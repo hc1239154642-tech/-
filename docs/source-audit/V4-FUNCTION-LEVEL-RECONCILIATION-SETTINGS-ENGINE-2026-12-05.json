@@ -1,0 +1,2074 @@
+{
+  "modules": [
+    {
+      "path": "options.js",
+      "uiEntryPoints": [
+        "options.html: unified engine manager, group settings/transfer, reverse-engine order/sort, visibility and F4 controls"
+      ],
+      "downstreamIdentity": "engineId + builtin/custom group key + visibility/deletion tombstones + versioned group settings",
+      "testEvidence": [
+        "tests/v4-builtin-management-dom.py",
+        "tests/main-v4-group-registry-product-dom.py",
+        "tests/main-v4-four-panel-product-dom.py",
+        "tests/engine-registry.cjs"
+      ],
+      "functionCounts": {
+        "old": 17,
+        "source": 81,
+        "current": 81
+      },
+      "functions": [
+        {
+          "name": "addKeywordSites",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "009f7a80",
+            "lines": 26
+          },
+          "source": {
+            "kind": "function",
+            "hash": "dea8132b",
+            "lines": 31
+          },
+          "current": {
+            "kind": "function",
+            "hash": "dea8132b",
+            "lines": 31
+          },
+          "oldToSource": "MODIFIED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "applyReverseOrderLayout",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "69a7b6a4",
+            "lines": 9
+          },
+          "current": {
+            "kind": "function",
+            "hash": "69a7b6a4",
+            "lines": 9
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "applyReverseSort",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "742b515f",
+            "lines": 16
+          },
+          "current": {
+            "kind": "function",
+            "hash": "742b515f",
+            "lines": 16
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "authorizeF4Permission",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "3a02cf4d",
+            "lines": 10
+          },
+          "current": {
+            "kind": "function",
+            "hash": "3a02cf4d",
+            "lines": 10
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "availableKeywordGroups",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "2b4d6388",
+            "lines": 5
+          },
+          "current": {
+            "kind": "function",
+            "hash": "2b4d6388",
+            "lines": 5
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "bindBuiltinManager",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "bacc4b89",
+            "lines": 12
+          },
+          "current": {
+            "kind": "function",
+            "hash": "bacc4b89",
+            "lines": 12
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "bindGroupSettingsTransfer",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "206750bd",
+            "lines": 54
+          },
+          "current": {
+            "kind": "function",
+            "hash": "8ff63e4b",
+            "lines": 54
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "MODIFIED"
+        },
+        {
+          "name": "bindReverseOrderLayout",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "f77bca04",
+            "lines": 13
+          },
+          "current": {
+            "kind": "function",
+            "hash": "f77bca04",
+            "lines": 13
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "bindSettings",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "7c94a676",
+            "lines": 9
+          },
+          "source": {
+            "kind": "function",
+            "hash": "438c6911",
+            "lines": 25
+          },
+          "current": {
+            "kind": "function",
+            "hash": "438c6911",
+            "lines": 25
+          },
+          "oldToSource": "MODIFIED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "bindVisibilityControls",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "d3bc0a5a",
+            "lines": 8
+          },
+          "current": {
+            "kind": "function",
+            "hash": "d3bc0a5a",
+            "lines": 8
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "builtinManageRows",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "0ac8a526",
+            "lines": 11
+          },
+          "current": {
+            "kind": "function",
+            "hash": "e0a4bc36",
+            "lines": 11
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "MODIFIED"
+        },
+        {
+          "name": "builtinManagementCatalog",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "fd38663a",
+            "lines": 3
+          },
+          "current": {
+            "kind": "function",
+            "hash": "fd38663a",
+            "lines": 3
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "changeBuiltinDeletion",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "d1ad8418",
+            "lines": 14
+          },
+          "current": {
+            "kind": "function",
+            "hash": "d1ad8418",
+            "lines": 14
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "chooseReverseSort",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "f241a6b1",
+            "lines": 11
+          },
+          "current": {
+            "kind": "function",
+            "hash": "f241a6b1",
+            "lines": 11
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "clearReverseSortDrag",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "cabd34f8",
+            "lines": 7
+          },
+          "current": {
+            "kind": "function",
+            "hash": "cabd34f8",
+            "lines": 7
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "configureF4Shortcut",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "0ebcbce7",
+            "lines": 12
+          },
+          "source": {
+            "kind": "function",
+            "hash": "ec435f04",
+            "lines": 12
+          },
+          "current": {
+            "kind": "function",
+            "hash": "ec435f04",
+            "lines": 12
+          },
+          "oldToSource": "MODIFIED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "createKeywordGroup",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "7eb483f1",
+            "lines": 7
+          },
+          "current": {
+            "kind": "function",
+            "hash": "b9a5c55c",
+            "lines": 7
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "MODIFIED"
+        },
+        {
+          "name": "determine",
+          "kind": "arrow",
+          "old": null,
+          "source": {
+            "kind": "arrow",
+            "hash": "ebef488b",
+            "lines": 1
+          },
+          "current": {
+            "kind": "arrow",
+            "hash": "ebef488b",
+            "lines": 1
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "done",
+          "kind": "arrow",
+          "old": null,
+          "source": {
+            "kind": "arrow",
+            "hash": "59d4f94e",
+            "lines": 6
+          },
+          "current": {
+            "kind": "arrow",
+            "hash": "59d4f94e",
+            "lines": 6
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "drawTemplateCandidates",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "7839ee39",
+            "lines": 36
+          },
+          "current": {
+            "kind": "function",
+            "hash": "7839ee39",
+            "lines": 36
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "exportGroupConfiguration",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "99aba8cb",
+            "lines": 14
+          },
+          "current": {
+            "kind": "function",
+            "hash": "99aba8cb",
+            "lines": 14
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "fallback",
+          "kind": "arrow",
+          "old": null,
+          "source": {
+            "kind": "arrow",
+            "hash": "b55ae43e",
+            "lines": 5
+          },
+          "current": {
+            "kind": "arrow",
+            "hash": "b55ae43e",
+            "lines": 5
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "filteredReverseEngines",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "f1eaa04b",
+            "lines": 5
+          },
+          "current": {
+            "kind": "function",
+            "hash": "f1eaa04b",
+            "lines": 5
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "focusManagedGroup",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "23ec287d",
+            "lines": 12
+          },
+          "current": {
+            "kind": "function",
+            "hash": "23ec287d",
+            "lines": 12
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "generateCurrentTabGoogleCandidates",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "ee97f4bf",
+            "lines": 15
+          },
+          "current": {
+            "kind": "function",
+            "hash": "ee97f4bf",
+            "lines": 15
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "groupPathName",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "a6f7cb28",
+            "lines": 5
+          },
+          "current": {
+            "kind": "function",
+            "hash": "a6f7cb28",
+            "lines": 5
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "groupStatus",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "58bd3229",
+            "lines": 1
+          },
+          "current": {
+            "kind": "function",
+            "hash": "58bd3229",
+            "lines": 1
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "inferOpenedWebsites",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "c31618d5",
+            "lines": 12
+          },
+          "current": {
+            "kind": "function",
+            "hash": "c31618d5",
+            "lines": 12
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "init",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "f2c9fbc5",
+            "lines": 30
+          },
+          "source": {
+            "kind": "function",
+            "hash": "4121e45d",
+            "lines": 56
+          },
+          "current": {
+            "kind": "function",
+            "hash": "4121e45d",
+            "lines": 56
+          },
+          "oldToSource": "MODIFIED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "isKeywordBuiltinId",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "5983419b",
+            "lines": 3
+          },
+          "current": {
+            "kind": "function",
+            "hash": "d55cae61",
+            "lines": 3
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "MODIFIED"
+        },
+        {
+          "name": "keywordTemplateKey",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "c67a97a1",
+            "lines": 9
+          },
+          "source": {
+            "kind": "function",
+            "hash": "c67a97a1",
+            "lines": 9
+          },
+          "current": {
+            "kind": "function",
+            "hash": "c67a97a1",
+            "lines": 9
+          },
+          "oldToSource": "UNCHANGED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "listener",
+          "kind": "arrow",
+          "old": null,
+          "source": {
+            "kind": "arrow",
+            "hash": "202b0048",
+            "lines": 5
+          },
+          "current": {
+            "kind": "arrow",
+            "hash": "202b0048",
+            "lines": 5
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "makeItem",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "4ce519b0",
+            "lines": 1
+          },
+          "source": {
+            "kind": "function",
+            "hash": "4ce519b0",
+            "lines": 1
+          },
+          "current": {
+            "kind": "function",
+            "hash": "4ce519b0",
+            "lines": 1
+          },
+          "oldToSource": "UNCHANGED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "makeSiteIcon",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "380d2f75",
+            "lines": 15
+          },
+          "current": {
+            "kind": "function",
+            "hash": "380d2f75",
+            "lines": 15
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "managedSiteCards",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "e9365bfc",
+            "lines": 17
+          },
+          "current": {
+            "kind": "function",
+            "hash": "e9365bfc",
+            "lines": 17
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "managedSiteGroupNote",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "20800dd1",
+            "lines": 3
+          },
+          "current": {
+            "kind": "function",
+            "hash": "20800dd1",
+            "lines": 3
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "managedSiteModeLabel",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "beb8fd2f",
+            "lines": 4
+          },
+          "current": {
+            "kind": "function",
+            "hash": "beb8fd2f",
+            "lines": 4
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "managedSitePairKey",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "92289251",
+            "lines": 1
+          },
+          "current": {
+            "kind": "function",
+            "hash": "92289251",
+            "lines": 1
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "moveAnyKeywordSite",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "706eb2f7",
+            "lines": 4
+          },
+          "current": {
+            "kind": "function",
+            "hash": "706eb2f7",
+            "lines": 4
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "moveBuiltinKeywordEngine",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "502e803c",
+            "lines": 14
+          },
+          "current": {
+            "kind": "function",
+            "hash": "78c339e7",
+            "lines": 16
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "MODIFIED"
+        },
+        {
+          "name": "moveKeywordEngine",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "942dd694",
+            "lines": 10
+          },
+          "current": {
+            "kind": "function",
+            "hash": "eb345c82",
+            "lines": 10
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "MODIFIED"
+        },
+        {
+          "name": "mutateKeywordGroups",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "26baa5cf",
+            "lines": 23
+          },
+          "current": {
+            "kind": "function",
+            "hash": "26baa5cf",
+            "lines": 23
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "normalizeRule",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "342fc9a9",
+            "lines": 3
+          },
+          "source": {
+            "kind": "function",
+            "hash": "342fc9a9",
+            "lines": 3
+          },
+          "current": {
+            "kind": "function",
+            "hash": "342fc9a9",
+            "lines": 3
+          },
+          "oldToSource": "UNCHANGED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "openManagedEngineUrl",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "63b2bfa0",
+            "lines": 9
+          },
+          "current": {
+            "kind": "function",
+            "hash": "63b2bfa0",
+            "lines": 9
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "openManagedManualHandoff",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "a9b25e9b",
+            "lines": 8
+          },
+          "current": {
+            "kind": "function",
+            "hash": "a9b25e9b",
+            "lines": 8
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "previewExternalBookmarks",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "a708f5b9",
+            "lines": 4
+          },
+          "current": {
+            "kind": "function",
+            "hash": "a708f5b9",
+            "lines": 4
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "receiveFormHandoff",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "10a9990a",
+            "lines": 4
+          },
+          "current": {
+            "kind": "function",
+            "hash": "10a9990a",
+            "lines": 4
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "refresh",
+          "kind": "arrow",
+          "old": null,
+          "source": {
+            "kind": "arrow",
+            "hash": "6e7ba7b8",
+            "lines": 1
+          },
+          "current": {
+            "kind": "arrow",
+            "hash": "6e7ba7b8",
+            "lines": 1
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "refreshDownloadManagers",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "cc17da70",
+            "lines": 8
+          },
+          "source": {
+            "kind": "function",
+            "hash": "cc17da70",
+            "lines": 8
+          },
+          "current": {
+            "kind": "function",
+            "hash": "cc17da70",
+            "lines": 8
+          },
+          "oldToSource": "UNCHANGED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "refreshF4Settings",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "468a3fe9",
+            "lines": 11
+          },
+          "current": {
+            "kind": "function",
+            "hash": "468a3fe9",
+            "lines": 11
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "removeKeywordGroup",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "c41d561f",
+            "lines": 10
+          },
+          "current": {
+            "kind": "function",
+            "hash": "c41d561f",
+            "lines": 10
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "renameKeywordGroup",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "86c3db41",
+            "lines": 12
+          },
+          "current": {
+            "kind": "function",
+            "hash": "662f96f5",
+            "lines": 12
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "MODIFIED"
+        },
+        {
+          "name": "render",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "3f6a2469",
+            "lines": 66
+          },
+          "source": {
+            "kind": "function",
+            "hash": "1ada23d6",
+            "lines": 155
+          },
+          "current": {
+            "kind": "function",
+            "hash": "0fbab5ce",
+            "lines": 155
+          },
+          "oldToSource": "MODIFIED",
+          "sourceToCurrent": "MODIFIED"
+        },
+        {
+          "name": "renderBookmarkPreview",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "f7ce504d",
+            "lines": 33
+          },
+          "source": {
+            "kind": "function",
+            "hash": "a7dc25bd",
+            "lines": 41
+          },
+          "current": {
+            "kind": "function",
+            "hash": "a7dc25bd",
+            "lines": 41
+          },
+          "oldToSource": "MODIFIED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "renderBuiltinManager",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "7522e542",
+            "lines": 46
+          },
+          "current": {
+            "kind": "function",
+            "hash": "42493941",
+            "lines": 57
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "MODIFIED"
+        },
+        {
+          "name": "renderReverseOrder",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "4c02967d",
+            "lines": 90
+          },
+          "current": {
+            "kind": "function",
+            "hash": "4c02967d",
+            "lines": 90
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "renderRules",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "14921828",
+            "lines": 3
+          },
+          "source": {
+            "kind": "function",
+            "hash": "14921828",
+            "lines": 3
+          },
+          "current": {
+            "kind": "function",
+            "hash": "14921828",
+            "lines": 3
+          },
+          "oldToSource": "UNCHANGED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "renderSitePalette",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "43ec5fe2",
+            "lines": 49
+          },
+          "current": {
+            "kind": "function",
+            "hash": "43ec5fe2",
+            "lines": 49
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "reverseCatalog",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "56bec841",
+            "lines": 3
+          },
+          "current": {
+            "kind": "function",
+            "hash": "56bec841",
+            "lines": 3
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "reverseOrderActualColumns",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "1945df46",
+            "lines": 4
+          },
+          "current": {
+            "kind": "function",
+            "hash": "1945df46",
+            "lines": 4
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "reverseSortAction",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "3f5ec85b",
+            "lines": 14
+          },
+          "current": {
+            "kind": "function",
+            "hash": "3f5ec85b",
+            "lines": 14
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "reverseSortDropSide",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "c8700158",
+            "lines": 3
+          },
+          "current": {
+            "kind": "function",
+            "hash": "c8700158",
+            "lines": 3
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "reverseSortIds",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "af5b50d8",
+            "lines": 1
+          },
+          "current": {
+            "kind": "function",
+            "hash": "af5b50d8",
+            "lines": 1
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "saveInferredSites",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "6db105df",
+            "lines": 39
+          },
+          "current": {
+            "kind": "function",
+            "hash": "6db105df",
+            "lines": 39
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "saveReverseOrder",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "b4ea465c",
+            "lines": 19
+          },
+          "current": {
+            "kind": "function",
+            "hash": "b4ea465c",
+            "lines": 19
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "saveRules",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "40c5ed7d",
+            "lines": 1
+          },
+          "source": {
+            "kind": "function",
+            "hash": "40c5ed7d",
+            "lines": 1
+          },
+          "current": {
+            "kind": "function",
+            "hash": "40c5ed7d",
+            "lines": 1
+          },
+          "oldToSource": "UNCHANGED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "saveSetting",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "5d449a43",
+            "lines": 1
+          },
+          "source": {
+            "kind": "function",
+            "hash": "5d449a43",
+            "lines": 1
+          },
+          "current": {
+            "kind": "function",
+            "hash": "5d449a43",
+            "lines": 1
+          },
+          "oldToSource": "UNCHANGED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "saveVisibility",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "b89795a1",
+            "lines": 18
+          },
+          "current": {
+            "kind": "function",
+            "hash": "b89795a1",
+            "lines": 18
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "showMore",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "f9158105",
+            "lines": 16
+          },
+          "current": {
+            "kind": "function",
+            "hash": "f9158105",
+            "lines": 16
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "showStatus",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "bb9008a9",
+            "lines": 1
+          },
+          "source": {
+            "kind": "function",
+            "hash": "bb9008a9",
+            "lines": 1
+          },
+          "current": {
+            "kind": "function",
+            "hash": "bb9008a9",
+            "lines": 1
+          },
+          "oldToSource": "UNCHANGED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "siteCandidateList",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "1b3bf477",
+            "lines": 6
+          },
+          "current": {
+            "kind": "function",
+            "hash": "1b3bf477",
+            "lines": 6
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "siteIconPath",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "5a9533ba",
+            "lines": 1
+          },
+          "current": {
+            "kind": "function",
+            "hash": "5a9533ba",
+            "lines": 1
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "submitKeywordSites",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "1fc58069",
+            "lines": 14
+          },
+          "source": {
+            "kind": "function",
+            "hash": "1fc58069",
+            "lines": 14
+          },
+          "current": {
+            "kind": "function",
+            "hash": "1fc58069",
+            "lines": 14
+          },
+          "oldToSource": "UNCHANGED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "syncGroup",
+          "kind": "arrow",
+          "old": null,
+          "source": {
+            "kind": "arrow",
+            "hash": "840fdf34",
+            "lines": 1
+          },
+          "current": {
+            "kind": "arrow",
+            "hash": "840fdf34",
+            "lines": 1
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "updateBuiltinManagerButtons",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "998c8276",
+            "lines": 8
+          },
+          "current": {
+            "kind": "function",
+            "hash": "998c8276",
+            "lines": 8
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "updateCustomEngines",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "4d884c02",
+            "lines": 10
+          },
+          "source": {
+            "kind": "function",
+            "hash": "f27076e8",
+            "lines": 4
+          },
+          "current": {
+            "kind": "function",
+            "hash": "f27076e8",
+            "lines": 4
+          },
+          "oldToSource": "MODIFIED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "updateReverseFields",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "7aa8504b",
+            "lines": 6
+          },
+          "source": {
+            "kind": "function",
+            "hash": "7aa8504b",
+            "lines": 6
+          },
+          "current": {
+            "kind": "function",
+            "hash": "7aa8504b",
+            "lines": 6
+          },
+          "oldToSource": "UNCHANGED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "updateReverseSortSelection",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "d9d6b836",
+            "lines": 30
+          },
+          "current": {
+            "kind": "function",
+            "hash": "d9d6b836",
+            "lines": 30
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "visibilityButton",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "29ffa3d7",
+            "lines": 10
+          },
+          "current": {
+            "kind": "function",
+            "hash": "29ffa3d7",
+            "lines": 10
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "waitForGroupBackupCompletion",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "5980a822",
+            "lines": 23
+          },
+          "current": {
+            "kind": "function",
+            "hash": "5980a822",
+            "lines": 23
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "websiteTabs",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "99f73374",
+            "lines": 9
+          },
+          "current": {
+            "kind": "function",
+            "hash": "99f73374",
+            "lines": 9
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        }
+      ]
+    },
+    {
+      "path": "engines.js",
+      "uiEntryPoints": [
+        "shared runtime API imported by popup/options/gallery/resource pages"
+      ],
+      "downstreamIdentity": "104 formal engine IDs + pending candidate IDs + learned upload rule revisions + deletion/visibility keys",
+      "testEvidence": [
+        "tests/engine-registry.cjs",
+        "tests/candidate-evidence-boundaries.cjs",
+        "tests/main-v4-pr94-candidate-inheritance.cjs",
+        "tests/main-v4-learned-rule-dispatch.cjs",
+        "tests/main-v4-upload-collection-lifecycle.cjs"
+      ],
+      "functionCounts": {
+        "old": 4,
+        "source": 29,
+        "current": 29
+      },
+      "functions": [
+        {
+          "name": "buildEngineUrl",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "86add9df",
+            "lines": 5
+          },
+          "source": {
+            "kind": "function",
+            "hash": "8d386d92",
+            "lines": 11
+          },
+          "current": {
+            "kind": "function",
+            "hash": "8d386d92",
+            "lines": 11
+          },
+          "oldToSource": "MODIFIED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "customReverseDefinition",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "3e26c8f8",
+            "lines": 22
+          },
+          "source": {
+            "kind": "function",
+            "hash": "c6281afd",
+            "lines": 31
+          },
+          "current": {
+            "kind": "function",
+            "hash": "c6281afd",
+            "lines": 31
+          },
+          "oldToSource": "MODIFIED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "customReverseSummary",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "1a49a227",
+            "lines": 7
+          },
+          "source": {
+            "kind": "function",
+            "hash": "1d32a287",
+            "lines": 8
+          },
+          "current": {
+            "kind": "function",
+            "hash": "1d32a287",
+            "lines": 8
+          },
+          "oldToSource": "MODIFIED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "fail",
+          "kind": "arrow",
+          "old": null,
+          "source": {
+            "kind": "arrow",
+            "hash": "a8032541",
+            "lines": 1
+          },
+          "current": {
+            "kind": "arrow",
+            "hash": "a8032541",
+            "lines": 1
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "isCustomReverseEngine",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "622e3294",
+            "lines": 3
+          },
+          "source": {
+            "kind": "function",
+            "hash": "622e3294",
+            "lines": 3
+          },
+          "current": {
+            "kind": "function",
+            "hash": "622e3294",
+            "lines": 3
+          },
+          "oldToSource": "UNCHANGED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouAppendLearnedUploadRuleRevision",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "88c7146e",
+            "lines": 9
+          },
+          "current": {
+            "kind": "function",
+            "hash": "88c7146e",
+            "lines": 9
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouBuildLearnedUploadRule",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "9cd98567",
+            "lines": 5
+          },
+          "current": {
+            "kind": "function",
+            "hash": "9cd98567",
+            "lines": 5
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouChangeBuiltinDeletion",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "c63d4267",
+            "lines": 8
+          },
+          "current": {
+            "kind": "function",
+            "hash": "c63d4267",
+            "lines": 8
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouChangeVisibility",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "e9555309",
+            "lines": 8
+          },
+          "current": {
+            "kind": "function",
+            "hash": "e9555309",
+            "lines": 8
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouEngineBrand",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "c351b462",
+            "lines": 8
+          },
+          "current": {
+            "kind": "function",
+            "hash": "c351b462",
+            "lines": 8
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouEngineDeleted",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "5bdbe643",
+            "lines": 4
+          },
+          "current": {
+            "kind": "function",
+            "hash": "5bdbe643",
+            "lines": 4
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouEngineHidden",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "4bdef26b",
+            "lines": 4
+          },
+          "current": {
+            "kind": "function",
+            "hash": "4bdef26b",
+            "lines": 4
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouEngineIcon",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "91c9dc4e",
+            "lines": 4
+          },
+          "current": {
+            "kind": "function",
+            "hash": "91c9dc4e",
+            "lines": 4
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouEngineIconPath",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "835e2f29",
+            "lines": 9
+          },
+          "current": {
+            "kind": "function",
+            "hash": "835e2f29",
+            "lines": 9
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouEngineVisibilityKey",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "67b696ec",
+            "lines": 7
+          },
+          "current": {
+            "kind": "function",
+            "hash": "67b696ec",
+            "lines": 7
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouLearnedUploadDefinition",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "f4ccdf70",
+            "lines": 8
+          },
+          "current": {
+            "kind": "function",
+            "hash": "f4ccdf70",
+            "lines": 8
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouManagedSiteGroup",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "e39c2c61",
+            "lines": 10
+          },
+          "current": {
+            "kind": "function",
+            "hash": "e39c2c61",
+            "lines": 10
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouManagedSiteKey",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "d22bf3b8",
+            "lines": 12
+          },
+          "current": {
+            "kind": "function",
+            "hash": "d22bf3b8",
+            "lines": 12
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouMutateCustomEngines",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "9538069b",
+            "lines": 14
+          },
+          "current": {
+            "kind": "function",
+            "hash": "9538069b",
+            "lines": 14
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouNormalizeHiddenKeys",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "cc9475e8",
+            "lines": 3
+          },
+          "current": {
+            "kind": "function",
+            "hash": "cc9475e8",
+            "lines": 3
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouNormalizeUploadFlow",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "8029a163",
+            "lines": 28
+          },
+          "current": {
+            "kind": "function",
+            "hash": "8029a163",
+            "lines": 28
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouRegisterLearnedUpload",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "bd8d3866",
+            "lines": 15
+          },
+          "current": {
+            "kind": "function",
+            "hash": "bd8d3866",
+            "lines": 15
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouResolveDispatchEngines",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "260030d5",
+            "lines": 12
+          },
+          "current": {
+            "kind": "function",
+            "hash": "260030d5",
+            "lines": 12
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouRevokeLearnedUploadRule",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "d9a000bf",
+            "lines": 7
+          },
+          "current": {
+            "kind": "function",
+            "hash": "d9a000bf",
+            "lines": 7
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouRollbackLearnedUploadRule",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "aea56a6e",
+            "lines": 9
+          },
+          "current": {
+            "kind": "function",
+            "hash": "aea56a6e",
+            "lines": 9
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouVerifyLearnedUploadRule",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "a8ab02b8",
+            "lines": 7
+          },
+          "current": {
+            "kind": "function",
+            "hash": "a8ab02b8",
+            "lines": 7
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "jingsouVisibleEngines",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "6d63367c",
+            "lines": 4
+          },
+          "current": {
+            "kind": "function",
+            "hash": "6d63367c",
+            "lines": 4
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "learnedUploadRuleCore",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "5dfc37e4",
+            "lines": 19
+          },
+          "current": {
+            "kind": "function",
+            "hash": "5dfc37e4",
+            "lines": 19
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "publicPage",
+          "kind": "arrow",
+          "old": null,
+          "source": {
+            "kind": "arrow",
+            "hash": "e234d7b5",
+            "lines": 1
+          },
+          "current": {
+            "kind": "arrow",
+            "hash": "e234d7b5",
+            "lines": 1
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        }
+      ]
+    },
+    {
+      "path": "search-engine-capabilities.js",
+      "uiEntryPoints": [
+        "shared preflight/describe API used by formal dispatcher, upload adapters and result route guards"
+      ],
+      "downstreamIdentity": "engineId + family + route + upload capability + result parser capability; capability is descriptive/preflight, not host acceptance",
+      "testEvidence": [
+        "tests/main-v4-yandex-entry-ambiguity-dom.py",
+        "tests/main-v4-product-upload-ready.cjs",
+        "tests/main-v4-final-entry-rebind.cjs",
+        "tests/104-engine-runtime-coverage.cjs"
+      ],
+      "functionCounts": {
+        "old": 1,
+        "source": 3,
+        "current": 3
+      },
+      "functions": [
+        {
+          "name": "describe",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "ebefe871",
+            "lines": 8
+          },
+          "current": {
+            "kind": "function",
+            "hash": "ebefe871",
+            "lines": 8
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "preflight",
+          "kind": "function",
+          "old": {
+            "kind": "function",
+            "hash": "3834754d",
+            "lines": 5
+          },
+          "source": {
+            "kind": "function",
+            "hash": "a618b5d3",
+            "lines": 7
+          },
+          "current": {
+            "kind": "function",
+            "hash": "a618b5d3",
+            "lines": 7
+          },
+          "oldToSource": "MODIFIED",
+          "sourceToCurrent": "UNCHANGED"
+        },
+        {
+          "name": "trustedUpload",
+          "kind": "function",
+          "old": null,
+          "source": {
+            "kind": "function",
+            "hash": "c6f439db",
+            "lines": 1
+          },
+          "current": {
+            "kind": "function",
+            "hash": "c6f439db",
+            "lines": 1
+          },
+          "oldToSource": "ADDED",
+          "sourceToCurrent": "UNCHANGED"
+        }
+      ]
+    }
+  ]
+}

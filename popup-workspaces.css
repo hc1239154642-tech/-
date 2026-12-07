@@ -1,0 +1,27 @@
+/* Four equal primary workspaces; existing search controls retain their behavior. */
+#workView>.tabs{grid-template-columns:repeat(4,minmax(0,1fr));height:auto;min-height:44px}
+#workView>.tabs>.tab{min-width:0;white-space:normal;line-height:1.35;font-size:11px;padding:7px 3px}
+body.workspace-active{width:760px;min-height:570px}
+body.workspace-active #workView>main{padding:6px 8px}
+body.workspace-active #workView>.tabs>.tab{font-size:13px}
+#searchControls[hidden],.embedded-panel iframe[hidden]{display:none!important}
+.workspace-subnav{display:flex;gap:6px;flex-wrap:wrap;padding:4px 0 8px}
+.workspace-subnav button,.candidate-actions button{border:1px solid #cbd5e1;border-radius:5px;background:#fff;color:#475569;padding:6px 9px;cursor:pointer;font-size:12px}
+.workspace-subnav button.active{color:#fff;background:#4f60ed;border-color:#4f60ed}
+.embedded-panel iframe{width:100%;height:calc(100vh - 150px);min-height:390px;max-height:460px;border:1px solid #dce3ee;border-radius:8px;background:#fff;display:block}
+.candidate-picker{margin-top:7px;border:1px solid #dce3ee;border-radius:6px;padding:5px;font-size:11px;color:#475569}
+.candidate-picker summary{cursor:pointer;font-weight:600}.candidate-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}
+.candidate-actions input,.candidate-actions select{min-width:0;grid-column:1/-1;width:100%;border:1px solid #cbd5e1;padding:5px;border-radius:5px;font:inherit}
+#candidateStatus{margin:4px 0;line-height:1.5;overflow-wrap:anywhere}
+
+.workspace-pin{font-size:11px;margin:3px 0;padding:4px 8px;border:1px solid #cbd5e1;border-radius:5px;background:#fff;color:#475569}.workspace-pin[hidden],#candidateObserved[hidden]{display:none!important}body.workspace-full{width:100%;max-width:1440px;margin:0 auto;min-height:100vh}body.workspace-full .embedded-panel iframe{min-height:500px;height:calc(100vh - 170px);max-height:none}
+
+/* Shared navigation; daily search stays compact, research stays in its own subview. */
+#workView>.tabs>.tab{font-size:12px;font-weight:600;padding:9px 4px}
+.workspace-subnav button{min-height:32px;border-radius:6px}
+[data-workspace-section][hidden]{display:none!important}
+#labCandidateFrame{padding:4px 0;max-width:960px;margin:auto}
+#labCandidateFrame .candidate-picker{font-size:13px;line-height:1.55;padding:12px;border-radius:8px}
+#labCandidateFrame .candidate-mode{display:flex;align-items:center;gap:8px;margin:10px 0}
+#labCandidateFrame .candidate-mode select{min-width:0;max-width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font:inherit}
+#labCandidateFrame .candidate-actions button{min-height:34px}

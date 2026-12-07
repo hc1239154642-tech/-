@@ -1,0 +1,72 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs');
+async function exercise(S,B,A,URL,URLSearchParams){
+ const rows=[];const test=async(name,fn)=>{try{await fn();rows.push({name,pass:true})}catch(e){rows.push({name,pass:false,error:String(e.message||e)})}};
+ const clone=x=>JSON.parse(JSON.stringify(x));const image=(id)=>({resultId:id,engineId:'bing',url:'https://img.test/'+id+'.jpg',originalUrl:'https://img.test/'+id+'.jpg'});
+ const seed=()=>({taskId:'T',createdAt:1,total:1,title:'T',kind:'image',status:'paused',results:[{index:0,fileName:'a.png',sourceImage:'data:image/png;base64,AA==',status:'done',images:[image('a'),image('b')],engineStatuses:{}}]});
+ const cut=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+1);if(i<0||j<=i)throw Error('anchor '+a);return s.slice(i,j)};
+ function fixture(){
+  const nodes={},messages=[];const $=id=>nodes[id]??(nodes[id]={textContent:'',disabled:false,replaceChildren(){},classList:{toggle(){}}});
+  const prefix=S.slice(0,S.indexOf('const $ = (selector)'));
+  const src=prefix+cut(S,'async function refreshTask()','function renderItem(')+cut(S,'function allResults()','function bindBoxSelection()');
+  const disk={get:async()=>seed()};
+  const env={$,URLSearchParams,location:{search:'?task=T'},JingsouTaskDB:disk,renderItem:()=>({}),document:{querySelectorAll:()=>[]},chrome:{runtime:{sendMessage:async m=>{messages.push(m);return {ok:true,count:m.images?.length||0}}}}};
+  const api=new Function(...Object.keys(env),src+'\nreturn {updateTask,refreshTask,control,allResults,downloadSelected,selected,get:()=>task};')(...Object.values(env));
+  return {api,$,disk,messages};
+ }
+ for(const mode of ['same','append','replaced','reordered','removed','new-generation','missing','original-changed','source-changed'])await test('selection '+mode,async()=>{
+  const f=fixture(),a=seed();f.api.updateTask(a);f.api.selected.add('0:0');const next=clone(a);
+  if(mode==='append')next.results[0].images.push(image('c'));
+  if(mode==='replaced')next.results[0].images[0]=image('z');
+  if(mode==='reordered')next.results[0].images.reverse();
+  if(mode==='removed')next.results[0].images.shift();
+  if(mode==='new-generation')next.createdAt=2;
+  if(mode==='original-changed')next.results[0].images[0].originalUrl='https://img.test/changed';
+  if(mode==='source-changed')next.results[0].images[0].sourcePage='https://p.test/';
+  f.api.updateTask(mode==='missing'?null:next);
+  const keep=['same','append'].includes(mode);A.equal(f.api.selected.size,keep?1:0);await f.api.downloadSelected();A.equal(f.messages.length,keep?1:0);
+  if(keep)A.equal(f.messages[0].images[0].resultId,'a');
+  if(mode==='missing')A.equal(f.api.get(),null);
+ });
+ await test('refresh older response cannot overwrite newer task',async()=>{const f=fixture(),a=seed(),b=clone(a);b.results[0].images=[image('new')];let resolve;const pending=new Promise(r=>resolve=r);let n=0;f.disk.get=()=>++n===1?pending:Promise.resolve(b);const first=f.api.refreshTask();await f.api.refreshTask();resolve(a);await first;A.equal(f.api.get().results[0].images[0].resultId,'new')});
+ for(const kind of ['image','keyword','design','invalid-keyword','wrong-generation','wrong-sender'])await test('snapshot '+kind,async()=>{
+  const task=seed(),row=task.results[0];if(['keyword','design','invalid-keyword'].includes(kind)){task.kind='keyword';row.sourceImage='garden';row.fileName=kind==='invalid-keyword'?'different':'garden';task.engines=[{category:kind==='design'?'design':'keyword'}]}
+  let snapshot=null;
+  const env={URL,structuredClone:clone,crypto:{randomUUID:()=> 'new'},chrome:{runtime:{id:'id',getURL:p=>'chrome-extension://id/'+p}},JingsouTaskDB:{get:async()=>task},publishLegacyGallery:async x=>snapshot=x};
+  const fn=new Function(...Object.keys(env),cut(B,'async function openBatchItemGallery(','async function batchSearch(')+'\nreturn openBatchItemGallery;')(...Object.values(env));
+  let err;try{await fn({taskId:'T',createdAt:kind==='wrong-generation'?2:1,index:0},{id:'id',url:'chrome-extension://id/'+(kind==='wrong-sender'?'gallery':'batch')+'.html?task=T'})}catch(e){err=e}
+  if(['invalid-keyword','wrong-generation','wrong-sender'].includes(kind)){A.ok(err);A.equal(snapshot,null)}else{A.equal(!!err,false);A.equal(snapshot.engineCategory,kind==='image'?'reverse':kind);A.equal(snapshot.searchValue,row.sourceImage);A.equal(snapshot.sourceImage,kind==='image'?row.sourceImage:'');A.equal(snapshot.images.length,2)}
+ });
+ for(const mode of ['match','legacy','mismatch'])await test('control generation '+mode,async()=>{
+  const task=seed();let writes=0;
+  const env={recoveryStartup:Promise.resolve(),withBatchState:async(_id,f)=>f(),JingsouTaskDB:{get:async()=>task},activeBatchTasks:new Set(),saveBatchTask:async()=>writes++,processBatchTask:async()=>{}};
+  const fn=new Function(...Object.keys(env),cut(B,'async function controlBatchTask(','async function resumePendingBatchTasks()')+'\nreturn controlBatchTask;')(...Object.values(env));let err;try{await fn({type:'cancelBatch',taskId:'T',...(mode==='legacy'?{}:{createdAt:mode==='mismatch'?2:1})})}catch(e){err=e}
+  A.equal(!!err,mode==='mismatch');A.equal(writes,mode==='mismatch'?0:1);A.equal(task.status,mode==='mismatch'?'paused':'cancelled');
+ });
+ return rows;
+}
+async function exportChecks(S,A){
+ const rows=[];const t=async(name,fn)=>{try{await fn();rows.push({name,pass:true})}catch(e){rows.push({name,pass:false,error:String(e.message||e)})}};
+ const seed=(kind='keyword',id='a')=>({taskId:'T',createdAt:1,kind,title:'Report',results:[{index:0,fileName:kind==='keyword'?'garden':'a.png',sourceImage:kind==='keyword'?'garden':'data:image/png;base64,AA==',images:[{url:'https://img.test/'+id+'.png'}]}]});
+ const a=S.indexOf('async function exportHtml()'),b=S.indexOf('async function fetchAsDataUrl(',a);if(a<0||b<=a)throw Error('export source');
+ const prefix=S.slice(0,S.indexOf('const $ = (selector)'));
+ for(const mode of ['keyword','image','same-task-append','new-generation','download-failure','permission-denied'])await t('export '+mode,async()=>{
+  let task=seed(mode==='image'?'image':'keyword'),html='',downloads=0,revoked=0;
+  const nodes={},$=id=>nodes[id]??(nodes[id]={disabled:false,textContent:''});
+  let release;const permission=new Promise(r=>release=r);
+  const env={$,chrome:{permissions:{request:()=>permission},downloads:{download:async()=>{downloads++;if(mode==='download-failure')throw Error('denied')}}},fetchAsDataUrl:async()=> 'data:image/png;base64,AA==',Blob:class{constructor(parts){html=parts.join('')}},URL:{createObjectURL:()=> 'blob:report',revokeObjectURL:()=>revoked++},setTimeout:fn=>fn()};
+  const api=new Function(...Object.keys(env),prefix+S.slice(a,b)+'\nreturn {set:x=>task=x,run:exportHtml};')(...Object.values(env));
+  api.set(task);const promise=api.run();
+  if(mode==='new-generation')api.set({...seed(),createdAt:2});
+  if(mode==='same-task-append')api.set(seed('keyword','new'));
+  release(mode!=='permission-denied');let err;try{await promise}catch(e){err=e}
+  A.equal(!!err,false);A.equal(downloads,mode==='new-generation'?0:1);A.equal($('#exportHtml').disabled,false);
+  if(mode==='keyword')A.equal(html.includes('src="garden"'),false);
+  if(mode==='image')A.equal(html.includes('class="source" src="data:image/png'),true);
+  if(mode==='same-task-append')A.equal(html.includes('https://img.test/new.png'),false);
+  if(mode==='download-failure'){A.equal(revoked,1);A.ok($('#summary').textContent.includes('导出失败'));}
+  if(mode==='permission-denied')A.ok(html.includes('联网缩略图模式'));
+ });
+ return rows;
+}
+Promise.all([exercise(fs.readFileSync('batch.js','utf8'),fs.readFileSync('background.js','utf8'),A,URL,URLSearchParams),exportChecks(fs.readFileSync('batch.js','utf8'),A)]).then(parts=>parts.flat()).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});

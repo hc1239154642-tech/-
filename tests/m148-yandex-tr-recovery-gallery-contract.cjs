@@ -1,0 +1,60 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs');
+const Confirm=require('../adapters/upload-confirmation');
+const Session=require('../adapters/upload-result-session');
+const bg=fs.readFileSync('background.js','utf8'),upload=fs.readFileSync('adapters/upload-rules.js','utf8'),results=fs.readFileSync('adapters/result-rules.js','utf8');
+const yandex=bg.slice(bg.indexOf('function inspectYandexTrLanding'),bg.indexOf('// Read-only retry on a late-rendered CBIR page'));
+A.ok(yandex.includes('yandex.com.tr')&&yandex.includes('/gorsel/search')&&yandex.includes('rpt')&&yandex.includes('imageview'));
+A.ok(upload.includes('"yandex-tr": { selectors: ["input.CbirCore-FileInput[type=file]", "input[type=\'file\']"], timeoutMs: 30000 }'));
+A.ok(results.includes('"yandex-tr": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" }'));
+A.match(yandex,/if\(await lateRoute\(\)\)return resumeLate\(\)/,'late result is resumed before considering another upload');
+A.match(yandex,/if\(await inspectStableLanding\(\)!==first\)\{if\(await lateRoute\(\)\)return null/,'landing identity must remain stable before retry');
+A.match(yandex,/createUploadResultSession\(taskId,tabId,engine,first,isCurrent\)/,'replacement result session stays bound to same task, tab and engine');
+A.match(yandex,/uploadSearchImage\(tabId,engine,value,taskId,isCurrent,false,first\)/,'only one explicit replacement handoff path exists');
+A.match(yandex,/retried=false;return resumeLate\(\)/,'late result discovered during retry setup cancels replacement upload');
+A.match(yandex,/YANDEX_TR_REUPLOAD_STARTED/);A.match(yandex,/YANDEX_TR_REUPLOAD_FAILED/);A.match(yandex,/YANDEX_TR_LATE_RESULT_RESUMED/);
+let now=1000;const c=Confirm.make({engineId:'yandex-tr',startedAt:now,clock:()=>now});
+c.mark('ENTRY_FOUND');c.mark('INPUT_READY');c.mark('HANDOFF_ATTEMPTED');
+A.throws(()=>c.mark('HANDOFF_ATTEMPTED'),/DUPLICATE_UPLOAD_HANDOFF/);
+c.mark('FILE_SET');c.mark('RESULT_ROUTE');c.mark('RESULT_IMAGES',{count:2});
+A.equal(c.snapshot().confirmed,true);
+A.deepEqual(Confirm.retry({phase:'RESULT_ROUTE',hasResults:true,attempt:0}),{allowed:false,mode:'none',code:'UNKNOWN',reason:'PRESERVE_RESULTS'});
+A.equal(Confirm.retry({phase:'FILE_SET',hasResults:false,attempt:0,errorCode:'PAGE_LOAD_TIMEOUT'}).mode,'read-only');
+let current=true,reads=0;
+const session=Session.make({taskId:'task-97',engineId:'yandex-tr',tabId:7,entryUrl:'https://yandex.com.tr/gorsel/search?rpt=imageview',baseline:[],identity:x=>x.url,validImage:x=>typeof x.url==='string',resultRoute:(id,url)=>id==='yandex-tr'&&url.includes('rpt=imageview'),isCurrent:async()=>current,readTab:async()=>({id:7,url:'https://yandex.com.tr/gorsel/search?rpt=imageview',status:'complete'}),readDocument:async()=>{reads++;return 'doc-1';}});
+session.bind(7,{id:'yandex-tr'});
+A.throws(()=>session.bind(8,{id:'yandex-tr'}),/UPLOAD_SESSION_BINDING_MISMATCH/);
+session.observe({status:'input-set',evidence:{handoffAttempted:true}});
+A.throws(()=>session.observe({status:'input-set',evidence:{handoffAttempted:true}}),/DUPLICATE_UPLOAD_SESSION/);
+(async()=>{
+ const route=await session.route(),receipt=await session.capture(route);
+ const cards=await session.accept([{url:'https://cdn.example/a.jpg',engineId:'yandex-tr'},{url:'https://cdn.example/b.jpg',engineId:'yandex-tr'},{url:'https://cdn.example/a.jpg',engineId:'yandex-tr'},{url:'https://cdn.example/c.jpg',engineId:'bing-visual'}],route,receipt);
+ A.equal(cards.length,2,'same-task gallery receives only unique cards from the bound Yandex engine');
+ A.equal(session.snapshot().validUniqueImages,2);
+ await A.rejects(session.accept([{url:'https://cdn.example/c.jpg',engineId:'yandex-tr'}],route,null),/RESULT_DOCUMENT_UNBOUND/);
+ current=false;await A.rejects(session.route(),/TASK_CHANGED/);
+ A.ok(reads>=2);
+ console.log('TOTAL 25 PASS; Yandex TR guarded retry, no duplicate handoff, exact task/engine/document gallery attribution');
+})().catch(e=>{console.error(e);process.exitCode=1});
+
+const queuedReadySource=bg.slice(bg.indexOf('async function waitForQueuedUploadReady('),bg.indexOf('\n// Single queued upload lifecycle',bg.indexOf('async function waitForQueuedUploadReady(')));
+A.ok(queuedReadySource.includes('document.readyState==="complete"'),'Yandex TR SPA readiness contract must inspect the top document');
+function queuedReadyFixture(tab,receipt){
+ const chrome={scripting:{executeScript:async()=>[{result:receipt}]}};
+ const read=async()=>({...tab});
+ return new Function('chrome','requireCollectorTab','URL',queuedReadySource+';return waitForQueuedUploadReady;')(chrome,read,URL);
+}
+(async()=>{
+ const url='https://yandex.com.tr/gorsel/search?rpt=imageview';
+ let tab={id:7,url,status:'loading',pendingUrl:''};
+ const wait=queuedReadyFixture(tab,{ready:true,url});
+ await wait(7,url,async()=>true,async()=>{});
+ A.equal(tab.status,'loading','same exact Yandex imageview route may use a completed document receipt while tab status remains loading');
+ const mismatch=queuedReadyFixture(tab,{ready:true,url:'https://yandex.com.tr/gorsel/search?rpt=imageview&changed=1'});
+ await A.rejects(mismatch(7,url,async()=>true,async()=>{}),/UPLOAD_PAGE_NOT_READY/);
+ const other=queuedReadyFixture({id:8,url:'https://example.com/search',status:'loading'}, {ready:true,url:'https://example.com/search'});
+ await A.rejects(other(8,'https://example.com/search',async()=>true,async()=>{}),/UPLOAD_PAGE_NOT_READY/);
+ const changed=queuedReadyFixture({...tab,url:'https://yandex.com.tr/gorsel/search?rpt=imageview&new=1'}, {ready:true,url});
+ await A.rejects(changed(7,url,async()=>true,async()=>{}),/UPLOAD_TARGET_CHANGED/);
+ console.log('PASS Yandex TR queued readiness: exact SPA document receipt only; mismatched URL and other providers remain blocked');
+})().catch(e=>{console.error(e);process.exitCode=1});

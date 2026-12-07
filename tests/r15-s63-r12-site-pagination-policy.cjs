@@ -1,0 +1,33 @@
+'use strict';
+const A=require('node:assert/strict');
+require('../adapters/result-rules.js');
+const S=require('../search-continuation.js');
+let pass=0,fail=0;
+async function test(name,fn){try{await fn();pass++;console.log('PASS',pass,name);}catch(e){fail++;console.log('FAIL',name,e.message);}}
+async function run(engine,url,candidates){let advanced=0,navigated=0,policySeen=null;const api={currentUrl:async()=>url,collect:async()=>[{url:'https://img.example/result.jpg',originalUrl:'https://img.example/result.jpg',engineId:engine.id}],pagination:async()=>candidates,advanceDynamic:async(_tab,_engine,context)=>{advanced++;policySeen=context.continuationPolicy;return {advanced:false,reason:'SCROLL_AT_END'};},navigate:async()=>{navigated++;},ready:async()=>true};const result=await S.collect(1,engine,api,{maxPages:3});return {result,advanced,navigated,policySeen};}
+(async()=>{
+ await test('Lenso is explicitly expand-only, not generic click policy',()=>A.equal(S.continuationPolicy({id:'lenso'}),'expand-only'));
+ await test('Lenso dynamic dispatch carries its site policy to the adapter callback',async()=>{const x=await run({id:'lenso',category:'reverse'},'https://lenso.ai/zh/results/abc',[]);A.equal(x.advanced,1);A.equal(x.policySeen,'expand-only');A.equal(x.navigated,0);});
+ await test('Lenso never follows an unverified explicit next link as a page number',async()=>{const x=await run({id:'lenso',category:'reverse'},'https://lenso.ai/zh/results/abc?page=1',[{href:'https://lenso.ai/zh/results/abc?page=2',next:true}]);A.equal(x.advanced,0);A.equal(x.navigated,0);A.equal(x.result.stoppedReason,'SITE_POLICY_DYNAMIC_ONLY');});
+ for(const id of ['saucenao','ascii2d','iqdb','tineye'])await test(id+' never guesses a dynamic page/scroll action',async()=>{const url=id==='saucenao'?'https://saucenao.com/search.php?db=999':id==='ascii2d'?'https://ascii2d.net/search/color/abc':id==='iqdb'?'https://iqdb.org/?url=https%3A%2F%2Fexample.com%2Fa.jpg':'https://tineye.com/search/abc';const x=await run({id,category:'reverse'},url,[]);A.equal(x.advanced,0);A.equal(x.result.stoppedReason,'PAGINATION_POLICY_REVIEW');});
+ await test('Ascii2D color-to-bovw mode link is rejected as pagination',()=>{const url='https://ascii2d.net/search/color/abc';const modeSwitchLink={href:'https://ascii2d.net/search/bovw/abc',label:'Feature search',next:false};A.equal(S.nextPage(url,[modeSwitchLink]),null);});
+ // Exhaustive explicit-link boundary cases: one unambiguous next link only.
+ const base='https://site.example/search?q=tree&page=1';
+ const next='https://site.example/search?q=tree&page=2';
+ const accepted=entry=>S.nextPage(base,[entry]);
+ await test('one visible same-origin next link advances exactly one numeric page',()=>A.equal(accepted({href:next,next:true}),next));
+ await test('duplicate copies of the same next link collapse to one destination',()=>A.equal(S.nextPage(base,[{href:next,next:true},{href:next+'#top',next:true}]),next));
+ await test('ambiguous multiple next destinations fail closed',()=>A.equal(S.nextPage(base,[{href:next,next:true},{href:'https://site.example/search?q=tree&page=3',next:true}]),null));
+ await test('ordinary publisher link is never treated as pagination',()=>A.equal(accepted({href:next,next:false}),null));
+ await test('cross-origin next link is rejected',()=>A.equal(accepted({href:'https://other.example/search?q=tree&page=2',next:true}),null));
+ await test('HTTP downgrade is rejected from HTTPS result page',()=>A.equal(accepted({href:'http://site.example/search?q=tree&page=2',next:true}),null));
+ await test('path-changing link is rejected even when it says next',()=>A.equal(accepted({href:'https://site.example/search/2?q=tree&page=2',next:true}),null));
+ await test('unreviewed query parameter mutation is rejected',()=>A.equal(accepted({href:'https://site.example/search?q=tree&sort=new&page=2',next:true}),null));
+ await test('duplicate page parameters are rejected',()=>A.equal(accepted({href:'https://site.example/search?q=tree&page=1&page=2',next:true}),null));
+ await test('non-numeric cursor is rejected rather than guessed',()=>A.equal(accepted({href:'https://site.example/search?q=tree&page=next',next:true}),null));
+ await test('backward page movement is rejected',()=>A.equal(S.nextPage('https://site.example/search?q=tree&page=2',[{href:'https://site.example/search?q=tree&page=1',next:true}]),null));
+ await test('visited destination is rejected to prevent loops',()=>A.equal(S.nextPage(base,[{href:next,next:true}],[next]),null));
+ await test('URL fragment is stripped before duplicate identity comparison',()=>A.equal(S.nextPage(base,[{href:next+'#page',next:true}]),next));
+ await test('credential-bearing next link is rejected',()=>A.equal(accepted({href:'https://user:pass@site.example/search?q=tree&page=2',next:true}),null));
+ console.log('TOTAL',pass,'PASS',fail,'FAIL');if(fail)process.exitCode=1;
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,10 @@
+'use strict';
+const A=require('node:assert/strict'),G=require(process.env.GRID_SOURCE||'../gallery-grid-reconcile.js');
+const base={resultId:'a',engineId:'bing',url:'https://example.com/p.jpg',originalUrl:'https://example.com/o.jpg',originalVerified:true,originalWidth:2400,originalHeight:1800,photoEvidenceSyncStatus:'pending',originalByteEvidence:{sha256:'a'.repeat(64),byteLength:2048},learnerComparisons:[]};
+const changed=[['sync status',{photoEvidenceSyncStatus:'synced'}],['byte evidence',{originalByteEvidence:{sha256:'b'.repeat(64),byteLength:2048}}],['learner comparison',{learnerComparisons:[{version:2,resultId:'a',status:'SIMILAR_CANDIDATE'}]}],['source index',{sourcePageIndexedUrls:['https://example.com/source']}],['zero visual',{visualSimilarity:0}],['live visual',{_liveVisual:80}],['dimensions',{originalWidth:2000}],['failure reason',{originalVerificationFailure:'NETWORK'}],['evidence identity',{photoEvidenceId:'e1'}]];
+let pass=0,fail=0;
+function check(name,fn){try{fn();pass++;console.log('PASS',name)}catch(e){fail++;console.log('FAIL',name,e.message)}}
+function grid(){const children=[];return {children,insertBefore(node,ref){const old=children.indexOf(node);if(old>=0)children.splice(old,1);children.splice(ref?children.indexOf(ref):children.length,0,node)},get lastElementChild(){return children.at(-1)}}}
+for(const [name,patch] of changed)check(name,()=>{const host=grid(),selected=new Set(['a']);const card=image=>({dataset:{},label:JSON.stringify(image),querySelector:()=>null,classList:{toggle(){}},remove(){host.children.splice(host.children.indexOf(this),1)}});G.render(host,[base],card,x=>x.resultId,selected);const first=host.children[0];G.render(host,[{...base,...patch}],card,x=>x.resultId,selected);A.notEqual(host.children[0],first);A.equal(host.children.length,1);A.equal(host.children[0].label,JSON.stringify({...base,...patch}));});
+check('unchanged still reused',()=>{A.equal(G.signature(base,0),G.signature(structuredClone(base),0))});
+console.log('TOTAL',pass,'PASS',fail,'FAIL');if(fail)process.exitCode=1;

@@ -1,0 +1,39 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import re,json
+root=Path(__file__).resolve().parents[1];n=0
+s=(root/'gallery.js').read_text()
+def ck(ok,label):
+ global n
+ assert ok,label
+ n+=1;print('PASS',n,label,flush=True)
+def markup(name):return re.sub(r'<script\b[^>]*>.*?</script>|<link\b[^>]*>','',(root/name).read_text(),flags=re.S|re.I)
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=b.new_page();page.route('**/*',lambda r:r.abort());page.set_content(markup('resource/hub.html'));errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+ page.evaluate('''()=>{window.fixture={resourceHubAlphaV1:{tree:[{title:'A',url:'https://example.org/'}],rules:{0:'https://example.org/search?q={query}&page=1'},collectRules:{}}};window.writes=0;window.mode='ok';window.targetUrl='https://example.org/search?q=book&page=1';window.confirm=()=>true;Object.defineProperty(navigator,'locks',{value:{request:async(k,f)=>f()},configurable:true});window.chrome={storage:{local:{get:async k=>({[k]:structuredClone(fixture[k])}),set:async o=>{writes++;Object.assign(fixture,structuredClone(o))}}},permissions:{request:async()=>true},tabs:{query:async()=>[{id:1,url:targetUrl,status:'complete'}],get:async()=>({id:1,url:targetUrl,status:'complete'})},scripting:{executeScript:async o=>[{frameId:0,documentId:mode==='stale'&&o.target.documentIds?'bad':'doc',result:o.func.name==='inspectLinks'?[{href:mode==='wrong'?'https://example.org/search?q=other&page=2':'https://example.org/search?q=book&page=2',next:true}]:targetUrl}]}}}''')
+ for f in ['bookmark-import.js','resource/core.js','resource/collector.js','resource/catalog.js','research/history-store.js','resource/history-outbox.js','resource/adaptive.js','search-continuation.js','resource/hub.js']:page.add_script_tag(content=(root/f).read_text())
+ page.wait_for_function('loaded===true&&!busy');page.click('#all');page.fill('#keyword','book')
+ pack=page.evaluate("ResourceAdaptive.makeDraftPack('https://example.org/',{card:'article.card',title:'h2',link:'a',cover:'img',pagination:{param:'page',pages:2}},['景观','翻页'])")
+ inp=page.locator('input[aria-label="本站规则草稿包"]');inp.set_input_files({'name':'draft.json','mimeType':'application/json','buffer':json.dumps(pack,ensure_ascii=False).encode()});page.wait_for_function("!busy && document.querySelector('#status').textContent.includes('已填入草稿')")
+ ck(page.locator('#collectRules input[placeholder=card]').input_value()=='article.card' and page.locator('[aria-label="分页参数"]').input_value()=='page','A draft import fills actual card and pagination fields')
+ ck(page.locator('[aria-label="人工经验词条"]').input_value()=='景观、翻页' or set(page.locator('[aria-label="人工经验词条"]').input_value().split('、'))=={'景观','翻页'},'A terms recovered')
+ ck(page.evaluate('writes===0&&Object.keys(fixture.resourceHubAlphaV1.collectRules).length===0'),'A no permanent storage write')
+ bad={**pack,'site':'https://else.example'};inp.set_input_files({'name':'bad.json','mimeType':'application/json','buffer':json.dumps(bad).encode()});page.wait_for_function("!busy && document.querySelector('#status').textContent.includes('导入失败')")
+ ck(page.locator('#collectRules input[placeholder=card]').input_value()=='article.card' and page.evaluate('writes===0'),'A foreign pack refused; existing draft unchanged')
+ page.locator('[aria-label="分页参数"]').fill('');page.locator('[aria-label="最多采集页数"]').select_option('1');page.get_by_role('button',name='识别下一页规则（只读）').click();page.wait_for_function("!busy && document.querySelector('#status').textContent.includes('分页候选已填入')")
+ ck(page.locator('[aria-label="分页参数"]').input_value()=='page' and page.locator('[aria-label="最多采集页数"]').input_value()=='2' and page.evaluate('writes===0'),'A+D matched page candidate fills draft only')
+ for mode in ['wrong','stale']:
+  page.evaluate('(v)=>mode=v',mode);page.locator('[aria-label="分页参数"]').fill('keep');page.get_by_role('button',name='识别下一页规则（只读）').click();page.wait_for_function("!busy && document.querySelector('#status').textContent.includes('翻页识别失败')");ck(page.locator('[aria-label="分页参数"]').input_value()=='keep' and page.evaluate('writes===0'),'A+D '+mode+' result refused, draft preserved')
+ ck(not errors,'A+D no browser errors')
+ q=b.new_page();q.route('**/*',lambda r:r.abort());q.set_content('''<base href="https://example.org/search"><a href="?q=wood&page=2">次へ</a><a href="?q=wood&page=3" hidden>Next</a><a href="?q=wood&page=4" aria-disabled="true">Next</a><a href="?q=wood&page=5" style="display:none">Next</a><a href="?q=wood&page=6">Other</a>''');q.add_script_tag(content=(root/'search-continuation.js').read_text());ck(q.evaluate('JingSouSearchContinuation.inspectLinks()')==[{'href':'https://example.org/search?q=wood&page=2','next':True}],'D actual visible multilingual DOM next detection');ck(q.evaluate("JingSouSearchContinuation.nextPage('https://example.org/search?q=wood&page=1',JingSouSearchContinuation.inspectLinks())")=='https://example.org/search?q=wood&page=2','D actual DOM candidate resolved and context guarded')
+ g=b.new_page(viewport={'width':1440,'height':1000});g.route('**/*',lambda r:r.abort());g.set_content(markup('gallery.html'))
+ for f in re.findall(r'<link[^>]*href="([^"?]+\.css)"',(root/'gallery.html').read_text()):g.add_style_tag(content=(root/f).read_text())
+ for f in ['gallery-render-budget.js','gallery-grid-reconcile.js']:g.add_script_tag(content=(root/f).read_text())
+ v=s[s.index('function renderVirtualWindow('):s.index('async function exportCurrentBugChain()')];g.add_script_tag(content='''const $=s=>document.querySelector(s);let virtualEnabled=true,virtualStamp="",masonryPlan=null;const state={visible:Array.from({length:10000},(_,i)=>({resultId:String(i),url:'https://example.org/'+i,sourceEngine:'test'})),selected:new Set(['0','5000','9999'])};const resultSelectionId=x=>x.resultId;function makeCard(x,i){const d=document.createElement('div');d.className='item';d.dataset.id=x.resultId;d.textContent='Image '+i;const c=document.createElement('input');c.type='checkbox';d.prepend(c);return d;}'''+v+'''window.addEventListener('scroll',()=>renderVirtualWindow(false));window.addEventListener('resize',()=>renderVirtualWindow(false));''')
+ g.evaluate('renderVirtualWindow(true)');first=g.locator('#grid .item').count();ck(0<first<120 and g.locator('#grid .item').first.get_attribute('data-id')=='0','C 10k full dataset, first actual virtual window');ck(g.locator('#grid .item input').first.is_checked(),'C initial selected state')
+ g.evaluate('''()=>{const grid=$('#grid'),total=grid.getBoundingClientRect().height,top=grid.getBoundingClientRect().top+scrollY;window.scrollTo(0,top+total*0.50);renderVirtualWindow(true)}''');g.wait_for_timeout(100)
+ mid=g.locator('#grid .item').count();ids=g.locator('#grid .item').evaluate_all('els=>els.map(e=>Number(e.dataset.id))');ck(0<mid<120 and min(ids)>4000 and max(ids)<6000,'C real scroll to middle recycles DOM, does not render intervening 5000 cards');ck(g.evaluate("state.selected.has('0')&&state.selected.has('5000')&&state.selected.has('9999')&&state.visible.length===10000"),'C selection/data retained across scroll')
+ g.evaluate('window.scrollTo(0,document.documentElement.scrollHeight);renderVirtualWindow(true)');g.wait_for_timeout(100);ck(g.locator('#grid .item').last.get_attribute('data-id')=='9999' and g.locator('#grid .item input').last.is_checked(),'C last item reachable with selection')
+ g.evaluate('state.visible=state.visible.slice(0,17);renderVirtualWindow(true)');g.wait_for_timeout(100);ck(g.locator('#grid .item').count()==17 and g.evaluate('state.selected.size===3'),'C filtering shrinks window safely')
+ print('VIRTUAL_CARD_COUNTS first=',first,'middle=',mid,flush=True);b.close()
+print('TOTAL',n,'PASS; actual offline Chromium DOM, synthetic images and mocked extension APIs')

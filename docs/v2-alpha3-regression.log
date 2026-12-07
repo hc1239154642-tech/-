@@ -1,0 +1,28 @@
+RUN tests/resource-alpha2-audit.cjs
+30 R1 audit checks PASS
+134 R2 audit checks PASS
+RUN tests/resource-alpha2-bisect.cjs
+Baseline minimized failures: path dot; hash identity; empty batch; invalid type; invalid query; duplicate configured collectors; missing error record recursive partition probes: 17
+9 baseline differential checks PASS; patched partition probes: 1
+RUN tests/resource-catalog-test.cjs
+13 catalog checks PASS
+6 persistence checks PASS
+3 source identity checks PASS
+RUN tests/resource-collector-test.cjs
+19 collector checks PASS
+8 double-sample checks PASS
+RUN tests/resource-core-test.cjs
+30 core checks PASS
+RUN tests/resource-visual-test.cjs
+8 visual checks PASS
+RUN tests/resource-alpha2-audit-dom.py
+8 R3 DOM audit checks PASS (mock extension APIs)
+RUN tests/resource-collector-dom.py
+7 collector DOM checks PASS (offline DOM, simulated URL)
+RUN tests/resource-dom-test.py
+8 DOM assertions PASS (mock extension APIs; no live host permission test)
+RUN tests/resource-persistence-dom.py
+12 persistence DOM checks PASS (mock extension APIs)
+RUN tests/resource-visual-dom.py
+12 visual DOM checks PASS (real local bitmap pixels, mocked network and extension APIs)
+JS syntax: 67 PASS

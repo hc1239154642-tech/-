@@ -1,0 +1,877 @@
+[
+  {
+    "engine": "google",
+    "runtime_path": "icons/engines/google.png",
+    "source_file": "docs/provenance/tabler-v3.34.1/search.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/search.svg",
+    "source_git_blob": "56edf4a0390e626896f133db702abfd4154662eb",
+    "source_sha256": "383fab23bc3ce760f47be13a055f28256a68469fb4cf9d8ca33fcb09bcd53f51",
+    "old_sha256": "858ccc8d70b87743cda2b929acc2774c56c012dd80b3b176c1b7d97d92b38033",
+    "new_sha256": "858ccc8d70b87743cda2b929acc2774c56c012dd80b3b176c1b7d97d92b38033",
+    "license": "UNVERIFIED historical brand asset; private HOST-TEST only",
+    "modification": "byte-exact restored historical PNG; Tabler source fields describe earlier replacement only",
+    "previous_replacement_sha256": "087578ceb5de1594f01b4480c11a82b9dedf7013dedb7c578b6807da5fefbf70",
+    "status": "restored-r312-private-host-test",
+    "restored_from": {
+      "archive": "JingSou-v1.21-M01-M08-R3.12.zip",
+      "archive_sha256": "8176f62ee80ce89c8e08ae04e353992ec6018057f73ce81682d23729eda313c3",
+      "path": "icons/engines/google.png"
+    }
+  },
+  {
+    "engine": "bing",
+    "runtime_path": "icons/engines/bing.png",
+    "source_file": "docs/provenance/tabler-v3.34.1/photo.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/photo.svg",
+    "source_git_blob": "2b906be0da694a18d3775b6893a685e0860d1cfd",
+    "source_sha256": "202d6c6dad7b8fd9a6a83241654786bd6f384b9cb5e8c2a57d619434e13aaf6b",
+    "old_sha256": "8f6c88dca4240eea2176e8196c2d2a272ac3080d66aadf9b04d0e8ed2cadc504",
+    "new_sha256": "8f6c88dca4240eea2176e8196c2d2a272ac3080d66aadf9b04d0e8ed2cadc504",
+    "license": "UNVERIFIED historical brand asset; private HOST-TEST only",
+    "modification": "byte-exact restored historical PNG; Tabler source fields describe earlier replacement only",
+    "previous_replacement_sha256": "4583f1ab839350642bba8d27284c26463101428f4f3def6633469c8cf9b39b51",
+    "status": "restored-r312-private-host-test",
+    "restored_from": {
+      "archive": "JingSou-v1.21-M01-M08-R3.12.zip",
+      "archive_sha256": "8176f62ee80ce89c8e08ae04e353992ec6018057f73ce81682d23729eda313c3",
+      "path": "icons/engines/bing.png"
+    }
+  },
+  {
+    "engine": "yandex",
+    "runtime_path": "icons/engines/yandex.png",
+    "source_file": "docs/provenance/tabler-v3.34.1/world.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/world.svg",
+    "source_git_blob": "1a3a1eec43a5fe9853bd7677f2afad07277fb122",
+    "source_sha256": "3587aeb2e669941a82725d9e913ec1ab6ad95cee072ad57e9037d0d403a65c64",
+    "old_sha256": "89111185d15d0e8af4f5efc8f459268a4e55a3721d9bf7dbc2647bbafb01ca5b",
+    "new_sha256": "89111185d15d0e8af4f5efc8f459268a4e55a3721d9bf7dbc2647bbafb01ca5b",
+    "license": "UNVERIFIED historical brand asset; private HOST-TEST only",
+    "modification": "byte-exact restored historical PNG; Tabler source fields describe earlier replacement only",
+    "previous_replacement_sha256": "0f402fd134abde0d8d8233252a05f44d6aa587f9bfb981e6de17388127a5a24e",
+    "status": "restored-r312-private-host-test",
+    "restored_from": {
+      "archive": "JingSou-v1.21-M01-M08-R3.12.zip",
+      "archive_sha256": "8176f62ee80ce89c8e08ae04e353992ec6018057f73ce81682d23729eda313c3",
+      "path": "icons/engines/yandex.png"
+    }
+  },
+  {
+    "engine": "tineye",
+    "runtime_path": "icons/engines/tineye.png",
+    "source_file": "docs/provenance/tabler-v3.34.1/eye.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/eye.svg",
+    "source_git_blob": "f4b1f739cb6733a515524c0af104b9a93aba637d",
+    "source_sha256": "c1d698e60f82d4c76f6640f866956c51c9249f2ca059b39aca194db936aac8ef",
+    "old_sha256": "ec4acaf796ee78f5e60686fc89145a04c4f9403d00e69b443b9d764e65601297",
+    "new_sha256": "ec4acaf796ee78f5e60686fc89145a04c4f9403d00e69b443b9d764e65601297",
+    "license": "UNVERIFIED historical brand asset; private HOST-TEST only",
+    "modification": "byte-exact restored historical PNG; Tabler source fields describe earlier replacement only",
+    "previous_replacement_sha256": "288931d7a816a625d45e6639f4e87123257e1055d939cd7768998eb2b03c6109",
+    "status": "restored-r312-private-host-test",
+    "restored_from": {
+      "archive": "JingSou-v1.21-M01-M08-R3.12.zip",
+      "archive_sha256": "8176f62ee80ce89c8e08ae04e353992ec6018057f73ce81682d23729eda313c3",
+      "path": "icons/engines/tineye.png"
+    }
+  },
+  {
+    "engine": "baidu",
+    "runtime_path": "icons/engines/baidu.png",
+    "source_file": "docs/provenance/tabler-v3.34.1/camera.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/camera.svg",
+    "source_git_blob": "847555bc683a662be7d91e0ab8de790fd3120347",
+    "source_sha256": "c6a21e43cc3b7819d8648fc5d440375e689b24926fc3465e3b015e89f5347074",
+    "old_sha256": "8d72477d220d77c41123626ca252172344ffc20fddb59444788bcf7120d8498f",
+    "new_sha256": "8d72477d220d77c41123626ca252172344ffc20fddb59444788bcf7120d8498f",
+    "license": "UNVERIFIED historical brand asset; private HOST-TEST only",
+    "modification": "byte-exact restored historical PNG; Tabler source fields describe earlier replacement only",
+    "previous_replacement_sha256": "59f2b10415f162a0f0077cb701588c02e37af50400134dbb052441f49009485f",
+    "status": "restored-r312-private-host-test",
+    "restored_from": {
+      "archive": "JingSou-v1.21-M01-M08-R3.12.zip",
+      "archive_sha256": "8176f62ee80ce89c8e08ae04e353992ec6018057f73ce81682d23729eda313c3",
+      "path": "icons/engines/baidu.png"
+    }
+  },
+  {
+    "engine": "ascii2d",
+    "runtime_path": "icons/engines/ascii2d.png",
+    "source_file": "docs/provenance/tabler-v3.34.1/scan.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/scan.svg",
+    "source_git_blob": "449ba11874f98e467985e7c38897c6e7c828b537",
+    "source_sha256": "a7843a50b82ace34a94ec923e312e431f6fa00a85c3ab9228450d969cc2ed4f5",
+    "old_sha256": "f42cee9cce999dcd2332e7e30382d43b489920592bbc08c3879d730303d45b7b",
+    "new_sha256": "f42cee9cce999dcd2332e7e30382d43b489920592bbc08c3879d730303d45b7b",
+    "license": "UNVERIFIED historical brand asset; private HOST-TEST only",
+    "modification": "byte-exact restored historical PNG; Tabler source fields describe earlier replacement only",
+    "previous_replacement_sha256": "1d0592ecd08448dbcacded9fcb4468a12e54ee9d6cce4a0d3081441d314f5292",
+    "status": "restored-r312-private-host-test",
+    "restored_from": {
+      "archive": "JingSou-v1.21-M01-M08-R3.12.zip",
+      "archive_sha256": "8176f62ee80ce89c8e08ae04e353992ec6018057f73ce81682d23729eda313c3",
+      "path": "icons/engines/ascii2d.png"
+    }
+  },
+  {
+    "engine": "saucenao",
+    "runtime_path": "icons/engines/saucenao.png",
+    "source_file": "docs/provenance/tabler-v3.34.1/aperture.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/aperture.svg",
+    "source_git_blob": "24129f0dd0b6364f655e3b01427f65f8019fb4bf",
+    "source_sha256": "954c441fa170151e1781e76c46070176d4ad3f8906e895e98161ac02d642e856",
+    "old_sha256": "1ace9a0ee7ac7d69fed993cc8808f2e0689bd1643e2be0009884ce148a6baa5e",
+    "new_sha256": "1ace9a0ee7ac7d69fed993cc8808f2e0689bd1643e2be0009884ce148a6baa5e",
+    "license": "UNVERIFIED historical brand asset; private HOST-TEST only",
+    "modification": "byte-exact restored historical PNG; Tabler source fields describe earlier replacement only",
+    "previous_replacement_sha256": "9afabae4ea1d33a5698c76d0923499a4b8de9224469cd82064714a0ab297f72e",
+    "status": "restored-r312-private-host-test",
+    "restored_from": {
+      "archive": "JingSou-v1.21-M01-M08-R3.12.zip",
+      "archive_sha256": "8176f62ee80ce89c8e08ae04e353992ec6018057f73ce81682d23729eda313c3",
+      "path": "icons/engines/saucenao.png"
+    }
+  },
+  {
+    "engine": "sogou",
+    "runtime_path": "icons/engines/sogou.png",
+    "source_file": "docs/provenance/tabler-v3.34.1/compass.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/compass.svg",
+    "source_git_blob": "c3a7947b3ac19788ea4dd9ac64c40b93d62ff8a2",
+    "source_sha256": "e81d024f6c592f7d3fba035d5ceb7a5859d553d190e906a3452231ced779e4ef",
+    "old_sha256": "a404e50ade31c0f056d293ce254dc63fd51f89759f0ccfddb5f1c87c573a3833",
+    "new_sha256": "a404e50ade31c0f056d293ce254dc63fd51f89759f0ccfddb5f1c87c573a3833",
+    "license": "UNVERIFIED historical brand asset; private HOST-TEST only",
+    "modification": "byte-exact restored historical PNG; Tabler source fields describe earlier replacement only",
+    "previous_replacement_sha256": "a7db2e5deaa01ede072bbeebeb4e9bd2d6aad09bc8183a874cd79ee5603e1466",
+    "status": "restored-r312-private-host-test",
+    "restored_from": {
+      "archive": "JingSou-v1.21-M01-M08-R3.12.zip",
+      "archive_sha256": "8176f62ee80ce89c8e08ae04e353992ec6018057f73ce81682d23729eda313c3",
+      "path": "icons/engines/sogou.png"
+    }
+  },
+  {
+    "engine": "iqdb",
+    "runtime_path": "icons/engines/iqdb.png",
+    "source_file": "docs/provenance/tabler-v3.34.1/stack.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/stack.svg",
+    "source_git_blob": "4da06ebb7d8c7c75658f7cc972493240c24dfd01",
+    "source_sha256": "9ac98d901a2537c130d3c1ccd6312d9f3e28899a1722fa9ffb1a9ab85b2f1a4e",
+    "old_sha256": "b252a7759a60fa5e475c2c711240e744008e47e7239e14bc3fe1ae5b1e943c81",
+    "new_sha256": "b252a7759a60fa5e475c2c711240e744008e47e7239e14bc3fe1ae5b1e943c81",
+    "license": "UNVERIFIED historical brand asset; private HOST-TEST only",
+    "modification": "byte-exact restored historical PNG; Tabler source fields describe earlier replacement only",
+    "previous_replacement_sha256": "ddad4129177321686df399808c97900fadf5976e58e9400b756dc64c520d8c49",
+    "status": "restored-r312-private-host-test",
+    "restored_from": {
+      "archive": "JingSou-v1.21-M01-M08-R3.12.zip",
+      "archive_sha256": "8176f62ee80ce89c8e08ae04e353992ec6018057f73ce81682d23729eda313c3",
+      "path": "icons/engines/iqdb.png"
+    }
+  },
+  {
+    "engine": "lenso",
+    "runtime_path": "icons/engines/lenso.png",
+    "engine_ids": [
+      "lenso"
+    ],
+    "source_file": "User-provided PNG attachment 2310a98a-93c8-46e0-a933-9c72471caa49.png, 2026-11-26",
+    "source_sha256": "e09b0112d7432c8ddc892435fa20fa1720f43fadee2468458e5653a75909afcf",
+    "old_sha256": "0d9848998c1b11b3cd8619d1d7e7de1ef845475e060ffc20a94ae3a5bf08d13a",
+    "new_sha256": "e09b0112d7432c8ddc892435fa20fa1720f43fadee2468458e5653a75909afcf",
+    "license": "User-supplied brand asset; public redistribution permission unverified; private HOST-TEST only",
+    "modification": "Byte-exact original PNG, 180 x 180 RGBA; no recoloring or cropping",
+    "status": "user-supplied-brand-private-host-test",
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/scan.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/scan.svg",
+      "source_git_blob": "449ba11874f98e467985e7c38897c6e7c828b537",
+      "source_sha256": "a7843a50b82ace34a94ec923e312e431f6fa00a85c3ab9228450d969cc2ed4f5",
+      "license": "MIT",
+      "engine": "lenso",
+      "runtime_path": "icons/engines/lenso.png",
+      "old_sha256": null,
+      "new_sha256": "0d9848998c1b11b3cd8619d1d7e7de1ef845475e060ffc20a94ae3a5bf08d13a",
+      "modification": "stroke #246e80; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+      "status": "generic-fallback-no-confirmed-official-reuse",
+      "engine_ids": [
+        "lenso"
+      ]
+    }
+  },
+  {
+    "source_file": "locally installed TeX Live SimpleIcons.otf (not distributed)",
+    "source_url": "https://github.com/simple-icons/simple-icons/blob/14.9.0/icons/pinterest.svg",
+    "source_sha256": "8666cd2cc090c0e9ce8c75594d22cbd35d641ae750b26d0f86c4907c538a4b21",
+    "license": "Brand asset: individual permission unverified, private HOST-TEST only",
+    "engine": "pinterest",
+    "runtime_path": "icons/engines/pinterest.png",
+    "old_sha256": null,
+    "new_sha256": "21a00392a51722d1ea769ae12f5d04807340d3441bf8412d3204e97924cf98a4",
+    "modification": "Rasterized existing Simple Icons 14.9.0 glyph to 64x64 local PNG, monochrome #BD081C",
+    "status": "brand-representation-private-host-test",
+    "engine_ids": [
+      "pinterest",
+      "pinterest-us",
+      "pinterest-uk",
+      "pinterest-de",
+      "pinterest-fr",
+      "pinterest-jp",
+      "pinterest-lens",
+      "pinterest-lens-us",
+      "pinterest-lens-uk",
+      "pinterest-lens-de",
+      "pinterest-lens-fr",
+      "pinterest-lens-jp"
+    ],
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/stack.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/stack.svg",
+      "source_git_blob": "4da06ebb7d8c7c75658f7cc972493240c24dfd01",
+      "source_sha256": "9ac98d901a2537c130d3c1ccd6312d9f3e28899a1722fa9ffb1a9ab85b2f1a4e",
+      "license": "MIT",
+      "new_sha256": "c991bfeed73330f1804844db937ffca91d070fb7db1059b39b1a7db18ea265aa",
+      "modification": "stroke #845c76; rasterized to 64x64 PNG with CairoSVG 2.8.2"
+    },
+    "source_glyph": "pinteresticon",
+    "source_codepoint": "0xf25e",
+    "previous_replacement_sha256": "c991bfeed73330f1804844db937ffca91d070fb7db1059b39b1a7db18ea265aa"
+  },
+  {
+    "engine": "lianty",
+    "runtime_path": "icons/engines/lianty.png",
+    "engine_ids": [
+      "lianty"
+    ],
+    "source_file": "user-supplied PNG in current conversation",
+    "source_sha256": "58c6976d837115da7ee54865f1d2095165f816cdfa4f29c3d8b2df0fe141e2c9",
+    "new_sha256": "58c6976d837115da7ee54865f1d2095165f816cdfa4f29c3d8b2df0fe141e2c9",
+    "old_sha256": "7f37b7b9d1168a50f5174e48ddbd77d91746f2f666a28980d98815298b1e4472",
+    "license": "User supplied; public distribution rights unverified",
+    "modification": "Unchanged PNG bytes",
+    "status": "user-provided-private-host-test",
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/world.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/world.svg",
+      "source_git_blob": "1a3a1eec43a5fe9853bd7677f2afad07277fb122",
+      "source_sha256": "3587aeb2e669941a82725d9e913ec1ab6ad95cee072ad57e9037d0d403a65c64",
+      "license": "MIT",
+      "engine": "lianty",
+      "runtime_path": "icons/engines/lianty.png",
+      "old_sha256": null,
+      "new_sha256": "7f37b7b9d1168a50f5174e48ddbd77d91746f2f666a28980d98815298b1e4472",
+      "modification": "stroke #44788b; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+      "status": "generic-fallback-no-confirmed-official-reuse",
+      "engine_ids": [
+        "lianty"
+      ]
+    }
+  },
+  {
+    "engine": "3d66",
+    "runtime_path": "icons/engines/3d66.png",
+    "engine_ids": [
+      "3d66",
+      "3d66-image"
+    ],
+    "source_file": "user-supplied PNG in current conversation",
+    "source_sha256": "6a1774b96b5576e016ad83a18ccb0e2dbefcdf48b9f678b83297ffd2d7c13e9f",
+    "new_sha256": "6a1774b96b5576e016ad83a18ccb0e2dbefcdf48b9f678b83297ffd2d7c13e9f",
+    "old_sha256": "0432eaca61bcc0ce8143c34ba9ee4864d25e6ff72ae50139e9b75feab89dd04b",
+    "license": "User supplied; public distribution rights unverified",
+    "modification": "Unchanged PNG bytes",
+    "status": "user-provided-private-host-test",
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/stack.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/stack.svg",
+      "source_git_blob": "4da06ebb7d8c7c75658f7cc972493240c24dfd01",
+      "source_sha256": "9ac98d901a2537c130d3c1ccd6312d9f3e28899a1722fa9ffb1a9ab85b2f1a4e",
+      "license": "MIT",
+      "engine": "3d66",
+      "runtime_path": "icons/engines/3d66.png",
+      "old_sha256": null,
+      "new_sha256": "0432eaca61bcc0ce8143c34ba9ee4864d25e6ff72ae50139e9b75feab89dd04b",
+      "modification": "stroke #9c7140; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+      "status": "generic-fallback-no-confirmed-official-reuse",
+      "engine_ids": [
+        "3d66",
+        "3d66-image"
+      ]
+    }
+  },
+  {
+    "engine": "znzmo",
+    "runtime_path": "icons/engines/znzmo.png",
+    "engine_ids": [
+      "znzmo-visual",
+      "znzmo-3d",
+      "znzmo-su",
+      "znzmo-cad",
+      "znzmo-picture"
+    ],
+    "source_file": "user-supplied PNG in current conversation",
+    "source_sha256": "6794602854317774114dba3e734708af04d73566100719e9a97f9a830e4bf381",
+    "new_sha256": "6794602854317774114dba3e734708af04d73566100719e9a97f9a830e4bf381",
+    "old_sha256": "3f69c7fd416a0bde49a1ee1ece944f1daad2df0c0a2e61133c2ae62754432521",
+    "license": "User supplied; public distribution rights unverified",
+    "modification": "Unchanged PNG bytes",
+    "status": "user-provided-private-host-test",
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/stack.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/stack.svg",
+      "source_git_blob": "4da06ebb7d8c7c75658f7cc972493240c24dfd01",
+      "source_sha256": "9ac98d901a2537c130d3c1ccd6312d9f3e28899a1722fa9ffb1a9ab85b2f1a4e",
+      "license": "MIT",
+      "engine": "znzmo",
+      "runtime_path": "icons/engines/znzmo.png",
+      "old_sha256": null,
+      "new_sha256": "3f69c7fd416a0bde49a1ee1ece944f1daad2df0c0a2e61133c2ae62754432521",
+      "modification": "stroke #386e9b; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+      "status": "generic-fallback-no-confirmed-official-reuse",
+      "engine_ids": [
+        "znzmo-visual",
+        "znzmo-3d",
+        "znzmo-su",
+        "znzmo-cad",
+        "znzmo-picture"
+      ]
+    }
+  },
+  {
+    "engine": "jjkjnet",
+    "runtime_path": "icons/engines/jjkjnet.png",
+    "engine_ids": [
+      "jjkjnet",
+      "jjkjnet-visual"
+    ],
+    "source_file": "user-supplied PNG in current conversation",
+    "source_sha256": "253e2f27f08868adfbf699288f05d50e8e26fbf72d2a89899180bed0790bced9",
+    "new_sha256": "253e2f27f08868adfbf699288f05d50e8e26fbf72d2a89899180bed0790bced9",
+    "old_sha256": "34f4869cb76fc94ddfcc0c6f3779b58466d97ae1cf430ec922f519775c8d59bd",
+    "license": "User supplied; public distribution rights unverified",
+    "modification": "Unchanged PNG bytes",
+    "status": "user-provided-private-host-test",
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/stack.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/stack.svg",
+      "source_git_blob": "4da06ebb7d8c7c75658f7cc972493240c24dfd01",
+      "source_sha256": "9ac98d901a2537c130d3c1ccd6312d9f3e28899a1722fa9ffb1a9ab85b2f1a4e",
+      "license": "MIT",
+      "engine": "jjkjnet",
+      "runtime_path": "icons/engines/jjkjnet.png",
+      "old_sha256": null,
+      "new_sha256": "34f4869cb76fc94ddfcc0c6f3779b58466d97ae1cf430ec922f519775c8d59bd",
+      "modification": "stroke #647b53; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+      "status": "generic-fallback-no-confirmed-official-reuse",
+      "engine_ids": [
+        "jjkjnet",
+        "jjkjnet-visual"
+      ]
+    }
+  },
+  {
+    "engine": "so",
+    "runtime_path": "icons/engines/so.png",
+    "engine_ids": [
+      "so-images"
+    ],
+    "source_file": "user-supplied PNG in current conversation",
+    "source_sha256": "4377aac758e1ae2c2843d41754dbfd78e6a1080ac82a11c22d7c0b87bd937bc3",
+    "new_sha256": "4377aac758e1ae2c2843d41754dbfd78e6a1080ac82a11c22d7c0b87bd937bc3",
+    "old_sha256": "4c11d74269d61e64206650da549f5466b4810e05e1fadaf052389d2153ac7252",
+    "license": "User supplied; public distribution rights unverified",
+    "modification": "Unchanged PNG bytes",
+    "status": "user-provided-private-host-test",
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/photo.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/photo.svg",
+      "source_git_blob": "2b906be0da694a18d3775b6893a685e0860d1cfd",
+      "source_sha256": "202d6c6dad7b8fd9a6a83241654786bd6f384b9cb5e8c2a57d619434e13aaf6b",
+      "license": "MIT",
+      "engine": "so",
+      "runtime_path": "icons/engines/so.png",
+      "old_sha256": null,
+      "new_sha256": "4c11d74269d61e64206650da549f5466b4810e05e1fadaf052389d2153ac7252",
+      "modification": "stroke #43835d; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+      "status": "generic-fallback-no-confirmed-official-reuse",
+      "engine_ids": [
+        "so-images"
+      ]
+    }
+  },
+  {
+    "source_file": "locally installed TeX Live SimpleIcons.otf (not distributed)",
+    "source_url": "https://github.com/simple-icons/simple-icons/blob/14.9.0/icons/duckduckgo.svg",
+    "source_sha256": "8666cd2cc090c0e9ce8c75594d22cbd35d641ae750b26d0f86c4907c538a4b21",
+    "license": "Brand asset: individual permission unverified, private HOST-TEST only",
+    "engine": "duckduckgo",
+    "runtime_path": "icons/engines/duckduckgo.png",
+    "old_sha256": null,
+    "new_sha256": "cee811f4ce46da79d1b303271c626d2e5adc0c21e3dbe4a1c3e4afd9383de89f",
+    "modification": "Rasterized existing Simple Icons 14.9.0 glyph to 64x64 local PNG, monochrome #DE5833",
+    "status": "brand-representation-private-host-test",
+    "engine_ids": [
+      "duckduckgo-images"
+    ],
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/search.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/search.svg",
+      "source_git_blob": "56edf4a0390e626896f133db702abfd4154662eb",
+      "source_sha256": "383fab23bc3ce760f47be13a055f28256a68469fb4cf9d8ca33fcb09bcd53f51",
+      "license": "MIT",
+      "new_sha256": "3940acb55c78ed7ad65b3553c14c23a23727bca820a0fea22ee1c3252d1a6d72",
+      "modification": "stroke #a3683a; rasterized to 64x64 PNG with CairoSVG 2.8.2"
+    },
+    "source_glyph": "duckduckgoicon",
+    "source_codepoint": "0xed2e",
+    "previous_replacement_sha256": "3940acb55c78ed7ad65b3553c14c23a23727bca820a0fea22ee1c3252d1a6d72"
+  },
+  {
+    "source_file": "locally installed TeX Live SimpleIcons.otf (not distributed)",
+    "source_url": "https://github.com/simple-icons/simple-icons/blob/14.9.0/icons/flickr.svg",
+    "source_sha256": "8666cd2cc090c0e9ce8c75594d22cbd35d641ae750b26d0f86c4907c538a4b21",
+    "license": "Brand asset: individual permission unverified, private HOST-TEST only",
+    "engine": "flickr",
+    "runtime_path": "icons/engines/flickr.png",
+    "old_sha256": null,
+    "new_sha256": "2b678ed64ffaac7a9682e1e5e17d41c79a5af7680f6dc426f038f75dc0b18c19",
+    "modification": "Rasterized existing Simple Icons 14.9.0 glyph to 64x64 local PNG, monochrome #0063DC",
+    "status": "brand-representation-private-host-test",
+    "engine_ids": [
+      "flickr"
+    ],
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/camera.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/camera.svg",
+      "source_git_blob": "847555bc683a662be7d91e0ab8de790fd3120347",
+      "source_sha256": "c6a21e43cc3b7819d8648fc5d440375e689b24926fc3465e3b015e89f5347074",
+      "license": "MIT",
+      "new_sha256": "698c9fa2e992fbf18f5b5ca2bc2f72b313f1b958ca8d233db44935b47e7715cc",
+      "modification": "stroke #6559a0; rasterized to 64x64 PNG with CairoSVG 2.8.2"
+    },
+    "source_glyph": "flickricon",
+    "source_codepoint": "0xeddc",
+    "previous_replacement_sha256": "698c9fa2e992fbf18f5b5ca2bc2f72b313f1b958ca8d233db44935b47e7715cc"
+  },
+  {
+    "engine": "mungfali",
+    "runtime_path": "icons/engines/mungfali.png",
+    "engine_ids": [
+      "mungfali"
+    ],
+    "source_file": "user-supplied 36cb1e3b-6e8e-4a44-9588-225f36cde6f1.png",
+    "source_sha256": "16793dc99bc3a9f2e343cd521091301c0cd732f0fb09fda6a6f4feec2d0e6172",
+    "new_sha256": "16793dc99bc3a9f2e343cd521091301c0cd732f0fb09fda6a6f4feec2d0e6172",
+    "old_sha256": "e2daea5b463fa93a5fd630a4d254513291596c2fcf860804455e0e8af8b0a502",
+    "license": "User supplied; public distribution rights unverified",
+    "modification": "Original 243 x 83 RGBA PNG preserved byte-exact",
+    "status": "user-provided-private-host-test",
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/photo.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/photo.svg",
+      "source_git_blob": "2b906be0da694a18d3775b6893a685e0860d1cfd",
+      "source_sha256": "202d6c6dad7b8fd9a6a83241654786bd6f384b9cb5e8c2a57d619434e13aaf6b",
+      "license": "MIT",
+      "engine": "mungfali",
+      "runtime_path": "icons/engines/mungfali.png",
+      "old_sha256": null,
+      "new_sha256": "e2daea5b463fa93a5fd630a4d254513291596c2fcf860804455e0e8af8b0a502",
+      "modification": "stroke #6d7899; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+      "status": "generic-fallback-no-confirmed-official-reuse",
+      "engine_ids": [
+        "mungfali"
+      ]
+    }
+  },
+  {
+    "engine": "xiaohongshu",
+    "runtime_path": "icons/engines/xiaohongshu.png",
+    "engine_ids": [
+      "xiaohongshu"
+    ],
+    "source_file": "User-provided PNG data URI in conversation, 2026-11-26",
+    "source_sha256": "2ed8c3dabf1eaaa52e8b16a5bb716c801712989c75d6110e35daa08d5f8e3851",
+    "old_sha256": "e4da12c500345781f52fbf3d795b1b17f6a7d97031f360953ca1102cfb3dedff",
+    "new_sha256": "2ed8c3dabf1eaaa52e8b16a5bb716c801712989c75d6110e35daa08d5f8e3851",
+    "license": "User-supplied brand asset; public redistribution permission unverified; private HOST-TEST only",
+    "modification": "Decoded original PNG, byte-exact; 204 x 192; no recoloring or cropping",
+    "status": "user-supplied-brand-private-host-test",
+    "previous_brand_provenance": {
+      "source_file": "locally installed TeX Live SimpleIcons.otf (not distributed)",
+      "source_url": "https://github.com/simple-icons/simple-icons/blob/14.9.0/icons/xiaohongshu.svg",
+      "source_sha256": "8666cd2cc090c0e9ce8c75594d22cbd35d641ae750b26d0f86c4907c538a4b21",
+      "license": "Brand asset: individual permission unverified, private HOST-TEST only",
+      "engine": "xiaohongshu",
+      "runtime_path": "icons/engines/xiaohongshu.png",
+      "old_sha256": null,
+      "new_sha256": "e4da12c500345781f52fbf3d795b1b17f6a7d97031f360953ca1102cfb3dedff",
+      "modification": "Rasterized existing Simple Icons 14.9.0 glyph to 64x64 local PNG, monochrome #FF2442",
+      "status": "brand-representation-private-host-test",
+      "engine_ids": [
+        "xiaohongshu"
+      ],
+      "previous_generic_provenance": {
+        "source_file": "docs/provenance/tabler-v3.34.1/photo.svg",
+        "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/photo.svg",
+        "source_git_blob": "2b906be0da694a18d3775b6893a685e0860d1cfd",
+        "source_sha256": "202d6c6dad7b8fd9a6a83241654786bd6f384b9cb5e8c2a57d619434e13aaf6b",
+        "license": "MIT",
+        "new_sha256": "bc18cb7ec5f9017d64a7f78533c8ef203c5877ad00e426523da6144585d45afc",
+        "modification": "stroke #9b5465; rasterized to 64x64 PNG with CairoSVG 2.8.2"
+      },
+      "source_glyph": "xiaohongshuicon",
+      "source_codepoint": "0xf67d",
+      "previous_replacement_sha256": "bc18cb7ec5f9017d64a7f78533c8ef203c5877ad00e426523da6144585d45afc"
+    }
+  },
+  {
+    "engine": "huaban",
+    "runtime_path": "icons/engines/huaban.png",
+    "engine_ids": [
+      "huaban"
+    ],
+    "source_file": "user-supplied PNG in current conversation",
+    "source_sha256": "a64eabd4763bbad4e52f827f83879ccfc1bf9a92c4bb2681eb4e045ca7f715ea",
+    "new_sha256": "a64eabd4763bbad4e52f827f83879ccfc1bf9a92c4bb2681eb4e045ca7f715ea",
+    "old_sha256": "67be77b92512db3ce20bd03a54b13b43b0d364e82cb5f0057329d5e5f6776656",
+    "license": "User supplied; public distribution rights unverified",
+    "modification": "Unchanged PNG bytes",
+    "status": "user-provided-private-host-test",
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/aperture.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/aperture.svg",
+      "source_git_blob": "24129f0dd0b6364f655e3b01427f65f8019fb4bf",
+      "source_sha256": "954c441fa170151e1781e76c46070176d4ad3f8906e895e98161ac02d642e856",
+      "license": "MIT",
+      "engine": "huaban",
+      "runtime_path": "icons/engines/huaban.png",
+      "old_sha256": null,
+      "new_sha256": "67be77b92512db3ce20bd03a54b13b43b0d364e82cb5f0057329d5e5f6776656",
+      "modification": "stroke #ad6b6c; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+      "status": "generic-fallback-no-confirmed-official-reuse",
+      "engine_ids": [
+        "huaban"
+      ]
+    }
+  },
+  {
+    "source_file": "locally installed TeX Live SimpleIcons.otf (not distributed)",
+    "source_url": "https://github.com/simple-icons/simple-icons/blob/14.9.0/icons/wechat.svg",
+    "source_sha256": "8666cd2cc090c0e9ce8c75594d22cbd35d641ae750b26d0f86c4907c538a4b21",
+    "license": "Brand asset: individual permission unverified, private HOST-TEST only",
+    "engine": "wechat",
+    "runtime_path": "icons/engines/wechat.png",
+    "old_sha256": null,
+    "new_sha256": "bc8e99911839d48c90acb7ce4ab70459b08b3bed098a6cd3dc55cadce067ecb6",
+    "modification": "Rasterized existing Simple Icons 14.9.0 glyph to 64x64 local PNG, monochrome #07C160",
+    "status": "brand-representation-private-host-test",
+    "engine_ids": [
+      "wechat-search"
+    ],
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/search.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/search.svg",
+      "source_git_blob": "56edf4a0390e626896f133db702abfd4154662eb",
+      "source_sha256": "383fab23bc3ce760f47be13a055f28256a68469fb4cf9d8ca33fcb09bcd53f51",
+      "license": "MIT",
+      "new_sha256": "8c61d1f9720747a50d938a7d0b007adcec23ed67bfe999a0afa1d4de81934290",
+      "modification": "stroke #3f8067; rasterized to 64x64 PNG with CairoSVG 2.8.2"
+    },
+    "source_glyph": "wechaticon",
+    "source_codepoint": "0xf63f",
+    "previous_replacement_sha256": "8c61d1f9720747a50d938a7d0b007adcec23ed67bfe999a0afa1d4de81934290"
+  },
+  {
+    "engine": "yahoo",
+    "runtime_path": "icons/engines/yahoo.png",
+    "engine_ids": [
+      "yahoo-web",
+      "yahoo-tw",
+      "yahoo-hk"
+    ],
+    "source_file": "user-supplied PNG in current conversation",
+    "source_sha256": "cbdcea5e8c2d84076ea37f3e9b1962f18b0c4af53cdf58c5e0340ac4318d24ed",
+    "new_sha256": "cbdcea5e8c2d84076ea37f3e9b1962f18b0c4af53cdf58c5e0340ac4318d24ed",
+    "old_sha256": "8fe33c893bae4e453f4b70f819586c35ef47ed84132b22daea279b13c487fcb2",
+    "license": "User supplied; public distribution rights unverified",
+    "modification": "Unchanged PNG bytes",
+    "status": "user-provided-private-host-test",
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/world.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/world.svg",
+      "source_git_blob": "1a3a1eec43a5fe9853bd7677f2afad07277fb122",
+      "source_sha256": "3587aeb2e669941a82725d9e913ec1ab6ad95cee072ad57e9037d0d403a65c64",
+      "license": "MIT",
+      "engine": "yahoo",
+      "runtime_path": "icons/engines/yahoo.png",
+      "old_sha256": null,
+      "new_sha256": "8fe33c893bae4e453f4b70f819586c35ef47ed84132b22daea279b13c487fcb2",
+      "modification": "stroke #745697; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+      "status": "generic-fallback-no-confirmed-official-reuse",
+      "engine_ids": [
+        "yahoo-web",
+        "yahoo-tw",
+        "yahoo-hk"
+      ]
+    }
+  },
+  {
+    "source_file": "locally installed TeX Live SimpleIcons.otf (not distributed)",
+    "source_url": "https://github.com/simple-icons/simple-icons/blob/14.9.0/icons/startpage.svg",
+    "source_sha256": "8666cd2cc090c0e9ce8c75594d22cbd35d641ae750b26d0f86c4907c538a4b21",
+    "license": "Brand asset: individual permission unverified, private HOST-TEST only",
+    "engine": "startpage",
+    "runtime_path": "icons/engines/startpage.png",
+    "old_sha256": null,
+    "new_sha256": "3b7a1171f5541e1aef007f999b1c821740060591034cd53b9271d1091b1602d3",
+    "modification": "Rasterized existing Simple Icons 14.9.0 glyph to 64x64 local PNG, monochrome #6573FF",
+    "status": "brand-representation-private-host-test",
+    "engine_ids": [
+      "startpage"
+    ],
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/compass.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/compass.svg",
+      "source_git_blob": "c3a7947b3ac19788ea4dd9ac64c40b93d62ff8a2",
+      "source_sha256": "e81d024f6c592f7d3fba035d5ceb7a5859d553d190e906a3452231ced779e4ef",
+      "license": "MIT",
+      "new_sha256": "7020b83b47b24ae3a87163d79819a1513d911b582859c3e83a26f113a17d0ec9",
+      "modification": "stroke #4a729e; rasterized to 64x64 PNG with CairoSVG 2.8.2"
+    },
+    "source_glyph": "startpageicon",
+    "source_codepoint": "0xf48c",
+    "previous_replacement_sha256": "7020b83b47b24ae3a87163d79819a1513d911b582859c3e83a26f113a17d0ec9"
+  },
+  {
+    "engine": "dogpile",
+    "runtime_path": "icons/engines/dogpile.png",
+    "engine_ids": [
+      "dogpile"
+    ],
+    "source_file": "user-supplied PNG in current conversation",
+    "source_sha256": "02d99e1254124b8d3ab7cb6ecd60edfc18d1626b858c104ac5adf23b6959f8cb",
+    "new_sha256": "02d99e1254124b8d3ab7cb6ecd60edfc18d1626b858c104ac5adf23b6959f8cb",
+    "old_sha256": "ed9413128e74dd5e5c95b08f1cb0e943bfa55b3c295a15b634ea8c20f44a77e3",
+    "license": "User supplied; public distribution rights unverified",
+    "modification": "Unchanged PNG bytes",
+    "status": "user-provided-private-host-test",
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/search.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/search.svg",
+      "source_git_blob": "56edf4a0390e626896f133db702abfd4154662eb",
+      "source_sha256": "383fab23bc3ce760f47be13a055f28256a68469fb4cf9d8ca33fcb09bcd53f51",
+      "license": "MIT",
+      "engine": "dogpile",
+      "runtime_path": "icons/engines/dogpile.png",
+      "old_sha256": null,
+      "new_sha256": "ed9413128e74dd5e5c95b08f1cb0e943bfa55b3c295a15b634ea8c20f44a77e3",
+      "modification": "stroke #76664e; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+      "status": "generic-fallback-no-confirmed-official-reuse",
+      "engine_ids": [
+        "dogpile"
+      ]
+    }
+  },
+  {
+    "source_file": "locally installed TeX Live SimpleIcons.otf (not distributed)",
+    "source_url": "https://github.com/simple-icons/simple-icons/blob/14.9.0/icons/qwant.svg",
+    "source_sha256": "8666cd2cc090c0e9ce8c75594d22cbd35d641ae750b26d0f86c4907c538a4b21",
+    "license": "Brand asset: individual permission unverified, private HOST-TEST only",
+    "engine": "qwant",
+    "runtime_path": "icons/engines/qwant.png",
+    "old_sha256": null,
+    "new_sha256": "7b9d24aa1bc60d3e4576e77b5e6f9e3da6ef3ca70779db2a406e7eae0c8a0190",
+    "modification": "Rasterized existing Simple Icons 14.9.0 glyph to 64x64 local PNG, monochrome #5A31F4",
+    "status": "brand-representation-private-host-test",
+    "engine_ids": [
+      "qwant"
+    ],
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/search.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/search.svg",
+      "source_git_blob": "56edf4a0390e626896f133db702abfd4154662eb",
+      "source_sha256": "383fab23bc3ce760f47be13a055f28256a68469fb4cf9d8ca33fcb09bcd53f51",
+      "license": "MIT",
+      "new_sha256": "e9166033add08d2e46e402203f54cda673feb63b66be34f1b29c188ab5398e2e",
+      "modification": "stroke #437f94; rasterized to 64x64 PNG with CairoSVG 2.8.2"
+    },
+    "source_glyph": "qwanticon",
+    "source_codepoint": "0xf30a",
+    "previous_replacement_sha256": "e9166033add08d2e46e402203f54cda673feb63b66be34f1b29c188ab5398e2e"
+  },
+  {
+    "engine": "oscobo",
+    "runtime_path": "icons/engines/oscobo.png",
+    "engine_ids": [
+      "oscobo"
+    ],
+    "source_file": "user-supplied PNG in current conversation",
+    "source_sha256": "3443b7399524d657eceb4bf0e4f10a57a12059cbd96d7f1496f485622e063a42",
+    "new_sha256": "3443b7399524d657eceb4bf0e4f10a57a12059cbd96d7f1496f485622e063a42",
+    "old_sha256": "6d2f06e45a691742359099c2fb8ff59e182f9597b7b641d565468a2aea7cad39",
+    "license": "User supplied; public distribution rights unverified",
+    "modification": "Unchanged PNG bytes",
+    "status": "user-provided-private-host-test",
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/eye.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/eye.svg",
+      "source_git_blob": "f4b1f739cb6733a515524c0af104b9a93aba637d",
+      "source_sha256": "c1d698e60f82d4c76f6640f866956c51c9249f2ca059b39aca194db936aac8ef",
+      "license": "MIT",
+      "engine": "oscobo",
+      "runtime_path": "icons/engines/oscobo.png",
+      "old_sha256": null,
+      "new_sha256": "6d2f06e45a691742359099c2fb8ff59e182f9597b7b641d565468a2aea7cad39",
+      "modification": "stroke #4d7780; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+      "status": "generic-fallback-no-confirmed-official-reuse",
+      "engine_ids": [
+        "oscobo"
+      ]
+    }
+  },
+  {
+    "engine": "gibiru",
+    "runtime_path": "icons/engines/gibiru.png",
+    "engine_ids": [
+      "gibiru"
+    ],
+    "source_file": "user-supplied PNG in current conversation",
+    "source_sha256": "6151f051339e42b21fc7a61f60cb8d290415cc997e8a515a5c6ecac5bb272988",
+    "new_sha256": "6151f051339e42b21fc7a61f60cb8d290415cc997e8a515a5c6ecac5bb272988",
+    "old_sha256": "9ffa33636c1d429332d06d170d1860ab86ef58db274aef7aaec145d11171fb1c",
+    "license": "User supplied; public distribution rights unverified",
+    "modification": "Unchanged PNG bytes",
+    "status": "user-provided-private-host-test",
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/compass.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/compass.svg",
+      "source_git_blob": "c3a7947b3ac19788ea4dd9ac64c40b93d62ff8a2",
+      "source_sha256": "e81d024f6c592f7d3fba035d5ceb7a5859d553d190e906a3452231ced779e4ef",
+      "license": "MIT",
+      "engine": "gibiru",
+      "runtime_path": "icons/engines/gibiru.png",
+      "old_sha256": null,
+      "new_sha256": "9ffa33636c1d429332d06d170d1860ab86ef58db274aef7aaec145d11171fb1c",
+      "modification": "stroke #967140; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+      "status": "generic-fallback-no-confirmed-official-reuse",
+      "engine_ids": [
+        "gibiru"
+      ]
+    }
+  },
+  {
+    "engine": "swisscows",
+    "runtime_path": "icons/engines/swisscows.png",
+    "engine_ids": [
+      "swisscows"
+    ],
+    "source_file": "user-supplied PNG in current conversation",
+    "source_sha256": "beffdf4d743c4d4bf6a8aa068c341fa6caf46bcebf7a8cedfca43d1e4d81366d",
+    "new_sha256": "beffdf4d743c4d4bf6a8aa068c341fa6caf46bcebf7a8cedfca43d1e4d81366d",
+    "old_sha256": "21b1075b8814c2211b967b27befde6d5253798484933bbf23e3f1832c4b0bd98",
+    "license": "User supplied; public distribution rights unverified",
+    "modification": "Unchanged PNG bytes",
+    "status": "user-provided-private-host-test",
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/world.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/world.svg",
+      "source_git_blob": "1a3a1eec43a5fe9853bd7677f2afad07277fb122",
+      "source_sha256": "3587aeb2e669941a82725d9e913ec1ab6ad95cee072ad57e9037d0d403a65c64",
+      "license": "MIT",
+      "engine": "swisscows",
+      "runtime_path": "icons/engines/swisscows.png",
+      "old_sha256": null,
+      "new_sha256": "21b1075b8814c2211b967b27befde6d5253798484933bbf23e3f1832c4b0bd98",
+      "modification": "stroke #8e5253; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+      "status": "generic-fallback-no-confirmed-official-reuse",
+      "engine_ids": [
+        "swisscows"
+      ]
+    }
+  },
+  {
+    "source_file": "locally installed TeX Live SimpleIcons.otf (not distributed)",
+    "source_url": "https://github.com/simple-icons/simple-icons/blob/14.9.0/icons/searxng.svg",
+    "source_sha256": "8666cd2cc090c0e9ce8c75594d22cbd35d641ae750b26d0f86c4907c538a4b21",
+    "license": "Brand asset: individual permission unverified, private HOST-TEST only",
+    "engine": "searxng",
+    "runtime_path": "icons/engines/searxng.png",
+    "old_sha256": null,
+    "new_sha256": "39018ed825345e3fcd42b090fbfaac636b6109e2a76aeff305ad43fb515c27e7",
+    "modification": "Rasterized existing Simple Icons 14.9.0 glyph to 64x64 local PNG, monochrome #3050A0",
+    "status": "brand-representation-private-host-test",
+    "engine_ids": [
+      "searxng-leptons"
+    ],
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/search.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/search.svg",
+      "source_git_blob": "56edf4a0390e626896f133db702abfd4154662eb",
+      "source_sha256": "383fab23bc3ce760f47be13a055f28256a68469fb4cf9d8ca33fcb09bcd53f51",
+      "license": "MIT",
+      "new_sha256": "ce65bc8b232c9945c225c1fec052c4bd758d18fd869b1c0d8a421bfad5022e2a",
+      "modification": "stroke #566999; rasterized to 64x64 PNG with CairoSVG 2.8.2"
+    },
+    "source_glyph": "searxngicon",
+    "source_codepoint": "0xf3d7",
+    "previous_replacement_sha256": "ce65bc8b232c9945c225c1fec052c4bd758d18fd869b1c0d8a421bfad5022e2a"
+  },
+  {
+    "engine": "paulgo",
+    "runtime_path": "icons/engines/paulgo.png",
+    "engine_ids": [
+      "paulgo"
+    ],
+    "source_file": "user-supplied PNG in current conversation",
+    "source_sha256": "8fc4bd00f964d74b57960a32c8d0007159c9d09d0a79f1a579efb1995fef2fea",
+    "new_sha256": "8fc4bd00f964d74b57960a32c8d0007159c9d09d0a79f1a579efb1995fef2fea",
+    "old_sha256": "781d9371027f8db623937fe0b381071b47b31e6b6e94c426a9bf1c89cf54476e",
+    "license": "User supplied; public distribution rights unverified",
+    "modification": "Original PNG CRC verified; corrected transcription of repeated base64 palette field",
+    "status": "user-provided-private-host-test",
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/search.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/search.svg",
+      "source_git_blob": "56edf4a0390e626896f133db702abfd4154662eb",
+      "source_sha256": "383fab23bc3ce760f47be13a055f28256a68469fb4cf9d8ca33fcb09bcd53f51",
+      "license": "MIT",
+      "engine": "paulgo",
+      "runtime_path": "icons/engines/paulgo.png",
+      "old_sha256": null,
+      "new_sha256": "781d9371027f8db623937fe0b381071b47b31e6b6e94c426a9bf1c89cf54476e",
+      "modification": "stroke #637c4c; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+      "status": "generic-fallback-no-confirmed-official-reuse",
+      "engine_ids": [
+        "paulgo"
+      ]
+    }
+  },
+  {
+    "source_file": "locally installed TeX Live SimpleIcons.otf (not distributed)",
+    "source_url": "https://github.com/simple-icons/simple-icons/blob/14.9.0/icons/naver.svg",
+    "source_sha256": "8666cd2cc090c0e9ce8c75594d22cbd35d641ae750b26d0f86c4907c538a4b21",
+    "license": "Brand asset: individual permission unverified, private HOST-TEST only",
+    "engine": "naver",
+    "runtime_path": "icons/engines/naver.png",
+    "old_sha256": null,
+    "new_sha256": "8d218da62af14508b060b3426d7ad9be67f29737aec330f94fd20b374510c578",
+    "modification": "Rasterized existing Simple Icons 14.9.0 glyph to 64x64 local PNG, monochrome #03C75A",
+    "status": "brand-representation-private-host-test",
+    "engine_ids": [
+      "naver"
+    ],
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/world.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/world.svg",
+      "source_git_blob": "1a3a1eec43a5fe9853bd7677f2afad07277fb122",
+      "source_sha256": "3587aeb2e669941a82725d9e913ec1ab6ad95cee072ad57e9037d0d403a65c64",
+      "license": "MIT",
+      "new_sha256": "5c70cd9dc89937757141792edb81c5bb8f0b11dba7bedf6108cc812030407eb6",
+      "modification": "stroke #3e886d; rasterized to 64x64 PNG with CairoSVG 2.8.2"
+    },
+    "source_glyph": "navericon",
+    "source_codepoint": "0xf14d",
+    "previous_replacement_sha256": "5c70cd9dc89937757141792edb81c5bb8f0b11dba7bedf6108cc812030407eb6"
+  }
+]

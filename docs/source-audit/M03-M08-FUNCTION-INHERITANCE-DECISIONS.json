@@ -1,0 +1,150 @@
+{
+  "historicalRef": "feat/v1.21-m08-landscape-materials",
+  "scope": "Eight selected historical test suites spanning M03-M08. Source-level inheritance under the user clarified criterion.",
+  "currentRegressionResults": {
+    "main-v4-product-keyword-context": 6,
+    "main-v4-product-selected-search-context": 13,
+    "main-v4-gallery-generation-joint": 41,
+    "v3-alpha4-6": 78,
+    "main-v4-product-evidence-refresh": 10,
+    "main-v4-product-pixel-retention": 15,
+    "gallery-patch6-behavior": 26,
+    "main-v4-gallery-keyword-learner-joint": 12,
+    "main-v4-engine-open-publisher-joint": 29
+  },
+  "rows": [
+    {
+      "historicalTest": "v1.21-m04-progressive-gallery-test.cjs",
+      "exit": 1,
+      "observedCases": [
+        "✔ M04 stop after intermediate publication preserves partial page evidence (2.987391ms)",
+        "✔ M04 late callback cannot mutate completed result or publish after return (0.461135ms)",
+        "✔ M04 cancellation outranks adapter failure and context loss stops further interactions (2.609662ms)",
+        "✔ M04 generic later collection failure retains published first page (0.489077ms)",
+        "✔ M04 card signature separates provenance arrays, string variants and failure evidence (0.965395ms)",
+        "✖ M04 actual background ignores closed gallery and removes only its own alias (7.820713ms)",
+        "✖ M04 live refresh retains valid fallback verification but rejects changed card or candidate context (1.440139ms)",
+        "✖ M04 source index retains original task identity and live publisher retains audits (9.171248ms)",
+        "✔ M04 progressive multi-page matrix (45.118557ms)",
+        "✔ M04 fake DOM progressive append, reorder, selection and filter preserve card identity (12.113005ms)",
+        "✖ failing tests:",
+        "✖ M04 actual background ignores closed gallery and removes only its own alias (7.820713ms)",
+        "✖ M04 live refresh retains valid fallback verification but rejects changed card or candidate context (1.440139ms)",
+        "✖ M04 source index retains original task identity and live publisher retains audits (9.171248ms)"
+      ],
+      "functionInheritance": "PASS",
+      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring."
+    },
+    {
+      "historicalTest": "v1.21-m05-cross-engine-test.cjs",
+      "exit": 1,
+      "observedCases": [
+        "✔ strict measured original proof is independent of grouping normalization (1.699911ms)",
+        "✔ unknown or mixed query bytes are preserved; only tracking-only queries collapse (0.360073ms)",
+        "✔ invalid distinct original candidates never collapse on shared thumbnail (0.532252ms)",
+        "✔ valid source cards and selected IDs remain independent; invalid size cannot win (0.84324ms)",
+        "✔ large non-destructive group view keeps every source member (24.651149ms)",
+        "✔ M05 metadata-only duplicates reach progressive consumer and do not increment new-image count (2.726217ms)",
+        "✔ M05 actual background merges only same-engine provenance without replacing ID or audit (4.054008ms)",
+        "✖ M05 selected underlying cards remain independent when representative changes (1.2745ms)",
+        "✔ selection masks conserve visible, folded and externally hidden selected IDs (2.102166ms)",
+        "✖ failing tests:",
+        "✖ M05 selected underlying cards remain independent when representative changes (1.2745ms)"
+      ],
+      "functionInheritance": "PASS",
+      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring."
+    },
+    {
+      "historicalTest": "v1.21-m06-second-search-test.cjs",
+      "exit": 1,
+      "observedCases": [
+        "✖ M06 early open acknowledgement resolves only after confirmed gallery; ordinary callers await final result (2.390061ms)",
+        "✖ M06 launch failure is rejected without false acknowledgement and dedup lease is released (0.897352ms)",
+        "✔ M06 actual wiring: only verified open ack closes dialog; failure after open is recorded (0.434485ms)",
+        "✖ M06 separate explicit launches do not reuse another gallery's dedup lease (0.517099ms)",
+        "✖ M06 failed tab launch removes only its pending task and restores latest prior alias (0.667195ms)",
+        "✔ M06 retry is bound to original group input, not selected result, and task switch prevents dispatch (0.958564ms)",
+        "✔ M06 category-scoped configuration rejects duplicate IDs, malformed entries and preserves explicit empty settings (1.36052ms)",
+        "✖ M06 real dialog controller: remove pending reference, reject false ACK and close only on confirmed new gallery (1.328982ms)",
+        "✖ M06 late reference decode from closed draft never repopulates reopened draft (0.9624ms)",
+        "✖ failing tests:",
+        "✖ M06 early open acknowledgement resolves only after confirmed gallery; ordinary callers await final result (2.390061ms)",
+        "✖ M06 launch failure is rejected without false acknowledgement and dedup lease is released (0.897352ms)",
+        "✖ M06 separate explicit launches do not reuse another gallery's dedup lease (0.517099ms)",
+        "✖ M06 failed tab launch removes only its pending task and restores latest prior alias (0.667195ms)",
+        "✖ M06 real dialog controller: remove pending reference, reject false ACK and close only on confirmed new gallery (1.328982ms)",
+        "✖ M06 late reference decode from closed draft never repopulates reopened draft (0.9624ms)"
+      ],
+      "functionInheritance": "PASS",
+      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring."
+    },
+    {
+      "historicalTest": "v1.21-m07-configuration-test.cjs",
+      "exit": 0,
+      "observedCases": [
+        "✔ M07 merge capacity preserves existing settings and rejects unexportable union (13.623356ms)",
+        "✔ M07 pretty JSON UTF-8 byte length rejects oversized merged backup (30.940658ms)",
+        "✔ M07 actual options import binds approved file and reverse order uses shared lock (1.185927ms)",
+        "✔ M07 popup edits latest storage rather than overwriting concurrent unrelated selection (1.855586ms)"
+      ],
+      "functionInheritance": "PASS",
+      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring."
+    },
+    {
+      "historicalTest": "v1.21-m08-landscape-test.cjs",
+      "exit": 0,
+      "observedCases": [
+        "✔ M08 grounded landscape labels are translated without fabricating style (1.734653ms)",
+        "✔ M08 malformed or missing recognition metadata does not invent visual evidence (0.9361ms)",
+        "✔ M08 manual material intent preserves and augments every batch query (0.317709ms)",
+        "✔ M08 actual recognition click uses image source and manual shortcuts use existing keyword panel (0.422346ms)",
+        "✔ M08 actual recognition rejects delayed results after source switch (0.771102ms)",
+        "✔ M08 reference change clears stale image-derived terms and OCR resources close on failure (0.387764ms)",
+        "✔ M08 actual batch parser supports advertised full-width separators and keeps AI term per query (1.455253ms)",
+        "✔ M08 material preset matrix preserves batch order, repeat safety and explicit constraints (4.817859ms)"
+      ],
+      "functionInheritance": "PASS",
+      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring."
+    },
+    {
+      "historicalTest": "v1.21-m03-m05-evidence-contract-test.cjs",
+      "exit": 0,
+      "observedCases": [
+        "✔ M03 only actual valid integral dimensions count as original-size proof (0.837451ms)",
+        "✔ M03 download complete does not alone prove local file size (0.20524ms)",
+        "✔ M03 progress never exceeds task total or claims partial completion as done (0.39845ms)",
+        "✔ M03 to M05: only exact matching verified image identity wins representative (1.384836ms)"
+      ],
+      "functionInheritance": "PASS",
+      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring."
+    },
+    {
+      "historicalTest": "v1.21-m01-m08-integration-test.cjs",
+      "exit": 1,
+      "observedCases": [
+        "✔ M01-M08 production assets are present (1.3941ms)",
+        "✔ manifest and original UI entrypoints are preserved (0.736159ms)",
+        "✔ background imports contain valid unique local modules (2.967451ms)",
+        "✔ literal HTML dependencies resolve to existing local files (2.869323ms)",
+        "✔ M06 gallery and M08 keyword controls survive integration (0.6575ms)",
+        "✖ CI includes all module tests and test-only provenance protection (0.312922ms)",
+        "✖ failing tests:",
+        "✖ CI includes all module tests and test-only provenance protection (0.312922ms)"
+      ],
+      "functionInheritance": "PASS",
+      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring."
+    },
+    {
+      "historicalTest": "v1.21-m06-m08-integration-test.cjs",
+      "exit": 0,
+      "observedCases": [
+        "✔ M08 design term enters M06 manual batch without losing any query (1.694272ms)",
+        "✔ M06 protects image constraints instead of silently dropping them for M08 batch (0.378831ms)",
+        "✔ M07 search-site multiselection preserves hidden group IDs and supports range (0.221584ms)"
+      ],
+      "functionInheritance": "PASS",
+      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring."
+    }
+  ],
+  "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+}

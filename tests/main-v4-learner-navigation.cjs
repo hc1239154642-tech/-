@@ -1,0 +1,74 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync('resource/learner.html','utf8'),s=fs.readFileSync('resource/learner.js','utf8');
+const start=s.indexOf('function openLearningNavigationTarget('),end=s.indexOf("const learnerQuicknav=",start);
+A.ok(start>=0&&end>start);const ctx=vm.createContext({});vm.runInContext(s.slice(start,end),ctx);
+const root={tagName:'MAIN'},outer={tagName:'DETAILS',open:false,parentElement:root},inner={tagName:'DETAILS',open:false,parentElement:outer},target={parentElement:inner};
+A.equal(ctx.openLearningNavigationTarget(target),true);A.equal(outer.open,true);A.equal(inner.open,true);
+inner.open=false;outer.hidden=true;A.equal(ctx.openLearningNavigationTarget(target),false);A.equal(inner.open,false);
+A.equal(ctx.openLearningNavigationTarget(null),false);
+A.equal(ctx.openLearningNavigationTarget({hidden:true,parentElement:root}),false);
+const nav=html.match(/<nav class="learner-quicknav"[\s\S]*?<\/nav>/)?.[0];A.ok(nav,'five-stage navigation must exist');
+const steps=[...nav.matchAll(/<a href="#([^"]+)" data-step="(\d+)">([\s\S]*?)<\/a>/g)].map(m=>[m[1],m[2]]);
+A.deepEqual(steps,[['target','1'],['learnerPrimaryRecording','2'],['webMarkerWorkbench','3'],['pageChainList','4'],['workflowHistory','5']]);
+A.match(html,/<details class="learner-stage-panel" id="learnerRecordingPanel">/);
+A.match(html,/<details class="learner-stage-panel" id="learnerMarkerPanel">/);
+function countButtonsAtDetailsDepth(source,wantedDepth){const re=/<\/?details[^>]*>|<button[^>]*>/gi;let depth=0,count=0,m;while((m=re.exec(source))){if(m[0].startsWith("<details"))depth++;else if(m[0].startsWith("</details"))depth--;else if(depth===wantedDepth)count++;}return count;}
+function matchingDetailsEnd(source,start){
+ let depth=0,pos=start;
+ while(pos<source.length){
+  const open=source.indexOf('<details',pos),close=source.indexOf('</details>',pos);
+  if(close<0)return -1;
+  if(open>=0&&open<close){depth++;pos=open+8;}
+  else{depth--;pos=close+10;if(depth===0)return pos;}
+ }
+ return -1;
+}
+A.ok(html.includes('<section class="learner-stage-panel learner-stage-static" id="learnerTargetPanel"'),'stage 1 target panel exists');
+A.ok(html.includes('<details class="learner-stage-panel" id="learnerCollectionPanel">'),'stage 4 collection panel exists');
+A.ok(html.includes('<details class="learner-stage-panel" id="learnerRuleHistoryPanel">'),'stage 5 rule/history panel exists');
+const stage4Start=html.indexOf('<details class="learner-stage-panel" id="learnerCollectionPanel">');
+const stage4End=matchingDetailsEnd(html,stage4Start);
+const stage5Start=html.indexOf('<details class="learner-stage-panel" id="learnerRuleHistoryPanel">');
+const stage5End=matchingDetailsEnd(html,stage5Start);
+A.ok(stage4Start>=0&&stage4End>stage4Start&&stage5Start>=stage4End&&stage5End>stage5Start,'stage 4 and 5 are independent panels');
+const stage4=html.slice(stage4Start,stage4End),stage5=html.slice(stage5Start,stage5End);
+A.ok(stage4.includes('id="learnerPageDraftManagement"'),'stage 4 draft controls are grouped in a separate advanced panel');
+A.ok(countButtonsAtDetailsDepth(stage4,1)===4,'stage 4 keeps only four primary visible actions; draft management is collapsed');
+A.ok(stage4.includes('id="pageChainList"')&&!stage4.includes('id="workflowHistory"'));
+A.ok(stage5.includes('id="workflowHistory"')&&stage5.includes('id="workflowJson"'));
+A.ok(html.includes('<details class="learner-supplemental" id="learnerAdvancedTools">'),'legacy tools are collapsed outside the five-stage primary flow');
+A.ok(stage5.includes('id="learnerScopedRecordingPanel"')&&stage5.includes('id="learnerRevisionHistoryPanel"'));
+const revisionStart=html.indexOf('<details class="learner-advanced-details" id="learnerRevisionHistoryPanel">');
+const revisionEnd=matchingDetailsEnd(html,revisionStart);
+A.ok(revisionStart>stage5Start&&revisionEnd>revisionStart&&html.slice(revisionStart,revisionEnd).includes('id="workflowHistory"'),'revision history remains reachable in its own nested panel');
+A.ok(s.includes("const advanced=$('learnerAdvancedTools')")&&s.includes("productization.open=true"),'marked upload action expands the required advanced upload workflow');
+A.ok(s.includes('actionTrace:trace')&&s.includes('actionMarkers:markers')&&s.includes('version:7'),'full action recording and markers are embedded into the V7 workflow revision');
+A.ok(s.includes("node.source==='action-trace'")&&s.includes('选择证据节点／录制事件'),'stage review can select exact recorded events as evidence');
+A.ok(s.includes('pack.actionTrace?7:6'),'stage verdict edits preserve the V7 evidence contract');
+A.ok(s.includes("version:8,formReplay:null,uploadRuleRef")&&s.includes("workflowSource=saved.token"),'image upload registration upgrades V7 evidence into a V8 rule bound to the verified upload adapter');
+A.ok(s.includes('imageExecutionCandidate')&&s.includes('saveWorkflowRevision'),'V8 registration requires a saved and validated image workflow revision');
+A.match(s,/function promotionReady\(\)\{try\{[\s\S]*?jingsouLearnedUploadPromotionReady\(/,'complex upload readiness uses the shared verified promotion contract');
+const promotionStart=s.indexOf('function promotionReady()'),promotionEnd=s.indexOf('\n',promotionStart);A.ok(promotionStart>=0&&promotionEnd>promotionStart,'upload promotion readiness function exists');A.doesNotMatch(s.slice(promotionStart,promotionEnd),/!currentUploadFlow\(\)/,'complex upload flows are not blanket-blocked from promotion');
+A.match(s,/getElementById\(link\.getAttribute\('href'\)\.slice\(1\)\)/);
+A.match(s,/learnerQuicknav\.querySelectorAll\('a'\)/);
+A.match(html,/id="learnerControlHint"/);
+const hintStart=s.indexOf('function updateDisabledControlHints('),hintEnd=s.indexOf('function controls()',hintStart);A.ok(hintStart>=0&&hintEnd>hintStart);
+const disabled={title:'',dataset:{},attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];if(k==='title')this.title='';}};
+const preserved={title:'existing specific guidance',dataset:{},attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}};
+const enabled={title:'auto hint',dataset:{learnerAutoHint:'true'},attrs:{'aria-description':'auto hint'},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}};
+let disabledRows=[disabled,preserved],enabledRows=[];
+const hintContext=vm.createContext({document:{querySelectorAll(selector){return selector.includes('button:disabled')?disabledRows:enabledRows;}}});
+vm.runInContext(s.slice(hintStart,hintEnd),hintContext);
+hintContext.updateDisabledControlHints(false,false,false);
+A.match(disabled.title,/选择已打开的网页/);A.match(disabled.title,/确认目标/);A.equal(disabled.attrs['aria-description'],disabled.title);
+A.equal(preserved.title,'existing specific guidance');
+disabledRows=[];enabledRows=[disabled];hintContext.updateDisabledControlHints(false,true,false);
+A.equal(disabled.title,'');A.equal(disabled.attrs['aria-description'],undefined);A.equal(disabled.dataset.learnerAutoHint,undefined);
+A.ok(html.includes('id="learnerAttachmentPanel"')&&html.includes('id="learnerAttachmentInput"'),'user attachments are present as a separate optional local panel');
+A.match(html,/<input id="learnerAttachmentInput" type="file" multiple accept=/);
+A.ok(html.includes('<script src="learner-attachments.js"></script>'),'local attachment controller is loaded after the learner workbench');
+const attachmentSource=fs.readFileSync('resource/learner-attachments.js','utf8');
+A.ok(attachmentSource.includes('MAX_FILES=20')&&attachmentSource.includes('MAX_FILE_BYTES=10*1024*1024')&&attachmentSource.includes('MAX_TOTAL_BYTES=100*1024*1024'),'attachment count and storage limits are explicit');
+A.doesNotMatch(attachmentSource,/fetch\s*\(|XMLHttpRequest|FileReader|arrayBuffer\s*\(|chrome\.runtime\.sendMessage/,'attachments are stored as local blobs without parsing or external upload');
+console.log('PASS quick navigation, five-stage structure, disabled-control hints and local-only attachment contract');

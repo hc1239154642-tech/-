@@ -1,0 +1,10 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const src=fs.readFileSync('background.js','utf8'),ctx=vm.createContext({crypto:require('node:crypto').webcrypto,JingSouSearchContinuation:require('../search-continuation.js')});
+vm.runInContext(src.slice(src.indexOf('function mergeResumedBatchImages('),src.indexOf('async function processBatchTask(')),ctx);
+const a={engineId:'e',url:'https://img.test/a',sourcePage:'https://site.test/1',sourcePages:['https://site.test/1'],resultId:'a'},b={...a,sourcePages:['https://site.test/1','https://site.test/2'],originalCandidateUrls:['https://img.test/large']};
+const checks=[['resume merges new provenance',()=>{const r=ctx.mergeResumedBatchImages([a],[b]);A.equal(r.length,1);A.ok(r[0].sourcePages.includes('https://site.test/2'));A.ok(r[0].originalCandidateUrls.includes('https://img.test/large'));A.equal(r[0].resultId,'a');A.equal(a.sourcePages.length,1);}],['duplicates within attempt stay independent',()=>{const r=ctx.mergeResumedBatchImages([a],[b,b]);A.equal(r.length,2);A.notEqual(r[0].resultId,r[1].resultId);}],['different engines stay independent',()=>A.equal(ctx.mergeResumedBatchImages([a],[{...b,engineId:'f'}]).length,2)]];
+const e={id:'e'},own={taskId:'t',generation:1,index:0,attempt:'a'},receipt={completedPage:1,completedPageDocument:'d',completedPageMode:'first',completedPageTab:1};
+for(const k of Object.keys(receipt))checks.push(['incomplete receipt missing '+k,()=>{const s={...receipt};delete s[k];A.throws(()=>ctx.commitBatchPageReceipts({},[e],{e:s},own));}]);
+checks.push(['ordinary progress retains receipt',()=>{const row={};ctx.commitBatchPageReceipts(row,[e],{e:receipt},own);ctx.commitBatchPageReceipts(row,[e],{e:{status:'searching'}},own);A.equal(row.pageCheckpoints[0].page,1);}]);
+let n=0;for(const [name,fn] of checks){try{fn();console.log('PASS',name);n++;}catch(e){console.error('FAIL',name,e.message);process.exitCode=1;}}console.log('TOTAL',n,'/',checks.length);
