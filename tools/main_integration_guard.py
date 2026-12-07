@@ -13,6 +13,12 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tests/manual-candidate-binding-boundary.cjs': {
+        'before': ('100644', 'f9c9ee3e9895e6bb409ef6555060f9d49603f12d'),
+        'after': ('100644', '617b31a3c385aea2425924918292b31f48308c56'),
+        'test': 'tests/manual-candidate-binding-boundary.cjs',
+        'test_blob': ('100644', '617b31a3c385aea2425924918292b31f48308c56'),
+    },
     'tests/wf-multistage-observations.cjs': {
         'before': ('100644', '36b08d6d3600fd71a874ac62cf2c473e6c70b4e1'),
         'after': ('100644', '1f921f03bd5e16d22bc64929d668617b1005f882'),
