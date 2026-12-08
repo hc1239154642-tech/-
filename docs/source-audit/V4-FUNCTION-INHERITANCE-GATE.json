@@ -8215,20 +8215,20 @@
       },
       "latest_current_tree_replay": {
         "date": "2026-12-09",
-        "run_id": 48119201629,
-        "raw_job_id": 147664852543,
-        "admission_job_id": 147664853026,
-        "pr_head": "2d260b3c5fc4018883e1bab3b89af0112fa78098",
-        "merge_head": "bd3771b79d51c093c9b1d8e3e2675e41cafa4410",
-        "tree": "c6f74594b886f95194d8dec2aba3526af4dfe906",
-        "raw_artifact_id": 16195480036,
-        "admission_artifact_id": 16193948201,
-        "historical_source_artifact_id": 16193697526,
-        "raw_artifact_sha256": "b6315a4f21d467fff3c2c7dbd245c65798b8df13ddb5653db1cc17e6c59d291d",
-        "raw_report_sha256": "2848ed7c9aadf31907a1d0d5a9adcdcd1c8ec8590fd08dc53721504ee2bec1f6",
-        "admission_artifact_sha256": "cdd03f72888aaedbde940044cda0cd3c13db4eea15eaea61a2a6d04f5c253057",
-        "historical_source_artifact_sha256": "1ecfecc0081b51c9ecd1eaae7faf54854c6ad55ddc1d1ce1ec05777d6d12f382",
-        "raw_ledger_sha256": "1319e8ecbbc432e4dde66bfe564f4bc03c9794586ff0afad9bee5f1f5c08c6e4",
+        "run_id": 48120942464,
+        "raw_job_id": 147671029274,
+        "admission_job_id": 147671029856,
+        "pr_head": "1fd3bb34a88162c378f880d8d6f6b96f0942a95f",
+        "merge_head": "0e009e79c3c488932eb12d758896bfe15c5b6eea",
+        "tree": "beb7465dab18c62db933477f8d2df5dc1c3a5db8",
+        "raw_artifact_id": 16193978313,
+        "admission_artifact_id": 16195028851,
+        "historical_source_artifact_id": 16193224280,
+        "raw_artifact_sha256": "422a1acc3801fb9516b88d89fd733241a260cc96bba988d4dedfb07842e83797",
+        "raw_report_sha256": "e47a0bb348c58fc927ba5b969b44ad368997e847639eb0cb5822ed3a9ef60eb5",
+        "admission_artifact_sha256": "6003a781bfaf81fa6f095589a9bd13a6c5dcbbe43316d6e39b27a255b92ff2c8",
+        "historical_source_artifact_sha256": "7f858d28e7dbf54fb3b844d574727b3f48725f64712292d6e6dc4e10f03a2b43",
+        "raw_ledger_sha256": "a286ee04b39897abe52233c971bbbf1adf380a81cb7c71c6f8ab881ae3383775",
         "raw_current": {
           "total": 27,
           "pass": 1,
@@ -8244,17 +8244,19 @@
           "scope": "exact historical test blob executed unchanged in a retained snapshot containing that exact blob; baseline characterization only"
         },
         "current_ci": {
+          "run_id": 48120942464,
           "cjs": {
-            "passed": 366,
-            "total": 366,
-            "report_sha256": "0e6cebbd88853c999b867e5ae786d14e2ce8f120a57bf0a162252224d91c6f8f"
+            "passed": 369,
+            "total": 369,
+            "failed": 0,
+            "report_sha256": "536a651bae63c71da48f92d1685fba898fd37ae328c7e84e48a5995ee75fc74b"
           },
           "python_dom": {
             "passed": 20,
             "total": 20,
-            "report_sha256": "a0eaa0c33f2a25296c8112a39c3c7970a78fa99a1a6e93ccaf18a494380f48d2"
-          },
-          "run_id": 48105199994
+            "failed": 0,
+            "report_sha256": "ffba385bd5784a5d078ec293b021455e45925739d0d9fb8ce9e0f5c8a2ef90d7"
+          }
         },
         "local_test_validation": {
           "runtime": "Node.js v22.16.0",
@@ -8263,34 +8265,34 @@
           "local_environment_blocked": 1,
           "blocked_test": "tests/main-v4-shared-upload-receipt.cjs",
           "blocked_reason": "The extracted local snapshot has no .git ancestry required by this test; the authoritative CI run included it and passed all 366 CJS tests.",
-          "ci_pass_files": 42,
-          "local_pass_ci_pending_files": 3
+          "ci_pass_files": 45,
+          "local_pass_ci_pending_files": 0
         },
         "current_test_coverage": {
           "unique_files": 45,
-          "ci_pass_files": 44,
-          "local_pending_files": 1
+          "ci_pass_files": 45,
+          "local_pending_files": 0
         },
         "new_test_files": [
           {
             "path": "tests/main-v4-pinterest-exact-input-priority.cjs",
             "blob": "99e04d4fedde5e46148060b0f0b46852355b7535",
             "local_node22": "PASS",
-            "ci": "PASS_RUN_48119201629",
+            "ci": "PASS_RUN_48120942464",
             "scope": "actual adapters/visual-entry.js; six supported Pinterest regional hosts; id/data-test-id priority; order independence; duplicate ambiguity; hidden duplicate; disabled/capture/profile/non-image; busy and route guards"
           },
           {
             "path": "tests/main-v4-export-filename-contract.cjs",
             "blob": "3657e4c6df892a21adc8af476c4ed7c58f56d836",
             "local_node22": "PASS",
-            "ci": "PASS_RUN_48119201629",
+            "ci": "PASS_RUN_48120942464",
             "scope": "shared export-names local timestamp and validation; diagnostic saveReport filename resolver; uniquify; saved filename readback; listener cleanup; consumer script order"
           },
           {
             "path": "tests/main-v4-search-never-auto-download.cjs",
             "blob": "1d40dd237c83e5b55da46c419c2e10eb9d77e466",
             "local_node22": "PASS",
-            "ci": "PENDING_AFTER_FIX",
+            "ci": "PASS_RUN_48120942464",
             "scope": "58 current-function cases across live/batch, one/three engines, local/URL input, legacy preference and upload/readiness/collection failures; asserts no disk or download side effects; GitHub CI first attempt exposed missing Node navigator global in test fixture; scoped fixture added, rerun pending"
           }
         ],
@@ -8306,32 +8308,32 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "09570a154416f3751288afbe7e205087237245f809a14371e5c14fa803ad57b5",
+            "raw_log_sha256": "abcd6ca9aeabc80dec6fb4e508fc1f43fbf2405828f0a407192336346f5f5ecd",
             "raw_nonzero_classification": "Current raw fixture omits chrome.storage.onChanged lifecycle dependency; current session dialog and upload-readiness paths have durable regressions.",
             "current_tests": [
               {
                 "path": "tests/main-v4-gallery-second-search-session.cjs",
                 "blob": "3bc769f6d024883340813fd3a6f4f452c7226450",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
                 "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8349,38 +8351,38 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "bccd0e4d4a9a9a41a51fe7c33c1d7c82d9267695d7c5977dd38f77486f416ad4",
+            "raw_log_sha256": "2ceb3e0b81ee30f27d997e22b897e43337665984bd2187775684eacfc07027ee",
             "raw_nonzero_classification": "Legacy upload helper extraction no longer matches the current adapter boundary; the old fixture also lacks current document identity and receives the fail-closed target fence.",
             "current_tests": [
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
                 "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-shared-upload-receipt.cjs",
                 "blob": "a52910a8732e9423dc5b3150a297f1ba710a707a",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8398,26 +8400,26 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "13702f6913317a0446832cb72dc0636a1b26d1f997647d6d8b813f3990c96218",
+            "raw_log_sha256": "907e5f36d46d2c46845c595bb8d69398282d28cdc3c3a2cb2c6ffd26b97a2b16",
             "raw_nonzero_classification": "R3.7 raw fixture lacks the current diagnostic batch helper and uses a retired recovery outcome shape; current upload-evidence and visual recovery contracts are tested.",
             "current_tests": [
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8435,26 +8437,26 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "2861ad76eca7b856774b8c59532081c3229e26dd43a78664fe06925336534738",
+            "raw_log_sha256": "3e1bef4be0618c9e25d33860bdd302c9196d3bcf92f63cd2afe8beeb3f994182",
             "raw_nonzero_classification": "The old baseline-read helper boundary changed; current provider-specific error-page and readiness behavior is tested through active upload contracts.",
             "current_tests": [
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8472,32 +8474,32 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "ac679b197596c92c40af5c8f07f1d12c09aacb56a878d678e45b41bce9580efe",
+            "raw_log_sha256": "07b4bf207b6ea57044839b6485da2c595dd2b20a62761536460dd1d0969d0083",
             "raw_nonzero_classification": "The historical fixture carries a stale upload target without current document identity; current handoff and receipt tests exercise the strict identity fence.",
             "current_tests": [
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
                 "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-shared-upload-receipt.cjs",
                 "blob": "a52910a8732e9423dc5b3150a297f1ba710a707a",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8521,26 +8523,26 @@
               {
                 "path": "tests/main-v4-bookmark-gallery-bridge.cjs",
                 "blob": "fe8e640dc765247d355c4ebfb4116d78ab24144b",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-final-bookmark-retry.cjs",
                 "blob": "8d70e81d4674cea4b6c7f737cdce58a7b342a6b1",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/m153-bookmark-collection-history.cjs",
                 "blob": "4c2cca5a119075d82136b31b476c4496ee52b379",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/m153-bookmark-collection-identity.cjs",
                 "blob": "32b92bcdb1d19fd4fedf1182172146cb0cbfb1c4",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8564,20 +8566,20 @@
               {
                 "path": "tests/m153-bookmark-search-history.cjs",
                 "blob": "c25d5b02866693af15b8c7a5c0e6a37c55bffad3",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-bookmark-result-fence.cjs",
                 "blob": "24269ae0970b1173f7bb0309196d9a98e40edbcf",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-bookmark-plan-integrity.cjs",
                 "blob": "8bdd61a94ce3c607a3e5cc513bb8f9b20e9c1044",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8601,20 +8603,20 @@
               {
                 "path": "tests/m153-bookmark-search-history.cjs",
                 "blob": "c25d5b02866693af15b8c7a5c0e6a37c55bffad3",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-bookmark-result-fence.cjs",
                 "blob": "24269ae0970b1173f7bb0309196d9a98e40edbcf",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-bookmark-plan-integrity.cjs",
                 "blob": "8bdd61a94ce3c607a3e5cc513bb8f9b20e9c1044",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8638,26 +8640,26 @@
               {
                 "path": "tests/main-v4-bookmark-dispatch-current-joint.cjs",
                 "blob": "721d0e3598f0dcf6ef878f58fd324efc4fa989e0",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-historical-dispatch-equivalence.cjs",
                 "blob": "979cb6b6faf2fe565bdf4bc6dc43d706f6cf1a7b",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-bookmark-result-fence.cjs",
                 "blob": "24269ae0970b1173f7bb0309196d9a98e40edbcf",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-product-keyword-context.cjs",
                 "blob": "173ae4fcf2f147e1f2e73ed0d81e88a9e27bc32a",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8681,26 +8683,26 @@
               {
                 "path": "tests/main-v4-bookmark-dispatch-current-joint.cjs",
                 "blob": "721d0e3598f0dcf6ef878f58fd324efc4fa989e0",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-historical-dispatch-equivalence.cjs",
                 "blob": "979cb6b6faf2fe565bdf4bc6dc43d706f6cf1a7b",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-bookmark-result-fence.cjs",
                 "blob": "24269ae0970b1173f7bb0309196d9a98e40edbcf",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-product-keyword-context.cjs",
                 "blob": "173ae4fcf2f147e1f2e73ed0d81e88a9e27bc32a",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8718,26 +8720,26 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "110acb0128613b795ad4de15db5b5a56482211286b6e4cb0f5b94ed180c8b241",
+            "raw_log_sha256": "0e025e980fb2227213cd7d3df4088b9b9a345cda0675cacb84fc3b5ab1e27777",
             "raw_nonzero_classification": "The isolated historical fixture does not provide the current page-script execution binding; current Lens viewport and upload-session regressions cover the active path.",
             "current_tests": [
               {
                 "path": "tests/main-v4-lens-viewport-coverage.cjs",
                 "blob": "d95059e54d0737074b0a7f3d2e059492534fe74f",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
                 "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8755,32 +8757,32 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "ec20d25d8763e1e5e5e12db478c06dc501e04400f57b843cd2f7de1c5993f278",
+            "raw_log_sha256": "b156208508c0f5f727d4df6f61ccfefa311f34c9bb7bfbc22f6b36f454931b94",
             "raw_nonzero_classification": "The old fixture omits the current confirmed-gallery-tab lease helper; current retry, concurrent recovery and final-write fences use the production dependency chain.",
             "current_tests": [
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
                 "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
                 "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
                 "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-gallery-generation-joint.cjs",
                 "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8798,32 +8800,32 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "d0767fb09d197a21e813283d2d30dc5f9cbc699baf442f5ed420e1d9000a581f",
+            "raw_log_sha256": "e084c9b66316a8abbe2336b388c6b893da5a48c9e9b824a20a3f2edb29f68468",
             "raw_nonzero_classification": "Second recovery-transaction version uses the same retired fixture helper; current original-group and write-fence tests are mapped.",
             "current_tests": [
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
                 "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
                 "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
                 "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-gallery-generation-joint.cjs",
                 "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8841,32 +8843,32 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "3a98242eff58b7cd8f1ca0d6fea9ce17e2fbd9f6022555bd4bfe5be431069cab",
+            "raw_log_sha256": "e01154315a63a1ce92f7b6717f65458ce668ab5948ddee3032eae75e86a66862",
             "raw_nonzero_classification": "The historical fixture omits current navigation confirmation and is correctly rejected as RESULT_NAVIGATION_PENDING; current document and route fences are tested.",
             "current_tests": [
               {
                 "path": "tests/main-v4-readiness-document-cross-review.cjs",
                 "blob": "b9e476210ac60ce31419ab74b63c50208eabe437",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-lens-viewport-coverage.cjs",
                 "blob": "d95059e54d0737074b0a7f3d2e059492534fe74f",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
                 "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/104-engine-matrix-integrity.cjs",
                 "blob": "1346f58e46ba0f1317c6124664657cd4694ec7c7",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8884,26 +8886,26 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "1b586b037af0ac1bd4cfb1b265246e68cfab74455ebf44a955cd3d1e69fce917",
+            "raw_log_sha256": "fb730610a1061c8453f96123d81905a5bef5fb175226936fed9afdb105b41a39",
             "raw_nonzero_classification": "The old recoveryStartup helper is no longer the current startup contract; current recovery-guard and concurrent retry paths are tested.",
             "current_tests": [
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
                 "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
                 "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-gallery-generation-joint.cjs",
                 "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8921,32 +8923,32 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "be1155d28ec7b2469ad61907caca657977a88b6f0985f6a37b5efbd292c056cd",
+            "raw_log_sha256": "a0109dee8663940073b690bab736e1d02a783c1f844c5c1beab72e591a927c82",
             "raw_nonzero_classification": "The historical fixture omits current provider-host and document identity; current provider selectors and upload recovery paths are tested.",
             "current_tests": [
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
                 "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8964,32 +8966,31 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "c9c1322178ea0da1ad49dc089974686ea96f6b0f16661d71232e1ce1a30ad2e0",
             "raw_nonzero_classification": "The old real-DOM fixture uses example.test, which is intentionally unsupported; the new actual-adapter test covers six supported Pinterest regional hosts and exact input priority.",
             "current_tests": [
               {
                 "path": "tests/main-v4-pinterest-exact-input-priority.cjs",
                 "blob": "99e04d4fedde5e46148060b0f0b46852355b7535",
-                "status": "CI_PASS_RUN_48119201629",
-                "ci_run": null
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
                 "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9007,26 +9008,26 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "5ad5d00d4c3ed831f1c92450c3f9c1da603b2a31f577346a5ca146ea9fbe2b82",
+            "raw_log_sha256": "347dbd3d975d0eba2d1b5ed2bb3470218d0992ad751ce6373b2d08f6479d5fb2",
             "raw_nonzero_classification": "The local-minute helper moved from options.js into the shared export-names/diagnostic-bugchain path; the new test checks filename, local time, uniquify and saved-file readback.",
             "current_tests": [
               {
                 "path": "tests/main-v4-export-filename-contract.cjs",
                 "blob": "3657e4c6df892a21adc8af476c4ed7c58f56d836",
-                "status": "CI_PASS_RUN_48119201629",
-                "ci_run": null
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-historical-private-receipt-boundaries.cjs",
                 "blob": "c58b6a576aabc2fd20f6158000283abf90f16026",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-historical-archive-progress.cjs",
                 "blob": "568bc2253a2ea71950ea32bc46b08c21e38cf95a",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9044,32 +9045,32 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "20f5ada41938ceab9b7a65dd52f47506c5202658fac2d59f92816d17dda0f084",
+            "raw_log_sha256": "876f38a1cd1d81f6431d30b5a27d8f6ac681c2c4c3edecf4d61a326e8c7a8e86",
             "raw_nonzero_classification": "The old retry extraction boundary changed; the new 58-case current-function regression covers initial/batch no-download while current retry suites preserve the retry fence.",
             "current_tests": [
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
                 "blob": "1d40dd237c83e5b55da46c419c2e10eb9d77e466",
-                "status": "LOCAL_NODE22_PASS_CI_PENDING",
-                "ci_run": null
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
                 "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
                 "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
                 "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9087,26 +9088,26 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "9cef67c3e1f4c545b68d21e3c1bb68245dabd32baa2c23b1829d406bf973b1d8",
+            "raw_log_sha256": "8eff6106e98bea59057144dfcb0f64efbd106dd3ac0d0853457242d85acac873",
             "raw_nonzero_classification": "The historical runLiveSearch source-slice boundary changed; the new 58-case regression executes current live and batch functions and rejects download side effects.",
             "current_tests": [
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
                 "blob": "1d40dd237c83e5b55da46c419c2e10eb9d77e466",
-                "status": "LOCAL_NODE22_PASS_CI_PENDING",
-                "ci_run": null
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-product-selected-search-context.cjs",
                 "blob": "c5a1369bc8554b7a0dcf7451c2606d00ebae329b",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-batch-gallery-identity-joint.cjs",
                 "blob": "6d82c33feeba89d676921a8fb9d801490bdde119",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9130,32 +9131,32 @@
               {
                 "path": "tests/104-engine-keyword-result-probe-contract.cjs",
                 "blob": "16aeda32bdefe13797cfa9dc450a703a7f62b918",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/104-engine-keyword-result-probe-targets.cjs",
                 "blob": "0cc20e715da2aa0e93b5b0d2c3cf38bf9ba382ae",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/104-engine-keyword-result-probe-next-contract.cjs",
                 "blob": "e0787fdd35e62491fcebc7a983b59bf2fca436ef",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/104-engine-keyword-result-probe-next-targets.cjs",
                 "blob": "170ea3d1dc57809d2b35ce1be0024b7be2524a80",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/104-engine-keyword-result-adapter-evidence.cjs",
                 "blob": "fc5b95335ce0c327a60f6ee9e8a210b8ddf2e162",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9179,8 +9180,8 @@
               {
                 "path": "tests/m144-workflow-single-trigger.cjs",
                 "blob": "8984247e0627fab259f0efd9e73b8f216df32611",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "RAW_PASS_CURRENT_TREE",
@@ -9204,20 +9205,20 @@
               {
                 "path": "tests/main-v4-m151-identity-compat.cjs",
                 "blob": "051d3684b8c9d4e150ef456ca128b27c51d003a9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/m150-identity-contract.cjs",
                 "blob": "943f97a3d0b849ad47a5e283d38633644c0beddf",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-historical-action-identity.cjs",
                 "blob": "87a2ac9f715046f2974e53a24c8abb7eb1441c42",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9241,20 +9242,20 @@
               {
                 "path": "tests/main-v4-m151-identity-compat.cjs",
                 "blob": "051d3684b8c9d4e150ef456ca128b27c51d003a9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/m150-identity-contract.cjs",
                 "blob": "943f97a3d0b849ad47a5e283d38633644c0beddf",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-historical-action-identity.cjs",
                 "blob": "87a2ac9f715046f2974e53a24c8abb7eb1441c42",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9278,26 +9279,26 @@
               {
                 "path": "tests/main-v4-m151-identity-compat.cjs",
                 "blob": "051d3684b8c9d4e150ef456ca128b27c51d003a9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-historical-action-identity.cjs",
                 "blob": "87a2ac9f715046f2974e53a24c8abb7eb1441c42",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-bookmark-gallery-bridge.cjs",
                 "blob": "fe8e640dc765247d355c4ebfb4116d78ab24144b",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-product-evidence-refresh.cjs",
                 "blob": "895217ef4e733d49e34a4bcdfa42d127a558c241",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9321,26 +9322,26 @@
               {
                 "path": "tests/main-v4-m151-identity-compat.cjs",
                 "blob": "051d3684b8c9d4e150ef456ca128b27c51d003a9",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-historical-action-identity.cjs",
                 "blob": "87a2ac9f715046f2974e53a24c8abb7eb1441c42",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-bookmark-gallery-bridge.cjs",
                 "blob": "fe8e640dc765247d355c4ebfb4116d78ab24144b",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-product-evidence-refresh.cjs",
                 "blob": "895217ef4e733d49e34a4bcdfa42d127a558c241",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9364,26 +9365,26 @@
               {
                 "path": "tests/v4-workspace-integration.cjs",
                 "blob": "8f8e980b2d293abe2bfa2896dcbdcf916f18b878",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-learner-navigation.cjs",
                 "blob": "98a52026291d55da665f1dfe468b14495101d874",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/main-v4-gallery-keyword-learner-joint.cjs",
                 "blob": "e704d676826e02cbb8aee3f54f90200b59e92ecc",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               },
               {
                 "path": "tests/manual-handoff-contract.cjs",
                 "blob": "b68f884af9a3e753a9c75b4da784ddb66b7c7677",
-                "status": "CI_PASS_RUN_48105199994",
-                "ci_run": 48105199994
+                "status": "CI_PASS_RUN_48120942464",
+                "ci_run": 48120942464
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9395,8 +9396,8 @@
         "host_acceptance": "NOT_RUN",
         "visual_acceptance": "NOT_RUN",
         "formal_admission": "BLOCKED",
-        "note": "Raw nonzero is retained as raw evidence, not auto-classified as product defect or semantic pass. Current test mappings are durable references only, not one-to-one semantic equivalence. Three additional current-contract regressions passed locally and await the next exact-head CI. I01-I12 and live Windows/Chrome/provider/visual acceptance remain open. First exact-head CI attempt 481192 had 368/369 CJS and 20/20 DOM; only the new no-download test failed because navigator was absent in the runner. The test fixture now provides navigator when absent; no product code was changed.",
-        "latest_attempt_ci": {
+        "note": "Latest exact-head CI: CJS 369/369 and DOM 20/20. All 45 mapped current tests pass. The prior 481192 failure was isolated to a missing navigator global in the no-download test fixture and is fixed. Raw current-tree replay remains 1 RAW_PASS / 26 RAW_NONZERO; historical baseline remains 27/27 in exact retained snapshots. These are not semantic closure. TEST archive built and verified but not published. I01-I12 semantic admission, independent review and real Windows/Chrome/provider host acceptance remain open.",
+        "previous_failed_ci_attempt": {
           "run_id": 48119201629,
           "cjs": {
             "passed": 368,
@@ -9415,14 +9416,91 @@
             "search_no_download": "FAIL_TEST_FIXTURE_NAVIGATOR_UNDEFINED"
           },
           "note": "The only CJS failure was the new no-download test fixture lacking navigator in the GitHub Node runner; the test now installs a scoped navigator fixture when absent. No production code changed."
+        },
+        "build_archive": {
+          "status": "TEST_ARCHIVE_BUILT_NOT_PUBLISHED",
+          "filename": "JingSou-consolidated-local-test.zip",
+          "bytes": 8937894,
+          "sha256": "551dfa8fe82e120260a2d7f47acb4b8a9d6fad03cda8380ae3ca254c63794f76",
+          "source_commit": "0e009e79c3c488932eb12d758896bfe15c5b6eea",
+          "source_tree": "beb7465dab18c62db933477f8d2df5dc1c3a5db8",
+          "runtime_files": 201,
+          "zip_crc_and_exact_readback": "PASS",
+          "host_acceptance": "NOT_RUN",
+          "independent_review": "NOT_RUN",
+          "license_review": "BLOCKED_FOR_PUBLIC_DISTRIBUTION"
+        },
+        "offline_visual_captures": {
+          "status": "CAPTURE_IDENTITY_PASS_VISUAL_ACCEPTANCE_NOT_RUN",
+          "ui_pages": 7,
+          "viewports": [
+            "desktop",
+            "narrow"
+          ],
+          "tested_merge_sha": "0e009e79c3c488932eb12d758896bfe15c5b6eea",
+          "source_head_sha": "1fd3bb34a88162c378f880d8d6f6b96f0942a95f"
+        },
+        "formal_admission_detail": {
+          "status": "BLOCKED",
+          "rows": [
+            {
+              "id": "I01",
+              "status": "PARTIAL"
+            },
+            {
+              "id": "I02",
+              "status": "PARTIAL"
+            },
+            {
+              "id": "I03",
+              "status": "PARTIAL"
+            },
+            {
+              "id": "I04",
+              "status": "OPEN"
+            },
+            {
+              "id": "I05",
+              "status": "PARTIAL"
+            },
+            {
+              "id": "I06",
+              "status": "OPEN"
+            },
+            {
+              "id": "I07",
+              "status": "OPEN"
+            },
+            {
+              "id": "I08",
+              "status": "PARTIAL"
+            },
+            {
+              "id": "I09",
+              "status": "PARTIAL"
+            },
+            {
+              "id": "I10",
+              "status": "OPEN"
+            },
+            {
+              "id": "I11",
+              "status": "PARTIAL"
+            },
+            {
+              "id": "I12",
+              "status": "OPEN"
+            }
+          ],
+          "blocker": "I01-I12 all report STATUS_NOT_PASS; no semantic or host gate was weakened."
         }
       }
     },
     "latest_raw_replay": {
-      "run_id": 48119201629,
-      "artifact_id": 16195480036,
-      "candidate_head": "bd3771b79d51c093c9b1d8e3e2675e41cafa4410",
-      "pr_head": "2d260b3c5fc4018883e1bab3b89af0112fa78098",
+      "run_id": 48120942464,
+      "artifact_id": 16193978313,
+      "candidate_head": "0e009e79c3c488932eb12d758896bfe15c5b6eea",
+      "pr_head": "1fd3bb34a88162c378f880d8d6f6b96f0942a95f",
       "summary": {
         "expected": 27,
         "raw_pass": 1,
@@ -9438,7 +9516,7 @@
       ],
       "semantic_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN",
-      "note": "Latest current-tree raw replay. Historical baseline remains separately 27/27 PASS in exact retained snapshots. The 26 current-tree nonzero exits are retained as raw evidence, not automatic product defects."
+      "note": "Latest current-tree raw replay. Historical baseline remains separately 27/27 PASS in exact retained snapshots. The 26 current-tree nonzero exits are mapped to current tests but remain open for semantic equivalence; no automatic closure."
     }
   }
 }
