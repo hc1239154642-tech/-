@@ -1038,7 +1038,7 @@ PINNED_FILES = (
     ('tests/main-v4-selected-filter-mode.cjs', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'),
     ('tests/main-v4-selection-render-boundary.cjs', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'),
     ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
-    ('tools/main_branch_audit.py', '86c403ac554a4319758617f6ad71c8d46bb01e5e'),
+    ('tools/main_branch_audit.py', '34fc1230f4809ab75714171decf419e8cf2db18a'),
 )
 
 def verify_pinned_files(candidate, pins):
