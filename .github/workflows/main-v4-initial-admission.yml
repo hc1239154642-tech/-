@@ -107,6 +107,7 @@ jobs:
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: |
           python tests/main-v4-bookmark-gallery-bridge-dom.py
+          python tests/host-bug008-brand-dom.py
           JINGSOU_UI_EVIDENCE="$RUNNER_TEMP/jingsou-ui-review" python tests/bookmark-browser-hub-dom.py
       - name: Both actual settings pages expose the same unified engine manager
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}

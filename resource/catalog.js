@@ -108,9 +108,19 @@ async function bookmarkGallerySnapshot(raw,history,quality,cryptoProvider=global
    if(!page||!cover||page.protocol!=='https:'||cover.protocol!=='https:'||page.origin!==cover.origin||page.href===cover.href){skipped++;continue;}
    const resultId='bookmark:'+await sha(JSON.stringify([b.siteId,page.href,cover.href]));
    if(seen.has(resultId)){skipped++;continue;}seen.add(resultId);count++;
-   imageRows.push({resultId,engineId,engineName:b.site,sourceEngineNames:[b.site],sourceEngines:[engineId],url:cover.href,sourcePage:page.href,sourcePages:[page.href],title:item.title,width:0,height:0,searchTaskId:taskId,engineRunId:Identity.engineRunId(taskId,engineId),galleryId:Identity.galleryId(taskId),galleryItemId:Identity.galleryItemId(taskId,createdAt,engineId,resultId,cover.href),bookmarkTargetRunId:b.targetRunId,originalVerified:false,originalBytesVerified:false});
+   imageRows.push({resultId,engineId,engineName:b.site,sourceEngineNames:[b.site],sourceEngines:[engineId],url:cover.href,sourcePage:page.href,sourcePages:[page.href],title:item.title,width:0,height:0,searchTaskId:taskId,engineRunId:Identity.engineRunId(taskId,engineId),galleryId:Identity.galleryId(taskId),galleryItemId:Identity.galleryItemId(taskId,createdAt,engineId,resultId,cover.href),bookmarkTargetRunId:b.targetRunId,originalVerified:false,originalBytesVerified:false,type:item.type,identifier:item.identifier,...(item.metadata?{metadata:structuredClone(item.metadata)}:{})});
   }
   engineStatuses[engineId]={name:b.site,status:'saved-results',count,resourceCount:b.items.length};
+ }
+ // Retain the historical per-site terminal view, even when a site supplied no covers.
+ // A failed/empty receipt is never promoted to a successful search or executable engine.
+ for(const planned of c.plan){
+  const engineId='bookmark:'+await sha(planned.id);if(Object.hasOwn(engineStatuses,engineId))continue;
+  const matches=h.bookmarkTargets.filter(t=>t?.bookmarkId===planned.id),t=matches[0],host=new URL(planned.url).hostname.toLowerCase();
+  const exact=matches.length===1&&t.targetRunId===planned.targetRunId&&t.searchMode==='native'&&t.status==='completed'&&t.host===host&&t.collectedCount===0;
+  const state=exact&&t.collectionStatus==='failed'?'failed':exact&&t.collectionStatus==='empty'?'no-results':'partial';
+  const name=exact&&typeof t.title==='string'&&t.title.trim()?t.title.slice(0,180):host;
+  engineStatuses[engineId]={name,status:state,count:0,resourceCount:0,diagnosis:state==='failed'?'BOOKMARK_COLLECTION_FAILED':state==='no-results'?'BOOKMARK_COLLECTION_EMPTY':'BOOKMARK_COLLECTION_STATUS_UNCONFIRMED'};
  }
  if(!imageRows.length)throw Error('BOOKMARK_GALLERY_NO_SAFE_COVERS');
  const fingerprint=await sha(JSON.stringify(c));
@@ -162,7 +172,7 @@ async function publishBookmarkGallery({storage,locks,quality,expected,cryptoProv
     return {taskId:snapshot.taskId,count:prior.images.length,skipped:fresh.skipped,reused:true};
    }
    const added=snapshot.images.filter(i=>!oldEngines.has(i.engineId)).map(i=>({...i,galleryItemId:Identity.galleryItemId(prior.taskId,prior.createdAt,i.engineId,i.resultId,i.url)}));
-   next={...prior,images:[...prior.images,...added],updatedAt:Date.now(),engineStatuses:{...snapshot.engineStatuses,...prior.engineStatuses},status:snapshot.status,bookmarkGallery:fresh};
+   next={...prior,images:[...prior.images,...added],updatedAt:Date.now(),engineStatuses:{...prior.engineStatuses,...snapshot.engineStatuses},status:snapshot.status,bookmarkGallery:fresh};
   }
   if(saved.extractedImages?.taskId===snapshot.taskId)throw Error('BOOKMARK_GALLERY_EXISTING_ALIAS');
   // Recheck both authorities after asynchronous hashing and before writing.

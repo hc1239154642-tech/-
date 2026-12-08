@@ -515,7 +515,22 @@ function galleryRegionIdentity(engine){
 
 let sourceConsoleEpoch=0;
 const sourceConsoleOpen=new Map();
-function sourceConsoleSignature(s){return JSON.stringify([s.taskId,s.engineCategory,[...new Set([...Object.keys(s.engineStatuses||{}),...(s.images||[]).map(x=>x.engineId).filter(Boolean)])].sort()]);}
+function sourceConsoleSignature(s){return JSON.stringify([s.taskId,s.taskCreatedAt??null,s.engineCategory,savedGallerySources(s,[]).map(x=>[x.id,x.name]).sort((a,b)=>a[0].localeCompare(b[0]))]);}
+// Saved bookmark and retired sources are not members of the executable registry.
+// Show only existing task identities; a local filter must never admit them to search.
+function savedGallerySources(s,catalog){
+ const known=new Set((Array.isArray(catalog)?catalog:[]).map(e=>e.id)),rows=new Map();
+ const add=(id,name)=>{if(typeof id!=="string"||!id||id.length>512||known.has(id)||/[\x00-\x1f\x7f]/.test(id))return;const old=rows.get(id),label=typeof name==='string'&&name.trim()?name.trim().slice(0,180):'';if(!old||old.name===id&&label)rows.set(id,{id,name:label||id});};
+ for(const [id,status] of Object.entries(s.engineStatuses||{}))add(id,status?.name);
+ for(const image of s.images||[])add(image?.engineId,image?.engineName||image?.sourceEngineNames?.[0]);
+ return [...rows.values()];
+}
+function gallerySourceMatches(image,s){
+ if(!s.activeEngineId)return true;
+ if(image.engineId)return image.engineId===s.activeEngineId;
+ const active=(s.engineCatalog||ENGINE_CATALOG).find(e=>e.id===s.activeEngineId);
+ return !!active&&((image.sourceEngines||[]).includes(active.name)||image.sourceEngine===active.name);
+}
 function bindEngineTileGestures(button,engine){
  const canCollect=()=>engine.category!=="design"&&!isCustomReverseEngine(engine);
  const schedule=action=>{
@@ -616,6 +631,19 @@ async function renderSourceConsole() {
   if(mode==='flat')host.replaceChildren(grid(rows.filter(e=>matches(e))));else if(mode==='brand')host.replaceChildren(brands(rows.filter(e=>matches(e)),'brand'));else{
     const groups=new Map((settings.keywordGroups||[]).map(name=>[name,[]]));for(const e of rows){const name=jingsouManagedSiteGroup(e,settings.keywordBuiltinGroups,ENGINE_CATALOG)||'未分组';if(!groups.has(name))groups.set(name,[]);if(matches(e,name))groups.get(name).push(e);}
     host.replaceChildren(...[...groups].filter(([,es])=>es.length).map(([name,es],i)=>folder(name,'group:'+name,es,i<2||es.some(e=>e.id===state.activeEngineId))));
+  }
+  const saved=savedGallerySources(state,state.engineCatalog).filter(e=>!query||[e.name,e.id].some(v=>v.toLocaleLowerCase().includes(query)));
+  if(saved.length){
+    const panel=document.createElement('section');panel.className='engine-folder saved-source-panel';
+    const heading=document.createElement('p');heading.className='engine-group-name';heading.textContent='已保存来源 · 仅筛选';panel.append(heading);
+    const owner=state.taskId,generation=state.taskCreatedAt;
+    for(const source of saved){
+      const button=document.createElement('button');button.type='button';button.className='engine-tile active saved-source-tile';button.dataset.engineId=source.id;button.dataset.baseTitle=source.name+' | 仅筛选已保存结果；请在资源工作台重搜或补采';button.title=button.dataset.baseTitle;button.textContent=source.name;
+      button.classList.toggle('selected-engine',state.activeEngineId===source.id);button.setAttribute('aria-pressed',String(state.activeEngineId===source.id));
+      button.addEventListener('click',event=>{if(event.detail>1||!button.isConnected||state.taskId!==owner||state.taskCreatedAt!==generation)return;filterEngine(source);});
+      button.addEventListener('contextmenu',event=>event.preventDefault());panel.append(button);
+    }
+    host.append(panel);
   }
   if(!host.querySelector('[data-engine-id]')){const empty=document.createElement('p');empty.className='engine-empty';empty.textContent='没有匹配的搜索引擎';host.replaceChildren(empty);}
   applyEngineStatuses();
@@ -1289,8 +1317,7 @@ function render() {
   state.visible = state.images.filter((image) => {
     if(state.selectedOnly)return state.selected.has(resultSelectionId(image));
     if (isResultDecoration(image)) return false;
-    const active = state.activeEngineId ? (state.engineCatalog || ENGINE_CATALOG).find((engine) => engine.id === state.activeEngineId) : null;
-    if (active && (image.engineId ? image.engineId !== active.id : !(image.sourceEngines || []).includes(active.name) && image.sourceEngine !== active.name)) return false;
+    if(!gallerySourceMatches(image,state))return false;
     const urls = `${image.url || ""} ${image.originalUrl || ""} ${image.sourcePage || ""}`.toLowerCase();
     if (urlFilter && !urls.includes(urlFilter)) return false;
     if (keyword && !$("#visualRanking").checked && !JingSouPageTextIndex.score(image,keyword,{requireAll:$("#keywordAllTerms").checked}).matched) return false;

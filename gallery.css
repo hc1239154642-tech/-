@@ -255,3 +255,5 @@
 
 /* The component display rule must not override the semantic hidden attribute. */
 .empty-state[hidden]{display:none!important}
+
+.saved-source-panel .saved-source-tile{display:block;width:100%;min-height:34px;aspect-ratio:auto;margin:4px 0;padding:5px 18px 5px 8px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}.saved-source-panel>p{margin:3px 2px 5px;font-size:12px}

@@ -98,7 +98,7 @@
         "tests/main-v4-batch-gallery-identity-joint.cjs",
         "tests/main-v4-retry-original-group.cjs"
       ],
-      "gap": "Final concentrated source review (2026-12-07): 3d2d2ac9ee841df9bae18a4d96c584231eacf42a, exact merge cd4e33197be60a80dddd7b35491326c60301ae76, Run47857918743: CJS324/324, Steps4–25 PASS, final admission BLOCKED. This is offline/source evidence only, not independent review or native provider acceptance. Group/tab ownership and popup generation races corrected; original and new function differential plus positive original group case retained. | Prior detail: 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Bookmark permission/FIFO/lock admission and batch history generation/recovery regressions pass. Actual website formal search, persisted receipt and real user task rerun/collection remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: canonical single dispatcher preserved; M151 bookmark-gallery bridge contract differs; no duplicate dispatcher; native site/host proof missing; B03 rejects 7 wrong result receipts before history success and preserves unaffected target; resource catalog to unified gallery still OPEN; B06 explicit saved bookmark collection to named gallery, 16/16 local contracts and actual Hub button offline mocked storage pass; same-origin HTTPS covers only, changed collection rejected, incremental retry merge and native host remain OPEN; append-only retry of newly successful stations, original gallery creation time and prior evidence preserved, 8 local cases passed. Existing changed V1 source cannot be reconstructed without original snapshot; CDN and evicted history remain blocked.; review found unchanged-fingerprint fast path bypassed card and context checks, fixed; 11/11 local cases; native host OPEN; actual resource render referenced out-of-scope large/leaves; fixed using full tree and existing pagination threshold, recovered original IMU resource import 24/24 end-to-end fixture, bookmark bridge 16/16 and DOM pass.; Bookmark query contract aligned across history save/recovery and gallery snapshot; same-input V8 8/15 -> 15/15 (mock storage, URL and digest); old truncated query not reconstructed; full CI/native evidence pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Input-to-task closure: screenshot uses existing preparation, superseded file/screenshot reads ignored, keyword batch persists and reads back exact ordered input/engine identities before opening/dispatch, pause on missing task tab, popup submission rejects changed mode/reference/query/guide/engine selection at await boundaries. Actual extracted V8 4/17 -> 17/17 and 3/13 -> 13/13, mock host; full CI/new native acceptance pending. Prior cf28c8b exact-head CI 282/282 CJS, no missing, automated DOM/Chromium/source guard/TEST build successful, final semantic/native gate blocked.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending. | 旧M148 bookmark-filter原测试通过仅夹具导入别名映射到现行真实filterBookmarkTree，旧现行5/6→修复后6/6；现行m160 8/8（NFKC多词跨字段、文件夹路径、13,896叶、大树与原树隔离）。复用resource/search-scope.js，不恢复重复模块。原图书签选择/派发契约保留；实际宿主未验。新Blob a689ce8482f1c5b332580b5222aad334d059ecb1 / 7628fa2739ede1668d340ac76c49de154ea4c84f。",
+      "gap": "Final concentrated source review (2026-12-07): 3d2d2ac9ee841df9bae18a4d96c584231eacf42a, exact merge cd4e33197be60a80dddd7b35491326c60301ae76, Run47857918743: CJS324/324, Steps4–25 PASS, final admission BLOCKED. This is offline/source evidence only, not independent review or native provider acceptance. Group/tab ownership and popup generation races corrected; original and new function differential plus positive original group case retained. | Prior detail: 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Bookmark permission/FIFO/lock admission and batch history generation/recovery regressions pass. Actual website formal search, persisted receipt and real user task rerun/collection remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: canonical single dispatcher preserved; M151 bookmark-gallery bridge contract differs; no duplicate dispatcher; native site/host proof missing; B03 rejects 7 wrong result receipts before history success and preserves unaffected target; resource catalog to unified gallery still OPEN; B06 explicit saved bookmark collection to named gallery, 16/16 local contracts and actual Hub button offline mocked storage pass; same-origin HTTPS covers only, changed collection rejected, incremental retry merge and native host remain OPEN; append-only retry of newly successful stations, original gallery creation time and prior evidence preserved, 8 local cases passed. Existing changed V1 source cannot be reconstructed without original snapshot; CDN and evicted history remain blocked.; review found unchanged-fingerprint fast path bypassed card and context checks, fixed; 11/11 local cases; native host OPEN; actual resource render referenced out-of-scope large/leaves; fixed using full tree and existing pagination threshold, recovered original IMU resource import 24/24 end-to-end fixture, bookmark bridge 16/16 and DOM pass.; Bookmark query contract aligned across history save/recovery and gallery snapshot; same-input V8 8/15 -> 15/15 (mock storage, URL and digest); old truncated query not reconstructed; full CI/native evidence pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Input-to-task closure: screenshot uses existing preparation, superseded file/screenshot reads ignored, keyword batch persists and reads back exact ordered input/engine identities before opening/dispatch, pause on missing task tab, popup submission rejects changed mode/reference/query/guide/engine selection at await boundaries. Actual extracted V8 4/17 -> 17/17 and 3/13 -> 13/13, mock host; full CI/new native acceptance pending. Prior cf28c8b exact-head CI 282/282 CJS, no missing, automated DOM/Chromium/source guard/TEST build successful, final semantic/native gate blocked.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending. | 旧M148 bookmark-filter原测试通过仅夹具导入别名映射到现行真实filterBookmarkTree，旧现行5/6→修复后6/6；现行m160 8/8（NFKC多词跨字段、文件夹路径、13,896叶、大树与原树隔离）。复用resource/search-scope.js，不恢复重复模块。原图书签选择/派发契约保留；实际宿主未验。新Blob a689ce8482f1c5b332580b5222aad334d059ecb1 / 7628fa2739ede1668d340ac76c49de154ea4c84f。 | 历史书签图库源链：原resource/bookmark-gallery-bridge.js d32fa0eb8d518daebb35db0f6e0c64d79d57199e 的逐站失败/空结果及资源类型、标识、元数据语义迁入现行resource/catalog.js；严格匹配本地历史task/target/native/host/count回执，不能确认标partial。重试更新失败站终态，不覆盖原卡。gallery.js新增已保存来源本地筛选，不进入正式引擎目录/执行动作，代次隔离；原生数据未核验不提升。真实Node旧代码第9组失败→现行11/11；Chromium旧源码第20项失败→现行27/27；原桥接16/16、实际Hub DOM通过；现行v3-alpha4-6夹具补齐真实函数79/79。",
       "review_evidence": []
     },
     {
@@ -141,7 +141,7 @@
         "tests/main-v4-engine-open-publisher-joint.cjs",
         "tests/main-v4-batch-gallery-identity-joint.cjs"
       ],
-      "gap": "精确下载Run47974462704的201文件构建证据，重建并核对44ddbef4图库增量文件Blob 0203a698；真实Node+生产gallery-quality+mock DOM，旧同卡显示 [true,true,true,true]，新 [true,false,true,true]，失效及恢复重建，不变复用。已知前一CI及当前CI开发步骤通过；真实宿主仍未验。 | 2026-12-08：现行原图核验已增加 assetId 字节哈希一致性门禁，但图库增量 DOM 签名漏记 assetId；真实 Node 读取精确旧运行文件，验证同一原图证据在 assetId 匹配/不匹配时 verifiedOriginalMatches true/false、旧 signature 相同。新增签名字段；V8纯函数差分通过，现有 product-evidence-refresh 回归新增同卡由有效→失效→恢复及不变时复用测试；最新CI与真实浏览器待验。 | M05 历史同源代表图差分（旧 M08 3313de4a 与现行01aa0e9e）：旧 gallery-cross-engine.verified 仍按 URL+尺寸承认已核验，遗漏现行 gallery-quality 的真实字节、候选及assetId契约；导致大尺寸旧卡抢占真实已核验代表图。复用 verifiedOriginalMatches，不改同源分组、原始成员、选择身份及真实预览尺寸；同一实际生产模块固定HTTPS解析夹具运行旧测试失败、新测试通过（6类负例，正例、原图候选回退、选择及预览排序；非真实网络或Node）。现有 v3-alpha4-6 新增长期回归，精确guard更新。M08 gallery-selection 原/新文件内容完全相同，HD progress 现行禁止未完成显示100%，read-recovery 现行增加精确文档及超时围栏；这些源文件对照不等于完整支线核销。I07 保留OPEN，完整CI和实机待验。 | 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Continuation stop rollback and upload result-session publication fences pass full CJS. Real gallery gestures, filtering, sorting, pagination and provider results remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: exact historical replay restored for 4 old defects; host pagination/source rules remain open; Collection wrapper now enforces caller expected URL and closes intermediate read lease on success/failure; actual V8 differential 6/12 -> 12/12 mock host. Live provider and native acceptance remain OPEN.; Bing/Yandex nested JSON and Yandex cbirSites no longer present advertised original dimensions as preview pixel dimensions; actual extracted-parser V8 differential 4/12 -> 12/12, mock DOM/add spy; native gallery and provider proof pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending.; Batch1 readiness/learned dispatch: actual-source mock first-image handoff 14/14, custom lifecycle 9/9, exact document cross-review 7/7. Historical parser reused; no live provider/host acceptance inferred. | 2026-12-08 图库历史证据弹层与任务代次契约退化修复：旧 gallery-evidence-popover 928d9094d86d6f44f79da027e3511b94fea90c1d 只认task/result，同ID新代次可重绑旧证据。真实离线Chromium新增第12项旧源码复现FAIL；现行 dddad3b28db7cfb1e17f39f8c07b9fa6dfd87029 与 gallery.js d62aae065454e17e894b51c60cb188661d783503 三元身份task/result/generation绑定；无证据或多匹配关闭；已脱离或旧代次点击及来源回调不执行。实际DOM v4-feedback-r14-dom 25/25（含新增6项），生产回调publisher-batches 8/8（以执行真实绑定替代旧字符串计数），保留旧弹层、来源检查及刷新交互。",
+      "gap": "精确下载Run47974462704的201文件构建证据，重建并核对44ddbef4图库增量文件Blob 0203a698；真实Node+生产gallery-quality+mock DOM，旧同卡显示 [true,true,true,true]，新 [true,false,true,true]，失效及恢复重建，不变复用。已知前一CI及当前CI开发步骤通过；真实宿主仍未验。 | 2026-12-08：现行原图核验已增加 assetId 字节哈希一致性门禁，但图库增量 DOM 签名漏记 assetId；真实 Node 读取精确旧运行文件，验证同一原图证据在 assetId 匹配/不匹配时 verifiedOriginalMatches true/false、旧 signature 相同。新增签名字段；V8纯函数差分通过，现有 product-evidence-refresh 回归新增同卡由有效→失效→恢复及不变时复用测试；最新CI与真实浏览器待验。 | M05 历史同源代表图差分（旧 M08 3313de4a 与现行01aa0e9e）：旧 gallery-cross-engine.verified 仍按 URL+尺寸承认已核验，遗漏现行 gallery-quality 的真实字节、候选及assetId契约；导致大尺寸旧卡抢占真实已核验代表图。复用 verifiedOriginalMatches，不改同源分组、原始成员、选择身份及真实预览尺寸；同一实际生产模块固定HTTPS解析夹具运行旧测试失败、新测试通过（6类负例，正例、原图候选回退、选择及预览排序；非真实网络或Node）。现有 v3-alpha4-6 新增长期回归，精确guard更新。M08 gallery-selection 原/新文件内容完全相同，HD progress 现行禁止未完成显示100%，read-recovery 现行增加精确文档及超时围栏；这些源文件对照不等于完整支线核销。I07 保留OPEN，完整CI和实机待验。 | 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Continuation stop rollback and upload result-session publication fences pass full CJS. Real gallery gestures, filtering, sorting, pagination and provider results remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: exact historical replay restored for 4 old defects; host pagination/source rules remain open; Collection wrapper now enforces caller expected URL and closes intermediate read lease on success/failure; actual V8 differential 6/12 -> 12/12 mock host. Live provider and native acceptance remain OPEN.; Bing/Yandex nested JSON and Yandex cbirSites no longer present advertised original dimensions as preview pixel dimensions; actual extracted-parser V8 differential 4/12 -> 12/12, mock DOM/add spy; native gallery and provider proof pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending.; Batch1 readiness/learned dispatch: actual-source mock first-image handoff 14/14, custom lifecycle 9/9, exact document cross-review 7/7. Historical parser reused; no live provider/host acceptance inferred. | 2026-12-08 图库历史证据弹层与任务代次契约退化修复：旧 gallery-evidence-popover 928d9094d86d6f44f79da027e3511b94fea90c1d 只认task/result，同ID新代次可重绑旧证据。真实离线Chromium新增第12项旧源码复现FAIL；现行 dddad3b28db7cfb1e17f39f8c07b9fa6dfd87029 与 gallery.js d62aae065454e17e894b51c60cb188661d783503 三元身份task/result/generation绑定；无证据或多匹配关闭；已脱离或旧代次点击及来源回调不执行。实际DOM v4-feedback-r14-dom 25/25（含新增6项），生产回调publisher-batches 8/8（以执行真实绑定替代旧字符串计数），保留旧弹层、来源检查及刷新交互。 | 历史书签图库源链：原resource/bookmark-gallery-bridge.js d32fa0eb8d518daebb35db0f6e0c64d79d57199e 的逐站失败/空结果及资源类型、标识、元数据语义迁入现行resource/catalog.js；严格匹配本地历史task/target/native/host/count回执，不能确认标partial。重试更新失败站终态，不覆盖原卡。gallery.js新增已保存来源本地筛选，不进入正式引擎目录/执行动作，代次隔离；原生数据未核验不提升。真实Node旧代码第9组失败→现行11/11；Chromium旧源码第20项失败→现行27/27；原桥接16/16、实际Hub DOM通过；现行v3-alpha4-6夹具补齐真实函数79/79。",
       "review_evidence": []
     },
     {
@@ -244,7 +244,7 @@
         "tests/main-v4-batch-gallery-identity-joint.cjs",
         "tests/main-v4-admission-evidence.cjs"
       ],
-      "gap": "2026-12-08 ANTI-START-21 集中核销改进：批量读取所有历史/现行分支头的精确树与去重文本源码、测试及文档，祖先头也纳入tip快照；原始分支审计及语义状态不降级。审计工件包含SHA校验的blobs/<sha>及index.json完整路径身份和tip差异，非安装包；超过安全上限明确列出，缺对象失败。新增独立工件在原CI审计后立即上传，不重复拉取单个Blob。新增10条源级比较（含2条因预处理修复重开的记录），累计30条决策；不等于30项功能验收。实际新CI与全体语义复审待验。 | ANTI-START-21: source_comparisons 首批16个精确历史/现行Blob差异，关联审查基线、入口依赖及保留理由，仅 SOURCE_DIFF_SELF_REVIEW；历史分支全量审计保留原始差异计数，独立输出已比较/失效/未比较数量，依赖或Blob变化重开；I01–I12、真实行为、独立审查和删除门禁均不改变。新工具自测及CI待验。 | Final concentrated source review (2026-12-07): 3d2d2ac9ee841df9bae18a4d96c584231eacf42a, exact merge cd4e33197be60a80dddd7b35491326c60301ae76, Run47857918743: CJS324/324, Steps4–25 PASS, final admission BLOCKED. This is offline/source evidence only, not independent review or native provider acceptance. One-agent adversarial source review, V8 extracted production functions and full differential CI; independent reviewer not obtained. Source path preflight and fault-injection coverage added, latest CI pending. | Prior detail: 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Same-author differential fault isolation and 300/300 CJS, zero missing or new failures, 17/17 original DOM plus added offline checks pass. Three product-wide review rounds and independent evidence review remain outstanding. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: B02 CI 245/245 CJS and 17/17 Python/DOM on dd36707e261f073048dd6ab399d9c2659d6a49f2; 154 refs scanned; B03 exact new head full CI pending; independent review and host gates OPEN; B06 full remote automated steps passed (Run 47273013145); final 245/251 local after history reruns, six exact Git input blocks; final CI and host gate remain OPEN; candidate a495 full remote 251 CJS + 17 Python and build pass, review delta local 247/253 CJS and 16/19 DOM, 9 environment blocks; new full remote run and independent three-round review OPEN; prior CI 47285765572 CJS 257/257, Python DOM 16/17: old v4-builtin-management fixture omitted new grouping state/actual helper. Repaired fixture without removing original assertions, local 26/26; both-page group fixture 2/2. New full CI required.; previous 47287454318 automated steps including CJS >=258, 17 original DOM, new learner DOM and TEST build succeeded; final semantic/native admission failed. New >=259 CJS plus added DOM gates pending.; prior CI 47290878501 merge d7d537c94f1944a9ff94cf72b49bb58ab3227576 CJS 259/259 but original DOM 15/17, failures m148-trigger-association-evidence-dom and r15-s57-s63-learned-upload-dom; both production causes addressed, original assertions unchanged, current offline marker association test passed with only local about:blank and executable substitution; full original navigation scripts blocked locally by administrator policy. TEST build previously skipped. New CI pending.; prior CI 47292811573 original DOM 17/17, CJS 260/261 due original M146 exact trigger identity contract, restored equivalent explicit identity expression in production without changing original test. Current local 259/265 passed, six unavailable historical object cases blocked; exact latest full CI pending.; Run 47300087208 failed source guard due stale pinned regression blob as well as unchanged semantic gate. Explicit gallery, scoped model, learner and regression blob pins updated with tested deltas; historical source and acceptance gate unchanged. New full CI not confirmed.; Previous exact head c3a1ccac2f25438792a5dc3ebc4db4790c1a9e95 CI 47302184071 passed source guard, full CJS, 17 Python DOM, Chromium smoke and TEST build; final semantic/host admission still failed. Current scoped source/test exact pins updated; new full CI pending.; CI 47303223953 on ad73098f042c95ada1e7ba148ea1cc94b98195a9 passed source guard, full CJS, 17/17 original Python DOM, 6 toolbar DOM groups, offline Chromium and TEST build. Final I01-I12 semantic/host admission remains blocked. Current post-stop and selected-document source/test exact pins updated; new CI pending.; CI 47304365407 for 42b9828d0a170832d4ea0e3522c85299c4734c2a passed all automated source/CJS/DOM/Chromium/build steps; I01-I12 final admission failed.; CI 47305320870 on 512b942c28a7fb525aa7463691f2e0269a78d1a8 passed automated source/CJS/DOM/offline Chromium/build, final I01-I12 admission blocked.; Bookmark query contract aligned across history save/recovery and gallery snapshot; same-input V8 8/15 -> 15/15 (mock storage, URL and digest); old truncated query not reconstructed; full CI/native evidence pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Input-to-task closure: screenshot uses existing preparation, superseded file/screenshot reads ignored, keyword batch persists and reads back exact ordered input/engine identities before opening/dispatch, pause on missing task tab, popup submission rejects changed mode/reference/query/guide/engine selection at await boundaries. Actual extracted V8 4/17 -> 17/17 and 3/13 -> 13/13, mock host; full CI/new native acceptance pending. Prior cf28c8b exact-head CI 282/282 CJS, no missing, automated DOM/Chromium/source guard/TEST build successful, final semantic/native gate blocked.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending.; Batch1 readiness/learned dispatch: actual-source mock first-image handoff 14/14, custom lifecycle 9/9, exact document cross-review 7/7. Historical parser reused; no live provider/host acceptance inferred. | 全tip源码工件 Run47976175011/artifact16130630813：148快照（含候选、排除仅历史归档tip），2665去重文本Blob逐一Git SHA1核验，2980全tip差异，0遗漏。实际TypeScript AST预筛509个历史JS差异对（497同路径、12仅历史），解析错误0，整文件规范打印相同1；2470缺少同词法键函数出现次数、11679变化出现次数，215个不同旧路径/函数键需语义归并，非遗失功能计数。23个旧键找到其他路径相同规范函数体，103个其他路径同名，重叠不可相加；不以同名或AST判功能通过。源级审核决定仍需逐组实际证据，保留独立准入与旧ref。 | 2026-12-08 复用全tip源码工件，本地真实Node VM对31个历史目录/规则源码Blob逐对象差分：9上传规则、6结果规则、16引擎目录；现行目录104个，目录parity与静态runtime coverage通过。9+6规则源码比较入精确证据索引，15条新增。引擎目录函数还有8类变更需单独语义核验，旧znzmo-image原站入口也尚未核销；不把目录对照或规则保留等同功能通过。 | 2026-12-08 ANTI-START-05/11/21：原历史 CJS 按 (path,blob) 全量重放346版本，326执行（76成功、250非零），20外站/元测试未运行；250非零版本在所属原历史tip同环境复测177成功、73仍非零。177是待语义解释的差异版本，不是177个已证实退化功能。须按实际行为及安全契约归并，不能凭相同名称、旧退出成功或测试数量核销。复用已有全tip工件，不重取证。修改后的本地324项现行CJS执行296成功、28非零，失败文件集合与修改前完全一致；本地历史Git对象及IMU夹具不完整，不能冒充完整CI。原始重放、原tip对照、本地前后回归及本次5文件Git Blob身份记录在会话原始JSON证据 SHA256 fd2b5670fa963fe0b8982e97188d6acd9fff16ef42df8fc98b5cc790663dbe2f。旧aria2原报告明确TEST-ONLY/NOT INSTALLED/NOT CONNECTED，保留原证据不启用、不认定与FluxDown功能等价；旧dispatch、gallery bridge、API governance及upload handoff需依据正式调用链与测试独立解释。全体历史功能尚未核销。 | 上一精确基线 dda7bc038258cfb094d99b8c562a1d4ef996682e / merge 49b24c3a33248a791e0730f2f3c1a8f98e3eed80，[Run47982537909](https://github.com/hc1239154642-tech/-/actions/runs/47982537909) 实际完成：工件16132388437报告324/324 CJS、20/20 Python/DOM；仅Step27正式准入FAIL。当前9文件修改后本地全跑324项，296成功、28非零，失败文件集合与基线本地环境完全一致，无新增失败；环境缺历史Git对象、固定夹具等，须CI确认。历史原测试177个差异版本仍需各功能解释，不能由局部回归或比较记录直接核销。",
+      "gap": "2026-12-08 ANTI-START-21 集中核销改进：批量读取所有历史/现行分支头的精确树与去重文本源码、测试及文档，祖先头也纳入tip快照；原始分支审计及语义状态不降级。审计工件包含SHA校验的blobs/<sha>及index.json完整路径身份和tip差异，非安装包；超过安全上限明确列出，缺对象失败。新增独立工件在原CI审计后立即上传，不重复拉取单个Blob。新增10条源级比较（含2条因预处理修复重开的记录），累计30条决策；不等于30项功能验收。实际新CI与全体语义复审待验。 | ANTI-START-21: source_comparisons 首批16个精确历史/现行Blob差异，关联审查基线、入口依赖及保留理由，仅 SOURCE_DIFF_SELF_REVIEW；历史分支全量审计保留原始差异计数，独立输出已比较/失效/未比较数量，依赖或Blob变化重开；I01–I12、真实行为、独立审查和删除门禁均不改变。新工具自测及CI待验。 | Final concentrated source review (2026-12-07): 3d2d2ac9ee841df9bae18a4d96c584231eacf42a, exact merge cd4e33197be60a80dddd7b35491326c60301ae76, Run47857918743: CJS324/324, Steps4–25 PASS, final admission BLOCKED. This is offline/source evidence only, not independent review or native provider acceptance. One-agent adversarial source review, V8 extracted production functions and full differential CI; independent reviewer not obtained. Source path preflight and fault-injection coverage added, latest CI pending. | Prior detail: 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Same-author differential fault isolation and 300/300 CJS, zero missing or new failures, 17/17 original DOM plus added offline checks pass. Three product-wide review rounds and independent evidence review remain outstanding. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: B02 CI 245/245 CJS and 17/17 Python/DOM on dd36707e261f073048dd6ab399d9c2659d6a49f2; 154 refs scanned; B03 exact new head full CI pending; independent review and host gates OPEN; B06 full remote automated steps passed (Run 47273013145); final 245/251 local after history reruns, six exact Git input blocks; final CI and host gate remain OPEN; candidate a495 full remote 251 CJS + 17 Python and build pass, review delta local 247/253 CJS and 16/19 DOM, 9 environment blocks; new full remote run and independent three-round review OPEN; prior CI 47285765572 CJS 257/257, Python DOM 16/17: old v4-builtin-management fixture omitted new grouping state/actual helper. Repaired fixture without removing original assertions, local 26/26; both-page group fixture 2/2. New full CI required.; previous 47287454318 automated steps including CJS >=258, 17 original DOM, new learner DOM and TEST build succeeded; final semantic/native admission failed. New >=259 CJS plus added DOM gates pending.; prior CI 47290878501 merge d7d537c94f1944a9ff94cf72b49bb58ab3227576 CJS 259/259 but original DOM 15/17, failures m148-trigger-association-evidence-dom and r15-s57-s63-learned-upload-dom; both production causes addressed, original assertions unchanged, current offline marker association test passed with only local about:blank and executable substitution; full original navigation scripts blocked locally by administrator policy. TEST build previously skipped. New CI pending.; prior CI 47292811573 original DOM 17/17, CJS 260/261 due original M146 exact trigger identity contract, restored equivalent explicit identity expression in production without changing original test. Current local 259/265 passed, six unavailable historical object cases blocked; exact latest full CI pending.; Run 47300087208 failed source guard due stale pinned regression blob as well as unchanged semantic gate. Explicit gallery, scoped model, learner and regression blob pins updated with tested deltas; historical source and acceptance gate unchanged. New full CI not confirmed.; Previous exact head c3a1ccac2f25438792a5dc3ebc4db4790c1a9e95 CI 47302184071 passed source guard, full CJS, 17 Python DOM, Chromium smoke and TEST build; final semantic/host admission still failed. Current scoped source/test exact pins updated; new full CI pending.; CI 47303223953 on ad73098f042c95ada1e7ba148ea1cc94b98195a9 passed source guard, full CJS, 17/17 original Python DOM, 6 toolbar DOM groups, offline Chromium and TEST build. Final I01-I12 semantic/host admission remains blocked. Current post-stop and selected-document source/test exact pins updated; new CI pending.; CI 47304365407 for 42b9828d0a170832d4ea0e3522c85299c4734c2a passed all automated source/CJS/DOM/Chromium/build steps; I01-I12 final admission failed.; CI 47305320870 on 512b942c28a7fb525aa7463691f2e0269a78d1a8 passed automated source/CJS/DOM/offline Chromium/build, final I01-I12 admission blocked.; Bookmark query contract aligned across history save/recovery and gallery snapshot; same-input V8 8/15 -> 15/15 (mock storage, URL and digest); old truncated query not reconstructed; full CI/native evidence pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Input-to-task closure: screenshot uses existing preparation, superseded file/screenshot reads ignored, keyword batch persists and reads back exact ordered input/engine identities before opening/dispatch, pause on missing task tab, popup submission rejects changed mode/reference/query/guide/engine selection at await boundaries. Actual extracted V8 4/17 -> 17/17 and 3/13 -> 13/13, mock host; full CI/new native acceptance pending. Prior cf28c8b exact-head CI 282/282 CJS, no missing, automated DOM/Chromium/source guard/TEST build successful, final semantic/native gate blocked.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending.; Batch1 readiness/learned dispatch: actual-source mock first-image handoff 14/14, custom lifecycle 9/9, exact document cross-review 7/7. Historical parser reused; no live provider/host acceptance inferred. | 全tip源码工件 Run47976175011/artifact16130630813：148快照（含候选、排除仅历史归档tip），2665去重文本Blob逐一Git SHA1核验，2980全tip差异，0遗漏。实际TypeScript AST预筛509个历史JS差异对（497同路径、12仅历史），解析错误0，整文件规范打印相同1；2470缺少同词法键函数出现次数、11679变化出现次数，215个不同旧路径/函数键需语义归并，非遗失功能计数。23个旧键找到其他路径相同规范函数体，103个其他路径同名，重叠不可相加；不以同名或AST判功能通过。源级审核决定仍需逐组实际证据，保留独立准入与旧ref。 | 2026-12-08 复用全tip源码工件，本地真实Node VM对31个历史目录/规则源码Blob逐对象差分：9上传规则、6结果规则、16引擎目录；现行目录104个，目录parity与静态runtime coverage通过。9+6规则源码比较入精确证据索引，15条新增。引擎目录函数还有8类变更需单独语义核验，旧znzmo-image原站入口也尚未核销；不把目录对照或规则保留等同功能通过。 | 2026-12-08 ANTI-START-05/11/21：原历史 CJS 按 (path,blob) 全量重放346版本，326执行（76成功、250非零），20外站/元测试未运行；250非零版本在所属原历史tip同环境复测177成功、73仍非零。177是待语义解释的差异版本，不是177个已证实退化功能。须按实际行为及安全契约归并，不能凭相同名称、旧退出成功或测试数量核销。复用已有全tip工件，不重取证。修改后的本地324项现行CJS执行296成功、28非零，失败文件集合与修改前完全一致；本地历史Git对象及IMU夹具不完整，不能冒充完整CI。原始重放、原tip对照、本地前后回归及本次5文件Git Blob身份记录在会话原始JSON证据 SHA256 fd2b5670fa963fe0b8982e97188d6acd9fff16ef42df8fc98b5cc790663dbe2f。旧aria2原报告明确TEST-ONLY/NOT INSTALLED/NOT CONNECTED，保留原证据不启用、不认定与FluxDown功能等价；旧dispatch、gallery bridge、API governance及upload handoff需依据正式调用链与测试独立解释。全体历史功能尚未核销。 | 上一精确基线 dda7bc038258cfb094d99b8c562a1d4ef996682e / merge 49b24c3a33248a791e0730f2f3c1a8f98e3eed80，[Run47982537909](https://github.com/hc1239154642-tech/-/actions/runs/47982537909) 实际完成：工件16132388437报告324/324 CJS、20/20 Python/DOM；仅Step27正式准入FAIL。当前9文件修改后本地全跑324项，296成功、28非零，失败文件集合与基线本地环境完全一致，无新增失败；环境缺历史Git对象、固定夹具等，须CI确认。历史原测试177个差异版本仍需各功能解释，不能由局部回归或比较记录直接核销。 | 177个历史版本已在482c1523/e4e5e0b7上全部重放；缺失历史测试/文档夹具仅在临时目录恢复，不恢复旧生产模块。6个历史探针夹具契约通过、171非零仍待按行为判定。按119个入口记录精确(path,blob)身份与主要功能审查路由（初步归类，不代表语义处置）。AST提取1206具名回调，709个在现行通过测试文件有完全相同回调，36仅同名，461无匹配，72个版本没有具名回调；回调结构匹配不能替代实际行为或夹具语义验收。 本次源码集中修改后324 CJS本地执行，295通过、29非零；唯一新增失败是旧v3-alpha4-6夹具缺新增生产函数，补齐真实函数后79/79，合计296成功、28原有非零，无新增失败文件。正式CI待跑。原基线Run47985403812完成，只有Step27正式准入失败。",
       "review_evidence": []
     },
     {
@@ -2176,5 +2176,1452 @@
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
     }
-  ]
+  ],
+  "historical_test_replay_workset": {
+    "schema": 1,
+    "baseline_head": "482c152305fa0ffac7329806dae882d5d557f979",
+    "baseline_merge": "e4e5e0b7ec7feb7df19e0a1a6cea3846e12e132d",
+    "corpus_artifact": 16133499302,
+    "evidence_sha256": "6154fe694f16a43a77df36891e15b366cb80644e8cfe124347eb1c19c8dc473b",
+    "evidence_filename": "JingSou-historical-reconciliation-evidence.json",
+    "scope": "177个历史版本已在482c1523/e4e5e0b7上全部重放；缺失历史测试/文档夹具仅在临时目录恢复，不恢复旧生产模块。6个历史探针夹具契约通过、171非零仍待按行为判定。按119个入口记录精确(path,blob)身份与主要功能审查路由（初步归类，不代表语义处置）。AST提取1206具名回调，709个在现行通过测试文件有完全相同回调，36仅同名，461无匹配，72个版本没有具名回调；回调结构匹配不能替代实际行为或夹具语义验收。",
+    "records": [
+      {
+        "path": "scripts/v1.20.1-selected-image-diagnostic-test.cjs",
+        "legacy_blob": "a7e977215d0137ec4fdc0adaeda7703c5cfe9026",
+        "group": "I03",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.2-evidence-popover-test.cjs",
+        "legacy_blob": "8bfda5d0ac882be0cc79d6e18cf97fa2b5b80ac1",
+        "group": "I07",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.2-evidence-source-test.cjs",
+        "legacy_blob": "f014edcd69e0974d1e320752b899251e48dc6baf",
+        "group": "I07",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.2-gallery-numeric-sort-test.cjs",
+        "legacy_blob": "0ca7957d69577da7cbdff5adaf2490846f257a65",
+        "group": "I07",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.2-group-settings-test.cjs",
+        "legacy_blob": "53e94a2076b9b853023e2e6792baf0bb0988623c",
+        "group": "I04",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.2-original-dimensions-audit-test.cjs",
+        "legacy_blob": "94c05b7e85927417ad7f5f9fa200e603968dd954",
+        "group": "I08",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.2-original-dimensions-audit-test.cjs",
+        "legacy_blob": "d4a0344e6eb88bde34f7c916b2570eb3db9fa321",
+        "group": "I08",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.3-group-lifecycle-runtime-test.cjs",
+        "legacy_blob": "158a033d926fedee7f641f06866d14abe3f809e7",
+        "group": "I04",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.3-group-lifecycle-runtime-test.cjs",
+        "legacy_blob": "71253473d7e449d532f708b0c0df72ef836f07a6",
+        "group": "I04",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.3-popup-selection-runtime-test.cjs",
+        "legacy_blob": "2541f872853c62901c00d35b9db40fc94804895e",
+        "group": "I04",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.3-regression-backup-sync-test.cjs",
+        "legacy_blob": "1c9df92e6bac08bd08d87afdafb238c80b1811b8",
+        "group": "I04",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.3-regression-backup-sync-test.cjs",
+        "legacy_blob": "91c278d9e9c21cdf044cacef4f337b143f24cd85",
+        "group": "I04",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.3-reverse-order-test.cjs",
+        "legacy_blob": "24f3641f2ef591b62bf443186db0a13c2ee39372",
+        "group": "I04",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.3-unified-search-groups-test.cjs",
+        "legacy_blob": "15a530f94038efbc8a4e3e3f00d2540fbb120ae7",
+        "group": "I04",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.3-unified-search-groups-test.cjs",
+        "legacy_blob": "94e293935bf2cc44dba3e39804c6ce6b9338bc11",
+        "group": "I04",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.3-unified-search-groups-test.cjs",
+        "legacy_blob": "eddda063c760ac5f302622dd10a35a284f72d77b",
+        "group": "I04",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.4-R3-result-route-gate-test.cjs",
+        "legacy_blob": "463dd3cc469b75a82a43f6018843df1f84537bbb",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.4-R3-result-route-gate-test.cjs",
+        "legacy_blob": "a67143f91be46d2040a5c09a6038e60cec61b21f",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.4-R3-session-upload-regression-test.cjs",
+        "legacy_blob": "49edd2d06468025accaae58009ab949197002c7d",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.4-R3-universal-upload-retry-test.cjs",
+        "legacy_blob": "28cdd398bf2f3591b4fe4a20ca375de460db1085",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.4-concurrent-search-lanes-test.cjs",
+        "legacy_blob": "84001517e2760b2288f0dd59a2a4edb83cb44467",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.4-engine-icon-multiselect-test.cjs",
+        "legacy_blob": "43af92c004dd100ae28b0be5ab847f8bf3439e4a",
+        "group": "I04",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.4-five-issues-regression-test.cjs",
+        "legacy_blob": "21081725f473f778f1e767674ca270492c9ce1cc",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.4-gallery-keyword-second-search-test.cjs",
+        "legacy_blob": "6026a502e860f388b04498aef3aa5581bed995a1",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.4-gallery-keyword-second-search-test.cjs",
+        "legacy_blob": "de7f6514b3c70cc3a6fa1c2c18b64cac804052c6",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.4-keyword-live-edit-test.cjs",
+        "legacy_blob": "6cc8f2aa717b06f8fe207df586f16012c3cf4e85",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.20.4-keyword-route-pinterest-timeout-test.cjs",
+        "legacy_blob": "bf199538143017186c183b7ccb7ecbfab4759c23",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-lens-collection-coverage-test.cjs",
+        "legacy_blob": "ca72f01bf5abea67fe06505828703890c491c4b7",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-m01-adapter-boundary-test.cjs",
+        "legacy_blob": "a16d2b4fbbae49cddf8799e20bd5630badc2e5bc",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-m01-provider-readiness-test.cjs",
+        "legacy_blob": "390b22a02d1dcc2d11db496ca9eb6d6dcaf06709",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-m01-provider-readiness-test.cjs",
+        "legacy_blob": "9df8185ea2e7ed7855285fa1f0fa3cff6429455c",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-m01-read-recovery-test.cjs",
+        "legacy_blob": "d3873695388b11426e0f3631b041e306906dda97",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-m01-recovery-transaction-test.cjs",
+        "legacy_blob": "03d5f24e8297d3837ebc80b91aab1bd79813d7dc",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-m01-recovery-transaction-test.cjs",
+        "legacy_blob": "d81c36ec9c80af0e5cbab592d11bca32b035215e",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-m01-region-result-session-test.cjs",
+        "legacy_blob": "dc0feba8d2f0abc3906e174c5a57ade7f47f3806",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-m01-result-evidence-test.cjs",
+        "legacy_blob": "4e471028438f6ddcda4b889ffd5560fe0295be1b",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-m01-upload-handoff-test.cjs",
+        "legacy_blob": "238e79c43ae771a1e2507c95aab6f2832a6b9f90",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-m03-m05-evidence-contract-test.cjs",
+        "legacy_blob": "bed68c5ee16efa7d9babec9bf3071eeba6ec54ef",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-m04-progressive-gallery-test.cjs",
+        "legacy_blob": "a35eb3a267b59358b59fcc30514d2bfde0d28975",
+        "group": "I07",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-m05-cross-engine-test.cjs",
+        "legacy_blob": "99c5827752897ddbe799f108eebff75694fdd239",
+        "group": "I07",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-managed-site-card-dedup-test.cjs",
+        "legacy_blob": "b35904c4468c0e0877c0c23d510ff54fda08a795",
+        "group": "I07",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-r3.6-concurrent-engine-recovery-test.cjs",
+        "legacy_blob": "202cd8e8474aadb1c65010e702f377a4791e3012",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-r3.6-visual-upload-recovery-test.cjs",
+        "legacy_blob": "10197cbcbb8649cc98616f5219f48a0466064533",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-r3.7-upload-evidence-test.cjs",
+        "legacy_blob": "1d889855f704832d6f2af82d1db5cdeff79b312d",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-r3.7-upload-evidence-test.cjs",
+        "legacy_blob": "30163a020a8c27c08c8f0c9f55b4229384fc87c7",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-r3.8-real-dom-test.cjs",
+        "legacy_blob": "372edc1b4370f9b1b304a343b8c7a935e5948e86",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-r3.8-runtime-handoff-test.cjs",
+        "legacy_blob": "e3d8b85339080a9b228bf08a7e0ad39dc771927d",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-r3.9-recovery-export-test.cjs",
+        "legacy_blob": "ce2ff57c3a3445a8df211248e0dd62c38c1ffc55",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-retry-no-download-test.cjs",
+        "legacy_blob": "02c5039d3c52dbde017551585f036431f6c4e483",
+        "group": "I08",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "scripts/v1.21-search-no-auto-download-test.cjs",
+        "legacy_blob": "473e1bc514f75c97b23ceea51d5620340d2b114f",
+        "group": "I08",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/104-engine-keyword-card-detail-batch4-contract.cjs",
+        "legacy_blob": "15dd4f0fe512550ff05b9170abe05c6408512260",
+        "group": "I11",
+        "replay_status": "PROBE_FIXTURE_PASS",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/104-engine-keyword-probe-batch-integrity.cjs",
+        "legacy_blob": "730540e1886c9e647032a16e0ffd2c59ed93b35d",
+        "group": "I11",
+        "replay_status": "PROBE_FIXTURE_PASS",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/104-engine-keyword-result-probe-batch3-contract.cjs",
+        "legacy_blob": "20b0827715e9ca74ca4d79dc64fb68297c31b6c7",
+        "group": "I11",
+        "replay_status": "PROBE_FIXTURE_PASS",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/104-engine-keyword-result-probe-batch4-contract.cjs",
+        "legacy_blob": "c53b5150b7046d622261056106f3ef65336639f8",
+        "group": "I11",
+        "replay_status": "PROBE_FIXTURE_PASS",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/104-engine-keyword-result-probe-batch5-contract.cjs",
+        "legacy_blob": "bcc370b6e73e227f49e9bd65004235b796adcd28",
+        "group": "I11",
+        "replay_status": "PROBE_FIXTURE_PASS",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/104-engine-keyword-result-probe-batch6-contract.cjs",
+        "legacy_blob": "8315f87f4e90ff05524ef6f2feb9cd7e94079f65",
+        "group": "I11",
+        "replay_status": "PROBE_FIXTURE_PASS",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/104-engine-keyword-result-probe-round4-contract.cjs",
+        "legacy_blob": "c569d85de353ae19639ed1bb8d17f87e3acc177b",
+        "group": "I11",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/ad-image-input-gallery-sync.cjs",
+        "legacy_blob": "e6188260decc5fd754172be0f7c7a11c88a13e91",
+        "group": "I03",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/bml-gallery-document-recovery.cjs",
+        "legacy_blob": "c4441df983002ffeab989e06c293ee88e1061276",
+        "group": "I07",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/bml-learner-image-receipts.cjs",
+        "legacy_blob": "30796ce7f6538e1b9d1de1731b805d45004b4147",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/bml-site-workflow-ui.cjs",
+        "legacy_blob": "6434fcce82e95f515a10b243209075c8b70b3ad0",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/bug-001-008-workspace-regression.cjs",
+        "legacy_blob": "2493f162ab05338cf8dae050ec9072736608de99",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/bug-001-008-workspace-regression.cjs",
+        "legacy_blob": "b6ab8e9010add7de4dc9de2cdae72df5d491a7f6",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/bug22-handoff-integrity.cjs",
+        "legacy_blob": "1fba29b20a01487275214f83a9ab2be2983d978b",
+        "group": "I11",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/candidate-evidence-boundaries.cjs",
+        "legacy_blob": "467c610602f9469d9c7545e3d5643c2c8373b3a0",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/candidate-evidence-boundaries.cjs",
+        "legacy_blob": "540dec4f7ee0ad78e231f7840a16fd7c7ba187be",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/candidate-evidence-boundaries.cjs",
+        "legacy_blob": "8b74de9e983ef397c3d71836145a86b82b467869",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/candidate-evidence-boundaries.cjs",
+        "legacy_blob": "9e29921a07b176de5f16615d1c6371491ecce6b7",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/cross-module-storage-download-regression.cjs",
+        "legacy_blob": "83bc0831a562926b977d674741bff416152c2fd0",
+        "group": "I08",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/download-ledger-cleanup-race.cjs",
+        "legacy_blob": "dd6ce98a54be42541cbdb9d785d1ebbc741db0cb",
+        "group": "I08",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/engine-registry.cjs",
+        "legacy_blob": "0d11c90127566dc03ef03b5e1f4fae32f36837ef",
+        "group": "I04",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/engine-registry.cjs",
+        "legacy_blob": "50ed27e1299f9db61782ed54e6c1abefa192be99",
+        "group": "I04",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/engine-registry.cjs",
+        "legacy_blob": "f2e3416e5daab275888adfc2464556e0f568597b",
+        "group": "I04",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/g-action-chain-ui.cjs",
+        "legacy_blob": "280e628474a26b5534bd5b03da866fdcb38d41af",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/g-action-chain-ui.cjs",
+        "legacy_blob": "6d93a5255ef415f121865e4b592823ae9d24e6d8",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/g-action-chain-ui.cjs",
+        "legacy_blob": "ae38c0e0a09724b22134e6e4c7f7b055b457ef1c",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/g-action-chain-ui.cjs",
+        "legacy_blob": "fd6aecdb688bf30040a04c02ba0d5318a4495c65",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/g-action-sequence-ui.cjs",
+        "legacy_blob": "d487e2f96d17867dc7fcb2e1b826803e16568ce2",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/gallery-patch6-behavior.cjs",
+        "legacy_blob": "325204f19119f65065140cb82c7a9830faa2d195",
+        "group": "I07",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/gallery-patch6-behavior.cjs",
+        "legacy_blob": "7f4a1106ff7aa62741ed71c039d3f0a33de5f5c8",
+        "group": "I07",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/gallery-patch6-behavior.cjs",
+        "legacy_blob": "9cbbd1c07a2aad2e2dcda88af22397649687f810",
+        "group": "I07",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/host-bug-round2.cjs",
+        "legacy_blob": "45db65cc993413b30aaa74b5425fe2be98fb3ad0",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m-nine-gap.cjs",
+        "legacy_blob": "40c925e7368c21949293121025533948a71f5e65",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m-recovery-and-image-observation.cjs",
+        "legacy_blob": "bef1e8c0cf335d9cbab212c96cc844b316be8a8d",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m144-workflow-single-trigger.cjs",
+        "legacy_blob": "846cc0d3452f769a8efde6f8b22cbe4269fc02bb",
+        "group": "I11",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m147-bookmark-site-search-selection.cjs",
+        "legacy_blob": "23dd83812395cdb0cd564beb5d7a061d9ba6ba43",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m147-bookmark-site-search-selection.cjs",
+        "legacy_blob": "296f0bf8db16275f4af00e138b59187b763895c5",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m147-bookmark-site-search-selection.cjs",
+        "legacy_blob": "3aa3704db4c695afff81b4d4323a3b8d0ae8b7d9",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m147-bookmark-site-search-selection.cjs",
+        "legacy_blob": "85686cf57769815b470a40da6e46eab0c54c0354",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-action-event-identity.cjs",
+        "legacy_blob": "61d73ebbd38a926125b6e9abbc18d57521722d55",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-action-event-identity.cjs",
+        "legacy_blob": "adb2273c55518a3de7f657dd28944d168024c2f8",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-bookmark-dispatch-queue.cjs",
+        "legacy_blob": "64b2167f97cc8ca457eb99d1d5d51ea64406ca33",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-bookmark-dispatch-queue.cjs",
+        "legacy_blob": "69583b1813cbf60d8c1e355aad4da21686af8fdf",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-bookmark-dispatch-queue.cjs",
+        "legacy_blob": "7cb9b6cd02c0538dcc820d15507352d79c6c01df",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-bookmark-dispatch-queue.cjs",
+        "legacy_blob": "91d311c959a462b97b99bd9ef07ded41ff31b2a7",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-bookmark-dispatch-queue.cjs",
+        "legacy_blob": "c8333a1c8d591f4996aecd7b35a6d919487b41d8",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-bookmark-filter.cjs",
+        "legacy_blob": "1850af3947971a03298b93cb5b6f95b6dbb554fd",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-executor-rule-receipt-readback.cjs",
+        "legacy_blob": "a65e189cf4288bac26939f6b42be8db7a16befa3",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-gallery-byte-evidence.cjs",
+        "legacy_blob": "3dfc5f24f6c334d453e0900ad92a6e34a3630c7c",
+        "group": "I08",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-gallery-byte-evidence.cjs",
+        "legacy_blob": "717efc08faac5fb071da75b71b3a70fe17e33313",
+        "group": "I08",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-identity-contract.cjs",
+        "legacy_blob": "39ef4a80961780a29903f12f90b4ea346cb2e5e6",
+        "group": "I02",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-identity-contract.cjs",
+        "legacy_blob": "b6c43dd563ada958ea03daf423e06b9df17fae57",
+        "group": "I02",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-learned-upload-rule-productization.cjs",
+        "legacy_blob": "99890e33f24c7ce2a298180ba7b2566e2c1f3d04",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-photo-evidence-sync.cjs",
+        "legacy_blob": "00ec51f5aabcb08a46ec96106a3e703c2e0c2dbd",
+        "group": "I08",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-photo-evidence-sync.cjs",
+        "legacy_blob": "195ccbe3e3986199d0413bdf04f2407f7c74ac7f",
+        "group": "I08",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-photo-evidence-sync.cjs",
+        "legacy_blob": "47b6694b30c11a2aa37dfb03936014b419b9600d",
+        "group": "I08",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-yandex-tr-recovery-gallery-contract.cjs",
+        "legacy_blob": "9241e28972230ed48426e1e9d948ea09272f74ec",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148-yandex-tr-recovery-gallery-contract.cjs",
+        "legacy_blob": "d613ba314f9be46289649583f546e72af4bb636c",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148d-104-engine-stage-matrix.cjs",
+        "legacy_blob": "0ca6e5005b6f66db12beaedf3e9bcc8889a05a94",
+        "group": "I11",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148d-host-acceptance-ledger.cjs",
+        "legacy_blob": "11bdf559ab1bf69e3a1f7959bd9b556d71d17ae8",
+        "group": "I11",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m148d-host-acceptance-ledger.cjs",
+        "legacy_blob": "580ce1bb57e429ebf631a357003c02d0a49d6bb6",
+        "group": "I11",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m150-identity-contract.cjs",
+        "legacy_blob": "87044dd2c6f357edeb55d9cd35db13fb40f0a823",
+        "group": "I02",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m150-photo-evidence-sync.cjs",
+        "legacy_blob": "187ed1f206ab331200fd644b12d93f31516fd97e",
+        "group": "I08",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m150-photo-evidence-sync.cjs",
+        "legacy_blob": "91379777400c07cba4d51c6a320eec2f828de334",
+        "group": "I08",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m150-resource-search-dispatch.cjs",
+        "legacy_blob": "8123c9fffe8041277dee1873013f6d6030c077de",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m150-resource-search-dispatch.cjs",
+        "legacy_blob": "ac300f26cce63dc2e354c25aaa73d142f27c6b50",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m150-resource-search-dispatch.cjs",
+        "legacy_blob": "bffb86d9912e9510ead4557364e2a5d53a3708cd",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m151-action-recorder-lifecycle.cjs",
+        "legacy_blob": "59727c75850b84949c1f1ea85920c5b3a42ad42a",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m151-batch-recovery-history.cjs",
+        "legacy_blob": "0a492a89f7470360105d867e969bb80c875e7e61",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m151-bookmark-gallery-bridge.cjs",
+        "legacy_blob": "19daea63d28248586707a325b6c72cb2c24f618f",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m151-bookmark-search-finalize-receipt.cjs",
+        "legacy_blob": "59e304ed10f30113e0e2283c2358af15bc577973",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m151-bookmark-search-finalize-receipt.cjs",
+        "legacy_blob": "f49dd869ce04decccea30862f513345ef1fe8f4c",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m151-bookmark-search-history.cjs",
+        "legacy_blob": "990b4f7c7fd3f610256a97fa9927e76bb26729d4",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m151-bookmark-search-integration.cjs",
+        "legacy_blob": "4a316c377d6525b402a308cfdfa7d6ec222f4faa",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m151-bookmark-search-integration.cjs",
+        "legacy_blob": "5f37ca6d46e5824161661366ff1dd11ef3768b84",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m151-bookmark-tree-scale.cjs",
+        "legacy_blob": "c96a7c18f92816a3b330c4af2f92d1fb92a220a5",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m151-identity-migration.cjs",
+        "legacy_blob": "a899d5ae7d8a5c9741186a79c5ef58e42a65947d",
+        "group": "I02",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m151-photo-evidence-dual-read.cjs",
+        "legacy_blob": "53b7257436afb964b8a7221bf7ce3e978db570a0",
+        "group": "I08",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m151-photo-evidence-identity-envelope.cjs",
+        "legacy_blob": "862074aebfcfa2a2fc20c235460204e851230390",
+        "group": "I02",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m151-photo-evidence-identity-envelope.cjs",
+        "legacy_blob": "d454be4f46502017953ec655d808aa7b2287aa08",
+        "group": "I02",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m153-bookmark-collection-identity.cjs",
+        "legacy_blob": "03a6ca80b07ee640cfd3a21476e9de3c3ea8c3a9",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m153-bookmark-collection-identity.cjs",
+        "legacy_blob": "2db4e2aec57040c407ed4db22396b803b4ee1ab5",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m153-bookmark-search-history.cjs",
+        "legacy_blob": "1e4b51ef09c6fc60a7d20c6a5a1cd87fc3126f2d",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/m153-dispatcher-uniqueness.cjs",
+        "legacy_blob": "c60a1f83e541da2808dd1f608e56933c9cc405f8",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/main-v4-bookmark-dispatch-current-joint.cjs",
+        "legacy_blob": "cc5cc52d8f72ae321d76e2e35d91178bab238817",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/main-v4-bookmark-query-contract.cjs",
+        "legacy_blob": "e8bc0aa81da43c96e8f54b694263145b8c7e6fdc",
+        "group": "I05",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/main-v4-collection-gallery-joint.cjs",
+        "legacy_blob": "f8a68ae9e5254f38efe3b50fe116e30d883468ad",
+        "group": "I07",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/main-v4-engine-open-publisher-joint.cjs",
+        "legacy_blob": "d0a730690ab4087302d121d7b4a62fe3f2226f7e",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/main-v4-gallery-generation-joint.cjs",
+        "legacy_blob": "4ac0642e3cd0f52af6e9c049d3ecab90978abc9d",
+        "group": "I07",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/main-v4-gallery-generation-joint.cjs",
+        "legacy_blob": "6db84723688937714110ec8fd69540810dfb6f65",
+        "group": "I07",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/main-v4-learner-navigation.cjs",
+        "legacy_blob": "95e00534daa97a959e8a87004ab5d3826fb85747",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/main-v4-shared-upload-receipt.cjs",
+        "legacy_blob": "05e9ea45f5e124df4565e412f41405347c77a8d3",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/manual-candidate-binding-boundary.cjs",
+        "legacy_blob": "beb68a795d8da6fdb5726e7b07534b5f4c8b4589",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/manual-candidate-binding-boundary.cjs",
+        "legacy_blob": "f9c9ee3e9895e6bb409ef6555060f9d49603f12d",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/manual-handoff-contract.cjs",
+        "legacy_blob": "2a693ef591d543dd9f131d1e5d85f6e8581b094f",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/manual-handoff-contract.cjs",
+        "legacy_blob": "6874facbafa69666812e440ca37f9834e5c64037",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/manual-handoff-contract.cjs",
+        "legacy_blob": "fd072adf9f600f801c34ed30c245e5a40f0eb279",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/manual-handoff-runtime-v1.cjs",
+        "legacy_blob": "0d733b16df883fab4de886483ea6370345859a60",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/manual-handoff-runtime.cjs",
+        "legacy_blob": "49cae4fa9c8c5d6acb58ac77766268072d7c600c",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/manual-handoff-runtime.cjs",
+        "legacy_blob": "66039b0bd4955aae7bea645e1803b2e066ece287",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/manual-handoff-runtime.cjs",
+        "legacy_blob": "fdf27c2bb19638efb449c1e5894638528da68eb8",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/manual-learning-handoff-ui.cjs",
+        "legacy_blob": "cca9ab406f55be188c2ba63fedb5ac4ccb2aa841",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/manual-learning-handoff-ui.cjs",
+        "legacy_blob": "fcaa50486e000df953646cda71c74c67d0728209",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/r15-s57-s63-unified.cjs",
+        "legacy_blob": "1d5ca78c836a44823eb428421fd043f910151004",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/r15-s57-s63-unified.cjs",
+        "legacy_blob": "cae5d00e36e1b431bc5fd1107d291fef8f453263",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/r15-s61-upload-replay.cjs",
+        "legacy_blob": "1ecf6f5c04f9b8d316833f608b12af68e4924fab",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/r15-s62-rule-feedback-gate.cjs",
+        "legacy_blob": "3bd7deaa0892bcc1345ece0b6b233aa35e883ac7",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/recovery-dispatch.cjs",
+        "legacy_blob": "f41d5efed64add23d2163dbc4f03dac630d435a3",
+        "group": "I06",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/recovery-gallery-storage.cjs",
+        "legacy_blob": "8538074d54b883ea6495366e42e28022fae867d6",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/recovery-gallery-storage.cjs",
+        "legacy_blob": "df34502378d695782298a8b1869e23b1f74b11c1",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/upload-handoff-contract.cjs",
+        "legacy_blob": "0d89eb639439d421cbd3789b9c62a74a35423c44",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/v3-alpha4-6.cjs",
+        "legacy_blob": "b9f1ae783976dd38892903b5787606b056946089",
+        "group": "I07",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/v3-alpha7-9.cjs",
+        "legacy_blob": "a83d6f244f202f0a9c6404cd332337c22ea062bf",
+        "group": "I07",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/v3-beta1-3.cjs",
+        "legacy_blob": "913f72571d2b0a3af6c645f35bf6ee6f4e803717",
+        "group": "I07",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/v4-n-ui.cjs",
+        "legacy_blob": "3fdba983236d0cebef4e6af26ec114583d5015e8",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/v4-n-ui.cjs",
+        "legacy_blob": "48b83ba584055ed9c24e06b023060e35a19dd3a8",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/v4-n-ui.cjs",
+        "legacy_blob": "cdbf0f326f8090975c4798f3e9af152f32060a3c",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/v4-workspace-integration.cjs",
+        "legacy_blob": "23e2a01bb8e62de052a138be91174c5fb903cd10",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/v4-workspace-integration.cjs",
+        "legacy_blob": "31c3b8da3137a6598896e6220e8a9c67c93df83b",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/v4-workspace-integration.cjs",
+        "legacy_blob": "611f9be21c66e285b4f3ed8fd160743e502e8cdc",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/v4-workspace-integration.cjs",
+        "legacy_blob": "895520395e7814f899ea02fd21cd4f017ff2c392",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/v4-workspace-integration.cjs",
+        "legacy_blob": "b3b898d918518191cb1c2843e77828a28fa9c260",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/wf-hd-background.cjs",
+        "legacy_blob": "28150445a76f993df11048449aed7737373b5834",
+        "group": "I08",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/wf-learned-upload-gallery.cjs",
+        "legacy_blob": "9b87feac30bc97aeb467d9e533c0d14e74593274",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/wf-learned-upload-gallery.cjs",
+        "legacy_blob": "b33d3e90fd8610b6b68622554ebc4a4a11344b97",
+        "group": "I09",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/wf-multistage-observations.cjs",
+        "legacy_blob": "36b08d6d3600fd71a874ac62cf2c473e6c70b4e1",
+        "group": "I10",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      },
+      {
+        "path": "tests/wf-original-evidence-fence.cjs",
+        "legacy_blob": "708372a2563e39d12ee618ac25cd9b27012b596d",
+        "group": "I08",
+        "replay_status": "NONZERO_OPEN",
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN"
+      }
+    ],
+    "repair_evidence": [
+      {
+        "historical_module": "resource/bookmark-gallery-bridge.js",
+        "legacy_blob": "d32fa0eb8d518daebb35db0f6e0c64d79d57199e",
+        "decision": "MIGRATE_MISSING_BEHAVIOR_TO_EXISTING_RUNTIME",
+        "basis": "历史书签图库源链：原resource/bookmark-gallery-bridge.js d32fa0eb8d518daebb35db0f6e0c64d79d57199e 的逐站失败/空结果及资源类型、标识、元数据语义迁入现行resource/catalog.js；严格匹配本地历史task/target/native/host/count回执，不能确认标partial。重试更新失败站终态，不覆盖原卡。gallery.js新增已保存来源本地筛选，不进入正式引擎目录/执行动作，代次隔离；原生数据未核验不提升。真实Node旧代码第9组失败→现行11/11；Chromium旧源码第20项失败→现行27/27；原桥接16/16、实际Hub DOM通过；现行v3-alpha4-6夹具补齐真实函数79/79。",
+        "files": {
+          "resource/catalog.js": "7ac81b307a3a7ae4dfb1ec38df2cdc1a09d39761",
+          "gallery.js": "412ce91f48222aee2cb06d56657d05b2305e8608",
+          "gallery.css": "29b377fb4b7d6536d379544a5f302997daddc36a",
+          "tests/main-v4-final-bookmark-retry.cjs": "8d70e81d4674cea4b6c7f737cdce58a7b342a6b1",
+          "tests/host-bug008-brand-dom.py": "40d877e92e7ee0cf2dcc652d17a2c9004deea2d2",
+          "tests/v3-alpha4-6.cjs": "8df7293df532e00c8bb842a4ea4a2e42cb3d648a",
+          ".github/workflows/main-v4-initial-admission.yml": "9a5ad05cfa949575745c7344c7bcaa6f016e0a3b"
+        },
+        "behavior_acceptance": "LOCAL_TARGETED_PASS_ONLY",
+        "host_acceptance": "NOT_RUN",
+        "semantic_acceptance": "OPEN_REMAINING_LEGACY_ASSERTIONS"
+      }
+    ]
+  }
 }

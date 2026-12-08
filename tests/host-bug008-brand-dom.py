@@ -8,8 +8,8 @@ def ck(ok,label):
  assert ok,label
  n+=1;print('PASS',n,label,flush=True)
 
-s=(root/'gallery.js').read_text();html=(root/'gallery.html').read_text();markup=re.sub(r'<script\b[^>]*>.*?</script>|<link\b[^>]*>','',html,flags=re.S|re.I)
-code=s[s.index('function galleryRegionIdentity('):s.index('// Explicit opt-in: index')]+s[s.index('function applyEngineStatuses()'):s.index('function handleViewerWheel(')]
+s=Path(os.environ.get('JINGSOU_GALLERY_SOURCE',root/'gallery.js')).read_text();html=(root/'gallery.html').read_text();markup=re.sub(r'<script\b[^>]*>.*?</script>|<link\b[^>]*>','',html,flags=re.S|re.I)
+code=s[s.index('function galleryRegionIdentity('):s.index('// Explicit opt-in: index')]+s[s.index('function uploadEvidenceLabel('):s.index('function handleViewerWheel(')]
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);g=b.new_page(viewport={'width':1440,'height':1000});g.route('**/*',lambda r:r.abort());errors=[];g.on('pageerror',lambda e:errors.append(str(e)))
  g.set_content(markup)
@@ -42,5 +42,12 @@ with sync_playwright() as p:
  g.locator('#engineStripMode').select_option('flat');g.wait_for_function("!document.querySelector('.engine-brand-card')");ck(g.locator('#engineStrip [data-engine-id]').count()==g.evaluate("ENGINE_CATALOG.filter(e=>e.category==='reverse'&&!jingsouEngineHidden(e,settings.hiddenEngineKeys)).length"),'legacy flat mode retains visible entries')
  g.locator('#engineStripMode').select_option('brand');g.wait_for_function("!!document.querySelector('.engine-brand-card')");ck(g.locator('#engineStrip details').count()==0,'brand-only mode no group wrappers')
  g.evaluate("state.engineCategory='keyword';renderSourceConsole()");ck(g.locator('[data-engine-id="google-images"]').count()==1 and g.locator('[data-engine-id="google-lens"]').count()==0,'text task uses keyword/design catalog not reverse')
+ g.evaluate("""()=>{state.taskId='bookmark-task';state.taskCreatedAt=100;state.activeEngineId='';state.images=[{engineId:'bookmark:a',engineName:'Saved A'},{engineId:'bookmark:b',engineName:'Saved B'}];state.engineStatuses={'bookmark:a':{name:'Saved A',status:'saved-results',count:1},'bookmark:b':{name:'Saved B',status:'saved-results',count:1},'bookmark:c':{name:'Failed C',status:'failed',count:0}};actions.length=0;}""");g.locator('#engineStripMode').select_option('task');g.evaluate('renderSourceConsole()')
+ ck(g.locator('.saved-source-tile').count()==3 and g.locator('.saved-source-panel').is_visible(),'historical saved sources include zero-result site outside registry')
+ saved=g.locator('[data-engine-id="bookmark:a"]');saved.click();ck(g.evaluate("state.activeEngineId==='bookmark:a'&&state.images.filter(i=>gallerySourceMatches(i,state)).length===1&&state.images.filter(i=>gallerySourceMatches(i,state))[0].engineId==='bookmark:a'"),'saved source click applies exact current image filter')
+ saved.click(button='right');saved.dblclick();saved.click(modifiers=['Shift']);ck(g.evaluate("!actions.some(x=>/^(open|retry|continue):/.test(x))&&!state.engineCatalog.some(e=>e.id.startsWith('bookmark:'))"),'saved source cannot execute search or enter formal registry')
+ g.evaluate("""()=>{state.activeEngineId='';const old=document.querySelector('[data-engine-id="bookmark:a"]');state.taskCreatedAt=200;old.click();}""");ck(g.evaluate("state.activeEngineId===''"),'old saved source button is fenced by task generation')
+ g.evaluate('renderSourceConsole()');g.locator('[data-engine-id="bookmark:c"]').click();ck(g.evaluate("state.images.filter(i=>gallerySourceMatches(i,state)).length===0"),'failed source filter reports zero current images')
+ g.locator('#engineStripSearch').fill('Saved B');ck(g.locator('.saved-source-tile').count()==1 and g.locator('[data-engine-id="bookmark:b"]').is_visible(),'saved source search matches visible site name');g.locator('#engineStripSearch').fill('')
  g.set_viewport_size({'width':820,'height':900});ck(g.locator('.engine-section').evaluate('e=>e.scrollWidth<=e.clientWidth+1'),'narrow sidebar no horizontal overflow')
  ck(not errors,'no page errors');b.close();print('TOTAL',n,'PASS; actual gallery DOM/CSS + production handlers, mocked extension storage/actions, no native extension or providers')

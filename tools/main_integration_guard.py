@@ -58,6 +58,12 @@ RETIRED_PATHS = {
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tests/host-bug008-brand-dom.py': {
+        'before': ('100644', '4b795fee0eca08272e9ac4df3d2929261aa3e87c'),
+        'after': ('100644', '40d877e92e7ee0cf2dcc652d17a2c9004deea2d2'),
+        'test': 'tests/host-bug008-brand-dom.py',
+        'test_blob': ('100644', '40d877e92e7ee0cf2dcc652d17a2c9004deea2d2'),
+    },
     'tests/bm-l-contracts.cjs': {
         'before': ('100644', 'dd975d4ee64c688c9588c1c8f220cf7db9ac5368'),
         'after': ('100644', '286b19003af1144a0ab7e8b2d64dea0a3bc91321'),
@@ -744,7 +750,7 @@ AUTHORIZED = {
     },
     'gallery.css': {
         'before': ('100644', '2209ebc47d13707142dc6711de901517bd6563e1'),
-        'after': ('100644', '107594e37a4fc2fc84f7881b1358a78b16365d7b'),
+        'after': ('100644', '29b377fb4b7d6536d379544a5f302997daddc36a'),
         'test': 'tests/main-v4-product-hd-context-dom.py',
         'test_blob': ('100644', '87972b6720c3dd939b4de3cbf3b2e0f2090d44bc'),
     },
@@ -756,7 +762,7 @@ AUTHORIZED = {
     },
     'resource/catalog.js': {
         'before': ('100644', 'c0a05dbf75310ffcb87062c2729e713e90649ff2'),
-        'after': ('100644', '522bd209ec52be8f366b5d73b34654db79c262ed'),
+        'after': ('100644', '7ac81b307a3a7ae4dfb1ec38df2cdc1a09d39761'),
         'test': 'tests/main-v4-bookmark-query-contract.cjs',
         'test_blob': ('100644', 'ca3beea6702cef07b19aa7b44bdf49c48a43155f'),
     },
@@ -828,7 +834,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', 'd62aae065454e17e894b51c60cb188661d783503'),
+        'after': ('100644', '412ce91f48222aee2cb06d56657d05b2305e8608'),
         'test': 'tests/gallery-patch6-behavior.cjs',
         'test_blob': ('100644', 'ae515d5edfd6437cd3f1f2663a6f2c8465dcc4a8'),
     },
@@ -920,13 +926,13 @@ AUTHORIZED = {
         'before': ('100644', '01aa0e9e573468d0c7b826366c2f3e8c8ffe1c1c'),
         'after': ('100644', '3e5d7ea65d24064345bfb153942519a774fb4581'),
         'test': 'tests/v3-alpha4-6.cjs',
-        'test_blob': ('100644', 'bd1088722424e2de11fba63f70dd1be377ac476e'),
+        'test_blob': ('100644', '8df7293df532e00c8bb842a4ea4a2e42cb3d648a'),
     },
     'tests/v3-alpha4-6.cjs': {
         'before': ('100644', 'b9f1ae783976dd38892903b5787606b056946089'),
-        'after': ('100644', 'bd1088722424e2de11fba63f70dd1be377ac476e'),
+        'after': ('100644', '8df7293df532e00c8bb842a4ea4a2e42cb3d648a'),
         'test': 'tests/v3-alpha4-6.cjs',
-        'test_blob': ('100644', 'bd1088722424e2de11fba63f70dd1be377ac476e'),
+        'test_blob': ('100644', '8df7293df532e00c8bb842a4ea4a2e42cb3d648a'),
     },
     'tests/ad-image-input-gallery-sync.cjs': {
         'before': ('100644', 'e6188260decc5fd754172be0f7c7a11c88a13e91'),
@@ -942,7 +948,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', 'be9da70a5f8a5cd1a82b8d21c25f6f501c34d74b'),
+        'after': ('100644', '9a5ad05cfa949575745c7344c7bcaa6f016e0a3b'),
         'test': 'tests/bookmark-browser-hub-dom.py',
         'test_blob': ('100644', 'c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d'),
     },
@@ -1023,7 +1029,7 @@ PINNED_FILES = (
     ('tests/main-v4-bookmark-result-fence.cjs', '762907433afd12b6ab6790a7a45137b91fa12956'),
     ('tests/main-v4-download-picker-attempt-fence.cjs', '3395107c3ef4710ca1967b2187093ed6fb5a8675'),
     ('tests/main-v4-engine-open-publisher-joint.cjs', '80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e'),
-    ('tests/main-v4-final-bookmark-retry.cjs', '3671a4c250aae013e22dbc0374be0e517946b972'),
+    ('tests/main-v4-final-bookmark-retry.cjs', '8d70e81d4674cea4b6c7f737cdce58a7b342a6b1'),
     ('tests/main-v4-final-entry-rebind.cjs', 'e512fa3371dbaadc49d6e799cac4e2c62c88b215'),
     ('tests/main-v4-final-legacy-migration.cjs', '63cbce378c8c3313b94498bcf74e134aa381ca6e'),
     ('tests/main-v4-fluxdown-handoff-fence.cjs', '79a436af263a3217930eee00fa153e259e9aa893'),
