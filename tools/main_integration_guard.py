@@ -772,6 +772,18 @@ AUTHORIZED = {
         'test': 'tests/main-v4-bookmark-gallery-bridge.cjs',
         'test_blob': ('100644', 'fe8e640dc765247d355c4ebfb4116d78ab24144b'),
     },
+    '.github/workflows/jingsou-m144-regression.yml': {
+        'before': ('100644', 'ea95440a59c6a97c71ad97eda5d09ef45d5b97ad'),
+        'after': ('100644', 'dd6d1a28c586996dc191f7213450fdb767603513'),
+        'test': 'tests/m144-workflow-single-trigger.cjs',
+        'test_blob': ('100644', '846cc0d3452f769a8efde6f8b22cbe4269fc02bb'),
+    },
+    '.github/workflows/main-v4-initial-admission.yml': {
+        'before': None,
+        'after': ('100644', '05ddd7300b3072fcd3385145169e1a956e74f821'),
+        'test': 'tests/m144-workflow-single-trigger.cjs',
+        'test_blob': ('100644', '846cc0d3452f769a8efde6f8b22cbe4269fc02bb'),
+    },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
         'after': ('100644', '8a856020c767e8b0923db31577c4416a0a11f192'),
