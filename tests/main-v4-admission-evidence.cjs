@@ -75,3 +75,62 @@ try{
  A.equal(G.sourcePathVerifier(linkRoot,fs,path)('alias.json'),false);
 }finally{fs.rmSync(linkRoot,{recursive:true,force:true});}
 console.log('PASS actual ledger source reference closure plus 11 source-path fault injections; no host admission inferred');
+
+
+const replayFs = require('node:fs');
+const replayPath = require('node:path');
+const replayCrypto = require('node:crypto');
+const replayRoot = replayPath.resolve(__dirname, '..');
+const replayGate = JSON.parse(replayFs.readFileSync(replayPath.join(replayRoot, 'docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json'), 'utf8'));
+const replayBaseline = replayGate.historical_test_replay_workset.current_27_historical_baseline_replay;
+const replayLatest = replayBaseline.latest_current_tree_replay;
+A.equal(replayLatest.raw_current.total, 27);
+A.equal(replayLatest.raw_current.pass, 1);
+A.equal(replayLatest.raw_current.nonzero, 26);
+A.equal(replayLatest.historical_baseline.pass, 27);
+A.equal(replayLatest.historical_baseline.fail, 0);
+A.equal(replayLatest.current_ci.cjs.passed, 366);
+A.equal(replayLatest.current_ci.cjs.total, 366);
+A.equal(replayLatest.current_ci.python_dom.passed, 20);
+A.equal(replayLatest.current_ci.python_dom.total, 20);
+A.equal(replayLatest.current_test_coverage.unique_files, 45);
+A.equal(replayLatest.current_test_coverage.ci_pass_files, 42);
+A.equal(replayLatest.current_test_coverage.local_pending_files, 3);
+A.equal(replayLatest.local_test_validation.local_pass, 44);
+A.equal(replayLatest.local_test_validation.local_environment_blocked, 1);
+A.equal(replayLatest.records.length, 27);
+const replayBaselineKeys = new Set(replayBaseline.records.map(r => r.path + '|' + r.legacy_blob));
+const replayMappedKeys = new Set();
+const replayTestFiles = new Map();
+for (const row of replayLatest.records) {
+  const key = row.path + '|' + row.legacy_blob;
+  A.ok(replayBaselineKeys.has(key), 'historical path/blob identity must be preserved: ' + key);
+  A.ok(!replayMappedKeys.has(key), 'historical mapping must be unique: ' + key);
+  replayMappedKeys.add(key);
+  A.ok(row.current_tests.length > 0, 'current test mapping missing: ' + key);
+  A.equal(row.semantic_acceptance, 'NOT_INFERRED');
+  A.equal(row.host_acceptance, 'NOT_RUN');
+  A.ok(/^[a-f0-9]{64}$/.test(row.raw_log_sha256));
+  for (const current of row.current_tests) {
+    A.ok(current.path.startsWith('tests/') && !current.path.split('/').includes('..'), 'unsafe current test path');
+    const absolute = replayPath.resolve(replayRoot, current.path);
+    const relative = replayPath.relative(replayRoot, absolute);
+    A.ok(relative && !relative.startsWith('..') && !replayPath.isAbsolute(relative), 'current test escaped repository root');
+    const bytes = replayFs.readFileSync(absolute);
+    const actualBlob = replayCrypto.createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
+    A.equal(actualBlob, current.blob, 'current test blob drift: ' + current.path);
+    A.ok(['CI_PASS_RUN_48105199994', 'LOCAL_NODE22_PASS_CI_PENDING'].includes(current.status));
+    replayTestFiles.set(current.path, current.status);
+  }
+}
+A.equal(replayMappedKeys.size, 27);
+A.equal(replayTestFiles.size, 45);
+A.equal([...replayTestFiles.values()].filter(x => x === 'CI_PASS_RUN_48105199994').length, 42);
+A.equal([...replayTestFiles.values()].filter(x => x === 'LOCAL_NODE22_PASS_CI_PENDING').length, 3);
+A.equal(replayLatest.new_test_files.length, 3);
+A.equal(replayLatest.semantic_acceptance, 'NOT_INFERRED');
+A.equal(replayLatest.host_acceptance, 'NOT_RUN');
+A.equal(replayLatest.visual_acceptance, 'NOT_RUN');
+A.equal(replayLatest.formal_admission, 'BLOCKED');
+A.equal(replayGate.rows.filter(r => r.status === 'STATUS_PASS' || r.status === 'PASS').length, 0);
+console.log('PASS 27 historical path/blob mappings, 45 exact current-test blobs and non-closure guards');

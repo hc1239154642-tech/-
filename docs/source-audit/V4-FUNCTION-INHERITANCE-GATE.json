@@ -8212,16 +8212,1197 @@
         "semantic_acceptance": "NOT_INFERRED",
         "host_acceptance": "NOT_RUN",
         "note": "The 27 exact historical scripts were replayed against this candidate tree. One original M144 workflow contract script passed; 26 remain nonzero. This is raw execution evidence only, not feature equivalence or gate closure."
+      },
+      "latest_current_tree_replay": {
+        "date": "2026-12-09",
+        "run_id": 48105199994,
+        "raw_job_id": 147614940325,
+        "admission_job_id": 147614940931,
+        "pr_head": "b82416217165edf0e4b55e4954b7d9eadc0eca82",
+        "merge_head": "607a5c6e460d90990e81abf73d613226442f181c",
+        "tree": "7c5a59462f3eba78b26692554031dfb117319e5a",
+        "raw_artifact_id": 16189025335,
+        "admission_artifact_id": 16186234367,
+        "historical_source_artifact_id": 16187529356,
+        "raw_artifact_sha256": "00e42e7fdb968841d2b1034c2faad63cb024fe54c660d1e9d50bdde9f9dc7b14",
+        "raw_report_sha256": "f7c2aba3291188ec173b76c8d2152fe957c97640c290200028d280ce1b138818",
+        "admission_artifact_sha256": "a3947fdb23a7e9408fd280a40bf06872e76b0dc477a6989879f1eb489493d154",
+        "historical_source_artifact_sha256": "216659b40472e8c80a8e0d4355b0d5314cde3c2872e3a0715b959d66e5ff4f81",
+        "raw_ledger_sha256": "f7873b76b189a8da85bb691b30d9340b53db60bde2db5069dba34fc5de5819b4",
+        "raw_current": {
+          "total": 27,
+          "pass": 1,
+          "nonzero": 26,
+          "method": "EXACT_ORIGINAL_SCRIPT_ON_CURRENT_TREE"
+        },
+        "historical_baseline": {
+          "run_id": 48085138937,
+          "artifact_id": 16178367432,
+          "total": 27,
+          "pass": 27,
+          "fail": 0,
+          "scope": "exact historical test blob executed unchanged in a retained snapshot containing that exact blob; baseline characterization only"
+        },
+        "current_ci": {
+          "cjs": {
+            "passed": 366,
+            "total": 366,
+            "report_sha256": "0e6cebbd88853c999b867e5ae786d14e2ce8f120a57bf0a162252224d91c6f8f"
+          },
+          "python_dom": {
+            "passed": 20,
+            "total": 20,
+            "report_sha256": "a0eaa0c33f2a25296c8112a39c3c7970a78fa99a1a6e93ccaf18a494380f48d2"
+          },
+          "run_id": 48105199994
+        },
+        "local_test_validation": {
+          "runtime": "Node.js v22.16.0",
+          "unique_current_test_files": 45,
+          "local_pass": 44,
+          "local_environment_blocked": 1,
+          "blocked_test": "tests/main-v4-shared-upload-receipt.cjs",
+          "blocked_reason": "The extracted local snapshot has no .git ancestry required by this test; the authoritative CI run included it and passed all 366 CJS tests.",
+          "ci_pass_files": 42,
+          "local_pass_ci_pending_files": 3
+        },
+        "current_test_coverage": {
+          "unique_files": 45,
+          "ci_pass_files": 42,
+          "local_pending_files": 3
+        },
+        "new_test_files": [
+          {
+            "path": "tests/main-v4-pinterest-exact-input-priority.cjs",
+            "blob": "99e04d4fedde5e46148060b0f0b46852355b7535",
+            "local_node22": "PASS",
+            "ci": "PENDING",
+            "scope": "actual adapters/visual-entry.js; six supported Pinterest regional hosts; id/data-test-id priority; order independence; duplicate ambiguity; hidden duplicate; disabled/capture/profile/non-image; busy and route guards"
+          },
+          {
+            "path": "tests/main-v4-export-filename-contract.cjs",
+            "blob": "3657e4c6df892a21adc8af476c4ed7c58f56d836",
+            "local_node22": "PASS",
+            "ci": "PENDING",
+            "scope": "shared export-names local timestamp and validation; diagnostic saveReport filename resolver; uniquify; saved filename readback; listener cleanup; consumer script order"
+          },
+          {
+            "path": "tests/main-v4-search-never-auto-download.cjs",
+            "blob": "e627ff27652e1137a38142e7508024801a139f02",
+            "local_node22": "PASS",
+            "ci": "PENDING",
+            "scope": "58 current-function cases across live/batch, one/three engines, local/URL input, legacy preference and upload/readiness/collection failures; asserts no disk or download side effects"
+          }
+        ],
+        "records": [
+          {
+            "group": "I09",
+            "path": "scripts/v1.20.4-R3-session-upload-regression-test.cjs",
+            "legacy_blob": "49edd2d06468025accaae58009ab949197002c7d",
+            "historical_snapshot": "7934ff795a04705bc6179e8989864bc4553600c7",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "bd0923981544e6efb1823c91c48f353ff2a7971ea5bffde9955ff4d687e15c25",
+            "raw_nonzero_classification": "Current raw fixture omits chrome.storage.onChanged lifecycle dependency; current session dialog and upload-readiness paths have durable regressions.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-gallery-second-search-session.cjs",
+                "blob": "3bc769f6d024883340813fd3a6f4f452c7226450",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-visual-upload-recovery.cjs",
+                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-product-upload-ready.cjs",
+                "blob": "28d717e740479d515368254477fe97dd845ac8c9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-upload-collection-lifecycle.cjs",
+                "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I09",
+            "path": "scripts/v1.21-m01-upload-handoff-test.cjs",
+            "legacy_blob": "238e79c43ae771a1e2507c95aab6f2832a6b9f90",
+            "historical_snapshot": "f56a997dce3a8bc778f3fe8758ac5e39b74ff0f1",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "825b7a6deca948ef437fbd99965066d311110ac86b8e6590697e953c340d5c5a",
+            "raw_nonzero_classification": "Legacy upload helper extraction no longer matches the current adapter boundary; the old fixture also lacks current document identity and receives the fail-closed target fence.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-visual-upload-recovery.cjs",
+                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-upload-evidence.cjs",
+                "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-product-upload-ready.cjs",
+                "blob": "28d717e740479d515368254477fe97dd845ac8c9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-upload-collection-lifecycle.cjs",
+                "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-shared-upload-receipt.cjs",
+                "blob": "a52910a8732e9423dc5b3150a297f1ba710a707a",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I09",
+            "path": "scripts/v1.21-r3.7-upload-evidence-test.cjs",
+            "legacy_blob": "1d889855f704832d6f2af82d1db5cdeff79b312d",
+            "historical_snapshot": "388ce65c2f2681fb2ec4b50376abecff9c313424",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "0007b0f8c5534ea9d9bf49621f0ff140784c4e5df7eb40266edecc7a782519b9",
+            "raw_nonzero_classification": "R3.7 raw fixture lacks the current diagnostic batch helper and uses a retired recovery outcome shape; current upload-evidence and visual recovery contracts are tested.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-upload-evidence.cjs",
+                "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-visual-upload-recovery.cjs",
+                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-product-upload-ready.cjs",
+                "blob": "28d717e740479d515368254477fe97dd845ac8c9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I09",
+            "path": "scripts/v1.21-r3.7-upload-evidence-test.cjs",
+            "legacy_blob": "30163a020a8c27c08c8f0c9f55b4229384fc87c7",
+            "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "5cb58c54bc37c9fa8fd89ac114bdd198392947c15c64ef784aa4a2fd8718c840",
+            "raw_nonzero_classification": "The old baseline-read helper boundary changed; current provider-specific error-page and readiness behavior is tested through active upload contracts.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-upload-evidence.cjs",
+                "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-visual-upload-recovery.cjs",
+                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-product-upload-ready.cjs",
+                "blob": "28d717e740479d515368254477fe97dd845ac8c9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I09",
+            "path": "scripts/v1.21-r3.8-runtime-handoff-test.cjs",
+            "legacy_blob": "e3d8b85339080a9b228bf08a7e0ad39dc771927d",
+            "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "16c8bd9ee276cd76503acfff6696305c60211bddff6110560752c8a15ce4f3a9",
+            "raw_nonzero_classification": "The historical fixture carries a stale upload target without current document identity; current handoff and receipt tests exercise the strict identity fence.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-visual-upload-recovery.cjs",
+                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-upload-evidence.cjs",
+                "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-upload-collection-lifecycle.cjs",
+                "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-shared-upload-receipt.cjs",
+                "blob": "a52910a8732e9423dc5b3150a297f1ba710a707a",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I05",
+            "path": "tests/m151-bookmark-gallery-bridge.cjs",
+            "legacy_blob": "19daea63d28248586707a325b6c72cb2c24f618f",
+            "historical_snapshot": "98b8b25511fa7517142c32f6cc63f03b4030dc83",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "4fac3f83cc26b3384e7f5630cdd9d1259bcc6d4997d50e93220e7f86f3f13d3a",
+            "raw_nonzero_classification": "The old bookmark-gallery-bridge module was retired and its behavior moved into current catalog, bookmark dispatch and Resource Hub bridge.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-bookmark-gallery-bridge.cjs",
+                "blob": "fe8e640dc765247d355c4ebfb4116d78ab24144b",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-final-bookmark-retry.cjs",
+                "blob": "8d70e81d4674cea4b6c7f737cdce58a7b342a6b1",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/m153-bookmark-collection-history.cjs",
+                "blob": "4c2cca5a119075d82136b31b476c4496ee52b379",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/m153-bookmark-collection-identity.cjs",
+                "blob": "32b92bcdb1d19fd4fedf1182172146cb0cbfb1c4",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I05",
+            "path": "tests/m151-bookmark-search-finalize-receipt.cjs",
+            "legacy_blob": "59e304ed10f30113e0e2283c2358af15bc577973",
+            "historical_snapshot": "38fe2aea9afa1685dcb721d7416e1690d3069caa",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "cfba3f31d278d031da6d270e5392044a6dcf8fbb1efc6359ea5e3b31746c6bb2",
+            "raw_nonzero_classification": "The old finalizer extraction boundary is no longer a current entry point; current history finalization, task identity and result fences are tested.",
+            "current_tests": [
+              {
+                "path": "tests/m153-bookmark-search-history.cjs",
+                "blob": "c25d5b02866693af15b8c7a5c0e6a37c55bffad3",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-bookmark-result-fence.cjs",
+                "blob": "24269ae0970b1173f7bb0309196d9a98e40edbcf",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-bookmark-plan-integrity.cjs",
+                "blob": "8bdd61a94ce3c607a3e5cc513bb8f9b20e9c1044",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I05",
+            "path": "tests/m151-bookmark-search-finalize-receipt.cjs",
+            "legacy_blob": "f49dd869ce04decccea30862f513345ef1fe8f4c",
+            "historical_snapshot": "98b8b25511fa7517142c32f6cc63f03b4030dc83",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "cfba3f31d278d031da6d270e5392044a6dcf8fbb1efc6359ea5e3b31746c6bb2",
+            "raw_nonzero_classification": "Second historical finalizer version shares the retired extraction boundary; current receipt readback and identity guards are tested.",
+            "current_tests": [
+              {
+                "path": "tests/m153-bookmark-search-history.cjs",
+                "blob": "c25d5b02866693af15b8c7a5c0e6a37c55bffad3",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-bookmark-result-fence.cjs",
+                "blob": "24269ae0970b1173f7bb0309196d9a98e40edbcf",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-bookmark-plan-integrity.cjs",
+                "blob": "8bdd61a94ce3c607a3e5cc513bb8f9b20e9c1044",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I05",
+            "path": "tests/m151-bookmark-search-integration.cjs",
+            "legacy_blob": "4a316c377d6525b402a308cfdfa7d6ec222f4faa",
+            "historical_snapshot": "38fe2aea9afa1685dcb721d7416e1690d3069caa",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "1bc8f7f0c698a0f2321d26d10706ce716d20a34813e593719570d4c1915c25c0",
+            "raw_nonzero_classification": "The old resource/search-dispatch module was consolidated into bookmark-dispatch and Resource Hub; current task/result identity and keyword context are covered.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-bookmark-dispatch-current-joint.cjs",
+                "blob": "721d0e3598f0dcf6ef878f58fd324efc4fa989e0",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-historical-dispatch-equivalence.cjs",
+                "blob": "979cb6b6faf2fe565bdf4bc6dc43d706f6cf1a7b",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-bookmark-result-fence.cjs",
+                "blob": "24269ae0970b1173f7bb0309196d9a98e40edbcf",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-product-keyword-context.cjs",
+                "blob": "173ae4fcf2f147e1f2e73ed0d81e88a9e27bc32a",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I05",
+            "path": "tests/m151-bookmark-search-integration.cjs",
+            "legacy_blob": "5f37ca6d46e5824161661366ff1dd11ef3768b84",
+            "historical_snapshot": "98b8b25511fa7517142c32f6cc63f03b4030dc83",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "1bc8f7f0c698a0f2321d26d10706ce716d20a34813e593719570d4c1915c25c0",
+            "raw_nonzero_classification": "Second historical search integration version uses the retired dispatcher boundary; current shared dispatch and result-fence tests are mapped.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-bookmark-dispatch-current-joint.cjs",
+                "blob": "721d0e3598f0dcf6ef878f58fd324efc4fa989e0",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-historical-dispatch-equivalence.cjs",
+                "blob": "979cb6b6faf2fe565bdf4bc6dc43d706f6cf1a7b",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-bookmark-result-fence.cjs",
+                "blob": "24269ae0970b1173f7bb0309196d9a98e40edbcf",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-product-keyword-context.cjs",
+                "blob": "173ae4fcf2f147e1f2e73ed0d81e88a9e27bc32a",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I06",
+            "path": "scripts/v1.21-lens-collection-coverage-test.cjs",
+            "legacy_blob": "ca72f01bf5abea67fe06505828703890c491c4b7",
+            "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "5c9ceef191c2cb80c788659db1a16eee255d945d854677d6cbe0e68ea873cf83",
+            "raw_nonzero_classification": "The isolated historical fixture does not provide the current page-script execution binding; current Lens viewport and upload-session regressions cover the active path.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-lens-viewport-coverage.cjs",
+                "blob": "d95059e54d0737074b0a7f3d2e059492534fe74f",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-product-upload-ready.cjs",
+                "blob": "28d717e740479d515368254477fe97dd845ac8c9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-upload-collection-lifecycle.cjs",
+                "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I06",
+            "path": "scripts/v1.21-m01-recovery-transaction-test.cjs",
+            "legacy_blob": "03d5f24e8297d3837ebc80b91aab1bd79813d7dc",
+            "historical_snapshot": "f56a997dce3a8bc778f3fe8758ac5e39b74ff0f1",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "f33c3ca676ccbe9daee46549e88fdaeca755f72dd94d3dbe94f46ef3979b4dca",
+            "raw_nonzero_classification": "The old fixture omits the current confirmed-gallery-tab lease helper; current retry, concurrent recovery and final-write fences use the production dependency chain.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-retry-original-group.cjs",
+                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-concurrent-engine-recovery.cjs",
+                "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-retry-final-write-fence.cjs",
+                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-gallery-generation-joint.cjs",
+                "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I06",
+            "path": "scripts/v1.21-m01-recovery-transaction-test.cjs",
+            "legacy_blob": "d81c36ec9c80af0e5cbab592d11bca32b035215e",
+            "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "93e8e3b8ffb1c21ef3218cc56bc04e82ec7ffcca255ced019f4c2de0b2a1d6ec",
+            "raw_nonzero_classification": "Second recovery-transaction version uses the same retired fixture helper; current original-group and write-fence tests are mapped.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-retry-original-group.cjs",
+                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-concurrent-engine-recovery.cjs",
+                "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-retry-final-write-fence.cjs",
+                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-gallery-generation-joint.cjs",
+                "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I06",
+            "path": "scripts/v1.21-m01-region-result-session-test.cjs",
+            "legacy_blob": "dc0feba8d2f0abc3906e174c5a57ade7f47f3806",
+            "historical_snapshot": "f56a997dce3a8bc778f3fe8758ac5e39b74ff0f1",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "c64c271ad32bf6fe390679108aea5204a7f5fb1b353c13cf02cb12542de009fd",
+            "raw_nonzero_classification": "The historical fixture omits current navigation confirmation and is correctly rejected as RESULT_NAVIGATION_PENDING; current document and route fences are tested.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-readiness-document-cross-review.cjs",
+                "blob": "b9e476210ac60ce31419ab74b63c50208eabe437",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-lens-viewport-coverage.cjs",
+                "blob": "d95059e54d0737074b0a7f3d2e059492534fe74f",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
+                "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/104-engine-matrix-integrity.cjs",
+                "blob": "1346f58e46ba0f1317c6124664657cd4694ec7c7",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I06",
+            "path": "scripts/v1.21-r3.6-concurrent-engine-recovery-test.cjs",
+            "legacy_blob": "202cd8e8474aadb1c65010e702f377a4791e3012",
+            "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "36764bd7e9896537e8f74b48dc9d3e19299e54e40229b9e69b1f71ca36d35723",
+            "raw_nonzero_classification": "The old recoveryStartup helper is no longer the current startup contract; current recovery-guard and concurrent retry paths are tested.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-concurrent-engine-recovery.cjs",
+                "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-retry-original-group.cjs",
+                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-gallery-generation-joint.cjs",
+                "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I06",
+            "path": "scripts/v1.21-r3.6-visual-upload-recovery-test.cjs",
+            "legacy_blob": "10197cbcbb8649cc98616f5219f48a0466064533",
+            "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "cef765455da46080fc9e72dfadae7b0e38915641e5f2d8fa31afa4b0a12e8830",
+            "raw_nonzero_classification": "The historical fixture omits current provider-host and document identity; current provider selectors and upload recovery paths are tested.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-visual-upload-recovery.cjs",
+                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-upload-evidence.cjs",
+                "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-product-upload-ready.cjs",
+                "blob": "28d717e740479d515368254477fe97dd845ac8c9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
+                "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I10",
+            "path": "scripts/v1.21-r3.8-real-dom-test.cjs",
+            "legacy_blob": "372edc1b4370f9b1b304a343b8c7a935e5948e86",
+            "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "2805f9e1b3032bfc3b23568c260233cedb458c0dca28b4084e85bb9ea1688fc9",
+            "raw_nonzero_classification": "The old real-DOM fixture uses example.test, which is intentionally unsupported; the new actual-adapter test covers six supported Pinterest regional hosts and exact input priority.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-pinterest-exact-input-priority.cjs",
+                "blob": "99e04d4fedde5e46148060b0f0b46852355b7535",
+                "status": "LOCAL_NODE22_PASS_CI_PENDING",
+                "ci_run": null
+              },
+              {
+                "path": "tests/main-v4-visual-upload-recovery.cjs",
+                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-upload-evidence.cjs",
+                "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
+                "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I10",
+            "path": "scripts/v1.21-r3.9-recovery-export-test.cjs",
+            "legacy_blob": "ce2ff57c3a3445a8df211248e0dd62c38c1ffc55",
+            "historical_snapshot": "388ce65c2f2681fb2ec4b50376abecff9c313424",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "ca728838a69468aba020bd2b2d14b69df88e72305c079770ff7b69a02186883d",
+            "raw_nonzero_classification": "The local-minute helper moved from options.js into the shared export-names/diagnostic-bugchain path; the new test checks filename, local time, uniquify and saved-file readback.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-export-filename-contract.cjs",
+                "blob": "3657e4c6df892a21adc8af476c4ed7c58f56d836",
+                "status": "LOCAL_NODE22_PASS_CI_PENDING",
+                "ci_run": null
+              },
+              {
+                "path": "tests/main-v4-historical-private-receipt-boundaries.cjs",
+                "blob": "c58b6a576aabc2fd20f6158000283abf90f16026",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-historical-archive-progress.cjs",
+                "blob": "568bc2253a2ea71950ea32bc46b08c21e38cf95a",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I08",
+            "path": "scripts/v1.21-retry-no-download-test.cjs",
+            "legacy_blob": "02c5039d3c52dbde017551585f036431f6c4e483",
+            "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "8285c1990563c44e84fc8f0980e058f31727c2d7f84717b1ac0c94f45c9e0851",
+            "raw_nonzero_classification": "The old retry extraction boundary changed; the new 58-case current-function regression covers initial/batch no-download while current retry suites preserve the retry fence.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-search-never-auto-download.cjs",
+                "blob": "e627ff27652e1137a38142e7508024801a139f02",
+                "status": "LOCAL_NODE22_PASS_CI_PENDING",
+                "ci_run": null
+              },
+              {
+                "path": "tests/main-v4-concurrent-engine-recovery.cjs",
+                "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-retry-original-group.cjs",
+                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-retry-final-write-fence.cjs",
+                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I08",
+            "path": "scripts/v1.21-search-no-auto-download-test.cjs",
+            "legacy_blob": "473e1bc514f75c97b23ceea51d5620340d2b114f",
+            "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "87d3618fcdb5ca5686c737b03e70ed6ad8c76ca39030e84488926036e9d986a2",
+            "raw_nonzero_classification": "The historical runLiveSearch source-slice boundary changed; the new 58-case regression executes current live and batch functions and rejects download side effects.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-search-never-auto-download.cjs",
+                "blob": "e627ff27652e1137a38142e7508024801a139f02",
+                "status": "LOCAL_NODE22_PASS_CI_PENDING",
+                "ci_run": null
+              },
+              {
+                "path": "tests/main-v4-product-selected-search-context.cjs",
+                "blob": "c5a1369bc8554b7a0dcf7451c2606d00ebae329b",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-batch-gallery-identity-joint.cjs",
+                "blob": "6d82c33feeba89d676921a8fb9d801490bdde119",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I11",
+            "path": "tests/104-engine-keyword-result-probe-round4-contract.cjs",
+            "legacy_blob": "c569d85de353ae19639ed1bb8d17f87e3acc177b",
+            "historical_snapshot": "b4c1b9bd2a3e353f6b7e2fecd7cf9451da5e4a2e",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "2e4a794ab491fa7b3712c6720dbdc53eed5f2c41d5f51b23796dbb5df9f29d83",
+            "raw_nonzero_classification": "The old round4 companion target fixture is absent from the current tree; current keyword-probe contract and target suites cover the maintained batches.",
+            "current_tests": [
+              {
+                "path": "tests/104-engine-keyword-result-probe-contract.cjs",
+                "blob": "16aeda32bdefe13797cfa9dc450a703a7f62b918",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/104-engine-keyword-result-probe-targets.cjs",
+                "blob": "0cc20e715da2aa0e93b5b0d2c3cf38bf9ba382ae",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/104-engine-keyword-result-probe-next-contract.cjs",
+                "blob": "e0787fdd35e62491fcebc7a983b59bf2fca436ef",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/104-engine-keyword-result-probe-next-targets.cjs",
+                "blob": "170ea3d1dc57809d2b35ce1be0024b7be2524a80",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/104-engine-keyword-result-adapter-evidence.cjs",
+                "blob": "fc5b95335ce0c327a60f6ee9e8a210b8ddf2e162",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I11",
+            "path": "tests/m144-workflow-single-trigger.cjs",
+            "legacy_blob": "846cc0d3452f769a8efde6f8b22cbe4269fc02bb",
+            "historical_snapshot": "8cda19479ede636d4327063fde91179f97442078",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_PASS",
+            "raw_log_sha256": "c43747c9af9ae29fd1e4ebeddfab7a121563a6c9de905f4c22ea2f168d84b6cf",
+            "raw_nonzero_classification": null,
+            "current_tests": [
+              {
+                "path": "tests/m144-workflow-single-trigger.cjs",
+                "blob": "8984247e0627fab259f0efd9e73b8f216df32611",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "RAW_PASS_CURRENT_TREE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I02",
+            "path": "tests/m148-identity-contract.cjs",
+            "legacy_blob": "39ef4a80961780a29903f12f90b4ea346cb2e5e6",
+            "historical_snapshot": "cc78a29d15b64d24a6771ff304e74e52cb7f811e",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "c89361e80d7c84ffc9feff0e458791e1d1343a935d640bc59860b37fb80d7fc4",
+            "raw_nonzero_classification": "The legacy createIdentitySet API was replaced by current identity contracts; current M148/M150 identity and historical action tests are mapped.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-m151-identity-compat.cjs",
+                "blob": "051d3684b8c9d4e150ef456ca128b27c51d003a9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/m150-identity-contract.cjs",
+                "blob": "943f97a3d0b849ad47a5e283d38633644c0beddf",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-historical-action-identity.cjs",
+                "blob": "87a2ac9f715046f2974e53a24c8abb7eb1441c42",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I02",
+            "path": "tests/m148-identity-contract.cjs",
+            "legacy_blob": "b6c43dd563ada958ea03daf423e06b9df17fae57",
+            "historical_snapshot": "b7b15d6f3d558f8773c546b6f49ffef8211c5e91",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "c89361e80d7c84ffc9feff0e458791e1d1343a935d640bc59860b37fb80d7fc4",
+            "raw_nonzero_classification": "Second identity-contract version uses the retired export name; current identity compatibility and historical identity regressions are mapped.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-m151-identity-compat.cjs",
+                "blob": "051d3684b8c9d4e150ef456ca128b27c51d003a9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/m150-identity-contract.cjs",
+                "blob": "943f97a3d0b849ad47a5e283d38633644c0beddf",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-historical-action-identity.cjs",
+                "blob": "87a2ac9f715046f2974e53a24c8abb7eb1441c42",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I02",
+            "path": "tests/m151-photo-evidence-identity-envelope.cjs",
+            "legacy_blob": "862074aebfcfa2a2fc20c235460204e851230390",
+            "historical_snapshot": "98b8b25511fa7517142c32f6cc63f03b4030dc83",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "917c373f103ab44b7fc5910283a255d0cda1cb395cc817063b06f0e06d778a7e",
+            "raw_nonzero_classification": "The old photo-evidence envelope depended on the retired bookmark bridge; current identity, catalog and product-evidence refresh tests are mapped.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-m151-identity-compat.cjs",
+                "blob": "051d3684b8c9d4e150ef456ca128b27c51d003a9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-historical-action-identity.cjs",
+                "blob": "87a2ac9f715046f2974e53a24c8abb7eb1441c42",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-bookmark-gallery-bridge.cjs",
+                "blob": "fe8e640dc765247d355c4ebfb4116d78ab24144b",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-product-evidence-refresh.cjs",
+                "blob": "895217ef4e733d49e34a4bcdfa42d127a558c241",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I02",
+            "path": "tests/m151-photo-evidence-identity-envelope.cjs",
+            "legacy_blob": "d454be4f46502017953ec655d808aa7b2287aa08",
+            "historical_snapshot": "38fe2aea9afa1685dcb721d7416e1690d3069caa",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "917c373f103ab44b7fc5910283a255d0cda1cb395cc817063b06f0e06d778a7e",
+            "raw_nonzero_classification": "Second photo-evidence version shares the retired bridge dependency; current identity and evidence refresh paths are mapped.",
+            "current_tests": [
+              {
+                "path": "tests/main-v4-m151-identity-compat.cjs",
+                "blob": "051d3684b8c9d4e150ef456ca128b27c51d003a9",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-historical-action-identity.cjs",
+                "blob": "87a2ac9f715046f2974e53a24c8abb7eb1441c42",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-bookmark-gallery-bridge.cjs",
+                "blob": "fe8e640dc765247d355c4ebfb4116d78ab24144b",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-product-evidence-refresh.cjs",
+                "blob": "895217ef4e733d49e34a4bcdfa42d127a558c241",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "group": "I10",
+            "path": "tests/v4-workspace-integration.cjs",
+            "legacy_blob": "895520395e7814f899ea02fd21cd4f017ff2c392",
+            "historical_snapshot": "8cda19479ede636d4327063fde91179f97442078",
+            "original_test_unchanged": true,
+            "local_runtime": "Node.js v22.16.0",
+            "exit": 0,
+            "status": "HISTORICAL_BASELINE_PASS",
+            "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
+            "raw_status": "RAW_NONZERO",
+            "raw_log_sha256": "c8d42a4e22d5c1a6e7d0ec9b405f7975b80067d0c41c74114f09986e6f22c99f",
+            "raw_nonzero_classification": "The historical static workspace markup contract was replaced by current workspace navigation and manual handoff behavior.",
+            "current_tests": [
+              {
+                "path": "tests/v4-workspace-integration.cjs",
+                "blob": "8f8e980b2d293abe2bfa2896dcbdcf916f18b878",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-learner-navigation.cjs",
+                "blob": "98a52026291d55da665f1dfe468b14495101d874",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/main-v4-gallery-keyword-learner-joint.cjs",
+                "blob": "e704d676826e02cbb8aee3f54f90200b59e92ecc",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              },
+              {
+                "path": "tests/manual-handoff-contract.cjs",
+                "blob": "b68f884af9a3e753a9c75b4da784ddb66b7c7677",
+                "status": "CI_PASS_RUN_48105199994",
+                "ci_run": 48105199994
+              }
+            ],
+            "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
+            "semantic_acceptance": "NOT_INFERRED",
+            "host_acceptance": "NOT_RUN"
+          }
+        ],
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN",
+        "visual_acceptance": "NOT_RUN",
+        "formal_admission": "BLOCKED",
+        "note": "Raw nonzero is retained as raw evidence, not auto-classified as product defect or semantic pass. Current test mappings are durable references only, not one-to-one semantic equivalence. Three additional current-contract regressions passed locally and await the next exact-head CI. I01-I12 and live Windows/Chrome/provider/visual acceptance remain open."
       }
     },
     "latest_raw_replay": {
-      "run_id": 48098415583,
-      "artifact_id": 16184997630,
-      "candidate_head": "f7746e99e255156468cdcdf5a77cfe0c02ffcdee",
-      "pr_head": "7612c0d4dc1827f411e68b85e94d141d0e6d87be",
-      "tree": "80c5c04806c8911e4df7f5eb9f53347116c20353",
-      "report_sha256": "54758a90907f0990699913549b3ad1a112da224623001b08ff26d2833c95274f",
-      "archive_sha256": "3b14933872626142c801fce360fa1ff7a28e222bf13eb3457f953e4b4412474a",
+      "run_id": 48105199994,
+      "artifact_id": 16189025335,
+      "candidate_head": "607a5c6e460d90990e81abf73d613226442f181c",
+      "pr_head": "b82416217165edf0e4b55e4954b7d9eadc0eca82",
       "summary": {
         "expected": 27,
         "raw_pass": 1,
@@ -8232,19 +9413,12 @@
           "path": "tests/m144-workflow-single-trigger.cjs",
           "legacy_blob": "846cc0d3452f769a8efde6f8b22cbe4269fc02bb",
           "group": "I11",
-          "status": "RAW_PASS",
-          "exit": 0,
-          "semantic_acceptance": "NOT_INFERRED",
-          "host_acceptance": "NOT_RUN",
-          "test_sha256": "7a79062dd9bf57e29becdc8ebc6e5a83bad36bd526a09a12d495045f1db6ac87",
-          "log_sha256": "c43747c9af9ae29fd1e4ebeddfab7a121563a6c9de905f4c22ea2f168d84b6cf",
-          "log": "022-846cc0d3452f769a8efde6f8b22cbe4269fc02bb.log",
-          "seconds": 0.933
+          "log_sha256": "c43747c9af9ae29fd1e4ebeddfab7a121563a6c9de905f4c22ea2f168d84b6cf"
         }
       ],
       "semantic_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN",
-      "note": "Run48098415583 replays the exact 27 original historical scripts against merge head f7746e99/tree 80c5c048 for PR HEAD 7612c0d4: 1 RAW_PASS (I11 M144 single-trigger contract), 26 RAW_NONZERO. The separate historical-snapshot baseline run48085138937 passed 27/27 only on matching old source snapshots; it is not current-tree equivalence. No semantic or host acceptance is inferred."
+      "note": "Latest current-tree raw replay. Historical baseline remains separately 27/27 PASS in exact retained snapshots. The 26 current-tree nonzero exits require current-contract mapping and are not automatically product defects."
     }
   }
 }
