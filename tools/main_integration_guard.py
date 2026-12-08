@@ -817,8 +817,10 @@ AUTHORIZED = {
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
         'after': ('100644', '8a856020c767e8b0923db31577c4416a0a11f192'),
-        'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', '721d0e3598f0dcf6ef878f58fd324efc4fa989e0'),
+        'tests': [
+            {'path': 'tests/main-v4-bookmark-dispatch-current-joint.cjs', 'blob': ('100644', '721d0e3598f0dcf6ef878f58fd324efc4fa989e0')},
+            {'path': 'tests/main-v4-learner-toolbar-dom.py', 'blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457')},
+        ],
     },
     'tests/main-v4-bookmark-gallery-bridge-dom.py': {
         'before': None,
@@ -952,12 +954,6 @@ AUTHORIZED = {
         'test': 'tests/104-engine-catalog-parity.cjs',
         'test_blob': ('100644', '9d25cfc4e2ba24d00f0f8a7a1203bf46cef01504'),
     },
-    'resource/hub.js': {
-        'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '8a856020c767e8b0923db31577c4416a0a11f192'),
-        'test': 'tests/main-v4-learner-toolbar-dom.py',
-        'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
-    },
     'adapters/read-recovery.js': {
         'before': ('100644', 'bf961a73d0b464347032187ebbb2dfbfa0e1eb36'),
         'after': ('100644', '17beac1d8fd22ac560b053098d67d8f81bc5a43f'),
@@ -1020,10 +1016,20 @@ def difference(expected, actual):
 def authorized_expected(source, candidate, authorized):
     expected = dict(source)
     for path, delta in authorized.items():
-        if source.get(path) != delta['before'] or candidate.get(delta['test']) != delta['test_blob']:
+        tests = delta.get('tests')
+        if tests is None:
+            tests = [{'path': delta['test'], 'blob': delta['test_blob']}]
+        if source.get(path) != delta['before'] or not tests:
             raise ValueError('authorized change baseline or regression identity mismatch: '+path)
+        test_paths = [item['path'] for item in tests]
+        if len(test_paths) != len(set(test_paths)):
+            raise ValueError('duplicate authorized regression test: '+path)
+        for item in tests:
+            if candidate.get(item['path']) != item['blob']:
+                raise ValueError('authorized change baseline or regression identity mismatch: '+path+' -> '+item['path'])
         expected[path] = delta['after']
-        expected[delta['test']] = delta['test_blob']
+        for item in tests:
+            expected[item['path']] = item['blob']
     return expected
 
 def verify_retirement(retired, old, source, candidate, archive):
@@ -1229,6 +1235,18 @@ def self_test():
     assert difference({'a':a}, {'a':('100755','a')}) == ['a']
     delta={'a':{'before':a,'after':b,'test':'test','test_blob':a}}
     assert authorized_expected({'a':a},{'a':b,'test':a},delta)=={'a':b,'test':a}
+    multi={'a':{'before':a,'after':b,'tests':[{'path':'test-one','blob':a},{'path':'test-two','blob':b}]}}
+    assert authorized_expected({'a':a},{'a':b,'test-one':a,'test-two':b},multi)=={'a':b,'test-one':a,'test-two':b}
+    for bad_multi in [
+        {'a':b,'test-one':a},
+        {'a':b,'test-one':a,'test-two':a},
+    ]:
+        try:
+            authorized_expected({'a':a},bad_multi,multi)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('multi-test authorization accepted missing or changed regression evidence')
     for bad in [{},{'a':b,'test':b}]:
         try:
             authorized_expected({'a':a},bad,delta)
