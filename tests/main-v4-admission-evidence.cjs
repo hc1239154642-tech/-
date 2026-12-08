@@ -94,8 +94,8 @@ A.equal(replayLatest.current_ci.cjs.total, 366);
 A.equal(replayLatest.current_ci.python_dom.passed, 20);
 A.equal(replayLatest.current_ci.python_dom.total, 20);
 A.equal(replayLatest.current_test_coverage.unique_files, 45);
-A.equal(replayLatest.current_test_coverage.ci_pass_files, 42);
-A.equal(replayLatest.current_test_coverage.local_pending_files, 3);
+A.equal(replayLatest.current_test_coverage.ci_pass_files, 44);
+A.equal(replayLatest.current_test_coverage.local_pending_files, 1);
 A.equal(replayLatest.local_test_validation.local_pass, 44);
 A.equal(replayLatest.local_test_validation.local_environment_blocked, 1);
 A.equal(replayLatest.records.length, 27);
@@ -119,14 +119,14 @@ for (const row of replayLatest.records) {
     const bytes = replayFs.readFileSync(absolute);
     const actualBlob = replayCrypto.createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
     A.equal(actualBlob, current.blob, 'current test blob drift: ' + current.path);
-    A.ok(['CI_PASS_RUN_48105199994', 'LOCAL_NODE22_PASS_CI_PENDING'].includes(current.status));
+    A.ok(/^CI_PASS_RUN_[0-9]+$/.test(current.status) || current.status === 'LOCAL_NODE22_PASS_CI_PENDING');
     replayTestFiles.set(current.path, current.status);
   }
 }
 A.equal(replayMappedKeys.size, 27);
 A.equal(replayTestFiles.size, 45);
-A.equal([...replayTestFiles.values()].filter(x => x === 'CI_PASS_RUN_48105199994').length, 42);
-A.equal([...replayTestFiles.values()].filter(x => x === 'LOCAL_NODE22_PASS_CI_PENDING').length, 3);
+A.equal([...replayTestFiles.values()].filter(x => /^CI_PASS_RUN_[0-9]+$/.test(x)).length, 44);
+A.equal([...replayTestFiles.values()].filter(x => x === 'LOCAL_NODE22_PASS_CI_PENDING').length, 1);
 A.equal(replayLatest.new_test_files.length, 3);
 A.equal(replayLatest.semantic_acceptance, 'NOT_INFERRED');
 A.equal(replayLatest.host_acceptance, 'NOT_RUN');

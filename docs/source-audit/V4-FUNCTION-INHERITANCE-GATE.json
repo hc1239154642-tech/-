@@ -8215,20 +8215,20 @@
       },
       "latest_current_tree_replay": {
         "date": "2026-12-09",
-        "run_id": 48105199994,
-        "raw_job_id": 147614940325,
-        "admission_job_id": 147614940931,
-        "pr_head": "b82416217165edf0e4b55e4954b7d9eadc0eca82",
-        "merge_head": "607a5c6e460d90990e81abf73d613226442f181c",
-        "tree": "7c5a59462f3eba78b26692554031dfb117319e5a",
-        "raw_artifact_id": 16189025335,
-        "admission_artifact_id": 16186234367,
-        "historical_source_artifact_id": 16187529356,
-        "raw_artifact_sha256": "00e42e7fdb968841d2b1034c2faad63cb024fe54c660d1e9d50bdde9f9dc7b14",
-        "raw_report_sha256": "f7c2aba3291188ec173b76c8d2152fe957c97640c290200028d280ce1b138818",
-        "admission_artifact_sha256": "a3947fdb23a7e9408fd280a40bf06872e76b0dc477a6989879f1eb489493d154",
-        "historical_source_artifact_sha256": "216659b40472e8c80a8e0d4355b0d5314cde3c2872e3a0715b959d66e5ff4f81",
-        "raw_ledger_sha256": "f7873b76b189a8da85bb691b30d9340b53db60bde2db5069dba34fc5de5819b4",
+        "run_id": 48119201629,
+        "raw_job_id": 147664852543,
+        "admission_job_id": 147664853026,
+        "pr_head": "2d260b3c5fc4018883e1bab3b89af0112fa78098",
+        "merge_head": "bd3771b79d51c093c9b1d8e3e2675e41cafa4410",
+        "tree": "c6f74594b886f95194d8dec2aba3526af4dfe906",
+        "raw_artifact_id": 16195480036,
+        "admission_artifact_id": 16193948201,
+        "historical_source_artifact_id": 16193697526,
+        "raw_artifact_sha256": "b6315a4f21d467fff3c2c7dbd245c65798b8df13ddb5653db1cc17e6c59d291d",
+        "raw_report_sha256": "2848ed7c9aadf31907a1d0d5a9adcdcd1c8ec8590fd08dc53721504ee2bec1f6",
+        "admission_artifact_sha256": "cdd03f72888aaedbde940044cda0cd3c13db4eea15eaea61a2a6d04f5c253057",
+        "historical_source_artifact_sha256": "1ecfecc0081b51c9ecd1eaae7faf54854c6ad55ddc1d1ce1ec05777d6d12f382",
+        "raw_ledger_sha256": "1319e8ecbbc432e4dde66bfe564f4bc03c9794586ff0afad9bee5f1f5c08c6e4",
         "raw_current": {
           "total": 27,
           "pass": 1,
@@ -8268,30 +8268,30 @@
         },
         "current_test_coverage": {
           "unique_files": 45,
-          "ci_pass_files": 42,
-          "local_pending_files": 3
+          "ci_pass_files": 44,
+          "local_pending_files": 1
         },
         "new_test_files": [
           {
             "path": "tests/main-v4-pinterest-exact-input-priority.cjs",
             "blob": "99e04d4fedde5e46148060b0f0b46852355b7535",
             "local_node22": "PASS",
-            "ci": "PENDING",
+            "ci": "PASS_RUN_48119201629",
             "scope": "actual adapters/visual-entry.js; six supported Pinterest regional hosts; id/data-test-id priority; order independence; duplicate ambiguity; hidden duplicate; disabled/capture/profile/non-image; busy and route guards"
           },
           {
             "path": "tests/main-v4-export-filename-contract.cjs",
             "blob": "3657e4c6df892a21adc8af476c4ed7c58f56d836",
             "local_node22": "PASS",
-            "ci": "PENDING",
+            "ci": "PASS_RUN_48119201629",
             "scope": "shared export-names local timestamp and validation; diagnostic saveReport filename resolver; uniquify; saved filename readback; listener cleanup; consumer script order"
           },
           {
             "path": "tests/main-v4-search-never-auto-download.cjs",
-            "blob": "e627ff27652e1137a38142e7508024801a139f02",
+            "blob": "1d40dd237c83e5b55da46c419c2e10eb9d77e466",
             "local_node22": "PASS",
-            "ci": "PENDING",
-            "scope": "58 current-function cases across live/batch, one/three engines, local/URL input, legacy preference and upload/readiness/collection failures; asserts no disk or download side effects"
+            "ci": "PENDING_AFTER_FIX",
+            "scope": "58 current-function cases across live/batch, one/three engines, local/URL input, legacy preference and upload/readiness/collection failures; asserts no disk or download side effects; GitHub CI first attempt exposed missing Node navigator global in test fixture; scoped fixture added, rerun pending"
           }
         ],
         "records": [
@@ -8306,7 +8306,7 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "bd0923981544e6efb1823c91c48f353ff2a7971ea5bffde9955ff4d687e15c25",
+            "raw_log_sha256": "09570a154416f3751288afbe7e205087237245f809a14371e5c14fa803ad57b5",
             "raw_nonzero_classification": "Current raw fixture omits chrome.storage.onChanged lifecycle dependency; current session dialog and upload-readiness paths have durable regressions.",
             "current_tests": [
               {
@@ -8349,7 +8349,7 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "825b7a6deca948ef437fbd99965066d311110ac86b8e6590697e953c340d5c5a",
+            "raw_log_sha256": "bccd0e4d4a9a9a41a51fe7c33c1d7c82d9267695d7c5977dd38f77486f416ad4",
             "raw_nonzero_classification": "Legacy upload helper extraction no longer matches the current adapter boundary; the old fixture also lacks current document identity and receives the fail-closed target fence.",
             "current_tests": [
               {
@@ -8398,7 +8398,7 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "0007b0f8c5534ea9d9bf49621f0ff140784c4e5df7eb40266edecc7a782519b9",
+            "raw_log_sha256": "13702f6913317a0446832cb72dc0636a1b26d1f997647d6d8b813f3990c96218",
             "raw_nonzero_classification": "R3.7 raw fixture lacks the current diagnostic batch helper and uses a retired recovery outcome shape; current upload-evidence and visual recovery contracts are tested.",
             "current_tests": [
               {
@@ -8435,7 +8435,7 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "5cb58c54bc37c9fa8fd89ac114bdd198392947c15c64ef784aa4a2fd8718c840",
+            "raw_log_sha256": "2861ad76eca7b856774b8c59532081c3229e26dd43a78664fe06925336534738",
             "raw_nonzero_classification": "The old baseline-read helper boundary changed; current provider-specific error-page and readiness behavior is tested through active upload contracts.",
             "current_tests": [
               {
@@ -8472,7 +8472,7 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "16c8bd9ee276cd76503acfff6696305c60211bddff6110560752c8a15ce4f3a9",
+            "raw_log_sha256": "ac679b197596c92c40af5c8f07f1d12c09aacb56a878d678e45b41bce9580efe",
             "raw_nonzero_classification": "The historical fixture carries a stale upload target without current document identity; current handoff and receipt tests exercise the strict identity fence.",
             "current_tests": [
               {
@@ -8718,7 +8718,7 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "5c9ceef191c2cb80c788659db1a16eee255d945d854677d6cbe0e68ea873cf83",
+            "raw_log_sha256": "110acb0128613b795ad4de15db5b5a56482211286b6e4cb0f5b94ed180c8b241",
             "raw_nonzero_classification": "The isolated historical fixture does not provide the current page-script execution binding; current Lens viewport and upload-session regressions cover the active path.",
             "current_tests": [
               {
@@ -8755,7 +8755,7 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "f33c3ca676ccbe9daee46549e88fdaeca755f72dd94d3dbe94f46ef3979b4dca",
+            "raw_log_sha256": "ec20d25d8763e1e5e5e12db478c06dc501e04400f57b843cd2f7de1c5993f278",
             "raw_nonzero_classification": "The old fixture omits the current confirmed-gallery-tab lease helper; current retry, concurrent recovery and final-write fences use the production dependency chain.",
             "current_tests": [
               {
@@ -8798,7 +8798,7 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "93e8e3b8ffb1c21ef3218cc56bc04e82ec7ffcca255ced019f4c2de0b2a1d6ec",
+            "raw_log_sha256": "d0767fb09d197a21e813283d2d30dc5f9cbc699baf442f5ed420e1d9000a581f",
             "raw_nonzero_classification": "Second recovery-transaction version uses the same retired fixture helper; current original-group and write-fence tests are mapped.",
             "current_tests": [
               {
@@ -8841,7 +8841,7 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "c64c271ad32bf6fe390679108aea5204a7f5fb1b353c13cf02cb12542de009fd",
+            "raw_log_sha256": "3a98242eff58b7cd8f1ca0d6fea9ce17e2fbd9f6022555bd4bfe5be431069cab",
             "raw_nonzero_classification": "The historical fixture omits current navigation confirmation and is correctly rejected as RESULT_NAVIGATION_PENDING; current document and route fences are tested.",
             "current_tests": [
               {
@@ -8884,7 +8884,7 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "36764bd7e9896537e8f74b48dc9d3e19299e54e40229b9e69b1f71ca36d35723",
+            "raw_log_sha256": "1b586b037af0ac1bd4cfb1b265246e68cfab74455ebf44a955cd3d1e69fce917",
             "raw_nonzero_classification": "The old recoveryStartup helper is no longer the current startup contract; current recovery-guard and concurrent retry paths are tested.",
             "current_tests": [
               {
@@ -8921,7 +8921,7 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "cef765455da46080fc9e72dfadae7b0e38915641e5f2d8fa31afa4b0a12e8830",
+            "raw_log_sha256": "be1155d28ec7b2469ad61907caca657977a88b6f0985f6a37b5efbd292c056cd",
             "raw_nonzero_classification": "The historical fixture omits current provider-host and document identity; current provider selectors and upload recovery paths are tested.",
             "current_tests": [
               {
@@ -8964,13 +8964,13 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "2805f9e1b3032bfc3b23568c260233cedb458c0dca28b4084e85bb9ea1688fc9",
+            "raw_log_sha256": "c9c1322178ea0da1ad49dc089974686ea96f6b0f16661d71232e1ce1a30ad2e0",
             "raw_nonzero_classification": "The old real-DOM fixture uses example.test, which is intentionally unsupported; the new actual-adapter test covers six supported Pinterest regional hosts and exact input priority.",
             "current_tests": [
               {
                 "path": "tests/main-v4-pinterest-exact-input-priority.cjs",
                 "blob": "99e04d4fedde5e46148060b0f0b46852355b7535",
-                "status": "LOCAL_NODE22_PASS_CI_PENDING",
+                "status": "CI_PASS_RUN_48119201629",
                 "ci_run": null
               },
               {
@@ -9007,13 +9007,13 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "ca728838a69468aba020bd2b2d14b69df88e72305c079770ff7b69a02186883d",
+            "raw_log_sha256": "5ad5d00d4c3ed831f1c92450c3f9c1da603b2a31f577346a5ca146ea9fbe2b82",
             "raw_nonzero_classification": "The local-minute helper moved from options.js into the shared export-names/diagnostic-bugchain path; the new test checks filename, local time, uniquify and saved-file readback.",
             "current_tests": [
               {
                 "path": "tests/main-v4-export-filename-contract.cjs",
                 "blob": "3657e4c6df892a21adc8af476c4ed7c58f56d836",
-                "status": "LOCAL_NODE22_PASS_CI_PENDING",
+                "status": "CI_PASS_RUN_48119201629",
                 "ci_run": null
               },
               {
@@ -9044,12 +9044,12 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "8285c1990563c44e84fc8f0980e058f31727c2d7f84717b1ac0c94f45c9e0851",
+            "raw_log_sha256": "20f5ada41938ceab9b7a65dd52f47506c5202658fac2d59f92816d17dda0f084",
             "raw_nonzero_classification": "The old retry extraction boundary changed; the new 58-case current-function regression covers initial/batch no-download while current retry suites preserve the retry fence.",
             "current_tests": [
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
-                "blob": "e627ff27652e1137a38142e7508024801a139f02",
+                "blob": "1d40dd237c83e5b55da46c419c2e10eb9d77e466",
                 "status": "LOCAL_NODE22_PASS_CI_PENDING",
                 "ci_run": null
               },
@@ -9087,12 +9087,12 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "87d3618fcdb5ca5686c737b03e70ed6ad8c76ca39030e84488926036e9d986a2",
+            "raw_log_sha256": "9cef67c3e1f4c545b68d21e3c1bb68245dabd32baa2c23b1829d406bf973b1d8",
             "raw_nonzero_classification": "The historical runLiveSearch source-slice boundary changed; the new 58-case regression executes current live and batch functions and rejects download side effects.",
             "current_tests": [
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
-                "blob": "e627ff27652e1137a38142e7508024801a139f02",
+                "blob": "1d40dd237c83e5b55da46c419c2e10eb9d77e466",
                 "status": "LOCAL_NODE22_PASS_CI_PENDING",
                 "ci_run": null
               },
@@ -9124,7 +9124,7 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "2e4a794ab491fa7b3712c6720dbdc53eed5f2c41d5f51b23796dbb5df9f29d83",
+            "raw_log_sha256": "b8d41ff51fffb5c217c938d8f52cd756c29a460f18846a0cd17a4b1b1ef53222",
             "raw_nonzero_classification": "The old round4 companion target fixture is absent from the current tree; current keyword-probe contract and target suites cover the maintained batches.",
             "current_tests": [
               {
@@ -9395,14 +9395,34 @@
         "host_acceptance": "NOT_RUN",
         "visual_acceptance": "NOT_RUN",
         "formal_admission": "BLOCKED",
-        "note": "Raw nonzero is retained as raw evidence, not auto-classified as product defect or semantic pass. Current test mappings are durable references only, not one-to-one semantic equivalence. Three additional current-contract regressions passed locally and await the next exact-head CI. I01-I12 and live Windows/Chrome/provider/visual acceptance remain open."
+        "note": "Raw nonzero is retained as raw evidence, not auto-classified as product defect or semantic pass. Current test mappings are durable references only, not one-to-one semantic equivalence. Three additional current-contract regressions passed locally and await the next exact-head CI. I01-I12 and live Windows/Chrome/provider/visual acceptance remain open. First exact-head CI attempt 481192 had 368/369 CJS and 20/20 DOM; only the new no-download test failed because navigator was absent in the runner. The test fixture now provides navigator when absent; no product code was changed.",
+        "latest_attempt_ci": {
+          "run_id": 48119201629,
+          "cjs": {
+            "passed": 368,
+            "total": 369,
+            "failed": 1,
+            "report_sha256": "ce2d8ebbff8798a1201b446f76286e021e0c499c7fe6ea0cc3af8bd1ab4dffcd"
+          },
+          "python_dom": {
+            "passed": 20,
+            "total": 20,
+            "report_sha256": "40c4cb3a3892600daf7633c255047d20b131d2a96aaf4d0b512159af9aab6990"
+          },
+          "new_tests": {
+            "pinterest": "PASS",
+            "export_filename": "PASS",
+            "search_no_download": "FAIL_TEST_FIXTURE_NAVIGATOR_UNDEFINED"
+          },
+          "note": "The only CJS failure was the new no-download test fixture lacking navigator in the GitHub Node runner; the test now installs a scoped navigator fixture when absent. No production code changed."
+        }
       }
     },
     "latest_raw_replay": {
-      "run_id": 48105199994,
-      "artifact_id": 16189025335,
-      "candidate_head": "607a5c6e460d90990e81abf73d613226442f181c",
-      "pr_head": "b82416217165edf0e4b55e4954b7d9eadc0eca82",
+      "run_id": 48119201629,
+      "artifact_id": 16195480036,
+      "candidate_head": "bd3771b79d51c093c9b1d8e3e2675e41cafa4410",
+      "pr_head": "2d260b3c5fc4018883e1bab3b89af0112fa78098",
       "summary": {
         "expected": 27,
         "raw_pass": 1,
@@ -9418,7 +9438,7 @@
       ],
       "semantic_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN",
-      "note": "Latest current-tree raw replay. Historical baseline remains separately 27/27 PASS in exact retained snapshots. The 26 current-tree nonzero exits require current-contract mapping and are not automatically product defects."
+      "note": "Latest current-tree raw replay. Historical baseline remains separately 27/27 PASS in exact retained snapshots. The 26 current-tree nonzero exits are retained as raw evidence, not automatic product defects."
     }
   }
 }

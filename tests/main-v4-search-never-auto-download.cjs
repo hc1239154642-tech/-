@@ -45,4 +45,8 @@ async function runCases(bg){
  for(const at of downloadCalls)check(downloadScopes.some(([a,b])=>at>=a&&at<b),"download call escaped explicit user action");
  return cases;
 }
-test("initial and batch search never download input",async()=>assert.equal(await runCases(bg),58));
+test("initial and batch search never download input",async()=>{
+ const previous=globalThis.navigator;
+ if(previous===undefined)Object.defineProperty(globalThis,"navigator",{value:{userAgent:"JingSou Node regression fixture"},configurable:true});
+ try{assert.equal(await runCases(bg),58);}finally{if(previous===undefined)delete globalThis.navigator;}
+});
