@@ -194,4 +194,29 @@ async function batchExportJointChecks(S){
  }
  return rows;
 }
-Promise.all([exercise(fs.readFileSync('batch.js','utf8'),fs.readFileSync('background.js','utf8'),A,URL,URLSearchParams),exportChecks(fs.readFileSync('batch.js','utf8'),A),Promise.resolve(batchBoxChecks(fs.readFileSync('batch.js','utf8'),require('../gallery-selection.js'))),Promise.resolve(batchRangeChecks(fs.readFileSync('batch.js','utf8'),require('../gallery-selection.js'))),batchDownloadChecks(fs.readFileSync('batch.js','utf8')),batchExportJointChecks(fs.readFileSync('batch.js','utf8'))] ).then(parts=>parts.flat()).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
+async function batchReportSafety(S){
+ const rows=[],prefix=S.slice(0,S.indexOf('const $ = (selector)')),a=S.indexOf('async function exportHtml()'),z=S.indexOf('async function fetchAsDataUrl(',a);
+ for(const mode of ['unsafe-schemes','metadata-markup','valid-web','valid-raster','unsafe-fetch-result']){
+  try{
+   const task={taskId:'T',createdAt:1,kind:'image',title:'<title>bad</title>',results:[{fileName:'<b>name</b>',sourceImage:'data:image/svg+xml;base64,AAAA',images:[]}]};
+   const image={url:'https://img.test/a.png',originalUrl:'https://img.test/full.png',width:20,height:30,sourceEngine:'test'};
+   if(mode==='unsafe-schemes')Object.assign(image,{url:'javascript:alert(1)',originalUrl:'data:text/html;base64,AAAA'});
+   if(mode==='metadata-markup')Object.assign(image,{width:'<svg onload=alert(1)>',height:'<script>alert(1)</script>',sourceEngine:'<script>x</script>'});
+   if(mode==='valid-raster')Object.assign(image,{url:'data:image/png;base64,AA==',originalUrl:''});
+   task.results[0].images=[image];let html='',requests=[],downloaded=0;
+   const nodes={},$=id=>nodes[id]??(nodes[id]={disabled:false,textContent:''});
+   const env={$,chrome:{permissions:{request:async()=>true},downloads:{download:async()=>downloaded++}},fetchAsDataUrl:async url=>{requests.push(url);return mode==='unsafe-fetch-result'?'data:text/html;base64,AAAA':url;},Blob:class{constructor(parts){html=parts.join('')}},URL:{createObjectURL:()=> 'blob:report',revokeObjectURL(){}},setTimeout:f=>f()};
+   const api=new Function(...Object.keys(env),prefix+S.slice(a,z)+'\nreturn {set:x=>task=x,run:exportHtml};')(...Object.values(env));api.set(task);await api.run();
+   if(downloaded!==1)throw Error('report not exported');
+   if(mode==='unsafe-schemes'&&(requests.length||html.includes('javascript:')||html.includes('data:text/html')||!html.includes('图片地址不可用')))throw Error('unsafe URL reached report or fetch');
+   if(mode==='metadata-markup'&&(html.includes('<svg onload')||html.includes('<script>')||!html.includes('?×?')))throw Error('unsafe metadata reached report');
+   if(mode==='valid-web'&&(!html.includes('href="https://img.test/full.png"')||!html.includes('20×30')||!html.includes('rel="noopener noreferrer"')))throw Error('valid URL or dimensions lost');
+   if(mode==='valid-raster'&&(!html.includes('src="data:image/png;base64,AA=="')||!html.includes('已内嵌 1/1')))throw Error('valid raster lost');
+   if(mode==='unsafe-fetch-result'&&(html.includes('data:text/html')||!html.includes('src="https://img.test/a.png"')))throw Error('unsafe fetched payload');
+   if(!html.includes('Content-Security-Policy')||html.includes('data:image/svg+xml')||html.includes('<title>bad</title>'))throw Error('report defense missing');
+   rows.push({name:'batch report safety '+mode,pass:true});
+  }catch(e){rows.push({name:'batch report safety '+mode,pass:false,error:String(e.message||e)});}
+ }
+ return rows;
+}
+Promise.all([exercise(fs.readFileSync('batch.js','utf8'),fs.readFileSync('background.js','utf8'),A,URL,URLSearchParams),exportChecks(fs.readFileSync('batch.js','utf8'),A),Promise.resolve(batchBoxChecks(fs.readFileSync('batch.js','utf8'),require('../gallery-selection.js'))),Promise.resolve(batchRangeChecks(fs.readFileSync('batch.js','utf8'),require('../gallery-selection.js'))),batchDownloadChecks(fs.readFileSync('batch.js','utf8')),batchExportJointChecks(fs.readFileSync('batch.js','utf8')),batchReportSafety(fs.readFileSync('batch.js','utf8'))] ).then(parts=>parts.flat()).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
