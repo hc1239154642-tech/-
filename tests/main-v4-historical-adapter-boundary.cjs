@@ -69,6 +69,15 @@ test("live integration checks gallery task identity and delegates trusted capabi
  assert.ok(bg.includes("const trusted=false;"));
  assert.ok(bg.includes("JingSouProviderReadiness.run({engine,capability:JingSouEngineCapabilities.describe(engine)"));
  assert.ok(bg.includes("else{if(!documentId)throw Error(\"RESULT_CONTEXT_CHANGED\");await bindSearchPage(workerTab.id,resultUrl,documentId);}"));
+ assert.equal((bg.match(/JingSouUploadResultSession\.wrap\(/g)||[]).length,3);
+ assert.equal((bg.match(/uploadSession\?\.observe\(uploadHandoff\)/g)||[]).length,3);
+ assert.equal((bg.match(/readinessWithYandexTrRetry\(/g)||[]).length,4); // definition + live/retry/batch call sites
+ assert.ok(bg.includes("if(uploadSession&&yandexFirstImages.length)await uploadSession.assertPublish()"));
+ assert.ok(bg.includes("function directUploadSelector(engine,entryUrl)"));
+ assert.ok(bg.includes("async function probeDirectUploadControl("));
+ assert.ok(bg.includes("hits.length===1&&hits[0].isConnected"));
+ assert.ok(bg.includes("waitForPinterestLensResults"));
+
  const readiness=require("../adapters/provider-readiness.js");
  for(const e of catalog){
   const capability=caps.describe(e),plan=readiness.plan({engine:e,capability,local:true,trusted:true});

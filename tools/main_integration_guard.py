@@ -698,7 +698,7 @@ AUTHORIZED = {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
         'after': ('100644', 'e22e821a3951d1fa9814a0a7042d451892d62299'),
         'test': 'tests/104-engine-catalog-parity.cjs',
-        'test_blob': ('100644', '8093bf98e40912e783715b23f714635a47ebf7bf'),
+        'test_blob': ('100644', '9d25cfc4e2ba24d00f0f8a7a1203bf46cef01504'),
     },
     'options.html': {
         'before': ('100644', '48ddd6f9c78bad0debeccdbfc369bdc87ae6bf76'),
@@ -948,9 +948,9 @@ AUTHORIZED = {
     },
     'tests/104-engine-catalog-parity.cjs': {
         'before': ('100644', '90fe57056fb364b4c64aad214ac13eb72a714645'),
-        'after': ('100644', '8093bf98e40912e783715b23f714635a47ebf7bf'),
+        'after': ('100644', '9d25cfc4e2ba24d00f0f8a7a1203bf46cef01504'),
         'test': 'tests/104-engine-catalog-parity.cjs',
-        'test_blob': ('100644', '8093bf98e40912e783715b23f714635a47ebf7bf'),
+        'test_blob': ('100644', '9d25cfc4e2ba24d00f0f8a7a1203bf46cef01504'),
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
@@ -1085,7 +1085,7 @@ PINNED_FILES = (
     ('tests/main-v4-historical-private-receipt-boundaries.cjs', 'c58b6a576aabc2fd20f6158000283abf90f16026'),
     ('tests/main-v4-historical-group-import-readback.cjs', '61b45ed020ef6de65611197d92263c3949e036b0'),
     ('tests/main-v4-historical-gallery-byte-sort.cjs', 'a8d8d4567e83f2bdc956be035eb187d32fe4a943'),
-    ('tests/main-v4-historical-adapter-boundary.cjs', '522c5df1012a814515e50d4288462549a96cd616'),
+    ('tests/main-v4-historical-adapter-boundary.cjs', 'ddc935096766936c3a55278e7014c09cca7f2e1d'),
     ('tests/main-v4-historical-action-identity.cjs', '87a2ac9f715046f2974e53a24c8abb7eb1441c42'),
     ('tests/main-v4-historical-gallery-keyword.cjs', '566023d26750755ece493f961a814fe707d4aa0f'),
     ('tests/main-v4-historical-read-recovery.cjs', 'c89bf6362cd60398b2a72033ddb55ec0bd12b087'),
