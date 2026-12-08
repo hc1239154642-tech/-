@@ -673,9 +673,13 @@ async function selectedWorkflowSamples(storage,selection,now){
 async function assertWorkflowSamplesCurrent(storage,head,now=Date.now()){
  if(!head?.sampleBinding)return true;
  const rows=actionArchiveRows((await storage.get(ACTION_ARCHIVE_KEY))[ACTION_ARCHIVE_KEY],now);
- // The saved snapshot survives ordinary history retention/deletion. A still
- // present, changed review is new contrary evidence and requires revalidation.
- for(const saved of head.sampleBinding.archives){const current=rows.find(row=>row.id===saved.id);if(current&&signature(current)!==signature(saved))throw Error('已绑定独立样本的修订已变化，须重新核验');}
+ // A missing live record cannot prove that its last revision is still the
+ // reviewed one. Deletion/expiry must not undo a later contrary observation.
+ for(const saved of head.sampleBinding.archives){
+  const current=rows.find(row=>row.id===saved.id);
+  if(!current)throw Error('已绑定独立样本已删除或过期，须重新采样并核验');
+  if(signature(current)!==signature(saved))throw Error('已绑定独立样本的修订已变化，须重新核验');
+ }
  return true;
 }
 function workflowJournal(raw,now=Date.now()){
@@ -757,12 +761,13 @@ function workflowSource(raw){if(!raw||Object.keys(raw).sort().join(',')!=='rev,s
 async function saveWorkflowRevision(storage,locks,text,expected,site,verify=async()=>true,clock=Date.now,sampleSelection=undefined){
  if(!storage?.get||!storage?.set||!locks?.request||typeof verify!=='function'||origin(site)!==site)throw Error('行为链修订存储不可用');
  const selection=sampleSelection===undefined?undefined:JSON.parse(JSON.stringify(sampleSelection));
- return locks.request(WORKFLOW_JOURNAL_KEY,async()=>{
+ const save=async()=>{
   const now=clock(),review=parseWorkflow(text,now),pack=review.pack;if(pack.site!==site)throw Error('行为链修订来源不一致');
   const raw=(await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],db=workflowJournal(raw,now),head=db.entries.filter(e=>e.pack.site===site&&e.pack.mode===pack.mode).at(-1),token=await workflowHeadToken(head);
   if(signature(expected)!==signature(token))throw Error('行为链修订已变化；请先读取当前版本，不覆盖');
   if(await verify()!==true||signature((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY])!==signature(raw))throw Error('行为链草稿或修订库已变化');
   const samePack=head&&signature(head.pack)===signature(pack);
+  if(head?.sampleBinding&&!samePack&&selection===undefined)throw Error('已绑定独立样本的规则修改后须重新绑定样本');
   const binding=selection===undefined?(samePack?head.sampleBinding:undefined):workflowSampleBinding({version:1,archives:await selectedWorkflowSamples(storage,selection,now)},review,now);
   if(samePack&&signature(head.sampleBinding)===signature(binding))return {status:'unchanged',rev:head.rev,token};
   const row={rev:db.entries.length+1,parent:head?.rev||null,at:now,pack,...(binding?{sampleBinding:binding}:{})},next=workflowJournal({version:1,entries:[...db.entries,row]},now),nextToken=await workflowHeadToken(row);
@@ -771,7 +776,11 @@ async function saveWorkflowRevision(storage,locks,text,expected,site,verify=asyn
   if(await verify()!==true||signature((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY])!==signature(raw))throw Error('行为链草稿或修订库已变化');
   await storage.set({[WORKFLOW_JOURNAL_KEY]:next});if(signature(workflowJournal((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],now))!==signature(next))throw Error('行为链修订写入未确认，请先读取版本，不自动重试');
   return {status:'saved',rev:row.rev,token:nextToken};
- });
+ };
+ // Serialize sample writes/deletes with the entire explicit binding commit.
+ // All paths acquire the workflow lock before the archive lock; archive
+ // writers do not acquire the workflow lock.
+ return locks.request(WORKFLOW_JOURNAL_KEY,()=>selection===undefined?save():locks.request(ACTION_ARCHIVE_KEY,save));
 }
 // A durable checkpoint stores no executable payload, raw query, URL or authorization.
 // Formal collection can record the observed result document for read-only recovery.

@@ -426,7 +426,7 @@ if($('startActionChain')){
   next.inferred=ResourceAdaptive.inferActionChain(trace,markerReview);
   stoppedContext=null;actionChainResult=next;showChain();
  });
- if($('deleteActionArchive'))$('deleteActionArchive').onclick=()=>run(async()=>{const rows=await selectedArchives();if(rows.length!==1||!confirm('删除选中的本地学习历史？'))return;await ResourceAdaptive.deleteActionArchive(chrome.storage.local,navigator.locks,rows[0].id,rows[0].revision);await archiveList();});
+ if($('deleteActionArchive'))$('deleteActionArchive').onclick=()=>run(async()=>{const rows=await selectedArchives();if(rows.length!==1||!confirm('删除选中的本地学习历史？若该样本已绑定正式规则，删除或过期将要求重新采样和核验。'))return;await ResourceAdaptive.deleteActionArchive(chrome.storage.local,navigator.locks,rows[0].id,rows[0].revision);await archiveList();});
  // Use the existing archive, revision and storage lock. A review never edits the replay rule.
  let loadedSample=null;
  const sampleStatus=text=>{if($('actionSampleStatus'))$('actionSampleStatus').textContent=text;};
@@ -472,7 +472,7 @@ if($('startActionChain')){
   if(!stillCurrent())throw Error('草稿或样本选择已变化');
   const saved=await ResourceAdaptive.saveWorkflowRevision(chrome.storage.local,navigator.locks,text,base,site,stillCurrent,Date.now,expected);
   workflowBase={site,mode,token:saved.token};await refreshWorkflowHistory();$('workflowHistory').value=String(saved.rev);
-  sampleStatus('独立样本已绑定并回读 r'+saved.rev+'；必须通过原正式执行器的重新核验及部署。');
+  sampleStatus('独立样本已绑定并回读 r'+saved.rev+'；须经原正式执行器重新核验及部署。绑定样本变更、删除或过期均需重新核验。');
   $('workflowRevisionStatus').textContent='r'+saved.rev+' 已绑定独立样本；未自动部署。';
  });
  if($('joinActionArchives'))$('joinActionArchives').onclick=()=>run(async()=>{assertManualCandidateAutomationAllowed('合并跨站历史动作归档');const rows=await selectedArchives();if(!confirm('按列表顺序组合历史观察（跨站/跨标签仅人工关联，不能证明跳转或执行）？'))return;const bundle={...ResourceAdaptive.joinActionArchives(rows),independentSampleReview:ResourceAdaptive.reviewActionArchiveSamples(rows)};renderActionChainReview(null);$('actionChainStatus').textContent=JSON.stringify(bundle,null,2);const blob=new Blob([JSON.stringify(bundle,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=JingSouExportNames.filename('多范围学习历史候选',chrome.runtime.getManifest().version);a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);});

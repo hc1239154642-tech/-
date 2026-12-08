@@ -269,6 +269,16 @@ async function trial(mode='ok',scrolling=false,payload=pack){
   await A.rejects(()=>R.formalWorkflowForm(storage,target,reviewed.template,reviewed.rule,'wood',now),/样本的修订已变化/);
   await A.rejects(()=>R.saveWorkflowRevision(storage,locks,JSON.stringify(reviewed),saved.token,site,async()=>true,()=>now,selection),/独立样本已变化/);
   const ordinary=await R.saveWorkflowRevision(storage,locks,JSON.stringify(reviewed),saved.token,site,async()=>true,()=>now);A.equal(ordinary.status,'unchanged');A.deepEqual(ordinary.token,saved.token);
+  const changed={...reviewed,notes:{...reviewed.notes,entry:'修改后必须重新绑定'}};await A.rejects(()=>R.saveWorkflowRevision(storage,locks,JSON.stringify(changed),saved.token,site,async()=>true,()=>now),/重新绑定样本/);
+  await R.deleteActionArchive(storage,locks,other.id,2);
+  await A.rejects(()=>R.workflowExecutionFence(storage,JSON.stringify(reviewed),saved.token,now),/样本已删除或过期/);
+  await A.rejects(()=>R.formalWorkflowForm(storage,target,reviewed.template,reviewed.rule,'wood',now),/样本已删除或过期/);
+  values[key]=[first,other];
+  await A.rejects(()=>R.workflowExecutionFence(storage,JSON.stringify(reviewed),saved.token,now+31*86400000),/样本已删除或过期/);
+  const order=[],guardedLocks={request:async(k,f)=>{order.push(k);return f();}};
+  const restored=await R.saveWorkflowRevision(storage,guardedLocks,JSON.stringify(changed),saved.token,site,async()=>true,()=>now,selection);
+  A.deepEqual(order,[R.WORKFLOW_JOURNAL_KEY,R.ACTION_ARCHIVE_KEY]);A.equal(restored.rev,3);
+  A.deepEqual(await R.workflowExecutionFence(storage,JSON.stringify(changed),restored.token,now),restored.token);
  });
  console.log('TOTAL',n,'PASS; actual workbench handlers and document fences, simulated Chrome');
 })().catch(e=>{console.error(e);process.exitCode=1});
