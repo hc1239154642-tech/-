@@ -314,8 +314,8 @@ function learnedUploadRuleCore(raw){
  if(!n||Object.keys(n).sort().join(',')!=='cases,suite'||n.suite!=="upload-input-negative-v1"||!Array.isArray(n.cases)||JSON.stringify([...n.cases].sort())!==JSON.stringify([...LEARNED_UPLOAD_NEGATIVE_CASES].sort()))throw Error("上传规则缺少完整负例证据");
  return {schemaVersion:raw.schemaVersion,ruleId:raw.ruleId,revision:raw.revision,site:raw.site,triggerSelector:raw.triggerSelector,inputSelector:raw.inputSelector,relation:raw.relation,samples:raw.samples.map(x=>({sampleId:x.sampleId,documentHash:x.documentHash,added:x.added,association:{relation:x.association.relation,method:x.association.method,triggerSelector:x.association.triggerSelector,inputSelector:x.association.inputSelector,triggerStructureHash:x.association.triggerStructureHash,inputStructureHash:x.association.inputStructureHash}})),negativeEvidence:{suite:n.suite,cases:[...n.cases].sort()},createdAt:raw.createdAt};
 }
-async function jingsouBuildLearnedUploadRule({site,triggerSelector,inputSelector,samples,createdAt=Date.now(),ruleId='upload-rule-'+crypto.randomUUID()}){
- const core=learnedUploadRuleCore({schemaVersion:1,ruleId,revision:1,site,triggerSelector,inputSelector,relation:'visible-trigger-to-file-input-v1',samples,negativeEvidence:{suite:'upload-input-negative-v1',cases:[...LEARNED_UPLOAD_NEGATIVE_CASES]},createdAt});
+async function jingsouBuildLearnedUploadRule({site,triggerSelector,inputSelector,samples,createdAt=Date.now(),ruleId='upload-rule-'+crypto.randomUUID(),revision=1}){
+ const core=learnedUploadRuleCore({schemaVersion:1,ruleId,revision,site,triggerSelector,inputSelector,relation:'visible-trigger-to-file-input-v1',samples,negativeEvidence:{suite:'upload-input-negative-v1',cases:[...LEARNED_UPLOAD_NEGATIVE_CASES]},createdAt});
  const bytes=new TextEncoder().encode(JSON.stringify(core)),hash=await crypto.subtle.digest('SHA-256',bytes);
  return {...core,sha256:Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')};
 }
@@ -327,13 +327,16 @@ async function jingsouVerifyLearnedUploadRule(raw,{site,inputSelector}={}){
  if(actual!==raw.sha256)throw Error("学习上传规则哈希不一致");return {...core,sha256:actual};
 }
 async function jingsouAppendLearnedUploadRuleRevision(storage,locks,engineId,rule){
- const nextRule=await jingsouVerifyLearnedUploadRule(rule);
- return jingsouMutateCustomEngines(storage,locks,async saved=>saved.map(engine=>{
-  if(engine.id!==engineId)return engine;
+ return jingsouMutateCustomEngines(storage,locks,async saved=>{
+  const matches=saved.filter(engine=>engine?.id===engineId);
+  if(matches.length!==1)throw Error("指定引擎不存在或身份不唯一");
+  const engine=matches[0];if(engine.category!=="reverse"||engine.mode!=="assist")throw Error("指定引擎不是学习上传入口");
+  const def=jingsouLearnedUploadDefinition(engine.home,engine.uploadSelector),nextRule=await jingsouVerifyLearnedUploadRule(rule,{site:new URL(def.home).origin,inputSelector:def.uploadSelector});
   const history=Array.isArray(engine.uploadRuleHistory)?engine.uploadRuleHistory:[engine.uploadRule];
-  const current=history.at(-1);if(!current||nextRule.site!==current.site||nextRule.revision!==current.revision+1||nextRule.ruleId===current.ruleId)throw Error("学习上传规则修订必须递增且保持站点身份");
-  const rows=[...history,nextRule];return {...engine,uploadRuleHistory:rows,uploadRule:nextRule,uploadRuleStatus:'active',activeUploadRuleRevision:nextRule.revision,uploadRuleReceipt:{ruleId:nextRule.ruleId,revision:nextRule.revision,sha256:nextRule.sha256,acceptedAt:Date.now()}};
- }));
+  if(!history.length||history.some((r,i)=>!r||!Number.isSafeInteger(r.revision)||r.revision<1||i>0&&r.revision<=history[i-1].revision)||new Set(history.map(r=>r.ruleId)).size!==history.length)throw Error("学习上传规则历史身份无效");
+  const current=history.at(-1);if(nextRule.site!==current.site||nextRule.revision!==current.revision+1||history.some(r=>r.ruleId===nextRule.ruleId))throw Error("学习上传规则修订必须递增且保持站点身份");
+  return saved.map(row=>row!==engine?row:{...engine,uploadRuleHistory:[...history,nextRule],uploadRule:nextRule,uploadRuleStatus:'active',activeUploadRuleRevision:nextRule.revision,uploadRuleReceipt:{ruleId:nextRule.ruleId,revision:nextRule.revision,sha256:nextRule.sha256,acceptedAt:Date.now()}});
+ });
 }
 async function jingsouRevokeLearnedUploadRule(storage,locks,engineId){
  return jingsouMutateCustomEngines(storage,locks,async saved=>saved.map(engine=>{
@@ -392,12 +395,62 @@ function jingsouNormalizeWorkflowSource(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).sort().join(',')!=='rev,sha256'||!Number.isSafeInteger(raw.rev)||raw.rev<1||typeof raw.sha256!=='string'||! /^[a-f0-9]{64}$/i.test(raw.sha256))throw Error("图片行为链修订引用无效");
  return {rev:raw.rev,sha256:raw.sha256.toLowerCase()};
 }
-async function jingsouRegisterLearnedUpload(storage,locks,{name,url,selector,id,verify,uploadFlow,uploadRule,workflowSource}){
+// Only historical V1 evidence without association is recognized here. The
+// formal verifier above remains strict; this path never supplies execution proof.
+async function legacyLearnedUploadEvidence(raw,site,selector){
+ if(!raw||!Array.isArray(raw.samples)||raw.samples.length!==2||raw.samples.some(x=>!x||Object.keys(x).sort().join(',')!=='added,documentHash,sampleId')||! /^[a-f0-9]{64}$/.test(raw.sha256||''))throw Error("旧版学习上传规则结构或哈希无效");
+ const dummy=raw.samples.map(x=>({...x,association:{relation:raw.relation,method:'self',triggerSelector:raw.triggerSelector,inputSelector:raw.inputSelector,triggerStructureHash:'0'.repeat(64),inputStructureHash:'0'.repeat(64)}}));
+ // Synthetic association only exercises the shared non-association field validator;
+ // it is discarded before hash verification and never returned or persisted.
+ const core=learnedUploadRuleCore({...Object.fromEntries(Object.entries(raw).filter(([k])=>k!=='sha256')),samples:dummy});
+ if(core.site!==site||core.inputSelector!==selector)throw Error("旧版规则与入口不一致");
+ const legacy={...core,samples:core.samples.map(({association,...x})=>x)};
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(legacy)))),x=>x.toString(16).padStart(2,'0')).join('');
+ if(hash!==raw.sha256)throw Error("旧版学习上传规则哈希不一致");
+ return legacy;
+}
+// Existing legacy registrations are explicit upgrade targets, never new engines.
+async function jingsouLegacyUploadUpgradeTarget(saved,url,selector){
+ if(!Array.isArray(saved))throw Error("自定义引擎注册表损坏，拒绝覆盖");
+ const def=jingsouLearnedUploadDefinition(url,selector);
+ const matches=saved.filter(e=>e?.category==="reverse"&&e.mode==="assist"&&e.home===def.home);
+ if(!matches.length)return null;
+ if(matches.length!==1)throw Error("此上传入口身份不唯一，请先核对设置");
+ const row=matches[0];
+ if(typeof row.id!=="string"||!/^custom-[a-z0-9-]{1,80}$/i.test(row.id)||saved.filter(e=>e?.id===row.id).length!==1||row.uploadSelector!==selector)throw Error("旧登记入口或控件身份不一致，请先核对设置");
+ if(row.workflowSource)throw Error("此上传入口已绑定行为链，请在原规则审查链修订，不新建或覆盖");
+ let revision=1;
+ if(row.uploadRule){
+  if(row.uploadRule.samples?.some(x=>x&&Object.hasOwn(x,'association')))throw Error("此上传入口已登记为版本规则，请在原规则审查链修订，不新建或覆盖");
+  if(!['active','revoked'].includes(row.uploadRuleStatus)||!Array.isArray(row.uploadRuleHistory)||!row.uploadRuleHistory.length||row.uploadRuleHistory.length>128)throw Error("旧版规则历史身份无效");
+  const ids=new Set();let last=0;const site=new URL(def.home).origin;
+  for(const old of row.uploadRuleHistory){await legacyLearnedUploadEvidence(old,site,selector);if(old.revision<=last||ids.has(old.ruleId))throw Error("旧版规则历史身份无效");last=old.revision;ids.add(old.ruleId);}
+  await legacyLearnedUploadEvidence(row.uploadRule,site,selector);
+  const active=row.uploadRule,receipt=row.uploadRuleReceipt;
+  if(!receipt||row.activeUploadRuleRevision!==active.revision||receipt.ruleId!==active.ruleId||receipt.revision!==active.revision||receipt.sha256!==active.sha256||!row.uploadRuleHistory.some(x=>JSON.stringify(x)===JSON.stringify(active)))throw Error("旧版规则回执身份无效");
+  revision=last+1;
+ }else if(row.uploadRuleReceipt||row.uploadRuleHistory!==undefined||row.activeUploadRuleRevision!==undefined||row.uploadRuleStatus!==undefined&&row.uploadRuleStatus!=="legacy-unversioned")throw Error("旧登记规则身份无效");
+ return {id:row.id,revision,snapshot:JSON.stringify(row)};
+}
+async function jingsouRegisterLearnedUpload(storage,locks,{name,url,selector,id,verify,uploadFlow,uploadRule,workflowSource,upgradeExpected=null}){
  if(typeof name!=="string"||!name.trim()||name.length>100||typeof id!=="string"||!/^custom-[a-z0-9-]{1,80}$/i.test(id)||typeof verify!=="function")throw Error("学习上传登记参数无效");
  const base=jingsouLearnedUploadDefinition(url,selector),verifiedRule=uploadRule===undefined?null:await jingsouVerifyLearnedUploadRule(uploadRule,{site:new URL(url).origin,inputSelector:selector}),source=jingsouNormalizeWorkflowSource(workflowSource);
  if(source&&(!verifiedRule||!uploadFlow?.resultRule))throw Error("绑定八步行为链必须同时提供已核验上传规则和正式结果采集规则");
  const definition=customReverseDefinition(base.mode,base.home,"",base.uploadSelector,uploadFlow,uploadRule);
  return jingsouMutateCustomEngines(storage,locks,async saved=>{
+  if(upgradeExpected!==null){
+   if(!verifiedRule||!upgradeExpected||typeof upgradeExpected.snapshot!=="string"||upgradeExpected.id!==id)throw Error("旧登记升级须提供新双样本规则与明确原记录");
+   const target=await jingsouLegacyUploadUpgradeTarget(saved,url,selector);
+   if(!target||target.id!==id||target.snapshot!==upgradeExpected.snapshot||target.revision!==verifiedRule.revision||target.revision!==upgradeExpected.revision)throw Error("旧登记已变化，请重新核验");
+   const prior=saved.find(e=>e.id===id);
+   if(prior.uploadFlow&&JSON.stringify(jingsouNormalizeUploadFlow(prior.uploadFlow))!==JSON.stringify(definition.uploadFlow??null))throw Error("旧复杂上传流程必须按原结构重新核验，不覆盖历史流程");
+   if((prior.uploadRuleHistory||[]).some(x=>x.ruleId===verifiedRule.ruleId))throw Error("新旧学习上传规则身份重复");
+   if(await verify()!==true)throw Error("双样本或目标文档核验未确认");
+   const current=(await storage.get("customEngines")).customEngines;
+   if(JSON.stringify(current)!==JSON.stringify(saved))throw Error("旧登记已变化，请重新核验");
+   const row={...prior,...definition,name:name.trim(),...(source?{workflowSource:source}:{}),uploadRule:verifiedRule,uploadRuleHistory:[...(prior.uploadRuleHistory||[]),verifiedRule],uploadRuleStatus:'active',activeUploadRuleRevision:verifiedRule.revision,uploadRuleReceipt:{ruleId:verifiedRule.ruleId,revision:verifiedRule.revision,sha256:verifiedRule.sha256,acceptedAt:Date.now()}};
+   return saved.map(e=>e===prior?row:e);
+  }
   if(saved.length>=300)throw Error("自定义引擎已达上限");
   if([...ENGINE_CATALOG,...saved].some(e=>e?.id===id))throw Error("引擎身份冲突");
   if(saved.some(e=>e?.category==="reverse"&&e.mode==="assist"&&e.home===definition.home))throw Error("此上传入口已登记，请在设置中核对原规则");

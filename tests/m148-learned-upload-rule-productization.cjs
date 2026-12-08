@@ -77,6 +77,36 @@ const base={site:'https://example.test',triggerSelector:'button#upload',inputSel
  await A.rejects(ctx.jingsouRollbackLearnedUploadRule(storage,locks,engine.id,1),/不唯一/);
  storage.data.customEngines=[original];
  await A.rejects(ctx.jingsouRollbackLearnedUploadRule(storage,locks,'custom-missing',1),/不存在/);
+ // Legacy unversioned registrations regain functionality under their original ID
+ // only after the current explicit two-sample review; no duplicate or stale write.
+ const oldEngine={id:'custom-legacy-fixture',name:'Old name',category:'reverse',mode:'assist',home:base.site+'/',uploadSelector:base.inputSelector,groupPath:'Saved/Research',uploadRuleStatus:'legacy-unversioned'};
+ storage.data.customEngines=[structuredClone(oldEngine)];
+ const upgradeExpected=await ctx.jingsouLegacyUploadUpgradeTarget(storage.data.customEngines,oldEngine.home,oldEngine.uploadSelector);
+ A.equal(upgradeExpected.id,oldEngine.id);
+ const upgrade={name:'Reviewed name',url:oldEngine.home,selector:oldEngine.uploadSelector,id:oldEngine.id,uploadRule:rule,upgradeExpected,verify:async()=>true};
+ await A.rejects(ctx.jingsouRegisterLearnedUpload(storage,locks,{...upgrade,verify:async()=>false}),/未确认/);A.deepEqual(storage.data.customEngines,[oldEngine]);
+ await A.rejects(ctx.jingsouRegisterLearnedUpload(storage,locks,{...upgrade,upgradeExpected:null}),/冲突/);A.deepEqual(storage.data.customEngines,[oldEngine]);
+ storage.data.customEngines[0].name='changed elsewhere';await A.rejects(ctx.jingsouRegisterLearnedUpload(storage,locks,upgrade),/已变化/);A.equal(storage.data.customEngines[0].name,'changed elsewhere');
+ storage.data.customEngines=[structuredClone(oldEngine)];const upgraded=await ctx.jingsouRegisterLearnedUpload(storage,locks,upgrade);
+ A.equal(upgraded.length,1);A.equal(upgraded[0].id,oldEngine.id);A.equal(upgraded[0].groupPath,oldEngine.groupPath);A.equal(upgraded[0].uploadRuleStatus,'active');A.equal(upgraded[0].uploadRuleReceipt.sha256,rule.sha256);
+ await A.rejects(ctx.jingsouRegisterLearnedUpload(storage,locks,upgrade),/已登记为版本规则/);
+ await A.rejects(()=>ctx.jingsouLegacyUploadUpgradeTarget([oldEngine,oldEngine],oldEngine.home,oldEngine.uploadSelector),/不唯一/);
+ await A.rejects(()=>ctx.jingsouLegacyUploadUpgradeTarget([oldEngine],oldEngine.home,'input#changed'),/不一致/);
+ await A.rejects(()=>ctx.jingsouLegacyUploadUpgradeTarget([{...oldEngine,uploadRule:legacy}],oldEngine.home,oldEngine.uploadSelector), /旧版规则历史身份无效/);
+ A.equal(await ctx.jingsouLegacyUploadUpgradeTarget([],oldEngine.home,oldEngine.uploadSelector),null);
+ const oldVersion={...oldEngine,uploadRule:legacy,uploadRuleHistory:[legacy],activeUploadRuleRevision:1,uploadRuleStatus:'active',uploadRuleReceipt:{ruleId:legacy.ruleId,revision:1,sha256:legacy.sha256,acceptedAt:Date.now()}};
+ storage.data.customEngines=[structuredClone(oldVersion)];const oldProof=await ctx.jingsouLegacyUploadUpgradeTarget(storage.data.customEngines,oldVersion.home,oldVersion.uploadSelector);A.equal(oldProof.revision,2);
+ const oldBad={...oldVersion,uploadRule:{...legacy,sha256:'0'.repeat(64)},uploadRuleHistory:[{...legacy,sha256:'0'.repeat(64)}]};await A.rejects(ctx.jingsouLegacyUploadUpgradeTarget([oldBad],oldVersion.home,oldVersion.uploadSelector),/哈希不一致/);
+ await A.rejects(ctx.jingsouVerifyLearnedUploadRule(legacy),/双独立样本/);
+ const upgradedV2=await ctx.jingsouRegisterLearnedUpload(storage,locks,{...upgrade,upgradeExpected:oldProof,uploadRule:rev2});A.equal(upgradedV2[0].id,oldEngine.id);A.equal(upgradedV2[0].activeUploadRuleRevision,2);A.deepEqual(upgradedV2[0].uploadRuleHistory[0],legacy);A.equal(upgradedV2[0].uploadRuleHistory.length,2);
+ const savedFlow={...oldEngine,uploadFlow};storage.data.customEngines=[savedFlow];const flowProof=await ctx.jingsouLegacyUploadUpgradeTarget([savedFlow],oldEngine.home,oldEngine.uploadSelector);await A.rejects(ctx.jingsouRegisterLearnedUpload(storage,locks,{...upgrade,upgradeExpected:flowProof}),/旧复杂上传流程/);A.deepEqual(storage.data.customEngines,[savedFlow]);
+
+ for(const [label,rows,id] of [['missing',[],oldEngine.id],['duplicate',[upgraded[0],upgraded[0]],oldEngine.id],['selector',[{...upgraded[0],uploadSelector:'input#changed'}],oldEngine.id],['site',[{...upgraded[0],home:'https://different.test/'}],oldEngine.id]]){
+  storage.data.customEngines=structuredClone(rows);const prior=JSON.stringify(rows);await A.rejects(ctx.jingsouAppendLearnedUploadRuleRevision(storage,locks,id,rev2),label==='site'||label==='selector'?/不一致/:/不存在或身份不唯一/);A.equal(JSON.stringify(storage.data.customEngines),prior);
+ }
+ storage.data.customEngines=[original];
+ A.match(fs.readFileSync('resource/learner.js','utf8'),/upgradeExpected=await jingsouLegacyUploadUpgradeTarget/);
+
 
  const collector=fs.readFileSync('resource/collector.js','utf8'),bg=fs.readFileSync('background.js','utf8');
  const negativeDom=fs.readFileSync('tests/r15-s62-executable-upload-rules.py','utf8'),triggerDom=fs.readFileSync('tests/m148-upload-trigger-input-dom.py','utf8'),documentFence=fs.readFileSync('tests/r15-s57-s63-upload-bound.cjs','utf8');
@@ -96,5 +126,5 @@ const base={site:'https://example.test',triggerSelector:'button#upload',inputSel
  const reader=new Function('chrome','jingsouVerifyLearnedUploadRule','ResourceAdaptive','URL',background.slice(start,end)+';return readCurrentLearnedUploadRule;')(bgChrome,async()=>liveRule,adaptiveStub,URL);
  const accepted=await reader(liveEngine,liveEntry);A.equal(await accepted.isRuleCurrent(),true);A.equal(fenceCalls,1);fenceCurrent=false;A.equal(await accepted.isRuleCurrent(),false);
  await A.rejects(reader({...liveEngine,workflowSource:{rev:8,sha256:'c'.repeat(64)}},liveEntry),/STALE_SNAPSHOT/);
- console.log('TOTAL 57 PASS; per-sample upload proof, V8 workflow binding, runtime fence, negative cases, readback and rollback');
+ console.log('TOTAL 57 prior checks + legacy upgrade and append identity checks PASS; per-sample upload proof, V8 workflow binding, runtime fence, negative cases, readback and rollback');
 })().catch(e=>{console.error(e);process.exitCode=1});

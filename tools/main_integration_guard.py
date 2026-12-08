@@ -58,6 +58,12 @@ RETIRED_PATHS = {
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tests/m160-bookmark-tree-selection.cjs': {
+        'before': ('100644', 'a894112914508b454cc210f01ec808efb84d04aa'),
+        'after': ('100644', '7628fa2739ede1668d340ac76c49de154ea4c84f'),
+        'test': 'tests/m160-bookmark-tree-selection.cjs',
+        'test_blob': ('100644', '7628fa2739ede1668d340ac76c49de154ea4c84f'),
+    },
     'tests/manual-learning-handoff-ui.cjs': {
         'before': ('100644', 'fcaa50486e000df953646cda71c74c67d0728209'),
         'after': ('100644', 'b9a409f7ee4e586cee1e6c5a8bcd1409a960cbf9'),
@@ -90,7 +96,7 @@ AUTHORIZED = {
     },
     'resource/search-scope.js': {
         'before': ('100644', '207960981c73437947fec57be9bccea0119b74da'),
-        'after': ('100644', '069cdf47e2fae5f49bb22bc43fea1690ef335b74'),
+        'after': ('100644', 'a689ce8482f1c5b332580b5222aad334d059ecb1'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
         'test_blob': ('100644', '721d0e3598f0dcf6ef878f58fd324efc4fa989e0'),
     },
@@ -576,19 +582,19 @@ AUTHORIZED = {
     },
     'engines.js': {
         'before': ('100644', '56240d9f67c95fb7489d97397e20e543454e4e45'),
-        'after': ('100644', '0860a4f31f9b451c08195e751e93144d5726edea'),
+        'after': ('100644', '058279249c9b14a36b34e302d060ec9b688ee6d5'),
         'test': 'tests/m148-learned-upload-rule-productization.cjs',
-        'test_blob': ('100644', 'cfe051a4b35f28b96c464690d9bd448e9f604384'),
+        'test_blob': ('100644', 'ef9eefe84fd7922b820f73d8d754f4f946fbcfd9'),
     },
     'tests/m148-learned-upload-rule-productization.cjs': {
         'before': ('100644', 'c0c35b345365022e7b2dfe1e81474203735bfab0'),
-        'after': ('100644', 'cfe051a4b35f28b96c464690d9bd448e9f604384'),
+        'after': ('100644', 'ef9eefe84fd7922b820f73d8d754f4f946fbcfd9'),
         'test': 'tests/m148-learned-upload-rule-productization.cjs',
-        'test_blob': ('100644', 'cfe051a4b35f28b96c464690d9bd448e9f604384'),
+        'test_blob': ('100644', 'ef9eefe84fd7922b820f73d8d754f4f946fbcfd9'),
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', 'ad0d82df2e8005326a87734fc8393203fcf716d2'),
+        'after': ('100644', 'cf6d8ec81aafba16be619b81db9361c9095918aa'),
         'test': 'tests/main-v4-learner-navigation.cjs',
         'test_blob': ('100644', '046bd7abcbee0bc2d962e3430e7627bba4cc7c2a'),
     },

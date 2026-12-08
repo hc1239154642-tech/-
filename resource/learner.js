@@ -591,7 +591,7 @@ $('checkUpload').onclick=()=>run(async()=>{assertManualCandidateAutomationAllowe
 $('registerUpload').onclick=()=>run(async()=>{
  if(manualCandidateContext&&!manualCandidateContext.formalExecutorEligible)throw Error('该官方候选当前仅允许人工交接；不得试上传、自动采集或注册正式执行器。');
  if(!promotionReady())throw Error('须在同一稳定入口的两个独立文档分别试上传并观察至少两条新增不同结果');
- const name=$('uploadEngineName').value.trim(),url=uploadObservation?.entryUrl||target.url,selector=$('uploadSelector').value.trim(),boundDoc=doc,key=uploadTrialKey(),uploadFlow=currentUploadFlow(),association=uploadAssociation(),samples=uploadTrials.filter(t=>t.key===key).slice(-2).map(t=>t.sample),engineId='custom-'+crypto.randomUUID(),uploadRule=await jingsouBuildLearnedUploadRule({site:new URL(url).origin,triggerSelector:association.triggerSelector,inputSelector:selector,samples});
+ const name=$('uploadEngineName').value.trim(),url=uploadObservation?.entryUrl||target.url,selector=$('uploadSelector').value.trim(),boundDoc=doc,key=uploadTrialKey(),uploadFlow=currentUploadFlow(),association=uploadAssociation(),samples=uploadTrials.filter(t=>t.key===key).slice(-2).map(t=>t.sample),upgradeExpected=await jingsouLegacyUploadUpgradeTarget((await chrome.storage.local.get('customEngines')).customEngines??[],url,selector),engineId=upgradeExpected?.id||'custom-'+crypto.randomUUID(),uploadRule=await jingsouBuildLearnedUploadRule({site:new URL(url).origin,triggerSelector:association.triggerSelector,inputSelector:selector,samples,revision:upgradeExpected?.revision||1});
  if(!name||name.length>100)throw Error('请输入自定义搜图网站名称');
  const workflowCandidate=$('workflowJson')?.value.trim()?currentWorkflow():null,bindWorkflow=workflowCandidate?.pack.mode==='image'&&workflowCandidate.pack.version>=7;
  const workflowSite=new URL(url).origin,promotion={site:workflowSite,doc:boundDoc,key,text:$('workflowJson')?.value||''};
@@ -599,7 +599,7 @@ $('registerUpload').onclick=()=>run(async()=>{
  const expectedWorkflowRevision=workflowExpectedRevision(workflowBase,workflowSite,'image');
  if(bindWorkflow&&!uploadFlow?.resultRule)throw Error('要绑定八步图片行为链，必须先完成正式结果采集规则与上传流程');
  if(bindWorkflow&&JSON.stringify(ResourceCollector.rule(uploadFlow.resultRule))!==JSON.stringify(ResourceCollector.rule(workflowCandidate.pack.rule)))throw Error('八步行为链的采集规则与上传执行器结果规则不一致，请先统一规则');
- if(!confirm('将 '+url+' 的已观察控件加入现有自定义搜图列表？仅在主动选择该引擎时使用。若当前已有 V7 图片行为链，将先升级为绑定上传规则的 V8 修订。'))return;
+ if(!confirm(upgradeExpected?'重新核验并升级原有历史上传引擎？保留原引擎 ID、分组和选择关系，不新增引擎。旧规则保留；复杂流程须按原结构重新核验。':'将 '+url+' 的已观察控件加入现有自定义搜图列表？仅在主动选择该引擎时使用。若当前已有 V7 图片行为链，将先升级为绑定上传规则的 V8 修订。'))return;
  await ResourceAdaptive.withCandidateReview(chrome.storage.local,navigator.locks,url,rule(),async()=>{
   let workflowSource=null,workflowText=null;
   if(!promotionCurrent())throw Error('登记前目标、上传试验或草稿已变化');
@@ -612,7 +612,7 @@ $('registerUpload').onclick=()=>run(async()=>{
    workflowSource=saved.token;workflowBase={site:workflowSite,mode:'image',token:saved.token};
    $('workflowJson').value=workflowText;promotion.text=workflowText;showWorkflow(bound);
   }
-  return jingsouRegisterLearnedUpload(chrome.storage.local,navigator.locks,{name,url,selector,id:engineId,uploadRule,...(workflowSource?{workflowSource}:{}),...(uploadFlow?{uploadFlow}:{}),verify:async()=>{
+  return jingsouRegisterLearnedUpload(chrome.storage.local,navigator.locks,{name,url,selector,id:engineId,uploadRule,upgradeExpected,...(workflowSource?{workflowSource}:{}),...(uploadFlow?{uploadFlow}:{}),verify:async()=>{
    if(!promotionCurrent())return false;
    if(workflowSource)await ResourceAdaptive.workflowExecutionFence(chrome.storage.local,workflowText,workflowSource);
    if(uploadFlow?.resultRule.coverOrigins&&!await chrome.permissions.contains({origins:uploadFlow.resultRule.coverOrigins.map(o=>o+'/*')}))return false;

@@ -74,21 +74,22 @@
  }
  function filterBookmarkTree(tree,query){
   if(!Array.isArray(tree))throw Error('书签树无效');
-  const q=String(query||'').normalize('NFKC').trim().toLocaleLowerCase();
-  if(!q)return tree.slice();
-  const matches=values=>values.some(value=>typeof value==='string'&&value.normalize('NFKC').toLocaleLowerCase().includes(q));
-  function walk(nodes,path=[]){
+  const normalize=value=>String(value??'').normalize('NFKC').toLocaleLowerCase();
+  const terms=normalize(query).trim().split(/\s+/u).filter(Boolean);
+  const matches=values=>{const haystack=normalize(values.filter(value=>typeof value==='string').join(' '));return terms.every(term=>haystack.includes(term));};
+  function walk(nodes,path=[],includeAll=false){
    const out=[];
    for(const node of nodes){
-    if(!node||typeof node!=='object')continue;
+    if(!node||typeof node!=='object'||Array.isArray(node))continue;
     if(Array.isArray(node.children)){
-     if(matches([node.id,node.title,...path]))out.push({...node,children:node.children});
-     else{const children=walk(node.children,[...path,String(node.title||'')]);if(children.length)out.push({...node,children});}
-    }else if(matches([node.id,node.title,node.url,...path]))out.push(node);
+     const keep=includeAll||matches([node.id,node.title,...path]);
+     const children=walk(node.children,[...path,String(node.title||'')],keep);
+     if(keep||children.length)out.push({...node,children});
+    }else if(includeAll||matches([node.id,node.title,node.url,...path]))out.push({...node});
    }
    return out;
   }
-  return walk(tree,[]);
+  return walk(tree,[],!terms.length);
  }
  function selectVisible(rows,ids,universe=rows){
   if(!(ids instanceof Set))throw Error('搜索目标选择无效');
