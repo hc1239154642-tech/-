@@ -213,6 +213,27 @@ async function trial(mode='ok',scrolling=false,payload=pack){
  await A.rejects(R.imageWorkflowExecutionFence(storage,site,saved.token,{...engine,id:'custom-33333333-3333-4333-8333-333333333333'},uploadRule),/身份不一致/);
  await A.rejects(R.imageWorkflowExecutionFence(storage,site,saved.token,engine,{...uploadRule,revision:2}),/身份不一致/);
  const changed={...pack,notes:{...pack.notes,recovery:'保留人工暂停，不执行副作用恢复'}};await R.saveWorkflowRevision(storage,locks,JSON.stringify(changed),saved.token,site);A.equal(await fence.isCurrent(),false);
+ {
+ const now=Date.now(),retag=(tr,sessionId)=>({...structuredClone(tr),sessionId,segments:tr.segments.map(seg=>({...structuredClone(seg),events:seg.events.map(event=>({...structuredClone(event),eventId:sessionId+':'+seg.documentId+':'+event.seq}))}))});
+ const main=retag(trace,id(88)),second=retag(trace,id(89)),revisedPack={...pack,actionTrace:main,stageVerdicts:Object.fromEntries(Object.entries(pack.stageVerdicts).map(([stage,v])=>[stage,{...v,node:v.node?.replace(trace.sessionId,main.sessionId)??null}]))};
+ const arch=(tr,num)=>({id:id(num),at:now,revision:1,trace:tr,markerReview:markers,sampleReviews:R.WORKFLOW_STAGES.filter(stage=>revisedPack.stageVerdicts[stage].verdict!=='not-applicable').map(stage=>({stage,history:[{revision:1,at:now,eventId:R.actionSampleOptions(tr,markers)[stage][0].eventId,expectedOutcome:'预期',actualOutcome:'人工观察',failureReason:'',verdict:'expected'}]}))});
+ const sampleFirst=arch(main,90),sampleOther=arch(second,91),selection=[[sampleFirst.id,1],[sampleOther.id,1]],key=R.ACTION_ARCHIVE_KEY;
+ const state={[key]:[sampleFirst,sampleOther]},writes=[],locksOrder=[],store={get:async k=>({[k]:structuredClone(state[k])}),set:async change=>{writes.push(Object.keys(change).sort());Object.assign(state,structuredClone(change));}},held={request:async(k,fn)=>{locksOrder.push(k);return fn();}};
+ const initial=await R.saveWorkflowRevision(store,held,JSON.stringify(revisedPack),null,site,async()=>true,()=>now);
+ const engineRow={...engine,mode:'assist',workflowSource:initial.token};state.customEngines=[engineRow];writes.length=0;locksOrder.length=0;
+ A.equal(R.workflowSampleReview(R.workflowDraft(revisedPack,now),[sampleFirst,sampleOther],now).readyForFormalReview,true);
+ const bound=await R.saveWorkflowRevision(store,held,JSON.stringify(revisedPack),initial.token,site,async()=>true,()=>now,selection);
+ A.equal(bound.rev,2);A.deepEqual(writes,[[R.WORKFLOW_JOURNAL_KEY,'customEngines'].sort()]);A.deepEqual(locksOrder,[R.WORKFLOW_JOURNAL_KEY,key,'jingsou-custom-engines']);
+ A.equal(state.customEngines.length,1);A.deepEqual(state.customEngines[0],{...engineRow,workflowSource:bound.token});
+ const active=await R.imageWorkflowExecutionFence(store,site,bound.token,state.customEngines[0],uploadRule,now);A.equal(active.sha256,bound.token.sha256);A.equal(await active.isCurrent(),true);
+ await A.rejects(()=>R.imageWorkflowExecutionFence(store,site,initial.token,engineRow,uploadRule,now),/当前已保存修订/);
+ const unchanged=await R.saveWorkflowRevision(store,held,JSON.stringify(revisedPack),bound.token,site,async()=>true,()=>now,selection);A.equal(unchanged.status,'unchanged');A.equal(writes.length,1);
+ const stable=structuredClone(state);state.customEngines=[];await A.rejects(()=>R.saveWorkflowRevision(store,held,JSON.stringify(revisedPack),bound.token,site,async()=>true,()=>now,selection),/原引擎不存在/);A.equal(writes.length,1);
+ state.customEngines=[{...stable.customEngines[0],uploadRuleStatus:'revoked'}];await A.rejects(()=>R.saveWorkflowRevision(store,held,JSON.stringify(revisedPack),bound.token,site,async()=>true,()=>now,selection),/身份不一致/);A.equal(writes.length,1);
+ state.customEngines=[{...stable.customEngines[0],workflowSource:{rev:1,sha256:'0'.repeat(64)}}];await A.rejects(()=>R.saveWorkflowRevision(store,held,JSON.stringify(revisedPack),bound.token,site,async()=>true,()=>now,selection),/规则来源不一致/);A.equal(writes.length,1);
+ state.customEngines=[engineRow];const recovered=await R.saveWorkflowRevision(store,held,JSON.stringify(revisedPack),bound.token,site,async()=>true,()=>now,selection);A.equal(recovered.status,'unchanged');A.deepEqual(state.customEngines[0].workflowSource,bound.token);A.equal(writes.length,2);
+ }
+
  });
  await t('independent archived learning samples are revision-bound and never authorize execution',async()=>{
   function sampleTrace(id,at,site='https://design.example',extra={}){

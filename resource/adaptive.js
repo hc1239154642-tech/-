@@ -709,18 +709,22 @@ async function workflowExecutionFence(storage,text,expected=undefined,now=Date.n
  if(expected!==undefined&&signature(expected)!==signature(token))throw Error('行为链修订已变化，请重新核验');
  return token;
 }
+function requireImageWorkflowEngine(review,site,engine,uploadRule){
+ const ref=review.pack.uploadRuleRef,engineHome=(()=>{try{return origin(engine?.home);}catch{return '';}})();
+ if(!review.imageExecutionCandidate||review.pack.site!==site||review.pack.mode!=='image'||review.pack.version!==8||!ref||ref.engineId!==engine?.id||engineHome!==site||engine.uploadRuleStatus!=='active'||engine.activeUploadRuleRevision!==uploadRule?.revision||engine.uploadSelector!==uploadRule?.inputSelector||uploadRule?.site!==site||ref.ruleId!==uploadRule?.ruleId||ref.revision!==uploadRule?.revision||ref.sha256!==uploadRule?.sha256||engine.uploadRule?.ruleId!==uploadRule.ruleId||engine.uploadRule?.revision!==uploadRule.revision||engine.uploadRule?.sha256!==uploadRule.sha256||engine.uploadRuleReceipt?.ruleId!==uploadRule.ruleId||engine.uploadRuleReceipt?.revision!==uploadRule.revision||engine.uploadRuleReceipt?.sha256!==uploadRule.sha256)throw Error('图片行为链、当前学习上传规则或引擎身份不一致');
+ const flowRule=engine.uploadFlow?.resultRule;if(!flowRule||signature(normalizedRule(flowRule))!==signature(review.pack.rule))throw Error('图片行为链采集规则与正式上传执行器不一致');
+ requireWorkflowExecutionPlan(review);
+ return ref;
+}
 async function imageWorkflowExecutionFence(storage,site,token,engine,uploadRule,now=Date.now()){
  if(!storage||typeof storage.get!=='function'||!token||!Number.isSafeInteger(token.rev)||typeof token.sha256!=='string')throw Error('图片行为链修订凭据无效');
  const db=workflowJournal((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],now),head=db.entries.filter(entry=>entry.pack.site===site&&entry.pack.mode==='image').at(-1);
  if(!head||signature(await workflowHeadToken(head))!==signature(token))throw Error('图片行为链不是当前已保存修订，须重新核验');
  await assertWorkflowSamplesCurrent(storage,head,now);
- const review=workflowDraft(head.pack,now),ref=review.pack.uploadRuleRef,engineHome=(()=>{try{return origin(engine?.home);}catch{return '';}})();
- if(!review.imageExecutionCandidate||review.pack.site!==site||review.pack.mode!=='image'||review.pack.version!==8||!ref||ref.engineId!==engine?.id||engineHome!==site||engine.uploadRuleStatus!=='active'||engine.activeUploadRuleRevision!==uploadRule?.revision||engine.uploadSelector!==uploadRule?.inputSelector||uploadRule?.site!==site||ref.ruleId!==uploadRule?.ruleId||ref.revision!==uploadRule?.revision||ref.sha256!==uploadRule?.sha256||engine.uploadRule?.ruleId!==uploadRule.ruleId||engine.uploadRule?.revision!==uploadRule.revision||engine.uploadRule?.sha256!==uploadRule.sha256||engine.uploadRuleReceipt?.ruleId!==uploadRule.ruleId||engine.uploadRuleReceipt?.revision!==uploadRule.revision||engine.uploadRuleReceipt?.sha256!==uploadRule.sha256)throw Error('图片行为链、当前学习上传规则或引擎身份不一致');
- const flowRule=engine.uploadFlow?.resultRule;if(!flowRule||signature(normalizedRule(flowRule))!==signature(review.pack.rule))throw Error('图片行为链采集规则与正式上传执行器不一致');
- requireWorkflowExecutionPlan(review);
+ const review=workflowDraft(head.pack,now),ref=requireImageWorkflowEngine(review,site,engine,uploadRule);
  const isCurrent=async()=>{const latest=workflowJournal((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],Date.now()),current=latest.entries.filter(entry=>entry.pack.site===site&&entry.pack.mode==='image').at(-1);if(!current||signature(await workflowHeadToken(current))!==signature(token))return false;try{await assertWorkflowSamplesCurrent(storage,current);}catch{return false;}const next=workflowDraft(current.pack,Date.now());return next.imageExecutionCandidate&&signature(next.pack.uploadRuleRef)===signature(ref);};
  if(!await isCurrent())throw Error('图片行为链修订在核验期间发生变化');
- return {revision:head.rev,sha256:head.sha256,pack:review.pack,uploadRuleRef:ref,executionPlan:review.executionPlan,isCurrent};
+ return {revision:head.rev,sha256:token.sha256,pack:review.pack,uploadRuleRef:ref,executionPlan:review.executionPlan,isCurrent};
 }
 // Only an explicitly verified form deployment marker authorizes this path.
 // An old journal row with workflowSource alone is NOT a replay authorization.
@@ -758,6 +762,20 @@ async function formalWorkflowForm(storage,row,template,rule,query,now=Date.now()
  return {source:entry.workflowSource,revision:entry.rev,...workflowFormAction(review,query,row.url),workflowText:JSON.stringify(review.pack)};
 }
 function workflowSource(raw){if(!raw||Object.keys(raw).sort().join(',')!=='rev,sha256'||!Number.isSafeInteger(raw.rev)||raw.rev<1||raw.rev>WORKFLOW_JOURNAL_MAX||typeof raw.sha256!=='string'||!/^[a-f0-9]{64}$/.test(raw.sha256))throw Error('行为链来源修订无效');return {rev:raw.rev,sha256:raw.sha256};}
+// Reuse the already verified V8 engine: evidence-only changes must not orphan its source.
+async function imageWorkflowSampleEnginePatch(storage,db,review,nextToken){
+ const pack=review.pack,ref=pack.uploadRuleRef,raw=(await storage.get('customEngines')).customEngines;
+ if(!Array.isArray(raw)||!ref)throw Error('图片样本须绑定已经登记的 V8 引擎');
+ const matches=raw.filter(row=>row?.id===ref.engineId);
+ if(matches.length!==1)throw Error('图片样本原引擎不存在或身份重复');
+ const engine=matches[0],source=engine.workflowSource;
+ requireImageWorkflowEngine(review,pack.site,engine,engine.uploadRule);
+ if(engine.category!=='reverse'||engine.mode!=='assist'||!source)throw Error('图片样本须绑定已经登记的 V8 引擎');
+ const prior=db.entries.find(row=>row.rev===source.rev);
+ if(!prior||signature(await workflowHeadToken(prior))!==signature(source)||prior.pack.site!==pack.site||prior.pack.mode!=='image'||signature(prior.pack.uploadRuleRef)!==signature(ref)||signature(prior.pack.rule)!==signature(pack.rule))throw Error('原图片引擎的已验证规则来源不一致；不得自动重新登记');
+ requireImageWorkflowEngine(workflowDraft(prior.pack,prior.at),pack.site,engine,engine.uploadRule);
+ return {raw,next:raw.map(row=>row===engine?{...row,workflowSource:nextToken}:row)};
+}
 async function saveWorkflowRevision(storage,locks,text,expected,site,verify=async()=>true,clock=Date.now,sampleSelection=undefined){
  if(!storage?.get||!storage?.set||!locks?.request||typeof verify!=='function'||origin(site)!==site)throw Error('行为链修订存储不可用');
  const selection=sampleSelection===undefined?undefined:JSON.parse(JSON.stringify(sampleSelection));
@@ -769,13 +787,22 @@ async function saveWorkflowRevision(storage,locks,text,expected,site,verify=asyn
   const samePack=head&&signature(head.pack)===signature(pack);
   if(head?.sampleBinding&&!samePack&&selection===undefined)throw Error('已绑定独立样本的规则修改后须重新绑定样本');
   const binding=selection===undefined?(samePack?head.sampleBinding:undefined):workflowSampleBinding({version:1,archives:await selectedWorkflowSamples(storage,selection,now)},review,now);
-  if(samePack&&signature(head.sampleBinding)===signature(binding))return {status:'unchanged',rev:head.rev,token};
-  const row={rev:db.entries.length+1,parent:head?.rev||null,at:now,pack,...(binding?{sampleBinding:binding}:{})},next=workflowJournal({version:1,entries:[...db.entries,row]},now),nextToken=await workflowHeadToken(row);
-  if(await verify()!==true||signature((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY])!==signature(raw))throw Error('行为链草稿或修订库已变化');
-  if(selection!==undefined&&signature(await selectedWorkflowSamples(storage,selection,clock()))!==signature(binding.archives))throw Error('独立样本修订已变化，须重新选择');
-  if(await verify()!==true||signature((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY])!==signature(raw))throw Error('行为链草稿或修订库已变化');
-  await storage.set({[WORKFLOW_JOURNAL_KEY]:next});if(signature(workflowJournal((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],now))!==signature(next))throw Error('行为链修订写入未确认，请先读取版本，不自动重试');
-  return {status:'saved',rev:row.rev,token:nextToken};
+  const unchanged=!!samePack&&signature(head.sampleBinding)===signature(binding),imageBinding=selection!==undefined&&pack.mode==='image';
+  if(unchanged&&!imageBinding)return {status:'unchanged',rev:head.rev,token};
+  const row=unchanged?head:{rev:db.entries.length+1,parent:head?.rev||null,at:now,pack,...(binding?{sampleBinding:binding}:{})},next=unchanged?db:workflowJournal({version:1,entries:[...db.entries,row]},now),nextToken=unchanged?token:await workflowHeadToken(row);
+  const persist=async()=>{
+   const enginePatch=imageBinding?await imageWorkflowSampleEnginePatch(storage,db,review,nextToken):null;
+   if(await verify()!==true||signature((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY])!==signature(raw))throw Error('行为链草稿或修订库已变化');
+   if(selection!==undefined&&signature(await selectedWorkflowSamples(storage,selection,clock()))!==signature(binding.archives))throw Error('独立样本修订已变化，须重新选择');
+   if(enginePatch&&signature((await storage.get('customEngines')).customEngines)!==signature(enginePatch.raw))throw Error('原图片引擎注册表已变化');
+   if(await verify()!==true||signature((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY])!==signature(raw))throw Error('行为链草稿或修订库已变化');
+   if(!unchanged||enginePatch&&signature(enginePatch.raw)!==signature(enginePatch.next))await storage.set({[WORKFLOW_JOURNAL_KEY]:next,...(enginePatch?{customEngines:enginePatch.next}:{})});
+   if(signature(workflowJournal((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],now))!==signature(next)||enginePatch&&signature((await storage.get('customEngines')).customEngines)!==signature(enginePatch.next))throw Error('行为链或原图片引擎修订写入未确认，请先读取版本，不自动重试');
+   return {status:unchanged?'unchanged':'saved',rev:row.rev,token:nextToken};
+  };
+  // Same registry lock as other engine mutations. The current registry writers
+  // only read workflow revisions during their verification.
+  return imageBinding?locks.request('jingsou-custom-engines',persist):persist();
  };
  // Serialize sample writes/deletes with the entire explicit binding commit.
  // All paths acquire the workflow lock before the archive lock; archive
