@@ -7726,9 +7726,9 @@
     },
     "current_27_historical_baseline_replay": {
       "date": "2026-12-08",
-      "current_pr_head": "8d555b1252ece696476fd188c33b46b912e64b5b",
-      "raw_ci_run": 48033508525,
-      "raw_replay_artifact": 16155646230,
+      "current_pr_head": "9a420acad12956073b2e92078c1f20d011eb9314",
+      "raw_ci_run": 48085138937,
+      "raw_replay_artifact": 16178367432,
       "historical_source_artifact": 16155032417,
       "source_corpus_candidate": "fc83fa0e388ff678920df8037b4aa372b969f78c",
       "runtime": "Node.js v22.16.0",
@@ -8038,7 +8038,7 @@
         }
       ],
       "semantic_acceptance": "OPEN",
-      "current_tree_raw_replay": "RAW_NONZERO_27_OF_27",
+      "current_tree_raw_replay": "RAW_PASS_1_RAW_NONZERO_26",
       "host_acceptance": "NOT_RUN",
       "scope": "Historical baseline characterization only. This proves each original test passes in a retained matching historical source snapshot; it does not prove current-tree semantic equivalence, I01-I12 STATUS_PASS, live provider behavior, Windows Chrome host acceptance, visual acceptance or release admission.",
       "adaptation_updates": [
@@ -8107,7 +8107,12 @@
               "blob": "05ddd7300b3072fcd3385145169e1a956e74f821"
             }
           ],
-          "result": "Restored the exact historical single-trigger contract: keep workflow_dispatch and push, remove duplicate pull_request trigger; the current PR admission executes the contract and retains the Resource Hub DOM regression. Raw historical item 022 passed in Run480851; source guard in that run still failed on a duplicate authorization entry, now consolidated. Latest CI pending; no feature or gate status closed."
+          "result": "Restored the exact historical single-trigger contract: keep workflow_dispatch and push, remove duplicate pull_request trigger; the current PR admission executes the contract and retains the Resource Hub DOM regression. Raw historical item 022 passed in Run480851; source guard in that run still failed on a duplicate authorization entry, now consolidated. Latest CI pending; no feature or gate status closed.",
+          "raw_status": "RAW_PASS_1_OF_2",
+          "raw_pass_item": {
+            "path": "tests/m144-workflow-single-trigger.cjs",
+            "legacy_blob": "846cc0d3452f769a8efde6f8b22cbe4269fc02bb"
+          }
         },
         {
           "group": "I06",
@@ -8185,7 +8190,29 @@
           ],
           "result": "New upload-evidence and visual-upload adaptations passed locally under Node 22.16.0. Existing receipt/session/readiness tests remain in the current CI suite; Git-dependent receipt and cleanup tests are left to CI. Five original I09 replays remain RAW_NONZERO with logs preserved; no I09 row is closed."
         }
-      ]
+      ],
+      "latest_raw_replay": {
+        "run_id": 48085138937,
+        "artifact_id": 16178367432,
+        "candidate_head": "782a2009935210927bbfedc1be11b9e45a1e5e32",
+        "pr_head": "19ba5c0550c4db353577820e25ad5c1f402abdd4",
+        "summary": {
+          "expected": 27,
+          "raw_pass": 1,
+          "raw_nonzero": 26
+        },
+        "raw_pass": [
+          {
+            "path": "tests/m144-workflow-single-trigger.cjs",
+            "legacy_blob": "846cc0d3452f769a8efde6f8b22cbe4269fc02bb",
+            "group": "I11",
+            "log": "022-846cc0d3452f769a8efde6f8b22cbe4269fc02bb.log"
+          }
+        ],
+        "semantic_acceptance": "NOT_INFERRED",
+        "host_acceptance": "NOT_RUN",
+        "note": "The 27 exact historical scripts were replayed against this candidate tree. One original M144 workflow contract script passed; 26 remain nonzero. This is raw execution evidence only, not feature equivalence or gate closure."
+      }
     }
   }
 }
