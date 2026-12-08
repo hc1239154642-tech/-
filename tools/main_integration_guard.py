@@ -626,7 +626,7 @@ AUTHORIZED = {
         'before': ('100644', '15bb65aea7c443259fecf671c208177012148627'),
         'after': ('100644', '515f8a843a6479a38748a833a527fe179a0cf17e'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '7c5303b34103a5b2bdd2aa5bc9f6cc8cd3cff798'),
+        'test_blob': ('100644', '8ed53c5127cad75ebc622ae48fb9aeec3ad0e109'),
     },
     'tests/v3-alpha7-9.cjs': {
         'before': ('100644', 'a83d6f244f202f0a9c6404cd332337c22ea062bf'),
@@ -668,19 +668,19 @@ AUTHORIZED = {
         'before': ('100644', '48ddd6f9c78bad0debeccdbfc369bdc87ae6bf76'),
         'after': ('100644', '71fc74eb6301302022b129a7a43d57d15e6dab0a'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '7c5303b34103a5b2bdd2aa5bc9f6cc8cd3cff798'),
+        'test_blob': ('100644', '8ed53c5127cad75ebc622ae48fb9aeec3ad0e109'),
     },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
         'after': ('100644', '9eb169f95df299ef88bd05e94b9feb1d15c12275'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '7c5303b34103a5b2bdd2aa5bc9f6cc8cd3cff798'),
+        'test_blob': ('100644', '8ed53c5127cad75ebc622ae48fb9aeec3ad0e109'),
     },
     'group-management.html': {
         'before': ('100644', '91654245290a01d6011090b6ac64b5607a617b97'),
         'after': ('100644', 'f36ed9c0defbc5c5dceec9e73fc8dd7dac791b43'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '7c5303b34103a5b2bdd2aa5bc9f6cc8cd3cff798'),
+        'test_blob': ('100644', '8ed53c5127cad75ebc622ae48fb9aeec3ad0e109'),
     },
     'manifest.json': {
         'before': ('100644', '843a1f1fd2f76e08ac2c0e64eb6ce3d27d3589b0'),
@@ -892,11 +892,17 @@ AUTHORIZED = {
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
         'test_blob': ('100644', '4070bcda92a14430d9378ccbdf16abf588ac4552'),
     },
+    'gallery-cross-engine.js': {
+        'before': ('100644', '01aa0e9e573468d0c7b826366c2f3e8c8ffe1c1c'),
+        'after': ('100644', '3e5d7ea65d24064345bfb153942519a774fb4581'),
+        'test': 'tests/v3-alpha4-6.cjs',
+        'test_blob': ('100644', 'bd1088722424e2de11fba63f70dd1be377ac476e'),
+    },
     'tests/v3-alpha4-6.cjs': {
         'before': ('100644', 'b9f1ae783976dd38892903b5787606b056946089'),
-        'after': ('100644', '5c7d0fcc70b30332656162aaea7c7d390288fbed'),
+        'after': ('100644', 'bd1088722424e2de11fba63f70dd1be377ac476e'),
         'test': 'tests/v3-alpha4-6.cjs',
-        'test_blob': ('100644', '5c7d0fcc70b30332656162aaea7c7d390288fbed'),
+        'test_blob': ('100644', 'bd1088722424e2de11fba63f70dd1be377ac476e'),
     },
     'tests/ad-image-input-gallery-sync.cjs': {
         'before': ('100644', 'e6188260decc5fd754172be0f7c7a11c88a13e91'),
