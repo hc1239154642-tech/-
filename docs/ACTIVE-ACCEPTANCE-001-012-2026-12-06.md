@@ -12,6 +12,14 @@ GitHub Run [47999905498](https://github.com/hc1239154642-tech/-/actions/runs/479
 
 2026-12-08：历史 M148 action-event identity / M151 recorder lifecycle 对照现行统一 V2 记录，实际 V8 固定 HTTPS URL 夹具加载生产 adaptive.js 与 identity.js，旧校验允许文档开始前事件、信号边沿与实际信号矛盾、信号边沿及无封面事件携带选择器；现复用现行校验链拒绝四种损坏证据，正常事件/伪造eventId拒绝保持，旧2/6、新6/6。原生Node长期测试增补，未运行全量新CI；旧断言接口/档案隐私语义差异仍未核销，92个版本计数不变。保留原始数据，不改授权、录制格式和现有执行链，不删历史。Skill V1.10.0 main ecd2453792ed71136f13dad8bdcb26aad7b6c0f0；ANTI-START-01/07/11/17/20/21/23，选择最小现行校验修复而非恢复重复旧录制器或重写，ANTI-FAIL-04/06，ANTI-DELIVERY-01/13；完整新CI及真实宿主仍未验。NEW_ANTI_PATTERN=NONE。
 
+GitHub Run [48001002481](https://github.com/hc1239154642-tech/-/actions/runs/48001002481) / Job147255799100 对应74ec9b52：Steps4–26 success，Step27正式准入FAIL。
+
+2026-12-08 M151 历史搜索/终态回执差分：复用现行 background.updateBookmarkSearchHistory，修复 taskId 缺失/冲突仍能按 id/searchTaskId 写入，以及对象字段重排导致真实写入后误报未确认；现三重身份一致才允许原任务更新，使用保留数组顺序的规范比较，原状态冲突/重复幂等/目标重排/数量变化仍严格拒绝。生产函数+真实 identity +模拟Chrome存储12组，旧9/12、新12/12；新增长期m153测试，不复建旧finalizer，不改变正式采集回执门禁；新完整CI未验。原M151旧接口/图库交接断言尚待逐条等价回放，不计历史版本核销。
+
+2026-12-08 M01 read-recovery 历史原始测试 Blob d3873695388b11426e0f3631b041e306906dda97：V8 原始14个回调（实际现行read-recovery/engine-health/adaptive-scheduler及background源，Node断言/FS/计时器夹具）11 PASS，含2304组合策略、阻断/上下文、超时与延迟回执隔离；3未通过：旧入口字符串断言、异步检查点计数与现行增加回读不同、旧诊断夹具缺JingSouUploadConfirmation依赖。未修改原断言或恢复旧接口；该历史版本继续开放，非真实Node/外站证明。
+
+Skill V1.10.0 Blob bb36d56a4d5975419bb22c96e49b28e9104592c0；ANTI-START-01/07/11/17/20/21/23，复用现行终态及回读契约而不恢复旧模块；ANTI-FAIL-04/06/18，旧回放失败不放宽断言；ANTI-DELIVERY-01/13，保留92历史版本、28本地非零及正式门禁。NEW_ANTI_PATTERN=NONE。
+
 ### 状态使用规则
 
 - REGRESSION_FAIL：已观察实际异常或明确失败证据；READY：新增要求/待复现或因果待查；RUNNING / PATCH_READY / INTEGRATED / VERIFIED / BLOCKED / DEFERRED / CLOSED 沿用仓库 AGENTS 定义。每次更改原行，附根因、差异、测试、准确Commit及回执，CLOSED 需要所有适用验收证据。

@@ -16,7 +16,17 @@ const record={id:task,taskId:task,searchTaskId:task,bookmarkSearch:true,status:'
 function fixture(options={}){
  let writes=0,queue=Promise.resolve();const store={searchHistory:[JSON.parse(JSON.stringify(record))]};
  const ctx={JingSouIdentity:identity,chrome:{storage:{local:{
-  get:async key=>options.corruptReadback&&writes>0?{[key]:[]}:{[key]:store[key]},
+  get:async key=>{
+   if(options.corruptReadback&&writes>0)return {[key]:[]};
+   const value=structuredClone(store[key]);
+   if(writes>0&&options.reorderFields){
+    const reorder=v=>v&&typeof v==='object'?(Array.isArray(v)?v.map(reorder):Object.fromEntries(Object.entries(v).reverse().map(([k,x])=>[k,reorder(x)]))):v;
+    return {[key]:reorder(value)};
+   }
+   if(writes>0&&options.reorderTargets)value[0].bookmarkTargets.reverse();
+   if(writes>0&&options.changedCount)value[0].count=99;
+   return {[key]:value};
+  },
   set:async value=>{writes++;Object.assign(store,value);}
  }}},mutateSearchHistory:fn=>{queue=queue.catch(()=>{}).then(fn);return queue;}};
  vm.createContext(ctx);vm.runInContext(source.slice(start,end)+';globalThis.updateBookmarkSearchHistory=updateBookmarkSearchHistory;',ctx);
@@ -78,6 +88,20 @@ const complete=[
  ]),false,'stale conflicting dispatch receipt cannot downgrade completed target');
  A.equal(f.writes,1);
  console.log('PASS duplicate search receipt is idempotent and stale receipt cannot overwrite terminal status');
+ // Legacy finalization must not acknowledge corrupt task identity or a
+ // changed receipt. Field order alone is not a storage mutation.
+ for(const bad of ['foreign-task',undefined]){
+  f=fixture();f.store.searchHistory[0].taskId=bad;
+  A.equal(await f.call(task,'partial',complete),false);A.equal(f.writes,0);
+ }
+ f=fixture({reorderFields:true});
+ A.equal(await f.call(task,'partial',complete),true);A.equal(f.writes,1);
+ A.equal(await f.call(task,'partial',complete),true);A.equal(f.writes,1);
+ for(const change of [{reorderTargets:true},{changedCount:true}]){
+  f=fixture(change);A.equal(await f.call(task,'partial',complete),false);A.equal(f.writes,1);
+ }
+ console.log('PASS three-way task identity and canonical readback preserve ordered target receipts');
+
  f=fixture();
  A.equal(await f.call(task,'completed',[
   ...complete,{id:'ghost',targetRunId:id('ghost'),status:'completed',errorCode:''}

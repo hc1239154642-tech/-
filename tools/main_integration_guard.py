@@ -192,9 +192,9 @@ AUTHORIZED = {
     },
     "tests/m153-bookmark-search-history.cjs": {
         'before': ('100644', '390509cd34380b2c5dd4af2b49d4603497d4aa3e'),
-        'after': ('100644', 'b322b7da155897ad4a8dfae2a2a4cc34bbe4a41d'),
+        'after': ('100644', 'c25d5b02866693af15b8c7a5c0e6a37c55bffad3'),
         'test': "tests/m153-bookmark-search-history.cjs",
-        'test_blob': ('100644', 'b322b7da155897ad4a8dfae2a2a4cc34bbe4a41d'),
+        'test_blob': ('100644', 'c25d5b02866693af15b8c7a5c0e6a37c55bffad3'),
     },
     'adapters/upload-runtime.js': {
         'before': ('100644', 'dfcc89460f2a0b1b1227bfebe54581561ad17acd'),
@@ -834,7 +834,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'd6bcd9cf7714d5ed5e6849f4e3949a9c19b4ddea'),
+        'after': ('100644', '4a1346c9de2e5a8d84fe6263738c5bdd75e56fa6'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef'),
     },

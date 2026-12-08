@@ -97,7 +97,7 @@ async function updateBookmarkSearchHistory(taskId,status,rows){
    try{if(!old||knownIds.has(old.bookmarkId)||old.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,old.bookmarkId))return false;
     knownIds.add(old.bookmarkId);return true;}catch{return false;}
   }))return false;
-  if(record.id!==taskId||record.searchTaskId!==taskId)return false;
+  if(record.id!==taskId||record.taskId!==taskId||record.searchTaskId!==taskId)return false;
   const knownById=new Map(knownTargets.map(old=>[old?.bookmarkId,old]));
   if(rows.length!==knownTargets.length||rows.some(row=>{const old=knownById.get(row.id);return !old||old.targetRunId!==row.targetRunId||old.searchMode!==row.searchMode;}))return false;
   const byId=new Map(rows.map(row=>[row.id,row]));
@@ -111,7 +111,8 @@ async function updateBookmarkSearchHistory(taskId,status,rows){
   const updated={...record,status,count,openedCount,completedAt:Number.isSafeInteger(record.completedAt)&&record.completedAt>0?record.completedAt:Date.now(),bookmarkTargets:targets};
   const next=[...current];next[index]=updated;await chrome.storage.local.set({searchHistory:next});
   const verify=await chrome.storage.local.get('searchHistory');
-  if(!Array.isArray(verify.searchHistory)||JSON.stringify(verify.searchHistory)!==JSON.stringify(next))return false;
+  const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
+  if(!Array.isArray(verify.searchHistory)||canonical(verify.searchHistory)!==canonical(next))return false;
   return true;
  });
 }
