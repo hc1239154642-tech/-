@@ -991,6 +991,12 @@ AUTHORIZED = {
         'test_blob': ('100644', 'a726fc479348df059c2722ce86d2085ce297714b'),
     },
 
+    'tests/main-v4-gallery-second-search-session.cjs': {
+        'before': None,
+        'after': ('100644', '4859a76c80c59e517e067a176433ca8f5b50c3e4'),
+        'test': 'tests/main-v4-gallery-second-search-session.cjs',
+        'test_blob': ('100644', '4859a76c80c59e517e067a176433ca8f5b50c3e4'),
+    },
 }
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
         'archive/main-pre-v4-convergence-20261204': OLD,
@@ -1174,6 +1180,7 @@ PINNED_FILES = (
     ('tests/main-v4-selection-render-boundary.cjs', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'),
     ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
     ('tools/main_branch_audit.py', '040bde6858f44f5a18e005489ea786da0336e045'),
+    ('tests/main-v4-gallery-second-search-session.cjs', '4859a76c80c59e517e067a176433ca8f5b50c3e4'),
 )
 
 def verify_pinned_files(candidate, pins):
