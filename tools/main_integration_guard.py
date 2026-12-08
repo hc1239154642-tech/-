@@ -786,9 +786,9 @@ AUTHORIZED = {
     },
     'tests/v4-workspace-integration.cjs': {
         'before': ('100644', '23e2a01bb8e62de052a138be91174c5fb903cd10'),
-        'after': ('100644', '095358738c30df523aca9ff474741ad55b15e80f'),
+        'after': ('100644', '8f8e980b2d293abe2bfa2896dcbdcf916f18b878'),
         'test': 'tests/v4-workspace-integration.cjs',
-        'test_blob': ('100644', '095358738c30df523aca9ff474741ad55b15e80f'),
+        'test_blob': ('100644', '8f8e980b2d293abe2bfa2896dcbdcf916f18b878'),
     },
     'tests/bookmark-browser-hub-dom.py': {
         'before': ('100644', 'ef99635cad0ab92745415ae1f7973d256cd109eb'),
