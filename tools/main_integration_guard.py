@@ -794,7 +794,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '36122383260ad58eb7a85e4c1da781c7f092eba9'),
         'test': 'tests/main-v4-visual-upload-recovery.cjs',
-        'test_blob': ('100644', '67477c8cf03d0494ce9517ce5eaaa80ee7913bcb'),
+        'test_blob': ('100644', '36122383260ad58eb7a85e4c1da781c7f092eba9'),
     },
     'tests/main-v4-upload-evidence.cjs': {
         'before': None,
@@ -1235,6 +1235,18 @@ def self_test():
     pins = dict(PINNED_FILES)
     assert workflow['after'][1] == pins['.github/workflows/main-v4-initial-admission.yml']
     assert workflow['test_blob'][1] == pins[workflow['test']]
+    # Every self-authorized regression file must pin its own exact after-blob;
+    # any regression file also present in supplemental pins must agree there.
+    for path, delta in AUTHORIZED.items():
+        tests = delta.get('tests')
+        if tests is None:
+            tests = [{'path': delta['test'], 'blob': delta['test_blob']}]
+        for item in tests:
+            test_path, test_blob = item['path'], item['blob']
+            if test_path in AUTHORIZED:
+                assert test_blob == AUTHORIZED[test_path]['after'], 'authorized self-test blob mismatch: '+test_path
+            if test_path in pins:
+                assert test_blob[1] == pins[test_path], 'authorized test blob disagrees with supplemental pin: '+test_path
     a = ('100644', 'a'); b = ('100644', 'b')
     assert difference({'a':a}, {'a':a,'extra':b}) == []
     assert difference({'a':a}, {}) == ['a']
