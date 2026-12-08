@@ -58,6 +58,12 @@ RETIRED_PATHS = {
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tests/manual-learning-handoff-ui.cjs': {
+        'before': ('100644', 'fcaa50486e000df953646cda71c74c67d0728209'),
+        'after': ('100644', 'b9a409f7ee4e586cee1e6c5a8bcd1409a960cbf9'),
+        'test': 'tests/manual-learning-handoff-ui.cjs',
+        'test_blob': ('100644', 'b9a409f7ee4e586cee1e6c5a8bcd1409a960cbf9'),
+    },
     'tests/host-bug-round2.cjs': {
         'before': ('100644', '45db65cc993413b30aaa74b5425fe2be98fb3ad0'),
         'after': ('100644', '81eb4227cbcc14a3d202313d510dd4c7a1112d0d'),
