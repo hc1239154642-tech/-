@@ -120,3 +120,15 @@ console.log('PASS 8 reviewed draft identity and V8 preservation contracts');
  A.equal(run({version:5,bindings:[],observations:[],formReplay:{...form,method:'POST',actionUrl:'https://design.example/search'}},fresh).formReplay.method,'POST');
  console.log('PASS recording replacement, legacy schema upgrade and V8 binding review fences');
 }
+
+{
+ const ids=['loadActionSample','actionSampleStage','actionSampleEvent','actionSampleExpected','actionSampleActual','actionSampleFailure','actionSampleVerdict','saveActionSample','reviewActionSamples','actionSampleStatus'];
+ for(const id of ids)A.ok(html.includes('id="'+id+'"'),'sample review control '+id);
+ const start=s.indexOf(' let loadedSample=null;'),end=s.indexOf(" if($('joinActionArchives'))",start);
+ const controls=Object.fromEntries(ids.map(id=>[id,{value:'',textContent:'',children:[],replaceChildren(){this.children=[];},append(o){this.children.push(o);}}]));controls.actionArchiveList={value:'a'};
+ const archive={id:'a',revision:1,trace:{},markerReview:[]};let selected=[['a',1]],writes=0;
+ const fake={actionSampleOptions:()=>({entry:[{eventId:'event-1',document:1,step:1,action:'entry'}]}),saveActionSampleReview:async(_s,_l,id,rev,stage,review)=>{A.equal(id,'a');A.equal(rev,1);A.equal(stage,'entry');A.equal(review.eventId,'event-1');writes++;selected=[['a',2]];return {...archive,revision:2,sampleReviews:[{stage,history:[review]}]};},reviewActionArchiveSamples:()=>({reports:[{site:'https://example.com',sessionCount:2,excludedCount:0,stages:[{stage:'entry',expected:2,independentSamples:2,unresolved:0,readyForHumanReview:true}]}]})};
+ const context=vm.createContext({$:id=>controls[id],document:{createElement:()=>({})},run:async f=>f(),selectedArchives:async()=>[archive],archiveSelection:()=>selected,archiveList:async()=>[],ResourceAdaptive:fake,chrome:{storage:{local:{}}},navigator:{locks:{}},workflowNames:{entry:'入口'}});
+ vm.runInContext(s.slice(start,end),context);
+ (async()=>{controls.actionSampleStage.value='entry';await controls.loadActionSample.onclick();A.equal(controls.actionSampleEvent.value,'event-1');selected=[['a',9]];await A.rejects(controls.saveActionSample.onclick(),/重新读取/);A.equal(writes,0);selected=[['a',1]];controls.actionSampleExpected.value='预期';controls.actionSampleActual.value='实际';controls.actionSampleVerdict.value='expected';await controls.saveActionSample.onclick();A.equal(writes,1);A.match(controls.actionSampleStatus.textContent,/保存并回读/);await controls.reviewActionSamples.onclick();A.match(controls.actionSampleStatus.textContent,/2\/2/);console.log('PASS archived sample review actual UI handlers, stale selection and readback');})().catch(e=>{console.error(e);process.exitCode=1;});
+}

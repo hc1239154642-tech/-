@@ -214,5 +214,30 @@ async function trial(mode='ok',scrolling=false,payload=pack){
  await A.rejects(R.imageWorkflowExecutionFence(storage,site,saved.token,engine,{...uploadRule,revision:2}),/身份不一致/);
  const changed={...pack,notes:{...pack.notes,recovery:'保留人工暂停，不执行副作用恢复'}};await R.saveWorkflowRevision(storage,locks,JSON.stringify(changed),saved.token,site);A.equal(await fence.isCurrent(),false);
  });
+ await t('independent archived learning samples are revision-bound and never authorize execution',async()=>{
+  function sampleTrace(id,at,site='https://design.example',extra={}){
+ const doc='document-1',selector='body > button:nth-of-type(1)',signals={modal:false,busy:false,alert:false};
+ return {version:2,schema:'jingsou-action-recording-1',sessionId:id,site,tabId:7,startedAt:at-10,state:'stopped',deployable:false,liveVerified:false,segments:[{documentId:doc,frameId:0,startedAt:at-10,complete:true,end:'stopped',events:[{eventId:id+':'+doc+':1',documentId:doc,frameId:0,tabId:7,seq:1,at:at-9,kind:'open-trigger',selector,beforeSignals:null,afterSignals:signals,signals,structureSummary:{kind:'open-trigger',selector}}]}],...extra};
+}
+
+  const now=Date.now(),a={id:id(70),at:now,revision:1,trace:sampleTrace(id(71),now)},b={id:id(72),at:now,revision:1,trace:sampleTrace(id(73),now)},key=R.ACTION_ARCHIVE_KEY,store={[key]:[a,b]};let writes=0;
+  const storage={get:async k=>({[k]:structuredClone(store[k])}),set:async v=>{writes++;Object.assign(store,structuredClone(v));}},locks={request:async(_key,fn)=>fn()};
+  const input=row=>({eventId:row.trace.segments[0].events[0].eventId,expectedOutcome:'入口可定位',actualOutcome:'已观察入口',failureReason:'',verdict:'expected'});
+  const before=R.reviewActionArchiveSamples([a,b],now);A.equal(before.reports[0].stages[0].independentSamples,0);
+  await A.rejects(()=>R.saveActionSampleReview(storage,locks,a.id,1,'collect',input(a),()=>now),/证据或修订/);A.equal(writes,0);
+  const aa=await R.saveActionSampleReview(storage,locks,a.id,1,'entry',input(a),()=>now);
+  const bb=await R.saveActionSampleReview(storage,locks,b.id,1,'entry',input(b),()=>now);
+  const report=R.reviewActionArchiveSamples([aa,bb],now);A.equal(report.reports[0].stages[0].independentSamples,2);A.equal(report.reports[0].stages[0].readyForHumanReview,true);A.equal(report.reports[0].readyForHumanReview,false);A.equal(report.deployable,false);A.equal(report.liveVerified,false);
+  const duplicate={...aa,id:id(74)};A.equal(R.reviewActionArchiveSamples([aa,duplicate],now).reports[0].stages[0].independentSamples,0);
+  const other={...bb,trace:{...bb.trace,site:'https://other.example'}};A.ok(R.reviewActionArchiveSamples([aa,other],now).reports.every(r=>!r.stages[0].readyForHumanReview));
+  await A.rejects(()=>R.saveActionSampleReview(storage,locks,a.id,1,'entry',input(a),()=>now),/已变化/);
+  const revised=await R.saveActionSampleReview(storage,locks,a.id,2,'entry',{...input(a),verdict:'unexpected',actualOutcome:'未成功'},()=>now);A.equal(revised.sampleReviews[0].history.length,2);A.equal(revised.sampleReviews[0].history[0].verdict,'expected');A.equal(R.reviewActionArchiveSamples([revised,bb],now).reports[0].stages[0].readyForHumanReview,false);
+  const snapshot=structuredClone(store[key]);await A.rejects(()=>R.saveActionArchive(storage,locks,a.id,sampleTrace(id(75),now),3,()=>now),/不可替换/);A.deepEqual(store[key],snapshot);
+  const kept=await R.saveActionArchive(storage,locks,a.id,a.trace,3,()=>now);A.equal(kept,4);A.equal(store[key].find(r=>r.id===a.id).sampleReviews[0].history.length,2);
+  const incomplete={...a,id:id(76),trace:{...a.trace,state:'recovered'}};A.equal(R.reviewActionArchiveSamples([incomplete],now).reports[0].sessionCount,0);
+  A.equal(R.reviewActionArchiveSamples([{...a,id:id(77),trace:{...a.trace,state:'recording'}}],now).reports[0].sessionCount,0);
+  const forged=structuredClone(aa);forged.sampleReviews[0].history[0].eventId='foreign';A.throws(()=>R.reviewActionArchiveSamples([forged],now),/证据或修订/);
+  A.equal(R.actionArchiveRows([a,b],now).length,2);
+ });
  console.log('TOTAL',n,'PASS; actual workbench handlers and document fences, simulated Chrome');
 })().catch(e=>{console.error(e);process.exitCode=1});

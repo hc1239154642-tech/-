@@ -427,7 +427,41 @@ if($('startActionChain')){
   stoppedContext=null;actionChainResult=next;showChain();
  });
  if($('deleteActionArchive'))$('deleteActionArchive').onclick=()=>run(async()=>{const rows=await selectedArchives();if(rows.length!==1||!confirm('删除选中的本地学习历史？'))return;await ResourceAdaptive.deleteActionArchive(chrome.storage.local,navigator.locks,rows[0].id,rows[0].revision);await archiveList();});
- if($('joinActionArchives'))$('joinActionArchives').onclick=()=>run(async()=>{assertManualCandidateAutomationAllowed('合并跨站历史动作归档');const rows=await selectedArchives();if(!confirm('按列表顺序组合历史观察（跨站/跨标签仅人工关联，不能证明跳转或执行）？'))return;const bundle=ResourceAdaptive.joinActionArchives(rows);renderActionChainReview(null);$('actionChainStatus').textContent=JSON.stringify(bundle,null,2);const blob=new Blob([JSON.stringify(bundle,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=JingSouExportNames.filename('多范围学习历史候选',chrome.runtime.getManifest().version);a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);});
+ // Use the existing archive, revision and storage lock. A review never edits the replay rule.
+ let loadedSample=null;
+ const sampleStatus=text=>{if($('actionSampleStatus'))$('actionSampleStatus').textContent=text;};
+ const showSampleStage=()=>{
+  const row=loadedSample,stage=$('actionSampleStage').value,event=$('actionSampleEvent');
+  event.replaceChildren();
+  if(!row)return;
+  const options=ResourceAdaptive.actionSampleOptions(row.trace,row.markerReview||[])[stage]||[];
+  for(const item of options){const option=document.createElement('option');option.value=item.eventId;option.textContent='文档'+item.document+' · 步骤'+item.step+' · '+item.action;event.append(option);}
+  const history=row.sampleReviews?.find(r=>r.stage===stage)?.history||[],last=history.at(-1);
+  if(last)event.value=last.eventId;else if(options.length)event.value=options[0].eventId;
+  for(const [key,id] of [['expectedOutcome','actionSampleExpected'],['actualOutcome','actionSampleActual'],['failureReason','actionSampleFailure']])$(id).value=last?.[key]||'';
+  $('actionSampleVerdict').value=last?.verdict||'uncertain';
+  sampleStatus(options.length?'当前阶段修订 '+history.length+'/10；仅人工观察，不授权执行。':'当前阶段缺少完整录制事件，不能标为独立样本。');
+ };
+ const loadSample=async()=>{
+  const rows=await selectedArchives();
+  if(rows.length!==1)throw Error('请选择一份学习历史');
+  loadedSample=rows[0];showSampleStage();
+ };
+ if($('loadActionSample'))$('loadActionSample').onclick=()=>run(loadSample);
+ if($('actionSampleStage'))$('actionSampleStage').onchange=()=>{if(loadedSample)showSampleStage();};
+ if($('saveActionSample'))$('saveActionSample').onclick=()=>run(async()=>{
+  const row=loadedSample,stage=$('actionSampleStage').value;
+  if(!row||JSON.stringify(archiveSelection())!==JSON.stringify([[row.id,row.revision]]))throw Error('请选择并重新读取当前样本');
+  const review={eventId:$('actionSampleEvent').value,expectedOutcome:$('actionSampleExpected').value.trim(),actualOutcome:$('actionSampleActual').value.trim(),failureReason:$('actionSampleFailure').value.trim(),verdict:$('actionSampleVerdict').value};
+  const saved=await ResourceAdaptive.saveActionSampleReview(chrome.storage.local,navigator.locks,row.id,row.revision,stage,review);
+  await archiveList();$('actionArchiveList').value=saved.id;loadedSample=saved;showSampleStage();
+  sampleStatus('人工样本已保存并回读；修订历史保留，未认证或部署。');
+ });
+ if($('reviewActionSamples'))$('reviewActionSamples').onclick=()=>run(async()=>{
+  const rows=await selectedArchives(),report=ResourceAdaptive.reviewActionArchiveSamples(rows);
+  sampleStatus(report.reports.map(site=>site.site+' · 独立会话 '+site.sessionCount+' · 排除 '+site.excludedCount+'\n'+site.stages.map(s=>(workflowNames[s.stage]||s.stage)+'：'+s.expected+'/'+s.independentSamples+' 符合预期，未决 '+s.unresolved+(s.readyForHumanReview?'（候选齐备）':'（待补）')).join('\n')).join('\n\n')+'\n仅供人工复核；不表示已完成正式试运行。');
+ });
+ if($('joinActionArchives'))$('joinActionArchives').onclick=()=>run(async()=>{assertManualCandidateAutomationAllowed('合并跨站历史动作归档');const rows=await selectedArchives();if(!confirm('按列表顺序组合历史观察（跨站/跨标签仅人工关联，不能证明跳转或执行）？'))return;const bundle={...ResourceAdaptive.joinActionArchives(rows),independentSampleReview:ResourceAdaptive.reviewActionArchiveSamples(rows)};renderActionChainReview(null);$('actionChainStatus').textContent=JSON.stringify(bundle,null,2);const blob=new Blob([JSON.stringify(bundle,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=JingSouExportNames.filename('多范围学习历史候选',chrome.runtime.getManifest().version);a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);});
 
  $('useActionChainDraft').onclick=()=>run(async()=>{assertManualCandidateAutomationAllowed('将观察结果转成自动上传草稿');const candidate=actionChainResult?.inferred?.uploadDraft;if(!(candidate?.ready||candidate?.editable)||target?.origin!==actionChainResult.trace.site)throw Error('需同源、无缺口的单文档上传候选');if(!confirm('将候选上传控件和操作序列填入现有草稿？展开后的控件仍须人工检查，null 字段必须手动填写后才能校验；不会上传、注册或执行。'))return;$('uploadSelector').value=candidate.selector;$('uploadFlow').value=JSON.stringify(candidate.plan,null,2);uploadObservation=null;uploadTrials.length=0;say('候选已填入现有上传草稿；请填写所有 null 值、核对控件和结果规则，再执行原有双样本试运行。');});
  $('useActionChainCollection').onclick=()=>run(async()=>{assertManualCandidateAutomationAllowed('将观察结果转成自动采集草稿');const candidates=actionChainResult?.inferred?.collectionDrafts;if(candidates?.length!==1||target?.origin!==actionChainResult.trace.site)throw Error('需同源、唯一且完整的采集候选');if(!confirm('将结构采集候选填入现有草稿？请在正确结果页重新核验，未部署正式规则。'))return;const candidate=ResourceCollector.validateSelectors(ResourceCollector.rule(candidates[0].rule),document);invalidate();uploadTrials.length=0;originalRule=candidate;for(const f of fields)$(f).value=candidate[f]||'';say('已引用采集草稿；请主动执行现有只读采样与双样本核验。');});
