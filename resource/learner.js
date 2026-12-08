@@ -215,6 +215,7 @@ function showWorkflow(review){
  $('workflowStatus').textContent=review.stages.map(x=>workflowNames[x.id]+'：'+({'observed':'机器已观察','candidate':'推断候选','pending':'缺少证据','manual-review':'待人工核验','pause-manual-review':'暂停、人工核对'}[x.state]||x.state)+'；人工判定：'+workflowVerdictLabel(x)).join('\n')+'\n'+(review.imageExecutionCandidate?'可绑定当前已验证的图片上传执行器（V8）；正式运行仍逐次核验规则身份和页面状态。':review.projection?(review.pack.formReplay?('可进入原生 '+(review.pack.formReplay.method||'GET')+' 表单试运行；须双样本核验后正式部署。'):'可进入正式 GET＋采集子流程核验；其余步骤未自动执行。'):review.reasons.join('；'))+'\n结构化控件引用：'+(review.pack.bindings?.length||0)+'；仅供复核，不自动点击。\n人工操作前后观察：'+review.observations.length+'；人工观察≠认证。';
  const steps=ResourceAdaptive.workflowEdgeReview(review),labels={expected:'人工符合预期',unexpected:'异常／失败',uncertain:'尚未确认',unobserved:'待观察','needs-controls':'待补控件／有效节点'},transitions={'manual-navigation':'手动导航','spa-state-observed':'页面状态变化','search-submit-observed':'提交搜索','pagination-observed':'分页','detail-opened':'打开详情','upload-result-observed':'上传后结果','category-opened':'进入分类'};
  $('workflowStatus').textContent+='\n逐边观察（仅人工证据）：'+(steps.length?'\n'+steps.map(e=>e.step+'. '+(transitions[e.transition]||e.transition)+'：'+labels[e.state]+(e.signals?.modalOpened?' · 弹窗出现':'')+(e.signals?.modalClosed?' · 弹窗关闭':'')+(e.signals?.busyAppeared?' · 忙碌出现':'')+(e.signals?.busyCleared?' · 忙碌消退':'')+(e.signals?.alertPresent?' · 有警示':'')).join('\n'):'尚无后续节点');
+ if(review.legacyReview){const old=review.legacyReview; $('workflowStatus').textContent+='\n旧版 V6 资料（只读）：'+old.sessions.length+' 份动作会话，'+old.annotations.length+' 份人工样本。原始文件或历史修订保留；不会继承审核结论或独立样本身份。'+old.annotations.map(a=>'\n'+(workflowNames[a.step]||a.step)+' · r'+a.revision+' · '+a.verdict+'；预期：'+a.expectedOutcome+'；实际：'+a.actualOutcome+(a.failureReason?'；失败原因：'+a.failureReason:'')).join('');}
  renderWorkflowStageControls(review);
 }
 function currentWorkflow(){const r=ResourceAdaptive.parseWorkflow($('workflowJson').value);if(!target||r.pack.site!==target.origin)throw Error('草稿来源与绑定网站不一致');if(r.pack.rule)ResourceCollector.validateSelectors(r.pack.rule,document);return r;}
@@ -519,13 +520,13 @@ if($('importWorkflowDraft'))$('importWorkflowDraft').onchange=()=>{
   if(workflowBefore)throw Error('请先完成或取消待配对观察');
   const bound=target,editor=$('workflowJson'),prior=editor.value,A=ResourceAdaptive;
   if(file.size>A.WORKFLOW_LIMIT)throw Error('行为链规则包超限');
-  const review=A.parseWorkflow(await file.text());
+  const review=A.parseWorkflowForReview(await file.text());
   const {site,mode,rule}=review.pack;
   if(site!==bound.origin)throw Error('规则来源与当前绑定网站不一致');
   if(rule)ResourceCollector.validateSelectors(rule,document);
   const {heads}=await A.workflowHistory(chrome.storage.local,site);
   if(target!==bound||editor.value!==prior||workflowBefore)throw Error('工作台目标或草稿已变化，请重新选择文件');
-  if(prior.trim()&&!confirm('用导入文件替换编辑区里的草稿？已保存的修订会保留。'))return;
+  if((prior.trim()||review.legacyReview)&&!confirm(review.legacyReview?'旧版资料只作人工复核，原文件保留；载入待审草稿并重新确认八步？':'用导入文件替换编辑区里的草稿？已保存的修订会保留。'))return;
   editor.value=JSON.stringify(review.pack,null,2);
   workflowBase={site,mode,token:heads[mode]};
   if($('workflowProbeStatus'))$('workflowProbeStatus').textContent='';
@@ -547,7 +548,7 @@ if($('refreshWorkflowHistory'))$('refreshWorkflowHistory').onclick=()=>run(refre
 if($('loadWorkflowRevision'))$('loadWorkflowRevision').onclick=()=>run(async()=>{
  assertManualCandidateAutomationAllowed('加载自动工作流修订');
  if(!target)throw Error('请先绑定网站');const site=target.origin,selected=$('workflowHistory').value,data=await ResourceAdaptive.workflowHistory(chrome.storage.local,site),row=data.rows.find(x=>String(x.rev)===selected);if(!row||target?.origin!==site)throw Error('请选择本站修订');if(!confirm('读取 r'+row.rev+' 到 JSON 编辑区？不会恢复网页、上传或执行状态。旧版本须另存为新修订。'))return;
- const review=ResourceAdaptive.workflowDraft(row.pack);if(review.pack.rule)ResourceCollector.validateSelectors(review.pack.rule,document);workflowBefore=null;workflowBase={site,mode:row.pack.mode,token:data.heads[row.pack.mode]};$('workflowJson').value=JSON.stringify(review.pack,null,2);showWorkflow(review);$('workflowRevisionStatus').textContent='已读取 r'+row.rev+'，当前版本基准 r'+data.heads[row.pack.mode].rev+'；仅恢复 JSON 草稿。';say('已读取持久草稿；必须重新核验真实页面。');
+ const review=ResourceAdaptive.parseWorkflowForReview(JSON.stringify(row.pack));if(review.pack.rule)ResourceCollector.validateSelectors(review.pack.rule,document);workflowBefore=null;workflowBase={site,mode:row.pack.mode,token:data.heads[row.pack.mode]};$('workflowJson').value=JSON.stringify(review.pack,null,2);showWorkflow(review);$('workflowRevisionStatus').textContent='已读取 r'+row.rev+'，当前版本基准 r'+data.heads[row.pack.mode].rev+'；仅恢复 JSON 草稿。';say('已读取持久草稿；必须重新核验真实页面。');
 });
 if($('saveWorkflowRevision'))$('saveWorkflowRevision').onclick=()=>run(async()=>{
  assertManualCandidateAutomationAllowed('保存自动工作流修订');

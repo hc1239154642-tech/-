@@ -128,6 +128,79 @@ function workflowStageVerdicts(raw,evidenceOptions){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).sort().join(',')!==[...WORKFLOW_STAGES].sort().join(','))throw Error('八步人工判定结构无效');
  return Object.fromEntries(WORKFLOW_STAGES.map(stage=>{const v=raw[stage];if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).sort().join(',')!=='node,reason,verdict'||!STAGE_VERDICTS.includes(v.verdict)||v.node!==null&&typeof v.node!=='string'||typeof v.reason!=='string'||v.reason.length>240||/[\x00-\x08\x0b-\x1f\x7f]/.test(v.reason))throw Error('八步人工判定字段无效：'+stage);const ids=new Set(evidenceOptions.get(stage).map(x=>x.id));if(v.verdict==='confirmed'&&(!v.node||!ids.has(v.node))||v.node!==null&&!ids.has(v.node)||v.verdict==='not-applicable'&&(v.node!==null||!v.reason.trim()))throw Error('八步人工判定缺少匹配证据或不适用理由：'+stage);return [stage,{verdict:v.verdict,node:v.node,reason:v.reason}];}));
 }
+// The historical V6 schema used this same journal key before stageVerdicts existed.
+// Preserve its original record and expose a new, unapproved review draft only.
+const LEGACY_WORKFLOW_SESSION_ID=/^[a-f0-9-]{36}$/i;
+function legacyWorkflowSessions(raw,site,now=Date.now()){
+ if(!Array.isArray(raw)||raw.length>32)throw Error('八步学习会话引用数量超限');
+ const seen=new Set();
+ return raw.map(row=>{
+  if(!row||Object.keys(row).sort().join(',')!=='at,documentCount,eventCount,recordMode,sessionId,site,state,traceSignature'||
+   !LEGACY_WORKFLOW_SESSION_ID.test(row.sessionId)||seen.has(row.sessionId)||row.site!==site||
+   !['single-document','same-site-multi-document'].includes(row.recordMode)||
+   !['stopped','expired','limit','context-changed','scope-ended','document-revisited','observation-interrupted','tab-closed','permission-changed','recovered'].includes(row.state)||
+   !Number.isSafeInteger(row.documentCount)||row.documentCount<1||row.documentCount>8||
+   !Number.isSafeInteger(row.eventCount)||row.eventCount<1||row.eventCount>64||
+   !Number.isSafeInteger(row.at)||row.at<0||row.at>now||
+   typeof row.traceSignature!=='string'||row.traceSignature.length<8||row.traceSignature.length>256)throw Error('八步学习会话引用无效');
+  if(row.recordMode==='single-document'&&row.documentCount!==1)throw Error('单文档会话包含多个文档');
+  seen.add(row.sessionId);return {...row};
+ });
+}
+function legacyWorkflowAnnotations(raw,path,sessions,now=Date.now()){
+ if(!Array.isArray(raw)||raw.length>32)throw Error('八步人工标注数量超限');
+ const nodes=new Set(path.map(n=>n.id)),sessionMap=new Map(sessions.map(s=>[s.sessionId,s])),samples=new Set(),pairs=new Set(),count=new Map();
+ const clean=(v,required=false)=>typeof v==='string'&&v.length<=512&&!/[\x00-\x08\x0b-\x1f\x7f]/.test(v)&&(!required||!!v.trim());
+ return raw.map(row=>{
+  if(!row||Object.keys(row).sort().join(',')!=='actualOutcome,at,expectedOutcome,failureReason,history,nodeIds,recordMode,revision,sampleId,sessionId,step,verdict'||
+   !WORKFLOW_STAGES.includes(row.step)||!LEGACY_WORKFLOW_SESSION_ID.test(row.sampleId)||samples.has(row.sampleId)||
+   !LEGACY_WORKFLOW_SESSION_ID.test(row.sessionId)||!sessionMap.has(row.sessionId)||sessionMap.get(row.sessionId).recordMode!==row.recordMode||
+   !['single-document','same-site-multi-document'].includes(row.recordMode)||
+   !Array.isArray(row.nodeIds)||!row.nodeIds.length||row.nodeIds.length>8||new Set(row.nodeIds).size!==row.nodeIds.length||row.nodeIds.some(id=>!nodes.has(id))||
+   !clean(row.expectedOutcome,true)||!clean(row.actualOutcome,true)||!clean(row.failureReason)||
+   !['expected','unexpected','uncertain'].includes(row.verdict)||
+   !Number.isSafeInteger(row.at)||row.at<0||row.at>now||
+   !Number.isSafeInteger(row.revision)||row.revision<1||row.revision>10||!Array.isArray(row.history)||row.history.length!==row.revision)throw Error('八步人工标注记录无效');
+  const pair=row.step+'|'+row.sessionId;if(pairs.has(pair))throw Error('同一动作会话不能伪装成该步骤的第二个独立样本');
+  pairs.add(pair);samples.add(row.sampleId);count.set(row.step,(count.get(row.step)||0)+1);if(count.get(row.step)>4)throw Error('单个步骤最多保留4份样本');
+  for(let i=0;i<row.history.length;i++){
+   const h=row.history[i];
+   if(!h||Object.keys(h).sort().join(',')!=='actualOutcome,at,expectedOutcome,failureReason,revision,verdict'||
+    h.revision!==i+1||!Number.isSafeInteger(h.at)||h.at<0||h.at>now||
+    !clean(h.expectedOutcome,true)||!clean(h.actualOutcome,true)||!clean(h.failureReason)||
+    !['expected','unexpected','uncertain'].includes(h.verdict))throw Error('人工标注修订历史无效');
+  }
+  const last=row.history[row.history.length-1];
+  if(last.revision!==row.revision||last.at!==row.at||last.expectedOutcome!==row.expectedOutcome||
+    last.actualOutcome!==row.actualOutcome||last.failureReason!==row.failureReason||last.verdict!==row.verdict)throw Error('人工标注当前版本与修订历史不一致');
+  return {...row,nodeIds:[...row.nodeIds],history:row.history.map(x=>({...x}))};
+ });
+}
+function legacyWorkflowEvidence(raw,now=Date.now()){
+ if(raw?.version!==6||!Object.hasOwn(raw,'actionSessions')&&!Object.hasOwn(raw,'annotations'))return null;
+ if(new TextEncoder().encode(JSON.stringify(raw)).length>WORKFLOW_LIMIT)throw Error('行为链规则包超限');
+ if(!raw||Object.keys(raw).sort().join(',')!=='actionSessions,annotations,bindings,evidence,formReplay,format,mode,notes,observations,previousRule,rule,site,template,terminal,version'||raw.format!==WORKFLOW_FORMAT||!['keyword','image'].includes(raw.mode))throw Error('旧版行为链格式无效');
+ const C=root.ResourceCollector||require('./collector.js'),evidence=C.readPageChainEvidence(JSON.stringify(raw.evidence),now),site=origin(raw.site);
+ if(site!==raw.site||site!==evidence.origin)throw Error('旧版行为链与观察来源不一致');
+ const path=workflowPath(evidence,raw.terminal),sessions=legacyWorkflowSessions(raw.actionSessions,site,now),annotations=legacyWorkflowAnnotations(raw.annotations,path,sessions,now);
+ const {actionSessions,annotations:oldAnnotations,formReplay,...base}=raw;
+ let form=formReplay;
+ if(form!==null){
+  if(raw.mode!=='keyword'||!form||typeof form!=='object'||Array.isArray(form))throw Error('旧版表单入口无效');
+  const keys=form.method==='POST'?['actionUrl','entryUrl','method','node']:['entryUrl','node'];if(Object.hasOwn(form,'disclosure'))keys.push('disclosure');
+  if(Object.keys(form).sort().join(',')!==keys.sort().join(','))throw Error('旧版表单入口无效');
+  if(!Object.hasOwn(form,'method'))form={...form,method:'GET',actionUrl:new URL(String(raw.template).replace('{query}','JINGSOU_WORKFLOW_QUERY')).href};
+ }
+ const draft=raw.mode==='image'?workflowDraft({...base,version:3},now):workflowDraft({...base,version:6,formReplay:form,stageVerdicts:Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,{verdict:'missing',node:null,reason:'旧版样本仅供复核，须重新确认'}]))},now);
+ if(draft.projection||draft.imageExecutionCandidate)throw Error('旧版资料不得继承执行许可');
+ // No legacy summary can be promoted into a full V7/V8 action trace or sample binding.
+ return {original:structuredClone(raw),draft,legacyReview:{sessions,annotations,deployable:false,liveVerified:false}};
+}
+function parseWorkflowForReview(text,now=Date.now()){
+ if(typeof text!=='string'||new TextEncoder().encode(text).length>WORKFLOW_LIMIT)throw Error('行为链规则包超限');
+ const raw=JSON.parse(text),legacy=legacyWorkflowEvidence(raw,now);
+ return legacy?{...legacy.draft,legacyReview:legacy.legacyReview}:workflowDraft(raw,now);
+}
 function workflowDraft(raw,now=Date.now()){
  const C=root.ResourceCollector||require('./collector.js'),B=raw&&raw.template!==null?(root.JingSouBookmarks||require('../bookmark-import.js')):null,H=raw&&raw.template!==null?(root.ResourceHub||require('./core.js')):null;
  const expectedKeys=raw?.version>=8?'actionMarkers,actionTrace,bindings,evidence,formReplay,format,mode,notes,observations,previousRule,rule,site,stageVerdicts,template,terminal,uploadRuleRef,version':raw?.version>=7?'actionMarkers,actionTrace,bindings,evidence,formReplay,format,mode,notes,observations,previousRule,rule,site,stageVerdicts,template,terminal,version':raw?.version>=6?'bindings,evidence,formReplay,format,mode,notes,observations,previousRule,rule,site,stageVerdicts,template,terminal,version':raw?.version>=4?'bindings,evidence,formReplay,format,mode,notes,observations,previousRule,rule,site,template,terminal,version':raw?.version===3?'bindings,evidence,format,mode,notes,observations,previousRule,rule,site,template,terminal,version':raw?.version===2?'bindings,evidence,format,mode,notes,previousRule,rule,site,template,terminal,version':'evidence,format,mode,notes,previousRule,rule,site,template,terminal,version';
@@ -187,7 +260,7 @@ function workflowDraft(raw,now=Date.now()){
  // V4 GET / V5 POST are explicit candidates, not imported approvals.
  // POST permits only the keyword. GET may include one reviewed numeric page field.
  let formReplay=null;
- if(raw.version>=4&&raw.mode==='keyword'&&(raw.version<7||raw.formReplay!==null)){
+ if(raw.version>=4&&raw.mode==='keyword'&&(raw.version<6||raw.formReplay!==null)){
   const f=raw.formReplay,contractKeys=raw.version>=5?['actionUrl','entryUrl','method','node']:['entryUrl','node'];if(f&&Object.hasOwn(f,'disclosure'))contractKeys.push('disclosure');if(!f||Object.keys(f).sort().join(',')!==contractKeys.sort().join(',')||raw.mode!=='keyword'||!template||submit<1||f.node!==path[submit-1].id)throw Error('V4 表单入口必须对应已观察的关键词提交前节点');
   const u=new URL(f.entryUrl),dest=new URL(template.replace('{query}','JINGSOU_WORKFLOW_QUERY'));
   const safePath=x=>!/(?:^|\/)(?:login|logout|signin|signup|register|account|checkout|payment|delete|upload|subscribe)(?:\/|$)/i.test(decodeURIComponent(x.pathname));
@@ -687,7 +760,9 @@ function workflowJournal(raw,now=Date.now()){
  if(!raw||raw.version!==1||!Array.isArray(raw.entries)||raw.entries.length>WORKFLOW_JOURNAL_MAX||new TextEncoder().encode(JSON.stringify(raw)).length>WORKFLOW_JOURNAL_BYTES)throw Error('行为链修订库损坏或超限');
  const heads=new Map(),entries=[];for(const e of raw.entries){
   if(!e||!['at,pack,parent,rev','at,pack,parent,rev,sampleBinding'].includes(Object.keys(e).sort().join(','))||e.rev!==entries.length+1||!Number.isSafeInteger(e.at)||e.at<0||e.at>now)throw Error('行为链修订记录无效');
-  const review=parseWorkflow(JSON.stringify(e.pack),e.at),pack=review.pack,key=signature([pack.site,pack.mode]),previous=heads.get(key),sampleBinding=Object.hasOwn(e,'sampleBinding')?workflowSampleBinding(e.sampleBinding,review,e.at):undefined;
+  const legacy=legacyWorkflowEvidence(e.pack,e.at),review=legacy?legacy.draft:parseWorkflow(JSON.stringify(e.pack),e.at),pack=legacy?legacy.original:review.pack,key=signature([pack.site,pack.mode]),previous=heads.get(key);
+  if(legacy&&Object.hasOwn(e,'sampleBinding'))throw Error('旧版行为链不得绑定现行执行样本');
+  const sampleBinding=Object.hasOwn(e,'sampleBinding')?workflowSampleBinding(e.sampleBinding,review,e.at):undefined;
   if(e.parent!==(previous?.rev||null)||previous&&e.at<previous.at||signature(pack)!==signature(e.pack)||previous&&signature(previous.pack)===signature(pack)&&signature(previous.sampleBinding)===signature(sampleBinding))throw Error('行为链修订前序或内容无效');
   const row={rev:e.rev,parent:e.parent,at:e.at,pack,...(sampleBinding?{sampleBinding}:{})};entries.push(row);heads.set(key,row);
  }
@@ -867,5 +942,5 @@ async function withWorkflowTrialCheckpoint(storage,locks,{text,plan,source,scrol
 async function acknowledgeWorkflowTrial(storage,locks,expected,clock=Date.now,key=WORKFLOW_TRIAL_KEY){
  return locks.request(key,{ifAvailable:true},async held=>{if(!held)throw Error('试运行仍占用执行锁');const row=await readWorkflowTrialCheckpoint(storage,key);if(!row||!['running','failed'].includes(row.state)||signature(row)!==signature(expected))throw Error('待核对检查点已变化，请刷新');const next=workflowTrialCheckpoint({...row,state:'acknowledged',at:clock()});await storage.set({[key]:next});if(signature(await readWorkflowTrialCheckpoint(storage,key))!==signature(next))throw Error('人工核对写入未确认');return next;});
 }
-const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,WORKFLOW_JOURNAL_KEY,WORKFLOW_JOURNAL_MAX,WORKFLOW_JOURNAL_BYTES,workflowJournal,workflowHistory,workflowSampleReview,workflowExecutionFence,imageWorkflowExecutionFence,saveWorkflowRevision,WORKFLOW_TRIAL_KEY,formalWorkflowCheckpointKey,workflowTrialCheckpoint,readWorkflowTrialCheckpoint,withWorkflowTrialCheckpoint,acknowledgeWorkflowTrial,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowEdgeReview,inferWorkflowSequence,createActionChain,inferActionChain,ACTION_ARCHIVE_KEY,validateActionSnapshot,validateActionMarkers,validateActionSourceReference,actionArchiveRows,saveActionArchive,deleteActionArchive,restoreActionArchive,joinActionArchives,actionSampleOptions,saveActionSampleReview,reviewActionArchiveSamples,actionEvidenceReview,updateWorkflowObservation,reviseWorkflowObservationVerdict,workflowPreflightPlan,workflowDraft,workflowExecutionPlan,requireWorkflowExecutionPlan,parseWorkflow,workflowProjection,samplePageUrls,workflowTrialPlan,workflowFormAction,formalWorkflowMarker,formalWorkflowForm,formalWorkflowExport,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
+const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,WORKFLOW_JOURNAL_KEY,WORKFLOW_JOURNAL_MAX,WORKFLOW_JOURNAL_BYTES,workflowJournal,workflowHistory,workflowSampleReview,workflowExecutionFence,imageWorkflowExecutionFence,saveWorkflowRevision,WORKFLOW_TRIAL_KEY,formalWorkflowCheckpointKey,workflowTrialCheckpoint,readWorkflowTrialCheckpoint,withWorkflowTrialCheckpoint,acknowledgeWorkflowTrial,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowEdgeReview,inferWorkflowSequence,createActionChain,inferActionChain,ACTION_ARCHIVE_KEY,validateActionSnapshot,validateActionMarkers,validateActionSourceReference,actionArchiveRows,saveActionArchive,deleteActionArchive,restoreActionArchive,joinActionArchives,actionSampleOptions,saveActionSampleReview,reviewActionArchiveSamples,actionEvidenceReview,updateWorkflowObservation,reviseWorkflowObservationVerdict,workflowPreflightPlan,workflowDraft,workflowExecutionPlan,requireWorkflowExecutionPlan,parseWorkflow,parseWorkflowForReview,workflowProjection,samplePageUrls,workflowTrialPlan,workflowFormAction,formalWorkflowMarker,formalWorkflowForm,formalWorkflowExport,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
 })(globalThis);
