@@ -1321,7 +1321,7 @@ function render() {
     const urls = `${image.url || ""} ${image.originalUrl || ""} ${image.sourcePage || ""}`.toLowerCase();
     if (urlFilter && !urls.includes(urlFilter)) return false;
     if (keyword && !$("#visualRanking").checked && !JingSouPageTextIndex.score(image,keyword,{requireAll:$("#keywordAllTerms").checked}).matched) return false;
-    const bytes = Number(image.originalBytes || image.bytes) || 0;
+    const bytes = JingSouGalleryQuality.effectiveBytes(image);
     if ((minBytes > 0 || maxBytes < Infinity) && (!bytes || bytes < minBytes || bytes > maxBytes)) return false;
     // "高清大图" is a strict verified-only view. Unknown candidates and
     // small displayed thumbnails remain in "全部" until original bytes and
@@ -1365,10 +1365,7 @@ function render() {
   if (sort !== "default" && sort !== "evidence") {
     const factor = sort.endsWith("desc") ? -1 : 1;
     const metric = sort.startsWith("bytes")
-      ? (image) => {
-          const valid=value=>{const n=Number(value);return Number.isSafeInteger(n)&&n>0?n:0;};
-          return valid(image.originalBytes)||valid(image.bytes);
-        }
+      ? (image) => JingSouGalleryQuality.effectiveBytes(image)
       : (image) => {
           const d=JingSouGalleryQuality.effectiveDimensions(image);
           return d.width*d.height;
@@ -1757,7 +1754,7 @@ function makeCard(image, index, fetchIndex=index) {
   if(image._nearPreview){const hint=document.createElement("span");hint.className="same-source-badge";hint.textContent="近似预览候选 "+image._nearPreview.count+" 张";hint.title="粗粒度颜色与边缘相近，需人工比较；不证明相同原图";info.append(hint);}
   if(image._fusionEvidence){const hint=document.createElement("span");hint.className="same-source-badge";hint.textContent=JingSouFusionV3.label(image._fusionEvidence);info.append(hint);}
   const fileInfo = document.createElement("span");
-  const knownBytes = Number(image.originalBytes || image.bytes);
+  const knownBytes = JingSouGalleryQuality.effectiveBytes(image);
   fileInfo.textContent = knownBytes > 0 ? `大小：${(knownBytes / 1048576).toFixed(2)} MB` : "大小：未知";
   fileInfo.title = "文件" + fileInfo.textContent;
   const dimensions = document.createElement("div");

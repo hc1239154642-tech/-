@@ -92,7 +92,7 @@ function bindGroupSettingsTransfer(){
      const current=await chrome.storage.local.get(keys);
      if(pendingGroupSettings!==approvedImport)throw Error("待导入文件已变化或取消，请重新确认");
      const next=JingSouGroupTransfer.mergeSettings(current,approvedImport,{replace,reverseBuiltinIds:ENGINE_CATALOG.filter(e=>e.category==="reverse").map(e=>e.id),preserveBuiltinIds:builtinManagementCatalog().filter(e=>e.registryStatus==="pending-review").map(e=>e.id)});
-     await chrome.storage.local.set({...next,lastGroupImportSnapshot:{at:Date.now(),data:current}});
+     await JingSouGroupTransfer.commitLocalImport(chrome.storage.local,current,next,()=>pendingGroupSettings===approvedImport);
      customEngines=next.customEngines;keywordGroups=next.keywordGroups;
      keywordBuiltinGroups=next.keywordBuiltinGroups;
      if(approvedImport.includesReverse)reverseEngineOrder=next.reverseEngineOrder||[];

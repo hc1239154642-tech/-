@@ -240,5 +240,27 @@ function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[],pres
  if(backupByteLength({schema:SCHEMA,createdAt:new Date().toISOString(),data:{...result,includesReverse:true}})>MAX_FILE_BYTES)throw Error("MERGED_BACKUP_FILE_LIMIT");
  return result;
 }
-return {SCHEMA,LEGACY_SCHEMA,MAX_FILE_BYTES,backupByteLength,normalize,exportSettings,mergeSettings};
+// Local imports retain a verified rollback snapshot without triggering a download.
+// The caller holds the shared configuration lock throughout this transaction.
+async function commitLocalImport(storage,current,next,stillApproved=()=>true,clock=Date.now){
+ const keys=['keywordGroups','keywordBuiltinGroups','customEngines','enabled','reverseEngineOrder','hiddenEngineKeys'];
+ const backupKey='lastGroupImportSnapshot';
+ const canonical=value=>Array.isArray(value)?value.map(canonical):plain(value)?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
+ const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+ const pick=(value,fields)=>Object.fromEntries(fields.filter(k=>Object.hasOwn(value,k)).map(k=>[k,value[k]]));
+ if(!storage?.get||!storage?.set||!plain(current)||!plain(next)||Object.keys(next).some(k=>!keys.includes(k)))throw Error('GROUP_IMPORT_CONTEXT_INVALID');
+ const before=structuredClone(pick(current,keys)),changes=structuredClone(next),at=clock();
+ if(!Number.isSafeInteger(at)||at<0)throw Error('GROUP_IMPORT_CONTEXT_INVALID');
+ const backup={at,data:before};
+ if(!stillApproved()||!same(pick(await storage.get(keys),keys),before)||!stillApproved())throw Error('GROUP_IMPORT_CONTEXT_CHANGED');
+ await storage.set({[backupKey]:backup});
+ const saved=await storage.get([...keys,backupKey]);
+ if(!same(saved[backupKey],backup))throw Error('GROUP_IMPORT_BACKUP_NOT_CONFIRMED');
+ if(!stillApproved()||!same(pick(saved,keys),before))throw Error('GROUP_IMPORT_CONTEXT_CHANGED');
+ await storage.set(changes);
+ const read=await storage.get([...keys,backupKey]);
+ if(!same(pick(read,keys),{...before,...changes})||!same(read[backupKey],backup))throw Error('GROUP_IMPORT_READBACK_NOT_CONFIRMED');
+ return changes;
+}
+return {SCHEMA,LEGACY_SCHEMA,MAX_FILE_BYTES,backupByteLength,normalize,exportSettings,mergeSettings,commitLocalImport};
 });

@@ -2216,6 +2216,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "8bfda5d0ac882be0cc79d6e18cf97fa2b5b80ac1",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/8bfda5d0.cjs",
+          "adapted_test_sha256": "6d8f20efadfd5ca979ce90e86f425985b1a3d009e0ed52fd0f285b1b4b69eed0",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2232,6 +2253,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "f014edcd69e0974d1e320752b899251e48dc6baf",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/f014edcd.cjs",
+          "adapted_test_sha256": "23cad3f5f00cb90e27819eb9472a2c8026e0f9c7d4f4386de7004e6a432ebc8a",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2248,6 +2290,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "0ca7957d69577da7cbdff5adaf2490846f257a65",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/0ca7957d.cjs",
+          "adapted_test_sha256": "65602f07912530591e1dd0bd8e8167f0b0e96f42649083a1769f9e761a85f517",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2264,6 +2327,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "53e94a2076b9b853023e2e6792baf0bb0988623c",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/53e94a20.cjs",
+          "adapted_test_sha256": "823cd84d345f16aafa6cd63c1d2efee655666c282c4b6f7ba7b4cd7c3c705f60",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2280,6 +2364,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "94c05b7e85927417ad7f5f9fa200e603968dd954",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/94c05b7e.cjs",
+          "adapted_test_sha256": "0ae459c3beaa736cc1a4e48c9f88e71e5e02106c6680525810b60c8f27f80db1",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2296,6 +2401,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "d4a0344e6eb88bde34f7c916b2570eb3db9fa321",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/d4a0344e.cjs",
+          "adapted_test_sha256": "db9b18dc61fffce53ee2d08c22877e4fbb626e226767ab53a33a731496dcf775",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2344,6 +2470,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "2541f872853c62901c00d35b9db40fc94804895e",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/2541f872.cjs",
+          "adapted_test_sha256": "c8ac9311d209c32296d2b3de66a7d2d4d9cb9429b6c3567bd7b175ebc5f485f4",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2360,6 +2507,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "1c9df92e6bac08bd08d87afdafb238c80b1811b8",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/1c9df92e.cjs",
+          "adapted_test_sha256": "e3342e94eabb3cb70a57dfd4a3a6fa695ee76b52923bf0b62513e34e506ca3b9",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2376,6 +2544,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "91c278d9e9c21cdf044cacef4f337b143f24cd85",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/91c278d9.cjs",
+          "adapted_test_sha256": "a5be431e7bf0d0ffa39579d04901640735aba9e89dcf7604482f34025dffb942",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2392,6 +2581,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "24f3641f2ef591b62bf443186db0a13c2ee39372",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/24f3641f.cjs",
+          "adapted_test_sha256": "e44603098d637f0e8085c8ddaf0726c9b48f0074a00db23f4a58300dbc82bee8",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2408,6 +2618,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "15a530f94038efbc8a4e3e3f00d2540fbb120ae7",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/15a530f9.cjs",
+          "adapted_test_sha256": "0f521a0fd5f5674eec6feef1a5d8418747cccbe4df80d37d24659a456950b6e0",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2424,6 +2655,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "94e293935bf2cc44dba3e39804c6ce6b9338bc11",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/94e29393.cjs",
+          "adapted_test_sha256": "0f521a0fd5f5674eec6feef1a5d8418747cccbe4df80d37d24659a456950b6e0",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2440,6 +2692,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "eddda063c760ac5f302622dd10a35a284f72d77b",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/eddda063.cjs",
+          "adapted_test_sha256": "0f521a0fd5f5674eec6feef1a5d8418747cccbe4df80d37d24659a456950b6e0",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2488,6 +2761,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "49edd2d06468025accaae58009ab949197002c7d",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -2504,6 +2788,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "28cdd398bf2f3591b4fe4a20ca375de460db1085",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/28cdd398.cjs",
+          "adapted_test_sha256": "8f5a33ec365d73a03692b9c4670f82899621ba13667d1aaa9d1b633a5031fa79",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2520,6 +2825,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "84001517e2760b2288f0dd59a2a4edb83cb44467",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/84001517.cjs",
+          "adapted_test_sha256": "5d7469e64f5a0d113317ed349970fd12c01567a58f32ff2615120ee3fe809e18",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2552,6 +2878,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "21081725f473f778f1e767674ca270492c9ce1cc",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/21081725.cjs",
+          "adapted_test_sha256": "e0f857f0b8e8d69ba8ea3a79d0c0b59fd6cea0fe3f76e0bc14c41cb430f4e264",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2643,6 +2990,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "bf199538143017186c183b7ccb7ecbfab4759c23",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/bf199538.cjs",
+          "adapted_test_sha256": "7181c4d42c12883218d04b01fe370c623e9c6cadd09cde24c21bf13707989fe9",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2659,6 +3027,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "ca72f01bf5abea67fe06505828703890c491c4b7",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -2758,6 +3137,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "03d5f24e8297d3837ebc80b91aab1bd79813d7dc",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -2774,6 +3164,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "d81c36ec9c80af0e5cbab592d11bca32b035215e",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -2790,6 +3191,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "dc0feba8d2f0abc3906e174c5a57ade7f47f3806",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -2822,6 +3234,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "238e79c43ae771a1e2507c95aab6f2832a6b9f90",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -2838,6 +3261,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "bed68c5ee16efa7d9babec9bf3071eeba6ec54ef",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/bed68c5e.cjs",
+          "adapted_test_sha256": "fc9dd0a3d5afd3692aa7225be50fdd58aa42583f989c9927b8dd43ad32399c93",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2854,6 +3298,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "a35eb3a267b59358b59fcc30514d2bfde0d28975",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -2870,6 +3325,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "99c5827752897ddbe799f108eebff75694fdd239",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -2886,6 +3352,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "b35904c4468c0e0877c0c23d510ff54fda08a795",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/b35904c4.cjs",
+          "adapted_test_sha256": "7a1129c0046d9fb830d9ea4822d17c858fdc1c35fc3da389d9b46ebfcb85c657",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -2902,6 +3389,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "202cd8e8474aadb1c65010e702f377a4791e3012",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -2918,6 +3416,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "10197cbcbb8649cc98616f5219f48a0466064533",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -2934,6 +3443,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "1d889855f704832d6f2af82d1db5cdeff79b312d",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -2950,6 +3470,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "30163a020a8c27c08c8f0c9f55b4229384fc87c7",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -2966,6 +3497,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "372edc1b4370f9b1b304a343b8c7a935e5948e86",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -2982,6 +3524,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "e3d8b85339080a9b228bf08a7e0ad39dc771927d",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -2998,6 +3551,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "ce2ff57c3a3445a8df211248e0dd62c38c1ffc55",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -3014,6 +3578,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "02c5039d3c52dbde017551585f036431f6c4e483",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -3030,6 +3605,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "473e1bc514f75c97b23ceea51d5620340d2b114f",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -3094,6 +3680,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "c569d85de353ae19639ed1bb8d17f87e3acc177b",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -3195,6 +3792,30 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_NONZERO",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "b6ab8e9010add7de4dc9de2cdae72df5d491a7f6",
+          "status": "CURRENT_CONTRACT_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "CURRENT_CONTRACT_REPLAY_PASS",
+          "adapted_test": "tests/bug-001-008-workspace-regression.cjs",
+          "adapted_test_sha256": "e4de1464bcc960a4801adef47622fd207cd32af37e1652f4499c1d4c83b20a12",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Exact current test passed in CI 48014723156 on previous head; original-to-current assertion diff assessed, no claim of complete equivalence.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open.",
+          "ci_run": 48014723156,
+          "ci_artifact": 16146743589,
+          "ci_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef"
         }
       },
       {
@@ -3211,6 +3832,30 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "1fba29b20a01487275214f83a9ab2be2983d978b",
+          "status": "CURRENT_CONTRACT_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "CURRENT_CONTRACT_REPLAY_PASS",
+          "adapted_test": "tests/bug22-handoff-integrity.cjs",
+          "adapted_test_sha256": "65ffa2dfb401f94ee568201c433ec6258146b81d9805dc148e4abecd172f9d4c",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Exact current test passed in CI 48014723156 on previous head; original-to-current assertion diff assessed, no claim of complete equivalence.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open.",
+          "ci_run": 48014723156,
+          "ci_artifact": 16146743589,
+          "ci_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef"
         }
       },
       {
@@ -3232,6 +3877,30 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "467c610602f9469d9c7545e3d5643c2c8373b3a0",
+          "status": "CURRENT_CONTRACT_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "CURRENT_CONTRACT_REPLAY_PASS",
+          "adapted_test": "tests/candidate-evidence-boundaries.cjs",
+          "adapted_test_sha256": "f259db9df6d57fee8eeca93ae948fdcb447e0bebdfd08f1c9e4420db1fceb57c",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Exact current test passed in CI 48014723156 on previous head; original-to-current assertion diff assessed, no claim of complete equivalence.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open.",
+          "ci_run": 48014723156,
+          "ci_artifact": 16146743589,
+          "ci_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef"
         }
       },
       {
@@ -3269,6 +3938,30 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "8b74de9e983ef397c3d71836145a86b82b467869",
+          "status": "CURRENT_CONTRACT_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "CURRENT_CONTRACT_REPLAY_PASS",
+          "adapted_test": "tests/candidate-evidence-boundaries.cjs",
+          "adapted_test_sha256": "f259db9df6d57fee8eeca93ae948fdcb447e0bebdfd08f1c9e4420db1fceb57c",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Exact current test passed in CI 48014723156 on previous head; original-to-current assertion diff assessed, no claim of complete equivalence.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open.",
+          "ci_run": 48014723156,
+          "ci_artifact": 16146743589,
+          "ci_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef"
         }
       },
       {
@@ -3290,6 +3983,30 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "9e29921a07b176de5f16615d1c6371491ecce6b7",
+          "status": "CURRENT_CONTRACT_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "CURRENT_CONTRACT_REPLAY_PASS",
+          "adapted_test": "tests/candidate-evidence-boundaries.cjs",
+          "adapted_test_sha256": "f259db9df6d57fee8eeca93ae948fdcb447e0bebdfd08f1c9e4420db1fceb57c",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Exact current test passed in CI 48014723156 on previous head; original-to-current assertion diff assessed, no claim of complete equivalence.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open.",
+          "ci_run": 48014723156,
+          "ci_artifact": 16146743589,
+          "ci_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef"
         }
       },
       {
@@ -3349,6 +4066,30 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "0d11c90127566dc03ef03b5e1f4fae32f36837ef",
+          "status": "CURRENT_CONTRACT_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "CURRENT_CONTRACT_REPLAY_PASS",
+          "adapted_test": "tests/engine-registry.cjs",
+          "adapted_test_sha256": "5e5e15c059eccb810e50d5e6d5072c1a66a791bac8a7fd6d82e56c7a5483f2f1",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Exact current test passed in CI 48014723156 on previous head; original-to-current assertion diff assessed, no claim of complete equivalence.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open.",
+          "ci_run": 48014723156,
+          "ci_artifact": 16146743589,
+          "ci_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef"
         }
       },
       {
@@ -3365,6 +4106,30 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "50ed27e1299f9db61782ed54e6c1abefa192be99",
+          "status": "CURRENT_CONTRACT_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "CURRENT_CONTRACT_REPLAY_PASS",
+          "adapted_test": "tests/engine-registry.cjs",
+          "adapted_test_sha256": "5e5e15c059eccb810e50d5e6d5072c1a66a791bac8a7fd6d82e56c7a5483f2f1",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Exact current test passed in CI 48014723156 on previous head; original-to-current assertion diff assessed, no claim of complete equivalence.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open.",
+          "ci_run": 48014723156,
+          "ci_artifact": 16146743589,
+          "ci_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef"
         }
       },
       {
@@ -3381,6 +4146,30 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_NONZERO",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "f2e3416e5daab275888adfc2464556e0f568597b",
+          "status": "CURRENT_CONTRACT_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "CURRENT_CONTRACT_REPLAY_PASS",
+          "adapted_test": "tests/engine-registry.cjs",
+          "adapted_test_sha256": "5e5e15c059eccb810e50d5e6d5072c1a66a791bac8a7fd6d82e56c7a5483f2f1",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Exact current test passed in CI 48014723156 on previous head; original-to-current assertion diff assessed, no claim of complete equivalence.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open.",
+          "ci_run": 48014723156,
+          "ci_artifact": 16146743589,
+          "ci_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef"
         }
       },
       {
@@ -3617,6 +4406,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "846cc0d3452f769a8efde6f8b22cbe4269fc02bb",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -3869,6 +4669,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "3dfc5f24f6c334d453e0900ad92a6e34a3630c7c",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/3dfc5f24.cjs",
+          "adapted_test_sha256": "cef06f6a3d55871bc448786daf2791bfa8d8e5693b5023337b8ebdea811bb784",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -3885,6 +4706,27 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "717efc08faac5fb071da75b71b3a70fe17e33313",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "evidence-zip:adapted/717efc08.cjs",
+          "adapted_test_sha256": "e72722a9333b8d11e1d729a1d15b1a47af518441324f8bf7190caf1653507e3f",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Original callbacks retained with current source anchors, identity/verification or host fixture adaptations. See per-version diff and log in evidence ZIP.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open."
         }
       },
       {
@@ -3901,6 +4743,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "39ef4a80961780a29903f12f90b4ea346cb2e5e6",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -3917,6 +4770,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "b6c43dd563ada958ea03daf423e06b9df17fae57",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -3933,6 +4797,30 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "99890e33f24c7ce2a298180ba7b2566e2c1f3d04",
+          "status": "CURRENT_CONTRACT_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "CURRENT_CONTRACT_REPLAY_PASS",
+          "adapted_test": "tests/m148-learned-upload-rule-productization.cjs",
+          "adapted_test_sha256": "7d5a9c64a6ce842601df80e26f32180d1a6587873a646149b2e8c742c2c90cef",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Exact current test passed in CI 48014723156 on previous head; original-to-current assertion diff assessed, no claim of complete equivalence.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open.",
+          "ci_run": 48014723156,
+          "ci_artifact": 16146743589,
+          "ci_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef"
         }
       },
       {
@@ -4013,6 +4901,30 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "d613ba314f9be46289649583f546e72af4bb636c",
+          "status": "CURRENT_CONTRACT_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "CURRENT_CONTRACT_REPLAY_PASS",
+          "adapted_test": "tests/m148-yandex-tr-recovery-gallery-contract.cjs",
+          "adapted_test_sha256": "40152b05519caa5d68a6fd81bc7c513310d54aae8f6a6955576de40da3f363b1",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Exact current test passed in CI 48014723156 on previous head; original-to-current assertion diff assessed, no claim of complete equivalence.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open.",
+          "ci_run": 48014723156,
+          "ci_artifact": 16146743589,
+          "ci_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef"
         }
       },
       {
@@ -4029,6 +4941,30 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "0ca6e5005b6f66db12beaedf3e9bcc8889a05a94",
+          "status": "CURRENT_CONTRACT_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "CURRENT_CONTRACT_REPLAY_PASS",
+          "adapted_test": "tests/m148d-104-engine-stage-matrix.cjs",
+          "adapted_test_sha256": "eb40e4e88ec45dc502c9b262c411aca9a2fad713dd7270efda775533b16b5b4d",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Exact current test passed in CI 48014723156 on previous head; original-to-current assertion diff assessed, no claim of complete equivalence.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open.",
+          "ci_run": 48014723156,
+          "ci_artifact": 16146743589,
+          "ci_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef"
         }
       },
       {
@@ -4045,6 +4981,30 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "11bdf559ab1bf69e3a1f7959bd9b556d71d17ae8",
+          "status": "CURRENT_CONTRACT_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "CURRENT_CONTRACT_REPLAY_PASS",
+          "adapted_test": "tests/m148d-host-acceptance-ledger.cjs",
+          "adapted_test_sha256": "1f93247644b8e4f9a1a0e321afb021af0d7a0e73f824a94b6ae698ebe8c0397d",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Exact current test passed in CI 48014723156 on previous head; original-to-current assertion diff assessed, no claim of complete equivalence.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open.",
+          "ci_run": 48014723156,
+          "ci_artifact": 16146743589,
+          "ci_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef"
         }
       },
       {
@@ -4061,6 +5021,30 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "580ce1bb57e429ebf631a357003c02d0a49d6bb6",
+          "status": "CURRENT_CONTRACT_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "CURRENT_CONTRACT_REPLAY_PASS",
+          "adapted_test": "tests/m148d-host-acceptance-ledger.cjs",
+          "adapted_test_sha256": "1f93247644b8e4f9a1a0e321afb021af0d7a0e73f824a94b6ae698ebe8c0397d",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Exact current test passed in CI 48014723156 on previous head; original-to-current assertion diff assessed, no claim of complete equivalence.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open.",
+          "ci_run": 48014723156,
+          "ci_artifact": 16146743589,
+          "ci_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef"
         }
       },
       {
@@ -4093,6 +5077,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "187ed1f206ab331200fd644b12d93f31516fd97e",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -4109,6 +5104,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "91379777400c07cba4d51c6a320eec2f828de334",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -4209,6 +5215,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "59727c75850b84949c1f1ea85920c5b3a42ad42a",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -4225,6 +5242,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "0a492a89f7470360105d867e969bb80c875e7e61",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -4241,6 +5269,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "19daea63d28248586707a325b6c72cb2c24f618f",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -4257,6 +5296,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "59e304ed10f30113e0e2283c2358af15bc577973",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -4273,6 +5323,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "f49dd869ce04decccea30862f513345ef1fe8f4c",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -4289,6 +5350,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "990b4f7c7fd3f610256a97fa9927e76bb26729d4",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -4305,6 +5377,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "4a316c377d6525b402a308cfdfa7d6ec222f4faa",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -4321,6 +5404,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "5f37ca6d46e5824161661366ff1dd11ef3768b84",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -4385,6 +5479,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "862074aebfcfa2a2fc20c235460204e851230390",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -4401,6 +5506,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "d454be4f46502017953ec655d808aa7b2287aa08",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -4630,6 +5746,30 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "05e9ea45f5e124df4565e412f41405347c77a8d3",
+          "status": "CURRENT_CONTRACT_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "CURRENT_CONTRACT_REPLAY_PASS",
+          "adapted_test": "tests/main-v4-shared-upload-receipt.cjs",
+          "adapted_test_sha256": "45aa472d077b8c1854f123ede085e17b29f41d650ccda5d063261974de6dee92",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Exact current test passed in CI 48014723156 on previous head; original-to-current assertion diff assessed, no claim of complete equivalence.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open.",
+          "ci_run": 48014723156,
+          "ci_artifact": 16146743589,
+          "ci_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef"
         }
       },
       {
@@ -5140,6 +6280,30 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "611f9be21c66e285b4f3ed8fd160743e502e8cdc",
+          "status": "CURRENT_CONTRACT_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "CURRENT_CONTRACT_REPLAY_PASS",
+          "adapted_test": "tests/v4-workspace-integration.cjs",
+          "adapted_test_sha256": "578ac650d6a5a6b505eb925abe808079da4d67540d7f034f8d2e5c90655a699b",
+          "exit": 0,
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+          "fixture_or_contract_change": "Exact current test passed in CI 48014723156 on previous head; original-to-current assertion diff assessed, no claim of complete equivalence.",
+          "scope": "Replay evidence only; complete historical semantic, new head CI and host acceptance still open.",
+          "ci_run": 48014723156,
+          "ci_artifact": 16146743589,
+          "ci_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef"
         }
       },
       {
@@ -5156,6 +6320,17 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "consolidated70_review": {
+          "raw_ci_run": 48014723156,
+          "raw_ci_job": 147300884701,
+          "raw_merge": "64126a0bb2c0a82f300b8253dbdbf6bba47b45ef",
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+          "evidence_row_key": "895520395e7814f899ea02fd21cd4f017ff2c392",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -5429,6 +6604,21 @@
         },
         "semantic_acceptance": "OPEN_REMAINING_LEGACY_ASSERTIONS",
         "host_acceptance": "NOT_RUN"
+      },
+      {
+        "historical_module": "group-settings-transfer.js; options.js; gallery-quality.js; gallery.js",
+        "decision": "REUSE_EXISTING_CONFIG_LOCK_AND_VERIFIED_ORIGINAL_METRIC",
+        "basis": "Verify local backup and current approval before group import write, readback full config and backup before success. Reject detected partial writes, retain backup if available, not automatic rollback. Shared gallery filter/sort/label uses current verified original byte evidence; stale/mismatched proofs fall back to metadata hints, not certification. 10 import fault modes plus actual caller wiring and byte identity/sort/filter tests. 65/72 related scripts pass, 7 same baseline missing Git history environment failures.",
+        "files": {
+          "group-settings-transfer.js": "1c4d8bdfa79123876725b726ff8b3e7840b6e8c6",
+          "options.js": "da8ec4839104ec569e3943d34d780edda4db7cf8",
+          "gallery-quality.js": "5b54d6c912d9b2cd7485d3338805436655d6b9f6",
+          "gallery.js": "f34729f9643e533c087d78270ffcd7aa33f63e5e",
+          "tests/main-v4-historical-group-import-readback.cjs": "61b45ed020ef6de65611197d92263c3949e036b0",
+          "tests/main-v4-historical-gallery-byte-sort.cjs": "a8d8d4567e83f2bdc956be035eb187d32fe4a943"
+        },
+        "semantic_acceptance": "OPEN_REMAINING_LEGACY_ASSERTIONS",
+        "host_acceptance": "NOT_RUN"
       }
     ],
     "latest_local_replay": {
@@ -5446,17 +6636,17 @@
         "current_test_distinct_paths": 32,
         "retained_explicit_assertions": 1458,
         "fixture_adapted_original_versions": 5,
-        "remaining_without_equivalent_local_replay": 70,
+        "remaining_without_equivalent_local_replay": 34,
         "local_full_pass": 299,
         "local_full_nonzero": 29,
         "original_script_subtests_pass": 206,
         "original_script_subtests_fail": 124,
         "additional_interface_migrated_replay_versions": 8,
-        "priority_replay_versions": 41,
+        "priority_replay_versions": 49,
         "priority_attempted_versions": 29,
-        "remaining_priority_versions": 26,
-        "consolidated_behavior_replay_versions": 22,
-        "consolidated_priority_behavior_replay_versions": 16
+        "remaining_priority_versions": 18,
+        "consolidated_behavior_replay_versions": 58,
+        "consolidated_priority_behavior_replay_versions": 24
       },
       "modified_files": {
         "resource/search-scope.js": {
@@ -5630,6 +6820,54 @@
           "I06": 10
         },
         "scope": "Real local Node22 related scripts; exact historical identity/adapter and gallery shared callbacks adapted; full new CI, Windows, semantic and independent review NOT_RUN."
+      },
+      "followup_consolidated70": {
+        "basis_head": "eed97604a2a72e699d6531aecd03784f22bbc88d",
+        "basis_tree": "1cfc589d9c3811f8ff77a3df21904fb98f7b06a0",
+        "ci_run": 48014723156,
+        "ci_job": 147300884823,
+        "ci_status": "CJS_331_331_STEPS_4_26_PASS_STEP_27_FAIL",
+        "raw_artifact": 16146732792,
+        "source_artifact": 16147670912,
+        "ci_artifact": 16146743589,
+        "files": {
+          "group-settings-transfer.js": "1c4d8bdfa79123876725b726ff8b3e7840b6e8c6",
+          "options.js": "da8ec4839104ec569e3943d34d780edda4db7cf8",
+          "gallery-quality.js": "5b54d6c912d9b2cd7485d3338805436655d6b9f6",
+          "gallery.js": "f34729f9643e533c087d78270ffcd7aa33f63e5e",
+          "tests/main-v4-historical-group-import-readback.cjs": "61b45ed020ef6de65611197d92263c3949e036b0",
+          "tests/main-v4-historical-gallery-byte-sort.cjs": "a8d8d4567e83f2bdc956be035eb187d32fe4a943"
+        },
+        "report_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
+        "archive_sha256": "15d4c7a3a4758c08d7a519049b58e4c6d3daf1412e0a096f4db21c373b06cd10",
+        "evidence_filename": "JingSou-consolidated-70-review-evidence.zip",
+        "assessed": 70,
+        "unique_exact_source_pairs": 252,
+        "missing_source_pairs": 0,
+        "adapted_original_pass": 21,
+        "exact_current_ci_pass": 15,
+        "remaining": 34,
+        "priority_remaining": 18,
+        "remaining_by_group": {
+          "I09": 6,
+          "I06": 6,
+          "I07": 2,
+          "I10": 4,
+          "I08": 4,
+          "I11": 2,
+          "I02": 4,
+          "I05": 6
+        },
+        "related_before": {
+          "pass": 63,
+          "total": 72
+        },
+        "related_after": {
+          "pass": 65,
+          "total": 72
+        },
+        "same_environment_blockers": 7,
+        "scope": "Single complete 70-version review workset. 21 adapted originals are evidence ZIP scripts, not durable repo CJS; 15 current tests refer to exact previous CI. Two new durable fault-injection regressions. No complete semantic equivalence or host acceptance inferred."
       }
     }
   }

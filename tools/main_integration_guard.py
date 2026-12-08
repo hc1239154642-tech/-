@@ -660,7 +660,7 @@ AUTHORIZED = {
     },
     'group-settings-transfer.js': {
         'before': ('100644', '15bb65aea7c443259fecf671c208177012148627'),
-        'after': ('100644', 'a5908eacd1df6058232377d820fc0901b5f6af63'),
+        'after': ('100644', '1c4d8bdfa79123876725b726ff8b3e7840b6e8c6'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', '8ed53c5127cad75ebc622ae48fb9aeec3ad0e109'),
     },
@@ -708,7 +708,7 @@ AUTHORIZED = {
     },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
-        'after': ('100644', 'a1a2229b067a57dd0cd58790f425293824f7822c'),
+        'after': ('100644', 'da8ec4839104ec569e3943d34d780edda4db7cf8'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', '8ed53c5127cad75ebc622ae48fb9aeec3ad0e109'),
     },
@@ -840,7 +840,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '688e91389cbd65747036049626a535f13995fd8e'),
+        'after': ('100644', 'f34729f9643e533c087d78270ffcd7aa33f63e5e'),
         'test': 'tests/gallery-patch6-behavior.cjs',
         'test_blob': ('100644', 'ae515d5edfd6437cd3f1f2663a6f2c8465dcc4a8'),
     },
@@ -858,7 +858,7 @@ AUTHORIZED = {
     },
     'gallery-quality.js': {
         'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
-        'after': ('100644', 'b3dd6ef977f3e3d5613f1606db49e39928c68ae9'),
+        'after': ('100644', '5b54d6c912d9b2cd7485d3338805436655d6b9f6'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
         'test_blob': ('100644', '051d3684b8c9d4e150ef456ca128b27c51d003a9'),
     },
@@ -1019,6 +1019,8 @@ def verify_ledger(rows, old, source, candidate, retired=()):
 
 # Single source of truth for supplemental regression and historical evidence pins.
 PINNED_FILES = (
+    ('tests/main-v4-historical-group-import-readback.cjs', '61b45ed020ef6de65611197d92263c3949e036b0'),
+    ('tests/main-v4-historical-gallery-byte-sort.cjs', 'a8d8d4567e83f2bdc956be035eb187d32fe4a943'),
     ('tests/main-v4-historical-adapter-boundary.cjs', '522c5df1012a814515e50d4288462549a96cd616'),
     ('tests/main-v4-historical-action-identity.cjs', '87a2ac9f715046f2974e53a24c8abb7eb1441c42'),
     ('tests/main-v4-historical-gallery-keyword.cjs', '566023d26750755ece493f961a814fe707d4aa0f'),
