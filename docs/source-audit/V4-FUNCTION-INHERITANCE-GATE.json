@@ -8213,6 +8213,38 @@
         "host_acceptance": "NOT_RUN",
         "note": "The 27 exact historical scripts were replayed against this candidate tree. One original M144 workflow contract script passed; 26 remain nonzero. This is raw execution evidence only, not feature equivalence or gate closure."
       }
+    },
+    "latest_raw_replay": {
+      "run_id": 48098415583,
+      "artifact_id": 16184997630,
+      "candidate_head": "f7746e99e255156468cdcdf5a77cfe0c02ffcdee",
+      "pr_head": "7612c0d4dc1827f411e68b85e94d141d0e6d87be",
+      "tree": "80c5c04806c8911e4df7f5eb9f53347116c20353",
+      "report_sha256": "54758a90907f0990699913549b3ad1a112da224623001b08ff26d2833c95274f",
+      "archive_sha256": "3b14933872626142c801fce360fa1ff7a28e222bf13eb3457f953e4b4412474a",
+      "summary": {
+        "expected": 27,
+        "raw_pass": 1,
+        "raw_nonzero": 26
+      },
+      "raw_pass": [
+        {
+          "path": "tests/m144-workflow-single-trigger.cjs",
+          "legacy_blob": "846cc0d3452f769a8efde6f8b22cbe4269fc02bb",
+          "group": "I11",
+          "status": "RAW_PASS",
+          "exit": 0,
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN",
+          "test_sha256": "7a79062dd9bf57e29becdc8ebc6e5a83bad36bd526a09a12d495045f1db6ac87",
+          "log_sha256": "c43747c9af9ae29fd1e4ebeddfab7a121563a6c9de905f4c22ea2f168d84b6cf",
+          "log": "022-846cc0d3452f769a8efde6f8b22cbe4269fc02bb.log",
+          "seconds": 0.933
+        }
+      ],
+      "semantic_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN",
+      "note": "Run48098415583 replays the exact 27 original historical scripts against merge head f7746e99/tree 80c5c048 for PR HEAD 7612c0d4: 1 RAW_PASS (I11 M144 single-trigger contract), 26 RAW_NONZERO. The separate historical-snapshot baseline run48085138937 passed 27/27 only on matching old source snapshots; it is not current-tree equivalence. No semantic or host acceptance is inferred."
     }
   }
 }

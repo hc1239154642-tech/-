@@ -6,7 +6,15 @@
 
 **测试身份：** 用户反馈对应上一轮交付包 JingSou-V4.0.0.28-HOST-TEST-5949affc.zip，源码 head `5949affcb91c4cb60da2be03b8a6c197cd7c7c39`，构建 merge `464108fbb9ace845f9a10aba8cdfa94de8961cbd` / Tree `92276aeacfab7b2f903ec592198bb01306d3a335`；ZIP SHA256 `e4ce9fcd130462a49ec4def82e548793c5224c88c0541322588cb61c0fb01aec`。日志仅证明版本4.0.0.28和任务身份，不独立证明现场安装文件hash；下轮实机补 BUILD-IDENTITY/扩展ID/Chrome版本。最新读取旧文档HEAD `0fbb4d28aba1e85bcffaac97a0c3e1e31b1ef8ba`，Tree `6e939982a695388be71506d067e12c3066b38b55`，[Run47776461575](https://github.com/hc1239154642-tech/-/actions/runs/47776461575) Job146484920561 Steps4–24 success、Step25 failure；不能代替实际用户反馈。原冻结包 [Run47775573267](https://github.com/hc1239154642-tech/-/actions/runs/47775573267) 的 CJS323/323、Python DOM19/19、B06 79/79 是旧基线证据，不是本轮通过。
 
-**最新开发回归（实际已结束基线）：** 2026-12-08 集中批次优先工作集 I09/I05/I06 原67版本；本次实际回放29版本、适配通过25（I09 10/I05 9/I06 6），剩余42（15/15/12），其它50仍同一批；总177版本现85有回放证据、92仍缺。旧普通书签执行前置会静默忽略失效已选ID并生成部分任务，旧反例实际复现；新增dispatchRows严格执行校验并应用普通、聚合及freshness入口，保留UI显示筛选与原顺序，拒绝失效、重复、不可执行或模式不匹配，回归51/51。离线Chromium两组25+28通过。完整本地324 CJS：296通过、28非零，失败集合与同环境基线完全一致。历史适配包含30站分波、正式文档回执、统一自适应readiness、手工/正式上传契约等；不得将适配退出成功当作原断言完全等价、真实宿主通过或正式准入关闭。上一精确CI Run47996571281完成，Step27正式准入FAIL；新CI、最终独立审查与真实宿主仍待证据。Skill V1.10.0 A1/ANTI-START-23：选择现行共享链最小修复，不恢复重复模块，不放宽身份与回执门禁。原始证据SHA256 c14bdb88165369303f006ead281e5997e4951106e1bcabe791603da97fcce0b7。
+**最新开发回归（当前唯一检查点，2026-12-08）：** 原177个历史版本中，已有102个具备当前适配回放证据，75个仍缺等价适配回放；优先域剩31个（I09 11、I05 9、I06 11）。这些数字只代表回放覆盖，不代表语义核销。最新27项原始脚本在匹配历史源码快照中27/27通过（Run48085138937），但对当前候选树的精确原样回放为1/27 RAW_PASS、26/27 RAW_NONZERO（Run48098415583 / artifact 16184997630）；两种口径不得混淆。当前 I01–I12 为7 PARTIAL、5 OPEN、0 CLOSED。
+
+**最新完整CI回执：** PR #102 源码 HEAD `7612c0d4dc1827f411e68b85e94d141d0e6d87be`，精确 merge `f7746e99e255156468cdcdf5a77cfe0c02ffcdee` / Tree `80c5c04806c8911e4df7f5eb9f53347116c20353`；[Run48098415583](https://github.com/hc1239154642-tech/-/actions/runs/48098415583) 历史回放 Job success；原始 CJS 365/366 个测试文件通过，唯一失败文件 `main-v4-gallery-second-search-session.cjs` 的4个子测试失败；Python DOM 20/20，Steps12–24 的 Yandex、书签工作台、统一引擎管理、学习器、离线 Chromium、原生历史与 IndexedDB 测试通过；Step25 TEST 构建因前置 CJS 失败而 SKIPPED；Step28 正式准入失败。七界面只完成离线截图采集，不构成视觉验收。
+
+**CJS失败根因及当前修正：** 实际产品 `gallery.html` 的脚本顺序为 `engines.js → gallery-keyword-engine-selection.js → gallery-keyword-second-search.js`；旧夹具漏载真实引擎依赖，且把图片说明传为不被正式入口读取的 `query`，成功回执也缺少 `opened/taskId/galleryTabId`。按真实脚本顺序加载生产模块、使用真实 `alt` 字段及完整成功回执后，本地 Node.js 22.16.0 专项测试4/4通过；没有改产品运行时代码，没有删减原断言。该修正与 source guard 精确 Blob pin 同批原子更新，新的完整 CI 尚待执行。
+
+**D1安全清理检查：** 最新分支审计工件对应 154 个记录分支、157 个当前分支、148 个唯一 HEAD、1318 个唯一源码路径/Blob差异；11个同 SHA 重复引用候选全部仍被 `docs/INTEGRATION-REGRESSION-AND-CLEANUP-GATE.md` 跟踪，11/11 `BLOCKED_TRACKED_REFERENCE`、`delete_authorized=false`，全局 cleanup 为 BLOCKED。142/142 历史唯一 HEAD 仍保留于归档引用，但本轮未取得独立空目录恢复证据；因此不删除分支、测试、报告或唯一资料。清理对象与功能准入门禁分开记录。
+
+**Skill执行：** 当前权威 Skill V1.11.5，main commit `7b43d2c4be654f98cd5bdb55141a941803bb5a08`。命中 ANTI-START-01/04/07/11/18/21/24、ANTI-FAIL-06/13/15/18、ANTI-DELIVERY-01/09/13/15；复用 FLY-JS-004/005/008，NEW_ANTI_PATTERN=NONE.
 
 GitHub Run [47999905498](https://github.com/hc1239154642-tech/-/actions/runs/47999905498) / Job147252237744 对应 bc4803f3：Steps4–26 success，Step27正式准入FAIL。
 
