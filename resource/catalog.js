@@ -62,11 +62,12 @@ function assertBookmarkSample(row,sample){
   return true;
  }
  let expectedRunId=null;try{expectedRunId=Identity.bookmarkTargetRunId(row.searchTaskId,row.id);}catch{}
+ const dispatch=root.ResourceBookmarkDispatch||(typeof require==='function'?require('./bookmark-dispatch.js'):null);
  if(typeof row.id!=='string'||expectedRunId===null||row.targetRunId!==expectedRunId||
     !sample||sample.searchTaskId!==row.searchTaskId||sample.targetRunId!==row.targetRunId||
     !Number.isSafeInteger(sample.id)||sample.id<0||typeof sample.documentId!=='string'||!sample.documentId||
     typeof sample.url!=='string'||!url(sample.url)||url(sample.url)!==url(Array.isArray(row.pages)&&row.pages.length?row.pages[0]:row.url)||
-    !Array.isArray(sample.items)||sample.items.length<2||sample.items.length>200)
+    !dispatch?.validNativeItems(sample.items))
   throw Error('书签搜索结果样本与采集任务身份或文档不匹配');
  return true;
 }

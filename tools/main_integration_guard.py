@@ -524,7 +524,7 @@ AUTHORIZED = {
         'before': ('100644', 'e63a31da03b34bfed186e1fdd1596cbf7383ceb6'),
         'after': ('100644', '525bf7a08bfd91862130784c48346bb04cca4c98'),
         'test': 'tests/main-v4-product-keyword-context.cjs',
-        'test_blob': ('100644', '77e21c01e2f92e0c60d6eb38610e2f21877feb14'),
+        'test_blob': ('100644', '173ae4fcf2f147e1f2e73ed0d81e88a9e27bc32a'),
     },
     'tests/g-action-chain-ui.cjs': {
         'before': ('100644', '6d93a5255ef415f121865e4b592823ae9d24e6d8'),
@@ -570,7 +570,7 @@ AUTHORIZED = {
     },
     'resource/adaptive.js': {
         'before': ('100644', 'bf84f2d6a36c4f7e959556414f6910c134157f5e'),
-        'after': ('100644', 'ef56a391718aa5af3b592630a2ff6e1a43e56e65'),
+        'after': ('100644', '2268bdaca50fb52d76f1179e8abd776d997ab9eb'),
         'test': 'tests/bml-workflow-trial.cjs',
         'test_blob': ('100644', 'e449aa0216aeed63a1ff3867697774c6daec0d01'),
     },
@@ -768,7 +768,7 @@ AUTHORIZED = {
     },
     'resource/catalog.js': {
         'before': ('100644', 'c0a05dbf75310ffcb87062c2729e713e90649ff2'),
-        'after': ('100644', '7ac81b307a3a7ae4dfb1ec38df2cdc1a09d39761'),
+        'after': ('100644', 'ce4884e805196c985075d74ce31a14e3044148e6'),
         'test': 'tests/main-v4-bookmark-query-contract.cjs',
         'test_blob': ('100644', 'ca3beea6702cef07b19aa7b44bdf49c48a43155f'),
     },
@@ -840,13 +840,13 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '412ce91f48222aee2cb06d56657d05b2305e8608'),
+        'after': ('100644', '688e91389cbd65747036049626a535f13995fd8e'),
         'test': 'tests/gallery-patch6-behavior.cjs',
         'test_blob': ('100644', 'ae515d5edfd6437cd3f1f2663a6f2c8465dcc4a8'),
     },
     'resource/bookmark-dispatch.js': {
         'before': ('100644', '8aec9f9d138b165f7818709deb57425ca889d919'),
-        'after': ('100644', '3fda57b2b85102dba6b4a9fc373d6e6d11ff8054'),
+        'after': ('100644', 'f7effdd32aa1c23b7ee0fbc1795557b2bac99df8'),
         'test': 'tests/main-v4-bookmark-plan-integrity.cjs',
         'test_blob': ('100644', '8bdd61a94ce3c607a3e5cc513bb8f9b20e9c1044'),
     },
@@ -1019,6 +1019,9 @@ def verify_ledger(rows, old, source, candidate, retired=()):
 
 # Single source of truth for supplemental regression and historical evidence pins.
 PINNED_FILES = (
+    ('tests/main-v4-historical-adapter-boundary.cjs', '522c5df1012a814515e50d4288462549a96cd616'),
+    ('tests/main-v4-historical-action-identity.cjs', '87a2ac9f715046f2974e53a24c8abb7eb1441c42'),
+    ('tests/main-v4-historical-gallery-keyword.cjs', '566023d26750755ece493f961a814fe707d4aa0f'),
     ('tests/main-v4-historical-read-recovery.cjs', 'c89bf6362cd60398b2a72033ddb55ec0bd12b087'),
     ('tests/main-v4-historical-archive-progress.cjs', '568bc2253a2ea71950ea32bc46b08c21e38cf95a'),
     ('tests/main-v4-historical-dispatch-equivalence.cjs', '979cb6b6faf2fe565bdf4bc6dc43d706f6cf1a7b'),
@@ -1037,7 +1040,7 @@ PINNED_FILES = (
     ('tests/main-v4-batch-history-inheritance.cjs', 'ff28e7b8d6bc048577ce5f6975a4d911f0d8b8c5'),
     ('tests/main-v4-bookmark-gallery-bridge-dom.py', 'ecea5ec5829e9ff2d1a699e562391070a62b8fd2'),
     ('tests/main-v4-bookmark-gallery-bridge.cjs', '4e3150cfe0f2560591d0a8668bba88dbc738f704'),
-    ('tests/main-v4-bookmark-result-fence.cjs', '762907433afd12b6ab6790a7a45137b91fa12956'),
+    ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
     ('tests/main-v4-download-picker-attempt-fence.cjs', '3395107c3ef4710ca1967b2187093ed6fb5a8675'),
     ('tests/main-v4-engine-open-publisher-joint.cjs', '80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e'),
     ('tests/main-v4-final-bookmark-retry.cjs', '8d70e81d4674cea4b6c7f737cdce58a7b342a6b1'),
@@ -1069,7 +1072,7 @@ PINNED_FILES = (
     ('tests/main-v4-product-download-context.cjs', '4d85426c99f4dfa3f4dbd91e7be1760d31a07af5'),
     ('tests/main-v4-product-evidence-refresh.cjs', '895217ef4e733d49e34a4bcdfa42d127a558c241'),
     ('tests/main-v4-product-hd-context-dom.py', '87972b6720c3dd939b4de3cbf3b2e0f2090d44bc'),
-    ('tests/main-v4-product-keyword-context.cjs', '77e21c01e2f92e0c60d6eb38610e2f21877feb14'),
+    ('tests/main-v4-product-keyword-context.cjs', '173ae4fcf2f147e1f2e73ed0d81e88a9e27bc32a'),
     ('tests/main-v4-product-marker-integrity-dom.py', '4a7d0a1f9eff47570ad8e2017afaea682822f64e'),
     ('tests/main-v4-product-marker-reconcile.cjs', '5b5e2afa16225db0a50ef25d02a455d2e2f2dbf1'),
     ('tests/main-v4-product-pixel-retention.cjs', '2a98fc9ae718ad3921578174f8e4a4aa0207e052'),

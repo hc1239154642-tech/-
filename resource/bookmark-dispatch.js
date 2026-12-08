@@ -103,6 +103,8 @@
    });
   }catch{return false;}
  }
+ // Shared evidence contract for dispatch and subsequent collection admission.
+ function validNativeItems(items){return Array.isArray(items)&&items.length>=2&&items.length<=200&&Array.from(items).every(item=>typeof item?.url==='string'&&safeTargetUrl(item.url)===item.url)&&new Set(items.map(item=>item.url)).size>=2;}
  async function dispatch(plan,{admit,execute,isCurrent=()=>true,concurrency=1,onSettled=()=>{}}={}){
   if(!validPlan(plan)||typeof admit!=='function'||typeof execute!=='function'||typeof isCurrent!=='function'||typeof onSettled!=='function'||!Number.isInteger(concurrency)||concurrency<1||concurrency>2)throw Error('书签搜索派发参数无效或计划身份无效');
   const results=new Array(plan.targets.length);let cursor=0,waveEnd=0,stopped=false,observerFailures=0;
@@ -130,9 +132,7 @@
      if(!sample||sample.searchTaskId!==plan.searchTaskId||sample.targetRunId!==target.targetRunId||
         !Number.isSafeInteger(sample.id)||sample.id<0||typeof sample.documentId!=='string'||!sample.documentId||
         typeof sample.url!=='string'||safeTargetUrl(sample.url)!==sample.url||sample.url!==target.url||
-        !Array.isArray(sample.items)||sample.items.length<2||sample.items.length>200||
-        !Array.from(sample.items).every(item=>typeof item?.url==='string'&&safeTargetUrl(item.url)===item.url)||
-        new Set(sample.items.map(item=>item.url)).size<2)
+        !validNativeItems(sample.items))
       throw Error('原生搜索执行器缺少与本次目标一致的独立文档级结果样本');
     }else if(value.sample!==undefined||!Number.isSafeInteger(value.tabId)||value.tabId<0)
      throw Error('Google site 定向打开回执缺少有效标签页身份或携带了原生采集样本');
@@ -174,5 +174,5 @@
   if(completed!==result.completed||opened!==result.opened||failed!==result.failed||stale!==result.stopped)throw Error('历史任务终态计数不一致');
   return {targets:rows,status:stale?'cancelled':failed?(completed||opened?'partial':'failed'):opened?(completed?'partial':'opened'):'completed'};
  }
- return Object.freeze({MAX_TARGETS,WAVE_SIZE,safeTargetUrl,validPreviewOrigin,previewSnapshot,historyReceipt,build,matches,validPlan,dispatch});
+ return Object.freeze({MAX_TARGETS,WAVE_SIZE,safeTargetUrl,validNativeItems,validPreviewOrigin,previewSnapshot,historyReceipt,build,matches,validPlan,dispatch});
 });

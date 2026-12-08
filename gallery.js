@@ -2894,6 +2894,10 @@ async function submitGalleryLiveKeyword(){
 }
 async function sendToKeywordSearch() {
   const selected=state.images.filter(item=>state.selected.has(resultSelectionId(item)));
+  if(state.selected.size&&selected.length!==state.selected.size){
+    $("#summary").textContent="所选图片已变化，请重新选择参考图片后再执行关键词二搜";
+    return;
+  }
   if(selected.length>1){
     $("#summary").textContent="请只选择一张参考图片进行关键词二搜，避免误用其它已选图片";
     return;
