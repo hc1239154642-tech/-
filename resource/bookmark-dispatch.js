@@ -8,10 +8,10 @@
  if(!Identity)throw Error('JingSouIdentity unavailable');
  const MAX_TARGETS=30,WAVE_SIZE=10;
  function safeTargetUrl(value){
-  if(typeof value!=='string'||!value)return null;
+  if(typeof value!=='string'||!value||value.length>8192)return null;
   try{const u=new URL(value),host=u.hostname.toLowerCase().replace(/\.+$/,'');
    if(!['https:','http:'].includes(u.protocol)||u.username||u.password||!host||host==='localhost'||host.endsWith('.localhost')||host.endsWith('.local')||host.endsWith('.lan')||host.endsWith('.home.arpa')||host.endsWith('.internal')||host.endsWith('.test')||host.endsWith('.invalid')||host.includes(':')||/^\d+(?:\.\d+){3}$/.test(host))return null;
-   return u.href;
+   return u.href.length<=8192?u.href:null;
   }catch{return null;}
  }
 

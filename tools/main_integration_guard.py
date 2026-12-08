@@ -242,7 +242,7 @@ AUTHORIZED = {
         'before': ('100644', 'c60a1f83e541da2808dd1f608e56933c9cc405f8'),
         'after': ('100644', '4f943a2fa394922d5ddb455ac3844b78be9f0fb8'),
         'test': 'tests/main-v4-bookmark-plan-integrity.cjs',
-        'test_blob': ('100644', 'b0a6a174f8104d8b21a37c18fc2ae453b8e2d308'),
+        'test_blob': ('100644', 'a1fbf4b3f68804783ffdb480ec0b45a2128d4b5c'),
     },
     'tests/m153-bookmark-collection-identity.cjs': {
         'before': ('100644', '2db4e2aec57040c407ed4db22396b803b4ee1ab5'),
@@ -804,9 +804,9 @@ AUTHORIZED = {
     },
     'resource/bookmark-dispatch.js': {
         'before': ('100644', '8aec9f9d138b165f7818709deb57425ca889d919'),
-        'after': ('100644', 'e6a850c13b7d57d50bfbb2fdc98a65f4948fc908'),
+        'after': ('100644', '384e460cb943c1cafc97b2431734e1f484a91576'),
         'test': 'tests/main-v4-bookmark-plan-integrity.cjs',
-        'test_blob': ('100644', 'b0a6a174f8104d8b21a37c18fc2ae453b8e2d308'),
+        'test_blob': ('100644', 'a1fbf4b3f68804783ffdb480ec0b45a2128d4b5c'),
     },
     'visual-v4/manual-result-learner-bridge.js': {
         'before': ('100644', '504fa05bbf40a7dd0799888f4bff0e37d657e9dc'),

@@ -29,5 +29,13 @@ async function rejectPlan(plan){let calls=0;let err;try{await D.dispatch(plan,{a
  await test('freshness callback exception before admission stops safely',async()=>{let calls=0;const out=await D.dispatch(p,{isCurrent:()=>{throw Error('storage read failed')},admit:async()=>{calls++},execute:async(t,plan)=>receipt(t,plan)});A.equal(calls,0);A.equal(out.stopped,true);A.equal(out.results.length,1);A.equal(out.results[0].status,'stale');A.equal(Object.hasOwn(out.results[0],'value'),false)});
  await test('freshness callback exception after receipt cannot publish success',async()=>{let checks=0,executed=0;const out=await D.dispatch(p,{isCurrent:()=>{checks++;if(checks===3)throw Error('storage read failed');return true},admit:async(t,go)=>go(),execute:async(t,plan)=>{executed++;return receipt(t,plan)}});A.equal(executed,1);A.equal(out.stopped,true);A.equal(out.completed,0);A.equal(out.results[0].status,'stale');A.equal(Object.hasOwn(out.results[0],'value'),false)});
  await test('freshness callback exception during failed execution is stale not failed',async()=>{let checks=0;const out=await D.dispatch(p,{isCurrent:()=>{checks++;if(checks===3)throw Error('storage read failed');return true},admit:async(t,go)=>go(),execute:async()=>{throw Error('late executor failure')}});A.equal(out.stopped,true);A.equal(out.failed,0);A.equal(out.results[0].status,'stale')});
+ const urlPrefix='https://example.com/';
+ const limitUrl=n=>urlPrefix+'x'.repeat(n-urlPrefix.length);
+ for(const n of [8191,8192])await test('historical target URL bound accepts '+n,()=>A.equal(D.safeTargetUrl(limitUrl(n)),limitUrl(n)));
+ for(const [label,url] of [['raw over limit',limitUrl(8193)],['normalized over limit',urlPrefix+'界'.repeat(1000)]])await test('historical target URL bound rejects '+label,async()=>{
+  A.equal(D.safeTargetUrl(url),null);
+  A.throws(()=>D.build([{...rows[0],url}],'tree','selected-a','main-v4-bookmark-task-0001',1000),/不安全/);
+  await rejectPlan({...p,targets:[{...p.targets[0],url},p.targets[1]]});
+ });
  console.log(`TOTAL ${pass}/${pass+fail} PASS (${process.version})`);process.exitCode=fail?1:0;
 })().catch(e=>{console.error(e);process.exitCode=1});
