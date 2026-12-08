@@ -993,9 +993,9 @@ AUTHORIZED = {
 
     'tests/main-v4-gallery-second-search-session.cjs': {
         'before': None,
-        'after': ('100644', '470f2cec145a7e6d7309a4d85f099f79edfb79e2'),
+        'after': ('100644', '06ac08ba203ceb4706e8870360730aeec5f03586'),
         'test': 'tests/main-v4-gallery-second-search-session.cjs',
-        'test_blob': ('100644', '470f2cec145a7e6d7309a4d85f099f79edfb79e2'),
+        'test_blob': ('100644', '06ac08ba203ceb4706e8870360730aeec5f03586'),
     },
 }
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
@@ -1180,7 +1180,7 @@ PINNED_FILES = (
     ('tests/main-v4-selection-render-boundary.cjs', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'),
     ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
     ('tools/main_branch_audit.py', '040bde6858f44f5a18e005489ea786da0336e045'),
-    ('tests/main-v4-gallery-second-search-session.cjs', '470f2cec145a7e6d7309a4d85f099f79edfb79e2'),
+    ('tests/main-v4-gallery-second-search-session.cjs', '06ac08ba203ceb4706e8870360730aeec5f03586'),
 )
 
 def verify_pinned_files(candidate, pins):

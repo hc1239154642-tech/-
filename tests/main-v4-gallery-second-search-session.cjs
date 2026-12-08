@@ -31,7 +31,7 @@ function fixture(getSettings=async()=>settings,send=async()=>({ok:true})){
 }
 test("pending reference blocks accidental text-only and duplicate submission",async()=>{
  const d=deferred(),out=deferred(),f=fixture(undefined,()=>out.promise);
- const opening=f.api.open({url:"a",title:"query"},{engines:catalog,readImage:()=>d.promise});
+ const opening=f.api.open({url:"a",query:"query"},{engines:catalog,readImage:()=>d.promise});
  await flush();assert.equal(f.get("galleryKeywordSubmit").disabled,true);
  f.click("galleryKeywordSubmit");assert.equal(f.messages.length,0);
  d.resolve("data:image/png;base64,AA");await opening;
@@ -43,7 +43,7 @@ test("pending reference blocks accidental text-only and duplicate submission",as
 test("remove reference before site config arrives preserves choices and starts text-only",async()=>{
  const settingsGate=deferred(),f=fixture(()=>settingsGate.promise);
  let reads=0;
- const opening=f.api.open({url:"a",title:"query"},{engines:catalog,readImage:async()=>{reads++;return "data:image/png;base64,AA";}});
+ const opening=f.api.open({url:"a",query:"query"},{engines:catalog,readImage:async()=>{reads++;return "data:image/png;base64,AA";}});
  f.click("galleryKeywordRemoveImage");assert.equal(f.get("galleryKeywordSubmit").disabled,true);
  settingsGate.resolve(settings);await opening;
  assert.equal(reads,1,'the exact selected preview is read synchronously before asynchronous site configuration');assert.equal(f.get("galleryKeywordSubmit").disabled,false);
@@ -52,18 +52,18 @@ test("remove reference before site config arrives preserves choices and starts t
 });
 test("close/reopen rejects stale config and image completion",async()=>{
  const old=deferred(),f=fixture();let calls=0;
- const first=f.api.open({url:"old",title:"old"},{engines:catalog,readImage:()=>old.promise});await flush();
+ const first=f.api.open({url:"old",query:"old"},{engines:catalog,readImage:()=>old.promise});await flush();
  f.api.close();
- await f.api.open({url:"new",title:"new"},{engines:catalog,readImage:async()=>{calls++;return "data:image/png;base64,BB";}});
+ await f.api.open({url:"new",query:"new"},{engines:catalog,readImage:async()=>{calls++;return "data:image/png;base64,BB";}});
  old.resolve("data:image/png;base64,AA");await first;
  assert.equal(calls,1);assert.equal(f.get("galleryKeywordImage").src,"data:image/png;base64,BB");
  f.click("galleryKeywordSubmit");await flush();assert.equal(f.messages[0].value,"new");
 });
 test("late response to closed dialog does not close next session",async()=>{
  const old=deferred(),f=fixture(undefined,()=>old.promise);
- await f.api.open({url:"old",title:"old"},{engines:catalog,readImage:async()=>"data:image/png;base64,AA"});
+ await f.api.open({url:"old",query:"old"},{engines:catalog,readImage:async()=>"data:image/png;base64,AA"});
  f.click("galleryKeywordSubmit");f.api.close();
- await f.api.open({url:"new",title:"new"},{engines:catalog,readImage:async()=>"data:image/png;base64,BB"});
+ await f.api.open({url:"new",query:"new"},{engines:catalog,readImage:async()=>"data:image/png;base64,BB"});
  old.resolve({ok:true});await flush();
  assert.equal(f.get("galleryKeywordDialog").open,true);
  assert.equal(f.get("galleryKeywordImage").src,"data:image/png;base64,BB");
