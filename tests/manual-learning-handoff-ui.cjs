@@ -17,10 +17,11 @@ A.match(html,/id="learnedUploadProductization" hidden/);A.match(learner,/basePac
 A.doesNotMatch(html,/exportManualUploadRuleCandidate/);
 A.match(html,/manual-learning-bridge\.js/);
 A.match(options,/学习器已在后台打开，正在核对官网标签并绑定/);
-const guardedActions=['discoverForms','testUpload','checkUpload','ackUploadIntent','discover','pick','pickFieldAction','saveExperience','export','handoff','useActionChainDraft','useActionChainCollection','learnPaginationFirst','learnPaginationSecond','learnSearchFirst','learnSearchSecond','trialWorkflowTrigger','useMarkedUpload','compileScopedLearning','useScopedCollection','reviewScopedPlan','reviewScopedBindings','trialScopedDisclosure','trialScopedSequence','verifyScopedBusiness','learnPublicImageSize','verifyScopedImage','verifyPublisherImage','useObservedNextPage','applyWorkflowPublisherImages','buildWorkflow','applyWorkflowStageReviews','saveWorkflowRevision','loadWorkflowRevision','joinActionArchives'];
+const guardedActions=['discoverForms','testUpload','checkUpload','ackUploadIntent','discover','pick','pickFieldAction','saveExperience','export','handoff','useActionChainDraft','useActionChainCollection','learnPaginationFirst','learnPaginationSecond','learnSearchFirst','learnSearchSecond','trialWorkflowTrigger','useMarkedUpload','compileScopedLearning','useScopedCollection','reviewScopedPlan','reviewScopedBindings','trialScopedDisclosure','trialScopedSequence','verifyScopedBusiness','learnPublicImageSize','verifyScopedImage','verifyPublisherImage','useObservedNextPage','applyWorkflowPublisherImages','buildWorkflow','applyWorkflowStageReviews','saveWorkflowRevision','loadWorkflowRevision','joinActionArchives','bindWorkflowSamples'];
 for(const id of guardedActions)A.match(learner,new RegExp("\\$\\('" + id + "'\\)\\.onclick=\\(\\)=>run\\(async\\(\\)=>\\{\\s*assertManualCandidateAutomationAllowed"));
 A.match(learner,/async function currentForm\(\)\{assertManualCandidateAutomationAllowed/);
 A.match(learner,/\$\('sample'\)\.onclick=\(\)=>run\(\(\)=>\{assertManualCandidateAutomationAllowed/);
 A.match(learner,/\$\('registerUpload'\)\.onclick=\(\)=>run\(async\(\)=>\{[\s\S]*?manualCandidateContext\.formalExecutorEligible/);A.match(learner,/\$\('importWorkflowDraft'\)\.onchange=\(\)=>\{[\s\S]*?assertManualCandidateAutomationAllowed/);
-A.equal((learner.match(/assertManualCandidateAutomationAllowed\(/g)||[]).length,42);
-console.log('TOTAL 66 PASS; candidate identity, manual-only observation, auto-upload/collection disabled, non-production exports');
+A.equal((learner.match(/assertManualCandidateAutomationAllowed\(/g)||[]).length,43);
+A.match(learner,/\['refreshWorkflowHistory','loadWorkflowRevision','saveWorkflowRevision','workflowHistory','bindWorkflowSamples'\]\)if\(\$\(id\)\)\$\(id\)\.disabled=busy\|\|!target\|\|manualOnly/);
+console.log('TOTAL 68 PASS; candidate identity, manual-only observation, auto-upload/collection disabled, non-production exports');

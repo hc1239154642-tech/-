@@ -582,7 +582,7 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', '8fe830e56ed94527e27078eb945a32a9d28d2755'),
+        'after': ('100644', 'd725ff2e6afac1ab8b49083007c1b8765d63bada'),
         'test': 'tests/main-v4-learner-navigation.cjs',
         'test_blob': ('100644', '046bd7abcbee0bc2d962e3430e7627bba4cc7c2a'),
     },
