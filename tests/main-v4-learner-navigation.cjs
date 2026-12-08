@@ -43,7 +43,7 @@ const revisionStart=html.indexOf('<details class="learner-advanced-details" id="
 const revisionEnd=matchingDetailsEnd(html,revisionStart);
 A.ok(revisionStart>stage5Start&&revisionEnd>revisionStart&&html.slice(revisionStart,revisionEnd).includes('id="workflowHistory"'),'revision history remains reachable in its own nested panel');
 A.ok(s.includes("const advanced=$('learnerAdvancedTools')")&&s.includes("productization.open=true"),'marked upload action expands the required advanced upload workflow');
-A.ok(s.includes('actionTrace:trace')&&s.includes('actionMarkers:markers')&&s.includes('version:7'),'full action recording and markers are embedded into the V7 workflow revision');
+A.ok(s.includes('actionTrace:trace')&&s.includes('actionMarkers:markers')&&s.includes('version:pack.version===8?8:7'),'full recording and markers are embedded in V7 or preserved V8 workflow revision');
 A.ok(s.includes("node.source==='action-trace'")&&s.includes('选择证据节点／录制事件'),'stage review can select exact recorded events as evidence');
 A.ok(s.includes('pack.actionTrace?7:6'),'stage verdict edits preserve the V7 evidence contract');
 A.ok(s.includes("version:8,formReplay:null,uploadRuleRef")&&s.includes("workflowSource=saved.token"),'image upload registration upgrades V7 evidence into a V8 rule bound to the verified upload adapter');
@@ -100,4 +100,23 @@ console.log('PASS 8 reviewed draft identity and V8 preservation contracts');
  A.match(s,/workflowBase=\{site:workflowSite,mode:'image',token:saved\.token\}/);
  A.match(s,/saveWorkflowRevision\(chrome\.storage\.local,navigator\.locks,workflowText,expectedWorkflowRevision,workflowSite,promotionCurrent\)/);
  console.log('PASS V8 promotion scope: 10 identity assertions and token readback contracts');
+}
+
+{
+ const a=s.indexOf('function workflowWithCurrentActionTrace('),b=s.indexOf("if($('inferWorkflow'))",a);
+ const fn=s.slice(a,b),trace={sessionId:'old'},fresh={sessionId:'new'},stages=['entry','popup','submit','success','collect','pagination','original','recovery'];
+ const approvals=Object.fromEntries(stages.map(k=>[k,{verdict:'confirmed',node:'action:old',reason:'previous'}]));
+ const R={WORKFLOW_STAGES:stages,inferActionChain:()=>({notes:{entry:'new notes'}}),workflowDraft:pack=>{if(pack.version===7&&Object.hasOwn(pack,'uploadRuleRef'))throw Error('invalid V7 keys');if(!Array.isArray(pack.bindings)||!Array.isArray(pack.observations))throw Error('missing schema fields');if(pack.formReplay&&!pack.formReplay.method)throw Error('missing form method');if(pack.actionTrace.sessionId==='new'&&Object.values(pack.stageVerdicts).some(v=>v.node==='action:old'))throw Error('old evidence');return {pack};}};
+ const run=(pack,t,markers=[])=>new Function('ResourceAdaptive','actionChainResult',fn+'\nreturn workflowWithCurrentActionTrace;')(R,{trace:t,markerReview:markers})({pack}).next.pack;
+ const base={version:7,bindings:[],observations:[],formReplay:null,actionTrace:trace,actionMarkers:[],stageVerdicts:approvals,notes:{entry:'人工说明'}},v8={...base,version:8,uploadRuleRef:{ruleId:'bound'}};
+ const reset=p=>Object.values(p.stageVerdicts).every(x=>x.verdict==='uncertain'&&x.node===null);
+ A.equal(run(base,trace).notes.entry,'人工说明'); A.equal(run(base,trace).stageVerdicts.entry.verdict,'confirmed');
+ A.ok(reset(run(base,fresh))); A.ok(reset(run(base,trace,[{kind:'upload'}])));
+ A.equal(run(v8,trace).version,8); A.equal(run(v8,trace).uploadRuleRef.ruleId,'bound');
+ A.equal(run(v8,fresh).version,8); A.ok(reset(run(v8,fresh)));
+ A.deepEqual(run({version:1},fresh).bindings,[]); A.deepEqual(run({version:1},fresh).observations,[]);
+ const form={entryUrl:'https://design.example/',node:'n'};
+ A.equal(run({version:4,bindings:[],observations:[],template:'https://design.example/search?q={query}',formReplay:form},fresh).formReplay.actionUrl,'https://design.example/search?q=JINGSOU_WORKFLOW_QUERY');
+ A.equal(run({version:5,bindings:[],observations:[],formReplay:{...form,method:'POST',actionUrl:'https://design.example/search'}},fresh).formReplay.method,'POST');
+ console.log('PASS recording replacement, legacy schema upgrade and V8 binding review fences');
 }

@@ -92,5 +92,17 @@ const rows=[node(1,'home',['search'],null,'start'),node(2,'search',['results'],i
   A.deepEqual(JSON.parse(get('workflowJson').value),imported);
   A.notEqual(prior,get('workflowJson').value);A.equal(network+saved,0);
  });
+ await t('actual workflow schema rebinds new session without carrying stale verdicts or downgrading V8',async()=>{
+  const traceOf=n=>{const sessionId=id(n),startedAt=at,documentId='document-1',signals={modal:false,busy:false,alert:false},selector='body > button:nth-of-type(1)';
+   return {version:2,schema:'jingsou-action-recording-1',sessionId,site,tabId:7,startedAt,state:'stopped',deployable:false,liveVerified:false,segments:[{documentId,frameId:0,startedAt,complete:true,end:'stopped',events:[{eventId:sessionId+':'+documentId+':1',documentId,frameId:0,tabId:7,seq:1,at:at+1,kind:'open-trigger',selector,beforeSignals:null,afterSignals:signals,signals,structureSummary:{kind:'open-trigger',selector}}]}]};};
+  const trace=traceOf(30),nextTrace=traceOf(31),stageVerdicts=Object.fromEntries(R.WORKFLOW_STAGES.map(k=>[k,{verdict:'uncertain',node:null,reason:''}]));
+  const base=R.parseWorkflow(get('workflowJson').value).pack,raw={...base,version:8,mode:'image',template:null,rule:null,previousRule:null,bindings:base.bindings||[],observations:base.observations||[],formReplay:null,stageVerdicts,actionTrace:trace,actionMarkers:[],uploadRuleRef:{engineId:'custom-'+id(40),ruleId:'upload-rule-'+id(41),revision:1,sha256:'a'.repeat(64)}};
+  raw.stageVerdicts.entry={verdict:'confirmed',node:'action:'+trace.segments[0].events[0].eventId,reason:'人工确认'};
+  const reviewed=R.workflowDraft(raw);get('workflowJson').value=JSON.stringify(reviewed.pack);ctx.actionChain=null;ctx.actionTraceToken=null;ctx.actionChainResult={trace,markerReview:[]};
+  await get('inferWorkflow').onclick();const same=R.parseWorkflow(get('workflowJson').value);A.equal(same.pack.version,8);A.equal(same.pack.stageVerdicts.entry.verdict,'confirmed');
+  ctx.actionChainResult={trace:nextTrace,markerReview:[]};await get('inferWorkflow').onclick();const changed=R.parseWorkflow(get('workflowJson').value);
+  A.equal(changed.pack.version,8);A.deepEqual(changed.pack.uploadRuleRef,raw.uploadRuleRef);A.equal(changed.pack.actionTrace.sessionId,nextTrace.sessionId);A.ok(Object.values(changed.pack.stageVerdicts).every(v=>v.verdict==='uncertain'&&v.node===null));A.equal(changed.imageExecutionCandidate,false);
+  await get('exportInferredWorkflow').onclick();A.equal(JSON.parse(await blob.text()).version,8);A.match(download,/规则-V8/);A.equal(network+saved,0);
+ });
  console.log('TOTAL',count,'PASS; actual handlers with mock DOM and Chrome APIs');
 })().catch(e=>{console.error(e);process.exitCode=1});

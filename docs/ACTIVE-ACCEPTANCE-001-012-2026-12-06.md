@@ -112,3 +112,6 @@ M150集中整改支线 ee9936fd59bd0e095673f2713220725af73990b2：旧后台共�
 
 
 M148 shared identity 支线 b7b15d6f3d558f8773c546b6f49ffef8211c5e91：旧字节证据独立测试文件未在现行路径，现行 gallery-quality 已具更严格 MIME/字节长度/最终URL/候选/证据账本，但逐项差分发现显式 assetId 与 byteEvidence.sha256 不一致仍被 verifiedOriginalMatches 判为高清，且无上下文验证未生成资产身份，审计快照遗漏资产身份。复用现有 Identity.assetId 补齐，保留缺少 assetId 的旧卡只读兼容；拒绝冲突的显式 checked.assetId，新验证写入规范资产ID，资产变化使陈旧核验失效。固定HTTPS URL夹具加载实际新旧生产模块，9断言旧 2/9、新9/9（V8，非真实URL解析/Node/宿主）；追加到现有 M151 长期回归并同步精确pins。M150 P0 支线 1b3d8edf6990eb4e3f9e14203c1a0e943dab97ca 的多独立会话/逐样本修订 V6 与现行 V6–V8 stageVerdicts/actionTrace/uploadRuleRef 同版本号异构；六个旧入口未原样存在，现行八步单链证据及执行门禁并非独立双样本的等价证明。列为 I09 学习证据待继续融合，不能直接覆盖现行版本或核销该支线。完整CI与实际宿主、独立审查待验，无分支删除。
+
+
+2026-12-08：M150 八步证据重绑真实入口差分：workflowWithCurrentActionTrace 旧实现固定 V7 导致 V8 规则带 uploadRuleRef 时严格 schema 拒绝；更换独立录制或标记时旧阶段证据残留，早期 V1–V4 升级缺字段或 GET 方法。现复用现行 workflowDraft，保留 V8 上传规则引用，同一证据保留人工判定/说明，证据变化重置八步判定，不把原审核转授新样本；V1–V5 填补现行字段并保留 POST。同步导出版本和提示。现行录制历史已自动 checkpoint，但不是多独立样本标注/修订完整融合；I09 保持 PARTIAL。实际生产入口 V8 固定严格契约夹具旧 1/8、新8/8；现有导航回归和真实 workflowDraft 的 Node UI 测试已扩展，未运行新完整CI/真实宿主。前置 ca301473 对应 Run47958158888 Steps4–25 实际成功，Step26正式准入失败。
