@@ -3,7 +3,7 @@
 Run in a full Git clone: python tools/main_integration_guard.py <candidate-ref>
 Exit 0 means source preservation including exact consolidated authorized deltas and legacy archive pins, NOT release approval.
 """
-import argparse, json, subprocess, sys
+import argparse, ast, json, subprocess, sys
 SOURCE = '958b006b004d6ff05dde6dcc06ba3e6295ca626b'
 SOURCE_TREE = 'fb9fd429b0741f30b46ac2d788926b8f94995b52'
 OLD = '225398c7beb6cdc11db7d733ac74ed1204566f1d'
@@ -994,12 +994,6 @@ AUTHORIZED = {
         'test': 'tests/main-v4-bing-google-context-recovery.cjs',
         'test_blob': ('100644', 'a726fc479348df059c2722ce86d2085ce297714b'),
     },
-    '.github/workflows/main-v4-initial-admission.yml': {
-        'before': None,
-        'after': ('100644', 'b86c2af4984063427a17a08cb1522c1d0145ad4b'),
-        'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', 'c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d'),
-    },
 
 }
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
@@ -1216,6 +1210,18 @@ def check(ref):
             'admission':'PASS', 'functional_acceptance':'NOT_RUN', 'cleanup':'BLOCKED', 'release':'BLOCKED'}
 
 def self_test():
+    # Reject duplicate dict-literal keys before Python silently overwrites an
+    # earlier source authorization with a stale later entry.
+    module = ast.parse(open(__file__, encoding='utf8').read(), filename=__file__)
+    authorized_assignment = next(node for node in module.body
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == 'AUTHORIZED' for target in node.targets))
+    keys = [ast.literal_eval(key) for key in authorized_assignment.value.keys if key is not None]
+    assert len(keys) == len(set(keys)), 'duplicate authorized source path'
+    workflow = AUTHORIZED['.github/workflows/main-v4-initial-admission.yml']
+    pins = dict(PINNED_FILES)
+    assert workflow['after'][1] == pins['.github/workflows/main-v4-initial-admission.yml']
+    assert workflow['test_blob'][1] == pins[workflow['test']]
     a = ('100644', 'a'); b = ('100644', 'b')
     assert difference({'a':a}, {'a':a,'extra':b}) == []
     assert difference({'a':a}, {}) == ['a']
