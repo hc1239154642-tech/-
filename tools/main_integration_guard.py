@@ -570,7 +570,7 @@ AUTHORIZED = {
     },
     'resource/adaptive.js': {
         'before': ('100644', 'bf84f2d6a36c4f7e959556414f6910c134157f5e'),
-        'after': ('100644', '53961f7e928565a8fc4eb69cfda2079b3ea5b791'),
+        'after': ('100644', '89fa553e07939bf9e90e34af5d03b8f2ef9299e3'),
         'test': 'tests/bml-workflow-trial.cjs',
         'test_blob': ('100644', 'e449aa0216aeed63a1ff3867697774c6daec0d01'),
     },
@@ -774,7 +774,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', 'ecd8198ce35ef91227c559b29ffcad36793f6d83'),
+        'after': ('100644', '8a856020c767e8b0923db31577c4416a0a11f192'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
         'test_blob': ('100644', '721d0e3598f0dcf6ef878f58fd324efc4fa989e0'),
     },
@@ -834,7 +834,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '4a1346c9de2e5a8d84fe6263738c5bdd75e56fa6'),
+        'after': ('100644', '31ae21acdcd4cff89a44340d5be3e2de23727471'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef'),
     },
@@ -912,13 +912,13 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', 'ecd8198ce35ef91227c559b29ffcad36793f6d83'),
+        'after': ('100644', '8a856020c767e8b0923db31577c4416a0a11f192'),
         'test': 'tests/main-v4-learner-toolbar-dom.py',
         'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
     },
     'adapters/read-recovery.js': {
         'before': ('100644', 'bf961a73d0b464347032187ebbb2dfbfa0e1eb36'),
-        'after': ('100644', 'd52c96c9fe328f3e643416392233f5f614b5327d'),
+        'after': ('100644', 'ade5b0fb6c26bf7edcabaf4e6a501fcaa30603af'),
         'test': 'tests/main-v4-bing-google-context-recovery.cjs',
         'test_blob': ('100644', 'a726fc479348df059c2722ce86d2085ce297714b'),
     },
@@ -1019,6 +1019,7 @@ def verify_ledger(rows, old, source, candidate, retired=()):
 
 # Single source of truth for supplemental regression and historical evidence pins.
 PINNED_FILES = (
+    ('tests/main-v4-historical-three-domain-fences.cjs', '2e6eef9dc8074a90aa153e0ab5b4ee65cd370cdb'),
     ('tools/replay_open_historical.py', '53d9a464e0dd7745f0794bfdb7d1109823343b24'),
     ('tests/main-v4-batch-product-dom.py', '13b712805b591c5e9171b3179a675994b61d1749'),
     ('tools/main-v4-admission-evidence.cjs', '19c9d6676535f93dd1b6dad7c7833be680eae1fc'),

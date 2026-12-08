@@ -2085,7 +2085,7 @@ async function waitForAdaptiveSearchPage(tabId,engine,query,entryUrl,budget){
 
 async function recoverCurrentResult(tabId,engine,{isCurrent,session=null}){
   return JingSouReadRecovery.read({
-    tabId,engine,session,isCurrent,readTab:requireCollectorTab,
+    tabId,engine,session,isCurrent,readTab:requireCollectorTab,bindDocument:bindSearchPage,
     route:JingSouResultReadiness.resultRoute,
     collect:(id,e,receipt)=>collectImagesFromTab(id,e,{primeScroll:false,...(receipt?.documentId?{expectedUrl:receipt.url,documentId:receipt.documentId}:{})}),
     validImage:JingSouResultConfirmation.validImage,
@@ -2714,8 +2714,9 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       if(workerTab?.id&&retryPolicy.allowed){
         try{
           const isCurrent=taskCurrent;
-          const {images:recovered,resultUrl}=await recoverCurrentResult(workerTab.id,engine,{isCurrent,session:uploadSession});
+          const {images:recovered,resultUrl,documentId}=await recoverCurrentResult(workerTab.id,engine,{isCurrent,session:uploadSession});
           if(uploadSession)await uploadSession.assertPublish();
+          else{if(!documentId)throw Error("RESULT_CONTEXT_CHANGED");await bindSearchPage(workerTab.id,resultUrl,documentId);}
           if(!await isCurrent()||(await requireCollectorTab(workerTab.id)).url!==resultUrl||!await isCurrent())throw Error("RESULT_CONTEXT_CHANGED");
           let recoveredAdded=0;
           for(const image of recovered)

@@ -24,6 +24,8 @@ GitHub Run [48001920364](https://github.com/hc1239154642-tech/-/actions/runs/480
 
 2026-12-08 集中批次执行方式调整（非新开发批次）：唯一原台账177个(path,blob)版本，已具85回放证据，未具92；优先I09 15、I05 15、I06 12合计42，之后同批其它50。新增同一PR工作流内unresolved-historical-replay证据Job，以最新merge的精确Tree、原始历史Blob和不可变运行镜像ID为身份；每个测试仅覆盖临时副本中的原测试路径，不恢复旧生产模块、不改原断言，容器禁网、只读根、非root、限CPU/内存/时间、各案独立目录；完整原始日志和JSON报告，RAW_PASS/RAW_NONZERO/TIMEOUT/INFRA_BLOCKED分别统计，不能自动语义核销。先优先域后其余域，不将单个版本变成开发批次；原324 CJS/DOM及正式准入Job独立保留。Python3.13语法、优先序/计数/路径/Blob校验及真实git对象+Node22临时用例已本地通过（Docker调用替身，真实隔离环境尚未执行）；脚本精确Blob与本地已验相同。实际92项CI回放、原断言适配、共享根因修复、28本地非零归类、三轮独立审查、Windows/视觉仍开放。Skill V1.10.0 ecd2453792ed71136f13dad8bdcb26aad7b6c0f0；ANTI-START-01/07/11/17/21/23：沿用旧账本及现行回归，不重复读取已核销版本；替代本地DNS阻断路径，非逐项提交；ANTI-FAIL-06/18，不把夹具/环境与产品混同；ANTI-DELIVERY-01/13。NEW_ANTI_PATTERN=NONE。
 
+2026-12-08 同一集中批次实际完成92/92原始CI回放（Run48003010366/Job147262427973，92 RAW_NONZERO，非92个源码缺陷；工件16141248747），现行完整CI CJS 324/324、Steps4–26 PASS、正式门禁Step27 FAIL；源码档案16141168344已取回并精确校验，148快照/2682 Blob，本地实际对照全部92个版本对应310组不同源码身份（优先42涉及166组，源码缺失0，22组旧审查精确匹配源码对但依赖已变化，保留复核义务）；按原测试Blob匹配并在最接近现行相关源码的历史快照运行原断言，Node22 90/92 PASS，优先42/42 PASS，另两项历史本身非零（bug-001-008-workspace-regression b6ab8e90、engine-registry f2e3416e）。集中修复I09归档V2会话/标签/开始时间替换与降级，I05历史终态及预览双正向回执，I06无上传会话恢复精确文档绑定与发布复查；4生产文件本地实际修改，新增1共同回归测试；旧4/14、新14/14、61/61现行关联脚本通过，源码Blob与本地实测精确相同。92历史语义核销仍开放，现行测试与原始断言差异不能等同；新完整CI、最终独立审查、实机、视觉及正式门禁未验，不打包。对照/旧快照回放/关联回归证据SHA256见I01–I12账本 consolidated_replay_execution.evidence。Skill V1.10.0，避免逐文件重复远程读取，先源档案本地差分、原版基线验证、共享链集中修复、一次提交；不重复恢复旧模块，不将原始回放退出状态当语义结论。
+
 ### 状态使用规则
 
 - REGRESSION_FAIL：已观察实际异常或明确失败证据；READY：新增要求/待复现或因果待查；RUNNING / PATCH_READY / INTEGRATED / VERIFIED / BLOCKED / DEFERRED / CLOSED 沿用仓库 AGENTS 定义。每次更改原行，附根因、差异、测试、准确Commit及回执，CLOSED 需要所有适用验收证据。

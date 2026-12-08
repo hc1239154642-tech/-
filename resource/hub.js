@@ -1649,11 +1649,11 @@ async function openSearches(recover=false,{aggregate=false,confirmed=false,close
    return (target?.title||item.id)+'：'+String(item.error||'未确认').slice(0,160);
   });
   const {targets:historyTargets,status:historyStatus}=ResourceBookmarkDispatch.historyReceipt(dispatch,result);
- if(historyStarted)try{const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryUpdate',searchTaskId:dispatch.searchTaskId,status:historyStatus,targets:historyTargets});historyUpdated=ack?.updated===true;}catch{}
+ if(historyStarted)try{const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryUpdate',searchTaskId:dispatch.searchTaskId,status:historyStatus,targets:historyTargets});historyUpdated=ack?.ok===true&&ack.updated===true;}catch{}
  if(aggregate&&aggregateRun?.taskId===dispatch.searchTaskId){aggregateRun.historyUpdated=historyUpdated;aggregateRun.outcomes=new Map(result.results.map(x=>[x.id,x]));}
  let previewSaved=false;
  const previewTargets=aggregate&&!result.stopped?dispatch.targets.filter(t=>result.results.some(r=>r.id===t.id&&r.status==='opened')&&previews.get(t.id)?.items?.length&&t.sourceOrigin).map(t=>({id:t.id,targetRunId:t.targetRunId,sourceOrigin:t.sourceOrigin,items:previews.get(t.id).items})):[];
- if(historyStarted&&historyUpdated&&previewTargets.length)try{const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchPreviewSave',searchTaskId:dispatch.searchTaskId,targets:previewTargets});previewSaved=ack?.updated===true;}catch{}
+ if(historyStarted&&historyUpdated&&previewTargets.length)try{const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchPreviewSave',searchTaskId:dispatch.searchTaskId,targets:previewTargets});previewSaved=ack?.ok===true&&ack.updated===true;}catch{}
  if(aggregate&&aggregateRun?.taskId===dispatch.searchTaskId)aggregateRun.previewNote=previewTargets.length?(previewSaved?'定向链接快照已保存至搜索历史。':'定向链接仅本次会话可见（历史关闭或保存未确认）。'):'';
  const handoff=bookmarkCollectionHandoff(dispatch,result,query,historyStarted,historyUpdated),context=handoff.context;
  try{
