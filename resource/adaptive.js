@@ -403,7 +403,7 @@ function inferWorkflowSequence(raw,trace=null,now=Date.now()){
 // Raw Chrome document IDs stay in memory; persisted documentId values are session-scoped aliases.
 function createActionChain(site,tabId,now=Date.now(),sessionId=null){
  if(new URL(site).origin!==site||!site.startsWith('https://')||!Number.isInteger(tabId)||tabId<0)throw Error('连续记录目标无效');
- const sid=typeof sessionId==='string'&&sessionId.trim()&&sessionId.length<=128?sessionId:'session-'+now+'-'+tabId;
+ const sid=typeof sessionId==='string'&&sessionId.trim()&&sessionId.length<=128?sessionId:root.crypto.randomUUID();
  const deadline=now+120000,segments=[];let active=true,total=0,reason='recording';
  const finish=r=>{active=false;reason=r;};
  const attach=(token,doc,at=Date.now())=>{if(!active||at>=deadline||total>=64||segments.length>=8||!(/^[a-f0-9-]{36}$/i.test(token))||typeof doc!=='string'||!doc)throw Error('连续记录已结束或达到上限');if(segments.some(s=>s.token===token||s.doc===doc))throw Error('重复记录文档');const prev=segments.at(-1);if(prev&&!prev.end)prev.end='navigation-unconfirmed';segments.push({token,doc,documentId:Identity.documentRef(segments.length+1),frameId:0,startedAt:at,events:[],end:null,expected:null,lastSignals:null});};
@@ -417,6 +417,20 @@ function createActionChain(site,tabId,now=Date.now(),sessionId=null){
 // Only sanitized observation data survives a restart. Never persist live tokens,
 // tab/document identifiers, URLs, input values, or a grant to replay actions.
 const ACTION_ARCHIVE_KEY='resourceActionArchivesV1',ACTION_ARCHIVE_TTL=30*86400000;
+// Live tab identities are memory-only. After restart archived evidence can be
+// reviewed, but it cannot authorize appending new observations to an old session.
+const archiveLiveTabs=new Map();
+function rememberArchiveTab(id,trace){
+ if(trace?.schema!=='jingsou-action-recording-1')return;
+ archiveLiveTabs.delete(id);archiveLiveTabs.set(id,{sessionId:trace.sessionId,startedAt:trace.startedAt,tabId:trace.tabId});
+ while(archiveLiveTabs.size>24)archiveLiveTabs.delete(archiveLiveTabs.keys().next().value);
+}
+function archiveActionSnapshot(trace){
+ const clean=validateActionSnapshot(trace);
+ if(clean.version!==2||clean.schema==='jingsou-action-archive-1')return clean;
+ const {tabId,...rest}=clean;
+ return {...rest,schema:'jingsou-action-archive-1',segments:clean.segments.map(seg=>({...seg,events:seg.events.map(({tabId,...event})=>event)}))};
+}
 function validateActionSnapshot(trace){
  const states=['recording','stopped','expired','limit','scope-ended','document-revisited','observation-interrupted','context-changed','tab-closed','permission-changed','recovered'];
  const validSignals=v=>!!v&&Object.keys(v).sort().join(',')==='alert,busy,modal'&&Object.values(v).every(x=>typeof x==='boolean');
@@ -431,6 +445,12 @@ function validateActionSnapshot(trace){
    if(seg.complete&&(!seg.events.length||!['stopped','expired','limit','context-changed','navigation'].includes(seg.end)))throw Error('旧版记录检查点不完整');
    const token='00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),doc='archive-'+i,sender={tab:{id:0},frameId:0,documentId:doc,url:trace.site};m.attach(token,doc,1);for(const [j,event] of seg.events.entries())if(!m.receive({type:'jingsouActionChain',token,kind:'event',seq:j+1,event},sender,2))throw Error('记录事件无效');
   }
+  return JSON.parse(JSON.stringify(trace));
+ }
+ if(trace.version===2&&trace.schema==='jingsou-action-archive-1'){
+  if(Object.keys(trace).sort().join(',')!=='deployable,liveVerified,schema,segments,sessionId,site,startedAt,state,version'||trace.segments.some(seg=>!seg||!Array.isArray(seg.events)||seg.events.some(e=>!e||Object.hasOwn(e,'tabId'))))throw Error('归档记录身份无效');
+  // Validate the identical event schema using an internal synthetic tab only.
+  validateActionSnapshot({...trace,schema:'jingsou-action-recording-1',tabId:0,segments:trace.segments.map(seg=>({...seg,events:seg.events.map(e=>({...e,tabId:0}))}))});
   return JSON.parse(JSON.stringify(trace));
  }
  if(trace.version!==2||trace.schema!=='jingsou-action-recording-1'||Object.keys(trace).sort().join(',')!=='deployable,liveVerified,schema,segments,sessionId,site,startedAt,state,tabId,version'||typeof trace.sessionId!=='string'||!trace.sessionId.trim()||trace.sessionId.length>128||!Number.isSafeInteger(trace.tabId)||trace.tabId<0||!Number.isSafeInteger(trace.startedAt)||trace.startedAt<0||typeof trace.site!=='string'||new URL(trace.site).origin!==trace.site||!trace.site.startsWith('https://'))throw Error('统一记录会话身份无效');
@@ -508,7 +528,7 @@ async function saveActionSampleReview(storage,locks,id,expectedRevision,stage,re
   const sampleReviews=actionSampleReviews([...prior.filter(r=>r.stage!==stage),{stage,history:[...history,{...input,revision:history.length+1,at}]}],old.trace,old.markerReview||[],at);
   const next={...old,at,revision:expectedRevision+1,sampleReviews},all=rows.map(r=>r.id===id?next:r);
   await storage.set({[ACTION_ARCHIVE_KEY]:all});
-  if(signature(actionArchiveRows((await storage.get(ACTION_ARCHIVE_KEY))[ACTION_ARCHIVE_KEY],clock()))!==signature(all))throw Error('样本审查写入未确认');
+  if(signature((await storage.get(ACTION_ARCHIVE_KEY))[ACTION_ARCHIVE_KEY])!==signature(all))throw Error('样本审查写入未确认');
   return next;
  });
 }
@@ -530,18 +550,27 @@ function reviewActionArchiveSamples(raw,now=Date.now()){
  return {version:1,kind:'review-only-independent-action-samples',reports,deployable:false,liveVerified:false};
 }
 function actionArchiveRows(raw,now=Date.now()){
- if(raw===undefined)return [];if(!Array.isArray(raw)||raw.length>12)throw Error('学习历史存储损坏');const ids=new Set();return raw.map(row=>{if(!row||!['at,id,revision,trace','at,id,markerReview,revision,trace','at,id,revision,sourceReference,trace','at,id,markerReview,revision,sourceReference,trace'].includes(Object.keys(row).filter(k=>k!=='sampleReviews').sort().join(','))||!/^[a-f0-9-]{36}$/i.test(row.id)||ids.has(row.id)||!Number.isSafeInteger(row.revision)||row.revision<1||!Number.isSafeInteger(row.at)||row.at<0||row.at>now)throw Error('学习历史记录无效');ids.add(row.id);const trace=validateActionSnapshot(row.trace);return {...row,trace,...(Object.hasOwn(row,'sourceReference')?{sourceReference:validateActionSourceReference(row.sourceReference)}:{}),...(Object.hasOwn(row,'markerReview')?{markerReview:validateActionMarkers(row.markerReview,trace)}:{}),...(Object.hasOwn(row,'sampleReviews')?{sampleReviews:actionSampleReviews(row.sampleReviews,trace,row.markerReview||[],row.at)}:{})};}).filter(row=>now-row.at<=ACTION_ARCHIVE_TTL);
+ if(raw===undefined)return [];if(!Array.isArray(raw)||raw.length>12)throw Error('学习历史存储损坏');const ids=new Set();return raw.map(row=>{if(!row||!['at,id,revision,trace','at,id,markerReview,revision,trace','at,id,revision,sourceReference,trace','at,id,markerReview,revision,sourceReference,trace'].includes(Object.keys(row).filter(k=>k!=='sampleReviews').sort().join(','))||!/^[a-f0-9-]{36}$/i.test(row.id)||ids.has(row.id)||!Number.isSafeInteger(row.revision)||row.revision<1||!Number.isSafeInteger(row.at)||row.at<0||row.at>now)throw Error('学习历史记录无效');ids.add(row.id);const trace=archiveActionSnapshot(row.trace);return {...row,trace,...(Object.hasOwn(row,'sourceReference')?{sourceReference:validateActionSourceReference(row.sourceReference)}:{}),...(Object.hasOwn(row,'markerReview')?{markerReview:validateActionMarkers(row.markerReview,trace)}:{}),...(Object.hasOwn(row,'sampleReviews')?{sampleReviews:actionSampleReviews(row.sampleReviews,trace,row.markerReview||[],row.at)}:{})};}).filter(row=>now-row.at<=ACTION_ARCHIVE_TTL);
 }
 async function saveActionArchive(storage,locks,id,trace,expectedRevision=0,clock=Date.now,markerReview=undefined,sourceReference=undefined){
- if(!storage||!locks?.request||!/^[a-f0-9-]{36}$/i.test(id)||!Number.isSafeInteger(expectedRevision)||expectedRevision<0)throw Error('学习历史写入上下文无效');const clean=validateActionSnapshot(trace);
+ if(!storage||!locks?.request||!/^[a-f0-9-]{36}$/i.test(id)||!Number.isSafeInteger(expectedRevision)||expectedRevision<0)throw Error('学习历史写入上下文无效');const live=validateActionSnapshot(trace),clean=archiveActionSnapshot(live);
  // Snapshot all caller-owned data before waiting on the storage lock or read.
  const requestedSource=sourceReference===undefined?undefined:validateActionSourceReference(sourceReference);
  const requestedMarkers=markerReview===undefined?undefined:validateActionMarkers(markerReview,clean);
- return locks.request(ACTION_ARCHIVE_KEY,async()=>{const at=clock(),rows=actionArchiveRows((await storage.get(ACTION_ARCHIVE_KEY))[ACTION_ARCHIVE_KEY],at),old=rows.find(r=>r.id===id);if((old?.revision||0)!==expectedRevision||old&&old.trace.site!==clean.site)throw Error('学习历史版本已变化');if(!old&&rows.length>=12)throw Error('学习历史已满，请先清理');if(old?.sampleReviews?.length&&signature(old.trace)!==signature(clean))throw Error('已审查样本的原始录制不可替换');if(old?.markerReview?.length&&old.trace.sessionId!==clean.sessionId)throw Error('标记记录会话已变化');const source=requestedSource===undefined?old?.sourceReference:requestedSource;
+ return locks.request(ACTION_ARCHIVE_KEY,async()=>{const at=clock(),raw=(await storage.get(ACTION_ARCHIVE_KEY))[ACTION_ARCHIVE_KEY],rows=actionArchiveRows(raw,at),old=rows.find(r=>r.id===id);if((old?.revision||0)!==expectedRevision||old&&old.trace.site!==clean.site)throw Error('学习历史版本已变化');if(!old&&rows.length>=12)throw Error('学习历史已满，请先清理');if(old?.sampleReviews?.length&&signature(old.trace)!==signature(clean))throw Error('已审查样本的原始录制不可替换');if(old?.markerReview?.length&&old.trace.sessionId!==clean.sessionId)throw Error('标记记录会话已变化');const source=requestedSource===undefined?old?.sourceReference:requestedSource;
  if(old?.sourceReference&&old.trace.sessionId!==clean.sessionId)throw Error('录制来源会话已变化');
  if(old?.sourceReference&&signature(source)!==signature(old.sourceReference))throw Error('录制来源身份已变化');
  // A V2 checkpoint is a revision of one recorder session, not a reusable archive slot.
- if(old?.trace.version===2&&(clean.version!==2||old.trace.sessionId!==clean.sessionId||old.trace.tabId!==clean.tabId||old.trace.startedAt!==clean.startedAt))throw Error('学习历史录制会话身份已变化');
+ if(old?.trace.version===2&&(clean.version!==2||old.trace.sessionId!==clean.sessionId||old.trace.startedAt!==clean.startedAt))throw Error('学习历史录制会话身份已变化');
+ let verifiedLiveBinding=!old;
+ if(!old&&live.schema==='jingsou-action-archive-1')throw Error('恢复记录没有现场录制权限');
+ if(old?.trace.version===2){
+  const stored=raw.find(r=>r.id===id)?.trace,remembered=archiveLiveTabs.get(id);
+  const binding=stored?.schema==='jingsou-action-recording-1'?stored:remembered?.sessionId===live.sessionId&&remembered.startedAt===live.startedAt?remembered:null;
+  if(live.schema==='jingsou-action-recording-1'&&binding&&binding.tabId!==live.tabId)throw Error('学习历史录制会话身份已变化');
+  verifiedLiveBinding=live.schema==='jingsou-action-recording-1'&&!!binding;
+  if((live.schema!=='jingsou-action-recording-1'||!binding)&&signature(old.trace)!==signature(clean))throw Error('学习历史录制会话身份已变化；恢复记录不能追加现场观察');
+ }
  // Checkpoints may grow and fill late sequence gaps; existing observations cannot be rewritten.
  if(old?.trace.version===2){
   const previous=old.trace,observed=e=>{const {beforeSignals,...stable}=e;return stable;};
@@ -553,10 +582,10 @@ async function saveActionArchive(storage,locks,id,trace,expectedRevision=0,clock
    if(seg.events.some(e=>!events.has(e.eventId)||signature(observed(e))!==signature(observed(events.get(e.eventId)))))throw Error('学习历史已观察事件不可替换');
   }
  }
- const observations=requestedMarkers===undefined?old?.markerReview:requestedMarkers;const next={id,at,revision:expectedRevision+1,trace:clean,...(source===undefined?{}:{sourceReference:source}),...(observations===undefined?{}:{markerReview:validateActionMarkers(observations,clean)}),...(old?.sampleReviews?{sampleReviews:actionSampleReviews(old.sampleReviews,clean,observations||[],at)}:{})},all=[...rows.filter(r=>r.id!==id),next];await storage.set({[ACTION_ARCHIVE_KEY]:all});const read=actionArchiveRows((await storage.get(ACTION_ARCHIVE_KEY))[ACTION_ARCHIVE_KEY],clock());if(signature(read)!==signature(all))throw Error('学习历史写入未确认');return next.revision;});
+ const observations=requestedMarkers===undefined?old?.markerReview:requestedMarkers;const next={id,at,revision:expectedRevision+1,trace:clean,...(source===undefined?{}:{sourceReference:source}),...(observations===undefined?{}:{markerReview:validateActionMarkers(observations,clean)}),...(old?.sampleReviews?{sampleReviews:actionSampleReviews(old.sampleReviews,clean,observations||[],at)}:{})},all=[...rows.filter(r=>r.id!==id),next];await storage.set({[ACTION_ARCHIVE_KEY]:all});const read=(await storage.get(ACTION_ARCHIVE_KEY))[ACTION_ARCHIVE_KEY];if(signature(read)!==signature(all))throw Error('学习历史写入未确认');if(verifiedLiveBinding)rememberArchiveTab(id,live);return next.revision;});
 }
-async function deleteActionArchive(storage,locks,id,revision){return locks.request(ACTION_ARCHIVE_KEY,async()=>{const rows=actionArchiveRows((await storage.get(ACTION_ARCHIVE_KEY))[ACTION_ARCHIVE_KEY]),row=rows.find(r=>r.id===id);if(!row||row.revision!==revision||row.trace.state==='recording'&&Date.now()-row.at<120000)throw Error('学习历史已变化或仍在记录');const next=rows.filter(r=>r.id!==id);await storage.set({[ACTION_ARCHIVE_KEY]:next});if(signature(actionArchiveRows((await storage.get(ACTION_ARCHIVE_KEY))[ACTION_ARCHIVE_KEY]))!==signature(next))throw Error('学习历史删除未确认');});}
-function restoreActionArchive(row){const trace=validateActionSnapshot(row.trace);return {...trace,state:'recovered',segments:trace.segments.map(s=>({...s,complete:false})),deployable:false,liveVerified:false};}
+async function deleteActionArchive(storage,locks,id,revision){return locks.request(ACTION_ARCHIVE_KEY,async()=>{const rows=actionArchiveRows((await storage.get(ACTION_ARCHIVE_KEY))[ACTION_ARCHIVE_KEY]),row=rows.find(r=>r.id===id);if(!row||row.revision!==revision||row.trace.state==='recording'&&Date.now()-row.at<120000)throw Error('学习历史已变化或仍在记录');const next=rows.filter(r=>r.id!==id);await storage.set({[ACTION_ARCHIVE_KEY]:next});if(signature((await storage.get(ACTION_ARCHIVE_KEY))[ACTION_ARCHIVE_KEY])!==signature(next))throw Error('学习历史删除未确认');archiveLiveTabs.delete(id);});}
+function restoreActionArchive(row){const trace=archiveActionSnapshot(row.trace);return {...trace,state:'recovered',segments:trace.segments.map(s=>({...s,complete:false})),deployable:false,liveVerified:false};}
 // A manually ordered bundle of independent, explicitly authorized captures.
 // A scope change is NOT an observed transition and never compiles to replay.
 function joinActionArchives(rows){if(!Array.isArray(rows)||rows.length<2||rows.length>8||new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('请选择2至8份不同记录');return {version:1,kind:'review-only-multi-scope',captures:rows.map((r,i)=>({order:i+1,trace:restoreActionArchive(r),...(r.sourceReference?{sourceReference:validateActionSourceReference(r.sourceReference)}:{}),...(r.markerReview?{markerReview:validateActionMarkers(r.markerReview,r.trace)}:{}),transition:i?'manual-unverified':'start'})),deployable:false,liveVerified:false};}
@@ -730,7 +759,7 @@ function workflowSampleReview(review,raw,now=Date.now()){
  const rows=actionArchiveRows(raw,now).sort((a,b)=>a.id.localeCompare(b.id));
  if(!Array.isArray(raw)||rows.length!==raw.length||rows.length<2||rows.length>8||rows.some(r=>r.trace.site!==pack.site))throw Error('须选择2至8份本站有效独立录制');
  const report=reviewActionArchiveSamples(rows,now).reports[0];
- const primary=rows.find(r=>signature(r.trace)===signature(pack.actionTrace)&&signature(r.markerReview||[])===signature(pack.actionMarkers||[]));
+ const primary=rows.find(r=>signature(r.trace)===signature(archiveActionSnapshot(pack.actionTrace))&&signature(r.markerReview||[])===signature(pack.actionMarkers||[]));
  if(!primary||report.excludedCount!==0)throw Error('缺少当前草稿的原始录制或存在重复/不完整样本');
  for(const row of rows){
   const kinds=row.trace.segments.flatMap(s=>s.events.map(e=>e.kind));
@@ -751,8 +780,11 @@ function workflowSampleBinding(raw,review,now){
  const result=workflowSampleReview(review,raw.archives,now);
  if(!result.readyForFormalReview)throw Error('独立样本未齐备或与当前八步判定不一致');
  const binding={version:1,archives:result.archives};
- if(signature(binding)!==signature(raw)||new TextEncoder().encode(JSON.stringify(binding)).length>512*1024)throw Error('独立样本绑定顺序或容量无效');
- return binding;
+ // Preserve hashes of old immutable workflow revisions. Compare their privacy
+ // projection, but do not silently rewrite previously authorized revision bytes.
+ const projected={version:1,archives:raw.archives.map(row=>({...row,trace:archiveActionSnapshot(row.trace)}))};
+ if(signature(binding)!==signature(projected)||new TextEncoder().encode(JSON.stringify(raw)).length>512*1024)throw Error('独立样本绑定顺序或容量无效');
+ return JSON.parse(JSON.stringify(raw));
 }
 async function selectedWorkflowSamples(storage,selection,now){
  if(!Array.isArray(selection)||selection.length<2||selection.length>8||new Set(selection.map(r=>r?.[0])).size!==selection.length||selection.some(r=>!Array.isArray(r)||r.length!==2||typeof r[0]!=='string'||!Number.isSafeInteger(r[1])||r[1]<1))throw Error('独立样本选择无效');
@@ -767,7 +799,7 @@ async function assertWorkflowSamplesCurrent(storage,head,now=Date.now()){
  for(const saved of head.sampleBinding.archives){
   const current=rows.find(row=>row.id===saved.id);
   if(!current)throw Error('已绑定独立样本已删除或过期，须重新采样并核验');
-  if(signature(current)!==signature(saved))throw Error('已绑定独立样本的修订已变化，须重新核验');
+  if(signature(current)!==signature({...saved,trace:archiveActionSnapshot(saved.trace)}))throw Error('已绑定独立样本的修订已变化，须重新核验');
  }
  return true;
 }
@@ -958,5 +990,5 @@ async function withWorkflowTrialCheckpoint(storage,locks,{text,plan,source,scrol
 async function acknowledgeWorkflowTrial(storage,locks,expected,clock=Date.now,key=WORKFLOW_TRIAL_KEY){
  return locks.request(key,{ifAvailable:true},async held=>{if(!held)throw Error('试运行仍占用执行锁');const row=await readWorkflowTrialCheckpoint(storage,key);if(!row||!['running','failed'].includes(row.state)||signature(row)!==signature(expected))throw Error('待核对检查点已变化，请刷新');const next=workflowTrialCheckpoint({...row,state:'acknowledged',at:clock()});await storage.set({[key]:next});if(signature(await readWorkflowTrialCheckpoint(storage,key))!==signature(next))throw Error('人工核对写入未确认');return next;});
 }
-const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,WORKFLOW_JOURNAL_KEY,WORKFLOW_JOURNAL_MAX,WORKFLOW_JOURNAL_BYTES,workflowJournal,workflowHistory,workflowSampleReview,workflowExecutionFence,imageWorkflowExecutionFence,saveWorkflowRevision,WORKFLOW_TRIAL_KEY,formalWorkflowCheckpointKey,workflowTrialCheckpoint,readWorkflowTrialCheckpoint,withWorkflowTrialCheckpoint,acknowledgeWorkflowTrial,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowEdgeReview,inferWorkflowSequence,createActionChain,inferActionChain,ACTION_ARCHIVE_KEY,validateActionSnapshot,validateActionMarkers,validateActionSourceReference,actionArchiveRows,saveActionArchive,deleteActionArchive,restoreActionArchive,joinActionArchives,actionSampleOptions,saveActionSampleReview,reviewActionArchiveSamples,actionEvidenceReview,updateWorkflowObservation,reviseWorkflowObservationVerdict,workflowPreflightPlan,workflowDraft,workflowExecutionPlan,requireWorkflowExecutionPlan,parseWorkflow,parseWorkflowForReview,workflowProjection,samplePageUrls,workflowTrialPlan,workflowFormAction,formalWorkflowMarker,formalWorkflowForm,formalWorkflowExport,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
+const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,WORKFLOW_JOURNAL_KEY,WORKFLOW_JOURNAL_MAX,WORKFLOW_JOURNAL_BYTES,workflowJournal,workflowHistory,workflowSampleReview,workflowExecutionFence,imageWorkflowExecutionFence,saveWorkflowRevision,WORKFLOW_TRIAL_KEY,formalWorkflowCheckpointKey,workflowTrialCheckpoint,readWorkflowTrialCheckpoint,withWorkflowTrialCheckpoint,acknowledgeWorkflowTrial,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowEdgeReview,inferWorkflowSequence,createActionChain,inferActionChain,ACTION_ARCHIVE_KEY,validateActionSnapshot,archiveActionSnapshot,validateActionMarkers,validateActionSourceReference,actionArchiveRows,saveActionArchive,deleteActionArchive,restoreActionArchive,joinActionArchives,actionSampleOptions,saveActionSampleReview,reviewActionArchiveSamples,actionEvidenceReview,updateWorkflowObservation,reviseWorkflowObservationVerdict,workflowPreflightPlan,workflowDraft,workflowExecutionPlan,requireWorkflowExecutionPlan,parseWorkflow,parseWorkflowForReview,workflowProjection,samplePageUrls,workflowTrialPlan,workflowFormAction,formalWorkflowMarker,formalWorkflowForm,formalWorkflowExport,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
 })(globalThis);

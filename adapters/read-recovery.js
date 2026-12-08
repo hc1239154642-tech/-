@@ -37,6 +37,7 @@ async function read({tabId,engine,session=null,bindDocument=null,isCurrent,readT
   checkBudget();
   const t=await bounded(()=>readTab(tabId));
   if(t?.id!==tabId||!t.url)throw Error("SEARCH_TAB_REMOVED");
+  if(t.pendingUrl||t.status&&t.status!=="complete")throw Error("RESULT_CONTEXT_CHANGED");
   checkBudget();
   if(!await bounded(isCurrent))throw Error("TASK_CHANGED");
   checkBudget();
@@ -82,7 +83,7 @@ async function read({tabId,engine,session=null,bindDocument=null,isCurrent,readT
     if(await current()!==expected)throw Error("RESULT_CONTEXT_CHANGED");
     if(!session&&bindDocument){
      const actual=await bounded(()=>bindDocument(tabId,expected,receipt.documentId));
-     if(actual!==receipt.documentId)throw Error("RESULT_CONTEXT_CHANGED");
+     if(actual!==receipt.documentId||await current()!==expected)throw Error("RESULT_CONTEXT_CHANGED");
      if(!await bounded(isCurrent))throw Error("TASK_CHANGED");
     }
     checkBudget();

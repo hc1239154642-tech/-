@@ -2772,6 +2772,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -3038,6 +3049,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -3148,6 +3170,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -3175,6 +3208,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -3199,6 +3243,17 @@
           "raw_status": "RAW_NONZERO",
           "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
           "evidence_row_key": "dc0feba8d2f0abc3906e174c5a57ade7f47f3806",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
@@ -3242,6 +3297,17 @@
           "raw_status": "RAW_NONZERO",
           "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
           "evidence_row_key": "238e79c43ae771a1e2507c95aab6f2832a6b9f90",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
@@ -3309,6 +3375,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -3333,6 +3410,17 @@
           "raw_status": "RAW_NONZERO",
           "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
           "evidence_row_key": "99c5827752897ddbe799f108eebff75694fdd239",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
@@ -3400,6 +3488,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -3424,6 +3523,17 @@
           "raw_status": "RAW_NONZERO",
           "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
           "evidence_row_key": "10197cbcbb8649cc98616f5219f48a0466064533",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
@@ -3454,6 +3564,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -3478,6 +3599,17 @@
           "raw_status": "RAW_NONZERO",
           "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
           "evidence_row_key": "30163a020a8c27c08c8f0c9f55b4229384fc87c7",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
@@ -3508,6 +3640,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -3532,6 +3675,17 @@
           "raw_status": "RAW_NONZERO",
           "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
           "evidence_row_key": "e3d8b85339080a9b228bf08a7e0ad39dc771927d",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
@@ -3562,6 +3716,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -3589,6 +3754,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -3613,6 +3789,17 @@
           "raw_status": "RAW_NONZERO",
           "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
           "evidence_row_key": "473e1bc514f75c97b23ceea51d5620340d2b114f",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
@@ -3688,6 +3875,17 @@
           "raw_status": "RAW_NONZERO",
           "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
           "evidence_row_key": "c569d85de353ae19639ed1bb8d17f87e3acc177b",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
@@ -4417,6 +4615,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -4754,6 +4963,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -4778,6 +4998,17 @@
           "raw_status": "RAW_NONZERO",
           "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
           "evidence_row_key": "b6c43dd563ada958ea03daf423e06b9df17fae57",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
@@ -5088,6 +5319,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -5112,6 +5354,17 @@
           "raw_status": "RAW_NONZERO",
           "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
           "evidence_row_key": "91379777400c07cba4d51c6a320eec2f828de334",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
@@ -5226,6 +5479,32 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_ORIGINAL_REPLAY_PASS",
+          "adapted_test": "tests/main-v4-historical-recorder-lifecycle.cjs",
+          "adapted_test_blob": "b66c441230caccf8b6109e14ed20f322aa62d104",
+          "adapted_test_sha256": "6d77958b3f329dd3504dc8634d4b15b1d533f0f64ef3256c55dd49d39c3610fc",
+          "callbacks": {
+            "passed": 5,
+            "total": 5
+          },
+          "exit": 0,
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "evidence_filename": "JingSou-34-review-and-reconciliation-evidence.zip",
+          "fixture_or_contract_change": "Original five callbacks retained; explicit pause exclusion, storage+lock opt-in and fresh row restore anchors matched actual current learner; actual tokens checked; durable history redacts tab ID and keeps event identity.",
+          "scope": "Local adapted original replay; new CI and complete semantic/host acceptance not yet inferred."
         }
       },
       {
@@ -5250,6 +5529,17 @@
           "raw_status": "RAW_NONZERO",
           "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
           "evidence_row_key": "0a492a89f7470360105d867e969bb80c875e7e61",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
@@ -5280,6 +5570,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -5304,6 +5605,17 @@
           "raw_status": "RAW_NONZERO",
           "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
           "evidence_row_key": "59e304ed10f30113e0e2283c2358af15bc577973",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
@@ -5334,6 +5646,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -5358,6 +5681,17 @@
           "raw_status": "RAW_NONZERO",
           "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
           "evidence_row_key": "990b4f7c7fd3f610256a97fa9927e76bb26729d4",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
@@ -5388,6 +5722,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -5412,6 +5757,17 @@
           "raw_status": "RAW_NONZERO",
           "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
           "evidence_row_key": "5f37ca6d46e5824161661366ff1dd11ef3768b84",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
@@ -5490,6 +5846,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -5514,6 +5881,17 @@
           "raw_status": "RAW_NONZERO",
           "evidence_sha256": "d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa",
           "evidence_row_key": "d454be4f46502017953ec655d808aa7b2287aa08",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
@@ -6331,6 +6709,17 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "consolidated34_review": {
+          "raw_ci_run": 48019714787,
+          "raw_ci_job": 147317492906,
+          "raw_merge": "d8d3c7b0a06223dc9bb51e07850de9386ace10ae",
+          "raw_artifact": 16148467685,
+          "raw_status": "RAW_NONZERO",
+          "evidence_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+          "status": "OPEN_REMAINING_ASSERTIONS",
+          "semantic_acceptance": "NOT_INFERRED",
+          "host_acceptance": "NOT_RUN"
         }
       },
       {
@@ -6619,6 +7008,27 @@
         },
         "semantic_acceptance": "OPEN_REMAINING_LEGACY_ASSERTIONS",
         "host_acceptance": "NOT_RUN"
+      },
+      {
+        "historical_module": "resource/adaptive.js; resource/learner.js; background.js; adapters/read-recovery.js",
+        "decision": "ARCHIVE_PRIVACY_AND_RECEIPT_AND_DOCUMENT_FENCES",
+        "basis": "New archive and export remove raw tab ID; retain session/event identity, memory-only binding; restart cannot append new observations. Legacy old revision bytes/hash unchanged. History search/collection/preview require enabled preference and triple identity plus canonical receipt readback. Recovery rejects pending navigation, retry rebinds current receipt under mutation lock before replacing gallery. 15 injected cases 3/15->15/15, retry 12/12, lifecycle 5/5. Remaining 33 original variants not fully verified.",
+        "files": {
+          "background.js": "a746cd8ee82326a648f2ece9747a12296c4e494e",
+          "adapters/read-recovery.js": "17beac1d8fd22ac560b053098d67d8f81bc5a43f",
+          "resource/learner.js": "55b9e477efd3e02923d65232b285b55e2c8275f6",
+          "resource/adaptive.js": "e14827732133f984f462c8efa3a6d43db2a55b34",
+          "tests/main-v4-learner-marker-archive.cjs": "7e4f389925e0531336313149128cc73d58c06179",
+          "tests/bml-workflow-trial.cjs": "532582551b5c9431d5be95787a17bec281237d7c",
+          "tests/main-v4-learner-navigation.cjs": "98a52026291d55da665f1dfe468b14495101d874",
+          "tests/g-action-sequence-ui.cjs": "a37734f3a6625b5a66ceb8e5f9f8f32b364f2700",
+          "tests/main-v4-product-recording-pause.cjs": "816e3fa42a8e5087befdbf4b809cc56fd38fa234",
+          "tests/main-v4-retry-final-write-fence.cjs": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+          "tests/main-v4-historical-recorder-lifecycle.cjs": "b66c441230caccf8b6109e14ed20f322aa62d104",
+          "tests/main-v4-historical-private-receipt-boundaries.cjs": "c58b6a576aabc2fd20f6158000283abf90f16026"
+        },
+        "semantic_acceptance": "OPEN_REMAINING_LEGACY_ASSERTIONS",
+        "host_acceptance": "NOT_RUN"
       }
     ],
     "latest_local_replay": {
@@ -6636,17 +7046,17 @@
         "current_test_distinct_paths": 32,
         "retained_explicit_assertions": 1458,
         "fixture_adapted_original_versions": 5,
-        "remaining_without_equivalent_local_replay": 34,
+        "remaining_without_equivalent_local_replay": 33,
         "local_full_pass": 299,
         "local_full_nonzero": 29,
         "original_script_subtests_pass": 206,
         "original_script_subtests_fail": 124,
         "additional_interface_migrated_replay_versions": 8,
-        "priority_replay_versions": 49,
+        "priority_replay_versions": 50,
         "priority_attempted_versions": 29,
-        "remaining_priority_versions": 18,
-        "consolidated_behavior_replay_versions": 58,
-        "consolidated_priority_behavior_replay_versions": 24
+        "remaining_priority_versions": 17,
+        "consolidated_behavior_replay_versions": 59,
+        "consolidated_priority_behavior_replay_versions": 25
       },
       "modified_files": {
         "resource/search-scope.js": {
@@ -6868,6 +7278,75 @@
         },
         "same_environment_blockers": 7,
         "scope": "Single complete 70-version review workset. 21 adapted originals are evidence ZIP scripts, not durable repo CJS; 15 current tests refer to exact previous CI. Two new durable fault-injection regressions. No complete semantic equivalence or host acceptance inferred."
+      },
+      "followup_consolidated34": {
+        "basis_head": "85d5008f9a6f8c642237a66d23f61ae6a74886ad",
+        "basis_tree": "92d6b3ac9106464932dfcdc09d25a72377a014f4",
+        "base_ci": 48019714787,
+        "base_ci_job": 147317492274,
+        "base_cjs": {
+          "pass": 333,
+          "total": 333
+        },
+        "raw_artifact": 16148467685,
+        "source_artifact": 16148822230,
+        "ci_artifact": 16148243613,
+        "skill_version": "1.11.4",
+        "skill_commit": "7f3a7d9a27eb85713caeeadac4073d3ac9c412a3",
+        "files": {
+          "background.js": "a746cd8ee82326a648f2ece9747a12296c4e494e",
+          "adapters/read-recovery.js": "17beac1d8fd22ac560b053098d67d8f81bc5a43f",
+          "resource/learner.js": "55b9e477efd3e02923d65232b285b55e2c8275f6",
+          "resource/adaptive.js": "e14827732133f984f462c8efa3a6d43db2a55b34",
+          "tests/main-v4-learner-marker-archive.cjs": "7e4f389925e0531336313149128cc73d58c06179",
+          "tests/bml-workflow-trial.cjs": "532582551b5c9431d5be95787a17bec281237d7c",
+          "tests/main-v4-learner-navigation.cjs": "98a52026291d55da665f1dfe468b14495101d874",
+          "tests/g-action-sequence-ui.cjs": "a37734f3a6625b5a66ceb8e5f9f8f32b364f2700",
+          "tests/main-v4-product-recording-pause.cjs": "816e3fa42a8e5087befdbf4b809cc56fd38fa234",
+          "tests/main-v4-retry-final-write-fence.cjs": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+          "tests/main-v4-historical-recorder-lifecycle.cjs": "b66c441230caccf8b6109e14ed20f322aa62d104",
+          "tests/main-v4-historical-private-receipt-boundaries.cjs": "c58b6a576aabc2fd20f6158000283abf90f16026"
+        },
+        "report_sha256": "25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf",
+        "archive_sha256": "c075a649ccd30eb2f68fe6809b5bb03abd522231d1f278febe0f1fe1044730d8",
+        "regression_sha256": "b39675d1aeb100cb5986d8896e12f348b26dd591d375677749b574ae320061ad",
+        "evidence_filename": "JingSou-34-review-and-reconciliation-evidence.zip",
+        "assessed_raw_logs": 34,
+        "adapted_original_pass": 1,
+        "remaining": 33,
+        "priority_remaining": 17,
+        "remaining_by_group": {
+          "I09": 5,
+          "I06": 6,
+          "I07": 2,
+          "I10": 4,
+          "I08": 4,
+          "I11": 2,
+          "I02": 4,
+          "I05": 6
+        },
+        "related_before": {
+          "pass": 67,
+          "total": 77
+        },
+        "related_after": {
+          "pass": 69,
+          "total": 79
+        },
+        "same_environment_blockers": 10,
+        "new_fault_injections_before": {
+          "pass": 3,
+          "total": 15
+        },
+        "new_fault_injections_after": {
+          "pass": 15,
+          "total": 15
+        },
+        "retry_write_fence": {
+          "pass": 12,
+          "total": 12
+        },
+        "scope": "Local exact-source tests and retained raw logs; privacy projection of new records/exports, old on-disk archives scrubbed on next successful write, immutable old workflow revisions preserve authorization hash. Preference rechecks reduce detected stale settings, not atomic against all external writes. 21 prior temporary adapted scripts not yet made durable. No complete semantic/host acceptance; full new CI pending."
       }
     }
   }

@@ -294,7 +294,8 @@ async function trial(mode='ok',scrolling=false,payload=pack){
   const bad=structuredClone(other);bad.sampleReviews[0].history[0].verdict='unexpected';A.equal(R.workflowSampleReview(review,[first,bad],now).readyForFormalReview,false);
   const old=await R.saveWorkflowRevision(storage,locks,JSON.stringify(reviewed),null,site,async()=>true,()=>now),saved=await R.saveWorkflowRevision(storage,locks,JSON.stringify(reviewed),old.token,site,async()=>true,()=>now,selection);
   A.notEqual(saved.token.sha256,old.token.sha256);A.equal(saved.rev,2);
-  const history=await R.workflowHistory(storage,site,now);A.deepEqual(history.rows[1].sampleBinding.archives,[first,other]);A.equal(history.rows[1].pack.version,7);
+  const history=await R.workflowHistory(storage,site,now);A.deepEqual(history.rows[1].sampleBinding.archives,[first,other].map(row=>({...row,trace:R.archiveActionSnapshot(row.trace)})));A.equal(history.rows[1].pack.version,7);
+  const legacyJournal={version:1,entries:structuredClone(history.rows)};legacyJournal.entries[1].sampleBinding.archives=[first,other];A.deepEqual(R.workflowJournal(legacyJournal,now),legacyJournal,'legacy revision bytes and authorization hashes remain stable');
   A.deepEqual(await R.workflowExecutionFence(storage,JSON.stringify(reviewed),saved.token,now),saved.token);
   const target={id:'0',url:site+'/search?q=wood'};
   values[R.JOURNAL_KEY]=R.appendJournal(undefined,[{id:'0',site,template:reviewed.template,rule:reviewed.rule,terms:[],workflowSource:old.token,formReplay:true}]);

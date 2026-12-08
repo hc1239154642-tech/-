@@ -87,6 +87,7 @@ async function updateBookmarkSearchHistory(taskId,status,rows){
  const expectedStatus=stale?'cancelled':failed?(completed||opened?'partial':'failed'):opened?(completed?'partial':'opened'):'completed';
  if(status!==expectedStatus)return false;
  return mutateSearchHistory(async()=>{
+  if((await chrome.storage.local.get('historyEnabled')).historyEnabled===false)return false;
   const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
   const matches=current.filter(item=>item?.id===taskId||item?.taskId===taskId||item?.searchTaskId===taskId);
   if(matches.length!==1||matches[0].bookmarkSearch!==true)return false;
@@ -109,7 +110,7 @@ async function updateBookmarkSearchHistory(taskId,status,rows){
      Number.isSafeInteger(record.completedAt)&&record.completedAt>0)return true;
   // Same target outcomes with stale summary fields are a repairable replay, not a conflicting receipt.
   const updated={...record,status,count,openedCount,completedAt:Number.isSafeInteger(record.completedAt)&&record.completedAt>0?record.completedAt:Date.now(),bookmarkTargets:targets};
-  const next=[...current];next[index]=updated;await chrome.storage.local.set({searchHistory:next});
+  const next=[...current];next[index]=updated;if((await chrome.storage.local.get('historyEnabled')).historyEnabled===false)return false;await chrome.storage.local.set({searchHistory:next});
   const verify=await chrome.storage.local.get('searchHistory');
   const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
   if(!Array.isArray(verify.searchHistory)||canonical(verify.searchHistory)!==canonical(next))return false;
@@ -163,14 +164,16 @@ async function updateBookmarkSearchPreview(taskId,entries){
   const {searchHistory,historyEnabled}=await chrome.storage.local.get(['searchHistory','historyEnabled']);
   if(historyEnabled===false||!Array.isArray(searchHistory))return false;
   const matches=searchHistory.filter(item=>item?.id===taskId||item?.taskId===taskId||item?.searchTaskId===taskId);
-  if(matches.length!==1||matches[0].id!==taskId)return false;
+  if(matches.length!==1||matches[0].id!==taskId||matches[0].taskId!==taskId||matches[0].searchTaskId!==taskId)return false;
+  const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
   const record=matches[0];if(record.bookmarkPreviewRemoved===true)return false;let preview;
   try{preview=ResourceBookmarkDispatch.previewSnapshot(record,entries);}catch{return false;}
-  if(record.bookmarkPreview!==undefined)return JSON.stringify(record.bookmarkPreview)===JSON.stringify(preview);
+  if(record.bookmarkPreview!==undefined)return canonical(record.bookmarkPreview)===canonical(preview);
   const next=searchHistory.map(item=>item===record?{...record,bookmarkPreview:preview}:item);
+  if((await chrome.storage.local.get('historyEnabled')).historyEnabled===false)return false;
   await chrome.storage.local.set({searchHistory:next});
   const verify=await chrome.storage.local.get('searchHistory');
-  return Array.isArray(verify.searchHistory)&&JSON.stringify(verify.searchHistory)===JSON.stringify(next);
+  return Array.isArray(verify.searchHistory)&&canonical(verify.searchHistory)===canonical(next);
  });
 }
 
@@ -184,6 +187,7 @@ async function updateBookmarkCollectionHistory(taskId,rows){
   seen.add(row.id);
  }
  return mutateSearchHistory(async()=>{
+  if((await chrome.storage.local.get('historyEnabled')).historyEnabled===false)return false;
   const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
   const matches=current.filter(item=>item?.id===taskId||item?.taskId===taskId||item?.searchTaskId===taskId);
   if(matches.length!==1||matches[0].bookmarkSearch!==true)return false;
@@ -194,7 +198,7 @@ async function updateBookmarkCollectionHistory(taskId,rows){
    try{if(!old||knownIds.has(old.bookmarkId)||old.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,old.bookmarkId))return false;
     knownIds.add(old.bookmarkId);return true;}catch{return false;}
   }))return false;
-  if(record.id!==taskId||record.searchTaskId!==taskId||!['completed','partial','cancelled'].includes(record.status)||
+  if(record.id!==taskId||record.taskId!==taskId||record.searchTaskId!==taskId||!['completed','partial','cancelled'].includes(record.status)||
      rows.some(row=>!knownTargets.some(old=>old?.bookmarkId===row.id&&old?.targetRunId===row.targetRunId&&old?.status==='completed'&&old?.searchMode==='native')))return false;
   // Collection state is monotonic, but a failed attempt is retryable:
   // pending -> failed -> collected|empty. Success/empty are terminal.
@@ -230,9 +234,11 @@ async function updateBookmarkCollectionHistory(taskId,rows){
    collectionSucceededTargets:succeeded.length,collectionFailedTargets:failed.length,
    collectionAttemptedTargets:attempted.length,collectionCompletedAt:now,bookmarkTargets:targets};
   const next=[...current];next[index]=updated;
+  if((await chrome.storage.local.get('historyEnabled')).historyEnabled===false)return false;
   await chrome.storage.local.set({searchHistory:next});
   const verify=await chrome.storage.local.get('searchHistory');
-  if(!Array.isArray(verify.searchHistory)||JSON.stringify(verify.searchHistory)!==JSON.stringify(next))return false;
+  const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
+  if(!Array.isArray(verify.searchHistory)||canonical(verify.searchHistory)!==canonical(next))return false;
   return true;
  });
 }
@@ -3753,7 +3759,9 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       const current=await readGalleryTask(taskId);
       if(!sameTask(current)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
       if(uploadSession)await uploadSession.assertPublish();
+      if(retryPageReceipt)await bindSearchPage(tab.id,retryPageReceipt.url,retryPageReceipt.documentId);
       const placed=await chrome.tabs.get(tab.id).catch(()=>null);
+      if(placed?.pendingUrl||placed?.status&&placed.status!=="complete"||retryPageReceipt&&placed?.url!==retryPageReceipt.url)throw Error("RESULT_CONTEXT_CHANGED");
       if(!placed||placed.groupId!==originalGroupId||placed.windowId!==originalWindowId||
          Object.entries(current.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===tab.id))throw Error("ORIGINAL_TASK_GROUP_CHANGED");
       if(statuses[engine.id].status==="partial"&&(current.images||[]).some(image=>image.engineId===engine.id))
