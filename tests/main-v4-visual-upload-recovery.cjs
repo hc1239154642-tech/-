@@ -20,11 +20,11 @@ function testEntry(files){
  return n;
 }
 function makeRuntime(files,{id="google-lens-hk",mode="normal"}={}){
- let tick=0,clicks=0,writes=0,changes=0,ready=mode!=="blank"&&mode!=="pinterest-error",bannerNode=null;
+ let tick=0,clicks=0,writes=0,changes=0,events=0,ready=mode!=="blank"&&mode!=="pinterest-error",bannerNode=null;
  const text=mode==="pinterest-error"?"出了点问题 我们暂时无法显示任何结果":"";
  const doc={readyState:"complete",body:{innerText:text},documentElement:{append(n){bannerNode=n}},createElement(){return {style:{},remove(){bannerNode=null}}},querySelector(s){return s==="#jingsou-upload-status"?bannerNode:null;},querySelectorAll(s){if(mode==="pinterest-error"&&s.includes("lens-file-upload")&&s.startsWith("button"))return [button];if(!ready)return [];return /input/i.test(s)?[input]:[];}};
  const button={disabled:false,getAttribute:k=>k==="aria-label"?"搜索新图片":"",textContent:"搜索新图片",getBoundingClientRect:()=>({width:40,height:25}),click(){clicks++;ready=true;doc.body.innerText="";}};
- const input={_files:[],get files(){return this._files},set files(v){writes++;this._files=v;},dispatchEvent(e){if(e.type==="change"){changes++;if(mode==="sogou-error")doc.body.innerText="上传失败，请检查网络后重试";}}};
+ const input={_files:[],get files(){return this._files},set files(v){writes++;if(mode==="setter-throws")throw Error("assignment exception");this._files=mode==="empty"?[]:v;},dispatchEvent(e){events++;if(e.type==="change"){changes++;if(mode==="event-throws")throw Error("site listener exception");if(mode==="sogou-error")doc.body.innerText="上传失败，请检查网络后重试";}}};
  const host=id.startsWith("google")?"www.google.com":id.startsWith("bing")?"www.bing.com":id.startsWith("yandex")?"yandex.com.tr":id==="baidu"?"graph.baidu.com":id.startsWith("sogou")?"pic.sogou.com":"fr.pinterest.com";const location={origin:"https://"+host,hostname:host,pathname:mode==="pinterest-error"?"/lens-search/":"/",href:"https://"+host+(mode==="pinterest-error"?"/lens-search/":"/")};
  const realm={};new Function("globalThis",files["adapters/upload-confirmation.js"])(realm);new Function("globalThis",files["adapters/upload-rules.js"])(realm);
  realm.JingSouVisualEntry={scan:()=>ready?{status:"input-ready",input}:{status:"not-found"},safeFileInput:()=>true,pinterestSurface:()=>ready?{status:"input-ready",input}:{status:"button-ready",button},pinterestDecision:(state,surface)=>surface.status==="button-ready"?{state:"clicked",action:"click"}:{state:"input",action:"upload"},open:()=>{clicks++;ready=true;return {opened:true}}};
@@ -33,20 +33,22 @@ function makeRuntime(files,{id="google-lens-hk",mode="normal"}={}){
  class Ev{constructor(type){this.type=type}}
  const clock={now:()=>tick};const timeout=(f,ms)=>{tick+=ms;f();};
  new Function("globalThis","document","location","Date","setTimeout","fetch","File","DataTransfer","Event",files["adapters/upload-runtime.js"])(realm,doc,location,clock,timeout,async()=>({blob:async()=>({type:"image/png"})}),FileMock,Transfer,Ev);
- return {run:()=>realm.JingSouUploadRuntime.start({engineId:id,origin:location.origin,entryUrl:location.href,dataUrl:"data:image/png;base64,AA=="}),result:()=>({writes,changes,clicks,evidence:realm.JingSouUploadRuntime.lastEvidence})};
+ return {run:()=>realm.JingSouUploadRuntime.start({engineId:id,origin:location.origin,entryUrl:location.href,dataUrl:"data:image/png;base64,AA=="}),result:()=>({writes,changes,events,clicks,evidence:realm.JingSouUploadRuntime.lastEvidence})};
 }
 async function testRuntime(files){
  let n=0;const check=(x,m)=>{if(!x)throw Error(m)};
  for(const id of ["google-lens-hk","bing-visual-fr","yandex-tr","baidu","sogou-visual","pinterest-lens-fr"]){
-  const f=makeRuntime(files,{id});check(await f.run(),id+" no success "+JSON.stringify(f.result()));const r=f.result();check(r.writes===1&&r.changes===1&&r.evidence.phase==="FILE_SET",id+" duplicate or missing input");n++;
+  const f=makeRuntime(files,{id});check(await f.run(),id+" no success "+JSON.stringify(f.result()));const r=f.result();check(r.writes===1&&r.changes===1&&r.events===2&&r.evidence.phase==="FILE_SET"&&r.evidence.confirmed===false,id+" duplicate or missing input");n++;
  }
+ for(const mode of ["setter-throws","empty","event-throws"]){const f=makeRuntime(files,{id:"google-lens-hk",mode});check(!await f.run(),mode+" unexpectedly succeeded");const r=f.result();check(r.writes===1&&r.evidence.handoffAttempted===true&&r.evidence.phase==="HANDOFF_UNVERIFIED"&&realmNoHandoff(r.evidence)===false,mode+" replayed or lost sticky handoff evidence");n++;}
  const s=makeRuntime(files,{id:"sogou-visual",mode:"sogou-error"});check(!await s.run(),"Sogou rejected not detected");check(s.result().writes===1&&s.result().evidence.errorCode==="SITE_REJECTED_UPLOAD"&&s.result().evidence.handoffAttempted,"Sogou evidence");n++;
  const p=makeRuntime(files,{id:"pinterest-lens-fr",mode:"pinterest-error"});check(await p.run(),"Pinterest new image path");check(p.result().clicks===1&&p.result().writes===1,"Pinterest repeated click");n++;
  const b=makeRuntime(files,{id:"baidu",mode:"blank"});check(!await b.run(),"blank success");check(b.result().writes===0&&b.result().evidence.errorCode==="UPLOAD_PAGE_BLANK"&&!b.result().evidence.handoffAttempted,"blank evidence "+JSON.stringify(b.result()));n++;
  return n;
 }
+function realmNoHandoff(evidence){return require("../adapters/upload-confirmation.js").noHandoffEvidence(evidence);}
 test("R3.6 scoped visual entries reject unrelated or ambiguous uploads",()=>assert.equal(testEntry(files),76));
-test("R3.6 runtime distinguishes file handoff, site rejection, blank page and explicit Pinterest new image",async()=>assert.equal(await testRuntime(files),9));
+test("R3.6 runtime distinguishes file handoff, site rejection, blank page and explicit Pinterest new image",async()=>assert.equal(await testRuntime(files),12));
 
 function blankReloadFixture(bg,files,{mode="recover",id="baidu"}={}){
  const a=bg.indexOf("async function uploadSearchImage("),b=bg.indexOf("// Route categories contain",a);
