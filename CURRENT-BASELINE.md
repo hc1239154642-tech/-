@@ -2,7 +2,7 @@
 
 - [活动 PR #102](https://github.com/hc1239154642-tech/-/pull/102) · 开发分支 `fix/v4-host-feedback-20261207` · Draft，未合并；每次启动必须实时回读 PR HEAD、Tree、main、Actions、Manifest，不将此文件视为实时状态缓存。
 - 当前开发依据：[AGENTS.md](AGENTS.md) · [动态整改台账（唯一活动任务表）](docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md#0-唯一动态-bug--开发任务状态表新会话先读) · [I01–I12 准入账本](docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json)。旧22项仅作历史，七界面及实机门禁独立保留。
-- 最近完成开发回归：`85d5008f9a6f8c642237a66d23f61ae6a74886ad` · [Run48019714787](https://github.com/hc1239154642-tech/-/actions/runs/48019714787) · CJS333/333、Steps4–26 PASS；Step27正式准入FAIL；后续34项日志对照，新增1历史适配回放（144/177、33仍缺、优先17）；本地相关69/79，10环境阻断。新完整CI、语义和宿主验收未关闭。
+- 最近完成开发回归：`7f92c3840a1cd1c9d06f0e953f5f8112641b4f38` · [Run48025125886](https://github.com/hc1239154642-tech/-/actions/runs/48025125886) · Step10旧VM夹具失败，Step24跳过、Step27准入FAIL；收束检查点修复夹具和批量恢复时间戳，21临时版本转长期、6新增回放（150/177，27仍缺，优先16）；本地332/360，28环境阻断；新CI及语义、宿主验收未关闭。
 - 已有实机反馈来源包 JingSou-V4.0.0.28-HOST-TEST-5949affc.zip，源码 `5949affcb91c4cb60da2be03b8a6c197cd7c7c39`，实际构建 `464108fbb9ace845f9a10aba8cdfa94de8961cbd`，Tree `92276aeacfab7b2f903ec592198bb01306d3a335`，SHA256 `e4ce9fcd130462a49ec4def82e548793c5224c88c0541322588cb61c0fb01aec`，原工件 [Run47775573267](https://github.com/hc1239154642-tech/-/actions/runs/47775573267/artifacts/16040436459)。不是当前整改候选包。
 - Windows Chrome、实际站点、最终视觉、独立审查、公开发行许可与正式准入仍未通过；不提前发布，不另打中间安装包。
 

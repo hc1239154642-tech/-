@@ -4190,6 +4190,7 @@ async function updateBatchSearchHistory(taskId) {
   else if(task.status==="done")status=task.results.some(item=>item.status!=="done"||Object.values(item.engineStatuses||{}).some(row=>row.status!=="done"))?"partial":"completed";
   else return false;
   const updated={...record,status,count};
+  if(status==="started")delete updated.completedAt;
   const next=current.map(row=>row===record?updated:row);
   if(JSON.stringify(next)===JSON.stringify(current))return true;
   await chrome.storage.local.set({searchHistory:next});
