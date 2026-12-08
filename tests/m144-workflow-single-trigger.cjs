@@ -9,4 +9,5 @@ A.doesNotMatch(m[1],/^  pull_request:/m,'push and pull_request must not launch d
 A.equal((m[1].match(/^  push:/gm)||[]).length,1);
 const admission=fs.readFileSync('.github/workflows/main-v4-initial-admission.yml','utf8');
 A.ok(admission.includes('node tests/m144-workflow-single-trigger.cjs'),'current PR admission must execute this workflow contract');
+A.ok(admission.includes('python tests/bookmark-browser-hub-dom.py'),'current PR admission must retain the Resource Hub DOM regression');
 console.log('PASS single CI trigger per branch push; manual dispatch retained; duplicate push+PR runs removed; current admission executes this contract');
