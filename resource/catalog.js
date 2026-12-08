@@ -154,6 +154,7 @@ async function publishBookmarkGallery({storage,locks,quality,expected,cryptoProv
   const snapshot=await bookmarkGallerySnapshot(actual,current.searchHistory,quality,cryptoProvider),named='galleryTask:'+snapshot.taskId;
   const saved=await storage.get([named,'extractedImages','searchHistory']),prior=saved[named];
   if(!sameGalleryData(saved.searchHistory,current.searchHistory))throw Error('BOOKMARK_GALLERY_HISTORY_CHANGED');
+  if(saved.extractedImages?.taskId===snapshot.taskId)throw Error('BOOKMARK_GALLERY_EXISTING_ALIAS');
   let next=snapshot;
   if(prior!==undefined){
    const marker=prior?.bookmarkGallery,fresh=snapshot.bookmarkGallery;
@@ -168,14 +169,13 @@ async function publishBookmarkGallery({storage,locks,quality,expected,cryptoProv
    for(const i of prior.images){const row=freshRows.get(i?.resultId);if(!row||seenIds.has(i.resultId)||!oldEngines.has(i.engineId)||i.engineId!==row.engineId||i.url!==row.url||i.sourcePage!==row.sourcePage||i.bookmarkTargetRunId!==row.bookmarkTargetRunId||i.searchTaskId!==row.searchTaskId||i.engineRunId!==row.engineRunId||i.galleryId!==row.galleryId||i.galleryItemId!==Identity.galleryItemId(prior.taskId,prior.createdAt,i.engineId,i.resultId,i.url))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');seenIds.add(i.resultId);}
    if(exactReopen){
     if(!sameGalleryData(priorBatches,fresh.batches))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');
-    const final=await storage.get([key,key+'BookmarkCollectionReceiptPending','searchHistory',named]);
-    if(final[key+'BookmarkCollectionReceiptPending']!=null||!sameGalleryData(restore(final[key]?.collection),actual)||!sameGalleryData(final.searchHistory,current.searchHistory)||!sameGalleryData(final[named],prior))throw Error('BOOKMARK_GALLERY_CONTEXT_CHANGED');
+    const final=await storage.get([key,key+'BookmarkCollectionReceiptPending','searchHistory',named,'extractedImages']);
+    if(final[key+'BookmarkCollectionReceiptPending']!=null||!sameGalleryData(restore(final[key]?.collection),actual)||!sameGalleryData(final.searchHistory,current.searchHistory)||!sameGalleryData(final[named],prior)||final.extractedImages?.taskId===snapshot.taskId)throw Error('BOOKMARK_GALLERY_CONTEXT_CHANGED');
     return {taskId:snapshot.taskId,count:prior.images.length,skipped:fresh.skipped,reused:true};
    }
    const added=snapshot.images.filter(i=>!oldEngines.has(i.engineId)).map(i=>({...i,galleryItemId:Identity.galleryItemId(prior.taskId,prior.createdAt,i.engineId,i.resultId,i.url)}));
    next={...prior,images:[...prior.images,...added],updatedAt:Date.now(),engineStatuses:{...prior.engineStatuses,...snapshot.engineStatuses},status:snapshot.status,bookmarkGallery:fresh};
   }
-  if(saved.extractedImages?.taskId===snapshot.taskId)throw Error('BOOKMARK_GALLERY_EXISTING_ALIAS');
   // Recheck both authorities after asynchronous hashing and before writing.
   const final=await storage.get([key,key+'BookmarkCollectionReceiptPending','searchHistory',named,'extractedImages']);
   if(final[key+'BookmarkCollectionReceiptPending']!=null||!sameGalleryData(restore(final[key]?.collection),actual)||!sameGalleryData(final.searchHistory,current.searchHistory)||!sameGalleryData(final[named],prior)||final.extractedImages?.taskId===snapshot.taskId)throw Error('BOOKMARK_GALLERY_CONTEXT_CHANGED');

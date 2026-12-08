@@ -27,6 +27,11 @@ async function reject(label,change,expected){const f=fixture(change),before=stru
  await reject('named gallery collision',d=>d[named]={taskId:task,images:[]});
  await reject('legacy alias collision',d=>d.extractedImages={taskId:task,images:[]});
  const mixed=fixture((d,c,h)=>{c.batches[0].items.push({...item}, {...item,url:'https://example.com/b',cover:null});h.bookmarkTargets[0].collectedCount=3;});const m=await mixed.run();A.equal(m.count,1);A.equal(m.skipped,2);console.log('PASS invalid and duplicate covers counted');
+ const aliasReopen=fixture();await aliasReopen.run();aliasReopen.data.extractedImages={taskId:task,images:[]};const beforeAlias=structuredClone(aliasReopen.data);
+ await A.rejects(()=>aliasReopen.run(),/BOOKMARK_GALLERY_EXISTING_ALIAS/);A.deepEqual(aliasReopen.data,beforeAlias);A.equal(aliasReopen.writes(),1);console.log('PASS exact reopen rejects existing legacy alias without writes');
+ const lateAlias=fixture();await lateAlias.run();const read=lateAlias.storage.get.bind(lateAlias.storage),priorNamed=structuredClone(lateAlias.data[named]);let injected=false;
+ lateAlias.storage.get=async keys=>{if(Array.isArray(keys)&&keys.includes(key)&&keys.includes(named)){injected=true;lateAlias.data.extractedImages={taskId:task,images:[]};}return read(keys);};
+ await A.rejects(()=>lateAlias.run(),/BOOKMARK_GALLERY_CONTEXT_CHANGED/);A.equal(injected,true);A.deepEqual(lateAlias.data[named],priorNamed);A.equal(lateAlias.writes(),1);console.log('PASS exact reopen rejects late legacy alias without writes');
  const corrupt=fixture();corrupt.storage.set=async()=>{};await A.rejects(()=>corrupt.run(),/WRITE_UNCONFIRMED/);A.equal(corrupt.data[named],undefined);console.log('PASS storage readback failure cannot acknowledge handoff');
- console.log('PASS 16 bookmark gallery bridge cases');
+ console.log('PASS 18 bookmark gallery bridge cases');
 })().catch(e=>{console.error(e);process.exitCode=1;});

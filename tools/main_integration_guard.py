@@ -768,7 +768,7 @@ AUTHORIZED = {
     },
     'resource/catalog.js': {
         'before': ('100644', 'c0a05dbf75310ffcb87062c2729e713e90649ff2'),
-        'after': ('100644', 'ce4884e805196c985075d74ce31a14e3044148e6'),
+        'after': ('100644', '9a2c56d389fe373e55dd3a5d69f82c0f42426020'),
         'test': 'tests/main-v4-bookmark-query-contract.cjs',
         'test_blob': ('100644', 'ca3beea6702cef07b19aa7b44bdf49c48a43155f'),
     },
@@ -1068,7 +1068,7 @@ PINNED_FILES = (
     ('tests/ad-original-collector-runtime.cjs', '6dc345e0f0640b1ee74bb4d53dd1d3f688ab8450'),
     ('tests/main-v4-batch-history-inheritance.cjs', 'fd6428fd1342f2174f8d09539a255d8429d563a2'),
     ('tests/main-v4-bookmark-gallery-bridge-dom.py', 'ecea5ec5829e9ff2d1a699e562391070a62b8fd2'),
-    ('tests/main-v4-bookmark-gallery-bridge.cjs', '4e3150cfe0f2560591d0a8668bba88dbc738f704'),
+    ('tests/main-v4-bookmark-gallery-bridge.cjs', '58b88a9f50de971a668db5f0db5200fa008eeae7'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
     ('tests/main-v4-download-picker-attempt-fence.cjs', '3395107c3ef4710ca1967b2187093ed6fb5a8675'),
     ('tests/main-v4-engine-open-publisher-joint.cjs', '80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e'),
