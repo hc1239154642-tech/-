@@ -6,7 +6,7 @@
 
 **测试身份：** 用户反馈对应上一轮交付包 JingSou-V4.0.0.28-HOST-TEST-5949affc.zip，源码 head `5949affcb91c4cb60da2be03b8a6c197cd7c7c39`，构建 merge `464108fbb9ace845f9a10aba8cdfa94de8961cbd` / Tree `92276aeacfab7b2f903ec592198bb01306d3a335`；ZIP SHA256 `e4ce9fcd130462a49ec4def82e548793c5224c88c0541322588cb61c0fb01aec`。日志仅证明版本4.0.0.28和任务身份，不独立证明现场安装文件hash；下轮实机补 BUILD-IDENTITY/扩展ID/Chrome版本。最新读取旧文档HEAD `0fbb4d28aba1e85bcffaac97a0c3e1e31b1ef8ba`，Tree `6e939982a695388be71506d067e12c3066b38b55`，[Run47776461575](https://github.com/hc1239154642-tech/-/actions/runs/47776461575) Job146484920561 Steps4–24 success、Step25 failure；不能代替实际用户反馈。原冻结包 [Run47775573267](https://github.com/hc1239154642-tech/-/actions/runs/47775573267) 的 CJS323/323、Python DOM19/19、B06 79/79 是旧基线证据，不是本轮通过。
 
-**最新开发回归（实际已结束的基线）：** `d9a3a984acdab539c9083157004092a1458aff1b` / merge `e9e9ac4fc7d99bb421c2d5cfca65eeb7807640fe`，[Run47969637439](https://github.com/hc1239154642-tech/-/actions/runs/47969637439)：CJS324/324、Steps4–25 PASS、Step26正式准入FAIL。工件16127142782含原始分支审计1318条差异与201文件内部构建。ANTI-START-21使用既有I01–I12账本精确差异索引，不另建任务表；源级比较不替代行为和实机。
+**最新开发回归（实际已结束基线）：** `44ddbef43bda5c42b2688a320e4ca15dd5cdbf57` / merge `bf75699b3d4008b0bb5cff7da315f61ab2604f34`，[Run47974978129](https://github.com/hc1239154642-tech/-/actions/runs/47974978129)：源码/离线开发与构建步骤通过，最终I01–I12准入FAIL，工件16129377800，未发布。原始差异仍全部保留；ANTI-START-21 新增批量全tip文本源码证据工件，后续不重复单Blob读取；语义与实机不自动核销。
 
 ### 状态使用规则
 

@@ -299,10 +299,113 @@ def self_test():
             pass
         else:
             raise AssertionError('invalid source comparison accepted')
+
+    # A retained ancestor can still contain a now-removed runtime feature.
+    x='1'*40;y='2'*40;z='3'*40
+    snapshots, objects, variants=source_corpus_index_for_test(x,y,z)
+    assert set(snapshots)=={x,y,z}
+    assert set(objects)=={'a'*40,'b'*40,'c'*40}
+    assert len(variants)==2 and any(v['path']=='old.js' and v['target'] is None and v['heads']==[y,z] for v in variants)
     print('PASS branch path classification, current-candidate comparison, multiple-base union, archive pin and reachability fences')
 
+# Export exact tracked source/test/doc blobs once per SHA, instead of per-file
+# API calls in subsequent semantic review. This is audit evidence, not an installer.
+SOURCE_SUFFIXES = {'.js','.mjs','.cjs','.ts','.tsx','.jsx','.css','.html','.htm',
+                   '.json','.jsonl','.py','.ps1','.sh','.cmd','.bat','.md','.txt',
+                   '.yaml','.yml','.svg','.toml','.ini','.rb','.lsp','.xml','.csv','.tsv'}
+MAX_CORPUS_BLOB = 4 * 1024 * 1024
+MAX_CORPUS_TOTAL = 512 * 1024 * 1024
+
+def source_corpus_index(candidate, heads, read_tree=tree):
+    from pathlib import PurePosixPath
+    import re
+    snapshots, objects, excluded_paths = {}, {}, []
+    for ref in sorted(set(heads) | {candidate}):
+        if ref == RETENTION_TIP:
+            continue
+        if not re.fullmatch(r'[0-9a-f]{40}', ref):
+            raise ValueError('invalid corpus commit identity')
+        snapshot = read_tree(ref)
+        snapshots[ref] = snapshot
+        for path, (mode, kind, sha) in snapshot.items():
+            if kind != 'blob' or mode not in ('100644','100755'):
+                continue
+            if not re.fullmatch(r'[0-9a-f]{40}', sha):
+                raise ValueError('invalid corpus blob identity')
+            # Exact tree metadata is retained even for binary/generated files.
+            if PurePosixPath(path).suffix.lower() not in SOURCE_SUFFIXES:
+                continue
+            objects.setdefault(sha, set()).add(path)
+    active = snapshots[candidate]
+    # Include ancestor tip differences; ancestry proves retention, not behavior.
+    variants = {}
+    for ref, snapshot in snapshots.items():
+        if ref == candidate:
+            continue
+        for path in sorted(set(snapshot) | set(active)):
+            old, new = snapshot.get(path), active.get(path)
+            if old == new or not any(x and x[2] in objects for x in (old,new)):
+                continue
+            key = (path, tuple(old or ()), tuple(new or ()))
+            row = variants.setdefault(key, {'path':path,'legacy':old,'target':new,'heads':[]})
+            row['heads'].append(ref)
+    return snapshots, objects, sorted(variants.values(),key=lambda x:(x['path'],str(x['legacy']),str(x['target'])))
+
+
+def write_source_corpus(candidate, heads, output):
+    import hashlib, tempfile, zipfile
+    snapshots, objects, variants = source_corpus_index(candidate, heads)
+    omitted, included, total = {}, [], 0
+    request = ''.join(sha+'\n' for sha in sorted(objects)).encode('ascii')
+    check = subprocess.check_output(['git','cat-file','--batch-check'],input=request).decode('ascii').splitlines()
+    if len(check) != len(objects):
+        raise ValueError('incomplete corpus object inventory')
+    eligible = []
+    for sha, line in zip(sorted(objects), check):
+        parts = line.split()
+        if len(parts)!=3 or parts[0]!=sha or parts[1]!='blob':
+            raise ValueError('corpus object unavailable: '+sha)
+        size=int(parts[2])
+        if size>MAX_CORPUS_BLOB or total+size>MAX_CORPUS_TOTAL:
+            omitted[sha]={'reason':'SOURCE_CORPUS_SIZE_LIMIT','size':size,'paths':sorted(objects[sha])}
+        else:
+            eligible.append((sha,size));total+=size
+    with tempfile.TemporaryFile() as inp, zipfile.ZipFile(output,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as archive:
+        inp.write(''.join(sha+'\n' for sha,_ in eligible).encode('ascii'));inp.seek(0)
+        proc=subprocess.Popen(['git','cat-file','--batch'],stdin=inp,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+        try:
+            for sha,size in eligible:
+                header=proc.stdout.readline().decode('ascii').strip().split()
+                if header!=[sha,'blob',str(size)]:
+                    raise ValueError('corpus object header mismatch: '+sha)
+                data=proc.stdout.read(size)
+                if len(data)!=size or proc.stdout.read(1)!=b'\n' or hashlib.sha1(b'blob '+str(size).encode()+b'\0'+data).hexdigest()!=sha:
+                    raise ValueError('corpus blob integrity mismatch: '+sha)
+                archive.writestr('blobs/'+sha,data)
+                included.append(sha)
+            if proc.stdout.read(1) or proc.wait():
+                raise ValueError('unexpected corpus stream termination')
+        finally:
+            if proc.poll() is None:
+                proc.kill();proc.wait()
+            proc.stdout.close()
+        index={'schema':1,'candidate':candidate,'scope':'Exact tracked text-source tip snapshots; not all intermediate commits, not semantic acceptance.',
+               'snapshots':snapshots,'variants':variants,'included_blobs':included,'omitted_source_blobs':omitted,
+               'retention_only_tip':RETENTION_TIP,'delete_authorized':False}
+        archive.writestr('index.json',json.dumps(index,ensure_ascii=False,separators=(',',':')).encode('utf8'))
+    return {'tip_snapshots':len(snapshots),'unique_text_source_variants':len(variants),'exported_blobs':len(included),
+            'omitted_source_blobs':len(omitted),'uncompressed_blob_bytes':total,
+            'scope':'Read-only full-tip source evidence; all non-text objects remain indexed, no function or deletion acceptance.'}
+
+
+def source_corpus_index_for_test(x,y,z):
+    aa=['100644','blob','a'*40];bb=['100644','blob','b'*40];cc=['100644','blob','c'*40];bin=['100644','blob','f'*40]
+    snapshots={x:{'main.js':aa,'old.zip':bin},y:{'main.js':bb,'old.js':cc,'old.zip':bin},z:{'main.js':aa,'old.js':cc}}
+    return source_corpus_index(x,[y,z,RETENTION_TIP],lambda ref:snapshots[ref])
+
+
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--candidate',default='HEAD');p.add_argument('--output',type=Path);p.add_argument('--self-test',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--candidate',default='HEAD');p.add_argument('--output',type=Path);p.add_argument('--self-test',action='store_true');p.add_argument('--source-corpus',type=Path);a=p.parse_args()
     self_test()
     if a.self_test:
         return
@@ -323,6 +426,8 @@ def main():
     archive=json.loads(git('show',candidate+':docs/source-audit/V4-BRANCH-ONLY-ASSET-ARCHIVE-B01.json'))
     ledger=json.loads(git('show',candidate+':docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json'))
     report=audit(candidate,SOURCE,pins,current,archive['rows'],ledger.get('source_comparisons',[]))
+    if a.source_corpus:
+        report['source_corpus_summary']=write_source_corpus(candidate, report['heads'], a.source_corpus)
     a.output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     print(json.dumps({k:v for k,v in report.items() if k not in ('refs','heads','pending_path_queue','duplicate_ref_candidates')},ensure_ascii=False))
     counts={}

@@ -43,7 +43,14 @@ jobs:
         run: |
           git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
           python tools/main_branch_audit.py --self-test
-          python tools/main_branch_audit.py --candidate HEAD --output "$RUNNER_TEMP/jingsou-branch-audit.json"
+          python tools/main_branch_audit.py --candidate HEAD --output "$RUNNER_TEMP/jingsou-branch-audit.json" --source-corpus "$RUNNER_TEMP/jingsou-historical-source-corpus.zip"
+      - name: Retain exact full-tip source evidence for batch comparison
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-source-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-historical-source-corpus.zip
+          if-no-files-found: error
+          retention-days: 14
       - name: Replay exact historical Alpha4 defects with isolated original proof objects
         if: success() || failure()
         run: python tools/with_alpha4_replay.py node tests/resource-alpha4-bisect.cjs

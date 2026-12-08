@@ -141,7 +141,7 @@
         "tests/main-v4-engine-open-publisher-joint.cjs",
         "tests/main-v4-batch-gallery-identity-joint.cjs"
       ],
-      "gap": "2026-12-08：现行原图核验已增加 assetId 字节哈希一致性门禁，但图库增量 DOM 签名漏记 assetId；真实 Node 读取精确旧运行文件，验证同一原图证据在 assetId 匹配/不匹配时 verifiedOriginalMatches true/false、旧 signature 相同。新增签名字段；V8纯函数差分通过，现有 product-evidence-refresh 回归新增同卡由有效→失效→恢复及不变时复用测试；最新CI与真实浏览器待验。 | M05 历史同源代表图差分（旧 M08 3313de4a 与现行01aa0e9e）：旧 gallery-cross-engine.verified 仍按 URL+尺寸承认已核验，遗漏现行 gallery-quality 的真实字节、候选及assetId契约；导致大尺寸旧卡抢占真实已核验代表图。复用 verifiedOriginalMatches，不改同源分组、原始成员、选择身份及真实预览尺寸；同一实际生产模块固定HTTPS解析夹具运行旧测试失败、新测试通过（6类负例，正例、原图候选回退、选择及预览排序；非真实网络或Node）。现有 v3-alpha4-6 新增长期回归，精确guard更新。M08 gallery-selection 原/新文件内容完全相同，HD progress 现行禁止未完成显示100%，read-recovery 现行增加精确文档及超时围栏；这些源文件对照不等于完整支线核销。I07 保留OPEN，完整CI和实机待验。 | 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Continuation stop rollback and upload result-session publication fences pass full CJS. Real gallery gestures, filtering, sorting, pagination and provider results remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: exact historical replay restored for 4 old defects; host pagination/source rules remain open; Collection wrapper now enforces caller expected URL and closes intermediate read lease on success/failure; actual V8 differential 6/12 -> 12/12 mock host. Live provider and native acceptance remain OPEN.; Bing/Yandex nested JSON and Yandex cbirSites no longer present advertised original dimensions as preview pixel dimensions; actual extracted-parser V8 differential 4/12 -> 12/12, mock DOM/add spy; native gallery and provider proof pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending.; Batch1 readiness/learned dispatch: actual-source mock first-image handoff 14/14, custom lifecycle 9/9, exact document cross-review 7/7. Historical parser reused; no live provider/host acceptance inferred.",
+      "gap": "精确下载Run47974462704的201文件构建证据，重建并核对44ddbef4图库增量文件Blob 0203a698；真实Node+生产gallery-quality+mock DOM，旧同卡显示 [true,true,true,true]，新 [true,false,true,true]，失效及恢复重建，不变复用。已知前一CI及当前CI开发步骤通过；真实宿主仍未验。 | 2026-12-08：现行原图核验已增加 assetId 字节哈希一致性门禁，但图库增量 DOM 签名漏记 assetId；真实 Node 读取精确旧运行文件，验证同一原图证据在 assetId 匹配/不匹配时 verifiedOriginalMatches true/false、旧 signature 相同。新增签名字段；V8纯函数差分通过，现有 product-evidence-refresh 回归新增同卡由有效→失效→恢复及不变时复用测试；最新CI与真实浏览器待验。 | M05 历史同源代表图差分（旧 M08 3313de4a 与现行01aa0e9e）：旧 gallery-cross-engine.verified 仍按 URL+尺寸承认已核验，遗漏现行 gallery-quality 的真实字节、候选及assetId契约；导致大尺寸旧卡抢占真实已核验代表图。复用 verifiedOriginalMatches，不改同源分组、原始成员、选择身份及真实预览尺寸；同一实际生产模块固定HTTPS解析夹具运行旧测试失败、新测试通过（6类负例，正例、原图候选回退、选择及预览排序；非真实网络或Node）。现有 v3-alpha4-6 新增长期回归，精确guard更新。M08 gallery-selection 原/新文件内容完全相同，HD progress 现行禁止未完成显示100%，read-recovery 现行增加精确文档及超时围栏；这些源文件对照不等于完整支线核销。I07 保留OPEN，完整CI和实机待验。 | 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Continuation stop rollback and upload result-session publication fences pass full CJS. Real gallery gestures, filtering, sorting, pagination and provider results remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: exact historical replay restored for 4 old defects; host pagination/source rules remain open; Collection wrapper now enforces caller expected URL and closes intermediate read lease on success/failure; actual V8 differential 6/12 -> 12/12 mock host. Live provider and native acceptance remain OPEN.; Bing/Yandex nested JSON and Yandex cbirSites no longer present advertised original dimensions as preview pixel dimensions; actual extracted-parser V8 differential 4/12 -> 12/12, mock DOM/add spy; native gallery and provider proof pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending.; Batch1 readiness/learned dispatch: actual-source mock first-image handoff 14/14, custom lifecycle 9/9, exact document cross-review 7/7. Historical parser reused; no live provider/host acceptance inferred.",
       "review_evidence": []
     },
     {
@@ -244,7 +244,7 @@
         "tests/main-v4-batch-gallery-identity-joint.cjs",
         "tests/main-v4-admission-evidence.cjs"
       ],
-      "gap": "ANTI-START-21: source_comparisons 首批16个精确历史/现行Blob差异，关联审查基线、入口依赖及保留理由，仅 SOURCE_DIFF_SELF_REVIEW；历史分支全量审计保留原始差异计数，独立输出已比较/失效/未比较数量，依赖或Blob变化重开；I01–I12、真实行为、独立审查和删除门禁均不改变。新工具自测及CI待验。 | Final concentrated source review (2026-12-07): 3d2d2ac9ee841df9bae18a4d96c584231eacf42a, exact merge cd4e33197be60a80dddd7b35491326c60301ae76, Run47857918743: CJS324/324, Steps4–25 PASS, final admission BLOCKED. This is offline/source evidence only, not independent review or native provider acceptance. One-agent adversarial source review, V8 extracted production functions and full differential CI; independent reviewer not obtained. Source path preflight and fault-injection coverage added, latest CI pending. | Prior detail: 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Same-author differential fault isolation and 300/300 CJS, zero missing or new failures, 17/17 original DOM plus added offline checks pass. Three product-wide review rounds and independent evidence review remain outstanding. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: B02 CI 245/245 CJS and 17/17 Python/DOM on dd36707e261f073048dd6ab399d9c2659d6a49f2; 154 refs scanned; B03 exact new head full CI pending; independent review and host gates OPEN; B06 full remote automated steps passed (Run 47273013145); final 245/251 local after history reruns, six exact Git input blocks; final CI and host gate remain OPEN; candidate a495 full remote 251 CJS + 17 Python and build pass, review delta local 247/253 CJS and 16/19 DOM, 9 environment blocks; new full remote run and independent three-round review OPEN; prior CI 47285765572 CJS 257/257, Python DOM 16/17: old v4-builtin-management fixture omitted new grouping state/actual helper. Repaired fixture without removing original assertions, local 26/26; both-page group fixture 2/2. New full CI required.; previous 47287454318 automated steps including CJS >=258, 17 original DOM, new learner DOM and TEST build succeeded; final semantic/native admission failed. New >=259 CJS plus added DOM gates pending.; prior CI 47290878501 merge d7d537c94f1944a9ff94cf72b49bb58ab3227576 CJS 259/259 but original DOM 15/17, failures m148-trigger-association-evidence-dom and r15-s57-s63-learned-upload-dom; both production causes addressed, original assertions unchanged, current offline marker association test passed with only local about:blank and executable substitution; full original navigation scripts blocked locally by administrator policy. TEST build previously skipped. New CI pending.; prior CI 47292811573 original DOM 17/17, CJS 260/261 due original M146 exact trigger identity contract, restored equivalent explicit identity expression in production without changing original test. Current local 259/265 passed, six unavailable historical object cases blocked; exact latest full CI pending.; Run 47300087208 failed source guard due stale pinned regression blob as well as unchanged semantic gate. Explicit gallery, scoped model, learner and regression blob pins updated with tested deltas; historical source and acceptance gate unchanged. New full CI not confirmed.; Previous exact head c3a1ccac2f25438792a5dc3ebc4db4790c1a9e95 CI 47302184071 passed source guard, full CJS, 17 Python DOM, Chromium smoke and TEST build; final semantic/host admission still failed. Current scoped source/test exact pins updated; new full CI pending.; CI 47303223953 on ad73098f042c95ada1e7ba148ea1cc94b98195a9 passed source guard, full CJS, 17/17 original Python DOM, 6 toolbar DOM groups, offline Chromium and TEST build. Final I01-I12 semantic/host admission remains blocked. Current post-stop and selected-document source/test exact pins updated; new CI pending.; CI 47304365407 for 42b9828d0a170832d4ea0e3522c85299c4734c2a passed all automated source/CJS/DOM/Chromium/build steps; I01-I12 final admission failed.; CI 47305320870 on 512b942c28a7fb525aa7463691f2e0269a78d1a8 passed automated source/CJS/DOM/offline Chromium/build, final I01-I12 admission blocked.; Bookmark query contract aligned across history save/recovery and gallery snapshot; same-input V8 8/15 -> 15/15 (mock storage, URL and digest); old truncated query not reconstructed; full CI/native evidence pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Input-to-task closure: screenshot uses existing preparation, superseded file/screenshot reads ignored, keyword batch persists and reads back exact ordered input/engine identities before opening/dispatch, pause on missing task tab, popup submission rejects changed mode/reference/query/guide/engine selection at await boundaries. Actual extracted V8 4/17 -> 17/17 and 3/13 -> 13/13, mock host; full CI/new native acceptance pending. Prior cf28c8b exact-head CI 282/282 CJS, no missing, automated DOM/Chromium/source guard/TEST build successful, final semantic/native gate blocked.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending.; Batch1 readiness/learned dispatch: actual-source mock first-image handoff 14/14, custom lifecycle 9/9, exact document cross-review 7/7. Historical parser reused; no live provider/host acceptance inferred.",
+      "gap": "2026-12-08 ANTI-START-21 集中核销改进：批量读取所有历史/现行分支头的精确树与去重文本源码、测试及文档，祖先头也纳入tip快照；原始分支审计及语义状态不降级。审计工件包含SHA校验的blobs/<sha>及index.json完整路径身份和tip差异，非安装包；超过安全上限明确列出，缺对象失败。新增独立工件在原CI审计后立即上传，不重复拉取单个Blob。新增10条源级比较（含2条因预处理修复重开的记录），累计30条决策；不等于30项功能验收。实际新CI与全体语义复审待验。 | ANTI-START-21: source_comparisons 首批16个精确历史/现行Blob差异，关联审查基线、入口依赖及保留理由，仅 SOURCE_DIFF_SELF_REVIEW；历史分支全量审计保留原始差异计数，独立输出已比较/失效/未比较数量，依赖或Blob变化重开；I01–I12、真实行为、独立审查和删除门禁均不改变。新工具自测及CI待验。 | Final concentrated source review (2026-12-07): 3d2d2ac9ee841df9bae18a4d96c584231eacf42a, exact merge cd4e33197be60a80dddd7b35491326c60301ae76, Run47857918743: CJS324/324, Steps4–25 PASS, final admission BLOCKED. This is offline/source evidence only, not independent review or native provider acceptance. One-agent adversarial source review, V8 extracted production functions and full differential CI; independent reviewer not obtained. Source path preflight and fault-injection coverage added, latest CI pending. | Prior detail: 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Same-author differential fault isolation and 300/300 CJS, zero missing or new failures, 17/17 original DOM plus added offline checks pass. Three product-wide review rounds and independent evidence review remain outstanding. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: B02 CI 245/245 CJS and 17/17 Python/DOM on dd36707e261f073048dd6ab399d9c2659d6a49f2; 154 refs scanned; B03 exact new head full CI pending; independent review and host gates OPEN; B06 full remote automated steps passed (Run 47273013145); final 245/251 local after history reruns, six exact Git input blocks; final CI and host gate remain OPEN; candidate a495 full remote 251 CJS + 17 Python and build pass, review delta local 247/253 CJS and 16/19 DOM, 9 environment blocks; new full remote run and independent three-round review OPEN; prior CI 47285765572 CJS 257/257, Python DOM 16/17: old v4-builtin-management fixture omitted new grouping state/actual helper. Repaired fixture without removing original assertions, local 26/26; both-page group fixture 2/2. New full CI required.; previous 47287454318 automated steps including CJS >=258, 17 original DOM, new learner DOM and TEST build succeeded; final semantic/native admission failed. New >=259 CJS plus added DOM gates pending.; prior CI 47290878501 merge d7d537c94f1944a9ff94cf72b49bb58ab3227576 CJS 259/259 but original DOM 15/17, failures m148-trigger-association-evidence-dom and r15-s57-s63-learned-upload-dom; both production causes addressed, original assertions unchanged, current offline marker association test passed with only local about:blank and executable substitution; full original navigation scripts blocked locally by administrator policy. TEST build previously skipped. New CI pending.; prior CI 47292811573 original DOM 17/17, CJS 260/261 due original M146 exact trigger identity contract, restored equivalent explicit identity expression in production without changing original test. Current local 259/265 passed, six unavailable historical object cases blocked; exact latest full CI pending.; Run 47300087208 failed source guard due stale pinned regression blob as well as unchanged semantic gate. Explicit gallery, scoped model, learner and regression blob pins updated with tested deltas; historical source and acceptance gate unchanged. New full CI not confirmed.; Previous exact head c3a1ccac2f25438792a5dc3ebc4db4790c1a9e95 CI 47302184071 passed source guard, full CJS, 17 Python DOM, Chromium smoke and TEST build; final semantic/host admission still failed. Current scoped source/test exact pins updated; new full CI pending.; CI 47303223953 on ad73098f042c95ada1e7ba148ea1cc94b98195a9 passed source guard, full CJS, 17/17 original Python DOM, 6 toolbar DOM groups, offline Chromium and TEST build. Final I01-I12 semantic/host admission remains blocked. Current post-stop and selected-document source/test exact pins updated; new CI pending.; CI 47304365407 for 42b9828d0a170832d4ea0e3522c85299c4734c2a passed all automated source/CJS/DOM/Chromium/build steps; I01-I12 final admission failed.; CI 47305320870 on 512b942c28a7fb525aa7463691f2e0269a78d1a8 passed automated source/CJS/DOM/offline Chromium/build, final I01-I12 admission blocked.; Bookmark query contract aligned across history save/recovery and gallery snapshot; same-input V8 8/15 -> 15/15 (mock storage, URL and digest); old truncated query not reconstructed; full CI/native evidence pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Input-to-task closure: screenshot uses existing preparation, superseded file/screenshot reads ignored, keyword batch persists and reads back exact ordered input/engine identities before opening/dispatch, pause on missing task tab, popup submission rejects changed mode/reference/query/guide/engine selection at await boundaries. Actual extracted V8 4/17 -> 17/17 and 3/13 -> 13/13, mock host; full CI/new native acceptance pending. Prior cf28c8b exact-head CI 282/282 CJS, no missing, automated DOM/Chromium/source guard/TEST build successful, final semantic/native gate blocked.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending.; Batch1 readiness/learned dispatch: actual-source mock first-image handoff 14/14, custom lifecycle 9/9, exact document cross-review 7/7. Historical parser reused; no live provider/host acceptance inferred.",
       "review_evidence": []
     },
     {
@@ -1022,6 +1022,406 @@
       },
       "decision": "RETAIN_CURRENT_SOURCE",
       "basis": "历史路由契约保留实际已识别的提供商入口，收紧无结果标记、歧义参数及凭据，补齐区域和更多引擎，新增独立上传恢复身份；旧无证据路由不恢复。实站未验。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I03",
+      "path": "selected-image-preparer.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "38f349c9fe53d1e61fa9d0a3ef876fe19dd392ad"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "2aace2c1bb5121231a85ef8612372aa3b06ba006"
+      ],
+      "reviewed_commit": "44ddbef43bda5c42b2688a320e4ca15dd5cdbf57",
+      "dependencies": {
+        "background.js": [
+          "100644",
+          "blob",
+          "81704350aa9a4e1376d90f62102db1b05b542d76"
+        ],
+        "popup.js": [
+          "100644",
+          "blob",
+          "e22e821a3951d1fa9814a0a7042d451892d62299"
+        ],
+        "gallery.js": [
+          "100644",
+          "blob",
+          "250177cfd56a9611c42ee4e99759143cfdf31c22"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "重开原2条失效比较：保留旧prepare/签名/上传副本/上限及现行统一prepareInline与真实尺寸回执；共享preflightDimensions补齐压缩前尺寸护栏。旧/新完整差分11组前2/11后11/11；上一精确CI开发回归已过，真实宿主仍未验。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I03",
+      "path": "selected-image-preparer.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "fb28c4548de3a5fb38bada9c7f924f5887f9abbe"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "2aace2c1bb5121231a85ef8612372aa3b06ba006"
+      ],
+      "reviewed_commit": "44ddbef43bda5c42b2688a320e4ca15dd5cdbf57",
+      "dependencies": {
+        "background.js": [
+          "100644",
+          "blob",
+          "81704350aa9a4e1376d90f62102db1b05b542d76"
+        ],
+        "popup.js": [
+          "100644",
+          "blob",
+          "e22e821a3951d1fa9814a0a7042d451892d62299"
+        ],
+        "gallery.js": [
+          "100644",
+          "blob",
+          "250177cfd56a9611c42ee4e99759143cfdf31c22"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "重开原2条失效比较：保留旧prepare/签名/上传副本/上限及现行统一prepareInline与真实尺寸回执；共享preflightDimensions补齐压缩前尺寸护栏。旧/新完整差分11组前2/11后11/11；上一精确CI开发回归已过，真实宿主仍未验。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I07",
+      "path": "gallery-grid-reconcile.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "2e629b9640a6fe12e47e5f25ae5eb9aaf65d6e2f"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "0203a698cc87f76b9fdbabfc3035d0f3eb105560"
+      ],
+      "reviewed_commit": "44ddbef43bda5c42b2688a320e4ca15dd5cdbf57",
+      "dependencies": {
+        "gallery.js": [
+          "100644",
+          "blob",
+          "250177cfd56a9611c42ee4e99759143cfdf31c22"
+        ],
+        "gallery.html": [
+          "100644",
+          "blob",
+          "35251edaac31f448b8e64e92bff69646f34ca8e9"
+        ],
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "04f813a09dfc0b4a271d88f08a6727e3ab0109e1"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "保留增量render/signature、选择和节点复用；新增scope/绝对索引、证据/相似度/来源/变体、assetId及异常数组保护。实际Node在精确CI运行源码与新Blob上执行同卡有效→失效→恢复→不变，旧缓存保留错误验证状态，新四阶段符合预期；真实DOM与宿主另验。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I07",
+      "path": "gallery-grid-reconcile.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "3e1372a6a13e2e2008c48f0063c78bf9f3bc5e34"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "0203a698cc87f76b9fdbabfc3035d0f3eb105560"
+      ],
+      "reviewed_commit": "44ddbef43bda5c42b2688a320e4ca15dd5cdbf57",
+      "dependencies": {
+        "gallery.js": [
+          "100644",
+          "blob",
+          "250177cfd56a9611c42ee4e99759143cfdf31c22"
+        ],
+        "gallery.html": [
+          "100644",
+          "blob",
+          "35251edaac31f448b8e64e92bff69646f34ca8e9"
+        ],
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "04f813a09dfc0b4a271d88f08a6727e3ab0109e1"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "保留增量render/signature、选择和节点复用；新增scope/绝对索引、证据/相似度/来源/变体、assetId及异常数组保护。实际Node在精确CI运行源码与新Blob上执行同卡有效→失效→恢复→不变，旧缓存保留错误验证状态，新四阶段符合预期；真实DOM与宿主另验。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I07",
+      "path": "gallery-grid-reconcile.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "e3200ab9563cf25fa2f91970977c89c68027afdd"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "0203a698cc87f76b9fdbabfc3035d0f3eb105560"
+      ],
+      "reviewed_commit": "44ddbef43bda5c42b2688a320e4ca15dd5cdbf57",
+      "dependencies": {
+        "gallery.js": [
+          "100644",
+          "blob",
+          "250177cfd56a9611c42ee4e99759143cfdf31c22"
+        ],
+        "gallery.html": [
+          "100644",
+          "blob",
+          "35251edaac31f448b8e64e92bff69646f34ca8e9"
+        ],
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "04f813a09dfc0b4a271d88f08a6727e3ab0109e1"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "保留增量render/signature、选择和节点复用；新增scope/绝对索引、证据/相似度/来源/变体、assetId及异常数组保护。实际Node在精确CI运行源码与新Blob上执行同卡有效→失效→恢复→不变，旧缓存保留错误验证状态，新四阶段符合预期；真实DOM与宿主另验。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I07",
+      "path": "gallery-cross-engine.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "60dcc1a3c528b33a394542b4560f89d8058bccd9"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "3e5d7ea65d24064345bfb153942519a774fb4581"
+      ],
+      "reviewed_commit": "44ddbef43bda5c42b2688a320e4ca15dd5cdbf57",
+      "dependencies": {
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "04f813a09dfc0b4a271d88f08a6727e3ab0109e1"
+        ],
+        "resource/identity.js": [
+          "100644",
+          "blob",
+          "9cf085e77f8c06af4130f00c2e9520c2737b99f7"
+        ],
+        "gallery.js": [
+          "100644",
+          "blob",
+          "250177cfd56a9611c42ee4e99759143cfdf31c22"
+        ],
+        "gallery.html": [
+          "100644",
+          "blob",
+          "35251edaac31f448b8e64e92bff69646f34ca8e9"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "保留safeUrl/identity/evidenceScore/chooseRepresentative/group/view；旧尺寸证据替换为统一字节及assetId验证，混合query不删，像素安全整数，隐藏选择成员统计；不以分组URL证明原图。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I07",
+      "path": "gallery-cross-engine.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "e494508538bc936b141c331de7babec15ab5d54f"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "3e5d7ea65d24064345bfb153942519a774fb4581"
+      ],
+      "reviewed_commit": "44ddbef43bda5c42b2688a320e4ca15dd5cdbf57",
+      "dependencies": {
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "04f813a09dfc0b4a271d88f08a6727e3ab0109e1"
+        ],
+        "resource/identity.js": [
+          "100644",
+          "blob",
+          "9cf085e77f8c06af4130f00c2e9520c2737b99f7"
+        ],
+        "gallery.js": [
+          "100644",
+          "blob",
+          "250177cfd56a9611c42ee4e99759143cfdf31c22"
+        ],
+        "gallery.html": [
+          "100644",
+          "blob",
+          "35251edaac31f448b8e64e92bff69646f34ca8e9"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "保留safeUrl/identity/evidenceScore/chooseRepresentative/group/view；旧尺寸证据替换为统一字节及assetId验证，混合query不删，像素安全整数，隐藏选择成员统计；不以分组URL证明原图。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "quality-core.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "7d122aaf9ec48adabb047b291e77ffa7ad884155"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "42c2697121be54d5fe535f7a55aec0b2dce21307"
+      ],
+      "reviewed_commit": "44ddbef43bda5c42b2688a320e4ca15dd5cdbf57",
+      "dependencies": {
+        "quality-manager.js": [
+          "100644",
+          "blob",
+          "82170db5de322a45a90ba959b6b6358ae54e1948"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "81704350aa9a4e1376d90f62102db1b05b542d76"
+        ],
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "04f813a09dfc0b4a271d88f08a6727e3ab0109e1"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "保留logicalKey/summarize/checkFile/transferProof/rows/csv/json及原传输字节核对；新增哈希身份、强核验基线失效、原图sha256回读、严格整数和格式及报告字段。旧仅尺寸证明不提升为原图真实性；真实文件待验。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "quality-core.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "c1e0a36435dfae4c603fa52716324ad3617baa30"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "42c2697121be54d5fe535f7a55aec0b2dce21307"
+      ],
+      "reviewed_commit": "44ddbef43bda5c42b2688a320e4ca15dd5cdbf57",
+      "dependencies": {
+        "quality-manager.js": [
+          "100644",
+          "blob",
+          "82170db5de322a45a90ba959b6b6358ae54e1948"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "81704350aa9a4e1376d90f62102db1b05b542d76"
+        ],
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "04f813a09dfc0b4a271d88f08a6727e3ab0109e1"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "保留logicalKey/summarize/checkFile/transferProof/rows/csv/json及原传输字节核对；新增哈希身份、强核验基线失效、原图sha256回读、严格整数和格式及报告字段。旧仅尺寸证明不提升为原图真实性；真实文件待验。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-result-session.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "625114418a4758c36e4c8ab680a39f29c8936f48"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2"
+      ],
+      "reviewed_commit": "44ddbef43bda5c42b2688a320e4ca15dd5cdbf57",
+      "dependencies": {
+        "background.js": [
+          "100644",
+          "blob",
+          "81704350aa9a4e1376d90f62102db1b05b542d76"
+        ],
+        "search-result-readiness.js": [
+          "100644",
+          "blob",
+          "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "保留make/wrap/bind/current/observe/route/accept/assertPublish/snapshot及采集/分页/动态/导航/ready；新增精确文档回执、同URL reload围栏、异步候选快照和过期回执拒绝、TR未发布空页换文档有限恢复。实际站点待验。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"

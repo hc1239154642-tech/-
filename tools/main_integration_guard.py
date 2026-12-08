@@ -918,7 +918,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '30a2d822204932657ea3a41b5406ccd75c28cf2f'),
+        'after': ('100644', 'be9da70a5f8a5cd1a82b8d21c25f6f501c34d74b'),
         'test': 'tests/bookmark-browser-hub-dom.py',
         'test_blob': ('100644', 'c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d'),
     },
@@ -1050,7 +1050,7 @@ PINNED_FILES = (
     ('tests/main-v4-selected-filter-mode.cjs', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'),
     ('tests/main-v4-selection-render-boundary.cjs', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'),
     ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
-    ('tools/main_branch_audit.py', '0a53b38e15abfa13853f5bfd104e73aad67d4fa3'),
+    ('tools/main_branch_audit.py', '040bde6858f44f5a18e005489ea786da0336e045'),
 )
 
 def verify_pinned_files(candidate, pins):
