@@ -954,7 +954,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '9a5ad05cfa949575745c7344c7bcaa6f016e0a3b'),
+        'after': ('100644', 'b86c2af4984063427a17a08cb1522c1d0145ad4b'),
         'test': 'tests/bookmark-browser-hub-dom.py',
         'test_blob': ('100644', 'c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d'),
     },
@@ -1019,6 +1019,7 @@ def verify_ledger(rows, old, source, candidate, retired=()):
 
 # Single source of truth for supplemental regression and historical evidence pins.
 PINNED_FILES = (
+    ('tools/replay_open_historical.py', '53d9a464e0dd7745f0794bfdb7d1109823343b24'),
     ('tests/main-v4-batch-product-dom.py', '13b712805b591c5e9171b3179a675994b61d1749'),
     ('tools/main-v4-admission-evidence.cjs', '19c9d6676535f93dd1b6dad7c7833be680eae1fc'),
     ('tests/main-v4-admission-evidence.cjs', '7ac313a5cfcea0787f027f106e67ca440958f487'),

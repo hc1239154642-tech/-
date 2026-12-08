@@ -200,3 +200,32 @@ jobs:
       - name: Require semantic inheritance and real host evidence before merge admission
         if: always()
         run: node tools/main-v4-admission-evidence.cjs
+
+  unresolved-historical-replay:
+    # One evidence workset, not a second release/admission or product branch.
+    if: github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch retained historical source objects
+        run: git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
+      - name: Replay the entire unresolved workset in priority order (raw evidence only)
+        run: |
+          set -euo pipefail
+          docker pull node:20-bookworm
+          image="$(docker image inspect --format '{{.Id}}' node:20-bookworm)"
+          python tools/replay_open_historical.py --image "$image" --workers 3 --output "$RUNNER_TEMP/jingsou-unresolved-historical"
+      - name: Retain original per-version logs and exact replay report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unresolved-historical-replay-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-unresolved-historical/
+          if-no-files-found: error
+          retention-days: 14

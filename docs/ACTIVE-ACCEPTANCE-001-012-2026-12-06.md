@@ -20,6 +20,10 @@ GitHub Run [48001002481](https://github.com/hc1239154642-tech/-/actions/runs/480
 
 Skill V1.10.0 Blob bb36d56a4d5975419bb22c96e49b28e9104592c0；ANTI-START-01/07/11/17/20/21/23，复用现行终态及回读契约而不恢复旧模块；ANTI-FAIL-04/06/18，旧回放失败不放宽断言；ANTI-DELIVERY-01/13，保留92历史版本、28本地非零及正式门禁。NEW_ANTI_PATTERN=NONE。
 
+GitHub Run [48001920364](https://github.com/hc1239154642-tech/-/actions/runs/48001920364) / Job147258846144 对应7a22ce38：Steps4–26 success，Step27正式准入FAIL。
+
+2026-12-08 集中批次执行方式调整（非新开发批次）：唯一原台账177个(path,blob)版本，已具85回放证据，未具92；优先I09 15、I05 15、I06 12合计42，之后同批其它50。新增同一PR工作流内unresolved-historical-replay证据Job，以最新merge的精确Tree、原始历史Blob和不可变运行镜像ID为身份；每个测试仅覆盖临时副本中的原测试路径，不恢复旧生产模块、不改原断言，容器禁网、只读根、非root、限CPU/内存/时间、各案独立目录；完整原始日志和JSON报告，RAW_PASS/RAW_NONZERO/TIMEOUT/INFRA_BLOCKED分别统计，不能自动语义核销。先优先域后其余域，不将单个版本变成开发批次；原324 CJS/DOM及正式准入Job独立保留。Python3.13语法、优先序/计数/路径/Blob校验及真实git对象+Node22临时用例已本地通过（Docker调用替身，真实隔离环境尚未执行）；脚本精确Blob与本地已验相同。实际92项CI回放、原断言适配、共享根因修复、28本地非零归类、三轮独立审查、Windows/视觉仍开放。Skill V1.10.0 ecd2453792ed71136f13dad8bdcb26aad7b6c0f0；ANTI-START-01/07/11/17/21/23：沿用旧账本及现行回归，不重复读取已核销版本；替代本地DNS阻断路径，非逐项提交；ANTI-FAIL-06/18，不把夹具/环境与产品混同；ANTI-DELIVERY-01/13。NEW_ANTI_PATTERN=NONE。
+
 ### 状态使用规则
 
 - REGRESSION_FAIL：已观察实际异常或明确失败证据；READY：新增要求/待复现或因果待查；RUNNING / PATCH_READY / INTEGRATED / VERIFIED / BLOCKED / DEFERRED / CLOSED 沿用仓库 AGENTS 定义。每次更改原行，附根因、差异、测试、准确Commit及回执，CLOSED 需要所有适用验收证据。
