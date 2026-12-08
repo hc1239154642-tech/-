@@ -198,9 +198,9 @@ AUTHORIZED = {
     },
     'tests/ad-original-python-dom.py': {
         'before': ('100644', 'cc74d331f6c47bc5e8ad41756a64093ef796a925'),
-        'after': ('100644', 'cc54f0320cf63cbeb3e3894f89b0962b14adba63'),
+        'after': ('100644', 'c1908023c6b7fefcff8fcf8541aca031fbc11e3e'),
         'test': 'tests/ad-original-python-dom.py',
-        'test_blob': ('100644', 'cc54f0320cf63cbeb3e3894f89b0962b14adba63'),
+        'test_blob': ('100644', 'c1908023c6b7fefcff8fcf8541aca031fbc11e3e'),
     },
     'tests/build-archive-identity.py': {
         'before': ('100644', '9fe7551c71498db45f1090cf84182c038ad1484f'),
@@ -644,7 +644,7 @@ AUTHORIZED = {
         'before': ('100644', '05284d32090c9531de0a523148ed80e96e6460d8'),
         'after': ('100644', '4e364fae3ca6c86892aa746e091794788511a141'),
         'test': 'tests/ad-original-python-dom.py',
-        'test_blob': ('100644', 'cc54f0320cf63cbeb3e3894f89b0962b14adba63'),
+        'test_blob': ('100644', 'c1908023c6b7fefcff8fcf8541aca031fbc11e3e'),
     },
     'tests/r15-s57-s63-unified.cjs': {
         'before': ('100644', 'cae5d00e36e1b431bc5fd1107d291fef8f453263'),
@@ -971,6 +971,7 @@ def verify_ledger(rows, old, source, candidate, retired=()):
 
 # Single source of truth for supplemental regression and historical evidence pins.
 PINNED_FILES = (
+    ('tests/main-v4-batch-product-dom.py', '13b712805b591c5e9171b3179a675994b61d1749'),
     ('tools/main-v4-admission-evidence.cjs', '19c9d6676535f93dd1b6dad7c7833be680eae1fc'),
     ('tests/main-v4-admission-evidence.cjs', '7ac313a5cfcea0787f027f106e67ca440958f487'),
     ('docs/legacy/branch-assets-b01/23d080c2d2e92c68c10057be6f740ed4c5ee55ec/docs/M155-GENERIC-KEYWORD-PROBE.md', '23d080c2d2e92c68c10057be6f740ed4c5ee55ec'),
