@@ -3217,7 +3217,7 @@ async function publishLiveResults(base, collected, engineStatuses, running) {
     }
     for (const image of existing.images || []) {
       if (continued.has(image.engineId)) merged.set(image.resultId, image);
-      else if(merged.has(image.resultId))merged.set(image.resultId,JingSouGalleryQuality.retainAudit(merged.get(image.resultId),image));
+      else if(merged.has(image.resultId))merged.set(image.resultId,JingSouGalleryQuality.retainAudit(merged.get(image.resultId),image,{taskId:base.taskId,createdAt:base.createdAt}));
     }
     const tabs={...base.engineTabs};
     for(const [engineId,status] of Object.entries(existing.engineStatuses||{})){

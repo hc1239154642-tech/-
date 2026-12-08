@@ -273,6 +273,8 @@ function validPhotoEvidenceRecord(record){
  try{
   if(!record||typeof record!=="object"||Array.isArray(record)||record.format!=="jingsou-photo-evidence"||!([1,2].includes(record.version))||Object.keys(record).sort().join(",")!==(record.version===1?PHOTO_EVIDENCE_V1_KEYS:PHOTO_EVIDENCE_V2_KEYS))return false;
   if(typeof record.taskId!=="string"||!record.taskId||!Number.isSafeInteger(record.createdAt)||record.createdAt<1||typeof record.engineId!=="string"||!record.engineId||typeof record.resultId!=="string"||!record.resultId||!Number.isSafeInteger(record.verifiedAt)||record.verifiedAt<1||record.verifiedAt>Date.now()+1000||!["verified-large","verified-below-threshold"].includes(record.status)||!Number.isSafeInteger(record.width)||!Number.isSafeInteger(record.height)||verifiedDecision(record.width,record.height).status!==record.status||!Array.isArray(record.sourcePages)||record.sourcePages.length>32||typeof record.sourcePage!=="string"||(record.sourcePage&&(!publicHttpsUrl(record.sourcePage)||publicHttpsUrl(record.sourcePage).href!==record.sourcePage))||record.sourcePages.some(x=>!publicHttpsUrl(x)||publicHttpsUrl(x).href!==x))return false;
+  // Provenance must be unique and include the declared primary source.
+  if(new Set(record.sourcePages).size!==record.sourcePages.length||record.sourcePage&&!record.sourcePages.includes(record.sourcePage))return false;
   const preview=publicHttpsUrl(record.previewUrl),candidate=publicHttpsUrl(record.candidateUrl),finalUrl=publicHttpsUrl(record.finalUrl);
   const bytes=validOriginalByteEvidence({byteLength:record.byteLength,finalUrl:record.finalUrl,mimeType:record.mimeType,method:record.method,sha256:record.sha256});
   if(!preview||preview.href!==record.previewUrl||!candidate||candidate.href!==record.candidateUrl||!finalUrl||finalUrl.href!==record.finalUrl||!bytes)return false;
@@ -331,14 +333,29 @@ function verificationPatch(image,checked,context=null){
 
 // A progressive refresh must not erase already saved audit evidence for the
 // same card. The input candidate fingerprint also covers promoted fallbacks.
-function retainAudit(fresh,saved){
+function retainAudit(fresh,saved,context=null){
  if(!fresh?.resultId||fresh.resultId!==saved?.resultId||fresh.url!==saved.url||fresh.engineId!==saved.engineId||fresh.sourcePage!==saved.sourcePage||!sameData(fresh.sourcePages||[],saved.sourcePages||[]))return fresh;
  const freshKey=candidateKey(fresh),savedKey=candidateKey(saved);
  if(freshKey!==savedKey&&freshKey!==saved.originalVerificationInputKey)return fresh;
  if(verifiedOriginalMatches(saved)){
   const patch=verificationPatch(fresh,{status:verifiedDecision(saved.originalWidth,saved.originalHeight).status,url:saved.verifiedOriginalUrl,width:saved.originalWidth,height:saved.originalHeight,byteEvidence:saved.originalByteEvidence,reason:saved.originalVerificationReason});
   if(!patch.originalVerified)return fresh;
-  return {...fresh,...patch,photoEvidenceId:saved.photoEvidenceId||"",photoEvidenceSyncStatus:saved.photoEvidenceSyncStatus||"pending",originalVerificationFailure:saved.originalVerificationFailure||""};
+  const next={...fresh,...patch,photoEvidenceId:saved.photoEvidenceId||"",photoEvidenceSyncStatus:saved.photoEvidenceSyncStatus||"pending",originalVerificationFailure:saved.originalVerificationFailure||""};
+  // The named snapshot owns the synced receipt. Retain its complete canonical
+  // identity only for the exact same task generation, card, candidate and bytes.
+  const fields=['searchTaskId','engineRunId','galleryId','galleryItemId','evidenceId','verificationId','sourceId','sourceUrl'];
+  if(saved.photoEvidenceId||saved.photoEvidenceSyncStatus==='synced'){
+   for(const k of fields)delete next[k];
+   next.photoEvidenceSyncStatus='pending';
+   if(context)try{
+    const record=photoEvidenceRecord(next,{status:verifiedDecision(saved.originalWidth,saved.originalHeight).status,url:saved.verifiedOriginalUrl,width:saved.originalWidth,height:saved.originalHeight,byteEvidence:saved.originalByteEvidence},context);
+    if(saved.photoEvidenceId===record.evidenceId){
+     for(const k of fields)if(Object.hasOwn(saved,k)&&saved[k]===record[k])next[k]=saved[k];
+     if(saved.photoEvidenceSyncStatus==='synced'&&fields.every(k=>Object.hasOwn(next,k)))next.photoEvidenceSyncStatus='synced';
+    }else next.photoEvidenceId='';
+   }catch{next.photoEvidenceId='';}
+  }
+  return next;
  }
  if(!verifiedOriginalMatches(fresh)&&["unverified","no-original"].includes(saved.originalVerificationStatus)&&
     freshKey===savedKey&&(saved.originalVerificationCandidateKey===freshKey||
@@ -647,7 +664,7 @@ function preserveGalleryEvidence(snapshot,existing){
  if(!existing||snapshot.taskId!==existing.taskId||snapshot.createdAt!==existing.createdAt||!Array.isArray(snapshot.images)||!Array.isArray(existing.images))return snapshot;
  const byId=new Map(),duplicates=new Set();for(const image of existing.images){const id=image.resultId;if(!id)continue;if(byId.has(id))duplicates.add(id);byId.set(id,image);}
  const freshIds=new Set(),freshDuplicates=new Set();for(const image of snapshot.images){if(freshIds.has(image.resultId))freshDuplicates.add(image.resultId);freshIds.add(image.resultId);}
- return {...snapshot,images:snapshot.images.map(image=>{const id=image.resultId,old=byId.get(id);if(!id||duplicates.has(id)||freshDuplicates.has(id)||!old||image.url!==old.url||image.engineId!==old.engineId)return image;let next=retainAudit(image,old);
+ return {...snapshot,images:snapshot.images.map(image=>{const id=image.resultId,old=byId.get(id);if(!id||duplicates.has(id)||freshDuplicates.has(id)||!old||image.url!==old.url||image.engineId!==old.engineId)return image;let next=retainAudit(image,old,{taskId:snapshot.taskId,createdAt:snapshot.createdAt});
   // Source-page evidence must not survive a change of source URL or membership.
   const {hdBatchEvidence:discarded,...clean}=next;next=clean;
   const batch=old.hdBatchEvidence&&batchComparisonRecord({...next,hdBatchEvidence:old.hdBatchEvidence},old.hdBatchEvidence.urls,{taskId:snapshot.taskId,createdAt:snapshot.createdAt});if(batch)next={...next,hdBatchEvidence:batch};

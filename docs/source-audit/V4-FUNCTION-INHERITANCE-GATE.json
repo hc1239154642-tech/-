@@ -141,7 +141,7 @@
         "tests/main-v4-engine-open-publisher-joint.cjs",
         "tests/main-v4-batch-gallery-identity-joint.cjs"
       ],
-      "gap": "精确下载Run47974462704的201文件构建证据，重建并核对44ddbef4图库增量文件Blob 0203a698；真实Node+生产gallery-quality+mock DOM，旧同卡显示 [true,true,true,true]，新 [true,false,true,true]，失效及恢复重建，不变复用。已知前一CI及当前CI开发步骤通过；真实宿主仍未验。 | 2026-12-08：现行原图核验已增加 assetId 字节哈希一致性门禁，但图库增量 DOM 签名漏记 assetId；真实 Node 读取精确旧运行文件，验证同一原图证据在 assetId 匹配/不匹配时 verifiedOriginalMatches true/false、旧 signature 相同。新增签名字段；V8纯函数差分通过，现有 product-evidence-refresh 回归新增同卡由有效→失效→恢复及不变时复用测试；最新CI与真实浏览器待验。 | M05 历史同源代表图差分（旧 M08 3313de4a 与现行01aa0e9e）：旧 gallery-cross-engine.verified 仍按 URL+尺寸承认已核验，遗漏现行 gallery-quality 的真实字节、候选及assetId契约；导致大尺寸旧卡抢占真实已核验代表图。复用 verifiedOriginalMatches，不改同源分组、原始成员、选择身份及真实预览尺寸；同一实际生产模块固定HTTPS解析夹具运行旧测试失败、新测试通过（6类负例，正例、原图候选回退、选择及预览排序；非真实网络或Node）。现有 v3-alpha4-6 新增长期回归，精确guard更新。M08 gallery-selection 原/新文件内容完全相同，HD progress 现行禁止未完成显示100%，read-recovery 现行增加精确文档及超时围栏；这些源文件对照不等于完整支线核销。I07 保留OPEN，完整CI和实机待验。 | 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Continuation stop rollback and upload result-session publication fences pass full CJS. Real gallery gestures, filtering, sorting, pagination and provider results remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: exact historical replay restored for 4 old defects; host pagination/source rules remain open; Collection wrapper now enforces caller expected URL and closes intermediate read lease on success/failure; actual V8 differential 6/12 -> 12/12 mock host. Live provider and native acceptance remain OPEN.; Bing/Yandex nested JSON and Yandex cbirSites no longer present advertised original dimensions as preview pixel dimensions; actual extracted-parser V8 differential 4/12 -> 12/12, mock DOM/add spy; native gallery and provider proof pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending.; Batch1 readiness/learned dispatch: actual-source mock first-image handoff 14/14, custom lifecycle 9/9, exact document cross-review 7/7. Historical parser reused; no live provider/host acceptance inferred. | 2026-12-08 图库历史证据弹层与任务代次契约退化修复：旧 gallery-evidence-popover 928d9094d86d6f44f79da027e3511b94fea90c1d 只认task/result，同ID新代次可重绑旧证据。真实离线Chromium新增第12项旧源码复现FAIL；现行 dddad3b28db7cfb1e17f39f8c07b9fa6dfd87029 与 gallery.js d62aae065454e17e894b51c60cb188661d783503 三元身份task/result/generation绑定；无证据或多匹配关闭；已脱离或旧代次点击及来源回调不执行。实际DOM v4-feedback-r14-dom 25/25（含新增6项），生产回调publisher-batches 8/8（以执行真实绑定替代旧字符串计数），保留旧弹层、来源检查及刷新交互。 | 历史书签图库源链：原resource/bookmark-gallery-bridge.js d32fa0eb8d518daebb35db0f6e0c64d79d57199e 的逐站失败/空结果及资源类型、标识、元数据语义迁入现行resource/catalog.js；严格匹配本地历史task/target/native/host/count回执，不能确认标partial。重试更新失败站终态，不覆盖原卡。gallery.js新增已保存来源本地筛选，不进入正式引擎目录/执行动作，代次隔离；原生数据未核验不提升。真实Node旧代码第9组失败→现行11/11；Chromium旧源码第20项失败→现行27/27；原桥接16/16、实际Hub DOM通过；现行v3-alpha4-6夹具补齐真实函数79/79。",
+      "gap": "精确下载Run47974462704的201文件构建证据，重建并核对44ddbef4图库增量文件Blob 0203a698；真实Node+生产gallery-quality+mock DOM，旧同卡显示 [true,true,true,true]，新 [true,false,true,true]，失效及恢复重建，不变复用。已知前一CI及当前CI开发步骤通过；真实宿主仍未验。 | 2026-12-08：现行原图核验已增加 assetId 字节哈希一致性门禁，但图库增量 DOM 签名漏记 assetId；真实 Node 读取精确旧运行文件，验证同一原图证据在 assetId 匹配/不匹配时 verifiedOriginalMatches true/false、旧 signature 相同。新增签名字段；V8纯函数差分通过，现有 product-evidence-refresh 回归新增同卡由有效→失效→恢复及不变时复用测试；最新CI与真实浏览器待验。 | M05 历史同源代表图差分（旧 M08 3313de4a 与现行01aa0e9e）：旧 gallery-cross-engine.verified 仍按 URL+尺寸承认已核验，遗漏现行 gallery-quality 的真实字节、候选及assetId契约；导致大尺寸旧卡抢占真实已核验代表图。复用 verifiedOriginalMatches，不改同源分组、原始成员、选择身份及真实预览尺寸；同一实际生产模块固定HTTPS解析夹具运行旧测试失败、新测试通过（6类负例，正例、原图候选回退、选择及预览排序；非真实网络或Node）。现有 v3-alpha4-6 新增长期回归，精确guard更新。M08 gallery-selection 原/新文件内容完全相同，HD progress 现行禁止未完成显示100%，read-recovery 现行增加精确文档及超时围栏；这些源文件对照不等于完整支线核销。I07 保留OPEN，完整CI和实机待验。 | 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Continuation stop rollback and upload result-session publication fences pass full CJS. Real gallery gestures, filtering, sorting, pagination and provider results remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: exact historical replay restored for 4 old defects; host pagination/source rules remain open; Collection wrapper now enforces caller expected URL and closes intermediate read lease on success/failure; actual V8 differential 6/12 -> 12/12 mock host. Live provider and native acceptance remain OPEN.; Bing/Yandex nested JSON and Yandex cbirSites no longer present advertised original dimensions as preview pixel dimensions; actual extracted-parser V8 differential 4/12 -> 12/12, mock DOM/add spy; native gallery and provider proof pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending.; Batch1 readiness/learned dispatch: actual-source mock first-image handoff 14/14, custom lifecycle 9/9, exact document cross-review 7/7. Historical parser reused; no live provider/host acceptance inferred. | 2026-12-08 图库历史证据弹层与任务代次契约退化修复：旧 gallery-evidence-popover 928d9094d86d6f44f79da027e3511b94fea90c1d 只认task/result，同ID新代次可重绑旧证据。真实离线Chromium新增第12项旧源码复现FAIL；现行 dddad3b28db7cfb1e17f39f8c07b9fa6dfd87029 与 gallery.js d62aae065454e17e894b51c60cb188661d783503 三元身份task/result/generation绑定；无证据或多匹配关闭；已脱离或旧代次点击及来源回调不执行。实际DOM v4-feedback-r14-dom 25/25（含新增6项），生产回调publisher-batches 8/8（以执行真实绑定替代旧字符串计数），保留旧弹层、来源检查及刷新交互。 | 历史书签图库源链：原resource/bookmark-gallery-bridge.js d32fa0eb8d518daebb35db0f6e0c64d79d57199e 的逐站失败/空结果及资源类型、标识、元数据语义迁入现行resource/catalog.js；严格匹配本地历史task/target/native/host/count回执，不能确认标partial。重试更新失败站终态，不覆盖原卡。gallery.js新增已保存来源本地筛选，不进入正式引擎目录/执行动作，代次隔离；原生数据未核验不提升。真实Node旧代码第9组失败→现行11/11；Chromium旧源码第20项失败→现行27/27；原桥接16/16、实际Hub DOM通过；现行v3-alpha4-6夹具补齐真实函数79/79。 | 2026-12-08: 46 additional historical versions have local replay evidence: 41 same-path current tests retain 1458 explicit assertion expressions, 32 distinct files executed; 5 adapted original tests passed. Prior 6 probe fixture passes; 125 versions lack equivalent local replay. 50 script versions: 206 pass/124 fail subtests before final repair. Restored provenance uniqueness/primary membership and canonical receipt identity on progressive publication; incomplete/foreign receipts cannot inherit synced status. Photo evidence 22/22; legacy fence 140/140; recovery storage 16/16. Full local 324 CJS: 296 pass, same 28 nonzero as baseline. Prior CI 47989255545 324/324 CJS, 20/20 DOM, formal gate fail. New CI/host/independent/remaining semantics open. Evidence SHA256 99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd.",
       "review_evidence": []
     },
     {
@@ -171,7 +171,7 @@
         "tests/main-v4-engine-open-publisher-joint.cjs",
         "tests/main-v4-batch-gallery-identity-joint.cjs"
       ],
-      "gap": "2026-12-08: 9f959e5c54fb3a21b16e39c7881ce37b82e31c6f restores M148 explicit asset digest and stale-audit identity fence in gallery-quality; actual production V8 fixed-URL fixture old 2/9 new 9/9, existing M151 regression extended. Full CI, native download and independent review NOT_RUN. | 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Gallery original evidence final-write fence, download ledger snapshots and per-item failure isolation regressions pass. Real original bytes, browser download files/format/quality, permission and desktop downloader remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: local tests pass; cross-gallery actual storage, legacy migration and desktop downloader remain open; B04 FluxDown public URL admission and configuration recheck tested with mock transport, actual desktop task receipt and native aria2 installation remain OPEN; evidence-only card invalidation historical 3/10, prior 6/10, new 10/10 on identical mock-card reconciliation; full native evidence workflow still open.; metadata-only storage updates previously cleared all preview pixel evidence, same task and unchanged unique preview identity now retain session evidence, 15/15 local checks; full evidence workflow OPEN.; publisher indexing now locks before permission request, checks exact task generation before network reads and rotates failed origins across explicit batches; per-card evidence popover limited to exact card scope. Differential 1/8 -> 8/8, original scope handlers 9/9, evidence refresh 10/10, pixel retention 15/15. Actual website proof and all eleven actions full product flow remain open.; visual scoring fair explicit batches and exact card/task generation fences, keyword second-search stale reference invalidation, current local-HD batch card resolution. Differential scoring 3/9 -> 9/9, keyword context 0/6 -> 6/6; HD actual offline DOM 4/4. All eleven actions full product flow remains unclosed.; download dispatch exact task generation, unique card and persisted source/choice recheck; focused V8 differential 4/12 -> 12/12 with mocked storage/transport. Full product/host acceptance remains OPEN.; selected search now rechecks exact persisted card/task before and after reference read and prior to dispatch; triple source comparison 7/13 historical, 7/13 previous, 13/13 corrected (isolated fixture). Full gallery product acceptance OPEN.; Card clipboard, single original audit, source/original/associated navigation and direct local-HD entry now revalidate durable card identity. Focused regression 52/52 on extracted actual production handlers with mock transport; permission request initiated in click turn, durable read precedes image probe. Native browser navigation/context menu, clipboard, local non-HTTP link behavior, host permission UI, full 11-action workflow remain OPEN.; Current-gallery per-engine tooltip exposes file handoff, observed route and bounded valid unique result counts separately; shared receipt link checked against task/engine. Six focused display cases pass; native tooltip and full gallery interaction remain open.; Bug chain export now binds initial task and generation before async storage read, suppresses stale success/error display. Four actual-function mock transport tests pass. Already initiated external download cannot be undone.; Bookmark query contract aligned across history save/recovery and gallery snapshot; same-input V8 8/15 -> 15/15 (mock storage, URL and digest); old truncated query not reconstructed; full CI/native evidence pending.; Bing/Yandex nested JSON and Yandex cbirSites no longer present advertised original dimensions as preview pixel dimensions; actual extracted-parser V8 differential 4/12 -> 12/12, mock DOM/add spy; native gallery and provider proof pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending. | 2026-12-08 图库历史证据弹层与任务代次契约退化修复：旧 gallery-evidence-popover 928d9094d86d6f44f79da027e3511b94fea90c1d 只认task/result，同ID新代次可重绑旧证据。真实离线Chromium新增第12项旧源码复现FAIL；现行 dddad3b28db7cfb1e17f39f8c07b9fa6dfd87029 与 gallery.js d62aae065454e17e894b51c60cb188661d783503 三元身份task/result/generation绑定；无证据或多匹配关闭；已脱离或旧代次点击及来源回调不执行。实际DOM v4-feedback-r14-dom 25/25（含新增6项），生产回调publisher-batches 8/8（以执行真实绑定替代旧字符串计数），保留旧弹层、来源检查及刷新交互。",
+      "gap": "2026-12-08: 9f959e5c54fb3a21b16e39c7881ce37b82e31c6f restores M148 explicit asset digest and stale-audit identity fence in gallery-quality; actual production V8 fixed-URL fixture old 2/9 new 9/9, existing M151 regression extended. Full CI, native download and independent review NOT_RUN. | 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Gallery original evidence final-write fence, download ledger snapshots and per-item failure isolation regressions pass. Real original bytes, browser download files/format/quality, permission and desktop downloader remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: local tests pass; cross-gallery actual storage, legacy migration and desktop downloader remain open; B04 FluxDown public URL admission and configuration recheck tested with mock transport, actual desktop task receipt and native aria2 installation remain OPEN; evidence-only card invalidation historical 3/10, prior 6/10, new 10/10 on identical mock-card reconciliation; full native evidence workflow still open.; metadata-only storage updates previously cleared all preview pixel evidence, same task and unchanged unique preview identity now retain session evidence, 15/15 local checks; full evidence workflow OPEN.; publisher indexing now locks before permission request, checks exact task generation before network reads and rotates failed origins across explicit batches; per-card evidence popover limited to exact card scope. Differential 1/8 -> 8/8, original scope handlers 9/9, evidence refresh 10/10, pixel retention 15/15. Actual website proof and all eleven actions full product flow remain open.; visual scoring fair explicit batches and exact card/task generation fences, keyword second-search stale reference invalidation, current local-HD batch card resolution. Differential scoring 3/9 -> 9/9, keyword context 0/6 -> 6/6; HD actual offline DOM 4/4. All eleven actions full product flow remains unclosed.; download dispatch exact task generation, unique card and persisted source/choice recheck; focused V8 differential 4/12 -> 12/12 with mocked storage/transport. Full product/host acceptance remains OPEN.; selected search now rechecks exact persisted card/task before and after reference read and prior to dispatch; triple source comparison 7/13 historical, 7/13 previous, 13/13 corrected (isolated fixture). Full gallery product acceptance OPEN.; Card clipboard, single original audit, source/original/associated navigation and direct local-HD entry now revalidate durable card identity. Focused regression 52/52 on extracted actual production handlers with mock transport; permission request initiated in click turn, durable read precedes image probe. Native browser navigation/context menu, clipboard, local non-HTTP link behavior, host permission UI, full 11-action workflow remain OPEN.; Current-gallery per-engine tooltip exposes file handoff, observed route and bounded valid unique result counts separately; shared receipt link checked against task/engine. Six focused display cases pass; native tooltip and full gallery interaction remain open.; Bug chain export now binds initial task and generation before async storage read, suppresses stale success/error display. Four actual-function mock transport tests pass. Already initiated external download cannot be undone.; Bookmark query contract aligned across history save/recovery and gallery snapshot; same-input V8 8/15 -> 15/15 (mock storage, URL and digest); old truncated query not reconstructed; full CI/native evidence pending.; Bing/Yandex nested JSON and Yandex cbirSites no longer present advertised original dimensions as preview pixel dimensions; actual extracted-parser V8 differential 4/12 -> 12/12, mock DOM/add spy; native gallery and provider proof pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending. | 2026-12-08 图库历史证据弹层与任务代次契约退化修复：旧 gallery-evidence-popover 928d9094d86d6f44f79da027e3511b94fea90c1d 只认task/result，同ID新代次可重绑旧证据。真实离线Chromium新增第12项旧源码复现FAIL；现行 dddad3b28db7cfb1e17f39f8c07b9fa6dfd87029 与 gallery.js d62aae065454e17e894b51c60cb188661d783503 三元身份task/result/generation绑定；无证据或多匹配关闭；已脱离或旧代次点击及来源回调不执行。实际DOM v4-feedback-r14-dom 25/25（含新增6项），生产回调publisher-batches 8/8（以执行真实绑定替代旧字符串计数），保留旧弹层、来源检查及刷新交互。 | 2026-12-08: 46 additional historical versions have local replay evidence: 41 same-path current tests retain 1458 explicit assertion expressions, 32 distinct files executed; 5 adapted original tests passed. Prior 6 probe fixture passes; 125 versions lack equivalent local replay. 50 script versions: 206 pass/124 fail subtests before final repair. Restored provenance uniqueness/primary membership and canonical receipt identity on progressive publication; incomplete/foreign receipts cannot inherit synced status. Photo evidence 22/22; legacy fence 140/140; recovery storage 16/16. Full local 324 CJS: 296 pass, same 28 nonzero as baseline. Prior CI 47989255545 324/324 CJS, 20/20 DOM, formal gate fail. New CI/host/independent/remaining semantics open. Evidence SHA256 99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd.",
       "review_evidence": []
     },
     {
@@ -244,7 +244,7 @@
         "tests/main-v4-batch-gallery-identity-joint.cjs",
         "tests/main-v4-admission-evidence.cjs"
       ],
-      "gap": "2026-12-08 ANTI-START-21 集中核销改进：批量读取所有历史/现行分支头的精确树与去重文本源码、测试及文档，祖先头也纳入tip快照；原始分支审计及语义状态不降级。审计工件包含SHA校验的blobs/<sha>及index.json完整路径身份和tip差异，非安装包；超过安全上限明确列出，缺对象失败。新增独立工件在原CI审计后立即上传，不重复拉取单个Blob。新增10条源级比较（含2条因预处理修复重开的记录），累计30条决策；不等于30项功能验收。实际新CI与全体语义复审待验。 | ANTI-START-21: source_comparisons 首批16个精确历史/现行Blob差异，关联审查基线、入口依赖及保留理由，仅 SOURCE_DIFF_SELF_REVIEW；历史分支全量审计保留原始差异计数，独立输出已比较/失效/未比较数量，依赖或Blob变化重开；I01–I12、真实行为、独立审查和删除门禁均不改变。新工具自测及CI待验。 | Final concentrated source review (2026-12-07): 3d2d2ac9ee841df9bae18a4d96c584231eacf42a, exact merge cd4e33197be60a80dddd7b35491326c60301ae76, Run47857918743: CJS324/324, Steps4–25 PASS, final admission BLOCKED. This is offline/source evidence only, not independent review or native provider acceptance. One-agent adversarial source review, V8 extracted production functions and full differential CI; independent reviewer not obtained. Source path preflight and fault-injection coverage added, latest CI pending. | Prior detail: 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Same-author differential fault isolation and 300/300 CJS, zero missing or new failures, 17/17 original DOM plus added offline checks pass. Three product-wide review rounds and independent evidence review remain outstanding. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: B02 CI 245/245 CJS and 17/17 Python/DOM on dd36707e261f073048dd6ab399d9c2659d6a49f2; 154 refs scanned; B03 exact new head full CI pending; independent review and host gates OPEN; B06 full remote automated steps passed (Run 47273013145); final 245/251 local after history reruns, six exact Git input blocks; final CI and host gate remain OPEN; candidate a495 full remote 251 CJS + 17 Python and build pass, review delta local 247/253 CJS and 16/19 DOM, 9 environment blocks; new full remote run and independent three-round review OPEN; prior CI 47285765572 CJS 257/257, Python DOM 16/17: old v4-builtin-management fixture omitted new grouping state/actual helper. Repaired fixture without removing original assertions, local 26/26; both-page group fixture 2/2. New full CI required.; previous 47287454318 automated steps including CJS >=258, 17 original DOM, new learner DOM and TEST build succeeded; final semantic/native admission failed. New >=259 CJS plus added DOM gates pending.; prior CI 47290878501 merge d7d537c94f1944a9ff94cf72b49bb58ab3227576 CJS 259/259 but original DOM 15/17, failures m148-trigger-association-evidence-dom and r15-s57-s63-learned-upload-dom; both production causes addressed, original assertions unchanged, current offline marker association test passed with only local about:blank and executable substitution; full original navigation scripts blocked locally by administrator policy. TEST build previously skipped. New CI pending.; prior CI 47292811573 original DOM 17/17, CJS 260/261 due original M146 exact trigger identity contract, restored equivalent explicit identity expression in production without changing original test. Current local 259/265 passed, six unavailable historical object cases blocked; exact latest full CI pending.; Run 47300087208 failed source guard due stale pinned regression blob as well as unchanged semantic gate. Explicit gallery, scoped model, learner and regression blob pins updated with tested deltas; historical source and acceptance gate unchanged. New full CI not confirmed.; Previous exact head c3a1ccac2f25438792a5dc3ebc4db4790c1a9e95 CI 47302184071 passed source guard, full CJS, 17 Python DOM, Chromium smoke and TEST build; final semantic/host admission still failed. Current scoped source/test exact pins updated; new full CI pending.; CI 47303223953 on ad73098f042c95ada1e7ba148ea1cc94b98195a9 passed source guard, full CJS, 17/17 original Python DOM, 6 toolbar DOM groups, offline Chromium and TEST build. Final I01-I12 semantic/host admission remains blocked. Current post-stop and selected-document source/test exact pins updated; new CI pending.; CI 47304365407 for 42b9828d0a170832d4ea0e3522c85299c4734c2a passed all automated source/CJS/DOM/Chromium/build steps; I01-I12 final admission failed.; CI 47305320870 on 512b942c28a7fb525aa7463691f2e0269a78d1a8 passed automated source/CJS/DOM/offline Chromium/build, final I01-I12 admission blocked.; Bookmark query contract aligned across history save/recovery and gallery snapshot; same-input V8 8/15 -> 15/15 (mock storage, URL and digest); old truncated query not reconstructed; full CI/native evidence pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Input-to-task closure: screenshot uses existing preparation, superseded file/screenshot reads ignored, keyword batch persists and reads back exact ordered input/engine identities before opening/dispatch, pause on missing task tab, popup submission rejects changed mode/reference/query/guide/engine selection at await boundaries. Actual extracted V8 4/17 -> 17/17 and 3/13 -> 13/13, mock host; full CI/new native acceptance pending. Prior cf28c8b exact-head CI 282/282 CJS, no missing, automated DOM/Chromium/source guard/TEST build successful, final semantic/native gate blocked.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending.; Batch1 readiness/learned dispatch: actual-source mock first-image handoff 14/14, custom lifecycle 9/9, exact document cross-review 7/7. Historical parser reused; no live provider/host acceptance inferred. | 全tip源码工件 Run47976175011/artifact16130630813：148快照（含候选、排除仅历史归档tip），2665去重文本Blob逐一Git SHA1核验，2980全tip差异，0遗漏。实际TypeScript AST预筛509个历史JS差异对（497同路径、12仅历史），解析错误0，整文件规范打印相同1；2470缺少同词法键函数出现次数、11679变化出现次数，215个不同旧路径/函数键需语义归并，非遗失功能计数。23个旧键找到其他路径相同规范函数体，103个其他路径同名，重叠不可相加；不以同名或AST判功能通过。源级审核决定仍需逐组实际证据，保留独立准入与旧ref。 | 2026-12-08 复用全tip源码工件，本地真实Node VM对31个历史目录/规则源码Blob逐对象差分：9上传规则、6结果规则、16引擎目录；现行目录104个，目录parity与静态runtime coverage通过。9+6规则源码比较入精确证据索引，15条新增。引擎目录函数还有8类变更需单独语义核验，旧znzmo-image原站入口也尚未核销；不把目录对照或规则保留等同功能通过。 | 2026-12-08 ANTI-START-05/11/21：原历史 CJS 按 (path,blob) 全量重放346版本，326执行（76成功、250非零），20外站/元测试未运行；250非零版本在所属原历史tip同环境复测177成功、73仍非零。177是待语义解释的差异版本，不是177个已证实退化功能。须按实际行为及安全契约归并，不能凭相同名称、旧退出成功或测试数量核销。复用已有全tip工件，不重取证。修改后的本地324项现行CJS执行296成功、28非零，失败文件集合与修改前完全一致；本地历史Git对象及IMU夹具不完整，不能冒充完整CI。原始重放、原tip对照、本地前后回归及本次5文件Git Blob身份记录在会话原始JSON证据 SHA256 fd2b5670fa963fe0b8982e97188d6acd9fff16ef42df8fc98b5cc790663dbe2f。旧aria2原报告明确TEST-ONLY/NOT INSTALLED/NOT CONNECTED，保留原证据不启用、不认定与FluxDown功能等价；旧dispatch、gallery bridge、API governance及upload handoff需依据正式调用链与测试独立解释。全体历史功能尚未核销。 | 上一精确基线 dda7bc038258cfb094d99b8c562a1d4ef996682e / merge 49b24c3a33248a791e0730f2f3c1a8f98e3eed80，[Run47982537909](https://github.com/hc1239154642-tech/-/actions/runs/47982537909) 实际完成：工件16132388437报告324/324 CJS、20/20 Python/DOM；仅Step27正式准入FAIL。当前9文件修改后本地全跑324项，296成功、28非零，失败文件集合与基线本地环境完全一致，无新增失败；环境缺历史Git对象、固定夹具等，须CI确认。历史原测试177个差异版本仍需各功能解释，不能由局部回归或比较记录直接核销。 | 177个历史版本已在482c1523/e4e5e0b7上全部重放；缺失历史测试/文档夹具仅在临时目录恢复，不恢复旧生产模块。6个历史探针夹具契约通过、171非零仍待按行为判定。按119个入口记录精确(path,blob)身份与主要功能审查路由（初步归类，不代表语义处置）。AST提取1206具名回调，709个在现行通过测试文件有完全相同回调，36仅同名，461无匹配，72个版本没有具名回调；回调结构匹配不能替代实际行为或夹具语义验收。 本次源码集中修改后324 CJS本地执行，295通过、29非零；唯一新增失败是旧v3-alpha4-6夹具缺新增生产函数，补齐真实函数后79/79，合计296成功、28原有非零，无新增失败文件。正式CI待跑。原基线Run47985403812完成，只有Step27正式准入失败。",
+      "gap": "2026-12-08 ANTI-START-21 集中核销改进：批量读取所有历史/现行分支头的精确树与去重文本源码、测试及文档，祖先头也纳入tip快照；原始分支审计及语义状态不降级。审计工件包含SHA校验的blobs/<sha>及index.json完整路径身份和tip差异，非安装包；超过安全上限明确列出，缺对象失败。新增独立工件在原CI审计后立即上传，不重复拉取单个Blob。新增10条源级比较（含2条因预处理修复重开的记录），累计30条决策；不等于30项功能验收。实际新CI与全体语义复审待验。 | ANTI-START-21: source_comparisons 首批16个精确历史/现行Blob差异，关联审查基线、入口依赖及保留理由，仅 SOURCE_DIFF_SELF_REVIEW；历史分支全量审计保留原始差异计数，独立输出已比较/失效/未比较数量，依赖或Blob变化重开；I01–I12、真实行为、独立审查和删除门禁均不改变。新工具自测及CI待验。 | Final concentrated source review (2026-12-07): 3d2d2ac9ee841df9bae18a4d96c584231eacf42a, exact merge cd4e33197be60a80dddd7b35491326c60301ae76, Run47857918743: CJS324/324, Steps4–25 PASS, final admission BLOCKED. This is offline/source evidence only, not independent review or native provider acceptance. One-agent adversarial source review, V8 extracted production functions and full differential CI; independent reviewer not obtained. Source path preflight and fault-injection coverage added, latest CI pending. | Prior detail: 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Same-author differential fault isolation and 300/300 CJS, zero missing or new failures, 17/17 original DOM plus added offline checks pass. Three product-wide review rounds and independent evidence review remain outstanding. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: B02 CI 245/245 CJS and 17/17 Python/DOM on dd36707e261f073048dd6ab399d9c2659d6a49f2; 154 refs scanned; B03 exact new head full CI pending; independent review and host gates OPEN; B06 full remote automated steps passed (Run 47273013145); final 245/251 local after history reruns, six exact Git input blocks; final CI and host gate remain OPEN; candidate a495 full remote 251 CJS + 17 Python and build pass, review delta local 247/253 CJS and 16/19 DOM, 9 environment blocks; new full remote run and independent three-round review OPEN; prior CI 47285765572 CJS 257/257, Python DOM 16/17: old v4-builtin-management fixture omitted new grouping state/actual helper. Repaired fixture without removing original assertions, local 26/26; both-page group fixture 2/2. New full CI required.; previous 47287454318 automated steps including CJS >=258, 17 original DOM, new learner DOM and TEST build succeeded; final semantic/native admission failed. New >=259 CJS plus added DOM gates pending.; prior CI 47290878501 merge d7d537c94f1944a9ff94cf72b49bb58ab3227576 CJS 259/259 but original DOM 15/17, failures m148-trigger-association-evidence-dom and r15-s57-s63-learned-upload-dom; both production causes addressed, original assertions unchanged, current offline marker association test passed with only local about:blank and executable substitution; full original navigation scripts blocked locally by administrator policy. TEST build previously skipped. New CI pending.; prior CI 47292811573 original DOM 17/17, CJS 260/261 due original M146 exact trigger identity contract, restored equivalent explicit identity expression in production without changing original test. Current local 259/265 passed, six unavailable historical object cases blocked; exact latest full CI pending.; Run 47300087208 failed source guard due stale pinned regression blob as well as unchanged semantic gate. Explicit gallery, scoped model, learner and regression blob pins updated with tested deltas; historical source and acceptance gate unchanged. New full CI not confirmed.; Previous exact head c3a1ccac2f25438792a5dc3ebc4db4790c1a9e95 CI 47302184071 passed source guard, full CJS, 17 Python DOM, Chromium smoke and TEST build; final semantic/host admission still failed. Current scoped source/test exact pins updated; new full CI pending.; CI 47303223953 on ad73098f042c95ada1e7ba148ea1cc94b98195a9 passed source guard, full CJS, 17/17 original Python DOM, 6 toolbar DOM groups, offline Chromium and TEST build. Final I01-I12 semantic/host admission remains blocked. Current post-stop and selected-document source/test exact pins updated; new CI pending.; CI 47304365407 for 42b9828d0a170832d4ea0e3522c85299c4734c2a passed all automated source/CJS/DOM/Chromium/build steps; I01-I12 final admission failed.; CI 47305320870 on 512b942c28a7fb525aa7463691f2e0269a78d1a8 passed automated source/CJS/DOM/offline Chromium/build, final I01-I12 admission blocked.; Bookmark query contract aligned across history save/recovery and gallery snapshot; same-input V8 8/15 -> 15/15 (mock storage, URL and digest); old truncated query not reconstructed; full CI/native evidence pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Input-to-task closure: screenshot uses existing preparation, superseded file/screenshot reads ignored, keyword batch persists and reads back exact ordered input/engine identities before opening/dispatch, pause on missing task tab, popup submission rejects changed mode/reference/query/guide/engine selection at await boundaries. Actual extracted V8 4/17 -> 17/17 and 3/13 -> 13/13, mock host; full CI/new native acceptance pending. Prior cf28c8b exact-head CI 282/282 CJS, no missing, automated DOM/Chromium/source guard/TEST build successful, final semantic/native gate blocked.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending.; Batch1 readiness/learned dispatch: actual-source mock first-image handoff 14/14, custom lifecycle 9/9, exact document cross-review 7/7. Historical parser reused; no live provider/host acceptance inferred. | 全tip源码工件 Run47976175011/artifact16130630813：148快照（含候选、排除仅历史归档tip），2665去重文本Blob逐一Git SHA1核验，2980全tip差异，0遗漏。实际TypeScript AST预筛509个历史JS差异对（497同路径、12仅历史），解析错误0，整文件规范打印相同1；2470缺少同词法键函数出现次数、11679变化出现次数，215个不同旧路径/函数键需语义归并，非遗失功能计数。23个旧键找到其他路径相同规范函数体，103个其他路径同名，重叠不可相加；不以同名或AST判功能通过。源级审核决定仍需逐组实际证据，保留独立准入与旧ref。 | 2026-12-08 复用全tip源码工件，本地真实Node VM对31个历史目录/规则源码Blob逐对象差分：9上传规则、6结果规则、16引擎目录；现行目录104个，目录parity与静态runtime coverage通过。9+6规则源码比较入精确证据索引，15条新增。引擎目录函数还有8类变更需单独语义核验，旧znzmo-image原站入口也尚未核销；不把目录对照或规则保留等同功能通过。 | 2026-12-08 ANTI-START-05/11/21：原历史 CJS 按 (path,blob) 全量重放346版本，326执行（76成功、250非零），20外站/元测试未运行；250非零版本在所属原历史tip同环境复测177成功、73仍非零。177是待语义解释的差异版本，不是177个已证实退化功能。须按实际行为及安全契约归并，不能凭相同名称、旧退出成功或测试数量核销。复用已有全tip工件，不重取证。修改后的本地324项现行CJS执行296成功、28非零，失败文件集合与修改前完全一致；本地历史Git对象及IMU夹具不完整，不能冒充完整CI。原始重放、原tip对照、本地前后回归及本次5文件Git Blob身份记录在会话原始JSON证据 SHA256 fd2b5670fa963fe0b8982e97188d6acd9fff16ef42df8fc98b5cc790663dbe2f。旧aria2原报告明确TEST-ONLY/NOT INSTALLED/NOT CONNECTED，保留原证据不启用、不认定与FluxDown功能等价；旧dispatch、gallery bridge、API governance及upload handoff需依据正式调用链与测试独立解释。全体历史功能尚未核销。 | 上一精确基线 dda7bc038258cfb094d99b8c562a1d4ef996682e / merge 49b24c3a33248a791e0730f2f3c1a8f98e3eed80，[Run47982537909](https://github.com/hc1239154642-tech/-/actions/runs/47982537909) 实际完成：工件16132388437报告324/324 CJS、20/20 Python/DOM；仅Step27正式准入FAIL。当前9文件修改后本地全跑324项，296成功、28非零，失败文件集合与基线本地环境完全一致，无新增失败；环境缺历史Git对象、固定夹具等，须CI确认。历史原测试177个差异版本仍需各功能解释，不能由局部回归或比较记录直接核销。 | 177个历史版本已在482c1523/e4e5e0b7上全部重放；缺失历史测试/文档夹具仅在临时目录恢复，不恢复旧生产模块。6个历史探针夹具契约通过、171非零仍待按行为判定。按119个入口记录精确(path,blob)身份与主要功能审查路由（初步归类，不代表语义处置）。AST提取1206具名回调，709个在现行通过测试文件有完全相同回调，36仅同名，461无匹配，72个版本没有具名回调；回调结构匹配不能替代实际行为或夹具语义验收。 本次源码集中修改后324 CJS本地执行，295通过、29非零；唯一新增失败是旧v3-alpha4-6夹具缺新增生产函数，补齐真实函数后79/79，合计296成功、28原有非零，无新增失败文件。正式CI待跑。原基线Run47985403812完成，只有Step27正式准入失败。 | 2026-12-08: 46 additional historical versions have local replay evidence: 41 same-path current tests retain 1458 explicit assertion expressions, 32 distinct files executed; 5 adapted original tests passed. Prior 6 probe fixture passes; 125 versions lack equivalent local replay. 50 script versions: 206 pass/124 fail subtests before final repair. Restored provenance uniqueness/primary membership and canonical receipt identity on progressive publication; incomplete/foreign receipts cannot inherit synced status. Photo evidence 22/22; legacy fence 140/140; recovery storage 16/16. Full local 324 CJS: 296 pass, same 28 nonzero as baseline. Prior CI 47989255545 324/324 CJS, 20/20 DOM, formal gate fail. New CI/host/independent/remaining semantics open. Evidence SHA256 99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd.",
       "review_evidence": []
     },
     {
@@ -2192,7 +2192,15 @@
         "group": "I03",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "FIXTURE_ADAPTED_ORIGINAL",
+          "adapted_test_sha256": "52fd5393e429013d455417c5ccedb938678fb8dc28fde071e1f8c16fb5562a18",
+          "fixture_change": "Valid PNG and mocked decoder",
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Original assertions executed; host not tested."
+        }
       },
       {
         "path": "scripts/v1.20.2-evidence-popover-test.cjs",
@@ -2648,7 +2656,16 @@
         "group": "I03",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/ad-image-input-gallery-sync.cjs",
+          "current_test_blob": "84f2084e9cb1715ed85fe41567b1f2fd80d00589",
+          "explicit_assertions_retained": 35,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/bml-gallery-document-recovery.cjs",
@@ -2656,7 +2673,16 @@
         "group": "I07",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/bml-gallery-document-recovery.cjs",
+          "current_test_blob": "534bc19089a38f13a6b6c62709148026439ccfd5",
+          "explicit_assertions_retained": 33,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/bml-learner-image-receipts.cjs",
@@ -2664,7 +2690,16 @@
         "group": "I09",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/bml-learner-image-receipts.cjs",
+          "current_test_blob": "fdb31faa483b16474bbffb564c9e3e2d5fb19e42",
+          "explicit_assertions_retained": 21,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/bml-site-workflow-ui.cjs",
@@ -2672,7 +2707,16 @@
         "group": "I09",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/bml-site-workflow-ui.cjs",
+          "current_test_blob": "d08349a7c3ef8d19b95452f7fda7d7291eb4da4d",
+          "explicit_assertions_retained": 57,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/bug-001-008-workspace-regression.cjs",
@@ -2680,7 +2724,16 @@
         "group": "I10",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/bug-001-008-workspace-regression.cjs",
+          "current_test_blob": "5e177f40c1b76a77f18f580b9f3b1415af95cfae",
+          "explicit_assertions_retained": 95,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/bug-001-008-workspace-regression.cjs",
@@ -2736,7 +2789,16 @@
         "group": "I08",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/cross-module-storage-download-regression.cjs",
+          "current_test_blob": "3f413e471114f78ccdc2f754e636ec05ef697967",
+          "explicit_assertions_retained": 19,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/download-ledger-cleanup-race.cjs",
@@ -2776,7 +2838,16 @@
         "group": "I09",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/g-action-chain-ui.cjs",
+          "current_test_blob": "ab4b783c0dad61da2259fbeca5db6a1da5890f0b",
+          "explicit_assertions_retained": 46,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/g-action-chain-ui.cjs",
@@ -2792,7 +2863,16 @@
         "group": "I09",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/g-action-chain-ui.cjs",
+          "current_test_blob": "ab4b783c0dad61da2259fbeca5db6a1da5890f0b",
+          "explicit_assertions_retained": 53,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/g-action-chain-ui.cjs",
@@ -2816,7 +2896,16 @@
         "group": "I07",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/gallery-patch6-behavior.cjs",
+          "current_test_blob": "ae515d5edfd6437cd3f1f2663a6f2c8465dcc4a8",
+          "explicit_assertions_retained": 91,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/gallery-patch6-behavior.cjs",
@@ -2824,7 +2913,16 @@
         "group": "I07",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/gallery-patch6-behavior.cjs",
+          "current_test_blob": "ae515d5edfd6437cd3f1f2663a6f2c8465dcc4a8",
+          "explicit_assertions_retained": 52,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/gallery-patch6-behavior.cjs",
@@ -2832,7 +2930,16 @@
         "group": "I07",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/gallery-patch6-behavior.cjs",
+          "current_test_blob": "ae515d5edfd6437cd3f1f2663a6f2c8465dcc4a8",
+          "explicit_assertions_retained": 46,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/host-bug-round2.cjs",
@@ -2840,7 +2947,16 @@
         "group": "I10",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/host-bug-round2.cjs",
+          "current_test_blob": "81eb4227cbcc14a3d202313d510dd4c7a1112d0d",
+          "explicit_assertions_retained": 47,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/m-nine-gap.cjs",
@@ -2848,7 +2964,16 @@
         "group": "I10",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/m-nine-gap.cjs",
+          "current_test_blob": "d4e033d21f6eca28d0dd9be7ceb077f6ddf2f156",
+          "explicit_assertions_retained": 32,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/m-recovery-and-image-observation.cjs",
@@ -2856,7 +2981,16 @@
         "group": "I10",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/m-recovery-and-image-observation.cjs",
+          "current_test_blob": "88b88d26a11f8dae496513945604f26ac24acea5",
+          "explicit_assertions_retained": 8,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/m144-workflow-single-trigger.cjs",
@@ -2960,7 +3094,15 @@
         "group": "I05",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "FIXTURE_ADAPTED_ORIGINAL",
+          "adapted_test_sha256": "72f33c41f9122c8c7b94a8d21f9fc609b91c87e4df41e4641d18568ce218cfc8",
+          "fixture_change": "Test-only adapter to production bookmark filter",
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Original assertions executed; host not tested."
+        }
       },
       {
         "path": "tests/m148-executor-rule-receipt-readback.cjs",
@@ -2968,7 +3110,16 @@
         "group": "I10",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/m148-executor-rule-receipt-readback.cjs",
+          "current_test_blob": "12b044f4e5c7e8ca3400e0042aecd28d041201ba",
+          "explicit_assertions_retained": 8,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/m148-gallery-byte-evidence.cjs",
@@ -3016,7 +3167,15 @@
         "group": "I08",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "FIXTURE_ADAPTED_ORIGINAL",
+          "adapted_test_sha256": "f3027a5f1be47a48f0e3033e668e54983cb33483e7cc05d171b13e9ba77b9198",
+          "fixture_change": "Chrome storage array get fixture",
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Original assertions executed; host not tested."
+        }
       },
       {
         "path": "tests/m148-photo-evidence-sync.cjs",
@@ -3024,7 +3183,15 @@
         "group": "I08",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "FIXTURE_ADAPTED_ORIGINAL",
+          "adapted_test_sha256": "ff2f937b11b517b7b0f981c3f6b290e376505501b8081e6ac97c7a1d970dbed2",
+          "fixture_change": "Storage fixture and provenance repair",
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Original assertions executed; host not tested."
+        }
       },
       {
         "path": "tests/m148-photo-evidence-sync.cjs",
@@ -3032,7 +3199,15 @@
         "group": "I08",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "FIXTURE_ADAPTED_ORIGINAL",
+          "adapted_test_sha256": "edf41c493dbfe9025cd162262a227c97bfc5ea588f1a64ae9ce5d89bf188ee53",
+          "fixture_change": "Chrome storage array get fixture",
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Original assertions executed; host not tested."
+        }
       },
       {
         "path": "tests/m148-yandex-tr-recovery-gallery-contract.cjs",
@@ -3256,7 +3431,16 @@
         "group": "I05",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/m153-dispatcher-uniqueness.cjs",
+          "current_test_blob": "4f943a2fa394922d5ddb455ac3844b78be9f0fb8",
+          "explicit_assertions_retained": 45,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/main-v4-bookmark-dispatch-current-joint.cjs",
@@ -3264,7 +3448,16 @@
         "group": "I05",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/main-v4-bookmark-dispatch-current-joint.cjs",
+          "current_test_blob": "721d0e3598f0dcf6ef878f58fd324efc4fa989e0",
+          "explicit_assertions_retained": 14,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/main-v4-bookmark-query-contract.cjs",
@@ -3272,7 +3465,16 @@
         "group": "I05",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/main-v4-bookmark-query-contract.cjs",
+          "current_test_blob": "ca3beea6702cef07b19aa7b44bdf49c48a43155f",
+          "explicit_assertions_retained": 17,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/main-v4-collection-gallery-joint.cjs",
@@ -3280,7 +3482,16 @@
         "group": "I07",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/main-v4-collection-gallery-joint.cjs",
+          "current_test_blob": "e7e80db240d19d51b1f075cce732951422f34638",
+          "explicit_assertions_retained": 24,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/main-v4-engine-open-publisher-joint.cjs",
@@ -3288,7 +3499,16 @@
         "group": "I10",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/main-v4-engine-open-publisher-joint.cjs",
+          "current_test_blob": "80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e",
+          "explicit_assertions_retained": 16,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/main-v4-gallery-generation-joint.cjs",
@@ -3296,7 +3516,16 @@
         "group": "I07",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/main-v4-gallery-generation-joint.cjs",
+          "current_test_blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
+          "explicit_assertions_retained": 26,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/main-v4-gallery-generation-joint.cjs",
@@ -3304,7 +3533,16 @@
         "group": "I07",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/main-v4-gallery-generation-joint.cjs",
+          "current_test_blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
+          "explicit_assertions_retained": 26,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/main-v4-learner-navigation.cjs",
@@ -3328,7 +3566,16 @@
         "group": "I09",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/manual-candidate-binding-boundary.cjs",
+          "current_test_blob": "617b31a3c385aea2425924918292b31f48308c56",
+          "explicit_assertions_retained": 6,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/manual-candidate-binding-boundary.cjs",
@@ -3336,7 +3583,16 @@
         "group": "I09",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/manual-candidate-binding-boundary.cjs",
+          "current_test_blob": "617b31a3c385aea2425924918292b31f48308c56",
+          "explicit_assertions_retained": 6,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/manual-handoff-contract.cjs",
@@ -3376,7 +3632,16 @@
         "group": "I09",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/manual-handoff-runtime.cjs",
+          "current_test_blob": "55a96883463f6e0ebe44871628961865e93bedd0",
+          "explicit_assertions_retained": 27,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/manual-handoff-runtime.cjs",
@@ -3392,7 +3657,16 @@
         "group": "I09",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/manual-handoff-runtime.cjs",
+          "current_test_blob": "55a96883463f6e0ebe44871628961865e93bedd0",
+          "explicit_assertions_retained": 38,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/manual-learning-handoff-ui.cjs",
@@ -3416,7 +3690,16 @@
         "group": "I06",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/r15-s57-s63-unified.cjs",
+          "current_test_blob": "44b0ce249006d929bf90dbb54bcb111e0f419443",
+          "explicit_assertions_retained": 40,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/r15-s57-s63-unified.cjs",
@@ -3424,7 +3707,16 @@
         "group": "I06",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/r15-s57-s63-unified.cjs",
+          "current_test_blob": "44b0ce249006d929bf90dbb54bcb111e0f419443",
+          "explicit_assertions_retained": 40,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/r15-s61-upload-replay.cjs",
@@ -3432,7 +3724,16 @@
         "group": "I06",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/r15-s61-upload-replay.cjs",
+          "current_test_blob": "55e69322f42d1a6a1dacae262f0c151e4ccb7669",
+          "explicit_assertions_retained": 20,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/r15-s62-rule-feedback-gate.cjs",
@@ -3448,7 +3749,16 @@
         "group": "I06",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/recovery-dispatch.cjs",
+          "current_test_blob": "7409d71dd7ed4445b3f3f0adcb355a627b579f38",
+          "explicit_assertions_retained": 12,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/recovery-gallery-storage.cjs",
@@ -3456,7 +3766,16 @@
         "group": "I10",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/recovery-gallery-storage.cjs",
+          "current_test_blob": "7dbeae294818473dd15df5813cfab5bc8e82b13a",
+          "explicit_assertions_retained": 38,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/recovery-gallery-storage.cjs",
@@ -3464,7 +3783,16 @@
         "group": "I10",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/recovery-gallery-storage.cjs",
+          "current_test_blob": "7dbeae294818473dd15df5813cfab5bc8e82b13a",
+          "explicit_assertions_retained": 38,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/upload-handoff-contract.cjs",
@@ -3480,7 +3808,16 @@
         "group": "I07",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/v3-alpha4-6.cjs",
+          "current_test_blob": "8df7293df532e00c8bb842a4ea4a2e42cb3d648a",
+          "explicit_assertions_retained": 42,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/v3-alpha7-9.cjs",
@@ -3488,7 +3825,16 @@
         "group": "I07",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/v3-alpha7-9.cjs",
+          "current_test_blob": "17bc8f381997e88c2ed8e1d55c70f26928a77e48",
+          "explicit_assertions_retained": 42,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/v3-beta1-3.cjs",
@@ -3496,7 +3842,16 @@
         "group": "I07",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/v3-beta1-3.cjs",
+          "current_test_blob": "fc26fb4e63a5460c53f2335ede7e6e1df9be13d4",
+          "explicit_assertions_retained": 54,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/v4-n-ui.cjs",
@@ -3504,7 +3859,16 @@
         "group": "I10",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/v4-n-ui.cjs",
+          "current_test_blob": "bca14811d1dc51b5c683e6c4d9ff57fde8da3a49",
+          "explicit_assertions_retained": 30,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/v4-n-ui.cjs",
@@ -3568,7 +3932,16 @@
         "group": "I08",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/wf-hd-background.cjs",
+          "current_test_blob": "bd3ddce4d86bcb10ba7a0b0528d12b4589975b54",
+          "explicit_assertions_retained": 59,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/wf-learned-upload-gallery.cjs",
@@ -3576,7 +3949,16 @@
         "group": "I09",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/wf-learned-upload-gallery.cjs",
+          "current_test_blob": "0c18bb0ac17e68bd075f81bf699a4fda63d893ef",
+          "explicit_assertions_retained": 27,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/wf-learned-upload-gallery.cjs",
@@ -3584,7 +3966,16 @@
         "group": "I09",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/wf-learned-upload-gallery.cjs",
+          "current_test_blob": "0c18bb0ac17e68bd075f81bf699a4fda63d893ef",
+          "explicit_assertions_retained": 74,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/wf-multistage-observations.cjs",
@@ -3592,7 +3983,16 @@
         "group": "I10",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/wf-multistage-observations.cjs",
+          "current_test_blob": "1f921f03bd5e16d22bc64929d668617b1005f882",
+          "explicit_assertions_retained": 39,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       },
       {
         "path": "tests/wf-original-evidence-fence.cjs",
@@ -3600,7 +4000,16 @@
         "group": "I08",
         "replay_status": "NONZERO_OPEN",
         "semantic_acceptance": "NOT_INFERRED",
-        "host_acceptance": "NOT_RUN"
+        "host_acceptance": "NOT_RUN",
+        "local_replay": {
+          "method": "CURRENT_TEST_RETAINS_EXPLICIT_ASSERTIONS",
+          "current_test_path": "tests/wf-original-evidence-fence.cjs",
+          "current_test_blob": "ca8c07c2d309be91037dc9dd43187d4b9a7be4ca",
+          "explicit_assertions_retained": 15,
+          "exit": 0,
+          "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+          "scope": "Current test passed; retained old explicit assertion expressions; dynamic equivalence not inferred."
+        }
       }
     ],
     "repair_evidence": [
@@ -3621,7 +4030,58 @@
         "behavior_acceptance": "LOCAL_TARGETED_PASS_ONLY",
         "host_acceptance": "NOT_RUN",
         "semantic_acceptance": "OPEN_REMAINING_LEGACY_ASSERTIONS"
+      },
+      {
+        "historical_module": "gallery-quality.js",
+        "legacy_test_blob": "195ccbe3e3986199d0413bdf04f2407f7c74ac7f",
+        "decision": "RESTORE_HISTORICAL_PROVENANCE_AND_EXACT_RECEIPT_IDENTITY",
+        "basis": "2026-12-08: 46 additional historical versions have local replay evidence: 41 same-path current tests retain 1458 explicit assertion expressions, 32 distinct files executed; 5 adapted original tests passed. Prior 6 probe fixture passes; 125 versions lack equivalent local replay. 50 script versions: 206 pass/124 fail subtests before final repair. Restored provenance uniqueness/primary membership and canonical receipt identity on progressive publication; incomplete/foreign receipts cannot inherit synced status. Photo evidence 22/22; legacy fence 140/140; recovery storage 16/16. Full local 324 CJS: 296 pass, same 28 nonzero as baseline. Prior CI 47989255545 324/324 CJS, 20/20 DOM, formal gate fail. New CI/host/independent/remaining semantics open. Evidence SHA256 99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd.",
+        "files": {
+          "gallery-quality.js": "f77faa4776fb4adb6414ab57fcce5e5f3fa32a59",
+          "background.js": "d6bcd9cf7714d5ed5e6849f4e3949a9c19b4ddea",
+          "tests/m148-photo-evidence-sync.cjs": "6840c0c08f6ae8d109581962f38ce0dd85a694a6"
+        },
+        "behavior_acceptance": "LOCAL_TARGETED_PASS_ONLY",
+        "host_acceptance": "NOT_RUN",
+        "semantic_acceptance": "OPEN_REMAINING_LEGACY_ASSERTIONS"
       }
-    ]
+    ],
+    "latest_local_replay": {
+      "baseline_head": "f38e614a26310629426d7a7e4eb68010ee36f05f",
+      "prior_ci_run": 47989255545,
+      "prior_ci_artifact": 16136556162,
+      "prior_ci_status": "324 CJS and 20 DOM passed; formal admission failed",
+      "skill_version": "1.9.9",
+      "evidence_filename": "JingSou-historical-assertion-reconciliation-20261208.json",
+      "evidence_sha256": "99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd",
+      "counts": {
+        "historical_versions": 177,
+        "prior_probe_fixture_pass": 6,
+        "current_test_replay_versions": 41,
+        "current_test_distinct_paths": 32,
+        "retained_explicit_assertions": 1458,
+        "fixture_adapted_original_versions": 5,
+        "remaining_without_equivalent_local_replay": 125,
+        "local_full_pass": 296,
+        "local_full_nonzero": 28,
+        "original_script_subtests_pass": 206,
+        "original_script_subtests_fail": 124
+      },
+      "modified_files": {
+        "gallery-quality.js": {
+          "before": "04f813a09dfc0b4a271d88f08a6727e3ab0109e1",
+          "after": "f77faa4776fb4adb6414ab57fcce5e5f3fa32a59"
+        },
+        "background.js": {
+          "before": "81704350aa9a4e1376d90f62102db1b05b542d76",
+          "after": "d6bcd9cf7714d5ed5e6849f4e3949a9c19b4ddea"
+        },
+        "tests/m148-photo-evidence-sync.cjs": {
+          "before": "e6f107215d4b72e91c9e3a28b668cf36f4d3d6fe",
+          "after": "6840c0c08f6ae8d109581962f38ce0dd85a694a6"
+        }
+      },
+      "scope": "Local replay evidence only; no automatic semantic/host closure."
+    }
   }
 }
