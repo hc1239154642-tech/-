@@ -8,6 +8,10 @@
 
 **最新开发回归（实际已结束基线）：** 2026-12-08 集中批次优先工作集 I09/I05/I06 原67版本；本次实际回放29版本、适配通过25（I09 10/I05 9/I06 6），剩余42（15/15/12），其它50仍同一批；总177版本现85有回放证据、92仍缺。旧普通书签执行前置会静默忽略失效已选ID并生成部分任务，旧反例实际复现；新增dispatchRows严格执行校验并应用普通、聚合及freshness入口，保留UI显示筛选与原顺序，拒绝失效、重复、不可执行或模式不匹配，回归51/51。离线Chromium两组25+28通过。完整本地324 CJS：296通过、28非零，失败集合与同环境基线完全一致。历史适配包含30站分波、正式文档回执、统一自适应readiness、手工/正式上传契约等；不得将适配退出成功当作原断言完全等价、真实宿主通过或正式准入关闭。上一精确CI Run47996571281完成，Step27正式准入FAIL；新CI、最终独立审查与真实宿主仍待证据。Skill V1.10.0 A1/ANTI-START-23：选择现行共享链最小修复，不恢复重复模块，不放宽身份与回执门禁。原始证据SHA256 c14bdb88165369303f006ead281e5997e4951106e1bcabe791603da97fcce0b7。
 
+GitHub Run [47999905498](https://github.com/hc1239154642-tech/-/actions/runs/47999905498) / Job147252237744 对应 bc4803f3：Steps4–26 success，Step27正式准入FAIL。
+
+2026-12-08：历史 M148 action-event identity / M151 recorder lifecycle 对照现行统一 V2 记录，实际 V8 固定 HTTPS URL 夹具加载生产 adaptive.js 与 identity.js，旧校验允许文档开始前事件、信号边沿与实际信号矛盾、信号边沿及无封面事件携带选择器；现复用现行校验链拒绝四种损坏证据，正常事件/伪造eventId拒绝保持，旧2/6、新6/6。原生Node长期测试增补，未运行全量新CI；旧断言接口/档案隐私语义差异仍未核销，92个版本计数不变。保留原始数据，不改授权、录制格式和现有执行链，不删历史。Skill V1.10.0 main ecd2453792ed71136f13dad8bdcb26aad7b6c0f0；ANTI-START-01/07/11/17/20/21/23，选择最小现行校验修复而非恢复重复旧录制器或重写，ANTI-FAIL-04/06，ANTI-DELIVERY-01/13；完整新CI及真实宿主仍未验。NEW_ANTI_PATTERN=NONE。
+
 ### 状态使用规则
 
 - REGRESSION_FAIL：已观察实际异常或明确失败证据；READY：新增要求/待复现或因果待查；RUNNING / PATCH_READY / INTEGRATED / VERIFIED / BLOCKED / DEFERRED / CLOSED 沿用仓库 AGENTS 定义。每次更改原行，附根因、差异、测试、准确Commit及回执，CLOSED 需要所有适用验收证据。

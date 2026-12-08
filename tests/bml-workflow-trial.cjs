@@ -319,3 +319,20 @@ async function trial(mode='ok',scrolling=false,payload=pack){
  });
  console.log('TOTAL',n,'PASS; actual workbench handlers and document fences, simulated Chrome');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+/* Archived V2 observations must obey the same document-time and edge
+ * contracts as the live recorder. Preserve valid observations and event IDs. */
+{
+ const site='https://design.example',token='00000000-0000-4000-8000-000000000001',m=R.createActionChain(site,7,1000,'00000000-0000-4000-8000-000000000099');
+ const sender={tab:{id:7},frameId:0,documentId:'doc',url:site};
+ m.attach(token,'doc',1100);
+ A.equal(m.receive({type:'jingsouActionChain',token,kind:'event',seq:1,event:{kind:'modal-opened',selector:null,signals:{alert:false,busy:false,modal:true}}},sender,1101),true);
+ m.receive({type:'jingsouActionChain',token,kind:'stopped',seq:1,event:null},sender,1102);m.finish('stopped');
+ const base=m.result(),clone=()=>structuredClone(base);
+ A.deepEqual(R.validateActionSnapshot(base),base);
+ const early=clone();early.segments[0].events[0].at=1099;A.throws(()=>R.validateActionSnapshot(early));
+ const wrong=clone();for(const k of ['signals','afterSignals'])wrong.segments[0].events[0][k].modal=false;A.throws(()=>R.validateActionSnapshot(wrong));
+ for(const kind of ['modal-opened','result-no-cover']){const altered=clone(),e=altered.segments[0].events[0];e.kind=e.structureSummary.kind=kind;e.selector=e.structureSummary.selector='body > button:nth-of-type(1)';A.throws(()=>R.validateActionSnapshot(altered));}
+ const forged=clone();forged.segments[0].events[0].eventId='forged';A.throws(()=>R.validateActionSnapshot(forged));
+ console.log('PASS archived recording validation: document time, signal edges and identity');
+}
