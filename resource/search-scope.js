@@ -22,6 +22,21 @@
   if(!(ids instanceof Set))throw Error('搜索目标选择无效');
   return openableRows(rows).filter(row=>ids.has(row.id));
  }
+ // Execution is stricter than the UI projection: never silently discard an
+ // explicitly selected stale/invalid ID or hide duplicate plan identities.
+ function dispatchRows(rows,ids){
+  if(!Array.isArray(rows)||!rows.length||!(ids instanceof Set)||!ids.size)throw Error('必须明确选择唯一的搜索目标');
+  const seen=new Set(),selected=[];
+  for(const row of rows){
+   if(!row||typeof row.id!=='string'||!row.id||seen.has(row.id))throw Error('搜索计划包含重复或无效站点身份');
+   seen.add(row.id);
+   if(!ids.has(row.id))continue;
+   if(typeof row.url!=='string'||!(row.status==='ready'&&row.searchMode==='native'||row.status==='fallback'&&row.searchMode==='google-site'))throw Error('所选网站没有可执行搜索方式');
+   selected.push(row);
+  }
+  if(selected.length!==ids.size)throw Error('选择中包含已失效的网站目标');
+  return selected;
+ }
  function selectAll(rows){return new Set(openableRows(rows).map(row=>row.id));}
  function invert(rows,ids){
   const next=new Set(ids),ready=openableRows(rows);
@@ -105,5 +120,5 @@
   for(const id of visible){if(next.has(id))next.delete(id);else next.add(id);}
   return next;
  }
- return Object.freeze({readyRows,openableRows,selectionKey,selectedRows,selectAll,invert,toggle,renderPlan,filterRows,filterBookmarkTree,selectVisible,invertVisible,googleSiteUrl,validateSnapshot});
+ return Object.freeze({readyRows,openableRows,selectionKey,selectedRows,dispatchRows,selectAll,invert,toggle,renderPlan,filterRows,filterBookmarkTree,selectVisible,invertVisible,googleSiteUrl,validateSnapshot});
 });

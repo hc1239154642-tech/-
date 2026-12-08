@@ -1209,14 +1209,14 @@ async function startAggregateSearch(){
  try{
   const query=$('keyword').value;
   if(!ResourceSearchScope.validateSnapshot(searchPlan,query,searchSelectionKey(),searchPlanQuery,searchPlanSelection)){const plan=makePlan();if(!plan)return;renderSearchPlan(plan);}
-  const rows=ResourceSearchScope.selectedRows(searchPlan,searchTargets);
+  const rows=ResourceSearchScope.dispatchRows(searchPlan,searchTargets);
   if(!rows.length||rows.length>ResourceBookmarkDispatch.MAX_TARGETS)return status('请选择1至30个可搜索网站');
   const closeConfirmedEmpty=$('closeConfirmedEmptyGoogle')?.checked===true;
   const snapshotKey=JSON.stringify([query,searchSelectionKey(),ResourceSearchScope.selectionKey(searchTargets),rows,closeConfirmedEmpty]);
   if(!confirm('搜索 '+rows.length+' 站（每10站分批、共享两槽）并显示聚合结果？原生正式规则将采集；Google 定向仅读取公开同源链接预览；历史开启时保存可回读的链接快照。'))return;
   const origins=[...new Set(rows.map(row=>new URL(row.url).origin+'/*'))];
   if(!await chrome.permissions.request({origins}))return status('未授权本次搜索结果读取');
-  if(snapshotKey!==JSON.stringify([$('keyword').value,searchSelectionKey(),ResourceSearchScope.selectionKey(searchTargets),ResourceSearchScope.selectedRows(searchPlan,searchTargets),$('closeConfirmedEmptyGoogle')?.checked===true]))return status('搜索范围已变化，请重新发起');
+  if(snapshotKey!==JSON.stringify([$('keyword').value,searchSelectionKey(),ResourceSearchScope.selectionKey(searchTargets),ResourceSearchScope.dispatchRows(searchPlan,searchTargets),$('closeConfirmedEmptyGoogle')?.checked===true]))return status('搜索范围已变化，请重新发起');
   const outcome=await openSearches(false,{aggregate:true,confirmed:true,closeConfirmedEmpty});
   if(!outcome||aggregateRun?.taskId!==outcome.taskId||outcome.stopped||aggregateRun.cancelRequested)return;
   if(outcome.canCollect&&activeBookmarkSearch?.searchTaskId===outcome.taskId){
@@ -1563,7 +1563,7 @@ async function openSearches(recover=false,{aggregate=false,confirmed=false,close
  if(recover){plan=makePlan();if(!plan)return;rows=plan.filter(x=>x.status==='ready');}
  else{
   if(!ResourceSearchScope.validateSnapshot(searchPlan,query,searchSelectionKey(),searchPlanQuery,searchPlanSelection))return status('搜索计划已过期；请重新生成后再打开。');
-  plan=searchPlan;rows=ResourceSearchScope.selectedRows(plan,searchTargets);
+  plan=searchPlan;try{rows=ResourceSearchScope.dispatchRows(plan,searchTargets);}catch(e){return status('搜索选择无效，未派发：'+e.message);}
  }
  if(!rows.length)return status('没有已配置的搜索');
  if(recover&&rows.length!==1)return status('请选择一个待复核站点并输入原关键词');
@@ -1591,7 +1591,7 @@ async function openSearches(recover=false,{aggregate=false,confirmed=false,close
    return ResourceBookmarkDispatch.matches(dispatch,fresh.filter(row=>row.status==='ready'),query,selectionSignature);
   }
   if(!ResourceSearchScope.validateSnapshot(searchPlan,query,searchSelectionKey(),searchPlanQuery,searchPlanSelection))return false;
-  const currentRows=ResourceSearchScope.selectedRows(searchPlan,searchTargets);
+  let currentRows;try{currentRows=ResourceSearchScope.dispatchRows(searchPlan,searchTargets);}catch{return false;}
   const currentSignature=JSON.stringify([searchSelectionKey(),ResourceSearchScope.selectionKey(searchTargets)]);
   return currentSignature===selectionSignature&&ResourceBookmarkDispatch.matches(dispatch,currentRows,query,selectionSignature);
  };

@@ -110,7 +110,7 @@ A.ok(hub.includes("function renderBookmarkTree()"));
 A.ok(hub.includes("bookmarkShown.clear();renderBookmarkTree()"));
 A.ok(hub.includes("$('bookmarkKeepVisible').onclick=()=>{const visible=ResourceHub.flatten(filteredBookmarkTree()).filter(x=>!x.disabled);selected=new Set(visible.map(x=>x.id));render();}"));
 A.ok(hub.includes("clearSearchPlan('书签选择或资源库发生变化；请重新生成搜索计划。');renderBookmarkTree()"));
-A.ok(hub.includes("ResourceSearchScope.selectedRows(plan,searchTargets)"));
+A.ok(hub.includes("ResourceSearchScope.dispatchRows(plan,searchTargets)"));
 console.log('PASS real Resource Hub controls are wired to filtered bookmark IDs and selected-row dispatch');
 console.log('TOTAL 8 PASS; Node contract/integration harness, not Windows Chrome host acceptance');
 })().catch(error=>{console.error(error);process.exitCode=1;});

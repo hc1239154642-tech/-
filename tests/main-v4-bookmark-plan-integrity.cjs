@@ -42,5 +42,30 @@ async function rejectPlan(plan){let calls=0;let err;try{await D.dispatch(plan,{a
   await rejectPlan({...p,query});
  });
  for(const query of ['tree 🌳','tree\toak','tree\noak','tree\roak'])await test('valid historical query '+JSON.stringify(query),()=>A.equal(D.validPlan(D.build(rows,query,'selected-a-b','main-v4-bookmark-task-0001',1000)),true));
+ // Reconcile old createRequest selection admission with the current shared
+ // dispatch path. The display helper still projects visible/openable rows.
+ const Scope=require('../resource/search-scope.js'),fs=require('node:fs');
+ const unavailable={id:'c',title:'C',status:'unconfigured',url:null};
+ await test('historical strict selection admits only explicit available IDs in plan order',()=>{
+  A.deepEqual(Scope.dispatchRows([...rows,unavailable],new Set(['b','a'])),rows);
+  A.deepEqual(Scope.dispatchRows([...rows,unavailable],new Set(['b'])),[rows[1]]);
+  A.deepEqual(Scope.selectedRows([...rows,unavailable],new Set(['c','a'])),[rows[0]]);
+ });
+ for(const [label,plan,ids] of [
+  ['unknown',rows,['a','missing']],['unconfigured',[...rows,unavailable],['a','c']],
+  ['duplicate-plan',[...rows,rows[0]],['a']],['duplicate-unselected',[...rows,rows[1]],['a']],
+  ['wrong-mode',[{...rows[0],searchMode:'google-site'},rows[1]],['a']],['sparse',[rows[0],,rows[1]],['a']],
+  ['empty',rows,[]],['non-string',rows,['a',1]],['no-url',[{...rows[0],url:null}],['a']]
+ ])await test('historic invalid selection '+label+' rejected before dispatch',()=>A.throws(()=>Scope.dispatchRows(plan,new Set(ids))));
+ // Exercise actual ordinary-search entry to show invalid selection does not
+ // reach the history or permission/network admission, even with a valid row.
+ const hub=fs.readFileSync(require.resolve('../resource/hub.js'),'utf8'),start=hub.indexOf('async function openSearches('),end=hub.indexOf(' if(aggregate)beginAggregate(dispatch);',start);
+ await test('actual Hub preflight refuses stale selection before task creation',async()=>{
+  A.ok(start>=0&&end>start);let messages=[],uuid=0;
+  const env={busy:false,loaded:true,$:()=>({value:'tree'}),status:m=>{messages.push(m);return m},ResourceSearchScope:Scope,ResourceBookmarkDispatch:D,searchPlan:rows,searchTargets:new Set(['a','missing']),searchPlanQuery:'tree',searchPlanSelection:'tree-selection',searchSelectionKey:()=> 'tree-selection',crypto:{randomUUID(){uuid++;return 'main-v4-bookmark-task-0001'}},confirm:()=>true};
+  const preflight=new Function(...Object.keys(env),hub.slice(start,end)+'\nreturn dispatch;}\nreturn openSearches;')(...Object.values(env));
+  await preflight(false,{confirmed:true});A.equal(uuid,0);A.match(messages[0],/已失效/);
+  env.searchTargets.delete('missing');const good=await preflight(false,{confirmed:true});A.equal(uuid,1);A.deepEqual(good.targets.map(x=>x.id),['a']);
+ });
  console.log(`TOTAL ${pass}/${pass+fail} PASS (${process.version})`);process.exitCode=fail?1:0;
 })().catch(e=>{console.error(e);process.exitCode=1});
