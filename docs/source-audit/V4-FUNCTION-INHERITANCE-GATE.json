@@ -8100,14 +8100,90 @@
             },
             {
               "path": "tests/m144-workflow-single-trigger.cjs",
-              "blob": "846cc0d3452f769a8efde6f8b22cbe4269fc02bb"
+              "blob": "8984247e0627fab259f0efd9e73b8f216df32611"
             },
             {
               "path": ".github/workflows/main-v4-initial-admission.yml",
               "blob": "05ddd7300b3072fcd3385145169e1a956e74f821"
             }
           ],
-          "result": "Restored the exact historical single-trigger contract: keep workflow_dispatch and push, remove duplicate pull_request trigger; add the original contract test to the current PR admission workflow. Verified source structure on branch head; Run48079753931 pending. No feature or gate status closed."
+          "result": "Restored the exact historical single-trigger contract: keep workflow_dispatch and push, remove duplicate pull_request trigger; the current PR admission executes the contract and retains the Resource Hub DOM regression. Raw historical item 022 passed in Run480851; source guard in that run still failed on a duplicate authorization entry, now consolidated. Latest CI pending; no feature or gate status closed."
+        },
+        {
+          "group": "I06",
+          "status": "LOCAL_TARGETED_PASS_CI_PENDING",
+          "raw_status": "RAW_NONZERO_6_OF_6",
+          "tests": [
+            {
+              "path": "tests/main-v4-lens-viewport-coverage.cjs",
+              "blob": "d95059e54d0737074b0a7f3d2e059492534fe74f",
+              "cases": 58,
+              "scope": "Google Lens and Google Lens HK virtual viewport slices, delayed images, placeholder exclusion, route-change fence, bounded empty retry; uses current executePageScript binding"
+            },
+            {
+              "path": "tests/main-v4-concurrent-engine-recovery.cjs",
+              "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
+              "cases": 33,
+              "scope": "Current retry runtime: concurrent engine retries, initial publication, mixed failures, completion order, original group retention, duplicate same-engine rejection, ambiguous group fail-closed"
+            },
+            {
+              "path": "tests/main-v4-visual-upload-recovery.cjs",
+              "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
+              "scope": "Current visual-entry/upload runtime: provider selectors, safe handoff, sticky handoff after setter/empty/event failure, Sogou rejection, Pinterest new-image route, bounded blank reload"
+            },
+            {
+              "path": "tests/main-v4-upload-evidence.cjs",
+              "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
+              "scope": "Sogou alternate entry only before confirmed handoff; Pinterest error-page baseline and bounded read retries"
+            },
+            {
+              "path": "tests/main-v4-retry-original-group.cjs",
+              "scope": "Existing current retry/original-group integration regression"
+            },
+            {
+              "path": "tests/main-v4-gallery-generation-joint.cjs",
+              "scope": "Existing current gallery generation and worker admission regression"
+            }
+          ],
+          "result": "All four newly adapted current-runtime tests passed locally under Node 22.16.0, including 58 Lens cases and 33 concurrent-recovery cases. Existing current retry/gallery tests are retained. The six raw historical I06 records remain RAW_NONZERO because their isolated fixtures reference removed globals or old runtime contracts; they are not deleted or counted as raw PASS. Full CI pending; I06 remains open."
+        },
+        {
+          "group": "I09",
+          "status": "LOCAL_TARGETED_PASS_CI_PENDING",
+          "raw_status": "RAW_NONZERO_5_OF_5",
+          "tests": [
+            {
+              "path": "tests/main-v4-visual-upload-recovery.cjs",
+              "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
+              "scope": "M01/R3.6/R3.8 current upload runtime, sticky handoff, exactly-once file assignment, input/change events, failed setter/empty file/event listener, Sogou rejection and bounded Baidu reload"
+            },
+            {
+              "path": "tests/main-v4-upload-evidence.cjs",
+              "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
+              "scope": "R3.7 Sogou alternate-entry recovery, structured private diagnostics, Pinterest explicit error-page handling and baseline read fail-closed"
+            },
+            {
+              "path": "tests/main-v4-upload-collection-lifecycle.cjs",
+              "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
+              "scope": "Current upload result-session lifecycle, page receipt identity and stale response rejection"
+            },
+            {
+              "path": "tests/main-v4-product-upload-ready.cjs",
+              "blob": "28d717e740479d515368254477fe97dd845ac8c9",
+              "scope": "Current upload readiness and pre-handoff retry admission"
+            },
+            {
+              "path": "tests/main-v4-shared-upload-receipt.cjs",
+              "blob": "a52910a8732e9423dc5b3150a297f1ba710a707a",
+              "scope": "Current shared upload receipt and original-file evidence; requires Git worktree, therefore CI is authoritative"
+            },
+            {
+              "path": "tests/main-v4-runtime-cleanup-boundary.cjs",
+              "blob": "fe2fa63ca0760e51ad656a25603f1a6ef06e6064",
+              "scope": "Current boundary proves obsolete CDP trusted-file injection is retired rather than reintroduced"
+            }
+          ],
+          "result": "New upload-evidence and visual-upload adaptations passed locally under Node 22.16.0. Existing receipt/session/readiness tests remain in the current CI suite; Git-dependent receipt and cleanup tests are left to CI. Five original I09 replays remain RAW_NONZERO with logs preserved; no I09 row is closed."
         }
       ]
     }
