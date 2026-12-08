@@ -202,5 +202,10 @@ async function refreshAudit(){
   if(!events.length){const p=document.createElement('p');p.textContent='尚无真实 API 请求审计事件。';box.append(p);}
  }catch(error){if(token===auditEpoch)$('apiAuditStatus').textContent='审计日志读取失败：'+String(error?.message||error);}
 }
+function initialReviewProvider(search,fallback){
+ const kinds=new URLSearchParams(search).getAll("kind");
+ return kinds.length===1&&Object.hasOwn(review.providers,kinds[0])?kinds[0]:fallback;
+}
 $('reviewProvider').value=$('kind').value;
+$('reviewProvider').value=initialReviewProvider(location.search,$('kind').value);
 controls();refresh();void refreshReview();

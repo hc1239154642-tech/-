@@ -966,6 +966,25 @@ async function openManagedManualHandoff(engine){
   $("#builtinManageStatus").textContent="已打开 "+receipt.engineName+" 官方页面。"+receipt.instruction+" "+limits+" "+(result.auditSaved?"交接历史已记录。":"交接历史未能写入。")+(result.learningOpened?"学习器已在后台打开，正在核对官网标签并绑定；请切换到学习器查看绑定结果。":"学习器自动交接未完成，可在资源工作台手动绑定该网站。")+"镜搜不会自动上传、提交或采集。";
  }catch(error){$("#builtinManageStatus").textContent="人工交接失败："+String(error?.message||error);}
 }
+function renderBuiltinApiResearch(host){
+ const registry=globalThis.JingSouEngineRegistry,review=globalThis.V4ApiReview;
+ if(!Array.isArray(registry?.excludedResearch)||typeof review?.kindForId!=="function")return;
+ const candidates=registry.excludedResearch.filter(row=>row.kind==="api"&&row.registryStatus==="research-only"&&row.executable===false&&review.kindForId(row.id));
+ if(!candidates.length)return;
+ let section=host.parentElement.querySelector("#builtinApiResearch");
+ if(!section){
+  section=document.createElement("details");section.id="builtinApiResearch";host.after(section);
+ }
+ const heading=document.createElement("summary");heading.textContent="授权 API 独立审查（不计入搜索引擎目录）";
+ const note=document.createElement("p");note.className="help";note.textContent="仅审查证据；不启用搜索、不自动上传，不改变正式引擎权限。";
+ const links=candidates.map(row=>{
+  const item=document.createElement("p"),link=document.createElement("a");
+  link.textContent=row.name+" · 官方 API 接入审查";link.dataset.apiResearchId=row.id;
+  link.href=chrome.runtime.getURL("visual-v4/live.html")+"?embed=api&kind="+encodeURIComponent(review.kindForId(row.id))+"#apiReviewSection";
+  link.target="_blank";link.rel="noopener noreferrer";item.append(link);return item;
+ });
+ section.replaceChildren(heading,note,...links);
+}
 function renderBuiltinManager(){
  const host=$("#builtinManageList");if(!host)return;
  const catalog=builtinManagementCatalog(),summary=globalThis.JingSouEngineRegistry?.summary||{total:ENGINE_CATALOG.length,formal:ENGINE_CATALOG.length,pending:0};
@@ -1013,17 +1032,9 @@ function renderBuiltinManager(){
   if(pending&&e.mode==="manual"){
    const handoff=document.createElement("button");handoff.type="button";handoff.className="builtin-manage-open";handoff.textContent="人工交接";handoff.disabled=builtinManageBusy;handoff.setAttribute("aria-label",e.name+" 人工交接");handoff.onclick=()=>void openManagedManualHandoff(e);actions.append(handoff);
   }
-  const apiKind=pending&&!removed&&globalThis.V4ApiReview?.kindForId(e.id);
-  if(apiKind){
-   const review=document.createElement("a");
-   review.href=chrome.runtime.getURL("visual-v4/live.html")+"?embed=api&kind="+encodeURIComponent(apiKind);
-   review.target="_blank";review.rel="noopener noreferrer";
-   review.textContent="官方 API 接入审查";
-   actions.append(review);
-  }
   const action=document.createElement("button");action.type="button";action.textContent=removed?"恢复":"删除";action.disabled=builtinManageBusy;action.onclick=()=>void changeBuiltinDeletion([e.id],removed?"restore":"delete");actions.append(action);
   row.append(check,icon,info,status,actions);return row;
- }));updateBuiltinManagerButtons();
+ }));renderBuiltinApiResearch(host);updateBuiltinManagerButtons();
 }
 function updateBuiltinManagerButtons(){
  if(!$("#builtinManageList"))return;

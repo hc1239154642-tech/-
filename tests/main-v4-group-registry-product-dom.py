@@ -28,6 +28,21 @@ with sync_playwright() as p:
   g.locator('#builtinEngineManager summary').click(); rows=g.locator('#builtinManageList > div'); assert rows.count()==144
   assert g.evaluate("new Set([...document.querySelectorAll('#builtinManageList > div')].map(e=>e.dataset.engineId)).size") == 144
   assert g.locator('[data-registry-status="formal"]').count()==104 and g.locator('[data-registry-status="pending-review"]').count()==40
+  # Historical API governance must be independently reachable without adding a management row.
+  api_section=g.locator('#builtinApiResearch');assert api_section.count()==1
+  api_section.locator('summary').click()
+  expected={'v4-adobe-stock-api':'adobe','v4-google-cloud-vision':'vision','v4-shutterstock-api':'shutterstock','v4-cloudinary':'cloudinary'}
+  assert api_section.locator('a[data-api-research-id]').count()==4
+  for engine,kind in expected.items():
+   link=api_section.locator(f'a[data-api-research-id="{engine}"]')
+   assert link.count()==1 and link.is_visible()
+   assert link.get_attribute('href')=='chrome-extension://abcdefghijklmnopabcdefghijklmnop/visual-v4/live.html?embed=api&kind='+kind+'#apiReviewSection'
+   assert link.get_attribute('target')=='_blank'
+   assert g.evaluate("(id)=>JingSouEngineRegistry.get(id)===null&&!JingSouEngineRegistry.isExecutable(id)",engine)
+  assert api_section.locator('input,select,button').count()==0 and rows.count()==144
+  g.evaluate("renderBuiltinManager();renderBuiltinManager()")
+  assert api_section.count()==1 and api_section.locator('a').count()==4 and api_section.evaluate('(e)=>e.open')
+  assert g.evaluate('writes===0&&groupWrites===0')
   # Regional variants remain in the formal directory, but must not be
   # visually conflated with site-verified providers.
   g.locator('#builtinManageFilter').select_option('region')
