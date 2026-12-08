@@ -37,5 +37,10 @@ async function rejectPlan(plan){let calls=0;let err;try{await D.dispatch(plan,{a
   A.throws(()=>D.build([{...rows[0],url}],'tree','selected-a','main-v4-bookmark-task-0001',1000),/不安全/);
   await rejectPlan({...p,targets:[{...p.targets[0],url},p.targets[1]]});
  });
+ for(const [label,query] of [['NUL','tree\u0000oak'],['control','tree\u001boak'],['DEL','tree\u007foak'],['unpaired surrogate','tree\ud800']])await test('historical query guard '+label,async()=>{
+  A.throws(()=>D.build(rows,query,'selected-a-b','main-v4-bookmark-task-0001',1000),/关键词无效/);
+  await rejectPlan({...p,query});
+ });
+ for(const query of ['tree 🌳','tree\toak','tree\noak','tree\roak'])await test('valid historical query '+JSON.stringify(query),()=>A.equal(D.validPlan(D.build(rows,query,'selected-a-b','main-v4-bookmark-task-0001',1000)),true));
  console.log(`TOTAL ${pass}/${pass+fail} PASS (${process.version})`);process.exitCode=fail?1:0;
 })().catch(e=>{console.error(e);process.exitCode=1});

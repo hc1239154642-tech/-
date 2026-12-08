@@ -1572,7 +1572,9 @@ async function openSearches(recover=false,{aggregate=false,confirmed=false,close
  const treeSelection=searchSelectionKey();
  const targetSelection=ResourceSearchScope.selectionKey(new Set(rows.map(row=>row.id)));
  const selectionSignature=JSON.stringify([treeSelection,targetSelection]);
- const dispatch=ResourceBookmarkDispatch.build(rows,query,selectionSignature,crypto.randomUUID());
+ let dispatch;
+ try{dispatch=ResourceBookmarkDispatch.build(rows,query,selectionSignature,crypto.randomUUID());}
+ catch(error){return status('搜索计划无效，未派发：'+String(error?.message||error));}
  if(aggregate)beginAggregate(dispatch);
  busy=true;
  try{

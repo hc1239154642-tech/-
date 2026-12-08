@@ -7,6 +7,10 @@
  'use strict';
  if(!Identity)throw Error('JingSouIdentity unavailable');
  const MAX_TARGETS=30,WAVE_SIZE=10;
+ function validQuery(query){
+  if(typeof query!=='string'||!query.trim()||query.length>512||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(query))return false;
+  try{encodeURIComponent(query);return true;}catch{return false;}
+ }
  function safeTargetUrl(value){
   if(typeof value!=='string'||!value||value.length>8192)return null;
   try{const u=new URL(value),host=u.hostname.toLowerCase().replace(/\.+$/,'');
@@ -19,7 +23,7 @@
  // keyword. The Google hostname alone is never proof of a source site.
  function validPreviewOrigin(origin,url,query){
   try{
-   if(typeof origin!=='string'||typeof query!=='string'||!query.trim())return false;
+   if(typeof origin!=='string'||!validQuery(query))return false;
    const site=new URL(origin),g=new URL(url);
    return site.origin===origin&&safeTargetUrl(origin+'/')===origin+'/'&&
     g.protocol==='https:'&&g.hostname==='www.google.com'&&!g.port&&!g.username&&!g.password&&!g.hash&&g.pathname==='/search'&&
@@ -29,7 +33,7 @@
  function previewSnapshot(record,entries){
   if(!record||record.bookmarkSearch!==true||record.id!==record.searchTaskId||record.taskId!==record.searchTaskId||
     Identity.bookmarkSearchTaskId(record.searchTaskId)!==record.searchTaskId||!['partial','opened'].includes(record.status)||
-    typeof record.value!=='string'||!record.value.trim()||record.value.length>512||!Number.isSafeInteger(record.completedAt)||record.completedAt<1||
+    !validQuery(record.value)||!Number.isSafeInteger(record.completedAt)||record.completedAt<1||
     !Array.isArray(record.bookmarkTargets)||!record.bookmarkTargets.length||record.bookmarkTargets.length>MAX_TARGETS||
     !Array.isArray(entries)||!entries.length||entries.length>MAX_TARGETS)throw Error('定向快照任务身份无效');
   const known=new Map(),seen=new Set();
@@ -61,7 +65,7 @@
  }
  function build(rows,query,selectionSignature,requestId,createdAt=Date.now()){
   if(!Array.isArray(rows)||!rows.length||rows.length>MAX_TARGETS)throw Error('书签搜索目标必须为1至30个');
-  if(typeof query!=='string'||!query.trim()||query.length>512)throw Error('关键词无效');
+  if(!validQuery(query))throw Error('关键词无效');
   if(typeof selectionSignature!=='string'||!selectionSignature||selectionSignature.length>8192)throw Error('书签选择签名无效');
   if(typeof requestId!=='string'||!requestId||requestId.length>128||!Number.isSafeInteger(createdAt)||createdAt<1)throw Error('搜索派发身份无效');
   const searchTaskId=Identity.bookmarkSearchTaskId(requestId),seen=new Set(),targets=Array.from(rows,row=>{
@@ -84,7 +88,7 @@
  function validPlan(plan){
   try{
    if(!plan||plan.schema!==1||typeof plan.requestId!=='string'||!plan.requestId||plan.requestId.length>90||
-      plan.searchTaskId!==Identity.bookmarkSearchTaskId(plan.requestId)||typeof plan.query!=='string'||!plan.query.trim()||plan.query.length>512||
+      plan.searchTaskId!==Identity.bookmarkSearchTaskId(plan.requestId)||!validQuery(plan.query)||
       typeof plan.selectionSignature!=='string'||!plan.selectionSignature||plan.selectionSignature.length>8192||
       !Number.isSafeInteger(plan.createdAt)||plan.createdAt<1||!Array.isArray(plan.targets)||!plan.targets.length||plan.targets.length>MAX_TARGETS)return false;
    const seen=new Set();

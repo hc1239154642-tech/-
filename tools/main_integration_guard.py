@@ -242,7 +242,7 @@ AUTHORIZED = {
         'before': ('100644', 'c60a1f83e541da2808dd1f608e56933c9cc405f8'),
         'after': ('100644', '4f943a2fa394922d5ddb455ac3844b78be9f0fb8'),
         'test': 'tests/main-v4-bookmark-plan-integrity.cjs',
-        'test_blob': ('100644', 'a1fbf4b3f68804783ffdb480ec0b45a2128d4b5c'),
+        'test_blob': ('100644', '62e4e2dc072d792f2597038daf9b2a970376354c'),
     },
     'tests/m153-bookmark-collection-identity.cjs': {
         'before': ('100644', '2db4e2aec57040c407ed4db22396b803b4ee1ab5'),
@@ -732,7 +732,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', 'ef5999ff50cc9fc7f54a53f85a5f4d2deb77a196'),
+        'after': ('100644', '2155fc8835cd6e39015dc8fd804c46d0321bf402'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
         'test_blob': ('100644', '721d0e3598f0dcf6ef878f58fd324efc4fa989e0'),
     },
@@ -804,9 +804,9 @@ AUTHORIZED = {
     },
     'resource/bookmark-dispatch.js': {
         'before': ('100644', '8aec9f9d138b165f7818709deb57425ca889d919'),
-        'after': ('100644', '384e460cb943c1cafc97b2431734e1f484a91576'),
+        'after': ('100644', '3fda57b2b85102dba6b4a9fc373d6e6d11ff8054'),
         'test': 'tests/main-v4-bookmark-plan-integrity.cjs',
-        'test_blob': ('100644', 'a1fbf4b3f68804783ffdb480ec0b45a2128d4b5c'),
+        'test_blob': ('100644', '62e4e2dc072d792f2597038daf9b2a970376354c'),
     },
     'visual-v4/manual-result-learner-bridge.js': {
         'before': ('100644', '504fa05bbf40a7dd0799888f4bff0e37d657e9dc'),
@@ -870,7 +870,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', 'ef5999ff50cc9fc7f54a53f85a5f4d2deb77a196'),
+        'after': ('100644', '2155fc8835cd6e39015dc8fd804c46d0321bf402'),
         'test': 'tests/main-v4-learner-toolbar-dom.py',
         'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
     },
