@@ -528,9 +528,9 @@ AUTHORIZED = {
     },
     'resource/adaptive.js': {
         'before': ('100644', 'bf84f2d6a36c4f7e959556414f6910c134157f5e'),
-        'after': ('100644', '1a77944efa39d87a8185da9520749d780ef9f572'),
+        'after': ('100644', 'bfd56c895afd044a84feb11fac1f81001cf141b3'),
         'test': 'tests/bml-workflow-trial.cjs',
-        'test_blob': ('100644', 'cebbd60b811a2a11d087febf0396445a3a416a23'),
+        'test_blob': ('100644', '9787ffc3e641108ec3f8af7dabda413acc6f9a28'),
     },
     'tests/bml-workflow-v4-formal-dom.py': {
         'before': ('100644', 'be53dd84d2c51acd9635b7c64968bc2b56afa0d8'),
@@ -546,9 +546,9 @@ AUTHORIZED = {
     },
     'tests/bml-workflow-trial.cjs': {
         'before': ('100644', 'd0e28ba8d0daa5c2c61b3a1ea8a4654fcc18bc8f'),
-        'after': ('100644', 'cebbd60b811a2a11d087febf0396445a3a416a23'),
+        'after': ('100644', '9787ffc3e641108ec3f8af7dabda413acc6f9a28'),
         'test': 'tests/bml-workflow-trial.cjs',
-        'test_blob': ('100644', 'cebbd60b811a2a11d087febf0396445a3a416a23'),
+        'test_blob': ('100644', '9787ffc3e641108ec3f8af7dabda413acc6f9a28'),
     },
     'tests/g-action-sequence-ui.cjs': {
         'before': ('100644', 'd487e2f96d17867dc7fcb2e1b826803e16568ce2'),

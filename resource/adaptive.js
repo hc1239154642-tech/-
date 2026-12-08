@@ -393,8 +393,13 @@ function validateActionSourceReference(value) {
  return {...value};
 }
 // Independent archived samples are evidence for human review, never execution grants.
-function actionSampleEligible(trace){
- return trace.version===2&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(trace.sessionId)&&trace.state==='stopped'&&trace.segments.length>0&&trace.segments.every(s=>s.complete&&s.events.length&&!s.events.some(e=>e.kind==='pause-gap'));
+function actionSampleEligible(trace,at=Date.now()){
+ if(trace.version!==2||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(trace.sessionId)||trace.state!=='stopped'||!trace.segments.length||!Number.isSafeInteger(at)||trace.startedAt>at)return false;
+ let last=trace.startedAt;
+ return trace.segments.every((s,index)=>{
+  if(s.documentId!==Identity.documentRef(index+1)||!s.complete||s.end!==(index===trace.segments.length-1?'stopped':'navigation')||!s.events.length||s.startedAt<last||s.startedAt>at||s.events.some(e=>e.kind==='pause-gap'||e.at<s.startedAt||e.at>at))return false;
+  last=s.events.at(-1).at;return true;
+ });
 }
 function actionSampleOptions(trace,markers=[]){
  const clean=validateActionSnapshot(trace);
@@ -405,14 +410,15 @@ function actionSampleOptions(trace,markers=[]){
 function actionSampleReviews(raw,trace,markers,now){
  if(!Array.isArray(raw)||raw.length>8)throw Error('八步样本审查数量无效');
  if(!raw.length)return [];
- const options=actionSampleOptions(trace,markers),seen=new Set();
+ if(!actionSampleEligible(trace,now))throw Error('八步样本录制结束或时间证据无效');
+ const options=actionSampleOptions(trace,markers),seen=new Set(),times=new Map(trace.segments.flatMap(s=>s.events.map(e=>[e.eventId,e.at])));
  const note=(v,required)=>typeof v==='string'&&v.length<=512&&!/[\x00-\x08\x0b-\x1f\x7f]/.test(v)&&(!required||!!v.trim());
  return raw.map(row=>{
   if(!row||Object.keys(row).sort().join(',')!=='history,stage'||!WORKFLOW_STAGES.includes(row.stage)||seen.has(row.stage)||!Array.isArray(row.history)||row.history.length<1||row.history.length>10)throw Error('八步样本审查记录无效');
   seen.add(row.stage);
   const ids=new Set(options[row.stage].map(e=>e.eventId));let prev=trace.startedAt;
   const history=row.history.map((r,j)=>{
-   if(!r||Object.keys(r).sort().join(',')!=='actualOutcome,at,eventId,expectedOutcome,failureReason,revision,verdict'||r.revision!==j+1||!Number.isSafeInteger(r.at)||r.at<prev||r.at>now||!ids.has(r.eventId)||!note(r.expectedOutcome,true)||!note(r.actualOutcome,true)||!note(r.failureReason,false)||!['expected','unexpected','uncertain'].includes(r.verdict))throw Error('八步样本证据或修订无效');
+   if(!r||Object.keys(r).sort().join(',')!=='actualOutcome,at,eventId,expectedOutcome,failureReason,revision,verdict'||r.revision!==j+1||!Number.isSafeInteger(r.at)||r.at<prev||r.at>now||!ids.has(r.eventId)||r.at<times.get(r.eventId)||!note(r.expectedOutcome,true)||!note(r.actualOutcome,true)||!note(r.failureReason,false)||!['expected','unexpected','uncertain'].includes(r.verdict))throw Error('八步样本证据或修订无效');
    prev=r.at;return {...r};
   });
   return {stage:row.stage,history};
@@ -423,7 +429,7 @@ async function saveActionSampleReview(storage,locks,id,expectedRevision,stage,re
  const input={...review};
  return locks.request(ACTION_ARCHIVE_KEY,async()=>{
   const at=clock(),rows=actionArchiveRows((await storage.get(ACTION_ARCHIVE_KEY))[ACTION_ARCHIVE_KEY],at),old=rows.find(r=>r.id===id);
-  if(!old||old.revision!==expectedRevision||!actionSampleEligible(old.trace))throw Error('样本历史已变化或录制不完整');
+  if(!old||old.revision!==expectedRevision||!actionSampleEligible(old.trace,old.at))throw Error('样本历史已变化或录制不完整');
   const prior=old.sampleReviews||[],existing=prior.find(r=>r.stage===stage),history=existing?.history||[];
   const sampleReviews=actionSampleReviews([...prior.filter(r=>r.stage!==stage),{stage,history:[...history,{...input,revision:history.length+1,at}]}],old.trace,old.markerReview||[],at);
   const next={...old,at,revision:expectedRevision+1,sampleReviews},all=rows.map(r=>r.id===id?next:r);
@@ -438,8 +444,8 @@ function reviewActionArchiveSamples(raw,now=Date.now()){
  const sites=[...new Set(rows.map(r=>r.trace.site))];
  const reports=sites.map(site=>{
   const local=rows.filter(r=>r.trace.site===site),counts=new Map();
-  for(const r of local)if(actionSampleEligible(r.trace)){const key=r.trace.sessionId.toLowerCase();counts.set(key,(counts.get(key)||0)+1);}
-  const eligible=local.filter(r=>actionSampleEligible(r.trace)&&counts.get(r.trace.sessionId.toLowerCase())===1);
+  for(const r of local)if(actionSampleEligible(r.trace,r.at)){const key=r.trace.sessionId.toLowerCase();counts.set(key,(counts.get(key)||0)+1);}
+  const eligible=local.filter(r=>actionSampleEligible(r.trace,r.at)&&counts.get(r.trace.sessionId.toLowerCase())===1);
   const stages=WORKFLOW_STAGES.map(stage=>{
    const samples=eligible.flatMap(r=>{const history=r.sampleReviews?.find(x=>x.stage===stage)?.history;if(!history)return [];const last=history.at(-1);return [{archiveId:r.id,archiveRevision:r.revision,sessionId:r.trace.sessionId,eventId:last.eventId,revision:last.revision,verdict:last.verdict,history}];});
    const expected=samples.filter(x=>x.verdict==='expected').length;
@@ -450,7 +456,7 @@ function reviewActionArchiveSamples(raw,now=Date.now()){
  return {version:1,kind:'review-only-independent-action-samples',reports,deployable:false,liveVerified:false};
 }
 function actionArchiveRows(raw,now=Date.now()){
- if(raw===undefined)return [];if(!Array.isArray(raw)||raw.length>12)throw Error('学习历史存储损坏');const ids=new Set();return raw.map(row=>{if(!row||!['at,id,revision,trace','at,id,markerReview,revision,trace','at,id,revision,sourceReference,trace','at,id,markerReview,revision,sourceReference,trace'].includes(Object.keys(row).filter(k=>k!=='sampleReviews').sort().join(','))||!/^[a-f0-9-]{36}$/i.test(row.id)||ids.has(row.id)||!Number.isSafeInteger(row.revision)||row.revision<1||!Number.isSafeInteger(row.at)||row.at<0||row.at>now)throw Error('学习历史记录无效');ids.add(row.id);const trace=validateActionSnapshot(row.trace);return {...row,trace,...(Object.hasOwn(row,'sourceReference')?{sourceReference:validateActionSourceReference(row.sourceReference)}:{}),...(Object.hasOwn(row,'markerReview')?{markerReview:validateActionMarkers(row.markerReview,trace)}:{}),...(Object.hasOwn(row,'sampleReviews')?{sampleReviews:actionSampleReviews(row.sampleReviews,trace,row.markerReview||[],now)}:{})};}).filter(row=>now-row.at<=ACTION_ARCHIVE_TTL);
+ if(raw===undefined)return [];if(!Array.isArray(raw)||raw.length>12)throw Error('学习历史存储损坏');const ids=new Set();return raw.map(row=>{if(!row||!['at,id,revision,trace','at,id,markerReview,revision,trace','at,id,revision,sourceReference,trace','at,id,markerReview,revision,sourceReference,trace'].includes(Object.keys(row).filter(k=>k!=='sampleReviews').sort().join(','))||!/^[a-f0-9-]{36}$/i.test(row.id)||ids.has(row.id)||!Number.isSafeInteger(row.revision)||row.revision<1||!Number.isSafeInteger(row.at)||row.at<0||row.at>now)throw Error('学习历史记录无效');ids.add(row.id);const trace=validateActionSnapshot(row.trace);return {...row,trace,...(Object.hasOwn(row,'sourceReference')?{sourceReference:validateActionSourceReference(row.sourceReference)}:{}),...(Object.hasOwn(row,'markerReview')?{markerReview:validateActionMarkers(row.markerReview,trace)}:{}),...(Object.hasOwn(row,'sampleReviews')?{sampleReviews:actionSampleReviews(row.sampleReviews,trace,row.markerReview||[],row.at)}:{})};}).filter(row=>now-row.at<=ACTION_ARCHIVE_TTL);
 }
 async function saveActionArchive(storage,locks,id,trace,expectedRevision=0,clock=Date.now,markerReview=undefined,sourceReference=undefined){
  if(!storage||!locks?.request||!/^[a-f0-9-]{36}$/i.test(id)||!Number.isSafeInteger(expectedRevision)||expectedRevision<0)throw Error('学习历史写入上下文无效');const clean=validateActionSnapshot(trace);

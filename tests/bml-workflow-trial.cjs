@@ -236,6 +236,14 @@ async function trial(mode='ok',scrolling=false,payload=pack){
   const kept=await R.saveActionArchive(storage,locks,a.id,a.trace,3,()=>now);A.equal(kept,4);A.equal(store[key].find(r=>r.id===a.id).sampleReviews[0].history.length,2);
   const incomplete={...a,id:id(76),trace:{...a.trace,state:'recovered'}};A.equal(R.reviewActionArchiveSamples([incomplete],now).reports[0].sessionCount,0);
   A.equal(R.reviewActionArchiveSamples([{...a,id:id(77),trace:{...a.trace,state:'recording'}}],now).reports[0].sessionCount,0);
+  for(const end of ['expired','context-changed','limit','navigation']){
+   const abnormal=structuredClone(a);abnormal.trace.segments[0].end=end;
+   A.equal(R.reviewActionArchiveSamples([abnormal],now).reports[0].sessionCount,0);
+  }
+  const wrongOrder=structuredClone(a);wrongOrder.trace.segments[0].documentId='document-2';const ev=wrongOrder.trace.segments[0].events[0];ev.documentId='document-2';ev.eventId=wrongOrder.trace.sessionId+':document-2:1';
+  A.equal(R.reviewActionArchiveSamples([wrongOrder],now).reports[0].sessionCount,0);
+  const premature={...a,at:now-20};A.equal(R.reviewActionArchiveSamples([premature],now).reports[0].sessionCount,0);
+  const tooEarly=structuredClone(aa);tooEarly.sampleReviews[0].history[0].at=tooEarly.trace.startedAt;A.throws(()=>R.reviewActionArchiveSamples([tooEarly],now),/证据或修订/);
   const forged=structuredClone(aa);forged.sampleReviews[0].history[0].eventId='foreign';A.throws(()=>R.reviewActionArchiveSamples([forged],now),/证据或修订/);
   A.equal(R.actionArchiveRows([a,b],now).length,2);
  });
