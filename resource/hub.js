@@ -2417,7 +2417,7 @@ function renderPhotoEvidenceLedger(result){
  out.textContent='证据记录 '+result.total+' 条；本次显示 '+result.entries.length+' 条。'+(result.legacyFormat?'检测到 M151 旧版账本容器，当前仅只读展示，未改写原始记录。':'');
  if(!result.entries.length){box.append(elem('p','没有符合筛选条件的照片证据记录。'));return;}
  for(const row of result.entries){
-  const card=elem('article'),title=elem('h3',String(row.engineId||'未知引擎')+' · '+String(row.width||'?')+' × '+String(row.height||'?')+' · '+String(row.format||row.mimeType||'未知格式'));
+  const card=elem('article'),title=elem('h3',String(row.engineId||'未知引擎')+' · '+String(row.width||'?')+' × '+String(row.height||'?')+' · '+String(row.mimeType||row.format||'未知格式'));
   const meta=elem('p','状态：'+String(row.status||'未知')+'；字节：'+String(row.byteLength||0)+'；验证时间：'+(Number.isSafeInteger(row.verifiedAt)?new Date(row.verifiedAt).toLocaleString():'历史记录'));
   const task=elem('p','任务：'+String(row.taskId||'未知')+'；资产：'+String(row.assetId||row.identity?.assetId||'未建立'));
   const digest=elem('p','SHA-256：'+String(row.sha256||'未记录'));
@@ -2426,15 +2426,15 @@ function renderPhotoEvidenceLedger(result){
  }
 }
 async function refreshPhotoEvidenceLedger(){
- const filter=$('photoEvidenceTaskFilter')?.value.trim()||null;
- const result=await JingSouGalleryQuality.readPhotoEvidenceLedger(chrome.storage.local,{taskId:filter,limit:100});
+ const filter=$('photoEvidenceTaskFilter')?.value.trim()||null,assetId=$('photoEvidenceAssetFilter')?.value.trim()||null;
+ const result=await JingSouGalleryQuality.readPhotoEvidenceLedger(chrome.storage.local,{taskId:filter,assetId,limit:100});
  renderPhotoEvidenceLedger(result);return result;
 }
 if($('photoEvidenceRefresh'))$('photoEvidenceRefresh').onclick=async()=>{
  const button=$('photoEvidenceRefresh');if(button.disabled||photoEvidenceMigrationBusy)return;
  button.disabled=true;try{await refreshPhotoEvidenceLedger();}catch(e){$('photoEvidenceStatus').textContent='照片证据读取失败：'+e.message+'；未修改记录。';}finally{button.disabled=false;}
 };
-if($('photoEvidenceTaskFilter'))$('photoEvidenceTaskFilter').onchange=async()=>{try{await refreshPhotoEvidenceLedger();}catch(e){$('photoEvidenceStatus').textContent='照片证据读取失败：'+e.message+'；未修改记录。';}};
+for(const filterId of ['photoEvidenceTaskFilter','photoEvidenceAssetFilter'])if($(filterId))$(filterId).onchange=async()=>{try{await refreshPhotoEvidenceLedger();}catch(e){$('photoEvidenceStatus').textContent='照片证据读取失败：'+e.message+'；未修改记录。';}};
 if($('photoEvidenceAudit'))$('photoEvidenceAudit').onclick=async()=>{
  const button=$('photoEvidenceAudit'),out=$('photoEvidenceAuditStatus');
  if(button.disabled||photoEvidenceMigrationBusy||!out)return;

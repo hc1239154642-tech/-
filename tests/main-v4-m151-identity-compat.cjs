@@ -61,6 +61,24 @@ function fixture(extra={}) {
  A.deepEqual(f.data['galleryTask:'+taskId],before['galleryTask:'+taskId]);A.deepEqual(f.data[Q.PHOTO_EVIDENCE_KEY],before[Q.PHOTO_EVIDENCE_KEY]);
  const after=await R.read(f.storage);A.equal(after.identityMappings,1);A.equal(after.matchedIdentityMappings,1);A.equal(after.identityIndexMissing,0);A.equal(after.identityIndexConflicts,0);
  console.log('PASS current deterministic gallery/evidence dual read and append-only M151 alias mapping');
+ // M151 workbench audit must bind the ledger to the owning gallery generation.
+ // A retained canonical card must not authenticate a newly replaced snapshot.
+ for(const mode of ['current','new-generation','alias-conflict','foreign-card-identity','missing-generation','wrong-provenance']){
+  const x=fixture(),key='galleryTask:'+taskId;
+  x.data[key].images=[x.verified];
+  if(mode==='new-generation')x.data[key].createdAt++;
+  if(mode==='alias-conflict')x.data.extractedImages={...structuredClone(x.data[key]),createdAt:createdAt+1};
+  if(mode==='foreign-card-identity')x.data[key].images[0].identity=I.galleryItemId(taskId,createdAt+1,engineId,resultId,x.verified.url);
+  if(mode==='missing-generation')delete x.data[key].createdAt;
+  if(mode==='wrong-provenance')x.data[key].images[0].sourcePages.push('https://other.example/page');
+  const before=structuredClone(x.data),r=await R.read(x.storage);
+  if(mode==='current'){A.equal(r.matched,1);A.equal(r.consistent,true);}
+  else{A.equal(r.consistent,false,mode+' cannot be a consistent dual read');A.ok(r.conflicts||r.galleryOnly||r.ledgerOnly,mode+' must be reported');}
+  A.deepEqual(x.data,before);A.equal(x.runWrites(),0);
+  if(mode!=='current'){const plan=await R.planMigration(x.storage);A.ok(plan.plan.conflicts.length||plan.plan.unresolved.length);}
+ }
+ console.log('PASS historical/current photo evidence generation, alias, source membership and identity fences (6 cases)');
+
  const stale=fixture(),p=await R.planMigration(stale.storage);stale.data['galleryTask:'+taskId].images[1].title='changed after preview';
  await A.rejects(()=>R.commitMigration(stale.storage,stale.locks,p),/MIGRATION_SOURCE_CHANGED/);A.equal(stale.runWrites(),0);
  console.log('PASS changed historical source rejected before index write');
@@ -96,7 +114,26 @@ function fixture(extra={}) {
  A.equal(ledger.legacyFormat,true);A.equal(ledger.total,1);A.deepEqual(legacyEnvelope.data[Q.PHOTO_EVIDENCE_KEY],{version:1,entries:[oldRow]});
  const lp=await R.planMigration(legacyEnvelope.storage);A.ok(lp.mapped>=1);A.equal(legacyEnvelope.data[Q.PHOTO_EVIDENCE_KEY].version,1);
  console.log('PASS M151 legacy ledger envelope read-only; original rows preserved');
+ // Historical asset filter was lost when the canonical evidence ledger was introduced.
+ const filtered=fixture(),second=Q.photoEvidenceRecord(filtered.verified,{url:filtered.record.candidateUrl,width:filtered.record.width,height:filtered.record.height,status:filtered.record.status,byteEvidence:{...filtered.verified.originalByteEvidence,sha256:'c'.repeat(64)}},{taskId,createdAt});
+ filtered.data[Q.PHOTO_EVIDENCE_KEY].records.push(second);
+ const originalLedger=structuredClone(filtered.data);
+ A.equal((await Q.readPhotoEvidenceLedger(filtered.storage,{assetId:filtered.record.assetId})).total,1);
+ A.equal((await Q.readPhotoEvidenceLedger(filtered.storage,{taskId,assetId:second.assetId})).entries[0].evidenceId,second.evidenceId);
+ A.equal((await Q.readPhotoEvidenceLedger(filtered.storage,{taskId:'foreign',assetId:second.assetId})).total,0);
+ A.equal((await Q.readPhotoEvidenceLedger(filtered.storage,{assetId:'asset:sha256:'+'d'.repeat(64)})).total,0);
+ await A.rejects(()=>Q.readPhotoEvidenceLedger(filtered.storage,{assetId:'sha256:bad'}),/资产/);
+ A.equal((await Q.readPhotoEvidenceLedger(legacyEnvelope.storage,{assetId:oldRow.assetId})).total,1);
+ A.equal((await Q.readPhotoEvidenceLedger(legacyEnvelope.storage,{assetId:filtered.record.assetId})).total,0);
+ A.deepEqual(filtered.data,originalLedger);A.equal(filtered.runWrites(),0);
+ console.log('PASS exact task/asset combined filter and read-only legacy envelope');
  const html=fs.readFileSync(require.resolve('../resource/hub.html'),'utf8'),hub=fs.readFileSync(require.resolve('../resource/hub.js'),'utf8');
+ A.match(html,/id="photoEvidenceAssetFilter"/);
+ const a=hub.indexOf('async function refreshPhotoEvidenceLedger(){'),b=hub.indexOf("if($('photoEvidenceRefresh'))",a);
+ A.ok(a>=0&&b>a);
+ const inputs={photoEvidenceTaskFilter:{value:taskId},photoEvidenceAssetFilter:{value:second.assetId}};let rendered;
+ const refresh=new Function('$','JingSouGalleryQuality','chrome','renderPhotoEvidenceLedger',hub.slice(a,b)+';return refreshPhotoEvidenceLedger;')(id=>inputs[id],Q,{storage:{local:filtered.storage}},result=>rendered=result);
+ A.equal((await refresh()).total,1);A.equal(rendered.entries[0].assetId,second.assetId);
  A.match(html,/id="photoEvidencePanel"/);A.match(html,/id="photoEvidenceMigrationPlan"/);A.match(html,/id="photoEvidenceMigrationCommit"/);
  A.match(html,/identity-migration\.js/);A.match(html,/photo-evidence-reconcile\.js/);
  A.match(hub,/JingSouPhotoEvidenceReconcile\.planMigration/);A.match(hub,/JingSouPhotoEvidenceReconcile\.commitMigration/);

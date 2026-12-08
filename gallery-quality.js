@@ -308,12 +308,13 @@ function photoEvidenceLedger(raw){
  if(raw?.version===1&&Array.isArray(raw.entries)&&raw.entries.length<=10000)return {version:1,entries:raw.entries.slice()};
  throw Error('照片证据库结构无效');
 }
-async function readPhotoEvidenceLedger(storage,{taskId=null,limit=100}={}){
+async function readPhotoEvidenceLedger(storage,{taskId=null,assetId=null,limit=100}={}){
  if(!storage?.get)throw Error('照片证据存储不可用');
  if(taskId!==null&&(typeof taskId!=='string'||!taskId||taskId.length>512))throw Error('照片证据任务筛选无效');
+ if(assetId!==null&&(typeof assetId!=="string"||!/^asset:sha256:[a-f0-9]{64}$/.test(assetId)))throw Error("照片证据资产筛选无效");
  if(!Number.isInteger(limit)||limit<1||limit>1000)throw Error('照片证据读取上限无效');
  const raw=(await storage.get(PHOTO_EVIDENCE_KEY))[PHOTO_EVIDENCE_KEY],ledger=photoEvidenceLedger(raw);
- const filtered=ledger.entries.filter(x=>taskId===null||x.taskId===taskId);
+ const filtered=ledger.entries.filter(x=>(taskId===null||x.taskId===taskId)&&(assetId===null||x.assetId===assetId));
  return {version:1,total:filtered.length,entries:filtered.slice(-limit).reverse(),legacyFormat:raw?.version===1&&Array.isArray(raw.entries)};
 }
 function guardedVerificationPatch(image,identity,checked,context=null){
