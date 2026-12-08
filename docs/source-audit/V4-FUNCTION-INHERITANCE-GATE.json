@@ -7723,6 +7723,324 @@
         },
         "scope": "No .git or IMU original asset in local source archive; 28 nonzero not counted as passes. Current history names retained, verified byte proof required, VM fixtures updated without weakening navigation fence. Full CI, historical semantic and Windows/Chrome host gates not closed."
       }
+    },
+    "current_27_historical_baseline_replay": {
+      "date": "2026-12-08",
+      "current_pr_head": "8d555b1252ece696476fd188c33b46b912e64b5b",
+      "raw_ci_run": 48033508525,
+      "raw_replay_artifact": 16155646230,
+      "historical_source_artifact": 16155032417,
+      "source_corpus_candidate": "fc83fa0e388ff678920df8037b4aa372b969f78c",
+      "runtime": "Node.js v22.16.0",
+      "method": "For each exact (path, legacy_blob), locate a retained source tip containing that exact blob and run the original test unmodified from that snapshot working directory.",
+      "counts": {
+        "total": 27,
+        "pass": 27,
+        "fail": 0
+      },
+      "records": [
+        {
+          "group": "I09",
+          "path": "scripts/v1.20.4-R3-session-upload-regression-test.cjs",
+          "legacy_blob": "49edd2d06468025accaae58009ab949197002c7d",
+          "historical_snapshot": "7934ff795a04705bc6179e8989864bc4553600c7",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I09",
+          "path": "scripts/v1.21-m01-upload-handoff-test.cjs",
+          "legacy_blob": "238e79c43ae771a1e2507c95aab6f2832a6b9f90",
+          "historical_snapshot": "f56a997dce3a8bc778f3fe8758ac5e39b74ff0f1",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I09",
+          "path": "scripts/v1.21-r3.7-upload-evidence-test.cjs",
+          "legacy_blob": "1d889855f704832d6f2af82d1db5cdeff79b312d",
+          "historical_snapshot": "388ce65c2f2681fb2ec4b50376abecff9c313424",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I09",
+          "path": "scripts/v1.21-r3.7-upload-evidence-test.cjs",
+          "legacy_blob": "30163a020a8c27c08c8f0c9f55b4229384fc87c7",
+          "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I09",
+          "path": "scripts/v1.21-r3.8-runtime-handoff-test.cjs",
+          "legacy_blob": "e3d8b85339080a9b228bf08a7e0ad39dc771927d",
+          "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I05",
+          "path": "tests/m151-bookmark-gallery-bridge.cjs",
+          "legacy_blob": "19daea63d28248586707a325b6c72cb2c24f618f",
+          "historical_snapshot": "98b8b25511fa7517142c32f6cc63f03b4030dc83",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I05",
+          "path": "tests/m151-bookmark-search-finalize-receipt.cjs",
+          "legacy_blob": "59e304ed10f30113e0e2283c2358af15bc577973",
+          "historical_snapshot": "38fe2aea9afa1685dcb721d7416e1690d3069caa",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I05",
+          "path": "tests/m151-bookmark-search-finalize-receipt.cjs",
+          "legacy_blob": "f49dd869ce04decccea30862f513345ef1fe8f4c",
+          "historical_snapshot": "98b8b25511fa7517142c32f6cc63f03b4030dc83",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I05",
+          "path": "tests/m151-bookmark-search-integration.cjs",
+          "legacy_blob": "4a316c377d6525b402a308cfdfa7d6ec222f4faa",
+          "historical_snapshot": "38fe2aea9afa1685dcb721d7416e1690d3069caa",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I05",
+          "path": "tests/m151-bookmark-search-integration.cjs",
+          "legacy_blob": "5f37ca6d46e5824161661366ff1dd11ef3768b84",
+          "historical_snapshot": "98b8b25511fa7517142c32f6cc63f03b4030dc83",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I06",
+          "path": "scripts/v1.21-lens-collection-coverage-test.cjs",
+          "legacy_blob": "ca72f01bf5abea67fe06505828703890c491c4b7",
+          "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I06",
+          "path": "scripts/v1.21-m01-recovery-transaction-test.cjs",
+          "legacy_blob": "03d5f24e8297d3837ebc80b91aab1bd79813d7dc",
+          "historical_snapshot": "f56a997dce3a8bc778f3fe8758ac5e39b74ff0f1",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I06",
+          "path": "scripts/v1.21-m01-recovery-transaction-test.cjs",
+          "legacy_blob": "d81c36ec9c80af0e5cbab592d11bca32b035215e",
+          "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I06",
+          "path": "scripts/v1.21-m01-region-result-session-test.cjs",
+          "legacy_blob": "dc0feba8d2f0abc3906e174c5a57ade7f47f3806",
+          "historical_snapshot": "f56a997dce3a8bc778f3fe8758ac5e39b74ff0f1",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I06",
+          "path": "scripts/v1.21-r3.6-concurrent-engine-recovery-test.cjs",
+          "legacy_blob": "202cd8e8474aadb1c65010e702f377a4791e3012",
+          "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I06",
+          "path": "scripts/v1.21-r3.6-visual-upload-recovery-test.cjs",
+          "legacy_blob": "10197cbcbb8649cc98616f5219f48a0466064533",
+          "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I10",
+          "path": "scripts/v1.21-r3.8-real-dom-test.cjs",
+          "legacy_blob": "372edc1b4370f9b1b304a343b8c7a935e5948e86",
+          "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I10",
+          "path": "scripts/v1.21-r3.9-recovery-export-test.cjs",
+          "legacy_blob": "ce2ff57c3a3445a8df211248e0dd62c38c1ffc55",
+          "historical_snapshot": "388ce65c2f2681fb2ec4b50376abecff9c313424",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I08",
+          "path": "scripts/v1.21-retry-no-download-test.cjs",
+          "legacy_blob": "02c5039d3c52dbde017551585f036431f6c4e483",
+          "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I08",
+          "path": "scripts/v1.21-search-no-auto-download-test.cjs",
+          "legacy_blob": "473e1bc514f75c97b23ceea51d5620340d2b114f",
+          "historical_snapshot": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I11",
+          "path": "tests/104-engine-keyword-result-probe-round4-contract.cjs",
+          "legacy_blob": "c569d85de353ae19639ed1bb8d17f87e3acc177b",
+          "historical_snapshot": "b4c1b9bd2a3e353f6b7e2fecd7cf9451da5e4a2e",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I11",
+          "path": "tests/m144-workflow-single-trigger.cjs",
+          "legacy_blob": "846cc0d3452f769a8efde6f8b22cbe4269fc02bb",
+          "historical_snapshot": "8cda19479ede636d4327063fde91179f97442078",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I02",
+          "path": "tests/m148-identity-contract.cjs",
+          "legacy_blob": "39ef4a80961780a29903f12f90b4ea346cb2e5e6",
+          "historical_snapshot": "cc78a29d15b64d24a6771ff304e74e52cb7f811e",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I02",
+          "path": "tests/m148-identity-contract.cjs",
+          "legacy_blob": "b6c43dd563ada958ea03daf423e06b9df17fae57",
+          "historical_snapshot": "b7b15d6f3d558f8773c546b6f49ffef8211c5e91",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I02",
+          "path": "tests/m151-photo-evidence-identity-envelope.cjs",
+          "legacy_blob": "862074aebfcfa2a2fc20c235460204e851230390",
+          "historical_snapshot": "98b8b25511fa7517142c32f6cc63f03b4030dc83",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I02",
+          "path": "tests/m151-photo-evidence-identity-envelope.cjs",
+          "legacy_blob": "d454be4f46502017953ec655d808aa7b2287aa08",
+          "historical_snapshot": "38fe2aea9afa1685dcb721d7416e1690d3069caa",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        },
+        {
+          "group": "I10",
+          "path": "tests/v4-workspace-integration.cjs",
+          "legacy_blob": "895520395e7814f899ea02fd21cd4f017ff2c392",
+          "historical_snapshot": "8cda19479ede636d4327063fde91179f97442078",
+          "original_test_unchanged": true,
+          "local_runtime": "Node.js v22.16.0",
+          "exit": 0,
+          "status": "HISTORICAL_BASELINE_PASS",
+          "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance."
+        }
+      ],
+      "semantic_acceptance": "OPEN",
+      "current_tree_raw_replay": "RAW_NONZERO_27_OF_27",
+      "host_acceptance": "NOT_RUN",
+      "scope": "Historical baseline characterization only. This proves each original test passes in a retained matching historical source snapshot; it does not prove current-tree semantic equivalence, I01-I12 STATUS_PASS, live provider behavior, Windows Chrome host acceptance, visual acceptance or release admission."
     }
   }
 }
