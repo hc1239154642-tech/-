@@ -816,9 +816,9 @@ AUTHORIZED = {
     },
     'gallery-quality.js': {
         'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
-        'after': ('100644', '23d5ab42507713b1707eb00fb1a556c672111bba'),
+        'after': ('100644', '04f813a09dfc0b4a271d88f08a6727e3ab0109e1'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
-        'test_blob': ('100644', 'ee7db5a72b9965982f597670413b0d4d7fd259fe'),
+        'test_blob': ('100644', '723aa660d2498782c00f74de7ffd98b7edb16f5a'),
     },
     'resource/identity-migration.js': {
         'before': None,
@@ -830,7 +830,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '91cf6b80c74c201427d5fcf5c5dfa271a320d728'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
-        'test_blob': ('100644', 'ee7db5a72b9965982f597670413b0d4d7fd259fe'),
+        'test_blob': ('100644', '723aa660d2498782c00f74de7ffd98b7edb16f5a'),
     },
     'resource/learner.css': {
         'before': ('100644', 'ee7af83849a5afd4027a9d4eb07971df1492149e'),
@@ -1009,7 +1009,7 @@ PINNED_FILES = (
     ('tests/main-v4-legacy-p-pagination.cjs', 'd23cf0a33f353942ec62040c2537e13012b4f392'),
     ('tests/main-v4-live-failure-generation.cjs', 'ae5ddf6e643bd68fa53789213b999f89c4799148'),
     ('tests/main-v4-live-publish-generation.cjs', 'd6b6fbdcaafb6df0d39815678e0265122928b5d2'),
-    ('tests/main-v4-m151-identity-compat.cjs', 'ee7db5a72b9965982f597670413b0d4d7fd259fe'),
+    ('tests/main-v4-m151-identity-compat.cjs', '723aa660d2498782c00f74de7ffd98b7edb16f5a'),
     ('tests/main-v4-manual-grant-clock-fence.cjs', 'e7ab034494ac44062e8a5cfda098183707009390'),
     ('tests/main-v4-pinterest-continuation-performance.cjs', 'b8ac3be0755e76da6925dcecd5d523872b9ab0b4'),
     ('tests/main-v4-popup-clipboard-button.cjs', 'c27ae21dde798228490bfcd4bff101778c07f968'),

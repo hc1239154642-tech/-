@@ -34,6 +34,20 @@ function fixture(extra={}) {
  return {data,storage,locks,verified,record,legacy,runWrites:()=>writes};
 }
 (async()=>{
+ // Historical M148 byte/digest identity must survive the canonical V4 gallery path.
+ const image={resultId:'digest-card',engineId:'example',url:'https://images.example/preview.jpg',originalCandidateUrl:'https://images.example/original.jpg'};
+ const checked={url:image.originalCandidateUrl,width:3000,height:2000,status:'verified-large',byteEvidence:{byteLength:12345,finalUrl:image.originalCandidateUrl,mimeType:'image/jpeg',method:'fetched-bytes-sha256-v1',sha256:'a'.repeat(64)}};
+ const asset=I.assetId(checked.byteEvidence.sha256),wrong=I.assetId('b'.repeat(64));
+ const patch=Q.verificationPatch(image,checked),card={...image,...patch};
+ A.equal(patch.assetId,asset); A.equal(Q.verifiedOriginalMatches(card),true);
+ A.equal(Q.verifiedOriginalMatches({...card,assetId:wrong}),false);
+ A.notEqual(Q.classify({...card,assetId:wrong}).status,'verified-large');
+ A.equal(Q.verifiedOriginalMatches({...card,assetId:undefined}),true);
+ A.deepEqual(Q.verificationPatch(image,{...checked,assetId:wrong}),{});
+ A.equal(Q.verificationPatch({...image,assetId:wrong},checked).assetId,asset);
+ A.notEqual(Q.originalAuditIdentity(card),Q.originalAuditIdentity({...card,assetId:wrong}));
+ A.deepEqual(Q.guardedVerificationPatch({...card,assetId:wrong},Q.originalAuditIdentity(card),checked),{});
+ console.log('PASS historical M148 digest identity and stale audit fence');
  const uppercaseAssetRefs={...refs,assetId:'asset:sha256:'+'A'.repeat(64)};
  A.equal(M.validateRefs(uppercaseAssetRefs).assetId,'asset:sha256:'+'a'.repeat(64));
  const f=fixture(),before=structuredClone(f.data),audit=await R.read(f.storage);
