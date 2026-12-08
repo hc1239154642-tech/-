@@ -163,17 +163,35 @@ async function publishBookmarkGallery({storage,locks,quality,expected,cryptoProv
    // A v1 snapshot can only be upgraded against its unchanged source. A v2
    // retry must prove that every previously saved successful batch is intact.
    const priorBatches=marker.version===1&&marker.fingerprint===fresh.fingerprint?fresh.batches:marker.batches;
-   const byEngine=new Map(fresh.batches.map(b=>[b.engineId,b.fingerprint]));
-   if(!Array.isArray(priorBatches)||!priorBatches.length||new Set(priorBatches.map(b=>b?.engineId)).size!==priorBatches.length||priorBatches.some(b=>!b||byEngine.get(b.engineId)!==b.fingerprint)||marker.version===2&&marker.planFingerprint!==fresh.planFingerprint&&!await bookmarkGalleryPlanCompatible(marker,actual,current.searchHistory,cryptoProvider))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');
+   const byEngine=new Map(fresh.batches.map(b=>[b.engineId,b]));
+   const planChanged=marker.version===2&&marker.planFingerprint!==fresh.planFingerprint;
+   const planCompatible=!planChanged||await bookmarkGalleryPlanCompatible(marker,actual,current.searchHistory,cryptoProvider);
+   const batchCompatible=Array.isArray(priorBatches)&&priorBatches.every((b,index)=>{
+    const now=b&&byEngine.get(b.engineId);
+    if(!b||!now||fresh.batches[index]?.engineId!==b.engineId)return false;
+    if(now.fingerprint===b.fingerprint)return true;
+    // Same-plan retry may append results to an existing engine, but it may
+    // never replace, reorder or erase an already published result. Plan
+    // extension remains a separate path and requires its own target receipts.
+    if(planChanged)return false;
+    const oldStatus=prior.engineStatuses?.[b.engineId],newStatus=snapshot.engineStatuses?.[b.engineId];
+    if(!oldStatus||!newStatus||newStatus.resourceCount<oldStatus.resourceCount||newStatus.count<oldStatus.count)return false;
+    const oldIds=prior.images.filter(i=>i?.engineId===b.engineId).map(i=>i.resultId);
+    const newIds=snapshot.images.filter(i=>i?.engineId===b.engineId).map(i=>i.resultId);
+    return oldIds.every((id,i)=>newIds[i]===id);
+   });
+   if(!Array.isArray(priorBatches)||!priorBatches.length||new Set(priorBatches.map(b=>b?.engineId)).size!==priorBatches.length||!batchCompatible||!planCompatible)throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');
    const oldEngines=new Set(priorBatches.map(b=>b.engineId)),freshRows=new Map(snapshot.images.map(i=>[i.resultId,i])),seenIds=new Set();
-   for(const i of prior.images){const row=freshRows.get(i?.resultId);if(!row||seenIds.has(i.resultId)||!oldEngines.has(i.engineId)||i.engineId!==row.engineId||i.url!==row.url||i.sourcePage!==row.sourcePage||i.bookmarkTargetRunId!==row.bookmarkTargetRunId||i.searchTaskId!==row.searchTaskId||i.engineRunId!==row.engineRunId||i.galleryId!==row.galleryId||i.galleryItemId!==Identity.galleryItemId(prior.taskId,prior.createdAt,i.engineId,i.resultId,i.url))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');seenIds.add(i.resultId);}
+   const samePublishedRow=(a,b)=>['resultId','engineId','engineName','sourceEngineNames','sourceEngines','url','sourcePage','sourcePages','title','width','height','searchTaskId','engineRunId','galleryId','galleryItemId','bookmarkTargetRunId','type','identifier'].every(k=>sameGalleryData(a?.[k],b?.[k]))&&sameGalleryData(a?.metadata??null,b?.metadata??null);
+   for(const i of prior.images){const row=freshRows.get(i?.resultId);if(!row||seenIds.has(i.resultId)||!oldEngines.has(i.engineId)||!samePublishedRow(i,row)||i.galleryItemId!==Identity.galleryItemId(prior.taskId,prior.createdAt,i.engineId,i.resultId,i.url))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');seenIds.add(i.resultId);}
+   for(const engineId of oldEngines){const oldIds=prior.images.filter(i=>i?.engineId===engineId).map(i=>i.resultId),newIds=snapshot.images.filter(i=>i?.engineId===engineId).map(i=>i.resultId);if(!oldIds.every((id,index)=>newIds[index]===id))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');}
    if(exactReopen){
-    if(!sameGalleryData(priorBatches,fresh.batches))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');
+    if(!priorBatches.every((b,index)=>b.engineId===fresh.batches[index]?.engineId&&b.fingerprint===fresh.batches[index]?.fingerprint))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');
     const final=await storage.get([key,key+'BookmarkCollectionReceiptPending','searchHistory',named,'extractedImages']);
     if(final[key+'BookmarkCollectionReceiptPending']!=null||!sameGalleryData(restore(final[key]?.collection),actual)||!sameGalleryData(final.searchHistory,current.searchHistory)||!sameGalleryData(final[named],prior)||final.extractedImages?.taskId===snapshot.taskId)throw Error('BOOKMARK_GALLERY_CONTEXT_CHANGED');
     return {taskId:snapshot.taskId,count:prior.images.length,skipped:fresh.skipped,reused:true};
    }
-   const added=snapshot.images.filter(i=>!oldEngines.has(i.engineId)).map(i=>({...i,galleryItemId:Identity.galleryItemId(prior.taskId,prior.createdAt,i.engineId,i.resultId,i.url)}));
+   const added=snapshot.images.filter(i=>planChanged?!oldEngines.has(i.engineId):!seenIds.has(i.resultId)).map(i=>({...i,galleryItemId:Identity.galleryItemId(prior.taskId,prior.createdAt,i.engineId,i.resultId,i.url)}));
    next={...prior,images:[...prior.images,...added],updatedAt:Date.now(),engineStatuses:{...prior.engineStatuses,...snapshot.engineStatuses},status:snapshot.status,bookmarkGallery:fresh};
   }
   // Recheck both authorities after asynchronous hashing and before writing.
