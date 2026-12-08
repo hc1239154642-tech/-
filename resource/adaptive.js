@@ -542,6 +542,17 @@ async function saveActionArchive(storage,locks,id,trace,expectedRevision=0,clock
  if(old?.sourceReference&&signature(source)!==signature(old.sourceReference))throw Error('录制来源身份已变化');
  // A V2 checkpoint is a revision of one recorder session, not a reusable archive slot.
  if(old?.trace.version===2&&(clean.version!==2||old.trace.sessionId!==clean.sessionId||old.trace.tabId!==clean.tabId||old.trace.startedAt!==clean.startedAt))throw Error('学习历史录制会话身份已变化');
+ // Checkpoints may grow and fill late sequence gaps; existing observations cannot be rewritten.
+ if(old?.trace.version===2){
+  const previous=old.trace,observed=e=>{const {beforeSignals,...stable}=e;return stable;};
+  if(previous.state!=='recording'&&signature(previous)!==signature(clean)||clean.segments.length<previous.segments.length)throw Error('学习历史原始录制不可替换');
+  for(const [index,seg] of previous.segments.entries()){
+   const next=clean.segments[index];
+   if(!next||next.documentId!==seg.documentId||next.startedAt!==seg.startedAt||next.frameId!==seg.frameId||seg.complete&&(!next.complete||next.events.length!==seg.events.length)||!['unconfirmed','navigation-unconfirmed'].includes(seg.end)&&next.end!==seg.end)throw Error('学习历史记录分段不可替换');
+   const events=new Map(next.events.map(e=>[e.eventId,e]));
+   if(seg.events.some(e=>!events.has(e.eventId)||signature(observed(e))!==signature(observed(events.get(e.eventId)))))throw Error('学习历史已观察事件不可替换');
+  }
+ }
  const observations=requestedMarkers===undefined?old?.markerReview:requestedMarkers;const next={id,at,revision:expectedRevision+1,trace:clean,...(source===undefined?{}:{sourceReference:source}),...(observations===undefined?{}:{markerReview:validateActionMarkers(observations,clean)}),...(old?.sampleReviews?{sampleReviews:actionSampleReviews(old.sampleReviews,clean,observations||[],at)}:{})},all=[...rows.filter(r=>r.id!==id),next];await storage.set({[ACTION_ARCHIVE_KEY]:all});const read=actionArchiveRows((await storage.get(ACTION_ARCHIVE_KEY))[ACTION_ARCHIVE_KEY],clock());if(signature(read)!==signature(all))throw Error('学习历史写入未确认');return next.revision;});
 }
 async function deleteActionArchive(storage,locks,id,revision){return locks.request(ACTION_ARCHIVE_KEY,async()=>{const rows=actionArchiveRows((await storage.get(ACTION_ARCHIVE_KEY))[ACTION_ARCHIVE_KEY]),row=rows.find(r=>r.id===id);if(!row||row.revision!==revision||row.trace.state==='recording'&&Date.now()-row.at<120000)throw Error('学习历史已变化或仍在记录');const next=rows.filter(r=>r.id!==id);await storage.set({[ACTION_ARCHIVE_KEY]:next});if(signature(actionArchiveRows((await storage.get(ACTION_ARCHIVE_KEY))[ACTION_ARCHIVE_KEY]))!==signature(next))throw Error('学习历史删除未确认');});}

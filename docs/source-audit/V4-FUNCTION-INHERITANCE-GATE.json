@@ -2696,6 +2696,16 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_HISTORICAL_INTERFACE_REPLAY",
+          "adapted_test": "tests/main-v4-historical-read-recovery.cjs",
+          "adapted_test_sha256": "7c4279bf38e1204b29481dfb55e8a08afd0761c456671d998bed6b4ee7b7fa44",
+          "supplemental_tests": [],
+          "fixture_or_contract_change": "All 14 callbacks retained; adapted current helper, document fence and read budget fixture. Fixed final AUTO_RECOVERY_EMPTY diagnosis.",
+          "exit": 0,
+          "evidence_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+          "scope": "Current behavioral/contract replay; not complete assertion-by-assertion semantic or host acceptance."
         }
       },
       {
@@ -3277,6 +3287,16 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_HISTORICAL_INTERFACE_REPLAY",
+          "adapted_test": "tests/download-ledger-cleanup-race.cjs",
+          "adapted_test_sha256": "3750d2e0d3c62d408c2084e863a5ce41f228de893e2018d17b1680423de3da96",
+          "supplemental_tests": [],
+          "fixture_or_contract_change": "Fresh backup required for explicit deletion; concurrent stale cleanup rejected, no resurrection.",
+          "exit": 0,
+          "evidence_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+          "scope": "Current behavioral/contract replay; not complete assertion-by-assertion semantic or host acceptance."
         }
       },
       {
@@ -3358,6 +3378,18 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_HISTORICAL_INTERFACE_REPLAY",
+          "adapted_test": "tests/g-action-chain-ui.cjs",
+          "adapted_test_sha256": "1c524afd1d3e368b9ef77a60435295d5c256d519fa4b98f956f65b04e92a0f4b",
+          "supplemental_tests": [
+            "tests/bml-workflow-trial.cjs"
+          ],
+          "fixture_or_contract_change": "Actual same runtime tests; marker argument and manual-grant fixture updated.",
+          "exit": 0,
+          "evidence_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+          "scope": "Current behavioral/contract replay; not complete assertion-by-assertion semantic or host acceptance."
         }
       },
       {
@@ -3391,6 +3423,18 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_HISTORICAL_INTERFACE_REPLAY",
+          "adapted_test": "tests/g-action-chain-ui.cjs",
+          "adapted_test_sha256": "1c524afd1d3e368b9ef77a60435295d5c256d519fa4b98f956f65b04e92a0f4b",
+          "supplemental_tests": [
+            "tests/bml-workflow-trial.cjs"
+          ],
+          "fixture_or_contract_change": "Actual same runtime tests; marker argument and manual-grant fixture updated.",
+          "exit": 0,
+          "evidence_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+          "scope": "Current behavioral/contract replay; not complete assertion-by-assertion semantic or host acceptance."
         }
       },
       {
@@ -3407,6 +3451,18 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_HISTORICAL_INTERFACE_REPLAY",
+          "adapted_test": "tests/g-action-sequence-ui.cjs",
+          "adapted_test_sha256": "14412cce365bd74af31354fb925b0ff3b8e14a8f61f8b290eae42b25f242ae5d",
+          "supplemental_tests": [
+            "tests/bml-workflow-trial.cjs"
+          ],
+          "fixture_or_contract_change": "Export is importable V7 draft pack with embedded evidence; no deployment authority. Current V8 independent review remains required.",
+          "exit": 0,
+          "evidence_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+          "scope": "Current behavioral/contract replay; not complete assertion-by-assertion semantic or host acceptance."
         }
       },
       {
@@ -3546,6 +3602,19 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_HISTORICAL_INTERFACE_REPLAY",
+          "adapted_test": "tests/m147-bookmark-site-search-selection.cjs",
+          "adapted_test_sha256": "a162d7f0be9b03ab20ffcb67874e62f8a48e4a2ac4bf9487619e00ff757a0d02",
+          "supplemental_tests": [
+            "tests/main-v4-historical-dispatch-equivalence.cjs",
+            "tests/main-v4-bookmark-dispatch-current-joint.cjs"
+          ],
+          "fixture_or_contract_change": "Selection, stale input and fallback behavior retained with strict actual Hub entry.",
+          "exit": 0,
+          "evidence_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+          "scope": "Current behavioral/contract replay; not complete assertion-by-assertion semantic or host acceptance."
         }
       },
       {
@@ -4011,6 +4080,18 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_HISTORICAL_INTERFACE_REPLAY",
+          "adapted_test": "tests/main-v4-historical-dispatch-equivalence.cjs",
+          "adapted_test_sha256": "9caf485e90f6cd2fd0872ff7e543df10d236f4e79ece328dfeebcbeb279d505d",
+          "supplemental_tests": [
+            "tests/main-v4-bookmark-dispatch-current-joint.cjs"
+          ],
+          "fixture_or_contract_change": "Actual Hub and shared dispatcher; arbitrary cap replaced by 10/30; stale callback and weak native receipt now rejected; opened fallback distinct.",
+          "exit": 0,
+          "evidence_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+          "scope": "Current behavioral/contract replay; not complete assertion-by-assertion semantic or host acceptance."
         }
       },
       {
@@ -4027,6 +4108,18 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_HISTORICAL_INTERFACE_REPLAY",
+          "adapted_test": "tests/main-v4-historical-dispatch-equivalence.cjs",
+          "adapted_test_sha256": "9caf485e90f6cd2fd0872ff7e543df10d236f4e79ece328dfeebcbeb279d505d",
+          "supplemental_tests": [
+            "tests/main-v4-bookmark-dispatch-current-joint.cjs"
+          ],
+          "fixture_or_contract_change": "Actual Hub and shared dispatcher; arbitrary cap replaced by 10/30; stale callback and weak native receipt now rejected; opened fallback distinct.",
+          "exit": 0,
+          "evidence_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+          "scope": "Current behavioral/contract replay; not complete assertion-by-assertion semantic or host acceptance."
         }
       },
       {
@@ -4043,6 +4136,18 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_HISTORICAL_INTERFACE_REPLAY",
+          "adapted_test": "tests/main-v4-historical-dispatch-equivalence.cjs",
+          "adapted_test_sha256": "9caf485e90f6cd2fd0872ff7e543df10d236f4e79ece328dfeebcbeb279d505d",
+          "supplemental_tests": [
+            "tests/main-v4-bookmark-dispatch-current-joint.cjs"
+          ],
+          "fixture_or_contract_change": "Actual Hub and shared dispatcher; arbitrary cap replaced by 10/30; stale callback and weak native receipt now rejected; opened fallback distinct.",
+          "exit": 0,
+          "evidence_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+          "scope": "Current behavioral/contract replay; not complete assertion-by-assertion semantic or host acceptance."
         }
       },
       {
@@ -4267,6 +4372,16 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_HISTORICAL_INTERFACE_REPLAY",
+          "adapted_test": "tests/m153-bookmark-collection-identity.cjs",
+          "adapted_test_sha256": "978896fba67522a37f9d1d5534f92a27819574a40fc3d3fccfb96662d91b7566",
+          "supplemental_tests": [],
+          "fixture_or_contract_change": "Durable history admission supersedes in-memory only; binds actual task, target and native mode; cancellation fenced.",
+          "exit": 0,
+          "evidence_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+          "scope": "Current behavioral/contract replay; not complete assertion-by-assertion semantic or host acceptance."
         }
       },
       {
@@ -4283,6 +4398,16 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_HISTORICAL_INTERFACE_REPLAY",
+          "adapted_test": "tests/m153-bookmark-collection-identity.cjs",
+          "adapted_test_sha256": "978896fba67522a37f9d1d5534f92a27819574a40fc3d3fccfb96662d91b7566",
+          "supplemental_tests": [],
+          "fixture_or_contract_change": "Durable history admission supersedes in-memory only; binds actual task, target and native mode; cancellation fenced.",
+          "exit": 0,
+          "evidence_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+          "scope": "Current behavioral/contract replay; not complete assertion-by-assertion semantic or host acceptance."
         }
       },
       {
@@ -4434,6 +4559,16 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_HISTORICAL_INTERFACE_REPLAY",
+          "adapted_test": "tests/main-v4-learner-navigation.cjs",
+          "adapted_test_sha256": "62cf0fe4ca6221145847cf1ea38fc4129e4c4bc28c469635c77b45c380471211",
+          "supplemental_tests": [],
+          "fixture_or_contract_change": "V7 literal schema superseded by V8 with binding and review fences.",
+          "exit": 0,
+          "evidence_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+          "scope": "Current behavioral/contract replay; not complete assertion-by-assertion semantic or host acceptance."
         }
       },
       {
@@ -4848,6 +4983,18 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_HISTORICAL_INTERFACE_REPLAY",
+          "adapted_test": "tests/v4-n-ui.cjs",
+          "adapted_test_sha256": "dc2b545b2ddadd31c781cba102f93c4596f566797d7527061aec844d7c884f08",
+          "supplemental_tests": [
+            "tests/manual-handoff-contract.cjs"
+          ],
+          "fixture_or_contract_change": "Versioned manual handoff, explicit consent and engine identity; no automated upload, submit or collect.",
+          "exit": 0,
+          "evidence_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+          "scope": "Current behavioral/contract replay; not complete assertion-by-assertion semantic or host acceptance."
         }
       },
       {
@@ -4864,6 +5011,18 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_HISTORICAL_INTERFACE_REPLAY",
+          "adapted_test": "tests/v4-n-ui.cjs",
+          "adapted_test_sha256": "dc2b545b2ddadd31c781cba102f93c4596f566797d7527061aec844d7c884f08",
+          "supplemental_tests": [
+            "tests/manual-handoff-contract.cjs"
+          ],
+          "fixture_or_contract_change": "Versioned manual handoff, explicit consent and engine identity; no automated upload, submit or collect.",
+          "exit": 0,
+          "evidence_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+          "scope": "Current behavioral/contract replay; not complete assertion-by-assertion semantic or host acceptance."
         }
       },
       {
@@ -4880,6 +5039,18 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_HISTORICAL_INTERFACE_REPLAY",
+          "adapted_test": "tests/v4-workspace-integration.cjs",
+          "adapted_test_sha256": "578ac650d6a5a6b505eb925abe808079da4d67540d7f034f8d2e5c90655a699b",
+          "supplemental_tests": [
+            "tests/manual-handoff-contract.cjs"
+          ],
+          "fixture_or_contract_change": "Separated work areas and four lazy assets; current explicit manual receipt; product identity retained. Static contracts only.",
+          "exit": 0,
+          "evidence_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+          "scope": "Current behavioral/contract replay; not complete assertion-by-assertion semantic or host acceptance."
         }
       },
       {
@@ -4896,6 +5067,18 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_HISTORICAL_INTERFACE_REPLAY",
+          "adapted_test": "tests/v4-workspace-integration.cjs",
+          "adapted_test_sha256": "578ac650d6a5a6b505eb925abe808079da4d67540d7f034f8d2e5c90655a699b",
+          "supplemental_tests": [
+            "tests/manual-handoff-contract.cjs"
+          ],
+          "fixture_or_contract_change": "Separated work areas and four lazy assets; current explicit manual receipt; product identity retained. Static contracts only.",
+          "exit": 0,
+          "evidence_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+          "scope": "Current behavioral/contract replay; not complete assertion-by-assertion semantic or host acceptance."
         }
       },
       {
@@ -4944,6 +5127,18 @@
           "status": "RAW_NONZERO",
           "historical_snapshot_local_node22": "RAW_PASS",
           "semantic_acceptance": "OPEN"
+        },
+        "local_replay": {
+          "method": "ADAPTED_HISTORICAL_INTERFACE_REPLAY",
+          "adapted_test": "tests/v4-workspace-integration.cjs",
+          "adapted_test_sha256": "578ac650d6a5a6b505eb925abe808079da4d67540d7f034f8d2e5c90655a699b",
+          "supplemental_tests": [
+            "tests/manual-handoff-contract.cjs"
+          ],
+          "fixture_or_contract_change": "Separated work areas and four lazy assets; current explicit manual receipt; product identity retained. Static contracts only.",
+          "exit": 0,
+          "evidence_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+          "scope": "Current behavioral/contract replay; not complete assertion-by-assertion semantic or host acceptance."
         }
       },
       {
@@ -5156,6 +5351,21 @@
         "behavior_acceptance": "NODE22_TARGETED_AND_RELATED_REGRESSION_PASS",
         "host_acceptance": "NOT_RUN",
         "semantic_acceptance": "OPEN_REMAINING_LEGACY_ASSERTIONS"
+      },
+      {
+        "historical_module": "background.js; resource/adaptive.js",
+        "decision": "REPAIR_CURRENT_SHARED_RECOVERY_AND_APPEND_ONLY_ARCHIVE",
+        "basis": "AUTO_RECOVERY_EMPTY final diagnosis retained instead of original error; same-session revision cannot delete/rewrite observed events or segments, downgrade completed segment, replace confirmed end or reverse terminal state. Legitimate late sequence and continued navigation retained. Node22 13/14 to 14/14 and 1/9 to 9/9; actual current shared Hub/dispatcher migrated M150 variants 25/25. Old M151 privacy/identity remaining assertions stay open.",
+        "files": {
+          "background.js": "f1aa02a32886c94911eaa710a37c875024c9aad0",
+          "resource/adaptive.js": "ef56a391718aa5af3b592630a2ff6e1a43e56e65",
+          "tests/main-v4-historical-read-recovery.cjs": "c89bf6362cd60398b2a72033ddb55ec0bd12b087",
+          "tests/main-v4-historical-archive-progress.cjs": "568bc2253a2ea71950ea32bc46b08c21e38cf95a",
+          "tests/main-v4-historical-dispatch-equivalence.cjs": "979cb6b6faf2fe565bdf4bc6dc43d706f6cf1a7b"
+        },
+        "behavior_acceptance": "NODE22_TARGETED_AND_MATCHED_LOCAL_FULL_REGRESSION",
+        "semantic_acceptance": "OPEN_REMAINING_LEGACY_ASSERTIONS",
+        "host_acceptance": "NOT_RUN"
       }
     ],
     "latest_local_replay": {
@@ -5173,15 +5383,17 @@
         "current_test_distinct_paths": 32,
         "retained_explicit_assertions": 1458,
         "fixture_adapted_original_versions": 5,
-        "remaining_without_equivalent_local_replay": 92,
-        "local_full_pass": 296,
-        "local_full_nonzero": 28,
+        "remaining_without_equivalent_local_replay": 75,
+        "local_full_pass": 299,
+        "local_full_nonzero": 29,
         "original_script_subtests_pass": 206,
         "original_script_subtests_fail": 124,
         "additional_interface_migrated_replay_versions": 8,
-        "priority_replay_versions": 25,
+        "priority_replay_versions": 36,
         "priority_attempted_versions": 29,
-        "remaining_priority_versions": 42
+        "remaining_priority_versions": 31,
+        "consolidated_behavior_replay_versions": 17,
+        "consolidated_priority_behavior_replay_versions": 11
       },
       "modified_files": {
         "resource/search-scope.js": {
@@ -5225,7 +5437,7 @@
       "evidence_job": "unresolved-historical-replay",
       "semantic_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN",
-      "note": "2026-12-08 集中批次执行方式调整（非新开发批次）：唯一原台账177个(path,blob)版本，已具85回放证据，未具92；优先I09 15、I05 15、I06 12合计42，之后同批其它50。新增同一PR工作流内unresolved-historical-replay证据Job，以最新merge的精确Tree、原始历史Blob和不可变运行镜像ID为身份；每个测试仅覆盖临时副本中的原测试路径，不恢复旧生产模块、不改原断言，容器禁网、只读根、非root、限CPU/内存/时间、各案独立目录；完整原始日志和JSON报告，RAW_PASS/RAW_NONZERO/TIMEOUT/INFRA_BLOCKED分别统计，不能自动语义核销。先优先域后其余域，不将单个版本变成开发批次；原324 CJS/DOM及正式准入Job独立保留。Python3.13语法、优先序/计数/路径/Blob校验及真实git对象+Node22临时用例已本地通过（Docker调用替身，真实隔离环境尚未执行）；脚本精确Blob与本地已验相同。实际92项CI回放、原断言适配、共享根因修复、28本地非零归类、三轮独立审查、Windows/视觉仍开放。Skill V1.10.0 ecd2453792ed71136f13dad8bdcb26aad7b6c0f0；ANTI-START-01/07/11/17/21/23：沿用旧账本及现行回归，不重复读取已核销版本；替代本地DNS阻断路径，非逐项提交；ANTI-FAIL-06/18，不把夹具/环境与产品混同；ANTI-DELIVERY-01/13。NEW_ANTI_PATTERN=NONE。",
+      "note": "2026-12-08 集中批次执行方式调整（非新开发批次）：唯一原台账177个(path,blob)版本，已具85回放证据，未具92；优先I09 15、I05 15、I06 12合计42，之后同批其它50。新增同一PR工作流内unresolved-historical-replay证据Job，以最新merge的精确Tree、原始历史Blob和不可变运行镜像ID为身份；每个测试仅覆盖临时副本中的原测试路径，不恢复旧生产模块、不改原断言，容器禁网、只读根、非root、限CPU/内存/时间、各案独立目录；完整原始日志和JSON报告，RAW_PASS/RAW_NONZERO/TIMEOUT/INFRA_BLOCKED分别统计，不能自动语义核销。先优先域后其余域，不将单个版本变成开发批次；原324 CJS/DOM及正式准入Job独立保留。Python3.13语法、优先序/计数/路径/Blob校验及真实git对象+Node22临时用例已本地通过（Docker调用替身，真实隔离环境尚未执行）；脚本精确Blob与本地已验相同。实际92项CI回放、原断言适配、共享根因修复、28本地非零归类、三轮独立审查、Windows/视觉仍开放。Skill V1.10.0 ecd2453792ed71136f13dad8bdcb26aad7b6c0f0；ANTI-START-01/07/11/17/21/23：沿用旧账本及现行回归，不重复读取已核销版本；替代本地DNS阻断路径，非逐项提交；ANTI-FAIL-06/18，不把夹具/环境与产品混同；ANTI-DELIVERY-01/13。NEW_ANTI_PATTERN=NONE。\nSubsequent adapted behavior evidence: 17 mapped variants; 75 raw-workset variants still lack adapted replay (31 priority). Full semantic and host gates remain open. See consolidated_migrated_replay.",
       "evidence": {
         "source_head": "74a50f6fd86a9c14b882fc29b6d67d0b447b21de",
         "source_tree": "2be5fcf0937b62af214f3e3897de529733025c8a",
@@ -5288,6 +5500,42 @@
         },
         "scope": "本地直接读取并核对历史源码档案和原始回放日志；逐历史测试匹配含同一Blob的历史快照，选择相关路径与现行源码身份最接近的快照；逐路径精确Blob与行多重集对照，不等同完整语义审查。原历史测试未改断言。Node22本地关联回归、模拟宿主；不推定92项已核销。两项旧版非零保留待查，未把旧失败认定为新版退化。新CI及实机未运行。"
       }
+    },
+    "consolidated_migrated_replay": {
+      "baseline_head": "68be8683e28a86a22d26ff2adc8cfd292bea61bc",
+      "prior_ci_run": 48008132827,
+      "prior_ci_status": "STEPS_4_26_PASS_STEP_27_FAIL",
+      "raw_historical_nonzero": 92,
+      "report_sha256": "7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce",
+      "evidence_filename": "JingSou-consolidated-behavior-replay-evidence.zip",
+      "archive_sha256": "d779114b5e467e3e42bfc62e98fcd12a2b6d5af28e9f7ae323d8ee188ffd4b81",
+      "full_regression_sha256": "916cfef49c29f3d3453dbca4c0609a2b5be59c240b609cdf2cb64bd8d744456c",
+      "before": {
+        "pass": 296,
+        "total": 325
+      },
+      "after": {
+        "pass": 299,
+        "total": 328
+      },
+      "same_nonzero_files": true,
+      "added_replay_versions": 17,
+      "remaining": 75,
+      "priority_remaining": {
+        "I09": 11,
+        "I05": 9,
+        "I06": 11
+      },
+      "files": {
+        "background.js": "f1aa02a32886c94911eaa710a37c875024c9aad0",
+        "resource/adaptive.js": "ef56a391718aa5af3b592630a2ff6e1a43e56e65",
+        "tests/main-v4-historical-read-recovery.cjs": "c89bf6362cd60398b2a72033ddb55ec0bd12b087",
+        "tests/main-v4-historical-archive-progress.cjs": "568bc2253a2ea71950ea32bc46b08c21e38cf95a",
+        "tests/main-v4-historical-dispatch-equivalence.cjs": "979cb6b6faf2fe565bdf4bc6dc43d706f6cf1a7b"
+      },
+      "scope": "Same local archived text source environment, Node22, 12-second per-script timeout; missing original Git/binary/IMU fixtures; no complete semantic or host acceptance. Original 92 raw exits retained as immutable evidence.",
+      "semantic_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
     }
   }
 }

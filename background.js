@@ -2744,7 +2744,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         }catch(recoveryError){
           const code=JingSouReadRecovery.classify(recoveryError);
           const specific=JingSouEngineHealth.failureCode({error:recoveryError});
-          if(code!=="UNKNOWN"&&code!=="AUTO_RECOVERY_EMPTY")recoveryDiagnosis=specific!=="UNKNOWN"?specific:code==="CONTEXT_LOST"?"RESULT_CONTEXT_CHANGED":code==="UPLOAD_FAILURE"?"UPLOAD_FAILED":code;
+          if(code!=="UNKNOWN")recoveryDiagnosis=specific!=="UNKNOWN"?specific:code==="CONTEXT_LOST"?"RESULT_CONTEXT_CHANGED":code==="UPLOAD_FAILURE"?"UPLOAD_FAILED":code;
           void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,stage:"AUTO_READ_RECOVERY_FAILED",status:"failed",errorCode:JingSouReadRecovery.classify(recoveryError)}]);
         }
       }else if(["google","bing","pinterest","yandex"].includes(JingSouEngineCapabilities.describe(engine).family)){

@@ -570,7 +570,7 @@ AUTHORIZED = {
     },
     'resource/adaptive.js': {
         'before': ('100644', 'bf84f2d6a36c4f7e959556414f6910c134157f5e'),
-        'after': ('100644', '89fa553e07939bf9e90e34af5d03b8f2ef9299e3'),
+        'after': ('100644', 'ef56a391718aa5af3b592630a2ff6e1a43e56e65'),
         'test': 'tests/bml-workflow-trial.cjs',
         'test_blob': ('100644', 'e449aa0216aeed63a1ff3867697774c6daec0d01'),
     },
@@ -834,7 +834,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '31ae21acdcd4cff89a44340d5be3e2de23727471'),
+        'after': ('100644', 'f1aa02a32886c94911eaa710a37c875024c9aad0'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef'),
     },
@@ -1019,6 +1019,9 @@ def verify_ledger(rows, old, source, candidate, retired=()):
 
 # Single source of truth for supplemental regression and historical evidence pins.
 PINNED_FILES = (
+    ('tests/main-v4-historical-read-recovery.cjs', 'c89bf6362cd60398b2a72033ddb55ec0bd12b087'),
+    ('tests/main-v4-historical-archive-progress.cjs', '568bc2253a2ea71950ea32bc46b08c21e38cf95a'),
+    ('tests/main-v4-historical-dispatch-equivalence.cjs', '979cb6b6faf2fe565bdf4bc6dc43d706f6cf1a7b'),
     ('tests/main-v4-historical-three-domain-fences.cjs', '2e6eef9dc8074a90aa153e0ab5b4ee65cd370cdb'),
     ('tools/replay_open_historical.py', '53d9a464e0dd7745f0794bfdb7d1109823343b24'),
     ('tests/main-v4-batch-product-dom.py', '13b712805b591c5e9171b3179a675994b61d1749'),
