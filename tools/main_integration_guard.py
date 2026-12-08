@@ -772,6 +772,12 @@ AUTHORIZED = {
         'test': 'tests/main-v4-bookmark-gallery-bridge.cjs',
         'test_blob': ('100644', 'fe8e640dc765247d355c4ebfb4116d78ab24144b'),
     },
+    'tests/g-action-chain.cjs': {
+        'before': ('100644', 'd2d6409f5d826f476a9134f5fff84f427e26f451'),
+        'after': ('100644', 'c451736ed6165416d339bff2ad79edfee328dfce'),
+        'test': 'tests/g-action-chain.cjs',
+        'test_blob': ('100644', 'c451736ed6165416d339bff2ad79edfee328dfce'),
+    },
     '.github/workflows/jingsou-m144-regression.yml': {
         'before': ('100644', 'ea95440a59c6a97c71ad97eda5d09ef45d5b97ad'),
         'after': ('100644', 'dd6d1a28c586996dc191f7213450fdb767603513'),
@@ -1031,6 +1037,7 @@ def verify_ledger(rows, old, source, candidate, retired=()):
 
 # Single source of truth for supplemental regression and historical evidence pins.
 PINNED_FILES = (
+    ('tests/g-action-chain.cjs', 'c451736ed6165416d339bff2ad79edfee328dfce'),
     ('tests/main-v4-legacy-21081725.cjs', '788598a1fb473a36991dd7d5cac7ed632340ef7f'),
     ('tests/main-v4-legacy-84001517.cjs', '7486f079fac7847c99521627cd4c52164ec15028'),
     ('tests/main-v4-legacy-8bfda5d0.cjs', '7f3762ee7f7b9ee905d48b04962c77919326cdf8'),
