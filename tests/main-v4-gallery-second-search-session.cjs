@@ -25,8 +25,8 @@ function fixture(getSettings=async()=>settings,send=async()=>({ok:true})){
  const get=id=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};
  const document={getElementById:get,createElement:element,addEventListener(k,f){if(k==="DOMContentLoaded")f();}};
  const chrome={storage:{local:{get:getSettings},onChanged:{addListener(){},removeListener(){}}},runtime:{sendMessage:async payload=>{messages.push(payload);return send(payload);}}};
- new Function("globalThis","document","chrome","Image","DEFAULT_ENABLED","JingSouKeywordEngineSelection","setTimeout",dialogSource)
- (root,document,chrome,class{async decode(){}},{keyword:[],design:[]},model,fn=>fn());
+ new Function("globalThis","document","chrome","Image","DEFAULT_ENABLED","JingSouKeywordEngineSelection","setTimeout","clearTimeout",dialogSource)
+ (root,document,chrome,class{async decode(){}},{keyword:[],design:[]},model,setTimeout,clearTimeout);
  return {api:root.JingSouGalleryKeywordSecond,get,messages,click:id=>get(id).events.click?.({})};
 }
 test("pending reference blocks accidental text-only and duplicate submission",async()=>{
@@ -46,7 +46,7 @@ test("remove reference before site config arrives preserves choices and starts t
  const opening=f.api.open({url:"a",title:"query"},{engines:catalog,readImage:async()=>{reads++;return "data:image/png;base64,AA";}});
  f.click("galleryKeywordRemoveImage");assert.equal(f.get("galleryKeywordSubmit").disabled,true);
  settingsGate.resolve(settings);await opening;
- assert.equal(reads,0);assert.equal(f.get("galleryKeywordSubmit").disabled,false);
+ assert.equal(reads,1,'the exact selected preview is read synchronously before asynchronous site configuration');assert.equal(f.get("galleryKeywordSubmit").disabled,false);
  f.click("galleryKeywordSubmit");await flush();
  assert.equal(f.messages[0].sourceImage,"");assert.deepEqual(f.messages[0].engines.map(x=>x.id),["a","b"]);
 });
