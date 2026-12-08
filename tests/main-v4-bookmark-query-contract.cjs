@@ -1,10 +1,27 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),I=require('../resource/identity.js'),C=require('../resource/catalog.js'),{webcrypto}=require('node:crypto');
+function snapshotIdentityCases(C,I){
+ const taskId='bookmark-query-regression-0001',siteId='site-a',targetRunId=I.bookmarkTargetRunId(taskId,siteId),site='https://a.example.com';
+ const base={query:'tree',requested:1,createdAt:'2026-12-04T00:00:00.000Z',errors:[],searchTaskId:taskId,plan:[{id:siteId,url:site+'/search',ruleKey:'{}',targetRunId}],batches:[{siteId,site:'A',searchTaskId:taskId,targetRunId,items:[{title:'tree',url:site+'/item'}]}]};
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const cases=[
+ ['valid bound',x=>x,true],
+ ['short task',x=>{x.searchTaskId=x.batches[0].searchTaskId='short';x.plan[0].targetRunId=x.batches[0].targetRunId=JSON.stringify(['short','bookmark-target',siteId]);}],
+ ['forbidden task character',x=>{x.searchTaskId=x.batches[0].searchTaskId='bookmark-query-regression/0001';}],
+ ['overlong task',x=>{x.searchTaskId=x.batches[0].searchTaskId='a'.repeat(91);}],
+ ['batch whitespace identity',x=>{x.batches[0].siteId=' site-a';}],
+ ['batch control identity',x=>{x.batches[0].siteId='site-a\n';}],
+ ['plan whitespace identity',x=>{x.plan[0].id=' site-a';}],
+ ['plan null forged identity',x=>{x.plan[0].id=' site-a';x.plan[0].targetRunId=null;}],
+ ['legacy unbound',x=>{delete x.searchTaskId;delete x.plan;delete x.batches[0].searchTaskId;delete x.batches[0].targetRunId;},true]
+ ];
+ return cases.map(([name,change,want=false])=>{try{const x=clone(base);change(x);const result=C.restore(x);return {name,pass:want?!!result:result===null};}catch(e){return {name,pass:false,error:String(e.message||e)}}});
+}
 async function exercise(bg,hub,I,C,A,URL,cryptoProvider){
  const cut=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+1);if(i<0||j<=i)throw Error("source anchor "+a);return s.slice(i,j)};
  const source=cut(bg,'async function saveSearchHistory(','async function updateBookmarkSearchHistory(');
  const contextSource=cut(hub,'async function bookmarkContextForCollection(','async function collectionPlan(');
- const rows=[];const test=async(name,fn)=>{try{await fn();rows.push({name,pass:true})}catch(e){rows.push({name,pass:false,error:String(e.message||e)})}};
+ const rows=snapshotIdentityCases(C,I);const test=async(name,fn)=>{try{await fn();rows.push({name,pass:true})}catch(e){rows.push({name,pass:false,error:String(e.message||e)})}};
  const task='bookmark-query-regression-0001',id='site-a',runId=I.bookmarkTargetRunId(task,id),site='https://a.example.com';
  const clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
  function fixture(enabled=true){

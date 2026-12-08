@@ -726,9 +726,9 @@ AUTHORIZED = {
     },
     'resource/catalog.js': {
         'before': ('100644', 'c0a05dbf75310ffcb87062c2729e713e90649ff2'),
-        'after': ('100644', '98cd3fd415d20be27a45247623063a6c3e34ce0c'),
+        'after': ('100644', '522bd209ec52be8f366b5d73b34654db79c262ed'),
         'test': 'tests/main-v4-bookmark-query-contract.cjs',
-        'test_blob': ('100644', 'dcbe8b379f77b4fb401c32932208f726642862e6'),
+        'test_blob': ('100644', 'ca3beea6702cef07b19aa7b44bdf49c48a43155f'),
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
