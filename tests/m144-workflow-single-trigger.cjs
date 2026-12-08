@@ -7,4 +7,6 @@ A.match(m[1],/^  push:/m);
 A.match(m[1],/^  workflow_dispatch:/m);
 A.doesNotMatch(m[1],/^  pull_request:/m,'push and pull_request must not launch duplicate full regression runs');
 A.equal((m[1].match(/^  push:/gm)||[]).length,1);
-console.log('PASS single CI trigger per branch push; manual dispatch retained; duplicate push+PR runs removed');
+const admission=fs.readFileSync('.github/workflows/main-v4-initial-admission.yml','utf8');
+A.ok(admission.includes('node tests/m144-workflow-single-trigger.cjs'),'current PR admission must execute this workflow contract');
+console.log('PASS single CI trigger per branch push; manual dispatch retained; duplicate push+PR runs removed; current admission executes this contract');
