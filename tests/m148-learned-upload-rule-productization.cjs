@@ -57,6 +57,27 @@ const base={site:'https://example.test',triggerSelector:'button#upload',inputSel
  await ctx.jingsouRollbackLearnedUploadRule(storage,locks,engine.id,1);
  engine=storage.data.customEngines[0];A.equal(engine.activeUploadRuleRevision,1);A.equal(engine.uploadRule.revision,1);A.equal(engine.uploadRuleReceipt.rollback,true);A.equal(engine.uploadRuleStatus,'active');
  await A.rejects(ctx.jingsouRollbackLearnedUploadRule(storage,locks,engine.id,99),/不存在/);
+ // Historic or tampered revisions must not be promoted merely by selecting their revision number.
+ const original=structuredClone(engine),legacy=structuredClone(rule);
+ legacy.samples=legacy.samples.map(({association,...sample})=>sample);
+ delete legacy.sha256;legacy.sha256=await sha(JSON.stringify(legacy));
+ for(const [label,patch,pattern] of [
+  ['legacy without association',{uploadRuleHistory:[legacy]},/双独立样本/],
+  ['tampered hash',{uploadRuleHistory:[{...rule,sha256:'0'.repeat(64)}]},/哈希不一致/],
+  ['changed selector',{uploadSelector:'input[type=file]#other'},/不一致/],
+  ['changed site',{home:'https://different.test/'},/不一致/],
+  ['duplicate revision',{uploadRuleHistory:[rule,rule]},/不唯一/]
+ ]){
+  storage.data.customEngines=[{...structuredClone(original),...patch}];
+  const before=JSON.stringify(storage.data.customEngines);
+  await A.rejects(ctx.jingsouRollbackLearnedUploadRule(storage,locks,engine.id,1),pattern,label);
+  A.equal(JSON.stringify(storage.data.customEngines),before,label+' leaves registry unchanged');
+ }
+ storage.data.customEngines=[structuredClone(original),structuredClone(original)];
+ await A.rejects(ctx.jingsouRollbackLearnedUploadRule(storage,locks,engine.id,1),/不唯一/);
+ storage.data.customEngines=[original];
+ await A.rejects(ctx.jingsouRollbackLearnedUploadRule(storage,locks,'custom-missing',1),/不存在/);
+
  const collector=fs.readFileSync('resource/collector.js','utf8'),bg=fs.readFileSync('background.js','utf8');
  const negativeDom=fs.readFileSync('tests/r15-s62-executable-upload-rules.py','utf8'),triggerDom=fs.readFileSync('tests/m148-upload-trigger-input-dom.py','utf8'),documentFence=fs.readFileSync('tests/r15-s57-s63-upload-bound.cjs','utf8');
  for(const marker of ['duplicate generic','avatar negative','capture','disabled','already populated'])A.ok(negativeDom.includes(marker),'missing negative sample '+marker);
@@ -75,5 +96,5 @@ const base={site:'https://example.test',triggerSelector:'button#upload',inputSel
  const reader=new Function('chrome','jingsouVerifyLearnedUploadRule','ResourceAdaptive','URL',background.slice(start,end)+';return readCurrentLearnedUploadRule;')(bgChrome,async()=>liveRule,adaptiveStub,URL);
  const accepted=await reader(liveEngine,liveEntry);A.equal(await accepted.isRuleCurrent(),true);A.equal(fenceCalls,1);fenceCurrent=false;A.equal(await accepted.isRuleCurrent(),false);
  await A.rejects(reader({...liveEngine,workflowSource:{rev:8,sha256:'c'.repeat(64)}},liveEntry),/STALE_SNAPSHOT/);
- console.log('TOTAL 50 PASS; per-sample upload proof, V8 workflow binding, runtime fence, negative cases, readback and rollback');
+ console.log('TOTAL 57 PASS; per-sample upload proof, V8 workflow binding, runtime fence, negative cases, readback and rollback');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -344,12 +344,17 @@ async function jingsouRevokeLearnedUploadRule(storage,locks,engineId){
 }
 async function jingsouRollbackLearnedUploadRule(storage,locks,engineId,revision){
  if(!Number.isSafeInteger(revision)||revision<1)throw Error("回滚版本无效");
- return jingsouMutateCustomEngines(storage,locks,async saved=>saved.map(engine=>{
-  if(engine.id!==engineId)return engine;
-  const history=Array.isArray(engine.uploadRuleHistory)?engine.uploadRuleHistory:[engine.uploadRule],rule=history.find(x=>x?.revision===revision);
-  if(!rule)throw Error("指定学习上传规则版本不存在");
-  return {...engine,uploadRule:rule,uploadRuleStatus:'active',activeUploadRuleRevision:revision,uploadRuleReceipt:{ruleId:rule.ruleId,revision:rule.revision,sha256:rule.sha256,acceptedAt:Date.now(),rollback:true}};
- }));
+ return jingsouMutateCustomEngines(storage,locks,async saved=>{
+  const matches=saved.filter(engine=>engine.id===engineId);
+  if(matches.length!==1)throw Error("指定引擎不存在或身份不唯一");
+  const engine=matches[0],history=Array.isArray(engine.uploadRuleHistory)?engine.uploadRuleHistory:[engine.uploadRule];
+  const candidates=history.filter(x=>x?.revision===revision);
+  if(candidates.length!==1)throw Error("指定学习上传规则版本不存在或不唯一");
+  if(engine.category!=="reverse"||engine.mode!=="assist")throw Error("指定引擎不是学习上传入口");
+  const definition=jingsouLearnedUploadDefinition(engine.home,engine.uploadSelector);
+  const rule=await jingsouVerifyLearnedUploadRule(candidates[0],{site:new URL(definition.home).origin,inputSelector:definition.uploadSelector});
+  return saved.map(row=>row!==engine?row:{...engine,uploadRule:rule,uploadRuleStatus:'active',activeUploadRuleRevision:revision,uploadRuleReceipt:{ruleId:rule.ruleId,revision:rule.revision,sha256:rule.sha256,acceptedAt:Date.now(),rollback:true}});
+ });
 }
 // Learner promotion accepts only a clean, stable HTTPS entry. Built-in reverse
 // sites keep their existing provider adapter, including blocked web capabilities.
