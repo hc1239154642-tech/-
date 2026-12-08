@@ -528,9 +528,9 @@ AUTHORIZED = {
     },
     'resource/adaptive.js': {
         'before': ('100644', 'bf84f2d6a36c4f7e959556414f6910c134157f5e'),
-        'after': ('100644', 'bfd56c895afd044a84feb11fac1f81001cf141b3'),
+        'after': ('100644', '6980aa668bab245c5b51404a7ed9b5a9f789d22b'),
         'test': 'tests/bml-workflow-trial.cjs',
-        'test_blob': ('100644', '9787ffc3e641108ec3f8af7dabda413acc6f9a28'),
+        'test_blob': ('100644', '583a6835cdcaa0a366e1a0bc4c0594ea57b47b37'),
     },
     'tests/bml-workflow-v4-formal-dom.py': {
         'before': ('100644', 'be53dd84d2c51acd9635b7c64968bc2b56afa0d8'),
@@ -546,9 +546,9 @@ AUTHORIZED = {
     },
     'tests/bml-workflow-trial.cjs': {
         'before': ('100644', 'd0e28ba8d0daa5c2c61b3a1ea8a4654fcc18bc8f'),
-        'after': ('100644', '9787ffc3e641108ec3f8af7dabda413acc6f9a28'),
+        'after': ('100644', '583a6835cdcaa0a366e1a0bc4c0594ea57b47b37'),
         'test': 'tests/bml-workflow-trial.cjs',
-        'test_blob': ('100644', '9787ffc3e641108ec3f8af7dabda413acc6f9a28'),
+        'test_blob': ('100644', '583a6835cdcaa0a366e1a0bc4c0594ea57b47b37'),
     },
     'tests/g-action-sequence-ui.cjs': {
         'before': ('100644', 'd487e2f96d17867dc7fcb2e1b826803e16568ce2'),
@@ -582,9 +582,9 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', 'b6d5599546a049ecd91b6aa5ca33f063cc82277b'),
+        'after': ('100644', '8fe830e56ed94527e27078eb945a32a9d28d2755'),
         'test': 'tests/main-v4-learner-navigation.cjs',
-        'test_blob': ('100644', 'be35b8a617869e9d190f15ae6b8360e2164eea9f'),
+        'test_blob': ('100644', '046bd7abcbee0bc2d962e3430e7627bba4cc7c2a'),
     },
     'resource/learner-attachments.js': {
         'before': None,
@@ -600,9 +600,9 @@ AUTHORIZED = {
     },
     'resource/learner.html': {
         'before': ('100644', 'cdcc426ca283670086b8a390981323d8ed2d66d3'),
-        'after': ('100644', '07b86d8589ff9dd1002333fa4c1717cc0a107253'),
+        'after': ('100644', '7ec20a61a679dbfd417707d736470d4f7c09a779'),
         'test': 'tests/main-v4-learner-navigation.cjs',
-        'test_blob': ('100644', 'be35b8a617869e9d190f15ae6b8360e2164eea9f'),
+        'test_blob': ('100644', '046bd7abcbee0bc2d962e3430e7627bba4cc7c2a'),
     },
     'tests/g-action-chain-dom.py': {
         'before': ('100644', '11e146d046d08e22330c79752c815e78342446b5'),
@@ -1003,7 +1003,7 @@ PINNED_FILES = (
     ('tests/main-v4-learned-rule-dispatch.cjs', '69f94f57ced931a55ce0cc4615e5d1c2b2605523'),
     ('tests/main-v4-learner-archive-selection-revision.cjs', '0c6c4999e1103d1668bf27bf954b25b13707e19b'),
     ('tests/main-v4-learner-marker-archive.cjs', 'edac0d82c6a551f972d3fd5c74efd8e3f89e304d'),
-    ('tests/main-v4-learner-navigation.cjs', 'be35b8a617869e9d190f15ae6b8360e2164eea9f'),
+    ('tests/main-v4-learner-navigation.cjs', '046bd7abcbee0bc2d962e3430e7627bba4cc7c2a'),
     ('tests/main-v4-learner-toolbar-controller.cjs', 'c6a6f390a7e99fd2d6fc72f7e7d08f6f42fd2440'),
     ('tests/main-v4-learner-toolbar-dom.py', 'b451228eee942367cea95e05ad00c02911525457'),
     ('tests/main-v4-legacy-p-pagination.cjs', 'd23cf0a33f353942ec62040c2537e13012b4f392'),

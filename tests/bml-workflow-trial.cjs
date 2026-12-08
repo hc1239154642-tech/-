@@ -247,5 +247,28 @@ async function trial(mode='ok',scrolling=false,payload=pack){
   const forged=structuredClone(aa);forged.sampleReviews[0].history[0].eventId='foreign';A.throws(()=>R.reviewActionArchiveSamples([forged],now),/证据或修订/);
   A.equal(R.actionArchiveRows([a,b],now).length,2);
  });
+ await t('explicit independent sample snapshot binds the exact V7 revision and refuses revised evidence without granting deployment',async()=>{
+  const now=Date.now(),retag=(trace,sessionId)=>({...structuredClone(trace),sessionId,segments:trace.segments.map(seg=>({...structuredClone(seg),events:seg.events.map(event=>({...structuredClone(event),eventId:sessionId+':'+seg.documentId+':'+event.seq}))}))});
+  const main=retag(actionTrace,id(80)),second=retag(actionTrace,id(81)),reviewed={...v7,actionTrace:main,stageVerdicts:Object.fromEntries(Object.entries(v7.stageVerdicts).map(([k,v])=>[k,{...v,node:v.node?.replace(actionTrace.sessionId,main.sessionId)}]))};
+  const review=R.workflowDraft(reviewed),arch=(trace,num)=>({id:id(num),at:now,revision:1,trace,markerReview:actionMarkers,sampleReviews:R.WORKFLOW_STAGES.map(stage=>({stage,history:[{revision:1,at:now,eventId:R.actionSampleOptions(trace,actionMarkers)[stage][0].eventId,expectedOutcome:'预期',actualOutcome:'人工观察',failureReason:'',verdict:'expected'}]}))});
+  const first=arch(main,82),other=arch(second,83),key=R.ACTION_ARCHIVE_KEY,values={[key]:[first,other]},storage={get:async k=>({[k]:structuredClone(values[k])}),set:async v=>Object.assign(values,structuredClone(v))},locks={request:async(_k,fn)=>fn()};
+  const selection=[[first.id,1],[other.id,1]],candidate=R.workflowSampleReview(review,[first,other],now);
+  A.equal(candidate.readyForFormalReview,true);A.equal(candidate.deployable,false);A.equal(candidate.liveVerified,false);A.ok(candidate.stages.every(s=>s.ready));
+  const bad=structuredClone(other);bad.sampleReviews[0].history[0].verdict='unexpected';A.equal(R.workflowSampleReview(review,[first,bad],now).readyForFormalReview,false);
+  const old=await R.saveWorkflowRevision(storage,locks,JSON.stringify(reviewed),null,site,async()=>true,()=>now),saved=await R.saveWorkflowRevision(storage,locks,JSON.stringify(reviewed),old.token,site,async()=>true,()=>now,selection);
+  A.notEqual(saved.token.sha256,old.token.sha256);A.equal(saved.rev,2);
+  const history=await R.workflowHistory(storage,site,now);A.deepEqual(history.rows[1].sampleBinding.archives,[first,other]);A.equal(history.rows[1].pack.version,7);
+  A.deepEqual(await R.workflowExecutionFence(storage,JSON.stringify(reviewed),saved.token,now),saved.token);
+  const target={id:'0',url:site+'/search?q=wood'};
+  values[R.JOURNAL_KEY]=R.appendJournal(undefined,[{id:'0',site,template:reviewed.template,rule:reviewed.rule,terms:[],workflowSource:old.token,formReplay:true}]);
+  await A.rejects(()=>R.formalWorkflowForm(storage,target,reviewed.template,reviewed.rule,'wood',now),/来源修订已变化/);
+  values[R.JOURNAL_KEY]=R.appendJournal(undefined,[{id:'0',site,template:reviewed.template,rule:reviewed.rule,terms:[],workflowSource:saved.token,formReplay:true}]);
+  A.equal((await R.formalWorkflowForm(storage,target,reviewed.template,reviewed.rule,'wood',now)).source.rev,saved.rev);
+  await R.saveActionSampleReview(storage,locks,other.id,1,'entry',{eventId:other.sampleReviews[0].history[0].eventId,expectedOutcome:'预期',actualOutcome:'失败',failureReason:'人工复核反例',verdict:'unexpected'},()=>now);
+  await A.rejects(()=>R.workflowExecutionFence(storage,JSON.stringify(reviewed),saved.token,now),/样本的修订已变化/);
+  await A.rejects(()=>R.formalWorkflowForm(storage,target,reviewed.template,reviewed.rule,'wood',now),/样本的修订已变化/);
+  await A.rejects(()=>R.saveWorkflowRevision(storage,locks,JSON.stringify(reviewed),saved.token,site,async()=>true,()=>now,selection),/独立样本已变化/);
+  const ordinary=await R.saveWorkflowRevision(storage,locks,JSON.stringify(reviewed),saved.token,site,async()=>true,()=>now);A.equal(ordinary.status,'unchanged');A.deepEqual(ordinary.token,saved.token);
+ });
  console.log('TOTAL',n,'PASS; actual workbench handlers and document fences, simulated Chrome');
 })().catch(e=>{console.error(e);process.exitCode=1});

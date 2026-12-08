@@ -401,9 +401,9 @@ function actionSampleEligible(trace,at=Date.now()){
   last=s.events.at(-1).at;return true;
  });
 }
-function actionSampleOptions(trace,markers=[]){
+function actionSampleOptions(trace,markers=[],now=Date.now()){
  const clean=validateActionSnapshot(trace);
- if(!actionSampleEligible(clean))return Object.fromEntries(WORKFLOW_STAGES.map(stage=>[stage,[]]));
+ if(!actionSampleEligible(clean,now))return Object.fromEntries(WORKFLOW_STAGES.map(stage=>[stage,[]]));
  const inferred=inferActionChain(clean,markers);
  return Object.fromEntries(WORKFLOW_STAGES.map(stage=>[stage,[...new Map(inferred.stages[stage].filter(e=>typeof e.eventId==='string').map(e=>[e.eventId,{eventId:e.eventId,document:e.document,step:e.step,action:e.action}])).values()]]));
 }
@@ -411,7 +411,7 @@ function actionSampleReviews(raw,trace,markers,now){
  if(!Array.isArray(raw)||raw.length>8)throw Error('八步样本审查数量无效');
  if(!raw.length)return [];
  if(!actionSampleEligible(trace,now))throw Error('八步样本录制结束或时间证据无效');
- const options=actionSampleOptions(trace,markers),seen=new Set(),times=new Map(trace.segments.flatMap(s=>s.events.map(e=>[e.eventId,e.at])));
+ const options=actionSampleOptions(trace,markers,now),seen=new Set(),times=new Map(trace.segments.flatMap(s=>s.events.map(e=>[e.eventId,e.at])));
  const note=(v,required)=>typeof v==='string'&&v.length<=512&&!/[\x00-\x08\x0b-\x1f\x7f]/.test(v)&&(!required||!!v.trim());
  return raw.map(row=>{
   if(!row||Object.keys(row).sort().join(',')!=='history,stage'||!WORKFLOW_STAGES.includes(row.stage)||seen.has(row.stage)||!Array.isArray(row.history)||row.history.length<1||row.history.length>10)throw Error('八步样本审查记录无效');
@@ -633,14 +633,59 @@ async function journalRestorePlan(raw,backup){if(!backup||Object.keys(backup).so
 // Durable drafts only: immutable revisions, scoped by origin and mode. No runtime lease,
 // marker identity, approval, execution receipt or automatic replay is restored.
 const WORKFLOW_JOURNAL_KEY='resourceAdaptiveWorkflowRevisionsV1',WORKFLOW_JOURNAL_MAX=64,WORKFLOW_JOURNAL_BYTES=2*1024*1024;
+// A reviewed workflow may explicitly bind an immutable snapshot of independent
+// local archives. This is supplementary evidence, never an execution grant.
+function workflowSampleReview(review,raw,now=Date.now()){
+ const pack=review?.pack;
+ if(!pack||pack.version<7||!pack.actionTrace||!pack.stageVerdicts)throw Error('独立样本须绑定已保存的 V7/V8 八步草稿');
+ const rows=actionArchiveRows(raw,now).sort((a,b)=>a.id.localeCompare(b.id));
+ if(!Array.isArray(raw)||rows.length!==raw.length||rows.length<2||rows.length>8||rows.some(r=>r.trace.site!==pack.site))throw Error('须选择2至8份本站有效独立录制');
+ const report=reviewActionArchiveSamples(rows,now).reports[0];
+ const primary=rows.find(r=>signature(r.trace)===signature(pack.actionTrace)&&signature(r.markerReview||[])===signature(pack.actionMarkers||[]));
+ if(!primary||report.excludedCount!==0)throw Error('缺少当前草稿的原始录制或存在重复/不完整样本');
+ for(const row of rows){
+  const kinds=row.trace.segments.flatMap(s=>s.events.map(e=>e.kind));
+  if(pack.mode==='image'?!kinds.includes('file'):kinds.includes('file')||!kinds.some(k=>k==='submit'||k==='submit-trigger'))throw Error('独立样本搜索模式不一致');
+ }
+ const stages=report.stages.map(s=>{
+  const stage=review.stages.find(v=>v.id===s.stage),verdict=pack.stageVerdicts[s.stage],own=s.samples.find(x=>x.archiveId===primary.id);
+  const applicable=verdict.verdict!=='not-applicable';
+  const matches=!!own&&own.verdict==='expected'&&(!verdict.node?.startsWith('action:')||verdict.node==='action:'+own.eventId);
+  const ready=applicable?verdict.verdict==='confirmed'&&!stage.missingEvidence&&s.readyForHumanReview&&matches:!stage.missingEvidence&&s.independentSamples===0;
+  return {stage:s.stage,applicable,independentSamples:s.independentSamples,expected:s.expected,unresolved:s.unresolved,primaryMatches:matches,ready};
+ });
+ const readyForFormalReview=!!(review.imageExecutionCandidate||review.projection&&pack.formReplay)&&stages.every(s=>s.ready);
+ return {version:1,site:pack.site,mode:pack.mode,primaryArchiveId:primary.id,archives:rows,stages,readyForFormalReview,deployable:false,liveVerified:false};
+}
+function workflowSampleBinding(raw,review,now){
+ if(!raw||Object.keys(raw).sort().join(',')!=='archives,version'||raw.version!==1)throw Error('独立样本绑定格式无效');
+ const result=workflowSampleReview(review,raw.archives,now);
+ if(!result.readyForFormalReview)throw Error('独立样本未齐备或与当前八步判定不一致');
+ const binding={version:1,archives:result.archives};
+ if(signature(binding)!==signature(raw)||new TextEncoder().encode(JSON.stringify(binding)).length>512*1024)throw Error('独立样本绑定顺序或容量无效');
+ return binding;
+}
+async function selectedWorkflowSamples(storage,selection,now){
+ if(!Array.isArray(selection)||selection.length<2||selection.length>8||new Set(selection.map(r=>r?.[0])).size!==selection.length||selection.some(r=>!Array.isArray(r)||r.length!==2||typeof r[0]!=='string'||!Number.isSafeInteger(r[1])||r[1]<1))throw Error('独立样本选择无效');
+ const rows=actionArchiveRows((await storage.get(ACTION_ARCHIVE_KEY))[ACTION_ARCHIVE_KEY],now);
+ return selection.map(([id,revision])=>{const r=rows.find(r=>r.id===id&&r.revision===revision);if(!r)throw Error('独立样本已变化，请刷新选择');return r;}).sort((a,b)=>a.id.localeCompare(b.id));
+}
+async function assertWorkflowSamplesCurrent(storage,head,now=Date.now()){
+ if(!head?.sampleBinding)return true;
+ const rows=actionArchiveRows((await storage.get(ACTION_ARCHIVE_KEY))[ACTION_ARCHIVE_KEY],now);
+ // The saved snapshot survives ordinary history retention/deletion. A still
+ // present, changed review is new contrary evidence and requires revalidation.
+ for(const saved of head.sampleBinding.archives){const current=rows.find(row=>row.id===saved.id);if(current&&signature(current)!==signature(saved))throw Error('已绑定独立样本的修订已变化，须重新核验');}
+ return true;
+}
 function workflowJournal(raw,now=Date.now()){
  if(raw===undefined)return {version:1,entries:[]};
  if(!raw||raw.version!==1||!Array.isArray(raw.entries)||raw.entries.length>WORKFLOW_JOURNAL_MAX||new TextEncoder().encode(JSON.stringify(raw)).length>WORKFLOW_JOURNAL_BYTES)throw Error('行为链修订库损坏或超限');
  const heads=new Map(),entries=[];for(const e of raw.entries){
-  if(!e||Object.keys(e).sort().join(',')!=='at,pack,parent,rev'||e.rev!==entries.length+1||!Number.isSafeInteger(e.at)||e.at<0||e.at>now)throw Error('行为链修订记录无效');
-  const pack=parseWorkflow(JSON.stringify(e.pack),e.at).pack,key=signature([pack.site,pack.mode]),previous=heads.get(key);
-  if(e.parent!==(previous?.rev||null)||previous&&e.at<previous.at||signature(pack)!==signature(e.pack)||previous&&signature(previous.pack)===signature(pack))throw Error('行为链修订前序或内容无效');
-  const row={rev:e.rev,parent:e.parent,at:e.at,pack};entries.push(row);heads.set(key,row);
+  if(!e||!['at,pack,parent,rev','at,pack,parent,rev,sampleBinding'].includes(Object.keys(e).sort().join(','))||e.rev!==entries.length+1||!Number.isSafeInteger(e.at)||e.at<0||e.at>now)throw Error('行为链修订记录无效');
+  const review=parseWorkflow(JSON.stringify(e.pack),e.at),pack=review.pack,key=signature([pack.site,pack.mode]),previous=heads.get(key),sampleBinding=Object.hasOwn(e,'sampleBinding')?workflowSampleBinding(e.sampleBinding,review,e.at):undefined;
+  if(e.parent!==(previous?.rev||null)||previous&&e.at<previous.at||signature(pack)!==signature(e.pack)||previous&&signature(previous.pack)===signature(pack)&&signature(previous.sampleBinding)===signature(sampleBinding))throw Error('行为链修订前序或内容无效');
+  const row={rev:e.rev,parent:e.parent,at:e.at,pack,...(sampleBinding?{sampleBinding}:{})};entries.push(row);heads.set(key,row);
  }
  const out={version:1,entries};if(signature(raw)!==signature(out))throw Error('行为链修订库含未知字段');return out;
 }
@@ -656,6 +701,7 @@ async function workflowExecutionFence(storage,text,expected=undefined,now=Date.n
  const pack=parseWorkflow(text,now).pack,db=workflowJournal((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],now),head=db.entries.filter(e=>e.pack.site===pack.site&&e.pack.mode===pack.mode).at(-1);
  if(head&&signature(head.pack)!==signature(pack))throw Error('行为链不是当前已保存修订，请读取最新版本或明确另存后重新核验');
  const token=await workflowHeadToken(head);
+ await assertWorkflowSamplesCurrent(storage,head,now);
  if(expected!==undefined&&signature(expected)!==signature(token))throw Error('行为链修订已变化，请重新核验');
  return token;
 }
@@ -663,11 +709,12 @@ async function imageWorkflowExecutionFence(storage,site,token,engine,uploadRule,
  if(!storage||typeof storage.get!=='function'||!token||!Number.isSafeInteger(token.rev)||typeof token.sha256!=='string')throw Error('图片行为链修订凭据无效');
  const db=workflowJournal((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],now),head=db.entries.filter(entry=>entry.pack.site===site&&entry.pack.mode==='image').at(-1);
  if(!head||signature(await workflowHeadToken(head))!==signature(token))throw Error('图片行为链不是当前已保存修订，须重新核验');
+ await assertWorkflowSamplesCurrent(storage,head,now);
  const review=workflowDraft(head.pack,now),ref=review.pack.uploadRuleRef,engineHome=(()=>{try{return origin(engine?.home);}catch{return '';}})();
  if(!review.imageExecutionCandidate||review.pack.site!==site||review.pack.mode!=='image'||review.pack.version!==8||!ref||ref.engineId!==engine?.id||engineHome!==site||engine.uploadRuleStatus!=='active'||engine.activeUploadRuleRevision!==uploadRule?.revision||engine.uploadSelector!==uploadRule?.inputSelector||uploadRule?.site!==site||ref.ruleId!==uploadRule?.ruleId||ref.revision!==uploadRule?.revision||ref.sha256!==uploadRule?.sha256||engine.uploadRule?.ruleId!==uploadRule.ruleId||engine.uploadRule?.revision!==uploadRule.revision||engine.uploadRule?.sha256!==uploadRule.sha256||engine.uploadRuleReceipt?.ruleId!==uploadRule.ruleId||engine.uploadRuleReceipt?.revision!==uploadRule.revision||engine.uploadRuleReceipt?.sha256!==uploadRule.sha256)throw Error('图片行为链、当前学习上传规则或引擎身份不一致');
  const flowRule=engine.uploadFlow?.resultRule;if(!flowRule||signature(normalizedRule(flowRule))!==signature(review.pack.rule))throw Error('图片行为链采集规则与正式上传执行器不一致');
  requireWorkflowExecutionPlan(review);
- const isCurrent=async()=>{const latest=workflowJournal((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],Date.now()),current=latest.entries.filter(entry=>entry.pack.site===site&&entry.pack.mode==='image').at(-1);if(!current||signature(await workflowHeadToken(current))!==signature(token))return false;const next=workflowDraft(current.pack,Date.now());return next.imageExecutionCandidate&&signature(next.pack.uploadRuleRef)===signature(ref);};
+ const isCurrent=async()=>{const latest=workflowJournal((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],Date.now()),current=latest.entries.filter(entry=>entry.pack.site===site&&entry.pack.mode==='image').at(-1);if(!current||signature(await workflowHeadToken(current))!==signature(token))return false;try{await assertWorkflowSamplesCurrent(storage,current);}catch{return false;}const next=workflowDraft(current.pack,Date.now());return next.imageExecutionCandidate&&signature(next.pack.uploadRuleRef)===signature(ref);};
  if(!await isCurrent())throw Error('图片行为链修订在核验期间发生变化');
  return {revision:head.rev,sha256:head.sha256,pack:review.pack,uploadRuleRef:ref,executionPlan:review.executionPlan,isCurrent};
 }
@@ -690,6 +737,7 @@ async function formalWorkflowReview(storage,row,template,rule,now){
  if(!rule||entry.site!==origin(row.url)||entry.template!==template||signature(entry.rule)!==signature(normalizedRule(rule)))throw Error('正式 V4 规则与部署记录不一致；禁止降级为直接搜索');
  const db=workflowJournal((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],now),head=db.entries.filter(e=>e.pack.site===entry.site&&e.pack.mode==='keyword').at(-1);
  if(!head||signature(await workflowHeadToken(head))!==signature(entry.workflowSource))throw Error('正式 V4 来源修订已变化，须重新核验部署');
+ await assertWorkflowSamplesCurrent(storage,head,now);
  const review=parseWorkflow(JSON.stringify(head.pack),now);if(!review.projection||!review.pack.formReplay||review.pack.template!==template||signature(review.pack.rule)!==signature(entry.rule))throw Error('正式 V4 规则无法编译');
  requireWorkflowExecutionPlan(review);
  if(rejectedForDeployment((await storage.get(KEY))[KEY],entry.site,entry.rule))throw Error('正式 V4 存在人工反例');
@@ -706,15 +754,20 @@ async function formalWorkflowForm(storage,row,template,rule,query,now=Date.now()
  return {source:entry.workflowSource,revision:entry.rev,...workflowFormAction(review,query,row.url),workflowText:JSON.stringify(review.pack)};
 }
 function workflowSource(raw){if(!raw||Object.keys(raw).sort().join(',')!=='rev,sha256'||!Number.isSafeInteger(raw.rev)||raw.rev<1||raw.rev>WORKFLOW_JOURNAL_MAX||typeof raw.sha256!=='string'||!/^[a-f0-9]{64}$/.test(raw.sha256))throw Error('行为链来源修订无效');return {rev:raw.rev,sha256:raw.sha256};}
-async function saveWorkflowRevision(storage,locks,text,expected,site,verify=async()=>true,clock=Date.now){
+async function saveWorkflowRevision(storage,locks,text,expected,site,verify=async()=>true,clock=Date.now,sampleSelection=undefined){
  if(!storage?.get||!storage?.set||!locks?.request||typeof verify!=='function'||origin(site)!==site)throw Error('行为链修订存储不可用');
+ const selection=sampleSelection===undefined?undefined:JSON.parse(JSON.stringify(sampleSelection));
  return locks.request(WORKFLOW_JOURNAL_KEY,async()=>{
-  const now=clock(),pack=parseWorkflow(text,now).pack;if(pack.site!==site)throw Error('行为链修订来源不一致');
+  const now=clock(),review=parseWorkflow(text,now),pack=review.pack;if(pack.site!==site)throw Error('行为链修订来源不一致');
   const raw=(await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],db=workflowJournal(raw,now),head=db.entries.filter(e=>e.pack.site===site&&e.pack.mode===pack.mode).at(-1),token=await workflowHeadToken(head);
   if(signature(expected)!==signature(token))throw Error('行为链修订已变化；请先读取当前版本，不覆盖');
   if(await verify()!==true||signature((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY])!==signature(raw))throw Error('行为链草稿或修订库已变化');
-  if(head&&signature(head.pack)===signature(pack))return {status:'unchanged',rev:head.rev,token};
-  const row={rev:db.entries.length+1,parent:head?.rev||null,at:now,pack},next=workflowJournal({version:1,entries:[...db.entries,row]},now),nextToken=await workflowHeadToken(row);
+  const samePack=head&&signature(head.pack)===signature(pack);
+  const binding=selection===undefined?(samePack?head.sampleBinding:undefined):workflowSampleBinding({version:1,archives:await selectedWorkflowSamples(storage,selection,now)},review,now);
+  if(samePack&&signature(head.sampleBinding)===signature(binding))return {status:'unchanged',rev:head.rev,token};
+  const row={rev:db.entries.length+1,parent:head?.rev||null,at:now,pack,...(binding?{sampleBinding:binding}:{})},next=workflowJournal({version:1,entries:[...db.entries,row]},now),nextToken=await workflowHeadToken(row);
+  if(await verify()!==true||signature((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY])!==signature(raw))throw Error('行为链草稿或修订库已变化');
+  if(selection!==undefined&&signature(await selectedWorkflowSamples(storage,selection,clock()))!==signature(binding.archives))throw Error('独立样本修订已变化，须重新选择');
   if(await verify()!==true||signature((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY])!==signature(raw))throw Error('行为链草稿或修订库已变化');
   await storage.set({[WORKFLOW_JOURNAL_KEY]:next});if(signature(workflowJournal((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],now))!==signature(next))throw Error('行为链修订写入未确认，请先读取版本，不自动重试');
   return {status:'saved',rev:row.rev,token:nextToken};
@@ -778,5 +831,5 @@ async function withWorkflowTrialCheckpoint(storage,locks,{text,plan,source,scrol
 async function acknowledgeWorkflowTrial(storage,locks,expected,clock=Date.now,key=WORKFLOW_TRIAL_KEY){
  return locks.request(key,{ifAvailable:true},async held=>{if(!held)throw Error('试运行仍占用执行锁');const row=await readWorkflowTrialCheckpoint(storage,key);if(!row||!['running','failed'].includes(row.state)||signature(row)!==signature(expected))throw Error('待核对检查点已变化，请刷新');const next=workflowTrialCheckpoint({...row,state:'acknowledged',at:clock()});await storage.set({[key]:next});if(signature(await readWorkflowTrialCheckpoint(storage,key))!==signature(next))throw Error('人工核对写入未确认');return next;});
 }
-const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,WORKFLOW_JOURNAL_KEY,WORKFLOW_JOURNAL_MAX,WORKFLOW_JOURNAL_BYTES,workflowJournal,workflowHistory,workflowExecutionFence,imageWorkflowExecutionFence,saveWorkflowRevision,WORKFLOW_TRIAL_KEY,formalWorkflowCheckpointKey,workflowTrialCheckpoint,readWorkflowTrialCheckpoint,withWorkflowTrialCheckpoint,acknowledgeWorkflowTrial,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowEdgeReview,inferWorkflowSequence,createActionChain,inferActionChain,ACTION_ARCHIVE_KEY,validateActionSnapshot,validateActionMarkers,validateActionSourceReference,actionArchiveRows,saveActionArchive,deleteActionArchive,restoreActionArchive,joinActionArchives,actionSampleOptions,saveActionSampleReview,reviewActionArchiveSamples,actionEvidenceReview,updateWorkflowObservation,reviseWorkflowObservationVerdict,workflowPreflightPlan,workflowDraft,workflowExecutionPlan,requireWorkflowExecutionPlan,parseWorkflow,workflowProjection,samplePageUrls,workflowTrialPlan,workflowFormAction,formalWorkflowMarker,formalWorkflowForm,formalWorkflowExport,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
+const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,WORKFLOW_JOURNAL_KEY,WORKFLOW_JOURNAL_MAX,WORKFLOW_JOURNAL_BYTES,workflowJournal,workflowHistory,workflowSampleReview,workflowExecutionFence,imageWorkflowExecutionFence,saveWorkflowRevision,WORKFLOW_TRIAL_KEY,formalWorkflowCheckpointKey,workflowTrialCheckpoint,readWorkflowTrialCheckpoint,withWorkflowTrialCheckpoint,acknowledgeWorkflowTrial,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowEdgeReview,inferWorkflowSequence,createActionChain,inferActionChain,ACTION_ARCHIVE_KEY,validateActionSnapshot,validateActionMarkers,validateActionSourceReference,actionArchiveRows,saveActionArchive,deleteActionArchive,restoreActionArchive,joinActionArchives,actionSampleOptions,saveActionSampleReview,reviewActionArchiveSamples,actionEvidenceReview,updateWorkflowObservation,reviseWorkflowObservationVerdict,workflowPreflightPlan,workflowDraft,workflowExecutionPlan,requireWorkflowExecutionPlan,parseWorkflow,workflowProjection,samplePageUrls,workflowTrialPlan,workflowFormAction,formalWorkflowMarker,formalWorkflowForm,formalWorkflowExport,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
 })(globalThis);

@@ -461,6 +461,20 @@ if($('startActionChain')){
   const rows=await selectedArchives(),report=ResourceAdaptive.reviewActionArchiveSamples(rows);
   sampleStatus(report.reports.map(site=>site.site+' · 独立会话 '+site.sessionCount+' · 排除 '+site.excludedCount+'\n'+site.stages.map(s=>(workflowNames[s.stage]||s.stage)+'：'+s.expected+'/'+s.independentSamples+' 符合预期，未决 '+s.unresolved+(s.readyForHumanReview?'（候选齐备）':'（待补）')).join('\n')).join('\n\n')+'\n仅供人工复核；不表示已完成正式试运行。');
  });
+ if($('bindWorkflowSamples'))$('bindWorkflowSamples').onclick=()=>run(async()=>{
+  assertManualCandidateAutomationAllowed('绑定独立样本到正式规则草稿');
+  const expected=archiveSelection(),review=currentWorkflow(),site=review.pack.site,mode=review.pack.mode,text=$('workflowJson').value,base=workflowExpectedRevision(workflowBase,site,mode);
+  const rows=await selectedArchives(expected);
+  const candidate=ResourceAdaptive.workflowSampleReview(review,rows);
+  if(!candidate.readyForFormalReview){sampleStatus(candidate.stages.map(s=>(workflowNames[s.stage]||s.stage)+'：'+(s.ready?'齐备':'待补')+' · 独立样本 '+s.expected+'/'+s.independentSamples).join('\n')+'\n当前八步判定或双样本尚未齐备，未保存修订。');return;}
+  if(!confirm('将选中独立样本快照绑定到本站新规则修订？已有正式规则须重新核验部署；本操作不上传、不搜索、不授权执行。'))return;
+  const stillCurrent=()=>target?.origin===site&&$('workflowJson').value===text&&JSON.stringify(archiveSelection())===JSON.stringify(expected);
+  if(!stillCurrent())throw Error('草稿或样本选择已变化');
+  const saved=await ResourceAdaptive.saveWorkflowRevision(chrome.storage.local,navigator.locks,text,base,site,stillCurrent,Date.now,expected);
+  workflowBase={site,mode,token:saved.token};await refreshWorkflowHistory();$('workflowHistory').value=String(saved.rev);
+  sampleStatus('独立样本已绑定并回读 r'+saved.rev+'；必须通过原正式执行器的重新核验及部署。');
+  $('workflowRevisionStatus').textContent='r'+saved.rev+' 已绑定独立样本；未自动部署。';
+ });
  if($('joinActionArchives'))$('joinActionArchives').onclick=()=>run(async()=>{assertManualCandidateAutomationAllowed('合并跨站历史动作归档');const rows=await selectedArchives();if(!confirm('按列表顺序组合历史观察（跨站/跨标签仅人工关联，不能证明跳转或执行）？'))return;const bundle={...ResourceAdaptive.joinActionArchives(rows),independentSampleReview:ResourceAdaptive.reviewActionArchiveSamples(rows)};renderActionChainReview(null);$('actionChainStatus').textContent=JSON.stringify(bundle,null,2);const blob=new Blob([JSON.stringify(bundle,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=JingSouExportNames.filename('多范围学习历史候选',chrome.runtime.getManifest().version);a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);});
 
  $('useActionChainDraft').onclick=()=>run(async()=>{assertManualCandidateAutomationAllowed('将观察结果转成自动上传草稿');const candidate=actionChainResult?.inferred?.uploadDraft;if(!(candidate?.ready||candidate?.editable)||target?.origin!==actionChainResult.trace.site)throw Error('需同源、无缺口的单文档上传候选');if(!confirm('将候选上传控件和操作序列填入现有草稿？展开后的控件仍须人工检查，null 字段必须手动填写后才能校验；不会上传、注册或执行。'))return;$('uploadSelector').value=candidate.selector;$('uploadFlow').value=JSON.stringify(candidate.plan,null,2);uploadObservation=null;uploadTrials.length=0;say('候选已填入现有上传草稿；请填写所有 null 值、核对控件和结果规则，再执行原有双样本试运行。');});

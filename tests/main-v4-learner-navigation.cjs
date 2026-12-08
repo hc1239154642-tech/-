@@ -122,7 +122,7 @@ console.log('PASS 8 reviewed draft identity and V8 preservation contracts');
 }
 
 {
- const ids=['loadActionSample','actionSampleStage','actionSampleEvent','actionSampleExpected','actionSampleActual','actionSampleFailure','actionSampleVerdict','saveActionSample','reviewActionSamples','actionSampleStatus'];
+ const ids=['loadActionSample','actionSampleStage','actionSampleEvent','actionSampleExpected','actionSampleActual','actionSampleFailure','actionSampleVerdict','saveActionSample','reviewActionSamples','bindWorkflowSamples','actionSampleStatus'];
  for(const id of ids)A.ok(html.includes('id="'+id+'"'),'sample review control '+id);
  const start=s.indexOf(' let loadedSample=null;'),end=s.indexOf(" if($('joinActionArchives'))",start);
  const controls=Object.fromEntries(ids.map(id=>[id,{value:'',textContent:'',children:[],replaceChildren(){this.children=[];},append(o){this.children.push(o);}}]));controls.actionArchiveList={value:'a'};
@@ -132,3 +132,5 @@ console.log('PASS 8 reviewed draft identity and V8 preservation contracts');
  vm.runInContext(s.slice(start,end),context);
  (async()=>{controls.actionSampleStage.value='entry';await controls.loadActionSample.onclick();A.equal(controls.actionSampleEvent.value,'event-1');selected=[['a',9]];await A.rejects(controls.saveActionSample.onclick(),/重新读取/);A.equal(writes,0);selected=[['a',1]];controls.actionSampleExpected.value='预期';controls.actionSampleActual.value='实际';controls.actionSampleVerdict.value='expected';await controls.saveActionSample.onclick();A.equal(writes,1);A.match(controls.actionSampleStatus.textContent,/保存并回读/);await controls.reviewActionSamples.onclick();A.match(controls.actionSampleStatus.textContent,/2\/2/);console.log('PASS archived sample review actual UI handlers, stale selection and readback');})().catch(e=>{console.error(e);process.exitCode=1;});
 }
+
+A.match(s,/saveWorkflowRevision\(chrome\.storage\.local,navigator\.locks,text,base,site,stillCurrent,Date\.now,expected\)/);A.match(s,/ResourceAdaptive\.workflowSampleReview\(review,rows\)/);A.match(html,/id="bindWorkflowSamples"/);console.log('PASS independent samples bind through the existing revision store');
