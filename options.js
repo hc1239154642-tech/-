@@ -53,7 +53,7 @@ async function exportGroupConfiguration(snapshot=null,filename=null,requireCompl
 }
 function bindGroupSettingsTransfer(){
  $("#exportGroupSettings").addEventListener("click",async()=>{
-  try{const filename=JingSouExportNames.filename("完整网站配置",chrome.runtime.getManifest().version);await exportGroupConfiguration(null,filename);groupStatus("完整网站配置已请求保存："+filename+"；请确认下载完成。");}
+  try{const filename=JingSouExportNames.filename("完整网站配置",chrome.runtime.getManifest().version);await exportGroupConfiguration(null,filename);groupStatus("网站配置已请求保存："+filename+"；不含学习上传证据或修订历史，迁移后须重新核验。请确认下载完成。");}
   catch(error){groupStatus("导出失败："+String(error.message||error));}
  });
  $("#importGroupSettings").addEventListener("click",()=>$("#groupSettingsFile").click());
@@ -71,7 +71,7 @@ function bindGroupSettingsTransfer(){
      " 个分组、"+Object.keys(pendingGroupSettings.keywordBuiltinGroups).length+
      " 个内置网站归属、"+pendingGroupSettings.customEngines.length+
      " 个自定义搜索网站（含以图搜图 "+pendingGroupSettings.customEngines.filter(e=>e.category==="reverse").length+
-     " 个）、以图搜图排序 "+(pendingGroupSettings.includesReverse?"包含":"旧版备份不包含")+"；隐藏状态："+(Array.isArray(pendingGroupSettings.hiddenEngineKeys)?pendingGroupSettings.hiddenEngineKeys.length+" 项（合并取并集，替换按备份）":"旧备份未包含，保留当前设置")+"；可选择合并或替换。";
+     " 个）、以图搜图排序 "+(pendingGroupSettings.includesReverse?"包含":"旧版备份不包含")+"；隐藏状态："+(Array.isArray(pendingGroupSettings.hiddenEngineKeys)?pendingGroupSettings.hiddenEngineKeys.length+" 项（合并取并集，替换按备份）":"旧备份未包含，保留当前设置")+"；可选择合并或替换。本地学习上传证据不会随配置迁移，也不会被导入覆盖；更换入口或删除原规则请到学习台。";
    $("#groupImportReview").hidden=false;
    groupStatus("文件已校验，尚未修改任何设置。");
   }catch(error){groupStatus("配置无效："+String(error.message||error));}

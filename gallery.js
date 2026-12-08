@@ -1762,7 +1762,8 @@ function makeCard(image, index, fetchIndex=index) {
       :"原图像素未核验";
 
     const trigger=document.createElement("button");
-    trigger.type="button";trigger.className="evidence-popover-trigger";trigger.dataset.evidenceId=resultSelectionId(image);trigger.dataset.evidenceTask=state.taskId;trigger.jingsouEvidence=evidence;trigger.jingsouInspect=sourceUrl?()=>indexPublisherPages([sourceUrl],[image]):null;
+    const evidenceCurrent=()=>trigger.isConnected&&state.taskId===cardTaskId&&state.taskCreatedAt===cardCreatedAt;
+    trigger.type="button";trigger.className="evidence-popover-trigger";trigger.dataset.evidenceId=resultSelectionId(image);trigger.dataset.evidenceTask=cardTaskId;trigger.dataset.evidenceGeneration=String(cardCreatedAt);trigger.jingsouEvidence=evidence;trigger.jingsouInspect=sourceUrl?()=>{if(evidenceCurrent())return indexPublisherPages([sourceUrl],[image]);}:null;
     trigger.textContent="证据检验 · "+(evidence.combined==="证据不足"?"证据不足":"已评分")+" ▾";
     trigger.title="查看视觉、文字、综合和来源证据（2×2）";
     trigger.setAttribute("aria-haspopup","dialog");
@@ -1770,8 +1771,7 @@ function makeCard(image, index, fetchIndex=index) {
     trigger.setAttribute("aria-controls","jingsouEvidencePopover");
     trigger.addEventListener("click",event=>{
       event.preventDefault();event.stopPropagation();
-      JingSouEvidencePopover.show(trigger,evidence,sourceUrl?
-        ()=>indexPublisherPages([sourceUrl],[image]):null);
+      if(evidenceCurrent())JingSouEvidencePopover.show(trigger,trigger.jingsouEvidence,trigger.jingsouInspect);
     });
     info.append(trigger);
   }

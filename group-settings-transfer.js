@@ -74,7 +74,11 @@ function safeDiscovery(raw,template,category){
  }
  throw Error('UNKNOWN_DISCOVERY_CONTRACT');
 }
-function safeCustom(e){
+// Portable settings carry configuration, not locally reviewed execution evidence.
+const LOCAL_LEARNING_FIELDS=['uploadRule','uploadRuleHistory','uploadRuleStatus','activeUploadRuleRevision','uploadRuleReceipt','workflowSource'];
+const hasLocalLearning=e=>!!e&&LOCAL_LEARNING_FIELDS.some(k=>Object.hasOwn(e,k));
+function safeCustom(e,localExport=false){
+ if(!localExport&&hasLocalLearning(e))throw Error("学习上传证据不能通过分组配置导入，请在学习台重新核验");
  if(e?.uploadFlow!==undefined)throw Error("复杂上传规则须在学习器重新核验，不允许由分组设置导入或静默降级");
  if(!plain(e))throw Error("INVALID_CUSTOM_ENGINE");
  const category=CATEGORIES.includes(e.category)?e.category:null;
@@ -147,7 +151,7 @@ function exportSettings(stored,builtinIds=[]){
   data:{
    keywordGroups:Array.isArray(stored.keywordGroups)?stored.keywordGroups:[],
    keywordBuiltinGroups:stored.keywordBuiltinGroups||{},
-   customEngines:(stored.customEngines||[]).filter(x=>CATEGORIES.includes(x.category)),
+   customEngines:(stored.customEngines||[]).filter(x=>CATEGORIES.includes(x.category)).map(e=>safeCustom(e,true)),
    reverseEngineOrder:Array.isArray(stored.reverseEngineOrder)?stored.reverseEngineOrder:[],
    enabled:stored.enabled||{},
    hiddenEngineKeys:Array.isArray(stored.hiddenEngineKeys)?stored.hiddenEngineKeys:[]
@@ -170,11 +174,26 @@ function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[],pres
  if(incoming.customEngines.some(e=>protectedIds.has(e.id)))throw Error("LEGACY_REVERSE_ENGINE_ID_COLLISION");
  const currentMutable=extended?prior:prior.filter(x=>x.category!=="reverse");
  const oldById=new Map(currentMutable.map(e=>[e.id,e]));
- for(const e of incoming.customEngines){const old=oldById.get(e.id);if(old?.discovery&&(e.discovery?.source!==old.discovery.source||e.template!==old.template||e.discovery?.scope!==old.discovery.scope))throw Error('GUARDED_ENGINE_CONTRACT_CONFLICT');}
- const customEngines=replace?[...incoming.customEngines]:[...currentMutable];
+ if(incoming.customEngines.some(hasLocalLearning))throw Error("学习上传证据不能通过分组配置导入，请在学习台重新核验");
+ // Match portable config by exact local engine identity. A same-route metadata
+ // import can rename/regroup a verified engine, but must retain all local proof.
+ // A replacement that removes or changes a reviewed entry is not a portable
+ // settings operation; make the user manage that evidence in the learner.
+ if(currentMutable.some(e=>hasLocalLearning(e)&&currentMutable.filter(x=>x.id===e.id).length!==1))throw Error('LEARNED_ENGINE_CONFIG_ID_AMBIGUOUS');
+ if(replace&&currentMutable.some(e=>hasLocalLearning(e)&&!incoming.customEngines.some(x=>x.id===e.id)))throw Error('学习上传规则及历史须在学习台管理，禁止通过分组替换删除');
+ const portable=incoming.customEngines.map(e=>{
+  const old=oldById.get(e.id);
+  if(old?.discovery&&(e.discovery?.source!==old.discovery.source||e.template!==old.template||e.discovery?.scope!==old.discovery.scope))throw Error('GUARDED_ENGINE_CONTRACT_CONFLICT');
+  if(!hasLocalLearning(old))return e;
+  if(old.category!=='reverse'||old.mode!=='assist'||e.category!==old.category||e.mode!==old.mode||e.home!==old.home||e.uploadSelector!==old.uploadSelector||e.template!==old.template||e.uploadFlow!==undefined)throw Error('学习上传规则与导入入口不一致，请在学习台重新核验');
+  const next={...old,name:e.name,color:e.color};
+  if(e.groupPath)next.groupPath=e.groupPath;else delete next.groupPath;
+  return next;
+ });
+ const customEngines=replace?[...portable]:[...currentMutable];
  if(!replace){
   const byId=new Map(customEngines.map((e,i)=>[e.id,i]));
-  for(const engine of incoming.customEngines){
+  for(const engine of portable){
    if(byId.has(engine.id))customEngines[byId.get(engine.id)]=engine;
    else{byId.set(engine.id,customEngines.length);customEngines.push(engine);}
   }

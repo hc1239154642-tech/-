@@ -58,6 +58,24 @@ RETIRED_PATHS = {
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tests/bm-l-contracts.cjs': {
+        'before': ('100644', 'dd975d4ee64c688c9588c1c8f220cf7db9ac5368'),
+        'after': ('100644', '286b19003af1144a0ab7e8b2d64dea0a3bc91321'),
+        'test': 'tests/bm-l-contracts.cjs',
+        'test_blob': ('100644', '286b19003af1144a0ab7e8b2d64dea0a3bc91321'),
+    },
+    'gallery-evidence-popover.js': {
+        'before': ('100644', '928d9094d86d6f44f79da027e3511b94fea90c1d'),
+        'after': ('100644', 'dddad3b28db7cfb1e17f39f8c07b9fa6dfd87029'),
+        'test': 'tests/v4-feedback-r14-dom.py',
+        'test_blob': ('100644', 'e6b25915e0653d18ac8fdc7b6d03a7a089da36e9'),
+    },
+    'tests/v4-feedback-r14-dom.py': {
+        'before': ('100644', 'b1b570d115c6a4648240e101f89a666d4aaec324'),
+        'after': ('100644', 'e6b25915e0653d18ac8fdc7b6d03a7a089da36e9'),
+        'test': 'tests/v4-feedback-r14-dom.py',
+        'test_blob': ('100644', 'e6b25915e0653d18ac8fdc7b6d03a7a089da36e9'),
+    },
     'tests/m160-bookmark-tree-selection.cjs': {
         'before': ('100644', 'a894112914508b454cc210f01ec808efb84d04aa'),
         'after': ('100644', '7628fa2739ede1668d340ac76c49de154ea4c84f'),
@@ -630,7 +648,7 @@ AUTHORIZED = {
     },
     'group-settings-transfer.js': {
         'before': ('100644', '15bb65aea7c443259fecf671c208177012148627'),
-        'after': ('100644', '515f8a843a6479a38748a833a527fe179a0cf17e'),
+        'after': ('100644', 'a5908eacd1df6058232377d820fc0901b5f6af63'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', '8ed53c5127cad75ebc622ae48fb9aeec3ad0e109'),
     },
@@ -672,19 +690,19 @@ AUTHORIZED = {
     },
     'options.html': {
         'before': ('100644', '48ddd6f9c78bad0debeccdbfc369bdc87ae6bf76'),
-        'after': ('100644', '71fc74eb6301302022b129a7a43d57d15e6dab0a'),
+        'after': ('100644', 'be1d1391dc9ec8f6c180e6a943d49c5dac5099b9'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', '8ed53c5127cad75ebc622ae48fb9aeec3ad0e109'),
     },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
-        'after': ('100644', '9eb169f95df299ef88bd05e94b9feb1d15c12275'),
+        'after': ('100644', 'a1a2229b067a57dd0cd58790f425293824f7822c'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', '8ed53c5127cad75ebc622ae48fb9aeec3ad0e109'),
     },
     'group-management.html': {
         'before': ('100644', '91654245290a01d6011090b6ac64b5607a617b97'),
-        'after': ('100644', 'f36ed9c0defbc5c5dceec9e73fc8dd7dac791b43'),
+        'after': ('100644', 'b32b35c0b15dfcec5e561cfbc6028c0968eb090b'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', '8ed53c5127cad75ebc622ae48fb9aeec3ad0e109'),
     },
@@ -810,7 +828,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '250177cfd56a9611c42ee4e99759143cfdf31c22'),
+        'after': ('100644', 'd62aae065454e17e894b51c60cb188661d783503'),
         'test': 'tests/gallery-patch6-behavior.cjs',
         'test_blob': ('100644', 'ae515d5edfd6437cd3f1f2663a6f2c8465dcc4a8'),
     },
@@ -1038,7 +1056,7 @@ PINNED_FILES = (
     ('tests/main-v4-product-marker-integrity-dom.py', '4a7d0a1f9eff47570ad8e2017afaea682822f64e'),
     ('tests/main-v4-product-marker-reconcile.cjs', '5b5e2afa16225db0a50ef25d02a455d2e2f2dbf1'),
     ('tests/main-v4-product-pixel-retention.cjs', '2a98fc9ae718ad3921578174f8e4a4aa0207e052'),
-    ('tests/main-v4-product-publisher-batches.cjs', '68e9da196b2cf32c769ec23f4a13d57b344986e1'),
+    ('tests/main-v4-product-publisher-batches.cjs', '7097d509e3432f7b737db711628306a66650a5ee'),
     ('tests/main-v4-product-recording-controls.cjs', 'c1e35708347e25c8bd1a991bb2deba33a5547da5'),
     ('tests/main-v4-product-recording-pause-dom.py', 'fd34c47077f5334597192bb781681b59b5c25171'),
     ('tests/main-v4-product-recording-pause.cjs', 'b6116b7acb3dc59c91f66d00b59811709eb50f3b'),
