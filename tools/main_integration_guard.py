@@ -642,7 +642,7 @@ AUTHORIZED = {
     },
     'gallery-grid-reconcile.js': {
         'before': ('100644', '8ed94008718489b03c8d78311602c28b63a0f276'),
-        'after': ('100644', '70ead5d48a22be28cd26cca0b5b735e907a37eaa'),
+        'after': ('100644', '0203a698cc87f76b9fdbabfc3035d0f3eb105560'),
         'test': 'tests/main-v4-collection-gallery-joint.cjs',
         'test_blob': ('100644', 'e7e80db240d19d51b1f075cce732951422f34638'),
     },
@@ -1026,7 +1026,7 @@ PINNED_FILES = (
     ('tests/main-v4-pinterest-continuation-performance.cjs', 'b8ac3be0755e76da6925dcecd5d523872b9ab0b4'),
     ('tests/main-v4-popup-clipboard-button.cjs', 'c27ae21dde798228490bfcd4bff101778c07f968'),
     ('tests/main-v4-product-download-context.cjs', '4d85426c99f4dfa3f4dbd91e7be1760d31a07af5'),
-    ('tests/main-v4-product-evidence-refresh.cjs', '962e5f4eee3203d212d1ce722aa75e68716eeab1'),
+    ('tests/main-v4-product-evidence-refresh.cjs', '895217ef4e733d49e34a4bcdfa42d127a558c241'),
     ('tests/main-v4-product-hd-context-dom.py', '87972b6720c3dd939b4de3cbf3b2e0f2090d44bc'),
     ('tests/main-v4-product-keyword-context.cjs', '77e21c01e2f92e0c60d6eb38610e2f21877feb14'),
     ('tests/main-v4-product-marker-integrity-dom.py', '4a7d0a1f9eff47570ad8e2017afaea682822f64e'),
