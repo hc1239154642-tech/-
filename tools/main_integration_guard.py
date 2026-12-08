@@ -778,6 +778,12 @@ AUTHORIZED = {
         'test': 'tests/g-action-chain.cjs',
         'test_blob': ('100644', 'c451736ed6165416d339bff2ad79edfee328dfce'),
     },
+    'tests/main-v4-concurrent-engine-recovery.cjs': {
+        'before': None,
+        'after': ('100644', 'bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4'),
+        'test': 'tests/main-v4-concurrent-engine-recovery.cjs',
+        'test_blob': ('100644', 'bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4'),
+    },
     '.github/workflows/jingsou-m144-regression.yml': {
         'before': ('100644', 'ea95440a59c6a97c71ad97eda5d09ef45d5b97ad'),
         'after': ('100644', 'dd6d1a28c586996dc191f7213450fdb767603513'),
@@ -1088,6 +1094,7 @@ PINNED_FILES = (
     ('tests/main-v4-batch-history-inheritance.cjs', 'fd6428fd1342f2174f8d09539a255d8429d563a2'),
     ('tests/main-v4-bookmark-gallery-bridge-dom.py', 'ecea5ec5829e9ff2d1a699e562391070a62b8fd2'),
     ('tests/main-v4-bookmark-gallery-bridge.cjs', 'fe8e640dc765247d355c4ebfb4116d78ab24144b'),
+    ('tests/main-v4-concurrent-engine-recovery.cjs', 'bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4'),
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
     ('tests/m144-workflow-single-trigger.cjs', '2fde2671d0accd8bc97d2103174ccd0c01bb3639'),
     ('.github/workflows/main-v4-initial-admission.yml', '05ddd7300b3072fcd3385145169e1a956e74f821'),
