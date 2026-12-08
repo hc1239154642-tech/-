@@ -94,6 +94,65 @@ def pending_path_queue(results):
     return sorted(queue.values(), key=lambda row:(row['kind'] != 'product_or_asset', row['kind'], row['path'], str(row['branch'])))
 
 
+def source_review_overlay(queue, reviews, candidate, read_tree):
+    """Reuse exact source comparison decisions, NEVER infer functional acceptance."""
+    import re
+    def blob(value):
+        return (isinstance(value, list) and len(value) == 3
+                and value[0] in ('100644','100755') and value[1] == 'blob'
+                and isinstance(value[2], str) and re.fullmatch(r'[0-9a-f]{40}', value[2]))
+    if not isinstance(reviews, list):
+        raise ValueError('invalid source comparison ledger')
+    required = {'group','path','legacy','target','reviewed_commit','dependencies',
+                'decision','basis','evidence_level','behavior_acceptance','host_acceptance'}
+    pairs, anchors, known = {}, {}, set()
+    for row in reviews:
+        if (not isinstance(row, dict) or set(row) != required
+            or row['group'] not in {f'I{i:02}' for i in range(1,13)}
+            or not isinstance(row['path'], str) or not row['path']
+            or not blob(row['legacy']) or not blob(row['target']) or row['legacy'] == row['target']
+            or not isinstance(row['reviewed_commit'], str) or not re.fullmatch(r'[0-9a-f]{40}', row['reviewed_commit'])
+            or not isinstance(row['dependencies'], dict) or not row['dependencies']
+            or any(not isinstance(p,str) or not p or p == row['path'] or not blob(b) for p,b in row['dependencies'].items())
+            or row['decision'] != 'RETAIN_CURRENT_SOURCE'
+            or not isinstance(row['basis'],str) or not row['basis'].strip()
+            or row['evidence_level'] != 'SOURCE_DIFF_SELF_REVIEW'
+            or row['behavior_acceptance'] != 'NOT_INFERRED' or row['host_acceptance'] != 'NOT_RUN'):
+            raise ValueError('invalid source comparison record')
+        key = (row['path'], tuple(row['legacy']), tuple(row['target']))
+        if key in pairs:
+            raise ValueError('duplicate source comparison pair: '+row['path'])
+        revision = row['reviewed_commit']
+        if revision not in anchors:
+            anchors[revision] = read_tree(revision)
+        expected = {row['path']: row['target'], **row['dependencies']}
+        if any(anchors[revision].get(p) != b for p,b in expected.items()):
+            raise ValueError('source comparison anchor mismatch: '+row['path'])
+        pairs[key] = row
+        known.add(key[:2])
+    counts = {'REVIEWED_CURRENT':0,'STALE':0,'NEEDS_REVIEW':0}
+    used = set()
+    for entry in queue:
+        key = (entry['path'], tuple(entry['branch'] or ()), tuple(entry['candidate'] or ()))
+        row = pairs.get(key)
+        if row is not None and entry['state'] == 'DIFFERENT_UNREVIEWED':
+            used.add(key)
+            current = all(candidate.get(p) == b for p,b in {row['path']:row['target'],**row['dependencies']}.items())
+            state = 'REVIEWED_CURRENT' if current else 'STALE'
+        else:
+            state = 'STALE' if key[:2] in known else 'NEEDS_REVIEW'
+        counts[state] += 1
+        entry['source_review'] = {'state':state,'behavior_acceptance':'NOT_INFERRED',
+                                  'host_acceptance':'NOT_RUN','delete_authorized':False}
+        if row is not None:
+            entry['source_review'].update({'group':row['group'],'reviewed_commit':row['reviewed_commit'],
+                                           'decision':row['decision'],'evidence_level':row['evidence_level']})
+    return {'counts':counts,'recorded_pairs':len(pairs),'matched_pairs':len(used),
+            'unmatched_pairs':len(pairs)-len(used),
+            'remaining_source_review':counts['STALE']+counts['NEEDS_REVIEW'],
+            'scope':'Source comparison only; raw queue, I01-I12, host and deletion gates unchanged.'}
+
+
 def duplicate_ref_candidates(current, retained, find_references):
     groups = {}
     for name, sha in current.items():
@@ -139,7 +198,7 @@ def tracked_ref_references(candidate, name):
     return refs
 
 
-def audit(candidate, source, pins, current, archived_rows):
+def audit(candidate, source, pins, current, archived_rows, source_reviews):
     canonical = tree(source)
     merged = tree(candidate)
     archived = {(r['original'], tuple(merged[r['archive']])) for r in archived_rows
@@ -170,13 +229,14 @@ def audit(candidate, source, pins, current, archived_rows):
              'state':'UNCHANGED' if pins.get(n)==current.get(n) else 'MOVED_OR_NEW_OR_MISSING',
              'cleanup':'BLOCKED'} for n in sorted(set(pins)|set(current))]
     queue = pending_path_queue(results)
+    source_review = source_review_overlay(queue, source_reviews, merged, tree)
     aliases = duplicate_ref_candidates(current,retained,lambda name:tracked_ref_references(candidate,name))
     counts = {}
     for entry in queue:
         key = entry['kind']+':'+entry['state']
         counts[key] = counts.get(key,0)+1
     return {'candidate':candidate,'source':source,'recorded_refs':len(pins),'current_refs':len(current),
-            'pending_unique_path_blob_counts':counts,'pending_path_queue':queue,'duplicate_ref_candidates':aliases,
+            'pending_unique_path_blob_counts':counts,'pending_path_queue':queue,'source_review_summary':source_review,'duplicate_ref_candidates':aliases,
             'unique_heads':len(heads),'refs':refs,'heads':results,'history_retention':retention,'cleanup':'BLOCKED',
             'scope':'Graph and blob audit only; no semantic retirement authorized.'}
 
@@ -210,6 +270,35 @@ def self_test():
     assert by_name['test-package/old']['state']=='REVIEW_OPEN_PRS_AND_EXTERNAL_REFERENCES'
     assert by_name['test/old']['state']=='BLOCKED_RETENTION'
     assert all(not row['delete_authorized'] and row['restore_sha']==row['expected_sha'] for row in aliases)
+    # Independent source review layer: preserve raw queue and never authorize deletion.
+    from copy import deepcopy
+    aa=['100644','blob','a'*40]; bb=['100644','blob','b'*40]; cc=['100644','blob','c'*40]
+    proof={'group':'I06','path':'a.js','legacy':aa,'target':bb,'reviewed_commit':'d'*40,
+           'dependencies':{'dep.js':cc},'decision':'RETAIN_CURRENT_SOURCE','basis':'exact diff',
+           'evidence_level':'SOURCE_DIFF_SELF_REVIEW','behavior_acceptance':'NOT_INFERRED','host_acceptance':'NOT_RUN'}
+    base={'a.js':bb,'dep.js':cc}
+    read=lambda ref:base
+    q=[{'path':'a.js','branch':aa,'candidate':bb,'state':'DIFFERENT_UNREVIEWED','heads':['one','two']},
+       {'path':'other.js','branch':aa,'candidate':None,'state':'BRANCH_ONLY_UNREVIEWED','heads':['one']}]
+    fresh=deepcopy(q)
+    stats=source_review_overlay(fresh,[proof],base,read)
+    assert stats['counts']=={'REVIEWED_CURRENT':1,'STALE':0,'NEEDS_REVIEW':1}
+    assert fresh[0]['heads']==['one','two'] and fresh[0]['state']==q[0]['state']
+    assert fresh[0]['source_review']['behavior_acceptance']=='NOT_INFERRED'
+    assert fresh[0]['source_review']['host_acceptance']=='NOT_RUN' and not fresh[0]['source_review']['delete_authorized']
+    assert source_review_overlay(deepcopy(q),[proof],{'a.js':bb,'dep.js':aa},read)['counts']['STALE']==1
+    changed=deepcopy(q);changed[0]['candidate']=cc
+    assert source_review_overlay(changed,[proof],{'a.js':cc,'dep.js':cc},read)['counts']['STALE']==1
+    assert source_review_overlay([], [proof],base,read)['unmatched_pairs']==1
+    assert source_review_overlay(deepcopy(q),[],base,read)['remaining_source_review']==2
+    for bad in [[proof,proof],[dict(proof,behavior_acceptance='PASS')],[dict(proof,dependencies={})],
+                [dict(proof,dependencies={'dep.js':aa})],[dict(proof,target=cc)],[dict(proof,basis='')]]:
+        try:
+            source_review_overlay(deepcopy(q),bad,base,read)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('invalid source comparison accepted')
     print('PASS branch path classification, current-candidate comparison, multiple-base union, archive pin and reachability fences')
 
 def main():
@@ -232,7 +321,8 @@ def main():
     if not current:
         raise ValueError('full origin refs missing')
     archive=json.loads(git('show',candidate+':docs/source-audit/V4-BRANCH-ONLY-ASSET-ARCHIVE-B01.json'))
-    report=audit(candidate,SOURCE,pins,current,archive['rows'])
+    ledger=json.loads(git('show',candidate+':docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json'))
+    report=audit(candidate,SOURCE,pins,current,archive['rows'],ledger.get('source_comparisons',[]))
     a.output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     print(json.dumps({k:v for k,v in report.items() if k not in ('refs','heads','pending_path_queue','duplicate_ref_candidates')},ensure_ascii=False))
     counts={}

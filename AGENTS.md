@@ -47,6 +47,7 @@
 
 - BUG 反馈收集阶段未经明确整改授权，只收集、去重、只读核验及维护证据，不修改业务源码；用户确认集中整改后直接执行，无需再逐项确认。
 - 用户已授权的集中批次连续有效：不逐个小节点请求确认，不因单个支线完成或局部阻断而停止，不制作重复中间安装包，不新增中间产品版本。
+- 按 Skill ANTI-START-21，历史审查复用 I01–I12 账本的 source_comparisons 精确身份；审计报告 source_review_summary 区分已比较、失效和未比较。源级比较不能代替行为验收，原始差异队列保留；后续仅对新增或失效的源级差异复审。
 - 集中批次内部节点只在 Git 台账与证据中留痕，不向用户逐节点确认、汇报成果或制作中间交付；按大型批次实际收口统一汇总。局部阻断不暂停其他可执行工作，未收口不得冒称完成。
 - 阶段性 Git 检查点用于可回退与证据追溯，不等于阶段发布。只有集中批次全部适用门禁关闭、独立审查与所需实机验收完成后，才生成正式安装包。
 - 实际修改后 Commit → Push → 更新现有 PR（不存在才创建）；纯咨询不创建空提交。修改仓库后核对远端分支 HEAD、Commit/Tree、PR head SHA 和 CI 对应 SHA；归档失败必须如实报告。未经授权不合并、不发布、不清理历史证据。
@@ -54,7 +55,7 @@
 
 ## 6. Software Development Audit Skill 数据飞轮
 
-执行本规则时以通用 Skill 仓库 [`hc1239154642-tech/-software-development-audit-skills`](https://github.com/hc1239154642-tech/-software-development-audit-skills) 的 `main/SKILL.md` 为唯一权威来源；本次已核实 **V1.9.5**，提交 `df6c912e457ec11fd55c335fe40d9c6684a1af9f`；动态整改遵循通用 Skill K2.1，界面及其他验收维度覆盖遵循 K2.2 / ANTI-START-18。每次新会话仍须实时核对该仓库 `main` 的版本与 Commit，不把 ChatGPT Library 旧快照、本地安装副本或聊天摘要当作最新依据。开工前读取 Skill 的 L 节及 [低效做法避坑清单](https://github.com/hc1239154642-tech/-software-development-audit-skills/blob/main/docs/LOW-EFFICIENCY-PRACTICES-V1.8.4_ZH.md)，失败时查 ANTI-FAIL，交付前查 ANTI-DELIVERY；只把命中 ID、替代动作和证据引用写入本项目现有检查点，不复制规则或另建重复复盘。
+执行本规则时以通用 Skill 仓库 [`hc1239154642-tech/-software-development-audit-skills`](https://github.com/hc1239154642-tech/-software-development-audit-skills) 的 `main/SKILL.md` 为唯一权威来源；本次已核实 **V1.9.8**，提交 `9caf478d4464b2df6c4e56e9682553ea9f546dfe`；动态整改遵循通用 Skill K2.1，界面及其他验收维度覆盖遵循 K2.2 / ANTI-START-18。每次新会话仍须实时核对该仓库 `main` 的版本与 Commit，不把 ChatGPT Library 旧快照、本地安装副本或聊天摘要当作最新依据。开工前读取 Skill 的 L 节及 [低效做法避坑清单](https://github.com/hc1239154642-tech/-software-development-audit-skills/blob/main/docs/LOW-EFFICIENCY-PRACTICES-V1.8.4_ZH.md)，失败时查 ANTI-FAIL，交付前查 ANTI-DELIVERY；只把命中 ID、替代动作和证据引用写入本项目现有检查点，不复制规则或另建重复复盘。
 
 每批按以下数据飞轮闭环，并将可复用经验沉淀回本文件或对应通用 Skill，避免重复记录同一条规则：
 

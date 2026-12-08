@@ -518,7 +518,7 @@ AUTHORIZED = {
         'before': ('100644', 'a6c2c83f55efe4a9f4a39025cbcc9964affe9491'),
         'after': ('100644', 'e211568803f86be72227ad05a56e0ad02146a484'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', '4070bcda92a14430d9378ccbdf16abf588ac4552'),
+        'test_blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d'),
     },
     'adapters/upload-confirmation.js': {
         'before': ('100644', '890b7922ab6ac85be8124fde8e099b82a22710cc'),
@@ -888,9 +888,9 @@ AUTHORIZED = {
     },
     'selected-image-preparer.js': {
         'before': ('100644', '865c1bd51b58a4fbaaf08e02863b6436b851ed0c'),
-        'after': ('100644', '5279f7985ae2023a01203f41731b498dcede9ab6'),
+        'after': ('100644', '2aace2c1bb5121231a85ef8612372aa3b06ba006'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', '4070bcda92a14430d9378ccbdf16abf588ac4552'),
+        'test_blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d'),
     },
     'gallery-cross-engine.js': {
         'before': ('100644', '01aa0e9e573468d0c7b826366c2f3e8c8ffe1c1c'),
@@ -908,7 +908,7 @@ AUTHORIZED = {
         'before': ('100644', 'e6188260decc5fd754172be0f7c7a11c88a13e91'),
         'after': ('100644', '84f2084e9cb1715ed85fe41567b1f2fd80d00589'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', '4070bcda92a14430d9378ccbdf16abf588ac4552'),
+        'test_blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d'),
     },
     'tests/m-recovery-and-image-observation.cjs': {
         'before': ('100644', 'bef1e8c0cf335d9cbab212c96cc844b316be8a8d'),
@@ -1050,7 +1050,7 @@ PINNED_FILES = (
     ('tests/main-v4-selected-filter-mode.cjs', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'),
     ('tests/main-v4-selection-render-boundary.cjs', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'),
     ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
-    ('tools/main_branch_audit.py', '34fc1230f4809ab75714171decf419e8cf2db18a'),
+    ('tools/main_branch_audit.py', '0a53b38e15abfa13853f5bfd104e73aad67d4fa3'),
 )
 
 def verify_pinned_files(candidate, pins):

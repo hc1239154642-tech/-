@@ -57,6 +57,16 @@ async function rejectOversizeDecode(){
   fetch:async()=>({blob:async()=>source}),toDataUrl:dataUrl
  }),/SELECTED_IMAGE_DECODE_TOO_LARGE/);
 }
+async function rejectOversizeBeforeNormalizedDecode(){
+ const bmp=(w,h)=>{const b=new Uint8Array(54),v=new DataView(b.buffer);b.set([66,77]);v.setUint32(14,40,true);v.setInt32(18,w,true);v.setInt32(22,h,true);return new Blob([b],{type:'image/bmp'});};
+ let checks=0;
+ for(const source of [png(P.SEARCH_INLINE_BYTES+1,10000,10000),bmp(10000,10000),bmp(0,1000)])for(const mode of ['inline','remote','direct']){
+  let decoded=0;const opts={fetch:async()=>({ok:true,headers:{get:key=>key==='content-type'?source.type:String(source.size)},blob:async()=>source}),permissionContains:async()=>true,toDataUrl:dataUrl,createImageBitmap:async()=>{decoded++;return {width:100,height:100,close(){}}},OffscreenCanvas:canvas};
+  await A.rejects(mode==='inline'?P.prepareInline('data:'+source.type+';base64,AA==',opts):mode==='remote'?P.prepare('https://images.example/image',opts):P.uploadCopy(source,opts),/SELECTED_IMAGE_(?:DECODE_TOO_LARGE|DIMENSIONS_UNAVAILABLE)/);
+  A.equal(decoded,0);checks++;
+ }
+ A.equal(checks,9);
+}
 async function rejectMissingDecoder(){
  const source=new Blob([new Uint8Array([137,80,78,71,13,10,26,10])],{type:'image/png'});
  await A.rejects(P.prepareInline('data:image/png;base64,AA==',{
@@ -69,13 +79,14 @@ async function rejectMissingDecoder(){
  await remoteSmall();console.log('PASS remote preview records source and upload dimensions');
  await jpegMetadata();console.log('PASS JPEG image records decoded source and upload dimensions');
  await rejectOversizeDecode();console.log('PASS decompression-size guard applies before unnormalized upload');
+ await rejectOversizeBeforeNormalizedDecode();console.log('PASS 9 normalized upload paths reject invalid/oversize headers before decode');
  await rejectMissingDecoder();console.log('PASS missing pixel decoder fails closed without fabricated dimensions');
  await A.rejects(P.prepareInline('data:image/png;base64,AA==',{fetch:async()=>({blob:async()=>png()}),toDataUrl:dataUrl,createImageBitmap:async()=>{throw Error('corrupt')}}),/SELECTED_IMAGE_DECODE_FAILED/);
  console.log('PASS plausible image header with corrupt payload fails decode');
  const metrics=D.metrics({sourceWidth:1920,sourceHeight:1080,uploadWidth:1920,uploadHeight:1080,dimensionsVerified:1});
  A.equal(metrics.sourceWidth,1920);A.equal(metrics.sourceHeight,1080);A.equal(metrics.dimensionsVerified,1);
  console.log('PASS diagnostic allowlist retains source and upload dimension evidence');
- console.log('TOTAL 8 PASS');
+ console.log('TOTAL 9 PASS (including 9 normalized path assertions)');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
 
