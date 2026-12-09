@@ -904,7 +904,7 @@ AUTHORIZED = {
         'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
         'after': ('100644', '5b54d6c912d9b2cd7485d3338805436655d6b9f6'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
-        'test_blob': ('100644', '051d3684b8c9d4e150ef456ca128b27c51d003a9'),
+        'test_blob': ('100644', '48c837761600cec04219b9780920e57a4e4a17d5'),
     },
     'resource/identity-migration.js': {
         'before': None,
@@ -914,9 +914,9 @@ AUTHORIZED = {
     },
     'resource/photo-evidence-reconcile.js': {
         'before': None,
-        'after': ('100644', '2d671ae89b2e48eaf0c5a99b424616a3982299cf'),
+        'after': ('100644', '33f9e3b7fe21d304e51f4bdb8be7c585300cf901'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
-        'test_blob': ('100644', '051d3684b8c9d4e150ef456ca128b27c51d003a9'),
+        'test_blob': ('100644', '48c837761600cec04219b9780920e57a4e4a17d5'),
     },
     'resource/learner.css': {
         'before': ('100644', 'ee7af83849a5afd4027a9d4eb07971df1492149e'),
@@ -1107,7 +1107,7 @@ PINNED_FILES = (
     ('tools/replay_open_historical.py', '53d9a464e0dd7745f0794bfdb7d1109823343b24'),
     ('tests/main-v4-batch-product-dom.py', '13b712805b591c5e9171b3179a675994b61d1749'),
     ('tools/main-v4-admission-evidence.cjs', '19c9d6676535f93dd1b6dad7c7833be680eae1fc'),
-    ('tests/main-v4-admission-evidence.cjs', '8e715aaf27244b641aa00dfc8ee60665d5921982'),
+    ('tests/main-v4-admission-evidence.cjs', 'd05e097f335409ea8b9ad52666157731b2b53281'),
     ('docs/legacy/branch-assets-b01/23d080c2d2e92c68c10057be6f740ed4c5ee55ec/docs/M155-GENERIC-KEYWORD-PROBE.md', '23d080c2d2e92c68c10057be6f740ed4c5ee55ec'),
     ('docs/legacy/branch-assets-b01/4fcbfb5c7a12400428822d5ce1a58f9f8db0018d/docs/M156-ZNZMO-ROUTE-PROBE.md', '4fcbfb5c7a12400428822d5ce1a58f9f8db0018d'),
     ('docs/legacy/branch-assets-b01/53b06403505c685c73bf0037e5f4b0300c632da9/docs/M148E-KEYWORD-RESULT-PROBE-ROUND2.md', '53b06403505c685c73bf0037e5f4b0300c632da9'),
@@ -1150,7 +1150,7 @@ PINNED_FILES = (
     ('tests/main-v4-legacy-p-pagination.cjs', 'd23cf0a33f353942ec62040c2537e13012b4f392'),
     ('tests/main-v4-live-failure-generation.cjs', 'ae5ddf6e643bd68fa53789213b999f89c4799148'),
     ('tests/main-v4-live-publish-generation.cjs', 'd6b6fbdcaafb6df0d39815678e0265122928b5d2'),
-    ('tests/main-v4-m151-identity-compat.cjs', '051d3684b8c9d4e150ef456ca128b27c51d003a9'),
+    ('tests/main-v4-m151-identity-compat.cjs', '48c837761600cec04219b9780920e57a4e4a17d5'),
     ('tests/main-v4-manual-grant-clock-fence.cjs', 'e7ab034494ac44062e8a5cfda098183707009390'),
     ('tests/main-v4-pinterest-continuation-performance.cjs', 'b8ac3be0755e76da6925dcecd5d523872b9ab0b4'),
     ('tests/main-v4-popup-clipboard-button.cjs', 'c27ae21dde798228490bfcd4bff101778c07f968'),
@@ -1181,10 +1181,10 @@ PINNED_FILES = (
     ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
     ('tools/main_branch_audit.py', '040bde6858f44f5a18e005489ea786da0336e045'),
     ('tests/main-v4-gallery-second-search-session.cjs', '3bc769f6d024883340813fd3a6f4f452c7226450'),
-    ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', '72405e5976627ff4a699726846f604e73fb8e72c'),
+    ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', '070df94702d3ab8535d116a533123cda450c15c4'),
     ('tests/main-v4-pinterest-exact-input-priority.cjs', '99e04d4fedde5e46148060b0f0b46852355b7535'),
     ('tests/main-v4-export-filename-contract.cjs', '3657e4c6df892a21adc8af476c4ed7c58f56d836'),
-    ('tests/main-v4-search-never-auto-download.cjs', '1d40dd237c83e5b55da46c419c2e10eb9d77e466'),
+    ('tests/main-v4-search-never-auto-download.cjs', '6c160d131ab2799bed0670d47265d0d3fbb8cadd'),
 )
 
 def verify_pinned_files(candidate, pins):

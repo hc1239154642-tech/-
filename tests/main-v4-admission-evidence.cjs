@@ -94,8 +94,9 @@ A.ok(replayLatest.current_ci.cjs.total >= 366);
 A.equal(replayLatest.current_ci.python_dom.passed, replayLatest.current_ci.python_dom.total);
 A.ok(replayLatest.current_ci.python_dom.total >= 20);
 A.equal(replayLatest.current_test_coverage.unique_files, 45);
-A.equal(replayLatest.current_test_coverage.ci_pass_files, 45);
-A.equal(replayLatest.current_test_coverage.local_pending_files, 0);
+A.equal(replayLatest.current_test_coverage.ci_pass_files + replayLatest.current_test_coverage.local_pending_files, 45);
+A.ok(Number.isInteger(replayLatest.current_test_coverage.ci_pass_files) && replayLatest.current_test_coverage.ci_pass_files >= 0);
+A.ok(Number.isInteger(replayLatest.current_test_coverage.local_pending_files) && replayLatest.current_test_coverage.local_pending_files >= 0);
 A.equal(replayLatest.local_test_validation.local_pass, 44);
 A.equal(replayLatest.local_test_validation.local_environment_blocked, 1);
 A.equal(replayLatest.records.length, 27);
@@ -120,14 +121,39 @@ for (const row of replayLatest.records) {
     const actualBlob = replayCrypto.createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
     A.equal(actualBlob, current.blob, 'current test blob drift: ' + current.path);
     A.ok(/^CI_PASS_RUN_[0-9]+$/.test(current.status) || current.status === 'LOCAL_NODE22_PASS_CI_PENDING');
+    if (current.status === 'LOCAL_NODE22_PASS_CI_PENDING') {
+      A.ok(/^[a-f0-9]{64}$/.test(current.local_log_sha256));
+      A.ok(/^CI_PASS_RUN_[0-9]+$/.test(current.previous_evidence?.status));
+      A.ok(/^[a-f0-9]{40}$/.test(current.previous_evidence?.blob));
+      A.notEqual(current.previous_evidence.blob, current.blob);
+      A.equal(current.ci_run, undefined);
+    }
+    A.ok(!replayTestFiles.has(current.path) || replayTestFiles.get(current.path) === current.status);
     replayTestFiles.set(current.path, current.status);
   }
 }
 A.equal(replayMappedKeys.size, 27);
 A.equal(replayTestFiles.size, 45);
-A.equal([...replayTestFiles.values()].filter(x => /^CI_PASS_RUN_[0-9]+$/.test(x)).length, 45);
-A.equal([...replayTestFiles.values()].filter(x => x === 'LOCAL_NODE22_PASS_CI_PENDING').length, 0);
+A.equal([...replayTestFiles.values()].filter(x => /^CI_PASS_RUN_[0-9]+$/.test(x)).length, replayLatest.current_test_coverage.ci_pass_files);
+A.equal([...replayTestFiles.values()].filter(x => x === 'LOCAL_NODE22_PASS_CI_PENDING').length, replayLatest.current_test_coverage.local_pending_files);
 A.equal(replayLatest.new_test_files.length, 3);
+const semanticReview = replayBaseline.consolidated_semantic_review;
+A.equal(semanticReview.formal_admission, 'BLOCKED');
+A.equal(semanticReview.semantic_verified_offline + semanticReview.remaining_open_or_ci_pending, 27);
+A.equal(semanticReview.semantic_review.filter(x => x.status === 'SEMANTIC_VERIFIED_OFFLINE').length, semanticReview.semantic_verified_offline);
+for (const row of semanticReview.semantic_review) {
+  A.ok(replayBaseline.records.some(x => x.legacy_blob === row.legacy_blob && x.group === row.group));
+  A.equal(row.host_acceptance, 'NOT_RUN');
+  if (row.status === 'SEMANTIC_VERIFIED_OFFLINE') {
+    A.ok(row.dependencies?.length);
+    A.ok(/^[a-f0-9]{64}$/.test(row.log_sha256));
+    for (const dep of row.dependencies) {
+      A.ok(!dep.path.split('/').includes('..') && !replayPath.isAbsolute(dep.path));
+      const bytes = replayFs.readFileSync(replayPath.join(replayRoot, dep.path));
+      A.equal(replayCrypto.createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex'), dep.blob, 'semantic evidence dependency drift: ' + dep.path);
+    }
+  }
+}
 A.equal(replayLatest.semantic_acceptance, 'NOT_INFERRED');
 A.equal(replayLatest.host_acceptance, 'NOT_RUN');
 A.equal(replayLatest.visual_acceptance, 'NOT_RUN');

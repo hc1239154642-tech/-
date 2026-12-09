@@ -86,6 +86,53 @@ function fixture(extra={}) {
  const ip=await R.planMigration(invalid.storage);A.equal(ip.invalidIdentity,1);A.equal(ip.plan.additions.length,0);
  await A.rejects(()=>R.commitMigration(invalid.storage,invalid.locks,ip),/MIGRATION_PLAN_NOT_CLEAN/);A.equal(invalid.runWrites(),0);
  console.log('PASS malformed historical identity is isolated and never fabricated');
+ // Historical identity envelopes are scoped to their actual owning task and asset,
+ // even when the legacy card has never been verified or entered the evidence ledger.
+ for(const mode of ['foreign-task','foreign-asset','malformed-envelope']){
+  const x=fixture(),key='galleryTask:'+taskId;
+  const legacy=x.data[key].images[1];
+  if(mode==='foreign-task')legacy.identity.searchTaskId='foreign-task';
+  if(mode==='foreign-asset')legacy.identity.assetId='asset:sha256:'+'b'.repeat(64);
+  if(mode==='malformed-envelope')legacy.identity=42;
+  const before=structuredClone(x.data),plan=await R.planMigration(x.storage),audit=await R.read(x.storage);
+  A.equal(plan.invalidIdentity,1,mode);A.equal(plan.plan.additions.length,0,mode);
+  A.equal(audit.consistent,false,mode);A.equal(audit.identityIndexConflicts,1,mode);
+  await A.rejects(()=>R.commitMigration(x.storage,x.locks,plan),/MIGRATION_PLAN_NOT_CLEAN/);
+  A.equal(x.runWrites(),0);A.deepEqual(x.data,before);
+ }
+ // Already-written invalid sidecars must not authenticate a foreign source.
+ const foreign=fixture(),foreignKey='galleryTask:'+taskId,foreignImage=foreign.data[foreignKey].images[1];
+ foreignImage.identity.searchTaskId='foreign-task';
+ const oldPlan=await M.plan({namespace:R.NAMESPACE,rows:[{store:'galleryTask',key:taskId+':'+foreignImage.resultId,record:{taskId,createdAt,image:foreignImage},refs:foreignImage.identity}]});
+ await M.commit(foreign.storage,foreign.locks,oldPlan);
+ const oldAudit=await R.read(foreign.storage);
+ A.equal(oldAudit.consistent,false);A.equal(oldAudit.matchedIdentityMappings,0);A.ok(oldAudit.identityIndexConflicts>=1);
+ A.equal((await R.planMigration(foreign.storage)).invalidIdentity,1);
+ console.log('PASS legacy task/asset ownership and previously written foreign sidecar fences (4 cases)');
+ // Restore the original M151 same-byte/two-gallery and shared-lock assertions
+ // through the current canonical record builder rather than the retired bridge.
+ const shared=fixture(),sharedKeys=[],sharedReceipts=[];
+ delete shared.data['galleryTask:'+taskId];shared.data[Q.PHOTO_EVIDENCE_KEY]={schema:1,records:[]};
+ for(const id of ['task-shared-byte-000000000001','task-shared-byte-000000000002']){
+  const card={...image,identity:I.galleryItemId(id,createdAt,engineId,resultId,image.url),engineId,resultId};
+  const receipt=Q.verificationPatch(card,checked,{taskId:id,createdAt}),verified={...card,...receipt};
+  shared.data['galleryTask:'+id]={taskId:id,createdAt,images:[verified]};
+  sharedKeys.push(id);sharedReceipts.push(Q.photoEvidenceRecord(verified,checked,{taskId:id,createdAt}));
+ }
+ let tail=Promise.resolve();const serialLocks={request:(key,fn)=>{A.equal(key,'jingsou:gallery-storage:v1');const next=tail.then(fn);tail=next.catch(()=>{});return next;}};
+ await Promise.all(sharedKeys.map((id,i)=>Q.commitGalleryEvidence(shared.storage,serialLocks,{taskId:id,createdAt,current:()=>true,transform:rows=>rows,photoEvidenceRecords:[sharedReceipts[i]]})));
+ const sharedLedger=await Q.readPhotoEvidenceLedger(shared.storage);
+ A.equal(sharedLedger.total,2);A.equal(new Set(sharedLedger.entries.map(r=>r.assetId)).size,1);
+ A.equal(new Set(sharedLedger.entries.map(r=>r.evidenceId)).size,2);A.equal(new Set(sharedLedger.entries.map(r=>r.galleryId)).size,2);
+ const sharedAudit=await R.read(shared.storage);A.equal(sharedAudit.matched,2);A.equal(sharedAudit.consistent,true);
+ const guarded=fixture(),guardedPlan=await R.planMigration(guarded.storage),guardedGet=guarded.storage.get.bind(guarded.storage);
+ let locked=false,probed=false;guarded.storage.get=async k=>{if(k===null){A.equal(locked,true,'source fingerprint recheck must hold shared gallery lock');probed=true;}return guardedGet(k);};
+ const guardedLocks={request:async(k,fn)=>{if(k==='jingsou:gallery-storage:v1'){A.equal(locked,false);locked=true;try{return await fn();}finally{locked=false;}}A.equal(locked,true,'migration index write must hold gallery lock');return fn();}};
+ const guardedSave=await R.commitMigration(guarded.storage,guardedLocks,guardedPlan);
+ A.equal(guardedSave.added,1);A.equal(probed,true);A.equal(locked,false);
+ console.log('PASS same bytes keep distinct gallery/evidence identities under concurrent writes; shared migration lock protects source recheck');
+
+
  const duplicate=fixture();duplicate.data['galleryTask:'+taskId].images.push({...duplicate.legacy});
  const dp=await R.planMigration(duplicate.storage);A.equal(dp.plan.ambiguous.length,2);A.equal(dp.plan.additions.length,0);
  await A.rejects(()=>R.commitMigration(duplicate.storage,duplicate.locks,dp),/MIGRATION_PLAN_NOT_CLEAN/);A.equal(duplicate.runWrites(),0);

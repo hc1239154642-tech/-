@@ -92,7 +92,7 @@
     const image=task.images[i];scanned++;
     if(!image?.identity){unmappedLegacy++;continue;}
     if(typeof image.identity==='string')continue; // current deterministic ID, not an opaque M151 ref
-    try{const refs=M.validateRefs(image.identity);rows.push({store:'galleryTask',key:taskId+':'+String(image.resultId||i),
+    try{const refs=readIdentity(image.identity,taskId,image.assetId||null);if(!refs)throw Error('IDENTITY_OWNER_MISMATCH');rows.push({store:'galleryTask',key:taskId+':'+String(image.resultId||i),
       record:{taskId,createdAt:task.createdAt||0,image},refs});}
     catch{invalidIdentity++;}
    }
@@ -101,7 +101,7 @@
   for(const row of evidence.entries){
    scanned++;if(!row.identity){unmappedLegacy++;continue;}
    if(typeof row.identity==='string')continue;
-   try{rows.push({store:'photoEvidenceLedger',key:row.evidenceId,record:row,refs:M.validateRefs(row.identity)});}
+   try{const refs=readIdentity(row.identity,row.taskId,row.assetId||null);if(!refs)throw Error('IDENTITY_OWNER_MISMATCH');rows.push({store:'photoEvidenceLedger',key:row.evidenceId,record:row,refs});}
    catch{invalidIdentity++;}
   }
   rows.sort((a,b)=>(a.store+'|'+a.key).localeCompare(b.store+'|'+b.key));
@@ -135,20 +135,21 @@
    try{if(M.canonical(alias)!==M.canonical(tasks.get(alias.taskId)))taskIdentityConflicts.push({identityKey:'gallery-alias:'+alias.taskId,reason:'GALLERY_ALIAS_CONFLICT'});}
    catch{taskIdentityConflicts.push({identityKey:'gallery-alias:'+alias.taskId,reason:'GALLERY_ALIAS_INVALID'});}
   }
-  const addLegacy=(store,key,record,rawRefs)=>{
-   if(!plain(rawRefs))return;
-   let refs;try{refs=M.validateRefs(rawRefs);}catch{invalidIdentity++;identityIndexConflicts++;return;}
+  const addLegacy=(store,key,record,rawRefs,taskId,assetId)=>{
+   if(rawRefs==null||typeof rawRefs==='string')return;
+   const refs=readIdentity(rawRefs,taskId,assetId);
+   if(!refs){invalidIdentity++;identityIndexConflicts++;return;}
    const legacyKey=M.legacyKey(NAMESPACE,store,key),prior=legacySources.get(legacyKey);
    if(prior){duplicateSource++;identityIndexConflicts++;return;}
    legacySources.set(legacyKey,{record,refs});
   };
   for(const [taskId,task] of tasks)for(let index=0;index<task.images.length;index++){
-   const image=task.images[index];addLegacy('galleryTask',taskId+':'+String(image?.resultId||index),{taskId,createdAt:task.createdAt||0,image},image?.identity);
+   const image=task.images[index];addLegacy('galleryTask',taskId+':'+String(image?.resultId||index),{taskId,createdAt:task.createdAt||0,image},image?.identity,taskId,image?.assetId||null);
   }
   const ledger=Q.photoEvidenceLedger(all?.[Q.PHOTO_EVIDENCE_KEY]);
   for(const row of ledger.entries){
    if(!row||!ledgerCommon(row))throw Error('照片证据记录字段无效');
-   addLegacy('photoEvidenceLedger',row.evidenceId,row,row.identity);
+   addLegacy('photoEvidenceLedger',row.evidenceId,row,row.identity,row.taskId,row.assetId||null);
   }
   let matchedIdentityMappings=0;
   for(const [key,source] of legacySources){
