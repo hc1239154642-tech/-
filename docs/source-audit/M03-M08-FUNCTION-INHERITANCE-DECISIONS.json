@@ -41,8 +41,8 @@
       "rawReplayStatus": "RAW_NONZERO",
       "directReplayCaseCounts": {
         "pass": 7,
-        "nonzero": 7,
-        "total": 14
+        "nonzero": 3,
+        "total": 10
       },
       "currentTests": [
         "tests/main-v4-gallery-generation-joint.cjs",
@@ -117,8 +117,8 @@
       "rawReplayStatus": "RAW_NONZERO",
       "directReplayCaseCounts": {
         "pass": 8,
-        "nonzero": 3,
-        "total": 11
+        "nonzero": 1,
+        "total": 9
       },
       "currentTests": [
         "tests/main-v4-gallery-generation-joint.cjs",
@@ -176,8 +176,8 @@
       "rawReplayStatus": "RAW_NONZERO",
       "directReplayCaseCounts": {
         "pass": 3,
-        "nonzero": 13,
-        "total": 16
+        "nonzero": 6,
+        "total": 9
       },
       "currentTests": [
         "tests/main-v4-product-keyword-context.cjs",
@@ -377,8 +377,8 @@
       "rawReplayStatus": "RAW_NONZERO",
       "directReplayCaseCounts": {
         "pass": 5,
-        "nonzero": 3,
-        "total": 8
+        "nonzero": 1,
+        "total": 6
       },
       "currentTests": [
         "tests/m144-workflow-single-trigger.cjs"
@@ -451,10 +451,11 @@
     "total": 8,
     "rawPass": 4,
     "rawNonzero": 4,
-    "caseTotal": 68,
+    "caseTotal": 53,
     "casePass": 42,
-    "caseNonzero": 26,
-    "functionInheritancePass": 8
+    "caseNonzero": 11,
+    "functionInheritancePass": 8,
+    "caseCountMethod": "Count only assertion lines before the test runner's 'failing tests' summary; exclude the repeated failure-detail section."
   },
   "currentRegressionTotal": 252,
   "currentRegressionEvidence": [
