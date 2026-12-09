@@ -245,3 +245,39 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - 最终 Step 29 仍 BLOCKED，失败内容仅为 I01–I12 均非 PASS；没有修改其准入状态。Windows/真实站点宿主、独立审查、视觉验收、公开发行许可仍分别 NOT_RUN/BLOCKED；未向用户交付安装包、未发布、未删除历史 refs。
 - 历史语义增量：I09 五项原始 Blob（v1.20.4 session、M01 handoff、R3.7 两个独立版本、R3.8 runtime handoff）逐项映射当前生产依赖与 CI 测试，新增 5 项 SEMANTIC_VERIFIED_OFFLINE；I06 recovery 两个版本、region session、concurrent recovery、visual upload recovery 新增 5 项 SEMANTIC_VERIFIED_OFFLINE。I06 Lens viewport 保留 PARTIAL_EQUIVALENCE：当前实现刻意移除旧的 Google Lens 空最终动态样本容忍分支，避免无新结果时发出完成回执；不把更严格行为冒充逐字节等价。新语义行绑定历史 Blob、当前测试/生产 Blob、Run 48250978193 的逐文件输出摘要及组合日志 SHA256。汇总：27项中 13 项 SEMANTIC_VERIFIED_OFFLINE、4 项 PARTIAL_EQUIVALENCE、10 项仍未逐项复核；原始 1/26 退出状态不变，所有 host_acceptance 仍 NOT_RUN。
 - Skill：Software Development Audit Skill V1.11.5；ANTI-START-21/23、ANTI-FAIL-06/13/18、ANTI-DELIVERY-01/13；NEW_ANTI_PATTERN=NONE。
+
+
+### 2026-12-09 BUG-002 / BUG-003 集中整改批次（关联 HOST-R2-15 / HOST-R2-16，不新增重复主编号）
+
+本批次将两个用户反馈作为同一大型集中整改批次推进，保留原 HOST-R2-15、HOST-R2-16 的 OPEN 状态及全部 I01–I12 门禁；不把源码局部修复、离线夹具通过或截图采集折算为真实宿主验收。不得制作中间安装包。
+
+#### BUG-002｜搜索结果没有正常进入可见图库（P0，结果交付链路）
+
+现场现象：采集统计 189 张、图库显示 0 张，并提示 189 张被图库筛选条件排除。另有 Pinterest DE 页面卡片截图，但尚未证明该页是有效 Lens 结果路由。现有 download.json 记录显示 Pinterest DE 有 UPLOAD_FILE_INPUT_SET，随后 RETRY_ROLLED_BACK / SITE_REQUIRES_VERIFICATION，Pinterest DE count=0；首次 groupRef 与重试 groupRef 不同。全局任务总数、单引擎采集数、筛选排除数必须分字段展示与核对，不可互相代替。
+
+集中检查顺序：
+1. 以同一 taskId + createdAt 贯穿采集、持久化、图库加载、筛选、引擎状态及重试；核验写入后双读回执。
+2. 对每条图片记录核验 engineId、engineName、resultId、sourcePage、URL、格式、尺寸、字节数、质量状态及排除原因；定位计数增加但实际图片数组为空/丢失的边界。
+3. 对照图库初始化、刷新、筛选默认值及历史状态恢复，排除新任务错误继承旧筛选、活动引擎筛选或旧任务快照。
+4. 核对左侧引擎目录、engineStatuses、图片记录 engineId 与 taskId 是否同源；未知/缺失引擎身份不得静默丢弃，应明确标注并保留可诊断记录。
+5. 逐项审查质量/尺寸/格式/来源过滤；每张被排除图片必须有可审计原因和数量，不能出现“采集189、显示0”却无逐项解释。
+6. 修复 Pinterest 的可见性探针：input[type=password] 不得仅凭存在就判定验证；结合 getComputedStyle、尺寸、可见性、遮挡/禁用状态、关联表单及真实 CAPTCHA/验证文案判断。隐藏密码控件不能阻断有效结果读取；真实验证仍必须保留安全阻断。真实 Pinterest DOM 证据未取得前，误判仅登记为已确认风险，不标记根因已证实。
+7. 复核 Pinterest 重试是否沿用原 taskId、原群组及原任务身份；不得因 retry 创建第二个无关群组，也不得把图库页面是否属于 Chrome 标签页组与图库内部引擎分组混淆。
+
+通过条件：有效结果写入当前 taskId；engineId 与目录/状态一致；刷新及重新打开图库可读回；筛选显示准确；每张排除项有原因；重试保持原任务身份/群组；其它引擎结果不丢失。必须有真实 Pinterest Lens 页面、脱敏 DOM/任务回执及 Windows Chrome 运行证据，离线测试不能代替。
+
+#### BUG-003｜图片选择、网页提取与框选功能失效（P0，图片输入链路）
+
+三条入口分别验收，不得以一个按钮的修复代替整条输入链：
+- 参考图片预览点击：按产品既有交互打开 Windows 本地文件选择窗口或既定图片选择界面，选中后更新参考图。
+- 「选择」按钮：打开 Windows 本地文件选择窗口；单图、多图导入正确；取消不覆盖旧图；保留拖放与文件预处理。
+- 「框选」：在网页上启动区域截图/框选，支持完成、Esc取消、pointercancel、失焦/切页恢复；生成可用图片输入。
+- 回归保护：粘贴图片、截图、网页「提取图片」、提取后图库打开、原有多图导入与预览均不得回退。
+
+当前源码事实：popup.js 已有提前同步绑定本地文件选择事件、showPicker 与 input.click 回退的修复；仅视为待验源码，不重复开发。selection.js 的框选取消/失焦状态机仍须检查。网页提取入口需单独追踪 popup → background extractPageImages → extractedImages 持久化 → gallery 读取，不能与本地文件选择混为一项。
+
+通过条件：两处本地选择入口分别弹出系统窗口；单/多图读入及预览正确；取消不覆盖；框选能完成并可取消/恢复；粘贴、截图、提取图片及提取后图库打开全量回归通过。Windows Chrome 实机证据必需。
+
+#### 本批次统一执行与停止条件
+
+第一轮：基于当前 PR HEAD/精确 Blob 对照历史修复与现行实现，复现最小失败样本，锁定 task/engine/group/document 与输入状态契约；共享接口先定义后并行修改。第二轮：交叉审查身份传递、异步竞态、持久化双读、筛选解释和 UI 状态；发现缺陷直接修复。第三轮：穷举、二分、故障注入、跨模块回归（生产函数、Node、离线 Chromium、真实站点 DOM）；失败两次且无新证据时更换定位方法。收束：完整 CI、三轮审查记录、真实 Windows Chrome 与 Pinterest 站点验收清单统一核验。实机条件阻断时继续完成所有可执行源码工作，但状态保持 BLOCKED/NOT_RUN；不得虚报通过、不得绕过准入、不得提前打包。
