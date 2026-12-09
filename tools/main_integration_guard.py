@@ -516,9 +516,9 @@ AUTHORIZED = {
     },
     'search-continuation.js': {
         'before': ('100644', '1fbfbe5ea45a983e2c37b540a8f5a95db0d9e28e'),
-        'after': ('100644', 'b1a9551123de8cdff9ebd6d0ea9cf09421145797'),
-        'test': 'tests/main-v4-collection-gallery-joint.cjs',
-        'test_blob': ('100644', 'e7e80db240d19d51b1f075cce732951422f34638'),
+        'after': ('100644', 'b31bf06161fdb9a8556e297a20e079b6e9bb916e'),
+        'test': 'tests/main-v4-lens-viewport-coverage.cjs',
+        'test_blob': ('100644', '205edf4854a80f5795ca8d80e25898383b067a8a'),
     },
     'tests/gallery-patch6-behavior.cjs': {
         'before': ('100644', '9cbbd1c07a2aad2e2dcda88af22397649687f810'),
@@ -792,9 +792,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-lens-viewport-coverage.cjs': {
         'before': None,
-        'after': ('100644', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
+        'after': ('100644', '205edf4854a80f5795ca8d80e25898383b067a8a'),
         'test': 'tests/main-v4-lens-viewport-coverage.cjs',
-        'test_blob': ('100644', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
+        'test_blob': ('100644', '205edf4854a80f5795ca8d80e25898383b067a8a'),
     },
     'tests/main-v4-visual-upload-recovery.cjs': {
         'before': None,
@@ -1125,7 +1125,7 @@ PINNED_FILES = (
     ('tests/main-v4-bookmark-gallery-bridge-dom.py', 'ecea5ec5829e9ff2d1a699e562391070a62b8fd2'),
     ('tests/main-v4-bookmark-gallery-bridge.cjs', 'fe8e640dc765247d355c4ebfb4116d78ab24144b'),
     ('tests/main-v4-concurrent-engine-recovery.cjs', 'bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4'),
-    ('tests/main-v4-lens-viewport-coverage.cjs', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
+    ('tests/main-v4-lens-viewport-coverage.cjs', '205edf4854a80f5795ca8d80e25898383b067a8a'),
     ('tests/main-v4-visual-upload-recovery.cjs', '36122383260ad58eb7a85e4c1da781c7f092eba9'),
     ('tests/main-v4-upload-evidence.cjs', '791cd15f19869508f89c358d60199639faa51f14'),
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
@@ -1188,7 +1188,7 @@ PINNED_FILES = (
     ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
     ('tools/main_branch_audit.py', '040bde6858f44f5a18e005489ea786da0336e045'),
     ('tests/main-v4-gallery-second-search-session.cjs', '3bc769f6d024883340813fd3a6f4f452c7226450'),
-    ("docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json", "1bbba458f94a7622d6929cdb7fdd3df8aec701ae"),
+    ("docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json", "0ab808f357dfe44a72179ec3acb0ae83d68436e5"),
     ("docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json", "4fdd0002484182d8ecefe24de7884a5a03300272"),
     ("docs/source-audit/M03-M08-FUNCTION-INHERITANCE-DECISIONS.json", "4c58f543d1cfe560f11e1e86a40a06a552b8acac"),
     ('tests/main-v4-pinterest-exact-input-priority.cjs', '99e04d4fedde5e46148060b0f0b46852355b7535'),
