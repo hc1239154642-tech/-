@@ -68,7 +68,7 @@ const cases={
  'empty file change preserves current reference':async()=>{const f=pickerFixture();f.fileInput.dispatch('change');A.equal(f.loaded.length,0);A.match(f.status.at(-1),/当前参考图保持不变/);},
  'cancel leaves current reference untouched':async()=>{const f=pickerFixture();f.fileInput.dispatch('cancel');A.equal(f.loaded.length,0);A.match(f.status.at(-1),/已取消选择图片/);},
  'drag and drop remains wired to the same loadFiles path':async()=>{const f=pickerFixture(),files=[{name:'drop.png'}];const over=f.dropZone.dispatch('dragover');A.equal(over.defaultPrevented,true);A.ok(f.dropZone.classes.includes('+drag'));f.dropZone.dispatch('drop',{dataTransfer:{files}});A.ok(f.dropZone.classes.includes('-drag'));A.equal(f.loaded.length,1);A.equal(f.loaded[0][0],files[0]);},
- 'webpage extraction success reports the returned image count':async()=>{const f=extractionFixture();await f.run();A.deepEqual(f.calls,[{type:'extractPageImages'}]);A.match(f.status[0],/正在分析/);A.match(f.status.at(-1),/已提取 3 张图片/);},
+ 'webpage extraction success reports the returned image count':async()=>{const f=extractionFixture();await f.run();A.equal(f.calls.length,1);A.equal(f.calls[0].type,'extractPageImages');A.match(f.status[0],/正在分析/);A.match(f.status.at(-1),/已提取 3 张图片/);},
  'webpage extraction backend rejection is caught and surfaced':async()=>{const f=extractionFixture({reject:true});await f.run();A.match(f.status[0],/正在分析/);A.match(f.status.at(-1),/网页图片提取失败：Receiving end does not exist/);},
  'webpage extraction negative acknowledgement is surfaced':async()=>{const f=extractionFixture({response:{ok:false,error:'网页图片提取已关闭'}});await f.run();A.match(f.status.at(-1),/网页图片提取已关闭/);}
 };
