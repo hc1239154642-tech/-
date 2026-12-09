@@ -1,6 +1,6 @@
 ## 2026-12-09｜语义覆盖核对与最新精确 CI（最新状态）
 
-- **精确候选**：PR #102，分支 `fix/v4-host-feedback-20261207`，PR HEAD `ec96235f3cfdc0986eb176a10a2457b0d06f3db6`；本次验证合并候选 `af7c0806d5b03ad8264d53e5c93cc6816da2f6a4` / Tree `af7c0806d5b03ad8264d53e5c93cc6816da2f6a4`。最新完整 CI [Run 48208937705](https://github.com/hc1239154642-tech/-/actions/runs/48208937705)：CJS **369/369**、Python DOM **20/20**；27项现行树原始回放仍为 **1 RAW_PASS / 26 RAW_NONZERO**。历史快照27/27 PASS仍只是原始历史基线，不是现行语义核销。
+- **精确候选**：PR #102，分支 `fix/v4-host-feedback-20261207`，PR HEAD at first evidence refresh `ec96235f3cfdc0986eb176a10a2457b0d06f3db6`；最后一次完整CI验证的合并候选 `af7c0806d5b03ad8264d53e5c93cc6816da2f6a4` / Tree `af7c0806d5b03ad8264d53e5c93cc6816da2f6a4`。最新完整 CI [Run 48208937705](https://github.com/hc1239154642-tech/-/actions/runs/48208937705)：CJS **369/369**、Python DOM **20/20**；27项现行树原始回放仍为 **1 RAW_PASS / 26 RAW_NONZERO**。历史快照27/27 PASS仍只是原始历史基线，不是现行语义核销。
 - **已有功能继承成果已核实**：
   - M148–M151：23/23 FUNCTION_INHERITANCE PASS；23个精确历史Blob、4条历史分支、19个历史测试文件；3项旧脚本原样回放PASS、20项RAW_NONZERO；24个当前映射CJS测试已纳入Run 48208937705。
   - M03–M08：8/8 FUNCTION_INHERITANCE PASS；已补齐8个历史测试脚本的精确路径、Blob和第5条历史分支HEAD；原样回放4个套件PASS、4个RAW_NONZERO；9个当前回归文件的准确计数为 **252项PASS**（此前230，已纠正）。
@@ -10,7 +10,7 @@
 - **其他已有成果**：7个历史功能族的22份现行回归证据均通过；27模块/1232个具名函数的静态清点中，1228个有现行函数名、4个旧名有后继映射，但静态清点不是语义证明。对照本次合并树，27个模块中8个当前Blob与旧清点一致、13个已变化、6个未记录当前Blob，13个变化模块仍需精确复核。
 - **最新源审查与清理门禁**：45条已记录源比较中32条匹配、13条不匹配；当前CI源审查摘要为 REVIEWED_CURRENT=0、STALE=34、NEEDS_REVIEW=1284，剩余1318项。清理仍BLOCKED，不删除历史refs、唯一源码或证据。
 - **当前正式准入不变**：I01–I12仍7 PARTIAL / 5 OPEN / 0 PASS；正式准入BLOCKED。七界面7组桌面/窄屏截图已采集但未完成视觉验收；离线测试构建 `JingSou-consolidated-local-test.zip` SHA256 `e4d83f0f1bdf2c58fdffbb9752d92050df7c82d2520919bb31987b61c089be4c`，仅TEST-ONLY，不是最终安装包。Windows Chrome/真实站点宿主、独立审查、许可审查和发布门禁仍未完成。
-- **记录修正**：M148决策文件23项实际来自4条分支；第5条分支属于M03–M08。M03–M08当前回归统计从230更新为252。两份决策账本、精确CI、历史身份交叉表已写入唯一功能继承门禁，并更新guard的Blob pin。此次仅更新核销证据与文档，不修改产品运行源码，不打包、不删历史、不合并PR。
+- **记录修正**：M148决策文件23项实际来自4条分支；第5条分支属于M03–M08。M03–M08当前回归统计从230更新为252。两份决策账本、精确CI、历史身份交叉表已写入唯一功能继承门禁，并更新guard的Blob pin。随后提交的55a6及本次修正均为文档/核销记录与Blob pin更新，不修改产品运行源码；Run 482089验证的是这些文档刷新前的产品代码候选。当前HEAD须以Git实时PR信息为准；不打包、不删历史、不合并PR。
 
 ---
 
