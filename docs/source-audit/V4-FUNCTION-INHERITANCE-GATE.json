@@ -8362,9 +8362,14 @@
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
-                "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
-                "status": "CI_PASS_RUN_48120942464",
-                "ci_run": 48120942464
+                "blob": "791cd15f19869508f89c358d60199639faa51f14",
+                "status": "CI_PASS_RUN_48197666653",
+                "ci_run": 48197666653,
+                "previous_evidence": {
+                  "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
+                  "status": "CI_PASS_RUN_48120942464",
+                  "ci_run": 48120942464
+                }
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
@@ -8405,9 +8410,14 @@
             "current_tests": [
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
-                "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
-                "status": "CI_PASS_RUN_48120942464",
-                "ci_run": 48120942464
+                "blob": "791cd15f19869508f89c358d60199639faa51f14",
+                "status": "CI_PASS_RUN_48197666653",
+                "ci_run": 48197666653,
+                "previous_evidence": {
+                  "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
+                  "status": "CI_PASS_RUN_48120942464",
+                  "ci_run": 48120942464
+                }
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
@@ -8442,9 +8452,14 @@
             "current_tests": [
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
-                "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
-                "status": "CI_PASS_RUN_48120942464",
-                "ci_run": 48120942464
+                "blob": "791cd15f19869508f89c358d60199639faa51f14",
+                "status": "CI_PASS_RUN_48197666653",
+                "ci_run": 48197666653,
+                "previous_evidence": {
+                  "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
+                  "status": "CI_PASS_RUN_48120942464",
+                  "ci_run": 48120942464
+                }
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
@@ -8485,9 +8500,14 @@
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
-                "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
-                "status": "CI_PASS_RUN_48120942464",
-                "ci_run": 48120942464
+                "blob": "791cd15f19869508f89c358d60199639faa51f14",
+                "status": "CI_PASS_RUN_48197666653",
+                "ci_run": 48197666653,
+                "previous_evidence": {
+                  "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
+                  "status": "CI_PASS_RUN_48120942464",
+                  "ci_run": 48120942464
+                }
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
@@ -8934,9 +8954,14 @@
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
-                "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
-                "status": "CI_PASS_RUN_48120942464",
-                "ci_run": 48120942464
+                "blob": "791cd15f19869508f89c358d60199639faa51f14",
+                "status": "CI_PASS_RUN_48197666653",
+                "ci_run": 48197666653,
+                "previous_evidence": {
+                  "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
+                  "status": "CI_PASS_RUN_48120942464",
+                  "ci_run": 48120942464
+                }
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
@@ -8982,9 +9007,14 @@
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
-                "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
-                "status": "CI_PASS_RUN_48120942464",
-                "ci_run": 48120942464
+                "blob": "791cd15f19869508f89c358d60199639faa51f14",
+                "status": "CI_PASS_RUN_48197666653",
+                "ci_run": 48197666653,
+                "previous_evidence": {
+                  "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
+                  "status": "CI_PASS_RUN_48120942464",
+                  "ci_run": 48120942464
+                }
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
@@ -8996,7 +9026,16 @@
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_sha256": "85381da3077f9506ac67120d24931e4fe656b48110abb8cc088238a3609df98c"
+            "raw_log_sha256": "5c14d1cfb2421ca87ddd6e3f8e5f9a50b6be52be82bf216d7fada03529908783",
+            "raw_log_provenance": {
+              "run_id": 48120942464,
+              "artifact_id": 16193978313,
+              "log": "017-372edc1b4370f9b1b304a343b8c7a935e5948e86.log",
+              "report_sha256": "e47a0bb348c58fc927ba5b969b44ad368997e847639eb0cb5822ed3a9ef60eb5",
+              "previous_other_run_sha256": "85381da3077f9506ac67120d24931e4fe656b48110abb8cc088238a3609df98c",
+              "previous_other_run_id": 48122361467,
+              "previous_other_artifact_id": 16195543438
+            }
           },
           {
             "group": "I10",
@@ -9494,6 +9533,22 @@
             }
           ],
           "blocker": "I01-I12 all report STATUS_NOT_PASS; no semantic or host gate was weakened."
+        },
+        "mapping_revalidation": {
+          "basis_pr_head": "57d318b6c55e35fda3a2ca1429e805360a310a57",
+          "basis_merge": "faef16d1cf7e7925ae4c3adbdba1cb168b09b256",
+          "ci_run": 48197666653,
+          "artifact_id": 16232604995,
+          "cjs_report_sha256": "fe4a0d453ad36a4e9a742581424ee5cb450d88bff5a5a9a7af1e8e7880bad9b2",
+          "test": "tests/main-v4-upload-evidence.cjs",
+          "test_blob": "791cd15f19869508f89c358d60199639faa51f14",
+          "test_sha256": "4b324f8ec9f8e62b782c265e57dbe74ecffa89e5d84a2c1847e0b180f3298cf1",
+          "test_exit": 0,
+          "local_node22_subtests_pass": 4,
+          "local_log_sha256": "6dcaf775a5a36a00b48ac643622355a228dd433f5c70bf77912f17f37fdb45cd",
+          "corrected_mapping_rows": 6,
+          "raw_logs_verified": 27,
+          "note": "Run 48120942464 remains the historical full-CI snapshot; the updated upload-evidence test has exact-blob PASS in Run 48197666653, whose overall CJS result is 368/369 because the mapping validator detected stale references. The 27 raw hashes are bound to artifact 16193978313. No semantic, host or visual acceptance inferred."
         }
       }
     },
