@@ -213,6 +213,8 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 
 ### 2026-12-09 V1.11.5 严格验收增量检查点
 
+- **2026-12-09 14:35 后续核查**：PR HEAD `d1a3ed0570d61576813ac5f5ac5e075a960a78c8` 的 Run `48238070340`，CJS 主体及 Python DOM 20/20通过，但 admission-evidence 脚本因读取过期报告字段 `current_ci.cjs.passed/total` 而抛 TypeError；实际报告使用 `cjs_pass/cjs_total/cjs_fail`，同一报告明确 369/369、0失败。属于验收脚本 schema drift，不是生产功能失败。已将读取改为兼容并严格验证两种schema、整数计数、零失败和 passed=total；更新 `tools/main_integration_guard.py` 精确 Blob pin。新测试 Blob `beeebea3af1a8a45f5b594e7aa8c1a7cb997be05`，完整 CI 待新 HEAD 重跑。历史原始回放仍1 RAW_PASS/26 RAW_NONZERO；不得据此宣称27项语义核销或I01–I12通过。
+
 - Skill 权威版本：Software Development Audit Skill V1.11.5，Skill commit `7a8a1ae9707cb837ec445a3f8ddce8431340ecd8`。本轮已按 ANTI-START-01/02/04/05/21/23/24、ANTI-FAIL-01/06/10/13/18、ANTI-DELIVERY-01/08/09/10/11/13 执行增量预检；数据飞轮按 DF-01/02/03/05/06 复用现有活动台账，不新建重复报告。NEW_ANTI_PATTERN=NONE。
 - 基线：PR #102，分支 `fix/v4-host-feedback-20261207`，提交 `404e3622c6c104e4b41657117c973fbab0818f7e`，Tree `9a3a01ef0c9d91744267f5b251bd100a986aadaa`；工作树只读核验，未把历史聊天或旧 HEAD 当当前事实。
 - 最新完整工作流 Run [48122361467](https://github.com/hc1239154642-tech/-/actions/runs/48122361467)：历史回放 Job PASS；CJS 368/369，唯一失败为 `tests/main-v4-admission-evidence.cjs:113` 的原始回放日志 SHA256 字段缺失；Python DOM 20/20；BML 43/43；POST 分页8组；原生 HTTPS 34/34；功能准入 I01–I12 全部 BLOCKED。不得将该次 CI 记为 PASS。

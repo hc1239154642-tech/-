@@ -147,8 +147,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
   const startedAt=Date.now();
   const limit=unlimited?Infinity:boundedPages(maxPages),visited=new Set(),seen=new Map();
   const items=[],pages=[];
-  let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first",initialOrigin="",initialPath="",expectedNext="",dynamicExpected="",emptyDynamicRetries=0;
-  const googleLensEngine=typeof engine?.id==="string"&&/^google-lens(?:-|$)/.test(engine.id);
+  let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first",initialOrigin="",initialPath="",expectedNext="",dynamicExpected="";
   let previousDocument=null,nextDocument=null;
   // Optional strict document fence supplied by the host; never silently
   // rebind a dynamic continuation to a reload of the same URL.
@@ -258,19 +257,14 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
       break;
     }finally{acceptIntermediate=false;}
     if(isStopped()){preservePartial();stoppedReason="USER_STOPPED";break;}
-    // Google Lens virtualizes result cards while the page is still settling.
-    // Retain the historical two-empty-dynamic-sample tolerance, but only after
-    // a verified dynamic advance, with an existing result prefix and room for
-    // another bounded page. Never tolerate an empty first page or other engines.
-    const hasFinalImages=images.some(item=>item&&(item.url||item.originalUrl)&&identity(item));
-    const tolerateEmptyDynamic=!hasFinalImages&&pendingDynamic&&googleLensEngine&&items.length>0&&page<limit&&emptyDynamicRetries<2;
-    if(!hasFinalImages&&!tolerateEmptyDynamic){
+    // An empty final parse is not evidence of a completed result page or
+    // a legitimate end of results. Keep published slices but do not advance
+    // or mint a completed receipt until a nonempty final sample is observed.
+    if(!images.some(item=>item&&(item.url||item.originalUrl)&&identity(item))){
       preservePartial();stoppedReason="RESULT_PARSE_EMPTY";break;
     }
-    if(hasFinalImages)emptyDynamicRetries=0;
-    else emptyDynamicRetries++;
     const undo={length:items.length,previous:new Map()};
-    const finalUpdate=tolerateEmptyDynamic?{added:0,newImages:[],updatedImages:[]}:ingest(images,undo);
+    const finalUpdate=ingest(images,undo);
     const discardFinal=()=>{
       // Retain earlier intermediate slices but remove the unpublished final delta.
       items.length=undo.length;
@@ -286,7 +280,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
     // A click/scroll with no newly identified image is not a completed page.
     // Preserve the last proven prefix; a later manual/resumed read can retry
     // without minting a receipt that cannot be reproduced by dynamic replay.
-    if(pendingDynamic&&!pageAdded&&!tolerateEmptyDynamic){
+    if(pendingDynamic&&!pageAdded){
       if(page<=replayUntil)throw Error("DYNAMIC_REPLAY_EVIDENCE_CHANGED");
       if(onPage&&finalUpdate.updatedImages.length)await onPage({page,parsed:images.length,added:0,total:items.length,
         maxPages:unlimited?null:limit,newImages:[],updatedImages:finalUpdate.updatedImages,mode,
@@ -294,7 +288,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
       stoppedReason="DYNAMIC_RESULTS_UNCONFIRMED";break;
     }
     let replayProof=null;
-    if(bound&&(captureReplayProof||page<=replayUntil)&&(pageAdded>0||tolerateEmptyDynamic)&&mode!=="next-link"){
+    if(bound&&(captureReplayProof||page<=replayUntil)&&pageAdded>0&&mode!=="next-link"){
       const digest=await replayFingerprint(items);
       if(isStopped()){discardFinal();preservePartial();stoppedReason="USER_STOPPED";break;}
       await assertPage();
@@ -305,12 +299,12 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
       if(!replayProof||replayProof.digest!==replay.proofs[page-1].digest)throw Error("DYNAMIC_REPLAY_EVIDENCE_CHANGED");
       if(page===replayUntil)replayVerified=true;
     }
-    pages.push({page,parsed:images.length,added:pageAdded,mode,pageDurationMs,elapsedMs,...(tolerateEmptyDynamic?{emptyDynamicRetry:true}:{})});
+    pages.push({page,parsed:images.length,added:pageAdded,mode,pageDurationMs,elapsedMs});
     if(onPage&&page>=replayUntil)await onPage({page,
       parsed:page<=replayUntil?0:Math.max(finalUpdate.added,images.length-interimParsed),
       added:page<=replayUntil?0:finalUpdate.added,total:items.length,
       maxPages:unlimited?null:limit,newImages:page<=replayUntil?[]:finalUpdate.newImages,updatedImages:page<=replayUntil?[]:finalUpdate.updatedImages,
-      mode,intermediate:false,pageDurationMs,elapsedMs,...(tolerateEmptyDynamic?{emptyDynamicRetry:true}:{}),...(bound?{documentId,pageUrl:url}:{}),...(replayProof?{replayProof}:{}),...(page===replayUntil?{replayed:true}:{})});
+      mode,intermediate:false,pageDurationMs,elapsedMs,...(bound?{documentId,pageUrl:url}:{}),...(replayProof?{replayProof}:{}),...(page===replayUntil?{replayed:true}:{})});
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
     if(page>=limit)break;
     let candidates=[];
