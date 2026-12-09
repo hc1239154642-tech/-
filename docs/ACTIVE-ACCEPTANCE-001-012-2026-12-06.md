@@ -1,5 +1,7 @@
 ## 2026-12-09｜语义覆盖核对与最新精确 CI（最新状态）
 
+- **同批回归增量｜Run 48233961124 / HEAD `7b418797`**：原始回放 Job PASS；CJS 368/369 唯一失败为语义审查依赖表仍 pin 旧 workflow Blob `05ddd730`，实际新 workflow `3cbf4c86`，已更新唯一过期依赖，不改审查结论。新增真实 Chromium bookmark storage 测试的第一阶段已通过：真实 hub sender、background handler、`chrome.storage.local` start/search/collection 三种回执、禁用历史不写入；第二阶段 `chrome.runtime.reload()` 未触发 Playwright serviceworker 事件（30秒超时），改为关闭并重开同一持久 Chromium profile 验证真实持久性，不改变产品代码。新测试脚本更新为关闭/重开浏览器配置目录。原生 IndexedDB 22/22、其余已运行浏览器检查通过；本轮新测试CI待复测，I05不得提前核销。Run 482339 最终准入仍 BLOCKED。
+
 - **准入测试契约修复｜基线 `059747f94ec99bd35330497bd1f858611d21ab7c`**：Run [48226860856](https://github.com/hc1239154642-tech/-/actions/runs/48226860856) CJS 368/369，唯一失败 `tests/main-v4-admission-evidence.cjs:157`，实际 `NOT_INFERRED_FROM_RAW_REPLAY` 与测试硬编码旧值 `NOT_INFERRED` 不一致；27条逐行原始记录仍保持 `NOT_INFERRED`。仅修正聚合状态精确断言并更新 `tools/main_integration_guard.py` 的测试Blob pin；不修改任何历史状态、语义核销数或I01–I12准入状态。新HEAD完整CI待验，正式准入仍独立BLOCKED。
 
 - **精确候选**：PR #102，分支 `fix/v4-host-feedback-20261207`，PR HEAD `ec96235f3cfdc0986eb176a10a2457b0d06f3db6`；本次验证合并候选 `af7c0806d5b03ad8264d53e5c93cc6816da2f6a4` / Tree `63149a517afea36a6c4f82be68ca84ea1868b34d`。最新完整 CI [Run 48208937705](https://github.com/hc1239154642-tech/-/actions/runs/48208937705)：CJS **369/369**、Python DOM **20/20**；27项现行树原始回放仍为 **1 RAW_PASS / 26 RAW_NONZERO**。历史快照27/27 PASS仍只是原始历史基线，不是现行语义核销。

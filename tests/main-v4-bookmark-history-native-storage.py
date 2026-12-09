@@ -8,13 +8,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 
-def wait_worker(context, timeout=30):
-    with context.expect_event('serviceworker', timeout=timeout) as event:
-        pass
-    return event.value
-
-with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
-    context = p.chromium.launch_persistent_context(
+def launch_context(profile, p):
+    return p.chromium.launch_persistent_context(
         profile, channel='chromium', headless=True,
         args=[
             '--disable-extensions-except=' + str(ROOT),
@@ -26,6 +21,17 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
             '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'
         ]
     )
+
+def wait_worker(context, timeout=30):
+    workers = [worker for worker in context.service_workers if worker.url.endswith('/background.js')]
+    if workers:
+        return workers[0]
+    with context.expect_event('serviceworker', timeout=timeout) as event:
+        pass
+    return event.value
+
+with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
+    context = launch_context(profile, p)
     try:
         workers = [worker for worker in context.service_workers if worker.url.endswith('/background.js')]
         if not workers:
@@ -103,14 +109,11 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
         print('PASS native extension start/search/collection receipts; search and collection terminal states remain independent; disabled history performs no write', flush=True)
 
         hub.close()
-        old_worker = worker
-        try:
-            with context.expect_event('serviceworker', timeout=30000) as event:
-                old_worker.evaluate("() => chrome.runtime.reload()")
-            worker = event.value
-        except Exception as error:
-            raise AssertionError('extension reload did not produce a new service worker: ' + str(error))
-        assert worker is not old_worker, 'service worker object was not replaced'
+        context.close()
+        context = launch_context(profile, p)
+        worker = wait_worker(context)
+        origin = worker.url.rsplit('/', 1)[0]
+        worker.evaluate("async () => { await recoveryStartup; }")
         verify = context.new_page()
         verify.goto(origin + '/resource/hub.html')
         verify.wait_for_load_state('domcontentloaded')
@@ -120,7 +123,7 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
         assert persisted and persisted['status'] == 'completed', persisted
         assert persisted['collectionStatus'] == 'collected' and persisted['collectedCount'] == 2, persisted
         assert persisted['bookmarkTargets'][0]['targetRunId'] == final['bookmarkTargets'][0]['targetRunId'], persisted
-        print('PASS native chrome.storage.local bookmark receipts survive extension service-worker reload', flush=True)
+        print('PASS native chrome.storage.local bookmark receipts survive closing and reopening the real Chromium profile', flush=True)
         verify.close()
     finally:
         context.close()
