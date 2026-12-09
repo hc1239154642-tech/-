@@ -811,9 +811,14 @@ async function startAreaCapture() {
 
 async function extractImages() {
   setStatus("正在分析当前网页图片…");
-  const response = await chrome.runtime.sendMessage({ type: "extractPageImages" });
-  if (!response.ok) setStatus(response.error || "提取失败");
-  else setStatus(`已提取 ${response.count} 张图片`);
+  try {
+    const response = await chrome.runtime.sendMessage({ type: "extractPageImages" });
+    if (!response?.ok) setStatus(response?.error || "网页图片提取失败：后台未返回成功回执");
+    else setStatus(`已提取 ${response.count} 张图片`);
+  } catch (error) {
+    console.error("JingSou webpage image extraction failed", error);
+    setStatus("网页图片提取失败：" + String(error?.message || error || "后台消息调用失败"));
+  }
 }
 
 async function gatherAllPages() {
