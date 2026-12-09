@@ -131,10 +131,8 @@ function bindLocalImagePickerEvents() {
   // remains usable even if unrelated popup initialization is delayed or fails.
   dropZone.addEventListener("click",event=>{if(event.target!==fileInput)openPicker();});
   chooseFile.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();openPicker();});
-  fileInput.addEventListener("change",event=>{
-    const input=event.currentTarget;
-    const files=[...(input.files||[])];
-    input.value="";
+  fileInput.addEventListener("change", (event) => {
+    const files=[...event.target.files];event.target.value="";
     if(!files.length){setStatus("未选择图片，当前参考图保持不变");return;}
     void loadFiles(files);
   });

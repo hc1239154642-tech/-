@@ -702,7 +702,7 @@ AUTHORIZED = {
     },
     'popup.js': {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
-        'after': ('100644', '027f68fec806171a60b0aeaf31d91bf85e4a3d14'),
+        'after': ('100644', '9777fc2497b2ce243b3f8a6addf9af343b085c2c'),
         'tests': [
             {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '9d25cfc4e2ba24d00f0f8a7a1203bf46cef01504')},
             {'path': 'tests/main-v4-popup-clipboard-button.cjs', 'blob': ('100644', '8c8c9638936af739e98470af6ee4834a335b1a02')},
