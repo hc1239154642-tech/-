@@ -200,7 +200,7 @@ AUTHORIZED = {
         'before': ('100644', 'dfcc89460f2a0b1b1227bfebe54581561ad17acd'),
         'after': ('100644', '6dda19e58cbfdc0fc20d6953d10da7c83e5e4914'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', 'd09037f93d394da0e444084245280365b6254537'),
+        'test_blob': ('100644', 'd1383ca6be7174f1834fb5c6fc69dc2a7c19bccd'),
     },
     'tests/ad-full-original-regression.py': {
         'before': ('100644', 'a69b70ef42a111d977772934ffa0517ef387dc2b'),
@@ -848,9 +848,9 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', '94e2c17b572ea6ea06181cb2985afe76f0c60a67'),
+        'after': ('100644', '66954ea3ca09d73477060877a61fc29ec5c22537'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', 'd09037f93d394da0e444084245280365b6254537'),
+        'test_blob': ('100644', 'd1383ca6be7174f1834fb5c6fc69dc2a7c19bccd'),
     },
     'visual-v4/manual-handoff.js': {
         'before': ('100644', 'cb986d911161a347663ade8e8b4677f0171382af'),
@@ -1181,7 +1181,7 @@ PINNED_FILES = (
     ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
     ('tools/main_branch_audit.py', '040bde6858f44f5a18e005489ea786da0336e045'),
     ('tests/main-v4-gallery-second-search-session.cjs', '3bc769f6d024883340813fd3a6f4f452c7226450'),
-    ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', '7a811825fd1f40dfb8793c24924fbb4500f2788f'),
+    ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', '72405e5976627ff4a699726846f604e73fb8e72c'),
     ('tests/main-v4-pinterest-exact-input-priority.cjs', '99e04d4fedde5e46148060b0f0b46852355b7535'),
     ('tests/main-v4-export-filename-contract.cjs', '3657e4c6df892a21adc8af476c4ed7c58f56d836'),
     ('tests/main-v4-search-never-auto-download.cjs', '1d40dd237c83e5b55da46c419c2e10eb9d77e466'),

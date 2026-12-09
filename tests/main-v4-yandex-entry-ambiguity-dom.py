@@ -55,7 +55,30 @@ with sync_playwright() as p:
  ok=actual=={'uploaded':True,'phase':'FILE_SET','clicks':0,'changes':1}
  print('PASS' if ok else 'FAIL','KZ exact file handoff without clipboard',actual,flush=True)
  if not ok:failed.append('KZ exact file handoff')
+ # Lenso: reuse the actual adapter and runtime, without any provider traffic.
+ page.route('**/*',lambda route:route.abort())
+ lens_file='<input class="upload-input" type="file" accept="image/*" hidden>'
+ lens_button='<button class="editor-settings__upload-button">新搜索</button>'
+ lens_result='https://lenso.ai/zh/results/abc'
+ lens_cases=[('home hidden input','https://lenso.ai/zh',lens_file,'input-ready',0),('result exact input',lens_result,lens_file+lens_button,'input-ready',0),('result new search',lens_result,lens_button,'button-ready',1),('duplicate inputs',lens_result,lens_file+lens_file+lens_button,'ambiguous',0),('disabled input with button',lens_result,lens_file.replace('hidden','hidden disabled')+lens_button,'unsafe',0),('disabled ancestor',lens_result,'<fieldset disabled>'+lens_file+'</fieldset>'+lens_button,'unsafe',0),('profile ancestor',lens_result,'<div class="profile"><section>'+lens_file+'</section></div>'+lens_button,'unsafe',0),('inert input',lens_result,'<div inert>'+lens_file+'</div>'+lens_button,'unsafe',0),('wrong port','https://lenso.ai:8443/zh',lens_file,'unsupported',0),('localized login','https://lenso.ai/zh/login',lens_file,'login',0),('account surface','https://lenso.ai/account',lens_file,'login',0),('password gate',lens_result,'<input type="password">'+lens_file,'login',0),('hidden password is not a gate',lens_result,'<input type="password" hidden>'+lens_file,'input-ready',0),('inert camera',lens_result,'<div inert>'+lens_button+'</div>','not-found',0)]
+ for name,url,html,status,clicks in lens_cases:
+  page.goto('about:blank');page.set_content(html)
+  page.evaluate('''([url,source])=>{const u=new URL(url),d=new Proxy(document,{get(t,k){if(k==='location')return u;const v=Reflect.get(t,k,t);return typeof v==='function'?v.bind(t):v}});new Function('location','document',source)(u,d)}''',[url,source])
+  actual=page.evaluate('''()=>{let clicks=0;document.addEventListener('click',()=>clicks++);const h=JingSouVisualEntry.scan('lenso');JingSouVisualEntry.open('lenso');return {status:h.status,clicks}}''')
+  ok=actual=={'status':status,'clicks':clicks}
+  print('PASS' if ok else 'FAIL','Lenso',name,actual,flush=True)
+  if not ok:failed.append('Lenso '+name)
+ # Actual upload runtime must preserve the same guards, not only scan results.
+ lens_sources=[(root/f).read_text(encoding='utf-8') if f!='adapters/visual-entry.js' else source for f in ('adapters/upload-rules.js','adapters/upload-confirmation.js','adapters/visual-entry.js','adapters/upload-runtime.js')]
+ for name,url,html,success,code,clicks,changes in [('hidden input','https://lenso.ai/zh',lens_file,True,'',0,1),('new search',lens_result,lens_button,True,'',1,1),('disabled input blocks fallback',lens_result,lens_file.replace('hidden','hidden disabled')+lens_button,False,'UPLOAD_CONTROL_AMBIGUOUS',0,0),('login blocks handoff','https://lenso.ai/zh/login',lens_file,False,'LOGIN_REQUIRED',0,0)]:
+  page.goto('about:blank');page.set_content(html)
+  page.evaluate('''([url,sources,file])=>{const u=new URL(url),d=new Proxy(document,{get(t,k){if(k==='location')return u;const v=Reflect.get(t,k,t);return typeof v==='function'?v.bind(t):v}});for(const s of sources)new Function('location','document',s)(u,d);window.clicks=0;window.changes=0;document.onclick=()=>clicks++;document.onchange=()=>changes++;const b=document.querySelector('button');if(b)b.onclick=()=>{document.querySelectorAll('input[type=file]').forEach(n=>n.remove());document.body.insertAdjacentHTML('beforeend',file)}}''',[url,lens_sources,lens_file])
+  actual=page.evaluate('''async url=>{const c=document.createElement('canvas');c.width=c.height=256;const dataUrl=c.toDataURL();const ok=await JingSouUploadRuntime.start({engineId:'lenso',origin:new URL(url).origin,entryUrl:url,dataUrl});const e=JingSouUploadRuntime.lastEvidence;return {ok,code:e.errorCode,clicks,changes,handoff:e.handoffAttempted,confirmed:e.confirmed}}''',url)
+  ok=actual=={'ok':success,'code':code,'clicks':clicks,'changes':changes,'handoff':success,'confirmed':False}
+  print('PASS' if ok else 'FAIL','Lenso runtime',name,actual,flush=True)
+  if not ok:failed.append('Lenso runtime '+name)
  browser.close()
 assert not failed,failed
 print('TOTAL 12 PASS; offline DOM only, no actual site upload')
 print('KZ ADDITIONAL 8 PASS; intercepted offline DOM only')
+print('LENSO ADDITIONAL 18 PASS; intercepted offline DOM only')

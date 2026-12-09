@@ -259,7 +259,7 @@
      return {status:"ambiguous",metrics};
    }
    if(eligible.length===1)return {status:"input-ready",input:eligible[0],metrics};
-   if(exact.length)return {status:"not-found",metrics};
+   if(exact.length)return {status:type==="lenso"?"unsafe":"not-found",metrics};
    // Preserve the old ordinary 3D66 result panel fallback; never select AI.
    if(type==="3d66"){
      const scoped=raw.filter(n=>n.closest?.(".related-search-upload")&&attr(n,"id")!=="aiNavUploaderInput"&&!cls(n,"ai-upload-input")&&!n.disabled&&!n.hasAttribute?.("capture")&&!NEGATIVE.test(evidence(n)));
@@ -410,10 +410,10 @@
   if(specific)return exactHostInput(specific,root)||scanSpecific(specific,root);
   if(engineId==="lenso"){
     const loc=root.location||globalThis.location;
-    if(!loc||loc.protocol!=="https:"||! /^(?:www\.)?lenso\.ai$/.test(loc.hostname))return {status:"unsupported"};
+    if(!loc||loc.protocol!=="https:"||loc.port||loc.username||loc.password||! /^(?:www\.)?lenso\.ai$/.test(loc.hostname))return {status:"unsupported"};
+    if(/\/(?:login|signin|signup|register|account|captcha)(?:[./]|$)/i.test(loc.pathname)||[...(root.querySelectorAll?.("input[type=password],iframe[src*=captcha i]")||[])].some(present))return {status:"login"};
     const hit=exactHostInput("lenso",root);
-    if(hit.status==="input-ready"&&(hit.input.isConnected===false||hit.input.closest?.("[inert]")))return {status:"not-found",metrics:hit.metrics};
-    if(hit.status==="input-ready"&&hit.input.files?.length)return {status:"busy",metrics:hit.metrics};
+    if(hit.status==="input-ready"&&!safeFileInput(hit.input))return {status:hit.input.files?.length?"busy":"unsafe",metrics:hit.metrics};
     if(hit.status!=="not-found")return hit;
     if(!/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?results\/[a-z0-9_-]+\/?$/i.test(loc.pathname))return hit;
     const buttons=[...(root.querySelectorAll?.(SITE_ENTRY.lenso)||[])].filter(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden='true']"));
