@@ -9,7 +9,8 @@
       "currentTests": [
         "tests/g-action-chain.cjs",
         "tests/m-action-archive.cjs",
-        "tests/m150-unified-action-session.cjs"
+        "tests/m150-unified-action-session.cjs",
+        "tests/main-v4-historical-action-identity.cjs"
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
@@ -23,38 +24,40 @@
       "currentTestBlobs": {
         "tests/g-action-chain.cjs": "c451736ed6165416d339bff2ad79edfee328dfce",
         "tests/m-action-archive.cjs": "c9f6b423033cf1949ae9c454eeb73c071742f1db",
-        "tests/m150-unified-action-session.cjs": "c3ae788a385c8f8c2fb3e558c9da192b5e7fd901"
+        "tests/m150-unified-action-session.cjs": "c3ae788a385c8f8c2fb3e558c9da192b5e7fd901",
+        "tests/main-v4-historical-action-identity.cjs": "87a2ac9f715046f2974e53a24c8abb7eb1441c42"
       },
-      "rawReplayFailureClass": "SESSION_ID_FIXTURE_FORMAT_DIFFERENCE",
-      "rawReplayFailureDetail": "node:assert:885",
+      "rawReplayFailureClass": "TEST_MOCK_UUID_FORMAT_AND_EVENT_ID_SERIALIZATION",
+      "rawReplayFailureDetail": "AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^session:[a-f0-9-]{36}$/i. Input:",
       "semanticCoverageMap": {
         "historicalCapability": "会话、文档与序号绑定的行为录制事件及归档",
         "rawReplayStatus": "RAW_NONZERO",
-        "rawFailureClass": "SESSION_ID_FIXTURE_FORMAT_DIFFERENCE",
-        "rawFailureDetail": "node:assert:885",
+        "rawFailureClass": "TEST_MOCK_UUID_FORMAT_AND_EVENT_ID_SERIALIZATION",
+        "rawFailureDetail": "AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^session:[a-f0-9-]{36}$/i. Input:",
         "currentBehaviorCovered": [
-          "单页与同站多文档使用同一版本化事件模型",
-          "事件严格绑定tab/frame/document/session/token/sequence",
-          "拒绝跨站续接、重复/乱序事件及无效文档",
-          "事件不保存输入值、文件名或任意敏感payload",
+          "生产UI以crypto.randomUUID()创建sessionId",
+          "actionEventId使用sessionId:documentAlias:sequence绑定事件身份",
+          "拒绝错误tab/frame/document/token及重复/乱序事件",
+          "不持久化原始documentId和临时token，不保存敏感输入",
           "归档恢复只恢复证据，不恢复实时执行权限"
         ],
         "currentTests": [
           "tests/g-action-chain.cjs",
           "tests/m-action-archive.cjs",
-          "tests/m150-unified-action-session.cjs"
+          "tests/m150-unified-action-session.cjs",
+          "tests/main-v4-historical-action-identity.cjs"
         ],
-        "equivalenceRationale": "旧脚本唯一失败断言要求 session:<UUID> 的内部字符串格式；当前测试夹具使用 session-0-7 作为不透明测试令牌。现行契约验证唯一会话/文档身份、序号与权限边界，不把UUID前缀作为用户可见行为。",
+        "equivalenceRationale": "旧历史脚本调用createActionChain时未传sessionId，旧mock返回session-0-7，并要求session:<UUID>及event:JSON格式；正式UI传入crypto.randomUUID()。现行main-v4-historical-action-identity用显式UUID验证sessionId和sessionId:document-1:1事件身份，并验证文档别名、隐私字段、篡改拒绝和八步推断保留身份。内部eventId序列化有变化，但身份元组及权限语义保持。",
         "limitations": [
-          "旧ID格式断言不作为用户可见契约；需以实际会话隔离和权限行为为准。"
+          "旧mock生成的非UUID字符串不代表生产UI；旧event:JSON序列化不是对外协议。"
         ],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧脚本唯一失败断言要求 session:<UUID> 的内部字符串格式；当前测试夹具使用 session-0-7 作为不透明测试令牌。现行契约验证唯一会话/文档身份、序号与权限边界，不把UUID前缀作为用户可见行为。",
+      "currentCoverageRationale": "旧历史脚本调用createActionChain时未传sessionId，旧mock返回session-0-7，并要求session:<UUID>及event:JSON格式；正式UI传入crypto.randomUUID()。现行main-v4-historical-action-identity用显式UUID验证sessionId和sessionId:document-1:1事件身份，并验证文档别名、隐私字段、篡改拒绝和八步推断保留身份。内部eventId序列化有变化，但身份元组及权限语义保持。",
       "coverageLimitations": [
-        "旧ID格式断言不作为用户可见契约；需以实际会话隔离和权限行为为准。"
+        "旧mock生成的非UUID字符串不代表生产UI；旧event:JSON序列化不是对外协议。"
       ]
     },
     {
@@ -92,13 +95,13 @@
         "currentTests": [
           "tests/m148-executor-rule-receipt-readback.cjs"
         ],
-        "equivalenceRationale": "旧回放触发 LEARNED_UPLOAD_RULE_STALE_SNAPSHOT；当前实现将陈旧快照作为安全拒绝条件，现行专项12项回归通过。",
+        "equivalenceRationale": "旧回放触发LEARNED_UPLOAD_RULE_STALE_SNAPSHOT；现行契约将陈旧快照作为安全拒绝条件，专项12项回归通过。",
         "limitations": [],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧回放触发 LEARNED_UPLOAD_RULE_STALE_SNAPSHOT；当前实现将陈旧快照作为安全拒绝条件，现行专项12项回归通过。",
+      "currentCoverageRationale": "旧回放触发LEARNED_UPLOAD_RULE_STALE_SNAPSHOT；现行契约将陈旧快照作为安全拒绝条件，专项12项回归通过。",
       "coverageLimitations": []
     },
     {
@@ -140,13 +143,13 @@
           "tests/m148-photo-evidence-sync.cjs",
           "tests/main-v4-photo-legacy-fence.cjs"
         ],
-        "equivalenceRationale": "旧脚本读取已退役的gallery proof字段而得到undefined；现行照片证据模型将字节证明存入统一证据台账，并由19项照片同步与10项旧证据围栏回归覆盖。",
+        "equivalenceRationale": "旧脚本读取已退役gallery proof字段；现行照片证据模型将字节证明存入统一台账，并由19项同步与10项旧证据围栏回归覆盖。",
         "limitations": [],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧脚本读取已退役的gallery proof字段而得到undefined；现行照片证据模型将字节证明存入统一证据台账，并由19项照片同步与10项旧证据围栏回归覆盖。",
+      "currentCoverageRationale": "旧脚本读取已退役gallery proof字段；现行照片证据模型将字节证明存入统一台账，并由19项同步与10项旧证据围栏回归覆盖。",
       "coverageLimitations": []
     },
     {
@@ -173,7 +176,7 @@
       "rawReplayFailureClass": "LEGACY_IDENTITY_API_REPLACED",
       "rawReplayFailureDetail": "TypeError: I.createIdentitySet is not a function",
       "semanticCoverageMap": {
-        "historicalCapability": "任务、引擎运行、图库、图库项、资源字节、照片证据、书签目标及行为事件的统一身份",
+        "historicalCapability": "任务、引擎运行、图库、资源字节、照片证据、书签目标及行为事件统一身份",
         "rawReplayStatus": "RAW_NONZERO",
         "rawFailureClass": "LEGACY_IDENTITY_API_REPLACED",
         "rawFailureDetail": "TypeError: I.createIdentitySet is not a function",
@@ -182,19 +185,19 @@
           "书签目标运行与actionEvent身份包含任务/文档/序号",
           "拒绝空值、错误类型、空白、换行、未知文档及非法摘要",
           "身份模块在正式UI/后台入口之前加载",
-          "旧身份迁移保持只读、冲突不自动选边"
+          "旧身份迁移只读，冲突不自动选边"
         ],
         "currentTests": [
           "tests/m150-identity-contract.cjs",
           "tests/main-v4-m151-identity-compat.cjs"
         ],
-        "equivalenceRationale": "旧脚本调用已退役的createIdentitySet；当前identity.js提供细粒度身份函数，并由严格身份契约与M151兼容/迁移回归验证。",
+        "equivalenceRationale": "旧脚本调用已退役createIdentitySet；当前identity.js提供细粒度身份函数，由严格身份契约与M151兼容/迁移回归验证。",
         "limitations": [],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧脚本调用已退役的createIdentitySet；当前identity.js提供细粒度身份函数，并由严格身份契约与M151兼容/迁移回归验证。",
+      "currentCoverageRationale": "旧脚本调用已退役createIdentitySet；当前identity.js提供细粒度身份函数，由严格身份契约与M151兼容/迁移回归验证。",
       "coverageLimitations": []
     },
     {
@@ -263,7 +266,7 @@
       "rawReplayFailureClass": "RAW_PASS",
       "rawReplayFailureDetail": null,
       "semanticCoverageMap": {
-        "historicalCapability": "Yandex TR/KZ 图片搜索入口、上传控件、上下文恢复与图库交接",
+        "historicalCapability": "Yandex TR/KZ图片搜索入口、上传控件、上下文恢复与图库交接",
         "rawReplayStatus": "RAW_PASS",
         "rawFailureClass": "RAW_PASS",
         "rawFailureDetail": null,
@@ -271,7 +274,7 @@
           "TR/KZ地区入口和专用识图页定位",
           "隐藏input.CbirCore-FileInput与可见上传控件选择",
           "上传会话、页面上下文、结果状态及图库证据交接",
-          "地区恢复不误用其他地区的页面身份"
+          "地区恢复不误用其他地区页面身份"
         ],
         "currentTests": [
           "tests/m148-yandex-tr-recovery-gallery-contract.cjs"
@@ -368,13 +371,13 @@
           "tests/m148-photo-evidence-sync.cjs",
           "tests/main-v4-m151-identity-compat.cjs"
         ],
-        "equivalenceRationale": "旧Blob仍按旧photoEvidenceRecord接口回放失败；现行19项照片同步回归及M151身份兼容回归验证替代证据模型。",
+        "equivalenceRationale": "旧Blob按旧photoEvidenceRecord接口回放失败；现行19项照片同步回归及M151身份兼容回归验证替代证据模型。",
         "limitations": [],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧Blob仍按旧photoEvidenceRecord接口回放失败；现行19项照片同步回归及M151身份兼容回归验证替代证据模型。",
+      "currentCoverageRationale": "旧Blob按旧photoEvidenceRecord接口回放失败；现行19项照片同步回归及M151身份兼容回归验证替代证据模型。",
       "coverageLimitations": []
     },
     {
@@ -401,12 +404,12 @@
         "tests/main-v4-bookmark-dispatch-current-joint.cjs": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b"
       },
       "rawReplayFailureClass": "RETIRED_DUPLICATE_DISPATCH_MODULE",
-      "rawReplayFailureDetail": "node:internal/modules/cjs/loader:1568",
+      "rawReplayFailureDetail": "Error: Cannot find module '../resource/search-dispatch.js'",
       "semanticCoverageMap": {
         "historicalCapability": "书签搜索计划、唯一调度器、串行队列与逐站执行回执",
         "rawReplayStatus": "RAW_NONZERO",
         "rawFailureClass": "RETIRED_DUPLICATE_DISPATCH_MODULE",
-        "rawFailureDetail": "node:internal/modules/cjs/loader:1568",
+        "rawFailureDetail": "Error: Cannot find module '../resource/search-dispatch.js'",
         "currentBehaviorCovered": [
           "正式执行统一走resource/bookmark-dispatch.js，不恢复第二套search-dispatch.js",
           "计划绑定任务、请求、站点targetRunId及选择签名",
@@ -434,7 +437,8 @@
       "historicalBlob": "425f36853cfaf22042c6640852dbd5ee1cdfbb05",
       "currentTests": [
         "tests/m150-unified-action-session.cjs",
-        "tests/g-action-chain.cjs"
+        "tests/g-action-chain.cjs",
+        "tests/main-v4-historical-action-identity.cjs"
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
@@ -447,7 +451,8 @@
       "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
       "currentTestBlobs": {
         "tests/m150-unified-action-session.cjs": "c3ae788a385c8f8c2fb3e558c9da192b5e7fd901",
-        "tests/g-action-chain.cjs": "c451736ed6165416d339bff2ad79edfee328dfce"
+        "tests/g-action-chain.cjs": "c451736ed6165416d339bff2ad79edfee328dfce",
+        "tests/main-v4-historical-action-identity.cjs": "87a2ac9f715046f2974e53a24c8abb7eb1441c42"
       },
       "rawReplayFailureClass": "RAW_PASS",
       "rawReplayFailureDetail": null,
@@ -464,15 +469,16 @@
         ],
         "currentTests": [
           "tests/m150-unified-action-session.cjs",
-          "tests/g-action-chain.cjs"
+          "tests/g-action-chain.cjs",
+          "tests/main-v4-historical-action-identity.cjs"
         ],
-        "equivalenceRationale": "历史原样回放通过；当前统一会话与行为链测试继续覆盖。",
+        "equivalenceRationale": "历史原样回放通过；当前统一会话、行为链和UUID身份回归继续覆盖。",
         "limitations": [],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "历史原样回放通过；当前统一会话与行为链测试继续覆盖。",
+      "currentCoverageRationale": "历史原样回放通过；当前统一会话、行为链和UUID身份回归继续覆盖。",
       "coverageLimitations": []
     },
     {
@@ -482,7 +488,8 @@
       "currentTests": [
         "tests/g-action-chain.cjs",
         "tests/m-action-archive.cjs",
-        "tests/m150-unified-action-session.cjs"
+        "tests/m150-unified-action-session.cjs",
+        "tests/main-v4-historical-action-identity.cjs"
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
@@ -496,38 +503,40 @@
       "currentTestBlobs": {
         "tests/g-action-chain.cjs": "c451736ed6165416d339bff2ad79edfee328dfce",
         "tests/m-action-archive.cjs": "c9f6b423033cf1949ae9c454eeb73c071742f1db",
-        "tests/m150-unified-action-session.cjs": "c3ae788a385c8f8c2fb3e558c9da192b5e7fd901"
+        "tests/m150-unified-action-session.cjs": "c3ae788a385c8f8c2fb3e558c9da192b5e7fd901",
+        "tests/main-v4-historical-action-identity.cjs": "87a2ac9f715046f2974e53a24c8abb7eb1441c42"
       },
-      "rawReplayFailureClass": "SESSION_ID_FIXTURE_FORMAT_DIFFERENCE",
-      "rawReplayFailureDetail": "node:assert:885",
+      "rawReplayFailureClass": "TEST_MOCK_UUID_FORMAT_AND_EVENT_ID_SERIALIZATION",
+      "rawReplayFailureDetail": "AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^session:[a-f0-9-]{36}$/i. Input:",
       "semanticCoverageMap": {
         "historicalCapability": "会话、文档与序号绑定的行为录制事件及归档",
         "rawReplayStatus": "RAW_NONZERO",
-        "rawFailureClass": "SESSION_ID_FIXTURE_FORMAT_DIFFERENCE",
-        "rawFailureDetail": "node:assert:885",
+        "rawFailureClass": "TEST_MOCK_UUID_FORMAT_AND_EVENT_ID_SERIALIZATION",
+        "rawFailureDetail": "AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^session:[a-f0-9-]{36}$/i. Input:",
         "currentBehaviorCovered": [
-          "单页与同站多文档使用同一版本化事件模型",
-          "事件严格绑定tab/frame/document/session/token/sequence",
-          "拒绝跨站续接、重复/乱序事件及无效文档",
-          "事件不保存输入值、文件名或任意敏感payload",
+          "生产UI以crypto.randomUUID()创建sessionId",
+          "actionEventId使用sessionId:documentAlias:sequence绑定事件身份",
+          "拒绝错误tab/frame/document/token及重复/乱序事件",
+          "不持久化原始documentId和临时token，不保存敏感输入",
           "归档恢复只恢复证据，不恢复实时执行权限"
         ],
         "currentTests": [
           "tests/g-action-chain.cjs",
           "tests/m-action-archive.cjs",
-          "tests/m150-unified-action-session.cjs"
+          "tests/m150-unified-action-session.cjs",
+          "tests/main-v4-historical-action-identity.cjs"
         ],
-        "equivalenceRationale": "旧脚本唯一失败断言要求 session:<UUID> 的内部字符串格式；当前测试夹具使用 session-0-7 作为不透明测试令牌。现行契约验证唯一会话/文档身份、序号与权限边界，不把UUID前缀作为用户可见行为。",
+        "equivalenceRationale": "旧历史脚本调用createActionChain时未传sessionId，旧mock返回session-0-7，并要求session:<UUID>及event:JSON格式；正式UI传入crypto.randomUUID()。现行main-v4-historical-action-identity用显式UUID验证sessionId和sessionId:document-1:1事件身份，并验证文档别名、隐私字段、篡改拒绝和八步推断保留身份。内部eventId序列化有变化，但身份元组及权限语义保持。",
         "limitations": [
-          "旧ID格式断言不作为用户可见契约；需以实际会话隔离和权限行为为准。"
+          "旧mock生成的非UUID字符串不代表生产UI；旧event:JSON序列化不是对外协议。"
         ],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧脚本唯一失败断言要求 session:<UUID> 的内部字符串格式；当前测试夹具使用 session-0-7 作为不透明测试令牌。现行契约验证唯一会话/文档身份、序号与权限边界，不把UUID前缀作为用户可见行为。",
+      "currentCoverageRationale": "旧历史脚本调用createActionChain时未传sessionId，旧mock返回session-0-7，并要求session:<UUID>及event:JSON格式；正式UI传入crypto.randomUUID()。现行main-v4-historical-action-identity用显式UUID验证sessionId和sessionId:document-1:1事件身份，并验证文档别名、隐私字段、篡改拒绝和八步推断保留身份。内部eventId序列化有变化，但身份元组及权限语义保持。",
       "coverageLimitations": [
-        "旧ID格式断言不作为用户可见契约；需以实际会话隔离和权限行为为准。"
+        "旧mock生成的非UUID字符串不代表生产UI；旧event:JSON序列化不是对外协议。"
       ]
     },
     {
@@ -569,13 +578,13 @@
           "tests/m148-photo-evidence-sync.cjs",
           "tests/main-v4-m151-identity-compat.cjs"
         ],
-        "equivalenceRationale": "旧Blob仍按旧photoEvidenceRecord接口回放失败；现行19项照片同步回归及M151身份兼容回归验证替代证据模型。",
+        "equivalenceRationale": "旧Blob按旧photoEvidenceRecord接口回放失败；现行19项照片同步回归及M151身份兼容回归验证替代证据模型。",
         "limitations": [],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧Blob仍按旧photoEvidenceRecord接口回放失败；现行19项照片同步回归及M151身份兼容回归验证替代证据模型。",
+      "currentCoverageRationale": "旧Blob按旧photoEvidenceRecord接口回放失败；现行19项照片同步回归及M151身份兼容回归验证替代证据模型。",
       "coverageLimitations": []
     },
     {
@@ -602,12 +611,12 @@
         "tests/main-v4-bookmark-dispatch-current-joint.cjs": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b"
       },
       "rawReplayFailureClass": "RETIRED_DUPLICATE_DISPATCH_MODULE",
-      "rawReplayFailureDetail": "node:internal/modules/cjs/loader:1568",
+      "rawReplayFailureDetail": "Error: Cannot find module '../resource/search-dispatch.js'",
       "semanticCoverageMap": {
         "historicalCapability": "书签搜索计划、唯一调度器、串行队列与逐站执行回执",
         "rawReplayStatus": "RAW_NONZERO",
         "rawFailureClass": "RETIRED_DUPLICATE_DISPATCH_MODULE",
-        "rawFailureDetail": "node:internal/modules/cjs/loader:1568",
+        "rawFailureDetail": "Error: Cannot find module '../resource/search-dispatch.js'",
         "currentBehaviorCovered": [
           "正式执行统一走resource/bookmark-dispatch.js，不恢复第二套search-dispatch.js",
           "计划绑定任务、请求、站点targetRunId及选择签名",
@@ -653,12 +662,12 @@
         "tests/main-v4-product-recording-pause.cjs": "816e3fa42a8e5087befdbf4b809cc56fd38fa234"
       },
       "rawReplayFailureClass": "RECORDER_LIFECYCLE_API_EVOLUTION",
-      "rawReplayFailureDetail": "M151 action recorder lifecycle tests registered",
+      "rawReplayFailureDetail": "✖ same-site multi-document checkpoint advances by revision and restores evidence without live authority (2.334927ms)",
       "semanticCoverageMap": {
         "historicalCapability": "SPA路由、多文档录制、检查点、暂停/恢复和归档生命周期",
         "rawReplayStatus": "RAW_NONZERO",
         "rawFailureClass": "RECORDER_LIFECYCLE_API_EVOLUTION",
-        "rawFailureDetail": "M151 action recorder lifecycle tests registered",
+        "rawFailureDetail": "✖ same-site multi-document checkpoint advances by revision and restores evidence without live authority (2.334927ms)",
         "currentBehaviorCovered": [
           "SPA路由以无地址敏感信息事件记录",
           "同站多文档分段保留并拒绝跨源续接",
@@ -704,12 +713,12 @@
         "tests/main-v4-input-batch-joint.cjs": "2af8a66fa80902ed09b5a49fe4dead4d7892d2e1"
       },
       "rawReplayFailureClass": "BATCH_RECOVERY_HELPERS_RELOCATED",
-      "rawReplayFailureDetail": "node:internal/assert/utils:77",
+      "rawReplayFailureDetail": "AssertionError [ERR_ASSERTION]: batch recovery and history helpers must remain in background worker",
       "semanticCoverageMap": {
         "historicalCapability": "批量图片任务恢复、租约、历史状态继承和部分结果",
         "rawReplayStatus": "RAW_NONZERO",
         "rawFailureClass": "BATCH_RECOVERY_HELPERS_RELOCATED",
-        "rawFailureDetail": "node:internal/assert/utils:77",
+        "rawFailureDetail": "AssertionError [ERR_ASSERTION]: batch recovery and history helpers must remain in background worker",
         "currentBehaviorCovered": [
           "后台worker统一负责批次恢复与历史回执",
           "过期worker/租约失效时不重复执行",
@@ -722,13 +731,13 @@
           "tests/m150-photo-batch-recovery.cjs",
           "tests/main-v4-input-batch-joint.cjs"
         ],
-        "equivalenceRationale": "旧脚本要求辅助函数继续位于background.js；当前实现按模块边界拆分，1项继承契约、8项批次恢复和17项输入批次联动回归覆盖行为。",
+        "equivalenceRationale": "旧脚本要求辅助函数继续位于background.js；当前按模块边界拆分，1项继承契约、8项批次恢复和17项输入批次联动回归覆盖行为。",
         "limitations": [],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧脚本要求辅助函数继续位于background.js；当前实现按模块边界拆分，1项继承契约、8项批次恢复和17项输入批次联动回归覆盖行为。",
+      "currentCoverageRationale": "旧脚本要求辅助函数继续位于background.js；当前按模块边界拆分，1项继承契约、8项批次恢复和17项输入批次联动回归覆盖行为。",
       "coverageLimitations": []
     },
     {
@@ -753,12 +762,12 @@
         "tests/main-v4-bookmark-dispatch-current-joint.cjs": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b"
       },
       "rawReplayFailureClass": "BOOKMARK_GALLERY_BRIDGE_RELOCATED",
-      "rawReplayFailureDetail": "node:internal/modules/cjs/loader:1568",
+      "rawReplayFailureDetail": "Error: Cannot find module '../resource/bookmark-gallery-bridge.js'",
       "semanticCoverageMap": {
         "historicalCapability": "书签搜索结果与图库/历史资源之间的身份交接",
         "rawReplayStatus": "RAW_NONZERO",
         "rawFailureClass": "BOOKMARK_GALLERY_BRIDGE_RELOCATED",
-        "rawFailureDetail": "node:internal/modules/cjs/loader:1568",
+        "rawFailureDetail": "Error: Cannot find module '../resource/bookmark-gallery-bridge.js'",
         "currentBehaviorCovered": [
           "首次创建图库保留任务/来源身份和未验证预览状态",
           "重开/重试不覆盖旧图库或其他来源证据",
@@ -769,13 +778,13 @@
           "tests/main-v4-bookmark-gallery-bridge.cjs",
           "tests/main-v4-bookmark-dispatch-current-joint.cjs"
         ],
-        "equivalenceRationale": "旧脚本要求独立bookmark-gallery-bridge.js；现行公共dispatcher和图库桥接测试覆盖18项UI/交接场景及跨模块联动。",
+        "equivalenceRationale": "旧脚本要求独立bookmark-gallery-bridge.js；现行公共dispatcher和图库桥接测试覆盖18项交接场景及跨模块联动。",
         "limitations": [],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧脚本要求独立bookmark-gallery-bridge.js；现行公共dispatcher和图库桥接测试覆盖18项UI/交接场景及跨模块联动。",
+      "currentCoverageRationale": "旧脚本要求独立bookmark-gallery-bridge.js；现行公共dispatcher和图库桥接测试覆盖18项交接场景及跨模块联动。",
       "coverageLimitations": []
     },
     {
@@ -804,12 +813,12 @@
         "tests/main-v4-bookmark-gallery-bridge.cjs": "fe8e640dc765247d355c4ebfb4116d78ab24144b"
       },
       "rawReplayFailureClass": "FINALIZER_REPLACED_BY_SPLIT_TERMINAL_RECEIPTS",
-      "rawReplayFailureDetail": "node:internal/assert/utils:77",
+      "rawReplayFailureDetail": "AssertionError [ERR_ASSERTION]: bookmark gallery/history finalizer must remain extractable",
       "semanticCoverageMap": {
         "historicalCapability": "书签搜索任务终态、集合保存、历史读回和跨模块回执",
         "rawReplayStatus": "RAW_NONZERO",
         "rawFailureClass": "FINALIZER_REPLACED_BY_SPLIT_TERMINAL_RECEIPTS",
-        "rawFailureDetail": "node:internal/assert/utils:77",
+        "rawFailureDetail": "AssertionError [ERR_ASSERTION]: bookmark gallery/history finalizer must remain extractable",
         "currentBehaviorCovered": [
           "搜索完成回执与集合保存回执分离",
           "历史开始/结束状态和readback确认",
@@ -860,12 +869,12 @@
         "tests/main-v4-bookmark-dispatch-current-joint.cjs": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b"
       },
       "rawReplayFailureClass": "BOOKMARK_SEARCH_HISTORY_API_EVOLUTION",
-      "rawReplayFailureDetail": "M151 bookmark search history receipt tests registered",
+      "rawReplayFailureDetail": "✖ bookmark search start receipt records only selected site IDs and query (2.068206ms)",
       "semanticCoverageMap": {
         "historicalCapability": "书签搜索历史开始/完成回执、站点目标身份和持久化读回",
         "rawReplayStatus": "RAW_NONZERO",
         "rawFailureClass": "BOOKMARK_SEARCH_HISTORY_API_EVOLUTION",
-        "rawFailureDetail": "M151 bookmark search history receipt tests registered",
+        "rawFailureDetail": "✖ bookmark search start receipt records only selected site IDs and query (2.068206ms)",
         "currentBehaviorCovered": [
           "开始回执仅写入选中站点与查询",
           "完成回执按任务和targetRunId更新既有记录",
@@ -878,13 +887,13 @@
           "tests/m153-bookmark-history-admission.cjs",
           "tests/main-v4-bookmark-dispatch-current-joint.cjs"
         ],
-        "equivalenceRationale": "旧脚本使用的历史helper契约已演进；当前后台真实生产函数在Node VM存储夹具下验证开始、完成、并发、禁用、冲突和读回围栏。",
+        "equivalenceRationale": "旧历史helper契约已演进；当前后台生产函数在Node VM存储夹具下验证开始、完成、并发、禁用、冲突和读回围栏。",
         "limitations": [],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧脚本使用的历史helper契约已演进；当前后台真实生产函数在Node VM存储夹具下验证开始、完成、并发、禁用、冲突和读回围栏。",
+      "currentCoverageRationale": "旧历史helper契约已演进；当前后台生产函数在Node VM存储夹具下验证开始、完成、并发、禁用、冲突和读回围栏。",
       "coverageLimitations": []
     },
     {
@@ -909,16 +918,16 @@
         "tests/main-v4-bookmark-dispatch-current-joint.cjs": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b"
       },
       "rawReplayFailureClass": "SEARCH_DISPATCH_MODULE_REPLACED",
-      "rawReplayFailureDetail": "node:fs:483",
+      "rawReplayFailureDetail": "Error: ENOENT: no such file or directory, open '/workspace/scratch/11ae7014c20a/history-review/resource/search-dispatch.js'",
       "semanticCoverageMap": {
         "historicalCapability": "搜索→历史→验证样本→资源目录→集合回执→outbox完整交接",
         "rawReplayStatus": "RAW_NONZERO",
         "rawFailureClass": "SEARCH_DISPATCH_MODULE_REPLACED",
-        "rawFailureDetail": "node:fs:483",
+        "rawFailureDetail": "Error: ENOENT: no such file or directory, open '/workspace/scratch/11ae7014c20a/history-review/resource/search-dispatch.js'",
         "currentBehaviorCovered": [
           "统一dispatcher执行且保留任务/站点/结果身份",
           "验证样本后才允许正式集合交接",
-          "错误URL、重复图片、外部任务、缺失历史回执 fail closed",
+          "错误URL、重复图片、外部任务、缺失历史回执fail closed",
           "部分成功保留有效站点，不伪报全量完成",
           "集合保存与outbox分别读回确认"
         ],
@@ -926,13 +935,13 @@
           "tests/m153-cross-module-acceptance.cjs",
           "tests/main-v4-bookmark-dispatch-current-joint.cjs"
         ],
-        "equivalenceRationale": "旧脚本直接读取已退役的resource/search-dispatch.js；当前跨模块验收与dispatcher联动测试覆盖统一执行链。",
+        "equivalenceRationale": "旧脚本直接读取已退役resource/search-dispatch.js；当前跨模块验收与dispatcher联动测试覆盖统一执行链。",
         "limitations": [],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧脚本直接读取已退役的resource/search-dispatch.js；当前跨模块验收与dispatcher联动测试覆盖统一执行链。",
+      "currentCoverageRationale": "旧脚本直接读取已退役resource/search-dispatch.js；当前跨模块验收与dispatcher联动测试覆盖统一执行链。",
       "coverageLimitations": []
     },
     {
@@ -957,12 +966,12 @@
         "tests/m150-bookmark-site-filter.cjs": "5c065d7101e99be0dc0fb1cbcbc1e80ef83d115c"
       },
       "rawReplayFailureClass": "SEARCH_DISPATCH_MODULE_REPLACED",
-      "rawReplayFailureDetail": "node:internal/modules/cjs/loader:1568",
+      "rawReplayFailureDetail": "Error: Cannot find module '../resource/search-dispatch.js'",
       "semanticCoverageMap": {
         "historicalCapability": "大规模书签树筛选、隐藏选择保留和批量关键词计划",
         "rawReplayStatus": "RAW_NONZERO",
         "rawFailureClass": "SEARCH_DISPATCH_MODULE_REPLACED",
-        "rawFailureDetail": "node:internal/modules/cjs/loader:1568",
+        "rawFailureDetail": "Error: Cannot find module '../resource/search-dispatch.js'",
         "currentBehaviorCovered": [
           "树节点/书签目标身份保持稳定",
           "按标题、域名、文件夹筛选而不丢失隐藏选择",
@@ -974,13 +983,13 @@
           "tests/m160-bookmark-tree-selection.cjs",
           "tests/m150-bookmark-site-filter.cjs"
         ],
-        "equivalenceRationale": "旧脚本依赖已退役的search-dispatch.js；当前树选择与站点筛选测试验证选择/计划层，正式执行由唯一dispatcher承接。",
+        "equivalenceRationale": "旧脚本依赖已退役search-dispatch.js；当前树选择与站点筛选测试验证选择/计划层，正式执行由唯一dispatcher承接。",
         "limitations": [],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧脚本依赖已退役的search-dispatch.js；当前树选择与站点筛选测试验证选择/计划层，正式执行由唯一dispatcher承接。",
+      "currentCoverageRationale": "旧脚本依赖已退役search-dispatch.js；当前树选择与站点筛选测试验证选择/计划层，正式执行由唯一dispatcher承接。",
       "coverageLimitations": []
     },
     {
@@ -1005,12 +1014,12 @@
         "tests/m150-identity-contract.cjs": "943f97a3d0b849ad47a5e283d38633644c0beddf"
       },
       "rawReplayFailureClass": "IDENTITY_MIGRATION_SCHEMA_EVOLUTION",
-      "rawReplayFailureDetail": "M151 identity migration tests registered",
+      "rawReplayFailureDetail": "✖ legacy mapping is namespaced and fingerprints source without persisting the source record (1.431176ms)",
       "semanticCoverageMap": {
         "historicalCapability": "旧身份只读迁移、来源指纹、别名映射与冲突隔离",
         "rawReplayStatus": "RAW_NONZERO",
         "rawFailureClass": "IDENTITY_MIGRATION_SCHEMA_EVOLUTION",
-        "rawFailureDetail": "M151 identity migration tests registered",
+        "rawFailureDetail": "✖ legacy mapping is namespaced and fingerprints source without persisting the source record (1.431176ms)",
         "currentBehaviorCovered": [
           "旧来源只读读取并生成待审映射，不继承旧授权/许可/审核结论",
           "重复旧键标记歧义，不自动选边",
@@ -1022,7 +1031,7 @@
           "tests/main-v4-m151-identity-compat.cjs",
           "tests/m150-identity-contract.cjs"
         ],
-        "equivalenceRationale": "旧迁移API已由统一identity.js与M151兼容层替代；当前6组迁移兼容回归与严格身份契约覆盖正负例。",
+        "equivalenceRationale": "旧迁移API由统一identity.js与M151兼容层替代；当前6组迁移兼容回归与严格身份契约覆盖正负例。",
         "limitations": [
           "真实Chrome旧用户配置升级/回滚仍未实机验收。"
         ],
@@ -1030,7 +1039,7 @@
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧迁移API已由统一identity.js与M151兼容层替代；当前6组迁移兼容回归与严格身份契约覆盖正负例。",
+      "currentCoverageRationale": "旧迁移API由统一identity.js与M151兼容层替代；当前6组迁移兼容回归与严格身份契约覆盖正负例。",
       "coverageLimitations": [
         "真实Chrome旧用户配置升级/回滚仍未实机验收。"
       ]
@@ -1059,12 +1068,12 @@
         "tests/main-v4-photo-legacy-fence.cjs": "a2eed3927b64caffd73e11383c9a230445b75051"
       },
       "rawReplayFailureClass": "PHOTO_EVIDENCE_DUAL_READ_SCHEMA_EVOLUTION",
-      "rawReplayFailureDetail": "M151 photo evidence dual-read tests registered",
+      "rawReplayFailureDetail": "✖ dual-read confirms the gallery and authoritative ledger carry the same byte proof (1.415532ms)",
       "semanticCoverageMap": {
         "historicalCapability": "图库旧证据与权威照片证据台账双读及一致性核验",
         "rawReplayStatus": "RAW_NONZERO",
         "rawFailureClass": "PHOTO_EVIDENCE_DUAL_READ_SCHEMA_EVOLUTION",
-        "rawFailureDetail": "M151 photo evidence dual-read tests registered",
+        "rawFailureDetail": "✖ dual-read confirms the gallery and authoritative ledger carry the same byte proof (1.415532ms)",
         "currentBehaviorCovered": [
           "图库与权威台账必须持有相同字节证明",
           "仅图库旧verified标记或仅台账记录均明确报告不完整",
@@ -1108,12 +1117,12 @@
         "tests/main-v4-m151-identity-compat.cjs": "48c837761600cec04219b9780920e57a4e4a17d5"
       },
       "rawReplayFailureClass": "BOOKMARK_GALLERY_BRIDGE_RELOCATED",
-      "rawReplayFailureDetail": "node:internal/modules/cjs/loader:1568",
+      "rawReplayFailureDetail": "Error: Cannot find module '../resource/bookmark-gallery-bridge.js'",
       "semanticCoverageMap": {
         "historicalCapability": "照片证据身份封套、任务/资产所有权和迁移锁",
         "rawReplayStatus": "RAW_NONZERO",
         "rawFailureClass": "BOOKMARK_GALLERY_BRIDGE_RELOCATED",
-        "rawFailureDetail": "node:internal/modules/cjs/loader:1568",
+        "rawFailureDetail": "Error: Cannot find module '../resource/bookmark-gallery-bridge.js'",
         "currentBehaviorCovered": [
           "证据封套必须匹配taskId/assetId/来源身份",
           "拒绝损坏封套、重复侧车和已写入冲突",
@@ -1471,6 +1480,13 @@
       "reportSha256": "ee89f5266405ea96c73287445fa17434b274c3a3a87b9ba74459dc43f6bdc125"
     },
     {
+      "path": "tests/main-v4-historical-action-identity.cjs",
+      "gitBlob": "87a2ac9f715046f2974e53a24c8abb7eb1441c42",
+      "runId": 48208937705,
+      "status": "CI_PASS_RUN_48208937705",
+      "reportSha256": "ee89f5266405ea96c73287445fa17434b274c3a3a87b9ba74459dc43f6bdc125"
+    },
+    {
       "path": "tests/main-v4-input-batch-joint.cjs",
       "gitBlob": "2af8a66fa80902ed09b5a49fe4dead4d7892d2e1",
       "runId": 48208937705,
@@ -1501,7 +1517,7 @@
   ],
   "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
   "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
-  "note": "All 23 historical rows now have explicit raw-result classification and per-row current-behavior/current-test mapping. The 20 RAW_NONZERO outcomes are classified as retired API/module path, internal fixture format, or intentional fail-closed behavior; all 24 unique mapped current CJS test files passed Run 48208937705. This remains offline function-inheritance evidence, not automatic closure of the separate PR #102 semantic/host gates.",
+  "note": "All 23 historical rows now have explicit raw-result classification and per-row current-behavior/current-test mapping. The 20 RAW_NONZERO outcomes are classified as retired API/module path, internal fixture format, or intentional fail-closed behavior; all 25 unique mapped current CJS test files passed Run 48208937705. The historical action-event UUID failure was traced to a non-UUID mock token: production UI passes crypto.randomUUID(), and main-v4-historical-action-identity verifies UUID/session/document/sequence semantics. This remains offline function-inheritance evidence, not automatic closure of the separate PR #102 semantic/host gates.",
   "coverageSummary": {
     "historicalRows": 23,
     "rawPass": 3,
@@ -1509,8 +1525,8 @@
     "rawNonzeroRowsClassified": 20,
     "functionInheritancePass": 23,
     "perRowCoverageMaps": 23,
-    "currentTestFiles": 24,
-    "currentTestFilesCiPass": 24,
+    "currentTestFiles": 25,
+    "currentTestFilesCiPass": 25,
     "currentCiRun": 48208937705,
     "currentCjsReportSha256": "ee89f5266405ea96c73287445fa17434b274c3a3a87b9ba74459dc43f6bdc125",
     "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",

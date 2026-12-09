@@ -8623,7 +8623,7 @@
               "status": "PASS",
               "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
               "decisionFile": "docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json",
-              "decisionBlob": "c521e7eea0cb47dede1e4c47d2677591e93bec20",
+              "decisionBlob": "4fdd0002484182d8ecefe24de7884a5a03300272",
               "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
               "gateSemanticStatus": "NOT_REVIEWED_IN_27_LEDGER"
             }
@@ -8739,7 +8739,7 @@
               "status": "PASS",
               "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
               "decisionFile": "docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json",
-              "decisionBlob": "c521e7eea0cb47dede1e4c47d2677591e93bec20",
+              "decisionBlob": "4fdd0002484182d8ecefe24de7884a5a03300272",
               "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
               "gateSemanticStatus": "PARTIAL_EQUIVALENCE"
             }
@@ -8855,7 +8855,7 @@
               "status": "PASS",
               "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
               "decisionFile": "docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json",
-              "decisionBlob": "c521e7eea0cb47dede1e4c47d2677591e93bec20",
+              "decisionBlob": "4fdd0002484182d8ecefe24de7884a5a03300272",
               "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
               "gateSemanticStatus": "NOT_REVIEWED_IN_27_LEDGER"
             }
@@ -9474,7 +9474,7 @@
               "status": "PASS",
               "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
               "decisionFile": "docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json",
-              "decisionBlob": "c521e7eea0cb47dede1e4c47d2677591e93bec20",
+              "decisionBlob": "4fdd0002484182d8ecefe24de7884a5a03300272",
               "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
               "gateSemanticStatus": "NOT_REVIEWED_IN_27_LEDGER"
             }
@@ -9585,7 +9585,7 @@
               "status": "PASS",
               "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
               "decisionFile": "docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json",
-              "decisionBlob": "c521e7eea0cb47dede1e4c47d2677591e93bec20",
+              "decisionBlob": "4fdd0002484182d8ecefe24de7884a5a03300272",
               "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
               "gateSemanticStatus": "OPEN_IDENTITY_FIX"
             }
@@ -10193,12 +10193,12 @@
     "decisionLedgers": [
       {
         "path": "docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json",
-        "blob": "c521e7eea0cb47dede1e4c47d2677591e93bec20",
+        "blob": "4fdd0002484182d8ecefe24de7884a5a03300272",
         "rows": 23,
         "functionInheritancePass": 23,
         "historicalBranchHeads": 4,
         "historicalFiles": 19,
-        "currentTestFiles": 24,
+        "currentTestFiles": 25,
         "rawReplay": {
           "pass": 3,
           "nonzero": 20
@@ -10400,6 +10400,6 @@
       "licenseReview": "NOT_COMPLETE_PUBLIC_RELEASE_BLOCKED",
       "visualAcceptance": "NOT_RUN"
     },
-    "note": "M148–M151 now includes per-row historical raw failure classification, current behavior mapping and exact current test Blob references. Its 23/23 remains FUNCTION_INHERITANCE_OFFLINE, not an automatic semantic/host closure; f49 remains partial and 8620 remains subject to old-profile/host verification."
+    "note": "M148–M151 now includes per-row historical raw failure classification, current behavior mapping and exact current test Blob references. Its 23/23 remains FUNCTION_INHERITANCE_OFFLINE, not automatic semantic/host closure; the action-event UUID mismatch was confirmed as an old mock-format difference and is covered by current UUID identity regression. f49 remains partial and 8620 remains subject to old-profile/host verification."
   }
 }
