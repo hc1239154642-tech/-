@@ -8995,7 +8995,8 @@
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
-            "host_acceptance": "NOT_RUN"
+            "host_acceptance": "NOT_RUN",
+            "raw_log_sha256": "85381da3077f9506ac67120d24931e4fe656b48110abb8cc088238a3609df98c"
           },
           {
             "group": "I10",

@@ -1181,7 +1181,7 @@ PINNED_FILES = (
     ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
     ('tools/main_branch_audit.py', '040bde6858f44f5a18e005489ea786da0336e045'),
     ('tests/main-v4-gallery-second-search-session.cjs', '3bc769f6d024883340813fd3a6f4f452c7226450'),
-    ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'c29877f8feb3dbfd95b4022dd61fe90d4b6a1af2'),
+    ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'ec40ecb026fefabbf6fb4fe65a75a4dba6fe8ef8'),
     ('tests/main-v4-pinterest-exact-input-priority.cjs', '99e04d4fedde5e46148060b0f0b46852355b7535'),
     ('tests/main-v4-export-filename-contract.cjs', '3657e4c6df892a21adc8af476c4ed7c58f56d836'),
     ('tests/main-v4-search-never-auto-download.cjs', '1d40dd237c83e5b55da46c419c2e10eb9d77e466'),

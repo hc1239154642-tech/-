@@ -178,3 +178,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 
 
 2026-12-08 M150 独立样本正式规则交接：复用现行 workflowJournal/HeadToken/保存锁和正式执行器围栏，不改 V7/V8 pack 版本或旧记录，显式绑定本站2–8份完整独立录制的不可变快照到新修订；当前录制及标记必须精确匹配主样本、搜索模式相同、适用阶段双独立符合预期且主样本事件与人工判定对应，不适用阶段不得存在冲突样本。现行候选预审门禁仍保留；写入前复读精确样本版本与草稿，已有正式部署旧token拒绝，正式关键词/图片及试运行围栏对仍在本地且发生修订的样本拒绝执行，归档正常删除/过期仍保留不可变证据。原学习历史界面新增显式绑定入口；不自动部署或上传。固定HTTPS夹具实际模块候选检查8组通过（旧无接口），源码及新增长期Node真实修订/正式执行围栏测试语法通过；真实Node、宿主及独立审查待验。保留 I09 PARTIAL 和历史分支，不能以人工样本替代站点回执。
+
+### 2026-12-09 V1.11.5 严格验收增量检查点
+
+- Skill 权威版本：Software Development Audit Skill V1.11.5，Skill commit `7a8a1ae9707cb837ec445a3f8ddce8431340ecd8`。本轮已按 ANTI-START-01/02/04/05/21/23/24、ANTI-FAIL-01/06/10/13/18、ANTI-DELIVERY-01/08/09/10/11/13 执行增量预检；数据飞轮按 DF-01/02/03/05/06 复用现有活动台账，不新建重复报告。NEW_ANTI_PATTERN=NONE。
+- 基线：PR #102，分支 `fix/v4-host-feedback-20261207`，提交 `404e3622c6c104e4b41657117c973fbab0818f7e`，Tree `9a3a01ef0c9d91744267f5b251bd100a986aadaa`；工作树只读核验，未把历史聊天或旧 HEAD 当当前事实。
+- 最新完整工作流 Run [48122361467](https://github.com/hc1239154642-tech/-/actions/runs/48122361467)：历史回放 Job PASS；CJS 368/369，唯一失败为 `tests/main-v4-admission-evidence.cjs:113` 的原始回放日志 SHA256 字段缺失；Python DOM 20/20；BML 43/43；POST 分页8组；原生 HTTPS 34/34；功能准入 I01–I12 全部 BLOCKED。不得将该次 CI 记为 PASS。
+- 根因已由真实工件确认：`unresolved-historical-replay-481223.zip/report.json` 中，历史记录 `scripts/v1.21-r3.8-real-dom-test.cjs` / legacy Blob `372edc1b4370f9b1b304a343b8c7a935e5948e86` 对应日志 `017-372edc1b4370f9b1b304a343b8c7a935e5948e86.log`，实际字节 SHA256 为 `85381da3077f9506ac67120d24931e4fe656b48110abb8cc088238a3609df98c`（1054 bytes），与 report.json 的 log_sha256 一致。仅补齐该原始证据字段，不改历史断言、RAW_NONZERO、semantic_acceptance=NOT_INFERRED 或 host_acceptance=NOT_RUN。
+- 本次变更同步更新功能继承账本和 `tools/main_integration_guard.py` 的精确 Blob pin；原始日志哈希来源、工件 ID 16195543438、工作流 Run 48122361467 与旧记录身份绑定。后续完整 CI 必须在新 HEAD 重新执行；新 CJS 通过仍不等于历史语义核销或 I01–I12 通过。
+- 当前仍保留七界面最终视觉/真实宿主、Windows Chrome 实机、独立审查、历史语义核销及 I01–I12 正式准入阻断。未打包、未发布、未删除任何历史 refs。
