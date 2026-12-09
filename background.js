@@ -1,0 +1,5999 @@
+importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/manual-handoff.js", "visual-v4/manual-learning-bridge.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "resource/identity.js", "resource/bookmark-dispatch.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/adaptive.js", "resource/scoped-learning.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js", "visual-v4/manual-result-reader.js");
+
+const activeBatchTasks = new Set();
+
+// Service-worker-owned history survives popup closure after the gallery opens.
+let searchHistoryQueue = Promise.resolve();
+async function createHistoryThumbnail(value) {
+  if (!/^data:image\//i.test(String(value || ""))) return "";
+  let bitmap;
+  try {
+    const blob = await (await fetch(value)).blob();
+    bitmap = await createImageBitmap(blob);
+    const canvas = new OffscreenCanvas(160, 120), ctx = canvas.getContext("2d");
+    const scale = Math.min(160 / bitmap.width,120 / bitmap.height);
+    ctx.fillStyle="#f4f4f4"; ctx.fillRect(0,0,160,120);
+    ctx.drawImage(bitmap,(160-bitmap.width*scale)/2,(120-bitmap.height*scale)/2,bitmap.width*scale,bitmap.height*scale);
+    return await blobToDataUrl(await canvas.convertToBlob({type:"image/jpeg",quality:0.7}));
+  } catch(error) { console.warn("搜索历史缩略图生成失败",error); return ""; }
+  finally { try { bitmap?.close(); } catch{} }
+}
+function normalizeBookmarkHistoryTargets(taskId,rows,query=null){
+ if(!Array.isArray(rows)||!rows.length||rows.length>30)throw Error('BOOKMARK_HISTORY_TARGETS_INVALID');
+ const seen=new Set();return Array.from(rows,row=>{
+  if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||row.id!==row.id.trim()||/[\x00-\x1f\x7f]/.test(row.id)||seen.has(row.id))throw Error('BOOKMARK_HISTORY_TARGET_ID_INVALID');seen.add(row.id);
+  const targetRunId=JingSouIdentity.bookmarkTargetRunId(taskId,row.id);if(row.targetRunId!==targetRunId)throw Error('BOOKMARK_HISTORY_TARGET_RUN_ID_MISMATCH');
+  if(typeof row.url!=='string'||!row.url)throw Error('BOOKMARK_HISTORY_URL_INVALID');
+  let url;try{url=new URL(row.url);}catch{throw Error('BOOKMARK_HISTORY_URL_INVALID');}
+  const host=url.hostname.toLowerCase().replace(/\.+$/,'');
+  if(!['https:','http:'].includes(url.protocol)||url.username||url.password||!host||host==='localhost'||host.endsWith('.localhost')||host.endsWith('.local')||host.endsWith('.lan')||host.endsWith('.home.arpa')||host.endsWith('.internal')||host.endsWith('.test')||host.endsWith('.invalid')||/^\d+(?:\.\d+){3}$/.test(host)||host.includes(':'))throw Error('BOOKMARK_HISTORY_URL_INVALID');
+  if(!['native','google-site'].includes(row.searchMode))throw Error('BOOKMARK_HISTORY_MODE_INVALID');
+  if(row.sourceOrigin!==undefined&&(row.searchMode!=='google-site'||!ResourceBookmarkDispatch.validPreviewOrigin(row.sourceOrigin,row.url,query)))throw Error('BOOKMARK_HISTORY_SOURCE_ORIGIN_INVALID');
+  return {bookmarkId:row.id,targetRunId,title:String(row.title||row.id).replace(/[\x00-\x1f\x7f]/g,' ').slice(0,180),host,searchMode:row.searchMode,status:'queued',errorCode:'',...(row.sourceOrigin?{sourceOrigin:row.sourceOrigin}:{})};
+ });
+}
+async function saveSearchHistory(taskId,engines,value,type,options={}) {
+  if (!taskId) return false;
+  const {historyEnabled}=await chrome.storage.local.get("historyEnabled");
+  if (historyEnabled===false) return false;
+  const bookmarkSearch=options.bookmarkSearch===true,reportAdmission=bookmarkSearch&&options.reportAdmissionFailure===true,bookmarkTargets=bookmarkSearch?normalizeBookmarkHistoryTargets(taskId,options.bookmarkTargets,value):[];
+  const hasKeywordReference=type==="keyword"&&Boolean(options.sourceImage);
+  const imageSearch=type==="reverse"||type==="image";
+  const thumbnail=hasKeywordReference?await createHistoryThumbnail(options.sourceImage):
+    imageSearch?await createHistoryThumbnail(value):"";
+  const record={id:taskId,taskId,searchTaskId:JingSouIdentity.searchTaskId(taskId),createdAt:Date.now(),
+    type:hasKeywordReference?"keyword-image":imageSearch?"reverse":type==="design"?"design":"keyword",
+    thumbnail,value:String(value).startsWith("data:")?"本地图片":String(value||"").slice(0,bookmarkSearch?512:240),
+    engines:(engines||[]).map(engine=>engine.id).filter(Boolean),
+    engineRuns:(engines||[]).filter(engine=>engine?.id).map(engine=>({engineId:engine.id,engineRunId:JingSouIdentity.engineRunId(taskId,engine.id)})),
+    status:"started",count:0,openedCount:0,batch:Boolean(options.batch),itemCount:bookmarkSearch?bookmarkTargets.length:Number(options.itemCount)||1,bookmarkSearch,bookmarkTargets,...(options.batch===true&&Number.isSafeInteger(options.batchCreatedAt)&&options.batchCreatedAt>0?{batchCreatedAt:options.batchCreatedAt}:{})};
+  return mutateSearchHistory(async()=>{
+    const {searchHistory}=await chrome.storage.local.get("searchHistory");
+    if(reportAdmission){
+      if((await chrome.storage.local.get('historyEnabled')).historyEnabled===false)throw Error('BOOKMARK_HISTORY_DISABLED_DURING_ADMISSION');
+      if(searchHistory!==undefined&&!Array.isArray(searchHistory))throw Error('BOOKMARK_HISTORY_STORAGE_INVALID');
+      if(Array.isArray(searchHistory)&&searchHistory.some(item=>item?.id===taskId||item?.taskId===taskId||item?.searchTaskId===taskId))throw Error('BOOKMARK_HISTORY_CREATE_CONFLICT');
+    }
+    const current=Array.isArray(searchHistory)?searchHistory:[];
+    if(options.batch===true&&current.some(item=>item?.id===taskId||item?.taskId===taskId))throw Error("BATCH_HISTORY_CREATE_CONFLICT");
+    if(current.some(item=>item?.id===taskId||item?.taskId===taskId))return false;
+    if(current.some(item=>item?.searchTaskId===taskId)){if(options.batch===true)throw Error('BATCH_HISTORY_CREATE_CONFLICT');return false;}
+    const next=[record,...current].slice(0,30);
+    try{await chrome.storage.local.set({searchHistory:next});}catch(e){if(reportAdmission)throw Error('BOOKMARK_HISTORY_WRITE_FAILED');throw e;}
+    let verify;try{verify=await chrome.storage.local.get('searchHistory');}catch(e){if(reportAdmission)throw Error('BOOKMARK_HISTORY_READBACK_FAILED');throw e;}
+    const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
+    if(!Array.isArray(verify?.searchHistory)||((options.batch===true||bookmarkSearch)?canonical(verify.searchHistory)!==canonical(next):JSON.stringify(verify.searchHistory)!==JSON.stringify(next))){if(options.batch===true)throw Error("BATCH_HISTORY_CREATE_NOT_CONFIRMED");if(reportAdmission)throw Error("BOOKMARK_HISTORY_CREATE_NOT_CONFIRMED");return false;}
+    return true;
+  });
+}
+function mutateSearchHistory(action) {
+  searchHistoryQueue=searchHistoryQueue.catch(()=>{}).then(action);
+  return searchHistoryQueue;
+}
+async function updateBookmarkSearchHistory(taskId,status,rows){
+ if(!/^[a-zA-Z0-9:_-]{20,90}$/.test((typeof taskId==='string'?taskId:''))||!['completed','partial','opened','cancelled','failed'].includes(status)||!Array.isArray(rows)||!rows.length||rows.length>30)return false;
+ const seen=new Set();
+ for(const row of rows){
+  if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||row.id!==row.id.trim()||/[\x00-\x1f\x7f]/.test(row.id)||seen.has(row.id)||row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,row.id)||
+     !['native','google-site'].includes(row.searchMode)||
+     row.searchMode==='native'&&row.status==='opened'||row.searchMode==='google-site'&&row.status==='completed'||
+     !['completed','opened','failed','stale'].includes(row.status)||!['','TARGET_FAILED','PLAN_STALE'].includes(row.errorCode||'')||
+     row.status==='failed'&&(row.errorCode||'')!=='TARGET_FAILED'||row.status==='stale'&&(row.errorCode||'')!=='PLAN_STALE'||
+     ['completed','opened'].includes(row.status)&&(row.errorCode||'')!=='')return false;
+  seen.add(row.id);
+ }
+ const stale=rows.some(row=>row.status==='stale'),failed=rows.some(row=>row.status==='failed'),
+  completed=rows.some(row=>row.status==='completed'),opened=rows.some(row=>row.status==='opened');
+ const expectedStatus=stale?'cancelled':failed?(completed||opened?'partial':'failed'):opened?(completed?'partial':'opened'):'completed';
+ if(status!==expectedStatus)return false;
+ return mutateSearchHistory(async()=>{
+  if((await chrome.storage.local.get('historyEnabled')).historyEnabled===false)return false;
+  const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
+  const matches=current.filter(item=>item?.id===taskId||item?.taskId===taskId||item?.searchTaskId===taskId);
+  if(matches.length!==1||matches[0].bookmarkSearch!==true)return false;
+  const index=current.indexOf(matches[0]);
+  const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
+  const knownIds=new Set();
+  if(!knownTargets.length||knownTargets.length>30||!Array.from(knownTargets).every(old=>{
+   try{if(!old||knownIds.has(old.bookmarkId)||old.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,old.bookmarkId))return false;
+    knownIds.add(old.bookmarkId);return true;}catch{return false;}
+  }))return false;
+  if(record.id!==taskId||record.taskId!==taskId||record.searchTaskId!==taskId)return false;
+  const knownById=new Map(knownTargets.map(old=>[old?.bookmarkId,old]));
+  if(rows.length!==knownTargets.length||rows.some(row=>{const old=knownById.get(row.id);return !old||old.targetRunId!==row.targetRunId||old.searchMode!==row.searchMode;}))return false;
+  const byId=new Map(rows.map(row=>[row.id,row]));
+  const targets=knownTargets.map(old=>{const row=byId.get(old.bookmarkId);return {...old,status:row.status,errorCode:row.errorCode||''};});
+  const sameTargets=knownTargets.every(old=>{const next=byId.get(old.bookmarkId);return old.status===next.status&&(old.errorCode||'')===(next.errorCode||'');});
+  if(record.status!=='started'&&!sameTargets)return false;
+  const count=targets.filter(x=>x.status==='completed').length,openedCount=targets.filter(x=>x.status==='opened').length;
+  if(record.status!=='started'&&record.status===status&&record.count===count&&record.openedCount===openedCount&&
+     Number.isSafeInteger(record.completedAt)&&record.completedAt>0)return true;
+  // Same target outcomes with stale summary fields are a repairable replay, not a conflicting receipt.
+  const updated={...record,status,count,openedCount,completedAt:Number.isSafeInteger(record.completedAt)&&record.completedAt>0?record.completedAt:Date.now(),bookmarkTargets:targets};
+  const next=[...current];next[index]=updated;if((await chrome.storage.local.get('historyEnabled')).historyEnabled===false)return false;await chrome.storage.local.set({searchHistory:next});
+  const verify=await chrome.storage.local.get('searchHistory');
+  const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
+  if(!Array.isArray(verify.searchHistory)||canonical(verify.searchHistory)!==canonical(next))return false;
+  return true;
+ });
+}
+
+
+// Explicit single-target retry has a separate compare-and-swap contract.
+ // The ordinary initial-history terminal receipt remains immutable.
+function planBookmarkTargetRetry(record,taskId,target,outcome,items,now){
+ if(!record||record.bookmarkSearch!==true||record.id!==taskId||record.taskId!==taskId||record.searchTaskId!==taskId||!Array.isArray(record.bookmarkTargets)||!record.bookmarkTargets.length||record.bookmarkTargets.length>30||!Number.isSafeInteger(record.completedAt)||record.completedAt<1||!["completed","partial","opened","cancelled","failed"].includes(record.status))throw Error("BOOKMARK_RETRY_HISTORY_CHANGED");
+ const [identity]=normalizeBookmarkHistoryTargets(taskId,[target],record.value);
+ const matches=record.bookmarkTargets.filter(t=>t.bookmarkId===identity.bookmarkId);
+ if(matches.length!==1)throw Error("BOOKMARK_RETRY_TARGET_CHANGED");
+ const old=matches[0],google=identity.searchMode==="google-site";
+ if(old.targetRunId!==identity.targetRunId||old.host!==identity.host||old.searchMode!==identity.searchMode||old.sourceOrigin!==identity.sourceOrigin||
+   !["failed","stale",...(google?["opened"]:[])].includes(old.status)||
+   outcome!==(google?"opened":"completed")||old.collectionStatus!==undefined||!Number.isSafeInteger(now)||now<1||
+   !Array.isArray(items)||items.length>200||!google&&items.length)throw Error("BOOKMARK_RETRY_TARGET_CHANGED");
+ const attempts=Number(old.retryCount)||0;if(!Number.isSafeInteger(attempts)||attempts<0||attempts>=20)throw Error("BOOKMARK_RETRY_LIMIT");
+ const targets=record.bookmarkTargets.map(t=>t===old?{...old,status:outcome,errorCode:"",retryCount:attempts+1,lastRetryAt:now}:t);
+ const count=targets.filter(t=>t.status==="completed").length,openedCount=targets.filter(t=>t.status==="opened").length,failed=targets.some(t=>t.status==="failed"),stale=targets.some(t=>t.status==="stale");
+ const status=stale?"cancelled":failed?(count||openedCount?"partial":"failed"):openedCount?(count?"partial":"opened"):"completed";
+ const next={...record,bookmarkTargets:targets,count,openedCount,status};
+ if(google&&items.length&&["partial","opened"].includes(status)&&record.bookmarkPreviewRemoved!==true){
+  const prior=record.bookmarkPreview?.targets||[];
+  if(record.bookmarkPreview!==undefined&&JSON.stringify(ResourceBookmarkDispatch.previewSnapshot(record,prior))!==JSON.stringify(record.bookmarkPreview))throw Error("BOOKMARK_RETRY_PREVIEW_CHANGED");
+  // Do not replace an archived preview or resurrect an explicitly deleted one.
+  if(prior.some(t=>t.id===identity.bookmarkId))throw Error("BOOKMARK_RETRY_PREVIEW_ALREADY_SAVED");
+  next.bookmarkPreview=ResourceBookmarkDispatch.previewSnapshot(next,[...prior,{id:identity.bookmarkId,targetRunId:identity.targetRunId,sourceOrigin:identity.sourceOrigin,items}]);
+ }
+ return next;
+}
+async function commitBookmarkTargetRetry(taskId,expected,target,outcome,items){
+ return mutateSearchHistory(async()=>{
+  const {searchHistory,historyEnabled}=await chrome.storage.local.get(["searchHistory","historyEnabled"]);
+  if(historyEnabled===false||!Array.isArray(searchHistory))return false;
+  const matches=searchHistory.filter(t=>t?.id===taskId||t?.taskId===taskId||t?.searchTaskId===taskId);
+  const canonical=v=>JSON.stringify(v,(_k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
+  if(matches.length!==1||canonical(matches[0])!==canonical(expected))return false;
+  const nextRecord=planBookmarkTargetRetry(matches[0],taskId,target,outcome,items,Date.now());
+  const next=searchHistory.map(t=>t===matches[0]?nextRecord:t);
+  await chrome.storage.local.set({searchHistory:next});
+  return canonical((await chrome.storage.local.get("searchHistory")).searchHistory)===canonical(next);
+ });
+}
+
+async function updateBookmarkSearchPreview(taskId,entries){
+ return mutateSearchHistory(async()=>{
+  const {searchHistory,historyEnabled}=await chrome.storage.local.get(['searchHistory','historyEnabled']);
+  if(historyEnabled===false||!Array.isArray(searchHistory))return false;
+  const matches=searchHistory.filter(item=>item?.id===taskId||item?.taskId===taskId||item?.searchTaskId===taskId);
+  if(matches.length!==1||matches[0].id!==taskId||matches[0].taskId!==taskId||matches[0].searchTaskId!==taskId)return false;
+  const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
+  const record=matches[0];if(record.bookmarkPreviewRemoved===true)return false;let preview;
+  try{preview=ResourceBookmarkDispatch.previewSnapshot(record,entries);}catch{return false;}
+  if(record.bookmarkPreview!==undefined)return canonical(record.bookmarkPreview)===canonical(preview);
+  const next=searchHistory.map(item=>item===record?{...record,bookmarkPreview:preview}:item);
+  if((await chrome.storage.local.get('historyEnabled')).historyEnabled===false)return false;
+  await chrome.storage.local.set({searchHistory:next});
+  const verify=await chrome.storage.local.get('searchHistory');
+  return Array.isArray(verify.searchHistory)&&canonical(verify.searchHistory)===canonical(next);
+ });
+}
+
+async function updateBookmarkCollectionHistory(taskId,rows){
+ if(!/^[a-zA-Z0-9:_-]{20,90}$/.test((typeof taskId==='string'?taskId:''))||!Array.isArray(rows)||!rows.length||rows.length>30)return false;
+ const seen=new Set();
+ for(const row of rows){
+  if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||row.id!==row.id.trim()||/[\x00-\x1f\x7f]/.test(row.id)||seen.has(row.id)||row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,row.id)||
+     !['collected','empty','failed'].includes(row.collectionStatus)||!Number.isSafeInteger(row.itemCount)||row.itemCount<0||row.itemCount>200||
+     row.collectionStatus==='collected'&&row.itemCount<1||row.collectionStatus!=='collected'&&row.itemCount!==0)return false;
+  seen.add(row.id);
+ }
+ return mutateSearchHistory(async()=>{
+  if((await chrome.storage.local.get('historyEnabled')).historyEnabled===false)return false;
+  const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
+  const matches=current.filter(item=>item?.id===taskId||item?.taskId===taskId||item?.searchTaskId===taskId);
+  if(matches.length!==1||matches[0].bookmarkSearch!==true)return false;
+  const index=current.indexOf(matches[0]);
+  const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
+  const knownIds=new Set();
+  if(!knownTargets.length||knownTargets.length>30||!Array.from(knownTargets).every(old=>{
+   try{if(!old||knownIds.has(old.bookmarkId)||old.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,old.bookmarkId))return false;
+    knownIds.add(old.bookmarkId);return true;}catch{return false;}
+  }))return false;
+  if(record.id!==taskId||record.taskId!==taskId||record.searchTaskId!==taskId||!['completed','partial','cancelled'].includes(record.status)||
+     rows.some(row=>!knownTargets.some(old=>old?.bookmarkId===row.id&&old?.targetRunId===row.targetRunId&&old?.status==='completed'&&old?.searchMode==='native')))return false;
+  // Collection state is monotonic, but a failed attempt is retryable:
+  // pending -> failed -> collected|empty. Success/empty are terminal.
+  // A late failure can never downgrade a previously committed success.
+  for(const row of rows){
+   const old=knownTargets.find(item=>item?.bookmarkId===row.id&&item?.targetRunId===row.targetRunId);
+   const terminal=['collected','empty'].includes(old.collectionStatus);
+   if(terminal&&(old.collectionStatus!==row.collectionStatus||old.collectedCount!==row.itemCount))return false;
+   if(old.collectionStatus==='failed'&&row.collectionStatus==='failed'&&Number(old.collectedCount||0)!==row.itemCount)return false;
+  }
+  const pending=rows.filter(row=>{
+   const old=knownTargets.find(item=>item?.bookmarkId===row.id&&item?.targetRunId===row.targetRunId);
+   if(['collected','empty'].includes(old.collectionStatus))return false;
+   if(old.collectionStatus==='failed'&&row.collectionStatus==='failed'&&Number(old.collectedCount||0)===row.itemCount)return false;
+   return true;
+  });
+  const now=Date.now(),targets=knownTargets.map(old=>{
+   const row=pending.find(item=>item.id===old.bookmarkId);
+   if(!row||row.targetRunId!==old.targetRunId)return old;
+   return {...old,collectionStatus:row.collectionStatus,collectedCount:row.itemCount,collectionUpdatedAt:now};
+  });
+  const attempted=targets.filter(x=>['collected','empty','failed'].includes(x.collectionStatus));
+  const succeeded=attempted.filter(x=>x.collectionStatus==='collected');
+  const failed=attempted.filter(x=>x.collectionStatus==='failed');
+  const empty=attempted.filter(x=>x.collectionStatus==='empty');
+  const collectionStatus=!attempted.length?'not-started':attempted.length<targets.length?'partial':failed.length?(succeeded.length||empty.length?'partial':'failed'):empty.length?(empty.length===attempted.length?'empty':'partial'):'collected';
+  const collectedCount=succeeded.reduce((n,x)=>n+(x.collectedCount||0),0);
+  const summaryMatches=record.collectionStatus===collectionStatus&&record.collectedCount===collectedCount&&
+   record.collectionSucceededTargets===succeeded.length&&record.collectionFailedTargets===failed.length&&
+   record.collectionAttemptedTargets===attempted.length&&Number.isSafeInteger(record.collectionCompletedAt)&&record.collectionCompletedAt>0;
+  if(!pending.length&&summaryMatches)return true;
+  const updated={...record,collectionStatus,collectedCount,
+   collectionSucceededTargets:succeeded.length,collectionFailedTargets:failed.length,
+   collectionAttemptedTargets:attempted.length,collectionCompletedAt:now,bookmarkTargets:targets};
+  const next=[...current];next[index]=updated;
+  if((await chrome.storage.local.get('historyEnabled')).historyEnabled===false)return false;
+  await chrome.storage.local.set({searchHistory:next});
+  const verify=await chrome.storage.local.get('searchHistory');
+  const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
+  if(!Array.isArray(verify.searchHistory)||canonical(verify.searchHistory)!==canonical(next))return false;
+  return true;
+ });
+}
+// Preview-only deletion shares the sole search history mutation queue.
+// Retain the original search identity and native history; a tombstone
+// prevents an already-dispatched late preview receipt resurrecting results.
+function planPreviewRemoval(current,expected,validate){
+ if(!Array.isArray(current)||!Array.isArray(expected)||!expected.length||expected.length>30)throw Error('定向历史删除范围无效');
+ const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+ const wanted=new Map();
+ for(const snap of expected){
+  const id=snap?.searchTaskId;
+  if(typeof id!=='string'||!id||wanted.has(id)||JSON.stringify(snap).length>500000)throw Error('定向历史选择无效');
+  wanted.set(id,snap);
+ }
+ for(const [id,snap] of wanted){
+  const matches=current.filter(r=>r?.id===id||r?.taskId===id||r?.searchTaskId===id);
+  if(matches.length!==1||matches[0].bookmarkPreviewRemoved===true||!matches[0].bookmarkPreview)throw Error('定向历史已变化，请刷新');
+  const r=matches[0],actual=validate(r,r.bookmarkPreview.targets);
+  if(canonical(actual)!==canonical(r.bookmarkPreview)||canonical(actual)!==canonical(snap))throw Error('定向历史内容已变化，请刷新');
+ }
+ return current.map(r=>{
+  if(!wanted.has(r?.id))return r;
+  const {bookmarkPreview,...rest}=r;
+  return {...rest,bookmarkPreviewRemoved:true};
+ });
+}
+function removeBookmarkPreviewHistory(expected){
+ return mutateSearchHistory(async()=>{
+  const current=(await chrome.storage.local.get('searchHistory')).searchHistory;
+  const next=planPreviewRemoval(current,expected,ResourceBookmarkDispatch.previewSnapshot);
+  await chrome.storage.local.set({searchHistory:next});
+  const actual=(await chrome.storage.local.get('searchHistory')).searchHistory;
+  if(JSON.stringify(actual)!==JSON.stringify(next))throw Error('定向历史删除未确认，请刷新核对');
+  return expected.length;
+ });
+}
+
+function removeSearchHistory(ids) {
+  if(!Array.isArray(ids)||ids.length>1000||ids.some(id=>typeof id!=="string"||!id||id.length>180))
+    throw Error("搜索历史选择无效");
+  const selected=new Set(ids);
+  return mutateSearchHistory(async()=>{
+    const {searchHistory}=await chrome.storage.local.get("searchHistory");
+    if(searchHistory!==undefined&&!Array.isArray(searchHistory))throw Error("搜索历史存储异常，未执行删除");
+    const current=Array.isArray(searchHistory)?searchHistory:[];
+    const remaining=current.filter(record=>!selected.has(String(record?.id||record?.taskId||"")));
+    if(remaining.length!==current.length){
+      await chrome.storage.local.set({searchHistory:remaining});
+      const saved=(await chrome.storage.local.get("searchHistory")).searchHistory;
+      const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
+      if(!Array.isArray(saved)||canonical(saved)!==canonical(remaining))throw Error("搜索历史删除未确认，请刷新后核对");
+    }
+    return current.length-remaining.length;
+  });
+}
+
+let diagnosticQueue = Promise.resolve();
+// v1.20: bounded, locally stored phase trace. It records only task/engine IDs,
+// stage, status, result counts and coarse failures; never any URLs or image bytes.
+// Distinguish FIRST COLLECTED result from FIRST VISIBLE loaded preview.
+// Browser signals only that an image entered the viewport and completed loading
+// across two frames; this is NOT a precise compositor-paint timestamp.
+let firstGalleryVisualQueue=Promise.resolve();
+function recordGalleryFirstVisible(message){
+  firstGalleryVisualQueue=firstGalleryVisualQueue.catch(()=>{}).then(async()=>{
+    const taskId=String(message?.taskId||"");
+    const engineId=String(message?.engineId||"");
+    if(!/^[a-zA-Z0-9:_-]{4,80}$/.test(taskId)||
+       !/^[a-zA-Z0-9_-]{2,80}$/.test(engineId))
+      return {ok:false,error:"INVALID_VISUAL_METRIC_ID"};
+    const task=await readGalleryTask(taskId);
+    if(task?.taskId!==taskId||message.createdAt!==undefined&&message.createdAt!==Number(task.createdAt))return {ok:false,error:"VISUAL_METRIC_TASK_CHANGED"};
+    const elapsed=Date.now()-Number(task.createdAt||0);
+    // A reopened historical gallery must not be counted as a fresh search.
+    if(elapsed<0||elapsed>300000)return {ok:false,error:"VISUAL_METRIC_TASK_TOO_OLD"};
+    const saved=await chrome.storage.local.get("diagnosticTraceEvents");
+    if((saved.diagnosticTraceEvents||[]).some(item=>item.taskId===taskId&&
+         item.stage==="GALLERY_FIRST_VISIBLE_READY"))
+       return {ok:true,duplicate:true};
+    await recordBugTraceBatch([{taskId,engineId,
+      stage:"GALLERY_FIRST_VISIBLE_READY",status:"searching",
+      count:1,durationMs:elapsed}]);
+    return {ok:true,firstVisibleReadyMs:elapsed,
+      description:"可见图片加载就绪（非精确像素呈现时刻）"};
+  });
+  return firstGalleryVisualQueue;
+}
+let bugTraceQueue=Promise.resolve();
+function safeRotationMetrics(raw){
+  if(!raw||typeof raw!=="object")return null;
+  const keys=["rotationAngle","originalWidth","originalHeight","rotatedWidth","rotatedHeight"];
+  if(!keys.every(k=>typeof raw[k]==="number"&&Number.isFinite(raw[k])&&raw[k]>=0&&raw[k]<=70000000)||raw.rotationAngle>=360||keys.slice(1).some(k=>!raw[k]))return null;
+  return Object.fromEntries(keys.map(k=>[k,raw[k]]));
+}
+function recordBugTraceBatch(entries) {
+ const now=Date.now(),cutoff=now-30*24*60*60*1000;
+ const safe=(Array.isArray(entries)?entries:[]).slice(0,150).map(entry=>{
+   const {collectorTabId,...clean}=entry;
+   return JingSouBugChain.normalizeEvent({...collectorTraceContext(collectorTabId,entry.taskId,entry.engineId),...clean,createdAt:entry.createdAt||now});
+ }).filter(entry=>entry.taskId&&entry.engineId);
+ if(!safe.length)return bugTraceQueue;
+ bugTraceQueue=bugTraceQueue.catch(()=>{}).then(async()=>{
+   const {diagnosticTraceEvents}=await chrome.storage.local.get("diagnosticTraceEvents");
+   const existing=Array.isArray(diagnosticTraceEvents)?diagnosticTraceEvents:[];
+   await chrome.storage.local.set({diagnosticTraceEvents:[
+     ...safe,...existing.filter(item=>Number(item?.createdAt)>=cutoff)
+   ].slice(0,JingSouBugChain.LIMIT_EVENTS)});
+ }).catch(error=>console.warn("诊断阶段日志写入失败",error));
+ return bugTraceQueue;
+}
+const collectorGroups = new Map();
+const collectorTabOwners=new Map(),collectorGroupTraceRefs=new Map();
+function traceCollectorTab(tabId,taskId,engineId){
+ if(!Number.isInteger(tabId)||!taskId||!engineId)return;
+ if(collectorTabOwners.size>=1000)collectorTabOwners.delete(collectorTabOwners.keys().next().value);
+ const owner={taskId,engineId,attemptRef:crypto.randomUUID(),tabRef:crypto.randomUUID()};
+ collectorTabOwners.set(tabId,owner);
+ void recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_BOUND",status:"searching"}]);
+ // Read actual placement, not the cached group ID. Export only random aliases,
+ // scoped to this worker/task; never export Chrome numeric IDs or page URLs.
+ void (async()=>{
+  const tab=await chrome.tabs.get(tabId);
+  if(collectorTabOwners.get(tabId)!==owner||tab?.id!==tabId||!Number.isInteger(tab.groupId)||tab.groupId<0)return;
+  const group=await chrome.tabGroups.get(tab.groupId);
+  const after=await chrome.tabs.get(tabId);
+  if(collectorTabOwners.get(tabId)!==owner||group?.windowId!==tab.windowId||after?.groupId!==tab.groupId||after.windowId!==tab.windowId)return;
+  const key=JSON.stringify([taskId,tab.windowId,tab.groupId]);
+  if(!collectorGroupTraceRefs.has(key)){
+   if(collectorGroupTraceRefs.size>=1000)collectorGroupTraceRefs.delete(collectorGroupTraceRefs.keys().next().value);
+   collectorGroupTraceRefs.set(key,crypto.randomUUID());
+  }
+  owner.groupRef=collectorGroupTraceRefs.get(key);
+  await recordBugTraceBatch([{...owner,stage:"COLLECTOR_GROUP_OBSERVED",status:"searching"}]);
+ })().catch(()=>{});
+}
+function traceCollectorDocument(tabId,documentId){
+ const owner=collectorTabOwners.get(tabId);
+ if(!owner||typeof documentId!=="string"||!documentId||owner.lastDocumentId===documentId)return;
+ owner.lastDocumentId=documentId;owner.documentRef=crypto.randomUUID();
+ void recordBugTraceBatch([{...owner,stage:"COLLECTOR_DOCUMENT_BOUND",status:"searching"}]);
+}
+// Link only an explicitly named, currently owned tab. No guessing by engine
+// or by latest event; snapshot aliases synchronously before any queued write.
+function collectorTraceContext(tabId,taskId,engineId){
+ if(!Number.isInteger(tabId))return {};
+ const owner=collectorTabOwners.get(tabId);
+ if(!owner||owner.taskId!==taskId||owner.engineId!==engineId)return {};
+ return Object.fromEntries(["attemptRef","tabRef","groupRef","documentRef"].filter(k=>typeof owner[k]==="string").map(k=>[k,owner[k]]));
+}
+function traceCollectorClose(tabId){
+ const owner=collectorTabOwners.get(tabId);if(!owner)return;
+ void recordBugTraceBatch([{...owner,stage:"COLLECTOR_CLOSE_REQUESTED",status:"searching"}]);
+}
+if(chrome.tabs?.onRemoved)chrome.tabs.onRemoved.addListener(tabId=>{
+ const owner=collectorTabOwners.get(tabId);if(!owner)return;
+ collectorTabOwners.delete(tabId);
+ void recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_REMOVED",status:"searching"}]);
+});
+const collectorGroupQueue = new Map();
+const collectorWindows = new Map();
+
+function queueCollectorGroup(tabId, groupKey, title) {
+  if (!groupKey) return Promise.resolve();
+  return withCollectorGroup(groupKey,()=>addToCollectorGroup(tabId,groupKey,title));
+}
+
+function withCollectorGroup(groupKey,action){
+  const previous = collectorGroupQueue.get(groupKey) || Promise.resolve();
+  const next = previous.catch(() => {}).then(action);
+  collectorGroupQueue.set(groupKey, next);
+  return next.finally(() => {
+    if (collectorGroupQueue.get(groupKey) === next) collectorGroupQueue.delete(groupKey);
+  });
+}
+
+async function addToCollectorGroup(tabId, groupKey, title) {
+  if (!groupKey) return;
+  let groupId = collectorGroups.get(groupKey);
+  if (groupId !== undefined && !(await chrome.tabGroups.get(groupId).catch(() => null))) {
+    collectorGroups.delete(groupKey);
+    groupId = undefined;
+  }
+  if (groupId === undefined) {
+    groupId = await chrome.tabs.group({ tabIds: tabId });
+    collectorGroups.set(groupKey, groupId);
+    await chrome.tabGroups.update(groupId, { title, color: "blue", collapsed: false });
+    return;
+  }
+  await chrome.tabs.group({ tabIds: tabId, groupId });
+  // Keep collector tabs uncollapsed until their page upload and parsing complete.
+}
+
+async function createCollectorTab(url, groupKey = "", groupTitle = "镜搜搜索") {
+  // Proven v1.19.2 path: active:false tabs keep Chrome's normal page
+  // lifecycle and are removed after parsing. Popup/minimized windows caused
+  // the upload pages to be throttled and produced an empty gallery.
+  const windowId = collectorWindows.get(groupKey);
+  const tab = await chrome.tabs.create({ url, active: false, ...(Number.isInteger(windowId) ? {windowId} : {}) });
+  if (!tab?.id) throw new Error("未能创建后台搜索任务标签页");
+  await queueCollectorGroup(tab.id, groupKey, groupTitle).catch((error) => console.warn("无法加入镜搜标签群组", error));
+  return { tab, isolated: false, grouped: Boolean(groupKey) };
+}
+
+async function releaseCollectorTab(_isolated) {}
+
+function uploadHome(engine) {
+  // Match the user-verified v1.19.2 entry points. These home pages expose
+  // the visual-search controls that lead to the actual result routes.
+  if (engine.id.startsWith("google-lens")) {
+    const regionalHome=JingSouGoogleRegionPolicy.home(engine);
+    if(!regionalHome)throw Error("GOOGLE_REGION_HOME_UNRESOLVED");
+    return regionalHome;
+  }
+  // Turkish Yandex's ordinary /gorsel/ homepage may expose only text image
+  // search. Its public CBIR entry displays the explicit "Görsel yükle"
+  // button; use that landing route for LOCAL uploads only.
+  if (engine.id==="yandex-tr") return "https://yandex.com.tr/gorsel/search?rpt=imageview";
+  if (engine.id==="yandex-kz") return "https://yandex.kz/?source=tabbar";
+  if (engine.id.startsWith("yandex")) return engine.home || new URL(engine.template || "https://yandex.com/images/").origin + "/images/";
+  if (/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id)) return engine.home || "https://www.bing.com/images";
+  return engine.home || String(engine.template || "").split("?")[0];
+}
+
+function asLocalUploadEngine(engine, value) {
+  if(engine.id==="yandex-kz" && engine.category==="reverse" && (engine.mode==="assist" || String(value).startsWith("data:image/")))return {...engine,mode:"assist",home:uploadHome(engine)};
+  return String(value).startsWith("data:image/") && engine.category === "reverse" && (engine.mode === "url"||engine.id==="yandex-tr"||engine.id.startsWith("google-lens"))
+    ? { ...engine, mode: "assist", home: uploadHome(engine) }
+    : engine;
+}
+
+// Gallery re-search: remote source URLs are not file uploads. Convert the
+// selected existing image to bytes only after the gallery has asked for the
+// image host permission from a user click. Fail clearly on blocked hotlinks.
+async function prepareSelectedImageForUpload(rawUrl,{referencePreview=false}={}){
+  return JingSouSelectedImageUpload.prepare(rawUrl,{
+    permissionContains:origins=>chrome.permissions.contains({origins}),
+    // Keyword references may reuse browser-cached preview bytes; normal reverse uploads retain no-store.
+    fetch:(url,options)=>fetch(url,referencePreview?{...options,cache:"force-cache"}:options),
+    createImageBitmap:typeof createImageBitmap==="function"?createImageBitmap:undefined,
+    OffscreenCanvas:globalThis.OffscreenCanvas,
+    toDataUrl:blobToDataUrl
+  });
+}
+// Some visual-search forms defer their camera/upload input until the tab is
+// foregrounded. During LOCAL upload only, focus this exact tab and restore the
+// user's original gallery if it is still safe to do so. Never steal focus
+// from a tab the user has chosen while the upload was running.
+async function withUploadTabFocus(tabId,galleryTabId,action){
+  const tab=await chrome.tabs.get(tabId).catch(()=>null);
+  const gallery=await chrome.tabs.get(galleryTabId).catch(()=>null);
+  let focused=false;
+  if(tab?.id&&gallery?.id&&tab.windowId===gallery.windowId){
+    const [active]=await chrome.tabs.query({active:true,windowId:tab.windowId});
+    if(active?.id===gallery.id){
+      await chrome.tabs.update(tab.id,{active:true});
+      focused=true;
+      await new Promise(resolve=>setTimeout(resolve,320));
+    }
+  }
+  try{return await action();}
+  finally{
+    if(focused){
+      const [active]=await chrome.tabs.query({active:true,windowId:tab.windowId}).catch(()=>[]);
+      if(active?.id===tabId){
+        const exists=await chrome.tabs.get(galleryTabId).catch(()=>null);
+        if(exists)await chrome.tabs.update(galleryTabId,{active:true}).catch(()=>{});
+      }
+    }
+  }
+}
+let uploadHandoffQueue = Promise.resolve();
+const directUploadQueues=Array.from({length:3},()=>Promise.resolve());
+const uploadTabQueues=new Map();
+let directUploadCursor=0;
+// Only a proven, document-bound input may run without the foreground lock.
+// Every upload still has a per-tab exclusion fence across tasks.
+function queueSearchUpload(upload,tabId=null,direct=false,{isCurrent=()=>true,timeoutMs=90000}={}) {
+  // Expire only WAITING work. The internal lane/tab fence remains held
+  // until the prior action really settles; never release an active upload
+  // using Promise.race and accidentally permit two file writes in one tab.
+  const expires=Date.now()+timeoutMs;
+  let admitted=false,expired=false,timer=null;
+  const timeoutError=()=>Error("UPLOAD_QUEUE_TIMEOUT: 等待上传通道超时，未交接文件");
+  const guarded=async()=>{
+    if(expired||Date.now()>=expires)throw timeoutError();
+    if(!await isCurrent())throw Error("TASK_CHANGED: 排队上传已取消");
+    if(expired||Date.now()>=expires)throw timeoutError();
+    admitted=true;
+    if(timer!==null)clearTimeout(timer);
+    return upload();
+  };
+  const run=()=>{
+    if(direct){
+      const index=directUploadCursor++%directUploadQueues.length;
+      const next=directUploadQueues[index].catch(()=>{}).then(guarded);
+      directUploadQueues[index]=next;return next;
+    }
+    const next=uploadHandoffQueue.catch(()=>{}).then(guarded);
+    uploadHandoffQueue=next;return next;
+  };
+  let next;
+  if(!Number.isInteger(tabId))next=run();
+  else{
+    next=(uploadTabQueues.get(tabId)||Promise.resolve()).catch(()=>{}).then(run);
+    uploadTabQueues.set(tabId,next);
+    const clear=()=>{if(uploadTabQueues.get(tabId)===next)uploadTabQueues.delete(tabId);};
+    next.then(clear,clear);
+  }
+  return new Promise((resolve,reject)=>{
+    // Some isolated contract fixtures intentionally omit browser timers.
+    // The deadline check at admission still prevents a stale write.
+    if(typeof setTimeout==="function")timer=setTimeout(()=>{
+      if(!admitted){expired=true;reject(timeoutError());}
+    },timeoutMs);
+    const done=()=>{if(timer!==null)clearTimeout(timer);};
+    next.then(value=>{done();resolve(value);},error=>{done();reject(error);});
+  });
+}
+
+async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>true,blankReloaded=false,lockedEntry="",expectedDocumentId=null,directSelector=null) {
+  const handoffStartedAt=Date.now();
+  if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
+  const tab = await requireCollectorTab(tabId);
+  if(lockedEntry&&tab.url!==lockedEntry)throw Error("UPLOAD_TARGET_CHANGED");
+  const current = new URL(tab.url);
+  const expected = new URL(uploadHome(engine));
+  if((/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||engine.id==="yandex-kz"||engine.id==="yandex-tr")&&!allowedRegionalEntry(engine,current.href))throw Error("UPLOAD_TARGET_HOST_MISMATCH");
+  const knownRedirect = /^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id)&&allowedRegionalEntry(engine,current.href) || engine.id==="sogou-visual"&&["pic.sogou.com","image.sogou.com"].includes(current.hostname)||engine.id.startsWith("yandex") && isYandexSearchHost(current.hostname) ||
+    /^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id) && current.protocol==="https:" && allowedRegionalEntry(engine,current.href) ||
+    engine.id === "lenso" && /^(?:www\.)?lenso\.ai$/.test(current.hostname) ||
+    engine.id.startsWith("google-lens") && /^(?:lens\.google\.com|(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au))$/.test(current.hostname);
+  if (current.protocol !== "https:" || current.username || current.password || current.port || (current.origin !== expected.origin && !knownRedirect))
+    throw Error("UPLOAD_TARGET_HOST_MISMATCH: 上传页已跳转至未确认网站，请检查登录或网络状态");
+  // Bind the actual committed main document BEFORE asynchronous conversion or
+  // adapter injection. A same-URL reload is not the same upload target.
+  const entryUrl=current.href;
+  const bound=directSelector?await probeDirectUploadControl(tabId,entryUrl,engine,isCurrent,expectedDocumentId):await ResourceCollector.executeBound(chrome,tabId,entryUrl,()=>location.href,[],{documentId:expectedDocumentId});
+  if(!bound?.documentId||(!directSelector&&bound.result!==entryUrl)||(directSelector&&bound.selector!==directSelector))throw Error("UPLOAD_TARGET_CHANGED");
+  const documentId=bound.documentId;
+  if(typeof traceCollectorDocument==="function")traceCollectorDocument(tabId,documentId);
+  if (engine.id === "3d66-image" && !/^data:image\/(?:png|jpeg);/i.test(value)) {
+    await ensureOffscreenDocument();
+    const converted = await chrome.runtime.sendMessage({target:"offscreen",type:"convertImage",url:value,format:"png"});
+    if (!converted?.ok || !converted.dataUrl) throw Error("3D 溜溜只支持 JPG 和 PNG，图片转换失败");
+    value = converted.dataUrl;
+  }
+  if (engine.id === "jjkjnet-visual" && /\/(?:home\/user\/)?login(?:[./]|$)/i.test(current.pathname))
+    throw Error("集简搜图需要登录，请在已打开的集简标签页登录后重试");
+  // All in-memory uploads, including 3D66, let the scoped runtime own
+  // the single entry action; never click an unrecorded legacy picker first.
+  await assertUploadTarget(tabId,entryUrl,isCurrent);
+  try{await injectUploadAdapter(tabId,entryUrl,isCurrent,documentId);}catch(error){
+    if(/TASK_CHANGED|UPLOAD_TARGET_CHANGED/.test(String(error?.message||error)))throw error;
+    if(taskId)void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tabId,stage:"UPLOAD_INJECTION",status:"failed",errorCode:"UPLOAD_SCRIPT_INJECTION_FAILED"}]);
+    throw Error("UPLOAD_SCRIPT_INJECTION_FAILED: 无法注入搜索上传适配器");
+  }
+  await assertUploadTarget(tabId,entryUrl,isCurrent);
+  try {
+    const rows = await chrome.scripting.executeScript({
+      target: {tabId,documentIds:[documentId]}, args: [{engineId: engine.id, origin: current.origin, entryUrl, dataUrl: value,directSelector}],
+      func: async pending=>{
+        const runtime=globalThis.JingSouUploadRuntime;
+        try{
+          const uploaded=await runtime.start(pending);
+          return {uploaded,evidence:runtime.lastEvidence||null,metrics:runtime.metrics||{}};
+        }catch(error){
+          const runtimeError=String(error?.message||error)==="UPLOAD_TARGET_CHANGED"?"UPLOAD_TARGET_CHANGED":"UPLOAD_RUNTIME_EXCEPTION";
+          return {uploaded:false,evidence:runtime?.lastEvidence||null,metrics:runtime?.metrics||{},runtimeError};
+        }
+      }
+    });
+    const receipt=Array.isArray(rows)&&rows.length===1?rows[0]:null;
+    if(!receipt||receipt.frameId!==0||receipt.documentId!==documentId)throw Error("UPLOAD_HANDOFF_UNVERIFIED");
+    const result=receipt.result;
+    const uploaded=result?.uploaded===true;
+    const rawEvidence=result?.evidence;
+    // Exact document receipt above is the only source of formal evidence here.
+    // A missing projection never creates an upload success or a retry grant.
+    const handoffContract=rawEvidence&&typeof JingSouManualHandoff!=='undefined'?JingSouManualHandoff.uploadHandoffReceipt({mode:'FORMAL_EXECUTOR',engineId:engine.id,handoffId:crypto.randomUUID(),taskId,startedAt:handoffStartedAt,evidence:rawEvidence}):null;
+    const evidence=handoffContract?{...rawEvidence,handoffContract}:rawEvidence;
+    if(taskId&&evidence&&JingSouUploadConfirmation)
+      void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tabId,
+        stage:evidence.phase==="FILE_SET"?"UPLOAD_FILE_INPUT_SET":
+          evidence.phase==="FAILED"?"UPLOAD_FAILED":"UPLOAD_HANDOFF_UNVERIFIED",
+        status:uploaded?"searching":"failed",
+        count:0,durationMs:evidence.elapsedMs,
+        errorCode:result?.runtimeError||evidence.errorCode||"",metrics:{...result?.metrics,handoffAttempted:evidence.handoffAttempted?1:0,fileInputAccepted:evidence.fileInputAccepted?1:0}}]);
+    if(result?.runtimeError){const err=Error(result.runtimeError);err.evidence=evidence;throw err;}
+    if(!uploaded){
+      if(engine.id==="sogou-visual"&&!blankReloaded&&JingSouUploadConfirmation.noHandoffEvidence(evidence)&&
+          ["pic.sogou.com","image.sogou.com"].includes(current.hostname)&&current.pathname==="/"){
+        const context=await inspectPreHandoffRetry(tabId,tab.url,isCurrent);
+        if(context.taskCurrent&&context.sameEntry&&!context.blocked){
+          const alternate=current.hostname==="pic.sogou.com"?"https://image.sogou.com/":"https://pic.sogou.com/";
+          await assertUploadTarget(tabId,tab.url,isCurrent);
+          if(taskId)void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tabId,stage:"UPLOAD_ALTERNATE_ENTRY",status:"searching"}]);
+          await chrome.tabs.update(tabId,{url:alternate});
+          await waitForTabReady(tabId,25000);
+          const moved=await requireCollectorTab(tabId);
+          if(moved.url!==alternate)throw Error("UPLOAD_CANCELLED: 备用入口发生未确认跳转");
+          await assertUploadTarget(tabId,alternate,isCurrent);
+          return uploadSearchImage(tabId,engine,value,taskId,isCurrent,true,alternate);
+        }
+      }
+      // A blank Baidu entry may be a transient page-load failure. Refresh only
+      // this verified page once, before any file handoff; never replay a POST.
+      if(engine.id==="baidu"&&!blankReloaded&&evidence?.phase==="FAILED"&&
+          evidence.errorCode==="UPLOAD_PAGE_BLANK"&&evidence.handoffAttempted===false&&
+          Array.isArray(evidence.steps)&&evidence.steps.every(x=>x.stage==="FAILED")){
+        await assertUploadTarget(tabId,tab.url,isCurrent);
+        await chrome.tabs.reload(tabId);
+        await waitForTabReady(tabId,25000);
+        await assertUploadTarget(tabId,tab.url,isCurrent);
+        return uploadSearchImage(tabId,engine,value,taskId,isCurrent,true,entryUrl);
+      }
+      const error=Error((["SITE_REJECTED_UPLOAD","PINTEREST_SITE_RESULT_ERROR","UPLOAD_PAGE_BLANK"].includes(evidence?.errorCode)?evidence.errorCode:evidence?.handoffAttempted?"UPLOAD_HANDOFF_UNVERIFIED":evidence?.errorCode||"UPLOAD_CONTROL_NOT_FOUND")+": 没有确认写入搜索专用文件控件");
+      error.evidence=evidence;
+      error.documentId=documentId;
+      if(JingSouUploadConfirmation.noHandoffEvidence(evidence)){error.code="PRE_HANDOFF_CONTROL_NOT_FOUND";error.documentId=documentId;}
+      throw error;
+    }
+    return {status:evidence?.phase==="FILE_SET"?"input-set":"unverified",evidence};
+  } catch (error) {
+    // Navigation after injection is ambiguous, not a confirmed write.
+    if (!isTransientFrameRemoved(error)) {
+      const code=JingSouUploadConfirmation.classify?.(error)||"UNKNOWN";
+      if(taskId&&!error?.evidence?.failed)void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tabId,stage:"UPLOAD_EXECUTION",status:"failed",errorCode:code==="UNKNOWN"?"UPLOAD_RUNTIME_EXCEPTION":code}]);
+      throw error;
+    }
+    if(taskId)void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tabId,stage:"UPLOAD_HANDOFF_UNVERIFIED",status:"searching",errorCode:"UPLOAD_HANDOFF_UNVERIFIED"}]);
+    return {status:"unverified",evidence:null};
+  }
+}
+
+// Route categories contain no URL, image, tokens, query strings or account data.
+function classifyBingVisualRoute(value){
+  try{
+    const u=new URL(value);
+    if(!/(^|\.)bing\.com$/i.test(u.hostname)||u.protocol!=="https:")return "BING_OTHER_HOST";
+    const path=u.pathname.toLowerCase(),q=u.searchParams;
+    if(path.includes("/images/searchbyimage"))return "BING_SEARCHBYIMAGE";
+    if(path==="/images/search"&&(q.get("cbir")==="sbi"||q.get("iss")==="sbi"||q.has("insightsToken")||/^(SBIIRP|SBIRDI)$/i.test(q.get("FORM")||"")))return "BING_IMAGES_CBIR";
+    if(path==="/search"&&(q.has("bcid")||/^(SBIIRP|SBIRDI)$/i.test(q.get("FORM")||"")))return "BING_VISUAL_SEARCH";
+    if(path==="/images/search")return "BING_IMAGE_KEYWORDS";
+    return "BING_UNKNOWN_ROUTE";
+  }catch{return "BING_INVALID_ROUTE";}
+}
+function isYandexSearchHost(host) {
+  return host === "ya.ru" || /^(?:www\.)?yandex\.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(host);
+}
+
+function recordEngineDiagnostic(entry) {
+  // Timestamp the observation, not the eventual storage write. A blocked
+  // diagnostic queue must not make an old attempt look newer than a retry.
+  const observedAt=Date.now();
+  const context=Number.isInteger(entry.collectorTabId)&&typeof collectorTraceContext==="function"?collectorTraceContext(entry.collectorTabId,entry.taskId,entry.engineId):{};
+  diagnosticQueue = diagnosticQueue.then(async () => {
+    const stored = await chrome.storage.local.get(["diagnosticLogs", "engineHealth"]);
+    const logs = stored.diagnosticLogs || [];
+    const safe = { id: crypto.randomUUID(), createdAt: observedAt, taskId: String(entry.taskId || "").slice(0, 80), engineId: String(entry.engineId || "").slice(0, 80), engineName: String(entry.engineName || "").slice(0, 120), stage: String(entry.stage || "search").slice(0, 80), status:entry.status==="success"&&Number(entry.count)>0?"success":
+    entry.status==="partial"?"partial":
+    entry.status==="no-results"||(entry.status==="success"&&!(Number(entry.count)>0))
+      ?"no-results":"failed",durationMs: Math.max(0, Number(entry.durationMs) || 0), count: Math.max(0, Number(entry.count) || 0), error: String(entry.error || "").replace(/data:image\/[^;]+;base64,[A-Za-z0-9+/=]+/gi, "[image data removed]").replace(/https?:\/\/[^\s"\x27<>]+/gi, "[url removed]").slice(0, 500) };
+    Object.assign(safe,context);
+    safe.diagnosis = String(entry.diagnosis || "").replace(/[^A-Z0-9_]/g,"").slice(0,45);
+    safe.hitPolicyVersion="actual-added-v1";
+    // Browser/strategy are coarse labels only; never store user-agent, search words,
+    // image URLs, account info, uploaded bytes or exact device identifiers.
+    const ua=String(navigator?.userAgent||"");
+    safe.browserFamily=/Edg\//.test(ua)?"Edge":/(Chrome|Chromium)\//.test(ua)?"Chrome":"unknown";
+    safe.searchStrategy=["adaptive-direct","upload-serial","retry-memory-upload","upload-preparing","upload-direct-lane","upload-focus-lane"].includes(entry.searchStrategy)
+      ?entry.searchStrategy:"unknown";
+    if (entry.metrics && typeof entry.metrics === "object") {
+      safe.metrics = {};
+      for (const key of ["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex","parsed","merged","firstResultMs","firstBatchParsed","firstBatchAdded","firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages"]) {
+        const n = Number(entry.metrics[key]);
+        // Preserve genuine long upload/CBIR waits: a 126-second failure must
+        // not be exported as 100 seconds. Counts remain bounded separately.
+        if(Number.isFinite(n)&&n>=0) safe.metrics[key]=Math.min(key.endsWith("Ms")?600000:100000,n);
+      }
+      // No image URL, page URL, query, filename, or upload bytes are logged.
+    }
+    // Separate v1.21 terminal-attempt evidence; retain legacy counters and
+    // adaptive scheduler inputs unchanged during M01.
+    safe.healthObservation=JingSouEngineHealth.observation({
+      ...safe,error:entry.error,diagnosis:entry.healthDiagnosis||entry.diagnosis,
+      status:entry.healthStatus||safe.status,count:entry.healthCount??safe.count
+    });
+    logs.unshift(safe);
+    const health = stored.engineHealth || {};
+    const old = health[safe.engineId] || { engineName: safe.engineName, attempts: 0, successes: 0, totalDurationMs: 0, totalResults: 0, totalFirstResultMs: 0, firstResultSamples: 0 };
+    if(old.hitPolicyVersion!=="actual-added-v1"){
+      // Earlier builds counted completed-but-empty tasks as successful. Never
+      // combine those totals with the corrected hit-rate denominator. Preserve
+      // the old numbers for rollback, without claiming they are true hits.
+      old.legacyBeforeHitPolicy={
+        attempts:Number(old.attempts)||0,successes:Number(old.successes)||0,
+        totalResults:Number(old.totalResults)||0
+      };
+      old.attempts=0;old.successes=0;old.totalDurationMs=0;old.totalResults=0;
+      old.totalFirstResultMs=0;old.firstResultSamples=0;old.lastSuccessAt=0;
+      old.hitPolicyVersion="actual-added-v1";
+    }
+    old.engineName = safe.engineName; old.attempts++; old.totalDurationMs += safe.durationMs; old.totalResults += safe.count; old.lastStatus = safe.status; old.lastError = safe.error; old.lastAttemptAt = safe.createdAt;
+    old.totalFirstResultMs=Number(old.totalFirstResultMs)||0;
+    old.firstResultSamples=Number(old.firstResultSamples)||0;
+    const firstResult=Number(safe.metrics?.firstResultMs)||0;
+    if(firstResult>0){old.totalFirstResultMs+=firstResult;old.firstResultSamples++;}
+    if (safe.status === "success") { old.successes++; old.lastSuccessAt = safe.createdAt; }
+    health[safe.engineId] = old;
+    await chrome.storage.local.set({ diagnosticLogs: logs.slice(0, 500), engineHealth: health });
+  }).catch(console.error);
+  return diagnosticQueue;
+}
+
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name === "gallery-continuation") {
+    let started = false;
+    let disconnected = false;
+    const control = {stopped:false};
+    port.onDisconnect.addListener(() => {disconnected = true; control.stopped = true;});
+    port.onMessage.addListener(message => {
+      if (message.type === "stop") control.stopped = true;
+      if (message.type !== "start" || started) return;
+      started = true;
+      void collectExistingEngineResults(message.engineId, message.taskId, message.tabId, true, control,message.createdAt)
+        .then(result => ({ok:true,...result}), error => ({ok:false,error:error.message}))
+        .then(response => { if (!disconnected) port.postMessage(response); })
+        .catch(() => {});
+    });
+  }
+  if (port.name === "batch-task") port.onMessage.addListener(() => {});
+});
+
+function interruptedGallery(snapshot,now=Date.now()){
+ if(!snapshot?.taskId)return null;
+ const statuses={...(snapshot.engineStatuses||{})};let interrupted=snapshot.running===true||snapshot.initialSearchRunning===true;
+ for(const [id,status] of Object.entries(statuses))if(['searching','pending','continuing'].includes(status?.status)){interrupted=true;statuses[id]={...status,status:'interrupted',recovery:'manual-retry',error:'任务中断；保留已提交图片，请人工继续'};}
+ if(!interrupted)return null;
+ return {...snapshot,running:false,initialSearchRunning:false,engineStatuses:statuses,recoveredAt:now,updatedAt:now};
+}
+async function reconcileInterruptedLiveSearch(){
+ const all=await chrome.storage.local.get(null),known=new Map();
+ for(const [key,value] of Object.entries(all))if(key.startsWith('galleryTask:')&&value?.taskId&&key===galleryStorageKey(value.taskId))known.set(value.taskId,value);
+ const alias=all.extractedImages;if(alias?.taskId&&!known.has(alias.taskId))known.set(alias.taskId,alias);
+ for(const [id,row] of known){try{const next=interruptedGallery(row);if(next)await writeGalleryTask(next);}catch(error){console.warn('图库任务恢复失败',id,String(error?.message||error));}}
+ const base=chrome.runtime.getURL('gallery.html');for(const tab of await chrome.tabs.query({})){try{const u=new URL(tab.url),target=new URL(base),id=u.searchParams.get('task');if(u.protocol===target.protocol&&u.host===target.host&&u.pathname===target.pathname&&Number.isInteger(tab.id)&&known.has(id))galleryTabs.set(tab.id,id);}catch{}}
+}
+// Optional browser-level clipboard rules, separate from clipboardRead.
+// Only explicit consent and selected built-in reverse engines may grant access.
+function searchClipboardOrigins(settings,catalog,manifest,home,hidden){
+ if(settings.searchByImageEnabled===false)return [];
+ const ids=new Set(Array.isArray(settings.enabled?.reverse)?settings.enabled.reverse:[]);
+ const hosts=new Set(manifest.host_permissions||[]),out=new Set();
+ for(const e of catalog){
+  if(e.category!=='reverse'||!ids.has(e.id)||hidden(e,settings.hiddenEngineKeys))continue;
+  try{
+   const u=new URL(home(e));
+   if(u.protocol!=='https:'||u.port||u.username||u.password||!hosts.has(u.origin+'/*'))continue;
+   out.add(u.origin);
+  }catch{}
+ }
+ return [...out].sort();
+}
+async function applySearchClipboardRules(api,origins,stillAllowed){
+ // Chrome's clear() only removes this extension's clipboard settings.
+ // It restores the underlying user/enterprise rule before inspecting it.
+ await api.clear({scope:'regular'});
+ let applied=0,already=0,blocked=0;
+ try{
+  for(const origin of origins){
+   if(!await stillAllowed())throw Error('剪贴板授权或网站配置已变化');
+   const {setting}=await api.get({primaryUrl:origin+'/',incognito:false});
+   if(setting==='block'){blocked++;continue;}
+   if(setting==='allow'){already++;continue;}
+   if(setting!=='ask')throw Error('浏览器剪贴板策略不可确认');
+   if(!await stillAllowed())throw Error('剪贴板授权或网站配置已变化');
+   // Explicit HTTPS port, no wildcard subdomains, no path-specific claim.
+   await api.set({primaryPattern:origin+':443/*',setting:'allow',scope:'regular'});
+   if((await api.get({primaryUrl:origin+'/',incognito:false})).setting!=='allow')throw Error('剪贴板授权回读未确认');
+   applied++;
+  }
+  if(!await stillAllowed())throw Error('剪贴板授权或网站配置已变化');
+  return {applied,already,blocked};
+ }catch(error){try{await api.clear({scope:'regular'});}catch{}throw error;}
+}
+let searchClipboardQueue=Promise.resolve(),searchClipboardEpoch=0;
+function syncSearchClipboardRules(preference=undefined){
+ const epoch=searchClipboardEpoch;
+ searchClipboardQueue=searchClipboardQueue.catch(()=>{}).then(async()=>{
+  const permission={permissions:['contentSettings']},keys=['searchClipboardOptIn','enabled','hiddenEngineKeys','searchByImageEnabled'];
+  const allowed=()=>chrome.permissions.contains(permission);
+  if(epoch!==searchClipboardEpoch)throw Error('剪贴板权限已撤销，请重新授权');
+  if(typeof preference==='boolean'){
+   if(preference&&!await allowed())throw Error('尚未授权浏览器内容设置');
+   if(epoch!==searchClipboardEpoch)throw Error('剪贴板权限已撤销');
+   await chrome.storage.local.set({searchClipboardOptIn:preference});
+  }
+  const settings=await chrome.storage.local.get(keys);
+  if(!await allowed()){
+   if(settings.searchClipboardOptIn===true)await chrome.storage.local.set({searchClipboardOptIn:false});
+   return {available:false,applied:0,already:0,blocked:0,cleared:false};
+  }
+  const api=chrome.contentSettings?.clipboard;
+  if(!api)throw Error('当前Chrome版本不支持剪贴板内容设置');
+  const selected={...settings,enabled:settings.enabled||DEFAULT_ENABLED},origins=settings.searchClipboardOptIn===true?searchClipboardOrigins(selected,ENGINE_CATALOG,chrome.runtime.getManifest(),uploadHome,jingsouEngineHidden):[];
+  const stillAllowed=async()=>{
+   if(epoch!==searchClipboardEpoch||!await allowed())return false;
+   const now=await chrome.storage.local.get(keys);
+   return epoch===searchClipboardEpoch&&keys.every(k=>JSON.stringify(now[k])===JSON.stringify(settings[k]));
+  };
+  return {available:true,...await applySearchClipboardRules(api,origins,stillAllowed),cleared:settings.searchClipboardOptIn!==true};
+ });
+ return searchClipboardQueue;
+}
+function refreshSearchClipboardRules(){
+ void syncSearchClipboardRules().catch(e=>console.warn('搜索剪贴板策略未确认',String(e?.message||e).slice(0,120)));
+}
+chrome.storage.onChanged?.addListener((changes,area)=>{
+ if(area==='local'&&['enabled','hiddenEngineKeys','searchByImageEnabled'].some(k=>Object.hasOwn(changes,k))){
+  void chrome.storage.local.get('searchClipboardOptIn').then(s=>{if(s.searchClipboardOptIn===true)refreshSearchClipboardRules();}).catch(()=>{});
+ }
+});
+function resetSearchClipboardConsent(change){
+ if(change?.permissions?.includes('contentSettings')){
+  searchClipboardEpoch++;
+  // A grant of the API itself is not consent to change website rules.
+  void syncSearchClipboardRules(false).catch(e=>console.warn('剪贴板授权状态未确认',String(e?.message||e).slice(0,120)));
+ }
+}
+chrome.permissions?.onRemoved?.addListener(resetSearchClipboardConsent);
+chrome.permissions?.onAdded?.addListener(resetSearchClipboardConsent);
+
+chrome.runtime.onStartup.addListener(async () => {
+  if((await chrome.storage.local.get('searchClipboardOptIn')).searchClipboardOptIn===true)refreshSearchClipboardRules();
+  await recoveryStartup;
+  await cleanupExpiredBatchTasks(30);
+});
+
+async function getSettings() {
+  const result = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground", "openAllEngines"]);
+  return {
+    enabled: result.enabled || DEFAULT_ENABLED,
+    customEngines: result.customEngines || [],
+    openInBackground: result.openInBackground !== false,
+    openAllEngines: result.openAllEngines === true
+  };
+}
+
+chrome.runtime.onInstalled.addListener(async (details) => {
+  if(details.reason==="install"){
+    // These are preferences, not granted website permissions. An explicit
+    // F4 activation click is still required for optional wildcard origins.
+    const defaults=await chrome.storage.local.get(["trustedVisualUpload","shortcutEnabled",...Object.keys(JingSouInitialSites.defaults)]);
+    const initial=JingSouInitialSites.missingInitialConfig(defaults);
+    if(defaults.trustedVisualUpload!==false)initial.trustedVisualUpload=false;
+    if(typeof defaults.shortcutEnabled!=="boolean")initial.shortcutEnabled=true;
+    if(Object.keys(initial).length)await chrome.storage.local.set(initial);
+  }
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({ id: "jingsou-root", title: "镜搜", contexts: ["all"] });
+    chrome.contextMenus.create({ id: "jingsou-image-search", parentId: "jingsou-root", title: "搜索此张图片", contexts: ["image"] });
+    chrome.contextMenus.create({ id: "jingsou-page-images", parentId: "jingsou-root", title: "图片搜索（获取该网页全部图片）", contexts: ["page", "image"] });
+    chrome.contextMenus.create({ id: "jingsou-area-search", parentId: "jingsou-root", title: "截图搜索（框选区域）", contexts: ["page", "image"] });
+    chrome.contextMenus.create({ id: "jingsou-learn-page", parentId: "jingsou-root", title: "学习当前网页（只读）", contexts: ["page"], documentUrlPatterns: ["https://*/*", "http://*/*"] });
+    chrome.contextMenus.create({ id: "jingsou-selection", title: "用镜搜搜索“%s”", contexts: ["selection"] });
+  });
+  const current = await chrome.storage.local.get(["enabled", "settingsSchemaVersion"]);
+  if (!current.enabled) {
+    await chrome.storage.local.set({ enabled: DEFAULT_ENABLED, openInBackground: true, openAllEngines: false, settingsSchemaVersion: 5 });
+  } else if ((current.settingsSchemaVersion || 0) < 3 && details.reason === "update") {
+    const enabled = structuredClone(current.enabled);
+    const additions = {
+      reverse: ["yandex-ru", "yandex-tr", "yandex-kz"],
+      keyword: ["xiaohongshu", "huaban", "sogou-images", "so-images", "duckduckgo-images", "flickr"]
+    };
+    for (const [category, ids] of Object.entries(additions)) {
+      enabled[category] ||= [];
+      for (const id of ids) if (!enabled[category].includes(id)) enabled[category].push(id);
+    }
+    await chrome.storage.local.set({ enabled, openAllEngines: false, settingsSchemaVersion: 4 });
+  } else if ((current.settingsSchemaVersion || 0) < 4) {
+    // v1.19.4: previous builds could retain an old true value and expose every
+    // worker page despite the switch appearing off. Reset once on upgrade;
+    // users can explicitly re-enable it afterwards.
+    await chrome.storage.local.set({ openAllEngines: false, settingsSchemaVersion: 4 });
+  }
+  if (current.enabled && (current.settingsSchemaVersion || 0) < 5 && details.reason === "update") {
+    // Existing installs retain their preferences; add the newly implemented
+    // Pinterest reverse engine without replacing keyword Pinterest or custom lists.
+    const stored = await chrome.storage.local.get("enabled");
+    const enabled = structuredClone(stored.enabled || current.enabled);
+    enabled.reverse ||= [];
+    if (!enabled.reverse.includes("pinterest-lens")) enabled.reverse.push("pinterest-lens");
+    await chrome.storage.local.set({ enabled, settingsSchemaVersion: 5 });
+  }
+});
+
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if(info.menuItemId==='jingsou-learn-page'){
+    // Explicit click binds the tab identity only, not a persistent host grant.
+    if(!Number.isInteger(tab?.id)||tab.status!=='complete'||tab.pendingUrl)return;
+    let u;try{u=new URL(tab.url);}catch{return;}
+    if(!['https:','http:'].includes(u.protocol)||u.username||u.password)return;
+    await chrome.tabs.create({url:chrome.runtime.getURL('resource/learner.html')+'?tab='+encodeURIComponent(tab.id),openerTabId:tab.id,windowId:tab.windowId});return;
+  }
+  const settings = await getSettings();
+  if (info.menuItemId === "jingsou-image-search" && info.srcUrl) {
+    const { searchByImageEnabled } = await chrome.storage.local.get("searchByImageEnabled");
+    if (searchByImageEnabled === false) return;
+    const engines = ENGINE_CATALOG.filter((engine) => settings.enabled.reverse.includes(engine.id));
+    if(!(await filterNewSearchEngines(engines,true)).length)return;
+    await liveCollectSearches(engines, info.srcUrl, "图片搜索", info.srcUrl, settings.openAllEngines === true, settings.openInBackground);
+  }
+  if (info.menuItemId === "jingsou-page-images") {
+    const { extractEnabled } = await chrome.storage.local.get("extractEnabled");
+    if (extractEnabled === false) return;
+    if (!tab?.id || !tab.url?.startsWith("http")) return;
+    await extractPageImages(tab);
+  }
+  if (info.menuItemId === "jingsou-area-search") {
+    if (!tab?.id || !tab.url?.startsWith("http")) return;
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["selection.js"] });
+  }
+  if (info.menuItemId === "jingsou-selection" && info.selectionText) {
+    const engines = ENGINE_CATALOG.filter((engine) => settings.enabled.keyword.includes(engine.id));
+    // Keyword searches share the live gallery pipeline with reverse search.
+    // The old branch opened one (or all) native search tabs and never fed their
+    // image cards back to the gallery when the user searched selected text.
+    if(!(await filterNewSearchEngines(engines,true)).length)return;
+    await liveCollectSearches(engines, info.selectionText.trim(), "关键词找图", "", settings.openAllEngines === true, settings.openInBackground);
+  }
+});
+
+// Explicit background HD read-only continuation; one bounded card per alarm.
+function hdBackgroundQueue(){return JingSouHDBackground.create({storage:chrome.storage.local,locks:navigator.locks,permitted:origin=>chrome.permissions.contains({origins:[origin]}),load:JingSouHDBackground.descriptor,schedule:async()=>{if(!await chrome.alarms.get(JingSouHDBackground.ALARM))await chrome.alarms.create(JingSouHDBackground.ALARM,{delayInMinutes:1,periodInMinutes:1});},clear:()=>chrome.alarms.clear(JingSouHDBackground.ALARM),admit:fn=>admitSearchNetwork('hd-background',fn,{wait:false})});}
+if(chrome.alarms?.onAlarm)chrome.alarms.onAlarm.addListener(alarm=>{if(alarm.name===JingSouHDBackground.ALARM)void recoveryStartup.then(()=>hdBackgroundQueue().tick()).catch(error=>console.warn('后台高清续核未确认',error));});
+function hdGallerySender(sender,taskId){try{const url=new URL(sender.url),base=new URL(chrome.runtime.getURL('gallery.html'));return sender.id===chrome.runtime.id&&url.protocol===base.protocol&&url.host===base.host&&url.pathname===base.pathname&&url.searchParams.get('task')===taskId;}catch{return false;}}
+async function openManualVisualHandoff(candidateId,sender){
+ const base=chrome.runtime.getURL('/');
+ if(!JingSouManualHandoff.senderAllowed(sender,chrome.runtime.id,base))throw Error('人工交接调用来源无效');
+ const handoff=JingSouManualHandoff.create(JingSouEngineRegistry,V4Expansion,candidateId);
+ const targetOrigin=new URL(handoff.targetUrl).origin,handoffId=crypto.randomUUID(),handoffStartedAt=Date.now();
+ const tab=await chrome.tabs.create({url:handoff.targetUrl,active:true});
+ if(!Number.isInteger(tab?.id)||tab.id<0)throw Error('官方页面打开未确认');
+ const handoffReceipt=JingSouManualHandoff.uploadHandoffReceipt({mode:'MANUAL_ONLY',engineId:handoff.engineId,handoffId,startedAt:handoffStartedAt,handoff,evidence:{status:'OFFICIAL_PAGE_OPENED',tabId:tab.id}});
+ if(!handoffReceipt)throw Error('人工交接证据格式无效');
+ let auditSaved=false,learnerTabId=null,learningOpened=false,learningContext=null;
+ const researchSender=sender?.url?.split(/[?#]/)[0]===chrome.runtime.getURL('research/v4-visual-lab/index.html');
+ if(!researchSender&&typeof JingSouManualLearningBridge!=='undefined'&&chrome.storage?.session&&typeof navigator!=='undefined'&&navigator.locks?.request){
+  try{
+   learningContext=JingSouManualLearningBridge.create(handoff,tab.id);
+   const token=await JingSouManualLearningBridge.put(chrome.storage.session,navigator.locks,learningContext);
+   const learner=await chrome.tabs.create({url:chrome.runtime.getURL('resource/learner.html')+'?tab='+encodeURIComponent(tab.id)+'&manualHandoff='+encodeURIComponent(token),active:false,openerTabId:tab.id});
+   if(!Number.isInteger(learner?.id))throw Error('学习器标签打开未确认');
+   learnerTabId=learner.id;learningOpened=true;
+  }catch(error){
+   if(learningContext?.token)await JingSouManualLearningBridge.discard(chrome.storage.session,navigator.locks,learningContext.token).catch(()=>{});
+  }
+ }
+ try{
+  if(!navigator?.locks?.request)throw Error('交接历史安全锁不可用');
+  await navigator.locks.request('jingsou:manual-handoff-history:v1',async()=>{
+   const saved=await chrome.storage.local.get('manualHandoffHistory');
+   const previous=Array.isArray(saved.manualHandoffHistory)?saved.manualHandoffHistory:[];
+   const item={handoffId,engineId:handoff.engineId,openedAt:Date.now(),tabId:tab.id,targetOrigin,status:'OFFICIAL_PAGE_OPENED',handoffReceipt,learningOpened,...(learnerTabId===null?{}:{learnerTabId})};
+   const next=[...previous.slice(-99),item];
+   await chrome.storage.local.set({manualHandoffHistory:next});
+   const verify=await chrome.storage.local.get('manualHandoffHistory');
+   if(!Array.isArray(verify.manualHandoffHistory)||JSON.stringify(verify.manualHandoffHistory)!==JSON.stringify(next))throw Error('交接记录回读不一致');
+   auditSaved=true;
+  });
+ }catch{}
+ return {status:'OFFICIAL_PAGE_OPENED',engineId:handoff.engineId,tabId:tab.id,targetOrigin,handoffId,auditSaved,learningOpened,...(learnerTabId===null?{}:{learnerTabId}),automatedUpload:false,automatedSubmit:false,automatedCollection:false,handoff,handoffReceipt};
+}
+async function confirmManualVisualResultsPage(message,sender){
+ const base=chrome.runtime.getURL('/');
+ if(!JingSouManualHandoff.senderAllowed(sender,chrome.runtime.id,base))throw Error('结果页确认调用来源无效');
+ const request=JingSouLabBridge.manualConfirmationRequest(JingSouEngineRegistry,V4Expansion,message);
+ const handoff=JingSouManualHandoff.create(JingSouEngineRegistry,V4Expansion,request.engineId);
+ const expectedOrigin=new URL(handoff.targetUrl).origin;
+ const stored=await chrome.storage.local.get('manualHandoffHistory');
+ const history=Array.isArray(stored.manualHandoffHistory)?stored.manualHandoffHistory:[];
+ const opened=[...history].reverse().find(item=>item?.handoffId===request.handoffId&&item?.engineId===request.engineId&&item?.tabId===request.tabId&&item?.status==='OFFICIAL_PAGE_OPENED'&&item?.targetOrigin===expectedOrigin);
+ if(!opened||typeof opened.handoffId!=='string')throw Error('找不到该引擎对应的人工交接标签页；请重新打开官网');
+ const tab=await chrome.tabs.get(request.tabId);
+ if(tab?.status!=='complete'||typeof tab.url!=='string')throw Error('目标页面尚未加载完成');
+ let page;try{page=new URL(tab.url);}catch{throw Error('目标页面地址无效');}
+ if(page.protocol!=='https:'||page.username||page.password||page.origin!==expectedOrigin)throw Error('当前页面不是本次人工交接的同源 HTTPS 结果页；不授予读取权限');
+ const originPattern=expectedOrigin+'/*';
+ if(!await chrome.permissions.contains({origins:[originPattern]}))throw Error('尚未授予该网站的单站读取权限；请在结果页确认按钮中明确授权后重试');
+ const injected=await chrome.scripting.executeScript({
+  target:{tabId:request.tabId,frameIds:[0]},world:'ISOLATED',
+  func:()=>({href:location.href,origin:location.origin,readyState:document.readyState,title:String(document.title||'').slice(0,200)})
+ });
+ const probe=injected?.[0],documentId=probe?.documentId,observed=probe?.result;
+ if(probe?.frameId!==0||typeof documentId!=='string'||!documentId||documentId.length>180||
+    !observed||observed.origin!==expectedOrigin||observed.href!==tab.url||observed.readyState!=='complete')
+  throw Error('结果页文档身份无法可靠确认；未授予读取权限');
+ const now=Date.now(),grant={token:crypto.randomUUID(),handoffId:opened.handoffId,engineId:request.engineId,
+  tabId:request.tabId,documentId,origin:expectedOrigin,pageUrl:page.origin+page.pathname,
+  authorizedAt:now,expiresAt:now+5*60*1000,status:'READ_ONLY_PAGE_CONFIRMED',
+  readOnly:true,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
+ await navigator.locks.request('jingsou:manual-handoff-history:v1',async()=>{
+  const current=await chrome.storage.local.get(['manualHandoffHistory','manualResultPageGrants']);
+  const currentHistory=Array.isArray(current.manualHandoffHistory)?current.manualHandoffHistory:[];
+  const index=currentHistory.findIndex(item=>item?.handoffId===opened.handoffId&&item?.engineId===request.engineId&&item?.tabId===request.tabId&&item?.status==='OFFICIAL_PAGE_OPENED');
+  if(index<0)throw Error('人工交接记录已变化；请重新确认');
+  const updatedHistory=currentHistory.slice();
+  updatedHistory[index]={...updatedHistory[index],status:'RESULTS_PAGE_CONFIRMED',documentId,confirmedAt:now,grantExpiresAt:grant.expiresAt};
+  const grants=Array.isArray(current.manualResultPageGrants)?current.manualResultPageGrants:[];
+  const nextGrants=[...grants.slice(-99),grant];
+  await chrome.storage.local.set({manualHandoffHistory:updatedHistory,manualResultPageGrants:nextGrants});
+  const verify=await chrome.storage.local.get(['manualHandoffHistory','manualResultPageGrants']);
+  const savedHistory=Array.isArray(verify.manualHandoffHistory)&&verify.manualHandoffHistory.find(item=>item?.handoffId===opened.handoffId);
+  const savedGrant=Array.isArray(verify.manualResultPageGrants)&&verify.manualResultPageGrants.find(item=>item?.token===grant.token);
+  if(savedHistory?.status!=='RESULTS_PAGE_CONFIRMED'||savedHistory.documentId!==documentId||
+     !savedGrant||savedGrant.documentId!==documentId||savedGrant.tabId!==request.tabId||savedGrant.expiresAt!==grant.expiresAt)
+   throw Error('结果页授权记录写后回读未确认');
+ });
+ return {status:'RESULTS_PAGE_CONFIRMED',engineId:request.engineId,tabId:request.tabId,documentId,
+  origin:expectedOrigin,pageUrl:grant.pageUrl,grantToken:grant.token,expiresAt:grant.expiresAt,
+  readOnly:true,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
+}
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if(message?.type==='setSearchClipboardOptIn'){
+    if(_sender.url?.split('?')[0]!==chrome.runtime.getURL('options.html')||_sender.tab?.incognito||typeof message.enabled!=='boolean'){sendResponse({ok:false,error:'CLIPBOARD_SETTINGS_SENDER_INVALID'});return;}
+    Promise.resolve().then(async()=>{
+      return {ok:true,...await syncSearchClipboardRules(message.enabled)};
+    }).then(sendResponse,error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,160)}));return true;
+  }
+  if(message?.type==='bookmarkSearchHistoryStart'||message?.type==='bookmarkSearchHistoryUpdate'||message?.type==='bookmarkSearchCollectionUpdate'||message?.type==='bookmarkSearchPreviewSave'||message?.type==='bookmarkSearchTargetRetryReceipt'){
+    if(_sender.url?.split('?')[0]!==chrome.runtime.getURL('resource/hub.html')){sendResponse({ok:false,error:'BOOKMARK_HISTORY_SENDER_INVALID'});return;}
+    Promise.resolve().then(async()=>{
+      const taskId=JingSouIdentity.bookmarkSearchTaskId(String(message.searchTaskId||''));
+      if(message.type==='bookmarkSearchHistoryStart'){
+        if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(taskId)||typeof message.query!=='string'||!message.query.trim()||message.query.length>512)throw Error('BOOKMARK_HISTORY_REQUEST_INVALID');
+        normalizeBookmarkHistoryTargets(taskId,message.targets,message.query);
+        const {historyEnabled}=await chrome.storage.local.get('historyEnabled');
+        if(historyEnabled===false)return {ok:true,recorded:false,historyDisabled:true};
+        const recorded=await saveSearchHistory(taskId,[],message.query,'keyword',{bookmarkSearch:true,bookmarkTargets:message.targets,reportAdmissionFailure:true});
+        return {ok:true,recorded:recorded===true};
+      }
+      if(message.type==='bookmarkSearchTargetRetryReceipt')return {ok:true,updated:await commitBookmarkTargetRetry(taskId,message.expected,message.target,message.outcome,message.items)};
+      if(message.type==='bookmarkSearchPreviewSave')return {ok:true,updated:await updateBookmarkSearchPreview(taskId,message.targets)};
+      if(message.type==='bookmarkSearchCollectionUpdate'){
+        const updated=await updateBookmarkCollectionHistory(taskId,message.targets);
+        return {ok:true,updated};
+      }
+      const updated=await updateBookmarkSearchHistory(taskId,message.status,message.targets);
+      return {ok:true,updated};
+    }).then(sendResponse,error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,160)}));return true;
+  }
+  if(message?.type==='removeBookmarkPreviewHistory'){
+    if(_sender.url?.split('?')[0]!==chrome.runtime.getURL('resource/hub.html')){sendResponse({ok:false,error:'BOOKMARK_HISTORY_SENDER_INVALID'});return;}
+    Promise.resolve().then(()=>removeBookmarkPreviewHistory(message.expected)).then(removed=>sendResponse({ok:true,removed}),error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,160)}));return true;
+  }
+  if(message?.type==="removeSearchHistory"){
+    if(_sender.url?.split("?")[0]!==chrome.runtime.getURL("popup.html"))return;
+    Promise.resolve().then(()=>removeSearchHistory(message.ids))
+      .then(removed=>sendResponse({ok:true,removed}),error=>sendResponse({ok:false,error:error.message}));
+    return true;
+  }
+  if(['hdBackgroundStart','hdBackgroundStatus','hdBackgroundStop'].includes(message?.type)){
+    if(!hdGallerySender(_sender,message.taskId)){sendResponse({ok:false,error:'图库身份无效'});return;}
+    recoveryStartup.then(()=>{const queue=hdBackgroundQueue();return message.type==='hdBackgroundStart'?queue.enqueue(message):message.type==='hdBackgroundStop'?queue.stop(message):queue.status(message.taskId,message.createdAt);}).then(job=>sendResponse({ok:true,job}),error=>sendResponse({ok:false,error:String(error.message||error)}));return true;
+  }
+
+  if(message && message.type === "galleryFirstVisibleReady"&&
+     _sender.url?.startsWith(chrome.runtime.getURL("gallery.html"))){
+    recordGalleryFirstVisible(message)
+      .then(result=>sendResponse(result))
+      .catch(()=>sendResponse({ok:false,error:"VISUAL_METRIC_WRITE_FAILED"}));
+    return true;
+  }
+  if (message.type === "testFluxDownConnection" && _sender.url?.startsWith(chrome.runtime.getURL("options.html"))) {
+    testFluxDownConnection()
+      .then(() => sendResponse({ok:true}), error => sendResponse({ok:false,error:error.message}));
+    return true;
+  }
+  if (message.type === "sendFluxDownBatch" && _sender.url?.startsWith(chrome.runtime.getURL("gallery.html"))) {
+    sendFluxDownBatch(message.images || message.urls)
+      .then(result => sendResponse({ok:true,...result}))
+      .catch(error => sendResponse({ok:false,error:error.message}));
+    return true;
+  }
+  if (message.type === "openCustomReverseSearches") {
+    recoveryStartup.then(()=>admitSearchNetwork("custom:"+crypto.randomUUID(),()=>openCustomReverseSearches(message.engineIds, message.value, "", undefined, message.sourceUrl)))
+      .then(result => sendResponse({ok: true, ...result}))
+      .catch(error => sendResponse({ok: false, error: error.message}));
+    return true;
+  }
+  if (message.type === "openSearches") {
+    validateSearchRequest(message.engines)
+      .then(() => recoveryStartup).then(() => admitSearchNetwork("legacy-open:"+crypto.randomUUID(),()=>openSearches(message.engines, message.value, message.groupTitle, message.background, message.taskId)))
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "sequentialCollectSearches") {
+    validateSearchRequest(message.engines)
+      .then(() => recoveryStartup).then(() => admitSearchNetwork("legacy-sequential:"+crypto.randomUUID(),()=>sequentialCollectSearches(message.engines, message.value, message.groupTitle)))
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "prepareSelectedImageForUpload") {
+    const startedAt=Date.now();
+    const taskId=/^[a-zA-Z0-9:_-]{20,90}$/.test(String(message.taskId||""))?message.taskId:crypto.randomUUID();
+    const engineId=/^[a-z0-9_-]{2,60}$/.test(String(message.engineId||""))
+      ?message.engineId:(_sender.url?.startsWith(chrome.runtime.getURL("popup.html"))?"popup-upload":"gallery-selected");
+    const isInline=typeof message.dataUrl==="string";
+    const channel=isInline?"INLINE":"REMOTE";
+    const trace=(stage,status,errorCode="",result=null)=>{
+      if(!taskId)return;
+      const metrics=result?{sourceBytes:result.sourceBytes,uploadBytes:result.uploadBytes??result.size,
+        sourceWidth:result.sourceWidth,sourceHeight:result.sourceHeight,
+        uploadWidth:result.uploadWidth,uploadHeight:result.uploadHeight,
+        normalized:result.normalized?1:0,dimensionsVerified:result.dimensionsVerified?1:0}:{};
+      void recordBugTraceBatch([{taskId,engineId,stage,status,errorCode,
+        count:status==="done"?1:0,durationMs:Date.now()-startedAt,metrics}]);
+    };
+    trace("SELECTED_IMAGE_PREPARE_STARTED","searching");
+    const prepare=isInline
+      ?JingSouSelectedImageUpload.prepareInline(message.dataUrl,{toDataUrl:blobToDataUrl})
+      :prepareSelectedImageForUpload(message.url,{referencePreview:message.referencePreview===true&&_sender.url?.startsWith(chrome.runtime.getURL("gallery.html"))});
+    prepare.then(result=>{
+      trace("SELECTED_IMAGE_PREPARED_"+channel,"done","",result);
+      sendResponse({ok:true,...result});
+    }).catch(error=>{
+      const errorCode=JingSouBugChain.code(error?.message||"");
+      trace("SELECTED_IMAGE_PREPARE_FAILED","failed",errorCode);
+      sendResponse({ok:false,error:error?.message||"图库图片获取失败",errorCode});
+    });
+    return true;
+  }
+  if(message?.type==="openManualVisualHandoff"){
+    openManualVisualHandoff(message.candidateId,_sender)
+      .then(result=>sendResponse({ok:true,...result}))
+      .catch(error=>sendResponse({ok:false,error:String(error?.message||error)}));
+    return true;
+  }
+  if(message?.type==='confirmManualVisualResultsPage'){
+    confirmManualVisualResultsPage(message,_sender)
+      .then(result=>sendResponse({ok:true,...result}))
+      .catch(error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,200)}));
+    return true;
+  }
+  if (message.type === "labRunFormalSearch") {
+    runLabFormalSearch(message,_sender)
+      .then(result=>sendResponse({ok:true,...result}))
+      .catch(error=>sendResponse({ok:false,error:error.message||"正式搜索启动失败"}));
+    return true;
+  }
+  if (message.type === "liveCollectSearches") {
+    validateSearchRequest(message.engines)
+      .then(() => liveCollectSearches(message.engines, message.value, message.groupTitle, message.sourceImage, message.keepTabs === true, message.background !== false, message.customIds || [], message.uploadValue, message.textConstraints, {
+        ackOnOpen:message.ackOnOpen===true&&_sender.url?.startsWith(chrome.runtime.getURL("gallery.html")),
+        rotation:message.rotation,
+        reuseSingle:message.reuseSingle===true&&_sender.url?.startsWith(chrome.runtime.getURL("popup.html")),
+        launchKey:message.ackOnOpen===true&&_sender.url?.startsWith(chrome.runtime.getURL("gallery.html"))&&typeof message.requestId==="string"&&/^[0-9a-f-]{36}$/i.test(message.requestId)?String(_sender.tab?.id||_sender.url)+":"+message.requestId:""
+      }))
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "collectExistingEngineResults" || message.type === "collectExistingBingResults") {
+    // Legacy Bing requests keep their original no-continuation, no-generation semantics.
+    const legacy=message.type === "collectExistingBingResults";
+    collectExistingEngineResults(legacy?"bing-visual":message.engineId,message.taskId,message.tabId,legacy?false:message.continuePages === true,undefined,legacy?null:message.createdAt)
+      .then(result=>sendResponse({ok:true,...result}))
+      .catch(error=>sendResponse({ok:false,error:error.message||"采集失败"}));
+    return true;
+  }
+  if (message.type === "focusGalleryEnginePage") {
+    focusGalleryEnginePage(message.taskId,message.engineId,message.createdAt).then(result=>sendResponse({ok:true,...result})).catch(error=>sendResponse({ok:false,error:error.message}));return true;
+  }
+  if (message.type === "retryLiveEngine") {
+    retryGalleryEngineOnce(message.engine, message.taskId, message.value,message.rotation,message.createdAt)
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if(message?.type==="openBatchItemGallery"){
+    openBatchItemGallery(message,_sender).then(result=>sendResponse({ok:true,...result})).catch(error=>sendResponse({ok:false,error:String(error?.message||error)}));return true;
+  }
+  if (message.type === "batchSearch") {
+    validateSearchRequest(message.engines)
+      .then(() => batchSearch(message.engines, message.items, message.groupTitle))
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "batchKeywordSearch") {
+    validateSearchRequest(message.engines)
+      .then(() => batchKeywordSearch(message.engines, message.keywords, message.groupTitle))
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (["pauseBatch", "resumeBatch", "cancelBatch", "retryBatchItem", "clearBatch"].includes(message.type)) {
+    controlBatchTask(message).then((result) => sendResponse({ ok: true, ...result })).catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "captureVisible") {
+    chrome.tabs.captureVisibleTab({ format: "png" })
+      .then((dataUrl) => sendResponse({ ok: true, dataUrl }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "startAreaCapture") {
+    startAreaCapture()
+      .then(() => sendResponse({ ok: true }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "areaSelected") {
+    finishAreaCapture(message.rect, _sender.tab)
+      .then(() => sendResponse({ ok: true }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "extractPageImages") {
+    requireFeature("extractEnabled", "网页图片提取已关闭").then(() => extractPageImages())
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "downloadResourcePdf" || message.type === "downloadResourceFile") {
+    if(_sender.url?.split("?")[0]!==chrome.runtime.getURL("resource/hub.html")){sendResponse({ok:false,error:"RESOURCE_DOWNLOAD_SENDER_INVALID"});return;}
+    (message.type==="downloadResourcePdf"?downloadResourcePdf(message.url):downloadResourceFile(message.url)).then(result=>sendResponse({ok:true,...result}),error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,160)}));return true;
+  }
+  if (message.type === "downloadImages") {
+    downloadImages(message.images || message.urls || [])
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "gatherAllPages") {
+    requireFeature("extractEnabled", "网页图片提取已关闭").then(() => gatherAllPages(message.startUrl, message.pageTitle))
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "f4GatherCurrent") {
+    requireFeature("extractEnabled", "网页图片提取已关闭").then(async () => {
+      const { shortcutEnabled } = await chrome.storage.local.get("shortcutEnabled");
+      if (shortcutEnabled !== true) throw new Error("F4 快捷键未启用");
+      return extractPageImages();
+    })
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "collectSearchResults") {
+    requireFeature("extractEnabled", "网页图片提取已关闭").then(() => recoveryStartup).then(async () => {const scope=JSON.stringify((await chrome.storage.local.get("lastSearchTabs")).lastSearchTabs??null);return admitSearchNetwork("legacy-collect:"+crypto.randomUUID(),()=>collectSearchResults(scope));})
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+});
+
+async function requireFeature(key, message) {
+  const settings = await chrome.storage.local.get(key);
+  if (settings[key] === false) throw new Error(message);
+}
+
+async function filterNewSearchEngines(engines=[],allowEmpty=false){
+ const {hiddenEngineKeys,customEngines=[],searchByImageEnabled}=await chrome.storage.local.get(["hiddenEngineKeys","customEngines","searchByImageEnabled"]);
+ const allowed=jingsouResolveDispatchEngines(engines,ENGINE_CATALOG,customEngines,hiddenEngineKeys);
+ if(allowed.some(e=>e.category==="reverse")&&searchByImageEnabled===false)throw Error("以图搜图已关闭");
+ if(!allowed.length&&!allowEmpty)throw Error("没有可用的搜索网站（请检查显示／隐藏设置）");
+ return allowed;
+}
+// Shared dispatch boundary: selection resolves once, then saved registry must
+// still describe the identical executable definition immediately before use.
+async function assertDispatchSnapshot(snapshot){
+ const current=await filterNewSearchEngines(snapshot,true);
+ if(current.length!==snapshot.length||snapshot.some((e,i)=>JSON.stringify(e)!==JSON.stringify(current[i])))throw Error("引擎配置已变化，请重新选择或继续原断点");
+ return current;
+}
+async function assertEngineVisible(engine){return (await filterNewSearchEngines([engine]))[0];}
+// The lab may only select a currently registered built-in definition; research
+// candidates and arbitrary executable fields never cross this boundary.
+async function runLabFormalSearch(message,sender){
+ const senderPath=sender?.url?.split(/[?#]/)[0],allowedSenders=[chrome.runtime.getURL("visual-v4/index.html"),chrome.runtime.getURL("research/v4-visual-lab/index.html")];
+ if(sender?.id!==chrome.runtime.id||!allowedSenders.includes(senderPath))throw Error("实验室调用来源无效");
+ if(message?.mode==='manual'){
+  const request=JingSouLabBridge.manualRequest(JingSouEngineRegistry,V4Expansion,message);
+  return openManualVisualHandoff(request.engineId,sender);
+ }
+ if(typeof message?.engineId!=="string"||!ENGINE_CATALOG.some(e=>e.id===message.engineId))throw Error("正式引擎未登记");
+ const [engine]=await filterNewSearchEngines([message.engineId]);
+ const {type,value}=JingSouLabBridge.request(engine,message);
+ let input=value;
+ if(type==="file"){
+   const prepared=await JingSouSelectedImageUpload.prepareInline(value,{toDataUrl:blobToDataUrl});
+   input=prepared.dataUrl;
+ }
+ const settings=await chrome.storage.local.get(["openInBackground","openAllEngines"]);
+ await assertDispatchSnapshot([engine]);
+ return liveCollectSearches([engine],input,"视觉实验室 · 正式搜索",type!=="keyword"?input:"",settings.openAllEngines===true,settings.openInBackground!==false,[],input,null,{ackOnOpen:true});
+}
+async function validateSearchRequest(engines = []) {
+  if (engines.some((engine) => engine.category === "reverse")) {
+    await requireFeature("searchByImageEnabled", "以图搜图已关闭");
+  }
+}
+
+
+// Only the URLs proved by the learned upload receipt may enter the gallery.
+// Bind two independent reads to its exact document; preview links are not originals.
+async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent,{onRecovered=()=>{},onPageBound=()=>{},onCheckpoint=async()=>{}}={}){
+ const flow=engine.uploadFlow,origin=new URL(entry).origin;
+ // Learned upload flows are single-document by default.  Never silently
+ // publish a first-page subset when a site reports additional pages unless a
+ // versioned pagination contract has been learned and verified separately.
+ const paginationEvidence=receipt?.pagination||receipt?.pages||receipt?.pageCount;
+ if(paginationEvidence && !flow.paginationContract)
+   throw Error("学习上传分页契约未验证；禁止将首屏结果冒充完整采集");
+ if(flow.paginationContract){
+   const contract=flow.paginationContract;
+   if(contract.version!==1||contract.mode!=="observed-next-link"||!Number.isInteger(contract.maxPages)||contract.maxPages<2||contract.maxPages>20)
+     throw Error("学习上传分页契约版本或边界未获准");
+   if(paginationEvidence && paginationEvidence.pages>contract.maxPages)
+     throw Error("学习上传分页超过已验证页数上限");
+ }
+ if(flow?.navigation){if(receipt?.resultUrl!==flow.navigation.resultUrl||new URL(receipt.resultUrl).origin!==origin||flow.receipt&&(!receipt.businessContractMatched||!receipt.operationAssociationObserved))throw Error("跨文档上传结果路径或业务回执不符");entry=receipt.resultUrl;}else if(receipt?.resultUrl)throw Error("意外上传结果路径");
+ if(!flow||receipt?.status!=="new-results-observed"||typeof receipt.documentId!=="string"||!receipt.documentId||!Array.isArray(receipt.stableUrls)||receipt.stableUrls.length>200)throw Error("学习上传结果凭证无效");
+ const safe=raw=>{try{if(typeof raw!=="string"||raw.length>8192)return null;const u=new URL(raw);return u.href===raw&&u.origin===origin&&u.protocol==="https:"&&!u.username&&!u.password?u.href:null;}catch{return null;}};
+ const cdns=flow.resultRule.coverOrigins||[];
+ const safeCover=raw=>typeof raw==='string'&&ResourceCollector.extract(entry,flow.resultRule,raw)===raw;
+ const origins=[...new Set([origin,...cdns])].map(o=>o+"/*");
+ const proven=new Set(receipt.stableUrls.filter(safe));if(proven.size<2)throw Error("学习上传结果样本不足");
+ const observed=new Map();if(flow.resultRule.cover){if(!Array.isArray(receipt.stableCovers)||receipt.stableCovers.length!==proven.size)throw Error('CDN 图片凭证缺失');for(const pair of receipt.stableCovers){if(!Array.isArray(pair)||pair.length!==2||!proven.has(pair[0])||!safeCover(pair[1])||observed.has(pair[0]))throw Error('CDN 图片凭证无效');observed.set(...pair);}}
+ // Authorization lookup errors are not read transport errors; never retry them.
+ const check=async()=>{try{return await isCurrent()===true&&await chrome.permissions.contains({origins})===true&&await isCurrent()===true;}catch(cause){const error=Error("LEARNED_READ_AUTHORIZATION_UNCERTAIN",{cause});error.code="LEARNED_READ_AUTHORIZATION_UNCERTAIN";throw error;}};
+ // Only a read-only execution interruption is recoverable, never a failed proof.
+ const read=async()=>{if(!await check())throw Error("搜索任务或授权已变化");let row;
+  try{row=await ResourceCollector.executeBound(chrome,tabId,entry,ResourceCollector.extract,[entry,flow.resultRule],{documentId:receipt.documentId,beforeAction:check});}
+  catch(error){if(error?.code==="LEARNED_READ_AUTHORIZATION_UNCERTAIN"||/RESULT_CONTEXT_CHANGED|TASK_CHANGED|RULE_CHANGED|TAB_REMOVED|No tab with id|Frame (?:was|is) removed|No frame with id|No document with id|Cannot access contents of|Missing host permission|Cannot access a chrome|页面上下文变化|嵌套采集范围已变化|框架文档已变化|框架文档未就绪或跨来源|框架来源未获核验/i.test(String(error?.message||error)))throw error;const interrupted=Error("LEARNED_READ_INTERRUPTED",{cause:error});interrupted.code="LEARNED_READ_INTERRUPTED";throw interrupted;}
+  if(row.documentId!==receipt.documentId||!Array.isArray(row.result)||row.result.length>200||!await check())throw Error("学习上传结果文档已变化");
+  const out=new Map(),ambiguous=new Set();for(const r of row.result){if(!proven.has(r?.url)||!safeCover(r.cover)||typeof r.title!=="string"||!r.title.trim())continue;const old=out.get(r.url);if(old&&(old.cover!==r.cover||old.title!==r.title))ambiguous.add(r.url);out.set(r.url,r);}for(const k of ambiguous)out.delete(k);return out;};
+ let first,second,recovered=false;
+ try{first=await read();second=await read();}
+ catch(error){
+  if(error?.code!=="LEARNED_READ_INTERRUPTED"||!await check())throw error;
+  // Never reuse half of a failed proof, change tab, navigate or upload again.
+  const rebound=await ResourceCollector.executeBound(chrome,tabId,entry,()=>location.href,[],{documentId:receipt.documentId,beforeAction:check});
+  if(rebound.documentId!==receipt.documentId||rebound.result!==entry||!await check())throw Error("LEARNED_READ_RECOVERY_CONTEXT_CHANGED");
+  first=await read();second=await read();recovered=true;
+ }
+ if(!await check())throw Error("搜索任务或授权已变化");
+ const cards=[];for(const [url,r] of second){if(first.get(url)?.cover!==r.cover||first.get(url)?.title!==r.title||flow.resultRule.cover&&observed.get(url)!==r.cover)continue;cards.push({url:r.cover,title:r.title.slice(0,512),sourcePage:url,sourceEngine:engine.name,sourceEngines:[engine.name],width:0,height:0,originalVerified:false});}
+ if(recovered&&cards.length)onRecovered();
+ if(flow.continuation)await onCheckpoint({cards:structuredClone(cards),entry,documentId:receipt.documentId});
+ if(flow.continuation){
+  const policy=flow.continuation,seen=new Set([entry]),unique=new Set(cards.map(x=>x.sourcePage));
+  let pageUrl=entry,documentId=receipt.documentId;
+  try{
+  for(let page=1;page<policy.maxPages;page++){
+   if(!await check())throw Error('TASK_CHANGED');
+   const next=await ResourceCollector.executeBound(chrome,tabId,pageUrl,(selector)=>{
+    const links=[...document.querySelectorAll(selector)].filter(el=>el.tagName==='A'&&el.getClientRects().length&&el.getAttribute('aria-disabled')!=='true');
+    return links.length===1?links[0].href:null;
+   },[policy.nextSelector],{documentId,beforeAction:check});
+   if(!next.result)break;
+   const target=new URL(next.result);
+   if(target.origin!==origin||target.protocol!=='https:'||target.username||target.password||target.hash||seen.has(target.href))break;
+   if(!await check())throw Error('TASK_CHANGED');
+   await ResourceCollector.navigateBound(chrome,tabId,pageUrl,target.href,documentId);
+   const ready=await ResourceCollector.waitNavigationBound(chrome,tabId,pageUrl,target.href,documentId);
+   pageUrl=target.href;documentId=ready.documentId;
+   if(!documentId||!await check())throw Error('RESULT_CONTEXT_CHANGED');
+   seen.add(pageUrl);
+   const fetchPage=()=>ResourceCollector.executeBound(chrome,tabId,pageUrl,ResourceCollector.extract,[pageUrl,flow.resultRule],{documentId,beforeAction:check});
+   const firstPage=await fetchPage(),secondPage=await fetchPage();
+   if(!Array.isArray(firstPage.result)||!Array.isArray(secondPage.result)||firstPage.result.length>200||secondPage.result.length>200)throw Error('LEARNED_PAGE_INVALID');
+   const stable=new Map(firstPage.result.map(row=>[row.url,JSON.stringify(row)]));
+   for(const row of secondPage.result){if(!safe(row?.url)||!safeCover(row.cover)||typeof row.title!=='string'||!row.title.trim()||stable.get(row.url)!==JSON.stringify(row)||unique.has(row.url))continue;unique.add(row.url);cards.push({url:row.cover,title:row.title.slice(0,512),sourcePage:row.url,sourceEngine:engine.name,sourceEngines:[engine.name],width:0,height:0,originalVerified:false});}
+   if(!await check())throw Error('TASK_CHANGED');
+   onPageBound({entry:pageUrl,documentId});
+   await onCheckpoint({cards:structuredClone(cards),entry:pageUrl,documentId});
+  }
+  }catch(cause){
+   const error=Error('LEARNED_PAGINATION_INTERRUPTED',{cause});
+   error.code='LEARNED_PAGINATION_INTERRUPTED';
+   // Preserve verified earlier pages for diagnosis, never retry a navigation
+   // whose completion is uncertain or certify it against the old document.
+   error.partialCards=structuredClone(cards);
+   error.lastPage={entry:pageUrl,documentId};
+   throw error;
+  }
+ }
+ return cards;
+}
+async function openCustomReverseSearches(engineIds, value, groupKey = "", groupTitle = "镜搜自定义搜索", sourceUrl, options={}) {
+  await requireFeature("searchByImageEnabled", "以图搜图已关闭");
+  const engines=options.snapshot|| (await filterNewSearchEngines(engineIds)).filter(isCustomReverseEngine);
+  if (!engines.length) throw Error("请先在设置中添加以图搜图网站");
+
+  const results = [];
+  const tabs = [];
+  const ownerCurrent=async()=>!options.isCurrent||await options.isCurrent()===true;
+  const initialGroup=groupKey?await readGalleryTask(groupKey):null;
+  const groupCurrent=async()=>{if(!groupKey)return ownerCurrent();const live=await readGalleryTask(groupKey);return Boolean(initialGroup&&live&&live.taskId===groupKey&&live.createdAt===initialGroup.createdAt)&&await ownerCurrent();};
+  for (const engine of engines) {
+    let tab,report,status,errorMessage;
+    try {
+      const isCurrent=async()=>{if(!await groupCurrent())return false;await assertDispatchSnapshot([engine]);return groupCurrent();};
+      if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
+      const searchValue = engine.mode === "url" ? sourceUrl || value : value;
+      const definition = customReverseDefinition(engine.mode, engine.home || engine.template, "", engine.uploadSelector, engine.uploadFlow, engine.uploadRule);
+      const origin = new URL(definition.home || definition.template).origin;
+      if (!await chrome.permissions.contains({origins: [origin + "/*"]})) throw Error("请在扩展的网站访问设置中授权该网站");
+      if (definition.mode === "url") {
+        const image = new URL(searchValue);
+        if (!/^https?:$/.test(image.protocol) || image.username || image.password) throw Error("此网站需要公开的 HTTP(S) 图片网址");
+      } else if (!/^data:image\/[^;,]+;base64,/i.test(searchValue)) {
+        throw Error("此网站需要图片文件，请先在镜搜中选择本地图片");
+      }
+      const url = buildEngineUrl(definition, searchValue);
+      if (new URL(url).origin !== origin) throw Error("搜图网址超出已授权的网站范围");
+      if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
+      tab = groupKey ? (await createCollectorTab(url, groupKey, groupTitle)).tab :
+        await chrome.tabs.create({url, active: tabs.length === 0});
+      tabs.push({tabId: tab.id, engineId: engine.id, engineName: engine.name, createdAt: Date.now(), origin});
+      let uploadReceipt;
+      if (definition.mode === "assist") {
+        await waitForTabReady(tab.id,18000);
+        const entry=(await chrome.tabs.get(tab.id)).url||url;
+        let boundDoc=null;
+        if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
+        uploadReceipt=await runGuardedUpload(tab.id,engine,entry,
+          async actualEntry=>{try{return await fillCustomReverseUpload(tab.id,definition.uploadRule?engine:definition,searchValue,actualEntry,{documentId:boundDoc,isCurrent});}catch(e){if(e.code=== "PRE_HANDOFF_CONTROL_NOT_FOUND")boundDoc=e.documentId;throw e;}},isCurrent,
+          fn=>fn(),{resolveEntry:false});
+        if(options.onResult&&definition.uploadFlow){
+          // Registry snapshots alone do not detect a newer, undeployed workflow revision.
+          const accepted=engine.uploadRule?await readCurrentLearnedUploadRule(engine,entry):null;
+          const resultCurrent=async()=>await isCurrent()===true&&(!accepted||await accepted.isRuleCurrent()===true)&&await isCurrent()===true;
+          if(!await resultCurrent())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
+          let recoveredRead=false,finalPage={entry:uploadReceipt.resultUrl||entry,documentId:uploadReceipt.documentId};
+          const cards=await collectLearnedUploadCards(tab.id,engine,entry,uploadReceipt,resultCurrent,{onRecovered:()=>{recoveredRead=true;},onPageBound:page=>{finalPage=page;},onCheckpoint:async page=>{
+           if(!await resultCurrent())throw Error('TASK_CHANGED');
+           await bindSearchPage(tab.id,page.entry,page.documentId);
+           await options.onResult(engine,tab,{...page,isCurrent:resultCurrent,checkpoint:true},'partial');
+          }});
+          if(!await resultCurrent())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
+          report={cards,...finalPage,isCurrent:resultCurrent,recoveredRead};
+        }
+      }
+      if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
+      status=definition.mode === "assist" ? (uploadReceipt?.status==="new-results-observed"?uploadReceipt.status:"input-set") : "opened";
+    } catch (error) {
+      report=null;status=tab?"manual":"failed";errorMessage=error.message;
+    }
+    if(options.onResult&&await groupCurrent())await options.onResult(engine,tab,report,status,errorMessage);
+    results.push({name:engine.name,status,...(errorMessage?{error:errorMessage}:{})});
+  }
+  if (!groupKey && tabs.length > 1 && await ownerCurrent()) {
+    const groupId = await chrome.tabs.group({tabIds: tabs.map(tab => tab.tabId)});
+    await chrome.tabGroups.update(groupId, {title: groupTitle, color: "blue"});
+  }
+  if (tabs.length&&await groupCurrent()) await chrome.storage.local.set({lastSearchTabs: tabs});
+  return {results};
+}
+
+// Legacy custom upload uses the same document-binding guard as the learner.
+// This is an explicit, one-shot input handoff, not proof of site acceptance.
+async function readCurrentLearnedUploadRule(engine,entry){
+ const id=engine?.id;
+ if(typeof id!=='string'||!id)throw Error('LEARNED_UPLOAD_RULE_ID_MISSING');
+ const saved=await chrome.storage.local.get('customEngines'),rows=saved.customEngines;
+ if(!Array.isArray(rows))throw Error('LEARNED_UPLOAD_RULE_REGISTRY_UNAVAILABLE');
+ const matches=rows.filter(x=>x?.id===id);
+ if(matches.length>1)throw Error('LEARNED_UPLOAD_RULE_REGISTRY_AMBIGUOUS');
+ const current=matches[0];
+ if(!current||current.uploadRuleStatus!=='active'||!current.uploadRule||!current.uploadRuleReceipt)throw Error('LEARNED_UPLOAD_RULE_REVOKED_OR_MISSING');
+ let entryUrl,snapshotHome,currentHome;try{entryUrl=new URL(entry);snapshotHome=new URL(engine.home);currentHome=new URL(current.home);}catch{throw Error('LEARNED_UPLOAD_RULE_STALE_SNAPSHOT');}
+ if(current.category!=='reverse'||current.home!==engine.home||current.uploadSelector!==engine.uploadSelector||JSON.stringify(current.uploadFlow??null)!==JSON.stringify(engine.uploadFlow??null)||JSON.stringify(current.workflowSource??null)!==JSON.stringify(engine.workflowSource??null)||entryUrl.protocol!=='https:'||entryUrl.search||entryUrl.hash||currentHome.protocol!=='https:'||currentHome.origin!==entryUrl.origin||currentHome.pathname!==entryUrl.pathname||currentHome.search||currentHome.hash||currentHome.username||currentHome.password||snapshotHome.protocol!=='https:'||snapshotHome.search||snapshotHome.hash||snapshotHome.origin!==currentHome.origin||snapshotHome.pathname!==currentHome.pathname)throw Error('LEARNED_UPLOAD_RULE_STALE_SNAPSHOT');
+ const snapshotKey=JSON.stringify(current);
+ const rule=await jingsouVerifyLearnedUploadRule(current.uploadRule,{site:entryUrl.origin,inputSelector:current.uploadSelector});
+ const workflowFence=current.workflowSource?await ResourceAdaptive.imageWorkflowExecutionFence(chrome.storage.local,entryUrl.origin,current.workflowSource,current,rule):null;
+ const receipt=current.uploadRuleReceipt,history=Array.isArray(current.uploadRuleHistory)?current.uploadRuleHistory:[current.uploadRule];
+ if(current.activeUploadRuleRevision!==rule.revision||receipt.ruleId!==rule.ruleId||receipt.revision!==rule.revision||receipt.sha256!==rule.sha256||!history.some(x=>x?.ruleId===rule.ruleId&&x?.revision===rule.revision&&x?.sha256===rule.sha256))throw Error('LEARNED_UPLOAD_RULE_RECEIPT_MISMATCH');
+ // A caller holding an older menu snapshot must not silently execute a newer or revoked rule.
+ const snapshot=engine.uploadRuleReceipt;
+ if(!snapshot||snapshot.ruleId!==receipt.ruleId||snapshot.revision!==receipt.revision||snapshot.sha256!==receipt.sha256||engine.activeUploadRuleRevision!==current.activeUploadRuleRevision)throw Error('LEARNED_UPLOAD_RULE_STALE_SNAPSHOT');
+ const isRuleCurrent=async()=>{
+  const latest=(await chrome.storage.local.get('customEngines')).customEngines;
+  const matching=Array.isArray(latest)?latest.filter(row=>row?.id===id):[];
+  return matching.length===1&&JSON.stringify(matching[0])===snapshotKey&&(!workflowFence||await workflowFence.isCurrent()===true);
+ };
+ if(!await isRuleCurrent())throw Error('LEARNED_UPLOAD_RULE_STALE_SNAPSHOT');
+ return {engine:current,rule,isRuleCurrent,receipt:{ruleId:receipt.ruleId,revision:receipt.revision,sha256:receipt.sha256,acceptedAt:receipt.acceptedAt,rollback:receipt.rollback===true}};
+}
+async function fillCustomReverseUpload(tabId,engine,dataUrl,expectedUrl,options={}){
+ await waitForTabReady(tabId,18000);const tab=await chrome.tabs.get(tabId),entry=new URL(tab.url),home=new URL(engine.home);
+ if(entry.href!==expectedUrl||engine.uploadFlow&&entry.href!==home.href||entry.origin!==home.origin||entry.pathname!==home.pathname||entry.username||entry.password||tab.pendingUrl)throw Error('自定义上传目标已变化');
+ let uploadRule=null,uploadReceipt=null,isRuleCurrent=null;
+ if(engine.uploadRule){
+  const accepted=await readCurrentLearnedUploadRule(engine,entry.href);
+  engine=accepted.engine;uploadRule=accepted.rule;uploadReceipt=accepted.receipt;isRuleCurrent=accepted.isRuleCurrent;
+ }
+ const callerCurrent=options.isCurrent||(()=>true);
+ const bound={...options,...(uploadRule?{uploadRule,uploadRuleReceipt:uploadReceipt,isCurrent:async()=>await callerCurrent()===true&&await isRuleCurrent()===true&&await callerCurrent()===true}:{})};
+ if(engine.uploadFlow)return ResourceCollector.withLearnerUploadIntent(chrome.storage.local,navigator.locks,entry.origin,()=>ResourceCollector.executeUploadFlow(chrome,tabId,entry.href,engine.uploadSelector||'',dataUrl,engine.uploadFlow,bound),{releaseVerified:true});
+ return ResourceCollector.executeUploadBound(chrome,tabId,entry.href,engine.uploadSelector||'',dataUrl,bound);
+}
+
+
+async function openSearches(engines, value, groupTitle, background = true, taskId = "") {
+  engines=await filterNewSearchEngines(engines);
+  if(engines.some(isCustomReverseEngine))throw Error("自定义识图请使用专用入口");
+  const created = [];
+  const searchTabs = [];
+  const uploadJobs = [];
+  for (let engine of engines) {
+    const registered=engine;
+    await assertDispatchSnapshot([registered]);
+    engine = asLocalUploadEngine(engine, value);
+    const url = buildEngineUrl(engine, value);
+    const tab = await chrome.tabs.create({ url, active: !background && created.length === 0 });
+    if (!tab.id) continue;
+    created.push(tab.id);
+    searchTabs.push({ tabId: tab.id, engineId: engine.id, engineName: engine.name, createdAt: Date.now() });
+    if (engine.category === "reverse" && String(value).startsWith("data:image/")) {
+      uploadJobs.push({tabId: tab.id, engine,registered});
+    }
+  }
+  if (created.length > 1 && chrome.tabs.group) {
+    const groupId = await chrome.tabs.group({ tabIds: created });
+    await chrome.tabGroups.update(groupId, { title: `镜搜 · ${groupTitle}`, color: "blue", collapsed: background });
+  }
+  if (searchTabs.length) await chrome.storage.local.set({ lastSearchTabs: searchTabs });
+  if (taskId && searchTabs.length) {
+    const track = livePublishQueue.catch(() => {}).then(async () => {
+      const gallery = await readGalleryTask(taskId);
+      if (!gallery || gallery.running) return;
+      const entries = Object.fromEntries(searchTabs.map(tab => [tab.engineId, tab.tabId]));
+      await writeGalleryTask({...gallery, engineTabs: {...gallery.engineTabs, ...entries}});
+    });
+    livePublishQueue = track;
+    await track;
+  }
+  await Promise.all(uploadJobs.map(async ({tabId, engine,registered}) => {
+    await waitForTabReady(tabId, 25000); // advisory; exact upload guard remains mandatory
+    const entry=(await chrome.tabs.get(tabId)).url||"";
+    const isCurrent=async()=>{await assertDispatchSnapshot([registered]);return !taskId||Boolean(await readGalleryTask(taskId));};
+    let actualEntry=entry;
+    const uploadHandoff=await runGuardedUpload(tabId,engine,entry,(url,documentId,directSelector)=>{actualEntry=url;return uploadSearchImage(tabId,engine,value,taskId,isCurrent,false,url,documentId,directSelector);},isCurrent);
+    await waitForProviderReadiness(tabId,engine,{local:true,trusted:false,uploadStartUrl:actualEntry,uploadHandoff,mode:"live",isCurrent,query:value});
+  }));
+  return { count: created.length };
+}
+
+async function sequentialCollectSearches(engines, value, groupTitle) {
+  engines=await filterNewSearchEngines(engines);
+  if(String(value).startsWith("data:image/")||engines.some(e=>e.mode==="assist"))throw Error("旧顺序汇总不执行图片文件交接，请使用主搜索入口");
+  if (!engines?.length) throw new Error("没有选择搜索网站");
+  const collected = new Map();
+  let workerTab;
+  let completed = 0;
+  try {
+    await assertDispatchSnapshot(engines);
+    workerTab = await chrome.tabs.create({ url: buildEngineUrl(engines[0], value), active: false });
+    for (let index = 0; index < engines.length; index++) {
+      const engine = engines[index];
+      await assertDispatchSnapshot([engine]);
+      if (index) await chrome.tabs.update(workerTab.id, { url: buildEngineUrl(engine, value), active: false });
+      await waitForTabReady(workerTab.id, 16000);
+      if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(workerTab.id,engine,value);
+      await waitForProviderReadiness(workerTab.id,engine,{local:false,trusted:false,uploadStartUrl:(await requireCollectorTab(workerTab.id)).url,mode:"live",query:value,isCurrent:async()=>{await assertDispatchSnapshot([engine]);return true;}});
+      try {
+        const snapshot=await inspectCollectorSnapshot(workerTab.id, engine);
+        if(snapshot?.inspectionError)console.warn("搜索页面检查失败",engine.id,snapshot.inspectionError);
+        const outcome=await JingSouSearchContinuation.collect(workerTab.id,engine,createSearchPageAPI(async()=>{await assertDispatchSnapshot([engine]);return true;}),{
+        maxPages:5,onPage:async info=>{
+          for(const image of info.newImages)appendUnmergedResult(collected,image,engine.id,collected.size);
+          if(info.updatedImages?.length)applyContinuationProvenance(collected,info.updatedImages,engine.id);
+        }
+      });
+      if(outcome.visitedPages)completed++;
+      } catch (error) { console.warn(`无法采集 ${engine.name}`, error); }
+    }
+  } finally { if (workerTab?.id) try { await chrome.tabs.remove(workerTab.id); } catch {} }
+  const taskId=crypto.randomUUID();
+  const snapshot={taskId,pageTitle:`${groupTitle} · 多引擎结果`,pageUrl:"",images:[...collected.values()],createdAt:Date.now(),searchTabs:completed,running:false,engineCategory:engines[0]?.category||"keyword"};
+  await publishLegacyGallery(snapshot);
+  return {taskId,count:collected.size,engines:completed};
+}
+// Both legacy aggregate entrypoints now publish named, isolated galleries.
+async function publishLegacyGallery(snapshot){
+  const {taskId}=snapshot;
+  await writeGalleryTask(snapshot,false);
+  const saved=await readGalleryTask(taskId);
+  if(saved?.taskId!==taskId||saved.createdAt!==snapshot.createdAt||saved.sourceImage!==snapshot.sourceImage||saved.searchValue!==snapshot.searchValue||saved.images?.length!==snapshot.images.length)throw Error("旧汇总结果及参考图保存未确认");
+  const tab=await chrome.tabs.create({url:`${chrome.runtime.getURL("gallery.html")}?task=${encodeURIComponent(taskId)}`,active:true});
+  if(!Number.isInteger(tab?.id))throw Error("旧汇总图库打开未确认");
+  galleryTabs.set(tab.id,taskId);
+}
+
+// Extract only visible, explicit "next" links from an already loaded result page.
+// Script runs in the page's isolated world; pagination URLs are validated by
+// JingSouSearchContinuation.nextPage() before document-bound navigation.
+async function inspectResultPagination(tabId,expectedUrl,{documentId=null}={}){
+  const current=await requireCollectorTab(tabId),expected=expectedUrl||current.url;
+  if(!expected||current.url!==expected||current.pendingUrl&&current.pendingUrl!==expected)throw Error("RESULT_CONTEXT_CHANGED");
+  const [record]=await executePageScript(tabId,{expectedUrl:expected,documentId},{target:{tabId},func:JingSouSearchContinuation.inspectLinks,args:[expected]});
+  const after=await requireCollectorTab(tabId);
+  if(!record||record.frameId!==0||after.url!==expected||after.pendingUrl&&after.pendingUrl!==expected)throw Error("RESULT_CONTEXT_CHANGED");
+  return record.result;
+}
+async function advanceSearchResultContent(tabId,engine,context={}){
+  const expectedUrl=context?.url||((await requireCollectorTab(tabId)).url||"");
+  if(!expectedUrl||(await requireCollectorTab(tabId)).url!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
+  const lensUrl=engine.id.startsWith("google-lens")?(await requireCollectorTab(tabId)).url:"";
+  if(lensUrl&&!JingSouResultReadiness.resultRoute(engine.id,lensUrl))return {advanced:false,reason:"NOT_SEARCH_RESULT_PAGE"};
+  let expectedHost="";
+  try{expectedHost=new URL(engine.template||engine.home||"").hostname.toLowerCase();}catch{}
+  const [{result}]=await executePageScript(tabId,{expectedUrl,documentId:context.documentId},{target:{tabId},func:async(engineId,engineCategory,expectedHost,lensUrl,expectedUrl,continuationPolicy,expectedDynamicMode)=>{
+    if(location.href!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
+    if(lensUrl&&location.href!==lensUrl)throw Error("RESULT_CONTEXT_CHANGED");
+    const host=location.hostname.toLowerCase();
+    // Only interact with recognized image-result engines, never arbitrary pages.
+    const allow=Boolean(expectedHost)&&["keyword","design","reverse"].includes(engineCategory);
+    const trustedHost=/(^|\.)bing\.com$/.test(host)||/(^|\.)yandex\.(?:com|ru|kz|by|ua|uz|az|ge|md|com\.am|com\.tr)$/.test(host)||host==="ya.ru"||/(^|\.)sogou\.com$/.test(host)||/(^|\.)google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(host);
+    // Match a configured source, not an arbitrary page or an unrelated host.
+    // Some Yandex / Google links redirect to allowed regional result domains.
+    const pinterest = /^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId) && /^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/.test(host);
+    const sameConfiguredHost=Boolean(expectedHost&&host===expectedHost);
+    if(!allow||!(pinterest||sameConfiguredHost||trustedHost&&/^(?:bing|yandex|sogou|google)/.test(engineId)))
+      return {advanced:false,reason:"ENGINE_NOT_SUPPORTED"};
+    const path=location.pathname.toLowerCase();
+    const resultRoute=(engineCategory==="keyword"||engineCategory==="design")
+      ? (location.search.length>1||/\/(search|results|pics|images|i)(?:\/|$)/.test(path))
+      : pinterest
+        ? /^\/(?:lens-search|search|visual-search|lens)(?:\/|$)/.test(path)
+        : engineId==="3d66-image"
+          ? /^\/sotu\/search_result\/index(?:\/|$)/.test(path) && new URLSearchParams(location.search).has("file_img")
+          : engineId==="lenso"
+        ? /\/(?:[a-z]{2}\/)?results\//.test(path)
+        : engineId.startsWith("yandex")
+          ? /^\/(?:images|gorsel)\/search(?:\/|$)/.test(path)
+          : engineId.startsWith("bing")
+            ? /\/images\/search|\/search/.test(path)
+            : engineId.startsWith("sogou")
+              ? /^\/ris(?:\/|$)/.test(path)
+              : /\/(?:search|results|matches)(?:\/|$)/.test(path);
+    if(!resultRoute)return {advanced:false,reason:"NOT_SEARCH_RESULT_PAGE"};
+    const bodyText=(document.body?.innerText||"").slice(0,2000);
+    if(/captcha|verify you are human|请完成验证|人机验证|访问受限|机器人验证/i.test(bodyText))
+      return {advanced:false,reason:"SITE_REQUIRES_VERIFICATION"};
+    const cards=pinterest ? "a[href*='/pin/'] img,[data-test-id=pinWrapper]:has(a[href*='/pin/']):has(img)" : (engineCategory==="keyword"||engineCategory==="design")
+      ? "img[src],img[data-src],[data-src],[data-original],a.iusc,[data-imgurl],.serp-item"
+      : engineId.startsWith("yandex")
+        ? ".serp-item,[data-bem],[class*='Cbir'],[class*='cbir']"
+      : engineId.startsWith("bing")
+        ? "a.iusc,[data-itemid],[class*='imgpt'],[class*='visual'][class*='result']"
+        : engineId.startsWith("sogou")
+          ? ".img-cell,.img-card,[data-imgurl],.result-item"
+          : "[data-id],[data-result-id],[class*='result'] img";
+    const count=()=>document.querySelectorAll(cards).length;
+    const containers=[document.scrollingElement||document.documentElement,...document.querySelectorAll("main,[role=main],.serp-list,.serp-list__items,.results,.scroll-container,[data-test-id*=scroll i],[class*=scrollContainer i]")];
+    const root=containers.filter(Boolean).filter(el=>{
+      const style=getComputedStyle(el);
+      return el===document.scrollingElement||el===document.documentElement||
+        (/auto|scroll/.test(style.overflowY)&&el.scrollHeight>el.clientHeight+100);
+    }).sort((a,b)=>(b.scrollHeight-b.clientHeight)-(a.scrollHeight-a.clientHeight))[0]||
+      document.scrollingElement||document.documentElement;
+    const before=count(),height=root.scrollHeight;
+    if(pinterest && !before)return {advanced:false,reason:"NOT_SEARCH_RESULT_PAGE"};
+    const visible=el=>{
+      const rect=el.getBoundingClientRect(),css=getComputedStyle(el);
+      return rect.width>0&&rect.height>0&&css.display!=="none"&&css.visibility!=="hidden"&&!el.disabled&&!el.closest('[hidden],[aria-hidden="true"],[aria-disabled="true"],form');
+    };
+    let mode="infinite-scroll",moved=false;
+    // Restrict to explicit load-more labels on buttons. Never click arbitrary links,
+    // login, consent dialogs, or upload controls.
+    const lens=engineId.startsWith("google-lens");
+    const lenso=engineId==="lenso";
+    const scrollOnly=continuationPolicy==="scroll-only";
+    const expandOnly=continuationPolicy==="expand-only"&&lenso;
+    const expandThenScroll=continuationPolicy==="expand-then-scroll"&&lenso;
+    const allMoreControls=document.querySelectorAll("button,[role=button]");
+    // An incomplete probe cannot establish uniqueness: do not click or scroll.
+    if(allMoreControls.length>(lens?1200:400))return {advanced:false,reason:"DYNAMIC_PROBE_TRUNCATED"};
+    const moreCandidates=[...allMoreControls].filter(el=>{
+      if(!visible(el))return false;
+      const label=(el.getAttribute("aria-label")||el.innerText||el.textContent||"").trim().slice(0,90);
+      if(expandThenScroll||expandOnly)return /^(?:show more|显示更多|查看更多|もっと見る|더 보기|mostrar más|mostrar mais)$/i.test(label);
+      if(lens)return /^(?:查看更多结果|查看更多图片|显示更多结果|加载更多结果|更多图片|更多搜索结果|show more results|show more images|more images|more results)$/i.test(label);
+      return /^(?:加载更多|显示更多|更多图片|更多结果|查看更多|查看更多结果|显示更多结果|加载更多结果|更多搜索结果|load more|show more|show more results|more images|показать ещё|показать еще|mehr anzeigen|afficher plus|もっと見る|더 보기|daha fazla göster|mostrar más|mostrar mais)$/i.test(label);
+    });
+    // A translated label can occur in several widgets. Only click a unique candidate.
+    if(!scrollOnly&&moreCandidates.length>1)return {advanced:false,reason:expandThenScroll||expandOnly?"AMBIGUOUS_SITE_EXPANSION":"AMBIGUOUS_DYNAMIC_CONTROL"};
+    if(expandOnly&&moreCandidates.length===0)return {advanced:false,reason:"SITE_PANEL_CONTINUATION_MANUAL"};
+    const more=moreCandidates.length===1?moreCandidates[0]:null;
+    if(location.href!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
+    const willClick=Boolean(!scrollOnly&&more&&(!lens||expandThenScroll||expandOnly||root.scrollTop>=root.scrollHeight-root.clientHeight-8));
+    // During restart replay, check the recorded action before any DOM write.
+    if(expectedDynamicMode!==null&&expectedDynamicMode!==undefined&&expectedDynamicMode!==(willClick?"load-more":"infinite-scroll"))return {advanced:false,reason:"DYNAMIC_REPLAY_MODE_CHANGED"};
+    if(willClick){more.click();mode="load-more";moved=true;}
+    else {
+      // Trigger one bounded scroll step in the existing document. No synthetic
+      // navigation or guessed page query parameters.
+      const beforeY=root.scrollTop;
+      // Trigger the actual result-list sentinel rather than repeatedly moving
+      // one viewport from the top (the former could never reach a tall list).
+      const viewport=root.clientHeight||innerHeight;
+      const end=Math.max(0,root.scrollHeight-viewport);
+      const destination=pinterest||lens
+        ? beforeY+Math.max(1,Math.round(viewport*0.72))
+        : Math.max(beforeY+viewport,end-Math.max(100,viewport*0.35));
+      root.scrollTop=Math.min(end,destination);
+      moved=root.scrollTop>beforeY;
+      root.dispatchEvent(new Event("scroll",{bubbles:true}));
+      if(!moved)return {advanced:false,reason:end<=0?"NO_SCROLL_SURFACE":"SCROLL_AT_END"};
+    }
+    const waitInterval=pinterest?450:650,waitCount=pinterest?4:5;
+    for(let i=0;i<waitCount;i++){
+      await new Promise(resolve=>setTimeout(resolve,waitInterval));
+      if(location.href!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
+      if(count()>before||root.scrollHeight>height+50)return {advanced:true,mode};
+    }
+    // Lazy and virtualized grids can replace cards in place without changing
+    // DOM count or scroll height. If we actually moved or clicked, let the
+    // extractor run once more and compare original-URL identities itself.
+    return moved?{advanced:true,mode,unverifiedDomChange:true}
+      :{advanced:false,reason:"DYNAMIC_NO_CHANGE"};
+  },args:[engine.id,engine.category,expectedHost,lensUrl,expectedUrl,context.continuationPolicy||"legacy-guarded",context.expectedDynamicMode??null]});
+  const after=await requireCollectorTab(tabId);
+  if(after.url!==expectedUrl||after.pendingUrl&&after.pendingUrl!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
+  return result; // Keep malformed/falsy receipts visible to the continuation guard.
+}
+async function requireCollectorTab(tabId){
+  let tab;
+  try{tab=await chrome.tabs.get(tabId);}
+  catch(error){
+    if(/No tab with id|No tab with id:|Tab not found|Invalid tab ID/i.test(String(error?.message||error)))
+      throw new Error("SEARCH_TAB_REMOVED: 搜索标签页已关闭或被浏览器移除；已停止操作旧 tab ID，避免误写图库");
+    throw error;
+  }
+  if(!tab?.id)throw new Error("SEARCH_TAB_REMOVED: 搜索标签页不存在");
+  return tab;
+}
+async function createUploadResultSession(taskId,tabId,engine,entryUrl,isCurrent){
+  if(!["google","bing","yandex","pinterest","sogou"].includes(JingSouEngineCapabilities.describe(engine).family)&&engine.id!=="baidu")return null;
+  await assertUploadTarget(tabId,entryUrl,isCurrent);
+  // On same-address SPA entries, snapshot old visible results BEFORE upload.
+  const priorRoute=JingSouResultReadiness.resultRoute(engine.id,entryUrl);
+  // A positively identified empty Lens entry is not an old result gallery.
+  // Do not skip baseline on a real result surface or a failed DOM probe.
+  let emptyLens=false;
+  if(priorRoute&&/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)){
+    try{
+      const [{result}]=await executeReadAfterNavigation(tabId,()=>chrome.scripting.executeScript({target:{tabId},func:()=>{
+        const text=String(document.body?.innerText||"");
+        const red=[...document.querySelectorAll("button,[role=button]")].some(n=>/^(?:搜索新图片|搜尋新圖片|search (?:for )?(?:a )?new image|neues bild suchen|rechercher une nouvelle image|新しい画像を検索)$/i.test(String(n.textContent||"").trim())&&n.getClientRects().length);
+        const entry=red||Boolean(document.querySelector('input[type="file"][data-test-id="lens-file-upload"],input#lens-file-upload'))||
+          /上传图片进行搜索|上傳圖片進行搜尋|upload (?:an? )?image to search|出了点问题|我们暂时无法显示任何结果|something went wrong|can't show any results/i.test(text);
+        const cards=Boolean(document.querySelector('[data-test-id="pin"],[data-test-id="pinWrapper"],a[href*="/pin/"]'));
+        return entry&&!cards;
+      }}),{attempts:4,delayMs:500});
+      emptyLens=result===true;
+    }catch{}
+  }
+  let baseline=[];
+  if(priorRoute&&!emptyLens){
+    let read=false;
+    for(let attempt=0;attempt<3;attempt++){
+      await assertUploadTarget(tabId,entryUrl,isCurrent);
+      try{baseline=await collectImagesFromTab(tabId,engine,{primeScroll:false});read=true;break;}
+      catch(error){
+        await assertUploadTarget(tabId,entryUrl,isCurrent);
+        if(attempt<2){void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_BASELINE_RECHECK",status:"searching"}]);await new Promise(r=>setTimeout(r,650*(attempt+1)));}
+      }
+    }
+    if(!read)throw Error("UPLOAD_BASELINE_READ_FAILED: 旧结果页未能安全读取，停止上传");
+  }
+  await assertUploadTarget(tabId,entryUrl,isCurrent);
+  return JingSouUploadResultSession.make({taskId,tabId,engineId:engine.id,entryUrl,baseline,
+    isCurrent,readTab:requireCollectorTab,readDocument:bindSearchPage,identity:JingSouSearchContinuation.identity,
+    projectReceipt:typeof JingSouManualHandoff!=='undefined'?JingSouManualHandoff.continueFormalReceipt:null,
+    validImage:JingSouResultConfirmation.validImage,resultRoute:(id,url)=>{
+      if(!JingSouResultReadiness.resultRoute(id,url))return false;
+      if(JingSouEngineCapabilities.describe(engine).family!=="pinterest")return true;
+      const actual=new URL(url),entry=new URL(entryUrl);
+      return /^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/.test(actual.hostname)&&actual.protocol==="https:"&&!actual.username&&!actual.password&&!actual.port;
+    }});
+}
+async function bindSearchPage(tabId,url,documentId=null){
+  const receipt=await ResourceCollector.executeBound(chrome,tabId,url,()=>location.href,[],{documentId});
+  if(typeof receipt?.documentId!=="string"||!receipt.documentId||documentId&&documentId!==receipt.documentId)throw Error("RESULT_CONTEXT_CHANGED");
+  if(typeof traceCollectorDocument==="function")traceCollectorDocument(tabId,receipt.documentId);
+  return receipt.documentId;
+}
+function createSearchPageAPI(isCurrent=null){
+  const api={
+    currentUrl:async tabId=>(await requireCollectorTab(tabId)).url||"",
+    bindPage:bindSearchPage,
+    collect:(tabId,engine,context)=>context?.singleRead===true
+      ?collectImagesFromTab(tabId,engine,{primeScroll:true,expectedUrl:context.expectedUrl,documentId:context.documentId})
+      :collectImagesWithStability(tabId,engine,{
+      primeScroll:context?.mode==="first"||(!/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&context?.mode==="next-link")||(engine.id.startsWith("google-lens")&&context?.mode==="load-more"),
+      // Pinterest continuation already advances one bounded viewport per page.
+      // Re-running the 14-step full sweep after every advance duplicated work.
+      resumeSweep:/^(google-lens|bing-visual)/.test(engine.id)&&["load-more","infinite-scroll"].includes(context?.mode),
+      onIntermediate:context?.onIntermediate,expectedUrl:context?.expectedUrl,documentId:context?.documentId
+    }),
+    pagination:inspectResultPagination,
+    advanceDynamic:advanceSearchResultContent,
+    navigate:(tabId,url,expected,{documentId=null}={})=>ResourceCollector.navigateBound(chrome,tabId,expected,url,documentId),
+    ready:(tabId,next,previous,{documentId=null}={})=>ResourceCollector.waitNavigationBound(chrome,tabId,previous,next,documentId),
+    delay:()=>new Promise(resolve=>setTimeout(resolve,900))
+  };
+  if(!isCurrent)return api;
+  // Use the same guard for navigation, dynamic click, reads and document
+  // binding. Checking only on publication leaves a stale click window.
+  return Object.fromEntries(Object.entries(api).map(([key,fn])=>[key,async(...args)=>{
+    if(!await isCurrent())throw Error("TASK_CHANGED");
+    const result=await fn(...args);
+    if(!await isCurrent())throw Error("TASK_CHANGED");
+    return result;
+  }]));
+}
+
+// Single-page legacy and manual collection share the same strict document
+// receipt and caller ownership guard, without changing their sampling policy.
+async function readBoundSearchPage(api,tabId,engine,expectedUrl,{singleRead=false,onBound=null}={}){
+  const documentId=await api.bindPage(tabId,expectedUrl);
+  const images=await api.collect(tabId,engine,{mode:"first",expectedUrl,documentId,singleRead});
+  await api.bindPage(tabId,expectedUrl,documentId);
+  onBound?.(documentId);
+  return images;
+}
+
+// Yandex CBIR result cards appear asynchronously after the browser reports
+// document load. This waits for the same real image parser used by manual
+// Shift+right-click, without interpreting the upload homepage as a result.
+async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffStatus="",session=null,onEvidence=()=>{},onLanding=null,budget=null}={}){
+  if(!engine?.id?.startsWith("yandex")||engine.category!=="reverse")
+    throw Error("YANDEX_INVALID_ENGINE");
+  const startedAt=Date.now();let deadline=startedAt+timeoutMs;
+  const hardDeadline=startedAt+(engine.id==='yandex-tr'?Math.max(timeoutMs,95000):timeoutMs);
+  let routeBudgetGranted=false;
+  let last="等待 Yandex CBIR 结果页";
+  let sawResultRoute=false,landingSince=0,kzEntrySeen=false,trDocumentRetried=false,reboundReceipt=null;
+  while(budget?budget.open():Date.now()<deadline){
+    await budget?.check();
+    if(session)await session.current();
+    const tab=await chrome.tabs.get(tabId).catch(()=>null);
+    if(!tab)throw Error("SEARCH_TAB_REMOVED: Yandex 结果标签页已关闭");
+    // A recognized pending/result route is only progress evidence, never a publish receipt.
+    // The short budget is for a stalled entry. A recognized TR result route
+    // earns the existing full rendering budget, but successful reads return immediately.
+    const observedRoute=tab.pendingUrl||tab.url||"";
+    budget?.observe({route:JingSouResultReadiness.resultRoute(engine.id,observedRoute),loading:tab.status==="loading"||!!tab.pendingUrl});
+    if(!budget&&engine.id==="yandex-tr"&&!routeBudgetGranted&&JingSouResultReadiness.resultRoute(engine.id,observedRoute)){
+      routeBudgetGranted=true;deadline=hardDeadline;
+    }
+    if(session&&(tab.pendingUrl||tab.status!=="complete")){await (budget?budget.pause(650):new Promise(resolve=>setTimeout(resolve,650)));continue;}
+    // A verified replacement is a specific document, not permission to
+    // capture another document or a different CBIR route on the next turn.
+    if(reboundReceipt&&tab.url!==reboundReceipt.url)throw Error("RESULT_CONTEXT_CHANGED");
+    if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
+      if(!sawResultRoute){sawResultRoute=true;onEvidence("YANDEX_RESULT_ROUTE_OBSERVED",{});}
+      let receipt=null;
+      try{
+        receipt=await session?.capture?.(tab.url,reboundReceipt?.documentId);
+        let parsed=await collectImagesFromTab(tabId,engine,{primeScroll:false,...(receipt?.documentId?{expectedUrl:receipt.url,documentId:receipt.documentId}:{})});
+        if(session)parsed=await session.accept(parsed,tab.url,receipt);
+        const validated=JingSouResultConfirmation.check({
+          engineId:engine.id,route:true,images:parsed
+        });
+        if(validated.confirmed){
+          if((await requireCollectorTab(tabId)).url!==tab.url)throw Error("RESULT_CONTEXT_CHANGED");
+          if(session)await session.assertPublish();
+          return {ready:true,parsed:validated.count,resultUrl:tab.url,
+            images:parsed.filter(image=>JingSouResultConfirmation.validImage(image)&&(!image.engineId||image.engineId===engine.id))};
+        }
+        last="已进入 CBIR 结果页，但图片尚未渲染";
+      }catch(error){
+        if(/RESULT_NAVIGATION_PENDING/.test(String(error?.message||error))){await (budget?budget.pause(650):new Promise(resolve=>setTimeout(resolve,650)));continue;}
+        if(engine.id==="yandex-tr"&&!trDocumentRetried&&receipt?.documentId&&/RESULT_CONTEXT_CHANGED/.test(String(error?.message||error))&&typeof session?.confirmUnpublishedDocumentReplacement==="function"){
+          const replacement=await session.confirmUnpublishedDocumentReplacement(receipt);
+          if(replacement?.documentId&&replacement.url===receipt.url){reboundReceipt=replacement;trDocumentRetried=true;onEvidence("YANDEX_RESULT_DOCUMENT_REBOUND",{});await budget?.check();continue;}
+        }
+        if(/SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|TASK_CHANGED|RESULT_CONTEXT_CHANGED/.test(String(error?.message||error)))throw error;
+        last="CBIR 结果页渲染中："+String(error?.message||error).slice(0,100);
+      }
+    }else {
+      last="尚未进入 Yandex CBIR 结果地址";
+      if(engine.id==="yandex-kz"&&!kzEntrySeen&&allowedRegionalEntry(engine,tab.url)){
+        kzEntrySeen=true;onEvidence("YANDEX_KZ_ENTRY_OBSERVED",{});
+      }
+      if(onLanding&&Date.now()-startedAt>=12000&&await onLanding()){
+        if(!landingSince){landingSince=Date.now();onEvidence("YANDEX_TR_LANDING_DETECTED",{});}
+        if(Date.now()-landingSince>=4000)throw Error("YANDEX_TR_LANDING_STUCK: 官方示意图持续显示，未进入结果页");
+      }else landingSince=0;
+    }
+    // Only a rejected/empty trusted upload can fast-fail. A changed route,
+    // replaced input or confirmed file acceptance continues normal waiting.
+    if(handoffStatus==="input-empty-unverified"&&!sawResultRoute&&
+       Date.now()-startedAt>=12000)
+      throw Error("YANDEX_UPLOAD_NOT_CONFIRMED: 文件输入仍为空且12秒内没有识图结果地址；已停止95秒无效等待");
+    await (budget?budget.pause(650):new Promise(resolve=>setTimeout(resolve,650)));
+  }
+  if(sawResultRoute){const snap=await inspectCollectorSnapshot(tabId,engine);onEvidence("YANDEX_RESULT_MEDIA_PENDING",snap||{});}
+  else if(engine.id==="yandex-kz")onEvidence("YANDEX_KZ_ROUTE_PENDING",{});
+  throw Error((sawResultRoute?"YANDEX_RESULT_MEDIA_TIMEOUT":"YANDEX_FIRST_RESULTS_TIMEOUT")+": "+last);
+}
+// R3.10: explicit Turkish landing artwork is a non-result surface.
+// This exception to read-only recovery is limited to one new handoff.
+async function inspectYandexTrLanding(tabId,isCurrent){
+  if(!await isCurrent())throw Error("TASK_CHANGED");
+  const tab=await requireCollectorTab(tabId),u=new URL(tab.url);
+  if(u.protocol!=="https:"||!["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)||
+    u.pathname!=="/gorsel/search"||u.searchParams.get("rpt")!=="imageview"||
+    JingSouResultReadiness.resultRoute("yandex-tr",tab.url))return null;
+  if(tab.pendingUrl||tab.status!=="complete")return null;
+  const rows=await chrome.scripting.executeScript({target:{tabId,frameIds:[0]},func:()=>{
+    const svg=document.querySelector("svg.CbirLandingPage-Image");
+    const text=(document.body?.innerText||"").slice(0,12000);
+    const visible=svg&&svg.getBoundingClientRect().width>0&&svg.getBoundingClientRect().height>0&&getComputedStyle(svg).visibility!=="hidden"&&getComputedStyle(svg).display!=="none";
+    const busy=Boolean(document.querySelector('[aria-busy="true"],[role="progressbar"]'))||/yükleniyor|yükleme devam ediyor|uploading|正在上传|正在上傳/i.test(text);
+    const blocked=Boolean(document.querySelector('iframe[src*="captcha"],input[type="password"],[id*="captcha" i]'))||/captcha|verify you are human|access denied|robot olmadığınızı|insan olduğunuzu|人机验证/i.test(text);
+    return {landing:Boolean(visible),busy,blocked,complete:document.readyState==="complete"};
+  }}).catch(()=>[]);
+  const row=Array.isArray(rows)&&rows.length===1?rows[0]:null,result=row?.result;
+  if(!await isCurrent())throw Error("TASK_CHANGED");
+  if(!result?.landing||!result.complete||result.busy||result.blocked||row.frameId!==0||typeof row.documentId!=="string"||!row.documentId)return null;
+  const documentId=await bindSearchPage(tabId,tab.url,row.documentId);
+  const after=await requireCollectorTab(tabId);
+  if(!await isCurrent()||after.url!==tab.url||after.pendingUrl||after.status!=="complete"||documentId!==row.documentId)throw Error("RESULT_CONTEXT_CHANGED");
+  return {url:tab.url,documentId};
+}
+async function readinessWithYandexTrRetry(tabId,engine,ctx,{taskId,value,isCurrent,withFocus=fn=>fn()}){
+  let session=ctx.session;
+  let retried=false;
+  const run=async()=>{
+    const result=await waitForProviderReadiness(tabId,engine,{...ctx,session,isCurrent,query:value,
+      onLanding:engine.id==="yandex-tr"&&ctx.local?async()=>{
+        if(!session||!ctx.uploadHandoff||!await isCurrent())return false;
+        return await inspectYandexTrLanding(tabId,isCurrent);
+      }:null});
+    if(retried)ctx.onEvidence?.("YANDEX_TR_REUPLOAD_SUCCESS",{});
+    return {readiness:result,session};
+  };
+  try{return await run();}
+  catch(error){
+    if(engine.id!=="yandex-tr"||!ctx.local||!/^YANDEX_TR_LANDING_STUCK/.test(String(error?.message))||!session||!/^data:image\//i.test(value))throw error;
+    const lateRoute=async()=>{
+      if(!session.snapshot()?.writeAttemptEvidence)return false;
+      const url=await session.current();return JingSouResultReadiness.resultRoute(engine.id,url);
+    };
+    const resumeLate=()=>{ctx.onEvidence?.("YANDEX_TR_LATE_RESULT_RESUMED",{});return run();};
+    const inspectStableLanding=async()=>{try{return await inspectYandexTrLanding(tabId,isCurrent);}catch(e){if(/RESULT_CONTEXT_CHANGED/.test(String(e?.message))&&await lateRoute())return null;throw e;}};
+    if(await lateRoute())return resumeLate();
+    const first=await inspectStableLanding();
+    if(!first){if(await lateRoute())return resumeLate();throw error;}
+    await new Promise(resolve=>setTimeout(resolve,1200));
+    const sameLanding=(candidate)=>candidate?.url===first.url&&candidate?.documentId===first.documentId&&typeof first.documentId==="string"&&!!first.documentId;
+    if(!sameLanding(await inspectStableLanding())){if(await lateRoute())return resumeLate();throw error;}
+    retried=true;
+    ctx.onEvidence?.("YANDEX_TR_REUPLOAD_STARTED",{});
+    try{
+      // Exactly one extra actual handoff, no nested pre-handoff retry.
+      const next=await queueSearchUpload(()=>withFocus(async()=>{
+        if(await lateRoute())return null;
+        if(!sameLanding(await inspectStableLanding())){if(await lateRoute())return null;throw Error("RESULT_CONTEXT_CHANGED");}
+        let replacement;
+        try{
+          await assertUploadTarget(tabId,first.url,isCurrent);
+          replacement=await createUploadResultSession(taskId,tabId,engine,first.url,isCurrent);
+        }catch(e){
+          if(/UPLOAD_TARGET_CHANGED|RESULT_CONTEXT_CHANGED/.test(String(e?.message))&&await lateRoute())return null;
+          throw e;
+        }
+        if(await lateRoute())return null;
+        if(!sameLanding(await inspectStableLanding())){if(await lateRoute())return null;throw Error("RESULT_CONTEXT_CHANGED");}
+        session=replacement;
+        // One explicit handoff to the same verified landing document, never a same-URL replacement.
+        return uploadSearchImage(tabId,engine,value,taskId,isCurrent,false,first.url,first.documentId);
+      }),tabId,false,{isCurrent});
+      if(next===null){retried=false;return resumeLate();}
+      session?.observe(next);
+      ctx={...ctx,uploadStartUrl:first.url,uploadHandoff:next};
+      return await run();
+    }catch(nextError){
+      ctx.onEvidence?.("YANDEX_TR_REUPLOAD_FAILED",{});
+      throw nextError;
+    }
+  }
+}
+
+// Read-only retry on a late-rendered CBIR page, using exactly the manual
+// Shift+right-click finite, original-preserving collector.
+async function waitForProviderReadiness(tabId,engine,{local,trusted,uploadStartUrl,uploadHandoff,mode,onStage,session=null,onEvidence=()=>{},onLanding=null,isCurrent=()=>true,query=""}){
+  return JingSouProviderReadiness.run({engine,capability:JingSouEngineCapabilities.describe(engine),
+    local,trusted,handoffStatus:uploadHandoff?.status||"",mode},{
+    onStage,isCurrent,routeMs:JingSouResultReadiness.waitMs(engine.id),
+    onProgress:metrics=>onEvidence("RESULT_WAIT_PROGRESS",metrics),
+    yandex:(ms,options)=>waitForYandexFirstResults(tabId,engine,ms,{...options,session,onEvidence,onLanding}),
+    visual:(ms,budget)=>waitForVisualSearchResults(tabId,engine,ms,uploadStartUrl,session,budget),
+    pinterest:(ms,budget)=>waitForPinterestLensResults(tabId,ms,engine,session,budget),
+    route:budget=>waitForRecognizedResultRoute(tabId,engine,JingSouResultReadiness.waitMs(engine.id),session,budget),
+    adaptive:budget=>waitForAdaptiveSearchPage(tabId,engine,query,uploadStartUrl,budget)
+  });
+}
+// A generic readiness probe cannot publish images or infer no-results from an empty read.
+async function waitForAdaptiveSearchPage(tabId,engine,query,entryUrl,budget){
+ const text=["keyword","design"].includes(engine.category);
+ const matches=url=>text?JingSouKeywordRouteGuard.check(engine,url,query).valid:JingSouResultReadiness.resultRoute(engine.id,url);
+ let stable=null;
+ while(budget.open()){
+  await budget.check();
+  const tab=await requireCollectorTab(tabId),url=tab.url||"";
+  const route=matches(url);
+  budget.observe({route:matches(tab.pendingUrl||url),loading:tab.status==="loading"||!!tab.pendingUrl});
+  stable=null;
+  if(!tab.pendingUrl&&tab.status==="complete"){
+   // Unverified same-origin custom/POST routes retain legacy collection, never confirmed readiness.
+   let legacy=false;
+   if(!text&&!route){
+    try{const a=new URL(url),b=new URL(entryUrl);legacy=a.protocol==="https:"&&a.origin===b.origin&&!a.username&&!a.password&&!a.port;}catch{}
+   }
+   if(route||legacy){
+    try{
+     const documentId=await bindSearchPage(tabId,url);
+     const images=await collectImagesFromTab(tabId,engine,{primeScroll:false,expectedUrl:url,documentId});
+     await bindSearchPage(tabId,url,documentId);await budget.check();
+     const after=await requireCollectorTab(tabId);
+     if(after.url===url&&!after.pendingUrl&&after.status==="complete"&&(route?matches(after.url):legacy)){
+      stable={url,documentId,legacy};
+      if(images.some(image=>JingSouResultConfirmation.validImage(image)&&(!image.engineId||image.engineId===engine.id)))return {ready:!legacy,...(legacy?{legacy:true}:{})};
+     }
+    }catch(error){if(/TASK_CHANGED|SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED/.test(String(error?.message||error)))throw error;}
+   }
+  }
+  await budget.pause(650);
+ }
+ await budget.check();
+ const after=await requireCollectorTab(tabId);
+ if(!stable||after.url!==stable.url||after.pendingUrl||after.status!=="complete"||(!stable.legacy&&!matches(after.url)))throw Error("RESULT_ROUTE_UNCONFIRMED: 搜索页面身份或就绪状态未确认");
+ await bindSearchPage(tabId,stable.url,stable.documentId);await budget.check();
+ return {ready:false,...(stable.legacy?{legacy:true}:{})};
+}
+
+async function recoverCurrentResult(tabId,engine,{isCurrent,session=null}){
+  return JingSouReadRecovery.read({
+    tabId,engine,session,isCurrent,readTab:requireCollectorTab,bindDocument:bindSearchPage,
+    route:JingSouResultReadiness.resultRoute,
+    collect:(id,e,receipt)=>collectImagesFromTab(id,e,{primeScroll:false,...(receipt?.documentId?{expectedUrl:receipt.url,documentId:receipt.documentId}:{})}),
+    validImage:JingSouResultConfirmation.validImage,
+    blocked:async(id,expected)=>{
+      const context=await inspectPreHandoffRetry(id,expected,isCurrent);
+      return !context.taskCurrent||!context.sameEntry||context.blocked;
+    }
+  });
+}
+// Lenso renders its /zh/results/<task> route asynchronously after uploading.
+// A fixed sleep may finish before that route exists, leaving the gallery empty.
+async function waitForRecognizedResultRoute(tabId,engine,timeoutMs=40000,session=null,budget=null){
+  const deadline=Date.now()+timeoutMs;
+  let lastRoute="";
+  while(budget?budget.open():Date.now()<deadline){
+    await budget?.check();
+    if(session)await session.current();
+    const currentTab=await requireCollectorTab(tabId),current=currentTab.url||"";
+    budget?.observe({route:JingSouResultReadiness.resultRoute(engine.id,currentTab.pendingUrl||current),loading:currentTab.status==="loading"||!!currentTab.pendingUrl});
+    if((session||budget)&&(currentTab.pendingUrl||currentTab.status!=="complete")){await (budget?budget.pause(1100):new Promise(resolve=>setTimeout(resolve,1100)));continue;}
+    if(current)lastRoute=current;
+    if(current&&(JingSouResultReadiness.resultRoute(engine.id,current) || !session&&["znzmo-visual","jjkjnet-visual"].includes(engine.id))){
+      if(session){try{const first=await readBoundReadinessImages(tabId,engine,current,session);if(first)return first;}catch(error){const reason=String(error?.message||error);if(!/RESULT_NAVIGATION_PENDING/.test(reason)&&/TASK_CHANGED|SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|RESULT_CONTEXT_CHANGED/.test(reason))throw error;}await (budget?budget.pause(1100):new Promise(resolve=>setTimeout(resolve,1100)));continue;}
+      if (["baidu","lenso","3d66-image","znzmo-visual","jjkjnet-visual","saucenao","ascii2d","iqdb","tineye"].includes(engine.id)) {
+        try {
+          const results = await collectImagesFromTab(tabId,engine,{primeScroll:false});
+          if (results.length&&(await requireCollectorTab(tabId)).url===current) return {route:true,media:true,parsed:results.length};
+        } catch(error) {if(/SEARCH_TAB_REMOVED|TASK_CHANGED/.test(String(error?.message||error)))throw error;}
+      } else {
+        const snap = await inspectCollectorSnapshot(tabId,engine);
+        if (snap && !snap.inspectionError && ((snap.visibleImages||0)+(snap.mediaCards||0)+(snap.cssMedia||0)+(snap.embeddedYandex||0)) > 0)
+          return {route:true,media:true};
+      }
+      // A recognized route is necessary but not enough: wait for actual cards.
+    }
+    await (budget?budget.pause(1100):new Promise(resolve=>setTimeout(resolve,1100)));
+  }
+  throw Error("RESULT_ROUTE_OR_MEDIA_TIMEOUT:"+engine.id+
+    "；搜索结果尚未完成渲染或网站拒绝上传（不会采集上传入口页）");
+}
+// Pinterest's reverse-image upload is not keyword search or Pin creation.
+// Require Lens-specific file input acceptance AND a changed result route with media.
+// A site's own visible outage screen is not a failed parser or proof that
+// an upload was rejected. Read only a bounded boolean, never export page text.
+async function pinterestSiteErrorVisible(tabId){
+ try{
+   const [{result}]=await executeReadAfterNavigation(tabId,()=>chrome.scripting.executeScript({
+     target:{tabId},func:()=>{
+       const visible=String(document.body?.innerText||"").slice(0,3500);
+       return /(?:出了点问题|我们暂时无法显示任何结果|something went wrong|we couldn't load|can't show any results|try refreshing this page)/i.test(visible);
+     }
+   }),{attempts:2,delayMs:300});
+   return result===true;
+ }catch{return false;}
+}
+async function waitForPinterestLensResults(tabId, timeoutMs = 60000, engine={id:"pinterest-lens",name:"Pinterest Lens"},session=null,budget=null) {
+  const deadline=Date.now()+timeoutMs;
+  let lastReason="尚未显示有效 Pin 图片",lastError=false,lastBusy=false;
+  while(budget?budget.open():Date.now()<deadline){
+    await budget?.check();
+    if(session)await session.current();
+    const tab=await requireCollectorTab(tabId),url=new URL(tab.url);
+    budget?.observe({route:JingSouResultReadiness.resultRoute(engine.id,tab.pendingUrl||tab.url),loading:tab.status==="loading"||!!tab.pendingUrl});
+    if((session||budget)&&(tab.pendingUrl||tab.status!=="complete")){await (budget?budget.pause(500):new Promise(resolve=>setTimeout(resolve,500)));continue;}
+    if(!/^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/i.test(url.hostname)||url.protocol!=="https:")throw Error("RESULT_CONTEXT_CHANGED");
+    if(/^\/(?:login|signup)(?:\/|$)/i.test(url.pathname))throw Error("LOGIN_REQUIRED");
+    lastError=await pinterestSiteErrorVisible(tabId);
+    let probe,receipt;
+    try{
+      if(JingSouResultReadiness.resultRoute(engine.id,tab.url||""))receipt=await session?.capture?.(tab.url);
+      const probeScript=receipt?.documentId?spec=>executePageScript(tabId,{expectedUrl:receipt.url,documentId:receipt.documentId},spec):spec=>chrome.scripting.executeScript(spec);
+      const [{result}]=await probeScript({target:{tabId},func:()=>{
+        const t=String(document.body?.innerText||"").slice(0,12000);
+        return {busy:/正在上传图片|正在上傳圖片|uploading (?:an? |your )?image|uploading (?:an? |your )?photo|画像をアップロード中|bild wird hochgeladen/i.test(t),
+          blocked:/verify you are human|captcha|人机验证|请登录后/i.test(t)||Boolean(document.querySelector('iframe[src*="captcha"],input[type="password"]'))};
+      }});
+      probe=result;
+    }catch{}
+    if(probe?.blocked)throw Error("SITE_REQUIRES_VERIFICATION");
+    // Fail closed if the state probe was unreadable; don't collect old cards.
+    lastBusy=probe?.busy===true;
+    if(probe&&!lastBusy&&JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
+      try{
+        let images=await collectImagesFromTab(tabId,engine,{primeScroll:false,...(receipt?.documentId?{expectedUrl:receipt.url,documentId:receipt.documentId}:{})});
+        if(session)images=await session.accept(images,tab.url,receipt);
+        const confirmed=JingSouResultConfirmation.check({engineId:engine.id,route:true,images});
+        if(confirmed.confirmed&&(await requireCollectorTab(tabId)).url===tab.url){if(session)await session.assertPublish();return {route:true,media:true,parsed:confirmed.count,...(session?{images:images.filter(image=>JingSouResultConfirmation.validImage(image)&&(!image.engineId||image.engineId===engine.id))}: {})};}
+      }catch(error){
+        if(/TASK_CHANGED|SEARCH_TAB_REMOVED/.test(String(error?.message||error)))throw error;
+        if(/RESULT_NAVIGATION_PENDING/.test(String(error?.message||error))){await (budget?budget.pause(500):new Promise(resolve=>setTimeout(resolve,500)));continue;}
+        if(/RESULT_CONTEXT_CHANGED/.test(String(error?.message||error))){
+          const next=session?await session.current():(await requireCollectorTab(tabId)).url;
+          if(!JingSouResultReadiness.resultRoute(engine.id,next))throw error;
+          // Discard this probe; re-read the current recognized result document.
+          await (budget?budget.pause(500):new Promise(resolve=>setTimeout(resolve,500)));continue;
+        }
+        lastReason=String(error?.message||error).slice(0,120);
+      }
+    }
+    await (budget?budget.pause(1000):new Promise(resolve=>setTimeout(resolve,1000)));
+  }
+  if(lastError&&!lastBusy)throw Error("PINTEREST_SITE_RESULT_ERROR: 结果等待结束后仍显示站点错误");
+  throw Error("PINTEREST_LENS_RESULT_TIMEOUT: "+lastReason);
+}
+// Shared FIFO intent queue; callbacks and upload payloads are never persisted or replayed.
+function admitSearchNetwork(owner,action,options={}){
+ return JingSouNetworkAdmission.run(chrome.storage.local,globalThis.navigator?.locks,owner,action,options);
+}
+const activeLiveSearches = new Map();
+// Only a popup single-engine submission with an exact original input may
+// reuse an existing multi-engine gallery. Never guess across distinct tasks.
+async function findPopupRetryTask(engine,value,sourceImage){
+  if(engine?.category!=="reverse"||!value||!sourceImage)return null;
+  const openTasks=()=>new Set(galleryTabs.values());
+  const initial=openTasks();
+  const unchanged=()=>{const latest=openTasks();return initial.size===latest.size&&[...initial].every(id=>latest.has(id));};
+  const matchesRow=(row,taskId)=>row?.taskId===taskId&&row.engineCategory==="reverse"&&row.searchValue===value&&row.sourceImage===sourceImage&&!!row.engineStatuses?.[engine.id]&&Object.keys(row.engineStatuses).length>=2;
+  const matches=[];
+  for(const taskId of initial){
+    const row=await readGalleryTask(taskId);
+    if(!unchanged())throw Error("ORIGINAL_TASK_GROUP_CHANGED: 原图库已变化，请在目标图库重搜");
+    if(matchesRow(row,taskId))matches.push({taskId,createdAt:Number(row.createdAt)||0});
+  }
+  if(matches.length>1)throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 同一图片存在多个打开的图库，请在目标图库右击引擎重搜");
+  if(!matches.length)return null;
+  const match=matches[0],latest=await readGalleryTask(match.taskId);
+  if(!unchanged()||!matchesRow(latest,match.taskId)||(Number(latest.createdAt)||0)!==match.createdAt)
+    throw Error("ORIGINAL_TASK_GROUP_CHANGED: 原图库已变化，请在目标图库重搜");
+  return match;
+}
+
+async function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null, options = {}) {
+  await recoveryStartup;
+  engines=await filterNewSearchEngines(engines,true);
+  const customSnapshot=(await filterNewSearchEngines([...new Set([...(customIds||[]),...engines.filter(isCustomReverseEngine).map(e=>e.id)])],true)).filter(isCustomReverseEngine);customIds=customSnapshot.map(e=>e.id);
+  engines=engines.filter(e=>!isCustomReverseEngine(e));
+  if(!engines.length&&!customSnapshot.some(e=>e.uploadFlow))throw Error("没有可用的内置或已学习搜图网站（请检查显示／隐藏设置）");
+  if(options.reuseSingle&&engines.length===1&&!customIds.length&&!options.rotation){
+    const engine=engines[0],match=await findPopupRetryTask(engine,value,sourceImage);
+    if(match){
+      const input=engine.mode==="assist"||engine.id.startsWith("yandex")?uploadValue:value;
+      const result=await retryGalleryEngineOnce(engine,match.taskId,input,null,match.createdAt);
+      return {...result,taskId:match.taskId,engines:1,reusedTask:true};
+    }
+  }
+  const key = JSON.stringify([engines.map(engine => engine.id).sort(), [...new Set(customIds)].sort(), value, uploadValue === value ? "" : uploadValue, textConstraints?.manual || "", sourceImage || "", textConstraints?.ai || "",options.launchKey||""]);
+  const prior=activeLiveSearches.get(key);
+  if(prior)return options.ackOnOpen?prior.opened:prior.running;
+  let resolveOpened,rejectOpened,acknowledged=false;
+  const opened=new Promise((resolve,reject)=>{resolveOpened=resolve;rejectOpened=reject;});
+  // The original full-result contract and early-open contract are independent.
+  // Attach handlers even when only one of them is consumed.
+  void opened.catch(()=>{});
+  const running = admitSearchNetwork("live:"+crypto.randomUUID(),async()=>{
+    await assertDispatchSnapshot(engines);
+    await assertDispatchSnapshot(customSnapshot);
+    return runLiveSearch(engines, value, groupTitle, sourceImage, keepTabs, background, customIds, uploadValue, textConstraints, info=>{
+    if(!acknowledged){acknowledged=true;resolveOpened(info);}
+  },options.rotation,customSnapshot);}).then(result=>{
+    if(!acknowledged)rejectOpened(Error("GALLERY_OPEN_NOT_CONFIRMED"));
+    return result;
+  },error=>{if(!acknowledged)rejectOpened(error);throw error;})
+    .finally(() => activeLiveSearches.delete(key));
+  void running.catch(()=>{});
+  activeLiveSearches.set(key,{opened,running});
+  return options.ackOnOpen?opened:running;
+}
+async function ensureKeywordResultRoute(tabId,engine,query){
+  if(!["keyword","design"].includes(engine.category))return;
+  const current=await requireCollectorTab(tabId);
+  const initial=JingSouKeywordRouteGuard.check(engine,current.url||"",query);
+  if(initial.valid)return;
+  const target=JingSouKeywordRouteGuard.retryUrl(engine,query,0);
+  if(!target)throw Error("KEYWORD_QUERY_ROUTE_NOT_READY: "+initial.reason);
+  const original=new URL(engine.template.replace("{query}","example"));
+  const retry=new URL(target);
+  const safeGoogle=engine.id==="google-hk-images"&&retry.hostname==="www.google.com";
+  if(retry.protocol!=="https:"||(retry.origin!==original.origin&&!safeGoogle))
+    throw Error("KEYWORD_RETRY_HOST_DENIED");
+  await chrome.tabs.update(tabId,{url:target,active:false});
+  if(!(await waitForTabReady(tabId,14000)))
+    throw Error("KEYWORD_RETRY_NAVIGATION_TIMEOUT");
+  const after=await requireCollectorTab(tabId);
+  const verified=JingSouKeywordRouteGuard.check(engine,after.url||"",query);
+  if(!verified.valid)throw Error("KEYWORD_QUERY_ROUTE_NOT_READY: "+verified.reason);
+}
+async function inspectPreHandoffRetry(tabId,entryUrl,isCurrent){
+  const current=await chrome.tabs.get(tabId).catch(()=>null);
+  let blocked=true;
+  if(current?.url===entryUrl&&!current.pendingUrl&&current.status==="complete"&&/^https:\/\//i.test(entryUrl)){
+    try{
+      const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:()=>{
+        const text=(document.body?.innerText||"").slice(0,12000);
+        const lens=/^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/i.test(location.hostname)&&/^\/(?:[a-z]{2}\/)?lens-search(?:\/|$)/i.test(location.pathname);
+        const busy=/正在上传图片|正在上傳圖片|uploading (?:an? |your )?image|uploading (?:an? |your )?photo|画像をアップロード中|bild wird hochgeladen/i.test(text);
+        return /(?:login|signin|signup|captcha|challenge|sorry|consent)/i.test(location.pathname)||
+          Boolean(document.querySelector('iframe[src*="captcha"], input[type="password"], [id*="captcha" i]'))||
+          /verify you are human|unusual traffic|access denied|请登录后|人机验证/i.test(text)||busy||(!lens&&/something went wrong|暂时无法显示/i.test(text));
+      }});
+      const after=await chrome.tabs.get(tabId).catch(()=>null);
+      blocked=result!==false||!after||after.id!==current.id||after.url!==entryUrl||!!after.pendingUrl||after.status!=="complete";
+    }catch{}
+  }
+  return {taskCurrent:Boolean(current)&&await isCurrent(),
+    sameEntry:Boolean(current?.url&&current.url===entryUrl&&!current.pendingUrl),blocked};
+}
+
+function allowedRegionalEntry(engine,url){
+  try{const u=new URL(url);if(u.protocol!=="https:"||u.port||u.username||u.password)return false;
+    const google=/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engine.id),bing=/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id);
+    if(engine.category==="reverse"&&(google||bing)){
+      const home=new URL(uploadHome(engine)),host=h=>h.replace(/^www\./,"");
+      // Rebind only to the configured provider/market's equivalent landing
+      // page. A result, account page, unknown query or changed market is not
+      // permission to submit a new file.
+      if(u.hash||home.protocol!=="https:"||home.port||home.username||home.password||host(u.hostname)!==host(home.hostname))return false;
+      if(google&&(!/^(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(u.hostname)||u.pathname!=="/"))return false;
+      if(bing&&(!/^(?:www\.)?bing\.com$/.test(u.hostname)||!/^\/images\/?$/.test(u.pathname)))return false;
+      const keys=google?["hl","gl"]:["mkt","setlang"];
+      return [...u.searchParams.keys()].every(k=>keys.includes(k))&&[...home.searchParams.keys()].every(k=>keys.includes(k))&&keys.every(k=>u.searchParams.getAll(k).length<=1&&home.searchParams.getAll(k).length<=1&&u.searchParams.get(k)===home.searchParams.get(k));
+    }
+    if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return /^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/.test(u.hostname)&&/^\/(?:[a-z]{2}\/)?lens-search\/?$/.test(u.pathname)&&!u.search;
+    if(engine.id==="yandex-tr"&&engine.category==="reverse")return !u.hash&&["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)&&(["/","/gorsel","/gorsel/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>["source","from"].includes(k))||isYandexTrUploadRoute(engine,u.href));
+    if(engine.id==="yandex-kz")return !u.hash&&u.hostname==="yandex.kz"&&["/","/images","/images/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>k==="source"||k==="from");
+    if(engine.category==="reverse"&&/^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engine.id)&&isYandexSearchHost(u.hostname))return ["/","/images","/images/","/gorsel","/gorsel/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>k==="source"||k==="from")||(["/images/search","/gorsel/search"].includes(u.pathname)&&u.searchParams.get("rpt")==="imageview"&&[...u.searchParams.keys()].every(k=>k==="rpt"));
+  }catch{}return false;
+}
+async function resolveQueuedEntry(tabId,engine,original,isCurrent){
+  if(!await isCurrent())throw Error("TASK_CHANGED");
+  let tab=await requireCollectorTab(tabId);
+  const regional=engine.category==="reverse"&&(/^(?:google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?|bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?)$/.test(engine.id))||/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||/^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engine.id);
+  if(regional&&!allowedRegionalEntry(engine,tab.url)){
+    // A pending navigation may not yet expose the committed provider URL.
+    // Only wait while loading or on the browser's blank initial document.
+    for(let i=0;i<24&&!allowedRegionalEntry(engine,tab.url);i++){
+      if(!await isCurrent())throw Error("TASK_CHANGED");
+      if(tab.status!=="loading"&&!/^(?:about:blank)?$/.test(tab.url||""))break;
+      await new Promise(r=>setTimeout(r,500));tab=await requireCollectorTab(tabId);
+    }
+    if(!allowedRegionalEntry(engine,tab.url))throw Error("UPLOAD_TARGET_HOST_MISMATCH");
+  }
+  if(tab.url===original){await assertUploadTarget(tabId,original,isCurrent);return original;}
+  if(!allowedRegionalEntry(engine,tab.url)||!allowedRegionalEntry(engine,uploadHome(engine)))throw Error("UPLOAD_TARGET_CHANGED");
+  // Never adopt an unverified or still moving document.
+  await new Promise(r=>setTimeout(r,350));
+  await assertUploadTarget(tabId,tab.url,isCurrent);
+  return tab.url;
+}
+async function assertUploadTarget(tabId,entryUrl,isCurrent){
+  if(!await isCurrent())throw Error("TASK_CHANGED: 上传排队任务已取消");
+  const tab=await chrome.tabs.get(tabId).catch(()=>null);
+  if(!tab||tab.id!==tabId)throw Error("SEARCH_TAB_REMOVED: 上传标签页已关闭");
+  if(!entryUrl||tab.url!==entryUrl||tab.pendingUrl||!/^https:\/\//i.test(entryUrl))
+    throw Error("UPLOAD_TARGET_CHANGED: 上传目标页面已变化");
+  if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
+}
+// Page-ready is a pre-handoff condition of the strict document binder.
+// Wait only on the already admitted exact URL, never adopt a new page here.
+// A timeout is not a successful page load and cannot trigger a file write.
+async function waitForQueuedUploadReady(tabId,entryUrl,isCurrent,delay,engine=null){
+  for(let step=0;step<=24;step++){
+    if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
+    const tab=await requireCollectorTab(tabId);
+    if(tab.id!==tabId||!entryUrl||tab.url!==entryUrl||tab.pendingUrl||!/^https:\/\//i.test(entryUrl))throw Error("UPLOAD_TARGET_CHANGED: 上传目标页面已变化");
+    // Only the observed TR landing page may admit a still-loading document.
+    // For the other providers a complete tab remains mandatory.
+    if(engine&&(tab.status==="complete"||isYandexTrUploadRoute(engine,entryUrl)&&tab.status==="loading")){
+      const direct=await probeDirectUploadControl(tabId,entryUrl,engine,isCurrent);
+      if(direct)return direct;
+    }
+    if(tab.status==="complete"){
+      if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
+      return null;
+    }
+    if(tab.status!=="loading"||step===24)throw Error("UPLOAD_PAGE_NOT_READY: 上传目标页面未完成加载，尚未交接文件");
+    await delay(500);
+  }
+}
+function isYandexTrUploadRoute(engine,raw){
+  try{const u=new URL(raw);return engine?.id==="yandex-tr"&&u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&!u.hash&&["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)&&u.pathname==="/gorsel/search"&&u.searchParams.getAll("rpt").length===1&&u.searchParams.get("rpt")==="imageview"&&[...u.searchParams.keys()].every(k=>k==="rpt");}catch{return false;}
+}
+function directUploadSelector(engine,entryUrl){
+  if(engine?.category!=="reverse"||!allowedRegionalEntry(engine,entryUrl))return null;
+  if(isYandexTrUploadRoute(engine,entryUrl)||engine.id==="yandex-kz")return "input.CbirCore-FileInput[type=file]";
+  if(/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engine.id))return "input[type=file][name=encoded_image]";
+  if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id))return "#sb_fileinput[type=file]";
+  if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return "#lens-file-upload[data-test-id='lens-file-upload'][type='file']";
+  return null;
+}
+async function probeDirectUploadControl(tabId,entryUrl,engine,isCurrent,expectedDocumentId=null){
+  const selector=directUploadSelector(engine,entryUrl);
+  if(!selector)return null;
+  const checkTab=async()=>{
+    await assertUploadTarget(tabId,entryUrl,isCurrent);
+    const tab=await requireCollectorTab(tabId);
+    return tab.status==="complete"||isYandexTrUploadRoute(engine,entryUrl)&&tab.status==="loading";
+  };
+  const read=async documentId=>{
+    let rows;
+    try{rows=await chrome.scripting.executeScript({target:documentId?{tabId,documentIds:[documentId]}:{tabId,frameIds:[0]},args:[selector,entryUrl],func:(sel,url)=>{
+      if(location.href!==url||!document.body||document.readyState==="loading"||document.querySelector('input[type=password],iframe[src*=captcha i],[id*=captcha i]'))return false;
+      const hits=[...document.querySelectorAll(sel)];
+      // A KZ legacy picker alongside the new CBIR input is ambiguous;
+      // do not admit it to the direct lane before runtime's final guard.
+      if(sel==="input.CbirCore-FileInput[type=file]"&&location.hostname==="yandex.kz"&&document.querySelector("input[type=file]#image-search.image-search__picker"))return false;
+      return hits.length===1&&hits[0].isConnected&&!hits[0].matches(':disabled,[capture],[aria-disabled=true]')&&!hits[0].closest('[inert],[aria-disabled=true]')&&!hits[0].files?.length;
+    }});}catch{return null;}
+    const r=Array.isArray(rows)&&rows.length===1?rows[0]:null;
+    return r?.frameId===0&&typeof r.documentId==="string"&&r.documentId&&(!documentId||r.documentId===documentId)&&r.result===true?r.documentId:null;
+  };
+  if(!await checkTab())return null;
+  const id=await read(expectedDocumentId);
+  if(!id||!await checkTab()||await read(id)!==id||!await checkTab())return null;
+  return {documentId:id,selector};
+}
+// Page preparation is outside the foreground lock. An admitted exact input
+// is rechecked after its bounded direct lane wait, without activating the tab.
+// The fallback action retains the existing serialized foreground path.
+// A late exact Pinterest input can be used once without replaying a click.
+function pinterestLateInputEligible(engine,error,attempt){
+ const e=error?.evidence;
+ return /^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine?.id||"")&&engine.category==="reverse"&&attempt===1&&
+   e?.phase==="FAILED"&&e.engineId===engine.id&&["UPLOAD_CONTROL_NOT_FOUND","PINTEREST_PANEL_INPUT_TIMEOUT"].includes(e.errorCode)&&
+   typeof error.documentId==="string"&&!!error.documentId&&e.handoffAttempted===false&&e.fileInputAccepted===false&&e.siteResultRoute===false&&
+   e.siteAccepted===false&&e.images===0&&Array.isArray(e.steps)&&e.steps.some(x=>x.stage==="FAILED")&&e.steps.every(x=>["ENTRY_FOUND","FAILED"].includes(x.stage));
+}
+async function recoverPinterestLateInput(tabId,engine,entryUrl,error,attempt,{inspect,isCurrent,probe,queue,action,onRetry,onQueued,delay,clock=()=>Date.now()}){
+ if(!pinterestLateInputEligible(engine,error,attempt))throw error;
+ const safe=async()=>{const c=await inspect();return c.taskCurrent===true&&c.sameEntry===true&&c.blocked===false&&await isCurrent();};
+ const deadline=clock()+5000;
+ for(let i=0;i<11&&clock()<=deadline;i++){
+  if(!await safe()||clock()>deadline)throw error;
+  const ready=await probe(tabId,entryUrl,engine,isCurrent,error.documentId);
+  // Browser API reads can settle after the discovery window. A late
+  // completion cannot authorize a new upload or enqueue another attempt.
+  if(clock()>deadline)throw error;
+  if(ready?.documentId===error.documentId&&ready.selector){
+   await onRetry();
+   if(clock()>deadline||!await safe()||clock()>deadline)throw error;
+   const queuedAt=clock();
+   return queue(async()=>{
+    if(!await safe())throw error;
+    const confirmed=await probe(tabId,entryUrl,engine,isCurrent,error.documentId);
+    if(!confirmed||confirmed.documentId!==ready.documentId||confirmed.selector!==ready.selector)throw error;
+    await onQueued(clock()-queuedAt,"upload-direct-lane");
+    // Logging yields control. Recheck blocked/current state before handing
+    // off to the production action, which rebinds the exact input/document.
+    if(!await safe())throw error;
+    return action(entryUrl,ready.documentId,ready.selector);
+   },tabId,true,{isCurrent});
+  }
+  if(i<10&&clock()<deadline)await delay(Math.min(500,deadline-clock()));
+ }
+ throw error;
+}
+async function runGuardedUpload(tabId,engine,entryUrl,action,isCurrent,withFocus=fn=>fn(),{
+  resolveEntry=true,onQueued=()=>{},onRebound=()=>{},onRetry=async()=>{},delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+}={}){
+  const inspect=()=>inspectPreHandoffRetry(tabId,entryUrl,isCurrent);
+  let attempt=0,retryDocumentId=null;
+  try{return await JingSouUploadConfirmation.runPreHandoffRetry(async()=>{
+    if(attempt===0&&resolveEntry){const previous=entryUrl;entryUrl=await resolveQueuedEntry(tabId,engine,entryUrl,isCurrent);if(previous!==entryUrl)await onRebound(entryUrl,previous);}
+    const ready=await waitForQueuedUploadReady(tabId,entryUrl,isCurrent,delay,resolveEntry?engine:null);
+    const queuedAt=Date.now();
+    const execute=async()=>{
+      await onQueued(Date.now()-queuedAt,ready?'upload-direct-lane':'upload-focus-lane');
+      await assertUploadTarget(tabId,entryUrl,isCurrent);
+      if(attempt>0&&!JingSouUploadConfirmation.preHandoffRetry({
+        ...await inspect(),engine,localUpload:true,errorCode:"PRE_HANDOFF_CONTROL_NOT_FOUND"
+      }))throw Error("UPLOAD_CANCELLED: 重试排队期间页面或任务已变化");
+      if(ready&&(!await probeDirectUploadControl(tabId,entryUrl,engine,isCurrent,retryDocumentId||ready.documentId)||retryDocumentId&&retryDocumentId!==ready.documentId))throw Error("UPLOAD_TARGET_CHANGED: 上传控件或文档已变化");
+      attempt++;
+      try{return await action(entryUrl,retryDocumentId||ready?.documentId||null,ready?.selector||null);}catch(error){if(error?.code==="PRE_HANDOFF_CONTROL_NOT_FOUND")retryDocumentId=error.documentId||null;throw error;}
+    };
+    return queueSearchUpload(async()=>{
+      // Before taking foreground focus, validate queued task and URL again.
+      await assertUploadTarget(tabId,entryUrl,isCurrent);
+      return ready?execute():withFocus(execute);
+    },tabId,!!ready,{isCurrent});
+  },{engine,localUpload:true,inspect,onRetry:async()=>{await onRetry();await delay(650);}});}
+  catch(error){return recoverPinterestLateInput(tabId,engine,entryUrl,error,attempt,{inspect,isCurrent,probe:probeDirectUploadControl,queue:queueSearchUpload,action,onRetry,onQueued,delay});}
+}
+
+async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null, onOpened = ()=>{}, rotation=null, customSnapshot=[]) {
+  if (!engines?.length&&!customSnapshot.some(e=>e.uploadFlow)) throw new Error("没有选择搜索网站");
+  const engineValue = engine => engine.mode === "assist" || engine.id.startsWith("yandex") && engine.category === "reverse" ? uploadValue : value;
+  const registeredEngines=new Map(engines.map(e=>[e.id,e]));
+  engines = engines.map(engine => asLocalUploadEngine(engine, engineValue(engine)));
+  const taskId = crypto.randomUUID();
+  await saveSearchHistory(taskId,[...engines,...customSnapshot],value,engines[0]?.category||"reverse",{sourceImage});
+  // Search input is not a download request. Use the in-memory file upload
+  // path even when a legacy profile has trustedVisualUpload=true.
+  let openedGallery=null,terminalFailure=false,previousActive=null;
+  const searchGeneration=Date.now();
+  try {
+  const collected = new Map();
+  const engineStatuses = Object.fromEntries([...engines,...customSnapshot].map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
+  const resultData = { taskId, pageTitle: `${groupTitle} · 实时搜索`, pageUrl: "", engineCategory: engines[0]?.category || "reverse", searchValue: value || "", sourceImage: sourceImage || "", textConstraints: textConstraints && typeof textConstraints.manual==="string" ? {manual:textConstraints.manual.slice(0,350),ai:String(textConstraints.ai||"").slice(0,350),mode:"source-text-index"} : null, images: [], createdAt: searchGeneration, updatedAt: Date.now(), running: true, engineStatuses };
+  const rotationInfo=safeRotationMetrics(rotation);
+  if(rotationInfo&&typeof rotation.originalDataUrl==="string"&&/^data:image\//.test(rotation.originalDataUrl)&&rotation.originalDataUrl.length<21000000){resultData.rotationOriginal=rotation.originalDataUrl;resultData.rotationInfo=rotationInfo;}
+  if(rotationInfo)void recordBugTraceBatch(engines.map(engine=>({taskId,engineId:engine.id,stage:"ROTATION_PREPARED",status:"searching",metrics:rotationInfo})));
+  resultData.engineTabs = {};
+  resultData.initialSearchRunning=true;
+  previousActive=await writeGalleryTask(resultData, true);
+  const savedReference=await readGalleryTask(taskId);
+  if(savedReference?.taskId!==taskId||savedReference.createdAt!==resultData.createdAt||savedReference.sourceImage!==resultData.sourceImage||savedReference.searchValue!==resultData.searchValue)throw Error("GALLERY_REFERENCE_WRITE_NOT_CONFIRMED");
+  const galleryTab = await chrome.tabs.create({ url: `${chrome.runtime.getURL("gallery.html")}?task=${encodeURIComponent(taskId)}`, active: true });
+  if(!Number.isInteger(galleryTab?.id))throw Error("GALLERY_OPEN_NOT_CONFIRMED");
+  galleryTabs.set(galleryTab.id, taskId);
+  collectorWindows.set(taskId, galleryTab.windowId);
+  openedGallery=galleryTab.id;
+  onOpened({taskId,galleryTabId:galleryTab.id,opened:true,running:true});
+  // Custom engines must share the resource budget; do not launch them in a
+  // separate unbounded parallel lane while built-in engines are uploading.
+  const runCustomSearch = () => customIds.length ?
+    openCustomReverseSearches(customIds, uploadValue, taskId, groupTitle, value,{snapshot:customSnapshot,isCurrent:()=>galleryTabs.get(galleryTab.id)===taskId,onResult:async(engine,tab,report,status,error)=>{
+      if(galleryTabs.get(galleryTab.id)!==taskId)return;
+      if(report){try{
+        const current=report.isCurrent;
+        if(typeof current!=="function"||!await current())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
+        const origins=[...new Set([new URL(report.entry).origin,...(engine.uploadFlow?.resultRule?.coverOrigins||[])])].map(o=>o+"/*");
+        await assertDispatchSnapshot([engine]);
+        if(!await chrome.permissions.contains({origins}))throw Error("学习上传结果授权已变化");
+        await bindSearchPage(tab.id,report.entry,report.documentId);
+        await assertDispatchSnapshot([engine]);
+        if(!await chrome.permissions.contains({origins}))throw Error("学习上传结果授权已变化");
+        if(!await current())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
+        // Rule and permission lookups yield to the tab. Recheck its exact
+        // document before adding the learned result to a gallery snapshot.
+        await bindSearchPage(tab.id,report.entry,report.documentId);
+      }catch(e){report=null;status="manual";error=e.message;}}
+      if(galleryTabs.get(galleryTab.id)!==taskId)return;
+      if(Number.isInteger(tab?.id))resultData.engineTabs[engine.id]=tab.id;
+      const count=report?.cards.length||0;
+      for(const image of report?.cards||[])if(![...collected.values()].some(row=>row.engineId===engine.id&&row.url===image.url&&row.sourcePage===image.sourcePage))appendUnmergedResult(collected,image,engine.id,collected.size);
+      engineStatuses[engine.id]={name:engine.name,count,status:count?"partial":status==="failed"?"failed":"partial",diagnosis:count?"LEARNED_PREVIEWS_ONLY":"MANUAL_REVIEW_REQUIRED",...(report?.recoveredRead&&count?{readRecovery:"same-document-double-read"}:{}),...(error?{error:String(error).slice(0,200)}:{})};
+      if(!report?.checkpoint)completed++;await publish(true).catch(e=>console.warn("CUSTOM_GALLERY_PROGRESS_FAILED",String(e?.message||e).slice(0,90)));
+    }}).catch(error => {for(const e of customSnapshot)if(engineStatuses[e.id]?.status==="pending")engineStatuses[e.id]={name:e.name,count:0,status:"failed",diagnosis:"CUSTOM_SEARCH_INTERRUPTED"};return {results: [], error: error.message};}) : Promise.resolve(null);
+
+  let completed = 0;
+  let publishQueue = Promise.resolve();
+  const traceFingerprints=new Map();
+  const engineModes=new Map(engines.map(engine=>[engine.id,engine.mode]));
+  const engineUploadStrategies=new Map();
+  const publish = (running) => {
+    if(terminalFailure)return Promise.resolve(false);
+    const at=Date.now(),changes=[];
+    for(const [engineId,status] of Object.entries(engineStatuses)){
+      const current=status||{},signature=[
+        current.stage||"",current.status||"",current.page||0,
+        current.count||0,current.diagnosis||"",current.error||""
+      ].join("|");
+      if(traceFingerprints.get(engineId)===signature)continue;
+      traceFingerprints.set(engineId,signature);
+      changes.push({createdAt:at,taskId,engineId,collectorTabId:resultData.engineTabs?.[engineId],
+        stage:current.stage||String(current.status||"pending").toUpperCase(),
+        status:current.status||"pending",page:current.page||0,
+        count:current.count||0,durationMs:current.totalSearchMs||0,
+        searchStrategy:engineUploadStrategies.get(engineId)||(engineModes.get(engineId)==="assist"?"upload-preparing":"adaptive-direct"),
+        errorCode:current.diagnosis||current.error||""});
+    }
+    if(changes.length)void recordBugTraceBatch(changes);
+    publishQueue = publishQueue.catch(()=>{}).then(() => publishLiveResults(resultData, collected, engineStatuses, running));
+    return publishQueue;
+  };
+  const searchEngine = async (engine) => {
+    const input = engineValue(engine);
+    const taskCurrent=async()=>{if(galleryTabs.get(galleryTab.id)!==taskId)return false;await assertDispatchSnapshot([registeredEngines.get(engine.id)]);return galleryTabs.get(galleryTab.id)===taskId;};
+    let stage = "INIT";
+    let snapshot = null;
+    let yandexFirstImages=[],uploadSession=null;
+    let workerTab;
+    let isolated = false;
+    const startedAt = Date.now();
+    let firstResultMs=0,firstBatchParsed=0,firstBatchAdded=0;
+    let firstBatchCollectionMs=0,lastBatchDurationMs=0;
+    let searchStrategy=engine.mode==="assist"?"upload-preparing":"adaptive-direct";
+    engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "searching" };
+    await publish(true);
+    try {
+      if(!await taskCurrent())throw Error("TASK_CHANGED");
+      const webCheck=JingSouEngineCapabilities.preflight(engine,input);
+      if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
+      const created = await createCollectorTab(buildEngineUrl(engine, input), taskId, `${groupTitle} · 搜索`);
+      workerTab = created.tab;
+      resultData.engineTabs[engine.id] = workerTab.id;
+      traceCollectorTab(workerTab.id,taskId,engine.id);
+      isolated = created.isolated;
+      const pageLoadCompleted=await waitForTabReady(workerTab.id,engine.mode==="assist"?25000:14000);
+      if(!pageLoadCompleted){
+        engineStatuses[engine.id]={...engineStatuses[engine.id],
+          pageLoadWarning:"PAGE_LOAD_TIMEOUT",stage:"PAGE_LOAD_TIMEOUT_CONTINUED"};
+        await publish(true);
+      }
+      // Slow SPA pages may be usable before browser 'complete'; continue the
+      // page-specific readiness probe but never record timeout as loaded.
+      stage = pageLoadCompleted ? "PAGE_LOADED" : "PAGE_LOAD_TIMEOUT_CONTINUED";
+      // Slow Lens SPA may expose a valid file input before complete.
+      if(engine.category==="keyword"||engine.category==="design"){
+        stage="VERIFY_KEYWORD_ROUTE";
+        await ensureKeywordResultRoute(workerTab.id,engine,input);
+      }
+      let uploadStartUrl = (await chrome.tabs.get(workerTab.id).catch(() => ({ url: "" }))).url || "";
+      const localUpload = engine.category === "reverse" && String(input).startsWith("data:image/");
+      // Multi-engine image search uploads are serialized, but a hidden visual
+      // picker may not initialize until this tab has briefly been foregrounded.
+      // Focus only while handing off the file; then return to the gallery.
+      const trusted=false;
+      let uploadHandoff=null;
+      if(localUpload){
+        uploadHandoff=await runGuardedUpload(workerTab.id,engine,uploadStartUrl,async (actualEntry,documentId,directSelector)=>{
+          uploadStartUrl=actualEntry;
+          uploadSession=await createUploadResultSession(taskId,workerTab.id,engine,uploadStartUrl,taskCurrent);
+          return uploadSearchImage(workerTab.id,engine,input,taskId,taskCurrent,false,actualEntry,documentId,directSelector);
+        },taskCurrent,fn=>withUploadTabFocus(workerTab.id,galleryTab.id,fn),{
+          onQueued:(queueWaitMs,lane)=>{
+            searchStrategy=lane;engineUploadStrategies.set(engine.id,lane);
+            void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,stage:"UPLOAD_QUEUE_ENTERED",status:"searching",searchStrategy:lane,metrics:{queueWaitMs}}]);
+          },
+          onRebound:()=>void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]),
+          onRetry:async()=>{stage="UPLOAD_PRE_HANDOFF_RETRY";engineStatuses[engine.id]={...engineStatuses[engine.id],stage,status:"searching"};await publish(true);}
+        });
+        uploadSession?.observe(uploadHandoff);
+      }
+      const checked=await readinessWithYandexTrRetry(workerTab.id,engine,{local:localUpload,trusted,uploadStartUrl,uploadHandoff,mode:"live",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,stage,status:"searching",metrics}]),onStage:next=>{stage=next;}},{taskId,value:input,isCurrent:taskCurrent,withFocus:fn=>withUploadTabFocus(workerTab.id,galleryTab.id,fn)});
+      uploadSession=checked.session;const ready=checked.readiness;
+      if(!await taskCurrent())throw Error("TASK_CHANGED");
+      if(ready.first)yandexFirstImages=ready.first.images||[];
+      let added=0,parsed=0;
+      // The first CBIR readiness probe has already parsed result images:
+      // publish NOW rather than risking losing these cards in a later sweep.
+      if(uploadSession&&yandexFirstImages.length)await uploadSession.assertPublish();
+      if(yandexFirstImages.length){
+        for(const image of yandexFirstImages)
+          if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
+        parsed+=yandexFirstImages.length;
+        if(added>0){
+          firstResultMs=Date.now()-startedAt;
+          firstBatchParsed=yandexFirstImages.length;
+          firstBatchAdded=added;
+          void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,
+            stage:"RESULT_IMAGES_CONFIRMED",status:"done",
+            count:added,durationMs:firstResultMs}]);
+        }
+        engineStatuses[engine.id]={...engineStatuses[engine.id],status:"searching",
+          stage:engine.id.startsWith("yandex")?"YANDEX_FIRST_RESULTS_SAVED":"RESULT_IMAGES_CONFIRMED",count:added,parsed,firstResultMs,
+          firstBatchParsed,firstBatchAdded,batchCount:1};
+        await publish(true);
+      }
+      if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id)){
+        const routeUrl=(await chrome.tabs.get(workerTab.id).catch(()=>({url:""}))).url||"";
+        const routeClass=classifyBingVisualRoute(routeUrl);
+        engineStatuses[engine.id]={...engineStatuses[engine.id],resultSurface:routeClass};
+        void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,stage:routeClass,
+          status:"searching",count:added,searchStrategy}]);
+      }
+      stage="COLLECTING";
+      engineStatuses[engine.id]={...engineStatuses[engine.id],stage};
+      const continuation=await JingSouSearchContinuation.collect(workerTab.id,engine,JingSouUploadResultSession.wrap(createSearchPageAPI(taskCurrent),uploadSession),{
+        maxPages:5,
+        onPage:async info=>{
+          if(!await taskCurrent())throw Error("TASK_CHANGED");
+          if(uploadSession)await uploadSession.assertPublish();
+          parsed+=info.parsed;
+          const beforeAdded=added;
+          for(const image of info.newImages){
+            if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
+          }
+          if(info.updatedImages?.length)applyContinuationProvenance(collected,info.updatedImages,engine.id);
+          const elapsedMs=Date.now()-startedAt;
+          // A parsed empty page, or an already-known image, is NOT the first result.
+          if(!firstResultMs&&added>beforeAdded){
+            firstResultMs=elapsedMs;
+            firstBatchParsed=info.parsed;
+            firstBatchAdded=added-beforeAdded;
+            firstBatchCollectionMs=Number(info.elapsedMs)||0;
+            // Actual collector additions, never "website opened" or suggestions,
+            // are the only proof of a first matched result in the Bug chain.
+            void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,
+              stage:"RESULT_IMAGES_CONFIRMED",status:"done",
+              count:added-beforeAdded,durationMs:elapsedMs}]);
+          }
+          lastBatchDurationMs=Number(info.pageDurationMs)||0;
+          const resultPageReceipt=galleryPageReceipt(workerTab.id,info);
+          engineStatuses[engine.id]={...engineStatuses[engine.id],...(resultPageReceipt?{resultPageReceipt}:{}),status:"searching",
+            page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed,
+            firstResultMs,firstBatchParsed,firstBatchAdded,firstBatchCollectionMs,
+            lastBatchDurationMs,batchCount:info.page,totalSearchMs:elapsedMs};
+          await publish(true);
+        }
+      });
+      if(!await taskCurrent())throw Error("TASK_CHANGED");
+      if(!added&&!parsed&&(["google","bing","yandex","pinterest","sogou"].includes(JingSouEngineCapabilities.describe(engine).family)||engine.id==="baidu"))throw Error("NO_RESULTS");
+      stage = "MERGED";
+      const totalSearchMs=Date.now()-startedAt;
+      const performanceMetrics={...snapshot,parsed,merged:added,firstResultMs,firstBatchParsed,
+        firstBatchAdded,firstBatchCollectionMs,lastBatchDurationMs,
+        totalSearchMs,totalPages:continuation.visitedPages};
+      engineStatuses[engine.id] = { ...engineStatuses[engine.id],
+        stage:"MERGED",status:JingSouSearchContinuation.isPartialStop(continuation.stoppedReason)?"partial":"done",
+        page:continuation.visitedPages,maxPages:5,batchMode:continuation.pages.at(-1)?.mode||"first",
+        paginationStop:continuation.stoppedReason,
+        count:added, added, diagnosis:added?(JingSouSearchContinuation.isPartialStop(continuation.stoppedReason)?continuation.stoppedReason:"OK"):parsed?"DEDUP_ALL":"RESULT_PARSE_EMPTY",
+        firstResultMs,firstBatchParsed,firstBatchAdded,firstBatchCollectionMs,
+        lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics,uploadResultEvidence:uploadSession?.snapshot() };
+      completed++;
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:workerTab?.id, engineName: engine.name,
+        stage,status:added>0?(engineStatuses[engine.id].status==="partial"?"partial":"success"):"no-results",
+        durationMs:totalSearchMs,count:added,
+        diagnosis:engineStatuses[engine.id].diagnosis,
+        searchStrategy,metrics:performanceMetrics,
+        healthStatus:engineStatuses[engine.id].status==="partial"?(added>0?"partial":"failed"):added>0?"success":"no-results",
+        healthDiagnosis:engineStatuses[engine.id].status==="partial"?continuation.stoppedReason:undefined });
+      return {outcome:added>0&&engineStatuses[engine.id].status!=="partial"?"positive":"neutral"};
+    } catch (error) {
+      // RC3.3: a result-reading retry MUST NOT submit a second upload.
+      // Authentication, missing upload input, or unconfirmed file transfers
+      // cannot be "fixed" by collecting arbitrary public image thumbnails.
+      let recoveryDiagnosis="";
+      const retryPolicy=JingSouReadRecovery.decide({
+        family:JingSouEngineCapabilities.describe(engine).family,category:engine.category,error,
+        localUpload:String(input).startsWith("data:image/"),handoffPossible:uploadSession?.snapshot().handoffMayHaveOccurred===true,
+        hasResults:[...collected.values()].some(item=>item.engineId===engine.id),
+        attempt:0,taskCurrent:galleryTabs.get(galleryTab.id)===taskId
+      });
+      if(workerTab?.id&&retryPolicy.allowed){
+        try{
+          const isCurrent=taskCurrent;
+          const {images:recovered,resultUrl,documentId}=await recoverCurrentResult(workerTab.id,engine,{isCurrent,session:uploadSession});
+          if(uploadSession)await uploadSession.assertPublish();
+          else{if(!documentId)throw Error("RESULT_CONTEXT_CHANGED");await bindSearchPage(workerTab.id,resultUrl,documentId);}
+          if(!await isCurrent()||(await requireCollectorTab(workerTab.id)).url!==resultUrl||!await isCurrent())throw Error("RESULT_CONTEXT_CHANGED");
+          let recoveredAdded=0;
+          for(const image of recovered)
+            if(appendUnmergedResult(collected,image,engine.id,collected.size))recoveredAdded++;
+          if(recovered.length){
+            const totalSearchMs=Date.now()-startedAt;
+            if(!firstResultMs&&recoveredAdded>0){firstResultMs=totalSearchMs;firstBatchParsed=recovered.length;firstBatchAdded=recoveredAdded;}
+            const performanceMetrics={firstResultMs,firstBatchParsed,firstBatchAdded,
+              firstBatchCollectionMs,lastBatchDurationMs,totalSearchMs,totalPages:1};
+            engineStatuses[engine.id]={...engineStatuses[engine.id],
+              status:"done",stage:"AUTO_READ_RECOVERED",
+              count:[...collected.values()].filter(item=>item.engineId===engine.id).length,
+              parsed:recovered.length,added:recoveredAdded,
+              firstResultMs,firstBatchParsed,firstBatchAdded,lastBatchDurationMs,totalSearchMs,
+              metrics:performanceMetrics,uploadResultEvidence:uploadSession?.snapshot(),
+              diagnosis:recoveredAdded?"AUTO_RECOVERED":"DEDUP_ALL"};
+            await publish(true);
+            completed++;
+            await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:workerTab?.id,engineName:engine.name,
+              stage:"AUTO_READ_RECOVERED",status:recoveredAdded>0?"success":"no-results",durationMs:totalSearchMs,
+              count:recoveredAdded,diagnosis:recoveredAdded?"AUTO_RECOVERED":"DEDUP_ALL",
+              searchStrategy,metrics:performanceMetrics});
+            return {outcome:recoveredAdded>0?"positive":"neutral"};
+          }
+        }catch(recoveryError){
+          const code=JingSouReadRecovery.classify(recoveryError);
+          const specific=JingSouEngineHealth.failureCode({error:recoveryError});
+          if(code!=="UNKNOWN")recoveryDiagnosis=specific!=="UNKNOWN"?specific:code==="CONTEXT_LOST"?"RESULT_CONTEXT_CHANGED":code==="UPLOAD_FAILURE"?"UPLOAD_FAILED":code;
+          void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,stage:"AUTO_READ_RECOVERY_FAILED",status:"failed",errorCode:JingSouReadRecovery.classify(recoveryError)}]);
+        }
+      }else if(["google","bing","pinterest","yandex"].includes(JingSouEngineCapabilities.describe(engine).family)){
+        void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,
+          stage:"AUTO_RETRY_SKIPPED",status:"searching",count:0,
+          durationMs:Date.now()-startedAt,errorCode:retryPolicy.code}]);
+      }
+      const reason=recoveryDiagnosis||String(error?.message||error||"");
+      // Separate site-displayed errors and missing upload controls from
+      // genuine no-result parsing. Diagnose only by finite allowlisted codes.
+      const exactDiagnosis=JingSouUploadConfirmation.classify(error);
+      const diagnosis=recoveryDiagnosis||(exactDiagnosis!=="UNKNOWN"?exactDiagnosis:/PRE_HANDOFF_CONTROL_NOT_FOUND/.test(reason)?"UPLOAD_CONTROL_NOT_FOUND":/KEYWORD_QUERY_ROUTE_NOT_READY|KEYWORD_RETRY_NAVIGATION_TIMEOUT/.test(reason)
+        ?"KEYWORD_QUERY_NOT_SUBMITTED":/PINTEREST_NAVIGATION_TIMEOUT/.test(reason)
+        ?"PINTEREST_NAVIGATION_TIMEOUT":/PINTEREST_LENS_RESULT_TIMEOUT/.test(reason)?"PINTEREST_LENS_RESULT_TIMEOUT":/PINTEREST_SITE_RESULT_ERROR/.test(reason)
+        ?"PINTEREST_SITE_RESULT_ERROR":/UPLOAD_CONTROL_NOT_FOUND|未找到可用的图片上传控件/.test(reason)
+        ?"UPLOAD_CONTROL_NOT_FOUND":/UPLOAD_INPUT_EMPTY/.test(reason)
+        ?"UPLOAD_INPUT_EMPTY":/YANDEX_TR_VISUAL_ENTRY_NOT_READY/.test(reason)
+        ?"YANDEX_TR_VISUAL_ENTRY_NOT_READY":/YANDEX_RESULT_MEDIA_TIMEOUT/.test(reason)?"YANDEX_RESULT_MEDIA_TIMEOUT":/YANDEX_FIRST_RESULTS_TIMEOUT/.test(reason)?"YANDEX_FIRST_RESULTS_TIMEOUT":/YANDEX_UPLOAD_NOT_CONFIRMED/.test(reason)
+        ?"UPLOAD_NOT_CONFIRMED":/RESULT_ROUTE_UNCONFIRMED/.test(reason)?"RESULT_ROUTE_UNCONFIRMED":stage==="COLLECTING"
+        ?identifyCollectionFailure(snapshot,0,0,0)
+        :stage==="FILE_INPUT_SET"?"UPLOAD_NOT_CONFIRMED"
+        :stage==="RESULT_READY"?"RESULT_PARSE_EMPTY"
+        :stage==="PAGE_LOADED"?"UPLOAD_FAILED":"TASK_FAILED");
+      const needsHuman=engine.id==="tineye"&&/SITE_REQUIRES_VERIFICATION|captcha|human verification/i.test(reason);
+      const unreachable=engine.id==="yandex-ge"&&/ERR_|NET::|network|unreachable|timed out|timeout|无法访问|cannot access|SEARCH_TAB_REMOVED/i.test(reason);
+      const retained=[...collected.values()].some(item=>item.engineId===engine.id);
+      const totalSearchMs=Date.now()-startedAt;
+      const performanceMetrics={...snapshot,firstResultMs,firstBatchParsed,firstBatchAdded,
+        firstBatchCollectionMs,lastBatchDurationMs,totalSearchMs,
+        totalPages:Number(engineStatuses[engine.id]?.page)||0};
+      engineStatuses[engine.id] = { ...engineStatuses[engine.id],
+        status:retained?"partial":needsHuman?"verification-required":unreachable?"site-unreachable":"failed",
+        stage,diagnosis:needsHuman?"SITE_REQUIRES_VERIFICATION":unreachable?"SITE_UNREACHABLE":diagnosis,
+        firstResultMs,firstBatchParsed,firstBatchAdded,firstBatchCollectionMs,
+        lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics,error:reason||"采集失败" };
+      console.warn(`无法采集 ${engine.name}`, error);
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:workerTab?.id, engineName: engine.name, stage, status: "failed",
+        durationMs: totalSearchMs, diagnosis, searchStrategy, metrics:performanceMetrics, error: reason,
+        healthStatus:retained?"partial":needsHuman?"verification-required":unreachable?"site-unreachable":"failed",
+        healthCount:retained?[...collected.values()].filter(item=>item.engineId===engine.id).length:0 });
+      return {outcome:JingSouAdaptiveSearch.normalize({status:"failed",diagnosis,error:reason})};
+    } finally {
+      // Keep collected pages in their collapsed task group. The user can close
+      // the group once to remove every search page, without tab-strip clutter.
+      await releaseCollectorTab(isolated);
+      await publish(true);
+    }
+  };
+  const directEngines=engines.filter(engine=>engine.mode!=="assist");
+  const uploadEngines=engines.filter(engine=>engine.mode==="assist");
+  // Independent bounded lanes: normal URL searches can proceed while local
+  // image upload sites are loading. Previously all direct jobs ran BEFORE
+  // serial (1-at-a-time) upload jobs, so one slow site stalled every next one.
+  // Proven exact inputs use bounded direct lanes. Focus-dependent picker
+  // actions stay serialized; same-tab handoffs remain mutually exclusive.
+  const uploadWorkerLimit=3;
+  const {diagnosticLogs=[]}=await chrome.storage.local.get("diagnosticLogs").catch(()=>({}));
+  const agent=String(navigator?.userAgent||"");
+  const browserFamily=/Edg\//.test(agent)?"Edge":/(Chrome|Chromium)\//.test(agent)?"Chrome":"unknown";
+  const prior=JingSouAdaptiveSearch.verifiedEvidence(diagnosticLogs,directEngines.map(x=>x.id),{browserFamily});
+  const ordered=JingSouAdaptiveSearch.order(directEngines,prior.reports);
+  resultData.scheduler={mode:"adaptive-two-lane",initialDirectLimit:prior.directLimit,
+    currentDirectLimit:prior.directLimit,uploadLimit:uploadWorkerLimit,
+    uploadHandoffLimit:1,directUploadLimit:3,reason:prior.reason,
+    completedDirect:0,totalDirect:directEngines.length,
+    completedUpload:0,totalUpload:uploadEngines.length};
+  await publish(true);
+  const taskCurrent=()=>galleryTabs.get(galleryTab.id)===taskId;
+  // Regional variants sharing an initial hostname occupy one direct slot.
+  // This is a per-task gate, not a cross-task or upload-domain quota.
+  const directDomain=engine=>{
+    try{return new URL(engine.template||engine.home).hostname.toLowerCase();}
+    catch{return null;}
+  };
+  const directRun=JingSouAdaptiveSearch.runProgressive(ordered,{
+    initialLimit:prior.directLimit,onWave:searchEngine,domainKey:directDomain,isCurrent:taskCurrent,
+    onProgress:async wave=>{
+      if(!taskCurrent())return;
+      resultData.scheduler={...resultData.scheduler,
+        currentDirectLimit:wave.nextLimit,completedDirect:wave.completed,
+        lastWave:wave.results.map(x=>({engineId:x.engineId,outcome:x.outcome}))};
+      await publish(true);
+    }
+  });
+  const uploadRun=runConcurrent(uploadEngines,uploadWorkerLimit,async engine=>{
+    if(!taskCurrent())return;
+    try{await searchEngine(engine);}
+    catch(error){
+      // One broken upload site must never cancel the remaining engine queue.
+      engineStatuses[engine.id]={...engineStatuses[engine.id],status:"failed",
+        stage:"UPLOAD_WORKER_FAILED",
+        error:String(error?.message||error).slice(0,200)};
+    }finally{
+      resultData.scheduler={...resultData.scheduler,
+        completedUpload:resultData.scheduler.completedUpload+1};
+      await publish(true).catch(error=>
+        console.warn("UPLOAD_ENGINE_PROGRESS_FAILED",String(error?.message||error).slice(0,90)));
+    }
+  });
+  // Await both lanes before publishing a final status. Error handling is
+  // per-engine inside searchEngine and must not cancel unrelated engines.
+  await Promise.all([directRun,uploadRun]);
+  await publishQueue.catch(error=>console.warn("GALLERY_PROGRESS_WRITE_FAILED",String(error?.code||"storage-failure")));
+  if(!taskCurrent()){collectorGroups.delete(taskId);return {taskId,count:collected.size,engines:completed,stopped:true};}
+  // Only collapse the finished collector group: premature collapse can
+  // background-throttle upload dialogs and dynamically rendered results.
+  const customResult=await runCustomSearch();
+  if(!taskCurrent()){collectorGroups.delete(taskId);return {taskId,count:collected.size,engines:completed,stopped:true};}
+  if(await publishLiveResults(resultData, collected, engineStatuses, false)===false)return {taskId,count:0,engines:0,stopped:true};
+  const completedGroupId=collectorGroups.get(taskId);
+  if(completedGroupId!==undefined){
+    if(!recoveryGuard.busy(taskId)){
+      await chrome.tabGroups.update(completedGroupId,{collapsed:true}).catch(()=>{});
+      collectorGroups.delete(taskId);
+    }
+  }
+  if (galleryTab?.id) try { await chrome.tabs.update(galleryTab.id, { active: true }); } catch {}
+  return { taskId, count: collected.size, engines: completed, custom: customResult };
+  } catch(error){
+    terminalFailure=true;
+    if(openedGallery!==null){
+      const failed=livePublishQueue.catch(()=>{}).then(async()=>{
+        const current=()=>galleryTabs.get(openedGallery)===taskId;
+        const sameGeneration=row=>row?.taskId===taskId&&row.createdAt===searchGeneration;
+        if(!current())return;
+        const latest=await readGalleryTask(taskId);
+        if(!current()||!sameGeneration(latest))return;
+        const statuses=Object.fromEntries(Object.entries(latest.engineStatuses||{}).map(([id,status])=>[
+          id,!status.manualRecovery&&["pending","searching","continuing"].includes(status.status)?
+            {...status,status:status.count>0?"partial":"failed",stage:"LIVE_SEARCH_INTERRUPTED",diagnosis:"LIVE_SEARCH_INTERRUPTED"}:status
+        ]));
+        await writeGalleryTask({...latest,engineStatuses:statuses,initialSearchRunning:false,running:Object.values(statuses).some(x=>["pending","searching","continuing"].includes(x.status)),updatedAt:Date.now(),taskFailure:"LIVE_SEARCH_INTERRUPTED"},false,row=>current()&&sameGeneration(row));
+      });
+      livePublishQueue=failed;
+      await failed.catch(()=>{});
+    }else await rollbackPendingGallery(taskId,previousActive,searchGeneration).catch(()=>{});
+    throw error;
+  } finally {
+    if(!recoveryGuard.busy(taskId))collectorWindows.delete(taskId);
+  }
+}
+
+
+// Main frame is replaced during a real visual-search upload/redirect.
+// Reattach to the current document on the next read; never replay a file upload.
+// Only retry injection of definitions before file handoff, never replay upload.
+async function injectUploadAdapter(tabId,entry,isCurrent,documentId){
+  if(typeof documentId!=="string"||!documentId)throw Error("UPLOAD_TARGET_CHANGED");
+  for(let attempt=0;attempt<3;attempt++){
+    if(!await isCurrent())throw Error("TASK_CHANGED");
+    const t=await requireCollectorTab(tabId);
+    if(t.url!==entry||t.pendingUrl)throw Error("UPLOAD_TARGET_CHANGED");
+    try{
+      const rows=await chrome.scripting.executeScript({target:{tabId,documentIds:[documentId]},files:["adapters/upload-rules.js","adapters/visual-entry.js","adapters/upload-confirmation.js","adapters/upload-runtime.js"]});
+      const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;
+      if(!row||row.frameId!==0||row.documentId!==documentId)throw Error("UPLOAD_TARGET_CHANGED");
+      return;
+    }catch(e){if(attempt===2||!isTransientFrameRemoved(e))throw e;await new Promise(r=>setTimeout(r,380));}
+  }
+}
+function isTransientFrameRemoved(error){
+  return /Frame with ID \d+ was removed|frame.*(?:removed|detached)|No frame with id|Execution context was destroyed|Cannot find context|Cannot find object with given id/i.test(String(error?.message||error||""));
+}
+async function executeReadAfterNavigation(tabId,operation,{attempts=5,delayMs=380}={}){
+  let lastError;
+  for(let attempt=0;attempt<attempts;attempt++){
+    try{return await operation();}
+    catch(error){
+      if(!isTransientFrameRemoved(error))throw error;
+      lastError=error;
+      const tab=await chrome.tabs.get(tabId).catch(()=>null);
+      if(!tab)throw new Error("SEARCH_TAB_CLOSED_DURING_NAVIGATION: 搜索页在重定向期间关闭");
+      if(attempt+1<attempts)await new Promise(resolve=>setTimeout(resolve,delayMs*(attempt+1)));
+    }
+  }
+  throw new Error("SEARCH_FRAME_TRANSITION_TIMEOUT: 搜索页主框架持续切换，无法读取新结果页；"+String(lastError?.message||""));
+}
+function inspectVisualSearchResults(engineId, uploadStartUrl, trustedUploadConfirmed=false) {
+  if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId))engineId="bing-visual";
+  const host = location.hostname.toLowerCase();
+  const path = location.pathname.toLowerCase();
+  const query = new URLSearchParams(location.search);
+  const present=key=>Boolean(query.get(key)?.trim());
+  const domImageCount = [...document.images].filter((img) => {
+    const width = img.naturalWidth || img.width || 0;
+    const height = img.naturalHeight || img.height || 0;
+    return width >= 110 && height >= 85 && width * height >= 20000;
+  }).length;
+  // New Yandex Images pages may keep their cards in embedded initialState,
+  // with no rendered <img> elements in the initial DOM.
+  let embeddedImageCount = 0;
+  if (engineId.startsWith("yandex")) {
+    for (const el of document.querySelectorAll('[data-state]')) {
+      const raw = el.getAttribute("data-state");
+      if (!raw || raw.length < 100) continue;
+      try {
+        const data=JSON.parse(raw);
+        const initial=data?.initialState||data?.state||data;
+        const cards=initial?.serpList?.items;
+        embeddedImageCount+=Array.isArray(cards?.keys)?cards.keys.length:0;
+        const sites=initial?.cbirSites?.sites;
+        embeddedImageCount+=Array.isArray(sites)?sites.length:0;
+        // New CBIR states store cards in nested result arrays without keys.
+        // Detect image records rather than counting every object as a result.
+        const stack=[initial],seen=new Set();
+        let inspected=0;
+        while(stack.length&&inspected<1500&&embeddedImageCount<2){
+          const node=stack.pop();
+          if(!node||typeof node!=="object"||seen.has(node))continue;
+          seen.add(node);inspected++;
+          if(Array.isArray(node)){
+            for(const v of node.slice(0,240))if(v&&typeof v==="object")stack.push(v);
+          }else{
+            const candidate=node.originalImage?.url||node.origUrl||node.img_href||
+              node.du||node.thumb?.url||node.preview?.url||node.image?.url;
+            if(typeof candidate==="string"&&/^https?:\/\//i.test(candidate))
+              embeddedImageCount++;
+            for(const v of Object.values(node).slice(0,70))
+              if(v&&typeof v==="object")stack.push(v);
+          }
+        }
+      } catch {}
+      if (embeddedImageCount >= 2) break;
+    }
+  }
+  const imageCount = Math.max(domImageCount, embeddedImageCount);
+  const pageText = document.body?.innerText || "";
+  // Capture actual site-side upload errors rather than labeling a failed
+  // request as a network problem with no actionable evidence.
+  const sogouSiteError=engineId==="sogou-visual" &&
+    /(?:上传失败.{0,18}请检查网络|请检查网络后重试|图片上传失败|图片上传出错|upload failed.{0,50}retry)/i.test(pageText.slice(0,6000)+" "+pageText.slice(-6000));
+  const bingVisualSurface = /视觉匹配项|视觉匹配结果|visual matches|pages with this image|similar images|visually similar/i.test(pageText) ||
+    Boolean(document.querySelector("[data-result-id][class*='visual'],[class*='visual'][class*='match'],[class*='visual'][class*='result']"));
+  const google = /^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId) && (host==="lens.google.com"&&/^\/(?:v3\/)?search(?:\/|$)/.test(path)||/^(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(host)&&path==="/search"&&(present("vsrid")||present("lns_surface")||query.get("udm")==="26"));
+  const yandex = /^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engineId) && (host==="ya.ru"||/^(?:www\.)?yandex\.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(host)) && /^\/(?:images|gorsel)\/search(?:\/|$)/.test(path) && (["cbir_id","cbir_url","img_url"].some(present)||query.get("rpt")==="imageview"&&present("url"));
+  const bing = engineId === "bing-visual" && /^(?:www\.)?bing\.com$/.test(host) && (
+    ((path==="/images/searchbyimage"||path==="/images/search") &&
+      (present("insightsToken")||query.get("iss")==="sbi"||query.get("cbir")==="sbi"||present("imgurl"))) ||
+    (path==="/search"&&present("bcid")&&/^(SBIIRP|SBIRDI)$/i.test(query.get("FORM")||""))
+  );
+  const sogou = engineId === "sogou-visual" && (host === "pic.sogou.com" || host === "image.sogou.com") &&
+    (path === "/ris" || path.startsWith("/ris/")) &&
+    (query.has("query") || query.has("image") || query.has("url") || query.has("src"));
+  const resultCards = document.querySelectorAll(
+    "a.iusc,[m],[data-m],[data-bem],.serp-item,[class*='Cbir'],[class*='cbir'],[class*='visual'][class*='result']"
+  ).length;
+  const imageSearchRoute = google || yandex || bing || sogou;
+  // Bing's localized visual results may lack a recognizable English/Chinese label.
+  // After THIS upload, real cards on a navigated result page are stronger evidence.
+  // A home page or generic keyword page with decorative images is NOT enough.
+  const bingHost=engineId==="bing-visual" && /^(?:www\.)?bing\.com$/.test(host);
+  const bingRouteHint=bing;
+  const bingCardCount=bingHost ? document.querySelectorAll("a.iusc,[m],[data-m],[data-itemid],[class*='imgpt'],[class*='visual'][class*='result']").length : 0;
+  const bingNavigated=bingHost && location.href!==uploadStartUrl &&
+    !["/","/images","/images/"].includes(path);
+  const bingResultEvidence=trustedUploadConfirmed && bingNavigated &&
+    (bingRouteHint && (bingCardCount>=1||imageCount>=2));
+  const ready=!sogouSiteError && (
+    (imageSearchRoute && location.href!==uploadStartUrl &&
+      (imageCount>=2 || resultCards>=1) &&
+      (engineId!=="bing-visual" || bingVisualSurface ||
+       (trustedUploadConfirmed && bing) || (path.startsWith("/images/searchbyimage")&&resultCards>=1))) ||
+    bingResultEvidence);
+  return {ready,url:location.origin+location.pathname,imageCount,resultCards,
+    imageSearchRoute,bingVisualSurface,bingResultEvidence,bingCardCount,sogouSiteError};
+}
+
+// Use the same actual parser before any scroll. Local upload evidence must
+// belong to the admitted result document; a DOM readiness hint is not a batch.
+async function readBoundReadinessImages(tabId,engine,url,session,expectedDocument=null){
+  const receipt=await session.capture(url,expectedDocument);
+  if(receipt?.url!==url||typeof receipt.documentId!=="string"||!receipt.documentId||expectedDocument&&receipt.documentId!==expectedDocument)throw Error("RESULT_CONTEXT_CHANGED");
+  let images=await collectImagesFromTab(tabId,engine,{primeScroll:false,expectedUrl:receipt.url,documentId:receipt.documentId});
+  images=await session.accept(images,url,receipt);
+  const confirmed=JingSouResultConfirmation.check({engineId:engine.id,route:true,images});
+  if(!confirmed.confirmed)return null;
+  await session.assertPublish();
+  return {ready:true,route:true,media:true,parsed:confirmed.count,images:images.filter(image=>JingSouResultConfirmation.validImage(image)&&(!image.engineId||image.engineId===engine.id))};
+}
+async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uploadStartUrl = "", session=null,budget=null) {
+  if (!uploadStartUrl) uploadStartUrl = (await chrome.tabs.get(tabId).catch(() => ({ url: "" }))).url || "";
+  const startedAt=Date.now(),deadline=startedAt+timeoutMs;
+  let last = "等待搜索页面响应";
+  while (budget?budget.open():Date.now() < deadline) {
+    await budget?.check();
+    if(budget){const observed=await requireCollectorTab(tabId);budget.observe({route:JingSouResultReadiness.resultRoute(engine.id,observed.pendingUrl||observed.url),loading:observed.status==="loading"||!!observed.pendingUrl});if(observed.pendingUrl||observed.status!=="complete"){await budget.pause(1200);continue;}}
+    if(session){
+      await session.current();
+      const tab=await requireCollectorTab(tabId);
+      if(tab.pendingUrl||tab.status!=="complete"){await (budget?budget.pause(1200):new Promise(resolve=>setTimeout(resolve,1200)));continue;}
+      if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
+        try{
+          let expectedDocument=null;
+          if(engine.id==="sogou-visual"){
+            const receipt=await session.capture(tab.url);
+            expectedDocument=receipt.documentId;
+            const [{result}]=await executePageScript(tabId,{expectedUrl:receipt.url,documentId:expectedDocument},{target:{tabId},func:inspectVisualSearchResults,args:[engine.id,uploadStartUrl,true]});
+            if(result?.sogouSiteError)throw Error("SOGOU_SITE_REJECTED_UPLOAD: 搜狗页面明确显示上传失败/检查网络");
+            if(!result)throw Error("结果页预检不可读");
+          }
+          const first=await readBoundReadinessImages(tabId,engine,tab.url,session,expectedDocument);if(first)return first;
+        }catch(error){if(/RESULT_NAVIGATION_PENDING/.test(String(error?.message||error))){await (budget?budget.pause(1200):new Promise(resolve=>setTimeout(resolve,1200)));continue;}if(/SOGOU_SITE_REJECTED_UPLOAD|TASK_CHANGED|SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|RESULT_CONTEXT_CHANGED/.test(String(error?.message||error)))throw error;last="结果图片尚不可读";}
+      }
+    }
+    try {
+      const [{ result }] = await executeReadAfterNavigation(tabId,()=>chrome.scripting.executeScript({ target: { tabId }, func: inspectVisualSearchResults, args: [engine.id, uploadStartUrl, true] }),{attempts:3,delayMs:350});
+      if(result?.sogouSiteError)throw Error("SOGOU_SITE_REJECTED_UPLOAD: 搜狗页面明确显示上传失败/检查网络，请检查网站服务状态、图片格式与实际上传请求；不是结果采集失败");
+      if (!session&&result?.ready) {
+        const current=await requireCollectorTab(tabId);
+        if(JingSouResultReadiness.resultRoute(engine.id,current.url||""))return result;
+      }
+      // v1.17-compatible direct collection after this upload:
+      // detect navigated Bing results, sample current cards, no language gate.
+      if(!session&&/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id) && Date.now()-startedAt>=900){
+        const tab=await chrome.tabs.get(tabId).catch(()=>null);
+        let candidate=false;
+        try{
+          const page=new URL(tab?.url||"");
+          const imageRoute=JingSouResultReadiness.resultRoute(engine.id,page.href);
+          candidate=/(^|\.)bing\.com$/i.test(page.hostname) &&
+            page.href!==uploadStartUrl && !["/","/images","/images/"].includes(page.pathname) &&
+            imageRoute;
+        }catch{}
+        if(candidate){
+          try{
+            // Sample before scrolling so top cards are not lost to virtualization.
+            // Main first-page collection below still performs a finite scroll sweep.
+            const parsed=await collectImagesFromTab(tabId,engine,{primeScroll:false});
+            const after=await requireCollectorTab(tabId);
+            const verified=JingSouResultConfirmation.check({engineId:engine.id,route:true,images:parsed});
+            if(verified.confirmed&&after.url===tab.url)
+              return {ready:true,legacyBingResultFallback:true,parsed:verified.count,
+                imageSearchRoute:true,url:result?.url||"https://www.bing.com/search"};
+          }catch(error){
+            if(!isTransientFrameRemoved(error))
+              console.warn("Bing result-card preflight failed",String(error?.message||error));
+          }
+        }
+      }
+      last = `页面 ${result?.url || "未知"}；结果图 ${result?.imageCount || 0}；已识别搜索地址 ${result?.imageSearchRoute ? "是" : "否"}`;
+    } catch (error) {
+      if(String(error.message||"").startsWith("SOGOU_SITE_REJECTED_UPLOAD"))throw error;
+      last = "页面正在跳转或尚不可读取：" + error.message;
+    }
+    await (budget?budget.pause(1200):new Promise(resolve=>setTimeout(resolve,1200)));
+  }
+  throw new Error(`RESULT_ROUTE_UNCONFIRMED: ${engine.name} 上传后没有检测到真实识图结果（${timeoutMs / 1000} 秒）：${last}`);
+}
+
+async function runConcurrent(items, limit, worker) {
+  let nextIndex = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (nextIndex < items.length) {
+      const item = items[nextIndex++];
+      await worker(item);
+    }
+  });
+  await Promise.all(runners);
+}
+
+// Serialize writes per active task and refuse updates to another search's gallery.
+// Every engine shares the same collected map, but older searches must never
+// overwrite the newest task after a new search has started.
+let livePublishQueue=Promise.resolve();
+const galleryTabs = new Map();
+function galleryStorageKey(taskId) { return "galleryTask:" + taskId; }
+
+async function readGalleryTask(taskId) {
+  if (!taskId) return (await chrome.storage.local.get("extractedImages")).extractedImages;
+  const key = galleryStorageKey(taskId);
+  const saved = await chrome.storage.local.get([key, "extractedImages"]);
+  const named = saved[key];
+  if (named && named.taskId === taskId) return named;
+  return saved.extractedImages?.taskId === taskId ? saved.extractedImages : null;
+}
+
+let galleryWriteQueue = Promise.resolve();
+function writeGalleryTask(snapshot, activate = false, canWrite = () => true) {
+  galleryWriteQueue = galleryWriteQueue.catch(() => {}).then(() => JingSouGalleryQuality.withGalleryStorage(navigator.locks,async () => {
+    if (!snapshot?.taskId) throw Error("GALLERY_TASK_ID_REQUIRED");
+    const key = galleryStorageKey(snapshot.taskId);
+    const saved=await chrome.storage.local.get([key,"extractedImages"]),current=saved.extractedImages;
+    if (saved[key] && saved[key].taskId !== snapshot.taskId) throw Error("GALLERY_TASK_ID_MISMATCH");
+    const named=saved[key],alias=current?.taskId===snapshot.taskId?current:null;
+    const sameGeneration=row=>row?.taskId===snapshot.taskId&&(Number(row.createdAt)||0)===(Number(snapshot.createdAt)||0);
+    if(!canWrite(named||alias))return false;
+    // A named record and its active alias may refer to different generations.
+    // Never replace a conflicting named record or revive an old alias-only task.
+    if(named&&!sameGeneration(named)||!named&&alias&&!sameGeneration(alias)||activate&&alias&&!sameGeneration(alias))
+      throw Error("GALLERY_TASK_GENERATION_MISMATCH");
+    const merged=JingSouGalleryQuality.preserveGalleryEvidence(snapshot,named||alias);
+    const values = {[key]: merged};
+    if (activate || sameGeneration(alias)) values.extractedImages = merged;
+    await chrome.storage.local.set(values);
+    return current;
+  }));
+  return galleryWriteQueue;
+}
+function rollbackPendingGallery(taskId,previousActive,expectedCreatedAt=null){
+  galleryWriteQueue=galleryWriteQueue.catch(()=>{}).then(()=>JingSouGalleryQuality.withGalleryStorage(navigator.locks,async()=>{
+    const key=galleryStorageKey(taskId),saved=await chrome.storage.local.get([key,"extractedImages"]),current=saved.extractedImages;
+    if(saved[key] && saved[key].taskId!==taskId)throw Error("GALLERY_TASK_ID_MISMATCH");
+    const matches=row=>row?.taskId===taskId&&(expectedCreatedAt===null||row.createdAt===expectedCreatedAt);
+    // A late failure owns only its original generation, never a replacement.
+    if(saved[key]&&!matches(saved[key]))return false;
+    if(!matches(saved[key])&&!matches(current))return false;
+    if(matches(current)){
+      const previous=previousActive?.taskId?
+        (await chrome.storage.local.get(galleryStorageKey(previousActive.taskId)))[galleryStorageKey(previousActive.taskId)]:previousActive;
+      if(previous && previousActive?.taskId && previous.taskId!==previousActive.taskId)throw Error("GALLERY_TASK_ID_MISMATCH");
+      if(previous)await chrome.storage.local.set({extractedImages:previous});
+      else await chrome.storage.local.remove("extractedImages");
+    }
+    await chrome.storage.local.remove(key);
+  }));
+  return galleryWriteQueue;
+}
+
+if(chrome.tabs?.onUpdated)chrome.tabs.onUpdated.addListener((tabId,change,tab)=>{
+ if(!change.url&&change.status!=='complete')return;
+ void recoveryStartup.then(async()=>{try{const u=new URL(tab.url),base=new URL(chrome.runtime.getURL('gallery.html')),id=u.searchParams.get('task');if(u.protocol===base.protocol&&u.host===base.host&&u.pathname===base.pathname&&id&&await readGalleryTask(id)){const latest=await chrome.tabs.get(tabId);if(latest.url===tab.url)galleryTabs.set(tabId,id);}else galleryTabs.delete(tabId);}catch{galleryTabs.delete(tabId);}}).catch(console.warn);
+});
+if (chrome.tabs?.onRemoved) chrome.tabs.onRemoved.addListener(tabId => {
+  const taskId = galleryTabs.get(tabId);
+  if (!taskId) return;
+  galleryTabs.delete(tabId);
+  const remove = livePublishQueue.catch(() => {}).then(() => {
+    galleryWriteQueue=galleryWriteQueue.catch(()=>{}).then(()=>JingSouGalleryQuality.withGalleryStorage(navigator.locks,async()=>{
+      // Ownership can change while either storage read or write is pending.
+      const reopened=()=>[...galleryTabs.values()].includes(taskId);
+      if(reopened())return;
+      const key=galleryStorageKey(taskId);
+      const saved=await chrome.storage.local.get([key,"extractedImages"]),snapshot=saved[key],current=saved.extractedImages;
+      if(reopened())return;
+      if(snapshot && snapshot.taskId!==taskId)throw Error("GALLERY_TASK_ID_MISMATCH");
+      const ownsAlias=current?.taskId===taskId&&(!snapshot||(Number(current.createdAt)||0)===(Number(snapshot.createdAt)||0));
+      const stopped=interruptedGallery(snapshot);
+      if(stopped){
+        await chrome.storage.local.set({[key]:stopped});
+        if(reopened()){
+          // No other gallery writer holds this lock; undo only this close.
+          await chrome.storage.local.set({[key]:snapshot});
+          return;
+        }
+      }
+      // Retain named history; never remove a different generation's alias.
+      if(ownsAlias&&!reopened()){
+        await chrome.storage.local.remove("extractedImages");
+        if(reopened())await chrome.storage.local.set({...(stopped?{[key]:snapshot}:{}),extractedImages:current});
+      }
+    }));
+    return galleryWriteQueue;
+  });
+  livePublishQueue = remove;
+});
+
+async function publishLiveResults(base, collected, engineStatuses, running) {
+  livePublishQueue=livePublishQueue.catch(()=>{}).then(async()=>{
+    // A closed gallery must not be resurrected by the legacy extractedImages alias.
+    const current=()=>[...galleryTabs.values()].includes(base.taskId);
+    if(!current())return false;
+    const sameGeneration=row=>row?.taskId===base.taskId&&(Number(row.createdAt)||0)===(Number(base.createdAt)||0);
+    const existing = await readGalleryTask(base.taskId);
+    if (!sameGeneration(existing)||!current()) return false;
+    const merged = new Map(collected);
+    const statuses = structuredClone(engineStatuses);
+    const continued = new Set();
+    for (const [engineId, status] of Object.entries(existing.engineStatuses || {})) {
+      if (!status.continuedFromOpenTab) continue;
+      continued.add(engineId);
+      statuses[engineId] = status;
+    }
+    for (const image of existing.images || []) {
+      if (continued.has(image.engineId)) merged.set(image.resultId, image);
+      else if(merged.has(image.resultId))merged.set(image.resultId,JingSouGalleryQuality.retainAudit(merged.get(image.resultId),image,{taskId:base.taskId,createdAt:base.createdAt}));
+    }
+    const tabs={...base.engineTabs};
+    for(const [engineId,status] of Object.entries(existing.engineStatuses||{})){
+      if(!status.manualRecovery&&!status.continuedFromOpenTab)continue;
+      statuses[engineId]=status;
+      for(const [key,image] of merged)if(image.engineId===engineId)merged.delete(key);
+      for(const image of existing.images||[])if(image.engineId===engineId)merged.set(image.resultId,image);
+      if(Number.isInteger(existing.engineTabs?.[engineId]))tabs[engineId]=existing.engineTabs[engineId];
+    }
+    const mergedImages=[...merged.values()];
+    // The gallery image collection is the source of truth for visible result
+    // counts. Reconcile each engine receipt against the exact committed cards
+    // before persisting the shared task snapshot.
+    for(const [engineId,status] of Object.entries(statuses)){
+      const actualCount=mergedImages.filter(image=>image.engineId===engineId).length;
+      const reportedCount=Number.isFinite(Number(status?.count))?Number(status.count):actualCount;
+      statuses[engineId]={...status,count:actualCount,
+        ...(reportedCount!==actualCount?{reportedCount}: {reportedCount:undefined})};
+    }
+    const written=await writeGalleryTask({ ...base, images: mergedImages, engineTabs:tabs,
+      engineStatuses: statuses, initialSearchRunning:running,
+      running:running||Object.values(statuses).some(x=>["searching","pending","continuing"].includes(x.status)), updatedAt: Date.now() },false,row=>current()&&sameGeneration(row));
+    return written!==false;
+  });
+  return livePublishQueue;
+}
+
+// Explicit recovery: read an EXISTING search-result tab and merge to this
+// gallery. Never open a new site page, resubmit a file, or rewrite another task.
+// A persisted tab number alone is not an identity after an MV3/browser restart.
+// Receipts attest only a completed read, never an upload or an automatic replay.
+function galleryPageReceipt(tabId,info){
+ if(info?.intermediate!==false||!Number.isSafeInteger(info.page)||info.page<1||!Number.isInteger(tabId)||tabId<0||typeof info.documentId!=="string"||!info.documentId||info.documentId.length>180||typeof info.pageUrl!=="string"||info.pageUrl.length>8192||!["first","next-link","load-more","infinite-scroll"].includes(info.mode))return null;
+ try{const u=new URL(info.pageUrl);if(!["https:","http:"].includes(u.protocol)||u.username||u.password||u.href!==info.pageUrl)return null;}catch{return null;}
+ return {tabId,documentId:info.documentId,url:info.pageUrl,page:info.page,mode:info.mode};
+}
+async function confirmedGalleryTab(stored,engineId,candidates){
+ const id=stored.engineTabs?.[engineId],r=stored.engineStatuses?.[engineId]?.resultPageReceipt;
+ if(!r||r.tabId!==id||!galleryPageReceipt(id,{intermediate:false,page:r.page,documentId:r.documentId,pageUrl:r.url,mode:r.mode}))return undefined;
+ const tab=candidates.find(t=>t.id===id&&t.url===r.url);if(!tab)return undefined;
+ try{return await bindSearchPage(id,r.url,r.documentId)===r.documentId?id:undefined;}catch{return undefined;}
+}
+async function confirmedGalleryTabs(stored){
+ const candidates=await chrome.tabs.query({}),entries=[];
+ for(const id of Object.keys(stored.engineTabs||{})){const tab=await confirmedGalleryTab(stored,id,candidates);if(tab!==undefined)entries.push([id,tab]);}
+ return Object.fromEntries(entries);
+}
+function isExistingEngineResultRoute(engine,raw,expectedQuery){
+  if(!engine||!raw)return false;
+  if(engine.category==="keyword")return JingSouKeywordRouteGuard.existing(engine,raw,expectedQuery);
+  return engine.category==="reverse"&&JingSouResultReadiness.resultRoute(engine.id,raw);
+}
+const recoveryGuard = JingSouRecoveryGuard.make();
+function isGalleryEngineBusy(gallery, engineId) {
+  return gallery.running && ["pending", "searching"].includes(gallery.engineStatuses?.[engineId]?.status);
+}
+async function collectExistingEngineResults(engineId,taskId,chosenTabId=null,continuePages=false,control={stopped:false},createdAt=null){
+  await recoveryStartup;await assertEngineVisible(engineId);
+  return recoveryGuard.run(taskId,continuePages?"continue":"existing",lease=>
+    admitSearchNetwork("gallery:"+taskId,()=>collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,continuePages,control,lease,createdAt),{current:async()=>{const task=await readGalleryTask(taskId);return !control.stopped&&Boolean(task&&task.taskId===taskId&&(createdAt==null||createdAt===(Number(task.createdAt)||0)));}}),engineId);
+}
+async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,continuePages,control,lease,createdAt=null){
+  const builtin=ENGINE_CATALOG.find(item=>item.id===engineId);
+  if(!builtin||!["reverse","keyword"].includes(builtin.category))
+    throw Error("EXISTING_ENGINE_NOT_SUPPORTED: 此搜索引擎暂不支持接管已有结果页");
+  const engine=await assertEngineVisible(engineId);
+  const stored=await readGalleryTask(taskId);
+  if(!taskId||stored?.taskId!==taskId||createdAt!=null&&createdAt!==(Number(stored.createdAt)||0))
+    throw Error("SEARCH_TASK_CHANGED: 图库任务已切换，请重新打开目标图库");
+  const generation=Number(stored.createdAt)||0;
+  if(isGalleryEngineBusy(stored,engineId))throw Error("GALLERY_OPERATION_BUSY: 此引擎仍在搜索，请稍后续采");
+  const expectedQuery=engine.category==="keyword"&&typeof stored.searchValue==="string"&&stored.searchValue.trim()?stored.searchValue:undefined;
+  const candidates=(await chrome.tabs.query({})).filter(tab=>isExistingEngineResultRoute(engine,tab.url||"",expectedQuery));
+  const otherIds=Object.entries(stored.engineTabs||{}).filter(([id])=>id!==engineId).map(([,id])=>id);
+  // For ambiguous visual routes or legacy keyword tasks without the input,
+  // even an unchanged document is not proof of the original search session.
+  const canAutoSelect=engine.category==="keyword"?Boolean(expectedQuery):Boolean(JingSouResultReadiness.uploadResumeIdentity(engineId,stored.engineStatuses?.[engineId]?.resultPageReceipt?.url));
+  const tracked=chosenTabId==null&&canAutoSelect?await confirmedGalleryTab(stored,engineId,candidates):undefined;
+  const selection=JingSouRecoveryGuard.choose(candidates,tracked,chosenTabId,otherIds);
+  if(!selection.target){
+    if(!selection.candidates.length)throw Error("ENGINE_RESULT_TAB_NOT_FOUND: 未找到已打开的 "+engine.name+" 搜索结果页");
+    return {needsSelection:true,candidates:selection.candidates.map(tab=>({
+      tabId:tab.id,title:String(tab.title||engine.name).slice(0,75),
+      label:(()=>{try{const u=new URL(tab.url);return u.hostname+u.pathname;}catch{return engine.name;}})()
+    }))};
+  }
+  const target=selection.target;
+  lease.bind(target.id);
+  let expectedUrl=target.url,boundDocument=tracked===target.id?stored.engineStatuses?.[engineId]?.resultPageReceipt?.documentId:null;
+  const verify=async(expected=expectedUrl)=>{
+    await assertDispatchSnapshot([engine]);
+    return JingSouRecoveryGuard.check({
+      taskId,engineId,tabId:target.id,expectedUrl:expected,readTask:async id=>{const task=await readGalleryTask(id);return task&&(Number(task.createdAt)||0)===generation?task:null;},
+      readTab:requireCollectorTab,validRoute:url=>isExistingEngineResultRoute(engine,url,expectedQuery),lease,allowRunning:true
+    });
+  };
+  const continuationStarted=Date.now();
+  void recordBugTraceBatch([{taskId,engineId,stage:continuePages?
+    "CONTINUATION_STARTED":"EXISTING_RESULTS_STARTED",status:"searching",count:0}]);
+  let outcome;
+  let totalAdded = 0;
+  let lastPublishedPage = 0;
+  const save = (result, progress = false) => {
+    const expected=expectedUrl,documentId=boundDocument;
+    const write = livePublishQueue.catch(() => {}).then(async()=>{
+      await verify(expected);
+      if(!documentId)throw Error("RESULT_CONTEXT_CHANGED");
+      await bindSearchPage(target.id,expected,documentId);
+      await verify(expected);
+      return appendExistingEngineResults(taskId,engine,target.id,result,continuePages,progress,
+        () => !progress || !control.stopped,generation);
+    });
+    livePublishQueue = write;
+    return write;
+  };
+  try {
+    await verify();
+    if (/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId)) await waitForPinterestLensResults(target.id, 20000,engine,null,JingSouProviderReadiness.makeBudget({softMs:20000}));
+    if (continuePages) {
+      const api = createSearchPageAPI();
+      const collect=api.collect,pagination=api.pagination,navigate=api.navigate,advance=api.advanceDynamic,bind=api.bindPage;
+      api.bindPage=async(tabId,url,documentId=null)=>{await verify();const id=await bind(tabId,url,documentId||boundDocument);boundDocument=id;return id;};
+      api.currentUrl=async()=>{await verify();return expectedUrl;};
+      api.collect=async(tabId,e,ctx)=>{
+        await verify();
+        const images=await collect(tabId,e,{...ctx,onIntermediate:async batch=>{
+          await verify();if(!control.stopped)await ctx.onIntermediate?.(batch);
+        }});
+        await verify();return images;
+      };
+      api.pagination=async(...args)=>{await verify();return pagination(...args);};
+      api.navigate=async(tabId,url,expected,context)=>{await verify();const result=await navigate(tabId,url,expected,context);expectedUrl=url;boundDocument=null;return result;};
+      api.advanceDynamic=async(...args)=>{await verify();const result=await advance(...args);await verify();return result;};
+      outcome = await JingSouSearchContinuation.collect(target.id, engine, api, {
+        unlimited:true,
+        isStopped:() => control.stopped,
+        onPage:async info => {
+          if(control.stopped)return;
+          await verify();
+          const result = await save({
+            images:info.newImages, updatedImages:info.updatedImages, visitedPages:info.page, pages:[info], parsed:info.total, priorAdded:totalAdded, resultPageReceipt:galleryPageReceipt(target.id,info)
+          }, true);
+          if(result.stopped)return;
+          totalAdded = result.added;
+          lastPublishedPage = info.page;
+          void recordBugTraceBatch([{taskId,engineId,stage:"CONTINUATION_PAGE",
+            status:"searching",page:info.page,count:totalAdded,
+            durationMs:Date.now()-continuationStarted}]);
+        }
+      });
+    } else {
+      await verify();
+      const api=createSearchPageAPI(async()=>{await verify();return true;});
+      if(boundDocument){const bind=api.bindPage;api.bindPage=(tabId,url,doc=null)=>bind(tabId,url,doc||boundDocument);}
+      outcome = {images:await readBoundSearchPage(api,target.id,engine,expectedUrl,{onBound:id=>{boundDocument=id;}}),visitedPages:1};
+      outcome.resultPageReceipt=galleryPageReceipt(target.id,{intermediate:false,page:1,pageUrl:expectedUrl,documentId:boundDocument,mode:"first"});
+      await verify();
+    }
+    if(continuePages && control.stopped){
+      outcome.stoppedReason="USER_STOPPED";
+      outcome.visitedPages=lastPublishedPage;
+      outcome.pages=outcome.pages.filter(page=>page.page<=lastPublishedPage);
+    }
+    if(outcome.stoppedReason==="USER_STOPPED"&&!outcome.visitedPages){
+      void recordBugTraceBatch([{taskId,engineId,stage:"CONTINUATION_STOPPED",
+        status:"cancelled",count:totalAdded,durationMs:Date.now()-continuationStarted}]);
+      return {added:0,count:0,pages:0,stopped:true};
+    }
+    if (!outcome.images.length) throw Error("ENGINE_RESULT_PARSE_EMPTY: 结果页已打开，但尚未提取到有效图片");
+    const result=await save(continuePages
+      ? {...outcome, images:[], parsed:outcome.images.length, priorAdded:totalAdded}
+      : outcome);
+    void recordBugTraceBatch([{taskId,engineId,stage:"CONTINUATION_DONE",
+      status:"done",page:outcome.visitedPages,count:result.added||0,
+      durationMs:Date.now()-continuationStarted}]);
+    return result;
+  } catch(error){
+    if(continuePages&&lease.current()){
+      const job=livePublishQueue.catch(()=>{}).then(async()=>{
+        const latest=await readGalleryTask(taskId).catch(()=>null);
+        if(latest?.taskId===taskId&&latest.engineStatuses?.[engineId]?.status==="continuing"){
+          const statuses={...latest.engineStatuses,[engineId]:{...latest.engineStatuses[engineId],status:"partial",paginationStop:"RESULT_CONTEXT_OR_COLLECTION_FAILED",partialResultsPreserved:true}};
+          await writeGalleryTask({...latest,engineStatuses:statuses,running:latest.initialSearchRunning===true||Object.values(statuses).some(x=>["pending","searching","continuing"].includes(x.status)),updatedAt:Date.now()});
+        }
+      });
+      livePublishQueue=job;await job.catch(()=>{});
+    }
+    void recordBugTraceBatch([{taskId,engineId,stage:"CONTINUATION_FAILED",
+      status:"failed",count:totalAdded,durationMs:Date.now()-continuationStarted,
+      errorCode:error?.message||"PAGE_COLLECTION_FAILED"}]);
+    throw error;
+  }
+}
+
+async function appendExistingEngineResults(taskId, engine, tabId, outcome, continuePages, progress=false, canWrite=()=>true,createdAt=null){
+  const engineId = engine.id;
+  const {images, visitedPages, stoppedReason} = outcome;
+  const partial = continuePages&&!progress&&JingSouSearchContinuation.isPartialStop(stoppedReason);
+  const latest=await readGalleryTask(taskId);
+  if(latest?.taskId!==taskId||createdAt!=null&&createdAt!==(Number(latest.createdAt)||0))throw Error("SEARCH_TASK_CHANGED");
+  if(continuePages && isGalleryEngineBusy(latest, engineId))throw Error("该引擎还在搜索，请稍后重试");
+  const prior=new Map();
+  for(const image of latest.images||[]){
+    if(image.resultId)prior.set(image.resultId,image);
+    else appendUnmergedResult(prior,image,image.engineId||"legacy",prior.size);
+  }
+  const seen=new Set([...prior.values()].filter(item=>item.engineId===engineId)
+    .map(item=>JingSouSearchContinuation.identity(item)));
+  let added=outcome.priorAdded || 0;
+  const updates=[...(outcome.updatedImages||[])];
+  for(const image of images){
+    const identity=JingSouSearchContinuation.identity(image);
+    if(!identity)continue;
+    if(seen.has(identity)){updates.push(image);continue;}
+    seen.add(identity);
+    if(appendUnmergedResult(prior,image,engineId,prior.size))added++;
+  }
+  if(updates.length)applyContinuationProvenance(prior,updates,engineId);
+  const statuses={...(latest.engineStatuses||{}),[engineId]:{
+    ...latest.engineStatuses?.[engineId],name:engine.name,
+    status:progress?"continuing":partial?"partial":"done",stage:"EXISTING_RESULT_COLLECTED",
+    ...(continuePages ? {page:visitedPages,maxPages:null,batchMode:outcome.pages.at(-1)?.mode,paginationStop:stoppedReason,continuedFromOpenTab:true} : {}),
+    ...(outcome.resultPageReceipt?{resultPageReceipt:outcome.resultPageReceipt}:{}),
+    manualRecovery:true,count:seen.size,added,parsed:outcome.parsed ?? images.length,
+    diagnosis:added?"OK":"DEDUP_ALL"
+  }};
+  const written=await writeGalleryTask({
+    ...latest,images:[...prior.values()],engineStatuses:statuses,engineTabs:{...latest.engineTabs,[engineId]:tabId},running:latest.initialSearchRunning===true||Object.values(statuses).some(x=>["pending","searching","continuing"].includes(x.status)),updatedAt:Date.now()
+  },false,canWrite);
+  if(written===false)return {stopped:true};
+  return {added,count:outcome.parsed ?? images.length,total:prior.size,tabId,pages:visitedPages,partial,stopped:stoppedReason==="USER_STOPPED"};
+}
+
+async function focusGalleryEnginePage(taskId,engineId,createdAt=null){
+  const task=await readGalleryTask(taskId);
+  const generation=Number(task?.createdAt)||0;
+  if(!taskId||task?.taskId!==taskId||createdAt!=null&&createdAt!==generation)throw Error("SEARCH_TASK_CHANGED");
+  const sameTask=latest=>latest?.taskId===taskId&&(Number(latest.createdAt)||0)===generation;
+  const engine=ENGINE_CATALOG.find(e=>e.id===engineId);
+  if(!engine)throw Error("UNKNOWN_ENGINE");
+  const id=task.engineTabs?.[engineId];
+  const tab=Number.isInteger(id)?await chrome.tabs.get(id).catch(()=>null):null;
+  const latest=await readGalleryTask(taskId);
+  if(!sameTask(latest)||latest.engineTabs?.[engineId]!==id)throw Error("SEARCH_TASK_CHANGED");
+  if(tab){
+    const owner=collectorTabOwners.get(id);
+    const owned=owner?.taskId===taskId&&owner.engineId===engineId;
+    const verified=owned||!owner&&await confirmedGalleryTab(latest,engineId,[tab])===id;
+    let allowed=verified&&isExistingEngineResultRoute(engine,tab.url);
+    try{
+      const u=new URL(tab.url),home=new URL(uploadHome(engine));
+      allowed=allowed||(verified&&u.protocol==="https:"&&u.origin===home.origin);
+    }catch{}
+    const fresh=await readGalleryTask(taskId);
+    const current=await chrome.tabs.get(id).catch(()=>null);
+    const currentOwner=collectorTabOwners.get(id);
+    if(!sameTask(fresh)||fresh.engineTabs?.[engineId]!==id)throw Error("SEARCH_TASK_CHANGED");
+    if(allowed&&currentOwner===owner&&current?.url===tab.url&&!current.pendingUrl&&
+       !Object.entries(fresh.engineTabs||{}).some(([key,v])=>key!==engineId&&v===id)){
+      await chrome.tabs.update(id,{active:true});
+      return {focused:true};
+    }
+  }
+  return {focused:false,busy:isGalleryEngineBusy(latest,engineId)||latest.engineStatuses?.[engineId]?.status==="continuing"};
+}
+async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,createdAt=null) {
+  await recoveryStartup;
+  if(!engine?.id)throw Error("缺少重试引擎");
+  [engine]=await filterNewSearchEngines([engine]);
+  if(!engine)throw Error("引擎已隐藏或删除");
+  if(isCustomReverseEngine(engine))throw Error("自定义识图请使用已登记的专用入口");
+  return recoveryGuard.run(taskId,"retry",lease=>{
+    lease.withUploadFocus=action=>{
+      const gallery=[...galleryTabs.entries()].find(([,id])=>id===taskId)?.[0];
+      return Number.isInteger(gallery)?withUploadTabFocus(lease.retryTabId,gallery,action):action();
+    };
+    lease.mutate=action=>{
+      const job=livePublishQueue.catch(()=>{}).then(action);
+      livePublishQueue=job;return job;
+    };
+    return admitSearchNetwork("gallery:"+taskId,async()=>{await assertDispatchSnapshot([engine]);return retryLiveEngine(engine,taskId,value,lease,rotation,createdAt);},{current:async()=>{const task=await readGalleryTask(taskId);return Boolean(task&&task.taskId===taskId&&(createdAt==null||createdAt===(Number(task.createdAt)||0)));}});
+  },engine.id);
+}
+// Recover the browser's actual task group after an MV3 service-worker restart.
+// Never guess by tab title. The caller supplies only document-verified tabs;
+// an in-memory group created by this worker is the other eligible anchor.
+async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fallbackWindowId, sessionTabs={}, verifiedTask=null) {
+  // Current worker-owned tabs remain identifiable even when the initial
+  // collection produced no final result-page receipt. Never use persisted
+  // numeric IDs alone after a worker restart.
+  engineTabs={...engineTabs};
+  // Failed retries can retain a user-visible tab without replacing the old
+  // gallery engine binding. Recover all live worker-owned task tabs, not just
+  // the last persisted tab per engine. Keep multiple anchors for one engine.
+  const ownedAnchors=new Map();
+  const candidates=[...new Map([...Object.entries(sessionTabs||{}),...Array.from(collectorTabOwners,([id,owner])=>[owner?.engineId,id])].map(([engine,id])=>[id,[engine,id]])).values()];
+  for(const [engineId,id] of candidates){
+    const owner=collectorTabOwners.get(id);
+    if(!Number.isInteger(id)||owner?.taskId!==taskId||owner.engineId!==engineId)continue;
+    const engine=ENGINE_CATALOG.find(item=>item.id===engineId);
+    const tab=engine?await chrome.tabs.get(id).catch(()=>null):null;
+    if(!tab)continue;
+    let allowed=isExistingEngineResultRoute(engine,tab.url);
+    try{const u=new URL(tab.url),home=new URL(uploadHome(engine));allowed=allowed||(u.protocol==="https:"&&u.origin===home.origin);}catch{}
+    if(allowed){
+      if(tab.pendingUrl)throw Error("ORIGINAL_TASK_GROUP_CHANGED: 原任务标签页正在导航，请稍后重搜");
+      ownedAnchors.set(id,{url:tab.url,owner});
+    }
+  }
+  const known=collectorGroups.get(taskId);
+  const knownGroup=Number.isInteger(known)&&known>=0?await chrome.tabGroups.get(known).catch(()=>null):null;
+  const ids=[...Object.entries(engineTabs).filter(([engineId,id])=>{const owner=collectorTabOwners.get(id);return !owner||owner.taskId===taskId&&owner.engineId===engineId;}).map(([,id])=>id),...ownedAnchors.keys()].filter(Number.isInteger);
+  const groups=new Map(),windows=new Set();
+  const verifiedEngines=new Map(Object.entries(engineTabs).map(([engineId,id])=>[id,engineId]));
+  let windowId;
+  for(const id of [...new Set(ids)]){
+    const tab=await chrome.tabs.get(id).catch(()=>null);
+    const anchor=ownedAnchors.get(id);
+    if(!tab)continue;
+    // A live owner is not evidence for a page that navigated or changed
+    // ownership after the first read. Never create a replacement group
+    // just because this transient identity check failed.
+    if(tab.pendingUrl||anchor&&(tab.url!==anchor.url||collectorTabOwners.get(id)!==anchor.owner))
+      throw Error("ORIGINAL_TASK_GROUP_CHANGED: 原任务标签页身份已变化，请稍后重搜");
+    // A receipt verified by the caller may become stale during other tab reads.
+    // Rebind it to the exact document before adopting its group.
+    if(verifiedTask&&verifiedEngines.has(id)){
+      if(await confirmedGalleryTab(verifiedTask,verifiedEngines.get(id),[tab])!==id)
+        throw Error("ORIGINAL_TASK_GROUP_CHANGED: 原任务结果文档已变化");
+    }
+    const group=Number.isInteger(tab.groupId)&&tab.groupId>=0?await chrome.tabGroups.get(tab.groupId).catch(()=>null):null;
+    const after=await chrome.tabs.get(id).catch(()=>null);
+    if(!after||after.pendingUrl||after.url!==tab.url||after.groupId!==tab.groupId||after.windowId!==tab.windowId||anchor&&collectorTabOwners.get(id)!==anchor.owner)
+      throw Error("ORIGINAL_TASK_GROUP_CHANGED: 原任务群组核验期间已变化");
+    if(Number.isInteger(after.windowId))windows.add(after.windowId);
+    if(group?.windowId===after.windowId)groups.set(after.groupId,after.windowId);
+  }
+  if(windows.size>1)
+    throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 原任务标签页分散在不同窗口，请先核对");
+  if(windows.size===1)windowId=windows.values().next().value;
+  if(knownGroup&&groups.size&&(!groups.has(known)||groups.get(known)!==knownGroup.windowId))
+    throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 缓存群组与原任务标签页不一致，请先核对");
+  if(groups.size>1)throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 原任务标签页分散在不同群组，请先核对");
+  if(!Number.isInteger(windowId)&&Number.isInteger(fallbackWindowId)){
+    const win=await chrome.windows.get(fallbackWindowId).catch(()=>null);
+    if(win)windowId=win.id;
+  }
+  // A cached number alone is not an ownership receipt. If all verified
+  // task tabs were closed or moved, rebuild only in their known window.
+  if(groups.size===0&&knownGroup&&windowId===undefined)windowId=knownGroup.windowId;
+  if(groups.size===1){
+    const [groupId,groupWindowId]=groups.entries().next().value;
+    collectorGroups.set(taskId,groupId);collectorWindows.set(taskId,groupWindowId);
+    await chrome.tabGroups.update(groupId,{collapsed:false}).catch(()=>{});
+    return {groupId,windowId:groupWindowId};
+  }
+  // A closed group may leave verified tabs ungrouped. Use their window as a
+  // placement hint, without reassigning those tabs.
+  return {groupId:null,windowId};
+}
+
+async function createRetryCollectorTab(url, original, taskId, title) {
+  if(!original)
+    throw Error("ORIGINAL_TASK_GROUP_UNAVAILABLE: 无法确认原任务标签页");
+  let windowId=original.windowId;
+  if(!Number.isInteger(windowId)){
+    const win=await chrome.windows.getLastFocused().catch(()=>null);
+    if(Number.isInteger(win?.id))windowId=win.id;
+  }
+  if(!Number.isInteger(windowId))
+    throw Error("ORIGINAL_TASK_GROUP_UNAVAILABLE: 找不到可用浏览器窗口");
+  let groupId=Number.isInteger(original.groupId)?original.groupId:null;
+  if(groupId!==null){
+    const group=await chrome.tabGroups.get(groupId).catch(()=>null);
+    if(!group||group.windowId!==windowId)groupId=null;
+  }
+  const tab=await chrome.tabs.create({url,active:false,windowId});
+  if(!Number.isInteger(tab?.id))throw Error("无法创建后台搜索页面");
+  let recoveredGroup=groupId===null;
+  try{
+    if(groupId!==null){
+      try{
+        await chrome.tabs.group({tabIds:[tab.id],groupId});
+      }catch(error){
+        const [group,current]=await Promise.all([
+          chrome.tabGroups.get(groupId).catch(()=>null),chrome.tabs.get(tab.id).catch(()=>null)
+        ]);
+        if(group||current?.windowId!==windowId||current.groupId!==-1)throw error;
+        groupId=null;recoveredGroup=true;
+      }
+    }
+    if(groupId===null){
+      // Leave old tabs where the user put them. Rebuild around the new engine only.
+      groupId=await chrome.tabs.group({tabIds:[tab.id]});
+      if(!Number.isInteger(groupId)||groupId<0)throw Error("TASK_GROUP_REBUILD_FAILED");
+    }
+    const placed=await chrome.tabs.get(tab.id);
+    if(placed?.groupId!==groupId||placed.windowId!==windowId)throw Error("ORIGINAL_TASK_GROUP_CHANGED");
+    const appearance=recoveredGroup?{title:String(title||"镜搜 · 重新搜索").slice(0,80),color:"blue",collapsed:false}:{collapsed:false};
+    await chrome.tabGroups.update(groupId,appearance).catch(()=>{});
+    collectorGroups.set(taskId,groupId);collectorWindows.set(taskId,windowId);
+    return {tab:placed,groupId,windowId};
+  }catch(error){
+    const current=await chrome.tabs.get(tab.id).catch(()=>null);
+    if(current&&current.windowId===tab.windowId&&current.url===tab.url&&current.pendingUrl===tab.pendingUrl&&(current.groupId===-1||current.groupId===groupId))
+      await chrome.tabs.remove(tab.id).catch(()=>{});
+    throw error;
+  }
+}
+
+async function retryLiveEngine(engine, taskId, value,lease,rotation=null,createdAt=null) {
+  if (!engine?.id || !value) throw new Error("缺少重试参数");
+  const data = await readGalleryTask(taskId);
+  if (!data || (taskId && data.taskId !== taskId) || createdAt!=null&&createdAt!==(Number(data.createdAt)||0)) throw new Error("找不到此图库的搜索任务，请打开对应的结果页");
+  const generation=Number(data.createdAt)||0, sameTask=task=>task?.taskId===taskId&&(Number(task.createdAt)||0)===generation;
+  taskId = data.taskId;
+  if (!taskId || (data.running&&["pending","searching","continuing"].includes(data.engineStatuses?.[engine.id]?.status))) throw new Error("此引擎正在搜索或续采，请稍后重试");
+  const mutate=lease.mutate|| (action=>action());
+  const writeRetry=async snapshot=>{
+    const written=await writeGalleryTask(snapshot,false,row=>sameTask(row)&&lease.current());
+    if(written===false)throw Error("SEARCH_TASK_CHANGED");
+    return written;
+  };
+  const stillRunning=(snapshot,states)=>snapshot.initialSearchRunning===true||Object.values(states).some(x=>["pending","searching","continuing"].includes(x.status));
+  // On worker restart the cache is empty; derive group membership only
+  // from exact document receipts, not recycled persistent numeric tab IDs.
+  const trustedTabs=await confirmedGalleryTabs(data);
+  const oldTabId=trustedTabs?.[engine.id];
+  const oldTabSnapshot=Number.isInteger(oldTabId)?await chrome.tabs.get(oldTabId).catch(()=>null):null;
+  const statuses = {...(data.engineStatuses || {})};
+  statuses[engine.id] = { ...statuses[engine.id], name: engine.name, status: "searching", stagedCount:0, count:(data.images||[]).filter(item=>item.engineId===engine.id).length };
+  const registered=engine;
+  engine = asLocalUploadEngine(engine, value);
+  const localImage = engine.category==="reverse"&&String(value).startsWith("data:image/");
+  // Gallery retry reuses the original input in memory, never a downloaded file.
+  // A provider refusing synthetic input fails visibly; no silent disk fallback.
+  let tab;
+  const startedAt = Date.now();
+  void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_STARTED",
+    status:"searching",count:(data.images||[]).filter(item=>item.engineId===engine.id).length,
+    searchStrategy:localImage?"retry-memory-upload":engine.mode==="assist"?"upload-serial":"adaptive-direct"}]);
+  const rotationInfo=safeRotationMetrics(rotation);
+  if(rotationInfo)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"ROTATION_PREPARED",status:"searching",metrics:rotationInfo}]);
+  const sourceOverrides=current=>{const next={...current.engineSourceOverrides};if(rotationInfo&&localImage)next[engine.id]={dataUrl:value,rotationInfo};return next;};
+  let originalGroupId,originalWindowId,committed=false,groupConfirmed=false,retainedRetryPage=false,retryEntryUrl="";
+  const preserveRetryPage=engine.category==="reverse";
+  const staged=new Map();let uploadSession=null,added=0,parsed=0,partialSaved=0,partialReason="",retryPageReceipt=null;
+  try {
+    await mutate(async()=>{
+      const latest=await readGalleryTask(taskId);if(!sameTask(latest)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
+      statuses[engine.id].manualRecovery=true;
+      await writeRetry({...latest,running:true,engineStatuses:{...latest.engineStatuses,[engine.id]:statuses[engine.id]},updatedAt:Date.now()});
+    });
+    await assertDispatchSnapshot([registered]);
+    const webCheck=JingSouEngineCapabilities.preflight(engine,value);
+    if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
+    const created=await withCollectorGroup(taskId,async()=>{
+      const latest=await readGalleryTask(taskId);
+      if(!sameTask(latest)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
+      const confirmed=await confirmedGalleryTabs(latest);
+      const recovered=await recoverCollectorGroup(taskId,confirmed,engine.id,collectorWindows.get(taskId),latest.engineTabs,latest);
+      return createRetryCollectorTab(buildEngineUrl(engine,value),recovered,taskId,data.pageTitle||`镜搜 · ${engine.name} 重搜`);
+    });
+    tab = created.tab;
+    originalGroupId=created.groupId;originalWindowId=created.windowId;
+    if (!tab?.id||!Number.isInteger(originalGroupId)||!Number.isInteger(originalWindowId))
+      throw new Error("TASK_GROUP_REBUILD_FAILED");
+    lease.bind(tab.id);lease.retryTabId=tab.id;
+    traceCollectorTab(tab.id,taskId,engine.id);
+    const placed=await chrome.tabs.get(tab.id).catch(()=>null);
+    if(placed?.groupId!==originalGroupId||placed.windowId!==originalWindowId)
+      throw Error("ORIGINAL_TASK_GROUP_CHANGED");
+    groupConfirmed=true;
+    await waitForTabReady(tab.id, 25000);
+    if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
+    let uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
+    retryEntryUrl=uploadStartUrl;
+    const isCurrent=async()=>{if(!lease.current()||!sameTask(await readGalleryTask(taskId)))return false;await assertDispatchSnapshot([registered]);return lease.current();};
+    let uploadHandoff;
+    if(localImage)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
+      async (actualEntry,documentId,directSelector)=>{if(uploadStartUrl!==actualEntry)void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]);uploadStartUrl=actualEntry;retryEntryUrl=actualEntry;uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
+        return uploadSearchImage(tab.id,engine,value,taskId,isCurrent,false,actualEntry,documentId,directSelector);},isCurrent,lease.withUploadFocus||(fn=>fn()));
+    uploadSession?.observe(uploadHandoff);
+    const checked=await readinessWithYandexTrRetry(tab.id,engine,{local:localImage,trusted:false,uploadStartUrl,uploadHandoff,mode:"retry",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent,withFocus:lease.withUploadFocus||(fn=>fn())});
+    uploadSession=checked.session;const readiness=checked.readiness;
+    // Stage the new engine results separately. Do NOT overwrite the old engine
+    // data until the new search really returned images and its task is current.
+    const seen=new Set();
+    if(readiness.first?.images?.length){
+      if(uploadSession)await uploadSession.assertPublish();
+      if(!await isCurrent())throw Error("TASK_CHANGED");
+      for(const image of readiness.first.images){const key=JingSouSearchContinuation.identity(image);if(!key||seen.has(key))continue;seen.add(key);if(appendUnmergedResult(staged,image,engine.id,staged.size))added++;}
+      parsed+=readiness.first.images.length;
+    }
+    const result=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(createSearchPageAPI(isCurrent),uploadSession),{
+      maxPages:5,
+      onPage:async info=>{
+        if(!await isCurrent())throw Error("TASK_CHANGED");
+        if(uploadSession)await uploadSession.assertPublish();
+        parsed+=info.parsed;
+        for(const image of info.newImages){
+          const key=JingSouSearchContinuation.identity(image);
+          if(!key||seen.has(key))continue;
+          seen.add(key);
+          if(appendUnmergedResult(staged,image,engine.id,staged.size))added++;
+        }
+        if(info.updatedImages?.length)applyContinuationProvenance(staged,info.updatedImages,engine.id);
+        const receipt=galleryPageReceipt(tab.id,info);if(receipt)retryPageReceipt=receipt;
+        await mutate(async()=>{
+        const live=await readGalleryTask(taskId);
+        if(!sameTask(live)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
+        statuses[engine.id]={...statuses[engine.id],status:"searching",page:info.page,
+          maxPages:info.maxPages,batchMode:info.mode,count:(live.images||[]).filter(image=>image.engineId===engine.id).length,stagedCount:seen.size,parsed};
+        await writeRetry({
+          ...live,engineStatuses:{...live.engineStatuses,[engine.id]:statuses[engine.id]},
+          running:true,updatedAt:Date.now()});
+        });
+        void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:"RETRY_BATCH_STAGED",
+          status:"searching",page:info.page,count:added,durationMs:Date.now()-startedAt}]);
+      }
+    });
+    if(!await isCurrent())throw Error("TASK_CHANGED");
+    if(["RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","USER_STOPPED"].includes(result.stoppedReason))throw Error("RESULT_CONTEXT_CHANGED");
+    if(!staged.size)throw Error("RETRY_NO_NEW_RESULTS_OLD_ENGINE_PRESERVED");
+    if(retryPageReceipt)await bindSearchPage(tab.id,retryPageReceipt.url,retryPageReceipt.documentId);
+    statuses[engine.id] = { name: engine.name,manualRecovery:true,...(retryPageReceipt?{resultPageReceipt:retryPageReceipt}:{}),
+      status:JingSouSearchContinuation.isPartialStop(result.stoppedReason)?"partial":"done",
+      count: seen.size,
+      page:result.visitedPages,maxPages:5,paginationStop:result.stoppedReason,added,uploadResultEvidence:uploadSession?.snapshot() };
+    const latest=await mutate(async()=>{
+      const current=await readGalleryTask(taskId);
+      if(!sameTask(current)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
+      if(uploadSession)await uploadSession.assertPublish();
+      if(retryPageReceipt)await bindSearchPage(tab.id,retryPageReceipt.url,retryPageReceipt.documentId);
+      const placed=await chrome.tabs.get(tab.id).catch(()=>null);
+      if(placed?.pendingUrl||placed?.status&&placed.status!=="complete"||retryPageReceipt&&placed?.url!==retryPageReceipt.url)throw Error("RESULT_CONTEXT_CHANGED");
+      if(!placed||placed.groupId!==originalGroupId||placed.windowId!==originalWindowId||
+         Object.entries(current.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===tab.id))throw Error("ORIGINAL_TASK_GROUP_CHANGED");
+      if(statuses[engine.id].status==="partial"&&(current.images||[]).some(image=>image.engineId===engine.id))
+        throw Error("RETRY_PARTIAL_OLD_ENGINE_PRESERVED: 续采未完整成功，保留旧引擎结果");
+      if(!lease.current())throw Error("SEARCH_TASK_CHANGED");
+      const states={...current.engineStatuses,[engine.id]:statuses[engine.id]};
+      await writeRetry({...current,engineSourceOverrides:sourceOverrides(current),images:[...(current.images||[]).filter(image=>image.engineId!==engine.id),...staged.values()],
+        running:stillRunning(current,states),engineTabs:{...current.engineTabs,[engine.id]:tab.id},engineStatuses:states,updatedAt:Date.now()});
+      committed=true;return current;
+    });
+    // Replacement is committed: only now close this engine's previous page.
+    // Never close another engine or a tab which was subsequently reassigned.
+    if(Number.isInteger(oldTabId)&&oldTabId!==tab.id){
+      const oldTab=await chrome.tabs.get(oldTabId).catch(()=>null);
+      if(oldTab && oldTabSnapshot && originalGroupId!==undefined && oldTab.groupId===originalGroupId && oldTab.url===oldTabSnapshot.url && oldTab.windowId===oldTabSnapshot.windowId && !Object.entries(latest.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===oldTabId)&&await confirmedGalleryTab(data,engine.id,[oldTab])===oldTabId)
+        {traceCollectorClose(oldTabId);await chrome.tabs.remove(oldTabId).catch(()=>{});}
+    }
+    void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:"RETRY_REPLACED",
+      status:statuses[engine.id].status,page:result.visitedPages,count:added,errorCode:statuses[engine.id].status==="partial"?result.stoppedReason:"",durationMs:Date.now()-startedAt}]);
+    await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:tab?.id, engineName: engine.name, stage: "RETRY", status: statuses[engine.id].status==="partial"?"partial":"success", diagnosis:statuses[engine.id].status==="partial"?result.stoppedReason:"OK", durationMs: Date.now() - startedAt, count: added,
+      metrics:{parsed,merged:added,totalPages:result.visitedPages,totalSearchMs:Date.now()-startedAt},
+      healthStatus:statuses[engine.id].status==="partial"?"partial":"success",
+      healthDiagnosis:statuses[engine.id].status==="partial"?result.stoppedReason:undefined });
+    return { count: added, total:seen.size };
+  } catch (error) {
+    const latest=await mutate(async()=>{
+    const latest=await readGalleryTask(taskId);
+    if(!committed&&sameTask(latest)&&lease.current()){
+      const count=(latest.images||[]).filter(image=>image.engineId===engine.id).length;
+      let removalConfirmed=false;
+      const retained=preserveRetryPage&&Number.isInteger(tab?.id)?await chrome.tabs.get(tab.id).catch(err=>{
+        removalConfirmed=/No tab with id|Tab not found|Invalid tab ID/i.test(String(err?.message||err));return null;
+      }):null;
+      retainedRetryPage=retained?.id===tab?.id&&Number.isInteger(retained?.id);
+      // A removed page cannot be re-read. Only save already validated batches,
+      // never replace existing images on partial failure or bind a removed tab.
+      const failure=String(error?.message||error||"");
+      const verifiedRemoval=Number.isInteger(tab?.id)&&removalConfirmed&&!retainedRetryPage&&
+        /SEARCH_TAB_REMOVED|RESULT_CONTEXT_CHANGED|PAGE_URL_UNAVAILABLE/.test(failure);
+      const evidence=uploadSession?.snapshot();
+      const verifiedContextChange=retainedRetryPage&&/RESULT_CONTEXT_CHANGED/.test(failure)&&originalGroupId!==undefined&&retained.groupId===originalGroupId&&retained.windowId===originalWindowId&&lease.current();
+      if((verifiedRemoval||verifiedContextChange)&&groupConfirmed&&localImage&&count===0&&staged.size>0&&
+         evidence?.writeAttemptEvidence===true&&evidence?.resultEvidenceConfirmed===true&&
+         !Object.entries(latest.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===tab.id)){
+        const nextTabs={...latest.engineTabs};if(nextTabs[engine.id]===tab.id)delete nextTabs[engine.id];
+        const partial={...statuses[engine.id],name:engine.name,status:"partial",count:staged.size,
+          diagnosis:verifiedRemoval?"SEARCH_TAB_REMOVED":"RESULT_CONTEXT_CHANGED",partialResultsPreserved:true,uploadResultEvidence:evidence};
+        const states={...latest.engineStatuses,[engine.id]:partial};
+        await writeRetry({...latest,engineSourceOverrides:sourceOverrides(latest),images:[...(latest.images||[]),...staged.values()],engineTabs:nextTabs,
+          engineStatuses:states,running:stillRunning(latest,states),updatedAt:Date.now()});
+        partialSaved=staged.size;partialReason=partial.diagnosis;return latest;
+      }
+      // Keep old image records and their binding if they exist. For a failed
+      // engine with zero results, remember its new page for manual recovery,
+      // only if the original group, lease and ownership are still confirmed.
+      const samePage=Boolean(retained?.url&&(retained.url===retryEntryUrl||retained.url===tab?.url));
+      const bindRetained=retainedRetryPage&&samePage&&!retained.pendingUrl&&(!retained.status||retained.status==="complete")&&groupConfirmed&&originalGroupId!==undefined&&
+        retained.groupId===originalGroupId&&retained.windowId===tab.windowId&&lease.current()&&
+        !Object.entries(latest.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===retained.id)&&count===0;
+      statuses[engine.id] = { ...statuses[engine.id],name: engine.name,status: "failed",stagedCount:0,
+        error: error.message || "重试失败",diagnosis:JingSouUploadConfirmation.classify(error),partialResultsPreserved:true,retryPageRetained:retainedRetryPage };
+      await writeRetry({
+        ...latest,running:stillRunning(latest,{...latest.engineStatuses,[engine.id]:statuses[engine.id]}),
+        engineTabs:bindRetained?{...latest.engineTabs,[engine.id]:retained.id}:latest.engineTabs,
+        engineStatuses:{...latest.engineStatuses,[engine.id]:{...statuses[engine.id],count}},
+        // Staged results never touched the gallery, so preserve current images verbatim.
+        updatedAt:Date.now() });
+    }
+    return latest;
+    });
+    if(partialSaved){
+      await recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:"RETRY_PARTIAL_SAVED",status:"partial",count:partialSaved,errorCode:partialReason,durationMs:Date.now()-startedAt}]);
+      return {count:partialSaved,total:partialSaved,partial:true};
+    }
+    if(committed)return {count:(latest?.images||[]).filter(image=>image.engineId===engine.id).length,diagnosticWarning:"POST_COMMIT_DIAGNOSTIC_FAILED"};
+    const failureText=String(error?.message||error||"");
+    const specificCode=JingSouUploadConfirmation.classify(error);
+    const diagnosticCode=specificCode!=="UNKNOWN"?specificCode:/UPLOAD_NOT_CONFIRMED|YANDEX_FIRST_RESULTS_TIMEOUT|FILE_INPUT_SET/.test(failureText)
+      ?"UPLOAD_NOT_CONFIRMED":/UPLOAD_FAILED|UPLOAD_CONTROL_NOT_FOUND|UPLOAD_INPUT_EMPTY/.test(failureText)
+      ?"UPLOAD_FAILED":/RESULT_PARSE_EMPTY|RETRY_NO_NEW_RESULTS/.test(failureText)
+      ?"RESULT_PARSE_EMPTY":/RESULT_CONTEXT_CHANGED/.test(failureText)
+      ?"RESULT_CONTEXT_CHANGED":/SEARCH_TAB_/.test(failureText)
+      ?"SEARCH_TAB_REMOVED":"RETRY_FAILED";
+    void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:"RETRY_ROLLED_BACK",
+      status:"failed",count:(data.images||[]).filter(item=>item.engineId===engine.id).length,
+      durationMs:Date.now()-startedAt,errorCode:diagnosticCode,
+      searchStrategy:localImage?"retry-memory-upload":engine.mode==="assist"?"upload-serial":"adaptive-direct"}]);
+    await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:tab?.id, engineName: engine.name, stage: "RETRY", status: "failed", durationMs: Date.now() - startedAt, diagnosis: diagnosticCode, searchStrategy:localImage?"retry-memory-upload":engine.mode==="assist"?"upload-serial":"adaptive-direct", error: error.message });
+    if(retainedRetryPage)throw Error((error.message||"重试失败")+"；重搜网页已保留，可在浏览器中手动处理后续采");
+    throw error;
+  } finally {
+    // Reverse-search pages are user-visible recovery surfaces, not disposable
+    // workers. Never close a failed retry page, even if its task changed.
+    // Keep legacy keyword retry cleanup unchanged.
+    if(tab?.id&&!preserveRetryPage){
+      const current=await readGalleryTask(taskId).catch(()=>null);
+      const claimed=Object.values(current?.engineTabs||{}).includes(tab.id);
+      const live=await chrome.tabs.get(tab.id).catch(()=>null);
+      if(!claimed&&live?.groupId===originalGroupId&&live.windowId===originalWindowId){
+        traceCollectorClose(tab.id);await chrome.tabs.remove(tab.id).catch(()=>{});
+      }
+    }
+    // Shared group stays available while another engine is still using it.
+    // Initial search and subsequent retries share the same group identity.
+    const groupId=collectorGroups.get(taskId);
+    const finalTask=await readGalleryTask(taskId).catch(()=>null);
+    if(!finalTask?.running){
+      if(groupId!==undefined&&!preserveRetryPage)await chrome.tabGroups.update(groupId,{collapsed:true}).catch(()=>{});
+      collectorGroups.delete(taskId);collectorWindows.delete(taskId);
+    }
+    // This retry path creates no temporary download.
+  }
+}
+
+// Explicit snapshot of a committed batch row. A fresh gallery ID prevents
+// ordinary gallery actions from overwriting the authoritative batch checkpoint.
+async function openBatchItemGallery(message,sender){
+  let u;try{u=new URL(sender?.url||"");}catch{throw Error("批量图集调用来源无效");}
+  const base=new URL(chrome.runtime.getURL("batch.html"));
+  if(sender?.id!==chrome.runtime.id||u.protocol!==base.protocol||u.host!==base.host||u.pathname!==base.pathname||u.searchParams.get("task")!==message.taskId)throw Error("批量图集调用来源无效");
+  const task=await JingsouTaskDB.get(message.taskId);
+  const row=task?.results?.[message.index];
+  const imageTask=task?.kind==="image",keywordTask=task?.kind==="keyword";
+  if(!task||task.taskId!==message.taskId||task.createdAt!==message.createdAt||!Number.isSafeInteger(message.index)||row?.index!==message.index||!(imageTask&&/^data:image\//.test(row.sourceImage||"")||keywordTask&&typeof row.sourceImage==="string"&&row.sourceImage.trim()&&row.sourceImage===row.fileName))throw Error("批量图集身份无效");
+  const taskId=crypto.randomUUID(),createdAt=Date.now();
+  const snapshot={taskId,createdAt,updatedAt:createdAt,pageTitle:task.title+" · "+row.fileName+" · 当前快照",pageUrl:"",engineCategory:"reverse",searchValue:row.sourceImage,sourceImage:row.sourceImage,rotationInfo:row.rotationInfo||null,images:structuredClone(row.images||[]),engineStatuses:structuredClone(row.engineStatuses||{}),running:false,initialSearchRunning:false};
+  if(keywordTask){snapshot.engineCategory=task.engines?.length&&task.engines.every(e=>e.category==="design")?"design":"keyword";snapshot.sourceImage="";snapshot.rotationInfo=null;}
+  for(const st of Object.values(snapshot.engineStatuses))if(["pending","searching","continuing"].includes(st.status))st.status="interrupted";
+  await publishLegacyGallery(snapshot);
+  return {taskId,count:snapshot.images.length};
+}
+
+async function batchSearch(engines, items, groupTitle = "批量搜图") {
+ await recoveryStartup;
+  engines=await filterNewSearchEngines(engines);
+  if(engines.some(isCustomReverseEngine))throw Error("自定义识图暂不支持批量文件交接");
+  if (!engines?.length) throw new Error("没有选择搜索网站");
+  if(!Array.isArray(items)||!items.length||items.length>30)throw Error("批量图片必须为1至30张");
+  const queue=items;
+  if(queue.some(item=>!item||typeof item.dataUrl!=="string"||!/^data:image\/(?:png|jpeg|webp|gif|bmp);base64,/i.test(item.dataUrl)||item.dataUrl.length>Math.ceil(5*1024*1024/3)*4+128))throw Error("批量图片上传副本无效或超过5 MiB");
+  const taskId = crypto.randomUUID();
+  const task = { taskId, batchHistoryVersion:1, kind: "image", title: groupTitle, status: "running", current: 0, total: queue.length, engines, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((item, index) => ({ index, fileName: item.fileName || `图片-${index + 1}.png`, sourceImage: item.dataUrl, rotationInfo:safeRotationMetrics(item.rotationInfo), status: "pending", images: [], engineStatuses: {} })) };
+  await saveBatchTask(task);
+  const saved=await JingsouTaskDB.get(taskId);
+  if(!saved||saved.taskId!==taskId||saved.createdAt!==task.createdAt||saved.kind!=="image"||saved.batchHistoryVersion!==1||saved.status!=="running"||saved.total!==task.total||
+     !Array.isArray(saved.results)||saved.results.length!==task.results.length||saved.results.some((row,i)=>row.index!==i||row.fileName!==task.results[i].fileName||row.sourceImage!==task.results[i].sourceImage)||
+     JSON.stringify(saved.engines)!==JSON.stringify(task.engines))throw Error("BATCH_REFERENCE_WRITE_NOT_CONFIRMED");
+  let historyPending=true;
+  try{
+    await saveSearchHistory(taskId,engines,queue[0]?.dataUrl||"","image",{batch:true,itemCount:queue.length,batchCreatedAt:task.createdAt});
+    historyPending=false;
+    const tab=await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
+    if(!Number.isInteger(tab?.id))throw Error("BATCH_GALLERY_OPEN_NOT_CONFIRMED");
+  }catch(error){
+    await mutateBatchTask(taskId,current=>{if(current.createdAt!==task.createdAt||current.status!=="running")return false;current.status="paused";current.pauseReason=historyPending?"批量历史写入未确认，请从任务中心手动恢复":"批量图集未打开，请从任务中心手动恢复";});
+    throw error;
+  }
+  // Opening the task page closes a popup; acknowledge durable creation now.
+  // Processing continues via the existing batch runner/keepalive/recovery.
+  processBatchTask(taskId).catch(console.error);
+  return { taskId, images:queue.length, opened:true, running:true };
+}
+
+async function batchKeywordSearch(engines, keywords, groupTitle = "批量关键词找图") {
+ await recoveryStartup;
+  engines=await filterNewSearchEngines(engines);
+  if (!engines?.length) throw new Error("没有选择搜索网站");
+  const queue = (keywords || []).map((item) => String(item).trim()).filter(Boolean).slice(0, 50);
+  if (!queue.length) throw new Error("没有有效关键词");
+  const taskId = crypto.randomUUID();
+  const task = { taskId, batchHistoryVersion:1, kind: "keyword", title: groupTitle, status: "running", current: 0, total: queue.length, engines, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((keyword, index) => ({ index, fileName: keyword, sourceImage: keyword, status: "pending", images: [], engineStatuses: {} })) };
+  await saveBatchTask(task);
+  const saved=await JingsouTaskDB.get(taskId);
+  if(!saved||saved.taskId!==taskId||saved.createdAt!==task.createdAt||saved.kind!=="keyword"||saved.batchHistoryVersion!==1||saved.status!=="running"||saved.total!==task.total||
+     !Array.isArray(saved.results)||saved.results.length!==task.results.length||saved.results.some((row,i)=>row.index!==i||row.fileName!==task.results[i].fileName||row.sourceImage!==task.results[i].sourceImage)||
+     JSON.stringify(saved.engines)!==JSON.stringify(task.engines))throw Error("BATCH_KEYWORD_WRITE_NOT_CONFIRMED");
+  let historyPending=true;
+  try{
+    await saveSearchHistory(taskId,engines,queue.join("；"),"keyword",{batch:true,itemCount:queue.length,batchCreatedAt:task.createdAt});
+    historyPending=false;
+    const tab=await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
+    if(!Number.isInteger(tab?.id))throw Error("BATCH_GALLERY_OPEN_NOT_CONFIRMED");
+  }catch(error){
+    await mutateBatchTask(taskId,current=>{if(current.createdAt!==task.createdAt||current.status!=="running")return false;current.status="paused";current.pauseReason=historyPending?"批量历史写入未确认，请从任务中心手动恢复":"批量图集未打开，请从任务中心手动恢复";});
+    throw error;
+  }
+  processBatchTask(taskId).catch(console.error);
+  return { taskId, keywords: queue.length, opened:true, running:true };
+}
+
+// Serialize each read/modify/write against controls, without holding the data
+// lock during network access. All batch writers in the worker use this path.
+function withBatchState(taskId,action){
+ const locks=globalThis.navigator?.locks;
+ if(!locks?.request)throw Error("无法确认批量任务状态保护");
+ return locks.request("jingsou:batch-state:"+taskId,action);
+}
+async function mutateBatchTask(taskId,change){
+ return withBatchState(taskId,async()=>{
+  const task=await JingsouTaskDB.get(taskId);if(!task)return null;
+  if(change(task)===false)return task;
+  task.updatedAt=Date.now();await saveBatchTask(task);return task;
+ });
+}
+// Retain partial checkpoint cards across an explicitly resumed input. Match
+// exact engine/URL/source tuples only; preserve independent cards within a run.
+function mergeResumedBatchImages(prior,fresh){
+ const result=[...prior],counts=new Map(),ids=new Set(prior.map(x=>x.resultId).filter(Boolean));
+ const key=x=>JSON.stringify([x.engineId||"",x.url||"",x.originalUrl||"",x.sourcePage||""]);
+ for(const [i,x] of prior.entries()){const k=key(x);if(!counts.has(k))counts.set(k,[]);counts.get(k).push(i);}
+ const consumed=new Map();
+ for(const x of fresh){const k=key(x),indices=counts.get(k)||[],offset=consumed.get(k)||0;if(offset<indices.length){const i=indices[offset];result[i]=JingSouSearchContinuation.joinProvenance(result[i],x);consumed.set(k,offset+1);continue;}
+  let next=x;if(x.resultId&&ids.has(x.resultId))next={...x,resultId:x.resultId+":resume:"+crypto.randomUUID()};
+  if(next.resultId)ids.add(next.resultId);result.push(next);
+ }
+ return result;
+}
+function batchEngineDefinition(engine){return JSON.stringify(engine);}
+function commitBatchPageReceipts(row,allEngines,statuses,{taskId,generation,index,attempt}){
+ const prior=Array.isArray(row.pageCheckpoints)?row.pageCheckpoints:[];
+ const map=new Map(prior.filter(x=>x&&x.taskId===taskId&&x.generation===generation&&x.index===index&&allEngines.some(e=>e.id===x.engineId&&batchEngineDefinition(e)===x.definition)).map(x=>[x.engineId,x]));
+ for(const engine of allEngines){
+  const st=statuses[engine.id];if(!st||!["completedPage","completedPageTab","completedPageDocument","completedPageMode","completedPageUrl"].some(k=>Object.hasOwn(st,k)))continue;
+  if(!Number.isSafeInteger(st.completedPage)||st.completedPage<1||st.completedPage>5||!Number.isInteger(st.completedPageTab)||st.completedPageTab<0||typeof st.completedPageDocument!=="string"||!st.completedPageDocument||st.completedPageDocument.length>180||!["first","next-link","load-more","infinite-scroll"].includes(st.completedPageMode))throw Error("批量分页凭证无效");
+  const previous=map.get(engine.id);
+  const page=st.completedPage,tab=st.completedPageTab,doc=st.completedPageDocument,mode=st.completedPageMode;
+  const url=st.completedPageUrl;
+  if(Object.hasOwn(st,"completedPageUrl")){
+   let parsed;try{parsed=new URL(url);}catch{throw Error("批量分页地址无效");}
+   if(typeof url!=="string"||url.length>8192||!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password)throw Error("批量分页地址无效");
+  }
+  if(previous?.url!==undefined&&!url)throw Error("批量分页地址凭证缺失");
+  if(previous?.attempt===attempt&&previous.url!==undefined){
+   if(page===previous.page||mode!=="next-link"){
+    if(url!==previous.url)throw Error("批量分页地址变化");
+   }else{
+    const a=new URL(previous.url),b=new URL(url);
+    if(previous.nextUrl&&url!==previous.nextUrl||a.origin!==b.origin||a.pathname!==b.pathname||!JingSouSearchContinuation.paginationContext(a,b))throw Error("批量分页搜索身份变化");
+   }
+  }
+  // Within one attempt, dynamic expansion is document-local. Across attempts,
+  // require page one, an observed next link, or a verified replay prefix.
+  if(previous?.attempt!==attempt){
+   const replayed=st.completedPageReplayed===true&&previous?.page===page&&previous.url===url&&previous.mode===mode&&Array.isArray(previous.replayProofs)&&previous.replayProofs.length===page&&JingSouSearchContinuation.validReplayProofs(previous.replayProofs,url)&&JSON.stringify(previous.replayProofs[page-1])===JSON.stringify(st.completedPageReplayProof);
+   if(st.completedPageReplayed===true&&!replayed)throw Error("动态恢复凭证不匹配");
+   if((page!==1||mode!=="first")&&!replayed&&(!previous?.nextUrl||page!==previous.page+1||mode!=="next-link"||url!==previous.nextUrl))throw Error("批量分页凭证缺少起点");
+  }else if(tab!==previous.tabId||page<previous.page||page>previous.page+1||
+    page===previous.page&&(doc!==previous.documentId||mode!==previous.mode)||
+    page>previous.page&&(mode==="first"||(mode==="next-link"?doc===previous.documentId:doc!==previous.documentId)))throw Error("批量分页凭证倒退或身份变化");
+  let nextUrl=previous?.attempt===attempt&&previous.page===page?previous.nextUrl:undefined;
+  if(Object.hasOwn(st,"completedPageNextUrl")){
+   if(!["keyword","design"].includes(engine.category)||!url||typeof st.completedPageNextUrl!=="string"||JingSouSearchContinuation.nextPage(url,[{href:st.completedPageNextUrl,next:true}])!==st.completedPageNextUrl||page>=5)throw Error("批量下一页凭证无效");
+   if(nextUrl&&nextUrl!==st.completedPageNextUrl)throw Error("批量下一页凭证变化");
+   nextUrl=st.completedPageNextUrl;
+  }
+  let proofs=[];
+  if(st.completedPageReplayProof!==undefined){
+   const proof=st.completedPageReplayProof;
+   const prefix=(previous?.attempt===attempt||st.completedPageReplayed===true)&&Array.isArray(previous?.replayProofs)?previous.replayProofs.slice(0,page-1):[];
+   const candidate=[...prefix,proof];
+   const eligible=["keyword","design"].includes(engine.category)||engine.category==="reverse"&&st.uploadResultEvidence?.resultEvidenceConfirmed===true&&st.uploadResultEvidence?.writeAttemptEvidence===true&&st.uploadResultEvidence?.baselineCount===0&&/^[a-f0-9]{64}$/.test(st.uploadSourceDigest||"")&&Boolean(JingSouResultReadiness.uploadResumeIdentity(engine.id,url));
+   if(!eligible||proof?.page!==page||proof.mode!==mode||proof.url!==url||typeof proof.digest!=="string"||!/^[a-f0-9]{64}$/.test(proof.digest))throw Error("动态分页凭证无效");
+   if(candidate.length===page){if(!JingSouSearchContinuation.validReplayProofs(candidate,url))throw Error("动态分页凭证无效");proofs=candidate;}
+   // Mixed explicit-link/dynamic sessions do not have a replayable prefix.
+   if(previous?.attempt===attempt&&previous.page===page&&previous.replayProofs?.length&&JSON.stringify(previous.replayProofs)!==JSON.stringify(proofs))throw Error("动态分页凭证变化");
+  }else if(previous?.attempt===attempt&&previous.page===page&&previous.replayProofs?.length)throw Error("动态分页凭证缺失");
+  map.set(engine.id,{taskId,generation,index,attempt,engineId:engine.id,definition:batchEngineDefinition(engine),tabId:st.completedPageTab,documentId:st.completedPageDocument,page:st.completedPage,mode:st.completedPageMode,...(url!==undefined?{url}:{}),...(nextUrl?{nextUrl}:{}),...(proofs.length?{replayProofs:proofs}:{})});
+ }
+ if(map.size||row.pageCheckpoints!==undefined)row.pageCheckpoints=[...map.values()];
+}
+function readBatchEngineCheckpoint(item,engines){
+ const ids=new Set();for(const e of engines){if(!e||typeof e.id!=="string"||ids.has(e.id))throw Error("引擎身份无效");ids.add(e.id);}
+ if(item.engineCheckpoints===undefined)return new Map();
+ if(!Array.isArray(item.engineCheckpoints)||item.engineCheckpoints.length>engines.length)throw Error("断点无效");
+ const result=new Map();for(const row of item.engineCheckpoints){const engine=engines.find(e=>e.id===row?.id);if(!engine||result.has(row.id)||row.definition!==batchEngineDefinition(engine)||item.engineStatuses?.[row.id]?.status!=="done")throw Error("断点与当前引擎定义不一致");result.set(row.id,row.definition);}return result;
+}
+function batchResumeLinks(item,engines,{taskId,generation,index}){
+ const result=new Map();
+ for(const e of engines){
+  const textEngine=["keyword","design"].includes(e.category);
+  const imageEngine=e.category==="reverse"&&/^data:image\//i.test(String(item.sourceImage||""));
+  if(!textEngine&&!imageEngine)continue;
+  const matches=(Array.isArray(item.pageCheckpoints)?item.pageCheckpoints:[]).filter(r=>r?.engineId===e.id&&r.taskId===taskId&&r.generation===generation&&r.index===index&&r.definition===batchEngineDefinition(e));
+  if(matches.length!==1)continue;
+  const r=matches[0];if(!Number.isInteger(r.page)||r.page<1||r.page>JingSouSearchContinuation.MAX_PAGES)continue;
+  if(imageEngine){
+   const st=item.engineStatuses?.[e.id],evidence=st?.uploadResultEvidence;
+   const identity=JingSouResultReadiness.uploadResumeIdentity(e.id,r.url);
+   if(!r.nextUrl&&identity&&evidence?.resultEvidenceConfirmed===true&&evidence.writeAttemptEvidence===true&&evidence.handoffMayHaveOccurred===true&&evidence.baselineCount===0&&/^[a-f0-9]{64}$/.test(st.uploadSourceDigest||"")&&Array.isArray(r.replayProofs)&&r.replayProofs.length===r.page&&JingSouSearchContinuation.validReplayProofs(r.replayProofs,r.url))result.set(e.id,{kind:"upload-result",page:r.page,url:r.url,proofs:r.replayProofs,identity,evidence,sourceDigest:st.uploadSourceDigest});
+   continue;
+  }
+  if(!r.nextUrl){
+   if((item.engineStatuses?.[e.id]?.dynamicIntent===true||["load-more","infinite-scroll"].includes(r.mode))&&Array.isArray(r.replayProofs)&&r.replayProofs.length===r.page&&JingSouSearchContinuation.validReplayProofs(r.replayProofs,r.url)&&JingSouKeywordRouteGuard.check(e,r.url,item.sourceImage).valid)result.set(e.id,{kind:"dynamic",page:r.page,url:r.url,proofs:r.replayProofs});
+   continue;
+  }
+  if(r.page>=JingSouSearchContinuation.MAX_PAGES||JingSouSearchContinuation.nextPage(r.url,[{href:r.nextUrl,next:true}])!==r.nextUrl)continue;
+  if(!JingSouKeywordRouteGuard.check(e,r.url,item.sourceImage).valid||!JingSouKeywordRouteGuard.check(e,r.nextUrl,item.sourceImage).valid)continue;
+  result.set(e.id,{page:r.page+1,previousUrl:r.url,url:r.nextUrl});
+ }
+ return result;
+}
+// A previous external handoff or dynamic click is not a replayable page URL.
+// Keep its evidence until the user explicitly chooses "重新搜索此图/词".
+function batchRecoveryBlocks(item,engines,links){
+ const blocked=new Map();
+ for(const engine of engines){
+  const st=item.engineStatuses?.[engine.id];
+  const receipts=(Array.isArray(item.pageCheckpoints)?item.pageCheckpoints:[]).filter(r=>r?.engineId===engine.id);
+  if(engine.category==="reverse"&&/^data:image\//i.test(String(item.sourceImage||""))&&
+     links.get(engine.id)?.kind!=="upload-result"&&(st?.uploadIntent===true||st?.uploadResultEvidence?.handoffMayHaveOccurred===true||receipts.length||["searching","partial","failed"].includes(st?.status))){
+   blocked.set(engine.id,"UPLOAD_SESSION_RECOVERY_UNVERIFIED");continue;
+  }
+  if(!links.has(engine.id)&&(st?.dynamicIntent===true||receipts.some(r=>["load-more","infinite-scroll"].includes(r.mode))))blocked.set(engine.id,"DYNAMIC_RECOVERY_UNVERIFIED");
+ }
+ return blocked;
+}
+async function processBatchTask(taskId) {
+ if(activeBatchTasks.has(taskId))return;
+ activeBatchTasks.add(taskId);
+ try{
+  let generation=null;
+  for(;;){
+   const task=await JingsouTaskDB.get(taskId);
+   if(!task||task.status!=="running")return;
+   if(generation===null)generation=task.createdAt;
+   if(task.createdAt!==generation)return;
+   const index=task.results.findIndex(x=>x.status!=="done");
+   if(index<0){await mutateBatchTask(taskId,t=>{if(t.createdAt!==generation||t.status!=="running"||t.results.some(x=>x.status!=="done"))return false;t.status="done";delete t.pauseReason;});return;}
+   const attempt=crypto.randomUUID();
+   try{
+    if(task.results[index].status!=="pending"||task.results[index].attempt)throw Error("未确认的旧尝试，请暂停后人工恢复");
+    // Reserve ownership before admission. A queue rejection must be able to
+    // pause its own input, but must never clear another worker's reservation.
+    const reserved=await mutateBatchTask(taskId,t=>{
+     const row=t.results[index];if(t.createdAt!==task.createdAt||t.status!=="running"||row?.status!=="pending"||row.attempt)return false;
+     row.attempt=attempt;t.current=index+1;delete t.pauseReason;
+    });
+    if(reserved?.createdAt!==task.createdAt||reserved?.status!=="running"||reserved.results[index]?.attempt!==attempt||reserved.results[index]?.status!=="pending")throw Error("TASK_CHANGED");
+    // Admission happens per input item, so a large batch does not monopolize
+    // a slot and cannot bypass already waiting gallery jobs.
+    await admitSearchNetwork("batch:"+taskId,async()=>{
+     const started=await mutateBatchTask(taskId,t=>{
+      const row=t.results[index];if(t.createdAt!==task.createdAt||t.status!=="running"||row?.status!=="pending"||row.attempt!==attempt)return false;
+      row.status="searching";delete t.pauseReason;
+     });
+     if(started?.createdAt!==task.createdAt||started?.status!=="running"||started.results[index]?.attempt!==attempt||started.results[index]?.status!=="searching")throw Error("TASK_CHANGED");
+     const item=started.results[index],allEngines=item.retryEngineSnapshot||started.engines||[],priorImages=item.images||[];
+     const checkpoint=readBatchEngineCheckpoint(item,allEngines),pending=allEngines.filter(e=>!checkpoint.has(e.id));
+     const links=batchResumeLinks(item,pending,{taskId,generation:task.createdAt,index});
+     const blocked=batchRecoveryBlocks(item,pending,links),engines=pending.filter(e=>!blocked.has(e.id));
+     if(engines.length)await assertDispatchSnapshot(engines);
+     const completed=Object.fromEntries([...checkpoint.keys(),...blocked.keys()].map(id=>[id,item.engineStatuses?.[id]||{status:"partial"}]));
+     function commitProgress(row,statuses,images){commitBatchPageReceipts(row,allEngines,statuses,{taskId,generation:task.createdAt,index,attempt});row.engineStatuses={...completed,...structuredClone(statuses)};row.images=mergeResumedBatchImages(priorImages,images);row.engineCheckpoints=allEngines.filter(e=>row.engineStatuses[e.id]?.status==="done").map(e=>({id:e.id,definition:batchEngineDefinition(e)}));}
+     if(item.rotationInfo)void recordBugTraceBatch(engines.map(engine=>({taskId,engineId:engine.id,stage:"ROTATION_PREPARED",status:"searching",metrics:item.rotationInfo})));
+     const result=engines.length?await collectBatchImage(engines,item.sourceImage,async(engineStatuses,images)=>{
+      let committed=false;
+      await mutateBatchTask(taskId,t=>{
+       const row=t.results[index];if(t.createdAt!==task.createdAt||t.status!=="running"||row?.status!=="searching"||row.attempt!==attempt)return false;
+       commitProgress(row,engineStatuses,images);committed=true;
+      });
+      if(!committed)throw Error("TASK_CHANGED");
+     },taskId,async()=>{const t=await JingsouTaskDB.get(taskId);return t?.createdAt===task.createdAt&&t.status==="running"&&t.results[index]?.attempt===attempt;},links):{engineStatuses:{},images:[]};
+     if(blocked.size)throw Error([...blocked].map(([id,reason])=>id+": "+reason).join("；")+"；原结果保留，请明确选择重新搜索此图/词");
+     // A terminal input means every requested engine returned an explicit
+     // terminal result (including partial/failed), not merely a resolved promise.
+     const finalStatuses=result?.engineStatuses;
+     if(!finalStatuses||Object.keys(finalStatuses).length!==engines.length||engines.some(e=>!Object.hasOwn(finalStatuses,e.id)||!["done","partial","failed"].includes(finalStatuses[e.id]?.status)))throw Error("引擎终态不完整；请手动继续");
+     await mutateBatchTask(taskId,t=>{
+      const row=t.results[index];if(t.createdAt!==task.createdAt||row?.attempt!==attempt)return false;
+      delete row.attempt;
+      if(t.status!=="running"){row.status="pending";return;}
+      commitProgress(row,result.engineStatuses,result.images);
+      // Retain terminal partial/failed results without marking them completed checkpoints.
+      Object.assign(row,{status:"done",completedAt:Date.now()});
+     });
+    },{current:async()=>{const latest=await JingsouTaskDB.get(taskId);return latest?.createdAt===task.createdAt&&latest.status==="running"&&latest.results[index]?.status==="pending"&&latest.results[index]?.attempt===attempt;}});
+   }catch(error){
+    await mutateBatchTask(taskId,t=>{
+     if(t.createdAt!==task.createdAt)return false;
+     const row=t.results[index];
+     // A stale worker must never clear or pause a newer attempt that has
+     // already acquired this input. Only the exact attempt owner may mutate it.
+     if(!row||row.attempt!==attempt)return false;
+     delete row.attempt;row.status="pending";
+     if(t.status!=="running")return;
+     t.status="paused";t.pauseReason="执行未确认："+String(error?.message||"未知错误").slice(0,240)+"；已确认结果保留，请手动继续。";
+    });
+    return;
+   }
+  }
+ }finally{activeBatchTasks.delete(taskId);}
+}
+
+const recoveryIndexWorker=crypto.randomUUID();
+async function mirrorBatchTaskIndex(task,{explicitBatchRetry=false}={}){
+ // IndexedDB is authoritative; this compact index is a validated mirror.
+ // Use the queue transition API rather than replacing rows wholesale, so
+ // stale writers cannot silently bypass identity/status invariants.
+ try{
+  const q=JingSouPersistentTaskQueue,now=Date.now();
+  await q.upsert(chrome.storage.local,navigator.locks,q.batchInput(task),recoveryIndexWorker,{now,explicitBatchRetry});
+ }catch(error){
+  // Never roll back an already committed IndexedDB task because its advisory
+  // index/alarm mirror failed. Surface the degraded mirror for reconciliation.
+  console.warn('批量检查点已保存；持久化队列索引未确认',error);
+ }
+}
+async function removeBatchIndex(taskId){try{await JingSouPersistentTaskQueue.remove(chrome.storage.local,navigator.locks,'batch:'+taskId);}catch(error){console.warn('批量索引清理未确认',error);}}
+async function updateBatchSearchHistory(taskId) {
+ return mutateSearchHistory(async()=>{
+  const task=await JingsouTaskDB.get(taskId);
+  if(!task||task.taskId!==taskId||!Array.isArray(task.results))return false;
+  const {searchHistory}=await chrome.storage.local.get("searchHistory");
+  const current=Array.isArray(searchHistory)?searchHistory:[];
+  const matches=current.filter(row=>row?.id===taskId&&row.taskId===taskId&&row.batch===true);
+  if(matches.length!==1)return false;
+  const record=matches[0];
+  // New tasks cannot project into an older generation's history.
+  // Legacy records without bindings retain their existing ID-only behavior.
+  if((task.batchHistoryVersion===1||Object.hasOwn(record,'batchCreatedAt'))&&(!Number.isSafeInteger(task.createdAt)||task.createdAt<1||record.batchCreatedAt!==task.createdAt))return false;
+  const count=task.results.reduce((sum,item)=>sum+(Array.isArray(item.images)?item.images.length:0),0);
+  let status;
+  if(task.status==="running")status="started";
+  else if(["paused","cancelled"].includes(task.status))status="interrupted";
+  else if(task.status==="failed")status="failed";
+  else if(task.status==="done")status=task.results.some(item=>item.status!=="done"||Object.values(item.engineStatuses||{}).some(row=>row.status!=="done"))?"partial":"completed";
+  else return false;
+  const updated={...record,status,count};
+  if(status==="started")delete updated.completedAt;
+  const next=current.map(row=>row===record?updated:row);
+  if(JSON.stringify(next)===JSON.stringify(current))return true;
+  await chrome.storage.local.set({searchHistory:next});
+  const read=await chrome.storage.local.get("searchHistory");
+  const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
+  if(!Array.isArray(read.searchHistory)||canonical(read.searchHistory)!==canonical(next))throw Error("BATCH_HISTORY_READBACK_FAILED");
+  return true;
+ });
+}
+async function saveBatchTask(task,options) {
+ await JingsouTaskDB.put(task);
+ await mirrorBatchTaskIndex(task,options);
+ try{await updateBatchSearchHistory(task.taskId);}catch(error){console.warn("批量任务已保存，历史状态回写未确认",error);}
+ // The notification is not the authoritative checkpoint. Never replay a
+ // committed item just because sending a refresh signal failed.
+ try{await chrome.storage.local.set({batchTaskSignal:{taskId:task.taskId,status:task.status,updatedAt:task.updatedAt}});}catch(error){console.warn("批量任务已保存，刷新通知失败",error);}
+}
+
+async function controlBatchTask(message) {
+ await recoveryStartup;
+ const taskId=message.taskId;
+ const result=await withBatchState(taskId,async()=>{
+  const task=await JingsouTaskDB.get(taskId);
+  if(!task&&message.type!=="clearBatch")throw Error("任务不存在");
+  if(task&&message.createdAt!==undefined&&message.createdAt!==task.createdAt)throw Error("批量任务已变化，请重新打开任务页");
+  if(message.type==="clearBatch"){
+   if(activeBatchTasks.has(taskId)||task&&["running","paused"].includes(task.status))throw Error("任务仍在运行或收尾，请先取消并等待结束");
+   await JingsouTaskDB.delete(taskId);await removeBatchIndex(taskId);return {};
+  }
+  if(message.type==="pauseBatch"&&task.status==="running"){task.status="paused";task.pauseReason="已暂停；未确认输入需要重新搜索。";}
+  if(message.type==="cancelBatch"&&["running","paused"].includes(task.status))task.status="cancelled";
+  const explicitBatchRetry=message.type==="retryBatchItem"&&task.status==="cancelled";
+  if(["resumeBatch","retryBatchItem"].includes(message.type)){
+   if(activeBatchTasks.has(taskId))throw Error("当前输入仍在收尾，请等待后继续");
+   if(message.type==="resumeBatch"&&task.status!=="paused")throw Error("仅暂停任务可以继续");
+   if(message.type==="retryBatchItem"){
+    if(task.status==="running")throw Error("请先暂停批量任务");
+    const item=task.results[message.index];if(!item)throw Error("图片任务不存在");
+    // A cancelled task may contain a reservation from a worker killed before cleanup.
+    // No local worker remains; retain every other input's evidence for safe recovery.
+    if(explicitBatchRetry)for(const row of task.results)if(row.status==="searching"||row.status==="pending"&&row.attempt){row.status="pending";delete row.attempt;}
+    item.retryEngineSnapshot=await filterNewSearchEngines(task.engines||[]);item.status="pending";item.images=[];item.engineStatuses={};delete item.engineCheckpoints;delete item.pageCheckpoints;delete item.attempt;
+   }
+   task.status="running";delete task.pauseReason;
+  }
+  task.updatedAt=Date.now();await saveBatchTask(task,{explicitBatchRetry});return {status:task.status};
+ });
+ if(result.status==="running")processBatchTask(taskId).catch(console.error);
+ return result;
+}
+
+async function resumePendingBatchTasks() {
+ // After a browser restart, an unconfirmed item may have already uploaded
+ // externally. Keep its last checkpoint; never automatically resend it.
+ const tasks=await JingsouTaskDB.list(),recoveryFailures=[];
+ for(const task of tasks.filter(x=>x.status==="running"||x.status==="paused"&&x.results.some(i=>i.attempt||i.status==="searching")))try{await mutateBatchTask(task.taskId,t=>{
+  if(!["running","paused"].includes(t.status)||activeBatchTasks.has(t.taskId))return false;
+  for(const item of t.results)if(item.status==="searching"||item.status==="pending"&&item.attempt){item.status="pending";delete item.attempt;}
+  if(t.status==="running"||!t.pauseReason)t.pauseReason="浏览器重启导致任务中断；已确认输入保留，请手动继续未确认输入。";
+  t.status="paused";
+ });}catch(error){console.warn("批量任务中断恢复未确认",task.taskId,error);recoveryFailures.push(error);}
+ // Retry local history projection even for completed tasks whose last write
+ // failed. This reads saved task state and never resumes external work.
+ for(const task of tasks){
+  try{await updateBatchSearchHistory(task.taskId);}
+  catch(error){console.warn("批量历史恢复未确认",task.taskId,error);}
+ }
+ // Finish independent local reconciliation, but keep new network admission closed.
+ if(recoveryFailures.length)throw new AggregateError(recoveryFailures,"BATCH_STARTUP_RECOVERY_NOT_CONFIRMED");
+}
+
+async function cleanupExpiredBatchTasks(days = 30) {
+  const cutoff = Date.now() - Math.max(1, days) * 86400000;
+  const tasks = await JingsouTaskDB.list();
+  for (const task of tasks) if (["done", "cancelled"].includes(task.status) && (task.updatedAt || task.createdAt || 0) < cutoff) await withBatchState(task.taskId,async()=>{const latest=await JingsouTaskDB.get(task.taskId);if(latest&&!activeBatchTasks.has(task.taskId)&&["done","cancelled"].includes(latest.status)&&(latest.updatedAt||latest.createdAt||0)<cutoff){await JingsouTaskDB.delete(task.taskId);await removeBatchIndex(task.taskId);}});
+}
+
+async function collectBatchImage(engines, value, onProgress, taskId = "",current=null,resumeLinks=new Map()) {
+  const collected = new Map();
+  // Initialize all recovery markers before any sibling worker publishes.
+  const statuses = Object.fromEntries(engines.map(engine=>{
+   const plan=resumeLinks.get(engine.id);
+   return [engine.id,{name:engine.name,status:"pending",count:0,...(plan?.kind==="upload-result"?{uploadIntent:true,uploadResultEvidence:plan.evidence,uploadSourceDigest:plan.sourceDigest}:{}),...(["upload-result","dynamic"].includes(plan?.kind)?{dynamicIntent:true}:{})}];
+  }));
+  const ownerCurrent=current|| (async()=>Boolean(taskId)&&(await JingsouTaskDB.get(taskId))?.status==="running");
+  let fatalError=null;
+  const isCurrent=async()=>!fatalError&&await ownerCurrent()&&!fatalError;
+  // Persist immutable snapshots in order. A checkpoint write failure is a
+  // task-level fault, not an engine/provider failure. Never turn it into a
+  // terminal success or retry the same uncertain write during cleanup.
+  let progressTail=Promise.resolve();
+  function persistProgress(){
+    let state,images;
+    try{state=structuredClone(statuses);images=structuredClone([...collected.values()]);}
+    catch(error){fatalError ||= error||Error("批量检查点快照失败");return Promise.reject(fatalError);}
+    const job=progressTail.then(async()=>{if(fatalError)throw fatalError;await onProgress(state,images);}).catch(error=>{fatalError ||= error||Error("批量检查点写入失败");throw fatalError;});
+    progressTail=job.catch(()=>{});return job;
+  }
+  const worker = async (engine) => {
+    if(!await isCurrent())return;
+    const registered=engine;
+    // Revalidate the original registry definition, not its local-upload
+    // adaptation. A queued sibling may have waited while settings changed.
+    const engineCurrent=async()=>{
+      if(!await isCurrent())return false;
+      try{await assertDispatchSnapshot([registered]);}catch(error){fatalError ||= error;throw fatalError;}
+      return isCurrent();
+    };
+    const assertEngineCurrent=async()=>{if(!await engineCurrent())throw fatalError||Error("TASK_CHANGED");};
+    await assertEngineCurrent();
+    let tab;
+    let isolated = false;
+    engine = asLocalUploadEngine(engine, value);
+    const local = engine.category === "reverse" && String(value).startsWith("data:image/");
+     const startedAt = Date.now();
+    statuses[engine.id] = { ...statuses[engine.id], status: "searching" };
+    await persistProgress();
+    await assertEngineCurrent();
+    const resume=resumeLinks.get(engine.id)||null;
+    const uploadReplay=resume?.kind==="upload-result",replaying=uploadReplay||resume?.kind==="dynamic";
+    try {
+      if(local){const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(value)));const sourceDigest=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("");if(uploadReplay&&sourceDigest!==resume.sourceDigest)throw Error("UPLOAD_RECOVERY_SOURCE_CHANGED");statuses[engine.id].uploadSourceDigest=sourceDigest;}
+       const webCheck=JingSouEngineCapabilities.preflight(engine,value);
+      if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
+      const created = await createCollectorTab(resume?.url||buildEngineUrl(engine, value), taskId, "镜搜批量搜索");
+      tab = created.tab;
+      traceCollectorTab(tab.id,taskId,engine.id);
+      isolated = created.isolated;
+      if (!tab?.id) throw new Error("无法创建后台搜索页面");
+      await waitForTabReady(tab.id, 25000);await assertEngineCurrent();
+      if(resume){if((await requireCollectorTab(tab.id)).url!==resume.url||(uploadReplay?JingSouResultReadiness.uploadResumeIdentity(engine.id,resume.url)!==resume.identity:!JingSouKeywordRouteGuard.check(engine,resume.url,value).valid))throw Error("RESUME_CONTEXT_CHANGED");}
+      else if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
+      let uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
+      await assertEngineCurrent();
+      let uploadSession=null,uploadHandoff;
+      if(local&&!uploadReplay){
+        // Commit uncertainty before the first external write, not after handoff.
+        statuses[engine.id]={...statuses[engine.id],uploadIntent:true};await persistProgress();await assertEngineCurrent();
+        uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
+        async (actualEntry,documentId,directSelector)=>{if(uploadStartUrl!==actualEntry)void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]);uploadStartUrl=actualEntry;uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,engineCurrent);
+          return uploadSearchImage(tab.id,engine,value,taskId,engineCurrent,false,actualEntry,documentId,directSelector);},engineCurrent);}
+      uploadSession?.observe(uploadHandoff);await assertEngineCurrent();
+      // Never invoke upload/reupload readiness for a resumed result session.
+      const checked=uploadReplay?{session:null,readiness:await waitForRecognizedResultRoute(tab.id,engine,JingSouResultReadiness.waitMs(engine.id),null,JingSouProviderReadiness.makeBudget({softMs:JingSouResultReadiness.waitMs(engine.id),isCurrent:engineCurrent}))}:await readinessWithYandexTrRetry(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent:engineCurrent});
+      uploadSession=checked.session;const readiness=checked.readiness;await assertEngineCurrent();
+      let added=0,parsed=0;
+      if(!replaying&&readiness.first?.images?.length){
+        if(uploadSession)await uploadSession.assertPublish();
+        await assertEngineCurrent();
+        for(const image of readiness.first.images)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
+        parsed+=readiness.first.images.length;
+        statuses[engine.id]={...statuses[engine.id],count:added,parsed};await persistProgress();
+      }
+      const api=createSearchPageAPI(async()=>{await assertEngineCurrent();return true;});
+      if(uploadReplay){
+        const getUrl=api.currentUrl,collect=api.collect;
+        api.currentUrl=async(...args)=>{const url=await getUrl(...args);if(JingSouResultReadiness.uploadResumeIdentity(engine.id,url)!==resume.identity)throw Error("RESULT_CONTEXT_CHANGED");return url;};
+        const valid=images=>(Array.isArray(images)?images:[]).filter(image=>JingSouResultConfirmation.validImage(image)&&(!image.engineId||image.engineId===engine.id));
+        api.collect=async(t,e,c)=>valid(await collect(t,e,{...c,onIntermediate:async batch=>c.onIntermediate?.(valid(batch))}));
+      }
+      const uploadProofEligible=uploadReplay||Boolean(uploadSession&&uploadSession.snapshot()?.baselineCount===0&&JingSouResultReadiness.uploadResumeIdentity(engine.id,await api.currentUrl(tab.id)));
+      const outcome=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(api,uploadSession),{
+        maxPages:5,resume:replaying?null:resume,replay:replaying?resume:null,allowReverseReplay:uploadReplay,captureReplayProof:uploadProofEligible||["keyword","design"].includes(engine.category),onDynamic:async()=>{
+          await assertEngineCurrent();statuses[engine.id]={...statuses[engine.id],dynamicIntent:true};await persistProgress();
+        },onNext:async info=>{
+          if(!["keyword","design"].includes(engine.category))return;
+          await assertEngineCurrent();
+          const st=statuses[engine.id];
+          if(st.completedPage!==info.page||st.completedPageUrl!==info.url||st.completedPageDocument!==info.documentId)throw Error("RESUME_CHECKPOINT_INVALID");
+          if(!JingSouKeywordRouteGuard.check(engine,info.nextUrl,value).valid)return;
+          statuses[engine.id]={...st,completedPageNextUrl:info.nextUrl};await persistProgress();
+        },onPage:async info=>{
+          await assertEngineCurrent();
+          if(uploadSession)await uploadSession.assertPublish();
+          parsed+=info.parsed;
+          for(const image of info.newImages)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
+          if(info.updatedImages?.length)applyContinuationProvenance(collected,info.updatedImages,engine.id);
+          if(info.intermediate===false){delete statuses[engine.id].completedPageNextUrl;delete statuses[engine.id].completedPageReplayProof;delete statuses[engine.id].completedPageReplayed;}
+          const uploadEvidence=uploadSession?.snapshot()||(uploadReplay?resume.evidence:null);
+          if(uploadEvidence)statuses[engine.id].uploadResultEvidence=uploadEvidence;
+          if(info.replayProof&&(!local||uploadEvidence?.writeAttemptEvidence===true&&uploadEvidence?.resultEvidenceConfirmed===true&&uploadEvidence?.baselineCount===0&&JingSouResultReadiness.uploadResumeIdentity(engine.id,info.pageUrl)))statuses[engine.id].completedPageReplayProof=info.replayProof;
+          if(info.replayed)statuses[engine.id].completedPageReplayed=true;
+          statuses[engine.id]={...statuses[engine.id],status:"searching",
+            page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed,...(info.intermediate===false?{completedPage:info.page,completedPageMode:info.mode,completedPageDocument:info.documentId,completedPageTab:tab.id,...(info.pageUrl!==undefined?{completedPageUrl:info.pageUrl}:{})}:{})};
+          await persistProgress();
+        }
+      });
+      // The continuation layer may convert a rejected intermediate callback
+      // into a partial outcome. The persistence fault still owns the task.
+      if(fatalError)throw fatalError;
+      await assertEngineCurrent();
+      if(resume&&!outcome.pages?.some(p=>p.page===resume.page&&!p.partial))throw Error("RESUME_PAGE_NOT_CONFIRMED");
+      statuses[engine.id]={...statuses[engine.id],status:JingSouSearchContinuation.isPartialStop(outcome.stoppedReason)?"partial":"done",
+        count:added,page:outcome.visitedPages,paginationStop:outcome.stoppedReason,uploadResultEvidence:uploadSession?.snapshot()||(uploadReplay?resume.evidence:undefined)};
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:tab?.id,engineName:engine.name,
+        stage:"batch-search",
+        status:added>0?(statuses[engine.id].status==="partial"?"partial":"success"):"no-results",
+        durationMs:Date.now()-startedAt,count:added,
+        diagnosis:added?"OK":parsed?"DEDUP_ALL":"RESULT_PARSE_EMPTY",
+        metrics:{parsed,merged:added,totalPages:outcome.visitedPages},
+        healthStatus:JingSouSearchContinuation.isPartialStop(outcome.stoppedReason)?(added>0?"partial":"failed"):added>0?"success":"no-results",
+        healthDiagnosis:outcome.stoppedReason});
+    } catch (error) {
+      if(fatalError)throw fatalError;
+      if(resume){fatalError=error||Error("RESUME_PAGE_NOT_CONFIRMED");throw fatalError;}
+      statuses[engine.id] = { ...statuses[engine.id], status: "failed", error: error.message || "采集失败" };
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:tab?.id, engineName: engine.name, stage: "batch-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
+    } finally {
+      // Batch pages stay in the collapsed task group; close the group to clear.
+      await releaseCollectorTab(isolated);
+       if(!fatalError)await persistProgress();
+    }
+  };
+  // A failed checkpoint must not release the global slot while sibling
+  // collectors are still running. Stop dispatching and drain in-flight work.
+  await runConcurrent(engines, 3, async engine=>{if(fatalError)return;try{await worker(engine);}catch(error){fatalError ||= error||Error("批量采集执行失败");}});
+  if(fatalError)throw fatalError;
+  return { images: [...collected.values()], engineStatuses: statuses };
+}
+
+function waitForTabReady(tabId, timeoutMs) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ready=false) => {
+      if(settled)return;
+      settled=true;chrome.tabs.onUpdated.removeListener(listener);
+      clearTimeout(timer);resolve(ready);
+    };
+    const listener = (id,info) => {
+      if(id===tabId&&info.status==="complete")finish(true);
+    };
+    const timer=setTimeout(()=>finish(false),timeoutMs);
+    chrome.tabs.onUpdated.addListener(listener);
+    chrome.tabs.get(tabId).then(tab=>{
+      if(tab.status==="complete")finish(true);
+    }).catch(()=>finish(false));
+  });
+}
+
+// Shared strict injection for page reads and dynamic controls. Unbound legacy
+// callers retain their original behaviour; a supplied document never falls back.
+async function executePageScript(tabId,{expectedUrl,documentId}={},spec){
+ if(!expectedUrl&&!documentId)return chrome.scripting.executeScript(spec);
+ if(!expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
+ return [await ResourceCollector.executeBound(chrome,tabId,expectedUrl,spec.func,spec.args||[],{documentId})];
+}
+async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl=null,documentId=null}={}) {
+  const rule = (globalThis.JingSouResolveResultRule ? globalThis.JingSouResolveResultRule(engine.id) : (typeof engine.id === "string" && Object.hasOwn(globalThis.JingSouResultRules || {},engine.id) ? globalThis.JingSouResultRules[engine.id] : null)) || {};
+  // Explicit legacy reads must not rebind to another document on navigation.
+  const run=expectedUrl?async(_tab,operation)=>operation():executeReadAfterNavigation;
+  const execute=spec=>executePageScript(tabId,{expectedUrl,documentId},spec);
+  const [{ result }] = await run(tabId,()=>execute({ target: { tabId }, args: [engine.id, engine.name, rule, primeScroll], func: async (engineId, engineName, rule, shouldPrimeScroll) => {
+    const sourceScopedDesign=["znzmo-visual","jjkjnet-visual","sogou-visual"].includes(engineId);
+    // No guessed priming scroll for providers whose pagination contract is unknown.
+    if(shouldPrimeScroll&&!sourceScopedDesign)for (let round = 0; round < 4; round++) { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }); await new Promise((resolve) => setTimeout(resolve, 450)); }
+    const found = new Map();
+    // A structured Bing keyword card already supplied this DOM image. Avoid
+    // re-emitting its weaker preview as a second result; other nodes stay eligible.
+    const parsedBingKeywordNodes = new WeakSet();
+    const bingKeyword = /^bing-images(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId);
+    const absolute = (value) => { if (!value) return ""; try { return new URL(value, location.href).href; } catch { return ""; } };
+    const valid = (url) => {
+      if(!url||/\.(?:svg)(?:$|[?#])/i.test(url))return false;
+      if(/^data:image\//i.test(url))return true;
+      try{const u=new URL(url);return ["http:","https:"].includes(u.protocol)&&!u.username&&!u.password;}catch{return false;}
+    };
+    // Keep every query field and its encoding/order: a CDN may use source/ref
+    // (or even a tracking-looking field) as part of the image identity/signature.
+    // Match the continuation identity contract; only strip the fragment.
+    const canonical = (value) => { try { const url = new URL(value); url.hash = ""; return url.href; } catch { return value || ""; } };
+    // URL provenance is tracked separately from display dimensions. A preview
+    // URL cannot be called a confirmed original merely because it was the
+    // only available candidate.
+    const imageUrl = (value) => {
+      if (typeof value !== "string" || !value.trim()) return "";
+      const resolved=absolute(value);
+      return valid(resolved) ? resolved : "";
+    };
+    // Responsive/lazy image variants are candidates, not proof of original quality.
+    // Pick the largest advertised srcset entry, then verify its actual pixels later.
+    const bestSrcsetUrl = (img) => responsiveImageUrls(img)[0] || "";
+    // srcset is NOT a comma-separated CSV. A URL may contain commas inside
+    // query strings or filenames (e.g. CDN crop/transform parameters). Scan
+    // URL tokens until whitespace, then read optional size descriptors.
+    const parseSrcsetEntries = (raw) => {
+      const text=String(raw||"").slice(0,36000),entries=[];
+      let pos=0,order=0;
+      while(pos<text.length&&entries.length<80){
+        while(pos<text.length&&/[\s,]/.test(text[pos]))pos++;
+        if(pos>=text.length)break;
+        const start=pos;
+        while(pos<text.length&&!/\s/.test(text[pos]))pos++;
+        let token=text.slice(start,pos);
+        const endedWithComma=/,+$/.test(token);
+        if(endedWithComma)token=token.replace(/,+$/,"");
+        let descriptor="";
+        if(!endedWithComma){
+          while(pos<text.length&&/\s/.test(text[pos]))pos++;
+          const dStart=pos;
+          while(pos<text.length&&text[pos]!==",")pos++;
+          descriptor=text.slice(dStart,pos).trim();
+          if(pos<text.length)pos++;
+        }
+        if(!token||/^data:/i.test(token))continue;
+        const parsed=/^(\d+(?:\.\d+)?)(w|x)$/i.exec(descriptor);
+        const n=parsed?Number(parsed[1]):0;
+        if(parsed&&(n<=0||!Number.isFinite(n)))continue;
+        const weight=parsed?(parsed[2].toLowerCase()==="w"?n:n*1000):0;
+        entries.push({value:token,weight,order:order++});
+      }
+      return entries;
+    };
+    const responsiveImageUrls = (img) => {
+      if(!img)return [];
+      const sets=[img.getAttribute?.("data-srcset"),img.getAttribute?.("srcset")];
+      const picture=img.closest?.("picture");
+      for(const source of picture?.querySelectorAll?.("source[srcset],source[data-srcset]")||[])
+        sets.push(source.getAttribute("data-srcset")||source.getAttribute("srcset"));
+      const ranked=[];
+      for(const set of sets)for(const entry of parseSrcsetEntries(set)){
+        const url=imageUrl(entry.value);
+        if(url)ranked.push({url,weight:entry.weight,index:ranked.length});
+      }
+      ranked.sort((a,b)=>b.weight-a.weight||b.index-a.index);
+      // Spec width/x descriptors are promises by the site, not measured
+      // source pixels. Keep candidates, then verify the real bytes in gallery.
+      return [...new Set(ranked.map(x=>x.url))].slice(0,8);
+    };
+    const bestImageCandidate = (img, ...preferred) => {
+      const preview = imageUrl(img?.currentSrc || img?.getAttribute?.("src") ||
+        img?.getAttribute?.("data-src") || img?.getAttribute?.("data-lazy-src") || "");
+      const values = [...preferred,img?.getAttribute?.("data-original"),
+        img?.getAttribute?.("data-full"),img?.getAttribute?.("data-original-src"),
+        bestSrcsetUrl(img)];
+      const urls = values.map(imageUrl).filter(Boolean);
+      return urls.find(url=>url!==preview) || preview || urls[0] || "";
+    };
+    const publisherUrl = (value) => {
+      const resolved=absolute(value);
+      if(!/^https?:\/\//i.test(resolved)) return "";
+      try {
+        const u=new URL(resolved);if(u.username||u.password)return "";
+        const host=u.hostname.toLowerCase();
+        if (/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org)$/.test(host)) return "";
+      }catch{return "";}
+      return resolved;
+    };
+    const publisherPageUrl = (value) => {
+      const resolved=publisherUrl(value);if(!resolved)return "";
+      try{return /\.(?:avif|bmp|gif|jpe?g|png|svg|tiff?|webp)(?:$|[?#])/i.test(new URL(resolved).pathname)?"":resolved;}catch{return "";}
+    };
+    const unwrapImageLink = (value) => {
+      if (typeof value !== "string" || !value) return "";
+      let current=absolute(value);
+      for(let depth=0;depth<3;depth++){
+        let nested="";
+        try{
+          const url=new URL(current);
+          if(url.username||url.password)return "";
+          for(const key of ["imgurl","mediaurl","murl","image_url","img_url","originalUrl","origUrl","url"]){
+            const candidate=url.searchParams.get(key);
+            if(candidate && /^(?:https?:\/\/|\/\/)/i.test(candidate)) {nested=absolute(candidate);break;}
+          }
+        }catch{break;}
+        if(!nested || nested===current)break;
+        current=nested;
+      }
+      return imageUrl(current);
+    };
+    const add = (preview, original, sourcePage, title = "", width = 0, height = 0, sourceText = "", imgNode = null) => {
+      const rawPreview=imageUrl(preview);
+      const explicitOriginal=unwrapImageLink(original);
+      const shown=rawPreview||explicitOriginal;
+      if(!shown)return;
+      if(bingKeyword&&rule.parser==="bing"&&imgNode)parsedBingKeywordNodes.add(imgNode);
+      const confirmedDistinct=Boolean(explicitOriginal && explicitOriginal!==shown);
+      const effectiveOriginal=explicitOriginal||shown;
+      const source=publisherUrl(sourcePage);
+      const key=canonical(effectiveOriginal||shown);
+      const candidate={
+        url:shown, originalUrl:effectiveOriginal,
+        originalCandidateUrl:confirmedDistinct?explicitOriginal:"",
+        originalLinkStatus:confirmedDistinct?"candidate":"preview-only",
+        // Responsive alternatives remain unverified URLs; never copy advertised
+        // srcset dimensions into originalWidth/originalHeight.
+        originalCandidateUrls:[...new Set([explicitOriginal,...responsiveImageUrls(imgNode)]
+          .map(unwrapImageLink).filter(url=>url&&url!==shown))].slice(0,8),
+        originalSource:engineName+" 搜索结果",
+        sourcePage:source,sourceEngine:engineName,engineId,
+        alt:title,sourceText:String(sourceText||"").replace(/\s+/g," ").slice(0,600),width:Number(width)||0,height:Number(height)||0
+      };
+      const existing=found.get(key);
+      if(!existing){found.set(key,candidate);return;}
+      const chosen=candidate.width*candidate.height>existing.width*existing.height?candidate:existing;
+      const bestOriginal=[existing,candidate].find(item=>item.originalLinkStatus==="candidate");
+      found.set(key,{
+        ...chosen,
+        originalUrl:bestOriginal?.originalUrl||chosen.originalUrl,
+        originalCandidateUrl:bestOriginal?.originalCandidateUrl||chosen.originalCandidateUrl,
+        originalLinkStatus:bestOriginal?.originalLinkStatus||chosen.originalLinkStatus,
+        originalCandidateUrls:[...new Set([...(existing.originalCandidateUrls||[]),
+          ...(candidate.originalCandidateUrls||[])])].slice(0,8),
+        sourcePage:chosen.sourcePage||existing.sourcePage||candidate.sourcePage,
+        sourcePages:[...new Set([existing.sourcePage,candidate.sourcePage,...(existing.sourcePages||[]),...(candidate.sourcePages||[])].filter(Boolean))],
+        sourceText:[...new Set([existing.sourceText,candidate.sourceText].filter(Boolean))].join(" ").slice(0,1200)
+      });
+    };
+    // HOST-002-B: observed Turkish CBIR cards store the result image in
+    // img_url; url is the uploaded reference, never a collected result.
+    if(engineId==="yandex-tr"&&["yandex.com.tr","www.yandex.com.tr"].includes(location.hostname)&&location.pathname==="/gorsel/search"){
+      const page=new URL(location.href),params=page.searchParams;
+      const reference=canonical(imageUrl(params.get("url"))),cbir=params.get("cbir_id")||"";
+      if(params.get("rpt")==="imageview"&&!cbir&&!reference){
+        if(shouldPrimeScroll)window.scrollTo({top:0,behavior:"instant"});
+        return [];
+      }
+      const cards=[...document.querySelectorAll("a.CbirSimilarList-ThumbImage[href]")];
+      const sites=[...document.querySelectorAll(".CbirSites-ItemTitle a[href]")];
+      if(cards.length||sites.length){
+        const validResult=raw=>{
+          const u=imageUrl(raw);
+          if(!u||!/^https?:\/\//i.test(u)||canonical(u)===reference)return "";
+          try{const parsed=new URL(u);if(parsed.origin===page.origin&&parsed.pathname==="/gorsel/search")return "";return u;}catch{return "";}
+        };
+        const validContext=page.protocol==="https:"&&!page.username&&!page.password&&!page.port&&params.getAll("rpt").length===1&&params.get("rpt")==="imageview"&&params.getAll("cbir_id").length===1&&cbir&&params.getAll("url").length===1&&reference;
+        if(validContext){
+          for(const card of cards.slice(0,1000)){
+            try{
+              const link=new URL(card.getAttribute("href"),page.href),q=link.searchParams;
+              if(link.origin!==page.origin||link.pathname!==page.pathname||link.username||link.password||
+                q.getAll("cbir_id").length!==1||q.get("cbir_id")!==cbir||
+                q.getAll("url").length!==1||canonical(imageUrl(q.get("url")))!==reference||
+                q.getAll("img_url").length!==1||q.getAll("rpt").length!==1||q.get("rpt")!=="imageview"||
+                q.getAll("cbir_page").length!==1||q.get("cbir_page")!=="similar")continue;
+              const original=validResult(q.get("img_url"));if(!original)continue;
+              const thumb=card.querySelector(".Thumb-Image");
+              const css=thumb?getComputedStyle(thumb).backgroundImage:"";
+              const preview=validResult(css.match(/url\(["']?([^"')]+)["']?\)/i)?.[1]||"");
+              add(preview||original,original,"",thumb?.getAttribute("aria-label")||"",0,0);
+            }catch{}
+          }
+          // Do not associate a title with an adjacent image by DOM order.
+          // Explicit same-item container required; the real container still
+          // needs host verification.
+          for(const title of sites.slice(0,300)){
+            const item=title.closest(".CbirSites-Item");if(!item||item.querySelectorAll(".CbirSites-ItemTitle a[href]").length!==1)continue;
+            const links=[...item.querySelectorAll("a.Thumb[href]")].filter(a=>a.querySelector("img.Thumb-Image")&&a.querySelector(".Thumb-Mark"));
+            if(links.length!==1)continue;
+            const link=links[0],img=link.querySelector("img.Thumb-Image"),original=validResult(link.getAttribute("href"));
+            const preview=validResult(img.currentSrc||img.getAttribute("src"));if(!original||!preview)continue;
+            const source=publisherPageUrl(title.href);
+            if(!source||canonical(source)===canonical(original)||canonical(source)===canonical(preview))continue;
+            add(preview,original,source,img.alt||title.textContent||"",img.naturalWidth||0,img.naturalHeight||0,link.querySelector(".Thumb-Mark")?.textContent||"",img);
+          }
+        }
+        if(shouldPrimeScroll)window.scrollTo({top:0,behavior:"instant"});
+        return [...found.values()];
+      }
+    }
+    // Pinterest Lens: capture only real Pin-linked result cards. The upload
+    // preview and generic site thumbnails cannot be counted as reverse results.
+    const pinKeywordRoute=rule.parser==="pinterest-keyword"&&/^\/(?:[a-z]{2}\/)?search\/pins(?:\/|$)/i.test(location.pathname)&&Boolean(new URLSearchParams(location.search).get("q"));
+    if((rule.parser==="pinterest"||rule.parser==="pinterest-keyword") && /^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/.test(location.hostname) &&
+      (pinKeywordRoute||rule.parser==="pinterest"&&(/^\/(?:[a-z]{2}\/)?(?:lens-search|visual-search|lens)(?:\/|$)/i.test(location.pathname)||
+        /^\/(?:[a-z]{2}\/)?search\/pins(?:\/|$)/i.test(location.pathname)&&
+        /[?&](?:lens|image_id|visual_search)=/i.test(location.search)))){
+      for(const card of document.querySelectorAll(rule.itemSelector)){
+        const link=card.matches("a[href*='/pin/']")?card:
+          card.querySelector("a[href*='/pin/']")||card.closest("a[href*='/pin/']");
+        if(!link)continue;
+        let pinUrl;try{pinUrl=new URL(link.href,location.href);}catch{continue;}
+        if(!/(^|\.)pinterest\.com$/i.test(pinUrl.hostname)||!/^\/pin\/\d+(?:\/|$)/.test(pinUrl.pathname))continue;
+        const img=link.querySelector("img")||card.querySelector("img");
+        if(!img)continue;
+        const preview=img.currentSrc||img.getAttribute("src")||img.getAttribute("data-src")||"";
+        const original=bestImageCandidate(img,img.getAttribute("data-original"),img.getAttribute("data-src"))||preview;
+        const w=img.naturalWidth||img.width||0,h=img.naturalHeight||img.height||0;
+        if(w&&h&&(w<90||h<80))continue;
+        add(preview||original,original,pinUrl.href,img.alt||img.title||"",w,h,"",img);
+      }
+    }
+    // Reuse original ImgScope's strong idea (public result metadata) without
+    // relying on its old private Bing endpoint. A "related search" thumbnail
+    // is not an independently sourced visually similar photograph.
+    if(rule.parser==="bing")for(const link of [...document.querySelectorAll(rule.itemSelector)].slice(0,450)){
+      try{
+        const raw=link.getAttribute("m")||link.getAttribute("data-m")||"";
+        if(!raw||raw.length>32000)continue;
+        const meta=JSON.parse(raw),img=link.querySelector("img");
+        const preview=meta.turl||meta.thumbnailUrl||meta.thumbnail?.url||
+          img?.currentSrc||img?.getAttribute("data-src")||img?.src||"";
+        const original=meta.murl||meta.contentUrl||meta.mediaUrl||
+          meta.originalUrl||meta.originalImage?.url||"";
+        const source=meta.purl||meta.hostPageUrl||meta.pageUrl||meta.sourceUrl||"";
+        add(preview||original,original||preview,source,
+          meta.t||meta.name||meta.title||img?.alt||"",
+          img?.naturalWidth||0,img?.naturalHeight||0,"",img);
+      }catch{}
+    }
+    if (rule.parser === "yandex") document.querySelectorAll(rule.itemSelector).forEach((item) => {
+      try {
+        const raw=JSON.parse(item.getAttribute("data-bem")||"{}");
+        const meta=raw["serp-item"]||Object.values(raw)[0]||{};
+        const img=item.matches("img")?item:item.querySelector("img");
+        const preview=img?.currentSrc||img?.getAttribute("data-src")||img?.src||
+          meta?.thumb?.url||meta?.preview?.url||meta?.image?.url||"";
+        const original=bestImageCandidate(img,meta.img_href,meta.du,meta.origUrl,
+          meta.originalImage?.url,meta?.image?.url)||preview;
+        add(preview||original,original,meta.detail_url||meta.url||item.querySelector("a[href]")?.href,
+          meta.snippet?.title||meta.title||img?.alt,img?.naturalWidth||0,img?.naturalHeight||0,"",img);
+      }catch{}
+    });
+    if (rule.parser === "yandex" && /^\/(?:images|gorsel)\/search(?:\/|$)/i.test(location.pathname)) {
+      // Modern Yandex results can be serialized in HTML data-state while
+      // the result grid remains empty or lazy-rendered.
+      for (const node of document.querySelectorAll('[data-state]')) {
+        const raw = node.getAttribute("data-state");
+        if (!raw || raw.length < 100 || raw.length > 850000) continue;
+        let state;
+        try {
+          const parsed=JSON.parse(raw);
+          state=parsed?.initialState||parsed?.state||parsed;
+        } catch { continue; }
+        if (!state||typeof state!=="object") continue;
+        const items=state.serpList?.items||state.imageSearch?.serpList?.items||
+          state.images?.items;
+        // The old ImgScope R2 handled keys/entities AND array/entity-only
+        // states. The former JingSou branch dropped the latter two formats.
+        let records=[];
+        if(Array.isArray(items))records=items.slice(0,250);
+        else if(Array.isArray(items?.keys)&&items?.entities)
+          records=items.keys.slice(0,250).map(key=>items.entities[key]);
+        else if(items?.entities&&typeof items.entities==="object")
+          records=Object.values(items.entities).slice(0,250);
+        for(const item of records){
+          if(!item||typeof item!=="object")continue;
+          const original=item.origUrl||item.img_href||item.viewerData?.img_href||
+            item.originalImage?.url||item.du||"";
+          const preview=typeof item.image==="string"?item.image:
+            item.image?.url||item.thumb?.url||item.preview?.url||
+            item.preview?.src||"";
+          const source=item.viewerData?.url||item.detail_url||item.url||"";
+          // Serialized dimensions are metadata, not actually loaded preview
+          // pixels; real verification belongs to the gallery image loader.
+          add(preview||original,original||preview,source,
+            item.alt||item.title||item.snippet?.title||"",0,0);
+        }
+        const sites = state.cbirSites?.sites;
+        if (Array.isArray(sites)) {
+          for (const site of sites.slice(0, 150)) {
+            const original = site?.originalImage?.url || "";
+            const preview = site?.thumb?.url || original;
+            // Serialized original dimensions are not decoded preview pixels.
+            add(preview, original, site?.url || "", site?.title || "", 0, 0);
+          }
+        }
+      }
+    }
+    // Bing SBIIRP result pages and newer Yandex CBIR grids do not always use
+    // the legacy a.iusc / .serp-item selectors. Read result card metadata
+    // and visible media surfaces before allowing the generic page fallback.
+    if (rule.parser === "bing" || rule.parser === "yandex") {
+      const bing = rule.parser === "bing";
+      const cards = bing
+        ? document.querySelectorAll('a.iusc,[m],[data-m],[data-itemid],[class*="imgpt"],[class*="visual"][class*="result"]')
+        : document.querySelectorAll('.serp-item,[data-bem],[class*="Cbir"],[class*="cbir"],[class*="serp"][class*="item"],[class*="Image"][class*="item"]');
+      const backgroundUrl = (node) => {
+        try { const css = getComputedStyle(node).backgroundImage || "";
+          return css.match(/url\(["']?([^"')]+)["']?\)/i)?.[1] || "";
+        } catch { return ""; }
+      };
+      const pick = (obj, names) => {
+        if (!obj || typeof obj !== "object") return "";
+        for (const name of names) if (typeof obj[name] === "string" && obj[name]) return obj[name];
+        return "";
+      };
+      for (const card of [...cards].slice(0, 240)) {
+        let meta = {};
+        try {
+          const raw = card.getAttribute("m") || card.getAttribute("data-m") || card.getAttribute("data-bem") || "{}";
+          const parsed = JSON.parse(raw);
+          meta = parsed["serp-item"] || parsed || {};
+        } catch {}
+        const img = card.matches("img") ? card : card.querySelector("img");
+        const picture = img?.getAttribute("data-src") || img?.getAttribute("data-original") ||
+          img?.getAttribute("data-lazy-src") || img?.currentSrc || img?.src;
+        const preview = pick(meta, ["turl","thumb","previewUrl","preview","image","src"]) ||
+          picture || backgroundUrl(card) || backgroundUrl(card.querySelector("[style]") || card);
+        const original = bestImageCandidate(img,pick(meta, ["murl","img_href","origUrl","du","originalUrl","url"])) || preview;
+        const page = pick(meta, ["purl","detail_url","sourceUrl","source"]) ||
+          card.closest("a[href]")?.href || card.querySelector("a[href]")?.href || "";
+        add(preview, original, page, meta.t || meta.title || img?.alt || "",
+          img?.naturalWidth || img?.width || 0, img?.naturalHeight || img?.height || 0);
+      }
+    }
+    // Adapter V2: recognize structured image records nested inside modern
+    // Bing/Yandex result card metadata, not only their legacy flat fields.
+    const bingCbir = rule.parser === "bing" && /(^|\.)bing\.com$/i.test(location.hostname) &&
+      ((location.pathname === "/search" && /(?:[?&]bcid=|[?&]FORM=SBIIRP)/i.test(location.search)) ||
+        /\/images\/search(?:byimage)?/i.test(location.pathname));
+    const yandexCbir = rule.parser === "yandex" &&
+      (/(^|\.)yandex\./i.test(location.hostname) || location.hostname === "ya.ru") &&
+      /^\/(?:images|gorsel)\/search(?:\/|$)/i.test(location.pathname) &&
+      /[?&](?:cbir_id|cbir_page|cbir_url|rpt|img_url|url)=/i.test(location.search);
+    if (bingCbir || yandexCbir) {
+      const cards = document.querySelectorAll(bingCbir
+        ? "a.iusc,[m],[data-m],[data-itemid],[class*='imgpt']"
+        : ".serp-item,[data-bem],[data-state],[class*='Cbir'],[class*='cbir']");
+      const pick = (item, keys) => {
+        if (!item || typeof item !== "object") return "";
+        for (const key of keys) {
+          const value = item[key];
+          if (typeof value === "string" && /^(https?:\/\/|\/\/)/i.test(value)) return value;
+          if (typeof value?.url === "string") return value.url;
+        }
+        return "";
+      };
+      const walk = (item, depth = 0) => {
+        if (!item || typeof item !== "object" || depth > 6) return;
+        if (Array.isArray(item)) return item.slice(0, 120).forEach(child => walk(child, depth + 1));
+        const original = pick(item, ["murl","contentUrl","mediaUrl","origUrl","originalUrl","img_href","du","originalImage"]);
+        const preview = pick(item, ["turl","thumbnailUrl","thumb","thumbnail","previewUrl","preview","image"]);
+        const source = pick(item, ["purl","hostPageUrl","detail_url","sourceUrl","sourcePage","pageUrl"]);
+        if (original || preview) add(preview || original, original || preview, source,
+          String(item.title || item.t || "").slice(0, 200), 0, 0);
+        for(const [name,value] of Object.entries(item).slice(0,50)){
+          // These are navigation suggestions, not confirmed image matches.
+          if(bingCbir&&["relatedSearches","imageBasedRelatedSearches"].includes(name))continue;
+          if(value&&typeof value==="object")walk(value,depth+1);
+        }
+      };
+      for (const card of [...cards].slice(0, 200)) for (const attr of ["m","data-m","data-bem","data-state"]) {
+        const raw = card.getAttribute(attr);
+        if (!raw || raw.length > 600000) continue;
+        try { walk(JSON.parse(raw)); } catch {}
+      }
+    }
+    // CBIR data-state payloads may contain result records directly or under
+    // state/initialState; legacy serpList.keys is not always present.
+    if(yandexCbir){
+      const imageKeys=["origUrl","img_href","du","originalImage","murl"];
+      const previewKeys=["thumb","thumbnail","preview","previewUrl","image","src"];
+      const takeUrl=(obj,names)=>{
+        for(const name of names){
+          const value=obj?.[name];
+          if(typeof value==="string"&&/^https?:\/\//i.test(value))return value;
+          if(typeof value?.url==="string"&&/^https?:\/\//i.test(value.url))return value.url;
+        }
+        return "";
+      };
+      const walkState=(data,depth=0)=>{
+        if(!data||depth>8||typeof data!=="object")return;
+        if(Array.isArray(data)){for(const child of data.slice(0,250))walkState(child,depth+1);return;}
+        const original=takeUrl(data,imageKeys);
+        const preview=takeUrl(data,previewKeys);
+        if(original||preview) add(preview||original,original||preview,
+          takeUrl(data,["purl","detail_url","sourceUrl","sourcePage","url"]),
+          data.title||data.alt||"");
+        for(const value of Object.values(data).slice(0,90))walkState(value,depth+1);
+      };
+      for(const node of [...document.querySelectorAll("[data-state]")].slice(0,40)){
+        const raw=node.getAttribute("data-state");
+        if(!raw||raw.length>750000)continue;
+        try{walkState(JSON.parse(raw));}catch{}
+      }
+    }
+    const googleResults = /^(?:lens\.google\.com|(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au))$/i.test(location.hostname) &&
+      /^\/(?:v3\/)?(?:search|images)(?:\/|$)/i.test(location.pathname);
+    const googlePreviews = new Set();
+    const googleRealImage = raw => {
+      const url=imageUrl(raw);
+      return url&&!/(?:transparent|placeholder|spacer|blank)[._-]|^data:image\/svg/i.test(url)&&(!url.startsWith("data:")||url.length>180)?url:"";
+    };
+    const googlePreview = img => {
+      const displayed=googleRealImage(img.currentSrc||img.getAttribute("src"));
+      if(img.naturalWidth>1&&img.naturalHeight>1&&displayed)return displayed;
+      const lazy=[img.getAttribute("data-src"),img.getAttribute("data-lazy-src"),img.getAttribute("data-original"),bestSrcsetUrl(img)].map(googleRealImage).find(Boolean);
+      // An advertised remote image URL is a candidate even before decoding.
+      // Never treat an empty/tiny inline placeholder as a photograph.
+      return lazy||(/^https?:\/\//i.test(displayed)?displayed:"");
+    };
+    if (googleResults) {
+      const googleLink = (raw, imageLinks) => {
+        try {
+          const link = new URL(raw, location.href);
+          if (link.username || link.password) return "";
+          const target = /(^|\.)google\.[a-z.]+$/i.test(link.hostname)
+            ? link.searchParams.get("imgrefurl") ||
+              (link.pathname === "/url" ? link.searchParams.get("url") || link.searchParams.get("q") : "")
+            : link.href;
+          if (!target || !/^(?:https?:\/\/|\/\/)/i.test(target)) return "";
+          const page = new URL(target, location.href);
+          if (page.username || page.password || imageLinks.includes(page.href) ||
+              /\.(?:avif|webp|jpe?g|png|gif|bmp|tiff?|svg)$/i.test(page.pathname) ||
+              /(^|\.)(?:gstatic\.com|googleusercontent\.com)$/i.test(page.hostname)) return "";
+          return publisherUrl(page.href);
+        } catch { return ""; }
+      };
+      for (const img of [...document.querySelectorAll("img")].slice(0, 500)) {
+        const preview = engineId.startsWith("google-lens")?googlePreview(img):img.currentSrc||img.src;
+        const ownLink = img.closest("a[href]");
+        const card = img.closest("[data-docid],[data-ri],[data-result-index],[data-lpage],article");
+        const cardLinks = card?.querySelectorAll("img").length === 1 ? card.querySelectorAll("a[href]") : [];
+        const links = [ownLink, ...cardLinks].filter(Boolean);
+        const distinctLinks = [...new Set(links)];
+        const wrapped = distinctLinks.map(link => {
+          try { return new URL(link.href, location.href); } catch { return null; }
+        }).find(link => link && /(^|\.)google\.[a-z.]+$/i.test(link.hostname) &&
+          (link.searchParams.has("imgrefurl") || link.searchParams.has("imgurl")));
+        const original = engineId.startsWith("google-lens")?(googleRealImage(wrapped?.searchParams.get("imgurl"))||googleRealImage(img.getAttribute("data-original"))||googleRealImage(bestSrcsetUrl(img))||preview):(bestImageCandidate(img,wrapped?.searchParams.get("imgurl"))||preview);
+        if(!preview&&!original)continue;
+        const imageLinks = [absolute(preview), absolute(original)];
+        const source = [wrapped?.searchParams.get("imgrefurl"), img.getAttribute("data-lpage"),
+          card?.getAttribute("data-lpage"), ...distinctLinks.map(link => link.href)]
+          .filter(Boolean).map(url => googleLink(url, imageLinks)).find(Boolean);
+        if (!source && !wrapped) continue;
+        if (preview) googlePreviews.add(preview);
+        add(preview, original, source, img.alt || img.title, img.naturalWidth || img.width, img.naturalHeight || img.height,"",img);
+      }
+    }
+    if (engineId === "baidu-images" && rule.parser === "baidu" && location.hostname === "image.baidu.com" && /^\/search\/index\/?$/i.test(location.pathname)) {
+      for(const item of document.querySelectorAll(rule.itemSelector)){
+        const img=item.matches("img")?item:item.querySelector("img");
+        const link=item.matches("a[href]")?item:item.querySelector("a[href]")||item.closest("a[href]");
+        const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||"";
+        const original=bestImageCandidate(img,item.getAttribute("data-objurl"),item.getAttribute("data-imgurl"),
+          img?.getAttribute("data-original"),img?.getAttribute("data-full"))||preview;
+        const source=publisherPageUrl(link?.href||"");
+        if(!preview||!source)continue;
+        add(preview,original,source,img.alt||img.title||"",img.naturalWidth||img.width||0,
+          img.naturalHeight||img.height||0,item.innerText||"",img);
+      }
+    }
+    if (rule.parser === "sogou-images" && location.hostname === "pic.sogou.com" && /^\/pics\/?$/i.test(location.pathname)) {
+      for(const item of document.querySelectorAll(rule.itemSelector)){
+        const img=item.querySelector("img"),link=item.matches("a[href]")?item:item.querySelector("a[href]");
+        const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||"";
+        const original=bestImageCandidate(img,img?.getAttribute("data-original"),img?.getAttribute("data-full"),
+          img?.getAttribute("data-src"))||preview;
+        const source=publisherPageUrl(link?.href||"");
+        if(!preview||!source)continue;
+        add(preview,original,source,img.alt||img.title||"",img.naturalWidth||img.width||0,
+          img.naturalHeight||img.height||0,item.innerText||"",img);
+      }
+    }
+    if (rule.parser === "so-images" && location.hostname === "image.so.com" && /^\/i\/?$/i.test(location.pathname)) {
+      for(const item of document.querySelectorAll(rule.itemSelector)){
+        const img=item.querySelector("img"),link=item.matches("a[href]")?item:item.querySelector("a[href]");
+        const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||"";
+        const original=bestImageCandidate(img,img?.getAttribute("data-original"),img?.getAttribute("data-full"),
+          img?.getAttribute("data-src"))||preview;
+        const source=publisherPageUrl(link?.href||"");
+        if(!preview||!source)continue;
+        add(preview,original,source,img.alt||img.title||"",img.naturalWidth||img.width||0,
+          img.naturalHeight||img.height||0,item.innerText||"",img);
+      }
+    }
+    if (engineId === "baidu" && rule.parser === "baidu") document.querySelectorAll(rule.itemSelector).forEach((item) => {
+      const img=item.matches("img")?item:item.querySelector("img");
+      const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||"";
+      const original=bestImageCandidate(img,item.getAttribute("data-objurl")||item.getAttribute("data-imgurl"))||preview;
+      const link=item.matches("a[href]")?item:item.closest("a[href]")||item.querySelector("a[href]");
+      const source=publisherPageUrl(link?.href||"");
+      if(!preview||!source)return;
+      add(preview,original,source,img?.alt,img?.naturalWidth,img?.naturalHeight,"",img);
+    });
+    if (rule.parser === "tineye") document.querySelectorAll(rule.itemSelector).forEach((item) => {
+      const img=item.querySelector("img"),links=[...item.querySelectorAll("a[href]")];
+      const linkOriginal=links.map(link=>link.href).find(href=>/\.(?:jpe?g|png|webp|gif|bmp|tiff?)(?:$|[?#])/i.test(href));
+      const preview=img?.currentSrc||img?.getAttribute("src")||"";
+      const original=bestImageCandidate(img,linkOriginal)||preview;
+      const source=links.map(link=>publisherPageUrl(link.href)).find(Boolean)||"";
+      if(preview||original)add(preview||original,original,source,img?.alt||img?.title||"",
+        img?.naturalWidth||img?.width||0,img?.naturalHeight||img?.height||0,item.innerText||"",img);
+    });
+    // SauceNAO HTML result cards use resulttable/resultimage/resultcontent.
+    // This is a site-specific parser: upload preview, page chrome and logos are
+    // never considered because only complete resulttable records are accepted.
+    if (rule.parser === "saucenao" && location.hostname === "saucenao.com" && location.pathname === "/search.php") {
+      for (const item of document.querySelectorAll(rule.itemSelector)) {
+        const img=item.querySelector(".resultimage img");
+        const content=item.querySelector(".resultcontent");
+        const titleNode=content?.querySelector(".resulttitle");
+        const sourceLink=titleNode?.querySelector("a[href]")||content?.querySelector("a[href]");
+        const similarity=(item.querySelector(".resultsimilarityinfo")?.textContent||"").trim();
+        const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||"";
+        if(!preview||!sourceLink?.href)continue;
+        const source=publisherPageUrl(sourceLink.href);
+        if(!source)continue;
+        const title=(titleNode?.textContent||img.alt||img.title||"").trim();
+        const original=img.getAttribute("data-original")||img.getAttribute("data-full")||preview;
+        add(preview,original,source,title,img.naturalWidth||img.width||0,img.naturalHeight||img.height||0,
+          [similarity,item.querySelector(".resultimage")?.getAttribute("title")||"",item.innerText||""].join(" "),img);
+      }
+    }
+    // Ascii2D has a two-mode result view (color / feature). Parse only the
+    // documented div.row.item-box result records; mode links are not pages.
+    if (rule.parser === "ascii2d" && location.hostname === "ascii2d.net" && /^\/search\//i.test(location.pathname)) {
+      for (const item of document.querySelectorAll(rule.itemSelector)) {
+        const img=item.querySelector("img");
+        const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||"";
+        if(!preview)continue;
+        const details=item.querySelector("div.detail-box.gray-link");
+        const links=[...(details?.querySelectorAll("a[href]")||[])];
+        const backup=item.querySelector("div.pull-xs-right > a[href]");
+        if(!details&&!publisherPageUrl(backup?.href||""))continue;
+        const source=links.map(link=>publisherPageUrl(link.href)).find(Boolean)||publisherPageUrl(backup?.href||"");
+        const title=(links[0]?.textContent||details?.querySelector("h6")?.textContent||item.querySelector("h6")?.textContent||"").trim();
+        const original=img.getAttribute("data-original")||img.getAttribute("data-full")||preview;
+        const hash=item.querySelector("div.hash")?.textContent||"";
+        const detail=item.querySelector("small")?.textContent||"";
+        add(preview,original,source,title,img.naturalWidth||img.width||0,img.naturalHeight||img.height||0,
+          [hash,detail,details?.innerText||"",links.map(link=>publisherPageUrl(link.href)).filter(Boolean).join(" ")].join(" "),img);
+      }
+    }
+    // IQDB primary matches are tables after the first (query-image) table;
+    // #more1 contains additional low-similarity matches in the same document.
+    if (rule.parser === "iqdb" && location.hostname === "iqdb.org" && (location.pathname === "/"||location.pathname === "/index.php")) {
+      const primary=[...document.querySelectorAll("#pages > div > table")].slice(1);
+      const additional=[...document.querySelectorAll("#more1 > div.pages > div > table")];
+      for (const table of [...primary,...additional]) {
+        let rows=[...table.querySelectorAll("tr")];
+        if(rows.length>=5&&rows[0].querySelector("th")){
+          const heading=(rows[0].querySelector("th")?.textContent||"").trim();
+          if(/no relevant matches/i.test(heading))continue;
+          rows=rows.slice(1);
+        }
+        if(rows.length<4)continue;
+        const firstCell=rows[0].querySelector("td");
+        const link=firstCell?.querySelector("a[href]");
+        const img=link?.querySelector("img");
+        const preview=img?.getAttribute("src")||img?.getAttribute("data-src")||"";
+        if(!preview)continue;
+        const sourceRow=rows[1];
+        const sourceLabels=[...sourceRow.querySelectorAll("img")].map(node=>node.getAttribute("alt")||node.getAttribute("title")||"").filter(Boolean);
+        const otherSources=[...sourceRow.querySelectorAll("td > a[href]")].map(node=>publisherPageUrl(node.href)).filter(Boolean);
+        const size=(rows[2].querySelector("td")?.textContent||"").trim();
+        const similarity=(rows[3].querySelector("td")?.textContent||"").trim();
+        const source=publisherPageUrl(link?.href||"");
+        const heading=(table.querySelector("tr th")?.textContent||"").trim();
+        const title=heading||sourceLabels.join(" / ")||sourceRow.textContent.trim()||"IQDB match";
+        add(preview,preview,source,title,img.naturalWidth||img.width||0,img.naturalHeight||img.height||0,
+          [sourceLabels.join(" / "),otherSources.join(" "),size,similarity,sourceRow.textContent||""].join(" "),img);
+      }
+    }
+    if (rule.parser === "lenso" && /^(?:www\.)?lenso\.ai$/.test(location.hostname) &&
+        /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?results\/[a-z0-9_-]+\/?$/i.test(location.pathname)) document.querySelectorAll(rule.itemSelector).forEach((item) => {
+      // Result selectors can match the image itself, not just its card parent.
+      const img=item.matches("img")?item:item.querySelector("img");
+      if(!img)return;
+      const link=img.closest("a[href]")||item.closest("a[href]")||item.querySelector("a[href]");
+      const preview=img.currentSrc||img.getAttribute("src")||img.getAttribute("data-src")||"";
+      const original=bestImageCandidate(img,img.getAttribute("data-original"),img.getAttribute("data-full"))||preview;
+      const references = [item.getAttribute?.("data-source-url"), item.getAttribute?.("data-page-url"), item.getAttribute?.("data-source-page"),
+        link?.getAttribute?.("data-source-url"), link?.href];
+      const source = references.map(raw => {
+        if (!raw) return "";
+        const direct = publisherUrl(raw);
+        if (direct) return direct;
+        try {
+          const redirect = new URL(raw, location.href);
+          if (!/^(?:www\.)?lenso\.ai$/.test(redirect.hostname)) return "";
+          for (const key of ["sourceUrl","source_url","pageUrl","page_url","url"]) {
+            const target = redirect.searchParams.get(key);
+            if (/^https?:\/\//i.test(target || "") && publisherUrl(target)) return publisherUrl(target);
+          }
+        } catch {}
+        return "";
+      }).find(raw => raw && !/\.(?:png|jpe?g|webp|avif|gif)$/i.test(new URL(raw).pathname));
+      add(preview||original,original,source||"",img.alt||img.title,
+        img.naturalWidth||img.width||0,img.naturalHeight||img.height||0,"",img);
+    });
+    // S61–S63: these provider adapters have only source-derived DOM hints.
+    // Do not treat arbitrary recommendations, hidden cards or a route alone
+    // as reverse-search evidence. A SPA may legitimately render a grid in place.
+    if (sourceScopedDesign) {
+      const hosts=engineId==="znzmo-visual"?["su.znzmo.com"]:engineId==="jjkjnet-visual"?["www.jjkjnet.com"]:["pic.sogou.com","image.sogou.com"];
+      if(location.protocol!=="https:"||location.username||location.password||location.port||!hosts.includes(location.hostname)||/\/(?:login|signin|signup|register|account|captcha)(?:[./]|$)/i.test(location.pathname))return [];
+      if(engineId==="sogou-visual"&&!/^\/ris(?:\/|$)/i.test(location.pathname))return [];
+      const visible=n=>!n.closest("[hidden],[inert],[aria-hidden=true]")&&n.getClientRects().length>0&&getComputedStyle(n).visibility!=="hidden";
+      const images=new Set();
+      for(const card of document.querySelectorAll(rule.itemSelector||":not(*)")){
+        if(!visible(card))continue;
+        if(engineId==="sogou-visual"){
+          if(card.matches("img"))images.add(card);else for(const img of card.querySelectorAll("img"))images.add(img);
+        }else for(const img of card.querySelectorAll("a[href] img"))images.add(img);
+      }
+      for(const img of images){
+        if(!visible(img)||/logo|avatar|favicon|upload[-_ ]?preview|query[-_ ]?image/i.test([img.getAttribute("src"),img.className,img.alt,img.parentElement?.className].join(" ")))continue;
+        const w=img.naturalWidth||img.width||0,h=img.naturalHeight||img.height||0;
+        if(w<90||h<70)continue;
+        const preview=img.currentSrc||img.getAttribute("src")||img.getAttribute("data-src")||"";
+        const original=bestImageCandidate(img,img.getAttribute("data-original"))||preview;
+        add(preview||original,original,img.closest("a[href]")?.href,img.alt||img.title,w,h,"",img);
+      }
+      return [...found.values()];
+    }
+    const is3d66 = engineId === "3d66-image";
+    if (is3d66 && !(
+      location.hostname === "www.3d66.com" && /^\/sotu\/search_result\/index(?:\/|$)/.test(location.pathname) &&
+      new URLSearchParams(location.search).has("file_img")
+    )) return [];
+    const requiresStructuredResults = /^(google-lens|yandex|bing-visual|pinterest-lens|saucenao|ascii2d|iqdb|tineye)/.test(engineId) || engineId === "lenso";
+    const strictStructuredResults = /^(?:saucenao|ascii2d|iqdb|tineye)$/.test(engineId);
+    // Site markup changes often before an adapter selector is updated. Once
+    // the URL itself proves that an upload has reached a result view, retain a
+    // conservative generic fallback instead of presenting a blank gallery.
+    // On the upload landing page we still reject generic images completely.
+    const pathAndQuery = `${location.pathname}${location.search}`;
+    const confirmedResultView = (engineId.startsWith("google-lens") && /\/search|ep=gisbubb|vsrid=/i.test(pathAndQuery)) ||
+      (engineId.startsWith("yandex") && /\/(?:images|gorsel)\/search|rpt=imageview/i.test(pathAndQuery)) ||
+      (/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId) && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/[?&]bcid=[^&]+/i.test(location.search) && /[?&]FORM=SBIIRP/i.test(location.search)) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))) ||
+      (/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId) && found.size>0 && /^\/(?:[a-z]{2}\/)?(?:lens-search|search|visual-search|lens)(?:\/|$)/i.test(location.pathname)));
+    if (!strictStructuredResults && rule.parser!=="pinterest-keyword" && !/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId) && engineId !== "lenso" && (!requiresStructuredResults || found.size || confirmedResultView)) document.querySelectorAll("img").forEach((img) => { if (parsedBingKeywordNodes.has(img) || googlePreviews.has(img.currentSrc || img.src) || (is3d66 && absolute(img.currentSrc || img.src) === absolute(new URLSearchParams(location.search).get("file_img")))) return; const width=img.naturalWidth||img.width||Number(img.getAttribute("width"))||0, height=img.naturalHeight||img.height||Number(img.getAttribute("height"))||0; const preview=googleResults&&engineId.startsWith("google-lens")?googlePreview(img):img.currentSrc||img.getAttribute("src")||img.getAttribute("data-src")||img.getAttribute("data-lazy-src")||bestSrcsetUrl(img)||img.src; if(!preview)return; const original=(googleResults&&engineId.startsWith("google-lens")?(googleRealImage(img.getAttribute("data-original"))||googleRealImage(bestSrcsetUrl(img))):bestImageCandidate(img))||preview; const hasDistinctOriginal=Boolean(original&&preview&&absolute(original)!==absolute(preview)); if ((width<100||height<80||width*height<16000)&&!hasDistinctOriginal) return; const link=img.closest("a[href]"); if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(preview||original, original, googleResults ? "" : link?.href, img.alt || img.title, width, height, (img.closest("article,figure,li,[role=listitem],.image-item,.result-item")?.innerText||"").slice(0,600),img); });
+    // Preserve the scroll position for incremental loads: returning to the top
+    // on every sampling pass previously prevented scrolling past first-page items.
+    if(shouldPrimeScroll)window.scrollTo({ top: 0, behavior: "instant" });
+    return [...found.values()];
+  }}));
+  if(expectedUrl&&!Array.isArray(result))throw Error("RESULT_PARSE_INVALID");
+  return result || [];
+}
+
+// P1/P0 diagnostic snapshot: counts only. Never export page image URLs,
+// uploaded image bytes, keywords, or authentication-related query strings.
+async function inspectCollectorSnapshot(tabId, engine) {
+  try {
+    const [{result}] = await chrome.scripting.executeScript({
+      target:{tabId},args:[engine.id],func:(engineId)=>{
+        const positive=(img)=>{
+          const w=img.naturalWidth||img.width||0,h=img.naturalHeight||img.height||0;
+          return w>=100&&h>=80&&w*h>=16000;
+        };
+        const domImages=document.querySelectorAll("img");
+        const mediaCards=document.querySelectorAll(
+          "a.iusc,[m],[data-m],[data-bem],.serp-item,[class*='Cbir'],[class*='cbir'],[data-itemid],.resulttable,div.row.item-box,#pages > div > table"
+        );
+        let cssMedia=0,embeddedYandex=0;
+        for(const node of document.querySelectorAll("[style*='background']")) {
+          if(cssMedia>=1000) break;
+          if(/url\(/.test(node.style.backgroundImage||""))cssMedia++;
+        }
+        if(engineId.startsWith("yandex"))for(const node of document.querySelectorAll("[data-state]")){
+          const raw=node.getAttribute("data-state")||"";
+          if(raw.length<100)continue;
+          try{
+            const data=JSON.parse(raw)?.initialState;
+            embeddedYandex+=(data?.serpList?.items?.keys?.length||0)+(data?.cbirSites?.sites?.length||0);
+          }catch{}
+          if(embeddedYandex>=1000)break;
+        }
+        return {pageHost:location.hostname,route:location.pathname,
+          visibleImages:[...domImages].filter(positive).length,
+          rawImages:domImages.length,mediaCards:mediaCards.length,
+          cssMedia,embeddedYandex};
+      }});
+    return result||null;
+  }catch(error){return {inspectionError:String(error?.message||error).slice(0,120)};}
+}
+
+function identifyCollectionFailure(snapshot, parsedCount, mergedCount, visibleCount) {
+  if(!snapshot)return "SNAPSHOT_UNAVAILABLE";
+  if(snapshot.inspectionError)return "PAGE_INSPECTION_FAILED";
+  if((snapshot.visibleImages||0)+(snapshot.mediaCards||0)+(snapshot.cssMedia||0)+(snapshot.embeddedYandex||0)===0)return "RESULT_PAGE_NO_MEDIA";
+  if(parsedCount===0)return "RESULT_PARSE_EMPTY";
+  if(mergedCount===0)return "DEDUP_ALL";
+  if(visibleCount===0)return "FILTERED_ALL";
+  return "OK";
+}
+
+async function collectLensViewportBatches(tabId,engine,{primeScroll=true,resumeSweep=false,onIntermediate=null,expectedUrl=null,documentId=null}={}){
+  const expected=expectedUrl||(await requireCollectorTab(tabId)).url;
+  const verify=async()=>{
+    if(!JingSouResultReadiness.resultRoute(engine.id,expected)||(await requireCollectorTab(tabId)).url!==expected)
+      throw Error("RESULT_CONTEXT_CHANGED");
+  };
+  const found=new Map(),wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  const take=async()=>{
+    await verify();
+    const images=await collectImagesFromTab(tabId,engine,{primeScroll:false,expectedUrl,documentId});
+    await verify();
+    const fresh=[];
+    for(const image of images){
+      if(!image||(image.engineId&&image.engineId!==engine.id))continue;
+      const key=JingSouSearchContinuation.identity(image);
+      if(key){if(!found.has(key)){found.set(key,image);fresh.push(image);}else found.set(key,JingSouSearchContinuation.joinProvenance(found.get(key),image));}
+    }
+    if(fresh.length&&onIntermediate)await onIntermediate(fresh);
+    return fresh.length;
+  };
+  const move=async rewind=>{
+    await verify();
+    const [{result}]=await executePageScript(tabId,{expectedUrl,documentId},{
+      target:{tabId},args:[rewind,expected],func:(rewind,url)=>{
+        if(location.href!==url)throw Error("RESULT_CONTEXT_CHANGED");
+        const doc=document.scrollingElement||document.documentElement;
+        const candidates=[...new Set([doc,...document.querySelectorAll("main,[role=main],[style*='overflow'],[class*='scroll']")])];
+        const score=node=>{
+          const count=[...node.querySelectorAll("img")].filter(img=>{
+            const r=img.getBoundingClientRect();return r.width>=90&&r.height>=70;
+          }).length;
+          return count*100000+Math.min(99999,node.scrollHeight-node.clientHeight);
+        };
+        const root=candidates.filter(Boolean).filter(node=>node.scrollHeight>node.clientHeight+80&&
+          (node===doc||/auto|scroll/.test(getComputedStyle(node).overflowY))).sort((a,b)=>score(b)-score(a))[0];
+        if(!root)return {moved:false,atEnd:true};
+        const before=root.scrollTop,viewport=root.clientHeight||innerHeight||700;
+        root.scrollTop=rewind?0:Math.min(root.scrollHeight-viewport,before+Math.max(1,Math.round(viewport*.72)));
+        root.dispatchEvent(new Event("scroll",{bubbles:true}));
+        return {moved:Math.abs(root.scrollTop-before)>1,atEnd:root.scrollTop>=root.scrollHeight-viewport-3};
+      }});
+    await verify();
+    return result||{moved:false,atEnd:true};
+  };
+  await take();
+  if(primeScroll||resumeSweep){
+    if(primeScroll&&(await move(true)).moved){await wait(850);await take();}
+    let stalled=0;
+    for(let step=0;step<32;step++){
+      const movement=await move(false);
+      await wait(850);
+      let added=await take();
+      // A stable scroll offset or DOM count does not prove lazy images are loaded.
+      if(!added||movement.atEnd){await wait(1100);added+=await take();}
+      stalled=added?0:stalled+1;
+      if(stalled>=3&&(!movement.moved||movement.atEnd))break;
+    }
+    await wait(1400);await take();
+  }
+  if(!found.size)throw Error(engine.name+" 结果页未采集到图片");
+  return [...found.values()];
+}
+
+// Google Lens may virtualize previous screens. Preserve each slice before
+// scrolling it out of the DOM, rather than jumping to the bottom first.
+async function collectGoogleLensSweep(tabId,engine,{primeScroll=true,resumeSweep=false,onIntermediate=null,expectedUrl=null,documentId=null}={}){
+  const isLens=engine.id.startsWith("google-lens");
+  if(isLens)return collectLensViewportBatches(tabId,engine,{primeScroll,resumeSweep,onIntermediate,expectedUrl,documentId});
+  const sweepLimit=14;
+  const found=new Map();
+  const take=async()=>{
+    const images=await collectImagesFromTab(tabId,engine,{primeScroll:false,expectedUrl,documentId});
+    const fresh=[];
+    for(const image of images){
+      if(!image||(image.engineId&&image.engineId!==engine.id))continue;
+      const key=JingSouSearchContinuation.identity(image);
+      if(key){if(!found.has(key)){found.set(key,image);fresh.push(image);}else found.set(key,JingSouSearchContinuation.joinProvenance(found.get(key),image));}
+    }
+    if(fresh.length&&onIntermediate)await onIntermediate(fresh);
+    return fresh.length;
+  };
+  // Always capture the currently visible cards before interacting with scroll.
+  await take();
+  if(primeScroll||resumeSweep){
+    if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id) && !found.size) throw Error("Pinterest Lens 尚未显示有效 Pin 图片结果");
+    let stalled=0;
+    for(let step=0;step<sweepLimit;step++){
+      const scrollUrl=(await requireCollectorTab(tabId)).url;
+      const run=documentId?async(_tab,operation)=>operation():executeReadAfterNavigation;
+      const [{result:movement}]=await run(tabId,async()=>{
+        if((await requireCollectorTab(tabId)).url!==scrollUrl)throw Error("RESULT_CONTEXT_CHANGED");
+        return executePageScript(tabId,{expectedUrl,documentId},{
+        target:{tabId},func:()=>{
+          const candidates=[document.scrollingElement||document.documentElement,
+            ...document.querySelectorAll("main,[role=main],[style*='overflow'],[class*='scroll']")];
+          const scrollables=candidates.filter(Boolean).filter(node=>{
+            const style=getComputedStyle(node);
+            return node.scrollHeight>node.clientHeight+80&&
+              (node===document.scrollingElement||node===document.documentElement||/auto|scroll/.test(style.overflowY));
+          });
+          const root=scrollables.sort((a,b)=>(b.scrollHeight-b.clientHeight)-(a.scrollHeight-a.clientHeight))[0];
+          if(!root)return {moved:false,atEnd:true};
+          const before=root.scrollTop;
+          const viewport=root.clientHeight||innerHeight||700;
+          root.scrollTop=Math.min(root.scrollHeight-viewport,before+Math.max(320,Math.round(viewport*0.72)));
+          root.dispatchEvent(new Event("scroll",{bubbles:true}));
+          return {moved:root.scrollTop>before+1,
+            atEnd:root.scrollTop>=root.scrollHeight-viewport-3};
+        }});},{attempts:3,delayMs:400});
+      if((await requireCollectorTab(tabId)).url!==scrollUrl)throw Error("RESULT_CONTEXT_CHANGED");
+      await new Promise(resolve=>setTimeout(resolve,600));
+      let added=await take();
+      if(!added||movement?.atEnd){await new Promise(resolve=>setTimeout(resolve,900));added+=await take();}
+      stalled=added?0:stalled+1;
+      // A transient no-new frame is not the end of a lazy results grid.
+      if(stalled>=3&&(!movement?.moved||movement?.atEnd))break;
+    }
+    // Give late image cards one final opportunity to load.
+    await new Promise(resolve=>setTimeout(resolve,900));
+    await take();
+  }
+  if(!found.size)throw Error(engine.name+" 结果页未采集到图片");
+  return [...found.values()];
+}
+
+async function collectImagesWithStability(tabId, engine, {primeScroll=true,resumeSweep=false,onIntermediate=null,expectedUrl=null,documentId=null}={}) {
+  // Dynamic result sites can virtualize away earlier cards.
+  // Reuse the tested viewport collector, with a shorter limit for non-Lens.
+  if(/^(google-lens|bing-visual|yandex|lenso|pinterest-lens)/.test(engine.id))
+    return collectGoogleLensSweep(tabId,engine,{primeScroll,resumeSweep,onIntermediate,expectedUrl,documentId});
+  // Virtualized result grids can remove previously seen DOM cards while scrolling.
+  // Union the three bounded sampling passes, rather than keeping only one snapshot.
+  const accumulated=new Map();
+  const delays=[0,1200,2600];
+  for(let round=0;round<delays.length;round++){
+    if(delays[round])await new Promise(resolve=>setTimeout(resolve,delays[round]));
+    const images=await collectImagesFromTab(tabId,engine,{primeScroll:primeScroll&&round===0,expectedUrl,documentId});
+    const fresh=[];
+    for(const image of images){
+      if(!image||(image.engineId&&image.engineId!==engine.id))continue;
+      const key=JingSouSearchContinuation.identity(image);
+      if(!key)continue;
+      if(!accumulated.has(key)){accumulated.set(key,image);fresh.push(image);}
+      else accumulated.set(key,JingSouSearchContinuation.joinProvenance(accumulated.get(key),image));
+    }
+    if(fresh.length&&onIntermediate)await onIntermediate(fresh);
+    // One unchanged sample does not prove the last lazy batch has loaded.
+    // Take all three bounded samples, without additional scroll interactions.
+  }
+  if(!accumulated.size)throw new Error("页面已加载，但暂未采集到可下载的搜索结果");
+  return [...accumulated.values()];
+}
+
+async function getActiveTab() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.id || !tab.url?.startsWith("http")) throw new Error("当前页面不支持此操作");
+  return tab;
+}
+
+async function startAreaCapture() {
+  const tab = await getActiveTab();
+  await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["selection.js"] });
+}
+
+async function finishAreaCapture(rect, tab) {
+  if (!tab?.windowId || !rect?.width || !rect?.height) throw new Error("截图区域无效");
+  const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "png" });
+  const blob = await (await fetch(dataUrl)).blob();
+  const bitmap = await createImageBitmap(blob);
+  const scaleX = bitmap.width / rect.viewportWidth;
+  const scaleY = bitmap.height / rect.viewportHeight;
+  const width = Math.max(1, Math.round(rect.width * scaleX));
+  const height = Math.max(1, Math.round(rect.height * scaleY));
+  const canvas = new OffscreenCanvas(width, height);
+  canvas.getContext("2d").drawImage(bitmap, Math.round(rect.x * scaleX), Math.round(rect.y * scaleY), width, height, 0, 0, width, height);
+  const cropped = await canvas.convertToBlob({ type: "image/png" });
+  const captureDataUrl = await blobToDataUrl(cropped);
+  await chrome.storage.local.set({ pendingCapture: { dataUrl: captureDataUrl, createdAt: Date.now() } });
+  try { await chrome.action.openPopup(); } catch { await chrome.tabs.create({ url: chrome.runtime.getURL("capture.html") }); }
+}
+
+async function blobToDataUrl(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 8192) binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+  return `data:${blob.type};base64,${btoa(binary)}`;
+}
+
+function googleResultEngine(rawUrl) {
+  try {
+    const url = new URL(rawUrl);
+    if (url.protocol !== "https:" || !/^\/(?:v3\/)?(?:search|images)(?:\/|$)/i.test(url.pathname)) return null;
+    if (url.hostname === "lens.google.com") return {id: "google-lens", name: "Google Lens"};
+    if (/^(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/i.test(url.hostname))
+      return {id: "google-images", name: "Google 图片"};
+  } catch {}
+  return null;
+}
+
+async function extractPageImages(targetTab = null) {
+  const tab = targetTab || await getActiveTab();
+  const google = googleResultEngine(tab.url);
+  const [{ result }] = google ? [{result: await collectImagesFromTab(tab.id, google, {primeScroll: false})}] : await chrome.scripting.executeScript({
+    target: { tabId: tab.id, allFrames: false },
+    func: () => {
+      // This branch has no engine rule in its injected scope.
+      if(/^(?:www\.)?tineye\.com$/i.test(location.hostname)){
+        const text=(document.body?.innerText||"").slice(0,4500);
+        if(/(?:captcha|verify you are human|human verification|security check|checking your browser|确认您是真人|人机验证|验证码)/i.test(text))
+          throw new Error("SITE_REQUIRES_VERIFICATION: TinEye 需要人工完成人机验证；插件不会尝试绕过");
+      }
+     const found = new Map();
+      const absoluteUrl = (value) => {
+        if (!value) return "";
+        try { return new URL(value, location.href).href; } catch { return ""; }
+      };
+      const pinDetail=location.protocol==='https:'&&!location.username&&!location.password&&!location.port&&/^(?:(?:in|www|uk|de|fr|jp)\.)?pinterest\.com$/.test(location.hostname)&&/^\/pin\/\d+\/?$/.test(location.pathname);
+      const pinAsset=value=>{try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash||u.hostname!=='i.pinimg.com')return '';const m=u.pathname.match(/^\/(?:vwebp\/)?(?:originals|\d{2,4}x\d{0,4})\/([a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{16,64})\.(?:jpe?g|png|gif|webp)$/i);return m?m[1]:'';}catch{return '';}};
+      const pinMeta=pinDetail?[...document.querySelectorAll('meta[property="og:image"],meta[property="og:image:secure_url"],meta[name="twitter:image"]')].slice(0,16).map(n=>absoluteUrl(n.content)).filter(pinAsset):[];
+      const responsiveEntries=raw=>{const text=String(raw||'').slice(0,36000),out=[];let pos=0;while(pos<text.length&&out.length<80){while(pos<text.length&&/[\s,]/.test(text[pos]))pos++;const start=pos;while(pos<text.length&&!/\s/.test(text[pos]))pos++;let url=text.slice(start,pos);if(!url)break;const trailing=/,+$/.test(url);url=url.replace(/,+$/,'');let descriptor='';if(!trailing){while(pos<text.length&&/\s/.test(text[pos]))pos++;const a=pos;while(pos<text.length&&text[pos]!==',')pos++;descriptor=text.slice(a,pos).trim();if(pos<text.length)pos++;}const m=/^(\d+(?:\.\d+)?)(w|x)$/.exec(descriptor);if(descriptor&&!m||!url||/^data:/i.test(url)||m&&(!Number.isFinite(+m[1])||+m[1]<=0))continue;out.push({url,score:m?+m[1]*(m[2]==='x'?1000:1):1});}return out;};
+      const upgradeKnownThumbnail = (value) => {
+        const absolute = absoluteUrl(value);
+        if (!absolute) return "";
+        try {
+          const parsed = new URL(absolute);
+          if (parsed.pathname === "/_next/image" && parsed.searchParams.get("url")) return absoluteUrl(decodeURIComponent(parsed.searchParams.get("url")));
+          if (parsed.hostname === "i.pinimg.com") parsed.pathname = parsed.pathname.replace(/^\/(?:75x75_RS|136x136|236x|474x|564x|736x)\//, "/originals/");
+          parsed.pathname = parsed.pathname.replace(/-\d+x\d+(?=\.(?:avif|webp|jpe?g|png|gif)$)/i, "");
+          return parsed.href;
+        } catch { return absolute; }
+      };
+      const add = (url, width = 0, height = 0, alt = "", originalUrl = "", originalSource = "页面地址", observed=[]) => {
+        try {
+          const absolute = new URL(url, location.href).href;
+          if (!(absolute.startsWith("http") || absolute.startsWith("data:image/"))) return;
+          const existing = found.get(absolute);
+          const original = pinDetail&&pinAsset(absolute)?(pinAsset(originalUrl)===pinAsset(absolute)?originalUrl:absolute):(upgradeKnownThumbnail(originalUrl || absolute) || absolute);
+          const pinEvidence=pinDetail&&pinAsset(absolute)?{...(pinMeta.some(x=>pinAsset(x)===pinAsset(absolute))?{sourcePage:location.origin+location.pathname}:{}),originalCandidateUrls:[...new Set([...(existing?.originalCandidateUrls||[]),...observed].filter(x=>x!==absolute&&pinAsset(x)===pinAsset(absolute)))].slice(0,8)}:{};
+          if (!existing || width * height > existing.width * existing.height) found.set(absolute, { url: absolute, originalUrl: existing?.originalCandidateUrls?.length&&original===absolute?existing.originalUrl:original, originalSource:existing?.originalCandidateUrls?.length&&original===absolute?existing.originalSource:originalSource, width, height, alt,...pinEvidence });
+          else if(pinEvidence.originalCandidateUrls?.length)found.set(absolute,{...existing,...pinEvidence});
+        } catch {}
+      };
+      document.querySelectorAll("img").forEach((img) => {
+        const candidates = [];
+        const push = (url, score, source) => { if (url) candidates.push({ url: absoluteUrl(url), score, source }); };
+        push(img.src, 10, "图片地址");
+        push(img.currentSrc, 20, "当前最佳图片");
+        ["data-src", "data-lazy-src", "data-original", "data-full", "data-full-src", "data-large-file", "data-zoom-image"].forEach((name, index) => push(img.getAttribute(name), 50 + index, name));
+        const sets=[img.getAttribute('srcset'),img.getAttribute('data-srcset')];
+        for(const node of [...(img.closest('picture')?.querySelectorAll('source[srcset],source[data-srcset]')||[])].slice(0,16))sets.push(node.getAttribute('srcset'),node.getAttribute('data-srcset'));
+        for(const set of sets)for(const item of responsiveEntries(set))push(item.url,item.score,'srcset 高清源');
+        const visible=absoluteUrl(img.currentSrc||img.src);
+        if(pinDetail&&pinAsset(visible))for(const url of pinMeta)if(pinAsset(url)===pinAsset(visible))push(url,200000,'Pin 公开图片元数据');
+        const link = img.closest("a[href]")?.href;
+        if (link && /\.(?:avif|webp|jpe?g|png|gif|bmp|tiff?)(?:$|[?#])/i.test(link)) push(link, 100000, "图片外层原图链接");
+        candidates.sort((a, b) => b.score - a.score);
+        const best = candidates.find((item) => item.url&&(!pinDetail||!pinAsset(visible)||pinAsset(item.url)===pinAsset(visible))) || { url: img.currentSrc || img.src, source: "图片地址" };
+        const preview = absoluteUrl(img.currentSrc || img.src || best.url);
+        add(preview || best.url, img.naturalWidth || img.width, img.naturalHeight || img.height, img.alt || "", best.url, best.source,candidates.map(x=>x.url));
+      });
+      document.querySelectorAll("body *").forEach((element) => {
+        const bg = getComputedStyle(element).backgroundImage;
+        for (const match of bg.matchAll(/url\(["']?(.+?)["']?\)/g)) add(match[1], element.clientWidth, element.clientHeight, "背景图片", match[1], "CSS 背景原图");
+      });
+      return [...found.values()];
+    }
+  });
+  await chrome.storage.local.set({ extractedImages: { pageTitle: tab.title || "网页图片", pageUrl: tab.url, images: result || [], createdAt: Date.now() } });
+  await chrome.tabs.create({ url: chrome.runtime.getURL("gallery.html") });
+  return { count: result?.length || 0 };
+}
+
+function imageVariants(image) {
+  const variants = new Map();
+  const add = (item) => {
+    const url = item?.url;
+    if (typeof url !== "string" || !/^(https?:\/\/|data:image\/)/i.test(url)) return;
+    const width = Number(item.width) || 0, height = Number(item.height) || 0;
+    const bytes = Number(item.bytes) > 0 ? Number(item.bytes) : null;
+    const previous = variants.get(url);
+    if (!previous || width * height > previous.width * previous.height || (!previous.bytes && bytes)) {
+      variants.set(url, {url,width,height,bytes});
+    }
+  };
+  for (const item of image.variants || []) add(item);
+  add({url:image.url,width:image.width,height:image.height,bytes:image.bytes});
+  add({url:image.originalUrl,width:image.originalWidth || 0,height:image.originalHeight || 0,bytes:image.originalBytes});
+  return [...variants.values()];
+}
+
+function isActualPublisherPage(value) {
+  if(typeof value !== "string") return false;
+  try {
+    const u=new URL(value);
+    if(!["http:","https:"].includes(u.protocol))return false;
+    const host=u.hostname.toLowerCase();
+    // These are search results / proxies, not the original publisher page.
+    if (/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai)$/.test(host))
+      return false;
+    return true;
+  }catch{return false;}
+}
+
+function imageSourcePages(image) {
+  const pages=new Set();
+  for(const value of [image?.sourcePage,...(image?.sourcePages||[])]) {
+    if (!isActualPublisherPage(value)) continue;
+    pages.add(new URL(value).href);
+  }
+  return [...pages];
+}
+
+// P1: preserve per-engine result cards. A same URL on two engines remains two
+// independent cards with distinct IDs; preview and original URLs are untouched.
+function appendUnmergedResult(map,image,engineId,index) {
+  if (!image?.url && !image?.originalUrl) return false;
+  const id=String(engineId||image.engineId||"unknown")+":"+String(index);
+  const key=map.has(id)?id+":"+crypto.randomUUID():id;
+  const validPages=imageSourcePages(image);
+  map.set(key,{...image,resultId:key,engineId:engineId||image.engineId||"",
+    sourcePage:validPages[0]||"",sourcePages:validPages,variants:imageVariants(image)});
+  return true;
+}
+
+// Metadata-only continuation updates never insert a card or change its ID.
+// Scope by engine and exact collector identity; keep all prior audit fields.
+function applyContinuationProvenance(map, updates, engineId){
+  if(!Array.isArray(updates)||!updates.length)return 0;
+  const byIdentity=new Map();
+  for(const item of updates){
+    if(!item||(item.engineId&&item.engineId!==engineId))continue;
+    const key=JingSouSearchContinuation.identity(item);
+    if(key)byIdentity.set(key,byIdentity.has(key)?JingSouSearchContinuation.joinProvenance(byIdentity.get(key),item):item);
+  }
+  let changed=0;
+  for(const [id,current] of map){
+    if(current.engineId!==engineId)continue;
+    const next=byIdentity.get(JingSouSearchContinuation.identity(current));
+    if(!next)continue;
+    const merged=JingSouSearchContinuation.joinProvenance(current,next);
+    if(merged===current)continue;
+    const validPages=imageSourcePages(merged);
+    map.set(id,{...merged,sourcePage:validPages[0]||"",sourcePages:validPages});
+    changed++;
+  }
+  return changed;
+}
+
+// Persistent, privacy-minimized download state. Chrome's download event is the
+// authority for completed/interrupted; download() returning an ID is only queued.
+let downloadAuditQueue=Promise.resolve();
+function updateDownloadAudit(id, patch) {
+  if (!Number.isInteger(id) || id < 0) return Promise.resolve();
+  downloadAuditQueue=downloadAuditQueue.catch(()=>{}).then(()=>JingSouDownloadLedger.withLock(async()=>{
+    const {downloadAudit}=await chrome.storage.local.get("downloadAudit");
+    const audit=downloadAudit && typeof downloadAudit==="object" ? downloadAudit : {};
+    const key=String(id);
+    // Import legacy snapshots before committing the next IDB attempt.
+    // The IDB write is authoritative; the storage snapshot is compatibility-only.
+    if(typeof JingSouDownloadLedger!=="undefined")await JingSouDownloadLedger.migrate(audit);
+    const existing=(typeof JingSouDownloadLedger!=="undefined" ? await JingSouDownloadLedger.get(id) : null)||audit[key];
+    if (!existing && patch.status!=="queued") return;
+    const known=existing||{};
+    const terminal=["completed","interrupted","canceled"].includes(known.status);
+    const safePatch=terminal && ["queued","downloading"].includes(patch.status)
+      ? {...patch,status:known.status,errorCode:known.errorCode} : patch;
+    const next={...known,...safePatch,id,updatedAt:Date.now()};
+    // Durable write first. Failure must not be reported as a persisted audit.
+    if(typeof JingSouDownloadLedger!=="undefined")await JingSouDownloadLedger.put(next);
+    audit[key]=next;
+    const all=Object.values(audit).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+    const active=all.filter(r=>["queued","downloading"].includes(r.status));
+    const recent=all.filter(r=>!["queued","downloading"].includes(r.status)).slice(0,200);
+    const snapshot=Object.fromEntries([...active,...recent].map(r=>[String(r.id),r]));
+    await chrome.storage.local.set({downloadAudit:snapshot});
+  }));
+  return downloadAuditQueue;
+}
+function downloadFailureCategory(errorCode) {
+  const value=String(errorCode||"").toUpperCase();
+  if (/SERVER_(?:FORBIDDEN|UNAUTHORIZED)|403|401/.test(value)) return "ACCESS_DENIED";
+  if (/SERVER_(?:BAD_CONTENT|NO_RANGE|UNREACHABLE|FAILED)|404|410/.test(value)) return "REMOTE_UNAVAILABLE";
+  if (/NETWORK_|SERVER_TIMEOUT/.test(value)) return "NETWORK_ERROR";
+  if (/FILE_(?:NO_SPACE|ACCESS_DENIED|NAME_TOO_LONG|TOO_LARGE)/.test(value)) return "LOCAL_FILE_ERROR";
+  if (/USER_CANCELED|USER_SHUTDOWN/.test(value)) return "CANCELED";
+  return "DOWNLOAD_INTERRUPTED";
+}
+function extractDownloadDelta(delta) {
+  if (!delta || !Number.isInteger(delta.id)) return null;
+  const state=delta.state?.current;
+  if (!["complete","interrupted","in_progress"].includes(state))return null;
+  return {
+    status:state==="complete"?"completed":state==="interrupted"?"interrupted":"downloading",
+    ...(state==="interrupted"
+      ? {errorCode:String(delta.error?.current||"UNKNOWN").slice(0,80).replace(/[^A-Z0-9_]/gi,""),
+          failureCategory:downloadFailureCategory(delta.error?.current)} : {})
+  };
+}
+if (typeof chrome!=="undefined" && chrome.downloads?.onChanged?.addListener)
+chrome.downloads.onChanged.addListener(delta=>{
+  const patch=extractDownloadDelta(delta);
+  if (!patch) return;
+  // Completion events often omit size and MIME. Re-read the browser-owned
+  // DownloadsItem before persisting. The record's ID must already belong
+  // to JingSou; unrelated browser downloads are never added.
+  void (async()=>{
+    const evidence={...patch};
+    if(patch.status==="completed"||patch.status==="interrupted"){
+      try{
+        const [item]=await chrome.downloads.search({id:delta.id});
+        if(item?.id===delta.id){
+          evidence.bytesReceived=Math.max(0,Number(item.bytesReceived)||0);
+          evidence.totalBytes=Math.max(0,Number(item.totalBytes)||0);
+          evidence.reportedMime=String(item.mime||"").slice(0,100);
+        }
+      }catch{}
+    }
+    await updateDownloadAudit(delta.id,evidence);
+  })().catch(error=>console.warn("下载审计更新失败",String(error?.message||error)));
+});
+
+// Serialize admission per image identity while requests may overlap.
+const activeDownloadKeys=new Set();
+function downloadIdentity(item) {
+  return item?.taskId && item?.resultId ? JSON.stringify([String(item.taskId),String(item.resultId)]) : "";
+}
+async function downloadIdentityHash(item) {
+  const key=downloadIdentity(item);
+  if(!key)return "";
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key));
+  return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
+}
+async function reserveDownloadIdentity(item) {
+  const key=downloadIdentity(item);
+  if(!key)return "";
+  if(activeDownloadKeys.has(key))return null;
+  activeDownloadKeys.add(key);
+  try {
+    await downloadAuditQueue.catch(()=>{});
+    const {downloadAudit}=await chrome.storage.local.get("downloadAudit");
+    const records=new Map(Object.entries(downloadAudit||{}));
+    if(typeof JingSouDownloadLedger!=="undefined"){
+      for(const row of await JingSouDownloadLedger.list())records.set(String(row.id),row);
+    }
+    const identityHash=await downloadIdentityHash(item);
+    const existing=[...records.values()].some(r=>
+      (r?.identityHash===identityHash||(!r?.identityHash&&r?.taskId===String(item.taskId)&&r?.resultId===String(item.resultId)))&&
+      ["queued","downloading","completed"].includes(r?.status));
+    if(existing){activeDownloadKeys.delete(key);return null;}
+    return key;
+  }catch(error){activeDownloadKeys.delete(key);throw error;}
+}
+async function downloadImages(entries) {
+  const { downloadFormat, downloadConcurrency, downloadFolder, downloadNameTemplate } = await chrome.storage.local.get(["downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate"]);
+  const items = entries.map((entry) => typeof entry === "string" ? { downloadUrl: entry, url: entry } : entry);
+  const format = downloadFormat || "original";
+  if (format !== "original") await ensureOffscreenDocument();
+  let queued = 0;
+  let failed = 0;
+  const failureReasons = {};
+  const fail = reason => { failed++; failureReasons[reason] = (failureReasons[reason] || 0) + 1; };
+  let nextIndex = 0;
+  let skippedDuplicates=0;
+  const downloadOne = async (item, index) => {
+    let lock="";
+    try {
+    lock=await reserveDownloadIdentity(item);
+    if(lock===null){skippedDuplicates++;return;}
+    const identityHash=await downloadIdentityHash(item);
+    const url = item.downloadUrl || item.originalUrl || item.url;
+    if (typeof url!=="string" || !/^(?:https?:\/\/|data:image\/)/i.test(url)) {
+      fail("图片链接无效");
+      return;
+    }
+    let stage = "准备图片";
+    try {
+      let downloadUrl = url;
+      let converted = false;
+      if (format !== "original") {
+        stage = "图片格式转换失败";
+        const result = await chrome.runtime.sendMessage({ target: "offscreen", type: "convertImage", url, format });
+        if (result?.ok && result.dataUrl) { downloadUrl = result.dataUrl; converted = true; }
+        else throw new Error(result?.error || `无法转换为 ${format.toUpperCase()} 格式`);
+      }
+      const inlineExt=url.startsWith("data:")?({"image/png":"png","image/jpeg":"jpg","image/webp":"webp","image/gif":"gif","image/avif":"avif"}[/^data:([^;,]+)/i.exec(url)?.[1]?.toLowerCase()]||"png"):null;
+      const path = inlineExt ? "base64-image."+inlineExt : new URL(url).pathname;
+      const tail = path.split("/").pop() || `image-${index + 1}.jpg`;
+      let rawName = tail;
+      try { rawName = decodeURIComponent(tail); } catch {}
+      rawName = rawName.split("?")[0];
+      const baseName = rawName.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[\\/:*?"<>|]/g, "_").slice(-110) || `image-${index + 1}`;
+      const originalExt = rawName.match(/\.([a-z0-9]{2,5})$/i)?.[1] || "jpg";
+      const extension = converted ? (format === "jpeg" ? "jpg" : format) : originalExt;
+      const clean = (value) => String(value || "").replace(/[\\/:*?"<>|]/g, "_").trim();
+      const template = downloadNameTemplate || "{index}-{name}";
+      const fileName = template.replaceAll("{index}", String(index + 1).padStart(3, "0")).replaceAll("{name}", baseName).replaceAll("{engine}", clean(item.sourceEngine || "未知引擎")).replaceAll("{width}", String(item.width || 0)).replaceAll("{height}", String(item.height || 0));
+      const folder = clean(downloadFolder || "镜搜图片") || "镜搜图片";
+      stage = "浏览器未接收下载请求";
+      const downloadId=await chrome.downloads.download({ url: downloadUrl, filename: `${folder}/${clean(fileName).slice(0, 150)}.${extension}`, conflictAction: "uniquify", saveAs: false });
+      if (!Number.isInteger(downloadId) || downloadId<0) throw new Error("浏览器未返回下载任务 ID");
+      queued++;
+      const originalByteEvidence=JingSouGalleryQuality.validOriginalByteEvidence(item.originalByteEvidence);
+      const originalVerified = !converted && url === item.verifiedOriginalUrl &&
+        JingSouGalleryQuality.verifiedOriginalMatches(item) && !!originalByteEvidence &&
+        item.photoEvidenceSyncStatus==="synced" && typeof item.photoEvidenceId==="string" && !!item.photoEvidenceId;
+      await updateDownloadAudit(downloadId,{
+        status:"queued",identityHash,resultId:String(item.resultId||"").slice(0,140),
+        sourceEngine:String(item.sourceEngine||"").slice(0,100),
+        originalLinkStatus:String(item.originalLinkStatus||"unknown").slice(0,40),
+        taskId:String(item.taskId||"").slice(0,140),
+        requestedQuality:String(item.requestedQuality||"").slice(0,35),
+        retryMode:String(item.retryMode||"").slice(0,20),
+        previewWidth:Math.max(0,Number(item.width)||0),
+        previewHeight:Math.max(0,Number(item.height)||0),
+        verifiedOriginalWidth:originalVerified ? Math.max(0,Number(item.originalWidth)||0) : 0,
+        verifiedOriginalHeight:originalVerified ? Math.max(0,Number(item.originalHeight)||0) : 0,
+        verifiedOriginalSha256:originalVerified ? originalByteEvidence.sha256 : "",
+        photoEvidenceId:originalVerified ? String(item.photoEvidenceId||"").slice(0,140) : "",
+        quality:originalVerified?"verified-original":url===item.url?"preview-only":"unverified-candidate",
+        bytesReceived:0
+      }).catch(error=>console.warn("下载审计保存失败",String(error?.message||error)));
+      // A fast browser completion may precede the async record creation;
+      // query Chrome once and reconcile the actual state immediately.
+      try {
+        const [download]=await chrome.downloads.search({id:downloadId});
+        if(download?.state==="complete"||download?.state==="interrupted") {
+          await updateDownloadAudit(downloadId,{
+            status:download.state==="complete"?"completed":"interrupted",
+            bytesReceived:Math.max(0,Number(download.bytesReceived)||0),
+            totalBytes:Math.max(0,Number(download.totalBytes)||0),
+            // Browser MIME is a claim from download metadata, not file byte inspection.
+            reportedMime:typeof download.mime==="string"?download.mime.slice(0,100):"",
+            ...(download.state==="interrupted"
+              ? {errorCode:String(download.error||"UNKNOWN").replace(/[^A-Z0-9_]/gi,"").slice(0,80),
+                  failureCategory:downloadFailureCategory(download.error)}:{})
+          });
+        }
+      }catch{}
+      return;
+    } catch (error) { fail(stage); console.warn("图片下载提交失败", downloadFailureCategory(error?.message)); }
+    } catch (error) {
+      // An unconfirmed ledger read or identity digest must block only this
+      // item. Other workers must finish before the batch receipt is returned.
+      fail("下载记录核验失败");
+      console.warn("下载身份核验失败",downloadFailureCategory(error?.message));
+    } finally { if(lock)activeDownloadKeys.delete(lock); }
+  };
+  const concurrency = Math.min(Math.max(1, Number(downloadConcurrency) || (format === "original" ? 8 : 4)), format === "original" ? 16 : 8, Math.max(1, items.length));
+  await Promise.all(Array.from({ length: concurrency }, async () => { while (nextIndex < items.length) { const index = nextIndex++; await downloadOne(items[index], index); } }));
+  // queued means Chrome accepted a download request, not that bytes were saved.
+  return { count:queued, queued, failed, failureReasons, skippedDuplicates };
+}
+
+// Direct PDF resources use their own bounded byte path, never image conversion.
+function directResourceUrl(raw){
+ if(typeof raw!=='string'||raw.length>8192||ResourceBookmarkDispatch.safeTargetUrl(raw)!==raw)return null;
+ const url=new URL(raw),ext=/\.(pdf|pptx|mp4)$/i.exec(url.pathname)?.[1]?.toLowerCase();
+ if(url.protocol!=='https:'||url.port||url.hash||!ext)return null;
+ const mime={pdf:'application/pdf',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',mp4:'video/mp4'}[ext];
+ return {url,ext,mime};
+}
+function directPdfUrl(raw){
+ const entry=directResourceUrl(raw);return entry?.ext==='pdf'?entry.url:null;
+}
+function validPdfHeader(bytes){
+ return bytes?.length>=8&&[37,80,68,70,45].every((v,i)=>bytes[i]===v)&&
+   bytes[5]>=48&&bytes[5]<=57&&bytes[6]===46&&bytes[7]>=48&&bytes[7]<=57;
+}
+// Container evidence only: no extraction, XML execution or macro handling.
+function validPptxContainer(bytes){
+ if(!(bytes instanceof Uint8Array)||bytes.length<22)return false;
+ const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),n=bytes.length;
+ let end=-1;
+ for(let i=n-22;i>=Math.max(0,n-65557);i--)if(v.getUint32(i,true)===0x06054b50&&i+22+v.getUint16(i+20,true)===n){end=i;break;}
+ if(end<0||v.getUint16(end+4,true)||v.getUint16(end+6,true))return false;
+ const count=v.getUint16(end+10,true),size=v.getUint32(end+12,true),offset=v.getUint32(end+16,true);
+ if(!count||count>4096||count!==v.getUint16(end+8,true)||offset+size!==end)return false;
+ const seen=new Set(),required=new Set(['[Content_Types].xml','_rels/.rels','ppt/presentation.xml']);
+ let p=offset;
+ for(let k=0;k<count;k++){
+  if(p+46>end||v.getUint32(p,true)!==0x02014b50)return false;
+  const flags=v.getUint16(p+8,true),method=v.getUint16(p+10,true),packed=v.getUint32(p+20,true),nameLen=v.getUint16(p+28,true),extra=v.getUint16(p+30,true),comment=v.getUint16(p+32,true),local=v.getUint32(p+42,true);
+  if(flags&1||![0,8].includes(method)||v.getUint16(p+34,true)||!nameLen||nameLen>1024||p+46+nameLen+extra+comment>end||local+30>offset||v.getUint32(local,true)!==0x04034b50)return false;
+  const localName=v.getUint16(local+26,true),localExtra=v.getUint16(local+28,true),dataStart=local+30+localName+localExtra;
+  if(localName!==nameLen||dataStart+packed>offset||v.getUint16(local+6,true)!==flags||v.getUint16(local+8,true)!==method)return false;
+  const name=String.fromCharCode(...bytes.subarray(p+46,p+46+nameLen));
+  if(name!==String.fromCharCode(...bytes.subarray(local+30,local+30+localName))||seen.has(name)||name.startsWith('/')||name.includes('\\')||name.includes('\0')||name.split('/').includes('..')||/vbaProject|(?:^|\/)activeX\//i.test(name))return false;
+  seen.add(name);
+  if(required.has(name)){if(!packed||!v.getUint32(p+24,true))return false;required.delete(name);}
+  p+=46+nameLen+extra+comment;
+ }
+ return p===end&&!required.size;
+}
+function validMp4Container(bytes){
+ if(!(bytes instanceof Uint8Array)||bytes.length<24)return false;
+ const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),n=bytes.length;
+ let p=0,moov=false,mdat=false,boxes=0;
+ while(p<n){
+  if(++boxes>4096||p+8>n)return false;
+  const size=v.getUint32(p),kind=String.fromCharCode(...bytes.subarray(p+4,p+8));
+  // Support only complete, bounded ordinary boxes on this download path.
+  if(size<8||p+size>n)return false;
+  if(p===0&&(kind!=='ftyp'||size<16||(size-16)%4!==0))return false;
+  if(kind==='moov'){if(moov||size<=8)return false;moov=true;}
+  if(kind==='mdat'){if(size<=8)return false;mdat=true;}
+  p+=size;
+ }
+ return p===n&&moov&&mdat;
+}
+const activeResourcePdf=new Set();
+async function downloadResourcePdf(raw){
+ if(!directPdfUrl(raw))throw Error('PDF直链无效');
+ return downloadResourceFile(raw);
+}
+async function downloadResourceFile(raw){
+ const entry=directResourceUrl(raw);if(!entry)throw Error('资源直链无效');
+ const {url,ext,mime:expectedMime}=entry;
+ const origins=[url.origin+'/*'],allowed=()=>chrome.permissions.contains({origins});
+ if(activeResourcePdf.has(url.href))throw Error('此文件正在提交下载，请勿重复操作');
+ activeResourcePdf.add(url.href);
+ const limit=8*1024*1024;
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);
+ let reader;
+ try{
+  if(!await allowed())throw Error('未授权读取PDF来源');
+  const response=await fetch(url.href,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:ctrl.signal});
+  const mime=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase(),size=Number(response.headers.get('content-length'));
+  if(!response.ok||response.status!==200||response.url!==url.href||mime!==expectedMime||size>limit||!response.body)throw Error('来源未返回完整、类型匹配的文件，或超过8 MiB');
+  reader=response.body.getReader();const chunks=[];let total=0;
+  for(;;){const {done,value}=await reader.read();if(done)break;if(!value||!value.byteLength)continue;total+=value.byteLength;if(total>limit)throw Error('资源文件超过8 MiB');chunks.push(value);}
+  const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+  if(!(ext==='pdf'?validPdfHeader(bytes):ext==='pptx'?validPptxContainer(bytes):validMp4Container(bytes)))throw Error('文件容器证据不匹配，未提交下载');
+  if(ctrl.signal.aborted||!await allowed())throw Error('来源授权或读取时限已变化');
+  const pieces=[];for(let i=0;i<bytes.length;i+=16384)pieces.push(String.fromCharCode(...bytes.subarray(i,i+16384)));
+  const dataUrl='data:'+expectedMime+';base64,'+btoa(pieces.join(''));
+  let filename=url.pathname.split('/').pop()||'resource.'+ext;try{filename=decodeURIComponent(filename);}catch{}
+  filename=filename.replace(/[\\/:*?"<>|\x00-\x1f\x7f]/g,'_').replace(/\.(pdf|pptx|mp4)$/i,'').slice(0,100).trim()||'resource';
+  if(!await allowed()||ctrl.signal.aborted)throw Error('提交前授权已变化');
+  const id=await chrome.downloads.download({url:dataUrl,filename:'镜搜资源/'+filename+'.'+ext,conflictAction:'uniquify',saveAs:false});
+  if(!Number.isInteger(id)||id<0)throw Error('浏览器未确认下载任务');
+  let auditConfirmed=false;
+  try{
+   await updateDownloadAudit(id,{status:'queued',sourceEngine:url.hostname,requestedQuality:'resource-file',quality:'resource-file',reportedMime:expectedMime,bytesReceived:0});
+   const [actual]=await chrome.downloads.search({id});
+   if(actual?.id===id&&['complete','interrupted'].includes(actual.state))await updateDownloadAudit(id,{status:actual.state==='complete'?'completed':'interrupted',bytesReceived:Math.max(0,Number(actual.bytesReceived)||0),totalBytes:Math.max(0,Number(actual.totalBytes)||0),reportedMime:String(actual.mime||'').slice(0,100),...(actual.state==='interrupted'?{errorCode:String(actual.error||'UNKNOWN').slice(0,80),failureCategory:downloadFailureCategory(actual.error)}:{})});
+   auditConfirmed=true;
+  }catch{}
+  // MIME and bounded container evidence, not full file parsing or saved disk bytes.
+  return {queued:1,downloadId:id,auditConfirmed,checkedBytes:total};
+ }finally{clearTimeout(timer);if(reader)try{await reader.cancel();}catch{}ctrl.abort();activeResourcePdf.delete(url.href);}
+}
+
+let fluxDownBatchActive = false;
+async function fluxDownConnection() {
+  const {fluxDownToken,fluxDownPort=17800} = await chrome.storage.local.get(["fluxDownToken","fluxDownPort"]);
+  if (typeof fluxDownToken!=="string"||!fluxDownToken.trim()||/[\r\n]/.test(fluxDownToken)||!await chrome.permissions.contains({origins:["http://127.0.0.1/*"]}))
+    throw Error("请先在镜搜设置中连接 FluxDown 批量下载");
+  const port = Number(fluxDownPort);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("FluxDown 端口无效");
+  return {origin:"http://127.0.0.1:"+port, headers:{"Authorization":"Bearer "+fluxDownToken}};
+}
+
+function fluxDownHttpError(status) {
+  if (status === 401) return "FluxDown 拒绝密钥（HTTP 401），请核对本地管理 API 密钥";
+  if (status === 403 || status === 404) return "FluxDown 管理 API 不可用（HTTP "+status+"），请确认已开启并核对密钥与端口";
+  return "FluxDown 返回 HTTP "+status;
+}
+
+async function testFluxDownConnection() {
+  const {origin,headers} = await fluxDownConnection();
+  let response;
+  try {
+    response = await fetch(origin + "/api/v1/tasks", {
+      headers, redirect:"error", credentials:"omit", signal:AbortSignal.timeout(5000)
+    });
+  } catch {
+    throw Error("无法连接本机 FluxDown，请启动桌面端并确认本地 API 端口");
+  }
+  if (!response.ok) throw Error(fluxDownHttpError(response.status));
+  if (!response.headers.get("content-type")?.includes("application/json"))
+    throw Error("该端口未返回 FluxDown 管理 API 数据，请核对端口");
+}
+
+async function sendFluxDownBatch(values) {
+  if (fluxDownBatchActive) throw Error("已有一批图片正在提交 FluxDown");
+  const {origin,headers} = await fluxDownConnection();
+  const requests = new Map();
+  const input=Array.isArray(values)?values:[];let skippedInvalid=0,skippedDuplicates=0;
+  for (const value of input) {
+    try {
+      const url = JingSouGalleryQuality.externalDownloadUrl(typeof value === "string" ? value : value?.url);
+      if (!url){skippedInvalid++;continue;}
+      if (requests.has(url.href)){skippedDuplicates++;continue;}
+      const request = {url:url.href};
+      try {
+        const source = JingSouGalleryQuality.externalDownloadUrl(value?.sourcePage);
+        if (source) request.referrer = source.origin + "/";
+      } catch {}
+      requests.set(url.href, request);
+    } catch {skippedInvalid++;}
+  }
+  if (!requests.size) throw Error("选中项没有可提交的网络图片链接");
+  if (fluxDownBatchActive) throw Error("已有一批图片正在提交 FluxDown");
+  fluxDownBatchActive = true;
+  let queued = 0;
+  const result=(stopped)=>({queued,total:requests.size,requested:input.length,skippedInvalid,skippedDuplicates,...(stopped?{stopped}:{})});
+  try {
+    for (const entry of requests.values()) {
+      // Never keep submitting with a revoked permission or changed credentials.
+      let current;
+      try{current=await fluxDownConnection();}catch{return result("本机下载授权已变化，停止后续提交");}
+      if(current.origin!==origin||current.headers.Authorization!==headers.Authorization)return result("本机下载配置已变化，停止后续提交");
+      let response;
+      try {
+        response = await fetch(origin + "/api/v1/tasks", {
+          method:"POST", redirect:"error", credentials:"omit",
+          headers: {...headers,"Content-Type":"application/json"},
+          body: JSON.stringify(entry), signal:AbortSignal.timeout(8000)
+        });
+      } catch {
+        return result("连接中断，最后一项状态未知，请在 FluxDown 内核对");
+      }
+      if (!response.ok) return result(fluxDownHttpError(response.status));
+      queued++;
+    }
+    return result();
+  } finally {
+    fluxDownBatchActive = false;
+  }
+}
+
+async function ensureOffscreenDocument() {
+  if (await chrome.offscreen.hasDocument()) return;
+  await chrome.offscreen.createDocument({ url: "offscreen.html", reasons: ["DOM_SCRAPING", "BLOBS"], justification: "解析分页网页、提取图片并转换下载格式" });
+}
+
+function normalizeGatherSetting(value, min, max, fallback) {
+  const n = typeof value === "number" || (typeof value === "string" && value.trim()) ? Number(value) : NaN;
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.trunc(n))) : fallback;
+}
+
+async function gatherAllPages(startUrl, pageTitle = "全站图片") {
+  let start;
+  try { start = new URL(startUrl); } catch { throw new Error("起始网址无效"); }
+  if (!["http:", "https:"].includes(start.protocol)) throw new Error("起始网址无效");
+  const startOrigin = start.origin;
+  await ensureOffscreenDocument();
+  const settings = await chrome.storage.local.get(["gatherDelay", "maxGatherPages", "localRules", "cloudRules"]);
+  const delay = normalizeGatherSetting(settings.gatherDelay, 0, 30000, 500);
+  const maxPages = normalizeGatherSetting(settings.maxGatherPages, 1, 200, 30);
+  const rules = [...(settings.localRules || []), ...(settings.cloudRules || [])];
+  const rule = rules.find((item) => hostMatches(new URL(startUrl).hostname, item.match));
+  const queue = [startUrl];
+  const visited = new Set();
+  const images = new Map();
+
+  while (queue.length && visited.size < Math.min(maxPages, normalizeGatherSetting(rule?.pageLimit, 1, 200, maxPages))) {
+    const url = queue.shift();
+    if (visited.has(url)) continue;
+    visited.add(url);
+    const response = await fetch(url, { credentials: "include", redirect: "follow" });
+    if (new URL(response.url).origin !== startOrigin) throw new Error("分页请求被重定向到其他网站，已停止抓取");
+    if (!response.ok) continue;
+    const html = await response.text();
+    const parsed = await chrome.runtime.sendMessage({ target: "offscreen", type: "parseGatherPage", html, url, rule });
+    if (parsed?.ok) {
+      for (const image of parsed.images || []) if (!images.has(image.originalUrl || image.url)) images.set(image.originalUrl || image.url, image);
+      for (const next of parsed.nextUrls || []) if (!visited.has(next) && new URL(next).origin === startOrigin) queue.push(next);
+    }
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+  }
+
+  await chrome.storage.local.set({ extractedImages: { pageTitle: `${pageTitle} · 全部分页`, pageUrl: startUrl, images: [...images.values()], createdAt: Date.now(), pages: visited.size } });
+  await chrome.tabs.create({ url: chrome.runtime.getURL("gallery.html") });
+  return { count: images.size, pages: visited.size, rule: rule?.name || "通用分页识别" };
+}
+
+function hostMatches(host, pattern = "") {
+  const normalized = pattern.replace(/^https?:\/\//, "").replace(/\/.*$/, "").toLowerCase();
+  if (!normalized) return false;
+  if (normalized.startsWith("*.")) return host === normalized.slice(2) || host.endsWith(`.${normalized.slice(2)}`);
+  return host === normalized;
+}
+
+// A legacy tab must still match a visible registered engine. Known reverse
+// providers require their result-route contract; unknown/custom sites may only
+// be explicitly collected on a same-origin non-entry page, marked unverified.
+function legacyResultPolicy(engine,raw,origin){
+  let url,entry;try{url=new URL(raw);entry=new URL(engine.home||engine.template.replace(/\{(?:imageUrl|query)\}/g,"example"));}catch{return null;}
+  if(url.protocol!=="https:"||url.username||url.password||url.port!==entry.port||!JingSouEngineCapabilities.preflight(engine,"").ok)return null;
+  if(origin&&url.origin!==origin)return null;
+  if(isExistingEngineResultRoute(engine,raw))return "confirmed-route";
+  const family=JingSouEngineCapabilities.describe(engine).family;
+  if(engine.category==="reverse"&&(family!=="generic"||["baidu","tineye","3d66-image","znzmo-visual","jjkjnet-visual"].includes(engine.id)))return null;
+  if(url.origin!==entry.origin||/(?:^|\/)(?:login|signin|signup|captcha|challenge|consent)(?:\/|$)/i.test(url.pathname))return null;
+  if(engine.mode==="assist"&&url.pathname===entry.pathname)return null;
+  return "manual-unverified";
+}
+async function collectSearchResults(expectedScope=null) {
+  const {lastSearchTabs}=await chrome.storage.local.get("lastSearchTabs");
+  if(expectedScope!==null&&JSON.stringify(lastSearchTabs)!==expectedScope)throw Error("SEARCH_TASK_CHANGED: 排队期间搜索范围已变化");
+  if(!Array.isArray(lastSearchTabs)||!lastSearchTabs.length)throw Error("还没有可汇总的多引擎搜索，请先执行一次以图搜图");
+  const scope=JSON.stringify(lastSearchTabs),collected=new Map(),statuses={},engineTabs={},seen=new Set(),seenEngines=new Set();let scannedTabs=0,skipped=0;
+  const assertScope=async()=>{if(JSON.stringify((await chrome.storage.local.get("lastSearchTabs")).lastSearchTabs)!==scope)throw Error("SEARCH_TASK_CHANGED: 搜索范围已变化");};
+  for(const entry of lastSearchTabs){
+    try{
+      await assertScope();
+      if(!entry||!Number.isInteger(entry.tabId)||typeof entry.engineId!=="string"||(seen.has(entry.tabId)||seenEngines.has(entry.engineId)))throw Error("搜索标签身份无效或重复");
+      seen.add(entry.tabId);seenEngines.add(entry.engineId);
+      const engine=await assertEngineVisible(entry.engineId),tab=await requireCollectorTab(entry.tabId);
+      const policy=legacyResultPolicy(engine,tab.url,entry.origin);if(!policy||tab.pendingUrl)throw Error("未确认结果页；请在网页手动核验");
+      // Bind before collection; no legacy upload, redirect, generic fallback parser or active gallery alias write.
+      const api=createSearchPageAPI(async()=>{await assertScope();await assertDispatchSnapshot([engine]);return true;});
+      const images=await readBoundSearchPage(api,tab.id,engine,tab.url,{singleRead:true});
+      const before=collected.size;for(const image of images)appendUnmergedResult(collected,image,engine.id,collected.size);
+      const count=collected.size-before;scannedTabs++;engineTabs[engine.id]=tab.id;
+      statuses[engine.id]={name:engine.name,count,status:policy==="manual-unverified"?"partial":"done",diagnosis:policy==="manual-unverified"?"MANUAL_REVIEW_REQUIRED":count?"OK":"RESULT_PARSE_EMPTY"};
+    }catch(error){skipped++;console.warn("旧汇总跳过未确认引擎",entry?.engineId,error?.message);}
+  }
+  await assertScope();if(!collected.size)throw Error("结果页尚未加载、已关闭，或网站结构暂不支持；请打开结果页后重试");
+  const taskId=crypto.randomUUID();
+  await publishLegacyGallery({taskId,pageTitle:"多引擎以图搜图结果",pageUrl:"",images:[...collected.values()],createdAt:Date.now(),searchTabs:scannedTabs,running:false,engineStatuses:statuses,engineTabs,engineCategory:"reverse"});
+  return {taskId,count:collected.size,tabs:scannedTabs,skipped};
+}
+
+// Each MV3 worker evaluation reconciles interrupted batch intents before accepting new work.
+// No automatic upload/replay; a failed database recovery blocks batch admission.
+const recoveryStartup=Promise.resolve().then(async()=>{
+ await JingSouNetworkAdmission.reconcile(chrome.storage.local,navigator.locks);
+ await resumePendingBatchTasks();
+ // The index is advisory; rebuild batch rows from the authoritative IDB on worker start.
+ try{const queue=JingSouPersistentTaskQueue,now=Date.now(),tasks=await JingsouTaskDB.list(),rows=[];for(const t of tasks.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))){try{const row=queue.make(queue.batchInput(t),recoveryIndexWorker,now);queue.validate({version:1,entries:[row]},now);rows.push(row);}catch(error){console.warn('隔离无效批量索引行',error);}}await queue.transact(chrome.storage.local,navigator.locks,before=>{const others=before.entries.filter(x=>x.kind!=='batch');return {version:1,entries:[...others,...rows.slice(0,Math.max(0,queue.LIMIT-others.length))]};},{now});}catch(error){console.warn('批量任务索引重建未确认；不覆盖实际任务',error);}
+ await reconcileInterruptedLiveSearch().catch(error=>console.warn('图库中断标记未确认',error));
+ if(chrome.alarms)await hdBackgroundQueue().rearm().catch(error=>console.warn('后台高清续核调度未确认',error));
+});
+void recoveryStartup.catch(error=>console.warn('批量任务恢复门禁未确认',error));

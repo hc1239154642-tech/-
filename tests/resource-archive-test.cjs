@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),h=require('../resource/core'),c=require('../resource/collector'),a=require('../resource/catalog');let n=0;
+const tree=h.normalize([{title:'folder',children:[{title:'site',url:'https://example.org/'},{title:'empty',children:[]},{title:'duplicate',url:'https://example.org/'}]}]);
+const data={tree,rules:{'0.0':'https://example.org/?q={query}'},collectRules:{'0.0':{card:'.card',title:'h2',link:'a'}},collection:null};const envelope={format:'jingsou-resource-hub',version:1,data};const parse=x=>a.archive(x,h,c);const test=f=>{f();n++};
+test(()=>assert.deepEqual(parse(JSON.parse(JSON.stringify(envelope))).tree,tree));test(()=>assert.deepEqual(parse(envelope).rules,data.rules));test(()=>assert.equal(parse(envelope).collection,null));
+for(const patch of [{version:2},{format:'other'},{data:null}])test(()=>assert.throws(()=>parse({...envelope,...patch})));
+for(const patch of [{tree:null},{rules:[]},{rules:{'9':'x'}},{rules:{'0.0':'https://evil.org/?q={query}'}},{rules:JSON.parse('{"__proto__":"x"}')},{collectRules:{'0.1':{card:'a',title:'b',link:'c'}}},{collectRules:{'0.0':{card:'a',title:'b',link:'c',type:'bad'}}},{collection:{query:'bad'}}])test(()=>assert.throws(()=>parse({...envelope,data:{...data,...patch}})));
+const collection={query:'test',requested:1,batches:[{siteId:'0.0',site:'site',items:[{title:'Book',url:'https://example.org/item#one'}]}],errors:[],createdAt:'2026-01-01T00:00:00Z'};
+test(()=>assert.equal(parse({...envelope,data:{...data,collection}}).collection.batches[0].items[0].url,'https://example.org/item#one'));
+for(const id of ['0.1','9'])test(()=>assert.throws(()=>parse({...envelope,data:{...data,collection:{...collection,batches:[{...collection.batches[0],siteId:id}]}}})));
+test(()=>assert.throws(()=>parse({...envelope,data:{...data,collection:{...collection,batches:[{...collection.batches[0],items:[{title:'bad',url:'https://evil.org/a'}]}]}}})));
+test(()=>assert.throws(()=>parse({...envelope,data:{...data,tree:[{...tree[0],children:[...tree[0].children].reverse()}]}})));
+console.log(n+' archive checks PASS');

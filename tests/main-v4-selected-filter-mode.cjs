@@ -1,0 +1,10 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const s=fs.readFileSync('gallery.js','utf8'),start=s.indexOf('function syncGalleryQuickFilterButtons()'),end=s.indexOf('function render() {',start);A.ok(start>=0&&end>start);
+const buttons=['all','large'].map(filter=>({dataset:{filter},classList:{active:false,toggle(_name,on){this.active=on}}}));let renders=0;
+const ctx=vm.createContext({state:{selectedOnly:true,quickFilter:'large'},document:{querySelectorAll:()=>buttons},render:()=>renders++});vm.runInContext(s.slice(start,end),ctx);
+ctx.syncGalleryQuickFilterButtons();A.equal(buttons[1].classList.active,false,'selected view must not display large as active');
+ctx.applyGalleryQuickFilter('large');A.equal(ctx.state.selectedOnly,false);A.equal(buttons[1].classList.active,true);A.equal(renders,1);
+ctx.applyGalleryQuickFilter('all');A.equal(buttons[0].classList.active,true);A.equal(buttons[1].classList.active,false);
+A.match(s,/state\.selectedOnly\?\s*`查看已选/);A.match(s,/待核验候选不会显示在高清筛选中/);A.match(s,/if\(!state\.selectedOnly&&state\.quickFilter==="large"\)/);
+console.log('PASS selected view clearly suspends filters; selecting a filter exits selected view (3 cases)');

@@ -1,0 +1,45 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1]
+import os
+src=Path(os.environ.get('GALLERY_SOURCE',root/'gallery.js')).read_text();script=src[src.index('function showLocalHdBatch('):src.index('let feedbackDraft=null;')]
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=b.new_page();page.route('**/*',lambda r:r.abort());page.set_content('<body></body>')
+ for f in ['gallery-quality.js','gallery-hd-rules.js']:page.add_script_tag(content=(root/f).read_text())
+ page.evaluate('''()=>{window.localHdBusy=window.pixelBusy=window.highResolutionVerificationRunning=window.highResolutionCardVerificationRunning=window.visualAnalysisInProgress=false;window.imageOrigin=u=>new URL(u).origin+'/*';window.resultSelectionId=x=>x.resultId||x.url;window.JingSouVisualScore={similarity:()=>({visual:99,shape:99,color:99,spatial:99})};window.confirm=()=>true;window.localHdDescriptor=async u=>({width:u.includes('/full')?800:400,height:u.includes('/full')?600:300,features:{}});window.reset=()=>{document.querySelector('#localHdBatchDialog')?.remove();window.state={taskId:'T',taskCreatedAt:1,running:false,images:[1,2].map(i=>({resultId:'r'+i,engineId:'e',url:'https://cdn.example/p'+i+'.png',originalUrl:'https://cdn.example/full'+i+'.png',sourcePage:'https://site.example/item/'+i}))};window.sent=[];window.disk={'galleryTask:T':{taskId:'T',createdAt:1,images:structuredClone(state.images)}};window.readHook=null;Object.defineProperty(navigator,'locks',{configurable:true,value:{request:async(k,f)=>f()}});window.chrome={storage:{local:{get:async k=>{if(readHook)readHook();return {[k]:structuredClone(disk[k])}},set:async o=>Object.assign(disk,structuredClone(o))}},permissions:{request:async()=>true},runtime:{sendMessage:async x=>{sent.push(x);return {ok:true,queued:x.images.length}}}};};reset();}''')
+ page.add_script_tag(content=script)
+ def scan():
+  page.evaluate('reset();showLocalHdBatch(state.images)');page.get_by_role('button',name='核验本页高清候选（最多20张）').click();page.wait_for_function('!localHdBusy && document.querySelector("#localHdBatchDialog [role=status]").textContent.includes("较大近似 2")')
+ def check(name,change,expected,force=False):
+  scan();page.evaluate(change);btn=page.get_by_role('button',name='提交本页已比对候选下载');btn.click();page.wait_for_function('!localHdBusy');assert page.evaluate('sent.flatMap(x=>x.images).length')==expected,name;assert page.evaluate('sent.flatMap(x=>x.images).every(x=>x.originalVerified===false&&x.originalLinkStatus==="candidate")'),name;print('PASS',name)
+ check('ordinary observed links comparison and advisory download','()=>{}',2)
+ check('source identity drift filters only affected row',"()=>state.images[0]={...state.images[0],sourcePage:'https://site.example/item/changed'}",1)
+ check('same task new generation rejects all','()=>state.taskCreatedAt=2',0)
+ check('duplicate result identity rejects affected row','()=>state.images.push({...state.images[0]})',1)
+ check('candidate replaced rejects affected row',"()=>state.images[0]={...state.images[0],originalUrl:'https://cdn.example/new.png'}",1)
+ check('persisted source drift filters only affected row',"()=>disk['galleryTask:T'].images[0].sourcePage='https://site.example/changed'",1)
+ check('persisted task generation changed rejects all',"()=>disk['galleryTask:T'].createdAt=2",0)
+ check('persisted duplicate identity rejects affected row',"()=>disk['galleryTask:T'].images.push({...disk['galleryTask:T'].images[0]})",1)
+ check('persisted candidate replaced rejects affected row',"()=>disk['galleryTask:T'].images[0].originalUrl='https://cdn.example/changed.png'",1)
+ check('persisted snapshot missing rejects all',"()=>delete disk['galleryTask:T']",0)
+ check('generation changes during authoritative read',"()=>readHook=()=>state.taskCreatedAt=2",0)
+ check('persisted receipt deleted rejects affected row',"()=>delete disk['galleryTask:T'].images[0].hdBatchEvidence",1)
+ check('persisted receipt superseded rejects affected row',"()=>disk['galleryTask:T'].images[0].hdBatchEvidence.comparedAt--",1)
+ check('persisted peer plan changes while candidate remains',"()=>disk['galleryTask:T'].images.push({resultId:'peer',engineId:'other',url:'https://cdn.example/other.png',originalUrl:state.images[0].originalUrl})",1)
+ check('local peer plan changes while candidate remains',"()=>state.images.push({resultId:'peer',engineId:'other',url:'https://cdn.example/other.png',originalUrl:state.images[0].originalUrl})",1)
+ # Reopen the dialog against persisted data, rather than reusing in-memory approvals.
+ scan();page.evaluate("document.querySelector('#localHdBatchDialog').remove();state.images=structuredClone(disk['galleryTask:T'].images);window.probeReads=0;localHdDescriptor=async u=>{probeReads++;return {width:u.includes('/full')?800:400,height:u.includes('/full')?600:300,features:{}}};showLocalHdBatch(state.images)")
+ page.get_by_role('button',name='续核本页未完成项').click();page.wait_for_function('!localHdBusy');assert page.evaluate('probeReads===0 && sent.length===0');assert page.get_by_role('button',name='提交本页已比对候选下载').is_disabled();assert '历史已核验 2' in page.locator('#localHdBatchDialog [role=status]').inner_text();print('PASS reopen completed rows skip reads and cannot download')
+ page.evaluate("document.querySelector('#localHdBatchDialog').remove();delete disk['galleryTask:T'].images[1].hdBatchEvidence;state.images=structuredClone(disk['galleryTask:T'].images);showLocalHdBatch(state.images)")
+ page.get_by_role('button',name='续核本页未完成项').click();page.wait_for_function('!localHdBusy');assert page.evaluate('probeReads===2&&!!disk["galleryTask:T"].images[1].hdBatchEvidence');page.get_by_role('button',name='提交本页已比对候选下载').click();page.wait_for_function('!localHdBusy');assert page.evaluate('sent.length===1&&sent[0].images.length===1&&sent[0].images[0].resultId==="r2"');print('PASS resume pending only; only fresh comparison downloadable')
+ page.evaluate("document.querySelector('#localHdBatchDialog').remove();disk['galleryTask:T'].images[0].originalUrl='https://cdn.example/full-new.png';state.images=structuredClone(disk['galleryTask:T'].images);probeReads=0;showLocalHdBatch(state.images)")
+ page.get_by_role('button',name='续核本页未完成项').click();page.wait_for_function('!localHdBusy');assert page.evaluate('probeReads===2&&disk["galleryTask:T"].images[0].hdBatchEvidence.best.url.endsWith("full-new.png")');print('PASS changed candidate invalidates historical checkpoint')
+ page.evaluate("reset();window.probeReads=0;localHdDescriptor=async u=>{probeReads++;return {width:u.includes('/full')?800:400,height:u.includes('/full')?600:300,features:{}}};chrome.storage.local.set=async()=>{};showLocalHdBatch(state.images)")
+ page.get_by_role('button',name='核验本页高清候选（最多20张）').click();page.wait_for_function('!localHdBusy');assert page.evaluate('probeReads===2&&!disk["galleryTask:T"].images[0].hdBatchEvidence');assert page.get_by_role('button',name='提交本页已比对候选下载').is_disabled();assert '未确认' in page.locator('#localHdBatchDialog [role=status]').inner_text();print('PASS dropped checkpoint write stops scan without download')
+ page.evaluate("reset();window.probeReads=0;localHdDescriptor=async u=>{probeReads++;if(u.endsWith('/p2.png'))[...document.querySelectorAll('#localHdBatchDialog button')].find(b=>b.textContent==='停止本页核验').click();return {width:u.includes('/full')?800:400,height:u.includes('/full')?600:300,features:{}}};showLocalHdBatch(state.images)")
+ page.get_by_role('button',name='核验本页高清候选（最多20张）').click();page.wait_for_function('!localHdBusy');assert page.evaluate('probeReads===3&&!!disk["galleryTask:T"].images[0].hdBatchEvidence&&!disk["galleryTask:T"].images[1].hdBatchEvidence');assert page.get_by_role('button',name='提交本页已比对候选下载').is_disabled();print('PASS stop after first committed row preserves only completed checkpoint')
+ page.evaluate("document.querySelector('#localHdBatchDialog').remove();state.images=structuredClone(disk['galleryTask:T'].images);probeReads=0;localHdDescriptor=async u=>{probeReads++;return {width:u.includes('/full')?800:400,height:u.includes('/full')?600:300,features:{}}};showLocalHdBatch(state.images)")
+ page.get_by_role('button',name='续核本页未完成项').click();page.wait_for_function('!localHdBusy');assert page.evaluate('probeReads===2&&!!disk["galleryTask:T"].images[1].hdBatchEvidence');print('PASS stopped batch resumes remaining row without replay')
+ page.evaluate("reset();window.probeReads=0;localHdDescriptor=async u=>{probeReads++;if(u.endsWith('/full2.png'))throw Error('offline');return {width:u.includes('/full')?800:400,height:u.includes('/full')?600:300,features:{}}};showLocalHdBatch(state.images)")
+ page.get_by_role('button',name='核验本页高清候选（最多20张）').click();page.wait_for_function('!localHdBusy');assert page.evaluate('probeReads===4&&!!disk["galleryTask:T"].images[0].hdBatchEvidence&&!disk["galleryTask:T"].images[1].hdBatchEvidence');print('PASS failed candidate is not falsely checkpointed')
+ b.close();print('TOTAL 22 PASS; actual batch dialog, mocked pixel loader, storage and download bridge')

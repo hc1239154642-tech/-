@@ -1,0 +1,233 @@
+name: Main V4 initial integration admission
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+permissions:
+  contents: read
+concurrency:
+  group: main-v4-admission-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  initial-v4-admission:
+    if: (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207') && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Enforce single-trigger M144 regression workflow
+        run: node tests/m144-workflow-single-trigger.cjs
+      - name: Validate initial integration source and historical archive pins
+        run: |
+          git fetch origin refs/heads/archive/v4.0.0.28-ad-run556:refs/remotes/origin/archive/v4.0.0.28-ad-run556 refs/heads/archive/main-pre-v4-convergence-20261204:refs/remotes/origin/archive/main-pre-v4-convergence-20261204 refs/heads/archive/all-recorded-heads-20261204:refs/remotes/origin/archive/all-recorded-heads-20261204
+          python tools/main_integration_guard.py --self-test
+          python tools/main_integration_guard.py HEAD
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          d=json.loads(Path("docs/source-audit/V4-BRANCH-ONLY-ASSET-ARCHIVE-B01.json").read_text())
+          for row in d["rows"]:
+              actual=subprocess.check_output(["git","rev-parse","HEAD:"+row["archive"]],text=True).strip()
+              if actual != row["blob"]:
+                  raise SystemExit("archived branch blob missing or changed: "+row["archive"])
+          print("Verified archived branch asset rows:",len(d["rows"]))
+          PY
+      - name: Enumerate full recorded and current branch heads without deleting refs
+        if: success() || failure()
+        run: |
+          git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
+          python tools/main_branch_audit.py --self-test
+          python tools/main_branch_audit.py --candidate HEAD --output "$RUNNER_TEMP/jingsou-branch-audit.json" --source-corpus "$RUNNER_TEMP/jingsou-historical-source-corpus.zip"
+      - name: Retain exact full-tip source evidence for batch comparison
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-source-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-historical-source-corpus.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Replay exact historical Alpha4 defects with isolated original proof objects
+        if: success() || failure()
+        run: python tools/with_alpha4_replay.py node tests/resource-alpha4-bisect.cjs
+      - name: Restore exact upstream IMU test fixture (not runtime or artifact)
+        if: success() || failure()
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt/data
+          sudo chown "$(id -u):$(id -g)" /mnt/data
+          tmp="$(mktemp)"
+          trap 'rm -f "$tmp"' EXIT
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 90 --retry 1 'https://raw.githubusercontent.com/qsniyg/maxurl/585ccd66b10426a1f6ebe430095989cd556b50fe/userscript_smaller.user.js' -o "$tmp"
+          printf '%s  %s\n' 'b520b9e4304c6f126419800233cf47dcd1e23e565bd01f23bc80d0ab104ebf2c' "$tmp" | sha256sum -c -
+          test "$(git hash-object "$tmp")" = cd0e1d899c894c5a35514aa56806be988213cda3
+          test "$(wc -c < "$tmp")" -eq 3762201
+          install -m 0444 "$tmp" '/mnt/data/Image Max URL.js'
+      - name: Original full CJS differential regression on actual PR merge checkout
+        if: success() || failure()
+        run: python tools/with_alpha4_replay.py python tests/ad-full-original-regression.py
+      - name: Require no missing or failed CJS cases
+        if: success() || failure()
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          d=json.loads((Path(os.environ['RUNNER_TEMP'])/'jingsou-original-regression.json').read_text())
+          assert d['head']==os.environ['GITHUB_SHA'], 'wrong tested commit'
+          assert d['total']>=268 and d['failed']==0 and not d['classification']['missing_test'], 'unresolved CJS regression'
+          for name in ['main-v4-photo-legacy-fence.cjs','main-v4-bookmark-result-fence.cjs','main-v4-manual-grant-clock-fence.cjs','main-v4-fluxdown-handoff-fence.cjs','main-v4-bookmark-gallery-bridge.cjs','main-v4-final-bookmark-retry.cjs','main-v4-final-legacy-migration.cjs','main-v4-final-entry-rebind.cjs','main-v4-review-bookmark-reopen.cjs','main-v4-popup-clipboard-button.cjs','main-v4-product-evidence-refresh.cjs','main-v4-product-upload-ready.cjs','main-v4-product-pixel-retention.cjs','main-v4-learner-toolbar-controller.cjs','main-v4-learner-marker-archive.cjs','main-v4-product-marker-reconcile.cjs','main-v4-product-publisher-batches.cjs','main-v4-product-visual-batches.cjs','main-v4-product-recording-pause.cjs','main-v4-product-recording-controls.cjs','main-v4-product-keyword-context.cjs','main-v4-product-download-context.cjs','main-v4-product-scoped-pause.cjs','main-v4-product-selected-search-context.cjs','main-v4-bing-google-context-recovery.cjs','main-v4-pinterest-continuation-performance.cjs','main-v4-recording-control-guidance.cjs','main-v4-learner-navigation.cjs','main-v4-retry-original-group.cjs','main-v4-selected-filter-mode.cjs','main-v4-hidden-selection-scope.cjs','main-v4-selected-image-preparer-dimensions.cjs','main-v4-m151-identity-compat.cjs']:
+              new=[r for r in d['results'] if r['file']==name]
+              assert len(new)==1 and new[0]['code']==0, 'compatibility regression missing: '+name
+          PY
+      - name: Yandex TR historical 97-result receipt validator (synthetic fixtures only)
+        if: success() || failure()
+        run: python tests/yandex-tr-97case-replay-validator.py
+      - name: Prepare browser for offline integration checks
+        id: browser_setup
+        if: success() || failure()
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          if [ ! -x /usr/bin/chromium ]; then
+            executable="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+            test -x "$executable"
+            sudo ln -s "$executable" /usr/bin/chromium
+          fi
+      - name: Original 17 Python DOM checks
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/ad-original-python-dom.py
+      - name: B05 Yandex entry ambiguity and historical exact selector regression
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/main-v4-yandex-entry-ambiguity-dom.py
+      - name: B06 Resource Hub bookmark gallery handoff and simple/advanced workspace DOM
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: |
+          python tests/main-v4-bookmark-gallery-bridge-dom.py
+          python tests/host-bug008-brand-dom.py
+          JINGSOU_UI_EVIDENCE="$RUNNER_TEMP/jingsou-ui-review" python tests/bookmark-browser-hub-dom.py
+      - name: Both actual settings pages expose the same unified engine manager
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/main-v4-group-registry-product-dom.py
+      - name: Existing learner recorder and integrated marker toolbar DOM regressions
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: |
+          python tests/g-action-chain-dom.py
+          python tests/main-v4-learner-toolbar-dom.py
+          JINGSOU_UI_EVIDENCE="$RUNNER_TEMP/jingsou-ui-review" JINGSOU_CHROMIUM=/usr/bin/chromium python tests/main-v4-learner-stage-layout-dom.py
+          python tests/main-v4-product-marker-integrity-dom.py
+      - name: Eight-stage learning, trial and formal execution Chromium integration
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: |
+          failed=0
+          run_case() {
+            local label="$1"; shift
+            echo "::group::BML $label"
+            local rc=0
+            "$@" || rc=$?
+            echo "::endgroup::"
+            echo "BML_RESULT $label exit=$rc"
+            if [ "$rc" -ne 0 ]; then
+              failed=1
+            fi
+          }
+          run_case preflight python tests/bml-workflow-preflight-dom.py
+          run_case trial python tests/bml-workflow-trial-dom.py
+          run_case formal-get env WF_POST=0 WF_PAGE=0 python tests/bml-workflow-v4-formal-dom.py
+          run_case formal-post-pagination env WF_POST=1 WF_PAGE=1 python tests/bml-workflow-v4-formal-dom.py
+          run_case post-boundary python tests/bml-workflow-v5-post-boundary-dom.py
+          run_case post-native-https python tests/bml-workflow-v5-post-dom.py
+          exit "$failed"
+      - name: Four-panel navigation and candidate-to-resource product flow
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: |
+          python tests/main-v4-four-panel-product-dom.py
+          python tests/v4-imu-discovery-dom.py
+      - name: Recording pause and current-gallery identity interaction
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: |
+          python tests/main-v4-product-recording-pause-dom.py
+          python tests/main-v4-product-hd-context-dom.py
+      - name: Offline actual Chromium popup worker gallery smoke
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/ad-chromium-original-search.py
+      - name: Native Chromium history transaction and durable selected removal
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          python tests/history-native-probe.py --bundled | tee "$RUNNER_TEMP/jingsou-native-history.log"
+      - name: Native Chromium IndexedDB download verification and stale snapshot fence
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/download-verification-fence.py --bundled
+      - name: Verify TEST archive builds from the exact merge checkout without publishing it
+        if: success()
+        run: |
+          python tools/build_alpha.py HEAD "$RUNNER_TEMP/JingSou-consolidated-local-test.zip" --baseline 958b006b004d6ff05dde6dcc06ba3e6295ca626b
+          python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou-consolidated-local-test.zip" HEAD
+      - name: Check seven offline visual review captures and exact identity
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'jingsou-ui-review'
+          for i in range(1,8):
+              ui=f'UI-{i:02}'
+              meta=json.loads((root/f'{ui}.json').read_text())
+              assert meta['ui']==ui and meta['testedMergeSha']==os.environ['GITHUB_SHA'] and meta['sourceHeadSha']==os.environ['JINGSOU_PR_HEAD'] and meta['visualAcceptance']=='NOT_RUN'
+              for label in ['desktop','narrow']:
+                  image=(root/f'{ui}-{label}.png').read_bytes()
+                  assert len(image)>1000 and image.startswith(b'\x89PNG\r\n\x1a\n'), ui
+          print('Seven offline fixture pages captured at two viewport sizes; not visual or Windows acceptance.')
+          PY
+      - name: Retain actual test reports, no installer release
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: main-v4-admission-evidence-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/jingsou-original-regression.json
+            ${{ runner.temp }}/jingsou-original-python-dom.json
+            ${{ runner.temp }}/jingsou-branch-audit.json
+            ${{ runner.temp }}/jingsou-native-history.log
+            ${{ runner.temp }}/jingsou-ui-review/
+            ${{ runner.temp }}/JingSou-consolidated-local-test.zip
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Require semantic inheritance and real host evidence before merge admission
+        if: always()
+        run: node tools/main-v4-admission-evidence.cjs
+
+  unresolved-historical-replay:
+    # One evidence workset, not a second release/admission or product branch.
+    if: github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch retained historical source objects
+        run: git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
+      - name: Replay the entire unresolved workset in priority order (raw evidence only)
+        run: |
+          set -euo pipefail
+          docker pull node:20-bookworm
+          image="$(docker image inspect --format '{{.Id}}' node:20-bookworm)"
+          python tools/replay_open_historical.py --image "$image" --workers 3 --output "$RUNNER_TEMP/jingsou-unresolved-historical"
+      - name: Retain original per-version logs and exact replay report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unresolved-historical-replay-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-unresolved-historical/
+          if-no-files-found: error
+          retention-days: 14

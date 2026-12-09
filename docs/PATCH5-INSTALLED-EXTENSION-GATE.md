@@ -1,0 +1,15 @@
+# Patch5 installed-extension acceptance additions — NOT_RUN
+Use separately authorized test host and disposable test profile only, never alter environment management policy; retain R7 and Patch4 checklist. For each case record extension ID, exact build SHA, browser version, storage/IDB before/after, screenshots or machine-readable traces, actual outcome and cleanup. No actual user DB modification. Preserve failure evidence.
+
+1. Export absent/ready/prepared/corrupted compensation record; compare exact original before/after, inspect downloaded file and integrity digest, validate context fields and no network transmission.
+2. Confirm restore of valid ready backup into empty slot; current page does not immediately archive. Verify manual retry and separate reopen-triggered replay, history ID/content, exact once logically, no changes to primary resource library.
+3. Import same valid record twice; verify no mutation; different ready record rejects without changes.
+4. Restore prepared backup for all eight primary/pending/backup commit combinations; only fully committed proof allows restore, no phantom history entries. Repeat with mismatched snapshot content.
+5. Corrupt checksum only, export forensic evidence, restore matching verified backup, verify quarantine written/read back first and original retained. Forensic backup cannot be imported. Different snapshot/state/version and occupied different quarantine must reject.
+6. Inject native storage quota / write failures at quarantine and slot boundary; verify safe source preservation and repeatability. Close window after quarantine write and before replacement; reopen and verify evidence retained. Native storage write acknowledgement loss and subsequent readback required.
+7. Two windows simultaneously export, restore, archive, ordinary primary commit; verify shared Web Lock ordering and no overwrite. Compare data after reopen.
+8. Test 8 MiB input/output guard and storage quota, failed read, malformed JSON, invalid record / envelope integrity. Do not auto-delete existing data.
+9. Upgrade Patch4 profile with ready and prepared slot, old resource backup import/export and original history DB unchanged; verify Patch5 read and replay. No actual rollback until precheck and full profile backup, stop all writes; test rollback only in disposable copied profile.
+10. Rollback check separately with ready, prepared, corrupt, pending task, quarantine, read failure and all-empty. Check all-empty explicitly does not certify profile validity or release compatibility. Old package does not enforce guard.
+11. Regression full old/new DOM behavior, cross-window storage, search/retry same group and actual resolution sorting; run full prior acceptance list and live sites. Do not mark accepted using Node simulation.
+12. Native IDB R7 actual transaction/repair/10000-row performance and history retention remain separate mandatory gates. Record latency, quota, rollback, reopen and exact content. Independent reviewer must review actual evidence.

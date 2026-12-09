@@ -1,0 +1,50 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),cp=require('node:child_process');
+const src=fs.readFileSync('background.js','utf8'),old=cp.execFileSync('git',['show','86e8c324f33c45f5d2a85c687bc0ccb59c2d1427:background.js'],{encoding:'utf8',maxBuffer:4*1024*1024});
+const declarations=s=>[...s.matchAll(/^(?:async\s+)?function\s+(\w+)\s*\(|^(?:const|let|var)\s+(\w+)\s*=/gm)].map(m=>m[1]||m[2]);
+const current=new Set(declarations(src));
+const exactBlock=s=>s.slice(s.indexOf('let diagnosticQueue = Promise.resolve();'),s.indexOf('async function addToCollectorGroup'));
+// The two authorized changes are the visual metric generation fence and R2-14 opaque binding evidence. All other bytes remain exact.
+const before="if(task?.taskId!==taskId)return {ok:false,error:\"VISUAL_METRIC_TASK_CHANGED\"};",after="if(task?.taskId!==taskId||message.createdAt!==undefined&&message.createdAt!==Number(task.createdAt))return {ok:false,error:\"VISUAL_METRIC_TASK_CHANGED\"};",currentBlock=exactBlock(src);
+A.equal(currentBlock.split(after).length,2,'exactly one authorized metric generation fence');
+const originalTrace="const collectorTabOwners=new Map();\nfunction traceCollectorTab(tabId,taskId,engineId){\n if(!Number.isInteger(tabId)||!taskId||!engineId)return;\n if(collectorTabOwners.size>=1000)collectorTabOwners.delete(collectorTabOwners.keys().next().value);\n collectorTabOwners.set(tabId,{taskId,engineId});\n void recordBugTraceBatch([{taskId,engineId,stage:\"COLLECTOR_TAB_BOUND\",status:\"searching\"}]);\n}\n";
+const authorizedTrace="const collectorTabOwners=new Map(),collectorGroupTraceRefs=new Map();\nfunction traceCollectorTab(tabId,taskId,engineId){\n if(!Number.isInteger(tabId)||!taskId||!engineId)return;\n if(collectorTabOwners.size>=1000)collectorTabOwners.delete(collectorTabOwners.keys().next().value);\n const owner={taskId,engineId,attemptRef:crypto.randomUUID(),tabRef:crypto.randomUUID()};\n collectorTabOwners.set(tabId,owner);\n void recordBugTraceBatch([{...owner,stage:\"COLLECTOR_TAB_BOUND\",status:\"searching\"}]);\n // Read actual placement, not the cached group ID. Export only random aliases,\n // scoped to this worker/task; never export Chrome numeric IDs or page URLs.\n void (async()=>{\n  const tab=await chrome.tabs.get(tabId);\n  if(collectorTabOwners.get(tabId)!==owner||tab?.id!==tabId||!Number.isInteger(tab.groupId)||tab.groupId<0)return;\n  const group=await chrome.tabGroups.get(tab.groupId);\n  const after=await chrome.tabs.get(tabId);\n  if(collectorTabOwners.get(tabId)!==owner||group?.windowId!==tab.windowId||after?.groupId!==tab.groupId||after.windowId!==tab.windowId)return;\n  const key=JSON.stringify([taskId,tab.windowId,tab.groupId]);\n  if(!collectorGroupTraceRefs.has(key)){\n   if(collectorGroupTraceRefs.size>=1000)collectorGroupTraceRefs.delete(collectorGroupTraceRefs.keys().next().value);\n   collectorGroupTraceRefs.set(key,crypto.randomUUID());\n  }\n  owner.groupRef=collectorGroupTraceRefs.get(key);\n  await recordBugTraceBatch([{...owner,stage:\"COLLECTOR_GROUP_OBSERVED\",status:\"searching\"}]);\n })().catch(()=>{});\n}\nfunction traceCollectorDocument(tabId,documentId){\n const owner=collectorTabOwners.get(tabId);\n if(!owner||typeof documentId!==\"string\"||!documentId||owner.lastDocumentId===documentId)return;\n owner.lastDocumentId=documentId;owner.documentRef=crypto.randomUUID();\n void recordBugTraceBatch([{...owner,stage:\"COLLECTOR_DOCUMENT_BOUND\",status:\"searching\"}]);\n}\n";
+A.equal(currentBlock.split(authorizedTrace).length,2,'exactly one explicitly authorized opaque context trace block');
+A.equal(exactBlock(old).split(originalTrace).length,2,'exact ancestor trace block');
+const oldMap=" const safe=(Array.isArray(entries)?entries:[]).slice(0,150).map(entry=>\n   JingSouBugChain.normalizeEvent({...entry,createdAt:entry.createdAt||now})\n ).filter(entry=>entry.taskId&&entry.engineId);",newMap=" const safe=(Array.isArray(entries)?entries:[]).slice(0,150).map(entry=>{\n   const {collectorTabId,...clean}=entry;\n   return JingSouBugChain.normalizeEvent({...collectorTraceContext(collectorTabId,entry.taskId,entry.engineId),...clean,createdAt:entry.createdAt||now});\n }).filter(entry=>entry.taskId&&entry.engineId);",contextHelper="// Link only an explicitly named, currently owned tab. No guessing by engine\n// or by latest event; snapshot aliases synchronously before any queued write.\nfunction collectorTraceContext(tabId,taskId,engineId){\n if(!Number.isInteger(tabId))return {};\n const owner=collectorTabOwners.get(tabId);\n if(!owner||owner.taskId!==taskId||owner.engineId!==engineId)return {};\n return Object.fromEntries([\"attemptRef\",\"tabRef\",\"groupRef\",\"documentRef\"].filter(k=>typeof owner[k]===\"string\").map(k=>[k,owner[k]]));\n}\n";
+A.equal(currentBlock.split(newMap).length,2,'exactly one authorized phase-context projection');
+A.equal(currentBlock.split(contextHelper).length,2,'exactly one explicit ownership alias helper');
+A.equal(currentBlock.replace(after,before).replace(authorizedTrace,originalTrace).replace(newMap,oldMap).replace(contextHelper,''),exactBlock(old),'all other bytes of the latest intact ancestor public block must remain exact');
+// A legacy wire message name is not a JavaScript global reference. Keep
+// both exact compatibility labels, but never exempt a real call or bare symbol.
+const legacyWire='"collectExistingBingResults"';
+A.equal(src.split(legacyWire).length-1,2,'legacy Bing wire label count');
+A.ok(!current.has('collectExistingBingResults'),'retired wrapper unexpectedly restored');
+const references=src.replaceAll(legacyWire,'""');
+A.doesNotMatch(references,/\bcollectExistingBingResults\b/,'actual reference to retired Bing wrapper');
+const missing=declarations(old).filter(k=>!current.has(k)&&new RegExp('\\b'+k+'\\b').test(references));
+A.deepEqual(missing,[],'referenced baseline globals must not disappear during integration');
+const from=src.indexOf('let diagnosticQueue = Promise.resolve();'),to=src.indexOf('async function releaseCollectorTab',from);
+A.ok(from>=0&&to>from);
+const data={},tabs=new Map(),groups=new Map(),removed=[],calls=[];let id=10,group=50;
+const storage={get:async k=>({[k]:data[k]}),set:async v=>Object.assign(data,structuredClone(v))};
+const C={URL,Date,console,structuredClone,crypto:require('node:crypto').webcrypto,chrome:{storage:{local:storage},tabs:{get:async id=>tabs.get(id),onRemoved:{addListener:fn=>removed.push(fn)},create:async o=>{const tab={id:++id,windowId:o.windowId??1,url:o.url,groupId:-1};tabs.set(tab.id,tab);return tab;},group:async o=>{const gid=o.groupId??++group;groups.set(gid,{id:gid,windowId:tabs.get(o.tabIds).windowId});tabs.get(o.tabIds).groupId=gid;calls.push(gid);return gid;}},tabGroups:{get:async n=>{if(!groups.has(n))throw Error('group deleted');return groups.get(n);},update:async(n,v)=>Object.assign(groups.get(n),v)}},JingSouBugChain:{normalizeEvent:x=>x,LIMIT_EVENTS:100}};
+vm.createContext(C);
+vm.runInContext(src.slice(from,to)+'\nthis.api={collectorWindows,collectorGroups,collectorTabOwners,collectorGroupQueue,withCollectorGroup,createCollectorTab,traceCollectorTab,traceCollectorClose,recordBugTraceBatch,safeRotationMetrics};',C);
+(async()=>{
+ const x=C.api;x.collectorWindows.set('task-a',2);
+ const [a,b]=await Promise.all([x.createCollectorTab('https://example.com/a','task-a'),x.createCollectorTab('https://example.com/b','task-a')]);
+ A.equal(a.tab.windowId,2);A.equal(b.tab.windowId,2);A.equal(a.tab.groupId,b.tab.groupId);A.equal(x.collectorGroupQueue.size,0);
+ const seq=[];
+ await Promise.all([x.withCollectorGroup('task-a',async()=>{seq.push('start');await Promise.resolve();seq.push('finish');}),x.withCollectorGroup('task-a',async()=>{seq.push('retry');})]);
+ A.deepEqual(seq,['start','finish','retry']);A.equal(x.collectorGroupQueue.size,0);
+ await A.rejects(x.withCollectorGroup('task-a',async()=>{throw Error('injected group failure');}),/injected group failure/);
+ await x.withCollectorGroup('task-a',async()=>seq.push('recovered'));A.equal(seq.at(-1),'recovered');
+ const c=await x.createCollectorTab('https://example.com/c','task-b');A.notEqual(c.tab.groupId,a.tab.groupId);
+ groups.delete(a.tab.groupId);const d=await x.createCollectorTab('https://example.com/d','task-a');A.notEqual(d.tab.groupId,a.tab.groupId);
+ x.traceCollectorTab(d.tab.id,'task-a','bing-visual');x.traceCollectorClose(d.tab.id);removed.forEach(fn=>fn(d.tab.id));await x.recordBugTraceBatch([]);
+ A.equal(x.collectorTabOwners.size,0);A.equal(data.diagnosticTraceEvents.length,3);A.ok(data.diagnosticTraceEvents.every(e=>typeof e.attemptRef==='string'&&typeof e.tabRef==='string'));A.equal(new Set(data.diagnosticTraceEvents.map(e=>e.attemptRef)).size,1);
+ A.equal(x.safeRotationMetrics(null),null);A.equal(x.safeRotationMetrics({rotationAngle:90,originalWidth:20,originalHeight:10,rotatedWidth:10,rotatedHeight:20}).rotationAngle,90);
+ A.ok(src.indexOf('const collectorWindows = new Map();')<src.indexOf('async function runLiveSearch('));
+ console.log('PASS baseline symbol continuity; real collector grouping functions, concurrency, separate tasks, group recovery and trace removal (mock Chrome APIs)');
+})().catch(e=>{console.error(e);process.exitCode=1;});
