@@ -8230,7 +8230,8 @@
           "total": 27,
           "pass": 1,
           "raw_pass": 1,
-          "raw_nonzero": 26
+          "raw_nonzero": 26,
+          "nonzero": 26
         },
         "historical_baseline": {
           "run_id": 48085138937,
@@ -8252,7 +8253,19 @@
           "python_dom_fail": 0,
           "python_dom_report_sha256": "4d2de6efa2c774e43f82a26112babbb4e05ed0914b6e6a1874ef3b36696ea8a8",
           "branch_audit_report_sha256": "1dafd6ab66ac1a0eae821a0e0db6bedeab688be01810de4ec4f8d163bc5340ff",
-          "tree": "63149a517afea36a6c4f82be68ca84ea1868b34d"
+          "tree": "63149a517afea36a6c4f82be68ca84ea1868b34d",
+          "cjs": {
+            "passed": 369,
+            "total": 369,
+            "failed": 0,
+            "report_sha256": "ee89f5266405ea96c73287445fa17434b274c3a3a87b9ba74459dc43f6bdc125"
+          },
+          "python_dom": {
+            "passed": 20,
+            "total": 20,
+            "failed": 0,
+            "report_sha256": "4d2de6efa2c774e43f82a26112babbb4e05ed0914b6e6a1874ef3b36696ea8a8"
+          }
         },
         "local_test_validation": {
           "runtime": "Node.js v22.16.0",
@@ -8270,7 +8283,8 @@
           "local_pass_files": 44,
           "local_environment_blocked_files": 1,
           "ci_run": 48208937705,
-          "ci_artifact_id": 16238099123
+          "ci_artifact_id": 16238099123,
+          "local_pending_files": 0
         },
         "new_test_files": [
           {
