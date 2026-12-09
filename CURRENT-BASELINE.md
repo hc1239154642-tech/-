@@ -48,3 +48,11 @@
 - [Software Development Audit Skill V1.11.6](https://github.com/hc1239154642-tech/-software-development-audit-skills/blob/main/SKILL.md)；main commit `508306b385982ba54a404ed3aacfcc556fe75360`。
 
 **本次更新边界：** 只刷新当前基线和活动台账并登记两项现场反馈；产品运行源码未修改。该文档提交会推进PR文档HEAD，后续会话仍须实时回读PR HEAD并核对产品文件Blob。
+
+
+## 2026-12-09 BUG-002 / BUG-003 集中整改批次
+
+- 本轮以 PR #102 当前分支为唯一基线，关联既有 HOST-R2-15（Pinterest 结果/图库归档/群组身份）与 HOST-R2-16（Windows 本地选图/框选），不重复创建主编号。
+- BUG-002：重点核对任务级 189 总量、Pinterest DE 单引擎 count=0、图库 0 可见与筛选排除提示之间的口径；逐条验证 taskId/engineId/结果记录/质量过滤/默认筛选/刷新回读/重试群组。隐藏 input[type=password] 误判为验证的探针列为优先源码风险，真实 DOM 根因未证实。
+- BUG-003：分别验收预览点击、选择按钮、网页框选；保护粘贴、截图、网页提取、提取后图库打开、拖放及多图。popup.js 已有选择器事件提前绑定和 showPicker 回退源码，Windows 实机仍 NOT_RUN；框选状态机及网页提取持久化链尚待核验。
+- 当前阶段：批次已登记并进入源码审计/整改；本次仅更新执行范围和验收契约，尚未提交上述业务源码修复。HOST-R2-15/16 保持 OPEN，七界面视觉与 I01–I12 正式门禁不变；不打包、不发布、不合并、不清理历史 refs。
