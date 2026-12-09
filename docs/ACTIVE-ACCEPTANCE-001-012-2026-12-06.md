@@ -229,3 +229,15 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - 对照现行 `background.js:createUploadResultSession`：Pinterest 空 Lens/error entry 通过真实 DOM 证据 `emptyLens` 分支跳过旧结果采集；即使采集器在该场景会失败，也必须在采集前识别并安全继续上传。为此将长期测试扩为6个场景：新增 `empty-error-page`，让 DOM 探针返回明确空入口，同时将采集器设为若被调用即抛错，并断言采集调用次数为0、空 baseline、上传会话可继续；保留原5个场景及所有既有断言。
 - 同步更新 `tools/main_integration_guard.py` 三处精确测试 Blob pin。此项是针对一个遗漏历史场景的定向补测，不代表 I09 或 R3.7 历史版本整体 SEMANTIC_VERIFIED；其余历史断言仍按原状态 NOT_INFERRED/OPEN。新 HEAD 完整 CI 待验，真实 Pinterest 站点与 Windows Chrome 宿主仍 NOT_RUN。
 - 本轮数据飞轮复用 DF-02/03：有效做法是精确对比同名历史 Blob 的差异并恢复遗漏场景；最小反例是 empty error page + collector would throw，预期在采集前短路。NEW_ANTI_PATTERN=NONE。
+
+
+### 2026-12-09 Run 48250978193｜双报告结构严格门禁与 I09/I06 语义复核
+
+- 基线：PR #102，HEAD `f3b3a6463bb313b7c3c93397589d54c5878d2a35`，精确合并树 `8d54450a1068f4c753534476d9793041ca18cf7a` / Tree `3d0b8d5aa2421b443b1852a8afb598b44a956355`。本次仅更新历史语义证据、当前 CI 证据和精确 Blob pins；I01–I12 十二行状态逐项保持原值：PARTIAL 7、OPEN 5、PASS 0。
+- 报告结构门禁：`tests/main-v4-admission-evidence.cjs` 同时兼容嵌套 `current_ci.cjs/python_dom.{passed,total,failed}` 与扁平 `cjs_pass/cjs_total/cjs_fail`、`python_dom_pass/python_dom_total/python_dom_fail`。所有三项必须是非负安全整数且 total>0；failed 必须显式存在并等于0；passed 必须等于 total；嵌套对象损坏时不回退读取扁平字段。新增4个有效结构用例、8个缺失/字符串/小数/负数/非零失败/计数不等/畸形嵌套拒绝用例。当前 CJS 中 admission-evidence 测试通过；最终准入脚本仍按 I01–I12 状态阻断。
+- 精确来源门禁：更新 `tools/main_integration_guard.py` 中 `search-continuation.js`、Lens viewport 回归测试、功能继承账本及准入测试的实际 Blob pins。Run 48250978193 Step 5「初始集成源码及历史归档身份校验」PASS；121 个 PINNED_FILES 与 151 个 AUTHORIZED 源码差异均与精确合并树匹配。
+- 自动化结果：历史回放 Job PASS，27条原始日志完整留存，仍为 1 RAW_PASS / 26 RAW_NONZERO；原始报告 SHA256 `d7c5a8d5631ec5bd0298e36143688a350d642ecfba2253a68de85901a033cdda`，工件 SHA256 `f69989e93727e9c8b06a4441d28bcd70f2a3f7a56a42ec72d5b3cdce1124a0a9`。当前 CJS 369/369、Python DOM 20/20，45/45 映射测试均由该 CI 覆盖。CJS 报告 SHA256 `b2e52c29b019fb2cb28345f6844cdc0767c412850d135bb5584bcb5cb18b5926`；Python DOM 报告 SHA256 `25fbbef46611c2c6c02639ccaff6bf88768df3b7c130425958ccdf9876ed0283`。
+- TEST 构建：4.0.0.28，201个运行文件，ZIP SHA256 `a88a2d8fd9bd016dbc21c72e894da4ff862d3f19dc1dbb6334c80b5a13eace1d`，CRC/精确读回 PASS，`NOT_PUBLISHED`。七个离线界面各有桌面/窄屏截图，共14张；状态仅为 CAPTURED_NOT_VISUALLY_ACCEPTED，不替代视觉验收。
+- 最终 Step 29 仍 BLOCKED，失败内容仅为 I01–I12 均非 PASS；没有修改其准入状态。Windows/真实站点宿主、独立审查、视觉验收、公开发行许可仍分别 NOT_RUN/BLOCKED；未向用户交付安装包、未发布、未删除历史 refs。
+- 历史语义增量：I09 五项原始 Blob（v1.20.4 session、M01 handoff、R3.7 两个独立版本、R3.8 runtime handoff）逐项映射当前生产依赖与 CI 测试，新增 5 项 SEMANTIC_VERIFIED_OFFLINE；I06 recovery 两个版本、region session、concurrent recovery、visual upload recovery 新增 5 项 SEMANTIC_VERIFIED_OFFLINE。I06 Lens viewport 保留 PARTIAL_EQUIVALENCE：当前实现刻意移除旧的 Google Lens 空最终动态样本容忍分支，避免无新结果时发出完成回执；不把更严格行为冒充逐字节等价。新语义行绑定历史 Blob、当前测试/生产 Blob、Run 48250978193 的逐文件输出摘要及组合日志 SHA256。汇总：27项中 13 项 SEMANTIC_VERIFIED_OFFLINE、4 项 PARTIAL_EQUIVALENCE、10 项仍未逐项复核；原始 1/26 退出状态不变，所有 host_acceptance 仍 NOT_RUN。
+- Skill：Software Development Audit Skill V1.11.5；ANTI-START-21/23、ANTI-FAIL-06/13/18、ANTI-DELIVERY-01/13；NEW_ANTI_PATTERN=NONE。
