@@ -111,8 +111,8 @@ async function exercisePreHandoffNavigation(src,A){
  const url='https://de.pinterest.com/lens-search/';
  for(const mode of ['stable','pending','loading','late-pending','late-loading','late-navigation','late-removed','blocked','cancelled']){
   let reads=0,probes=0;
-  const api={tabs:{get:async()=>{reads++;if(mode==='late-removed'&&reads>1)throw Error('removed');return {id:7,url:mode==='late-navigation'&&reads>1?'https://example.test/':url,status:mode==='loading'||mode==='late-loading'&&reads>1?'loading':'complete',pendingUrl:mode==='pending'||mode==='late-pending'&&reads>1?url:undefined};}},scripting:{executeScript:async()=>{probes++;return [{result:mode==='blocked'}]}}};
-  const f=new Function('chrome',src.slice(start,end)+'\nreturn inspectPreHandoffRetry;')(api);
+  const api={tabs:{get:async()=>{reads++;if(mode==='late-removed'&&reads>1)throw Error('removed');return {id:7,url:mode==='late-navigation'&&reads>1?'https://example.test/':url,status:mode==='loading'||mode==='late-loading'&&reads>1?'loading':'complete',pendingUrl:mode==='pending'||mode==='late-pending'&&reads>1?url:undefined};}},scripting:{executeScript:async({func})=>{probes++;return [{result:func()}]}}};
+  const f=new Function('chrome','inspectPinterestPageState',src.slice(start,end)+'\nreturn inspectPreHandoffRetry;')(api,()=>({preHandoffBlocked:mode==='blocked'}));
   const r=await f(7,url,()=>mode!=='cancelled');
   A.equal(r.blocked,!['stable','cancelled'].includes(mode),mode);
   A.equal(r.taskCurrent,mode!=='cancelled',mode);

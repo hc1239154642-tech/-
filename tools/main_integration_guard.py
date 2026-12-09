@@ -886,9 +886,12 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '35468e5f7e3a6900272432075874923871dd7e94'),
-        'test': 'tests/wf-learned-upload-gallery.cjs',
-        'test_blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef'),
+        'after': ('100644', '94af4096cb2606a1a8f12d892f850d10ea5b3ac5'),
+        'tests': [
+            {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
+            {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
+            {'path': 'tests/main-v4-pinterest-continuation-performance.cjs', 'blob': ('100644', 'eec6b0e7e2ad38665cfb8941d676013a6ebc5054')},
+        ],
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
@@ -1161,7 +1164,7 @@ PINNED_FILES = (
     ('tests/main-v4-live-publish-generation.cjs', 'd6b6fbdcaafb6df0d39815678e0265122928b5d2'),
     ('tests/main-v4-m151-identity-compat.cjs', '48c837761600cec04219b9780920e57a4e4a17d5'),
     ('tests/main-v4-manual-grant-clock-fence.cjs', 'e7ab034494ac44062e8a5cfda098183707009390'),
-    ('tests/main-v4-pinterest-continuation-performance.cjs', 'b8ac3be0755e76da6925dcecd5d523872b9ab0b4'),
+    ('tests/main-v4-pinterest-continuation-performance.cjs', 'eec6b0e7e2ad38665cfb8941d676013a6ebc5054'),
     ('tests/main-v4-popup-clipboard-button.cjs', '4aca747c6c7af7fc96ea62bf0081bd57a255356f'),
     ('tests/main-v4-product-download-context.cjs', '4d85426c99f4dfa3f4dbd91e7be1760d31a07af5'),
     ('tests/main-v4-product-evidence-refresh.cjs', '895217ef4e733d49e34a4bcdfa42d127a558c241'),
@@ -1181,7 +1184,7 @@ PINNED_FILES = (
     ('tests/main-v4-recording-control-guidance.cjs', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'),
     ('tests/main-v4-recording-source-history.cjs', 'edf6a5cfe31984b345332acf569c55378b366d9d'),
     ('tests/main-v4-retry-final-write-fence.cjs', 'ad9c3e0987a93b814cc68a642e2b99768f630bd9'),
-    ('tests/main-v4-retry-original-group.cjs', '3d61ea12968061879958334ee05b293bc7ee9f64'),
+    ('tests/main-v4-retry-original-group.cjs', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f'),
     ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9'),
     ('tests/main-v4-runtime-cleanup-boundary.cjs', 'fe2fa63ca0760e51ad656a25603f1a6ef06e6064'),
     ('tests/main-v4-search-history-delete-readback.cjs', 'ae106f569300fca569f9278b750c1ab61f00a953'),

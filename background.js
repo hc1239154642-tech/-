@@ -2136,6 +2136,28 @@ async function waitForRecognizedResultRoute(tabId,engine,timeoutMs=40000,session
 // Require Lens-specific file input acceptance AND a changed result route with media.
 // A site's own visible outage screen is not a failed parser or proof that
 // an upload was rejected. Read only a bounded boolean, never export page text.
+function inspectPinterestPageState() {
+  const text=String(document.body?.innerText||"").slice(0,12000);
+  const visible=node=>{
+    if(!node||node.isConnected===false||node.closest?.("[hidden],[inert],[aria-hidden='true']"))return false;
+    let rect,style;
+    try{rect=node.getBoundingClientRect?.();style=getComputedStyle(node);}catch{return false;}
+    return Boolean(rect&&rect.width>0&&rect.height>0&&style&&style.display!=="none"&&
+      style.visibility!=="hidden"&&style.visibility!=="collapse"&&Number(style.opacity||1)>0);
+  };
+  let controls=[];
+  try{controls=[...document.querySelectorAll('iframe[src*="captcha" i],input[type="password"],[id*="captcha" i],[class*="captcha" i]')];}catch{}
+  const visibleVerification=controls.some(visible);
+  const verificationText=/(?:verify you are human|captcha|人机验证|请登录后)/i.test(text);
+  const busy=/正在上传图片|正在上傳圖片|uploading (?:an? |your )?image|uploading (?:an? |your )?photo|画像をアップロード中|bild wird hochgeladen/i.test(text);
+  const lens=/^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/i.test(location.hostname)&&/^\/(?:[a-z]{2}\/)?lens-search(?:\/|$)/i.test(location.pathname);
+  const pathBlocked=/(?:login|signin|signup|captcha|challenge|sorry|consent)/i.test(String(location.pathname||""));
+  const siteError=/something went wrong|暂时无法显示/i.test(text);
+  const verificationBlocked=visibleVerification||verificationText;
+  return {lens,busy,visibleVerification,verificationText,verificationBlocked,pathBlocked,siteError,
+    preHandoffBlocked:pathBlocked||verificationBlocked||busy||(!lens&&siteError)};
+}
+
 async function pinterestSiteErrorVisible(tabId){
  try{
    const [{result}]=await executeReadAfterNavigation(tabId,()=>chrome.scripting.executeScript({
@@ -2163,14 +2185,10 @@ async function waitForPinterestLensResults(tabId, timeoutMs = 60000, engine={id:
     try{
       if(JingSouResultReadiness.resultRoute(engine.id,tab.url||""))receipt=await session?.capture?.(tab.url);
       const probeScript=receipt?.documentId?spec=>executePageScript(tabId,{expectedUrl:receipt.url,documentId:receipt.documentId},spec):spec=>chrome.scripting.executeScript(spec);
-      const [{result}]=await probeScript({target:{tabId},func:()=>{
-        const t=String(document.body?.innerText||"").slice(0,12000);
-        return {busy:/正在上传图片|正在上傳圖片|uploading (?:an? |your )?image|uploading (?:an? |your )?photo|画像をアップロード中|bild wird hochgeladen/i.test(t),
-          blocked:/verify you are human|captcha|人机验证|请登录后/i.test(t)||Boolean(document.querySelector('iframe[src*="captcha"],input[type="password"]'))};
-      }});
+      const [{result}]=await probeScript({target:{tabId},func:inspectPinterestPageState});
       probe=result;
     }catch{}
-    if(probe?.blocked)throw Error("SITE_REQUIRES_VERIFICATION");
+    if(probe?.verificationBlocked||probe?.pathBlocked)throw Error("SITE_REQUIRES_VERIFICATION");
     // Fail closed if the state probe was unreadable; don't collect old cards.
     lastBusy=probe?.busy===true;
     if(probe&&!lastBusy&&JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
@@ -2283,16 +2301,9 @@ async function inspectPreHandoffRetry(tabId,entryUrl,isCurrent){
   let blocked=true;
   if(current?.url===entryUrl&&!current.pendingUrl&&current.status==="complete"&&/^https:\/\//i.test(entryUrl)){
     try{
-      const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:()=>{
-        const text=(document.body?.innerText||"").slice(0,12000);
-        const lens=/^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/i.test(location.hostname)&&/^\/(?:[a-z]{2}\/)?lens-search(?:\/|$)/i.test(location.pathname);
-        const busy=/正在上传图片|正在上傳圖片|uploading (?:an? |your )?image|uploading (?:an? |your )?photo|画像をアップロード中|bild wird hochgeladen/i.test(text);
-        return /(?:login|signin|signup|captcha|challenge|sorry|consent)/i.test(location.pathname)||
-          Boolean(document.querySelector('iframe[src*="captcha"], input[type="password"], [id*="captcha" i]'))||
-          /verify you are human|unusual traffic|access denied|请登录后|人机验证/i.test(text)||busy||(!lens&&/something went wrong|暂时无法显示/i.test(text));
-      }});
+      const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:inspectPinterestPageState});
       const after=await chrome.tabs.get(tabId).catch(()=>null);
-      blocked=result!==false||!after||after.id!==current.id||after.url!==entryUrl||!!after.pendingUrl||after.status!=="complete";
+      blocked=!result||result.preHandoffBlocked!==false||!after||after.id!==current.id||after.url!==entryUrl||!!after.pendingUrl||after.status!=="complete";
     }catch{}
   }
   return {taskCurrent:Boolean(current)&&await isCurrent(),
