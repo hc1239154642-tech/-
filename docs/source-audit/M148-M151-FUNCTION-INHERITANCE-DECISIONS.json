@@ -1,6 +1,6 @@
 {
   "criterion": "Historical user-facing capability exists in integrated code with equivalent or better behavior. Interface and field renames are mapped to current implementation.",
-  "scope": "23 historical test blobs from five branch heads, 19 named historical test files",
+  "scope": "23 historical test blobs across four M148–M151 branch heads and 19 distinct historical test filenames. The separate M03–M08 ledger adds eight suites from one additional branch head; combined scope is 31 function-inheritance decisions across five branch heads and 27 distinct historical test filenames.",
   "rows": [
     {
       "historicalRef": "origin/feat/m148-total-p0-02-identity-byte-evidence",
@@ -13,7 +13,18 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "cc78a29d15b64d24a6771ff304e74e52cb7f811e",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m150-unified-action-session.cjs": "c3ae788a385c8f8c2fb3e558c9da192b5e7fd901",
+        "tests/m150-identity-contract.cjs": "943f97a3d0b849ad47a5e283d38633644c0beddf",
+        "tests/m-action-archive.cjs": "c9f6b423033cf1949ae9c454eeb73c071742f1db"
+      }
     },
     {
       "historicalRef": "origin/feat/m148-total-p0-02-identity-byte-evidence",
@@ -24,7 +35,16 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "cc78a29d15b64d24a6771ff304e74e52cb7f811e",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m148-executor-rule-receipt-readback.cjs": "12b044f4e5c7e8ca3400e0042aecd28d041201ba"
+      }
     },
     {
       "historicalRef": "origin/feat/m148-total-p0-02-identity-byte-evidence",
@@ -36,7 +56,17 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "cc78a29d15b64d24a6771ff304e74e52cb7f811e",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m148-photo-evidence-sync.cjs": "6840c0c08f6ae8d109581962f38ce0dd85a694a6",
+        "tests/main-v4-photo-legacy-fence.cjs": "a2eed3927b64caffd73e11383c9a230445b75051"
+      }
     },
     {
       "historicalRef": "origin/feat/m148-total-p0-02-identity-byte-evidence",
@@ -48,7 +78,17 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "cc78a29d15b64d24a6771ff304e74e52cb7f811e",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m150-identity-contract.cjs": "943f97a3d0b849ad47a5e283d38633644c0beddf",
+        "tests/main-v4-m151-identity-compat.cjs": "48c837761600cec04219b9780920e57a4e4a17d5"
+      }
     },
     {
       "historicalRef": "origin/feat/m148-total-p0-02-identity-byte-evidence",
@@ -59,7 +99,16 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "cc78a29d15b64d24a6771ff304e74e52cb7f811e",
+      "historicalRawReplay": {
+        "exit": 0,
+        "status": "RAW_PASS"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m148-learned-upload-rule-productization.cjs": "ef9eefe84fd7922b820f73d8d754f4f946fbcfd9"
+      }
     },
     {
       "historicalRef": "origin/feat/m148-total-p0-02-identity-byte-evidence",
@@ -70,7 +119,16 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "cc78a29d15b64d24a6771ff304e74e52cb7f811e",
+      "historicalRawReplay": {
+        "exit": 0,
+        "status": "RAW_PASS"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m148-yandex-tr-recovery-gallery-contract.cjs": "487ffc5c624c41e439d2e70a8fa3c30449d1bbdb"
+      }
     },
     {
       "historicalRef": "origin/feat/m148-upload-rule-productization-yandex-tr-rebased",
@@ -81,7 +139,16 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "db308983626fb6216448d8a2cc0d2ab2f2963bbd",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m148-learned-upload-rule-productization.cjs": "ef9eefe84fd7922b820f73d8d754f4f946fbcfd9"
+      }
     },
     {
       "historicalRef": "origin/feat/m150-concentrated-p0",
@@ -93,7 +160,17 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "1b3d8edf6990eb4e3f9e14203c1a0e943dab97ca",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m148-photo-evidence-sync.cjs": "6840c0c08f6ae8d109581962f38ce0dd85a694a6",
+        "tests/main-v4-m151-identity-compat.cjs": "48c837761600cec04219b9780920e57a4e4a17d5"
+      }
     },
     {
       "historicalRef": "origin/feat/m150-concentrated-p0",
@@ -105,7 +182,17 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "1b3d8edf6990eb4e3f9e14203c1a0e943dab97ca",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m148-bookmark-dispatch-queue.cjs": "a34779d87f79073fcf25618a9685629791ad1fdb",
+        "tests/m153-dispatcher-uniqueness.cjs": "4f943a2fa394922d5ddb455ac3844b78be9f0fb8"
+      }
     },
     {
       "historicalRef": "origin/feat/m150-concentrated-p0",
@@ -116,7 +203,16 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "1b3d8edf6990eb4e3f9e14203c1a0e943dab97ca",
+      "historicalRawReplay": {
+        "exit": 0,
+        "status": "RAW_PASS"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m150-unified-action-session.cjs": "c3ae788a385c8f8c2fb3e558c9da192b5e7fd901"
+      }
     },
     {
       "historicalRef": "origin/feat/m151-issues-70-75-closeout",
@@ -129,7 +225,18 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "52a62ead51184fa4e8295b4cdc79f1f2cb237968",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m150-unified-action-session.cjs": "c3ae788a385c8f8c2fb3e558c9da192b5e7fd901",
+        "tests/m150-identity-contract.cjs": "943f97a3d0b849ad47a5e283d38633644c0beddf",
+        "tests/m-action-archive.cjs": "c9f6b423033cf1949ae9c454eeb73c071742f1db"
+      }
     },
     {
       "historicalRef": "origin/feat/m151-issues-70-75-closeout",
@@ -141,7 +248,17 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "52a62ead51184fa4e8295b4cdc79f1f2cb237968",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m148-photo-evidence-sync.cjs": "6840c0c08f6ae8d109581962f38ce0dd85a694a6",
+        "tests/main-v4-m151-identity-compat.cjs": "48c837761600cec04219b9780920e57a4e4a17d5"
+      }
     },
     {
       "historicalRef": "origin/feat/m151-issues-70-75-closeout",
@@ -153,7 +270,17 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "52a62ead51184fa4e8295b4cdc79f1f2cb237968",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m148-bookmark-dispatch-queue.cjs": "a34779d87f79073fcf25618a9685629791ad1fdb",
+        "tests/m153-dispatcher-uniqueness.cjs": "4f943a2fa394922d5ddb455ac3844b78be9f0fb8"
+      }
     },
     {
       "historicalRef": "origin/feat/m151-issues-70-75-closeout",
@@ -166,7 +293,18 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "52a62ead51184fa4e8295b4cdc79f1f2cb237968",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/g-action-chain.cjs": "c451736ed6165416d339bff2ad79edfee328dfce",
+        "tests/m-action-archive.cjs": "c9f6b423033cf1949ae9c454eeb73c071742f1db",
+        "tests/main-v4-product-recording-pause.cjs": "816e3fa42a8e5087befdbf4b809cc56fd38fa234"
+      }
     },
     {
       "historicalRef": "origin/feat/m151-issues-70-75-closeout",
@@ -179,7 +317,18 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "52a62ead51184fa4e8295b4cdc79f1f2cb237968",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/main-v4-batch-history-inheritance.cjs": "fd6428fd1342f2174f8d09539a255d8429d563a2",
+        "tests/m150-photo-batch-recovery.cjs": "89123dfd45616daad6f967ff5bc539ef51b30253",
+        "tests/main-v4-input-batch-joint.cjs": "2af8a66fa80902ed09b5a49fe4dead4d7892d2e1"
+      }
     },
     {
       "historicalRef": "origin/feat/m151-issues-70-75-closeout",
@@ -190,7 +339,16 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "52a62ead51184fa4e8295b4cdc79f1f2cb237968",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/main-v4-bookmark-gallery-bridge.cjs": "fe8e640dc765247d355c4ebfb4116d78ab24144b"
+      }
     },
     {
       "historicalRef": "origin/feat/m151-issues-70-75-closeout",
@@ -202,7 +360,17 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "52a62ead51184fa4e8295b4cdc79f1f2cb237968",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m153-bookmark-collection-history.cjs": "4c2cca5a119075d82136b31b476c4496ee52b379",
+        "tests/m153-cross-module-acceptance.cjs": "1f7b2141c18bcba8ae125eac8a90871019b2f680"
+      }
     },
     {
       "historicalRef": "origin/feat/m151-issues-70-75-closeout",
@@ -214,7 +382,17 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "52a62ead51184fa4e8295b4cdc79f1f2cb237968",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m153-bookmark-search-history.cjs": "c25d5b02866693af15b8c7a5c0e6a37c55bffad3",
+        "tests/m153-bookmark-history-admission.cjs": "656cb8657dfd934d07e688209b084b366c596b8d"
+      }
     },
     {
       "historicalRef": "origin/feat/m151-issues-70-75-closeout",
@@ -226,7 +404,17 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "52a62ead51184fa4e8295b4cdc79f1f2cb237968",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m153-cross-module-acceptance.cjs": "1f7b2141c18bcba8ae125eac8a90871019b2f680",
+        "tests/main-v4-bookmark-dispatch-current-joint.cjs": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b"
+      }
     },
     {
       "historicalRef": "origin/feat/m151-issues-70-75-closeout",
@@ -238,7 +426,17 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "52a62ead51184fa4e8295b4cdc79f1f2cb237968",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m160-bookmark-tree-selection.cjs": "1d30cd1c277dd85498927c23d36b8293632e3acc",
+        "tests/m150-bookmark-site-filter.cjs": "5c065d7101e99be0dc0fb1cbcbc1e80ef83d115c"
+      }
     },
     {
       "historicalRef": "origin/feat/m151-issues-70-75-closeout",
@@ -249,7 +447,16 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "52a62ead51184fa4e8295b4cdc79f1f2cb237968",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/main-v4-m151-identity-compat.cjs": "48c837761600cec04219b9780920e57a4e4a17d5"
+      }
     },
     {
       "historicalRef": "origin/feat/m151-issues-70-75-closeout",
@@ -260,7 +467,16 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "52a62ead51184fa4e8295b4cdc79f1f2cb237968",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/main-v4-m151-identity-compat.cjs": "48c837761600cec04219b9780920e57a4e4a17d5"
+      }
     },
     {
       "historicalRef": "origin/feat/m151-issues-70-75-closeout",
@@ -272,7 +488,17 @@
       ],
       "functionInheritance": "PASS",
       "basis": "Existing consolidated implementation and current functional regressions. Historical batch history gap repaired in this change.",
-      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+      "historicalHead": "52a62ead51184fa4e8295b4cdc79f1f2cb237968",
+      "historicalRawReplay": {
+        "exit": 1,
+        "status": "RAW_NONZERO"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "currentTestBlobs": {
+        "tests/m148-photo-evidence-sync.cjs": "6840c0c08f6ae8d109581962f38ce0dd85a694a6",
+        "tests/main-v4-m151-identity-compat.cjs": "48c837761600cec04219b9780920e57a4e4a17d5"
+      }
     }
   ],
   "currentRegressionEvidence": {
@@ -372,5 +598,271 @@
       "exit": 0,
       "output": "PASS normal complete unpaused upload still editable\nPASS pause gap recorded and round-trips validated archive\nPASS paused sequence never becomes upload draft\nPASS success/recovery evidence cannot bridge pause interval\nPASS popup signal cannot be causally compared across pause\nPASS pause evidence refuses selector or captured webpage state\nPASS malformed pause archive is rejected\nTOTAL 7 PASS 0 FAIL\n"
     }
-  }
+  },
+  "historicalBranchHeads": [
+    {
+      "ref": "origin/feat/m148-total-p0-02-identity-byte-evidence",
+      "head": "cc78a29d15b64d24a6771ff304e74e52cb7f811e"
+    },
+    {
+      "ref": "origin/feat/m148-upload-rule-productization-yandex-tr-rebased",
+      "head": "db308983626fb6216448d8a2cc0d2ab2f2963bbd"
+    },
+    {
+      "ref": "origin/feat/m150-concentrated-p0",
+      "head": "1b3d8edf6990eb4e3f9e14203c1a0e943dab97ca"
+    },
+    {
+      "ref": "origin/feat/m151-issues-70-75-closeout",
+      "head": "52a62ead51184fa4e8295b4cdc79f1f2cb237968"
+    }
+  ],
+  "historicalRawReplaySummary": {
+    "source": "docs/source-audit/M148-M151-HISTORICAL-TEST-REPLAY.json",
+    "total": 23,
+    "rawPass": 3,
+    "rawNonzero": 20,
+    "functionInheritancePass": 23,
+    "note": "Raw replay exit and function-inheritance decision are separate evidence levels."
+  },
+  "currentCI": {
+    "runId": 48208937705,
+    "prHead": "ec96235f3cfdc0986eb176a10a2457b0d06f3db6",
+    "mergeHead": "af7c0806d5b03ad8264d53e5c93cc6816da2f6a4",
+    "tree": "af7c0806d5b03ad8264d53e5c93cc6816da2f6a4",
+    "rawReplay": {
+      "artifactId": 16239612601,
+      "artifactSha256": "021ee4c06904c44f7d91015f7bffa60e553c0982784c81370872686991f55e19",
+      "reportSha256": "ccbb91b8fed98ddb9ed25ac4e7cf75a7f384523f60464e163b22c98173afb0ba",
+      "ledgerSha256": "ada8a19fac4f27bcdc7808e08d3623d3544ddf5d1d17117ba0da2e7709ca5dcf",
+      "total": 27,
+      "rawPass": 1,
+      "rawNonzero": 26,
+      "jobId": 147979888600
+    },
+    "cjs": {
+      "artifactId": 16238099123,
+      "artifactSha256": "b214427810425f2e339317045e2eb403911a20286ed13089334dbd305cd667e9",
+      "reportSha256": "ee89f5266405ea96c73287445fa17434b274c3a3a87b9ba74459dc43f6bdc125",
+      "total": 369,
+      "passed": 369,
+      "failed": 0
+    },
+    "pythonDom": {
+      "total": 20,
+      "passed": 20,
+      "failed": 0,
+      "reportSha256": "4d2de6efa2c774e43f82a26112babbb4e05ed0914b6e6a1874ef3b36696ea8a8"
+    },
+    "branchAudit": {
+      "reportSha256": "1dafd6ab66ac1a0eae821a0e0db6bedeab688be01810de4ec4f8d163bc5340ff"
+    },
+    "testBuild": {
+      "name": "JingSou-consolidated-local-test.zip",
+      "sha256": "e4d83f0f1bdf2c58fdffbb9752d92050df7c82d2520919bb31987b61c089be4c",
+      "sizeBytes": 8937947,
+      "scope": "TEST_ONLY_NOT_RELEASE"
+    },
+    "uiCapture": {
+      "interfaces": 7,
+      "desktopNarrowPairs": 7,
+      "screenshots": 14,
+      "status": "CAPTURED_NOT_VISUALLY_ACCEPTED"
+    },
+    "sourceReviewSummary": {
+      "reviewedCurrent": 0,
+      "stale": 34,
+      "needsReview": 1284,
+      "recordedPairs": 45,
+      "matchedPairs": 32,
+      "unmatchedPairs": 13,
+      "remainingSourceReview": 1318
+    },
+    "formalAdmission": {
+      "jobId": 147979888254,
+      "status": "BLOCKED",
+      "I01toI12": {
+        "partial": 7,
+        "open": 5,
+        "pass": 0
+      }
+    },
+    "hostAcceptance": "NOT_RUN",
+    "independentReview": "NOT_RUN",
+    "licenseReview": "NOT_COMPLETE_PUBLIC_RELEASE_BLOCKED",
+    "visualAcceptance": "NOT_RUN"
+  },
+  "currentTestEvidence": [
+    {
+      "path": "tests/g-action-chain.cjs",
+      "gitBlob": "c451736ed6165416d339bff2ad79edfee328dfce",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/m-action-archive.cjs",
+      "gitBlob": "c9f6b423033cf1949ae9c454eeb73c071742f1db",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/m148-bookmark-dispatch-queue.cjs",
+      "gitBlob": "a34779d87f79073fcf25618a9685629791ad1fdb",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/m148-executor-rule-receipt-readback.cjs",
+      "gitBlob": "12b044f4e5c7e8ca3400e0042aecd28d041201ba",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/m148-learned-upload-rule-productization.cjs",
+      "gitBlob": "ef9eefe84fd7922b820f73d8d754f4f946fbcfd9",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/m148-photo-evidence-sync.cjs",
+      "gitBlob": "6840c0c08f6ae8d109581962f38ce0dd85a694a6",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/m148-yandex-tr-recovery-gallery-contract.cjs",
+      "gitBlob": "487ffc5c624c41e439d2e70a8fa3c30449d1bbdb",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/m150-bookmark-site-filter.cjs",
+      "gitBlob": "5c065d7101e99be0dc0fb1cbcbc1e80ef83d115c",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/m150-identity-contract.cjs",
+      "gitBlob": "943f97a3d0b849ad47a5e283d38633644c0beddf",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/m150-photo-batch-recovery.cjs",
+      "gitBlob": "89123dfd45616daad6f967ff5bc539ef51b30253",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/m150-unified-action-session.cjs",
+      "gitBlob": "c3ae788a385c8f8c2fb3e558c9da192b5e7fd901",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/m153-bookmark-collection-history.cjs",
+      "gitBlob": "4c2cca5a119075d82136b31b476c4496ee52b379",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/m153-bookmark-history-admission.cjs",
+      "gitBlob": "656cb8657dfd934d07e688209b084b366c596b8d",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/m153-bookmark-search-history.cjs",
+      "gitBlob": "c25d5b02866693af15b8c7a5c0e6a37c55bffad3",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/m153-cross-module-acceptance.cjs",
+      "gitBlob": "1f7b2141c18bcba8ae125eac8a90871019b2f680",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/m153-dispatcher-uniqueness.cjs",
+      "gitBlob": "4f943a2fa394922d5ddb455ac3844b78be9f0fb8",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/m160-bookmark-tree-selection.cjs",
+      "gitBlob": "1d30cd1c277dd85498927c23d36b8293632e3acc",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/main-v4-batch-history-inheritance.cjs",
+      "gitBlob": "fd6428fd1342f2174f8d09539a255d8429d563a2",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/main-v4-bookmark-dispatch-current-joint.cjs",
+      "gitBlob": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/main-v4-bookmark-gallery-bridge.cjs",
+      "gitBlob": "fe8e640dc765247d355c4ebfb4116d78ab24144b",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/main-v4-input-batch-joint.cjs",
+      "gitBlob": "2af8a66fa80902ed09b5a49fe4dead4d7892d2e1",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/main-v4-m151-identity-compat.cjs",
+      "gitBlob": "48c837761600cec04219b9780920e57a4e4a17d5",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/main-v4-photo-legacy-fence.cjs",
+      "gitBlob": "a2eed3927b64caffd73e11383c9a230445b75051",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/main-v4-product-recording-pause.cjs",
+      "gitBlob": "816e3fa42a8e5087befdbf4b809cc56fd38fa234",
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    }
+  ],
+  "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+  "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+  "note": "23/23 is an offline function-inheritance decision under the equivalent-or-better behavior criterion. It does not change the 3/23 raw replay pass count, does not close the separate PR #102 27-item semantic ledger by filename alone, and does not claim Windows/Chrome host acceptance."
 }

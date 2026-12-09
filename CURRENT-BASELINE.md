@@ -1,12 +1,41 @@
-# JingSou 当前唯一基线｜V4.0.0.28 TEST
+# JingSou 当前基线｜V4.0.0.28 TEST
 
-- [活动 PR #102](https://github.com/hc1239154642-tech/-/pull/102) · 开发分支 `fix/v4-host-feedback-20261207` · Draft / OPEN / 未合并；本次启动已实时回读 PR HEAD、Tree、main、Actions、Manifest。上一完整CI验证源 HEAD `7612c0d4dc1827f411e68b85e94d141d0e6d87be` / Tree `80c5c04806c8911e4df7f5eb9f53347116c20353`，main `c96974d8703c285e40ed97ff960b95d31dddfc03`。
-- 当前最新完整CI：[Run48098415583](https://github.com/hc1239154642-tech/-/actions/runs/48098415583)，精确 merge `f7746e99e255156468cdcdf5a77cfe0c02ffcdee` / Tree `80c5c04806c8911e4df7f5eb9f53347116c20353`。历史回放 Job success；CJS 365/366，唯一失败为图库关键词二搜会话测试4个子测试；Python DOM20/20，Steps12–24 success，Step25 TEST构建 SKIPPED，Step28正式准入 FAIL。新修正候选在本次提交中同步更新测试夹具、source guard、准入账本和活动台账，需以新HEAD CI重新验证。
-- 原始27项：匹配历史源码快照的原测试基线27/27 PASS（Run48085138937）；当前候选树精确原样回放1/27 RAW_PASS、26/27 RAW_NONZERO（Run48098415583）。两者是不同验证口径，均不能推断历史语义核销。当前I01–I12为7 PARTIAL、5 OPEN、0 CLOSED。
-- 历史177版本：102具当前适配回放证据，75仍缺（优先I09 11/I05 9/I06 11）；适配回放不等于语义核销。七界面截图采集不等于视觉验收；Windows Chrome、真实站点、独立审查、升级/回退和正式准入均未通过。
-- D1 清理状态 BLOCKED：154记录分支、157当前分支、148唯一HEAD、11个同SHA重复引用候选全部被清理门禁文档跟踪，11/11未获删除授权；142/142历史唯一HEAD保留归档引用，但本轮没有独立恢复验证。不删除历史refs、唯一源码、测试或资料。
-- 当前权威 Software Development Audit Skill V1.11.5，main commit `7b43d2c4be654f98cd5bdb55141a941803bb5a08`。
+## Git 与精确 CI
 
-## 历史资料
+- PR [#102](https://github.com/hc1239154642-tech/-/pull/102) · 分支 `fix/v4-host-feedback-20261207` · Draft / OPEN / 未合并。
+- 本次复核时 PR HEAD：`ec96235f3cfdc0986eb176a10a2457b0d06f3db6`；main：`c96974d8703c285e40ed97ff960b95d31dddfc03`。
+- 最新已验证合并候选：`af7c0806d5b03ad8264d53e5c93cc6816da2f6a4` / Tree `af7c0806d5b03ad8264d53e5c93cc6816da2f6a4`。
+- 最新完整 CI：[Run 48208937705](https://github.com/hc1239154642-tech/-/actions/runs/48208937705)。
+  - CJS：**369/369 PASS**。
+  - Python DOM：**20/20 PASS**。
+  - 27项现行树原始回放：**1 RAW_PASS / 26 RAW_NONZERO**。
+  - 七组界面桌面/窄屏截图已采集；这不是视觉验收通过。
+  - `JingSou-consolidated-local-test.zip` SHA256：`e4d83f0f1bdf2c58fdffbb9752d92050df7c82d2520919bb31987b61c089be4c`，TEST-ONLY，不是发布安装包。
 
-[统一历史归档索引](docs/legacy/README.md) · [此前基线全过程（原文）](https://github.com/hc1239154642-tech/-/blob/ef8ec2fe2087c9e050036ecf1212a24dea19475a/CURRENT-BASELINE.md)。不复制历史状态、不得继承旧CI结论。
+## 已有历史功能继承成果
+
+- M148–M151：23/23 FUNCTION_INHERITANCE PASS，4条历史分支、19个历史测试文件、24个当前回归测试；历史原始回放为3 PASS/20 NONZERO。
+- M03–M08：8/8 FUNCTION_INHERITANCE PASS，1条历史分支、8个历史测试Blob、9个当前回归测试；当前回归计数已按Run 48208937705纠正为252 PASS；原始直接回放为4套件PASS/4套件NONZERO。
+- 两组合计31条功能继承决策，5条历史分支、27个历史测试文件。功能继承PASS属于离线功能层，不等于宿主验收。
+- 27项当前历史工作集与M148–M151有5个精确(path,Blob)交集；另4个同路径不同Blob版本不能继承；18项无M148同路径决策；M03–M08无精确交集。
+- 27项语义审查账本仍为3 SEMANTIC_VERIFIED_OFFLINE、3 PARTIAL_EQUIVALENCE、21项尚未逐项裁决；24项仍开放或待证。原始回放结果不因功能继承记录而改写。
+
+## 仍然阻断正式准入的事项
+
+- I01–I12：7 PARTIAL、5 OPEN、0 PASS；正式准入 **BLOCKED**。
+- 27项原始历史回放：26项RAW_NONZERO仍需逐条语义裁决；不按路径或文件名继承。
+- 功能源清点：27模块/1232个具名函数为静态清点；4个历史函数名有后继映射。与当前合并树对照，8个模块Blob一致、13个已变化、6个未记录当前Blob；13个变化模块仍需复核。
+- 源审查：45条已记录比较中32匹配、13不匹配；当前审查摘要 REVIEWED_CURRENT=0、STALE=34、NEEDS_REVIEW=1284，剩余1318项。
+- 其他历史功能族：7族、22项现行回归证据通过；这不是历史Blob级语义核销。
+- Windows Chrome/真实站点宿主验收：NOT_RUN；独立审查：NOT_RUN；视觉验收：NOT_RUN；许可/公开分发审查未完成；清理与正式发布BLOCKED。
+- 不制作最终安装包，不删除历史refs、唯一源码或证据。
+
+## 权威依据
+
+- [活动验收台账](docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md)
+- [I01–I12与27项历史核销门禁](docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json)
+- [M148–M151功能继承决策](docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json)
+- [M03–M08功能继承决策](docs/source-audit/M03-M08-FUNCTION-INHERITANCE-DECISIONS.json)
+- Software Development Audit Skill V1.11.5（以Git实时HEAD为准）。
+
+**基线说明：** 上述精确CI验证的是本次文档/核销刷新前的产品代码合并候选 `af7c0806d5b03ad8264d53e5c93cc6816da2f6a4`。本提交只刷新核销记录、当前基线和源码保护Blob pin，不改产品运行代码；本提交后的新HEAD仍须执行一次精确CI，才能作为最新完整候选。

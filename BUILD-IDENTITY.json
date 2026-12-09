@@ -1,6 +1,0 @@
-{
-  "project": "JingSou",
-  "artifact_type": "SOURCE_TREE_METADATA",
-  "authority": "NON_AUTHORITATIVE_FOR_INSTALLABLE_BUILDS",
-  "note": "This tracked file describes the source repository only. It is not an installable package identity and must not be copied into HOST-TEST or release ZIPs. Build tools/build_alpha.py from a fixed Git commit to generate the authoritative BUILD-IDENTITY.json for each installable package."
-}

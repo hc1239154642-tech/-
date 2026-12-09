@@ -1,1 +1,0 @@
-Resource pre-existing checks 597/597; Alpha5 new 64/64; legacy 1539/1539; website simulation 144/144; UI simulation 19/19; total 2363/2363. All resource test process exit codes 0. Runtime syntax 67/67. Real host and independent review NOT_RUN.
