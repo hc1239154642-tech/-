@@ -98,7 +98,7 @@
         "tests/main-v4-batch-gallery-identity-joint.cjs",
         "tests/main-v4-retry-original-group.cjs"
       ],
-      "gap": "2026-12-08 书签命名图库原样重开分支绕过旧别名冲突门禁：现行 catalog.js ce4884e805196c985075d74ce31a14e3044148e6 的提早返回不检查同任务 extractedImages，且最终读回未包含该键。复用原唯一图库门禁，入口及重开最终读回均拒绝冲突，不写入、不删除旧记录。复制实际生产函数的本地 Node 依赖模拟三场景（正常重开、已有别名、最后读入前出现别名）旧1/3、新3/3；完整模块长期用例新增2组并保留原16组，尚待CI。源码Blob 9a2c56d389fe373e55dd3a5d69f82c0f42426020，测试Blob 58b88a9f50de971a668db5f0db5200fa008eeae7，不关闭任何历史版本或宿主门禁。 | 2026-12-08 本地源级对照与定向修复：终态/预览必须正向双确认；全失败也持久化回执已存在，旧调用接口不恢复。原15历史测试对应旧快照15/15。 | 2026-12-08 M151 历史搜索/终态回执差分：复用现行 background.updateBookmarkSearchHistory，修复 taskId 缺失/冲突仍能按 id/searchTaskId 写入，以及对象字段重排导致真实写入后误报未确认；现三重身份一致才允许原任务更新，使用保留数组顺序的规范比较，原状态冲突/重复幂等/目标重排/数量变化仍严格拒绝。生产函数+真实 identity +模拟Chrome存储12组，旧9/12、新12/12；新增长期m153测试，不复建旧finalizer，不改变正式采集回执门禁；新完整CI未验。原M151旧接口/图库交接断言尚待逐条等价回放，不计历史版本核销。 | Final concentrated source review (2026-12-07): 3d2d2ac9ee841df9bae18a4d96c584231eacf42a, exact merge cd4e33197be60a80dddd7b35491326c60301ae76, Run47857918743: CJS324/324, Steps4–25 PASS, final admission BLOCKED. This is offline/source evidence only, not independent review or native provider acceptance. Group/tab ownership and popup generation races corrected; original and new function differential plus positive original group case retained. | Prior detail: 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Bookmark permission/FIFO/lock admission and batch history generation/recovery regressions pass. Actual website formal search, persisted receipt and real user task rerun/collection remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: canonical single dispatcher preserved; M151 bookmark-gallery bridge contract differs; no duplicate dispatcher; native site/host proof missing; B03 rejects 7 wrong result receipts before history success and preserves unaffected target; resource catalog to unified gallery still OPEN; B06 explicit saved bookmark collection to named gallery, 16/16 local contracts and actual Hub button offline mocked storage pass; same-origin HTTPS covers only, changed collection rejected, incremental retry merge and native host remain OPEN; append-only retry of newly successful stations, original gallery creation time and prior evidence preserved, 8 local cases passed. Existing changed V1 source cannot be reconstructed without original snapshot; CDN and evicted history remain blocked.; review found unchanged-fingerprint fast path bypassed card and context checks, fixed; 11/11 local cases; native host OPEN; actual resource render referenced out-of-scope large/leaves; fixed using full tree and existing pagination threshold, recovered original IMU resource import 24/24 end-to-end fixture, bookmark bridge 16/16 and DOM pass.; Bookmark query contract aligned across history save/recovery and gallery snapshot; same-input V8 8/15 -> 15/15 (mock storage, URL and digest); old truncated query not reconstructed; full CI/native evidence pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Input-to-task closure: screenshot uses existing preparation, superseded file/screenshot reads ignored, keyword batch persists and reads back exact ordered input/engine identities before opening/dispatch, pause on missing task tab, popup submission rejects changed mode/reference/query/guide/engine selection at await boundaries. Actual extracted V8 4/17 -> 17/17 and 3/13 -> 13/13, mock host; full CI/new native acceptance pending. Prior cf28c8b exact-head CI 282/282 CJS, no missing, automated DOM/Chromium/source guard/TEST build successful, final semantic/native gate blocked.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending. | 旧M148 bookmark-filter原测试通过仅夹具导入别名映射到现行真实filterBookmarkTree，旧现行5/6→修复后6/6；现行m160 8/8（NFKC多词跨字段、文件夹路径、13,896叶、大树与原树隔离）。复用resource/search-scope.js，不恢复重复模块。原图书签选择/派发契约保留；实际宿主未验。新Blob a689ce8482f1c5b332580b5222aad334d059ecb1 / 7628fa2739ede1668d340ac76c49de154ea4c84f。 | 历史书签图库源链：原resource/bookmark-gallery-bridge.js d32fa0eb8d518daebb35db0f6e0c64d79d57199e 的逐站失败/空结果及资源类型、标识、元数据语义迁入现行resource/catalog.js；严格匹配本地历史task/target/native/host/count回执，不能确认标partial。重试更新失败站终态，不覆盖原卡。gallery.js新增已保存来源本地筛选，不进入正式引擎目录/执行动作，代次隔离；原生数据未核验不提升。真实Node旧代码第9组失败→现行11/11；Chromium旧源码第20项失败→现行27/27；原桥接16/16、实际Hub DOM通过；现行v3-alpha4-6夹具补齐真实函数79/79。 | 2026-12-08 集中批次优先工作集 I09/I05/I06 原67版本；本次实际回放29版本、适配通过25（I09 10/I05 9/I06 6），剩余42（15/15/12），其它50仍同一批；总177版本现85有回放证据、92仍缺。旧普通书签执行前置会静默忽略失效已选ID并生成部分任务，旧反例实际复现；新增dispatchRows严格执行校验并应用普通、聚合及freshness入口，保留UI显示筛选与原顺序，拒绝失效、重复、不可执行或模式不匹配，回归51/51。离线Chromium两组25+28通过。完整本地324 CJS：296通过、28非零，失败集合与同环境基线完全一致。历史适配包含30站分波、正式文档回执、统一自适应readiness、手工/正式上传契约等；不得将适配退出成功当作原断言完全等价、真实宿主通过或正式准入关闭。上一精确CI Run47996571281完成，Step27正式准入FAIL；新CI、最终独立审查与真实宿主仍待证据。Skill V1.10.0 A1/ANTI-START-23：选择现行共享链最小修复，不恢复重复模块，不放宽身份与回执门禁。原始证据SHA256 c14bdb88165369303f006ead281e5997e4951106e1bcabe791603da97fcce0b7。 | 2026-12-08 M151 原始书签图库桥接断言差分发现同一引擎重试新增结果被现行 catalog.js 的批次指纹等值门禁拒绝；不是重复模块缺失，而是当前共享发布器未继承同任务同引擎追加能力。现行 resource/catalog.js 最小修复：同一计划下允许同引擎追加，但要求旧已发布结果身份/来源/元数据/顺序完整保留，资源数与安全封面数不下降；替换、重排、删除旧卡仍拒绝；跨引擎扩展继续走原严格计划前缀及目标回执路径。新增现行 main-v4-bookmark-gallery-bridge 回归，覆盖同引擎追加、原高清验证/assetId/SHA保留、重复重开幂等、替换拒绝；与 main-v4-final-bookmark-retry（11组）、main-v4-bookmark-dispatch-current-joint（含跨引擎追加/旧卡删除拒绝）、m153书签历史/身份/回执/计划测试本地定向回归通过。源码Blob 568f31d674a12f0af4383ef4658739830f69fdff，长期测试Blob fe8e640dc765247d355c4ebfb4116d78ab24144b，提交94c0648f73331d1fe8b8e9fb815fd2397506d66f。CI Run48079753931仍pending，未计CI通过；原M151所有旧断言尚未逐条等价核销，I05保持PARTIAL，不能据此关闭书签历史持久化或宿主验收。",
+      "gap": "2026-12-08 书签命名图库原样重开分支绕过旧别名冲突门禁：现行 catalog.js ce4884e805196c985075d74ce31a14e3044148e6 的提早返回不检查同任务 extractedImages，且最终读回未包含该键。复用原唯一图库门禁，入口及重开最终读回均拒绝冲突，不写入、不删除旧记录。复制实际生产函数的本地 Node 依赖模拟三场景（正常重开、已有别名、最后读入前出现别名）旧1/3、新3/3；完整模块长期用例新增2组并保留原16组，尚待CI。源码Blob 9a2c56d389fe373e55dd3a5d69f82c0f42426020，测试Blob 58b88a9f50de971a668db5f0db5200fa008eeae7，不关闭任何历史版本或宿主门禁。 | 2026-12-08 本地源级对照与定向修复：终态/预览必须正向双确认；全失败也持久化回执已存在，旧调用接口不恢复。原15历史测试对应旧快照15/15。 | 2026-12-08 M151 历史搜索/终态回执差分：复用现行 background.updateBookmarkSearchHistory，修复 taskId 缺失/冲突仍能按 id/searchTaskId 写入，以及对象字段重排导致真实写入后误报未确认；现三重身份一致才允许原任务更新，使用保留数组顺序的规范比较，原状态冲突/重复幂等/目标重排/数量变化仍严格拒绝。生产函数+真实 identity +模拟Chrome存储12组，旧9/12、新12/12；新增长期m153测试，不复建旧finalizer，不改变正式采集回执门禁；新完整CI未验。原M151旧接口/图库交接断言尚待逐条等价回放，不计历史版本核销。 | Final concentrated source review (2026-12-07): 3d2d2ac9ee841df9bae18a4d96c584231eacf42a, exact merge cd4e33197be60a80dddd7b35491326c60301ae76, Run47857918743: CJS324/324, Steps4–25 PASS, final admission BLOCKED. This is offline/source evidence only, not independent review or native provider acceptance. Group/tab ownership and popup generation races corrected; original and new function differential plus positive original group case retained. | Prior detail: 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Bookmark permission/FIFO/lock admission and batch history generation/recovery regressions pass. Actual website formal search, persisted receipt and real user task rerun/collection remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: canonical single dispatcher preserved; M151 bookmark-gallery bridge contract differs; no duplicate dispatcher; native site/host proof missing; B03 rejects 7 wrong result receipts before history success and preserves unaffected target; resource catalog to unified gallery still OPEN; B06 explicit saved bookmark collection to named gallery, 16/16 local contracts and actual Hub button offline mocked storage pass; same-origin HTTPS covers only, changed collection rejected, incremental retry merge and native host remain OPEN; append-only retry of newly successful stations, original gallery creation time and prior evidence preserved, 8 local cases passed. Existing changed V1 source cannot be reconstructed without original snapshot; CDN and evicted history remain blocked.; review found unchanged-fingerprint fast path bypassed card and context checks, fixed; 11/11 local cases; native host OPEN; actual resource render referenced out-of-scope large/leaves; fixed using full tree and existing pagination threshold, recovered original IMU resource import 24/24 end-to-end fixture, bookmark bridge 16/16 and DOM pass.; Bookmark query contract aligned across history save/recovery and gallery snapshot; same-input V8 8/15 -> 15/15 (mock storage, URL and digest); old truncated query not reconstructed; full CI/native evidence pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Input-to-task closure: screenshot uses existing preparation, superseded file/screenshot reads ignored, keyword batch persists and reads back exact ordered input/engine identities before opening/dispatch, pause on missing task tab, popup submission rejects changed mode/reference/query/guide/engine selection at await boundaries. Actual extracted V8 4/17 -> 17/17 and 3/13 -> 13/13, mock host; full CI/new native acceptance pending. Prior cf28c8b exact-head CI 282/282 CJS, no missing, automated DOM/Chromium/source guard/TEST build successful, final semantic/native gate blocked.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending. | 旧M148 bookmark-filter原测试通过仅夹具导入别名映射到现行真实filterBookmarkTree，旧现行5/6→修复后6/6；现行m160 8/8（NFKC多词跨字段、文件夹路径、13,896叶、大树与原树隔离）。复用resource/search-scope.js，不恢复重复模块。原图书签选择/派发契约保留；实际宿主未验。新Blob a689ce8482f1c5b332580b5222aad334d059ecb1 / 7628fa2739ede1668d340ac76c49de154ea4c84f。 | 历史书签图库源链：原resource/bookmark-gallery-bridge.js d32fa0eb8d518daebb35db0f6e0c64d79d57199e 的逐站失败/空结果及资源类型、标识、元数据语义迁入现行resource/catalog.js；严格匹配本地历史task/target/native/host/count回执，不能确认标partial。重试更新失败站终态，不覆盖原卡。gallery.js新增已保存来源本地筛选，不进入正式引擎目录/执行动作，代次隔离；原生数据未核验不提升。真实Node旧代码第9组失败→现行11/11；Chromium旧源码第20项失败→现行27/27；原桥接16/16、实际Hub DOM通过；现行v3-alpha4-6夹具补齐真实函数79/79。 | 2026-12-08 集中批次优先工作集 I09/I05/I06 原67版本；本次实际回放29版本、适配通过25（I09 10/I05 9/I06 6），剩余42（15/15/12），其它50仍同一批；总177版本现85有回放证据、92仍缺。旧普通书签执行前置会静默忽略失效已选ID并生成部分任务，旧反例实际复现；新增dispatchRows严格执行校验并应用普通、聚合及freshness入口，保留UI显示筛选与原顺序，拒绝失效、重复、不可执行或模式不匹配，回归51/51。离线Chromium两组25+28通过。完整本地324 CJS：296通过、28非零，失败集合与同环境基线完全一致。历史适配包含30站分波、正式文档回执、统一自适应readiness、手工/正式上传契约等；不得将适配退出成功当作原断言完全等价、真实宿主通过或正式准入关闭。上一精确CI Run47996571281完成，Step27正式准入FAIL；新CI、最终独立审查与真实宿主仍待证据。Skill V1.10.0 A1/ANTI-START-23：选择现行共享链最小修复，不恢复重复模块，不放宽身份与回执门禁。原始证据SHA256 c14bdb88165369303f006ead281e5997e4951106e1bcabe791603da97fcce0b7。 | 2026-12-08 M151 原始书签图库桥接断言差分发现同一引擎重试新增结果被现行 catalog.js 的批次指纹等值门禁拒绝；不是重复模块缺失，而是当前共享发布器未继承同任务同引擎追加能力。现行 resource/catalog.js 最小修复：同一计划下允许同引擎追加，但要求旧已发布结果身份/来源/元数据/顺序完整保留，资源数与安全封面数不下降；替换、重排、删除旧卡仍拒绝；跨引擎扩展继续走原严格计划前缀及目标回执路径。新增现行 main-v4-bookmark-gallery-bridge 回归，覆盖同引擎追加、原高清验证/assetId/SHA保留、重复重开幂等、替换拒绝；与 main-v4-final-bookmark-retry（11组）、main-v4-bookmark-dispatch-current-joint（含跨引擎追加/旧卡删除拒绝）、m153书签历史/身份/回执/计划测试本地定向回归通过。源码Blob 568f31d674a12f0af4383ef4658739830f69fdff，长期测试Blob fe8e640dc765247d355c4ebfb4116d78ab24144b，提交94c0648f73331d1fe8b8e9fb815fd2397506d66f。CI Run48079753931仍pending，未计CI通过；原M151所有旧断言尚未逐条等价核销，I05保持PARTIAL，不能据此关闭书签历史持久化或宿主验收。\n2026-12-09: failed retry retained page cannot rebind to zero-result gallery while pending navigation or loading; preserves visible page and existing binding. Old 2 failures, new both pass; exact new CI and host pending.",
       "review_evidence": []
     },
     {
@@ -120,7 +120,7 @@
         "tests/host-bug-round2.cjs",
         "tests/m148-yandex-tr-recovery-gallery-contract.cjs"
       ],
-      "gap": "2026-12-09 I06 Lenso 安全入口定向修复（基线9a198692）：沿旧 R3.12 专用入口与现行 upload-runtime→scan/open→safeFileInput 链对照，实际离线 Chromium（模拟 URL、真实DOM/File/DataTransfer、禁外网）同一18场景旧8/18、新18/18；旧 disabled 控件退回按钮点击并实际填入1文件、登录页实际填入1文件，均为夹具复现；新拒绝非标准端口、凭据、登录/账号路径、可见密码/验证码门禁，精确但不安全输入不得回退点击，复用共享safeFileInput，保留隐藏正常输入、新搜索仅一次点击、隐藏密码控件不误拦及不宣称站点接收。3D66既有21/21、Node语法和Python语法通过；本地原TR/KZ测试脚本在KZ拦截导航遭ERR_BLOCKED_BY_ADMINISTRATOR（非产品失败），完整CI仍待验。旧日志SHA256 b3cdab30b9ed9b84abf97e53d61908a2d7e3f680dacb1022d1963c8aeb8b6ea5，新日志SHA256 3b862fe7bb7d90b0225c1e015f3215fa937abdaf9b80eba9c8a68c2f07edaedb。新生产Blob 66954ea3ca09d73477060877a61fc29ec5c22537，测试Blob d1383ca6be7174f1834fb5c6fc69dc2a7c19bccd；历史source_comparisons保留原历史审查身份，变更依赖相关源比较按原规则失效复核，不提前核销I06；真实Lenso/Windows/独立审查NOT_RUN。 | 2026-12-08 本地源级对照与定向修复：无上传会话的只读恢复沿用bindSearchPage精确文档身份，保持现行预算、权限及停止门禁。原12历史测试对应旧快照12/12。 | 2026-12-08 M01 read-recovery 历史原始测试 Blob d3873695388b11426e0f3631b041e306906dda97：V8 原始14个回调（实际现行read-recovery/engine-health/adaptive-scheduler及background源，Node断言/FS/计时器夹具）11 PASS，含2304组合策略、阻断/上下文、超时与延迟回执隔离；3未通过：旧入口字符串断言、异步检查点计数与现行增加回读不同、旧诊断夹具缺JingSouUploadConfirmation依赖。未修改原断言或恢复旧接口；该历史版本继续开放，非真实Node/外站证明。 | Final concentrated source review (2026-12-07): 3d2d2ac9ee841df9bae18a4d96c584231eacf42a, exact merge cd4e33197be60a80dddd7b35491326c60301ae76, Run47857918743: CJS324/324, Steps4–25 PASS, final admission BLOCKED. This is offline/source evidence only, not independent review or native provider acceptance. Pinterest stable navigation gate and Yandex exact landing document retry fixed; same-URL replacement rejects new handoff; all real sites and logged-in provider acceptance remain OPEN. | Prior detail: 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Source 104 formal and 40 disabled candidate records retained. Yandex entry selector offline regression passes. No live provider upload/keyword/result collection/pagination/recovery or success-rate comparison inferred. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: No evidence establishing highest live success rate; real-site adapters remain open; B04 exact 11-path history comparison: 5 same blob as e514911; 6 different require semantic review, no highest live-success claim; B05 7/7 local Chromium offline entry cases, preserves exact Yandex selectors; live upload/collection not verified; screenshot-triggered review found configured Google/Bing entry alias rebind and Bing apex route gaps, 30/30 fixture cases; exact Bing apex host permission added, not live upload proof; shared queued upload readiness differential 3/11 before, 11/11 after, explicit exact tab/url and cancellation fence; native site upload stage not proven; diagnostic mapping of new timeout remains open.; UPLOAD_PAGE_NOT_READY now has specific sanitized receipt and diagnostic mapping; actual website proof still open.; Actual learned-rule formal dispatch stripped registered engine identity and receipt in all compared historical/current sources; repaired at caller; V8 same-input 3/10 -> 10/10 using mock transport/hash and fixture URL. Full CI and actual provider/host evidence remain OPEN.; Collection wrapper now enforces caller expected URL and closes intermediate read lease on success/failure; actual V8 differential 6/12 -> 12/12 mock host. Live provider and native acceptance remain OPEN.; Bing/Yandex nested JSON and Yandex cbirSites no longer present advertised original dimensions as preview pixel dimensions; actual extracted-parser V8 differential 4/12 -> 12/12, mock DOM/add spy; native gallery and provider proof pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Exact e514911/current 104 catalog + upload/result/capability rule comparison: no missing IDs; 102 unchanged, two GE manual-only; nine active Yandex selectors retained; 54 -> 73 result entries (one intentional removal, 20 additions), 312 preflight/describe inputs only six deliberate GE differences. No live success inference.; PR93/48 prior 24 generic fallback probe evidence reconciled and five reports archived, no repeat navigation or unsupported parser promotion; PaulGo/Flickr unresolved coarse candidates, native site proof remains open.; Batch1 readiness/learned dispatch: actual-source mock first-image handoff 14/14, custom lifecycle 9/9, exact document cross-review 7/7. Historical parser reused; no live provider/host acceptance inferred. | 2026-12-08 复用全tip源码工件，本地真实Node VM对31个历史目录/规则源码Blob逐对象差分：9上传规则、6结果规则、16引擎目录；现行目录104个，目录parity与静态runtime coverage通过。9+6规则源码比较入精确证据索引，15条新增。引擎目录函数还有8类变更需单独语义核验，旧znzmo-image原站入口也尚未核销；不把目录对照或规则保留等同功能通过。 | 2026-12-08 集中批次优先工作集 I09/I05/I06 原67版本；本次实际回放29版本、适配通过25（I09 10/I05 9/I06 6），剩余42（15/15/12），其它50仍同一批；总177版本现85有回放证据、92仍缺。旧普通书签执行前置会静默忽略失效已选ID并生成部分任务，旧反例实际复现；新增dispatchRows严格执行校验并应用普通、聚合及freshness入口，保留UI显示筛选与原顺序，拒绝失效、重复、不可执行或模式不匹配，回归51/51。离线Chromium两组25+28通过。完整本地324 CJS：296通过、28非零，失败集合与同环境基线完全一致。历史适配包含30站分波、正式文档回执、统一自适应readiness、手工/正式上传契约等；不得将适配退出成功当作原断言完全等价、真实宿主通过或正式准入关闭。上一精确CI Run47996571281完成，Step27正式准入FAIL；新CI、最终独立审查与真实宿主仍待证据。Skill V1.10.0 A1/ANTI-START-23：选择现行共享链最小修复，不恢复重复模块，不放宽身份与回执门禁。原始证据SHA256 c14bdb88165369303f006ead281e5997e4951106e1bcabe791603da97fcce0b7。",
+      "gap": "2026-12-09 I06 Lenso 安全入口定向修复（基线9a198692）：沿旧 R3.12 专用入口与现行 upload-runtime→scan/open→safeFileInput 链对照，实际离线 Chromium（模拟 URL、真实DOM/File/DataTransfer、禁外网）同一18场景旧8/18、新18/18；旧 disabled 控件退回按钮点击并实际填入1文件、登录页实际填入1文件，均为夹具复现；新拒绝非标准端口、凭据、登录/账号路径、可见密码/验证码门禁，精确但不安全输入不得回退点击，复用共享safeFileInput，保留隐藏正常输入、新搜索仅一次点击、隐藏密码控件不误拦及不宣称站点接收。3D66既有21/21、Node语法和Python语法通过；本地原TR/KZ测试脚本在KZ拦截导航遭ERR_BLOCKED_BY_ADMINISTRATOR（非产品失败），完整CI仍待验。旧日志SHA256 b3cdab30b9ed9b84abf97e53d61908a2d7e3f680dacb1022d1963c8aeb8b6ea5，新日志SHA256 3b862fe7bb7d90b0225c1e015f3215fa937abdaf9b80eba9c8a68c2f07edaedb。新生产Blob 66954ea3ca09d73477060877a61fc29ec5c22537，测试Blob d1383ca6be7174f1834fb5c6fc69dc2a7c19bccd；历史source_comparisons保留原历史审查身份，变更依赖相关源比较按原规则失效复核，不提前核销I06；真实Lenso/Windows/独立审查NOT_RUN。 | 2026-12-08 本地源级对照与定向修复：无上传会话的只读恢复沿用bindSearchPage精确文档身份，保持现行预算、权限及停止门禁。原12历史测试对应旧快照12/12。 | 2026-12-08 M01 read-recovery 历史原始测试 Blob d3873695388b11426e0f3631b041e306906dda97：V8 原始14个回调（实际现行read-recovery/engine-health/adaptive-scheduler及background源，Node断言/FS/计时器夹具）11 PASS，含2304组合策略、阻断/上下文、超时与延迟回执隔离；3未通过：旧入口字符串断言、异步检查点计数与现行增加回读不同、旧诊断夹具缺JingSouUploadConfirmation依赖。未修改原断言或恢复旧接口；该历史版本继续开放，非真实Node/外站证明。 | Final concentrated source review (2026-12-07): 3d2d2ac9ee841df9bae18a4d96c584231eacf42a, exact merge cd4e33197be60a80dddd7b35491326c60301ae76, Run47857918743: CJS324/324, Steps4–25 PASS, final admission BLOCKED. This is offline/source evidence only, not independent review or native provider acceptance. Pinterest stable navigation gate and Yandex exact landing document retry fixed; same-URL replacement rejects new handoff; all real sites and logged-in provider acceptance remain OPEN. | Prior detail: 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Source 104 formal and 40 disabled candidate records retained. Yandex entry selector offline regression passes. No live provider upload/keyword/result collection/pagination/recovery or success-rate comparison inferred. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: No evidence establishing highest live success rate; real-site adapters remain open; B04 exact 11-path history comparison: 5 same blob as e514911; 6 different require semantic review, no highest live-success claim; B05 7/7 local Chromium offline entry cases, preserves exact Yandex selectors; live upload/collection not verified; screenshot-triggered review found configured Google/Bing entry alias rebind and Bing apex route gaps, 30/30 fixture cases; exact Bing apex host permission added, not live upload proof; shared queued upload readiness differential 3/11 before, 11/11 after, explicit exact tab/url and cancellation fence; native site upload stage not proven; diagnostic mapping of new timeout remains open.; UPLOAD_PAGE_NOT_READY now has specific sanitized receipt and diagnostic mapping; actual website proof still open.; Actual learned-rule formal dispatch stripped registered engine identity and receipt in all compared historical/current sources; repaired at caller; V8 same-input 3/10 -> 10/10 using mock transport/hash and fixture URL. Full CI and actual provider/host evidence remain OPEN.; Collection wrapper now enforces caller expected URL and closes intermediate read lease on success/failure; actual V8 differential 6/12 -> 12/12 mock host. Live provider and native acceptance remain OPEN.; Bing/Yandex nested JSON and Yandex cbirSites no longer present advertised original dimensions as preview pixel dimensions; actual extracted-parser V8 differential 4/12 -> 12/12, mock DOM/add spy; native gallery and provider proof pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Exact e514911/current 104 catalog + upload/result/capability rule comparison: no missing IDs; 102 unchanged, two GE manual-only; nine active Yandex selectors retained; 54 -> 73 result entries (one intentional removal, 20 additions), 312 preflight/describe inputs only six deliberate GE differences. No live success inference.; PR93/48 prior 24 generic fallback probe evidence reconciled and five reports archived, no repeat navigation or unsupported parser promotion; PaulGo/Flickr unresolved coarse candidates, native site proof remains open.; Batch1 readiness/learned dispatch: actual-source mock first-image handoff 14/14, custom lifecycle 9/9, exact document cross-review 7/7. Historical parser reused; no live provider/host acceptance inferred. | 2026-12-08 复用全tip源码工件，本地真实Node VM对31个历史目录/规则源码Blob逐对象差分：9上传规则、6结果规则、16引擎目录；现行目录104个，目录parity与静态runtime coverage通过。9+6规则源码比较入精确证据索引，15条新增。引擎目录函数还有8类变更需单独语义核验，旧znzmo-image原站入口也尚未核销；不把目录对照或规则保留等同功能通过。 | 2026-12-08 集中批次优先工作集 I09/I05/I06 原67版本；本次实际回放29版本、适配通过25（I09 10/I05 9/I06 6），剩余42（15/15/12），其它50仍同一批；总177版本现85有回放证据、92仍缺。旧普通书签执行前置会静默忽略失效已选ID并生成部分任务，旧反例实际复现；新增dispatchRows严格执行校验并应用普通、聚合及freshness入口，保留UI显示筛选与原顺序，拒绝失效、重复、不可执行或模式不匹配，回归51/51。离线Chromium两组25+28通过。完整本地324 CJS：296通过、28非零，失败集合与同环境基线完全一致。历史适配包含30站分波、正式文档回执、统一自适应readiness、手工/正式上传契约等；不得将适配退出成功当作原断言完全等价、真实宿主通过或正式准入关闭。上一精确CI Run47996571281完成，Step27正式准入FAIL；新CI、最终独立审查与真实宿主仍待证据。Skill V1.10.0 A1/ANTI-START-23：选择现行共享链最小修复，不恢复重复模块，不放宽身份与回执门禁。原始证据SHA256 c14bdb88165369303f006ead281e5997e4951106e1bcabe791603da97fcce0b7。\n2026-12-09: failed retry retained page cannot rebind to zero-result gallery while pending navigation or loading; preserves visible page and existing binding. Old 2 failures, new both pass; exact new CI and host pending.",
       "review_evidence": []
     },
     {
@@ -171,7 +171,7 @@
         "tests/main-v4-engine-open-publisher-joint.cjs",
         "tests/main-v4-batch-gallery-identity-joint.cjs"
       ],
-      "gap": "2026-12-08: 9f959e5c54fb3a21b16e39c7881ce37b82e31c6f restores M148 explicit asset digest and stale-audit identity fence in gallery-quality; actual production V8 fixed-URL fixture old 2/9 new 9/9, existing M151 regression extended. Full CI, native download and independent review NOT_RUN. | 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Gallery original evidence final-write fence, download ledger snapshots and per-item failure isolation regressions pass. Real original bytes, browser download files/format/quality, permission and desktop downloader remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: local tests pass; cross-gallery actual storage, legacy migration and desktop downloader remain open; B04 FluxDown public URL admission and configuration recheck tested with mock transport, actual desktop task receipt and native aria2 installation remain OPEN; evidence-only card invalidation historical 3/10, prior 6/10, new 10/10 on identical mock-card reconciliation; full native evidence workflow still open.; metadata-only storage updates previously cleared all preview pixel evidence, same task and unchanged unique preview identity now retain session evidence, 15/15 local checks; full evidence workflow OPEN.; publisher indexing now locks before permission request, checks exact task generation before network reads and rotates failed origins across explicit batches; per-card evidence popover limited to exact card scope. Differential 1/8 -> 8/8, original scope handlers 9/9, evidence refresh 10/10, pixel retention 15/15. Actual website proof and all eleven actions full product flow remain open.; visual scoring fair explicit batches and exact card/task generation fences, keyword second-search stale reference invalidation, current local-HD batch card resolution. Differential scoring 3/9 -> 9/9, keyword context 0/6 -> 6/6; HD actual offline DOM 4/4. All eleven actions full product flow remains unclosed.; download dispatch exact task generation, unique card and persisted source/choice recheck; focused V8 differential 4/12 -> 12/12 with mocked storage/transport. Full product/host acceptance remains OPEN.; selected search now rechecks exact persisted card/task before and after reference read and prior to dispatch; triple source comparison 7/13 historical, 7/13 previous, 13/13 corrected (isolated fixture). Full gallery product acceptance OPEN.; Card clipboard, single original audit, source/original/associated navigation and direct local-HD entry now revalidate durable card identity. Focused regression 52/52 on extracted actual production handlers with mock transport; permission request initiated in click turn, durable read precedes image probe. Native browser navigation/context menu, clipboard, local non-HTTP link behavior, host permission UI, full 11-action workflow remain OPEN.; Current-gallery per-engine tooltip exposes file handoff, observed route and bounded valid unique result counts separately; shared receipt link checked against task/engine. Six focused display cases pass; native tooltip and full gallery interaction remain open.; Bug chain export now binds initial task and generation before async storage read, suppresses stale success/error display. Four actual-function mock transport tests pass. Already initiated external download cannot be undone.; Bookmark query contract aligned across history save/recovery and gallery snapshot; same-input V8 8/15 -> 15/15 (mock storage, URL and digest); old truncated query not reconstructed; full CI/native evidence pending.; Bing/Yandex nested JSON and Yandex cbirSites no longer present advertised original dimensions as preview pixel dimensions; actual extracted-parser V8 differential 4/12 -> 12/12, mock DOM/add spy; native gallery and provider proof pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending. | 2026-12-08 图库历史证据弹层与任务代次契约退化修复：旧 gallery-evidence-popover 928d9094d86d6f44f79da027e3511b94fea90c1d 只认task/result，同ID新代次可重绑旧证据。真实离线Chromium新增第12项旧源码复现FAIL；现行 dddad3b28db7cfb1e17f39f8c07b9fa6dfd87029 与 gallery.js d62aae065454e17e894b51c60cb188661d783503 三元身份task/result/generation绑定；无证据或多匹配关闭；已脱离或旧代次点击及来源回调不执行。实际DOM v4-feedback-r14-dom 25/25（含新增6项），生产回调publisher-batches 8/8（以执行真实绑定替代旧字符串计数），保留旧弹层、来源检查及刷新交互。 | 2026-12-08: 46 additional historical versions have local replay evidence: 41 same-path current tests retain 1458 explicit assertion expressions, 32 distinct files executed; 5 adapted original tests passed. Prior 6 probe fixture passes; 125 versions lack equivalent local replay. 50 script versions: 206 pass/124 fail subtests before final repair. Restored provenance uniqueness/primary membership and canonical receipt identity on progressive publication; incomplete/foreign receipts cannot inherit synced status. Photo evidence 22/22; legacy fence 140/140; recovery storage 16/16. Full local 324 CJS: 296 pass, same 28 nonzero as baseline. Prior CI 47989255545 324/324 CJS, 20/20 DOM, formal gate fail. New CI/host/independent/remaining semantics open. Evidence SHA256 99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd. | 2026-12-08 集中历史回放：采用 Skill V1.10.0 A1/ANTI-START-23 路线，保留现行共享实现，不恢复重复模块、不放宽身份安全边界。原始调查177历史版本、已有52回放证据；新增8个原测试版本的显式夹具/契约适配回放均通过。剩余117版本尚缺等价证据，不能视为核销。修复工作台照片证据跨任务代次误匹配、别名冲突与来源身份错误，复用正式图库证据生成器；恢复资产ID联合筛选与真实MIME显示。新增反例红→绿；现行身份兼容测试、照片同步22/22、迁移回滚11/11、离线Chromium真实工作台筛选及只读保护通过。完整本地324项：296通过、28非零，较同环境基线无新增失败。上一精确CI Run47992561865开发步骤通过，Step27正式准入失败。新CI、独立审查和真实宿主未取得。证据SHA256 3bd40caaa8cbe482381e018b5a61dcbad2e63c5f66b9348d8a5cb1b2da6085a9。\n2026-12-09: 58 initial/batch search scenarios now assert non-vacuous readiness counts and trusted=false; live/batch mutation tests fail as expected; new CI and retry historical semantics pending.",
+      "gap": "2026-12-08: 9f959e5c54fb3a21b16e39c7881ce37b82e31c6f restores M148 explicit asset digest and stale-audit identity fence in gallery-quality; actual production V8 fixed-URL fixture old 2/9 new 9/9, existing M151 regression extended. Full CI, native download and independent review NOT_RUN. | 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Gallery original evidence final-write fence, download ledger snapshots and per-item failure isolation regressions pass. Real original bytes, browser download files/format/quality, permission and desktop downloader remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: local tests pass; cross-gallery actual storage, legacy migration and desktop downloader remain open; B04 FluxDown public URL admission and configuration recheck tested with mock transport, actual desktop task receipt and native aria2 installation remain OPEN; evidence-only card invalidation historical 3/10, prior 6/10, new 10/10 on identical mock-card reconciliation; full native evidence workflow still open.; metadata-only storage updates previously cleared all preview pixel evidence, same task and unchanged unique preview identity now retain session evidence, 15/15 local checks; full evidence workflow OPEN.; publisher indexing now locks before permission request, checks exact task generation before network reads and rotates failed origins across explicit batches; per-card evidence popover limited to exact card scope. Differential 1/8 -> 8/8, original scope handlers 9/9, evidence refresh 10/10, pixel retention 15/15. Actual website proof and all eleven actions full product flow remain open.; visual scoring fair explicit batches and exact card/task generation fences, keyword second-search stale reference invalidation, current local-HD batch card resolution. Differential scoring 3/9 -> 9/9, keyword context 0/6 -> 6/6; HD actual offline DOM 4/4. All eleven actions full product flow remains unclosed.; download dispatch exact task generation, unique card and persisted source/choice recheck; focused V8 differential 4/12 -> 12/12 with mocked storage/transport. Full product/host acceptance remains OPEN.; selected search now rechecks exact persisted card/task before and after reference read and prior to dispatch; triple source comparison 7/13 historical, 7/13 previous, 13/13 corrected (isolated fixture). Full gallery product acceptance OPEN.; Card clipboard, single original audit, source/original/associated navigation and direct local-HD entry now revalidate durable card identity. Focused regression 52/52 on extracted actual production handlers with mock transport; permission request initiated in click turn, durable read precedes image probe. Native browser navigation/context menu, clipboard, local non-HTTP link behavior, host permission UI, full 11-action workflow remain OPEN.; Current-gallery per-engine tooltip exposes file handoff, observed route and bounded valid unique result counts separately; shared receipt link checked against task/engine. Six focused display cases pass; native tooltip and full gallery interaction remain open.; Bug chain export now binds initial task and generation before async storage read, suppresses stale success/error display. Four actual-function mock transport tests pass. Already initiated external download cannot be undone.; Bookmark query contract aligned across history save/recovery and gallery snapshot; same-input V8 8/15 -> 15/15 (mock storage, URL and digest); old truncated query not reconstructed; full CI/native evidence pending.; Bing/Yandex nested JSON and Yandex cbirSites no longer present advertised original dimensions as preview pixel dimensions; actual extracted-parser V8 differential 4/12 -> 12/12, mock DOM/add spy; native gallery and provider proof pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending. | 2026-12-08 图库历史证据弹层与任务代次契约退化修复：旧 gallery-evidence-popover 928d9094d86d6f44f79da027e3511b94fea90c1d 只认task/result，同ID新代次可重绑旧证据。真实离线Chromium新增第12项旧源码复现FAIL；现行 dddad3b28db7cfb1e17f39f8c07b9fa6dfd87029 与 gallery.js d62aae065454e17e894b51c60cb188661d783503 三元身份task/result/generation绑定；无证据或多匹配关闭；已脱离或旧代次点击及来源回调不执行。实际DOM v4-feedback-r14-dom 25/25（含新增6项），生产回调publisher-batches 8/8（以执行真实绑定替代旧字符串计数），保留旧弹层、来源检查及刷新交互。 | 2026-12-08: 46 additional historical versions have local replay evidence: 41 same-path current tests retain 1458 explicit assertion expressions, 32 distinct files executed; 5 adapted original tests passed. Prior 6 probe fixture passes; 125 versions lack equivalent local replay. 50 script versions: 206 pass/124 fail subtests before final repair. Restored provenance uniqueness/primary membership and canonical receipt identity on progressive publication; incomplete/foreign receipts cannot inherit synced status. Photo evidence 22/22; legacy fence 140/140; recovery storage 16/16. Full local 324 CJS: 296 pass, same 28 nonzero as baseline. Prior CI 47989255545 324/324 CJS, 20/20 DOM, formal gate fail. New CI/host/independent/remaining semantics open. Evidence SHA256 99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd. | 2026-12-08 集中历史回放：采用 Skill V1.10.0 A1/ANTI-START-23 路线，保留现行共享实现，不恢复重复模块、不放宽身份安全边界。原始调查177历史版本、已有52回放证据；新增8个原测试版本的显式夹具/契约适配回放均通过。剩余117版本尚缺等价证据，不能视为核销。修复工作台照片证据跨任务代次误匹配、别名冲突与来源身份错误，复用正式图库证据生成器；恢复资产ID联合筛选与真实MIME显示。新增反例红→绿；现行身份兼容测试、照片同步22/22、迁移回滚11/11、离线Chromium真实工作台筛选及只读保护通过。完整本地324项：296通过、28非零，较同环境基线无新增失败。上一精确CI Run47992561865开发步骤通过，Step27正式准入失败。新CI、独立审查和真实宿主未取得。证据SHA256 3bd40caaa8cbe482381e018b5a61dcbad2e63c5f66b9348d8a5cb1b2da6085a9。\n2026-12-09: 58 initial/batch search scenarios now assert non-vacuous readiness counts and trusted=false; live/batch mutation tests fail as expected; new CI and retry historical semantics pending.\n2026-12-09: historical initial/batch no-download offline contract verified (prior exact CI 48207022496, new local 58 cases), historical retry contract 55 adapted cases plus 2 navigation regressions local PASS, changed noGroup fail-closed behavior explicitly recorded; no host admission.",
       "review_evidence": []
     },
     {
@@ -8265,13 +8265,13 @@
           "local_environment_blocked": 1,
           "blocked_test": "tests/main-v4-shared-upload-receipt.cjs",
           "blocked_reason": "The extracted local snapshot has no .git ancestry required by this test; the authoritative CI run included it and passed all 366 CJS tests.",
-          "ci_pass_files": 43,
-          "local_pass_ci_pending_files": 2
+          "ci_pass_files": 44,
+          "local_pass_ci_pending_files": 1
         },
         "current_test_coverage": {
           "unique_files": 45,
-          "ci_pass_files": 43,
-          "local_pending_files": 2
+          "ci_pass_files": 44,
+          "local_pending_files": 1
         },
         "new_test_files": [
           {
@@ -8290,15 +8290,19 @@
           },
           {
             "path": "tests/main-v4-search-never-auto-download.cjs",
-            "blob": "6c160d131ab2799bed0670d47265d0d3fbb8cadd",
+            "blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
             "local_node22": "PASS",
             "ci": "PENDING_NEW_HEAD",
-            "scope": "58 current-function cases across live/batch, one/three engines, local/URL input, legacy preference and upload/readiness/collection failures; asserts no disk or download side effects; GitHub CI first attempt exposed missing Node navigator global in test fixture; scoped fixture added, rerun pending; current readiness wrapper records trusted parameter and exact call count; live and batch trusted=true fault injections fail, restored 58 cases pass.",
+            "scope": "58 current-function cases across live/batch, one/three engines, local/URL input, legacy preference and upload/readiness/collection failures; asserts no disk or download side effects; GitHub CI first attempt exposed missing Node navigator global in test fixture; scoped fixture added, rerun pending; current readiness wrapper records trusted parameter and exact call count; live and batch trusted=true fault injections fail, restored 58 cases pass.; historical retry 44+10+1, two navigation negative cases added; exact prior run completed CJS/DOM/build.",
             "previous_evidence": {
-              "blob": "1d40dd237c83e5b55da46c419c2e10eb9d77e466",
-              "ci": "PASS_RUN_48120942464"
+              "blob": "6c160d131ab2799bed0670d47265d0d3fbb8cadd",
+              "ci": "PASS_RUN_48207022496",
+              "previous_evidence": {
+                "blob": "1d40dd237c83e5b55da46c419c2e10eb9d77e466",
+                "ci": "PASS_RUN_48120942464"
+              }
             },
-            "local_log_sha256": "c6f7e3b59b2f54fa2759bc1e552301ac62b6ae32d92a785fa01ec204cc8285e4"
+            "local_log_sha256": "62d806bac263f34fa31634a815cb08f976d70b57e0f8125e6f5af0fa0080c918"
           }
         ],
         "records": [
@@ -9095,14 +9099,20 @@
             "current_tests": [
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
-                "blob": "6c160d131ab2799bed0670d47265d0d3fbb8cadd",
+                "blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
                 "status": "LOCAL_NODE22_PASS_CI_PENDING",
                 "previous_evidence": {
-                  "blob": "1d40dd237c83e5b55da46c419c2e10eb9d77e466",
-                  "status": "CI_PASS_RUN_48120942464",
-                  "ci_run": 48120942464
+                  "blob": "6c160d131ab2799bed0670d47265d0d3fbb8cadd",
+                  "status": "CI_PASS_RUN_48207022496",
+                  "ci_run": 48207022496,
+                  "prior_local_log_sha256": "c6f7e3b59b2f54fa2759bc1e552301ac62b6ae32d92a785fa01ec204cc8285e4",
+                  "previous_evidence": {
+                    "blob": "1d40dd237c83e5b55da46c419c2e10eb9d77e466",
+                    "status": "CI_PASS_RUN_48120942464",
+                    "ci_run": 48120942464
+                  }
                 },
-                "local_log_sha256": "c6f7e3b59b2f54fa2759bc1e552301ac62b6ae32d92a785fa01ec204cc8285e4"
+                "local_log_sha256": "62d806bac263f34fa31634a815cb08f976d70b57e0f8125e6f5af0fa0080c918"
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
@@ -9143,14 +9153,20 @@
             "current_tests": [
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
-                "blob": "6c160d131ab2799bed0670d47265d0d3fbb8cadd",
+                "blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
                 "status": "LOCAL_NODE22_PASS_CI_PENDING",
                 "previous_evidence": {
-                  "blob": "1d40dd237c83e5b55da46c419c2e10eb9d77e466",
-                  "status": "CI_PASS_RUN_48120942464",
-                  "ci_run": 48120942464
+                  "blob": "6c160d131ab2799bed0670d47265d0d3fbb8cadd",
+                  "status": "CI_PASS_RUN_48207022496",
+                  "ci_run": 48207022496,
+                  "prior_local_log_sha256": "c6f7e3b59b2f54fa2759bc1e552301ac62b6ae32d92a785fa01ec204cc8285e4",
+                  "previous_evidence": {
+                    "blob": "1d40dd237c83e5b55da46c419c2e10eb9d77e466",
+                    "status": "CI_PASS_RUN_48120942464",
+                    "ci_run": 48120942464
+                  }
                 },
-                "local_log_sha256": "c6f7e3b59b2f54fa2759bc1e552301ac62b6ae32d92a785fa01ec204cc8285e4"
+                "local_log_sha256": "62d806bac263f34fa31634a815cb08f976d70b57e0f8125e6f5af0fa0080c918"
               },
               {
                 "path": "tests/main-v4-product-selected-search-context.cjs",
@@ -9260,13 +9276,14 @@
               {
                 "path": "tests/main-v4-m151-identity-compat.cjs",
                 "blob": "48c837761600cec04219b9780920e57a4e4a17d5",
-                "status": "LOCAL_NODE22_PASS_CI_PENDING",
+                "status": "CI_PASS_RUN_48207022496",
                 "previous_evidence": {
                   "blob": "051d3684b8c9d4e150ef456ca128b27c51d003a9",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
-                "local_log_sha256": "3518b46e9481c0bb71bc0f565c4b74c367f90fceff1f098f191ae79e713f3db9"
+                "local_log_sha256": "3518b46e9481c0bb71bc0f565c4b74c367f90fceff1f098f191ae79e713f3db9",
+                "ci_run": 48207022496
               },
               {
                 "path": "tests/m150-identity-contract.cjs",
@@ -9302,13 +9319,14 @@
               {
                 "path": "tests/main-v4-m151-identity-compat.cjs",
                 "blob": "48c837761600cec04219b9780920e57a4e4a17d5",
-                "status": "LOCAL_NODE22_PASS_CI_PENDING",
+                "status": "CI_PASS_RUN_48207022496",
                 "previous_evidence": {
                   "blob": "051d3684b8c9d4e150ef456ca128b27c51d003a9",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
-                "local_log_sha256": "3518b46e9481c0bb71bc0f565c4b74c367f90fceff1f098f191ae79e713f3db9"
+                "local_log_sha256": "3518b46e9481c0bb71bc0f565c4b74c367f90fceff1f098f191ae79e713f3db9",
+                "ci_run": 48207022496
               },
               {
                 "path": "tests/m150-identity-contract.cjs",
@@ -9344,13 +9362,14 @@
               {
                 "path": "tests/main-v4-m151-identity-compat.cjs",
                 "blob": "48c837761600cec04219b9780920e57a4e4a17d5",
-                "status": "LOCAL_NODE22_PASS_CI_PENDING",
+                "status": "CI_PASS_RUN_48207022496",
                 "previous_evidence": {
                   "blob": "051d3684b8c9d4e150ef456ca128b27c51d003a9",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
-                "local_log_sha256": "3518b46e9481c0bb71bc0f565c4b74c367f90fceff1f098f191ae79e713f3db9"
+                "local_log_sha256": "3518b46e9481c0bb71bc0f565c4b74c367f90fceff1f098f191ae79e713f3db9",
+                "ci_run": 48207022496
               },
               {
                 "path": "tests/main-v4-historical-action-identity.cjs",
@@ -9392,13 +9411,14 @@
               {
                 "path": "tests/main-v4-m151-identity-compat.cjs",
                 "blob": "48c837761600cec04219b9780920e57a4e4a17d5",
-                "status": "LOCAL_NODE22_PASS_CI_PENDING",
+                "status": "CI_PASS_RUN_48207022496",
                 "previous_evidence": {
                   "blob": "051d3684b8c9d4e150ef456ca128b27c51d003a9",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
-                "local_log_sha256": "3518b46e9481c0bb71bc0f565c4b74c367f90fceff1f098f191ae79e713f3db9"
+                "local_log_sha256": "3518b46e9481c0bb71bc0f565c4b74c367f90fceff1f098f191ae79e713f3db9",
+                "ci_run": 48207022496
               },
               {
                 "path": "tests/main-v4-historical-action-identity.cjs",
@@ -9629,19 +9649,66 @@
           {
             "legacy_blob": "473e1bc514f75c97b23ceea51d5620340d2b114f",
             "group": "I08",
-            "status": "TARGETED_EQUIVALENCE_PASS_CI_PENDING",
-            "basis": "All 58 historical initial/batch search scenarios reproduced on current function, exact readiness counts and trusted=false; explicit download paths now two isolated user-requested functions rather than old count of one; trusted mutation red in both live and batch; retry legacy script remains open.",
-            "test_blob": "6c160d131ab2799bed0670d47265d0d3fbb8cadd",
-            "log_sha256": "c6f7e3b59b2f54fa2759bc1e552301ac62b6ae32d92a785fa01ec204cc8285e4",
+            "status": "SEMANTIC_VERIFIED_OFFLINE",
+            "basis": "All 58 historical initial/batch search scenarios reproduced on current function, exact readiness counts and trusted=false; explicit download paths now two isolated user-requested functions rather than old count of one; trusted mutation red in both live and batch; retry legacy script remains open.; exact prior CJS run 48207022496 steps 10/11 passed; new one-line retry-only change leaves initial and batch checks intact, all 6 Node subtests pass. Offline contract only, new exact-head CI pending.",
+            "test_blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
+            "log_sha256": "62d806bac263f34fa31634a815cb08f976d70b57e0f8125e6f5af0fa0080c918",
             "live_fault_log_sha256": "ee0467a9a127c732355199e6298f9933e417cd2c6f0ca83b15ac7915d6d4a78d",
             "batch_fault_log_sha256": "57a79f803112b680c8cc1ee6ba177485f0fcf9107d3a8e5c64a5e9addaae9173",
-            "host_acceptance": "NOT_RUN"
+            "host_acceptance": "NOT_RUN",
+            "previous_evidence": {
+              "test_blob": "6c160d131ab2799bed0670d47265d0d3fbb8cadd",
+              "log_sha256": "c6f7e3b59b2f54fa2759bc1e552301ac62b6ae32d92a785fa01ec204cc8285e4",
+              "ci_run": 48207022496
+            },
+            "dependencies": [
+              {
+                "path": "background.js",
+                "blob": "35468e5f7e3a6900272432075874923871dd7e94"
+              },
+              {
+                "path": "tests/main-v4-search-never-auto-download.cjs",
+                "blob": "e275b51a22f6ef8f390212acc6eea06319d30334"
+              },
+              {
+                "path": "adapters/upload-confirmation.js",
+                "blob": "33711a9713c6464b4702b4ea95b586fd13354084"
+              },
+              {
+                "path": "adapters/result-confirmation.js",
+                "blob": "b79572c0f037db1235db759aec8d03cf4b76cb42"
+              },
+              {
+                "path": "search-result-readiness.js",
+                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+              }
+            ]
           },
           {
             "legacy_blob": "c569d85de353ae19639ed1bb8d17f87e3acc177b",
             "group": "I11",
             "status": "PARTIAL_EQUIVALENCE",
             "basis": "Original five target generator executed against current engines and matched first five current targets. Current eight-target contract and Python classification pass; literal old environment-variable assertion differs in replacement implementation, not silently dropped. Remains open.",
+            "host_acceptance": "NOT_RUN"
+          },
+          {
+            "legacy_blob": "02c5039d3c52dbde017551585f036431f6c4e483",
+            "group": "I08",
+            "status": "TARGETED_EQUIVALENCE_PASS_CI_PENDING",
+            "basis": "44 old retry scenarios +10 retention +1 navigated page executed against current production retry function. Current noGroup contract rejects before opening a page, instead of old mock retaining an unconfirmed page; closed-group rebuild separately covered by gallery-patch6-behavior. Preserved old images, other engine binding, no automatic downloads, exact readiness call count/trusted false, no collapse. Added pending/loading navigation negative cases: old 4/6 subtests, new 6/6. Do not count this record as fully equivalent until review of changed noGroup contract and CI.",
+            "test_blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
+            "log_sha256": "62d806bac263f34fa31634a815cb08f976d70b57e0f8125e6f5af0fa0080c918",
+            "old_log_sha256": "c0ec006aae5521e68375a1418d8eec4bfd01d28297267d9b7eec628e2951bba9",
+            "dependencies": [
+              {
+                "path": "background.js",
+                "blob": "35468e5f7e3a6900272432075874923871dd7e94"
+              },
+              {
+                "path": "tests/main-v4-search-never-auto-download.cjs",
+                "blob": "e275b51a22f6ef8f390212acc6eea06319d30334"
+              }
+            ],
             "host_acceptance": "NOT_RUN"
           }
         ],
@@ -9652,11 +9719,65 @@
           "new_exit": 0,
           "old_log_sha256": "f2e82b6d94912e6d110de4524d2d59e7227277598988db7e149664e73338e6ea",
           "new_log_sha256": "3518b46e9481c0bb71bc0f565c4b74c367f90fceff1f098f191ae79e713f3db9",
-          "scope": "Foreign task/asset ownership, malformed envelope and already-written sidecar rejection; two galleries share one byte asset without merging evidence; migration recheck holds shared gallery lock. Both historical M151 versions remain open; new CI pending."
+          "scope": "Foreign task/asset ownership, malformed envelope and already-written sidecar rejection; two galleries share one byte asset without merging evidence; migration recheck holds shared gallery lock. Both historical M151 versions remain open; new CI pending.",
+          "ci_run": 48207022496,
+          "ci_status": "PASS_EXACT_TEST_BLOB_STEP10_11"
         },
-        "semantic_verified_offline": 1,
-        "remaining_open_or_ci_pending": 26,
-        "formal_admission": "BLOCKED"
+        "semantic_verified_offline": 2,
+        "remaining_open_or_ci_pending": 25,
+        "formal_admission": "BLOCKED",
+        "latest_increment": {
+          "base_head": "aad0081f8355ec3725674106fc3d3443e2144305",
+          "base_tree": "395675b97cb75948f9e94c671353447303edf2a6",
+          "base_ci": 48207022496,
+          "base_ci_scope": "both historical replay and CJS/DOM/build passed; step 28 formal admission blocked",
+          "production_before": "9a04b692e04535bdf26ba9dd038f06b0a97e50b1",
+          "production_after": "35468e5f7e3a6900272432075874923871dd7e94",
+          "old_log_sha256": "c0ec006aae5521e68375a1418d8eec4bfd01d28297267d9b7eec628e2951bba9",
+          "new_log_sha256": "62d806bac263f34fa31634a815cb08f976d70b57e0f8125e6f5af0fa0080c918",
+          "tests": [
+            {
+              "path": "tests/main-v4-search-never-auto-download.cjs",
+              "blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
+              "subtests_pass": 6,
+              "subtests_total": 6,
+              "initial_batch_scenarios": 58,
+              "retry_historical_scenarios": 55,
+              "new_faults": 2
+            },
+            {
+              "path": "tests/gallery-patch6-behavior.cjs",
+              "pass": 44,
+              "total": 44,
+              "log_sha256": "abd69bb3110ec79ea2d30685760e830a8520e6739d23f1be590bd6e96d17dda0"
+            },
+            {
+              "path": "tests/main-v4-retry-original-group.cjs",
+              "pass": 46,
+              "total": 46,
+              "log_sha256": "44dcc8837303fe3da9e8606bc2b89db6d4c372b4da2b616490a2a7e4c44844f8"
+            },
+            {
+              "path": "tests/main-v4-retry-final-write-fence.cjs",
+              "pass": 12,
+              "total": 12,
+              "log_sha256": "37b505dbc16b91b83824651418f338dfd3bb77c08f2b445a0b48a1492486e4d2"
+            },
+            {
+              "path": "tests/main-v4-batch-gallery-identity-joint.cjs",
+              "pass": 70,
+              "total": 70,
+              "log_sha256": "8e70b9421b73e2b27e2e704a2e13022acf0965f646b67755760c43fb10604538"
+            },
+            {
+              "path": "tests/main-v4-product-selected-search-context.cjs",
+              "pass": 13,
+              "total": 13,
+              "log_sha256": "c21664f580190fa7b6e582d7146b7e6a8239a644c23cec0c787076a3cf0f0281"
+            }
+          ],
+          "host_acceptance": "NOT_RUN"
+        }
       }
     },
     "latest_raw_replay": {

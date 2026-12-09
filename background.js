@@ -3818,7 +3818,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       // engine with zero results, remember its new page for manual recovery,
       // only if the original group, lease and ownership are still confirmed.
       const samePage=Boolean(retained?.url&&(retained.url===retryEntryUrl||retained.url===tab?.url));
-      const bindRetained=retainedRetryPage&&samePage&&groupConfirmed&&originalGroupId!==undefined&&
+      const bindRetained=retainedRetryPage&&samePage&&!retained.pendingUrl&&(!retained.status||retained.status==="complete")&&groupConfirmed&&originalGroupId!==undefined&&
         retained.groupId===originalGroupId&&retained.windowId===tab.windowId&&lease.current()&&
         !Object.entries(latest.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===retained.id)&&count===0;
       statuses[engine.id] = { ...statuses[engine.id],name: engine.name,status: "failed",stagedCount:0,

@@ -878,7 +878,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '9a04b692e04535bdf26ba9dd038f06b0a97e50b1'),
+        'after': ('100644', '35468e5f7e3a6900272432075874923871dd7e94'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef'),
     },
@@ -1181,10 +1181,10 @@ PINNED_FILES = (
     ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
     ('tools/main_branch_audit.py', '040bde6858f44f5a18e005489ea786da0336e045'),
     ('tests/main-v4-gallery-second-search-session.cjs', '3bc769f6d024883340813fd3a6f4f452c7226450'),
-    ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', '070df94702d3ab8535d116a533123cda450c15c4'),
+    ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', '1a59e3d52450f1f409d9b408e7774c7d1f1e81b8'),
     ('tests/main-v4-pinterest-exact-input-priority.cjs', '99e04d4fedde5e46148060b0f0b46852355b7535'),
     ('tests/main-v4-export-filename-contract.cjs', '3657e4c6df892a21adc8af476c4ed7c58f56d836'),
-    ('tests/main-v4-search-never-auto-download.cjs', '6c160d131ab2799bed0670d47265d0d3fbb8cadd'),
+    ('tests/main-v4-search-never-auto-download.cjs', 'e275b51a22f6ef8f390212acc6eea06319d30334'),
 )
 
 def verify_pinned_files(candidate, pins):
