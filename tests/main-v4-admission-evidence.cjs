@@ -154,7 +154,7 @@ for (const row of semanticReview.semantic_review) {
     }
   }
 }
-A.equal(replayLatest.semantic_acceptance, 'NOT_INFERRED');
+A.equal(replayLatest.semantic_acceptance, 'NOT_INFERRED_FROM_RAW_REPLAY');
 A.equal(replayLatest.host_acceptance, 'NOT_RUN');
 A.equal(replayLatest.visual_acceptance, 'NOT_RUN');
 A.equal(replayLatest.formal_admission, 'BLOCKED');
