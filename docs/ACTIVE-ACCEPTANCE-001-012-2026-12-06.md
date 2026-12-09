@@ -187,3 +187,11 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - 根因已由真实工件确认：`unresolved-historical-replay-481223.zip/report.json` 中，历史记录 `scripts/v1.21-r3.8-real-dom-test.cjs` / legacy Blob `372edc1b4370f9b1b304a343b8c7a935e5948e86` 对应日志 `017-372edc1b4370f9b1b304a343b8c7a935e5948e86.log`，实际字节 SHA256 为 `85381da3077f9506ac67120d24931e4fe656b48110abb8cc088238a3609df98c`（1054 bytes），与 report.json 的 log_sha256 一致。仅补齐该原始证据字段，不改历史断言、RAW_NONZERO、semantic_acceptance=NOT_INFERRED 或 host_acceptance=NOT_RUN。
 - 本次变更同步更新功能继承账本和 `tools/main_integration_guard.py` 的精确 Blob pin；原始日志哈希来源、工件 ID 16195543438、工作流 Run 48122361467 与旧记录身份绑定。后续完整 CI 必须在新 HEAD 重新执行；新 CJS 通过仍不等于历史语义核销或 I01–I12 通过。
 - 当前仍保留七界面最终视觉/真实宿主、Windows Chrome 实机、独立审查、历史语义核销及 I01–I12 正式准入阻断。未打包、未发布、未删除任何历史 refs。
+
+### 2026-12-09 I09 历史 R3.7 Pinterest 空错误页断言补回
+
+- 新HEAD前置 `329be65691d4671df85a1b6b9e8e1955c7d8c512` 的 Run [48196954814](https://github.com/hc1239154642-tech/-/actions/runs/48196954814)：CJS 原始回归与完整离线/Chromium/IndexedDB/TEST构建均通过；唯一失败为正式语义/真实宿主准入 Step28，I01–I12 状态仍按账本保持 PARTIAL/OPEN。不得将其称为完整验收通过。
+- 对 I09 的两份 R3.7 历史测试 Blob 做了精确差异：`1d889855f704832d6f2af82d1db5cdeff79b312d` 比 `30163a020a8c27c08c8f0c9f55b4229384fc87c7` 多一个 `empty-error-page` 负载情形。当前 `tests/main-v4-upload-evidence.cjs` 只覆盖5个 baseline 情形，遗漏历史版本中的第6个场景。
+- 对照现行 `background.js:createUploadResultSession`：Pinterest 空 Lens/error entry 通过真实 DOM 证据 `emptyLens` 分支跳过旧结果采集；即使采集器在该场景会失败，也必须在采集前识别并安全继续上传。为此将长期测试扩为6个场景：新增 `empty-error-page`，让 DOM 探针返回明确空入口，同时将采集器设为若被调用即抛错，并断言采集调用次数为0、空 baseline、上传会话可继续；保留原5个场景及所有既有断言。
+- 同步更新 `tools/main_integration_guard.py` 三处精确测试 Blob pin。此项是针对一个遗漏历史场景的定向补测，不代表 I09 或 R3.7 历史版本整体 SEMANTIC_VERIFIED；其余历史断言仍按原状态 NOT_INFERRED/OPEN。新 HEAD 完整 CI 待验，真实 Pinterest 站点与 Windows Chrome 宿主仍 NOT_RUN。
+- 本轮数据飞轮复用 DF-02/03：有效做法是精确对比同名历史 Blob 的差异并恢复遗漏场景；最小反例是 empty error page + collector would throw，预期在采集前短路。NEW_ANTI_PATTERN=NONE。

@@ -70,20 +70,20 @@ async function baselineCases(bg){
  const a=bg.indexOf("async function createUploadResultSession("),b=bg.indexOf("\nfunction createSearchPageAPI(",a);
  if(a<0||b<=a)throw Error("source bounds");
  let count=0;
- for(const mode of ["error-page","valid-results","baseline-error","context-changed","home"]){
+ for(const mode of ["error-page","empty-error-page","valid-results","baseline-error","context-changed","home"]){
   let reads=0,checks=0,baseline;
-  const deps={recordBugTraceBatch:()=>{},chrome:{scripting:{executeScript:async()=>[{result:mode==="error-page"}]}},executeReadAfterNavigation:async(_tab,run)=>run(),JingSouEngineCapabilities:{describe:()=>({family:"pinterest"})},JingSouResultReadiness:{resultRoute:()=>mode!=="home"},
-    pinterestSiteErrorVisible:async()=>mode==="error-page",collectImagesFromTab:async()=>{reads++;if(mode==="baseline-error")throw Error("error page");return [{url:"https://fixture.test/image.jpg"}];},
+  const deps={recordBugTraceBatch:()=>{},chrome:{scripting:{executeScript:async()=>[{result:["error-page","empty-error-page"].includes(mode)}]}},executeReadAfterNavigation:async(_tab,run)=>run(),JingSouEngineCapabilities:{describe:()=>({family:"pinterest"})},JingSouResultReadiness:{resultRoute:()=>mode!=="home"},
+    pinterestSiteErrorVisible:async()=>["error-page","empty-error-page"].includes(mode),collectImagesFromTab:async()=>{reads++;if(["baseline-error","empty-error-page"].includes(mode))throw Error("error page");return [{url:"https://fixture.test/image.jpg"}];},
     assertUploadTarget:async()=>{checks++;if(mode==="context-changed"&&checks>1)throw Error("TASK_CHANGED")},
     JingSouUploadResultSession:{make:o=>{baseline=o.baseline;return {ok:true}}},requireCollectorTab:async()=>{},JingSouSearchContinuation:{identity:x=>x.url},JingSouResultConfirmation:{validImage:()=>true}};
   const fn=new Function(...Object.keys(deps),bg.slice(a,b)+"\nreturn createUploadResultSession;")(...Object.values(deps));
   let ok=false,err="";try{ok=(await fn("task",1,{id:"pinterest-lens-us"},"https://www.pinterest.com/lens-search/",()=>true)).ok}catch(e){err=e.message}
   if(ok!==!["baseline-error","context-changed"].includes(mode))throw Error("outcome "+mode+" "+err);
-  const expectedReads=mode==="baseline-error"?3:["error-page","home","context-changed"].includes(mode)?0:1;if(reads!==expectedReads)throw Error("baseline reads "+mode+" got "+reads);
+  const expectedReads=mode==="baseline-error"?3:["error-page","empty-error-page","home","context-changed"].includes(mode)?0:1;if(reads!==expectedReads)throw Error("baseline reads "+mode+" got "+reads);
   if(ok&&baseline.length!==(mode==="valid-results"?1:0))throw Error("baseline data "+mode);
   if(mode==="baseline-error"&&!err.includes("UPLOAD_BASELINE_READ_FAILED"))throw Error("unstructured baseline error");
   count++;
  }
  return count;
 }
-test("Pinterest explicit error page does not block upload before baseline creation; other baseline errors fail closed",async()=>assert.equal(await baselineCases(fs.readFileSync("background.js","utf8")),5));
+test("Pinterest explicit error page does not block upload before baseline creation; other baseline errors fail closed",async()=>assert.equal(await baselineCases(fs.readFileSync("background.js","utf8")),6));
