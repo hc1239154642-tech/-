@@ -156,6 +156,9 @@ jobs:
       - name: Offline actual Chromium popup worker gallery smoke
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/ad-chromium-original-search.py
+      - name: Native Chromium bookmark search and collection history persistence
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/main-v4-bookmark-history-native-storage.py
       - name: Native Chromium history transaction and durable selected removal
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: |
