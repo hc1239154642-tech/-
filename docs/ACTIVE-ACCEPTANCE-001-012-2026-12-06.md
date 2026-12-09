@@ -1,6 +1,6 @@
 ## 2026-12-09｜语义覆盖核对与最新精确 CI（最新状态）
 
-- **实时Git/CI核验（2026-12-09）**：PR #102 Draft/OPEN，分支 `fix/v4-host-feedback-20261207`，当前 PR HEAD `d570f52a0ef63edff843140081470b68c58759a1`（文档提交）；运行时代码基线 `ee176b1c7fe1b1a4bbc6a76c1127fe0700dc0aaf` / Tree `2826639c2170a761cdc9a13766a7ae9d87589850`；main `c96974d8703c285e40ed97ff960b95d31dddfc03`。精确 Run [48290568557](https://github.com/hc1239154642-tech/-/actions/runs/48290568557) 对应运行时代码 HEAD ee176：历史回放 Job success；CJS Step10/11 success；Python DOM Step14 success；Step15–25 success（含离线 popup/worker/gallery smoke、书签持久化与 IndexedDB）；TEST 构建 Step26 success；七界面离线截图身份 Step27 success；最终 I01–I12 准入 Step29 failure。PR 文档 HEAD d570 的 Run [48292439509](https://github.com/hc1239154642-tech/-/actions/runs/48292439509) 当前 pending；文档更新不代表运行源码变化。
+- **实时Git/CI核验（2026-12-09）**：PR #102 Draft/OPEN，分支 `fix/v4-host-feedback-20261207`；运行时代码基线 `ee176b1c7fe1b1a4bbc6a76c1127fe0700dc0aaf` / Tree `2826639c2170a761cdc9a13766a7ae9d87589850`；main `c96974d8703c285e40ed97ff960b95d31dddfc03`。最新完整运行时代码 CI [Run 48290568557](https://github.com/hc1239154642-tech/-/actions/runs/48290568557)：历史回放 Job、CJS Step10/11、Python DOM Step14、Step15–25、TEST 构建 Step26、离线截图身份 Step27 均通过；I01–I12 正式准入 Step29 失败。文档提交会推进 PR HEAD，不代表运行源码变化；每次会话须实时读取 PR HEAD。
 
 - **I01–I12 / 27项同批增量｜基线 `81bb33d5`**：Run [48235147401](https://github.com/hc1239154642-tech/-/actions/runs/48235147401) CJS369/369、Python DOM20/20、原生IndexedDB22/22；新增真实Chromium MV3书签历史存储测试通过，实际 hub 消息→background→chrome.storage.local，搜索/采集回执独立，禁用历史不写入，关闭并重开同一profile后回执仍在。该Run唯一源码准入失败是功能继承Gate精确Blob pin未同步，现已同步更新；Step29仍按I01–I12 STATUS_NOT_PASS正确BLOCKED。I05历史终结器59e304ed/f49dd869、I02身份封套862074ae/d454be4f、I09上传证据1d889855/30163a02六项历史断言现升级为SEMANTIC_VERIFIED_OFFLINE；累计9/27已核实，1项PARTIAL_EQUIVALENCE，1项TARGETED_EQUIVALENCE_PASS_CI_PENDING，16项尚未逐项审查，剩余18项开放/待CI。I06精确历史断言ca72f01复现真实Google Lens/HK连续空动态样本过早终止问题；现已修复为最多两次、仅已确认动态推进/已有结果前缀/仍有页数预算时容忍，Bing不放宽，首屏空结果和第三次空样本仍终止；63断言及8个关联回归本地通过，CI待验。原始27项RAW_PASS/RAW_NONZERO不修改，I01–I12仍7 PARTIAL/5 OPEN；真实Windows/站点、七界面视觉和独立审查仍NOT_RUN。Skill V1.11.5；ANTI-START-21/23/24，ANTI-FAIL-06/13/18，ANTI-DELIVERY-09/13/15；NEW_ANTI_PATTERN=NONE。未打包、未合并、未删除历史refs。
 
@@ -8,7 +8,7 @@
 
 - **准入测试契约修复｜基线 `059747f94ec99bd35330497bd1f858611d21ab7c`**：Run [48226860856](https://github.com/hc1239154642-tech/-/actions/runs/48226860856) CJS 368/369，唯一失败 `tests/main-v4-admission-evidence.cjs:157`，实际 `NOT_INFERRED_FROM_RAW_REPLAY` 与测试硬编码旧值 `NOT_INFERRED` 不一致；27条逐行原始记录仍保持 `NOT_INFERRED`。仅修正聚合状态精确断言并更新 `tools/main_integration_guard.py` 的测试Blob pin；不修改任何历史状态、语义核销数或I01–I12准入状态。新HEAD完整CI待验，正式准入仍独立BLOCKED。
 
-- **精确候选（实时核验）**：PR #102，分支 `fix/v4-host-feedback-20261207`，运行时代码 HEAD `ee176b1c7fe1b1a4bbc6a76c1127fe0700dc0aaf` / Tree `2826639c2170a761cdc9a13766a7ae9d87589850`，base main `c96974d8703c285e40ed97ff960b95d31dddfc03`；最新完整代码 CI [Run 48290568557](https://github.com/hc1239154642-tech/-/actions/runs/48290568557) 的开发回归和 TEST 构建步骤通过，I01–I12 最终准入仍失败。
+- **精确候选（实时核验）**：PR #102，分支 `fix/v4-host-feedback-20261207`，运行时代码基线 `ee176b1c7fe1b1a4bbc6a76c1127fe0700dc0aaf` / Tree `2826639c2170a761cdc9a13766a7ae9d87589850`，base main `c96974d8703c285e40ed97ff960b95d31dddfc03`；最新完整代码 CI [Run 48290568557](https://github.com/hc1239154642-tech/-/actions/runs/48290568557) 的开发回归与 TEST 构建步骤通过，I01–I12 最终准入仍失败。
 - **已有功能继承成果已核实**：
   - M148–M151：23/23 FUNCTION_INHERITANCE PASS；23个精确历史Blob、4条历史分支、19个历史测试文件；3项旧脚本原样回放PASS、20项RAW_NONZERO；25个当前映射CJS测试已纳入Run 48208937705；23条历史记录现已逐行补齐原始失败分类、等价行为和当前测试Blob映射。
   - M03–M08：8/8 FUNCTION_INHERITANCE PASS；已补齐8个历史测试脚本的精确路径、Blob和第5条历史分支HEAD；原样回放4个套件PASS、4个RAW_NONZERO；9个当前回归文件的准确计数为 **252项PASS**（此前230，已纠正）。
@@ -262,22 +262,20 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 4. 核对左侧引擎目录、engineStatuses、图片记录 engineId 与 taskId 是否同源；未知/缺失引擎身份不得静默丢弃，应明确标注并保留可诊断记录。
 5. 逐项审查质量/尺寸/格式/来源过滤；每张被排除图片必须有可审计原因和数量，不能出现“采集189、显示0”却无逐项解释。
 6. 修复 Pinterest 的可见性探针：input[type=password] 不得仅凭存在就判定验证；结合 getComputedStyle、尺寸、可见性、遮挡/禁用状态、关联表单及真实 CAPTCHA/验证文案判断。隐藏密码控件不能阻断有效结果读取；真实验证仍必须保留安全阻断。真实 Pinterest DOM 证据未取得前，误判仅登记为已确认风险，不标记根因已证实。
-7. 复核 Pinterest 重试是否沿用原 taskId、原群组及原任务身份；不得因 retry 创建第二个无关群组，也不得把图库页面是否属于 Chrome 标签页组与图库内部引擎分组混淆。
+7. 将群组/分组拆为三个身份：搜索网页 Chrome tab group、图库内部 taskId/engineId 归档、gallery 页面 tab。首次搜索页通过 taskId 进入 collector group；重试在原 groupId 仍存在且窗口一致时必须复用原组；只有原组确已关闭/失效时才允许创建仅含重试页的恢复组，并记录 groupRef 与原因。runLiveSearch 当前单独创建 galleryTab，完成后折叠 collector group 并激活 galleryTab，未把 galleryTab 加入该组；是否需要加入按冻结产品交互契约独立验收，不能将其与图库内部引擎分组混淆。
 
-通过条件：有效结果写入当前 taskId；engineId 与目录/状态一致；刷新及重新打开图库可读回；筛选显示准确；每张排除项有原因；重试保持原任务身份/群组；其它引擎结果不丢失。必须有真实 Pinterest Lens 页面、脱敏 DOM/任务回执及 Windows Chrome 运行证据，离线测试不能代替。
-
+通过条件：有效结果写入当前 taskId；engineId 与目录/状态一致；刷新及重新打开图库可读回；筛选显示准确；每张排除项有原因；重试群组身份与恢复原因可追溯；其它引擎结果不丢失。必须有真实 Pinterest Lens 页面、脱敏 DOM/任务回执及 Windows Chrome 运行证据，离线测试不能代替。
 #### BUG-003｜图片选择、网页提取与框选功能失效（P0，图片输入链路）
 
 三条入口分别验收，不得以一个按钮的修复代替整条输入链：
-- 参考图片预览点击：按产品既有交互打开 Windows 本地文件选择窗口或既定图片选择界面，选中后更新参考图。
-- 「选择」按钮：打开 Windows 本地文件选择窗口；单图、多图导入正确；取消不覆盖旧图；保留拖放与文件预处理。
-- 「框选」：在网页上启动区域截图/框选，支持完成、Esc取消、pointercancel、失焦/切页恢复；生成可用图片输入。
-- 回归保护：粘贴图片、截图、网页「提取图片」、提取后图库打开、原有多图导入与预览均不得回退。
+- **16-A Windows 本地文件选择：** 预览区点击及「选择」按钮分别弹出 Windows 文件选择窗口；单/多图导入、取消不覆盖旧图、拖放和文件预处理保持。
+- **16-B 网页提取后打开图库：** popup「提取图片」→ background 消息处理 → 当前网页图片提取 → extractedImages 持久化/读回 → gallery.html 创建及初始化。此链使用独立 extractedImages，不等于 Pinterest 搜索任务的 galleryTask。
+- **16-C 框选截图：** 支持完成、Esc取消、pointercancel、失焦/切页恢复并生成可用图片输入。
+- 回归保护：粘贴图片、普通截图、网页提取、提取后图库打开、原有多图导入与预览均不得回退。
 
-当前源码事实：popup.js 已有提前同步绑定本地文件选择事件、showPicker 与 input.click 回退的修复；仅视为待验源码，不重复开发。selection.js 的框选取消/失焦状态机仍须检查。网页提取入口需单独追踪 popup → background extractPageImages → extractedImages 持久化 → gallery 读取，不能与本地文件选择混为一项。
+当前源码事实：popup.js 已有提前同步绑定本地文件选择事件、showPicker 与 input.click 回退；Run482905 的 CJS/DOM/TEST 构建通过，但不等于 Windows 文件窗口实机通过。网页提取链源码接线存在，失败阶段未定位；popup sendMessage rejection 的统一错误提示仍需核验。selection.js 框选取消/失焦状态机仍待检查。
 
-通过条件：两处本地选择入口分别弹出系统窗口；单/多图读入及预览正确；取消不覆盖；框选能完成并可取消/恢复；粘贴、截图、提取图片及提取后图库打开全量回归通过。Windows Chrome 实机证据必需。
-
+通过条件：16-A 两个入口真实弹窗及单/多图读入通过；16-B 真实点击后消息、权限、提取、存储双读、gallery tab 创建和图库渲染全链通过；16-C 框选、取消与恢复通过。Windows Chrome 实机证据必需。
 #### 本批次统一执行与停止条件
 
 第一轮：基于当前 PR HEAD/精确 Blob 对照历史修复与现行实现，复现最小失败样本，锁定 task/engine/group/document 与输入状态契约；共享接口先定义后并行修改。第二轮：交叉审查身份传递、异步竞态、持久化双读、筛选解释和 UI 状态；发现缺陷直接修复。第三轮：穷举、二分、故障注入、跨模块回归（生产函数、Node、离线 Chromium、真实站点 DOM）；失败两次且无新证据时更换定位方法。收束：完整 CI、三轮审查记录、真实 Windows Chrome 与 Pinterest 站点验收清单统一核验。实机条件阻断时继续完成所有可执行源码工作，但状态保持 BLOCKED/NOT_RUN；不得虚报通过、不得绕过准入、不得提前打包。

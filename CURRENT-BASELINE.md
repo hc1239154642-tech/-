@@ -5,10 +5,9 @@
 ## Git 与精确 CI
 
 - PR [#102](https://github.com/hc1239154642-tech/-/pull/102)：Draft / OPEN / 未合并；分支 `fix/v4-host-feedback-20261207` → `main`。
-- 产品代码基线（运行时代码）：PR #102 最新代码提交 `ee176b1c7fe1b1a4bbc6a76c1127fe0700dc0aaf`，Tree `2826639c2170a761cdc9a13766a7ae9d87589850`；当前 PR HEAD `d570f52a0ef63edff843140081470b68c58759a1` 是后续文档提交；main `c96974d8703c285e40ed97ff960b95d31dddfc03`。
+- 产品代码基线（运行时代码）：PR #102 运行时代码提交 `ee176b1c7fe1b1a4bbc6a76c1127fe0700dc0aaf`，Tree `2826639c2170a761cdc9a13766a7ae9d87589850`；文档提交可能推进 PR HEAD，当前 PR HEAD/分支/Tree 每次会话实时读取；main `c96974d8703c285e40ed97ff960b95d31dddfc03`。
 - 最新精确代码 CI：[Run 48290568557](https://github.com/hc1239154642-tech/-/actions/runs/48290568557)，运行时代码 HEAD `ee176b1c7fe1b1a4bbc6a76c1127fe0700dc0aaf`。历史回放 Job success；CJS Step10/11 success；Python DOM Step14 success；Step15–25 success；Step22 离线 popup/worker/gallery smoke 通过；Step26 TEST 构建成功；Step27 七界面离线截图身份检查成功；Step29 I01–I12 正式准入失败。开发回归及 TEST 构建通过，但正式准入仍 BLOCKED。
 - 前一代码 CI [Run 48289343993](https://github.com/hc1239154642-tech/-/actions/runs/48289343993) 对应 HEAD `a6105ff9d527dcdba275178c48da2131cf9800b7`：CJS Step11 失败。随后提交 `ee176b1c` 保留原始 change 回调表达式，仍保留早期事件绑定和 showPicker 回退；Run482905 的 CJS Step10/11 已通过。该源码回归修复不等于 Windows 文件窗口实机验收。
-- PR HEAD `d570f52a` 的文档工作流 [Run 48292439509](https://github.com/hc1239154642-tech/-/actions/runs/48292439509) 在本次读取时为 PENDING；仅为文档更新触发，不改变运行时代码基线。
 - 更早 Run [48253390654](https://github.com/hc1239154642-tech/-/actions/runs/48253390654) 对应旧运行时代码 HEAD `f9d3ec5bc08d2096c727db358e6d7a4d1679ad93`：CJS 369/369、Python DOM 20/20、IndexedDB 22/22；TEST-only 构建 201 个运行文件，ZIP SHA256 `3bfdbac6f8e720aba09155a46c1bfe628f154368416992f0de6d7e04fb1faafe`。该包只属于旧 HEAD，不得作为 ee176 当前版本的安装/验收包。
 - CI 构建身份：Run482905 Step26 已从精确 ee176 merge checkout 构建 TEST archive；具体文件身份与哈希应从该 Run 工件读取，旧 Run482533 的 ZIP SHA 不得复用。remote sync、Windows Chrome/真实站点宿主验收仍 NOT_RUN。
 
