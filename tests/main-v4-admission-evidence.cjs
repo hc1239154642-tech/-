@@ -89,16 +89,60 @@ A.equal(replayLatest.raw_current.pass, 1);
 A.equal(replayLatest.raw_current.nonzero, 26);
 A.equal(replayLatest.historical_baseline.pass, 27);
 A.equal(replayLatest.historical_baseline.fail, 0);
-const cjs = replayLatest.current_ci.cjs || replayLatest.current_ci;
-const cjsPassed = cjs.passed ?? cjs.cjs_pass ?? cjs.pass;
-const cjsTotal = cjs.total ?? cjs.cjs_total;
-const cjsFailed = cjs.failed ?? cjs.cjs_fail ?? cjs.fail ?? 0;
-A.ok(Number.isInteger(cjsPassed) && Number.isInteger(cjsTotal), 'current CI CJS evidence schema missing counts');
-A.equal(cjsFailed, 0, 'current CI CJS failures');
-A.equal(cjsPassed, cjsTotal, 'current CI CJS incomplete');
-A.ok(cjsTotal >= 366);
-A.equal(replayLatest.current_ci.python_dom.passed, replayLatest.current_ci.python_dom.total);
-A.ok(replayLatest.current_ci.python_dom.total >= 20);
+function strictReportCounts(currentCi, group) {
+  if (!['cjs', 'python_dom'].includes(group) || !currentCi || typeof currentCi !== 'object' || Array.isArray(currentCi)) {
+    throw new Error('current CI report group is invalid');
+  }
+  let raw;
+  if (Object.prototype.hasOwnProperty.call(currentCi, group)) {
+    const nested = currentCi[group];
+    if (!nested || typeof nested !== 'object' || Array.isArray(nested)) throw new Error(group + ' nested report is invalid');
+    raw = {
+      passed: nested.passed ?? nested[group + '_pass'] ?? nested.pass,
+      total: nested.total ?? nested[group + '_total'],
+      failed: nested.failed ?? nested[group + '_fail'] ?? nested.fail
+    };
+  } else {
+    raw = {
+      passed: currentCi[group + '_pass'],
+      total: currentCi[group + '_total'],
+      failed: currentCi[group + '_fail']
+    };
+  }
+  if (![raw.passed, raw.total, raw.failed].every(Number.isSafeInteger) ||
+      raw.passed < 0 || raw.total <= 0 || raw.failed < 0) {
+    throw new Error(group + ' report requires valid non-negative integer counts');
+  }
+  if (raw.failed !== 0) throw new Error(group + ' report has failures');
+  if (raw.passed !== raw.total) throw new Error(group + ' report is incomplete');
+  return raw;
+}
+const validCountSchemas = [
+  ['nested CJS report', {cjs:{passed:369,total:369,failed:0}}, 'cjs', {passed:369,total:369,failed:0}],
+  ['flat CJS report', {cjs_pass:369,cjs_total:369,cjs_fail:0}, 'cjs', {passed:369,total:369,failed:0}],
+  ['nested Python DOM report', {python_dom:{passed:20,total:20,failed:0}}, 'python_dom', {passed:20,total:20,failed:0}],
+  ['flat Python DOM report', {python_dom_pass:20,python_dom_total:20,python_dom_fail:0}, 'python_dom', {passed:20,total:20,failed:0}]
+];
+for (const [name, report, group, expected] of validCountSchemas) {
+  A.deepEqual(strictReportCounts(report, group), expected, name);
+}
+const invalidCountSchemas = [
+  ['missing failure count', {cjs:{passed:369,total:369}}, 'cjs'],
+  ['string failure count', {cjs_pass:369,cjs_total:369,cjs_fail:'0'}, 'cjs'],
+  ['fractional pass count', {cjs:{passed:369.5,total:369,failed:0}}, 'cjs'],
+  ['negative total', {python_dom_pass:20,python_dom_total:-1,python_dom_fail:0}, 'python_dom'],
+  ['nonzero failure count', {cjs_pass:368,cjs_total:369,cjs_fail:1}, 'cjs'],
+  ['pass/total mismatch', {python_dom:{passed:19,total:20,failed:0}}, 'python_dom'],
+  ['malformed nested report cannot fall through', {cjs:{passed:369,total:369},cjs_pass:369,cjs_total:369,cjs_fail:0}, 'cjs'],
+  ['nested array is invalid', {python_dom:[],python_dom_pass:20,python_dom_total:20,python_dom_fail:0}, 'python_dom']
+];
+for (const [name, report, group] of invalidCountSchemas) {
+  A.throws(() => strictReportCounts(report, group), undefined, name);
+}
+const cjsCounts = strictReportCounts(replayLatest.current_ci, 'cjs');
+A.ok(cjsCounts.total >= 366);
+const pythonDomCounts = strictReportCounts(replayLatest.current_ci, 'python_dom');
+A.ok(pythonDomCounts.total >= 20);
 A.equal(replayLatest.current_test_coverage.unique_files, 45);
 A.equal(replayLatest.current_test_coverage.ci_pass_files + replayLatest.current_test_coverage.local_pending_files, 45);
 A.ok(Number.isInteger(replayLatest.current_test_coverage.ci_pass_files) && replayLatest.current_test_coverage.ci_pass_files >= 0);
