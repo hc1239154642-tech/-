@@ -2,7 +2,7 @@
 
 - **精确候选**：PR #102，分支 `fix/v4-host-feedback-20261207`，PR HEAD `ec96235f3cfdc0986eb176a10a2457b0d06f3db6`；本次验证合并候选 `af7c0806d5b03ad8264d53e5c93cc6816da2f6a4` / Tree `63149a517afea36a6c4f82be68ca84ea1868b34d`。最新完整 CI [Run 48208937705](https://github.com/hc1239154642-tech/-/actions/runs/48208937705)：CJS **369/369**、Python DOM **20/20**；27项现行树原始回放仍为 **1 RAW_PASS / 26 RAW_NONZERO**。历史快照27/27 PASS仍只是原始历史基线，不是现行语义核销。
 - **已有功能继承成果已核实**：
-  - M148–M151：23/23 FUNCTION_INHERITANCE PASS；23个精确历史Blob、4条历史分支、19个历史测试文件；3项旧脚本原样回放PASS、20项RAW_NONZERO；24个当前映射CJS测试已纳入Run 48208937705。
+  - M148–M151：23/23 FUNCTION_INHERITANCE PASS；23个精确历史Blob、4条历史分支、19个历史测试文件；3项旧脚本原样回放PASS、20项RAW_NONZERO；24个当前映射CJS测试已纳入Run 48208937705；23条历史记录现已逐行补齐原始失败分类、等价行为和当前测试Blob映射。
   - M03–M08：8/8 FUNCTION_INHERITANCE PASS；已补齐8个历史测试脚本的精确路径、Blob和第5条历史分支HEAD；原样回放4个套件PASS、4个RAW_NONZERO；9个当前回归文件的准确计数为 **252项PASS**（此前230，已纠正）。
   - 两组合计31条功能继承决策，覆盖5条历史分支、27个历史测试文件。此结果属于离线功能继承，不等于真实Windows/Chrome宿主验收或发布准入。
 - **与PR #102的27项原始回放交叉核对**：M148–M151有5个完全相同的(path, Blob)身份已有功能继承PASS；另有4个同路径但Blob不同的历史版本，禁止按文件名继承；18项没有M148同路径决策；M03–M08与这27项无精确重叠。5个精确身份为 `39ef4a80`、`19daea63`、`f49dd869`、`5f37ca6d`、`862074ae`。其中 `f49dd869` 在27项语义账本仍为PARTIAL（功能继承PASS不替代原生书签持久化证据）；`862074ae` 的离线功能继承PASS不关闭真实旧档案迁移门禁。

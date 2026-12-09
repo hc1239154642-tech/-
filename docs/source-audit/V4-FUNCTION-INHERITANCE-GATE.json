@@ -8623,7 +8623,7 @@
               "status": "PASS",
               "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
               "decisionFile": "docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json",
-              "decisionBlob": "e7f8b082aeba4cdca0cd3e734b1180476a705fad",
+              "decisionBlob": "c521e7eea0cb47dede1e4c47d2677591e93bec20",
               "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
               "gateSemanticStatus": "NOT_REVIEWED_IN_27_LEDGER"
             }
@@ -8739,7 +8739,7 @@
               "status": "PASS",
               "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
               "decisionFile": "docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json",
-              "decisionBlob": "e7f8b082aeba4cdca0cd3e734b1180476a705fad",
+              "decisionBlob": "c521e7eea0cb47dede1e4c47d2677591e93bec20",
               "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
               "gateSemanticStatus": "PARTIAL_EQUIVALENCE"
             }
@@ -8855,7 +8855,7 @@
               "status": "PASS",
               "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
               "decisionFile": "docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json",
-              "decisionBlob": "e7f8b082aeba4cdca0cd3e734b1180476a705fad",
+              "decisionBlob": "c521e7eea0cb47dede1e4c47d2677591e93bec20",
               "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
               "gateSemanticStatus": "NOT_REVIEWED_IN_27_LEDGER"
             }
@@ -9474,7 +9474,7 @@
               "status": "PASS",
               "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
               "decisionFile": "docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json",
-              "decisionBlob": "e7f8b082aeba4cdca0cd3e734b1180476a705fad",
+              "decisionBlob": "c521e7eea0cb47dede1e4c47d2677591e93bec20",
               "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
               "gateSemanticStatus": "NOT_REVIEWED_IN_27_LEDGER"
             }
@@ -9585,7 +9585,7 @@
               "status": "PASS",
               "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
               "decisionFile": "docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json",
-              "decisionBlob": "e7f8b082aeba4cdca0cd3e734b1180476a705fad",
+              "decisionBlob": "c521e7eea0cb47dede1e4c47d2677591e93bec20",
               "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
               "gateSemanticStatus": "OPEN_IDENTITY_FIX"
             }
@@ -10193,7 +10193,7 @@
     "decisionLedgers": [
       {
         "path": "docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json",
-        "blob": "ad00d4b2a3981c25cec9fb95f03de1908f69fda3",
+        "blob": "c521e7eea0cb47dede1e4c47d2677591e93bec20",
         "rows": 23,
         "functionInheritancePass": 23,
         "historicalBranchHeads": 4,
@@ -10203,7 +10203,9 @@
           "pass": 3,
           "nonzero": 20
         },
-        "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE"
+        "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+        "perRowCoverageMaps": 23,
+        "classifiedRawNonzero": 20
       },
       {
         "path": "docs/source-audit/M03-M08-FUNCTION-INHERITANCE-DECISIONS.json",
@@ -10237,31 +10239,36 @@
           "path": "tests/m148-identity-contract.cjs",
           "blob": "39ef4a80961780a29903f12f90b4ea346cb2e5e6",
           "functionInheritance": "PASS",
-          "gateSemanticStatus": "NOT_REVIEWED_IN_27_LEDGER"
+          "gateSemanticStatus": "NOT_REVIEWED_IN_27_LEDGER",
+          "coverageMapStatus": "PER_ROW_COVERAGE_MAPPED"
         },
         {
           "path": "tests/m151-bookmark-gallery-bridge.cjs",
           "blob": "19daea63d28248586707a325b6c72cb2c24f618f",
           "functionInheritance": "PASS",
-          "gateSemanticStatus": "NOT_REVIEWED_IN_27_LEDGER"
+          "gateSemanticStatus": "NOT_REVIEWED_IN_27_LEDGER",
+          "coverageMapStatus": "PER_ROW_COVERAGE_MAPPED"
         },
         {
           "path": "tests/m151-bookmark-search-finalize-receipt.cjs",
           "blob": "f49dd869ce04decccea30862f513345ef1fe8f4c",
           "functionInheritance": "PASS",
-          "gateSemanticStatus": "PARTIAL_EQUIVALENCE"
+          "gateSemanticStatus": "PARTIAL_EQUIVALENCE",
+          "coverageMapStatus": "PER_ROW_COVERAGE_MAPPED"
         },
         {
           "path": "tests/m151-bookmark-search-integration.cjs",
           "blob": "5f37ca6d46e5824161661366ff1dd11ef3768b84",
           "functionInheritance": "PASS",
-          "gateSemanticStatus": "NOT_REVIEWED_IN_27_LEDGER"
+          "gateSemanticStatus": "NOT_REVIEWED_IN_27_LEDGER",
+          "coverageMapStatus": "PER_ROW_COVERAGE_MAPPED"
         },
         {
           "path": "tests/m151-photo-evidence-identity-envelope.cjs",
           "blob": "862074aebfcfa2a2fc20c235460204e851230390",
           "functionInheritance": "PASS",
-          "gateSemanticStatus": "OPEN_IDENTITY_FIX"
+          "gateSemanticStatus": "OPEN_IDENTITY_FIX",
+          "coverageMapStatus": "PER_ROW_COVERAGE_MAPPED"
         }
       ],
       "samePathButDifferentHistoricalBlob": [
@@ -10393,6 +10400,6 @@
       "licenseReview": "NOT_COMPLETE_PUBLIC_RELEASE_BLOCKED",
       "visualAcceptance": "NOT_RUN"
     },
-    "note": "M148/M03 decisions are retained as offline function-inheritance evidence. The 27-item raw replay and semantic ledger remain independently gated; f49 remains PARTIAL_EQUIVALENCE due native bookmark-collection persistence not verified, and 8620's offline function inheritance does not close real-profile migration/host acceptance."
+    "note": "M148–M151 now includes per-row historical raw failure classification, current behavior mapping and exact current test Blob references. Its 23/23 remains FUNCTION_INHERITANCE_OFFLINE, not an automatic semantic/host closure; f49 remains partial and 8620 remains subject to old-profile/host verification."
   }
 }
