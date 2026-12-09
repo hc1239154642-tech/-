@@ -32,6 +32,18 @@ function pickerFixture({showPicker=true,showFail=false,clickFail=false}={}){
  const ready=ctx.bindLocalImagePickerEvents();
  return {ctx,dropZone,chooseFile,fileInput,status,loaded,ready};
 }
+function extractionFixture({reject=false,response={ok:true,count:3}}={}){
+ const status=[],calls=[];
+ const ctx=vm.createContext({
+  setStatus:value=>status.push(String(value)),
+  chrome:{runtime:{sendMessage:async message=>{calls.push(message);if(reject)throw Error("Receiving end does not exist");return response;}}},
+  console:{error(){}}
+ });
+ const code=source.slice(source.indexOf('async function extractImages()'),source.indexOf('async function gatherAllPages()'));
+ if(!code.startsWith('async function extractImages()')||!code.includes('async function extractImages'))throw Error('extractImages source boundary');
+ vm.runInContext(code,ctx);
+ return {ctx,status,calls,run:()=>ctx.extractImages()};
+}
 const cases={
  'read permission is optional only':async()=>{A.ok(manifest.optional_permissions.includes('clipboardRead'));A.ok(!manifest.permissions.includes('clipboardRead'));},
  'explicit click requests permission and loads same file path':async()=>{const f=fixture();await f.run();A.deepEqual(f.calls,['request:clipboardRead','read','get:image/png']);A.equal(f.loaded.length,1);A.equal(f.loaded[0].type,'image/png');A.equal(f.button.disabled,false);},
@@ -55,6 +67,9 @@ const cases={
  'file change forwards every selected file and resets input':async()=>{const f=pickerFixture(),one={name:'one.png'},two={name:'two.png'};f.fileInput.files=[one,two];f.fileInput.value='C:\\fakepath\\one.png';f.fileInput.dispatch('change');A.equal(f.loaded.length,1);A.equal(f.loaded[0].length,2);A.equal(f.loaded[0][0],one);A.equal(f.loaded[0][1],two);A.equal(f.fileInput.value,'');},
  'empty file change preserves current reference':async()=>{const f=pickerFixture();f.fileInput.dispatch('change');A.equal(f.loaded.length,0);A.match(f.status.at(-1),/当前参考图保持不变/);},
  'cancel leaves current reference untouched':async()=>{const f=pickerFixture();f.fileInput.dispatch('cancel');A.equal(f.loaded.length,0);A.match(f.status.at(-1),/已取消选择图片/);},
- 'drag and drop remains wired to the same loadFiles path':async()=>{const f=pickerFixture(),files=[{name:'drop.png'}];const over=f.dropZone.dispatch('dragover');A.equal(over.defaultPrevented,true);A.ok(f.dropZone.classes.includes('+drag'));f.dropZone.dispatch('drop',{dataTransfer:{files}});A.ok(f.dropZone.classes.includes('-drag'));A.equal(f.loaded.length,1);A.equal(f.loaded[0][0],files[0]);}
+ 'drag and drop remains wired to the same loadFiles path':async()=>{const f=pickerFixture(),files=[{name:'drop.png'}];const over=f.dropZone.dispatch('dragover');A.equal(over.defaultPrevented,true);A.ok(f.dropZone.classes.includes('+drag'));f.dropZone.dispatch('drop',{dataTransfer:{files}});A.ok(f.dropZone.classes.includes('-drag'));A.equal(f.loaded.length,1);A.equal(f.loaded[0][0],files[0]);},
+ 'webpage extraction success reports the returned image count':async()=>{const f=extractionFixture();await f.run();A.deepEqual(f.calls,[{type:'extractPageImages'}]);A.match(f.status[0],/正在分析/);A.match(f.status.at(-1),/已提取 3 张图片/);},
+ 'webpage extraction backend rejection is caught and surfaced':async()=>{const f=extractionFixture({reject:true});await f.run();A.match(f.status[0],/正在分析/);A.match(f.status.at(-1),/网页图片提取失败：Receiving end does not exist/);},
+ 'webpage extraction negative acknowledgement is surfaced':async()=>{const f=extractionFixture({response:{ok:false,error:'网页图片提取已关闭'}});await f.run();A.match(f.status.at(-1),/网页图片提取已关闭/);}
 };
 (async()=>{let failed=0;for(const [name,run] of Object.entries(cases)){try{await run();console.log('PASS',name)}catch(e){failed++;console.log('FAIL',name,e.message)}}console.log('TOTAL',Object.keys(cases).length-failed,'/',Object.keys(cases).length);if(failed)process.exitCode=1;})();
