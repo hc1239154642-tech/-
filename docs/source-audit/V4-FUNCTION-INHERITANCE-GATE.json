@@ -8217,7 +8217,7 @@
         "admission_job_id": 147979888254,
         "pr_head": "ec96235f3cfdc0986eb176a10a2457b0d06f3db6",
         "merge_head": "af7c0806d5b03ad8264d53e5c93cc6816da2f6a4",
-        "tree": "af7c0806d5b03ad8264d53e5c93cc6816da2f6a4",
+        "tree": "63149a517afea36a6c4f82be68ca84ea1868b34d",
         "raw_artifact_id": 16239612601,
         "admission_artifact_id": 16195028851,
         "historical_source_artifact_id": 16193224280,
@@ -8251,7 +8251,8 @@
           "python_dom_pass": 20,
           "python_dom_fail": 0,
           "python_dom_report_sha256": "4d2de6efa2c774e43f82a26112babbb4e05ed0914b6e6a1874ef3b36696ea8a8",
-          "branch_audit_report_sha256": "1dafd6ab66ac1a0eae821a0e0db6bedeab688be01810de4ec4f8d163bc5340ff"
+          "branch_audit_report_sha256": "1dafd6ab66ac1a0eae821a0e0db6bedeab688be01810de4ec4f8d163bc5340ff",
+          "tree": "63149a517afea36a6c4f82be68ca84ea1868b34d"
         },
         "local_test_validation": {
           "runtime": "Node.js v22.16.0",
@@ -9799,7 +9800,8 @@
           "cjs_fail": 0,
           "mapped_current_test_files": 45,
           "mapped_ci_pass_files": 45,
-          "missing_mapped_test_files": 0
+          "missing_mapped_test_files": 0,
+          "merge_tree": "63149a517afea36a6c4f82be68ca84ea1868b34d"
         },
         "source_review_summary": {
           "reviewed_current": 0,
@@ -10081,7 +10083,7 @@
           "runId": 48208937705,
           "prHead": "ec96235f3cfdc0986eb176a10a2457b0d06f3db6",
           "mergeHead": "af7c0806d5b03ad8264d53e5c93cc6816da2f6a4",
-          "tree": "af7c0806d5b03ad8264d53e5c93cc6816da2f6a4",
+          "tree": "63149a517afea36a6c4f82be68ca84ea1868b34d",
           "rawJobId": 147979888600,
           "admissionJobId": 147979888254,
           "rawReplay": {
@@ -10177,7 +10179,7 @@
     "decisionLedgers": [
       {
         "path": "docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json",
-        "blob": "e7f8b082aeba4cdca0cd3e734b1180476a705fad",
+        "blob": "ad00d4b2a3981c25cec9fb95f03de1908f69fda3",
         "rows": 23,
         "functionInheritancePass": 23,
         "historicalBranchHeads": 4,
@@ -10191,7 +10193,7 @@
       },
       {
         "path": "docs/source-audit/M03-M08-FUNCTION-INHERITANCE-DECISIONS.json",
-        "blob": "bd11e36a6a1afe6cae40583702b1323aad3bb34c",
+        "blob": "1bcb0ff29a02a47f7a52d15657124ba0eb5de40c",
         "rows": 8,
         "functionInheritancePass": 8,
         "historicalBranchHeads": 1,
@@ -10312,7 +10314,7 @@
       "runId": 48208937705,
       "prHead": "ec96235f3cfdc0986eb176a10a2457b0d06f3db6",
       "mergeHead": "af7c0806d5b03ad8264d53e5c93cc6816da2f6a4",
-      "tree": "af7c0806d5b03ad8264d53e5c93cc6816da2f6a4",
+      "tree": "63149a517afea36a6c4f82be68ca84ea1868b34d",
       "rawJobId": 147979888600,
       "admissionJobId": 147979888254,
       "rawReplay": {

@@ -3,8 +3,8 @@
 ## Git 与精确 CI
 
 - PR [#102](https://github.com/hc1239154642-tech/-/pull/102) · 分支 `fix/v4-host-feedback-20261207` · Draft / OPEN / 未合并。
-- 本次复核时 main：`c96974d8703c285e40ed97ff960b95d31dddfc03`；PR HEAD请以Git实时状态为准。
-- Run 482089验证的产品代码合并候选：`af7c0806d5b03ad8264d53e5c93cc6816da2f6a4` / Tree `af7c0806d5b03ad8264d53e5c93cc6816da2f6a4`。
+- 本次复核时 PR HEAD：`ec96235f3cfdc0986eb176a10a2457b0d06f3db6`；main：`c96974d8703c285e40ed97ff960b95d31dddfc03`。
+- 最新已验证合并候选：`af7c0806d5b03ad8264d53e5c93cc6816da2f6a4` / Tree `63149a517afea36a6c4f82be68ca84ea1868b34d`。
 - 最新完整 CI：[Run 48208937705](https://github.com/hc1239154642-tech/-/actions/runs/48208937705)。
   - CJS：**369/369 PASS**。
   - Python DOM：**20/20 PASS**。
@@ -38,4 +38,4 @@
 - [M03–M08功能继承决策](docs/source-audit/M03-M08-FUNCTION-INHERITANCE-DECISIONS.json)
 - Software Development Audit Skill V1.11.5（以Git实时HEAD为准）。
 
-**基线说明：** 上述精确CI验证的是本次文档/核销刷新前的产品代码合并候选 `af7c0806d5b03ad8264d53e5c93cc6816da2f6a4`。后续提交55a6及本次修正仅刷新核销记录、当前基线和源码保护Blob pin，不改产品运行代码；Run 482089验证的是文档刷新前的产品代码树。当前PR HEAD须从Git实时读取，文档刷新后的新HEAD仍需重新执行精确CI，才能作为最新完整候选。
+**基线说明：** 上述精确CI验证的是本次文档/核销刷新前的产品代码合并候选 `af7c0806d5b03ad8264d53e5c93cc6816da2f6a4`。本提交只刷新核销记录、当前基线和源码保护Blob pin，不改产品运行代码；本提交后的新HEAD仍须执行一次精确CI，才能作为最新完整候选。
