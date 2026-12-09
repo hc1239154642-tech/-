@@ -739,3 +739,30 @@ async function exercisePreviewTerminalState(src,A,URLClass=URL){
  return 13;
 }
 exercisePreviewTerminalState(fs.readFileSync('resource/hub.js','utf8'),require('node:assert/strict')).then(n=>console.log('PASS distinct directed preview terminal outcomes',n)).catch(e=>{console.error(e);process.exitCode=1});
+
+// M151 historical finalization: execute current actual aggregate/search controllers together.
+(()=>{
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),D=require('../resource/bookmark-dispatch.js'),S=require('../resource/search-scope.js');
+const hub=fs.readFileSync('resource/hub.js','utf8');
+const cut=(a,b)=>{let i=hub.indexOf(a),j=hub.indexOf(b,i+1);A.ok(i>=0&&j>i,a);return hub.slice(i,j);};
+const code=[cut('function bookmarkCollectionHandoff(','// A distinct, current-task result view.'),cut('async function openSearches(','$(\'open\').onclick'),cut('async function startAggregateSearch(','if($(\'startAggregateSearch\'))')].join('\n');
+async function exercise(mode){
+ const query='tree',task='bookmark-finalization-test-0001',selection='tree-selection';
+ const rows=['a','b'].map(id=>({id,title:id,url:'https://'+id+'.example.com/search?q=tree',status:'ready',searchMode:'native'}));
+ const searchTargets=new Set(rows.map(x=>x.id));let calls=[],messages=[],writes=[],lastStatus='',state={},savedContext;
+ const chrome={permissions:{request:async()=>true},runtime:{sendMessage:async m=>{calls.push(m);if(m.type==='bookmarkSearchHistoryStart'){if(mode==='start-failed')return {ok:false,error:'failed'};if(mode==='start-unconfirmed')return null;if(mode==='history-disabled')return {ok:true,historyDisabled:true};return {ok:true,recorded:true};}if(m.type==='bookmarkSearchHistoryUpdate')return mode==='ack-missing'?null:{ok:true,updated:true};throw Error('Unexpected message '+m.type);}},storage:{local:{set:async v=>{writes.push(structuredClone(v));savedContext=structuredClone(v.resourceBookmarkSearchContext);},get:async()=>({resourceBookmarkSearchContext:mode==='context-readback-failed'?null:savedContext})}}};
+ const env={same:(a,b)=>JSON.stringify(a)===JSON.stringify(b),chrome,ResourceBookmarkDispatch:D,ResourceSearchScope:S,URL,structuredClone,searchPlan:rows,searchTargets,searchPlanQuery:query,searchPlanSelection:selection,searchSelectionKey:()=>selection,crypto:{randomUUID:()=>task},confirm:()=>true,$:id=>id==='status'?{textContent:lastStatus}:{value:query,checked:false},status:m=>{messages.push(m);lastStatus=m;},navigator:{locks:{}},JingSouNetworkAdmission:{run:async(_s,_l,_name,run)=>{calls.push({type:'network'});return run();}},assertBase:async()=>{},ResourceAdaptive:{formalWorkflowForm:async()=>({method:'GET'})},rules:{a:{},b:{}},collectRules:{a:{},b:{}},runFormalSearch:async(row,_q,_action,opts)=>{calls.push({type:'formal',id:row.id,task:opts.searchTaskId,target:opts.targetRunId});if(mode==='partial'&&row.id==='b')throw Error('fixture failure');return {id:10,documentId:'document-'+row.id,url:row.url,searchTaskId:opts.searchTaskId,targetRunId:opts.targetRunId,items:[{url:'https://'+row.id+'.example.com/one'},{url:'https://'+row.id+'.example.com/two'}]};},syncDiagnosticRecovery:()=>{},renderAggregate:()=>{},aggregatePreviewState:()=>{throw Error('Unexpected fallback');},capture:(x)=>{state=x;},calls,messages,task,mode};
+ const wrapper=`let busy=false,loaded=true,aggregateStarting=false,aggregateRun=null,activeBookmarkSearch=null,collection=null,pendingTask=null;
+ function beginAggregate(plan){aggregateRun={taskId:plan.searchTaskId,plan,targets:plan.targets.map(t=>({...t,state:'pending'})),bindings:new Map(),batches:new Map(),cancelRequested:false};}
+ function updateAggregate(id,target,state,items){const row=aggregateRun.targets.find(x=>x.id===target);row.state=state;if(items)aggregateRun.batches.set(target,{siteId:target,items});}
+ function finishAggregate(id,message){messages.push(message);aggregateRun.message=message;}
+ async function collectResources(_retry,options){calls.push({type:'collection',task:options.expectedTaskId});if(mode==='collection-save-failed')return;collection={searchTaskId:options.expectedTaskId,batches:[...aggregateRun.batches.values()]};}
+ async function refreshAggregateEvidence(){calls.push({type:'readback'});}
+ ${code}
+ return async()=>{await startAggregateSearch();capture({activeBookmarkSearch,aggregateRun,collection,busy,aggregateStarting});};`;
+ await new Function(...Object.keys(env),wrapper)(...Object.values(env))();
+ return {calls,messages,writes,state};
+}
+(async()=>{for(const mode of ['complete','partial','ack-missing','history-disabled','start-failed','start-unconfirmed','context-readback-failed','collection-save-failed']){const x=await exercise(mode);const count=t=>x.calls.filter(y=>y.type===t).length;const formal=x.calls.filter(y=>y.type==='formal');const refuses=mode.startsWith('start-'),canCollect=['complete','partial','collection-save-failed'].includes(mode);A.equal(count('bookmarkSearchHistoryStart'),1,mode);A.equal(count('network'),refuses?0:2,mode);A.equal(count('formal'),refuses?0:2,mode);A.equal(count('bookmarkSearchHistoryUpdate'),refuses||mode==='history-disabled'?0:1,mode);A.equal(count('collection'),canCollect?1:0,mode);A.equal(Boolean(x.state.activeBookmarkSearch),canCollect,mode);A.equal(Boolean(x.state.collection),['complete','partial'].includes(mode),mode);A.equal(x.state.busy,false);A.equal(x.state.aggregateStarting,false);if(formal.length)A.ok(formal.every(y=>y.task==='bookmark-finalization-test-0001'&&y.target===JSON.stringify([y.task,'bookmark-target',y.id])));if(mode==='partial'){A.equal(x.calls.find(y=>y.type==='bookmarkSearchHistoryUpdate').status,'partial');A.equal(x.state.activeBookmarkSearch.targets.length,1);}if(mode==='history-disabled')A.deepEqual(x.writes[0].resourceBookmarkSearchContext,{searchTaskId:'bookmark-finalization-test-0001',targets:[],historyDisabled:true});if(mode==='collection-save-failed')A.ok(x.messages.some(m=>m.includes('正式采集尚未确认保存')));if(!canCollect)A.ok(!x.messages.some(m=>m.includes('正式采集已保存')));console.log('PASS',mode);}})().catch(e=>{console.error(e);process.exitCode=1;});
+})();

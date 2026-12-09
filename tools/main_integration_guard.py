@@ -128,7 +128,7 @@ AUTHORIZED = {
         'before': ('100644', '207960981c73437947fec57be9bccea0119b74da'),
         'after': ('100644', 'a9a02770d00349bb3fe186421613e270ef413587'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', '721d0e3598f0dcf6ef878f58fd324efc4fa989e0'),
+        'test_blob': ('100644', 'd7d2d1666bae7ff04cbca5b337d53968ebe2a92b'),
     },
     'tests/r15-s61-upload-replay.cjs': {
         'before': ('100644', '1ecf6f5c04f9b8d316833f608b12af68e4924fab'),
@@ -434,7 +434,7 @@ AUTHORIZED = {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
         'after': ('100644', 'a34779d87f79073fcf25618a9685629791ad1fdb'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', '721d0e3598f0dcf6ef878f58fd324efc4fa989e0'),
+        'test_blob': ('100644', 'd7d2d1666bae7ff04cbca5b337d53968ebe2a92b'),
     },
     'tests/download-verification-fence.py': {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
@@ -818,7 +818,7 @@ AUTHORIZED = {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
         'after': ('100644', '8a856020c767e8b0923db31577c4416a0a11f192'),
         'tests': [
-            {'path': 'tests/main-v4-bookmark-dispatch-current-joint.cjs', 'blob': ('100644', '721d0e3598f0dcf6ef878f58fd324efc4fa989e0')},
+            {'path': 'tests/main-v4-bookmark-dispatch-current-joint.cjs', 'blob': ('100644', 'd7d2d1666bae7ff04cbca5b337d53968ebe2a92b')},
             {'path': 'tests/main-v4-learner-toolbar-dom.py', 'blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457')},
         ],
     },
@@ -1181,7 +1181,7 @@ PINNED_FILES = (
     ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
     ('tools/main_branch_audit.py', '040bde6858f44f5a18e005489ea786da0336e045'),
     ('tests/main-v4-gallery-second-search-session.cjs', '3bc769f6d024883340813fd3a6f4f452c7226450'),
-    ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', '1a59e3d52450f1f409d9b408e7774c7d1f1e81b8'),
+    ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', '02fee83f9632962af1fd029606b8fffcd52b5eed'),
     ('tests/main-v4-pinterest-exact-input-priority.cjs', '99e04d4fedde5e46148060b0f0b46852355b7535'),
     ('tests/main-v4-export-filename-contract.cjs', '3657e4c6df892a21adc8af476c4ed7c58f56d836'),
     ('tests/main-v4-search-never-auto-download.cjs', 'e275b51a22f6ef8f390212acc6eea06319d30334'),
