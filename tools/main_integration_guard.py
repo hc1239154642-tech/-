@@ -702,9 +702,11 @@ AUTHORIZED = {
     },
     'popup.js': {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
-        'after': ('100644', 'e22e821a3951d1fa9814a0a7042d451892d62299'),
-        'test': 'tests/104-engine-catalog-parity.cjs',
-        'test_blob': ('100644', '9d25cfc4e2ba24d00f0f8a7a1203bf46cef01504'),
+        'after': ('100644', '027f68fec806171a60b0aeaf31d91bf85e4a3d14'),
+        'tests': [
+            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '9d25cfc4e2ba24d00f0f8a7a1203bf46cef01504')},
+            {'path': 'tests/main-v4-popup-clipboard-button.cjs', 'blob': ('100644', '8c8c9638936af739e98470af6ee4834a335b1a02')},
+        ],
     },
     'options.html': {
         'before': ('100644', '48ddd6f9c78bad0debeccdbfc369bdc87ae6bf76'),
@@ -1160,7 +1162,7 @@ PINNED_FILES = (
     ('tests/main-v4-m151-identity-compat.cjs', '48c837761600cec04219b9780920e57a4e4a17d5'),
     ('tests/main-v4-manual-grant-clock-fence.cjs', 'e7ab034494ac44062e8a5cfda098183707009390'),
     ('tests/main-v4-pinterest-continuation-performance.cjs', 'b8ac3be0755e76da6925dcecd5d523872b9ab0b4'),
-    ('tests/main-v4-popup-clipboard-button.cjs', 'c27ae21dde798228490bfcd4bff101778c07f968'),
+    ('tests/main-v4-popup-clipboard-button.cjs', '8c8c9638936af739e98470af6ee4834a335b1a02'),
     ('tests/main-v4-product-download-context.cjs', '4d85426c99f4dfa3f4dbd91e7be1760d31a07af5'),
     ('tests/main-v4-product-evidence-refresh.cjs', '895217ef4e733d49e34a4bcdfa42d127a558c241'),
     ('tests/main-v4-product-hd-context-dom.py', '87972b6720c3dd939b4de3cbf3b2e0f2090d44bc'),

@@ -4,7 +4,12 @@ let historyRangeAnchor=null;
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 
-init();
+bindLocalImagePickerEvents();
+void init().catch(error => {
+  console.error("JingSou popup initialization failed", error);
+  const status=$("#status");
+  if(status)status.textContent="主面板初始化失败："+String(error?.message||error);
+});
 
 async function init() {
   const saved = await chrome.storage.local.get(["enabled", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "hiddenEngineKeys", "openInBackground", "openAllEngines", "searchHistory", "historyEnabled", "lazyPreview", "shortcutEnabled", "searchByImageEnabled", "extractEnabled"]);
@@ -81,6 +86,69 @@ async function init() {
   }
 }
 
+function openLocalImagePicker(input) {
+  if(!input){
+    setStatus("图片选择器不可用：找不到本地文件输入控件");
+    return false;
+  }
+  if(typeof input.showPicker==="function"){
+    try{
+      input.showPicker();
+      setStatus("请在 Windows 本地文件选择窗口中选择图片。");
+      return true;
+    }catch(error){
+      console.warn("Windows 本地文件选择窗口 showPicker 失败，尝试兼容入口",error);
+      try{
+        input.click();
+        setStatus("已回退尝试打开本地文件选择窗口；若仍未弹出，请再次点击“选择”。");
+        return true;
+      }catch(fallbackError){
+        setStatus("无法打开 Windows 本地文件选择窗口："+String(fallbackError?.message||error?.message||"浏览器拒绝打开文件选择器"));
+        return false;
+      }
+    }
+  }
+  try{
+    input.click();
+    setStatus("请在 Windows 本地文件选择窗口中选择图片。");
+    return true;
+  }catch(error){
+    setStatus("无法打开 Windows 本地文件选择窗口："+String(error?.message||"浏览器拒绝打开文件选择器"));
+    return false;
+  }
+}
+
+function bindLocalImagePickerEvents() {
+  const dropZone=$("#dropZone"),chooseFile=$("#chooseFile"),fileInput=$("#fileInput");
+  if(!dropZone||!chooseFile||!fileInput){
+    const message="图片选择入口初始化失败：缺少 dropZone、chooseFile 或 fileInput";
+    console.error(message);
+    setStatus(message);
+    return false;
+  }
+  const openPicker=()=>openLocalImagePicker(fileInput);
+  // Register these handlers before async storage hydration so the native picker
+  // remains usable even if unrelated popup initialization is delayed or fails.
+  dropZone.addEventListener("click",event=>{if(event.target!==fileInput)openPicker();});
+  chooseFile.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();openPicker();});
+  fileInput.addEventListener("change",event=>{
+    const input=event.currentTarget;
+    const files=[...(input.files||[])];
+    input.value="";
+    if(!files.length){setStatus("未选择图片，当前参考图保持不变");return;}
+    void loadFiles(files);
+  });
+  fileInput.addEventListener("cancel",()=>setStatus("已取消选择图片，当前参考图保持不变"));
+  dropZone.addEventListener("dragover",event=>{event.preventDefault();event.currentTarget.classList.add("drag");});
+  dropZone.addEventListener("dragleave",event=>event.currentTarget.classList.remove("drag"));
+  dropZone.addEventListener("drop",event=>{
+    event.preventDefault();
+    event.currentTarget.classList.remove("drag");
+    void loadFiles(event.dataTransfer?.files||[]);
+  });
+  return true;
+}
+
 function bindEvents() {
   $("#batchRotationIndex").onchange=()=>selectRotationBatch(Number($("#batchRotationIndex").value));
   $("#popupLeft").onclick=()=>rotatePopup((state.rotationAngle||0)-90);
@@ -97,12 +165,6 @@ function bindEvents() {
   $$('[data-workspace-pin]').forEach(button=>{button.hidden=full;button.addEventListener('click',()=>{const tab=button.dataset.workspacePin;if(!['resource','lab'].includes(tab))return;const frame=button.closest('.embedded-panel').querySelector('.workspace-subnav button.active')?.dataset.frame||'';void chrome.tabs.create({url:chrome.runtime.getURL('popup.html')+'?workspace=full&tab='+tab+'&frame='+encodeURIComponent(frame)});});});
   bindCandidatePicker();
   $$("[data-site-category]").forEach(button=>button.addEventListener("click",()=>setKeywordSiteCategory(button.dataset.siteCategory)));
-  $("#dropZone").addEventListener("click", event => { if(event.target!==$("#fileInput"))$("#fileInput").click(); });
-  $("#chooseFile").addEventListener("click", (event) => { event.stopPropagation(); $("#fileInput").click(); });
-  $("#fileInput").addEventListener("change", (event) => { const files=[...event.target.files];event.target.value="";void loadFiles(files); });
-  $("#dropZone").addEventListener("dragover", (event) => { event.preventDefault(); event.currentTarget.classList.add("drag"); });
-  $("#dropZone").addEventListener("dragleave", (event) => event.currentTarget.classList.remove("drag"));
-  $("#dropZone").addEventListener("drop", (event) => { event.preventDefault(); event.currentTarget.classList.remove("drag"); loadFiles(event.dataTransfer.files); });
   document.addEventListener("paste", handlePaste);
   $("#pasteImage").addEventListener("click", pasteFromClipboard);
   $("#captureVisible").addEventListener("click", captureVisible);
