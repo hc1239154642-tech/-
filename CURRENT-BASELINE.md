@@ -1,3 +1,13 @@
+## 2026-12-10｜MIME 字节签名修复与 53 对共享模块源审查
+
+- **源码检查点**：PR #102 HEAD `c7d1b77a778a87c16513ca2521cfd17309ae0ed6`；MIME 修复在 `gallery.js` / `gallery-pixels-v3.js`，独立反例 `tests/main-v4-original-mime-signature.cjs`；原有生产函数测试 `tests/m148-photo-evidence-sync.cjs` 同步增加 PNG bytes + image/jpeg 拒绝断言。Run 485201 的 CJS 首轮失败为测试夹具未提供新 rasterMime API；更新夹具后 Run 485214 Step 10/11 均 PASS。Run 485214 Step 5 因 gallery-hd-background.js 对 m148 测试 Blob 的交叉 pin 未同步而失败；已在检查点提交 c7d1b77a 修正依赖 pin，需由后续 CI 确认。
+- **MIME 缺陷状态**：生产函数现在先执行 rasterSize/尺寸边界，再用 rasterMime 对照 Content-Type；image/tif 规范化为 image/tiff；未知签名、签名/MIME 错配拒绝写入证据。独立签名测试覆盖 8 类格式及未知/截断；m148 生产函数回归包含 PNG/image/jpeg 故障注入。源码已提交，行为状态待最新 HEAD 完整 CI 复核。
+- **53 对源比较闭合**：本次对照 16 manifest.json、25 gallery.js、12 gallery-quality.js；6 条旧记录重锚定，47 条新记录加入现有 Gate，合计 53 条，reviewed_commit=`c7d1b77a778a87c16513ca2521cfd17309ae0ed6`，依赖均绑定当前精确 Blob。仅标 SOURCE_DIFF_SELF_REVIEW；不把源级映射推断为行为或宿主 PASS。manifest 权限迁移已对照当前 runtime；znzmo 裸域名及 yandex.ge 的真实重定向仍需宿主证据。gallery 的 emoji 装饰图筛选与低分辨率阈值差异仍待真实图库样本验证。
+- **状态边界**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 真实宿主验收 OPEN。27 项 RAW replay、历史 refs 和旧 Blob 不改写、不删除；不合并、不发布、不交付 TEST ZIP。
+- **Skill 预检**：Software Development Audit Skill V1.11.8，main commit `7478b9d5168bf2984159e436d1831489ccc040ed`。START 命中 ANTI-START-18/20/21/22/23/25；ANTI-START-24 NOT_TRIGGERED（本轮不做清理/删除）。失败复核命中 ANTI-FAIL-13（逐 Step 定位失败及 pin/fixture 根因），NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 最新验证（2026-12-10｜Run 48515632232）
 
 - Step 5/6/11 PASS；CJS 373/373、失败0、缺失0；Python DOM 20/20；native history/transaction 22/22；真实 Chromium 上传字节身份 5/5，20 MiB 同字节重包装 265.3 ms；Step 15–30 已执行项 PASS。Step 31 因 I01–I12 未全部 STATUS_PASS 而 BLOCKED。
