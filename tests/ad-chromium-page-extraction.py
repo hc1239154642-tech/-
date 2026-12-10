@@ -10,7 +10,7 @@ PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4
 DATA = "data:image/png;base64," + base64.b64encode(PNG).decode()
 HTML = """<!doctype html><html><head><title>Offline extraction fixture</title>
 <style>#background-fixture{width:8px;height:8px;background-image:url('/fixture-background.png')}</style>
-</head><body><h1>Offline fixture</h1><img id="inline-fixture" src="%s" alt="fixture"><div id="background-fixture"></div></body></html>""" % (DATA, DATA)
+</head><body><h1>Offline fixture</h1><img id="inline-fixture" src="%s" alt="fixture"><div id="background-fixture"></div></body></html>""" % DATA
 
 def until(context, fn, message, seconds=25):
     deadline = time.monotonic() + seconds
@@ -43,6 +43,8 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
         external_requests.append(request.request.url)
         if request.request.resource_type == "document" and "lens.google.com" in request.request.url:
             request.fulfill(status=200, content_type="text/html", body="<!doctype html><title>fixture host</title>")
+        elif request.request.resource_type == "image" and request.request.url.endswith("/fixture-background.png"):
+            request.fulfill(status=200, content_type="image/png", body=PNG)
         else:
             request.abort()
     context.route("https://**/*", route)
