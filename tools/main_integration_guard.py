@@ -433,8 +433,10 @@ AUTHORIZED = {
     'adapters/provider-readiness.js': {
         'before': ('100644', '36997e5c612aa1a9c708e22e54fe570cfa10055d'),
         'after': ('100644', '522c1d9b0a370c88900f6ae9ee8fe2e9276fc803'),
-        'test': 'tests/main-v4-readiness-first-images-joint.cjs',
-        'test_blob': ('100644', 'f5106c521eec8fb6bf4af121dfb410f8c105bbbc'),
+        'tests': [
+            {'path': 'tests/main-v4-readiness-first-images-joint.cjs', 'blob': ('100644', 'f5106c521eec8fb6bf4af121dfb410f8c105bbbc')},
+            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', 'c79b61cfe81f5a3d2bf67cdb7d42cb87acde34b3')},
+        ],
     },
     'tests/m148-bookmark-dispatch-queue.cjs': {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
@@ -559,14 +561,18 @@ AUTHORIZED = {
     'diagnostic-bugchain.js': {
         'before': ('100644', 'a6c2c83f55efe4a9f4a39025cbcc9964affe9491'),
         'after': ('100644', 'e211568803f86be72227ad05a56e0ad02146a484'),
-        'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d'),
+        'tests': [
+            {'path': 'tests/main-v4-selected-image-preparer-dimensions.cjs', 'blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d')},
+            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', 'c79b61cfe81f5a3d2bf67cdb7d42cb87acde34b3')},
+        ],
     },
     'adapters/upload-confirmation.js': {
         'before': ('100644', '890b7922ab6ac85be8124fde8e099b82a22710cc'),
         'after': ('100644', '33711a9713c6464b4702b4ea95b586fd13354084'),
-        'test': 'tests/main-v4-learner-marker-archive.cjs',
-        'test_blob': ('100644', '7e4f389925e0531336313149128cc73d58c06179'),
+        'tests': [
+            {'path': 'tests/main-v4-learner-marker-archive.cjs', 'blob': ('100644', '7e4f389925e0531336313149128cc73d58c06179')},
+            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', 'c79b61cfe81f5a3d2bf67cdb7d42cb87acde34b3')},
+        ],
     },
     'tests/r15-s62-rule-feedback-gate.cjs': {
         'before': ('100644', '3bd7deaa0892bcc1345ece0b6b233aa35e883ac7'),
@@ -903,6 +909,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-pinterest-continuation-performance.cjs', 'blob': ('100644', 'eec6b0e7e2ad38665cfb8941d676013a6ebc5054')},
             {'path': 'tests/wf-shopify-upload-result-fence.cjs', 'blob': ('100644', '90d39a8b3d6319c6aa24d920457612af14a73a1a')},
             {'path': 'tests/wf-upload-document-receipt.cjs', 'blob': ('100644', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf')},
+            {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '94107b39ea51455f8ccda9098b9955c6c8265e58')},
         ],
     },
     'gallery.js': {
@@ -912,6 +919,7 @@ AUTHORIZED = {
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
             {'path': 'tests/main-v4-historical-gallery-byte-sort.cjs', 'blob': ('100644', 'b02726e1f4a94642bfc6559364f537b96c78daf0')},
+            {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '94107b39ea51455f8ccda9098b9955c6c8265e58')},
         ],
     },
     'resource/bookmark-dispatch.js': {
@@ -983,8 +991,10 @@ AUTHORIZED = {
     'adapters/read-recovery.js': {
         'before': ('100644', 'bf961a73d0b464347032187ebbb2dfbfa0e1eb36'),
         'after': ('100644', '17beac1d8fd22ac560b053098d67d8f81bc5a43f'),
-        'test': 'tests/main-v4-bing-google-context-recovery.cjs',
-        'test_blob': ('100644', 'a726fc479348df059c2722ce86d2085ce297714b'),
+        'tests': [
+            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'a726fc479348df059c2722ce86d2085ce297714b')},
+            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', 'c79b61cfe81f5a3d2bf67cdb7d42cb87acde34b3')},
+        ],
     },
     'selected-image-preparer.js': {
         'before': ('100644', '865c1bd51b58a4fbaaf08e02863b6436b851ed0c'),
@@ -1216,7 +1226,8 @@ PINNED_FILES = (
     ("docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json", "4fdd0002484182d8ecefe24de7884a5a03300272"),
     ("docs/source-audit/M03-M08-FUNCTION-INHERITANCE-DECISIONS.json", "4c58f543d1cfe560f11e1e86a40a06a552b8acac"),
     ('tests/main-v4-pinterest-exact-input-priority.cjs', '99e04d4fedde5e46148060b0f0b46852355b7535'),
-    ('tests/main-v4-export-filename-contract.cjs', '3657e4c6df892a21adc8af476c4ed7c58f56d836'),
+    ('tests/m146-yandex-tr-and-visual-picker-contract.cjs', '94107b39ea51455f8ccda9098b9955c6c8265e58'),
+    ('tests/main-v4-export-filename-contract.cjs', 'c79b61cfe81f5a3d2bf67cdb7d42cb87acde34b3'),
     ('tests/main-v4-search-never-auto-download.cjs', 'e275b51a22f6ef8f390212acc6eea06319d30334'),
 )
 
