@@ -13131,6 +13131,19 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "latest_replay": {
+          "run": 48613624202,
+          "artifact_id": 16437073487,
+          "status": "RAW_PASS",
+          "test_sha256": "959a8ecb14847850232b0ffb9f4ab65f8b647bd9b7316745b00297ea6f9a4fc9",
+          "log_sha256": "476cb5d78227c02eee4df682d3319fbb7f76bcda6088e0b6da7b7bde22ed4571",
+          "restored_dependencies": [
+            {
+              "path": "tests/104-engine-keyword-result-probe-round4-targets.cjs",
+              "blob": "3be45acf6634be13cc45013f205a1b5bdd48b699"
+            }
+          ]
         }
       },
       {
@@ -13868,6 +13881,14 @@
           "status": "OPEN_REMAINING_ASSERTIONS",
           "semantic_acceptance": "NOT_INFERRED",
           "host_acceptance": "NOT_RUN"
+        },
+        "latest_replay": {
+          "run": 48613624202,
+          "artifact_id": 16437073487,
+          "status": "RAW_PASS",
+          "test_sha256": "7a79062dd9bf57e29becdc8ebc6e5a83bad36bd526a09a12d495045f1db6ac87",
+          "log_sha256": "c43747c9af9ae29fd1e4ebeddfab7a121563a6c9de905f4c22ea2f168d84b6cf",
+          "restored_dependencies": []
         }
       },
       {
@@ -18537,24 +18558,10 @@
               {
                 "path": "tests/104-engine-keyword-result-probe-contract.cjs",
                 "blob": "82802118f75a28ef3a8bfc20f5f73e73995dc865",
-                "status": "CI_PENDING",
-                "previous_evidence": [
-                  {
-                    "blob": "16aeda32bdefe13797cfa9dc450a703a7f62b918",
-                    "status": "CI_PASS_RUN_48481016951",
-                    "ci_run": 48481016951
-                  },
-                  {
-                    "blob": "c5fd3b200ff79c7382c47554f75ded74485d28de",
-                    "status": "CI_PASS_RUN_46778150804",
-                    "ci_run": 46778150804
-                  },
-                  {
-                    "blob": "ba604397c2f6cce3e6f4df210ccf2045b5b18fa1",
-                    "status": "CI_PASS_RUN_46777889436",
-                    "ci_run": 46777889436
-                  }
-                ]
+                "status": "CI_PASS_RUN_48613624202",
+                "ci_run": 48613624202,
+                "ciArtifactId": 16437383929,
+                "latest_ci_report_sha256": "d84bd187737887a8e3dc992c8052fd348073179d58de64d436058a599d15da2c"
               },
               {
                 "path": "tests/104-engine-keyword-result-probe-targets.cjs",
@@ -22372,10 +22379,20 @@
       "remainingOpenOrCiPending": 9,
       "rawCurrent": {
         "total": 27,
-        "pass": 1,
-        "raw_pass": 1,
-        "raw_nonzero": 26,
-        "nonzero": 26
+        "pass": 2,
+        "raw_pass": 2,
+        "raw_nonzero": 25,
+        "nonzero": 25
+      },
+      "latestReplay": {
+        "run": 48613624202,
+        "pr_head": "36bb9dd9753a526e7a64903ce5ae24fddfcfe515",
+        "merge_checkout": "5732aaffcda8548e42c45e40548a326bfff3ad25",
+        "artifact_id": 16437073487,
+        "report_sha256": "38935fb1c4c8da46f76481bddbd77765073603aa3e963b89dc0591fa88944fd4",
+        "total": 27,
+        "raw_pass": 2,
+        "raw_nonzero": 25
       }
     },
     "functionLevelInventory": {

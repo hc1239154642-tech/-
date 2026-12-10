@@ -604,3 +604,19 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - 对照精确现行 Python probe Blob `3b8b479614ee24127b0e20b44f1b6bf49bf6eca8` 后，校准活动 contract 的断言范围：现行实现固定每次五目标（`len(targets) != 5`），使用 `ids != EXPECTED` 验证集合一致；没有 `targetIds` 输出字段，也不使用 `len(EXPECTED)` 作为五目标约束。此前草拟的 `targetIds` / `len(targets) != len(EXPECTED)` 两条静态断言与现行报告 schema 不符，已移除，避免引入未经授权的输出协议变化。
 - 现行 contract 现检查默认第三批五 ID、环境变量覆盖存在、非法输入错误、重复 ID 拒绝、实际 ID 集合一致、目标数量固定为五，以及只读/不升级适配边界。更新 exact authorization 与 pin 到 contract 新 Blob；Python 源码 Blob 不变。
 - 此项只校准测试断言，不更改 M161 探测器代码、站点列表、workflow、parser 或接受状态。I11 仍 PARTIAL，待 Run 486103/后续新 HEAD 的原始回放与全量 CI 验证。
+
+
+### Run 48613624202 完整离线回归与 raw-27 最新回执
+
+- **身份**：PR #102 仍 OPEN / Draft / 未合并；PR HEAD `36bb9dd9753a526e7a64903ce5ae24fddfcfe515`；实际 merge checkout `5732aaffcda8548e42c45e40548a326bfff3ad25`。
+- **主回归**：CJS `374/374`、失败 `0`（report SHA-256 `d84bd187737887a8e3dc992c8052fd348073179d58de64d436058a599d15da2c`）；Python DOM `20/20`（report SHA-256 `f8089f1fa129c7b67ae514d73e0b39f83b700d235efba0652d0a8573d81eeabb`）；Step 5、10、11、14–30 全部 PASS。I04/I09 相关离线链：Step 18 双设置页统一引擎管理、Step 19 学习器工具栏/标记、Step 20 八阶段学习/试运行/正式执行、Step 21 四面板导航/候选资源、Step 22 录制暂停/图库身份均 PASS；Step 14 上传文件身份、Step 17 B06、Step 23–27 原生 Chromium 流程、Step 28 精确 merge checkout TEST 构建、Step 29 七界面截图身份也 PASS。主工件 ZIP SHA-256 `d3970309a1270b282e07a57a7c5b40ba5d9de5e9b4d0a9c2e9d7d25a50d0ecb5`，artifact `16437383929`。七界面仍只是离线截图身份检查，不是人工视觉/Windows 实机验收。
+- **最终门禁**：Step 31 `tools/main-v4-admission-evidence.cjs` 明确 BLOCKED：I01–I12 全部 `STATUS_NOT_PASS`。不得合并、发布或把离线通过误报成 host acceptance。
+- **I11 原始回放最新结果**：Run `48613624202` / replay artifact `16437073487` / report SHA-256 `38935fb1c4c8da46f76481bddbd77765073603aa3e963b89dc0591fa88944fd4`：raw-27 `2 RAW_PASS / 25 RAW_NONZERO`。新增 RAW_PASS 为 M161 round-four contract（精确旧 test Blob `c569d85de353ae19639ed1bb8d17f87e3acc177b`，依赖 helper Blob `3be45acf6634be13cc45013f205a1b5bdd48b699` 已在临时 replay case 精确恢复）及 M144 single-trigger（Blob `846cc0d3452f769a8efde6f8b22cbe4269fc02bb`）。两项 `semantic_acceptance=NOT_INFERRED`、`host_acceptance=NOT_RUN`；M161 五站仍未真实探测，I11 仍 PARTIAL。
+- **历史 I09 raw failures 与现行覆盖对应**：
+  - `49edd2d...`：旧 fixture 缺少 `chrome.storage.onChanged.addListener`，四个二搜 session 场景在产品逻辑前即异常；旧静态代码边界也已迁移。现行覆盖由 `main-v4-product-keyword-context.cjs`、`main-v4-gallery-keyword-learner-joint.cjs`、`main-v4-pinterest-exact-input-priority.cjs`、`main-v4-product-upload-ready.cjs` 承担。
+  - `238e79c...`：前 3 个回执分离断言 PASS；后续普通上传 fixture 缺少现行 `entryUrl/origin/current tab` 上下文，导致安全拒绝 `UPLOAD_TARGET_CHANGED`；旧 trusted-upload 函数边界已迁移至 adapter。现行覆盖：`main-v4-product-upload-ready.cjs`、`main-v4-shared-upload-receipt.cjs`、`main-v4-upload-file-identity.cjs`。
+  - `1d88985...` 与 `30163a0...`：旧 Sogou fixture 未注入 `ResourceCollector.executeBound`、frame/document receipt 等当前依赖；Pinterest baseline fixture 未提供 `recordBugTraceBatch`、`chrome.scripting` 等依赖。现行 `main-v4-upload-evidence.cjs` 覆盖 12 个 Sogou 交互场景及 Pinterest baseline/error/context 6 类场景；已明确空 Lens entry 跳过 baseline read 的新语义。
+  - `e3d8b85...`：旧 runtime fixture 不含当前 entry URL/origin 身份，触发 `UPLOAD_TARGET_CHANGED` fail-closed。现行 `main-v4-visual-upload-recovery.cjs`、`main-v4-upload-file-identity.cjs` 覆盖精确上下文、文件字节、重复/歧义/失败/恢复边界。
+  - 上述对应均为离线测试映射，不把历史 raw nonzero 自动核销为语义等价；I09 仍 PARTIAL，真实站点人工交接、站点接收、正式执行与恢复回执仍未取得。
+- **账本计数**：同步 `rawCurrent` 为 `27 total / 2 pass / 25 nonzero`，并写入两条 latest replay 的 test/log SHA 与恢复依赖；raw-27 语义状态仍 `18 SEMANTIC_VERIFIED_OFFLINE / 9 PARTIAL_EQUIVALENCE / 0 NOT_YET_ADJUDICATED`；既有 128 条 `source_comparisons` 未重跑、未复制、未改变。
+- **未完成实机验收**：Windows Chrome 实际安装/升级/回退、真实站点（含 M161 五站）、正式许可/分发审查、七界面人工视觉验收仍未运行。当前 TEST 工件不发布；I04 OPEN、I09 PARTIAL、I11 PARTIAL，I01–I12 不提升。
