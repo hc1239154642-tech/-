@@ -212,7 +212,7 @@ AUTHORIZED = {
         'before': ('100644', '7815bca8b5bd94b9d2b07b3a1752c396f996de41'),
         'after': ('100644', 'b560a58f0a256660471c925ac0e27b97c0f126f8'),
         'test': 'tests/m148-photo-evidence-sync.cjs',
-        'test_blob': ('100644', '6840c0c08f6ae8d109581962f38ce0dd85a694a6'),
+        'test_blob': ('100644', 'e2d23861a0f0aaf9a19804bb6d5e86107e63349c'),
     },
     'tests/image-candidate-handoff.cjs': {
         'before': ('100644', 'bd2a67b572d2ea630111a0a5f51d9db7ce9fc82a'),
