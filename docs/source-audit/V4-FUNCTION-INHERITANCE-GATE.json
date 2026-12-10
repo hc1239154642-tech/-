@@ -12078,10 +12078,10 @@
       "note": "Only exact path+Blob identity may inherit a decision. Same filename with a different historical Blob is not covered. Function-inheritance PASS is not automatically SEMANTIC_VERIFIED_OFFLINE or HOST_ACCEPTED."
     },
     "raw27SemanticLedger": {
-      "semanticVerifiedOffline": 3,
-      "partialEquivalence": 3,
-      "notYetAdjudicated": 21,
-      "remainingOpenOrCiPending": 24,
+      "semanticVerifiedOffline": 13,
+      "partialEquivalence": 4,
+      "notYetAdjudicated": 10,
+      "remainingOpenOrCiPending": 14,
       "rawCurrent": {
         "pass": 1,
         "nonzero": 26

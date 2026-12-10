@@ -89,6 +89,21 @@ A.equal(replayLatest.raw_current.pass, 1);
 A.equal(replayLatest.raw_current.nonzero, 26);
 A.equal(replayLatest.historical_baseline.pass, 27);
 A.equal(replayLatest.historical_baseline.fail, 0);
+
+const semanticRows = replayBaseline.consolidated_semantic_review.semantic_review;
+const semanticLedger = replayGate.semantic_coverage_reconciliation.raw27SemanticLedger;
+const semanticCounts = {
+  semanticVerifiedOffline: semanticRows.filter(row => row.status === 'SEMANTIC_VERIFIED_OFFLINE').length,
+  partialEquivalence: semanticRows.filter(row => row.status === 'PARTIAL_EQUIVALENCE').length,
+  notYetAdjudicated: replayBaseline.records.length - semanticRows.length
+};
+A.equal(semanticLedger.semanticVerifiedOffline, semanticCounts.semanticVerifiedOffline);
+A.equal(semanticLedger.partialEquivalence, semanticCounts.partialEquivalence);
+A.equal(semanticLedger.notYetAdjudicated, semanticCounts.notYetAdjudicated);
+A.equal(semanticLedger.remainingOpenOrCiPending, semanticCounts.partialEquivalence + semanticCounts.notYetAdjudicated);
+A.equal(semanticLedger.rawCurrent.pass, replayLatest.raw_current.pass);
+A.equal(semanticLedger.rawCurrent.nonzero, replayLatest.raw_current.nonzero);
+
 function strictReportCounts(currentCi, group) {
   if (!['cjs', 'python_dom'].includes(group) || !currentCi || typeof currentCi !== 'object' || Array.isArray(currentCi)) {
     throw new Error('current CI report group is invalid');
