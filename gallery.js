@@ -2041,7 +2041,7 @@ async function measureOriginalImage(url,timeoutMs=8000){
   if(response.body?.getReader){const reader=response.body.getReader();try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>16*1024*1024)throw Error("TOO_LARGE");chunks.push(value);}}finally{await reader.cancel().catch(()=>{});}}
   else{const buffer=await response.arrayBuffer();total=buffer.byteLength;if(total>16*1024*1024)throw Error("TOO_LARGE");if(total)chunks.push(new Uint8Array(buffer));}
   if(!total)throw Error("EMPTY_IMAGE");const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
-  const dimensions=JingSouPixelsV3.rasterSize(bytes);if(!dimensions||!JingSouHDRules.validDimensions(...dimensions))throw Error("UNSUPPORTED_OR_OVERSIZE_RASTER");
+  const dimensions=JingSouPixelsV3.rasterSize(bytes);if(!dimensions||!JingSouHDRules.validDimensions(...dimensions))throw Error("UNSUPPORTED_OR_OVERSIZE_RASTER");const detectedMime=JingSouPixelsV3.rasterMime(bytes),declaredMime=mimeType==="image/tif"?"image/tiff":mimeType;if(!detectedMime||detectedMime!==declaredMime)throw Error("ORIGINAL_MIME_SIGNATURE_MISMATCH");
   const bitmap=await createImageBitmap(new Blob([bytes],{type:mimeType}));try{if(bitmap.width!==dimensions[0]||bitmap.height!==dimensions[1]||!JingSouHDRules.validDimensions(bitmap.width,bitmap.height))throw Error("DECODED_DIMENSIONS_MISMATCH");}finally{bitmap.close();}
   const digest=await crypto.subtle.digest("SHA-256",bytes),sha256=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
   return {width:dimensions[0],height:dimensions[1],byteEvidence:{sha256,byteLength:total,mimeType,finalUrl:final.href,method:"fetched-bytes-sha256-v1"}};

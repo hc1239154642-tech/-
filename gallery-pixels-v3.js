@@ -129,6 +129,22 @@ function rasterSize(bytes){
  }
  return null;
 }
+function rasterMime(bytes){
+ const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes),n=b.length;
+ const ascii=(i,t)=>i>=0&&i+t.length<=n&&[...t].every((v,j)=>b[i+j]===v.charCodeAt(0));
+ if(n>=8&&b[0]===137&&ascii(1,'PNG')&&b[4]===13&&b[5]===10&&b[6]===26&&b[7]===10)return 'image/png';
+ if(n>=2&&b[0]===255&&b[1]===216)return 'image/jpeg';
+ if(n>=6&&(ascii(0,'GIF87a')||ascii(0,'GIF89a')))return 'image/gif';
+ if(n>=12&&ascii(0,'RIFF')&&ascii(8,'WEBP'))return 'image/webp';
+ if(n>=2&&b[0]===66&&b[1]===77)return 'image/bmp';
+ if(n>=8&&(ascii(0,'II')&&b[2]===42&&b[3]===0||ascii(0,'MM')&&b[2]===0&&b[3]===42))return 'image/tiff';
+ if(n>=16&&ascii(4,'ftyp')){
+  const brands=[String.fromCharCode(b[8],b[9],b[10],b[11])];
+  for(let i=16;i+4<=n;i+=4)brands.push(String.fromCharCode(b[i],b[i+1],b[i+2],b[i+3]));
+  if(brands.some(x=>x==='avif'||x==='avis'))return 'image/avif';
+ }
+ return null;
+}
 async function fingerprint(w,h,rgba,subtle){
  if(!validDimensions(w,h)||!(rgba instanceof Uint8Array||rgba instanceof Uint8ClampedArray)||rgba.length!==w*h*4)throw Error('INVALID_PIXEL_BUFFER');
  const digest=await subtle.digest('SHA-256',rgba);
@@ -148,5 +164,5 @@ function view(images,records,taskId,raw=images){
   if(hash&&index.has(hash))index.get(hash).push(x);else{const g=[x];groups.push(g);if(hash)index.set(hash,g);}}
  return {raw:all.length,unique:groups.length,collapsed:all.length-groups.length,checked,images:groups.map(g=>g.length===1?g[0]:({...g[0],_pixelFold:true,_sameSourceCount:g.length,_sameSourceEngines:new Set(g.map(x=>x.engineId).filter(Boolean)).size,_sameSourceResultIds:g.map(key)}))};
 }
-return {MAX_PIXELS,MAX_SIDE,MAX_BATCH,MAX_RECORDS,validDimensions,rasterSize,fingerprint,plan,view};
+return {MAX_PIXELS,MAX_SIDE,MAX_BATCH,MAX_RECORDS,validDimensions,rasterSize,rasterMime,fingerprint,plan,view};
 });
