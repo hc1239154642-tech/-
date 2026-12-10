@@ -556,3 +556,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **I09 回执分层**：`tests/main-v4-shared-upload-receipt.cjs` Blob `a52910a8732e9423dc5b3150a297f1ba710a707a` 逐阶段区分 `HANDOFF_ATTEMPTED`、`FILE_SET`、`SITE_ACCEPTED`、`RESULT_ROUTE`、`RESULT_IMAGES`；上传文件写入不自动构成站点接收或搜索成功。Step 20 运行 preflight、trial、formal GET、formal POST+pagination、post-boundary、post-native-HTTPS 六组 Chromium 检查并 PASS。
 - **I09 旧失败解释边界**：`49edd2d0` 的 fixture 未提供 `chrome.runtime.onMessage.addListener`，并按旧 background.js 字符串边界查找 trusted-upload expression；`238e79c4` 的直接上传 fixture 未建立当前生产代码要求的有效目标上下文，触发 `UPLOAD_TARGET_CHANGED`；`1d889855/30163a02` 的旧 Sogou/Pinterest 夹具分别出现旧 recovery outcome、缺失 `recordBugTraceBatch` 注入或 baseline 调用顺序差异；`e3d8b853` 的 runtime fixture同样未建立现行 entry/safe-file scope。当前代码与当前回归已证明若目标 URL/文档变化必须拒绝；但上述五条历史测试的完整语义等价尚未逐项重放成功，故只记录为旧夹具/接口边界候选解释，I09 维持 PARTIAL。
 - **最终状态**：I04 `OPEN`、I09 `PARTIAL` 不变。CI offline Chromium、Node/VM 和 DOM 结果不代替 Windows Chrome、真实站点、安装/升级/回退及许可验收。
+
+
+### I11 M161 第四批关键词探测：归档资产与现行 CI 的精确差异
+
+- `V4-BRANCH-ONLY-ASSET-ARCHIVE-B01.json` 已将 M161 计划文档 Blob `63af4da6a279c6cef873565b62c8950f23ad9999`、round-four contract Blob `c569d85de353ae19639ed1bb8d17f87e3acc177b`、round-four target generator Blob `3be45acf6634be13cc45013f205a1b5bdd48b699` 全部标记为 `EXACT_BLOB_ARCHIVED_NOT_ACTIVE`，且 `functional=OPEN`。这不是现行主线已经运行的第四批功能。
+- 现行 `.github/workflows/jingsou-m144-regression.yml` 只接线第三批 Startpage / Dogpile / Qwant / Oscobo / Gibiru：运行 `tests/104-engine-keyword-result-probe-contract.cjs`、第三批 targets 生成器及 Python 只读探测；没有 M161 round-four contract、round-four target generator 或五站 round-four 探测步骤。
+- 现行 `tests/104-engine-keyword-result-probe.py` 的 `EXPECTED` 固定为第三批五个 ID；GitHub 源码检索确认 `JING_SOU_KEYWORD_PROBE_EXPECTED_IDS` 只存在于 M161 归档文档/归档 contract，不存在于现行活动源码。故即使从归档恢复 round-four target generator，现行 Python 探测器也无法按 M161 契约接受 Swisscows、Yahoo TW、Leptons、PaulGo、Naver 五个目标。
+- 原 M161 文档声明的是公开 GET + 初始 DOM 只读探测，不是自动上传、图片解析、分页或真实站点适配。不得把五个静态模板通过、第三批探测通过或当前 104 引擎 catalog 存在，误当作 M161 第四批继承完成。
+- **语义结论**：I11 这条历史差异确认为“第四批探测工作流未继承到现行活动 CI，且配置化目标 ID 能力缺失”；历史 raw failure 的直接触发仍是归档 helper 未进入 replay snapshot。保留 `PARTIAL`，需要后续明确决定是否把 M161 只读探测恢复为现行活动 CI；本轮不擅自恢复旧 workflow、不恢复历史脚本到活动测试根、不改变任何站点 acceptance 状态。
