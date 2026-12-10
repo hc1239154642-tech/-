@@ -253,6 +253,7 @@ A.equal(sourceReconciliation.current_snapshot.commit, '6d15b3cbe2380be3907d2c7b5
 A.equal(sourceReconciliation.current_snapshot.tree, '504ea1ee899d6f29848251ae3a0acf083c4b8168');
 // The 2026-12-09 source reconciliation is an immutable historical snapshot, not the live PR checkout.
 A.equal(childProcess.execFileSync('git', ['rev-parse', sourceReconciliation.current_snapshot.commit + '^{tree}'], {cwd:replayRoot, encoding:'utf8'}).trim(), sourceReconciliation.current_snapshot.tree);
+const blobSha = bytes => replayCrypto.createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
 A.equal(childProcess.execFileSync('git', ['rev-parse', sourceReconciliation.historical_snapshot.verification_commit + ':background.js'], {cwd:replayRoot, encoding:'utf8'}).trim(), sourceReconciliation.historical_snapshot.background_blob);
 A.equal(childProcess.execFileSync('git', ['rev-parse', sourceReconciliation.historical_snapshot.verification_commit + ':gallery.js'], {cwd:replayRoot, encoding:'utf8'}).trim(), sourceReconciliation.historical_snapshot.gallery_blob);
 A.equal(childProcess.execFileSync('git', ['rev-parse', sourceReconciliation.current_snapshot.commit + ':background.js'], {cwd:replayRoot, encoding:'utf8'}).trim(), sourceReconciliation.current_snapshot.background_blob);
