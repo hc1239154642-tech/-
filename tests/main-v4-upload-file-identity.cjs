@@ -7,7 +7,7 @@ const path = require('node:path');
 const source = fs.readFileSync(path.resolve(__dirname, '../adapters/upload-runtime.js'), 'utf8');
 const match = source.match(/const apply=async\(input,file,mark,inScope\)=>\{[\s\S]*?\n  \};/);
 assert.ok(match, 'production async apply implementation must remain directly testable');
-const expression = match[0].replace(/^  const apply=/, '').replace(/;\s*$/, '');
+const expression = match[0].replace(/^const apply=/, '').replace(/;\s*$/, '');
 const makeApply = new Function('globalThis', 'DataTransfer', 'Event', 'return (' + expression + ');');
 
 function fixture(mode, replacementBytes = [66,66,66,66]) {
