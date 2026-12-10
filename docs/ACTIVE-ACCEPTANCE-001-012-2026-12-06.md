@@ -1,3 +1,14 @@
+## 2026-12-10｜Run 48498485400 最新完整CI回执与源比较集中复核
+
+- **源码身份**：PR #102 Draft/OPEN，HEAD a51baa99d2faadd7b4d2d94721a910a926f3e1b1；Run 48498485400测试merge checkout 8d373f12505a1b994caf9cb35e7cf65c52b57423 / tree 5f34174534c8efee81e6015427047cb15fe4c393。
+- **完整CI**：历史回放Job SUCCESS；Step5 pins PASS；Step6–9审计/历史Alpha4/IMU fixture PASS；CJS 372/372（基线192/227）；Yandex TR合成15/15；Python DOM 20/20；Step15–28所有离线DOM、学习、导航、录制、原生Chromium提取/历史/下载集成均PASS；Step29保留TEST报告/构建但不发布；Step30正式准入FAIL。
+- **R2-16**：Step23原生Chromium网页提取事务再次PASS：源tab→扩展service worker/scripting DOM→chrome.storage写入/读回→精确gallery tab；八阶段诊断PASS且不含源URL/标题/图片字节。仅本地fixture，非Windows文件选择器或真实站点/用户主机验收，HOST-R2-16仍OPEN。R2-15真实Pinterest用户主机验收仍缺，HOST-R2-15仍OPEN。
+- **原始历史回放**：RAW_PASS=1、RAW_NONZERO=26，未改写；artifact ID 16378971365，ZIP SHA-256 ff29066184dcea24a2912405793cbe9570f2b91d7b2c3cffe440f23e8dc3b498。历史源码工件ID 16379111323，ZIP SHA-256 2384befab978ea17abd8d5fce0e4c6fbeff6ea3c20fe04a57318a6204d5aff89。
+- **TEST构建**：201 runtime files，8,943,388 bytes，来源8d373f12505a1b994caf9cb35e7cf65c52b57423，SHA-256 d2a61372d6f8f8f54957dfe5c75bf9e71ba672b21650d9c8b4807ab4102cd7e9，ZIP CRC/读回PASS，NOT_PUBLISHED。证据工件ID 16379551326，ZIP SHA-256 1be6b132e3de77fe3507bf0f890e1cbc5d65d76837051a97861da1639eec9b81。
+- **准入**：I01–I12全部STATUS_NOT_PASS，7 PARTIAL / 5 OPEN / 0 PASS；host acceptance NOT_RUN，visual acceptance NOT_RUN，independent review NOT_RUN，license review BLOCKED_PUBLIC_DISTRIBUTION；源审查Run快照0 REVIEWED_CURRENT / 34 STALE / 1,284 NEEDS_REVIEW，cleanup BLOCKED。
+- **源比较集中复核**：45条旧记录覆盖17个唯一目标模块、7个I组、4个历史review anchor；因共享依赖Blob变更而全部失效，主要涉及background.js(36条)、engines.js(15)、gallery.js(12)、gallery-quality.js(9)。本次基于精确当前树，重新锚定4条记录：I03 selected-image-preparer.js 两个历史Blob→当前Blob 2aace2c1，复核共享preflightDimensions、popup文件选择入口及当前提取事务依赖；I06 adapters/read-recovery.js 两个历史Blob→当前Blob 17beac1d，复核documentId绑定、tab完成状态和采集后上下文回读。依赖均指向当前PR树，source overlay尚待下一轮CI验证；仅SOURCE_DIFF_SELF_REVIEW，不代表行为、语义或宿主PASS。其余源比较不自动继承，原始队列不减少，I01–I12状态不变。
+- **处置**：不合并PR、不发布、不把TEST ZIP当正式交付、不删除任何历史refs。
+
 ## 2026-12-10｜Run 48491579889 最新完整CI回执（PR HEAD eddbd97c）
 
 - **源码身份**：PR #102 Draft/OPEN，分支 fix/v4-host-feedback-20261207，HEAD eddbd97c7827a8733eab6472025e66e2cb4c6547；base main c96974d8703c285e40ed97ff960b95d31dddfc03。Run 48491579889 实际测试 merge checkout 1f82ebebe79b3bfcf01b3d0ab4498a60aaf5af3d / tree 8faca468abb179fe35d86e93981a6c4a19865698。

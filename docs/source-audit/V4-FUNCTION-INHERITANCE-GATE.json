@@ -383,19 +383,19 @@
       "target": [
         "100644",
         "blob",
-        "d52c96c9fe328f3e643416392233f5f614b5327d"
+        "17beac1d8fd22ac560b053098d67d8f81bc5a43f"
       ],
-      "reviewed_commit": "d9a3a984acdab539c9083157004092a1458aff1b",
+      "reviewed_commit": "a51baa99d2faadd7b4d2d94721a910a926f3e1b1",
       "dependencies": {
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
         "manifest.json": [
           "100644",
           "blob",
           "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
-        ],
-        "background.js": [
-          "100644",
-          "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
         ],
         "adapters/upload-result-session.js": [
           "100644",
@@ -404,7 +404,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "保留只读恢复入口和原分类，增加上传异常分类、预算过期标志、document receipt、采集后访问检查及最终发布围栏。",
+      "basis": "2026-12-10 当前PR树复核：恢复读取要求目标tab身份有效且导航完成；无 uploadSession 时先绑定精确 documentId，采集后再次核验同一 documentId、URL 与 task generation，发布前拒绝上下文变化；background 调用 bindSearchPage 并强制无session恢复必须返回 documentId。保留既有 session.assertPublish 路径。仅源级自审，真实provider与宿主恢复仍未验。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -420,19 +420,19 @@
       "target": [
         "100644",
         "blob",
-        "d52c96c9fe328f3e643416392233f5f614b5327d"
+        "17beac1d8fd22ac560b053098d67d8f81bc5a43f"
       ],
-      "reviewed_commit": "d9a3a984acdab539c9083157004092a1458aff1b",
+      "reviewed_commit": "a51baa99d2faadd7b4d2d94721a910a926f3e1b1",
       "dependencies": {
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
         "manifest.json": [
           "100644",
           "blob",
           "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
-        ],
-        "background.js": [
-          "100644",
-          "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
         ],
         "adapters/upload-result-session.js": [
           "100644",
@@ -441,7 +441,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "保留只读恢复入口和原分类，增加上传异常分类、预算过期标志、document receipt、采集后访问检查及最终发布围栏。",
+      "basis": "2026-12-10 当前PR树复核：恢复读取要求目标tab身份有效且导航完成；无 uploadSession 时先绑定精确 documentId，采集后再次核验同一 documentId、URL 与 task generation，发布前拒绝上下文变化；background 调用 bindSearchPage 并强制无session恢复必须返回 documentId。保留既有 session.assertPublish 路径。仅源级自审，真实provider与宿主恢复仍未验。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -1039,22 +1039,22 @@
         "blob",
         "2aace2c1bb5121231a85ef8612372aa3b06ba006"
       ],
-      "reviewed_commit": "44ddbef43bda5c42b2688a320e4ca15dd5cdbf57",
+      "reviewed_commit": "a51baa99d2faadd7b4d2d94721a910a926f3e1b1",
       "dependencies": {
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "popup.js": [
           "100644",
           "blob",
-          "e22e821a3951d1fa9814a0a7042d451892d62299"
+          "a1f1c39836288f6662e7cf7589d35893d02ba1ae"
         ],
         "gallery.js": [
           "100644",
           "blob",
-          "250177cfd56a9611c42ee4e99759143cfdf31c22"
+          "2ae531da568705b8b028c1ae60008f1376fcfe11"
         ],
         "manifest.json": [
           "100644",
@@ -1063,7 +1063,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "重开原2条失效比较：保留旧prepare/签名/上传副本/上限及现行统一prepareInline与真实尺寸回执；共享preflightDimensions补齐压缩前尺寸护栏。旧/新完整差分11组前2/11后11/11；上一精确CI开发回归已过，真实宿主仍未验。",
+      "basis": "2026-12-10 当前PR树复核：共享 preflightDimensions 在 inspectDimensions 与 uploadCopy 前执行头部尺寸护栏，防止压缩分支绕过最大解码像素限制；popup 文件选择事件在异步初始化前绑定并处理取消/拖放；background 当前提取链使用事务快照、写入/读回及失败回滚。精确源 Blob 为 2aace2c1；既有实际生产函数差分 11/11。仅源级自审，未推断Windows选择器或真实站点验收。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -1081,22 +1081,22 @@
         "blob",
         "2aace2c1bb5121231a85ef8612372aa3b06ba006"
       ],
-      "reviewed_commit": "44ddbef43bda5c42b2688a320e4ca15dd5cdbf57",
+      "reviewed_commit": "a51baa99d2faadd7b4d2d94721a910a926f3e1b1",
       "dependencies": {
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "popup.js": [
           "100644",
           "blob",
-          "e22e821a3951d1fa9814a0a7042d451892d62299"
+          "a1f1c39836288f6662e7cf7589d35893d02ba1ae"
         ],
         "gallery.js": [
           "100644",
           "blob",
-          "250177cfd56a9611c42ee4e99759143cfdf31c22"
+          "2ae531da568705b8b028c1ae60008f1376fcfe11"
         ],
         "manifest.json": [
           "100644",
@@ -1105,7 +1105,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "重开原2条失效比较：保留旧prepare/签名/上传副本/上限及现行统一prepareInline与真实尺寸回执；共享preflightDimensions补齐压缩前尺寸护栏。旧/新完整差分11组前2/11后11/11；上一精确CI开发回归已过，真实宿主仍未验。",
+      "basis": "2026-12-10 当前PR树复核：共享 preflightDimensions 在 inspectDimensions 与 uploadCopy 前执行头部尺寸护栏，防止压缩分支绕过最大解码像素限制；popup 文件选择事件在异步初始化前绑定并处理取消/拖放；background 当前提取链使用事务快照、写入/读回及失败回滚。精确源 Blob 为 2aace2c1；既有实际生产函数差分 11/11。仅源级自审，未推断Windows选择器或真实站点验收。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -13323,25 +13323,25 @@
       "scope": "Current regression coverage only; no automatic historical path/blob semantic closure."
     },
     "latestExactCI": {
-      "runId": 48483910749,
-      "prHead": "b0a9b560edd325dcd0253b802632a9da9bdd363e",
-      "mergeHead": "d97475a14f8f229fc3028cb065fbe659b29568bc",
-      "tree": "1cc1a30e30bd01709ea3b94d0b306f5641bc1909",
-      "rawJobId": 148937966180,
-      "admissionJobId": 148937966346,
-      "rawArtifactId": 16371339126,
-      "rawArtifactZipSha256": "78f2fc3f0a02387d5eae5c6c3ab3a5312e0c272eec25215e3b2b68477b88a661",
-      "admissionArtifactId": 16371354408,
-      "admissionArtifactZipSha256": "e4d07fc5671047aa0472375417ae43aaffcea1a647acac85c6370a2a081a415d",
-      "historicalSourceArtifactId": 16370968161,
-      "historicalSourceArtifactZipSha256": "523828033a1f4b7451412dea4bba3c55204eaed32dd004a936fb2cd66b2953b2",
+      "runId": 48498485400,
+      "prHead": "a51baa99d2faadd7b4d2d94721a910a926f3e1b1",
+      "mergeHead": "8d373f12505a1b994caf9cb35e7cf65c52b57423",
+      "tree": "5f34174534c8efee81e6015427047cb15fe4c393",
+      "rawJobId": 148986607917,
+      "admissionJobId": 148986608366,
+      "rawArtifactId": 16378971365,
+      "rawArtifactZipSha256": "ff29066184dcea24a2912405793cbe9570f2b91d7b2c3cffe440f23e8dc3b498",
+      "admissionArtifactId": 16379551326,
+      "admissionArtifactZipSha256": "1be6b132e3de77fe3507bf0f890e1cbc5d65d76837051a97861da1639eec9b81",
+      "historicalSourceArtifactId": 16379111323,
+      "historicalSourceArtifactZipSha256": "2384befab978ea17abd8d5fce0e4c6fbeff6ea3c20fe04a57318a6204d5aff89",
       "rawReplay": {
         "total": 27,
         "rawPass": 1,
         "rawNonzero": 26,
         "jobStatus": "SUCCESS",
         "reportSha256": "NOT_EXTRACTED_FROM_CURRENT_RUN_ARTIFACT",
-        "artifactZipSha256": "78f2fc3f0a02387d5eae5c6c3ab3a5312e0c272eec25215e3b2b68477b88a661"
+        "artifactZipSha256": "ff29066184dcea24a2912405793cbe9570f2b91d7b2c3cffe440f23e8dc3b498"
       },
       "cjs": {
         "passed": 372,
@@ -13365,11 +13365,11 @@
       },
       "build": {
         "name": "JingSou-consolidated-local-test.zip",
-        "sourceCommit": "d97475a14f8f229fc3028cb065fbe659b29568bc",
-        "sourceTree": "1cc1a30e30bd01709ea3b94d0b306f5641bc1909",
+        "sourceCommit": "8d373f12505a1b994caf9cb35e7cf65c52b57423",
+        "sourceTree": "5f34174534c8efee81e6015427047cb15fe4c393",
         "runtimeFiles": 201,
-        "bytes": 8943387,
-        "sha256": "50beb1ca56c24f64b569b3791a77de199c709fdd84da3ce434c898ee03dc545e",
+        "bytes": 8943388,
+        "sha256": "d2a61372d6f8f8f54957dfe5c75bf9e71ba672b21650d9c8b4807ab4102cd7e9",
         "crcAndReadback": "PASS",
         "scope": "TEST_ONLY_NOT_RELEASE",
         "publish": "NOT_PUBLISHED"
@@ -13440,7 +13440,7 @@
       "visualAcceptance": "NOT_RUN",
       "independentReview": "NOT_RUN",
       "licenseReview": "BLOCKED_PUBLIC_DISTRIBUTION",
-      "conclusion": "FAILURE_STEP_29_I01_I12_NOT_PASS"
+      "conclusion": "FAILURE_STEP_30_I01_I12_NOT_PASS"
     },
     "note": "M148–M151 now includes per-row historical raw failure classification, current behavior mapping and exact current test Blob references. Its 23/23 remains FUNCTION_INHERITANCE_OFFLINE, not automatic semantic/host closure; the action-event UUID mismatch was confirmed as an old mock-format difference and is covered by current UUID identity regression. f49 remains partial and 8620 remains subject to old-profile/host verification."
   }
