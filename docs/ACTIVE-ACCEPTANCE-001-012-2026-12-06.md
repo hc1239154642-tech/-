@@ -1,12 +1,10 @@
-## 2026-12-10｜Run 484564 分支回归与历史源码身份修复
+## 2026-12-10｜Run 484598 证据门禁修复
 
-- PR #102 当前 HEAD：`6d15b3cbe2380be3907d2c7b5ce02e106251548e`，分支 `fix/v4-host-feedback-20261207`；最新CI为 [Run 48456473856](https://github.com/hc1239154642-tech/-/actions/runs/48456473856)，合并检出 `9eef1323867ea2353406e615654c345dcb58fd06`。
-- **最新实测**：历史回放 Job 成功完成，但原始回放仍为 1 RAW_PASS / 26 RAW_NONZERO；Python DOM 20/20；CJS 368/371，三个失败分别为 Yandex M146 测试漏导入 `node:path`、导出测试错误调用 `Bug.buildReport`、验收测试的当前测试 Blob 映射过期。不能将 Job 成功等同于27项原始回放全通过。
-- **历史依赖修复**：提交 `820f7605` 曾将12条历史 `background.js` 依赖从 `35468e5f7e3a6900272432075874923871dd7e94` 改为 `94af4096cb2606a1a8f12d892f850d10ea5b3ac5`，并把 Run 484518 的当前回归结论追加进历史 basis。现已恢复整个原始依赖集合：17条语义记录、128个 path→Blob 依赖全部还原到 Run 484518 前的精确快照，保留原始合并快照 `8d54450a1068f4c753534476d9793041ca18cf7a`，并以其 Tree 完全一致且可达的父提交 `f3b3a6463bb313b7c3c93397589d54c5878d2a35` 逐条验证；原始 basis、日志 SHA、RAW 状态和语义状态保留。当前源码复核独立登记，不冒充历史审查。
-- **源码边界**：历史 `background.js` `35468e5f7e3a6900272432075874923871dd7e94` → 当前 `94af4096cb2606a1a8f12d892f850d10ea5b3ac5`，差异集中于 Pinterest 可见验证状态探针、Lens 结果等待和预交接重试；历史 `gallery.js` `f34729f9643e533c087d78270ffcd7aa33f63e5e` → 当前 `2ae531da568705b8b028c1ae60008f1376fcfe11`，属于后续图库筛选/排序/指针选择改动。两者分开核验。
-- **本批修复**：补齐 M146 测试的 `node:path` 导入；将 R3.9 导出测试改为 `Bug.buildReport({events:[...]})` 并使用 `stage` 字段；验收测试改为历史 commit:path + cat-file 验证历史依赖，当前工作树 Blob 单独验证。更新精确 test Blob pins。两项测试修复及新证据映射等待下一轮CI确认。
-- **当前测试证据**：Run 484564 中图库分组/筛选、指针框选、图库诊断、字节排序测试通过；Run 484518 中 Pinterest continuation/performance 与 exact-input-priority 两项均通过。当前映射为43项已有CI证据、2项修复后待CI。
-- **门禁不变**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；27项仍13 SEMANTIC_VERIFIED_OFFLINE / 4 PARTIAL_EQUIVALENCE / 10未裁决；Host/独立审查/视觉/许可均 NOT_RUN 或 BLOCKED。未打包、未发布、未合并PR、未删除历史refs。按仓库当前 Software Development Audit Skill V1.11.8 执行。
+- PR #102 源码基线 `fa1dcd2c8a7259fdf1bfb16454277b29e31294d5`；本次提交只修复证据 JSON 与报告，不改产品运行源码。
+- Run `48459854493`：CJS 370/371，Python DOM 20/20；历史回放 Job 成功，但原始回放仍为 1 RAW_PASS / 26 RAW_NONZERO。唯一 CJS 失败定位到 `main-v4-admission-evidence.cjs:259`：Run 484564 记录使用 `pass/nonzero`，断言读取 `raw_pass/raw_nonzero`。本批已统一证据字段，等待下一轮CI。
+- Run `48459595769` 是中间提交的过渡验证，370/371，唯一失败为验收测试的换行转义语法错误；已在 `fa1dcd2` 修正，不作为当前分支验收结果。
+- M146 与 R3.9 导出测试在 Run 484598 均通过；45/45 当前映射测试文件已有通过证据。历史依赖128条全部绑定可达验证提交 `f3b3a6463bb313b7c3c93397589d54c5878d2a35`，其 Tree 与原始历史合并快照 `8d54450a1068f4c753534476d9793041ca18cf7a` 一致。当前源码复核独立登记。
+- 门禁不变：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；27项历史语义仍 13 SEMANTIC_VERIFIED_OFFLINE / 4 PARTIAL_EQUIVALENCE / 10未裁决；Host/独立审查/视觉/许可未全部通过。未打包、未发布、未合并PR、未删除历史refs。按 Software Development Audit Skill V1.11.8 执行。
 
 ---
 

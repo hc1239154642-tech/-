@@ -2,14 +2,13 @@
 
 ## 2026-12-10 最新状态（PR #102）
 
-- PR HEAD `6d15b3cbe2380be3907d2c7b5ce02e106251548e`，分支 `fix/v4-host-feedback-20261207`，未合并。
-- 最新CI [Run 48456473856](https://github.com/hc1239154642-tech/-/actions/runs/48456473856)：历史回放 Job 成功完成（原始回放仍1 RAW_PASS/26 RAW_NONZERO）；Python DOM 20/20；CJS 368/371，三项失败为两项测试代码缺陷及一项当前测试Blob映射漂移。
-- 本轮已修正：M146测试补导入 `node:path`；R3.9导出测试按 `Bug.buildReport({events:[...]})` 和 `stage` 契约调用；验收脚本区分历史依赖与当前工作树依赖。
-- **历史源码证据已恢复**：17条语义记录的128个依赖path→Blob均恢复到原始快照并绑定历史合并快照 `8d54450a1068f4c753534476d9793041ca18cf7a`，并用同 Tree 的可达提交 `f3b3a6463bb313b7c3c93397589d54c5878d2a35` 验证；不再把历史 `background.js` Blob `35468e5f7e3a6900272432075874923871dd7e94` 替换成当前 `94af4096cb2606a1a8f12d892f850d10ea5b3ac5`。当前源码复核与Run 484518/484564独立记录。新修复尚待下一轮CI。
-- 当前源码：`background.js` `94af4096cb2606a1a8f12d892f850d10ea5b3ac5`；`gallery.js` `2ae531da568705b8b028c1ae60008f1376fcfe11`。Run 484564中的图库分组/筛选、指针框选、诊断及字节排序测试通过；Pinterest两项回归在Run 484518通过。
-- 当前映射：43项已有CI证据、2项修复后待CI；上一轮全绿基线仍为Run 482509 CJS 369/369，不把Run 484564记为全通过。
-- I01–I12：7 PARTIAL / 5 OPEN / 0 PASS；27项历史语义：13 SEMANTIC_VERIFIED_OFFLINE / 4 PARTIAL_EQUIVALENCE / 10未裁决；Host/独立审查/视觉/许可未通过。
-- 不打包、不发布、不合并PR、不删除历史refs。按仓库当前 Software Development Audit Skill V1.11.8执行。
+- 当前源码基线 `fa1dcd2c`；本轮提交只修复证据账本字段，不修改产品运行源码。
+- Run `48459854493`：CJS 370/371，Python DOM 20/20；历史回放 Job 成功但原始回放仍 1 RAW_PASS / 26 RAW_NONZERO。唯一 CJS 失败是 Run 484564 的历史回放字段命名不一致（`pass/nonzero` vs `raw_pass/raw_nonzero`），本轮已统一字段，等待下一轮CI确认。
+- M146 与 R3.9 导出测试均在 Run 484598 通过；45/45 当前映射测试文件通过。上一轮中间提交 Run 484595 的换行转义语法问题已在 `fa1dcd2` 修正。
+- 128条历史依赖 path→Blob 已恢复，并通过可达提交 `f3b3a646` 验证；该提交 Tree 与原始合并快照 `8d54450a` 一致。当前源码复核与历史审查分开。
+- 上一轮完整 CJS 全绿基线仍为 Run 482509（369/369）；Run 484598 尚未达到全套 CJS 通过。
+- I01–I12：7 PARTIAL / 5 OPEN / 0 PASS；27项历史语义：13 SEMANTIC_VERIFIED_OFFLINE / 4 PARTIAL_EQUIVALENCE / 10未裁决；Host/独立审查/视觉/许可未全部通过。
+- 不打包、不发布、不合并PR、不删除历史refs。按 Software Development Audit Skill V1.11.8 执行。
 
 ---
 

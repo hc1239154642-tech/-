@@ -8280,16 +8280,16 @@
         },
         "current_test_coverage": {
           "unique_files": 45,
-          "ci_pass_files": 43,
+          "ci_pass_files": 45,
           "local_pass_files": 44,
           "local_environment_blocked_files": 1,
           "ci_run": 48250978193,
           "ci_artifact_id": 16257993722,
           "local_pending_files": 0,
-          "ci_pending_files": 2,
+          "ci_pending_files": 0,
           "ci_failed_files": 0,
-          "latest_attempt_run": 48456473856,
-          "latest_attempt_artifact_id": 16359553432
+          "latest_attempt_run": 48459854493,
+          "latest_attempt_artifact_id": 16360779084
         },
         "new_test_files": [
           {
@@ -8298,10 +8298,10 @@
             "local_node22": "PASS",
             "ci": "PASS_RUN_48120942464",
             "scope": "actual adapters/visual-entry.js; six supported Pinterest regional hosts; id/data-test-id priority; order independence; duplicate ambiguity; hidden duplicate; disabled/capture/profile/non-image; busy and route guards",
-            "status": "CI_PASS_RUN_48456473856",
-            "ciArtifactId": 16359553432,
-            "ci_run": 48456473856,
-            "output_sha256": "8220db6944c687d684078dca333d49a01f98c1e912827e74ab0a1b77cfcd1ed1"
+            "status": "CI_PASS_RUN_48459854493",
+            "ciArtifactId": 16360779084,
+            "ci_run": 48459854493,
+            "output_sha256": "757d61dac31f26fa691f150a972f76877f60bb16e06bdcfd859f9d8a9c023718"
           },
           {
             "path": "tests/main-v4-export-filename-contract.cjs",
@@ -8309,23 +8309,10 @@
             "local_node22": "PASS",
             "ci": "PASS_RUN_48120942464",
             "scope": "shared export-names local timestamp and validation; diagnostic saveReport filename resolver; uniquify; saved filename readback; listener cleanup; consumer script order",
-            "status": "CI_PENDING",
-            "previous_evidence": [
-              {
-                "blob": "3657e4c6df892a21adc8af476c4ed7c58f56d836",
-                "status": "CI_PASS_RUN_48250978193",
-                "ci_run": 48250978193,
-                "artifact_id": 16257993722
-              },
-              {
-                "blob": "c79b61cfe81f5a3d2bf67cdb7d42cb87acde34b3",
-                "status": "CI_FAIL_RUN_48456473856",
-                "ci_run": 48456473856,
-                "artifact_id": 16359553432,
-                "output_sha256": "7cc84d918cbc9666ae30bef5da4bb7ffef57d24d0ade23b28a1820e7d7e7729b",
-                "reason": "Bug.buildReport received an array; it expects {events,...}, and normalizeEvent reads stage rather than phase"
-              }
-            ]
+            "status": "CI_PASS_RUN_48459854493",
+            "ci_run": 48459854493,
+            "ciArtifactId": 16360779084,
+            "output_sha256": "2640924217f5ad2e3cb6012472b57642b68f1dcb00744a520a0d2065951fd064"
           },
           {
             "path": "tests/main-v4-search-never-auto-download.cjs",
@@ -8333,19 +8320,11 @@
             "local_node22": "PASS",
             "ci": "PASS_RUN_48208234667",
             "scope": "58 current-function cases across live/batch, one/three engines, local/URL input, legacy preference and upload/readiness/collection failures; asserts no disk or download side effects; GitHub CI first attempt exposed missing Node navigator global in test fixture; scoped fixture added, rerun pending; current readiness wrapper records trusted parameter and exact call count; live and batch trusted=true fault injections fail, restored 58 cases pass.; historical retry 44+10+1, two navigation negative cases added; exact prior run completed CJS/DOM/build.",
-            "previous_evidence": {
-              "blob": "6c160d131ab2799bed0670d47265d0d3fbb8cadd",
-              "ci": "PASS_RUN_48207022496",
-              "previous_evidence": {
-                "blob": "1d40dd237c83e5b55da46c419c2e10eb9d77e466",
-                "ci": "PASS_RUN_48120942464"
-              }
-            },
             "local_log_sha256": "62d806bac263f34fa31634a815cb08f976d70b57e0f8125e6f5af0fa0080c918",
-            "status": "CI_PASS_RUN_48456473856",
-            "ciArtifactId": 16359553432,
-            "ci_run": 48456473856,
-            "output_sha256": "da10d0392f404984360bedff740c31cd4fd66becfc11b9d00419daa125a1c962"
+            "status": "CI_PASS_RUN_48459854493",
+            "ciArtifactId": 16360779084,
+            "ci_run": 48459854493,
+            "output_sha256": "5e7d30c0e8e999035c916371fc86631f30a4ed56b58d7da26e1cd8a99547b25b"
           }
         ],
         "records": [
@@ -9053,24 +9032,10 @@
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
                 "blob": "71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1",
-                "status": "CI_PENDING",
-                "previous_evidence": [
-                  {
-                    "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
-                    "status": "CI_PASS_RUN_48250978193",
-                    "ci_run": 48250978193,
-                    "artifact_id": 16257993722,
-                    "output_sha256": "ca60044ef1b710f76eb370b2365ccd26e68bdd131d6928ae2a77d260c25d0a2c"
-                  },
-                  {
-                    "blob": "94107b39ea51455f8ccda9098b9955c6c8265e58",
-                    "status": "CI_FAIL_RUN_48456473856",
-                    "ci_run": 48456473856,
-                    "artifact_id": 16359553432,
-                    "output_sha256": "17a85721ad4fcaa993d393aa4be4a281475d0e09bd04c94b19de4a387a06414e",
-                    "reason": "ReferenceError: path is not defined"
-                  }
-                ]
+                "status": "CI_PASS_RUN_48459854493",
+                "ci_run": 48459854493,
+                "ciArtifactId": 16360779084,
+                "output_sha256": "9729b33dfff490a30d21dd181923208adc2fd6109d8ee0c645b8c803c664abd8"
               },
               {
                 "path": "tests/104-engine-matrix-integrity.cjs",
@@ -9167,24 +9132,10 @@
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
                 "blob": "71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1",
-                "status": "CI_PENDING",
-                "previous_evidence": [
-                  {
-                    "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
-                    "status": "CI_PASS_RUN_48250978193",
-                    "ci_run": 48250978193,
-                    "artifact_id": 16257993722,
-                    "output_sha256": "ca60044ef1b710f76eb370b2365ccd26e68bdd131d6928ae2a77d260c25d0a2c"
-                  },
-                  {
-                    "blob": "94107b39ea51455f8ccda9098b9955c6c8265e58",
-                    "status": "CI_FAIL_RUN_48456473856",
-                    "ci_run": 48456473856,
-                    "artifact_id": 16359553432,
-                    "output_sha256": "17a85721ad4fcaa993d393aa4be4a281475d0e09bd04c94b19de4a387a06414e",
-                    "reason": "ReferenceError: path is not defined"
-                  }
-                ]
+                "status": "CI_PASS_RUN_48459854493",
+                "ci_run": 48459854493,
+                "ciArtifactId": 16360779084,
+                "output_sha256": "9729b33dfff490a30d21dd181923208adc2fd6109d8ee0c645b8c803c664abd8"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9233,24 +9184,10 @@
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
                 "blob": "71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1",
-                "status": "CI_PENDING",
-                "previous_evidence": [
-                  {
-                    "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
-                    "status": "CI_PASS_RUN_48250978193",
-                    "ci_run": 48250978193,
-                    "artifact_id": 16257993722,
-                    "output_sha256": "ca60044ef1b710f76eb370b2365ccd26e68bdd131d6928ae2a77d260c25d0a2c"
-                  },
-                  {
-                    "blob": "94107b39ea51455f8ccda9098b9955c6c8265e58",
-                    "status": "CI_FAIL_RUN_48456473856",
-                    "ci_run": 48456473856,
-                    "artifact_id": 16359553432,
-                    "output_sha256": "17a85721ad4fcaa993d393aa4be4a281475d0e09bd04c94b19de4a387a06414e",
-                    "reason": "ReferenceError: path is not defined"
-                  }
-                ]
+                "status": "CI_PASS_RUN_48459854493",
+                "ci_run": 48459854493,
+                "ciArtifactId": 16360779084,
+                "output_sha256": "9729b33dfff490a30d21dd181923208adc2fd6109d8ee0c645b8c803c664abd8"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9284,23 +9221,10 @@
               {
                 "path": "tests/main-v4-export-filename-contract.cjs",
                 "blob": "06dd9e945b24d3ac59293955f520e82140919020",
-                "status": "CI_PENDING",
-                "previous_evidence": [
-                  {
-                    "blob": "3657e4c6df892a21adc8af476c4ed7c58f56d836",
-                    "status": "CI_PASS_RUN_48250978193",
-                    "ci_run": 48250978193,
-                    "artifact_id": 16257993722
-                  },
-                  {
-                    "blob": "c79b61cfe81f5a3d2bf67cdb7d42cb87acde34b3",
-                    "status": "CI_FAIL_RUN_48456473856",
-                    "ci_run": 48456473856,
-                    "artifact_id": 16359553432,
-                    "output_sha256": "7cc84d918cbc9666ae30bef5da4bb7ffef57d24d0ade23b28a1820e7d7e7729b",
-                    "reason": "Bug.buildReport received an array; it expects {events,...}, and normalizeEvent reads stage rather than phase"
-                  }
-                ]
+                "status": "CI_PASS_RUN_48459854493",
+                "ci_run": 48459854493,
+                "ciArtifactId": 16360779084,
+                "output_sha256": "2640924217f5ad2e3cb6012472b57642b68f1dcb00744a520a0d2065951fd064"
               },
               {
                 "path": "tests/main-v4-historical-private-receipt-boundaries.cjs",
@@ -9786,7 +9710,7 @@
         "host_acceptance": "NOT_RUN",
         "visual_acceptance": "NOT_RUN",
         "formal_admission": "BLOCKED",
-        "note": "Run 48250978193: historical raw replay 1 RAW_PASS/26 RAW_NONZERO (27 exact logs); current CJS 369/369 and Python DOM 20/20; all 45 mapped current test files CI-pass; source guard Step 5 PASS; TEST archive exact readback PASS (201 runtime files, NOT_PUBLISHED); seven offline fixture interfaces captured at two viewport sizes but not visually accepted. Step 29 remains BLOCKED solely on I01-I12 STATUS_NOT_PASS. Host, independent, visual and license acceptance remain NOT_RUN/BLOCKED. Latest attempt Run 48456473856 at current PR HEAD 6d15b3cb: historical replay job completed (raw 1 RAW_PASS/26 RAW_NONZERO), Python DOM 20/20, CJS 368/371. Three failures are recorded in latest_attempt; 43 current mapped test files retain CI evidence and two changed test files are pending the corrected rerun.",
+        "note": "Run 48250978193: historical raw replay 1 RAW_PASS/26 RAW_NONZERO (27 exact logs); current CJS 369/369 and Python DOM 20/20; all 45 mapped current test files CI-pass; source guard Step 5 PASS; TEST archive exact readback PASS (201 runtime files, NOT_PUBLISHED); seven offline fixture interfaces captured at two viewport sizes but not visually accepted. Step 29 remains BLOCKED solely on I01-I12 STATUS_NOT_PASS. Host, independent, visual and license acceptance remain NOT_RUN/BLOCKED. Latest attempt Run 48456473856 at current PR HEAD 6d15b3cb: historical replay job completed (raw 1 RAW_PASS/26 RAW_NONZERO), Python DOM 20/20, CJS 368/371. Three failures are recorded in latest_attempt; 43 current mapped test files retain CI evidence and two changed test files are pending the corrected rerun. Run 48459854493: CJS 370/371 (only evidence schema field mismatch at admission test line 259), Python DOM 20/20, historical replay Job SUCCESS with raw 1 RAW_PASS/26 RAW_NONZERO. All 45 current mapped test files passed; M146 and export-filename fixes are CI-confirmed. The gate field names are corrected and await the next CI.",
         "previous_failed_ci_attempt": {
           "run_id": 48119201629,
           "cjs": {
@@ -9925,54 +9849,67 @@
           "run_id": 48250978193
         },
         "latest_attempt": {
-          "run_id": 48456473856,
-          "pr_head": "6d15b3cbe2380be3907d2c7b5ce02e106251548e",
-          "merge_head": "9eef1323867ea2353406e615654c345dcb58fd06",
-          "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
-          "admission_job_id": 148846660884,
-          "raw_job_id": 148846661307,
-          "admission_artifact_id": 16359553432,
-          "raw_artifact_id": 16359741520,
-          "historical_source_artifact_id": 16358259592,
-          "admission_artifact_sha256": "30ba153a91d7a406d8acdf46dcf9af05e1269fbf9f46eb8c95ef446bbfd68d25",
+          "run_id": 48459854493,
+          "pr_head": "fa1dcd2c8a7259fdf1bfb16454277b29e31294d5",
+          "merge_head": "895d1048e9637128a230405c2781c6fc123adfd1",
+          "tree": "6650fb69c99f6e47d4607788ebbd2398e09bbd64",
+          "admission_job_id": 148857829124,
+          "raw_job_id": 148857828544,
+          "admission_artifact_id": 16360779084,
+          "raw_artifact_id": 16360902705,
+          "historical_source_artifact_id": 16360713658,
+          "admission_artifact_sha256": "957cc97536c1095cbe018ae820fd8383e51d3b2172e7b5ddc5646ee00e7588d8",
+          "raw_artifact_sha256": "e9d2639a9fa9657cd6243cead7370c5793eb788227dd44e5a6d130ee244db6df",
           "cjs": {
-            "passed": 368,
+            "passed": 370,
             "total": 371,
-            "failed": 3,
-            "report_sha256": "0f977749fb91cfb566d1217d1c99d202fb1deccbeef251a2fc69a6664b7da883"
+            "failed": 1,
+            "report_sha256": "f28fad49f7fcdc0c726be02613b35c1ef2a213116564098d903c13ae4a340871"
           },
           "python_dom": {
             "passed": 20,
             "total": 20,
             "failed": 0,
-            "report_sha256": "f0a95a912b0f9fa69bb5c725f73f3bda085520515c467f9df617302239f03e2a"
+            "report_sha256": "2d3e25672d314346a47462b8ee5b9c21006478684182a5c7daa5b5cdf992ba50"
           },
           "raw_replay": {
             "job": "SUCCESS",
             "total": 27,
             "raw_pass": 1,
             "raw_nonzero": 26,
-            "report_sha256": "743e3400813894779e4827666806524c58d0521bb54f0c9141a3250fab24a148",
-            "artifact_sha256": "b6491fc04010322a380705b7884169e7293fe8556444ec611a2f1d6977f82d62"
+            "report_sha256": "f975f9f16a1fb7f586454dab66ec0b79b5879f42a3a4991185a227a4c1afc975",
+            "ledger_sha256": "d7ec03116000b8a983146da1e26352e09362826b127e8b8b205df0cce77eeb56"
           },
+          "source_audit_sha256": "07c4f24991fd4122ba2534a70f731edcc93437f229c67db53a97e8bdc54cfb37",
+          "native_history_log_sha256": "8c76c0f7fc3b5da3c899678f8440676e53232873a1782b4a8b234cba287ff6f3",
           "failures": [
             {
-              "file": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
-              "classification": "TEST_HARNESS_IMPORT_ERROR",
-              "detail": "The appended regional identity assertions use path.join but the test does not import node:path."
-            },
-            {
-              "file": "tests/main-v4-export-filename-contract.cjs",
-              "classification": "TEST_FIXTURE_API_MISMATCH",
-              "detail": "The appended R3.9 test passes an array to Bug.buildReport; the API accepts {events,...}, and normalizeEvent reads stage rather than phase."
-            },
-            {
               "file": "tests/main-v4-admission-evidence.cjs",
-              "classification": "EVIDENCE_MAPPING_DRIFT",
-              "detail": "The current-test map still pins m146 Blob bd569 while current file is 94107; historical source dependencies are also incorrectly compared to the current worktree."
+              "classification": "EVIDENCE_SCHEMA_FIELD_MISMATCH",
+              "line": 259,
+              "detail": "run_484564.raw_replay stores pass/nonzero while the assertion reads raw_pass/raw_nonzero."
             }
           ],
-          "disposition": "Latest attempt is not a passing CJS run. Two test-only defects and one evidence-mapping defect are being corrected; I01-I12 and host gates remain unchanged."
+          "superseded_attempts": [
+            {
+              "run_id": 48459595769,
+              "pr_head": "50f3f6690be0db15cbe14f757a1e27a0cd26a3cb",
+              "cjs": {
+                "passed": 370,
+                "total": 371,
+                "failed": 1,
+                "report_sha256": "26e664405527f181d8a5bc2f9f1b175af23cb5ea7b8798afd683dd418a019f72"
+              },
+              "failure": {
+                "file": "tests/main-v4-admission-evidence.cjs",
+                "classification": "TEST_SOURCE_SYNTAX",
+                "line": 147,
+                "detail": "A literal backslash-n sequence was emitted between two assertions; corrected in fa1dcd2."
+              },
+              "disposition": "Superseded by the fa1dcd2 correction; not the current branch result."
+            }
+          ],
+          "disposition": "45/45 current mapped test files pass. CJS remains 370/371 only because the evidence gate schema field names disagree; corrected gate JSON awaits a confirming CI run."
         }
       },
       "consolidated_semantic_review": {
@@ -11338,24 +11275,10 @@
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
                 "blob": "71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1",
-                "status": "CI_PENDING",
-                "previous_evidence": [
-                  {
-                    "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
-                    "status": "CI_PASS_RUN_48250978193",
-                    "ci_run": 48250978193,
-                    "artifact_id": 16257993722,
-                    "output_sha256": "ca60044ef1b710f76eb370b2365ccd26e68bdd131d6928ae2a77d260c25d0a2c"
-                  },
-                  {
-                    "blob": "94107b39ea51455f8ccda9098b9955c6c8265e58",
-                    "status": "CI_FAIL_RUN_48456473856",
-                    "ci_run": 48456473856,
-                    "artifact_id": 16359553432,
-                    "output_sha256": "17a85721ad4fcaa993d393aa4be4a281475d0e09bd04c94b19de4a387a06414e",
-                    "reason": "ReferenceError: path is not defined"
-                  }
-                ]
+                "status": "CI_PASS_RUN_48459854493",
+                "ci_run": 48459854493,
+                "ciArtifactId": 16360779084,
+                "output_sha256": "9729b33dfff490a30d21dd181923208adc2fd6109d8ee0c645b8c803c664abd8"
               },
               {
                 "path": "tests/104-engine-matrix-integrity.cjs",
@@ -11587,24 +11510,10 @@
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
                 "blob": "71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1",
-                "status": "CI_PENDING",
-                "previous_evidence": [
-                  {
-                    "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
-                    "status": "CI_PASS_RUN_48250978193",
-                    "ci_run": 48250978193,
-                    "artifact_id": 16257993722,
-                    "output_sha256": "ca60044ef1b710f76eb370b2365ccd26e68bdd131d6928ae2a77d260c25d0a2c"
-                  },
-                  {
-                    "blob": "94107b39ea51455f8ccda9098b9955c6c8265e58",
-                    "status": "CI_FAIL_RUN_48456473856",
-                    "ci_run": 48456473856,
-                    "artifact_id": 16359553432,
-                    "output_sha256": "17a85721ad4fcaa993d393aa4be4a281475d0e09bd04c94b19de4a387a06414e",
-                    "reason": "ReferenceError: path is not defined"
-                  }
-                ]
+                "status": "CI_PASS_RUN_48459854493",
+                "ci_run": 48459854493,
+                "ciArtifactId": 16360779084,
+                "output_sha256": "9729b33dfff490a30d21dd181923208adc2fd6109d8ee0c645b8c803c664abd8"
               }
             ],
             "tested_merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
@@ -11712,7 +11621,7 @@
           "host_acceptance": "NOT_RUN",
           "current_source_reconciliation": {
             "schema": 1,
-            "status": "CORRECTIVE_BATCH_PREPARED_CI_PENDING",
+            "status": "EVIDENCE_SCHEMA_FIELD_FIX_PENDING_CI",
             "historical_snapshot": {
               "commit": "8d54450a1068f4c753534476d9793041ca18cf7a",
               "tree": "3d0b8d5aa2421b443b1852a8afb598b44a956355",
@@ -11789,8 +11698,8 @@
               "history_replay_job": "SUCCESS",
               "raw_replay": {
                 "total": 27,
-                "pass": 1,
-                "nonzero": 26
+                "raw_pass": 1,
+                "raw_nonzero": 26
               },
               "failures": [
                 "m146 test missing node:path import",
@@ -11802,37 +11711,55 @@
               {
                 "path": "tests/main-v4-pinterest-continuation-performance.cjs",
                 "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
-                "status": "CI_PASS_RUN_48451825723"
+                "status": "CI_PASS_RUN_48459854493",
+                "ci_run": 48459854493,
+                "ciArtifactId": 16360779084,
+                "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
               },
               {
                 "path": "tests/main-v4-pinterest-exact-input-priority.cjs",
                 "blob": "99e04d4fedde5e46148060b0f0b46852355b7535",
-                "status": "CI_PASS_RUN_48456473856"
+                "status": "CI_PASS_RUN_48459854493",
+                "ci_run": 48459854493,
+                "ciArtifactId": 16360779084,
+                "output_sha256": "757d61dac31f26fa691f150a972f76877f60bb16e06bdcfd859f9d8a9c023718"
               },
               {
                 "path": "tests/gallery-patch6-behavior.cjs",
                 "blob": "1b86e92ffba0d54d275ccd2fc714bf886893323f",
-                "status": "CI_PASS_RUN_48456473856"
+                "status": "CI_PASS_RUN_48459854493",
+                "ci_run": 48459854493,
+                "ciArtifactId": 16360779084,
+                "output_sha256": "d43b6ac8c6ec6aa541777becf729d6ef35e9a7e9a7030928f8d2b81613f5c5dd"
               },
               {
                 "path": "tests/main-v4-area-selection-pointer.cjs",
                 "blob": "14641fc516efd1cf8facddb5b58858f7a675e7aa",
-                "status": "CI_PASS_RUN_48456473856"
+                "status": "CI_PASS_RUN_48459854493",
+                "ci_run": 48459854493,
+                "ciArtifactId": 16360779084,
+                "output_sha256": "0c9f064304689133946fd93c9c537eda5902f1c09df9bcd3ee80ecc6eb11eb86"
               },
               {
                 "path": "tests/main-v4-gallery-filter-diagnostics.cjs",
                 "blob": "b11845efb89b66373d66992452f94d6dedd65452",
-                "status": "CI_PASS_RUN_48456473856"
+                "status": "CI_PASS_RUN_48459854493",
+                "ci_run": 48459854493,
+                "ciArtifactId": 16360779084,
+                "output_sha256": "e74b53826d0fa26be1a7573f844d0d3c456af7b9041466b3234b7da20b944679"
               },
               {
                 "path": "tests/main-v4-historical-gallery-byte-sort.cjs",
                 "blob": "b02726e1f4a94642bfc6559364f537b96c78daf0",
-                "status": "CI_PASS_RUN_48456473856"
+                "status": "CI_PASS_RUN_48459854493",
+                "ci_run": 48459854493,
+                "ciArtifactId": 16360779084,
+                "output_sha256": "93ebe55fe2477519c809667bb80afa792d0aaf854076a4e401f4bb911c21e53e"
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
                 "blob": "71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1",
-                "status": "CI_PENDING",
+                "status": "CI_PASS_RUN_48459854493",
                 "previous_evidence": [
                   {
                     "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
@@ -11849,12 +11776,15 @@
                     "output_sha256": "17a85721ad4fcaa993d393aa4be4a281475d0e09bd04c94b19de4a387a06414e",
                     "reason": "ReferenceError: path is not defined"
                   }
-                ]
+                ],
+                "ci_run": 48459854493,
+                "ciArtifactId": 16360779084,
+                "output_sha256": "9729b33dfff490a30d21dd181923208adc2fd6109d8ee0c645b8c803c664abd8"
               },
               {
                 "path": "tests/main-v4-export-filename-contract.cjs",
                 "blob": "06dd9e945b24d3ac59293955f520e82140919020",
-                "status": "CI_PENDING",
+                "status": "CI_PASS_RUN_48459854493",
                 "previous_evidence": [
                   {
                     "blob": "3657e4c6df892a21adc8af476c4ed7c58f56d836",
@@ -11870,9 +11800,56 @@
                     "output_sha256": "7cc84d918cbc9666ae30bef5da4bb7ffef57d24d0ade23b28a1820e7d7e7729b",
                     "reason": "Bug.buildReport received an array; it expects {events,...}, and normalizeEvent reads stage rather than phase"
                   }
-                ]
+                ],
+                "ci_run": 48459854493,
+                "ciArtifactId": 16360779084,
+                "output_sha256": "2640924217f5ad2e3cb6012472b57642b68f1dcb00744a520a0d2065951fd064"
               }
-            ]
+            ],
+            "run_484598": {
+              "run_id": 48459854493,
+              "pr_head": "fa1dcd2c8a7259fdf1bfb16454277b29e31294d5",
+              "merge_sha": "895d1048e9637128a230405c2781c6fc123adfd1",
+              "tree": "6650fb69c99f6e47d4607788ebbd2398e09bbd64",
+              "admission_job_id": 148857829124,
+              "raw_job_id": 148857828544,
+              "admission_artifact_id": 16360779084,
+              "raw_artifact_id": 16360902705,
+              "historical_source_artifact_id": 16360713658,
+              "admission_artifact_sha256": "957cc97536c1095cbe018ae820fd8383e51d3b2172e7b5ddc5646ee00e7588d8",
+              "raw_artifact_sha256": "e9d2639a9fa9657cd6243cead7370c5793eb788227dd44e5a6d130ee244db6df",
+              "cjs": {
+                "passed": 370,
+                "total": 371,
+                "failed": 1,
+                "report_sha256": "f28fad49f7fcdc0c726be02613b35c1ef2a213116564098d903c13ae4a340871"
+              },
+              "python_dom": {
+                "passed": 20,
+                "total": 20,
+                "failed": 0,
+                "report_sha256": "2d3e25672d314346a47462b8ee5b9c21006478684182a5c7daa5b5cdf992ba50"
+              },
+              "branch_audit_sha256": "07c4f24991fd4122ba2534a70f731edcc93437f229c67db53a97e8bdc54cfb37",
+              "native_history_log_sha256": "8c76c0f7fc3b5da3c899678f8440676e53232873a1782b4a8b234cba287ff6f3",
+              "raw_replay": {
+                "job": "SUCCESS",
+                "total": 27,
+                "raw_pass": 1,
+                "raw_nonzero": 26,
+                "report_sha256": "f975f9f16a1fb7f586454dab66ec0b79b5879f42a3a4991185a227a4c1afc975",
+                "ledger_sha256": "d7ec03116000b8a983146da1e26352e09362826b127e8b8b205df0cce77eeb56"
+              },
+              "failures": [
+                {
+                  "file": "tests/main-v4-admission-evidence.cjs",
+                  "classification": "EVIDENCE_SCHEMA_FIELD_MISMATCH",
+                  "line": 259,
+                  "detail": "run_484564.raw_replay stores pass/nonzero while the assertion reads raw_pass/raw_nonzero; all other 370 CJS tests passed."
+                }
+              ],
+              "disposition": "All 45 current mapped test files passed in this run. One admission-evidence assertion failed on inconsistent field names in the recorded Run 484564 object. The gate JSON field names are corrected in this batch; no product source change."
+            }
           }
         },
         "bookmark_controller_increment": {
