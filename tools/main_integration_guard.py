@@ -917,7 +917,7 @@ AUTHORIZED = {
             {'path': 'tests/wf-upload-document-receipt.cjs', 'blob': ('100644', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf')},
             {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
             {'path': 'tests/page-image-extraction.cjs', 'blob': ('100644', 'd2c216ae652e690eab0bd238a1209dd37e696f60')},
-            {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', '705628c945b750020a77437459be97aa741f5f13')},
+            {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', 'ea6cd803b105d78b3ac7c5ed0c48dbe5eba6088b')},
         ],
     },
     'gallery.js': {
