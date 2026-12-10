@@ -1,3 +1,13 @@
+## 2026-12-10｜R2-15 Pinterest Chromium 故障根因与修复待验证
+
+- Run `48526351889`（PR HEAD `0c24252ea965dfd79809e10c3ab3711f62ed665b`）历史回放 Job PASS；Step 24 失败，故 Step 28 TEST 构建 SKIPPED、Step 31 准入 FAIL。日志唯一定位到 `tests/ad-chromium-page-extraction.py:171`：in.pinterest.com Lens fixture 预期 3 条 Pin 卡，实际 0 条；诊断显示 5 个 Pin 链接、9 个选择器节点、6 张图，说明不是路由/选择器缺失。
+- 根因：Pinterest 卡片解析器用 `img.naturalWidth || img.width` 作为尺寸依据。真实 Chromium 扩展 CSS 将结果图片渲染尺寸压缩为 52×18；外部图片在离线测试被阻断时 `naturalWidth=0`，于是有效 Pin 因渲染尺寸误判为小装饰图而过滤。该判断依赖 CSS 后的布局尺寸，不是原图尺寸证据。
+- 修复提交 `fb703117cebb872ebf4ca6183c96b3d737d1c59d`：解析优先使用解码后的 naturalWidth/naturalHeight，其次使用 DOM width/height 属性，再退回布局尺寸；回归 fixture 显式把三张有效 Pin 图片 CSS 压到 52×18，同时保留 40×40 小图负例，验证结果不能因扩展样式被误滤。同步更新 Guard 的 background.js 和测试 Blob pins。
+- **状态：代码已提交，CI 尚未在该修复 HEAD 上执行/确认；R2-15 仍 OPEN。** 不将离线 Chromium fixture 结果预先记 PASS，不代表真实 Pinterest 网站或 Windows Chrome 宿主验收。
+- Run 485263 中网页提取/采集的其余自动化路径（Step 24 前已完成的原图选择器、原生上传、图库、提取业务测试）不得替代 Pinterest Lens 本项失败；本次只修复明确根因，不改低图过滤阈值、不放宽 Pin 来源校验。
+
+---
+
 
 ## 2026-12-10｜R2-15 / R2-16 专项补强
 
