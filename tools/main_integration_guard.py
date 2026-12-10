@@ -522,7 +522,7 @@ AUTHORIZED = {
     },
     'tests/gallery-patch6-behavior.cjs': {
         'before': ('100644', '9cbbd1c07a2aad2e2dcda88af22397649687f810'),
-        'after': ('100644', '84979d25fffec5eb7de9b1f061b96ff34855890b'),
+        'after': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f'),
         'test': 'tests/gallery-patch6-behavior.cjs',
         'test_blob': ('100644', '84979d25fffec5eb7de9b1f061b96ff34855890b'),
     },
