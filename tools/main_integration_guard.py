@@ -61,7 +61,7 @@ AUTHORIZED = {
     'tests/104-engine-keyword-result-probe.py': {
         'before': ('100644', '43dc7fbd65668ce16fd8e9e4a418879fb681b0c4'),
         'after': ('100644', '3b8b479614ee24127b0e20b44f1b6bf49bf6eca8'),
-        'tests': [{'path': 'tests/104-engine-keyword-result-probe-contract.cjs', 'blob': ('100644', 'd96eb84cacd2cf306d8fdb5209affcbb8294a451')}],
+        'tests': [{'path': 'tests/104-engine-keyword-result-probe-contract.cjs', 'blob': ('100644', '82802118f75a28ef3a8bfc20f5f73e73995dc865')}],
     },
     'tests/m147-bookmark-site-search-selection.cjs': {
         'before': ('100644', 'a8b9745c88c5de4f11cb87e092d5ea270607a6e8'),
@@ -1185,7 +1185,7 @@ PINNED_FILES = (
     ('tests/main-v4-historical-three-domain-fences.cjs', '2e6eef9dc8074a90aa153e0ab5b4ee65cd370cdb'),
     ('tools/replay_open_historical.py', 'e8db054c7b06cd688288681511940f51090e3703'),
     ('tests/104-engine-keyword-result-probe.py', '3b8b479614ee24127b0e20b44f1b6bf49bf6eca8'),
-    ('tests/104-engine-keyword-result-probe-contract.cjs', 'd96eb84cacd2cf306d8fdb5209affcbb8294a451'),
+    ('tests/104-engine-keyword-result-probe-contract.cjs', '82802118f75a28ef3a8bfc20f5f73e73995dc865'),
     ('tests/main-v4-batch-product-dom.py', '13b712805b591c5e9171b3179a675994b61d1749'),
     ('tests/main-v4-original-mime-signature.cjs', '28a022dede784644a0f49a79ba83bb19faa74526'),
     ('tools/main-v4-admission-evidence.cjs', '19c9d6676535f93dd1b6dad7c7833be680eae1fc'),

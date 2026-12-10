@@ -597,3 +597,10 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - PR HEAD `adca1d1c8b3603630e3a08703a8290f424bb7d70` 已恢复 M161 原始 probe 的配置化目标 ID：默认仍为第三批五个 ID；显式环境变量按逗号分隔解析，拒绝空值、重复项和非法 ID。该提交与原始 M161 Python Blob `817671e97ec0615ef196ccad20262ca50a9d02bb` 的核心目标覆盖一致，并增加更严格输入校验。
 - 随后 Step 5 发现该文件属于基线源树中的既有文件，不能只修改源文件而不更新集成 guard 的授权差异清单。已按基线 Blob `43dc7fbd...` → 新 Blob `3b8b4796...` 建立精确 `AUTHORIZED` delta；更新活动 probe contract，增加默认五 ID、环境变量存在、非法输入拒绝、五目标数量约束和 targetIds 输出断言；并将两个新 Blob 纳入 supplemental exact pins。没有放宽原有源码差异门禁。
 - 该修复仍只恢复只读探测器的目标集合配置，不启动 M161 工作流，不发送真实站点请求，不实现 parser，不修改任何引擎 `liveVerified` / host 状态。新 Run 必须证明 guard self-test、HEAD admission、全量 CJS、原始 M161 contract replay 和其他离线回归通过；I11 仍 PARTIAL，raw-27 18/9 和 128 条 source comparisons 保持原样。
+
+
+### I11 probe contract断言校准（不改变探测输出协议）
+
+- 对照精确现行 Python probe Blob `3b8b479614ee24127b0e20b44f1b6bf49bf6eca8` 后，校准活动 contract 的断言范围：现行实现固定每次五目标（`len(targets) != 5`），使用 `ids != EXPECTED` 验证集合一致；没有 `targetIds` 输出字段，也不使用 `len(EXPECTED)` 作为五目标约束。此前草拟的 `targetIds` / `len(targets) != len(EXPECTED)` 两条静态断言与现行报告 schema 不符，已移除，避免引入未经授权的输出协议变化。
+- 现行 contract 现检查默认第三批五 ID、环境变量覆盖存在、非法输入错误、重复 ID 拒绝、实际 ID 集合一致、目标数量固定为五，以及只读/不升级适配边界。更新 exact authorization 与 pin 到 contract 新 Blob；Python 源码 Blob 不变。
+- 此项只校准测试断言，不更改 M161 探测器代码、站点列表、workflow、parser 或接受状态。I11 仍 PARTIAL，待 Run 486103/后续新 HEAD 的原始回放与全量 CI 验证。
