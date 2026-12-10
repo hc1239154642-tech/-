@@ -133,13 +133,28 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
         pin_page.goto(url, wait_until="domcontentloaded")
         pin_page.set_content(PINTEREST_HTML, wait_until="load")
         assert pin_page.url == url, (pin_page.url, url)
-        rows = worker.evaluate("""async ({url, engineId, engineName}) => {
+        result = worker.evaluate("""async ({url, engineId, engineName}) => {
           const tabs = await chrome.tabs.query({});
           const tab = tabs.find(item => item.url === url);
           if (!tab) throw new Error("PINTEREST_FIXTURE_TAB_NOT_FOUND");
-          return await collectImagesFromTab(tab.id, {id: engineId, name: engineName}, {primeScroll: false});
+          const rule = globalThis.JingSouResolveResultRule?.(engineId) ||
+            globalThis.JingSouResultRules?.[engineId] || null;
+          const [probe] = await chrome.scripting.executeScript({
+            target: {tabId: tab.id},
+            func: selector => ({
+              href: location.href, hostname: location.hostname, pathname: location.pathname,
+              cardCount: selector ? document.querySelectorAll(selector).length : -1,
+              pinLinks: document.querySelectorAll("a[href*='/pin/']").length,
+              imageCount: document.images.length,
+              pinHrefs: [...document.querySelectorAll("a[href*='/pin/']")].map(a => a.href),
+              firstImage: document.images[0] ? {src: document.images[0].src, width: document.images[0].width, height: document.images[0].height} : null
+            }),
+            args: [rule?.itemSelector || ""]
+          });
+          const rows = await collectImagesFromTab(tab.id, {id: engineId, name: engineName}, {primeScroll: false});
+          return {rows, diagnostic: {tabUrl: tab.url, rule, page: probe?.result || null}};
         }""", {"url": url, "engineId": engine_id, "engineName": engine_name})
-        return pin_page, rows
+        return pin_page, result
 
     regions = [
         ("in.pinterest.com", "pinterest-lens", "/lens-search/"),
@@ -151,8 +166,9 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     ]
     for host, engine_id, path in regions:
         url = "https://" + host + path
-        pin_page, rows = collect_pinterest(url, engine_id)
-        assert len(rows) == 3, (host, rows)
+        pin_page, result = collect_pinterest(url, engine_id)
+        rows = result['rows']
+        assert len(rows) == 3, (host, result)
         assert all(row.get("engineId") == engine_id and row.get("sourceEngine") == "Pinterest Lens" for row in rows), (host, rows)
         assert all("/pin/" in row.get("sourcePage", "") for row in rows), (host, rows)
         assert any("/originals/" in row.get("originalUrl", "") or any("/originals/" in x for x in row.get("originalCandidateUrls", [])) for row in rows), (host, rows)
@@ -160,13 +176,15 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
         pin_page.close()
 
     keyword_url = "https://in.pinterest.com/search/pins/?q=blue%20chair"
-    keyword_page, keyword_rows = collect_pinterest(keyword_url, "pinterest", "Pinterest")
-    assert len(keyword_rows) == 3, keyword_rows
+    keyword_page, keyword_result = collect_pinterest(keyword_url, "pinterest", "Pinterest")
+    keyword_rows = keyword_result['rows']
+    assert len(keyword_rows) == 3, keyword_result
     assert all(row.get("engineId") == "pinterest" and row.get("sourceEngine") == "Pinterest" for row in keyword_rows), keyword_rows
     keyword_page.close()
 
-    home_page, home_rows = collect_pinterest("https://in.pinterest.com/", "pinterest-lens")
-    assert home_rows == [], home_rows
+    home_page, home_result = collect_pinterest("https://in.pinterest.com/", "pinterest-lens")
+    home_rows = home_result['rows']
+    assert home_rows == [], home_result
     home_page.close()
     print("PASS Pinterest Lens result parser: six regional hosts retain three valid Pin cards with engine/source provenance", flush=True)
     print("PASS Pinterest keyword parser: search/pins results retained under the keyword engine", flush=True)
