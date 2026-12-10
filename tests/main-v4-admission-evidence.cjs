@@ -101,8 +101,14 @@ A.equal(semanticLedger.semanticVerifiedOffline, semanticCounts.semanticVerifiedO
 A.equal(semanticLedger.partialEquivalence, semanticCounts.partialEquivalence);
 A.equal(semanticLedger.notYetAdjudicated, semanticCounts.notYetAdjudicated);
 A.equal(semanticLedger.remainingOpenOrCiPending, semanticCounts.partialEquivalence + semanticCounts.notYetAdjudicated);
-A.equal(semanticLedger.rawCurrent.pass, replayLatest.raw_current.pass);
-A.equal(semanticLedger.rawCurrent.nonzero, replayLatest.raw_current.nonzero);
+// Keep the immutable prior replay snapshot distinct from the latest raw replay receipt.
+A.equal(replayLatest.raw_current.pass, 1);
+A.equal(replayLatest.raw_current.nonzero, 26);
+const latestRawReplay = semanticLedger.latestReplay;
+A.ok(latestRawReplay && Number.isSafeInteger(latestRawReplay.run));
+A.equal(latestRawReplay.total, 27);
+A.equal(semanticLedger.rawCurrent.pass, latestRawReplay.raw_pass);
+A.equal(semanticLedger.rawCurrent.raw_nonzero, latestRawReplay.raw_nonzero);
 
 function strictReportCounts(currentCi, group) {
   if (!['cjs', 'python_dom'].includes(group) || !currentCi || typeof currentCi !== 'object' || Array.isArray(currentCi)) {

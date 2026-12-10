@@ -620,3 +620,10 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
   - 上述对应均为离线测试映射，不把历史 raw nonzero 自动核销为语义等价；I09 仍 PARTIAL，真实站点人工交接、站点接收、正式执行与恢复回执仍未取得。
 - **账本计数**：同步 `rawCurrent` 为 `27 total / 2 pass / 25 nonzero`，并写入两条 latest replay 的 test/log SHA 与恢复依赖；raw-27 语义状态仍 `18 SEMANTIC_VERIFIED_OFFLINE / 9 PARTIAL_EQUIVALENCE / 0 NOT_YET_ADJUDICATED`；既有 128 条 `source_comparisons` 未重跑、未复制、未改变。
 - **未完成实机验收**：Windows Chrome 实际安装/升级/回退、真实站点（含 M161 五站）、正式许可/分发审查、七界面人工视觉验收仍未运行。当前 TEST 工件不发布；I04 OPEN、I09 PARTIAL、I11 PARTIAL，I01–I12 不提升。
+
+
+### raw-27 最新计数与不可变历史快照分层
+
+- Run 486136 的最新 raw-27 结果为 `2 PASS / 25 NONZERO`；旧嵌套对象 `current_27_historical_baseline_replay.latest_current_tree_replay` 仍是 Run 484839 的不可变历史快照（`1/26`），不应被覆盖成最新结果。
+- 现已在 `raw27SemanticLedger.latestReplay` 单独保存 Run 486136 最新回执，并在 `tests/main-v4-admission-evidence.cjs` 中明确区分两者：历史快照仍验证 `1/26`；最新 `rawCurrent` 与 `latestReplay` 的 `2/25` 必须相等。更新该 gate test 的 exact Blob pin，避免将新结果写进旧快照造成证据混淆。
+- 128 条 source comparisons 与 raw-27 语义计数 `18/9/0` 不变；I11 仍 PARTIAL。下一 Run 需重新通过 Step 5、CJS Step 10–11 和最终 admission（预期仍因 I01–I12 实机证据未齐而 BLOCKED）。
