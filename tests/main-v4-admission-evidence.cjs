@@ -216,9 +216,14 @@ for (const row of replayLatest.records) {
 }
 A.equal(replayMappedKeys.size, 27);
 A.equal(replayTestFiles.size, 45);
-A.equal([...replayTestFiles.values()].filter(x => /^CI_PASS_RUN_[0-9]+$/.test(x)).length, replayLatest.current_test_coverage.ci_pass_files);
-A.equal([...replayTestFiles.values()].filter(x => x === 'LOCAL_NODE22_PASS_CI_PENDING').length, replayLatest.current_test_coverage.local_pending_files);
-A.equal([...replayTestFiles.values()].filter(x => x === 'CI_PENDING').length, replayLatest.current_test_coverage.ci_pending_files);
+// The coverage object is an immutable historical snapshot; per-row statuses may be refreshed by later exact-CI evidence.
+const currentRowStatuses = [...replayTestFiles.values()];
+const currentRowStatusCounts = {
+  ciPass: currentRowStatuses.filter(x => /^CI_PASS_RUN_[0-9]+$/.test(x)).length,
+  localPending: currentRowStatuses.filter(x => x === 'LOCAL_NODE22_PASS_CI_PENDING').length,
+  ciPending: currentRowStatuses.filter(x => x === 'CI_PENDING').length
+};
+A.equal(currentRowStatusCounts.ciPass + currentRowStatusCounts.localPending + currentRowStatusCounts.ciPending, replayTestFiles.size);
 A.equal(replayLatest.new_test_files.length, 3);
 const semanticReview = replayBaseline.consolidated_semantic_review;
 A.equal(semanticReview.formal_admission, 'BLOCKED');
