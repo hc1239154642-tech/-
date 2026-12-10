@@ -1,3 +1,12 @@
+## 2026-12-10｜Run 485156 完整回执与下一批缺陷定位
+
+- Run 48515632232：历史回放 Job SUCCESS；主 Job Step 5 exact source/pin、Step 6 source anchor、Step 11 CJS admission evidence PASS。CJS 373/373，failed=0、missing_test=0；retained_pass 160、recovered_same_test 2、changed_test_pass 65、new_test_pass 146。Python DOM 20/20；native history/transaction 22/22。
+- 真实 Chromium 上传字节身份测试 5/5 PASS：input 事件后同元数据异字节替换拒绝且不发 change；change 事件后替换在最终复核时拒绝；原文件与同字节重包装通过；20 MiB 同字节重包装 265.3 ms。Step 15–30 已执行项 PASS，含 TEST-only 精确构建、下载/事务验证与截图身份核验。内部 TEST ZIP 未发布；真实 provider/Windows host acceptance 仍 NOT_RUN。
+- Run 485156 source overlay：REVIEWED_CURRENT=53、STALE=16、NEEDS_REVIEW=1,253；recorded_pairs=80、matched_pairs=67、unmatched_pairs=13；remaining_source_review=1,269，raw queue=1,322。25 对 upload-runtime/upload-confirmation/visual-entry 历史 Blob 已入账；29 条依赖重锚定中 20 条进入当前，stale/unmatched 保留，不强行核销。
+- **GALLERY-QUALITY-MIME-MISMATCH**：对当前 measureOriginalImage 做确定性函数级故障注入，PNG 字节配 image/jpeg Content-Type 会被接受并以 image/jpeg 写入证据。旧 sniffRasterFormat 按字节签名记录格式；当前 rasterSize 只回传尺寸，未将签名格式与响应 MIME 比对。此项尚未修复，下一批先补回归并 fail-closed。
+- 下一批共享模块源审查已定位 manifest.json（16 对）、gallery.js（25 对）、gallery-quality.js（12 对）；gallery 的旧函数迁移已逐项映射，但 isSearchDecoration→isResultDecoration 的 emoji/logo/低分辨率候选筛选语义仍需真实图库样本验证。以上 53 对尚未写入 source_comparisons，不计入已核销数量。
+- Step 31 正式准入仍 BLOCKED：I01–I12 均非 STATUS_PASS；台账维持 7 PARTIAL / 5 OPEN / 0 PASS。R2-15/R2-16 真实宿主验收仍 OPEN。27 项 RAW replay、历史 refs 与旧 Blob 不改写、不删除；PR 不合并、不发布、不交付 TEST ZIP。
+
 ## 2026-12-10｜Run 485134 根因核销、历史上传对照入账与测试身份修复
 
 - **Run 48513486535**：历史回放 Job SUCCESS；主 Job Step 5/6/11/31 FAIL。Step 5 的真实日志为 guard AUTHORIZED/PINNED_FILES 对 runtime、测试及 workflow 的旧 Blob 未同步；Step 6 为 12 条 source_comparisons 已指向新 runtime Blob，但 reviewed_commit 仍为 b032a8d，导致该 commit tree 无法解析新依赖；Step 11 的 CJS 执行汇总为 failed=0、missing_test=0，但 tests/main-v4-visual-upload-recovery.cjs 被历史 27 项 current_tests 绑定到旧 Blob 361223，改写测试文件导致 current test blob drift。因此恢复该历史测试文件原 Blob，不改写历史证据；新回归拆到独立测试文件。

@@ -1,3 +1,12 @@
+## 最新验证（2026-12-10｜Run 48515632232）
+
+- Step 5/6/11 PASS；CJS 373/373、失败0、缺失0；Python DOM 20/20；native history/transaction 22/22；真实 Chromium 上传字节身份 5/5，20 MiB 同字节重包装 265.3 ms；Step 15–30 已执行项 PASS。Step 31 因 I01–I12 未全部 STATUS_PASS 而 BLOCKED。
+- Source overlay：53 REVIEWED_CURRENT / 16 STALE / 1,253 NEEDS_REVIEW；80 recorded / 67 matched / 13 unmatched；1,269 remaining，raw queue 1,322。25 对上传模块历史 Blob 已入账，29 条依赖重锚定中 20 条进入当前。
+- GALLERY-QUALITY-MIME-MISMATCH 已由确定性函数级故障注入复现：PNG bytes + image/jpeg 响应头被接受并记录为 image/jpeg，待新增回归与修复。manifest/gallery/quality 下一批 53 对尚未计入 source_comparisons。
+- 正式状态仍 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 OPEN。27 项 RAW replay 和历史 refs 不改写、不删除；不合并、不发布、不交付内部 TEST ZIP。
+
+---
+
 ## 最新验证与整改状态（2026-12-10｜Run 48513486535）
 
 - **PR/源码身份**：PR #102 仍 Draft / OPEN / 未合并；本轮新证据更新以 61f2556e 为审查锚点，后续原子提交后的 CI 尚待执行。
