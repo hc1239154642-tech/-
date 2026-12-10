@@ -58,6 +58,11 @@ RETIRED_PATHS = {
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tests/104-engine-keyword-result-probe.py': {
+        'before': ('100644', '43dc7fbd65668ce16fd8e9e4a418879fb681b0c4'),
+        'after': ('100644', '3b8b479614ee24127b0e20b44f1b6bf49bf6eca8'),
+        'tests': [{'path': 'tests/104-engine-keyword-result-probe-contract.cjs', 'blob': ('100644', 'd96eb84cacd2cf306d8fdb5209affcbb8294a451')}],
+    },
     'tests/m147-bookmark-site-search-selection.cjs': {
         'before': ('100644', 'a8b9745c88c5de4f11cb87e092d5ea270607a6e8'),
         'after': ('100644', '95d7cd21b047a991c2b8839e412d482e2904e8d9'),
@@ -1179,6 +1184,8 @@ PINNED_FILES = (
     ('tests/main-v4-historical-dispatch-equivalence.cjs', '979cb6b6faf2fe565bdf4bc6dc43d706f6cf1a7b'),
     ('tests/main-v4-historical-three-domain-fences.cjs', '2e6eef9dc8074a90aa153e0ab5b4ee65cd370cdb'),
     ('tools/replay_open_historical.py', 'e8db054c7b06cd688288681511940f51090e3703'),
+    ('tests/104-engine-keyword-result-probe.py', '3b8b479614ee24127b0e20b44f1b6bf49bf6eca8'),
+    ('tests/104-engine-keyword-result-probe-contract.cjs', 'd96eb84cacd2cf306d8fdb5209affcbb8294a451'),
     ('tests/main-v4-batch-product-dom.py', '13b712805b591c5e9171b3179a675994b61d1749'),
     ('tests/main-v4-original-mime-signature.cjs', '28a022dede784644a0f49a79ba83bb19faa74526'),
     ('tools/main-v4-admission-evidence.cjs', '19c9d6676535f93dd1b6dad7c7833be680eae1fc'),

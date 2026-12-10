@@ -590,3 +590,10 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - 当前已确认 PR #102 HEAD 为上述 commit，PR 仍 OPEN / Draft / 未合并。尚未取得绑定该新 HEAD 的 CI 回执；Run 486079 的主 Job 最终因 Step 31 admission FAIL，历史回放 Job SUCCESS，但其 I11 contract 仍为 `RAW_NONZERO`。不得把该 Run 追溯认定为新修复通过。
 - **后续验证门槛**：需对新 HEAD 重新运行历史原始回放，确认 helper 仍以精确 Blob 恢复、round-four contract 原始断言通过；同时验证默认第三批 ID 不变、第四批五 ID 环境变量覆盖、空/重复/非法输入拒绝。再核对原始日志与报告的 SHA、恢复依赖清单及回放结果。通过这些测试仍只证明测试契约/探测器配置能力，不代表五站真实站点探测、适配器、分页或语义核销完成。
 - I11 保持 `PARTIAL`；raw-27 的 `18/9` 语义计数、既有 128 条 source comparisons、I01–I12 状态均不变；不恢复 M161 活动 workflow，不合并、不发布、不交付。
+
+
+### I11 配置化 probe 修复的门禁闭合
+
+- PR HEAD `adca1d1c8b3603630e3a08703a8290f424bb7d70` 已恢复 M161 原始 probe 的配置化目标 ID：默认仍为第三批五个 ID；显式环境变量按逗号分隔解析，拒绝空值、重复项和非法 ID。该提交与原始 M161 Python Blob `817671e97ec0615ef196ccad20262ca50a9d02bb` 的核心目标覆盖一致，并增加更严格输入校验。
+- 随后 Step 5 发现该文件属于基线源树中的既有文件，不能只修改源文件而不更新集成 guard 的授权差异清单。已按基线 Blob `43dc7fbd...` → 新 Blob `3b8b4796...` 建立精确 `AUTHORIZED` delta；更新活动 probe contract，增加默认五 ID、环境变量存在、非法输入拒绝、五目标数量约束和 targetIds 输出断言；并将两个新 Blob 纳入 supplemental exact pins。没有放宽原有源码差异门禁。
+- 该修复仍只恢复只读探测器的目标集合配置，不启动 M161 工作流，不发送真实站点请求，不实现 parser，不修改任何引擎 `liveVerified` / host 状态。新 Run 必须证明 guard self-test、HEAD admission、全量 CJS、原始 M161 contract replay 和其他离线回归通过；I11 仍 PARTIAL，raw-27 18/9 和 128 条 source comparisons 保持原样。
