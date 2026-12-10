@@ -119,6 +119,7 @@ async function init() {
   $("#downloadFormat").value = downloadFormat || "original";
   $("#downloadFormat").addEventListener("change", (event) => chrome.storage.local.set({ downloadFormat: event.target.value }));
   $("#searchSelected").addEventListener("click", searchSelected);
+  $("#searchMaxUrl").addEventListener("click", searchImageMaxUrl);
   bindGalleryScope("localHdRules",(_,images)=>showLocalHdBatch(images));
   $("#budgetMode").addEventListener("change",event=>{budgetEnabled=event.target.checked;if(budgetEnabled){virtualEnabled=false;$("#virtualMode").checked=false;$("#masonryVirtualMode").checked=false;}budgetPage=0;selectionAnchorId=null;render();});
   $("#virtualMode").addEventListener("change",event=>{virtualEnabled=event.target.checked;if(virtualEnabled){budgetEnabled=false;$("#budgetMode").checked=false;$("#masonryVirtualMode").checked=false;}budgetPage=0;selectionAnchorId=null;virtualStamp="";render();});
@@ -2324,6 +2325,45 @@ async function copyImageLink(image,cardTaskId=state.taskId,cardCreatedAt=state.t
     return true;
   }catch(error){
     if(context.taskCurrent())$("#summary").textContent=error.message||"复制图片链接失败";
+    return false;
+  }
+}
+
+
+async function searchImageMaxUrl(){
+  const image=getChosenMaxUrlImage();
+  if(!image)return alert("请只选中一张结果图片，再使用“链接找大图”");
+  return searchImageMaxUrlFor(image);
+}
+async function searchImageMaxUrlFor(image,cardTaskId=state.taskId,cardCreatedAt=state.taskCreatedAt){
+  const context=captureCardAction(image,cardTaskId,cardCreatedAt);
+  try{
+    const fresh=await context.reread();
+    if(!context.taskCurrent())return false;
+    if(!fresh){$("#summary").textContent="图库图片已变化，未打开 Image Max URL";return false;}
+    const links=getMaxUrlCandidates(fresh);
+    const candidate=links.find(item=>isImageHttpUrl(item.url));
+    if(!candidate){
+      const sourcePage=getImageSourcePage(fresh);
+      if(sourcePage){
+        $("#summary").textContent="仅有本地预览数据，但保留了来源网页；正在打开来源页面寻找原图链接。";
+        if(!context.current())return false;
+        await chrome.tabs.create({url:sourcePage,active:true});
+        return true;
+      }
+      $("#summary").textContent="结果仅包含本地 data:/blob: 数据，且无原图 URL 或来源网页。地址未被采集，无法凭空恢复；请重新从来源网站抓取。";
+      return false;
+    }
+    try{await navigator.clipboard.writeText(candidate.url);}
+    catch(error){console.warn("MaxURL 可选复制链接失败，继续自动查询",error);}
+    if(!context.current())return false;
+    const url="https://qsniyg.github.io/maxurl/index.html#url="+encodeURIComponent(candidate.url);
+    await chrome.tabs.create({url,active:true});
+    if(!context.current())return false;
+    $("#summary").textContent="已复制"+(candidate.kind==="original"?"原图候选":"图片候选")+"链接并已发送到 Image Max URL 自动查询。共发现 "+links.length+" 个 HTTP(S) 图片链接。";
+    return true;
+  }catch(error){
+    if(context.taskCurrent())$("#summary").textContent=error.message||"打开 Image Max URL 失败";
     return false;
   }
 }
