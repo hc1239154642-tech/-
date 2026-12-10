@@ -580,3 +580,13 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - Run 486063 的历史回放已验证 exact helper 恢复逻辑进入临时 case，并在 report 中记录依赖路径与 Blob；I11 round-four 原始契约不再因 `MODULE_NOT_FOUND` 退出，而是继续执行并暴露下一层断言：现行 `104-engine-keyword-result-probe.py` 缺少 `JING_SOU_KEYWORD_PROBE_EXPECTED_IDS` 环境变量覆盖能力。原始测试仍为 `RAW_NONZERO`，语义状态不变。
 - 同一 Run 的 Step 5 严格源码门禁因 `tools/replay_open_historical.py` 已更新但 `tools/main_integration_guard.py` 的 supplemental exact-blob pin 仍指向旧 SHA `53d9a464...` 而失败。这是 pin 同步缺失，不是产品源码测试失败。已将该 pin 更新为新 replay helper Blob `e8db054c...`，保留完整 exact-byte 比对和其余 126 项 pin，不放宽门禁。
 - 后续 Run 必须重新验证 `main_integration_guard.py --self-test`、`main_integration_guard.py HEAD`、所有历史资产 Blob pins、全量 CJS/Chromium 和最终 admission；本次 Run 的 Step 5 不追溯改判。
+
+
+
+### I11 配置化目标 ID 契约修复候选（待新源码 CI 验证）
+
+- Run 486079 的原始回放报告已记录：round-four target helper 通过精确 Blob 校验恢复到隔离临时 case（path `tests/104-engine-keyword-result-probe-round4-targets.cjs`，Blob `3be45acf6634be13cc45013f205a1b5bdd48b699`）；原始 contract 仍 `RAW_NONZERO`，但失败点已从依赖缺失推进为现行 Python probe 不包含 `JING_SOU_KEYWORD_PROBE_EXPECTED_IDS`。
+- 已在 PR #102 分支提交最小源码修复：commit `adca1d1c8b3603630e3a08703a8290f424bb7d70`；`tests/104-engine-keyword-result-probe.py` 新 Blob `3b8b479614ee24127b0e20b44f1b6bf49bf6eca8`。默认第三批五个 ID 保持不变；设置该环境变量时按逗号分隔的 ID 集合覆盖，并拒绝空值、重复项及非法 ID。未修改旧测试、预期断言、runtime、站点适配状态或 M161 活动 CI 接线。
+- 当前已确认 PR #102 HEAD 为上述 commit，PR 仍 OPEN / Draft / 未合并。尚未取得绑定该新 HEAD 的 CI 回执；Run 486079 的主 Job 最终因 Step 31 admission FAIL，历史回放 Job SUCCESS，但其 I11 contract 仍为 `RAW_NONZERO`。不得把该 Run 追溯认定为新修复通过。
+- **后续验证门槛**：需对新 HEAD 重新运行历史原始回放，确认 helper 仍以精确 Blob 恢复、round-four contract 原始断言通过；同时验证默认第三批 ID 不变、第四批五 ID 环境变量覆盖、空/重复/非法输入拒绝。再核对原始日志与报告的 SHA、恢复依赖清单及回放结果。通过这些测试仍只证明测试契约/探测器配置能力，不代表五站真实站点探测、适配器、分页或语义核销完成。
+- I11 保持 `PARTIAL`；raw-27 的 `18/9` 语义计数、既有 128 条 source comparisons、I01–I12 状态均不变；不恢复 M161 活动 workflow，不合并、不发布、不交付。
