@@ -344,7 +344,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '105e1a16758627cad2a2c2c4927c617a38043502'),
         'test': 'tests/ad-chromium-page-extraction.py',
-        'test_blob': ('100644', '765847fdfd16f72878fa93949f112f62ae9df497'),
+        'test_blob': ('100644', '105e1a16758627cad2a2c2c4927c617a38043502'),
     },
     'tests/ad-chromium-original-search.py': {
         'before': ('100644', '213d5b7455d0cc8703c6f083070764cef311ff6d'),
@@ -926,7 +926,7 @@ AUTHORIZED = {
             {'path': 'tests/wf-upload-document-receipt.cjs', 'blob': ('100644', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf')},
             {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
             {'path': 'tests/page-image-extraction.cjs', 'blob': ('100644', 'd2c216ae652e690eab0bd238a1209dd37e696f60')},
-            {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', '765847fdfd16f72878fa93949f112f62ae9df497')},
+            {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', '105e1a16758627cad2a2c2c4927c617a38043502')},
         ],
     },
     'gallery.js': {
