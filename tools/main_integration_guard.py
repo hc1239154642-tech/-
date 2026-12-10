@@ -252,9 +252,9 @@ AUTHORIZED = {
     },
     'tests/m148-photo-evidence-sync.cjs': {
         'before': ('100644', '312f580441b4bf20f444a7aff8085ee0d6d14a6e'),
-        'after': ('100644', '6840c0c08f6ae8d109581962f38ce0dd85a694a6'),
+        'after': ('100644', 'e2d23861a0f0aaf9a19804bb6d5e86107e63349c'),
         'test': 'tests/m148-photo-evidence-sync.cjs',
-        'test_blob': ('100644', '6840c0c08f6ae8d109581962f38ce0dd85a694a6'),
+        'test_blob': ('100644', 'e2d23861a0f0aaf9a19804bb6d5e86107e63349c'),
     },
     'tests/m153-bookmark-history-admission.cjs': {
         'before': ('100644', '45e5ed6cf4d7c9e317c510cea2881508814a97c3'),

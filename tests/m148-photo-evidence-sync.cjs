@@ -19,7 +19,7 @@ function makeResponse({url='https://cdn.example.com/full.png',mime='image/png',c
 }
 function makeMeasureContext(options={}){
  const calls=[],permissions={allowed:options.allowed!==false,contains:async({origins})=>permissions.allowed&&origins.includes('https://cdn.example.com')};
- const ctx={JingSouGalleryQuality:Q,JingSouPixelsV3:{rasterSize:()=>[2400,1800]},JingSouHDRules:{validDimensions:()=>true},
+ const ctx={JingSouGalleryQuality:Q,JingSouPixelsV3:{rasterSize:()=>[2400,1800],rasterMime:()=> 'image/png'},JingSouHDRules:{validDimensions:()=>true},
   imageOrigin:url=>new URL(url).origin,chrome:{permissions},fetch:async(url,init)=>{calls.push({url,init});return (options.response||makeResponse)();},
   createImageBitmap:async()=>({width:options.bitmapWidth||2400,height:options.bitmapHeight||1800,close(){ctx.bitmapClosed=true;}}),
   Blob,AbortController,setTimeout,clearTimeout,crypto:webcrypto,Uint8Array,URL};
@@ -31,6 +31,7 @@ async function testActualByteAcquisition(){
  const expected=createHash('sha256').update(Buffer.from([1,2,3,4,5])).digest('hex');
  A.equal(result.width,2400);A.equal(result.height,1800);A.equal(result.byteEvidence.sha256,expected);A.equal(result.byteEvidence.byteLength,5);A.equal(result.byteEvidence.finalUrl,'https://cdn.example.com/full.png');A.equal(result.byteEvidence.method,'fetched-bytes-sha256-v1');
  A.equal(calls.length,1);A.equal(calls[0].init.credentials,'omit');A.equal(calls[0].init.referrerPolicy,'no-referrer');A.equal(calls[0].init.redirect,'follow');A.equal(calls[0].init.cache,'no-store');A.equal(ctx.bitmapClosed,true);pass('production byte acquisition hashes the exact fetched stream and verifies decoded dimensions');
+ const mismatchedMime=makeMeasureContext({response:()=>makeResponse({mime:'image/jpeg'})});await A.rejects(()=>mismatchedMime.ctx.measureOriginalImage('https://cdn.example.com/full.png'),/ORIGINAL_MIME_SIGNATURE_MISMATCH/);pass('PNG bytes paired with image/jpeg response MIME are rejected before byte evidence creation');
  const badMime=makeMeasureContext({response:()=>makeResponse({mime:'text/html'})});await A.rejects(()=>badMime.ctx.measureOriginalImage('https://cdn.example.com/full.png'),/NOT_RASTER_IMAGE/);pass('HTML masquerading as an original image is rejected');
  const denied=makeMeasureContext({allowed:false});await A.rejects(()=>denied.ctx.measureOriginalImage('https://cdn.example.com/full.png'),/REDIRECT_ORIGIN_PERMISSION_MISSING/);pass('final redirect origin without host permission is rejected');
  const badRedirect=makeMeasureContext({response:()=>makeResponse({url:'http://127.0.0.1/private.png'})});await A.rejects(()=>badRedirect.ctx.measureOriginalImage('https://cdn.example.com/full.png'),/UNSAFE_ORIGINAL_REDIRECT/);pass('unsafe final redirect cannot produce byte evidence');
