@@ -5371,77 +5371,315 @@ function googleResultEngine(rawUrl) {
   return null;
 }
 
-async function extractPageImages(targetTab = null) {
-  const tab = targetTab || await getActiveTab();
-  const google = googleResultEngine(tab.url);
-  const [{ result }] = google ? [{result: await collectImagesFromTab(tab.id, google, {primeScroll: false})}] : await chrome.scripting.executeScript({
-    target: { tabId: tab.id, allFrames: false },
-    func: () => {
-      // This branch has no engine rule in its injected scope.
-      if(/^(?:www\.)?tineye\.com$/i.test(location.hostname)){
-        const text=(document.body?.innerText||"").slice(0,4500);
-        if(/(?:captcha|verify you are human|human verification|security check|checking your browser|确认您是真人|人机验证|验证码)/i.test(text))
-          throw new Error("SITE_REQUIRES_VERIFICATION: TinEye 需要人工完成人机验证；插件不会尝试绕过");
-      }
-     const found = new Map();
-      const absoluteUrl = (value) => {
-        if (!value) return "";
-        try { return new URL(value, location.href).href; } catch { return ""; }
-      };
-      const pinDetail=location.protocol==='https:'&&!location.username&&!location.password&&!location.port&&/^(?:(?:in|www|uk|de|fr|jp)\.)?pinterest\.com$/.test(location.hostname)&&/^\/pin\/\d+\/?$/.test(location.pathname);
-      const pinAsset=value=>{try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash||u.hostname!=='i.pinimg.com')return '';const m=u.pathname.match(/^\/(?:vwebp\/)?(?:originals|\d{2,4}x\d{0,4})\/([a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{16,64})\.(?:jpe?g|png|gif|webp)$/i);return m?m[1]:'';}catch{return '';}};
-      const pinMeta=pinDetail?[...document.querySelectorAll('meta[property="og:image"],meta[property="og:image:secure_url"],meta[name="twitter:image"]')].slice(0,16).map(n=>absoluteUrl(n.content)).filter(pinAsset):[];
-      const responsiveEntries=raw=>{const text=String(raw||'').slice(0,36000),out=[];let pos=0;while(pos<text.length&&out.length<80){while(pos<text.length&&/[\s,]/.test(text[pos]))pos++;const start=pos;while(pos<text.length&&!/\s/.test(text[pos]))pos++;let url=text.slice(start,pos);if(!url)break;const trailing=/,+$/.test(url);url=url.replace(/,+$/,'');let descriptor='';if(!trailing){while(pos<text.length&&/\s/.test(text[pos]))pos++;const a=pos;while(pos<text.length&&text[pos]!==',')pos++;descriptor=text.slice(a,pos).trim();if(pos<text.length)pos++;}const m=/^(\d+(?:\.\d+)?)(w|x)$/.exec(descriptor);if(descriptor&&!m||!url||/^data:/i.test(url)||m&&(!Number.isFinite(+m[1])||+m[1]<=0))continue;out.push({url,score:m?+m[1]*(m[2]==='x'?1000:1):1});}return out;};
-      const upgradeKnownThumbnail = (value) => {
-        const absolute = absoluteUrl(value);
-        if (!absolute) return "";
-        try {
-          const parsed = new URL(absolute);
-          if (parsed.pathname === "/_next/image" && parsed.searchParams.get("url")) return absoluteUrl(decodeURIComponent(parsed.searchParams.get("url")));
-          if (parsed.hostname === "i.pinimg.com") parsed.pathname = parsed.pathname.replace(/^\/(?:75x75_RS|136x136|236x|474x|564x|736x)\//, "/originals/");
-          parsed.pathname = parsed.pathname.replace(/-\d+x\d+(?=\.(?:avif|webp|jpe?g|png|gif)$)/i, "");
-          return parsed.href;
-        } catch { return absolute; }
-      };
-      const add = (url, width = 0, height = 0, alt = "", originalUrl = "", originalSource = "页面地址", observed=[]) => {
-        try {
-          const absolute = new URL(url, location.href).href;
-          if (!(absolute.startsWith("http") || absolute.startsWith("data:image/"))) return;
-          const existing = found.get(absolute);
-          const original = pinDetail&&pinAsset(absolute)?(pinAsset(originalUrl)===pinAsset(absolute)?originalUrl:absolute):(upgradeKnownThumbnail(originalUrl || absolute) || absolute);
-          const pinEvidence=pinDetail&&pinAsset(absolute)?{...(pinMeta.some(x=>pinAsset(x)===pinAsset(absolute))?{sourcePage:location.origin+location.pathname}:{}),originalCandidateUrls:[...new Set([...(existing?.originalCandidateUrls||[]),...observed].filter(x=>x!==absolute&&pinAsset(x)===pinAsset(absolute)))].slice(0,8)}:{};
-          if (!existing || width * height > existing.width * existing.height) found.set(absolute, { url: absolute, originalUrl: existing?.originalCandidateUrls?.length&&original===absolute?existing.originalUrl:original, originalSource:existing?.originalCandidateUrls?.length&&original===absolute?existing.originalSource:originalSource, width, height, alt,...pinEvidence });
-          else if(pinEvidence.originalCandidateUrls?.length)found.set(absolute,{...existing,...pinEvidence});
-        } catch {}
-      };
-      document.querySelectorAll("img").forEach((img) => {
-        const candidates = [];
-        const push = (url, score, source) => { if (url) candidates.push({ url: absoluteUrl(url), score, source }); };
-        push(img.src, 10, "图片地址");
-        push(img.currentSrc, 20, "当前最佳图片");
-        ["data-src", "data-lazy-src", "data-original", "data-full", "data-full-src", "data-large-file", "data-zoom-image"].forEach((name, index) => push(img.getAttribute(name), 50 + index, name));
-        const sets=[img.getAttribute('srcset'),img.getAttribute('data-srcset')];
-        for(const node of [...(img.closest('picture')?.querySelectorAll('source[srcset],source[data-srcset]')||[])].slice(0,16))sets.push(node.getAttribute('srcset'),node.getAttribute('data-srcset'));
-        for(const set of sets)for(const item of responsiveEntries(set))push(item.url,item.score,'srcset 高清源');
-        const visible=absoluteUrl(img.currentSrc||img.src);
-        if(pinDetail&&pinAsset(visible))for(const url of pinMeta)if(pinAsset(url)===pinAsset(visible))push(url,200000,'Pin 公开图片元数据');
-        const link = img.closest("a[href]")?.href;
-        if (link && /\.(?:avif|webp|jpe?g|png|gif|bmp|tiff?)(?:$|[?#])/i.test(link)) push(link, 100000, "图片外层原图链接");
-        candidates.sort((a, b) => b.score - a.score);
-        const best = candidates.find((item) => item.url&&(!pinDetail||!pinAsset(visible)||pinAsset(item.url)===pinAsset(visible))) || { url: img.currentSrc || img.src, source: "图片地址" };
-        const preview = absoluteUrl(img.currentSrc || img.src || best.url);
-        add(preview || best.url, img.naturalWidth || img.width, img.naturalHeight || img.height, img.alt || "", best.url, best.source,candidates.map(x=>x.url));
-      });
-      document.querySelectorAll("body *").forEach((element) => {
-        const bg = getComputedStyle(element).backgroundImage;
-        for (const match of bg.matchAll(/url\(["']?(.+?)["']?\)/g)) add(match[1], element.clientWidth, element.clientHeight, "背景图片", match[1], "CSS 背景原图");
-      });
-      return [...found.values()];
+async function runPageImageExtraction(options = {}) {
+  const storage = options.storage;
+  const tabs = options.tabs;
+  const galleryUrl = options.galleryUrl;
+  const now = typeof options.now === "function" ? options.now : () => Date.now();
+  const makeId = typeof options.makeId === "function" ? options.makeId : () => crypto.randomUUID();
+  const attemptId = makeId();
+  const trace = {
+    attemptId, startedAt: now(), status: "RUNNING",
+    sourceTabId: null, galleryTabId: null, imageCount: null,
+    phases: [], failureCode: "", failurePhase: "", rollbackStatus: "NOT_REQUIRED"
+  };
+  let currentPhase = "initialize";
+  const canonical = value => JSON.stringify(value, (_key, item) =>
+    item && typeof item === "object" && !Array.isArray(item)
+      ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]]))
+      : item
+  );
+  const phase = name => {
+    currentPhase = name;
+    trace.phases.push({ name, status: "RUNNING", startedAt: now(), durationMs: null });
+  };
+  const phaseDone = (status, name = null) => {
+    const last = name
+      ? [...trace.phases].reverse().find(step => step.name === name && step.status === "RUNNING")
+      : trace.phases[trace.phases.length - 1];
+    if (last && last.status === "RUNNING") {
+      last.status = status;
+      last.durationMs = Math.max(0, now() - last.startedAt);
     }
-  });
-  await chrome.storage.local.set({ extractedImages: { pageTitle: tab.title || "网页图片", pageUrl: tab.url, images: result || [], createdAt: Date.now() } });
-  await chrome.tabs.create({ url: chrome.runtime.getURL("gallery.html") });
-  return { count: result?.length || 0 };
+  };
+  const errorFor = (code, name) => {
+    const messages = {
+      EXTRACT_SOURCE_TAB_INVALID: "当前页面无效或不支持网页图片提取",
+      EXTRACT_DOM_EXTRACTION_FAILED: "网页图片提取脚本执行失败",
+      EXTRACT_RESULT_INVALID: "网页图片提取结果格式无效",
+      EXTRACT_STORAGE_LOCK_FAILED: "图库数据正在被其他任务占用或存储锁不可用",
+      EXTRACT_STORAGE_SNAPSHOT_FAILED: "读取原有网页提取数据失败，未覆盖原数据",
+      EXTRACT_STORAGE_WRITE_FAILED: "保存网页提取结果失败",
+      EXTRACT_STORAGE_READBACK_FAILED: "网页提取结果写入后无法读取确认",
+      EXTRACT_STORAGE_READBACK_MISMATCH: "网页提取结果写入后校验不一致，已尝试恢复原数据",
+      EXTRACT_STORAGE_ROLLBACK_FAILED: "网页提取失败且原数据恢复未能确认，请检查提取图库",
+      EXTRACT_GALLERY_TAB_CREATE_FAILED: "提取数据已保存，但图库标签页创建失败",
+      EXTRACT_GALLERY_TAB_VERIFY_FAILED: "提取数据已保存，但图库标签页身份未能确认"
+    };
+    const error = new Error(messages[code] || "网页图片提取失败");
+    error.code = code;
+    error.phase = name || currentPhase;
+    return error;
+  };
+  const persistDiagnostic = async () => {
+    trace.finishedAt = now();
+    const item = {
+      attemptId: trace.attemptId,
+      startedAt: trace.startedAt,
+      finishedAt: trace.finishedAt,
+      status: trace.status,
+      sourceTabId: trace.sourceTabId,
+      galleryTabId: trace.galleryTabId,
+      imageCount: trace.imageCount,
+      phases: trace.phases.map(step => ({
+        name: step.name, status: step.status, durationMs: step.durationMs
+      })),
+      failureCode: trace.failureCode,
+      failurePhase: trace.failurePhase,
+      rollbackStatus: trace.rollbackStatus
+    };
+    try {
+      const current = await storage.get("pageImageExtractionDiagnostics");
+      const list = Array.isArray(current?.pageImageExtractionDiagnostics)
+        ? current.pageImageExtractionDiagnostics : [];
+      const next = [...list.filter(row => row?.attemptId !== attemptId), item].slice(-20);
+      await storage.set({ pageImageExtractionDiagnostics: next });
+      const verified = await storage.get("pageImageExtractionDiagnostics");
+      return Array.isArray(verified?.pageImageExtractionDiagnostics) &&
+        canonical(verified.pageImageExtractionDiagnostics) === canonical(next);
+    } catch {
+      return false;
+    }
+  };
+  const rollbackInLock = async (previousValue, hadPreviousValue, originalCode) => {
+    phase("storage_rollback");
+    try {
+      if (hadPreviousValue) await storage.set({ extractedImages: previousValue });
+      else await storage.remove("extractedImages");
+      const restored = await storage.get("extractedImages");
+      const exists = Object.prototype.hasOwnProperty.call(restored || {}, "extractedImages");
+      const valid = hadPreviousValue
+        ? exists && canonical(restored.extractedImages) === canonical(previousValue)
+        : !exists;
+      if (!valid) throw new Error("restore mismatch");
+      trace.rollbackStatus = "RESTORED";
+      phaseDone("PASS");
+    } catch {
+      trace.rollbackStatus = "FAILED";
+      phaseDone("FAIL");
+      const error = errorFor("EXTRACT_STORAGE_ROLLBACK_FAILED", "storage_rollback");
+      error.originalCode = originalCode || "";
+      throw error;
+    }
+  };
+
+  try {
+    phase("source_tab");
+    let tab;
+    try {
+      tab = options.targetTab || await options.getActiveTab();
+      const sourceUrl = new URL(String(tab?.url || ""));
+      if (!Number.isSafeInteger(tab?.id) || tab.id < 0 ||
+          !["http:", "https:"].includes(sourceUrl.protocol) ||
+          sourceUrl.username || sourceUrl.password) throw new Error("invalid source tab");
+      trace.sourceTabId = tab.id;
+      phaseDone("PASS");
+    } catch {
+      phaseDone("FAIL");
+      throw errorFor("EXTRACT_SOURCE_TAB_INVALID", "source_tab");
+    }
+
+    phase("dom_extraction");
+    let images;
+    try {
+      images = await options.collect(tab);
+    } catch {
+      phaseDone("FAIL");
+      throw errorFor("EXTRACT_DOM_EXTRACTION_FAILED", "dom_extraction");
+    }
+    if (!Array.isArray(images)) {
+      phaseDone("FAIL");
+      throw errorFor("EXTRACT_RESULT_INVALID", "dom_extraction");
+    }
+    trace.imageCount = images.length;
+    phaseDone("PASS");
+
+    const payload = {
+      extractionId: attemptId,
+      sourceTabId: tab.id,
+      pageTitle: String(tab.title || "网页图片").slice(0, 500),
+      pageUrl: tab.url,
+      images,
+      createdAt: trace.startedAt
+    };
+
+    phase("storage_lock");
+    try {
+      await options.withStorageLock(async () => {
+        phaseDone("PASS", "storage_lock");
+        let previousValue;
+        let hadPreviousValue = false;
+        phase("storage_snapshot");
+        try {
+          const snapshot = await storage.get("extractedImages");
+          hadPreviousValue = Object.prototype.hasOwnProperty.call(snapshot || {}, "extractedImages");
+          previousValue = snapshot?.extractedImages;
+          phaseDone("PASS");
+        } catch {
+          phaseDone("FAIL");
+          throw errorFor("EXTRACT_STORAGE_SNAPSHOT_FAILED", "storage_snapshot");
+        }
+
+        phase("storage_write");
+        try {
+          await storage.set({ extractedImages: payload });
+          phaseDone("PASS");
+        } catch {
+          phaseDone("FAIL");
+          await rollbackInLock(previousValue, hadPreviousValue, "EXTRACT_STORAGE_WRITE_FAILED");
+          throw errorFor("EXTRACT_STORAGE_WRITE_FAILED", "storage_write");
+        }
+
+        phase("storage_readback");
+        try {
+          const readback = await storage.get("extractedImages");
+          if (canonical(readback?.extractedImages) !== canonical(payload)) {
+            throw errorFor("EXTRACT_STORAGE_READBACK_MISMATCH", "storage_readback");
+          }
+          phaseDone("PASS");
+        } catch (caught) {
+          phaseDone("FAIL");
+          const error = caught?.code === "EXTRACT_STORAGE_READBACK_MISMATCH"
+            ? caught : errorFor("EXTRACT_STORAGE_READBACK_FAILED", "storage_readback");
+          await rollbackInLock(previousValue, hadPreviousValue, error.code);
+          throw error;
+        }
+      });
+    } catch (error) {
+      if (error?.code) throw error;
+      phaseDone("FAIL", "storage_lock");
+      throw errorFor("EXTRACT_STORAGE_LOCK_FAILED", "storage_lock");
+    }
+
+    phase("gallery_tab_create");
+    let created;
+    try {
+      created = await tabs.create({ url: galleryUrl });
+      if (!Number.isSafeInteger(created?.id) || created.id < 0) throw new Error("missing tab id");
+      trace.galleryTabId = created.id;
+      phaseDone("PASS");
+    } catch {
+      phaseDone("FAIL");
+      throw errorFor("EXTRACT_GALLERY_TAB_CREATE_FAILED", "gallery_tab_create");
+    }
+
+    phase("gallery_tab_verify");
+    try {
+      const observed = await tabs.get(created.id);
+      const observedUrl = observed?.url || observed?.pendingUrl || "";
+      if (observed?.id !== created.id || observedUrl !== galleryUrl) throw new Error("tab mismatch");
+      phaseDone("PASS");
+    } catch {
+      phaseDone("FAIL");
+      throw errorFor("EXTRACT_GALLERY_TAB_VERIFY_FAILED", "gallery_tab_verify");
+    }
+
+    trace.status = "SUCCEEDED";
+    const diagnosticPersisted = await persistDiagnostic();
+    return { count: images.length, extractionId: attemptId, galleryTabId: created.id, diagnosticPersisted };
+  } catch (caught) {
+    const error = caught?.code ? caught : errorFor("EXTRACT_DOM_EXTRACTION_FAILED", currentPhase);
+    trace.status = "FAILED";
+    trace.failureCode = error.code || "EXTRACT_UNKNOWN";
+    trace.failurePhase = error.phase || currentPhase;
+    error.diagnosticPersisted = await persistDiagnostic();
+    throw error;
+  }
+}
+
+let pageImageExtractionQueue = Promise.resolve();
+function extractPageImages(targetTab = null) {
+  const action = pageImageExtractionQueue.catch(() => {}).then(() => runPageImageExtraction({
+    targetTab,
+    getActiveTab,
+    collect: async tab => {
+          const google = googleResultEngine(tab.url);
+          const [{ result }] = google ? [{result: await collectImagesFromTab(tab.id, google, {primeScroll: false})}] : await chrome.scripting.executeScript({
+            target: { tabId: tab.id, allFrames: false },
+            func: () => {
+              // This branch has no engine rule in its injected scope.
+              if(/^(?:www\.)?tineye\.com$/i.test(location.hostname)){
+                const text=(document.body?.innerText||"").slice(0,4500);
+                if(/(?:captcha|verify you are human|human verification|security check|checking your browser|确认您是真人|人机验证|验证码)/i.test(text))
+                  throw new Error("SITE_REQUIRES_VERIFICATION: TinEye 需要人工完成人机验证；插件不会尝试绕过");
+              }
+             const found = new Map();
+              const absoluteUrl = (value) => {
+                if (!value) return "";
+                try { return new URL(value, location.href).href; } catch { return ""; }
+              };
+              const pinDetail=location.protocol==='https:'&&!location.username&&!location.password&&!location.port&&/^(?:(?:in|www|uk|de|fr|jp)\.)?pinterest\.com$/.test(location.hostname)&&/^\/pin\/\d+\/?$/.test(location.pathname);
+              const pinAsset=value=>{try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash||u.hostname!=='i.pinimg.com')return '';const m=u.pathname.match(/^\/(?:vwebp\/)?(?:originals|\d{2,4}x\d{0,4})\/([a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{16,64})\.(?:jpe?g|png|gif|webp)$/i);return m?m[1]:'';}catch{return '';}};
+              const pinMeta=pinDetail?[...document.querySelectorAll('meta[property="og:image"],meta[property="og:image:secure_url"],meta[name="twitter:image"]')].slice(0,16).map(n=>absoluteUrl(n.content)).filter(pinAsset):[];
+              const responsiveEntries=raw=>{const text=String(raw||'').slice(0,36000),out=[];let pos=0;while(pos<text.length&&out.length<80){while(pos<text.length&&/[\s,]/.test(text[pos]))pos++;const start=pos;while(pos<text.length&&!/\s/.test(text[pos]))pos++;let url=text.slice(start,pos);if(!url)break;const trailing=/,+$/.test(url);url=url.replace(/,+$/,'');let descriptor='';if(!trailing){while(pos<text.length&&/\s/.test(text[pos]))pos++;const a=pos;while(pos<text.length&&text[pos]!==',')pos++;descriptor=text.slice(a,pos).trim();if(pos<text.length)pos++;}const m=/^(\d+(?:\.\d+)?)(w|x)$/.exec(descriptor);if(descriptor&&!m||!url||/^data:/i.test(url)||m&&(!Number.isFinite(+m[1])||+m[1]<=0))continue;out.push({url,score:m?+m[1]*(m[2]==='x'?1000:1):1});}return out;};
+              const upgradeKnownThumbnail = (value) => {
+                const absolute = absoluteUrl(value);
+                if (!absolute) return "";
+                try {
+                  const parsed = new URL(absolute);
+                  if (parsed.pathname === "/_next/image" && parsed.searchParams.get("url")) return absoluteUrl(decodeURIComponent(parsed.searchParams.get("url")));
+                  if (parsed.hostname === "i.pinimg.com") parsed.pathname = parsed.pathname.replace(/^\/(?:75x75_RS|136x136|236x|474x|564x|736x)\//, "/originals/");
+                  parsed.pathname = parsed.pathname.replace(/-\d+x\d+(?=\.(?:avif|webp|jpe?g|png|gif)$)/i, "");
+                  return parsed.href;
+                } catch { return absolute; }
+              };
+              const add = (url, width = 0, height = 0, alt = "", originalUrl = "", originalSource = "页面地址", observed=[]) => {
+                try {
+                  const absolute = new URL(url, location.href).href;
+                  if (!(absolute.startsWith("http") || absolute.startsWith("data:image/"))) return;
+                  const existing = found.get(absolute);
+                  const original = pinDetail&&pinAsset(absolute)?(pinAsset(originalUrl)===pinAsset(absolute)?originalUrl:absolute):(upgradeKnownThumbnail(originalUrl || absolute) || absolute);
+                  const pinEvidence=pinDetail&&pinAsset(absolute)?{...(pinMeta.some(x=>pinAsset(x)===pinAsset(absolute))?{sourcePage:location.origin+location.pathname}:{}),originalCandidateUrls:[...new Set([...(existing?.originalCandidateUrls||[]),...observed].filter(x=>x!==absolute&&pinAsset(x)===pinAsset(absolute)))].slice(0,8)}:{};
+                  if (!existing || width * height > existing.width * existing.height) found.set(absolute, { url: absolute, originalUrl: existing?.originalCandidateUrls?.length&&original===absolute?existing.originalUrl:original, originalSource:existing?.originalCandidateUrls?.length&&original===absolute?existing.originalSource:originalSource, width, height, alt,...pinEvidence });
+                  else if(pinEvidence.originalCandidateUrls?.length)found.set(absolute,{...existing,...pinEvidence});
+                } catch {}
+              };
+              document.querySelectorAll("img").forEach((img) => {
+                const candidates = [];
+                const push = (url, score, source) => { if (url) candidates.push({ url: absoluteUrl(url), score, source }); };
+                push(img.src, 10, "图片地址");
+                push(img.currentSrc, 20, "当前最佳图片");
+                ["data-src", "data-lazy-src", "data-original", "data-full", "data-full-src", "data-large-file", "data-zoom-image"].forEach((name, index) => push(img.getAttribute(name), 50 + index, name));
+                const sets=[img.getAttribute('srcset'),img.getAttribute('data-srcset')];
+                for(const node of [...(img.closest('picture')?.querySelectorAll('source[srcset],source[data-srcset]')||[])].slice(0,16))sets.push(node.getAttribute('srcset'),node.getAttribute('data-srcset'));
+                for(const set of sets)for(const item of responsiveEntries(set))push(item.url,item.score,'srcset 高清源');
+                const visible=absoluteUrl(img.currentSrc||img.src);
+                if(pinDetail&&pinAsset(visible))for(const url of pinMeta)if(pinAsset(url)===pinAsset(visible))push(url,200000,'Pin 公开图片元数据');
+                const link = img.closest("a[href]")?.href;
+                if (link && /\.(?:avif|webp|jpe?g|png|gif|bmp|tiff?)(?:$|[?#])/i.test(link)) push(link, 100000, "图片外层原图链接");
+                candidates.sort((a, b) => b.score - a.score);
+                const best = candidates.find((item) => item.url&&(!pinDetail||!pinAsset(visible)||pinAsset(item.url)===pinAsset(visible))) || { url: img.currentSrc || img.src, source: "图片地址" };
+                const preview = absoluteUrl(img.currentSrc || img.src || best.url);
+                add(preview || best.url, img.naturalWidth || img.width, img.naturalHeight || img.height, img.alt || "", best.url, best.source,candidates.map(x=>x.url));
+              });
+              document.querySelectorAll("body *").forEach((element) => {
+                const bg = getComputedStyle(element).backgroundImage;
+                for (const match of bg.matchAll(/url\(["']?(.+?)["']?\)/g)) add(match[1], element.clientWidth, element.clientHeight, "背景图片", match[1], "CSS 背景原图");
+              });
+              return [...found.values()];
+            }
+          });
+      return result || [];
+    },
+    storage: chrome.storage.local,
+    tabs: chrome.tabs,
+    galleryUrl: chrome.runtime.getURL("gallery.html"),
+    withStorageLock: action => JingSouGalleryQuality.withGalleryStorage(navigator.locks, action),
+    now: () => Date.now(),
+    makeId: () => crypto.randomUUID()
+  }));
+  pageImageExtractionQueue = action.catch(() => {});
+  return action;
 }
 
 function imageVariants(image) {
