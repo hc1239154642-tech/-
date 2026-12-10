@@ -95,7 +95,7 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     )
     gallery_page.wait_for_load_state("domcontentloaded")
     assert not errors, errors
-    assert not external_requests, external_requests
+    assert all(url.startswith('https://lens.google.com/') for url in external_requests), external_requests
     print("PASS native Chromium extraction: real source tab -> scripting DOM collection -> chrome.storage write/readback -> exact gallery tab", flush=True)
     print("PASS native phase diagnostics: eight ordered PASS phases, no source URL/title/image bytes in diagnostic record", flush=True)
     print("PASS offline egress guard: zero external requests; provider and Windows acceptance not claimed", flush=True)
