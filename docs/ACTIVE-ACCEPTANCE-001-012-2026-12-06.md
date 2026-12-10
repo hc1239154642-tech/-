@@ -521,3 +521,15 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **共享依赖解释**：gallery-quality.js 旧版质量/原图核验函数均有当前实现对应，当前增加字节证据、可信资源身份、尺寸测量和取消/过期上下文约束；background.js 旧 Yandex 固定重试、可信上传、弱特征合并及下载等待分别迁移到 readiness/recovery、selected-image-preparer/upload-runtime、resource identity/quality、download ledger。源级自审不推断真实行为或宿主通过。
 - **门禁状态**：I03 保持 PARTIAL；R2-15 Pinterest、R2-16 Windows 文件选择器/真实站点验收保持 OPEN。该批次待 fast-forward 到 PR #102 后跑完整 CI；不发布、不交付、不清理历史 refs。
 
+
+
+## 2026-12-10｜Run 48592169830 完整回执与 I04 / I09 / I11 集中续核
+
+- **精确身份**：PR #102 仍 OPEN / Draft / 未合并；分支 `fix/v4-host-feedback-20261207`；PR HEAD `39cf4b9d5ab0a2edc9a47b5dbf7cb58b355d9b38`。Run `48592169830` 的实际 merge checkout 为 `ad82ae9f30c5ac5ce4913cf28f2b585f9c2738b6`，tree `39047514240fafb44cdae8a502bb3e27ec3d3cb9`。不得混淆 PR head 与 merge checkout。
+- **Run 完整结果**：历史未决回放 Job SUCCESS；主 Job 的源码/历史 pin、分支头枚举、全量 source evidence 工件保留、历史 Alpha4 回放、IMU fixture、CJS 执行及零失败/零缺失门禁、Yandex TR 合成回执、原生 Chromium 上传字节身份、17 项 Python DOM、B05/B06、双设置页统一引擎管理、学习器工具栏/标记、八阶段学习/试运行/正式执行、四面板导航、录制暂停/当前图库身份、popup/worker/gallery、网页提取事务、书签/历史持久化、原生历史事务、下载验证、精确 merge checkout TEST 构建、七界面截图身份检查均按各步骤回执 PASS。最终 Step 31 `tools/main-v4-admission-evidence.cjs` FAIL：I01–I12 全部仍为 `STATUS_NOT_PASS`。该失败是功能继承/真实宿主准入未闭合，不应误报成 CJS 或离线交互回归失败。
+- **TEST 构建身份**：201 runtime files，8,946,597 bytes，SHA-256 `09f5b432520e0405b08f8194e6c17f1be38dc6b479764cf7b4d9e5df7d063315`；ZIP CRC/逐项精确读回 PASS；来源 merge checkout `ad82ae9f30c5ac5ce4913cf28f2b585f9c2738b6`。仅 `TEST-ONLY`，`NOT_PUBLISHED`；host acceptance `NOT_RUN`、independent review `NOT_RUN`、public distribution license `BLOCKED`。证据工件 ID `16427777661`，artifact ZIP SHA-256 `48a798c565515f0022ddc06d9e0f4a3c6a999651dfa5dfd2c37452fdff9132bc`。
+- **I04 现行继承**：Run Step 18 双设置页统一引擎管理、Step 21 四面板导航/候选到资源流程、Step 22 录制暂停与当前图库身份检查 PASS。保留原 144/104/40 等管理范围及既有候选隔离契约；此轮仅证明离线 Chromium 流程，不证明真实安装配置中的分组/备份/恢复、实际视觉表现或宿主操作。I04 仍 `OPEN`，不得提升。
+- **I09 现行继承**：Run Step 19 学习器工具栏/标记回归、Step 20 八阶段学习/试运行/正式执行 Chromium 集成 PASS；Step 14 上传文件字节身份及同元数据异字节替换防护 PASS。正式执行自动化链已在离线 Chromium 通过，但真实站点人工交接、真实上传成功回执、断点恢复、真实结果采集及站点权限/执行证据仍未取得。I09 仍 `PARTIAL`，不得将学习记录、人工授权、上传交接和正式执行回执合并成单一通过条件。
+- **I11 历史语义差异**：复用现有两份语义决策账本及既有 128 条 `source_comparisons`，不重复运行旧 source comparison。既有精确账本显示 raw-27 语义状态为 `SEMANTIC_VERIFIED_OFFLINE=18`、`PARTIAL_EQUIVALENCE=9`、`NOT_YET_ADJUDICATED=0`；9 条部分等价仍需逐条核实其残余限制/CI/旧配置条件，不能因本 Run 的 unresolved historical replay Job SUCCESS 自动核销。M148–M151 决策账本 23 行、M03–M08 决策账本 8 行的 function-inheritance/offline 证据与 raw-27 的精确 path+Blob crosswalk 继续分层保留；同路径不同 Blob 不继承。Run 485921 未提供可把 9 条部分等价升级为语义完成的逐项新证据，I11 仍 `PARTIAL`。
+- **源比较复用约束**：既有 128 条 source comparison 的精确身份和历史 reviewed anchors 保持原样；本次 Run 不重跑、不复制、不把 CI 离线测试通过转换成 source semantic PASS。新增/失效比较仅在真实新增差异或 Blob/依赖锚点变化时按原 gate 追加。
+- **正式状态与后续门禁**：Run 485921 的七界面只完成 offline fixture 截图身份检查，视觉验收仍 `NOT_RUN`；Windows Chrome、真实站点、安装/升级/回退、许可与独立审查均未运行/未完成。继续 I04/I09 真实证据链和 I11 九条部分等价逐项收束；所有可离线执行项先继续，不因最终实机验收放在最后而停止。PR 不合并、不发布、不删除历史 refs。
