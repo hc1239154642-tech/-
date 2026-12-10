@@ -10119,32 +10119,13 @@
             "tested_tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
             "revalidation": {
               "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
               "artifact_id": 16357042108,
               "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
-              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
-              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
               "cjs_total": 369,
               "cjs_passed": 368,
-              "cjs_failed": 1,
-              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
-              "additional_tests": [
-                {
-                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
-                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
-                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
-                },
-                {
-                  "path": "tests/wf-shopify-upload-result-fence.cjs",
-                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
-                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
-                },
-                {
-                  "path": "tests/wf-upload-document-receipt.cjs",
-                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
-                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
-                }
-              ],
-              "host_acceptance": "NOT_RUN"
+              "cjs_failed": 1
             }
           },
           {
@@ -10235,32 +10216,13 @@
             "tested_tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
             "revalidation": {
               "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
               "artifact_id": 16357042108,
               "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
-              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
-              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
               "cjs_total": 369,
               "cjs_passed": 368,
-              "cjs_failed": 1,
-              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
-              "additional_tests": [
-                {
-                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
-                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
-                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
-                },
-                {
-                  "path": "tests/wf-shopify-upload-result-fence.cjs",
-                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
-                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
-                },
-                {
-                  "path": "tests/wf-upload-document-receipt.cjs",
-                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
-                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
-                }
-              ],
-              "host_acceptance": "NOT_RUN"
+              "cjs_failed": 1
             }
           },
           {
@@ -10422,32 +10384,13 @@
             "host_acceptance": "NOT_RUN",
             "revalidation": {
               "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
               "artifact_id": 16357042108,
               "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
-              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
-              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
               "cjs_total": 369,
               "cjs_passed": 368,
-              "cjs_failed": 1,
-              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
-              "additional_tests": [
-                {
-                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
-                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
-                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
-                },
-                {
-                  "path": "tests/wf-shopify-upload-result-fence.cjs",
-                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
-                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
-                },
-                {
-                  "path": "tests/wf-upload-document-receipt.cjs",
-                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
-                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
-                }
-              ],
-              "host_acceptance": "NOT_RUN"
+              "cjs_failed": 1
             }
           },
           {
@@ -10571,32 +10514,13 @@
             "host_acceptance": "NOT_RUN",
             "revalidation": {
               "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
               "artifact_id": 16357042108,
               "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
-              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
-              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
               "cjs_total": 369,
               "cjs_passed": 368,
-              "cjs_failed": 1,
-              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
-              "additional_tests": [
-                {
-                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
-                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
-                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
-                },
-                {
-                  "path": "tests/wf-shopify-upload-result-fence.cjs",
-                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
-                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
-                },
-                {
-                  "path": "tests/wf-upload-document-receipt.cjs",
-                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
-                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
-                }
-              ],
-              "host_acceptance": "NOT_RUN"
+              "cjs_failed": 1
             }
           },
           {
@@ -10686,32 +10610,13 @@
             "host_acceptance": "NOT_RUN",
             "revalidation": {
               "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
               "artifact_id": 16357042108,
               "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
-              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
-              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
               "cjs_total": 369,
               "cjs_passed": 368,
-              "cjs_failed": 1,
-              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
-              "additional_tests": [
-                {
-                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
-                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
-                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
-                },
-                {
-                  "path": "tests/wf-shopify-upload-result-fence.cjs",
-                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
-                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
-                },
-                {
-                  "path": "tests/wf-upload-document-receipt.cjs",
-                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
-                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
-                }
-              ],
-              "host_acceptance": "NOT_RUN"
+              "cjs_failed": 1
             }
           },
           {
@@ -10801,32 +10706,13 @@
             "host_acceptance": "NOT_RUN",
             "revalidation": {
               "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
               "artifact_id": 16357042108,
               "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
-              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
-              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
               "cjs_total": 369,
               "cjs_passed": 368,
-              "cjs_failed": 1,
-              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
-              "additional_tests": [
-                {
-                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
-                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
-                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
-                },
-                {
-                  "path": "tests/wf-shopify-upload-result-fence.cjs",
-                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
-                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
-                },
-                {
-                  "path": "tests/wf-upload-document-receipt.cjs",
-                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
-                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
-                }
-              ],
-              "host_acceptance": "NOT_RUN"
+              "cjs_failed": 1
             }
           },
           {
@@ -10933,32 +10819,13 @@
             "host_acceptance": "NOT_RUN",
             "revalidation": {
               "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
               "artifact_id": 16357042108,
               "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
-              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
-              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
               "cjs_total": 369,
               "cjs_passed": 368,
-              "cjs_failed": 1,
-              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
-              "additional_tests": [
-                {
-                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
-                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
-                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
-                },
-                {
-                  "path": "tests/wf-shopify-upload-result-fence.cjs",
-                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
-                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
-                },
-                {
-                  "path": "tests/wf-upload-document-receipt.cjs",
-                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
-                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
-                }
-              ],
-              "host_acceptance": "NOT_RUN"
+              "cjs_failed": 1
             }
           },
           {
@@ -11131,32 +10998,13 @@
             "host_acceptance": "NOT_RUN",
             "revalidation": {
               "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
               "artifact_id": 16357042108,
               "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
-              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
-              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
               "cjs_total": 369,
               "cjs_passed": 368,
-              "cjs_failed": 1,
-              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
-              "additional_tests": [
-                {
-                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
-                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
-                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
-                },
-                {
-                  "path": "tests/wf-shopify-upload-result-fence.cjs",
-                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
-                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
-                },
-                {
-                  "path": "tests/wf-upload-document-receipt.cjs",
-                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
-                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
-                }
-              ],
-              "host_acceptance": "NOT_RUN"
+              "cjs_failed": 1
             }
           },
           {
@@ -11258,32 +11106,13 @@
             "host_acceptance": "NOT_RUN",
             "revalidation": {
               "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
               "artifact_id": 16357042108,
               "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
-              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
-              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
               "cjs_total": 369,
               "cjs_passed": 368,
-              "cjs_failed": 1,
-              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
-              "additional_tests": [
-                {
-                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
-                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
-                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
-                },
-                {
-                  "path": "tests/wf-shopify-upload-result-fence.cjs",
-                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
-                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
-                },
-                {
-                  "path": "tests/wf-upload-document-receipt.cjs",
-                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
-                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
-                }
-              ],
-              "host_acceptance": "NOT_RUN"
+              "cjs_failed": 1
             }
           },
           {
@@ -11401,32 +11230,13 @@
             "host_acceptance": "NOT_RUN",
             "revalidation": {
               "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
               "artifact_id": 16357042108,
               "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
-              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
-              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
               "cjs_total": 369,
               "cjs_passed": 368,
-              "cjs_failed": 1,
-              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
-              "additional_tests": [
-                {
-                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
-                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
-                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
-                },
-                {
-                  "path": "tests/wf-shopify-upload-result-fence.cjs",
-                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
-                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
-                },
-                {
-                  "path": "tests/wf-upload-document-receipt.cjs",
-                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
-                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
-                }
-              ],
-              "host_acceptance": "NOT_RUN"
+              "cjs_failed": 1
             }
           },
           {
@@ -11501,32 +11311,13 @@
             "host_acceptance": "NOT_RUN",
             "revalidation": {
               "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
               "artifact_id": 16357042108,
               "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
-              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
-              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
               "cjs_total": 369,
               "cjs_passed": 368,
-              "cjs_failed": 1,
-              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
-              "additional_tests": [
-                {
-                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
-                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
-                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
-                },
-                {
-                  "path": "tests/wf-shopify-upload-result-fence.cjs",
-                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
-                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
-                },
-                {
-                  "path": "tests/wf-upload-document-receipt.cjs",
-                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
-                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
-                }
-              ],
-              "host_acceptance": "NOT_RUN"
+              "cjs_failed": 1
             }
           },
           {
@@ -11629,32 +11420,13 @@
             "host_acceptance": "NOT_RUN",
             "revalidation": {
               "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
               "artifact_id": 16357042108,
               "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
-              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
-              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
               "cjs_total": 369,
               "cjs_passed": 368,
-              "cjs_failed": 1,
-              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
-              "additional_tests": [
-                {
-                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
-                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
-                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
-                },
-                {
-                  "path": "tests/wf-shopify-upload-result-fence.cjs",
-                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
-                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
-                },
-                {
-                  "path": "tests/wf-upload-document-receipt.cjs",
-                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
-                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
-                }
-              ],
-              "host_acceptance": "NOT_RUN"
+              "cjs_failed": 1
             }
           },
           {
@@ -11712,6 +11484,16 @@
             ],
             "host_acceptance": "NOT_RUN",
             "revalidation": {
+              "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1
+            },
+            "latest_revalidation": {
               "run": 48476191254,
               "pr_head": "ea6d42cae813e38fbb86cfe7da03821d29c5f505",
               "merge_sha": "33893857d93144769ebbccca30a1e85406547df5",
@@ -11778,6 +11560,16 @@
             "dependencies": [],
             "host_acceptance": "NOT_RUN",
             "revalidation": {
+              "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1
+            },
+            "latest_revalidation": {
               "run": 48476191254,
               "pr_head": "ea6d42cae813e38fbb86cfe7da03821d29c5f505",
               "merge_sha": "33893857d93144769ebbccca30a1e85406547df5",
@@ -11849,6 +11641,16 @@
             ],
             "host_acceptance": "NOT_RUN",
             "revalidation": {
+              "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1
+            },
+            "latest_revalidation": {
               "run": 48476191254,
               "pr_head": "ea6d42cae813e38fbb86cfe7da03821d29c5f505",
               "merge_sha": "33893857d93144769ebbccca30a1e85406547df5",
@@ -11915,6 +11717,16 @@
             "dependencies": [],
             "host_acceptance": "NOT_RUN",
             "revalidation": {
+              "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1
+            },
+            "latest_revalidation": {
               "run": 48476191254,
               "pr_head": "ea6d42cae813e38fbb86cfe7da03821d29c5f505",
               "merge_sha": "33893857d93144769ebbccca30a1e85406547df5",
@@ -11968,6 +11780,16 @@
             "dependencies": [],
             "host_acceptance": "NOT_RUN",
             "revalidation": {
+              "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1
+            },
+            "latest_revalidation": {
               "run": 48476191254,
               "pr_head": "ea6d42cae813e38fbb86cfe7da03821d29c5f505",
               "merge_sha": "33893857d93144769ebbccca30a1e85406547df5",
@@ -12031,6 +11853,16 @@
             ],
             "host_acceptance": "NOT_RUN",
             "revalidation": {
+              "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1
+            },
+            "latest_revalidation": {
               "run": 48476191254,
               "pr_head": "ea6d42cae813e38fbb86cfe7da03821d29c5f505",
               "merge_sha": "33893857d93144769ebbccca30a1e85406547df5",
@@ -12094,6 +11926,16 @@
             ],
             "host_acceptance": "NOT_RUN",
             "revalidation": {
+              "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1
+            },
+            "latest_revalidation": {
               "run": 48476191254,
               "pr_head": "ea6d42cae813e38fbb86cfe7da03821d29c5f505",
               "merge_sha": "33893857d93144769ebbccca30a1e85406547df5",
@@ -12160,6 +12002,16 @@
             "dependencies": [],
             "host_acceptance": "NOT_RUN",
             "revalidation": {
+              "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1
+            },
+            "latest_revalidation": {
               "run": 48476191254,
               "pr_head": "ea6d42cae813e38fbb86cfe7da03821d29c5f505",
               "merge_sha": "33893857d93144769ebbccca30a1e85406547df5",
@@ -12226,6 +12078,16 @@
             "dependencies": [],
             "host_acceptance": "NOT_RUN",
             "revalidation": {
+              "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1
+            },
+            "latest_revalidation": {
               "run": 48476191254,
               "pr_head": "ea6d42cae813e38fbb86cfe7da03821d29c5f505",
               "merge_sha": "33893857d93144769ebbccca30a1e85406547df5",
@@ -12291,6 +12153,16 @@
             ],
             "host_acceptance": "NOT_RUN",
             "revalidation": {
+              "run": 48451825723,
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1
+            },
+            "latest_revalidation": {
               "run": 48476191254,
               "pr_head": "ea6d42cae813e38fbb86cfe7da03821d29c5f505",
               "merge_sha": "33893857d93144769ebbccca30a1e85406547df5",
