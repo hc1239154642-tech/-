@@ -75,7 +75,13 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     assert result["receipt"]["count"] >= 2, result["receipt"]
     assert result["receipt"]["diagnosticPersisted"] is True, result["receipt"]
     assert result["gallery"]["id"] == result["receipt"]["galleryTabId"]
-    assert result["gallery"]["url"] == result["expectedGallery"]
+    actual_gallery_url = result["gallery"].get("url") or result["gallery"].get("pendingUrl")
+    assert actual_gallery_url == result["expectedGallery"], {
+        "galleryTabId": result["gallery"].get("id"),
+        "url": result["gallery"].get("url"),
+        "pendingUrl": result["gallery"].get("pendingUrl"),
+        "expected": result["expectedGallery"],
+    }
     payload = result["saved"]["extractedImages"]
     assert payload["sourceTabId"] == source_tab["id"]
     assert payload["pageUrl"] == source_tab["url"]

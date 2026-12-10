@@ -342,9 +342,9 @@ AUTHORIZED = {
     },
     'tests/ad-chromium-page-extraction.py': {
         'before': None,
-        'after': ('100644', '705628c945b750020a77437459be97aa741f5f13'),
+        'after': ('100644', 'ea6cd803b105d78b3ac7c5ed0c48dbe5eba6088b'),
         'test': 'tests/ad-chromium-page-extraction.py',
-        'test_blob': ('100644', '705628c945b750020a77437459be97aa741f5f13'),
+        'test_blob': ('100644', 'ea6cd803b105d78b3ac7c5ed0c48dbe5eba6088b'),
     },
     'tests/ad-chromium-original-search.py': {
         'before': ('100644', '213d5b7455d0cc8703c6f083070764cef311ff6d'),
