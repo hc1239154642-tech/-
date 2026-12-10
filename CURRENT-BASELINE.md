@@ -1,22 +1,19 @@
 # JingSou 当前基线｜V4.0.0.28 TEST
 
-## 最新已验证状态（2026-12-10｜Run 48498485400）
+## 最新已验证状态（2026-12-10｜Run 48499398062）
 
-- PR #102 分支 fix/v4-host-feedback-20261207，Draft / OPEN / 未合并。PR HEAD：a51baa99d2faadd7b4d2d94721a910a926f3e1b1；本轮测试 merge checkout：8d373f12505a1b994caf9cb35e7cf65c52b57423，tree：5f34174534c8efee81e6015427047cb15fe4c393。
-- 最新完整 CI [Run 48498485400](https://github.com/hc1239154642-tech/-/actions/runs/48498485400)：历史回放 Job SUCCESS；Step 5 源码/历史归档 pins PASS；Step 6–9 分支审计/源码证据导出/历史Alpha4回放/IMU fixture PASS；Step 10/11 CJS差异回归与零失败/零缺失门禁 PASS（192/227基线，本轮372/372）；Step 12 Yandex TR合成97卡身份验证15/15；Step 14 Python DOM 20/20；Step 15–28设置页、Resource Hub、学习/试运行、四面板导航、录制、离线Chromium、原生Chromium提取、书签/历史事务、下载验证、TEST构建和七界面截图身份检查均PASS。Step 29 PASS（仅保留TEST报告/构建，不发布）；Step 30正式功能准入FAIL。
-- 历史27项原始回放仍为 **1 RAW_PASS / 26 RAW_NONZERO**，未改写任何原始结果。历史回放工件ID 16378971365，ZIP SHA-256 ff29066184dcea24a2912405793cbe9570f2b91d7b2c3cffe440f23e8dc3b498。历史源码证据工件ID 16379111323，ZIP SHA-256 2384befab978ea17abd8d5fce0e4c6fbeff6ea3c20fe04a57318a6204d5aff89。
-- **R2-16网页提取事务**：Step 23再次通过。真实Chromium扩展service worker从源tab执行scripting DOM采集，经chrome.storage写入/读回后核验精确gallery tab；八个阶段诊断有序PASS且不包含源URL/标题/图片字节。仅本地fixture流量，无真实provider或Windows文件选择器验收。HOST-R2-16仍OPEN。
-- **R2-15 Pinterest**：未执行真实Pinterest站点上传/挑战/图库持久化/刷新与首次重试groupRef用户主机验收。HOST-R2-15仍OPEN。
-- **CJS/浏览器回归**：CJS 372/372、失败0、缺失0；Python DOM 20/20；Yandex TR合成验证15/15；Step 19–26浏览器/原生Chromium集成全部通过。所有PASS均按对应fixture/模拟边界解释，不提升I01–I12状态。
-- **TEST-only构建**：JingSou-consolidated-local-test.zip，来源merge checkout 8d373f12505a1b994caf9cb35e7cf65c52b57423，tree 5f34174534c8efee81e6015427047cb15fe4c393，201 runtime files，8,943,388 bytes，SHA-256 d2a61372d6f8f8f54957dfe5c75bf9e71ba672b21650d9c8b4807ab4102cd7e9，CRC/逐文件读回PASS，NOT_PUBLISHED。主证据工件ID 16379551326，ZIP SHA-256 1be6b132e3de77fe3507bf0f890e1cbc5d65d76837051a97861da1639eec9b81。不是正式安装包或宿主验收包。
-- **正式准入仍阻断**：Step 30逐项报告I01–I12全部STATUS_NOT_PASS。I01/I02/I03/I05/I08/I09/I11为PARTIAL；I04/I06/I07/I10/I12为OPEN，即7 PARTIAL / 5 OPEN / 0 PASS。不得因离线自动化测试、历史语义核销或TEST包构建提升状态。
-- **源审查与宿主门禁**：Run 484984的审计快照为0 REVIEWED_CURRENT / 34 STALE / 1,284 NEEDS_REVIEW（1,318）。本次同步另将4条源比较记录重新锚定到当前树（I03 selected-image-preparer两条、I06 read-recovery两条），尚待下一轮CI验证source overlay，不能提前计入Run 484984结果。Windows/真实站点host acceptance NOT_RUN；七界面仅离线fixture截图身份检查，visual acceptance NOT_RUN；independent review NOT_RUN；public distribution license review BLOCKED；cleanup/删除BLOCKED，历史refs全部保留。
-- 本轮无正式发布、无PR合并、无历史分支/文件删除。最新动态证据见活动验收台账与功能继承Gate。
+- **源码身份**：PR #102 分支 fix/v4-host-feedback-20261207，本轮 PR HEAD 5aa3047002c47ded4ddf412dc4d997960adafc82；Run 48499398062 实际测试 merge checkout 3e778261505af2c603c3f0ee31dfeb2d924abc10，Tree bdcb4842e5bf222ab346ae6a29cdfce1e843cacb。当前仍按 TEST-ONLY 候选管理。
+- **CI 完整结果**：历史回放 Job SUCCESS；Step 5–9 源码/历史归档 pins、分支审计与历史夹具 PASS；Step 10 CJS 差异回归 372/372（基线 192/227），Step 11 零失败/零缺失门禁 PASS；Step 12 Yandex TR 合成身份验证 15/15；Step 14 Python DOM 20/20；Step 15–28（B05、B06、设置页、学习器、导航、录制、离线 Chromium、网页提取、书签/历史事务、IndexedDB、构建和截图身份）全部 PASS；Step 29 TEST 报告/构建保留 PASS、未发布；Step 30 正式准入 FAIL。两个 Job：主 Job FAILURE（仅最终准入 Step 30 失败），历史回放 Job SUCCESS。
+- **27 项原始历史回放**：RAW_PASS=1、RAW_NONZERO=26，原始分类未修改。历史回放工件 ID 16380746000，ZIP SHA-256 a709586f78d2704e21c69b394dc89d70bdbcc75bb59a4def4b6dddbabcbf2dc9；逐项 report.json SHA-256 8497515396e4fc13f87a2d752525646ff9ef2dded1376531d285455734685f00。
+- **源比较审查正式回执**：source_review_summary 为 REVIEWED_CURRENT=4、STALE=30、NEEDS_REVIEW=1,284，剩余源级审查 1,314；记录对 45、匹配 34、未匹配 11。四条重新锚定记录已由本轮 overlay 正式确认：I03 selected-image-preparer.js 的两个历史 Blob 38f349c9 / fb28c454 → 当前 Blob 2aace2c1；I06 adapters/read-recovery.js 的两个历史 Blob 77801128 / 9da6dbdd → 当前 Blob 17beac1d。四条仅记 SOURCE_DIFF_SELF_REVIEW / REVIEWED_CURRENT；行为语义仍 NOT_INFERRED，真实宿主仍 NOT_RUN，不得提升 I01–I12。
+- **共享依赖优先队列**：本轮 1,318 path/blob pairs 原始队列仍完整保留；当前待审计中 background.js 32 对、gallery.js 25 对、gallery-quality.js 12 对、engines.js 7 对，均为 NEEDS_REVIEW。这些是源码差异对数量，不是缺陷数量。后续按共享调用链、存储锁、身份和调用方依赖归并，不按历史分支重复开发。
+- **TEST-only 构建**：JingSou-consolidated-local-test.zip，201 个运行文件，8,943,385 bytes，来源精确 merge checkout 3e778261505af2c603c3f0ee31dfeb2d924abc10 / Tree bdcb4842e5bf222ab346ae6a29cdfce1e843cacb；ZIP CRC/逐项读取 PASS，SHA-256 b2a994f54f6bfe1a6fc66396b6a5128a3e15c28b3d007cd5903fa4d8fe3793ac，NOT_PUBLISHED。BUILD-IDENTITY 明确 host acceptance NOT_RUN、independent review NOT_RUN、public distribution license BLOCKED。主证据工件 ID 16380226515，artifact ZIP SHA-256 293b600cb96e6922765131c98e61096817bb262cdab24fd7f8295238570e0e60。
+- **正式准入仍阻断**：I01/I02/I03/I05/I08/I09/I11 为 PARTIAL；I04/I06/I07/I10/I12 为 OPEN，即 7 PARTIAL / 5 OPEN / 0 PASS。Step 30 未通过不归类为 CJS 回归失败；不得将离线测试、源码审查通过或 TEST 构建提升为功能准入 PASS。
+- **独立验收与处置**：真实 Windows/站点 host acceptance NOT_RUN；R2-15 Pinterest 与 R2-16 Windows 文件选择器/真实站点验收仍 OPEN；七界面截图仅完成离线 fixture 身份检查，visual acceptance NOT_RUN；independent review NOT_RUN；public distribution license review BLOCKED；cleanup/删除 BLOCKED。未合并 PR、未发布、不删除任何历史 refs、分支或证据。
 
 ## 验收口径
 
-1. 原始27项RAW replay、旧Blob→当前行为语义映射、离线回归、真实宿主验收分别记账，不互相替代。
-2. I01–I12仅按原定关闭条件与证据更新；CJS/DOM/Chromium/历史回放通过不得自动升级为PASS。
-3. R2-15/R2-16在真实Pinterest/Windows宿主收据完成前保持OPEN。
-4. 不删除历史分支、提交、文件或资料，直到路径/Blob逐项核销与用户授权完成。
-
+1. 原始 27 项 RAW replay、旧 Blob→当前行为语义映射、源码比较、离线回归、真实宿主验收分别记账，不互相替代。
+2. I01–I12 仅按原定关闭条件与证据更新；CJS/DOM/Chromium/历史回放通过不得自动升级为 PASS。
+3. R2-15/R2-16 在真实 Pinterest/Windows 宿主收据完成前保持 OPEN。
+4. 不删除历史分支、提交、文件或资料，直到路径/Blob 逐项核销、依赖回归、恢复验证与用户授权完成。

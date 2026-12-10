@@ -1,3 +1,13 @@
+## 2026-12-10｜Run 48499398062 完整 CI 与四条源比较 overlay 回执
+
+- **精确源码身份**：PR #102 分支 fix/v4-host-feedback-20261207，PR HEAD 5aa3047002c47ded4ddf412dc4d997960adafc82；CI 测试 merge checkout 3e778261505af2c603c3f0ee31dfeb2d924abc10 / Tree bdcb4842e5bf222ab346ae6a29cdfce1e843cacb。
+- **CI 结果**：历史回放 Job SUCCESS；Step 5–9 PASS；CJS Step 10 为 372/372（基线 192/227），Step 11 零失败/零缺失 PASS；Step 12 Yandex TR 合成验证 15/15；Step 14 Python DOM 20/20；Step 15–28 全部 PASS；Step 29 TEST 报告与构建保留 PASS、未发布；Step 30 正式准入 FAIL。主 Job 失败原因属于最终准入门禁，不是 CJS/DOM 回归失败。
+- **27 项原始历史回放**：RAW_PASS=1、RAW_NONZERO=26，逐项原始结果不修改。回放工件 ID 16380746000，ZIP SHA-256 a709586f78d2704e21c69b394dc89d70bdbcc75bb59a4def4b6dddbabcbf2dc9；report.json SHA-256 8497515396e4fc13f87a2d752525646ff9ef2dded1376531d285455734685f00。
+- **source_review_summary 正式确认**：REVIEWED_CURRENT=4 / STALE=30 / NEEDS_REVIEW=1,284，remaining_source_review=1,314；45 条已记录比较、34 条匹配、11 条未匹配。四条 REVIEWED_CURRENT 为 I03 selected-image-preparer.js（历史 Blob 38f349c9、fb28c454 → 当前 2aace2c1）及 I06 adapters/read-recovery.js（历史 Blob 77801128、9da6dbdd → 当前 17beac1d）。这是源级自审证据，不是行为语义、宿主或功能准入 PASS。
+- **共享依赖待审计量**：当前队列 background.js 32 对、gallery.js 25 对、gallery-quality.js 12 对、engines.js 7 对，均 NEEDS_REVIEW；这些是 path/blob pairs，不是功能缺陷数。1,318 原始队列保留，四条只从待审状态转为 REVIEWED_CURRENT，不删除历史差异。
+- **TEST-only 构建**：201 runtime files，8,943,385 bytes，来源 merge checkout 3e778261505af2c603c3f0ee31dfeb2d924abc10 / Tree bdcb4842e5bf222ab346ae6a29cdfce1e843cacb；ZIP CRC 与逐项读取 PASS；SHA-256 b2a994f54f6bfe1a6fc66396b6a5128a3e15c28b3d007cd5903fa4d8fe3793ac，NOT_PUBLISHED。工件 ID 16380226515，ZIP SHA-256 293b600cb96e6922765131c98e61096817bb262cdab24fd7f8295238570e0e60。
+- **准入状态不变**：I01/I02/I03/I05/I08/I09/I11 = PARTIAL；I04/I06/I07/I10/I12 = OPEN，即 7 PARTIAL / 5 OPEN / 0 PASS。真实 Windows/站点验收 NOT_RUN；R2-15/R2-16 保持 OPEN；七界面 visual acceptance NOT_RUN；independent review NOT_RUN；public distribution license BLOCKED；cleanup/删除 BLOCKED。未合并、未发布、未删除历史 refs。
+
 ## 2026-12-10｜Run 48498485400 最新完整CI回执与源比较集中复核
 
 - **源码身份**：PR #102 Draft/OPEN，HEAD a51baa99d2faadd7b4d2d94721a910a926f3e1b1；Run 48498485400测试merge checkout 8d373f12505a1b994caf9cb35e7cf65c52b57423 / tree 5f34174534c8efee81e6015427047cb15fe4c393。
