@@ -10003,17 +10003,17 @@
               {
                 "path": ".github/workflows/jingsou-m144-regression.yml",
                 "blob": "dd6d1a28c586996dc191f7213450fdb767603513",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": ".github/workflows/main-v4-initial-admission.yml",
                 "blob": "3cbf4c868323759e225955fb9573343545dde3a2",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/m144-workflow-single-trigger.cjs",
                 "blob": "8984247e0627fab259f0efd9e73b8f216df32611",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               }
             ],
             "host_acceptance": "NOT_RUN"
@@ -10037,27 +10037,27 @@
               {
                 "path": "background.js",
                 "blob": "35468e5f7e3a6900272432075874923871dd7e94",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
                 "blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/upload-confirmation.js",
                 "blob": "33711a9713c6464b4702b4ea95b586fd13354084",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/result-confirmation.js",
                 "blob": "b79572c0f037db1235db759aec8d03cf4b76cb42",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "search-result-readiness.js",
                 "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               }
             ],
             "latest_validation_run": 48451825723,
@@ -10125,32 +10125,32 @@
               {
                 "path": "background.js",
                 "blob": "35468e5f7e3a6900272432075874923871dd7e94",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
                 "blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/gallery-patch6-behavior.cjs",
                 "blob": "84979d25fffec5eb7de9b1f061b96ff34855890b",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
                 "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
                 "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/upload-confirmation.js",
                 "blob": "33711a9713c6464b4702b4ea95b586fd13354084",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               }
             ],
             "host_acceptance": "NOT_RUN",
@@ -10232,22 +10232,22 @@
               {
                 "path": "resource/hub.js",
                 "blob": "8a856020c767e8b0923db31577c4416a0a11f192",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "resource/bookmark-dispatch.js",
                 "blob": "f7effdd32aa1c23b7ee0fbc1795557b2bac99df8",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "resource/search-scope.js",
                 "blob": "a9a02770d00349bb3fe186421613e270ef413587",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-bookmark-dispatch-current-joint.cjs",
                 "blob": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               }
             ],
             "host_acceptance": "NOT_RUN",
@@ -10264,22 +10264,22 @@
               {
                 "path": "resource/hub.js",
                 "blob": "8a856020c767e8b0923db31577c4416a0a11f192",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "resource/bookmark-dispatch.js",
                 "blob": "f7effdd32aa1c23b7ee0fbc1795557b2bac99df8",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "resource/search-scope.js",
                 "blob": "a9a02770d00349bb3fe186421613e270ef413587",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-bookmark-dispatch-current-joint.cjs",
                 "blob": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               }
             ],
             "host_acceptance": "NOT_RUN",
@@ -10299,47 +10299,47 @@
               {
                 "path": "adapters/upload-confirmation.js",
                 "blob": "33711a9713c6464b4702b4ea95b586fd13354084",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/visual-entry.js",
                 "blob": "66954ea3ca09d73477060877a61fc29ec5c22537",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "background.js",
                 "blob": "35468e5f7e3a6900272432075874923871dd7e94",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "gallery-keyword-second-search.js",
                 "blob": "525bf7a08bfd91862130784c48346bb04cca4c98",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "search-result-readiness.js",
                 "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-gallery-second-search-session.cjs",
                 "blob": "3bc769f6d024883340813fd3a6f4f452c7226450",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
                 "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               }
             ],
             "current_tests": [
@@ -10421,67 +10421,67 @@
               {
                 "path": "adapters/upload-confirmation.js",
                 "blob": "33711a9713c6464b4702b4ea95b586fd13354084",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/upload-result-session.js",
                 "blob": "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/upload-rules.js",
                 "blob": "302f240a1aa04bacacad00d98c06ae453308a65c",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/upload-runtime.js",
                 "blob": "6dda19e58cbfdc0fc20d6953d10da7c83e5e4914",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/visual-entry.js",
                 "blob": "66954ea3ca09d73477060877a61fc29ec5c22537",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "background.js",
                 "blob": "35468e5f7e3a6900272432075874923871dd7e94",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "diagnostic-bugchain.js",
                 "blob": "e211568803f86be72227ad05a56e0ad02146a484",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "search-result-readiness.js",
                 "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-shared-upload-receipt.cjs",
                 "blob": "a52910a8732e9423dc5b3150a297f1ba710a707a",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
                 "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "791cd15f19869508f89c358d60199639faa51f14",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               }
             ],
             "current_tests": [
@@ -10570,47 +10570,47 @@
               {
                 "path": "adapters/upload-confirmation.js",
                 "blob": "33711a9713c6464b4702b4ea95b586fd13354084",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/upload-runtime.js",
                 "blob": "6dda19e58cbfdc0fc20d6953d10da7c83e5e4914",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/visual-entry.js",
                 "blob": "66954ea3ca09d73477060877a61fc29ec5c22537",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "background.js",
                 "blob": "35468e5f7e3a6900272432075874923871dd7e94",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "diagnostic-bugchain.js",
                 "blob": "e211568803f86be72227ad05a56e0ad02146a484",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "search-result-readiness.js",
                 "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "791cd15f19869508f89c358d60199639faa51f14",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               }
             ],
             "current_tests": [
@@ -10685,47 +10685,47 @@
               {
                 "path": "adapters/upload-confirmation.js",
                 "blob": "33711a9713c6464b4702b4ea95b586fd13354084",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/upload-runtime.js",
                 "blob": "6dda19e58cbfdc0fc20d6953d10da7c83e5e4914",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/visual-entry.js",
                 "blob": "66954ea3ca09d73477060877a61fc29ec5c22537",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "background.js",
                 "blob": "35468e5f7e3a6900272432075874923871dd7e94",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "diagnostic-bugchain.js",
                 "blob": "e211568803f86be72227ad05a56e0ad02146a484",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "search-result-readiness.js",
                 "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "791cd15f19869508f89c358d60199639faa51f14",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               }
             ],
             "current_tests": [
@@ -10800,57 +10800,57 @@
               {
                 "path": "adapters/upload-confirmation.js",
                 "blob": "33711a9713c6464b4702b4ea95b586fd13354084",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/upload-result-session.js",
                 "blob": "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/upload-rules.js",
                 "blob": "302f240a1aa04bacacad00d98c06ae453308a65c",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/upload-runtime.js",
                 "blob": "6dda19e58cbfdc0fc20d6953d10da7c83e5e4914",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/visual-entry.js",
                 "blob": "66954ea3ca09d73477060877a61fc29ec5c22537",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "background.js",
                 "blob": "35468e5f7e3a6900272432075874923871dd7e94",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "diagnostic-bugchain.js",
                 "blob": "e211568803f86be72227ad05a56e0ad02146a484",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-shared-upload-receipt.cjs",
                 "blob": "a52910a8732e9423dc5b3150a297f1ba710a707a",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
                 "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "791cd15f19869508f89c358d60199639faa51f14",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               }
             ],
             "current_tests": [
@@ -10932,32 +10932,32 @@
               {
                 "path": "background.js",
                 "blob": "35468e5f7e3a6900272432075874923871dd7e94",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "search-continuation.js",
                 "blob": "b1a9551123de8cdff9ebd6d0ea9cf09421145797",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "search-result-readiness.js",
                 "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-lens-viewport-coverage.cjs",
                 "blob": "d95059e54d0737074b0a7f3d2e059492534fe74f",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
                 "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               }
             ],
             "current_tests": [
@@ -11003,52 +11003,52 @@
               {
                 "path": "adapters/recovery-guard.js",
                 "blob": "debb4bc28979002846312d7d7252a1e09b448b67",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/result-confirmation.js",
                 "blob": "b79572c0f037db1235db759aec8d03cf4b76cb42",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/upload-result-session.js",
                 "blob": "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "background.js",
                 "blob": "35468e5f7e3a6900272432075874923871dd7e94",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "gallery.js",
                 "blob": "f34729f9643e533c087d78270ffcd7aa33f63e5e",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "search-result-readiness.js",
                 "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
                 "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-gallery-generation-joint.cjs",
                 "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
                 "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
                 "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               }
             ],
             "current_tests": [
@@ -11130,52 +11130,52 @@
               {
                 "path": "adapters/recovery-guard.js",
                 "blob": "debb4bc28979002846312d7d7252a1e09b448b67",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/result-confirmation.js",
                 "blob": "b79572c0f037db1235db759aec8d03cf4b76cb42",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/upload-result-session.js",
                 "blob": "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "background.js",
                 "blob": "35468e5f7e3a6900272432075874923871dd7e94",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "gallery.js",
                 "blob": "f34729f9643e533c087d78270ffcd7aa33f63e5e",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "search-result-readiness.js",
                 "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
                 "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-gallery-generation-joint.cjs",
                 "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
                 "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
                 "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               }
             ],
             "current_tests": [
@@ -11257,67 +11257,67 @@
               {
                 "path": "adapters/google-region-policy.js",
                 "blob": "b0df3eb4de0e8e3f5de2f3e575e878b6d9dcf76a",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/result-rules.js",
                 "blob": "ed3bd7f99469fdc533f314b0314655d072164892",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/upload-rules.js",
                 "blob": "302f240a1aa04bacacad00d98c06ae453308a65c",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "background.js",
                 "blob": "35468e5f7e3a6900272432075874923871dd7e94",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "engine-registry.js",
                 "blob": "7edb282174a26b806fc050aede00932e0be9856c",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "engines.js",
                 "blob": "058279249c9b14a36b34e302d060ec9b688ee6d5",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "gallery.js",
                 "blob": "f34729f9643e533c087d78270ffcd7aa33f63e5e",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "manifest.json",
                 "blob": "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "search-result-readiness.js",
                 "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/104-engine-matrix-integrity.cjs",
                 "blob": "1346f58e46ba0f1317c6124664657cd4694ec7c7",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
                 "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-lens-viewport-coverage.cjs",
                 "blob": "d95059e54d0737074b0a7f3d2e059492534fe74f",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-readiness-document-cross-review.cjs",
                 "blob": "b9e476210ac60ce31419ab74b63c50208eabe437",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               }
             ],
             "current_tests": [
@@ -11414,32 +11414,32 @@
               {
                 "path": "adapters/recovery-guard.js",
                 "blob": "debb4bc28979002846312d7d7252a1e09b448b67",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "background.js",
                 "blob": "35468e5f7e3a6900272432075874923871dd7e94",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "gallery.js",
                 "blob": "f34729f9643e533c087d78270ffcd7aa33f63e5e",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
                 "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-gallery-generation-joint.cjs",
                 "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
                 "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               }
             ],
             "current_tests": [
@@ -11514,52 +11514,52 @@
               {
                 "path": "adapters/upload-confirmation.js",
                 "blob": "33711a9713c6464b4702b4ea95b586fd13354084",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/upload-rules.js",
                 "blob": "302f240a1aa04bacacad00d98c06ae453308a65c",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/upload-runtime.js",
                 "blob": "6dda19e58cbfdc0fc20d6953d10da7c83e5e4914",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "adapters/visual-entry.js",
                 "blob": "66954ea3ca09d73477060877a61fc29ec5c22537",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "background.js",
                 "blob": "35468e5f7e3a6900272432075874923871dd7e94",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "search-result-readiness.js",
                 "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
                 "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "791cd15f19869508f89c358d60199639faa51f14",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
+                "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               }
             ],
             "current_tests": [
@@ -11719,7 +11719,8 @@
               "background_blob": "35468e5f7e3a6900272432075874923871dd7e94",
               "gallery_blob": "f34729f9643e533c087d78270ffcd7aa33f63e5e",
               "dependency_refs": 128,
-              "semantic_rows": 16
+              "semantic_rows": 16,
+              "verification_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
             },
             "current_snapshot": {
               "commit": "6d15b3cbe2380be3907d2c7b5ce02e106251548e",
@@ -11727,7 +11728,7 @@
               "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
               "gallery_blob": "2ae531da568705b8b028c1ae60008f1376fcfe11"
             },
-            "policy": "All 128 dependency path/blob pairs are restored from the pre-rewrite historical gate snapshot and verified against commit 8d54450. Current-source revalidation remains separate; no historical dependency SHA is rewritten to a current Blob.",
+            "policy": "All 128 dependency path/blob pairs are restored from the pre-rewrite historical gate snapshot. The original historical merge snapshot is 8d54450; its tree is identical to reachable parent f3b3a646, which is used for commit:path verification. Current-source revalidation remains separate; no historical dependency SHA is rewritten to a current Blob.",
             "source_differences": [
               {
                 "path": "background.js",
