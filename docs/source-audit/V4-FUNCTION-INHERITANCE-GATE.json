@@ -8921,10 +8921,10 @@
             "current_tests": [
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
-                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
-                "status": "CI_PASS_RUN_48250978193",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722
+                "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f",
+                "status": "CI_PASS_RUN_48353096645",
+                "ci_run": 48353096645,
+                "ciArtifactId": 16309041382
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
@@ -8968,10 +8968,10 @@
             "current_tests": [
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
-                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
-                "status": "CI_PASS_RUN_48250978193",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722
+                "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f",
+                "status": "CI_PASS_RUN_48353096645",
+                "ci_run": 48353096645,
+                "ciArtifactId": 16309041382
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
@@ -9069,10 +9069,10 @@
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
-                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
-                "status": "CI_PASS_RUN_48250978193",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722
+                "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f",
+                "status": "CI_PASS_RUN_48353096645",
+                "ci_run": 48353096645,
+                "ciArtifactId": 16309041382
               },
               {
                 "path": "tests/main-v4-gallery-generation-joint.cjs",
@@ -9281,10 +9281,10 @@
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
-                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
-                "status": "CI_PASS_RUN_48250978193",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722
+                "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f",
+                "status": "CI_PASS_RUN_48353096645",
+                "ci_run": 48353096645,
+                "ciArtifactId": 16309041382
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
