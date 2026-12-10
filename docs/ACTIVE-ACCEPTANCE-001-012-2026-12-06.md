@@ -12,8 +12,8 @@
 - **缺陷证据**：历史 gallery-quality.js Blob 05fa44c 与 gallery.js Blob 9d31400 在三个历史提交中共存。旧 readOriginalImageBytes/sniffRasterFormat 可识别 BMP/AVIF；迁移后的 measureOriginalImage MIME 白名单仍接受这些类型，但当时 JingSouPixelsV3.rasterSize 仅解析 PNG/GIF/WebP/JPEG，导致 BMP/AVIF 在 createImageBitmap 前抛出 UNSUPPORTED_OR_OVERSIZE_RASTER。
 - **复现**：对旧 reader 与当前 measureOriginalImage 注入相同 BMP/AVIF 字节头、fetch 和解码夹具；旧 reader 返回尺寸，修复前当前 reader 在 rasterSize 阶段拒绝。该问题不是推测性 UI 问题，而是确定的格式解析路径缺口。
 - **修复候选**：代码提交 011a43583c61760e351726b0088294d56d006046 已增加 BMP DIB、AVIF/AVIS primary item 的 ipma→ispe、classic TIFF IFD 解析；BMP/AVIF/TIFF 仍受字节上限、尺寸限制及浏览器解码尺寸一致性约束；截断、损坏、超限、无主图关联和 BigTIFF fail-closed。
-- **本地验证**：v3-alpha7-9 60/60；main-v4-legacy-91379777 原图字节核验 17/17；16/16 个相关 CJS 测试文件通过。Run 485010 是修复前 CI，修复后的完整 CJS/DOM/历史回放/源 overlay 尚待下一轮 CI。
-- **状态**：FIXED_IN_SOURCE_PENDING_CI；I03 仍 PARTIAL。未执行真实 Windows、真实图片站点或真实宿主验收，不将本地夹具结果提升为 HOST PASS。
+- **本地验证**：v3-alpha7-9 60/60；main-v4-legacy-91379777 原图字节核验 17/17；16/16 个相关 CJS 测试文件通过。Run 485052 已包含该修复：完整 CJS differential regression、原始 17 项 Python DOM、历史回放 Job 及 Step 5–9 均通过；BUG-004 的 CI 回归门禁已通过，真实图片站点/宿主验收仍 NOT_RUN。
+- **状态**：FIXED_IN_SOURCE_CI_PASS_HOST_NOT_RUN；I03 仍 PARTIAL。未执行真实 Windows、真实图片站点或真实宿主验收，不将 CI 夹具结果提升为 HOST PASS。
 
 
 ## 2026-12-10｜Run 48499398062 完整 CI 与四条源比较 overlay 回执
@@ -416,4 +416,15 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **source_review_summary**：REVIEWED_CURRENT=10、STALE=30、NEEDS_REVIEW=1,278；51 条比较记录，40 条匹配、11 条未匹配，剩余 1,308 对。原始队列未删减；本轮 3 条共享核心源比较已进入 overlay。源级自审不推断行为等价或宿主 PASS。
 - **共享依赖审查锚点**：`background.js` 当前 Blob `a2cee120d8cb3772c10f97a594e90b572101f227`；`gallery.js` `2ae531da568705b8b028c1ae60008f1376fcfe11`；`gallery-quality.js` `5b54d6c912d9b2cd7485d3338805436655d6b9f6`；`adapters/upload-runtime.js` `6dda19e58cbfdc0fc20d6953d10da7c83e5e4914`；`adapters/provider-readiness.js` `522c1d9b0a370c88900f6ae9ee8fe2e9276fc803`；`search-result-readiness.js` `b1f3ce6ee96bb911bd2ed0461660aa248814e62b`；`adapters/upload-rules.js` `302f240a1aa04bacacad00d98c06ae453308a65c`；`adapters/result-rules.js` `ed3bd7f99469fdc533f314b0314655d072164892`。继续以共享调用链、任务/图库身份、锁与事务、provider readiness、上传/结果路由为单位归并，不按历史分支重复开发。
 - **准入与历史不变式**：I01–I12 仍为 7 PARTIAL / 5 OPEN / 0 PASS；27 项历史原始回放结果保持原样；历史分支/refs 不删除；真实宿主、独立审查、公开分发许可及清理门禁未通过前不合并、不发布、不交付 TEST 包。
+
+
+
+## 2026-12-10｜BUG-005 Image Max URL 历史外部交接恢复（待 CI）
+
+- **历史语义差异**：gallery.js Blob `cd80f559`（4 个来源 HEAD）与 gallery.html Blob `fc05a80e`（30 个来源 HEAD）保留“链接找大图”按钮及 Image Max URL 深链交接。迁移版曾只保留“本地大图候选”和复制链接；二者不等价。
+- **当前修复候选**：工作分支 `work/v4-maxurl-restore-20261210-r2` 恢复独立“链接找大图”按钮，保留原有本地大图候选；交接前重新读取图库证据并校验任务/选择上下文，只接受 HTTP(S) 图片候选；剪贴板失败不阻断打开；无直链时回退来源页。
+- **本地验证**：gallery action binding 38/38；download/card context 19/19、single 8/8、card actions 20/20、navigation 11/11；20 个相关 CJS 文件 19 PASS、1 BLOCKED（`ad-original-collector-runtime.cjs` 需要真实 Git 历史基线，当前提取语料无该 Git 历史），0 FAIL。上述不替代 PR CI 或宿主验收。
+- **共享源比较**：新增 gallery.js cd80f559、gallery.html fc05a80e、gallery-quality.js a586d1d3、background.js 7716df24 四条记录，source_comparisons 总数 55；精确依赖 Blob 已核对，尚未经过 PR CI overlay，不计入 Run 485052 的 10 条 REVIEWED_CURRENT。
+- **共享依赖解释**：gallery-quality.js 旧版质量/原图核验函数均有当前实现对应，当前增加字节证据、可信资源身份、尺寸测量和取消/过期上下文约束；background.js 旧 Yandex 固定重试、可信上传、弱特征合并及下载等待分别迁移到 readiness/recovery、selected-image-preparer/upload-runtime、resource identity/quality、download ledger。源级自审不推断真实行为或宿主通过。
+- **门禁状态**：I03 保持 PARTIAL；R2-15 Pinterest、R2-16 Windows 文件选择器/真实站点验收保持 OPEN。该批次待 fast-forward 到 PR #102 后跑完整 CI；不发布、不交付、不清理历史 refs。
 
