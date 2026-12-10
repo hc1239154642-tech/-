@@ -19,13 +19,13 @@ A.equal(historicalConfirm.classify({code:'PRE_HANDOFF_CONTROL_NOT_FOUND'}),'UPLO
 A.equal(Bug.code('OK'),'OK');
 A.equal(Bug.code('https://private.invalid/token?secret=1 search terms'),'ERROR_MESSAGE_REDACTED');
 function historicalEvent(phase,status,errorCode,count,createdAt){
- return {taskId:'task-a',engineId:'pinterest-lens',createdAt,phase,status,errorCode,count,metrics:{parsed:count}};
+ return {taskId:'task-a',engineId:'pinterest-lens',createdAt,stage:phase,status,errorCode,count,metrics:{parsed:count}};
 }
-const historicalReport=Bug.buildReport([
+const historicalReport=Bug.buildReport({events:[
  historicalEvent('AUTO_RETRY_SKIPPED','failed','UNKNOWN',1,1),
  historicalEvent('PAGE_LOAD_TIMEOUT_CONTINUED','failed','PINTEREST_NAVIGATION_TIMEOUT',2,2),
  historicalEvent('CONTINUATION_DONE','done','',3,3)
-],Date.now());
+],version:'4.0.0.28'});
 A.equal(historicalReport.chains[0].errorCode,'PINTEREST_NAVIGATION_TIMEOUT');
 A.equal(historicalReport.summary.failures,1);
 A.equal(historicalReport.summary.finalFailures,0);

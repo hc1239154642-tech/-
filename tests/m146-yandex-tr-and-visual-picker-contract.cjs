@@ -1,5 +1,5 @@
 'use strict';
-const A=require('node:assert/strict'),fs=require('node:fs');
+const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const engines=fs.readFileSync('engines.js','utf8');
 const upload=fs.readFileSync('adapters/upload-rules.js','utf8');
 const results=fs.readFileSync('adapters/result-rules.js','utf8');

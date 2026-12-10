@@ -1,5 +1,20 @@
 # JingSou 当前基线｜V4.0.0.28 TEST
 
+## 2026-12-10 最新状态（PR #102）
+
+- PR HEAD `6d15b3cbe2380be3907d2c7b5ce02e106251548e`，分支 `fix/v4-host-feedback-20261207`，未合并。
+- 最新CI [Run 48456473856](https://github.com/hc1239154642-tech/-/actions/runs/48456473856)：历史回放 Job 成功完成（原始回放仍1 RAW_PASS/26 RAW_NONZERO）；Python DOM 20/20；CJS 368/371，三项失败为两项测试代码缺陷及一项当前测试Blob映射漂移。
+- 本轮已修正：M146测试补导入 `node:path`；R3.9导出测试按 `Bug.buildReport({events:[...]})` 和 `stage` 契约调用；验收脚本区分历史依赖与当前工作树依赖。
+- **历史源码证据已恢复**：17条语义记录的128个依赖path→Blob均恢复到原始快照并绑定历史提交 `8d54450a1068f4c753534476d9793041ca18cf7a`；不再把历史 `background.js` Blob `35468e5f7e3a6900272432075874923871dd7e94` 替换成当前 `94af4096cb2606a1a8f12d892f850d10ea5b3ac5`。当前源码复核与Run 484518/484564独立记录。新修复尚待下一轮CI。
+- 当前源码：`background.js` `94af4096cb2606a1a8f12d892f850d10ea5b3ac5`；`gallery.js` `2ae531da568705b8b028c1ae60008f1376fcfe11`。Run 484564中的图库分组/筛选、指针框选、诊断及字节排序测试通过；Pinterest两项回归在Run 484518通过。
+- 当前映射：43项已有CI证据、2项修复后待CI；上一轮全绿基线仍为Run 482509 CJS 369/369，不把Run 484564记为全通过。
+- I01–I12：7 PARTIAL / 5 OPEN / 0 PASS；27项历史语义：13 SEMANTIC_VERIFIED_OFFLINE / 4 PARTIAL_EQUIVALENCE / 10未裁决；Host/独立审查/视觉/许可未通过。
+- 不打包、不发布、不合并PR、不删除历史refs。按仓库当前 Software Development Audit Skill V1.11.8执行。
+
+---
+
+# JingSou 当前基线｜V4.0.0.28 TEST
+
 > 本页记录当前产品代码基线与精确验收状态。PR HEAD、CI、Tree 和 Skill 版本每次会话均须实时回读；文档登记提交可能推进 PR HEAD，但不代表产品运行源码变化。
 
 ## Git 与精确 CI

@@ -435,7 +435,7 @@ AUTHORIZED = {
         'after': ('100644', '522c1d9b0a370c88900f6ae9ee8fe2e9276fc803'),
         'tests': [
             {'path': 'tests/main-v4-readiness-first-images-joint.cjs', 'blob': ('100644', 'f5106c521eec8fb6bf4af121dfb410f8c105bbbc')},
-            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', 'c79b61cfe81f5a3d2bf67cdb7d42cb87acde34b3')},
+            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
         ],
     },
     'tests/m148-bookmark-dispatch-queue.cjs': {
@@ -563,7 +563,7 @@ AUTHORIZED = {
         'after': ('100644', 'e211568803f86be72227ad05a56e0ad02146a484'),
         'tests': [
             {'path': 'tests/main-v4-selected-image-preparer-dimensions.cjs', 'blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d')},
-            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', 'c79b61cfe81f5a3d2bf67cdb7d42cb87acde34b3')},
+            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
         ],
     },
     'adapters/upload-confirmation.js': {
@@ -571,7 +571,7 @@ AUTHORIZED = {
         'after': ('100644', '33711a9713c6464b4702b4ea95b586fd13354084'),
         'tests': [
             {'path': 'tests/main-v4-learner-marker-archive.cjs', 'blob': ('100644', '7e4f389925e0531336313149128cc73d58c06179')},
-            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', 'c79b61cfe81f5a3d2bf67cdb7d42cb87acde34b3')},
+            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
         ],
     },
     'tests/r15-s62-rule-feedback-gate.cjs': {
@@ -909,7 +909,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-pinterest-continuation-performance.cjs', 'blob': ('100644', 'eec6b0e7e2ad38665cfb8941d676013a6ebc5054')},
             {'path': 'tests/wf-shopify-upload-result-fence.cjs', 'blob': ('100644', '90d39a8b3d6319c6aa24d920457612af14a73a1a')},
             {'path': 'tests/wf-upload-document-receipt.cjs', 'blob': ('100644', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf')},
-            {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '94107b39ea51455f8ccda9098b9955c6c8265e58')},
+            {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
         ],
     },
     'gallery.js': {
@@ -919,7 +919,7 @@ AUTHORIZED = {
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
             {'path': 'tests/main-v4-historical-gallery-byte-sort.cjs', 'blob': ('100644', 'b02726e1f4a94642bfc6559364f537b96c78daf0')},
-            {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '94107b39ea51455f8ccda9098b9955c6c8265e58')},
+            {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
         ],
     },
     'resource/bookmark-dispatch.js': {
@@ -993,7 +993,7 @@ AUTHORIZED = {
         'after': ('100644', '17beac1d8fd22ac560b053098d67d8f81bc5a43f'),
         'tests': [
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'a726fc479348df059c2722ce86d2085ce297714b')},
-            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', 'c79b61cfe81f5a3d2bf67cdb7d42cb87acde34b3')},
+            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
         ],
     },
     'selected-image-preparer.js': {
@@ -1143,7 +1143,7 @@ PINNED_FILES = (
     ('tools/replay_open_historical.py', '53d9a464e0dd7745f0794bfdb7d1109823343b24'),
     ('tests/main-v4-batch-product-dom.py', '13b712805b591c5e9171b3179a675994b61d1749'),
     ('tools/main-v4-admission-evidence.cjs', '19c9d6676535f93dd1b6dad7c7833be680eae1fc'),
-    ('tests/main-v4-admission-evidence.cjs', '662a9b6015318095f82f6685d00f693023c04e1b'),
+    ('tests/main-v4-admission-evidence.cjs', 'f6b197714c64b02a793451429ddf009440f9359c'),
     ('docs/legacy/branch-assets-b01/23d080c2d2e92c68c10057be6f740ed4c5ee55ec/docs/M155-GENERIC-KEYWORD-PROBE.md', '23d080c2d2e92c68c10057be6f740ed4c5ee55ec'),
     ('docs/legacy/branch-assets-b01/4fcbfb5c7a12400428822d5ce1a58f9f8db0018d/docs/M156-ZNZMO-ROUTE-PROBE.md', '4fcbfb5c7a12400428822d5ce1a58f9f8db0018d'),
     ('docs/legacy/branch-assets-b01/53b06403505c685c73bf0037e5f4b0300c632da9/docs/M148E-KEYWORD-RESULT-PROBE-ROUND2.md', '53b06403505c685c73bf0037e5f4b0300c632da9'),
@@ -1222,12 +1222,12 @@ PINNED_FILES = (
     ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
     ('tools/main_branch_audit.py', '040bde6858f44f5a18e005489ea786da0336e045'),
     ('tests/main-v4-gallery-second-search-session.cjs', '3bc769f6d024883340813fd3a6f4f452c7226450'),
-    ("docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json", "0f52e170adba5bc1e0753a6c2daa4e14ae81ab40"),
+    ("docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json", "f518de1a5ffb46cb8343596a6a44c5858d776f56"),
     ("docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json", "4fdd0002484182d8ecefe24de7884a5a03300272"),
     ("docs/source-audit/M03-M08-FUNCTION-INHERITANCE-DECISIONS.json", "4c58f543d1cfe560f11e1e86a40a06a552b8acac"),
     ('tests/main-v4-pinterest-exact-input-priority.cjs', '99e04d4fedde5e46148060b0f0b46852355b7535'),
-    ('tests/m146-yandex-tr-and-visual-picker-contract.cjs', '94107b39ea51455f8ccda9098b9955c6c8265e58'),
-    ('tests/main-v4-export-filename-contract.cjs', 'c79b61cfe81f5a3d2bf67cdb7d42cb87acde34b3'),
+    ('tests/m146-yandex-tr-and-visual-picker-contract.cjs', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1'),
+    ('tests/main-v4-export-filename-contract.cjs', '06dd9e945b24d3ac59293955f520e82140919020'),
     ('tests/main-v4-search-never-auto-download.cjs', 'e275b51a22f6ef8f390212acc6eea06319d30334'),
 )
 

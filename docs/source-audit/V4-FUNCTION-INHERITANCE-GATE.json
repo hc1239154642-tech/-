@@ -8280,12 +8280,16 @@
         },
         "current_test_coverage": {
           "unique_files": 45,
-          "ci_pass_files": 45,
+          "ci_pass_files": 43,
           "local_pass_files": 44,
           "local_environment_blocked_files": 1,
           "ci_run": 48250978193,
           "ci_artifact_id": 16257993722,
-          "local_pending_files": 0
+          "local_pending_files": 0,
+          "ci_pending_files": 2,
+          "ci_failed_files": 0,
+          "latest_attempt_run": 48456473856,
+          "latest_attempt_artifact_id": 16359553432
         },
         "new_test_files": [
           {
@@ -8294,17 +8298,34 @@
             "local_node22": "PASS",
             "ci": "PASS_RUN_48120942464",
             "scope": "actual adapters/visual-entry.js; six supported Pinterest regional hosts; id/data-test-id priority; order independence; duplicate ambiguity; hidden duplicate; disabled/capture/profile/non-image; busy and route guards",
-            "status": "CI_PASS_RUN_48208937705",
-            "ciArtifactId": 16238099123
+            "status": "CI_PASS_RUN_48456473856",
+            "ciArtifactId": 16359553432,
+            "ci_run": 48456473856,
+            "output_sha256": "8220db6944c687d684078dca333d49a01f98c1e912827e74ab0a1b77cfcd1ed1"
           },
           {
             "path": "tests/main-v4-export-filename-contract.cjs",
-            "blob": "3657e4c6df892a21adc8af476c4ed7c58f56d836",
+            "blob": "06dd9e945b24d3ac59293955f520e82140919020",
             "local_node22": "PASS",
             "ci": "PASS_RUN_48120942464",
             "scope": "shared export-names local timestamp and validation; diagnostic saveReport filename resolver; uniquify; saved filename readback; listener cleanup; consumer script order",
-            "status": "CI_PASS_RUN_48208937705",
-            "ciArtifactId": 16238099123
+            "status": "CI_PENDING",
+            "previous_evidence": [
+              {
+                "blob": "3657e4c6df892a21adc8af476c4ed7c58f56d836",
+                "status": "CI_PASS_RUN_48250978193",
+                "ci_run": 48250978193,
+                "artifact_id": 16257993722
+              },
+              {
+                "blob": "c79b61cfe81f5a3d2bf67cdb7d42cb87acde34b3",
+                "status": "CI_FAIL_RUN_48456473856",
+                "ci_run": 48456473856,
+                "artifact_id": 16359553432,
+                "output_sha256": "7cc84d918cbc9666ae30bef5da4bb7ffef57d24d0ade23b28a1820e7d7e7729b",
+                "reason": "Bug.buildReport received an array; it expects {events,...}, and normalizeEvent reads stage rather than phase"
+              }
+            ]
           },
           {
             "path": "tests/main-v4-search-never-auto-download.cjs",
@@ -8321,8 +8342,10 @@
               }
             },
             "local_log_sha256": "62d806bac263f34fa31634a815cb08f976d70b57e0f8125e6f5af0fa0080c918",
-            "status": "CI_PASS_RUN_48208937705",
-            "ciArtifactId": 16238099123
+            "status": "CI_PASS_RUN_48456473856",
+            "ciArtifactId": 16359553432,
+            "ci_run": 48456473856,
+            "output_sha256": "da10d0392f404984360bedff740c31cd4fd66becfc11b9d00419daa125a1c962"
           }
         ],
         "records": [
@@ -9029,10 +9052,25 @@
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
-                "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
-                "status": "CI_PASS_RUN_48250978193",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722
+                "blob": "71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1",
+                "status": "CI_PENDING",
+                "previous_evidence": [
+                  {
+                    "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
+                    "status": "CI_PASS_RUN_48250978193",
+                    "ci_run": 48250978193,
+                    "artifact_id": 16257993722,
+                    "output_sha256": "ca60044ef1b710f76eb370b2365ccd26e68bdd131d6928ae2a77d260c25d0a2c"
+                  },
+                  {
+                    "blob": "94107b39ea51455f8ccda9098b9955c6c8265e58",
+                    "status": "CI_FAIL_RUN_48456473856",
+                    "ci_run": 48456473856,
+                    "artifact_id": 16359553432,
+                    "output_sha256": "17a85721ad4fcaa993d393aa4be4a281475d0e09bd04c94b19de4a387a06414e",
+                    "reason": "ReferenceError: path is not defined"
+                  }
+                ]
               },
               {
                 "path": "tests/104-engine-matrix-integrity.cjs",
@@ -9128,10 +9166,25 @@
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
-                "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
-                "status": "CI_PASS_RUN_48250978193",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722
+                "blob": "71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1",
+                "status": "CI_PENDING",
+                "previous_evidence": [
+                  {
+                    "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
+                    "status": "CI_PASS_RUN_48250978193",
+                    "ci_run": 48250978193,
+                    "artifact_id": 16257993722,
+                    "output_sha256": "ca60044ef1b710f76eb370b2365ccd26e68bdd131d6928ae2a77d260c25d0a2c"
+                  },
+                  {
+                    "blob": "94107b39ea51455f8ccda9098b9955c6c8265e58",
+                    "status": "CI_FAIL_RUN_48456473856",
+                    "ci_run": 48456473856,
+                    "artifact_id": 16359553432,
+                    "output_sha256": "17a85721ad4fcaa993d393aa4be4a281475d0e09bd04c94b19de4a387a06414e",
+                    "reason": "ReferenceError: path is not defined"
+                  }
+                ]
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9179,10 +9232,25 @@
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
-                "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
-                "status": "CI_PASS_RUN_48250978193",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722
+                "blob": "71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1",
+                "status": "CI_PENDING",
+                "previous_evidence": [
+                  {
+                    "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
+                    "status": "CI_PASS_RUN_48250978193",
+                    "ci_run": 48250978193,
+                    "artifact_id": 16257993722,
+                    "output_sha256": "ca60044ef1b710f76eb370b2365ccd26e68bdd131d6928ae2a77d260c25d0a2c"
+                  },
+                  {
+                    "blob": "94107b39ea51455f8ccda9098b9955c6c8265e58",
+                    "status": "CI_FAIL_RUN_48456473856",
+                    "ci_run": 48456473856,
+                    "artifact_id": 16359553432,
+                    "output_sha256": "17a85721ad4fcaa993d393aa4be4a281475d0e09bd04c94b19de4a387a06414e",
+                    "reason": "ReferenceError: path is not defined"
+                  }
+                ]
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9215,10 +9283,24 @@
             "current_tests": [
               {
                 "path": "tests/main-v4-export-filename-contract.cjs",
-                "blob": "3657e4c6df892a21adc8af476c4ed7c58f56d836",
-                "status": "CI_PASS_RUN_48250978193",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722
+                "blob": "06dd9e945b24d3ac59293955f520e82140919020",
+                "status": "CI_PENDING",
+                "previous_evidence": [
+                  {
+                    "blob": "3657e4c6df892a21adc8af476c4ed7c58f56d836",
+                    "status": "CI_PASS_RUN_48250978193",
+                    "ci_run": 48250978193,
+                    "artifact_id": 16257993722
+                  },
+                  {
+                    "blob": "c79b61cfe81f5a3d2bf67cdb7d42cb87acde34b3",
+                    "status": "CI_FAIL_RUN_48456473856",
+                    "ci_run": 48456473856,
+                    "artifact_id": 16359553432,
+                    "output_sha256": "7cc84d918cbc9666ae30bef5da4bb7ffef57d24d0ade23b28a1820e7d7e7729b",
+                    "reason": "Bug.buildReport received an array; it expects {events,...}, and normalizeEvent reads stage rather than phase"
+                  }
+                ]
               },
               {
                 "path": "tests/main-v4-historical-private-receipt-boundaries.cjs",
@@ -9704,7 +9786,7 @@
         "host_acceptance": "NOT_RUN",
         "visual_acceptance": "NOT_RUN",
         "formal_admission": "BLOCKED",
-        "note": "Run 48250978193: historical raw replay 1 RAW_PASS/26 RAW_NONZERO (27 exact logs); current CJS 369/369 and Python DOM 20/20; all 45 mapped current test files CI-pass; source guard Step 5 PASS; TEST archive exact readback PASS (201 runtime files, NOT_PUBLISHED); seven offline fixture interfaces captured at two viewport sizes but not visually accepted. Step 29 remains BLOCKED solely on I01-I12 STATUS_NOT_PASS. Host, independent, visual and license acceptance remain NOT_RUN/BLOCKED.",
+        "note": "Run 48250978193: historical raw replay 1 RAW_PASS/26 RAW_NONZERO (27 exact logs); current CJS 369/369 and Python DOM 20/20; all 45 mapped current test files CI-pass; source guard Step 5 PASS; TEST archive exact readback PASS (201 runtime files, NOT_PUBLISHED); seven offline fixture interfaces captured at two viewport sizes but not visually accepted. Step 29 remains BLOCKED solely on I01-I12 STATUS_NOT_PASS. Host, independent, visual and license acceptance remain NOT_RUN/BLOCKED. Latest attempt Run 48456473856 at current PR HEAD 6d15b3cb: historical replay job completed (raw 1 RAW_PASS/26 RAW_NONZERO), Python DOM 20/20, CJS 368/371. Three failures are recorded in latest_attempt; 43 current mapped test files retain CI evidence and two changed test files are pending the corrected rerun.",
         "previous_failed_ci_attempt": {
           "run_id": 48119201629,
           "cjs": {
@@ -9841,6 +9923,56 @@
           "source_tree": "3d0b8d5aa2421b443b1852a8afb598b44a956355",
           "runtime_files": 201,
           "run_id": 48250978193
+        },
+        "latest_attempt": {
+          "run_id": 48456473856,
+          "pr_head": "6d15b3cbe2380be3907d2c7b5ce02e106251548e",
+          "merge_head": "9eef1323867ea2353406e615654c345dcb58fd06",
+          "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
+          "admission_job_id": 148846660884,
+          "raw_job_id": 148846661307,
+          "admission_artifact_id": 16359553432,
+          "raw_artifact_id": 16359741520,
+          "historical_source_artifact_id": 16358259592,
+          "admission_artifact_sha256": "30ba153a91d7a406d8acdf46dcf9af05e1269fbf9f46eb8c95ef446bbfd68d25",
+          "cjs": {
+            "passed": 368,
+            "total": 371,
+            "failed": 3,
+            "report_sha256": "0f977749fb91cfb566d1217d1c99d202fb1deccbeef251a2fc69a6664b7da883"
+          },
+          "python_dom": {
+            "passed": 20,
+            "total": 20,
+            "failed": 0,
+            "report_sha256": "f0a95a912b0f9fa69bb5c725f73f3bda085520515c467f9df617302239f03e2a"
+          },
+          "raw_replay": {
+            "job": "SUCCESS",
+            "total": 27,
+            "raw_pass": 1,
+            "raw_nonzero": 26,
+            "report_sha256": "743e3400813894779e4827666806524c58d0521bb54f0c9141a3250fab24a148",
+            "artifact_sha256": "b6491fc04010322a380705b7884169e7293fe8556444ec611a2f1d6977f82d62"
+          },
+          "failures": [
+            {
+              "file": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
+              "classification": "TEST_HARNESS_IMPORT_ERROR",
+              "detail": "The appended regional identity assertions use path.join but the test does not import node:path."
+            },
+            {
+              "file": "tests/main-v4-export-filename-contract.cjs",
+              "classification": "TEST_FIXTURE_API_MISMATCH",
+              "detail": "The appended R3.9 test passes an array to Bug.buildReport; the API accepts {events,...}, and normalizeEvent reads stage rather than phase."
+            },
+            {
+              "file": "tests/main-v4-admission-evidence.cjs",
+              "classification": "EVIDENCE_MAPPING_DRIFT",
+              "detail": "The current-test map still pins m146 Blob bd569 while current file is 94107; historical source dependencies are also incorrectly compared to the current worktree."
+            }
+          ],
+          "disposition": "Latest attempt is not a passing CJS run. Two test-only defects and one evidence-mapping defect are being corrected; I01-I12 and host gates remain unchanged."
         }
       },
       "consolidated_semantic_review": {
@@ -9870,15 +10002,18 @@
             "dependencies": [
               {
                 "path": ".github/workflows/jingsou-m144-regression.yml",
-                "blob": "dd6d1a28c586996dc191f7213450fdb767603513"
+                "blob": "dd6d1a28c586996dc191f7213450fdb767603513",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": ".github/workflows/main-v4-initial-admission.yml",
-                "blob": "3cbf4c868323759e225955fb9573343545dde3a2"
+                "blob": "3cbf4c868323759e225955fb9573343545dde3a2",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/m144-workflow-single-trigger.cjs",
-                "blob": "8984247e0627fab259f0efd9e73b8f216df32611"
+                "blob": "8984247e0627fab259f0efd9e73b8f216df32611",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               }
             ],
             "host_acceptance": "NOT_RUN"
@@ -9887,7 +10022,7 @@
             "legacy_blob": "473e1bc514f75c97b23ceea51d5620340d2b114f",
             "group": "I08",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "All 58 historical initial/batch scenarios reproduce on current production behavior with exact readiness counts and trusted=false; explicit downloads remain isolated user-requested functions and trusted mutation remains blocked. Current main-v4-search-never-auto-download (6/6) is included in exact Run 48208937705 CJS 369/369. Raw legacy replay remains RAW_NONZERO; offline contract verified, host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
+            "basis": "All 58 historical initial/batch scenarios reproduce on current production behavior with exact readiness counts and trusted=false; explicit downloads remain isolated user-requested functions and trusted mutation remains blocked. Current main-v4-search-never-auto-download (6/6) is included in exact Run 48208937705 CJS 369/369. Raw legacy replay remains RAW_NONZERO; offline contract verified, host NOT_RUN.",
             "test_blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
             "log_sha256": "0e58242ffd97116bd554b8a808a09c6ade3471627e8e255f9e6abbf159f09e6d",
             "live_fault_log_sha256": "ee0467a9a127c732355199e6298f9933e417cd2c6f0ca83b15ac7915d6d4a78d",
@@ -9901,23 +10036,28 @@
             "dependencies": [
               {
                 "path": "background.js",
-                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
+                "blob": "35468e5f7e3a6900272432075874923871dd7e94",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
-                "blob": "e275b51a22f6ef8f390212acc6eea06319d30334"
+                "blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/upload-confirmation.js",
-                "blob": "33711a9713c6464b4702b4ea95b586fd13354084"
+                "blob": "33711a9713c6464b4702b4ea95b586fd13354084",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/result-confirmation.js",
-                "blob": "b79572c0f037db1235db759aec8d03cf4b76cb42"
+                "blob": "b79572c0f037db1235db759aec8d03cf4b76cb42",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "search-result-readiness.js",
-                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               }
             ],
             "latest_validation_run": 48451825723,
@@ -9977,34 +10117,40 @@
             "legacy_blob": "02c5039d3c52dbde017551585f036431f6c4e483",
             "group": "I08",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "Re-reviewed 2026-12-09 under the equivalent-or-better criterion. Current retry refuses to open/rebind a tab without a confirmed original group (safer than the old null-group fixture); valid closed-group recovery rebuilds only around the new retry tab and preserves prior images/other-engine bindings. Positive/negative cases are covered by gallery-patch6-behavior (44/44), main-v4-retry-original-group (46/46), main-v4-retry-final-write-fence (12/12) and main-v4-search-never-auto-download (6/6), all included in exact Run 48208937705 CJS 369/369. Raw legacy replay remains RAW_NONZERO because its extracted fixture expects the retired confirmedGalleryTabs binding; preserve that raw result. Offline semantic verification only; host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
+            "basis": "Re-reviewed 2026-12-09 under the equivalent-or-better criterion. Current retry refuses to open/rebind a tab without a confirmed original group (safer than the old null-group fixture); valid closed-group recovery rebuilds only around the new retry tab and preserves prior images/other-engine bindings. Positive/negative cases are covered by gallery-patch6-behavior (44/44), main-v4-retry-original-group (46/46), main-v4-retry-final-write-fence (12/12) and main-v4-search-never-auto-download (6/6), all included in exact Run 48208937705 CJS 369/369. Raw legacy replay remains RAW_NONZERO because its extracted fixture expects the retired confirmedGalleryTabs binding; preserve that raw result. Offline semantic verification only; host NOT_RUN.",
             "test_blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
             "log_sha256": "720983b0652a667acd3d23ffbff5baff9673b98bbea844b88fe5c5005e3f0c83",
             "old_log_sha256": "c0ec006aae5521e68375a1418d8eec4bfd01d28297267d9b7eec628e2951bba9",
             "dependencies": [
               {
                 "path": "background.js",
-                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
+                "blob": "35468e5f7e3a6900272432075874923871dd7e94",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
-                "blob": "e275b51a22f6ef8f390212acc6eea06319d30334"
+                "blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/gallery-patch6-behavior.cjs",
-                "blob": "84979d25fffec5eb7de9b1f061b96ff34855890b"
+                "blob": "84979d25fffec5eb7de9b1f061b96ff34855890b",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
-                "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f"
+                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9"
+                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/upload-confirmation.js",
-                "blob": "33711a9713c6464b4702b4ea95b586fd13354084"
+                "blob": "33711a9713c6464b4702b4ea95b586fd13354084",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               }
             ],
             "host_acceptance": "NOT_RUN",
@@ -10019,10 +10165,11 @@
               },
               {
                 "path": "tests/gallery-patch6-behavior.cjs",
-                "blob": "84979d25fffec5eb7de9b1f061b96ff34855890b",
-                "ci_run": 48451825723,
-                "ciArtifactId": 16357042108,
-                "output_sha256": "d43b6ac8c6ec6aa541777becf729d6ef35e9a7e9a7030928f8d2b81613f5c5dd"
+                "blob": "1b86e92ffba0d54d275ccd2fc714bf886893323f",
+                "ci_run": 48456473856,
+                "ciArtifactId": 16359553432,
+                "output_sha256": "d43b6ac8c6ec6aa541777becf729d6ef35e9a7e9a7030928f8d2b81613f5c5dd",
+                "status": "CI_PASS_RUN_48456473856"
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
@@ -10084,19 +10231,23 @@
             "dependencies": [
               {
                 "path": "resource/hub.js",
-                "blob": "8a856020c767e8b0923db31577c4416a0a11f192"
+                "blob": "8a856020c767e8b0923db31577c4416a0a11f192",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "resource/bookmark-dispatch.js",
-                "blob": "f7effdd32aa1c23b7ee0fbc1795557b2bac99df8"
+                "blob": "f7effdd32aa1c23b7ee0fbc1795557b2bac99df8",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "resource/search-scope.js",
-                "blob": "a9a02770d00349bb3fe186421613e270ef413587"
+                "blob": "a9a02770d00349bb3fe186421613e270ef413587",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-bookmark-dispatch-current-joint.cjs",
-                "blob": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b"
+                "blob": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               }
             ],
             "host_acceptance": "NOT_RUN",
@@ -10112,19 +10263,23 @@
             "dependencies": [
               {
                 "path": "resource/hub.js",
-                "blob": "8a856020c767e8b0923db31577c4416a0a11f192"
+                "blob": "8a856020c767e8b0923db31577c4416a0a11f192",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "resource/bookmark-dispatch.js",
-                "blob": "f7effdd32aa1c23b7ee0fbc1795557b2bac99df8"
+                "blob": "f7effdd32aa1c23b7ee0fbc1795557b2bac99df8",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "resource/search-scope.js",
-                "blob": "a9a02770d00349bb3fe186421613e270ef413587"
+                "blob": "a9a02770d00349bb3fe186421613e270ef413587",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-bookmark-dispatch-current-joint.cjs",
-                "blob": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b"
+                "blob": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               }
             ],
             "host_acceptance": "NOT_RUN",
@@ -10135,7 +10290,7 @@
             "legacy_blob": "49edd2d06468025accaae58009ab949197002c7d",
             "group": "I09",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The exact retained legacy test remains RAW_NONZERO because its extracted fixture omits chrome.storage.onChanged (the raw log fails on addListener); that raw result is preserved. Current production behavior is exercised by the four mapped current tests for reference gating, disabled/duplicate submission, text-only fallback, close/reopen stale-response fencing, regional upload-entry selection, upload readiness and collection lifecycle. All mapped tests passed in Run 48250978193 (CJS 369/369). Offline semantic equivalence only; live site and Windows host acceptance remain NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
+            "basis": "The exact retained legacy test remains RAW_NONZERO because its extracted fixture omits chrome.storage.onChanged (the raw log fails on addListener); that raw result is preserved. Current production behavior is exercised by the four mapped current tests for reference gating, disabled/duplicate submission, text-only fallback, close/reopen stale-response fencing, regional upload-entry selection, upload readiness and collection lifecycle. All mapped tests passed in Run 48250978193 (CJS 369/369). Offline semantic equivalence only; live site and Windows host acceptance remain NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "abcd6ca9aeabc80dec6fb4e508fc1f43fbf2405828f0a407192336346f5f5ecd",
             "log_sha256": "d17deb9a3e596ad2f2914574d10644f6a1adf9856b71c475e119d76ca0dbf58d",
@@ -10143,39 +10298,48 @@
             "dependencies": [
               {
                 "path": "adapters/upload-confirmation.js",
-                "blob": "33711a9713c6464b4702b4ea95b586fd13354084"
+                "blob": "33711a9713c6464b4702b4ea95b586fd13354084",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/visual-entry.js",
-                "blob": "66954ea3ca09d73477060877a61fc29ec5c22537"
+                "blob": "66954ea3ca09d73477060877a61fc29ec5c22537",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "background.js",
-                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
+                "blob": "35468e5f7e3a6900272432075874923871dd7e94",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "gallery-keyword-second-search.js",
-                "blob": "525bf7a08bfd91862130784c48346bb04cca4c98"
+                "blob": "525bf7a08bfd91862130784c48346bb04cca4c98",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "search-result-readiness.js",
-                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-gallery-second-search-session.cjs",
-                "blob": "3bc769f6d024883340813fd3a6f4f452c7226450"
+                "blob": "3bc769f6d024883340813fd3a6f4f452c7226450",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
-                "blob": "28d717e740479d515368254477fe97dd845ac8c9"
+                "blob": "28d717e740479d515368254477fe97dd845ac8c9",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
-                "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82"
+                "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
-                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9"
+                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               }
             ],
             "current_tests": [
@@ -10248,7 +10412,7 @@
             "legacy_blob": "238e79c43ae771a1e2507c95aab6f2832a6b9f90",
             "group": "I09",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The raw legacy fixture still exits nonzero on UPLOAD_TARGET_CHANGED because it does not satisfy the current exact tab/url/task ownership fence; the raw exit is not rewritten. The mapped current tests exercise sticky handoff, INPUT_READY→HANDOFF_ATTEMPTED→FILE_SET, site acknowledgement, route and positive-result separation, no replay after handoff, pre-handoff-only retry, cancellation, upload-ready wait and immutable collection/document receipts. All five mapped current test files passed in Run 48250978193. This verifies offline contract behavior, not provider/Windows host acceptance. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
+            "basis": "The raw legacy fixture still exits nonzero on UPLOAD_TARGET_CHANGED because it does not satisfy the current exact tab/url/task ownership fence; the raw exit is not rewritten. The mapped current tests exercise sticky handoff, INPUT_READY→HANDOFF_ATTEMPTED→FILE_SET, site acknowledgement, route and positive-result separation, no replay after handoff, pre-handoff-only retry, cancellation, upload-ready wait and immutable collection/document receipts. All five mapped current test files passed in Run 48250978193. This verifies offline contract behavior, not provider/Windows host acceptance.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "2ceb3e0b81ee30f27d997e22b897e43337665984bd2187775684eacfc07027ee",
             "log_sha256": "da2314581aec42f8b2f13a6f7056899540e00862c8fa82ff3bfc873db6a2c275",
@@ -10256,55 +10420,68 @@
             "dependencies": [
               {
                 "path": "adapters/upload-confirmation.js",
-                "blob": "33711a9713c6464b4702b4ea95b586fd13354084"
+                "blob": "33711a9713c6464b4702b4ea95b586fd13354084",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/upload-result-session.js",
-                "blob": "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2"
+                "blob": "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/upload-rules.js",
-                "blob": "302f240a1aa04bacacad00d98c06ae453308a65c"
+                "blob": "302f240a1aa04bacacad00d98c06ae453308a65c",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/upload-runtime.js",
-                "blob": "6dda19e58cbfdc0fc20d6953d10da7c83e5e4914"
+                "blob": "6dda19e58cbfdc0fc20d6953d10da7c83e5e4914",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/visual-entry.js",
-                "blob": "66954ea3ca09d73477060877a61fc29ec5c22537"
+                "blob": "66954ea3ca09d73477060877a61fc29ec5c22537",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "background.js",
-                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
+                "blob": "35468e5f7e3a6900272432075874923871dd7e94",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "diagnostic-bugchain.js",
-                "blob": "e211568803f86be72227ad05a56e0ad02146a484"
+                "blob": "e211568803f86be72227ad05a56e0ad02146a484",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "search-result-readiness.js",
-                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
-                "blob": "28d717e740479d515368254477fe97dd845ac8c9"
+                "blob": "28d717e740479d515368254477fe97dd845ac8c9",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-shared-upload-receipt.cjs",
-                "blob": "a52910a8732e9423dc5b3150a297f1ba710a707a"
+                "blob": "a52910a8732e9423dc5b3150a297f1ba710a707a",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
-                "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82"
+                "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
-                "blob": "791cd15f19869508f89c358d60199639faa51f14"
+                "blob": "791cd15f19869508f89c358d60199639faa51f14",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
-                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9"
+                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               }
             ],
             "current_tests": [
@@ -10384,7 +10561,7 @@
             "legacy_blob": "1d889855f704832d6f2af82d1db5cdeff79b312d",
             "group": "I09",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The original R3.7 six-scenario contract is mapped to the current 21 scoped-entry, 10 structured-diagnostic, 12 Sogou handoff and six Pinterest baseline cases. The sixth empty-error-page scenario is explicitly present: a positively identified empty Pinterest entry must skip old-result collection before baseline creation; a collector that would throw is not invoked. The mapped upload recovery/readiness tests also pass in Run 48250978193 (CJS 369/369). Raw replay remains RAW_NONZERO; offline semantic verification only, host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
+            "basis": "The original R3.7 six-scenario contract is mapped to the current 21 scoped-entry, 10 structured-diagnostic, 12 Sogou handoff and six Pinterest baseline cases. The sixth empty-error-page scenario is explicitly present: a positively identified empty Pinterest entry must skip old-result collection before baseline creation; a collector that would throw is not invoked. The mapped upload recovery/readiness tests also pass in Run 48250978193 (CJS 369/369). Raw replay remains RAW_NONZERO; offline semantic verification only, host NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "907e5f36d46d2c46845c595bb8d69398282d28cdc3c3a2cb2c6ffd26b97a2b16",
             "log_sha256": "24f0b4de306bbc9b5c4ab05a7300255cb2d9e3e8efbd83dd62b64b630b7d22f6",
@@ -10392,39 +10569,48 @@
             "dependencies": [
               {
                 "path": "adapters/upload-confirmation.js",
-                "blob": "33711a9713c6464b4702b4ea95b586fd13354084"
+                "blob": "33711a9713c6464b4702b4ea95b586fd13354084",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/upload-runtime.js",
-                "blob": "6dda19e58cbfdc0fc20d6953d10da7c83e5e4914"
+                "blob": "6dda19e58cbfdc0fc20d6953d10da7c83e5e4914",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/visual-entry.js",
-                "blob": "66954ea3ca09d73477060877a61fc29ec5c22537"
+                "blob": "66954ea3ca09d73477060877a61fc29ec5c22537",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "background.js",
-                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
+                "blob": "35468e5f7e3a6900272432075874923871dd7e94",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "diagnostic-bugchain.js",
-                "blob": "e211568803f86be72227ad05a56e0ad02146a484"
+                "blob": "e211568803f86be72227ad05a56e0ad02146a484",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "search-result-readiness.js",
-                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
-                "blob": "28d717e740479d515368254477fe97dd845ac8c9"
+                "blob": "28d717e740479d515368254477fe97dd845ac8c9",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
-                "blob": "791cd15f19869508f89c358d60199639faa51f14"
+                "blob": "791cd15f19869508f89c358d60199639faa51f14",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
-                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9"
+                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               }
             ],
             "current_tests": [
@@ -10490,7 +10676,7 @@
             "legacy_blob": "30163a020a8c27c08c8f0c9f55b4229384fc87c7",
             "group": "I09",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The earlier R3.7 five-scenario Blob is a distinct historical version and is not merged by filename with the six-scenario revision. The current six-scenario upload-evidence test retains the earlier five scenarios and adds the explicit empty-error-page case; scoped entry, private diagnostic fields and Sogou alternate-entry behavior remain covered. Both raw failures are preserved; all mapped current tests passed in Run 48250978193. Offline semantic verification only, host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
+            "basis": "The earlier R3.7 five-scenario Blob is a distinct historical version and is not merged by filename with the six-scenario revision. The current six-scenario upload-evidence test retains the earlier five scenarios and adds the explicit empty-error-page case; scoped entry, private diagnostic fields and Sogou alternate-entry behavior remain covered. Both raw failures are preserved; all mapped current tests passed in Run 48250978193. Offline semantic verification only, host NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "3e1bef4be0618c9e25d33860bdd302c9196d3bcf92f63cd2afe8beeb3f994182",
             "log_sha256": "24f0b4de306bbc9b5c4ab05a7300255cb2d9e3e8efbd83dd62b64b630b7d22f6",
@@ -10498,39 +10684,48 @@
             "dependencies": [
               {
                 "path": "adapters/upload-confirmation.js",
-                "blob": "33711a9713c6464b4702b4ea95b586fd13354084"
+                "blob": "33711a9713c6464b4702b4ea95b586fd13354084",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/upload-runtime.js",
-                "blob": "6dda19e58cbfdc0fc20d6953d10da7c83e5e4914"
+                "blob": "6dda19e58cbfdc0fc20d6953d10da7c83e5e4914",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/visual-entry.js",
-                "blob": "66954ea3ca09d73477060877a61fc29ec5c22537"
+                "blob": "66954ea3ca09d73477060877a61fc29ec5c22537",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "background.js",
-                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
+                "blob": "35468e5f7e3a6900272432075874923871dd7e94",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "diagnostic-bugchain.js",
-                "blob": "e211568803f86be72227ad05a56e0ad02146a484"
+                "blob": "e211568803f86be72227ad05a56e0ad02146a484",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "search-result-readiness.js",
-                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
-                "blob": "28d717e740479d515368254477fe97dd845ac8c9"
+                "blob": "28d717e740479d515368254477fe97dd845ac8c9",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
-                "blob": "791cd15f19869508f89c358d60199639faa51f14"
+                "blob": "791cd15f19869508f89c358d60199639faa51f14",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
-                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9"
+                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               }
             ],
             "current_tests": [
@@ -10596,7 +10791,7 @@
             "legacy_blob": "e3d8b85339080a9b228bf08a7e0ad39dc771927d",
             "group": "I09",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The original 42-case in-memory upload-runtime contract maps to current visual-entry/runtime, upload-rule, confirmation, shared receipt, collection lifecycle and upload evidence regressions. The current tests preserve one-write semantics, input/change ordering, duplicate/ambiguous input rejection, failed setter/event behavior, bitmap cleanup and task cancellation. All four mapped current tests passed in Run 48250978193. Raw replay remains RAW_NONZERO; provider/Windows host acceptance remains NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
+            "basis": "The original 42-case in-memory upload-runtime contract maps to current visual-entry/runtime, upload-rule, confirmation, shared receipt, collection lifecycle and upload evidence regressions. The current tests preserve one-write semantics, input/change ordering, duplicate/ambiguous input rejection, failed setter/event behavior, bitmap cleanup and task cancellation. All four mapped current tests passed in Run 48250978193. Raw replay remains RAW_NONZERO; provider/Windows host acceptance remains NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "07b4bf207b6ea57044839b6485da2c595dd2b20a62761536460dd1d0969d0083",
             "log_sha256": "43fac29efc1919c0e72aa9c41e28538d3f76095a171d2ed656656a9dfadaa4b5",
@@ -10604,47 +10799,58 @@
             "dependencies": [
               {
                 "path": "adapters/upload-confirmation.js",
-                "blob": "33711a9713c6464b4702b4ea95b586fd13354084"
+                "blob": "33711a9713c6464b4702b4ea95b586fd13354084",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/upload-result-session.js",
-                "blob": "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2"
+                "blob": "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/upload-rules.js",
-                "blob": "302f240a1aa04bacacad00d98c06ae453308a65c"
+                "blob": "302f240a1aa04bacacad00d98c06ae453308a65c",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/upload-runtime.js",
-                "blob": "6dda19e58cbfdc0fc20d6953d10da7c83e5e4914"
+                "blob": "6dda19e58cbfdc0fc20d6953d10da7c83e5e4914",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/visual-entry.js",
-                "blob": "66954ea3ca09d73477060877a61fc29ec5c22537"
+                "blob": "66954ea3ca09d73477060877a61fc29ec5c22537",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "background.js",
-                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
+                "blob": "35468e5f7e3a6900272432075874923871dd7e94",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "diagnostic-bugchain.js",
-                "blob": "e211568803f86be72227ad05a56e0ad02146a484"
+                "blob": "e211568803f86be72227ad05a56e0ad02146a484",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-shared-upload-receipt.cjs",
-                "blob": "a52910a8732e9423dc5b3150a297f1ba710a707a"
+                "blob": "a52910a8732e9423dc5b3150a297f1ba710a707a",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
-                "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82"
+                "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
-                "blob": "791cd15f19869508f89c358d60199639faa51f14"
+                "blob": "791cd15f19869508f89c358d60199639faa51f14",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
-                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9"
+                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               }
             ],
             "current_tests": [
@@ -10725,27 +10931,33 @@
             "dependencies": [
               {
                 "path": "background.js",
-                "blob": "35468e5f7e3a6900272432075874923871dd7e94"
+                "blob": "35468e5f7e3a6900272432075874923871dd7e94",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "search-continuation.js",
-                "blob": "b1a9551123de8cdff9ebd6d0ea9cf09421145797"
+                "blob": "b1a9551123de8cdff9ebd6d0ea9cf09421145797",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "search-result-readiness.js",
-                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-lens-viewport-coverage.cjs",
-                "blob": "d95059e54d0737074b0a7f3d2e059492534fe74f"
+                "blob": "d95059e54d0737074b0a7f3d2e059492534fe74f",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
-                "blob": "28d717e740479d515368254477fe97dd845ac8c9"
+                "blob": "28d717e740479d515368254477fe97dd845ac8c9",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
-                "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82"
+                "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               }
             ],
             "current_tests": [
@@ -10782,7 +10994,7 @@
             "legacy_blob": "03d5f24e8297d3837ebc80b91aab1bd79813d7dc",
             "group": "I06",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The legacy retry fixture references the retired confirmedGalleryTabs map and therefore remains RAW_NONZERO; the raw result is retained. The current task-owned group recovery and shared recovery guard are covered by original-group, concurrent-engine, final-write-fence and gallery-generation tests: exact group ownership, no premature mutation, rollback on collection/context failure, preserve old/other-engine results, safe old-tab cleanup and post-commit diagnostic isolation. All four mapped current test files passed in Run 48250978193. Offline semantics only; host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
+            "basis": "The legacy retry fixture references the retired confirmedGalleryTabs map and therefore remains RAW_NONZERO; the raw result is retained. The current task-owned group recovery and shared recovery guard are covered by original-group, concurrent-engine, final-write-fence and gallery-generation tests: exact group ownership, no premature mutation, rollback on collection/context failure, preserve old/other-engine results, safe old-tab cleanup and post-commit diagnostic isolation. All four mapped current test files passed in Run 48250978193. Offline semantics only; host NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "b156208508c0f5f727d4df6f61ccfefa311f34c9bb7bfbc22f6b36f454931b94",
             "log_sha256": "b8a88516affc65d064c6159fc3aa28dab872f53280dbf3b66459d22ce9cacfe2",
@@ -10790,43 +11002,53 @@
             "dependencies": [
               {
                 "path": "adapters/recovery-guard.js",
-                "blob": "debb4bc28979002846312d7d7252a1e09b448b67"
+                "blob": "debb4bc28979002846312d7d7252a1e09b448b67",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/result-confirmation.js",
-                "blob": "b79572c0f037db1235db759aec8d03cf4b76cb42"
+                "blob": "b79572c0f037db1235db759aec8d03cf4b76cb42",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/upload-result-session.js",
-                "blob": "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2"
+                "blob": "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "background.js",
-                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
+                "blob": "35468e5f7e3a6900272432075874923871dd7e94",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "gallery.js",
-                "blob": "f34729f9643e533c087d78270ffcd7aa33f63e5e"
+                "blob": "f34729f9643e533c087d78270ffcd7aa33f63e5e",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "search-result-readiness.js",
-                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
-                "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4"
+                "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-gallery-generation-joint.cjs",
-                "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c"
+                "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9"
+                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
-                "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f"
+                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               }
             ],
             "current_tests": [
@@ -10899,7 +11121,7 @@
             "legacy_blob": "d81c36ec9c80af0e5cbab592d11bca32b035215e",
             "group": "I06",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "This second recovery-transaction Blob is a separate historical revision (its guard expectation differs) and is independently retained. Current task-owned group recovery, shared lease, publication fence, rollback and cleanup regressions cover its behavior; all four mapped current tests passed in Run 48250978193. The obsolete confirmedGalleryTabs fixture failure remains RAW_NONZERO and is not converted to PASS. Offline semantic verification only, host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
+            "basis": "This second recovery-transaction Blob is a separate historical revision (its guard expectation differs) and is independently retained. Current task-owned group recovery, shared lease, publication fence, rollback and cleanup regressions cover its behavior; all four mapped current tests passed in Run 48250978193. The obsolete confirmedGalleryTabs fixture failure remains RAW_NONZERO and is not converted to PASS. Offline semantic verification only, host NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "e084c9b66316a8abbe2336b388c6b893da5a48c9e9b824a20a3f2edb29f68468",
             "log_sha256": "b8a88516affc65d064c6159fc3aa28dab872f53280dbf3b66459d22ce9cacfe2",
@@ -10907,43 +11129,53 @@
             "dependencies": [
               {
                 "path": "adapters/recovery-guard.js",
-                "blob": "debb4bc28979002846312d7d7252a1e09b448b67"
+                "blob": "debb4bc28979002846312d7d7252a1e09b448b67",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/result-confirmation.js",
-                "blob": "b79572c0f037db1235db759aec8d03cf4b76cb42"
+                "blob": "b79572c0f037db1235db759aec8d03cf4b76cb42",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/upload-result-session.js",
-                "blob": "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2"
+                "blob": "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "background.js",
-                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
+                "blob": "35468e5f7e3a6900272432075874923871dd7e94",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "gallery.js",
-                "blob": "f34729f9643e533c087d78270ffcd7aa33f63e5e"
+                "blob": "f34729f9643e533c087d78270ffcd7aa33f63e5e",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "search-result-readiness.js",
-                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
-                "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4"
+                "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-gallery-generation-joint.cjs",
-                "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c"
+                "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9"
+                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
-                "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f"
+                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               }
             ],
             "current_tests": [
@@ -11016,7 +11248,7 @@
             "legacy_blob": "dc0feba8d2f0abc3906e174c5a57ade7f47f3806",
             "group": "I06",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The current 26-region opt-in, 104-engine integrity, Yandex TR route/selector, Pinterest regional Lens entry and readiness-document cross-review tests cover the historical regional identities, market/query preservation, parser/upload rules, host permissions, trusted-upload boundaries, route discrimination and stale-document/cancellation fences. The old raw fixture's RESULT_NAVIGATION_PENDING and stale callback expectations are not promoted; current code rejects stale document publication. All four mapped current tests passed in Run 48250978193. Offline verification only, host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
+            "basis": "The current 26-region opt-in, 104-engine integrity, Yandex TR route/selector, Pinterest regional Lens entry and readiness-document cross-review tests cover the historical regional identities, market/query preservation, parser/upload rules, host permissions, trusted-upload boundaries, route discrimination and stale-document/cancellation fences. The old raw fixture's RESULT_NAVIGATION_PENDING and stale callback expectations are not promoted; current code rejects stale document publication. All four mapped current tests passed in Run 48250978193. Offline verification only, host NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "e01154315a63a1ce92f7b6717f65458ce668ab5948ddee3032eae75e86a66862",
             "log_sha256": "9017de0f07e6dab66fcae05235cc7d0c40f1393b907fbdb3e71cccd4281b9e85",
@@ -11024,55 +11256,68 @@
             "dependencies": [
               {
                 "path": "adapters/google-region-policy.js",
-                "blob": "b0df3eb4de0e8e3f5de2f3e575e878b6d9dcf76a"
+                "blob": "b0df3eb4de0e8e3f5de2f3e575e878b6d9dcf76a",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/result-rules.js",
-                "blob": "ed3bd7f99469fdc533f314b0314655d072164892"
+                "blob": "ed3bd7f99469fdc533f314b0314655d072164892",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/upload-rules.js",
-                "blob": "302f240a1aa04bacacad00d98c06ae453308a65c"
+                "blob": "302f240a1aa04bacacad00d98c06ae453308a65c",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "background.js",
-                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
+                "blob": "35468e5f7e3a6900272432075874923871dd7e94",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "engine-registry.js",
-                "blob": "7edb282174a26b806fc050aede00932e0be9856c"
+                "blob": "7edb282174a26b806fc050aede00932e0be9856c",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "engines.js",
-                "blob": "058279249c9b14a36b34e302d060ec9b688ee6d5"
+                "blob": "058279249c9b14a36b34e302d060ec9b688ee6d5",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "gallery.js",
-                "blob": "f34729f9643e533c087d78270ffcd7aa33f63e5e"
+                "blob": "f34729f9643e533c087d78270ffcd7aa33f63e5e",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "manifest.json",
-                "blob": "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+                "blob": "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "search-result-readiness.js",
-                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/104-engine-matrix-integrity.cjs",
-                "blob": "1346f58e46ba0f1317c6124664657cd4694ec7c7"
+                "blob": "1346f58e46ba0f1317c6124664657cd4694ec7c7",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
-                "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86"
+                "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-lens-viewport-coverage.cjs",
-                "blob": "d95059e54d0737074b0a7f3d2e059492534fe74f"
+                "blob": "d95059e54d0737074b0a7f3d2e059492534fe74f",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-readiness-document-cross-review.cjs",
-                "blob": "b9e476210ac60ce31419ab74b63c50208eabe437"
+                "blob": "b9e476210ac60ce31419ab74b63c50208eabe437",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               }
             ],
             "current_tests": [
@@ -11092,10 +11337,25 @@
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
-                "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
-                "ci_run": 48451825723,
-                "ciArtifactId": 16357042108,
-                "output_sha256": "ca60044ef1b710f76eb370b2365ccd26e68bdd131d6928ae2a77d260c25d0a2c"
+                "blob": "71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1",
+                "status": "CI_PENDING",
+                "previous_evidence": [
+                  {
+                    "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
+                    "status": "CI_PASS_RUN_48250978193",
+                    "ci_run": 48250978193,
+                    "artifact_id": 16257993722,
+                    "output_sha256": "ca60044ef1b710f76eb370b2365ccd26e68bdd131d6928ae2a77d260c25d0a2c"
+                  },
+                  {
+                    "blob": "94107b39ea51455f8ccda9098b9955c6c8265e58",
+                    "status": "CI_FAIL_RUN_48456473856",
+                    "ci_run": 48456473856,
+                    "artifact_id": 16359553432,
+                    "output_sha256": "17a85721ad4fcaa993d393aa4be4a281475d0e09bd04c94b19de4a387a06414e",
+                    "reason": "ReferenceError: path is not defined"
+                  }
+                ]
               },
               {
                 "path": "tests/104-engine-matrix-integrity.cjs",
@@ -11145,7 +11405,7 @@
             "legacy_blob": "202cd8e8474aadb1c65010e702f377a4791e3012",
             "group": "I06",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The historical 33-case concurrent retry contract maps directly to the current 33-case concurrency regression plus original-group and gallery-generation joint tests. Mixed success/failure completion order, original group retention, per-engine result/status isolation, same-engine duplicate exclusion, tab cleanup and task cancellation remain covered. All three mapped current tests passed in Run 48250978193. Raw replay remains RAW_NONZERO; offline semantics only, host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
+            "basis": "The historical 33-case concurrent retry contract maps directly to the current 33-case concurrency regression plus original-group and gallery-generation joint tests. Mixed success/failure completion order, original group retention, per-engine result/status isolation, same-engine duplicate exclusion, tab cleanup and task cancellation remain covered. All three mapped current tests passed in Run 48250978193. Raw replay remains RAW_NONZERO; offline semantics only, host NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "fb730610a1061c8453f96123d81905a5bef5fb175226936fed9afdb105b41a39",
             "log_sha256": "691de3bccefa04e46447afdc0a009cf1c43c29ab489615dc5796139c209d23a7",
@@ -11153,27 +11413,33 @@
             "dependencies": [
               {
                 "path": "adapters/recovery-guard.js",
-                "blob": "debb4bc28979002846312d7d7252a1e09b448b67"
+                "blob": "debb4bc28979002846312d7d7252a1e09b448b67",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "background.js",
-                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
+                "blob": "35468e5f7e3a6900272432075874923871dd7e94",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "gallery.js",
-                "blob": "f34729f9643e533c087d78270ffcd7aa33f63e5e"
+                "blob": "f34729f9643e533c087d78270ffcd7aa33f63e5e",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
-                "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4"
+                "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-gallery-generation-joint.cjs",
-                "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c"
+                "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
-                "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f"
+                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               }
             ],
             "current_tests": [
@@ -11239,7 +11505,7 @@
             "legacy_blob": "10197cbcbb8649cc98616f5219f48a0466064533",
             "group": "I06",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The original R3.6 76 scoped-entry, nine runtime and seven bounded blank-Baidu-reload checks map to the current 76 scoped-entry, 12 runtime and seven blank-reload checks, with additional Yandex/route/context assertions. All four mapped current tests passed in Run 48250978193. Raw replay remains RAW_NONZERO; offline semantic verification only, host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
+            "basis": "The original R3.6 76 scoped-entry, nine runtime and seven bounded blank-Baidu-reload checks map to the current 76 scoped-entry, 12 runtime and seven blank-reload checks, with additional Yandex/route/context assertions. All four mapped current tests passed in Run 48250978193. Raw replay remains RAW_NONZERO; offline semantic verification only, host NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "a0109dee8663940073b690bab736e1d02a783c1f844c5c1beab72e591a927c82",
             "log_sha256": "28bea91819f272739cd33792a7b47e8d0b08b03dd48145f44a7581b7d6476781",
@@ -11247,43 +11513,53 @@
             "dependencies": [
               {
                 "path": "adapters/upload-confirmation.js",
-                "blob": "33711a9713c6464b4702b4ea95b586fd13354084"
+                "blob": "33711a9713c6464b4702b4ea95b586fd13354084",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/upload-rules.js",
-                "blob": "302f240a1aa04bacacad00d98c06ae453308a65c"
+                "blob": "302f240a1aa04bacacad00d98c06ae453308a65c",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/upload-runtime.js",
-                "blob": "6dda19e58cbfdc0fc20d6953d10da7c83e5e4914"
+                "blob": "6dda19e58cbfdc0fc20d6953d10da7c83e5e4914",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "adapters/visual-entry.js",
-                "blob": "66954ea3ca09d73477060877a61fc29ec5c22537"
+                "blob": "66954ea3ca09d73477060877a61fc29ec5c22537",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "background.js",
-                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
+                "blob": "35468e5f7e3a6900272432075874923871dd7e94",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "search-result-readiness.js",
-                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+                "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
-                "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86"
+                "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
-                "blob": "28d717e740479d515368254477fe97dd845ac8c9"
+                "blob": "28d717e740479d515368254477fe97dd845ac8c9",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
-                "blob": "791cd15f19869508f89c358d60199639faa51f14"
+                "blob": "791cd15f19869508f89c358d60199639faa51f14",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
-                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9"
+                "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
+                "historical_commit": "8d54450a1068f4c753534476d9793041ca18cf7a"
               }
             ],
             "current_tests": [
@@ -11310,10 +11586,25 @@
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
-                "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
-                "ci_run": 48451825723,
-                "ciArtifactId": 16357042108,
-                "output_sha256": "ca60044ef1b710f76eb370b2365ccd26e68bdd131d6928ae2a77d260c25d0a2c"
+                "blob": "71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1",
+                "status": "CI_PENDING",
+                "previous_evidence": [
+                  {
+                    "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
+                    "status": "CI_PASS_RUN_48250978193",
+                    "ci_run": 48250978193,
+                    "artifact_id": 16257993722,
+                    "output_sha256": "ca60044ef1b710f76eb370b2365ccd26e68bdd131d6928ae2a77d260c25d0a2c"
+                  },
+                  {
+                    "blob": "94107b39ea51455f8ccda9098b9955c6c8265e58",
+                    "status": "CI_FAIL_RUN_48456473856",
+                    "ci_run": 48456473856,
+                    "artifact_id": 16359553432,
+                    "output_sha256": "17a85721ad4fcaa993d393aa4be4a281475d0e09bd04c94b19de4a387a06414e",
+                    "reason": "ReferenceError: path is not defined"
+                  }
+                ]
               }
             ],
             "tested_merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
@@ -11418,7 +11709,170 @@
               "log_sha256": "c21664f580190fa7b6e582d7146b7e6a8239a644c23cec0c787076a3cf0f0281"
             }
           ],
-          "host_acceptance": "NOT_RUN"
+          "host_acceptance": "NOT_RUN",
+          "current_source_reconciliation": {
+            "schema": 1,
+            "status": "CORRECTIVE_BATCH_PREPARED_CI_PENDING",
+            "historical_snapshot": {
+              "commit": "8d54450a1068f4c753534476d9793041ca18cf7a",
+              "tree": "3d0b8d5aa2421b443b1852a8afb598b44a956355",
+              "background_blob": "35468e5f7e3a6900272432075874923871dd7e94",
+              "gallery_blob": "f34729f9643e533c087d78270ffcd7aa33f63e5e",
+              "dependency_refs": 128,
+              "semantic_rows": 16
+            },
+            "current_snapshot": {
+              "commit": "6d15b3cbe2380be3907d2c7b5ce02e106251548e",
+              "tree": "504ea1ee899d6f29848251ae3a0acf083c4b8168",
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "gallery_blob": "2ae531da568705b8b028c1ae60008f1376fcfe11"
+            },
+            "policy": "All 128 dependency path/blob pairs are restored from the pre-rewrite historical gate snapshot and verified against commit 8d54450. Current-source revalidation remains separate; no historical dependency SHA is rewritten to a current Blob.",
+            "source_differences": [
+              {
+                "path": "background.js",
+                "historical_blob": "35468e5f7e3a6900272432075874923871dd7e94",
+                "current_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+                "regions": [
+                  "inspectPinterestPageState added",
+                  "waitForPinterestLensResults updated",
+                  "inspectPreHandoffRetry updated"
+                ],
+                "callers": [
+                  "recoverCurrentResult",
+                  "runGuardedUpload"
+                ],
+                "impact": "Visibility-aware captcha/password checks; hidden controls no longer block, visible challenge/login paths and busy upload states still fence collection/retry."
+              },
+              {
+                "path": "gallery.js",
+                "historical_blob": "f34729f9643e533c087d78270ffcd7aa33f63e5e",
+                "current_blob": "2ae531da568705b8b028c1ae60008f1376fcfe11",
+                "impact": "Later gallery filtering, byte-verified sorting and pointer/selection behavior; current branch code is separate from the historical source snapshot."
+              }
+            ],
+            "run_484518": {
+              "run_id": 48451825723,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "artifact_id": 16357042108,
+              "cjs": {
+                "passed": 368,
+                "total": 369,
+                "failed": 1
+              },
+              "python_dom": {
+                "passed": 20,
+                "total": 20,
+                "failed": 0
+              },
+              "pinterest_tests": [
+                "tests/main-v4-pinterest-continuation-performance.cjs",
+                "tests/main-v4-pinterest-exact-input-priority.cjs"
+              ],
+              "note": "Both Pinterest regression tests passed; direct helper behavior is covered by continuation-performance. The single CJS failure was the historical background Blob being compared to the current worktree."
+            },
+            "run_484564": {
+              "run_id": 48456473856,
+              "merge_sha": "9eef1323867ea2353406e615654c345dcb58fd06",
+              "artifact_id": 16359553432,
+              "cjs": {
+                "passed": 368,
+                "total": 371,
+                "failed": 3
+              },
+              "python_dom": {
+                "passed": 20,
+                "total": 20,
+                "failed": 0
+              },
+              "history_replay_job": "SUCCESS",
+              "raw_replay": {
+                "total": 27,
+                "pass": 1,
+                "nonzero": 26
+              },
+              "failures": [
+                "m146 test missing node:path import",
+                "export-filename test uses wrong Bug.buildReport call shape",
+                "admission evidence current-test Blob mapping drift"
+              ]
+            },
+            "current_tests": [
+              {
+                "path": "tests/main-v4-pinterest-continuation-performance.cjs",
+                "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
+                "status": "CI_PASS_RUN_48451825723"
+              },
+              {
+                "path": "tests/main-v4-pinterest-exact-input-priority.cjs",
+                "blob": "99e04d4fedde5e46148060b0f0b46852355b7535",
+                "status": "CI_PASS_RUN_48456473856"
+              },
+              {
+                "path": "tests/gallery-patch6-behavior.cjs",
+                "blob": "1b86e92ffba0d54d275ccd2fc714bf886893323f",
+                "status": "CI_PASS_RUN_48456473856"
+              },
+              {
+                "path": "tests/main-v4-area-selection-pointer.cjs",
+                "blob": "14641fc516efd1cf8facddb5b58858f7a675e7aa",
+                "status": "CI_PASS_RUN_48456473856"
+              },
+              {
+                "path": "tests/main-v4-gallery-filter-diagnostics.cjs",
+                "blob": "b11845efb89b66373d66992452f94d6dedd65452",
+                "status": "CI_PASS_RUN_48456473856"
+              },
+              {
+                "path": "tests/main-v4-historical-gallery-byte-sort.cjs",
+                "blob": "b02726e1f4a94642bfc6559364f537b96c78daf0",
+                "status": "CI_PASS_RUN_48456473856"
+              },
+              {
+                "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
+                "blob": "71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1",
+                "status": "CI_PENDING",
+                "previous_evidence": [
+                  {
+                    "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
+                    "status": "CI_PASS_RUN_48250978193",
+                    "ci_run": 48250978193,
+                    "artifact_id": 16257993722,
+                    "output_sha256": "ca60044ef1b710f76eb370b2365ccd26e68bdd131d6928ae2a77d260c25d0a2c"
+                  },
+                  {
+                    "blob": "94107b39ea51455f8ccda9098b9955c6c8265e58",
+                    "status": "CI_FAIL_RUN_48456473856",
+                    "ci_run": 48456473856,
+                    "artifact_id": 16359553432,
+                    "output_sha256": "17a85721ad4fcaa993d393aa4be4a281475d0e09bd04c94b19de4a387a06414e",
+                    "reason": "ReferenceError: path is not defined"
+                  }
+                ]
+              },
+              {
+                "path": "tests/main-v4-export-filename-contract.cjs",
+                "blob": "06dd9e945b24d3ac59293955f520e82140919020",
+                "status": "CI_PENDING",
+                "previous_evidence": [
+                  {
+                    "blob": "3657e4c6df892a21adc8af476c4ed7c58f56d836",
+                    "status": "CI_PASS_RUN_48250978193",
+                    "ci_run": 48250978193,
+                    "artifact_id": 16257993722
+                  },
+                  {
+                    "blob": "c79b61cfe81f5a3d2bf67cdb7d42cb87acde34b3",
+                    "status": "CI_FAIL_RUN_48456473856",
+                    "ci_run": 48456473856,
+                    "artifact_id": 16359553432,
+                    "output_sha256": "7cc84d918cbc9666ae30bef5da4bb7ffef57d24d0ade23b28a1820e7d7e7729b",
+                    "reason": "Bug.buildReport received an array; it expects {events,...}, and normalizeEvent reads stage rather than phase"
+                  }
+                ]
+              }
+            ]
+          }
         },
         "bookmark_controller_increment": {
           "base_head": "0fb53619de52066db52e3f72010da472c0ff16e7",
