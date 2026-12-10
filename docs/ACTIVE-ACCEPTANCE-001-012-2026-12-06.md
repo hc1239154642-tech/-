@@ -573,3 +573,10 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - 修正 `tools/replay_open_historical.py`：仅对上述精确 test path + test Blob，按精确 archive path 读取 helper，先验证 Git blob SHA，再恢复到临时 replay case 的原始 `tests/...` 路径；记录 `restored_dependencies`。目的目录已存在、路径越界、符号链接或 Blob 不符均硬失败。其他历史测试不受影响；不把 helper 恢复到活动 tests 根，不改产品 runtime，不改旧断言、不重跑 128 条 source comparison。
 - 恢复 helper 后，该 contract 将继续执行其余原始断言，包括当前 Python probe 对 `JING_SOU_KEYWORD_PROBE_EXPECTED_IDS` 的环境变量覆盖契约；现行探测器尚未实现该能力，预期可能暴露独立的源码差异。该差异必须由下一次原始回放日志验证，不能预先标为通过或失败。
 - 本修正只消除已证实的回放夹具缺失，不改变 raw-27 的 18/9 语义计数，不改变 I11 `PARTIAL`，不激活 M161 第四批站点工作流，不改变 I01–I12 状态。
+
+
+### 回放修正的门禁 pin 同步
+
+- Run 486063 的历史回放已验证 exact helper 恢复逻辑进入临时 case，并在 report 中记录依赖路径与 Blob；I11 round-four 原始契约不再因 `MODULE_NOT_FOUND` 退出，而是继续执行并暴露下一层断言：现行 `104-engine-keyword-result-probe.py` 缺少 `JING_SOU_KEYWORD_PROBE_EXPECTED_IDS` 环境变量覆盖能力。原始测试仍为 `RAW_NONZERO`，语义状态不变。
+- 同一 Run 的 Step 5 严格源码门禁因 `tools/replay_open_historical.py` 已更新但 `tools/main_integration_guard.py` 的 supplemental exact-blob pin 仍指向旧 SHA `53d9a464...` 而失败。这是 pin 同步缺失，不是产品源码测试失败。已将该 pin 更新为新 replay helper Blob `e8db054c...`，保留完整 exact-byte 比对和其余 126 项 pin，不放宽门禁。
+- 后续 Run 必须重新验证 `main_integration_guard.py --self-test`、`main_integration_guard.py HEAD`、所有历史资产 Blob pins、全量 CJS/Chromium 和最终 admission；本次 Run 的 Step 5 不追溯改判。

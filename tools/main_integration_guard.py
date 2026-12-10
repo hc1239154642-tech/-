@@ -1178,7 +1178,7 @@ PINNED_FILES = (
     ('tests/main-v4-historical-archive-progress.cjs', '568bc2253a2ea71950ea32bc46b08c21e38cf95a'),
     ('tests/main-v4-historical-dispatch-equivalence.cjs', '979cb6b6faf2fe565bdf4bc6dc43d706f6cf1a7b'),
     ('tests/main-v4-historical-three-domain-fences.cjs', '2e6eef9dc8074a90aa153e0ab5b4ee65cd370cdb'),
-    ('tools/replay_open_historical.py', '53d9a464e0dd7745f0794bfdb7d1109823343b24'),
+    ('tools/replay_open_historical.py', 'e8db054c7b06cd688288681511940f51090e3703'),
     ('tests/main-v4-batch-product-dom.py', '13b712805b591c5e9171b3179a675994b61d1749'),
     ('tests/main-v4-original-mime-signature.cjs', '28a022dede784644a0f49a79ba83bb19faa74526'),
     ('tools/main-v4-admission-evidence.cjs', '19c9d6676535f93dd1b6dad7c7833be680eae1fc'),
