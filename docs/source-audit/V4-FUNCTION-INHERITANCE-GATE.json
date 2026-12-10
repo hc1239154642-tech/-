@@ -8192,10 +8192,10 @@
         }
       ],
       "latest_raw_replay": {
-        "run_id": 48250978193,
-        "artifact_id": 16258691913,
-        "candidate_head": "8d54450a1068f4c753534476d9793041ca18cf7a",
-        "pr_head": "f3b3a6463bb313b7c3c93397589d54c5878d2a35",
+        "run_id": 48481016951,
+        "artifact_id": 16370661556,
+        "candidate_head": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
+        "pr_head": "13a230e250aab1d5e4bd0194eb5b1ad3064111e8",
         "summary": {
           "total": 27,
           "raw_pass": 1,
@@ -8205,27 +8205,27 @@
         "raw_nonzero": 26,
         "semantic_acceptance": "NOT_INFERRED",
         "host_acceptance": "NOT_RUN",
-        "note": "Latest exact merge-candidate raw replay from Run 48250978193. Historical baseline remains 27/27 PASS in retained snapshots. Current-tree raw status remains 1 RAW_PASS/26 RAW_NONZERO; semantic review is separately cross-linked and does not overwrite raw exits.",
-        "raw_artifact_sha256": "f69989e93727e9c8b06a4441d28bcd70f2a3f7a56a42ec72d5b3cdce1124a0a9",
-        "raw_report_sha256": "d7c5a8d5631ec5bd0298e36143688a350d642ecfba2253a68de85901a033cdda",
-        "raw_ledger_sha256": "59ff2bdbfd9323d52843e5bf07fefacd28833465cb8eb027d4a7e51618311889"
+        "raw_artifact_sha256": "7e4acc9907c36a9b0ca0ddd2431158df48541d28581e0b4da2ca8375893fc692",
+        "raw_report_sha256": "80b506f5c69a45607f2561732bcdfcc1a823f35a90f2c2865ac8a8844d7d5b87",
+        "raw_ledger_sha256": "6623b81cacf0e382aba19a43a195e28a8c684afc6e6273feefe89da3647f079c",
+        "note": "Latest exact PR raw replay from Run 48481016951; 27 per-Blob log SHA values on latest_current_tree_replay.records were recalculated from the uploaded ZIP."
       },
       "latest_current_tree_replay": {
         "date": "2026-12-10",
-        "run_id": 48478710799,
-        "raw_job_id": 148921523571,
-        "admission_job_id": 148921523270,
-        "pr_head": "fc3e4322391a3a324f45f10961ef22d3ab521929",
-        "merge_head": "7cb15147530b4bfd5b1eff39893f2128713bf666",
-        "tree": "b8f4771a0e0e22dbf353ea67fc9635ecfe0cec83",
-        "raw_artifact_id": 16369675442,
-        "admission_artifact_id": 16370210503,
-        "historical_source_artifact_id": 16369820425,
-        "raw_artifact_sha256": "43ee0dea4d57c1d5f11fc19697b37eefeaf0a013c2e21d3dfbfd7fbe2c917be6",
-        "raw_report_sha256": "b58cb21f02af80be77981fcb432e3b463aa95cf9fbfda8bb10fc4daf84d4f519",
-        "admission_artifact_sha256": "52e894caa0f4e4e5f8a005edb1dd31de0ff526218e6f0606ab412316ebaaa525",
-        "historical_source_artifact_sha256": "ea2326b4e7d81adb47fbec7a89aeac9c5aa4aafd1a80c0a24330214c2f8b836a",
-        "raw_ledger_sha256": "f00534be0266a6dc87e2f79d65bcc965a57542c53a0639d51222a110b48b4b7f",
+        "run_id": 48481016951,
+        "raw_job_id": 148928348387,
+        "admission_job_id": 148928347977,
+        "pr_head": "13a230e250aab1d5e4bd0194eb5b1ad3064111e8",
+        "merge_head": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
+        "tree": "36b6445d23db91b0837a1a523c846944b125bbfd",
+        "raw_artifact_id": 16370661556,
+        "admission_artifact_id": 16370481544,
+        "historical_source_artifact_id": 16370602712,
+        "raw_artifact_sha256": "7e4acc9907c36a9b0ca0ddd2431158df48541d28581e0b4da2ca8375893fc692",
+        "raw_report_sha256": "80b506f5c69a45607f2561732bcdfcc1a823f35a90f2c2865ac8a8844d7d5b87",
+        "admission_artifact_sha256": "87591c82dce06b7b6d04d656001687155b79fb18fee637a83f8b26c512470cfc",
+        "historical_source_artifact_sha256": "bdb9d1d78b14102feb405bb6ae071360897ff4ff96543922b433b839f0d328c",
+        "raw_ledger_sha256": "6623b81cacf0e382aba19a43a195e28a8c684afc6e6273feefe89da3647f079c",
         "raw_current": {
           "total": 27,
           "pass": 1,
@@ -8242,24 +8242,24 @@
           "scope": "exact historical test blob executed unchanged in a retained snapshot containing that exact blob; baseline characterization only"
         },
         "current_ci": {
-          "run_id": 48478710799,
-          "artifact_id": 16370210503,
+          "run_id": 48481016951,
+          "artifact_id": 16370481544,
           "cjs_total": 372,
           "cjs_pass": 372,
           "cjs_fail": 0,
-          "cjs_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e",
+          "cjs_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0",
           "python_dom_total": 20,
           "python_dom_pass": 20,
           "python_dom_fail": 0,
-          "python_dom_report_sha256": "a4d2432e8cc26d13650bd3ab951cdd3ed08cf5d5a7427b2d8e8dbde48250be25",
-          "branch_audit_report_sha256": "9bd99be60c813273d9aeee2b75bcd7b8c7105b58a37eed7be6d05624cb4c4d89",
-          "native_history_log_sha256": "3a2b006a87c2fd1e4ee7c351588d58983a1e2a93dfd90a103c4922893eb034bc",
+          "python_dom_report_sha256": "2b7ef066a623460e2309cb4434ab78ec77c4b5167693fc0e4f1a1e54d2fbc553",
+          "branch_audit_report_sha256": "0b8688a882a527dfc8a0a73daaf21e9fee52ecd08ce64e8d751eb88e3364dd5a",
+          "native_history_log_sha256": "7386765379df6f95f23f11fd8774e06d9d9d17f76a910661564b95ea7143a020",
           "page_image_extraction_test": {
             "path": "tests/page-image-extraction.cjs",
             "blob": "d2c216ae652e690eab0bd238a1209dd37e696f60",
-            "testFileSha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
+            "output_sha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
             "scenarios": 13,
-            "status": "CI_PASS_RUN_48478710799"
+            "status": "CI_PASS_RUN_48481016951"
           }
         },
         "local_test_validation": {
@@ -8268,12 +8268,12 @@
           "local_pass": 44,
           "local_environment_blocked": 1,
           "blocked_test": "tests/main-v4-shared-upload-receipt.cjs",
-          "blocked_reason": "The extracted local snapshot has no .git ancestry required by this test; authoritative PR CI Run 48476191254 included it and passed the complete 372/372 CJS suite.",
+          "blocked_reason": "The extracted local snapshot has no .git ancestry required by tests/main-v4-shared-upload-receipt.cjs; authoritative PR Run 48481016951 includes and passes that file in CJS 372/372.",
           "ci_pass_files": 45,
           "local_pass_ci_pending_files": 0,
-          "note": "Local snapshot 44/45; tests/main-v4-shared-upload-receipt.cjs is blocked only because the extracted local snapshot has no .git ancestry. Authoritative PR Run 48478710799 includes and passes all 45 mapped current test files; complete CJS 372/372, failed 0.",
-          "ci_run": 48478710799,
-          "ci_artifact_id": 16370210503,
+          "note": "Local snapshot 44/45; one .git-ancestry-only local environment block. Authoritative PR Run 48481016951 passes all 45 mapped current files; complete CJS 372/372.",
+          "ci_run": 48481016951,
+          "ci_artifact_id": 16370481544,
           "ci_pending_files": 0
         },
         "current_test_coverage": {
@@ -8281,13 +8281,13 @@
           "ci_pass_files": 45,
           "local_pass_files": 44,
           "local_environment_blocked_files": 1,
-          "ci_run": 48478710799,
-          "ci_artifact_id": 16370210503,
+          "ci_run": 48481016951,
+          "ci_artifact_id": 16370481544,
           "local_pending_files": 0,
           "ci_pending_files": 0,
           "ci_failed_files": 0,
-          "latest_attempt_run": 48478710799,
-          "latest_attempt_artifact_id": 16370210503
+          "latest_attempt_run": 48481016951,
+          "latest_attempt_artifact_id": 16370481544
         },
         "new_test_files": [
           {
@@ -8337,46 +8337,46 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "8afe7d68ea00a48f93f2645e06442b7a8a03cc1f75f89bcbb46dfa6a0be20626",
+            "raw_log_sha256": "ad0e144afb44a62c80e5db9208ade280cd5289a82d91016379942e87843d1635",
             "raw_nonzero_classification": "Current raw fixture omits chrome.storage.onChanged lifecycle dependency; current session dialog and upload-readiness paths have durable regressions.",
             "current_tests": [
               {
                 "path": "tests/main-v4-gallery-second-search-session.cjs",
                 "blob": "3bc769f6d024883340813fd3a6f4f452c7226450",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
                 "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I09",
@@ -8389,59 +8389,59 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "fdd7ac9204826fc1934aa72ea3cbfed0e8e8de0c3e710019db7336f3b3697801",
+            "raw_log_sha256": "058c91d417f4e8f91671a7b7af16303468e2386c9223b75e141637b5698dcb09",
             "raw_nonzero_classification": "Legacy upload helper extraction no longer matches the current adapter boundary; the old fixture also lacks current document identity and receives the fail-closed target fence.",
             "current_tests": [
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "791cd15f19869508f89c358d60199639faa51f14",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
                 "previous_evidence": {
                   "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
                 "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-shared-upload-receipt.cjs",
                 "blob": "a52910a8732e9423dc5b3150a297f1ba710a707a",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I09",
@@ -8454,43 +8454,43 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "acd17583b027538ece699c2434f782199261ebae0e78dede64e5a03ec3c23524",
+            "raw_log_sha256": "0680b6333c7d2592c7f43d5efdf390f043de3e127f7ff605bb0e19a8cb0483d9",
             "raw_nonzero_classification": "R3.7 raw fixture lacks the current diagnostic batch helper and uses a retired recovery outcome shape; current upload-evidence and visual recovery contracts are tested.",
             "current_tests": [
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "791cd15f19869508f89c358d60199639faa51f14",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
                 "previous_evidence": {
                   "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I09",
@@ -8503,43 +8503,43 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "bc95c26181540ed2defe1b02fc04589c079cba77c4e086708e99bc053ff56a3b",
+            "raw_log_sha256": "060411d4496aae664fecbd48990a3264c32130b378e6f2e3c1f15a2dcc75e9bd",
             "raw_nonzero_classification": "The old baseline-read helper boundary changed; current provider-specific error-page and readiness behavior is tested through active upload contracts.",
             "current_tests": [
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "791cd15f19869508f89c358d60199639faa51f14",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
                 "previous_evidence": {
                   "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I09",
@@ -8552,51 +8552,51 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "ec4335d4a0f4c6e7644589f17508d4571f363fedd4d646da4c424d537a10596f",
+            "raw_log_sha256": "38601ab4ad2aed66878a7c0aa613daed6b0a23c594045d2a7fe61851f69efcd9",
             "raw_nonzero_classification": "The historical fixture carries a stale upload target without current document identity; current handoff and receipt tests exercise the strict identity fence.",
             "current_tests": [
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "791cd15f19869508f89c358d60199639faa51f14",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
                 "previous_evidence": {
                   "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
                 "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-shared-upload-receipt.cjs",
                 "blob": "a52910a8732e9423dc5b3150a297f1ba710a707a",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I05",
@@ -8615,34 +8615,34 @@
               {
                 "path": "tests/main-v4-bookmark-gallery-bridge.cjs",
                 "blob": "fe8e640dc765247d355c4ebfb4116d78ab24144b",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-final-bookmark-retry.cjs",
                 "blob": "8d70e81d4674cea4b6c7f737cdce58a7b342a6b1",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/m153-bookmark-collection-history.cjs",
                 "blob": "4c2cca5a119075d82136b31b476c4496ee52b379",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/m153-bookmark-collection-identity.cjs",
                 "blob": "32b92bcdb1d19fd4fedf1182172146cb0cbfb1c4",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8656,7 +8656,7 @@
               "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
               "gateSemanticStatus": "NOT_REVIEWED_IN_27_LEDGER"
             },
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I05",
@@ -8675,40 +8675,40 @@
               {
                 "path": "tests/m153-bookmark-search-history.cjs",
                 "blob": "c25d5b02866693af15b8c7a5c0e6a37c55bffad3",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-bookmark-result-fence.cjs",
                 "blob": "24269ae0970b1173f7bb0309196d9a98e40edbcf",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-bookmark-plan-integrity.cjs",
                 "blob": "8bdd61a94ce3c607a3e5cc513bb8f9b20e9c1044",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-bookmark-dispatch-current-joint.cjs",
                 "blob": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b",
-                "status": "CI_PASS_RUN_48478710799",
+                "status": "CI_PASS_RUN_48481016951",
                 "local_log_sha256": "06356cc92702298ab7e8548123f26ef12fc0a24ac1b1ee8e24dc5529187fc1c9",
                 "previous_evidence": {
                   "blob": "721d0e3598f0dcf6ef878f58fd324efc4fa989e0",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
-                "ciArtifactId": 16370210503,
-                "ci_run": 48478710799,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "ciArtifactId": 16370481544,
+                "ci_run": 48481016951,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8718,7 +8718,7 @@
               "status": "NOT_INHERITED_BY_PATH_ONLY",
               "note": "Same path has a decision for a different historical Blob; this version requires independent adjudication."
             },
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I05",
@@ -8737,40 +8737,40 @@
               {
                 "path": "tests/m153-bookmark-search-history.cjs",
                 "blob": "c25d5b02866693af15b8c7a5c0e6a37c55bffad3",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-bookmark-result-fence.cjs",
                 "blob": "24269ae0970b1173f7bb0309196d9a98e40edbcf",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-bookmark-plan-integrity.cjs",
                 "blob": "8bdd61a94ce3c607a3e5cc513bb8f9b20e9c1044",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-bookmark-dispatch-current-joint.cjs",
                 "blob": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b",
-                "status": "CI_PASS_RUN_48478710799",
+                "status": "CI_PASS_RUN_48481016951",
                 "local_log_sha256": "06356cc92702298ab7e8548123f26ef12fc0a24ac1b1ee8e24dc5529187fc1c9",
                 "previous_evidence": {
                   "blob": "721d0e3598f0dcf6ef878f58fd324efc4fa989e0",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
-                "ciArtifactId": 16370210503,
-                "ci_run": 48478710799,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "ciArtifactId": 16370481544,
+                "ci_run": 48481016951,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8784,7 +8784,7 @@
               "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
               "gateSemanticStatus": "PARTIAL_EQUIVALENCE"
             },
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I05",
@@ -8803,40 +8803,40 @@
               {
                 "path": "tests/main-v4-bookmark-dispatch-current-joint.cjs",
                 "blob": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b",
-                "status": "CI_PASS_RUN_48478710799",
+                "status": "CI_PASS_RUN_48481016951",
                 "local_log_sha256": "06356cc92702298ab7e8548123f26ef12fc0a24ac1b1ee8e24dc5529187fc1c9",
                 "previous_evidence": {
                   "blob": "721d0e3598f0dcf6ef878f58fd324efc4fa989e0",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
-                "ciArtifactId": 16370210503,
-                "ci_run": 48478710799,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "ciArtifactId": 16370481544,
+                "ci_run": 48481016951,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-historical-dispatch-equivalence.cjs",
                 "blob": "979cb6b6faf2fe565bdf4bc6dc43d706f6cf1a7b",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-bookmark-result-fence.cjs",
                 "blob": "24269ae0970b1173f7bb0309196d9a98e40edbcf",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-product-keyword-context.cjs",
                 "blob": "173ae4fcf2f147e1f2e73ed0d81e88a9e27bc32a",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8846,7 +8846,7 @@
               "status": "NOT_INHERITED_BY_PATH_ONLY",
               "note": "Same path has a decision for a different historical Blob; this version requires independent adjudication."
             },
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I05",
@@ -8865,40 +8865,40 @@
               {
                 "path": "tests/main-v4-bookmark-dispatch-current-joint.cjs",
                 "blob": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b",
-                "status": "CI_PASS_RUN_48478710799",
+                "status": "CI_PASS_RUN_48481016951",
                 "local_log_sha256": "06356cc92702298ab7e8548123f26ef12fc0a24ac1b1ee8e24dc5529187fc1c9",
                 "previous_evidence": {
                   "blob": "721d0e3598f0dcf6ef878f58fd324efc4fa989e0",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
-                "ciArtifactId": 16370210503,
-                "ci_run": 48478710799,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "ciArtifactId": 16370481544,
+                "ci_run": 48481016951,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-historical-dispatch-equivalence.cjs",
                 "blob": "979cb6b6faf2fe565bdf4bc6dc43d706f6cf1a7b",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-bookmark-result-fence.cjs",
                 "blob": "24269ae0970b1173f7bb0309196d9a98e40edbcf",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-product-keyword-context.cjs",
                 "blob": "173ae4fcf2f147e1f2e73ed0d81e88a9e27bc32a",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -8912,7 +8912,7 @@
               "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
               "gateSemanticStatus": "NOT_REVIEWED_IN_27_LEDGER"
             },
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I06",
@@ -8925,38 +8925,38 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "2f9425ae310404c9586de7958b19567daa66024b1d35593e8df88cd6cabc79fa",
+            "raw_log_sha256": "c2634e5dc73ce83717f794989f3dc5729be08ddd7810e4d13cc0ea35bbb23eeb",
             "raw_nonzero_classification": "The isolated historical fixture does not provide the current page-script execution binding; current Lens viewport and upload-session regressions cover the active path.",
             "current_tests": [
               {
                 "path": "tests/main-v4-lens-viewport-coverage.cjs",
                 "blob": "d95059e54d0737074b0a7f3d2e059492534fe74f",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
                 "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I06",
@@ -8969,46 +8969,46 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "eca8493d6267173a8f49c19d41d3a93e79a06aa0fb9267a8884c93891694ce43",
+            "raw_log_sha256": "10761c2b8018fb2d07a85c321c7851d70013d227875c4f96d16697957848bad0",
             "raw_nonzero_classification": "The old fixture omits the current confirmed-gallery-tab lease helper; current retry, concurrent recovery and final-write fences use the production dependency chain.",
             "current_tests": [
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
                 "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
                 "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
                 "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-gallery-generation-joint.cjs",
                 "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I06",
@@ -9021,46 +9021,46 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "3de6f622859366a67e6377cc873975adfda550a1dc3d0e8e3ed104aa170ddf08",
+            "raw_log_sha256": "6c3d2fc6ed5c3b7e89852a946a23de28f14cdb2cee37f8c20d2a8cbac36a609e",
             "raw_nonzero_classification": "Second recovery-transaction version uses the same retired fixture helper; current original-group and write-fence tests are mapped.",
             "current_tests": [
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
                 "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
                 "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
                 "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-gallery-generation-joint.cjs",
                 "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I06",
@@ -9073,47 +9073,47 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "20cc4c9ba538cf8c77e84d954b602306d74456c12d10b0a635ce998f73263587",
+            "raw_log_sha256": "bfece7673c9cd6fe13545edb6dc6557941a97f0e3ca2492a3b5baaab4abef210",
             "raw_nonzero_classification": "The historical fixture omits current navigation confirmation and is correctly rejected as RESULT_NAVIGATION_PENDING; current document and route fences are tested.",
             "current_tests": [
               {
                 "path": "tests/main-v4-readiness-document-cross-review.cjs",
                 "blob": "b9e476210ac60ce31419ab74b63c50208eabe437",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-lens-viewport-coverage.cjs",
                 "blob": "d95059e54d0737074b0a7f3d2e059492534fe74f",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
                 "blob": "71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
                 "output_sha256": "9729b33dfff490a30d21dd181923208adc2fd6109d8ee0c645b8c803c664abd8",
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/104-engine-matrix-integrity.cjs",
                 "blob": "1346f58e46ba0f1317c6124664657cd4694ec7c7",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I06",
@@ -9126,38 +9126,38 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "41c72d8e44d518dcc0bb895e6dfdfaf6718187431680d40476eecc0e8aee228b",
+            "raw_log_sha256": "85487602e9c6db2c49ff03e35c135de13cb763036a9fbbade19491877741bb03",
             "raw_nonzero_classification": "The old recoveryStartup helper is no longer the current startup contract; current recovery-guard and concurrent retry paths are tested.",
             "current_tests": [
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
                 "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
                 "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-gallery-generation-joint.cjs",
                 "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I06",
@@ -9170,52 +9170,52 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "891877d98025e5db05f3f2f1a39117a9674ab075b14a209bddc1e481a25058a3",
+            "raw_log_sha256": "f9e8f45e8180cc571adb71b0c0b55347ae1035b0f62ddd65f92cc0631b7d98e5",
             "raw_nonzero_classification": "The historical fixture omits current provider-host and document identity; current provider selectors and upload recovery paths are tested.",
             "current_tests": [
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "791cd15f19869508f89c358d60199639faa51f14",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
                 "previous_evidence": {
                   "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
                 "blob": "71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
                 "output_sha256": "9729b33dfff490a30d21dd181923208adc2fd6109d8ee0c645b8c803c664abd8",
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I10",
@@ -9233,46 +9233,46 @@
               {
                 "path": "tests/main-v4-pinterest-exact-input-priority.cjs",
                 "blob": "99e04d4fedde5e46148060b0f0b46852355b7535",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "791cd15f19869508f89c358d60199639faa51f14",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
                 "previous_evidence": {
                   "blob": "4fe60550bd637bcf1599cb6168c9446ba40f99f8",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
                 "blob": "71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
                 "output_sha256": "9729b33dfff490a30d21dd181923208adc2fd6109d8ee0c645b8c803c664abd8",
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_sha256": "bebb205f1278d2fb29ca33d3143a582429699910a2405016edfcb0ff83d3b749",
+            "raw_log_sha256": "0c743b44c16b2a298bd1b031106b34c4673d1df1e91edf9a1800f3f7c79c5b99",
             "raw_log_provenance": {
               "run_id": 48120942464,
               "artifact_id": 16193978313,
@@ -9282,7 +9282,7 @@
               "previous_other_run_id": 48122361467,
               "previous_other_artifact_id": 16195543438
             },
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I10",
@@ -9295,39 +9295,39 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "6646dfa50ec27bfde88667e16a3fe3efe85f285e2446c62ebf8782786a441624",
+            "raw_log_sha256": "b186b907780b6a5bdcccd926d4e455d6c6b11cf20993a9360279c65f8a55725e",
             "raw_nonzero_classification": "The local-minute helper moved from options.js into the shared export-names/diagnostic-bugchain path; the new test checks filename, local time, uniquify and saved-file readback.",
             "current_tests": [
               {
                 "path": "tests/main-v4-export-filename-contract.cjs",
                 "blob": "06dd9e945b24d3ac59293955f520e82140919020",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
                 "output_sha256": "2640924217f5ad2e3cb6012472b57642b68f1dcb00744a520a0d2065951fd064",
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-historical-private-receipt-boundaries.cjs",
                 "blob": "c58b6a576aabc2fd20f6158000283abf90f16026",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-historical-archive-progress.cjs",
                 "blob": "568bc2253a2ea71950ea32bc46b08c21e38cf95a",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I08",
@@ -9340,13 +9340,13 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "56e3c422a5a0517ceae51bff9d69ee2ca0beebc09dc73c0ec847e0c3d3b5d2c1",
+            "raw_log_sha256": "e661b177043f7de7c8d065715ae9f6aa2d3494fe67927557749a37bf181b39c2",
             "raw_nonzero_classification": "The old retry extraction boundary changed; the new 58-case current-function regression covers initial/batch no-download while current retry suites preserve the retry fence.",
             "current_tests": [
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
                 "blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
-                "status": "CI_PASS_RUN_48478710799",
+                "status": "CI_PASS_RUN_48481016951",
                 "previous_evidence": {
                   "blob": "6c160d131ab2799bed0670d47265d0d3fbb8cadd",
                   "status": "CI_PASS_RUN_48207022496",
@@ -9359,39 +9359,39 @@
                   }
                 },
                 "local_log_sha256": "62d806bac263f34fa31634a815cb08f976d70b57e0f8125e6f5af0fa0080c918",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
                 "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
                 "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
                 "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I08",
@@ -9404,13 +9404,13 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "5f827a1e330382ec5602c87aab782b2fc7b832449a47a7a83e7b08474d31d821",
+            "raw_log_sha256": "6dff7deb0e246dfbaf865737cf61214dc2c67d17a82e240b5df9b33f845953ee",
             "raw_nonzero_classification": "The historical runLiveSearch source-slice boundary changed; the new 58-case regression executes current live and batch functions and rejects download side effects.",
             "current_tests": [
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
                 "blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
-                "status": "CI_PASS_RUN_48478710799",
+                "status": "CI_PASS_RUN_48481016951",
                 "previous_evidence": {
                   "blob": "6c160d131ab2799bed0670d47265d0d3fbb8cadd",
                   "status": "CI_PASS_RUN_48207022496",
@@ -9423,31 +9423,31 @@
                   }
                 },
                 "local_log_sha256": "62d806bac263f34fa31634a815cb08f976d70b57e0f8125e6f5af0fa0080c918",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-product-selected-search-context.cjs",
                 "blob": "c5a1369bc8554b7a0dcf7451c2606d00ebae329b",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-batch-gallery-identity-joint.cjs",
                 "blob": "6d82c33feeba89d676921a8fb9d801490bdde119",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I11",
@@ -9460,54 +9460,54 @@
             "status": "HISTORICAL_BASELINE_PASS",
             "scope": "Exact original test executed from retained snapshot containing the exact test blob; baseline characterization only, not current-tree semantic equivalence or host acceptance.",
             "raw_status": "RAW_NONZERO",
-            "raw_log_sha256": "b8d41ff51fffb5c217c938d8f52cd756c29a460f18846a0cd17a4b1b1ef53222",
+            "raw_log_sha256": "c494bf19a49b1ba928c1d5f1d6f5c84a2258e52be6b46c3469e9087f0cdf2329",
             "raw_nonzero_classification": "The old round4 companion target fixture is absent from the current tree; current keyword-probe contract and target suites cover the maintained batches.",
             "current_tests": [
               {
                 "path": "tests/104-engine-keyword-result-probe-contract.cjs",
                 "blob": "16aeda32bdefe13797cfa9dc450a703a7f62b918",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/104-engine-keyword-result-probe-targets.cjs",
                 "blob": "0cc20e715da2aa0e93b5b0d2c3cf38bf9ba382ae",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/104-engine-keyword-result-probe-next-contract.cjs",
                 "blob": "e0787fdd35e62491fcebc7a983b59bf2fca436ef",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/104-engine-keyword-result-probe-next-targets.cjs",
                 "blob": "170ea3d1dc57809d2b35ce1be0024b7be2524a80",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/104-engine-keyword-result-adapter-evidence.cjs",
                 "blob": "fc5b95335ce0c327a60f6ee9e8a210b8ddf2e162",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I11",
@@ -9526,16 +9526,16 @@
               {
                 "path": "tests/m144-workflow-single-trigger.cjs",
                 "blob": "8984247e0627fab259f0efd9e73b8f216df32611",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "RAW_PASS_CURRENT_TREE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I02",
@@ -9554,32 +9554,32 @@
               {
                 "path": "tests/main-v4-m151-identity-compat.cjs",
                 "blob": "48c837761600cec04219b9780920e57a4e4a17d5",
-                "status": "CI_PASS_RUN_48478710799",
+                "status": "CI_PASS_RUN_48481016951",
                 "previous_evidence": {
                   "blob": "051d3684b8c9d4e150ef456ca128b27c51d003a9",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
                 "local_log_sha256": "3518b46e9481c0bb71bc0f565c4b74c367f90fceff1f098f191ae79e713f3db9",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/m150-identity-contract.cjs",
                 "blob": "943f97a3d0b849ad47a5e283d38633644c0beddf",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-historical-action-identity.cjs",
                 "blob": "87a2ac9f715046f2974e53a24c8abb7eb1441c42",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9593,7 +9593,7 @@
               "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
               "gateSemanticStatus": "NOT_REVIEWED_IN_27_LEDGER"
             },
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I02",
@@ -9612,32 +9612,32 @@
               {
                 "path": "tests/main-v4-m151-identity-compat.cjs",
                 "blob": "48c837761600cec04219b9780920e57a4e4a17d5",
-                "status": "CI_PASS_RUN_48478710799",
+                "status": "CI_PASS_RUN_48481016951",
                 "previous_evidence": {
                   "blob": "051d3684b8c9d4e150ef456ca128b27c51d003a9",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
                 "local_log_sha256": "3518b46e9481c0bb71bc0f565c4b74c367f90fceff1f098f191ae79e713f3db9",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/m150-identity-contract.cjs",
                 "blob": "943f97a3d0b849ad47a5e283d38633644c0beddf",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-historical-action-identity.cjs",
                 "blob": "87a2ac9f715046f2974e53a24c8abb7eb1441c42",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9647,7 +9647,7 @@
               "status": "NOT_INHERITED_BY_PATH_ONLY",
               "note": "Same path has a decision for a different historical Blob; this version requires independent adjudication."
             },
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I02",
@@ -9666,40 +9666,40 @@
               {
                 "path": "tests/main-v4-m151-identity-compat.cjs",
                 "blob": "48c837761600cec04219b9780920e57a4e4a17d5",
-                "status": "CI_PASS_RUN_48478710799",
+                "status": "CI_PASS_RUN_48481016951",
                 "previous_evidence": {
                   "blob": "051d3684b8c9d4e150ef456ca128b27c51d003a9",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
                 "local_log_sha256": "3518b46e9481c0bb71bc0f565c4b74c367f90fceff1f098f191ae79e713f3db9",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-historical-action-identity.cjs",
                 "blob": "87a2ac9f715046f2974e53a24c8abb7eb1441c42",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-bookmark-gallery-bridge.cjs",
                 "blob": "fe8e640dc765247d355c4ebfb4116d78ab24144b",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-product-evidence-refresh.cjs",
                 "blob": "895217ef4e733d49e34a4bcdfa42d127a558c241",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9713,7 +9713,7 @@
               "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
               "gateSemanticStatus": "OPEN_IDENTITY_FIX"
             },
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I02",
@@ -9732,40 +9732,40 @@
               {
                 "path": "tests/main-v4-m151-identity-compat.cjs",
                 "blob": "48c837761600cec04219b9780920e57a4e4a17d5",
-                "status": "CI_PASS_RUN_48478710799",
+                "status": "CI_PASS_RUN_48481016951",
                 "previous_evidence": {
                   "blob": "051d3684b8c9d4e150ef456ca128b27c51d003a9",
                   "status": "CI_PASS_RUN_48120942464",
                   "ci_run": 48120942464
                 },
                 "local_log_sha256": "3518b46e9481c0bb71bc0f565c4b74c367f90fceff1f098f191ae79e713f3db9",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-historical-action-identity.cjs",
                 "blob": "87a2ac9f715046f2974e53a24c8abb7eb1441c42",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-bookmark-gallery-bridge.cjs",
                 "blob": "fe8e640dc765247d355c4ebfb4116d78ab24144b",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-product-evidence-refresh.cjs",
                 "blob": "895217ef4e733d49e34a4bcdfa42d127a558c241",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
@@ -9775,7 +9775,7 @@
               "status": "NOT_INHERITED_BY_PATH_ONLY",
               "note": "Same path has a decision for a different historical Blob; this version requires independent adjudication."
             },
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           },
           {
             "group": "I10",
@@ -9794,40 +9794,40 @@
               {
                 "path": "tests/v4-workspace-integration.cjs",
                 "blob": "8f8e980b2d293abe2bfa2896dcbdcf916f18b878",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-learner-navigation.cjs",
                 "blob": "98a52026291d55da665f1dfe468b14495101d874",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-gallery-keyword-learner-joint.cjs",
                 "blob": "e704d676826e02cbb8aee3f54f90200b59e92ecc",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/manual-handoff-contract.cjs",
                 "blob": "b68f884af9a3e753a9c75b4da784ddb66b7c7677",
-                "status": "CI_PASS_RUN_48478710799",
-                "ci_run": 48478710799,
-                "ciArtifactId": 16370210503,
-                "latest_ci_report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
             "semantic_acceptance": "NOT_INFERRED",
             "host_acceptance": "NOT_RUN",
-            "raw_log_run_id": 48478710799
+            "raw_log_run_id": 48481016951
           }
         ],
         "semantic_acceptance": "NOT_INFERRED_FROM_RAW_REPLAY",
@@ -9874,10 +9874,16 @@
           "desktopNarrowPairs": 7,
           "screenshots": 14,
           "status": "CAPTURED_NOT_VISUALLY_ACCEPTED",
-          "artifactId": 16370210503
+          "artifactId": 16370481544
         },
         "formal_admission_detail": {
           "status": "BLOCKED",
+          "jobId": 148928347977,
+          "I01toI12": {
+            "partial": 7,
+            "open": 5,
+            "pass": 0
+          },
           "rows": [
             {
               "id": "I01",
@@ -9928,7 +9934,7 @@
               "status": "OPEN"
             }
           ],
-          "blocker": "Run 48478710799 Step 29 blocks because I01-I12 remain STATUS_NOT_PASS; offline regression/build results do not upgrade host acceptance."
+          "blocker": "Run 48481016951 Step 29 blocks because I01-I12 remain STATUS_NOT_PASS; offline checks and TEST build do not establish host acceptance."
         },
         "mapping_revalidation": {
           "basis_pr_head": "57d318b6c55e35fda3a2ca1429e805360a310a57",
@@ -9964,82 +9970,82 @@
         },
         "test_build_archive": {
           "name": "JingSou-consolidated-local-test.zip",
-          "sha256": "77af355856bdfba59d66dd285646713f5c2441856194d05e38b433294011eaa4",
-          "size_bytes": 8943391,
+          "sha256": "1cdc468f75be2daab2cc4bbe3de9919fc57d2951438d3efe8810a3cf76c3c3f4",
+          "size_bytes": 8943388,
           "status": "TEST_ONLY_NOT_RELEASE",
-          "source_commit": "7cb15147530b4bfd5b1eff39893f2128713bf666",
-          "source_tree": "b8f4771a0e0e22dbf353ea67fc9635ecfe0cec83",
+          "source_commit": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
+          "source_tree": "36b6445d23db91b0837a1a523c846944b125bbfd",
           "runtime_files": 201,
-          "run_id": 48478710799
+          "run_id": 48481016951
         },
         "latest_attempt": {
-          "run_id": 48478710799,
-          "pr_head": "fc3e4322391a3a324f45f10961ef22d3ab521929",
-          "merge_head": "7cb15147530b4bfd5b1eff39893f2128713bf666",
-          "tree": "b8f4771a0e0e22dbf353ea67fc9635ecfe0cec83",
-          "admission_job_id": 148921523270,
-          "raw_job_id": 148921523571,
-          "admission_artifact_id": 16370210503,
-          "raw_artifact_id": 16369675442,
-          "historical_source_artifact_id": 16369820425,
-          "admission_artifact_sha256": "52e894caa0f4e4e5f8a005edb1dd31de0ff526218e6f0606ab412316ebaaa525",
-          "raw_artifact_sha256": "43ee0dea4d57c1d5f11fc19697b37eefeaf0a013c2e21d3dfbfd7fbe2c917be6",
-          "historical_source_artifact_sha256": "ea2326b4e7d81adb47fbec7a89aeac9c5aa4aafd1a80c0a24330214c2f8b836a",
+          "run_id": 48481016951,
+          "pr_head": "13a230e250aab1d5e4bd0194eb5b1ad3064111e8",
+          "merge_head": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
+          "tree": "36b6445d23db91b0837a1a523c846944b125bbfd",
+          "admission_job_id": 148928347977,
+          "raw_job_id": 148928348387,
+          "admission_artifact_id": 16370481544,
+          "raw_artifact_id": 16370661556,
+          "historical_source_artifact_id": 16370602712,
+          "admission_artifact_sha256": "87591c82dce06b7b6d04d656001687155b79fb18fee637a83f8b26c512470cfc",
+          "raw_artifact_sha256": "7e4acc9907c36a9b0ca0ddd2431158df48541d28581e0b4da2ca8375893fc692",
+          "historical_source_artifact_sha256": "bdb9d1d78b14102febfbecb7a89aeac9c5aa4aafd1a80c0a24330214c2f8b836a",
           "cjs": {
             "passed": 372,
             "total": 372,
             "failed": 0,
-            "report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+            "report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
           },
           "python_dom": {
             "passed": 20,
             "total": 20,
             "failed": 0,
-            "report_sha256": "a4d2432e8cc26d13650bd3ab951cdd3ed08cf5d5a7427b2d8e8dbde48250be25"
+            "report_sha256": "2b7ef066a623460e2309cb4434ab78ec77c4b5167693fc0e4f1a1e54d2fbc553"
           },
           "raw_replay": {
             "job": "SUCCESS",
             "total": 27,
             "raw_pass": 1,
             "raw_nonzero": 26,
-            "report_sha256": "b58cb21f02af80be77981fcb432e3b463aa95cf9fbfda8bb10fc4daf84d4f519",
-            "ledger_sha256": "f00534be0266a6dc87e2f79d65bcc965a57542c53a0639d51222a110b48b4b7f"
+            "report_sha256": "80b506f5c69a45607f2561732bcdfcc1a823f35a90f2c2865ac8a8844d7d5b87",
+            "ledger_sha256": "6623b81cacf0e382aba19a43a195e28a8c684afc6e6273feefe89da3647f079c"
           },
-          "source_audit_sha256": "9bd99be60c813273d9aeee2b75bcd7b8c7105b58a37eed7be6d05624cb4c4d89",
-          "native_history_log_sha256": "3a2b006a87c2fd1e4ee7c351588d58983a1e2a93dfd90a103c4922893eb034bc",
+          "source_audit_sha256": "0b8688a882a527dfc8a0a73daaf21e9fee52ecd08ce64e8d751eb88e3364dd5a",
+          "native_history_log_sha256": "7386765379df6f95f23f11fd8774e06d9d9d17f76a910661564b95ea7143a020",
           "page_image_extraction_test": {
             "path": "tests/page-image-extraction.cjs",
             "blob": "d2c216ae652e690eab0bd238a1209dd37e696f60",
-            "testFileSha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
+            "output_sha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
             "scenarios": 13,
-            "status": "CI_PASS_RUN_48478710799"
+            "status": "CI_PASS_RUN_48481016951"
           },
           "test_build_archive": {
             "name": "JingSou-consolidated-local-test.zip",
-            "sha256": "77af355856bdfba59d66dd285646713f5c2441856194d05e38b433294011eaa4",
-            "sizeBytes": 8943391,
-            "sourceCommit": "7cb15147530b4bfd5b1eff39893f2128713bf666",
-            "sourceTree": "b8f4771a0e0e22dbf353ea67fc9635ecfe0cec83",
+            "sha256": "1cdc468f75be2daab2cc4bbe3de9919fc57d2951438d3efe8810a3cf76c3c3f4",
+            "sizeBytes": 8943388,
+            "sourceCommit": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
+            "sourceTree": "36b6445d23db91b0837a1a523c846944b125bbfd",
             "runtimeFiles": 201,
-            "scope": "TEST_ONLY_NOT_RELEASE"
+            "publish": "NOT_PUBLISHED"
           },
           "failures": [],
-          "disposition": "Run 48478710799 passes source/archive pins, CJS 372/372 with no missing/failed cases, Python DOM 20/20, Chromium and native persistence checks, and exact-merge TEST build/readback. Raw historical replay remains 1 RAW_PASS/26 RAW_NONZERO. Final admission remains BLOCKED only by I01-I12 STATUS_NOT_PASS; host/visual/independent/license gates remain NOT_RUN or BLOCKED."
+          "disposition": "Run 48481016951 passes source/history pins, CJS 372/372, Python DOM 20/20, offline Chromium/native persistence, exact-merge TEST build/readback. Raw replay stays 1 RAW_PASS/26 RAW_NONZERO. Formal admission BLOCKED on I01-I12 STATUS_NOT_PASS."
         },
         "latest": {
           "date": "2026-12-10",
-          "run_id": 48478710799,
-          "pr_head": "fc3e4322391a3a324f45f10961ef22d3ab521929",
-          "merge_head": "7cb15147530b4bfd5b1eff39893f2128713bf666",
-          "tree": "b8f4771a0e0e22dbf353ea67fc9635ecfe0cec83",
-          "raw_job_id": 148921523571,
-          "admission_job_id": 148921523270,
-          "raw_artifact_id": 16369675442,
-          "admission_artifact_id": 16370210503,
-          "historical_source_artifact_id": 16369820425,
-          "raw_artifact_sha256": "43ee0dea4d57c1d5f11fc19697b37eefeaf0a013c2e21d3dfbfd7fbe2c917be6",
-          "raw_report_sha256": "b58cb21f02af80be77981fcb432e3b463aa95cf9fbfda8bb10fc4daf84d4f519",
-          "raw_ledger_sha256": "f00534be0266a6dc87e2f79d65bcc965a57542c53a0639d51222a110b48b4b7f",
+          "run_id": 48481016951,
+          "pr_head": "13a230e250aab1d5e4bd0194eb5b1ad3064111e8",
+          "merge_head": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
+          "tree": "36b6445d23db91b0837a1a523c846944b125bbfd",
+          "raw_job_id": 148928348387,
+          "admission_job_id": 148928347977,
+          "raw_artifact_id": 16370661556,
+          "admission_artifact_id": 16370481544,
+          "historical_source_artifact_id": 16370602712,
+          "raw_artifact_sha256": "7e4acc9907c36a9b0ca0ddd2431158df48541d28581e0b4da2ca8375893fc692",
+          "raw_report_sha256": "80b506f5c69a45607f2561732bcdfcc1a823f35a90f2c2865ac8a8844d7d5b87",
+          "raw_ledger_sha256": "6623b81cacf0e382aba19a43a195e28a8c684afc6e6273feefe89da3647f079c",
           "raw_current": {
             "total": 27,
             "pass": 1,
@@ -10047,51 +10053,52 @@
             "raw_nonzero": 26,
             "nonzero": 26
           },
-          "admission_artifact_sha256": "52e894caa0f4e4e5f8a005edb1dd31de0ff526218e6f0606ab412316ebaaa525",
+          "admission_artifact_sha256": "87591c82dce06b7b6d04d656001687155b79fb18fee637a83f8b26c512470cfc",
           "current_ci": {
-            "artifactId": 16370210503,
-            "artifactSha256": "52e894caa0f4e4e5f8a005edb1dd31de0ff526218e6f0606ab412316ebaaa525",
             "cjs": {
-              "passed": 372,
+              "artifactId": 16370481544,
+              "artifactSha256": "87591c82dce06b7b6d04d656001687155b79fb18fee637a83f8b26c512470cfc",
+              "reportSha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0",
               "total": 372,
-              "failed": 0,
-              "report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+              "passed": 372,
+              "failed": 0
             },
-            "python_dom": {
-              "passed": 20,
+            "pythonDom": {
               "total": 20,
+              "passed": 20,
               "failed": 0,
-              "report_sha256": "a4d2432e8cc26d13650bd3ab951cdd3ed08cf5d5a7427b2d8e8dbde48250be25"
+              "reportSha256": "2b7ef066a623460e2309cb4434ab78ec77c4b5167693fc0e4f1a1e54d2fbc553"
             },
-            "branch_audit_sha256": "9bd99be60c813273d9aeee2b75bcd7b8c7105b58a37eed7be6d05624cb4c4d89",
-            "native_history_log_sha256": "3a2b006a87c2fd1e4ee7c351588d58983a1e2a93dfd90a103c4922893eb034bc",
+            "branchAudit": {
+              "reportSha256": "0b8688a882a527dfc8a0a73daaf21e9fee52ecd08ce64e8d751eb88e3364dd5a"
+            },
+            "nativeHistoryLogSha256": "7386765379df6f95f23f11fd8774e06d9d9d17f76a910661564b95ea7143a020",
             "pageImageExtractionTest": {
               "path": "tests/page-image-extraction.cjs",
               "blob": "d2c216ae652e690eab0bd238a1209dd37e696f60",
-              "testFileSha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
+              "output_sha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
               "scenarios": 13,
-              "status": "CI_PASS_RUN_48478710799"
+              "status": "CI_PASS_RUN_48481016951"
             }
-          },
-          "page_image_extraction_test": {
-            "path": "tests/page-image-extraction.cjs",
-            "blob": "d2c216ae652e690eab0bd238a1209dd37e696f60",
-            "testFileSha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
-            "scenarios": 13,
-            "status": "CI_PASS_RUN_48478710799"
           },
           "test_build_archive": {
             "name": "JingSou-consolidated-local-test.zip",
-            "sha256": "77af355856bdfba59d66dd285646713f5c2441856194d05e38b433294011eaa4",
-            "sizeBytes": 8943391,
-            "sourceCommit": "7cb15147530b4bfd5b1eff39893f2128713bf666",
-            "sourceTree": "b8f4771a0e0e22dbf353ea67fc9635ecfe0cec83",
+            "sha256": "1cdc468f75be2daab2cc4bbe3de9919fc57d2951438d3efe8810a3cf76c3c3f4",
+            "sizeBytes": 8943388,
+            "sourceCommit": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
+            "sourceTree": "36b6445d23db91b0837a1a523c846944b125bbfd",
             "runtimeFiles": 201,
             "scope": "TEST_ONLY_NOT_RELEASE",
             "publish": "NOT_PUBLISHED"
           },
           "formal_admission_detail": {
             "status": "BLOCKED",
+            "jobId": 148928347977,
+            "I01toI12": {
+              "partial": 7,
+              "open": 5,
+              "pass": 0
+            },
             "rows": [
               {
                 "id": "I01",
@@ -10142,19 +10149,19 @@
                 "status": "OPEN"
               }
             ],
-            "blocker": "Run 48478710799 Step 29 blocks because I01-I12 remain STATUS_NOT_PASS; offline regression/build results do not upgrade host acceptance."
+            "blocker": "Run 48481016951 Step 29 blocks because I01-I12 remain STATUS_NOT_PASS; offline checks and TEST build do not establish host acceptance."
           },
           "host_acceptance": "NOT_RUN",
           "visual_acceptance": "NOT_RUN",
           "formal_admission": "BLOCKED",
-          "note": "Run 48478710799: source/history pins, CJS 372/372, Python DOM 20/20, all offline Chromium/DOM/native persistence checks and exact-merge TEST archive readback pass. The TEST archive is NOT_PUBLISHED. Raw replay remains 1 RAW_PASS/26 RAW_NONZERO; Step 29 remains BLOCKED because I01-I12 are not PASS. Host, visual and independent acceptance remain NOT_RUN; public license remains blocked."
+          "note": "Run 48481016951: CJS 372/372, Python DOM 20/20, Chromium/native persistence and exact-merge TEST archive readback pass. Raw replay 1 RAW_PASS/26 RAW_NONZERO. Step29 blocked on I01-I12."
         },
         "page_image_extraction_test": {
           "path": "tests/page-image-extraction.cjs",
           "blob": "d2c216ae652e690eab0bd238a1209dd37e696f60",
-          "testFileSha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
+          "output_sha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
           "scenarios": 13,
-          "status": "CI_PASS_RUN_48478710799"
+          "status": "CI_PASS_RUN_48481016951"
         }
       },
       "consolidated_semantic_review": {
@@ -12853,26 +12860,26 @@
           "host_acceptance": "NOT_RUN"
         },
         "latest_validation": {
-          "runId": 48478710799,
-          "prHead": "fc3e4322391a3a324f45f10961ef22d3ab521929",
-          "mergeHead": "7cb15147530b4bfd5b1eff39893f2128713bf666",
-          "tree": "b8f4771a0e0e22dbf353ea67fc9635ecfe0cec83",
-          "rawJobId": 148921523571,
-          "admissionJobId": 148921523270,
+          "runId": 48481016951,
+          "prHead": "13a230e250aab1d5e4bd0194eb5b1ad3064111e8",
+          "mergeHead": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
+          "tree": "36b6445d23db91b0837a1a523c846944b125bbfd",
+          "rawJobId": 148928348387,
+          "admissionJobId": 148928347977,
           "rawReplay": {
-            "artifactId": 16369675442,
-            "artifactSha256": "43ee0dea4d57c1d5f11fc19697b37eefeaf0a013c2e21d3dfbfd7fbe2c917be6",
-            "reportSha256": "b58cb21f02af80be77981fcb432e3b463aa95cf9fbfda8bb10fc4daf84d4f519",
-            "ledgerSha256": "f00534be0266a6dc87e2f79d65bcc965a57542c53a0639d51222a110b48b4b7f",
+            "artifactId": 16370661556,
+            "artifactSha256": "7e4acc9907c36a9b0ca0ddd2431158df48541d28581e0b4da2ca8375893fc692",
+            "reportSha256": "80b506f5c69a45607f2561732bcdfcc1a823f35a90f2c2865ac8a8844d7d5b87",
+            "ledgerSha256": "6623b81cacf0e382aba19a43a195e28a8c684afc6e6273feefe89da3647f079c",
             "total": 27,
             "rawPass": 1,
             "rawNonzero": 26,
-            "jobId": 148921523571
+            "jobId": 148928348387
           },
           "cjs": {
-            "artifactId": 16370210503,
-            "artifactSha256": "52e894caa0f4e4e5f8a005edb1dd31de0ff526218e6f0606ab412316ebaaa525",
-            "reportSha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e",
+            "artifactId": 16370481544,
+            "artifactSha256": "87591c82dce06b7b6d04d656001687155b79fb18fee637a83f8b26c512470cfc",
+            "reportSha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0",
             "total": 372,
             "passed": 372,
             "failed": 0
@@ -12881,25 +12888,25 @@
             "total": 20,
             "passed": 20,
             "failed": 0,
-            "reportSha256": "a4d2432e8cc26d13650bd3ab951cdd3ed08cf5d5a7427b2d8e8dbde48250be25"
+            "reportSha256": "2b7ef066a623460e2309cb4434ab78ec77c4b5167693fc0e4f1a1e54d2fbc553"
           },
           "branchAudit": {
-            "reportSha256": "9bd99be60c813273d9aeee2b75bcd7b8c7105b58a37eed7be6d05624cb4c4d89"
+            "reportSha256": "0b8688a882a527dfc8a0a73daaf21e9fee52ecd08ce64e8d751eb88e3364dd5a"
           },
-          "nativeHistoryLogSha256": "3a2b006a87c2fd1e4ee7c351588d58983a1e2a93dfd90a103c4922893eb034bc",
+          "nativeHistoryLogSha256": "7386765379df6f95f23f11fd8774e06d9d9d17f76a910661564b95ea7143a020",
           "pageImageExtractionTest": {
             "path": "tests/page-image-extraction.cjs",
             "blob": "d2c216ae652e690eab0bd238a1209dd37e696f60",
-            "testFileSha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
+            "output_sha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
             "scenarios": 13,
-            "status": "CI_PASS_RUN_48478710799"
+            "status": "CI_PASS_RUN_48481016951"
           },
           "testBuild": {
             "name": "JingSou-consolidated-local-test.zip",
-            "sha256": "77af355856bdfba59d66dd285646713f5c2441856194d05e38b433294011eaa4",
-            "sizeBytes": 8943391,
-            "sourceCommit": "7cb15147530b4bfd5b1eff39893f2128713bf666",
-            "sourceTree": "b8f4771a0e0e22dbf353ea67fc9635ecfe0cec83",
+            "sha256": "1cdc468f75be2daab2cc4bbe3de9919fc57d2951438d3efe8810a3cf76c3c3f4",
+            "sizeBytes": 8943388,
+            "sourceCommit": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
+            "sourceTree": "36b6445d23db91b0837a1a523c846944b125bbfd",
             "runtimeFiles": 201,
             "scope": "TEST_ONLY_NOT_RELEASE",
             "publish": "NOT_PUBLISHED"
@@ -12909,7 +12916,7 @@
             "desktopNarrowPairs": 7,
             "screenshots": 14,
             "status": "CAPTURED_NOT_VISUALLY_ACCEPTED",
-            "artifactId": 16370210503
+            "artifactId": 16370481544
           },
           "sourceReviewSummary": {
             "reviewedCurrent": 0,
@@ -12921,68 +12928,119 @@
             "remainingSourceReview": 1318
           },
           "formalAdmission": {
-            "jobId": 148921523270,
             "status": "BLOCKED",
+            "jobId": 148928347977,
             "I01toI12": {
               "partial": 7,
               "open": 5,
               "pass": 0
-            }
+            },
+            "rows": [
+              {
+                "id": "I01",
+                "status": "PARTIAL"
+              },
+              {
+                "id": "I02",
+                "status": "PARTIAL"
+              },
+              {
+                "id": "I03",
+                "status": "PARTIAL"
+              },
+              {
+                "id": "I04",
+                "status": "OPEN"
+              },
+              {
+                "id": "I05",
+                "status": "PARTIAL"
+              },
+              {
+                "id": "I06",
+                "status": "OPEN"
+              },
+              {
+                "id": "I07",
+                "status": "OPEN"
+              },
+              {
+                "id": "I08",
+                "status": "PARTIAL"
+              },
+              {
+                "id": "I09",
+                "status": "PARTIAL"
+              },
+              {
+                "id": "I10",
+                "status": "OPEN"
+              },
+              {
+                "id": "I11",
+                "status": "PARTIAL"
+              },
+              {
+                "id": "I12",
+                "status": "OPEN"
+              }
+            ],
+            "blocker": "Run 48481016951 Step 29 blocks because I01-I12 remain STATUS_NOT_PASS; offline checks and TEST build do not establish host acceptance."
           },
           "hostAcceptance": "NOT_RUN",
           "independentReview": "NOT_RUN",
           "licenseReview": "NOT_COMPLETE_PUBLIC_RELEASE_BLOCKED",
           "visualAcceptance": "NOT_RUN"
         },
-        "raw_report_sha256": "b58cb21f02af80be77981fcb432e3b463aa95cf9fbfda8bb10fc4daf84d4f519",
+        "raw_report_sha256": "80b506f5c69a45607f2561732bcdfcc1a823f35a90f2c2865ac8a8844d7d5b87",
         "latest_semantic_closure": {
-          "run_id": 48478710799,
-          "pr_head": "fc3e4322391a3a324f45f10961ef22d3ab521929",
-          "merge_sha": "7cb15147530b4bfd5b1eff39893f2128713bf666",
-          "tree": "b8f4771a0e0e22dbf353ea67fc9635ecfe0cec83",
+          "run_id": 48481016951,
+          "pr_head": "13a230e250aab1d5e4bd0194eb5b1ad3064111e8",
+          "merge_sha": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
+          "tree": "36b6445d23db91b0837a1a523c846944b125bbfd",
           "raw_replay": {
-            "job_id": 148921523571,
+            "job_id": 148928348387,
             "total": 27,
             "raw_pass": 1,
             "raw_nonzero": 26,
-            "report_sha256": "b58cb21f02af80be77981fcb432e3b463aa95cf9fbfda8bb10fc4daf84d4f519",
-            "ledger_sha256": "f00534be0266a6dc87e2f79d65bcc965a57542c53a0639d51222a110b48b4b7f",
-            "artifact_id": 16369675442,
-            "artifact_sha256": "43ee0dea4d57c1d5f11fc19697b37eefeaf0a013c2e21d3dfbfd7fbe2c917be6"
+            "report_sha256": "80b506f5c69a45607f2561732bcdfcc1a823f35a90f2c2865ac8a8844d7d5b87",
+            "ledger_sha256": "6623b81cacf0e382aba19a43a195e28a8c684afc6e6273feefe89da3647f079c",
+            "artifact_id": 16370661556,
+            "artifact_sha256": "7e4acc9907c36a9b0ca0ddd2431158df48541d28581e0b4da2ca8375893fc692"
           },
           "current_ci": {
-            "admission_job_id": 148921523270,
-            "artifact_id": 16370210503,
-            "artifact_sha256": "52e894caa0f4e4e5f8a005edb1dd31de0ff526218e6f0606ab412316ebaaa525",
+            "admission_job_id": 148928347977,
+            "artifact_id": 16370481544,
+            "artifact_sha256": "87591c82dce06b7b6d04d656001687155b79fb18fee637a83f8b26c512470cfc",
             "cjs": {
               "passed": 372,
               "total": 372,
               "failed": 0,
-              "report_sha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e"
+              "report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
             },
             "python_dom": {
               "passed": 20,
               "total": 20,
               "failed": 0,
-              "report_sha256": "a4d2432e8cc26d13650bd3ab951cdd3ed08cf5d5a7427b2d8e8dbde48250be25"
+              "report_sha256": "2b7ef066a623460e2309cb4434ab78ec77c4b5167693fc0e4f1a1e54d2fbc553"
             },
-            "branch_audit_sha256": "9bd99be60c813273d9aeee2b75bcd7b8c7105b58a37eed7be6d05624cb4c4d89",
-            "native_history_log_sha256": "3a2b006a87c2fd1e4ee7c351588d58983a1e2a93dfd90a103c4922893eb034bc"
+            "branch_audit_sha256": "0b8688a882a527dfc8a0a73daaf21e9fee52ecd08ce64e8d751eb88e3364dd5a",
+            "native_history_log_sha256": "7386765379df6f95f23f11fd8774e06d9d9d17f76a910661564b95ea7143a020"
           },
           "page_image_extraction_test": {
             "path": "tests/page-image-extraction.cjs",
             "blob": "d2c216ae652e690eab0bd238a1209dd37e696f60",
-            "testFileSha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
+            "output_sha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
             "scenarios": 13,
-            "status": "CI_PASS_RUN_48478710799"
+            "status": "CI_PASS_RUN_48481016951"
           },
           "test_archive": {
             "filename": "JingSou-consolidated-local-test.zip",
-            "source_commit": "7cb15147530b4bfd5b1eff39893f2128713bf666",
-            "source_tree": "b8f4771a0e0e22dbf353ea67fc9635ecfe0cec83",
+            "source_commit": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
+            "source_tree": "36b6445d23db91b0837a1a523c846944b125bbfd",
             "runtime_files": 201,
-            "bytes": 8943391,
-            "sha256": "77af355856bdfba59d66dd285646713f5c2441856194d05e38b433294011eaa4",
+            "bytes": 8943388,
+            "sha256": "1cdc468f75be2daab2cc4bbe3de9919fc57d2951438d3efe8810a3cf76c3c3f4",
             "publish": "NOT_PUBLISHED"
           },
           "semantic_counts": {
@@ -13010,7 +13068,7 @@
           "visual_acceptance": "NOT_RUN",
           "independent_review": "NOT_RUN",
           "license_review": "BLOCKED_FOR_PUBLIC_DISTRIBUTION",
-          "note": "Per-exact-Blob historical semantic decisions remain 18 SEMANTIC_VERIFIED_OFFLINE and 9 PARTIAL_EQUIVALENCE. Raw replay is immutable 1 RAW_PASS/26 RAW_NONZERO. Offline CJS/DOM/Chromium and TEST archive verification do not establish real Windows/Chrome/Pinterest host acceptance."
+          "note": "Per-exact-Blob semantic decisions remain 18 SEMANTIC_VERIFIED_OFFLINE / 9 PARTIAL_EQUIVALENCE. Raw replay remains 1 RAW_PASS/26 RAW_NONZERO; offline tests/build do not establish host acceptance."
         }
       }
     },
@@ -13182,26 +13240,26 @@
       "scope": "Current regression coverage only; no automatic historical path/blob semantic closure."
     },
     "latestExactCI": {
-      "runId": 48478710799,
-      "prHead": "fc3e4322391a3a324f45f10961ef22d3ab521929",
-      "mergeHead": "7cb15147530b4bfd5b1eff39893f2128713bf666",
-      "tree": "b8f4771a0e0e22dbf353ea67fc9635ecfe0cec83",
-      "rawJobId": 148921523571,
-      "admissionJobId": 148921523270,
+      "runId": 48481016951,
+      "prHead": "13a230e250aab1d5e4bd0194eb5b1ad3064111e8",
+      "mergeHead": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
+      "tree": "36b6445d23db91b0837a1a523c846944b125bbfd",
+      "rawJobId": 148928348387,
+      "admissionJobId": 148928347977,
       "rawReplay": {
-        "artifactId": 16369675442,
-        "artifactSha256": "43ee0dea4d57c1d5f11fc19697b37eefeaf0a013c2e21d3dfbfd7fbe2c917be6",
-        "reportSha256": "b58cb21f02af80be77981fcb432e3b463aa95cf9fbfda8bb10fc4daf84d4f519",
-        "ledgerSha256": "f00534be0266a6dc87e2f79d65bcc965a57542c53a0639d51222a110b48b4b7f",
+        "artifactId": 16370661556,
+        "artifactSha256": "7e4acc9907c36a9b0ca0ddd2431158df48541d28581e0b4da2ca8375893fc692",
+        "reportSha256": "80b506f5c69a45607f2561732bcdfcc1a823f35a90f2c2865ac8a8844d7d5b87",
+        "ledgerSha256": "6623b81cacf0e382aba19a43a195e28a8c684afc6e6273feefe89da3647f079c",
         "total": 27,
         "rawPass": 1,
         "rawNonzero": 26,
-        "jobId": 148921523571
+        "jobId": 148928348387
       },
       "cjs": {
-        "artifactId": 16370210503,
-        "artifactSha256": "52e894caa0f4e4e5f8a005edb1dd31de0ff526218e6f0606ab412316ebaaa525",
-        "reportSha256": "0ebf88f04d348db71ffaca1d79b948159468acf7b77d2225afca0051f00d5a2e",
+        "artifactId": 16370481544,
+        "artifactSha256": "87591c82dce06b7b6d04d656001687155b79fb18fee637a83f8b26c512470cfc",
+        "reportSha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0",
         "total": 372,
         "passed": 372,
         "failed": 0
@@ -13210,25 +13268,25 @@
         "total": 20,
         "passed": 20,
         "failed": 0,
-        "reportSha256": "a4d2432e8cc26d13650bd3ab951cdd3ed08cf5d5a7427b2d8e8dbde48250be25"
+        "reportSha256": "2b7ef066a623460e2309cb4434ab78ec77c4b5167693fc0e4f1a1e54d2fbc553"
       },
       "branchAudit": {
-        "reportSha256": "9bd99be60c813273d9aeee2b75bcd7b8c7105b58a37eed7be6d05624cb4c4d89"
+        "reportSha256": "0b8688a882a527dfc8a0a73daaf21e9fee52ecd08ce64e8d751eb88e3364dd5a"
       },
-      "nativeHistoryLogSha256": "3a2b006a87c2fd1e4ee7c351588d58983a1e2a93dfd90a103c4922893eb034bc",
+      "nativeHistoryLogSha256": "7386765379df6f95f23f11fd8774e06d9d9d17f76a910661564b95ea7143a020",
       "pageImageExtractionTest": {
         "path": "tests/page-image-extraction.cjs",
         "blob": "d2c216ae652e690eab0bd238a1209dd37e696f60",
-        "testFileSha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
+        "output_sha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
         "scenarios": 13,
-        "status": "CI_PASS_RUN_48478710799"
+        "status": "CI_PASS_RUN_48481016951"
       },
       "testBuild": {
         "name": "JingSou-consolidated-local-test.zip",
-        "sha256": "77af355856bdfba59d66dd285646713f5c2441856194d05e38b433294011eaa4",
-        "sizeBytes": 8943391,
-        "sourceCommit": "7cb15147530b4bfd5b1eff39893f2128713bf666",
-        "sourceTree": "b8f4771a0e0e22dbf353ea67fc9635ecfe0cec83",
+        "sha256": "1cdc468f75be2daab2cc4bbe3de9919fc57d2951438d3efe8810a3cf76c3c3f4",
+        "sizeBytes": 8943388,
+        "sourceCommit": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
+        "sourceTree": "36b6445d23db91b0837a1a523c846944b125bbfd",
         "runtimeFiles": 201,
         "scope": "TEST_ONLY_NOT_RELEASE",
         "publish": "NOT_PUBLISHED"
@@ -13238,7 +13296,7 @@
         "desktopNarrowPairs": 7,
         "screenshots": 14,
         "status": "CAPTURED_NOT_VISUALLY_ACCEPTED",
-        "artifactId": 16370210503
+        "artifactId": 16370481544
       },
       "sourceReviewSummary": {
         "reviewedCurrent": 0,
@@ -13250,13 +13308,64 @@
         "remainingSourceReview": 1318
       },
       "formalAdmission": {
-        "jobId": 148921523270,
         "status": "BLOCKED",
+        "jobId": 148928347977,
         "I01toI12": {
           "partial": 7,
           "open": 5,
           "pass": 0
-        }
+        },
+        "rows": [
+          {
+            "id": "I01",
+            "status": "PARTIAL"
+          },
+          {
+            "id": "I02",
+            "status": "PARTIAL"
+          },
+          {
+            "id": "I03",
+            "status": "PARTIAL"
+          },
+          {
+            "id": "I04",
+            "status": "OPEN"
+          },
+          {
+            "id": "I05",
+            "status": "PARTIAL"
+          },
+          {
+            "id": "I06",
+            "status": "OPEN"
+          },
+          {
+            "id": "I07",
+            "status": "OPEN"
+          },
+          {
+            "id": "I08",
+            "status": "PARTIAL"
+          },
+          {
+            "id": "I09",
+            "status": "PARTIAL"
+          },
+          {
+            "id": "I10",
+            "status": "OPEN"
+          },
+          {
+            "id": "I11",
+            "status": "PARTIAL"
+          },
+          {
+            "id": "I12",
+            "status": "OPEN"
+          }
+        ],
+        "blocker": "Run 48481016951 Step 29 blocks because I01-I12 remain STATUS_NOT_PASS; offline checks and TEST build do not establish host acceptance."
       },
       "hostAcceptance": "NOT_RUN",
       "independentReview": "NOT_RUN",
