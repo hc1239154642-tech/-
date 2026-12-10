@@ -1,3 +1,22 @@
+## 2026-12-10｜Run 48504031418 第二轮正式回执（C3 / 共享源比较）
+
+- **源码身份**：PR #102 分支 `fix/v4-host-feedback-20261207`，当时 HEAD `d8791c45b561523c59b9125dcd8b6a6856964a0c`；实际 CI merge checkout `0d86adb2785ca4cc596d6d38b5b7308c46ff7f15`，tree `42abd3062b56bb1f3a46b7c18466eb04b7c50f62`。PR 仍 Draft、未合并。
+- **CI 正式结果**：历史回放 Job SUCCESS；Step 5–9 PASS；CJS 372/372；Python DOM 20/20；Step 30 正式功能准入 FAIL。I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；不能把回归通过提升为功能准入 PASS。
+- **Step 5 门禁修正**：Run 485034 的 Step 5 曾失败。复核门禁源码发现新增 `gallery-pixels-v3.js` 未加入 `AUTHORIZED` 精确变更表；C3 已补充 before/after/test Blob 授权，未放宽门禁。Run 485040 Step 5–9 正式通过。
+- **source_review_summary 正式确认**：REVIEWED_CURRENT=10、STALE=30、NEEDS_REVIEW=1,278，remaining_source_review=1,308；source_comparisons=51、matched=40、unmatched=11。C2 新增的 background.js / gallery.js / gallery-quality.js 三条比较已被 overlay 确认；仍仅 SOURCE_DIFF_SELF_REVIEW，behavior_acceptance=NOT_INFERRED、host_acceptance=NOT_RUN。
+- **27 项原始历史回放**：RAW_PASS=1、RAW_NONZERO=26，原始记录未改写。回放工件 ID 16382650851，ZIP SHA-256 `900fbc88a1c90e8686c659ab0e25ca2befd735465be693cdd43cfe1bf5f857dc`；report.json SHA-256 `4b87bb32c6b9470ee338a8041a32c6567cad3e3bde9d2491d6edebad95859f3a`。
+- **证据工件**：历史源码证据工件 ID 16381566478，ZIP SHA-256 `a4696b8f1bae935a2ca460827698b24347e2caacb6c8b6460a17e30961f862c4`；主准入证据工件 ID 16383730052，ZIP SHA-256 `e8cddd011d46a1f691f3c31e64825f10a12c9a638aee1f463fca6872c4db29b1`。
+- **下一轮共享依赖批次**：在工作分支 `work/v4-maxurl-restore-20261210` 中追加四条源比较：gallery.html 旧 Blob `fc05a80e`（30 个来源 HEAD）、gallery.js 旧 Blob `cd80f559`（4 个）、gallery-quality.js 旧 Blob `a586d1d3`（6 个）、background.js 旧 Blob `7716df24`（4 个）。source_comparisons 总数 55；这四条尚未经过 CI overlay，不计入 10 条正式回执。
+- **共享依赖队列**：原始 1,318 path/blob pairs 保持完整；background.js 32 对、gallery.js 25 对、gallery-quality.js 12 对。按共享调用链、身份、持久化、上传/下载事务和测试依赖归并，不拆成重复开发任务。
+- **准入与宿主边界**：I03 仍 PARTIAL；R2-15 Pinterest、R2-16 Windows 文件选择器/图库提取仍 OPEN；真实 Windows/真实站点/真实宿主验收 NOT_RUN；独立审查 NOT_RUN；许可证审查 BLOCKED；不合并、不发布、不删除历史 refs。
+
+## 2026-12-10｜BUG-005 历史 Image Max URL 外部交接缺失（I03）
+
+- **历史证据**：gallery.js Blob `cd80f559` 与 gallery.html Blob `fc05a80e` 保留“链接找大图”按钮及 `searchImageMaxUrl/searchImageMaxUrlFor`，将所选图片链接交给 Image Max URL。当前迁移版曾只保留“本地大图候选”和复制链接；本地候选并不等价于外部服务交接。
+- **修复候选**：工作分支 `work/v4-maxurl-restore-20261210` 已恢复独立“链接找大图”按钮，保留本地大图候选；交接前重新读取图库证据并检查任务/选择上下文，只接受 HTTP(S) 候选；剪贴板失败仍可继续打开，缺少直链时回退来源页。
+- **本地验证**：gallery action binding 38/38；download/card context 19/19、single 8/8、card actions 20/20、navigation 11/11；20 个相关 CJS 文件 19 PASS、1 BLOCKED（`ad-original-collector-runtime.cjs` 需要真实 Git 历史基线，当前提取语料无该 Git 历史），0 FAIL。上述为本地验证，不是 CI 或宿主验收。
+- **状态**：FIXED_IN_SOURCE_PENDING_CI；四条源比较待下一轮 overlay；I03 保持 PARTIAL，不提前核销行为或宿主验收。
+
 ## 2026-12-10｜共享核心源审查首轮正式回执（Run 48501097884）
 
 - **CI 正式结果**：历史回放 Job SUCCESS；Step 5–29 PASS；CJS 372/372、零失败/零缺失；Yandex TR 15/15；Python DOM 20/20；Step 30 正式功能准入 FAIL。失败不属于 CJS 回归失败，I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS。
@@ -12,8 +31,8 @@
 - **缺陷证据**：历史 gallery-quality.js Blob 05fa44c 与 gallery.js Blob 9d31400 在三个历史提交中共存。旧 readOriginalImageBytes/sniffRasterFormat 可识别 BMP/AVIF；迁移后的 measureOriginalImage MIME 白名单仍接受这些类型，但当时 JingSouPixelsV3.rasterSize 仅解析 PNG/GIF/WebP/JPEG，导致 BMP/AVIF 在 createImageBitmap 前抛出 UNSUPPORTED_OR_OVERSIZE_RASTER。
 - **复现**：对旧 reader 与当前 measureOriginalImage 注入相同 BMP/AVIF 字节头、fetch 和解码夹具；旧 reader 返回尺寸，修复前当前 reader 在 rasterSize 阶段拒绝。该问题不是推测性 UI 问题，而是确定的格式解析路径缺口。
 - **修复候选**：代码提交 011a43583c61760e351726b0088294d56d006046 已增加 BMP DIB、AVIF/AVIS primary item 的 ipma→ispe、classic TIFF IFD 解析；BMP/AVIF/TIFF 仍受字节上限、尺寸限制及浏览器解码尺寸一致性约束；截断、损坏、超限、无主图关联和 BigTIFF fail-closed。
-- **本地验证**：v3-alpha7-9 60/60；main-v4-legacy-91379777 原图字节核验 17/17；16/16 个相关 CJS 测试文件通过。Run 485010 是修复前 CI，修复后的完整 CJS/DOM/历史回放/源 overlay 尚待下一轮 CI。
-- **状态**：FIXED_IN_SOURCE_PENDING_CI；I03 仍 PARTIAL。未执行真实 Windows、真实图片站点或真实宿主验收，不将本地夹具结果提升为 HOST PASS。
+- **本地验证**：v3-alpha7-9 60/60；main-v4-legacy-91379777 原图字节核验 17/17；16/16 个相关 CJS 测试文件通过。Run 485040 已包含该修复：CJS 372/372、Python DOM 20/20、历史回放 Job SUCCESS、Step 5–9 PASS；BUG-004 的 CI 回归门禁已通过，真实图片站点/宿主验收仍 NOT_RUN。
+- **状态**：FIXED_IN_SOURCE_CI_PASS_HOST_NOT_RUN；I03 仍 PARTIAL。未执行真实 Windows、真实图片站点或真实宿主验收，不将 CI 夹具结果提升为 HOST PASS。
 
 
 ## 2026-12-10｜Run 48499398062 完整 CI 与四条源比较 overlay 回执
