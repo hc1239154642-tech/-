@@ -110,14 +110,14 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     PINTEREST_HTML = """<!doctype html><html><body>
       <div data-test-id="pinWrapper"><a href="/pin/111111111/"><img id="pin-a"
         src="https://i.pinimg.com/236x/aa/bb/abcdefabcdefabcdefabcdefabcdefab.jpg"
-        srcset="https://i.pinimg.com/236x/aa/bb/abcdefabcdefabcdefabcdefabcdefab.jpg 236w, https://i.pinimg.com/736x/aa/bb/abcdefabcdefabcdefabcdefabcdefab.jpg 736w, https://i.pinimg.com/originals/aa/bb/abcdefabcdefabcdefabcdefabcdefab.jpg 1600w"
+        style="width:52px;height:18px" srcset="https://i.pinimg.com/236x/aa/bb/abcdefabcdefabcdefabcdefabcdefab.jpg 236w, https://i.pinimg.com/736x/aa/bb/abcdefabcdefabcdefabcdefabcdefab.jpg 736w, https://i.pinimg.com/originals/aa/bb/abcdefabcdefabcdefabcdefabcdefab.jpg 1600w"
         sizes="1px" width="240" height="360" alt="Pin A"></a></div>
       <div data-test-id="pin"><a href="/pin/222222222/"><img
         src="https://i.pinimg.com/236x/bb/cc/bcdefabcdefabcdefabcdefabcdefabc.jpg"
-        width="240" height="360" alt="Pin B"></a></div>
+        width="240" height="360" style="width:52px;height:18px" alt="Pin B"></a></div>
       <a href="/pin/333333333/"><img
         src="https://i.pinimg.com/236x/cc/dd/cdefabcdefabcdefabcdefabcdefabcd.jpg"
-        width="240" height="360" alt="Pin C"></a>
+        width="240" height="360" style="width:52px;height:18px" alt="Pin C"></a>
       <div data-test-id="pinWrapper"><a href="/pin/444444444/"><img
         src="https://i.pinimg.com/236x/dd/ee/defabcdefabcdefabcdefabcdefabcde.jpg"
         width="40" height="40" alt="small decoration"></a></div>

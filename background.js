@@ -4678,7 +4678,11 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
         if(!img)continue;
         const preview=img.currentSrc||img.getAttribute("src")||img.getAttribute("data-src")||"";
         const original=bestImageCandidate(img,img.getAttribute("data-original"),img.getAttribute("data-src"))||preview;
-        const w=img.naturalWidth||img.width||0,h=img.naturalHeight||img.height||0;
+        const attrSize=(name)=>{const value=Number.parseInt(img.getAttribute(name)||"",10);return Number.isFinite(value)&&value>0?value:0;};
+        // Prefer intrinsic decoded dimensions, then the provider's width/height
+        // attributes. Rendered img.width/height can be clamped by extension CSS
+        // and must not turn a full-size Pin into a false small-decoration filter.
+        const w=img.naturalWidth||attrSize("width")||img.width||0,h=img.naturalHeight||attrSize("height")||img.height||0;
         if(w&&h&&(w<90||h<80))continue;
         add(preview||original,original,pinUrl.href,img.alt||img.title||"",w,h,"",img);
       }
