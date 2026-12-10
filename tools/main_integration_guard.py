@@ -833,7 +833,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '3cbf4c868323759e225955fb9573343545dde3a2'),
+        'after': ('100644', 'dbc726e01e3e9a08f20800b7bf23fb42ba26624c'),
         'test': 'tests/m144-workflow-single-trigger.cjs',
         'test_blob': ('100644', '8984247e0627fab259f0efd9e73b8f216df32611'),
     },
@@ -1169,7 +1169,7 @@ PINNED_FILES = (
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
     ('tests/m144-workflow-single-trigger.cjs', '8984247e0627fab259f0efd9e73b8f216df32611'),
     ('tests/main-v4-bookmark-history-native-storage.py', '151b9a8828c92954d7957cf20cce177da05392b9'),
-    ('.github/workflows/main-v4-initial-admission.yml', '3cbf4c868323759e225955fb9573343545dde3a2'),
+    ('.github/workflows/main-v4-initial-admission.yml', 'dbc726e01e3e9a08f20800b7bf23fb42ba26624c'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
     ('tests/main-v4-download-picker-attempt-fence.cjs', '3395107c3ef4710ca1967b2187093ed6fb5a8675'),
     ('tests/main-v4-engine-open-publisher-joint.cjs', '80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e'),
