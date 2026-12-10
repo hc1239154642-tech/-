@@ -948,6 +948,12 @@ AUTHORIZED = {
         'test': 'tests/main-v4-m151-identity-compat.cjs',
         'test_blob': ('100644', '48c837761600cec04219b9780920e57a4e4a17d5'),
     },
+    'gallery-pixels-v3.js': {
+        'before': ('100644', '098cd765f78908fc70faec87e117d063d58da8de'),
+        'after': ('100644', '2e215fb2d0bf15854583399e80caa758aadf9ce8'),
+        'test': 'tests/v3-alpha7-9.cjs',
+        'test_blob': ('100644', 'bb9cf182ca495019d29c2d2b2cb1831ea74a2a7c'),
+    },
     'resource/identity-migration.js': {
         'before': None,
         'after': ('100644', '88aaadfcefa0a1a60b505a05137f3b0df180e4b7'),
