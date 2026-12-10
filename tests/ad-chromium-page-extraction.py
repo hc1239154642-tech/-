@@ -124,7 +124,7 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
       <div data-test-id="pinWrapper"><a href="/pin/not-a-number/"><img
         src="https://i.pinimg.com/236x/ee/ff/efabcdefabcdefabcdefabcdefabcdef.jpg"
         width="240" height="360" alt="invalid pin"></a></div>
-      <img id="unrelated-home-image" src="https://i.pinimg.com/236x/ff/aa/fabcdefabcdefabcdefabcdefabcdefa.jpg"
+      <img id="unrelated-home-image" src="https://i.pinimg.com/236x/ff/aa/unrelated-home-image.jpg"
         width="300" height="400" alt="unrelated recommendation">
     </body></html>"""
 
