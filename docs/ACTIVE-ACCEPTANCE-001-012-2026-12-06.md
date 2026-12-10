@@ -1,3 +1,14 @@
+## 2026-12-10｜Run 48491579889 最新完整CI回执（PR HEAD eddbd97c）
+
+- **源码身份**：PR #102 Draft/OPEN，分支 fix/v4-host-feedback-20261207，HEAD eddbd97c7827a8733eab6472025e66e2cb4c6547；base main c96974d8703c285e40ed97ff960b95d31dddfc03。Run 48491579889 实际测试 merge checkout 1f82ebebe79b3bfcf01b3d0ab4498a60aaf5af3d / tree 8faca468abb179fe35d86e93981a6c4a19865698。
+- **CI结果**：历史回放 Job SUCCESS；Step 5 source/archive pins PASS；Step 10/11 CJS差异与零失败/零缺失门禁 PASS（BASELINE 192/227、CURRENT 372/372）；Step 12 Yandex TR 合成身份验证15/15；Step 14–28 DOM、学习/试运行、四面板导航、录制、离线 Chromium、网页提取事务、书签/历史原生持久化、下载验证、TEST构建和截图身份检查均PASS。Step 29保留TEST报告/构建但不发布；Step 30正式功能准入FAIL。
+- **R2-16新增真实Chromium自动化证据**：Run 484915 Step 23 输出：真实Chromium扩展 service worker 从实际源tab调用 scripting DOM采集，经 chrome.storage 写入及读回，再打开并核验精确 gallery tab；八个阶段诊断按序PASS，诊断记录不含源URL、标题或图片字节；仅本地fixture请求，无外部provider流量。测试文件 tests/ad-chromium-page-extraction.py Blob 705628c945b750020a77437459be97aa741f5f13；事务Node专项 tests/page-image-extraction.cjs Blob d2c216ae652e690eab0bd238a1209dd37e696f60；运行时 background.js Blob a2cee120d8cb3772c10f97a594e90b572101f227。该证据不证明真实Pinterest/真实网站、Windows系统文件选择器或用户主机最终图库渲染。HOST-R2-16仍OPEN。
+- **历史原始回放**：RAW_PASS=1、RAW_NONZERO=26，保持原始状态不变；工件ID 16373589374，上传ZIP SHA-256 ec1ecb5d8db018a1e6f5e28db0b9f2c300e68776fcaf319d42bd26afb51900f1。Job成功不等于27项原始脚本全部通过，也不自动改变逐项语义状态。
+- **I01–I12正式准入**：Step 30逐项报告 I01–I12 全部 STATUS_NOT_PASS。现行门禁仍为 I01/I02/I03/I05/I08/I09/I11 PARTIAL，I04/I06/I07/I10/I12 OPEN，合计7 PARTIAL / 5 OPEN / 0 PASS；不因离线自动化测试、历史语义映射或TEST包构建提升状态。
+- **构建及视觉证据**：TEST-only JingSou-consolidated-local-test.zip 来源 merge checkout 1f82ebebe79b3bfcf01b3d0ab4498a60aaf5af3d，201 runtime files，8,943,386 bytes，SHA-256 9515e60b3664b8688c921963b076cf15585bdc872c809f1382d66195269347ec，CRC/逐文件读回PASS、NOT_PUBLISHED。主证据工件ID 16375597030，上传ZIP SHA-256 245c4a176ec513206477ed4fd183db6057fe317396501aceb9bdb9402766eb73。七界面只完成离线fixture桌面/窄屏截图身份检查，visualAcceptance仍NOT_RUN。
+- **仍然阻断**：HOST-R2-15 Pinterest真实站点/Windows验收OPEN；HOST-R2-16 Windows文件选择器、真实站点权限/提取及最终宿主验收OPEN；host acceptance NOT_RUN；independent review NOT_RUN；public distribution license review BLOCKED；源审查1,318 path/blob pairs（0 REVIEWED_CURRENT / 34 STALE / 1,284 NEEDS_REVIEW）；cleanup/删除BLOCKED。
+- **处置**：不修改任何I01–I12状态、27项RAW结果或历史语义裁决；不合并PR、不发布、不交付TEST ZIP为正式插件、不删除历史refs。
+
 ## 2026-12-10｜R2-16 事务整改、27项历史语义裁决与最新 CI（Run 48483910749）
 
 - **PR 与精确测试身份**：PR [#102](https://github.com/hc1239154642-tech/-/pull/102) 仍为 Draft / OPEN / 未合并；分支 `fix/v4-host-feedback-20261207`，最新 PR HEAD `b0a9b560edd325dcd0253b802632a9da9bdd363e`。Run [48483910749](https://github.com/hc1239154642-tech/-/actions/runs/48483910749) 的测试 merge checkout 为 `d97475a14f8f229fc3028cb065fbe659b29568bc` / Tree `1cc1a30e30bd01709ea3b94d0b306f5641bc1909`。
