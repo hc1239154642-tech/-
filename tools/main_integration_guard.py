@@ -524,7 +524,7 @@ AUTHORIZED = {
         'before': ('100644', '9cbbd1c07a2aad2e2dcda88af22397649687f810'),
         'after': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f'),
         'test': 'tests/gallery-patch6-behavior.cjs',
-        'test_blob': ('100644', '84979d25fffec5eb7de9b1f061b96ff34855890b'),
+        'test_blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f'),
     },
     'gallery-keyword-second-search.js': {
         'before': ('100644', 'e63a31da03b34bfed186e1fdd1596cbf7383ceb6'),
