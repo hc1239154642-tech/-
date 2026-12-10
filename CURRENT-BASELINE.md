@@ -1,3 +1,14 @@
+## 最新验证与待验证状态（2026-12-10｜Run 48512449536）
+
+- **PR/源码身份**：PR #102 仍 Draft / OPEN / 未合并；分支 `fix/v4-host-feedback-20261207`。本次新提交以 `b032a8d253aaa4694457cfb43abb6064ff53325a` 为父提交，提交后的 CI 尚待运行。
+- **最近完整CI**：Run 48512449536 Step 5–29 全部 SUCCESS，历史回放 Job SUCCESS；Step 30 正式准入 FAIL（I01–I12 未达到 STATUS_PASS）。
+- **源审查计数**：Run 485097 的最后一份已读取 overlay 为 55 条比较、8 REVIEWED_CURRENT / 36 STALE / 1,278 NEEDS_REVIEW，剩余 1,314 对；Run 485124 的 overlay 细项尚未重新读取，不把旧计数当作最新结果。当前已完成 29 条依赖快照重锚定；本次 runtime 更新再重锚定 12 条引用该模块的依赖快照；25 对上传模块历史 Blob 的 SHA 与语义审查已完成，gate 记录待修复回归验证后写入。
+- **上传完整性修复**：upload-runtime 新版增加文件字节一致性比较，并在 input/change 事件后复核；CJS 和真实 Chromium 故障注入（含20 MiB性能场景）已加入待跑 CI，尚未宣称通过。
+- **正式准入**：7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 真实宿主验收仍 OPEN。
+- **历史与发布约束**：27 项原始 RAW replay 保持原样；历史 refs/分支不删除；未合并、未发布，不把 TEST-only ZIP 当正式交付。
+
+---
+
 ## 最新已验证状态（2026-12-10｜最后完整CI Run 48509735598）
 
 - **PR/源码身份**：PR #102 保持 Draft / OPEN / 未合并；分支 `fix/v4-host-feedback-20261207`。本次依赖快照更新以 HEAD `c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c` 为父提交；新提交后的完整 CI 尚待运行。

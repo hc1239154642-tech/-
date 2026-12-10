@@ -99,6 +99,9 @@ jobs:
             test -x "$executable"
             sudo ln -s "$executable" /usr/bin/chromium
           fi
+      - name: Native Chromium upload file identity and same-metadata mutation fence
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/main-v4-upload-file-identity-chromium.py
       - name: Original 17 Python DOM checks
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/ad-original-python-dom.py

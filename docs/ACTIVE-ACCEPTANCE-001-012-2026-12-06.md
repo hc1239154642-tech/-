@@ -1,3 +1,12 @@
+## 2026-12-10｜Run 485124 回执、上传字节身份修复与真实 Chromium 注入
+
+- **CI 回执**：Run 48512449536 在父 HEAD `b032a8d253aaa4694457cfb43abb6064ff53325a` 完成。Step 5–29 全部 SUCCESS（源码 pin、历史引用枚举、CJS differential/zero missing、Python DOM、Yandex TR 合成回执、八阶段 Chromium、四面板、图库身份、网页提取、书签/历史/下载、精确 checkout TEST 构建及七界面截图身份）；历史回放 Job SUCCESS。Step 30 正式准入仍 FAIL，I01–I12 未达 STATUS_PASS。该轮完整 artifact 的 source overlay 细项尚未重新读取，不沿用旧计数冒充新结果。
+- **上传字节身份修复**：当前 upload-runtime 曾只比较文件名/size/MIME，确定性反例证明同步 input 事件替换成同元数据不同字节文件仍会返回成功。现将 apply 改为异步字节逐项比较（相同 File 对象走不可变对象快速路径；不同对象比较 arrayBuffer 内容并缓存原始字节），在 input 与 change 事件后各复核一次；任何身份不一致 fail-closed，不重放 HANDOFF_ATTEMPTED。5 个调用点均 await apply。新 Blob `7aa883f378159d6f2b9e8f7f86157abe07809891`。
+- **测试补强**：CJS 增加 input 事件替换、change 事件替换、同字节重新包装三类回归；新增真实 Chromium 脚本，以生产 upload-runtime/upload-confirmation 执行上述五种场景，并对 20 MiB 同字节重新包装测量耗时（15 秒上限）。新测试与代码尚待本次提交后的 CI 实际回执，不能提前宣称通过。
+- **依赖快照**：本次 runtime Blob 更新使 12 条既有 source_comparisons 的 upload-runtime 依赖快照同步重锚定；gate JSON 与 guard pin 同一原子提交。其余 29 条目标/依赖闭合记录仍保持 SOURCE_DIFF_SELF_REVIEW / NOT_INFERRED / NOT_RUN。
+- **历史上传模块语义审查**：25 对 pending path/blob（runtime 9、confirmation 8、visual-entry 8）旧 Blob 与当前目标 Blob 均逐项通过 Git blob SHA 校验。runtime 的 Pinterest helper 已迁入 visual-entry；旧短版 runtime 的临时 pending/result baseline 存储由 background 任务及 UploadResultSession 承担，仍需专项验证该旧临时事务迁移，不声称持久化键兼容。confirmation 现行补齐 noHandoffEvidence/preHandoffRetry/runPreHandoffRetry；visual-entry 集中安全输入/拖拽及 Pinterest/KZ/3D66 入口。25 条 gate 语义记录待本次字节身份修复 CI 通过后再原子写入，不提前升级。
+- **正式边界**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 真实宿主验收仍 OPEN。27 项原始历史回放、历史 refs 与旧 Blob 不改写、不删除；不合并、不发布、不交付内部 TEST ZIP。
+
 ## 2026-12-10｜Run 485097 后依赖重锚定与上传完整性反例
 
 - **源码身份与CI**：本次基于 PR #102 当前 Draft HEAD `c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c`；最近完整 CI 为 Run 48509735598。Step 5–29 PASS；CJS 372/372、Python DOM 20/20、原生历史事务 22/22；历史回放 Job SUCCESS；Step 30 正式准入仍 FAIL。I01–I12 不改状态。

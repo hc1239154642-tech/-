@@ -11,7 +11,7 @@
       return clock()-since>=limitMs;
     };
   }
-  const apply=(input,file,mark,inScope)=>{
+  const apply=async(input,file,mark,inScope)=>{
     // From the assignment onward, an exception is ambiguous: the site may
     // already have accepted or reacted to the file. Never replay this write.
     const safe=globalThis.JingSouVisualEntry?.safeFileInput;
@@ -24,14 +24,28 @@
     mark("HANDOFF_ATTEMPTED");
     try{
       input.files=dt.files;
-      const sameFile=()=>input.files?.length===1&&input.files[0].name===file.name&&input.files[0].size===file.size&&input.files[0].type===file.type;
-      if(!sameFile())return false;
+      let expectedBytesPromise=null;
+      const sameFile=async()=>{
+        const actual=input.files?.[0];
+        if(input.files?.length!==1||actual?.name!==file.name||actual?.size!==file.size||actual?.type!==file.type)return false;
+        if(actual===file)return true;
+        if(typeof actual.arrayBuffer!=="function"||typeof file.arrayBuffer!=="function")return false;
+        try{
+          expectedBytesPromise ||= file.arrayBuffer().then(buffer=>new Uint8Array(buffer));
+          const [actualBuffer,expectedBytes]=await Promise.all([actual.arrayBuffer(),expectedBytesPromise]);
+          const actualBytes=new Uint8Array(actualBuffer);
+          if(actualBytes.length!==expectedBytes.length)return false;
+          for(let i=0;i<actualBytes.length;i++)if(actualBytes[i]!==expectedBytes[i])return false;
+          return true;
+        }catch{return false;}
+      };
+      if(!(await sameFile()))return false;
       input.dispatchEvent(new Ev("input",{bubbles:true,composed:true}));
-      // The first event can synchronously replace the control or its file.
-      // Do not deliver the second event to a changed target; never retry.
-      if(!inScope()||!safe(input,{allowFile:true,file})||!sameFile())return false;
+      // Re-check content after both site event handlers. Never dispatch change
+      // to a replaced file, and never replay an ambiguous write.
+      if(!inScope()||!safe(input,{allowFile:true,file})||!(await sameFile()))return false;
       input.dispatchEvent(new Ev("change",{bubbles:true,composed:true}));
-      return true;
+      return await sameFile();
     }catch{return false;}
   };
   const banner=(message,final=false)=>{
@@ -85,7 +99,7 @@
         const added = fileInputs().filter(input => !existing.has(input));
         const candidates = [...new Set([...(linked?[linked]:[]),...nearby,...added])];
         if(candidates.length===1){
-          if(apply(candidates[0],file,mark,inScope)){mark("FILE_SET");return "file";}
+          if(await apply(candidates[0],file,mark,inScope)){mark("FILE_SET");return "file";}
           mark("HANDOFF_UNVERIFIED");
           return "unverified";
         }
@@ -160,7 +174,7 @@
         if(hits.length!==1||surface?.status!=="input-ready"||surface.input!==hits[0]||!globalThis.JingSouVisualEntry.safeFileInput(hits[0],{file})){
           mark("FAILED",{code:"UPLOAD_CONTROL_AMBIGUOUS"});return false;
         }
-        if(!apply(hits[0],file,mark,inScope)){mark("HANDOFF_UNVERIFIED");return false;}
+        if(!(await apply(hits[0],file,mark,inScope))){mark("HANDOFF_UNVERIFIED");return false;}
         mark("FILE_SET");banner("镜搜已填入文件控件，尚未确认网站接收图片…",true);return true;
       }
       if (target === "jjkjnet-visual") {
@@ -210,7 +224,7 @@
             }
             banner("图片上传窗口正在打开…");
           }else if(next.action==="upload"){
-            if(apply(surface.input,file,mark,inScope)){
+            if(await apply(surface.input,file,mark,inScope)){
               mark("FILE_SET");
               banner("镜搜已填入 Lens 图片，等待视觉搜索结果…",true);
               return true;
@@ -237,7 +251,7 @@
           if(hit.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,hit.metrics);
           if(["unsupported","busy","unsafe","ambiguous"].includes(hit.status)){mark("FAILED",{code:hit.status==="busy"?"UPLOAD_IN_PROGRESS":hit.status==="unsupported"?"UPLOAD_TARGET_CHANGED":"UPLOAD_CONTROL_AMBIGUOUS"});return false;}
           if(hit.status==="input-ready"){
-            if(apply(hit.input,file,mark,inScope)){mark("FILE_SET");return true;}
+            if(await apply(hit.input,file,mark,inScope)){mark("FILE_SET");return true;}
             mark("HANDOFF_UNVERIFIED");return false;
           }
           if(hit.status==="button-ready"&&!clicked){if(!checkScope())return false;clicked=true;mark("ENTRY_FOUND");
@@ -299,7 +313,7 @@
         if(input){
           attemptedLensInput=true;
           mark("INPUT_READY");
-          if(apply(input,file,mark,inScope)){
+          if(await apply(input,file,mark,inScope)){
             mark("FILE_SET");
             if(target==="sogou-visual"){
               await wait(350);
