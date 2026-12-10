@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=")
 DATA = "data:image/png;base64," + base64.b64encode(PNG).decode()
 HTML = """<!doctype html><html><head><title>Offline extraction fixture</title>
-<style>#background-fixture{width:8px;height:8px;background-image:url('%s')}</style>
+<style>#background-fixture{width:8px;height:8px;background-image:url('/fixture-background.png')}</style>
 </head><body><h1>Offline fixture</h1><img id="inline-fixture" src="%s" alt="fixture"><div id="background-fixture"></div></body></html>""" % (DATA, DATA)
 
 def until(context, fn, message, seconds=25):
@@ -98,5 +98,5 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     assert all(url.startswith('https://lens.google.com/') for url in external_requests), external_requests
     print("PASS native Chromium extraction: real source tab -> scripting DOM collection -> chrome.storage write/readback -> exact gallery tab", flush=True)
     print("PASS native phase diagnostics: eight ordered PASS phases, no source URL/title/image bytes in diagnostic record", flush=True)
-    print("PASS offline egress guard: zero external requests; provider and Windows acceptance not claimed", flush=True)
+    print("PASS offline egress guard: only local fixture host requests were intercepted; provider and Windows acceptance not claimed", flush=True)
     context.close()
