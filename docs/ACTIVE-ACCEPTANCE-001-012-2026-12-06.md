@@ -565,3 +565,11 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - 现行 `tests/104-engine-keyword-result-probe.py` 的 `EXPECTED` 固定为第三批五个 ID；GitHub 源码检索确认 `JING_SOU_KEYWORD_PROBE_EXPECTED_IDS` 只存在于 M161 归档文档/归档 contract，不存在于现行活动源码。故即使从归档恢复 round-four target generator，现行 Python 探测器也无法按 M161 契约接受 Swisscows、Yahoo TW、Leptons、PaulGo、Naver 五个目标。
 - 原 M161 文档声明的是公开 GET + 初始 DOM 只读探测，不是自动上传、图片解析、分页或真实站点适配。不得把五个静态模板通过、第三批探测通过或当前 104 引擎 catalog 存在，误当作 M161 第四批继承完成。
 - **语义结论**：I11 这条历史差异确认为“第四批探测工作流未继承到现行活动 CI，且配置化目标 ID 能力缺失”；历史 raw failure 的直接触发仍是归档 helper 未进入 replay snapshot。保留 `PARTIAL`，需要后续明确决定是否把 M161 只读探测恢复为现行活动 CI；本轮不擅自恢复旧 workflow、不恢复历史脚本到活动测试根、不改变任何站点 acceptance 状态。
+
+
+### I11 历史回放依赖恢复修正（后续 CI 复验）
+
+- Run 485921 与后续 Run 486056 的历史回放工件均显示 round-four contract Blob `c569d85de353ae19639ed1bb8d17f87e3acc177b` 在启动子进程时因缺少配套 target generator 而 RAW_NONZERO；这不是有效的产品行为断言。已从不可变资产归档核实配套文件 Blob `3be45acf6634be13cc45013f205a1b5bdd48b699`。
+- 修正 `tools/replay_open_historical.py`：仅对上述精确 test path + test Blob，按精确 archive path 读取 helper，先验证 Git blob SHA，再恢复到临时 replay case 的原始 `tests/...` 路径；记录 `restored_dependencies`。目的目录已存在、路径越界、符号链接或 Blob 不符均硬失败。其他历史测试不受影响；不把 helper 恢复到活动 tests 根，不改产品 runtime，不改旧断言、不重跑 128 条 source comparison。
+- 恢复 helper 后，该 contract 将继续执行其余原始断言，包括当前 Python probe 对 `JING_SOU_KEYWORD_PROBE_EXPECTED_IDS` 的环境变量覆盖契约；现行探测器尚未实现该能力，预期可能暴露独立的源码差异。该差异必须由下一次原始回放日志验证，不能预先标为通过或失败。
+- 本修正只消除已证实的回放夹具缺失，不改变 raw-27 的 18/9 语义计数，不改变 I11 `PARTIAL`，不激活 M161 第四批站点工作流，不改变 I01–I12 状态。

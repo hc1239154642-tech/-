@@ -42,6 +42,18 @@ def workset(ledger):
 def sha_blob(data):
     return hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
 
+# Exact companion fixtures required by specific archived historical test blobs.
+# These are restored only into the isolated replay case, never into active tests or runtime.
+HISTORICAL_DEPENDENCIES = {
+    ('tests/104-engine-keyword-result-probe-round4-contract.cjs', 'c569d85de353ae19639ed1bb8d17f87e3acc177b'): (
+        (
+            'tests/104-engine-keyword-result-probe-round4-targets.cjs',
+            'docs/legacy/branch-assets-b01/3be45acf6634be13cc45013f205a1b5bdd48b699/tests/104-engine-keyword-result-probe-round4-targets.cjs',
+            '3be45acf6634be13cc45013f205a1b5bdd48b699',
+        ),
+    ),
+}
+
 def replay(root, snapshot, row, image, output, index, timeout):
     p, sha = row['path'], row['legacy_blob']
     log = output / f'{index:03d}-{sha}.log'
@@ -60,7 +72,25 @@ def replay(root, snapshot, row, image, output, index, timeout):
             if target.is_symlink() or not target.resolve().is_relative_to(case.resolve()):
                 raise ValueError('historical path escapes fixture')
             target.write_bytes(data)
-            # Only the original test changes; other production/fixture files are current.
+            restored_dependencies = []
+            for dependency_path, archive_path, dependency_blob in HISTORICAL_DEPENDENCIES.get((p, sha), ()):
+                archived = case.joinpath(*PurePosixPath(archive_path).parts)
+                destination = case.joinpath(*PurePosixPath(dependency_path).parts)
+                if archived.is_symlink() or not archived.resolve().is_relative_to(case.resolve()):
+                    raise ValueError('historical dependency archive path escapes fixture')
+                if destination.is_symlink() or not destination.resolve().is_relative_to(case.resolve()):
+                    raise ValueError('historical dependency destination escapes fixture')
+                dependency_data = archived.read_bytes()
+                if sha_blob(dependency_data) != dependency_blob:
+                    raise ValueError('historical dependency blob identity mismatch: ' + archive_path)
+                if destination.exists():
+                    raise ValueError('historical dependency destination already exists: ' + dependency_path)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes(dependency_data)
+                restored_dependencies.append({'path': dependency_path, 'blob': dependency_blob})
+            result['restored_dependencies'] = restored_dependencies
+            # Only the original test and its explicitly pinned historical companions change;
+            # other production/fixture files are current. No legacy runtime is restored.
             name = f'jingsou-historical-{os.getpid()}-{index}'
             cmd = ['docker', 'run', '--rm', '--name', name, '--network', 'none', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--read-only', '--pids-limit', '128', '--memory', '1g', '--cpus', '1', '--user', f'{os.getuid()}:{os.getgid()}', '--tmpfs', '/tmp:rw,nosuid,nodev,size=128m', '--mount', f'type=bind,source={case},target=/work', '-w', '/work', image, 'node', p]
             with log.open('wb') as stream:
