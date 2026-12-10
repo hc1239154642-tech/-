@@ -9887,9 +9887,9 @@
             "legacy_blob": "473e1bc514f75c97b23ceea51d5620340d2b114f",
             "group": "I08",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "All 58 historical initial/batch scenarios reproduce on current production behavior with exact readiness counts and trusted=false; explicit downloads remain isolated user-requested functions and trusted mutation remains blocked. Current main-v4-search-never-auto-download (6/6) is included in exact Run 48208937705 CJS 369/369. Raw legacy replay remains RAW_NONZERO; offline contract verified, host NOT_RUN.",
+            "basis": "All 58 historical initial/batch scenarios reproduce on current production behavior with exact readiness counts and trusted=false; explicit downloads remain isolated user-requested functions and trusted mutation remains blocked. Current main-v4-search-never-auto-download (6/6) is included in exact Run 48208937705 CJS 369/369. Raw legacy replay remains RAW_NONZERO; offline contract verified, host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
             "test_blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
-            "log_sha256": "62d806bac263f34fa31634a815cb08f976d70b57e0f8125e6f5af0fa0080c918",
+            "log_sha256": "0e58242ffd97116bd554b8a808a09c6ade3471627e8e255f9e6abbf159f09e6d",
             "live_fault_log_sha256": "ee0467a9a127c732355199e6298f9933e417cd2c6f0ca83b15ac7915d6d4a78d",
             "batch_fault_log_sha256": "57a79f803112b680c8cc1ee6ba177485f0fcf9107d3a8e5c64a5e9addaae9173",
             "host_acceptance": "NOT_RUN",
@@ -9901,7 +9901,7 @@
             "dependencies": [
               {
                 "path": "background.js",
-                "blob": "35468e5f7e3a6900272432075874923871dd7e94"
+                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
               },
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
@@ -9920,7 +9920,50 @@
                 "blob": "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
               }
             ],
-            "latest_validation_run": 48208937705
+            "latest_validation_run": 48451825723,
+            "current_tests": [
+              {
+                "path": "tests/main-v4-search-never-auto-download.cjs",
+                "blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "0e58242ffd97116bd554b8a808a09c6ade3471627e8e255f9e6abbf159f09e6d"
+              }
+            ],
+            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16357042108 (Run 48451825723)",
+            "ci_run": 48451825723,
+            "ci_artifact_id": 16357042108,
+            "tested_merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+            "tested_tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+            "revalidation": {
+              "run": 48451825723,
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1,
+              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
+              "additional_tests": [
+                {
+                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
+                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
+                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
+                },
+                {
+                  "path": "tests/wf-shopify-upload-result-fence.cjs",
+                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
+                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
+                },
+                {
+                  "path": "tests/wf-upload-document-receipt.cjs",
+                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
+                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
+                }
+              ],
+              "host_acceptance": "NOT_RUN"
+            }
           },
           {
             "legacy_blob": "c569d85de353ae19639ed1bb8d17f87e3acc177b",
@@ -9934,14 +9977,14 @@
             "legacy_blob": "02c5039d3c52dbde017551585f036431f6c4e483",
             "group": "I08",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "Re-reviewed 2026-12-09 under the equivalent-or-better criterion. Current retry refuses to open/rebind a tab without a confirmed original group (safer than the old null-group fixture); valid closed-group recovery rebuilds only around the new retry tab and preserves prior images/other-engine bindings. Positive/negative cases are covered by gallery-patch6-behavior (44/44), main-v4-retry-original-group (46/46), main-v4-retry-final-write-fence (12/12) and main-v4-search-never-auto-download (6/6), all included in exact Run 48208937705 CJS 369/369. Raw legacy replay remains RAW_NONZERO because its extracted fixture expects the retired confirmedGalleryTabs binding; preserve that raw result. Offline semantic verification only; host NOT_RUN.",
+            "basis": "Re-reviewed 2026-12-09 under the equivalent-or-better criterion. Current retry refuses to open/rebind a tab without a confirmed original group (safer than the old null-group fixture); valid closed-group recovery rebuilds only around the new retry tab and preserves prior images/other-engine bindings. Positive/negative cases are covered by gallery-patch6-behavior (44/44), main-v4-retry-original-group (46/46), main-v4-retry-final-write-fence (12/12) and main-v4-search-never-auto-download (6/6), all included in exact Run 48208937705 CJS 369/369. Raw legacy replay remains RAW_NONZERO because its extracted fixture expects the retired confirmedGalleryTabs binding; preserve that raw result. Offline semantic verification only; host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
             "test_blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
-            "log_sha256": "62d806bac263f34fa31634a815cb08f976d70b57e0f8125e6f5af0fa0080c918",
+            "log_sha256": "720983b0652a667acd3d23ffbff5baff9673b98bbea844b88fe5c5005e3f0c83",
             "old_log_sha256": "c0ec006aae5521e68375a1418d8eec4bfd01d28297267d9b7eec628e2951bba9",
             "dependencies": [
               {
                 "path": "background.js",
-                "blob": "35468e5f7e3a6900272432075874923871dd7e94"
+                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
               },
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
@@ -9953,7 +9996,7 @@
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
-                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64"
+                "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f"
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
@@ -9965,7 +10008,71 @@
               }
             ],
             "host_acceptance": "NOT_RUN",
-            "latest_validation_run": 48208937705
+            "latest_validation_run": 48451825723,
+            "current_tests": [
+              {
+                "path": "tests/main-v4-search-never-auto-download.cjs",
+                "blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "0e58242ffd97116bd554b8a808a09c6ade3471627e8e255f9e6abbf159f09e6d"
+              },
+              {
+                "path": "tests/gallery-patch6-behavior.cjs",
+                "blob": "84979d25fffec5eb7de9b1f061b96ff34855890b",
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "d43b6ac8c6ec6aa541777becf729d6ef35e9a7e9a7030928f8d2b81613f5c5dd"
+              },
+              {
+                "path": "tests/main-v4-retry-original-group.cjs",
+                "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f",
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "7a0e9d119c81ba34d11a11b9ca8f5dc77f0e64cdb538ea5f659f6a97f25a3e92"
+              },
+              {
+                "path": "tests/main-v4-retry-final-write-fence.cjs",
+                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "4fe6bc551fb343e3d4ea8eb929105aba7d95877943a58506a3c61b50d030423a"
+              }
+            ],
+            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16357042108 (Run 48451825723)",
+            "ci_run": 48451825723,
+            "ci_artifact_id": 16357042108,
+            "tested_merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+            "tested_tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+            "revalidation": {
+              "run": 48451825723,
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1,
+              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
+              "additional_tests": [
+                {
+                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
+                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
+                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
+                },
+                {
+                  "path": "tests/wf-shopify-upload-result-fence.cjs",
+                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
+                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
+                },
+                {
+                  "path": "tests/wf-upload-document-receipt.cjs",
+                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
+                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
+                }
+              ],
+              "host_acceptance": "NOT_RUN"
+            }
           },
           {
             "legacy_blob": "59e304ed10f30113e0e2283c2358af15bc577973",
@@ -10028,11 +10135,11 @@
             "legacy_blob": "49edd2d06468025accaae58009ab949197002c7d",
             "group": "I09",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The exact retained legacy test remains RAW_NONZERO because its extracted fixture omits chrome.storage.onChanged (the raw log fails on addListener); that raw result is preserved. Current production behavior is exercised by the four mapped current tests for reference gating, disabled/duplicate submission, text-only fallback, close/reopen stale-response fencing, regional upload-entry selection, upload readiness and collection lifecycle. All mapped tests passed in Run 48250978193 (CJS 369/369). Offline semantic equivalence only; live site and Windows host acceptance remain NOT_RUN.",
+            "basis": "The exact retained legacy test remains RAW_NONZERO because its extracted fixture omits chrome.storage.onChanged (the raw log fails on addListener); that raw result is preserved. Current production behavior is exercised by the four mapped current tests for reference gating, disabled/duplicate submission, text-only fallback, close/reopen stale-response fencing, regional upload-entry selection, upload readiness and collection lifecycle. All mapped tests passed in Run 48250978193 (CJS 369/369). Offline semantic equivalence only; live site and Windows host acceptance remain NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "abcd6ca9aeabc80dec6fb4e508fc1f43fbf2405828f0a407192336346f5f5ecd",
-            "log_sha256": "5136430f52772748ea290c49deaa30d47d5397fbd03ebcfc7f6f15f944cd2cfc",
-            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16257993722",
+            "log_sha256": "d17deb9a3e596ad2f2914574d10644f6a1adf9856b71c475e119d76ca0dbf58d",
+            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16357042108 (Run 48451825723)",
             "dependencies": [
               {
                 "path": "adapters/upload-confirmation.js",
@@ -10044,7 +10151,7 @@
               },
               {
                 "path": "background.js",
-                "blob": "35468e5f7e3a6900272432075874923871dd7e94"
+                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
               },
               {
                 "path": "gallery-keyword-second-search.js",
@@ -10075,48 +10182,77 @@
               {
                 "path": "tests/main-v4-gallery-second-search-session.cjs",
                 "blob": "3bc769f6d024883340813fd3a6f4f452c7226450",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
-                "output_sha256": "c72ff187a31078733ef4bf5bcadc153c493b8f497ed9085777dfef595459099a"
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "cffa36672e9190d4aa24091be2b69a72b1de2a69819ea8dcde76cc85fea5d3fc"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
-                "output_sha256": "28fdce75c204b3ddce90fe2204dcdeafec6fd3d1790d8c73f3accd52e6ee8408"
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "b0d954766042a8ebcf437577a96fa7174b432daff15126ef4e94a7e6521abc80"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "553a08610771a6e93ff4edf1288066606acc6344bba6548989788172699a4beb"
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
                 "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "dc862230c0e727efdec6873da7382bd4ea1505255f0d7338b9a0ce66b4d2783c"
               }
             ],
-            "tested_merge_sha": "8d54450a1068f4c753534476d9793041ca18cf7a",
-            "tested_tree": "3d0b8d5aa2421b443b1852a8afb598b44a956355",
-            "ci_run": 48250978193,
-            "ci_artifact_id": 16257993722,
-            "latest_validation_run": 48250978193,
-            "host_acceptance": "NOT_RUN"
+            "tested_merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+            "tested_tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+            "ci_run": 48451825723,
+            "ci_artifact_id": 16357042108,
+            "latest_validation_run": 48451825723,
+            "host_acceptance": "NOT_RUN",
+            "revalidation": {
+              "run": 48451825723,
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1,
+              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
+              "additional_tests": [
+                {
+                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
+                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
+                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
+                },
+                {
+                  "path": "tests/wf-shopify-upload-result-fence.cjs",
+                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
+                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
+                },
+                {
+                  "path": "tests/wf-upload-document-receipt.cjs",
+                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
+                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
+                }
+              ],
+              "host_acceptance": "NOT_RUN"
+            }
           },
           {
             "legacy_blob": "238e79c43ae771a1e2507c95aab6f2832a6b9f90",
             "group": "I09",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The raw legacy fixture still exits nonzero on UPLOAD_TARGET_CHANGED because it does not satisfy the current exact tab/url/task ownership fence; the raw exit is not rewritten. The mapped current tests exercise sticky handoff, INPUT_READY→HANDOFF_ATTEMPTED→FILE_SET, site acknowledgement, route and positive-result separation, no replay after handoff, pre-handoff-only retry, cancellation, upload-ready wait and immutable collection/document receipts. All five mapped current test files passed in Run 48250978193. This verifies offline contract behavior, not provider/Windows host acceptance.",
+            "basis": "The raw legacy fixture still exits nonzero on UPLOAD_TARGET_CHANGED because it does not satisfy the current exact tab/url/task ownership fence; the raw exit is not rewritten. The mapped current tests exercise sticky handoff, INPUT_READY→HANDOFF_ATTEMPTED→FILE_SET, site acknowledgement, route and positive-result separation, no replay after handoff, pre-handoff-only retry, cancellation, upload-ready wait and immutable collection/document receipts. All five mapped current test files passed in Run 48250978193. This verifies offline contract behavior, not provider/Windows host acceptance. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "2ceb3e0b81ee30f27d997e22b897e43337665984bd2187775684eacfc07027ee",
-            "log_sha256": "fbc6fdb34efc4cdd7f1b9e236a4253df2b84b7a58369ea83b8840ba406b10328",
-            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16257993722",
+            "log_sha256": "da2314581aec42f8b2f13a6f7056899540e00862c8fa82ff3bfc873db6a2c275",
+            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16357042108 (Run 48451825723)",
             "dependencies": [
               {
                 "path": "adapters/upload-confirmation.js",
@@ -10140,7 +10276,7 @@
               },
               {
                 "path": "background.js",
-                "blob": "35468e5f7e3a6900272432075874923871dd7e94"
+                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
               },
               {
                 "path": "diagnostic-bugchain.js",
@@ -10175,55 +10311,84 @@
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
-                "output_sha256": "28fdce75c204b3ddce90fe2204dcdeafec6fd3d1790d8c73f3accd52e6ee8408"
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "b0d954766042a8ebcf437577a96fa7174b432daff15126ef4e94a7e6521abc80"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "791cd15f19869508f89c358d60199639faa51f14",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
-                "output_sha256": "b1baf2a8d90379a60dbf734473732e821896b09b708c40d6f95e53dc67176a8c"
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "d7a1e31553aeeab06c99d72f81b1a797970b5d83ff5fdbc966e640ae10e4000e"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "553a08610771a6e93ff4edf1288066606acc6344bba6548989788172699a4beb"
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
                 "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "dc862230c0e727efdec6873da7382bd4ea1505255f0d7338b9a0ce66b4d2783c"
               },
               {
                 "path": "tests/main-v4-shared-upload-receipt.cjs",
                 "blob": "a52910a8732e9423dc5b3150a297f1ba710a707a",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "b5bfdb9a1dbcdb7731f822289e5b66d9d585ad8e79bfb4937642014a50b6b66f"
               }
             ],
-            "tested_merge_sha": "8d54450a1068f4c753534476d9793041ca18cf7a",
-            "tested_tree": "3d0b8d5aa2421b443b1852a8afb598b44a956355",
-            "ci_run": 48250978193,
-            "ci_artifact_id": 16257993722,
-            "latest_validation_run": 48250978193,
-            "host_acceptance": "NOT_RUN"
+            "tested_merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+            "tested_tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+            "ci_run": 48451825723,
+            "ci_artifact_id": 16357042108,
+            "latest_validation_run": 48451825723,
+            "host_acceptance": "NOT_RUN",
+            "revalidation": {
+              "run": 48451825723,
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1,
+              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
+              "additional_tests": [
+                {
+                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
+                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
+                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
+                },
+                {
+                  "path": "tests/wf-shopify-upload-result-fence.cjs",
+                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
+                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
+                },
+                {
+                  "path": "tests/wf-upload-document-receipt.cjs",
+                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
+                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
+                }
+              ],
+              "host_acceptance": "NOT_RUN"
+            }
           },
           {
             "legacy_blob": "1d889855f704832d6f2af82d1db5cdeff79b312d",
             "group": "I09",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The original R3.7 six-scenario contract is mapped to the current 21 scoped-entry, 10 structured-diagnostic, 12 Sogou handoff and six Pinterest baseline cases. The sixth empty-error-page scenario is explicitly present: a positively identified empty Pinterest entry must skip old-result collection before baseline creation; a collector that would throw is not invoked. The mapped upload recovery/readiness tests also pass in Run 48250978193 (CJS 369/369). Raw replay remains RAW_NONZERO; offline semantic verification only, host NOT_RUN.",
+            "basis": "The original R3.7 six-scenario contract is mapped to the current 21 scoped-entry, 10 structured-diagnostic, 12 Sogou handoff and six Pinterest baseline cases. The sixth empty-error-page scenario is explicitly present: a positively identified empty Pinterest entry must skip old-result collection before baseline creation; a collector that would throw is not invoked. The mapped upload recovery/readiness tests also pass in Run 48250978193 (CJS 369/369). Raw replay remains RAW_NONZERO; offline semantic verification only, host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "907e5f36d46d2c46845c595bb8d69398282d28cdc3c3a2cb2c6ffd26b97a2b16",
-            "log_sha256": "3a9cb4f660ff33b8efeb925d2bda85e407ced8ba4ea2d8edb385babc34cb6543",
-            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16257993722",
+            "log_sha256": "24f0b4de306bbc9b5c4ab05a7300255cb2d9e3e8efbd83dd62b64b630b7d22f6",
+            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16357042108 (Run 48451825723)",
             "dependencies": [
               {
                 "path": "adapters/upload-confirmation.js",
@@ -10239,7 +10404,7 @@
               },
               {
                 "path": "background.js",
-                "blob": "35468e5f7e3a6900272432075874923871dd7e94"
+                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
               },
               {
                 "path": "diagnostic-bugchain.js",
@@ -10266,41 +10431,70 @@
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "791cd15f19869508f89c358d60199639faa51f14",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
-                "output_sha256": "b1baf2a8d90379a60dbf734473732e821896b09b708c40d6f95e53dc67176a8c"
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "d7a1e31553aeeab06c99d72f81b1a797970b5d83ff5fdbc966e640ae10e4000e"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
-                "output_sha256": "28fdce75c204b3ddce90fe2204dcdeafec6fd3d1790d8c73f3accd52e6ee8408"
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "b0d954766042a8ebcf437577a96fa7174b432daff15126ef4e94a7e6521abc80"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "553a08610771a6e93ff4edf1288066606acc6344bba6548989788172699a4beb"
               }
             ],
-            "tested_merge_sha": "8d54450a1068f4c753534476d9793041ca18cf7a",
-            "tested_tree": "3d0b8d5aa2421b443b1852a8afb598b44a956355",
-            "ci_run": 48250978193,
-            "ci_artifact_id": 16257993722,
-            "latest_validation_run": 48250978193,
-            "host_acceptance": "NOT_RUN"
+            "tested_merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+            "tested_tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+            "ci_run": 48451825723,
+            "ci_artifact_id": 16357042108,
+            "latest_validation_run": 48451825723,
+            "host_acceptance": "NOT_RUN",
+            "revalidation": {
+              "run": 48451825723,
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1,
+              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
+              "additional_tests": [
+                {
+                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
+                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
+                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
+                },
+                {
+                  "path": "tests/wf-shopify-upload-result-fence.cjs",
+                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
+                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
+                },
+                {
+                  "path": "tests/wf-upload-document-receipt.cjs",
+                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
+                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
+                }
+              ],
+              "host_acceptance": "NOT_RUN"
+            }
           },
           {
             "legacy_blob": "30163a020a8c27c08c8f0c9f55b4229384fc87c7",
             "group": "I09",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The earlier R3.7 five-scenario Blob is a distinct historical version and is not merged by filename with the six-scenario revision. The current six-scenario upload-evidence test retains the earlier five scenarios and adds the explicit empty-error-page case; scoped entry, private diagnostic fields and Sogou alternate-entry behavior remain covered. Both raw failures are preserved; all mapped current tests passed in Run 48250978193. Offline semantic verification only, host NOT_RUN.",
+            "basis": "The earlier R3.7 five-scenario Blob is a distinct historical version and is not merged by filename with the six-scenario revision. The current six-scenario upload-evidence test retains the earlier five scenarios and adds the explicit empty-error-page case; scoped entry, private diagnostic fields and Sogou alternate-entry behavior remain covered. Both raw failures are preserved; all mapped current tests passed in Run 48250978193. Offline semantic verification only, host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "3e1bef4be0618c9e25d33860bdd302c9196d3bcf92f63cd2afe8beeb3f994182",
-            "log_sha256": "3a9cb4f660ff33b8efeb925d2bda85e407ced8ba4ea2d8edb385babc34cb6543",
-            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16257993722",
+            "log_sha256": "24f0b4de306bbc9b5c4ab05a7300255cb2d9e3e8efbd83dd62b64b630b7d22f6",
+            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16357042108 (Run 48451825723)",
             "dependencies": [
               {
                 "path": "adapters/upload-confirmation.js",
@@ -10316,7 +10510,7 @@
               },
               {
                 "path": "background.js",
-                "blob": "35468e5f7e3a6900272432075874923871dd7e94"
+                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
               },
               {
                 "path": "diagnostic-bugchain.js",
@@ -10343,41 +10537,70 @@
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "791cd15f19869508f89c358d60199639faa51f14",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
-                "output_sha256": "b1baf2a8d90379a60dbf734473732e821896b09b708c40d6f95e53dc67176a8c"
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "d7a1e31553aeeab06c99d72f81b1a797970b5d83ff5fdbc966e640ae10e4000e"
               },
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
-                "output_sha256": "28fdce75c204b3ddce90fe2204dcdeafec6fd3d1790d8c73f3accd52e6ee8408"
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "b0d954766042a8ebcf437577a96fa7174b432daff15126ef4e94a7e6521abc80"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "553a08610771a6e93ff4edf1288066606acc6344bba6548989788172699a4beb"
               }
             ],
-            "tested_merge_sha": "8d54450a1068f4c753534476d9793041ca18cf7a",
-            "tested_tree": "3d0b8d5aa2421b443b1852a8afb598b44a956355",
-            "ci_run": 48250978193,
-            "ci_artifact_id": 16257993722,
-            "latest_validation_run": 48250978193,
-            "host_acceptance": "NOT_RUN"
+            "tested_merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+            "tested_tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+            "ci_run": 48451825723,
+            "ci_artifact_id": 16357042108,
+            "latest_validation_run": 48451825723,
+            "host_acceptance": "NOT_RUN",
+            "revalidation": {
+              "run": 48451825723,
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1,
+              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
+              "additional_tests": [
+                {
+                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
+                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
+                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
+                },
+                {
+                  "path": "tests/wf-shopify-upload-result-fence.cjs",
+                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
+                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
+                },
+                {
+                  "path": "tests/wf-upload-document-receipt.cjs",
+                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
+                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
+                }
+              ],
+              "host_acceptance": "NOT_RUN"
+            }
           },
           {
             "legacy_blob": "e3d8b85339080a9b228bf08a7e0ad39dc771927d",
             "group": "I09",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The original 42-case in-memory upload-runtime contract maps to current visual-entry/runtime, upload-rule, confirmation, shared receipt, collection lifecycle and upload evidence regressions. The current tests preserve one-write semantics, input/change ordering, duplicate/ambiguous input rejection, failed setter/event behavior, bitmap cleanup and task cancellation. All four mapped current tests passed in Run 48250978193. Raw replay remains RAW_NONZERO; provider/Windows host acceptance remains NOT_RUN.",
+            "basis": "The original 42-case in-memory upload-runtime contract maps to current visual-entry/runtime, upload-rule, confirmation, shared receipt, collection lifecycle and upload evidence regressions. The current tests preserve one-write semantics, input/change ordering, duplicate/ambiguous input rejection, failed setter/event behavior, bitmap cleanup and task cancellation. All four mapped current tests passed in Run 48250978193. Raw replay remains RAW_NONZERO; provider/Windows host acceptance remains NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "07b4bf207b6ea57044839b6485da2c595dd2b20a62761536460dd1d0969d0083",
-            "log_sha256": "37d15ef9e93cacf066f8f8931b13f0b3d73529ed666a2556e1393b2bb4fbd004",
-            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16257993722",
+            "log_sha256": "43fac29efc1919c0e72aa9c41e28538d3f76095a171d2ed656656a9dfadaa4b5",
+            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16357042108 (Run 48451825723)",
             "dependencies": [
               {
                 "path": "adapters/upload-confirmation.js",
@@ -10401,7 +10624,7 @@
               },
               {
                 "path": "background.js",
-                "blob": "35468e5f7e3a6900272432075874923871dd7e94"
+                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
               },
               {
                 "path": "diagnostic-bugchain.js",
@@ -10428,38 +10651,67 @@
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
-                "output_sha256": "28fdce75c204b3ddce90fe2204dcdeafec6fd3d1790d8c73f3accd52e6ee8408"
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "b0d954766042a8ebcf437577a96fa7174b432daff15126ef4e94a7e6521abc80"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "791cd15f19869508f89c358d60199639faa51f14",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
-                "output_sha256": "b1baf2a8d90379a60dbf734473732e821896b09b708c40d6f95e53dc67176a8c"
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "d7a1e31553aeeab06c99d72f81b1a797970b5d83ff5fdbc966e640ae10e4000e"
               },
               {
                 "path": "tests/main-v4-upload-collection-lifecycle.cjs",
                 "blob": "248a5a25ad9c87a4d869a81e220bf8d1be28dc82",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "dc862230c0e727efdec6873da7382bd4ea1505255f0d7338b9a0ce66b4d2783c"
               },
               {
                 "path": "tests/main-v4-shared-upload-receipt.cjs",
                 "blob": "a52910a8732e9423dc5b3150a297f1ba710a707a",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "b5bfdb9a1dbcdb7731f822289e5b66d9d585ad8e79bfb4937642014a50b6b66f"
               }
             ],
-            "tested_merge_sha": "8d54450a1068f4c753534476d9793041ca18cf7a",
-            "tested_tree": "3d0b8d5aa2421b443b1852a8afb598b44a956355",
-            "ci_run": 48250978193,
-            "ci_artifact_id": 16257993722,
-            "latest_validation_run": 48250978193,
-            "host_acceptance": "NOT_RUN"
+            "tested_merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+            "tested_tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+            "ci_run": 48451825723,
+            "ci_artifact_id": 16357042108,
+            "latest_validation_run": 48451825723,
+            "host_acceptance": "NOT_RUN",
+            "revalidation": {
+              "run": 48451825723,
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1,
+              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
+              "additional_tests": [
+                {
+                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
+                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
+                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
+                },
+                {
+                  "path": "tests/wf-shopify-upload-result-fence.cjs",
+                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
+                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
+                },
+                {
+                  "path": "tests/wf-upload-document-receipt.cjs",
+                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
+                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
+                }
+              ],
+              "host_acceptance": "NOT_RUN"
+            }
           },
           {
             "legacy_blob": "ca72f01bf5abea67fe06505828703890c491c4b7",
@@ -10530,11 +10782,11 @@
             "legacy_blob": "03d5f24e8297d3837ebc80b91aab1bd79813d7dc",
             "group": "I06",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The legacy retry fixture references the retired confirmedGalleryTabs map and therefore remains RAW_NONZERO; the raw result is retained. The current task-owned group recovery and shared recovery guard are covered by original-group, concurrent-engine, final-write-fence and gallery-generation tests: exact group ownership, no premature mutation, rollback on collection/context failure, preserve old/other-engine results, safe old-tab cleanup and post-commit diagnostic isolation. All four mapped current test files passed in Run 48250978193. Offline semantics only; host NOT_RUN.",
+            "basis": "The legacy retry fixture references the retired confirmedGalleryTabs map and therefore remains RAW_NONZERO; the raw result is retained. The current task-owned group recovery and shared recovery guard are covered by original-group, concurrent-engine, final-write-fence and gallery-generation tests: exact group ownership, no premature mutation, rollback on collection/context failure, preserve old/other-engine results, safe old-tab cleanup and post-commit diagnostic isolation. All four mapped current test files passed in Run 48250978193. Offline semantics only; host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "b156208508c0f5f727d4df6f61ccfefa311f34c9bb7bfbc22f6b36f454931b94",
-            "log_sha256": "f4fc4076337c208daf4ec6ba2a720438261a1ea259f0e023f1b49754a0bd54ec",
-            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16257993722",
+            "log_sha256": "b8a88516affc65d064c6159fc3aa28dab872f53280dbf3b66459d22ce9cacfe2",
+            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16357042108 (Run 48451825723)",
             "dependencies": [
               {
                 "path": "adapters/recovery-guard.js",
@@ -10550,7 +10802,7 @@
               },
               {
                 "path": "background.js",
-                "blob": "35468e5f7e3a6900272432075874923871dd7e94"
+                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
               },
               {
                 "path": "gallery.js",
@@ -10574,55 +10826,84 @@
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
-                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64"
+                "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f"
               }
             ],
             "current_tests": [
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
-                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f",
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "7a0e9d119c81ba34d11a11b9ca8f5dc77f0e64cdb538ea5f659f6a97f25a3e92"
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
                 "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
-                "output_sha256": "c88c865e710fc2848840cf808c0dbcd905430abe4b80a9f3a61d58e48e05242e"
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "00148790566d40f738375d25c0eab0a31c67344332fc0594adfe05f0873f3d47"
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
                 "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "4fe6bc551fb343e3d4ea8eb929105aba7d95877943a58506a3c61b50d030423a"
               },
               {
                 "path": "tests/main-v4-gallery-generation-joint.cjs",
                 "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "a14df0093dae28f0ff719699bce348ad507a0dad2b20fcebf1c1361480b5df5c"
               }
             ],
-            "tested_merge_sha": "8d54450a1068f4c753534476d9793041ca18cf7a",
-            "tested_tree": "3d0b8d5aa2421b443b1852a8afb598b44a956355",
-            "ci_run": 48250978193,
-            "ci_artifact_id": 16257993722,
-            "latest_validation_run": 48250978193,
-            "host_acceptance": "NOT_RUN"
+            "tested_merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+            "tested_tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+            "ci_run": 48451825723,
+            "ci_artifact_id": 16357042108,
+            "latest_validation_run": 48451825723,
+            "host_acceptance": "NOT_RUN",
+            "revalidation": {
+              "run": 48451825723,
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1,
+              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
+              "additional_tests": [
+                {
+                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
+                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
+                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
+                },
+                {
+                  "path": "tests/wf-shopify-upload-result-fence.cjs",
+                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
+                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
+                },
+                {
+                  "path": "tests/wf-upload-document-receipt.cjs",
+                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
+                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
+                }
+              ],
+              "host_acceptance": "NOT_RUN"
+            }
           },
           {
             "legacy_blob": "d81c36ec9c80af0e5cbab592d11bca32b035215e",
             "group": "I06",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "This second recovery-transaction Blob is a separate historical revision (its guard expectation differs) and is independently retained. Current task-owned group recovery, shared lease, publication fence, rollback and cleanup regressions cover its behavior; all four mapped current tests passed in Run 48250978193. The obsolete confirmedGalleryTabs fixture failure remains RAW_NONZERO and is not converted to PASS. Offline semantic verification only, host NOT_RUN.",
+            "basis": "This second recovery-transaction Blob is a separate historical revision (its guard expectation differs) and is independently retained. Current task-owned group recovery, shared lease, publication fence, rollback and cleanup regressions cover its behavior; all four mapped current tests passed in Run 48250978193. The obsolete confirmedGalleryTabs fixture failure remains RAW_NONZERO and is not converted to PASS. Offline semantic verification only, host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "e084c9b66316a8abbe2336b388c6b893da5a48c9e9b824a20a3f2edb29f68468",
-            "log_sha256": "f4fc4076337c208daf4ec6ba2a720438261a1ea259f0e023f1b49754a0bd54ec",
-            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16257993722",
+            "log_sha256": "b8a88516affc65d064c6159fc3aa28dab872f53280dbf3b66459d22ce9cacfe2",
+            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16357042108 (Run 48451825723)",
             "dependencies": [
               {
                 "path": "adapters/recovery-guard.js",
@@ -10638,7 +10919,7 @@
               },
               {
                 "path": "background.js",
-                "blob": "35468e5f7e3a6900272432075874923871dd7e94"
+                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
               },
               {
                 "path": "gallery.js",
@@ -10662,55 +10943,84 @@
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
-                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64"
+                "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f"
               }
             ],
             "current_tests": [
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
-                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f",
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "7a0e9d119c81ba34d11a11b9ca8f5dc77f0e64cdb538ea5f659f6a97f25a3e92"
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
                 "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
-                "output_sha256": "c88c865e710fc2848840cf808c0dbcd905430abe4b80a9f3a61d58e48e05242e"
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "00148790566d40f738375d25c0eab0a31c67344332fc0594adfe05f0873f3d47"
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
                 "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "4fe6bc551fb343e3d4ea8eb929105aba7d95877943a58506a3c61b50d030423a"
               },
               {
                 "path": "tests/main-v4-gallery-generation-joint.cjs",
                 "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "a14df0093dae28f0ff719699bce348ad507a0dad2b20fcebf1c1361480b5df5c"
               }
             ],
-            "tested_merge_sha": "8d54450a1068f4c753534476d9793041ca18cf7a",
-            "tested_tree": "3d0b8d5aa2421b443b1852a8afb598b44a956355",
-            "ci_run": 48250978193,
-            "ci_artifact_id": 16257993722,
-            "latest_validation_run": 48250978193,
-            "host_acceptance": "NOT_RUN"
+            "tested_merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+            "tested_tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+            "ci_run": 48451825723,
+            "ci_artifact_id": 16357042108,
+            "latest_validation_run": 48451825723,
+            "host_acceptance": "NOT_RUN",
+            "revalidation": {
+              "run": 48451825723,
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1,
+              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
+              "additional_tests": [
+                {
+                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
+                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
+                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
+                },
+                {
+                  "path": "tests/wf-shopify-upload-result-fence.cjs",
+                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
+                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
+                },
+                {
+                  "path": "tests/wf-upload-document-receipt.cjs",
+                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
+                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
+                }
+              ],
+              "host_acceptance": "NOT_RUN"
+            }
           },
           {
             "legacy_blob": "dc0feba8d2f0abc3906e174c5a57ade7f47f3806",
             "group": "I06",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The current 26-region opt-in, 104-engine integrity, Yandex TR route/selector, Pinterest regional Lens entry and readiness-document cross-review tests cover the historical regional identities, market/query preservation, parser/upload rules, host permissions, trusted-upload boundaries, route discrimination and stale-document/cancellation fences. The old raw fixture's RESULT_NAVIGATION_PENDING and stale callback expectations are not promoted; current code rejects stale document publication. All four mapped current tests passed in Run 48250978193. Offline verification only, host NOT_RUN.",
+            "basis": "The current 26-region opt-in, 104-engine integrity, Yandex TR route/selector, Pinterest regional Lens entry and readiness-document cross-review tests cover the historical regional identities, market/query preservation, parser/upload rules, host permissions, trusted-upload boundaries, route discrimination and stale-document/cancellation fences. The old raw fixture's RESULT_NAVIGATION_PENDING and stale callback expectations are not promoted; current code rejects stale document publication. All four mapped current tests passed in Run 48250978193. Offline verification only, host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "e01154315a63a1ce92f7b6717f65458ce668ab5948ddee3032eae75e86a66862",
-            "log_sha256": "a58cd7b991df97dbd8e97a23393d1e9192daaeca57adc6dadecc995287c1b49e",
-            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16257993722",
+            "log_sha256": "9017de0f07e6dab66fcae05235cc7d0c40f1393b907fbdb3e71cccd4281b9e85",
+            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16357042108 (Run 48451825723)",
             "dependencies": [
               {
                 "path": "adapters/google-region-policy.js",
@@ -10726,7 +11036,7 @@
               },
               {
                 "path": "background.js",
-                "blob": "35468e5f7e3a6900272432075874923871dd7e94"
+                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
               },
               {
                 "path": "engine-registry.js",
@@ -10769,48 +11079,77 @@
               {
                 "path": "tests/main-v4-readiness-document-cross-review.cjs",
                 "blob": "b9e476210ac60ce31419ab74b63c50208eabe437",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "2222c27958d3bbf29678438776d1d85efdbf92a3b33ae8f023e1fc5c115d3a38"
               },
               {
                 "path": "tests/main-v4-lens-viewport-coverage.cjs",
                 "blob": "d95059e54d0737074b0a7f3d2e059492534fe74f",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
-                "output_sha256": "7262708206d230898b21f1eefcb9f3166b799e769c96d7a335ca4a7ab7e39d54"
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "93fb2ef48c18f9f53c9f2f5f2407fc1d2ccaf36f7f34d7baae188d9fdf70bbb0"
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
                 "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "ca60044ef1b710f76eb370b2365ccd26e68bdd131d6928ae2a77d260c25d0a2c"
               },
               {
                 "path": "tests/104-engine-matrix-integrity.cjs",
                 "blob": "1346f58e46ba0f1317c6124664657cd4694ec7c7",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
-                "output_sha256": "113ebcbba4f499a840fb6a118af36559f40959dee0ef02081700c0d8131ca02c"
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "113ebcbba4f499a840fb6a118af36559f40959dee0ef020c0d8131ca02c"
               }
             ],
-            "tested_merge_sha": "8d54450a1068f4c753534476d9793041ca18cf7a",
-            "tested_tree": "3d0b8d5aa2421b443b1852a8afb598b44a956355",
-            "ci_run": 48250978193,
-            "ci_artifact_id": 16257993722,
-            "latest_validation_run": 48250978193,
-            "host_acceptance": "NOT_RUN"
+            "tested_merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+            "tested_tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+            "ci_run": 48451825723,
+            "ci_artifact_id": 16357042108,
+            "latest_validation_run": 48451825723,
+            "host_acceptance": "NOT_RUN",
+            "revalidation": {
+              "run": 48451825723,
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1,
+              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
+              "additional_tests": [
+                {
+                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
+                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
+                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
+                },
+                {
+                  "path": "tests/wf-shopify-upload-result-fence.cjs",
+                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
+                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
+                },
+                {
+                  "path": "tests/wf-upload-document-receipt.cjs",
+                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
+                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
+                }
+              ],
+              "host_acceptance": "NOT_RUN"
+            }
           },
           {
             "legacy_blob": "202cd8e8474aadb1c65010e702f377a4791e3012",
             "group": "I06",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The historical 33-case concurrent retry contract maps directly to the current 33-case concurrency regression plus original-group and gallery-generation joint tests. Mixed success/failure completion order, original group retention, per-engine result/status isolation, same-engine duplicate exclusion, tab cleanup and task cancellation remain covered. All three mapped current tests passed in Run 48250978193. Raw replay remains RAW_NONZERO; offline semantics only, host NOT_RUN.",
+            "basis": "The historical 33-case concurrent retry contract maps directly to the current 33-case concurrency regression plus original-group and gallery-generation joint tests. Mixed success/failure completion order, original group retention, per-engine result/status isolation, same-engine duplicate exclusion, tab cleanup and task cancellation remain covered. All three mapped current tests passed in Run 48250978193. Raw replay remains RAW_NONZERO; offline semantics only, host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "fb730610a1061c8453f96123d81905a5bef5fb175226936fed9afdb105b41a39",
-            "log_sha256": "5a32733e14aa071014f82a09b17a9ec5618a73ebcce28168f3cfdcba04a0f274",
-            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16257993722",
+            "log_sha256": "691de3bccefa04e46447afdc0a009cf1c43c29ab489615dc5796139c209d23a7",
+            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16357042108 (Run 48451825723)",
             "dependencies": [
               {
                 "path": "adapters/recovery-guard.js",
@@ -10818,7 +11157,7 @@
               },
               {
                 "path": "background.js",
-                "blob": "35468e5f7e3a6900272432075874923871dd7e94"
+                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
               },
               {
                 "path": "gallery.js",
@@ -10834,48 +11173,77 @@
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
-                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64"
+                "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f"
               }
             ],
             "current_tests": [
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
                 "blob": "bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
-                "output_sha256": "c88c865e710fc2848840cf808c0dbcd905430abe4b80a9f3a61d58e48e05242e"
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "00148790566d40f738375d25c0eab0a31c67344332fc0594adfe05f0873f3d47"
               },
               {
                 "path": "tests/main-v4-retry-original-group.cjs",
-                "blob": "3d61ea12968061879958334ee05b293bc7ee9f64",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "blob": "68b6b35aeb60ec1b8c32b98c57673cc5fc08945f",
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "7a0e9d119c81ba34d11a11b9ca8f5dc77f0e64cdb538ea5f659f6a97f25a3e92"
               },
               {
                 "path": "tests/main-v4-gallery-generation-joint.cjs",
                 "blob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "a14df0093dae28f0ff719699bce348ad507a0dad2b20fcebf1c1361480b5df5c"
               }
             ],
-            "tested_merge_sha": "8d54450a1068f4c753534476d9793041ca18cf7a",
-            "tested_tree": "3d0b8d5aa2421b443b1852a8afb598b44a956355",
-            "ci_run": 48250978193,
-            "ci_artifact_id": 16257993722,
-            "latest_validation_run": 48250978193,
-            "host_acceptance": "NOT_RUN"
+            "tested_merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+            "tested_tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+            "ci_run": 48451825723,
+            "ci_artifact_id": 16357042108,
+            "latest_validation_run": 48451825723,
+            "host_acceptance": "NOT_RUN",
+            "revalidation": {
+              "run": 48451825723,
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1,
+              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
+              "additional_tests": [
+                {
+                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
+                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
+                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
+                },
+                {
+                  "path": "tests/wf-shopify-upload-result-fence.cjs",
+                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
+                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
+                },
+                {
+                  "path": "tests/wf-upload-document-receipt.cjs",
+                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
+                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
+                }
+              ],
+              "host_acceptance": "NOT_RUN"
+            }
           },
           {
             "legacy_blob": "10197cbcbb8649cc98616f5219f48a0466064533",
             "group": "I06",
             "status": "SEMANTIC_VERIFIED_OFFLINE",
-            "basis": "The original R3.6 76 scoped-entry, nine runtime and seven bounded blank-Baidu-reload checks map to the current 76 scoped-entry, 12 runtime and seven blank-reload checks, with additional Yandex/route/context assertions. All four mapped current tests passed in Run 48250978193. Raw replay remains RAW_NONZERO; offline semantic verification only, host NOT_RUN.",
+            "basis": "The original R3.6 76 scoped-entry, nine runtime and seven bounded blank-Baidu-reload checks map to the current 76 scoped-entry, 12 runtime and seven blank-reload checks, with additional Yandex/route/context assertions. All four mapped current tests passed in Run 48250978193. Raw replay remains RAW_NONZERO; offline semantic verification only, host NOT_RUN. Revalidated 2026-12-10 against background.js Blob 94af4096: every mapped current regression test exited 0 in Run 48451825723; the run's sole CJS failure was this stale semantic-evidence dependency pin, not a mapped product regression. Host acceptance remains NOT_RUN.",
             "raw_status": "RAW_NONZERO",
             "raw_log_sha256": "a0109dee8663940073b690bab736e1d02a783c1f844c5c1beab72e591a927c82",
-            "log_sha256": "ef6eced2cdb5369eaabb92a348cabad8d11b23d52266dd45571b274c16cb5267",
-            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16257993722",
+            "log_sha256": "28bea91819f272739cd33792a7b47e8d0b08b03dd48145f44a7581b7d6476781",
+            "test_log_hash_method": "SHA256 of concatenated exact per-test stdout in sorted path order from CJS report artifact 16357042108 (Run 48451825723)",
             "dependencies": [
               {
                 "path": "adapters/upload-confirmation.js",
@@ -10895,7 +11263,7 @@
               },
               {
                 "path": "background.js",
-                "blob": "35468e5f7e3a6900272432075874923871dd7e94"
+                "blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5"
               },
               {
                 "path": "search-result-readiness.js",
@@ -10922,38 +11290,67 @@
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
-                "output_sha256": "28fdce75c204b3ddce90fe2204dcdeafec6fd3d1790d8c73f3accd52e6ee8408"
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "b0d954766042a8ebcf437577a96fa7174b432daff15126ef4e94a7e6521abc80"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
                 "blob": "791cd15f19869508f89c358d60199639faa51f14",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
-                "output_sha256": "b1baf2a8d90379a60dbf734473732e821896b09b708c40d6f95e53dc67176a8c"
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
+                "output_sha256": "d7a1e31553aeeab06c99d72f81b1a797970b5d83ff5fdbc966e640ae10e4000e"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
                 "blob": "28d717e740479d515368254477fe97dd845ac8c9",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "553a08610771a6e93ff4edf1288066606acc6344bba6548989788172699a4beb"
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
                 "blob": "bd569415b080ce6a80fd25a506f66b56907c8e86",
-                "ci_run": 48250978193,
-                "ciArtifactId": 16257993722,
+                "ci_run": 48451825723,
+                "ciArtifactId": 16357042108,
                 "output_sha256": "ca60044ef1b710f76eb370b2365ccd26e68bdd131d6928ae2a77d260c25d0a2c"
               }
             ],
-            "tested_merge_sha": "8d54450a1068f4c753534476d9793041ca18cf7a",
-            "tested_tree": "3d0b8d5aa2421b443b1852a8afb598b44a956355",
-            "ci_run": 48250978193,
-            "ci_artifact_id": 16257993722,
-            "latest_validation_run": 48250978193,
-            "host_acceptance": "NOT_RUN"
+            "tested_merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+            "tested_tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+            "ci_run": 48451825723,
+            "ci_artifact_id": 16357042108,
+            "latest_validation_run": 48451825723,
+            "host_acceptance": "NOT_RUN",
+            "revalidation": {
+              "run": 48451825723,
+              "artifact_id": 16357042108,
+              "merge_sha": "23cd1f85754031c853c1ee78f0d17a63df0e98bf",
+              "tree": "c7382cfcb6a7efcd82a6b6d4e7725b75548f7e6d",
+              "background_blob": "94af4096cb2606a1a8f12d892f850d10ea5b3ac5",
+              "cjs_total": 369,
+              "cjs_passed": 368,
+              "cjs_failed": 1,
+              "cjs_failure": "main-v4-admission-evidence.cjs rejected stale background.js dependency identity before this revalidation update",
+              "additional_tests": [
+                {
+                  "path": "tests/main-v4-pinterest-continuation-performance.cjs",
+                  "blob": "eec6b0e7e2ad38665cfb8941d676013a6ebc5054",
+                  "output_sha256": "8451cf2e2120f3fb4c0ade5430d9eb5e423712762e3e10f611a880b2b1f8ef3f"
+                },
+                {
+                  "path": "tests/wf-shopify-upload-result-fence.cjs",
+                  "blob": "90d39a8b3d6319c6aa24d920457612af14a73a1a",
+                  "output_sha256": "84e2cd02b1a7d61aba977eb68f547a399b2261a065ca7f64dd9b6ba0b964f9ca"
+                },
+                {
+                  "path": "tests/wf-upload-document-receipt.cjs",
+                  "blob": "377a36ffda847d2613b9a4ce82b8a22ffef1ceaf",
+                  "output_sha256": "b0a359750190f249e4c48e6a18178a033b45c0076611a2a6c919c90c46336292"
+                }
+              ],
+              "host_acceptance": "NOT_RUN"
+            }
           }
         ],
         "identity_fix": {
