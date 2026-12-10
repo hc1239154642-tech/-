@@ -1,3 +1,13 @@
+## 2026-12-10｜共享核心三模块首轮源级集中审查（等待下一轮 overlay）
+
+- **审查锚点**：基于 PR 当前已回读的父提交 0d9ee69eca5f085f5944f0c2a2e6a9babbfe5713；源码树与 Run 484993 merge checkout 的运行时代码 Blob 一致。本批只增加 3 条精确 source_comparisons，未改产品运行源码。
+- **background.js（I06）**：高频历史 Blob 00e5104f（9 个来源 HEAD）→ 当前 a2cee120；核对旧 Bing 入口兼容映射、固定等待到 ProviderReadiness/ResultReadiness 的拆分、上传准备/运行时模块、图库共享锁写入读回和下载台账依赖。
+- **gallery.js（I03）**：高频历史 Blob ef55d252（10 个来源 HEAD）→ 当前 2ae531da；核对引擎图标提供者迁移、卡片找大图入口、统一 render 汇总、逐项过滤诊断和任务/代次选择身份。
+- **gallery-quality.js（I02）**：高频历史 Blob 07134251（26 个来源 HEAD）→ 当前 5b54d6c9；18 个历史顶层函数名均在当前文件中，当前实现另有身份封套、原图字节证据、共享存储锁、读回/补偿回滚与历史证据迁移。
+- **当前离线证据引用**：Run 484993 CJS 372/372，包含 page-image-extraction 13 项故障注入、gallery-filter-diagnostics 的 189 张混合图库反例、gallery-generation 41/41、gallery 14-action 37/37、photo-evidence-sync 与 writer-generation-alias 11/11。仅为当前离线测试证据，不将历史行为、真实 Pinterest、Windows 或宿主状态推定为 PASS。
+- **计数纪律**：以上 3 条已写入唯一功能继承 Gate，状态仅为 SOURCE_DIFF_SELF_REVIEW；尚未经过下一轮 source_review_summary overlay，不能计入 REVIEWED_CURRENT。最近已验证 Run 484993 的摘要仍为 4 REVIEWED_CURRENT / 30 STALE / 1,284 NEEDS_REVIEW（剩余 1,314）；1,318 原始差异队列不删除、不改写。I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS。
+- **Skill V1.11.8**：权威 Skill commit 21e1a64a0ec3f3a922126301ba7b7c632313d3a6；本轮复用 ANTI-START-21/22/23/24、ANTI-FAIL-13；未触发删除，ANTI-DELIVERY-09 保持不适用；NEW_ANTI_PATTERN=NONE。
+
 ## 2026-12-10｜Run 48499398062 完整 CI 与四条源比较 overlay 回执
 
 - **精确源码身份**：PR #102 分支 fix/v4-host-feedback-20261207，PR HEAD 5aa3047002c47ded4ddf412dc4d997960adafc82；CI 测试 merge checkout 3e778261505af2c603c3f0ee31dfeb2d924abc10 / Tree bdcb4842e5bf222ab346ae6a29cdfce1e843cacb。
