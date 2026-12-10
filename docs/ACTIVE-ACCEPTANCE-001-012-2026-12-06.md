@@ -319,3 +319,11 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - 上述 Run 不是最新分支 HEAD 的回归证明；后续提交尚待新一轮 CI。不得据此标记本轮全量回归 PASS。
 - 随后在集成守卫预检中发现 `tests/gallery-patch6-behavior.cjs` 自身授权记录的 `test_blob` 仍指向重构前 Blob `84979d25`；已同步修正为当前测试 Blob `1b86e92f`。这是测试授权元数据不一致，不是运行时代码回退；必须由最新 CI 复验。
 - I01–I12 的既有状态、27 项历史回放原始记录及 HOST 接纳状态均未擅自改写；真实主机验收仍为 NOT_RUN。
+
+
+### 2026-12-10 最新回归与历史语义补强
+
+- Run `48454866674`（测试 HEAD `31679ee60a9a3d1b30b2458b418e50e4f6f354ba`）：集成源码/历史归档守卫 PASS；Python DOM 20/20 PASS；历史回放 Job PASS；CJS 370/371。唯一 CJS 失败为 `main-v4-admission-evidence.cjs` 的 I08 证据依赖 Blob 过期，首个明确失配为 `tests/gallery-patch6-behavior.cjs`；另已扫描确认 4 条 `gallery.js` 历史语义依赖也需要同步更新。不是运行时功能测试失败。
+- 随后已补强 R3.8 与 R3.9 的既有测试：R3.8 增加 14 个引擎区域身份与 6 条当前上传入口路由断言；R3.9 增加错误码归类、隐私脱敏、最终失败聚合、Pinterest 超时和恢复边界断言。R3.8 的 Google UK/JP 入口按当前明确区域策略分别使用 `google.co.uk` / `google.co.jp`，不再沿用旧测试中的通用 `google.com.hk` 字面值。
+- 以上新增断言位于最新提交 `8a302ccb747e09dad618c82bc8fc264628fcb613`，尚未被 Run 484548 覆盖；需由后续 CI 验证。语义审查状态暂不提前增加，待新测试结果和逐条依赖核对后再更新。
+- 本轮没有修改 I01–I12 状态，也没有将 27 条历史原始记录的 `semantic_acceptance=NOT_INFERRED` 或 `host_acceptance=NOT_RUN` 改成通过。
