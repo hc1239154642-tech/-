@@ -909,8 +909,9 @@ AUTHORIZED = {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
         'after': ('100644', '2ae531da568705b8b028c1ae60008f1376fcfe11'),
         'tests': [
-            {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '84979d25fffec5eb7de9b1f061b96ff34855890b')},
+            {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
+            {'path': 'tests/main-v4-historical-gallery-byte-sort.cjs', 'blob': ('100644', 'b02726e1f4a94642bfc6559364f537b96c78daf0')},
         ],
     },
     'resource/bookmark-dispatch.js': {
@@ -1121,7 +1122,7 @@ PINNED_FILES = (
     ('tests/main-v4-historical-recorder-lifecycle.cjs', 'b66c441230caccf8b6109e14ed20f322aa62d104'),
     ('tests/main-v4-historical-private-receipt-boundaries.cjs', 'c58b6a576aabc2fd20f6158000283abf90f16026'),
     ('tests/main-v4-historical-group-import-readback.cjs', '61b45ed020ef6de65611197d92263c3949e036b0'),
-    ('tests/main-v4-historical-gallery-byte-sort.cjs', 'a8d8d4567e83f2bdc956be035eb187d32fe4a943'),
+    ('tests/main-v4-historical-gallery-byte-sort.cjs', 'b02726e1f4a94642bfc6559364f537b96c78daf0'),
     ('tests/main-v4-historical-adapter-boundary.cjs', 'ddc935096766936c3a55278e7014c09cca7f2e1d'),
     ('tests/main-v4-historical-action-identity.cjs', '87a2ac9f715046f2974e53a24c8abb7eb1441c42'),
     ('tests/main-v4-historical-gallery-keyword.cjs', '566023d26750755ece493f961a814fe707d4aa0f'),
