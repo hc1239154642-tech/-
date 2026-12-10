@@ -345,3 +345,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - 随后已补强 R3.8 与 R3.9 的既有测试：R3.8 增加 14 个引擎区域身份与 6 条当前上传入口路由断言；R3.9 增加错误码归类、隐私脱敏、最终失败聚合、Pinterest 超时和恢复边界断言。R3.8 的 Google UK/JP 入口按当前明确区域策略分别使用 `google.co.uk` / `google.co.jp`，不再沿用旧测试中的通用 `google.com.hk` 字面值。
 - 以上新增断言位于最新提交 `8a302ccb747e09dad618c82bc8fc264628fcb613`，尚未被 Run 484548 覆盖；需由后续 CI 验证。语义审查状态暂不提前增加，待新测试结果和逐条依赖核对后再更新。
 - 本轮没有修改 I01–I12 状态，也没有将 27 条历史原始记录的 `semantic_acceptance=NOT_INFERRED` 或 `host_acceptance=NOT_RUN` 改成通过。
+
+
+### 2026-12-10 最新 HEAD 回归核验（Run 48486877373）
+
+- 测试 HEAD：`ca36485ecf67445b2cd210f3dcd4373ef3bb22a4`；PR #102 仍为 Draft/Open，未合并。
+- Step 5 源码与历史归档 pin、Step 10 完整 CJS 差异回归、Step 11 零缺失/零失败 CJS 门禁、Step 12 Yandex TR 97项合成回执校验均 PASS；Step 14–28 的 DOM、离线 Chromium、原生 Chromium 持久化/事务、下载验证、TEST 精确 merge checkout 构建及七页截图身份检查均 PASS。CJS 差异日志：BASELINE 192/227、CURRENT 372/372；new_failure_same_test=0、prior_failure_still_open=0、changed_test_failure=0、new_test_failure=0、missing_test=0。
+- 历史回放 Job PASS，但原始结果仍为 `RAW_PASS=1`、`RAW_NONZERO=26`；回放流程成功不等于历史原始用例通过。
+- 唯一失败为 Step 29 正式功能准入：I01–I12 全部仍为 STATUS_NOT_PASS。此处是现行门禁按账本状态拒绝准入，不是 CJS 回归失败；不得修改状态或绕过门禁。账本当前状态继续以 `V4-FUNCTION-INHERITANCE-GATE.json` 为准（7 PARTIAL、5 OPEN、0 CLOSED）。
+- 本次生成的 TEST-only 构建及证据工件仅用于CI核验，不构成用户安装包交付、真实 Windows Chrome/真实站点验收、七界面视觉验收、独立审查或发布许可。HOST-R2-15/16 与 I01–I12 不关闭，PR 不合并。
