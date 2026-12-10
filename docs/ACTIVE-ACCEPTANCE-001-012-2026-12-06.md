@@ -1,4 +1,12 @@
 
+## 2026-12-10｜Run 485225 回执与 Gate 文本修正
+
+- Run `48522581282` 的历史回放 Job SUCCESS；Step 5–10 已执行，Step 5 源码/历史 pin PASS，Step 10 CJS 执行结果 374 项中 373 PASS、1 FAIL；失败仅为 `tests/main-v4-runtime-cleanup-boundary.cjs` 检测 Gate 描述文本仍引用已退役的旧上传脚本路径。该路径不是运行依赖，而是本轮审查文字误带入；已从 Gate 说明中移除，并同步更新 Guard pin。Step 12–27 已执行项 PASS，Step 28 TEST 构建因 Step 11 门禁失败 SKIPPED，Step 31 准入 FAIL。不可把该轮称为完整回归通过。
+- Run 485225 source overlay：`source_comparisons=128`、`matched=117`、`unmatched=11`；`REVIEWED_CURRENT=102`、`STALE=15`、`NEEDS_REVIEW=1,206`，`remaining_source_review=1,221`。53 对历史共享模块比较与 1 对 MIME 修复差分已在 source review 维度计入；原始 pending queue 不删除、不改写。
+
+---
+
+
 ## 2026-12-10｜MIME 修复自身差分补记
 
 - 53 对历史共享模块比较（manifest 16、gallery 25、gallery-quality 12）之外，另将本批 MIME 修复前 gallery.js Blob `fdfcded5964345861ce1e0016b94db5e78034efa` → 修复后 Blob `f15f3a3b7900358bf1a3bd0c1dcb329aac16446d` 单独加入 I03 source_comparisons。该新增记录绑定父 Commit `c7d1b77a778a87c16513ca2521cfd17309ae0ed6` 和当前依赖 Blob；不与 53 条历史差异混计。
@@ -12,7 +20,7 @@
 - **MIME 缺陷状态**：生产函数现在先执行 rasterSize/尺寸边界，再用 rasterMime 对照 Content-Type；image/tif 规范化为 image/tiff；未知签名、签名/MIME 错配拒绝写入证据。独立签名测试覆盖 8 类格式及未知/截断；m148 生产函数回归包含 PNG/image/jpeg 故障注入。源码已提交，行为状态待最新 HEAD 完整 CI 复核。
 - **53 对源比较闭合**：本次对照 16 manifest.json、25 gallery.js、12 gallery-quality.js；6 条旧记录重锚定，47 条新记录加入现有 Gate，合计 53 条，reviewed_commit=`c7d1b77a778a87c16513ca2521cfd17309ae0ed6`，依赖均绑定当前精确 Blob。仅标 SOURCE_DIFF_SELF_REVIEW；不把源级映射推断为行为或宿主 PASS。manifest 权限迁移已对照当前 runtime；znzmo 裸域名及 yandex.ge 的真实重定向仍需宿主证据。gallery 的 emoji 装饰图筛选与低分辨率阈值差异仍待真实图库样本验证。
 - **状态边界**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 真实宿主验收 OPEN。27 项 RAW replay、历史 refs 和旧 Blob 不改写、不删除；不合并、不发布、不交付 TEST ZIP。
-- **Skill 预检**：Software Development Audit Skill V1.11.8，main commit `7478b9d5168bf2984159e436d1831489ccc040ed`。START 命中 ANTI-START-18/20/21/22/23/25；ANTI-START-24 NOT_TRIGGERED（本轮不做清理/删除）。失败复核命中 ANTI-FAIL-13（逐 Step 定位失败及 pin/fixture 根因），NEW_ANTI_PATTERN=NONE。
+- **Skill 预检**：Software Development Audit Skill V1.11.8，main commit `7478b9d5168bf2984159e436d1831489ccc040ed`。START 已检查 ANTI-START-18/20/21/22/23/24/25；ANTI-START-24 已评估，当前无满足语义核销、依赖闭合、恢复验证及授权条件的安全删除对象，因此不删除历史 refs/Blob。FAILURE 复核按 Step 定位并区分测试夹具缺失 rasterMime 与 Guard 交叉 test_blob pin 不一致；不引用未定义的 ANTI-FAIL 编号。NEW_ANTI_PATTERN=NONE。
 
 ---
 

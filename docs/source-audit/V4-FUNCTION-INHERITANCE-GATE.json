@@ -4642,7 +4642,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 upload-adapter.js 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
+      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 旧上传内容脚本 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -4699,7 +4699,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 upload-adapter.js 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
+      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 旧上传内容脚本 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -4756,7 +4756,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 upload-adapter.js 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
+      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 旧上传内容脚本 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -4813,7 +4813,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 upload-adapter.js 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
+      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 旧上传内容脚本 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -4870,7 +4870,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 upload-adapter.js 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
+      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 旧上传内容脚本 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -4927,7 +4927,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 upload-adapter.js 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
+      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 旧上传内容脚本 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -4984,7 +4984,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 upload-adapter.js 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
+      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 旧上传内容脚本 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -5041,7 +5041,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 upload-adapter.js 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
+      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 旧上传内容脚本 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -5098,7 +5098,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 upload-adapter.js 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
+      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 旧上传内容脚本 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -5155,7 +5155,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 upload-adapter.js 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
+      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 旧上传内容脚本 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -5212,7 +5212,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 upload-adapter.js 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
+      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 旧上传内容脚本 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -5269,7 +5269,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 upload-adapter.js 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
+      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 旧上传内容脚本 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -5326,7 +5326,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 upload-adapter.js 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
+      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 旧上传内容脚本 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -5383,7 +5383,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 upload-adapter.js 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
+      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 旧上传内容脚本 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -5440,7 +5440,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 upload-adapter.js 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
+      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 旧上传内容脚本 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -5497,7 +5497,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 upload-adapter.js 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
+      "basis": "16 个历史 Manifest Blob 逐项核对 version、permissions、optional_permissions、host_permissions 与 content_scripts。旧 debugger 权限及 旧上传内容脚本 注入已由当前 background/adapters/upload-runtime/visual-entry 不再调用 chrome.debugger、并统一加载 upload-rules/upload-runtime 替代；当前区域引擎域名与 Pinterest/Yandex/Sogou/Lenso 权限已核。历史 znzmo.com 裸域名与 yandex.ge 域名不再显式授权，当前为 www/su.znzmo.com 与 yandex.com.ge；真实重定向/供应商宿主尚未验证。此为源码差异审查，不推断站点或宿主行为 PASS。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
