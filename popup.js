@@ -804,9 +804,13 @@ async function captureVisible() {
 
 async function startAreaCapture() {
   setStatus("请在网页中拖动选择截图区域，按 Esc 取消");
-  const response = await chrome.runtime.sendMessage({ type: "startAreaCapture" });
-  if (!response.ok) setStatus(response.error || "无法启动框选截图");
-  else window.close();
+  try {
+    const response = await chrome.runtime.sendMessage({ type: "startAreaCapture" });
+    if (!response?.ok) setStatus(response?.error || "无法启动框选截图");
+    else window.close();
+  } catch (error) {
+    setStatus("无法启动框选截图：" + String(error?.message || error || "后台消息调用失败"));
+  }
 }
 
 async function extractImages() {

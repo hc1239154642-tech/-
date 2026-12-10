@@ -1,4 +1,4 @@
-const state = { images: [], visible: [], sameSourceView:false, selected: new Set(), lazyPreview: true, viewerIndex: 0, viewerItems: [], quickFilter: "all", activeEngineId: "", engineCategory: "reverse", sourceImage: "", searchValue: "", engineStatuses: {}, running: false, taskId: "" };
+const state = { images: [], visible: [], sameSourceView:false, selected: new Set(), lazyPreview: true, viewerIndex: 0, viewerItems: [], quickFilter: "all", activeEngineId: "", engineCategory: "reverse", sourceImage: "", searchValue: "", engineStatuses: {}, running: false, taskId: "", filterDiagnostics:null, filterExclusions:[] };
 let engineClickTimer = null;
 let budgetPage=0;
 let budgetEnabled=false;
@@ -1300,6 +1300,71 @@ function applyGalleryQuickFilter(filter) {
   syncGalleryQuickFilterButtons();
   render();
 }
+const GALLERY_FILTER_REASON_LABELS = Object.freeze({
+  "not-selected": "未选中", decoration: "无效/装饰图", engine: "引擎筛选", url: "网址筛选",
+  keyword: "来源文字筛选", bytes: "文件大小筛选", "large-quality": "高清核验筛选",
+  "unknown-dimensions": "尺寸信息缺失", dimensions: "尺寸/像素范围", orientation: "图片方向",
+  "quick-filter": "快速筛选"
+});
+function galleryFilterReason(image, filters, currentState = state) {
+  if (currentState.selectedOnly) return currentState.selected.has(resultSelectionId(image)) ? "" : "not-selected";
+  if (isResultDecoration(image)) return "decoration";
+  if (!gallerySourceMatches(image, currentState)) return "engine";
+  const urls = (String(image.url || "") + " " + String(image.originalUrl || "") + " " + String(image.sourcePage || "")).toLowerCase();
+  if (filters.urlFilter && !urls.includes(filters.urlFilter)) return "url";
+  if (filters.keyword && !filters.visualRanking &&
+      !JingSouPageTextIndex.score(image, filters.keyword, {requireAll: filters.keywordAllTerms}).matched) return "keyword";
+  const bytes = JingSouGalleryQuality.effectiveBytes(image);
+  if ((filters.minBytes > 0 || filters.maxBytes < Infinity) &&
+      (!bytes || bytes < filters.minBytes || bytes > filters.maxBytes)) return "bytes";
+  const quality = JingSouGalleryQuality.classify(image);
+  const dims = JingSouGalleryQuality.effectiveDimensions(image), width = dims.width, height = dims.height;
+  if (currentState.quickFilter === "large" && quality.status !== "verified-large") return "large-quality";
+  if (!width || !height) {
+    const allowUnknown = filters.minWidth <= 100 && filters.minHeight <= 100 &&
+      filters.minPixels === 0 && filters.maxWidth === Infinity && filters.maxHeight === Infinity &&
+      filters.orientation === "all" && currentState.quickFilter === "all";
+    return allowUnknown ? "" : "unknown-dimensions";
+  }
+  if (width < filters.minWidth || width > filters.maxWidth || height < filters.minHeight ||
+      height > filters.maxHeight || width * height < filters.minPixels) return "dimensions";
+  const ratio = width / height;
+  const orientationPass = filters.orientation === "all" ||
+    (filters.orientation === "landscape" && ratio > 1.1) ||
+    (filters.orientation === "portrait" && ratio < 0.9) ||
+    (filters.orientation === "square" && ratio >= 0.9 && ratio <= 1.1);
+  if (!orientationPass) return "orientation";
+  const quickPass = currentState.quickFilter === "all" || currentState.quickFilter === "large" ||
+    (currentState.quickFilter === "landscape" && ratio > 1.1) ||
+    (currentState.quickFilter === "portrait" && ratio < 0.9) ||
+    (currentState.quickFilter === "square" && ratio >= 0.9 && ratio <= 1.1);
+  return quickPass ? "" : "quick-filter";
+}
+function filterGalleryImages(images, filters, currentState = state) {
+  const reasons = Object.create(null), exclusions = [], visible = [];
+  for (const image of Array.isArray(images) ? images : []) {
+    const reason = galleryFilterReason(image, filters, currentState);
+    if (!reason) { visible.push(image); continue; }
+    reasons[reason] = (reasons[reason] || 0) + 1;
+    exclusions.push({resultId:String(resultSelectionId(image) || ""),engineId:String(image?.engineId || ""),reason});
+  }
+  return {visible,exclusions,diagnostics:{total:Array.isArray(images)?images.length:0,visible:visible.length,excluded:exclusions.length,reasons}};
+}
+function formatGalleryFilterDiagnostics(currentState, diagnostics) {
+  if (!diagnostics || diagnostics.excluded <= 0 || currentState.selectedOnly) return "";
+  const reasons = Object.entries(diagnostics.reasons || {})
+    .filter(([reason,count]) => count > 0 && reason !== "not-selected")
+    .map(([reason,count]) => (GALLERY_FILTER_REASON_LABELS[reason] || reason) + " " + count).join("、");
+  const activeId = currentState.activeEngineId;
+  const activeEngine = currentState.engineCatalog?.find(engine => engine.id === activeId);
+  const activeName = activeId ? (currentState.engineStatuses?.[activeId]?.name || activeEngine?.name || activeId) : "";
+  const activeCount = activeId ? (Number(currentState.engineStatuses?.[activeId]?.count) || 0) : 0;
+  const prefix = activeId ? "当前按引擎筛选「" + activeName + "」：该引擎图库 " + activeCount + " 张；" : "";
+  const restore = activeId ? "其他引擎结果仍保留，可点击「显示全部搜索引擎结果」恢复。" : "原始图片未删除，筛选仅改变当前视图。";
+  return prefix + "任务原始 " + diagnostics.total + " 张，筛选后 " + diagnostics.visible +
+    " 张，排除 " + diagnostics.excluded + " 张（" + (reasons || "未分类") + "）。" + restore;
+}
+
 function render() {
   syncGalleryQuickFilterButtons();
   hideSourceHoverTip();
@@ -1314,29 +1379,15 @@ function render() {
   const orientation = $("#orientation").value;
   const urlFilter = $("#urlFilter").value.trim().toLowerCase();
   const keyword = $("#keywordFilter").value.trim().toLowerCase();
-  state.visible = state.images.filter((image) => {
-    if(state.selectedOnly)return state.selected.has(resultSelectionId(image));
-    if (isResultDecoration(image)) return false;
-    if(!gallerySourceMatches(image,state))return false;
-    const urls = `${image.url || ""} ${image.originalUrl || ""} ${image.sourcePage || ""}`.toLowerCase();
-    if (urlFilter && !urls.includes(urlFilter)) return false;
-    if (keyword && !$("#visualRanking").checked && !JingSouPageTextIndex.score(image,keyword,{requireAll:$("#keywordAllTerms").checked}).matched) return false;
-    const bytes = JingSouGalleryQuality.effectiveBytes(image);
-    if ((minBytes > 0 || maxBytes < Infinity) && (!bytes || bytes < minBytes || bytes > maxBytes)) return false;
-    // "高清大图" is a strict verified-only view. Unknown candidates and
-    // small displayed thumbnails remain in "全部" until original bytes and
-    // decoded dimensions pass the shared quality contract.
-    const quality=JingSouGalleryQuality.classify(image);
-    const dims=JingSouGalleryQuality.effectiveDimensions(image);
-    const width=dims.width,height=dims.height;
-    if(state.quickFilter==="large"&&quality.status!=="verified-large")return false;
-    if(!width||!height)return minPixels===0&&maxWidth===Infinity&&maxHeight===Infinity&&orientation==="all"&&state.quickFilter==="all";
-    if(width<minWidth||width>maxWidth||height<minHeight||height>maxHeight||width*height<minPixels)return false;
-    const ratio = width / height;
-    const orientationPass = orientation === "all" || (orientation === "landscape" && ratio > 1.1) || (orientation === "portrait" && ratio < 0.9) || (orientation === "square" && ratio >= 0.9 && ratio <= 1.1);
-    const quickPass = state.quickFilter === "all" || state.quickFilter === "large" || (state.quickFilter === "landscape" && ratio > 1.1) || (state.quickFilter === "portrait" && ratio < 0.9) || (state.quickFilter === "square" && ratio >= 0.9 && ratio <= 1.1);
-    return orientationPass && quickPass;
-  });
+  const filters = {
+    minWidth, maxWidth, minHeight, maxHeight, minPixels, minBytes, maxBytes, orientation, urlFilter, keyword,
+    visualRanking: $("#visualRanking").checked,
+    keywordAllTerms: $("#keywordAllTerms").checked
+  };
+  const filtered = filterGalleryImages(state.images, filters, state);
+  state.visible = filtered.visible;
+  state.filterExclusions = filtered.exclusions;
+  state.filterDiagnostics = filtered.diagnostics;
   if($("#visualRanking").checked && $("#resultSort").value==="default"){
     state.visible=JingSouVisualScore.rank(state.visible,keyword,visualRecords,Number($("#visualWeight").value),
       (image,query)=>JingSouPageTextIndex.score(image,query,{requireAll:$("#keywordAllTerms").checked}),{raw:state.images,taskId:state.taskId});
@@ -1402,6 +1453,12 @@ function render() {
     " · 未达4MP "+qualityCounts["below-threshold"]+"）。待核验不代表达到高清标准。":
     state.running ? `正在搜索 ${finished}/${progress.length} 个网站 · 已实时采集 ${state.images.length} 张` :
     `找到 ${state.visible.length} 张图片 · 共采集 ${state.images.length} 张`;
+  const filterDiagnostics = $("#filterDiagnostics");
+  if (filterDiagnostics) {
+    const diagnosticText = formatGalleryFilterDiagnostics(state, state.filterDiagnostics);
+    filterDiagnostics.textContent = diagnosticText;
+    filterDiagnostics.hidden = !diagnosticText;
+  }
   if (!state.running && state.images.length) $("#refreshState").textContent = "结果已同步";
   // CSS masonry fills columns top-to-bottom; a descending array therefore
   // still looks unsorted across the screen. Switch to row-major grid only
