@@ -43,6 +43,8 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
         external_requests.append(request.request.url)
         if request.request.resource_type == "document" and "lens.google.com" in request.request.url:
             request.fulfill(status=200, content_type="text/html", body="<!doctype html><title>fixture host</title>")
+        elif request.request.resource_type == "document" and any(host in request.request.url for host in ("in.pinterest.com", "www.pinterest.com", "uk.pinterest.com", "de.pinterest.com", "fr.pinterest.com", "jp.pinterest.com")):
+            request.fulfill(status=200, content_type="text/html", body="<!doctype html><title>offline Pinterest fixture</title>")
         elif request.request.resource_type == "image" and request.request.url.endswith("/fixture-background.png"):
             request.fulfill(status=200, content_type="image/png", body=PNG)
         else:
@@ -102,8 +104,82 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
         "verified gallery tab did not become a real Chromium page",
     )
     gallery_page.wait_for_load_state("domcontentloaded")
+
+    # Exercise the production Pinterest result-card parser on offline real Chromium pages.
+    # Pin card selectors are historical contracts; generic home-page images must never leak.
+    PINTEREST_HTML = """<!doctype html><html><body>
+      <div data-test-id="pinWrapper"><a href="/pin/111111111/"><img id="pin-a"
+        src="https://i.pinimg.com/236x/aa/bb/abcdefabcdefabcdefabcdefabcdefab.jpg"
+        srcset="https://i.pinimg.com/236x/aa/bb/abcdefabcdefabcdefabcdefabcdefab.jpg 236w, https://i.pinimg.com/736x/aa/bb/abcdefabcdefabcdefabcdefabcdefab.jpg 736w, https://i.pinimg.com/originals/aa/bb/abcdefabcdefabcdefabcdefabcdefab.jpg 1600w"
+        sizes="1px" width="240" height="360" alt="Pin A"></a></div>
+      <div data-test-id="pin"><a href="/pin/222222222/"><img
+        src="https://i.pinimg.com/236x/bb/cc/bcdefabcdefabcdefabcdefabcdefabc.jpg"
+        width="240" height="360" alt="Pin B"></a></div>
+      <a href="/pin/333333333/"><img
+        src="https://i.pinimg.com/236x/cc/dd/cdefabcdefabcdefabcdefabcdefabcd.jpg"
+        width="240" height="360" alt="Pin C"></a>
+      <div data-test-id="pinWrapper"><a href="/pin/444444444/"><img
+        src="https://i.pinimg.com/236x/dd/ee/defabcdefabcdefabcdefabcdefabcde.jpg"
+        width="40" height="40" alt="small decoration"></a></div>
+      <div data-test-id="pinWrapper"><a href="/pin/not-a-number/"><img
+        src="https://i.pinimg.com/236x/ee/ff/efabcdefabcdefabcdefabcdefabcdef.jpg"
+        width="240" height="360" alt="invalid pin"></a></div>
+      <img id="unrelated-home-image" src="https://i.pinimg.com/236x/ff/aa/fabcdefabcdefabcdefabcdefabcdefa.jpg"
+        width="300" height="400" alt="unrelated recommendation">
+    </body></html>"""
+
+    def collect_pinterest(url, engine_id, engine_name="Pinterest Lens"):
+        pin_page = context.new_page()
+        pin_page.goto(url, wait_until="domcontentloaded")
+        pin_page.set_content(PINTEREST_HTML, wait_until="load")
+        assert pin_page.url == url, (pin_page.url, url)
+        rows = worker.evaluate("""async ({url, engineId, engineName}) => {
+          const tabs = await chrome.tabs.query({});
+          const tab = tabs.find(item => item.url === url);
+          if (!tab) throw new Error("PINTEREST_FIXTURE_TAB_NOT_FOUND");
+          return await collectImagesFromTab(tab.id, {id: engineId, name: engineName}, {primeScroll: false});
+        }""", {"url": url, "engineId": engine_id, "engineName": engine_name})
+        return pin_page, rows
+
+    regions = [
+        ("in.pinterest.com", "pinterest-lens", "/lens-search/"),
+        ("www.pinterest.com", "pinterest-lens-us", "/lens-search/"),
+        ("uk.pinterest.com", "pinterest-lens-uk", "/uk/lens-search/"),
+        ("de.pinterest.com", "pinterest-lens-de", "/de/lens-search/"),
+        ("fr.pinterest.com", "pinterest-lens-fr", "/fr/lens-search/"),
+        ("jp.pinterest.com", "pinterest-lens-jp", "/jp/lens-search/"),
+    ]
+    for host, engine_id, path in regions:
+        url = "https://" + host + path
+        pin_page, rows = collect_pinterest(url, engine_id)
+        assert len(rows) == 3, (host, rows)
+        assert all(row.get("engineId") == engine_id and row.get("sourceEngine") == "Pinterest Lens" for row in rows), (host, rows)
+        assert all("/pin/" in row.get("sourcePage", "") for row in rows), (host, rows)
+        assert any("/originals/" in row.get("originalUrl", "") or any("/originals/" in x for x in row.get("originalCandidateUrls", [])) for row in rows), (host, rows)
+        assert not any("unrelated-home-image" in row.get("url", "") for row in rows), (host, rows)
+        pin_page.close()
+
+    keyword_url = "https://in.pinterest.com/search/pins/?q=blue%20chair"
+    keyword_page, keyword_rows = collect_pinterest(keyword_url, "pinterest", "Pinterest")
+    assert len(keyword_rows) == 3, keyword_rows
+    assert all(row.get("engineId") == "pinterest" and row.get("sourceEngine") == "Pinterest" for row in keyword_rows), keyword_rows
+    keyword_page.close()
+
+    home_page, home_rows = collect_pinterest("https://in.pinterest.com/", "pinterest-lens")
+    assert home_rows == [], home_rows
+    home_page.close()
+    print("PASS Pinterest Lens result parser: six regional hosts retain three valid Pin cards with engine/source provenance", flush=True)
+    print("PASS Pinterest keyword parser: search/pins results retained under the keyword engine", flush=True)
+    print("PASS Pinterest homepage guard: unrelated recommendations are not admitted as Lens results", flush=True)
+
     assert not errors, errors
-    assert all(url.startswith('https://lens.google.com/') for url in external_requests), external_requests
+    allowed_prefixes = (
+        "https://lens.google.com/", "https://i.pinimg.com/",
+        "https://in.pinterest.com/", "https://www.pinterest.com/",
+        "https://uk.pinterest.com/", "https://de.pinterest.com/",
+        "https://fr.pinterest.com/", "https://jp.pinterest.com/",
+    )
+    assert all(url.startswith(allowed_prefixes) for url in external_requests), external_requests
     print("PASS native Chromium extraction: real source tab -> scripting DOM collection -> chrome.storage write/readback -> exact gallery tab", flush=True)
     print("PASS native phase diagnostics: eight ordered PASS phases, no source URL/title/image bytes in diagnostic record", flush=True)
     print("PASS offline egress guard: only local fixture host requests were intercepted; provider and Windows acceptance not claimed", flush=True)

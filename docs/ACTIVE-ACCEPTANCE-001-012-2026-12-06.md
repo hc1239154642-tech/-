@@ -1,4 +1,14 @@
 
+## 2026-12-10｜R2-15 / R2-16 专项补强
+
+- **R2-16 网页提取**：Run `48524023803` 的 `tests/page-image-extraction.cjs` 13 项故障注入随 CJS 全量回归通过；Step 24 Native Chromium 实际标签页提取、storage 写入/读回、8 阶段诊断和图库标签页身份核对 PASS。已证明自动化代码路径，不代表 Windows 用户宿主或真实站点验收；R2-16 保持 HOST OPEN。
+- **R2-15 Pinterest 结果归档**：当前专用 parser 识别 Pin 卡片并写入 `engineId/sourceEngine/sourcePage`，但此前没有覆盖六地区 Lens 结果卡片与关键词结果卡片的原生 Chromium 解析回归。新增离线真实 Chromium 测试，覆盖 in/www/uk/de/fr/jp 六地区、Pin 来源身份、原图候选、无效/小图过滤及首页推荐图禁止误采；另覆盖 Pinterest 关键词 `search/pins` 路由。测试已提交，等待下一轮 CI 实际执行，不先行标记 PASS。
+- **Run 485240**：CJS 374/374、0 失败、0 缺失；Step 5–30 全部 PASS，历史回放 Job PASS，TEST-ONLY 构建 201 文件、SHA-256 `cbceb34838afbdae05ecb2a5f2915a8a745e569aad2e97467913a355fd724497`。Step 31 仍因 I01–I12 全部 STATUS_NOT_PASS 而 FAIL；构建标记 host_acceptance NOT_RUN、independent_review NOT_RUN、license_review BLOCKED for public distribution。不得把 CI PASS 或 TEST ZIP 作为正式准入/交付。
+- **当前源审查覆盖**：128 条 source_comparisons，117 matched / 11 unmatched；REVIEWED_CURRENT 102、STALE 15、NEEDS_REVIEW 1,206，remaining_source_review 1,221。I01–I12 仍 7 PARTIAL / 5 OPEN；R2-15 待新测试 CI，R2-16 自动化代码验证 PASS、真实宿主 OPEN。
+
+---
+
+
 ## 2026-12-10｜Run 485225 回执与 Gate 文本修正
 
 - Run `48522581282` 的历史回放 Job SUCCESS；Step 5–10 已执行，Step 5 源码/历史 pin PASS，Step 10 CJS 执行结果 374 项中 373 PASS、1 FAIL；失败仅为 `tests/main-v4-runtime-cleanup-boundary.cjs` 检测 Gate 描述文本仍引用已退役的旧上传脚本路径。该路径不是运行依赖，而是本轮审查文字误带入；已从 Gate 说明中移除，并同步更新 Guard pin。Step 12–27 已执行项 PASS，Step 28 TEST 构建因 Step 11 门禁失败 SKIPPED，Step 31 准入 FAIL。不可把该轮称为完整回归通过。
