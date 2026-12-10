@@ -278,7 +278,7 @@ for (const current of sourceReconciliation.current_tests) {
   A.ok(/^CI_PASS_RUN_[0-9]+$/.test(current.status) || current.status === 'CI_PENDING');
   if (current.status === 'CI_PENDING') A.ok(Array.isArray(current.previous_evidence) && current.previous_evidence.length >= 2);
 }
-A.equal(replayLatest.semantic_acceptance, 'NOT_INFERRED_FROM_RAW_REPLAY');
+A.equal(replayLatest.semantic_acceptance, '18_SEMANTIC_VERIFIED_OFFLINE_9_PARTIAL_EQUIVALENCE_NOT_DERIVED_FROM_RAW_REPLAY');
 A.equal(replayLatest.host_acceptance, 'NOT_RUN');
 A.equal(replayLatest.visual_acceptance, 'NOT_RUN');
 A.equal(replayLatest.formal_admission, 'BLOCKED');
