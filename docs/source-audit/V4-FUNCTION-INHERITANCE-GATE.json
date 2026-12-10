@@ -8273,7 +8273,7 @@
           "local_pass": 44,
           "local_environment_blocked": 1,
           "blocked_test": "tests/main-v4-shared-upload-receipt.cjs",
-          "blocked_reason": "The extracted local snapshot has no .git ancestry required by this test; the authoritative CI run included it and passed all 366 CJS tests.",
+          "blocked_reason": "The extracted local snapshot has no .git ancestry required by this test; authoritative PR CI Run 48476191254 included it and passed the complete 372/372 CJS suite.",
           "ci_pass_files": 45,
           "local_pass_ci_pending_files": 0,
           "note": "Local snapshot 44/45; one .git ancestry-only local environment block. Authoritative Run 48476191254 full CJS report included and passed all 45 mapped current test files.",
