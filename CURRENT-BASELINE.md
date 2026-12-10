@@ -1,17 +1,15 @@
 # JingSou 当前基线｜V4.0.0.28 TEST
 
-## 最新已验证状态（2026-12-10｜Run 48501097884）
+## 最新已验证状态（2026-12-10｜Run 48505229009）
 
-- **已验证源码身份**：PR #102 分支 fix/v4-host-feedback-20261207；Run 485010 实际测试 merge checkout 3f5f43677ffee0b5b2fa1e718353303d95d9a8ef，tree eab051c1129c4d3a5bc74cd720b4bcfb5e6530df。Run 485010 验证的是 BUG-004 修复前源码；其后代码提交 011a435 已加入 BMP/AVIF/TIFF parser 修复，等待下一轮 CI。
-- **CI 完整结果**：历史回放 Job SUCCESS；Step 5–29 PASS；CJS 372/372（基线 192/227）、Step 11 零失败/零缺失 PASS；Yandex TR 15/15；Python DOM 20/20；B05/B06、设置页、学习器、导航、录制、离线 Chromium、网页提取、书签/历史事务、构建及截图身份检查均 PASS。Step 30 正式功能准入 FAIL；主 Job 失败仅由最终准入门禁导致，不是 CJS 回归失败。
-- **27 项原始历史回放**：RAW_PASS=1、RAW_NONZERO=26，原始分类未修改。历史回放工件 ID 16380812721，ZIP SHA-256 86a1bda4bbefe15f305093339fe780d7f6f638118c03534f7e251fa5871209ab；report.json SHA-256 22f5499a20b3411b158f5f65b39d0161ab936a7ea55055da03c97c74266b6dfa。
-- **源比较审查正式回执**：Run 485010 source_review_summary 为 REVIEWED_CURRENT=7、STALE=30、NEEDS_REVIEW=1,281，剩余 1,311；记录对 48、匹配 37、未匹配 11。新增的 background.js / gallery.js / gallery-quality.js 三条首轮比较已正式确认；行为语义仍 NOT_INFERRED，真实宿主仍 NOT_RUN。
-- **下一轮源比较**：已追加三条高影响历史 Blob 比较（background.js 067342bb、gallery.js 9d31400a、gallery-quality.js 05fa44c），source_comparisons 总数 51，锚定代码提交 011a435；尚待下一轮 source_review_summary overlay，不计入 Run 485010 的 7 条。
-- **共享依赖优先队列**：原始 1,318 path/blob pairs 完整保留；background.js 32 对、gallery.js 25 对、gallery-quality.js 12 对。继续按共享调用链、存储锁、身份和调用方依赖归并，不按历史分支重复开发。
-- **BUG-004 原图格式解析退化**：已在代码提交 011a435 增加 BMP、AVIF/AVIS primary-item ispe、classic TIFF IFD 有界尺寸解析；本地 parser 60/60、原图字节核验 17/17、16/16 个相关 CJS 测试文件通过。Run 485010 不包含此修复；完整 CI 待下一轮验证。
-- **TEST-only 构建**：Run 485010 产物 JingSou-consolidated-local-test.zip，201 runtime files，8,943,388 bytes，SHA-256 7172762b2e3ccaa22b6f2d2d99c17c98a9c6d4db1e0b65a3bcd3d9f1a0cbd8c1。该包是修复前源码，不是 BUG-004 修复包，不交付安装验收。
-- **正式准入仍阻断**：I01/I02/I03/I05/I08/I09/I11 为 PARTIAL；I04/I06/I07/I10/I12 为 OPEN，即 7 PARTIAL / 5 OPEN / 0 PASS。不得因离线测试、源码审查或 TEST 构建提升状态。
-- **独立验收与处置**：真实 Windows/站点 host acceptance NOT_RUN；R2-15 Pinterest 与 R2-16 Windows 文件选择器/真实站点验收仍 OPEN；七界面截图仅离线 fixture 身份检查，visual acceptance NOT_RUN；independent review NOT_RUN；public distribution license review BLOCKED；cleanup/删除 BLOCKED。未合并 PR、未发布、不删除任何历史 refs、分支或证据。
+- **PR/源码身份**：PR #102 Draft / OPEN / 未合并；分支 `fix/v4-host-feedback-20261207`，HEAD `98e619cebedeaccabd530bdaa87c80dfb1c2ecb2`；Run 48505229009 实际测试 merge checkout `deaadff64efd0c3c0483dc82b87cfb2fc4aeb9b4`。
+- **CI**：Step 5 精确源码/历史归档 pin PASS；完整 CJS differential regression、零失败/零缺失、原始 17 项 Python DOM、八阶段 Chromium、四面板导航、录制图库身份、离线 Chromium 联动、网页提取事务、书签/历史持久化及下载事务、精确 checkout TEST 构建与报告归档均 PASS；Step 30 正式功能准入 FAIL（I01–I12 均未达 STATUS_PASS）。
+- **网页提取**：Step 23 本地 Chromium 源 tab→service worker DOM 提取→chrome.storage 写入/读回→精确 gallery tab PASS；真实站点、Windows 文件选择器及用户宿主未验，R2-16 保持 OPEN。
+- **BMP/AVIF/TIFF**：BMP DIB、AVIF primary item ispe 关联、classic TIFF IFD 有界解析及 malformed/truncated/oversized fail-closed 测试随当前 CJS 回归通过；不等于真实图片站点或宿主验收。
+- **源审查**：51 条 source comparisons；REVIEWED_CURRENT=10、STALE=30、NEEDS_REVIEW=1,278，剩余 1,308 对（40 matched / 11 unmatched）。原始 path/blob 队列保留，按共享依赖批量审查。
+- **共享模块当前 Blob**：background.js `a2cee120d8cb3772c10f97a594e90b572101f227`；gallery.js `2ae531da568705b8b028c1ae60008f1376fcfe11`；gallery-quality.js `5b54d6c912d9b2cd7485d3338805436655d6b9f6`；upload-runtime.js `6dda19e58cbfdc0fc20d6953d10da7c83e5e4914`；provider-readiness.js `522c1d9b0a370c88900f6ae9ee8fe2e9276fc803`；search-result-readiness.js `b1f3ce6ee96bb911bd2ed0461660aa248814e62b`；upload-rules.js `302f240a1aa04bacacad00d98c06ae453308a65c`；result-rules.js `ed3bd7f99469fdc533f314b0314655d072164892`。
+- **正式准入**：I01/I02/I03/I05/I08/I09/I11 = PARTIAL；I04/I06/I07/I10/I12 = OPEN，即 7 PARTIAL / 5 OPEN / 0 PASS。R2-15/R2-16 真实宿主验收仍 OPEN；independent review NOT_RUN；public distribution license review BLOCKED；cleanup/删除 BLOCKED。
+- **历史与发布约束**：27 项原始 RAW replay 结果保持原样；不删除历史 refs/分支；未合并、未发布，不把 TEST-only ZIP 当正式交付。
 
 
 ## 验收口径
