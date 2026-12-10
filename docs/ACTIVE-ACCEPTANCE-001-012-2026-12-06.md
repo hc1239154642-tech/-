@@ -1,12 +1,20 @@
-## 2026-12-10｜共享核心三模块首轮源级集中审查（等待下一轮 overlay）
+## 2026-12-10｜共享核心源审查首轮正式回执（Run 48501097884）
 
-- **审查锚点**：基于 PR 当前已回读的父提交 0d9ee69eca5f085f5944f0c2a2e6a9babbfe5713；源码树与 Run 484993 merge checkout 的运行时代码 Blob 一致。本批只增加 3 条精确 source_comparisons，未改产品运行源码。
-- **background.js（I06）**：高频历史 Blob 00e5104f（9 个来源 HEAD）→ 当前 a2cee120；核对旧 Bing 入口兼容映射、固定等待到 ProviderReadiness/ResultReadiness 的拆分、上传准备/运行时模块、图库共享锁写入读回和下载台账依赖。
-- **gallery.js（I03）**：高频历史 Blob ef55d252（10 个来源 HEAD）→ 当前 2ae531da；核对引擎图标提供者迁移、卡片找大图入口、统一 render 汇总、逐项过滤诊断和任务/代次选择身份。
-- **gallery-quality.js（I02）**：高频历史 Blob 07134251（26 个来源 HEAD）→ 当前 5b54d6c9；18 个历史顶层函数名均在当前文件中，当前实现另有身份封套、原图字节证据、共享存储锁、读回/补偿回滚与历史证据迁移。
-- **当前离线证据引用**：Run 484993 CJS 372/372，包含 page-image-extraction 13 项故障注入、gallery-filter-diagnostics 的 189 张混合图库反例、gallery-generation 41/41、gallery 14-action 37/37、photo-evidence-sync 与 writer-generation-alias 11/11。仅为当前离线测试证据，不将历史行为、真实 Pinterest、Windows 或宿主状态推定为 PASS。
-- **计数纪律**：以上 3 条已写入唯一功能继承 Gate，状态仅为 SOURCE_DIFF_SELF_REVIEW；尚未经过下一轮 source_review_summary overlay，不能计入 REVIEWED_CURRENT。最近已验证 Run 484993 的摘要仍为 4 REVIEWED_CURRENT / 30 STALE / 1,284 NEEDS_REVIEW（剩余 1,314）；1,318 原始差异队列不删除、不改写。I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS。
-- **Skill V1.11.8**：权威 Skill commit 21e1a64a0ec3f3a922126301ba7b7c632313d3a6；本轮复用 ANTI-START-21/22/23/24、ANTI-FAIL-13；未触发删除，ANTI-DELIVERY-09 保持不适用；NEW_ANTI_PATTERN=NONE。
+- **CI 正式结果**：历史回放 Job SUCCESS；Step 5–29 PASS；CJS 372/372、零失败/零缺失；Yandex TR 15/15；Python DOM 20/20；Step 30 正式功能准入 FAIL。失败不属于 CJS 回归失败，I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS。
+- **source_review_summary**：REVIEWED_CURRENT=7、STALE=30、NEEDS_REVIEW=1,281，剩余 1,311；source_comparisons=48、matched=37、unmatched=11。background.js / gallery.js / gallery-quality.js 首轮三条源比较已由 overlay 确认；仅 SOURCE_DIFF_SELF_REVIEW / REVIEWED_CURRENT，behavior_acceptance=NOT_INFERRED、host_acceptance=NOT_RUN。
+- **历史回放**：27 项原始记录 RAW_PASS=1、RAW_NONZERO=26，未改写。历史回放工件 ID 16380812721，ZIP SHA-256 86a1bda4bbefe15f305093339fe780d7f6f638118c03534f7e251fa5871209ab；report.json SHA-256 22f5499a20b3411b158f5f65b39d0161ab936a7ea55055da03c97c74266b6dfa。
+- **源码/主证据工件**：源码证据工件 ID 16379583426，ZIP SHA-256 a642b43c31254eb1d627666b2ad7338bbc71f6e5ee4e584fc558210489699c9f；主证据工件 ID 16380363411，ZIP SHA-256 be54b84857cd2096d7706aa6d580aad44b2bd79a78b7aa08b4e0a46ce9aaa64c。Run 485010 的 TEST zip 为修复前产物，8,943,388 bytes，SHA-256 7172762b2e3ccaa22b6f2d2d99c17c98a9c6d4db1e0b65a3bcd3d9f1a0cbd8c1；不得作为 BUG-004 修复包交付。
+- **下一轮共享依赖批次**：已追加 background.js 旧 Blob 067342bb、gallery.js 旧 Blob 9d31400a、gallery-quality.js 旧 Blob 05fa44c 三条比较，合计 source_comparisons=51；全部锚定代码提交 011a43583c61760e351726b0088294d56d006046，等待下一轮 overlay，不提前计入 7 条正式回执。原始 1,318 path/blob pairs 保持完整。
+- **优先队列**：background.js 32 对、gallery.js 25 对、gallery-quality.js 12 对；继续按共享依赖、调用链、身份和事务边界归并，不按历史分支拆成重复开发任务。
+
+## 2026-12-10｜BUG-004 原图字节核验格式兼容退化（I03）
+
+- **缺陷证据**：历史 gallery-quality.js Blob 05fa44c 与 gallery.js Blob 9d31400 在三个历史提交中共存。旧 readOriginalImageBytes/sniffRasterFormat 可识别 BMP/AVIF；迁移后的 measureOriginalImage MIME 白名单仍接受这些类型，但当时 JingSouPixelsV3.rasterSize 仅解析 PNG/GIF/WebP/JPEG，导致 BMP/AVIF 在 createImageBitmap 前抛出 UNSUPPORTED_OR_OVERSIZE_RASTER。
+- **复现**：对旧 reader 与当前 measureOriginalImage 注入相同 BMP/AVIF 字节头、fetch 和解码夹具；旧 reader 返回尺寸，修复前当前 reader 在 rasterSize 阶段拒绝。该问题不是推测性 UI 问题，而是确定的格式解析路径缺口。
+- **修复候选**：代码提交 011a43583c61760e351726b0088294d56d006046 已增加 BMP DIB、AVIF/AVIS primary item 的 ipma→ispe、classic TIFF IFD 解析；BMP/AVIF/TIFF 仍受字节上限、尺寸限制及浏览器解码尺寸一致性约束；截断、损坏、超限、无主图关联和 BigTIFF fail-closed。
+- **本地验证**：v3-alpha7-9 60/60；main-v4-legacy-91379777 原图字节核验 17/17；16/16 个相关 CJS 测试文件通过。Run 485010 是修复前 CI，修复后的完整 CJS/DOM/历史回放/源 overlay 尚待下一轮 CI。
+- **状态**：FIXED_IN_SOURCE_PENDING_CI；I03 仍 PARTIAL。未执行真实 Windows、真实图片站点或真实宿主验收，不将本地夹具结果提升为 HOST PASS。
+
 
 ## 2026-12-10｜Run 48499398062 完整 CI 与四条源比较 overlay 回执
 

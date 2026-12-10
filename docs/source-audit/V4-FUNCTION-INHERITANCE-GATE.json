@@ -46,9 +46,13 @@
         "tests/main-v4-gallery-keyword-learner-joint.cjs",
         "tests/main-v4-input-batch-joint.cjs",
         "tests/main-v4-popup-submit-snapshot.cjs",
-        "tests/main-v4-batch-gallery-identity-joint.cjs"
+        "tests/main-v4-batch-gallery-identity-joint.cjs",
+        "tests/v3-alpha7-9.cjs",
+        "tests/main-v4-legacy-91379777.cjs",
+        "tests/wf-hd-background.cjs",
+        "tests/wf-original-evidence-fence.cjs"
       ],
-      "gap": "2026-12-08 对比发现压缩分支未复用解码前尺寸护栏。extract preflightDimensions供inspectDimensions和uploadCopy共用，不重复解码；实际CI工件精确源文件经本地Node差分11组（旧2/11，新11/11），9个超大/零尺寸PNG/BMP输入覆盖本地、远程和直接压缩，decode调用0；2个正常压缩仍成功。AVIF/无法解析的头仍须浏览器解码，未声称所有格式解压炸弹完全防御。已追加现有回归，最新CI及宿主待验。 | 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Actual offline Chromium single/multi picker and drag/drop -> durable distinct input references -> gallery passed. Native clipboard permission, Windows and live provider upload remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: local CJS pass; original #556 offline browser pass; new merge tree and Windows still pending; user reported paste button no-op while Ctrl+V works; optional click-only clipboardRead and stale-input guard 12 local tests pass, native permission prompt unverified. Old group page omitted registry and manager; both DOM entry paths now expose 144 independent IDs; grouping and full native acceptance OPEN.; shared queued upload readiness differential 3/11 before, 11/11 after, explicit exact tab/url and cancellation fence; native site upload stage not proven; diagnostic mapping of new timeout remains open.; four primary navigation labels simplified; candidate registration moved from ordinary search to lazy lab subview with independent reverse/keyword mode, guarded stale registration, and stable learner tab launch from popup. Actual offline navigation 4/4 groups, IMU registration and resource import 24/24, static workspace 34/34. Native UI remains open.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Input-to-task closure: screenshot uses existing preparation, superseded file/screenshot reads ignored, keyword batch persists and reads back exact ordered input/engine identities before opening/dispatch, pause on missing task tab, popup submission rejects changed mode/reference/query/guide/engine selection at await boundaries. Actual extracted V8 4/17 -> 17/17 and 3/13 -> 13/13, mock host; full CI/new native acceptance pending. Prior cf28c8b exact-head CI 282/282 CJS, no missing, automated DOM/Chromium/source guard/TEST build successful, final semantic/native gate blocked.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending.",
+      "gap": "2026-12-08 对比发现压缩分支未复用解码前尺寸护栏。extract preflightDimensions供inspectDimensions和uploadCopy共用，不重复解码；实际CI工件精确源文件经本地Node差分11组（旧2/11，新11/11），9个超大/零尺寸PNG/BMP输入覆盖本地、远程和直接压缩，decode调用0；2个正常压缩仍成功。AVIF/无法解析的头仍须浏览器解码，未声称所有格式解压炸弹完全防御。已追加现有回归，最新CI及宿主待验。 | 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Actual offline Chromium single/multi picker and drag/drop -> durable distinct input references -> gallery passed. Native clipboard permission, Windows and live provider upload remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: local CJS pass; original #556 offline browser pass; new merge tree and Windows still pending; user reported paste button no-op while Ctrl+V works; optional click-only clipboardRead and stale-input guard 12 local tests pass, native permission prompt unverified. Old group page omitted registry and manager; both DOM entry paths now expose 144 independent IDs; grouping and full native acceptance OPEN.; shared queued upload readiness differential 3/11 before, 11/11 after, explicit exact tab/url and cancellation fence; native site upload stage not proven; diagnostic mapping of new timeout remains open.; four primary navigation labels simplified; candidate registration moved from ordinary search to lazy lab subview with independent reverse/keyword mode, guarded stale registration, and stable learner tab launch from popup. Actual offline navigation 4/4 groups, IMU registration and resource import 24/24, static workspace 34/34. Native UI remains open.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Input-to-task closure: screenshot uses existing preparation, superseded file/screenshot reads ignored, keyword batch persists and reads back exact ordered input/engine identities before opening/dispatch, pause on missing task tab, popup submission rejects changed mode/reference/query/guide/engine selection at await boundaries. Actual extracted V8 4/17 -> 17/17 and 3/13 -> 13/13, mock host; full CI/new native acceptance pending. Prior cf28c8b exact-head CI 282/282 CJS, no missing, automated DOM/Chromium/source guard/TEST build successful, final semantic/native gate blocked.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending. | 2026-12-10 BUG-004：旧 readOriginalImageBytes 支持 BMP/AVIF，而迁移后的 measureOriginalImage 曾因 rasterSize 缺少 BMP/AVIF 头解析在浏览器解码前拒绝；代码提交 011a435 补有界 BMP、AVIF/AVIS primary-item ispe、classic TIFF IFD 尺寸解析，畸形/截断/超限/歧义输入 fail-closed。局部 parser 60/60、原图核验 17/17、相关测试文件 16/16；Run 485010 是修复前 CI，修复后 CI 待跑。BigTIFF、未识别格式与真实宿主仍不宣称通过。",
       "review_evidence": []
     },
     {
@@ -2403,6 +2407,257 @@
       },
       "decision": "RETAIN_CURRENT_SOURCE",
       "basis": "2026-12-10 当前 PR 精确源码自审：历史 gallery-quality.js Blob 07134251（26 个来源 HEAD）中的 18 个顶层函数名均仍存在于当前 Blob 5b54d6c9；当前实现扩展了 JingSouIdentity 绑定、原图字节 SHA/MIME/尺寸证据、同一 gallery storage lock、readGalleryEvidence/commitGalleryEvidence 写入前身份检查、读回和补偿回滚，以及 migrateSavedPhotoEvidence。Run 484993 的 m148-photo-evidence-sync、writer-generation-alias 11/11 与 gallery action joint 37/37 已执行通过；这些仅证明当前离线契约与故障场景，不证明历史所有行为或真实宿主通过。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "background.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "067342bbebdc80cdee28953e362016535fbddbcf"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "a2cee120d8cb3772c10f97a594e90b572101f227"
+      ],
+      "reviewed_commit": "011a43583c61760e351726b0088294d56d006046",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "engines.js": [
+          "100644",
+          "blob",
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
+        ],
+        "adapters/provider-readiness.js": [
+          "100644",
+          "blob",
+          "522c1d9b0a370c88900f6ae9ee8fe2e9276fc803"
+        ],
+        "search-result-readiness.js": [
+          "100644",
+          "blob",
+          "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "6dda19e58cbfdc0fc20d6953d10da7c83e5e4914"
+        ],
+        "selected-image-preparer.js": [
+          "100644",
+          "blob",
+          "2aace2c1bb5121231a85ef8612372aa3b06ba006"
+        ],
+        "resource/collector.js": [
+          "100644",
+          "blob",
+          "96e2311b53a0f76910d6c5fd7f1fd73a572abc16"
+        ],
+        "resource/identity.js": [
+          "100644",
+          "blob",
+          "9cf085e77f8c06af4130f00c2e9520c2737b99f7"
+        ],
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "5b54d6c912d9b2cd7485d3338805436655d6b9f6"
+        ],
+        "download-ledger.js": [
+          "100644",
+          "blob",
+          "c9d27a9fb672e33230189a4060a06ca7315b6c73"
+        ],
+        "tests/page-image-extraction.cjs": [
+          "100644",
+          "blob",
+          "d2c216ae652e690eab0bd238a1209dd37e696f60"
+        ],
+        "tests/ad-image-input-gallery-sync.cjs": [
+          "100644",
+          "blob",
+          "84f2084e9cb1715ed85fe41567b1f2fd80d00589"
+        ],
+        "tests/main-v4-gallery-generation-joint.cjs": [
+          "100644",
+          "blob",
+          "fccdcc697a6dea07391ff166740a2e8f6cee3b1c"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "历史 service-worker Blob 067342bb（3 个来源 HEAD）与当前 a2cee120 对照。旧 createTrustedUploadFile 明确抛出 AUTO_DOWNLOAD_DISABLED，不应恢复；旧 collectExistingBingResults 由通用 collectExistingEngineResults 兼容映射，collectorDelay 迁为 ProviderReadiness/ResultReadiness 自适应等待，上传职责拆分到 selected-image-preparer.js、adapters/upload-runtime.js、resource/collector.js；旧弱特征合并与 waitForDownload 迁入身份/质量台账及 JingSouDownloadLedger。CJS 372/372仅为离线证据，不推断全部历史语义等价或宿主通过。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I03",
+      "path": "gallery.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "9d31400ab4feef2b5ae7dc53e34ffe809226b44e"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "2ae531da568705b8b028c1ae60008f1376fcfe11"
+      ],
+      "reviewed_commit": "011a43583c61760e351726b0088294d56d006046",
+      "dependencies": {
+        "gallery.html": [
+          "100644",
+          "blob",
+          "8dee21f7be9b1679755d241d554b4ffd3ddb3990"
+        ],
+        "engines.js": [
+          "100644",
+          "blob",
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
+        ],
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "5b54d6c912d9b2cd7485d3338805436655d6b9f6"
+        ],
+        "gallery-pixels-v3.js": [
+          "100644",
+          "blob",
+          "2e215fb2d0bf15854583399e80caa758aadf9ce8"
+        ],
+        "gallery-hd-background.js": [
+          "100644",
+          "blob",
+          "b560a58f0a256660471c925ac0e27b97c0f126f8"
+        ],
+        "gallery-hd-rules.js": [
+          "100644",
+          "blob",
+          "98e321184bbe7ec0acd36ec408e915bfd726e06a"
+        ],
+        "tests/main-v4-legacy-91379777.cjs": [
+          "100644",
+          "blob",
+          "a8d10576ebb1e27edae4159297a71a69842d682d"
+        ],
+        "tests/v3-alpha7-9.cjs": [
+          "100644",
+          "blob",
+          "bb9cf182ca495019d29c2d2b2cb1831ea74a2a7c"
+        ],
+        "tests/wf-hd-background.cjs": [
+          "100644",
+          "blob",
+          "bd3ddce4d86bcb10ba7a0b0528d12b4589975b54"
+        ],
+        "tests/m148-photo-evidence-sync.cjs": [
+          "100644",
+          "blob",
+          "6840c0c08f6ae8d109581962f38ce0dd85a694a6"
+        ],
+        "tests/wf-original-evidence-fence.cjs": [
+          "100644",
+          "blob",
+          "ca8c07c2d309be91037dc9dd43187d4b9a7be4ca"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "历史 gallery.js Blob 9d31400a（6 个来源 HEAD）与当前 2ae531da 对照；其中 3 个历史提交同时包含 gallery-quality.js Blob 05fa44c。旧 sourceConsoleBrand/galleryEngineIcon 迁至 engines.js 的 jingsouEngineBrand/jingsouEngineIcon，searchLocalHdSelected 迁为 openCardHd + JingSouHDRules；旧 gallery.js 调用 readOriginalImageBytes，当前改为 measureOriginalImage + JingSouPixelsV3.rasterSize。发现 BMP/AVIF 头解析退化，代码提交 011a435 已补有界 BMP、AVIF/AVIS primary-item ispe 和 classic TIFF IFD 解析，保留尺寸/字节限制及 malformed fail-closed。离线 parser 60/60、原图核验 17/17；不推断真实宿主通过。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I03",
+      "path": "gallery-quality.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "05fa44c450bd19af4fe001aedc6b9c25818bb8a9"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "5b54d6c912d9b2cd7485d3338805436655d6b9f6"
+      ],
+      "reviewed_commit": "011a43583c61760e351726b0088294d56d006046",
+      "dependencies": {
+        "resource/identity.js": [
+          "100644",
+          "blob",
+          "9cf085e77f8c06af4130f00c2e9520c2737b99f7"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "gallery.js": [
+          "100644",
+          "blob",
+          "2ae531da568705b8b028c1ae60008f1376fcfe11"
+        ],
+        "gallery.html": [
+          "100644",
+          "blob",
+          "8dee21f7be9b1679755d241d554b4ffd3ddb3990"
+        ],
+        "persistent-task-queue.js": [
+          "100644",
+          "blob",
+          "3d68fede047a0c64abb247af3dc50dc92fa0beb6"
+        ],
+        "gallery-pixels-v3.js": [
+          "100644",
+          "blob",
+          "2e215fb2d0bf15854583399e80caa758aadf9ce8"
+        ],
+        "gallery-hd-background.js": [
+          "100644",
+          "blob",
+          "b560a58f0a256660471c925ac0e27b97c0f126f8"
+        ],
+        "gallery-hd-rules.js": [
+          "100644",
+          "blob",
+          "98e321184bbe7ec0acd36ec408e915bfd726e06a"
+        ],
+        "tests/main-v4-legacy-91379777.cjs": [
+          "100644",
+          "blob",
+          "a8d10576ebb1e27edae4159297a71a69842d682d"
+        ],
+        "tests/v3-alpha7-9.cjs": [
+          "100644",
+          "blob",
+          "bb9cf182ca495019d29c2d2b2cb1831ea74a2a7c"
+        ],
+        "tests/m148-photo-evidence-sync.cjs": [
+          "100644",
+          "blob",
+          "6840c0c08f6ae8d109581962f38ce0dd85a694a6"
+        ],
+        "tests/wf-hd-background.cjs": [
+          "100644",
+          "blob",
+          "bd3ddce4d86bcb10ba7a0b0528d12b4589975b54"
+        ],
+        "tests/wf-original-evidence-fence.cjs": [
+          "100644",
+          "blob",
+          "ca8c07c2d309be91037dc9dd43187d4b9a7be4ca"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "历史 gallery-quality.js Blob 05fa44c（3 个来源 HEAD）与当前 5b54d6c9 对照。旧 cleanPhotoEvidenceRecord/mergePhotoEvidence 迁为 validPhotoEvidenceRecord、appendPhotoEvidenceRecords 与 commitGalleryEvidence；旧 readOriginalImageBytes/sniffRasterFormat 迁为 gallery.js measureOriginalImage 和共享 rasterSize。历史 BMP/AVIF 支持在迁移时丢失，已由代码提交 011a435 恢复，并补充 classic TIFF；AVIF 主图尺寸通过 primary item 的 ipma→ispe 关联确定，损坏、截断、超限和歧义输入拒绝。局部 parser 60/60、原图字节 17/17、相关共享测试文件 16/16；真实宿主和完整 CI 仍待验。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
