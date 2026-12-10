@@ -12,6 +12,15 @@
 - **历史与发布约束**：27 项原始 RAW replay 结果保持原样；不删除历史 refs/分支；未合并、未发布，不把 TEST-only ZIP 当正式交付。
 
 
+## 待集成批次（work/v4-maxurl-restore-20261210-r2）
+
+- **BUG-005 历史功能恢复**：历史 gallery.js Blob `cd80f559`（4 个来源 HEAD）与 gallery.html Blob `fc05a80e`（30 个来源 HEAD）含 Image Max URL 外部深链入口；迁移版曾只保留本地大图候选，功能不等价。当前工作分支恢复独立“链接找大图”按钮，同时保留本地大图候选。
+- **安全与身份约束**：显式点击后重新读取图库持久化证据并检查任务/选择上下文；只允许 HTTP(S) 图片候选；剪贴板失败不阻断打开；无直链时回退来源页。
+- **本地验证**：gallery action binding 38/38；download/card context 19/19、single 8/8、card actions 20/20、navigation 11/11；20 个相关 CJS 文件 19 PASS、1 BLOCKED（需真实 Git 历史基线）、0 FAIL。完整 PR CI 尚未运行。
+- **四条共享源比较**：gallery.js cd80f559、gallery.html fc05a80e、gallery-quality.js a586d1d3、background.js 7716df24 已加入 gate，source_comparisons=55；依赖 Blob 已逐项核对，尚未经过 source_review_summary overlay，不计入 Run 485052 的 10 条 REVIEWED_CURRENT。
+- **审查结论边界**：gallery-quality.js 历史质量/原图核验能力在当前实现有对应实现，并增加字节证据、可信资源身份、测量尺寸及过期上下文约束；background.js 历史 Yandex 恢复、上传交接、弱特征合并和下载等待已按共享模块迁移。均为源码级审查，behavior_acceptance=NOT_INFERRED、host_acceptance=NOT_RUN。
+- **准入边界**：I03 仍 PARTIAL；I01–I12 不改状态；R2-15/R2-16 保持 OPEN；真实 Windows/真实站点/真实宿主验收 NOT_RUN。待 fast-forward 到 PR #102 并触发完整 CI 前，不交付安装包、不发布、不删除历史 refs。
+
 ## 验收口径
 
 1. 原始 27 项 RAW replay、旧 Blob→当前行为语义映射、源码比较、离线回归、真实宿主验收分别记账，不互相替代。
