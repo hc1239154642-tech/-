@@ -404,3 +404,16 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - 历史回放 Job PASS，但原始结果仍为 `RAW_PASS=1`、`RAW_NONZERO=26`；回放流程成功不等于历史原始用例通过。
 - 唯一失败为 Step 29 正式功能准入：I01–I12 全部仍为 STATUS_NOT_PASS。此处是现行门禁按账本状态拒绝准入，不是 CJS 回归失败；不得修改状态或绕过门禁。账本当前状态继续以 `V4-FUNCTION-INHERITANCE-GATE.json` 为准（7 PARTIAL、5 OPEN、0 CLOSED）。
 - 本次生成的 TEST-only 构建及证据工件仅用于CI核验，不构成用户安装包交付、真实 Windows Chrome/真实站点验收、七界面视觉验收、独立审查或发布许可。HOST-R2-15/16 与 I01–I12 不关闭，PR 不合并。
+
+
+## 2026-12-10｜Run 48505229009 完整CI回执、格式修复验证与共享依赖审查进度
+
+- **PR/源码身份**：PR #102 仍为 Draft / OPEN / 未合并；分支 `fix/v4-host-feedback-20261207`，HEAD `98e619cebedeaccabd530bdaa87c80dfb1c2ecb2`。Run [48505229009](https://github.com/hc1239154642-tech/-/actions/runs/48505229009) 实际测试 merge checkout `deaadff64efd0c3c0483dc82b87cfb2fc4aeb9b4`。
+- **源码门禁**：Step 5 精确当前源码及历史归档 pin 校验 PASS；修复 `tests/ad-chromium-page-extraction.py` 后同步更新 `tools/main_integration_guard.py` 中 AUTHORIZED 与 CURRENT_TESTS 两处精确 Blob 引用，未放宽门禁。
+- **完整回归**：Step 10 完整 CJS differential regression PASS；Step 11 零失败/零缺失门禁 PASS；Step 14 原始 17 项 Python DOM PASS；Step 19 八阶段 Chromium 集成 PASS；Step 20–22 四面板导航、录制/当前图库身份、离线 Chromium popup/worker/gallery 联动 PASS；Step 23 原生 Chromium 网页提取事务及图库身份 PASS；Step 24–26 书签搜索/采集历史持久化、历史事务/持久删除、IndexedDB 下载验证与 stale snapshot fence PASS；Step 27 精确 merge checkout TEST 构建检查 PASS；Step 28 七界面离线视觉证据身份检查 PASS；Step 29 报告/构建保留 PASS、未发布。Step 30 正式准入 FAIL，原因是 I01–I12 全部为 `STATUS_NOT_PASS`，不是前述自动化回归失败。
+- **网页提取事务范围**：Step 23 本地真实 Chromium 扩展 service worker、源 tab DOM 提取、`chrome.storage` 写入/读回及精确 gallery tab 身份均通过；仅本地 fixture/离线网络边界，不代表真实 Pinterest/第三方站点、Windows 文件选择器或用户宿主验收。R2-16 保持 OPEN。
+- **BMP/AVIF/TIFF**：当前测试源码 `gallery-pixels-v3.js` Blob `2e215fb2d0bf15854583399e80caa758aadf9ce8`、`gallery-quality.js` Blob `5b54d6c912d9b2cd7485d3338805436655d6b9f6`、`tests/v3-alpha7-9.cjs` Blob `bb9cf182ca495019d29c2d2b2cb1831ea74a2a7c`、`tests/main-v4-legacy-91379777.cjs` Blob `a8d10576ebb1e27edae4159297a71a69842d682d` 已纳入当前测试 checkout。专项覆盖 BMP DIB/像素偏移与截断、AVIF primary-item→ipma→ispe 关联及损坏/缺失关联、classic TIFF IFD 与 BigTIFF 拒绝；原图字节路径核验 MIME/长度/解码尺寸。CI 回归整体通过；本记录不把 fixture 解析通过提升为真实格式样本/宿主验收。
+- **source_review_summary**：REVIEWED_CURRENT=10、STALE=30、NEEDS_REVIEW=1,278；51 条比较记录，40 条匹配、11 条未匹配，剩余 1,308 对。原始队列未删减；本轮 3 条共享核心源比较已进入 overlay。源级自审不推断行为等价或宿主 PASS。
+- **共享依赖审查锚点**：`background.js` 当前 Blob `a2cee120d8cb3772c10f97a594e90b572101f227`；`gallery.js` `2ae531da568705b8b028c1ae60008f1376fcfe11`；`gallery-quality.js` `5b54d6c912d9b2cd7485d3338805436655d6b9f6`；`adapters/upload-runtime.js` `6dda19e58cbfdc0fc20d6953d10da7c83e5e4914`；`adapters/provider-readiness.js` `522c1d9b0a370c88900f6ae9ee8fe2e9276fc803`；`search-result-readiness.js` `b1f3ce6ee96bb911bd2ed0461660aa248814e62b`；`adapters/upload-rules.js` `302f240a1aa04bacacad00d98c06ae453308a65c`；`adapters/result-rules.js` `ed3bd7f99469fdc533f314b0314655d072164892`。继续以共享调用链、任务/图库身份、锁与事务、provider readiness、上传/结果路由为单位归并，不按历史分支重复开发。
+- **准入与历史不变式**：I01–I12 仍为 7 PARTIAL / 5 OPEN / 0 PASS；27 项历史原始回放结果保持原样；历史分支/refs 不删除；真实宿主、独立审查、公开分发许可及清理门禁未通过前不合并、不发布、不交付 TEST 包。
+
