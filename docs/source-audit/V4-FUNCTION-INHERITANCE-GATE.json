@@ -2175,6 +2175,237 @@
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "background.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "00e5104f8e4761c3c211f41b433d944f5211850d"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "a2cee120d8cb3772c10f97a594e90b572101f227"
+      ],
+      "reviewed_commit": "0d9ee69eca5f085f5944f0c2a2e6a9babbfe5713",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "engines.js": [
+          "100644",
+          "blob",
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
+        ],
+        "adapters/provider-readiness.js": [
+          "100644",
+          "blob",
+          "522c1d9b0a370c88900f6ae9ee8fe2e9276fc803"
+        ],
+        "search-result-readiness.js": [
+          "100644",
+          "blob",
+          "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "6dda19e58cbfdc0fc20d6953d10da7c83e5e4914"
+        ],
+        "selected-image-preparer.js": [
+          "100644",
+          "blob",
+          "2aace2c1bb5121231a85ef8612372aa3b06ba006"
+        ],
+        "resource/collector.js": [
+          "100644",
+          "blob",
+          "96e2311b53a0f76910d6c5fd7f1fd73a572abc16"
+        ],
+        "resource/identity.js": [
+          "100644",
+          "blob",
+          "9cf085e77f8c06af4130f00c2e9520c2737b99f7"
+        ],
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "5b54d6c912d9b2cd7485d3338805436655d6b9f6"
+        ],
+        "download-ledger.js": [
+          "100644",
+          "blob",
+          "c9d27a9fb672e33230189a4060a06ca7315b6c73"
+        ],
+        "tests/page-image-extraction.cjs": [
+          "100644",
+          "blob",
+          "d2c216ae652e690eab0bd238a1209dd37e696f60"
+        ],
+        "tests/ad-image-input-gallery-sync.cjs": [
+          "100644",
+          "blob",
+          "84f2084e9cb1715ed85fe41567b1f2fd80d00589"
+        ],
+        "tests/main-v4-gallery-generation-joint.cjs": [
+          "100644",
+          "blob",
+          "fccdcc697a6dea07391ff166740a2e8f6cee3b1c"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "2026-12-10 当前 PR 精确源码自审：历史 service-worker Blob 00e5104f（9 个来源 HEAD）与当前 Blob a2cee120 对照。旧 collectExistingBingResults 消息入口仍兼容并映射到 collectExistingEngineResults；固定 collectorDelay 已由 waitForProviderReadiness → JingSouProviderReadiness.run、JingSouResultReadiness 路由与预算接管；旧可信上传/文件准备辅助函数拆分到 selected-image-preparer.js、adapters/upload-runtime.js 与 resource/collector.js；当前图库写入通过 JingSouGalleryQuality.withGalleryStorage、preserveGalleryEvidence 与写后读回，下载审计由 JingSouDownloadLedger 管理。历史辅助函数名不全部保留，故不推断完整行为等价；Run 484993 的 page-image-extraction 13 项故障注入、上传图库同步与 generation 联动测试仅作当前离线证据。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I03",
+      "path": "gallery.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "ef55d25219864dbe7367a267098c2193b9f4a4ed"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "2ae531da568705b8b028c1ae60008f1376fcfe11"
+      ],
+      "reviewed_commit": "0d9ee69eca5f085f5944f0c2a2e6a9babbfe5713",
+      "dependencies": {
+        "gallery.html": [
+          "100644",
+          "blob",
+          "8dee21f7be9b1679755d241d554b4ffd3ddb3990"
+        ],
+        "engines.js": [
+          "100644",
+          "blob",
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
+        ],
+        "resource/identity.js": [
+          "100644",
+          "blob",
+          "9cf085e77f8c06af4130f00c2e9520c2737b99f7"
+        ],
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "5b54d6c912d9b2cd7485d3338805436655d6b9f6"
+        ],
+        "gallery-selection.js": [
+          "100644",
+          "blob",
+          "7205fa144f4db902bfa22156c797341ec069b60a"
+        ],
+        "gallery-hd-rules.js": [
+          "100644",
+          "blob",
+          "98e321184bbe7ec0acd36ec408e915bfd726e06a"
+        ],
+        "gallery-render-budget.js": [
+          "100644",
+          "blob",
+          "d41701d794800a882b85013ed9d4013a0881fb86"
+        ],
+        "gallery-grid-reconcile.js": [
+          "100644",
+          "blob",
+          "0203a698cc87f76b9fdbabfc3035d0f3eb105560"
+        ],
+        "page-text-index.js": [
+          "100644",
+          "blob",
+          "a5224e1ea1420ac08d5d9347297965816fead8f8"
+        ],
+        "tests/main-v4-gallery-filter-diagnostics.cjs": [
+          "100644",
+          "blob",
+          "b11845efb89b66373d66992452f94d6dedd65452"
+        ],
+        "tests/main-v4-gallery-generation-joint.cjs": [
+          "100644",
+          "blob",
+          "fccdcc697a6dea07391ff166740a2e8f6cee3b1c"
+        ],
+        "tests/main-v4-gallery-14-action-joint.cjs": [
+          "100644",
+          "blob",
+          "63c70a81a4a835befccbe10e0a88cac096fdaaea"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "2026-12-10 当前 PR 精确源码自审：历史 gallery.js Blob ef55d252（10 个来源 HEAD）与当前 Blob 2ae531da 对照。旧 galleryEngineIcon 由 engines.js 的 jingsouEngineIcon 提供；旧 searchImageMaxUrlFor 卡片入口迁为 openCardHd 并调用本地 JingSouHDRules；旧 updateSummary 汇入 render 的统一状态汇总，保留 isResultDecoration 并扩展 galleryFilterReason 的逐项过滤原因。Run 484993 的 main-v4-gallery-filter-diagnostics 在 189 张混合图库夹具中解释 Pinterest DE 过滤为零可见并保留 25 Yandex、84 Google、80 Bing 结果；generation 联动 41/41、14 项图库动作 37/37。仅离线源码/回归证据，不推断真实 Pinterest 宿主或完整历史语义等价。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I02",
+      "path": "gallery-quality.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "07134251b5f7d90b0faaa488c9ba757c48aff974"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "5b54d6c912d9b2cd7485d3338805436655d6b9f6"
+      ],
+      "reviewed_commit": "0d9ee69eca5f085f5944f0c2a2e6a9babbfe5713",
+      "dependencies": {
+        "resource/identity.js": [
+          "100644",
+          "blob",
+          "9cf085e77f8c06af4130f00c2e9520c2737b99f7"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "gallery.js": [
+          "100644",
+          "blob",
+          "2ae531da568705b8b028c1ae60008f1376fcfe11"
+        ],
+        "gallery.html": [
+          "100644",
+          "blob",
+          "8dee21f7be9b1679755d241d554b4ffd3ddb3990"
+        ],
+        "persistent-task-queue.js": [
+          "100644",
+          "blob",
+          "3d68fede047a0c64abb247af3dc50dc92fa0beb6"
+        ],
+        "tests/m148-photo-evidence-sync.cjs": [
+          "100644",
+          "blob",
+          "6840c0c08f6ae8d109581962f38ce0dd85a694a6"
+        ],
+        "tests/main-v4-gallery-writer-generation-alias.cjs": [
+          "100644",
+          "blob",
+          "dd000adb3cefdaa5410f8f72489b4f3f0f0f8f2a"
+        ],
+        "tests/main-v4-gallery-14-action-joint.cjs": [
+          "100644",
+          "blob",
+          "63c70a81a4a835befccbe10e0a88cac096fdaaea"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "2026-12-10 当前 PR 精确源码自审：历史 gallery-quality.js Blob 07134251（26 个来源 HEAD）中的 18 个顶层函数名均仍存在于当前 Blob 5b54d6c9；当前实现扩展了 JingSouIdentity 绑定、原图字节 SHA/MIME/尺寸证据、同一 gallery storage lock、readGalleryEvidence/commitGalleryEvidence 写入前身份检查、读回和补偿回滚，以及 migrateSavedPhotoEvidence。Run 484993 的 m148-photo-evidence-sync、writer-generation-alias 11/11 与 gallery action joint 37/37 已执行通过；这些仅证明当前离线契约与故障场景，不证明历史所有行为或真实宿主通过。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
     }
   ],
   "historical_test_replay_workset": {
