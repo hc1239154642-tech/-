@@ -2986,7 +2986,7 @@
         "tests/m148-yandex-tr-recovery-gallery-contract.cjs": [
           "100644",
           "blob",
-          "487ffc70a9f36a7f0a3e64b8a39f26d3b3a5c5e1"
+          "487ffc5c624c41e439d2e70a8fa3c30449d1bbdb"
         ],
         "tests/m146-yandex-tr-and-visual-picker-contract.cjs": [
           "100644",
@@ -2996,37 +2996,37 @@
         "tests/main-v4-visual-upload-recovery.cjs": [
           "100644",
           "blob",
-          "3612a22a9f1c8c33f1a93e1e9c0d8a8e9f0dba4a"
+          "36122383260ad58eb7a85e4c1da781c7f092eba9"
         ],
         "tests/resource-collector-test.cjs": [
           "100644",
           "blob",
-          "d2ca12c9d2d2d08c3c1a93b1b5a39b8c4aeb4b8a"
+          "d2ca8d167ce68f8969a637626ae8306bda8c1e52"
         ],
         "tests/download-ledger-cleanup-race.cjs": [
           "100644",
           "blob",
-          "22cd8e0a6c5e1a2b7e0f4c3d2b1a0f9e8d7c6b5a"
+          "22cd5f9706bf9aeb2ede0aa694e93dab799c0bbe"
         ],
         "tests/main-v4-upload-collection-lifecycle.cjs": [
           "100644",
           "blob",
-          "248a17d3e6d5c4b3a291807f6e5d4c3b2a1908f7"
+          "248a5a25ad9c87a4d869a81e220bf8d1be28dc82"
         ],
         "tests/main-v4-upload-evidence.cjs": [
           "100644",
           "blob",
-          "791cd27b6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b"
+          "791cd15f19869508f89c358d60199639faa51f14"
         ],
         "tests/wf-complete-upload-flow.cjs": [
           "100644",
           "blob",
-          "3e8970f2a6c5d4b3e2f1098a7c6d5e4f3a2b1c0d"
+          "3e8977fe5bfd1ec83bf67ce7cbb09176e801c8d7"
         ],
         "tests/ad-original-collector-runtime.cjs": [
           "100644",
           "blob",
-          "6dc345a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3"
+          "6dc345e0f0640b1ee74bb4d53dd1d3f688ab8450"
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
