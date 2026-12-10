@@ -8212,19 +8212,19 @@
       },
       "latest_current_tree_replay": {
         "date": "2026-12-10",
-        "run_id": 48481016951,
-        "raw_job_id": 148928348387,
-        "admission_job_id": 148928347977,
-        "pr_head": "13a230e250aab1d5e4bd0194eb5b1ad3064111e8",
-        "merge_head": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
-        "tree": "36b6445d23db91b0837a1a523c846944b125bbfd",
-        "raw_artifact_id": 16370661556,
-        "admission_artifact_id": 16370481544,
-        "historical_source_artifact_id": 16370602712,
-        "raw_artifact_sha256": "7e4acc9907c36a9b0ca0ddd2431158df48541d28581e0b4da2ca8375893fc692",
+        "run_id": 48483910749,
+        "raw_job_id": 148937966180,
+        "admission_job_id": 148937966346,
+        "pr_head": "b0a9b560edd325dcd0253b802632a9da9bdd363e",
+        "merge_head": "d97475a14f8f229fc3028cb065fbe659b29568bc",
+        "tree": "1cc1a30e30bd01709ea3b94d0b306f5641bc1909",
+        "raw_artifact_id": 16371339126,
+        "admission_artifact_id": 16371354408,
+        "historical_source_artifact_id": 16370968161,
+        "raw_artifact_sha256": "78f2fc3f0a02387d5eae5c6c3ab3a5312e0c272eec25215e3b2b68477b88a661",
         "raw_report_sha256": "80b506f5c69a45607f2561732bcdfcc1a823f35a90f2c2865ac8a8844d7d5b87",
-        "admission_artifact_sha256": "87591c82dce06b7b6d04d656001687155b79fb18fee637a83f8b26c512470cfc",
-        "historical_source_artifact_sha256": "bdb9d1d78b14102feb405bb6ae071360897ff4ff96543922b433b839f0d328c",
+        "admission_artifact_sha256": "e4d07fc5671047aa0472375417ae43aaffcea1a647acac85c6370a2a081a415d",
+        "historical_source_artifact_sha256": "523828033a1f4b7451412dea4bba3c55204eaed32dd004a936fb2cd66b2953b2",
         "raw_ledger_sha256": "6623b81cacf0e382aba19a43a195e28a8c684afc6e6273feefe89da3647f079c",
         "raw_current": {
           "total": 27,
@@ -8242,25 +8242,36 @@
           "scope": "exact historical test blob executed unchanged in a retained snapshot containing that exact blob; baseline characterization only"
         },
         "current_ci": {
-          "run_id": 48481016951,
-          "artifact_id": 16370481544,
+          "run_id": 48483910749,
+          "artifact_id": 16371354408,
           "cjs_total": 372,
           "cjs_pass": 372,
           "cjs_fail": 0,
-          "cjs_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0",
           "python_dom_total": 20,
           "python_dom_pass": 20,
           "python_dom_fail": 0,
-          "python_dom_report_sha256": "2b7ef066a623460e2309cb4434ab78ec77c4b5167693fc0e4f1a1e54d2fbc553",
-          "branch_audit_report_sha256": "0b8688a882a527dfc8a0a73daaf21e9fee52ecd08ce64e8d751eb88e3364dd5a",
-          "native_history_log_sha256": "7386765379df6f95f23f11fd8774e06d9d9d17f76a910661564b95ea7143a020",
-          "page_image_extraction_test": {
-            "path": "tests/page-image-extraction.cjs",
-            "blob": "d2c216ae652e690eab0bd238a1209dd37e696f60",
-            "output_sha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
-            "scenarios": 13,
-            "status": "CI_PASS_RUN_48481016951"
-          }
+          "cjs": {
+            "passed": 372,
+            "total": 372,
+            "failed": 0,
+            "baseline_passed": 192,
+            "baseline_total": 227
+          },
+          "python_dom": {
+            "passed": 20,
+            "total": 20,
+            "failed": 0
+          },
+          "native_history": {
+            "passed": 22,
+            "total": 22
+          },
+          "yandex_tr_synthetic_validator": {
+            "passed": 15,
+            "total": 15
+          },
+          "build_sha256": "50beb1ca56c24f64b569b3791a77de199c709fdd84da3ce434c898ee03dc545e",
+          "admission_artifact_zip_sha256": "e4d07fc5671047aa0472375417ae43aaffcea1a647acac85c6370a2a081a415d"
         },
         "local_test_validation": {
           "runtime": "Node.js v22.16.0",
@@ -8281,8 +8292,8 @@
           "ci_pass_files": 45,
           "local_pass_files": 44,
           "local_environment_blocked_files": 1,
-          "ci_run": 48481016951,
-          "ci_artifact_id": 16370481544,
+          "ci_run": 48483910749,
+          "ci_artifact_id": 16371354408,
           "local_pending_files": 0,
           "ci_pending_files": 0,
           "ci_failed_files": 0,
@@ -9830,11 +9841,11 @@
             "raw_log_run_id": 48481016951
           }
         ],
-        "semantic_acceptance": "NOT_INFERRED_FROM_RAW_REPLAY",
+        "semantic_acceptance": "18_SEMANTIC_VERIFIED_OFFLINE_9_PARTIAL_EQUIVALENCE_NOT_DERIVED_FROM_RAW_REPLAY",
         "host_acceptance": "NOT_RUN",
         "visual_acceptance": "NOT_RUN",
         "formal_admission": "BLOCKED",
-        "note": "Run 48250978193: historical raw replay 1 RAW_PASS/26 RAW_NONZERO (27 exact logs); current CJS 369/369 and Python DOM 20/20; all 45 mapped current test files CI-pass; source guard Step 5 PASS; TEST archive exact readback PASS (201 runtime files, NOT_PUBLISHED); seven offline fixture interfaces captured at two viewport sizes but not visually accepted. Step 29 remains BLOCKED solely on I01-I12 STATUS_NOT_PASS. Host, independent, visual and license acceptance remain NOT_RUN/BLOCKED. Latest attempt Run 48456473856 at current PR HEAD 6d15b3cb: historical replay job completed (raw 1 RAW_PASS/26 RAW_NONZERO), Python DOM 20/20, CJS 368/371. Three failures are recorded in latest_attempt; 43 current mapped test files retain CI evidence and two changed test files are pending the corrected rerun. Run 48459854493: CJS 370/371 (only evidence schema field mismatch at admission test line 259), Python DOM 20/20, historical replay Job SUCCESS with raw 1 RAW_PASS/26 RAW_NONZERO. All 45 current mapped test files passed; M146 and export-filename fixes are CI-confirmed. The gate field names are corrected and await the next CI.",
+        "note": "Run 48483910749: Steps 5 and 10-28 passed, CJS 372/372, Python DOM 20/20, Yandex synthetic validation 15/15, native history 22/22 and exact-merge TEST build/readback passed. Historical raw replay Job succeeded but outcomes remain 1 RAW_PASS / 26 RAW_NONZERO. Step 29 is BLOCKED on I01-I12 (7 PARTIAL / 5 OPEN).",
         "previous_failed_ci_attempt": {
           "run_id": 48119201629,
           "cjs": {
@@ -9878,12 +9889,6 @@
         },
         "formal_admission_detail": {
           "status": "BLOCKED",
-          "jobId": 148928347977,
-          "I01toI12": {
-            "partial": 7,
-            "open": 5,
-            "pass": 0
-          },
           "rows": [
             {
               "id": "I01",
@@ -9934,7 +9939,7 @@
               "status": "OPEN"
             }
           ],
-          "blocker": "Run 48481016951 Step 29 blocks because I01-I12 remain STATUS_NOT_PASS; offline checks and TEST build do not establish host acceptance."
+          "blocker": "Run 48483910749 Step 29 blocks because I01-I12 remain STATUS_NOT_PASS; no I01-I12 status was weakened."
         },
         "mapping_revalidation": {
           "basis_pr_head": "57d318b6c55e35fda3a2ca1429e805360a310a57",
@@ -9970,67 +9975,136 @@
         },
         "test_build_archive": {
           "name": "JingSou-consolidated-local-test.zip",
-          "sha256": "1cdc468f75be2daab2cc4bbe3de9919fc57d2951438d3efe8810a3cf76c3c3f4",
-          "size_bytes": 8943388,
-          "status": "TEST_ONLY_NOT_RELEASE",
-          "source_commit": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
-          "source_tree": "36b6445d23db91b0837a1a523c846944b125bbfd",
-          "runtime_files": 201,
-          "run_id": 48481016951
+          "sha256": "50beb1ca56c24f64b569b3791a77de199c709fdd84da3ce434c898ee03dc545e",
+          "sizeBytes": 8943387,
+          "runtimeFiles": 201,
+          "sourceCommit": "d97475a14f8f229fc3028cb065fbe659b29568bc",
+          "sourceTree": "1cc1a30e30bd01709ea3b94d0b306f5641bc1909",
+          "scope": "TEST_ONLY_NOT_RELEASE",
+          "publish": "NOT_PUBLISHED",
+          "zipCrcAndExactReadback": "PASS",
+          "hostAcceptance": "NOT_RUN",
+          "licenseReview": "BLOCKED_PUBLIC_DISTRIBUTION"
         },
         "latest_attempt": {
-          "run_id": 48481016951,
-          "pr_head": "13a230e250aab1d5e4bd0194eb5b1ad3064111e8",
-          "merge_head": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
-          "tree": "36b6445d23db91b0837a1a523c846944b125bbfd",
-          "admission_job_id": 148928347977,
-          "raw_job_id": 148928348387,
-          "admission_artifact_id": 16370481544,
-          "raw_artifact_id": 16370661556,
-          "historical_source_artifact_id": 16370602712,
-          "admission_artifact_sha256": "87591c82dce06b7b6d04d656001687155b79fb18fee637a83f8b26c512470cfc",
-          "raw_artifact_sha256": "7e4acc9907c36a9b0ca0ddd2431158df48541d28581e0b4da2ca8375893fc692",
-          "historical_source_artifact_sha256": "bdb9d1d78b14102febfbecb7a89aeac9c5aa4aafd1a80c0a24330214c2f8b836a",
+          "runId": 48483910749,
+          "prHead": "b0a9b560edd325dcd0253b802632a9da9bdd363e",
+          "mergeHead": "d97475a14f8f229fc3028cb065fbe659b29568bc",
+          "tree": "1cc1a30e30bd01709ea3b94d0b306f5641bc1909",
+          "rawJobId": 148937966180,
+          "admissionJobId": 148937966346,
+          "rawArtifactId": 16371339126,
+          "rawArtifactZipSha256": "78f2fc3f0a02387d5eae5c6c3ab3a5312e0c272eec25215e3b2b68477b88a661",
+          "admissionArtifactId": 16371354408,
+          "admissionArtifactZipSha256": "e4d07fc5671047aa0472375417ae43aaffcea1a647acac85c6370a2a081a415d",
+          "historicalSourceArtifactId": 16370968161,
+          "historicalSourceArtifactZipSha256": "523828033a1f4b7451412dea4bba3c55204eaed32dd004a936fb2cd66b2953b2",
+          "rawReplay": {
+            "total": 27,
+            "rawPass": 1,
+            "rawNonzero": 26,
+            "jobStatus": "SUCCESS",
+            "reportSha256": "NOT_EXTRACTED_FROM_CURRENT_RUN_ARTIFACT",
+            "artifactZipSha256": "78f2fc3f0a02387d5eae5c6c3ab3a5312e0c272eec25215e3b2b68477b88a661"
+          },
           "cjs": {
             "passed": 372,
             "total": 372,
             "failed": 0,
-            "report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
+            "baselinePassed": 192,
+            "baselineTotal": 227
           },
-          "python_dom": {
+          "pythonDom": {
             "passed": 20,
             "total": 20,
-            "failed": 0,
-            "report_sha256": "2b7ef066a623460e2309cb4434ab78ec77c4b5167693fc0e4f1a1e54d2fbc553"
+            "failed": 0
           },
-          "raw_replay": {
-            "job": "SUCCESS",
-            "total": 27,
-            "raw_pass": 1,
-            "raw_nonzero": 26,
-            "report_sha256": "80b506f5c69a45607f2561732bcdfcc1a823f35a90f2c2865ac8a8844d7d5b87",
-            "ledger_sha256": "6623b81cacf0e382aba19a43a195e28a8c684afc6e6273feefe89da3647f079c"
+          "yandexTrSynthetic": {
+            "passed": 15,
+            "total": 15
           },
-          "source_audit_sha256": "0b8688a882a527dfc8a0a73daaf21e9fee52ecd08ce64e8d751eb88e3364dd5a",
-          "native_history_log_sha256": "7386765379df6f95f23f11fd8774e06d9d9d17f76a910661564b95ea7143a020",
-          "page_image_extraction_test": {
-            "path": "tests/page-image-extraction.cjs",
-            "blob": "d2c216ae652e690eab0bd238a1209dd37e696f60",
-            "output_sha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
-            "scenarios": 13,
-            "status": "CI_PASS_RUN_48481016951"
+          "nativeHistory": {
+            "passed": 22,
+            "total": 22
           },
-          "test_build_archive": {
+          "build": {
             "name": "JingSou-consolidated-local-test.zip",
-            "sha256": "1cdc468f75be2daab2cc4bbe3de9919fc57d2951438d3efe8810a3cf76c3c3f4",
-            "sizeBytes": 8943388,
-            "sourceCommit": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
-            "sourceTree": "36b6445d23db91b0837a1a523c846944b125bbfd",
+            "sourceCommit": "d97475a14f8f229fc3028cb065fbe659b29568bc",
+            "sourceTree": "1cc1a30e30bd01709ea3b94d0b306f5641bc1909",
             "runtimeFiles": 201,
+            "bytes": 8943387,
+            "sha256": "50beb1ca56c24f64b569b3791a77de199c709fdd84da3ce434c898ee03dc545e",
+            "crcAndReadback": "PASS",
+            "scope": "TEST_ONLY_NOT_RELEASE",
             "publish": "NOT_PUBLISHED"
           },
-          "failures": [],
-          "disposition": "Run 48481016951 passes source/history pins, CJS 372/372, Python DOM 20/20, offline Chromium/native persistence, exact-merge TEST build/readback. Raw replay stays 1 RAW_PASS/26 RAW_NONZERO. Formal admission BLOCKED on I01-I12 STATUS_NOT_PASS."
+          "sourceAudit": {
+            "reviewedCurrent": 0,
+            "stale": 34,
+            "needsReview": 1284,
+            "remaining": 1318
+          },
+          "formalAdmission": {
+            "status": "BLOCKED",
+            "partial": 7,
+            "open": 5,
+            "pass": 0,
+            "rows": [
+              [
+                "I01",
+                "PARTIAL"
+              ],
+              [
+                "I02",
+                "PARTIAL"
+              ],
+              [
+                "I03",
+                "PARTIAL"
+              ],
+              [
+                "I04",
+                "OPEN"
+              ],
+              [
+                "I05",
+                "PARTIAL"
+              ],
+              [
+                "I06",
+                "OPEN"
+              ],
+              [
+                "I07",
+                "OPEN"
+              ],
+              [
+                "I08",
+                "PARTIAL"
+              ],
+              [
+                "I09",
+                "PARTIAL"
+              ],
+              [
+                "I10",
+                "OPEN"
+              ],
+              [
+                "I11",
+                "PARTIAL"
+              ],
+              [
+                "I12",
+                "OPEN"
+              ]
+            ]
+          },
+          "hostAcceptance": "NOT_RUN",
+          "visualAcceptance": "NOT_RUN",
+          "independentReview": "NOT_RUN",
+          "licenseReview": "BLOCKED_PUBLIC_DISTRIBUTION",
+          "conclusion": "FAILURE_STEP_29_I01_I12_NOT_PASS"
         },
         "latest": {
           "date": "2026-12-10",
@@ -12860,137 +12934,124 @@
           "host_acceptance": "NOT_RUN"
         },
         "latest_validation": {
-          "runId": 48481016951,
-          "prHead": "13a230e250aab1d5e4bd0194eb5b1ad3064111e8",
-          "mergeHead": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
-          "tree": "36b6445d23db91b0837a1a523c846944b125bbfd",
-          "rawJobId": 148928348387,
-          "admissionJobId": 148928347977,
+          "runId": 48483910749,
+          "prHead": "b0a9b560edd325dcd0253b802632a9da9bdd363e",
+          "mergeHead": "d97475a14f8f229fc3028cb065fbe659b29568bc",
+          "tree": "1cc1a30e30bd01709ea3b94d0b306f5641bc1909",
+          "rawJobId": 148937966180,
+          "admissionJobId": 148937966346,
+          "rawArtifactId": 16371339126,
+          "rawArtifactZipSha256": "78f2fc3f0a02387d5eae5c6c3ab3a5312e0c272eec25215e3b2b68477b88a661",
+          "admissionArtifactId": 16371354408,
+          "admissionArtifactZipSha256": "e4d07fc5671047aa0472375417ae43aaffcea1a647acac85c6370a2a081a415d",
+          "historicalSourceArtifactId": 16370968161,
+          "historicalSourceArtifactZipSha256": "523828033a1f4b7451412dea4bba3c55204eaed32dd004a936fb2cd66b2953b2",
           "rawReplay": {
-            "artifactId": 16370661556,
-            "artifactSha256": "7e4acc9907c36a9b0ca0ddd2431158df48541d28581e0b4da2ca8375893fc692",
-            "reportSha256": "80b506f5c69a45607f2561732bcdfcc1a823f35a90f2c2865ac8a8844d7d5b87",
-            "ledgerSha256": "6623b81cacf0e382aba19a43a195e28a8c684afc6e6273feefe89da3647f079c",
             "total": 27,
             "rawPass": 1,
             "rawNonzero": 26,
-            "jobId": 148928348387
+            "jobStatus": "SUCCESS",
+            "reportSha256": "NOT_EXTRACTED_FROM_CURRENT_RUN_ARTIFACT",
+            "artifactZipSha256": "78f2fc3f0a02387d5eae5c6c3ab3a5312e0c272eec25215e3b2b68477b88a661"
           },
           "cjs": {
-            "artifactId": 16370481544,
-            "artifactSha256": "87591c82dce06b7b6d04d656001687155b79fb18fee637a83f8b26c512470cfc",
-            "reportSha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0",
-            "total": 372,
             "passed": 372,
-            "failed": 0
+            "total": 372,
+            "failed": 0,
+            "baselinePassed": 192,
+            "baselineTotal": 227
           },
           "pythonDom": {
-            "total": 20,
             "passed": 20,
-            "failed": 0,
-            "reportSha256": "2b7ef066a623460e2309cb4434ab78ec77c4b5167693fc0e4f1a1e54d2fbc553"
+            "total": 20,
+            "failed": 0
           },
-          "branchAudit": {
-            "reportSha256": "0b8688a882a527dfc8a0a73daaf21e9fee52ecd08ce64e8d751eb88e3364dd5a"
+          "yandexTrSynthetic": {
+            "passed": 15,
+            "total": 15
           },
-          "nativeHistoryLogSha256": "7386765379df6f95f23f11fd8774e06d9d9d17f76a910661564b95ea7143a020",
-          "pageImageExtractionTest": {
-            "path": "tests/page-image-extraction.cjs",
-            "blob": "d2c216ae652e690eab0bd238a1209dd37e696f60",
-            "output_sha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
-            "scenarios": 13,
-            "status": "CI_PASS_RUN_48481016951"
+          "nativeHistory": {
+            "passed": 22,
+            "total": 22
           },
-          "testBuild": {
+          "build": {
             "name": "JingSou-consolidated-local-test.zip",
-            "sha256": "1cdc468f75be2daab2cc4bbe3de9919fc57d2951438d3efe8810a3cf76c3c3f4",
-            "sizeBytes": 8943388,
-            "sourceCommit": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
-            "sourceTree": "36b6445d23db91b0837a1a523c846944b125bbfd",
+            "sourceCommit": "d97475a14f8f229fc3028cb065fbe659b29568bc",
+            "sourceTree": "1cc1a30e30bd01709ea3b94d0b306f5641bc1909",
             "runtimeFiles": 201,
+            "bytes": 8943387,
+            "sha256": "50beb1ca56c24f64b569b3791a77de199c709fdd84da3ce434c898ee03dc545e",
+            "crcAndReadback": "PASS",
             "scope": "TEST_ONLY_NOT_RELEASE",
             "publish": "NOT_PUBLISHED"
           },
-          "uiCapture": {
-            "interfaces": 7,
-            "desktopNarrowPairs": 7,
-            "screenshots": 14,
-            "status": "CAPTURED_NOT_VISUALLY_ACCEPTED",
-            "artifactId": 16370481544
-          },
-          "sourceReviewSummary": {
+          "sourceAudit": {
             "reviewedCurrent": 0,
             "stale": 34,
             "needsReview": 1284,
-            "recordedPairs": 45,
-            "matchedPairs": 32,
-            "unmatchedPairs": 13,
-            "remainingSourceReview": 1318
+            "remaining": 1318
           },
           "formalAdmission": {
             "status": "BLOCKED",
-            "jobId": 148928347977,
-            "I01toI12": {
-              "partial": 7,
-              "open": 5,
-              "pass": 0
-            },
+            "partial": 7,
+            "open": 5,
+            "pass": 0,
             "rows": [
-              {
-                "id": "I01",
-                "status": "PARTIAL"
-              },
-              {
-                "id": "I02",
-                "status": "PARTIAL"
-              },
-              {
-                "id": "I03",
-                "status": "PARTIAL"
-              },
-              {
-                "id": "I04",
-                "status": "OPEN"
-              },
-              {
-                "id": "I05",
-                "status": "PARTIAL"
-              },
-              {
-                "id": "I06",
-                "status": "OPEN"
-              },
-              {
-                "id": "I07",
-                "status": "OPEN"
-              },
-              {
-                "id": "I08",
-                "status": "PARTIAL"
-              },
-              {
-                "id": "I09",
-                "status": "PARTIAL"
-              },
-              {
-                "id": "I10",
-                "status": "OPEN"
-              },
-              {
-                "id": "I11",
-                "status": "PARTIAL"
-              },
-              {
-                "id": "I12",
-                "status": "OPEN"
-              }
-            ],
-            "blocker": "Run 48481016951 Step 29 blocks because I01-I12 remain STATUS_NOT_PASS; offline checks and TEST build do not establish host acceptance."
+              [
+                "I01",
+                "PARTIAL"
+              ],
+              [
+                "I02",
+                "PARTIAL"
+              ],
+              [
+                "I03",
+                "PARTIAL"
+              ],
+              [
+                "I04",
+                "OPEN"
+              ],
+              [
+                "I05",
+                "PARTIAL"
+              ],
+              [
+                "I06",
+                "OPEN"
+              ],
+              [
+                "I07",
+                "OPEN"
+              ],
+              [
+                "I08",
+                "PARTIAL"
+              ],
+              [
+                "I09",
+                "PARTIAL"
+              ],
+              [
+                "I10",
+                "OPEN"
+              ],
+              [
+                "I11",
+                "PARTIAL"
+              ],
+              [
+                "I12",
+                "OPEN"
+              ]
+            ]
           },
           "hostAcceptance": "NOT_RUN",
+          "visualAcceptance": "NOT_RUN",
           "independentReview": "NOT_RUN",
-          "licenseReview": "NOT_COMPLETE_PUBLIC_RELEASE_BLOCKED",
-          "visualAcceptance": "NOT_RUN"
+          "licenseReview": "BLOCKED_PUBLIC_DISTRIBUTION",
+          "conclusion": "FAILURE_STEP_29_I01_I12_NOT_PASS"
         },
         "raw_report_sha256": "80b506f5c69a45607f2561732bcdfcc1a823f35a90f2c2865ac8a8844d7d5b87",
         "latest_semantic_closure": {
@@ -13069,14 +13130,32 @@
           "independent_review": "NOT_RUN",
           "license_review": "BLOCKED_FOR_PUBLIC_DISTRIBUTION",
           "note": "Per-exact-Blob semantic decisions remain 18 SEMANTIC_VERIFIED_OFFLINE / 9 PARTIAL_EQUIVALENCE. Raw replay remains 1 RAW_PASS/26 RAW_NONZERO; offline tests/build do not establish host acceptance."
+        },
+        "latest_R2_16_increment": {
+          "sourceCommit": "33e3a47262cbae318804dcea2095cc1853cb0fea",
+          "backgroundBlob": "a2cee120d8cb3772c10f97a594e90b572101f227",
+          "testPath": "tests/page-image-extraction.cjs",
+          "testBlob": "d2c216ae652e690eab0bd238a1209dd37e696f60",
+          "testCases": 13,
+          "specificCiRun": 48481016951,
+          "specificTestOutputSha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
+          "latestFullRegressionRun": 48483910749,
+          "latestFullCjs": {
+            "passed": 372,
+            "total": 372,
+            "failed": 0
+          },
+          "status": "IMPLEMENTED_CI_PASS_HOST_OPEN",
+          "hostAcceptance": "NOT_RUN"
         }
       }
     },
     "latest_raw_replay": {
-      "run_id": 48120942464,
-      "artifact_id": 16193978313,
-      "candidate_head": "0e009e79c3c488932eb12d758896bfe15c5b6eea",
-      "pr_head": "1fd3bb34a88162c378f880d8d6f6b96f0942a95f",
+      "run_id": 48483910749,
+      "artifact_id": 16371339126,
+      "artifact_sha256": "78f2fc3f0a02387d5eae5c6c3ab3a5312e0c272eec25215e3b2b68477b88a661",
+      "candidate_head": "d97475a14f8f229fc3028cb065fbe659b29568bc",
+      "pr_head": "b0a9b560edd325dcd0253b802632a9da9bdd363e",
       "summary": {
         "expected": 27,
         "raw_pass": 1,
@@ -13090,9 +13169,10 @@
           "log_sha256": "c43747c9af9ae29fd1e4ebeddfab7a121563a6c9de905f4c22ea2f168d84b6cf"
         }
       ],
-      "semantic_acceptance": "NOT_INFERRED",
+      "semantic_acceptance": "NOT_INFERRED_FROM_RAW_REPLAY",
       "host_acceptance": "NOT_RUN",
-      "note": "Latest current-tree raw replay. Historical baseline remains separately 27/27 PASS in exact retained snapshots. The 26 current-tree nonzero exits are mapped to current tests but remain open for semantic equivalence; no automatic closure."
+      "raw_report_sha256": "NOT_EXTRACTED_FROM_CURRENT_RUN_ARTIFACT",
+      "note": "Raw replay Job SUCCESS; counts remain 1 RAW_PASS / 26 RAW_NONZERO. artifact_sha256 is the uploaded ZIP digest, not a report SHA."
     }
   },
   "semantic_coverage_reconciliation": {
@@ -13217,7 +13297,10 @@
       "notYetAdjudicated": 0,
       "remainingOpenOrCiPending": 9,
       "rawCurrent": {
+        "total": 27,
         "pass": 1,
+        "raw_pass": 1,
+        "raw_nonzero": 26,
         "nonzero": 26
       }
     },
@@ -13240,137 +13323,124 @@
       "scope": "Current regression coverage only; no automatic historical path/blob semantic closure."
     },
     "latestExactCI": {
-      "runId": 48481016951,
-      "prHead": "13a230e250aab1d5e4bd0194eb5b1ad3064111e8",
-      "mergeHead": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
-      "tree": "36b6445d23db91b0837a1a523c846944b125bbfd",
-      "rawJobId": 148928348387,
-      "admissionJobId": 148928347977,
+      "runId": 48483910749,
+      "prHead": "b0a9b560edd325dcd0253b802632a9da9bdd363e",
+      "mergeHead": "d97475a14f8f229fc3028cb065fbe659b29568bc",
+      "tree": "1cc1a30e30bd01709ea3b94d0b306f5641bc1909",
+      "rawJobId": 148937966180,
+      "admissionJobId": 148937966346,
+      "rawArtifactId": 16371339126,
+      "rawArtifactZipSha256": "78f2fc3f0a02387d5eae5c6c3ab3a5312e0c272eec25215e3b2b68477b88a661",
+      "admissionArtifactId": 16371354408,
+      "admissionArtifactZipSha256": "e4d07fc5671047aa0472375417ae43aaffcea1a647acac85c6370a2a081a415d",
+      "historicalSourceArtifactId": 16370968161,
+      "historicalSourceArtifactZipSha256": "523828033a1f4b7451412dea4bba3c55204eaed32dd004a936fb2cd66b2953b2",
       "rawReplay": {
-        "artifactId": 16370661556,
-        "artifactSha256": "7e4acc9907c36a9b0ca0ddd2431158df48541d28581e0b4da2ca8375893fc692",
-        "reportSha256": "80b506f5c69a45607f2561732bcdfcc1a823f35a90f2c2865ac8a8844d7d5b87",
-        "ledgerSha256": "6623b81cacf0e382aba19a43a195e28a8c684afc6e6273feefe89da3647f079c",
         "total": 27,
         "rawPass": 1,
         "rawNonzero": 26,
-        "jobId": 148928348387
+        "jobStatus": "SUCCESS",
+        "reportSha256": "NOT_EXTRACTED_FROM_CURRENT_RUN_ARTIFACT",
+        "artifactZipSha256": "78f2fc3f0a02387d5eae5c6c3ab3a5312e0c272eec25215e3b2b68477b88a661"
       },
       "cjs": {
-        "artifactId": 16370481544,
-        "artifactSha256": "87591c82dce06b7b6d04d656001687155b79fb18fee637a83f8b26c512470cfc",
-        "reportSha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0",
-        "total": 372,
         "passed": 372,
-        "failed": 0
+        "total": 372,
+        "failed": 0,
+        "baselinePassed": 192,
+        "baselineTotal": 227
       },
       "pythonDom": {
-        "total": 20,
         "passed": 20,
-        "failed": 0,
-        "reportSha256": "2b7ef066a623460e2309cb4434ab78ec77c4b5167693fc0e4f1a1e54d2fbc553"
+        "total": 20,
+        "failed": 0
       },
-      "branchAudit": {
-        "reportSha256": "0b8688a882a527dfc8a0a73daaf21e9fee52ecd08ce64e8d751eb88e3364dd5a"
+      "yandexTrSynthetic": {
+        "passed": 15,
+        "total": 15
       },
-      "nativeHistoryLogSha256": "7386765379df6f95f23f11fd8774e06d9d9d17f76a910661564b95ea7143a020",
-      "pageImageExtractionTest": {
-        "path": "tests/page-image-extraction.cjs",
-        "blob": "d2c216ae652e690eab0bd238a1209dd37e696f60",
-        "output_sha256": "a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e",
-        "scenarios": 13,
-        "status": "CI_PASS_RUN_48481016951"
+      "nativeHistory": {
+        "passed": 22,
+        "total": 22
       },
-      "testBuild": {
+      "build": {
         "name": "JingSou-consolidated-local-test.zip",
-        "sha256": "1cdc468f75be2daab2cc4bbe3de9919fc57d2951438d3efe8810a3cf76c3c3f4",
-        "sizeBytes": 8943388,
-        "sourceCommit": "39f72ea40b932b5539cfd101fde223c7c2aef91f",
-        "sourceTree": "36b6445d23db91b0837a1a523c846944b125bbfd",
+        "sourceCommit": "d97475a14f8f229fc3028cb065fbe659b29568bc",
+        "sourceTree": "1cc1a30e30bd01709ea3b94d0b306f5641bc1909",
         "runtimeFiles": 201,
+        "bytes": 8943387,
+        "sha256": "50beb1ca56c24f64b569b3791a77de199c709fdd84da3ce434c898ee03dc545e",
+        "crcAndReadback": "PASS",
         "scope": "TEST_ONLY_NOT_RELEASE",
         "publish": "NOT_PUBLISHED"
       },
-      "offlineVisualCaptures": {
-        "interfaces": 7,
-        "desktopNarrowPairs": 7,
-        "screenshots": 14,
-        "status": "CAPTURED_NOT_VISUALLY_ACCEPTED",
-        "artifactId": 16370481544
-      },
-      "sourceReviewSummary": {
+      "sourceAudit": {
         "reviewedCurrent": 0,
         "stale": 34,
         "needsReview": 1284,
-        "recordedPairs": 45,
-        "matchedPairs": 32,
-        "unmatchedPairs": 13,
-        "remainingSourceReview": 1318
+        "remaining": 1318
       },
       "formalAdmission": {
         "status": "BLOCKED",
-        "jobId": 148928347977,
-        "I01toI12": {
-          "partial": 7,
-          "open": 5,
-          "pass": 0
-        },
+        "partial": 7,
+        "open": 5,
+        "pass": 0,
         "rows": [
-          {
-            "id": "I01",
-            "status": "PARTIAL"
-          },
-          {
-            "id": "I02",
-            "status": "PARTIAL"
-          },
-          {
-            "id": "I03",
-            "status": "PARTIAL"
-          },
-          {
-            "id": "I04",
-            "status": "OPEN"
-          },
-          {
-            "id": "I05",
-            "status": "PARTIAL"
-          },
-          {
-            "id": "I06",
-            "status": "OPEN"
-          },
-          {
-            "id": "I07",
-            "status": "OPEN"
-          },
-          {
-            "id": "I08",
-            "status": "PARTIAL"
-          },
-          {
-            "id": "I09",
-            "status": "PARTIAL"
-          },
-          {
-            "id": "I10",
-            "status": "OPEN"
-          },
-          {
-            "id": "I11",
-            "status": "PARTIAL"
-          },
-          {
-            "id": "I12",
-            "status": "OPEN"
-          }
-        ],
-        "blocker": "Run 48481016951 Step 29 blocks because I01-I12 remain STATUS_NOT_PASS; offline checks and TEST build do not establish host acceptance."
+          [
+            "I01",
+            "PARTIAL"
+          ],
+          [
+            "I02",
+            "PARTIAL"
+          ],
+          [
+            "I03",
+            "PARTIAL"
+          ],
+          [
+            "I04",
+            "OPEN"
+          ],
+          [
+            "I05",
+            "PARTIAL"
+          ],
+          [
+            "I06",
+            "OPEN"
+          ],
+          [
+            "I07",
+            "OPEN"
+          ],
+          [
+            "I08",
+            "PARTIAL"
+          ],
+          [
+            "I09",
+            "PARTIAL"
+          ],
+          [
+            "I10",
+            "OPEN"
+          ],
+          [
+            "I11",
+            "PARTIAL"
+          ],
+          [
+            "I12",
+            "OPEN"
+          ]
+        ]
       },
       "hostAcceptance": "NOT_RUN",
+      "visualAcceptance": "NOT_RUN",
       "independentReview": "NOT_RUN",
-      "licenseReview": "NOT_COMPLETE_PUBLIC_RELEASE_BLOCKED",
-      "visualAcceptance": "NOT_RUN"
+      "licenseReview": "BLOCKED_PUBLIC_DISTRIBUTION",
+      "conclusion": "FAILURE_STEP_29_I01_I12_NOT_PASS"
     },
     "note": "M148–M151 now includes per-row historical raw failure classification, current behavior mapping and exact current test Blob references. Its 23/23 remains FUNCTION_INHERITANCE_OFFLINE, not automatic semantic/host closure; the action-event UUID mismatch was confirmed as an old mock-format difference and is covered by current UUID identity regression. f49 remains partial and 8620 remains subject to old-profile/host verification."
   }
