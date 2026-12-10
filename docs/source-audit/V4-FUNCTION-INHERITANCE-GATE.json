@@ -11008,6 +11008,233 @@
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I03",
+      "path": "gallery.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "fdfcded5964345861ce1e0016b94db5e78034efa"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "f15f3a3b7900358bf1a3bd0c1dcb329aac16446d"
+      ],
+      "reviewed_commit": "c7d1b77a778a87c16513ca2521cfd17309ae0ed6",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "gallery.html": [
+          "100644",
+          "blob",
+          "505056031add5e0c69397063dc91db0a5217825a"
+        ],
+        "engines.js": [
+          "100644",
+          "blob",
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
+        ],
+        "reverse-engine-order.js": [
+          "100644",
+          "blob",
+          "6624fc5e9838f74ad2b5752b589bcbe8b4b40e70"
+        ],
+        "page-text-index.js": [
+          "100644",
+          "blob",
+          "a5224e1ea1420ac08d5d9347297965816fead8f8"
+        ],
+        "visual-score.js": [
+          "100644",
+          "blob",
+          "96bb44de000843cf83a9b326cfac1b65da6ed0d9"
+        ],
+        "resource/identity.js": [
+          "100644",
+          "blob",
+          "9cf085e77f8c06af4130f00c2e9520c2737b99f7"
+        ],
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "5b54d6c912d9b2cd7485d3338805436655d6b9f6"
+        ],
+        "persistent-task-queue.js": [
+          "100644",
+          "blob",
+          "3d68fede047a0c64abb247af3dc50dc92fa0beb6"
+        ],
+        "gallery-hd-progress.js": [
+          "100644",
+          "blob",
+          "3e08ef564a6c2dc8548e9d749f273d36cad682ac"
+        ],
+        "gallery-cross-engine.js": [
+          "100644",
+          "blob",
+          "3e5d7ea65d24064345bfb153942519a774fb4581"
+        ],
+        "gallery-fusion-v3.js": [
+          "100644",
+          "blob",
+          "60bf50dedf3b6919439112c4398b4dbbb58996ab"
+        ],
+        "gallery-pixels-v3.js": [
+          "100644",
+          "blob",
+          "20b335f63b2e7f0700092f6ba6d5ee7f6204ebe7"
+        ],
+        "gallery-near-v3.js": [
+          "100644",
+          "blob",
+          "6745c6c6c775d4e745be584ef325970673f2787c"
+        ],
+        "search-strategy-v3.js": [
+          "100644",
+          "blob",
+          "0145aecc5003049e140c21c0bbb63d5c0685de5d"
+        ],
+        "search-feedback-v3.js": [
+          "100644",
+          "blob",
+          "d4706e6f1533401fb13865e5caca6b44c112c5a8"
+        ],
+        "gallery-grid-reconcile.js": [
+          "100644",
+          "blob",
+          "0203a698cc87f76b9fdbabfc3035d0f3eb105560"
+        ],
+        "diagnostic-bugchain.js": [
+          "100644",
+          "blob",
+          "e211568803f86be72227ad05a56e0ad02146a484"
+        ],
+        "gallery-selection.js": [
+          "100644",
+          "blob",
+          "7205fa144f4db902bfa22156c797341ec069b60a"
+        ],
+        "gallery-evidence-status.js": [
+          "100644",
+          "blob",
+          "9c99b5387f4f35c5fabd1bc018a86e2b1f1a4ffd"
+        ],
+        "gallery-evidence-popover.js": [
+          "100644",
+          "blob",
+          "dddad3b28db7cfb1e17f39f8c07b9fa6dfd87029"
+        ],
+        "gallery-keyword-engine-selection.js": [
+          "100644",
+          "blob",
+          "c05e6e2b3457fdacf22326a142603b86a84b12e7"
+        ],
+        "gallery-keyword-second-search.js": [
+          "100644",
+          "blob",
+          "525bf7a08bfd91862130784c48346bb04cca4c98"
+        ],
+        "image-rotation.js": [
+          "100644",
+          "blob",
+          "1e6acf4eb39490b8a6cf5293b1ae3c2fcbe96fe7"
+        ],
+        "gallery-hd-rules.js": [
+          "100644",
+          "blob",
+          "98e321184bbe7ec0acd36ec408e915bfd726e06a"
+        ],
+        "gallery-render-budget.js": [
+          "100644",
+          "blob",
+          "d41701d794800a882b85013ed9d4013a0881fb86"
+        ],
+        "visual-v4/image-candidate-handoff.js": [
+          "100644",
+          "blob",
+          "e9cb9f810d537823eff908d6815e20bc1b7a73f6"
+        ],
+        "search-learning-v3.js": [
+          "100644",
+          "blob",
+          "6f11790e043c3f280681bb5a5ab35e380839154f"
+        ],
+        "search-learning-ui-v3.js": [
+          "100644",
+          "blob",
+          "0db09903f0dfc4cfc2e66595501030560155c269"
+        ],
+        "gallery-sidebar-tooltip.js": [
+          "100644",
+          "blob",
+          "36abf51d89a13e4ba7dbbfadc02c485ad5b7ecdd"
+        ],
+        "download-ledger.js": [
+          "100644",
+          "blob",
+          "c9d27a9fb672e33230189a4060a06ca7315b6c73"
+        ],
+        "quality-core.js": [
+          "100644",
+          "blob",
+          "42c2697121be54d5fe535f7a55aec0b2dce21307"
+        ],
+        "quality-manager.js": [
+          "100644",
+          "blob",
+          "82170db5de322a45a90ba959b6b6358ae54e1948"
+        ],
+        "research/v4-visual-lab/catalog.js": [
+          "100644",
+          "blob",
+          "5c57bbf7a8541d5b29cfe87246e247a191ddb945"
+        ],
+        "research/v4-visual-lab/expansion.js": [
+          "100644",
+          "blob",
+          "575748bd8852d84ae0ea24a357b84e482fdeadc2"
+        ],
+        "visual-v4/candidates.js": [
+          "100644",
+          "blob",
+          "47320565e1ced4b8144bd7a00dc09bcd3fdacaec"
+        ],
+        "visual-v4/contracts.js": [
+          "100644",
+          "blob",
+          "f2417c550f585b6d5ae4efcd49dd822fd57efe75"
+        ],
+        "visual-v4/groups.js": [
+          "100644",
+          "blob",
+          "76242ebd068c131597b501d8a503e97b87cafb1c"
+        ],
+        "search-continuation.js": [
+          "100644",
+          "blob",
+          "b1a9551123de8cdff9ebd6d0ea9cf09421145797"
+        ],
+        "visual-v4/formal-bridge.js": [
+          "100644",
+          "blob",
+          "75dcc97ef69ad90affd060ac97444dd61becc771"
+        ],
+        "visual-v4/gallery-review.js": [
+          "100644",
+          "blob",
+          "a79553bfc04a23987e3bf2769c2289d162d193a2"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "本轮新增代码差分：在 measureOriginalImage 的原图字节流完成有界读取与 rasterSize 解析后，新增 rasterMime 字节签名识别，并要求检测 MIME 与响应 Content-Type 一致（image/tif 规范化为 image/tiff）；PNG bytes + image/jpeg 反例已加入生产函数测试。该条是当前整改补丁的源码自审，不代表行为/宿主验收 PASS。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
     }
   ],
   "historical_test_replay_workset": {

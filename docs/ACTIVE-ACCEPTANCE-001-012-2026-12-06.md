@@ -1,3 +1,11 @@
+
+## 2026-12-10｜MIME 修复自身差分补记
+
+- 53 对历史共享模块比较（manifest 16、gallery 25、gallery-quality 12）之外，另将本批 MIME 修复前 gallery.js Blob `fdfcded5964345861ce1e0016b94db5e78034efa` → 修复后 Blob `f15f3a3b7900358bf1a3bd0c1dcb329aac16446d` 单独加入 I03 source_comparisons。该新增记录绑定父 Commit `c7d1b77a778a87c16513ca2521cfd17309ae0ed6` 和当前依赖 Blob；不与 53 条历史差异混计。
+- Run 485214 的 CJS 374/374、失败 0、缺失 0；Step 5 失败为 m148 测试文件被另一个授权项引用，交叉 test_blob pin 未同步。该依赖 pin 已在 c7d1b77a 中统一修正，后续 CI 待验证；Run 485214 的 TEST 构建因 Step 5 失败而 SKIPPED，Step 31 仍未准入。
+
+---
+
 ## 2026-12-10｜MIME 字节签名修复与 53 对共享模块源审查
 
 - **源码检查点**：PR #102 HEAD `c7d1b77a778a87c16513ca2521cfd17309ae0ed6`；MIME 修复在 `gallery.js` / `gallery-pixels-v3.js`，独立反例 `tests/main-v4-original-mime-signature.cjs`；原有生产函数测试 `tests/m148-photo-evidence-sync.cjs` 同步增加 PNG bytes + image/jpeg 拒绝断言。Run 485201 的 CJS 首轮失败为测试夹具未提供新 rasterMime API；更新夹具后 Run 485214 Step 10/11 均 PASS。Run 485214 Step 5 因 gallery-hd-background.js 对 m148 测试 Blob 的交叉 pin 未同步而失败；已在检查点提交 c7d1b77a 修正依赖 pin，需由后续 CI 确认。
