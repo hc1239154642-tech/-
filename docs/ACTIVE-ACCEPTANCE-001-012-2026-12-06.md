@@ -1,3 +1,10 @@
+## 2026-12-10｜Run 485097 后依赖重锚定与上传完整性反例
+
+- **源码身份与CI**：本次基于 PR #102 当前 Draft HEAD `c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c`；最近完整 CI 为 Run 48509735598。Step 5–29 PASS；CJS 372/372、Python DOM 20/20、原生历史事务 22/22；历史回放 Job SUCCESS；Step 30 正式准入仍 FAIL。I01–I12 不改状态。
+- **依赖快照重锚定**：对 gate 中 29 条既有 source_comparisons 完成逐项目标 Blob 与依赖 Blob 核对并刷新依赖快照：I06 26 条、I05 recovery-guard 1 条、I03 当前 selected-image-preparer target 2 条。legacy Blob、target Blob、decision、basis 均保留；selected-image-preparer 的两个旧 target（`5279f798...`）继续保留 stale，不借新证据覆盖旧目标。所有记录仍为 SOURCE_DIFF_SELF_REVIEW / behavior_acceptance=NOT_INFERRED / host_acceptance=NOT_RUN；这不是功能准入或 PASS。
+- **新增上传完整性反例（源码级）**：从当前 `adapters/upload-runtime.js` 原样隔离 `apply` 函数执行确定性故障注入：页面在同步 `input` 事件中将文件替换为同名、同 size、同 MIME、不同字节内容的 File。当前函数仍返回 true，阶段到达 INPUT_READY / HANDOFF_ATTEMPTED；期望字节 `AAAA`，实际 input 字节 `BBBB`，元数据检查通过但对象/内容不同。说明当前 sameFile 元数据比较不能证明交接文件内容身份。**尚未修复，也未完成真实 Chromium/真实站点验证**；下一批应增加真实浏览器故障注入、内容指纹校验及大文件性能回归，再决定修复实现。
+- **历史与准入边界**：27 项原始 RAW replay、历史 refs、旧 Blob 均未改写或删除；25 项待补历史上传模块语义闭合仍未标记完成。R2-15/R2-16 真实宿主验收保持 OPEN；不合并、不发布、不交付内部 TEST ZIP。
+
 ## 2026-12-10｜Run 48507965284 完整 CI 回执与上传/结果依赖审查
 
 - **PR/源码身份**：PR #102 仍 Draft / OPEN / 未合并；分支 `fix/v4-host-feedback-20261207`，本次 CI 测试的 PR HEAD `9766987dd9c52b91479e1901ee8d1d13f9277e5c`，实际 merge checkout `64c19ee126e6f86484d6c0887d464d63aa760b11`。

@@ -283,7 +283,7 @@
         "blob",
         "522c1d9b0a370c88900f6ae9ee8fe2e9276fc803"
       ],
-      "reviewed_commit": "d9a3a984acdab539c9083157004092a1458aff1b",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -293,7 +293,7 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "search-engine-capabilities.js": [
           "100644",
@@ -320,7 +320,7 @@
         "blob",
         "522c1d9b0a370c88900f6ae9ee8fe2e9276fc803"
       ],
-      "reviewed_commit": "d9a3a984acdab539c9083157004092a1458aff1b",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -330,7 +330,7 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "search-engine-capabilities.js": [
           "100644",
@@ -357,7 +357,7 @@
         "blob",
         "522c1d9b0a370c88900f6ae9ee8fe2e9276fc803"
       ],
-      "reviewed_commit": "d9a3a984acdab539c9083157004092a1458aff1b",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -367,7 +367,7 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "search-engine-capabilities.js": [
           "100644",
@@ -468,7 +468,7 @@
         "blob",
         "debb4bc28979002846312d7d7252a1e09b448b67"
       ],
-      "reviewed_commit": "d9a3a984acdab539c9083157004092a1458aff1b",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -478,7 +478,7 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
@@ -500,7 +500,7 @@
         "blob",
         "b79572c0f037db1235db759aec8d03cf4b76cb42"
       ],
-      "reviewed_commit": "d9a3a984acdab539c9083157004092a1458aff1b",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -510,7 +510,7 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "adapters/result-rules.js": [
           "100644",
@@ -700,12 +700,12 @@
         "blob",
         "375f97607729d06588588b39ee0409b62fa9ebb9"
       ],
-      "reviewed_commit": "d9a3a984acdab539c9083157004092a1458aff1b",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "bookmark-import.js": [
           "100644",
@@ -737,12 +737,12 @@
         "blob",
         "375f97607729d06588588b39ee0409b62fa9ebb9"
       ],
-      "reviewed_commit": "d9a3a984acdab539c9083157004092a1458aff1b",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "bookmark-import.js": [
           "100644",
@@ -900,12 +900,12 @@
         "blob",
         "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
       ],
-      "reviewed_commit": "e24483c7224e9da51ab7bd69c50755efd26ac131",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "manifest.json": [
           "100644",
@@ -937,12 +937,12 @@
         "blob",
         "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
       ],
-      "reviewed_commit": "e24483c7224e9da51ab7bd69c50755efd26ac131",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "manifest.json": [
           "100644",
@@ -974,12 +974,12 @@
         "blob",
         "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
       ],
-      "reviewed_commit": "e24483c7224e9da51ab7bd69c50755efd26ac131",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "manifest.json": [
           "100644",
@@ -1011,12 +1011,12 @@
         "blob",
         "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
       ],
-      "reviewed_commit": "e24483c7224e9da51ab7bd69c50755efd26ac131",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "manifest.json": [
           "100644",
@@ -1048,7 +1048,7 @@
         "blob",
         "2aace2c1bb5121231a85ef8612372aa3b06ba006"
       ],
-      "reviewed_commit": "a51baa99d2faadd7b4d2d94721a910a926f3e1b1",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "background.js": [
           "100644",
@@ -1063,7 +1063,7 @@
         "gallery.js": [
           "100644",
           "blob",
-          "2ae531da568705b8b028c1ae60008f1376fcfe11"
+          "fdfcded5964345861ce1e0016b94db5e78034efa"
         ],
         "manifest.json": [
           "100644",
@@ -1090,7 +1090,7 @@
         "blob",
         "2aace2c1bb5121231a85ef8612372aa3b06ba006"
       ],
-      "reviewed_commit": "a51baa99d2faadd7b4d2d94721a910a926f3e1b1",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "background.js": [
           "100644",
@@ -1105,7 +1105,7 @@
         "gallery.js": [
           "100644",
           "blob",
-          "2ae531da568705b8b028c1ae60008f1376fcfe11"
+          "fdfcded5964345861ce1e0016b94db5e78034efa"
         ],
         "manifest.json": [
           "100644",
@@ -1411,12 +1411,12 @@
         "blob",
         "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2"
       ],
-      "reviewed_commit": "44ddbef43bda5c42b2688a320e4ca15dd5cdbf57",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "search-result-readiness.js": [
           "100644",
@@ -1448,7 +1448,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c9551f0336d610383c2c968ee77a144bb09d824d",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1458,12 +1458,12 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "engines.js": [
           "100644",
           "blob",
-          "5b3ad082982bcb7047966d464f5befcaf2721d0f"
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
         ],
         "search-engine-capabilities.js": [
           "100644",
@@ -1473,7 +1473,7 @@
         "adapters/visual-entry.js": [
           "100644",
           "blob",
-          "94e2c17b572ea6ea06181cb2985afe76f0c60a67"
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
         ],
         "adapters/upload-runtime.js": [
           "100644",
@@ -1500,7 +1500,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c9551f0336d610383c2c968ee77a144bb09d824d",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1510,12 +1510,12 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "engines.js": [
           "100644",
           "blob",
-          "5b3ad082982bcb7047966d464f5befcaf2721d0f"
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
         ],
         "search-engine-capabilities.js": [
           "100644",
@@ -1525,7 +1525,7 @@
         "adapters/visual-entry.js": [
           "100644",
           "blob",
-          "94e2c17b572ea6ea06181cb2985afe76f0c60a67"
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
         ],
         "adapters/upload-runtime.js": [
           "100644",
@@ -1552,7 +1552,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c9551f0336d610383c2c968ee77a144bb09d824d",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1562,12 +1562,12 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "engines.js": [
           "100644",
           "blob",
-          "5b3ad082982bcb7047966d464f5befcaf2721d0f"
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
         ],
         "search-engine-capabilities.js": [
           "100644",
@@ -1577,7 +1577,7 @@
         "adapters/visual-entry.js": [
           "100644",
           "blob",
-          "94e2c17b572ea6ea06181cb2985afe76f0c60a67"
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
         ],
         "adapters/upload-runtime.js": [
           "100644",
@@ -1604,7 +1604,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c9551f0336d610383c2c968ee77a144bb09d824d",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1614,12 +1614,12 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "engines.js": [
           "100644",
           "blob",
-          "5b3ad082982bcb7047966d464f5befcaf2721d0f"
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
         ],
         "search-engine-capabilities.js": [
           "100644",
@@ -1629,7 +1629,7 @@
         "adapters/visual-entry.js": [
           "100644",
           "blob",
-          "94e2c17b572ea6ea06181cb2985afe76f0c60a67"
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
         ],
         "adapters/upload-runtime.js": [
           "100644",
@@ -1656,7 +1656,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c9551f0336d610383c2c968ee77a144bb09d824d",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1666,12 +1666,12 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "engines.js": [
           "100644",
           "blob",
-          "5b3ad082982bcb7047966d464f5befcaf2721d0f"
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
         ],
         "search-engine-capabilities.js": [
           "100644",
@@ -1681,7 +1681,7 @@
         "adapters/visual-entry.js": [
           "100644",
           "blob",
-          "94e2c17b572ea6ea06181cb2985afe76f0c60a67"
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
         ],
         "adapters/upload-runtime.js": [
           "100644",
@@ -1708,7 +1708,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c9551f0336d610383c2c968ee77a144bb09d824d",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1718,12 +1718,12 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "engines.js": [
           "100644",
           "blob",
-          "5b3ad082982bcb7047966d464f5befcaf2721d0f"
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
         ],
         "search-engine-capabilities.js": [
           "100644",
@@ -1733,7 +1733,7 @@
         "adapters/visual-entry.js": [
           "100644",
           "blob",
-          "94e2c17b572ea6ea06181cb2985afe76f0c60a67"
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
         ],
         "adapters/upload-runtime.js": [
           "100644",
@@ -1760,7 +1760,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c9551f0336d610383c2c968ee77a144bb09d824d",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1770,12 +1770,12 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "engines.js": [
           "100644",
           "blob",
-          "5b3ad082982bcb7047966d464f5befcaf2721d0f"
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
         ],
         "search-engine-capabilities.js": [
           "100644",
@@ -1785,7 +1785,7 @@
         "adapters/visual-entry.js": [
           "100644",
           "blob",
-          "94e2c17b572ea6ea06181cb2985afe76f0c60a67"
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
         ],
         "adapters/upload-runtime.js": [
           "100644",
@@ -1812,7 +1812,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c9551f0336d610383c2c968ee77a144bb09d824d",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1822,12 +1822,12 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "engines.js": [
           "100644",
           "blob",
-          "5b3ad082982bcb7047966d464f5befcaf2721d0f"
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
         ],
         "search-engine-capabilities.js": [
           "100644",
@@ -1837,7 +1837,7 @@
         "adapters/visual-entry.js": [
           "100644",
           "blob",
-          "94e2c17b572ea6ea06181cb2985afe76f0c60a67"
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
         ],
         "adapters/upload-runtime.js": [
           "100644",
@@ -1864,7 +1864,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c9551f0336d610383c2c968ee77a144bb09d824d",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1874,12 +1874,12 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "engines.js": [
           "100644",
           "blob",
-          "5b3ad082982bcb7047966d464f5befcaf2721d0f"
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
         ],
         "search-engine-capabilities.js": [
           "100644",
@@ -1889,7 +1889,7 @@
         "adapters/visual-entry.js": [
           "100644",
           "blob",
-          "94e2c17b572ea6ea06181cb2985afe76f0c60a67"
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
         ],
         "adapters/upload-runtime.js": [
           "100644",
@@ -1916,7 +1916,7 @@
         "blob",
         "ed3bd7f99469fdc533f314b0314655d072164892"
       ],
-      "reviewed_commit": "c9551f0336d610383c2c968ee77a144bb09d824d",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1926,12 +1926,12 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "engines.js": [
           "100644",
           "blob",
-          "5b3ad082982bcb7047966d464f5befcaf2721d0f"
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
         ],
         "search-engine-capabilities.js": [
           "100644",
@@ -1963,7 +1963,7 @@
         "blob",
         "ed3bd7f99469fdc533f314b0314655d072164892"
       ],
-      "reviewed_commit": "c9551f0336d610383c2c968ee77a144bb09d824d",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1973,12 +1973,12 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "engines.js": [
           "100644",
           "blob",
-          "5b3ad082982bcb7047966d464f5befcaf2721d0f"
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
         ],
         "search-engine-capabilities.js": [
           "100644",
@@ -2010,7 +2010,7 @@
         "blob",
         "ed3bd7f99469fdc533f314b0314655d072164892"
       ],
-      "reviewed_commit": "c9551f0336d610383c2c968ee77a144bb09d824d",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -2020,12 +2020,12 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "engines.js": [
           "100644",
           "blob",
-          "5b3ad082982bcb7047966d464f5befcaf2721d0f"
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
         ],
         "search-engine-capabilities.js": [
           "100644",
@@ -2057,7 +2057,7 @@
         "blob",
         "ed3bd7f99469fdc533f314b0314655d072164892"
       ],
-      "reviewed_commit": "c9551f0336d610383c2c968ee77a144bb09d824d",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -2067,12 +2067,12 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "engines.js": [
           "100644",
           "blob",
-          "5b3ad082982bcb7047966d464f5befcaf2721d0f"
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
         ],
         "search-engine-capabilities.js": [
           "100644",
@@ -2104,7 +2104,7 @@
         "blob",
         "ed3bd7f99469fdc533f314b0314655d072164892"
       ],
-      "reviewed_commit": "c9551f0336d610383c2c968ee77a144bb09d824d",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -2114,12 +2114,12 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "engines.js": [
           "100644",
           "blob",
-          "5b3ad082982bcb7047966d464f5befcaf2721d0f"
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
         ],
         "search-engine-capabilities.js": [
           "100644",
@@ -2151,7 +2151,7 @@
         "blob",
         "ed3bd7f99469fdc533f314b0314655d072164892"
       ],
-      "reviewed_commit": "c9551f0336d610383c2c968ee77a144bb09d824d",
+      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -2161,12 +2161,12 @@
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
         ],
         "engines.js": [
           "100644",
           "blob",
-          "5b3ad082982bcb7047966d464f5befcaf2721d0f"
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
         ],
         "search-engine-capabilities.js": [
           "100644",

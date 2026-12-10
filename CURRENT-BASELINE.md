@@ -1,3 +1,14 @@
+## 最新已验证状态（2026-12-10｜最后完整CI Run 48509735598）
+
+- **PR/源码身份**：PR #102 保持 Draft / OPEN / 未合并；分支 `fix/v4-host-feedback-20261207`。本次依赖快照更新以 HEAD `c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c` 为父提交；新提交后的完整 CI 尚待运行。
+- **CI**：Run 48509735598 的 Step 5–29 PASS；CJS 372/372、零失败/零缺失；Python DOM 20/20；原生历史事务 22/22；历史回放 Job SUCCESS。Step 30 正式准入 FAIL（I01–I12 未达到 STATUS_PASS）。
+- **源审查快照（重锚定前最后一次CI计数）**：55 条 source comparisons；REVIEWED_CURRENT=8、STALE=36、NEEDS_REVIEW=1,278；剩余 1,314 对（42 matched / 13 unmatched）；pending path queue 1,322。29 条依赖快照已在本次原子提交中重锚定，**新 CI overlay 计数尚未产生，暂不宣称队列下降**。
+- **上传完整性风险**：当前 upload-runtime 对 input.files 仅比较 name/size/type。确定性同步事件故障注入证明同元数据不同字节替换仍返回成功；修复与真实 Chromium 回归待执行。
+- **正式准入**：I01/I02/I03/I05/I08/I09/I11 = PARTIAL；I04/I06/I07/I10/I12 = OPEN，即 7 PARTIAL / 5 OPEN / 0 PASS。R2-15/R2-16 真实宿主验收仍 OPEN。
+- **历史与发布约束**：27 项原始 RAW replay 结果保持原样；历史 refs/分支不删除；未合并、未发布，不把 TEST-only ZIP 当正式交付。
+
+---
+
 # JingSou 当前基线｜V4.0.0.28 TEST
 
 ## 最新已验证状态（2026-12-10｜Run 48505229009）
