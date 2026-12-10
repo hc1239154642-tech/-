@@ -1,3 +1,12 @@
+## 2026-12-10｜Run 485134 根因核销、历史上传对照入账与测试身份修复
+
+- **Run 48513486535**：历史回放 Job SUCCESS；主 Job Step 5/6/11/31 FAIL。Step 5 的真实日志为 guard AUTHORIZED/PINNED_FILES 对 runtime、测试及 workflow 的旧 Blob 未同步；Step 6 为 12 条 source_comparisons 已指向新 runtime Blob，但 reviewed_commit 仍为 b032a8d，导致该 commit tree 无法解析新依赖；Step 11 的 CJS 执行汇总为 failed=0、missing_test=0，但 tests/main-v4-visual-upload-recovery.cjs 被历史 27 项 current_tests 绑定到旧 Blob 361223，改写测试文件导致 current test blob drift。因此恢复该历史测试文件原 Blob，不改写历史证据；新回归拆到独立测试文件。
+- **上传字节身份修复的独立证据**：Step 14 真实 Chromium 生产代码测试 5/5 PASS：正常交接、input 事件同元数据异字节替换拒绝、change 事件同元数据异字节替换拒绝、同字节新 File 包装允许、20 MiB 同字节包装允许。20 MiB 场景实测 231.2 ms；input 替换在 change 事件前拒绝，change 替换在最终复核时拒绝，均未重放上传。Step 15–27 已执行项 PASS；Step 28 TEST 包构建因前置门禁失败而 SKIPPED；Step 29 截图身份核验 PASS。Step 31 正式准入仍 BLOCKED，12 组均非 STATUS_PASS。
+- **门禁根因修正**：12 条引用 upload-runtime 的比较记录将 reviewed_commit 更新为包含新 runtime Blob 的 61f2556e；更新 runtime、workflow、CJS/Chromium 测试的 AUTHORIZED/PINNED_FILES；将原 main-v4-visual-upload-recovery.cjs 恢复到历史 Blob 361223，新增 main-v4-upload-file-identity.cjs 承载四个源码级字节身份回归，避免改写历史 27 项 current_tests 的 test Blob 身份。gate pin 与 gate JSON 同一原子提交。
+- **25 对历史上传模块源语义映射**：9 对 upload-runtime、8 对 upload-confirmation、8 对 visual-entry 的 legacy Blob 与当前目标 Blob 已逐个校验 SHA 并写入 source_comparisons；当前总数 80 条。旧 runtime 的临时 pending/result baseline 存储由 background 任务与 UploadResultSession 承担，但不宣称旧 chrome.storage 临时键兼容；该差异仍属行为层待验证。所有 25 条均标记 SOURCE_DIFF_SELF_REVIEW / behavior_acceptance=NOT_INFERRED / host_acceptance=NOT_RUN。12 条依赖锚点与 25 条新记录的 reviewed_commit 均指向已含对应源 Blob 的 61f2556e。
+- **下一轮门禁验证**：需确认 Step 5 guard 自检、Step 6 source anchor、Step 11 历史测试 Blob 身份全部通过，并重新读取 overlay 计数；不得预先宣称 80 条比较全部 current 或历史队列已清零。
+- **正式边界**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 真实宿主验收仍 OPEN。27 项原始 RAW replay、历史 refs 与旧 Blob 不改写、不删除；不合并、不发布、不交付内部 TEST ZIP。
+
 ## 2026-12-10｜Run 485124 回执、上传字节身份修复与真实 Chromium 注入
 
 - **CI 回执**：Run 48512449536 在父 HEAD `b032a8d253aaa4694457cfb43abb6064ff53325a` 完成。Step 5–29 全部 SUCCESS（源码 pin、历史引用枚举、CJS differential/zero missing、Python DOM、Yandex TR 合成回执、八阶段 Chromium、四面板、图库身份、网页提取、书签/历史/下载、精确 checkout TEST 构建及七界面截图身份）；历史回放 Job SUCCESS。Step 30 正式准入仍 FAIL，I01–I12 未达 STATUS_PASS。该轮完整 artifact 的 source overlay 细项尚未重新读取，不沿用旧计数冒充新结果。

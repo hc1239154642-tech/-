@@ -1,3 +1,14 @@
+## 最新验证与整改状态（2026-12-10｜Run 48513486535）
+
+- **PR/源码身份**：PR #102 仍 Draft / OPEN / 未合并；本轮新证据更新以 61f2556e 为审查锚点，后续原子提交后的 CI 尚待执行。
+- **最近完整CI**：历史回放 Job SUCCESS。主 Job Step 5 源码门禁 pin/授权记录失败；Step 6 12 条依赖锚点无法在 b032a8d tree 中解析新 runtime Blob；Step 11 因历史 current_tests 绑定的 CJS Blob 被改写而 drift（CJS 执行统计 failed=0、missing_test=0）；Step 14 真实 Chromium 字节身份测试 5/5 PASS，20 MiB 同字节重包装 231.2 ms；Step 15–27 已执行项 PASS；Step 28 TEST 构建 SKIPPED；Step 29 PASS；Step 31 正式准入 BLOCKED。
+- **已写入的源审查记录**：source_comparisons 共 80 条；此前 29 条依赖重锚定、12 条 runtime 依赖锚点修正及 25 条历史上传模块映射均保留 SOURCE_DIFF_SELF_REVIEW，不推断行为或宿主验收。新 overlay 计数待下一轮 CI 实际输出。
+- **上传完整性**：upload-runtime 已增加 File 字节一致性比较、input/change 后复核和 fail-closed；独立真实 Chromium 测试通过五种场景，20 MiB 同字节包装耗时 231.2 ms。新独立 CJS 测试与 guard/history pin 修正待下一轮 CI。
+- **正式准入**：7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 真实宿主验收仍 OPEN。
+- **历史与发布约束**：27 项原始 RAW replay 和历史 current_tests 文件身份保持；历史 refs/分支不删除；未合并、未发布，不把 TEST-only ZIP 当正式交付。
+
+---
+
 ## 最新验证与待验证状态（2026-12-10｜Run 48512449536）
 
 - **PR/源码身份**：PR #102 仍 Draft / OPEN / 未合并；分支 `fix/v4-host-feedback-20261207`。本次新提交以 `b032a8d253aaa4694457cfb43abb6064ff53325a` 为父提交，提交后的 CI 尚待运行。

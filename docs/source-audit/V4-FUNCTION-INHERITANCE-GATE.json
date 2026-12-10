@@ -1448,7 +1448,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1500,7 +1500,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1552,7 +1552,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1604,7 +1604,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1656,7 +1656,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1708,7 +1708,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1760,7 +1760,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1812,7 +1812,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -1864,7 +1864,7 @@
         "blob",
         "302f240a1aa04bacacad00d98c06ae453308a65c"
       ],
-      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -2198,7 +2198,7 @@
         "blob",
         "a2cee120d8cb3772c10f97a594e90b572101f227"
       ],
-      "reviewed_commit": "0d9ee69eca5f085f5944f0c2a2e6a9babbfe5713",
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -2429,7 +2429,7 @@
         "blob",
         "a2cee120d8cb3772c10f97a594e90b572101f227"
       ],
-      "reviewed_commit": "011a43583c61760e351726b0088294d56d006046",
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -2911,7 +2911,7 @@
         "blob",
         "a2cee120d8cb3772c10f97a594e90b572101f227"
       ],
-      "reviewed_commit": "1741f05ab7f0212c009115706b077551c524dda8",
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
       "dependencies": {
         "manifest.json": [
           "100644",
@@ -3031,6 +3031,1201 @@
       },
       "decision": "RETAIN_CURRENT_SOURCE",
       "basis": "历史 background.js Blob 7716df24（4 个来源 HEAD）中的 Yandex 首轮失败后恢复、图片采集稳定等待、可信上传交接、下载完成等待和图片弱特征合并已按共享依赖重构：固定重试循环迁为 ProviderReadiness/ResultReadiness 自适应就绪与通用 recoverCollectorGroup/retryLiveEngine；可信上传职责拆分到 selected-image-preparer.js 与 adapters/upload-runtime.js；弱文件名/特征合并迁为 resource/identity 与 gallery-quality；waitForDownload 迁为 JingSouDownloadLedger。Yandex TR 恢复、上传生命周期和下载竞态测试已列入依赖；不据此宣称真实站点/宿主通过。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-runtime.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "3631a52e62922af5a2fc27059a2e3eadcd5e9740"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "7aa883f378159d6f2b9e8f7f86157abe07809891"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "engines.js": [
+          "100644",
+          "blob",
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
+        ],
+        "search-engine-capabilities.js": [
+          "100644",
+          "blob",
+          "f173c77010b85f6b13c91737bd6f6229132c6e9a"
+        ],
+        "adapters/upload-rules.js": [
+          "100644",
+          "blob",
+          "302f240a1aa04bacacad00d98c06ae453308a65c"
+        ],
+        "adapters/visual-entry.js": [
+          "100644",
+          "blob",
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
+        ],
+        "adapters/upload-confirmation.js": [
+          "100644",
+          "blob",
+          "33711a9713c6464b4702b4ea95b586fd13354084"
+        ],
+        "adapters/upload-result-session.js": [
+          "100644",
+          "blob",
+          "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2"
+        ],
+        "search-result-readiness.js": [
+          "100644",
+          "blob",
+          "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "9 个历史 Blob 逐个验证 Git blob SHA，并对照当前异步 apply 与 background 注入链。File 构造、DataTransfer 交接、供应商入口及 Pinterest/KZ/Lenso/3D66 特化逻辑在当前 runtime/visual-entry 中保留或迁移；旧短版 runtime 的临时 pending/result baseline 存储由 background 任务和 UploadResultSession 接管（不声称旧 chrome.storage 临时键兼容，仍以现行事务回归验证）。当前新增文件字节一致性比较和 input/change 后复核；不推断真实网站接受。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-runtime.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "495a2c4c5d7ee31bd4a24ec133dfe26f9c7399c9"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "7aa883f378159d6f2b9e8f7f86157abe07809891"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "engines.js": [
+          "100644",
+          "blob",
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
+        ],
+        "search-engine-capabilities.js": [
+          "100644",
+          "blob",
+          "f173c77010b85f6b13c91737bd6f6229132c6e9a"
+        ],
+        "adapters/upload-rules.js": [
+          "100644",
+          "blob",
+          "302f240a1aa04bacacad00d98c06ae453308a65c"
+        ],
+        "adapters/visual-entry.js": [
+          "100644",
+          "blob",
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
+        ],
+        "adapters/upload-confirmation.js": [
+          "100644",
+          "blob",
+          "33711a9713c6464b4702b4ea95b586fd13354084"
+        ],
+        "adapters/upload-result-session.js": [
+          "100644",
+          "blob",
+          "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2"
+        ],
+        "search-result-readiness.js": [
+          "100644",
+          "blob",
+          "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "9 个历史 Blob 逐个验证 Git blob SHA，并对照当前异步 apply 与 background 注入链。File 构造、DataTransfer 交接、供应商入口及 Pinterest/KZ/Lenso/3D66 特化逻辑在当前 runtime/visual-entry 中保留或迁移；旧短版 runtime 的临时 pending/result baseline 存储由 background 任务和 UploadResultSession 接管（不声称旧 chrome.storage 临时键兼容，仍以现行事务回归验证）。当前新增文件字节一致性比较和 input/change 后复核；不推断真实网站接受。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-runtime.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "6b5d3258794940d6f0d59c4587b57f46b1396225"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "7aa883f378159d6f2b9e8f7f86157abe07809891"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "engines.js": [
+          "100644",
+          "blob",
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
+        ],
+        "search-engine-capabilities.js": [
+          "100644",
+          "blob",
+          "f173c77010b85f6b13c91737bd6f6229132c6e9a"
+        ],
+        "adapters/upload-rules.js": [
+          "100644",
+          "blob",
+          "302f240a1aa04bacacad00d98c06ae453308a65c"
+        ],
+        "adapters/visual-entry.js": [
+          "100644",
+          "blob",
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
+        ],
+        "adapters/upload-confirmation.js": [
+          "100644",
+          "blob",
+          "33711a9713c6464b4702b4ea95b586fd13354084"
+        ],
+        "adapters/upload-result-session.js": [
+          "100644",
+          "blob",
+          "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2"
+        ],
+        "search-result-readiness.js": [
+          "100644",
+          "blob",
+          "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "9 个历史 Blob 逐个验证 Git blob SHA，并对照当前异步 apply 与 background 注入链。File 构造、DataTransfer 交接、供应商入口及 Pinterest/KZ/Lenso/3D66 特化逻辑在当前 runtime/visual-entry 中保留或迁移；旧短版 runtime 的临时 pending/result baseline 存储由 background 任务和 UploadResultSession 接管（不声称旧 chrome.storage 临时键兼容，仍以现行事务回归验证）。当前新增文件字节一致性比较和 input/change 后复核；不推断真实网站接受。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-runtime.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "73708e8ff9d793168d15361076bc8fcb84527d14"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "7aa883f378159d6f2b9e8f7f86157abe07809891"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "engines.js": [
+          "100644",
+          "blob",
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
+        ],
+        "search-engine-capabilities.js": [
+          "100644",
+          "blob",
+          "f173c77010b85f6b13c91737bd6f6229132c6e9a"
+        ],
+        "adapters/upload-rules.js": [
+          "100644",
+          "blob",
+          "302f240a1aa04bacacad00d98c06ae453308a65c"
+        ],
+        "adapters/visual-entry.js": [
+          "100644",
+          "blob",
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
+        ],
+        "adapters/upload-confirmation.js": [
+          "100644",
+          "blob",
+          "33711a9713c6464b4702b4ea95b586fd13354084"
+        ],
+        "adapters/upload-result-session.js": [
+          "100644",
+          "blob",
+          "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2"
+        ],
+        "search-result-readiness.js": [
+          "100644",
+          "blob",
+          "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "9 个历史 Blob 逐个验证 Git blob SHA，并对照当前异步 apply 与 background 注入链。File 构造、DataTransfer 交接、供应商入口及 Pinterest/KZ/Lenso/3D66 特化逻辑在当前 runtime/visual-entry 中保留或迁移；旧短版 runtime 的临时 pending/result baseline 存储由 background 任务和 UploadResultSession 接管（不声称旧 chrome.storage 临时键兼容，仍以现行事务回归验证）。当前新增文件字节一致性比较和 input/change 后复核；不推断真实网站接受。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-runtime.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "7fbbe4fe0053b9e1981e66f064417a85330e17bf"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "7aa883f378159d6f2b9e8f7f86157abe07809891"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "engines.js": [
+          "100644",
+          "blob",
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
+        ],
+        "search-engine-capabilities.js": [
+          "100644",
+          "blob",
+          "f173c77010b85f6b13c91737bd6f6229132c6e9a"
+        ],
+        "adapters/upload-rules.js": [
+          "100644",
+          "blob",
+          "302f240a1aa04bacacad00d98c06ae453308a65c"
+        ],
+        "adapters/visual-entry.js": [
+          "100644",
+          "blob",
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
+        ],
+        "adapters/upload-confirmation.js": [
+          "100644",
+          "blob",
+          "33711a9713c6464b4702b4ea95b586fd13354084"
+        ],
+        "adapters/upload-result-session.js": [
+          "100644",
+          "blob",
+          "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2"
+        ],
+        "search-result-readiness.js": [
+          "100644",
+          "blob",
+          "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "9 个历史 Blob 逐个验证 Git blob SHA，并对照当前异步 apply 与 background 注入链。File 构造、DataTransfer 交接、供应商入口及 Pinterest/KZ/Lenso/3D66 特化逻辑在当前 runtime/visual-entry 中保留或迁移；旧短版 runtime 的临时 pending/result baseline 存储由 background 任务和 UploadResultSession 接管（不声称旧 chrome.storage 临时键兼容，仍以现行事务回归验证）。当前新增文件字节一致性比较和 input/change 后复核；不推断真实网站接受。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-runtime.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "875771dbc7a7bc0a44ea507d259a280f62e6b007"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "7aa883f378159d6f2b9e8f7f86157abe07809891"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "engines.js": [
+          "100644",
+          "blob",
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
+        ],
+        "search-engine-capabilities.js": [
+          "100644",
+          "blob",
+          "f173c77010b85f6b13c91737bd6f6229132c6e9a"
+        ],
+        "adapters/upload-rules.js": [
+          "100644",
+          "blob",
+          "302f240a1aa04bacacad00d98c06ae453308a65c"
+        ],
+        "adapters/visual-entry.js": [
+          "100644",
+          "blob",
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
+        ],
+        "adapters/upload-confirmation.js": [
+          "100644",
+          "blob",
+          "33711a9713c6464b4702b4ea95b586fd13354084"
+        ],
+        "adapters/upload-result-session.js": [
+          "100644",
+          "blob",
+          "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2"
+        ],
+        "search-result-readiness.js": [
+          "100644",
+          "blob",
+          "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "9 个历史 Blob 逐个验证 Git blob SHA，并对照当前异步 apply 与 background 注入链。File 构造、DataTransfer 交接、供应商入口及 Pinterest/KZ/Lenso/3D66 特化逻辑在当前 runtime/visual-entry 中保留或迁移；旧短版 runtime 的临时 pending/result baseline 存储由 background 任务和 UploadResultSession 接管（不声称旧 chrome.storage 临时键兼容，仍以现行事务回归验证）。当前新增文件字节一致性比较和 input/change 后复核；不推断真实网站接受。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-runtime.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "de47b973e7c2d5218c13f7877174e13a40f00279"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "7aa883f378159d6f2b9e8f7f86157abe07809891"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "engines.js": [
+          "100644",
+          "blob",
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
+        ],
+        "search-engine-capabilities.js": [
+          "100644",
+          "blob",
+          "f173c77010b85f6b13c91737bd6f6229132c6e9a"
+        ],
+        "adapters/upload-rules.js": [
+          "100644",
+          "blob",
+          "302f240a1aa04bacacad00d98c06ae453308a65c"
+        ],
+        "adapters/visual-entry.js": [
+          "100644",
+          "blob",
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
+        ],
+        "adapters/upload-confirmation.js": [
+          "100644",
+          "blob",
+          "33711a9713c6464b4702b4ea95b586fd13354084"
+        ],
+        "adapters/upload-result-session.js": [
+          "100644",
+          "blob",
+          "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2"
+        ],
+        "search-result-readiness.js": [
+          "100644",
+          "blob",
+          "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "9 个历史 Blob 逐个验证 Git blob SHA，并对照当前异步 apply 与 background 注入链。File 构造、DataTransfer 交接、供应商入口及 Pinterest/KZ/Lenso/3D66 特化逻辑在当前 runtime/visual-entry 中保留或迁移；旧短版 runtime 的临时 pending/result baseline 存储由 background 任务和 UploadResultSession 接管（不声称旧 chrome.storage 临时键兼容，仍以现行事务回归验证）。当前新增文件字节一致性比较和 input/change 后复核；不推断真实网站接受。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-runtime.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "eda48a37ccb41ec78a9be1ba0c26c3cc0d82d69b"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "7aa883f378159d6f2b9e8f7f86157abe07809891"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "engines.js": [
+          "100644",
+          "blob",
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
+        ],
+        "search-engine-capabilities.js": [
+          "100644",
+          "blob",
+          "f173c77010b85f6b13c91737bd6f6229132c6e9a"
+        ],
+        "adapters/upload-rules.js": [
+          "100644",
+          "blob",
+          "302f240a1aa04bacacad00d98c06ae453308a65c"
+        ],
+        "adapters/visual-entry.js": [
+          "100644",
+          "blob",
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
+        ],
+        "adapters/upload-confirmation.js": [
+          "100644",
+          "blob",
+          "33711a9713c6464b4702b4ea95b586fd13354084"
+        ],
+        "adapters/upload-result-session.js": [
+          "100644",
+          "blob",
+          "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2"
+        ],
+        "search-result-readiness.js": [
+          "100644",
+          "blob",
+          "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "9 个历史 Blob 逐个验证 Git blob SHA，并对照当前异步 apply 与 background 注入链。File 构造、DataTransfer 交接、供应商入口及 Pinterest/KZ/Lenso/3D66 特化逻辑在当前 runtime/visual-entry 中保留或迁移；旧短版 runtime 的临时 pending/result baseline 存储由 background 任务和 UploadResultSession 接管（不声称旧 chrome.storage 临时键兼容，仍以现行事务回归验证）。当前新增文件字节一致性比较和 input/change 后复核；不推断真实网站接受。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-runtime.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "f73359799a12135971dec4531e61c4273bca8e2b"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "7aa883f378159d6f2b9e8f7f86157abe07809891"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "engines.js": [
+          "100644",
+          "blob",
+          "058279249c9b14a36b34e302d060ec9b688ee6d5"
+        ],
+        "search-engine-capabilities.js": [
+          "100644",
+          "blob",
+          "f173c77010b85f6b13c91737bd6f6229132c6e9a"
+        ],
+        "adapters/upload-rules.js": [
+          "100644",
+          "blob",
+          "302f240a1aa04bacacad00d98c06ae453308a65c"
+        ],
+        "adapters/visual-entry.js": [
+          "100644",
+          "blob",
+          "66954ea3ca09d73477060877a61fc29ec5c22537"
+        ],
+        "adapters/upload-confirmation.js": [
+          "100644",
+          "blob",
+          "33711a9713c6464b4702b4ea95b586fd13354084"
+        ],
+        "adapters/upload-result-session.js": [
+          "100644",
+          "blob",
+          "635a20d77f2c54a6e43a48fa32ebf68fceddf1b2"
+        ],
+        "search-result-readiness.js": [
+          "100644",
+          "blob",
+          "b1f3ce6ee96bb911bd2ed0461660aa248814e62b"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "9 个历史 Blob 逐个验证 Git blob SHA，并对照当前异步 apply 与 background 注入链。File 构造、DataTransfer 交接、供应商入口及 Pinterest/KZ/Lenso/3D66 特化逻辑在当前 runtime/visual-entry 中保留或迁移；旧短版 runtime 的临时 pending/result baseline 存储由 background 任务和 UploadResultSession 接管（不声称旧 chrome.storage 临时键兼容，仍以现行事务回归验证）。当前新增文件字节一致性比较和 input/change 后复核；不推断真实网站接受。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-confirmation.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "0e501ad3689722ea7b06e751f17224299a407ad4"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "33711a9713c6464b4702b4ea95b586fd13354084"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "7aa883f378159d6f2b9e8f7f86157abe07809891"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "8 个历史 Blob 逐个验证 Git blob SHA，并对照当前 123 行状态机。make/classify/retry 与 HANDOFF_ATTEMPTED、HANDOFF_UNVERIFIED、FILE_SET、SITE_ACCEPTED、RESULT_ROUTE/RESULT_IMAGES 状态语义保留；当前补齐 noHandoffEvidence、preHandoffRetry、runPreHandoffRetry（旧 Blob 9e950... 缺少该能力）。源码级闭合，不推断站点接收或真实宿主行为。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-confirmation.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "3514f32a963c68c1b76c29170f66d49d5c890603"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "33711a9713c6464b4702b4ea95b586fd13354084"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "7aa883f378159d6f2b9e8f7f86157abe07809891"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "8 个历史 Blob 逐个验证 Git blob SHA，并对照当前 123 行状态机。make/classify/retry 与 HANDOFF_ATTEMPTED、HANDOFF_UNVERIFIED、FILE_SET、SITE_ACCEPTED、RESULT_ROUTE/RESULT_IMAGES 状态语义保留；当前补齐 noHandoffEvidence、preHandoffRetry、runPreHandoffRetry（旧 Blob 9e950... 缺少该能力）。源码级闭合，不推断站点接收或真实宿主行为。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-confirmation.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "433a42a0214fe4604c2a2c241cb1b6e3f310b8f7"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "33711a9713c6464b4702b4ea95b586fd13354084"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "7aa883f378159d6f2b9e8f7f86157abe07809891"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "8 个历史 Blob 逐个验证 Git blob SHA，并对照当前 123 行状态机。make/classify/retry 与 HANDOFF_ATTEMPTED、HANDOFF_UNVERIFIED、FILE_SET、SITE_ACCEPTED、RESULT_ROUTE/RESULT_IMAGES 状态语义保留；当前补齐 noHandoffEvidence、preHandoffRetry、runPreHandoffRetry（旧 Blob 9e950... 缺少该能力）。源码级闭合，不推断站点接收或真实宿主行为。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-confirmation.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "8e9e8f6539b6c9062054444ba91a99ac7fdc73ad"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "33711a9713c6464b4702b4ea95b586fd13354084"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "7aa883f378159d6f2b9e8f7f86157abe07809891"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "8 个历史 Blob 逐个验证 Git blob SHA，并对照当前 123 行状态机。make/classify/retry 与 HANDOFF_ATTEMPTED、HANDOFF_UNVERIFIED、FILE_SET、SITE_ACCEPTED、RESULT_ROUTE/RESULT_IMAGES 状态语义保留；当前补齐 noHandoffEvidence、preHandoffRetry、runPreHandoffRetry（旧 Blob 9e950... 缺少该能力）。源码级闭合，不推断站点接收或真实宿主行为。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-confirmation.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "9e950edefc571af2063f9cf0f5717b72676c9f3e"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "33711a9713c6464b4702b4ea95b586fd13354084"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "7aa883f378159d6f2b9e8f7f86157abe07809891"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "8 个历史 Blob 逐个验证 Git blob SHA，并对照当前 123 行状态机。make/classify/retry 与 HANDOFF_ATTEMPTED、HANDOFF_UNVERIFIED、FILE_SET、SITE_ACCEPTED、RESULT_ROUTE/RESULT_IMAGES 状态语义保留；当前补齐 noHandoffEvidence、preHandoffRetry、runPreHandoffRetry（旧 Blob 9e950... 缺少该能力）。源码级闭合，不推断站点接收或真实宿主行为。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-confirmation.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "b42f558c365a506472fd6a1f03e7f6c916c672bd"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "33711a9713c6464b4702b4ea95b586fd13354084"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "7aa883f378159d6f2b9e8f7f86157abe07809891"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "8 个历史 Blob 逐个验证 Git blob SHA，并对照当前 123 行状态机。make/classify/retry 与 HANDOFF_ATTEMPTED、HANDOFF_UNVERIFIED、FILE_SET、SITE_ACCEPTED、RESULT_ROUTE/RESULT_IMAGES 状态语义保留；当前补齐 noHandoffEvidence、preHandoffRetry、runPreHandoffRetry（旧 Blob 9e950... 缺少该能力）。源码级闭合，不推断站点接收或真实宿主行为。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-confirmation.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "be3cff8b6af79376c3b9511242ab6734ee7ace79"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "33711a9713c6464b4702b4ea95b586fd13354084"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "7aa883f378159d6f2b9e8f7f86157abe07809891"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "8 个历史 Blob 逐个验证 Git blob SHA，并对照当前 123 行状态机。make/classify/retry 与 HANDOFF_ATTEMPTED、HANDOFF_UNVERIFIED、FILE_SET、SITE_ACCEPTED、RESULT_ROUTE/RESULT_IMAGES 状态语义保留；当前补齐 noHandoffEvidence、preHandoffRetry、runPreHandoffRetry（旧 Blob 9e950... 缺少该能力）。源码级闭合，不推断站点接收或真实宿主行为。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/upload-confirmation.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "c894f0c7715c30682ef476a3aff4358668f11967"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "33711a9713c6464b4702b4ea95b586fd13354084"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "7aa883f378159d6f2b9e8f7f86157abe07809891"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "8 个历史 Blob 逐个验证 Git blob SHA，并对照当前 123 行状态机。make/classify/retry 与 HANDOFF_ATTEMPTED、HANDOFF_UNVERIFIED、FILE_SET、SITE_ACCEPTED、RESULT_ROUTE/RESULT_IMAGES 状态语义保留；当前补齐 noHandoffEvidence、preHandoffRetry、runPreHandoffRetry（旧 Blob 9e950... 缺少该能力）。源码级闭合，不推断站点接收或真实宿主行为。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/visual-entry.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "054522c36b556aa1b48c316ace688b1d6237b90e"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "66954ea3ca09d73477060877a61fc29ec5c22537"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "7aa883f378159d6f2b9e8f7f86157abe07809891"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "8 个历史 Blob 逐个验证 Git blob SHA，并对照当前 456 行 DOM 适配器。scan 入口和供应商识别能力保留；当前集中 inputEvidence/safeFileInput/safeDropTarget、显式控件选择及 Pinterest/KZ/3D66 专用入口，取代旧泛选择器；原 runtime 中的 Pinterest 表面/决策 helper 迁移至此模块。危险、歧义和跨站输入 fail-closed；真实站点/Windows 宿主未验。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/visual-entry.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "2b6c10efe6a38de4a3101e7fc3b083b82e0446bf"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "66954ea3ca09d73477060877a61fc29ec5c22537"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "7aa883f378159d6f2b9e8f7f86157abe07809891"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "8 个历史 Blob 逐个验证 Git blob SHA，并对照当前 456 行 DOM 适配器。scan 入口和供应商识别能力保留；当前集中 inputEvidence/safeFileInput/safeDropTarget、显式控件选择及 Pinterest/KZ/3D66 专用入口，取代旧泛选择器；原 runtime 中的 Pinterest 表面/决策 helper 迁移至此模块。危险、歧义和跨站输入 fail-closed；真实站点/Windows 宿主未验。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/visual-entry.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "54b2baeb61f90208256c6d0f1b90e83ac4c4eb80"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "66954ea3ca09d73477060877a61fc29ec5c22537"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "7aa883f378159d6f2b9e8f7f86157abe07809891"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "8 个历史 Blob 逐个验证 Git blob SHA，并对照当前 456 行 DOM 适配器。scan 入口和供应商识别能力保留；当前集中 inputEvidence/safeFileInput/safeDropTarget、显式控件选择及 Pinterest/KZ/3D66 专用入口，取代旧泛选择器；原 runtime 中的 Pinterest 表面/决策 helper 迁移至此模块。危险、歧义和跨站输入 fail-closed；真实站点/Windows 宿主未验。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/visual-entry.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "72c9611072adff3fffebc8573c91d2d7402abd33"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "66954ea3ca09d73477060877a61fc29ec5c22537"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "7aa883f378159d6f2b9e8f7f86157abe07809891"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "8 个历史 Blob 逐个验证 Git blob SHA，并对照当前 456 行 DOM 适配器。scan 入口和供应商识别能力保留；当前集中 inputEvidence/safeFileInput/safeDropTarget、显式控件选择及 Pinterest/KZ/3D66 专用入口，取代旧泛选择器；原 runtime 中的 Pinterest 表面/决策 helper 迁移至此模块。危险、歧义和跨站输入 fail-closed；真实站点/Windows 宿主未验。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/visual-entry.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "99516683d69a6f94bad666d9830fbc6586377669"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "66954ea3ca09d73477060877a61fc29ec5c22537"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "7aa883f378159d6f2b9e8f7f86157abe07809891"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "8 个历史 Blob 逐个验证 Git blob SHA，并对照当前 456 行 DOM 适配器。scan 入口和供应商识别能力保留；当前集中 inputEvidence/safeFileInput/safeDropTarget、显式控件选择及 Pinterest/KZ/3D66 专用入口，取代旧泛选择器；原 runtime 中的 Pinterest 表面/决策 helper 迁移至此模块。危险、歧义和跨站输入 fail-closed；真实站点/Windows 宿主未验。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/visual-entry.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "9d516789c5c1a4dd907154c769ef88f159fd0f86"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "66954ea3ca09d73477060877a61fc29ec5c22537"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "7aa883f378159d6f2b9e8f7f86157abe07809891"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "8 个历史 Blob 逐个验证 Git blob SHA，并对照当前 456 行 DOM 适配器。scan 入口和供应商识别能力保留；当前集中 inputEvidence/safeFileInput/safeDropTarget、显式控件选择及 Pinterest/KZ/3D66 专用入口，取代旧泛选择器；原 runtime 中的 Pinterest 表面/决策 helper 迁移至此模块。危险、歧义和跨站输入 fail-closed；真实站点/Windows 宿主未验。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/visual-entry.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "d2a210fffb4b354fe7b5492b96320f917d4c8e7b"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "66954ea3ca09d73477060877a61fc29ec5c22537"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "7aa883f378159d6f2b9e8f7f86157abe07809891"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "8 个历史 Blob 逐个验证 Git blob SHA，并对照当前 456 行 DOM 适配器。scan 入口和供应商识别能力保留；当前集中 inputEvidence/safeFileInput/safeDropTarget、显式控件选择及 Pinterest/KZ/3D66 专用入口，取代旧泛选择器；原 runtime 中的 Pinterest 表面/决策 helper 迁移至此模块。危险、歧义和跨站输入 fail-closed；真实站点/Windows 宿主未验。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adapters/visual-entry.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "deff7c39ed64dc909cf1d1c987522781ddfdd9ba"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "66954ea3ca09d73477060877a61fc29ec5c22537"
+      ],
+      "reviewed_commit": "61f2556ee88b01ecfcfc19556ac1e37ec549fa50",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "a2cee120d8cb3772c10f97a594e90b572101f227"
+        ],
+        "adapters/upload-runtime.js": [
+          "100644",
+          "blob",
+          "7aa883f378159d6f2b9e8f7f86157abe07809891"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "8 个历史 Blob 逐个验证 Git blob SHA，并对照当前 456 行 DOM 适配器。scan 入口和供应商识别能力保留；当前集中 inputEvidence/safeFileInput/safeDropTarget、显式控件选择及 Pinterest/KZ/3D66 专用入口，取代旧泛选择器；原 runtime 中的 Pinterest 表面/决策 helper 迁移至此模块。危险、歧义和跨站输入 fail-closed；真实站点/Windows 宿主未验。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
