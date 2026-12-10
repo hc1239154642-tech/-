@@ -1,3 +1,16 @@
+## 2026-12-10｜Run 48507965284 完整 CI 回执与上传/结果依赖审查
+
+- **PR/源码身份**：PR #102 仍 Draft / OPEN / 未合并；分支 `fix/v4-host-feedback-20261207`，本次 CI 测试的 PR HEAD `9766987dd9c52b91479e1901ee8d1d13f9277e5c`，实际 merge checkout `64c19ee126e6f86484d6c0887d464d63aa760b11`。
+- **源码门禁**：Step 5 精确源码及历史归档 pin PASS；分支/历史引用审计与 full-tip source evidence 保留 PASS。
+- **完整回归**：CJS 372/372、失败 0、缺失 0；new_failure_same_test=0、prior_failure_still_open=0、changed_test_failure=0、new_test_failure=0、missing_test=0。Python DOM 20/20；Yandex TR 合成回执验证 PASS；Step 15–29 的学习/正式执行 Chromium、四面板流程、录制图库身份、离线 popup/worker/gallery、网页提取事务、书签/历史持久化、历史事务、下载验证、精确 checkout TEST 构建及七界面截图身份检查均 PASS。Step 30 正式功能准入 FAIL，原因仍为 I01–I12 未达 STATUS_PASS。
+- **历史原始回放**：27 项仍为 RAW_PASS=1、RAW_NONZERO=26；本轮只重新执行原始回放并保存新日志，没有改写任何原始结果、历史 refs 或旧 Blob。
+- **源码比较 overlay（本次 CI 的依赖重锚定前快照）**：source_comparisons=55，matched=42、unmatched=13；REVIEWED_CURRENT=8、STALE=36、NEEDS_REVIEW=1,278，remaining_source_review=1,314；pending_path_queue=1,322。队列不删减。
+- **共享模块归并**：当前队列中 background.js 32 对、上传适配器合计 23 对、manifest.json 16 对、gallery.js 25 对、gallery-quality.js 12 对、visual-entry.js 8 对、engines.js 7 对、search-result-readiness.js 4 对、provider-readiness.js 3 对、read-recovery.js 2 对、result adapters 2 对。按调用链合并审查，不拆成单文件零散验收。
+- **依赖闭合审查发现**：现有 29 条比较记录需要重锚定：I06 的 provider-readiness、result-confirmation、keyword-result-route-guard、search-result-readiness、upload-result-session、upload-rules、result-rules 共 26 条；I05 recovery-guard 1 条；I03 当前 target 的 selected-image-preparer 2 条。原 legacy/target 身份保持不变；旧 selected-image-preparer target 仍保留为 stale，不将已被后续修复替代的证据强行刷新。当前目标及依赖 Blob 已对照 PR HEAD 与本次 CI merge checkout 核实，但尚未写入 gate JSON，因此仍按原 overlay 计数，不提前升级。
+- **调用链复核**：上传入口由 upload-rules → visual-entry / upload-runtime，background 保持任务、入口 host、locked entry 与文件交接约束；engines.js 当前增加 revision/upgradeExpected 的学习规则身份围栏，visual-entry 对不安全 input fail-closed。结果路由由 result-rules → search-result-readiness → upload-result-session → result-confirmation；恢复链由 read-recovery 与 background 的 bindSearchPage 精确 documentId 绑定、二次读取及 publish fence 共同约束。源码和离线回归证据不代表真实站点或 Windows 宿主验收。
+- **正式状态与交付边界**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 真实宿主验收保持 OPEN。CI 内部 TEST-only 构建仅用于精确 merge checkout 构建身份验证，未向用户交付；PR 不合并、不发布、不清理历史 refs。
+- **基线同步提示**：本文件为本轮最新动态报告；CURRENT-BASELINE 尚停留在 Run 485052 快照，后续与 gate JSON / pin 一并同步，不把旧基线误当作 Run 485079 的结果。
+
 ## 2026-12-10｜共享核心源审查首轮正式回执（Run 48501097884）
 
 - **CI 正式结果**：历史回放 Job SUCCESS；Step 5–29 PASS；CJS 372/372、零失败/零缺失；Yandex TR 15/15；Python DOM 20/20；Step 30 正式功能准入 FAIL。失败不属于 CJS 回归失败，I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS。
