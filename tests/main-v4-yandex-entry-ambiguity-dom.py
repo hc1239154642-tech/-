@@ -45,6 +45,26 @@ with sync_playwright() as p:
   ok=actual['status']==status and (name!='modern camera' or actual['modern'])
   print('PASS' if ok else 'FAIL','KZ',name,actual,flush=True)
   if not ok:failed.append(name)
+ # User-observed Yandex KZ DOM: the camera is a label bound to the native file input.
+ legacy_kz='''<div class="image-search search3__camera" title="Поиск по картинке">
+ <input type="file" id="image-search" class="image-search__picker" accept="image/*">
+ <label for="image-search" class="image-search__picker-label search3__action search3__icon-camera" aria-label="Поиск по картинке" data-testid="image-search.choose">camera</label>
+ <svg class="image-search__loader"></svg></div>'''
+ page.goto('https://yandex.kz/images/');page.set_content(legacy_kz);page.add_script_tag(content=source)
+ actual=page.evaluate('''()=>{const hit=JingSouVisualEntry.kzSurface(),opened=JingSouVisualEntry.open('yandex-kz');return {status:hit.status,id:hit.input?.id,opened:opened.opened,reason:opened.reason,selector:JingSouVisualEntry.referenceMetadata().siteEntry['yandex-kz']}}''')
+ ok=actual['status']=='input-ready' and actual['id']=='image-search' and actual['opened'] is False and actual['reason']=='KZ_RUNTIME_OWNS_ENTRY' and "label[for='image-search']" in actual['selector']
+ print('PASS' if ok else 'FAIL','KZ legacy camera label + exact input contract',actual,flush=True)
+ if not ok:failed.append('KZ legacy camera label + exact input')
+ # Manual camera click must open the browser's native file chooser, not a DOM dialog.
+ page.evaluate('window.changeCount=0;document.querySelector("#image-search").addEventListener("change",()=>window.changeCount++)')
+ with page.expect_file_chooser() as chooser_info:
+  page.locator("label[for='image-search']").click()
+ chooser_info.value.set_files({'name':'picked.png','mimeType':'image/png','buffer':b'fixture'})
+ page.wait_for_function("document.querySelector('#image-search').files.length===1 && window.changeCount===1")
+ native=page.evaluate("({files:document.querySelector('#image-search').files.length,changes:window.changeCount})")
+ ok=native=={'files':1,'changes':1}
+ print('PASS' if ok else 'FAIL','KZ native picker selection + change readback',native,flush=True)
+ if not ok:failed.append('KZ native picker selection')
  # Use the actual KZ upload runtime; the direct control must never click
  # the camera, file picker or clipboard button.
  page.goto('https://yandex.kz/images/');page.set_content(modern+panel+hidden)
