@@ -1,6 +1,5 @@
 ## 2026-12-11｜PR #102 CI 基线同步状态
 
-- PR 源码/测试同步检查点 `7c201e926146446943e0d66f9d84f56b1dbb0498` 已 fast-forward 至当前分支；后续本基线提交仅用于触发并记录最终 HEAD 的新回归。
 - PR #102 已同步到本批源码/测试/报告提交链，仍 Open / Draft / TEST-ONLY；未合并、未发布、未打包。
 - Run 712（`48705045397`）检查点是前一提交 `3e2b842118f1684ddd93984800d0f43741196aa9`，不是最终测试 harness 修正后的源码。Step 5 source pin 失败，job logs 返回 BlobNotFound；该 Run 不作为最终回归结果。
 - 当前最终源码/测试检查点 `ec695b594a05eb13d283bbdc4d48968a4583d892`、Guard 检查点 `fc836abc0930b22f6542efec4a711866fd5ff631` 已同步；最新 PR HEAD 的完整 CI 待新同步触发，不能记 PASS。
@@ -10,10 +9,10 @@
 ## 2026-12-11｜当前基线补记：引擎交互与 Yandex KZ 文件入口
 
 - PR #102 原基线 HEAD：002796a9095f27260d58be462b9a0aa888908274；本次隔离源码/测试检查点：ec695b594a05eb13d283bbdc4d48968a4583d892。
-- 生产源码 Blob：gallery.js 464f4af312a568a28bd05946ee5f4e1c1b9c0c97；gallery.html 28ba9447a4ff3e1596801998f098111a3c5c77b8；adapters/visual-entry.js 1d4b3603a5aa216910de2d05fba4b7f3e2c2e29b。
-- 长期回归 Blob：tests/main-v4-gallery-14-action-joint.cjs ab35774802cb14b6d2b6b2cf44f415294da90dc8；tests/main-v4-yandex-entry-ambiguity-dom.py 9249c2b6da643d6bdb9582b161b100200dc3400e；tools/main_integration_guard.py 5e0067bb25564cb769b2e78f425b0c9f31d241bc。
-- 额外手势回归 Blob：tests/main-v4-engine-gestures.cjs 1658a4b8c15b09a883c040d5d9953e637dd62c77。
-- 交互语义：单击筛选、双击打开、右击重新搜索、Ctrl+右击采集当前页、Shift+左击续采；Shift+右击禁用，Shift+Ctrl 不触发动作。
+- 生产源码 Blob：gallery.js 7399e4fdd117b1e5f34ce48e9984c56ecc222125；gallery.html 04779b70c560e08326ce3a55f3da5e5dd29aac23；adapters/visual-entry.js 1d4b3603a5aa216910de2d05fba4b7f3e2c2e29b。
+- 长期回归 Blob：tests/main-v4-gallery-14-action-joint.cjs 0da57afd2e54daa5a2f999f78eb022686cf1ba80；tests/main-v4-yandex-entry-ambiguity-dom.py 9249c2b6da643d6bdb9582b161b100200dc3400e；tools/main_integration_guard.py 5526b252357886fa7c0f35cc5c232f99930dc3bb。
+- 额外手势回归 Blob：tests/main-v4-engine-gestures.cjs c60e0f241443b924d1c86d72b3ec9588c35219d3。
+- 交互语义：单击筛选、双击打开、右击重新搜索、Ctrl+右击采集当前页、Shift+左击续采；Shift+右击保留浏览器原生菜单，Shift+Ctrl 不触发插件动作；只有普通右击和 Ctrl+右击阻止图标范围内的原生菜单。
 - Yandex KZ：以 input#image-search.image-search__picker 作为精确文件输入，并回读关联 label[for="image-search"]；相机 label 仅用于入口身份元数据，不是自动化点击目标；只有相机而无精确 input 时 fail-closed。人工相机点击保留 Windows 原生文件选择器，自动交接不点击相机。FILE_SET 不等于网站接受或结果确认。
 - **验证状态：源码已更新、长期测试已更新；本轮 CI 尚未执行，不能标 PASS。Windows Chrome / 真实 Yandex KZ 站点与上传结果验收 NOT_RUN。** PR 不合并、不发布、不打包；I01–I12、R2-15/R2-16 状态不变。
 
