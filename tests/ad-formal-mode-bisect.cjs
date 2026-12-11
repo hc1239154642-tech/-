@@ -18,7 +18,7 @@ function defects(e,b,c){const errors=[];if(b.kind(e)!==expected(e))errors.push('
 function isolate(list,b,c){let probes=0;const visit=rows=>{probes++;if(!rows.some(e=>defects(e,b,c).length))return [];if(rows.length===1)return rows.map(e=>({id:e.id,defects:defects(e,b,c)}));const mid=rows.length>>1;return [...visit(rows.slice(0,mid)),...visit(rows.slice(mid))]};const failures=visit(list);return {probes,failures};}
 A.equal(catalog.length,105);A.equal(new Set(catalog.map(x=>x.id)).size,105);
 const before=isolate(catalog,oldBridge,oldCaps),after=isolate(catalog,bridge,caps);
-A.deepEqual(before.failures.map(x=>x.id).sort(),[...manual,'yandex-kz-reverse-images'].sort());A.deepEqual(after.failures,[]);
+A.deepEqual(before.failures.map(x=>x.id).sort(),[...manual,'yandex-kz','yandex-kz-reverse-images'].sort());A.deepEqual(after.failures,[]);
 for(const e of catalog){
  const mode=expected(e);A.equal(bridge.kind(e),mode,e.id);A.equal(caps.preflight(e).ok,!manual.has(e.id)&&e.id!=='lianty',e.id);
  for(const type of ['keyword','url','file'])for(const consent of [true,false]){
