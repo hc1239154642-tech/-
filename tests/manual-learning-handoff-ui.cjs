@@ -66,8 +66,8 @@ function guideFixture(){
 }
 console.log('TOTAL 7 guided-state assertions PASS; recording, keyword handoff, image draft, manual-only boundary');
 
-A.match(html,/<details class="learner-quicknav-disclosure"><summary>查看完整五阶段导航<\/summary><nav class="learner-quicknav"/);
-A.match(css,/\.learner-quicknav-disclosure>summary/);
+A.match(html,/<nav class="learner-quicknav"/);
+A.match(css,/\.learner-quicknav\{position:static/);
 A.match(learner,/chrome\.storage\.onChanged\?\.addListener/);
 A.match(learner,/guideEngineRegistered\.keyword=registered/);
 A.match(learner,/guideEngineRegistered\.image=true/);
