@@ -552,9 +552,12 @@ function bindEngineTileGestures(button,engine){
    if(!event.shiftKey&&!event.ctrlKey&&(event.detail||2)===2&&button.isConnected)void openEnginePage(engine);
  });
  button.addEventListener("contextmenu",event=>{
-   // Context-menu suppression is scoped to this engine tile only.
-   event.preventDefault();clearTimeout(engineClickTimer);
-   if(event.shiftKey){return;}
+   clearTimeout(engineClickTimer);
+   // Shift+right remains the browser's native context menu; the extension
+   // does not bind that gesture to any action.
+   if(event.shiftKey)return;
+   // Suppress the native menu only for the two explicit extension actions.
+   event.preventDefault();
    if(event.ctrlKey){if(canCollect())void collectExistingEngineFromGallery(engine,false);return;}
    void retryEngine(engine);
  });
@@ -591,7 +594,7 @@ async function renderSourceConsole() {
   const rows=jingsouVisibleEngines(state.engineCatalog,state.hiddenEngineKeys).filter(engine=>(textTask?["keyword","design"].includes(engine.category):engine.category===state.engineCategory)&&(mode!=='task'||(currentIds.size?currentIds.has(engine.id):enabled.includes(engine.id))));
   const matches=(e,group='')=>!query||[e.name,e.id,jingsouEngineBrand(e),galleryRegionIdentity(e).region,group].some(v=>String(v||'').toLocaleLowerCase().includes(query));
   function makeTile(engine){
-    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = isCustomReverseEngine(engine) ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索` : engine.category==="reverse"||engine.category==="keyword" ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索 · Ctrl+右击采集当前页 · Shift+左击续采已打开的结果页` : `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索`; button.type = "button";
+    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = isCustomReverseEngine(engine) ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索` : engine.category==="reverse"||engine.category==="keyword" ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索 · Ctrl+右击采集当前页 · Shift+左击续采已打开的结果页 · Shift+右击保留浏览器菜单` : `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索`; button.type = "button";
     const icon = jingsouEngineIcon(engine);
     if (icon) { const image = document.createElement("img"); image.src = icon; image.alt = engine.name; button.append(image); }
     else { const fallback = document.createElement("span"); fallback.textContent = engine.name.slice(0, 1); button.append(fallback); }
