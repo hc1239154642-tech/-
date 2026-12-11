@@ -1,3 +1,13 @@
+## 2026-12-11｜当前基线补记：引擎交互与 Yandex KZ 文件入口
+
+- PR #102 原基线 HEAD：002796a9095f27260d58be462b9a0aa888908274；本次隔离源码/测试检查点：b4525b22924047d2dc70f0b42ad902c1f33fd91f。
+- 生产源码 Blob：gallery.js 464f4af312a568a28bd05946ee5f4e1c1b9c0c97；gallery.html 28ba9447a4ff3e1596801998f098111a3c5c77b8；adapters/visual-entry.js 6a1817f3223639f7ea83820cf593f6838496e45c。
+- 长期回归 Blob：tests/main-v4-gallery-14-action-joint.cjs 1076fdcc55e7fc68530f7c07136135af1e6c6a53；tests/main-v4-yandex-entry-ambiguity-dom.py c09c5ab6c28d9de48ab1c05475f8dfcb32811b7e；tools/main_integration_guard.py 6cde603a9b54a50c6101f06ab13c70823b126a99。
+- 交互语义：单击筛选、双击打开、右击重新搜索、Ctrl+右击采集当前页、Shift+左击续采；Shift+右击禁用，Shift+Ctrl 不触发动作。
+- Yandex KZ：以 label[for="image-search"] 识别相机入口，以 input#image-search.image-search__picker 作为精确文件输入；人工相机点击保留 Windows 原生文件选择器，自动交接不点击相机。FILE_SET 不等于网站接受或结果确认。
+- **验证状态：源码已更新、长期测试已更新；本轮 CI 尚未执行，不能标 PASS。Windows Chrome / 真实 Yandex KZ 站点与上传结果验收 NOT_RUN。** PR 不合并、不发布、不打包；I01–I12、R2-15/R2-16 状态不变。
+
+---
 ## 2026-12-10｜R2-15 Pinterest Chromium 故障根因与修复待验证
 
 - Run `48526351889`（PR HEAD `0c24252ea965dfd79809e10c3ab3711f62ed665b`）历史回放 Job PASS；Step 24 失败，故 Step 28 TEST 构建 SKIPPED、Step 31 准入 FAIL。日志唯一定位到 `tests/ad-chromium-page-extraction.py:171`：in.pinterest.com Lens fixture 预期 3 条 Pin 卡，实际 0 条；诊断显示 5 个 Pin 链接、9 个选择器节点、6 张图，说明不是路由/选择器缺失。
