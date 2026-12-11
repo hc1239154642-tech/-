@@ -12,7 +12,9 @@ async function exercise(g,A){
   const button={isConnected:true,addEventListener:(k,f)=>handlers[k]=f},engine={id:'e',category};
   const env={state,setTimeout:f=>{timers.set(++n,f);return n},clearTimeout:id=>timers.delete(id),filterEngine:()=>calls.push('filter'),openEnginePage:()=>calls.push('open'),retryEngine:()=>calls.push('retry'),isCustomReverseEngine:e=>e.category==='custom',collectExistingEngineFromGallery:(_e,all)=>calls.push(all?'continue':'collect-current')};
   new Function(...Object.keys(env),'let engineClickTimer=null;\n'+src+'\nreturn bindEngineTileGestures;')(...Object.values(env))(button,engine);
-  for(const [k,detail,shiftKey=false,ctrlKey=false] of events)handlers[k]({detail,shiftKey,ctrlKey,preventDefault(){}});
+  const observed=[];for(const [k,detail,shiftKey=false,ctrlKey=false] of events){const ev={detail,shiftKey,ctrlKey,prevented:false,preventDefault(){this.prevented=true;}};handlers[k](ev);observed.push({k,prevented:ev.prevented});}
+  if(name==='shift right'||name==='shift ctrl right')A.equal(observed[0].prevented,false);
+  if(name==='ctrl right'||name==='right')A.equal(observed[0].prevented,true);
   if(name==='double')A.equal(JSON.stringify(calls),JSON.stringify(['open']));
   if(change==='generation')state.taskCreatedAt++;
   if(change==='task')state.taskId='U';
