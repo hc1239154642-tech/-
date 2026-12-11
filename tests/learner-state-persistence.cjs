@@ -51,12 +51,12 @@ console.log('TOTAL 29 PASS; same-tab/site/document/session and candidate-segment
 
 (async()=>{
  const goodStorage={get:async key=>({customEngines:[keyword,image],[S.KEYWORD_CANDIDATE_KEY]:keywordCandidate})};
- const goodLoad=await S.loadRegistrations(goodStorage,'https://images.example',null,async()=>history);
+ const goodLoad=await S.loadRegistrations(goodStorage2,'https://images.example',null,async()=>history);
  A.deepEqual({...goodLoad.state},{keywordRegistered:false,imageRegistered:true,imageWorkflowBound:true});
  const brokenStorage=await S.loadRegistrations({get:async()=>{throw Error('storage denied');}},'https://images.example');
  A.deepEqual({...brokenStorage.state},{keywordRegistered:false,imageRegistered:false,imageWorkflowBound:false});
  A.match(brokenStorage.error,/storage denied/);
- const brokenHistory=await S.loadRegistrations(goodStorage,'https://images.example',null,async()=>{throw Error('journal unavailable');});
+ const brokenHistory=await S.loadRegistrations(goodStorage2,'https://images.example',null,async()=>{throw Error('journal unavailable');});
  A.deepEqual({...brokenHistory.state},{keywordRegistered:false,imageRegistered:true,imageWorkflowBound:false});
  const deleted=await S.loadRegistrations({get:async()=>({customEngines:[]})},'https://images.example');
  A.deepEqual({...deleted.state},{keywordRegistered:false,imageRegistered:false,imageWorkflowBound:false});
@@ -72,6 +72,7 @@ console.log('TOTAL 29 PASS; same-tab/site/document/session and candidate-segment
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
 (async()=>{
+ const goodStorage2={get:async()=>({customEngines:[keyword,image],[S.KEYWORD_CANDIDATE_KEY]:keywordCandidate})};
  const duplicateImage=await S.loadRegistrations({get:async()=>({customEngines:[image,{...image,id:'i2'}],[S.KEYWORD_CANDIDATE_KEY]:keywordCandidate})},'https://images.example',null,async()=>history);
  A.equal(duplicateImage.state.imageRegistered,true);
  A.equal(duplicateImage.state.imageWorkflowBound,true);
@@ -79,10 +80,10 @@ console.log('TOTAL 29 PASS; same-tab/site/document/session and candidate-segment
  A.deepEqual({...deletedImage.state},{keywordRegistered:false,imageRegistered:false,imageWorkflowBound:false});
  const malformedRows=await S.loadRegistrations({get:async()=>({customEngines:null,[S.KEYWORD_CANDIDATE_KEY]:keywordCandidate})},'https://images.example');
  A.deepEqual({...malformedRows.state},{keywordRegistered:false,imageRegistered:false,imageWorkflowBound:false});
- const wrongOriginHistory=await S.loadRegistrations(goodStorage,'https://images.example',null,async()=>({...history,rows:[{...history.rows[0],pack:{...history.rows[0].pack,site:'https://other.example'}}]}));
+ const wrongOriginHistory=await S.loadRegistrations(goodStorage2,'https://images.example',null,async()=>({...history,rows:[{...history.rows[0],pack:{...history.rows[0].pack,site:'https://other.example'}}]}));
  A.equal(wrongOriginHistory.state.imageRegistered,true);
  A.equal(wrongOriginHistory.state.imageWorkflowBound,false);
- const staleRevision=await S.loadRegistrations(goodStorage,'https://images.example',null,async()=>({...history,heads:{image:{rev:9,sha256:'c'.repeat(64)}}}));
+ const staleRevision=await S.loadRegistrations(goodStorage2,'https://images.example',null,async()=>({...history,heads:{image:{rev:9,sha256:'c'.repeat(64)}}}));
  A.equal(staleRevision.state.imageWorkflowBound,false);
  const crossDocument={...current,documentId:'doc-2'};
  A.equal(S.uploadDraftReceiptMatches(receipt,crossDocument),false);
@@ -100,7 +101,7 @@ console.log('TOTAL 29 PASS; same-tab/site/document/session and candidate-segment
  const rebound=await S.loadRegistrations({get:async()=>({customEngines:[keyword]})},'https://other.example');
  A.deepEqual({...rebound.state},{keywordRegistered:false,imageRegistered:false,imageWorkflowBound:false});
  A.notDeepEqual({...rebound.state},oldState,'cross-site rebind must replace, not merge, previous in-memory state');
- const deniedJournal=await S.loadRegistrations(goodStorage,'https://images.example',null,null);
+ const deniedJournal=await S.loadRegistrations(goodStorage2,'https://images.example',null,null);
  A.equal(deniedJournal.state.imageRegistered,true);
  A.equal(deniedJournal.state.imageWorkflowBound,false,'missing journal reader fails closed');
  const throwingGet=await S.loadRegistrations({get:async()=>{throw Object.assign(Error('quota denied'),{name:'QuotaExceededError'});}},'https://images.example');
