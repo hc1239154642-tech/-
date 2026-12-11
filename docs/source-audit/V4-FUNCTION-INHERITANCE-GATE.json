@@ -18522,7 +18522,7 @@
               {
                 "path": "tests/104-engine-matrix-integrity.cjs",
                 "blob": "c8a8e6740c2a01b5c8520b752f26ce0b5154c8bb",
-                "status": "CI_PENDING",
+                "status": "CI_PASS_RUN_48820208075",
                 "previous_evidence": [
                   {
                     "blob": "1346f58e46ba0f1317c6124664657cd4694ec7c7",
@@ -18538,7 +18538,10 @@
                     "artifact_id": 16357042108,
                     "report_sha256": "113ebcbba4f499a840fb6a118af36559f40959dee0ef020c0d8131ca02c"
                   }
-                ]
+                ],
+                "ci_run": 48820208075,
+                "ciArtifactId": 16542291248,
+                "latest_ci_report_sha256": "5769645f90207a7f3ec3255ace93435e98a1c1573d4400028994f5f3a4e99903"
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",

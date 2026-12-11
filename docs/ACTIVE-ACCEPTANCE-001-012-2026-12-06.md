@@ -1,3 +1,21 @@
+## 2026-12-11｜Yandex KZ 双入口恢复、Run 488202 与历史身份闭环
+
+- **代码与 CI 身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，被测 HEAD `1bf0be9f547d0c3eed8e1efd362055c4c4428fb2`，Tree `927ea7dc2bec4cbf4bac3d4a3efe560110672811`；Run 488202（`48820208075`）实际 merge checkout `2f3fc6c1ff4cc69ef75b152aa8839c38d4e066a5`，Tree 同为 `927ea7dc2bec4cbf4bac3d4a3efe560110672811`。PR base `c96974d8703c285e40ed97ff960b95d31dddfc03`，仍 Open / Draft / 未合并。
+- **Yandex KZ 历史来源已回读**：历史分支 `work/yandex-kz-engine-gesture-fix-20261211`（Commit `3aac65afdb23174999311e574b543d1618bad7e2`）和 `work/yandex-kz-final-sync-20261211`（Commit `781ef0839cc0b6328aad40ff77bacf08d5a2fb42`）均保留旧 KZ 反向搜图模板 `/images/search?rpt=imageview&img_url={imageUrl}`、`input.CbirCore-FileInput[type=file]` 与 `input#image-search.image-search__picker`。这是历史源码/控件来源证据；不把离线 `FILE_SET` 当作旧站点真实接受证明。历史 Run 487056（`48705616408`）KZ 离线 DOM 12 PASS，但旧 R03 测试曾错误要求 `svg.search3__svg_camera`，实际控件为关联 label；该测试差异已在当前版本按真实 label 规则修正。
+- **当前三条入口边界**：
+  - `yandex-kz`：首页相机，保留为用户手动点击入口；扩展不代点、不自动注入文件，必须由用户完成 Windows 原生文件选择器操作。
+  - `yandex-kz-reverse-images`：独立 Images 反向搜图入口，地址 `https://yandex.kz/images/`，恢复历史 CbirCore / `#image-search` 精确选择器及结果模板。
+  - `yandex-kz-images`：原关键词搜索入口保持不变。
+  两个反向入口是独立正式引擎 ID，均进入 105 项正式目录、145 项管理目录和逆搜排序；默认新配置可用，已有用户保存的启用偏好不被覆盖。用户可分别勾选/运行，避免单一路径失败。仅允许在明确的交接前失败后切换；`FILE_SET`、请求已发出或服务端状态不确定后不自动二次上传，防止重复提交。
+- **Run 488202 自动化结果**：历史回放 Job `150106675849` SUCCESS，27 条 RAW 记录仍为 `2 RAW_PASS / 25 RAW_NONZERO`，未改写任何原始记录；Replay artifact `16543125151`，ZIP SHA-256 `481327b9e2d60ce714d1259a48056eb6e04b80c2d148de2f0e102d187a524b17`。主 Job `150106676643`：CJS differential `376/376 PASS`、0 failed、0 missing；基线 192/227，148 retained pass、1 recovered、78 changed-test pass、149 new-test pass；CJS report SHA-256 `5769645f90207a7f3ec3255ace93435e98a1c1573d4400028994f5f3a4e99903`。Python DOM `20/20 PASS`，report SHA-256 `04d2e946e9166483f898dc2110c0a7548a9029d99d16d0003d5f88ef3938d552`。
+- **KZ 专项与其他离线回归**：B05 / Yandex KZ 专项 `12 PASS`，覆盖首页手动-only、重复相机 fail-closed、Images 精确 CbirCore/历史 label 选择器、label-only 拒绝、Playwright FileChooser（明确仅浏览器自动化）、精确文件 `FILE_SET`。Step 17 Resource Hub 95 PASS；Step 18 两个设置入口统一引擎管理 PASS；Step 19 学习器/标记工具栏 PASS；Step 20 八阶段流程 15/15；Step 21 四面板产品流 43/43；Step 22–27 离线 Chromium 交互/事务/历史/下载回读均通过。所有结果仍是离线 DOM、fixture 或模拟扩展 API；没有真实 Yandex 服务端接受证据，没有 Windows OS 原生窗口交接证据。动态创建 input 后脚本注入文件的模拟不计入验收证明。
+- **构建与视觉证据**：Step 28 从精确 merge checkout 构建 TEST archive PASS（未发布、未交付）；Step 29 七个离线页面截图身份核验 PASS（不是人工视觉验收）；Step 30 报告留存 PASS。主证据 artifact `16542291248`，11,567,936 bytes，ZIP SHA-256 `8b00e96d0cd94a343d5714bf8dece62a26461d7f2a618f9a08cfcc84fbe74ff3`；历史源码 artifact `16541835227`，ZIP SHA-256 `a4cc36d8fb52418110604a5b2d16368ad835639addac80d3dcd2415c1e9d4325`。
+- **失败闭环**：Run 488098 的旧矩阵断言仍按 104 项计数，已同步到 105 项；Run 488189（HEAD `d977b0fe869400a6faa898deb8a11c28fb31041f`）随后暴露 `main-v4-admission-evidence.cjs` 的当前测试 Blob 映射仍指向旧 Blob `1346f58e...`，实际已变为 `c8a8e674...`。本轮只更新 `latest_current_tree_replay.records` 的当前测试身份和精确证据状态，保留两条旧 CI PASS 作为 previous_evidence，未修改 consolidated semantic review 的历史依赖 Blob。Run 488202 已在精确新 Blob 上验证 CJS 376/376 PASS。
+- **分支与正式门禁**：Step 31 仍因 I01–I12 全部 `STATUS_NOT_PASS` 而 BLOCKED；状态保持 I01–I12 = 7 PARTIAL / 5 OPEN / 0 PASS，不得因本轮离线回归更改。source comparison 仍 131 对（本轮 Step 6 输出 51 matched / 80 unmatched，remaining 1327）；source corpus 152 tip snapshots、3176 unique text-source variants、2860 exported blobs、0 omitted、63,750,447 bytes。R2-15 / R2-16、UX-LEARN-01 与 Yandex KZ 双入口均保持 OPEN；Windows host acceptance、独立审查、remote sync NOT_RUN；未合并、未发布、未交付正式安装包。
+- **Skill / 反模式**：Software Development Audit Skill V1.11.8，main Commit `21e1a64a0ec3f3a922126301ba7b7c632313d3a6`，SKILL Blob `dade7151a4db47b6e48c2118a24af16ce9439c4a`；本轮复用 ANTI-START-01/02/04/05/21/23/24、ANTI-FAIL-19、ANTI-DELIVERY-09。失败后定位到精确 stale Blob 引用再修正，没有重复盲跑或改写原始回放。NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 2026-12-11｜Run 751 完整回归、学习台状态一致性复核与单一台账治理
 
 - **权威台账规则**：本文件 `docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md` 是唯一权威验收台账，包含当前基线、CI 轮次、I01–I12、历史回放、功能继承、学习台、真实宿主和发布门禁。根目录 `CURRENT-BASELINE.md` 仅保留指向本文件的兼容索引，不再复制状态、计数或结论。所有后续轮次只在本文件追加；每轮明确区分被测 PR HEAD、测试 merge checkout、文档提交 HEAD 和证据 Artifact 身份。
