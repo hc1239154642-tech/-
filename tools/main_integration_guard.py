@@ -3120,6 +3120,18 @@ AUTHORIZED = {
         'test': 'tests/wf-upload-document-receipt.cjs',
         'test_blob': ('100644', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf'),
     },
+    'tests/main-v4-legacy-bf199538.cjs': {
+        'before': None,
+        'after': ('100644', '48a566bb36782d337d32837300575ae0574c66e0'),
+        'test': 'tests/main-v4-legacy-bf199538.cjs',
+        'test_blob': ('100644', '48a566bb36782d337d32837300575ae0574c66e0'),
+    },
+    'tests/main-v4-runtime-cleanup-boundary.cjs': {
+        'before': None,
+        'after': ('100644', '121d6f1e0ece7fcf5678a55dfa0617e8b781151e'),
+        'test': 'tests/main-v4-runtime-cleanup-boundary.cjs',
+        'test_blob': ('100644', '121d6f1e0ece7fcf5678a55dfa0617e8b781151e'),
+    },
 }
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
         'archive/main-pre-v4-convergence-20261204': OLD,
