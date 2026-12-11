@@ -88,3 +88,7 @@
 
 .learner-quicknav{position:static;margin:0 0 8px;padding:4px 6px;gap:4px;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;background:transparent}
 .learner-quicknav a{min-height:28px;padding:5px 7px;font-size:11px;border-radius:5px;box-shadow:none}
+.learner-quicknav a{flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;min-height:24px;padding:3px 5px;border:0;background:transparent;box-shadow:none}
+.learner-quicknav a .learner-step-copy small{display:none}
+.learner-quicknav a .learner-step-index{width:20px;height:20px;flex:0 0 20px}
+.learner-quicknav a[aria-current]{background:#eef4fa;color:#234b72}

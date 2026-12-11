@@ -97,3 +97,5 @@ A.ok(learner.includes("uploadDraftApplied:!!$('uploadSelector')?.value.trim()&&!
  on('learnerGuideNext')();A.equal(e.get('uploadEngineName').focused,true);
 }
 console.log('PASS guided-state assertions; registered keyword/image engine progress and formal trial routing');
+
+A.ok(css.includes(".learner-quicknav a .learner-step-copy small{display:none}"));
