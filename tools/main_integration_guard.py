@@ -63,8 +63,8 @@ AUTHORIZED = {
         'before': ('100644', 'fa11bcfdbec331e39230e68647a62ee03fee13a0'),
         'after': ('100644', 'c8d132b6614788f18655a8807899674452588309'),
         'tests': [
-            {'path': 'tests/r15-s63-site-rule-continuation.cjs', 'blob': ('100644', 'dea17096e3b51079139c019afb13320e6852949a')},
-            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '91e8c4dc14cad1f81173e23a953feca9bc9365c3')},
+            {'path': 'tests/r15-s63-site-rule-continuation.cjs', 'blob': ('100644', 'c8d132b6614788f18655a8807899674452588309')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '8da0a96fa4cb9097086649c88f83812e3465ae7d')},
         ],
 
 
@@ -1096,7 +1096,7 @@ AUTHORIZED = {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
         'after': ('100644', 'a1f1c39836288f6662e7cf7589d35893d02ba1ae'),
         'tests': [
-            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '9d25cfc4e2ba24d00f0f8a7a1203bf46cef01504')},
+            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '1c7611203a811dbf264d2522cd0fa15b51e78043')},
             {'path': 'tests/main-v4-popup-clipboard-button.cjs', 'blob': ('100644', '4aca747c6c7af7fc96ea62bf0081bd57a255356f')},
             {'path': 'tests/main-v4-area-selection-pointer.cjs', 'blob': ('100644', '14641fc516efd1cf8facddb5b58858f7a675e7aa')},
         ],
@@ -1386,7 +1386,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
-            {'path': 'tests/main-v4-pinterest-continuation-performance.cjs', 'blob': ('100644', 'eec6b0e7e2ad38665cfb8941d676013a6ebc5054')},
+            {'path': 'tests/main-v4-pinterest-continuation-performance.cjs', 'blob': ('100644', '6b27368700fb25bb59a1f082274c0b63807fd6ac')},
             {'path': 'tests/wf-shopify-upload-result-fence.cjs', 'blob': ('100644', '90d39a8b3d6319c6aa24d920457612af14a73a1a')},
             {'path': 'tests/wf-upload-document-receipt.cjs', 'blob': ('100644', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf')},
             {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
