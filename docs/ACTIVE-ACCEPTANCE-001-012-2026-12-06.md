@@ -818,3 +818,17 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **Step 31 准入**：明确 `I01–I12:STATUS_NOT_PASS` 全部阻断；报告中的 `functional_acceptance=NOT_RUN`。此为缺少正式功能/宿主/独立审查证据的正确门禁结果，不是 Step 5–30 自动回归失败。
 - **历史比较与状态不变**：复用既有 `128` 条 source comparison，不重跑、不复制；`114 matched / 14 unmatched`；source review `38 REVIEWED_CURRENT / 79 STALE / 1206 NEEDS_REVIEW`；raw-27 语义分类 `18 SEMANTIC_VERIFIED_OFFLINE / 9 PARTIAL_EQUIVALENCE / 0 NOT_YET_ADJUDICATED`，剩余 `9` 项保持开放或 CI pending。I01–I12 状态不变：I01 PARTIAL、I02 PARTIAL、I03 PARTIAL、I04 OPEN、I05 PARTIAL、I06 OPEN、I07 OPEN、I08 PARTIAL、I09 PARTIAL、I10 OPEN、I11 PARTIAL、I12 OPEN。
 - **边界**：不得将 raw-27 的 `2/25` 解释为 I11 完成；不得将 synthetic Yandex validator、离线 Chromium、七界面截图身份核验替代真实站点/Windows/人工视觉/许可验收；不得合并 PR、发布正式插件或解除 Step 31 门禁。
+
+
+## 2026-12-11｜Run 752：集中产品化 TEST 包构建与测试交付
+
+- **Run 身份**：Run 752 / GitHub Run ID `48756147376`；PR #102 被测 HEAD `e7e52bafdf8a1e85db3496200a2a5661ac37aaed`；Run workflow head SHA（触发时文档提交）`b84916eacf3c672c6a657c848e5a99a8483a829f`；实际 merge checkout `e7e52bafdf8a1e85db3496200a2a5661ac37aaed`。分支 `fix/v4-host-feedback-20261207`。PR 仍 Open / Draft / 未合并。
+- **CI**：主 Job `149883986943` Step 1–30 全部成功；Step 31 正式准入失败，原因为 I01–I12 均未达到正式验收状态。历史回放 Job `149883987362` SUCCESS。Run 752 不是正式发布准入。
+- **CJS differential**：374/374 PASS，失败 0；基线 227 项 / 192 PASS。分类：157 retained pass、2 recovered same test、68 changed test pass、147 new test pass、0 new failure、0 changed test failure、0 prior failure still open、0 missing test。报告位于主证据 ZIP 的 `jingsou-original-regression.json`。
+- **离线交互证据**：Step 17 Resource Hub DOM 95 PASS；Step 18 两个设置页统一引擎管理入口通过；Step 19 学习器录制/标记工具栏 DOM 回归通过；Step 20 八阶段学习/试运行/正式执行 15/15 PASS；Step 21 四面板候选到资源流 43/43 PASS；Step 22 录制暂停与图库身份通过；Step 23–27 离线 Chromium popup/worker、网页提取与图库身份、书签/历史持久化、IndexedDB 下载和过期快照围栏通过。自动化均不能替代真实站点/Windows Chrome/人工视觉验收。
+- **产品包已提取交付测试**：从 Run 752 主证据 artifact `16507057055`（证据 ZIP SHA-256 `042c1bd95deb4512a16661f118f3d5a72938b1c8bbb05eb6addf88c003ba9f89`）提取内层 `JingSou-consolidated-local-test.zip`。文件名 `JingSou-V4.0.0.28-Run752-TEST-ONLY.zip`；源提交 `e7e52bafdf8a1e85db3496200a2a5661ac37aaed`；source tree `115d76a4839ad09a405d1d2b6876e12f3472bba9`；版本 `4.0.0.28`；202 runtime files；8,951,869 bytes；SHA-256 `928a80d1f22029e8fb8fd69b73a114bc05f2539463be0a9748adb84b4f3fa2d2`。内层 ZIP 202 entries，CRC 检查及完整读回 PASS。BUILD-IDENTITY 明确 `remote_sync=NOT_RUN`、`host_acceptance=NOT_RUN`、`independent_review=NOT_RUN`、`license_review=BLOCKED for public distribution`。仅 TEST-ONLY 私有测试候选，不是正式发布包。
+- **Run 752 证据身份**：主证据 artifact ID `16507057055`；历史回放 artifact ID `16507636158`，ZIP SHA-256 `def46cade93785b63bbf32c2e593c3c6fa4d22bfe144c791b4a5606eb7f01008`；历史回放 27 条 RAW 原始记录继续保持不变，回放 Job SUCCESS。历史 artifact 未用来改写 RAW 分类。
+- **源码/分支审查**：154 recorded refs / 161 current refs / 152 unique heads；source comparisons 131（82 matched / 49 unmatched）；remaining source review 1325；source corpus 3119 unique text-source variants、2803 exported blobs、0 omitted blobs、62,740,187 bytes。原 128 对及之前已核验结果继续复用，不重复运行。
+- **功能状态保持**：I01–I12 状态仍为 7 PARTIAL / 5 OPEN / 0 PASS；I04 OPEN、I09 PARTIAL；UX-LEARN-01 OPEN；R2-15/R2-16 OPEN。不得因 Run 752 的离线交互 PASS 提升正式验收状态。Windows 宿主验收仍单独记账 NOT_RUN。
+- **交付边界**：本轮向用户提供上述 TEST-ONLY ZIP 供安装测试；不得发布到公开渠道，不得称为正式版，不得把自动化回归成功表述为实机验收通过。安装前建议保留现有配置/数据备份，并在 Chrome 扩展管理页使用“加载已解压的扩展程序”测试解压目录；ZIP 本身不是可直接点击安装的商店包。
+
