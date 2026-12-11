@@ -3137,7 +3137,7 @@ AUTHORIZED = {
         'before': ('100644', 'a54de030de1b2d7121ff586fc10c134af0c05ec4'),
         'after': ('100644', '70c49dc9e3130a0467ea4b3a8fd54b207eb8f497'),
         'test': 'tests/104-engine-matrix-integrity.cjs',
-        'test_blob': ('100644', '1346f58e46ba0f1317c6124664657cd4694ec7c7'),
+        'test_blob': ('100644', 'c8a8e6740c2a01b5c8520b752f26ce0b5154c8bb'),
     },
 
     'docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv': {
