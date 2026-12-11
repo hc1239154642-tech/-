@@ -197,7 +197,10 @@ const DEFAULT_ENABLED = {
 };
 
 function buildEngineUrl(engine, value) {
-  if (engine.id === "yandex-kz" && engine.category === "reverse" && (engine.mode === "assist" || String(value).startsWith("data:image/"))) return "https://yandex.kz/?source=tabbar";
+  if (engine.id === "yandex-kz" && engine.category === "reverse") {
+    if (engine.mode === "assist") return "https://yandex.kz/?source=tabbar";
+    if (String(value).startsWith("data:image/")) return "https://yandex.kz/images/";
+  }
   if (["keyword","design"].includes(engine.category)&&(["contextsearch-get","opensearch-get","learned-form-get","imu-domain-r5","google-site-fallback"].includes(engine.discovery?.source)||/^custom-v4-imu-/.test(String(engine.id||"")))) {
     const guard=globalThis.JingSouKeywordRouteGuard;
     if (!guard?.buildGuardedGet) throw Error("GUARDED_GET_VALIDATOR_UNAVAILABLE");
