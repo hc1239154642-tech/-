@@ -72,7 +72,7 @@ A.match(learner,/chrome\.storage\.onChanged\?\.addListener/);
 A.match(learner,/guideEngineRegistered\.keyword=registered/);
 A.match(learner,/guideEngineRegistered\.image=true/);
 A.match(learner,/guideEngineRegistered\.imageWorkflowBound=bindWorkflow/);
-A.ok(learner.includes("uploadDraftApplied:!!$('uploadSelector')?.value.trim()&&!!$('uploadFlow')?.value.trim()"));
+A.match(learner,/uploadDraftApplied:isUploadDraftApplied\(\)/);A.match(learner,/uploadDraftReceipt=\{site:target\.origin,tabId:target\.id,documentId:doc/);A.match(learner,/refreshEngineRegistrationState\(\)/);A.match(learner,/JingSouLearnerState\.readRegistrations/);
 {
  const f=guideFixture(),e=f.elements,on=id=>f.listeners.get(id+':click');
  f.window.JingSouLearnerGuide.update({targetBound:true,recorded:true,mode:'keyword',keywordTemplateReady:true,engineRegistered:false});
@@ -99,3 +99,7 @@ A.ok(learner.includes("uploadDraftApplied:!!$('uploadSelector')?.value.trim()&&!
 console.log('PASS guided-state assertions; registered keyword/image engine progress and formal trial routing');
 
 A.ok(css.includes(".learner-quicknav a .learner-step-copy small{display:none}"));
+
+A.ok(html.includes('<script src="learner-state.js"></script>'));
+A.match(learner,/chrome\.storage\.onChanged\?\.addListener\(\(changes,area\)=>\{if\(area==='local'&&changes\.customEngines\)void refreshEngineRegistrationState\(\);\}\)/);
+A.match(learner,/uploadDraftReceiptMatches/);
