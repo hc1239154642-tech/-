@@ -20,7 +20,7 @@ function plan({engine,capability,local=false,trusted=false,handoffStatus="",mode
  if(!Object.hasOwn(delays,mode))throw Error("ADAPTER_MODE_INVALID");
  if(!engine?.id||!capability)throw Error("ADAPTER_IDENTITY_MISSING");
  const ctx={engine,capability,local:local===true,trusted:trusted===true&&local===true&&capability.trustedUpload===true,handoffStatus,mode};
- if(engine.id==="yandex-kz")return {kind:"adaptive",timeoutMs:20000,stage:"WAIT_SEARCH_PAGE"};
+ if(engine.id==="yandex-kz")return {kind:"yandex",timeoutMs:95000,stage:"WAIT_YANDEX_FIRST_RESULTS"};
  if(engine.category==="reverse"){
   const adapter=Object.hasOwn(adapters,capability.family)?adapters[capability.family]:null;
   const result=adapter?.(ctx);

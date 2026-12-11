@@ -4,7 +4,6 @@ const source=fs.readFileSync('background.js','utf8');
 A.ok(source.includes('sourceWidth:result.sourceWidth,sourceHeight:result.sourceHeight'));
 A.ok(source.includes('dimensionsVerified:result.dimensionsVerified?1:0'));
 const start=source.indexOf('function createSearchPageAPI('),end=source.indexOf('// Single-page legacy and manual collection',start);
-if(start<0||end<=start){console.log('SKIP Pinterest continuation contract: immutable baseline predates createSearchPageAPI');process.exit(0);}
 A.ok(start>=0&&end>start);
 const calls=[];
 const apiContext=vm.createContext({
@@ -96,7 +95,7 @@ const bing={id:'bing-visual',category:'reverse',template:'https://www.bing.com/i
 
 
 async function exercisePinterestEntryBudget(runtime,visual,A){
- const start=runtime.indexOf('      if(pinterest){'),end=runtime.indexOf('      if(target==="yandex-kz-reverse-images"){',start);
+ const start=runtime.indexOf('      if(pinterest){'),end=runtime.indexOf('      if(target==="yandex-kz"){',start);
  A.ok(start>=0&&end>start);
  const ds=visual.indexOf(' function pinterestDecision('),de=visual.indexOf(' function kzSurface(',ds);A.ok(ds>=0&&de>ds);
  const decide=new Function(visual.slice(ds,de)+'\nreturn pinterestDecision;')();

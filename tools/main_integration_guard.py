@@ -422,7 +422,7 @@ AUTHORIZED = {
     },
     'adapters/upload-runtime.js': {
         'before': ('100644', 'dfcc89460f2a0b1b1227bfebe54581561ad17acd'),
-        'after': ('100644', '5b09d62bb661672f35230655c6eb694c9d00de12'),
+        'after': ('100644', 'a0e270d04904d380111a7381c460c9863fc0dcf8'),
         'test': 'tests/main-v4-upload-file-identity.cjs',
         'test_blob': ('100644', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
 
@@ -1032,7 +1032,7 @@ AUTHORIZED = {
     },
     'adapters/provider-readiness.js': {
         'before': ('100644', '36997e5c612aa1a9c708e22e54fe570cfa10055d'),
-        'after': ('100644', 'e9b97d064f8bbaa17afe9729dd646265ca53c926'),
+        'after': ('100644', 'd198ead68b8250b0dcc17dc7fbe4322bacbc3d01'),
         'tests': [
             {'path': 'tests/main-v4-readiness-first-images-joint.cjs', 'blob': ('100644', 'f5106c521eec8fb6bf4af121dfb410f8c105bbbc')},
             {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
@@ -3095,18 +3095,6 @@ AUTHORIZED = {
         'after': ('100644', 'ee702f57188093440b49b57030186cc1355818da'),
         'tests': [{'path':'tests/engine-icon-coverage.cjs','blob':('100644','d9d14366fe19f8a4030d47f551718ec2dae130ec')},{'path':'tests/yandex-kz-dual-engine-contract.cjs','blob':('100644','f0487b5d4c2c5c38f3e099eb726dbc9e0fbb05c8')}],
 
-    },
-    'tests/main-v4-pinterest-continuation-performance.cjs': {
-        'before': None,
-        'after': ('100644', '163caea8022a9f28050d6395e3ca84e98a734531'),
-        'test': 'tests/main-v4-pinterest-continuation-performance.cjs',
-        'test_blob': ('100644', '163caea8022a9f28050d6395e3ca84e98a734531'),
-    },
-    'tests/main-v4-readiness-first-images-joint.cjs': {
-        'before': None,
-        'after': ('100644', '794a675dc4256ff2730e94b4dc1bdaea00799eb7'),
-        'test': 'tests/main-v4-readiness-first-images-joint.cjs',
-        'test_blob': ('100644', '794a675dc4256ff2730e94b4dc1bdaea00799eb7'),
     },
     'tests/104-engine-keyword-result-probe-contract.cjs': {
         'before': ('100644', '16aeda32bdefe13797cfa9dc450a703a7f62b918'),
