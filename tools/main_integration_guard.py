@@ -3098,9 +3098,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-pinterest-continuation-performance.cjs': {
         'before': None,
-        'after': ('100644', '2aa3c9ba584091956c8cf9ca8c89b9a2bd3b540c'),
+        'after': ('100644', '163caea8022a9f28050d6395e3ca84e98a734531'),
         'test': 'tests/main-v4-pinterest-continuation-performance.cjs',
-        'test_blob': ('100644', '2aa3c9ba584091956c8cf9ca8c89b9a2bd3b540c'),
+        'test_blob': ('100644', '163caea8022a9f28050d6395e3ca84e98a734531'),
     },
     'tests/main-v4-readiness-first-images-joint.cjs': {
         'before': None,
