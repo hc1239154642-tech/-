@@ -22385,6 +22385,24 @@
         "nonzero": 25
       },
       "latestReplay": {
+        "run": 48683658338,
+        "run_number": 709,
+        "pr_head": "85fd9797ec66e07ebfd50bb27adfba05e2983b22",
+        "merge_checkout": "28ec50c88fc1f0a82c90cb5b586d77b1b1372243",
+        "candidate_tree": "4c659905d919df1b1f8c2408541a78583979ea71",
+        "artifact_id": 16471739023,
+        "artifact_zip_sha256": "30972fb732e970240192925acbf27fbcdedbcdc302e122bafcf5cf83d9d0fb30",
+        "report_json_sha256": "cc70c56331c7b2eafa7c373fc70ebbc5e79bf79e46830ca4b04d352ef956fe3c",
+        "source_evidence_artifact_id": 16471514483,
+        "source_evidence_artifact_zip_sha256": "d42d2e8db02e9485cdf79186710f27171e4f3cc433fb37b976e6db702f10b128",
+        "source_ledger_sha256": "b1edad4598a44f2c68f5122c1e20ee12a0f5335b61660f0f86aade8571d74865",
+        "total": 27,
+        "raw_pass": 2,
+        "raw_nonzero": 25,
+        "report_sha256": "cc70c56331c7b2eafa7c373fc70ebbc5e79bf79e46830ca4b04d352ef956fe3c",
+        "note": "Per-case results and original logs retained in artifact 16471739023. report_json_sha256 is computed from report.json extracted from the downloaded artifact ZIP; artifact ZIP digest is separate. Exact source-ledger SHA-256 matches the gate JSON in the retained 150-tip source corpus."
+      },
+      "previousReplay": {
         "run": 48617141716,
         "pr_head": "b33d1266d9f63127ada9eec2f5c9cfa3bc395c4f",
         "merge_checkout": "f9cdddf376ce6c54892dfce0c526bcaaecbc0cc9",
@@ -22395,16 +22413,6 @@
         "raw_nonzero": 25,
         "report_sha256": null,
         "note": "Raw per-case results retained in the run artifact; report-file SHA-256 not emitted in the job log. Artifact ZIP digest is recorded separately and is not represented as report SHA-256."
-      },
-      "previousReplay": {
-        "run": 48613624202,
-        "pr_head": "36bb9dd9753a526e7a64903ce5ae24fddfcfe515",
-        "merge_checkout": "5732aaffcda8548e42c45e40548a326bfff3ad25",
-        "artifact_id": 16437073487,
-        "report_sha256": "38935fb1c4c8da46f76481bddbd77765073603aa3e963b89dc0591fa88944fd4",
-        "total": 27,
-        "raw_pass": 2,
-        "raw_nonzero": 25
       }
     },
     "functionLevelInventory": {
