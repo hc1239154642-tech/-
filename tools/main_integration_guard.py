@@ -662,11 +662,11 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', 'c6f16bffbf0208938e4a111cd42b03cbb859d371'),
+        'after': ('100644', '22b90976caa16dd10f6c547a2f50b5e778f07406'),
         'tests': [
             {'path': 'tests/main-v4-learner-navigation.cjs', 'blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874')},
             {'path': 'tests/manual-learning-handoff-ui.cjs', 'blob': ('100644', '47cd0c141e13d4ed7e111a527478592dcde126e8')},
-            {'path': 'tests/learner-state-persistence.cjs', 'blob': ('100644', '850c31ca2f9eb2c65a5bcdd646b35921244d4a36')},
+            {'path': 'tests/learner-state-persistence.cjs', 'blob': ('100644', 'fb03fb231a2e0b347b89a2c06639df7cb5857dba')},
             {'path': 'tests/g-action-chain-ui.cjs', 'blob': ('100644', 'd8d1988d36007a69cf1e5b1df8465b29d81344dd')},
         ],
     },
@@ -678,9 +678,9 @@ AUTHORIZED = {
     },
     'resource/learner-state.js': {
         'before': None,
-        'after': ('100644', 'fc25925cc48393d410a138c0ee30e76465ad1c69'),
+        'after': ('100644', '9ed86500a1d966389e36d1807f62618bbc173bb7'),
         'test': 'tests/learner-state-persistence.cjs',
-        'test_blob': ('100644', '850c31ca2f9eb2c65a5bcdd646b35921244d4a36'),
+        'test_blob': ('100644', 'fb03fb231a2e0b347b89a2c06639df7cb5857dba'),
     },
     'tests/manual-learning-handoff-ui.cjs': {
         'before': ('100644', 'fcaa50486e000df953646cda71c74c67d0728209'),
@@ -690,9 +690,9 @@ AUTHORIZED = {
     },
     'tests/learner-state-persistence.cjs': {
         'before': None,
-        'after': ('100644', '850c31ca2f9eb2c65a5bcdd646b35921244d4a36'),
+        'after': ('100644', 'fb03fb231a2e0b347b89a2c06639df7cb5857dba'),
         'test': 'tests/learner-state-persistence.cjs',
-        'test_blob': ('100644', '850c31ca2f9eb2c65a5bcdd646b35921244d4a36'),
+        'test_blob': ('100644', 'fb03fb231a2e0b347b89a2c06639df7cb5857dba'),
     },
     'resource/learner-attachments.js': {
         'before': None,
@@ -1325,7 +1325,7 @@ PINNED_FILES = (
     ('tests/main-v4-export-filename-contract.cjs', '06dd9e945b24d3ac59293955f520e82140919020'),
     ('tests/main-v4-search-never-auto-download.cjs', 'e275b51a22f6ef8f390212acc6eea06319d30334'),
     ('tests/manual-learning-handoff-ui.cjs', '47cd0c141e13d4ed7e111a527478592dcde126e8'),
-    ('tests/learner-state-persistence.cjs', '850c31ca2f9eb2c65a5bcdd646b35921244d4a36'),
+    ('tests/learner-state-persistence.cjs', 'fb03fb231a2e0b347b89a2c06639df7cb5857dba'),
 )
 
 def verify_pinned_files(candidate, pins):

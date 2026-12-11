@@ -94,22 +94,11 @@ function isUploadDraftApplied(){
 async function refreshEngineRegistrationState(){
  const bound=target,ticket=++registrationRefreshGeneration;
  if(!bound){guideEngineRegistered={keyword:false,image:false,imageWorkflowBound:false};controls();return null;}
- try{
-  const rows=(await chrome.storage.local.get('customEngines')).customEngines;
-  const state=JingSouLearnerState.readRegistrations(rows,bound.origin,learnedKeywordTemplate?.origin===bound.origin?learnedKeywordTemplate.template:null);
-  if(state.imageWorkflowBound){
-   try{
-    const history=await ResourceAdaptive.workflowHistory(chrome.storage.local,bound.origin);
-    state.imageWorkflowBound=rows.some(row=>row?.category==='reverse'&&row?.mode==='assist'&&JingSouLearnerState.originOf(row.home)===bound.origin&&JingSouLearnerState.imageWorkflowSourceMatches(history,row));
-   }catch{state.imageWorkflowBound=false;}
-  }
-  if(target!==bound||ticket!==registrationRefreshGeneration)return null;
-  guideEngineRegistered={keyword:state.keywordRegistered,image:state.imageRegistered,imageWorkflowBound:state.imageWorkflowBound};
-  controls();return state;
- }catch(error){
-  if(target===bound&&ticket===registrationRefreshGeneration){guideEngineRegistered={keyword:false,image:false,imageWorkflowBound:false};controls();}
-  return null;
- }
+ const loaded=await JingSouLearnerState.loadRegistrations(chrome.storage.local,bound.origin,learnedKeywordTemplate?.origin===bound.origin?learnedKeywordTemplate.template:null,site=>ResourceAdaptive.workflowHistory(chrome.storage.local,site));
+ if(target!==bound||ticket!==registrationRefreshGeneration)return null;
+ const state=loaded.state;
+ guideEngineRegistered={keyword:state.keywordRegistered,image:state.imageRegistered,imageWorkflowBound:state.imageWorkflowBound};
+ controls();return loaded;
 }
 const refreshKeywordEngineRegistration=refreshEngineRegistrationState;
 chrome.storage.onChanged?.addListener((changes,area)=>{if(area==='local'&&changes.customEngines)void refreshEngineRegistrationState();});

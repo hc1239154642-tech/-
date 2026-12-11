@@ -18,6 +18,19 @@
   });
   return {keywordRegistered,imageRegistered,imageWorkflowBound};
  }
+ async function loadRegistrations(storage,site,keywordTemplate=null,readHistory=null){
+  try{
+   const rows=(await storage.get('customEngines')).customEngines,state=readRegistrations(rows,site,keywordTemplate);
+   if(state.imageWorkflowBound){
+    try{
+     if(typeof readHistory!=='function')throw Error('行为链修订读取器不可用');
+     const history=await readHistory(site);
+     state.imageWorkflowBound=rows.some(row=>row?.category==='reverse'&&row?.mode==='assist'&&originOf(row.home)===site&&imageWorkflowSourceMatches(history,row));
+    }catch{state.imageWorkflowBound=false;}
+   }
+   return {state,error:null};
+  }catch(error){return {state:{keywordRegistered:false,imageRegistered:false,imageWorkflowBound:false},error:String(error?.message||error)};}
+ }
  function actionChainSourceMatches(source,trace,current){
   if(!source||!trace||!current||typeof source.site!=='string'||!source.site||source.site!==current.site||
    source.tabId!==current.tabId||trace.site!==current.site||trace.tabId!==current.tabId||
@@ -45,5 +58,5 @@
    receipt.selector===current.selector&&receipt.flowText===current.flowText&&receipt.candidateSnapshot===current.candidateSnapshot&&
    receipt.trace===current.trace&&typeof current.selector==='string'&&!!current.selector&&typeof current.flowText==='string'&&!!current.flowText;
  }
- global.JingSouLearnerState={originOf,readRegistrations,imageWorkflowSourceMatches,actionChainSourceMatches,uploadDraftReceiptMatches};
+ global.JingSouLearnerState={originOf,readRegistrations,loadRegistrations,imageWorkflowSourceMatches,actionChainSourceMatches,uploadDraftReceiptMatches};
 })(globalThis);

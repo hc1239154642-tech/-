@@ -36,3 +36,20 @@ A.equal(S.actionChainSourceMatches(sourceIdentity,{...chainTrace,sessionId:'othe
 A.equal(S.actionChainSourceMatches(sourceIdentity,{...chainTrace,segments:[...chainTrace.segments,{documentId:'document-2',complete:true,end:'stopped'}]},{site:'https://images.example',tabId:7}),true);
 A.equal(S.actionChainSourceMatches({...sourceIdentity,documentId:null},chainTrace,{site:'https://images.example',tabId:7}),false);
 console.log('TOTAL 29 PASS; same-tab/site/document/session and candidate-segment identity fences');
+
+(async()=>{
+ const goodStorage={get:async key=>({customEngines:[keyword,image]})};
+ const goodLoad=await S.loadRegistrations(goodStorage,'https://images.example',null,async()=>history);
+ A.deepEqual({...goodLoad.state},{keywordRegistered:false,imageRegistered:true,imageWorkflowBound:true});
+ const brokenStorage=await S.loadRegistrations({get:async()=>{throw Error('storage denied');}},'https://images.example');
+ A.deepEqual({...brokenStorage.state},{keywordRegistered:false,imageRegistered:false,imageWorkflowBound:false});
+ A.match(brokenStorage.error,/storage denied/);
+ const brokenHistory=await S.loadRegistrations(goodStorage,'https://images.example',null,async()=>{throw Error('journal unavailable');});
+ A.deepEqual({...brokenHistory.state},{keywordRegistered:false,imageRegistered:true,imageWorkflowBound:false});
+ const deleted=await S.loadRegistrations({get:async()=>({customEngines:[]})},'https://images.example');
+ A.deepEqual({...deleted.state},{keywordRegistered:false,imageRegistered:false,imageWorkflowBound:false});
+ const keywordReload=await S.loadRegistrations(goodStorage,'https://search.example');
+ A.equal(keywordReload.state.keywordRegistered,true);
+ A.equal(keywordReload.state.imageRegistered,false);
+ console.log('TOTAL 35 PASS; storage exception, journal exception isolation, deletion and reload readback');
+})().catch(error=>{console.error(error);process.exitCode=1;});
