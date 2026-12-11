@@ -1,8 +1,8 @@
 'use strict';
 const A=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const source=fs.readFileSync('resource/learner-state.js','utf8'),context={URL,globalThis:{}};
+const source=fs.readFileSync('resource/learner-state.js','utf8'),context={URL};
 vm.runInNewContext(source,context);
-const S=context.globalThis.JingSouLearnerState;
+const S=context.JingSouLearnerState;
 const keyword={id:'k1',category:'web',mode:'keyword',template:'https://search.example/find?q={searchTerms}'};
 const image={id:'i1',category:'reverse',mode:'assist',home:'https://images.example/upload',uploadRuleStatus:'active',uploadRule:{ruleId:'r1',revision:2,sha256:'a'.repeat(64)},uploadRuleReceipt:{ruleId:'r1',revision:2,sha256:'a'.repeat(64)},workflowSource:{rev:8,sha256:'b'.repeat(64)},uploadFlow:{resultRule:{card:'.card'}}};
 A.deepEqual({...S.readRegistrations([keyword,image],'https://search.example')},{keywordRegistered:true,imageRegistered:false,imageWorkflowBound:false});

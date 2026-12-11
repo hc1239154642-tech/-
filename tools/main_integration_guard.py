@@ -666,7 +666,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/main-v4-learner-navigation.cjs', 'blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874')},
             {'path': 'tests/manual-learning-handoff-ui.cjs', 'blob': ('100644', '47cd0c141e13d4ed7e111a527478592dcde126e8')},
-            {'path': 'tests/learner-state-persistence.cjs', 'blob': ('100644', '6ba65b7e2804fcfaf16e02d9fa5a0ab1460b18fe')},
+            {'path': 'tests/learner-state-persistence.cjs', 'blob': ('100644', '3465d429c42f9f53de0a4aa1741351230b48271a')},
         ],
     },
     'resource/learner-guide.js': {
@@ -679,7 +679,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '18715246b3bcf0aa5da42a44644e966d6ddc0c9d'),
         'test': 'tests/learner-state-persistence.cjs',
-        'test_blob': ('100644', '6ba65b7e2804fcfaf16e02d9fa5a0ab1460b18fe'),
+        'test_blob': ('100644', '3465d429c42f9f53de0a4aa1741351230b48271a'),
     },
     'tests/manual-learning-handoff-ui.cjs': {
         'before': ('100644', 'fcaa50486e000df953646cda71c74c67d0728209'),
@@ -689,9 +689,9 @@ AUTHORIZED = {
     },
     'tests/learner-state-persistence.cjs': {
         'before': None,
-        'after': ('100644', '6ba65b7e2804fcfaf16e02d9fa5a0ab1460b18fe'),
+        'after': ('100644', '3465d429c42f9f53de0a4aa1741351230b48271a'),
         'test': 'tests/learner-state-persistence.cjs',
-        'test_blob': ('100644', '6ba65b7e2804fcfaf16e02d9fa5a0ab1460b18fe'),
+        'test_blob': ('100644', '3465d429c42f9f53de0a4aa1741351230b48271a'),
     },
     'resource/learner-attachments.js': {
         'before': None,
@@ -1324,7 +1324,7 @@ PINNED_FILES = (
     ('tests/main-v4-export-filename-contract.cjs', '06dd9e945b24d3ac59293955f520e82140919020'),
     ('tests/main-v4-search-never-auto-download.cjs', 'e275b51a22f6ef8f390212acc6eea06319d30334'),
     ('tests/manual-learning-handoff-ui.cjs', '47cd0c141e13d4ed7e111a527478592dcde126e8'),
-    ('tests/learner-state-persistence.cjs', '6ba65b7e2804fcfaf16e02d9fa5a0ab1460b18fe'),
+    ('tests/learner-state-persistence.cjs', '3465d429c42f9f53de0a4aa1741351230b48271a'),
 )
 
 def verify_pinned_files(candidate, pins):
