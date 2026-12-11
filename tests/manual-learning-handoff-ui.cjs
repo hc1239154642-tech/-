@@ -30,9 +30,10 @@ const vm=require('node:vm');
 A.match(learner,/recorded:!!actionChainResult\?\.trace&&!actionChain&&!actionTraceToken/);
 function guideFixture(){
  const listeners=new Map(),elements=new Map();
- const make=(id,extra={})=>({id,disabled:false,open:false,textContent:'',dataset:{},attrs:{},value:'keyword',...extra,
+ const detailIds=new Set(['learnerRecordingPanel','learnerRuleHistoryPanel','learnerAdvancedTools','learnedUploadProductization','learnerMarkerPanel']);
+ const make=(id,extra={})=>({id,tagName:detailIds.has(id)?'DETAILS':'DIV',disabled:false,open:false,textContent:'',dataset:{},attrs:{},value:'keyword',...extra,
   setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,fn){listeners.set(id+':'+k,fn);},
-  focus(){this.focused=true;},scrollIntoView(){this.scrolled=true;},dispatchEvent(){},closest(){return null;}});
+  focus(){this.focused=true;},scrollIntoView(){this.scrolled=true;},dispatchEvent(){},closest(selector){return selector==='details'&&this.tagName==='DETAILS'?this:null;}});
  const ids=['sample','handoff','uploadFile','uploadEngineName','workflowMode','learnerGuideStatus','learnerGuideNext','learnerGuideMark','learnerGuideTools','learnerTargetPanel','learnerRecordingPanel','learnerRuleHistoryPanel','learnerAdvancedTools','learnedUploadProductization','tabChoice','startActionChain','stopActionChain','learnSearchKeyword','card','handoffLearnedKeyword','useActionChainDraft','uploadSelector','registerUpload','markFeature'];
  for(const id of ids)elements.set(id,make(id));
  const modes=['keyword','image'].map(mode=>make('mode-'+mode,{dataset:{learningMode:mode}}));
