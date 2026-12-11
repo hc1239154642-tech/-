@@ -1,3 +1,14 @@
+## 2026-12-11｜Run 729 与全分支源码证据最新状态
+
+- PR #102 当前 HEAD：`fdbcb4f445f9b4ffb336a20cc446a6abc0c91d98`，分支 `fix/v4-host-feedback-20261207`，Open / Draft / TEST-ONLY / 未合并。Run 729（`48719289091`）绑定此 HEAD；其准确 merge checkout candidate 为 `1c2d8344fb675ae56232ad9f4ad6b9195f57d995`。
+- Run 729 已完成：历史回放 Job SUCCESS；主 Job Step 5、10、11、13、16、21–30 全 PASS；Step 31 最终准入 FAIL。即 Guard、全量 CJS、零失败门禁、B05、四面板/候选资源流、原生离线 Chromium 提取/图库身份、精确 merge checkout TEST archive 构建和七项离线视觉证据身份检查均通过。Step 28 是构建验证，不是安装包交付。
+- Step 31 原始输出：I01–I12 全部 `STATUS_NOT_PASS`；154 recorded refs / 161 current refs；152 unique heads；source comparison 128 对（79 matched / 49 unmatched），remaining source review 1328；历史记录头 142/142 保留。source corpus：152 tip snapshots、3113 unique text-source variants、2797 exported blobs、0 omitted blobs、61,440,691 bytes。remote_sync、host_acceptance、independent_review 均 NOT_RUN；license_review BLOCKED for public distribution；cleanup/release BLOCKED。
+- 已从 Run 728 历史源码工件取回并完成两层 ZIP CRC 完整性检查：外层 SHA-256 `b2f433f4cdb140b83bb4abbf2c7740ae91ed78d93af539d0937a43204c88b001`；内层源码语料 SHA-256 `9dc624a9dad88ffe935a734fdbaa86ec4335f297e4c3211bfc76a2cba646fc5d`。对高影响模块做了路径/Blob 变体盘点（如 background.js 66、gallery.js 55、manifest.json 45、resource/collector.js 20、resource/hub.js 19、resource/learner.js 19、adapters/upload-runtime.js 17、adapters/visual-entry.js 13、search-continuation.js 11）。这只是审计排序与源材料完整性检查，不是语义核销；已有128对 comparison 继续复用，不重跑、不重复记数，尚未新增任何正式 source comparison。
+- I01–I12 仍为 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 不变。日本共享 Google host alias 只有代码级回归通过；通用 Lens 的 `RESULT_CONTEXT_CHANGED` 只增加脱敏阶段诊断，尚未有新真实 BugChain。六地区 Windows Chrome 实际上传、Document 续接、图库持久化完整读回仍 NOT_RUN。
+- 本次仅更新既有活动验收报告与 CURRENT-BASELINE；未改运行时代码、I01–I12、raw-27 历史回放或 host receipt；不合并、不发布、不交付安装包。
+
+---
+
 ## 2026-12-11｜Run 728 最新状态（当前唯一检查点）
 
 - PR #102：Open / Draft / TEST-ONLY / 未合并；当前分支 `fix/v4-host-feedback-20261207`，HEAD `6a6d778662d3e9bb98db9a8dac09c44f3b051235`。本节为当前有效状态；下方更早的 Run/HEAD 记录仅作历史追溯，不能覆盖本节。
