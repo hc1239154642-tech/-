@@ -10,7 +10,7 @@ function baseline(path,override){
 const oldBridge=baseline('visual-v4/formal-bridge.js','AD_OLD_BRIDGE');
 const oldCaps=baseline('search-engine-capabilities.js','AD_OLD_CAPS');
 const bridge=require('../visual-v4/formal-bridge'),caps=require('../search-engine-capabilities');
-const manual=new Set(['yandex-ge','yandex-ge-images','yandex-kz']),catalog=global.ENGINE_CATALOG;
+const manual=new Set(['yandex-ge','yandex-ge-images','yandex-kz','yandex-kz-reverse-images']),catalog=global.ENGINE_CATALOG;
 const values={keyword:'景观 A&B',url:'https://example.org/a.png?sig=a%2B',file:'data:image/png;base64,iVBORw0KGgo='};
 const expected=e=>manual.has(e.id)||e.id==='lianty'?null:e.category==='reverse'?(e.mode==='assist'||e.id==='yandex-kz-reverse-images'?'file':e.mode==='url'?'url':null):e.mode==='keyword'?'keyword':null;
 let cases=0;

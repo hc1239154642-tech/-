@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory() as tmp:
     def run():
         sys.argv=['host_acceptance_ledger.py','--ledger',str(ledger),'--receipts',str(receipts),'--output',str(out),'--expected-commit',expected['commitSha'],'--expected-extension-version',expected['extensionVersion'],'--expected-archive-sha256',expected['archiveSha256']]
         rc=mod.main();return rc,json.loads(out.read_text(encoding='utf-8'))
-    rc,result=run();check(rc==0 and result['structural_pass'] and not result['accepted'] and result['counts']=={'PASS':126,'FAIL':0,'BLOCKED':0},'126 synthetic structures pass but cannot approve host')
+    rc,result=run();check(rc==0 and result['structural_pass'] and not result['accepted'] and result['counts']=={'PASS':127,'FAIL':0,'BLOCKED':0},'127 synthetic structures pass but cannot approve host')
     ident=engines[0]['id'];path,good=write('engine',ident)
     def put(row): path.write_text(json.dumps(row),encoding='utf-8')
     def bad(row,label):
