@@ -887,7 +887,7 @@ AUTHORIZED = {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
         'after': ('100644', '1d4b3603a5aa216910de2d05fba4b7f3e2c2e29b'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', '48e8270101dc0d0301370e046baf2711861aed85'),
+        'test_blob': ('100644', '9249c2b6da643d6bdb9582b161b100200dc3400e'),
     },
     'visual-v4/manual-handoff.js': {
         'before': ('100644', 'cb986d911161a347663ade8e8b4677f0171382af'),
