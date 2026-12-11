@@ -2,7 +2,7 @@
  'use strict';
  function originOf(value){
   if(typeof value!=='string'||!value.trim())return null;
-  const expanded=value.replace(/%s/g,'jingsou-query').replace(/\\{[^}]+\\}/g,'jingsou-query');
+  const expanded=value.replace(/%s/g,'jingsou-query').replace(/\{[^}]+\}/g,'jingsou-query');
   try{const url=new URL(expanded);return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password?url.origin:null;}catch{return null;}
  }
  function readRegistrations(rows,site,keywordTemplate=null){
