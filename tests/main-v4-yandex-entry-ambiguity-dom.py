@@ -37,7 +37,7 @@ with sync_playwright() as p:
  modern='<button aria-label="Поиск по картинке" aria-haspopup="dialog" class="HeaderDesktopActions-CbirButton HeaderDesktopActions-Button HeaderDesktopActions-Item" type="button">camera</button>'
  legacy='<button type="button"><svg class="search3__svg_camera" width="32" height="32"></svg></button>'
  panel='<div class="CbirPanel-FileControls"><button class="CbirPanel-FileControlsButton Button_view_action">Выбрать файл</button><button class="ImagePasteButton CbirPanel-FileControlsButton">Вставить из буфера</button></div>'
- cases_kz=[('modern camera is not automation-clicked',modern,'not-found'),('legacy camera is not automation-clicked',legacy,'not-found'),('dual camera without file input',modern+legacy,'not-found'),('existing panel',modern+panel,'panel-open'),('panel with file',modern+panel+hidden,'input-ready'),('duplicate inputs',modern+hidden+hidden,'ambiguous'),('paste only',panel,'panel-open')]
+ cases_kz=[('modern camera recognized; runtime owns click',modern,'button-ready'),('legacy camera recognized; runtime owns click',legacy,'button-ready'),('dual camera without file input',modern+legacy,'ambiguous'),('existing panel takes precedence over camera',modern+panel,'panel-open'),('panel with file',modern+panel+hidden,'input-ready'),('duplicate inputs',modern+hidden+hidden,'ambiguous'),('paste only',panel,'panel-open')]
  page.route('https://yandex.kz/images/',lambda route:route.fulfill(status=200,content_type='text/html',body='<html><body></body></html>'))
  for name,html,status in cases_kz:
   page.goto('https://yandex.kz/images/');page.set_content(html);page.add_script_tag(content=source)
@@ -55,21 +55,23 @@ with sync_playwright() as p:
  ok=actual['status']=='input-ready' and actual['id']=='image-search' and actual['trigger']=='image-search.choose' and actual['opened'] is False and actual['reason']=='KZ_RUNTIME_OWNS_ENTRY' and "label[for='image-search']" in actual['selector']
  print('PASS' if ok else 'FAIL','KZ legacy camera label + exact input contract',actual,flush=True)
  if not ok:failed.append('KZ legacy camera label + exact input')
- # Current Yandex homepage camera and dynamic input handoff.
+ # Offline homepage fixture; all Yandex navigation is intercepted and no live DOM is claimed.
+ page.route('https://yandex.kz/**',lambda route:route.fulfill(status=200,content_type='text/html',body='<html><body></body></html>'))
  modern_home='<button aria-label="Поиск по картинке" class="HeaderDesktopActions-CbirButton"><svg class="search3__svg_camera"></svg></button>'
  page.goto('https://yandex.kz/?source=tabbar');page.set_content(modern_home);page.add_script_tag(content=source)
  modern_scan=page.evaluate('''()=>{const h=JingSouVisualEntry.kzSurface();return {status:h.status,entry:h.entry,tag:h.button?.tagName}}''')
  ok=modern_scan=={'status':'button-ready','entry':'camera','tag':'BUTTON'}
  print('PASS' if ok else 'FAIL','KZ modern homepage camera detection',modern_scan,flush=True)
  if not ok:failed.append('KZ modern homepage camera detection')
+ # Synthetic DOM-only dynamic-input path; no Windows OS dialog or user file selection occurs.
  page.goto('https://yandex.kz/?source=tabbar');page.set_content(modern_home)
  page.evaluate('''()=>{document.querySelector('button').addEventListener('click',()=>document.body.insertAdjacentHTML('beforeend','<input id="image-search" class="image-search__picker" type="file" accept="image/*">'))}''')
  for f in ('adapters/upload-rules.js','adapters/visual-entry.js','adapters/upload-confirmation.js','adapters/upload-runtime.js'):page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))
  page.evaluate('()=>{window.clicks=0;window.changes=0;document.addEventListener("click",()=>clicks++);document.addEventListener("change",()=>changes++)}')
  actual=page.evaluate('''async data=>{const ok=await JingSouUploadRuntime.start({engineId:'yandex-kz',origin:location.origin,entryUrl:location.href,dataUrl:data});const e=JingSouUploadRuntime.lastEvidence;return {ok,phase:e.phase,clicks,changes,files:document.querySelector('#image-search')?.files.length||0}}''',data)
  ok=actual=={'ok':True,'phase':'FILE_SET','clicks':1,'changes':1,'files':1}
- print('PASS' if ok else 'FAIL','KZ camera → dynamic file handoff',actual,flush=True)
- if not ok:failed.append('KZ camera dynamic file handoff')
+ print('PASS' if ok else 'FAIL','KZ synthetic dynamic-input + runtime FILE_SET fixture (SIMULATION ONLY)',actual,flush=True)
+ if not ok:failed.append('KZ synthetic dynamic-input fixture')
  page.set_content(modern_home+modern_home);page.add_script_tag(content=source)
  actual=page.evaluate('''()=>{let clicks=0;document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>clicks++));return {status:JingSouVisualEntry.kzSurface().status,clicks}}''')
  ok=actual=={'status':'ambiguous','clicks':0}
@@ -84,16 +86,16 @@ with sync_playwright() as p:
  print('PASS' if ok else 'FAIL','KZ label-only fails closed without opening native picker',no_input,flush=True)
  if not ok:failed.append('KZ label-only fail-closed')
  page.set_content(legacy_kz);page.add_script_tag(content=source)
- # Manual camera click must open the browser's native file chooser, not a DOM dialog.
+ # Playwright browser-level FileChooser API only; set_files supplies fixture bytes. This does NOT open a Windows OS native picker.
  page.evaluate('window.changeCount=0;document.querySelector("#image-search").addEventListener("change",()=>window.changeCount++)')
  with page.expect_file_chooser() as chooser_info:
   page.locator("label[for='image-search']").click()
  chooser_info.value.set_files({'name':'picked.png','mimeType':'image/png','buffer':b'fixture'})
  page.wait_for_function("document.querySelector('#image-search').files.length===1 && window.changeCount===1")
- native=page.evaluate("({files:document.querySelector('#image-search').files.length,changes:window.changeCount})")
- ok=native=={'files':1,'changes':1}
- print('PASS' if ok else 'FAIL','KZ native picker selection + change readback',native,flush=True)
- if not ok:failed.append('KZ native picker selection')
+ browser_chooser=page.evaluate("({files:document.querySelector('#image-search').files.length,changes:window.changeCount})")
+ ok=browser_chooser=={'files':1,'changes':1}
+ print('PASS' if ok else 'FAIL','KZ Playwright FileChooser API fixture (NOT Windows OS native picker)',browser_chooser,flush=True)
+ if not ok:failed.append('KZ Playwright browser chooser fixture')
  # Use the actual KZ upload runtime; the direct control must never click
  # the camera, file picker or clipboard button.
  page.goto('https://yandex.kz/images/');page.set_content(modern+panel+hidden)
@@ -139,5 +141,5 @@ with sync_playwright() as p:
  browser.close()
 assert not failed,failed
 print('TOTAL 12 PASS; offline DOM only, no actual site upload')
-print('KZ ADDITIONAL 8 PASS; intercepted offline DOM only')
+print('KZ ADDITIONAL 8 PASS; offline fixtures only; dynamic input and Playwright FileChooser are not Windows OS evidence')
 print('LENSO ADDITIONAL 18 PASS; intercepted offline DOM only')
