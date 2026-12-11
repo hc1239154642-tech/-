@@ -1,3 +1,15 @@
+## 2026-12-11｜Run 750 文档更新回归、学习台/图库链复验
+
+- **代码身份**：Run 750（`48742627435`）测试的源码 HEAD 为 `4ca43718151ac3d0c75bd52ec4082681527092f7`；这是 Run 749 之后仅更新两份动态台账的文档提交，不包含运行时代码变更。PR #102 仍 Open / Draft / 未合并。
+- **Run 750 主 Job**：`149838348761`。Step 5–30 全部 SUCCESS，Step 31 唯一 FAILURE。Step 10–11 全量 CJS 与零失败/零缺失门禁 PASS；Step 14–18 上传身份、17 项 DOM、B05/B06、设置页统一引擎管理 PASS；Step 19 学习器录制器/标记工具栏 PASS；Step 20 八阶段学习、试运行和正式执行 Chromium 集成 PASS；Step 21 四面板/候选到资源产品流 PASS；Step 22 录制暂停/图库身份 PASS；Step 23 离线扩展冒烟 PASS；Step 24 网页提取事务/图库身份 PASS；Step 25–27 书签历史、历史事务、IndexedDB 下载验证 PASS；Step 28 TEST archive 精确 merge checkout 构建 PASS；Step 29 七页离线视觉产物身份核验 PASS；Step 30 报告留存 PASS。Step 31 仍因 I01–I12 全部 `STATUS_NOT_PASS` 阻断正式准入。
+- **Run 750 历史回放**：Job `149838348247` SUCCESS；27 条原始回放仍为 `2 RAW_PASS / 25 RAW_NONZERO`，I11 两条 PASS 为 round-four contract 与 M144 single-trigger；25 条 NONZERO 原样保留。Artifact ID `16499977320`。与 Run 749 一致，不存在历史状态自动核销。
+- **全分支/Blob 快照**：152 unique heads；154 recorded refs / 161 current refs；source comparisons 131 对（82 matched / 49 unmatched），remaining source review 1325；3119 unique text-source variants、2803 exported blobs、0 omitted blobs、62,773,143 bytes。仅为源/Blob 差异盘点，不能代替语义闭合或授权清理。
+- **UX-LEARN-01 连续回归**：Run 749 与 Run 750 均在各自精确 HEAD 上通过 Step 19–21。Run 750 再次证明学习器录制/标记、八阶段试运行/正式执行和四面板候选流的离线交互回归没有因台账更新而回退。最新引导状态映射仍区分关键词模板、登记、当前样本、正式双样本部署，以及图片上传草稿、双文档验证、兼容上传引擎登记、V8 图片行为链绑定。真实站点与 Windows 用户宿主验收仍未完成；UX-LEARN-01 继续 OPEN。
+- **R2-15 / R2-16 CI 更新**：Run 749 Step 24 与 Run 750 Step 24 均通过六地区 Pinterest Lens parser（in/www/uk/de/fr/jp）、Pinterest `search/pins` 关键词归档及首页推荐图排除；同 Step 还通过原生 Chromium 本地 fixture 的网页提取→storage 写入/读回→精确 gallery tab 身份检查和八阶段诊断。此为离线 fixture/Chromium 自动化，不是 Pinterest 真实站点、Windows 原生文件窗口或用户宿主验收；R2-15/R2-16 仍 OPEN。
+- **正式边界**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 OPEN；host_acceptance、independent_review、remote_sync NOT_RUN；public distribution license review BLOCKED；cleanup/release BLOCKED。未合并、未发布、未生成正式交付包。
+
+---
+
 ## 2026-12-11｜Run 749 最新 HEAD 学习台引导闭环复核与动态基线
 
 - **代码身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，本次验证的源码 HEAD 为 `ab4759cfb00b87583b947769e3eabb6018ffbd96`；PR Open / Draft / 未合并。Run 749（`48740804688`）测试的正是该 HEAD。后续若只提交台账文档，必须继续区分被测代码 HEAD 与文档提交的新 HEAD。
@@ -145,7 +157,7 @@
 ## 2026-12-10｜R2-15 / R2-16 专项补强
 
 - **R2-16 网页提取**：Run `48524023803` 的 `tests/page-image-extraction.cjs` 13 项故障注入随 CJS 全量回归通过；Step 24 Native Chromium 实际标签页提取、storage 写入/读回、8 阶段诊断和图库标签页身份核对 PASS。已证明自动化代码路径，不代表 Windows 用户宿主或真实站点验收；R2-16 保持 HOST OPEN。
-- **R2-15 Pinterest 结果归档**：当前专用 parser 识别 Pin 卡片并写入 `engineId/sourceEngine/sourcePage`，但此前没有覆盖六地区 Lens 结果卡片与关键词结果卡片的原生 Chromium 解析回归。新增离线真实 Chromium 测试，覆盖 in/www/uk/de/fr/jp 六地区、Pin 来源身份、原图候选、无效/小图过滤及首页推荐图禁止误采；另覆盖 Pinterest 关键词 `search/pins` 路由。测试已提交，等待下一轮 CI 实际执行，不先行标记 PASS。
+- **R2-15 Pinterest 结果归档**：当前专用 parser 识别 Pin 卡片并写入 `engineId/sourceEngine/sourcePage`，但此前没有覆盖六地区 Lens 结果卡片与关键词结果卡片的原生 Chromium 解析回归。新增离线真实 Chromium 测试，覆盖 in/www/uk/de/fr/jp 六地区、Pin 来源身份、原图候选、无效/小图过滤及首页推荐图禁止误采；另覆盖 Pinterest 关键词 `search/pins` 路由。Run 749（主 Job `149832675268`）Step 24 `tests/ad-chromium-page-extraction.py` 已实际执行并 PASS：in/www/uk/de/fr/jp 六地区 Lens 均保留有效 Pin 卡片及 engine/source provenance；Pinterest `search/pins` 关键词结果归属关键词引擎；首页推荐图不混入 Lens 结果；同一 Step 的原生 Chromium 提取事务写入/读回及精确图库 tab 身份也 PASS。以上仅为本地 fixture/离线 Chromium 自动化，不是 Pinterest 真实站点、Windows 原生文件窗口或用户宿主验收；R2-15 仍 OPEN。
 - **Run 485240**：CJS 374/374、0 失败、0 缺失；Step 5–30 全部 PASS，历史回放 Job PASS，TEST-ONLY 构建 201 文件、SHA-256 `cbceb34838afbdae05ecb2a5f2915a8a745e569aad2e97467913a355fd724497`。Step 31 仍因 I01–I12 全部 STATUS_NOT_PASS 而 FAIL；构建标记 host_acceptance NOT_RUN、independent_review NOT_RUN、license_review BLOCKED for public distribution。不得把 CI PASS 或 TEST ZIP 作为正式准入/交付。
 - **当前源审查覆盖**：128 条 source_comparisons，117 matched / 11 unmatched；REVIEWED_CURRENT 102、STALE 15、NEEDS_REVIEW 1,206，remaining_source_review 1,221。I01–I12 仍 7 PARTIAL / 5 OPEN；R2-15 待新测试 CI，R2-16 自动化代码验证 PASS、真实宿主 OPEN。
 
