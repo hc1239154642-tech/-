@@ -1,3 +1,11 @@
+## 2026-12-11｜I05 源比较锚点可达性修正
+
+- Run731（`48721386326`）Step5 Guard PASS、Step10/11 CJS PASS；Step6 branch audit FAIL。三条新 I05 source comparison 原先将 `reviewed_commit` 指向 Run729 的临时 merge checkout `1c2d8344...`。为避免后续 CI clone 依赖不可持久的 PR merge ref，现改锚定到可达的分支提交 `0eea4f2a21754902e9ad4e3ace5da6b07fc34084`；该提交仅含报告更新，18 个生产/界面/测试依赖 Blob 与 Run729 merge checkout 对照值一致。此次修正不改变 legacy/target pair、basis 或 I05 状态。
+- Run731 Step6 失败的具体异常日志尚未取得；不能仅凭阶段名认定根因已完全证实。新锚点提交后由 Run732 的 Step6 与 Step31 重新验证；若仍失败，将以原始日志继续定位，不重复提交无证据修复。
+- 三条 source comparison 仍是 `SOURCE_DIFF_SELF_REVIEW` / `NOT_INFERRED` / `NOT_RUN`，不关闭行为或宿主验收。
+
+---
+
 ## 2026-12-11｜I05 书签派发三组历史 Blob 对照（新增源码级记录）
 
 - 基线父 HEAD：`0eea4f2a21754902e9ad4e3ace5da6b07fc34084`；本轮三组历史 pair 均锚定 Run729 精确 merge checkout `1c2d8344fb675ae56232ad9f4ad6b9195f57d995`，并固定 18 个当前生产/界面/测试依赖 Blob。原 128 对没有重跑、没有覆盖。
