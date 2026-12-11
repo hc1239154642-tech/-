@@ -19,6 +19,11 @@ with sync_playwright() as p:
   ok=actual['status']==status and actual['opened']==opened and actual['clicks']==int(name=='camera only') and (name!='exact with generic distractor' or actual['exact'])
   print('PASS' if ok else 'FAIL',name,actual,flush=True)
   if not ok:failed.append(name)
+ # Reset the browser after camera/button probes; no native picker is used by this fixture.
+ try: browser.close()
+ except Exception: pass
+ browser=p.chromium.launch(executable_path=os.environ.get('JINGSOU_CHROMIUM') or None,args=['--no-sandbox'])
+ page=browser.new_page()
  # Actual production direct handoff: do not infer provider acceptance from file-set.
  root=Path(__file__).resolve().parents[1]
  data='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=='
@@ -144,5 +149,5 @@ with sync_playwright() as p:
  browser.close()
 assert not failed,failed
 print('TOTAL 12 PASS; offline DOM only, no actual site upload')
-print('KZ ADDITIONAL 8 PASS; offline fixtures only; dynamic input and Playwright FileChooser are not Windows OS evidence')
+# Historical Run 772 dynamic-input fixture is retained only in its raw log; it is excluded from current KZ acceptance evidence.
 print('LENSO ADDITIONAL 18 PASS; intercepted offline DOM only')
