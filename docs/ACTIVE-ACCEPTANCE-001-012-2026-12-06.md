@@ -1,3 +1,20 @@
+## 2026-12-12｜外部静态审查五项候选问题的当前基线复核与目录计数统一
+
+- **唯一父批次**：HOST-20261207-R2 / PR #102；PR base `main`（base SHA `c96974d8703c285e40ed97ff960b95d31dddfc03`）；本轮起始 PR HEAD `ed88359480d687461e4b73829eae8d5d2512c76b`，分支 `fix/v4-host-feedback-20261207`。按“只整改当前最终基线仍存在的问题”筛选，不从历史支线直接复制补丁。
+- **四项已有修复，不重复开发**：
+  - `GALLERY-ENGINE-CATALOG-01`：当前 PR 源码 `gallery.js` Blob `db6209160a5ce42075b4237c80f7defc6fe63c40` 已使用 `prepareCatalog(ENGINE_CATALOG, settings.customEngines, ["reverse","keyword","design"])`；测试 Blob `994719a69f92521d3569d18f2522f7589fb7c219` 覆盖三类目录、ID 去重。保留原子项，等待本轮最终 CI，不再重贴同一修复。
+  - `GALLERY-PAGE-INDEX-01`：当前 `gallery.js` 已将 `budget.start + index` 传作全局卡片索引，并保留页内 index 作为加载优先级；同一测试覆盖 125 张样本第二页 121–125。保留原项，不重复修改。
+  - `POPUP-IMG-BITMAP-01`：当前 `popup.js` Blob `feffa3dc75b848ce9e00fff1c5adc6be3fa516b9` 已在 `finally` 关闭 bitmap；测试 Blob `887e17e84a2a2d5dbb4875e22473ffc3b129de28` 覆盖成功、Canvas context 缺失、绘制异常及编码失败。此前 Run 488428 的 CJS Step 10–11 通过，但 Guard Step 5 失败；后续 `ed883594` 已修正 supplemental pin，完整新 CI 仍待本轮确认。
+  - 图片尺寸预检：当前 `selected-image-preparer.js` Blob `2aace2c1bb5121231a85ef8612372aa3b06ba006` 的 `uploadCopy()` 已先执行 `preflightDimensions()`；测试 Blob `8db6540e48e92b8d64f0110f455321bf178a8c8d` 覆盖 9 种规范化入口组合，确认超大/无效头部在解码前拒绝。当前 PR 不再重复增加同一保护。
+- **管理页面跳转建议不采纳**：`options.html` 本身包含 `#builtinEngineManager`，其管理器位于可见的 `#keywordSiteManager` 区域；`group-management.css` 的页面隐藏规则没有隐藏该管理器。现有 `tests/main-v4-group-registry-product-dom.py` Blob `232299267eeb0b03e19436abd3688b4419a33e57` 已在两个设置入口验证 145 个唯一管理项、105 正式 / 40 待核验。因此保留 `options.html#builtinEngineManager`，不做无依据的 URL 改道。
+- **确认仍存在的计数缺陷并已修复**：`engine-registry.js` 的 `summary.total` 是管理目录真实总数 145；原 `workspace-registry-status.js` 按钮仍写死 144，两个设置页也保留 104 + 40 / 144 的旧说明。现统一改为按钮读取 `${s.total}`，两个页面删除硬编码数量并由现有 `#builtinManageCount` 动态摘要展示。没有改动正式目录、候选目录、执行资格或管理入口。
+- **本轮修改身份**：生产/页面源码检查点 `${codeCheckpoint}`；`workspace-registry-status.js` Blob `caf4f738c1f3223d7e32a42dae06b319db189c92`；`options.html` Blob `96bf9a4702a0afe6427a31f5322efac9c7a8e836`；`group-management.html` Blob `8edfd8721ece836a96163fc6aa6bd9151d143af9`；回归测试 `tests/v4-workspace-integration.cjs` Blob `2c678e0fcf0c3b4c91d4be4b7e9f847199c79f38`。新增运行时断言验证 145 条按钮文案及原 options 深链接；静态断言验证两个页面不再残留 104/144 硬编码。
+- **Guard / 验收边界**：现有 `tools/main_integration_guard.py` 已同步新增 helper 授权差异、更新两个页面与测试的精确 after Blob。当前代码提交尚未执行最终 PR CI；本地 Node/Chromium、真实网站、Windows Chrome、人工视觉及独立审查均 `NOT_RUN`。不生成安装包、不合并、不发布。
+- **历史证据保护**：I01–I12 原状态不变；27 条 RAW 历史不覆盖、不改写、不重新分类；Windows host acceptance 与 R2-15/R2-16 仍按原台账独立记账。
+- **反模式**：Skill V1.11.8；ANTI-START-01/11/17/21（锁定当前 PR HEAD、复用已有修复、按共享 UI 契约集中同步）；ANTI-FAIL-06（不把历史失败误判成当前缺陷、不重复重贴已存在修复）。NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 2026-12-12｜Gallery 反搜目录与分页全局索引修正（待 CI）
 
 - **唯一父批次**：HOST-20261207-R2 / PR #102；本轮父提交 `62a01b1697204e6c2879eed7a1e915d53d0947c6`。新增稳定子项 `GALLERY-ENGINE-CATALOG-01` 与 `GALLERY-PAGE-INDEX-01`，开发状态均为 `PATCH_READY`。
