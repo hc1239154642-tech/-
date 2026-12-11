@@ -4,7 +4,7 @@
 - **根因**：`popup.js` 的 `toPng()` 在 `createImageBitmap()` 后，若画布上下文创建、`drawImage()` 或 `convertToBlob()` 失败，原实现均没有关闭 ImageBitmap；这属于可确认的资源释放缺口，不代表已观测到用户侧故障。
 - **最小修复**：使用 `try/finally` 确保成功与异常路径均调用 `bitmap.close()`；同时显式拒绝空 Canvas 2D context。未改变剪贴板权限、格式或回退行为。
 - **长期回归**：扩展既有 `tests/main-v4-popup-clipboard-button.cjs`，覆盖转换成功、上下文缺失、绘制异常和编码拒绝，均断言 bitmap 恰好关闭一次。生产/测试精确 Blob 已同步 `tools/main_integration_guard.py`。
-- **精确身份**：修改前基线 `d353f28dc1f048e9acee039714d3cf2264989e08`；新 popup Blob `feffa3dc75b848ce9e00fff1c5adc6be3fa516b9`；新 CJS Blob `566558bc662fbc9baf834bb70a9db031884245ac`；新 Guard Blob `79432509d70ec66e770f687845353894606cbb3d`。本记录提交前状态为 PATCH_READY；远端 CI、完整回归及独立审查均 `NOT_RUN`，不得提前核销。
+- **精确身份**：修改前基线 `d353f28dc1f048e9acee039714d3cf2264989e08`；新 popup Blob `feffa3dc75b848ce9e00fff1c5adc6be3fa516b9`；新 CJS Blob `887e17e84a2a2d5dbb4875e22473ffc3b129de28`；新 Guard Blob `79432509d70ec66e770f687845353894606cbb3d`。测试断言经静态复核后修正，最终 CJS Blob 已回填；本记录提交前状态为 PATCH_READY；远端 CI、完整回归及独立审查均 `NOT_RUN`，不得提前核销。
 - **反模式预检**：Skill V1.11.8；ANTI-START-01/11/17/21，先验证唯一 HEAD、同批原子同步源码/测试/精确 pin，保留原断言并只增加防回归用例；ANTI-FAIL-06，区分资源风险与已观测产品故障。NEW_ANTI_PATTERN=NONE。
 
 ---

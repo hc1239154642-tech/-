@@ -1835,7 +1835,7 @@ AUTHORIZED = {
         'after': ('100644', 'feffa3dc75b848ce9e00fff1c5adc6be3fa516b9'),
         'tests': [
             {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '63f2d57649b1f6acb706a31086b69a8432cb07df')},
-            {'path': 'tests/main-v4-popup-clipboard-button.cjs', 'blob': ('100644', '566558bc662fbc9baf834bb70a9db031884245ac')},
+            {'path': 'tests/main-v4-popup-clipboard-button.cjs', 'blob': ('100644', '887e17e84a2a2d5dbb4875e22473ffc3b129de28')},
             {'path': 'tests/main-v4-area-selection-pointer.cjs', 'blob': ('100644', '14641fc516efd1cf8facddb5b58858f7a675e7aa')},
         ],
 

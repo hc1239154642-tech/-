@@ -85,7 +85,7 @@ const cases={
  'webpage extraction backend rejection is caught and surfaced':async()=>{const f=extractionFixture({reject:true});await f.run();A.match(f.status[0],/正在分析/);A.match(f.status.at(-1),/网页图片提取失败：Receiving end does not exist/);},
  'webpage extraction negative acknowledgement is surfaced':async()=>{const f=extractionFixture({response:{ok:false,error:'网页图片提取已关闭'}});await f.run();A.match(f.status.at(-1),/网页图片提取已关闭/);},
  'bitmap closes after successful PNG conversion':async()=>{const f=bitmapFixture(),out=await f.run();A.equal(out.type,'image/png');A.equal(f.state.draws,1);A.equal(f.bitmap.closeCalls,1);},
- 'bitmap closes when canvas context is unavailable':async()=>{const f=bitmapFixture({context:false});let error;try{await f.run();}catch(e){error=e;}A.match(error?.message||'','/');A.equal(f.bitmap.closeCalls,1);},
+ 'bitmap closes when canvas context is unavailable':async()=>{const f=bitmapFixture({context:false});let error;try{await f.run();}catch(e){error=e;}A.ok(error);A.match(error.message,/无法建立图片转换画布/);A.equal(f.bitmap.closeCalls,1);},
  'bitmap closes when drawing throws':async()=>{const f=bitmapFixture({drawFail:true});let error;try{await f.run();}catch(e){error=e;}A.equal(error?.message,'draw failed');A.equal(f.bitmap.closeCalls,1);},
  'bitmap closes when PNG encoding rejects':async()=>{const f=bitmapFixture({encodeFail:true});let error;try{await f.run();}catch(e){error=e;}A.equal(error?.message,'encode failed');A.equal(f.bitmap.closeCalls,1);}
 };
