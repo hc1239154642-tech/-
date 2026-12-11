@@ -1,3 +1,12 @@
+## 2026-12-11｜最新 PR HEAD 与专项回归证据
+
+- 当前 PR #102 HEAD：`adc293454031df8a1786b8210d7348c20af4021f`，Open / Draft / TEST-ONLY / 未合并。生产源码与回归测试 Blob 仍为下文记录的最终版本；Guard 最新 Blob `7fe23d5cd9cadcc91907d1547c31985409a19278`，修复提交 `14a6ff9d3e854697d010275922df9eca4edab059`。
+- Run 719（`48705803847`）绑定当前 HEAD，状态 PENDING，等待前一 PR 工作流释放并执行。
+- Run 716（`48705616408`）绑定前一 HEAD `781ef0839cc0b6328aad40ff77bacf08d5a2fb42`：Step 5 因 Guard supplemental test pin 仍旧而失败（已在后续提交修正）；Step 11 全量 CJS 零失败门禁失败，当前无可读日志，原因未证实；B05 Yandex entry Step 16 PASS，离线 Chromium Step 13–24 已完成且成功。该 Run 不代表最新 Guard 通过。
+- 专项隔离 V8：引擎手势 18/18 PASS；图库联动 39/39 PASS。它们不是 Node 原生全量 CJS，也不替代 Run 719。
+- Windows Chrome 实际原生文件窗口、真实 Yandex KZ 上传接受、结果页与完整用户宿主验收仍 NOT_RUN；不打包、不合并、不发布，I01–I12 与 R2-15/R2-16 状态不变。
+
+---
 ## 2026-12-11｜Guard supplemental pin 根因与修复
 
 - Run 716（`48705616408`）检查的是 PR HEAD `781ef0839cc0b6328aad40ff77bacf08d5a2fb42`。Step 5 的 Guard 自检仍失败；已从 `main_integration_guard.py` 自检契约定位到 supplemental `PINNED_FILES` 中 `tests/main-v4-gallery-14-action-joint.cjs` 仍锁定旧 Blob `4c5601b2...`，而 `AUTHORIZED` 的 after/test Blob 已更新为 `0da57afd...`，两者不一致会触发自检失败。
