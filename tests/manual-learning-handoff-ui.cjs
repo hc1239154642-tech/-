@@ -69,9 +69,9 @@ console.log('TOTAL 7 guided-state assertions PASS; recording, keyword handoff, i
 A.match(html,/<nav class="learner-quicknav"/);
 A.match(css,/\.learner-quicknav\{position:static/);
 A.match(learner,/chrome\.storage\.onChanged\?\.addListener/);
-A.match(learner,/guideEngineRegistered\.keyword=registered/);
-A.match(learner,/guideEngineRegistered\.image=true/);
-A.match(learner,/guideEngineRegistered\.imageWorkflowBound=bindWorkflow/);
+A.match(learner,/guideEngineRegistered=\{keyword:state\.keywordRegistered,image:state\.imageRegistered,imageWorkflowBound:state\.imageWorkflowBound\}/);
+A.match(learner,/JingSouLearnerState\.readRegistrations/);
+A.match(learner,/const refreshKeywordEngineRegistration=refreshEngineRegistrationState/);
 A.match(learner,/uploadDraftApplied:isUploadDraftApplied\(\)/);A.match(learner,/uploadDraftReceipt=\{site:target\.origin,tabId:target\.id,documentId:doc/);A.match(learner,/refreshEngineRegistrationState\(\)/);A.match(learner,/JingSouLearnerState\.readRegistrations/);
 {
  const f=guideFixture(),e=f.elements,on=id=>f.listeners.get(id+':click');
