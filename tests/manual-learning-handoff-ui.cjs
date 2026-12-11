@@ -34,7 +34,7 @@ function guideFixture(){
  const make=(id,extra={})=>({id,tagName:detailIds.has(id)?'DETAILS':'DIV',disabled:false,open:false,textContent:'',dataset:{},attrs:{},value:'keyword',...extra,
   setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,fn){listeners.set(id+':'+k,fn);},
   focus(){this.focused=true;},scrollIntoView(){this.scrolled=true;},dispatchEvent(){},closest(selector){return selector==='details'&&this.tagName==='DETAILS'?this:null;}});
- const ids=['sample','handoff','uploadFile','uploadEngineName','workflowMode','learnerGuideStatus','learnerGuideNext','learnerGuideMark','learnerGuideTools','learnerTargetPanel','learnerRecordingPanel','learnerRuleHistoryPanel','learnerAdvancedTools','learnedUploadProductization','tabChoice','startActionChain','stopActionChain','learnSearchKeyword','card','handoffLearnedKeyword','useActionChainDraft','uploadSelector','registerUpload','markFeature'];
+ const ids=['buildWorkflow','sample','handoff','uploadFile','uploadEngineName','workflowMode','learnerGuideStatus','learnerGuideNext','learnerGuideMark','learnerGuideTools','learnerTargetPanel','learnerRecordingPanel','learnerRuleHistoryPanel','learnerAdvancedTools','learnedUploadProductization','tabChoice','startActionChain','stopActionChain','learnSearchKeyword','card','handoffLearnedKeyword','useActionChainDraft','uploadSelector','registerUpload','markFeature'];
  for(const id of ids)elements.set(id,make(id));
  const modes=['keyword','image'].map(mode=>make('mode-'+mode,{dataset:{learningMode:mode}}));
  const steps=['target','record','verify','engine'].map(key=>make('step-'+key,{dataset:{guideStep:key}}));steps.forEach(item=>elements.set(item.id,item));
@@ -71,6 +71,7 @@ A.match(css,/\.learner-quicknav\{position:static/);
 A.match(learner,/chrome\.storage\.onChanged\?\.addListener/);
 A.match(learner,/guideEngineRegistered\.keyword=registered/);
 A.match(learner,/guideEngineRegistered\.image=true/);
+A.match(learner,/guideEngineRegistered\\.imageWorkflowBound=bindWorkflow/);
 A.ok(learner.includes("uploadDraftApplied:!!$('uploadSelector')?.value.trim()&&!!$('uploadFlow')?.value.trim()"));
 {
  const f=guideFixture(),e=f.elements,on=id=>f.listeners.get(id+':click');
@@ -86,8 +87,13 @@ A.ok(learner.includes("uploadDraftApplied:!!$('uploadSelector')?.value.trim()&&!
  on('learnerGuideNext')();A.equal(e.get('uploadFile').focused,true);
  f.window.JingSouLearnerGuide.update({uploadPromotionReady:true});
  on('learnerGuideNext')();A.equal(e.get('registerUpload').focused,true);
- f.window.JingSouLearnerGuide.update({engineRegistered:true});
- A.match(e.get('learnerGuideStatus').textContent,/搜图引擎已登记/);
+ f.window.JingSouLearnerGuide.update({engineRegistered:true,imageWorkflowBound:false});
+ A.match(e.get('learnerGuideStatus').textContent,/兼容版上传引擎已登记/);
+ A.equal(e.get('step-engine').dataset.state,'pending');
+ on('learnerGuideNext')();A.equal(e.get('buildWorkflow').focused,true);
+ f.window.JingSouLearnerGuide.update({imageWorkflowBound:true});
+ A.match(e.get('learnerGuideStatus').textContent,/搜图引擎已登记并绑定/);
+ A.equal(e.get('step-engine').dataset.state,'done');
  on('learnerGuideNext')();A.equal(e.get('uploadEngineName').focused,true);
 }
-console.log('TOTAL 15 guided-state assertions PASS; registered keyword/image engine progress and formal trial routing');
+console.log('PASS guided-state assertions; registered keyword/image engine progress and formal trial routing');

@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-let mode='keyword',state={targetBound:false,recorded:false,recording:false,keywordTemplateReady:false,keywordSampleReady:false,engineRegistered:false,uploadDraftReady:false,uploadDraftApplied:false,uploadPromotionReady:false,manualOnly:false};
+let mode='keyword',state={targetBound:false,recorded:false,recording:false,keywordTemplateReady:false,keywordSampleReady:false,engineRegistered:false,imageWorkflowBound:false,uploadDraftReady:false,uploadDraftApplied:false,uploadPromotionReady:false,manualOnly:false};
 function setMode(next){
  if(!['keyword','image'].includes(next))return;
  mode=next;
@@ -23,6 +23,7 @@ function nextAction(){
   if(!state.engineRegistered){reveal('learnerRuleHistoryPanel','handoffLearnedKeyword');return;}
   reveal('learnerRuleHistoryPanel',state.keywordSampleReady?'handoff':'sample');return;
  }
+ if(state.engineRegistered&&!state.imageWorkflowBound){reveal('learnerRuleHistoryPanel','buildWorkflow');return;}
  if(state.uploadDraftReady&&!state.uploadDraftApplied){reveal('learnerRecordingPanel','useActionChainDraft');return;}
  const advanced=$('learnerAdvancedTools');if(advanced)advanced.open=true;
  const upload=$('learnedUploadProductization');if(upload)upload.open=true;
@@ -31,7 +32,7 @@ function nextAction(){
 function render(){
  const status=$('learnerGuideStatus'),next=$('learnerGuideNext');if(!status||!next)return;
  document.querySelectorAll('[data-guide-step]').forEach(item=>{
-  const key=item.dataset.guideStep,done=key==='target'?state.targetBound:key==='record'?state.recorded:key==='verify'?(mode==='keyword'?state.keywordTemplateReady:state.uploadPromotionReady):key==='engine'?state.engineRegistered:false;
+  const key=item.dataset.guideStep,done=key==='target'?state.targetBound:key==='record'?state.recorded:key==='verify'?(mode==='keyword'?state.keywordTemplateReady:state.uploadPromotionReady):key==='engine'?state.engineRegistered&&(mode==='keyword'||state.imageWorkflowBound):false;
   item.dataset.state=done?'done':'pending';
  });
  if(!state.targetBound){status.textContent='第 1 步：打开目标网站，在下方列表中选择并绑定当前网页。';next.textContent='下一步：绑定目标网站';}
@@ -42,6 +43,7 @@ function render(){
  else if(mode==='keyword'){status.textContent='关键词引擎已登记，当前结果样本已核对。送到资源工作台完成正式双样本试运行与部署；本页候选不等于部署完成。';next.textContent='下一步：送到资源工作台试运行';}
  else if(!state.uploadPromotionReady){status.textContent=state.uploadDraftReady&&!state.uploadDraftApplied?'系统已识别上传操作候选。先将候选填入现有草稿，再核对真实文件控件、结果采集规则，并完成两个独立文档的上传验证。':'已记录真实操作。请核对上传控件与结果采集规则，并完成两个独立文档的上传验证。';next.textContent='下一步：核对图片上传与结果';}
  else if(!state.engineRegistered){status.textContent='图片上传规则已满足登记条件。请核对引擎名称后登记；登记不等于自动启用或证明原图身份。';next.textContent='下一步：登记搜图引擎';}
+ else if(!state.imageWorkflowBound){status.textContent='兼容版上传引擎已登记，但尚未绑定 V8 八步图片行为链。请继续完成真实操作学习与八步规则审核；当前不算完整搜图引擎。';next.textContent='下一步：完成 V8 图片行为链';}
  else{status.textContent='搜图引擎已登记并绑定当前 V8 图片行为链；正式运行仍逐次核验规则身份、回执和页面状态。';next.textContent='查看已登记搜图引擎状态';}
  $('learnerGuideNext').disabled=state.manualOnly;
  $('learnerGuideMark').disabled=!state.targetBound||state.manualOnly;
