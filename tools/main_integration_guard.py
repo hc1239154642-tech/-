@@ -942,7 +942,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
             {'path': 'tests/main-v4-historical-gallery-byte-sort.cjs', 'blob': ('100644', 'b02726e1f4a94642bfc6559364f537b96c78daf0')},
             {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
-            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '4c5601b2c1bf905735f2a94b26ebb0e3b449487a')},
+            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '1076fdcc55e7fc68530f7c07136135af1e6c6a53')},
             {'path': 'tests/main-v4-product-download-context.cjs', 'blob': ('100644', '63c3be5cfca070c0ccce7ea216b9083f9d2d9023')},
             {'path': 'tests/main-v4-original-mime-signature.cjs', 'blob': ('100644', '28a022dede784644a0f49a79ba83bb19faa74526')},
         ],
