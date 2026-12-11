@@ -185,7 +185,7 @@
  const PIN_PANEL_LABEL=/上传图片进行搜索|上傳圖片進行搜尋|选择一个文件或将文件拖放到此处|upload (?:an? )?image to search|choose a file or drag and drop|画像をアップロードして検索|bild hochladen.*suchen/i;
  const SITE_ENTRY=Object.freeze({
   lenso:"button.editor-settings__upload-button",
-  "yandex-kz":"label[for='image-search'][data-testid='image-search.choose'],label[for='image-search'],svg.search3__svg_camera",
+  "yandex-kz":"label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']",
   "znzmo-visual":"svg use[href='#icon-a-26-tusou'],svg use[*|href='#icon-a-26-tusou']",
   "jjkjnet-visual":"#upload_sotu_btn",
   "3d66-image":".search_image_search,svg use[href='#tepeng-paizhao'],svg use[*|href='#tepeng-paizhao']"
@@ -325,29 +325,24 @@
   const loc=root.location||globalThis.location;
   if(!loc||loc.protocol!=="https:"||loc.hostname!=="yandex.kz"||loc.port||loc.username||loc.password||loc.hash||!["/","/images/","/images"].includes(loc.pathname))return {status:"unsupported"};
   const raw=[...new Set(queryDeep(root,"input[type='file']"))];
-  // The 2026-12-01 read-only probe observed CbirCore-FileInput on all
-  // nine active Yandex reverse regions, including KZ. Keep the older KZ
-  // selector as a compatibility fallback, but never select an unrelated
-  // generic file input.
+  // Prefer the exact current KZ file input. The associated camera label opens
+  // the browser/Windows native file chooser; it is metadata for manual use,
+  // never an automation click target.
   const observed=raw.filter(n=>n.matches?.("input.CbirCore-FileInput[type=file]"));
   const legacy=raw.filter(n=>n.matches?.("input[type=file]#image-search.image-search__picker"));
   const exact=[...new Set([...observed,...legacy])];
   const eligible=exact.filter(n=>safeFileInput(n,{allowFile:Boolean(n.files?.length)})&&!n.closest?.("[inert]"));
-  const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0,
+  const cameraLabels=exact.length===1?[...new Set(queryDeep(root,"label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']"))]
+    .filter(n=>present(n)&&(n.control===exact[0]||n.htmlFor===exact[0].id)):[];
+  const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:cameraLabels.length,
     selectorEvidence:{observed:observed.length,legacy:legacy.length}};
   if(exact.length>1)return {status:"ambiguous",metrics};
-  if(eligible.length===1)return {status:eligible[0].files?.length?"busy":"input-ready",input:eligible[0],metrics};
+  if(eligible.length===1)return {status:eligible[0].files?.length?"busy":"input-ready",input:eligible[0],trigger:cameraLabels.length===1?cameraLabels[0]:null,metrics};
   if(exact.length)return {status:"unsafe",metrics};
-  // HOST-002-C: KZ /images/ now exposes the shared HeaderDesktopActions
-  // camera rather than the old search3 SVG. Keep both, dedupe by button,
-  // reject ambiguous visible targets, and never click the clipboard control.
-  const icons=queryDeep(root,SITE_ENTRY["yandex-kz"]).filter(present);
-  const modern=queryDeep(root,'button.HeaderDesktopActions-CbirButton[aria-haspopup="dialog"]');
-  const targets=[...new Set([...modern,...icons.map(n=>n.closest?.("button,[role='button'],label[for='image-search'],a[href],[tabindex='0']"))].filter(n=>present(n)&&n.isConnected&&!n.closest?.("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")&&!NEGATIVE.test(evidence(n))))];
-  if(targets.length>1)return {status:"ambiguous",metrics:{...metrics,entryControls:targets.length}};
-  // An already expanded file panel is a wait state, not another camera click.
+  // A visible camera/picker label without its exact file input is not an
+  // automation entry: clicking it would launch a native OS dialog that the
+  // extension cannot own. Wait/fail closed; never click the label.
   if(queryDeep(root,".CbirPanel-FileControls").some(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden=true]")))return {status:"panel-open",metrics};
-  if(targets.length===1)return {status:"button-ready",button:targets[0],entry:"camera",metrics:{...metrics,entryControls:1}};
   return {status:"not-found",metrics};
  }
  // These selectors come from the previous production entry adapters. They
