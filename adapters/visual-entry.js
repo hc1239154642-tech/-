@@ -185,7 +185,7 @@
  const PIN_PANEL_LABEL=/上传图片进行搜索|上傳圖片進行搜尋|选择一个文件或将文件拖放到此处|upload (?:an? )?image to search|choose a file or drag and drop|画像をアップロードして検索|bild hochladen.*suchen/i;
  const SITE_ENTRY=Object.freeze({
   lenso:"button.editor-settings__upload-button",
-  "yandex-kz":"label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']",
+  "yandex-kz-reverse-images":"label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']",
   "znzmo-visual":"svg use[href='#icon-a-26-tusou'],svg use[*|href='#icon-a-26-tusou']",
   "jjkjnet-visual":"#upload_sotu_btn",
   "3d66-image":".search_image_search,svg use[href='#tepeng-paizhao'],svg use[*|href='#tepeng-paizhao']"
@@ -321,41 +321,35 @@
   if(surface.status==="button-ready"&&["red","camera"].includes(surface.entry))return {state:surface.entry,action:"click"};
   return {state,action:"wait"};
  }
- function kzSurface(root=document){
-  const loc=root.location||globalThis.location;
-  if(!loc||loc.protocol!=="https:"||loc.hostname!=="yandex.kz"||loc.port||loc.username||loc.password||loc.hash||!["/","/images/","/images"].includes(loc.pathname))return {status:"unsupported"};
-  const raw=[...new Set(queryDeep(root,"input[type='file']"))];
-  // Prefer the exact current KZ file input. The associated camera label opens
-  // the browser/Windows native file chooser; it is metadata for manual use,
-  // never an automation click target.
-  const observed=raw.filter(n=>n.matches?.("input.CbirCore-FileInput[type=file]"));
-  const legacy=raw.filter(n=>n.matches?.("input[type=file]#image-search.image-search__picker"));
-  const exact=[...new Set([...observed,...legacy])];
-  const eligible=exact.filter(n=>safeFileInput(n,{allowFile:Boolean(n.files?.length)})&&!n.closest?.("[inert]"));
-  const cameraLabels=exact.length===1?[...new Set(queryDeep(root,"label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']"))]
-    .filter(n=>present(n)&&(n.control===exact[0]||n.htmlFor===exact[0].id)):[];
-  const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:cameraLabels.length,
-    selectorEvidence:{observed:observed.length,legacy:legacy.length}};
-  if(exact.length>1)return {status:"ambiguous",metrics};
-  if(eligible.length===1)return {status:eligible[0].files?.length?"busy":"input-ready",input:eligible[0],trigger:cameraLabels.length===1?cameraLabels[0]:null,metrics};
-  if(exact.length)return {status:"unsafe",metrics};
-  // A visible camera/picker label without its exact file input is not an
-  // automation entry: clicking it would launch a native OS dialog that the
-  // extension cannot own. Wait/fail closed; never click the label.
-  // Current Yandex KZ home exposes a semantic camera button before the CBIR input exists.
-  // Activate only one unique in-page button; never click a label/input that summons native picker.
-  // Once Yandex has opened its upload panel, that state takes precedence over
-  // the homepage camera button which may remain mounted behind the panel.
-  if(queryDeep(root,".CbirPanel-FileControls").some(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden=true]")))return {status:"panel-open",metrics};
-  const cameraButtons=[...new Set(queryDeep(root,"button,[role='button'],a[role='button']"))].filter(n=>{
-    if(!present(n)||n.closest?.("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")||NEGATIVE.test(inputEvidence(n)))return false;
-    const own=[n.getAttribute?.("aria-label"),n.getAttribute?.("title"),n.getAttribute?.("data-testid"),n.getAttribute?.("data-test-id"),n.id,n.className,n.textContent].filter(Boolean).join(" ");
-    return /поиск по картинке|поиск по изображению|search by image|image search|visual search/i.test(own)||!!n.querySelector?.("svg.search3__svg_camera");
-  });
-  if(cameraButtons.length>1)return {status:"ambiguous",metrics:{...metrics,entryControls:cameraButtons.length}};
-  if(cameraButtons.length===1)return {status:"button-ready",button:cameraButtons[0],entry:"camera",metrics:{...metrics,entryControls:1}};
-  return {status:"not-found",metrics};
- }
+ function kzSurface(root=document,engineId="yandex-kz-reverse-images"){
+   const loc=root.location||globalThis.location;
+   const home=engineId==="yandex-kz",images=engineId==="yandex-kz-reverse-images";
+   if(!home&&!images)return {status:"unsupported"};
+   const routeOk=home?loc?.pathname==="/":/^\/images(?:\/search)?\/?$/i.test(loc?.pathname||"");
+   if(!loc||loc.protocol!=="https:"||loc.hostname!=="yandex.kz"||loc.port||loc.username||loc.password||loc.hash||!routeOk)return {status:"unsupported"};
+   const raw=[...new Set(queryDeep(root,"input[type='file']"))];
+   const observed=raw.filter(n=>n.matches?.("input.CbirCore-FileInput[type=file]"));
+   const legacy=raw.filter(n=>n.matches?.("input[type=file]#image-search.image-search__picker"));
+   const exact=[...new Set([...observed,...legacy])];
+   const eligible=exact.filter(n=>safeFileInput(n,{allowFile:Boolean(n.files?.length)})&&!n.closest?.("[inert]"));
+   const cameraLabels=exact.length===1?[...new Set(queryDeep(root,"label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']"))]
+     .filter(n=>present(n)&&(n.control===exact[0]||n.htmlFor===exact[0].id)):[];
+   const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:cameraLabels.length,
+     selectorEvidence:{observed:observed.length,legacy:legacy.length}};
+   if(exact.length>1)return {status:"ambiguous",metrics};
+   if(eligible.length===1)return {status:eligible[0].files?.length?"busy":"input-ready",input:eligible[0],trigger:cameraLabels.length===1?cameraLabels[0]:null,metrics};
+   if(exact.length)return {status:"unsafe",metrics};
+   if(images)return {status:"not-found",metrics};
+   if(queryDeep(root,".CbirPanel-FileControls").some(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden=true]")))return {status:"panel-open",metrics};
+   const cameraButtons=[...new Set(queryDeep(root,"button,[role='button'],a[role='button']"))].filter(n=>{
+     if(!present(n)||n.closest?.("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")||NEGATIVE.test(inputEvidence(n)))return false;
+     const own=[n.getAttribute?.("aria-label"),n.getAttribute?.("title"),n.getAttribute?.("data-testid"),n.getAttribute?.("data-test-id"),n.id,n.className,n.textContent].filter(Boolean).join(" ");
+     return /поиск по картинке|поиск по изображению|search by image|image search|visual search/i.test(own)||!!n.querySelector?.("svg.search3__svg_camera");
+   });
+   if(cameraButtons.length>1)return {status:"ambiguous",metrics:{...metrics,entryControls:cameraButtons.length}};
+   if(cameraButtons.length===1)return {status:"button-ready",button:cameraButtons[0],entry:"camera",metrics:{...metrics,entryControls:1}};
+   return {status:"not-found",metrics};
+  }
  // These selectors come from the previous production entry adapters. They
  // are not live-site observations. Require a unique, usable search control.
  function designSurface(engineId,root=document){
@@ -410,7 +404,7 @@
     if(!loc||loc.protocol!=="https:"||loc.username||loc.password||loc.port||!["pic.sogou.com","image.sogou.com"].includes(loc.hostname))return {status:"unsupported"};
     if(/\/(?:login|signin|signup|register|account|captcha)(?:[./]|$)/i.test(loc.pathname)||root.querySelector("input[type=password],iframe[src*=captcha i]"))return {status:"login"};
   }
-  if(engineId==="yandex-kz")return kzSurface(root);
+  if(engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images")return kzSurface(root,engineId);
   if(pinterestId(engineId))return pinterestSurface(root);
   const specific=/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId)?"google":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId)?"bing":engineId==="baidu"?"baidu":engineId==="sogou-visual"?"sogou":null;
   if(specific)return exactHostInput(specific,root)||scanSpecific(specific,root);
@@ -440,7 +434,8 @@
   return {status:"not-found"};
  }
  function open(engineId,root=document){
-  if(engineId==="yandex-kz")return {opened:false,reason:"KZ_RUNTIME_OWNS_ENTRY"};
+  if(engineId==="yandex-kz")return {opened:false,reason:"KZ_NATIVE_PICKER_MANUAL_ONLY"};
+   if(engineId==="yandex-kz-reverse-images")return {opened:false,reason:"KZ_RUNTIME_OWNS_ENTRY"};
   if(engineId==="jjkjnet-visual")return {opened:false,reason:"JJK_RUNTIME_OWNS_ENTRY"};
   if(pinterestId(engineId))return {opened:false,reason:"PINTEREST_RUNTIME_OWNS_ENTRY"};
   const hit=scan(engineId,root);

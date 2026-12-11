@@ -167,7 +167,7 @@
       // observed exact input. No button clicks, fallback selectors or retry
       // of an ambiguous write are permitted on this path.
       if(pending.directSelector){
-        const expected={"yandex-kz":"input.CbirCore-FileInput[type=file]","yandex-tr":"input.CbirCore-FileInput[type=file]","google-lens":"input[type=file][name=encoded_image]","bing-visual":"#sb_fileinput[type=file]","pinterest-lens":"#lens-file-upload[data-test-id='lens-file-upload'][type='file']"}[target];
+        const expected={"yandex-kz-reverse-images":"input.CbirCore-FileInput[type=file]","yandex-tr":"input.CbirCore-FileInput[type=file]","google-lens":"input[type=file][name=encoded_image]","bing-visual":"#sb_fileinput[type=file]","pinterest-lens":"#lens-file-upload[data-test-id='lens-file-upload'][type='file']"}[target];
         if(!expected||pending.directSelector!==expected||!checkScope()){mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});return false;}
         const hits=[...document.querySelectorAll(expected)],surface=globalThis.JingSouVisualEntry.scan(target);
         if(surface?.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,surface.metrics);
@@ -242,12 +242,12 @@
         banner("Pinterest Lens 上传入口未就绪："+code,true);
         return false;
       }
-      if(target==="yandex-kz"){
+      if(target==="yandex-kz-reverse-images"){
         let clicked=false,last="not-found";
         const idle=createEntryIdle();
         while(Date.now()<deadline){
           if(!checkScope())return false;
-          const hit=globalThis.JingSouVisualEntry.kzSurface();last=hit.status;
+          const hit=globalThis.JingSouVisualEntry.scan(target);last=hit.status;
           if(hit.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,hit.metrics);
           if(["unsupported","busy","unsafe","ambiguous"].includes(hit.status)){mark("FAILED",{code:hit.status==="busy"?"UPLOAD_IN_PROGRESS":hit.status==="unsupported"?"UPLOAD_TARGET_CHANGED":"UPLOAD_CONTROL_AMBIGUOUS"});return false;}
           if(hit.status==="input-ready"){

@@ -566,7 +566,7 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
   if(lockedEntry&&tab.url!==lockedEntry)throw Error("UPLOAD_TARGET_CHANGED");
   const current = new URL(tab.url);
   const expected = new URL(uploadHome(engine));
-  if((/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||engine.id==="yandex-kz"||engine.id==="yandex-tr")&&!allowedRegionalEntry(engine,current.href))throw Error("UPLOAD_TARGET_HOST_MISMATCH");
+  if((/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||engine.id==="yandex-kz-reverse-images"||engine.id==="yandex-tr")&&!allowedRegionalEntry(engine,current.href))throw Error("UPLOAD_TARGET_HOST_MISMATCH");
   const knownRedirect = /^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id)&&allowedRegionalEntry(engine,current.href) || engine.id==="sogou-visual"&&["pic.sogou.com","image.sogou.com"].includes(current.hostname)||engine.id.startsWith("yandex") && isYandexSearchHost(current.hostname) ||
     /^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id) && current.protocol==="https:" && allowedRegionalEntry(engine,current.href) ||
     engine.id === "lenso" && /^(?:www\.)?lenso\.ai$/.test(current.hostname) ||
@@ -913,7 +913,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   } else if ((current.settingsSchemaVersion || 0) < 3 && details.reason === "update") {
     const enabled = structuredClone(current.enabled);
     const additions = {
-      reverse: ["yandex-ru", "yandex-tr", "yandex-kz"],
+      reverse: ["yandex-ru", "yandex-tr", "yandex-kz", "yandex-kz-reverse-images"],
       keyword: ["xiaohongshu", "huaban", "sogou-images", "so-images", "duckduckgo-images", "flickr"]
     };
     for (const [category, ids] of Object.entries(additions)) {
@@ -1947,7 +1947,7 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
       }
     }else {
       last="尚未进入 Yandex CBIR 结果地址";
-      if(engine.id==="yandex-kz"&&!kzEntrySeen&&allowedRegionalEntry(engine,tab.url)){
+      if((engine.id==="yandex-kz"||engine.id==="yandex-kz-reverse-images")&&!kzEntrySeen&&allowedRegionalEntry(engine,tab.url)){
         kzEntrySeen=true;onEvidence("YANDEX_KZ_ENTRY_OBSERVED",{});
       }
       if(onLanding&&Date.now()-startedAt>=12000&&await onLanding()){
@@ -1963,7 +1963,7 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
     await (budget?budget.pause(650):new Promise(resolve=>setTimeout(resolve,650)));
   }
   if(sawResultRoute){const snap=await inspectCollectorSnapshot(tabId,engine);onEvidence("YANDEX_RESULT_MEDIA_PENDING",snap||{});}
-  else if(engine.id==="yandex-kz")onEvidence("YANDEX_KZ_ROUTE_PENDING",{});
+  else if(engine.id==="yandex-kz"||engine.id==="yandex-kz-reverse-images")onEvidence("YANDEX_KZ_ROUTE_PENDING",{});
   throw Error((sawResultRoute?"YANDEX_RESULT_MEDIA_TIMEOUT":"YANDEX_FIRST_RESULTS_TIMEOUT")+": "+last);
 }
 // R3.10: explicit Turkish landing artwork is a non-result surface.
@@ -2341,14 +2341,15 @@ function allowedRegionalEntry(engine,url){
     }
     if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return /^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/.test(u.hostname)&&/^\/(?:[a-z]{2}\/)?lens-search\/?$/.test(u.pathname)&&!u.search;
     if(engine.id==="yandex-tr"&&engine.category==="reverse")return !u.hash&&["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)&&(["/","/gorsel","/gorsel/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>["source","from"].includes(k))||isYandexTrUploadRoute(engine,u.href));
-    if(engine.id==="yandex-kz")return !u.hash&&u.hostname==="yandex.kz"&&["/","/images","/images/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>k==="source"||k==="from");
+    if(engine.id==="yandex-kz")return !u.hash&&u.hostname==="yandex.kz"&&u.pathname==="/"&&[...u.searchParams.keys()].every(k=>k==="source"||k==="from");
+     if(engine.id==="yandex-kz-reverse-images")return !u.hash&&u.hostname==="yandex.kz"&&["/images","/images/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>k==="source"||k==="from");
     if(engine.category==="reverse"&&/^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engine.id)&&isYandexSearchHost(u.hostname))return ["/","/images","/images/","/gorsel","/gorsel/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>k==="source"||k==="from")||(["/images/search","/gorsel/search"].includes(u.pathname)&&u.searchParams.get("rpt")==="imageview"&&[...u.searchParams.keys()].every(k=>k==="rpt"));
   }catch{}return false;
 }
 async function resolveQueuedEntry(tabId,engine,original,isCurrent){
   if(!await isCurrent())throw Error("TASK_CHANGED");
   let tab=await requireCollectorTab(tabId);
-  const regional=engine.category==="reverse"&&(/^(?:google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?|bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?)$/.test(engine.id))||/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||/^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engine.id);
+  const regional=engine.category==="reverse"&&(/^(?:google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?|bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?)$/.test(engine.id))||/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||/^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engine.id)||engine.id==="yandex-kz-reverse-images";
   if(regional&&!allowedRegionalEntry(engine,tab.url)){
     // A pending navigation may not yet expose the committed provider URL.
     // Only wait while loading or on the browser's blank initial document.
@@ -2401,7 +2402,7 @@ function isYandexTrUploadRoute(engine,raw){
 }
 function directUploadSelector(engine,entryUrl){
   if(engine?.category!=="reverse"||!allowedRegionalEntry(engine,entryUrl))return null;
-  if(isYandexTrUploadRoute(engine,entryUrl)||engine.id==="yandex-kz")return "input.CbirCore-FileInput[type=file]";
+  if(isYandexTrUploadRoute(engine,entryUrl)||engine.id==="yandex-kz-reverse-images")return "input.CbirCore-FileInput[type=file]";
   if(/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engine.id))return "input[type=file][name=encoded_image]";
   if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id))return "#sb_fileinput[type=file]";
   if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return "#lens-file-upload[data-test-id='lens-file-upload'][type='file']";
@@ -2621,7 +2622,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         await ensureKeywordResultRoute(workerTab.id,engine,input);
       }
       let uploadStartUrl = (await chrome.tabs.get(workerTab.id).catch(() => ({ url: "" }))).url || "";
-      const localUpload = engine.category === "reverse" && String(input).startsWith("data:image/");
+      const localUpload = engine.category === "reverse" && String(input).startsWith("data:image/") && engine.id!=="yandex-kz";
       // Multi-engine image search uploads are serialized, but a hidden visual
       // picker may not initialize until this tab has briefly been foregrounded.
       // Focus only while handing off the file; then return to the gallery.

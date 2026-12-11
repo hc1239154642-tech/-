@@ -510,7 +510,7 @@ function galleryRegionIdentity(engine){
   try{host=new URL(engine.home||engine.template).hostname;}catch{}
   if(/^google-lens-(?:hk|uk|jp)$/.test(id))localHost="www.google.com.hk";
   else if(/^google-lens(?:-|$)/.test(id))localHost="www.google.com";
-  else if(id==="yandex-kz")localHost="yandex.kz";
+  else if(id==="yandex-kz"||id==="yandex-kz-reverse-images")localHost="yandex.kz";
   return {region:region.toUpperCase(),host,localHost};
 }
 
@@ -1051,7 +1051,7 @@ async function galleryEngineValue(engine) {
   const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) ||
     (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   const value = $("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url;
-  const needsFile = /^pinterest-lens-(?:us|uk|de|fr|jp)$/.test(engine.id) || ["pinterest-lens","3d66-image","yandex-kz","znzmo-visual","jjkjnet-visual"].includes(engine.id) || (isCustomReverseEngine(engine) && engine.mode === "assist");
+  const needsFile = /^pinterest-lens-(?:us|uk|de|fr|jp)$/.test(engine.id) || ["pinterest-lens","3d66-image","yandex-kz","yandex-kz-reverse-images","znzmo-visual","jjkjnet-visual"].includes(engine.id) || (isCustomReverseEngine(engine) && engine.mode === "assist");
   if (!value || !needsFile) return value;
 
   return await readGalleryImage(value, engine.name);
@@ -1244,7 +1244,7 @@ async function galleryRetryValue(engine,taskId){
   if(state.engineSourceOverrides?.[engine.id]?.dataUrl)return state.engineSourceOverrides[engine.id].dataUrl;
   const source=String(state.sourceImage||""),original=String(state.searchValue||"");
   const needsFile=engine.mode==="assist"||/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||
-    ["3d66-image","yandex-kz","znzmo-visual","jjkjnet-visual"].includes(engine.id);
+    ["3d66-image","yandex-kz","yandex-kz-reverse-images","znzmo-visual","jjkjnet-visual"].includes(engine.id);
   const value=needsFile&&source.startsWith("data:image/")?source:(original||source);
   if(!value||!needsFile||value.startsWith("data:image/"))return value;
   return await readGalleryImage(value,engine.name);
