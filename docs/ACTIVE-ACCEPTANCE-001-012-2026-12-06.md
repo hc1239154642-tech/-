@@ -864,3 +864,7 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **验证状态**：新 HEAD 当前尚无对应 GitHub Actions run 或 status check，以上修正的 CI 状态为 NOT_RUN；Run 767 的失败记录保留，不以源码提交或静态回读替代新 CI。容器网络无法访问 GitHub，未伪称本地克隆或本地运行成功。
 - **Yandex KZ 门禁**：`YANDEX-KZ-HOME-CAMERA-01` 仍 OPEN；W1 真实网页 DOM/相机交互/上传响应 NOT_RUN；W2 Windows OS 原生文件选择器交接 NOT_RUN；服务端接受与真实结果页 NOT_RUN。动态 input 和 Playwright FileChooser 两项只作为模拟/浏览器自动化覆盖，不具备 Windows 原生交接证明效力。
 - **其他正式状态**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；I04 OPEN、I09 PARTIAL；27 条 RAW 记录原样保留；R2-15/R2-16 OPEN；host acceptance NOT_RUN；不合并、不发布、不生成正式包。
+
+
+- **Guard 二次闭合**：复核发现学习器测试 Blob 还被 `resource/learner.js`、`resource/learner-guide.js`、`resource/learner.html` 的授权映射及 supplemental pins 共引用 6 次；已全部同步至新测试 Blob `7d47d808eb45e6860859afc79af01598255d5ba5`，不保留旧 `47cd0c14...`。当前代码/测试/Guard 检查点为 `f49e48a75098b0b9c339b8f52c8c75eff365c819`。
+- **最终验证状态**：该检查点仍没有对应 Actions run 或 status check，CI = NOT_RUN；Run 767 不能替代新 HEAD 验证。W1/W2 Windows 与真实站点验收继续 OPEN / NOT_RUN。
