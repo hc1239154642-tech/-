@@ -55,7 +55,7 @@
 
 ## 6. Software Development Audit Skill 数据飞轮
 
-执行本规则时以通用 Skill 仓库 [`hc1239154642-tech/-software-development-audit-skills`](https://github.com/hc1239154642-tech/-software-development-audit-skills) 的 `main/SKILL.md` 为唯一权威来源；本次已核实 **V1.11.8**，SKILL.md Blob `c75130d2170b282aa30a53db5279f8ceadac71a2`，main commit `21e1a64a0ec3f3a922126301ba7b7c632313d3a6`；新增 D1 持续清理闭环，强制执行 ANTI-START-24 / ANTI-DELIVERY-09。动态整改遵循通用 Skill K2.1，界面及其他验收维度覆盖遵循 K2.2 / ANTI-START-18。每次新会话仍须实时核对该仓库 `main` 的版本与 Commit，不把 ChatGPT Library 旧快照、本地安装副本或聊天摘要当作最新依据。开工前读取 Skill 的 L 节及 [低效做法避坑清单](https://github.com/hc1239154642-tech/-software-development-audit-skills/blob/main/docs/LOW-EFFICIENCY-PRACTICES-V1.8.4_ZH.md)，失败时查 ANTI-FAIL，交付前查 ANTI-DELIVERY；只把命中 ID、替代动作和证据引用写入本项目现有检查点，不复制规则或另建重复复盘。
+执行本规则时以通用 Skill 仓库 [`hc1239154642-tech/-software-development-audit-skills`](https://github.com/hc1239154642-tech/-software-development-audit-skills) 的 `main/SKILL.md` 为唯一权威来源；本次已核实 **V1.11.8**，SKILL.md Blob `dade7151a4db47b6e48c2118a24af16ce9439c4a`，main commit `7478b9d5168bf2984159e436d1831489ccc040ed`；新增 D1 持续清理闭环，强制执行 ANTI-START-24 / ANTI-DELIVERY-09。动态整改遵循通用 Skill K2.1，界面及其他验收维度覆盖遵循 K2.2 / ANTI-START-18。每次新会话仍须实时核对该仓库 `main` 的版本与 Commit，不把 ChatGPT Library 旧快照、本地安装副本或聊天摘要当作最新依据。开工前读取 Skill 的 L 节及 [低效做法避坑清单](https://github.com/hc1239154642-tech/-software-development-audit-skills/blob/main/docs/LOW-EFFICIENCY-PRACTICES-V1.8.4_ZH.md)，失败时查 ANTI-FAIL，交付前查 ANTI-DELIVERY；只把命中 ID、替代动作和证据引用写入本项目现有检查点，不复制规则或另建重复复盘。
 
 每批按以下数据飞轮闭环，并将可复用经验沉淀回本文件或对应通用 Skill，避免重复记录同一条规则：
 
@@ -65,7 +65,7 @@
 
 ## 7. JingSou 当前动态文件入口
 
-- [当前唯一产品基线](CURRENT-BASELINE.md)：动态 Git/PR/Actions/构建身份快照；每次会话必须实时刷新。
+- [当前唯一产品基线索引](CURRENT-BASELINE.md)：兼容索引，不再作为第二份状态台账；动态身份与状态只写入活动验收台账。
 - [当前活动验收台账](docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md)：当前缺陷与功能验收状态；当前为 HOST-TEST 后 R2 活动清单，旧清单仅通过不可变 Git 历史追溯，不复活旧执行队列。
 - [主集成功能继承准入账本](docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json)：I01–I12 最终准入证据。
 - [历史归档索引](docs/legacy/README.md)：原开发工作流、旧会话规则和历史任务迁移仅供追溯，禁止将其当成当前执行清单。

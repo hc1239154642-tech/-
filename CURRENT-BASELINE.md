@@ -4,7 +4,7 @@ This file is intentionally no longer a second status ledger.
 
 **Single source of truth:** [ACTIVE-ACCEPTANCE-001-012-2026-12-06.md](docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md)
 
-All current status, exact PR HEADs, tested merge-checkout identities, CI run records, artifact IDs and SHA-256 digests, source-comparison counts, I01–I12 states, the 27 immutable RAW replay records, UX-LEARN-01, and Windows host-acceptance records are maintained only in the linked active acceptance ledger.
+All current status, exact PR HEADs, tested merge-checkout identities, CI run records, artifact IDs and SHA-256 digests, source-comparison counts, I01–I12 states, the 27 immutable RAW replay records, UX-LEARN-01, UX-GALLERY-VERIFY-01, and Windows host-acceptance records are maintained only in the linked active acceptance ledger.
 
 Rules:
 - Append each new round only to the active acceptance ledger.
