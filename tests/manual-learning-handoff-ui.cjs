@@ -25,3 +25,42 @@ A.match(learner,/\$\('registerUpload'\)\.onclick=\(\)=>run\(async\(\)=>\{[\s\S]*
 A.equal((learner.match(/assertManualCandidateAutomationAllowed\(/g)||[]).length,44);
 A.match(learner,/\['refreshWorkflowHistory','loadWorkflowRevision','saveWorkflowRevision','workflowHistory','bindWorkflowSamples'\]\)if\(\$\(id\)\)\$\(id\)\.disabled=busy\|\|!target\|\|manualOnly/);
 console.log('TOTAL 68 PASS; candidate identity, manual-only observation, auto-upload/collection disabled, non-production exports');
+
+const vm=require('node:vm');
+A.match(learner,/recorded:!!actionChainResult\?\.trace&&!actionChain&&!actionTraceToken/);
+function guideFixture(){
+ const listeners=new Map(),elements=new Map();
+ const make=(id,extra={})=>({id,disabled:false,open:false,textContent:'',dataset:{},attrs:{},value:'keyword',...extra,
+  setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,fn){listeners.set(id+':'+k,fn);},
+  focus(){this.focused=true;},scrollIntoView(){this.scrolled=true;},dispatchEvent(){},closest(){return null;}});
+ const ids=['workflowMode','learnerGuideStatus','learnerGuideNext','learnerGuideMark','learnerGuideTools','learnerTargetPanel','learnerRecordingPanel','learnerRuleHistoryPanel','learnerAdvancedTools','learnedUploadProductization','tabChoice','startActionChain','stopActionChain','learnSearchKeyword','card','handoffLearnedKeyword','useActionChainDraft','uploadSelector','registerUpload','markFeature'];
+ for(const id of ids)elements.set(id,make(id));
+ const modes=['keyword','image'].map(mode=>make('mode-'+mode,{dataset:{learningMode:mode}}));
+ const steps=['target','record','verify','engine'].map(key=>make('step-'+key,{dataset:{guideStep:key}}));
+ const document={getElementById:id=>elements.get(id)||null,querySelectorAll:q=>q==='[data-learning-mode]'?modes:steps};
+ const window={},EventStub=function(type,options){this.type=type;this.options=options;};
+ vm.runInNewContext(guide,{window,document,Event:EventStub});
+ return {window,elements,modes,listeners};
+}
+{
+ const f=guideFixture(),e=f.elements,on=(id)=>f.listeners.get(id+':click');
+ f.window.JingSouLearnerGuide.update({targetBound:true,recorded:false,recording:true,mode:'keyword'});
+ A.match(e.get('learnerGuideStatus').textContent,/正在记录真实网页操作/);
+ A.equal(e.get('learnerGuideNext').textContent,'返回操作录制状态');
+ on('learnerGuideNext')();
+ A.equal(e.get('learnerRecordingPanel').open,true);A.equal(e.get('stopActionChain').focused,true);
+ f.window.JingSouLearnerGuide.update({recorded:true,recording:false,keywordTemplateReady:true});
+ A.equal(e.get('learnerGuideNext').textContent,'下一步：送到设置页预览');
+ on('learnerGuideNext')();
+ A.equal(e.get('handoffLearnedKeyword').focused,true);
+ on('mode-image')();
+ f.window.JingSouLearnerGuide.update({recorded:true,recording:false,mode:'image',uploadDraftReady:true,uploadDraftApplied:false});
+ on('learnerGuideNext')();
+ A.equal(e.get('useActionChainDraft').focused,true);
+ f.window.JingSouLearnerGuide.update({uploadDraftApplied:true});
+ on('learnerGuideNext')();
+ A.equal(e.get('uploadSelector').focused,true);
+ f.window.JingSouLearnerGuide.update({manualOnly:true});
+ A.equal(e.get('learnerGuideNext').disabled,true);A.equal(e.get('learnerGuideMark').disabled,true);
+}
+console.log('TOTAL 7 guided-state assertions PASS; recording, keyword handoff, image draft, manual-only boundary');

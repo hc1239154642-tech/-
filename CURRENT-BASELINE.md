@@ -1,13 +1,17 @@
-## 2026-12-11｜Run 728 TEST 包核验与网页学习台 UX 问题登记
+## 2026-12-11｜Run 738 学习台引导闭环与完整离线回归
 
-- PR #102 当前 HEAD `3df0c646a6dbfaec1801cfac46638f03715f3efe`，Open / Draft / 未合并。Run 728（`48714616206`）Step 5、10、11、13、16、21、24、28、29、30 全 PASS；Step 31 最终功能继承准入 FAIL。I01–I12 全部 `STATUS_NOT_PASS`；source comparison 128 对（79 matched / 49 unmatched），remaining source review 1328；host_acceptance / independent_review / remote_sync 均 NOT_RUN；public distribution license review BLOCKED。
-- 从 Run 728 的 `main-v4-admission-evidence` 工件中提取并独立核验 `JingSou-consolidated-local-test.zip`：CRC 无错误，201 个条目，BUILD-IDENTITY 的 runtime_files=201；8,947,496 bytes；SHA-256 `049ce357176579adaf8bb5e28d04a18b49c8cf6c56981abf227482c122f23ed6`。BUILD-IDENTITY：JingSou 4.0.0.28 / TEST-ONLY / source commit `7f915015afdf2833bf0cae22dabbff4347c2d305` / host_acceptance NOT_RUN / independent_review NOT_RUN / license_review BLOCKED for public distribution。
-- 与当前 PR HEAD 比较，构建来源之后的差异只涉及 `CURRENT-BASELINE.md`、活动验收报告、source inheritance gate 数据与 Guard pin；没有运行时代码文件差异。因此该包可作为 Run 728 已验证的运行时代码 TEST-ONLY 候选给用户加载测试；但它不是 Windows `.exe`/`.msi`，也不是已签署的最终产品化安装程序。Run 728 仅验证临时 Chrome MV3 扩展 ZIP 的构建身份，不等于真实宿主安装、升级/回滚、站点验收或产品化签署。
-- **UX-LEARN-01｜网页学习台过于复杂、交互引导弱**：用户明确反馈“学习台还是太复杂，交互性不强”。Run 728 的 UI-07 截图及 `resource/learner.html` 可见五阶段长流程（目标网站、动作录制、人工标记、页面与结果采集、规则与历史）、多层折叠区、多个并列动作按钮、长说明和大量人工字段；新手需自行判断操作顺序、前置条件与下一步。登记为 **OPEN / USER_REPORTED + UI_EVIDENCE**，尚未整改。要求：简化主路径、逐步引导和明确下一步、操作结果即时反馈、前置条件可解释、默认收起高级配置、草稿/恢复入口清晰；保留人工确认、只读观察和权限安全边界。不得仅换色或删减说明来结案。
-- UI-07 为离线桌面视觉证据；窄屏、键盘焦点、禁用控件解释、状态切换与真实交互可用性仍需独立验收。
-- 本次只登记交付边界和 UX 问题，不改运行时代码、不改变 I01–I12 / R2-15 / R2-16 状态；Run 734（`48722690779`）当前仍在执行全量 CJS，不能预先记为通过。
+- **源码身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，HEAD `dc2c03408bcd7895b8bfed6a06ad5ad305f7ba59`，Open / Draft / 未合并。Run 738（`48734106994`）绑定该 HEAD，主 Job `149810995337`，历史回放 Job `149810995149`。
+- **完整 CI**：Step 5–30 全部 PASS：精确源码/历史归档 Guard、全量 CJS differential regression、零失败/零缺失门禁、17 项 Python DOM、原生 Chromium 文件身份、B05/B06、统一设置页引擎管理、学习器 DOM、八步学习/试运行/正式执行、四面板导航与候选资源流、录制暂停/图库身份、网页提取/图库身份、书签/历史持久化、IndexedDB 下载验证、TEST archive 精确 merge checkout 构建及七界面截图身份检查均通过。Step 31 唯一失败：I01–I12 全部 `STATUS_NOT_PASS`；这是正式功能继承/宿主证据准入阻断，不是 Step 5–30 的源码或离线回归失败。
+- **历史回放**：历史回放 Job SUCCESS，27 条原始记录为 `2 RAW_PASS / 25 RAW_NONZERO`。两条 PASS 仍是 I11 round-four contract 与 M144 single-trigger；25 条 NONZERO 原样保留，不覆盖、不重写、不因现行离线覆盖而自动核销。回放 artifact ID `16496293011`，ZIP SHA-256 `c1dbd950cc05c284a64ec352d48bc4de35efd4d311f525bdf0eb029f715d9fdf`。
+- **源码证据批次**：Step 6/7 全量读取 152 个 tip snapshots；152 unique heads；154 recorded refs / 161 current refs；source comparison 累计 131 对（82 matched / 49 unmatched），remaining source review 1325；source corpus 3119 unique text-source variants、2803 exported blobs、0 omitted blobs、61,327,512 bytes。原有 128 对继续复用，未重跑；新增记录纳入后累计 131 对。此处只代表源码差异审查，不代表行为语义或宿主验收。
+- **证据工件**：主 admission evidence artifact ID `16496279126`，11,565,137 bytes，ZIP SHA-256 `f09645a8c919bc14248c8929ab34239b327065bb8ff0e2366c09e6132a8c74e1`；历史 source evidence artifact ID `16495992029`，21,174,529 bytes，ZIP SHA-256 `0fdfcf1c5a5e7de839772b3fee3774d2d8ab922e8aefff41b06a2febc9dfe314`。
+- **UX-LEARN-01 状态**：由单纯问题登记进入 **实现中 / CI 离线交互验证通过 / 真实用户验收未完成**，正式状态仍 OPEN。新增非破坏式引导层：先选关键词或图片学习模式；按目标绑定、真实操作录制、候选提炼/上传规则验证、送交预览/登记逐步引导；自动识别仍是默认主路径，人工标注用于补缺；高级规则/权限/历史留在原功能区，未删除原有能力。关键词路径交接到设置页预览，仍需人工保存及资源工作台双样本试运行；图片路径将录制候选填入既有上传规则草稿，需核对空字段、结果规则、双文档试运行后才可登记并绑定 V8 八步图片行为链。候选、结构识别、草稿和登记均不等于真实站点成功、原图认证或正式启用。
+- **本轮独立检查**：Step 19 学习器记录器/标记工具栏 DOM PASS；Step 20 八阶段学习、试运行和正式执行 Chromium 集成 PASS；Step 21 四面板导航及候选到资源工作台产品流 PASS。Step 29 仅核验七个离线视觉产物身份，不等于人工视觉验收。Windows Chrome 实际站点操作、窄屏/键盘可用性、真实站点搜索结果与分页、安装/升级/回滚仍 NOT_RUN。
+- **正式边界**：I01–I12 仍为 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 保持 OPEN；host_acceptance、independent_review、remote_sync 均 NOT_RUN；public distribution license review BLOCKED；cleanup/release BLOCKED。Run 738 Step 28 只验证 TEST archive 可从准确 merge checkout 构建，不是发布或实机安装。未合并、未发布、未交付正式安装包。
+- **本批路线决策**：保留既有 learner.js / ResourceAdaptive / Collector / 上传产品化 / 关键词交接链，只在上层增加引导和导航，优于重写整页或删除高级能力；这样复用现有安全身份围栏、双样本验证、人工授权和正式注册路径，回归面最小。已执行 ANTI-START-01/02/03/04/05/07/11/14/15/17/18/21/23/24；Skill main V1.11.8，Commit `21e1a64a0ec3f3a922126301ba7b7c632313d3a6`，Blob `dade7151a4db47b6e48c2118a24af16ce9439c4a`；低效做法清单 Blob `3a34eeae3991a36e7d941f83bcd5ad274745432c`。本轮 Guard 自校验 pin 同步遵循 ANTI-START-17。NEW_ANTI_PATTERN=NONE。
 
 ---
+
 
 ## 2026-12-11｜I05 source comparison schema 修正（Run732 原因已证实）
 
