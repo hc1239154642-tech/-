@@ -19,20 +19,20 @@ with sync_playwright() as p:
   ok=actual['status']==status and actual['opened']==opened and actual['clicks']==int(name=='camera only') and (name!='exact with generic distractor' or actual['exact'])
   print('PASS' if ok else 'FAIL',name,actual,flush=True)
   if not ok:failed.append(name)
-# Actual production direct handoff: do not infer provider acceptance from file-set.
-root=Path(__file__).resolve().parents[1]
-data='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=='
-hidden='<input class="CbirCore-FileInput" type="file" accept="image/*" hidden>'
-selector='input.CbirCore-FileInput[type=file]'
-for name,html,sel,want in [('hidden exact input',hidden,selector,True),('duplicate exact input',hidden+hidden,selector,False),('disabled exact input',hidden.replace('hidden','hidden disabled'),selector,False),('camera without input',button,selector,False),('wrong selector',hidden,'input[type=file]',False)]:
- page.goto('about:blank');page.set_content(html)
- for f in ('adapters/upload-rules.js','adapters/visual-entry.js','adapters/upload-confirmation.js','adapters/upload-runtime.js'):
-  page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))
- page.evaluate('()=>{window.clicks=0;window.changes=0;document.addEventListener("click",()=>clicks++);document.addEventListener("change",()=>changes++)}')
- actual=page.evaluate('''async ([data,selector])=>{const uploaded=await JingSouUploadRuntime.start({engineId:'yandex-tr',origin:location.origin,entryUrl:location.href,dataUrl:data,directSelector:selector});return {uploaded,phase:JingSouUploadRuntime.lastEvidence.phase,clicks,changes,files:[...document.querySelectorAll('input')].reduce((a,n)=>a+n.files.length,0)}}''',[data,sel])
- ok=actual['uploaded']==want and actual['clicks']==0 and actual['changes']==int(want) and actual['files']==int(want) and actual['phase']==('FILE_SET' if want else 'FAILED')
- print('PASS' if ok else 'FAIL',name,actual,flush=True)
- if not ok:failed.append(name)
+ # Actual production direct handoff: do not infer provider acceptance from file-set.
+ root=Path(__file__).resolve().parents[1]
+ data='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=='
+ hidden='<input class="CbirCore-FileInput" type="file" accept="image/*" hidden>'
+ selector='input.CbirCore-FileInput[type=file]'
+ for name,html,sel,want in [('hidden exact input',hidden,selector,True),('duplicate exact input',hidden+hidden,selector,False),('disabled exact input',hidden.replace('hidden','hidden disabled'),selector,False),('camera without input',button,selector,False),('wrong selector',hidden,'input[type=file]',False)]:
+  page.goto('about:blank');page.set_content(html)
+  for f in ('adapters/upload-rules.js','adapters/visual-entry.js','adapters/upload-confirmation.js','adapters/upload-runtime.js'):
+   page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))
+  page.evaluate('()=>{window.clicks=0;window.changes=0;document.addEventListener("click",()=>clicks++);document.addEventListener("change",()=>changes++)}')
+  actual=page.evaluate('''async ([data,selector])=>{const uploaded=await JingSouUploadRuntime.start({engineId:'yandex-tr',origin:location.origin,entryUrl:location.href,dataUrl:data,directSelector:selector});return {uploaded,phase:JingSouUploadRuntime.lastEvidence.phase,clicks,changes,files:[...document.querySelectorAll('input')].reduce((a,n)=>a+n.files.length,0)}}''',[data,sel])
+  ok=actual['uploaded']==want and actual['clicks']==0 and actual['changes']==int(want) and actual['files']==int(want) and actual['phase']==('FILE_SET' if want else 'FAILED')
+  print('PASS' if ok else 'FAIL',name,actual,flush=True)
+  if not ok:failed.append(name)
  # Route-separated Yandex KZ fixtures. Browser fixtures only; Windows OS acceptance remains OPEN.
  modern_home='<button aria-label="Поиск по картинке" aria-haspopup="dialog" class="HeaderDesktopActions-CbirButton HeaderDesktopActions-Button HeaderDesktopActions-Item" type="button">camera</button>'
  legacy_kz='''<div class="image-search search3__camera" title="Поиск по картинке">
