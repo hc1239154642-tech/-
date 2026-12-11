@@ -271,7 +271,7 @@ AUTHORIZED = {
         'before': ('100644', 'c934bdd42a6667c8e9c864e667e994bfb19a49d0'),
         'after': ('100644', '6b3e84f9f62ef80252d6bbe16da06fa8e25f8c19'),
         'test': 'tests/main-v4-runtime-cleanup-boundary.cjs',
-        'test_blob': ('100644', 'fe2fa63ca0760e51ad656a25603f1a6ef06e6064'),
+        'test_blob': ('100644', '121d6f1e0ece7fcf5678a55dfa0617e8b781151e'),
 
 
 
@@ -2306,7 +2306,7 @@ AUTHORIZED = {
         'before': ('100644', 'c4441df983002ffeab989e06c293ee88e1061276'),
         'after': ('100644', '534bc19089a38f13a6b6c62709148026439ccfd5'),
         'test': 'tests/main-v4-runtime-cleanup-boundary.cjs',
-        'test_blob': ('100644', 'fe2fa63ca0760e51ad656a25603f1a6ef06e6064'),
+        'test_blob': ('100644', '121d6f1e0ece7fcf5678a55dfa0617e8b781151e'),
 
 
 
