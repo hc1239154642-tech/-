@@ -114,7 +114,7 @@ AUTHORIZED = {
     },
     'tests/manual-learning-handoff-ui.cjs': {
         'before': ('100644', 'fcaa50486e000df953646cda71c74c67d0728209'),
-        'after': ('100644', 'b9a409f7ee4e586cee1e6c5a8bcd1409a960cbf9'),
+        'after': ('100644', 'c34f577315943b23cc0919140ba479b76e79202d'),
         'test': 'tests/manual-learning-handoff-ui.cjs',
         'test_blob': ('100644', 'b9a409f7ee4e586cee1e6c5a8bcd1409a960cbf9'),
     },
@@ -662,9 +662,15 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', '55b9e477efd3e02923d65232b285b55e2c8275f6'),
+        'after': ('100644', '7e84df89c5bff9ee8e4ba9f9d1d33c1bf712cf70'),
         'test': 'tests/main-v4-learner-navigation.cjs',
         'test_blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874'),
+    },
+    'resource/learner-guide.js': {
+        'before': None,
+        'after': ('100644', '93fdd2c0e3e8ae7f3fabf38069d59ae92e2b405d'),
+        'test': 'tests/manual-learning-handoff-ui.cjs',
+        'test_blob': ('100644', 'c34f577315943b23cc0919140ba479b76e79202d'),
     },
     'resource/learner-attachments.js': {
         'before': None,
@@ -680,7 +686,7 @@ AUTHORIZED = {
     },
     'resource/learner.html': {
         'before': ('100644', 'cdcc426ca283670086b8a390981323d8ed2d66d3'),
-        'after': ('100644', '7ec20a61a679dbfd417707d736470d4f7c09a779'),
+        'after': ('100644', '588bb1a4eb34c7083a21f7a37d752f1457384343'),
         'test': 'tests/main-v4-learner-navigation.cjs',
         'test_blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874'),
     },
@@ -1002,7 +1008,7 @@ AUTHORIZED = {
     },
     'resource/learner.css': {
         'before': ('100644', 'ee7af83849a5afd4027a9d4eb07971df1492149e'),
-        'after': ('100644', 'e3ed0f10eebdff7fe5854d299d8a9e32ee040f29'),
+        'after': ('100644', '69f83c85952fbecd17194cfe545237f46724415e'),
         'test': 'tests/main-v4-learner-stage-layout-dom.py',
         'test_blob': ('100644', '69d3c6df9fc02510b3f9f6155fba4467f7b8c4d2'),
     },
