@@ -885,9 +885,9 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', '6a1817f3223639f7ea83820cf593f6838496e45c'),
+        'after': ('100644', '1d4b3603a5aa216910de2d05fba4b7f3e2c2e29b'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', 'c09c5ab6c28d9de48ab1c05475f8dfcb32811b7e'),
+        'test_blob': ('100644', '92155c1a2e462735a38d66c1bb953d2bd489d81f'),
     },
     'visual-v4/manual-handoff.js': {
         'before': ('100644', 'cb986d911161a347663ade8e8b4677f0171382af'),
