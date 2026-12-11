@@ -1,6 +1,6 @@
 ## 2026-12-11｜PR #102 同步与最新回归待执行
 
-- 生产/测试检查点：`ec695b594a05eb13d283bbdc4d48968a4583d892`；Guard 检查点：`fc836abc0930b22f6542efec4a711866fd5ff631`。PR #102 已先 fast-forward 到源码与报告提交链，仍 Open / Draft / TEST-ONLY / 未合并。
+- 生产/测试检查点：`bafdae4ce6690ab48da122358d5d9db7c845b575`；Guard 检查点：`e1e4db171440c04aeebb19287252d2ae0a1b973d`。PR #102 已先 fast-forward 到源码与报告提交链，仍 Open / Draft / TEST-ONLY / 未合并。
 - Run `48705045397`（Run 712）绑定的是较早提交 `3e2b842118f1684ddd93984800d0f43741196aa9`，不是包含最终手势测试 harness 修正的最新源码检查点。该旧 Run 的 Step 5 源码 pin 校验失败，工作日志下载返回 BlobNotFound；不得把它当作最新代码回归结论。其余 CJS 步骤仍在执行/等待，未形成完整结论。
 - 当前最终代码、测试与 Guard 已再次同步在隔离分支；下一次 PR 分支 fast-forward 将触发新 HEAD 的完整 CI。**最新 HEAD 回归待执行，不记 PASS。**
 - Windows Chrome 原生文件窗口、真实 Yandex KZ 上传接受、结果页和用户宿主验收仍 NOT_RUN；I01–I12、R2-15/R2-16、正式准入状态不变。
@@ -9,7 +9,7 @@
 ## 2026-12-11｜引擎图标交互统一与 Yandex.kz 原生文件选择器适配
 
 - **源码/测试检查点**：本批生产与回归代码提交 `ec695b594a05eb13d283bbdc4d48968a4583d892`；Guard 最终同步提交 `fc836abc0930b22f6542efec4a711866fd5ff631`。这是隔离整改分支检查点，待完整回归后再 fast-forward 到 PR #102；当前未合并、未发布、未打包。
-- **UI-02 引擎图标交互**：统一为左键单击筛选、左键双击打开、右键重新搜索、Ctrl+右键采集当前页、Shift+左键续采。Shift+右键不再触发采集；Shift+Ctrl 组合不执行操作；仅引擎图标上的右键事件阻止原生菜单。真实 handler、图标 tooltip、图库帮助文案及状态提示同步调整。
+- **UI-02 引擎图标交互**：统一为左键单击筛选、左键双击打开、右键重新搜索、Ctrl+右键采集当前页、Shift+左键续采。Shift+右键不再触发采集；Shift+Ctrl 组合不执行插件动作；Shift+右击保留浏览器原生菜单，只有普通右击和 Ctrl+右击在引擎图标范围内阻止原生菜单。真实 handler、图标 tooltip、图库帮助文案及状态提示同步调整。
 - **HOST-R2-12 / Yandex KZ**：针对用户提供的 div.image-search.search3__camera、label[for="image-search"][data-testid="image-search.choose"] 与 input#image-search.image-search__picker 结构，补充相机 label 与唯一 file input 的关联读回，但 label 仅作为入口身份元数据，绝不作为自动化点击目标。人工点击 label 仍由浏览器打开 Windows 原生文件选择器；自动文件交接直接绑定唯一 input，不点击相机、不伪造网页内弹窗；缺少精确 input 时 fail-closed。文件 change 与 File 对象读回仍是交接证据；FILE_SET 只表示文件已设置，不代表网站已接受或搜索结果已完成。
 - **新增回归**：扩展 tests/main-v4-gallery-14-action-joint.cjs 覆盖单击/双击/右击/Ctrl+右击/Shift+左击/Shift+右击/组合修饰键/过期任务；扩展 tests/main-v4-yandex-entry-ambiguity-dom.py 覆盖用户给出的 KZ DOM、原生文件选择器、选图 change 读回、input#image-search 直接交接及无精确 input 时不点击相机的 fail-closed。测试已写入长期回归入口，**本轮 CI 尚未执行，当前证据为 SOURCE_UPDATED / TEST_ADDED，不记 PASS**。
 - **未关闭边界**：Windows Chrome 实际文件窗口、真实 Yandex KZ 网站上传接受、结果页出现及完整任务回执仍 NOT_RUN；I01–I12、R2-15/R2-16 与 PR 正式准入状态不因本次代码修改而改变。
