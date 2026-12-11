@@ -58,6 +58,14 @@ RETIRED_PATHS = {
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tests/r15-s63-site-rule-continuation.cjs': {
+        'before': ('100644', 'fa11bcfdbec331e39230e68647a62ee03fee13a0'),
+        'after': ('100644', 'dea17096e3b51079139c019afb13320e6852949a'),
+        'tests': [
+            {'path': 'tests/r15-s63-site-rule-continuation.cjs', 'blob': ('100644', 'dea17096e3b51079139c019afb13320e6852949a')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '9249c2b6da643d6bdb9582b161b100200dc3400e')},
+        ],
+    },
     'tests/google-region-policy.cjs': {
         'before': ('100644', '88ee267044890a0a29c563ac1c59d3081b76865b'),
         'after': ('100644', '5584a92477641868145bcc114a9579f909f1066b'),
