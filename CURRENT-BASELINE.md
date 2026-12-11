@@ -1,10 +1,11 @@
 ## 2026-12-11｜当前基线补记：引擎交互与 Yandex KZ 文件入口
 
-- PR #102 原基线 HEAD：002796a9095f27260d58be462b9a0aa888908274；本次隔离源码/测试检查点：b4525b22924047d2dc70f0b42ad902c1f33fd91f。
-- 生产源码 Blob：gallery.js 464f4af312a568a28bd05946ee5f4e1c1b9c0c97；gallery.html 28ba9447a4ff3e1596801998f098111a3c5c77b8；adapters/visual-entry.js 6a1817f3223639f7ea83820cf593f6838496e45c。
-- 长期回归 Blob：tests/main-v4-gallery-14-action-joint.cjs 1076fdcc55e7fc68530f7c07136135af1e6c6a53；tests/main-v4-yandex-entry-ambiguity-dom.py c09c5ab6c28d9de48ab1c05475f8dfcb32811b7e；tools/main_integration_guard.py 6cde603a9b54a50c6101f06ab13c70823b126a99。
+- PR #102 原基线 HEAD：002796a9095f27260d58be462b9a0aa888908274；本次隔离源码/测试检查点：4fda947123e8b5fe0d551680668e26d46dc5ea8e。
+- 生产源码 Blob：gallery.js 464f4af312a568a28bd05946ee5f4e1c1b9c0c97；gallery.html 28ba9447a4ff3e1596801998f098111a3c5c77b8；adapters/visual-entry.js 1d4b3603a5aa216910de2d05fba4b7f3e2c2e29b。
+- 长期回归 Blob：tests/main-v4-gallery-14-action-joint.cjs 1076fdcc55e7fc68530f7c07136135af1e6c6a53；tests/main-v4-yandex-entry-ambiguity-dom.py 48e8270101dc0d0301370e046baf2711861aed85；tools/main_integration_guard.py 38213c18a2c527883cd990c9746ab65c4210861c。
+- 额外手势回归 Blob：tests/main-v4-engine-gestures.cjs 1658a4b8c15b09a883c040d5d9953e637dd62c77。
 - 交互语义：单击筛选、双击打开、右击重新搜索、Ctrl+右击采集当前页、Shift+左击续采；Shift+右击禁用，Shift+Ctrl 不触发动作。
-- Yandex KZ：以 label[for="image-search"] 识别相机入口，以 input#image-search.image-search__picker 作为精确文件输入；人工相机点击保留 Windows 原生文件选择器，自动交接不点击相机。FILE_SET 不等于网站接受或结果确认。
+- Yandex KZ：以 label[for="image-search"] 识别相机入口，以 input#image-search.image-search__picker 作为精确文件输入；相机 label 仅用于关联唯一 file input，不是自动化点击目标；缺少精确 input 时 fail-closed。人工相机点击保留 Windows 原生文件选择器，自动交接不点击相机。FILE_SET 不等于网站接受或结果确认。
 - **验证状态：源码已更新、长期测试已更新；本轮 CI 尚未执行，不能标 PASS。Windows Chrome / 真实 Yandex KZ 站点与上传结果验收 NOT_RUN。** PR 不合并、不发布、不打包；I01–I12、R2-15/R2-16 状态不变。
 
 ---
