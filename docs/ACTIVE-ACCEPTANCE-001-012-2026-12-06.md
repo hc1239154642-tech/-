@@ -2,6 +2,7 @@
 
 - 实时锚点：PR #102 Open / Draft / 未合并；本次调查锚定 HEAD `74899716e6039c0d796721bf8088083ad4a89ec3`。Run 722（`48707182154`）绑定该 HEAD：历史回放 Job SUCCESS；主 Job Step 5 源码继承 Guard FAIL；Step 10 原始 CJS differential regression SUCCESS，Step 11 零失败门禁 SUCCESS；B05–B06 及后续离线 Chromium 步骤成功。Step 5 原始日志为 `missing or changed V4 paths: tests/r15-s63-site-rule-continuation.cjs`。该文件并未缺失：固定源 Blob 为 `fa11bcfdbec331e39230e68647a62ee03fee13a0`，候选 Blob 为 `dea17096e3b51079139c019afb13320e6852949a`；差异仅为 Yandex KZ 入口期望从旧相机 SVG 改为实际 label[for=image-search] 关联，属于未登记的测试差分，不是文件删除。现已在 Guard 中登记精确 before/after 与 KZ DOM 回归。Step 5 失败阻止后续精确 TEST 构建，不能把本 Run 记为完整 CI PASS。
 - Run 723（`48711058585`）针对地区 host 修复提交 `e29fa8a759b8ed6d89e56bf486c0333548091f77` 正在执行；其 Step 5 仍使用未补充上述 KZ 测试差分的 Guard，因此该 Run 不能作为修复后 Guard 结果。后续 Guard 修正需由新 HEAD 的 Run 验证。
+- Run 723（`48711058585`）Step 10 全量 CJS 脚本执行完成，但 Step 11 零失败门禁失败；日志唯一失败为 `main-v4-final-entry-rebind.cjs` 中旧断言仍拒绝 `google.com/?hl=en-GB&gl=GB`（29/30）。本次将该场景改为正确地区参数的合法共享首页，并保留错误市场/仿冒域名拒绝；地区策略专项测试未报告失败。
 - 日本链 BugChain 的失败阶段为 PAGE_LOADED，错误码 UPLOAD_TARGET_HOST_MISMATCH，且无 Document 绑定/控件探测/文件交接。源码已定位到 resolveQueuedEntry → allowedRegionalEntry；地区 Google 首页 host 被要求与 region policy 的 ccTLD 完全相同。JP 配置为 `www.google.co.jp`，用户实际入口是 `www.google.com/?hl=ja&gl=JP`；这与美国通用入口可用的差异吻合。修复保持 Google 域名白名单和精确 hl/gl，只添加受控共享域名别名。
 - 通用链不是上传失败：文件交接已接受、结果首批50张确认、总采集100张，但终态为 PARTIAL / RESULT_CONTEXT_CHANGED。Document 续接根因仍待进一步定位；不得放宽 Document/Tab/Task 身份围栏。
 - 当前改动仅针对地区入口准入及其生产函数回归；不改变 I01–I12、R2-15/R2-16 状态，不合并、不发布、不打包。Windows Chrome 六地区实机验收仍 NOT_RUN。
