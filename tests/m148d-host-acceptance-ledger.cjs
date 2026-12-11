@@ -5,10 +5,10 @@ const matrix=csv(fs.readFileSync('docs/EF-G-104-engine-rule-matrix.csv','utf8'))
 const ledger=csv(fs.readFileSync('docs/M148D-104-ENGINE-AND-BUG22-HOST-ACCEPTANCE.csv','utf8'));
 const report=fs.readFileSync('docs/EF-G-BUG22-HANDOFF.md','utf8');
 const workflow=fs.readFileSync('.github/workflows/jingsou-m144-regression.yml','utf8');
-A.equal(matrix.length-1,105,'formal source matrix contains exactly 104 engines');
-A.ok(matrix.slice(1).every(r=>r[3]==='false'),'all 104 liveVerified flags remain false until host evidence');
+A.equal(matrix.length-1,105,'formal source matrix contains exactly 105 engines');
+A.ok(matrix.slice(1).every(r=>r[3]==='false'),'all 105 liveVerified flags remain false until host evidence');
 const engineRows=ledger.slice(1).filter(r=>r[0]==='engine'),bugRows=ledger.slice(1).filter(r=>r[0]==='bug');
-A.equal(engineRows.length,104,'host ledger has 105 separate engine rows');
+A.equal(engineRows.length,105,'host ledger has 105 separate engine rows');
 A.ok(engineRows.every(r=>r[4]==='OPEN'),'no engine host gate is falsely closed');
 const stageColumns=['entry_status','keyword_search_status','image_upload_status','file_input_status','site_acceptance_status','result_route_status','result_collection_status','pagination_status','negative_case_status','recovery_status','gallery_ownership_status','windows_receipt_ref'];
 A.deepEqual(ledger[0].slice(7),stageColumns,'host ledger exposes each independent live acceptance stage');

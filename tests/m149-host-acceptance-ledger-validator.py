@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory() as tmp:
     ledger=ROOT/'docs/M148D-104-ENGINE-AND-BUG22-HOST-ACCEPTANCE.csv'
     with ledger.open(encoding='utf-8-sig',newline='') as f: rows=list(csv.DictReader(f))
     engines=[r for r in rows if r['domain']=='engine'];bugs=[r for r in rows if r['domain']=='bug']
-    check(len(engines)==104 and len(bugs)==22,'all 126 original identities retained')
+    check(len(engines)==105 and len(bugs)==22,'all 127 current identities retained')
     def proof(name,kind,data):
         (receipts/name).write_bytes(data)
         return {'kind':kind,'path':name,'sha256':hashlib.sha256(data).hexdigest()}

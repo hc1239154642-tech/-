@@ -148,7 +148,7 @@ const expectedPaginationEvidenceMissingIds=[
 ].sort();
 assert.deepEqual(summary.gaps.paginationRuleEvidenceMissing.slice().sort(),expectedPaginationEvidenceMissingIds,
   'pagination declarations without a site-specific evidence URL must remain explicitly identified');
-assert.equal(summary.gaps.paginationSiteEvidenceMissing.length,100,'site-specific pagination source coverage must not be inferred from shared legacy guards');
+assert.equal(summary.gaps.paginationSiteEvidenceMissing.length,101,'site-specific pagination source coverage must not be inferred from shared legacy guards');
 assert.equal(summary.gaps.paginationSourceEvidenceCount,4,'only source-backed continuation rules count as sourced evidence');
 const expectedGenericFallbackIds=[
   'duckduckgo-images','flickr','mungfali','xiaohongshu','huaban','wechat-search','yahoo-web',
@@ -156,8 +156,8 @@ const expectedGenericFallbackIds=[
   'paulgo','naver','yahoo-hk','3d66','jjkjnet','znzmo-3d','znzmo-su','znzmo-cad','znzmo-picture'
 ].sort();
 assert.deepEqual(summary.gaps.genericResultFallbackOnly.map(x=>x.id).sort(),expectedGenericFallbackIds,'generic parser fallback identity list must remain explicit; do not silently change its count or IDs');
-assert.equal(summary.gaps.paginationEvidenceMissing.length,88,'pagination behavior without a site-specific declaration remains visible');
+assert.equal(summary.gaps.paginationEvidenceMissing.length,89,'pagination behavior without a site-specific declaration remains visible');
 assert.equal(summary.gaps.genericResultFallbackOnly.length,24,'generic keyword parser fallbacks remain visible as site-specific parser gaps');
-assert.equal(summary.gaps.reverseAssistWithoutUploadRule.length,3,'manual-only reverse assist entries must not silently gain upload execution');
+assert.equal(summary.gaps.reverseAssistWithoutUploadRule.length,4,'manual-only reverse assist entries must not silently gain upload execution');
 
 console.log('NOTE: static runtime wiring coverage is not live site adaptation acceptance.');
