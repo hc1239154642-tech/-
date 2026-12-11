@@ -7,7 +7,7 @@
 - **历史证据保护**：历史回放 Job SUCCESS；原始 ZIP Artifact `16545500443`，SHA-256 `a983fa07a77420dd2e62a17223dae0c170eccae7f7041def16fca0cdfc6e94e8`，28 entries / CRC 完整；27 条原始结果仍为 `2 RAW_PASS / 25 RAW_NONZERO`，不覆盖、不重跑、不语义改写。
 - **Yandex KZ 产品边界**：首页相机仍为手动原生选择器交接；独立 `yandex-kz-reverse-images` 保留历史 Images 精确控件路径；本轮尚未实现 Windows Native Messaging / 原生宿主自动交接。首页相机自动交接与学习器整体整改合并为同一产品批次，后续不得拆成孤立补丁。
 - **状态冻结**：I01–I12 仍为 7 PARTIAL / 5 OPEN / 0 PASS；UX-LEARN-01、I04、I09、R2-15、R2-16 及 Windows host acceptance 状态不因离线结果变化。Host acceptance、independent review、remote sync 未取得证据；不合并、不发布、不生成正式安装包。
-- **本提交范围**：同步修正过时的学习器 CJS 断言、为唯一 Python DOM 失败增加可读诊断，并将本轮 Run 488248 原始结果登记于本唯一台账；不改生产运行时代码、不修改 I01–I12、不改写 27 条 RAW 历史证据。随后以新 HEAD 完整回归，按新增证据继续产品整改。
+- **本提交范围与后续 Guard 失败**：同步修正过时的学习器 CJS 断言、为唯一 Python DOM 失败增加可读诊断，并将 Run 488248 原始结果登记于本唯一台账；不改生产运行时代码、不修改 I01–I12、不改写 27 条 RAW 历史证据。新 Run 831（`48836450663`，HEAD `f63cb0b470a4250bc62f2097ac41f923ef062de5`）历史回放 Job SUCCESS；Step 5 Guard FAIL。对照当前 Guard 与实际 Git Blob 后已定位为本台账更新后的 Blob `27daf2d37e347a283da07756b3cea8c68cba1216` 未同步至 `AUTHORIZED['docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md']['after']`（仍锁旧 Blob `c3e7970840e43129d2aa82bf4b8c61e0aff61435`），属于本次漏同步的精确 pin，不是生产源码失败。与此同时发现上次新增 Python 诊断块缩进未留在 `trial()` 内，现一并修正。Step 10 当时仍在执行，结果不预判；本次只修正 Guard 台账 pin 与诊断代码缩进，不动生产运行时代码、I01–I12 或 27 条 RAW 历史证据。
 
 ---
 

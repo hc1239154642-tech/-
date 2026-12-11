@@ -1800,7 +1800,7 @@ AUTHORIZED = {
     },
     'tests/r15-s57-s63-learned-upload-dom.py': {
         'before': ('100644', '05284d32090c9531de0a523148ed80e96e6460d8'),
-        'after': ('100644', '49beb4add24db75f6717e25903f34a557f5b1f6f'),
+        'after': ('100644', '442ce2d93d1ded20af05a7244c4320f2a9c09c9e'),
         'test': 'tests/ad-original-python-dom.py',
         'test_blob': ('100644', 'c1908023c6b7fefcff8fcf8541aca031fbc11e3e'),
 
@@ -2968,7 +2968,7 @@ AUTHORIZED = {
     },
     'docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md': {
         'before': None,
-        'after': ('100644', 'c3e7970840e43129d2aa82bf4b8c61e0aff61435'),
+        'after': ('100644', 'a09dfc524148b031477adf0686fec63a4cd159de'),
         'test': 'tests/m148d-host-acceptance-ledger.cjs',
         'test_blob': ('100644', '5728341d42c1232f68a29945201380174c9a29bc'),
 
