@@ -1,8 +1,14 @@
+## 2026-12-11｜最新 Guard supplemental pin 状态
+
+- 当前 PR HEAD `14a6ff9d3e854697d010275922df9eca4edab059`；Guard 已将 supplemental PINNED_FILES 中 gallery joint test Blob 更新到 `0da57afd2e54daa5a2f999f78eb022686cf1ba80`，与 AUTHORIZED after/test 引用一致。
+- Run 716（`48705616408`）测试的是前一 HEAD `781ef0839cc0b6328aad40ff77bacf08d5a2fb42`，其 Step 5 因上述旧 supplemental pin 不一致失败；修复提交不在该 Run 测试范围。最新 HEAD 的 Guard/CI 回归待新 Run。
+
+---
 ## 2026-12-11｜PR #102 CI 基线同步状态
 
 - PR #102 已同步到本批源码/测试/报告提交链，仍 Open / Draft / TEST-ONLY；未合并、未发布、未打包。
 - Run 712（`48705045397`）检查点是前一提交 `3e2b842118f1684ddd93984800d0f43741196aa9`，不是最终测试 harness 修正后的源码。Step 5 source pin 失败，job logs 返回 BlobNotFound；该 Run 不作为最终回归结果。
-- 当前最终源码/测试检查点 `ec695b594a05eb13d283bbdc4d48968a4583d892`、Guard 检查点 `fc836abc0930b22f6542efec4a711866fd5ff631` 已同步；最新 PR HEAD 的完整 CI 待新同步触发，不能记 PASS。
+- 当前最终源码/测试检查点 `781ef0839cc0b6328aad40ff77bacf08d5a2fb42`、Guard 检查点 `fc836abc0930b22f6542efec4a711866fd5ff631` 已同步；最新 PR HEAD 的完整 CI 待新同步触发，不能记 PASS。
 - Windows Chrome / 真实 Yandex KZ 文件窗口、上传接受及结果页确认 NOT_RUN；I01–I12、R2-15/R2-16、正式准入门禁不变。
 
 ---
@@ -10,7 +16,7 @@
 
 - PR #102 原基线 HEAD：002796a9095f27260d58be462b9a0aa888908274；本次隔离源码/测试检查点：ec695b594a05eb13d283bbdc4d48968a4583d892。
 - 生产源码 Blob：gallery.js 7399e4fdd117b1e5f34ce48e9984c56ecc222125；gallery.html 04779b70c560e08326ce3a55f3da5e5dd29aac23；adapters/visual-entry.js 1d4b3603a5aa216910de2d05fba4b7f3e2c2e29b。
-- 长期回归 Blob：tests/main-v4-gallery-14-action-joint.cjs 0da57afd2e54daa5a2f999f78eb022686cf1ba80；tests/main-v4-yandex-entry-ambiguity-dom.py 9249c2b6da643d6bdb9582b161b100200dc3400e；tools/main_integration_guard.py 5526b252357886fa7c0f35cc5c232f99930dc3bb。
+- 长期回归 Blob：tests/main-v4-gallery-14-action-joint.cjs 0da57afd2e54daa5a2f999f78eb022686cf1ba80；tests/main-v4-yandex-entry-ambiguity-dom.py 9249c2b6da643d6bdb9582b161b100200dc3400e；tools/main_integration_guard.py 7fe23d5cd9cadcc91907d1547c31985409a19278。
 - 额外手势回归 Blob：tests/main-v4-engine-gestures.cjs c60e0f241443b924d1c86d72b3ec9588c35219d3。
 - 交互语义：单击筛选、双击打开、右击重新搜索、Ctrl+右击采集当前页、Shift+左击续采；Shift+右击保留浏览器原生菜单，Shift+Ctrl 不触发插件动作；只有普通右击和 Ctrl+右击阻止图标范围内的原生菜单。
 - Yandex KZ：以 input#image-search.image-search__picker 作为精确文件输入，并回读关联 label[for="image-search"]；相机 label 仅用于入口身份元数据，不是自动化点击目标；只有相机而无精确 input 时 fail-closed。人工相机点击保留 Windows 原生文件选择器，自动交接不点击相机。FILE_SET 不等于网站接受或结果确认。
