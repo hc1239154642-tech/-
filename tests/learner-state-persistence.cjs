@@ -7,7 +7,7 @@ A.match(learnerSource,/KEYWORD_CANDIDATE_KEY/);
 A.match(learnerSource,/await chrome\.storage\.local\.set\(\{\[key\]:candidate\}\)/);
 A.match(learnerSource,/keywordCandidateMatches\(saved,bound\.origin,learned\.template\)/);
 A.match(learnerSource,/loaded\.keywordCandidate\?/);
-A.match(learnerSource,/actionChainSourceMatches\\(actionChainSourceIdentity,actionChainResult\\?\\.trace,\\{site:target\\?\\.origin,tabId:target\\?\\.id,documentId:doc\\}\\)/);
+A.match(learnerSource,/actionChainSourceMatches\(actionChainSourceIdentity,actionChainResult\?\.trace,\{site:target\?\.origin,tabId:target\?\.id,documentId:doc\}\)/);
 A.match(learnerSource,/actionChainSourceIdentity=null;actionChainResult=null;stoppedContext=null/);
 
 const keyword={id:'k1',category:'web',mode:'keyword',template:'https://search.example/find?q={searchTerms}'};
