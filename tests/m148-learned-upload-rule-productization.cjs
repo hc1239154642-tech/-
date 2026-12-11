@@ -8,6 +8,14 @@ A.equal(typeof ctx.buildEngineUrl,'function','engine URL builder is exposed to t
 A.equal(ctx.buildEngineUrl(kzHome,'data:image/png;base64,AA=='),'https://yandex.kz/?source=tabbar','KZ homepage remains a manual native-picker entry');
 A.equal(ctx.buildEngineUrl({...kzImages,mode:'assist'},'data:image/png;base64,AA=='),'https://yandex.kz/images/','KZ Images reverse engine uses the historical Images entry');
 A.equal(ctx.buildEngineUrl(kzImages,'https://cdn.example/image.png'),'https://yandex.kz/images/search?rpt=imageview&img_url=https%3A%2F%2Fcdn.example%2Fimage.png','KZ Images hosted URL keeps the historical result template');
+const kzBackground=fs.readFileSync('background.js','utf8');
+A.ok(kzBackground.includes('u.pathname==="/images/search"')&&kzBackground.includes('u.searchParams.get("img_url")'),'KZ Images result-template URL is accepted only through its explicit route fence');
+A.ok(kzBackground.includes('String(input).startsWith("data:image/") && engine.id!=="yandex-kz"'),'homepage KZ native-picker entry is excluded from automatic local file injection');
+const kzGallery=fs.readFileSync('gallery.js','utf8');
+A.ok(kzGallery.includes('"yandex-kz-reverse-images"'),'gallery retry and continuation retain the Images reverse-search engine');
+const kzInitial=fs.readFileSync('initial-site-config.js','utf8');
+A.ok(kzInitial.includes('"yandex-kz-reverse-images"'),'default engine manager includes the restored Images route');
+
 const storage={data:{customEngines:[]},async get(k){return Object.fromEntries((Array.isArray(k)?k:[k]).map(x=>[x,structuredClone(this.data[x])]))},async set(v){Object.assign(this.data,structuredClone(v));}};
 const locks={request:async(_k,fn)=>fn()};
 const sha=async value=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))).toString('hex');
