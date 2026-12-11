@@ -18,6 +18,19 @@
   });
   return {keywordRegistered,imageRegistered,imageWorkflowBound};
  }
+ function actionChainSourceMatches(source,trace,current){
+  if(!source||!trace||!current||typeof source.site!=='string'||!source.site||source.site!==current.site||
+   source.tabId!==current.tabId||trace.site!==current.site||trace.tabId!==current.tabId||
+   typeof source.sessionId!=='string'||!source.sessionId||trace.sessionId!==source.sessionId||
+   typeof source.documentId!=='string'||!source.documentId||
+   typeof source.segmentId!=='string'||!/^document-[1-8]$/.test(source.segmentId)||
+   trace.state!=='stopped'||!Array.isArray(trace.segments))return false;
+  const number=Number(source.segmentId.slice(9)),segment=trace.segments[number-1];
+  if(!segment||segment.documentId!==source.segmentId||!segment.complete||segment.end!=='stopped')return false;
+  if(current.documentId!==undefined&&source.documentId!==current.documentId)return false;
+  if(current.documentNumber!==undefined&&number!==current.documentNumber)return false;
+  return true;
+ }
  function imageWorkflowSourceMatches(history,row){
   const source=row?.workflowSource,rule=row?.uploadRule,receipt=row?.uploadRuleReceipt,head=history?.heads?.image;
   if(!source||!rule||!receipt||!head||source.rev!==head.rev||source.sha256!==head.sha256)return false;
@@ -32,5 +45,5 @@
    receipt.selector===current.selector&&receipt.flowText===current.flowText&&receipt.candidateSnapshot===current.candidateSnapshot&&
    receipt.trace===current.trace&&typeof current.selector==='string'&&!!current.selector&&typeof current.flowText==='string'&&!!current.flowText;
  }
- global.JingSouLearnerState={originOf,readRegistrations,imageWorkflowSourceMatches,uploadDraftReceiptMatches};
+ global.JingSouLearnerState={originOf,readRegistrations,imageWorkflowSourceMatches,actionChainSourceMatches,uploadDraftReceiptMatches};
 })(globalThis);

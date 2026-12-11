@@ -25,3 +25,14 @@ A.equal(S.imageWorkflowSourceMatches({...history,heads:{image:{rev:9,sha256:'c'.
 A.equal(S.imageWorkflowSourceMatches({...history,rows:[{...history.rows[0],pack:{...history.rows[0].pack,uploadRuleRef:{...history.rows[0].pack.uploadRuleRef,engineId:'other'}}}]},image),false);
 A.equal(S.imageWorkflowSourceMatches({...history,rows:[]},image),false);
 console.log('TOTAL 21 PASS; persisted V8 revision head, engine ID and upload-rule identity');
+
+const chainTrace={site:'https://images.example',tabId:7,sessionId:'session-1',state:'stopped',segments:[{documentId:'document-1',complete:true,end:'stopped'}]};
+const sourceIdentity={site:'https://images.example',tabId:7,documentId:'doc-1',segmentId:'document-1',sessionId:'session-1'};
+A.equal(S.actionChainSourceMatches(sourceIdentity,chainTrace,{site:'https://images.example',tabId:7}),true);
+A.equal(S.actionChainSourceMatches(sourceIdentity,chainTrace,{site:'https://images.example',tabId:7,documentId:'doc-1',documentNumber:1}),true);
+for(const current of [{site:'https://other.example',tabId:7},{site:'https://images.example',tabId:8},{site:'https://images.example',tabId:7,documentId:'doc-2'},{site:'https://images.example',tabId:7,documentNumber:2}])A.equal(S.actionChainSourceMatches(sourceIdentity,chainTrace,current),false);
+A.equal(S.actionChainSourceMatches(sourceIdentity,{...chainTrace,state:'recording'},{site:'https://images.example',tabId:7}),false);
+A.equal(S.actionChainSourceMatches(sourceIdentity,{...chainTrace,sessionId:'other'},{site:'https://images.example',tabId:7}),false);
+A.equal(S.actionChainSourceMatches(sourceIdentity,{...chainTrace,segments:[...chainTrace.segments,{documentId:'document-2',complete:true,end:'stopped'}]},{site:'https://images.example',tabId:7}),true);
+A.equal(S.actionChainSourceMatches({...sourceIdentity,documentId:null},chainTrace,{site:'https://images.example',tabId:7}),false);
+console.log('TOTAL 29 PASS; same-tab/site/document/session and candidate-segment identity fences');

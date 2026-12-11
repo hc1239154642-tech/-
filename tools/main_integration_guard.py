@@ -662,11 +662,11 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', '02598f20a841f5ca56b53d7d90d2a7b2dffa04d9'),
+        'after': ('100644', '47ee83c75b925446abdbacb96133396d7be7e68e'),
         'tests': [
             {'path': 'tests/main-v4-learner-navigation.cjs', 'blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874')},
             {'path': 'tests/manual-learning-handoff-ui.cjs', 'blob': ('100644', '47cd0c141e13d4ed7e111a527478592dcde126e8')},
-            {'path': 'tests/learner-state-persistence.cjs', 'blob': ('100644', '3465d429c42f9f53de0a4aa1741351230b48271a')},
+            {'path': 'tests/learner-state-persistence.cjs', 'blob': ('100644', '850c31ca2f9eb2c65a5bcdd646b35921244d4a36')},
         ],
     },
     'resource/learner-guide.js': {
@@ -677,9 +677,9 @@ AUTHORIZED = {
     },
     'resource/learner-state.js': {
         'before': None,
-        'after': ('100644', '18715246b3bcf0aa5da42a44644e966d6ddc0c9d'),
+        'after': ('100644', 'fc25925cc48393d410a138c0ee30e76465ad1c69'),
         'test': 'tests/learner-state-persistence.cjs',
-        'test_blob': ('100644', '3465d429c42f9f53de0a4aa1741351230b48271a'),
+        'test_blob': ('100644', '850c31ca2f9eb2c65a5bcdd646b35921244d4a36'),
     },
     'tests/manual-learning-handoff-ui.cjs': {
         'before': ('100644', 'fcaa50486e000df953646cda71c74c67d0728209'),
@@ -689,9 +689,9 @@ AUTHORIZED = {
     },
     'tests/learner-state-persistence.cjs': {
         'before': None,
-        'after': ('100644', '3465d429c42f9f53de0a4aa1741351230b48271a'),
+        'after': ('100644', '850c31ca2f9eb2c65a5bcdd646b35921244d4a36'),
         'test': 'tests/learner-state-persistence.cjs',
-        'test_blob': ('100644', '3465d429c42f9f53de0a4aa1741351230b48271a'),
+        'test_blob': ('100644', '850c31ca2f9eb2c65a5bcdd646b35921244d4a36'),
     },
     'resource/learner-attachments.js': {
         'before': None,
@@ -1324,7 +1324,7 @@ PINNED_FILES = (
     ('tests/main-v4-export-filename-contract.cjs', '06dd9e945b24d3ac59293955f520e82140919020'),
     ('tests/main-v4-search-never-auto-download.cjs', 'e275b51a22f6ef8f390212acc6eea06319d30334'),
     ('tests/manual-learning-handoff-ui.cjs', '47cd0c141e13d4ed7e111a527478592dcde126e8'),
-    ('tests/learner-state-persistence.cjs', '3465d429c42f9f53de0a4aa1741351230b48271a'),
+    ('tests/learner-state-persistence.cjs', '850c31ca2f9eb2c65a5bcdd646b35921244d4a36'),
 )
 
 def verify_pinned_files(candidate, pins):
