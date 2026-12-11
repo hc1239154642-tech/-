@@ -13,4 +13,3 @@ Rules:
 - Preserve I01–I12 states and the 27 RAW replay records unless separately authorized evidence changes their adjudication.
 - Windows host acceptance remains a separate evidence stream; offline CI does not satisfy it.
 
-Latest verified CI checkpoint: [Run 751](https://github.com/hc1239154642-tech/-/actions/runs/48743271122), tested PR HEAD `9d7e4251f8a37808277ec58f8b6bdfe1de2b755c`.
