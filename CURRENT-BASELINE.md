@@ -1,3 +1,16 @@
+## 2026-12-11｜Google Lens 六地区 host 修复与上下文诊断最新检查点
+
+- PR #102 仍 Open / Draft / 未合并。运行时代码/测试检查点：`f6365afd3ee4983942351fc704f539184861af95`；Guard 与活动验收同步检查点：`fa9539fd4ccf8dcdebe04369e540a4ba8bbe8a41`。本次基线更新只改文档，不改运行时代码。
+- 地区入口根因已由源码和 BugChain 闭环：`google-lens-jp` 规范首页为 `www.google.co.jp/?hl=ja&gl=JP`，而用户使用 `www.google.com/?hl=ja&gl=JP`；旧 `allowedRegionalEntry` 要求 host 与地区 ccTLD 完全相同，故日本链在 PAGE_LOADED 以 `UPLOAD_TARGET_HOST_MISMATCH` 退出，未进入 Document/控件/文件交接。修复只允许 Google 引擎使用精确地区参数的共享 `google.com` 根首页，并保留 HTTPS、根路径、精确 hl/gl、无额外/重复参数、无凭据/端口/hash、严格 host 和 lookalike 拒绝。
+- 地区入口回归：`tests/google-region-policy.cjs` 覆盖地区 canonical ccTLD 与共享 google.com 正例，以及错误市场、重复/额外参数、错误路径、hash、凭据、非 HTTPS、仿冒 host 负例；`tests/main-v4-final-entry-rebind.cjs` 将 UK 正确市场共享域名从旧负例调整为正例。Run 727（`48713178889`）Step 5/10/11 PASS，证明 Guard、全量 CJS 与零失败门禁通过。
+- KZ 测试 Guard 差分：Run 722/723 曾因 `tests/r15-s63-site-rule-continuation.cjs` 相对固定源 Blob 的 KZ label selector 断言变更未登记而 Step 5 FAIL；文件并未删除，已登记精确 before/after 与 DOM 回归。Run 724 Step 5 PASS。
+- 结果上下文链：通用 `google-lens` 已回读 file handoff accepted、首批结果50、采集100，但终态 `partial / RESULT_CONTEXT_CHANGED`。新增只读 `contextProbe` 与脱敏阶段码，可区分 `DOCUMENT_REPLACED`、`URL_CHANGED`、`NAVIGATION_PENDING`、`PAGE_LOADING`、`TAB_REMOVED`、`DOCUMENT_UNREADABLE` 等；不自动重新绑定、不续采、不放宽 Task/Tab/Document 围栏。Run 726 Step 10/11 CJS PASS；Run 727 Step 10/11 CJS PASS，新增上下文阶段诊断回归通过。尚未用真实 Google 页面重新导出 BugChain，故实际失败阶段仍待实测。
+- Run 727 其余离线检查：Step 13/16/21–30 全 PASS，包括 B05 KZ、四面板、离线 Chromium、图库身份、历史/书签/IndexedDB 事务、TEST archive 构建验证和七项离线视觉证据身份检查；Step 31 最终准入 FAIL。门禁数据：recorded_refs 154 / current_refs 161；unique_heads 152；source comparison 128 对（79 matched / 49 unmatched），remaining source review 1328；历史头 142/142 保留。
+- I01–I12 仍 7 PARTIAL / 5 OPEN，状态未改写；R2-15/R2-16 状态不变。Step 31 原始输出 I01–I12 全部 `STATUS_NOT_PASS`；remote_sync、host_acceptance、independent_review 均 NOT_RUN；license_review BLOCKED for public distribution。Step 28 只是从准确 merge checkout 验证 TEST archive 构建，没有发布安装包。
+- Windows Chrome 六地区真实站点上传、上传后 Document 续接、图库完整读回仍 NOT_RUN。无正式 ZIP/安装包交付；PR 不合并、不发布，最终准入仍 BLOCKED。
+
+---
+
 ## 2026-12-11｜最终 HEAD / CI / 专项测试状态
 
 - PR #102 最新源码与报告 HEAD：`adc293454031df8a1786b8210d7348c20af4021f`；此后本文件仅追加本条状态记录。PR 仍 Draft / TEST-ONLY。
