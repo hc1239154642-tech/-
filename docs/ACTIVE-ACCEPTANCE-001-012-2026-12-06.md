@@ -1,3 +1,10 @@
+## 2026-12-11｜Guard supplemental pin 根因与修复
+
+- Run 716（`48705616408`）检查的是 PR HEAD `781ef0839cc0b6328aad40ff77bacf08d5a2fb42`。Step 5 的 Guard 自检仍失败；已从 `main_integration_guard.py` 自检契约定位到 supplemental `PINNED_FILES` 中 `tests/main-v4-gallery-14-action-joint.cjs` 仍锁定旧 Blob `4c5601b2...`，而 `AUTHORIZED` 的 after/test Blob 已更新为 `0da57afd...`，两者不一致会触发自检失败。
+- 已将 supplemental pin 同步为 `0da57afd2e54daa5a2f999f78eb022686cf1ba80`。Guard 新 Blob `7fe23d5cd9cadcc91907d1547c31985409a19278`，修复提交 `14a6ff9d3e854697d010275922df9eca4edab059`。
+- Run 716 绑定旧 HEAD，不能验证该修复。当前 PR #102 最新 HEAD 为 `14a6ff9d3e854697d010275922df9eca4edab059`；等待该 HEAD 的新 CI 回执。PR 仍 Open / Draft / TEST-ONLY，不合并、不发布。
+
+---
 ## 2026-12-11｜PR #102 同步与最新回归待执行
 
 - 生产/测试检查点：`bafdae4ce6690ab48da122358d5d9db7c845b575`；Guard 检查点：`e1e4db171440c04aeebb19287252d2ae0a1b973d`。PR #102 已先 fast-forward 到源码与报告提交链，仍 Open / Draft / TEST-ONLY / 未合并。
