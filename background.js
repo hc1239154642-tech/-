@@ -2653,6 +2653,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       if(!await taskCurrent())throw Error("TASK_CHANGED");
       if(ready.first)yandexFirstImages=ready.first.images||[];
       let added=0,parsed=0;
+      const publishedImageKeys=new Map();
+      const publishImages=images=>appendEngineImageBatch(collected,images,engine.id,publishedImageKeys);
       // The first CBIR readiness probe has already parsed result images:
       // publish NOW rather than risking losing these cards in a later sweep.
       if(uploadSession&&yandexFirstImages.length)await uploadSession.assertPublish();
@@ -4377,7 +4379,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       if(!replaying&&readiness.first?.images?.length){
         if(uploadSession)await uploadSession.assertPublish();
         await assertEngineCurrent();
-        for(const image of readiness.first.images)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
+        added+=publishImages(readiness.first.images);
         parsed+=readiness.first.images.length;
         statuses[engine.id]={...statuses[engine.id],count:added,parsed};await persistProgress();
       }
@@ -4403,7 +4405,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
           await assertEngineCurrent();
           if(uploadSession)await uploadSession.assertPublish();
           parsed+=info.parsed;
-          for(const image of info.newImages)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
+          added+=publishImages(info.newImages);
           if(info.updatedImages?.length)applyContinuationProvenance(collected,info.updatedImages,engine.id);
           if(info.intermediate===false){delete statuses[engine.id].completedPageNextUrl;delete statuses[engine.id].completedPageReplayProof;delete statuses[engine.id].completedPageReplayed;}
           const uploadEvidence=uploadSession?.snapshot()||(uploadReplay?resume.evidence:null);
@@ -5762,6 +5764,41 @@ function appendUnmergedResult(map,image,engineId,index) {
   map.set(key,{...image,resultId:key,engineId:engineId||image.engineId||"",
     sourcePage:validPages[0]||"",sourcePages:validPages,variants:imageVariants(image)});
   return true;
+}
+
+// Publish a single engine's first-page and continuation images through one identity set.
+// Cross-engine cards remain independent; duplicate same-engine images retain the first card ID
+// while accumulating source-page and variant provenance.
+function appendEngineImageBatch(map, images, engineId, seen) {
+  if (!(seen instanceof Map)) throw new TypeError("ENGINE_IMAGE_SEEN_REQUIRED");
+  let added = 0;
+  for (const image of Array.isArray(images) ? images : []) {
+    if (!image?.url && !image?.originalUrl) continue;
+    const identity = JingSouSearchContinuation.identity(image);
+    if (!identity) continue;
+    if (seen.has(identity)) {
+      const id = seen.get(identity), existing = map.get(id);
+      if (existing) {
+        const merged = JingSouSearchContinuation.joinProvenance(existing, image);
+        const pages = imageSourcePages(merged), variants = new Map();
+        for (const item of [...(existing.variants || []), ...imageVariants(image)]) {
+          if (item?.url) variants.set(item.url, item);
+        }
+        map.set(id, {...merged, resultId:existing.resultId||id,
+          engineId:existing.engineId||engineId||"", sourcePage:pages[0]||"",
+          sourcePages:pages, variants:[...variants.values()]});
+        continue;
+      }
+      seen.delete(identity);
+    }
+    const index=map.size, baseId=String(engineId||image.engineId||"unknown")+":"+String(index);
+    const id=map.has(baseId)?baseId+":"+crypto.randomUUID():baseId;
+    const pages=imageSourcePages(image);
+    map.set(id,{...image,resultId:id,engineId:engineId||image.engineId||"",
+      sourcePage:pages[0]||"",sourcePages:pages,variants:imageVariants(image)});
+    seen.set(identity,id);added++;
+  }
+  return added;
 }
 
 // Metadata-only continuation updates never insert a card or change its ID.

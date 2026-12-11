@@ -1,0 +1,24 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs');
+const continuation=require('../search-continuation.js'),source=fs.readFileSync('background.js','utf8');
+const start=source.indexOf('function isActualPublisherPage('),end=source.indexOf('// Persistent, privacy-minimized download state.',start);
+A.ok(start>=0&&end>start);
+let serial=0;
+const api=new Function('JingSouSearchContinuation','imageVariants','crypto','URL',source.slice(start,end)+'\nreturn {appendEngineImageBatch};')(
+ continuation,image=>Array.isArray(image?.variants)?image.variants:[],{randomUUID:()=>String(++serial)},URL);
+const image=(id,page,variant='')=>({url:'https://thumb.example/'+id+'.jpg',originalUrl:'https://cdn.example/'+id+'.jpg',sourcePage:'https://publisher.example/'+page,...(variant?{variants:[{url:variant}]}:{})});
+const map=new Map(),seen=new Map();
+A.equal(api.appendEngineImageBatch(map,[image('A','page-1'),image('B','page-1')],'bing',seen),2);
+const aId=[...map].find(([,v])=>v.originalUrl==='https://cdn.example/A.jpg')[0];
+A.equal(api.appendEngineImageBatch(map,[image('A','page-2','https://cdn.example/A-large.jpg'),image('B','page-2'),image('C','page-2')],'bing',seen),1);
+A.equal(map.size,3);A.equal(map.get(aId).resultId,aId);
+A.ok(map.get(aId).sourcePages.includes('https://publisher.example/page-2'));
+A.ok(map.get(aId).variants.some(v=>v.url==='https://cdn.example/A-large.jpg'));
+A.equal(api.appendEngineImageBatch(map,[image('A','other-engine')],'yandex',new Map()),1);
+A.equal([...map.values()].filter(v=>v.originalUrl==='https://cdn.example/A.jpg').length,2);
+A.equal(api.appendEngineImageBatch(map,[image('A','page-3'),image('B','page-3')],'bing',seen),0);
+A.equal([...map.values()].filter(v=>v.engineId==='bing').length,3);
+A.ok(source.includes('const publishedImageKeys=new Map();'));
+A.ok(source.includes('publishImages(readiness.first.images)'));
+A.ok(source.includes('publishImages(info.newImages)'));
+console.log('TOTAL 11 PASS; same-engine batch identity, cross-engine isolation, provenance and first/continuation wiring');

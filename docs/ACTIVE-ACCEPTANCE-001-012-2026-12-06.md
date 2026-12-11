@@ -1,3 +1,17 @@
+## 2026-12-12｜批量结果去重、上传探测完整性与 Guard 台账结构化整改
+
+- **唯一父批次 / 基线**：HOST-20261207-R2 / PR #102；分支 `fix/v4-host-feedback-20261207`；整改前 HEAD `8b32927a72e39fd596d6caf4877ee64980af8497`，Tree `ff5ed348dc86465a8a3af2a634cd9b7d4d48857b`；PR Open / Draft / 未合并。按当前最终基线复核，不从已淘汰支线直接移植修复。
+- **Run 841 原始状态（保留）**：Run `48847411012` 绑定上述 HEAD；历史回放 Job SUCCESS；主 Job CJS 零失败门禁 Step 11 FAIL、B06 Step 17 FAIL、七界面截图完整性 Step 29 FAIL、最终准入 Step 31 FAIL。未取得各失败的完整日志/断言，根因保持 UNKNOWN；不将其归因于本批新整改。
+- **BATCH-RESULT-DEDUP-01 / P1 / STATIC_PROVEN**：批量 worker 首批 `readiness.first.images` 与续采 `info.newImages` 分别写入 `collected`，没有共享 identity 集合；`appendUnmergedResult` 每次生成新卡片 ID，同一引擎同一次任务跨阶段重复图可能重复入库。现建立 worker 级 `publishedImageKeys`，首批和续采统一调用 `appendEngineImageBatch`；重复图保留首卡 ID、合并来源页及变体；跨引擎独立 Map，不跨引擎合并。保留 `updatedImages` 来源回写、任务状态、上传/文档身份围栏及计数语义。新增反例：首批 [A,B] + 续采 [A,B,C] → 同引擎 3 卡；跨引擎同图 2 卡；重复页来源与变体回并；重复尾页不删除已有结果。状态 PATCH_READY，CI_PENDING。
+- **VISUAL-PROBE-COMPLETENESS-01 / P1 / STATIC_PROVEN**：原 `queryDeep` 在根节点 220、Shadow Root 90、作用域 16、节点扫描 2500 处截断，却只返回普通数组；唯一性判断可能把部分视图当完整页面。现改为 `queryDeepSnapshot` 返回 `items / complete / truncationReasons / scopeCount`；上传 input、点击入口或面板判断调用方均检查完整性，不完整一律 `incomplete`，禁止交接/点击。隐藏真实 file input 仍合法，不强制显示；任务/文档/上传接受/结果页证据独立。新增第 221 个同身份控件及隐藏 input 回归。状态 PATCH_READY，CI_PENDING。
+- **VISUAL-NEGATIVE-BOUNDARY-01 / P2 / STATIC_PROVEN**：通用负例中的裸 `face` 子串会命中 `interface` / `surface` 祖先类名。现改为语义 token 边界并显式覆盖 face-upload/photo/image/recognition；avatar/profile/selfie 等负例继续拒绝。新增正例 `interface`、`surface` 与负例 face-upload/avatar/profile 回归。状态 PATCH_READY，CI_PENDING。
+- **GUARD-LEDGER-IDENTITY-01 / P2 / STRUCTURAL_REDESIGN**：Guard 原把动态 ACTIVE 台账作为普通精确 Blob 授权条目；每次合法更新都要同步变动 Guard SHA，形成脆弱双处维护。当前源码没有证明台账记录 Guard 自身 SHA，故不称“循环依赖”。现移除动态台账精确 Blob pin，改为结构检查、关键历史标记校验及 PR 源分支前一提交后缀校验，确保新记录前置追加、旧历史字节不可改写；稳定源码/测试精确 pin 与历史证据约束保持。Guard self-test 增加追加/篡改反例。状态 PATCH_READY，CI_PENDING。
+- **UPLOAD-CLASSIFY-PERF-01 / DEFERRED**：错误码排序/正则预编译收益未量测，本批不做无证据性能改动；仅在取得调用频率/耗时基线后评估。
+- **保护项**：不改写 27 条 RAW 回放、不改 I01–I12 原状态（7 PARTIAL / 5 OPEN / 0 PASS）、不改变 R2-15/R2-16、UX-LEARN-01、UX-GALLERY-VERIFY-01 及 Windows host acceptance 状态；真实网站、Windows 原生文件选择器、独立审查、人工视觉仍按 NOT_RUN/OPEN 记录。无打包、无合并、无发布。
+- **Skill 预检**：Software Development Audit Skill V1.11.8，main commit `7478b9d5168bf2984159e436d1831489ccc040ed`，SKILL.md Blob `dade7151a4db47b6e48c2118a24af16ce9439c4a`；低效做法清单 Blob `3a34eeae3991a36e7d941f83bcd5ad274745432c`。命中 ANTI-START-01/02/04/05/10/11/17/18/21/23/24、ANTI-FAIL-06/09/13、ANTI-DELIVERY-09/18/19；源码/测试/Guard/台账同一原子提交，保留历史证据。NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 2026-12-12｜外部静态审查五项候选问题的当前基线复核与目录计数统一
 
 - **唯一父批次**：HOST-20261207-R2 / PR #102；PR base `main`（base SHA `c96974d8703c285e40ed97ff960b95d31dddfc03`）；本轮起始 PR HEAD `ed88359480d687461e4b73829eae8d5d2512c76b`，分支 `fix/v4-host-feedback-20261207`。按“只整改当前最终基线仍存在的问题”筛选，不从历史支线直接复制补丁。

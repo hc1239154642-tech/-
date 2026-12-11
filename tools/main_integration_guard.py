@@ -9,6 +9,7 @@ SOURCE_TREE = 'fb9fd429b0741f30b46ac2d788926b8f94995b52'
 OLD = '225398c7beb6cdc11db7d733ac74ed1204566f1d'
 OLD_TREE = 'aa7d78608486a95b69b8ac02bd4cb73cf06ef21a'
 LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
+ACTIVE_LEDGER = 'docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md'
 # Explicit user-authorized, byte-identical retirement from active checkout only.
 # Preserve immutable baseline/ancestor and fail closed on any unlisted loss.
 RETIREMENT_ANCESTOR = '26d617c48259d4020496318cfb6c3e10960552e1'
@@ -2972,22 +2973,6 @@ AUTHORIZED = {
 
 
     },
-    'docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md': {
-        'before': None,
-        'after': ('100644', '86edaac455de58c444f77f89aeae635390d794b4'),
-        'test': 'tests/m148d-host-acceptance-ledger.cjs',
-        'test_blob': ('100644', '5728341d42c1232f68a29945201380174c9a29bc'),
-
-
-
-
-
-
-
-
-
-
-    },
     'docs/EF-G-105-engine-rule-matrix.csv': {
         'before': None,
         'after': ('100644', '7c1c3c2d46a100abb8439d25c9e8154a7a2880eb'),
@@ -3159,6 +3144,25 @@ AUTHORIZED = {
         'test': 'tests/r15-s63-r09-r11-r12-csv-audit.cjs',
         'test_blob': ('100644', '4edb8418ecbd66991b461b30f0df8daff069cc90'),
     },
+    'background.js': {
+        'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
+        'after': ('100644', '29cc19161255bc6c2d9644fd22857cd294a72fe2'),
+        'tests': [{'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', '28c8b0f4d714273d3f02641dd17de87b820cea65')}],
+    },
+    'adapters/visual-entry.js': {
+        'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
+        'after': ('100644', '252e2d1312f072d75a92b465160b8aaef70e5ea2'),
+        'tests': [{'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '46319e99e92f4041753531d4a745a179b3724383')}],
+    },
+    'tests/main-v4-batch-engine-dedup.cjs': {
+        'before': None, 'after': ('100644', '28c8b0f4d714273d3f02641dd17de87b820cea65'),
+        'test': 'tests/main-v4-batch-engine-dedup.cjs', 'test_blob': ('100644', '28c8b0f4d714273d3f02641dd17de87b820cea65'),
+    },
+    'tests/main-v4-visual-entry-completeness.cjs': {
+        'before': None, 'after': ('100644', '46319e99e92f4041753531d4a745a179b3724383'),
+        'test': 'tests/main-v4-visual-entry-completeness.cjs', 'test_blob': ('100644', '46319e99e92f4041753531d4a745a179b3724383'),
+    },
+
 }
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
         'archive/main-pre-v4-convergence-20261204': OLD,
@@ -3373,6 +3377,35 @@ def verify_pinned_files(candidate, pins):
         if candidate.get(name) != ('100644', sha):
             raise ValueError('supplemental regression or evidence identity mismatch: '+name)
 
+def ledger_is_append_only(current, previous):
+    return not previous or current.endswith(previous)
+
+def verify_active_ledger(ref, candidate):
+    identity = candidate.get(ACTIVE_LEDGER)
+    if identity is None or identity[0] != '100644':
+        raise ValueError('active acceptance ledger missing or not a regular file')
+    parents = git('rev-list', '--parents', '-n', '1', ref).decode().strip().split()[1:]
+    if not parents:
+        raise ValueError('active ledger has no source parent for append-only verification')
+    pr_head = parents[1] if len(parents) > 1 else parents[0]
+    previous_commit = git('rev-parse', pr_head + '^').decode().strip()
+    try:
+        previous = git('show', previous_commit + ':' + ACTIVE_LEDGER)
+    except subprocess.CalledProcessError:
+        previous = b''
+    current = git('show', ref + ':' + ACTIVE_LEDGER)
+    text = current.decode('utf-8')
+    if len(current) < 1000 or not text.startswith('## '):
+        raise ValueError('active acceptance ledger structure invalid')
+    required = ('I01–I12', '2 RAW_PASS / 25 RAW_NONZERO', 'R2-15/R2-16',
+                'UX-LEARN-01', 'UX-GALLERY-VERIFY-01', 'Windows host acceptance')
+    missing = [marker for marker in required if marker not in text]
+    if missing:
+        raise ValueError('active acceptance ledger invariant missing: ' + ', '.join(missing))
+    if previous and not ledger_is_append_only(current, previous):
+        raise ValueError('active acceptance ledger rewrote prior history; new records must be prepended')
+    return {'path': ACTIVE_LEDGER, 'bytes': len(current), 'append_only': True}
+
 def check(ref):
     head = git('rev-parse', ref + '^{commit}').decode().strip()
     for commit, expected in [(SOURCE, SOURCE_TREE), (OLD, OLD_TREE)]:
@@ -3384,6 +3417,7 @@ def check(ref):
         if actual != sha:
             raise ValueError('archive pin moved: ' + refname)
     old, source, candidate = tree(OLD), tree(SOURCE), tree(head)
+    active_ledger = verify_active_ledger(head, candidate)
     verify_pinned_files(candidate, PINNED_FILES)
     if len(old) != 281 or len(source) != 756:
         raise ValueError('baseline count mismatch')
@@ -3401,7 +3435,7 @@ def check(ref):
     verify_ledger(ledger['rows'], old, source, candidate, retired)
     return {'head':head, 'candidate_tree':git('rev-parse',head+'^{tree}').decode().strip(),
             'exact_v4_files':len(source)-len(AUTHORIZED)-len(retired & set(source)), 'retired_paths':sorted(retired), 'authorized_deltas':sorted(AUTHORIZED), 'candidate_files':len(candidate),
-            'admission':'PASS', 'functional_acceptance':'NOT_RUN', 'cleanup':'BLOCKED', 'release':'BLOCKED'}
+            'admission':'PASS', 'active_ledger':active_ledger, 'functional_acceptance':'NOT_RUN', 'cleanup':'BLOCKED', 'release':'BLOCKED'}
 
 def self_test():
     # Reject duplicate dict-literal keys before Python silently overwrites an
@@ -3428,6 +3462,8 @@ def self_test():
                 assert test_blob == AUTHORIZED[test_path]['after'], 'authorized self-test blob mismatch: '+test_path
             if test_path in pins:
                 assert test_blob[1] == pins[test_path], 'authorized test blob disagrees with supplemental pin: '+test_path
+    assert ledger_is_append_only(b'new\nold\n', b'old\n')
+    assert not ledger_is_append_only(b'old\nnew\n', b'old\n')
     a = ('100644', 'a'); b = ('100644', 'b')
     assert difference({'a':a}, {'a':a,'extra':b}) == []
     assert difference({'a':a}, {}) == ['a']
