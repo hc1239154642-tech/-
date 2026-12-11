@@ -670,7 +670,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '76c3085fd366aa66271f07d7d8bc14e6fe485d12'),
         'test': 'tests/manual-learning-handoff-ui.cjs',
-        'test_blob': ('100644', 'c34f577315943b23cc0919140ba479b76e79202d'),
+        'test_blob': ('100644', 'a3e5949905de1f45d67cd1b53e9b969105069e3e'),
     },
     'resource/learner-attachments.js': {
         'before': None,
