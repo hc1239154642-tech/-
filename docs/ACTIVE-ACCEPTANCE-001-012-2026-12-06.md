@@ -1,3 +1,14 @@
+## 2026-12-11｜Run 728 最新状态（当前唯一检查点）
+
+- PR #102：Open / Draft / TEST-ONLY / 未合并；当前分支 `fix/v4-host-feedback-20261207`，HEAD `6a6d778662d3e9bb98db9a8dac09c44f3b051235`。本节为当前有效状态；下方更早的 Run/HEAD 记录仅作历史追溯，不能覆盖本节。
+- Run 728（`48714616206`）绑定本 HEAD，已完成：历史回放 Job SUCCESS；主 Job Step 5、10、11、13、16、21–30 全 PASS；Step 31 最终准入 FAIL。Step 10 全量 CJS、Step 11 零失败门禁通过；Step 13–30 的离线 Chromium、B05、四面板/候选资源流、网页提取事务/图库身份、TEST archive 构建验证、七项离线视觉证据身份检查均通过。Step 28 仅验证 TEST archive 从准确 merge checkout 可构建，不是用户安装包发布或 Windows 实机验收。
+- Step 31 原始输出：I01–I12 全部 `STATUS_NOT_PASS`；source refs 154 recorded / 161 current；unique heads 152；source comparisons 128 对（79 matched / 49 unmatched），remaining source review 1328；历史记录 HEAD 142/142 保留。全量源码证据索引覆盖 152 个 tip snapshots、3113 个 unique text-source variants、2797 个 exported blobs、0 个 omitted blobs，未压缩 61,436,469 bytes。该语料只是可复核的精确源码材料，不等于逐项语义核销。
+- I01–I12 当前权威账本状态仍为 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 不变。Step 31 的 remote_sync、host_acceptance、independent_review 均 NOT_RUN；license_review 为 BLOCKED for public distribution；cleanup/release BLOCKED。
+- 地区入口修复与上下文诊断代码未在 Run 728 文档提交中改变。日本入口共享 Google host alias 已有代码级回归；通用 Lens 的 `RESULT_CONTEXT_CHANGED` 已增加只读阶段诊断，但未获得新的真实页面 BugChain 复测。因此六地区真实上传、Document 续接和图库完整读回仍 NOT_RUN。
+- 本次只同步现有活动验收报告与 CURRENT-BASELINE；不修改 I01–I12、raw-27 历史记录、host acceptance，不合并、不发布、不交付安装包。
+
+---
+
 ## 2026-12-11｜Google Lens 六地区上传故障与结果上下文新增证据
 
 - 实时锚点：PR #102 Open / Draft / 未合并；当前 Git HEAD `fa9539fd4ccf8dcdebe04369e540a4ba8bbe8a41`。地区 host 生产修复/回归已进入 `e29fa8a7`、`d7498ca7`；上下文只读诊断代码/测试在 `f6365afd`；当前 Guard pin 同步在 `fa9539fd`。Run 722（`48707182154`）绑定该 HEAD：历史回放 Job SUCCESS；主 Job Step 5 源码继承 Guard FAIL；Step 10 原始 CJS differential regression SUCCESS，Step 11 零失败门禁 SUCCESS；B05–B06 及后续离线 Chromium 步骤成功。Step 5 原始日志为 `missing or changed V4 paths: tests/r15-s63-site-rule-continuation.cjs`。该文件并未缺失：固定源 Blob 为 `fa11bcfdbec331e39230e68647a62ee03fee13a0`，候选 Blob 为 `dea17096e3b51079139c019afb13320e6852949a`；差异仅为 Yandex KZ 入口期望从旧相机 SVG 改为实际 label[for=image-search] 关联，属于未登记的测试差分，不是文件删除。现已在 Guard 中登记精确 before/after 与 KZ DOM 回归。Step 5 失败阻止后续精确 TEST 构建，不能把本 Run 记为完整 CI PASS。

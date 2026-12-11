@@ -1,3 +1,14 @@
+## 2026-12-11｜Run 728 最新状态（当前唯一检查点）
+
+- PR #102：Open / Draft / TEST-ONLY / 未合并；当前分支 `fix/v4-host-feedback-20261207`，HEAD `6a6d778662d3e9bb98db9a8dac09c44f3b051235`。本节为当前有效状态；下方更早的 Run/HEAD 记录仅作历史追溯，不能覆盖本节。
+- Run 728（`48714616206`）绑定本 HEAD，已完成：历史回放 Job SUCCESS；主 Job Step 5、10、11、13、16、21–30 全 PASS；Step 31 最终准入 FAIL。Step 10 全量 CJS、Step 11 零失败门禁通过；Step 13–30 的离线 Chromium、B05、四面板/候选资源流、网页提取事务/图库身份、TEST archive 构建验证、七项离线视觉证据身份检查均通过。Step 28 仅验证 TEST archive 从准确 merge checkout 可构建，不是用户安装包发布或 Windows 实机验收。
+- Step 31 原始输出：I01–I12 全部 `STATUS_NOT_PASS`；source refs 154 recorded / 161 current；unique heads 152；source comparisons 128 对（79 matched / 49 unmatched），remaining source review 1328；历史记录 HEAD 142/142 保留。全量源码证据索引覆盖 152 个 tip snapshots、3113 个 unique text-source variants、2797 个 exported blobs、0 个 omitted blobs，未压缩 61,436,469 bytes。该语料只是可复核的精确源码材料，不等于逐项语义核销。
+- I01–I12 当前权威账本状态仍为 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 不变。Step 31 的 remote_sync、host_acceptance、independent_review 均 NOT_RUN；license_review 为 BLOCKED for public distribution；cleanup/release BLOCKED。
+- 地区入口修复与上下文诊断代码未在 Run 728 文档提交中改变。日本入口共享 Google host alias 已有代码级回归；通用 Lens 的 `RESULT_CONTEXT_CHANGED` 已增加只读阶段诊断，但未获得新的真实页面 BugChain 复测。因此六地区真实上传、Document 续接和图库完整读回仍 NOT_RUN。
+- 本次只同步现有活动验收报告与 CURRENT-BASELINE；不修改 I01–I12、raw-27 历史记录、host acceptance，不合并、不发布、不交付安装包。
+
+---
+
 ## 2026-12-11｜Google Lens 六地区 host 修复与上下文诊断最新检查点
 
 - PR #102 仍 Open / Draft / 未合并。运行时代码/测试检查点：`f6365afd3ee4983942351fc704f539184861af95`；Guard 与活动验收同步检查点：`fa9539fd4ccf8dcdebe04369e540a4ba8bbe8a41`。本次基线更新只改文档，不改运行时代码。
