@@ -2968,7 +2968,7 @@ AUTHORIZED = {
     },
     'docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md': {
         'before': None,
-        'after': ('100644', 'd83e234944f843053d521a414afea315f8a90203'),
+        'after': ('100644', '141ccaa4f3a6bc35cd88fb37c5acbf1c9de48286'),
         'test': 'tests/m148d-host-acceptance-ledger.cjs',
         'test_blob': ('100644', '5728341d42c1232f68a29945201380174c9a29bc'),
 
