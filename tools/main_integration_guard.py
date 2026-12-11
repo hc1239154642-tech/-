@@ -1917,7 +1917,7 @@ AUTHORIZED = {
         'before': ('100644', '1bb0e741c79c5edda18323060c9e987e19c6f719'),
         'after': ('100644', 'b1a38287af85660bc23c3c1fcbf01de8fbcf5a30'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', '636eaf72f11fdf3474a6f4a1a932c593373f594b'),
+        'test_blob': ('100644', 'bc71c9faafe3895196d80577f6e120fd57122ec8'),
 
 
 
@@ -2242,7 +2242,7 @@ AUTHORIZED = {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
         'after': ('100644', '732de451286ad7dca1150bb37422d63ba02d4756'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', 'b79be9bbb6c090058f7f176d70a4ea0ceda62b13'),
+        'test_blob': ('100644', 'a0d10a59a7376b27fc01656bab35d4bf85cfdca9'),
 
 
 
@@ -2954,7 +2954,7 @@ AUTHORIZED = {
         'before': ('100644', '078d76d5a295556207be3e08bbedbbcd41a3830a'),
         'after': ('100644', '3ff91047a46098ae023c623104bcc8843dc45f82'),
         'test': 'tests/m148d-host-acceptance-ledger.cjs',
-        'test_blob': ('100644', 'c4327850038f8d4fc6d5cc01bf573479337c8166'),
+        'test_blob': ('100644', '5728341d42c1232f68a29945201380174c9a29bc'),
 
 
 
@@ -2970,7 +2970,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '1508b91633efb275422cb0fbaef218fe5c993f4b'),
         'test': 'tests/m148d-host-acceptance-ledger.cjs',
-        'test_blob': ('100644', 'c4327850038f8d4fc6d5cc01bf573479337c8166'),
+        'test_blob': ('100644', '5728341d42c1232f68a29945201380174c9a29bc'),
 
 
 
@@ -3008,9 +3008,9 @@ AUTHORIZED = {
     },
     'tests/yandex-kz-dual-engine-contract.cjs': {
         'before': None,
-        'after': ('100644', '636eaf72f11fdf3474a6f4a1a932c593373f594b'),
+        'after': ('100644', 'bc71c9faafe3895196d80577f6e120fd57122ec8'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', '636eaf72f11fdf3474a6f4a1a932c593373f594b'),
+        'test_blob': ('100644', 'bc71c9faafe3895196d80577f6e120fd57122ec8'),
 
 
     },
