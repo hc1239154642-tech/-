@@ -63,7 +63,7 @@ AUTHORIZED = {
         'after': ('100644', 'dea17096e3b51079139c019afb13320e6852949a'),
         'tests': [
             {'path': 'tests/r15-s63-site-rule-continuation.cjs', 'blob': ('100644', 'dea17096e3b51079139c019afb13320e6852949a')},
-            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '9249c2b6da643d6bdb9582b161b100200dc3400e')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'd6b23013e663f3de99e4113e6f05c0753ebea7a6')},
         ],
     },
     'tests/google-region-policy.cjs': {
@@ -924,9 +924,9 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', '6619e218449f3962ee4db88605fb08c6041dcbbe'),
+        'after': ('100644', '47164f66e68ab531c2b9bc5252a246c92c4f7663'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', 'fbecd922c68470b659df2bcbca65e148256540e3'),
+        'test_blob': ('100644', 'd6b23013e663f3de99e4113e6f05c0753ebea7a6'),
     },
     'visual-v4/manual-handoff.js': {
         'before': ('100644', 'cb986d911161a347663ade8e8b4677f0171382af'),
