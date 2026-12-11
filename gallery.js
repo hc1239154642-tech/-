@@ -540,17 +540,22 @@ function bindEngineTileGestures(button,engine){
  };
  button.addEventListener("click",event=>{
    clearTimeout(engineClickTimer);
+   // A combined modifier is intentionally inert; do not guess which action
+   // the user intended when Shift and Ctrl are held together.
+   if(event.shiftKey&&event.ctrlKey){event.preventDefault();return;}
    if(event.shiftKey){event.preventDefault();if(canCollect()&&(event.detail||1)===1)void collectExistingEngineFromGallery(engine,true);return;}
    const count=event.detail||1;
    if(count===1)schedule(filterEngine);
  });
  button.addEventListener("dblclick",event=>{
    event.preventDefault();clearTimeout(engineClickTimer);
-   if(!event.shiftKey&&(event.detail||2)===2&&button.isConnected)void openEnginePage(engine);
+   if(!event.shiftKey&&!event.ctrlKey&&(event.detail||2)===2&&button.isConnected)void openEnginePage(engine);
  });
  button.addEventListener("contextmenu",event=>{
+   // Context-menu suppression is scoped to this engine tile only.
    event.preventDefault();clearTimeout(engineClickTimer);
-   if(event.shiftKey){if(canCollect())void collectExistingEngineFromGallery(engine,false);return;}
+   if(event.shiftKey){return;}
+   if(event.ctrlKey){if(canCollect())void collectExistingEngineFromGallery(engine,false);return;}
    void retryEngine(engine);
  });
 }
@@ -586,7 +591,7 @@ async function renderSourceConsole() {
   const rows=jingsouVisibleEngines(state.engineCatalog,state.hiddenEngineKeys).filter(engine=>(textTask?["keyword","design"].includes(engine.category):engine.category===state.engineCategory)&&(mode!=='task'||(currentIds.size?currentIds.has(engine.id):enabled.includes(engine.id))));
   const matches=(e,group='')=>!query||[e.name,e.id,jingsouEngineBrand(e),galleryRegionIdentity(e).region,group].some(v=>String(v||'').toLocaleLowerCase().includes(query));
   function makeTile(engine){
-    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = isCustomReverseEngine(engine) ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索` : engine.category==="reverse"||engine.category==="keyword" ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索 · Shift+左击续采已打开的结果页` : `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索`; button.type = "button";
+    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = isCustomReverseEngine(engine) ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索` : engine.category==="reverse"||engine.category==="keyword" ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索 · Ctrl+右击采集当前页 · Shift+左击续采已打开的结果页` : `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索`; button.type = "button";
     const icon = jingsouEngineIcon(engine);
     if (icon) { const image = document.createElement("img"); image.src = icon; image.alt = engine.name; button.append(image); }
     else { const fallback = document.createElement("span"); fallback.textContent = engine.name.slice(0, 1); button.append(fallback); }
@@ -999,13 +1004,13 @@ function statusLabel(status) {
   if (status.status === "saved-results") return `有 ${status.count} 张已保存结果 · 无搜索回执`;
   if (status.status === "continuing") return `正在续采 · 已保存 ${status.added || 0} 张新图`;
   if (status.status === "done"){
-    if(["PAGE_LIMIT","DYNAMIC_NO_NEW_RESULTS","DYNAMIC_NO_CHANGE","SCROLL_AT_END","NO_SCROLL_SURFACE","NO_MORE_RESULTS"].includes(status.paginationStop)) return `本轮已采 ${status.count||0} 张 · 尚未证明网站结果已全部采完；Shift+右击引擎续采`;
+    if(["PAGE_LIMIT","DYNAMIC_NO_NEW_RESULTS","DYNAMIC_NO_CHANGE","SCROLL_AT_END","NO_SCROLL_SURFACE","NO_MORE_RESULTS"].includes(status.paginationStop)) return `本轮已采 ${status.count||0} 张 · 尚未证明网站结果已全部采完；Shift+左击引擎续采`;
     const noMore=["NO_NEXT_PAGE","NO_MORE_RESULTS","DYNAMIC_NO_CHANGE","DYNAMIC_NO_NEW_RESULTS","NO_SCROLL_SURFACE","ENGINE_NOT_SUPPORTED","NOT_SEARCH_RESULT_PAGE"].includes(status.paginationStop);
     if(noMore&&Number(status.page||0)<=1)
       return `仅采集首批 · ${status.count||0} 张（未发现可继续采集的内容：${status.paginationStop}）`;
     return `完成，发现 ${status.count||0} 张，已处理 ${status.page||1} 页/批次`;
   }
-  if (status.status === "partial" && status.paginationStop === "DYNAMIC_RESULTS_UNCONFIRMED") return `已保留 ${status.count||0} 张 · 动态加载尚未确认；Shift+右击引擎续采`;
+  if (status.status === "partial" && status.paginationStop === "DYNAMIC_RESULTS_UNCONFIRMED") return `已保留 ${status.count||0} 张 · 动态加载尚未确认；Shift+左击引擎续采`;
   if (status.status === "partial") return `部分完成，保留 ${status.count || 0} 张（${status.paginationStop||"后续采集失败"}）`;
   if (status.status === "interrupted") return `已中断，已采结果保留；右击引擎重新采集（非断点续页）`;
   if (status.status === "site-unreachable") return "站点不可达：该地区网站连接失败，已停止当前搜索；不属于图片解析失败。";
