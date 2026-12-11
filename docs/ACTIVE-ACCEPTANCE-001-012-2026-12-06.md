@@ -1,3 +1,14 @@
+## 2026-12-11｜Run 728 TEST 包核验与网页学习台 UX 问题登记
+
+- PR #102 当前 HEAD `3df0c646a6dbfaec1801cfac46638f03715f3efe`，Open / Draft / 未合并。Run 728（`48714616206`）Step 5、10、11、13、16、21、24、28、29、30 全 PASS；Step 31 最终功能继承准入 FAIL。I01–I12 全部 `STATUS_NOT_PASS`；source comparison 128 对（79 matched / 49 unmatched），remaining source review 1328；host_acceptance / independent_review / remote_sync 均 NOT_RUN；public distribution license review BLOCKED。
+- 从 Run 728 的 `main-v4-admission-evidence` 工件中提取并独立核验 `JingSou-consolidated-local-test.zip`：CRC 无错误，201 个条目，BUILD-IDENTITY 的 runtime_files=201；8,947,496 bytes；SHA-256 `049ce357176579adaf8bb5e28d04a18b49c8cf6c56981abf227482c122f23ed6`。BUILD-IDENTITY：JingSou 4.0.0.28 / TEST-ONLY / source commit `7f915015afdf2833bf0cae22dabbff4347c2d305` / host_acceptance NOT_RUN / independent_review NOT_RUN / license_review BLOCKED for public distribution。
+- 与当前 PR HEAD 比较，构建来源之后的差异只涉及 `CURRENT-BASELINE.md`、活动验收报告、source inheritance gate 数据与 Guard pin；没有运行时代码文件差异。因此该包可作为 Run 728 已验证的运行时代码 TEST-ONLY 候选给用户加载测试；但它不是 Windows `.exe`/`.msi`，也不是已签署的最终产品化安装程序。Run 728 仅验证临时 Chrome MV3 扩展 ZIP 的构建身份，不等于真实宿主安装、升级/回滚、站点验收或产品化签署。
+- **UX-LEARN-01｜网页学习台过于复杂、交互引导弱**：用户明确反馈“学习台还是太复杂，交互性不强”。Run 728 的 UI-07 截图及 `resource/learner.html` 可见五阶段长流程（目标网站、动作录制、人工标记、页面与结果采集、规则与历史）、多层折叠区、多个并列动作按钮、长说明和大量人工字段；新手需自行判断操作顺序、前置条件与下一步。登记为 **OPEN / USER_REPORTED + UI_EVIDENCE**，尚未整改。要求：简化主路径、逐步引导和明确下一步、操作结果即时反馈、前置条件可解释、默认收起高级配置、草稿/恢复入口清晰；保留人工确认、只读观察和权限安全边界。不得仅换色或删减说明来结案。
+- UI-07 为离线桌面视觉证据；窄屏、键盘焦点、禁用控件解释、状态切换与真实交互可用性仍需独立验收。
+- 本次只登记交付边界和 UX 问题，不改运行时代码、不改变 I01–I12 / R2-15 / R2-16 状态；Run 734（`48722690779`）当前仍在执行全量 CJS，不能预先记为通过。
+
+---
+
 ## 2026-12-11｜I05 source comparison schema 修正（Run732 原因已证实）
 
 - Run731 Step6 原因：三条新增 source comparison 使用临时 merge checkout `1c2d8344...` 作 reviewed_commit，runner 本地 Git 不含该对象，`git ls-tree` 返回128。
