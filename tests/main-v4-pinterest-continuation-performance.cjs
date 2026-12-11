@@ -95,7 +95,7 @@ const bing={id:'bing-visual',category:'reverse',template:'https://www.bing.com/i
 
 
 async function exercisePinterestEntryBudget(runtime,visual,A){
- const start=runtime.indexOf('      if(pinterest){'),end=runtime.indexOf('      if(target==="yandex-kz"){',start);
+ const start=runtime.indexOf('      if(pinterest){'),end=runtime.indexOf('      if(target==="yandex-kz-reverse-images"){',start);
  A.ok(start>=0&&end>start);
  const ds=visual.indexOf(' function pinterestDecision('),de=visual.indexOf(' function kzSurface(',ds);A.ok(ds>=0&&de>ds);
  const decide=new Function(visual.slice(ds,de)+'\nreturn pinterestDecision;')();
