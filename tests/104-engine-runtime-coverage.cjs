@@ -35,8 +35,8 @@ const rows=matrix.map((values,index)=>{
   assert.equal(values.length,header.length,'matrix column mismatch at line '+(index+2));
   return Object.fromEntries(header.map((key,i)=>[key,values[i]]));
 });
-assert.equal(catalog.length,105,'production catalog must contain 104 engines');
-assert.equal(rows.length,105,'evidence matrix must contain 104 rows');
+assert.equal(catalog.length,105,'production catalog must contain 105 engines');
+assert.equal(rows.length,105,'evidence matrix must contain 105 rows');
 const byId=new Map(catalog.map(row=>[row.id,row]));
 assert.equal(byId.size,105,'production catalog IDs must be unique');
 assert.equal(new Set(rows.map(row=>row.id)).size,105,'matrix IDs must be unique');
@@ -132,7 +132,7 @@ console.log(JSON.stringify({
   uploadRule:summary.uploadRule,resultRule:summary.resultRule,
   gaps:summary.gaps,counts
 },null,2));
-assert.equal(report.length,105,'runtime audit must cover all formal engines');
+assert.equal(report.length,105,'runtime audit must cover all 105 formal engines');
 assert.equal(report.filter(x=>x.execution==='UNKNOWN_MODE').length,0,'all production catalog modes must be classified');
 assert.equal(report.filter(x=>x.execution==='KEYWORD_SUBMISSION').length,report.filter(x=>x.mode==='keyword').length,'all keyword-mode engines must be classified as keyword submission');
 assert.equal(report.filter(x=>x.category==='reverse').length,summary.uploadRule.reverseApplicable.direct+summary.uploadRule.reverseApplicable.inherited+summary.uploadRule.reverseApplicable.none,'reverse upload applicability must be counted explicitly');

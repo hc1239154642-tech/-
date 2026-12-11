@@ -39,7 +39,7 @@ const ruleAudit=Extractor.build(Seeds.current());
 const ruleById=new Map(ruleAudit.rows.map(row=>[row.id,row]));
 const auditRows=csv(fs.readFileSync('docs/R09-R11-R12-104-engine-audit.csv','utf8'));
 const auditHeader=auditRows[0],ai=k=>auditHeader.indexOf(k),auditById=new Map(auditRows.slice(1).map(row=>[row[ai('engine_id')],row]));
-A.equal(auditRows.length-1,105,'R09/R11/R12 audit covers all 104 engines');
+A.equal(auditRows.length-1,105,'R09/R11/R12 audit covers all 105 engines');
 const j=v=>v==null?'':JSON.stringify(v);
 for(const row of ruleAudit.rows){
  const a=auditById.get(row.id);A.ok(a,'missing audit row '+row.id);
@@ -69,4 +69,4 @@ A.equal(ruleById.get('google-images')?.facets.result.scope,'engine-id','base Goo
 A.equal(ruleAudit.liveVerified,false,'source audit is not live acceptance');
 console.log('PASS R09/R11/R12 audit parity: 105/105; 77 source references, 28 unknown, 0 live-verified');
 
-console.log('TOTAL 15 PASS; 104-engine stage matrix preserves 47 GET-only and 58 unprobed gates');
+console.log('TOTAL 15 PASS; 105-engine stage matrix preserves 47 GET-only and 58 unprobed gates');

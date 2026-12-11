@@ -10,7 +10,7 @@ function input({kind='observed',files=[],disabled=false,capture=false,accept='im
   closest:()=>null,getRootNode:()=>({})};
 }
 function root(files=[],pathname='/images/',buttons=[]){return {location:{protocol:'https:',hostname:'yandex.kz',pathname},querySelectorAll(selector){if(selector==="input[type='file']"||selector==="input[type=file]")return files;if(selector==="button,[role='button'],a[role='button']")return buttons;return [];}};}
-function camera(){return {localName:'button',isConnected:true,textContent:'',className:'HeaderDesktopActions-CbirButton',getAttribute:k=>k==='aria-label'?'Поиск по картинке':null,closest:()=>null,querySelector:()=>null,getBoundingClientRect:()=>({width:24,height:24})};}
+function camera(){return {localName:'button',isConnected:true,textContent:'',className:'HeaderDesktopActions-CbirButton',getAttribute:k=>k==='aria-label'?'Поиск по картинке':null,closest:()=>null,querySelector:()=>null,getBoundingClientRect:()=>({width:24,height:24}),getRootNode:()=>({})};}
 let n=0;function check(name,fn){fn();console.log('PASS',++n,name);}
 check('Images route selects observed CbirCore input only',()=>{const x=input(),page=root([x]);const hit=api.kzSurface(page,'yandex-kz-reverse-images');A.equal(hit.status,'input-ready');A.equal(hit.input,x);A.equal(api.scan('yandex-kz-reverse-images',page).status,'input-ready');A.equal(api.open('yandex-kz-reverse-images',page).reason,'KZ_RUNTIME_OWNS_ENTRY');});
 check('legacy Images selector remains the exact fallback',()=>{const x=input({kind:'legacy'}),hit=api.kzSurface(root([x]),'yandex-kz-reverse-images');A.equal(hit.status,'input-ready');A.equal(hit.input,x);A.deepEqual(JSON.parse(JSON.stringify(hit.metrics.selectorEvidence)),{observed:0,legacy:1});});
