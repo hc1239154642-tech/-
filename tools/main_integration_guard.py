@@ -54,6 +54,7 @@ RETIRED_PATHS = {
     'docs/V2.0-ALPHA6-SIX-INVENTORIES.md': ('100644', '57d018b8b224afb9c89fdc030e10d82f4aba49a8'),
     'upload-adapter.js': ('100644', 'b7b08a28556c321de4dd2bc6608b1762992d5f8a'),
 }
+# KZ Playwright FileChooser and dynamic-input fixtures are browser-only, never Windows OS host evidence.
 # Explicit tested repairs only. Every other original path and mode stays locked.
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
@@ -63,7 +64,7 @@ AUTHORIZED = {
         'after': ('100644', 'dea17096e3b51079139c019afb13320e6852949a'),
         'tests': [
             {'path': 'tests/r15-s63-site-rule-continuation.cjs', 'blob': ('100644', 'dea17096e3b51079139c019afb13320e6852949a')},
-            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'd6b23013e663f3de99e4113e6f05c0753ebea7a6')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '91e8c4dc14cad1f81173e23a953feca9bc9365c3')},
         ],
     },
     'tests/google-region-policy.cjs': {
@@ -926,7 +927,7 @@ AUTHORIZED = {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
         'after': ('100644', '47164f66e68ab531c2b9bc5252a246c92c4f7663'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', 'd6b23013e663f3de99e4113e6f05c0753ebea7a6'),
+        'test_blob': ('100644', '91e8c4dc14cad1f81173e23a953feca9bc9365c3'),
     },
     'visual-v4/manual-handoff.js': {
         'before': ('100644', 'cb986d911161a347663ade8e8b4677f0171382af'),
