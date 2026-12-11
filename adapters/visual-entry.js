@@ -45,13 +45,13 @@
  function inputEvidence(n){
   const parts=[evidence(n),...Array.from(n.labels||[]).map(evidence)];
   const structural=x=>[x.id,x.getAttribute("name"),x.getAttribute("class"),x.getAttribute("aria-label"),x.getAttribute("title"),x.getAttribute("data-testid"),x.getAttribute("data-test-id")].join(" ");
-  for(let x=n.parentElement||n.getRootNode()?.host,i=0;x&&i<12;x=x.parentElement||x.getRootNode()?.host,i++)parts.push(structural(x));
+  for(let x=n.parentElement||n.getRootNode?.()?.host,i=0;x&&i<12;x=x.parentElement||x.getRootNode?.()?.host,i++)parts.push(structural(x));
   if(n.form)parts.push(structural(n.form));
   return parts.join(" ").normalize("NFKC");
  }
  function safeFileInput(n,{allowFile=false,file=null}={}){
   if(!n||n.localName!=="input"||n.type!=="file"||!n.isConnected||n.matches(":disabled,[capture],[aria-disabled=true]")||(!allowFile&&n.files?.length))return false;
-  for(let x=n;x;x=x.getRootNode()?.host){if(x.closest("[inert],[aria-disabled=true]"))return false;}
+  for(let x=n;x;x=x.getRootNode?.()?.host){if(x.closest("[inert],[aria-disabled=true]"))return false;}
   const parts=inputEvidence(n),accept=String(n.accept||"").toLowerCase();
   if(NEGATIVE.test(parts)||/头像|个人资料|個人資料|登录|登入|验证码|驗證碼|发布作品|發佈作品|login|captcha|attachment|附件/i.test(parts)||/video|audio|pdf/i.test(accept))return false;
   if(accept&&!/image\/|\.(?:jpe?g|png|webp|gif|bmp|avif|tiff?|svg|heic|heif)/i.test(accept))return false;
