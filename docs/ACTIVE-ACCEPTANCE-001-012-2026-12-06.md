@@ -1,6 +1,6 @@
 ## 2026-12-11｜引擎图标交互统一与 Yandex.kz 原生文件选择器适配
 
-- **源码/测试检查点**：本批生产与回归代码提交 `a01e5bd7adbf9e6eea852abc9130a2847cbb997a`；Guard 最终同步提交 `2f3141935553e902b0983f665fdfc5ce425c5c07`。这是隔离整改分支检查点，待完整回归后再 fast-forward 到 PR #102；当前未合并、未发布、未打包。
+- **源码/测试检查点**：本批生产与回归代码提交 `ec695b594a05eb13d283bbdc4d48968a4583d892`；Guard 最终同步提交 `fc836abc0930b22f6542efec4a711866fd5ff631`。这是隔离整改分支检查点，待完整回归后再 fast-forward 到 PR #102；当前未合并、未发布、未打包。
 - **UI-02 引擎图标交互**：统一为左键单击筛选、左键双击打开、右键重新搜索、Ctrl+右键采集当前页、Shift+左键续采。Shift+右键不再触发采集；Shift+Ctrl 组合不执行操作；仅引擎图标上的右键事件阻止原生菜单。真实 handler、图标 tooltip、图库帮助文案及状态提示同步调整。
 - **HOST-R2-12 / Yandex KZ**：针对用户提供的 div.image-search.search3__camera、label[for="image-search"][data-testid="image-search.choose"] 与 input#image-search.image-search__picker 结构，补充相机 label 与唯一 file input 的关联读回，但 label 仅作为入口身份元数据，绝不作为自动化点击目标。人工点击 label 仍由浏览器打开 Windows 原生文件选择器；自动文件交接直接绑定唯一 input，不点击相机、不伪造网页内弹窗；缺少精确 input 时 fail-closed。文件 change 与 File 对象读回仍是交接证据；FILE_SET 只表示文件已设置，不代表网站已接受或搜索结果已完成。
 - **新增回归**：扩展 tests/main-v4-gallery-14-action-joint.cjs 覆盖单击/双击/右击/Ctrl+右击/Shift+左击/Shift+右击/组合修饰键/过期任务；扩展 tests/main-v4-yandex-entry-ambiguity-dom.py 覆盖用户给出的 KZ DOM、原生文件选择器、选图 change 读回、input#image-search 直接交接及无精确 input 时不点击相机的 fail-closed。测试已写入长期回归入口，**本轮 CI 尚未执行，当前证据为 SOURCE_UPDATED / TEST_ADDED，不记 PASS**。
