@@ -2,11 +2,12 @@
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto').webcrypto;
 const ctx={crypto,URL,TextEncoder,TextDecoder,Date,Math,Set,Map,Object,Array,RegExp,Error,TypeError,Promise,JSON,Number,String,Boolean,Symbol,Uint8Array};
 ctx.globalThis=ctx;vm.createContext(ctx);vm.runInContext(fs.readFileSync('engines.js','utf8'),ctx);
-const kzReverse={id:'yandex-kz',category:'reverse',mode:'url',home:'https://yandex.kz/?source=tabbar',template:'https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}'};
+const kzHome={id:'yandex-kz',category:'reverse',mode:'assist',home:'https://yandex.kz/?source=tabbar'};
+const kzImages={id:'yandex-kz-reverse-images',category:'reverse',mode:'url',home:'https://yandex.kz/images/',template:'https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}'};
 A.equal(typeof ctx.buildEngineUrl,'function','engine URL builder is exposed to the existing regression fixture');
-A.equal(ctx.buildEngineUrl(kzReverse,'data:image/png;base64,AA=='),'https://yandex.kz/images/','KZ local image data uses the Images page entry');
-A.equal(ctx.buildEngineUrl({...kzReverse,mode:'assist'},''),'https://yandex.kz/?source=tabbar','KZ manual assist keeps the homepage');
-A.equal(ctx.buildEngineUrl(kzReverse,'https://cdn.example/image.png'),'https://yandex.kz/images/search?rpt=imageview&img_url=https%3A%2F%2Fcdn.example%2Fimage.png','KZ hosted image URL keeps the existing result template');
+A.equal(ctx.buildEngineUrl(kzHome,'data:image/png;base64,AA=='),'https://yandex.kz/?source=tabbar','KZ homepage remains a manual native-picker entry');
+A.equal(ctx.buildEngineUrl({...kzImages,mode:'assist'},'data:image/png;base64,AA=='),'https://yandex.kz/images/','KZ Images reverse engine uses the historical Images entry');
+A.equal(ctx.buildEngineUrl(kzImages,'https://cdn.example/image.png'),'https://yandex.kz/images/search?rpt=imageview&img_url=https%3A%2F%2Fcdn.example%2Fimage.png','KZ Images hosted URL keeps the historical result template');
 const storage={data:{customEngines:[]},async get(k){return Object.fromEntries((Array.isArray(k)?k:[k]).map(x=>[x,structuredClone(this.data[x])]))},async set(v){Object.assign(this.data,structuredClone(v));}};
 const locks={request:async(_k,fn)=>fn()};
 const sha=async value=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))).toString('hex');

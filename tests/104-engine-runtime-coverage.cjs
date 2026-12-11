@@ -35,11 +35,11 @@ const rows=matrix.map((values,index)=>{
   assert.equal(values.length,header.length,'matrix column mismatch at line '+(index+2));
   return Object.fromEntries(header.map((key,i)=>[key,values[i]]));
 });
-assert.equal(catalog.length,104,'production catalog must contain 104 engines');
-assert.equal(rows.length,104,'evidence matrix must contain 104 rows');
+assert.equal(catalog.length,105,'production catalog must contain 104 engines');
+assert.equal(rows.length,105,'evidence matrix must contain 104 rows');
 const byId=new Map(catalog.map(row=>[row.id,row]));
-assert.equal(byId.size,104,'production catalog IDs must be unique');
-assert.equal(new Set(rows.map(row=>row.id)).size,104,'matrix IDs must be unique');
+assert.equal(byId.size,105,'production catalog IDs must be unique');
+assert.equal(new Set(rows.map(row=>row.id)).size,105,'matrix IDs must be unique');
 for(const row of rows)assert.ok(byId.has(row.id),'matrix ID missing from production catalog: '+row.id);
 for(const engine of catalog)assert.ok(rows.some(row=>row.id===engine.id),'production engine missing from evidence matrix: '+engine.id);
 
@@ -54,7 +54,7 @@ assert.ok(upload&&resultRules&&typeof resolveResult==='function'&&continuation&&
 for (const id of ["google-images","google-hk-images","google-jp-images","google-uk-images","google-de-images","google-fr-images","google-ca-images","google-au-images"]) {
   assert.equal(resolveResult(id)?.parser,"google-images","Google Images parser alias missing: "+id);
 }
-for (const id of ["yandex-images","yandex-ru-images","yandex-tr-images","yandex-kz-images","yandex-by-images","yandex-uz-images","yandex-az-images","yandex-md-images","yandex-am-images"]) {
+for (const id of ["yandex-images","yandex-ru-images","yandex-tr-images","yandex-kz-images","yandex-kz-reverse-images","yandex-by-images","yandex-uz-images","yandex-az-images","yandex-md-images","yandex-am-images"]) {
   assert.equal(resolveResult(id)?.parser,"yandex","Yandex Images parser alias missing: "+id);
 }
 assert.equal(resolveResult("yandex-ge-images"),null,"Yandex Georgia manual entry must not inherit an executable result parser");
@@ -100,7 +100,7 @@ for(const row of report){
   counts[key]=(counts[key]||0)+1;
 }
 const summary={
-  schema:'jingsou-104-runtime-coverage-audit-v1',
+  schema:'jingsou-105-runtime-coverage-audit-v1',
   generatedAt:new Date().toISOString(),
   source:'current checked-out production catalog and runtime adapter files',
   scope:'static runtime wiring audit only; no provider page navigation, upload, submit, result collection or Windows host acceptance',
@@ -125,19 +125,19 @@ const summary={
   },
   acceptance:{siteAdaptationVerified:false,liveVerifiedChanged:false,windowsChromeAcceptance:false}
 };
-const out=process.env.JING_SOU_RUNTIME_AUDIT_OUT||'/tmp/jingsou-104-runtime-coverage.json';
+const out=process.env.JING_SOU_RUNTIME_AUDIT_OUT||'/tmp/jingsou-105-runtime-coverage.json';
 fs.writeFileSync(out,JSON.stringify(summary,null,2)+'\n');
 console.log(JSON.stringify({
   report:out,total:summary.total,liveVerified:summary.liveVerified,
   uploadRule:summary.uploadRule,resultRule:summary.resultRule,
   gaps:summary.gaps,counts
 },null,2));
-assert.equal(report.length,104,'runtime audit must cover all formal engines');
+assert.equal(report.length,105,'runtime audit must cover all formal engines');
 assert.equal(report.filter(x=>x.execution==='UNKNOWN_MODE').length,0,'all production catalog modes must be classified');
 assert.equal(report.filter(x=>x.execution==='KEYWORD_SUBMISSION').length,report.filter(x=>x.mode==='keyword').length,'all keyword-mode engines must be classified as keyword submission');
 assert.equal(report.filter(x=>x.category==='reverse').length,summary.uploadRule.reverseApplicable.direct+summary.uploadRule.reverseApplicable.inherited+summary.uploadRule.reverseApplicable.none,'reverse upload applicability must be counted explicitly');
 assert.deepEqual(summary.gaps.reverseUploadRuleMissing,[],'every URL-mode reverse engine must have an upload rule or be explicitly blocked');
-assert.deepEqual(summary.gaps.reverseAssistWithoutUploadRule.map(x=>x.id).sort(),['jjkjnet-visual','yandex-ge','znzmo-visual'].sort(),'manual-assist entries must remain separate from executable upload gaps');
+assert.deepEqual(summary.gaps.reverseAssistWithoutUploadRule.map(x=>x.id).sort(),['jjkjnet-visual','yandex-ge','yandex-kz','znzmo-visual'].sort(),'manual-assist entries must remain separate from executable upload gaps');
 assert.ok(summary.gaps.genericResultFallbackOnly.length>0,'generic keyword fallback must remain visible as a non-site-specific parser risk');
 assert.ok(summary.gaps.paginationEvidenceMissing.length>0,'unspecified continuation must remain visible despite the legacy guarded fallback');
 assert.equal(summary.gaps.paginationRuleEvidenceMissing.length,12,'declared continuation rules without a source reference must remain explicit');

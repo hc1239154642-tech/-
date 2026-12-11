@@ -29,10 +29,10 @@ const injected={};
 new Function('globalThis',fs.readFileSync('adapters/result-rules.js','utf8')+'\n'+fs.readFileSync('adapters/upload-rules.js','utf8'))(injected);
 const manifest=JSON.parse(fs.readFileSync('manifest.json','utf8'));
 const background=fs.readFileSync('background.js','utf8');
-A.equal(catalog.length,104,'production ENGINE_CATALOG must contain exactly 104 entries');
-A.equal(rows.length,104,'evidence matrix must contain exactly 104 rows');
-A.equal(new Set(catalog.map(x=>x.id)).size,104,'production catalog IDs must be unique');
-A.equal(new Set(rows.map(x=>x.id)).size,104,'matrix IDs must be unique');
+A.equal(catalog.length,105,'production ENGINE_CATALOG must contain exactly 104 entries');
+A.equal(rows.length,105,'evidence matrix must contain exactly 104 rows');
+A.equal(new Set(catalog.map(x=>x.id)).size,105,'production catalog IDs must be unique');
+A.equal(new Set(rows.map(x=>x.id)).size,105,'matrix IDs must be unique');
 const matrixById=new Map(rows.map(x=>[x.id,x]));
 for(const engine of catalog){
  const row=matrixById.get(engine.id);
@@ -42,7 +42,7 @@ for(const engine of catalog){
 }
 const catalogIds=new Set(catalog.map(x=>x.id));
 for(const row of rows)A.ok(catalogIds.has(row.id),'matrix row missing from production catalog: '+row.id);
-A.deepEqual(catalog.reduce((o,x)=>(o[x.category]=(o[x.category]||0)+1,o),{}),{reverse:44,keyword:54,design:6});
+A.deepEqual(catalog.reduce((o,x)=>(o[x.category]=(o[x.category]||0)+1,o),{}),{reverse:45,keyword:54,design:6});
 const popup=fs.readFileSync('popup.js','utf8');
 A.ok(popup.includes('catalogCounts.reverse'),'popup must derive image-search count from production catalog');
 A.ok(popup.includes('catalogCounts.keyword')&&popup.includes('catalogCounts.design'),'popup must distinguish keyword and design engines');
@@ -59,7 +59,7 @@ A.ok(google.every(x=>x.mode==='url'&&x.template?.includes('{imageUrl}')),'Google
 const bing=family('bing-visual',9);
 A.ok(bing.every(x=>x.mode==='url'&&x.template?.includes('{imageUrl}')),'Bing Visual regional records must retain URL image-search contract');
 const yandex=catalog.filter(x=>x.id==='yandex'||x.id.startsWith('yandex-'));
-A.equal(yandex.length,20,'Yandex reverse + keyword regional records');
+A.equal(yandex.length,21,'Yandex reverse + keyword regional records');
 const yandexManual=yandex.filter(x=>x.id==='yandex-ge'||x.id==='yandex-ge-images');
 A.equal(yandexManual.length,2,'Yandex Georgia entries must remain represented');
 A.ok(yandexManual.every(x=>x.mode==='assist'&&x.home==='https://yandex.com.ge/'&&!x.template),'Yandex Georgia must remain a manual official-home handoff until a regional image endpoint is verified');
@@ -130,6 +130,6 @@ for(const x of catalog){
   if(x.category==='keyword'&&x.mode==='keyword')A.ok(x.template.includes('{query}'),'keyword engine missing query placeholder: '+x.id);
  }
 }
-console.log('PASS 104-engine production catalog parity: 104 IDs, names and categories match evidence matrix');
-console.log('PASS regional isolation: Google Lens 8, Bing Visual 9, Yandex 20, Pinterest Lens 6');
+console.log('PASS 105-engine production catalog parity: 105 IDs, names and categories match evidence matrix');
+console.log('PASS regional isolation: Google Lens 8, Bing Visual 9, Yandex 21, Pinterest Lens 6');
 console.log('NOTE all regional checks are static catalog integrity only; liveVerified remains unchanged');

@@ -21,15 +21,15 @@ function parseCSV(text){
 const data=parseCSV(fs.readFileSync(file,'utf8'));
 const header=data.shift();
 const required=['id','name','category','liveVerified','entry','keyword','visual-entry','popup','semantics','upload','method','structure','limits','result-route','result','pagination','negative','errors','recovery','evidence'];
-assert.deepEqual(header,required,'104 引擎矩阵字段结构发生变化，需同步审查测试');
+assert.deepEqual(header,required,'105 引擎矩阵字段结构发生变化，需同步审查测试');
 const rows=data.map((values,index)=>{
   assert.equal(values.length,header.length,'CSV 第 '+(index+2)+' 行列数不匹配');
   return Object.fromEntries(header.map((key,i)=>[key,values[i]]));
 });
-assert.equal(rows.length,104,'正式引擎矩阵必须恰好 104 行');
-assert.equal(new Set(rows.map(x=>x.id)).size,104,'引擎 ID 重复');
+assert.equal(rows.length,105,'正式引擎矩阵必须恰好 104 行');
+assert.equal(new Set(rows.map(x=>x.id)).size,105,'引擎 ID 重复');
 assert.ok(rows.every(x=>x.id&&x.name),'引擎身份字段不得为空');
-assert.deepEqual(rows.reduce((o,x)=>(o[x.category]=(o[x.category]||0)+1,o),{}),{reverse:44,keyword:54,design:6});
+assert.deepEqual(rows.reduce((o,x)=>(o[x.category]=(o[x.category]||0)+1,o),{}),{reverse:45,keyword:54,design:6});
 const metadataOnly=new Set(['unknown','engine-id','adapter-family','shared-policy']);
 const dimensions=header.slice(4);
 const liveRequired={
@@ -47,6 +47,6 @@ for(const row of rows){
   }
 }
 const unknown=Object.fromEntries(dimensions.map(key=>[key,rows.filter(x=>x[key]==='unknown').length]));
-console.log('PASS 104-engine matrix integrity: 104 unique IDs; categories reverse=44 keyword=54 design=6');
+console.log('PASS 105-engine matrix integrity: 105 unique IDs; categories reverse=45 keyword=54 design=6');
 console.log('LIVE VERIFIED',rows.filter(x=>x.liveVerified==='true').length,'/',rows.length);
 console.log('UNKNOWN BY DIMENSION',JSON.stringify(unknown));
