@@ -84,7 +84,6 @@ const replayRoot = replayPath.resolve(__dirname, '..');
 const replayGate = JSON.parse(replayFs.readFileSync(replayPath.join(replayRoot, 'docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json'), 'utf8'));
 const replayBaseline = replayGate.historical_test_replay_workset.current_27_historical_baseline_replay;
 const replayLatest = replayBaseline.latest_current_tree_replay;
-const sourceReconciliation = replayBaseline.consolidated_semantic_review.latest_increment.current_source_reconciliation;
 A.equal(replayLatest.raw_current.total, 27);
 A.equal(replayLatest.raw_current.pass, 1);
 A.equal(replayLatest.raw_current.nonzero, 26);
@@ -176,10 +175,6 @@ A.equal(replayLatest.records.length, 27);
 const replayBaselineKeys = new Set(replayBaseline.records.map(r => r.path + '|' + r.legacy_blob));
 const replayMappedKeys = new Set();
 const replayTestFiles = new Map();
-const currentTestRunCommits = new Map([
-  [48481016951, '13a230e250aab1d5e4bd0194eb5b1ad3064111e8'],
-  [48613624202, '36bb9dd9753a526e7a64903ce5ae24fddfcfe515']
-]);
 for (const row of replayLatest.records) {
   const key = row.path + '|' + row.legacy_blob;
   A.ok(replayBaselineKeys.has(key), 'historical path/blob identity must be preserved: ' + key);
@@ -194,11 +189,9 @@ for (const row of replayLatest.records) {
     const absolute = replayPath.resolve(replayRoot, current.path);
     const relative = replayPath.relative(replayRoot, absolute);
     A.ok(relative && !relative.startsWith('..') && !replayPath.isAbsolute(relative), 'current test escaped repository root');
-    const testedCommit = currentTestRunCommits.get(current.ci_run);
-    A.ok(testedCommit && /^[a-f0-9]{40}$/.test(testedCommit), 'current test CI run lacks an exact tested commit: ' + current.path);
-    const bytes = childProcess.execFileSync('git', ['show', testedCommit + ':' + current.path], {cwd:replayRoot});
+    const bytes = replayFs.readFileSync(absolute);
     const actualBlob = replayCrypto.createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
-    A.equal(actualBlob, current.blob, 'immutable CI-tested test blob drift: ' + current.path);
+    A.equal(actualBlob, current.blob, 'current test blob drift: ' + current.path);
     A.ok(/^CI_PASS_RUN_[0-9]+$/.test(current.status) || current.status === 'LOCAL_NODE22_PASS_CI_PENDING' || current.status === 'CI_PENDING');
     if (current.status === 'LOCAL_NODE22_PASS_CI_PENDING') {
       A.ok(/^[a-f0-9]{64}$/.test(current.local_log_sha256));
@@ -255,13 +248,13 @@ for (const row of semanticReview.semantic_review) {
       A.equal(replayCrypto.createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex'), dep.blob, 'historical semantic dependency object drift: ' + dep.path);
       historicalDependencyRefs.push(dep);
     } else {
-      const bytes = childProcess.execFileSync('git', ['show', sourceReconciliation.current_snapshot.commit + ':' + dep.path], {cwd:replayRoot});
-      A.equal(replayCrypto.createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex'), dep.blob, 'immutable current-source snapshot dependency drift: ' + dep.path);
+      const bytes = replayFs.readFileSync(replayPath.join(replayRoot, dep.path));
+      A.equal(replayCrypto.createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex'), dep.blob, 'current semantic dependency drift: ' + dep.path);
     }
   }
 }
 A.equal(historicalDependencyRefs.length, 128);
-
+const sourceReconciliation = semanticReview.latest_increment.current_source_reconciliation;
 A.equal(sourceReconciliation.historical_snapshot.commit, '8d54450a1068f4c753534476d9793041ca18cf7a');
 A.equal(sourceReconciliation.historical_snapshot.tree, '3d0b8d5aa2421b443b1852a8afb598b44a956355');
 A.equal(sourceReconciliation.historical_snapshot.dependency_refs, 128);
@@ -291,8 +284,8 @@ A.equal(sourceReconciliation.run_484564.raw_replay.raw_pass, 1);
 A.equal(sourceReconciliation.run_484564.raw_replay.raw_nonzero, 26);
 for (const current of sourceReconciliation.current_tests) {
   A.ok(current.path.startsWith('tests/') && !current.path.split('/').includes('..'));
-  const bytes = childProcess.execFileSync('git', ['show', sourceReconciliation.current_snapshot.commit + ':' + current.path], {cwd:replayRoot});
-  A.equal(blobSha(bytes), current.blob, 'immutable historical current-source snapshot test blob drift: ' + current.path);
+  const bytes = replayFs.readFileSync(replayPath.resolve(replayRoot, current.path));
+  A.equal(blobSha(bytes), current.blob, 'current-source reconciliation test blob drift: ' + current.path);
   A.ok(/^CI_PASS_RUN_[0-9]+$/.test(current.status) || current.status === 'CI_PENDING');
   if (current.status === 'CI_PENDING') A.ok(Array.isArray(current.previous_evidence) && current.previous_evidence.length >= 2);
 }

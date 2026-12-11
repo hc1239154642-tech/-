@@ -180,7 +180,7 @@ t('145-row capability map matches current catalogs, aliases and verification mat
  A.equal(mapRows.length,145);
  const records=new Map(mapRows.map(values=>[values[2],Object.fromEntries(headers.map((h,i)=>[h,values[i]]))]));
  A.equal(records.size,145);
- const matrixRows=parseCsv(read('docs/EF-G-104-engine-rule-matrix.csv'));
+ const matrixRows=parseCsv(read('docs/EF-G-105-engine-rule-matrix.csv'));
  const matrixHeaders=matrixRows.shift(),liveIndex=matrixHeaders.indexOf('liveVerified');
  const liveById=new Map(matrixRows.map(values=>[values[0],values[liveIndex]||'false']));
  for(const row of R.managementCatalog){

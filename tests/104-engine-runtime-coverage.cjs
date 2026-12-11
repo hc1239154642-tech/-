@@ -29,7 +29,7 @@ function loadScripts(){
 }
 const context=loadScripts();
 const catalog=vm.runInContext('ENGINE_CATALOG',context);
-const matrix=parseCSV(fs.readFileSync('docs/EF-G-104-engine-rule-matrix.csv','utf8'));
+const matrix=parseCSV(fs.readFileSync('docs/EF-G-105-engine-rule-matrix.csv','utf8'));
 const header=matrix.shift();
 const rows=matrix.map((values,index)=>{
   assert.equal(values.length,header.length,'matrix column mismatch at line '+(index+2));

@@ -1,7 +1,7 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs');
 function csv(text){const rows=[];let row=[],cell='',q=false;for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"')q=false;else cell+=c;}else if(c==='"')q=true;else if(c===','){row.push(cell);cell='';}else if(c==='\n'){row.push(cell);if(row.some(x=>x!==''))rows.push(row);row=[];cell='';}else if(c!=='\r')cell+=c;}if(cell||row.length){row.push(cell);rows.push(row);}return rows;}
-const rows=csv(fs.readFileSync('docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv','utf8'));
+const rows=csv(fs.readFileSync('docs/M148D-105-ENGINE-EXECUTION-MATRIX.csv','utf8'));
 const header=rows[0],ix=k=>header.indexOf(k),data=rows.slice(1);
 A.equal(data.length,105,'stage matrix includes every formal engine');
 require('../engines.js');
@@ -24,7 +24,7 @@ const report=fs.readFileSync('docs/M148D-47-ENTRY-PROBE-RESULTS-2026-12-01.md','
 A.match(report,/47 records inspected; 47 returned/);
 A.match(report,/windowsChromeAcceptance=false/);
 A.match(report,/zero visible file inputs/);
-const source=csv(fs.readFileSync('docs/EF-G-104-engine-rule-matrix.csv','utf8'));
+const source=csv(fs.readFileSync('docs/EF-G-105-engine-rule-matrix.csv','utf8'));
 A.equal(source.length-1,105);
 
 // Rebuild the R09/R11/R12 source audit from the same production metadata used by the exporter.
@@ -37,7 +37,7 @@ const Seeds=require('../resource/engine-rule-seeds.js');
 const Extractor=require('../resource/reverse-rule-extractor.js');
 const ruleAudit=Extractor.build(Seeds.current());
 const ruleById=new Map(ruleAudit.rows.map(row=>[row.id,row]));
-const auditRows=csv(fs.readFileSync('docs/R09-R11-R12-104-engine-audit.csv','utf8'));
+const auditRows=csv(fs.readFileSync('docs/R09-R11-R12-105-engine-audit.csv','utf8'));
 const auditHeader=auditRows[0],ai=k=>auditHeader.indexOf(k),auditById=new Map(auditRows.slice(1).map(row=>[row[ai('engine_id')],row]));
 A.equal(auditRows.length-1,105,'R09/R11/R12 audit covers all 105 engines');
 const j=v=>v==null?'':JSON.stringify(v);

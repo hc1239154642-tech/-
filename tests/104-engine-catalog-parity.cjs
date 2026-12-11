@@ -15,7 +15,7 @@ function parseCSV(text){
  if(field.length||row.length){row.push(field);rows.push(row);}
  return rows;
 }
-const matrix=parseCSV(fs.readFileSync('docs/EF-G-104-engine-rule-matrix.csv','utf8'));
+const matrix=parseCSV(fs.readFileSync('docs/EF-G-105-engine-rule-matrix.csv','utf8'));
 const header=matrix.shift();
 const rows=matrix.map(v=>Object.fromEntries(header.map((k,i)=>[k,v[i]])));
 const sandbox={};

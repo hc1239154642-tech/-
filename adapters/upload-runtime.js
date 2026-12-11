@@ -141,6 +141,7 @@
       globalThis.JingSouUploadRuntime.lastEvidence=confirmation?.snapshot()||null;
       globalThis.JingSouUploadRuntime.metrics={};
       const rules = globalThis.JingSouUploadRules;
+      if(target==="yandex-kz"){mark("FAILED",{code:"KZ_NATIVE_PICKER_MANUAL_ONLY"});banner("Yandex KZ 首页相机需要用户手动点击并完成 Windows 原生文件选择，自动交接已禁用。",true);return false;}
       const rule = rules.engines[target] || {selectors: ["input[type='file']"], timeoutMs: 30000};
       const pinterest = target === "pinterest-lens";
       const shortWaitVisual=pinterest||target.startsWith("yandex")||["google-lens","bing-visual","baidu","sogou-visual","znzmo-visual"].includes(target);

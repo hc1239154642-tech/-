@@ -7,7 +7,7 @@ const catalog=new Function(fs.readFileSync("engines.js","utf8")+"\nreturn ENGINE
 const bg=fs.readFileSync("background.js","utf8");
 test("all catalog reverse IDs retain existing trusted upload policy, text entries never inherit privilege",()=>{
  for(const e of catalog){
-  const expected=e.category==="reverse"&&e.id!=="yandex-ge"&&e.id!=="yandex-kz"&&/^(google-lens|yandex|bing-visual|sogou-visual)/.test(e.id);
+  const expected=e.category==="reverse"&&e.id!=="yandex-ge"&&/^(google-lens|yandex|bing-visual|sogou-visual)/.test(e.id);
   assert.equal(caps.trustedUpload(e),expected,e.id);
  }
  assert.equal(catalog.filter(e=>e.id.startsWith("google-lens")).length,8);
@@ -81,7 +81,7 @@ test("live integration checks gallery task identity and delegates trusted capabi
  const readiness=require("../adapters/provider-readiness.js");
  for(const e of catalog){
   const capability=caps.describe(e),plan=readiness.plan({engine:e,capability,local:true,trusted:true});
-  if(e.id==="yandex-kz"){assert.equal(plan.kind,"yandex",e.id);assert.equal(capability.trustedUpload,false,e.id);}else if(e.category!=="reverse"||e.id==="yandex-ge")assert.equal(plan.kind,"adaptive",e.id);if(e.id==="yandex-kz-reverse-images"){assert.equal(plan.kind,"yandex",e.id);assert.equal(capability.trustedUpload,true,e.id);}
+  if(e.category!=="reverse"||e.id==="yandex-ge")assert.equal(plan.kind,"adaptive",e.id);
   if(capability.trustedUpload&&capability.family!=="yandex")assert.equal(plan.kind,"visual",e.id);
  }
  assert.equal(readiness.plan({engine:{id:"google-lens-fake",category:"reverse"},capability:caps.describe({id:"google-lens-fake",category:"reverse"}),local:true,trusted:true}).kind,"adaptive");
