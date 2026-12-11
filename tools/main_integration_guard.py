@@ -3132,6 +3132,27 @@ AUTHORIZED = {
         'test': 'tests/main-v4-runtime-cleanup-boundary.cjs',
         'test_blob': ('100644', '121d6f1e0ece7fcf5678a55dfa0617e8b781151e'),
     },
+
+    'docs/EF-G-104-engine-rule-matrix.csv': {
+        'before': ('100644', 'a54de030de1b2d7121ff586fc10c134af0c05ec4'),
+        'after': ('100644', '70c49dc9e3130a0467ea4b3a8fd54b207eb8f497'),
+        'test': 'tests/104-engine-matrix-integrity.cjs',
+        'test_blob': ('100644', '1346f58e46ba0f1317c6124664657cd4694ec7c7'),
+    },
+
+    'docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv': {
+        'before': ('100644', 'dac8e27dc9ab6faa3b77d125f4790c7eb357037e'),
+        'after': ('100644', '80d062c97c763bf1b7b931c0644042d66d3ed179'),
+        'test': 'tests/m148d-104-engine-stage-matrix.cjs',
+        'test_blob': ('100644', '28f7ebf111aa1ca6cfad87e2c96c3336e1b84f9e'),
+    },
+
+    'docs/R09-R11-R12-104-engine-audit.csv': {
+        'before': ('100644', 'c2f4f574b0964341abbbc7b835a0d7f990fa084b'),
+        'after': ('100644', '7a957c1e7e0009d16e3c8dff260ce101a7cd6f58'),
+        'test': 'tests/r15-s63-r09-r11-r12-csv-audit.cjs',
+        'test_blob': ('100644', '4edb8418ecbd66991b461b30f0df8daff069cc90'),
+    },
 }
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
         'archive/main-pre-v4-convergence-20261204': OLD,
