@@ -2647,7 +2647,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         });
         uploadSession?.observe(uploadHandoff);
       }
-      const checked=await readinessWithYandexTrRetry(workerTab.id,engine,{local:localUpload,trusted,uploadStartUrl,uploadHandoff,mode:"live",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,stage,status:"searching",metrics}]),onStage:next=>{stage=next;}},{taskId,value:input,isCurrent:taskCurrent,withFocus:fn=>withUploadTabFocus(workerTab.id,galleryTab.id,fn)});
+      const runReadiness=()=>readinessWithYandexTrRetry(workerTab.id,engine,{local:localUpload,trusted,uploadStartUrl,uploadHandoff,mode:"live",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,stage,status:"searching",metrics}]),onStage:next=>{stage=next;}},{taskId,value:input,isCurrent:taskCurrent,withFocus:fn=>withUploadTabFocus(workerTab.id,galleryTab.id,fn)});
+      const checked=engine.id==="yandex-kz"?await withUploadTabFocus(workerTab.id,galleryTab.id,runReadiness):await runReadiness();
       uploadSession=checked.session;const ready=checked.readiness;
       if(!await taskCurrent())throw Error("TASK_CHANGED");
       if(ready.first)yandexFirstImages=ready.first.images||[];

@@ -38,6 +38,7 @@ A.equal(context.JingSouResultReadiness.resultRoute('yandex-kz-reverse-images',re
 A.equal(context.JingSouResultReadiness.resultRoute('yandex-kz-reverse-images','https://yandex.com/images/search?cbir_id=sample_123'),false,'KZ Images route is fenced to the KZ host');
 const background=fs.readFileSync('background.js','utf8');
 A.ok(background.includes('engine.id!=="yandex-kz"'),'homepage must be excluded from automatic data-URL file injection');
+A.ok(background.includes('engine.id==="yandex-kz"?await withUploadTabFocus(workerTab.id,galleryTab.id,runReadiness):await runReadiness()'),'manual homepage picker must foreground the collector tab for the user gesture and restore the gallery after result readiness');
 A.ok(background.includes('u.pathname==="/images/search"')&&background.includes('u.searchParams.get("rpt")==="imageview"')&&background.includes('u.searchParams.get("img_url")'),'Images submission route must be explicit and fenced');
 const runtime=fs.readFileSync('adapters/upload-runtime.js','utf8');
 A.ok(runtime.includes('if(target==="yandex-kz"){mark("FAILED",{code:"KZ_NATIVE_PICKER_MANUAL_ONLY"})'),'upload runtime must fail closed for homepage automation');
