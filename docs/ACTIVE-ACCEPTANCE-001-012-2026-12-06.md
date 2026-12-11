@@ -855,3 +855,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **Yandex KZ 分层验收**：W1 网页真实站点 DOM/相机点击/上传响应与结果回执 = NOT_RUN；W2 Windows 原生文件选择器出现、用户选取本地文件、网页接收回读 = NOT_RUN；Yandex 服务端接受及真实反向搜图结果 = NOT_RUN。可访问 `/images/` 只证明入口页面可达，不证明以上任一层。
 - **本轮代码/测试纠正**：面板优先级、离线 fixture 网络隔离、浏览器 FileChooser 与 Windows OS 原生窗口证据标签、学习器注册读取器测试边界、Guard 精确 Blob 映射已同步；新 CI 结果待本次文档提交触发后读取。
 - **正式状态不变**：`YANDEX-KZ-HOME-CAMERA-01` 保持 OPEN；I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；I04 OPEN、I09 PARTIAL；27 条 RAW 历史回放记录不改写；R2-15/R2-16 OPEN；Windows host acceptance NOT_RUN；不合并、不发布正式包。
+
+
+## 2026-12-11｜Yandex KZ 证据分层纠偏后的源码检查点
+
+- **当前分支 HEAD**：`e5d55c4bf103f1c3aeef46906c5b50a622a306f7`，PR #102 仍 Draft / 未合并。此前 Run 767 仍只对应 `df339bf5b549f714eca9ccf684c6e69e1d39fc77`，不能套用到本检查点。
+- **已写入的修正**：`adapters/visual-entry.js` Blob `47164f66e68ab531c2b9bc5252a246c92c4f7663`（上传面板优先于仍挂载的相机按钮）；`tests/main-v4-yandex-entry-ambiguity-dom.py` Blob `91e8c4dc14cad1f81173e23a953feca9bc9365c3`（离线路由拦截、面板状态预期、Playwright FileChooser 与动态 input 明确标为非 Windows 宿主证据）；`tests/manual-learning-handoff-ui.cjs` Blob `7d47d808eb45e6860859afc79af01598255d5ba5`（断言与实际 `loadRegistrations` / `learner-state.js` 模块职责一致）；Guard Blob `8b4d0773598e6f03066d63491348121ee6c3aebf`（同步两个授权映射的精确测试 Blob 与生产 Blob）。
+- **验证状态**：新 HEAD 当前尚无对应 GitHub Actions run 或 status check，以上修正的 CI 状态为 NOT_RUN；Run 767 的失败记录保留，不以源码提交或静态回读替代新 CI。容器网络无法访问 GitHub，未伪称本地克隆或本地运行成功。
+- **Yandex KZ 门禁**：`YANDEX-KZ-HOME-CAMERA-01` 仍 OPEN；W1 真实网页 DOM/相机交互/上传响应 NOT_RUN；W2 Windows OS 原生文件选择器交接 NOT_RUN；服务端接受与真实结果页 NOT_RUN。动态 input 和 Playwright FileChooser 两项只作为模拟/浏览器自动化覆盖，不具备 Windows 原生交接证明效力。
+- **其他正式状态**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；I04 OPEN、I09 PARTIAL；27 条 RAW 记录原样保留；R2-15/R2-16 OPEN；host acceptance NOT_RUN；不合并、不发布、不生成正式包。
