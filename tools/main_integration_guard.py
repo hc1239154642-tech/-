@@ -116,7 +116,7 @@ AUTHORIZED = {
         'before': ('100644', 'fcaa50486e000df953646cda71c74c67d0728209'),
         'after': ('100644', 'c34f577315943b23cc0919140ba479b76e79202d'),
         'test': 'tests/manual-learning-handoff-ui.cjs',
-        'test_blob': ('100644', 'b9a409f7ee4e586cee1e6c5a8bcd1409a960cbf9'),
+        'test_blob': ('100644', 'c34f577315943b23cc0919140ba479b76e79202d'),
     },
     'tests/host-bug-round2.cjs': {
         'before': ('100644', '45db65cc993413b30aaa74b5425fe2be98fb3ad0'),
