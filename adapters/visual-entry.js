@@ -344,6 +344,9 @@
   // extension cannot own. Wait/fail closed; never click the label.
   // Current Yandex KZ home exposes a semantic camera button before the CBIR input exists.
   // Activate only one unique in-page button; never click a label/input that summons native picker.
+  // Once Yandex has opened its upload panel, that state takes precedence over
+  // the homepage camera button which may remain mounted behind the panel.
+  if(queryDeep(root,".CbirPanel-FileControls").some(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden=true]")))return {status:"panel-open",metrics};
   const cameraButtons=[...new Set(queryDeep(root,"button,[role='button'],a[role='button']"))].filter(n=>{
     if(!present(n)||n.closest?.("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")||NEGATIVE.test(inputEvidence(n)))return false;
     const own=[n.getAttribute?.("aria-label"),n.getAttribute?.("title"),n.getAttribute?.("data-testid"),n.getAttribute?.("data-test-id"),n.id,n.className,n.textContent].filter(Boolean).join(" ");
@@ -351,7 +354,6 @@
   });
   if(cameraButtons.length>1)return {status:"ambiguous",metrics:{...metrics,entryControls:cameraButtons.length}};
   if(cameraButtons.length===1)return {status:"button-ready",button:cameraButtons[0],entry:"camera",metrics:{...metrics,entryControls:1}};
-  if(queryDeep(root,".CbirPanel-FileControls").some(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden=true]")))return {status:"panel-open",metrics};
   return {status:"not-found",metrics};
  }
  // These selectors come from the previous production entry adapters. They
