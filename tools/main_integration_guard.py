@@ -114,9 +114,9 @@ AUTHORIZED = {
     },
     'tests/manual-learning-handoff-ui.cjs': {
         'before': ('100644', 'fcaa50486e000df953646cda71c74c67d0728209'),
-        'after': ('100644', '002f4529de8294c539871a2c8ee3bde6b0e42b84'),
+        'after': ('100644', 'af6da2fb2e4e8b798adc1d473ad963ccd4b5be8d'),
         'test': 'tests/manual-learning-handoff-ui.cjs',
-        'test_blob': ('100644', '002f4529de8294c539871a2c8ee3bde6b0e42b84'),
+        'test_blob': ('100644', 'af6da2fb2e4e8b798adc1d473ad963ccd4b5be8d'),
     },
     'tests/host-bug-round2.cjs': {
         'before': ('100644', '45db65cc993413b30aaa74b5425fe2be98fb3ad0'),
@@ -670,7 +670,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '9393c9ab3d1a28b84bc4d96ff22d3fac3846d990'),
         'test': 'tests/manual-learning-handoff-ui.cjs',
-        'test_blob': ('100644', '002f4529de8294c539871a2c8ee3bde6b0e42b84'),
+        'test_blob': ('100644', 'af6da2fb2e4e8b798adc1d473ad963ccd4b5be8d'),
     },
     'resource/learner-attachments.js': {
         'before': None,
@@ -686,7 +686,7 @@ AUTHORIZED = {
     },
     'resource/learner.html': {
         'before': ('100644', 'cdcc426ca283670086b8a390981323d8ed2d66d3'),
-        'after': ('100644', 'ed7480ca0e5c32413aa1b82fc731ae45a7ae3b6e'),
+        'after': ('100644', '588bb1a4eb34c7083a21f7a37d752f1457384343'),
         'test': 'tests/main-v4-learner-navigation.cjs',
         'test_blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874'),
     },
@@ -1008,7 +1008,7 @@ AUTHORIZED = {
     },
     'resource/learner.css': {
         'before': ('100644', 'ee7af83849a5afd4027a9d4eb07971df1492149e'),
-        'after': ('100644', '75924208a45d97560fb29d028355983effd4579a'),
+        'after': ('100644', '344566b8f0328d0c45d5d420ef1fb6475fe4c556'),
         'test': 'tests/main-v4-learner-stage-layout-dom.py',
         'test_blob': ('100644', '69d3c6df9fc02510b3f9f6155fba4467f7b8c4d2'),
     },
