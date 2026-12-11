@@ -3108,6 +3108,30 @@ AUTHORIZED = {
         'test': 'tests/main-v4-readiness-first-images-joint.cjs',
         'test_blob': ('100644', '794a675dc4256ff2730e94b4dc1bdaea00799eb7'),
     },
+    'tests/104-engine-keyword-result-probe-contract.cjs': {
+        'before': ('100644', '16aeda32bdefe13797cfa9dc450a703a7f62b918'),
+        'after': ('100644', '82802118f75a28ef3a8bfc20f5f73e73995dc865'),
+        'test': 'tests/104-engine-keyword-result-probe-contract.cjs',
+        'test_blob': ('100644', '82802118f75a28ef3a8bfc20f5f73e73995dc865'),
+    },
+    'tests/m146-yandex-tr-and-visual-picker-contract.cjs': {
+        'before': ('100644', 'bd569415b080ce6a80fd25a506f66b56907c8e86'),
+        'after': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1'),
+        'test': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs',
+        'test_blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1'),
+    },
+    'tests/wf-shopify-upload-result-fence.cjs': {
+        'before': ('100644', '7e40dab7e9f6edbb1ae1d5edd00d2cc4091b35ad'),
+        'after': ('100644', '90d39a8b3d6319c6aa24d920457612af14a73a1a'),
+        'test': 'tests/wf-shopify-upload-result-fence.cjs',
+        'test_blob': ('100644', '90d39a8b3d6319c6aa24d920457612af14a73a1a'),
+    },
+    'tests/wf-upload-document-receipt.cjs': {
+        'before': ('100644', '6d5a5f075cf5709b4e9f8b5407473d98fe370689'),
+        'after': ('100644', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf'),
+        'test': 'tests/wf-upload-document-receipt.cjs',
+        'test_blob': ('100644', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf'),
+    },
 }
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
         'archive/main-pre-v4-convergence-20261204': OLD,
