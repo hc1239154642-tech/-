@@ -1568,11 +1568,11 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', '22b90976caa16dd10f6c547a2f50b5e778f07406'),
+        'after': ('100644', 'ce2dffa2b08b92218678b110da21af526dad19d5'),
         'tests': [
             {'path': 'tests/main-v4-learner-navigation.cjs', 'blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874')},
             {'path': 'tests/manual-learning-handoff-ui.cjs', 'blob': ('100644', '7d47d808eb45e6860859afc79af01598255d5ba5')},
-            {'path': 'tests/learner-state-persistence.cjs', 'blob': ('100644', 'fb03fb231a2e0b347b89a2c06639df7cb5857dba')},
+            {'path': 'tests/learner-state-persistence.cjs', 'blob': ('100644', '296d63a57a56de6a1fdbc71d490ad1e53adeb1a8')},
             {'path': 'tests/g-action-chain-ui.cjs', 'blob': ('100644', '859d9bcba6b71fa1d5ae8fbd6d5891a35b45f3bc')},
         ],
 
@@ -1604,9 +1604,9 @@ AUTHORIZED = {
     },
     'resource/learner-state.js': {
         'before': None,
-        'after': ('100644', '9ed86500a1d966389e36d1807f62618bbc173bb7'),
+        'after': ('100644', '929205125e76aed0dc9d0236e28e86c4c95facbe'),
         'test': 'tests/learner-state-persistence.cjs',
-        'test_blob': ('100644', 'fb03fb231a2e0b347b89a2c06639df7cb5857dba'),
+        'test_blob': ('100644', '296d63a57a56de6a1fdbc71d490ad1e53adeb1a8'),
 
 
 
@@ -1620,9 +1620,9 @@ AUTHORIZED = {
     },
     'tests/learner-state-persistence.cjs': {
         'before': None,
-        'after': ('100644', 'fb03fb231a2e0b347b89a2c06639df7cb5857dba'),
+        'after': ('100644', '296d63a57a56de6a1fdbc71d490ad1e53adeb1a8'),
         'test': 'tests/learner-state-persistence.cjs',
-        'test_blob': ('100644', 'fb03fb231a2e0b347b89a2c06639df7cb5857dba'),
+        'test_blob': ('100644', '296d63a57a56de6a1fdbc71d490ad1e53adeb1a8'),
 
 
 
@@ -3355,7 +3355,7 @@ PINNED_FILES = (
     ('tests/main-v4-export-filename-contract.cjs', '06dd9e945b24d3ac59293955f520e82140919020'),
     ('tests/main-v4-search-never-auto-download.cjs', 'e275b51a22f6ef8f390212acc6eea06319d30334'),
     ('tests/manual-learning-handoff-ui.cjs', '7d47d808eb45e6860859afc79af01598255d5ba5'),
-    ('tests/learner-state-persistence.cjs', 'fb03fb231a2e0b347b89a2c06639df7cb5857dba'),
+    ('tests/learner-state-persistence.cjs', '296d63a57a56de6a1fdbc71d490ad1e53adeb1a8'),
 )
 
 def verify_pinned_files(candidate, pins):

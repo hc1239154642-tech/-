@@ -1,11 +1,23 @@
 'use strict';
 const A=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const source=fs.readFileSync('resource/learner-state.js','utf8'),context={URL};
+const source=fs.readFileSync('resource/learner-state.js','utf8'),learnerSource=fs.readFileSync('resource/learner.js','utf8'),context={URL};
 vm.runInNewContext(source,context);
 const S=context.JingSouLearnerState;
+A.match(learnerSource,/KEYWORD_CANDIDATE_KEY/);
+A.match(learnerSource,/await chrome\.storage\.local\.set\(\{\[key\]:candidate\}\)/);
+A.match(learnerSource,/keywordCandidateMatches\(saved,bound\.origin,learned\.template\)/);
+A.match(learnerSource,/loaded\.keywordCandidate\?/);
 const keyword={id:'k1',category:'web',mode:'keyword',template:'https://search.example/find?q={searchTerms}'};
+const keywordCandidate={schema:'jingsou-keyword-registration-candidate-1',site:'https://search.example',template:keyword.template,createdAt:1000};
 const image={id:'i1',category:'reverse',mode:'assist',home:'https://images.example/upload',uploadRuleStatus:'active',uploadRule:{ruleId:'r1',revision:2,sha256:'a'.repeat(64)},uploadRuleReceipt:{ruleId:'r1',revision:2,sha256:'a'.repeat(64)},workflowSource:{rev:8,sha256:'b'.repeat(64)},uploadFlow:{resultRule:{card:'.card'}}};
-A.deepEqual({...S.readRegistrations([keyword,image],'https://search.example')},{keywordRegistered:true,imageRegistered:false,imageWorkflowBound:false});
+A.deepEqual({...S.readRegistrations([keyword,image],'https://search.example',keyword.template)},{keywordRegistered:true,imageRegistered:false,imageWorkflowBound:false});
+A.deepEqual({...S.readRegistrations([keyword,image],'https://search.example')},{keywordRegistered:false,imageRegistered:false,imageWorkflowBound:false});
+A.deepEqual({...S.readRegistrations([keyword,{...keyword,id:'k2'}],'https://search.example',keyword.template)},{keywordRegistered:false,imageRegistered:false,imageWorkflowBound:false});
+A.deepEqual({...S.readRegistrations([keyword,{...keyword,id:'k2',template:'https://search.example/other?q={searchTerms}'}],'https://search.example',keyword.template)},{keywordRegistered:true,imageRegistered:false,imageWorkflowBound:false});
+A.equal(S.keywordCandidateMatches(keywordCandidate,'https://search.example',keyword.template),true);
+A.equal(S.keywordCandidateMatches(keywordCandidate,'https://other.example',keyword.template),false);
+A.equal(S.keywordCandidateMatches(keywordCandidate,'https://search.example','https://search.example/other?q={searchTerms}'),false);
+A.equal(S.keywordCandidateMatches({...keywordCandidate,createdAt:0},'https://search.example'),false);
 A.deepEqual({...S.readRegistrations([keyword,image],'https://images.example')},{keywordRegistered:false,imageRegistered:true,imageWorkflowBound:true});
 A.deepEqual({...S.readRegistrations([keyword,{...image,uploadRuleReceipt:{...image.uploadRuleReceipt,sha256:'c'.repeat(64)}}],'https://images.example')},{keywordRegistered:false,imageRegistered:true,imageWorkflowBound:false});
 A.deepEqual({...S.readRegistrations([keyword,{...image,workflowSource:null}],'https://images.example')},{keywordRegistered:false,imageRegistered:true,imageWorkflowBound:false});
@@ -38,7 +50,7 @@ A.equal(S.actionChainSourceMatches({...sourceIdentity,documentId:null},chainTrac
 console.log('TOTAL 29 PASS; same-tab/site/document/session and candidate-segment identity fences');
 
 (async()=>{
- const goodStorage={get:async key=>({customEngines:[keyword,image]})};
+ const goodStorage={get:async key=>({customEngines:[keyword,image],[S.KEYWORD_CANDIDATE_KEY]:keywordCandidate})};
  const goodLoad=await S.loadRegistrations(goodStorage,'https://images.example',null,async()=>history);
  A.deepEqual({...goodLoad.state},{keywordRegistered:false,imageRegistered:true,imageWorkflowBound:true});
  const brokenStorage=await S.loadRegistrations({get:async()=>{throw Error('storage denied');}},'https://images.example');
@@ -51,5 +63,10 @@ console.log('TOTAL 29 PASS; same-tab/site/document/session and candidate-segment
  const keywordReload=await S.loadRegistrations(goodStorage,'https://search.example');
  A.equal(keywordReload.state.keywordRegistered,true);
  A.equal(keywordReload.state.imageRegistered,false);
+ A.equal(keywordReload.keywordCandidate.template,keyword.template);
+ const noCandidate=await S.loadRegistrations({get:async()=>({customEngines:[keyword]})},'https://search.example');
+ A.equal(noCandidate.state.keywordRegistered,false);
+ const wrongCandidate=await S.loadRegistrations({get:async()=>({customEngines:[keyword],[S.KEYWORD_CANDIDATE_KEY]:{...keywordCandidate,template:'https://search.example/other?q={searchTerms}'}})},'https://search.example');
+ A.equal(wrongCandidate.state.keywordRegistered,false);
  console.log('TOTAL 35 PASS; storage exception, journal exception isolation, deletion and reload readback');
 })().catch(error=>{console.error(error);process.exitCode=1;});
