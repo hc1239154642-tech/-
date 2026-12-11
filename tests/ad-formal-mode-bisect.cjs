@@ -26,7 +26,12 @@ for(const e of catalog){
   if(consent&&type===mode)A.equal(bridge.request(e,request).type,type,e.id);
   else A.throws(()=>bridge.request(e,request),e.id);
  }
- if(manualMode.has(e.id)){
+ if(e.id==='yandex-kz-reverse-images'){
+  A.equal(bridge.kind(e),'file');A.equal(caps.preflight(e).ok,true);A.equal(e.mode,'url');
+  const imageUrl=new URL(global.buildEngineUrl(e,values.url));
+  A.equal(imageUrl.origin,'https://yandex.kz');A.equal(imageUrl.pathname,'/images/search');
+  A.equal(imageUrl.searchParams.get('rpt'),'imageview');A.equal(imageUrl.searchParams.get('img_url'),values.url);
+ }else if(manualMode.has(e.id)){
   A.equal(e.mode,'assist');A.equal(e.template,undefined);A.equal(global.buildEngineUrl(e,values.keyword),e.id==='yandex-kz'?'https://yandex.kz/?source=tabbar':'https://yandex.com.ge/');
   if(e.id==='yandex-kz')A.equal(caps.preflight(e).ok,true);else A.equal(caps.preflight(e).code,'YANDEX_GE_MANUAL_ENTRY_ONLY');
  }else{A.equal(bridge.kind(e),oldBridge.kind(e),e.id);A.deepEqual(JSON.parse(JSON.stringify(caps.preflight(e))),JSON.parse(JSON.stringify(oldCaps.preflight(e))),e.id);}
