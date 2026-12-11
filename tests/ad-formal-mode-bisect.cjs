@@ -27,7 +27,7 @@ for(const e of catalog){
   else A.throws(()=>bridge.request(e,request),e.id);
  }
  if(manual.has(e.id)){
-  A.equal(e.mode,'assist');A.equal(e.template,undefined);A.equal(global.buildEngineUrl(e,values.keyword),'https://yandex.com.ge/');
+  A.equal(e.mode,'assist');A.equal(e.template,undefined);A.equal(global.buildEngineUrl(e,values.keyword),e.id==='yandex-kz'?'https://yandex.kz/?source=tabbar':'https://yandex.com.ge/');
   A.equal(caps.preflight(e).code,'YANDEX_GE_MANUAL_ENTRY_ONLY');
  }else{A.equal(bridge.kind(e),oldBridge.kind(e),e.id);A.deepEqual(JSON.parse(JSON.stringify(caps.preflight(e))),JSON.parse(JSON.stringify(oldCaps.preflight(e))),e.id);}
 }

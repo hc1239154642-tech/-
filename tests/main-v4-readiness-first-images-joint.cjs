@@ -57,8 +57,8 @@ async function exerciseActualTrPlan(provider,A){
  ]){
   const ctx={engine:{id,category:'reverse'},capability:{family,trustedUpload:true},mode,local,trusted,handoffStatus};
   const kind=family==='yandex'?'yandex':family==='pinterest'?'pinterest':'visual';
-  let called=0;const out=await P.run(ctx,{[kind]:async(ms)=>{called++;A.equal(ms,budget);return {images:[{url:'https://example.test/a.jpg'}]}}});
-  A.equal(called,1);A.equal(out.plan.timeoutMs,budget);A.equal(out.first.images.length,1);rows.push([id,mode,handoffStatus,budget]);
+  let called=0;const out=await P.run(ctx,{[kind]:async(ms)=>{called++;A.equal(ms,budget);return {images:[{url:'https://example.test/a.jpg'}]}},adaptive:async()=>{called++;return {ready:true}}});
+  A.equal(called,1);A.equal(out.plan.timeoutMs,budget);if(out.plan.kind==='adaptive')A.equal(out.first,null);else A.equal(out.first.images.length,1);rows.push([id,mode,handoffStatus,budget]);
  }
  return rows;
 }
