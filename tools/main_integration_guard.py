@@ -2246,10 +2246,10 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', 'ba41ac714ffaa0ae10d5c52c6b28c30f7699f9cf'),
+        'after': ('100644', '2925462dfcbe3eef4c7a8caa9e3594309bc72b51'),
         'tests': [
             {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'a0d10a59a7376b27fc01656bab35d4bf85cfdca9')},
-            {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', 'f90fa5f1c64f016034c3dc59ae8da16698be1b2a')},
+            {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '821a1368d391a1818cc86fa53f3d34c21885fd8d')},
         ],
 
 
@@ -3154,8 +3154,8 @@ AUTHORIZED = {
         'test': 'tests/main-v4-batch-engine-dedup.cjs', 'test_blob': ('100644', '0cf966c982c165b3d4ca35ac6e0b124c9f8c34b2'),
     },
     'tests/main-v4-visual-entry-completeness.cjs': {
-        'before': None, 'after': ('100644', 'f90fa5f1c64f016034c3dc59ae8da16698be1b2a'),
-        'test': 'tests/main-v4-visual-entry-completeness.cjs', 'test_blob': ('100644', 'f90fa5f1c64f016034c3dc59ae8da16698be1b2a'),
+        'before': None, 'after': ('100644', '821a1368d391a1818cc86fa53f3d34c21885fd8d'),
+        'test': 'tests/main-v4-visual-entry-completeness.cjs', 'test_blob': ('100644', '821a1368d391a1818cc86fa53f3d34c21885fd8d'),
     },
 
 }

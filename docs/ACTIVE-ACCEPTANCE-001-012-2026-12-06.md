@@ -1,3 +1,16 @@
+## 2026-12-12｜Run 843 CJS 失败定位补强与探测状态机闭环
+
+- **基线**：PR #102，起始 HEAD `7724c068b842ffb525f5a855c4189c0547987c36`，Tree `6a7b24849b9a31bf517f9841aef192b6c9a30508`；Run 843 `48857861786` 已绑定该 HEAD。历史回放 Job SUCCESS；主 Job CJS 零失败门禁 Step 11 FAIL，主 Job其余离线浏览器步骤仍在执行中。Job logs API 返回 404 BlobNotFound，逐测试输出证据暂不可读；不把本轮静态缺陷直接等同 Run 843 首个失败断言。
+- **新增源码复核发现**：`scanSpecific()` 在删除旧 `denied` 正则后仍留有一个 `denied.test()` 调用，入口按钮扫描会触发未定义引用；本轮改为统一 `isNegativeEvidence()`，并增加实际按钮扫描回归。该缺陷是当前源码事实，是否为 Run 843 的 CJS 首因仍 UNKNOWN。
+- **运行时状态闭环**：上传运行时只将 `ambiguous` 映射为 `UPLOAD_CONTROL_AMBIGUOUS`，不识别 `incomplete`。现将探测不完整统一映射为 `ambiguous`，同时在 metrics 保留 `probeComplete:false`、`probeIncomplete:true`、`truncated:true` 和原因/计数，避免超时伪装成 not-found。
+- **跨上下文完整性**：同源 iframe 继续参与控件唯一性；跨源、不可读或无 origin 的 iframe 现在显式标记探测不完整，不把无法读取的作用域当作“没有第二个控件”。全局 2500 节点/2500 frame、16 scope、根220/Shadow90 上限不变。
+- **入口状态边界**：修复剩余的按钮筛选负例引用；3D66 精确/作用域 fallback 的已有 files 返回 busy，不再作为新交接目标。
+- **回归**：扩展现有 `tests/main-v4-visual-entry-completeness.cjs`，覆盖同源 iframe 第二控件、跨源/不可读 iframe、Shadow scope 与单 Shadow 91 个匹配项、全局节点上限、221控件、按钮扫描、已有 files、disabled/capture、hidden input 与正负例；两测试由 `tests/ad-full-original-regression.py` 的 `tests/*.cjs` glob 自动执行。
+- **保护项**：Run 843 的 Step 11 FAIL 保留；Run 842 所有原始状态、27 RAW 回放、I01–I12（7 PARTIAL / 5 OPEN / 0 PASS）、R2-15/R2-16、UX-LEARN-01、UX-GALLERY-VERIFY-01 不改写。Windows/Chrome、真实网站与原生文件选择器实机验收仍 NOT_RUN；不打包、不合并、不发布。
+- **状态**：本提交源码/测试/Guard 精确 Blob/台账原子更新；CI_PENDING，未宣称测试通过。
+
+---
+
 ## 2026-12-12｜P1 接线复核纠错与 fail-closed 完整性补齐
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207`；本轮起始 HEAD `b8192982602195504036b3f62498472492126ff0`，Tree `7c30f7fac472126a861b8d35e7da93430fe3f7d8`；PR Open / Draft / 未合并。Skill V1.11.8 已按仓库 AGENTS 与权威 main commit `7478b9d5168bf2984159e436d1831489ccc040ed` 复核；ANTI-START-01/02/11/17/18/21/23/24 命中，ANTI-FAIL-06/09/13 在失败后按新证据核对，ANTI-DELIVERY-09/18/19 在提交前核对。
@@ -568,8 +581,8 @@ GitHub Run [48001920364](https://github.com/hc1239154642-tech/-/actions/runs/480
 
 | ID / 旧关联 | 优先级 | 整改目标 | 开发状态 | 最新实机证据与边界 | 下一步 / 关闭条件 |
 |---|---|---|---|---|---|
-| BATCH-RESULT-DEDUP-01 | P1 | 实时搜索与批量搜索按引擎/单次执行合并首批和续采重复结果，保留来源与原卡身份 | PATCH_READY | 当前起始 HEAD b8192982602195504036b3f62498472492126ff0 的源码复核确认实时路径未接 helper、批量路径闭包声明位置错误；Run 842 原始 FAIL 保留，不将未知根因归因于本项。新源码/测试待 CI | CJS 全量回归、空尾批保留中间结果、跨引擎隔离、任务切换围栏及来源回读 PASS；真实站点另验 |
-| VISUAL-PROBE-COMPLETENESS-01 | P1 | DOM/Shadow DOM/同源 frame 探测全局有界且不完整时禁止唯一控件交接 | PATCH_READY | 当前源码存在分作用域重置扫描计数及入口状态边界缺测；Run 842 失败根因 UNKNOWN，不改写 | 完整唯一/双控件/第 221 控件/Shadow scope cap/全局 2500 cap/hidden/busy/disabled/capture 回归；真实网站与 Windows Chrome 验收 |
+| BATCH-RESULT-DEDUP-01 | P1 | 实时搜索与批量搜索按引擎/单次执行合并首批和续采重复结果，保留来源与原卡身份 | PATCH_READY | Run 843 CJS Step 11 FAIL，job logs API 404；本轮复查 live/batch 作用域与首尾批语义，Run 843 原始 FAIL 不改写 | 新 CI CJS 全量回归、空尾批保留中间结果、跨引擎隔离、任务切换围栏及来源回读 PASS；真实站点另验 |
+| VISUAL-PROBE-COMPLETENESS-01 | P1 | DOM/Shadow DOM/同源 frame 探测全局有界且不完整时禁止唯一控件交接 | PATCH_READY | Run 843 CJS Step 11 FAIL，logs 404；本轮补齐 ambiguous 状态消费、不可读/跨源 iframe fail-closed 和按钮扫描残留引用，失败根因仍 UNKNOWN | 完整唯一/双控件/第 221 控件/Shadow scope 与91匹配/全局节点/同源与不可读iframe/hidden/busy/disabled/capture回归；真实网站与Windows Chrome验收 |
 | VISUAL-NEGATIVE-BOUNDARY-01 | P2 | 统一语义负例边界，避免 interface/surface 误伤并保留个人资料/发布负例 | PATCH_READY | 当前基线裸 token/不同调用点策略不一致；新源码/测试待 CI | interface/surface 正例、face/avatar/profile/create-pin/中文登录验证码负例通过，并复查全部调用点 |
 | GUARD-LEDGER-IDENTITY-01 | P2 | 动态台账结构验证与即时父提交历史后缀保护，稳定源码/测试继续精确 pin | PATCH_READY | Guard 已取消动态台账精确 Blob pin；本轮发现 merge checkout 父提交选择偏移一代及授权重复键，现修正；Run 842 Guard FAIL 原因未从完整日志确认 | Guard self-test、PR merge checkout 与直接分支 HEAD 两种父关系测试；验证活动表外旧字节不可改写 |
 | HOST-R2-01 / 旧 HOST-003-A/D、004-F；UI-02 | P0 | 聚合任务历史建立失败／排队卡死 | INTEGRATED | 08:17:21 聚合三站排队、0条、历史建立失败提示；后续搜索页存在，但尚不能证明由同一次失败提交打开；源码证实openSearches先beginAggregate排队，history admission拒绝只finishAggregate改消息不终止站点；已对真实失败分支与本次异常收尾增加terminal状态，未开始/运行站标failed，保留已成功站及已得计数；拒绝仍不派发，保留后端返回的有界错误文本。真实身份冲突或写入失败的底层原因尚未取得；待实机独立关键词日志。  后台历史创建新增仅书签准入路径的锁内关闭复查、损坏存储拒绝、冲突/写入/回读明确错误码；不覆盖异常历史；实机具体根因仍待日志。 本轮复现真实saveSearchHistory在书签任务写入后仅对象字段顺序改变时错误报BOOKMARK_HISTORY_CREATE_NOT_CONFIRMED（已写一份、派发阻断）；复用现有批量历史规范化比较，允许字段顺序差异，不允许数组记录顺序、任务/目标值变化；写入后读取异常单列BOOKMARK_HISTORY_READBACK_FAILED，禁止误派发或自动重复写入。原生产函数反例及4组V8故障注入通过（实际身份模块、模拟Chrome存储/URL），JS语法PASS；新增完整Node测试随CI验证。原用户现场原因仍需原任务诊断，不能由模拟反例直接认定。 原任务正式采集入口补耐久历史身份校验：旧函数find首条记录可在重复任务或别名碰撞情况下误接管，且按关键词猜测旧任务；新函数只接受唯一id/taskId/searchTaskId及已终结的原生已完成目标、确定性targetRunId、无重复目标与选择，不把定向或未确认历史转成正式采集。11组13断言V8生产函数+实际identity模块通过，旧重复任务反例失败；完整Node CI、宿主、独立审查待验。 CI47815593476/Job146618398042 唯一CJS失败m153-bookmark-collection-identity.cjs：旧夹具缺id/taskId/status/searchMode、VM缺JingSouIdentity且旧正例允许无历史。按生产实际历史结构及身份契约更新夹具、注入实际Identity，保留原目标越界拒绝，新增删除历史、定向目标、重复历史反例；V8执行该真实测试区段11断言PASS。未放宽生产门禁，完整Node CI待复验。 **最新完整开发回归：** [Run47848620431](https://github.com/hc1239154642-tech/-/actions/runs/47848620431) CJS324/324、Steps4–25 PASS；历史实机状态及本行关闭条件不变。 | 重现从搜索提交→原子历史创建→派发→结果回执；查身份冲突/写入失败具体错误，不绕过历史写入保护。失败必须终止并说明；成功只创建一份任务，状态可读回。 |

@@ -122,7 +122,11 @@
       if(++scannedFrames>MAX_FRAMES){mark("frame-scan-limit");stop=true;break;}
       try{
        const doc=frame.contentDocument;
-       if(doc&&doc.location?.origin&&doc.location.origin===root.location?.origin)enqueue(doc);
+       if(!doc){mark("frame-unreadable");continue;}
+       const origin=doc.location?.origin;
+       if(!origin){mark("frame-origin-unreadable");continue;}
+       if(origin!==root.location?.origin){mark("frame-cross-origin");continue;}
+       enqueue(doc);
       }catch{mark("frame-query-failed");}
      }
     }catch{mark("frame-query-failed");}
@@ -139,7 +143,7 @@
   return {items:[...new Set(found)],complete:reasons.length===0,truncationReasons:reasons,
    scopeCount:seen.size,scannedNodes,scannedFrames};
  };
- const incompleteProbe=(snapshot,metrics={})=>({status:"incomplete",metrics:{...metrics,probeComplete:false,truncationReasons:snapshot.truncationReasons||[],scopeCount:snapshot.scopeCount||0,scannedNodes:snapshot.scannedNodes||0,scannedFrames:snapshot.scannedFrames||0,observed:snapshot.items?.length||0}});
+ const incompleteProbe=(snapshot,metrics={})=>({status:"ambiguous",metrics:{...metrics,probeComplete:false,probeIncomplete:true,truncated:true,truncationReasons:snapshot.truncationReasons||[],scopeCount:snapshot.scopeCount||0,scannedNodes:snapshot.scannedNodes||0,scannedFrames:snapshot.scannedFrames||0,observed:snapshot.items?.length||0}});
  const descendants=root=>queryDeepSnapshot(root,"button,[role='button'],a[role='button'],label[for],span[role='button'],[class*='CbirButton' i],[class*='SearchByImage' i]");
  const rankedInputSurface=(root,engine)=>{
   const fileProbe=queryDeepSnapshot(root,"input[type='file']");
@@ -181,7 +185,7 @@
   if(input.files?.length)return {status:"busy"};
   return {status:"input-ready",input};
  };
- const inputCandidates=(root,engine)=>{const result=rankedInputSurface(root,engine);return result.status==="input-ready"?result.input:result.status==="incomplete"?result:null;};
+ const inputCandidates=(root,engine)=>{const result=rankedInputSurface(root,engine);return result.status==="input-ready"?result.input:result.status==="ambiguous"?result:null;};
  function chooseControl(root,engine){
   if(engine==="pinterest"){const result=pinterestSurface(root);return result.status==="button-ready"?result.button:result.status==="not-found"?null:result;}
   const labels=YANDEX_LABELS;
@@ -250,7 +254,7 @@
   if(ranked.length>1&&ranked[0].score>=13&&ranked[0].score===ranked[1].score)return {status:"ambiguous",metrics};
   const controlProbe=queryDeepSnapshot(root,spec.button,frames);
   if(!controlProbe.complete)return incompleteProbe(controlProbe,{fileInputs:rawFiles.length,eligibleInputs:files.length,rankedInputs:ranked.filter(x=>x.score>=13).length});
-  const controls=[...new Set(controlProbe.items)].filter(n=>present(n)&&!denied.test(evidence(n)));
+  const controls=[...new Set(controlProbe.items)].filter(n=>present(n)&&!isNegativeEvidence(evidence(n)));
   const targets=[...new Set(controls.map(n=>n.closest?.("button,[role=button],a,label,[tabindex]")||n))].filter(present);
   if(targets.length>1)return {status:"ambiguous",metrics:{...metrics,entryControls:targets.length}};
   const button=targets[0];
@@ -298,7 +302,7 @@
    // Preserve the old ordinary 3D66 result panel fallback; never select AI.
    if(type==="3d66"){
      const scoped=raw.filter(n=>n.closest?.(".related-search-upload")&&attr(n,"id")!=="aiNavUploaderInput"&&!cls(n,"ai-upload-input")&&!n.disabled&&!n.hasAttribute?.("capture")&&!isNegativeEvidence(evidence(n)));
-     if(scoped.length===1)return {status:"input-ready",input:scoped[0],metrics:{...metrics,eligibleInputs:1,rankedInputs:1}};
+     if(scoped.length===1)return scoped[0].files?.length?{status:"busy",metrics:{...metrics,eligibleInputs:1,rankedInputs:1}}:{status:"input-ready",input:scoped[0],metrics:{...metrics,eligibleInputs:1,rankedInputs:1}};
      return {status:scoped.length>1?"ambiguous":"not-found",metrics};
    }
    if(type==="lenso")return {status:"not-found",metrics};
@@ -477,7 +481,7 @@
   const upload=rankedInputSurface(root,type);
   if(upload.status!=="not-found")return upload;
   const button=chooseControl(root,type);
-  if(button?.status==="incomplete")return button;
+  if(button?.status==="ambiguous")return button;
   if(button)return {status:"button-ready",button};
   return {status:"not-found"};
  }
