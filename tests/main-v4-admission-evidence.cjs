@@ -176,6 +176,10 @@ A.equal(replayLatest.records.length, 27);
 const replayBaselineKeys = new Set(replayBaseline.records.map(r => r.path + '|' + r.legacy_blob));
 const replayMappedKeys = new Set();
 const replayTestFiles = new Map();
+const currentTestRunCommits = new Map([
+  [48481016951, '13a230e250aab1d5e4bd0194eb5b1ad3064111e8'],
+  [48613624202, '36bb9dd9753a526e7a64903ce5ae24fddfcfe515']
+]);
 for (const row of replayLatest.records) {
   const key = row.path + '|' + row.legacy_blob;
   A.ok(replayBaselineKeys.has(key), 'historical path/blob identity must be preserved: ' + key);
@@ -190,9 +194,11 @@ for (const row of replayLatest.records) {
     const absolute = replayPath.resolve(replayRoot, current.path);
     const relative = replayPath.relative(replayRoot, absolute);
     A.ok(relative && !relative.startsWith('..') && !replayPath.isAbsolute(relative), 'current test escaped repository root');
-    const bytes = childProcess.execFileSync('git', ['show', sourceReconciliation.current_snapshot.commit + ':' + current.path], {cwd:replayRoot});
+    const testedCommit = currentTestRunCommits.get(current.ci_run);
+    A.ok(testedCommit && /^[a-f0-9]{40}$/.test(testedCommit), 'current test CI run lacks an exact tested commit: ' + current.path);
+    const bytes = childProcess.execFileSync('git', ['show', testedCommit + ':' + current.path], {cwd:replayRoot});
     const actualBlob = replayCrypto.createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
-    A.equal(actualBlob, current.blob, 'immutable current-source snapshot test blob drift: ' + current.path);
+    A.equal(actualBlob, current.blob, 'immutable CI-tested test blob drift: ' + current.path);
     A.ok(/^CI_PASS_RUN_[0-9]+$/.test(current.status) || current.status === 'LOCAL_NODE22_PASS_CI_PENDING' || current.status === 'CI_PENDING');
     if (current.status === 'LOCAL_NODE22_PASS_CI_PENDING') {
       A.ok(/^[a-f0-9]{64}$/.test(current.local_log_sha256));
