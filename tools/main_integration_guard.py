@@ -2758,9 +2758,9 @@ AUTHORIZED = {
     },
     'search-engine-capabilities.js': {
         'before': ('100644', 'f173c77010b85f6b13c91737bd6f6229132c6e9a'),
-        'after': ('100644', 'f8a5d27751412e75c2288b658e186e5705dfc7c3'),
+        'after': ('100644', '07074598f2da5672aa904f8af0cb0d0a514985a9'),
         'test': 'tests/ad-formal-mode-bisect.cjs',
-        'test_blob': ('100644', 'e1b2693a9edc8f296f0ca3711023026fe3eecacd'),
+        'test_blob': ('100644', '4e58f760bec6715aa6f7e2773639b0896c7b352d'),
 
 
 
@@ -3016,9 +3016,9 @@ AUTHORIZED = {
     },
     'tests/ad-formal-mode-bisect.cjs': {
         'before': ('100644', '78303abd6f4bfbcc83eae905206bbc647fb130b6'),
-        'after': ('100644', 'e1b2693a9edc8f296f0ca3711023026fe3eecacd'),
+        'after': ('100644', '4e58f760bec6715aa6f7e2773639b0896c7b352d'),
         'test': 'tests/ad-formal-mode-bisect.cjs',
-        'test_blob': ('100644', 'e1b2693a9edc8f296f0ca3711023026fe3eecacd'),
+        'test_blob': ('100644', '4e58f760bec6715aa6f7e2773639b0896c7b352d'),
 
     },
     'tests/bm-l-cross-branch-integration.cjs': {
