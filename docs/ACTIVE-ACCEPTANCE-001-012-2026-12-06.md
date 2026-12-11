@@ -839,7 +839,19 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - 用户补充截图：Yandex KZ 首页 https://yandex.kz/?source=tabbar 搜索框右侧相机入口未被 JingSou 正确识别，图片无法进入粘贴/上传搜图流程。
 - 新增独立缺陷，不覆盖既有 Yandex KZ 图片搜索页入口证据，也不将离线 DOM 测试当作真实网站验收。
 - 修复方向：唯一语义相机按钮可识别并单次点击；随后重新读取唯一、精确、可用的图片 file input；只有文件 change/readback 成功才记录 FILE_SET。重复相机、缺少输入、原生文件选择器标签不得误触。
-- 专项故障注入：当前首页相机按钮、点击后动态创建输入、重复相机按钮、精确输入和重复输入。实际在线页面、用户 Chrome 剪贴板及 OS 文件选择器仍须单独实机验收。
+- 专项测试证据分级（已纠正）：点击后动态创建 input 并由脚本/运行时注入文件，仅是合成 DOM 路径；Playwright `expect_file_chooser()` + `set_files()` 仅是 Chromium 浏览器自动化 FileChooser 事件与文件/change 回读。两者都没有启动或操作 Windows OS 原生文件选择窗口，不能证明原生交接或真实上传闭环；撤销此前将其作为原生上传通过证据的效力，只保留 `SIMULATION_ONLY` / `BROWSER_AUTOMATION_ONLY`。
 - 源码 Blob：6619e218449f3962ee4db88605fb08c6041dcbbe
 - 测试 Blob：fbecd922c68470b659df2bcbca65e148256540e3
 - 状态：OPEN（等待完整 CI、线上页面验证及宿主验收）；不改变 I01–I12 状态、27 条 RAW 历史记录和 PR 准入门禁。
+
+
+## 2026-12-11｜Run 767 原始回执与 Yandex KZ 上传证据纠偏
+
+- **被测身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，被测 HEAD `df339bf5b549f714eca9ccf684c6e69e1d39fc77`；Run 767 / `48760482227`。PR 仍 Draft / 未合并。
+- **Run 767 原始结果**：历史回放 Job SUCCESS；主 Job Step 5 Guard FAIL、Step 11 CJS differential FAIL、Step 16 B05 Yandex DOM FAIL；Step 28 TEST 构建 SKIPPED，Step 31 准入 FAIL。不得记为完整回归通过。
+- **Step 5 根因**：`tools/main_integration_guard.py` 中 `tests/r15-s63-site-rule-continuation.cjs` 的补充测试映射仍固定旧 Yandex DOM 测试 Blob `9249c2b6...`，候选实际为 `fbecd922...`；属于精确授权映射未同步，不是运行时代码缺失。
+- **Step 11 根因**：`manual-learning-handoff-ui.cjs` 的两条断言仍要求 `JingSouLearnerState.readRegistrations` 出现在 `learner.js`；现行实现由 `learner.js` 调用 `JingSouLearnerState.loadRegistrations`，底层 `readRegistrations` 属于 `learner-state.js`。测试断言跨错模块边界，现已按真实模块职责修正。
+- **Step 16 根因**：离线 KZ fixture 中上传面板与首页相机按钮同时存在时，`kzSurface()` 先返回 `button-ready`，未优先识别 `panel-open`；同时首页 fixture 未拦截真实网络导航。现已调整面板状态优先级，并将首页导航改为拦截式离线 fixture。原生 OS 文件窗口仍不在 CI 能力范围内。
+- **Yandex KZ 分层验收**：W1 网页真实站点 DOM/相机点击/上传响应与结果回执 = NOT_RUN；W2 Windows 原生文件选择器出现、用户选取本地文件、网页接收回读 = NOT_RUN；Yandex 服务端接受及真实反向搜图结果 = NOT_RUN。可访问 `/images/` 只证明入口页面可达，不证明以上任一层。
+- **本轮代码/测试纠正**：面板优先级、离线 fixture 网络隔离、浏览器 FileChooser 与 Windows OS 原生窗口证据标签、学习器注册读取器测试边界、Guard 精确 Blob 映射已同步；新 CI 结果待本次文档提交触发后读取。
+- **正式状态不变**：`YANDEX-KZ-HOME-CAMERA-01` 保持 OPEN；I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；I04 OPEN、I09 PARTIAL；27 条 RAW 历史回放记录不改写；R2-15/R2-16 OPEN；Windows host acceptance NOT_RUN；不合并、不发布正式包。
