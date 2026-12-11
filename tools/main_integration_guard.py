@@ -796,11 +796,11 @@ AUTHORIZED = {
     },
     'gallery.html': {
         'before': ('100644', '18a53209e642dc51c5969b5c7725f5920c826e69'),
-        'after': ('100644', '505056031add5e0c69397063dc91db0a5217825a'),
+        'after': ('100644', '28ba9447a4ff3e1596801998f098111a3c5c77b8'),
         'tests': [
             {'path': 'tests/main-v4-engine-gestures.cjs', 'blob': ('100644', 'a57daf648e34a8675c221b8d7c05ac49f7c44974')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
-            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '4c5601b2c1bf905735f2a94b26ebb0e3b449487a')},
+            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '1076fdcc55e7fc68530f7c07136135af1e6c6a53')},
         ],
     },
     'resource/catalog.js': {
@@ -885,9 +885,9 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', '66954ea3ca09d73477060877a61fc29ec5c22537'),
+        'after': ('100644', '6a1817f3223639f7ea83820cf593f6838496e45c'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', 'd1383ca6be7174f1834fb5c6fc69dc2a7c19bccd'),
+        'test_blob': ('100644', 'c09c5ab6c28d9de48ab1c05475f8dfcb32811b7e'),
     },
     'visual-v4/manual-handoff.js': {
         'before': ('100644', 'cb986d911161a347663ade8e8b4677f0171382af'),
@@ -936,7 +936,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', 'f15f3a3b7900358bf1a3bd0c1dcb329aac16446d'),
+        'after': ('100644', '464f4af312a568a28bd05946ee5f4e1c1b9c0c97'),
         'tests': [
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
