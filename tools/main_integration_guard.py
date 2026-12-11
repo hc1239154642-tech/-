@@ -562,9 +562,9 @@ AUTHORIZED = {
     },
     'tests/g-action-chain-ui.cjs': {
         'before': ('100644', '6d93a5255ef415f121865e4b592823ae9d24e6d8'),
-        'after': ('100644', 'd8d1988d36007a69cf1e5b1df8465b29d81344dd'),
+        'after': ('100644', '859d9bcba6b71fa1d5ae8fbd6d5891a35b45f3bc'),
         'test': 'tests/g-action-chain-ui.cjs',
-        'test_blob': ('100644', 'd8d1988d36007a69cf1e5b1df8465b29d81344dd'),
+        'test_blob': ('100644', '859d9bcba6b71fa1d5ae8fbd6d5891a35b45f3bc'),
     },
     'tests/v4-imu-discovery-dom.py': {
         'before': ('100644', '273481ad2414b964fde657c086fb0dc4c0110d3e'),
@@ -667,7 +667,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-learner-navigation.cjs', 'blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874')},
             {'path': 'tests/manual-learning-handoff-ui.cjs', 'blob': ('100644', '47cd0c141e13d4ed7e111a527478592dcde126e8')},
             {'path': 'tests/learner-state-persistence.cjs', 'blob': ('100644', 'fb03fb231a2e0b347b89a2c06639df7cb5857dba')},
-            {'path': 'tests/g-action-chain-ui.cjs', 'blob': ('100644', 'd8d1988d36007a69cf1e5b1df8465b29d81344dd')},
+            {'path': 'tests/g-action-chain-ui.cjs', 'blob': ('100644', '859d9bcba6b71fa1d5ae8fbd6d5891a35b45f3bc')},
         ],
     },
     'resource/learner-guide.js': {
