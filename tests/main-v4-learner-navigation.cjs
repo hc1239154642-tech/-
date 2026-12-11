@@ -8,6 +8,7 @@ A.equal(ctx.openLearningNavigationTarget(target),true);A.equal(outer.open,true);
 inner.open=false;outer.hidden=true;A.equal(ctx.openLearningNavigationTarget(target),false);A.equal(inner.open,false);
 A.equal(ctx.openLearningNavigationTarget(null),false);
 A.equal(ctx.openLearningNavigationTarget({hidden:true,parentElement:root}),false);
+A.match(html,/<details class="learner-quicknav-disclosure"><summary>查看完整五阶段导航<\/summary><nav class="learner-quicknav"/);
 const nav=html.match(/<nav class="learner-quicknav"[\s\S]*?<\/nav>/)?.[0];A.ok(nav,'five-stage navigation must exist');
 const steps=[...nav.matchAll(/<a href="#([^"]+)" data-step="(\d+)">([\s\S]*?)<\/a>/g)].map(m=>[m[1],m[2]]);
 A.deepEqual(steps,[['target','1'],['learnerPrimaryRecording','2'],['webMarkerWorkbench','3'],['pageChainList','4'],['workflowHistory','5']]);

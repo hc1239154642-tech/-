@@ -16,8 +16,13 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={"width": 1365, "height": 900})
     page.set_content(html)
     page.add_style_tag(content=css)
+    disclosure = page.locator(".learner-quicknav-disclosure")
+    assert disclosure.count() == 1
+    assert disclosure.evaluate("e => !e.open")
+    assert disclosure.locator("summary").is_visible()
     nav = page.locator(".learner-quicknav")
     assert nav.count() == 1
+    disclosure.locator("summary").click()
     assert nav.locator("a[data-step]").count() == 5
     assert nav.evaluate("e => getComputedStyle(e).display === 'grid'")
     desktop_columns = nav.evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length")
@@ -41,17 +46,20 @@ with sync_playwright() as p:
     assert page.locator("#workflowStepList button").count()==8
     evidence = os.environ.get("JINGSOU_UI_EVIDENCE")
     if evidence:
+        disclosure.evaluate("e => e.open=false")
         dest = Path(evidence); dest.mkdir(parents=True, exist_ok=True)
         page.set_viewport_size({"width": 1440, "height": 900})
         page.evaluate("()=>scrollTo(0,0)")
         page.screenshot(path=str(dest / "UI-07-desktop.png"), animations="disabled", timeout=15000)
     page.set_viewport_size({"width": 390, "height": 844})
+    disclosure.evaluate("e => e.open=true")
     assert page.locator(".workflow-review-workspace").evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===1")
     assert page.locator(".learner-stage-panel > summary small").first.evaluate("e=>getComputedStyle(e).whiteSpace==='normal'")
     assert page.locator(".learner-main").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
     mobile_columns = nav.evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length")
     assert mobile_columns == 2, f"expected two mobile columns, got {mobile_columns}"
     if evidence:
+        disclosure.evaluate("e => e.open=false")
         page.evaluate("()=>scrollTo(0,0)")
         page.screenshot(path=str(dest / "UI-07-narrow.png"), animations="disabled", timeout=15000)
         (dest / "UI-07.json").write_text(json.dumps({"ui":"UI-07","scope":"offline-html-css-eight-step-fixture","fixture":"five-stage navigation and eight static review steps","testedMergeSha":os.environ.get("GITHUB_SHA"),"sourceHeadSha":os.environ.get("JINGSOU_PR_HEAD"),"manifest":json.loads((root / "manifest.json").read_text(encoding="utf-8"))["version"],"visualAcceptance":"NOT_RUN","viewports":[[1440,900],[390,844]]},ensure_ascii=False,indent=2),encoding="utf-8")

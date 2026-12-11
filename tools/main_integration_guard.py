@@ -114,9 +114,21 @@ AUTHORIZED = {
     },
     'tests/manual-learning-handoff-ui.cjs': {
         'before': ('100644', 'fcaa50486e000df953646cda71c74c67d0728209'),
-        'after': ('100644', 'a3e5949905de1f45d67cd1b53e9b969105069e3e'),
+        'after': ('100644', 'a5a56ecc06456583560439f8a93e1aeda05e9e9e'),
         'test': 'tests/manual-learning-handoff-ui.cjs',
-        'test_blob': ('100644', 'a3e5949905de1f45d67cd1b53e9b969105069e3e'),
+        'test_blob': ('100644', 'a5a56ecc06456583560439f8a93e1aeda05e9e9e'),
+    },
+    'tests/main-v4-learner-navigation.cjs': {
+        'before': ('100644', '98a52026291d55da665f1dfe468b14495101d874'),
+        'after': ('100644', 'b8ae5fca4e2d9471379c599a5b64611e207b0a62'),
+        'test': 'tests/main-v4-learner-navigation.cjs',
+        'test_blob': ('100644', 'b8ae5fca4e2d9471379c599a5b64611e207b0a62'),
+    },
+    'tests/main-v4-learner-stage-layout-dom.py': {
+        'before': ('100644', '69d3c6df9fc02510b3f9f6155fba4467f7b8c4d2'),
+        'after': ('100644', 'c1560d21323b928fc71ea0a149e550fba9fe22fb'),
+        'test': 'tests/main-v4-learner-stage-layout-dom.py',
+        'test_blob': ('100644', 'c1560d21323b928fc71ea0a149e550fba9fe22fb'),
     },
     'tests/host-bug-round2.cjs': {
         'before': ('100644', '45db65cc993413b30aaa74b5425fe2be98fb3ad0'),
@@ -662,15 +674,15 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', '80bdc396b2dd2e4ed1e1b307bc1528e6ba418551'),
+        'after': ('100644', 'ce3b0473d5d1741808d7ac08f22c98c88ab05cff'),
         'test': 'tests/main-v4-learner-navigation.cjs',
-        'test_blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874'),
+        'test_blob': ('100644', 'b8ae5fca4e2d9471379c599a5b64611e207b0a62'),
     },
     'resource/learner-guide.js': {
         'before': None,
-        'after': ('100644', '76c3085fd366aa66271f07d7d8bc14e6fe485d12'),
+        'after': ('100644', '9393c9ab3d1a28b84bc4d96ff22d3fac3846d990'),
         'test': 'tests/manual-learning-handoff-ui.cjs',
-        'test_blob': ('100644', 'a3e5949905de1f45d67cd1b53e9b969105069e3e'),
+        'test_blob': ('100644', 'a5a56ecc06456583560439f8a93e1aeda05e9e9e'),
     },
     'resource/learner-attachments.js': {
         'before': None,
@@ -686,9 +698,9 @@ AUTHORIZED = {
     },
     'resource/learner.html': {
         'before': ('100644', 'cdcc426ca283670086b8a390981323d8ed2d66d3'),
-        'after': ('100644', '588bb1a4eb34c7083a21f7a37d752f1457384343'),
+        'after': ('100644', 'ed7480ca0e5c32413aa1b82fc731ae45a7ae3b6e'),
         'test': 'tests/main-v4-learner-navigation.cjs',
-        'test_blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874'),
+        'test_blob': ('100644', 'b8ae5fca4e2d9471379c599a5b64611e207b0a62'),
     },
     'tests/g-action-chain-dom.py': {
         'before': ('100644', '11e146d046d08e22330c79752c815e78342446b5'),
@@ -1008,9 +1020,9 @@ AUTHORIZED = {
     },
     'resource/learner.css': {
         'before': ('100644', 'ee7af83849a5afd4027a9d4eb07971df1492149e'),
-        'after': ('100644', '69f83c85952fbecd17194cfe545237f46724415e'),
+        'after': ('100644', '75924208a45d97560fb29d028355983effd4579a'),
         'test': 'tests/main-v4-learner-stage-layout-dom.py',
-        'test_blob': ('100644', '69d3c6df9fc02510b3f9f6155fba4467f7b8c4d2'),
+        'test_blob': ('100644', 'c1560d21323b928fc71ea0a149e550fba9fe22fb'),
     },
     'resource/workspace-mode.js': {
         'before': None,
@@ -1252,7 +1264,7 @@ PINNED_FILES = (
     ('tests/main-v4-learned-rule-dispatch.cjs', '69f94f57ced931a55ce0cc4615e5d1c2b2605523'),
     ('tests/main-v4-learner-archive-selection-revision.cjs', '0c6c4999e1103d1668bf27bf954b25b13707e19b'),
     ('tests/main-v4-learner-marker-archive.cjs', '7e4f389925e0531336313149128cc73d58c06179'),
-    ('tests/main-v4-learner-navigation.cjs', '98a52026291d55da665f1dfe468b14495101d874'),
+    ('tests/main-v4-learner-navigation.cjs', 'b8ae5fca4e2d9471379c599a5b64611e207b0a62'),
     ('tests/main-v4-learner-toolbar-controller.cjs', 'c6a6f390a7e99fd2d6fc72f7e7d08f6f42fd2440'),
     ('tests/main-v4-learner-toolbar-dom.py', 'b451228eee942367cea95e05ad00c02911525457'),
     ('tests/main-v4-legacy-p-pagination.cjs', 'd23cf0a33f353942ec62040c2537e13012b4f392'),

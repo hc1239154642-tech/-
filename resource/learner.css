@@ -85,3 +85,9 @@
 .learner-guide-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .learner-guide-actions button{margin:0}.learner-guide-actions #learnerGuideNext{background:#315f91;border-color:#315f91;color:#fff;font-weight:700}
 @media(max-width:700px){.learner-guided-path{grid-template-columns:minmax(0,1fr);padding:13px}.learner-guide-modes{justify-content:flex-start}.learner-guide-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.learner-guide-copy h2{font-size:16px}}
+
+/* Keep the legacy five-stage map available without competing with the task-first guide. */
+.learner-quicknav-disclosure{margin:0 0 10px;border:1px solid var(--learner-line);border-radius:8px;background:#fff}
+.learner-quicknav-disclosure>summary{padding:7px 11px;cursor:pointer;color:#536b84;font-size:11px;font-weight:650}
+.learner-quicknav-disclosure[open]>summary{border-bottom:1px solid #e8eef5;background:#f8fbff}
+.learner-quicknav-disclosure .learner-quicknav{position:static;margin:0;border:0;border-radius:0;box-shadow:none;backdrop-filter:none}
