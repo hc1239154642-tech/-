@@ -114,9 +114,9 @@ AUTHORIZED = {
     },
     'tests/manual-learning-handoff-ui.cjs': {
         'before': ('100644', 'fcaa50486e000df953646cda71c74c67d0728209'),
-        'after': ('100644', 'b8aeb304b2c516e5ed30723d064c2285d29f26cd'),
+        'after': ('100644', '229b15ec011dcdb197fe9796a09fb5367c8c1005'),
         'test': 'tests/manual-learning-handoff-ui.cjs',
-        'test_blob': ('100644', 'b8aeb304b2c516e5ed30723d064c2285d29f26cd'),
+        'test_blob': ('100644', '229b15ec011dcdb197fe9796a09fb5367c8c1005'),
     },
     'tests/host-bug-round2.cjs': {
         'before': ('100644', '45db65cc993413b30aaa74b5425fe2be98fb3ad0'),
@@ -670,7 +670,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'e22ba1adaf5bfdd4fa6a79ec176c0aecbae65cba'),
         'test': 'tests/manual-learning-handoff-ui.cjs',
-        'test_blob': ('100644', 'b8aeb304b2c516e5ed30723d064c2285d29f26cd'),
+        'test_blob': ('100644', '229b15ec011dcdb197fe9796a09fb5367c8c1005'),
     },
     'resource/learner-attachments.js': {
         'before': None,

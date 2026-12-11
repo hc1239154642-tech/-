@@ -71,7 +71,7 @@ A.match(css,/\.learner-quicknav\{position:static/);
 A.match(learner,/chrome\.storage\.onChanged\?\.addListener/);
 A.match(learner,/guideEngineRegistered\.keyword=registered/);
 A.match(learner,/guideEngineRegistered\.image=true/);
-A.match(learner,/guideEngineRegistered\\.imageWorkflowBound=bindWorkflow/);
+A.match(learner,/guideEngineRegistered\.imageWorkflowBound=bindWorkflow/);
 A.ok(learner.includes("uploadDraftApplied:!!$('uploadSelector')?.value.trim()&&!!$('uploadFlow')?.value.trim()"));
 {
  const f=guideFixture(),e=f.elements,on=id=>f.listeners.get(id+':click');
