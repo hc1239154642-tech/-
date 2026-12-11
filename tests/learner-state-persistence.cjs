@@ -18,3 +18,10 @@ A.equal(S.uploadDraftReceiptMatches(receipt,current),true);
 for(const change of [{site:'https://other.example'},{tabId:8},{documentId:'doc-2'},{selector:'#other'},{flowText:'{}'},{candidateSnapshot:'{}'},{trace:{id:'trace-1'}},{selector:''}])A.equal(S.uploadDraftReceiptMatches(receipt,{...current,...change}),false);
 A.equal(S.uploadDraftReceiptMatches(null,current),false);
 console.log('TOTAL 17 PASS; registration reload/site scoping/receipt integrity and stale-draft identity fences');
+
+const history={heads:{image:{rev:8,sha256:'b'.repeat(64)}},rows:[{rev:8,pack:{site:'https://images.example',mode:'image',uploadRuleRef:{engineId:'i1',ruleId:'r1',revision:2,sha256:'a'.repeat(64)}}}]};
+A.equal(S.imageWorkflowSourceMatches(history,image),true);
+A.equal(S.imageWorkflowSourceMatches({...history,heads:{image:{rev:9,sha256:'c'.repeat(64)}}},image),false);
+A.equal(S.imageWorkflowSourceMatches({...history,rows:[{...history.rows[0],pack:{...history.rows[0].pack,uploadRuleRef:{...history.rows[0].pack.uploadRuleRef,engineId:'other'}}}]},image),false);
+A.equal(S.imageWorkflowSourceMatches({...history,rows:[]},image),false);
+console.log('TOTAL 21 PASS; persisted V8 revision head, engine ID and upload-rule identity');
