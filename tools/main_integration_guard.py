@@ -2760,7 +2760,7 @@ AUTHORIZED = {
         'before': ('100644', 'f173c77010b85f6b13c91737bd6f6229132c6e9a'),
         'after': ('100644', '07074598f2da5672aa904f8af0cb0d0a514985a9'),
         'test': 'tests/ad-formal-mode-bisect.cjs',
-        'test_blob': ('100644', 'f8481f6ee5f3cf6587255348db8b6eaf05efc5b1'),
+        'test_blob': ('100644', 'afde51f186fbdfe8ceaebb2d9103de9748b458f0'),
 
 
 
@@ -3016,9 +3016,9 @@ AUTHORIZED = {
     },
     'tests/ad-formal-mode-bisect.cjs': {
         'before': ('100644', '78303abd6f4bfbcc83eae905206bbc647fb130b6'),
-        'after': ('100644', 'f8481f6ee5f3cf6587255348db8b6eaf05efc5b1'),
+        'after': ('100644', 'afde51f186fbdfe8ceaebb2d9103de9748b458f0'),
         'test': 'tests/ad-formal-mode-bisect.cjs',
-        'test_blob': ('100644', 'f8481f6ee5f3cf6587255348db8b6eaf05efc5b1'),
+        'test_blob': ('100644', 'afde51f186fbdfe8ceaebb2d9103de9748b458f0'),
 
     },
     'tests/bm-l-cross-branch-integration.cjs': {
