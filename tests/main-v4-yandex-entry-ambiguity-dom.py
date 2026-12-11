@@ -128,7 +128,7 @@ actual=page.evaluate('''async data=>{const uploaded=await JingSouUploadRuntime.s
 ok=actual=={'uploaded':True,'phase':'FILE_SET','clicks':0,'changes':1,'id':'image-search'}
 print('PASS' if ok else 'FAIL','KZ Images legacy direct file handoff (FILE_SET only)',actual,flush=True)
 if not ok:failed.append('KZ Images legacy runtime handoff')
-print('KZ ADDITIONAL 8 PASS; offline fixtures only; no dynamic-input simulation; Playwright chooser is not Windows OS evidence')
+print('KZ ADDITIONAL 10 PASS; offline fixtures only; no KZ dynamic-input simulation; Playwright chooser is not Windows OS evidence')
 if failed:raise SystemExit('KZ DOM failures: '+', '.join(failed))
 # Lenso: reuse the actual adapter and runtime, without any provider traffic.
  page.route('**/*',lambda route:route.abort())
