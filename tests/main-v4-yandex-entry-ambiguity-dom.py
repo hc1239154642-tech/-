@@ -51,10 +51,19 @@ with sync_playwright() as p:
  <label for="image-search" class="image-search__picker-label search3__action search3__icon-camera" aria-label="Поиск по картинке" data-testid="image-search.choose">camera</label>
  <svg class="image-search__loader"></svg></div>'''
  page.goto('https://yandex.kz/images/');page.set_content(legacy_kz);page.add_script_tag(content=source)
- actual=page.evaluate('''()=>{const hit=JingSouVisualEntry.kzSurface(),opened=JingSouVisualEntry.open('yandex-kz');return {status:hit.status,id:hit.input?.id,opened:opened.opened,reason:opened.reason,selector:JingSouVisualEntry.referenceMetadata().siteEntry['yandex-kz']}}''')
- ok=actual['status']=='input-ready' and actual['id']=='image-search' and actual['opened'] is False and actual['reason']=='KZ_RUNTIME_OWNS_ENTRY' and "label[for='image-search']" in actual['selector']
+ actual=page.evaluate('''()=>{const hit=JingSouVisualEntry.kzSurface(),opened=JingSouVisualEntry.open('yandex-kz');return {status:hit.status,id:hit.input?.id,trigger:hit.trigger?.getAttribute('data-testid'),opened:opened.opened,reason:opened.reason,selector:JingSouVisualEntry.referenceMetadata().siteEntry['yandex-kz']}}''')
+ ok=actual['status']=='input-ready' and actual['id']=='image-search' and actual['trigger']=='image-search.choose' and actual['opened'] is False and actual['reason']=='KZ_RUNTIME_OWNS_ENTRY' and "label[for='image-search']" in actual['selector']
  print('PASS' if ok else 'FAIL','KZ legacy camera label + exact input contract',actual,flush=True)
  if not ok:failed.append('KZ legacy camera label + exact input')
+ # A label without its associated exact input is not a safe automation target.
+ page.set_content(legacy_kz.replace('<input type="file" id="image-search" class="image-search__picker" accept="image/*">',''))
+ page.add_script_tag(content=source)
+ page.evaluate('window.tileClicks=0;document.addEventListener("click",()=>window.tileClicks++)')
+ no_input=page.evaluate('''()=>{const hit=JingSouVisualEntry.kzSurface(),opened=JingSouVisualEntry.open('yandex-kz');return {status:hit.status,opened:opened.opened,reason:opened.reason,clicks:window.tileClicks}}''')
+ ok=no_input=={'status':'not-found','opened':False,'reason':'KZ_RUNTIME_OWNS_ENTRY','clicks':0}
+ print('PASS' if ok else 'FAIL','KZ label-only fails closed without opening native picker',no_input,flush=True)
+ if not ok:failed.append('KZ label-only fail-closed')
+ page.set_content(legacy_kz);page.add_script_tag(content=source)
  # Manual camera click must open the browser's native file chooser, not a DOM dialog.
  page.evaluate('window.changeCount=0;document.querySelector("#image-search").addEventListener("change",()=>window.changeCount++)')
  with page.expect_file_chooser() as chooser_info:
