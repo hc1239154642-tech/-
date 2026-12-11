@@ -568,9 +568,11 @@ async function renderSourceConsole() {
   renderReferencePreview();
   const settings = await chrome.storage.local.get(["enabled", "customEngines", "reverseEngineOrder", "hiddenEngineKeys","keywordGroups","keywordBuiltinGroups"]);
   if(epoch!==sourceConsoleEpoch)return;
-  const catalog=[...new Map([...ENGINE_CATALOG,...(Array.isArray(settings.customEngines)?settings.customEngines:[])
-    .filter(engine=>isCustomReverseEngine(engine)||["keyword","design"].includes(engine.category))]
-    .map(engine=>[engine.id,engine])).values()];
+  const catalog=JingSouKeywordEngineSelection.prepareCatalog(
+    ENGINE_CATALOG,
+    settings.customEngines,
+    ["reverse","keyword","design"]
+  );
   state.engineCatalog=[
     ...JingSouReverseOrder.arrange(catalog,settings.reverseEngineOrder),
     ...catalog.filter(engine=>engine.category!=="reverse")
@@ -1479,7 +1481,14 @@ function render() {
   const budget=JingSouRenderBudget.page(state.visible,budgetEnabled,budgetPage);budgetPage=budget.index;
   $("#budgetPrev").hidden=$("#budgetNext").hidden=!budgetEnabled;$("#budgetPrev").disabled=budget.index===0;$("#budgetNext").disabled=budget.index+1>=budget.pages;
   $("#budgetStatus").textContent=budgetEnabled?`第 ${budget.index+1}/${budget.pages} 页 · 当前渲染 ${budget.items.length}/${budget.total} 张 · 全选/反选作用于全部筛选结果，Shift/框选仅本页`:"";
-  if(virtualEnabled)renderVirtualWindow(true);else{const grid=$("#grid");if(grid.classList.contains("virtual-window")||grid.classList.contains("virtual-masonry")){grid.classList.remove("virtual-masonry");grid.style.removeProperty("--masonry-height");masonryPlan=null;grid.classList.remove("virtual-window");grid.style.removeProperty("padding-top");grid.style.removeProperty("padding-bottom");grid.style.removeProperty("--virtual-cols");}virtualStamp="";JingSouGridReconcile.render(grid,budget.items,makeCard,resultSelectionId,state.selected,galleryCardRenderContext());}
+  if(virtualEnabled)renderVirtualWindow(true);else{const grid=$("#grid");if(grid.classList.contains("virtual-window")||grid.classList.contains("virtual-masonry")){grid.classList.remove("virtual-masonry");grid.style.removeProperty("--masonry-height");masonryPlan=null;grid.classList.remove("virtual-window");grid.style.removeProperty("padding-top");grid.style.removeProperty("padding-bottom");grid.style.removeProperty("--virtual-cols");}virtualStamp="";JingSouGridReconcile.render(
+    grid,
+    budget.items,
+    (image,index)=>makeCard(image,budget.start+index,index),
+    resultSelectionId,
+    state.selected,
+    galleryCardRenderContext(index=>budget.start+index)
+  );}
   $("#emptyState").hidden = state.visible.length !== 0;
   if (!state.visible.length) {
     $("#emptyState b").textContent = state.running ? "正在获取各搜索网站结果…" : "没有符合条件的图片";

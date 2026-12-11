@@ -1,10 +1,23 @@
+## 2026-12-12｜Gallery 反搜目录与分页全局索引修正（待 CI）
+
+- **唯一父批次**：HOST-20261207-R2 / PR #102；本轮父提交 `62a01b1697204e6c2879eed7a1e915d53d0947c6`。新增稳定子项 `GALLERY-ENGINE-CATALOG-01` 与 `GALLERY-PAGE-INDEX-01`，开发状态均为 `PATCH_READY`。
+- **GALLERY-ENGINE-CATALOG-01 根因**：`renderSourceConsole()` 原逻辑只保留 `isCustomReverseEngine()` 或 keyword/design；该 helper 仅识别 `custom-` 前缀的自定义反搜引擎，故内建 reverse 引擎被过滤。修复为复用现有 `JingSouKeywordEngineSelection.prepareCatalog()`，明确传入 reverse/keyword/design，保留稳定 ID 去重与有效目录校验。
+- **GALLERY-PAGE-INDEX-01 根因**：非虚拟分页将 `budget.items` 直接交给 GridReconcile，卡片默认编号及签名索引从页内 0 重新计数。现创建卡片时传 `budget.start + index` 作为全局索引，仍传页内 `index` 作为图片加载优先级；`galleryCardRenderContext.indexAt` 同样映射到全局索引。
+- **回归**：新增 `tests/main-v4-gallery-source-console-catalog.cjs`，覆盖三类目录与自定义项、ID 去重、125 张图片第二页 121–125 的全局索引及页内加载索引。生产 `gallery.js` Blob `db6209160a5ce42075b4237c80f7defc6fe63c40`；测试 Blob `994719a69f92521d3569d18f2522f7589fb7c219`。测试尚未运行，状态 `CI_PENDING`。
+- **前序修复状态**：`POPUP-IMG-BITMAP-01` 已修改 `popup.js` Blob `feffa3dc75b848ce9e00fff1c5adc6be3fa516b9`，测试 Blob `887e17e84a2a2d5dbb4875e22473ffc3b129de28`；Run 488428 的 CJS differential 与零失败/缺失门禁 Step 10–11 PASS，但该 Run 的 Guard Step 5 因活动台账 Blob 未同步而 FAIL，不能记为完整 CI 通过。本提交同步修正该 pin。
+- **Guard 与历史**：`tools/main_integration_guard.py` 同步 popup、gallery、CJS 测试及唯一活动台账精确 Blob；27 条 RAW 历史、I01–I12 状态及 Windows/视觉验收均不改写。
+- **验收边界**：离线 CJS、CI、真实浏览器/站点、Windows 宿主与视觉验收分层记账。尚未完成本提交 CI、三轮审查和真实宿主验收；不打包、不合并、不发布。
+- **反模式**：Skill V1.11.8；ANTI-START-01/11/17/18/21，按真实目录函数和分页预算修复并将生产/测试/Guard/唯一台账原子同步；ANTI-FAIL-06，上一轮 Guard 失败定位为台账 Blob pin 漏同步而非产品代码回归。NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 2026-12-12｜POPUP-IMG-BITMAP-01 图片剪贴板 PNG 转换资源闭合（待 CI）
 
 - **登记与范围**：将外部静态审查中有源码依据的图片转换资源问题纳入本轮集中批次；其余未经现行源码证实的建议不采纳。任务 ID：`POPUP-IMG-BITMAP-01`，开发状态 `PATCH_READY`。
 - **根因**：`popup.js` 的 `toPng()` 在 `createImageBitmap()` 后，若画布上下文创建、`drawImage()` 或 `convertToBlob()` 失败，原实现均没有关闭 ImageBitmap；这属于可确认的资源释放缺口，不代表已观测到用户侧故障。
 - **最小修复**：使用 `try/finally` 确保成功与异常路径均调用 `bitmap.close()`；同时显式拒绝空 Canvas 2D context。未改变剪贴板权限、格式或回退行为。
 - **长期回归**：扩展既有 `tests/main-v4-popup-clipboard-button.cjs`，覆盖转换成功、上下文缺失、绘制异常和编码拒绝，均断言 bitmap 恰好关闭一次。生产/测试精确 Blob 已同步 `tools/main_integration_guard.py`。
-- **精确身份**：修改前基线 `d353f28dc1f048e9acee039714d3cf2264989e08`；新 popup Blob `feffa3dc75b848ce9e00fff1c5adc6be3fa516b9`；新 CJS Blob `887e17e84a2a2d5dbb4875e22473ffc3b129de28`；新 Guard Blob `79432509d70ec66e770f687845353894606cbb3d`。测试断言经静态复核后修正，最终 CJS Blob 已回填；本记录提交前状态为 PATCH_READY；远端 CI、完整回归及独立审查均 `NOT_RUN`，不得提前核销。
+- **精确身份**：修改前基线 `d353f28dc1f048e9acee039714d3cf2264989e08`；新 popup Blob `feffa3dc75b848ce9e00fff1c5adc6be3fa516b9`；新 CJS Blob `887e17e84a2a2d5dbb4875e22473ffc3b129de28`；Guard 的 popup/test 精确 Blob pin 已在后续检查点同步；不在台账内写入会与 Guard 自身互相引用的 Blob。测试断言经静态复核后修正，最终 CJS Blob 已回填；本记录提交前状态为 PATCH_READY；远端 CI、完整回归及独立审查均 `NOT_RUN`，不得提前核销。
 - **反模式预检**：Skill V1.11.8；ANTI-START-01/11/17/21，先验证唯一 HEAD、同批原子同步源码/测试/精确 pin，保留原断言并只增加防回归用例；ANTI-FAIL-06，区分资源风险与已观测产品故障。NEW_ANTI_PATTERN=NONE。
 
 ---

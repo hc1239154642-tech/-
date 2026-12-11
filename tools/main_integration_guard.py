@@ -2363,7 +2363,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '3ae136a21402471bb98c9a60dce06960192f6b81'),
+        'after': ('100644', 'db6209160a5ce42075b4237c80f7defc6fe63c40'),
         'tests': [
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
@@ -2372,6 +2372,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '0da57afd2e54daa5a2f999f78eb022686cf1ba80')},
             {'path': 'tests/main-v4-product-download-context.cjs', 'blob': ('100644', '63c3be5cfca070c0ccce7ea216b9083f9d2d9023')},
             {'path': 'tests/main-v4-original-mime-signature.cjs', 'blob': ('100644', '28a022dede784644a0f49a79ba83bb19faa74526')},
+            {'path': 'tests/main-v4-gallery-source-console-catalog.cjs', 'blob': ('100644', '994719a69f92521d3569d18f2522f7589fb7c219')},
         ],
 
 
@@ -2968,7 +2969,7 @@ AUTHORIZED = {
     },
     'docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md': {
         'before': None,
-        'after': ('100644', 'a4a321593e7e00b36122fd7bc64c56c51e4720f1'),
+        'after': ('100644', '41b16bea5b27aa7daba92231b98b367f60353fd3'),
         'test': 'tests/m148d-host-acceptance-ledger.cjs',
         'test_blob': ('100644', '5728341d42c1232f68a29945201380174c9a29bc'),
 
