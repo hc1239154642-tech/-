@@ -1,6 +1,7 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs');
-const learner=fs.readFileSync('resource/learner.js','utf8'),html=fs.readFileSync('resource/learner.html','utf8'),options=fs.readFileSync('options.js','utf8'),guide=fs.readFileSync('resource/learner-guide.js','utf8'),css=fs.readFileSync('resource/learner.css','utf8');
+const learner=fs.readFileSync('resource/learner.js','utf8'),learnerState=fs.readFileSync('resource/learner-state.js','utf8'),html=fs.readFileSync('resource/learner.html','utf8'),options=fs.readFileSync('options.js','utf8'),guide=fs.readFileSync('resource/learner-guide.js','utf8'),css=fs.readFileSync('resource/learner.css','utf8');
+A.match(learnerState,/function readRegistrations\(/);A.match(learnerState,/async function loadRegistrations\(/);
 A.match(learner,/async function openManualCandidateContext\([\s\S]*?JingSouManualLearningBridge\.read/);
 A.match(learner,/JingSouManualLearningBridge\.consume\(chrome\.storage\.session,navigator\.locks,token,tabId\)/);
 A.match(learner,/await bind\(\)[\s\S]*?JingSouManualLearningBridge\.consume/);
@@ -70,9 +71,9 @@ A.match(html,/<nav class="learner-quicknav"/);
 A.match(css,/\.learner-quicknav\{position:static/);
 A.match(learner,/chrome\.storage\.onChanged\?\.addListener/);
 A.match(learner,/guideEngineRegistered=\{keyword:state\.keywordRegistered,image:state\.imageRegistered,imageWorkflowBound:state\.imageWorkflowBound\}/);
-A.match(learner,/JingSouLearnerState\.readRegistrations/);
+A.match(learner,/JingSouLearnerState\.loadRegistrations/);
 A.match(learner,/const refreshKeywordEngineRegistration=refreshEngineRegistrationState/);
-A.match(learner,/uploadDraftApplied:isUploadDraftApplied\(\)/);A.match(learner,/uploadDraftReceipt=\{site:target\.origin,tabId:target\.id,documentId:doc/);A.match(learner,/refreshEngineRegistrationState\(\)/);A.match(learner,/JingSouLearnerState\.readRegistrations/);
+A.match(learner,/uploadDraftApplied:isUploadDraftApplied\(\)/);A.match(learner,/uploadDraftReceipt=\{site:target\.origin,tabId:target\.id,documentId:doc/);A.match(learner,/refreshEngineRegistrationState\(\)/);A.match(learner,/JingSouLearnerState\.loadRegistrations/);
 {
  const f=guideFixture(),e=f.elements,on=id=>f.listeners.get(id+':click');
  f.window.JingSouLearnerGuide.update({targetBound:true,recorded:true,mode:'keyword',keywordTemplateReady:true,engineRegistered:false});
