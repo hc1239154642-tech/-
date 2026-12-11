@@ -18521,11 +18521,24 @@
               },
               {
                 "path": "tests/104-engine-matrix-integrity.cjs",
-                "blob": "1346f58e46ba0f1317c6124664657cd4694ec7c7",
-                "status": "CI_PASS_RUN_48481016951",
-                "ci_run": 48481016951,
-                "ciArtifactId": 16370481544,
-                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
+                "blob": "c8a8e6740c2a01b5c8520b752f26ce0b5154c8bb",
+                "status": "CI_PENDING",
+                "previous_evidence": [
+                  {
+                    "blob": "1346f58e46ba0f1317c6124664657cd4694ec7c7",
+                    "status": "CI_PASS_RUN_48481016951",
+                    "ci_run": 48481016951,
+                    "artifact_id": 16370481544,
+                    "report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
+                  },
+                  {
+                    "blob": "1346f58e46ba0f1317c6124664657cd4694ec7c7",
+                    "status": "CI_PASS_RUN_48451825723",
+                    "ci_run": 48451825723,
+                    "artifact_id": 16357042108,
+                    "report_sha256": "113ebcbba4f499a840fb6a118af36559f40959dee0ef020c0d8131ca02c"
+                  }
+                ]
               }
             ],
             "mapping_status": "CURRENT_TESTS_MAPPED_NOT_EQUIVALENCE",
