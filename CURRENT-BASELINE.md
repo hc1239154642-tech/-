@@ -1,5 +1,6 @@
 ## 2026-12-11｜PR #102 CI 基线同步状态
 
+- PR 源码/测试同步检查点 `7c201e926146446943e0d66f9d84f56b1dbb0498` 已 fast-forward 至当前分支；后续本基线提交仅用于触发并记录最终 HEAD 的新回归。
 - PR #102 已同步到本批源码/测试/报告提交链，仍 Open / Draft / TEST-ONLY；未合并、未发布、未打包。
 - Run 712（`48705045397`）检查点是前一提交 `3e2b842118f1684ddd93984800d0f43741196aa9`，不是最终测试 harness 修正后的源码。Step 5 source pin 失败，job logs 返回 BlobNotFound；该 Run 不作为最终回归结果。
 - 当前最终源码/测试检查点 `ec695b594a05eb13d283bbdc4d48968a4583d892`、Guard 检查点 `fc836abc0930b22f6542efec4a711866fd5ff631` 已同步；最新 PR HEAD 的完整 CI 待新同步触发，不能记 PASS。
