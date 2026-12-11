@@ -37,12 +37,12 @@ with sync_playwright() as p:
  modern='<button aria-label="Поиск по картинке" aria-haspopup="dialog" class="HeaderDesktopActions-CbirButton HeaderDesktopActions-Button HeaderDesktopActions-Item" type="button">camera</button>'
  legacy='<button type="button"><svg class="search3__svg_camera" width="32" height="32"></svg></button>'
  panel='<div class="CbirPanel-FileControls"><button class="CbirPanel-FileControlsButton Button_view_action">Выбрать файл</button><button class="ImagePasteButton CbirPanel-FileControlsButton">Вставить из буфера</button></div>'
- cases_kz=[('modern camera',modern,'button-ready'),('legacy camera',legacy,'button-ready'),('dual camera ambiguity',modern+legacy,'ambiguous'),('existing panel',modern+panel,'panel-open'),('panel with file',modern+panel+hidden,'input-ready'),('duplicate inputs',modern+hidden+hidden,'ambiguous'),('paste only',panel,'panel-open')]
+ cases_kz=[('modern camera is not automation-clicked',modern,'not-found'),('legacy camera is not automation-clicked',legacy,'not-found'),('dual camera without file input',modern+legacy,'not-found'),('existing panel',modern+panel,'panel-open'),('panel with file',modern+panel+hidden,'input-ready'),('duplicate inputs',modern+hidden+hidden,'ambiguous'),('paste only',panel,'panel-open')]
  page.route('https://yandex.kz/images/',lambda route:route.fulfill(status=200,content_type='text/html',body='<html><body></body></html>'))
  for name,html,status in cases_kz:
   page.goto('https://yandex.kz/images/');page.set_content(html);page.add_script_tag(content=source)
-  actual=page.evaluate('''()=>{const s=JingSouVisualEntry.kzSurface();return {status:s.status,modern:s.button?.classList.contains("HeaderDesktopActions-CbirButton")||false}}''')
-  ok=actual['status']==status and (name!='modern camera' or actual['modern'])
+  actual=page.evaluate('''()=>{const s=JingSouVisualEntry.kzSurface(),opened=JingSouVisualEntry.open('yandex-kz');return {status:s.status,opened:opened.opened,reason:opened.reason}}''')
+  ok=actual['status']==status and actual['opened'] is False and actual['reason']=='KZ_RUNTIME_OWNS_ENTRY'
   print('PASS' if ok else 'FAIL','KZ',name,actual,flush=True)
   if not ok:failed.append(name)
  # User-observed Yandex KZ DOM: the camera is a label bound to the native file input.
