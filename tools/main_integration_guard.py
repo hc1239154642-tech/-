@@ -119,13 +119,13 @@ AUTHORIZED = {
         'test_blob': ('100644', 'a5a56ecc06456583560439f8a93e1aeda05e9e9e'),
     },
     'tests/main-v4-learner-navigation.cjs': {
-        'before': ('100644', '98a52026291d55da665f1dfe468b14495101d874'),
+        'before': None,
         'after': ('100644', 'b8ae5fca4e2d9471379c599a5b64611e207b0a62'),
         'test': 'tests/main-v4-learner-navigation.cjs',
         'test_blob': ('100644', 'b8ae5fca4e2d9471379c599a5b64611e207b0a62'),
     },
     'tests/main-v4-learner-stage-layout-dom.py': {
-        'before': ('100644', '69d3c6df9fc02510b3f9f6155fba4467f7b8c4d2'),
+        'before': None,
         'after': ('100644', 'c1560d21323b928fc71ea0a149e550fba9fe22fb'),
         'test': 'tests/main-v4-learner-stage-layout-dom.py',
         'test_blob': ('100644', 'c1560d21323b928fc71ea0a149e550fba9fe22fb'),
