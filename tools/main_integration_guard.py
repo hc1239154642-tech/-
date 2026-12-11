@@ -217,7 +217,7 @@ AUTHORIZED = {
     },
     'adapters/upload-runtime.js': {
         'before': ('100644', 'dfcc89460f2a0b1b1227bfebe54581561ad17acd'),
-        'after': ('100644', '7aa883f378159d6f2b9e8f7f86157abe07809891'),
+        'after': ('100644', '1084ff7584128cc4fb124f645e57310d568f2428'),
         'test': 'tests/main-v4-upload-file-identity.cjs',
         'test_blob': ('100644', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
     },
@@ -313,19 +313,19 @@ AUTHORIZED = {
     },
     'docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv': {
         'before': None,
-        'after': ('100644', '06f852f7aa15e7471dea5b016f08a2d2e7103f67'),
+        'after': ('100644', 'cb657871810c45c2d7ca7274205a6387078499d2'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '9cf4f82334601bca9729f5a031f0c3985fd0fd60'),
+        'test_blob': ('100644', '64e9c12ddba4837233f73eff510f6e3d8e64db2b'),
     },
     'docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv': {
         'before': ('100644', 'dac8e27dc9ab6faa3b77d125f4790c7eb357037e'),
-        'after': ('100644', 'f30d98660efc4d86e4800c4c1ca3c79caac22cf1'),
+        'after': ('100644', 'c954d6c71057b1141aa215bfe1157f790ce5dc1b'),
         'test': 'tests/m148d-104-engine-stage-matrix.cjs',
-        'test_blob': ('100644', '3e317f931b3e10e85590f3f92fee30d7492c5b28'),
+        'test_blob': ('100644', '4f7abf9033b877ddc39b2469a6211c0dde93da6c'),
     },
     'tests/m148d-104-engine-stage-matrix.cjs': {
         'before': ('100644', '4daace29e2134e41c31d217240cfe1202bdbd653'),
-        'after': ('100644', '3e317f931b3e10e85590f3f92fee30d7492c5b28'),
+        'after': ('100644', '4f7abf9033b877ddc39b2469a6211c0dde93da6c'),
         'test': 'tests/m148d-104-engine-stage-matrix.cjs',
         'test_blob': ('100644', '3e317f931b3e10e85590f3f92fee30d7492c5b28'),
     },
@@ -343,9 +343,9 @@ AUTHORIZED = {
     },
     'docs/R09-R11-R12-104-engine-audit.csv': {
         'before': ('100644', 'c2f4f574b0964341abbbc7b835a0d7f990fa084b'),
-        'after': ('100644', '4685c3b699d751c84769f8f2c80559e2c8678474'),
+        'after': ('100644', '8d20f0fc80ec1dae698ad4eb6abffd49e6abf2dc'),
         'test': 'tests/m148d-104-engine-stage-matrix.cjs',
-        'test_blob': ('100644', '3e317f931b3e10e85590f3f92fee30d7492c5b28'),
+        'test_blob': ('100644', '4f7abf9033b877ddc39b2469a6211c0dde93da6c'),
     },
     'quality-core.js': {
         'before': ('100644', '3f63f0aa8daffd222b4d9734bdfe01454fb90a51'),
@@ -415,7 +415,7 @@ AUTHORIZED = {
     },
     'tests/engine-registry.cjs': {
         'before': ('100644', 'f2e3416e5daab275888adfc2464556e0f568597b'),
-        'after': ('100644', '9cf4f82334601bca9729f5a031f0c3985fd0fd60'),
+        'after': ('100644', '64e9c12ddba4837233f73eff510f6e3d8e64db2b'),
         'test': 'tests/engine-registry.cjs',
         'test_blob': ('100644', '9cf4f82334601bca9729f5a031f0c3985fd0fd60'),
     },
@@ -595,7 +595,7 @@ AUTHORIZED = {
     },
     'adapters/upload-confirmation.js': {
         'before': ('100644', '890b7922ab6ac85be8124fde8e099b82a22710cc'),
-        'after': ('100644', '33711a9713c6464b4702b4ea95b586fd13354084'),
+        'after': ('100644', '82b8a2ed386963b4b134d8640f8fd662748187dd'),
         'tests': [
             {'path': 'tests/main-v4-learner-marker-archive.cjs', 'blob': ('100644', '7e4f389925e0531336313149128cc73d58c06179')},
             {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
@@ -651,13 +651,13 @@ AUTHORIZED = {
     },
     'engines.js': {
         'before': ('100644', '56240d9f67c95fb7489d97397e20e543454e4e45'),
-        'after': ('100644', '96c7edbd370c265e8dc9946ed52b609174005650'),
+        'after': ('100644', '15dfa7639460f9dc3a282208399ac5f23a92ca1f'),
         'test': 'tests/m148-learned-upload-rule-productization.cjs',
-        'test_blob': ('100644', '3ef9ff1361ce17fce993244b3eaa94a825f02796'),
+        'test_blob': ('100644', 'aa656bc249a466a61c0fef9a180c5c188ddf2101'),
     },
     'tests/m148-learned-upload-rule-productization.cjs': {
         'before': ('100644', 'c0c35b345365022e7b2dfe1e81474203735bfab0'),
-        'after': ('100644', '3ef9ff1361ce17fce993244b3eaa94a825f02796'),
+        'after': ('100644', 'aa656bc249a466a61c0fef9a180c5c188ddf2101'),
         'test': 'tests/m148-learned-upload-rule-productization.cjs',
         'test_blob': ('100644', '3ef9ff1361ce17fce993244b3eaa94a825f02796'),
     },
@@ -925,9 +925,9 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', '47164f66e68ab531c2b9bc5252a246c92c4f7663'),
+        'after': ('100644', 'b4affaecfe860988b1220a75f26d756cb76191f0'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', '91e8c4dc14cad1f81173e23a953feca9bc9365c3'),
+        'test_blob': ('100644', '8da0a96fa4cb9097086649c88f83812e3465ae7d'),
     },
     'visual-v4/manual-handoff.js': {
         'before': ('100644', 'cb986d911161a347663ade8e8b4677f0171382af'),
@@ -962,7 +962,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'c21d681f0553663ffb90295582fd5c57d89f6d62'),
+        'after': ('100644', '5b04aed8e4481bc74c339d5def3bcbae97ffcbb2'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
@@ -978,7 +978,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '7399e4fdd117b1e5f34ce48e9984c56ecc222125'),
+        'after': ('100644', '3ae136a21402471bb98c9a60dce06960192f6b81'),
         'tests': [
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
@@ -1057,7 +1057,7 @@ AUTHORIZED = {
     },
     'tests/104-engine-catalog-parity.cjs': {
         'before': ('100644', '90fe57056fb364b4c64aad214ac13eb72a714645'),
-        'after': ('100644', '9d25cfc4e2ba24d00f0f8a7a1203bf46cef01504'),
+        'after': ('100644', '14da9a9f22594a3b7cc7d1db1d67ce6ff1140a64'),
         'test': 'tests/104-engine-catalog-parity.cjs',
         'test_blob': ('100644', '9d25cfc4e2ba24d00f0f8a7a1203bf46cef01504'),
     },
@@ -1117,6 +1117,115 @@ AUTHORIZED = {
         'after': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
         'test': 'tests/main-v4-upload-file-identity-chromium.py',
         'test_blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
+    },
+
+    'engine-registry.js': {
+        'before': ('100644', '7edb282174a26b806fc050aede00932e0be9856c'),
+        'after': ('100644', '3f18cec8759d0120eac8ccd0591630369d7075d3'),
+        'test': 'tests/engine-registry.cjs',
+        'test_blob': ('100644', '64e9c12ddba4837233f73eff510f6e3d8e64db2b'),
+    },
+    'initial-site-config.js': {
+        'before': ('100644', '6d69f4f13e9476e5652a6bfc6a53d25fdde9100e'),
+        'after': ('100644', '0049a9a222e7864332fb3951e67b8e8f6f36f0fa'),
+        'test': 'tests/104-engine-catalog-parity.cjs',
+        'test_blob': ('100644', '14da9a9f22594a3b7cc7d1db1d67ce6ff1140a64'),
+    },
+    'search-engine-capabilities.js': {
+        'before': ('100644', 'f173c77010b85f6b13c91737bd6f6229132c6e9a'),
+        'after': ('100644', '4bea7e0aae07b1afe06e49493f643784b46bbc7b'),
+        'test': 'tests/v4-feedback-r15-s43-engine-seeds.cjs',
+        'test_blob': ('100644', '3f833a798f124ddfd4fd5dacf60290d5d5fc851c'),
+    },
+    'visual-v4/formal-bridge.js': {
+        'before': ('100644', '75dcc97ef69ad90affd060ac97444dd61becc771'),
+        'after': ('100644', '212800894a9d212693c32e82dcfe0f07d668e27f'),
+        'test': 'tests/r15-s62-lab-formal-bridge.cjs',
+        'test_blob': ('100644', '86366cb0639958dd547102572c0aaaef21c3466f'),
+    },
+    'adapters/result-rules.js': {
+        'before': ('100644', 'ed3bd7f99469fdc533f314b0314655d072164892'),
+        'after': ('100644', 'cf7906fe4a9d0406f76f7a78ffe2725ea0ed74bb'),
+        'test': 'tests/v4-feedback-r15-s43-engine-seeds.cjs',
+        'test_blob': ('100644', '3f833a798f124ddfd4fd5dacf60290d5d5fc851c'),
+    },
+    'adapters/upload-rules.js': {
+        'before': ('100644', '302f240a1aa04bacacad00d98c06ae453308a65c'),
+        'after': ('100644', '8db46cf22277bb1ba41cbbbea6d776325f977bff'),
+        'test': 'tests/yandex-upload-selector-evidence.cjs',
+        'test_blob': ('100644', 'd508554bf3426246a12c1662613a9503145dfeb8'),
+    },
+    'tests/yandex-kz-visual-entry.cjs': {
+        'before': ('100644', '74a132b7e7aa9befddcda2596967cada6c0c7291'),
+        'after': ('100644', '48e527dff76f312651852d86ca8d25b2f6f5afec'),
+        'test': 'tests/yandex-kz-visual-entry.cjs',
+        'test_blob': ('100644', '48e527dff76f312651852d86ca8d25b2f6f5afec'),
+    },
+    'tests/yandex-upload-selector-evidence.cjs': {
+        'before': ('100644', '38e8db8085228fd47da14a73769928b56999dab2'),
+        'after': ('100644', 'd508554bf3426246a12c1662613a9503145dfeb8'),
+        'test': 'tests/yandex-upload-selector-evidence.cjs',
+        'test_blob': ('100644', 'd508554bf3426246a12c1662613a9503145dfeb8'),
+    },
+    'tests/v4-feedback-r15-s43-engine-seeds.cjs': {
+        'before': ('100644', '0e9d7543b82815015c63908a7f8da35aba1a5385'),
+        'after': ('100644', '3f833a798f124ddfd4fd5dacf60290d5d5fc851c'),
+        'test': 'tests/v4-feedback-r15-s43-engine-seeds.cjs',
+        'test_blob': ('100644', '3f833a798f124ddfd4fd5dacf60290d5d5fc851c'),
+    },
+    'tests/104-engine-matrix-integrity.cjs': {
+        'before': ('100644', '1346f58e46ba0f1317c6124664657cd4694ec7c7'),
+        'after': ('100644', 'b90f383a02da0fe2a648fed674927f769916b3b8'),
+        'test': 'tests/104-engine-matrix-integrity.cjs',
+        'test_blob': ('100644', 'b90f383a02da0fe2a648fed674927f769916b3b8'),
+    },
+    'tests/104-engine-runtime-coverage.cjs': {
+        'before': ('100644', '4d285affaef32de8ae6092827a118e0da74d57ba'),
+        'after': ('100644', 'c4f9343c1ebf2560452218fb3d7c76a196e70ef6'),
+        'test': 'tests/104-engine-runtime-coverage.cjs',
+        'test_blob': ('100644', 'c4f9343c1ebf2560452218fb3d7c76a196e70ef6'),
+    },
+    'tests/m148d-host-acceptance-ledger.cjs': {
+        'before': ('100644', '0ae84cb95a352400bc72ca865766ec9227b4d3c1'),
+        'after': ('100644', '97a66fecec900681be094b5e83c276b83dbe4392'),
+        'test': 'tests/m148d-host-acceptance-ledger.cjs',
+        'test_blob': ('100644', '97a66fecec900681be094b5e83c276b83dbe4392'),
+    },
+    'tests/r15-s62-lab-formal-bridge.cjs': {
+        'before': ('100644', '612609bc89bb541ed02f13794664d362a41f96ed'),
+        'after': ('100644', '86366cb0639958dd547102572c0aaaef21c3466f'),
+        'test': 'tests/r15-s62-lab-formal-bridge.cjs',
+        'test_blob': ('100644', '86366cb0639958dd547102572c0aaaef21c3466f'),
+    },
+    'tests/r15-s63-r09-r11-r12-csv-audit.cjs': {
+        'before': ('100644', 'a1df5a831a4d93cfa917c45fecc3a7766084986e'),
+        'after': ('100644', 'b57b5664ec4d8ffbf4582ba5cbb90bd5012fd1fd'),
+        'test': 'tests/r15-s63-r09-r11-r12-csv-audit.cjs',
+        'test_blob': ('100644', 'b57b5664ec4d8ffbf4582ba5cbb90bd5012fd1fd'),
+    },
+    'tests/main-v4-yandex-entry-ambiguity-dom.py': {
+        'before': None,
+        'after': ('100644', '8da0a96fa4cb9097086649c88f83812e3465ae7d'),
+        'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
+        'test_blob': ('100644', '8da0a96fa4cb9097086649c88f83812e3465ae7d'),
+    },
+    'docs/EF-G-104-engine-rule-matrix.csv': {
+        'before': ('100644', 'a54de030de1b2d7121ff586fc10c134af0c05ec4'),
+        'after': ('100644', '7c1c3c2d46a100abb8439d25c9e8154a7a2880eb'),
+        'test': 'tests/104-engine-matrix-integrity.cjs',
+        'test_blob': ('100644', 'b90f383a02da0fe2a648fed674927f769916b3b8'),
+    },
+    'docs/M148D-104-ENGINE-AND-BUG22-HOST-ACCEPTANCE.csv': {
+        'before': ('100644', '078d76d5a295556207be3e08bbedbbcd41a3830a'),
+        'after': ('100644', '3ff91047a46098ae023c623104bcc8843dc45f82'),
+        'test': 'tests/m148d-host-acceptance-ledger.cjs',
+        'test_blob': ('100644', '97a66fecec900681be094b5e83c276b83dbe4392'),
+    },
+    'docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md': {
+        'before': None,
+        'after': ('100644', '1508b91633efb275422cb0fbaef218fe5c993f4b'),
+        'test': 'tests/m148d-host-acceptance-ledger.cjs',
+        'test_blob': ('100644', '97a66fecec900681be094b5e83c276b83dbe4392'),
     },
 }
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
