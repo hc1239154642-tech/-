@@ -11235,6 +11235,342 @@
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I05",
+      "reviewed_commit": "1c2d8344fb675ae56232ad9f4ad6b9195f57d995",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "resource/bookmark-dispatch.js": [
+          "100644",
+          "blob",
+          "f7effdd32aa1c23b7ee0fbc1795557b2bac99df8"
+        ],
+        "resource/hub.js": [
+          "100644",
+          "blob",
+          "8a856020c767e8b0923db31577c4416a0a11f192"
+        ],
+        "resource/hub.html": [
+          "100644",
+          "blob",
+          "1681e660f7308609f2ab3a1575c554507a5020db"
+        ],
+        "resource/hub.css": [
+          "100644",
+          "blob",
+          "a5746d91fa7328593e83b9c772bffb0e56d7615b"
+        ],
+        "resource/identity.js": [
+          "100644",
+          "blob",
+          "9cf085e77f8c06af4130f00c2e9520c2737b99f7"
+        ],
+        "resource/catalog.js": [
+          "100644",
+          "blob",
+          "568f31d674a12f0af4383ef4658739830f69fdff"
+        ],
+        "resource/search-scope.js": [
+          "100644",
+          "blob",
+          "a9a02770d00349bb3fe186421613e270ef413587"
+        ],
+        "tests/main-v4-bookmark-dispatch-current-joint.cjs": [
+          "100644",
+          "blob",
+          "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b"
+        ],
+        "tests/main-v4-bookmark-plan-integrity.cjs": [
+          "100644",
+          "blob",
+          "8bdd61a94ce3c607a3e5cc513bb8f9b20e9c1044"
+        ],
+        "tests/main-v4-bookmark-result-fence.cjs": [
+          "100644",
+          "blob",
+          "24269ae0970b1173f7bb0309196d9a98e40edbcf"
+        ],
+        "tests/m153-bookmark-collection-history.cjs": [
+          "100644",
+          "blob",
+          "4c2cca5a119075d82136b31b476c4496ee52b379"
+        ],
+        "tests/m148-bookmark-dispatch-queue.cjs": [
+          "100644",
+          "blob",
+          "a34779d87f79073fcf25618a9685629791ad1fdb"
+        ],
+        "tests/bookmark-search-fusion.cjs": [
+          "100644",
+          "blob",
+          "74cdf4146e3c2e559f42c3abe8d7adfdb5e78ae3"
+        ],
+        "tests/bookmark-current-site-scopes.cjs": [
+          "100644",
+          "blob",
+          "7fd17a33b7e0c486e1a0afd8fe7c98ebd5a3f2d8"
+        ],
+        "tests/bookmark-browser-hub-dom.py": [
+          "100644",
+          "blob",
+          "c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d"
+        ],
+        "tests/bookmark-search-fusion-dom.py": [
+          "100644",
+          "blob",
+          "324238bc6e9081282030728c363b47d7e130f183"
+        ],
+        "tests/main-v4-bookmark-gallery-bridge-dom.py": [
+          "100644",
+          "blob",
+          "ecea5ec5829e9ff2d1a699e562391070a62b8fd2"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN",
+      "path": "background.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "679dc78afb765c236cb58a71975ef50c9a633602"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "c21d681f0553663ffb90295582fd5c57d89f6d62"
+      ],
+      "basis": "旧 tip ee9936fd 的 dispatchBookmarkSearch（Blob 679dc78）由 background 接收单一消息，校验 Hub sender，prepare 最多10站，顺序创建标签、可选分组并写 lastSearchTabs。现行 background 不再暴露该旧消息入口；书签派发改由 Resource Hub 建立 task/target 身份并调用统一 dispatcher，background 负责 bookmarkSearchHistoryStart/Update、CollectionUpdate、PreviewSave 与 TargetRetryReceipt 等带任务身份的历史/回执操作。现行入口与跨模块依赖在同一 reviewed merge tree 中固定。Run729 Step10 全量 CJS、Step21 产品流和 Step24 离线 Chromium 事务通过；这是旧入口的架构迁移与当前链路源级对照，不推断真实浏览器/站点行为等价。"
+    },
+    {
+      "group": "I05",
+      "reviewed_commit": "1c2d8344fb675ae56232ad9f4ad6b9195f57d995",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "resource/bookmark-dispatch.js": [
+          "100644",
+          "blob",
+          "f7effdd32aa1c23b7ee0fbc1795557b2bac99df8"
+        ],
+        "resource/hub.js": [
+          "100644",
+          "blob",
+          "8a856020c767e8b0923db31577c4416a0a11f192"
+        ],
+        "resource/hub.html": [
+          "100644",
+          "blob",
+          "1681e660f7308609f2ab3a1575c554507a5020db"
+        ],
+        "resource/hub.css": [
+          "100644",
+          "blob",
+          "a5746d91fa7328593e83b9c772bffb0e56d7615b"
+        ],
+        "resource/identity.js": [
+          "100644",
+          "blob",
+          "9cf085e77f8c06af4130f00c2e9520c2737b99f7"
+        ],
+        "resource/catalog.js": [
+          "100644",
+          "blob",
+          "568f31d674a12f0af4383ef4658739830f69fdff"
+        ],
+        "resource/search-scope.js": [
+          "100644",
+          "blob",
+          "a9a02770d00349bb3fe186421613e270ef413587"
+        ],
+        "tests/main-v4-bookmark-dispatch-current-joint.cjs": [
+          "100644",
+          "blob",
+          "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b"
+        ],
+        "tests/main-v4-bookmark-plan-integrity.cjs": [
+          "100644",
+          "blob",
+          "8bdd61a94ce3c607a3e5cc513bb8f9b20e9c1044"
+        ],
+        "tests/main-v4-bookmark-result-fence.cjs": [
+          "100644",
+          "blob",
+          "24269ae0970b1173f7bb0309196d9a98e40edbcf"
+        ],
+        "tests/m153-bookmark-collection-history.cjs": [
+          "100644",
+          "blob",
+          "4c2cca5a119075d82136b31b476c4496ee52b379"
+        ],
+        "tests/m148-bookmark-dispatch-queue.cjs": [
+          "100644",
+          "blob",
+          "a34779d87f79073fcf25618a9685629791ad1fdb"
+        ],
+        "tests/bookmark-search-fusion.cjs": [
+          "100644",
+          "blob",
+          "74cdf4146e3c2e559f42c3abe8d7adfdb5e78ae3"
+        ],
+        "tests/bookmark-current-site-scopes.cjs": [
+          "100644",
+          "blob",
+          "7fd17a33b7e0c486e1a0afd8fe7c98ebd5a3f2d8"
+        ],
+        "tests/bookmark-browser-hub-dom.py": [
+          "100644",
+          "blob",
+          "c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d"
+        ],
+        "tests/bookmark-search-fusion-dom.py": [
+          "100644",
+          "blob",
+          "324238bc6e9081282030728c363b47d7e130f183"
+        ],
+        "tests/main-v4-bookmark-gallery-bridge-dom.py": [
+          "100644",
+          "blob",
+          "ecea5ec5829e9ff2d1a699e562391070a62b8fd2"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN",
+      "path": "resource/bookmark-dispatch.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "81d9c009691d5d2cd150218b1c28ab0ad21df68e"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "f7effdd32aa1c23b7ee0fbc1795557b2bac99df8"
+      ],
+      "basis": "旧 M150 prepare 仅验证 query/targets 精确字段、站点来源与 hub.searchUrl，最多10站并按 origin 去重，输出简单 targets。现行模块增加安全 URL/预览来源校验、task/request/targetRun 身份、build/matches 新鲜度、逐站并发/互斥 dispatch、historyReceipt 与 previewSnapshot；保留原站点计划验证并增加陈旧选择拒绝和回执隔离。由 main-v4-bookmark-plan-integrity、main-v4-bookmark-dispatch-current-joint、main-v4-bookmark-result-fence、M148/M153 history/queue 与 Hub DOM 测试覆盖。Run729 Step10/21/24 通过；仅为源码及离线合同证据，未认定真实站点执行通过。"
+    },
+    {
+      "group": "I05",
+      "reviewed_commit": "1c2d8344fb675ae56232ad9f4ad6b9195f57d995",
+      "dependencies": {
+        "manifest.json": [
+          "100644",
+          "blob",
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+        ],
+        "resource/bookmark-dispatch.js": [
+          "100644",
+          "blob",
+          "f7effdd32aa1c23b7ee0fbc1795557b2bac99df8"
+        ],
+        "resource/hub.js": [
+          "100644",
+          "blob",
+          "8a856020c767e8b0923db31577c4416a0a11f192"
+        ],
+        "resource/hub.html": [
+          "100644",
+          "blob",
+          "1681e660f7308609f2ab3a1575c554507a5020db"
+        ],
+        "resource/hub.css": [
+          "100644",
+          "blob",
+          "a5746d91fa7328593e83b9c772bffb0e56d7615b"
+        ],
+        "resource/identity.js": [
+          "100644",
+          "blob",
+          "9cf085e77f8c06af4130f00c2e9520c2737b99f7"
+        ],
+        "resource/catalog.js": [
+          "100644",
+          "blob",
+          "568f31d674a12f0af4383ef4658739830f69fdff"
+        ],
+        "resource/search-scope.js": [
+          "100644",
+          "blob",
+          "a9a02770d00349bb3fe186421613e270ef413587"
+        ],
+        "tests/main-v4-bookmark-dispatch-current-joint.cjs": [
+          "100644",
+          "blob",
+          "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b"
+        ],
+        "tests/main-v4-bookmark-plan-integrity.cjs": [
+          "100644",
+          "blob",
+          "8bdd61a94ce3c607a3e5cc513bb8f9b20e9c1044"
+        ],
+        "tests/main-v4-bookmark-result-fence.cjs": [
+          "100644",
+          "blob",
+          "24269ae0970b1173f7bb0309196d9a98e40edbcf"
+        ],
+        "tests/m153-bookmark-collection-history.cjs": [
+          "100644",
+          "blob",
+          "4c2cca5a119075d82136b31b476c4496ee52b379"
+        ],
+        "tests/m148-bookmark-dispatch-queue.cjs": [
+          "100644",
+          "blob",
+          "a34779d87f79073fcf25618a9685629791ad1fdb"
+        ],
+        "tests/bookmark-search-fusion.cjs": [
+          "100644",
+          "blob",
+          "74cdf4146e3c2e559f42c3abe8d7adfdb5e78ae3"
+        ],
+        "tests/bookmark-current-site-scopes.cjs": [
+          "100644",
+          "blob",
+          "7fd17a33b7e0c486e1a0afd8fe7c98ebd5a3f2d8"
+        ],
+        "tests/bookmark-browser-hub-dom.py": [
+          "100644",
+          "blob",
+          "c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d"
+        ],
+        "tests/bookmark-search-fusion-dom.py": [
+          "100644",
+          "blob",
+          "324238bc6e9081282030728c363b47d7e130f183"
+        ],
+        "tests/main-v4-bookmark-gallery-bridge-dom.py": [
+          "100644",
+          "blob",
+          "ecea5ec5829e9ff2d1a699e562391070a62b8fd2"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN",
+      "path": "resource/hub.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "357690e3fbb11736b4ff9f09220e320acd081b2e"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "8a856020c767e8b0923db31577c4416a0a11f192"
+      ],
+      "basis": "旧 Hub openSearches（Blob 357690e）从书签树直接取 ready 行，单批最多10站，先走已部署 GET/POST 正式表单，剩余站点经 dispatchBookmarkSearch 打开标签；没有任务级站点二次选择、聚合预览与逐站回执。现行 Hub 保留原生 formalWorkflowForm/runFormalSearch，并增加显式站点选择签名、10站兼容/30站聚合上限、任务历史先写、每目标锁/新鲜度检查、Google site: 只读预览、同源/Document 回执与逐站结果历史。现行代码和依赖在 reviewed merge tree 固定；Hub/CJS/DOM 现行测试及 Run729 Step10/21/24 通过。差异属于当前架构增强，不声称旧版所有宿主行为已逐项复现；真实网站和 Windows Chrome 仍未验。"
     }
   ],
   "historical_test_replay_workset": {

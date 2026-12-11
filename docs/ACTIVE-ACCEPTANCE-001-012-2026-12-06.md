@@ -1,3 +1,13 @@
+## 2026-12-11｜I05 书签派发三组历史 Blob 对照（新增源码级记录）
+
+- 基线父 HEAD：`0eea4f2a21754902e9ad4e3ace5da6b07fc34084`；本轮三组历史 pair 均锚定 Run729 精确 merge checkout `1c2d8344fb675ae56232ad9f4ad6b9195f57d995`，并固定 18 个当前生产/界面/测试依赖 Blob。原 128 对没有重跑、没有覆盖。
+- 新增三组唯一 comparison：`background.js`（旧 dispatchBookmarkSearch handler）、`resource/bookmark-dispatch.js`（旧 M150 prepare）、`resource/hub.js`（旧 openSearches）；三组旧 Blob 均来自同一历史 tip `ee9936fd59bd0e095673f2713220725af73990b2`。对照结果是当前任务身份、逐站派发、正式 GET/POST 路径、Google site: 只读预览、历史/回执与陈旧选择围栏的架构迁移；没有将其描述为逐字节或真实宿主等价。
+- 支撑依赖包含 manifest、Hub HTML/CSS、identity/catalog/search-scope、bookmark-dispatch、Hub、background，以及派发计划、结果围栏、M148/M153 历史/队列和实际 Hub DOM 测试。Run729 Step10 全量 CJS、Step21 产品流、Step24 原生离线 Chromium 事务均 PASS。
+- 新记录仍严格标为 `SOURCE_DIFF_SELF_REVIEW`、`behavior_acceptance=NOT_INFERRED`、`host_acceptance=NOT_RUN`；I05 仍 PARTIAL，不改变 I01–I12，不授权删除历史实现。此次 source overlay 预期将 128 对增加到 131 对；是否计入匹配及剩余数以新 CI Step31 的原始输出为准。
+- Run730（`48720016421`）是上一轮报告提交触发的 CI，当前正在执行；本次 gate/Guard/报告更新将触发下一轮完整 CI。PR 仍 Draft、未合并；不发布、不打包。
+
+---
+
 ## 2026-12-11｜Run 729 与全分支源码证据最新状态
 
 - PR #102 当前 HEAD：`fdbcb4f445f9b4ffb336a20cc446a6abc0c91d98`，分支 `fix/v4-host-feedback-20261207`，Open / Draft / TEST-ONLY / 未合并。Run 729（`48719289091`）绑定此 HEAD；其准确 merge checkout candidate 为 `1c2d8344fb675ae56232ad9f4ad6b9195f57d995`。
