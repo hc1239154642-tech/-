@@ -1,3 +1,16 @@
+## 2026-12-11｜Run 749 最新 HEAD 学习台引导闭环复核与动态基线
+
+- **代码身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，本次验证的源码 HEAD 为 `ab4759cfb00b87583b947769e3eabb6018ffbd96`；PR Open / Draft / 未合并。Run 749（`48740804688`）测试的正是该 HEAD。后续若只提交台账文档，必须继续区分被测代码 HEAD 与文档提交的新 HEAD。
+- **Run 749 主 Job**：`149832675268`。Step 5–30 全部 SUCCESS，Step 31 唯一 FAILURE。已逐项核对 Step 5 精确源码/历史归档 Guard、Step 6–9 分支与历史证据、Step 10–11 全量 CJS differential / 零失败零缺失、Step 12–18 既有 DOM/Chromium/设置页、Step 19 学习器录制器与标记工具栏、Step 20 八阶段学习/试运行/正式执行、Step 21 四面板及候选到资源产品流、Step 22–30 录制/图库身份/网页提取/历史持久化/IndexedDB/TEST archive/离线视觉证据与报告留存，均通过。Step 31 仍因 I01–I12 全部 `STATUS_NOT_PASS` 阻断正式准入；不能把离线回归通过写成 I 项 PASS。
+- **Run 749 历史回放**：Job `149832675898` SUCCESS；27 条原始回放为 `2 RAW_PASS / 25 RAW_NONZERO`。I11 两条 RAW_PASS 为 round-four contract 与 M144 single-trigger；25 条 NONZERO 原样保留，不改写、不折算、不因新离线测试覆盖而核销。Artifact ID `16497584919`。
+- **全分支/Blob 审查快照**：152 unique heads；154 recorded refs / 161 current refs；source comparisons 累计 131 对（82 matched / 49 unmatched），remaining source review 1325；3119 unique text-source variants、2803 exported blobs、0 omitted blobs、62,765,555 bytes。此为源码/Blob 盘点与差异统计，不等于行为语义核销；不得据此清理历史分支或删除文件。
+- **UX-LEARN-01 当前源码复核**：最新 `learner-guide.js` 已把引导状态推进到登记后阶段：关键词路径区分模板候选、引擎登记、当前结果样本和资源工作台正式双样本试运行；图片路径区分上传规则候选、草稿应用、双文档验证、兼容上传引擎登记及 V8 八步图片行为链绑定。引导层只导航到既有操作，不替用户自动授权/保存/部署；自动识别仍是主路径，人工标注只补缺。最新 `learner.js` 将目标绑定、录制/停止、关键词模板/样本、引擎登记、图片 V8 绑定、上传草稿应用和 manual-only 状态同步给引导层。静态核对所有引导目标 ID 均存在于当前 HTML；该检查不等于真实用户操作。
+- **UX-LEARN-01 回归证据**：Run 749 Step 19、20、21 PASS；学习器专项测试覆盖录制中返回停止按钮、关键词交接、图片草稿应用、manual-only 禁用，以及登记后关键词/图片引擎进度与正式试运行导航。八步流程与四面板产品流离线 Chromium 通过。仍未证明真实目标网站交互、真实搜索结果/分页、原图身份、真实上传/双样本、Windows Chrome 安装升级回滚或人工视觉验收。UX-LEARN-01 维持 OPEN，状态为“实现中 / 离线 CI 验证通过 / 真实用户与宿主验收未完成”。
+- **正式验收状态**：I01–I12 仍为 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 OPEN；host_acceptance、independent_review、remote_sync 为 NOT_RUN；license review BLOCKED；cleanup/release BLOCKED。未合并、未发布、未生成正式交付包。
+- **下一批执行边界**：继续复用当前学习器/ResourceAdaptive/ResourceCollector/正式注册链，不重写已有能力；下一轮优先补齐真实站点可复现的搜图与关键词双路径验收证据，并将真实 Windows 宿主操作与离线 CI 分开记账。不得仅靠截图、DOM、模拟 Chrome API 或登记状态关闭 UX-LEARN-01。
+
+---
+
 ## 2026-12-11｜Run 738 学习台引导闭环、回归结果与下一轮检查点
 
 - **PR/代码身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，本轮已完成的学习器代码修正检查点 `dfa1b155c80c49611bc066bf286e53a6e4a60d60`；PR 仍 Open / Draft / 未合并。Run 738（`48734106994`）实际测试的是前一代码提交 `dc2c03408bcd7895b8bfed6a06ad5ad305f7ba59`，不可将 Run 738 的 PASS 追溯套用到后续 `dfa1b155` 的新增修正。当前报告提交只更新动态台账，不改变该代码验证边界。
