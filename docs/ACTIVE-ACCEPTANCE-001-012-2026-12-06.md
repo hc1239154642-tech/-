@@ -1,3 +1,11 @@
+## 2026-12-11｜I05 source comparison anchor 迁移到当前分支 tip
+
+- Run731 Step6 的原始日志已确认：`git ls-tree -r -z 1c2d8344...` 返回 128；该 SHA 是上一轮临时 PR merge checkout，不是可依赖的远端 branch ref。Run732 使用父分支提交 `0eea4f2a...` 后 Step6 仍 FAIL，Run732 具体日志尚待 Job 结束后回读。
+- 为避免继续使用非当前 tip 的历史 anchor，现将三条 I05 comparison 的 `reviewed_commit` 改为当前可见 PR 分支 tip `5217228b9a134f2b0b828a78f35ace4cd6db68b1`。已通过 GitHub tree API 核对该 commit 的 tree：18/18 生产、界面、manifest 与测试依赖 Blob 全部精确匹配，0 missing / 0 mismatch。新 Run733 将验证 runner 本地 Git clone 是否能读取该 branch-tip anchor 并完成 source overlay。
+- 旧/新 source pair、basis、decision 不变；仍只标 `SOURCE_DIFF_SELF_REVIEW` / `NOT_INFERRED` / `NOT_RUN`。I05 仍 PARTIAL，I01–I12 状态不变。若 Run733 Step6 仍失败，将按原始异常定位，不再盲目更换 anchor。
+
+---
+
 ## 2026-12-11｜I05 源比较锚点可达性修正
 
 - Run731（`48721386326`）Step5 Guard PASS、Step10/11 CJS PASS；Step6 branch audit FAIL。三条新 I05 source comparison 原先将 `reviewed_commit` 指向 Run729 的临时 merge checkout `1c2d8344...`。为避免后续 CI clone 依赖不可持久的 PR merge ref，现改锚定到可达的分支提交 `0eea4f2a21754902e9ad4e3ace5da6b07fc34084`；该提交仅含报告更新，18 个生产/界面/测试依赖 Blob 与 Run729 merge checkout 对照值一致。此次修正不改变 legacy/target pair、basis 或 I05 状态。
