@@ -185,7 +185,7 @@
  const PIN_PANEL_LABEL=/上传图片进行搜索|上傳圖片進行搜尋|选择一个文件或将文件拖放到此处|upload (?:an? )?image to search|choose a file or drag and drop|画像をアップロードして検索|bild hochladen.*suchen/i;
  const SITE_ENTRY=Object.freeze({
   lenso:"button.editor-settings__upload-button",
-  "yandex-kz":"svg.search3__svg_camera",
+  "yandex-kz":"label[for='image-search'][data-testid='image-search.choose'],label[for='image-search'],svg.search3__svg_camera",
   "znzmo-visual":"svg use[href='#icon-a-26-tusou'],svg use[*|href='#icon-a-26-tusou']",
   "jjkjnet-visual":"#upload_sotu_btn",
   "3d66-image":".search_image_search,svg use[href='#tepeng-paizhao'],svg use[*|href='#tepeng-paizhao']"
