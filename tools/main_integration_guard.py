@@ -1851,7 +1851,7 @@ AUTHORIZED = {
     },
     'options.html': {
         'before': ('100644', '48ddd6f9c78bad0debeccdbfc369bdc87ae6bf76'),
-        'after': ('100644', 'be1d1391dc9ec8f6c180e6a943d49c5dac5099b9'),
+        'after': ('100644', '96bf9a4702a0afe6427a31f5322efac9c7a8e836'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', '232299267eeb0b03e19436abd3688b4419a33e57'),
 
@@ -1883,7 +1883,7 @@ AUTHORIZED = {
     },
     'group-management.html': {
         'before': ('100644', '91654245290a01d6011090b6ac64b5607a617b97'),
-        'after': ('100644', 'b32b35c0b15dfcec5e561cfbc6028c0968eb090b'),
+        'after': ('100644', '8edfd8721ece836a96163fc6aa6bd9151d143af9'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', '232299267eeb0b03e19436abd3688b4419a33e57'),
 
@@ -2190,11 +2190,16 @@ AUTHORIZED = {
 
 
     },
+    'workspace-registry-status.js': {
+        'before': ('100644', 'ad015f031afe0b63fb02c46974a98a36a2be4fa3'),
+        'after': ('100644', 'caf4f738c1f3223d7e32a42dae06b319db189c92'),
+        'tests': [{'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', '2c678e0fcf0c3b4c91d4be4b7e9f847199c79f38')}],
+    },
     'tests/v4-workspace-integration.cjs': {
         'before': ('100644', '23e2a01bb8e62de052a138be91174c5fb903cd10'),
-        'after': ('100644', '8f8e980b2d293abe2bfa2896dcbdcf916f18b878'),
+        'after': ('100644', '2c678e0fcf0c3b4c91d4be4b7e9f847199c79f38'),
         'test': 'tests/v4-workspace-integration.cjs',
-        'test_blob': ('100644', '8f8e980b2d293abe2bfa2896dcbdcf916f18b878'),
+        'test_blob': ('100644', '2c678e0fcf0c3b4c91d4be4b7e9f847199c79f38'),
 
 
 
