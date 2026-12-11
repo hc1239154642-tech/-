@@ -1,3 +1,14 @@
+## 2026-12-12｜POPUP-IMG-BITMAP-01 图片剪贴板 PNG 转换资源闭合（待 CI）
+
+- **登记与范围**：将外部静态审查中有源码依据的图片转换资源问题纳入本轮集中批次；其余未经现行源码证实的建议不采纳。任务 ID：`POPUP-IMG-BITMAP-01`，开发状态 `PATCH_READY`。
+- **根因**：`popup.js` 的 `toPng()` 在 `createImageBitmap()` 后，若画布上下文创建、`drawImage()` 或 `convertToBlob()` 失败，原实现均没有关闭 ImageBitmap；这属于可确认的资源释放缺口，不代表已观测到用户侧故障。
+- **最小修复**：使用 `try/finally` 确保成功与异常路径均调用 `bitmap.close()`；同时显式拒绝空 Canvas 2D context。未改变剪贴板权限、格式或回退行为。
+- **长期回归**：扩展既有 `tests/main-v4-popup-clipboard-button.cjs`，覆盖转换成功、上下文缺失、绘制异常和编码拒绝，均断言 bitmap 恰好关闭一次。生产/测试精确 Blob 已同步 `tools/main_integration_guard.py`。
+- **精确身份**：修改前基线 `d353f28dc1f048e9acee039714d3cf2264989e08`；新 popup Blob `feffa3dc75b848ce9e00fff1c5adc6be3fa516b9`；新 CJS Blob `566558bc662fbc9baf834bb70a9db031884245ac`；新 Guard Blob `79432509d70ec66e770f687845353894606cbb3d`。本记录提交前状态为 PATCH_READY；远端 CI、完整回归及独立审查均 `NOT_RUN`，不得提前核销。
+- **反模式预检**：Skill V1.11.8；ANTI-START-01/11/17/21，先验证唯一 HEAD、同批原子同步源码/测试/精确 pin，保留原断言并只增加防回归用例；ANTI-FAIL-06，区分资源风险与已观测产品故障。NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 2026-12-12｜Run 834 全量回归恢复与 UX 产品化任务归并
 
 - **唯一代码身份**：PR #102，分支 fix/v4-host-feedback-20261207，源码 HEAD 48c8d3adf16200fd8448bd92e6d6c05d64cba9c3；Run 834 / GitHub Run ID 48840500189，实际测试 merge checkout 91e77b9979e19f6ee28de85267d99e6cfd376c41，测试 Tree dcdf02ee647854fce656a274c4d8e7798c9b5198。PR Open / Draft / 未合并。

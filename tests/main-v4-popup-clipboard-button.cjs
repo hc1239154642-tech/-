@@ -44,6 +44,19 @@ function extractionFixture({reject=false,response={ok:true,count:3}}={}){
  vm.runInContext(code,ctx);
  return {ctx,status,calls,run:()=>ctx.extractImages()};
 }
+function bitmapFixture({context=true,encodeFail=false,drawFail=false}={}) {
+ const bitmap={width:2,height:3,closeCalls:0,close(){this.closeCalls++}},state={draws:0};
+ class Canvas {
+  constructor(width,height){this.width=width;this.height=height;}
+  getContext(){return context?{drawImage(image,x,y){state.draws++;if(drawFail)throw Error('draw failed');}}:null;}
+  async convertToBlob(options){if(encodeFail)throw Error('encode failed');return {type:options.type,width:this.width,height:this.height};}
+ }
+ const start=source.indexOf('async function toPng('),end=source.indexOf('\nfunction setStatus',start);
+ if(start<0||end<=start)throw Error('toPng source boundary');
+ const ctx=vm.createContext({createImageBitmap:async()=>bitmap,OffscreenCanvas:Canvas});
+ vm.runInContext(source.slice(start,end),ctx);
+ return {bitmap,state,run:()=>ctx.toPng(new Blob(['fixture'],{type:'image/jpeg'}))};
+}
 const cases={
  'read permission is optional only':async()=>{A.ok(manifest.optional_permissions.includes('clipboardRead'));A.ok(!manifest.permissions.includes('clipboardRead'));},
  'explicit click requests permission and loads same file path':async()=>{const f=fixture();await f.run();A.deepEqual(f.calls,['request:clipboardRead','read','get:image/png']);A.equal(f.loaded.length,1);A.equal(f.loaded[0].type,'image/png');A.equal(f.button.disabled,false);},
@@ -70,6 +83,10 @@ const cases={
  'drag and drop remains wired to the same loadFiles path':async()=>{const f=pickerFixture(),files=[{name:'drop.png'}];const over=f.dropZone.dispatch('dragover');A.equal(over.defaultPrevented,true);A.ok(f.dropZone.classes.includes('+drag'));f.dropZone.dispatch('drop',{dataTransfer:{files}});A.ok(f.dropZone.classes.includes('-drag'));A.equal(f.loaded.length,1);A.equal(f.loaded[0][0],files[0]);},
  'webpage extraction success reports the returned image count':async()=>{const f=extractionFixture();await f.run();A.equal(f.calls.length,1);A.equal(f.calls[0].type,'extractPageImages');A.match(f.status[0],/正在分析/);A.match(f.status.at(-1),/已提取 3 张图片/);},
  'webpage extraction backend rejection is caught and surfaced':async()=>{const f=extractionFixture({reject:true});await f.run();A.match(f.status[0],/正在分析/);A.match(f.status.at(-1),/网页图片提取失败：Receiving end does not exist/);},
- 'webpage extraction negative acknowledgement is surfaced':async()=>{const f=extractionFixture({response:{ok:false,error:'网页图片提取已关闭'}});await f.run();A.match(f.status.at(-1),/网页图片提取已关闭/);}
+ 'webpage extraction negative acknowledgement is surfaced':async()=>{const f=extractionFixture({response:{ok:false,error:'网页图片提取已关闭'}});await f.run();A.match(f.status.at(-1),/网页图片提取已关闭/);},
+ 'bitmap closes after successful PNG conversion':async()=>{const f=bitmapFixture(),out=await f.run();A.equal(out.type,'image/png');A.equal(f.state.draws,1);A.equal(f.bitmap.closeCalls,1);},
+ 'bitmap closes when canvas context is unavailable':async()=>{const f=bitmapFixture({context:false});let error;try{await f.run();}catch(e){error=e;}A.match(error?.message||'','/');A.equal(f.bitmap.closeCalls,1);},
+ 'bitmap closes when drawing throws':async()=>{const f=bitmapFixture({drawFail:true});let error;try{await f.run();}catch(e){error=e;}A.equal(error?.message,'draw failed');A.equal(f.bitmap.closeCalls,1);},
+ 'bitmap closes when PNG encoding rejects':async()=>{const f=bitmapFixture({encodeFail:true});let error;try{await f.run();}catch(e){error=e;}A.equal(error?.message,'encode failed');A.equal(f.bitmap.closeCalls,1);}
 };
 (async()=>{let failed=0;for(const [name,run] of Object.entries(cases)){try{await run();console.log('PASS',name)}catch(e){failed++;console.log('FAIL',name,e.message)}}console.log('TOTAL',Object.keys(cases).length-failed,'/',Object.keys(cases).length);if(failed)process.exitCode=1;})();

@@ -1832,10 +1832,10 @@ AUTHORIZED = {
     },
     'popup.js': {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
-        'after': ('100644', 'a1f1c39836288f6662e7cf7589d35893d02ba1ae'),
+        'after': ('100644', 'feffa3dc75b848ce9e00fff1c5adc6be3fa516b9'),
         'tests': [
             {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '63f2d57649b1f6acb706a31086b69a8432cb07df')},
-            {'path': 'tests/main-v4-popup-clipboard-button.cjs', 'blob': ('100644', '4aca747c6c7af7fc96ea62bf0081bd57a255356f')},
+            {'path': 'tests/main-v4-popup-clipboard-button.cjs', 'blob': ('100644', '566558bc662fbc9baf834bb70a9db031884245ac')},
             {'path': 'tests/main-v4-area-selection-pointer.cjs', 'blob': ('100644', '14641fc516efd1cf8facddb5b58858f7a675e7aa')},
         ],
 
