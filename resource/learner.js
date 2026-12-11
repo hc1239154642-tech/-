@@ -1,6 +1,6 @@
 (function(){'use strict';
 const $=id=>document.getElementById(id),fields=['card','title','link','cover','scopedRoot'];let target=null,doc=null,candidates=[],originalRule=null,checked=null,busy=false,listed=new Map(),uploadObservation=null,formCandidates=[];let learnedKeywordTemplate=null,guideEngineRegistered={keyword:false,image:false,imageWorkflowBound:false},uploadDraftReceipt=null,registrationRefreshGeneration=0,actionChainSourceIdentity=null;const uploadTrials=[],markers=new Map();let scopedLearning=null,scopedTrace=null,scopedHistory=[],scopedReview=null;let paginationSample=null,searchEntrySample=null;let uploadMarker=null,actionTrace=null,actionTraceToken=null,actionTraceDoc=null,actionChain=null,actionChainResult=null;
-let gallerySource=null,manualCandidateContext=null,manualCandidatePending=false,manualGrantContext=null,manualGrantEvidence=null;
+let gallerySource=null,manualCandidateContext=null,manualCandidatePending=false,manualGrantContext=null,manualGrantEvidence=null,stoppedContext=null;
 try{manualGrantContext=JingSouManualLearnerBridge.fromSearch(location.search);}catch(error){manualGrantContext={invalid:true,error:String(error?.message||error)};}
 function assertManualCandidateAutomationAllowed(action){
  if(manualGrantContext&&action!=='图片候选交接')throw Error('当前结果页授权仅允许只读观察和人工图片候选交接；已阻止'+action+'。');
@@ -354,7 +354,6 @@ if($('workflowJson'))$('workflowJson').oninput=()=>{clearWorkflowReview();if($('
 // This observer owns only one explicitly chosen tab while the learner is open.
 // It never navigates, fills, submits, registers scripts globally or replays.
 if($('startActionChain')){
- let stoppedContext=null;
  // Capture snapshots only after explicit opt-in at start. Serial writes use the shared archive lock.
  const renderActionChainReview=result=>{
   const host=$('actionChainStageReview');if(!host)return;host.replaceChildren();

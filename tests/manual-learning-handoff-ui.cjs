@@ -104,3 +104,5 @@ A.ok(css.includes(".learner-quicknav a .learner-step-copy small{display:none}"))
 A.ok(html.includes('<script src="learner-state.js"></script>'));
 A.match(learner,/chrome\.storage\.onChanged\?\.addListener\(\(changes,area\)=>\{if\(area==='local'&&\(changes\.customEngines\|\|changes\[JingSouLearnerState\.KEYWORD_CANDIDATE_KEY\]\)\)void refreshEngineRegistrationState\(\);\}\)/);
 A.match(learner,/uploadDraftReceiptMatches/);
+A.match(learner,/let gallerySource=null,[^;]*stoppedContext=null;/);
+A.equal((learner.match(/\blet stoppedContext=null/g)||[]).length,1,'stopped recording context must be shared with bind and recorder handlers');
