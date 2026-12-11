@@ -1,7 +1,7 @@
 'use strict';
-const A=require('node:assert/strict'),fs=require('node:fs');
+const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const read=p=>fs.readFileSync(p,'utf8');
-const popup=read('popup.html'),css=read('popup.css'),options=read('options.html'),bg=read('background.js');
+const popup=read('popup.html'),css=read('popup.css'),options=read('options.html'),group=read('group-management.html'),bg=read('background.js');
 const hub=read('resource/hub.html'),lab=read('visual-v4/index.html'),researchLab=read('research/v4-visual-lab/index.html'),researchLabJs=read('research/v4-visual-lab/lab.js');
 let n=0;function t(name,fn){fn();console.log('PASS',++n,name);}
 const tabs=[...popup.matchAll(/class="tab[^"]*" data-tab="([^"]+)"/g)].map(x=>x[1]);
@@ -32,7 +32,9 @@ t('manager, visual lab and Kagi sub-experiment consume the same versioned worker
 
 t('MV3 worker loads the same canonical registry before task execution',()=>A.ok(bg.indexOf('engine-registry.js')<bg.indexOf('task-db.js')));
 t('popup keeps the four panels and shared registry script',()=>A.match(popup,/engine-registry\.js/));
-t('popup exposes the shared registry count and direct manager shortcut',()=>{A.match(popup,/data-engine-registry-status data-compact/);A.ok(popup.includes('workspace-registry-status.js'));A.ok(read('workspace-registry-status.js').includes("compact?'管理':'管理 144 条引擎记录'"));A.ok(read('workspace-registry-status.js').includes("options.html#builtinEngineManager"));});
+t('popup exposes the shared registry count and direct manager shortcut',()=>{A.match(popup,/data-engine-registry-status data-compact/);A.ok(popup.includes('workspace-registry-status.js'));A.match(read('workspace-registry-status.js'),/button\.textContent=compact\?'管理':`管理 \$\{s\.total\} 条引擎记录`;/);A.ok(read('workspace-registry-status.js').includes("options.html#builtinEngineManager"));});
+t('both settings pages use live registry counts instead of stale 104/144 copy',()=>{for(const page of [options,group]){A.doesNotMatch(page,/104 正式目录 \+ 40 待核验|统一管理 144 条引擎记录|104 条正式目录记录/);A.match(page,/<span id="builtinManageCount"><\/span>/);}});
+t('workspace registry manager button uses the live total and retains the valid options deep link',()=>{const opened=[];const button={addEventListener(type,handler){this.handlers??={};this.handlers[type]=handler;}};const target={textContent:'',children:[],hasAttribute:()=>false,append(...items){this.children.push(...items);}};const context={document:{querySelector:()=>target,createElement:()=>button},JingSouEngineRegistry:{summary:{total:145,formal:105,pending:40,researchOnly:10}},chrome:{runtime:{getURL:path=>'chrome-extension://fixture/'+path},tabs:{create:options=>opened.push(options)}}};vm.runInNewContext(read('workspace-registry-status.js'),context);A.equal(button.textContent,'管理 145 条引擎记录');A.equal(target.children[1],button);button.handlers.click();A.equal(opened[0].url,'chrome-extension://fixture/options.html#builtinEngineManager');});
 t('direct manager link opens and scrolls to its section',()=>A.ok(read('options.js').includes('location.hash==="#builtinEngineManager"&&managerAnchor&&!managerAnchor.open')));
 t('manager has responsive rows and candidate evidence styling',()=>{const css=read('options.css');A.ok(css.includes('#builtinManageList .reverse-order-item'));A.ok(css.includes('.builtin-manage-info small'));A.ok(css.includes('@media(max-width:760px)'));});
 t('unified manager exposes category, region and lifecycle metadata per row',()=>{const p=read('options.js');A.ok(p.includes('row.dataset.category=e.category||"unknown"'));A.ok(p.includes('row.dataset.registryStatus=e.registryStatus||"formal"'));A.ok(p.includes('categoryLabels[e.category]||e.category||"未分类"'));A.ok(p.includes('e.region||""'));});
