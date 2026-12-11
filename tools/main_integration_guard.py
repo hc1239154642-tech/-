@@ -61,10 +61,10 @@ RETIRED_PATHS = {
 AUTHORIZED = {
     'tests/r15-s63-site-rule-continuation.cjs': {
         'before': ('100644', 'fa11bcfdbec331e39230e68647a62ee03fee13a0'),
-        'after': ('100644', '83d17e79704238f81e4dde3f9f237a90e3b53bd3'),
+        'after': ('100644', '3c986fde9e01206884a343c03c449d0ad5fbccd3'),
         'tests': [
-            {'path': 'tests/r15-s63-site-rule-continuation.cjs', 'blob': ('100644', '83d17e79704238f81e4dde3f9f237a90e3b53bd3')},
-            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'b79be9bbb6c090058f7f176d70a4ea0ceda62b13')},
+            {'path': 'tests/r15-s63-site-rule-continuation.cjs', 'blob': ('100644', '3c986fde9e01206884a343c03c449d0ad5fbccd3')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '88dc6b7c93da969135f82176ebe1453c96f32edf')},
         ],
 
 
@@ -406,8 +406,13 @@ AUTHORIZED = {
     "research/history-store.js": {
         'before': ('100644', '57be906747390a6cdc6019133a6670c4d1c957c7'),
         'after': ('100644', '59cfe18a5cd7c1564b3451f5b2458d9ea06d6b04'),
-        'test': "tests/history-transaction-mock.cjs",
-        'test_blob': ('100644', '82efda95b3687a7a46daa822a0145f6de6939a5b'),
+        'tests': [
+            {'path':'tests/history-native-idb.html','blob':('100644','b740de89c5d6f403f0f19e57237a1cc5619834f4')},
+            {'path':'tests/history-native-idb.js','blob':('100644','b861f707b6754abd3ef1fd64093ed23b1d1ea641')},
+            {'path':'tests/history-native-probe.py','blob':('100644','16e51251ad09af8c3b096a5e5e2cf924e2eb5131')},
+            {'path':'tests/history-transaction-mock.cjs','blob':('100644','82efda95b3687a7a46daa822a0145f6de6939a5b')},
+            {'path':'tests/m153-bookmark-search-history.cjs','blob':('100644','c25d5b02866693af15b8c7a5c0e6a37c55bffad3')}
+        ],
     },
     "tests/m153-bookmark-search-history.cjs": {
         'before': ('100644', '390509cd34380b2c5dd4af2b49d4603497d4aa3e'),
@@ -1910,9 +1915,9 @@ AUTHORIZED = {
     },
     'search-result-readiness.js': {
         'before': ('100644', '1bb0e741c79c5edda18323060c9e987e19c6f719'),
-        'after': ('100644', '6d9cb71167f0abe4cd11b6605771ad3770e4d0e9'),
-        'test': 'tests/main-v4-final-entry-rebind.cjs',
-        'test_blob': ('100644', 'a1a3cae6be7cc49bc27209542d3480a7a5415a34'),
+        'after': ('100644', 'b1a38287af85660bc23c3c1fcbf01de8fbcf5a30'),
+        'test': 'tests/yandex-kz-dual-engine-contract.cjs',
+        'test_blob': ('100644', '636eaf72f11fdf3474a6f4a1a932c593373f594b'),
 
 
 
@@ -2753,9 +2758,9 @@ AUTHORIZED = {
     },
     'search-engine-capabilities.js': {
         'before': ('100644', 'f173c77010b85f6b13c91737bd6f6229132c6e9a'),
-        'after': ('100644', '07074598f2da5672aa904f8af0cb0d0a514985a9'),
-        'test': 'tests/v4-feedback-r15-s43-engine-seeds.cjs',
-        'test_blob': ('100644', '3f833a798f124ddfd4fd5dacf60290d5d5fc851c'),
+        'after': ('100644', 'f8a5d27751412e75c2288b658e186e5705dfc7c3'),
+        'test': 'tests/ad-formal-mode-bisect.cjs',
+        'test_blob': ('100644', '15adfd1f56c8d3057386cfec64df41223122e5b8'),
 
 
 
@@ -2882,9 +2887,9 @@ AUTHORIZED = {
     },
     'tests/m148d-host-acceptance-ledger.cjs': {
         'before': ('100644', '0ae84cb95a352400bc72ca865766ec9227b4d3c1'),
-        'after': ('100644', 'c4327850038f8d4fc6d5cc01bf573479337c8166'),
+        'after': ('100644', '5728341d42c1232f68a29945201380174c9a29bc'),
         'test': 'tests/m148d-host-acceptance-ledger.cjs',
-        'test_blob': ('100644', 'c4327850038f8d4fc6d5cc01bf573479337c8166'),
+        'test_blob': ('100644', '5728341d42c1232f68a29945201380174c9a29bc'),
 
 
 
@@ -2930,9 +2935,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-yandex-entry-ambiguity-dom.py': {
         'before': None,
-        'after': ('100644', 'b79be9bbb6c090058f7f176d70a4ea0ceda62b13'),
+        'after': ('100644', '88dc6b7c93da969135f82176ebe1453c96f32edf'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', 'b79be9bbb6c090058f7f176d70a4ea0ceda62b13'),
+        'test_blob': ('100644', '88dc6b7c93da969135f82176ebe1453c96f32edf'),
 
 
 
@@ -3003,17 +3008,17 @@ AUTHORIZED = {
     },
     'tests/yandex-kz-dual-engine-contract.cjs': {
         'before': None,
-        'after': ('100644', 'f0487b5d4c2c5c38f3e099eb726dbc9e0fbb05c8'),
+        'after': ('100644', '636eaf72f11fdf3474a6f4a1a932c593373f594b'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', 'f0487b5d4c2c5c38f3e099eb726dbc9e0fbb05c8'),
+        'test_blob': ('100644', '636eaf72f11fdf3474a6f4a1a932c593373f594b'),
 
 
     },
     'tests/ad-formal-mode-bisect.cjs': {
         'before': ('100644', '78303abd6f4bfbcc83eae905206bbc647fb130b6'),
-        'after': ('100644', 'd99d56cca74d92e08c5c150d143f4f1e3a8532c1'),
+        'after': ('100644', '15adfd1f56c8d3057386cfec64df41223122e5b8'),
         'test': 'tests/ad-formal-mode-bisect.cjs',
-        'test_blob': ('100644', 'd99d56cca74d92e08c5c150d143f4f1e3a8532c1'),
+        'test_blob': ('100644', '15adfd1f56c8d3057386cfec64df41223122e5b8'),
 
     },
     'tests/bm-l-cross-branch-integration.cjs': {
@@ -3037,41 +3042,11 @@ AUTHORIZED = {
         'test_blob': ('100644', 'd9d14366fe19f8a4030d47f551718ec2dae130ec'),
 
     },
-    'tests/history-native-idb.html': {
-        'before': ('100644', '8ff90811fe109c3427b68353ca1a2c3d2727128b'),
-        'after': ('100644', 'b740de89c5d6f403f0f19e57237a1cc5619834f4'),
-        'test': 'tests/history-native-idb.html',
-        'test_blob': ('100644', 'b740de89c5d6f403f0f19e57237a1cc5619834f4'),
 
-    },
-    'tests/history-native-idb.js': {
-        'before': ('100644', 'd14d6797e663da0fe4f69e98dce529b75d257d78'),
-        'after': ('100644', 'b861f707b6754abd3ef1fd64093ed23b1d1ea641'),
-        'test': 'tests/history-native-idb.js',
-        'test_blob': ('100644', 'b861f707b6754abd3ef1fd64093ed23b1d1ea641'),
 
-    },
-    'tests/history-native-probe.py': {
-        'before': ('100644', 'ecc3f494c1d5d0e4d688860fc38394edbb2df69b'),
-        'after': ('100644', '16e51251ad09af8c3b096a5e5e2cf924e2eb5131'),
-        'test': 'tests/history-native-probe.py',
-        'test_blob': ('100644', '16e51251ad09af8c3b096a5e5e2cf924e2eb5131'),
 
-    },
-    'tests/history-transaction-mock.cjs': {
-        'before': ('100644', '1df9f4bee0295dc7f6b35bc211d4dc172b3f636f'),
-        'after': ('100644', '82efda95b3687a7a46daa822a0145f6de6939a5b'),
-        'test': 'tests/history-transaction-mock.cjs',
-        'test_blob': ('100644', '82efda95b3687a7a46daa822a0145f6de6939a5b'),
 
-    },
-    'tests/m153-bookmark-search-history.cjs': {
-        'before': ('100644', '390509cd34380b2c5dd4af2b49d4603497d4aa3e'),
-        'after': ('100644', 'c25d5b02866693af15b8c7a5c0e6a37c55bffad3'),
-        'test': 'tests/m153-bookmark-search-history.cjs',
-        'test_blob': ('100644', 'c25d5b02866693af15b8c7a5c0e6a37c55bffad3'),
 
-    },
     'tests/r15-s63-design-provider-contract.cjs': {
         'before': ('100644', '56415b43f2ca5a156a207e1a12f69be9e0212409'),
         'after': ('100644', '40a1ec09e9580f3365e8fefd30c344f002d41897'),
@@ -3114,12 +3089,7 @@ AUTHORIZED = {
         'test_blob': ('100644', '9c6d41c6a0d40b4261da5d00e7b8870c1a492e0d'),
 
     },
-    'research/history-store.js': {
-        'before': ('100644', '57be906747390a6cdc6019133a6670c4d1c957c7'),
-        'after': ('100644', '59cfe18a5cd7c1564b3451f5b2458d9ea06d6b04'),
-        'tests': [{'path':'tests/history-native-idb.html','blob':('100644','b740de89c5d6f403f0f19e57237a1cc5619834f4')},{'path':'tests/history-native-idb.js','blob':('100644','b861f707b6754abd3ef1fd64093ed23b1d1ea641')},{'path':'tests/history-native-probe.py','blob':('100644','16e51251ad09af8c3b096a5e5e2cf924e2eb5131')},{'path':'tests/history-transaction-mock.cjs','blob':('100644','82efda95b3687a7a46daa822a0145f6de6939a5b')},{'path':'tests/m153-bookmark-search-history.cjs','blob':('100644','c25d5b02866693af15b8c7a5c0e6a37c55bffad3')}],
 
-    },
     'LICENSES/ENGINE-ICON-PROVENANCE.json': {
         'before': ('100644', 'ff1f516612bf3b9894d35a562656e4b99e251b09'),
         'after': ('100644', 'ee702f57188093440b49b57030186cc1355818da'),
