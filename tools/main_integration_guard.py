@@ -3316,7 +3316,7 @@ PINNED_FILES = (
     ('tests/main-v4-m151-identity-compat.cjs', '48c837761600cec04219b9780920e57a4e4a17d5'),
     ('tests/main-v4-manual-grant-clock-fence.cjs', 'e7ab034494ac44062e8a5cfda098183707009390'),
     ('tests/main-v4-pinterest-continuation-performance.cjs', 'eec6b0e7e2ad38665cfb8941d676013a6ebc5054'),
-    ('tests/main-v4-popup-clipboard-button.cjs', '4aca747c6c7af7fc96ea62bf0081bd57a255356f'),
+    ('tests/main-v4-popup-clipboard-button.cjs', '887e17e84a2a2d5dbb4875e22473ffc3b129de28'),
     ('tests/main-v4-area-selection-pointer.cjs', '14641fc516efd1cf8facddb5b58858f7a675e7aa'),
     ('tests/main-v4-gallery-filter-diagnostics.cjs', 'b11845efb89b66373d66992452f94d6dedd65452'),
     ('tests/main-v4-product-download-context.cjs', '63c3be5cfca070c0ccce7ea216b9083f9d2d9023'),

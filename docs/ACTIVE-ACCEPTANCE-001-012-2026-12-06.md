@@ -7,7 +7,8 @@
 - **前序修复状态**：`POPUP-IMG-BITMAP-01` 已修改 `popup.js` Blob `feffa3dc75b848ce9e00fff1c5adc6be3fa516b9`，测试 Blob `887e17e84a2a2d5dbb4875e22473ffc3b129de28`；Run 488428 的 CJS differential 与零失败/缺失门禁 Step 10–11 PASS，但该 Run 的 Guard Step 5 因活动台账 Blob 未同步而 FAIL，不能记为完整 CI 通过。本提交同步修正该 pin。
 - **Guard 与历史**：`tools/main_integration_guard.py` 同步 popup、gallery、CJS 测试及唯一活动台账精确 Blob；27 条 RAW 历史、I01–I12 状态及 Windows/视觉验收均不改写。
 - **验收边界**：离线 CJS、CI、真实浏览器/站点、Windows 宿主与视觉验收分层记账。尚未完成本提交 CI、三轮审查和真实宿主验收；不打包、不合并、不发布。
-- **反模式**：Skill V1.11.8；ANTI-START-01/11/17/18/21，按真实目录函数和分页预算修复并将生产/测试/Guard/唯一台账原子同步；ANTI-FAIL-06，上一轮 Guard 失败定位为台账 Blob pin 漏同步而非产品代码回归。NEW_ANTI_PATTERN=NONE。
+- **Guard 失败闭环**：Run 488428 / 488442 的 Step 5 失败不是业务源码问题。精确定位到 `tests/main-v4-popup-clipboard-button.cjs` 同时受 `AUTHORIZED['popup.js']` 与 `PINNED_FILES` 保护；前者已更新至 Blob `887e17e84a2a2d5dbb4875e22473ffc3b129de28`，后者仍锁旧 Blob `4aca747c6c7af7fc96ea62bf0081bd57a255356f`，触发 self-test 的 supplemental pin mismatch。现同步更新唯一 `PINNED_FILES`，不放宽检查。Run 488428 CJS differential 与 no-failure/no-missing 门禁 Step 10–11 PASS；整轮仍因 Guard 失败不能记完整 CI PASS。
+- **反模式**：Skill V1.11.8；ANTI-START-01/11/17/21，源码/测试/授权映射/补充 pin/台账原子同步；ANTI-FAIL-06/17，失败后定位到双重 pin 的具体冲突，不重复盲跑、不降低 Guard。NEW_ANTI_PATTERN=NONE。
 
 ---
 
