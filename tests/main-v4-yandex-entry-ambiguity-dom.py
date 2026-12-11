@@ -55,6 +55,26 @@ with sync_playwright() as p:
  ok=actual['status']=='input-ready' and actual['id']=='image-search' and actual['trigger']=='image-search.choose' and actual['opened'] is False and actual['reason']=='KZ_RUNTIME_OWNS_ENTRY' and "label[for='image-search']" in actual['selector']
  print('PASS' if ok else 'FAIL','KZ legacy camera label + exact input contract',actual,flush=True)
  if not ok:failed.append('KZ legacy camera label + exact input')
+ # Current Yandex homepage camera and dynamic input handoff.
+ modern_home='<button aria-label="Поиск по картинке" class="HeaderDesktopActions-CbirButton"><svg class="search3__svg_camera"></svg></button>'
+ page.goto('https://yandex.kz/?source=tabbar');page.set_content(modern_home);page.add_script_tag(content=source)
+ modern_scan=page.evaluate('''()=>{const h=JingSouVisualEntry.kzSurface();return {status:h.status,entry:h.entry,tag:h.button?.tagName}}''')
+ ok=modern_scan=={'status':'button-ready','entry':'camera','tag':'BUTTON'}
+ print('PASS' if ok else 'FAIL','KZ modern homepage camera detection',modern_scan,flush=True)
+ if not ok:failed.append('KZ modern homepage camera detection')
+ page.goto('https://yandex.kz/?source=tabbar');page.set_content(modern_home)
+ page.evaluate('''()=>{document.querySelector('button').addEventListener('click',()=>document.body.insertAdjacentHTML('beforeend','<input id="image-search" class="image-search__picker" type="file" accept="image/*">'))}''')
+ for f in ('adapters/upload-rules.js','adapters/visual-entry.js','adapters/upload-confirmation.js','adapters/upload-runtime.js'):page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))
+ page.evaluate('()=>{window.clicks=0;window.changes=0;document.addEventListener("click",()=>clicks++);document.addEventListener("change",()=>changes++)}')
+ actual=page.evaluate('''async data=>{const ok=await JingSouUploadRuntime.start({engineId:'yandex-kz',origin:location.origin,entryUrl:location.href,dataUrl:data});const e=JingSouUploadRuntime.lastEvidence;return {ok,phase:e.phase,clicks,changes,files:document.querySelector('#image-search')?.files.length||0}}''',data)
+ ok=actual=={'ok':True,'phase':'FILE_SET','clicks':1,'changes':1,'files':1}
+ print('PASS' if ok else 'FAIL','KZ camera → dynamic file handoff',actual,flush=True)
+ if not ok:failed.append('KZ camera dynamic file handoff')
+ page.set_content(modern_home+modern_home);page.add_script_tag(content=source)
+ actual=page.evaluate('''()=>{let clicks=0;document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>clicks++));return {status:JingSouVisualEntry.kzSurface().status,clicks}}''')
+ ok=actual=={'status':'ambiguous','clicks':0}
+ print('PASS' if ok else 'FAIL','KZ duplicate cameras fail closed',actual,flush=True)
+ if not ok:failed.append('KZ duplicate cameras fail closed')
  # A label without its associated exact input is not a safe automation target.
  page.set_content(legacy_kz.replace('<input type="file" id="image-search" class="image-search__picker" accept="image/*">',''))
  page.add_script_tag(content=source)

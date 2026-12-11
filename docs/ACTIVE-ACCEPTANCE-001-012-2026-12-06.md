@@ -832,3 +832,14 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **功能状态保持**：I01–I12 状态仍为 7 PARTIAL / 5 OPEN / 0 PASS；I04 OPEN、I09 PARTIAL；UX-LEARN-01 OPEN；R2-15/R2-16 OPEN。不得因 Run 752 的离线交互 PASS 提升正式验收状态。Windows 宿主验收仍单独记账 NOT_RUN。
 - **交付边界**：本轮向用户提供上述 TEST-ONLY ZIP 供安装测试；不得发布到公开渠道，不得称为正式版，不得把自动化回归成功表述为实机验收通过。安装前建议保留现有配置/数据备份，并在 Chrome 扩展管理页使用“加载已解压的扩展程序”测试解压目录；ZIP 本身不是可直接点击安装的商店包。
 
+
+
+## UX-LEARN-01 / YANDEX-KZ-HOME-CAMERA-01 — 2026-12-11
+
+- 用户补充截图：Yandex KZ 首页 https://yandex.kz/?source=tabbar 搜索框右侧相机入口未被 JingSou 正确识别，图片无法进入粘贴/上传搜图流程。
+- 新增独立缺陷，不覆盖既有 Yandex KZ 图片搜索页入口证据，也不将离线 DOM 测试当作真实网站验收。
+- 修复方向：唯一语义相机按钮可识别并单次点击；随后重新读取唯一、精确、可用的图片 file input；只有文件 change/readback 成功才记录 FILE_SET。重复相机、缺少输入、原生文件选择器标签不得误触。
+- 专项故障注入：当前首页相机按钮、点击后动态创建输入、重复相机按钮、精确输入和重复输入。实际在线页面、用户 Chrome 剪贴板及 OS 文件选择器仍须单独实机验收。
+- 源码 Blob：6619e218449f3962ee4db88605fb08c6041dcbbe
+- 测试 Blob：fbecd922c68470b659df2bcbca65e148256540e3
+- 状态：OPEN（等待完整 CI、线上页面验证及宿主验收）；不改变 I01–I12 状态、27 条 RAW 历史记录和 PR 准入门禁。
