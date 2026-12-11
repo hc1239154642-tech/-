@@ -2318,7 +2318,8 @@ function allowedRegionalEntry(engine,url){
       // Rebind only to the configured provider/market's equivalent landing
       // page. A result, account page, unknown query or changed market is not
       // permission to submit a new file.
-      if(u.hash||home.protocol!=="https:"||home.port||home.username||home.password||host(u.hostname)!==host(home.hostname))return false;
+      const sharedGoogleHome=google&&host(u.hostname)==="google.com";
+      if(u.hash||home.protocol!=="https:"||home.port||home.username||home.password||(host(u.hostname)!==host(home.hostname)&&!sharedGoogleHome))return false;
       if(google&&(!/^(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(u.hostname)||u.pathname!=="/"))return false;
       if(bing&&(!/^(?:www\.)?bing\.com$/.test(u.hostname)||!/^\/images\/?$/.test(u.pathname)))return false;
       const keys=google?["hl","gl"]:["mkt","setlang"];

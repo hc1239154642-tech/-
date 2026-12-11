@@ -58,6 +58,11 @@ RETIRED_PATHS = {
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tests/google-region-policy.cjs': {
+        'before': ('100644', '88ee267044890a0a29c563ac1c59d3081b76865b'),
+        'after': ('100644', '5584a92477641868145bcc114a9579f909f1066b'),
+        'tests': [{'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '5584a92477641868145bcc114a9579f909f1066b')}],
+    },
     'tests/104-engine-keyword-result-probe.py': {
         'before': ('100644', '43dc7fbd65668ce16fd8e9e4a418879fb681b0c4'),
         'after': ('100644', '3b8b479614ee24127b0e20b44f1b6bf49bf6eca8'),
@@ -922,7 +927,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'b22421e6a02cde01ee53406a096ff07c01433971'),
+        'after': ('100644', '210cd90e4f343d619840e6374eed746a7cfe8165'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
@@ -932,6 +937,7 @@ AUTHORIZED = {
             {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
             {'path': 'tests/page-image-extraction.cjs', 'blob': ('100644', 'd2c216ae652e690eab0bd238a1209dd37e696f60')},
             {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', '105e1a16758627cad2a2c2c4927c617a38043502')},
+            {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '5584a92477641868145bcc114a9579f909f1066b')},
         ],
     },
     'gallery.js': {

@@ -5,5 +5,36 @@ const rows=Array.from(sandbox.__ENGINE_CATALOG).filter(x=>x.id.startsWith('googl
 const expected={'google-lens':['www.google.com',null,null],'google-lens-hk':['www.google.com.hk','zh-HK','HK'],'google-lens-jp':['www.google.co.jp','ja','JP'],'google-lens-uk':['www.google.co.uk','en-GB','GB'],'google-lens-de':['www.google.de','de','DE'],'google-lens-fr':['www.google.fr','fr','FR'],'google-lens-ca':['www.google.ca','en-CA','CA'],'google-lens-au':['www.google.com.au','en-AU','AU']};
 for(const row of rows){const raw=policy.home(row);A.ok(raw,'region home missing: '+row.id);const u=new URL(raw),[host,hl,gl]=expected[row.id],template=new URL(row.template);A.equal(u.hostname,host,'wrong regional homepage: '+row.id);A.equal(u.searchParams.get('hl'),hl,'wrong hl: '+row.id);A.equal(u.searchParams.get('gl'),gl,'wrong gl: '+row.id);A.equal(u.searchParams.get('hl'),template.searchParams.get('hl'));A.equal(u.searchParams.get('gl'),template.searchParams.get('gl'));}
 A.equal(policy.home({id:'google-lens-it',template:'https://lens.google.com/uploadbyurl?hl=it&gl=IT'}),'');A.equal(policy.home({id:'google-lens-uk',template:'not a URL'}),'');
+
+const background=fs.readFileSync('background.js','utf8');
+const start=background.indexOf('function allowedRegionalEntry(engine,url){');
+const end=background.indexOf('\nasync function resolveQueuedEntry',start);
+A.ok(start>=0&&end>start,'production regional admission function found');
+const context={URL,JingSouGoogleRegionPolicy:policy,uploadHome:policy.home,isYandexSearchHost:()=>false,isYandexTrUploadRoute:()=>false};
+vm.runInNewContext(background.slice(start,end)+'\n;globalThis.__allowedRegionalEntry=allowedRegionalEntry;',context);
+const allowed=context.__allowedRegionalEntry;
+for(const row of rows){
+ const canonical=policy.home(row);
+ A.equal(allowed(row,canonical),true,'canonical host admitted: '+row.id);
+ const shared=new URL(canonical);shared.hostname='www.google.com';
+ A.equal(allowed(row,shared.href),true,'shared Google host with exact market admitted: '+row.id);
+}
+A.equal(allowed(rows.find(x=>x.id==='google-lens-jp'),'https://www.google.com/?hl=ja&gl=JP'),true,'observed JP Google homepage accepted');
+const jp=rows.find(x=>x.id==='google-lens-jp');
+for(const bad of [
+ 'https://www.google.com/?hl=fr&gl=JP',
+ 'https://www.google.com/?hl=ja&gl=US',
+ 'https://www.google.com/?hl=ja&gl=JP&gl=JP',
+ 'https://www.google.com/?hl=ja&gl=JP&sourceid=chrome',
+ 'https://www.google.com/search?hl=ja&gl=JP',
+ 'https://www.google.com/?hl=ja&gl=JP#x',
+ 'https://google.com.evil.test/?hl=ja&gl=JP',
+ 'https://evilgoogle.com/?hl=ja&gl=JP',
+ 'https://lens.google.com/?hl=ja&gl=JP',
+ 'http://www.google.com/?hl=ja&gl=JP',
+ 'https://user@www.google.com/?hl=ja&gl=JP'
+])A.equal(allowed(jp,bad),false,'unsafe or mismatched host/route/query rejected: '+bad);
+A.equal(allowed(rows[0],'https://www.google.com/?hl=en&gl=US'),false,'default US route does not inherit a foreign market');
+
 console.log('PASS Google Lens regional upload-home routing: 8/8 host and hl/gl mappings; unknown IDs fail closed');
 console.log('NOTE static URL routing only; no Google live upload/result verification implied');
