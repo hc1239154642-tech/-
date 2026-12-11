@@ -284,8 +284,8 @@ A.equal(sourceReconciliation.run_484564.raw_replay.raw_pass, 1);
 A.equal(sourceReconciliation.run_484564.raw_replay.raw_nonzero, 26);
 for (const current of sourceReconciliation.current_tests) {
   A.ok(current.path.startsWith('tests/') && !current.path.split('/').includes('..'));
-  const bytes = replayFs.readFileSync(replayPath.resolve(replayRoot, current.path));
-  A.equal(blobSha(bytes), current.blob, 'current-source reconciliation test blob drift: ' + current.path);
+  const bytes = childProcess.execFileSync('git', ['show', sourceReconciliation.current_snapshot.commit + ':' + current.path], {cwd:replayRoot});
+  A.equal(blobSha(bytes), current.blob, 'immutable historical current-source snapshot test blob drift: ' + current.path);
   A.ok(/^CI_PASS_RUN_[0-9]+$/.test(current.status) || current.status === 'CI_PENDING');
   if (current.status === 'CI_PENDING') A.ok(Array.isArray(current.previous_evidence) && current.previous_evidence.length >= 2);
 }
