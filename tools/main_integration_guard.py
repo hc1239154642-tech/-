@@ -1271,7 +1271,7 @@ PINNED_FILES = (
     ('tools/main_branch_audit.py', '040bde6858f44f5a18e005489ea786da0336e045'),
     ('tests/main-v4-gallery-second-search-session.cjs', '3bc769f6d024883340813fd3a6f4f452c7226450'),
     ("docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json", "34030db7ecc60066ec2835e08cfbd04d783ddc26"),
-    ("docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json", "4fdd0002484182d8ecefe24de7884a5a03300272"),
+    ("docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json", "840c8e8e17429da56a94655b5b1fafef99148f00"),
     ("docs/source-audit/M03-M08-FUNCTION-INHERITANCE-DECISIONS.json", "4c58f543d1cfe560f11e1e86a40a06a552b8acac"),
     ('tests/main-v4-pinterest-exact-input-priority.cjs', '99e04d4fedde5e46148060b0f0b46852355b7535'),
     ('tests/m146-yandex-tr-and-visual-picker-contract.cjs', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1'),

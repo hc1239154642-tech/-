@@ -122,7 +122,7 @@
       },
       "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
       "currentTestBlobs": {
-        "tests/m148-photo-evidence-sync.cjs": "6840c0c08f6ae8d109581962f38ce0dd85a694a6",
+        "tests/m148-photo-evidence-sync.cjs": "e2d23861a0f0aaf9a19804bb6d5e86107e63349c",
         "tests/main-v4-photo-legacy-fence.cjs": "a2eed3927b64caffd73e11383c9a230445b75051"
       },
       "rawReplayFailureClass": "LEGACY_GALLERY_PROOF_FIELD_REPLACED",
@@ -143,14 +143,18 @@
           "tests/m148-photo-evidence-sync.cjs",
           "tests/main-v4-photo-legacy-fence.cjs"
         ],
-        "equivalenceRationale": "旧脚本读取已退役gallery proof字段；现行照片证据模型将字节证明存入统一台账，并由19项同步与10项旧证据围栏回归覆盖。",
-        "limitations": [],
+        "equivalenceRationale": "旧脚本读取已退役gallery proof字段；现行照片证据模型将字节证明存入统一台账，并由19项同步与10项旧证据围栏回归覆盖。 当前测试 Blob 更新为 e2d23861a0f0aaf9a19804bb6d5e86107e63349c；新增 PNG 原始字节与 image/jpeg 响应 MIME 不匹配时拒绝并返回 ORIGINAL_MIME_SIGNATURE_MISMATCH，且不得创建原图字节证据。仅更新当前测试锚点和覆盖说明，不改变历史 Blob、RAW replay 分类、语义状态或宿主验收状态。",
+        "limitations": [
+          "新增 MIME 字节签名不匹配负例属于离线测试证据，不替代真实宿主验收。"
+        ],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧脚本读取已退役gallery proof字段；现行照片证据模型将字节证明存入统一台账，并由19项同步与10项旧证据围栏回归覆盖。",
-      "coverageLimitations": []
+      "currentCoverageRationale": "旧脚本读取已退役gallery proof字段；现行照片证据模型将字节证明存入统一台账，并由19项同步与10项旧证据围栏回归覆盖。 当前测试 Blob 更新为 e2d23861a0f0aaf9a19804bb6d5e86107e63349c；新增 PNG 原始字节与 image/jpeg 响应 MIME 不匹配时拒绝并返回 ORIGINAL_MIME_SIGNATURE_MISMATCH，且不得创建原图字节证据。仅更新当前测试锚点和覆盖说明，不改变历史 Blob、RAW replay 分类、语义状态或宿主验收状态。",
+      "coverageLimitations": [
+        "新增 MIME 字节签名不匹配负例属于离线测试证据，不替代真实 Windows/Chrome 宿主验收。"
+      ]
     },
     {
       "historicalRef": "origin/feat/m148-total-p0-02-identity-byte-evidence",
@@ -350,7 +354,7 @@
       },
       "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
       "currentTestBlobs": {
-        "tests/m148-photo-evidence-sync.cjs": "6840c0c08f6ae8d109581962f38ce0dd85a694a6",
+        "tests/m148-photo-evidence-sync.cjs": "e2d23861a0f0aaf9a19804bb6d5e86107e63349c",
         "tests/main-v4-m151-identity-compat.cjs": "48c837761600cec04219b9780920e57a4e4a17d5"
       },
       "rawReplayFailureClass": "PHOTO_EVIDENCE_SCHEMA_EVOLUTION",
@@ -371,14 +375,18 @@
           "tests/m148-photo-evidence-sync.cjs",
           "tests/main-v4-m151-identity-compat.cjs"
         ],
-        "equivalenceRationale": "旧Blob按旧photoEvidenceRecord接口回放失败；现行19项照片同步回归及M151身份兼容回归验证替代证据模型。",
-        "limitations": [],
+        "equivalenceRationale": "旧Blob按旧photoEvidenceRecord接口回放失败；现行19项照片同步回归及M151身份兼容回归验证替代证据模型。 当前测试 Blob 更新为 e2d23861a0f0aaf9a19804bb6d5e86107e63349c；新增 PNG 原始字节与 image/jpeg 响应 MIME 不匹配时拒绝并返回 ORIGINAL_MIME_SIGNATURE_MISMATCH，且不得创建原图字节证据。仅更新当前测试锚点和覆盖说明，不改变历史 Blob、RAW replay 分类、语义状态或宿主验收状态。",
+        "limitations": [
+          "新增 MIME 字节签名不匹配负例属于离线测试证据，不替代真实宿主验收。"
+        ],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧Blob按旧photoEvidenceRecord接口回放失败；现行19项照片同步回归及M151身份兼容回归验证替代证据模型。",
-      "coverageLimitations": []
+      "currentCoverageRationale": "旧Blob按旧photoEvidenceRecord接口回放失败；现行19项照片同步回归及M151身份兼容回归验证替代证据模型。 当前测试 Blob 更新为 e2d23861a0f0aaf9a19804bb6d5e86107e63349c；新增 PNG 原始字节与 image/jpeg 响应 MIME 不匹配时拒绝并返回 ORIGINAL_MIME_SIGNATURE_MISMATCH，且不得创建原图字节证据。仅更新当前测试锚点和覆盖说明，不改变历史 Blob、RAW replay 分类、语义状态或宿主验收状态。",
+      "coverageLimitations": [
+        "新增 MIME 字节签名不匹配负例属于离线测试证据，不替代真实 Windows/Chrome 宿主验收。"
+      ]
     },
     {
       "historicalRef": "origin/feat/m150-concentrated-p0",
@@ -557,7 +565,7 @@
       },
       "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
       "currentTestBlobs": {
-        "tests/m148-photo-evidence-sync.cjs": "6840c0c08f6ae8d109581962f38ce0dd85a694a6",
+        "tests/m148-photo-evidence-sync.cjs": "e2d23861a0f0aaf9a19804bb6d5e86107e63349c",
         "tests/main-v4-m151-identity-compat.cjs": "48c837761600cec04219b9780920e57a4e4a17d5"
       },
       "rawReplayFailureClass": "PHOTO_EVIDENCE_SCHEMA_EVOLUTION",
@@ -578,14 +586,18 @@
           "tests/m148-photo-evidence-sync.cjs",
           "tests/main-v4-m151-identity-compat.cjs"
         ],
-        "equivalenceRationale": "旧Blob按旧photoEvidenceRecord接口回放失败；现行19项照片同步回归及M151身份兼容回归验证替代证据模型。",
-        "limitations": [],
+        "equivalenceRationale": "旧Blob按旧photoEvidenceRecord接口回放失败；现行19项照片同步回归及M151身份兼容回归验证替代证据模型。 当前测试 Blob 更新为 e2d23861a0f0aaf9a19804bb6d5e86107e63349c；新增 PNG 原始字节与 image/jpeg 响应 MIME 不匹配时拒绝并返回 ORIGINAL_MIME_SIGNATURE_MISMATCH，且不得创建原图字节证据。仅更新当前测试锚点和覆盖说明，不改变历史 Blob、RAW replay 分类、语义状态或宿主验收状态。",
+        "limitations": [
+          "新增 MIME 字节签名不匹配负例属于离线测试证据，不替代真实宿主验收。"
+        ],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧Blob按旧photoEvidenceRecord接口回放失败；现行19项照片同步回归及M151身份兼容回归验证替代证据模型。",
-      "coverageLimitations": []
+      "currentCoverageRationale": "旧Blob按旧photoEvidenceRecord接口回放失败；现行19项照片同步回归及M151身份兼容回归验证替代证据模型。 当前测试 Blob 更新为 e2d23861a0f0aaf9a19804bb6d5e86107e63349c；新增 PNG 原始字节与 image/jpeg 响应 MIME 不匹配时拒绝并返回 ORIGINAL_MIME_SIGNATURE_MISMATCH，且不得创建原图字节证据。仅更新当前测试锚点和覆盖说明，不改变历史 Blob、RAW replay 分类、语义状态或宿主验收状态。",
+      "coverageLimitations": [
+        "新增 MIME 字节签名不匹配负例属于离线测试证据，不替代真实 Windows/Chrome 宿主验收。"
+      ]
     },
     {
       "historicalRef": "origin/feat/m151-issues-70-75-closeout",
@@ -1064,7 +1076,7 @@
       "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
       "currentTestBlobs": {
         "tests/main-v4-m151-identity-compat.cjs": "48c837761600cec04219b9780920e57a4e4a17d5",
-        "tests/m148-photo-evidence-sync.cjs": "6840c0c08f6ae8d109581962f38ce0dd85a694a6",
+        "tests/m148-photo-evidence-sync.cjs": "e2d23861a0f0aaf9a19804bb6d5e86107e63349c",
         "tests/main-v4-photo-legacy-fence.cjs": "a2eed3927b64caffd73e11383c9a230445b75051"
       },
       "rawReplayFailureClass": "PHOTO_EVIDENCE_DUAL_READ_SCHEMA_EVOLUTION",
@@ -1086,14 +1098,18 @@
           "tests/m148-photo-evidence-sync.cjs",
           "tests/main-v4-photo-legacy-fence.cjs"
         ],
-        "equivalenceRationale": "旧双读API与字段布局已演进；当前identity兼容、照片字节同步和旧证据围栏测试覆盖双读/冲突/回退。",
-        "limitations": [],
+        "equivalenceRationale": "旧双读API与字段布局已演进；当前identity兼容、照片字节同步和旧证据围栏测试覆盖双读/冲突/回退。 当前测试 Blob 更新为 e2d23861a0f0aaf9a19804bb6d5e86107e63349c；新增 PNG 原始字节与 image/jpeg 响应 MIME 不匹配时拒绝并返回 ORIGINAL_MIME_SIGNATURE_MISMATCH，且不得创建原图字节证据。仅更新当前测试锚点和覆盖说明，不改变历史 Blob、RAW replay 分类、语义状态或宿主验收状态。",
+        "limitations": [
+          "新增 MIME 字节签名不匹配负例属于离线测试证据，不替代真实宿主验收。"
+        ],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧双读API与字段布局已演进；当前identity兼容、照片字节同步和旧证据围栏测试覆盖双读/冲突/回退。",
-      "coverageLimitations": []
+      "currentCoverageRationale": "旧双读API与字段布局已演进；当前identity兼容、照片字节同步和旧证据围栏测试覆盖双读/冲突/回退。 当前测试 Blob 更新为 e2d23861a0f0aaf9a19804bb6d5e86107e63349c；新增 PNG 原始字节与 image/jpeg 响应 MIME 不匹配时拒绝并返回 ORIGINAL_MIME_SIGNATURE_MISMATCH，且不得创建原图字节证据。仅更新当前测试锚点和覆盖说明，不改变历史 Blob、RAW replay 分类、语义状态或宿主验收状态。",
+      "coverageLimitations": [
+        "新增 MIME 字节签名不匹配负例属于离线测试证据，不替代真实 Windows/Chrome 宿主验收。"
+      ]
     },
     {
       "historicalRef": "origin/feat/m151-issues-70-75-closeout",
@@ -1113,7 +1129,7 @@
       },
       "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
       "currentTestBlobs": {
-        "tests/m148-photo-evidence-sync.cjs": "6840c0c08f6ae8d109581962f38ce0dd85a694a6",
+        "tests/m148-photo-evidence-sync.cjs": "e2d23861a0f0aaf9a19804bb6d5e86107e63349c",
         "tests/main-v4-m151-identity-compat.cjs": "48c837761600cec04219b9780920e57a4e4a17d5"
       },
       "rawReplayFailureClass": "BOOKMARK_GALLERY_BRIDGE_RELOCATED",
@@ -1133,17 +1149,19 @@
           "tests/m148-photo-evidence-sync.cjs",
           "tests/main-v4-m151-identity-compat.cjs"
         ],
-        "equivalenceRationale": "旧脚本依赖已退役bookmark-gallery-bridge.js；当前照片证据与身份兼容层覆盖封套所有权、损坏/重复和跨图库隔离。",
+        "equivalenceRationale": "旧脚本依赖已退役bookmark-gallery-bridge.js；当前照片证据与身份兼容层覆盖封套所有权、损坏/重复和跨图库隔离。 当前测试 Blob 更新为 e2d23861a0f0aaf9a19804bb6d5e86107e63349c；新增 PNG 原始字节与 image/jpeg 响应 MIME 不匹配时拒绝并返回 ORIGINAL_MIME_SIGNATURE_MISMATCH，且不得创建原图字节证据。仅更新当前测试锚点和覆盖说明，不改变历史 Blob、RAW replay 分类、语义状态或宿主验收状态。",
         "limitations": [
-          "真实旧Chrome配置迁移与宿主验收仍未完成；27项账本中的对应旧Blob保持OPEN_IDENTITY_FIX。"
+          "真实旧Chrome配置迁移与宿主验收仍未完成；27项账本中的对应旧Blob保持OPEN_IDENTITY_FIX。",
+          "新增 MIME 字节签名不匹配负例属于离线测试证据，不替代真实宿主验收。"
         ],
         "reviewLevel": "FUNCTION_INHERITANCE_OFFLINE",
         "hostAcceptance": "NOT_RUN"
       },
       "semanticCoverageStatus": "MAPPED_TO_CURRENT_CI_PASS",
-      "currentCoverageRationale": "旧脚本依赖已退役bookmark-gallery-bridge.js；当前照片证据与身份兼容层覆盖封套所有权、损坏/重复和跨图库隔离。",
+      "currentCoverageRationale": "旧脚本依赖已退役bookmark-gallery-bridge.js；当前照片证据与身份兼容层覆盖封套所有权、损坏/重复和跨图库隔离。 当前测试 Blob 更新为 e2d23861a0f0aaf9a19804bb6d5e86107e63349c；新增 PNG 原始字节与 image/jpeg 响应 MIME 不匹配时拒绝并返回 ORIGINAL_MIME_SIGNATURE_MISMATCH，且不得创建原图字节证据。仅更新当前测试锚点和覆盖说明，不改变历史 Blob、RAW replay 分类、语义状态或宿主验收状态。",
       "coverageLimitations": [
-        "真实旧Chrome配置迁移与宿主验收仍未完成；27项账本中的对应旧Blob保持OPEN_IDENTITY_FIX。"
+        "真实旧Chrome配置迁移与宿主验收仍未完成；27项账本中的对应旧Blob保持OPEN_IDENTITY_FIX。",
+        "新增 MIME 字节签名不匹配负例属于离线测试证据，不替代真实 Windows/Chrome 宿主验收。"
       ]
     }
   ],
