@@ -64,7 +64,7 @@ AUTHORIZED = {
         'after': ('100644', '3c986fde9e01206884a343c03c449d0ad5fbccd3'),
         'tests': [
             {'path': 'tests/r15-s63-site-rule-continuation.cjs', 'blob': ('100644', '3c986fde9e01206884a343c03c449d0ad5fbccd3')},
-            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '88dc6b7c93da969135f82176ebe1453c96f32edf')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'cce8e8e1dcf3b1fc0051f6e0e1981d3247f6fbe1')},
         ],
 
 
@@ -2935,9 +2935,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-yandex-entry-ambiguity-dom.py': {
         'before': None,
-        'after': ('100644', '88dc6b7c93da969135f82176ebe1453c96f32edf'),
+        'after': ('100644', 'cce8e8e1dcf3b1fc0051f6e0e1981d3247f6fbe1'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', '88dc6b7c93da969135f82176ebe1453c96f32edf'),
+        'test_blob': ('100644', 'cce8e8e1dcf3b1fc0051f6e0e1981d3247f6fbe1'),
 
 
 
