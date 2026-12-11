@@ -56,8 +56,8 @@ async function exercise(s,html,A){
  });
 
  // Engine-tile pointer contract: no ambiguous Shift+right gesture remains.
- A.ok(s.includes("Ctrl+右击采集当前页"));A.ok(s.includes("Shift+左击续采"));A.ok(!s.includes("Shift+右击"));
- A.ok(html.includes("Ctrl+右击采集当前页"));A.ok(!html.includes("Shift+右击"));
+ A.ok(s.includes("Ctrl+右击采集当前页"));A.ok(s.includes("Shift+左击续采"));A.ok(s.includes("Shift+右击保留浏览器菜单"));A.ok(!s.includes("Shift+右击采集当前页"));
+ A.ok(html.includes("Ctrl+右击采集当前页"));A.ok(html.includes("Shift+右击保留浏览器菜单"));A.ok(!html.includes("Shift+右击采集当前页"));
  await test('engine tile gestures: click, double-click, retry and collection modifiers',async()=>{
   const gestureSource=cut('function bindEngineTileGestures(', '\nasync function renderSourceConsole()');
   const calls=[],handlers={},pending=new Map();let timerId=0;
@@ -73,8 +73,8 @@ async function exercise(s,html,A){
   handlers.click(event());handlers.dblclick(event({detail:2}));for(const fn of pending.values())fn();pending.clear();A.deepEqual(calls,[['open']]);calls.length=0;
   let e=event({shiftKey:true});handlers.click(e);A.equal(e.prevented,true);A.deepEqual(calls,[['collect',true]]);calls.length=0;
   e=event({ctrlKey:true});handlers.contextmenu(e);A.equal(e.prevented,true);A.deepEqual(calls,[['collect',false]]);calls.length=0;
-  e=event({shiftKey:true});handlers.contextmenu(e);A.equal(e.prevented,true);A.deepEqual(calls,[]);
-  e=event({shiftKey:true,ctrlKey:true});handlers.contextmenu(e);A.equal(e.prevented,true);A.deepEqual(calls,[]);
+  e=event({shiftKey:true});handlers.contextmenu(e);A.equal(e.prevented,false);A.deepEqual(calls,[]);
+  e=event({shiftKey:true,ctrlKey:true});handlers.contextmenu(e);A.equal(e.prevented,false);A.deepEqual(calls,[]);
   e=event();handlers.contextmenu(e);A.equal(e.prevented,true);A.deepEqual(calls,[['retry']]);calls.length=0;
   e=event({shiftKey:true,ctrlKey:true});handlers.click(e);A.equal(e.prevented,true);A.deepEqual(calls,[]);
   handlers.click(event());env.state.taskCreatedAt=2;for(const fn of pending.values())fn();pending.clear();A.deepEqual(calls,[]);
