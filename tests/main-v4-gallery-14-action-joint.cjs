@@ -65,7 +65,7 @@ async function exercise(s,html,A){
    collectExistingEngineFromGallery:(_engine,more)=>calls.push(['collect',more]),
    filterEngine:()=>calls.push(['filter']),openEnginePage:()=>calls.push(['open']),retryEngine:()=>calls.push(['retry']),
    setTimeout:fn=>{const id=++timerId;pending.set(id,fn);return id;},clearTimeout:id=>pending.delete(id)};
-  const bind=compile('let engineClickTimer=null;\n'+gestureSource,'bindEngineTileGestures',env);
+  const bind=new Function(...Object.keys(env),'let engineClickTimer=null;\n'+gestureSource+'\nreturn bindEngineTileGestures;')(...Object.values(env));
   const button={isConnected:true,addEventListener:(name,fn)=>{handlers[name]=fn;}};
   bind(button,{id:'yandex-kz',category:'reverse',name:'Yandex KZ'});
   const event=(mods={})=>({detail:mods.detail??1,shiftKey:!!mods.shiftKey,ctrlKey:!!mods.ctrlKey,prevented:false,preventDefault(){this.prevented=true;}});
