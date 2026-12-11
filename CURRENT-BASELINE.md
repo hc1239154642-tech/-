@@ -1,8 +1,8 @@
 ## 2026-12-11｜当前基线补记：引擎交互与 Yandex KZ 文件入口
 
-- PR #102 原基线 HEAD：002796a9095f27260d58be462b9a0aa888908274；本次隔离源码/测试检查点：a01e5bd7adbf9e6eea852abc9130a2847cbb997a。
+- PR #102 原基线 HEAD：002796a9095f27260d58be462b9a0aa888908274；本次隔离源码/测试检查点：ec695b594a05eb13d283bbdc4d48968a4583d892。
 - 生产源码 Blob：gallery.js 464f4af312a568a28bd05946ee5f4e1c1b9c0c97；gallery.html 28ba9447a4ff3e1596801998f098111a3c5c77b8；adapters/visual-entry.js 1d4b3603a5aa216910de2d05fba4b7f3e2c2e29b。
-- 长期回归 Blob：tests/main-v4-gallery-14-action-joint.cjs 1076fdcc55e7fc68530f7c07136135af1e6c6a53；tests/main-v4-yandex-entry-ambiguity-dom.py 9249c2b6da643d6bdb9582b161b100200dc3400e；tools/main_integration_guard.py 063e519ffd19756beb8b8d8bd9546b02303732d0。
+- 长期回归 Blob：tests/main-v4-gallery-14-action-joint.cjs ab35774802cb14b6d2b6b2cf44f415294da90dc8；tests/main-v4-yandex-entry-ambiguity-dom.py 9249c2b6da643d6bdb9582b161b100200dc3400e；tools/main_integration_guard.py 5e0067bb25564cb769b2e78f425b0c9f31d241bc。
 - 额外手势回归 Blob：tests/main-v4-engine-gestures.cjs 1658a4b8c15b09a883c040d5d9953e637dd62c77。
 - 交互语义：单击筛选、双击打开、右击重新搜索、Ctrl+右击采集当前页、Shift+左击续采；Shift+右击禁用，Shift+Ctrl 不触发动作。
 - Yandex KZ：以 input#image-search.image-search__picker 作为精确文件输入，并回读关联 label[for="image-search"]；相机 label 仅用于入口身份元数据，不是自动化点击目标；只有相机而无精确 input 时 fail-closed。人工相机点击保留 Windows 原生文件选择器，自动交接不点击相机。FILE_SET 不等于网站接受或结果确认。
