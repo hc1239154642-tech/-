@@ -798,7 +798,7 @@ AUTHORIZED = {
         'before': ('100644', '18a53209e642dc51c5969b5c7725f5920c826e69'),
         'after': ('100644', '28ba9447a4ff3e1596801998f098111a3c5c77b8'),
         'tests': [
-            {'path': 'tests/main-v4-engine-gestures.cjs', 'blob': ('100644', 'a57daf648e34a8675c221b8d7c05ac49f7c44974')},
+            {'path': 'tests/main-v4-engine-gestures.cjs', 'blob': ('100644', '1658a4b8c15b09a883c040d5d9953e637dd62c77')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
             {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '1076fdcc55e7fc68530f7c07136135af1e6c6a53')},
         ],
