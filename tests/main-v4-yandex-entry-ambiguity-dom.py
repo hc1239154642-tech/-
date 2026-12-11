@@ -1,4 +1,5 @@
 """Real Chromium offline DOM: preserve exact and unique historical Yandex entries."""
+# Offline Chromium only: Playwright FileChooser is not a Windows OS native-dialog acceptance test.
 from pathlib import Path
 import os
 from playwright.sync_api import sync_playwright
