@@ -59,7 +59,7 @@ console.log('TOTAL 29 PASS; same-tab/site/document/session and candidate-segment
  const brokenStorage=await S.loadRegistrations({get:async()=>{throw Error('storage denied');}},'https://images.example');
  A.deepEqual({...brokenStorage.state},{keywordRegistered:false,imageRegistered:false,imageWorkflowBound:false});
  A.match(brokenStorage.error,/storage denied/);
- const brokenHistory=await S.loadRegistrations(goodStorage2,'https://images.example',null,async()=>{throw Error('journal unavailable');});
+ const brokenHistory=await S.loadRegistrations(goodStorage,'https://images.example',null,async()=>{throw Error('journal unavailable');});
  A.deepEqual({...brokenHistory.state},{keywordRegistered:false,imageRegistered:true,imageWorkflowBound:false});
  const deleted=await S.loadRegistrations({get:async()=>({customEngines:[]})},'https://images.example');
  A.deepEqual({...deleted.state},{keywordRegistered:false,imageRegistered:false,imageWorkflowBound:false});
