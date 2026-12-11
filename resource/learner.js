@@ -98,8 +98,10 @@ async function refreshEngineRegistrationState(){
   const rows=(await chrome.storage.local.get('customEngines')).customEngines;
   const state=JingSouLearnerState.readRegistrations(rows,bound.origin,learnedKeywordTemplate?.origin===bound.origin?learnedKeywordTemplate.template:null);
   if(state.imageWorkflowBound){
-   const history=await ResourceAdaptive.workflowHistory(chrome.storage.local,bound.origin);
-   state.imageWorkflowBound=rows.some(row=>row?.category==='reverse'&&row?.mode==='assist'&&JingSouLearnerState.originOf(row.home)===bound.origin&&JingSouLearnerState.imageWorkflowSourceMatches(history,row));
+   try{
+    const history=await ResourceAdaptive.workflowHistory(chrome.storage.local,bound.origin);
+    state.imageWorkflowBound=rows.some(row=>row?.category==='reverse'&&row?.mode==='assist'&&JingSouLearnerState.originOf(row.home)===bound.origin&&JingSouLearnerState.imageWorkflowSourceMatches(history,row));
+   }catch{state.imageWorkflowBound=false;}
   }
   if(target!==bound||ticket!==registrationRefreshGeneration)return null;
   guideEngineRegistered={keyword:state.keywordRegistered,image:state.imageRegistered,imageWorkflowBound:state.imageWorkflowBound};
