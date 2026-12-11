@@ -11,7 +11,7 @@ if(typeof chrome!=='undefined'&&chrome.runtime&&chrome.tabs&&typeof chrome.tabs.
  const button=document.createElement('button');
  button.type='button';
  button.className='registry-manager-link';
- button.textContent=compact?'管理':'管理 144 条引擎记录';
+ button.textContent=compact?'管理':`管理 ${s.total} 条引擎记录`;
  button.addEventListener('click',()=>{try{chrome.tabs.create({url:chrome.runtime.getURL('options.html#builtinEngineManager')});}catch(error){target.dataset.openError='true';}});
  target.append(' ',button);
 }
