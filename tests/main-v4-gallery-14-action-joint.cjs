@@ -54,6 +54,33 @@ async function exercise(s,html,A){
    A.equal(f.state.selected.size,retain?1:0);A.equal(f.api.inspect().selectionAnchorId,retain?'b':null);
    for(const id of scoped){f.calls.length=0;await f.click(id);A.equal(f.calls.filter(x=>x[0]===id).length,retain?1:0);}
  });
+
+ // Engine-tile pointer contract: no ambiguous Shift+right gesture remains.
+ A.ok(s.includes("Ctrl+右击采集当前页"));A.ok(s.includes("Shift+左击续采"));A.ok(!s.includes("Shift+右击"));
+ A.ok(html.includes("Ctrl+右击采集当前页"));A.ok(!html.includes("Shift+右击"));
+ await test('engine tile gestures: click, double-click, retry and collection modifiers',async()=>{
+  const gestureSource=cut('function bindEngineTileGestures(', '\\nasync function renderSourceConsole()');
+  const calls=[],handlers={},pending=new Map();let timerId=0;
+  const env={state:{taskId:'T',taskCreatedAt:1},isCustomReverseEngine:()=>false,
+   collectExistingEngineFromGallery:(_engine,more)=>calls.push(['collect',more]),
+   filterEngine:()=>calls.push(['filter']),openEnginePage:()=>calls.push(['open']),retryEngine:()=>calls.push(['retry']),
+   setTimeout:fn=>{const id=++timerId;pending.set(id,fn);return id;},clearTimeout:id=>pending.delete(id)};
+  const bind=compile('let engineClickTimer=null;\\n'+gestureSource,'bindEngineTileGestures',env);
+  const button={isConnected:true,addEventListener:(name,fn)=>{handlers[name]=fn;}};
+  bind(button,{id:'yandex-kz',category:'reverse',name:'Yandex KZ'});
+  const event=(mods={})=>({detail:mods.detail??1,shiftKey:!!mods.shiftKey,ctrlKey:!!mods.ctrlKey,prevented:false,preventDefault(){this.prevented=true;}});
+  handlers.click(event());for(const fn of pending.values())fn();pending.clear();A.deepEqual(calls,[['filter']]);calls.length=0;
+  handlers.click(event());handlers.dblclick(event({detail:2}));for(const fn of pending.values())fn();pending.clear();A.deepEqual(calls,[['open']]);calls.length=0;
+  let e=event({shiftKey:true});handlers.click(e);A.equal(e.prevented,true);A.deepEqual(calls,[['collect',true]]);calls.length=0;
+  e=event({ctrlKey:true});handlers.contextmenu(e);A.equal(e.prevented,true);A.deepEqual(calls,[['collect',false]]);calls.length=0;
+  e=event({shiftKey:true});handlers.contextmenu(e);A.equal(e.prevented,true);A.deepEqual(calls,[]);
+  e=event({shiftKey:true,ctrlKey:true});handlers.contextmenu(e);A.equal(e.prevented,true);A.deepEqual(calls,[]);
+  e=event();handlers.contextmenu(e);A.equal(e.prevented,true);A.deepEqual(calls,[['retry']]);calls.length=0;
+  e=event({shiftKey:true,ctrlKey:true});handlers.click(e);A.equal(e.prevented,true);A.deepEqual(calls,[]);
+  handlers.click(event());env.state.taskCreatedAt=2;for(const fn of pending.values())fn();pending.clear();A.deepEqual(calls,[]);
+  const designHandlers={},designButton={isConnected:true,addEventListener:(name,fn)=>{designHandlers[name]=fn;}};
+  bind(designButton,{id:'design-site',category:'design',name:'Design'});e=event({ctrlKey:true});designHandlers.contextmenu(e);A.deepEqual(calls,[]);
+ });
  return rows;
 }
 exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('gallery.html','utf8'),A).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
