@@ -662,15 +662,36 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', 'cf4a32d256670713f708248ab3bd25b10351a7b2'),
-        'test': 'tests/main-v4-learner-navigation.cjs',
-        'test_blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874'),
+        'after': ('100644', '02598f20a841f5ca56b53d7d90d2a7b2dffa04d9'),
+        'tests': [
+            {'path': 'tests/main-v4-learner-navigation.cjs', 'blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874')},
+            {'path': 'tests/manual-learning-handoff-ui.cjs', 'blob': ('100644', '47cd0c141e13d4ed7e111a527478592dcde126e8')},
+            {'path': 'tests/learner-state-persistence.cjs', 'blob': ('100644', '6ba65b7e2804fcfaf16e02d9fa5a0ab1460b18fe')},
+        ],
     },
     'resource/learner-guide.js': {
         'before': None,
         'after': ('100644', 'e22ba1adaf5bfdd4fa6a79ec176c0aecbae65cba'),
         'test': 'tests/manual-learning-handoff-ui.cjs',
-        'test_blob': ('100644', '229b15ec011dcdb197fe9796a09fb5367c8c1005'),
+        'test_blob': ('100644', '47cd0c141e13d4ed7e111a527478592dcde126e8'),
+    },
+    'resource/learner-state.js': {
+        'before': None,
+        'after': ('100644', '18715246b3bcf0aa5da42a44644e966d6ddc0c9d'),
+        'test': 'tests/learner-state-persistence.cjs',
+        'test_blob': ('100644', '6ba65b7e2804fcfaf16e02d9fa5a0ab1460b18fe'),
+    },
+    'tests/manual-learning-handoff-ui.cjs': {
+        'before': ('100644', 'fcaa50486e000df953646cda71c74c67d0728209'),
+        'after': ('100644', '47cd0c141e13d4ed7e111a527478592dcde126e8'),
+        'test': 'tests/manual-learning-handoff-ui.cjs',
+        'test_blob': ('100644', '47cd0c141e13d4ed7e111a527478592dcde126e8'),
+    },
+    'tests/learner-state-persistence.cjs': {
+        'before': None,
+        'after': ('100644', '6ba65b7e2804fcfaf16e02d9fa5a0ab1460b18fe'),
+        'test': 'tests/learner-state-persistence.cjs',
+        'test_blob': ('100644', '6ba65b7e2804fcfaf16e02d9fa5a0ab1460b18fe'),
     },
     'resource/learner-attachments.js': {
         'before': None,
@@ -686,9 +707,11 @@ AUTHORIZED = {
     },
     'resource/learner.html': {
         'before': ('100644', 'cdcc426ca283670086b8a390981323d8ed2d66d3'),
-        'after': ('100644', '588bb1a4eb34c7083a21f7a37d752f1457384343'),
-        'test': 'tests/main-v4-learner-navigation.cjs',
-        'test_blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874'),
+        'after': ('100644', 'ca992fb2595373ec0434574a9d97c28b7186c2d6'),
+        'tests': [
+            {'path': 'tests/main-v4-learner-navigation.cjs', 'blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874')},
+            {'path': 'tests/manual-learning-handoff-ui.cjs', 'blob': ('100644', '47cd0c141e13d4ed7e111a527478592dcde126e8')},
+        ],
     },
     'tests/g-action-chain-dom.py': {
         'before': ('100644', '11e146d046d08e22330c79752c815e78342446b5'),
@@ -1300,6 +1323,8 @@ PINNED_FILES = (
     ('tests/m146-yandex-tr-and-visual-picker-contract.cjs', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1'),
     ('tests/main-v4-export-filename-contract.cjs', '06dd9e945b24d3ac59293955f520e82140919020'),
     ('tests/main-v4-search-never-auto-download.cjs', 'e275b51a22f6ef8f390212acc6eea06319d30334'),
+    ('tests/manual-learning-handoff-ui.cjs', '47cd0c141e13d4ed7e111a527478592dcde126e8'),
+    ('tests/learner-state-persistence.cjs', '6ba65b7e2804fcfaf16e02d9fa5a0ab1460b18fe'),
 )
 
 def verify_pinned_files(candidate, pins):
