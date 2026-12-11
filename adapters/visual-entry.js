@@ -20,7 +20,9 @@
   /пошук па (?:выяве|фота)|загрузіць выяву/i,
   /căutare după imagine|caută după imagine|încarcă imaginea/i
  ];
- const NEGATIVE=/\b(?:avatar|profile|account|portrait|user.?photo|face(?:[-_\s]?(?:upload|photo|image|recognition))?|selfie|video|audio|voice|microphone|create.?pin|pin.?create|new.?pin|создать пин|pinterest.?ads)\b/i;
+ const NEGATIVE=/(?:^|[^a-z])(?:avatar|profile|account|portrait|user[\s_-]*photo|face(?:[\s_-]*(?:upload|photo|image|recognition))?|selfie|video|audio|voice|microphone|create[\s_-]*pin|pin[\s_-]*create|new[\s_-]*pin|pinterest[\s_-]*ads|создать\s+пин)(?:$|[^a-z])/i;
+ const NEGATIVE_TEXT=/头像|个人资料|個人資料|登录|登入|验证码|驗證碼|发布作品|發佈作品|login|captcha|attachment|附件/i;
+ const isNegativeEvidence=value=>NEGATIVE.test(String(value||""))||NEGATIVE_TEXT.test(String(value||""));
  const clickedControls=new WeakSet();
  const normalize=s=>String(s||"").toLowerCase().normalize("NFKC").replace(/[’‘ʼʻʹ]/g,"'").replace(/\s+/g," ").trim().slice(0,220);
  const present=node=>{
@@ -53,7 +55,7 @@
   if(!n||n.localName!=="input"||n.type!=="file"||!n.isConnected||n.matches(":disabled,[capture],[aria-disabled=true]")||(!allowFile&&n.files?.length))return false;
   for(let x=n;x;x=x.getRootNode?.()?.host){if(x.closest("[inert],[aria-disabled=true]"))return false;}
   const parts=inputEvidence(n),accept=String(n.accept||"").toLowerCase();
-  if(NEGATIVE.test(parts)||/头像|个人资料|個人資料|登录|登入|验证码|驗證碼|发布作品|發佈作品|login|captcha|attachment|附件/i.test(parts)||/video|audio|pdf/i.test(accept))return false;
+  if(isNegativeEvidence(parts)||/video|audio|pdf/i.test(accept))return false;
   if(accept&&!/image\/|\.(?:jpe?g|png|webp|gif|bmp|avif|tiff?|svg|heic|heif)/i.test(accept))return false;
   if(file&&accept){
     const mime=String(file.type||"").toLowerCase(),name=String(file.name||"").toLowerCase();
@@ -67,7 +69,7 @@
   return !!n&&n.isConnected&&present(n)&&n.matches('input[placeholder]:not([type=file]),textarea[placeholder]')&&
    !n.matches(':disabled,[readonly],[aria-disabled=true]')&&!n.closest('[hidden],[inert],[aria-hidden=true],[aria-disabled=true]')&&
    /拖拽图片|拖曳圖片|粘贴图片网址/.test(n.getAttribute('placeholder')||'')&&
-   !NEGATIVE.test(inputEvidence(n))&&!/头像|个人资料|個人資料|登录|登入|验证码|驗證碼|发布作品|發佈作品|login|captcha|attachment|附件/i.test(inputEvidence(n));
+   !isNegativeEvidence(inputEvidence(n));
  }
  // R06/R08/R13: generic upload rules may identify a control, not override
  // ambiguity or the shared negative evidence policy. Inspect open shadow roots
@@ -92,21 +94,52 @@
  // Traverse open Web Component shadow roots without inspecting arbitrary iframes,
  // performing unbounded tree walks, or assuming every upload input is Lens.
  const queryDeepSnapshot=(root,selector,frames=false)=>{
-  const queue=[root],seen=new Set(),found=[],reasons=[];
+  const queue=[],queued=new Set(),seen=new Set(),found=[],reasons=[];
+  const MAX_SCOPES=16,MAX_NODES=2500,MAX_FRAMES=2500;
+  let scannedNodes=0,scannedFrames=0,stop=false;
   const mark=reason=>{if(!reasons.includes(reason))reasons.push(reason);};
-  if(!root)mark("root-unavailable");
-  while(queue.length&&seen.size<16){
-   const scope=queue.shift();if(!scope||seen.has(scope))continue;seen.add(scope);
+  const enqueue=scope=>{
+   if(!scope||seen.has(scope)||queued.has(scope))return;
+   if(seen.size+queue.length>=MAX_SCOPES){mark("scope-limit");return;}
+   queue.push(scope);queued.add(scope);
+  };
+  if(!root)mark("root-unavailable");else enqueue(root);
+  while(queue.length&&!stop){
+   const scope=queue.shift();queued.delete(scope);
+   if(!scope||seen.has(scope))continue;
+   if(seen.size>=MAX_SCOPES){mark("scope-limit");break;}
+   seen.add(scope);
    const limit=scope===root?220:90;let matched=0;
-   try{for(const node of scope.querySelectorAll?.(selector)||[]){if(matched>=limit){mark(scope===root?"root-selector-limit":"shadow-selector-limit");break;}matched++;found.push(node);}}
-   catch{mark("selector-query-failed");}
-   if(frames){let frameCount=0;try{for(const frame of scope.querySelectorAll?.("iframe")||[]){if(frameCount++>=2500){mark("frame-scan-limit");break;}try{const doc=frame.contentDocument;if(doc&&doc.location?.origin&&doc.location.origin===root.location?.origin&&!seen.has(doc))queue.push(doc);}catch{}}}catch{mark("frame-query-failed");}}
-   let scanned=0;try{for(const node of scope.querySelectorAll?.("*")||[]){if(scanned>=2500){mark("scope-scan-limit");break;}scanned++;if(node.shadowRoot&&!seen.has(node.shadowRoot))queue.push(node.shadowRoot);}}catch{mark("scope-scan-failed");}
+   try{
+    for(const node of scope.querySelectorAll?.(selector)||[]){
+     if(matched>=limit){mark(scope===root?"root-selector-limit":"shadow-selector-limit");break;}
+     matched++;found.push(node);
+    }
+   }catch{mark("selector-query-failed");}
+   if(frames){
+    try{
+     for(const frame of scope.querySelectorAll?.("iframe")||[]){
+      if(++scannedFrames>MAX_FRAMES){mark("frame-scan-limit");stop=true;break;}
+      try{
+       const doc=frame.contentDocument;
+       if(doc&&doc.location?.origin&&doc.location.origin===root.location?.origin)enqueue(doc);
+      }catch{mark("frame-query-failed");}
+     }
+    }catch{mark("frame-query-failed");}
+   }
+   if(stop)break;
+   try{
+    for(const node of scope.querySelectorAll?.("*")||[]){
+     if(++scannedNodes>MAX_NODES){mark("scope-scan-limit");stop=true;break;}
+     if(node.shadowRoot)enqueue(node.shadowRoot);
+    }
+   }catch{mark("scope-scan-failed");}
   }
   if(queue.length)mark("scope-limit");
-  return {items:found,complete:reasons.length===0,truncationReasons:reasons,scopeCount:seen.size};
+  return {items:[...new Set(found)],complete:reasons.length===0,truncationReasons:reasons,
+   scopeCount:seen.size,scannedNodes,scannedFrames};
  };
- const incompleteProbe=(snapshot,metrics={})=>({status:"incomplete",metrics:{...metrics,probeComplete:false,truncationReasons:snapshot.truncationReasons||[],scopeCount:snapshot.scopeCount||0,observed:snapshot.items?.length||0}});
+ const incompleteProbe=(snapshot,metrics={})=>({status:"incomplete",metrics:{...metrics,probeComplete:false,truncationReasons:snapshot.truncationReasons||[],scopeCount:snapshot.scopeCount||0,scannedNodes:snapshot.scannedNodes||0,scannedFrames:snapshot.scannedFrames||0,observed:snapshot.items?.length||0}});
  const descendants=root=>queryDeepSnapshot(root,"button,[role='button'],a[role='button'],label[for],span[role='button'],[class*='CbirButton' i],[class*='SearchByImage' i]");
  const rankedInputSurface=(root,engine)=>{
   const fileProbe=queryDeepSnapshot(root,"input[type='file']");
@@ -148,9 +181,9 @@
   if(input.files?.length)return {status:"busy"};
   return {status:"input-ready",input};
  };
- const inputCandidates=(root,engine)=>rankedInputSurface(root,engine).input||null;
+ const inputCandidates=(root,engine)=>{const result=rankedInputSurface(root,engine);return result.status==="input-ready"?result.input:result.status==="incomplete"?result:null;};
  function chooseControl(root,engine){
-  if(engine==="pinterest")return pinterestSurface(root).button||null;
+  if(engine==="pinterest"){const result=pinterestSurface(root);return result.status==="button-ready"?result.button:result.status==="not-found"?null:result;}
   const labels=YANDEX_LABELS;
   let ranked=[];
   const nodeProbe=descendants(root);
@@ -158,7 +191,7 @@
   for(const node of nodeProbe.items){
    if(!present(node))continue;
    const str=evidence(node),normalized=normalize(str);
-   if(NEGATIVE.test(str))continue;
+   if(isNegativeEvidence(str))continue;
    let score=0;
 
      if(node.matches?.("[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i]"))score+=16;
@@ -193,14 +226,13 @@
  };
  function scanSpecific(type,root){
   const spec=SPECIFIC[type],frames=type==="google"||type==="bing"||type==="baidu";
-  const denied=/avatar|profile|account|portrait|selfie|user.?photo|(?:^|[^a-z])face(?:[^a-z]|$)|video|audio|voice|microphone|create.?pin|pin.?create|new.?pin/i;
   const fileProbe=queryDeepSnapshot(root,"input[type='file']",frames);
   if(!fileProbe.complete)return incompleteProbe(fileProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0});
   const rawFiles=[...new Set(fileProbe.items)];
   const files=rawFiles.filter(n=>{
     const parts=[evidence(n),n.parentElement?.id,n.parentElement?.className,n.parentElement?.getAttribute?.("aria-label")].join(" ");
     const accept=normalize(n.getAttribute?.("accept")||"");
-    return !n.disabled&&!n.hasAttribute?.("capture")&&!denied.test(parts)&&!/video|audio|pdf/.test(accept);
+    return !n.disabled&&!n.hasAttribute?.("capture")&&!isNegativeEvidence(parts)&&!/video|audio|pdf/.test(accept);
   });
   const ranked=files.map(n=>{
    const details=[evidence(n),n.parentElement?.className,n.parentElement?.id].join(" ");
@@ -214,7 +246,7 @@
     /image\/|\.(?:jpe?g|png|webp|gif|bmp)/i.test(files[0].getAttribute?.("accept")||"");
   const metrics={fileInputs:rawFiles.length,eligibleInputs:files.length,rankedInputs:ranked.filter(x=>x.score>=13).length};
   if(ranked[0]&&(ranked[0].score>=13||sole)&&(!ranked[1]||ranked[0].score>ranked[1].score))
-   return {status:"input-ready",input:ranked[0].n,metrics};
+   return ranked[0].n.files?.length?{status:"busy",metrics}:{status:"input-ready",input:ranked[0].n,metrics};
   if(ranked.length>1&&ranked[0].score>=13&&ranked[0].score===ranked[1].score)return {status:"ambiguous",metrics};
   const controlProbe=queryDeepSnapshot(root,spec.button,frames);
   if(!controlProbe.complete)return incompleteProbe(controlProbe,{fileInputs:rawFiles.length,eligibleInputs:files.length,rankedInputs:ranked.filter(x=>x.score>=13).length});
@@ -248,7 +280,7 @@
    };
    const exact=raw.filter(matches);
    const eligible=exact.filter(n=>!n.disabled&&!n.hasAttribute?.("capture")&&
-      !NEGATIVE.test([evidence(n),n.parentElement?.id,n.parentElement?.className,n.parentElement?.getAttribute?.("aria-label")].join(" "))&&
+      !isNegativeEvidence([evidence(n),n.parentElement?.id,n.parentElement?.className,n.parentElement?.getAttribute?.("aria-label")].join(" "))&&
       !/video|audio|pdf/i.test(attr(n,"accept")));
    const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0};
    if(exact.length>1){
@@ -257,15 +289,15 @@
      if(type==="pinterest"){
        const active=eligible.filter(n=>n.isConnected!==false&&
          !n.closest?.("[hidden],[inert],[aria-hidden='true']")&&present(n));
-       if(active.length===1)return {status:"input-ready",input:active[0],metrics};
+       if(active.length===1)return active[0].files?.length?{status:"busy",metrics}:{status:"input-ready",input:active[0],metrics};
      }
      return {status:"ambiguous",metrics};
    }
-   if(eligible.length===1)return {status:"input-ready",input:eligible[0],metrics};
-   if(exact.length)return {status:type==="lenso"?"unsafe":"not-found",metrics};
+   if(eligible.length===1)return eligible[0].files?.length?{status:"busy",metrics}:{status:"input-ready",input:eligible[0],metrics};
+   if(exact.length)return {status:"unsafe",metrics};
    // Preserve the old ordinary 3D66 result panel fallback; never select AI.
    if(type==="3d66"){
-     const scoped=raw.filter(n=>n.closest?.(".related-search-upload")&&attr(n,"id")!=="aiNavUploaderInput"&&!cls(n,"ai-upload-input")&&!n.disabled&&!n.hasAttribute?.("capture")&&!NEGATIVE.test(evidence(n)));
+     const scoped=raw.filter(n=>n.closest?.(".related-search-upload")&&attr(n,"id")!=="aiNavUploaderInput"&&!cls(n,"ai-upload-input")&&!n.disabled&&!n.hasAttribute?.("capture")&&!isNegativeEvidence(evidence(n)));
      if(scoped.length===1)return {status:"input-ready",input:scoped[0],metrics:{...metrics,eligibleInputs:1,rankedInputs:1}};
      return {status:scoped.length>1?"ambiguous":"not-found",metrics};
    }
@@ -284,8 +316,7 @@
   const busy=/正在上传图片|正在上傳圖片|uploading (?:an? |your )?(?:image|photo)|画像をアップロード中|bild wird hochgeladen|téléchargement de l.image/i.test(text);
   if(busy)return {status:"busy"};
   const exact=exactHostInput("pinterest",root);
-  if(exact?.status==="ambiguous")return exact;
-  if(exact?.status==="incomplete")return exact;
+  if(exact&&exact.status!=="not-found")return exact;
   if(exact?.status==="input-ready"){
     const n=exact.input;
     if(n.isConnected!==false&&!n.closest?.("[hidden],[inert],[aria-hidden='true']")&&present(n)){
@@ -303,7 +334,7 @@
    if(!buttonProbe.complete)return incompleteProbe(buttonProbe,metrics);
    const allNodes=[...new Set(buttonProbe.items)];
   const exactRed=allNodes.filter(n=>[n.getAttribute?.("aria-label"),n.getAttribute?.("title"),n.textContent].some(t=>recovery.test(normalize(t))));
-  const usable=n=>present(n)&&n.isConnected!==false&&!n.closest?.("[hidden],[inert],[aria-hidden='true'],[data-test-id*='create' i]")&&!NEGATIVE.test(evidence(n))&&!n.querySelector?.("input:not([type='file']),textarea,[contenteditable='true']");
+  const usable=n=>present(n)&&n.isConnected!==false&&!n.closest?.("[hidden],[inert],[aria-hidden='true'],[data-test-id*='create' i]")&&!isNegativeEvidence(evidence(n))&&!n.querySelector?.("input:not([type='file']),textarea,[contenteditable='true']");
   const red=exactRed.filter(usable);
   metrics.recoveryCandidates=exactRed.length;metrics.recoveryRejected=exactRed.length-red.length;
   const nodes=allNodes.filter(usable);
@@ -358,7 +389,7 @@
    const cameraProbe=queryDeepSnapshot(root,"button,[role='button'],a[role='button']");
     if(!cameraProbe.complete)return incompleteProbe(cameraProbe,metrics);
     const cameraButtons=[...new Set(cameraProbe.items)].filter(n=>{
-     if(!present(n)||n.closest?.("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")||NEGATIVE.test(inputEvidence(n)))return false;
+     if(!present(n)||n.closest?.("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")||isNegativeEvidence(inputEvidence(n)))return false;
      const own=[n.getAttribute?.("aria-label"),n.getAttribute?.("title"),n.getAttribute?.("data-testid"),n.getAttribute?.("data-test-id"),n.id,n.className,n.textContent].filter(Boolean).join(" ");
      return /поиск по картинке|поиск по изображению|search by image|image search|visual search/i.test(own)||!!n.querySelector?.("svg.search3__svg_camera");
    });
@@ -379,7 +410,7 @@
   }
   const nodes=[...root.querySelectorAll(SITE_ENTRY[engineId])];
   if(nodes.length>64)return {status:"ambiguous"};
-  const buttons=[...new Set(nodes.map(n=>znzmo?n.closest("svg")?.closest("[class*=iconCamera],button,[role=button],[role=img]"):n).filter(n=>present(n)&&n.isConnected&&!n.closest("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")&&!NEGATIVE.test(inputEvidence(n))&&!/头像|个人资料|登录|验证码|发布作品/i.test(inputEvidence(n))))];
+  const buttons=[...new Set(nodes.map(n=>znzmo?n.closest("svg")?.closest("[class*=iconCamera],button,[role=button],[role=img]"):n).filter(n=>present(n)&&n.isConnected&&!n.closest("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")&&!isNegativeEvidence(inputEvidence(n))))];
   if(buttons.length!==1)return {status:buttons.length?"ambiguous":"not-found"};
   return {status:"button-ready",button:buttons[0]};
  }
@@ -407,7 +438,7 @@
    if(!button)continue;
    // If the text and SVG identify the same action, count it once.
    button=button.closest(".search_image_search")||button;
-   if(!present(button)||button.closest("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")||NEGATIVE.test(evidence(button))||/发布|头像|个人资料|\bai[-_ ]?upload/i.test(evidence(button)))continue;
+   if(!present(button)||button.closest("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")||isNegativeEvidence(evidence(button))||/发布|头像|个人资料|\bai[-_ ]?upload/i.test(evidence(button)))continue;
    buttons.add(button);
   }
   const metrics={...hit.metrics,entryControls:buttons.size};

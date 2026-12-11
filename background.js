@@ -2659,8 +2659,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       // publish NOW rather than risking losing these cards in a later sweep.
       if(uploadSession&&yandexFirstImages.length)await uploadSession.assertPublish();
       if(yandexFirstImages.length){
-        for(const image of yandexFirstImages)
-          if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
+        added+=publishImages(yandexFirstImages);
         parsed+=yandexFirstImages.length;
         if(added>0){
           firstResultMs=Date.now()-startedAt;
@@ -2691,9 +2690,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           if(uploadSession)await uploadSession.assertPublish();
           parsed+=info.parsed;
           const beforeAdded=added;
-          for(const image of info.newImages){
-            if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
-          }
+          added+=publishImages(info.newImages);
           if(info.updatedImages?.length)applyContinuationProvenance(collected,info.updatedImages,engine.id);
           const elapsedMs=Date.now()-startedAt;
           // A parsed empty page, or an already-known image, is NOT the first result.
@@ -4376,6 +4373,9 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       const checked=uploadReplay?{session:null,readiness:await waitForRecognizedResultRoute(tab.id,engine,JingSouResultReadiness.waitMs(engine.id),null,JingSouProviderReadiness.makeBudget({softMs:JingSouResultReadiness.waitMs(engine.id),isCurrent:engineCurrent}))}:await readinessWithYandexTrRetry(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent:engineCurrent});
       uploadSession=checked.session;const readiness=checked.readiness;await assertEngineCurrent();
       let added=0,parsed=0;
+      // Each engine worker owns its publication identity map; sibling engines never share it.
+      const publishedImageKeys=new Map();
+      const publishImages=images=>appendEngineImageBatch(collected,images,engine.id,publishedImageKeys);
       if(!replaying&&readiness.first?.images?.length){
         if(uploadSession)await uploadSession.assertPublish();
         await assertEngineCurrent();
@@ -5774,6 +5774,7 @@ function appendEngineImageBatch(map, images, engineId, seen) {
   let added = 0;
   for (const image of Array.isArray(images) ? images : []) {
     if (!image?.url && !image?.originalUrl) continue;
+    if (image.engineId && image.engineId !== engineId) continue;
     const identity = JingSouSearchContinuation.identity(image);
     if (!identity) continue;
     if (seen.has(identity)) {

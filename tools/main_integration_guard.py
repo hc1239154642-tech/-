@@ -2246,9 +2246,11 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', '732de451286ad7dca1150bb37422d63ba02d4756'),
-        'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', 'a0d10a59a7376b27fc01656bab35d4bf85cfdca9'),
+        'after': ('100644', 'ba41ac714ffaa0ae10d5c52c6b28c30f7699f9cf'),
+        'tests': [
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'a0d10a59a7376b27fc01656bab35d4bf85cfdca9')},
+            {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', 'f90fa5f1c64f016034c3dc59ae8da16698be1b2a')},
+        ],
 
 
 
@@ -2343,7 +2345,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '10937d2a9c3f46c3e009071b1fd8a58db2249c45'),
+        'after': ('100644', '08f5d229f3152d9585e8e0b1d71245ae40059f07'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
@@ -2355,6 +2357,7 @@ AUTHORIZED = {
             {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', '105e1a16758627cad2a2c2c4927c617a38043502')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '5584a92477641868145bcc114a9579f909f1066b')},
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
+            {'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', '0cf966c982c165b3d4ca35ac6e0b124c9f8c34b2')},
         ],
 
 
@@ -3144,23 +3147,15 @@ AUTHORIZED = {
         'test': 'tests/r15-s63-r09-r11-r12-csv-audit.cjs',
         'test_blob': ('100644', '4edb8418ecbd66991b461b30f0df8daff069cc90'),
     },
-    'background.js': {
-        'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '29cc19161255bc6c2d9644fd22857cd294a72fe2'),
-        'tests': [{'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', '28c8b0f4d714273d3f02641dd17de87b820cea65')}],
-    },
-    'adapters/visual-entry.js': {
-        'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', '252e2d1312f072d75a92b465160b8aaef70e5ea2'),
-        'tests': [{'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '46319e99e92f4041753531d4a745a179b3724383')}],
-    },
+
+
     'tests/main-v4-batch-engine-dedup.cjs': {
-        'before': None, 'after': ('100644', '28c8b0f4d714273d3f02641dd17de87b820cea65'),
-        'test': 'tests/main-v4-batch-engine-dedup.cjs', 'test_blob': ('100644', '28c8b0f4d714273d3f02641dd17de87b820cea65'),
+        'before': None, 'after': ('100644', '0cf966c982c165b3d4ca35ac6e0b124c9f8c34b2'),
+        'test': 'tests/main-v4-batch-engine-dedup.cjs', 'test_blob': ('100644', '0cf966c982c165b3d4ca35ac6e0b124c9f8c34b2'),
     },
     'tests/main-v4-visual-entry-completeness.cjs': {
-        'before': None, 'after': ('100644', '46319e99e92f4041753531d4a745a179b3724383'),
-        'test': 'tests/main-v4-visual-entry-completeness.cjs', 'test_blob': ('100644', '46319e99e92f4041753531d4a745a179b3724383'),
+        'before': None, 'after': ('100644', 'f90fa5f1c64f016034c3dc59ae8da16698be1b2a'),
+        'test': 'tests/main-v4-visual-entry-completeness.cjs', 'test_blob': ('100644', 'f90fa5f1c64f016034c3dc59ae8da16698be1b2a'),
     },
 
 }
@@ -3377,8 +3372,20 @@ def verify_pinned_files(candidate, pins):
         if candidate.get(name) != ('100644', sha):
             raise ValueError('supplemental regression or evidence identity mismatch: '+name)
 
+def ledger_immutable_sections(blob):
+    start = '## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）'.encode('utf-8')
+    end = '## 集中清理收口：已验证范围与剩余条件'.encode('utf-8')
+    a = blob.find(start)
+    b = blob.find(end, a + len(start)) if a >= 0 else -1
+    if a < 0 or b < 0:
+        return None
+    return blob[:a], blob[b:]
+
 def ledger_is_append_only(current, previous):
-    return not previous or current.endswith(previous)
+    if not previous:
+        return True
+    c, p = ledger_immutable_sections(current), ledger_immutable_sections(previous)
+    return bool(c and p and c[0].endswith(p[0]) and c[1] == p[1])
 
 def verify_active_ledger(ref, candidate):
     identity = candidate.get(ACTIVE_LEDGER)
@@ -3387,8 +3394,9 @@ def verify_active_ledger(ref, candidate):
     parents = git('rev-list', '--parents', '-n', '1', ref).decode().strip().split()[1:]
     if not parents:
         raise ValueError('active ledger has no source parent for append-only verification')
-    pr_head = parents[1] if len(parents) > 1 else parents[0]
-    previous_commit = git('rev-parse', pr_head + '^').decode().strip()
+    # Pull-request merge checkouts have base + PR-head parents; direct branch
+    # checks have only the previous source commit. Compare to that exact parent.
+    previous_commit = parents[-1]
     try:
         previous = git('show', previous_commit + ':' + ACTIVE_LEDGER)
     except subprocess.CalledProcessError:
@@ -3398,7 +3406,9 @@ def verify_active_ledger(ref, candidate):
     if len(current) < 1000 or not text.startswith('## '):
         raise ValueError('active acceptance ledger structure invalid')
     required = ('I01–I12', '2 RAW_PASS / 25 RAW_NONZERO', 'R2-15/R2-16',
-                'UX-LEARN-01', 'UX-GALLERY-VERIFY-01', 'Windows host acceptance')
+                'UX-LEARN-01', 'UX-GALLERY-VERIFY-01', 'Windows host acceptance',
+                'BATCH-RESULT-DEDUP-01', 'VISUAL-PROBE-COMPLETENESS-01',
+                'VISUAL-NEGATIVE-BOUNDARY-01', 'GUARD-LEDGER-IDENTITY-01')
     missing = [marker for marker in required if marker not in text]
     if missing:
         raise ValueError('active acceptance ledger invariant missing: ' + ', '.join(missing))
@@ -3462,8 +3472,11 @@ def self_test():
                 assert test_blob == AUTHORIZED[test_path]['after'], 'authorized self-test blob mismatch: '+test_path
             if test_path in pins:
                 assert test_blob[1] == pins[test_path], 'authorized test blob disagrees with supplemental pin: '+test_path
-    assert ledger_is_append_only(b'new\nold\n', b'old\n')
-    assert not ledger_is_append_only(b'old\nnew\n', b'old\n')
+    old_ledger = ('old-prefix\\n## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）\\nold-table\\n## 集中清理收口：已验证范围与剩余条件\\nold-history\\n').encode('utf-8')
+    new_ledger = ('new-entry\\nold-prefix\\n## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）\\nnew-table\\n## 集中清理收口：已验证范围与剩余条件\\nold-history\\n').encode('utf-8')
+    assert ledger_is_append_only(new_ledger, old_ledger)
+    assert not ledger_is_append_only(new_ledger.replace(b'old-history', b'changed-history'), old_ledger)
+    assert not ledger_is_append_only(new_ledger.replace(b'old-prefix', b'changed-prefix'), old_ledger)
     a = ('100644', 'a'); b = ('100644', 'b')
     assert difference({'a':a}, {'a':a,'extra':b}) == []
     assert difference({'a':a}, {}) == ['a']
