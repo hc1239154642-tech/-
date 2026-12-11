@@ -1,3 +1,16 @@
+## 2026-12-12｜Run 488248 原始回归失败定位与下一批学习器整改锚点
+
+- **唯一代码身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，源码 HEAD `af99cddece19dbfe06ca258eca7f07f8534c3ebb`，Tree `28e036206e71789fccb42a45823094a182cf91a0`；Run 488248（GitHub Run ID `48824883990`）实际测试 merge checkout `209e2f502aa9e155f7cbe244ab684d412b7ec51d`，Tree `28e036206e71789fccb42a45823094a182cf91a0`。PR Open / Draft / TEST-ONLY / 未合并。
+- **主回归原始结果**：CJS differential 376 项，375 PASS / 1 FAIL；唯一失败 `manual-learning-handoff-ui.cjs`。失败断言仍要求旧版仅监听 `changes.customEngines` 的窄表达式；现行 `resource/learner.js` 已同时监听 `customEngines` 与 `JingSouLearnerState.KEYWORD_CANDIDATE_KEY`。这是测试契约陈旧，不是已证实的生产功能缺失。原始报告 SHA-256 `5ee9b24708aa03c024aadf940c68664691b6205ca60472cff13f44d7650258bd`。
+- **Python DOM 原始结果**：20 项，19 PASS / 1 FAIL；唯一失败 `r15-s57-s63-learned-upload-dom.py`，在绑定目标后等待 `#discover` 解除禁用时 5 秒超时。当前原始报告没有足够的 DOM/页面错误状态，根因仍 UNKNOWN；不得先归咎于生产代码或测试夹具。报告 SHA-256 `4515e02d57e30181340946409acb37a7a5cf53847641ef46edf93371b7ab0fff`。下一提交只为该失败增加绑定阶段诊断输出，以新 CI 证据决定修复方向。
+- **离线专项结果**：Yandex KZ 专项 12 PASS；学习器阶段/录制、八阶段流程 15/15、四面板产品流 43/43、图库与原生 Chromium 相关离线检查通过。它们不代表真实 Yandex 接受、Windows 原生文件窗口或用户宿主验收。
+- **历史证据保护**：历史回放 Job SUCCESS；原始 ZIP Artifact `16545500443`，SHA-256 `a983fa07a77420dd2e62a17223dae0c170eccae7f7041def16fca0cdfc6e94e8`，28 entries / CRC 完整；27 条原始结果仍为 `2 RAW_PASS / 25 RAW_NONZERO`，不覆盖、不重跑、不语义改写。
+- **Yandex KZ 产品边界**：首页相机仍为手动原生选择器交接；独立 `yandex-kz-reverse-images` 保留历史 Images 精确控件路径；本轮尚未实现 Windows Native Messaging / 原生宿主自动交接。首页相机自动交接与学习器整体整改合并为同一产品批次，后续不得拆成孤立补丁。
+- **状态冻结**：I01–I12 仍为 7 PARTIAL / 5 OPEN / 0 PASS；UX-LEARN-01、I04、I09、R2-15、R2-16 及 Windows host acceptance 状态不因离线结果变化。Host acceptance、independent review、remote sync 未取得证据；不合并、不发布、不生成正式安装包。
+- **本提交范围**：同步修正过时的学习器 CJS 断言、为唯一 Python DOM 失败增加可读诊断，并将本轮 Run 488248 原始结果登记于本唯一台账；不改生产运行时代码、不修改 I01–I12、不改写 27 条 RAW 历史证据。随后以新 HEAD 完整回归，按新增证据继续产品整改。
+
+---
+
 ## 2026-12-11｜Yandex KZ 双入口恢复、Run 488202 与历史身份闭环
 
 - **代码与 CI 身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，被测 HEAD `1bf0be9f547d0c3eed8e1efd362055c4c4428fb2`，Tree `927ea7dc2bec4cbf4bac3d4a3efe560110672811`；Run 488202（`48820208075`）实际 merge checkout `2f3fc6c1ff4cc69ef75b152aa8839c38d4e066a5`，Tree 同为 `927ea7dc2bec4cbf4bac3d4a3efe560110672811`；本节文档提交 HEAD `07d5cfc01e11edd2e4f405861ef84d789590b61a`（仅台账/Guard 更新，不含运行时代码）。PR base `c96974d8703c285e40ed97ff960b95d31dddfc03`，仍 Open / Draft / 未合并。

@@ -102,5 +102,5 @@ console.log('PASS guided-state assertions; registered keyword/image engine progr
 A.ok(css.includes(".learner-quicknav a .learner-step-copy small{display:none}"));
 
 A.ok(html.includes('<script src="learner-state.js"></script>'));
-A.match(learner,/chrome\.storage\.onChanged\?\.addListener\(\(changes,area\)=>\{if\(area==='local'&&changes\.customEngines\)void refreshEngineRegistrationState\(\);\}\)/);
+A.match(learner,/chrome\.storage\.onChanged\?\.addListener\(\(changes,area\)=>\{if\(area==='local'&&\(changes\.customEngines\|\|changes\[JingSouLearnerState\.KEYWORD_CANDIDATE_KEY\]\)\)void refreshEngineRegistrationState\(\);\}\)/);
 A.match(learner,/uploadDraftReceiptMatches/);
