@@ -22385,6 +22385,18 @@
         "nonzero": 25
       },
       "latestReplay": {
+        "run": 48617141716,
+        "pr_head": "b33d1266d9f63127ada9eec2f5c9cfa3bc395c4f",
+        "merge_checkout": "f9cdddf376ce6c54892dfce0c526bcaaecbc0cc9",
+        "artifact_id": 16438737143,
+        "artifact_zip_sha256": "2b1db429139110da0ec1123cb1126c86d4abda08ee9d0010c424a5ab043fa752",
+        "total": 27,
+        "raw_pass": 2,
+        "raw_nonzero": 25,
+        "report_sha256": null,
+        "note": "Raw per-case results retained in the run artifact; report-file SHA-256 not emitted in the job log. Artifact ZIP digest is recorded separately and is not represented as report SHA-256."
+      },
+      "previousReplay": {
         "run": 48613624202,
         "pr_head": "36bb9dd9753a526e7a64903ce5ae24fddfcfe515",
         "merge_checkout": "5732aaffcda8548e42c45e40548a326bfff3ad25",

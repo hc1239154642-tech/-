@@ -627,3 +627,16 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - Run 486136 的最新 raw-27 结果为 `2 PASS / 25 NONZERO`；旧嵌套对象 `current_27_historical_baseline_replay.latest_current_tree_replay` 仍是 Run 484839 的不可变历史快照（`1/26`），不应被覆盖成最新结果。
 - 现已在 `raw27SemanticLedger.latestReplay` 单独保存 Run 486136 最新回执，并在 `tests/main-v4-admission-evidence.cjs` 中明确区分两者：历史快照仍验证 `1/26`；最新 `rawCurrent` 与 `latestReplay` 的 `2/25` 必须相等。更新该 gate test 的 exact Blob pin，避免将新结果写进旧快照造成证据混淆。
 - 128 条 source comparisons 与 raw-27 语义计数 `18/9/0` 不变；I11 仍 PARTIAL。下一 Run 需重新通过 Step 5、CJS Step 10–11 和最终 admission（预期仍因 I01–I12 实机证据未齐而 BLOCKED）。
+
+
+### Run 48617141716（Run 708）完整回执与历史语义证据续记
+
+- **身份**：PR #102 仍 OPEN / Draft / 未合并；PR HEAD `b33d1266d9f63127ada9eec2f5c9cfa3bc395c4f`；实际 merge checkout `f9cdddf376ce6c54892dfce0c526bcaaecbc0cc9`。本条只记录已完成 CI，不改变功能验收状态。
+- **全量回归**：Step 5–30 PASS；CJS `374/374`、失败 `0`、缺失测试 `0`。差异分类：基线 `192/227`，当前 `374/374`，retained pass `159`，recovered same test `2`，changed test pass `66`，new test pass `147`，new failure `0`，missing test `0`。原生 Chromium 上传身份、34 项 loopback HTTPS 检查、四面板/图库/学习器离线交互、历史事务与 IndexedDB 检查均按 Job 原始日志通过；这些测试明确不代表真实站点或 Windows 宿主验收。
+- **Python/界面**：原始 Python DOM 检查与离线交互组通过；七个离线界面页在两种视口完成截图身份核验，日志明确 `visualAcceptance=NOT_RUN`，不作为人工视觉验收。
+- **TEST 构建**：Step 28 从精确 merge checkout 构建 `JingSou-consolidated-local-test.zip`，201 个 runtime 文件，8,946,594 bytes，SHA-256 `bf1223d86114eb34925afdd24e73815e98fe9c14e848044efdb2f474ea3d9278`；ZIP CRC 与精确读回 PASS；`publish=NOT_PUBLISHED`。构建源 commit 为 merge checkout `f9cdddf...`，不是 PR HEAD 本身。
+- **Step 31 最终准入**：明确 BLOCKED：I01–I12 全部 `STATUS_NOT_PASS`。这是现有 OPEN/PARTIAL 状态和缺少正式 review evidence 的正确门禁结果，不是自动化回归失败；不得修改状态或放宽门禁以追求全绿。
+- **I11 raw-27 回放**：Run 708 历史回放 Job SUCCESS；27 条逐条结果为 `2 RAW_PASS / 25 RAW_NONZERO`。两条 PASS 仍为 M161 round-four contract（依赖 helper 在临时 replay case 精确恢复）与 M144 single-trigger；25 条 NONZERO 保留原始结果，不因离线覆盖或旧 fixture 差异而自动核销。回放 artifact ID `16438737143`，ZIP SHA-256 `2b1db429139110da0ec1123cb1126c86d4abda08ee9d0010c424a5ab043fa752`。CI 日志未输出内部 replay report 文件的独立 SHA-256，因此台账仅登记 artifact ZIP digest，不伪装成 report digest。
+- **工件留存**：历史 source evidence artifact `16438963249`（ZIP digest `ad0d9500df907ebd9d3c5bcf787d0b6860d2cb22c6fdedfa102f782eb6899bc0`）；主 admission evidence artifact `16438173307`（ZIP digest `d115b871de437a999707363f1b5fd5951b7c7f6b0aac1b2fd2404ae02f6356f3`）。均保留于 Run 708，不替代原始文件哈希。
+- **历史比较与状态不变**：复用既有 `128` 条 source comparison，不重跑、不复制；`source_review_summary` 仍为 `38 REVIEWED_CURRENT / 79 STALE / 1206 NEEDS_REVIEW`，128 对中 `114 matched / 14 unmatched`；raw-27 语义计数仍 `18 SEMANTIC_VERIFIED_OFFLINE / 9 PARTIAL_EQUIVALENCE / 0 NOT_YET_ADJUDICATED`。I01–I12 状态保持原样：I01 PARTIAL、I02 PARTIAL、I03 PARTIAL、I04 OPEN、I05 PARTIAL、I06 OPEN、I07 OPEN、I08 PARTIAL、I09 PARTIAL、I10 OPEN、I11 PARTIAL、I12 OPEN。
+- **后续约束**：不得将 Run 708 的 2/25 raw 结果解释为 I11 完成；不得合并 PR、发布正式插件或宣布 Windows/真实站点/许可验收完成。Step 31 应继续阻断，直至每项对应证据与审查闭合。
