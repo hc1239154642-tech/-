@@ -7,6 +7,9 @@ A.match(learnerSource,/KEYWORD_CANDIDATE_KEY/);
 A.match(learnerSource,/await chrome\.storage\.local\.set\(\{\[key\]:candidate\}\)/);
 A.match(learnerSource,/keywordCandidateMatches\(saved,bound\.origin,learned\.template\)/);
 A.match(learnerSource,/loaded\.keywordCandidate\?/);
+A.match(learnerSource,/actionChainSourceMatches\\(actionChainSourceIdentity,actionChainResult\\?\\.trace,\\{site:target\\?\\.origin,tabId:target\\?\\.id,documentId:doc\\}\\)/);
+A.match(learnerSource,/actionChainSourceIdentity=null;actionChainResult=null;stoppedContext=null/);
+
 const keyword={id:'k1',category:'web',mode:'keyword',template:'https://search.example/find?q={searchTerms}'};
 const keywordCandidate={schema:'jingsou-keyword-registration-candidate-1',site:'https://search.example',template:keyword.template,createdAt:1000};
 const image={id:'i1',category:'reverse',mode:'assist',home:'https://images.example/upload',uploadRuleStatus:'active',uploadRule:{ruleId:'r1',revision:2,sha256:'a'.repeat(64)},uploadRuleReceipt:{ruleId:'r1',revision:2,sha256:'a'.repeat(64)},workflowSource:{rev:8,sha256:'b'.repeat(64)},uploadFlow:{resultRule:{card:'.card'}}};
