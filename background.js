@@ -1840,6 +1840,20 @@ async function bindSearchPage(tabId,url,documentId=null){
 function createSearchPageAPI(isCurrent=null){
   const api={
     currentUrl:async tabId=>(await requireCollectorTab(tabId)).url||"",
+    // Read-only diagnosis after a strict context fence fails. It never rebinds
+    // or resumes collection; only a privacy-safe phase enum is returned.
+    contextProbe:async(tabId,expectedUrl,expectedDocumentId)=>{
+      const tab=await chrome.tabs.get(tabId).catch(()=>null);
+      if(!tab||tab.id!==tabId)return "TAB_REMOVED";
+      if(tab.pendingUrl)return "NAVIGATION_PENDING";
+      if(tab.url!==expectedUrl)return "URL_CHANGED";
+      if(tab.status!=="complete")return "PAGE_LOADING";
+      try{
+        const receipt=await ResourceCollector.executeBound(chrome,tabId,expectedUrl,()=>location.href,[]);
+        if(typeof receipt?.documentId!=="string"||!receipt.documentId)return "DOCUMENT_UNREADABLE";
+        return expectedDocumentId&&receipt.documentId!==expectedDocumentId?"DOCUMENT_REPLACED":"DOCUMENT_STABLE";
+      }catch{return "DOCUMENT_UNREADABLE";}
+    },
     bindPage:bindSearchPage,
     collect:(tabId,engine,context)=>context?.singleRead===true
       ?collectImagesFromTab(tabId,engine,{primeScroll:true,expectedUrl:context.expectedUrl,documentId:context.documentId})
@@ -2695,6 +2709,11 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           await publish(true);
         }
       });
+      if(continuation.stoppedReason==="RESULT_CONTEXT_CHANGED"&&continuation.contextPhase){
+        const phases=new Set(["URL_CHANGED","NAVIGATION_PENDING","PAGE_LOADING","TAB_REMOVED","DOCUMENT_REPLACED","DOCUMENT_UNREADABLE","DOCUMENT_STABLE","PROBE_FAILED","BIND_CONTEXT_CHANGED","COLLECT_CONTEXT_CHANGED","EXPECTED_NEXT_MISMATCH","DYNAMIC_URL_MISMATCH","RESULT_ROUTE_MISMATCH","NAVIGATION_RECEIPT_INVALID","DYNAMIC_ADVANCE_CONTEXT_CHANGED"]);
+        if(phases.has(continuation.contextPhase))void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,
+          stage:"RESULT_CONTEXT_"+continuation.contextPhase,status:"partial",errorCode:"RESULT_CONTEXT_CHANGED"}]);
+      }
       if(!await taskCurrent())throw Error("TASK_CHANGED");
       if(!added&&!parsed&&(["google","bing","yandex","pinterest","sogou"].includes(JingSouEngineCapabilities.describe(engine).family)||engine.id==="baidu"))throw Error("NO_RESULTS");
       stage = "MERGED";

@@ -542,9 +542,11 @@ AUTHORIZED = {
     },
     'search-continuation.js': {
         'before': ('100644', '1fbfbe5ea45a983e2c37b540a8f5a95db0d9e28e'),
-        'after': ('100644', 'b1a9551123de8cdff9ebd6d0ea9cf09421145797'),
-        'test': 'tests/main-v4-lens-viewport-coverage.cjs',
-        'test_blob': ('100644', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
+        'after': ('100644', 'def101c9ca2ff71d44559f52d3d6e23b063d7ba0'),
+        'tests': [
+            {'path': 'tests/main-v4-lens-viewport-coverage.cjs', 'blob': ('100644', 'd95059e54d0737074b0a7f3d2e059492534fe74f')},
+            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
+        ],
     },
     'tests/gallery-patch6-behavior.cjs': {
         'before': ('100644', '9cbbd1c07a2aad2e2dcda88af22397649687f810'),
@@ -946,6 +948,7 @@ AUTHORIZED = {
             {'path': 'tests/page-image-extraction.cjs', 'blob': ('100644', 'd2c216ae652e690eab0bd238a1209dd37e696f60')},
             {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', '105e1a16758627cad2a2c2c4927c617a38043502')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '5584a92477641868145bcc114a9579f909f1066b')},
+            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
         ],
     },
     'gallery.js': {
@@ -1037,7 +1040,7 @@ AUTHORIZED = {
         'before': ('100644', 'bf961a73d0b464347032187ebbb2dfbfa0e1eb36'),
         'after': ('100644', '17beac1d8fd22ac560b053098d67d8f81bc5a43f'),
         'tests': [
-            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'a726fc479348df059c2722ce86d2085ce297714b')},
+            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
             {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
         ],
     },
@@ -1069,7 +1072,7 @@ AUTHORIZED = {
         'before': ('100644', 'bef1e8c0cf335d9cbab212c96cc844b316be8a8d'),
         'after': ('100644', '88b88d26a11f8dae496513945604f26ac24acea5'),
         'test': 'tests/main-v4-bing-google-context-recovery.cjs',
-        'test_blob': ('100644', 'a726fc479348df059c2722ce86d2085ce297714b'),
+        'test_blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f'),
     },
 
     'tests/main-v4-gallery-second-search-session.cjs': {
