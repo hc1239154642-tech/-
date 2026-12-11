@@ -1,3 +1,12 @@
+## 2026-12-11｜I05 source comparison schema 修正（Run732 原因已证实）
+
+- Run731 Step6 原因：三条新增 source comparison 使用临时 merge checkout `1c2d8344...` 作 reviewed_commit，runner 本地 Git 不含该对象，`git ls-tree` 返回128。
+- Run732 Step6 原因已由原始日志证实：`source_review_overlay` 抛出 `ValueError: invalid source comparison record`。复核发现第二、第三条记录的 dependencies 误包含了各自被审查的主路径（`resource/bookmark-dispatch.js` / `resource/hub.js`），违反“依赖表不得包含 row.path 本身”的 schema 约束。
+- 已移除这两条自依赖；三条记录现在分别有 18 / 17 / 17 个依赖 Blob。reviewed_commit 保留为可达分支 tip `5217228b9a134f2b0b828a78f35ace4cd6db68b1`；已用其 Git tree 逐项验证三条主 Blob与所有依赖，0 missing / 0 mismatch，且 schema 本地检查通过。
+- Run733 将检验修正后的 source overlay。三条记录仍是源码级比较，behavior_acceptance NOT_INFERRED、host_acceptance NOT_RUN；I05 与 I01–I12 状态不变。未改运行时代码或原始历史回放。
+
+---
+
 ## 2026-12-11｜I05 source comparison anchor 迁移到当前分支 tip
 
 - Run731 Step6 的原始日志已确认：`git ls-tree -r -z 1c2d8344...` 返回 128；该 SHA 是上一轮临时 PR merge checkout，不是可依赖的远端 branch ref。Run732 使用父分支提交 `0eea4f2a...` 后 Step6 仍 FAIL，Run732 具体日志尚待 Job 结束后回读。

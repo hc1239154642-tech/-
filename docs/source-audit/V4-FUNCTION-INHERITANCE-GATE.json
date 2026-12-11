@@ -11357,11 +11357,6 @@
           "blob",
           "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
         ],
-        "resource/bookmark-dispatch.js": [
-          "100644",
-          "blob",
-          "f7effdd32aa1c23b7ee0fbc1795557b2bac99df8"
-        ],
         "resource/hub.js": [
           "100644",
           "blob",
@@ -11473,11 +11468,6 @@
           "100644",
           "blob",
           "f7effdd32aa1c23b7ee0fbc1795557b2bac99df8"
-        ],
-        "resource/hub.js": [
-          "100644",
-          "blob",
-          "8a856020c767e8b0923db31577c4416a0a11f192"
         ],
         "resource/hub.html": [
           "100644",
