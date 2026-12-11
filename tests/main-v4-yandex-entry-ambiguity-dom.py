@@ -90,7 +90,7 @@ with sync_playwright() as p:
  for f in ('adapters/upload-rules.js','adapters/visual-entry.js','adapters/upload-confirmation.js','adapters/upload-runtime.js'):
   page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))
  page.evaluate('()=>{window.clicks=0;window.changes=0;document.addEventListener("click",()=>clicks++);document.addEventListener("change",()=>changes++)}')
- actual=page.evaluate('''async data=>{const uploaded=await JingSouUploadRuntime.start({engineId:'yandex-kz',origin:location.origin,entryUrl:location.href,dataUrl:data});const e=JingSouUploadRuntime.lastEvidence;return {uploaded,phase:e.phase,accepted:e.siteAcknowledged,clicks,changes,id:document.querySelector('input[type=file]')?.id}}''',data)
+ actual=page.evaluate('''async data=>{const uploaded=await JingSouUploadRuntime.start({engineId:'yandex-kz',origin:location.origin,entryUrl:location.href,dataUrl:data});const e=JingSouUploadRuntime.lastEvidence;return {uploaded,phase:e.phase,accepted:e.siteAccepted,clicks,changes,id:document.querySelector('input[type=file]')?.id}}''',data)
  ok=actual=={'uploaded':True,'phase':'FILE_SET','accepted':False,'clicks':0,'changes':1,'id':'image-search'}
  print('PASS' if ok else 'FAIL','KZ legacy input#image-search direct file handoff',actual,flush=True)
  if not ok:failed.append('KZ legacy direct file handoff')
