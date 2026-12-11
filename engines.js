@@ -23,7 +23,8 @@ const ENGINE_CATALOG = [
   { id: "yandex", name: "Yandex 国际", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.com/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-ru", name: "Yandex 俄罗斯", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://ya.ru/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-tr", name: "Yandex 土耳其", category: "reverse", mode: "url", color: "#fc3f1d", home: "https://yandex.com.tr/gorsel/", template: "https://yandex.com.tr/gorsel/search?rpt=imageview&img_url={imageUrl}" },
-  { id: "yandex-kz", name: "Yandex 哈萨克斯坦", category: "reverse", mode: "url", color: "#fc3f1d", home: "https://yandex.kz/?source=tabbar", template: "https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}" },
+  { id: "yandex-kz", name: "Yandex KZ 首页相机（手动）", category: "reverse", mode: "assist", color: "#fc3f1d", home: "https://yandex.kz/?source=tabbar" },
+  { id: "yandex-kz-reverse-images", name: "Yandex KZ Images · 以图搜图", category: "reverse", mode: "url", color: "#fc3f1d", home: "https://yandex.kz/images/", template: "https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-by", name: "Yandex 白俄罗斯", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.by/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-uz", name: "Yandex 乌兹别克斯坦", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.uz/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-az", name: "Yandex 阿塞拜疆", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.az/images/search?rpt=imageview&img_url={imageUrl}" },
@@ -191,16 +192,12 @@ function jingsouManagedSiteGroup(engine,assignments,catalog=ENGINE_CATALOG){
 }
 
 const DEFAULT_ENABLED = {
-  reverse: ["google-lens", "google-lens-hk", "google-lens-jp", "google-lens-uk", "google-lens-de", "bing-visual", "yandex", "yandex-ru", "yandex-tr", "yandex-kz", "yandex-by", "yandex-uz", "yandex-az", "yandex-md", "yandex-am", "tineye", "baidu", "lenso", "pinterest-lens", "lianty", "3d66-image", "sogou-visual"],
+  reverse: ["google-lens", "google-lens-hk", "google-lens-jp", "google-lens-uk", "google-lens-de", "bing-visual", "yandex", "yandex-ru", "yandex-tr", "yandex-kz", "yandex-kz-reverse-images", "yandex-by", "yandex-uz", "yandex-az", "yandex-md", "yandex-am", "tineye", "baidu", "lenso", "pinterest-lens", "lianty", "3d66-image", "sogou-visual"],
   keyword: ["google-images", "yandex-images", "bing-images", "baidu-images", "sogou-images", "so-images", "duckduckgo-images", "flickr", "pinterest", "mungfali", "xiaohongshu", "huaban", "wechat-search"],
   design: ["3d66", "jjkjnet", "znzmo-3d", "znzmo-su", "znzmo-cad", "znzmo-picture"]
 };
 
 function buildEngineUrl(engine, value) {
-  if (engine.id === "yandex-kz" && engine.category === "reverse") {
-    if (engine.mode === "assist") return "https://yandex.kz/?source=tabbar";
-    if (String(value).startsWith("data:image/")) return "https://yandex.kz/images/";
-  }
   if (["keyword","design"].includes(engine.category)&&(["contextsearch-get","opensearch-get","learned-form-get","imu-domain-r5","google-site-fallback"].includes(engine.discovery?.source)||/^custom-v4-imu-/.test(String(engine.id||"")))) {
     const guard=globalThis.JingSouKeywordRouteGuard;
     if (!guard?.buildGuardedGet) throw Error("GUARDED_GET_VALIDATOR_UNAVAILABLE");

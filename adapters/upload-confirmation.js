@@ -104,7 +104,7 @@ function preHandoffRetry({engine,localUpload=false,errorCode="",attempt=0,taskCu
 function noHandoffEvidence(evidence){
  return evidence?.phase==="FAILED"&&evidence.errorCode==="UPLOAD_CONTROL_NOT_FOUND"&&
   Array.isArray(evidence.steps)&&evidence.steps.some(step=>step.stage==="FAILED")&&
-  evidence.steps.every(step=>/^pinterest-lens(?:-|$)|^(?:yandex-kz|lenso|3d66-image)$/.test(evidence.engineId||"")?step.stage==="FAILED":["ENTRY_FOUND","FAILED"].includes(step.stage))&&
+  evidence.steps.every(step=>/^pinterest-lens(?:-|$)|^(?:yandex-kz-reverse-images|lenso|3d66-image)$/.test(evidence.engineId||"")?step.stage==="FAILED":["ENTRY_FOUND","FAILED"].includes(step.stage))&&
   evidence.handoffAttempted!==true&&evidence.fileInputAccepted===false&&evidence.siteResultRoute===false;
 }
 async function runPreHandoffRetry(action,{engine,localUpload,inspect,onRetry=async()=>{}}={}){
