@@ -662,13 +662,13 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', '7e84df89c5bff9ee8e4ba9f9d1d33c1bf712cf70'),
+        'after': ('100644', '92dd9cfed4b33f695f5228a196f9edf0c5825652'),
         'test': 'tests/main-v4-learner-navigation.cjs',
         'test_blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874'),
     },
     'resource/learner-guide.js': {
         'before': None,
-        'after': ('100644', '93fdd2c0e3e8ae7f3fabf38069d59ae92e2b405d'),
+        'after': ('100644', '76c3085fd366aa66271f07d7d8bc14e6fe485d12'),
         'test': 'tests/manual-learning-handoff-ui.cjs',
         'test_blob': ('100644', 'c34f577315943b23cc0919140ba479b76e79202d'),
     },
