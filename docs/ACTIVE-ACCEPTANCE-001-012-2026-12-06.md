@@ -1,6 +1,6 @@
 ## 2026-12-11｜Yandex KZ 双入口恢复、Run 488202 与历史身份闭环
 
-- **代码与 CI 身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，被测 HEAD `1bf0be9f547d0c3eed8e1efd362055c4c4428fb2`，Tree `927ea7dc2bec4cbf4bac3d4a3efe560110672811`；Run 488202（`48820208075`）实际 merge checkout `2f3fc6c1ff4cc69ef75b152aa8839c38d4e066a5`，Tree 同为 `927ea7dc2bec4cbf4bac3d4a3efe560110672811`。PR base `c96974d8703c285e40ed97ff960b95d31dddfc03`，仍 Open / Draft / 未合并。
+- **代码与 CI 身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，被测 HEAD `1bf0be9f547d0c3eed8e1efd362055c4c4428fb2`，Tree `927ea7dc2bec4cbf4bac3d4a3efe560110672811`；Run 488202（`48820208075`）实际 merge checkout `2f3fc6c1ff4cc69ef75b152aa8839c38d4e066a5`，Tree 同为 `927ea7dc2bec4cbf4bac3d4a3efe560110672811`；本节文档提交 HEAD `07d5cfc01e11edd2e4f405861ef84d789590b61a`（仅台账/Guard 更新，不含运行时代码）。PR base `c96974d8703c285e40ed97ff960b95d31dddfc03`，仍 Open / Draft / 未合并。
 - **Yandex KZ 历史来源已回读**：历史分支 `work/yandex-kz-engine-gesture-fix-20261211`（Commit `3aac65afdb23174999311e574b543d1618bad7e2`）和 `work/yandex-kz-final-sync-20261211`（Commit `781ef0839cc0b6328aad40ff77bacf08d5a2fb42`）均保留旧 KZ 反向搜图模板 `/images/search?rpt=imageview&img_url={imageUrl}`、`input.CbirCore-FileInput[type=file]` 与 `input#image-search.image-search__picker`。这是历史源码/控件来源证据；不把离线 `FILE_SET` 当作旧站点真实接受证明。历史 Run 487056（`48705616408`）KZ 离线 DOM 12 PASS，但旧 R03 测试曾错误要求 `svg.search3__svg_camera`，实际控件为关联 label；该测试差异已在当前版本按真实 label 规则修正。
 - **当前三条入口边界**：
   - `yandex-kz`：首页相机，保留为用户手动点击入口；扩展不代点、不自动注入文件，必须由用户完成 Windows 原生文件选择器操作。
