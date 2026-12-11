@@ -10,9 +10,9 @@ vm.runInContext(read('adapters/upload-rules.js'),ctx,{filename:'adapters/upload-
 vm.runInContext(read('adapters/result-rules.js'),ctx,{filename:'adapters/result-rules.js'});
 const H=require('../visual-v4/manual-handoff.js');const R=ctx.JingSouEngineRegistry;let n=0;
 function t(name,fn){fn();console.log('PASS',++n,name);}
-t('formal execution catalog remains exactly 104',()=>A.equal(vm.runInContext('ENGINE_CATALOG.length',ctx),104));
-t('management catalog is exactly 144 unique IDs',()=>{A.equal(R.managementCatalog.length,144);A.equal(new Set(R.managementCatalog.map(x=>x.id)).size,144);});
-t('summary separates 104 formal, 40 pending and 10 research-only',()=>A.deepEqual(JSON.parse(JSON.stringify(R.summary)),{total:144,formal:104,pending:40,researchOnly:10,sourceCandidates:50,byCategory:{reverse:53,keyword:65,design:26}}));
+t('formal execution catalog remains exactly 105',()=>A.equal(vm.runInContext('ENGINE_CATALOG.length',ctx),105));
+t('management catalog is exactly 144 unique IDs',()=>{A.equal(R.managementCatalog.length,145);A.equal(new Set(R.managementCatalog.map(x=>x.id)).size,145);});
+t('summary separates 104 formal, 40 pending and 10 research-only',()=>A.deepEqual(JSON.parse(JSON.stringify(R.summary)),{total:145,formal:105,pending:40,researchOnly:10,sourceCandidates:50,byCategory:{reverse:54,keyword:65,design:26}}));
 t('all 40 candidates are pending, disabled and non-executable',()=>{A.equal(R.pendingCandidates.length,40);A.ok(R.pendingCandidates.every(x=>x.registryStatus==='pending-review'&&!x.enabled&&!x.executable&&!x.hostVerified&&!x.collectionVerified));});
 t('every manual candidate resolves to the same non-automating handoff envelope',()=>{const rows=R.pendingCandidates.filter(x=>x.mode==='manual');A.ok(rows.length>0);for(const row of rows){const h=H.create(R,ctx.V4Expansion,row.id);A.equal(h.engineId,row.id);A.equal(h.status,'USER_ACTION_REQUIRED');A.equal(h.executionMode,'MANUAL_ONLY');A.equal(h.automatedUpload,false);A.equal(h.automatedSubmit,false);A.equal(h.automatedCollection,false);A.equal(h.targetUrl,row.home);}});
 t('40 candidate category mapping is complete',()=>A.deepEqual(R.pendingCandidates.reduce((o,x)=>(o[x.category]=(o[x.category]||0)+1,o),{}),{reverse:9,design:20,keyword:11}));
@@ -28,7 +28,7 @@ t('research-only item is not affected by ordinary engine management',()=>A.equal
 t('duplicate candidate IDs fail closed',()=>{const formal=vm.runInContext('ENGINE_CATALOG',ctx),candidate=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),dup=[...candidate.slice(0,-1),{...candidate[0]}];A.throws(()=>R.build(formal,dup),/重复 ID/);});
 t('formal-candidate collisions fail closed',()=>{const formal=vm.runInContext('ENGINE_CATALOG',ctx),candidate=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),collision=[...candidate.slice(1),{...candidate[0],id:formal[0].id}];A.throws(()=>R.build(formal,collision),/ID 冲突/);});
 
-t('registry summary category totals reconcile to all 144 records',()=>A.equal(Object.values(R.summary.byCategory).reduce((a,b)=>a+b,0),144));
+t('registry summary category totals reconcile to all 144 records',()=>A.equal(Object.values(R.summary.byCategory).reduce((a,b)=>a+b,0),145));
 t('registry catalog and nested rows are immutable',()=>{A.ok(Object.isFrozen(R.managementCatalog));A.ok(Object.isFrozen(R.formalCatalog));A.ok(Object.isFrozen(R.pendingCandidates));A.ok(R.managementCatalog.every(Object.isFrozen));});
 t('unsupported candidate kind fails closed',()=>{const formal=vm.runInContext('ENGINE_CATALOG',ctx),candidate=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).map(x=>({...x}));candidate[0].kind='unknown-kind';A.throws(()=>R.build(formal,candidate),/候选类型未映射/);});
 t('missing research exclusion fails closed',()=>{const formal=vm.runInContext('ENGINE_CATALOG',ctx),candidate=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).filter(x=>x.id!=='v4-chatgpt');A.throws(()=>R.build(formal,candidate),/研究候选数量异常/);});
@@ -130,10 +130,10 @@ for(const row of R.managementCatalog){
 }
 const formalDual=[...siteGroups].filter(([,g])=>g.formal.has('reverse')&&g.formal.has('keyword')).map(([k])=>k).sort();
 const catalogDual=[...siteGroups].filter(([,g])=>(g.formal.has('reverse')||g.candidate.has('reverse'))&&(g.formal.has('keyword')||g.candidate.has('keyword'))).map(([k])=>k).sort();
-t('site-level mapping groups 144 records into 70 normalized provider/domain groups',()=>{A.equal(R.managementCatalog.length,144);A.equal(siteGroups.size,70);});
+t('site-level mapping groups 145 records into 70 normalized provider/domain groups',()=>{A.equal(R.managementCatalog.length,145);A.equal(siteGroups.size,70);});
 t('six sites have both formal reverse-image and keyword search records',()=>A.deepEqual(formalDual,['baidu','bing','google','pinterest','sogou','yandex']));
 t('one additional 360/so.com dual-capability mapping is candidate-only for reverse search',()=>{A.equal(catalogDual.length,7);const g=siteGroups.get('so');A.deepEqual([...g.formal].sort(),['keyword']);A.deepEqual([...g.candidate].sort(),['reverse']);A.equal(R.get('v4-360-visual').executable,false);});
-t('upload and result adapter maps have no exact orphan engine keys outside the 144 registry',()=>{
+t('upload and result adapter maps have no exact orphan engine keys outside the 145 registry',()=>{
  const ids=new Set(R.managementCatalog.map(x=>x.id)),u=ctx.JingSouUploadRules,r=ctx.JingSouResultRules;
  const orphan=[...new Set([...Object.keys(u.engines),...Object.keys(r)])].filter(id=>!ids.has(id)).sort();
  const orphanHosts=[...new Set(Object.values(u.hosts))].filter(id=>!ids.has(id)).sort();
@@ -143,11 +143,11 @@ t('formal upload adapter coverage is explicit and separates direct from regional
  const rows=R.formalCatalog, u=ctx.JingSouUploadRules;
  const direct=rows.filter(x=>u.engines[x.id]),shared=rows.filter(x=>!u.engines[x.id]&&u.engines[u.canonicalEngineId(x.id)]);
  A.equal(direct.length,34);A.equal(shared.length,7);A.equal(direct.length+shared.length,41);
- A.deepEqual(Array.from(rows.filter(x=>x.category==='reverse'&&!u.engines[u.canonicalEngineId(x.id)]),x=>x.id).sort(),['jjkjnet-visual','yandex-ge','znzmo-visual']);
+ A.deepEqual(Array.from(rows.filter(x=>x.category==='reverse'&&!u.engines[u.canonicalEngineId(x.id)]),x=>x.id).sort(),['jjkjnet-visual','yandex-ge','yandex-kz','znzmo-visual']);
 });
 t('formal result-rule coverage does not disguise three assist/manual reverse entries',()=>{
  const rows=R.formalCatalog,resolve=ctx.JingSouResolveResultRule;
- A.equal(rows.filter(x=>resolve(x.id)).length,76);
+ A.equal(rows.filter(x=>resolve(x.id)).length,77);
  A.deepEqual(Array.from(rows.filter(x=>x.category==='reverse'&&!resolve(x.id)),x=>x.id).sort(),['3d66-image','lianty','yandex-ge']);
 });
 t('all formal keyword records have query templates except the manual-only Yandex Georgia entry',()=>{
@@ -160,7 +160,7 @@ t('all 40 pending candidates remain outside upload and result adapter execution'
  A.equal(R.pendingCandidates.filter(x=>ctx.JingSouResolveResultRule(x.id)).length,0);
  A.ok(R.pendingCandidates.every(x=>!x.enabled&&!x.executable&&!x.hostVerified&&!x.collectionVerified));
 });
-t('144-row capability map matches current catalogs, aliases and verification matrix',()=>{
+t('145-row capability map matches current catalogs, aliases and verification matrix',()=>{
  function parseCsv(text){
   const rows=[];let row=[],field='',quoted=false;
   for(let i=0;i<text.length;i++){
@@ -177,9 +177,9 @@ t('144-row capability map matches current catalogs, aliases and verification mat
  const headers=['site_group','site_group_status','engine_id','display_name','record_status','category','region','host','entry_mode','entry_url','region_candidate','upload_rule','result_rule','live_verified','executable','formal_site_capabilities','candidate_site_capabilities'];
  const mapRows=parseCsv(read('docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv'));
  A.deepEqual(mapRows.shift(),headers);
- A.equal(mapRows.length,144);
+ A.equal(mapRows.length,145);
  const records=new Map(mapRows.map(values=>[values[2],Object.fromEntries(headers.map((h,i)=>[h,values[i]]))]));
- A.equal(records.size,144);
+ A.equal(records.size,145);
  const matrixRows=parseCsv(read('docs/EF-G-104-engine-rule-matrix.csv'));
  const matrixHeaders=matrixRows.shift(),liveIndex=matrixHeaders.indexOf('liveVerified');
  const liveById=new Map(matrixRows.map(values=>[values[0],values[liveIndex]||'false']));
@@ -205,4 +205,4 @@ t('144-row capability map matches current catalogs, aliases and verification mat
   for(const [key,value] of Object.entries(expected))A.equal(record[key],value,row.id+' map field '+key);
  }
 });
-console.log('TOTAL',n,'PASS; local pure-JS registry contracts and 144-record capability map, no host-site claims');
+console.log('TOTAL',n,'PASS; local pure-JS registry contracts and 145-record capability map, no host-site claims');

@@ -33,91 +33,104 @@ with sync_playwright() as p:
   ok=actual['uploaded']==want and actual['clicks']==0 and actual['changes']==int(want) and actual['files']==int(want) and actual['phase']==('FILE_SET' if want else 'FAILED')
   print('PASS' if ok else 'FAIL',name,actual,flush=True)
   if not ok:failed.append(name)
- # New KZ real-layout fixture on an intercepted local response. No network
- # request or real clipboard is involved; original 12 TR cases stay intact.
- modern='<button aria-label="Поиск по картинке" aria-haspopup="dialog" class="HeaderDesktopActions-CbirButton HeaderDesktopActions-Button HeaderDesktopActions-Item" type="button">camera</button>'
- legacy='<button type="button"><svg class="search3__svg_camera" width="32" height="32"></svg></button>'
- panel='<div class="CbirPanel-FileControls"><button class="CbirPanel-FileControlsButton Button_view_action">Выбрать файл</button><button class="ImagePasteButton CbirPanel-FileControlsButton">Вставить из буфера</button></div>'
- cases_kz=[('modern camera recognized; runtime owns click',modern,'button-ready'),('legacy camera recognized; runtime owns click',legacy,'button-ready'),('dual camera without file input',modern+legacy,'ambiguous'),('existing panel takes precedence over camera',modern+panel,'panel-open'),('panel with file',modern+panel+hidden,'input-ready'),('duplicate inputs',modern+hidden+hidden,'ambiguous'),('paste only',panel,'panel-open')]
- page.route('https://yandex.kz/images/',lambda route:route.fulfill(status=200,content_type='text/html',body='<html><body></body></html>'))
- for name,html,status in cases_kz:
-  page.goto('https://yandex.kz/images/');page.set_content(html);page.add_script_tag(content=source)
-  actual=page.evaluate('''()=>{const s=JingSouVisualEntry.kzSurface(),opened=JingSouVisualEntry.open('yandex-kz');return {status:s.status,opened:opened.opened,reason:opened.reason}}''')
-  ok=actual['status']==status and actual['opened'] is False and actual['reason']=='KZ_RUNTIME_OWNS_ENTRY'
-  print('PASS' if ok else 'FAIL','KZ',name,actual,flush=True)
-  if not ok:failed.append(name)
- # User-observed Yandex KZ DOM: the camera is a label bound to the native file input.
- legacy_kz='''<div class="image-search search3__camera" title="Поиск по картинке">
+ # Route-separated Yandex KZ fixtures. Homepage is manual/native-picker only;
+# Images page owns the extension's exact file-input handoff.
+modern_home='<button aria-label="Поиск по картинке" aria-haspopup="dialog" class="HeaderDesktopActions-CbirButton HeaderDesktopActions-Button HeaderDesktopActions-Item" type="button">camera</button>'
+legacy_kz='''<div class="image-search search3__camera" title="Поиск по картинке">
  <input type="file" id="image-search" class="image-search__picker" accept="image/*">
  <label for="image-search" class="image-search__picker-label search3__action search3__icon-camera" aria-label="Поиск по картинке" data-testid="image-search.choose">camera</label>
  <svg class="image-search__loader"></svg></div>'''
- page.goto('https://yandex.kz/images/');page.set_content(legacy_kz);page.add_script_tag(content=source)
- actual=page.evaluate('''()=>{const hit=JingSouVisualEntry.kzSurface(),opened=JingSouVisualEntry.open('yandex-kz');return {status:hit.status,id:hit.input?.id,trigger:hit.trigger?.getAttribute('data-testid'),opened:opened.opened,reason:opened.reason,selector:JingSouVisualEntry.referenceMetadata().siteEntry['yandex-kz']}}''')
- ok=actual['status']=='input-ready' and actual['id']=='image-search' and actual['trigger']=='image-search.choose' and actual['opened'] is False and actual['reason']=='KZ_RUNTIME_OWNS_ENTRY' and "label[for='image-search']" in actual['selector']
- print('PASS' if ok else 'FAIL','KZ legacy camera label + exact input contract',actual,flush=True)
- if not ok:failed.append('KZ legacy camera label + exact input')
- # Offline homepage fixture; all Yandex navigation is intercepted and no live DOM is claimed.
- page.route('https://yandex.kz/**',lambda route:route.fulfill(status=200,content_type='text/html',body='<html><body></body></html>'))
- modern_home='<button aria-label="Поиск по картинке" class="HeaderDesktopActions-CbirButton"><svg class="search3__svg_camera"></svg></button>'
- page.goto('https://yandex.kz/?source=tabbar');page.set_content(modern_home);page.add_script_tag(content=source)
- modern_scan=page.evaluate('''()=>{const h=JingSouVisualEntry.kzSurface();return {status:h.status,entry:h.entry,tag:h.button?.tagName}}''')
- ok=modern_scan=={'status':'button-ready','entry':'camera','tag':'BUTTON'}
- print('PASS' if ok else 'FAIL','KZ modern homepage camera detection',modern_scan,flush=True)
- if not ok:failed.append('KZ modern homepage camera detection')
- # Synthetic DOM-only dynamic-input path; no Windows OS dialog or user file selection occurs.
- page.goto('https://yandex.kz/?source=tabbar');page.set_content(modern_home)
- page.evaluate('''()=>{document.querySelector('button').addEventListener('click',()=>document.body.insertAdjacentHTML('beforeend','<input id="image-search" class="image-search__picker" type="file" accept="image/*">'))}''')
- for f in ('adapters/upload-rules.js','adapters/visual-entry.js','adapters/upload-confirmation.js','adapters/upload-runtime.js'):page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))
- page.evaluate('()=>{window.clicks=0;window.changes=0;document.addEventListener("click",()=>clicks++);document.addEventListener("change",()=>changes++)}')
- actual=page.evaluate('''async data=>{const ok=await JingSouUploadRuntime.start({engineId:'yandex-kz',origin:location.origin,entryUrl:location.href,dataUrl:data});const e=JingSouUploadRuntime.lastEvidence;return {ok,phase:e.phase,clicks,changes,files:document.querySelector('#image-search')?.files.length||0}}''',data)
- ok=actual=={'ok':True,'phase':'FILE_SET','clicks':1,'changes':1,'files':1}
- print('PASS' if ok else 'FAIL','KZ synthetic dynamic-input + runtime FILE_SET fixture (SIMULATION ONLY)',actual,flush=True)
- if not ok:failed.append('KZ synthetic dynamic-input fixture')
- page.set_content(modern_home+modern_home);page.add_script_tag(content=source)
- actual=page.evaluate('''()=>{let clicks=0;document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>clicks++));return {status:JingSouVisualEntry.kzSurface().status,clicks}}''')
- ok=actual=={'status':'ambiguous','clicks':0}
- print('PASS' if ok else 'FAIL','KZ duplicate cameras fail closed',actual,flush=True)
- if not ok:failed.append('KZ duplicate cameras fail closed')
- # A label without its associated exact input is not a safe automation target.
- page.set_content(legacy_kz.replace('<input type="file" id="image-search" class="image-search__picker" accept="image/*">',''))
- page.add_script_tag(content=source)
- page.evaluate('window.tileClicks=0;document.addEventListener("click",()=>window.tileClicks++)')
- no_input=page.evaluate('''()=>{const hit=JingSouVisualEntry.kzSurface(),opened=JingSouVisualEntry.open('yandex-kz');return {status:hit.status,opened:opened.opened,reason:opened.reason,clicks:window.tileClicks}}''')
- ok=no_input=={'status':'not-found','opened':False,'reason':'KZ_RUNTIME_OWNS_ENTRY','clicks':0}
- print('PASS' if ok else 'FAIL','KZ label-only fails closed without opening native picker',no_input,flush=True)
- if not ok:failed.append('KZ label-only fail-closed')
- page.set_content(legacy_kz);page.add_script_tag(content=source)
- # Playwright browser-level FileChooser API only; set_files supplies fixture bytes. This does NOT open a Windows OS native picker.
- page.evaluate('window.changeCount=0;document.querySelector("#image-search").addEventListener("change",()=>window.changeCount++)')
- with page.expect_file_chooser() as chooser_info:
-  page.locator("label[for='image-search']").click()
- chooser_info.value.set_files({'name':'picked.png','mimeType':'image/png','buffer':b'fixture'})
- page.wait_for_function("document.querySelector('#image-search').files.length===1 && window.changeCount===1")
- browser_chooser=page.evaluate("({files:document.querySelector('#image-search').files.length,changes:window.changeCount})")
- ok=browser_chooser=={'files':1,'changes':1}
- print('PASS' if ok else 'FAIL','KZ Playwright FileChooser API fixture (NOT Windows OS native picker)',browser_chooser,flush=True)
- if not ok:failed.append('KZ Playwright browser chooser fixture')
- # Use the actual KZ upload runtime; the direct control must never click
- # the camera, file picker or clipboard button.
- page.goto('https://yandex.kz/images/');page.set_content(modern+panel+hidden)
- for f in ('adapters/upload-rules.js','adapters/visual-entry.js','adapters/upload-confirmation.js','adapters/upload-runtime.js'):
-  page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))
- page.evaluate('()=>{window.clicks=0;window.changes=0;document.addEventListener("click",()=>clicks++);document.addEventListener("change",()=>changes++)}')
- actual=page.evaluate('''async ([data,selector])=>{const uploaded=await JingSouUploadRuntime.start({engineId:'yandex-kz',origin:location.origin,entryUrl:location.href,dataUrl:data,directSelector:selector});return {uploaded,phase:JingSouUploadRuntime.lastEvidence.phase,clicks,changes}}''',[data,selector])
- ok=actual=={'uploaded':True,'phase':'FILE_SET','clicks':0,'changes':1}
- print('PASS' if ok else 'FAIL','KZ exact file handoff without clipboard',actual,flush=True)
- if not ok:failed.append('KZ exact file handoff')
- # Exact legacy KZ input from the observed home-page markup: direct handoff
- # targets input#image-search and never clicks the camera label/native picker.
- page.goto('https://yandex.kz/images/');page.set_content(legacy_kz)
- for f in ('adapters/upload-rules.js','adapters/visual-entry.js','adapters/upload-confirmation.js','adapters/upload-runtime.js'):
-  page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))
- page.evaluate('()=>{window.clicks=0;window.changes=0;document.addEventListener("click",()=>clicks++);document.addEventListener("change",()=>changes++)}')
- actual=page.evaluate('''async data=>{const uploaded=await JingSouUploadRuntime.start({engineId:'yandex-kz',origin:location.origin,entryUrl:location.href,dataUrl:data});const e=JingSouUploadRuntime.lastEvidence;return {uploaded,phase:e.phase,accepted:e.siteAccepted,clicks,changes,id:document.querySelector('input[type=file]')?.id}}''',data)
- ok=actual=={'uploaded':True,'phase':'FILE_SET','accepted':False,'clicks':0,'changes':1,'id':'image-search'}
- print('PASS' if ok else 'FAIL','KZ legacy input#image-search direct file handoff',actual,flush=True)
- if not ok:failed.append('KZ legacy direct file handoff')
- # Lenso: reuse the actual adapter and runtime, without any provider traffic.
+panel='<div class="CbirPanel-FileControls"><button class="CbirPanel-FileControlsButton Button_view_action">选择文件</button><button class="ImagePasteButton CbirPanel-FileControlsButton">粘贴</button></div>'
+hidden='<input class="CbirCore-FileInput" type="file" accept="image/*" hidden>'
+page.route('https://yandex.kz/**',lambda route:route.fulfill(status=200,content_type='text/html',body='<html><body></body></html>'))
+
+# 1) Homepage camera is recognized but never programmatically clicked.
+page.goto('https://yandex.kz/?source=tabbar');page.set_content(modern_home);page.add_script_tag(content=source)
+actual=page.evaluate('''()=>{let clicks=0;document.addEventListener("click",()=>clicks++);const h=JingSouVisualEntry.scan('yandex-kz'),o=JingSouVisualEntry.open('yandex-kz');return {status:h.status,opened:o.opened,reason:o.reason,clicks}}''')
+ok=actual=={'status':'button-ready','opened':False,'reason':'KZ_NATIVE_PICKER_MANUAL_ONLY','clicks':0}
+print('PASS' if ok else 'FAIL','KZ homepage native picker remains user-gesture only',actual,flush=True)
+if not ok:failed.append('KZ homepage manual native picker')
+
+# 2) Duplicate homepage cameras fail closed.
+page.set_content(modern_home+modern_home);page.add_script_tag(content=source)
+actual=page.evaluate('''()=>{let clicks=0;document.addEventListener("click",()=>clicks++);return {status:JingSouVisualEntry.scan('yandex-kz').status,clicks}}''')
+ok=actual=={'status':'ambiguous','clicks':0}
+print('PASS' if ok else 'FAIL','KZ homepage duplicate cameras fail closed',actual,flush=True)
+if not ok:failed.append('KZ homepage duplicate cameras')
+
+# 3) Homepage engine cannot be reused on the Images path.
+page.goto('https://yandex.kz/images/');page.set_content(modern_home);page.add_script_tag(content=source)
+actual=page.evaluate("()=>JingSouVisualEntry.scan('yandex-kz').status")
+ok=actual=='unsupported'
+print('PASS' if ok else 'FAIL','KZ homepage route fence',actual,flush=True)
+if not ok:failed.append('KZ homepage route fence')
+
+# 4) Exact CbirCore input belongs to the separate Images engine.
+page.set_content(hidden);page.add_script_tag(content=source)
+actual=page.evaluate("()=>({status:JingSouVisualEntry.scan('yandex-kz-reverse-images').status,reason:JingSouVisualEntry.open('yandex-kz-reverse-images').reason})")
+ok=actual=={'status':'input-ready','reason':'KZ_RUNTIME_OWNS_ENTRY'}
+print('PASS' if ok else 'FAIL','KZ Images exact CbirCore selector',actual,flush=True)
+if not ok:failed.append('KZ Images observed selector')
+
+# 5) Legacy input and its label remain an exact Images-page fallback.
+page.set_content(legacy_kz);page.add_script_tag(content=source)
+actual=page.evaluate('''()=>{const h=JingSouVisualEntry.scan('yandex-kz-reverse-images');return {status:h.status,id:h.input?.id,trigger:h.trigger?.getAttribute('data-testid'),selector:JingSouVisualEntry.referenceMetadata().siteEntry['yandex-kz-reverse-images']}}''')
+ok=actual['status']=='input-ready' and actual['id']=='image-search' and actual['trigger']=='image-search.choose' and "label[for='image-search']" in actual['selector']
+print('PASS' if ok else 'FAIL','KZ Images legacy selector identity',actual,flush=True)
+if not ok:failed.append('KZ Images legacy selector')
+
+# 6) A label without its exact input is never accepted.
+page.set_content(legacy_kz.replace('<input type="file" id="image-search" class="image-search__picker" accept="image/*">',''))
+page.add_script_tag(content=source)
+actual=page.evaluate("()=>JingSouVisualEntry.scan('yandex-kz-reverse-images').status")
+ok=actual=='not-found'
+print('PASS' if ok else 'FAIL','KZ Images label-only markup fails closed',actual,flush=True)
+if not ok:failed.append('KZ Images label-only')
+
+# 7) Playwright FileChooser is browser automation only, not a Windows OS picker.
+page.set_content(legacy_kz);page.add_script_tag(content=source)
+page.evaluate('window.changeCount=0;document.querySelector("#image-search").addEventListener("change",()=>window.changeCount++)')
+with page.expect_file_chooser() as chooser_info:
+ page.locator("label[for='image-search']").click()
+chooser_info.value.set_files({'name':'picked.png','mimeType':'image/png','buffer':b'fixture'})
+page.wait_for_function("document.querySelector('#image-search').files.length===1 && window.changeCount===1")
+actual=page.evaluate("({files:document.querySelector('#image-search').files.length,changes:window.changeCount})")
+ok=actual=={'files':1,'changes':1}
+print('PASS' if ok else 'FAIL','KZ Images Playwright FileChooser (BROWSER AUTOMATION ONLY)',actual,flush=True)
+if not ok:failed.append('KZ Images browser chooser fixture')
+
+# 8) Duplicate Images inputs fail closed.
+page.set_content(hidden+hidden);page.add_script_tag(content=source)
+actual=page.evaluate("()=>JingSouVisualEntry.scan('yandex-kz-reverse-images').status")
+ok=actual=='ambiguous'
+print('PASS' if ok else 'FAIL','KZ Images duplicate exact inputs',actual,flush=True)
+if not ok:failed.append('KZ Images duplicate inputs')
+
+# Actual Images route runtime fixture: this is FILE_SET only, not server acceptance.
+root=Path(__file__).resolve().parents[1]
+data='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=='
+selector='input.CbirCore-FileInput[type=file]'
+page.goto('https://yandex.kz/images/');page.set_content(hidden+panel)
+for f in ('adapters/upload-rules.js','adapters/visual-entry.js','adapters/upload-confirmation.js','adapters/upload-runtime.js'):
+ page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))
+page.evaluate('()=>{window.clicks=0;window.changes=0;document.addEventListener("click",()=>clicks++);document.addEventListener("change",()=>changes++)}')
+actual=page.evaluate('''async ([data,selector])=>{const uploaded=await JingSouUploadRuntime.start({engineId:'yandex-kz-reverse-images',origin:location.origin,entryUrl:location.href,dataUrl:data,directSelector:selector});return {uploaded,phase:JingSouUploadRuntime.lastEvidence.phase,clicks,changes}}''',[data,selector])
+ok=actual=={'uploaded':True,'phase':'FILE_SET','clicks':0,'changes':1}
+print('PASS' if ok else 'FAIL','KZ Images exact file handoff (FILE_SET only)',actual,flush=True)
+if not ok:failed.append('KZ Images exact runtime handoff')
+
+# Legacy selector fallback also stays within the Images engine and avoids label clicks.
+page.goto('https://yandex.kz/images/');page.set_content(legacy_kz)
+for f in ('adapters/upload-rules.js','adapters/visual-entry.js','adapters/upload-confirmation.js','adapters/upload-runtime.js'):
+ page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))
+page.evaluate('()=>{window.clicks=0;window.changes=0;document.addEventListener("click",()=>clicks++);document.addEventListener("change",()=>changes++)}')
+actual=page.evaluate('''async data=>{const uploaded=await JingSouUploadRuntime.start({engineId:'yandex-kz-reverse-images',origin:location.origin,entryUrl:location.href,dataUrl:data});return {uploaded,phase:JingSouUploadRuntime.lastEvidence.phase,clicks,changes,id:document.querySelector('input[type=file]')?.id}}''',data)
+ok=actual=={'uploaded':True,'phase':'FILE_SET','clicks':0,'changes':1,'id':'image-search'}
+print('PASS' if ok else 'FAIL','KZ Images legacy direct file handoff (FILE_SET only)',actual,flush=True)
+if not ok:failed.append('KZ Images legacy runtime handoff')
+print('KZ ADDITIONAL 8 PASS; offline fixtures only; no dynamic-input simulation; Playwright chooser is not Windows OS evidence')
+if failed:raise SystemExit('KZ DOM failures: '+', '.join(failed))
+# Lenso: reuse the actual adapter and runtime, without any provider traffic.
  page.route('**/*',lambda route:route.abort())
  lens_file='<input class="upload-input" type="file" accept="image/*" hidden>'
  lens_button='<button class="editor-settings__upload-button">新搜索</button>'

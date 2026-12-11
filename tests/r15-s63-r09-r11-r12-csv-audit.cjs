@@ -2,9 +2,9 @@
 const A=require('node:assert/strict'),fs=require('node:fs'),cp=require('node:child_process');
 cp.execFileSync('node',['tools/export_r09_r11_r12_audit.js'],{stdio:'pipe'});
 const file='docs/R09-R11-R12-104-engine-audit.csv',text=fs.readFileSync(file,'utf8'),lines=text.trimEnd().split(/\r?\n/);
-A.equal(lines.length,105,'header + 104 engines');
+A.equal(lines.length,106,'header + 105 engines');
 A.ok(text.includes('"saucenao"')&&text.includes('"ascii2d"')&&text.includes('"iqdb"')&&text.includes('"tineye"')&&text.includes('"lenso"'));
 A.ok(text.includes('no-public-web-file-limit-found'));
 A.ok(text.includes('SITE_PANEL_CONTINUATION_MANUAL')===false,'CSV describes site policy rather than test failure reason');
-A.equal((text.match(/"false"\s*$/gm)||[]).length,104,'no engine is falsely marked live-verified');
-console.log('PASS R09/R11/R12 audit CSV contains all 104 engines and explicit non-live status');
+A.equal((text.match(/"false"\s*$/gm)||[]).length,105,'no engine is falsely marked live-verified');
+console.log('PASS R09/R11/R12 audit CSV contains all 105 engines and explicit non-live status');
