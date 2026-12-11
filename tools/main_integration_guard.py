@@ -115,9 +115,9 @@ AUTHORIZED = {
     },
     'tests/manual-learning-handoff-ui.cjs': {
         'before': ('100644', 'fcaa50486e000df953646cda71c74c67d0728209'),
-        'after': ('100644', '47cd0c141e13d4ed7e111a527478592dcde126e8'),
+        'after': ('100644', '7d47d808eb45e6860859afc79af01598255d5ba5'),
         'test': 'tests/manual-learning-handoff-ui.cjs',
-        'test_blob': ('100644', '47cd0c141e13d4ed7e111a527478592dcde126e8'),
+        'test_blob': ('100644', '7d47d808eb45e6860859afc79af01598255d5ba5'),
     },
     'tests/host-bug-round2.cjs': {
         'before': ('100644', '45db65cc993413b30aaa74b5425fe2be98fb3ad0'),
@@ -666,7 +666,7 @@ AUTHORIZED = {
         'after': ('100644', '22b90976caa16dd10f6c547a2f50b5e778f07406'),
         'tests': [
             {'path': 'tests/main-v4-learner-navigation.cjs', 'blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874')},
-            {'path': 'tests/manual-learning-handoff-ui.cjs', 'blob': ('100644', '47cd0c141e13d4ed7e111a527478592dcde126e8')},
+            {'path': 'tests/manual-learning-handoff-ui.cjs', 'blob': ('100644', '7d47d808eb45e6860859afc79af01598255d5ba5')},
             {'path': 'tests/learner-state-persistence.cjs', 'blob': ('100644', 'fb03fb231a2e0b347b89a2c06639df7cb5857dba')},
             {'path': 'tests/g-action-chain-ui.cjs', 'blob': ('100644', '859d9bcba6b71fa1d5ae8fbd6d5891a35b45f3bc')},
         ],
@@ -675,7 +675,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'e22ba1adaf5bfdd4fa6a79ec176c0aecbae65cba'),
         'test': 'tests/manual-learning-handoff-ui.cjs',
-        'test_blob': ('100644', '47cd0c141e13d4ed7e111a527478592dcde126e8'),
+        'test_blob': ('100644', '7d47d808eb45e6860859afc79af01598255d5ba5'),
     },
     'resource/learner-state.js': {
         'before': None,
@@ -706,7 +706,7 @@ AUTHORIZED = {
         'after': ('100644', 'ca992fb2595373ec0434574a9d97c28b7186c2d6'),
         'tests': [
             {'path': 'tests/main-v4-learner-navigation.cjs', 'blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874')},
-            {'path': 'tests/manual-learning-handoff-ui.cjs', 'blob': ('100644', '47cd0c141e13d4ed7e111a527478592dcde126e8')},
+            {'path': 'tests/manual-learning-handoff-ui.cjs', 'blob': ('100644', '7d47d808eb45e6860859afc79af01598255d5ba5')},
         ],
     },
     'tests/g-action-chain-dom.py': {
@@ -1319,7 +1319,7 @@ PINNED_FILES = (
     ('tests/m146-yandex-tr-and-visual-picker-contract.cjs', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1'),
     ('tests/main-v4-export-filename-contract.cjs', '06dd9e945b24d3ac59293955f520e82140919020'),
     ('tests/main-v4-search-never-auto-download.cjs', 'e275b51a22f6ef8f390212acc6eea06319d30334'),
-    ('tests/manual-learning-handoff-ui.cjs', '47cd0c141e13d4ed7e111a527478592dcde126e8'),
+    ('tests/manual-learning-handoff-ui.cjs', '7d47d808eb45e6860859afc79af01598255d5ba5'),
     ('tests/learner-state-persistence.cjs', 'fb03fb231a2e0b347b89a2c06639df7cb5857dba'),
 )
 
