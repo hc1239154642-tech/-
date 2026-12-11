@@ -1572,7 +1572,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/main-v4-learner-navigation.cjs', 'blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874')},
             {'path': 'tests/manual-learning-handoff-ui.cjs', 'blob': ('100644', '396ba5d7bba7184672447e0a8f8c807aa109bde9')},
-            {'path': 'tests/learner-state-persistence.cjs', 'blob': ('100644', '48decfb779525374b5b953a5b389b1d64249bd92')},
+            {'path': 'tests/learner-state-persistence.cjs', 'blob': ('100644', '452694a939bdbc29fb235c70fe55fcb4702217aa')},
             {'path': 'tests/g-action-chain-ui.cjs', 'blob': ('100644', '859d9bcba6b71fa1d5ae8fbd6d5891a35b45f3bc')},
         ],
 
@@ -1606,7 +1606,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '929205125e76aed0dc9d0236e28e86c4c95facbe'),
         'test': 'tests/learner-state-persistence.cjs',
-        'test_blob': ('100644', '48decfb779525374b5b953a5b389b1d64249bd92'),
+        'test_blob': ('100644', '452694a939bdbc29fb235c70fe55fcb4702217aa'),
 
 
 
@@ -1620,9 +1620,9 @@ AUTHORIZED = {
     },
     'tests/learner-state-persistence.cjs': {
         'before': None,
-        'after': ('100644', '48decfb779525374b5b953a5b389b1d64249bd92'),
+        'after': ('100644', '452694a939bdbc29fb235c70fe55fcb4702217aa'),
         'test': 'tests/learner-state-persistence.cjs',
-        'test_blob': ('100644', '48decfb779525374b5b953a5b389b1d64249bd92'),
+        'test_blob': ('100644', '452694a939bdbc29fb235c70fe55fcb4702217aa'),
 
 
 
@@ -3355,7 +3355,7 @@ PINNED_FILES = (
     ('tests/main-v4-export-filename-contract.cjs', '06dd9e945b24d3ac59293955f520e82140919020'),
     ('tests/main-v4-search-never-auto-download.cjs', 'e275b51a22f6ef8f390212acc6eea06319d30334'),
     ('tests/manual-learning-handoff-ui.cjs', '396ba5d7bba7184672447e0a8f8c807aa109bde9'),
-    ('tests/learner-state-persistence.cjs', '48decfb779525374b5b953a5b389b1d64249bd92'),
+    ('tests/learner-state-persistence.cjs', '452694a939bdbc29fb235c70fe55fcb4702217aa'),
 )
 
 def verify_pinned_files(candidate, pins):
