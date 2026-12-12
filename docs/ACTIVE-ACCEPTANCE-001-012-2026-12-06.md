@@ -1,3 +1,20 @@
+## 2026-12-12｜Yandex TR 97-case 原始素材保护、构建门禁与回执身份集中整改
+
+- **唯一基线**：PR #102 / `fix/v4-host-feedback-20261207` → `main`；起始源码 HEAD `e2bbd81c3fce62fa692cd4393c471e5abd18446d`，Tree `7c3319c6efe4339309e9dc37678b9f3376f5bb61`；PR Open / Draft / 未合并。Guard immutable SOURCE 为 `958b006b004d6ff05dde6dcc06ba3e6295ca626b`。本轮开始前最新 Run 844 `48860140251` 绑定起始 HEAD：历史回放 Job SUCCESS；主 Job CJS 零失败门禁、B06、七界面截图身份和最终准入步骤 FAIL。Run 844 原始结果不改写；缺完整断言日志的根因保持 UNKNOWN。
+- **最终基线筛选**：对照 PR HEAD、main base 和 Guard SOURCE；manifest/replay 输出覆盖、回执身份、replay 路径越界、assert 优化模式失效、build/RC3 文件集不一致均在最终基线仍存在。Guard `resource/hub.js` 当前只有一个 AUTHORIZED 条目并列出两条测试依赖，重复键报告已解决，不新增任务、不重复整改。
+- **路线比较**：输出保护比较“每个脚本单独实现”与“共享路径身份/原子写 helper”，选共享 helper，避免两个工具对 symlink/hardlink 语义漂移；文件集比较“在 RC3 单独追加排除项”与“构建器/审计器共用 runtime contract”，选共享契约；工作流复用现有 Main V4 initial admission，不增加第二条全量 workflow。范围仅限本批安全和构建门禁，不改真实历史数据或用户执行逻辑。
+- **YTR-OUTPUT-PATH-SAFETY-01 / P1**：新增 `tools/output_path_safety.py`，输出与输入比较 resolve 规范路径及已有文件 samefile（覆盖符号链接、硬链接），使用同目录唯一临时文件、flush/fsync、原子替换；失败删除临时文件。manifest 写出前保护原图、CSV、97 张结果图；replay 保护 manifest、receipt、实际安装包、输入/结果图及证据文件。输出别名冲突在任何写入前拒绝。
+- **YTR-IMAGE-PATH-CONTAINMENT-01 / P1**：replay 输入图及每张结果图统一通过 `resolve(strict=True)` 后 `relative_to(images-root)`；符号链接解析到根外即拒绝，缺失原件保持 BLOCKED。prepare 原有 contained 路径检查保留。
+- **YTR-RECEIPT-IDENTITY-01 / P1**：receipt schema 升级 v2；CLI 强制传入 trusted expected commit、extension version、archive SHA-256、实际安装 ZIP 路径和 Chrome version；对实际 ZIP 字节重算 SHA，回执需逐项匹配 commit/archive/version/Windows/Chrome/带时区 runAt；`uploadInputSha256` 必须匹配原始输入图；至少两份证据文件以 receipt 目录为根解析并核对实际字节 SHA，拒绝路径越界、缺失、重复和摘要篡改。结构校验 PASS 固定返回 `accepted=false` / `PENDING_MANUAL_REVIEW`，哈希不能证明素材确来自历史搜索，人工现场核验独立保留。
+- **BUILD-GATE-OPTIMIZATION-01 / P1**：`build_alpha.py`、`render_engine_icons.py`、`imu_inventory.py` 的版本/依赖/ZIP CRC/包内回读、SVG Blob/PNG SHA、IMU 原件 SHA/主机唯一性/行引用改为显式 `require`；同时把 `main_integration_guard.py` 的 AST 重复键、授权依赖、台账后缀等 self-test 从 assert 改为 require。现有 Main V4 workflow 增加 `python -O ... --self-test`。
+- **ARCHIVE-FILESET-CONTRACT-01 / P2**：新增 `tools/runtime_archive_contract.py`，build 与 RC3 共用同一文件集定义；DEV_ONLY 路径及其符号映射在 helper 单点定义，排除 AGENTS、CURRENT-BASELINE、docs/tests/tools、DEV_ONLY 与未许可 research 资源。
+- **Guard / 测试接线**：复用并扩展既有 `tests/m149-yandex-97-manifest-preparation.py` 和 `tests/yandex-tr-97case-replay-validator.py`；新增 `tests/m149-yandex-97-hardening.py` 覆盖规范/符号/硬链接、根外 symlink、文件集差分和三种 Python 优化模式。现有 initial admission workflow 调用 replay、hardening、manifest preparation、py_compile 与 schema JSON 检查；不新建第二个全量 workflow。Guard `tools/main_integration_guard.py` 最终 Blob `3eeaa2c1037fa3cbeca2a99186ae8a0ec59855be`；Main V4 initial admission workflow Blob `124b00084c610ce1b3b7cb44904d3a2470e0088e`。Guard AUTHORIZED 与 workflow PINNED_FILES 同步精确 before/after/test Blob；`resource/hub.js` 唯一条目和两测试依赖保持。
+- **历史证据保护**：历史任务 `d8a70fe0-8543-4efe-bdc7-359476e2f10b`、源日志 SHA `98d722554e99aa980e1966bfa6d5cabc156f77d49203de704bd9a7c6c1fee5de`、4 次上传接受事件、29 事件及 97 张保留结果均不改写。缺原图/97 张原结果/cardKey 仍 BLOCKED；合成97图只用于测试。Windows Chrome 实机、真实站点、证据真实性人工审查仍 NOT_RUN；不打包、不合并、不发布。
+- **Skill 预检**：Software Development Audit Skill V1.11.8，main commit `7478b9d5168bf2984159e436d1831489ccc040ed`，SKILL.md Blob `dade7151a4db47b6e48c2118a24af16ce9439c4a`；低效做法清单 Blob `3a34eeae3991a36e7d941f83bcd5ad274745432c`。ANTI-START-01/02/04/06/11/17/18/21/23/24 HIT；ANTI-FAIL-06/09/13/17/19 按 Run 844 失败与新反例换轨；ANTI-DELIVERY-01/09/18/19 保留源码/工件/实机分层。NEW_ANTI_PATTERN=NONE。
+- **状态**：源码、测试、Guard 精确 pin、唯一动态台账同一原子提交后 CI_PENDING；本轮未在本地 shell 执行测试，不能声称本地 PASS。新 CI 必须绑定新 HEAD 并检查 runner/steps/logs；Windows Chrome、真实历史语料和人工审查仍 NOT_RUN。
+
+---
+
 ## 2026-12-12｜Run 843 CJS 失败定位补强与探测状态机闭环
 
 - **基线**：PR #102，起始 HEAD `7724c068b842ffb525f5a855c4189c0547987c36`，Tree `6a7b24849b9a31bf517f9841aef192b6c9a30508`；Run 843 `48857861786` 已绑定该 HEAD。历史回放 Job SUCCESS；主 Job CJS 零失败门禁 Step 11 FAIL，主 Job其余离线浏览器步骤仍在执行中。Job logs API 返回 404 BlobNotFound，逐测试输出证据暂不可读；不把本轮静态缺陷直接等同 Run 843 首个失败断言。
@@ -581,6 +598,11 @@ GitHub Run [48001920364](https://github.com/hc1239154642-tech/-/actions/runs/480
 
 | ID / 旧关联 | 优先级 | 整改目标 | 开发状态 | 最新实机证据与边界 | 下一步 / 关闭条件 |
 |---|---|---|---|---|---|
+| YTR-OUTPUT-PATH-SAFETY-01 | P1 | manifest/replay 输出路径不得与原图、CSV、97 张结果图、manifest、receipt、安装包或证据文件重合；规范路径、符号链接、硬链接统一识别 | PATCH_READY | 当前最终基线确认输出可能替换原始素材；共享路径身份/原子写入实现已接入，待新 HEAD CI | 同路径、规范别名、符号链接、硬链接及报告输出冲突回归通过；所有原始字节不变，失败临时文件清理 |
+| YTR-RECEIPT-IDENTITY-01 | P1 | 回执绑定可信 commit、实际安装 ZIP SHA-256、扩展版本、Windows/Chrome、带时区 runAt、上传输入 SHA 与证据文件摘要 | PATCH_READY | 当前回执此前仅验证 commit 格式；v2 已加入 expected identity、实际包哈希、输入哈希和证据文件回读；结构 PASS 不等于人工接受 | 错候选/错包/错输入/错误平台、无时区、证据缺失或篡改反例通过；accepted 始终 false，人工验收独立 |
+| YTR-IMAGE-PATH-CONTAINMENT-01 | P1 | replay manifest 的 input/result image 路径 resolve 后必须仍位于 images-root 内 | PATCH_READY | 当前基线 replay 原先直接 root/rel + is_file，符号链接可逃逸；已改用 contained_file(strict resolve + relative_to) | 根内文件可读、外部符号链接拒绝、缺原件 BLOCKED；不补造历史素材 |
+| BUILD-GATE-OPTIMIZATION-01 | P1 | build_alpha、render_engine_icons、imu_inventory、main_integration_guard 的强制门禁不依赖 Python assert | PATCH_READY | 当前基线三构建/清单脚本及 Guard self-test 均存在 assert；已改显式 require，workflow 增加普通与 -O Guard self-test | AST 无 Assert；普通、python -O、PYTHONOPTIMIZE=1 同一反例保持失败；构建依赖/CRC/回读、SVG/PNG SHA、IMU 唯一性/行引用门禁均回归 |
+| ARCHIVE-FILESET-CONTRACT-01 | P2 | build_alpha 与 rc3_audit 共用单一 runtime ZIP 文件集规则 | PATCH_READY | 当前 build 排除 AGENTS/CURRENT-BASELINE/DEV_ONLY，RC3 expected 曾包含部分根文档/开发文件；已抽取共享 contract，DEV_ONLY 名称/符号映射单点定义 | 同一 commit/tree 下 expected ZIP 集一致；AGENTS/CURRENT-BASELINE、docs/tests/tools、DEV_ONLY 与任意非 runtime 根文件边界通过 |
 | BATCH-RESULT-DEDUP-01 | P1 | 实时搜索与批量搜索按引擎/单次执行合并首批和续采重复结果，保留来源与原卡身份 | PATCH_READY | Run 843 CJS Step 11 FAIL，job logs API 404；本轮复查 live/batch 作用域与首尾批语义，Run 843 原始 FAIL 不改写 | 新 CI CJS 全量回归、空尾批保留中间结果、跨引擎隔离、任务切换围栏及来源回读 PASS；真实站点另验 |
 | VISUAL-PROBE-COMPLETENESS-01 | P1 | DOM/Shadow DOM/同源 frame 探测全局有界且不完整时禁止唯一控件交接 | PATCH_READY | Run 843 CJS Step 11 FAIL，logs 404；本轮补齐 ambiguous 状态消费、不可读/跨源 iframe fail-closed 和按钮扫描残留引用，失败根因仍 UNKNOWN | 完整唯一/双控件/第 221 控件/Shadow scope 与91匹配/全局节点/同源与不可读iframe/hidden/busy/disabled/capture回归；真实网站与Windows Chrome验收 |
 | VISUAL-NEGATIVE-BOUNDARY-01 | P2 | 统一语义负例边界，避免 interface/surface 误伤并保留个人资料/发布负例 | PATCH_READY | 当前基线裸 token/不同调用点策略不一致；新源码/测试待 CI | interface/surface 正例、face/avatar/profile/create-pin/中文登录验证码负例通过，并复查全部调用点 |

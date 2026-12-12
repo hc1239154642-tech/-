@@ -4,6 +4,7 @@ Run in a full Git clone: python tools/main_integration_guard.py <candidate-ref>
 Exit 0 means source preservation including exact consolidated authorized deltas and legacy archive pins, NOT release approval.
 """
 import argparse, ast, json, subprocess, sys
+from build_gate_checks import require
 SOURCE = '958b006b004d6ff05dde6dcc06ba3e6295ca626b'
 SOURCE_TREE = 'fb9fd429b0741f30b46ac2d788926b8f94995b52'
 OLD = '225398c7beb6cdc11db7d733ac74ed1204566f1d'
@@ -519,9 +520,11 @@ AUTHORIZED = {
     },
     'tools/build_alpha.py': {
         'before': ('100644', '6b55026bd353b5a3e3bf3b856da4bbda94a701d0'),
-        'after': ('100644', '47008ded9a8c35a5a17d6108ef939a44f12850d0'),
-        'test': 'tests/build-archive-identity.py',
-        'test_blob': ('100644', 'eadd4ba8f565eb054c823801115b01022480bab0'),
+        'after': ('100644', 'f6a688c16b66a4e260bbbd2fefaff72e1ef7e8f5'),
+        'tests': [
+            {'path': 'tests/build-archive-identity.py', 'blob': ('100644', 'eadd4ba8f565eb054c823801115b01022480bab0')},
+            {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+        ],
 
 
 
@@ -2143,9 +2146,13 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '7a595a5d1d5bd5002487ee7544fc0fdc12783ec2'),
-        'test': 'tests/main-v4-upload-file-identity-chromium.py',
-        'test_blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
+        'after': ('100644', '124b00084c610ce1b3b7cb44904d3a2470e0088e'),
+        'tests': [
+            {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad')},
+            {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+            {'path': 'tests/m149-yandex-97-manifest-preparation.py', 'blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
+            {'path': 'tests/yandex-tr-97case-replay-validator.py', 'blob': ('100644', '0bde055d5fba4f968c23ee61806e3eff77590276')},
+        ],
 
 
 
@@ -3158,6 +3165,20 @@ AUTHORIZED = {
         'test': 'tests/main-v4-visual-entry-completeness.cjs', 'test_blob': ('100644', '821a1368d391a1818cc86fa53f3d34c21885fd8d'),
     },
 
+    'tools/output_path_safety.py': {'before': None, 'after': ('100644', '284614460f052f43d4b4f30d5ff83180dcb94396'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+    'tools/build_gate_checks.py': {'before': None, 'after': ('100644', '840d65157b892898bfe0f73bab480e4b9d149546'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+    'tools/runtime_archive_contract.py': {'before': None, 'after': ('100644', 'f64053ce91750ffffdce42f119f2454090eae14f'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+    'tools/prepare_yandex_tr_97case_manifest.py': {'before': ('100644', '560b4a3beb2aff2c96ef81f0b655e67c283a6fcf'), 'after': ('100644', '93bdf973bf26e51762635b97236894d263969e59'), 'test': 'tests/m149-yandex-97-manifest-preparation.py', 'test_blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
+    'tools/yandex_tr_97case_replay.py': {'before': ('100644', 'fa450fb2a80adc5ce0bf6aa91ac0a8d053ac374a'), 'after': ('100644', 'f3d0d66bd6419b0c5f77ec97da5c618212b1f678'), 'test': 'tests/yandex-tr-97case-replay-validator.py', 'test_blob': ('100644', '0bde055d5fba4f968c23ee61806e3eff77590276')},
+    'tools/render_engine_icons.py': {'before': ('100644', 'fd67ebc42132df19cccbfb94ea17f0151abecde0'), 'after': ('100644', 'bb375ee1f472ec79da6a3e9c42f31d4d69f3ca44'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+    'tools/imu_inventory.py': {'before': ('100644', 'f0d423b267c0c6b95e8b0f4ca457ffda0e69dd35'), 'after': ('100644', '3ced7e12e8d7c77959c9755bb2b06920a9576140'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+    'tools/rc3_audit.py': {'before': ('100644', '704661282befdb7175e50db6d131d8b885305bef'), 'after': ('100644', 'bd126ef6b0604deb96579f5b43b2baa579f0146a'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+    'tests/m149-yandex-97-manifest-preparation.py': {'before': ('100644', '88d19006ed1d439b420afe25cf9e31a240f2f974'), 'after': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60'), 'test': 'tests/m149-yandex-97-manifest-preparation.py', 'test_blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
+    'tests/yandex-tr-97case-replay-validator.py': {'before': ('100644', '40a6ea2001ebc2c1c43eeac2c3d3779d94a8db54'), 'after': ('100644', '0bde055d5fba4f968c23ee61806e3eff77590276'), 'test': 'tests/yandex-tr-97case-replay-validator.py', 'test_blob': ('100644', '0bde055d5fba4f968c23ee61806e3eff77590276')},
+    'tests/fixtures/yandex-tr-97-cases/replay.schema.json': {'before': ('100644', 'cf6a5eef6662f4f4d57ed3442b7da4f61ecda2a1'), 'after': ('100644', '3de627d982c2f784bd29c15ba47179ccc99bebac'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+    'docs/YANDEX-TR-WINDOWS-CHROME-REPLAY.md': {'before': ('100644', 'f89b9c27d6ead21e55d34036f08bae2d332bea84'), 'after': ('100644', 'b53f6894920634518e8b1d6ec01e4d8090569f4c'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+    'tests/m149-yandex-97-hardening.py': {'before': None, 'after': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+
 }
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
         'archive/main-pre-v4-convergence-20261204': OLD,
@@ -3289,7 +3310,7 @@ PINNED_FILES = (
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
     ('tests/m144-workflow-single-trigger.cjs', '8984247e0627fab259f0efd9e73b8f216df32611'),
     ('tests/main-v4-bookmark-history-native-storage.py', '151b9a8828c92954d7957cf20cce177da05392b9'),
-    ('.github/workflows/main-v4-initial-admission.yml', '7a595a5d1d5bd5002487ee7544fc0fdc12783ec2'),
+    ('.github/workflows/main-v4-initial-admission.yml', '124b00084c610ce1b3b7cb44904d3a2470e0088e'),
     ('tests/main-v4-upload-file-identity.cjs', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
     ('tests/main-v4-upload-file-identity-chromium.py', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
@@ -3455,11 +3476,14 @@ def self_test():
         if isinstance(node, ast.Assign)
         and any(isinstance(target, ast.Name) and target.id == 'AUTHORIZED' for target in node.targets))
     keys = [ast.literal_eval(key) for key in authorized_assignment.value.keys if key is not None]
-    assert len(keys) == len(set(keys)), 'duplicate authorized source path'
+    require(len(keys) == len(set(keys)), 'duplicate authorized source path')
     workflow = AUTHORIZED['.github/workflows/main-v4-initial-admission.yml']
     pins = dict(PINNED_FILES)
-    assert workflow['after'][1] == pins['.github/workflows/main-v4-initial-admission.yml']
-    assert workflow['test_blob'][1] == pins[workflow['test']]
+    require(workflow['after'][1] == pins['.github/workflows/main-v4-initial-admission.yml'])
+    workflow_tests = workflow.get('tests') or [{'path': workflow['test'], 'blob': workflow['test_blob']}]
+    for item in workflow_tests:
+        if item['path'] in pins:
+            require(item['blob'][1] == pins[item['path']], 'workflow test disagrees with supplemental pin: '+item['path'])
     # Every self-authorized regression file must pin its own exact after-blob;
     # any regression file also present in supplemental pins must agree there.
     for path, delta in AUTHORIZED.items():
@@ -3469,23 +3493,23 @@ def self_test():
         for item in tests:
             test_path, test_blob = item['path'], item['blob']
             if test_path in AUTHORIZED:
-                assert test_blob == AUTHORIZED[test_path]['after'], 'authorized self-test blob mismatch: '+test_path
+                require(test_blob == AUTHORIZED[test_path]['after'], 'authorized self-test blob mismatch: '+test_path)
             if test_path in pins:
-                assert test_blob[1] == pins[test_path], 'authorized test blob disagrees with supplemental pin: '+test_path
+                require(test_blob[1] == pins[test_path], 'authorized test blob disagrees with supplemental pin: '+test_path)
     old_ledger = ('old-prefix\\n## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）\\nold-table\\n## 集中清理收口：已验证范围与剩余条件\\nold-history\\n').encode('utf-8')
     new_ledger = ('new-entry\\nold-prefix\\n## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）\\nnew-table\\n## 集中清理收口：已验证范围与剩余条件\\nold-history\\n').encode('utf-8')
-    assert ledger_is_append_only(new_ledger, old_ledger)
-    assert not ledger_is_append_only(new_ledger.replace(b'old-history', b'changed-history'), old_ledger)
-    assert not ledger_is_append_only(new_ledger.replace(b'old-prefix', b'changed-prefix'), old_ledger)
+    require(ledger_is_append_only(new_ledger, old_ledger))
+    require(not ledger_is_append_only(new_ledger.replace(b'old-history', b'changed-history'), old_ledger))
+    require(not ledger_is_append_only(new_ledger.replace(b'old-prefix', b'changed-prefix'), old_ledger))
     a = ('100644', 'a'); b = ('100644', 'b')
-    assert difference({'a':a}, {'a':a,'extra':b}) == []
-    assert difference({'a':a}, {}) == ['a']
-    assert difference({'a':a}, {'a':b}) == ['a']
-    assert difference({'a':a}, {'a':('100755','a')}) == ['a']
+    require(difference({'a':a}, {'a':a,'extra':b}) == [])
+    require(difference({'a':a}, {}) == ['a'])
+    require(difference({'a':a}, {'a':b}) == ['a'])
+    require(difference({'a':a}, {'a':('100755','a')}) == ['a'])
     delta={'a':{'before':a,'after':b,'test':'test','test_blob':a}}
-    assert authorized_expected({'a':a},{'a':b,'test':a},delta)=={'a':b,'test':a}
+    require(authorized_expected({'a':a},{'a':b,'test':a},delta)=={'a':b,'test':a})
     multi={'a':{'before':a,'after':b,'tests':[{'path':'test-one','blob':a},{'path':'test-two','blob':b}]}}
-    assert authorized_expected({'a':a},{'a':b,'test-one':a,'test-two':b},multi)=={'a':b,'test-one':a,'test-two':b}
+    require(authorized_expected({'a':a},{'a':b,'test-one':a,'test-two':b},multi)=={'a':b,'test-one':a,'test-two':b})
     for bad_multi in [
         {'a':b,'test-one':a},
         {'a':b,'test-one':a,'test-two':a},
@@ -3503,7 +3527,7 @@ def self_test():
             pass
         else:
             raise AssertionError('unverified delta accepted')
-    assert difference(authorized_expected({'a':a},{'test':a},delta),{'test':a})==['a']
+    require(difference(authorized_expected({'a':a},{'test':a},delta),{'test':a})==['a'])
     row = {'path':'legacy','old':{'mode':a[0],'sha':a[1]},'source':None,
            'proposed_destination':None,'disposition':'ARCHIVE_ONLY_PENDING_SEMANTIC_REVIEW'}
     verify_ledger([row], {'legacy':a}, {}, {})
@@ -3524,7 +3548,7 @@ def self_test():
         else:
             raise AssertionError('invalid supplemental pin accepted')
     retired_path='docs/old.md'
-    assert verify_retirement({retired_path:a},{retired_path:a},{},{},{retired_path:a})=={retired_path}
+    require(verify_retirement({retired_path:a},{retired_path:a},{},{},{retired_path:a})=={retired_path})
     for requested, original, archived, present in [
         ({retired_path:b},{retired_path:a},{retired_path:a},{}),
         ({retired_path:a},{retired_path:a},{},{}),

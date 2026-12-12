@@ -29,6 +29,7 @@ jobs:
         run: |
           git fetch origin refs/heads/archive/v4.0.0.28-ad-run556:refs/remotes/origin/archive/v4.0.0.28-ad-run556 refs/heads/archive/main-pre-v4-convergence-20261204:refs/remotes/origin/archive/main-pre-v4-convergence-20261204 refs/heads/archive/all-recorded-heads-20261204:refs/remotes/origin/archive/all-recorded-heads-20261204
           python tools/main_integration_guard.py --self-test
+          python -O tools/main_integration_guard.py --self-test
           python tools/main_integration_guard.py HEAD
           python - <<'PY'
           import json, subprocess
@@ -88,6 +89,17 @@ jobs:
       - name: Yandex TR historical 97-result receipt validator (synthetic fixtures only)
         if: success() || failure()
         run: python tests/yandex-tr-97case-replay-validator.py
+      - name: M149 Yandex TR output safety, receipt identity, optimization and archive contract adversarial regression
+        if: success() || failure()
+        run: python tests/m149-yandex-97-hardening.py
+      - name: M149 original-only Yandex TR manifest output collision regression
+        if: success() || failure()
+        run: python tests/m149-yandex-97-manifest-preparation.py
+      - name: M149 Yandex TR tools and receipt schema syntax
+        if: success() || failure()
+        run: |
+          python -m py_compile tools/output_path_safety.py tools/build_gate_checks.py tools/runtime_archive_contract.py tools/prepare_yandex_tr_97case_manifest.py tools/yandex_tr_97case_replay.py tools/build_alpha.py tools/render_engine_icons.py tools/imu_inventory.py tools/rc3_audit.py tools/main_integration_guard.py tests/m149-yandex-97-manifest-preparation.py tests/yandex-tr-97case-replay-validator.py tests/m149-yandex-97-hardening.py
+          python -m json.tool tests/fixtures/yandex-tr-97-cases/replay.schema.json > /dev/null
       - name: Prepare browser for offline integration checks
         id: browser_setup
         if: success() || failure()
