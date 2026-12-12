@@ -252,3 +252,48 @@ jobs:
           path: ${{ runner.temp }}/jingsou-unresolved-historical/
           if-no-files-found: error
           retention-days: 14
+
+  kz-native-host-windows:
+    if: github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Validate native host source and optional permission contract
+        shell: pwsh
+        run: node tests/kz-native-host-contract.cjs
+      - name: Publish self-contained Windows x64 native host
+        shell: pwsh
+        run: dotnet publish tools/kz-native-host/JingSou.KzNativeHost.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o "$env:RUNNER_TEMP\jingsou-kz-native-host"
+      - name: Execute native host protocol self-test
+        shell: pwsh
+        run: "& '$env:RUNNER_TEMP\jingsou-kz-native-host\JingSou.KzNativeHost.exe' --self-test"
+      - name: Exercise framed host protocol and integrity fences
+        shell: pwsh
+        run: node tests/kz-native-host-protocol.cjs "$env:RUNNER_TEMP\jingsou-kz-native-host\JingSou.KzNativeHost.exe"
+      - name: Parse installer and uninstaller scripts
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'tools/kz-native-host/install.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count) { $errors | Format-List | Out-String | Write-Error }
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'tools/kz-native-host/uninstall.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count) { $errors | Format-List | Out-String | Write-Error }
+      - name: Retain Windows host compile and protocol evidence (not a product installer)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-kz-native-host-test-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-kz-native-host/JingSou.KzNativeHost.exe
+          if-no-files-found: error
+          retention-days: 7
