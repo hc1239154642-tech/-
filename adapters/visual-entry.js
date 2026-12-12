@@ -20,7 +20,9 @@
   /пошук па (?:выяве|фота)|загрузіць выяву/i,
   /căutare după imagine|caută după imagine|încarcă imaginea/i
  ];
- const NEGATIVE=/avatar|profile|account|portrait|user.?photo|face|selfie|video|audio|voice|microphone|create.?pin|pin.?create|new.?pin|создать пин|pinterest.?ads/i;
+ const NEGATIVE=/(?:^|[^a-z])(?:avatar|profile|account|portrait|user[\s_-]*photo|face(?:[\s_-]*(?:upload|photo|image|recognition))?|selfie|video|audio|voice|microphone|create[\s_-]*pin|pin[\s_-]*create|new[\s_-]*pin|pinterest[\s_-]*ads|создать\s+пин)(?:$|[^a-z])/i;
+ const NEGATIVE_TEXT=/头像|个人资料|個人資料|登录|登入|验证码|驗證碼|发布作品|發佈作品|login|captcha|attachment|附件/i;
+ const isNegativeEvidence=value=>NEGATIVE.test(String(value||""))||NEGATIVE_TEXT.test(String(value||""));
  const clickedControls=new WeakSet();
  const normalize=s=>String(s||"").toLowerCase().normalize("NFKC").replace(/[’‘ʼʻʹ]/g,"'").replace(/\s+/g," ").trim().slice(0,220);
  const present=node=>{
@@ -45,15 +47,15 @@
  function inputEvidence(n){
   const parts=[evidence(n),...Array.from(n.labels||[]).map(evidence)];
   const structural=x=>[x.id,x.getAttribute("name"),x.getAttribute("class"),x.getAttribute("aria-label"),x.getAttribute("title"),x.getAttribute("data-testid"),x.getAttribute("data-test-id")].join(" ");
-  for(let x=n.parentElement||n.getRootNode()?.host,i=0;x&&i<12;x=x.parentElement||x.getRootNode()?.host,i++)parts.push(structural(x));
+  for(let x=n.parentElement||n.getRootNode?.()?.host,i=0;x&&i<12;x=x.parentElement||x.getRootNode?.()?.host,i++)parts.push(structural(x));
   if(n.form)parts.push(structural(n.form));
   return parts.join(" ").normalize("NFKC");
  }
  function safeFileInput(n,{allowFile=false,file=null}={}){
   if(!n||n.localName!=="input"||n.type!=="file"||!n.isConnected||n.matches(":disabled,[capture],[aria-disabled=true]")||(!allowFile&&n.files?.length))return false;
-  for(let x=n;x;x=x.getRootNode()?.host){if(x.closest("[inert],[aria-disabled=true]"))return false;}
+  for(let x=n;x;x=x.getRootNode?.()?.host){if(x.closest("[inert],[aria-disabled=true]"))return false;}
   const parts=inputEvidence(n),accept=String(n.accept||"").toLowerCase();
-  if(NEGATIVE.test(parts)||/头像|个人资料|個人資料|登录|登入|验证码|驗證碼|发布作品|發佈作品|login|captcha|attachment|附件/i.test(parts)||/video|audio|pdf/i.test(accept))return false;
+  if(isNegativeEvidence(parts)||/video|audio|pdf/i.test(accept))return false;
   if(accept&&!/image\/|\.(?:jpe?g|png|webp|gif|bmp|avif|tiff?|svg|heic|heif)/i.test(accept))return false;
   if(file&&accept){
     const mime=String(file.type||"").toLowerCase(),name=String(file.name||"").toLowerCase();
@@ -67,7 +69,7 @@
   return !!n&&n.isConnected&&present(n)&&n.matches('input[placeholder]:not([type=file]),textarea[placeholder]')&&
    !n.matches(':disabled,[readonly],[aria-disabled=true]')&&!n.closest('[hidden],[inert],[aria-hidden=true],[aria-disabled=true]')&&
    /拖拽图片|拖曳圖片|粘贴图片网址/.test(n.getAttribute('placeholder')||'')&&
-   !NEGATIVE.test(inputEvidence(n))&&!/头像|个人资料|個人資料|登录|登入|验证码|驗證碼|发布作品|發佈作品|login|captcha|attachment|附件/i.test(inputEvidence(n));
+   !isNegativeEvidence(inputEvidence(n));
  }
  // R06/R08/R13: generic upload rules may identify a control, not override
  // ambiguity or the shared negative evidence policy. Inspect open shadow roots
@@ -91,34 +93,62 @@
  }
  // Traverse open Web Component shadow roots without inspecting arbitrary iframes,
  // performing unbounded tree walks, or assuming every upload input is Lens.
- const queryDeep=(root,selector,frames=false)=>{
-  const queue=[root],seen=new Set(),found=[];
-  while(queue.length&&seen.size<16){
-   const scope=queue.shift();
+ const queryDeepSnapshot=(root,selector,frames=false)=>{
+  const queue=[],queued=new Set(),seen=new Set(),found=[],reasons=[];
+  const MAX_SCOPES=16,MAX_NODES=2500,MAX_FRAMES=2500;
+  let scannedNodes=0,scannedFrames=0,stop=false;
+  const mark=reason=>{if(!reasons.includes(reason))reasons.push(reason);};
+  const enqueue=scope=>{
+   if(!scope||seen.has(scope)||queued.has(scope))return;
+   if(seen.size+queue.length>=MAX_SCOPES){mark("scope-limit");return;}
+   queue.push(scope);queued.add(scope);
+  };
+  if(!root)mark("root-unavailable");else enqueue(root);
+  while(queue.length&&!stop){
+   const scope=queue.shift();queued.delete(scope);
    if(!scope||seen.has(scope))continue;
+   if(seen.size>=MAX_SCOPES){mark("scope-limit");break;}
    seen.add(scope);
-   // Reserve quota for each Web Component. A Pinterest page with 180+ feed
-   // buttons must not starve a Lens button living inside a shadow root.
-   const limit=scope===root?220:90;
-   let matched=0;
-   try{for(const node of scope.querySelectorAll?.(selector)||[]){
-    if(matched++>=limit)break;
-    found.push(node);
-   }}catch{}
-   if(frames)for(const frame of scope.querySelectorAll?.("iframe")||[]){
-    try{const doc=frame.contentDocument;if(doc&&doc.location?.origin&&doc.location.origin===root.location?.origin&&!seen.has(doc))queue.push(doc);}catch{}
+   const limit=scope===root?220:90;let matched=0;
+   try{
+    for(const node of scope.querySelectorAll?.(selector)||[]){
+     if(matched>=limit){mark(scope===root?"root-selector-limit":"shadow-selector-limit");break;}
+     matched++;found.push(node);
+    }
+   }catch{mark("selector-query-failed");}
+   if(frames){
+    try{
+     for(const frame of scope.querySelectorAll?.("iframe")||[]){
+      if(++scannedFrames>MAX_FRAMES){mark("frame-scan-limit");stop=true;break;}
+      try{
+       const doc=frame.contentDocument;
+       if(!doc){mark("frame-unreadable");continue;}
+       const origin=doc.location?.origin;
+       if(!origin){mark("frame-origin-unreadable");continue;}
+       if(origin!==root.location?.origin){mark("frame-cross-origin");continue;}
+       enqueue(doc);
+      }catch{mark("frame-query-failed");}
+     }
+    }catch{mark("frame-query-failed");}
    }
-   let scanned=0;
-   for(const node of scope.querySelectorAll?.("*")||[]){
-    if(++scanned>2500)break;
-    if(node.shadowRoot&&!seen.has(node.shadowRoot))queue.push(node.shadowRoot);
-   }
+   if(stop)break;
+   try{
+    for(const node of scope.querySelectorAll?.("*")||[]){
+     if(++scannedNodes>MAX_NODES){mark("scope-scan-limit");stop=true;break;}
+     if(node.shadowRoot)enqueue(node.shadowRoot);
+    }
+   }catch{mark("scope-scan-failed");}
   }
-  return found;
+  if(queue.length)mark("scope-limit");
+  return {items:[...new Set(found)],complete:reasons.length===0,truncationReasons:reasons,
+   scopeCount:seen.size,scannedNodes,scannedFrames};
  };
- const descendants=root=>queryDeep(root,"button,[role='button'],a[role='button'],label[for],span[role='button'],[class*='CbirButton' i],[class*='SearchByImage' i]");
+ const incompleteProbe=(snapshot,metrics={})=>({status:"ambiguous",metrics:{...metrics,probeComplete:false,probeIncomplete:true,truncated:true,truncationReasons:snapshot.truncationReasons||[],scopeCount:snapshot.scopeCount||0,scannedNodes:snapshot.scannedNodes||0,scannedFrames:snapshot.scannedFrames||0,observed:snapshot.items?.length||0}});
+ const descendants=root=>queryDeepSnapshot(root,"button,[role='button'],a[role='button'],label[for],span[role='button'],[class*='CbirButton' i],[class*='SearchByImage' i]");
  const rankedInputSurface=(root,engine)=>{
-  const files=queryDeep(root,"input[type='file']");
+  const fileProbe=queryDeepSnapshot(root,"input[type='file']");
+  if(!fileProbe.complete)return incompleteProbe(fileProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0});
+  const files=fileProbe.items;
   const relevant=files.map(node=>{
    // Only structural attributes of the immediate parent may describe this
    // input. parentElement.textContent can include unrelated "Create Pin"
@@ -155,15 +185,17 @@
   if(input.files?.length)return {status:"busy"};
   return {status:"input-ready",input};
  };
- const inputCandidates=(root,engine)=>rankedInputSurface(root,engine).input||null;
+ const inputCandidates=(root,engine)=>{const result=rankedInputSurface(root,engine);return result.status==="input-ready"?result.input:result.status==="ambiguous"?result:null;};
  function chooseControl(root,engine){
-  if(engine==="pinterest")return pinterestSurface(root).button||null;
+  if(engine==="pinterest"){const result=pinterestSurface(root);return result.status==="button-ready"?result.button:result.status==="not-found"?null:result;}
   const labels=YANDEX_LABELS;
   let ranked=[];
-  for(const node of descendants(root)){
+  const nodeProbe=descendants(root);
+  if(!nodeProbe.complete)return incompleteProbe(nodeProbe,{entryControls:0});
+  for(const node of nodeProbe.items){
    if(!present(node))continue;
    const str=evidence(node),normalized=normalize(str);
-   if(NEGATIVE.test(str))continue;
+   if(isNegativeEvidence(str))continue;
    let score=0;
 
      if(node.matches?.("[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i]"))score+=16;
@@ -185,7 +217,7 @@
  const PIN_PANEL_LABEL=/上传图片进行搜索|上傳圖片進行搜尋|选择一个文件或将文件拖放到此处|upload (?:an? )?image to search|choose a file or drag and drop|画像をアップロードして検索|bild hochladen.*suchen/i;
  const SITE_ENTRY=Object.freeze({
   lenso:"button.editor-settings__upload-button",
-  "yandex-kz":"svg.search3__svg_camera",
+  "yandex-kz-reverse-images":"label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']",
   "znzmo-visual":"svg use[href='#icon-a-26-tusou'],svg use[*|href='#icon-a-26-tusou']",
   "jjkjnet-visual":"#upload_sotu_btn",
   "3d66-image":".search_image_search,svg use[href='#tepeng-paizhao'],svg use[*|href='#tepeng-paizhao']"
@@ -198,12 +230,13 @@
  };
  function scanSpecific(type,root){
   const spec=SPECIFIC[type],frames=type==="google"||type==="bing"||type==="baidu";
-  const denied=/avatar|profile|account|portrait|selfie|user.?photo|(?:^|[^a-z])face(?:[^a-z]|$)|video|audio|voice|microphone|create.?pin|pin.?create|new.?pin/i;
-  const rawFiles=[...new Set(queryDeep(root,"input[type='file']",frames))];
+  const fileProbe=queryDeepSnapshot(root,"input[type='file']",frames);
+  if(!fileProbe.complete)return incompleteProbe(fileProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0});
+  const rawFiles=[...new Set(fileProbe.items)];
   const files=rawFiles.filter(n=>{
     const parts=[evidence(n),n.parentElement?.id,n.parentElement?.className,n.parentElement?.getAttribute?.("aria-label")].join(" ");
     const accept=normalize(n.getAttribute?.("accept")||"");
-    return !n.disabled&&!n.hasAttribute?.("capture")&&!denied.test(parts)&&!/video|audio|pdf/.test(accept);
+    return !n.disabled&&!n.hasAttribute?.("capture")&&!isNegativeEvidence(parts)&&!/video|audio|pdf/.test(accept);
   });
   const ranked=files.map(n=>{
    const details=[evidence(n),n.parentElement?.className,n.parentElement?.id].join(" ");
@@ -217,9 +250,11 @@
     /image\/|\.(?:jpe?g|png|webp|gif|bmp)/i.test(files[0].getAttribute?.("accept")||"");
   const metrics={fileInputs:rawFiles.length,eligibleInputs:files.length,rankedInputs:ranked.filter(x=>x.score>=13).length};
   if(ranked[0]&&(ranked[0].score>=13||sole)&&(!ranked[1]||ranked[0].score>ranked[1].score))
-   return {status:"input-ready",input:ranked[0].n,metrics};
+   return ranked[0].n.files?.length?{status:"busy",metrics}:{status:"input-ready",input:ranked[0].n,metrics};
   if(ranked.length>1&&ranked[0].score>=13&&ranked[0].score===ranked[1].score)return {status:"ambiguous",metrics};
-  const controls=[...new Set(queryDeep(root,spec.button,frames))].filter(n=>present(n)&&!denied.test(evidence(n)));
+  const controlProbe=queryDeepSnapshot(root,spec.button,frames);
+  if(!controlProbe.complete)return incompleteProbe(controlProbe,{fileInputs:rawFiles.length,eligibleInputs:files.length,rankedInputs:ranked.filter(x=>x.score>=13).length});
+  const controls=[...new Set(controlProbe.items)].filter(n=>present(n)&&!isNegativeEvidence(evidence(n)));
   const targets=[...new Set(controls.map(n=>n.closest?.("button,[role=button],a,label,[tabindex]")||n))].filter(present);
   if(targets.length>1)return {status:"ambiguous",metrics:{...metrics,entryControls:targets.length}};
   const button=targets[0];
@@ -230,7 +265,11 @@
  // Exact identity must be unique; disabled/capture/profile inputs never win.
  function exactHostInput(type,root){
    const exactSelector=type==="pinterest"?"input#lens-file-upload[type=file],input[data-test-id='lens-file-upload'][type=file]":type==="lenso"?"input.upload-input[type=file]":"";
-   const raw=[...new Set([...queryDeep(root,"input[type='file']",type==="google"||type==="bing"),...(exactSelector?(root.querySelectorAll?.(exactSelector)||[]):[])])];
+   const fileProbe=queryDeepSnapshot(root,"input[type='file']",type==="google"||type==="bing");
+   const exactProbe=exactSelector?queryDeepSnapshot(root,exactSelector):{items:[],complete:true,truncationReasons:[],scopeCount:0};
+   if(!fileProbe.complete)return incompleteProbe(fileProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0});
+   if(!exactProbe.complete)return incompleteProbe(exactProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0});
+   const raw=[...new Set([...fileProbe.items,...exactProbe.items])];
    const attr=(n,k)=>String(n.getAttribute?.(k)||"");
    const cls=(n,k)=>attr(n,"class").split(/\s+/).includes(k);
    const matches=n=>{
@@ -245,7 +284,7 @@
    };
    const exact=raw.filter(matches);
    const eligible=exact.filter(n=>!n.disabled&&!n.hasAttribute?.("capture")&&
-      !NEGATIVE.test([evidence(n),n.parentElement?.id,n.parentElement?.className,n.parentElement?.getAttribute?.("aria-label")].join(" "))&&
+      !isNegativeEvidence([evidence(n),n.parentElement?.id,n.parentElement?.className,n.parentElement?.getAttribute?.("aria-label")].join(" "))&&
       !/video|audio|pdf/i.test(attr(n,"accept")));
    const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0};
    if(exact.length>1){
@@ -254,16 +293,16 @@
      if(type==="pinterest"){
        const active=eligible.filter(n=>n.isConnected!==false&&
          !n.closest?.("[hidden],[inert],[aria-hidden='true']")&&present(n));
-       if(active.length===1)return {status:"input-ready",input:active[0],metrics};
+       if(active.length===1)return active[0].files?.length?{status:"busy",metrics}:{status:"input-ready",input:active[0],metrics};
      }
      return {status:"ambiguous",metrics};
    }
-   if(eligible.length===1)return {status:"input-ready",input:eligible[0],metrics};
-   if(exact.length)return {status:"not-found",metrics};
+   if(eligible.length===1)return eligible[0].files?.length?{status:"busy",metrics}:{status:"input-ready",input:eligible[0],metrics};
+   if(exact.length)return {status:"unsafe",metrics};
    // Preserve the old ordinary 3D66 result panel fallback; never select AI.
    if(type==="3d66"){
-     const scoped=raw.filter(n=>n.closest?.(".related-search-upload")&&attr(n,"id")!=="aiNavUploaderInput"&&!cls(n,"ai-upload-input")&&!n.disabled&&!n.hasAttribute?.("capture")&&!NEGATIVE.test(evidence(n)));
-     if(scoped.length===1)return {status:"input-ready",input:scoped[0],metrics:{...metrics,eligibleInputs:1,rankedInputs:1}};
+     const scoped=raw.filter(n=>n.closest?.(".related-search-upload")&&attr(n,"id")!=="aiNavUploaderInput"&&!cls(n,"ai-upload-input")&&!n.disabled&&!n.hasAttribute?.("capture")&&!isNegativeEvidence(evidence(n)));
+     if(scoped.length===1)return scoped[0].files?.length?{status:"busy",metrics:{...metrics,eligibleInputs:1,rankedInputs:1}}:{status:"input-ready",input:scoped[0],metrics:{...metrics,eligibleInputs:1,rankedInputs:1}};
      return {status:scoped.length>1?"ambiguous":"not-found",metrics};
    }
    if(type==="lenso")return {status:"not-found",metrics};
@@ -281,7 +320,7 @@
   const busy=/正在上传图片|正在上傳圖片|uploading (?:an? |your )?(?:image|photo)|画像をアップロード中|bild wird hochgeladen|téléchargement de l.image/i.test(text);
   if(busy)return {status:"busy"};
   const exact=exactHostInput("pinterest",root);
-  if(exact?.status==="ambiguous")return exact;
+  if(exact&&exact.status!=="not-found")return exact;
   if(exact?.status==="input-ready"){
     const n=exact.input;
     if(n.isConnected!==false&&!n.closest?.("[hidden],[inert],[aria-hidden='true']")&&present(n)){
@@ -289,13 +328,17 @@
       return exact;
     }
   }
-  const metrics=exact?.metrics||{fileInputs:queryDeep(root,"input[type='file']").length,eligibleInputs:0,rankedInputs:0,entryControls:0};
+  const countProbe=queryDeepSnapshot(root,"input[type='file']");
+   if(!countProbe.complete)return incompleteProbe(countProbe,{fileInputs:countProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0});
+   const metrics=exact?.metrics||{fileInputs:countProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0};
   const panel=PIN_PANEL_LABEL.test(text);
   if(panel)return {status:"panel-open",metrics};
   const recovery=/^(?:搜索新图片|搜尋新圖片|search (?:for )?(?:a )?new image|neues bild suchen|rechercher une nouvelle image|新しい画像を検索)$/i;
-  const allNodes=[...new Set([...(root.querySelectorAll?.("button,[role='button']")||[]),...queryDeep(root,"button,[role='button']")])];
+  const buttonProbe=queryDeepSnapshot(root,"button,[role='button']");
+   if(!buttonProbe.complete)return incompleteProbe(buttonProbe,metrics);
+   const allNodes=[...new Set(buttonProbe.items)];
   const exactRed=allNodes.filter(n=>[n.getAttribute?.("aria-label"),n.getAttribute?.("title"),n.textContent].some(t=>recovery.test(normalize(t))));
-  const usable=n=>present(n)&&n.isConnected!==false&&!n.closest?.("[hidden],[inert],[aria-hidden='true'],[data-test-id*='create' i]")&&!NEGATIVE.test(evidence(n))&&!n.querySelector?.("input:not([type='file']),textarea,[contenteditable='true']");
+  const usable=n=>present(n)&&n.isConnected!==false&&!n.closest?.("[hidden],[inert],[aria-hidden='true'],[data-test-id*='create' i]")&&!isNegativeEvidence(evidence(n))&&!n.querySelector?.("input:not([type='file']),textarea,[contenteditable='true']");
   const red=exactRed.filter(usable);
   metrics.recoveryCandidates=exactRed.length;metrics.recoveryRejected=exactRed.length-red.length;
   const nodes=allNodes.filter(usable);
@@ -321,28 +364,43 @@
   if(surface.status==="button-ready"&&["red","camera"].includes(surface.entry))return {state:surface.entry,action:"click"};
   return {state,action:"wait"};
  }
- function kzSurface(root=document){
-  const loc=root.location||globalThis.location;
-  if(!loc||loc.protocol!=="https:"||loc.hostname!=="yandex.kz"||!["/","/images/","/images"].includes(loc.pathname))return {status:"unsupported"};
-  const raw=[...new Set(queryDeep(root,"input[type='file']"))];
-  // The 2026-12-01 read-only probe observed CbirCore-FileInput on all
-  // nine active Yandex reverse regions, including KZ. Keep the older KZ
-  // selector as a compatibility fallback, but never select an unrelated
-  // generic file input.
-  const observed=raw.filter(n=>n.matches?.("input.CbirCore-FileInput[type=file]"));
-  const legacy=raw.filter(n=>n.matches?.("input[type=file]#image-search.image-search__picker"));
-  const exact=[...new Set([...observed,...legacy])];
-  const eligible=exact.filter(n=>safeFileInput(n,{allowFile:Boolean(n.files?.length)})&&!n.closest?.("[inert]"));
-  const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0,
-    selectorEvidence:{observed:observed.length,legacy:legacy.length}};
-  if(exact.length>1)return {status:"ambiguous",metrics};
-  if(eligible.length===1)return {status:eligible[0].files?.length?"busy":"input-ready",input:eligible[0],metrics};
-  if(exact.length)return {status:"unsafe",metrics};
-  const icons=queryDeep(root,SITE_ENTRY["yandex-kz"]).filter(present);
-  const targets=[...new Set(icons.map(n=>n.closest?.("button,[role='button'],label[for='image-search'],a[href],[tabindex='0']")).filter(n=>present(n)&&!NEGATIVE.test(evidence(n))))];
-  if(icons.length)return targets.length===1?{status:"button-ready",button:targets[0],entry:"camera",metrics:{...metrics,entryControls:1}}:{status:targets.length>1?"ambiguous":"not-found",metrics};
-  return {status:"not-found",metrics};
- }
+ function kzSurface(root=document,engineId="yandex-kz-reverse-images"){
+   const loc=root.location||globalThis.location;
+   const home=engineId==="yandex-kz",images=engineId==="yandex-kz-reverse-images";
+   if(!home&&!images)return {status:"unsupported"};
+   const routeOk=home?loc?.pathname==="/":/^\/images(?:\/search)?\/?$/i.test(loc?.pathname||"");
+   if(!loc||loc.protocol!=="https:"||loc.hostname!=="yandex.kz"||loc.port||loc.username||loc.password||loc.hash||!routeOk)return {status:"unsupported"};
+   const fileProbe=queryDeepSnapshot(root,"input[type='file']");
+    if(!fileProbe.complete)return incompleteProbe(fileProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0});
+    const raw=[...new Set(fileProbe.items)];
+   const observed=raw.filter(n=>n.matches?.("input.CbirCore-FileInput[type=file]"));
+   const legacy=raw.filter(n=>n.matches?.("input[type=file]#image-search.image-search__picker"));
+   const exact=[...new Set([...observed,...legacy])];
+   const eligible=exact.filter(n=>safeFileInput(n,{allowFile:Boolean(n.files?.length)})&&!n.closest?.("[inert]"));
+   const labelProbe=exact.length===1?queryDeepSnapshot(root,"label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']"):{items:[],complete:true,truncationReasons:[],scopeCount:0};
+    if(!labelProbe.complete)return incompleteProbe(labelProbe,{fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0});
+    const cameraLabels=exact.length===1?[...new Set(labelProbe.items)]
+     .filter(n=>present(n)&&(n.control===exact[0]||n.htmlFor===exact[0].id)):[];
+   const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:cameraLabels.length,
+     selectorEvidence:{observed:observed.length,legacy:legacy.length}};
+   if(exact.length>1)return {status:"ambiguous",metrics};
+   if(eligible.length===1)return {status:eligible[0].files?.length?"busy":"input-ready",input:eligible[0],trigger:cameraLabels.length===1?cameraLabels[0]:null,metrics};
+   if(exact.length)return {status:"unsafe",metrics};
+   if(images)return {status:"not-found",metrics};
+   const panelProbe=queryDeepSnapshot(root,".CbirPanel-FileControls");
+    if(!panelProbe.complete)return incompleteProbe(panelProbe,metrics);
+    if(panelProbe.items.some(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden=true]")))return {status:"panel-open",metrics};
+   const cameraProbe=queryDeepSnapshot(root,"button,[role='button'],a[role='button']");
+    if(!cameraProbe.complete)return incompleteProbe(cameraProbe,metrics);
+    const cameraButtons=[...new Set(cameraProbe.items)].filter(n=>{
+     if(!present(n)||n.closest?.("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")||isNegativeEvidence(inputEvidence(n)))return false;
+     const own=[n.getAttribute?.("aria-label"),n.getAttribute?.("title"),n.getAttribute?.("data-testid"),n.getAttribute?.("data-test-id"),n.id,n.className,n.textContent].filter(Boolean).join(" ");
+     return /поиск по картинке|поиск по изображению|search by image|image search|visual search/i.test(own)||!!n.querySelector?.("svg.search3__svg_camera");
+   });
+   if(cameraButtons.length>1)return {status:"ambiguous",metrics:{...metrics,entryControls:cameraButtons.length}};
+   if(cameraButtons.length===1)return {status:"button-ready",button:cameraButtons[0],entry:"camera",metrics:{...metrics,entryControls:1}};
+   return {status:"not-found",metrics};
+  }
  // These selectors come from the previous production entry adapters. They
  // are not live-site observations. Require a unique, usable search control.
  function designSurface(engineId,root=document){
@@ -356,7 +414,7 @@
   }
   const nodes=[...root.querySelectorAll(SITE_ENTRY[engineId])];
   if(nodes.length>64)return {status:"ambiguous"};
-  const buttons=[...new Set(nodes.map(n=>znzmo?n.closest("svg")?.closest("[class*=iconCamera],button,[role=button],[role=img]"):n).filter(n=>present(n)&&n.isConnected&&!n.closest("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")&&!NEGATIVE.test(inputEvidence(n))&&!/头像|个人资料|登录|验证码|发布作品/i.test(inputEvidence(n))))];
+  const buttons=[...new Set(nodes.map(n=>znzmo?n.closest("svg")?.closest("[class*=iconCamera],button,[role=button],[role=img]"):n).filter(n=>present(n)&&n.isConnected&&!n.closest("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")&&!isNegativeEvidence(inputEvidence(n))))];
   if(buttons.length!==1)return {status:buttons.length?"ambiguous":"not-found"};
   return {status:"button-ready",button:buttons[0]};
  }
@@ -384,7 +442,7 @@
    if(!button)continue;
    // If the text and SVG identify the same action, count it once.
    button=button.closest(".search_image_search")||button;
-   if(!present(button)||button.closest("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")||NEGATIVE.test(evidence(button))||/发布|头像|个人资料|\bai[-_ ]?upload/i.test(evidence(button)))continue;
+   if(!present(button)||button.closest("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")||isNegativeEvidence(evidence(button))||/发布|头像|个人资料|\bai[-_ ]?upload/i.test(evidence(button)))continue;
    buttons.add(button);
   }
   const metrics={...hit.metrics,entryControls:buttons.size};
@@ -397,16 +455,16 @@
     if(!loc||loc.protocol!=="https:"||loc.username||loc.password||loc.port||!["pic.sogou.com","image.sogou.com"].includes(loc.hostname))return {status:"unsupported"};
     if(/\/(?:login|signin|signup|register|account|captcha)(?:[./]|$)/i.test(loc.pathname)||root.querySelector("input[type=password],iframe[src*=captcha i]"))return {status:"login"};
   }
-  if(engineId==="yandex-kz")return kzSurface(root);
+  if(engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images")return kzSurface(root,engineId);
   if(pinterestId(engineId))return pinterestSurface(root);
   const specific=/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId)?"google":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId)?"bing":engineId==="baidu"?"baidu":engineId==="sogou-visual"?"sogou":null;
   if(specific)return exactHostInput(specific,root)||scanSpecific(specific,root);
   if(engineId==="lenso"){
     const loc=root.location||globalThis.location;
-    if(!loc||loc.protocol!=="https:"||! /^(?:www\.)?lenso\.ai$/.test(loc.hostname))return {status:"unsupported"};
+    if(!loc||loc.protocol!=="https:"||loc.port||loc.username||loc.password||! /^(?:www\.)?lenso\.ai$/.test(loc.hostname))return {status:"unsupported"};
+    if(/\/(?:login|signin|signup|register|account|captcha)(?:[./]|$)/i.test(loc.pathname)||[...(root.querySelectorAll?.("input[type=password],iframe[src*=captcha i]")||[])].some(present))return {status:"login"};
     const hit=exactHostInput("lenso",root);
-    if(hit.status==="input-ready"&&(hit.input.isConnected===false||hit.input.closest?.("[inert]")))return {status:"not-found",metrics:hit.metrics};
-    if(hit.status==="input-ready"&&hit.input.files?.length)return {status:"busy",metrics:hit.metrics};
+    if(hit.status==="input-ready"&&!safeFileInput(hit.input))return {status:hit.input.files?.length?"busy":"unsafe",metrics:hit.metrics};
     if(hit.status!=="not-found")return hit;
     if(!/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?results\/[a-z0-9_-]+\/?$/i.test(loc.pathname))return hit;
     const buttons=[...(root.querySelectorAll?.(SITE_ENTRY.lenso)||[])].filter(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden='true']"));
@@ -423,11 +481,13 @@
   const upload=rankedInputSurface(root,type);
   if(upload.status!=="not-found")return upload;
   const button=chooseControl(root,type);
+  if(button?.status==="ambiguous")return button;
   if(button)return {status:"button-ready",button};
   return {status:"not-found"};
  }
  function open(engineId,root=document){
-  if(engineId==="yandex-kz")return {opened:false,reason:"KZ_RUNTIME_OWNS_ENTRY"};
+  if(engineId==="yandex-kz")return {opened:false,reason:"KZ_NATIVE_PICKER_MANUAL_ONLY"};
+   if(engineId==="yandex-kz-reverse-images")return {opened:false,reason:"KZ_RUNTIME_OWNS_ENTRY"};
   if(engineId==="jjkjnet-visual")return {opened:false,reason:"JJK_RUNTIME_OWNS_ENTRY"};
   if(pinterestId(engineId))return {opened:false,reason:"PINTEREST_RUNTIME_OWNS_ENTRY"};
   const hit=scan(engineId,root);

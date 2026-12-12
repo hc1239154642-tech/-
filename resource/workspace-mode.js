@@ -5,6 +5,14 @@
  const panels=Array.from(document.querySelectorAll('[data-workspace-panel]'));
  const toggle=document.getElementById('toggleAdvancedMode');
  let currentTab='search';
+ const paneWidth=document.getElementById('bookmarkPaneWidth'),paneWidthValue=document.getElementById('bookmarkPaneWidthValue');
+ function updateBookmarkPaneWidth(){
+  if(!paneWidth)return;
+  const raw=Number(paneWidth.value),width=Number.isFinite(raw)?Math.max(230,Math.min(520,Math.round(raw/10)*10)):280;
+  body.style.setProperty('--bookmark-pane-width',width+'px');
+  if(paneWidthValue)paneWidthValue.textContent=width+' px';
+ }
+ if(paneWidth){paneWidth.addEventListener('input',updateBookmarkPaneWidth);updateBookmarkPaneWidth();}
 
  function activateTab(name){
   if((name==='sites'||name==='advanced')&&!body.classList.contains('advanced-mode'))name='search';

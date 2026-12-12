@@ -82,13 +82,13 @@ const contextStart=hub.indexOf('async function bookmarkContextForCollection(');
 const contextEnd=hub.indexOf('\nasync function collectionPlan(',contextStart);
 assert.ok(contextStart>=0&&contextEnd>contextStart,'collection context resolver must be isolated for boundary tests');
 const storedHistory=[
- {bookmarkSearch:true,searchTaskId:taskId,value:'landscape',bookmarkTargets:[
-  {bookmarkId:'site-a',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-a'),status:'completed'},
-  {bookmarkId:'site-b',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-b'),status:'opened'}
+ {id:taskId,taskId,bookmarkSearch:true,searchTaskId:taskId,value:'landscape',status:'partial',bookmarkTargets:[
+  {bookmarkId:'site-a',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-a'),searchMode:'native',status:'completed'},
+  {bookmarkId:'site-b',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-b'),searchMode:'google-site',status:'opened'}
  ]}
 ];
 async function resolveBookmarkContext(query,ids,expectedTaskId=null,active=null,history=storedHistory){
- const ctx={activeBookmarkSearch:active,chrome:{storage:{local:{get:async()=>({resourceBookmarkSearchContext:null,searchHistory:history})}}}};
+ const ctx={JingSouIdentity:Identity,activeBookmarkSearch:active,chrome:{storage:{local:{get:async()=>({resourceBookmarkSearchContext:null,searchHistory:history})}}}};
  vm.createContext(ctx);
  vm.runInContext(hub.slice(contextStart,contextEnd)+';globalThis.resolve=bookmarkContextForCollection;',ctx);
  return ctx.resolve(query,ids,expectedTaskId);
@@ -101,8 +101,11 @@ async function testBookmarkContextRecovery(){
  assert.equal(await resolveBookmarkContext('different query',['site-a'],taskId),null,'a task cannot be reused with a different query');
  assert.equal(await resolveBookmarkContext('landscape',['site-a'],'another-task'),null,'a different search task cannot be silently substituted');
  const active={searchTaskId:taskId,query:'landscape',targets:[{id:'site-a',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-a')}]};
- const fromActive=await resolveBookmarkContext('landscape',['site-a'],null,active,[]);
+ const fromActive=await resolveBookmarkContext('landscape',['site-a'],null,active,storedHistory);
  assert.equal(fromActive.searchTaskId,taskId);
+ assert.equal(await resolveBookmarkContext('landscape',['site-a'],null,active,[]),null,'in-memory sample cannot replace deleted or missing durable history');
+ assert.equal(await resolveBookmarkContext('landscape',['site-a','site-b'],null,active,storedHistory),null,'active selection cannot include an opened fallback target');
+ assert.equal(await resolveBookmarkContext('landscape',['site-a'],taskId,null,[...storedHistory,...storedHistory]),null,'duplicate durable task must not be adopted');
  assert.equal(await resolveBookmarkContext('landscape',['site-a','site-b'],null,active,[]),null,'selection cannot exceed verified active search targets');
  console.log('M153 bookmark collection context recovery: PASS');
 }
@@ -143,7 +146,7 @@ assert.equal(handoff(dispatch,{...searchResult,searchTaskId:'other-task'},'lands
 assert.match(hub,/bookmarkCollectionHandoff\(dispatch,result,query,historyStarted,historyUpdated\)/);
 assert.doesNotMatch(hub,/const verifiedResults=historyStarted&&historyUpdated/);
 const helperStart=hub.indexOf('async function startBookmarkSearchHistory(');
-const helperEnd=hub.indexOf('\nasync function openSearches(',helperStart);
+const helperEnd=hub.indexOf('\n// A distinct, current-task result view.',helperStart);
 assert.ok(helperStart>=0&&helperEnd>helperStart,'durable history admission helper must exist');
 async function testHistoryAdmission(response,throws=false){
  const calls=[];
@@ -189,7 +192,8 @@ async function testDurableCollectionReceiptOutbox(){
  console.log('PASS bookmark collection receipt outbox survives failed delivery and only clears exact acknowledged payload');
 }
 assert.match(hub,/update\[BOOKMARK_RECEIPT\]=validateBookmarkCollectionReceipt\(bookmarkReceipt\)/,'receipt intent must be stored in the same commit write as the resource snapshot');
-assert.match(hub,/writePending\(checkpoint,null,null,bookmarkReceipt\)/,'all-failed collection task must also stage its durable receipt');
+assert.match(hub,/writePending\(checkpoint,null,checkInputs,bookmarkReceipt\)/,'all-failed collection task stages durable receipt with cancellation fence');
+assert.match(hub,/if\(beforeWrite\)await beforeWrite\(\);const update=\{\[PENDING\]:next\}/,'cancellation fence runs inside atomic lock before persistence');
 assert.match(hub,/const bookmarkReceipt=bookmarkCollectionReceiptForTask\(checkpoint\)/);
 assert.match(hub,/await drainBookmarkCollectionReceipt\(chrome\.storage\.local/,'startup must retry a pending receipt');
 assert.match(hub,/const pendingReceipt=await drainBookmarkCollectionReceipt/,'new collection must drain prior receipt before network work');
@@ -204,7 +208,9 @@ assert.match(hub,/try\{receiptRecovery=await drainBookmarkCollectionReceipt/,'re
  assert.deepEqual(await testHistoryAdmission(null),{dispatch:false,historyStarted:false});
  assert.deepEqual(await testHistoryAdmission(null,true),{dispatch:false,historyStarted:false});
  const admission=hub.indexOf('const admission=await startBookmarkSearchHistory(dispatch,query)');
- const refusal=hub.indexOf('if(!admission.dispatch)return status(',admission);
+ const refusal=hub.indexOf('if(!admission.dispatch){',admission);
+ const refusalEnd=hub.indexOf('const historyStarted=admission.historyStarted',refusal);
+ assert.match(hub.slice(refusal,refusalEnd),/return status\(/,'refused history must return before any external dispatch');
  const dispatchAt=hub.indexOf('ResourceBookmarkDispatch.dispatch(dispatch,{',admission);
  assert.ok(admission>=0&&refusal>admission&&dispatchAt>refusal,'task identity conflict/storage failure must block external dispatch');
  assert.ok(hub.indexOf('const historyStarted=admission.historyStarted',admission)<dispatchAt,'history-disabled search must remain distinct from verified collection handoff');

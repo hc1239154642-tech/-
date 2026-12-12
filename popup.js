@@ -1,9 +1,15 @@
 const state = { imageInputRevision:0, loadingImage:false, keywordReferenceSource:"", keywordRecognitionVersion:0, guidePlan:null, guideSignature:"", tab: "reverse", keywordSiteCategory:"all", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], keywordGroups:[], keywordBuiltinGroups: {}, reverseEngineOrder:[], engineGroup:"", engineRangeAnchor:null, history: [] };
 const historySelection = new Set();
+let historyRangeAnchor=null;
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 
-init();
+bindLocalImagePickerEvents();
+void init().catch(error => {
+  console.error("JingSou popup initialization failed", error);
+  const status=$("#status");
+  if(status)status.textContent="主面板初始化失败："+String(error?.message||error);
+});
 
 async function init() {
   const saved = await chrome.storage.local.get(["enabled", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "hiddenEngineKeys", "openInBackground", "openAllEngines", "searchHistory", "historyEnabled", "lazyPreview", "shortcutEnabled", "searchByImageEnabled", "extractEnabled"]);
@@ -56,8 +62,10 @@ async function init() {
   $("#quickExtract").checked = saved.extractEnabled !== false;
   applyFeatureSettings();
   syncGroupMasters();
+  const params=new URLSearchParams(location.search);
+  if(await loadResourceReference(params))return;
   await loadKeywordReference();
-  const requestedTab=new URLSearchParams(location.search).get("tab");
+  const requestedTab=params.get("tab");
   if(requestedTab==="resource"||requestedTab==="lab"){switchTab(requestedTab);const frame=new URLSearchParams(location.search).get('frame');const button=$$('#'+requestedTab+'Panel .workspace-subnav button').find(b=>b.dataset.frame===frame);if(button)showWorkspaceFrame(button);}
   if(requestedTab==="keyword"||requestedTab==="design"){
     switchTab("keyword");
@@ -78,6 +86,67 @@ async function init() {
   }
 }
 
+function openLocalImagePicker(input) {
+  if(!input){
+    setStatus("图片选择器不可用：找不到本地文件输入控件");
+    return false;
+  }
+  if(typeof input.showPicker==="function"){
+    try{
+      input.showPicker();
+      setStatus("请在 Windows 本地文件选择窗口中选择图片。");
+      return true;
+    }catch(error){
+      console.warn("Windows 本地文件选择窗口 showPicker 失败，尝试兼容入口",error);
+      try{
+        input.click();
+        setStatus("已回退尝试打开本地文件选择窗口；若仍未弹出，请再次点击“选择”。");
+        return true;
+      }catch(fallbackError){
+        setStatus("无法打开 Windows 本地文件选择窗口："+String(fallbackError?.message||error?.message||"浏览器拒绝打开文件选择器"));
+        return false;
+      }
+    }
+  }
+  try{
+    input.click();
+    setStatus("请在 Windows 本地文件选择窗口中选择图片。");
+    return true;
+  }catch(error){
+    setStatus("无法打开 Windows 本地文件选择窗口："+String(error?.message||"浏览器拒绝打开文件选择器"));
+    return false;
+  }
+}
+
+function bindLocalImagePickerEvents() {
+  const dropZone=$("#dropZone"),chooseFile=$("#chooseFile"),fileInput=$("#fileInput");
+  if(!dropZone||!chooseFile||!fileInput){
+    const message="图片选择入口初始化失败：缺少 dropZone、chooseFile 或 fileInput";
+    console.error(message);
+    setStatus(message);
+    return false;
+  }
+  const openPicker=()=>openLocalImagePicker(fileInput);
+  // Register these handlers before async storage hydration so the native picker
+  // remains usable even if unrelated popup initialization is delayed or fails.
+  dropZone.addEventListener("click",event=>{if(event.target!==fileInput)openPicker();});
+  chooseFile.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();openPicker();});
+  fileInput.addEventListener("change", (event) => {
+    const files=[...event.target.files];event.target.value="";
+    if(!files.length){setStatus("未选择图片，当前参考图保持不变");return;}
+    void loadFiles(files);
+  });
+  fileInput.addEventListener("cancel",()=>setStatus("已取消选择图片，当前参考图保持不变"));
+  dropZone.addEventListener("dragover",event=>{event.preventDefault();event.currentTarget.classList.add("drag");});
+  dropZone.addEventListener("dragleave",event=>event.currentTarget.classList.remove("drag"));
+  dropZone.addEventListener("drop",event=>{
+    event.preventDefault();
+    event.currentTarget.classList.remove("drag");
+    void loadFiles(event.dataTransfer?.files||[]);
+  });
+  return true;
+}
+
 function bindEvents() {
   $("#batchRotationIndex").onchange=()=>selectRotationBatch(Number($("#batchRotationIndex").value));
   $("#popupLeft").onclick=()=>rotatePopup((state.rotationAngle||0)-90);
@@ -94,12 +163,6 @@ function bindEvents() {
   $$('[data-workspace-pin]').forEach(button=>{button.hidden=full;button.addEventListener('click',()=>{const tab=button.dataset.workspacePin;if(!['resource','lab'].includes(tab))return;const frame=button.closest('.embedded-panel').querySelector('.workspace-subnav button.active')?.dataset.frame||'';void chrome.tabs.create({url:chrome.runtime.getURL('popup.html')+'?workspace=full&tab='+tab+'&frame='+encodeURIComponent(frame)});});});
   bindCandidatePicker();
   $$("[data-site-category]").forEach(button=>button.addEventListener("click",()=>setKeywordSiteCategory(button.dataset.siteCategory)));
-  $("#dropZone").addEventListener("click", event => { if(event.target!==$("#fileInput"))$("#fileInput").click(); });
-  $("#chooseFile").addEventListener("click", (event) => { event.stopPropagation(); $("#fileInput").click(); });
-  $("#fileInput").addEventListener("change", (event) => { const files=[...event.target.files];event.target.value="";void loadFiles(files); });
-  $("#dropZone").addEventListener("dragover", (event) => { event.preventDefault(); event.currentTarget.classList.add("drag"); });
-  $("#dropZone").addEventListener("dragleave", (event) => event.currentTarget.classList.remove("drag"));
-  $("#dropZone").addEventListener("drop", (event) => { event.preventDefault(); event.currentTarget.classList.remove("drag"); loadFiles(event.dataTransfer.files); });
   document.addEventListener("paste", handlePaste);
   $("#pasteImage").addEventListener("click", pasteFromClipboard);
   $("#captureVisible").addEventListener("click", captureVisible);
@@ -131,6 +194,8 @@ function bindEvents() {
   $("#clearHistory").addEventListener("click", clearHistory);
   $("#deleteSelectedHistory").addEventListener("click", deleteSelectedHistory);
   $("#historySelectAll").addEventListener("change", toggleHistorySelectAll);
+  $("#historyInvert")?.addEventListener("click",()=>applyHistorySelectionAction("invert"));
+  $("#historyClearSelection")?.addEventListener("click",()=>applyHistorySelectionAction("clear"));
   $("#historyDateRange").addEventListener("change", updateHistoryControls);
   $("#historySearch").addEventListener("input", renderHistory);
   $("#historyType").addEventListener("change", renderHistory);
@@ -154,8 +219,45 @@ function bindEvents() {
   $$("[data-strategy]").forEach((button) => button.addEventListener("click", () => applyRecognitionStrategy(button.dataset.strategy)));
 }
 
-async function loadKeywordReference() {
-  const { keywordSearchSeed } = await chrome.storage.local.get("keywordSearchSeed");
+
+async function consumeResourceReference(params,session,locks,now=Date.now()){
+ const token=params.get('resourceReference');
+ if(token===null)return null;
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)||!session||!locks)throw Error('参考图交接身份无效');
+ const key='resourceReference:'+token;
+ return locks.request(key,async()=>{
+  const seed=(await session.get(key))[key];
+  if(!seed)throw Error('参考图交接不存在或已使用');
+  await session.remove(key);
+  if((await session.get(key))[key]!==undefined)throw Error('参考图交接清除未确认');
+  if(seed.token!==token||!['reverse','keyword'].includes(seed.mode)||!Number.isSafeInteger(seed.createdAt)||now-seed.createdAt<0||now-seed.createdAt>120000||typeof seed.dataUrl!=='string'||seed.dataUrl.length>7100000||!/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(seed.dataUrl)||typeof seed.fileName!=='string'||!seed.fileName||seed.fileName.length>255||typeof seed.query!=='string'||seed.query.length>512)throw Error('参考图交接无效或过期');
+  return seed;
+ });
+}
+async function loadResourceReference(params){
+ if(!params.has('resourceReference'))return false;
+ const revision=state.imageInputRevision,keywordVersion=state.keywordRecognitionVersion;
+ try{
+  const seed=await consumeResourceReference(params,chrome.storage.session,navigator.locks);
+  if(revision!==state.imageInputRevision||keywordVersion!==state.keywordRecognitionVersion)return true;
+  const prepared=await prepareLocalUpload(seed.dataUrl);
+  if(revision!==state.imageInputRevision||keywordVersion!==state.keywordRecognitionVersion)return true;
+  if(seed.mode==='reverse'){
+   switchTab('reverse');$('#imageUrl').value='';
+   setPreview(prepared.dataUrl,seed.fileName,{originalDataUrl:seed.dataUrl,angle:0});
+   setStatus('资源工作台参考图已准备；选择搜图引擎后开始搜索。');
+  }else{
+   switchTab('keyword');
+   $('#keyword').value=seed.query;
+   await loadKeywordReference({previewUrl:prepared.dataUrl,sourceEngine:'资源工作台本地参考图',suggestedKeyword:seed.query,createdAt:Date.now()});
+   setStatus('参考图已载入；可识别图片特征并组合关键词，再选择引擎搜索。');
+  }
+ }catch(e){setStatus('参考图交接失败：'+String(e.message||e)+'；请重新选择图片，不使用历史图片代替。');}
+ return true;
+}
+async function loadKeywordReference(scopedSeed=null) {
+  const { keywordSearchSeed } = scopedSeed?{keywordSearchSeed:scopedSeed}:await chrome.storage.local.get("keywordSearchSeed");
+  state.scopedKeywordReference=scopedSeed||null;
   if (!keywordSearchSeed?.previewUrl || Date.now() - Number(keywordSearchSeed.createdAt || 0) > 24 * 60 * 60 * 1000) return;
   if(state.keywordReferenceSource!==keywordSearchSeed.previewUrl){
     state.keywordRecognitionVersion++;
@@ -202,7 +304,8 @@ async function clearKeywordReference() {
   state.keywordRecognitionVersion++;
   clearGuidePlan();
   state.keywordReferenceSource="";
-  await chrome.storage.local.remove("keywordSearchSeed");
+  if(!state.scopedKeywordReference)await chrome.storage.local.remove("keywordSearchSeed");
+  state.scopedKeywordReference=null;
   $("#dualAiKeywords").value="";
   $("#keywordImageFile").value="";
   $("#keywordReferenceDetails").hidden = true;
@@ -215,7 +318,7 @@ async function clearKeywordReference() {
 
 async function recognizeKeywordReference() {
   const version=state.keywordRecognitionVersion;
-  const { keywordSearchSeed } = await chrome.storage.local.get("keywordSearchSeed");
+  const { keywordSearchSeed } = state.scopedKeywordReference?{keywordSearchSeed:state.scopedKeywordReference}:await chrome.storage.local.get("keywordSearchSeed");
   const source = keywordSearchSeed?.previewUrl || "";
   if(version!==state.keywordRecognitionVersion||source!==state.keywordReferenceSource)return;
   if (!source.startsWith("data:image/")) {
@@ -701,16 +804,25 @@ async function captureVisible() {
 
 async function startAreaCapture() {
   setStatus("请在网页中拖动选择截图区域，按 Esc 取消");
-  const response = await chrome.runtime.sendMessage({ type: "startAreaCapture" });
-  if (!response.ok) setStatus(response.error || "无法启动框选截图");
-  else window.close();
+  try {
+    const response = await chrome.runtime.sendMessage({ type: "startAreaCapture" });
+    if (!response?.ok) setStatus(response?.error || "无法启动框选截图");
+    else window.close();
+  } catch (error) {
+    setStatus("无法启动框选截图：" + String(error?.message || error || "后台消息调用失败"));
+  }
 }
 
 async function extractImages() {
   setStatus("正在分析当前网页图片…");
-  const response = await chrome.runtime.sendMessage({ type: "extractPageImages" });
-  if (!response.ok) setStatus(response.error || "提取失败");
-  else setStatus(`已提取 ${response.count} 张图片`);
+  try {
+    const response = await chrome.runtime.sendMessage({ type: "extractPageImages" });
+    if (!response?.ok) setStatus(response?.error || "网页图片提取失败：后台未返回成功回执");
+    else setStatus(`已提取 ${response.count} 张图片`);
+  } catch (error) {
+    console.error("JingSou webpage image extraction failed", error);
+    setStatus("网页图片提取失败：" + String(error?.message || error || "后台消息调用失败"));
+  }
 }
 
 async function gatherAllPages() {
@@ -891,7 +1003,24 @@ async function runSearch(explicitIds=null) {
   if (button.disabled)return;
   if(state.rotating||state.loadingImage)return setStatus("图片仍在准备，请在预览完成后搜索");
   button.disabled = true;
-  try { await submitSearch(Array.isArray(explicitIds)?explicitIds:null); }
+  try {
+    let targetIds=Array.isArray(explicitIds)?explicitIds:null;
+    const selected=currentSearchEngines(targetIds);
+    if(state.tab==="reverse"&&selected.some(engine=>engine.id==="yandex-kz")){
+      // Optional nativeMessaging permission is requested synchronously from
+      // this popup click path, before any unrelated asynchronous work.
+      const granted=await chrome.permissions.request({permissions:["nativeMessaging"]});
+      if(!granted){
+        const backup=engineListForCurrentTab().find(engine=>engine.id==="yandex-kz-reverse-images");
+        if(!backup)throw Error("NATIVE_PERMISSION_DENIED_AND_BACKUP_UNAVAILABLE");
+        const ids=selected.filter(engine=>engine.id!=="yandex-kz").map(engine=>engine.id);
+        ids.push(backup.id);
+        targetIds=ids;
+        setStatus("未授权本机文件交接，已停止首页相机路径，自动改用 Yandex KZ Images 备用入口。");
+      }
+    }
+    await submitSearch(targetIds);
+  }
   catch (error) { setStatus(error.message || "搜索失败"); }
   finally { button.disabled = false; }
 }
@@ -1000,8 +1129,8 @@ async function submitSearch(explicitIds=null) {
     manual:state.guidePlan?.query||$("#keyword").value.trim(),
     ai:state.guidePlan?.useAi===false?"":$("#dualAiKeywords").value.trim()
   } : null;
-  const response = await chrome.runtime.sendMessage({ type: "liveCollectSearches", engines, customIds, value, uploadValue, groupTitle, textConstraints, rotation:state.tab==="reverse"&&!$("#imageUrl").value.trim()&&state.rotationInfo?{...state.rotationInfo,originalDataUrl:state.rotationSource}:null, sourceImage: state.tab === "reverse" ? uploadValue || value : state.tab === "keyword" && state.keywordReferenceSource.startsWith("data:image/") ? state.keywordReferenceSource : "", keepTabs: searchSettings.openAllEngines === true, background: searchSettings.openInBackground !== false });
-  const summary = response.ok ? `已完成 ${response.engines} 个网站，共采集 ${response.count} 张图片` : response.error || "搜索失败";
+  const response = await chrome.runtime.sendMessage({ type: "liveCollectSearches", engines, customIds, value, uploadValue, groupTitle, textConstraints, reuseSingle:state.tab==="reverse"&&engines.length===1&&!customIds.length, rotation:state.tab==="reverse"&&!$("#imageUrl").value.trim()&&state.rotationInfo?{...state.rotationInfo,originalDataUrl:state.rotationSource}:null, sourceImage: state.tab === "reverse" ? uploadValue || value : state.tab === "keyword" && state.keywordReferenceSource.startsWith("data:image/") ? state.keywordReferenceSource : "", keepTabs: searchSettings.openAllEngines === true, background: searchSettings.openInBackground !== false });
+  const summary = response.ok ? `${response.reusedTask?"已在原图库重搜：":"已完成 "}${response.engines} 个网站，共采集 ${response.count} 张图片` : response.error || "搜索失败";
   setStatus(response.custom ? summary + "；" + customReverseSummary({ok: !response.custom.error, ...response.custom}) : summary);
   // Search history is saved immediately by the background worker, even if this popup closes.
 }
@@ -1016,7 +1145,6 @@ function localUploadEngine(engine) {
   return { ...engine, mode: "assist", home };
 }
 
-function engineIcon(id) { return jingsouEngineIconPath(id); }
 
 async function refreshHistory() {
   const {searchHistory}=await chrome.storage.local.get("searchHistory");
@@ -1058,16 +1186,34 @@ function updateHistoryControls() {
   const all=$("#historySelectAll");
   all.checked=visibleIds.size>0&&selectedVisible===visibleIds.size;
   all.indeterminate=selectedVisible>0&&selectedVisible<visibleIds.size;
+  if($("#historyInvert"))$("#historyInvert").disabled=!visibleIds.size;
+  if($("#historyClearSelection"))$("#historyClearSelection").disabled=!selected;
   const matching=historyDateIds(state.history,$("#historyDateRange").value);
   const byDate=$("#deleteHistoryRange");
   byDate.disabled=matching.size===0;
   byDate.textContent=matching.size?"删除 "+matching.size+" 条":"删除所选日期";
   $("#clearHistory").disabled=total===0;
 }
+// Same stable-ID Shift range as gallery and resource workbench. A filtered
+// out anchor starts a new range; hidden selections survive visible actions.
+function historySelectionChange(selected,visible,anchor,id,checked,shift,logic=JingSouGallerySelection){
+ const ids=[...new Set(visible.filter(Boolean))],next=new Set(selected);
+ if(!id||!ids.includes(id))return {selected:next,anchorId:anchor};
+ if(shift&&ids.includes(anchor))return logic.apply(next,ids,anchor,id,true);
+ checked?next.add(id):next.delete(id);
+ return {selected:next,anchorId:id};
+}
+function applyHistorySelectionAction(action){
+ const visible=new Set(historyFilteredRows().map(historyRecordId).filter(Boolean));
+ if(action==="clear")historySelection.clear();
+ else if(action==="invert")for(const id of visible)historySelection.has(id)?historySelection.delete(id):historySelection.add(id);
+ else return;
+ historyRangeAnchor=null;renderHistory();
+}
 function toggleHistorySelectAll(event) {
   const visibleIds=new Set(historyFilteredRows().map(historyRecordId).filter(Boolean));
   for(const id of visibleIds){if(event.target.checked)historySelection.add(id);else historySelection.delete(id);}
-  renderHistory();
+  historyRangeAnchor=null;renderHistory();
 }
 async function deleteHistoryWhere(predicate,description) {
   const {searchHistory}=await chrome.storage.local.get("searchHistory");
@@ -1115,10 +1261,21 @@ function renderHistory() {
     const id=historyRecordId(record);
     const checkbox=document.createElement("input");checkbox.type="checkbox";
     checkbox.className="history-pick";checkbox.checked=historySelection.has(id);
+    checkbox.dataset.historyId=id;checkbox.disabled=!id;
     checkbox.setAttribute("aria-label","选择搜索历史 "+new Date(record.createdAt).toLocaleString());
+    checkbox.title="单击勾选 · Shift 连续选择";
+    let shift=false;
+    checkbox.addEventListener("click",event=>{shift=Boolean(event.shiftKey);});
     checkbox.addEventListener("change",()=>{
-      if(checkbox.checked)historySelection.add(id);else historySelection.delete(id);
-      card.classList.toggle("selected",checkbox.checked);
+      const range=shift;shift=false;
+      const result=historySelectionChange(historySelection,historyFilteredRows().map(historyRecordId),historyRangeAnchor,id,checkbox.checked,range);
+      historySelection.clear();for(const selectedId of result.selected)historySelection.add(selectedId);
+      historyRangeAnchor=result.anchorId;
+      // Update the currently rendered checkboxes without remounting the list
+      // or losing keyboard focus on a Shift click.
+      for(const pick of container.querySelectorAll("input.history-pick")){
+        pick.checked=historySelection.has(pick.dataset.historyId);pick.closest(".history-card")?.classList.toggle("selected",pick.checked);
+      }
       updateHistoryControls();
     });
     card.classList.toggle("selected",checkbox.checked);
@@ -1141,7 +1298,7 @@ function renderHistory() {
     }
     const icons=document.createElement("div");icons.className="history-engines";
     (Array.isArray(record.engines)?record.engines:[]).slice(0,10).forEach(engineId=>{
-      const path=engineIcon(engineId);
+      const path=jingsouEngineIconPath(engineId);
       if(path){const icon=document.createElement("img");icon.src=path;icon.title=engineId;icons.append(icon);}
     });
     const remove=document.createElement("button");remove.className="history-delete";
@@ -1281,13 +1438,18 @@ async function copyImageToClipboard(dataUrl) {
 
 async function toPng(blob) {
   const bitmap = await createImageBitmap(blob);
-  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-  canvas.getContext("2d").drawImage(bitmap, 0, 0);
-  return canvas.convertToBlob({ type: "image/png" });
+  try {
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("无法建立图片转换画布");
+    context.drawImage(bitmap, 0, 0);
+    return await canvas.convertToBlob({ type: "image/png" });
+  } finally {
+    bitmap.close();
+  }
 }
 
 function setStatus(message) { $("#status").textContent = message; }
-function escapeHtml(value) { return String(value).replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#39;" })[char]); }
 
 function showWorkspaceFrame(button){
  const panel=button?.closest('.embedded-panel');if(!panel)return;

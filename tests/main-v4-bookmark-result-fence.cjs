@@ -20,8 +20,20 @@ async function run(change){return Dispatch.dispatch(plan,{admit:(_t,go)=>go(),ex
   try{const out=await run(v=>({...v,sample:{...v.sample,...patch}}));A.equal(out.failed,1);A.equal(out.completed,1);A.equal(out.results[0].status,'failed');A.equal(out.results[1].status,'completed');A.equal(Object.hasOwn(out.results[0],'value'),false);console.log('PASS reject',name);}catch(e){failures.push(name);console.error('FAIL',name,e.message);}
  }
  const good=await run(v=>v);A.equal(good.completed,2);A.equal(good.failed,0);
+ // The collection boundary also receives recovered/persisted receipts; it must
+ // independently enforce the same safe distinct evidence as live dispatch.
+ const t=plan.targets[0],row={...t,searchTaskId:plan.searchTaskId,pages:[t.url]},sample=receipt(t).sample;
+ for(const [label,items] of [
+  ['duplicate',[sample.items[0],sample.items[0]]],
+  ['missing URL',[sample.items[0],{}]],
+  ['private address',[sample.items[0],{url:'https://127.0.0.1/secret'}]],
+  ['unsafe scheme',[sample.items[0],{url:'javascript:alert(1)'}]],
+  ['sparse',Array(2)],
+  ['noncanonical',[sample.items[0],{url:'https://a.example'}]]
+ ]){try{A.throws(()=>Catalog.assertBookmarkSample(row,{...sample,items}),/身份或文档不匹配/);console.log('PASS collection rejects',label);}catch(e){failures.push('collection '+label);console.error('FAIL collection',label,e.message);}}
+
  for(const item of good.results){const target=plan.targets.find(t=>t.id===item.id);A.equal(Catalog.assertBookmarkSample({...target,searchTaskId:plan.searchTaskId,pages:[target.url]},item.value.sample),true);}
  console.log('PASS two valid independent targets enter collection with the same document URLs');
  A.equal(failures.length,0,failures.join('; '));
- console.log('PASS 8 bookmark result and isolation cases');
+ console.log('PASS 14 bookmark result and isolation cases');
 })().catch(e=>{console.error(e);process.exitCode=1;});

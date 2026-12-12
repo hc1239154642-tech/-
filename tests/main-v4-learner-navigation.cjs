@@ -43,7 +43,7 @@ const revisionStart=html.indexOf('<details class="learner-advanced-details" id="
 const revisionEnd=matchingDetailsEnd(html,revisionStart);
 A.ok(revisionStart>stage5Start&&revisionEnd>revisionStart&&html.slice(revisionStart,revisionEnd).includes('id="workflowHistory"'),'revision history remains reachable in its own nested panel');
 A.ok(s.includes("const advanced=$('learnerAdvancedTools')")&&s.includes("productization.open=true"),'marked upload action expands the required advanced upload workflow');
-A.ok(s.includes('actionTrace:trace')&&s.includes('actionMarkers:markers')&&s.includes('version:7'),'full action recording and markers are embedded into the V7 workflow revision');
+A.ok(s.includes('actionTrace:trace')&&s.includes('actionMarkers:markers')&&s.includes('version:pack.version===8?8:7'),'full recording and markers are embedded in V7 or preserved V8 workflow revision');
 A.ok(s.includes("node.source==='action-trace'")&&s.includes('选择证据节点／录制事件'),'stage review can select exact recorded events as evidence');
 A.ok(s.includes('pack.actionTrace?7:6'),'stage verdict edits preserve the V7 evidence contract');
 A.ok(s.includes("version:8,formReplay:null,uploadRuleRef")&&s.includes("workflowSource=saved.token"),'image upload registration upgrades V7 evidence into a V8 rule bound to the verified upload adapter');
@@ -72,3 +72,65 @@ const attachmentSource=fs.readFileSync('resource/learner-attachments.js','utf8')
 A.ok(attachmentSource.includes('MAX_FILES=20')&&attachmentSource.includes('MAX_FILE_BYTES=10*1024*1024')&&attachmentSource.includes('MAX_TOTAL_BYTES=100*1024*1024'),'attachment count and storage limits are explicit');
 A.doesNotMatch(attachmentSource,/fetch\s*\(|XMLHttpRequest|FileReader|arrayBuffer\s*\(|chrome\.runtime\.sendMessage/,'attachments are stored as local blobs without parsing or external upload');
 console.log('PASS quick navigation, five-stage structure, disabled-control hints and local-only attachment contract');
+
+const reviewStart=s.indexOf('function workflowReviewIdentity('),reviewEnd=s.indexOf('let displayedWorkflowIdentity=',reviewStart);
+const identity=new Function(s.slice(reviewStart,reviewEnd)+'\nreturn {workflowReviewIdentity,workflowReviewMatches};')();
+const key=identity.workflowReviewIdentity('https://a.example','{"draft":1}');
+A.equal(identity.workflowReviewMatches(key,'https://a.example','{"draft":1}'),true);
+A.equal(identity.workflowReviewMatches(key,'https://a.example','{"draft":2}'),false);
+A.equal(identity.workflowReviewMatches(key,'https://b.example','{"draft":1}'),false);
+A.equal(identity.workflowReviewMatches(null,'https://a.example',''),false);
+A.equal(identity.workflowReviewIdentity(undefined,'{}'),null);
+A.match(s,/version:pack\.version===8\?8:pack\.actionTrace\?7:6/);
+A.match(s,/workflowStageReason-/);
+A.match(html,/id="workflowStepList"/);
+console.log('PASS 8 reviewed draft identity and V8 preservation contracts');
+
+{
+ const start=s.indexOf('function workflowExpectedRevision('),end=s.indexOf('function clearWorkflowReview(',start);
+ const promo=new Function(s.slice(start,end)+'\nreturn {workflowExpectedRevision,workflowPromotionCurrent};')();
+ const rev={rev:7,sha256:'a'.repeat(64)},site='https://design.example',base={site,mode:'image',token:rev};
+ A.equal(promo.workflowExpectedRevision(base,site,'image'),rev);
+ A.equal(promo.workflowExpectedRevision(base,site,'keyword'),null);
+ A.equal(promo.workflowExpectedRevision(base,'https://other.example','image'),null);
+ A.equal(promo.workflowExpectedRevision(null,site,'image'),null);
+ const snap={site,doc:'doc-7',key:'trial-7',text:'{"draft":7}'},live={...snap,ready:true};
+ A.equal(promo.workflowPromotionCurrent(snap,live),true);
+ for(const change of [{site:'https://other.example'},{doc:'doc-8'},{key:'trial-8'},{text:'{"draft":8}'},{ready:false}])A.equal(promo.workflowPromotionCurrent(snap,{...live,...change}),false);
+ A.match(s,/workflowBase=\{site:workflowSite,mode:'image',token:saved\.token\}/);
+ A.match(s,/saveWorkflowRevision\(chrome\.storage\.local,navigator\.locks,workflowText,expectedWorkflowRevision,workflowSite,promotionCurrent\)/);
+ console.log('PASS V8 promotion scope: 10 identity assertions and token readback contracts');
+}
+
+{
+ const a=s.indexOf('function workflowWithCurrentActionTrace('),b=s.indexOf("if($('inferWorkflow'))",a);
+ const fn=s.slice(a,b),trace={sessionId:'old'},fresh={sessionId:'new'},stages=['entry','popup','submit','success','collect','pagination','original','recovery'];
+ const approvals=Object.fromEntries(stages.map(k=>[k,{verdict:'confirmed',node:'action:old',reason:'previous'}]));
+ const R={WORKFLOW_STAGES:stages,archiveActionSnapshot:x=>x,inferActionChain:()=>({notes:{entry:'new notes'}}),workflowDraft:pack=>{if(pack.version===7&&Object.hasOwn(pack,'uploadRuleRef'))throw Error('invalid V7 keys');if(!Array.isArray(pack.bindings)||!Array.isArray(pack.observations))throw Error('missing schema fields');if(pack.formReplay&&!pack.formReplay.method)throw Error('missing form method');if(pack.actionTrace.sessionId==='new'&&Object.values(pack.stageVerdicts).some(v=>v.node==='action:old'))throw Error('old evidence');return {pack};}};
+ const run=(pack,t,markers=[])=>new Function('ResourceAdaptive','actionChainResult',fn+'\nreturn workflowWithCurrentActionTrace;')(R,{trace:t,markerReview:markers})({pack}).next.pack;
+ const base={version:7,bindings:[],observations:[],formReplay:null,actionTrace:trace,actionMarkers:[],stageVerdicts:approvals,notes:{entry:'人工说明'}},v8={...base,version:8,uploadRuleRef:{ruleId:'bound'}};
+ const reset=p=>Object.values(p.stageVerdicts).every(x=>x.verdict==='uncertain'&&x.node===null);
+ A.equal(run(base,trace).notes.entry,'人工说明'); A.equal(run(base,trace).stageVerdicts.entry.verdict,'confirmed');
+ A.ok(reset(run(base,fresh))); A.ok(reset(run(base,trace,[{kind:'upload'}])));
+ A.equal(run(v8,trace).version,8); A.equal(run(v8,trace).uploadRuleRef.ruleId,'bound');
+ A.equal(run(v8,fresh).version,8); A.ok(reset(run(v8,fresh)));
+ A.deepEqual(run({version:1},fresh).bindings,[]); A.deepEqual(run({version:1},fresh).observations,[]);
+ const form={entryUrl:'https://design.example/',node:'n'};
+ A.equal(run({version:4,bindings:[],observations:[],template:'https://design.example/search?q={query}',formReplay:form},fresh).formReplay.actionUrl,'https://design.example/search?q=JINGSOU_WORKFLOW_QUERY');
+ A.equal(run({version:5,bindings:[],observations:[],formReplay:{...form,method:'POST',actionUrl:'https://design.example/search'}},fresh).formReplay.method,'POST');
+ console.log('PASS recording replacement, legacy schema upgrade and V8 binding review fences');
+}
+
+{
+ const ids=['loadActionSample','actionSampleStage','actionSampleEvent','actionSampleExpected','actionSampleActual','actionSampleFailure','actionSampleVerdict','saveActionSample','reviewActionSamples','bindWorkflowSamples','actionSampleStatus'];
+ for(const id of ids)A.ok(html.includes('id="'+id+'"'),'sample review control '+id);
+ const start=s.indexOf(' let loadedSample=null;'),end=s.indexOf(" if($('joinActionArchives'))",start);
+ const controls=Object.fromEntries(ids.map(id=>[id,{value:'',textContent:'',children:[],replaceChildren(){this.children=[];},append(o){this.children.push(o);}}]));controls.actionArchiveList={value:'a'};
+ const archive={id:'a',revision:1,trace:{},markerReview:[]};let selected=[['a',1]],writes=0;
+ const fake={actionSampleOptions:()=>({entry:[{eventId:'event-1',document:1,step:1,action:'entry'}]}),saveActionSampleReview:async(_s,_l,id,rev,stage,review)=>{A.equal(id,'a');A.equal(rev,1);A.equal(stage,'entry');A.equal(review.eventId,'event-1');writes++;selected=[['a',2]];return {...archive,revision:2,sampleReviews:[{stage,history:[review]}]};},reviewActionArchiveSamples:()=>({reports:[{site:'https://example.com',sessionCount:2,excludedCount:0,stages:[{stage:'entry',expected:2,independentSamples:2,unresolved:0,readyForHumanReview:true}]}]})};
+ const context=vm.createContext({$:id=>controls[id],document:{createElement:()=>({})},run:async f=>f(),selectedArchives:async()=>[archive],archiveSelection:()=>selected,archiveList:async()=>[],ResourceAdaptive:fake,chrome:{storage:{local:{}}},navigator:{locks:{}},workflowNames:{entry:'入口'}});
+ vm.runInContext(s.slice(start,end),context);
+ (async()=>{controls.actionSampleStage.value='entry';await controls.loadActionSample.onclick();A.equal(controls.actionSampleEvent.value,'event-1');selected=[['a',9]];await A.rejects(controls.saveActionSample.onclick(),/重新读取/);A.equal(writes,0);selected=[['a',1]];controls.actionSampleExpected.value='预期';controls.actionSampleActual.value='实际';controls.actionSampleVerdict.value='expected';await controls.saveActionSample.onclick();A.equal(writes,1);A.match(controls.actionSampleStatus.textContent,/保存并回读/);await controls.reviewActionSamples.onclick();A.match(controls.actionSampleStatus.textContent,/2\/2/);console.log('PASS archived sample review actual UI handlers, stale selection and readback');})().catch(e=>{console.error(e);process.exitCode=1;});
+}
+
+A.match(s,/saveWorkflowRevision\(chrome\.storage\.local,navigator\.locks,text,base,site,stillCurrent,Date\.now,expected\)/);A.match(s,/ResourceAdaptive\.workflowSampleReview\(review,rows\)/);A.match(html,/id="bindWorkflowSamples"/);console.log('PASS independent samples bind through the existing revision store');

@@ -1,0 +1,92 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(require.resolve('../background.js'),'utf8');
+const match=source.match(/async function runPageImageExtraction\(options = \{\}\) \{[\s\S]*?\n\}\n\nlet pageImageExtractionQueue/);
+A.ok(match,'production extraction transaction helper is present');
+const helper=match[0].replace(/\n\nlet pageImageExtractionQueue[\s\S]*$/,'');
+const run=vm.runInNewContext('('+helper+')',{URL});
+const galleryUrl='chrome-extension://extension-id/gallery.html';
+const sourceTab={id:17,url:'https://example.test/private?token=secret',title:'SECRET_PAGE_TITLE'};
+const images=[{url:'https://image.test/private.jpg?sig=secret',bytes:'data:image/png;base64,PRIVATE'}];
+const clone=value=>value===undefined?undefined:structuredClone(value);
+function harness(config={}){
+ const data={},calls=[];if(Object.hasOwn(config,'prior'))data.extractedImages=clone(config.prior);
+ let reads=0,writes=0,lockCalls=0;
+ const storage={
+  async get(key){calls.push('get:'+key);if(key==='extractedImages'){reads++;if(config.snapshotReadFail&&reads===1)throw Error('read failed');if(config.readbackMismatch&&reads===2)return {extractedImages:{damaged:true}};}
+   return Object.hasOwn(data,key)?{[key]:clone(data[key])}:{};},
+  async set(values){const key=Object.keys(values)[0];calls.push('set:'+key);if(key==='extractedImages'){writes++;if(config.writeFail&&writes===1)throw Error('write failed');if(config.rollbackFail&&writes>=2)throw Error('rollback failed');}
+   if(key==='pageImageExtractionDiagnostics'&&config.diagnosticWriteFail)throw Error('diagnostic write failed');data[key]=clone(values[key]);},
+  async remove(key){calls.push('remove:'+key);delete data[key];}
+ };
+ const tabs={
+  async create(){calls.push('tabs.create');if(config.createFail)throw Error('create failed');return config.missingTabId?{}:{id:88};},
+  async get(id){calls.push('tabs.get:'+id);return config.verifyFail?{id,url:'chrome-extension://other/gallery.html'}:{id,url:galleryUrl};}
+ };
+ const options={
+  targetTab:sourceTab,getActiveTab:async()=>sourceTab,
+  collect:async()=>{calls.push('collect');if(config.collectFail)throw Error('script failed');return config.invalidResult?{images}:images;},
+  storage,tabs,galleryUrl,withStorageLock:async action=>{lockCalls++;if(config.lockFail)throw Error('lock denied');return action();},
+  now:(()=>{let n=1000;return()=>++n;})(),makeId:()=> 'attempt-0001'
+ };
+ return {data,calls,options,get lockCalls(){return lockCalls;}};
+}
+async function main(){
+ let h=harness(),result=await run(h.options);
+ A.equal(result.count,1);A.equal(result.galleryTabId,88);A.equal(result.diagnosticPersisted,true);A.equal(h.lockCalls,1);
+ A.deepEqual(h.data.extractedImages.images,images);A.equal(h.data.extractedImages.sourceTabId,17);A.equal(h.data.extractedImages.extractionId,'attempt-0001');
+ A.ok(h.calls.includes('tabs.get:88'));
+ const trace=JSON.stringify(h.data.pageImageExtractionDiagnostics);
+ for(const secret of ['example.test/private','image.test/private','SECRET_PAGE_TITLE','PRIVATE','token=secret','sig=secret'])A.equal(trace.includes(secret),false);
+ A.deepEqual(h.data.pageImageExtractionDiagnostics[0].phases.map(x=>x.name),['source_tab','dom_extraction','storage_lock','storage_snapshot','storage_write','storage_readback','gallery_tab_create','gallery_tab_verify']);
+ A.equal(h.data.pageImageExtractionDiagnostics[0].phases.every(x=>x.status==='PASS'),true);
+ console.log('PASS success: payload readback, shared lock, exact gallery tab identity, privacy-minimized trace');
+
+ h=harness({collectFail:true});await A.rejects(run(h.options),e=>e.code==='EXTRACT_DOM_EXTRACTION_FAILED'&&e.phase==='dom_extraction');
+ A.equal(Object.hasOwn(h.data,'extractedImages'),false);A.equal(h.data.pageImageExtractionDiagnostics[0].failureCode,'EXTRACT_DOM_EXTRACTION_FAILED');
+ console.log('PASS DOM script fault');
+
+ h=harness({invalidResult:true});await A.rejects(run(h.options),e=>e.code==='EXTRACT_RESULT_INVALID');A.equal(Object.hasOwn(h.data,'extractedImages'),false);
+ console.log('PASS malformed collector output blocked before write');
+
+ h=harness({snapshotReadFail:true});await A.rejects(run(h.options),e=>e.code==='EXTRACT_STORAGE_SNAPSHOT_FAILED');A.equal(Object.hasOwn(h.data,'extractedImages'),false);
+ console.log('PASS snapshot read fault; no overwrite');
+
+ h=harness({prior:{keep:'old'},writeFail:true});await A.rejects(run(h.options),e=>e.code==='EXTRACT_STORAGE_WRITE_FAILED');
+ A.deepEqual(h.data.extractedImages,{keep:'old'});A.equal(h.data.pageImageExtractionDiagnostics[0].rollbackStatus,'RESTORED');
+ console.log('PASS write fault; previous value restored and read back');
+
+ h=harness({prior:{keep:'old'},readbackMismatch:true});await A.rejects(run(h.options),e=>e.code==='EXTRACT_STORAGE_READBACK_MISMATCH');
+ A.deepEqual(h.data.extractedImages,{keep:'old'});A.equal(h.data.pageImageExtractionDiagnostics[0].rollbackStatus,'RESTORED');
+ console.log('PASS readback mismatch; original value restored');
+
+ h=harness({createFail:true});await A.rejects(run(h.options),e=>e.code==='EXTRACT_GALLERY_TAB_CREATE_FAILED');
+ A.deepEqual(h.data.extractedImages.images,images);A.equal(h.data.pageImageExtractionDiagnostics[0].failurePhase,'gallery_tab_create');
+ console.log('PASS gallery tab create failure retained durable data without success receipt');
+
+ h=harness({verifyFail:true});await A.rejects(run(h.options),e=>e.code==='EXTRACT_GALLERY_TAB_VERIFY_FAILED');
+ A.equal(h.data.pageImageExtractionDiagnostics[0].failureCode,'EXTRACT_GALLERY_TAB_VERIFY_FAILED');
+ console.log('PASS wrong gallery extension URL rejected');
+
+ h=harness({missingTabId:true});await A.rejects(run(h.options),e=>e.code==='EXTRACT_GALLERY_TAB_CREATE_FAILED');
+ console.log('PASS missing gallery tab ID rejected');
+
+ h=harness({diagnosticWriteFail:true});result=await run(h.options);
+ A.equal(result.diagnosticPersisted,false);A.deepEqual(h.data.extractedImages.images,images);
+ console.log('PASS diagnostic-store failure separated from functional success');
+
+ h=harness();h.options.targetTab={id:17,url:'file:///private/local.html'};
+ await A.rejects(run(h.options),e=>e.code==='EXTRACT_SOURCE_TAB_INVALID');A.equal(h.calls.includes('collect'),false);
+ console.log('PASS unsupported source scheme rejected before extraction');
+
+ h=harness({prior:{keep:'old'},writeFail:true,rollbackFail:true});await A.rejects(run(h.options),e=>e.code==='EXTRACT_STORAGE_ROLLBACK_FAILED');
+ A.equal(h.data.pageImageExtractionDiagnostics[0].rollbackStatus,'FAILED');
+ console.log('PASS rollback failure explicitly reported');
+
+ h=harness({lockFail:true});await A.rejects(run(h.options),e=>e.code==='EXTRACT_STORAGE_LOCK_FAILED');
+ A.equal(Object.hasOwn(h.data,'extractedImages'),false);
+ console.log('PASS shared gallery storage lock failure prevents write');
+
+ console.log('TOTAL 13 PASS; production transaction helper with injected storage and tabs');
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});

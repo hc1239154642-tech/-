@@ -78,6 +78,9 @@ function code(value){
  const str=String(value||"").toUpperCase();
  const patterns=[
  ["UPLOAD_CONTROL_NOT_FOUND",/PRE_HANDOFF_CONTROL_NOT_FOUND/],
+ ["ORIGINAL_TASK_GROUP_CHANGED",/ORIGINAL_TASK_GROUP_CHANGED/],
+ ["ORIGINAL_TASK_GROUP_AMBIGUOUS",/ORIGINAL_TASK_GROUP_AMBIGUOUS/],
+ ["ORIGINAL_TASK_GROUP_UNAVAILABLE",/ORIGINAL_TASK_GROUP_UNAVAILABLE/],
  ...["UPLOAD_PANEL_INPUT_TIMEOUT","UPLOAD_ENTRY_CLICK_UNVERIFIED","PINTEREST_UPLOAD_IN_PROGRESS","PINTEREST_PANEL_INPUT_TIMEOUT","PINTEREST_ENTRY_CLICK_UNVERIFIED","YANDEX_TR_REUPLOAD_FAILED","YANDEX_TR_LANDING_STUCK","YANDEX_RESULT_MEDIA_TIMEOUT","RESULT_ROUTE_OR_MEDIA_TIMEOUT","RETRY_FAILED","AUTO_RECOVERED","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","SEARCH_TAB_REMOVED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID"].map(x=>[x,new RegExp(x)]),
  ["SITE_REQUIRES_VERIFICATION",/CAPTCHA|RECAPTCHA|HUMAN.VERIFICATION|SITE_REQUIRES_VERIFICATION/],
  ["PINTEREST_SITE_RESULT_ERROR",/PINTEREST_SITE_RESULT_ERROR/],
@@ -91,7 +94,7 @@ function code(value){
  ["RESULT_PARSE_EMPTY",/RESULT_PARSE_EMPTY/],
  ["UPLOAD_INPUT_EMPTY",/UPLOAD_INPUT_EMPTY/],
  ["UPLOAD_HANDOFF_UNVERIFIED",/UPLOAD_HANDOFF_UNVERIFIED/],
- ...["UPLOAD_CONTROL_AMBIGUOUS","UPLOAD_SOURCE_DECODE_FAILED","UPLOAD_SOURCE_INVALID","UPLOAD_SCRIPT_INJECTION_FAILED","UPLOAD_RUNTIME_EXCEPTION","UPLOAD_TARGET_HOST_MISMATCH","UPLOAD_BASELINE_READ_FAILED","UPLOAD_PAGE_NOT_READY","UPLOAD_PAGE_BLANK","SOGOU_SITE_REJECTED_UPLOAD","SITE_REJECTED_UPLOAD","YANDEX_FIRST_RESULTS_TIMEOUT","AUTO_RECOVERY_EMPTY","CONTEXT_LOST","ACCESS_BLOCKED","UPLOAD_FAILURE"].map(x=>[x,new RegExp(x)]),
+ ...["UPLOAD_CONTROL_AMBIGUOUS","UPLOAD_SOURCE_DECODE_FAILED","UPLOAD_SOURCE_INVALID","UPLOAD_SCRIPT_INJECTION_FAILED","UPLOAD_RUNTIME_EXCEPTION","UPLOAD_TARGET_HOST_MISMATCH","UPLOAD_BASELINE_READ_FAILED","UPLOAD_QUEUE_TIMEOUT","UPLOAD_PAGE_NOT_READY","UPLOAD_PAGE_BLANK","SOGOU_SITE_REJECTED_UPLOAD","SITE_REJECTED_UPLOAD","YANDEX_FIRST_RESULTS_TIMEOUT","AUTO_RECOVERY_EMPTY","CONTEXT_LOST","ACCESS_BLOCKED","UPLOAD_FAILURE"].map(x=>[x,new RegExp(x)]),
   ["UPLOAD_CONTROL_NOT_FOUND",/UPLOAD_CONTROL_NOT_FOUND/],
  ["SEARCH_FRAME_TRANSITION_TIMEOUT",/SEARCH_FRAME_TRANSITION_TIMEOUT/], ["SEARCH_TAB_CLOSED_DURING_NAVIGATION",/SEARCH_TAB_CLOSED_DURING_NAVIGATION/],
  ["PAGE_LOAD_TIMEOUT",/PAGE_LOAD_TIMEOUT|TIMED.OUT|TIMEOUT/],
@@ -134,6 +137,9 @@ function metrics(value){
    out[key]=number(value[key]);
  return out;
 }
+function contextRefs(entry){
+ const refs={};for(const key of ["attemptRef","tabRef","groupRef","documentRef"])if(typeof entry[key]==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(entry[key]))refs[key]=entry[key];return refs;
+}
 function normalizeEvent(raw){
  const entry=raw&&typeof raw==="object"?raw:{};
  const stage=/^[A-Z][A-Z0-9_]{1,59}$/.test(String(entry.stage||""))
@@ -145,6 +151,7 @@ function normalizeEvent(raw){
    ["failed","partial","site-unreachable","verification-required"].includes(entry.status)
    &&code(stage)!=="ERROR_MESSAGE_REDACTED"?code(stage):rawCode;
  return {
+  ...contextRefs(entry),
   createdAt:number(entry.createdAt,10000000000000),
   taskId:token(entry.taskId,80),
   engineId:token(entry.engineId,80),
@@ -158,7 +165,7 @@ function normalizeEvent(raw){
   errorCode,
   metrics:metrics(entry.metrics),
   browserFamily:["Chrome","Edge"].includes(entry.browserFamily)?entry.browserFamily:"unknown",
-  searchStrategy:["adaptive-direct","upload-serial","retry-memory-upload"].includes(entry.searchStrategy)
+  searchStrategy:["adaptive-direct","upload-serial","retry-memory-upload","upload-preparing","upload-direct-lane","upload-focus-lane"].includes(entry.searchStrategy)
     ?entry.searchStrategy:"unknown"
  };
 }
@@ -199,11 +206,16 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   const failures=ordered.filter(e=>e.status==="failed"||e.status==="partial"||
     e.status==="site-unreachable"||e.status==="verification-required"||e.status==="interrupted");
   const last=ordered[ordered.length-1];
-  const lastOutcome=[...ordered].reverse().find(e=>!["GALLERY_FIRST_VISIBLE_READY","COLLECTOR_TAB_BOUND","COLLECTOR_TAB_REMOVED","COLLECTOR_CLOSE_REQUESTED","UPLOAD_BASELINE_RECHECK","YANDEX_KZ_ENTRY_OBSERVED","YANDEX_KZ_ROUTE_PENDING"].includes(e.stage));
-  // Keep historical failures, but attribute the current diagnosis to the
-  // newest operation rather than a previous retry.
+  const nonOutcome=new Set(["GALLERY_FIRST_VISIBLE_READY","COLLECTOR_TAB_BOUND","COLLECTOR_TAB_REMOVED","COLLECTOR_CLOSE_REQUESTED","COLLECTOR_GROUP_OBSERVED","COLLECTOR_DOCUMENT_BOUND","UPLOAD_BASELINE_RECHECK","YANDEX_KZ_ENTRY_OBSERVED","YANDEX_KZ_ROUTE_PENDING"]);
+  // Only a RETRY_STARTED boundary creates a new collector attempt. A
+  // continuation can legitimately reuse the same attempt, so do not exclude
+  // the prior alias for a continuation. Keep every event in the timeline.
   const boundary=ordered.reduce((n,e,i)=>["RETRY_STARTED","CONTINUATION_STARTED"].includes(e.stage)?i:n,0);
-  const current=ordered.slice(boundary);
+  const retryBoundary=ordered[boundary]?.stage==="RETRY_STARTED";
+  const previousRefs=new Set(retryBoundary?ordered.slice(0,boundary).map(e=>e.attemptRef).filter(Boolean):[]);
+  if(ordered[boundary]?.attemptRef)previousRefs.delete(ordered[boundary].attemptRef);
+  const current=ordered.slice(boundary).filter(e=>!e.attemptRef||!previousRefs.has(e.attemptRef));
+  const lastOutcome=[...current].reverse().find(e=>!nonOutcome.has(e.stage));
   const currentFailures=failures.filter(e=>current.includes(e));
   // A stage event and its terminal diagnostic are two observations of
   // the same failure. Keep both in the timeline; count paired records once.
@@ -219,7 +231,7 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
       if(a.kind==="diagnostic")continue;
       for(let j=0;j<rows.length;j++){
         const b=rows[j];
-        if(!used.has(j)&&b.kind==="diagnostic"&&a.stage===b.stage&&a.errorCode===b.errorCode&&a.status===b.status&&Math.abs(a.createdAt-b.createdAt)<=1000&&Math.abs(a.durationMs-b.durationMs)<=1000){
+        if(!used.has(j)&&b.kind==="diagnostic"&&(a.attemptRef||"")===(b.attemptRef||"")&&a.stage===b.stage&&a.errorCode===b.errorCode&&a.status===b.status&&Math.abs(a.createdAt-b.createdAt)<=1000&&Math.abs(a.durationMs-b.durationMs)<=1000){
           used.add(j);break;
         }
       }
@@ -229,7 +241,15 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   const rootFailure=currentFailures.find(e=>!["AUTO_RETRY_SKIPPED","AUTO_READ_RECOVERY_FAILED"].includes(e.stage)&&!["","UNKNOWN","ERROR_MESSAGE_REDACTED","RETRY_FAILED","AUTO_RECOVERY_EMPTY"].includes(e.errorCode))||currentFailures[0];
   const retainedCount=current.reduce((n,e)=>["RESULT_IMAGES_CONFIRMED","CONTINUATION_PAGE","CONTINUATION_FAILED","CONTINUATION_DONE","MERGED","RETRY_REPLACED","RETRY_PARTIAL_SAVED","RETRY_ROLLED_BACK"].includes(e.stage)?Math.max(n,e.count):n,0);
   const finalStatus=lastOutcome?.status==="failed"&&lastOutcome.stage==="CONTINUATION_FAILED"&&retainedCount>0?"partial":lastOutcome?.status||"unknown";
+  const bindingOnly=new Set(["COLLECTOR_TAB_BOUND","COLLECTOR_TAB_REMOVED","COLLECTOR_CLOSE_REQUESTED","COLLECTOR_GROUP_OBSERVED","COLLECTOR_DOCUMENT_BOUND"]);
+  const attempts=new Map();for(const event of ordered)if(event.attemptRef){
+   const row=attempts.get(event.attemptRef)||{attemptRef:event.attemptRef,tabRefs:new Set(),groupRefs:new Set(),documentRefs:new Set(),observedEvents:0,linkedPhaseEvents:0,linkedFailureRecords:0,lastLinkedPhase:"",lastLinkedStatus:""};
+   row.observedEvents++;for(const key of ["tab","group","document"])if(event[key+"Ref"])row[key+"Refs"].add(event[key+"Ref"]);
+   if(!bindingOnly.has(event.stage)){row.linkedPhaseEvents++;row.lastLinkedPhase=event.stage;row.lastLinkedStatus=event.status;if(failures.includes(event))row.linkedFailureRecords++;}
+   attempts.set(event.attemptRef,row);
+  }
   return {taskId:chain.taskId,engineId:chain.engineId,
+   ...(attempts.size?{observedContexts:[...attempts.values()].map(row=>({...row,tabRefs:[...row.tabRefs],groupRefs:[...row.groupRefs],documentRefs:[...row.documentRefs]})),contextEvidence:[...attempts.values()].some(row=>row.linkedPhaseEvents>0)?"explicit-tab-bound-events":"observed-binding-events-only"}:{}),
    firstAt:ordered[0]?.createdAt||0,lastAt:last?.createdAt||0,
    finalStatus,eventCount:ordered.length,
    latestOperationFailureRecords:currentFailures.length,estimatedDistinctFailureRecords:countDistinct(failures),estimatedLatestDistinctFailureRecords:countDistinct(currentFailures),retainedCount,

@@ -23,6 +23,19 @@ A.deepEqual(Hub.flatten(Scope.filterBookmarkTree(tree,'园林素材')).map(x=>x.
 A.deepEqual(Hub.flatten(Scope.filterBookmarkTree(tree,'no-such-site')).map(x=>x.id),[]);
 A.deepEqual(Hub.flatten(Scope.filterBookmarkTree(tree,'')).map(x=>x.id),all.map(x=>x.id));
 console.log('PASS bookmark filtering matches site title, domain, folder path and empty/no-match states');
+const split=Scope.filterBookmarkTree(tree,'建筑设计  ＤＥＺＥＥＮ');
+A.deepEqual(Hub.flatten(split).map(x=>x.id),['0.1']);
+A.deepEqual(Hub.flatten(Scope.filterBookmarkTree(tree,'pinterest pinterest.com')).map(x=>x.id),['0.2']);
+A.deepEqual(Hub.flatten(Scope.filterBookmarkTree(tree,'dezeen pinterest.com')).map(x=>x.id),[]);
+const copied=Scope.filterBookmarkTree(tree,'');copied[0].children[0].title='changed';copied[0].children.pop();
+A.equal(tree[0].children[0].title,'ArchDaily');A.equal(tree[0].children.length,3);
+const matched=Scope.filterBookmarkTree(tree,'园林素材');matched[0].children[0].title='changed';matched[0].children.pop();
+A.equal(tree[1].children[0].title,'Gardenista');A.equal(tree[1].children.length,2);
+const huge=[{id:'root',title:'Design',children:Array.from({length:13896},(_,i)=>({id:String(i),title:'Site '+i,url:'https://example.com/'+i}))}];
+const narrowed=Scope.filterBookmarkTree(huge,'Design Site 13895');A.equal(narrowed[0].children.length,1);A.equal(narrowed[0].children[0].id,'13895');
+A.equal(huge[0].children.length,13896);
+console.log('PASS historical multi-token and detached-tree contract with 13,896 leaves');
+
 
 const visible=Hub.flatten(Scope.filterBookmarkTree(tree,'dezeen')).filter(x=>!x.disabled);
 const retained=new Set(['0.0','1.0']);
@@ -97,7 +110,7 @@ A.ok(hub.includes("function renderBookmarkTree()"));
 A.ok(hub.includes("bookmarkShown.clear();renderBookmarkTree()"));
 A.ok(hub.includes("$('bookmarkKeepVisible').onclick=()=>{const visible=ResourceHub.flatten(filteredBookmarkTree()).filter(x=>!x.disabled);selected=new Set(visible.map(x=>x.id));render();}"));
 A.ok(hub.includes("clearSearchPlan('书签选择或资源库发生变化；请重新生成搜索计划。');renderBookmarkTree()"));
-A.ok(hub.includes("ResourceSearchScope.selectedRows(plan,searchTargets)"));
+A.ok(hub.includes("ResourceSearchScope.dispatchRows(plan,searchTargets)"));
 console.log('PASS real Resource Hub controls are wired to filtered bookmark IDs and selected-row dispatch');
-console.log('TOTAL 7 PASS; Node contract/integration harness, not Windows Chrome host acceptance');
+console.log('TOTAL 8 PASS; Node contract/integration harness, not Windows Chrome host acceptance');
 })().catch(error=>{console.error(error);process.exitCode=1;});

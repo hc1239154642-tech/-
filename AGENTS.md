@@ -18,6 +18,12 @@
 - 支线状态统一记录为 READY / RUNNING / BLOCKED / PATCH_READY / INTEGRATED / REGRESSION_FAIL / VERIFIED / DEFERRED。阶段性合并后立即执行公共契约、跨模块调用链、旧功能保护和数据读回回归。
 - 某支线受环境、权限、Runner、外站或实机条件阻断时，只隔离该支线，写明证据、影响、恢复条件；继续所有可执行支线，不把阻断改写成通过。
 
+## 2.1 动态 BUG 台账（唯一执行队列）
+
+每次会话实时核对当前 PR HEAD、CI、基线后，首先读取 [活动验收台账第 0 节](docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md#0-唯一动态-bug--开发任务状态表新会话先读)。以当前唯一活动清单的稳定子项 ID 直接更新原行开发状态、证据、下一步和关闭条件；新增反馈当场登记、同根因合并、已修复待验不得重复开发。已验证/关闭项仅有新失败证据才 REOPEN；阻断项记录恢复条件并隔离。每次整改或测试完成必须同步更新相应原行，不另建并行清单，不只追加总结。未完成适用验收门禁不得核销。
+
+界面整改不得被功能进度覆盖。活动台账第0节的 UI-01—07 七界面视觉验收视图与 HOST 开发状态分别统计；每次可视化进度必须逐页显示，实际运行截图/原确认参考缺失时不得标视觉 PASS。保留 001–003 原验收子条件及主面板/图库关联门禁；不重新设计已确认聚合结果，不增加重复源码任务。
+
 ## 3. 集中批次质量闭环
 
 每个集中批次必须实际执行以下工作，不得把计划写成完成：
@@ -39,14 +45,17 @@
 
 ## 5. 连续推进与交付纪律
 
+- BUG 反馈收集阶段未经明确整改授权，只收集、去重、只读核验及维护证据，不修改业务源码；用户确认集中整改后直接执行，无需再逐项确认。
 - 用户已授权的集中批次连续有效：不逐个小节点请求确认，不因单个支线完成或局部阻断而停止，不制作重复中间安装包，不新增中间产品版本。
+- 按 Skill ANTI-START-21，历史审查复用 I01–I12 账本的 source_comparisons 精确身份；审计报告 source_review_summary 区分已比较、失效和未比较。源级比较不能代替行为验收，原始差异队列保留；后续仅对新增或失效的源级差异复审。
+- 集中批次内部节点只在 Git 台账与证据中留痕，不向用户逐节点确认、汇报成果或制作中间交付；按大型批次实际收口统一汇总。局部阻断不暂停其他可执行工作，未收口不得冒称完成。
 - 阶段性 Git 检查点用于可回退与证据追溯，不等于阶段发布。只有集中批次全部适用门禁关闭、独立审查与所需实机验收完成后，才生成正式安装包。
-- 修改仓库后核对远端分支 HEAD、Commit/Tree、PR head SHA 和 CI 对应 SHA；归档失败必须如实报告。未经授权不合并、不发布、不清理历史证据。
+- 实际修改后 Commit → Push → 更新现有 PR（不存在才创建）；纯咨询不创建空提交。修改仓库后核对远端分支 HEAD、Commit/Tree、PR head SHA 和 CI 对应 SHA；归档失败必须如实报告。未经授权不合并、不发布、不清理历史证据。
 - 交付必须区分已完成、未完成、阻断、未运行；提供真实 Commit、测试证据、构建身份、包哈希和回退信息。不得虚构下载、日志、测试、Agent 或验收结果。
 
 ## 6. Software Development Audit Skill 数据飞轮
 
-执行本规则时以通用 Skill 仓库 [`hc1239154642-tech/-software-development-audit-skills`](https://github.com/hc1239154642-tech/-software-development-audit-skills) 的 `main/SKILL.md` 为唯一权威来源；本次已核实 **V1.9.3**，提交 `a9d41c393dec6c6c30688ec06d218a9cb524eb0d`。每次新会话仍须实时核对该仓库 `main` 的版本与 Commit，不把 ChatGPT Library 旧快照、本地安装副本或聊天摘要当作最新依据。开工前读取 Skill 的 L 节及 [低效做法避坑清单](https://github.com/hc1239154642-tech/-software-development-audit-skills/blob/main/docs/LOW-EFFICIENCY-PRACTICES-V1.8.4_ZH.md)，失败时查 ANTI-FAIL，交付前查 ANTI-DELIVERY；只把命中 ID、替代动作和证据引用写入本项目现有检查点，不复制规则或另建重复复盘。
+执行本规则时以通用 Skill 仓库 [`hc1239154642-tech/-software-development-audit-skills`](https://github.com/hc1239154642-tech/-software-development-audit-skills) 的 `main/SKILL.md` 为唯一权威来源；本次已核实 **V1.11.8**，SKILL.md Blob `dade7151a4db47b6e48c2118a24af16ce9439c4a`，main commit `7478b9d5168bf2984159e436d1831489ccc040ed`；新增 D1 持续清理闭环，强制执行 ANTI-START-24 / ANTI-DELIVERY-09。动态整改遵循通用 Skill K2.1，界面及其他验收维度覆盖遵循 K2.2 / ANTI-START-18。每次新会话仍须实时核对该仓库 `main` 的版本与 Commit，不把 ChatGPT Library 旧快照、本地安装副本或聊天摘要当作最新依据。开工前读取 Skill 的 L 节及 [低效做法避坑清单](https://github.com/hc1239154642-tech/-software-development-audit-skills/blob/main/docs/LOW-EFFICIENCY-PRACTICES-V1.8.4_ZH.md)，失败时查 ANTI-FAIL，交付前查 ANTI-DELIVERY；只把命中 ID、替代动作和证据引用写入本项目现有检查点，不复制规则或另建重复复盘。
 
 每批按以下数据飞轮闭环，并将可复用经验沉淀回本文件或对应通用 Skill，避免重复记录同一条规则：
 
@@ -56,10 +65,13 @@
 
 ## 7. JingSou 当前动态文件入口
 
-- [详细会话启动与开发执行规则](docs/JingSou_会话启动与开发执行规则.md)：项目级详细流程与历史任务承接。
-- [当前唯一产品基线](CURRENT-BASELINE.md)：动态 Git/PR/Actions/构建身份快照；每次会话必须实时刷新。
-- [当前活动验收台账](docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md)：当前缺陷与功能验收状态。
+- [当前唯一产品基线索引](CURRENT-BASELINE.md)：兼容索引，不再作为第二份状态台账；动态身份与状态只写入活动验收台账。
+- [当前活动验收台账](docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md)：当前缺陷与功能验收状态；当前为 HOST-TEST 后 R2 活动清单，旧清单仅通过不可变 Git 历史追溯，不复活旧执行队列。
 - [主集成功能继承准入账本](docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json)：I01–I12 最终准入证据。
-- [详细开发工作流](docs/DEVELOPMENT-WORKFLOW.md)：执行方法与测试层级。
+- [历史归档索引](docs/legacy/README.md)：原开发工作流、旧会话规则和历史任务迁移仅供追溯，禁止将其当成当前执行清单。
 
 动态 SHA、任务状态和历史报告不在本文件中固定；始终以实时 Git 与对应证据为准。
+
+## 8. 镜搜实际交付检查
+
+以真实用户路径验收：输入图片/关键词 → 指定引擎 → 提交回执 → 结果采集 → 图库筛选与来源 → 下载与历史回读。区分单引擎原群组重搜与用新图片新建任务；对多站、慢站、地区跳转、续采、重试、拒绝权限、升级和回退分别保留真实结果。下载区分候选、已提交、已保存和本地文件核验；外部下载器不得用浏览器成功代替实际核验。图片与账户隐私、许可、日志脱敏分别核查。用户反馈最小记录：安装版本/Commit、浏览器及站点/登录状态、操作顺序、预期/实际、可复现证据与上个可用版本。旧22项BUG及已永久退役的旧TXT禁止恢复为活动任务。旧40候选来源分级不重复开展，104引擎实站、候选正式准入及I01–I12以当前台账证据为准。

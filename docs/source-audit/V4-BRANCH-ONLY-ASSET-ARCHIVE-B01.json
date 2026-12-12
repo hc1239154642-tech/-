@@ -1,8 +1,8 @@
 {
   "base": "e4b5c44707bc3d3d31576377fa41fbf775e88b44",
   "scope": "7 divergent branches, branch-only file versions; archive is outside runtime/build/tests root",
-  "unique_blob_path_versions": 48,
-  "original_paths": 47,
+  "unique_blob_path_versions": 49,
+  "original_paths": 48,
   "rows": [
     {
       "branch": "feat/m151-issues-70-75-closeout",
@@ -1000,6 +1000,15 @@
       "original": "tests/m150-bookmark-dispatch.cjs",
       "blob": "1cbd3b676f80392f5f68c01def3d7c3a2b9e83a2",
       "archive": "docs/legacy/branch-assets-b01/1cbd3b676f80392f5f68c01def3d7c3a2b9e83a2/tests/m150-bookmark-dispatch.cjs",
+      "status": "EXACT_BLOB_ARCHIVED_NOT_ACTIVE",
+      "functional": "OPEN"
+    },
+    {
+      "branch": "main",
+      "commit": "225398c7beb6cdc11db7d733ac74ed1204566f1d",
+      "original": "docs/INTEGRATION-REGRESSION-AND-CLEANUP-GATE.md",
+      "blob": "8e939feb9e9057f3346c88119de41cda466ccd24",
+      "archive": "docs/legacy/branch-assets-b01/8e939feb9e9057f3346c88119de41cda466ccd24/docs/INTEGRATION-REGRESSION-AND-CLEANUP-GATE.md",
       "status": "EXACT_BLOB_ARCHIVED_NOT_ACTIVE",
       "functional": "OPEN"
     }

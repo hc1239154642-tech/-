@@ -50,5 +50,11 @@ report={'baseline':baseline,'head':subprocess.check_output(['git','rev-parse','H
 out.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
 print('BASELINE',report['baseline_passed'],'/',report['baseline_total'],'CURRENT',report['passed'],'/',report['total'],flush=True)
 for key,values in groups.items():print(key,len(values),', '.join(values) if 'pass' not in key else '',flush=True)
+# Surface the actual failing assertions as well as the report artifact.
+# Keep output bounded and never print successful test logs.
+for failure in bad:
+    print('::group::CJS failure '+failure['file'],flush=True)
+    print(failure['output'][-4000:],flush=True)
+    print('::endgroup::',flush=True)
 # Report first, then block packaging if any unexplained failures remain. No silent green.
 # Historical failures are OPEN until adjudicated, not automatically waived.

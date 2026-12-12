@@ -7,7 +7,7 @@ async function exercise(files,URLImpl){
  new Function("globalThis","ENGINE_CATALOG","URL",files["engine-registry.js"])(root,formal,URLImpl);
  const R=root.JingSouEngineRegistry,H=mod("visual-v4/manual-handoff.js"),E=root.V4Expansion;
  const get=id=>R.get("v4-"+id);
- test("144 unique manager IDs / 104 formal / 40 disabled",()=>{eq(R.summary.total,144);eq(R.summary.formal,104);eq(R.summary.pending,40);eq(new Set(R.managementCatalog.map(x=>x.id)).size,144);ok(R.pendingCandidates.every(x=>!x.enabled&&!x.executable&&!x.hostVerified&&!x.collectionVerified))});
+ test("145 unique manager IDs / 105 formal / 40 disabled",()=>{eq(R.summary.total,145);eq(R.summary.formal,105);eq(R.summary.pending,40);eq(new Set(R.managementCatalog.map(x=>x.id)).size,145);ok(R.pendingCandidates.every(x=>!x.enabled&&!x.executable&&!x.hostVerified&&!x.collectionVerified))});
  test("27 JS and JSON exact all-field parity",()=>eq(root.V4VisualCandidates,JSON.parse(files["research/v4-visual-lab/catalog.json"])));
  test("Depositphotos direct official manual target",()=>{const x=get("depositphotos");eq(x.mode,"manual");eq(x.home,"https://depositphotos.com/search-by-image.html");eq(x.source,x.home);ok(x.note.includes("不是全网反搜"))});
  test("Depositphotos shared manual-v2 boundary and formats",()=>{const x=H.create(R,E,"v4-depositphotos");eq(x.executionMode,"MANUAL_ONLY");eq(x.targetUrl,"https://depositphotos.com/search-by-image.html");eq(x.limits.maxBytes,10000000);eq(x.limits.formats,["jpg","png","webp","bmp","tiff"]);ok(!x.formalExecutorEligible&&!x.automatedUpload&&!x.automatedSubmit&&!x.automatedCollection)});

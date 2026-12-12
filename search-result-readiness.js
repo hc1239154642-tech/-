@@ -26,7 +26,8 @@ function resultRoute(engineId,raw){
      googleHost&&p==="/search"&&
        (present("vsrid")||present("lns_surface")||q.get("udm")==="26");
  }
- if(/^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engineId))return (h==="ya.ru"||/^(?:www\.)?yandex\.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(h))&&
+ if(engineId==="yandex-kz-reverse-images"||engineId==="yandex-kz")return h==="yandex.kz"&&/^\/images\/search(?:\/|$)/.test(p)&&(["cbir_id","cbir_url","img_url"].some(present)||q.get("rpt")==="imageview"&&present("url"));
+ if(/^yandex(?:-(?:ru|tr|by|uz|az|ge|md|am))?$/.test(engineId))return (h==="ya.ru"||/^(?:www\.)?yandex\.(?:com|ru|com\.tr|by|uz|az|ge|md|com\.am)$/.test(h))&&
    /^\/(?:images|gorsel)\/search(?:\/|$)/.test(p)&&(["cbir_id","cbir_url","img_url"].some(present)||q.get("rpt")==="imageview"&&present("url"));
  // A generic Pinterest /search page is a keyword/feed surface, not Lens.
  if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId))return /^(?:www|in|uk|de|fr|jp)\.pinterest\.com$/.test(h)&&

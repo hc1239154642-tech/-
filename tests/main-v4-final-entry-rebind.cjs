@@ -10,7 +10,8 @@ vm.runInContext(bg.slice(start,end),ctx);
 async function check(name,fn){try{await fn();console.log('PASS',name)}catch(e){fail.push(name);console.log('FAIL',name,e.message)}}
 (async()=>{
  for(const [e,original,next] of [[b,'https://www.bing.com/images','https://bing.com/images'],[bus,bus.home,'https://bing.com/images/?setlang=en&mkt=en-US'],[g,'https://www.google.com/','https://google.com/'],[uk,P.home(uk),'https://google.co.uk/?gl=GB&hl=en-GB']])await check('legitimate alias '+e.id,async()=>{tab={id:7,url:next,status:'complete'};A.equal(await ctx.resolveQueuedEntry(7,e,original,()=>current),next)});
- for(const [e,url] of [[b,'https://bing.com.evil.test/images'],[b,'https://bing.com/images/search?q=x'],[b,'https://bing.com/images?imgurl=x'],[b,'https://bing.com/images#x'],[b,'https://bing.com:8443/images'],[b,'https://user@bing.com/images'],[b,'http://bing.com/images'],[bus,'https://bing.com/images?mkt=en-US&mkt=en-US&setlang=en'],[bus,'https://bing.com/images?mkt=en-GB&setlang=en'],[g,'https://google.com/search?q=x'],[g,'https://accounts.google.com/'],[uk,'https://google.com/?hl=en-GB&gl=GB'],[uk,'https://google.co.uk/?hl=en-GB&gl=US']])await check('reject '+url,async()=>{tab={id:7,url,status:'complete'};await A.rejects(()=>ctx.resolveQueuedEntry(7,e,ctx.uploadHome(e),()=>current))});
+ await check('legitimate shared Google regional home google-lens-uk',async()=>{tab={id:7,url:'https://google.com/?hl=en-GB&gl=GB',status:'complete'};A.equal(await ctx.resolveQueuedEntry(7,uk,P.home(uk),()=>current),tab.url)});
+ for(const [e,url] of [[b,'https://bing.com.evil.test/images'],[b,'https://bing.com/images/search?q=x'],[b,'https://bing.com/images?imgurl=x'],[b,'https://bing.com/images#x'],[b,'https://bing.com:8443/images'],[b,'https://user@bing.com/images'],[b,'http://bing.com/images'],[bus,'https://bing.com/images?mkt=en-US&mkt=en-US&setlang=en'],[bus,'https://bing.com/images?mkt=en-GB&setlang=en'],[g,'https://google.com/search?q=x'],[g,'https://accounts.google.com/'],[uk,'https://google.co.uk/?hl=en-GB&gl=US']])await check('reject '+url,async()=>{tab={id:7,url,status:'complete'};await A.rejects(()=>ctx.resolveQueuedEntry(7,e,ctx.uploadHome(e),()=>current))});
  await check('same-url wrong provider entry rejected',async()=>{tab={id:7,url:'https://bing.com/images/search?q=x',status:'complete'};await A.rejects(()=>ctx.resolveQueuedEntry(7,b,tab.url,()=>current))});
  await check('pending navigation rejected',async()=>{tab={id:7,url:'https://bing.com/images',pendingUrl:'https://bing.com/search?q=x',status:'loading'};await A.rejects(()=>ctx.resolveQueuedEntry(7,b,ctx.uploadHome(b),()=>current))});
  await check('cancelled task rejected',async()=>{current=false;tab={id:7,url:'https://bing.com/images',status:'complete'};await A.rejects(()=>ctx.resolveQueuedEntry(7,b,ctx.uploadHome(b),()=>current));current=true});
@@ -18,3 +19,41 @@ async function check(name,fn){try{await fn();console.log('PASS',name)}catch(e){f
  await check('exact apex host permission',()=>A.ok(JSON.parse(fs.readFileSync(path.join(root,'manifest.json'))).host_permissions.includes('https://bing.com/*')));
  console.log('TOTAL',30-fail.length,'/30; failures',fail.length);if(fail.length)process.exitCode=1;
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+
+async function searchClipboardContracts(){
+ const a=bg.indexOf('function searchClipboardOrigins('),b=bg.indexOf('let searchClipboardQueue=',a);
+ const api=new Function('URL',bg.slice(a,b)+'\nreturn {searchClipboardOrigins,applySearchClipboardRules};')(URL);
+ const catalog=[{id:'a',category:'reverse',home:'https://a.example/images'},{id:'alias',category:'reverse',home:'https://a.example/search'},{id:'b',category:'reverse',home:'https://b.example/'},{id:'custom',category:'reverse',home:'https://unlisted.example/'},{id:'k',category:'keyword',home:'https://k.example/'}];
+ const settings={enabled:{reverse:['a','alias','b','custom','k']},hiddenEngineKeys:['b']};
+ const manifest={host_permissions:['https://a.example/*','https://b.example/*','https://k.example/*']};
+ A.deepEqual(api.searchClipboardOrigins(settings,catalog,manifest,e=>e.home,(e,hidden)=>hidden.includes(e.id)),['https://a.example']);
+ A.deepEqual(api.searchClipboardOrigins({...settings,searchByImageEnabled:false},catalog,manifest,e=>e.home,()=>false),[]);
+ const writes=[],map=new Map([['https://a.example/','ask'],['https://b.example/','block'],['https://c.example/','allow']]);
+ const browser={clear:async v=>writes.push(['clear',v]),get:async({primaryUrl})=>({setting:map.get(primaryUrl)}),set:async v=>{writes.push(['set',v]);map.set('https://a.example/','allow')}};
+ const result=await api.applySearchClipboardRules(browser,['https://a.example','https://b.example','https://c.example'],async()=>true);
+ A.deepEqual(result,{applied:1,already:1,blocked:1});A.equal(writes.length,2);A.equal(writes[1][1].primaryPattern,'https://a.example:443/*');
+ let calls=0;await A.rejects(api.applySearchClipboardRules(browser,['https://a.example'],async()=>++calls<2));A.equal(writes.at(-1)[0],'clear');
+ A.ok(JSON.parse(fs.readFileSync(path.join(root,'manifest.json'))).optional_permissions.includes('contentSettings'));
+ console.log('PASS clipboard origin selection, deny preservation, exact pattern and revoke on stale input (mock API only)');
+}
+searchClipboardContracts().catch(e=>{console.error(e);process.exitCode=1});
+
+
+async function searchClipboardRevocationContracts(){
+ const a=bg.indexOf('function searchClipboardOrigins('),b=bg.indexOf('chrome.runtime.onStartup.addListener(async () => {',a);
+ const state={searchClipboardOptIn:false,enabled:{reverse:['a']},hiddenEngineKeys:[],searchByImageEnabled:true};let granted=true,sets=0,clears=0,removed,added;
+ const chrome={storage:{local:{get:async keys=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,state[k]])),set:async patch=>Object.assign(state,patch)},onChanged:{addListener(){}}},
+ permissions:{contains:async()=>granted,onRemoved:{addListener:fn=>removed=fn},onAdded:{addListener:fn=>added=fn}},
+ contentSettings:{clipboard:{clear:async()=>{clears++;sets=0},get:async()=>({setting:sets?'allow':'ask'}),set:async()=>{sets++;}}},
+ runtime:{getManifest:()=>({host_permissions:['https://a.example/*']})}};
+ const api=new Function('URL','chrome','DEFAULT_ENABLED','ENGINE_CATALOG','uploadHome','jingsouEngineHidden',bg.slice(a,b)+'\nreturn {syncSearchClipboardRules};')(URL,chrome,state.enabled,[{id:'a',category:'reverse',home:'https://a.example/images'}],e=>e.home,()=>false);
+ A.equal((await api.syncSearchClipboardRules(true)).applied,1);A.equal(state.searchClipboardOptIn,true);A.equal(sets,1);
+ granted=false;removed({permissions:['contentSettings']});const missing=await api.syncSearchClipboardRules();A.equal(state.searchClipboardOptIn,false);A.equal(missing.cleared,false);
+ granted=true;added({permissions:['contentSettings']});await api.syncSearchClipboardRules();A.equal(state.searchClipboardOptIn,false);A.equal(sets,0);
+ A.equal((await api.syncSearchClipboardRules(true)).applied,1);A.equal(sets,1);
+ A.equal((await api.syncSearchClipboardRules(false)).cleared,true);A.equal(sets,0);A.equal(state.searchClipboardOptIn,false);
+ state.searchClipboardOptIn=true;granted=false;await api.syncSearchClipboardRules();A.equal(state.searchClipboardOptIn,false);A.ok(clears>=3);
+ console.log('PASS clipboard permission removal/re-addition, explicit re-consent and missing-permission reset');
+}
+searchClipboardRevocationContracts().catch(e=>{console.error(e);process.exitCode=1});

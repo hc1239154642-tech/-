@@ -1,871 +1,1153 @@
-# JingSou 当前活动验收台账｜001–012
-
-**核验日期：** 2026-12-06  
-**产品基线：** JingSou V4.0.0.28 TEST / Chrome MV3  
-**仓库：** `hc1239154642-tech/-`  
-**当前 PR：** [#100](https://github.com/hc1239154642-tech/-/pull/100)，Draft / TEST-ONLY，未合并  
-**开发分支：** `integration/v4-convergence`  
-**本文件用途：** 本轮 001–012 唯一活动验收台账。每次新会话先实时核对 Git HEAD，再按本台账继续；不得以旧聊天、旧报告、旧安装包或已作废的 BUG 清单替代。
-
-## 1. 状态口径
-
-- 本表 001–012 是当前验收组，不是旧 22 项 BUG 的重新编号。
-- 旧 22 项 BUG 清单已作废，不恢复、不迁移、不作为活动缺陷队列。
-- 只记录源码、自动化、CI、真实网站、Windows Chrome 实机各自能够证明的范围。
-- Mock、静态检查、DOM、离线 Chromium、合成回执不等于真实网站通过；CI 通过也不等于 Windows Chrome 实机通过。
-- “已有代码/本地测试通过”不能核销真实网站或宿主验收。
-- 发现源码问题后，先遵守当前开发规则中的反馈收集边界；未收到“BUG 反馈完毕”或明确集中整改启动指令前，不擅自改业务运行时代码。允许继续 Git 核验、只读审查、测试夹具修复、证据整理和报告维护。
-
-## 2. 当前 001–012 验收清单
-
-| 验收组 | 当前源码/离线证据 | 尚未关闭的验收条件 | 当前状态 |
-|---|---|---|---|
-| 001 学习台 | 五阶段独立面板、辅助工具折叠、禁用提示、草稿管理与本机附件库已有源码及 CJS/DOM 回归；附件关联接口接入工作流修订历史，关联元数据可持久化与导出 | 使用真实 ResourceAdaptive 修订库的端到端关联回读、Windows Chrome 跨页面交接和现场验收 | 部分完成 |
-| 002 录制器 | 单页/同站多页统一录制入口；暂停、继续、停止及跨文档暂停状态有 CJS/离线 Chromium 检查 | 原生扩展、多标签/跨文档真实网站录制、暂停恢复与检查点实机验证 | 部分完成 |
-| 003 标记器 | 独立标记工作区、录制中标记、停止后补标、八步候选、人工判定与证据节点控件已存在；离线交互及归档测试存在 | 五阶段中的人工修正、规则审核和正式执行器交接仍需端到端核对；真实站点双样本和 Windows Chrome 验证 | 部分完成 |
-| 004 多引擎执行 | 有上传就绪、上下文恢复、重试和任务身份相关代码及本地专项测试 | 按原始记录核对具体表现；真实上传、结果恢复、任务/图库归属和失败恢复仍需实站回执 | 待核销 |
-| 005 高清筛选与图库 | 原图与预览尺寸来源隔离；原图/预览同 URL 边界修复；CJS 321/321 与实际图片加载回调反例通过 | 真实素材分辨率、原图失效/回退、图库批量操作及 Windows Chrome 实机验收 | 部分完成 |
-| 006 Yandex TR/KZ | 有上传就绪、上下文恢复、地区入口及重试相关实现 | TR、KZ 分地区真实上传、网站接收、结果采集、任务归属和不重复上传回执 | 待实机 |
-| 007 Bing/Google Lens | 有结果上下文恢复、任务身份和重试相关代码；存在离线专项测试 | 真实上传、跨文档导航/刷新/标签切换后的恢复，结果归属和重复采集核验 | 待实机 |
-| 008 图片准备 | 已修复仅凭文件头标记尺寸已核验的缺口；损坏图片拒绝和解码缺失反例有本地测试 | 真实 Chrome 解码、真实上传及诊断数据回读 | 本地专项通过，实机待验 |
-| 009 Pinterest 采集耗时 | 有续页增量扫描、等待时间相关实现及本地性能契约测试 | 真实 Pinterest 首批耗时、三页总耗时、结果数量、懒加载/续采完整性 | 本地专项通过，实机待验 |
-| 010 Yandex TR 入口 | 有地区入口、上传就绪及恢复相关代码 | 与 006 的真实 TR 上传/结果链路合并核验；不得把入口可打开或文件控件存在当作上传成功 | 部分完成 |
-| 011 全球视觉资源工作台 | 默认三步搜索；资源库/历史/网站规则/高级采集独立标签；书签目录与图库交接；144 项统一管理和 DOM 回归 | 真实站点搜索/采集、书签/收藏与正式执行器、规则/经验交接的端到端验收 | 部分完成 |
-| 012 搜索引擎覆盖 | 144 行能力映射；104 formal +40 candidate；70 归一化站点组、6 正式双能力组、1 候选混合双能力组；地区试验状态可区分 | 104 正式站点仍 liveVerified=false；逐站上传/结果/分页/原图/地区实测；40 候选保持禁用 | 部分完成 |
-
-## 3. 012 数量口径
-
-- 正式引擎：104 条。
-- 待核验候选：40 条。
-- 正式反向搜图入口：44 条。
-- 正式关键词/设计素材入口：60 条，其中关键词 54、设计素材 6。
-- 两个正式入口数量合计 104；这只说明当前配置计数能够对上，不证明 104 个唯一真实网站都已经实测可用。
-- 40 个候选不是正式引擎，不计入 44/60，不自动启用。
-- 必须建立逐站关系：站点身份 → 地区 → 反向搜图能力 → 关键词能力 → 适配器 → 真实可用性 → 重复关系。
-- 同一品牌、不同地区、不同入口、不同适配器不能仅凭名称判定为重复或双能力。
-
-## 4. 与主集成准入组的关系
-
-本台账 001–012 与主集成门禁 I01–I12 不是一一对应关系。仅作为交叉引用：
-
-- 001–003 主要关联 I09，并涉及 I01、I11。
-- 004、006、007、010 主要关联 I03、I05、I06、I07、I09。
-- 005 主要关联 I07、I08。
-- 008 主要关联 I03、I08。
-- 009 主要关联 I06、I07。
-- 011 主要关联 I04、I05。
-- 012 主要关联 I06。
-- I02（升级/回退/旧数据迁移）与 I12（安装包、实机、回退、许可）是跨项目准入条件。
-- I10 是历史宿主证据准入分组，不得解释为恢复旧 22 项 BUG 清单。
-- I11 是穷举、二分、跨模块故障注入和独立审查准入，不是产品功能编号。
-
-I01–I12 的状态必须按 `docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json` 当前内容和实际证据核验；不得通过改状态、补合成回执或放宽门禁获得 PASS。
-
-## 5. 本轮最新已知失败与整改记录
+## 2026-12-12｜Run 489433 最新 HEAD 全量回归及 KZ Native Messaging 路线锁定
+
+- **唯一源码身份**：PR #102 / `fix/v4-host-feedback-20261207` → `main`；PR HEAD `54ab54fdd7046c6793e493d4fb7562e9a6ad7a9f`；测试 merge checkout `6ac0bf7518311d2a8d2b5ecfef8daec6793ad560`。Run `48943343283`；主 Job `150533277856`，历史回放 Job `150533277563`。PR 仍 OPEN / Draft / TEST-ONLY / 未合并。
+- **自动化回归**：主 Job Steps 5–33 全部 PASS；Step 34 按正式准入设计 BLOCKED。CJS `379/379`（147 retained PASS、79 changed PASS、152 new PASS、1 recovered same-test、0 new failure、0 changed failure、0 missing）；Python DOM `20/20`；native IndexedDB/history `22/22`。CJS/DOM/IndexedDB均不等于真实 Windows Native Messaging host 验收。
+- **重点产品链**：Step 19 B05 Yandex KZ 入口/歧义 DOM 12 PASS + 10 项额外边界 PASS；Step 22 学习器录制/标记、Step 23 八阶段学习/试运行/正式执行、Step 24 四面板候选流、Step 25 暂停与图库身份均 PASS；Step 27 网页提取事务与 gallery tab 身份 PASS；Steps 28–30 书签/历史/IndexedDB 下载回归 PASS。以上均为离线 DOM/Chromium 或模拟导航，不是外站或 Windows OS 证明。
+- **TEST 构建**：精确 merge checkout 构建 `JingSou-consolidated-local-test.zip`，203 runtime files、8,956,318 bytes、160 reference checks、CRC/完整回读 PASS，SHA-256 `1d2e27fa4f162132f201e32038ad09001a7e8182a937b2076e3da5d1afaef28e`；`publish=NOT_PUBLISHED`。主证据 artifact `16604235704`（11,571,180 bytes），ZIP SHA-256 `1e7d701f5e74a29d0fe3715eeebf27ab5ec8ab946ec811d27410eed4c2ede2bb`。不是正式安装包或发布。
+- **历史原始回放保护**：Job `150533277563` SUCCESS；27 条结果仍为 `2 RAW_PASS / 25 RAW_NONZERO`，未覆盖、未重分类。artifact `16603154695`（25,774 bytes），ZIP SHA-256 `c1700f6e97e32c23a3092175f6b296cbeb1d7539ab3537948b802fefd848d71a`。历史源证据 artifact `16603089948`（22,057,014 bytes），ZIP SHA-256 `9d60a881609fa18c5b6a0bb3e507acb2e74a47550653e7ea851f0041faabd162`。branch audit：154 recorded refs / 162 current refs / 153 unique heads；3,215 unique text-source variants / 2,899 exported blobs / 0 omitted；source review 131 pairs（51 matched / 80 unmatched），remaining 1,328（2 REVIEWED_CURRENT / 118 STALE / 1,210 NEEDS_REVIEW）；cleanup 仍 BLOCKED，不授权语义退役。
+- **正式准入与状态保护**：Step 34 明确 I01–I12 全部 `STATUS_NOT_PASS`；活动状态维持 `7 PARTIAL / 5 OPEN / 0 PASS`。`functional_acceptance=NOT_RUN`、`host_acceptance=NOT_RUN`、`independent_review=NOT_RUN`、`license_review=BLOCKED for public distribution`、`cleanup=BLOCKED`、`release=BLOCKED`。UX-LEARN-01、YANDEX-KZ-HOME-CAMERA-01、UX-GALLERY-VERIFY-01、HOST-R2-15/16、UI-01–07 不因本轮离线 PASS 而关闭。
+- **KZ 原生交接战略选型（ANTI-START-23）**：路线 A 选 Native Messaging + Windows UI Automation：唯一能在不申请 `debugger` 权限的前提下，让扩展把图片交给本机主机并操作已打开的 Windows 文件对话框；使用 HKCU 注册、精确 `allowed_origins`、安装器输入当前扩展 ID、分块传输、SHA-256、临时文件 TTL、task/tab/document/URL 绑定、file-change/bytes readback、站点结果回执。路线 B `debugger`/CDP `setFileInputFiles` 不采用（权限过宽且违反本项目不申请 debugger 的约束）。路线 C 保留现有 `yandex-kz-reverse-images` Images 页面作为独立备用入口，不把它冒充首页相机。路线 D 仅用 DataTransfer 不能生成真实 Windows 文件选择器，不符合目标。Chrome 官方 Native Messaging 要求 host manifest 的 `allowed_origins` 精确列出扩展 ID、Windows 通过 HKCU NativeMessagingHosts 注册；协议为 4 字节长度前缀 JSON，host→extension 单消息上限 1 MB，故传输采用小块和回执，不把整张图片塞入单条返回消息。
+- **源码现状与实现边界**：当前 Manifest 没有 `nativeMessaging`、没有稳定 `key`；`visual-entry.js` 首页 `open('yandex-kz')` 仍返回 `KZ_NATIVE_PICKER_MANUAL_ONLY`；`upload-runtime.js` 对首页明确 fail-closed；`background.js` 的 `localUpload` 排除 `yandex-kz`。所以当前尚无自动主机、安装器或端到端交接。安装器必须绑定用户当前加载的精确扩展 ID；若未固定扩展密钥，移动 unpacked 扩展目录可能改变 ID，需重新注册。程序化相机点击能否打开 Chrome 原生文件窗口、UIA 对话框定位和文件 change/readback 必须通过真实 Windows Chrome 实测，未验证前不开放自动模式。
+- **下一轮实施顺序**：先增加可卸载 HKCU host installer 与最小 host protocol/Windows CI compile+protocol tests；然后在扩展 popup 用户点击时请求 `nativeMessaging` optional permission；background 绑定精确 tab/document/task/URL 后先触发首页相机，再由 host 对唯一 Chrome 文件对话框执行 UIA 文件选择，最后在原 document 读回文件 SHA 并等待站点结果回执。任何多对话框、身份变化、权限拒绝、超时、hash mismatch 或 UIA 歧义均 fail-closed，切换独立 KZ Images 备用引擎。真实 Windows/真实 Yandex 接受之前保持 OPEN；不申请 debugger、不提前打包/合并/发布。
+
+---
+
+## 2026-12-12｜Run 489427 全量回归、TEST archive 构建与 I01–I12 准入阻断
+
+- **唯一基线**：PR #102 / `fix/v4-host-feedback-20261207`，PR HEAD `fc3e8760eb6ba51dcce9499e8fa32b7192ffc1a1`；测试 merge checkout / CJS HEAD `63dd41289f0c5f1a74d81f14673eaee8c8c62fdd`。Run `48942725471`；主 Job `150531298911`，历史回放 Job `150531299092`。PR 保持 Draft / 未合并。
+- **主 Job 结果**：Step 5–33 全部 PASS；唯一失败为 Step 34 `Require semantic inheritance and real host evidence before merge admission`。Step34 明确报告 I01–I12 全部 `STATUS_NOT_PASS`，因此整体 Job conclusion=FAIL / functional admission=BLOCKED。活动台账细分状态保持 `7 PARTIAL / 5 OPEN / 0 PASS`，不因 CI 输出而改写。
+- **全量回归**：CJS `379/379`，147 retained PASS、79 changed-test PASS、152 new-test PASS、1 recovered same-test、0 new failure、0 changed-test failure、0 missing test；Python DOM `20/20`；native storage/history probe `22/22`。后者是 IndexedDB/本地历史事务测试，不是 Windows Native Messaging 或文件选择器实机验收。
+- **产品离线链**：Step19 B05 Yandex 入口/歧义/历史精确选择器 PASS（仍验证 manual-only 合同）；Step20 B06 Resource Hub PASS；Step21 两设置页统一引擎管理 PASS；Step22 学习器录制/标记 PASS；Step23 八阶段学习/试运行/正式执行 Chromium PASS；Step24 四面板候选到资源流 PASS；Step25 暂停/图库身份 PASS；Step26 popup/worker/gallery 离线烟测 PASS；Step27 网页提取事务与 gallery 身份 PASS；Step28 书签搜索/采集历史持久化 PASS；Step29 历史事务及耐久选中删除 PASS；Step30 IndexedDB 下载与陈旧快照围栏 PASS。
+- **构建与视觉证据**：Step31 从精确 merge checkout 构建 `JingSou-consolidated-local-test.zip`，203 runtime files、8,956,320 bytes、160 reference checks、ZIP CRC/exact readback PASS，SHA-256 `247343cf490ca83d2434abf2ee62889cabb0b2373ddf30d8ccbe7a3b430f8c68`。这是 CI TEST archive，不是正式安装包或发布。Step32 七个离线视觉视图的截图身份核验 PASS；不是人工视觉验收。Step33 报告归档 PASS。
+- **主证据工件**：artifact `16603341221`（11,571,167 bytes），ZIP SHA-256 `0f0c391c738116cc90ea7e8523692c41d130fcf7ba80bb6601a88c8f0ce9ab41`；CJS report SHA-256 `d0d988674a0a3ba68d5c732d088833022a5c9e404d07a69ad5d969a392ae3cb9`；Python DOM report SHA-256 `682a0acf99f7821beeedb009be359add76777a7723246643a71a9414fa076847`；branch audit SHA-256 `ecc0ff2c796f369c8dab87b70a2d97534d78a0c509da930fbd5818bcf4470a89`；native history log SHA-256 `b38c947f82719dd10829d96c86d0da6d9e9bda8e2ee3ce0fcfb45a0786663d49`。
+- **源码与历史证据**：branch audit `154 recorded refs / 162 current refs / 153 unique heads`；142/142 recorded unique heads retained；3,215 unique text-source variants、2,899 exported blobs、0 omitted source blobs、66,159,507 uncompressed bytes。Source review `131` pairs、51 matched / 80 unmatched，剩余 `1,328`（2 REVIEWED_CURRENT / 118 STALE / 1,210 NEEDS_REVIEW）；cleanup 仍 BLOCKED，source comparison 不构成语义退役许可。历史回放 Job SUCCESS，27 条 RAW 仍为 `2 RAW_PASS / 25 RAW_NONZERO`，未覆盖/重分类；artifact `16603675756`（25,778 bytes），ZIP SHA-256 `585fb681118b644b0167e51ea4202bf94f8477edeccd168b098eca1aabc0b7b6`，report SHA-256 `389070805e46d56fb5aba497aec1baba9175923ae325d74f6210c48f01d54491`。历史源码证据 artifact `16603635198`（22,057,825 bytes）保留。
+- **阻断与产品边界**：`functional_acceptance=NOT_RUN`、`host_acceptance=NOT_RUN`、`independent_review=NOT_RUN`、`license_review=BLOCKED for public distribution`、`cleanup=BLOCKED`、`release=BLOCKED`。Yandex KZ 首页仍 `KZ_NATIVE_PICKER_MANUAL_ONLY`，无 Native Messaging host/installer；Windows 原生文件选择器、真实站点上传接受和文件 SHA 读回仍 NOT_RUN。UX-LEARN-01、YANDEX-KZ-HOME-CAMERA-01、UX-GALLERY-VERIFY-01、HOST-R2-15/16 保持 OPEN；UI-01–07 不因离线截图身份核验而改为视觉 PASS。
+- **下一批唯一执行线**：继续在既有 `YANDEX-KZ-HOME-CAMERA-01` 与 `UX-LEARN-01` 合并实现 Native Messaging + Windows UI Automation host/可卸载 HKCU installer、精确 extension ID allowed_origins、分块图片传输与 SHA-256、临时文件 TTL、task/tab/document/URL 绑定、真实 file-change/readback/site receipt；保留 Yandex KZ Images 独立备用引擎及失败前置回退。不得申请 debugger，不把 manual-learning candidate 当正式执行回执。
+---
+
+## 2026-12-12｜Run 489416 Guard supplemental pin 长度错误定位与诊断强化（待新 HEAD CI）
+
+- **唯一基线与身份**：PR #102 / `fix/v4-host-feedback-20261207`；被测 PR HEAD `6f9878e352a02018d6c98f4d623cbe9d14eb2cc3`，merge checkout `31d4b93d9dbd305ac57d91aaa513199e2d185369`，Tree `ee55784828761fbad8476aa29783c8816c5af3a0`。Run `48941614741`；主 Job `150527699921`，历史回放 Job `150527699766`。PR 仍 Draft / TEST-ONLY，未合并。
+- **原始结果（保留）**：主 Job FAIL（Step 5 Guard）；历史回放 Job SUCCESS。CJS differential `379/379`，`new_test_failure=0`、`changed_test_failure=0`、`missing_test=0`；其中 `main-v4-admission-evidence.cjs` 已 PASS，`v4-workspace-integration.cjs` 当前结果 `36 PASS`。Python DOM `20/20`。不能把主 Job记为完整 CI PASS。
+- **Step 5 Guard 根因已由原始日志、Git tree 与精确 Blob 三方核实**：唯一失败 pin 为 `tests/main-v4-search-never-auto-download.cjs`。Guard 误写 41 字符 `8e9387505682bbfcc4bca0ecaebef525a54ca4739`，真实 Git Blob 是 40 字符 `8e9387505682bbfcc4bca0ecaebef525a54ca473`，文件 mode `100644`；实际文件与测试本身均未失败。130 个 supplemental pins 中只有这一项长度异常，路径无重复。属于 Guard 元数据尾部多写一个 `9`，不是产品逻辑或测试失败。
+- **Guard 诊断修正**：pin 改为真实 40 字符 Blob；`self_test` 新增全部 supplemental pin 唯一路径、40 位小写十六进制校验；`verify_pinned_files` 对 SHA 格式先行拒绝，并在身份不符时输出 expected/actual mode 与 Blob，避免只报路径。新增 malformed-SHA 和 expected/actual 诊断自测。Guard 新 Blob `c18a65ca64115dc95253a8ec278411f9d948af8a`。未放宽任何回归条件，未改生产代码。
+- **上一轮 Gate 修正已验证有效**：Run 489416 CJS `379/379`、Step 11 admission evidence PASS；Gate 当前 gallery test Blob 映射与 Guard Gate pin 均通过。上一轮旧 Blob 与旧 PASS 证据仍在 `previous_evidence`，没有覆盖。
+- **历史回放保护**：历史回放 Job SUCCESS，27 条原始结果仍为 `2 RAW_PASS / 25 RAW_NONZERO`，未覆盖、未重跑改写或重新分类。artifact `16602303466`，ZIP SHA-256 `1fd74d25023b414efa5ce55c23f67b3d73099534da59afb2559afb9bacd60043`，report SHA-256 `58670b013c278bda51dd3637525ad401c3d55001cfad76eb1cd988ad52ec064f`。
+- **主证据工件**：artifact `16603102113`，ZIP SHA-256 `4f6be64d9f35d9e9aa0f7f43bd0a7b21ce3d851a6219906a68036ee3efc00803`；CJS report SHA-256 `d4ed54031635b3d22328616090a1af1e20ebe4d56dc58a8b316dcfdd320ae19a`；Python DOM report SHA-256 `fb3c57a6c79a26ea5f91f6a97dc638de5dcf5ca2a3b2840f9047a243aa93afc0`；branch audit SHA-256 `cbe2a8a1678c0cbbb1c40fffcc4c8498010059f8b9591b16e64fd85e8f9e9604`；保留的 `jingsou-native-history.log` SHA-256 `a6c0207119f02e50cc05430ee781ca39a3123c354854e51f0d675f87ca76c658`。该 native-history 文件是历史原始日志；当前 CJS 报告中 `v4-workspace-integration.cjs` 为 code=0、36 PASS，不将历史日志误判为当前失败。
+- **来源与归档复核**：branch audit 153 unique heads、3,215 unique text-source variants、2,899 exported blobs、0 omitted source blobs、66,153,433 bytes；cleanup 仍 BLOCKED，不授权语义退役。B01 archive 112 rows / 49 unique archive paths 均与 Blob 精确匹配；40 个 retired paths 在 candidate 均不存在且在 retirement ancestor 中 Blob 精确；38 个非 retired legacy destinations 与旧 Blob 精确。主 reconciliation ledger 963 unique rows（old 281、source 756、shared 74）；结构与目的地检查完成，不替代完整语义闭环。
+- **离线功能结果**：Step 18 Python DOM `20/20`；Step 19 B05 Yandex KZ 入口/歧义/历史精确选择器 PASS；Step 20 B06 Resource Hub PASS；Step 21 两个设置页统一引擎管理 PASS；Step 22 学习器录制/标记 PASS；Step 23 八阶段学习、试运行及正式执行 Chromium PASS；Step 24 四面板候选到资源流 PASS；Step 25 暂停与图库身份 PASS；Steps 26–30 离线 Chromium 上传身份、网页提取/读回、书签历史、IndexedDB 下载验证 PASS；Step 32 七个离线视觉截图身份核验 PASS；Step 33 报告保留 PASS。Step 31 TEST archive build 因 Step 5 失败而 SKIPPED。
+- **正式准入与状态保护**：Step 34 按设计 BLOCKED，I01–I12 仍 `7 PARTIAL / 5 OPEN / 0 PASS`。R2-15/R2-16、UX-LEARN-01、UX-GALLERY-VERIFY-01、YANDEX-KZ-HOME-CAMERA-01 均保持 OPEN；Windows host acceptance、真实站点、independent review、人工视觉仍 NOT_RUN。首页相机仍 manual-only，无 Native Messaging host/installer；未打包、未合并、未发布。
+---
+
+## 2026-12-12｜Run 489406 双重证据 pin 漂移定位与同步修正（待新 HEAD CI）
+
+- **唯一基线与身份**：PR #102 / `fix/v4-host-feedback-20261207` → `main`；被测 PR HEAD `23b747118687ddba229ce927cac0fe958eb13048`，merge checkout `605d02990476cd40403f774692ae6528c4891246`，Tree `b8d1ba7fc684a07cd9ab7806f55b3f003333bee4`。Run `48940608253`；主 Job `150525188823`，历史回放 Job `150525188507`。PR 仍 Draft / TEST-ONLY，未合并。
+- **原始结果（不可改写）**：主 Job FAIL，历史回放 Job SUCCESS。CJS differential `378/379`，唯一失败 `tests/main-v4-admission-evidence.cjs`；分类 retained_pass=147、changed_test_pass=79、new_test_pass=151、new_test_failure=1、missing_test=0。Python DOM `20/20`。Run 489406 不记作完整 CI PASS。
+- **Step 5 Guard 根因已由原始日志确认**：Guard 正常与 `python -O` self-test 均 PASS；正式检查报 `supplemental regression or evidence identity mismatch: docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json`。Guard `PINNED_FILES` 仍固定旧 Gate Blob `0c963cef4988807593d852bfe2f1bd6f22fc9d74`，实际 Gate Blob 为 `dca9359d7e120ad02281475febef507b08bb8b5d`。这是 Gate 更新后 Guard pin 未同步，不是生产代码回归。
+- **Step 11 CJS 根因已由完整失败输出确认**：Gate 的 `current_source_reconciliation.current_tests` 中 `tests/main-v4-historical-gallery-byte-sort.cjs` 仍记录 Blob `b02726e1f4a94642bfc6559364f537b96c78daf0`，PR HEAD 实际 Blob 为 `0778f4f7995fe55d3dc37ad7f8386bd8a1c97372`。当前测试新增了 render wiring 断言；该测试本身在同一 Run 中 code=0，输出 SHA-256 `a4686d961c62eddd4f9064fe1b2a263f824926e9b1a9c2cd27dd61fba13e1c1f`。唯一 CJS 失败是 admission evidence 的旧 Blob 映射，不是 gallery 生产逻辑失败。
+- **最小同步修正**：Gate 当前测试映射更新为实际 Blob `0778f4f7995fe55d3dc37ad7f8386bd8a1c97372`，当前行登记 `CI_PASS_RUN_48940608253` / artifact `16602925755` / 输出 SHA，并将旧 Blob、旧 PASS Run `48459854493`、artifact `16360779084` 与旧输出 SHA 放入 `previous_evidence` 保留历史。更新后 Gate Blob `db6ad3e074b0da61249456dda11514c15cabea4c`；Guard 精确 pin 同步到该 Blob，Guard 新 Blob `068532ad031a13259019df0fb93fa0d2279b8d37`。未改生产代码、未放宽 Guard、未删除测试。
+- **历史回放保护**：历史回放 Job SUCCESS，27 条结果仍为 `2 RAW_PASS / 25 RAW_NONZERO`；不覆盖、不改写、不重新分类。回放 artifact `16601819818`，ZIP SHA-256 `8f906c9d398ffb8dee987d052e7009a0fa1e6833046a772e19c7f0f9c5b55af7`，report SHA-256 `401f59717d9ca1052febf76a86d969e2da6eb31ddc95d3a0dfb66453fb3ef61b`。
+- **主证据工件**：artifact `16602925755`，ZIP SHA-256 `9e864c98362d5e8b0a05a546461e1ec3ce42eec9e21c0684eba1b0ce031ca3e7`；CJS report SHA-256 `a4e56db04de3414d7acbe3ffa3ac1d0dc0cf81eb81784a7cb7beadffd1977da1`；Python DOM report SHA-256 `890f8695421914ec71d28bde344d1ea71512f55dba7c400cec332551aa8c3a03`；branch audit SHA-256 `1747e22f1e739f74745fe453f9fd9e96340e3a212f5bb39ada7aab9151b8c3e8`。完整源码盘点 154 recorded refs / 162 current refs / 153 unique heads、3,215 unique text-source variants、2,899 exported blobs、0 omitted source blobs；cleanup 仍 BLOCKED，不授权语义退役。
+- **离线功能结果**：Step 18 Python DOM `20/20`；Step 19 B05 Yandex KZ 入口/歧义/历史精确选择器 PASS；Step 20 B06 Resource Hub PASS；Step 21 两个设置页统一引擎管理 PASS；Step 22 学习器录制/标记 PASS；Step 23 八阶段学习、试运行及正式执行 Chromium PASS；Step 24 四面板候选到资源流 PASS；Step 25 暂停与图库身份 PASS；Steps 26–30 离线 Chromium 上传身份、网页提取/读回、书签历史、IndexedDB 下载验证 PASS；Step 32 七个离线视觉截图身份核验 PASS。均不等于真实站点、Windows 原生文件窗口或人工视觉验收。Step 31 TEST archive build 因前序门禁失败而 SKIPPED。
+- **正式准入与状态保护**：Step 34 按设计 BLOCKED，I01–I12 均 `STATUS_NOT_PASS`；维持 `7 PARTIAL / 5 OPEN / 0 PASS`。R2-15/R2-16、UX-LEARN-01、UX-GALLERY-VERIFY-01、YANDEX-KZ-HOME-CAMERA-01 均不关闭；Windows host acceptance、真实站点、independent review、人工视觉仍 NOT_RUN。首页相机仍 manual-only，无 Native Messaging host/installer；未打包、未合并、未发布。
+---
+
+## 2026-12-12｜Run 867 精确 Blob 断言漂移闭环（待新 HEAD CI）
+
+- **唯一基线**：PR #102 / `fix/v4-host-feedback-20261207` → `main`；本轮被测源码 HEAD `fca2e9ceb84d13d3c4de5e05cc4467f7e6611393`；Run 867 `48939478262` 的 merge checkout `aa07de7de982e0f9ebdedba42f0ca8e93e8b3e8a`。PR 仍 Open / Draft / TEST-ONLY，未合并。
+- **Run 867 原始结果（保留，不覆盖）**：主 Job FAIL；历史回放 Job SUCCESS。CJS differential 为 378/379，唯一失败 `tests/main-v4-admission-evidence.cjs`；报告分类 retained_pass=147、changed_test_pass=79、new_test_pass=151、new_test_failure=1、missing_test=0。Guard Step 5 PASS；原始历史回放步骤 PASS；原始 Python DOM 17 项、B05、B06、统一管理器、学习器、四面板、录制、离线 Chromium 上传/采集、图库和历史持久化等步骤均 PASS。Step 34 最终准入按设计 BLOCKED：I01–I12 当前均非 PASS。Run 867 不作为完整 CI PASS。
+- **首个失败断言已由完整日志确认**：`tests/main-v4-admission-evidence.cjs` 在逐项校验 Gate 的 `current_tests[].blob` 时发现 `tests/main-v4-search-never-auto-download.cjs` 记录仍为旧 Blob `628d7a3fbe7419aaf9f31527769f511ff7df21a9`，而 Run 867 merge checkout 中该测试的真实 Git Blob 为 `8e9387505682bbfcc4bca0ecaebef525a54ca473`。这与 Run 862 记录的测试修正目标一致；此前 Gate 的两个语义映射仍残留旧 Blob，属于验收映射未同步，不是生产上传实现失败。
+- **最小修正**：仅将 Gate 中上述两个 `current_tests[].blob` 从旧值改为实际当前测试 Blob；保留两个条目的 `CI_PENDING`、全部 `previous_evidence`、历史依赖与原始 27 条 RAW。Gate 更新前 Blob `a6b9e44f6fe4cee09b7afed293f0eee862f25d1c`，更新后 Blob `dca9359d7e120ad02281475febef507b08bb8b5d`，更新提交 `0c25158f5897054c7510170f3aa6eec678378b92`。未修改生产代码、测试逻辑或 Guard 精确授权。
+- **新 HEAD 验收状态**：Gate 映射修正已提交；本条台账记录随后追加，等待绑定最终新 PR HEAD 的完整 CI。Run 867 的 CJS 378/379 与 FAIL 保留为修复前证据；不得回填为 PASS。离线 DOM/Chromium 通过不等于真实网站、Windows Chrome/原生文件选择器、七界面人工视觉或独立审查通过。
+- **保护项**：I01–I12 保持 7 PARTIAL / 5 OPEN / 0 PASS；27 条 RAW 原始回放及 97 张历史素材不改写；R2-15/R2-16、UX-LEARN-01、UX-GALLERY-VERIFY-01 和 Windows host acceptance 不提升、不覆盖。无打包、无合并、无发布。
+
+---
+
+## 2026-12-12｜Run 862 两项 CJS 新失败闭环与语义依赖重验
+
+- **Run 862 原始结果（不可改写）**：Run 48928000047，测试 PR HEAD 5f3ba9f74e7f153f1158556ab392a4ae1804bd5f；主准入 Job FAIL，历史回放 Job SUCCESS；CJS 377/379。两项新增失败为 tests/main-v4-admission-evidence.cjs 的当前语义依赖 Blob 漂移（tests/v4-workspace-integration.cjs 期望旧 Blob 8f8e980b2d293abe2bfa2896dcbdcf916f18b878，实际 2c678e0fcf0c3b4c91d4be4b7e9f847199c79f38）和 tests/main-v4-search-never-auto-download.cjs 将不含上传函数的 helper source 误纳入 memory-path 断言。历史回放 Job SUCCESS 不代表 27 条历史 RAW 全 PASS：仍为 25 RAW_NONZERO / 2 RAW_PASS；不改写任何 RAW。
+- **语义依赖处理**：只更新 Gate 中 tests/v4-workspace-integration.cjs 当前语义依赖 Blob 到实测 Blob 2c678e0fcf0c3b4c91d4be4b7e9f847199c79f38，原 Blob 与 Run 48481016951、48476191254 的历史 PASS 元数据保留在 previous_evidence / previous_blob。对应当前测试状态为 CI_PENDING；历史语义行和历史 RAW 记录不重新标记、不覆盖。
+- **搜索测试处理**：保留对 helpers/live/batch/retry 全部 source 的磁盘/下载路径禁用检查；memory upload uploadSearchImage() 只对实际执行的 live/batch/retry 路径断言，避免把共享 helper 片段误判为执行入口。没有放宽生产上传实现或自动下载边界。
+- **Guard 精确授权**：tests/main-v4-search-never-auto-download.cjs 新 Blob 8e9387505682bbfcc4bca0ecaebef525a54ca473 已替换 Guard 单一精确 pin；Guard 新 Blob f3ed6ef471cc09586c364d14f6649424faf77b95。工作流没有另建、也没有放宽 PINNED_FILES。
+- **准入边界**：Run 862 的 node tools/main-v4-admission-evidence.cjs 仍因 I01–I12 均非 PASS 而 BLOCKED；这是既有功能/宿主准入状态，不得因本轮 CJS 修复伪造为 PASS。历史回放 Job 的 RAW_NONZERO 记录与 I01–I12 状态不改写。Windows Chrome、真实 Yandex 站点/原生文件选择器、人工证据真实性审查继续 NOT_RUN；不打包、不合并、不发布。
+- **本轮修正状态**：两项 CJS 失败均已有针对性源码/台账修正，Guard pin 同步，等待绑定新 PR HEAD 的 CI 重新验证；在新 CI 结束前状态保持 CI_PENDING，不把 Run 862 作为修正通过证据。
+
+---
+
+## 2026-12-12｜Yandex TR 97-case 原始素材保护、构建门禁与回执身份集中整改
+
+- **唯一基线**：PR #102 / `fix/v4-host-feedback-20261207` → `main`；起始源码 HEAD `e2bbd81c3fce62fa692cd4393c471e5abd18446d`，Tree `7c3319c6efe4339309e9dc37678b9f3376f5bb61`；PR Open / Draft / 未合并。Guard immutable SOURCE 为 `958b006b004d6ff05dde6dcc06ba3e6295ca626b`。本轮开始前最新 Run 844 `48860140251` 绑定起始 HEAD：历史回放 Job SUCCESS；主 Job CJS 零失败门禁、B06、七界面截图身份和最终准入步骤 FAIL。Run 844 原始结果不改写；缺完整断言日志的根因保持 UNKNOWN。
+- **最终基线筛选**：对照 PR HEAD、main base 和 Guard SOURCE；manifest/replay 输出覆盖、回执身份、replay 路径越界、assert 优化模式失效、build/RC3 文件集不一致均在最终基线仍存在。Guard `resource/hub.js` 当前只有一个 AUTHORIZED 条目并列出两条测试依赖，重复键报告已解决，不新增任务、不重复整改。
+- **路线比较**：输出保护比较“每个脚本单独实现”与“共享路径身份/原子写 helper”，选共享 helper，避免两个工具对 symlink/hardlink 语义漂移；文件集比较“在 RC3 单独追加排除项”与“构建器/审计器共用 runtime contract”，选共享契约；工作流复用现有 Main V4 initial admission，不增加第二条全量 workflow。范围仅限本批安全和构建门禁，不改真实历史数据或用户执行逻辑。
+- **YTR-OUTPUT-PATH-SAFETY-01 / P1**：新增 `tools/output_path_safety.py`，输出与输入比较 resolve 规范路径及已有文件 samefile（覆盖符号链接、硬链接），使用同目录唯一临时文件、flush/fsync、原子替换；失败删除临时文件。manifest 写出前保护原图、CSV、97 张结果图；replay 保护 manifest、receipt、实际安装包、输入/结果图及证据文件。输出别名冲突在任何写入前拒绝。
+- **YTR-IMAGE-PATH-CONTAINMENT-01 / P1**：replay 输入图及每张结果图统一通过 `resolve(strict=True)` 后 `relative_to(images-root)`；符号链接解析到根外即拒绝，缺失原件保持 BLOCKED。prepare 原有 contained 路径检查保留。
+- **YTR-RECEIPT-IDENTITY-01 / P1**：receipt schema 升级 v2；CLI 强制传入 trusted expected commit、extension version、archive SHA-256、实际安装 ZIP 路径和 Chrome version；对实际 ZIP 字节重算 SHA，回执需逐项匹配 commit/archive/version/Windows/Chrome/带时区 runAt；`uploadInputSha256` 必须匹配原始输入图；至少两份证据文件以 receipt 目录为根解析并核对实际字节 SHA，拒绝路径越界、缺失、重复和摘要篡改。结构校验 PASS 固定返回 `accepted=false` / `PENDING_MANUAL_REVIEW`，哈希不能证明素材确来自历史搜索，人工现场核验独立保留。
+- **BUILD-GATE-OPTIMIZATION-01 / P1**：`build_alpha.py`、`render_engine_icons.py`、`imu_inventory.py` 的版本/依赖/ZIP CRC/包内回读、SVG Blob/PNG SHA、IMU 原件 SHA/主机唯一性/行引用改为显式 `require`；同时把 `main_integration_guard.py` 的 AST 重复键、授权依赖、台账后缀等 self-test 从 assert 改为 require。现有 Main V4 workflow 增加 `python -O ... --self-test`。
+- **ARCHIVE-FILESET-CONTRACT-01 / P2**：新增 `tools/runtime_archive_contract.py`，build 与 RC3 共用同一文件集定义；DEV_ONLY 路径及其符号映射在 helper 单点定义，排除 AGENTS、CURRENT-BASELINE、docs/tests/tools、DEV_ONLY 与未许可 research 资源。
+- **Guard / 测试接线**：复用并扩展既有 `tests/m149-yandex-97-manifest-preparation.py` 和 `tests/yandex-tr-97case-replay-validator.py`；新增 `tests/m149-yandex-97-hardening.py` 覆盖规范/符号/硬链接、根外 symlink、文件集差分和三种 Python 优化模式。现有 initial admission workflow 调用 replay、hardening、manifest preparation、py_compile 与 schema JSON 检查；不新建第二个全量 workflow。Guard `tools/main_integration_guard.py` 最终 Blob `47f85101ba6bc6c3fb164e16135e71c02c18ef9a`；Main V4 initial admission workflow Blob `124b00084c610ce1b3b7cb44904d3a2470e0088e`。Guard AUTHORIZED 与 workflow PINNED_FILES 同步精确 before/after/test Blob；`resource/hub.js` 唯一条目和两测试依赖保持。
+- **历史证据保护**：历史任务 `d8a70fe0-8543-4efe-bdc7-359476e2f10b`、源日志 SHA `98d722554e99aa980e1966bfa6d5cabc156f77d49203de704bd9a7c6c1fee5de`、4 次上传接受事件、29 事件及 97 张保留结果均不改写。缺原图/97 张原结果/cardKey 仍 BLOCKED；合成97图只用于测试。Windows Chrome 实机、真实站点、证据真实性人工审查仍 NOT_RUN；不打包、不合并、不发布。
+- **Skill 预检**：Software Development Audit Skill V1.11.8，main commit `7478b9d5168bf2984159e436d1831489ccc040ed`，SKILL.md Blob `dade7151a4db47b6e48c2118a24af16ce9439c4a`；低效做法清单 Blob `3a34eeae3991a36e7d941f83bcd5ad274745432c`。ANTI-START-01/02/04/06/11/17/18/21/23/24 HIT；ANTI-FAIL-06/09/13/17/19 按 Run 844 失败与新反例换轨；ANTI-DELIVERY-01/09/18/19 保留源码/工件/实机分层。NEW_ANTI_PATTERN=NONE。
+- **Run 845/850 原始结果（保留）**：Run 845 CJS `370/379`，Run 850 CJS `372/379`；Run 850 Python DOM `19/20`。Run 850 的 Guard Step 5 因 `tests/r15-s61-s63-persistence-fence.cjs` 缺精确授权而失败，已在 Guard 增加 SOURCE→HEAD Blob 授权；Yandex 回执测试前 22 项通过后暴露 `Path` 下标错误；B06 暴露品牌 DOM 夹具漏载 `gallery-keyword-engine-selection.js`，导致后续 UI-01 证据缺失。以上原始失败不改写、不归因于 Run 845/850 的历史 RAW 回放。
+- **本批新增修正**：真实 continuation identity 接入 live/batch 测试夹具；回执文件路径改为 `images / imageFile`；3D66 fixture 使用 `www.3d66.com`；视觉入口 fixture 不再把按钮误当 iframe；图库多行渲染上下文断言去除格式耦合；品牌 DOM 夹具加载生产 keyword-selection 资产。历史 current-test Blob 映射更新为 `CI_PENDING` 并保留至少两份旧 CI PASS 作为 `previous_evidence`；不触碰 27 条 RAW 原始回放及 97 张素材。
+- **状态**：源码、回归测试、Guard 精确 pin、功能继承 Gate 当前测试身份及唯一动态台账已更新；等待最新 HEAD 的新 CI（CI_PENDING）。Run 845/850 不作为本轮修正的通过证据；Windows Chrome、真实 Yandex 网站/原生文件选择器、人工证据审查仍 NOT_RUN；不打包、不合并、不发布。
+
+---
+
+## 2026-12-12｜Run 843 CJS 失败定位补强与探测状态机闭环
+
+- **基线**：PR #102，起始 HEAD `7724c068b842ffb525f5a855c4189c0547987c36`，Tree `6a7b24849b9a31bf517f9841aef192b6c9a30508`；Run 843 `48857861786` 已绑定该 HEAD。历史回放 Job SUCCESS；主 Job CJS 零失败门禁 Step 11 FAIL，主 Job其余离线浏览器步骤仍在执行中。Job logs API 返回 404 BlobNotFound，逐测试输出证据暂不可读；不把本轮静态缺陷直接等同 Run 843 首个失败断言。
+- **新增源码复核发现**：`scanSpecific()` 在删除旧 `denied` 正则后仍留有一个 `denied.test()` 调用，入口按钮扫描会触发未定义引用；本轮改为统一 `isNegativeEvidence()`，并增加实际按钮扫描回归。该缺陷是当前源码事实，是否为 Run 843 的 CJS 首因仍 UNKNOWN。
+- **运行时状态闭环**：上传运行时只将 `ambiguous` 映射为 `UPLOAD_CONTROL_AMBIGUOUS`，不识别 `incomplete`。现将探测不完整统一映射为 `ambiguous`，同时在 metrics 保留 `probeComplete:false`、`probeIncomplete:true`、`truncated:true` 和原因/计数，避免超时伪装成 not-found。
+- **跨上下文完整性**：同源 iframe 继续参与控件唯一性；跨源、不可读或无 origin 的 iframe 现在显式标记探测不完整，不把无法读取的作用域当作“没有第二个控件”。全局 2500 节点/2500 frame、16 scope、根220/Shadow90 上限不变。
+- **入口状态边界**：修复剩余的按钮筛选负例引用；3D66 精确/作用域 fallback 的已有 files 返回 busy，不再作为新交接目标。
+- **回归**：扩展现有 `tests/main-v4-visual-entry-completeness.cjs`，覆盖同源 iframe 第二控件、跨源/不可读 iframe、Shadow scope 与单 Shadow 91 个匹配项、全局节点上限、221控件、按钮扫描、已有 files、disabled/capture、hidden input 与正负例；两测试由 `tests/ad-full-original-regression.py` 的 `tests/*.cjs` glob 自动执行。
+- **保护项**：Run 843 的 Step 11 FAIL 保留；Run 842 所有原始状态、27 RAW 回放、I01–I12（7 PARTIAL / 5 OPEN / 0 PASS）、R2-15/R2-16、UX-LEARN-01、UX-GALLERY-VERIFY-01 不改写。Windows/Chrome、真实网站与原生文件选择器实机验收仍 NOT_RUN；不打包、不合并、不发布。
+- **状态**：本提交源码/测试/Guard 精确 Blob/台账原子更新；CI_PENDING，未宣称测试通过。
+
+---
+
+## 2026-12-12｜P1 接线复核纠错与 fail-closed 完整性补齐
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207`；本轮起始 HEAD `b8192982602195504036b3f62498472492126ff0`，Tree `7c30f7fac472126a861b8d35e7da93430fe3f7d8`；PR Open / Draft / 未合并。Skill V1.11.8 已按仓库 AGENTS 与权威 main commit `7478b9d5168bf2984159e436d1831489ccc040ed` 复核；ANTI-START-01/02/11/17/18/21/23/24 命中，ANTI-FAIL-06/09/13 在失败后按新证据核对，ANTI-DELIVERY-09/18/19 在提交前核对。
+- **Run 842 原始结果（不可改写）**：Run `48853372456` 绑定 HEAD `b8192982602195504036b3f62498472492126ff0`。历史回放 Job SUCCESS；主 Job FAIL：Guard Step 5、CJS 零失败门禁 Step 11、B06 Step 17、七界面截图完整性 Step 29、最终准入 Step 31。未取得失败步骤的完整断言/日志，未确认根因的失败均记 UNKNOWN；不把本轮静态发现倒推成 Run 842 的失败原因。
+- **前一轮接线错误，当前基线已证实**：`runLiveSearch()` 虽声明了 `publishedImageKeys` / `publishImages`，但首批 `yandexFirstImages` 和 `onPage.info.newImages` 仍调用 `appendUnmergedResult()`，实时搜索去重未生效；`collectBatchImage()` 的首批与续采调用了 `publishImages()`，但此前声明位于另一个函数 `runLiveSearch()` 的词法作用域，批量 worker 内没有声明，构成未定义函数风险。旧测试只检查字符串存在，未检查声明作用域和两条完整路径；不得将旧 PATCH_READY 记录解释成已验证。
+- **Guard 原子授权错误**：当前 Guard 的 `AUTHORIZED` 字典有重复的 `background.js` 与 `adapters/visual-entry.js` 键；其 AST self-test 明确拒绝重复键。现合并为唯一源文件授权条目，保留原有测试引用并加入本轮测试精确 Blob；Run 842 Guard Step 5 的实际首个失败断言仍未读取日志，故不将本静态发现直接等同 Run 842 根因。
+- **BATCH-RESULT-DEDUP-01 / P1**：已将 helper 接入实时搜索首批与续采；批量搜索的 Map/闭包移入每个 worker 自身。每个引擎、每次执行独立 Map；同引擎重复保留原卡 ID、合并来源页/变体；跨引擎卡片隔离；带有不匹配 engineId 的样本拒绝发布。任务身份检查和 uploadSession.assertPublish 仍在每次发布之前；保留 parsed/added 计数及 updatedImages 来源回写。状态 PATCH_READY，待新 CI 证据。
+- **VISUAL-PROBE-COMPLETENESS-01 / P1**：现有 `queryDeepSnapshot` 的 scope node/frame 计数此前按作用域重置，2500 限制并非全扫描总上限；现改为跨 root/Shadow DOM/同源 frame 共享总计数，scope 总数仍为 16、根匹配 220、Shadow 匹配 90、总节点与 frame 扫描各 2500。返回 items、complete、truncationReasons、scopeCount、scannedNodes、scannedFrames；影响文件输入唯一性、入口控件与面板判断的调用方不完整时统一返回 incomplete，禁止交接/点击。隐藏真实 input 仍可用。
+- **入口负例 / P2**：统一英文 token 边界和中文负例策略；`interface` / `surface` 不误拒绝，face-upload、avatar-image-upload、profile-photo、create-pin-image-upload、attachment、login 与中文个人资料/验证码/登录等继续拒绝。精确控件已存在但 disabled/capture/负例不再被误判为 not-found；已有 files 返回 busy。
+- **回归与工作流**：复用 `tests/main-v4-batch-engine-dedup.cjs` 与 `tests/main-v4-visual-entry-completeness.cjs`，扩展实际行为边界及调用作用域断言。现有 `tests/ad-full-original-regression.py` 使用 `tests/*.cjs` 自动枚举；PR #102 当前 workflow 调用该全量 CJS differential，无需新增重复 workflow。源码、测试、Guard 精确 before/after/test Blob、台账在同一提交原子更新。
+- **GUARD-LEDGER-IDENTITY-01 / P2**：动态 ACTIVE 台账仍使用结构校验与历史后缀验证，不恢复精确 Blob pin；修正验证器在 PR merge checkout 下的父提交选择，改为比较实际 PR source HEAD 的台账字节；仅活动任务表允许更新，表前既有历史记录与表后历史正文必须逐字节保留。历史正文不可改写约束保留。
+- **保护项**：不修改 I01–I12（7 PARTIAL / 5 OPEN / 0 PASS）、27 条 RAW 回放、R2-15/R2-16、UX-LEARN-01、UX-GALLERY-VERIFY-01；Run 842 的 FAIL 结果保持原样。真实网站、Windows 原生文件选择器、Windows Chrome、人工视觉、独立审查均 NOT_RUN；无打包、无合并、无发布。
+- **开发状态**：上述任务 PATCH_READY / CI_PENDING；UPLOAD-CLASSIFY-PERF-01 仍 DEFERRED，未做无量测性能改动。
+
+---
+
+## 2026-12-12｜批量结果去重、上传探测完整性与 Guard 台账结构化整改
+
+- **唯一父批次 / 基线**：HOST-20261207-R2 / PR #102；分支 `fix/v4-host-feedback-20261207`；整改前 HEAD `8b32927a72e39fd596d6caf4877ee64980af8497`，Tree `ff5ed348dc86465a8a3af2a634cd9b7d4d48857b`；PR Open / Draft / 未合并。按当前最终基线复核，不从已淘汰支线直接移植修复。
+- **Run 841 原始状态（保留）**：Run `48847411012` 绑定上述 HEAD；历史回放 Job SUCCESS；主 Job CJS 零失败门禁 Step 11 FAIL、B06 Step 17 FAIL、七界面截图完整性 Step 29 FAIL、最终准入 Step 31 FAIL。未取得各失败的完整日志/断言，根因保持 UNKNOWN；不将其归因于本批新整改。
+- **BATCH-RESULT-DEDUP-01 / P1 / STATIC_PROVEN**：批量 worker 首批 `readiness.first.images` 与续采 `info.newImages` 分别写入 `collected`，没有共享 identity 集合；`appendUnmergedResult` 每次生成新卡片 ID，同一引擎同一次任务跨阶段重复图可能重复入库。现建立 worker 级 `publishedImageKeys`，首批和续采统一调用 `appendEngineImageBatch`；重复图保留首卡 ID、合并来源页及变体；跨引擎独立 Map，不跨引擎合并。保留 `updatedImages` 来源回写、任务状态、上传/文档身份围栏及计数语义。新增反例：首批 [A,B] + 续采 [A,B,C] → 同引擎 3 卡；跨引擎同图 2 卡；重复页来源与变体回并；重复尾页不删除已有结果。状态 PATCH_READY，CI_PENDING。
+- **VISUAL-PROBE-COMPLETENESS-01 / P1 / STATIC_PROVEN**：原 `queryDeep` 在根节点 220、Shadow Root 90、作用域 16、节点扫描 2500 处截断，却只返回普通数组；唯一性判断可能把部分视图当完整页面。现改为 `queryDeepSnapshot` 返回 `items / complete / truncationReasons / scopeCount`；上传 input、点击入口或面板判断调用方均检查完整性，不完整一律 `incomplete`，禁止交接/点击。隐藏真实 file input 仍合法，不强制显示；任务/文档/上传接受/结果页证据独立。新增第 221 个同身份控件及隐藏 input 回归。状态 PATCH_READY，CI_PENDING。
+- **VISUAL-NEGATIVE-BOUNDARY-01 / P2 / STATIC_PROVEN**：通用负例中的裸 `face` 子串会命中 `interface` / `surface` 祖先类名。现改为语义 token 边界并显式覆盖 face-upload/photo/image/recognition；avatar/profile/selfie 等负例继续拒绝。新增正例 `interface`、`surface` 与负例 face-upload/avatar/profile 回归。状态 PATCH_READY，CI_PENDING。
+- **GUARD-LEDGER-IDENTITY-01 / P2 / STRUCTURAL_REDESIGN**：Guard 原把动态 ACTIVE 台账作为普通精确 Blob 授权条目；每次合法更新都要同步变动 Guard SHA，形成脆弱双处维护。当前源码没有证明台账记录 Guard 自身 SHA，故不称“循环依赖”。现移除动态台账精确 Blob pin，改为结构检查、关键历史标记校验及 PR 源分支前一提交后缀校验，确保新记录前置追加、旧历史字节不可改写；稳定源码/测试精确 pin 与历史证据约束保持。Guard self-test 增加追加/篡改反例。状态 PATCH_READY，CI_PENDING。
+- **UPLOAD-CLASSIFY-PERF-01 / DEFERRED**：错误码排序/正则预编译收益未量测，本批不做无证据性能改动；仅在取得调用频率/耗时基线后评估。
+- **保护项**：不改写 27 条 RAW 回放、不改 I01–I12 原状态（7 PARTIAL / 5 OPEN / 0 PASS）、不改变 R2-15/R2-16、UX-LEARN-01、UX-GALLERY-VERIFY-01 及 Windows host acceptance 状态；真实网站、Windows 原生文件选择器、独立审查、人工视觉仍按 NOT_RUN/OPEN 记录。无打包、无合并、无发布。
+- **Skill 预检**：Software Development Audit Skill V1.11.8，main commit `7478b9d5168bf2984159e436d1831489ccc040ed`，SKILL.md Blob `dade7151a4db47b6e48c2118a24af16ce9439c4a`；低效做法清单 Blob `3a34eeae3991a36e7d941f83bcd5ad274745432c`。命中 ANTI-START-01/02/04/05/10/11/17/18/21/23/24、ANTI-FAIL-06/09/13、ANTI-DELIVERY-09/18/19；源码/测试/Guard/台账同一原子提交，保留历史证据。NEW_ANTI_PATTERN=NONE。
+
+---
+
+## 2026-12-12｜外部静态审查五项候选问题的当前基线复核与目录计数统一
+
+- **唯一父批次**：HOST-20261207-R2 / PR #102；PR base `main`（base SHA `c96974d8703c285e40ed97ff960b95d31dddfc03`）；本轮起始 PR HEAD `ed88359480d687461e4b73829eae8d5d2512c76b`，分支 `fix/v4-host-feedback-20261207`。按“只整改当前最终基线仍存在的问题”筛选，不从历史支线直接复制补丁。
+- **四项已有修复，不重复开发**：
+  - `GALLERY-ENGINE-CATALOG-01`：当前 PR 源码 `gallery.js` Blob `db6209160a5ce42075b4237c80f7defc6fe63c40` 已使用 `prepareCatalog(ENGINE_CATALOG, settings.customEngines, ["reverse","keyword","design"])`；测试 Blob `994719a69f92521d3569d18f2522f7589fb7c219` 覆盖三类目录、ID 去重。保留原子项，等待本轮最终 CI，不再重贴同一修复。
+  - `GALLERY-PAGE-INDEX-01`：当前 `gallery.js` 已将 `budget.start + index` 传作全局卡片索引，并保留页内 index 作为加载优先级；同一测试覆盖 125 张样本第二页 121–125。保留原项，不重复修改。
+  - `POPUP-IMG-BITMAP-01`：当前 `popup.js` Blob `feffa3dc75b848ce9e00fff1c5adc6be3fa516b9` 已在 `finally` 关闭 bitmap；测试 Blob `887e17e84a2a2d5dbb4875e22473ffc3b129de28` 覆盖成功、Canvas context 缺失、绘制异常及编码失败。此前 Run 488428 的 CJS Step 10–11 通过，但 Guard Step 5 失败；后续 `ed883594` 已修正 supplemental pin，完整新 CI 仍待本轮确认。
+  - 图片尺寸预检：当前 `selected-image-preparer.js` Blob `2aace2c1bb5121231a85ef8612372aa3b06ba006` 的 `uploadCopy()` 已先执行 `preflightDimensions()`；测试 Blob `8db6540e48e92b8d64f0110f455321bf178a8c8d` 覆盖 9 种规范化入口组合，确认超大/无效头部在解码前拒绝。当前 PR 不再重复增加同一保护。
+- **管理页面跳转建议不采纳**：`options.html` 本身包含 `#builtinEngineManager`，其管理器位于可见的 `#keywordSiteManager` 区域；`group-management.css` 的页面隐藏规则没有隐藏该管理器。现有 `tests/main-v4-group-registry-product-dom.py` Blob `232299267eeb0b03e19436abd3688b4419a33e57` 已在两个设置入口验证 145 个唯一管理项、105 正式 / 40 待核验。因此保留 `options.html#builtinEngineManager`，不做无依据的 URL 改道。
+- **确认仍存在的计数缺陷并已修复**：`engine-registry.js` 的 `summary.total` 是管理目录真实总数 145；原 `workspace-registry-status.js` 按钮仍写死 144，两个设置页也保留 104 + 40 / 144 的旧说明。现统一改为按钮读取 `${s.total}`，两个页面删除硬编码数量并由现有 `#builtinManageCount` 动态摘要展示。没有改动正式目录、候选目录、执行资格或管理入口。
+- **本轮修改身份**：生产/页面源码检查点 `${codeCheckpoint}`；`workspace-registry-status.js` Blob `caf4f738c1f3223d7e32a42dae06b319db189c92`；`options.html` Blob `96bf9a4702a0afe6427a31f5322efac9c7a8e836`；`group-management.html` Blob `8edfd8721ece836a96163fc6aa6bd9151d143af9`；回归测试 `tests/v4-workspace-integration.cjs` Blob `2c678e0fcf0c3b4c91d4be4b7e9f847199c79f38`。新增运行时断言验证 145 条按钮文案及原 options 深链接；静态断言验证两个页面不再残留 104/144 硬编码。
+- **Guard / 验收边界**：现有 `tools/main_integration_guard.py` 已同步新增 helper 授权差异、更新两个页面与测试的精确 after Blob。当前代码提交尚未执行最终 PR CI；本地 Node/Chromium、真实网站、Windows Chrome、人工视觉及独立审查均 `NOT_RUN`。不生成安装包、不合并、不发布。
+- **历史证据保护**：I01–I12 原状态不变；27 条 RAW 历史不覆盖、不改写、不重新分类；Windows host acceptance 与 R2-15/R2-16 仍按原台账独立记账。
+- **反模式**：Skill V1.11.8；ANTI-START-01/11/17/21（锁定当前 PR HEAD、复用已有修复、按共享 UI 契约集中同步）；ANTI-FAIL-06（不把历史失败误判成当前缺陷、不重复重贴已存在修复）。NEW_ANTI_PATTERN=NONE。
+
+---
+
+## 2026-12-12｜Gallery 反搜目录与分页全局索引修正（待 CI）
+
+- **唯一父批次**：HOST-20261207-R2 / PR #102；本轮父提交 `62a01b1697204e6c2879eed7a1e915d53d0947c6`。新增稳定子项 `GALLERY-ENGINE-CATALOG-01` 与 `GALLERY-PAGE-INDEX-01`，开发状态均为 `PATCH_READY`。
+- **GALLERY-ENGINE-CATALOG-01 根因**：`renderSourceConsole()` 原逻辑只保留 `isCustomReverseEngine()` 或 keyword/design；该 helper 仅识别 `custom-` 前缀的自定义反搜引擎，故内建 reverse 引擎被过滤。修复为复用现有 `JingSouKeywordEngineSelection.prepareCatalog()`，明确传入 reverse/keyword/design，保留稳定 ID 去重与有效目录校验。
+- **GALLERY-PAGE-INDEX-01 根因**：非虚拟分页将 `budget.items` 直接交给 GridReconcile，卡片默认编号及签名索引从页内 0 重新计数。现创建卡片时传 `budget.start + index` 作为全局索引，仍传页内 `index` 作为图片加载优先级；`galleryCardRenderContext.indexAt` 同样映射到全局索引。
+- **回归**：新增 `tests/main-v4-gallery-source-console-catalog.cjs`，覆盖三类目录与自定义项、ID 去重、125 张图片第二页 121–125 的全局索引及页内加载索引。生产 `gallery.js` Blob `db6209160a5ce42075b4237c80f7defc6fe63c40`；测试 Blob `994719a69f92521d3569d18f2522f7589fb7c219`。测试尚未运行，状态 `CI_PENDING`。
+- **前序修复状态**：`POPUP-IMG-BITMAP-01` 已修改 `popup.js` Blob `feffa3dc75b848ce9e00fff1c5adc6be3fa516b9`，测试 Blob `887e17e84a2a2d5dbb4875e22473ffc3b129de28`；Run 488428 的 CJS differential 与零失败/缺失门禁 Step 10–11 PASS，但该 Run 的 Guard Step 5 因活动台账 Blob 未同步而 FAIL，不能记为完整 CI 通过。本提交同步修正该 pin。
+- **Guard 与历史**：`tools/main_integration_guard.py` 同步 popup、gallery、CJS 测试及唯一活动台账精确 Blob；27 条 RAW 历史、I01–I12 状态及 Windows/视觉验收均不改写。
+- **验收边界**：离线 CJS、CI、真实浏览器/站点、Windows 宿主与视觉验收分层记账。尚未完成本提交 CI、三轮审查和真实宿主验收；不打包、不合并、不发布。
+- **Guard 失败闭环**：Run 488428 / 488442 的 Step 5 失败不是业务源码问题。精确定位到 `tests/main-v4-popup-clipboard-button.cjs` 同时受 `AUTHORIZED['popup.js']` 与 `PINNED_FILES` 保护；前者已更新至 Blob `887e17e84a2a2d5dbb4875e22473ffc3b129de28`，后者仍锁旧 Blob `4aca747c6c7af7fc96ea62bf0081bd57a255356f`，触发 self-test 的 supplemental pin mismatch。现同步更新唯一 `PINNED_FILES`，不放宽检查。Run 488428 CJS differential 与 no-failure/no-missing 门禁 Step 10–11 PASS；整轮仍因 Guard 失败不能记完整 CI PASS。
+- **反模式**：Skill V1.11.8；ANTI-START-01/11/17/21，源码/测试/授权映射/补充 pin/台账原子同步；ANTI-FAIL-06/17，失败后定位到双重 pin 的具体冲突，不重复盲跑、不降低 Guard。NEW_ANTI_PATTERN=NONE。
+
+---
+
+## 2026-12-12｜POPUP-IMG-BITMAP-01 图片剪贴板 PNG 转换资源闭合（待 CI）
+
+- **登记与范围**：将外部静态审查中有源码依据的图片转换资源问题纳入本轮集中批次；其余未经现行源码证实的建议不采纳。任务 ID：`POPUP-IMG-BITMAP-01`，开发状态 `PATCH_READY`。
+- **根因**：`popup.js` 的 `toPng()` 在 `createImageBitmap()` 后，若画布上下文创建、`drawImage()` 或 `convertToBlob()` 失败，原实现均没有关闭 ImageBitmap；这属于可确认的资源释放缺口，不代表已观测到用户侧故障。
+- **最小修复**：使用 `try/finally` 确保成功与异常路径均调用 `bitmap.close()`；同时显式拒绝空 Canvas 2D context。未改变剪贴板权限、格式或回退行为。
+- **长期回归**：扩展既有 `tests/main-v4-popup-clipboard-button.cjs`，覆盖转换成功、上下文缺失、绘制异常和编码拒绝，均断言 bitmap 恰好关闭一次。生产/测试精确 Blob 已同步 `tools/main_integration_guard.py`。
+- **精确身份**：修改前基线 `d353f28dc1f048e9acee039714d3cf2264989e08`；新 popup Blob `feffa3dc75b848ce9e00fff1c5adc6be3fa516b9`；新 CJS Blob `887e17e84a2a2d5dbb4875e22473ffc3b129de28`；Guard 的 popup/test 精确 Blob pin 已在后续检查点同步；不在台账内写入会与 Guard 自身互相引用的 Blob。测试断言经静态复核后修正，最终 CJS Blob 已回填；本记录提交前状态为 PATCH_READY；远端 CI、完整回归及独立审查均 `NOT_RUN`，不得提前核销。
+- **反模式预检**：Skill V1.11.8；ANTI-START-01/11/17/21，先验证唯一 HEAD、同批原子同步源码/测试/精确 pin，保留原断言并只增加防回归用例；ANTI-FAIL-06，区分资源风险与已观测产品故障。NEW_ANTI_PATTERN=NONE。
+
+---
+
+## 2026-12-12｜Run 834 全量回归恢复与 UX 产品化任务归并
+
+- **唯一代码身份**：PR #102，分支 fix/v4-host-feedback-20261207，源码 HEAD 48c8d3adf16200fd8448bd92e6d6c05d64cba9c3；Run 834 / GitHub Run ID 48840500189，实际测试 merge checkout 91e77b9979e19f6ee28de85267d99e6cfd376c41，测试 Tree dcdf02ee647854fce656a274c4d8e7798c9b5198。PR Open / Draft / 未合并。
+- **Run 834 回归**：CJS differential 376/376 PASS，报告 SHA-256 be03d4a091f9cd60958c86211c4a3db29334addc4b2a6577d9bfeb4fa7629a8c；Python DOM 20/20 PASS，报告 SHA-256 37f14e9d4c6a392cbf7f812932a69235e398c557ee43982fb39710465ec57ee2。B05 Yandex KZ 离线入口回归 PASS；录制/标记、八阶段学习链、四面板、暂停/图库身份及后续离线 Chromium 回归通过。
+- **TEST-only 构建**：Step 28 从精确 merge checkout 构建验证 PASS；构建身份 JingSou-consolidated-local-test.zip，8,955,115 bytes，SHA-256 5814e901267bf71c159b1081efdf39097621af227aa38ead2b9c0374bc1ebad6。这是 CI 内部构建证据，不是本轮交付安装包；host_acceptance=NOT_RUN、independent_review=NOT_RUN、license_review=BLOCKED for public distribution。没有发布或提供下载包。
+- **七界面截图**：Step 29 的 7 个离线夹具页面、两种 viewport 和截图身份校验 PASS；每页元数据仍明确 visualAcceptance=NOT_RUN，只能证明离线截图归档完整，不能冒充人工视觉验收或 Windows 实机验收。
+- **正式准入**：Step 31 BLOCKED，I01–I12 全部返回 STATUS_NOT_PASS；台账原状态继续冻结为 7 PARTIAL / 5 OPEN / 0 PASS。R2-15/R2-16、Windows host acceptance、independent review、remote sync 仍未关闭。
+- **证据**：主 Artifact 16552759116，ZIP SHA-256 08621f50c91812b28982edeb9f5e7c7c86ece57d64fb5f9badf675a8de24c6ad；历史回放 Artifact 16553023443，ZIP SHA-256 06189aaad24366a271725e49541654addbc9f78488c1f6089859001c71c49fd0，报告 SHA-256 21082961760fee966958e81ab9b0ca6a21935628fa73c56d46b287199bdee9c4。27 条历史 RAW 仍为 2 RAW_PASS / 25 RAW_NONZERO；本轮只保留新回放副本，不覆盖、不改写、不重新分类原始结果。
+- **分支/源码审计快照**：recorded refs 154、current refs 161、unique heads 152、归档保留 142/142；source comparison 131 对中 51 matched / 80 unmatched，remaining source review 1327（2 REVIEWED_CURRENT / 118 STALE / 1209 NEEDS_REVIEW）；cleanup 仍 BLOCKED，不授权删除分支、提交或源文件。
+- **学习器状态**：stoppedContext 共享作用域生产修复已由 Python DOM 20/20 及 CJS 376/376 验证；这只关闭该离线缺陷，不关闭 UX-LEARN-01。Yandex KZ 首页相机已明确作为 UX-LEARN-01 子项；技术路线选 Native Messaging + Windows UI Automation，不申请 debugger；当前仍无 host/installer，首页仍 manual-only。/images/ 反向搜图与关键词搜索保持独立规则、独立结果和独立验收。
+- **图库状态**：新增 UX-GALLERY-VERIFY-01，固定六入口 2×3：本地大图候选、高清核验、视觉评分、续采结果、验证记录、图片完整性检查；删除重复链接找大图入口但保留单图找大图通道，来源索引与证据清理移入记录维护。
+- **Skill 基线**：通用 Software Development Audit Skill V1.11.8，main commit 7478b9d5168bf2984159e436d1831489ccc040ed，SKILL.md Blob dade7151a4db47b6e48c2118a24af16ce9439c4；低效做法清单 Blob 3a34eeae3991a36e7d941f83bcd5ad274745432c。AGENTS 与 CURRENT-BASELINE 索引同步该权威来源。
+- **本批边界**：本次只更新既有 ACTIVE 台账、任务父子关系、CURRENT-BASELINE 索引、AGENTS Skill 引用和 Guard 精确 Blob；不改 I01–I12 状态、不触碰历史 RAW 语义、不声称 Native Messaging 或 Windows 实机已经完成。
+
+---
+## 2026-12-12｜Run 833 学习器 DOM 生产修复验证与 CJS 断言收束
+
+- **唯一代码身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，源码 HEAD `dc591b625bd808365e866779ef760d0b89527714`，Tree `79f390b5171e3a07e95da665a83bfdbd43b2130e`；Run 833 / GitHub Run ID `48839482310`，实际测试 merge checkout `d5b8fc8595a2dbaac6f9f7670fc84595ba58a7f3`，Tree `79f390b5171e3a07e95da665a83bfdbd43b2130e`。
+- **Run 833 原始结果**：Guard Step 5 PASS；CJS 376 项，375 PASS / 1 FAIL；唯一失败 manual-learning-handoff-ui.cjs 的新增断言错误地要求 stoppedContext 独立 let 声明，而生产修复正确将其纳入共享状态逗号声明，导致断言计数 0/1。该失败是测试表达式错误，不是生产代码回归。Python DOM Step 15 20/20 PASS；B05 Step 16 PASS；学习器录制/标记 Step 19、八阶段链 Step 20、四面板 Step 21、暂停/图库身份 Step 22 均 PASS；Step 28 因 CJS 门禁失败 SKIPPED；Step 31 仍 BLOCKED。
+- **证据**：主 Artifact 16553890930，SHA-256 a9ebf357702651f17d48c9d5b122d6ea24f57881560f8c070f4bb1ef9805678e；CJS 报告 SHA-256 dda9ac2a65ac7f5a3e000352fdd52d00f1ebe71d431b45fb5325e74ecb9006a2；Python DOM 报告 SHA-256 089b968f1ea2bfc6c5138f25e6e81cda5f292dec22f037a48b9d657058b87591。DOM 20/20 已验证 stoppedContext 共享作用域修复。
+- **历史证据保护**：历史回放 Job SUCCESS；Artifact 16553112244，SHA-256 06a578f1da69994fc3c3a9fe8f3dffd48ac22b3d3db13fb884efc11d462859dc，28 entries / CRC 完整；报告 expected=27，summary 仍为 2 RAW_PASS / 25 RAW_NONZERO。JSON 中 status 文本同时出现在 summary 与 results，不能按全文字符串计数误读成 3/26；27 条结果未改写。
+- **本轮修正**：把 CJS 断言改为验证共享状态声明只出现一次，而非要求独立 let 语法；Guard 同步新的测试 Blob 和唯一 ACTIVE 台账 Blob。没有修改生产代码、I01–I12、历史 RAW 或 host acceptance。
+- **状态冻结**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；UX-LEARN-01 OPEN、I04 OPEN、I09 PARTIAL；R2-15/R2-16 OPEN；Windows host acceptance、independent review、remote sync NOT_RUN。未合并、未发布、未生成正式安装包。
+
+---
+
+## 2026-12-12｜Run 832 学习器绑定根因、修复与 Yandex KZ 原生交接合并批次
+
+- **唯一代码身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，源码 HEAD `ebb28efee3a510da756ffa5c21f13ea103be8263`，Tree `1111cbfa97465bbefdda4043f8add96bee62339c`；Run 832 / GitHub Run ID `48837289905`，测试 merge checkout `836ded71c5ad67f4432f8cd451f09b3610a8377e`，Tree `1111cbfa97465bbefdda4043f8add96bee62339c`。PR Open / Draft / TEST-ONLY / 未合并。
+- **Run 832 原始回归**：Guard Step 5 PASS；CJS Step 10 376/376 PASS，报告 SHA-256 `7a932eed417f6f8f064ec7fd95839abf3f31ce95f593efb7ebeea304cf4a31c9`；Python DOM Step 15 为 19/20，唯一失败 `r15-s57-s63-learned-upload-dom.py`；B05 Yandex KZ 双入口离线专项 Step 16 PASS；学习器录制/标记 Step 19、八阶段学习/试运行/正式执行 Step 20、四面板产品流 Step 21、暂停与图库身份 Step 22 均 PASS；TEST archive build Step 28 因 DOM 失败 SKIPPED；Step 31 仍因 I01–I12 非 STATUS_PASS 而 BLOCKED/FAIL。主证据 Artifact `16550824041`，SHA-256 `35bc2219d96e7359002420eca43b4633d25ef1485ddb41c62b770d0beae22adf`；DOM 报告 SHA-256 `34bac5b303a52a23dfbf8f39f9f27c26ba117dbcb2630f3db04e6f18c9c5bff8`。
+- **已证实生产根因**：DOM 调试回执 `BIND_DEBUG` 显示目标文本为空、discover 仍 disabled、页面状态 `未完成：stoppedContext is not defined`，无 pageerror。`resource/learner.js` 的顶层 `bind()` 清理 `stoppedContext`，但该变量原先只在 `if($('startActionChain'))` 块内局部声明；顶层绑定逻辑无法访问，导致绑定流程中断。不是测试夹具问题。当前修复将 `stoppedContext` 提升到 IIFE 共享状态作用域，并移除块内遮蔽声明；CJS 增加唯一共享声明及作用域回归，原 Python DOM 绑定路径继续验证真实生产页面脚本。
+- **Run 831 失败复盘**：Run `48836450663` Step 5 Guard FAIL 的原因已证实为更新 ACTIVE 台账后漏同步 Guard 中该台账的精确 Blob pin；Run 832 Step 5 已 PASS。Run 831 CJS 376/376 PASS；其 Python DOM 失败发生在诊断补丁缩进错误的中间提交，未作为产品根因证据。该错误已在 Run 832 前修正，失败记录保留。
+- **历史回放保护**：Run 832 历史回放 Job SUCCESS；Artifact `16551618128`，SHA-256 `4199193e3481f92073fb36d1de286fe9cb62277eeedfa4804afb8209bd93f264`，28 entries / CRC 完整；27 条原始回放仍为 `2 RAW_PASS / 25 RAW_NONZERO`，不覆盖、不重跑、不改写。
+- **Yandex KZ 源码现状与技术路线边界**：`visual-entry.js` 对首页 `yandex-kz` 返回 `KZ_NATIVE_PICKER_MANUAL_ONLY`；`upload-runtime.js` 明确 fail-closed；`background.js` 排除首页 data-URL 自动注入并将 collector tab 前置供用户手动 gesture。当前 Manifest 未声明 `nativeMessaging` 或 `debugger` 权限；仓库树没有 Native Messaging host/installer；Manifest 未提供稳定 `key`/扩展 ID。Run 832 Step 16 仅证明离线 DOM 合同通过，不证明 Windows 原生窗口或真实 Yandex 接受。用户已授权将首页自动交接与学习器整体整改合并；目标实现尚未完成，Windows host acceptance NOT_RUN。
+- **正式状态冻结**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；UX-LEARN-01 OPEN、I04 OPEN、I09 PARTIAL；R2-15/R2-16 OPEN；Windows host acceptance、independent review、remote sync NOT_RUN。未合并、未发布、未生成正式安装包。
+- **执行规则**：本批命中 ANTI-START-17（源码/测试/Guard/台账精确 Blob 同提交）、ANTI-START-21（复用唯一差异与历史证据）、ANTI-START-23（先比较路线与资源成本）、ANTI-START-24（保留旧成果与清理门禁）、ANTI-START-25（固定唯一基线）；ANTI-FAIL-06/13/15（区分产品、测试夹具、Guard 与 CI 门禁，DOM 失败必须读取页面状态）。NEW_ANTI_PATTERN=NONE。原始 RAW 证据、I01–I12 和七界面视觉状态均不因本次离线 PASS 自动核销。
+
+---
+
+## 2026-12-12｜Run 488248 原始回归失败定位与下一批学习器整改锚点
+
+- **唯一代码身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，源码 HEAD `af99cddece19dbfe06ca258eca7f07f8534c3ebb`，Tree `28e036206e71789fccb42a45823094a182cf91a0`；Run 488248（GitHub Run ID `48824883990`）实际测试 merge checkout `209e2f502aa9e155f7cbe244ab684d412b7ec51d`，Tree `28e036206e71789fccb42a45823094a182cf91a0`。PR Open / Draft / TEST-ONLY / 未合并。
+- **主回归原始结果**：CJS differential 376 项，375 PASS / 1 FAIL；唯一失败 `manual-learning-handoff-ui.cjs`。失败断言仍要求旧版仅监听 `changes.customEngines` 的窄表达式；现行 `resource/learner.js` 已同时监听 `customEngines` 与 `JingSouLearnerState.KEYWORD_CANDIDATE_KEY`。这是测试契约陈旧，不是已证实的生产功能缺失。原始报告 SHA-256 `5ee9b24708aa03c024aadf940c68664691b6205ca60472cff13f44d7650258bd`。
+- **Python DOM 原始结果**：20 项，19 PASS / 1 FAIL；唯一失败 `r15-s57-s63-learned-upload-dom.py`，在绑定目标后等待 `#discover` 解除禁用时 5 秒超时。当前原始报告没有足够的 DOM/页面错误状态，根因仍 UNKNOWN；不得先归咎于生产代码或测试夹具。报告 SHA-256 `4515e02d57e30181340946409acb37a7a5cf53847641ef46edf93371b7ab0fff`。下一提交只为该失败增加绑定阶段诊断输出，以新 CI 证据决定修复方向。
+- **离线专项结果**：Yandex KZ 专项 12 PASS；学习器阶段/录制、八阶段流程 15/15、四面板产品流 43/43、图库与原生 Chromium 相关离线检查通过。它们不代表真实 Yandex 接受、Windows 原生文件窗口或用户宿主验收。
+- **历史证据保护**：历史回放 Job SUCCESS；原始 ZIP Artifact `16545500443`，SHA-256 `a983fa07a77420dd2e62a17223dae0c170eccae7f7041def16fca0cdfc6e94e8`，28 entries / CRC 完整；27 条原始结果仍为 `2 RAW_PASS / 25 RAW_NONZERO`，不覆盖、不重跑、不语义改写。
+- **Yandex KZ 产品边界**：首页相机仍为手动原生选择器交接；独立 `yandex-kz-reverse-images` 保留历史 Images 精确控件路径；本轮尚未实现 Windows Native Messaging / 原生宿主自动交接。首页相机自动交接与学习器整体整改合并为同一产品批次，后续不得拆成孤立补丁。
+- **状态冻结**：I01–I12 仍为 7 PARTIAL / 5 OPEN / 0 PASS；UX-LEARN-01、I04、I09、R2-15、R2-16 及 Windows host acceptance 状态不因离线结果变化。Host acceptance、independent review、remote sync 未取得证据；不合并、不发布、不生成正式安装包。
+- **本提交范围与后续 Guard 失败**：同步修正过时的学习器 CJS 断言、为唯一 Python DOM 失败增加可读诊断，并将 Run 488248 原始结果登记于本唯一台账；不改生产运行时代码、不修改 I01–I12、不改写 27 条 RAW 历史证据。新 Run 831（`48836450663`，HEAD `f63cb0b470a4250bc62f2097ac41f923ef062de5`）历史回放 Job SUCCESS；Step 5 Guard FAIL。对照当前 Guard 与实际 Git Blob 后已定位为本台账更新后的 Blob `27daf2d37e347a283da07756b3cea8c68cba1216` 未同步至 `AUTHORIZED['docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md']['after']`（仍锁旧 Blob `c3e7970840e43129d2aa82bf4b8c61e0aff61435`），属于本次漏同步的精确 pin，不是生产源码失败。与此同时发现上次新增 Python 诊断块缩进未留在 `trial()` 内，现一并修正。Step 10 当时仍在执行，结果不预判；本次只修正 Guard 台账 pin 与诊断代码缩进，不动生产运行时代码、I01–I12 或 27 条 RAW 历史证据。
+
+---
+
+## 2026-12-11｜Yandex KZ 双入口恢复、Run 488202 与历史身份闭环
+
+- **代码与 CI 身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，被测 HEAD `1bf0be9f547d0c3eed8e1efd362055c4c4428fb2`，Tree `927ea7dc2bec4cbf4bac3d4a3efe560110672811`；Run 488202（`48820208075`）实际 merge checkout `2f3fc6c1ff4cc69ef75b152aa8839c38d4e066a5`，Tree 同为 `927ea7dc2bec4cbf4bac3d4a3efe560110672811`；本节文档提交 HEAD `07d5cfc01e11edd2e4f405861ef84d789590b61a`（仅台账/Guard 更新，不含运行时代码）。PR base `c96974d8703c285e40ed97ff960b95d31dddfc03`，仍 Open / Draft / 未合并。
+- **Yandex KZ 历史来源已回读**：历史分支 `work/yandex-kz-engine-gesture-fix-20261211`（Commit `3aac65afdb23174999311e574b543d1618bad7e2`）和 `work/yandex-kz-final-sync-20261211`（Commit `781ef0839cc0b6328aad40ff77bacf08d5a2fb42`）均保留旧 KZ 反向搜图模板 `/images/search?rpt=imageview&img_url={imageUrl}`、`input.CbirCore-FileInput[type=file]` 与 `input#image-search.image-search__picker`。这是历史源码/控件来源证据；不把离线 `FILE_SET` 当作旧站点真实接受证明。历史 Run 487056（`48705616408`）KZ 离线 DOM 12 PASS，但旧 R03 测试曾错误要求 `svg.search3__svg_camera`，实际控件为关联 label；该测试差异已在当前版本按真实 label 规则修正。
+- **当前三条入口边界**：
+  - `yandex-kz`：首页相机，保留为用户手动点击入口；扩展不代点、不自动注入文件，必须由用户完成 Windows 原生文件选择器操作。
+  - `yandex-kz-reverse-images`：独立 Images 反向搜图入口，地址 `https://yandex.kz/images/`，恢复历史 CbirCore / `#image-search` 精确选择器及结果模板。
+  - `yandex-kz-images`：原关键词搜索入口保持不变。
+  两个反向入口是独立正式引擎 ID，均进入 105 项正式目录、145 项管理目录和逆搜排序；默认新配置可用，已有用户保存的启用偏好不被覆盖。用户可分别勾选/运行，避免单一路径失败。仅允许在明确的交接前失败后切换；`FILE_SET`、请求已发出或服务端状态不确定后不自动二次上传，防止重复提交。
+- **Run 488202 自动化结果**：历史回放 Job `150106675849` SUCCESS，27 条 RAW 记录仍为 `2 RAW_PASS / 25 RAW_NONZERO`，未改写任何原始记录；Replay artifact `16543125151`，ZIP SHA-256 `481327b9e2d60ce714d1259a48056eb6e04b80c2d148de2f0e102d187a524b17`。主 Job `150106676643`：CJS differential `376/376 PASS`、0 failed、0 missing；基线 192/227，148 retained pass、1 recovered、78 changed-test pass、149 new-test pass；CJS report SHA-256 `5769645f90207a7f3ec3255ace93435e98a1c1573d4400028994f5f3a4e99903`。Python DOM `20/20 PASS`，report SHA-256 `04d2e946e9166483f898dc2110c0a7548a9029d99d16d0003d5f88ef3938d552`。
+- **KZ 专项与其他离线回归**：B05 / Yandex KZ 专项 `12 PASS`，覆盖首页手动-only、重复相机 fail-closed、Images 精确 CbirCore/历史 label 选择器、label-only 拒绝、Playwright FileChooser（明确仅浏览器自动化）、精确文件 `FILE_SET`。Step 17 Resource Hub 95 PASS；Step 18 两个设置入口统一引擎管理 PASS；Step 19 学习器/标记工具栏 PASS；Step 20 八阶段流程 15/15；Step 21 四面板产品流 43/43；Step 22–27 离线 Chromium 交互/事务/历史/下载回读均通过。所有结果仍是离线 DOM、fixture 或模拟扩展 API；没有真实 Yandex 服务端接受证据，没有 Windows OS 原生窗口交接证据。动态创建 input 后脚本注入文件的模拟不计入验收证明。
+- **构建与视觉证据**：Step 28 从精确 merge checkout 构建 TEST archive PASS（未发布、未交付）；Step 29 七个离线页面截图身份核验 PASS（不是人工视觉验收）；Step 30 报告留存 PASS。主证据 artifact `16542291248`，11,567,936 bytes，ZIP SHA-256 `8b00e96d0cd94a343d5714bf8dece62a26461d7f2a618f9a08cfcc84fbe74ff3`；历史源码 artifact `16541835227`，ZIP SHA-256 `a4cc36d8fb52418110604a5b2d16368ad835639addac80d3dcd2415c1e9d4325`。
+- **失败闭环**：Run 488098 的旧矩阵断言仍按 104 项计数，已同步到 105 项；Run 488189（HEAD `d977b0fe869400a6faa898deb8a11c28fb31041f`）随后暴露 `main-v4-admission-evidence.cjs` 的当前测试 Blob 映射仍指向旧 Blob `1346f58e...`，实际已变为 `c8a8e674...`。本轮只更新 `latest_current_tree_replay.records` 的当前测试身份和精确证据状态，保留两条旧 CI PASS 作为 previous_evidence，未修改 consolidated semantic review 的历史依赖 Blob。Run 488202 已在精确新 Blob 上验证 CJS 376/376 PASS。
+- **分支与正式门禁**：Step 31 仍因 I01–I12 全部 `STATUS_NOT_PASS` 而 BLOCKED；状态保持 I01–I12 = 7 PARTIAL / 5 OPEN / 0 PASS，不得因本轮离线回归更改。source comparison 仍 131 对（本轮 Step 6 输出 51 matched / 80 unmatched，remaining 1327）；source corpus 152 tip snapshots、3176 unique text-source variants、2860 exported blobs、0 omitted、63,750,447 bytes。R2-15 / R2-16、UX-LEARN-01 与 Yandex KZ 双入口均保持 OPEN；Windows host acceptance、独立审查、remote sync NOT_RUN；未合并、未发布、未交付正式安装包。
+- **Skill / 反模式**：Software Development Audit Skill V1.11.8，main Commit `21e1a64a0ec3f3a922126301ba7b7c632313d3a6`，SKILL Blob `dade7151a4db47b6e48c2118a24af16ce9439c4a`；本轮复用 ANTI-START-01/02/04/05/21/23/24、ANTI-FAIL-19、ANTI-DELIVERY-09。失败后定位到精确 stale Blob 引用再修正，没有重复盲跑或改写原始回放。NEW_ANTI_PATTERN=NONE。
+
+---
+
+## 2026-12-11｜Run 751 完整回归、学习台状态一致性复核与单一台账治理
+
+- **权威台账规则**：本文件 `docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md` 是唯一权威验收台账，包含当前基线、CI 轮次、I01–I12、历史回放、功能继承、学习台、真实宿主和发布门禁。根目录 `CURRENT-BASELINE.md` 仅保留指向本文件的兼容索引，不再复制状态、计数或结论。所有后续轮次只在本文件追加；每轮明确区分被测 PR HEAD、测试 merge checkout、文档提交 HEAD 和证据 Artifact 身份。
+- **Run 身份**：Run 751，GitHub Run ID `48743271122`；PR #102 被测 HEAD `9d7e4251f8a37808277ec58f8b6bdfe1de2b755c`；分支 `fix/v4-host-feedback-20261207`；实际 merge checkout `384c9fe4777fe2228b7c707e1419fb189751ff18`，tree `510d10efe25819c31024f5d59aa0cb9385a6dd0a`。PR 仍 Open / Draft / 未合并。
+- **主 Job**：`149840503620`，完成。Step 1–30 成功，Step 31 唯一失败；Step 31 原始输出为 I01–I12 全部 `STATUS_NOT_PASS`，故正式准入正确保持 BLOCKED。不得把该最终准入失败归类为前 30 步自动化回归失败。
+- **CJS differential**：`374/374 PASS`，失败 0、缺失 0；基线 227 项 / 192 PASS。分类：157 retained pass、2 recovered same test、68 changed test pass、147 new test pass、0 new failure、0 changed test failure、0 prior failure still open、0 missing test。报告 SHA-256 `f11490c10120257767daf995a496a1e2d3a09fa98345a5ad72e9d8f7bf97558a`。
+- **DOM / 离线交互**：Python DOM `20/20 PASS`，报告 SHA-256 `e9a3ab3560bd5e0b71a615e5f52d8bc7f05314ae3fd395c64aa3a11add244e99`。Step 17 B06 Resource Hub DOM 95 PASS；Step 18 两个引擎管理入口 PASS；Step 19 学习器录制/标记 DOM 与手动交接状态回归；Step 20 八阶段学习、试运行/正式执行离线 Chromium `15/15 PASS`；Step 21 四面板产品流 `43/43 PASS`；Step 22 录制暂停/图库身份；Step 23–27 原生 Chromium、网页提取/图库读回、书签与历史持久化、IndexedDB 下载围栏均通过。所有这些仍是离线 fixture / Chromium 自动化，不代表真实站点、用户 Windows Chrome 或人工视觉验收。
+- **历史回放**：Job `149840504061` SUCCESS。27 条逐项原始记录为 `2 RAW_PASS / 25 RAW_NONZERO`；两条 PASS 仍为 I11 round-four contract（Blob `c569d85de353ae19639ed1bb8d17f87e3acc177b`）及 M144 single-trigger（Blob `846cc0d3452f769a8efde6f8b22cbe4269fc02bb`）；25 条 NONZERO 的 test Blob、原始日志、exit、test SHA、log SHA 均在原始 replay ZIP 的 `report.json` 中保留。无语义推断、无宿主验收。Replay artifact ID `16500220870`，ZIP SHA-256 `00719f356c957e488e00a5f09386c358b0e79c47ad95434891497e5c7ce5beda`；report SHA-256 `8bdbf1937f4527227f0741c2a88d3b8e7c672b9a99c6346594977ce99519dc80`；report ledger SHA-256 `da2cf0ed4868977ce601ead95d0c76ea94568edb45a12e24ea7fd1ab1281901a`。ZIP 28 entries，CRC 无损。
+- **主证据与 TEST 构建**：主证据 artifact `16499837637`，ZIP SHA-256 `81f469c5545c60422e952d2a0d899cdac85a0360997ab1278d7acb98bc20c831`；历史 source evidence artifact `16499009331`，ZIP SHA-256 `5b0d3fbb51480db8e2ed75b16ea3752ec4640a470d388f1b83dddd065f561104`。TEST-ONLY ZIP 从精确 merge checkout 构建：202 runtime files，8,951,869 bytes，SHA-256 `37549c2ffabd7fb2998d0baf9fa016a8c89ff6f9027413ab693611e6da8f9c97`，CRC/精确读回 PASS，未发布。BUILD identity 明确 remote_sync / host_acceptance / independent_review NOT_RUN，public distribution license review BLOCKED。
+- **分支/源码审查快照**：154 recorded refs / 161 current refs，152 unique heads；source comparisons 131 对（82 matched / 49 unmatched），remaining source review 1325；source corpus 3119 unique text-source variants、2803 exported blobs、0 omitted blobs、62,780,271 bytes。已验证的原 128 对继续复用、不重跑、不复制；此前新增的 3 对 I05 comparison 继续保留，故本轮总数 131。以上是 source/Blob 差异审查，不是语义核销或删除授权。
+- **UX-LEARN-01 / I04 / I09**：Run 751 的学习器、八阶段流程和四面板离线回归继续通过；I04 仍 OPEN、I09 仍 PARTIAL，UX-LEARN-01 仍 OPEN。当前引导状态链已具备关键词模板→登记→当前样本→资源工作台双样本试运行，以及图片候选→草稿→双文档上传验证→兼容上传引擎登记→V8 八步行为链绑定的分支表达。代码核对同时发现仍需补强的状态一致性边界：关键词登记读取以 mode+template 为主，需进一步确认站点身份绑定；图片引擎登记状态主要由当前页面内存态更新，重新绑定/重载后的持久登记读回需补齐；图片草稿“已应用”目前由 selector/uploadFlow 非空推断，需改为带来源身份的应用回执，防止同站旧值或手工填写造成状态误报。以上列为下一轮源码修复与负例回归，不将当前离线 PASS 当作关闭 UX-LEARN-01 的证据。
+- **正式状态保持不变**：I01 PARTIAL、I02 PARTIAL、I03 PARTIAL、I04 OPEN、I05 PARTIAL、I06 OPEN、I07 OPEN、I08 PARTIAL、I09 PARTIAL、I10 OPEN、I11 PARTIAL、I12 OPEN（7 PARTIAL / 5 OPEN / 0 PASS）。27 条 RAW 记录原样不变；R2-15 / R2-16 仍 OPEN；Windows 宿主验收单独记账为 NOT_RUN，不由离线 CI 替代。未合并、未发布、未交付正式安装包。
+
+---
+
+## 2026-12-11｜Run 750 文档更新回归、学习台/图库链复验
+
+- **代码身份**：Run 750（`48742627435`）测试的源码 HEAD 为 `4ca43718151ac3d0c75bd52ec4082681527092f7`；这是 Run 749 之后仅更新两份动态台账的文档提交，不包含运行时代码变更。PR #102 仍 Open / Draft / 未合并。
+- **Run 750 主 Job**：`149838348761`。Step 5–30 全部 SUCCESS，Step 31 唯一 FAILURE。Step 10–11 全量 CJS 与零失败/零缺失门禁 PASS；Step 14–18 上传身份、17 项 DOM、B05/B06、设置页统一引擎管理 PASS；Step 19 学习器录制器/标记工具栏 PASS；Step 20 八阶段学习、试运行和正式执行 Chromium 集成 PASS；Step 21 四面板/候选到资源产品流 PASS；Step 22 录制暂停/图库身份 PASS；Step 23 离线扩展冒烟 PASS；Step 24 网页提取事务/图库身份 PASS；Step 25–27 书签历史、历史事务、IndexedDB 下载验证 PASS；Step 28 TEST archive 精确 merge checkout 构建 PASS；Step 29 七页离线视觉产物身份核验 PASS；Step 30 报告留存 PASS。Step 31 仍因 I01–I12 全部 `STATUS_NOT_PASS` 阻断正式准入。
+- **Run 750 历史回放**：Job `149838348247` SUCCESS；27 条原始回放仍为 `2 RAW_PASS / 25 RAW_NONZERO`，I11 两条 PASS 为 round-four contract 与 M144 single-trigger；25 条 NONZERO 原样保留。Artifact ID `16499977320`。与 Run 749 一致，不存在历史状态自动核销。
+- **全分支/Blob 快照**：152 unique heads；154 recorded refs / 161 current refs；source comparisons 131 对（82 matched / 49 unmatched），remaining source review 1325；3119 unique text-source variants、2803 exported blobs、0 omitted blobs、62,773,143 bytes。仅为源/Blob 差异盘点，不能代替语义闭合或授权清理。
+- **UX-LEARN-01 连续回归**：Run 749 与 Run 750 均在各自精确 HEAD 上通过 Step 19–21。Run 750 再次证明学习器录制/标记、八阶段试运行/正式执行和四面板候选流的离线交互回归没有因台账更新而回退。最新引导状态映射仍区分关键词模板、登记、当前样本、正式双样本部署，以及图片上传草稿、双文档验证、兼容上传引擎登记、V8 图片行为链绑定。真实站点与 Windows 用户宿主验收仍未完成；UX-LEARN-01 继续 OPEN。
+- **R2-15 / R2-16 CI 更新**：Run 749 Step 24 与 Run 750 Step 24 均通过六地区 Pinterest Lens parser（in/www/uk/de/fr/jp）、Pinterest `search/pins` 关键词归档及首页推荐图排除；同 Step 还通过原生 Chromium 本地 fixture 的网页提取→storage 写入/读回→精确 gallery tab 身份检查和八阶段诊断。此为离线 fixture/Chromium 自动化，不是 Pinterest 真实站点、Windows 原生文件窗口或用户宿主验收；R2-15/R2-16 仍 OPEN。
+- **正式边界**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 OPEN；host_acceptance、independent_review、remote_sync NOT_RUN；public distribution license review BLOCKED；cleanup/release BLOCKED。未合并、未发布、未生成正式交付包。
+
+---
+
+## 2026-12-11｜Run 749 最新 HEAD 学习台引导闭环复核与动态基线
+
+- **代码身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，本次验证的源码 HEAD 为 `ab4759cfb00b87583b947769e3eabb6018ffbd96`；PR Open / Draft / 未合并。Run 749（`48740804688`）测试的正是该 HEAD。后续若只提交台账文档，必须继续区分被测代码 HEAD 与文档提交的新 HEAD。
+- **Run 749 主 Job**：`149832675268`。Step 5–30 全部 SUCCESS，Step 31 唯一 FAILURE。已逐项核对 Step 5 精确源码/历史归档 Guard、Step 6–9 分支与历史证据、Step 10–11 全量 CJS differential / 零失败零缺失、Step 12–18 既有 DOM/Chromium/设置页、Step 19 学习器录制器与标记工具栏、Step 20 八阶段学习/试运行/正式执行、Step 21 四面板及候选到资源产品流、Step 22–30 录制/图库身份/网页提取/历史持久化/IndexedDB/TEST archive/离线视觉证据与报告留存，均通过。Step 31 仍因 I01–I12 全部 `STATUS_NOT_PASS` 阻断正式准入；不能把离线回归通过写成 I 项 PASS。
+- **Run 749 历史回放**：Job `149832675898` SUCCESS；27 条原始回放为 `2 RAW_PASS / 25 RAW_NONZERO`。I11 两条 RAW_PASS 为 round-four contract 与 M144 single-trigger；25 条 NONZERO 原样保留，不改写、不折算、不因新离线测试覆盖而核销。Artifact ID `16497584919`。
+- **全分支/Blob 审查快照**：152 unique heads；154 recorded refs / 161 current refs；source comparisons 累计 131 对（82 matched / 49 unmatched），remaining source review 1325；3119 unique text-source variants、2803 exported blobs、0 omitted blobs、62,765,555 bytes。此为源码/Blob 盘点与差异统计，不等于行为语义核销；不得据此清理历史分支或删除文件。
+- **UX-LEARN-01 当前源码复核**：最新 `learner-guide.js` 已把引导状态推进到登记后阶段：关键词路径区分模板候选、引擎登记、当前结果样本和资源工作台正式双样本试运行；图片路径区分上传规则候选、草稿应用、双文档验证、兼容上传引擎登记及 V8 八步图片行为链绑定。引导层只导航到既有操作，不替用户自动授权/保存/部署；自动识别仍是主路径，人工标注只补缺。最新 `learner.js` 将目标绑定、录制/停止、关键词模板/样本、引擎登记、图片 V8 绑定、上传草稿应用和 manual-only 状态同步给引导层。静态核对所有引导目标 ID 均存在于当前 HTML；该检查不等于真实用户操作。
+- **UX-LEARN-01 回归证据**：Run 749 Step 19、20、21 PASS；学习器专项测试覆盖录制中返回停止按钮、关键词交接、图片草稿应用、manual-only 禁用，以及登记后关键词/图片引擎进度与正式试运行导航。八步流程与四面板产品流离线 Chromium 通过。仍未证明真实目标网站交互、真实搜索结果/分页、原图身份、真实上传/双样本、Windows Chrome 安装升级回滚或人工视觉验收。UX-LEARN-01 维持 OPEN，状态为“实现中 / 离线 CI 验证通过 / 真实用户与宿主验收未完成”。
+- **正式验收状态**：I01–I12 仍为 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 OPEN；host_acceptance、independent_review、remote_sync 为 NOT_RUN；license review BLOCKED；cleanup/release BLOCKED。未合并、未发布、未生成正式交付包。
+- **下一批执行边界**：继续复用当前学习器/ResourceAdaptive/ResourceCollector/正式注册链，不重写已有能力；下一轮优先补齐真实站点可复现的搜图与关键词双路径验收证据，并将真实 Windows 宿主操作与离线 CI 分开记账。不得仅靠截图、DOM、模拟 Chrome API 或登记状态关闭 UX-LEARN-01。
+
+---
+
+## 2026-12-11｜Run 738 学习台引导闭环、回归结果与下一轮检查点
+
+- **PR/代码身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，本轮已完成的学习器代码修正检查点 `dfa1b155c80c49611bc066bf286e53a6e4a60d60`；PR 仍 Open / Draft / 未合并。Run 738（`48734106994`）实际测试的是前一代码提交 `dc2c03408bcd7895b8bfed6a06ad5ad305f7ba59`，不可将 Run 738 的 PASS 追溯套用到后续 `dfa1b155` 的新增修正。当前报告提交只更新动态台账，不改变该代码验证边界。
+- **Run 738 完整 CI**：主 Job `149810995337`，Step 5–30 全部 PASS：精确源码/历史归档 Guard、全量 CJS differential regression、零失败/零缺失门禁、17 项 Python DOM、原生 Chromium 文件身份、B05/B06、统一设置页引擎管理、学习器 DOM、八步学习/试运行/正式执行、四面板导航与候选资源流、录制暂停/图库身份、网页提取/图库身份、书签/历史持久化、IndexedDB 下载验证、TEST archive 精确 merge checkout 构建及七界面截图身份检查均通过。Step 31 唯一失败：I01–I12 全部 `STATUS_NOT_PASS`；这是正式功能继承/宿主证据准入阻断，不是 Step 5–30 的源码或离线回归失败。
+- **历史回放**：历史回放 Job `149810995149` SUCCESS，27 条原始记录为 `2 RAW_PASS / 25 RAW_NONZERO`。两条 PASS 仍是 I11 round-four contract 与 M144 single-trigger；25 条 NONZERO 原样保留，不覆盖、不重写、不因现行离线覆盖而自动核销。回放 artifact ID `16496293011`，ZIP SHA-256 `c1dbd950cc05c284a64ec352d48bc4de35efd4d311f525bdf0eb029f715d9fdf`。
+- **源码证据批次**：Step 6/7 全量读取 152 个 tip snapshots；152 unique heads；154 recorded refs / 161 current refs；source comparison 累计 131 对（82 matched / 49 unmatched），remaining source review 1325；source corpus 3119 unique text-source variants、2803 exported blobs、0 omitted blobs、61,327,512 bytes。原有 128 对继续复用，未重跑；新增记录纳入后累计 131 对。此处只代表源码差异审查，不代表行为语义或宿主验收。
+- **证据工件**：主 admission evidence artifact ID `16496279126`，11,565,137 bytes，ZIP SHA-256 `f09645a8c919bc14248c8929ab34239b327065bb8ff0e2366c09e6132a8c74e1`；历史 source evidence artifact ID `16495992029`，21,174,529 bytes，ZIP SHA-256 `0fdfcf1c5a5e7de839772b3fee3774d2d8ab922e8aefff41b06a2febc9dfe314`。
+- **UX-LEARN-01 状态**：由单纯问题登记进入 **实现中 / CI 离线交互验证通过 / 真实用户验收未完成**，正式状态仍 OPEN。新增非破坏式引导层：先选关键词或图片学习模式；按目标绑定、真实操作录制、候选提炼/上传规则验证、送交预览/登记逐步引导；自动识别仍是默认主路径，人工标注用于补缺；高级规则/权限/历史留在原功能区，未删除原有能力。关键词路径交接到设置页预览，仍需人工保存及资源工作台双样本试运行；图片路径将录制候选填入既有上传规则草稿，需核对空字段、结果规则、双文档试运行后才可登记并绑定 V8 八步图片行为链。候选、结构识别、草稿和登记均不等于真实站点成功、原图认证或正式启用。
+- **本轮独立检查**：Run 738 Step 19 学习器记录器/标记工具栏 DOM PASS；Step 20 八阶段学习、试运行和正式执行 Chromium 集成 PASS；Step 21 四面板导航及候选到资源工作台产品流 PASS。Step 29 仅核验七个离线视觉产物身份，不等于人工视觉验收。Windows Chrome 实际站点操作、窄屏/键盘可用性、真实站点搜索结果与分页、安装/升级/回滚仍 NOT_RUN。
+- **后续新增修正**：在 `dfa1b155` 中，录制进度状态增加 `!actionTraceToken` 条件，避免存在单页动作录制令牌时，旧的已完成多页录制结果被误显示为“已完成”；`tests/manual-learning-handoff-ui.cjs` 增加 7 项引导状态/导航断言，覆盖录制中返回停止按钮、关键词交接、图片草稿填入、草稿应用后规则入口和 manual-only 禁用边界；Guard 同步精确 learner.js/test Blob。该新增修正未包含在 Run 738，必须由后续 CI 重新验证。
+- **正式边界**：I01–I12 仍为 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 保持 OPEN；host_acceptance、independent_review、remote_sync 均 NOT_RUN；public distribution license review BLOCKED；cleanup/release BLOCKED。Run 738 Step 28 只验证 TEST archive 可从准确 merge checkout 构建，不是发布或实机安装。未合并、未发布、未交付正式安装包。
+- **本批路线决策与 Skill**：保留既有 learner.js / ResourceAdaptive / Collector / 上传产品化 / 关键词交接链，只在上层增加引导和导航，优于重写整页或删除高级能力；复用既有安全身份围栏、双样本验证、人工授权和正式注册路径，降低回归面。已执行 ANTI-START-01/02/03/04/05/07/11/14/15/17/18/21/23/24；Skill main V1.11.8，Commit `21e1a64a0ec3f3a922126301ba7b7c632313d3a6`，Blob `dade7151a4db47b6e48c2118a24af16ce9439c4a`；低效做法清单 Blob `3a34eeae3991a36e7d941f83bcd5ad274745432c`。NEW_ANTI_PATTERN=NONE。
+
+---
+
+
+
+## 2026-12-11｜I05 source comparison schema 修正（Run732 原因已证实）
+
+- Run731 Step6 原因：三条新增 source comparison 使用临时 merge checkout `1c2d8344...` 作 reviewed_commit，runner 本地 Git 不含该对象，`git ls-tree` 返回128。
+- Run732 Step6 原因已由原始日志证实：`source_review_overlay` 抛出 `ValueError: invalid source comparison record`。复核发现第二、第三条记录的 dependencies 误包含了各自被审查的主路径（`resource/bookmark-dispatch.js` / `resource/hub.js`），违反“依赖表不得包含 row.path 本身”的 schema 约束。
+- 已移除这两条自依赖；三条记录现在分别有 18 / 17 / 17 个依赖 Blob。reviewed_commit 保留为可达分支 tip `5217228b9a134f2b0b828a78f35ace4cd6db68b1`；已用其 Git tree 逐项验证三条主 Blob与所有依赖，0 missing / 0 mismatch，且 schema 本地检查通过。
+- Run733 将检验修正后的 source overlay。三条记录仍是源码级比较，behavior_acceptance NOT_INFERRED、host_acceptance NOT_RUN；I05 与 I01–I12 状态不变。未改运行时代码或原始历史回放。
+
+---
+
+## 2026-12-11｜I05 source comparison anchor 迁移到当前分支 tip
+
+- Run731 Step6 的原始日志已确认：`git ls-tree -r -z 1c2d8344...` 返回 128；该 SHA 是上一轮临时 PR merge checkout，不是可依赖的远端 branch ref。Run732 使用父分支提交 `0eea4f2a...` 后 Step6 仍 FAIL，Run732 具体日志尚待 Job 结束后回读。
+- 为避免继续使用非当前 tip 的历史 anchor，现将三条 I05 comparison 的 `reviewed_commit` 改为当前可见 PR 分支 tip `5217228b9a134f2b0b828a78f35ace4cd6db68b1`。已通过 GitHub tree API 核对该 commit 的 tree：18/18 生产、界面、manifest 与测试依赖 Blob 全部精确匹配，0 missing / 0 mismatch。新 Run733 将验证 runner 本地 Git clone 是否能读取该 branch-tip anchor 并完成 source overlay。
+- 旧/新 source pair、basis、decision 不变；仍只标 `SOURCE_DIFF_SELF_REVIEW` / `NOT_INFERRED` / `NOT_RUN`。I05 仍 PARTIAL，I01–I12 状态不变。若 Run733 Step6 仍失败，将按原始异常定位，不再盲目更换 anchor。
+
+---
+
+## 2026-12-11｜I05 源比较锚点可达性修正
+
+- Run731（`48721386326`）Step5 Guard PASS、Step10/11 CJS PASS；Step6 branch audit FAIL。三条新 I05 source comparison 原先将 `reviewed_commit` 指向 Run729 的临时 merge checkout `1c2d8344...`。为避免后续 CI clone 依赖不可持久的 PR merge ref，现改锚定到可达的分支提交 `0eea4f2a21754902e9ad4e3ace5da6b07fc34084`；该提交仅含报告更新，18 个生产/界面/测试依赖 Blob 与 Run729 merge checkout 对照值一致。此次修正不改变 legacy/target pair、basis 或 I05 状态。
+- Run731 Step6 失败的具体异常日志尚未取得；不能仅凭阶段名认定根因已完全证实。新锚点提交后由 Run732 的 Step6 与 Step31 重新验证；若仍失败，将以原始日志继续定位，不重复提交无证据修复。
+- 三条 source comparison 仍是 `SOURCE_DIFF_SELF_REVIEW` / `NOT_INFERRED` / `NOT_RUN`，不关闭行为或宿主验收。
+
+---
+
+## 2026-12-11｜I05 书签派发三组历史 Blob 对照（新增源码级记录）
+
+- 基线父 HEAD：`0eea4f2a21754902e9ad4e3ace5da6b07fc34084`；本轮三组历史 pair 均锚定 Run729 精确 merge checkout `1c2d8344fb675ae56232ad9f4ad6b9195f57d995`，并固定 18 个当前生产/界面/测试依赖 Blob。原 128 对没有重跑、没有覆盖。
+- 新增三组唯一 comparison：`background.js`（旧 dispatchBookmarkSearch handler）、`resource/bookmark-dispatch.js`（旧 M150 prepare）、`resource/hub.js`（旧 openSearches）；三组旧 Blob 均来自同一历史 tip `ee9936fd59bd0e095673f2713220725af73990b2`。对照结果是当前任务身份、逐站派发、正式 GET/POST 路径、Google site: 只读预览、历史/回执与陈旧选择围栏的架构迁移；没有将其描述为逐字节或真实宿主等价。
+- 支撑依赖包含 manifest、Hub HTML/CSS、identity/catalog/search-scope、bookmark-dispatch、Hub、background，以及派发计划、结果围栏、M148/M153 历史/队列和实际 Hub DOM 测试。Run729 Step10 全量 CJS、Step21 产品流、Step24 原生离线 Chromium 事务均 PASS。
+- 新记录仍严格标为 `SOURCE_DIFF_SELF_REVIEW`、`behavior_acceptance=NOT_INFERRED`、`host_acceptance=NOT_RUN`；I05 仍 PARTIAL，不改变 I01–I12，不授权删除历史实现。此次 source overlay 预期将 128 对增加到 131 对；是否计入匹配及剩余数以新 CI Step31 的原始输出为准。
+- Run730（`48720016421`）是上一轮报告提交触发的 CI，当前正在执行；本次 gate/Guard/报告更新将触发下一轮完整 CI。PR 仍 Draft、未合并；不发布、不打包。
 
-### 高清图库筛选测试夹具误判
-
-- 原始失败：Run [47595571677](https://github.com/hc1239154642-tech/-/actions/runs/47595571677)，HEAD `c7ac0bc12f21eb35688522402ef322632d7eca9`。
-- 失败位置：`tests/main-v4-product-hd-context-dom.py`，quick-filter 交互断言。
-- 根因：Playwright `page.evaluate()` 的表达式最后返回了 `window.render` 箭头函数；Playwright 将返回函数作为待执行表达式调用，导致测试夹具在真实筛选动作前已把 `renderCount` 增加 1。图库运行时代码 `applyGalleryQuickFilter()` 已按预期退出 selectedOnly、更新 quickFilter 并调用一次 render；该失败不是运行时逻辑缺陷。
-- 测试修复：将夹具改为 `window.render=()=>{renderCount++;};void 0`，并增加“夹具初始化不得执行 render stub”的断言。
-- 本地隔离 Chromium 最小复现：修复前初始化计数为 1，筛选后为 2；修复后初始化计数为 0，筛选后为 1，selectedOnly=false，高清筛选按钮 active。
-- 测试文件新 Blob：`b894d50cbe6574b7f2ed69a1af1c3befc5799022`。
-- 同步更新 `tools/main_integration_guard.py` 对该测试文件的精确 Blob pin，避免测试文件修复后被历史身份门禁误报。
-- 测试修复提交：`2c96ae6bd7a6305b9f4320ef90b2ea8c22cedcf2`。
-- 精确身份 pin 更新提交：`bbef46effb50ff1e83b97a4a9db6ccc0509d9318`。
-- 最新 HEAD 的 Actions 状态必须实时查询；排队/运行中/失败均不得写成通过。
-
-### 不可消除的最终准入阻断
-
-I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站、Windows Chrome 实机、独立审查、回退、许可和归档审查仍需按各组要求提供真实证据。不得把本轮测试夹具修复写成产品功能验收通过。
-
-## 6. 后续执行顺序
+---
 
-1. 先核对最新 HEAD、PR、最新 Actions、失败日志及 artifact；旧 Run 只作历史记录。
-2. 完成 001–003 的五阶段 UI/跨页面交接只读核对；已通过的导航、录制器离线测试不重复开发。
-3. 完成 005 的预览/原图尺寸语义、空状态、筛选和批量操作只读核对；区分测试夹具问题与运行时问题。
-4. 完成 011/012 的逐站身份、双能力、候选生命周期、管理器与正式入口映射审计。
-5. 继续 004/006/007/009/010 的真实网站验收准备；需要 Windows Chrome 或用户现场网站会话的项目保留 BLOCKED/NOT_RUN，不伪造回执。
-6. 008 的真实浏览器解码、上传及诊断回读进入统一实机清单。
-7. 在用户明确启动集中整改后，同一大型批次内修复所有可修复的业务源码问题，补失败反例、跨模块回归和三轮审查。
-8. 最终统一 Windows Chrome 实机、真实网站验收、安装包身份、SHA-256、回退和许可审查；未通过前不合并、不发布、不清理历史 refs。
+## 2026-12-11｜Run 729 与全分支源码证据最新状态
 
-## 7. 当前基线入口
+- PR #102 当前 HEAD：`fdbcb4f445f9b4ffb336a20cc446a6abc0c91d98`，分支 `fix/v4-host-feedback-20261207`，Open / Draft / TEST-ONLY / 未合并。Run 729（`48719289091`）绑定此 HEAD；其准确 merge checkout candidate 为 `1c2d8344fb675ae56232ad9f4ad6b9195f57d995`。
+- Run 729 已完成：历史回放 Job SUCCESS；主 Job Step 5、10、11、13、16、21–30 全 PASS；Step 31 最终准入 FAIL。即 Guard、全量 CJS、零失败门禁、B05、四面板/候选资源流、原生离线 Chromium 提取/图库身份、精确 merge checkout TEST archive 构建和七项离线视觉证据身份检查均通过。Step 28 是构建验证，不是安装包交付。
+- Step 31 原始输出：I01–I12 全部 `STATUS_NOT_PASS`；154 recorded refs / 161 current refs；152 unique heads；source comparison 128 对（79 matched / 49 unmatched），remaining source review 1328；历史记录头 142/142 保留。source corpus：152 tip snapshots、3113 unique text-source variants、2797 exported blobs、0 omitted blobs、61,440,691 bytes。remote_sync、host_acceptance、independent_review 均 NOT_RUN；license_review BLOCKED for public distribution；cleanup/release BLOCKED。
+- 已从 Run 728 历史源码工件取回并完成两层 ZIP CRC 完整性检查：外层 SHA-256 `b2f433f4cdb140b83bb4abbf2c7740ae91ed78d93af539d0937a43204c88b001`；内层源码语料 SHA-256 `9dc624a9dad88ffe935a734fdbaa86ec4335f297e4c3211bfc76a2cba646fc5d`。对高影响模块做了路径/Blob 变体盘点（如 background.js 66、gallery.js 55、manifest.json 45、resource/collector.js 20、resource/hub.js 19、resource/learner.js 19、adapters/upload-runtime.js 17、adapters/visual-entry.js 13、search-continuation.js 11）。这只是审计排序与源材料完整性检查，不是语义核销；已有128对 comparison 继续复用，不重跑、不重复记数，尚未新增任何正式 source comparison。
+- I01–I12 仍为 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 不变。日本共享 Google host alias 只有代码级回归通过；通用 Lens 的 `RESULT_CONTEXT_CHANGED` 只增加脱敏阶段诊断，尚未有新真实 BugChain。六地区 Windows Chrome 实际上传、Document 续接、图库持久化完整读回仍 NOT_RUN。
+- 本次仅更新既有活动验收报告与 CURRENT-BASELINE；未改运行时代码、I01–I12、raw-27 历史回放或 host receipt；不合并、不发布、不交付安装包。
 
-- 唯一产品基线入口：`CURRENT-BASELINE.md`。
-- 当前活动验收清单：本文件。
-- 开发规则：`docs/DEVELOPMENT-WORKFLOW.md`。
-- 主集成准入账本：`docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json`。
-- 六项旧收口报告及更早报告：仅作为对应历史 Commit 的证据，不得覆盖本文件与实时 Git HEAD。
+---
 
+## 2026-12-11｜Run 728 最新状态（当前唯一检查点）
 
-## 8. 2026-12-06 追加只读审计发现
+- PR #102：Open / Draft / TEST-ONLY / 未合并；当前分支 `fix/v4-host-feedback-20261207`，HEAD `6a6d778662d3e9bb98db9a8dac09c44f3b051235`。本节为当前有效状态；下方更早的 Run/HEAD 记录仅作历史追溯，不能覆盖本节。
+- Run 728（`48714616206`）绑定本 HEAD，已完成：历史回放 Job SUCCESS；主 Job Step 5、10、11、13、16、21–30 全 PASS；Step 31 最终准入 FAIL。Step 10 全量 CJS、Step 11 零失败门禁通过；Step 13–30 的离线 Chromium、B05、四面板/候选资源流、网页提取事务/图库身份、TEST archive 构建验证、七项离线视觉证据身份检查均通过。Step 28 仅验证 TEST archive 从准确 merge checkout 可构建，不是用户安装包发布或 Windows 实机验收。
+- Step 31 原始输出：I01–I12 全部 `STATUS_NOT_PASS`；source refs 154 recorded / 161 current；unique heads 152；source comparisons 128 对（79 matched / 49 unmatched），remaining source review 1328；历史记录 HEAD 142/142 保留。全量源码证据索引覆盖 152 个 tip snapshots、3113 个 unique text-source variants、2797 个 exported blobs、0 个 omitted blobs，未压缩 61,436,469 bytes。该语料只是可复核的精确源码材料，不等于逐项语义核销。
+- I01–I12 当前权威账本状态仍为 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 不变。Step 31 的 remote_sync、host_acceptance、independent_review 均 NOT_RUN；license_review 为 BLOCKED for public distribution；cleanup/release BLOCKED。
+- 地区入口修复与上下文诊断代码未在 Run 728 文档提交中改变。日本入口共享 Google host alias 已有代码级回归；通用 Lens 的 `RESULT_CONTEXT_CHANGED` 已增加只读阶段诊断，但未获得新的真实页面 BugChain 复测。因此六地区真实上传、Document 续接和图库完整读回仍 NOT_RUN。
+- 本次只同步现有活动验收报告与 CURRENT-BASELINE；不修改 I01–I12、raw-27 历史记录、host acceptance，不合并、不发布、不交付安装包。
 
-### 001–003 学习台结构
+---
 
-- 当前快捷导航的五个锚点是 `#target`、`#pageChainList`、`#workflowJson`、`#webMarkerWorkbench`、`#scopedLearningStatus`；它们是内容定位点，不是五个完整、连续的产品阶段面板。
-- `main-v4-learner-navigation.cjs`、录制暂停/继续、工具栏和标记归档离线检查通过；这证明导航和交互部件有实现，不证明五阶段流程已完整呈现，也不证明原生扩展跨站实机通过。
+## 2026-12-11｜Google Lens 六地区上传故障与结果上下文新增证据
 
-### 005 图库空状态与预览
+- 实时锚点：PR #102 Open / Draft / 未合并；当前 Git HEAD `fa9539fd4ccf8dcdebe04369e540a4ba8bbe8a41`。地区 host 生产修复/回归已进入 `e29fa8a7`、`d7498ca7`；上下文只读诊断代码/测试在 `f6365afd`；当前 Guard pin 同步在 `fa9539fd`。Run 722（`48707182154`）绑定该 HEAD：历史回放 Job SUCCESS；主 Job Step 5 源码继承 Guard FAIL；Step 10 原始 CJS differential regression SUCCESS，Step 11 零失败门禁 SUCCESS；B05–B06 及后续离线 Chromium 步骤成功。Step 5 原始日志为 `missing or changed V4 paths: tests/r15-s63-site-rule-continuation.cjs`。该文件并未缺失：固定源 Blob 为 `fa11bcfdbec331e39230e68647a62ee03fee13a0`，候选 Blob 为 `dea17096e3b51079139c019afb13320e6852949a`；差异仅为 Yandex KZ 入口期望从旧相机 SVG 改为实际 label[for=image-search] 关联，属于未登记的测试差分，不是文件删除。现已在 Guard 中登记精确 before/after 与 KZ DOM 回归。Step 5 失败阻止后续精确 TEST 构建，不能把本 Run 记为完整 CI PASS。
+- Run 723（`48711058585`）已结束：Step 5 因 KZ 测试差分未登记而失败，Step 11 因旧 Google UK 入口断言而失败；不作为修复后准入结果。
+- Run 723（`48711058585`）已结束：Step 5 因 KZ 测试差分未登记而失败；Step 10/11 的唯一 CJS 失败为 `main-v4-final-entry-rebind.cjs` 仍拒绝正确地区参数的 `google.com/?hl=en-GB&gl=GB`（29/30）。后续保留 KZ 测试改动并登记精确 Guard 差分，同时将 UK 正确市场别名改为正例。
+- Run 724（`48711347204`）Step 5 Guard PASS，但 Step 11 仍被旧 `main-v4-final-entry-rebind.cjs` UK 断言阻断；Run 725 已修正该断言。Run 725（`48711922633`）Step 5、10、11、16、24、30 全 PASS；仅 Step 31 失败。Step 31 原始输出：I01–I12 全部 `STATUS_NOT_PASS`；source comparison 已记录128对、匹配79对、未匹配49对、剩余 source review 1328；历史头142/142保留；宿主功能验收 NOT_RUN。故当前代码/CJS/离线 DOM回归通过，但整体合并准入仍 BLOCKED。
+- Run 726（`48712950019`）上下文诊断代码/测试：Step 5 因 Guard 的 `background.js` after Blob 漏同步失败（旧 `210cd90e...`，实际 `c21d681f...`）；Step 10/11、13、16、21–30 均 PASS；Step 31 仍因 I01–I12 门槛失败。该 Guard pin 已在 `fa9539fd` 修正。
+- Run 727（`48713178889`，HEAD `fa9539fd4ccf8dcdebe04369e540a4ba8bbe8a41`）Step 5、10、11、13、16、21–30 全 PASS；仅 Step 31 失败。原始门禁输出：I01–I12 全部 `STATUS_NOT_PASS`；recorded_refs 154 / current_refs 161；unique_heads 152；source comparison 128 对（79 matched / 49 unmatched），remaining_source_review 1328；历史头 142/142 保留；remote_sync、host_acceptance、independent_review 均 NOT_RUN；license_review BLOCKED for public distribution。Step 28 仅验证 TEST archive 从准确 merge checkout 构建，不等于发布或实机安装。
+- 日本链 BugChain 的失败阶段为 PAGE_LOADED，错误码 UPLOAD_TARGET_HOST_MISMATCH，且无 Document 绑定/控件探测/文件交接。源码已定位到 resolveQueuedEntry → allowedRegionalEntry；地区 Google 首页 host 被要求与 region policy 的 ccTLD 完全相同。JP 配置为 `www.google.co.jp`，用户实际入口是 `www.google.com/?hl=ja&gl=JP`；这与美国通用入口可用的差异吻合。修复保持 Google 域名白名单和精确 hl/gl，只添加受控共享域名别名。
+- 通用链不是上传失败：文件交接已接受、结果首批50张确认、总采集100张，但终态为 PARTIAL / RESULT_CONTEXT_CHANGED。Document 续接根因仍待进一步定位；不得放宽 Document/Tab/Task 身份围栏。
+- 当前改动包括地区入口准入修复、结果上下文失败的只读阶段诊断及回归；不改变 I01–I12、R2-15/R2-16 状态，不合并、不发布、不打包。Windows Chrome 六地区实机验收仍 NOT_RUN。
 
-- `gallery.js` 在有结果时设置 `emptyState.hidden=true`。
-- `gallery.css` 的 `.empty-state{display:grid}` 覆盖 Chromium 的 `hidden` 默认显示规则；独立 Chromium 复现得到 `hidden=true` 但 `getComputedStyle(...).display === "grid"`。其他图库 CSS 中未找到 `#emptyState[hidden]` 或通用 `[hidden]` 覆盖修正。
-- 这是已复现的运行时 CSS 缺陷；本轮未修改业务 CSS，待集中整改时加入回归测试并修复。
-- 卡片 `img.src` 当前优先使用 `image.url`，只有它为空时才回退 `image.originalUrl`；原图尺寸另由核验字段展示。因此 32×32 现象需要结合真实图片 URL、naturalWidth/naturalHeight 和原图候选复现，不能仅凭卡片尺寸推断原图也是 32×32。
+---
 
-### 012 104 项注册目录与实际能力差距
+## 2026-12-11｜最新 PR HEAD 与专项回归证据
 
-数据来源：`engines.js`、`engine-registry.js`、`docs/EF-G-104-engine-rule-matrix.csv`、显式 upload/result/provider adapter 映射。
+- 当前 PR #102 HEAD：`adc293454031df8a1786b8210d7348c20af4021f`，Open / Draft / TEST-ONLY / 未合并。生产源码与回归测试 Blob 仍为下文记录的最终版本；Guard 最新 Blob `7fe23d5cd9cadcc91907d1547c31985409a19278`，修复提交 `14a6ff9d3e854697d010275922df9eca4edab059`。
+- Run 719（`48705803847`）绑定当前 HEAD，状态 PENDING，等待前一 PR 工作流释放并执行。
+- Run 716（`48705616408`）绑定前一 HEAD `781ef0839cc0b6328aad40ff77bacf08d5a2fb42`：Step 5 因 Guard supplemental test pin 仍旧而失败（已在后续提交修正）；Step 11 全量 CJS 零失败门禁失败，当前无可读日志，原因未证实；B05 Yandex entry Step 16 PASS，离线 Chromium Step 13–24 已完成且成功。该 Run 不代表最新 Guard 通过。
+- 专项隔离 V8：引擎手势 18/18 PASS；图库联动 39/39 PASS。它们不是 Node 原生全量 CJS，也不替代 Run 719。
+- Windows Chrome 实际原生文件窗口、真实 Yandex KZ 上传接受、结果页与完整用户宿主验收仍 NOT_RUN；不打包、不合并、不发布，I01–I12 与 R2-15/R2-16 状态不变。
 
-- 104 条正式目录记录：reverse 44、keyword 54、design 6。
-- 104 行能力矩阵的 `liveVerified` 全部为 `false`（104/104）。因此“正式 104”只表示进入正式配置目录，不表示已实站验证可用。
-- reverse 44：visual-entry 字段为 adapter-family 33、engine-id 5、manual-home-only 1、unknown 5；upload 为 engine-id 21、adapter-family 20、not-applicable 1、unknown 2；result 为 engine-id 13、adapter-family 28、unknown 3；pagination 为 shared-policy 33、engine-id 8、unknown 3。
-- keyword 54：result 为 adapter-family 13、engine-id 2、unknown 39；pagination 为 shared-policy 15、unknown 39。visual-entry/upload 对关键词项多数为 unknown 或 not-applicable，不能把这类字段缺省误判成以图搜图缺陷。
-- design 6：visual-entry、popup、upload、method、result、pagination 等字段当前全部为 unknown；仍需逐站补齐入口、结果和分页证据。
-- 26 条正式目录记录带 `regionCandidate=true`：Bing 地区试验 16 条、Pinterest 地区试验 10 条。它们目前仍被 `engine-registry.js` 的正式目录映射标记为 `registryStatus=formal`、`executable=true`。这不自动证明它们不可用，但正式/试验/实测三种状态必须在管理器和统计口径中区分，不能把地区试验配置写成实测通过。
-- 按 `template/home` 的主机名进行初步归并：104 个 ID 对应 58 个不同 hostname；22 个 hostname 组包含多个 ID，其中 20 组跨 reverse/keyword/design 分类。主要是 Google Lens 同主机地区项、Bing reverse/keyword 地区项、Yandex 同地区双能力项、Pinterest 地区项，以及 3D溜溜/集简/搜狗/知末等同站多入口。hostname 归并不是最终 canonical site 去重，地区子域、路径和查询参数仍需核验。
-- 对已检查的显式 upload-rules、result-rules、visual-entry、provider-readiness 和 search-engine-capabilities 映射，未发现指向 104 正式目录之外的孤立 adapter ID。当前更明确的问题是：适配器多为 family 继承，keyword 39 项与 design 6 项的 result 分类仍为 unknown，不能据此宣称逐站适配完成。
-- 40 个 review-only 候选仍独立于 104 正式目录；不得把 26 条 regionCandidate、40 条 review-only candidate 和 104 条 formal registration 混为同一种状态。
+---
+## 2026-12-11｜Guard supplemental pin 根因与修复
 
-以上均为源码/矩阵静态审计，不是实站验收；所有 104 项仍保持 `liveVerified=false`，直到有真实浏览器和网站回执。
+- Run 716（`48705616408`）检查的是 PR HEAD `781ef0839cc0b6328aad40ff77bacf08d5a2fb42`。Step 5 的 Guard 自检仍失败；已从 `main_integration_guard.py` 自检契约定位到 supplemental `PINNED_FILES` 中 `tests/main-v4-gallery-14-action-joint.cjs` 仍锁定旧 Blob `4c5601b2...`，而 `AUTHORIZED` 的 after/test Blob 已更新为 `0da57afd...`，两者不一致会触发自检失败。
+- 已将 supplemental pin 同步为 `0da57afd2e54daa5a2f999f78eb022686cf1ba80`。Guard 新 Blob `7fe23d5cd9cadcc91907d1547c31985409a19278`，修复提交 `14a6ff9d3e854697d010275922df9eca4edab059`。
+- Run 716 绑定旧 HEAD，不能验证该修复。当前 PR #102 最新 HEAD 为 `14a6ff9d3e854697d010275922df9eca4edab059`；等待该 HEAD 的新 CI 回执。PR 仍 Open / Draft / TEST-ONLY，不合并、不发布。
 
+---
+## 2026-12-11｜PR #102 同步与最新回归待执行
 
-## 9. 2026-12-06｜001–003、005、011/012 当前源码只读复核
+- 生产/测试检查点：`bafdae4ce6690ab48da122358d5d9db7c845b575`；Guard 检查点：`e1e4db171440c04aeebb19287252d2ae0a1b973d`。PR #102 已先 fast-forward 到源码与报告提交链，仍 Open / Draft / TEST-ONLY / 未合并。
+- Run `48705045397`（Run 712）绑定的是较早提交 `3e2b842118f1684ddd93984800d0f43741196aa9`，不是包含最终手势测试 harness 修正的最新源码检查点。该旧 Run 的 Step 5 源码 pin 校验失败，工作日志下载返回 BlobNotFound；不得把它当作最新代码回归结论。其余 CJS 步骤仍在执行/等待，未形成完整结论。
+- 当前最终代码、测试与 Guard 已再次同步在隔离分支；下一次 PR 分支 fast-forward 将触发新 HEAD 的完整 CI。**最新 HEAD 回归待执行，不记 PASS。**
+- Windows Chrome 原生文件窗口、真实 Yandex KZ 上传接受、结果页和用户宿主验收仍 NOT_RUN；I01–I12、R2-15/R2-16、正式准入状态不变。
 
-**审计代码树快照：** PR #100 开发分支 HEAD 56cdd839a4f0ec4f5948940146188db039d870fe。本节只记录实际读取到的源码、测试和矩阵，不代表 Windows Chrome 或真实网站验收；本轮未修改业务运行时代码。
+---
+## 2026-12-11｜引擎图标交互统一与 Yandex.kz 原生文件选择器适配
 
-### 001–003｜学习台、录制器、标记器
+- **源码/测试检查点**：本批生产与回归代码提交 `ec695b594a05eb13d283bbdc4d48968a4583d892`；Guard 最终同步提交 `fc836abc0930b22f6542efec4a711866fd5ff631`。这是隔离整改分支检查点，待完整回归后再 fast-forward 到 PR #102；当前未合并、未发布、未打包。
+- **UI-02 引擎图标交互**：统一为左键单击筛选、左键双击打开、右键重新搜索、Ctrl+右键采集当前页、Shift+左键续采。Shift+右键不再触发采集；Shift+Ctrl 组合不执行插件动作；Shift+右击保留浏览器原生菜单，只有普通右击和 Ctrl+右击在引擎图标范围内阻止原生菜单。真实 handler、图标 tooltip、图库帮助文案及状态提示同步调整。
+- **HOST-R2-12 / Yandex KZ**：针对用户提供的 div.image-search.search3__camera、label[for="image-search"][data-testid="image-search.choose"] 与 input#image-search.image-search__picker 结构，补充相机 label 与唯一 file input 的关联读回，但 label 仅作为入口身份元数据，绝不作为自动化点击目标。人工点击 label 仍由浏览器打开 Windows 原生文件选择器；自动文件交接直接绑定唯一 input，不点击相机、不伪造网页内弹窗；缺少精确 input 时 fail-closed。文件 change 与 File 对象读回仍是交接证据；FILE_SET 只表示文件已设置，不代表网站已接受或搜索结果已完成。
+- **新增回归**：扩展 tests/main-v4-gallery-14-action-joint.cjs 覆盖单击/双击/右击/Ctrl+右击/Shift+左击/Shift+右击/组合修饰键/过期任务；扩展 tests/main-v4-yandex-entry-ambiguity-dom.py 覆盖用户给出的 KZ DOM、原生文件选择器、选图 change 读回、input#image-search 直接交接及无精确 input 时不点击相机的 fail-closed。测试已写入长期回归入口，**本轮 CI 尚未执行，当前证据为 SOURCE_UPDATED / TEST_ADDED，不记 PASS**。
+- **未关闭边界**：Windows Chrome 实际文件窗口、真实 Yandex KZ 网站上传接受、结果页出现及完整任务回执仍 NOT_RUN；I01–I12、R2-15/R2-16 与 PR 正式准入状态不因本次代码修改而改变。
 
-- 当前 resource/learner.html 的快捷导航仍指向五个内容锚点：#target、#pageChainList、#workflowJson、#webMarkerWorkbench、#scopedLearningStatus。页面主要分区标题仍是“1.目标网页、2.人工修正及只读采样、3.人工经验、4.内置逆向规则资料”等；这些锚点不是五个完整连续的产品阶段面板。
-- resource/learner.js 中另有八步网站行为链：搜索入口、弹窗/展开、提交搜索、搜索成功、结果采集、分页、来源图片/原图、错误恢复。八步行为链与产品要求的五阶段交付流程不是同一概念，不能用八步候选或五个快捷锚点宣称五阶段闭环已完成。
-- tests/main-v4-four-panel-product-dom.py 验证的是弹窗四个一级面板、学习台稳定标签打开、研究子视图延迟加载等交互；tests/main-v4-learner-navigation.cjs 验证嵌套 details 展开、隐藏区阻止跳转和人工标记锚点；这些测试不覆盖五阶段跨页面真实站点闭环。
-- tests/main-v4-learner-toolbar-dom.py 与 tests/main-v4-product-recording-pause-dom.py 验证关闭 Shadow DOM 工具栏、只读点选、录制暂停/继续/结束等离线交互，但运行时传输由 mock 替代，不等于原生扩展实机验收。
-- tests/main-v4-product-marker-integrity-dom.py 验证标记工作区与录制区分离、标记控件只保留一套；该测试通过仍不能证明人工修正、规则审核和正式执行器交接已在真实站点端到端闭环。
-- 本轮只读结论：现有四面板、录制器和标记器组件及离线测试均有实际实现；五阶段产品流程呈现和真实站点/Windows Chrome 交接证据仍未关闭，不重复开发已通过的离线组件。
+---
+## 2026-12-10｜R2-15 Pinterest Chromium 故障根因与修复待验证
 
-### 005｜图库空状态与筛选
+- Run `48526351889`（PR HEAD `0c24252ea965dfd79809e10c3ab3711f62ed665b`）历史回放 Job PASS；Step 24 失败，故 Step 28 TEST 构建 SKIPPED、Step 31 准入 FAIL。日志唯一定位到 `tests/ad-chromium-page-extraction.py:171`：in.pinterest.com Lens fixture 预期 3 条 Pin 卡，实际 0 条；诊断显示 5 个 Pin 链接、9 个选择器节点、6 张图，说明不是路由/选择器缺失。
+- 根因：Pinterest 卡片解析器用 `img.naturalWidth || img.width` 作为尺寸依据。真实 Chromium 扩展 CSS 将结果图片渲染尺寸压缩为 52×18；外部图片在离线测试被阻断时 `naturalWidth=0`，于是有效 Pin 因渲染尺寸误判为小装饰图而过滤。该判断依赖 CSS 后的布局尺寸，不是原图尺寸证据。
+- 修复提交 `fb703117cebb872ebf4ca6183c96b3d737d1c59d`：解析优先使用解码后的 naturalWidth/naturalHeight，其次使用 DOM width/height 属性，再退回布局尺寸；回归 fixture 显式把三张有效 Pin 图片 CSS 压到 52×18，同时保留 40×40 小图负例，验证结果不能因扩展样式被误滤。同步更新 Guard 的 background.js 和测试 Blob pins。
+- **状态：代码已提交，CI 尚未在该修复 HEAD 上执行/确认；R2-15 仍 OPEN。** 不将离线 Chromium fixture 结果预先记 PASS，不代表真实 Pinterest 网站或 Windows Chrome 宿主验收。
+- Run 485263 中网页提取/采集的其余自动化路径（Step 24 前已完成的原图选择器、原生上传、图库、提取业务测试）不得替代 Pinterest Lens 本项失败；本次只修复明确根因，不改低图过滤阈值、不放宽 Pin 来源校验。
 
-- gallery.html 中 #emptyState 节点带 HTML hidden 属性；gallery.js 通过 $("#emptyState").hidden = state.visible.length !== 0 控制显隐。
-- 当前实际加载的 gallery.css 仍含 .empty-state{display:grid}。本次逐一核对 gallery.html 引入的 gallery-refresh.css、gallery-viewer.css、gallery-fixes.css、gallery-sidebar-layout.css、gallery-keyword-second-search.css，未发现针对 #emptyState[hidden] 或通用 hidden 状态的覆盖修正。
-- tests/main-v4-product-hd-context-dom.py 当前覆盖卡片身份、任务 generation、高清筛选退出 selected view 等 5 组交互，但未断言 #emptyState 的 computed display；因此不能用该测试核销空状态 CSS 缺陷。
-- 本轮没有修改 CSS。此前独立 Chromium 记录的 hidden=true 仍计算为 grid 的复现问题保持 OPEN，集中整改时需补最小失败反例和实际 computed-style 回归。
+---
 
-### 011/012｜统一引擎目录与逐站能力
 
-- 当前 engine-registry.js 的目录契约仍为 104 formal + 40 pending review；源候选 50 条，其中 10 条 research-only，不进入正式或待审计候选。
-- engine-registry.js 将正式目录统一映射为 registryStatus=formal、executable=true；候选目录映射为 pending-review、executable=false、enabled=false。
-- engines.js 中有 26 条 regionCandidate=true 地区试验记录（现有台账分类为 Bing 16、Pinterest 10）；由于正式目录映射不区分该字段，这 26 条仍进入 formal/executable 统计。该状态不证明其真实站点不可用，但必须在管理器、适配映射和实测状态中明确区分地区试验与已验证正式能力。
-- docs/EF-G-104-engine-rule-matrix.csv 仍为 104 行，类别为 reverse 44、keyword 54、design 6；liveVerified=false 为 104/104。当前 104 项目录登记不等于 104 个网站已实测可用。
-- tests/104-engine-catalog-parity.cjs 校验 104 ID、分类数量、正式目录与矩阵一致性以及候选不计入正式可用数量；tests/104-engine-matrix-integrity.cjs 校验 104 行矩阵完整性，并只在 liveVerified=true 时要求相应能力字段不再是 unknown。当前 liveVerified 全 false，因此这些测试通过不构成实站能力验收。
-- 本轮只读结论：144 项目录结构数量与隔离规则有自动化覆盖；正式目录逐站能力、地区试验状态、keyword/design 结果适配缺口及实站可用性仍需继续审计，不能以数量对齐或矩阵完整代替逐站验收。
+## 2026-12-10｜R2-15 / R2-16 专项补强
 
-### 本节读取到的精确源码/测试 Blob
+- **R2-16 网页提取**：Run `48524023803` 的 `tests/page-image-extraction.cjs` 13 项故障注入随 CJS 全量回归通过；Step 24 Native Chromium 实际标签页提取、storage 写入/读回、8 阶段诊断和图库标签页身份核对 PASS。已证明自动化代码路径，不代表 Windows 用户宿主或真实站点验收；R2-16 保持 HOST OPEN。
+- **R2-15 Pinterest 结果归档**：当前专用 parser 识别 Pin 卡片并写入 `engineId/sourceEngine/sourcePage`，但此前没有覆盖六地区 Lens 结果卡片与关键词结果卡片的原生 Chromium 解析回归。新增离线真实 Chromium 测试，覆盖 in/www/uk/de/fr/jp 六地区、Pin 来源身份、原图候选、无效/小图过滤及首页推荐图禁止误采；另覆盖 Pinterest 关键词 `search/pins` 路由。Run 749（主 Job `149832675268`）Step 24 `tests/ad-chromium-page-extraction.py` 已实际执行并 PASS：in/www/uk/de/fr/jp 六地区 Lens 均保留有效 Pin 卡片及 engine/source provenance；Pinterest `search/pins` 关键词结果归属关键词引擎；首页推荐图不混入 Lens 结果；同一 Step 的原生 Chromium 提取事务写入/读回及精确图库 tab 身份也 PASS。以上仅为本地 fixture/离线 Chromium 自动化，不是 Pinterest 真实站点、Windows 原生文件窗口或用户宿主验收；R2-15 仍 OPEN。
+- **Run 485240**：CJS 374/374、0 失败、0 缺失；Step 5–30 全部 PASS，历史回放 Job PASS，TEST-ONLY 构建 201 文件、SHA-256 `cbceb34838afbdae05ecb2a5f2915a8a745e569aad2e97467913a355fd724497`。Step 31 仍因 I01–I12 全部 STATUS_NOT_PASS 而 FAIL；构建标记 host_acceptance NOT_RUN、independent_review NOT_RUN、license_review BLOCKED for public distribution。不得把 CI PASS 或 TEST ZIP 作为正式准入/交付。
+- **当前源审查覆盖**：128 条 source_comparisons，117 matched / 11 unmatched；REVIEWED_CURRENT 102、STALE 15、NEEDS_REVIEW 1,206，remaining_source_review 1,221。I01–I12 仍 7 PARTIAL / 5 OPEN；R2-15 待新测试 CI，R2-16 自动化代码验证 PASS、真实宿主 OPEN。
 
-- resource/learner.html：6d557158b105822e9ffb6ef9ca6e3f3aca503201；resource/learner.js：1a4304a8e90cf7073de449a9ba9b5743dd97764d；resource/scoped-learning.js：1dcfa00fa611ff62961a039a26529331216cbe02。
-- gallery.html：35251edaac31f448b8e64e92bff69646f34ca8e9；gallery.css：2209ebc47d13707142dc6711de901517bd6563e1；gallery.js：3041f20aa7ee09b0f54ade06111d6ebc63018fbf。
-- engine-registry.js：7edb282174a26b806fc050aede00932e0be9856c；engines.js：56240d9f67c95fb7489d97397e20e543454e4e45；docs/EF-G-104-engine-rule-matrix.csv：a54de030de1b2d7121ff586fc10c134af0c05ec4。
-- tests/main-v4-four-panel-product-dom.py：f6c59ec292e3262fa575201cb9fc456e836dfed9；tests/main-v4-learner-navigation.cjs：c460aed0d03621398e92a1f12a9bc3cba43c92dc；tests/main-v4-learner-toolbar-dom.py：b451228eee942367cea95e05ad00c02911525457；tests/main-v4-product-marker-integrity-dom.py：fc0b6e4083323a3b5144f17966cabda5a6ce5d76；tests/main-v4-product-hd-context-dom.py：b894d50cbe6574b7f2ed69a1af1c3befc5799022。
+---
 
 
-## 10. 2026-12-06｜012 统一引擎管理器的地区试验状态显示缺口
+## 2026-12-10｜Run 485225 回执与 Gate 文本修正
 
-- options.html 与 group-management.html 的说明均将目录概括为 104 正式 + 40 待核验，候选不自动启用、不进入正式执行器；这对 40 条 pending-review 候选的隔离规则有明确说明。
-- 但 options.js 的 builtinManageRows() 仅以 registryStatus === "pending-review" 区分候选；正式筛选条件是未删除且非 pending。regionCandidate=true 不参与状态筛选。
-- options.js 的 renderBuiltinManager() 状态标签仅区分“已删除 / 待核验 / 已隐藏 / 正式”，没有 regionCandidate 分支。因此 26 条仍属于 formal 的地区试验记录会显示“正式”状态，虽然部分名称自身带有“试验”字样，造成状态口径不一致。
-- engine-registry.js 当前把所有 formalCatalog 记录统一映射为 registryStatus=formal、executable=true；该行为本身不证明这些地区入口无效，但不能把地区试验标记、正式目录登记和真实网站验证混为一类。
-- tests/main-v4-group-registry-product-dom.py 验证 144 个唯一 ID、104 formal / 40 pending-review、40 候选不可执行及分组/备份行为；没有断言 26 条 regionCandidate 的状态标签、筛选归类或 liveVerified 语义，因此现有 144 项 DOM 通过不能发现上述 UI 状态歧义。
-- 整改方向（待集中整改启动后实施）：保留 104/40 目录边界和既有执行权限，不凭 regionCandidate 自动禁用；在管理器中显式区分“正式目录 / 地区试验 / 待核验候选 / 实测状态”，并补齐 26 条地区记录的筛选、标签和状态回归。
-- 精确 Blob：options.html 48ddd6f9c78bad0debeccdbfc369bdc87ae6bf76；options.js 65b9524499019c172e57e2f0bed008d689adffa9；group-management.html 09b7b4e61a622c8d5c3a3503e8403111e18bf77d；tests/main-v4-group-registry-product-dom.py e62c8be3acd98f78f779109975e055c93a7f2a7c。
-- 本项为源码只读审计结论；本轮没有修改运行时代码，也没有将 26 条地区试验记录擅自改成 disabled 或 pending-review。
+- Run `48522581282` 的历史回放 Job SUCCESS；Step 5–10 已执行，Step 5 源码/历史 pin PASS，Step 10 CJS 执行结果 374 项中 373 PASS、1 FAIL；失败仅为 `tests/main-v4-runtime-cleanup-boundary.cjs` 检测 Gate 描述文本仍引用已退役的旧上传脚本路径。该路径不是运行依赖，而是本轮审查文字误带入；已从 Gate 说明中移除，并同步更新 Guard pin。Step 12–27 已执行项 PASS，Step 28 TEST 构建因 Step 11 门禁失败 SKIPPED，Step 31 准入 FAIL。不可把该轮称为完整回归通过。
+- Run 485225 source overlay：`source_comparisons=128`、`matched=117`、`unmatched=11`；`REVIEWED_CURRENT=102`、`STALE=15`、`NEEDS_REVIEW=1,206`，`remaining_source_review=1,221`。53 对历史共享模块比较与 1 对 MIME 修复差分已在 source review 维度计入；原始 pending queue 不删除、不改写。
 
+---
 
-## 11. 2026-12-06｜004/006/007/009/010 真实网站验收准备复核
 
-### 104 项站点验收矩阵的真实状态
+## 2026-12-10｜MIME 修复自身差分补记
+
+- 53 对历史共享模块比较（manifest 16、gallery 25、gallery-quality 12）之外，另将本批 MIME 修复前 gallery.js Blob `fdfcded5964345861ce1e0016b94db5e78034efa` → 修复后 Blob `f15f3a3b7900358bf1a3bd0c1dcb329aac16446d` 单独加入 I03 source_comparisons。该新增记录绑定父 Commit `c7d1b77a778a87c16513ca2521cfd17309ae0ed6` 和当前依赖 Blob；不与 53 条历史差异混计。
+- Run 485214 的 CJS 374/374、失败 0、缺失 0；Step 5 失败为 m148 测试文件被另一个授权项引用，交叉 test_blob pin 未同步。该依赖 pin 已在 c7d1b77a 中统一修正，后续 CI 待验证；Run 485214 的 TEST 构建因 Step 5 失败而 SKIPPED，Step 31 仍未准入。
 
-- docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv 共 104 条正式引擎记录：47 条只读公开入口探测为 ENTRY_REACHABLE / HTTP 200，57 条为 NOT_PROBED。
-- 104 条记录的 Windows Chrome 上传、上传控件触发、服务器接收、结果路由、结果解析、分页、原图、图库归属、重复上传、重复卡片、失败反例和恢复字段全部为 NOT_RUN；104 条 hostAcceptance 全部 OPEN。
-- 因此 47 个 HTTP 200 只证明公开入口可达，不证明上传、提交、结果采集、原图获取、分页、图库归属或恢复成功。不能将 47/104 写成 47 个已适配站点。
-- tests/m148d-104-engine-stage-matrix.cjs 对上述边界设有断言：所有 104 条 host gate 必须保持 OPEN，Windows Chrome 上传及后续站点阶段不得从 GET 探测提升为通过。
+---
 
-### Yandex TR / KZ
+## 2026-12-10｜MIME 字节签名修复与 53 对共享模块源审查
 
-- Yandex TR 的公开入口可达，但实际 Windows Chrome 上传、服务器接收、结果路由、结果解析、分页、原图、图库归属及恢复仍为 NOT_RUN。
-- docs/YANDEX-TR-WINDOWS-CHROME-REPLAY.md 是待执行实机单，不是已完成回执。执行前必须恢复原始 418,330-byte 输入图、97 张历史结果图、97 个真实稳定 cardKey 和恰好 97 行 cardKey/imageFile 清单；缺少任何一项均为 BLOCKED，不允许用重新搜索结果补位。
-- 实机目标固定 yandex-tr / yandex.com.tr；文件控件需核验 input.CbirCore-FileInput[type=file]；最多一个初始 handoff 加一次受控恢复；最终结果路由必须由运行时识别器确认；taskId 必须等于 galleryTaskId；还需核对零重复上传、97 个 cardKey 和原图 SHA-256。
-- tests/m148-yandex-tr-recovery-gallery-contract.cjs 的 25 PASS 验证的是受控重试、晚到结果保留、task/tab/engine/document 绑定和图库归属契约；tests/yandex-tr-97case-replay-validator.py 的 15 PASS 使用合成 97 张 fixture。它们都不等于原始 97 张历史素材回放或 Windows Chrome 实机验收。
-- Yandex KZ 当前同样没有 Windows Chrome 上传及结果回执；不得以 TR 的共享 parser/selector 或入口 HTTP 200 代替 KZ 的独立验收。
+- **源码检查点**：PR #102 HEAD `c7d1b77a778a87c16513ca2521cfd17309ae0ed6`；MIME 修复在 `gallery.js` / `gallery-pixels-v3.js`，独立反例 `tests/main-v4-original-mime-signature.cjs`；原有生产函数测试 `tests/m148-photo-evidence-sync.cjs` 同步增加 PNG bytes + image/jpeg 拒绝断言。Run 485201 的 CJS 首轮失败为测试夹具未提供新 rasterMime API；更新夹具后 Run 485214 Step 10/11 均 PASS。Run 485214 Step 5 因 gallery-hd-background.js 对 m148 测试 Blob 的交叉 pin 未同步而失败；已在检查点提交 c7d1b77a 修正依赖 pin，需由后续 CI 确认。
+- **MIME 缺陷状态**：生产函数现在先执行 rasterSize/尺寸边界，再用 rasterMime 对照 Content-Type；image/tif 规范化为 image/tiff；未知签名、签名/MIME 错配拒绝写入证据。独立签名测试覆盖 8 类格式及未知/截断；m148 生产函数回归包含 PNG/image/jpeg 故障注入。源码已提交，行为状态待最新 HEAD 完整 CI 复核。
+- **53 对源比较闭合**：本次对照 16 manifest.json、25 gallery.js、12 gallery-quality.js；6 条旧记录重锚定，47 条新记录加入现有 Gate，合计 53 条，reviewed_commit=`c7d1b77a778a87c16513ca2521cfd17309ae0ed6`，依赖均绑定当前精确 Blob。仅标 SOURCE_DIFF_SELF_REVIEW；不把源级映射推断为行为或宿主 PASS。manifest 权限迁移已对照当前 runtime；znzmo 裸域名及 yandex.ge 的真实重定向仍需宿主证据。gallery 的 emoji 装饰图筛选与低分辨率阈值差异仍待真实图库样本验证。
+- **状态边界**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 真实宿主验收 OPEN。27 项 RAW replay、历史 refs 和旧 Blob 不改写、不删除；不合并、不发布、不交付 TEST ZIP。
+- **Skill 预检**：Software Development Audit Skill V1.11.8，main commit `7478b9d5168bf2984159e436d1831489ccc040ed`。START 已检查 ANTI-START-18/20/21/22/23/24/25；ANTI-START-24 已评估，当前无满足语义核销、依赖闭合、恢复验证及授权条件的安全删除对象，因此不删除历史 refs/Blob。FAILURE 复核按 Step 定位并区分测试夹具缺失 rasterMime 与 Guard 交叉 test_blob pin 不一致；不引用未定义的 ANTI-FAIL 编号。NEW_ANTI_PATTERN=NONE。
+
+---
 
-### Google Lens / Bing / Pinterest 与结果分页
+## 2026-12-10｜Run 485156 完整回执与下一批缺陷定位
+
+- Run 48515632232：历史回放 Job SUCCESS；主 Job Step 5 exact source/pin、Step 6 source anchor、Step 11 CJS admission evidence PASS。CJS 373/373，failed=0、missing_test=0；retained_pass 160、recovered_same_test 2、changed_test_pass 65、new_test_pass 146。Python DOM 20/20；native history/transaction 22/22。
+- 真实 Chromium 上传字节身份测试 5/5 PASS：input 事件后同元数据异字节替换拒绝且不发 change；change 事件后替换在最终复核时拒绝；原文件与同字节重包装通过；20 MiB 同字节重包装 265.3 ms。Step 15–30 已执行项 PASS，含 TEST-only 精确构建、下载/事务验证与截图身份核验。内部 TEST ZIP 未发布；真实 provider/Windows host acceptance 仍 NOT_RUN。
+- Run 485156 source overlay：REVIEWED_CURRENT=53、STALE=16、NEEDS_REVIEW=1,253；recorded_pairs=80、matched_pairs=67、unmatched_pairs=13；remaining_source_review=1,269，raw queue=1,322。25 对 upload-runtime/upload-confirmation/visual-entry 历史 Blob 已入账；29 条依赖重锚定中 20 条进入当前，stale/unmatched 保留，不强行核销。
+- **GALLERY-QUALITY-MIME-MISMATCH**：对当前 measureOriginalImage 做确定性函数级故障注入，PNG 字节配 image/jpeg Content-Type 会被接受并以 image/jpeg 写入证据。旧 sniffRasterFormat 按字节签名记录格式；当前 rasterSize 只回传尺寸，未将签名格式与响应 MIME 比对。此项尚未修复，下一批先补回归并 fail-closed。
+- 下一批共享模块源审查已定位 manifest.json（16 对）、gallery.js（25 对）、gallery-quality.js（12 对）；gallery 的旧函数迁移已逐项映射，但 isSearchDecoration→isResultDecoration 的 emoji/logo/低分辨率候选筛选语义仍需真实图库样本验证。以上 53 对尚未写入 source_comparisons，不计入已核销数量。
+- Step 31 正式准入仍 BLOCKED：I01–I12 均非 STATUS_PASS；台账维持 7 PARTIAL / 5 OPEN / 0 PASS。R2-15/R2-16 真实宿主验收仍 OPEN。27 项 RAW replay、历史 refs 与旧 Blob 不改写、不删除；PR 不合并、不发布、不交付 TEST ZIP。
+
+## 2026-12-10｜Run 485134 根因核销、历史上传对照入账与测试身份修复
+
+- **Run 48513486535**：历史回放 Job SUCCESS；主 Job Step 5/6/11/31 FAIL。Step 5 的真实日志为 guard AUTHORIZED/PINNED_FILES 对 runtime、测试及 workflow 的旧 Blob 未同步；Step 6 为 12 条 source_comparisons 已指向新 runtime Blob，但 reviewed_commit 仍为 b032a8d，导致该 commit tree 无法解析新依赖；Step 11 的 CJS 执行汇总为 failed=0、missing_test=0，但 tests/main-v4-visual-upload-recovery.cjs 被历史 27 项 current_tests 绑定到旧 Blob 361223，改写测试文件导致 current test blob drift。因此恢复该历史测试文件原 Blob，不改写历史证据；新回归拆到独立测试文件。
+- **上传字节身份修复的独立证据**：Step 14 真实 Chromium 生产代码测试 5/5 PASS：正常交接、input 事件同元数据异字节替换拒绝、change 事件同元数据异字节替换拒绝、同字节新 File 包装允许、20 MiB 同字节包装允许。20 MiB 场景实测 231.2 ms；input 替换在 change 事件前拒绝，change 替换在最终复核时拒绝，均未重放上传。Step 15–27 已执行项 PASS；Step 28 TEST 包构建因前置门禁失败而 SKIPPED；Step 29 截图身份核验 PASS。Step 31 正式准入仍 BLOCKED，12 组均非 STATUS_PASS。
+- **门禁根因修正**：12 条引用 upload-runtime 的比较记录将 reviewed_commit 更新为包含新 runtime Blob 的 61f2556e；更新 runtime、workflow、CJS/Chromium 测试的 AUTHORIZED/PINNED_FILES；将原 main-v4-visual-upload-recovery.cjs 恢复到历史 Blob 361223，新增 main-v4-upload-file-identity.cjs 承载四个源码级字节身份回归，避免改写历史 27 项 current_tests 的 test Blob 身份。gate pin 与 gate JSON 同一原子提交。
+- **25 对历史上传模块源语义映射**：9 对 upload-runtime、8 对 upload-confirmation、8 对 visual-entry 的 legacy Blob 与当前目标 Blob 已逐个校验 SHA 并写入 source_comparisons；当前总数 80 条。旧 runtime 的临时 pending/result baseline 存储由 background 任务与 UploadResultSession 承担，但不宣称旧 chrome.storage 临时键兼容；该差异仍属行为层待验证。所有 25 条均标记 SOURCE_DIFF_SELF_REVIEW / behavior_acceptance=NOT_INFERRED / host_acceptance=NOT_RUN。12 条依赖锚点与 25 条新记录的 reviewed_commit 均指向已含对应源 Blob 的 61f2556e。
+- **下一轮门禁验证**：需确认 Step 5 guard 自检、Step 6 source anchor、Step 11 历史测试 Blob 身份全部通过，并重新读取 overlay 计数；不得预先宣称 80 条比较全部 current 或历史队列已清零。
+- **正式边界**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 真实宿主验收仍 OPEN。27 项原始 RAW replay、历史 refs 与旧 Blob 不改写、不删除；不合并、不发布、不交付内部 TEST ZIP。
 
-- M148D 矩阵中 Google Lens 8 条、Bing Visual 9 条、Pinterest Lens 6 条均只有公开入口探测；其上传和后续站点阶段仍 NOT_RUN。
-- tests/104-engine-runtime-coverage.cjs 明确声明 scope 是静态运行时接线审计，不进行供应商页面导航、上传、提交、结果采集或 Windows 宿主验收。
-- 当前静态审计仍显示：24 个关键词引擎只有 generic result fallback；88 个引擎的分页行为未声明站点规则；12 条已有 continuation 声明但缺少站点来源 URL；100 条缺少站点级分页来源；仅 4 条 continuation 有来源 URL。共享 parser 或 legacy guard 不等于站点分页能力已验证。
-- M152 旧报告列出的 24 个 generic keyword fallback、12 个缺少来源的分页声明及 88 个未声明分页行为，作为当前静态审计缺口继续参考；其中 PR #48 / 旧基线信息只作历史记录，不作为当前 HEAD 或当前 PR 状态。
+## 2026-12-10｜Run 485124 回执、上传字节身份修复与真实 Chromium 注入
 
-### 本轮结论与下一步
+- **CI 回执**：Run 48512449536 在父 HEAD `b032a8d253aaa4694457cfb43abb6064ff53325a` 完成。Step 5–29 全部 SUCCESS（源码 pin、历史引用枚举、CJS differential/zero missing、Python DOM、Yandex TR 合成回执、八阶段 Chromium、四面板、图库身份、网页提取、书签/历史/下载、精确 checkout TEST 构建及七界面截图身份）；历史回放 Job SUCCESS。Step 30 正式准入仍 FAIL，I01–I12 未达 STATUS_PASS。该轮完整 artifact 的 source overlay 细项尚未重新读取，不沿用旧计数冒充新结果。
+- **上传字节身份修复**：当前 upload-runtime 曾只比较文件名/size/MIME，确定性反例证明同步 input 事件替换成同元数据不同字节文件仍会返回成功。现将 apply 改为异步字节逐项比较（相同 File 对象走不可变对象快速路径；不同对象比较 arrayBuffer 内容并缓存原始字节），在 input 与 change 事件后各复核一次；任何身份不一致 fail-closed，不重放 HANDOFF_ATTEMPTED。5 个调用点均 await apply。新 Blob `7aa883f378159d6f2b9e8f7f86157abe07809891`。
+- **测试补强**：CJS 增加 input 事件替换、change 事件替换、同字节重新包装三类回归；新增真实 Chromium 脚本，以生产 upload-runtime/upload-confirmation 执行上述五种场景，并对 20 MiB 同字节重新包装测量耗时（15 秒上限）。新测试与代码尚待本次提交后的 CI 实际回执，不能提前宣称通过。
+- **依赖快照**：本次 runtime Blob 更新使 12 条既有 source_comparisons 的 upload-runtime 依赖快照同步重锚定；gate JSON 与 guard pin 同一原子提交。其余 29 条目标/依赖闭合记录仍保持 SOURCE_DIFF_SELF_REVIEW / NOT_INFERRED / NOT_RUN。
+- **历史上传模块语义审查**：25 对 pending path/blob（runtime 9、confirmation 8、visual-entry 8）旧 Blob 与当前目标 Blob 均逐项通过 Git blob SHA 校验。runtime 的 Pinterest helper 已迁入 visual-entry；旧短版 runtime 的临时 pending/result baseline 存储由 background 任务及 UploadResultSession 承担，仍需专项验证该旧临时事务迁移，不声称持久化键兼容。confirmation 现行补齐 noHandoffEvidence/preHandoffRetry/runPreHandoffRetry；visual-entry 集中安全输入/拖拽及 Pinterest/KZ/3D66 入口。25 条 gate 语义记录待本次字节身份修复 CI 通过后再原子写入，不提前升级。
+- **正式边界**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 真实宿主验收仍 OPEN。27 项原始历史回放、历史 refs 与旧 Blob 不改写、不删除；不合并、不发布、不交付内部 TEST ZIP。
 
-- 004/006/007/009/010 的源码与验收准备已完成只读核对；当前缺口主要是逐站 Windows Chrome、真实网站上传/提交/结果、分页、原图、图库归属和恢复回执，而不是缺少一份通用 CI 测试。
-- 下一步按站点矩阵逐项准备实机证据；原始素材缺失、浏览器权限/环境不可用或需要用户现场操作的条目明确 BLOCKED/NOT_RUN，其他可审计事项继续推进。不得用合成 fixture、GET 200、共享 parser 或入口数量核销实站门禁。
+## 2026-12-10｜Run 485097 后依赖重锚定与上传完整性反例
 
-### 本节精确证据 Blob
+- **源码身份与CI**：本次基于 PR #102 当前 Draft HEAD `c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c`；最近完整 CI 为 Run 48509735598。Step 5–29 PASS；CJS 372/372、Python DOM 20/20、原生历史事务 22/22；历史回放 Job SUCCESS；Step 30 正式准入仍 FAIL。I01–I12 不改状态。
+- **依赖快照重锚定**：对 gate 中 29 条既有 source_comparisons 完成逐项目标 Blob 与依赖 Blob 核对并刷新依赖快照：I06 26 条、I05 recovery-guard 1 条、I03 当前 selected-image-preparer target 2 条。legacy Blob、target Blob、decision、basis 均保留；selected-image-preparer 的两个旧 target（`5279f798...`）继续保留 stale，不借新证据覆盖旧目标。所有记录仍为 SOURCE_DIFF_SELF_REVIEW / behavior_acceptance=NOT_INFERRED / host_acceptance=NOT_RUN；这不是功能准入或 PASS。
+- **新增上传完整性反例（源码级）**：从当前 `adapters/upload-runtime.js` 原样隔离 `apply` 函数执行确定性故障注入：页面在同步 `input` 事件中将文件替换为同名、同 size、同 MIME、不同字节内容的 File。当前函数仍返回 true，阶段到达 INPUT_READY / HANDOFF_ATTEMPTED；期望字节 `AAAA`，实际 input 字节 `BBBB`，元数据检查通过但对象/内容不同。说明当前 sameFile 元数据比较不能证明交接文件内容身份。**尚未修复，也未完成真实 Chromium/真实站点验证**；下一批应增加真实浏览器故障注入、内容指纹校验及大文件性能回归，再决定修复实现。
+- **历史与准入边界**：27 项原始 RAW replay、历史 refs、旧 Blob 均未改写或删除；25 项待补历史上传模块语义闭合仍未标记完成。R2-15/R2-16 真实宿主验收保持 OPEN；不合并、不发布、不交付内部 TEST ZIP。
+
+## 2026-12-10｜Run 48507965284 完整 CI 回执与上传/结果依赖审查
 
-- docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv：f30d98660efc4d86e4800c4c1ca3c79caac22cf1。
-- docs/YANDEX-TR-WINDOWS-CHROME-REPLAY.md：f89b9c27d6ead21e55d34036f08bae2d332bea84。
-- docs/M152-104-ENGINE-RESULT-PAGINATION-GAPS.md：07f3788ebc81367786c3b5fdef244b27349d5e88。
-- tests/m148d-104-engine-stage-matrix.cjs：3e317f931b3e10e85590f3f92fee30d7492c5b28。
-- tests/m148-yandex-tr-recovery-gallery-contract.cjs：d613ba314f9be46289649583f546e72af4bb636c。
-- tests/yandex-tr-97case-replay-validator.py：40a6ea2001ebc2c1c43eeac2c3d3779d94a8db54。
-- tests/104-engine-runtime-coverage.cjs：4d285affaef32de8ae6092827a118e0da74d57ba。
+- **PR/源码身份**：PR #102 仍 Draft / OPEN / 未合并；分支 `fix/v4-host-feedback-20261207`，本次 CI 测试的 PR HEAD `9766987dd9c52b91479e1901ee8d1d13f9277e5c`，实际 merge checkout `64c19ee126e6f86484d6c0887d464d63aa760b11`。
+- **源码门禁**：Step 5 精确源码及历史归档 pin PASS；分支/历史引用审计与 full-tip source evidence 保留 PASS。
+- **完整回归**：CJS 372/372、失败 0、缺失 0；new_failure_same_test=0、prior_failure_still_open=0、changed_test_failure=0、new_test_failure=0、missing_test=0。Python DOM 20/20；Yandex TR 合成回执验证 PASS；Step 15–29 的学习/正式执行 Chromium、四面板流程、录制图库身份、离线 popup/worker/gallery、网页提取事务、书签/历史持久化、历史事务、下载验证、精确 checkout TEST 构建及七界面截图身份检查均 PASS。Step 30 正式功能准入 FAIL，原因仍为 I01–I12 未达 STATUS_PASS。
+- **历史原始回放**：27 项仍为 RAW_PASS=1、RAW_NONZERO=26；本轮只重新执行原始回放并保存新日志，没有改写任何原始结果、历史 refs 或旧 Blob。
+- **源码比较 overlay（本次 CI 的依赖重锚定前快照）**：source_comparisons=55，matched=42、unmatched=13；REVIEWED_CURRENT=8、STALE=36、NEEDS_REVIEW=1,278，remaining_source_review=1,314；pending_path_queue=1,322。队列不删减。
+- **共享模块归并**：当前队列中 background.js 32 对、上传适配器合计 23 对、manifest.json 16 对、gallery.js 25 对、gallery-quality.js 12 对、visual-entry.js 8 对、engines.js 7 对、search-result-readiness.js 4 对、provider-readiness.js 3 对、read-recovery.js 2 对、result adapters 2 对。按调用链合并审查，不拆成单文件零散验收。
+- **依赖闭合审查发现**：现有 29 条比较记录需要重锚定：I06 的 provider-readiness、result-confirmation、keyword-result-route-guard、search-result-readiness、upload-result-session、upload-rules、result-rules 共 26 条；I05 recovery-guard 1 条；I03 当前 target 的 selected-image-preparer 2 条。原 legacy/target 身份保持不变；旧 selected-image-preparer target 仍保留为 stale，不将已被后续修复替代的证据强行刷新。当前目标及依赖 Blob 已对照 PR HEAD 与本次 CI merge checkout 核实，但尚未写入 gate JSON，因此仍按原 overlay 计数，不提前升级。
+- **调用链复核**：上传入口由 upload-rules → visual-entry / upload-runtime，background 保持任务、入口 host、locked entry 与文件交接约束；engines.js 当前增加 revision/upgradeExpected 的学习规则身份围栏，visual-entry 对不安全 input fail-closed。结果路由由 result-rules → search-result-readiness → upload-result-session → result-confirmation；恢复链由 read-recovery 与 background 的 bindSearchPage 精确 documentId 绑定、二次读取及 publish fence 共同约束。源码和离线回归证据不代表真实站点或 Windows 宿主验收。
+- **正式状态与交付边界**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；R2-15/R2-16 真实宿主验收保持 OPEN。CI 内部 TEST-only 构建仅用于精确 merge checkout 构建身份验证，未向用户交付；PR 不合并、不发布、不清理历史 refs。
+- **基线同步提示**：本文件为本轮最新动态报告；CURRENT-BASELINE 尚停留在 Run 485052 快照，后续与 gate JSON / pin 一并同步，不把旧基线误当作 Run 485079 的结果。
 
+## 2026-12-10｜共享核心源审查首轮正式回执（Run 48501097884）
 
-## 12. 2026-12-06｜008 图片准备与图库交接只读复核
+- **CI 正式结果**：历史回放 Job SUCCESS；Step 5–29 PASS；CJS 372/372、零失败/零缺失；Yandex TR 15/15；Python DOM 20/20；Step 30 正式功能准入 FAIL。失败不属于 CJS 回归失败，I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS。
+- **source_review_summary**：REVIEWED_CURRENT=7、STALE=30、NEEDS_REVIEW=1,281，剩余 1,311；source_comparisons=48、matched=37、unmatched=11。background.js / gallery.js / gallery-quality.js 首轮三条源比较已由 overlay 确认；仅 SOURCE_DIFF_SELF_REVIEW / REVIEWED_CURRENT，behavior_acceptance=NOT_INFERRED、host_acceptance=NOT_RUN。
+- **历史回放**：27 项原始记录 RAW_PASS=1、RAW_NONZERO=26，未改写。历史回放工件 ID 16380812721，ZIP SHA-256 86a1bda4bbefe15f305093339fe780d7f6f638118c03534f7e251fa5871209ab；report.json SHA-256 22f5499a20b3411b158f5f65b39d0161ab936a7ea55055da03c97c74266b6dfa。
+- **源码/主证据工件**：源码证据工件 ID 16379583426，ZIP SHA-256 a642b43c31254eb1d627666b2ad7338bbc71f6e5ee4e584fc558210489699c9f；主证据工件 ID 16380363411，ZIP SHA-256 be54b84857cd2096d7706aa6d580aad44b2bd79a78b7aa08b4e0a46ce9aaa64c。Run 485010 的 TEST zip 为修复前产物，8,943,388 bytes，SHA-256 7172762b2e3ccaa22b6f2d2d99c17c98a9c6d4db1e0b65a3bcd3d9f1a0cbd8c1；不得作为 BUG-004 修复包交付。
+- **下一轮共享依赖批次**：已追加 background.js 旧 Blob 067342bb、gallery.js 旧 Blob 9d31400a、gallery-quality.js 旧 Blob 05fa44c 三条比较，合计 source_comparisons=51；全部锚定代码提交 011a43583c61760e351726b0088294d56d006046，等待下一轮 overlay，不提前计入 7 条正式回执。原始 1,318 path/blob pairs 保持完整。
+- **优先队列**：background.js 32 对、gallery.js 25 对、gallery-quality.js 12 对；继续按共享依赖、调用链、身份和事务边界归并，不按历史分支拆成重复开发任务。
 
-### 图片准备器当前实现
+## 2026-12-10｜BUG-004 原图字节核验格式兼容退化（I03）
 
-- selected-image-preparer.js 先核验响应 MIME 与文件头魔数，支持 PNG/JPEG/WebP/GIF/BMP/AVIF；远程图片读取要求用户已授权来源站点权限。
-- 文件大小门槛：5 MiB 以内允许 inline 原字节路径；远程源文件最大 40 MiB；实际解码像素上限 70,000,000；上传副本最长边限制 2048。超过 inline 阈值时可生成 JPEG 上传副本，同时保留 sourceWidth/sourceHeight、uploadWidth/uploadHeight、sourceBytes/uploadBytes 等原图与上传副本证据。
-- 图片尺寸不能只信文件头：代码还要求浏览器 createImageBitmap 返回有效宽高；缺少解码器、解码失败、尺寸异常或超过像素上限均 fail closed，不伪造尺寸。原图与上传副本分开记录，不将上传压缩副本冒充原图下载来源。
+- **缺陷证据**：历史 gallery-quality.js Blob 05fa44c 与 gallery.js Blob 9d31400 在三个历史提交中共存。旧 readOriginalImageBytes/sniffRasterFormat 可识别 BMP/AVIF；迁移后的 measureOriginalImage MIME 白名单仍接受这些类型，但当时 JingSouPixelsV3.rasterSize 仅解析 PNG/GIF/WebP/JPEG，导致 BMP/AVIF 在 createImageBitmap 前抛出 UNSUPPORTED_OR_OVERSIZE_RASTER。
+- **复现**：对旧 reader 与当前 measureOriginalImage 注入相同 BMP/AVIF 字节头、fetch 和解码夹具；旧 reader 返回尺寸，修复前当前 reader 在 rasterSize 阶段拒绝。该问题不是推测性 UI 问题，而是确定的格式解析路径缺口。
+- **修复候选**：代码提交 011a43583c61760e351726b0088294d56d006046 已增加 BMP DIB、AVIF/AVIS primary item 的 ipma→ispe、classic TIFF IFD 解析；BMP/AVIF/TIFF 仍受字节上限、尺寸限制及浏览器解码尺寸一致性约束；截断、损坏、超限、无主图关联和 BigTIFF fail-closed。
+- **本地验证**：v3-alpha7-9 60/60；main-v4-legacy-91379777 原图字节核验 17/17；16/16 个相关 CJS 测试文件通过。Run 485052 已包含该修复：完整 CJS differential regression、原始 17 项 Python DOM、历史回放 Job 及 Step 5–9 均通过；BUG-004 的 CI 回归门禁已通过，真实图片站点/宿主验收仍 NOT_RUN。
+- **状态**：FIXED_IN_SOURCE_CI_PASS_HOST_NOT_RUN；I03 仍 PARTIAL。未执行真实 Windows、真实图片站点或真实宿主验收，不将 CI 夹具结果提升为 HOST PASS。
 
-### 已有自动化证据边界
 
-- tests/main-v4-selected-image-preparer-dimensions.cjs 有 8 项回归：小图保留原尺寸、大图上传副本缩放、远程预览、JPEG 尺寸、解码像素上限、缺少 decoder 拒绝、损坏 payload 拒绝、诊断字段 allowlist 保留尺寸证据。
-- tests/ad-image-input-gallery-sync.cjs 检查 MIME 归一化、统一图片准备入口、输入 revision 防旧文件覆盖、图库引用写入回读、所选重搜和批次启动故障注入。
-- tests/main-v4-input-batch-joint.cjs 检查关键词批次持久化回读、图像输入状态、旧响应/旧文件读取隔离和批量任务身份。
-- tests/ad-chromium-original-search.py 使用实际 Chromium 扩展加载、真实本地文件选择、实际 runtime message、真实标签创建和扩展存储/图库回读；覆盖两张不同图片的多文件选择、DOM DataTransfer 拖放、批次任务、图库快照和选择状态刷新。
-- 上述 Chromium 测试使用离线 provider fixture、拦截外网请求和 mock provider 页面；DOM DataTransfer 不是 Windows OS 文件管理器拖放，也不代表真实供应商上传或结果提取准确率。脚本文件头明确排除 live provider upload / extraction acceptance。
+## 2026-12-10｜Run 48499398062 完整 CI 与四条源比较 overlay 回执
 
-### 本轮结论
+- **精确源码身份**：PR #102 分支 fix/v4-host-feedback-20261207，PR HEAD 5aa3047002c47ded4ddf412dc4d997960adafc82；CI 测试 merge checkout 3e778261505af2c603c3f0ee31dfeb2d924abc10 / Tree bdcb4842e5bf222ab346ae6a29cdfce1e843cacb。
+- **CI 结果**：历史回放 Job SUCCESS；Step 5–9 PASS；CJS Step 10 为 372/372（基线 192/227），Step 11 零失败/零缺失 PASS；Step 12 Yandex TR 合成验证 15/15；Step 14 Python DOM 20/20；Step 15–28 全部 PASS；Step 29 TEST 报告与构建保留 PASS、未发布；Step 30 正式准入 FAIL。主 Job 失败原因属于最终准入门禁，不是 CJS/DOM 回归失败。
+- **27 项原始历史回放**：RAW_PASS=1、RAW_NONZERO=26，逐项原始结果不修改。回放工件 ID 16380746000，ZIP SHA-256 a709586f78d2704e21c69b394dc89d70bdbcc75bb59a4def4b6dddbabcbf2dc9；report.json SHA-256 8497515396e4fc13f87a2d752525646ff9ef2dded1376531d285455734685f00。
+- **source_review_summary 正式确认**：REVIEWED_CURRENT=4 / STALE=30 / NEEDS_REVIEW=1,284，remaining_source_review=1,314；45 条已记录比较、34 条匹配、11 条未匹配。四条 REVIEWED_CURRENT 为 I03 selected-image-preparer.js（历史 Blob 38f349c9、fb28c454 → 当前 2aace2c1）及 I06 adapters/read-recovery.js（历史 Blob 77801128、9da6dbdd → 当前 17beac1d）。这是源级自审证据，不是行为语义、宿主或功能准入 PASS。
+- **共享依赖待审计量**：当前队列 background.js 32 对、gallery.js 25 对、gallery-quality.js 12 对、engines.js 7 对，均 NEEDS_REVIEW；这些是 path/blob pairs，不是功能缺陷数。1,318 原始队列保留，四条只从待审状态转为 REVIEWED_CURRENT，不删除历史差异。
+- **TEST-only 构建**：201 runtime files，8,943,385 bytes，来源 merge checkout 3e778261505af2c603c3f0ee31dfeb2d924abc10 / Tree bdcb4842e5bf222ab346ae6a29cdfce1e843cacb；ZIP CRC 与逐项读取 PASS；SHA-256 b2a994f54f6bfe1a6fc66396b6a5128a3e15c28b3d007cd5903fa4d8fe3793ac，NOT_PUBLISHED。工件 ID 16380226515，ZIP SHA-256 293b600cb96e6922765131c98e61096817bb262cdab24fd7f8295238570e0e60。
+- **准入状态不变**：I01/I02/I03/I05/I08/I09/I11 = PARTIAL；I04/I06/I07/I10/I12 = OPEN，即 7 PARTIAL / 5 OPEN / 0 PASS。真实 Windows/站点验收 NOT_RUN；R2-15/R2-16 保持 OPEN；七界面 visual acceptance NOT_RUN；independent review NOT_RUN；public distribution license BLOCKED；cleanup/删除 BLOCKED。未合并、未发布、未删除历史 refs。
 
-- 单图/多图准备、解码尺寸核验、原图/上传副本区分、图库交接与持久化有明确实现和自动化覆盖；本轮没有发现需要重复开发的既有离线输入链路。
-- 尚未完成 Windows Chrome 原生宿主、操作系统级拖放、真实网站上传接收、供应商提交与结果采集、原图下载字节核验及现场诊断数据回读。必须保留为 NOT_RUN/BLOCKED，不能用离线 Chromium 或 mock 回归核销。
-- 本轮只读审计未修改业务运行时代码。
+## 2026-12-10｜Run 48498485400 最新完整CI回执与源比较集中复核
 
-### 本节精确 Blob
+- **源码身份**：PR #102 Draft/OPEN，HEAD a51baa99d2faadd7b4d2d94721a910a926f3e1b1；Run 48498485400测试merge checkout 8d373f12505a1b994caf9cb35e7cf65c52b57423 / tree 5f34174534c8efee81e6015427047cb15fe4c393。
+- **完整CI**：历史回放Job SUCCESS；Step5 pins PASS；Step6–9审计/历史Alpha4/IMU fixture PASS；CJS 372/372（基线192/227）；Yandex TR合成15/15；Python DOM 20/20；Step15–28所有离线DOM、学习、导航、录制、原生Chromium提取/历史/下载集成均PASS；Step29保留TEST报告/构建但不发布；Step30正式准入FAIL。
+- **R2-16**：Step23原生Chromium网页提取事务再次PASS：源tab→扩展service worker/scripting DOM→chrome.storage写入/读回→精确gallery tab；八阶段诊断PASS且不含源URL/标题/图片字节。仅本地fixture，非Windows文件选择器或真实站点/用户主机验收，HOST-R2-16仍OPEN。R2-15真实Pinterest用户主机验收仍缺，HOST-R2-15仍OPEN。
+- **原始历史回放**：RAW_PASS=1、RAW_NONZERO=26，未改写；artifact ID 16378971365，ZIP SHA-256 ff29066184dcea24a2912405793cbe9570f2b91d7b2c3cffe440f23e8dc3b498。历史源码工件ID 16379111323，ZIP SHA-256 2384befab978ea17abd8d5fce0e4c6fbeff6ea3c20fe04a57318a6204d5aff89。
+- **TEST构建**：201 runtime files，8,943,388 bytes，来源8d373f12505a1b994caf9cb35e7cf65c52b57423，SHA-256 d2a61372d6f8f8f54957dfe5c75bf9e71ba672b21650d9c8b4807ab4102cd7e9，ZIP CRC/读回PASS，NOT_PUBLISHED。证据工件ID 16379551326，ZIP SHA-256 1be6b132e3de77fe3507bf0f890e1cbc5d65d76837051a97861da1639eec9b81。
+- **准入**：I01–I12全部STATUS_NOT_PASS，7 PARTIAL / 5 OPEN / 0 PASS；host acceptance NOT_RUN，visual acceptance NOT_RUN，independent review NOT_RUN，license review BLOCKED_PUBLIC_DISTRIBUTION；源审查Run快照0 REVIEWED_CURRENT / 34 STALE / 1,284 NEEDS_REVIEW，cleanup BLOCKED。
+- **源比较集中复核**：45条旧记录覆盖17个唯一目标模块、7个I组、4个历史review anchor；因共享依赖Blob变更而全部失效，主要涉及background.js(36条)、engines.js(15)、gallery.js(12)、gallery-quality.js(9)。本次基于精确当前树，重新锚定4条记录：I03 selected-image-preparer.js 两个历史Blob→当前Blob 2aace2c1，复核共享preflightDimensions、popup文件选择入口及当前提取事务依赖；I06 adapters/read-recovery.js 两个历史Blob→当前Blob 17beac1d，复核documentId绑定、tab完成状态和采集后上下文回读。依赖均指向当前PR树，source overlay尚待下一轮CI验证；仅SOURCE_DIFF_SELF_REVIEW，不代表行为、语义或宿主PASS。其余源比较不自动继承，原始队列不减少，I01–I12状态不变。
+- **处置**：不合并PR、不发布、不把TEST ZIP当正式交付、不删除任何历史refs。
 
-- selected-image-preparer.js：5279f7985ae2023a01203f41731b498dcede9ab6。
-- tests/main-v4-selected-image-preparer-dimensions.cjs：aeb03168f860c71fef555a343812d1361cfa4b6d。
-- tests/main-v4-product-upload-ready.cjs：bf874385fb44b46f10099e43ff6e97cb05edd662。
-- tests/main-v4-input-batch-joint.cjs：2af8a66fa80902ed09b5a49fe4dead4d7892d2e1。
-- tests/ad-image-input-gallery-sync.cjs：84f2084e9cb1715ed85fe41567b1f2fd80d00589。
-- tests/ad-chromium-original-search.py：b98382b6f2bd8c35ff0861095ef762a3dc4fd8e1。
+## 2026-12-10｜Run 48491579889 最新完整CI回执（PR HEAD eddbd97c）
 
+- **源码身份**：PR #102 Draft/OPEN，分支 fix/v4-host-feedback-20261207，HEAD eddbd97c7827a8733eab6472025e66e2cb4c6547；base main c96974d8703c285e40ed97ff960b95d31dddfc03。Run 48491579889 实际测试 merge checkout 1f82ebebe79b3bfcf01b3d0ab4498a60aaf5af3d / tree 8faca468abb179fe35d86e93981a6c4a19865698。
+- **CI结果**：历史回放 Job SUCCESS；Step 5 source/archive pins PASS；Step 10/11 CJS差异与零失败/零缺失门禁 PASS（BASELINE 192/227、CURRENT 372/372）；Step 12 Yandex TR 合成身份验证15/15；Step 14–28 DOM、学习/试运行、四面板导航、录制、离线 Chromium、网页提取事务、书签/历史原生持久化、下载验证、TEST构建和截图身份检查均PASS。Step 29保留TEST报告/构建但不发布；Step 30正式功能准入FAIL。
+- **R2-16新增真实Chromium自动化证据**：Run 484915 Step 23 输出：真实Chromium扩展 service worker 从实际源tab调用 scripting DOM采集，经 chrome.storage 写入及读回，再打开并核验精确 gallery tab；八个阶段诊断按序PASS，诊断记录不含源URL、标题或图片字节；仅本地fixture请求，无外部provider流量。测试文件 tests/ad-chromium-page-extraction.py Blob 705628c945b750020a77437459be97aa741f5f13；事务Node专项 tests/page-image-extraction.cjs Blob d2c216ae652e690eab0bd238a1209dd37e696f60；运行时 background.js Blob a2cee120d8cb3772c10f97a594e90b572101f227。该证据不证明真实Pinterest/真实网站、Windows系统文件选择器或用户主机最终图库渲染。HOST-R2-16仍OPEN。
+- **历史原始回放**：RAW_PASS=1、RAW_NONZERO=26，保持原始状态不变；工件ID 16373589374，上传ZIP SHA-256 ec1ecb5d8db018a1e6f5e28db0b9f2c300e68776fcaf319d42bd26afb51900f1。Job成功不等于27项原始脚本全部通过，也不自动改变逐项语义状态。
+- **I01–I12正式准入**：Step 30逐项报告 I01–I12 全部 STATUS_NOT_PASS。现行门禁仍为 I01/I02/I03/I05/I08/I09/I11 PARTIAL，I04/I06/I07/I10/I12 OPEN，合计7 PARTIAL / 5 OPEN / 0 PASS；不因离线自动化测试、历史语义映射或TEST包构建提升状态。
+- **构建及视觉证据**：TEST-only JingSou-consolidated-local-test.zip 来源 merge checkout 1f82ebebe79b3bfcf01b3d0ab4498a60aaf5af3d，201 runtime files，8,943,386 bytes，SHA-256 9515e60b3664b8688c921963b076cf15585bdc872c809f1382d66195269347ec，CRC/逐文件读回PASS、NOT_PUBLISHED。主证据工件ID 16375597030，上传ZIP SHA-256 245c4a176ec513206477ed4fd183db6057fe317396501aceb9bdb9402766eb73。七界面只完成离线fixture桌面/窄屏截图身份检查，visualAcceptance仍NOT_RUN。
+- **仍然阻断**：HOST-R2-15 Pinterest真实站点/Windows验收OPEN；HOST-R2-16 Windows文件选择器、真实站点权限/提取及最终宿主验收OPEN；host acceptance NOT_RUN；independent review NOT_RUN；public distribution license review BLOCKED；源审查1,318 path/blob pairs（0 REVIEWED_CURRENT / 34 STALE / 1,284 NEEDS_REVIEW）；cleanup/删除BLOCKED。
+- **处置**：不修改任何I01–I12状态、27项RAW结果或历史语义裁决；不合并PR、不发布、不交付TEST ZIP为正式插件、不删除历史refs。
 
-## 13. 2026-12-06｜集中整改：图库空状态、学习台五阶段与回归身份修复
+## 2026-12-10｜R2-16 事务整改、27项历史语义裁决与最新 CI（Run 48483910749）
 
-### 已完成的源码与结构调整
+- **PR 与精确测试身份**：PR [#102](https://github.com/hc1239154642-tech/-/pull/102) 仍为 Draft / OPEN / 未合并；分支 `fix/v4-host-feedback-20261207`，最新 PR HEAD `b0a9b560edd325dcd0253b802632a9da9bdd363e`。Run [48483910749](https://github.com/hc1239154642-tech/-/actions/runs/48483910749) 的测试 merge checkout 为 `d97475a14f8f229fc3028cb065fbe659b29568bc` / Tree `1cc1a30e30bd01709ea3b94d0b306f5641bc1909`。
+- **最新完整回归**：源码/历史归档 pin Step 5 PASS；完整 CJS 差异 Step 10 PASS，Step 11 无缺失/失败门禁 PASS：基线 192/227，本轮 372/372，失败0、缺失0；Python DOM Step 14 为 20/20；Yandex TR 97卡身份合成验证 15/15（合成夹具，不是真实97卡现场）；原生 Chromium 历史持久化 22/22。Step 15–28（图库、Resource Hub、学习/录制、四面板、书签历史、IndexedDB、TEST 构建和截图身份）均通过。
+- **历史27项原始回放**：历史回放 Job SUCCESS，但原始分类仍为 1 RAW_PASS / 26 RAW_NONZERO。原始回放 artifact ID `16371339126`，ZIP SHA256 `78f2fc3f0a02387d5eae5c6c3ab3a5312e0c272eec25215e3b2b68477b88a661`；该 SHA 是上传 ZIP 摘要，不是逐项报告 SHA。原始回放状态不因语义核销改写。
+- **历史语义裁决**：27个精确历史 Blob 已逐项裁决为 18 `SEMANTIC_VERIFIED_OFFLINE`、9 `PARTIAL_EQUIVALENCE`、0未裁决。各行保留历史 Blob、原始日志 SHA、当前测试 Blob 及部分等价未映射断言；同名不同 Blob 不继承结论。语义离线核销不等于真实宿主验收。
+- **R2-16 网页提取事务**：运行时代码提交 `33e3a47262cbae318804dcea2095cc1853cb0fea`；`background.js` Blob `a2cee120d8cb3772c10f97a594e90b572101f227`；专项测试 Blob `d2c216ae652e690eab0bd238a1209dd37e696f60`。复用图库共享存储锁，写入前快照、写入后规范化完整读回、失败回滚并再次确认；图库 tab 创建后核验 tabId 和精确扩展 `gallery.html` URL。13类专项故障/边界场景在 Run 484810 有独立通过证据；同一测试 Blob 已纳入 Run 484839 的完整 CJS 372/372。真实 Windows 文件选择器、真实站点权限/提取和最终宿主渲染仍 NOT_RUN，R2-16 保持 OPEN。
+- **R2-15 Pinterest**：搜索 Chrome tab group、图库 taskId/engineId 归档、gallery 独立 tab 继续分别核验。真实 Pinterest DE Lens 上传、验证码/登录挑战处理、结果回执、刷新后归档和首次/重试 groupRef 仍缺用户主机收据，R2-15 保持 OPEN。
+- **最终准入**：Step 29 仍 BLOCKED。I01/I02/I03/I05/I08/I09/I11 为 PARTIAL；I04/I06/I07/I10/I12 为 OPEN，即 7 PARTIAL / 5 OPEN / 0 PASS。没有更改任何 I01–I12 状态，也没有将历史语义核销提升为功能准入 PASS。
+- **TEST-only 构建**：`JingSou-consolidated-local-test.zip`，来源精确 merge commit `d97475a14f8f229fc3028cb065fbe659b29568bc` / Tree `1cc1a30e30bd01709ea3b94d0b306f5641bc1909`，201个运行文件，8,943,387 bytes，SHA256 `50beb1ca56c24f64b569b3791a77de199c709fdd84da3ce434c898ee03dc545e`，ZIP CRC/精确读回 PASS，`NOT_PUBLISHED`。这是CI TEST archive，不是已通过宿主验收的安装包。
+- **仍未关闭的独立门禁**：真实 Windows/站点 host acceptance NOT_RUN；七界面14张截图已采集但 visual acceptance NOT_RUN；independent review NOT_RUN；public distribution license review BLOCKED。源码比较/清理队列仍 1,318 path/blob pairs（0 REVIEWED_CURRENT、34 STALE、1,284 NEEDS_REVIEW），cleanup/删除授权 BLOCKED，保留历史 refs。
+- **最终处置**：本批不发布、不合并PR、不删除历史分支与证据；不把 TEST archive 当正式交付包。
 
-- 图库空状态：gallery.css 增加 `.empty-state[hidden]{display:none!important}`，修复组件 `display:grid` 覆盖 HTML `hidden` 的问题；tests/main-v4-product-hd-context-dom.py 增加实际计算样式断言，分别验证 hidden 状态为 none、解除 hidden 后恢复 grid。
-- 地区试验入口：Bing 16 条、Pinterest 10 条，共 26 条地区试验入口；管理器独立显示「地区试验／未实测」并提供筛选，仍保留 104 正式目录 + 40 待核验候选的目录口径，不将地区试验显示为实站验收通过，也不改变其执行权限。
-- 学习台：resource/learner.html 与 learner.css 已重组为五个主流程阶段：目标网站、操作录制、人工标记、页面与结果采集、规则与历史。第 4、5 阶段现在是独立同级面板；旧人工采样、经验与内置规则资料单独归入辅助工具区。全部 193 个 DOM id 唯一。
-- 学习台导航测试：main-v4-learner-navigation.cjs 检查五阶段目标、面板边界、阶段 4/5 独立性和辅助工具分区；集成身份校验同步使用当前测试 Blob。
-- 测试夹具整改：CJS 导航测试的源码截取终点调整为 `const learnerQuicknav=`，不再截断声明；学习上传 DOM 测试先通过五阶段导航展开第 3 阶段，再操作嵌套标记器；标记器完整性 DOM 测试先展开第 3 阶段，再展开内部标记面板。
-- 精确身份门禁：main_integration_guard.py 的图库、标记器和学习台导航测试 Blob 已按当前文件同步；不得用放宽身份校验代替更新精确 Blob。
+---
 
-### 104 项引擎真实验收状态（本次矩阵复核）
 
-- 执行矩阵为 104 行：47 条只读公开入口探测返回 HTTP 200；57 条尚未探测。
-- 104/104 的 liveVerified=false。
-- Windows Chrome 上传、上传触发器/input、服务端接收、结果路由、结果解析、分页、原图、图库归属、重复上传、重复卡片、失败反例与恢复等字段均为 NOT_RUN。
-- 因此 47 条 HTTP 200 只证明只读入口可达，不证明上传、搜索、采集、分页或原图功能可用；不得将 104 条目录记录写成 104 个已验收网站。
+## 2026-12-09｜语义覆盖核对与最新精确 CI（最新状态）
 
-### 自动化验收状态与边界
+- **实时Git/CI核验（2026-12-09）**：PR #102 Draft/OPEN，分支 `fix/v4-host-feedback-20261207`；运行时代码基线 `ee176b1c7fe1b1a4bbc6a76c1127fe0700dc0aaf` / Tree `2826639c2170a761cdc9a13766a7ae9d87589850`；main `c96974d8703c285e40ed97ff960b95d31dddfc03`。最新完整运行时代码 CI [Run 48290568557](https://github.com/hc1239154642-tech/-/actions/runs/48290568557)：历史回放 Job、CJS Step10/11、Python DOM Step14、Step15–25、TEST 构建 Step26、离线截图身份 Step27 均通过；I01–I12 正式准入 Step29 失败。文档提交会推进 PR HEAD，不代表运行源码变化；每次会话须实时读取 PR HEAD。
 
-- 历史 Run 47607362454 在旧测试版本上报告 CJS 320/321、Python DOM 16/17；失败项已定位为导航测试源码切片截断、折叠面板测试未展开外层阶段，以及对应的测试身份 Blob 未同步。已按实际用户操作路径修正测试夹具。
-- Run 47608586243 的首轮准入因图库 DOM 测试 Blob pin 仍指向旧值而阻断；后续已将 pin 更新为当前 `0fee7e921926500b27f0ee93c54e5e2448b234b1`。
-- Run 47608702625 是在上述 pin 更新前触发的旧 HEAD 运行；不能作为当前 HEAD 的通过证据。当前 PR #100 仍为 Draft，最新 HEAD 和 Actions 状态须在下一次会话实时复核。
-- 本节没有将离线 Chromium、mock provider 或 HTTP 200 冒充 Windows Chrome 实机和真实网站验收。真实站点、Windows Chrome、原始素材及服务端回执缺失的项目继续保持 NOT_RUN/BLOCKED。
+- **I01–I12 / 27项同批增量｜基线 `81bb33d5`**：Run [48235147401](https://github.com/hc1239154642-tech/-/actions/runs/48235147401) CJS369/369、Python DOM20/20、原生IndexedDB22/22；新增真实Chromium MV3书签历史存储测试通过，实际 hub 消息→background→chrome.storage.local，搜索/采集回执独立，禁用历史不写入，关闭并重开同一profile后回执仍在。该Run唯一源码准入失败是功能继承Gate精确Blob pin未同步，现已同步更新；Step29仍按I01–I12 STATUS_NOT_PASS正确BLOCKED。I05历史终结器59e304ed/f49dd869、I02身份封套862074ae/d454be4f、I09上传证据1d889855/30163a02六项历史断言现升级为SEMANTIC_VERIFIED_OFFLINE；累计9/27已核实，1项PARTIAL_EQUIVALENCE，1项TARGETED_EQUIVALENCE_PASS_CI_PENDING，16项尚未逐项审查，剩余18项开放/待CI。I06精确历史断言ca72f01复现真实Google Lens/HK连续空动态样本过早终止问题；现已修复为最多两次、仅已确认动态推进/已有结果前缀/仍有页数预算时容忍，Bing不放宽，首屏空结果和第三次空样本仍终止；63断言及8个关联回归本地通过，CI待验。原始27项RAW_PASS/RAW_NONZERO不修改，I01–I12仍7 PARTIAL/5 OPEN；真实Windows/站点、七界面视觉和独立审查仍NOT_RUN。Skill V1.11.5；ANTI-START-21/23/24，ANTI-FAIL-06/13/18，ANTI-DELIVERY-09/13/15；NEW_ANTI_PATTERN=NONE。未打包、未合并、未删除历史refs。
 
-### 旧文件永久退役
+- **同批回归增量｜Run 48233961124 / HEAD `7b418797`**：原始回放 Job PASS；CJS 368/369 唯一失败为语义审查依赖表仍 pin 旧 workflow Blob `05ddd730`，实际新 workflow `3cbf4c86`，已更新唯一过期依赖，不改审查结论。新增真实 Chromium bookmark storage 测试的第一阶段已通过：真实 hub sender、background handler、`chrome.storage.local` start/search/collection 三种回执、禁用历史不写入；第二阶段 `chrome.runtime.reload()` 未触发 Playwright serviceworker 事件（30秒超时），改为关闭并重开同一持久 Chromium profile 验证真实持久性，不改变产品代码。新测试脚本更新为关闭/重开浏览器配置目录。原生 IndexedDB 22/22、其余已运行浏览器检查通过；本轮新测试CI待复测，I05不得提前核销。Run 482339 最终准入仍 BLOCKED。
 
-- 工作区 `/mnt/data` 中没有《集成回归不通过.txt》副本；GitHub main 与当前集成分支的根目录、docs 目录均无该文件。
-- 该文件永久退役，禁止再次检索、读取、恢复、重建、复制或下载。所有有效任务已迁移至本会话规则和本活动验收台账。
+- **准入测试契约修复｜基线 `059747f94ec99bd35330497bd1f858611d21ab7c`**：Run [48226860856](https://github.com/hc1239154642-tech/-/actions/runs/48226860856) CJS 368/369，唯一失败 `tests/main-v4-admission-evidence.cjs:157`，实际 `NOT_INFERRED_FROM_RAW_REPLAY` 与测试硬编码旧值 `NOT_INFERRED` 不一致；27条逐行原始记录仍保持 `NOT_INFERRED`。仅修正聚合状态精确断言并更新 `tools/main_integration_guard.py` 的测试Blob pin；不修改任何历史状态、语义核销数或I01–I12准入状态。新HEAD完整CI待验，正式准入仍独立BLOCKED。
 
-### 本节精确 Blob
+- **精确候选（实时核验）**：PR #102，分支 `fix/v4-host-feedback-20261207`，运行时代码基线 `ee176b1c7fe1b1a4bbc6a76c1127fe0700dc0aaf` / Tree `2826639c2170a761cdc9a13766a7ae9d87589850`，base main `c96974d8703c285e40ed97ff960b95d31dddfc03`；最新完整代码 CI [Run 48290568557](https://github.com/hc1239154642-tech/-/actions/runs/48290568557) 的开发回归与 TEST 构建步骤通过，I01–I12 最终准入仍失败。
+- **已有功能继承成果已核实**：
+  - M148–M151：23/23 FUNCTION_INHERITANCE PASS；23个精确历史Blob、4条历史分支、19个历史测试文件；3项旧脚本原样回放PASS、20项RAW_NONZERO；25个当前映射CJS测试已纳入Run 48208937705；23条历史记录现已逐行补齐原始失败分类、等价行为和当前测试Blob映射。
+  - M03–M08：8/8 FUNCTION_INHERITANCE PASS；已补齐8个历史测试脚本的精确路径、Blob和第5条历史分支HEAD；原样回放4个套件PASS、4个RAW_NONZERO；9个当前回归文件的准确计数为 **252项PASS**（此前230，已纠正）。
+  - 两组合计31条功能继承决策，覆盖5条历史分支、27个历史测试文件。此结果属于离线功能继承，不等于真实Windows/Chrome宿主验收或发布准入。
+- **与PR #102的27项原始回放交叉核对**：M148–M151有5个完全相同的(path, Blob)身份已有功能继承PASS；另有4个同路径但Blob不同的历史版本，禁止按文件名继承；18项没有M148同路径决策；M03–M08与这27项无精确重叠。5个精确身份为 `39ef4a80`、`19daea63`、`f49dd869`、`5f37ca6d`、`862074ae`。其中 `f49dd869` 在27项语义账本仍为PARTIAL（功能继承PASS不替代原生书签持久化证据）；`862074ae` 的离线功能继承PASS不关闭真实旧档案迁移门禁。
+- **27项语义账本维持独立口径**：13项 SEMANTIC_VERIFIED_OFFLINE、4项 PARTIAL_EQUIVALENCE、10项尚未逐项裁决；该统计不替代27项原始回放口径，也不改变 I01–I12 正式准入状态。
+- **其他已有成果**：7个历史功能族的22份现行回归证据均通过；27模块/1232个具名函数的静态清点中，1228个有现行函数名、4个旧名有后继映射，但静态清点不是语义证明。对照本次合并树，27个模块中8个当前Blob与旧清点一致、13个已变化、6个未记录当前Blob，13个变化模块仍需精确复核。
+- **最新源审查与清理门禁**：45条已记录源比较中32条匹配、13条不匹配；当前CI源审查摘要为 REVIEWED_CURRENT=0、STALE=34、NEEDS_REVIEW=1284，剩余1318项。清理仍BLOCKED，不删除历史refs、唯一源码或证据。
+- **当前正式准入不变**：I01–I12仍7 PARTIAL / 5 OPEN / 0 PASS；正式准入BLOCKED。七界面7组桌面/窄屏截图已采集但未完成视觉验收；离线测试构建 `JingSou-consolidated-local-test.zip` SHA256 `e4d83f0f1bdf2c58fdffbb9752d92050df7c82d2520919bb31987b61c089be4c`，仅TEST-ONLY，不是最终安装包。Windows Chrome/真实站点宿主、独立审查、许可审查和发布门禁仍未完成。
+- **记录修正**：M148决策文件23项实际来自4条分支；第5条分支属于M03–M08。M03–M08当前回归统计从230更新为252。两份决策账本、精确CI、历史身份交叉表已写入唯一功能继承门禁，并更新guard的Blob pin。此次仅更新核销证据与文档，不修改产品运行源码，不打包、不删历史、不合并PR。
 
-- gallery.css：107594e37a4fc2fc84f7881b1358a78b16365d7b。
-- tests/main-v4-product-hd-context-dom.py：0fee7e921926500b27f0ee93c54e5e2448b234b1。
-- resource/learner.html：d3f186f2c53e57098550444fcad80628c050cfd0。
-- resource/learner.css：2936e10b2ec49c36a91de5dcdcff66f0dbc26859。
-- tests/main-v4-learner-navigation.cjs：8c7d130004184e6dc9979fc210387b732fb13e7f。
-- tests/main-v4-product-marker-integrity-dom.py：4a7d0a1f9eff47570ad8e2017afaea682822f64e。
-- tests/r15-s57-s63-learned-upload-dom.py：4e364fae3ca6c86892aa746e091794788511a141。
-- engine-registry.js：7edb282174a26b806fc050aede00932e0be9856c。
-- options.html：d9ed862c0616760cffbdef3b92c85f90f487107c。
-- options.js：2cb47b8dc609dde70bb73a4bfd3a67365aa7f7a5。
-- tools/main_integration_guard.py：65ab26a72e9d79f16c2f8ef97caf98f5f86eee57。
+---
 
+# JingSou 当前活动验收台账｜HOST-TEST 实机反馈后动态整改
 
-## 14. 2026-12-06｜集中整改：学习台五阶段、图库空状态、地区试验管理
 
-**审查源码树：** PR #100 的代码审查快照 `2228d70617fcb7c7126aa2bff50d002c69d8f2e3`。以下记录是当前分支可见的实际代码与测试，不代表 Windows Chrome 或真实网站验收。
+## 2026-12-09｜27项历史回放与现行行为映射（同一集中批次）
 
-### 001–003｜学习台五阶段产品结构
+- **同批I05/I08增量｜0fb53619**：CI [48208234667](https://github.com/hc1239154642-tech/-/actions/runs/48208234667) 的原始回放Job、CJS步骤10/11实际通过，后续宿主前置离线检查仍运行中，不提前称全CI通过。I08旧版两个禁止自动下载契约限定离线核实：58初搜/批搜、55原重搜、2导航反例通过；无确认群组拒绝打开属更严格安全替代，已确认原群组关闭后仅对新重搜tab重建的现行真实函数回归保留，不恢复旧弱校验。新增I05原两份finalizer历史映射的现行聚合/派发完整入口测试，实际生产控制器+真实共享派发器、模拟外部I/O，8/8通过：全成功/部分成功、历史确认缺失/关闭/创建失败/创建未确认、上下文读回失败、正式采集未保存。保留搜索与采集终态独立，禁止历史关闭时伪造正式图库交接，不宣称真实后端或站点通过。复用原测试文件，Blob d7d2d1666bae7ff04cbca5b337d53968ebe2a92b、本地完整测试日志SHA256 06356cc92702298ab7e8548123f26ef12fc0a24ac1b1ee8e24dc5529187fc1c9，对应两历史finalizer版本仍PARTIAL_EQUIVALENCE。3/27限定离线语义核实、24项仍开放或待证；I01–I12仍7 PARTIAL/5 OPEN。原始回放/实机/视觉/独立审查门禁不变。Skill V1.11.5，ANTI-START-21、ANTI-FAIL-04/06/13、ANTI-DELIVERY-13/15。NEW_ANTI_PATTERN=NONE。未打包、不删refs、不合并。
 
-- `resource/learner.html` 已形成五个独立主阶段：目标网站、操作录制、人工标记、页面与结果采集、规则与历史；对应容器为 `learnerTargetPanel`、`learnerRecordingPanel`、`learnerMarkerPanel`、`learnerCollectionPanel`、`learnerRuleHistoryPanel`。
-- 录制与标记分别收纳在独立折叠面板；页面链、采集和规则/历史分离；旧工具与补充功能归入 supplemental 区域，不再与五阶段主流程混排。
-- `resource/learner.js` 的导航处理会逐层展开目标所在的 details，并标记当前步骤；禁用控件按 busy、未绑定目标、人工只读会话和其他前置条件生成 title / aria-description 提示。
-- `resource/learner.css` 增加五阶段导航和折叠面板样式：宽屏五列、窄屏两列；录制和标记面板默认收起。
-- 当前静态核验：HTML 标签闭合、无重复 ID；五个导航 href 均指向现有目标；五个阶段容器均存在。`tests/main-v4-learner-navigation.cjs` 覆盖五阶段结构、嵌套 details 展开和禁用提示；`tests/main-v4-learner-stage-layout-dom.py` 覆盖响应式布局和折叠状态，并已加入 `tests/ad-original-python-dom.py` 的离线 DOM 清单。
-- `tests/main-v4-product-marker-integrity-dom.py` 与 `tests/r15-s57-s63-learned-upload-dom.py` 已适配外层阶段面板：测试先展开对应阶段及所有必要祖先 details，再验证标记/学习交接；不再把折叠容器误判为功能失效。
-- 仍需真实扩展页面验收：跨页面导航后录制接续、真实站点标记、人工修正交接、规则审核与正式执行器接收；离线 DOM 通过不能核销这些项。
+- **同批增量｜aad0081f**：精确 CI [48207022496](https://github.com/hc1239154642-tech/-/actions/runs/48207022496) 历史回放 Job PASS、开发回归/Chromium/IndexedDB/构建全部通过，正式准入 Step28 FAIL；I02前次身份归属修复与原58搜索场景已获CI证据。I08按原始Blob 02c5039d3c52dbde017551585f036431f6c4e483 的44+10+1场景复用现行retryLiveEngine；无原群组确认时现行拒绝创建，而非历史夹具允许无确认创建再保留，闭合群组重建由既有真实函数回归覆盖，保留该差异待审。新增pendingUrl及loading两组实际生产函数反例：旧错误绑定到新页，新保留标签页不改图库绑定。原58初搜/批搜场景与55重搜场景、2导航反例共115场景，6/6 Node子测试通过（旧4/6）；既有图库44/44、群组46/46、写入围栏12/12、批量身份70/70、已选上下文13/13通过。两份原始记录中初搜/批搜离线语义核实，重搜定向通过但仍待新CI及契约差异审查，历史原始状态不修改。当前2/27限定离线语义核实，25项开放或待CI；I01–I12仍7 PARTIAL/5 OPEN。原始回放、真实站点/Windows、独立审查、七页视觉与发布门禁独立保留。新生产Blob 35468e5f7e3a6900272432075874923871dd7e94、新测试Blob e275b51a22f6ef8f390212acc6eea06319d30334，旧日志SHA256 c0ec006aae5521e68375a1418d8eec4bfd01d28297267d9b7eec628e2951bba9、新 62d806bac263f34fa31634a815cb08f976d70b57e0f8125e6f5af0fa0080c918。Skill V1.11.5，ANTI-START-21、ANTI-FAIL-04/06/13、ANTI-DELIVERY-13/15；NEW_ANTI_PATTERN=NONE。未打包、不删除历史、不合并PR。
 
-### 005｜图库空状态
+- **本批增量｜fe1e2031**：最新精确CI [48199600679](https://github.com/hc1239154642-tech/-/actions/runs/48199600679) 开发回归/离线构建通过，Step28正式准入失败，历史回放1 RAW_PASS/26 RAW_NONZERO；下载源档案16233974701与回放16233849809，恢复964个精确文本Blob，27份原始日志及脚本SHA256逐条验证，本地45映射测试44 PASS/1缺Git祖先环境阻断。I02真实跨任务身份迁移漏洞修复：旧版相同测试失败，新版通过，拒绝跨任务/资产、畸形身份及既存错误旁表；两图库同字节独立证据、迁移锁回归补齐。I08初始/批量搜索58场景补强真实readiness调用计数与trusted=false，live/batch两项故障注入红→绿。I11精确原始single-trigger契约离线核销1项，新增现行依赖Blob保护；五目标探针映射部分通过，旧环境变量断言仍有差异。当前原始27项中1项限定离线语义已核实、26项仍开放或待CI；I01–I12仍7 PARTIAL/5 OPEN，独立审查、视觉、真实Windows/站点及正式准入不变。两份新测试精确Blob为LOCAL_NODE22_PASS_CI_PENDING，旧CI证据保留，现行映射校验动态核验43旧CI已通过/2本地待CI，禁止以旧CI冒充新Blob。详情见现行账本consolidated_semantic_review。Skill V1.11.5；ANTI-START-21/23，ANTI-FAIL-06/13/18，ANTI-DELIVERY-09/13/15；NEW_ANTI_PATTERN=NONE。未打包、未删分支、未合并PR。
 
-- `gallery.css` 增加 `.empty-state[hidden]{display:none!important}`，防止 `.empty-state{display:grid}` 覆盖 HTML hidden 属性。
-- 保留固定身份的 `tests/main-v4-product-hd-context-dom.py` 回归对象（Blob `0fee7e921926500b27f0ee93c54e5e2448b234b1`）；其中新增真实 gallery.css 的 computed-style 断言：hidden 时 display:none，显示时恢复 grid。未另建重复的图库空状态测试文件。
-- 此项尚待最新完整 Actions 结果复核；不得仅凭 CSS 字符串存在标记 PASS。
+- **I06 安全入口新增证据（非新批次）**：2026-12-09 I06 Lenso 安全入口定向修复（基线9a198692）：沿旧 R3.12 专用入口与现行 upload-runtime→scan/open→safeFileInput 链对照，实际离线 Chromium（模拟 URL、真实DOM/File/DataTransfer、禁外网）同一18场景旧8/18、新18/18；旧 disabled 控件退回按钮点击并实际填入1文件、登录页实际填入1文件，均为夹具复现；新拒绝非标准端口、凭据、登录/账号路径、可见密码/验证码门禁，精确但不安全输入不得回退点击，复用共享safeFileInput，保留隐藏正常输入、新搜索仅一次点击、隐藏密码控件不误拦及不宣称站点接收。3D66既有21/21、Node语法和Python语法通过；本地原TR/KZ测试脚本在KZ拦截导航遭ERR_BLOCKED_BY_ADMINISTRATOR（非产品失败），完整CI仍待验。旧日志SHA256 b3cdab30b9ed9b84abf97e53d61908a2d7e3f680dacb1022d1963c8aeb8b6ea5，新日志SHA256 3b862fe7bb7d90b0225c1e015f3215fa937abdaf9b80eba9c8a68c2f07edaedb。新生产Blob 66954ea3ca09d73477060877a61fc29ec5c22537，测试Blob d1383ca6be7174f1834fb5c6fc69dc2a7c19bccd；历史source_comparisons保留原历史审查身份，变更依赖相关源比较按原规则失效复核，不提前核销I06；真实Lenso/Windows/独立审查NOT_RUN。 Skill V1.11.5，ANTI-START-21/23/24、ANTI-FAIL-06/13、ANTI-DELIVERY-09/13：复用现行共享校验，不重建Lenso适配器；原逻辑与原断言保留，采用实际DOM最小反例红→绿；同步生产、测试、源保护及I06原行，未删历史、不打包。NEW_ANTI_PATTERN=NONE。
 
-### 011/012｜地区试验入口状态
+- **当前证据增量（2026-12-09，基线 57d318b6c55e35fda3a2ca1429e805360a310a57）**：Run [48197666653](https://github.com/hc1239154642-tech/-/actions/runs/48197666653) 原始CJS 368/369，唯一失败为映射校验发现同一上传测试Blob的6处陈旧引用；历史回放Job成功、正式准入仍失败。下载真实工件16232604995，校验CJS报告SHA256 `fe4a0d453ad36a4e9a742581424ee5cb450d88bff5a5a9a7af1e8e7880bad9b2`；上传测试Blob `791cd15f19869508f89c358d60199639faa51f14` 的CI退出码0，本地Node22.16.0专项4/4（含6个baseline场景）。在独立目录按工件精确Blob恢复964个文件（43个非本项必需资源未包含）；逐条校验27份原始日志（Run48120942464工件16193978313）SHA256及45个当前映射测试文件身份，发现此前I10日志来自另一轮CI，已恢复同一工件的原始哈希，保留另一轮证据来源；同步更新6处映射、账本和guard pin；本地实际执行原验收证据测试PASS（17结构场景、5文件契约、11源码路径故障注入、27映射/45测试Blob验证）。无生产源码修改、无断言放宽；旧版本R3.7的错误页采集语义与现行空入口短路不能直接等同，仍保留NOT_INFERRED；未核销、未打包、未删分支。Skill V1.11.5 main 7b43d2c4be654f98cd5bdb55141a941803bb5a08；ANTI-START-21、ANTI-FAIL-13/18、ANTI-DELIVERY-13/15：修改测试后提交前检查全部映射引用及同轮工件身份，原验证器先红后绿，复用已有反模式，不新建报告。NEW_ANTI_PATTERN=NONE。后续CI须独立按新HEAD验证。
 
-- `options.js` 新增地区试验筛选和 `地区试验 · 未实测` 状态标签；正式目录总数仍为 104，候选仍为 40，不把地区试验自动改为 disabled 或 pending-review。
-- `options.html` 与 `group-management.html` 均增加地区试验入口选项和状态解释。
-- `engines.js` 中 `regionCandidate=true` 共 26 条（Bing 16、Pinterest 10）；`docs/EF-G-104-engine-rule-matrix.csv` 仍为 104 行，`liveVerified=false` 为 104/104。地区标签仅区分试验身份，不代表站点已通过上传/结果采集实测。
-- `tests/main-v4-group-registry-product-dom.py` 增加 26 条筛选、状态标签和 144 项总数断言；既有 104 正式目录与 40 候选隔离契约保持不变。
+- 历史完整CI证据快照（非当前HEAD）：PR #102 HEAD 1fd3bb34a88162c378f880d8d6f6b96f0942a95f；Run48120942464 对应 merge 0e009e79c3c488932eb12d758896bfe15c5b6eea / Tree beb7465dab18c62db933477f8d2df5dc1c3a5db8。当前基线见上方增量及实时Git。
+- 历史原始脚本在各自精确历史快照中：**27/27 PASS**（Run 48085138937）。这只是历史基线特征，不是现行语义核销。
+- 最新当前树原样回放：**1 RAW_PASS / 26 RAW_NONZERO**（Run [48120942464](https://github.com/hc1239154642-tech/-/actions/runs/48120942464)，原始工件 16193978313，报告 SHA256 e47a0bb348c58fc927ba5b969b44ad368997e847639eb0cb5822ed3a9ef60eb5）。26 个非零项按旧模块迁移、测试夹具缺少当前依赖、当前文档身份/导航围栏及静态源码边界变化分类；不自动视为产品缺陷，也不自动视为通过。
+- 同一精确 CI Run 48120942464：当前 CJS **369/369**，DOM **20/20**。上一轮 Run 481192 的单个失败已定位为 Node 测试夹具缺少 navigator，全程未改生产源码；本轮修正后全部通过。七界面截图生成不等于视觉验收；真实 Windows/Chrome/站点宿主验收仍为 NOT_RUN，正式准入仍 BLOCKED。
+- 已建立27个原始 path/blob 到当前长期测试的映射，共 **45个唯一当前测试文件**：其中45个均已在当前 CI 通过（42个原有测试加3个新回归）：
+  1. Pinterest 六个受支持地区的真实适配器精确上传控件优先级（Run 481192 PASS）；
+  2. 统一导出文件名、本地时间、下载命名冲突处理及保存后读回（Run 481192 PASS）；
+  3. 初始/批量搜索不触发下载的58组当前生产函数回归（修正 navigator 测试夹具后 Run 481209 PASS）。
+- 45个映射测试本地复测44通过、1项因本地快照没有 .git 历史对象而环境阻断；该项在完整 CI 中通过，不把本地环境阻断记为产品失败。Run 481209 已复测 CJS 369/369、DOM 20/20。
+- 已将映射、精确 Blob、原始日志 SHA256、失败分类和不核销声明写入现行 I01–I12 继承门禁，并接入结构回归防止映射路径或 Blob 漂移。Run 481209 同时完成 7 个 UI 页面双视口离线截图身份检查，以及 TEST-only 构建：JingSou-consolidated-local-test.zip，SHA256 551dfa8fe82e120260a2d7f47acb4b8a9d6fad03cda8380ae3ca254c63794f76，201个运行文件，CRC/逐文件读回 PASS；未发布。**正式准入仍因 I01–I12 全部 STATUS_NOT_PASS 被正确阻断；真实视觉验收、Windows/Chrome宿主验收、独立审查及公开分发许可仍未完成；未合并 PR、未删除历史分支或证据。**
 
-### 历史保护与当前验收边界
 
-- `tools/main_integration_guard.py` 已更新本批新增/修改文件的 before/after Blob 与对应回归测试 Blob；保留原始 HD 测试固定身份，不通过删除历史校验来绕过门禁。
-- 代码审查快照为 `2228d70617fcb7c7126aa2bff50d002c69d8f2e3`；本节文档归档前 PR #100 HEAD 为 `d7153dae945c379e10b783b770dc0579764e271d`，对应 Actions Run `47609202603` 为 pending 且尚无分配的 job，不能记为通过。本次文档更新会产生新 HEAD，后续以实时 Git/Actions 核验为准。
-- 本轮没有 Windows Chrome 宿主回执、真实供应商上传/结果采集证据、真实分页/原图核验，也没有发布正式安装包。I01–I12 的最终准入和实机验收继续保持未通过，等待最新自动化与后续真实宿主证据。
+## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
 
-### 本节精确 Blob
+**当前批次：** HOST-20261207-R2，PR [#102](https://github.com/hc1239154642-tech/-/pull/102)，`fix/v4-host-feedback-20261207` → main。用户明确反馈上传完毕，并要求删除 JingSou-V4.0.0.28-HOST-TEST-5949affc 之前的整改清单。**原22项旧开发任务及旧执行清单已从当前文档移除，不能继续当作待办或沿用其完成率。** [冻结旧台账与原验收证据（只读历史）](https://github.com/hc1239154642-tech/-/blob/0fbb4d28aba1e85bcffaac97a0c3e1e31b1ef8ba/docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md)。原源码和测试、历史有效功能、冻结界面契约及正式准入条件保留；旧未验收条件不等于通过，也不重复建成开发项。
 
-- `gallery.css`：`107594e37a4fc2fc84f7881b1358a78b16365d7b`；`resource/learner.html`：`d3f186f2c53e57098550444fcad80628c050cfd0`；`resource/learner.js`：`23479d8ecc7dbdfd25b9074b7e1931e97ef6ee9d`；`resource/learner.css`：`2936e10b2ec49c36a91de5dcdcff66f0dbc26859`。
-- `options.js`：`2cb47b8dc609dde70bb73a4bfd3a67365aa7f7a5`；`options.html`：`d9ed862c0616760cffbdef3b92c85f90f487107c`；`group-management.html`：`f36ed9c0defbc5c5dceec9e73fc8dd7dac791b43`。
-- `tests/main-v4-group-registry-product-dom.py`：`174fcbfad84eae3e9d06b9dde2f0fb78a13c7e24`；`tests/main-v4-learner-navigation.cjs`：`8c7d130004184e6dc9979fc210387b732fb13e7f`；`tests/main-v4-learner-stage-layout-dom.py`：`93b63f64a837d238950aab8cecfa1750fbae59f1`。
-- `tests/main-v4-product-marker-integrity-dom.py`：`4a7d0a1f9eff47570ad8e2017afaea682822f64e`；`tests/r15-s57-s63-learned-upload-dom.py`：`4e364fae3ca6c86892aa746e091794788511a141`；`tests/ad-original-python-dom.py`：`2a8f465e44cd2131ff627fa17959acb422b17440`。
+**测试身份：** 用户反馈对应上一轮交付包 JingSou-V4.0.0.28-HOST-TEST-5949affc.zip，源码 head `5949affcb91c4cb60da2be03b8a6c197cd7c7c39`，构建 merge `464108fbb9ace845f9a10aba8cdfa94de8961cbd` / Tree `92276aeacfab7b2f903ec592198bb01306d3a335`；ZIP SHA256 `e4ce9fcd130462a49ec4def82e548793c5224c88c0541322588cb61c0fb01aec`。日志仅证明版本4.0.0.28和任务身份，不独立证明现场安装文件hash；下轮实机补 BUILD-IDENTITY/扩展ID/Chrome版本。最新读取旧文档HEAD `0fbb4d28aba1e85bcffaac97a0c3e1e31b1ef8ba`，Tree `6e939982a695388be71506d067e12c3066b38b55`，[Run47776461575](https://github.com/hc1239154642-tech/-/actions/runs/47776461575) Job146484920561 Steps4–24 success、Step25 failure；不能代替实际用户反馈。原冻结包 [Run47775573267](https://github.com/hc1239154642-tech/-/actions/runs/47775573267) 的 CJS323/323、Python DOM19/19、B06 79/79 是旧基线证据，不是本轮通过。
 
+**最新开发回归（当前唯一检查点，2026-12-08）：** 原177个历史版本中，已有102个具备当前适配回放证据，75个仍缺等价适配回放；优先域剩31个（I09 11、I05 9、I06 11）。这些数字只代表回放覆盖，不代表语义核销。最新27项原始脚本在匹配历史源码快照中27/27通过（Run48085138937），但对当前候选树的精确原样回放为1/27 RAW_PASS、26/27 RAW_NONZERO（Run48098415583 / artifact 16184997630）；两种口径不得混淆。当前 I01–I12 为7 PARTIAL、5 OPEN、0 CLOSED。
 
-## 14. 2026-12-06｜同一大型批次：12 项集中核查、图库原图显示修复与 144 项站点能力映射
+**最新完整CI回执：** PR #102 源码 HEAD `7612c0d4dc1827f411e68b85e94d141d0e6d87be`，精确 merge `f7746e99e255156468cdcdf5a77cfe0c02ffcdee` / Tree `80c5c04806c8911e4df7f5eb9f53347116c20353`；[Run48098415583](https://github.com/hc1239154642-tech/-/actions/runs/48098415583) 历史回放 Job success；原始 CJS 365/366 个测试文件通过，唯一失败文件 `main-v4-gallery-second-search-session.cjs` 的4个子测试失败；Python DOM 20/20，Steps12–24 的 Yandex、书签工作台、统一引擎管理、学习器、离线 Chromium、原生历史与 IndexedDB 测试通过；Step25 TEST 构建因前置 CJS 失败而 SKIPPED；Step28 正式准入失败。七界面只完成离线截图采集，不构成视觉验收。
 
-**执行边界：** 本节不读取或恢复任何已退役历史文件；仅基于当前集成分支源码、现存测试、正式目录和活动验收台账。原 001–012 编号继续作为唯一 BUG 验收编号，不拆成新的 BUG 批次。
+**CJS失败根因及当前修正：** 实际产品 `gallery.html` 的脚本顺序为 `engines.js → gallery-keyword-engine-selection.js → gallery-keyword-second-search.js`；旧夹具漏载真实引擎依赖，且把图片说明传为不被正式入口读取的 `query`，成功回执也缺少 `opened/taskId/galleryTabId`。按真实脚本顺序加载生产模块、使用真实 `alt` 字段及完整成功回执后，本地 Node.js 22.16.0 专项测试4/4通过；没有改产品运行时代码，没有删减原断言。该修正与 source guard 精确 Blob pin 同批原子更新，新的完整 CI 尚待执行。
 
-### 001–003｜学习台、录制器、标记器
+**D1安全清理检查：** 最新分支审计工件对应 154 个记录分支、157 个当前分支、148 个唯一 HEAD、1318 个唯一源码路径/Blob差异；11个同 SHA 重复引用候选全部仍被 `docs/INTEGRATION-REGRESSION-AND-CLEANUP-GATE.md` 跟踪，11/11 `BLOCKED_TRACKED_REFERENCE`、`delete_authorized=false`，全局 cleanup 为 BLOCKED。142/142 历史唯一 HEAD 仍保留于归档引用，但本轮未取得独立空目录恢复证据；因此不删除分支、测试、报告或唯一资料。清理对象与功能准入门禁分开记录。
 
-- 当前学习台主导航为五阶段：目标网站、操作录制、人工标记、页面与结果采集、规则与历史；五个主面板分别为 learnerTargetPanel、learnerRecordingPanel、learnerMarkerPanel、learnerCollectionPanel、learnerRuleHistoryPanel。
-- 页面链和修订历史另有独立子面板；辅助工具与资料归入默认收起的 learnerAdvancedTools，其标题为“辅助工具与资料（非五阶段主流程）”；原“人工修正及只读采样”重命名为“结果卡片字段映射与只读采样”，主流程中“人工标记与修正”只保留一个入口。
-- resource/learner.js 导航处理逐层展开目标所在的 details，并更新当前步骤；禁用控件按忙碌、目标绑定和人工只读会话等前置条件给出 title / aria-description。
-- tests/main-v4-learner-navigation.cjs 覆盖五阶段导航、目标展开和禁用提示；tests/main-v4-learner-stage-layout-dom.py 覆盖宽屏五列、移动端两列及主/子面板默认折叠。
-- 当前仍未核销跨文档导航后录制接续、真实网站人工标记与修订交接、正式执行器接收，以及 Windows Chrome 扩展页面实机行为。
+**Skill执行：** 当前权威 Skill V1.11.6，main commit `508306b385982ba54a404ed3aacfcc556fe75360`；本轮先按 AGENTS 核验实时基线、当前CI、历史证据和截图，复用既有代码与台账，不重做已完成调查；仅维护反馈证据，未改业务源码。检查 ANTI-START-01/02/15/18/21/25；NEW_ANTI_PATTERN=NONE。
 
-### 004、006、007、010｜多引擎上传、上下文、结果恢复与 Yandex
+GitHub Run [47999905498](https://github.com/hc1239154642-tech/-/actions/runs/47999905498) / Job147252237744 对应 bc4803f3：Steps4–26 success，Step27正式准入FAIL。
 
-- 当前统一上传/结果会话仍由 adapters/upload-result-session.js、adapters/upload-runtime.js、adapters/upload-confirmation.js 和后台结果读取链协作；结果回读要求任务、标签页、URL、documentId 和最终发布状态一致。
-- Bing / Google Lens 专项 CJS 契约覆盖唯一上传结果身份、同 URL 文档替换、缺少最终发布校验时 fail-closed；Yandex TR 合成回执校验覆盖 97 张卡片的身份与 SHA-256 比较及缺失/篡改反例。
-- 这些是本地合成与离线回归证据，不是 Google/Bing 实际结果页恢复，也不是 Yandex TR/KZ 实际上传回执。Yandex 不同地区、Bing 本地图片识图、Google Lens 结果采集和任务归属仍需 Windows Chrome 实站核验；004 的原始表现仍按现有活动记录逐项核对，不推测未记录的症状。
+2026-12-08：历史 M148 action-event identity / M151 recorder lifecycle 对照现行统一 V2 记录，实际 V8 固定 HTTPS URL 夹具加载生产 adaptive.js 与 identity.js，旧校验允许文档开始前事件、信号边沿与实际信号矛盾、信号边沿及无封面事件携带选择器；现复用现行校验链拒绝四种损坏证据，正常事件/伪造eventId拒绝保持，旧2/6、新6/6。原生Node长期测试增补，未运行全量新CI；旧断言接口/档案隐私语义差异仍未核销，92个版本计数不变。保留原始数据，不改授权、录制格式和现有执行链，不删历史。Skill V1.10.0 main ecd2453792ed71136f13dad8bdcb26aad7b6c0f0；ANTI-START-01/07/11/17/20/21/23，选择最小现行校验修复而非恢复重复旧录制器或重写，ANTI-FAIL-04/06，ANTI-DELIVERY-01/13；完整新CI及真实宿主仍未验。NEW_ANTI_PATTERN=NONE。
 
-### 005｜高清筛选与图库
+GitHub Run [48001002481](https://github.com/hc1239154642-tech/-/actions/runs/48001002481) / Job147255799100 对应74ec9b52：Steps4–26 success，Step27正式准入FAIL。
 
-- 新发现并修复一个真实源码逻辑缺口：高清筛选使用“字节证据核验过的原图”作筛选依据，但卡片此前仍优先加载站点低清预览图，导致通过高清筛选却仍显示 32×32 预览图。
-- gallery.js 新增 galleryCardImageSources：仅在高清筛选且 verifiedOriginalMatches 成立时优先显示 verifiedOriginalUrl；普通视图继续使用轻量预览；原图加载失败时自动回退预览，不改变核验凭证。
-- tests/gallery-patch6-behavior.cjs 增加 5 项源代码契约：核验原图优先、普通视图预览、未核验候选拒绝、URL 去重和实际卡片失败回退。当前隔离 V8 检查 5/5 通过；仍待最新 Actions 和实际图库浏览器显示验收。
-- 已有 selected-only 视图、批量选择和空状态 hidden 修复继续保留。用户反馈的完整批量操作范围、空图库提示语义、32×32 实际图源分布仍须用真实结果数据复现，不能只凭 CSS/合成样本核销。
+2026-12-08 M151 历史搜索/终态回执差分：复用现行 background.updateBookmarkSearchHistory，修复 taskId 缺失/冲突仍能按 id/searchTaskId 写入，以及对象字段重排导致真实写入后误报未确认；现三重身份一致才允许原任务更新，使用保留数组顺序的规范比较，原状态冲突/重复幂等/目标重排/数量变化仍严格拒绝。生产函数+真实 identity +模拟Chrome存储12组，旧9/12、新12/12；新增长期m153测试，不复建旧finalizer，不改变正式采集回执门禁；新完整CI未验。原M151旧接口/图库交接断言尚待逐条等价回放，不计历史版本核销。
 
-### 008｜图片准备
+2026-12-08 M01 read-recovery 历史原始测试 Blob d3873695388b11426e0f3631b041e306906dda97：V8 原始14个回调（实际现行read-recovery/engine-health/adaptive-scheduler及background源，Node断言/FS/计时器夹具）11 PASS，含2304组合策略、阻断/上下文、超时与延迟回执隔离；3未通过：旧入口字符串断言、异步检查点计数与现行增加回读不同、旧诊断夹具缺JingSouUploadConfirmation依赖。未修改原断言或恢复旧接口；该历史版本继续开放，非真实Node/外站证明。
 
-- 文件头与尺寸核验边界、损坏图片反例及解码清理已有专项 CJS 契约；之前完整 CJS 回归通过。
-- Chrome 原生解码、真实图片拖入/选择、上传前诊断和诊断回读仍未实机验收。
+Skill V1.10.0 Blob bb36d56a4d5975419bb22c96e49b28e9104592c0；ANTI-START-01/07/11/17/20/21/23，复用现行终态及回读契约而不恢复旧模块；ANTI-FAIL-04/06/18，旧回放失败不放宽断言；ANTI-DELIVERY-01/13，保留92历史版本、28本地非零及正式门禁。NEW_ANTI_PATTERN=NONE。
 
-### 009｜Pinterest 采集耗时
+GitHub Run [48001920364](https://github.com/hc1239154642-tech/-/actions/runs/48001920364) / Job147258846144 对应7a22ce38：Steps4–26 success，Step27正式准入FAIL。
 
-- 现有性能契约确认 Pinterest 首屏执行完整扫描，续页只读增量视口；合成测试验证动态等待上限约 1.8 秒且不改变 Bing 的等待策略。
-- 这不是 Pinterest 实站耗时证据。首批结果数、三页累计结果数、总耗时、漏图/重复图仍需在真实 Pinterest 页面复测。
+2026-12-08 集中批次执行方式调整（非新开发批次）：唯一原台账177个(path,blob)版本，已具85回放证据，未具92；优先I09 15、I05 15、I06 12合计42，之后同批其它50。新增同一PR工作流内unresolved-historical-replay证据Job，以最新merge的精确Tree、原始历史Blob和不可变运行镜像ID为身份；每个测试仅覆盖临时副本中的原测试路径，不恢复旧生产模块、不改原断言，容器禁网、只读根、非root、限CPU/内存/时间、各案独立目录；完整原始日志和JSON报告，RAW_PASS/RAW_NONZERO/TIMEOUT/INFRA_BLOCKED分别统计，不能自动语义核销。先优先域后其余域，不将单个版本变成开发批次；原324 CJS/DOM及正式准入Job独立保留。Python3.13语法、优先序/计数/路径/Blob校验及真实git对象+Node22临时用例已本地通过（Docker调用替身，真实隔离环境尚未执行）；脚本精确Blob与本地已验相同。实际92项CI回放、原断言适配、共享根因修复、28本地非零归类、三轮独立审查、Windows/视觉仍开放。Skill V1.10.0 ecd2453792ed71136f13dad8bdcb26aad7b6c0f0；ANTI-START-01/07/11/17/21/23：沿用旧账本及现行回归，不重复读取已核销版本；替代本地DNS阻断路径，非逐项提交；ANTI-FAIL-06/18，不把夹具/环境与产品混同；ANTI-DELIVERY-01/13。NEW_ANTI_PATTERN=NONE。
 
-### 011｜全球视觉资源工作台
+2026-12-08 同一集中批次实际完成92/92原始CI回放（Run48003010366/Job147262427973，92 RAW_NONZERO，非92个源码缺陷；工件16141248747），现行完整CI CJS 324/324、Steps4–26 PASS、正式门禁Step27 FAIL；源码档案16141168344已取回并精确校验，148快照/2682 Blob，本地实际对照全部92个版本对应310组不同源码身份（优先42涉及166组，源码缺失0，22组旧审查精确匹配源码对但依赖已变化，保留复核义务）；按原测试Blob匹配并在最接近现行相关源码的历史快照运行原断言，Node22 90/92 PASS，优先42/42 PASS，另两项历史本身非零（bug-001-008-workspace-regression b6ab8e90、engine-registry f2e3416e）。集中修复I09归档V2会话/标签/开始时间替换与降级，I05历史终态及预览双正向回执，I06无上传会话恢复精确文档绑定与发布复查；4生产文件本地实际修改，新增1共同回归测试；旧4/14、新14/14、61/61现行关联脚本通过，源码Blob与本地实测精确相同。92历史语义核销仍开放，现行测试与原始断言差异不能等同；新完整CI、最终独立审查、实机、视觉及正式门禁未验，不打包。对照/旧快照回放/关联回归证据SHA256见I01–I12账本 consolidated_replay_execution.evidence。Skill V1.10.0，避免逐文件重复远程读取，先源档案本地差分、原版基线验证、共享链集中修复、一次提交；不重复恢复旧模块，不将原始回放退出状态当语义结论。
 
-- 现有 Resource Hub 书签图库交接 DOM、四主面板导航、研究子视图延迟加载，以及视觉候选登记/人工交接已有离线交互测试；之前完整集成 Run 中 B06、四面板和 IMU 候选登记步骤通过。
-- 这些证据只证明离线页面结构与模拟交接，不证明用户原始截图中的所有模块、排序、附件、操作路径及真实浏览器布局均已复现。011 保持开放，需对照原始界面逐项验收。
+**2026-12-08 同一集中批次最新行为回放（非新批次）：** 精确基线 `68be8683e28a86a22d26ff2adc8cfd292bea61bc`，[Run48008132827](https://github.com/hc1239154642-tech/-/actions/runs/48008132827) Steps4–26 PASS、Step27 正式准入FAIL，原始92历史全部RAW_NONZERO。继续按共同功能契约逐版本迁移：17历史版本有新增现行回放证据（I09 4、I05 6、I06 1、I08 1、I10 5），原177版本现102具回放证据，75尚无（优先三域剩31：I09 11/I05 9/I06 11；其它44）。不是完全断言等价或正式语义核销。实际修复 AUTO_RECOVERY_EMPTY 终态诊断保留、同会话归档已观测事件及分段不可篡改；保留合法补序、导航与完成。真实 Node22 定向13/14→14/14、1/9→9/9、书签派发实际现行链25/25。相同档案文本源码环境，12秒每脚本，本地296/325→299/328，29非零文件集合一致；Git/二进制/IMU夹具缺失及超时独立列证，未把非零当PASS。两次长进程超时改分组执行，避免重复全量。新源码及测试以Blob固定；报告SHA256 `7ced6e16cd26becafa7899eabcba03fd42f6ff66e6a3e768820d11eb292d1cce`，全量报告 `916cfef49c29f3d3453dbca4c0609a2b5be59c240b609cdf2cb64bd8d744456c`。历史M151隐私/其它残余断言、三轮独立审查、真实Windows/Chrome及正式准入继续开放。Skill V1.10.0：共享链最小修复、不恢复旧模块、不逐项提交、不新增中间包。
 
-### 012｜144 项资源与两个搜索入口的映射
+**2026-12-08 同一集中批次共享边界集中修复：** 基线 `ce7f37b8f9c0284b7006a140dc1fac0a6c30243f`，[Run48011885944](https://github.com/hc1239154642-tech/-/actions/runs/48011885944) Steps4–26 PASS、Step27正式准入FAIL。实际发现3类跨模块缺陷：书签正式派发与采集样本校验不一致（重复、缺失、私网、非HTTP、稀疏、非规范URL，旧8/14→新14/14）；V2录制无标记时推断允许伪造事件ID（旧历史适配反例失败→通过）；图库关键词二搜失效/部分失效选择静默改用另一参考图（旧6/8→新8/8）。复用现行校验和原正式入口，不恢复旧执行器。M01适配保留10回调，Yandex GE保持人工，M148事件身份与V2推断适配，图库二搜两版本及实时编辑1版本共9回调；新增5历史版本适配证据，累计107/177，剩70缺适配（I09 10/I05 6/I06 10，其他44）。真实Node22关联76/76；原M151生命周期3/5，持久化tabId隐私及旧静态入口断言差异仍待核销，不能以现行记录身份要求替代原隐私契约。完整语义核销、29个本地非零项环境差异、实机、视觉、独立审查及正式门禁未关闭；不打包。报告SHA256 5ecd2cd5faac0acd5f31f147f9b75e797ee2c2fc59747f272b558f6469a71659；回归 8f807809875c62ea9bfba6b14f186f540a11be9337ac71c5938dd64f27e384c0。Skill V1.10.0：本地源级证据、共享根因整改、原台账行更新，不分中间批次。
 
-**本次按生产目录、候选目录、上传规则和结果规则生成站点级能力核查。144 是目录记录数，不是 144 个已验证的唯一网站。**
+**2026-12-08 原集中批次70项统一对照：** 基线 `eed97604a2a72e699d6531aecd03784f22bbc88d`，[Run48014723156](https://github.com/hc1239154642-tech/-/actions/runs/48014723156) CJS331/331、Steps4–26 PASS、Step27正式准入FAIL；原样70/70非零。全部70项逐版本审查原始断言、252组精确源码对、现行契约；新增21原脚本适配回放通过、15现行同路径测试在精确前一CI通过且对照变更断言，累计143/177具回放证据，34仍缺（I09 6/I05 6/I06 6，其余16）；不等于历史全部语义核销。实际修复设置导入先备份回读再写、确认完整配置回读（检测部分写入但不承诺自动回滚），图库筛选/排序/标签统一当前已核验原图字节数，旧元数据不当成认证。新旧72关联脚本63/72→65/72，同7项缺Git历史对象，非产品通过；两新增长期回归。21适配脚本及全部70原始回放、精确源码对和日志见证据ZIP JingSou-consolidated-70-review-evidence.zip，报告SHA256 d52b11c4c313adf29e491e5aa9b305492bd02c1001336b42802208962e880eaa，ZIP SHA256 15d4c7a3a4758c08d7a519049b58e4c6d3daf1412e0a096f4db21c373b06cd10。旧M151持久化tabId隐私、书签历史禁用下的持久化契约、搜索文档/重试恢复等34项仍开放；不恢复已退役调试器或弱证据门禁。Skill V1.11.2。新完整CI、正式语义及Windows宿主/视觉未验；未打包、未合并、未删历史分支。
 
-- 104 条正式记录：以图搜图 44、关键词搜索 54、图库/设计 6；40 条待核验候选：反向搜索类 9、商品类 11、素材类 15、设计类 5。候选来源 50 条中另有 10 条 API/语义/移动端研究专用项被排除，不进入 144 项正式管理集合。
-- 按地区品牌别名及主机域名归并，144 条记录归为 70 个站点组。此归并用于发现跨入口映射，属于规范化分组，不等同于法律实体或独立网站数量。
-- 完整 144 行明细已落地到 docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv，逐条记录站点组、入口类别、地区、主机、入口 URL、上传/结果规则、实测状态及正式/候选双能力归属；tests/engine-registry.cjs 对 144 行逐字段与当前目录、规则和 104 行实测矩阵做一致性校验。
-- **正式目录同时具有以图搜图与关键词记录的 6 个站点组：**
+**2026-12-08 同一集中批次：34项原始日志对照与共享边界整改。** 基线 `85d5008f9a6f8c642237a66d23f61ae6a74886ad`，[Run48019714787](https://github.com/hc1239154642-tech/-/actions/runs/48019714787) CJS333/333、Steps4–26 PASS、Step27准入FAIL；34项原样回放均非零，复用精确失败证据。Skill 已更新到 [V1.11.4](https://github.com/hc1239154642-tech/-software-development-audit-skills/commit/7f3a7d9a27eb85713caeeadac4073d3ac9c412a3)，强化既有反模式，Skill CI无步骤且日志不可取，未确认结构套件通过。实际整改录制归档/导出脱敏、会话实时身份仅内存、恢复记录无继续录制授权；旧归档读取脱敏并在后续有效写入时更新，旧工作流修订不静默改变字节/授权哈希。书签三类回执复核历史启用状态、三重任务ID及规范化读回；不能保证与其他外部设置写入原子化。搜索只读恢复及重搜最终写入复核待导航与精确文档，保留旧结果。15新增故障注入3/15→15/15，重搜12/12，历史M151原5回调迁移5/5。79个相关脚本69通过，10项与基线一致缺Git/IMU资源，不能当作PASS。新长期测试进入tests/由现行完整CI执行；1个历史版本新取得适配回放证据，累计144/177，剩33（优先17），不等于语义关闭。此前21个临时适配脚本仍缺长期归档接线。34项原始证据及未关闭原因见报告ZIP JingSou-34-review-and-reconciliation-evidence.zip，SHA256 c075a649ccd30eb2f68fe6809b5bb03abd522231d1f278febe0f1fe1044730d8，报告 25b0914ec79d9ebbcbeed01e05633c0fac8376cb10905321081a341f7baac4cf。真实工具边界：本轮未能完成全部33项等价断言迁移、最终三轮独立审查、新完整CI、Windows宿主及正式准入；不把局部成功称为批次结束或承诺后台执行。
 
-| 站点组 | 正式记录 | 以图搜图 | 关键词搜索 |
-|---|---:|---:|---:|
-| Google | 16 | 8 | 8 |
-| Bing | 18 | 9 | 9 |
-| Yandex（含 ya.ru 入口） | 20 | 10 | 10 |
-| Baidu | 2 | 1 | 1 |
-| Pinterest | 12 | 6 | 6 |
-| Sogou | 3 | 1 | 2 |
+**2026-12-08 集中批次收束检查点（尚未最终关闭）：** 基线 `7f92c3840a1cd1c9d06f0e953f5f8112641b4f38`，[Run48025125886](https://github.com/hc1239154642-tech/-/actions/runs/48025125886) Step10 唯一已定位失败为 gallery-patch6-behavior VM 夹具缺 retryPageReceipt，Step24 构建跳过，Step27 准入FAIL；33原样历史版本非零证据保持。修正旧夹具不放松文档校验，44/44；重搜12/12。实际复现批量恢复仍带旧 completedAt 的缺陷，started 投影清除旧完成时间，保留计数/代次，反例先FAIL再PASS。此前21个临时回放版本全部重新通过并迁移到19个不同的长期CJS（3个相同迁移合并）；另新增6个历史适配版本60个回调，图库渐进、跨引擎归并、照片证据两个版本、批量历史及书签历史。全部25个新增长期CJS实际通过。当前本地完整360 CJS：332 PASS、28因缺Git/IMU原件历史基线未完成，未计通过；主集成guard自测PASS，远端完整环境待CI。累计150/177具回放证据，27缺回放（优先域16），仅为回放覆盖，非语义核销。证据ZIP JingSou-consolidated-closure-evidence.zip SHA256 f77c0c95269ca1ee3e77e4a1278e0575740c8a55be67238994edb4c4ab513acf，报告 6ecd86af5cded62d987b3bce096b7eeaceb886548c4d56a9b4e6a93d0351f7f8。七界面、Windows/Chrome、站点及独立验收继续开放。不打包、不合并、不删除历史分支。Skill V1.11.4，命中ANTI-START-04/11/21、ANTI-FAIL-06/13、ANTI-DELIVERY-01/13，实际长久回归接线和同一权威台账更新。
 
-- 另有一个混合目录组 so.com：正式目录只有 360 图片关键词入口 1 条，另有 360 识图候选 1 条。候选仍为人工/待核验、非正式执行器，不能把它算作正式双能力站点。因此目录层面是 7 个混合能力组，正式可执行目录层面仍只有上表 6 个。
-- 正式目录 41 条具备明确上传规则：34 条有精确 engine ID 规则，7 条通过规范化区域别名共享规则；其余 3 个反向搜索记录没有上传规则：yandex-ge、znzmo-visual、jjkjnet-visual，均为手动/辅助入口，不应为增加覆盖率而猜测自动上传选择器。
-- 正式目录 76 条可解析到明确或共享结果规则：73 条精确规则、3 条共享别名。反向搜索中没有显式结果规则的 3 项为 yandex-ge、lianty、3d66-image；它们分别受手动入口、官方客户端或专用辅助流程边界约束，不能仅凭“缺规则”就补通用解析器。
-- 54 条正式关键词记录中，53 条有 {query} 模板；唯一例外为手动入口 yandex-ge-images。不把手动入口伪装为可自动关键词提交。
-- 在当前 adapters/upload-rules.js 的 engines 和 adapters/result-rules.js 两张显式规则表中，精确规则键落在 144 项目录之外的数量为 0；上传 host 映射目标落在目录之外的数量也为 0。该结果只覆盖这两张显式规则表，不宣称已经穷举所有后台专用分支或历史适配代码。
-- 40 条候选当前均无显式上传/结果规则，且全部 enabled=false、executable=false、hostVerified=false、collectionVerified=false；候选只作为资源线索，不计入正式接入数量。
-- 正式矩阵 docs/EF-G-104-engine-rule-matrix.csv 仍为 104 行，liveVerified=true 仍为 0/104。目录映射、适配器存在和模板完整都不能代替逐站真实上传、结果、分页及实机验证。
 
-### 当前回归与最终准入边界
+**2026-12-08 最新27项原始回放与历史基线双向核查（同一集中批次，不核销）：** PR源码测试基线 `8d555b1252ece696476fd188c33b46b912e64b5b`，[Run48033508525](https://github.com/hc1239154642-tech/-/actions/runs/48033508525)：原始历史回放Job成功执行27/27，但27项均为 `RAW_NONZERO`；功能准入Step27失败，I01–I12仍为7 PARTIAL、5 OPEN、0 CLOSED。工件16155646230保留逐项原始日志；准入工件16155139421保留完整CJS/DOM/Chromium/IndexedDB/构建及门禁证据。随后直接从历史源码档案16155032417中按精确(path,legacy_blob)定位每项原始测试所在的历史快照，在Node.js 22.16.0下从该快照原路径执行未修改原测试，27/27通过；逐项快照SHA、测试Blob、运行状态已写入同一I01–I12账本的`historical_test_replay_workset.current_27_historical_baseline_replay`。这只证明原测试在对应历史源码基线可运行，不能证明当前源码语义等价、不能把27项核销，也不能替代真实站点/宿主验收。当前RAW_NONZERO已定位到多类旧接口/旧模块路径、旧夹具依赖及静态入口契约差异；不得恢复重复模块或修改原始断言。下一步以27个精确身份逐项映射当前共享实现，补长期行为回归并执行反例/故障注入；只有当前实现满足原始行为意图且当前CI证据绑定新HEAD后，才可更新对应语义状态。当前源码仍未完成27项语义核销、I01–I12准入、三轮独立审查、Windows/Chrome实机及七界面视觉验收；不打包、不发布。
 
-- 前一完整集成 Run 47609724521：全量 CJS 321/321 通过，原 17 项 Python DOM、B05 Yandex 入口、B06 Resource Hub 交接、统一引擎管理、录制/标记、四面板、离线 Chromium 和 IndexedDB 下载校验步骤通过。
-- 该 Run 最终准入仍因 I01–I12 全部缺少 PASS 级功能验收状态而 BLOCKED；Yandex 97 图回执步骤明确为 synthetic fixtures only，不包含原始 97 张结果图回放或 Windows Chrome 实测。
-- 本节源码审查 HEAD 为 8c9bfce2f3c7618e9aa2c1f328adde436e249552；对应 Actions Run 47612081456 当时为 pending，尚无 Job。前一轮 47611475167 的 320/321 CJS 失败定位为新增站点映射测试将 VM realm 数组直接传给 strictDeepEqual；已改为 host Array 后重新触发回归，待最新 Run 确认。不能把上一轮结果冒充当前 HEAD 结果。
-- 本批没有 Windows Chrome 宿主回执，没有真实 Pinterest 三页性能证据，没有 Google/Bing/Yandex 真实上传与结果采集证据，没有 104 个正式引擎逐站通过证据，也没有发布正式安装包。001–012 全部保持开放，按原编号继续收口。
+### 状态使用规则
 
-### 本节关键 Blob
+- REGRESSION_FAIL：已观察实际异常或明确失败证据；READY：新增要求/待复现或因果待查；RUNNING / PATCH_READY / INTEGRATED / VERIFIED / BLOCKED / DEFERRED / CLOSED 沿用仓库 AGENTS 定义。每次更改原行，附根因、差异、测试、准确Commit及回执，CLOSED 需要所有适用验收证据。
+- 14个稳定ID，P0 9项、P1 5项；动态状态以当前行计数：10项INTEGRATED（仅部分或待验整改）、4项REGRESSION_FAIL、0项READY；无新安装包。共因经源码复现后合并实现，不删验收义务。状态统计只数本表HOST-R2叶子；七UI和正式门禁独立统计。
+- 用户已明确授权开始R2集中整改；按原单一工作树集中执行，不逐项确认、不打中间包。
 
-- resource/learner.html：2823226fe4ae3da4128f47c5d52436568595c74b；resource/learner.js：9fd0596f062fee0f81189e177cd73727fe586c9e；resource/learner.css：8bdd53ffa1f8652745c322e131da2fe1ef2b706c。
-- tests/main-v4-learner-navigation.cjs：697dcffbab0c87aca0ebcca33a019e4bfa530944；tests/main-v4-learner-stage-layout-dom.py：d1c46865eaf577a44f512c179fcf82793495b9d7。
-- gallery.js：2087c22356937f98c2257284add34a4cda82367a；tests/gallery-patch6-behavior.cjs：047e66056530aadc66bfb81653c8f0e5da68b2da。
-- tests/engine-registry.cjs：9cf4f82334601bca9729f5a031f0c3985fd0fd60；docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv：06f852f7aa15e7471dea5b016f08a2d2e7103f67；tools/main_integration_guard.py：8c9bfce2f3c7618e9aa2c1f328adde436e249552。
-- options.js：2cb47b8dc609dde70bb73a4bfd3a67365aa7f7a5；options.html：d9ed862c0616760cffbdef3b92c85f90f487107c；group-management.html：f36ed9c0defbc5c5dceec9e73fc8dd7dac791b43。
+### 当前问题与任务（2026-12-07 实机反馈）
 
+| ID / 旧关联 | 优先级 | 整改目标 | 开发状态 | 最新实机证据与边界 | 下一步 / 关闭条件 |
+|---|---|---|---|---|---|
+| YTR-OUTPUT-PATH-SAFETY-01 | P1 | manifest/replay 输出路径不得与原图、CSV、97 张结果图、manifest、receipt、安装包或证据文件重合；规范路径、符号链接、硬链接统一识别 | INTEGRATED |Run 850（PR HEAD `23ebe225`）Step 13 `m149-yandex-97-hardening.py` PASS：同路径/规范别名、符号链接、硬链接保护、原始字节不变、原子写入失败清理及根外 symlink 拒绝；生产 helper 与 hardening 测试 Blob 未在后续修改。Run 859 新 HEAD 全量复核待执行。；Run 862 主准入 CJS 377/379、整体 FAIL，不能作为本项全量通过；本项源码已集成，最新 PR HEAD 7dbdb7fa94fcc73fedb5eb115620b50d655e9d63 的 Run 866 仍排队，保持 CI_PENDING，未标 VERIFIED。| 同路径、规范别名、符号链接、硬链接及报告输出冲突回归通过；所有原始字节不变，失败临时文件清理；历史 97 张素材与原始日志保持只读 |
+| YTR-RECEIPT-IDENTITY-01 | P1 | 回执绑定可信 commit、实际安装 ZIP SHA-256、扩展版本、Windows/Chrome、带时区 runAt、上传输入 SHA 与证据文件摘要 | INTEGRATED |Run 850 的回执验证前 22 项通过：历史素材不变、97 张路径、candidate/ZIP/input SHA、Windows Chrome、时区、证据字节摘要及错任务/错图拒绝均 PASS；随后失败是测试夹具将 `images` Path 当 dict 下标，已改为 `images / imageFile`，未改 receipt 逻辑。Run 859 待复验。；Run 862 主准入 CJS 377/379、整体 FAIL，不能作为本项全量通过；本项源码已集成，最新 PR HEAD 7dbdb7fa94fcc73fedb5eb115620b50d655e9d63 的 Run 866 仍排队，保持 CI_PENDING，未标 VERIFIED。| 错候选/错包/错输入/错误平台、无时区、证据缺失或篡改反例通过；accepted 始终 false，人工验收独立 |
+| YTR-IMAGE-PATH-CONTAINMENT-01 | P1 | replay manifest 的 input/result image 路径 resolve 后必须仍位于 images-root 内 | INTEGRATED |Run 850 先通过 `all 97 images and input path are contained` 与外部路径拒绝检查；完整回执遍历在测试夹具 `Path` 下标错误处中断，未得全量结果。现修正路径拼接，Run 859 待完整验证。；Run 862 主准入 CJS 377/379、整体 FAIL，不能作为本项全量通过；本项源码已集成，最新 PR HEAD 7dbdb7fa94fcc73fedb5eb115620b50d655e9d63 的 Run 866 仍排队，保持 CI_PENDING，未标 VERIFIED。| 根内文件可读、外部符号链接拒绝、缺原件 BLOCKED；不补造历史素材，历史原图与回放记录不改写 |
+| BUILD-GATE-OPTIMIZATION-01 | P1 | build_alpha、render_engine_icons、imu_inventory、main_integration_guard 的强制门禁不依赖 Python assert | INTEGRATED |Run 850 Step 13 `m149-yandex-97-hardening.py` PASS：构建/图标/IMU/Guard 的显式 require、AST 无优化型 assert、普通与优化模式负例及 IMU 原始夹具恢复均通过；Run 859 新 HEAD 复核待执行。；Run 862 主准入 CJS 377/379、整体 FAIL，不能作为本项全量通过；本项源码已集成，最新 PR HEAD 7dbdb7fa94fcc73fedb5eb115620b50d655e9d63 的 Run 866 仍排队，保持 CI_PENDING，未标 VERIFIED。| AST 无 Assert；普通、python -O、PYTHONOPTIMIZE=1 同一反例保持失败；构建依赖/CRC/回读、SVG/PNG SHA、IMU 唯一性/行引用门禁均回归 |
+| ARCHIVE-FILESET-CONTRACT-01 | P2 | build_alpha 与 rc3_audit 共用单一 runtime ZIP 文件集规则 | INTEGRATED |Run 850 Step 13 PASS：构建器/RC3 共用 `runtime_archive_contract.py`、精确 ZIP 成员集合、DEV_ONLY 名称/符号单点定义及交接文档排除均通过；Run 859 新 HEAD 复核待执行。；Run 862 主准入 CJS 377/379、整体 FAIL，不能作为本项全量通过；本项源码已集成，最新 PR HEAD 7dbdb7fa94fcc73fedb5eb115620b50d655e9d63 的 Run 866 仍排队，保持 CI_PENDING，未标 VERIFIED。| 同一 commit/tree 下 expected ZIP 集一致；AGENTS/CURRENT-BASELINE、docs/tests/tools、DEV_ONLY 与任意非 runtime 根文件边界通过 |
+| BATCH-RESULT-DEDUP-01 | P1 | 实时搜索与批量搜索按引擎/单次执行合并首批和续采重复结果，保留来源与原卡身份 | INTEGRATED |Run 850 已将 `r15-s61-upload-replay.cjs` 与 `r15-s61-s63-persistence-fence.cjs` 从失败集合中修复；剩余 live/batch 搜索夹具缺少 `identity/joinProvenance`，现通过 spread 真实 `search-continuation.js` 补齐而不替换生产 helper。Run 859 待全量 CJS 验证。；Run 862 主准入 CJS 377/379、整体 FAIL，不能作为本项全量通过；本项源码已集成，最新 PR HEAD 7dbdb7fa94fcc73fedb5eb115620b50d655e9d63 的 Run 866 仍排队，保持 CI_PENDING，未标 VERIFIED。| 新 CI CJS 全量回归、空尾批保留中间结果、跨引擎隔离、任务切换围栏及来源回读 PASS；真实站点另验 |
+| VISUAL-PROBE-COMPLETENESS-01 | P1 | DOM/Shadow DOM/同源 frame 探测全局有界且不完整时禁止唯一控件交接 | INTEGRATED |Run 850 两个失败来自测试环境：3D66 busy 样本错误使用 `lens.google.com`，视觉按钮 fixture 将非 iframe 查询返回按钮节点并触发不完整扫描；已分别修正 host 与 iframe selector。生产 scanner fail-closed 逻辑未放宽，Run 859 待复验。；Run 862 主准入 CJS 377/379、整体 FAIL，不能作为本项全量通过；本项源码已集成，最新 PR HEAD 7dbdb7fa94fcc73fedb5eb115620b50d655e9d63 的 Run 866 仍排队，保持 CI_PENDING，未标 VERIFIED。| 完整唯一/双控件/第 221 控件/Shadow scope 与91匹配/全局节点/同源与不可读iframe/hidden/busy/disabled/capture回归；真实网站与Windows Chrome验收 |
+| VISUAL-NEGATIVE-BOUNDARY-01 | P2 | 统一语义负例边界，避免 interface/surface 误伤并保留个人资料/发布负例 | INTEGRATED |Run 850 visual-entry 用例在最终 3D66 host fixture 断言失败前已执行语义正/负例；该轮不记整体 PASS。现仅修正错误域名夹具，保持 `interface/surface` 正例及 face/avatar/profile/create-pin/中文登录验证码负例约束，Run 859 待复验。；Run 862 主准入 CJS 377/379、整体 FAIL，不能作为本项全量通过；本项源码已集成，最新 PR HEAD 7dbdb7fa94fcc73fedb5eb115620b50d655e9d63 的 Run 866 仍排队，保持 CI_PENDING，未标 VERIFIED。| interface/surface 正例、face/avatar/profile/create-pin/中文登录验证码负例通过，并复查全部调用点 |
+| GUARD-LEDGER-IDENTITY-01 | P2 | 动态台账结构验证与即时父提交历史后缀保护，稳定源码/测试继续精确 pin | INTEGRATED |Run 850 Guard Step 5 明确拒绝 `tests/r15-s61-s63-persistence-fence.cjs` 未授权的 SOURCE→HEAD Blob 变化；已补精确 before/after/test Blob 条目，并同步本批所有受影响测试 pin。Run 859 待验证 Guard self-test 与真实 PR merge checkout。；Run 862 主准入 CJS 377/379、整体 FAIL，不能作为本项全量通过；本项源码已集成，最新 PR HEAD 7dbdb7fa94fcc73fedb5eb115620b50d655e9d63 的 Run 866 仍排队，保持 CI_PENDING，未标 VERIFIED。| Guard self-test、PR merge checkout 与直接分支 HEAD 两种父关系测试；验证活动表外旧字节不可改写 |
+| HOST-R2-01 / 旧 HOST-003-A/D、004-F；UI-02 | P0 | 聚合任务历史建立失败／排队卡死 | INTEGRATED | 08:17:21 聚合三站排队、0条、历史建立失败提示；后续搜索页存在，但尚不能证明由同一次失败提交打开；源码证实openSearches先beginAggregate排队，history admission拒绝只finishAggregate改消息不终止站点；已对真实失败分支与本次异常收尾增加terminal状态，未开始/运行站标failed，保留已成功站及已得计数；拒绝仍不派发，保留后端返回的有界错误文本。真实身份冲突或写入失败的底层原因尚未取得；待实机独立关键词日志。  后台历史创建新增仅书签准入路径的锁内关闭复查、损坏存储拒绝、冲突/写入/回读明确错误码；不覆盖异常历史；实机具体根因仍待日志。 本轮复现真实saveSearchHistory在书签任务写入后仅对象字段顺序改变时错误报BOOKMARK_HISTORY_CREATE_NOT_CONFIRMED（已写一份、派发阻断）；复用现有批量历史规范化比较，允许字段顺序差异，不允许数组记录顺序、任务/目标值变化；写入后读取异常单列BOOKMARK_HISTORY_READBACK_FAILED，禁止误派发或自动重复写入。原生产函数反例及4组V8故障注入通过（实际身份模块、模拟Chrome存储/URL），JS语法PASS；新增完整Node测试随CI验证。原用户现场原因仍需原任务诊断，不能由模拟反例直接认定。 原任务正式采集入口补耐久历史身份校验：旧函数find首条记录可在重复任务或别名碰撞情况下误接管，且按关键词猜测旧任务；新函数只接受唯一id/taskId/searchTaskId及已终结的原生已完成目标、确定性targetRunId、无重复目标与选择，不把定向或未确认历史转成正式采集。11组13断言V8生产函数+实际identity模块通过，旧重复任务反例失败；完整Node CI、宿主、独立审查待验。 CI47815593476/Job146618398042 唯一CJS失败m153-bookmark-collection-identity.cjs：旧夹具缺id/taskId/status/searchMode、VM缺JingSouIdentity且旧正例允许无历史。按生产实际历史结构及身份契约更新夹具、注入实际Identity，保留原目标越界拒绝，新增删除历史、定向目标、重复历史反例；V8执行该真实测试区段11断言PASS。未放宽生产门禁，完整Node CI待复验。 **最新完整开发回归：** [Run47848620431](https://github.com/hc1239154642-tech/-/actions/runs/47848620431) CJS324/324、Steps4–25 PASS；历史实机状态及本行关闭条件不变。 | 重现从搜索提交→原子历史创建→派发→结果回执；查身份冲突/写入失败具体错误，不绕过历史写入保护。失败必须终止并说明；成功只创建一份任务，状态可读回。 |
+| HOST-R2-02 / 旧 HOST-003-A/B/C、004-F；UI-02/06 | P0 | 无结果、异常、超时及任务终态 | INTEGRATED | 08:17:39 牛博网 Google 定向页明确无匹配；聚合仍等待。两图关联需以任务回执确认；Pinterest 异常不等同无结果；Google现有同文档双读保留；新增明确中文/英文无结果文本且无结果标题的识别，必须两次同文档都确证才能返回空数组，单次/不稳定/普通采集空仍拒绝；终态empty单列，禁止保存空预览；历史准入失败不再无限排队。取消、独立超时及完整站点终态仍待补齐，不提前关闭。 聚合取消独立显示cancelled，已核验批次保留；实际派发共享isCurrent判定，不覆盖后续新任务；普通正式采集增加逐站及采集检查输入围栏，不将改变的输入写入新批次。 全失败回执锁内取消围栏保留原原子写入；实际CI唯一M153旧null断言已更新为checkInputs及锁内写前验证。  确证empty时同步清除同站旧预览，避免0条仍显示旧卡片。 本轮源码以本行Git blame为准，未核销实机；最新完整CI待验。 Google定向无结果识别补人机验证文本优先拒绝：复现无captcha控件但异常流量／验证提示与残留无结果文案同时存在时旧函数误报empty；新函数识别明确中英文challenge，保留正常确证空结果，5组V8 DOM替身测试通过。不能据空解析或人工验证关闭标签。自动关闭配置与全引擎现场仍待独立核验。 旧反例失败，新源码语法PASS；完整Node CI、实机、独立审查仍待验，以本行Git blame关联精确提交。 新增本次搜索默认不勾选的Google定向确证无结果自动关闭选项；仅初始派发新建后台tab，同文档双读明确无结果后再独立文档绑定读取，连续检查当前任务、tab/window/URL/加载状态、未激活/未固定/未播放/未丢弃，关闭成功删除原绑定，失败保留。18组36断言模拟Chrome故障注入PASS；Chrome tabs.remove不是文档原子操作，末次检查后仍存在极小竞态，Windows实机待验。无证据的其他引擎不自动关闭，后续按真实页面判据接入。 Google定向结果在原有限等待轮次耗尽时返回明确GOOGLE_PREVIEW_TIMEOUT，聚合和诊断显示timeout终态，不把加载未完成/采集空当确证无结果，不自动关闭超时页；同文档双读确证empty及未知异常保留原语义，原历史打开回执独立不改写。重搜/学习入口保留原文档约束；13断言生产函数+模拟Chrome故障注入通过（加载、未渲染、空解析、上下文变化、权限、验证、确证空、有效结果及陈旧卡片清理）。不声称Chrome API卡死有硬截止或已覆盖全部引擎，真实宿主与独立审查待验。 **最新完整开发回归：** [Run47848620431](https://github.com/hc1239154642-tech/-/actions/runs/47848620431) CJS324/324、Steps4–25 PASS；历史实机状态及本行关闭条件不变。 | 公共状态机区分排队、加载、采集、成功、确证无结果、超时、失败、取消、部分成功；单站有界结束，全站终止后整任务结束。保留已得结果；确认真实无结果后按配置关闭本任务拥有的页，不关闭用户原页或需要人工验证页。建议30s/30s/20s/30s及单站90s只是候选，先审计现有阈值/排队/站点差异再定，不盲改。 |
+| HOST-R2-03 / 旧 HOST-003-A/C/D、004-F；UI-02/06 | P0 | 聚合刷新、停止、指定站重搜 | INTEGRATED | 08:17:21 聚合页面未见直接刷新、停止及异常站重搜入口 聚合工具栏新增当前视图刷新与停止后续派发；取消状态与迟到回执隔离，保留本次已核验批次，正式采集不自动启动；正在执行的外部动作按原安全门禁结束，不宣称撤销已提交请求。跨阶段停止正式采集已接入：聚合自动采集、公共排队、每站和落盘前围栏；已提交的原子写入安全结束；新增聚合原任务恢复按钮，复用既有恢复条件。指定站独立重搜与历史回执仍未完成。生产停止函数11断言通过。 补齐派发结束但历史写入尚未完成时取消围栏，阻止已请求停止的任务触发自动正式采集。 新增指定站原标签重搜/复核：保留原task/targetRunId/文档绑定；Google原标签精确文档发一次GET并要求新文档，原生规则只复核原已提交文档，POST不再提交；其他站、群组、历史原成功结果不变。历史新增单站CAS回执，不放宽原初次终态；无文档、原规则变化、归档预览、待恢复任务禁用。无原标签/文档时不能原组重搜，明确禁用；已保存原生采集快照不扩大，后续正式采集计划扩展仍待验。生产门禁7组、history planner10断言（依赖夹具）通过，完整CI与真实宿主待核。  指定站重搜已接原文档并受原任务回执保护；Run47796426793 CJS322/323 唯一m148旧调用参数断言失败，本提交补回调身份断言。 Run47797544009 CJS323/323、B06实际离线DOM82/82通过。刷新从纯重绘升级为原任务存储双读：核验task/query/target/原生计划/预览来源，正式保存与待恢复分别显示；不触发网络或写入、不接管外部任务、不覆盖本次二次核验证据。历史视图使用原archive/preview ID重新核验，缺失或变化保留旧视图并提示。生产投影V8依赖夹具6组通过，真实模块17断言及CI待核。 Run47799353085 HEAD718299dd 完整CJS323/323、B06通过，正式回读源码已集成；真实Windows交互仍待验。 本轮生产回读补正式采集失败历史回执投影：保留原搜索样本、不冒充已保存，失败计数/消息独立；全失败且无本任务正式快照时提供原任务采集恢复，必须同任务已确认历史、同会话样本；自动/人工采集与恢复后回读。原正式快照扩展仍需保持图库planFingerprint契约，本次不放宽该门禁。 本轮源码以本行Git blame为准，未核销实机；最新完整CI待验。 集中补齐指定站重搜后正式采集追加：原任务历史回执确认、同会话原文档样本保留；显式补采选择后冻结原有计划前缀，追加新站，成功旧批次不重采；规则/查询/任务/目标身份变更拒绝，恢复沿用精确计划顺序。图库仅接受原v2计划SHA精确有序前缀且新增目标有正式历史回执的扩展，旧批次指纹及原图项身份仍保持原严格核验，不覆盖旧卡片或用户操作。 原实现拒绝合法追加的反例复现；V8 17断言通过（身份、URL、摘要实现为夹具，Node真实WebCrypto测试已添加未运行），语法PASS。完整CI、真实Windows及独立审查待验，不核销。 补完整生产调用链回归：原collectResources入口8种（显式追加/取消/查询变化/无样本/旧规则变化/授权期间变化/他任务/重复ID）41断言；实际catalog/identity/gallery发布函数6种（追加、规则改变、旧批次改变、异任务回执、回执待补偿、保留用户删卡）22断言，旧发布代码BOOKMARK_GALLERY_EXISTING_CONFLICT反例复现，新代码PASS。V8依赖URL、摘要、Chrome存储模拟，Node真实WebCrypto与实际gallery-quality测试已登记，完整CI尚待确认；不以夹具替代真实站点和独立验收。 CI47810251583 / Job146598833325 对应697d7598，Steps4–24完整开发回归成功，Step25正式准入失败；前次补采及图库新增用例已随真实Node CI通过。 原任务正式采集入口补耐久历史身份校验：旧函数find首条记录可在重复任务或别名碰撞情况下误接管，且按关键词猜测旧任务；新函数只接受唯一id/taskId/searchTaskId及已终结的原生已完成目标、确定性targetRunId、无重复目标与选择，不把定向或未确认历史转成正式采集。11组13断言V8生产函数+实际identity模块通过，旧重复任务反例失败；完整Node CI、宿主、独立审查待验。 CI47815593476/Job146618398042 唯一CJS失败m153-bookmark-collection-identity.cjs：旧夹具缺id/taskId/status/searchMode、VM缺JingSouIdentity且旧正例允许无历史。按生产实际历史结构及身份契约更新夹具、注入实际Identity，保留原目标越界拒绝，新增删除历史、定向目标、重复历史反例；V8执行该真实测试区段11断言PASS。未放宽生产门禁，完整Node CI待复验。 指定站重搜入口不再采用首条匹配历史：检查唯一三重身份、终态、全部原目标/模式/host/sourceOrigin；授权、FIFO及正式规则异步复查之后重新读取原历史，变化则不派发；耐久回执后复读原采集交接上下文和目标已完成状态，拒绝跨工作台接管其他任务，不宣称可补采未确认样本。12组48断言生产重搜函数故障注入PASS（模拟Chrome、URL/规则/采集依赖），真实外站仍待验。 **最新完整开发回归：** [Run47848620431](https://github.com/hc1239154642-tech/-/actions/runs/47848620431) CJS324/324、Steps4–25 PASS；历史实机状态及本行关闭条件不变。 书签命名图库原样重开旧别名冲突门禁补齐：现行 catalog 提早返回路径先校验旧别名，并在最后回读时复核。实际函数依赖模拟旧1/3、新3/3；长期回归新增2组未运行，源码 9a2c56d389fe373e55dd3a5d69f82c0f42426020，测试 58b88a9f50de971a668db5f0db5200fa008eeae7；27历史项、完整CI及宿主状态不变。 | 保留已确认聚合布局；自动渐进更新，刷新只读回当前任务，停止有界取消，重搜异常站仍属原群组；禁用理由、空状态和进度真实，禁止迟到回执覆盖新任务。 |
+| HOST-R2-04 / 旧 HOST-003-B/E、004-E/G；UI-02 | P0 | Google 定向结果返回与二次采集 | INTEGRATED | 08:18:10 文轩网定向搜索显示1个搜索入口链接；不是一本具体书籍；聚合回执缺失原因仍待核对 Google定向预览增加同一文档最多8组双读、未渲染/非终态空数组才重测、确证无结果或稳定链接立即返回、矛盾无结果/换文档/来源异常拒绝；卡片明确网站入口/搜索入口/未核验文件格式/未核验详情链接，预览卡提供学习／补采规则入口，未确认规则不自动采集。V8实际延迟结果4读1等待、链接形态5断言通过；独立详情规则二次采集仍待站点证据。 Google定向重搜追加新目标预览快照时验证原站点/任务/历史，拒绝覆盖已保存的原预览或复活已删除快照；同一页面绑定回读，仍不冒充已核验详情资源。  仅当前定向预览的精确同源详情、现行正式部署规则且有来源图能力、额度1–3内，经授权/原任务/规则复查与双读字节核验后可追加预览来源图证据；不改历史、不宣称原图。 Run47797544009 CJS323/323、B06 82/82；详情来源图核验已接入公共验收，但真实网站能力/回执仍待验。 本轮复现同URL先出现Google预览、后出现原生资源时，聚合去重错误继承预览标题/类型/封面并以正式卡片显示；统一聚合先采用原生/归档证据作为主来源，混合卡片明确标注定向预览来源数量，独立筛选定向仍保持预览，保留原数据、原站点及去重契约。生产catalog聚合反例复现，新14断言V8模拟通过，URL为夹具；Node/真实站点待验。 定向预览入口在明确人工验证文字下拒绝读取或确证空结果，避免挑战页面误归类。 旧反例失败，新源码语法PASS；完整Node CI、实机、独立审查仍待验，以本行Git blame关联精确提交。 **最新完整开发回归：** [Run47848620431](https://github.com/hc1239154642-tech/-/actions/runs/47848620431) CJS324/324、Steps4–25 PASS；历史实机状态及本行关闭条件不变。 | 可核验链接及时回传；区别网站入口/搜索页/具体详情/文件，保留来源预览；有已验证规则且权限与身份匹配才二次采集，无规则保留预览并提供学习/补采；链接数与真实资源数独立。不得凭入口生成书籍、封面、作者或原图。 |
+| HOST-R2-05 / 旧 HOST-004-H；UI-01 | P1 | 书签树单行省略与悬停全称 | INTEGRATED | 08:20:29 长网站名称跨行，复选框与文字对齐不统一；现有书签节点文本换为带完整title的span，单行ellipsis、复选框与箭头对齐，保留原层级与选择逻辑；CSS针对实际长名换行修复，完整页面DOM/Windows未验，拖动列宽待核。  新增可拖动及键盘操作的书签栏宽度控件230–520px，受窗口宽度限制；独立页面和嵌入页面共享宽度变量；窄屏自动单列，切回桌面恢复当前会话宽度，不修改用户书签或持久存储。V8生产控制器12断言通过；新增实际离线Chromium几何、键盘、筛选选择保护及窄屏6项断言已登记，尚待CI。 **最新完整开发回归：** [Run47848620431](https://github.com/hc1239154642-tech/-/actions/runs/47848620431) CJS324/324、Steps4–25 PASS；历史实机状态及本行关闭条件不变。 | 每个网站/文件夹固定一行，省略号，悬停显示全称/网址；保留层级、展开与勾选，统一行高及箭头，核对栏宽调整、深层缩进、窄屏；不修改原书签。 旧M148 bookmark-filter原测试通过仅夹具导入别名映射到现行真实filterBookmarkTree，旧现行5/6→修复后6/6；现行m160 8/8（NFKC多词跨字段、文件夹路径、13,896叶、大树与原树隔离）。复用resource/search-scope.js，不恢复重复模块。原图书签选择/派发契约保留；实际宿主未验。新Blob a689ce8482f1c5b332580b5222aad334d059ecb1 / 7628fa2739ede1668d340ac76c49de154ea4c84f。 |
+| HOST-R2-06 / 旧 HOST-004-B/D/E/H、005；UI-01–06及主面板/图库 | P1 | 全插件复选框与多选统一 | INTEGRATED | 用户明确复选框复用现有多种选择方式 资源工作台书签叶、搜索计划、收藏、正式/定向历史接入既有gallery-selection稳定ID Shift范围；增加筛选内反选、保留筛选外选择、显示筛选外数量及批量操作确认；收藏与历史保留原记录快照，变化记录不再选中；书签文件夹原半选和全选保留。V8 13896条选择夹具10断言通过；全界面其他入口与实际DOM待核。  网站规则表增加共享书签选择、Shift范围、当前筛选全选/反选/清除，筛选外保留，规则编辑共享原选择。 增加13896实际离线DOM夹具，跨70页最后一站选择、筛选外保留、全选/反选使用正式界面；CI待核。 Run47799353085 B06 89/89，13,896条实际离线DOM跨页及过滤范围批选通过；本次补主面板普通搜索历史Shift连选/反选/清空，复用gallery-selection并保持筛选外选择和焦点，实际生产逻辑8断言通过，新增离线DOM待CI。 **最新完整开发回归：** [Run47848620431](https://github.com/hc1239154642-tech/-/actions/runs/47848620431) CJS324/324、Steps4–25 PASS；历史实机状态及本行关闭条件不变。 本轮补批量图库框选：复用公共JingSouGallerySelection.intersects；实际旧函数模拟反例存在取消/失焦/跨pointer/替换任务或DOM后误选、残留高亮，修复任务对象/原渲染节点/手势身份围栏与取消清理。新增12组实际生产函数V8模拟事件回归，旧9组失败/新12组通过；不宣称真实Windows视觉或交互通过，完整新CI待验。  补齐批量图库Shift连选：复用公共apply，按实际展示顺序，锚点绑定原记录身份，重复索引拒绝选择，隐藏结果计数明确展示，原全量全选/反选语义保留并明示；10组实际函数V8模拟通过，完整CI与真实宿主待验。  批量下载复用现有公共downloadImages，前置独立任务库读回及选择/链接身份核验，页面同一次提交互斥，拒绝旧记录或更换选择；选择数量与提交回执分开、明确排队/重复/失败，不把提交当落盘。初始化先订阅再读，避免首读遗漏更新；13组生产函数V8故障注入通过，实际Chrome下载与完整CI待验。  同批离线报告导出归并重复图片URL请求（500个唯一来源上限、4并发），互斥提交、任务切换停止后续取图、部分内嵌明确按图片卡片计数、无图片数组安全处理；旧源码5组反例与新源码5组差分见测试，真实下载待验。  离线报告独立于扩展CSP，补URL协议与栅格data白名单、正整数尺寸、无referrer、noopener及报告自身CSP，非法地址不取图、不生成可执行链接；5组实际函数模拟通过，旧代码5组失败。原0ce11278完整CI Run47870570440 Steps4–25 PASS，Step26准入FAIL；本次新修改CI待验。  收束轮新增正式batch.html/CSS/JS离线Chromium页面回归，复用原Python并行回归入口，覆盖Shift、121条隐藏结果、耐久身份变化、下载回执、离线报告过滤及删除任务；真实页面加载，Chrome API/任务库为夹具，新增6项测试尚待CI执行，不提前记PASS。  | 先盘点现有选择公共模块，复用单击/Ctrl/Shift连续区间、全选、反选、清空、文件夹子级与半选；当前筛选范围操作不误改隐藏项，计数、焦点、样式、批量动作契约统一。禁止另造每页多选器。 旧M148 bookmark-filter原测试通过仅夹具导入别名映射到现行真实filterBookmarkTree，旧现行5/6→修复后6/6；现行m160 8/8（NFKC多词跨字段、文件夹路径、13,896叶、大树与原树隔离）。复用resource/search-scope.js，不恢复重复模块。原图书签选择/派发契约保留；实际宿主未验。新Blob a689ce8482f1c5b332580b5222aad334d059ecb1 / 7628fa2739ede1668d340ac76c49de154ea4c84f。 |
+| HOST-R2-07 / 旧 HOST-004-E；UI-05 | P1 | 网站规则管理布局失衡 | INTEGRATED | 08:23:52 网站名列占据大量空间，状态短字换行，操作堆叠行高过大；原自动table布局列宽失衡、五按钮纵向常显；改固定列比例和单行标题/域名提示、紧凑操作details，保留原五个入口与证据。B06调整为先展开菜单再触发原动作，新增默认折叠与列宽比例断言；桌面/窄屏实际测试待CI。  修复嵌入模式非搜索页仍占用隐形书签列的CSS覆盖冲突；结果/资源库/规则/历史/诊断恢复单列全宽，已确认聚合卡片布局不重画。实际几何回归已登记，最终视觉及Windows仍待核。 **最新完整开发回归：** [Run47848620431](https://github.com/hc1239154642-tech/-/actions/runs/47848620431) CJS324/324、Steps4–25 PASS；历史实机状态及本行关闭条件不变。 | 重新分配列宽、稳定短状态列、操作集中菜单/详情、单行名称悬停、筛选与批量操作合理；封面/来源图/搜索/采集/分页独立，保留修订试运行与回退，不删功能。桌面与窄屏实际几何及截图验证。 |
+| HOST-R2-08 / 旧 HOST-004-E/H；UI-01/05 | P1 | 13,896书签列表与规则分页/性能 | INTEGRATED | 08:20:29 书签计数13896；08:23:52 规则只显示前200站；尚无性能实测；原rows.slice(0,200)隐藏剩余站；沿用200行上限改为全量筛选后分页、页码与范围、筛选重置；实际生产分页函数13896/69→13800–13896，70页边界及筛选缩小/0条夹具通过。未完成大规模实际渲染计时及跨页统一选择。 以13896合成稳定ID条目测试跨筛选/范围/反选/变化记录隔离，不是实际渲染计时；既有100行计划、200行规则分页保留。  规则分页200站保持；筛选多选共享稳定ID，未以合成规模冒充真实Windows性能。 新增实际Chromium 13896平铺书签、首屏100叶/规则200行、末页96行、筛选与选择边界及初始渲染计时，待CI取得测量值，非Windows实机。 Run47799353085 B06 89/89，13896规模实际离线Chromium初始render 55.9ms（该单次Runner测量，不代表Windows），树首屏100、规则200行、末页96、筛选与全选/反选均PASS；真实宿主规模未验。 **最新完整开发回归：** [Run47848620431](https://github.com/hc1239154642-tech/-/actions/runs/47848620431) CJS324/324、Steps4–25 PASS；历史实机状态及本行关闭条件不变。 | 支持全量筛选、稳定分页或虚拟化、选中跨页保持、目录展开、滚动与批选；明确当前范围与数量。以13896真实规模或等规模合成夹具做计时/渲染数量/交互边界回归，不凭目测宣称快。 |
+| HOST-R2-09 / 旧 HOST-003-D、004/006/007；I01–I04 | P0 | 单引擎重搜新建标签群组（历史复发） | REGRESSION_FAIL | 08:25:26 原以图搜图·搜索组与新以图搜图·实时搜索组并存；日志未含groupId，具体源码根因待查 源码发现popup单引擎同图提交始终新建live task；已限定popup且同一原图/原值、唯一打开多引擎图库、原任务含该引擎时调用既有retryGalleryEngineOnce并传generation，不另造群组；多匹配拒绝，异图/新增引擎仍独立新任务。V8实际候选函数8组通过；实机群组仍待验。 新诊断可记录实际群组与标签随机别名，便于实机验证同图重搜群组；不以日志别名代替Chrome实机。  新增首次/重搜阶段的显式原tab所有权别名，后续实机能够对照attemptRef与同组groupRef，而非仅看最终图片数。  CI47800022550实际CJS322/323，唯一失败gallery-patch6-behavior.cjs旧精确截取结束锚点未包含collectorTabId，导致VM误包含catch；已更新锚点并强制检查区间，保留全部生产重搜/旧标签关闭断言；V8实际截取块两种群组场景通过，完整新CI待核。 本轮补充实际recoverCollectorGroup竞态：原函数在所属tab初读后仍接受pendingUrl、第二读导航或owner变化，V8四组反例复现错误群组接纳；改用首次owner/URL快照，待导航/身份变化显式拒绝，不修改群组；保留原10组并增加5组（含document-verified pending），20断言PASS，JS语法PASS。当前源码提交以本行Git blame为准；完整CI/Windows/独立审查仍未验，不核销。 **最新完整开发回归：** [Run47848620431](https://github.com/hc1239154642-tech/-/actions/runs/47848620431) CJS324/324、Steps4–25 PASS；历史实机状态及本行关闭条件不变。 **最终集中批次源码差分：** 新旧源码差分：原群组恢复在第三次tab读取时可接受group/window/owner改变，已确认的回执也可在异步核验后失效；旧popup在查找中新增/关闭图库或换任务代次会误接管。新增原任务快照、二次精确回执与最终tab归属核验；保持既有同组复用/受控恢复。20组群组、11组popup实际函数V8模拟回归通过，旧反例失败。 新完整CI、真实外站/Windows及独立审查待验，原REGRESSION_FAIL不核销。 | 核对首次、popup/图库/右击/实时/失败重搜调用链及任务、window/tab/group所有权；同图原任务复用原群组，缺失原组才按受控恢复，不误认其他组；显式独立新任务才新组，结果仍归原图库，验证Chrome实机及跨任务/关tab/重启边界。 |
+| HOST-R2-10 / 旧 HOST-001-A/B、009；I01/I02 | P0 | Pinterest DE 首次上传控件未找到 | REGRESSION_FAIL | 日志首次 UPLOAD_CONTROL_NOT_FOUND：70.968s，文件输入0、交接0、接受0；总92.300s。重搜同359824字节，点击入口/红按钮各1，输入接受1；最终42张/3页 新增完整页面连续无入口15s早停；保留已观察到的入口、面板、登录及原选择器安全条件，不声称首次上传成功。 统一上传控件阶段无进展计时createEntryIdle接入Pinterest/KZ/集简/主要视觉入口及通用显式控件；页面加载/进展重置无进展窗口，阶段切换不继承前一阶段耗时，原外层硬预算与单次交接门禁保留；未知同源POST/自定义结果增加文档绑定探针，不把未验证路由标为成功。旧反例失败，V8阶段断言12、Pinterest场景8、通用探针9通过；真实站点及性能待验，状态不提前核销。 补Pinterest面板迟到精确输入恢复，仅无文件写入证据、原文档同任务，双读唯一控件，不重复点击。  上传运行时的精确绑定doc加入诊断，记录上传失败/无确认/入口变化对应原尝试。 本次集中自审发现入口曾ambiguous后退回not-found会错误分类为可重试的普通缺控件；锁存歧义证据，仅在尚无确证入口时保留歧义终态；真实唯一控件随后出现仍可首次交接。新增2组V8反例/正例，原8组保留。 旧反例失败，JS语法PASS，当前提交以本行Git blame为准；完整CI/实机/独立审查未核销。 **最新完整开发回归：** [Run47848620431](https://github.com/hc1239154642-tech/-/actions/runs/47848620431) CJS324/324、Steps4–25 PASS；历史实机状态及本行关闭条件不变。 **最终集中批次源码差分：** 原预交接只读探针允许pendingUrl/加载中及探针期间导航的旧tab。现仅完整稳定入口，执行探针后重新检查tab身份、URL、加载及导航。九组V8实际函数模拟通过，旧pending反例失败；不改变既有首传成功路径。 新完整CI、真实外站/Windows及独立审查待验，原REGRESSION_FAIL不核销。 | 对照实际首次与成功重搜生产路径，定位入口点击/页面准备/控件及上下文，复用已成功路径；检查其他Pinterest地区，首轮成功或准确终止，勿伪报已上传。 |
+| HOST-R2-11 / 旧 HOST-001-B、009；I01/I02 | P0 | Pinterest 首次上传失败自动恢复被跳过 | REGRESSION_FAIL | 日志 AUTO_RETRY_SKIPPED / UPLOAD_FAILURE；后续 RETRY_STARTED 到成功56.323s 未改变现有无写证据有限重试契约；无入口早停仅缩短一次无效尝试，不将未知交接或已点击入口变成可重传。 首次失败后确证无交接、未被接受、无结果、原doc，最多5秒锁外只读探针，队列内复核后一次精确直传；第二次尝试、换doc、阻断及已写入拒绝。V8生产10组通过；实机首传待核。  本轮R2-11有界恢复补充：旧生产函数可接受5秒之后返回的检查/控件探针，并在异步记录后不复查阻断或取消；新增超预算不入队、日志后复核任务/阻断，真实上传动作仍重新核验精确文档/控件。旧反例失败，原17组Pinterest/TR联合测试保留，增加5组（检查/探针/重试日志超时、排队日志后取消/阻断），22组V8模拟通过，JS语法PASS；源码提交以本行Git blame为准，实际宿主仍待验，不核销。 **最新完整开发回归：** [Run47848620431](https://github.com/hc1239154642-tech/-/actions/runs/47848620431) CJS324/324、Steps4–25 PASS；历史实机状态及本行关闭条件不变。 **最终集中批次源码差分：** 复用同一预交接检查，保护既有精确文档、单次恢复及队列复核；九组导航/阻断/取消测试通过，不盲传；保留原5秒发现预算。 新完整CI、真实外站/Windows及独立审查待验，原REGRESSION_FAIL不核销。 | 查恢复分类与前置条件，允许有证据的有限恢复；不重复盲传、不放宽登录/授权/文档身份，不创建新组；耗尽则明确异常及手动重试。与10共享上传路径、与09共享身份门禁。 |
+| HOST-R2-12 / 旧 HOST-002-A/B、006/010；I01/I02 | P0 | Yandex TR 首次 CBIR 上下文丢失 | REGRESSION_FAIL | 日志 input接受1，操作34ms；AUTO_READ_RECOVERY_FAILED / CONTEXT_LOST；WAIT_YANDEX_CBIR / RESULT_CONTEXT_CHANGED 121.014s；后续 CONTINUATION_DONE 5.990s /20张；用户补充：上传等待按页面结果自适应，不统一强制等待；实际TR地址结构 /gorsel/search?rpt=imageview&url=…&cbir_id=…&cbir_page=search-by-image（不公开用户完整识图ID）。现有resultRoute已认此结构，45s/95s为预算上限而非固定睡眠；新增TR首次有效结果路由（含pendingUrl，仅进度信号）出现后一次性至少20s渲染余量，整体不超过既有95s预算；无路由仍按原45s短预算结束，快速得到已验证图片即返回。继续保持任务/标签/文档及图片确认，pending不可发布、不自动重复上传；12s空输入早停保护保留。实际生产waitForYandexFirstResults六组模拟时间场景20项断言通过（即刻、迟到路由、无路由、无图、pending、上下文变化），JS语法通过；真实站点CI/Windows未验。此为阶段预算初始工程参数，需以实际耗时校准，未解决上下文丢失根因、焦点队列阻塞或所有引擎统一自适应，不改R2-12/13原状态。 源码最小反例：TR空采集原先也锁定lastDocument，随后同URL新文档无法重新capture；现仅TR且尚无任何已接受图片时，空读不建立发布文档锁，仍校验原收据、任务、路由和文档，旧批次及已接受结果后的换文档一律拒绝。V8生产模块生命周期测试19/19通过（含新增2组；旧实现TR新增用例失败），非TR原门禁保留。实机根因仍需对照。 后续源码核对：live/retry正式路径trusted=false，原45s条件不可达；现以已确认input-set交接启用45s无路由预算，识别到有效TR结果路由（含pending）恢复原95s硬上限，首次有效图片立即返回；未确认交接、batch及其他地区维持原95s，Google/Bing/Pinterest原预算不变。V8正式adapter.run计划9组、实际TR等待7组、已有共同readiness 14组通过；旧计划和等待反例失败。未验证真实页面耗时，不提前关闭。 本轮公共makeBudget/预算策略、各站独立路由和图片门禁、live/retry/batch及普通上传开页/旧顺序入口接线；取消检查、进展延长至硬上限且不反复重置、结果即返；关键词/设计/未知reverse替代固定sleep，未知同源POST仅保留legacy采集且不标就绪，手动/桌面引擎维持阻断。目录实际分发组合429、通用探针8、公共预算6、既有共同就绪14、TR7、既有计划9组V8测试通过；实际外站、队列耗时、所有引擎真实页面、独立审查仍NOT_RUN，不关闭任务。 首次读取TR时确证同一CBIR URL已换文档、已明确input-set、未接受任何图片时，丢弃旧批次，双读新doc后只重读一次；不同路由/已接受/取消/重复变化拒绝。实际生产session+wait联合7组通过；真实宿主待核。  TR自适应等待与上下文恢复阶段使用真实所属tab的脱敏attempt/document标记；不以阶段链接替代真实宿主。 本轮补TR单次文档恢复二次竞态：原confirmUnpublishedDocumentReplacement仅返回布尔值，导致下一轮重新capture可接纳未验证第三文档或不同结果路由；改为返回精确双读凭据并在后续首次采集持续绑定该URL/documentId，换页拒绝，不重传。旧反例失败，原22组联合测试保留，新增立即再换文档、换CBIR路由、空读后再换文档3组；25组/80断言V8模拟PASS，JS语法PASS。此前2d903ba1 CI47803063265开发步骤4–24 PASS、最终准入FAIL。本次源码以本行Git blame为准，完整CI/外站/Windows/独立审查仍待验，未核销。 **最新完整开发回归：** [Run47848620431](https://github.com/hc1239154642-tech/-/actions/runs/47848620431) CJS324/324、Steps4–25 PASS；历史实机状态及本行关闭条件不变。 **最终集中批次源码差分：** 旧landing仅比较URL，初次检查、排队、session建立之间同URL新文档可触发第二次上传；新landing探针只认顶层精确documentId，三阶段重复核验，同一doc才传入现行uploadSearchImage严格绑定接口；有效迟到结果仍优先只读恢复。旧代码三种换doc场景均写入1次，新代码0次；稳定正例仍1次，15组既有+新增恢复场景通过（V8模拟）。 新完整CI、真实外站/Windows及独立审查待验，原REGRESSION_FAIL不核销。 | 首次自动采集与后续已有结果采集对照，核对导航/文档/任务/CBIR身份；只恢复可证明同任务文档，正确采集和来源关联，不放宽跨任务或原图资格。保留KZ已实现入口；2026-12-11 补充用户实际 DOM 的 label[for="image-search"] 与 input#image-search 关联读回；label 不是自动点击目标，缺少精确 input 时 fail-closed。原生 Windows 文件选择器是正常人工操作路径；本轮离线测试已新增，CI/真实站点仍待验。 |
+| HOST-R2-13 / 旧 HOST-001-B、004；I01/I11 | P0 | 焦点上传通道阻塞与搜索效率 | INTEGRATED | Google Lens 排队56.918s，首批97张147.989s，最终194张166.657s；Pinterest上传失败紧邻Google进入队列，因果仍待源码验证；用户补充：上传等待按页面结果自适应，不统一强制等待；实际TR地址结构 /gorsel/search?rpt=imageview&url=…&cbir_id=…&cbir_page=search-by-image（不公开用户完整识图ID）。现有resultRoute已认此结构，45s/95s为预算上限而非固定睡眠；新增TR首次有效结果路由（含pendingUrl，仅进度信号）出现后一次性至少20s渲染余量，整体不超过既有95s预算；无路由仍按原45s短预算结束，快速得到已验证图片即返回。继续保持任务/标签/文档及图片确认，pending不可发布、不自动重复上传；12s空输入早停保护保留。实际生产waitForYandexFirstResults六组模拟时间场景20项断言通过（即刻、迟到路由、无路由、无图、pending、上下文变化），JS语法通过；真实站点CI/Windows未验。此为阶段预算初始工程参数，需以实际耗时校准，未解决上下文丢失根因、焦点队列阻塞或所有引擎统一自适应，不改R2-12/13原状态。 Pinterest 生产入口原完整45s预算在完整页面持续not-found时也被占用；现同一完整页面连续15s无入口提前结束，加载、错误恢复控件、已打开面板保留原硬预算，仍仅一次点击、无写证据才允许原有有限重试。V8生产分支8场景通过，旧代码missing反例失败；不是Windows性能实测，实际队列因果及跨引擎公共等待仍待验证。 后续源码核对：live/retry正式路径trusted=false，原45s条件不可达；现以已确认input-set交接启用45s无路由预算，识别到有效TR结果路由（含pending）恢复原95s硬上限，首次有效图片立即返回；未确认交接、batch及其他地区维持原95s，Google/Bing/Pinterest原预算不变。V8正式adapter.run计划9组、实际TR等待7组、已有共同readiness 14组通过；旧计划和等待反例失败。未验证真实页面耗时，不提前关闭。 本轮公共makeBudget/预算策略、各站独立路由和图片门禁、live/retry/batch及普通上传开页/旧顺序入口接线；取消检查、进展延长至硬上限且不反复重置、结果即返；关键词/设计/未知reverse替代固定sleep，未知同源POST仅保留legacy采集且不标就绪，手动/桌面引擎维持阻断。目录实际分发组合429、通用探针8、公共预算6、既有共同就绪14、TR7、既有计划9组V8测试通过；实际外站、队列耗时、所有引擎真实页面、独立审查仍NOT_RUN，不关闭任务。 统一上传控件阶段无进展计时createEntryIdle接入Pinterest/KZ/集简/主要视觉入口及通用显式控件；页面加载/进展重置无进展窗口，阶段切换不继承前一阶段耗时，原外层硬预算与单次交接门禁保留；未知同源POST/自定义结果增加文档绑定探针，不把未验证路由标为成功。旧反例失败，V8阶段断言12、Pinterest场景8、通用探针9通过；真实站点及性能待验，状态不提前核销。 首次统一策略提交1a9c296b全量CI Run47787656707 CJS 321/323，失败r15-s61-upload-replay.cjs/recovery-dispatch.cjs，日志为VM未装载JingSouProviderReadiness/waitForProviderReadiness；补入真实公共模块、实际通用就绪函数、文档绑定与任务检查断言，不删除原恢复/存储反例；V8生产接线探针与语法通过，完整Node回归需新CI复验。 Pinterest迟到探针位于焦点锁外，只经既有直传队列，原焦点互斥不变。  统一自适应预算与直传通道已接入并通过上一精确CI；真实焦点队列时长和跨引擎外站性能待验。 本次公共等待补齐软截止后异步进展不得复活已结束窗口，保留截止前一次扩展至原硬预算；实际目录分发矩阵429组合及原6场景复测，新3组（迟到route/loading、恰到截止）通过；未宣称外站性能。 旧反例失败，JS语法PASS，当前提交以本行Git blame为准；完整CI/实机/独立审查未核销。 **最新完整开发回归：** [Run47848620431](https://github.com/hc1239154642-tech/-/actions/runs/47848620431) CJS324/324、Steps4–25 PASS；历史实机状态及本行关闭条件不变。 | 查原3直传槽+1焦点槽、同tab锁、排队超时与实际执行锁。只在证据表明可安全直传时分流；压缩无效控件等待、分阶段有界，取消/超时真实、不可提前释放正在执行的焦点锁；保护Google成功194张样本，不以单次数量作普遍KPI。 |
+| HOST-R2-14 / 旧 HOST-004-F、QA-03；UI-06 | P1 | 诊断失败链、恢复与任务身份证据完整性 | INTEGRATED | 导出1任务3链、52阶段4日志，failures=2/finalFailures=0；Yandex最终done仍有历史失败记录，Pinterest重搜success覆盖最终态；文件无groupId和关键词任务证据 聚合诊断状态白名单新增cancelled及实录转换；仍未补全跨尝试、group/tab/document关联。 新增真实Chrome group/window/tab绑定回读与文档receipt，生成worker/task范围随机attemptRef/tabRef/groupRef/documentRef，原始数字ID、URL及documentId不导出；报告独立列observedContexts且不把晚到绑定日志当终态；V8实际生产上下文11断言通过。仅绑定阶段证据，跨重启及全部尝试归属仍待验。 单站重搜记录retryCount/lastRetryAt于原目标，先比较历史全快照再原子写入，保留旧结果及采集记录；操作期间独立取消围栏。  刷新只读区分已保存站、历史定向站、待恢复记录及正式回执待确认；不以暂存样本冒充持久保存。 补齐首次/重搜/批量上传、等待、首图、续采阶段与终态的显式tab所有权关联；同步快照task/engine匹配的随机别名，原数字ID在进入serializer前移除，不推测未绑定事件。报告分attempt显示链接阶段数/失败记录/末阶段，不将异步绑定事件当终态；V8真实serializer+owner24断言通过，保留祖先公共块逐字保护，精确限定两处新增逻辑。跨Worker重启仍不推断旧tab身份。 原任务只读刷新及尝试/阶段显式别名均已有源码集成；本次最新诊断CI待核，实际现场与跨重启证据未验。  CI47800022550实际CJS322/323，唯一失败gallery-patch6-behavior.cjs旧精确截取结束锚点未包含collectorTabId，导致VM误包含catch；已更新锚点并强制检查区间，保留全部生产重搜/旧标签关闭断言；V8实际截取块两种群组场景通过，完整新CI待核。 本次失败记录估计去重仅在相同attemptRef（或双方均无绑定的旧记录）配对，避免跨尝试吞并独立失败；保留三种原群组错误分类而不泄漏原文。新增7组V8通过。 旧反例失败，JS语法PASS，当前提交以本行Git blame为准；完整CI/实机/独立审查未核销。 正式采集失败进入诊断异常统计，不覆盖搜索已核验身份；原失败回执旧投影缺失已直接复现，新联合测试15断言通过（V8依赖夹具），保留所有旧测试。 本轮源码以本行Git blame为准，未核销实机；最新完整CI待验。 诊断增加明确collectionFailed标志；原失败回执已被新保存批次取代但历史回写待补偿时，单列待确认而不同时计作当前失败。 原实现拒绝合法追加的反例复现；V8 17断言通过（身份、URL、摘要实现为夹具，Node真实WebCrypto测试已添加未运行），语法PASS。完整CI、真实Windows及独立审查待验，不核销。 复现旧attemptRef的迟到失败事件在新RETRY_STARTED及成功回执之后覆盖最终状态；保留原完整时间线与历史失败统计，最新重搜范围排除可证实属于先前尝试的别名，兼容未绑定旧记录及可复用同尝试的CONTINUATION_STARTED。12项V8真实serializer断言通过。无证据的跨Worker别名不推断。 旧反例失败，新源码语法PASS；完整Node CI、实机、独立审查仍待验，以本行Git blame关联精确提交。 原任务正式采集入口补耐久历史身份校验：旧函数find首条记录可在重复任务或别名碰撞情况下误接管，且按关键词猜测旧任务；新函数只接受唯一id/taskId/searchTaskId及已终结的原生已完成目标、确定性targetRunId、无重复目标与选择，不把定向或未确认历史转成正式采集。11组13断言V8生产函数+实际identity模块通过，旧重复任务反例失败；完整Node CI、宿主、独立审查待验。 诊断写入队列迟延反例：旧recordEngineDiagnostic在真正落盘时采Date.now，早先失败可被排至后续重搜完成之后；调用时捕获observedAt，存储与健康统计沿用观察时间；V8真实生产函数及serializer模拟排队5断言PASS，旧5000!=1000反例失败。补Node回归、保持全部既有证据及状态。 CI47815593476/Job146618398042 唯一CJS失败m153-bookmark-collection-identity.cjs：旧夹具缺id/taskId/status/searchMode、VM缺JingSouIdentity且旧正例允许无历史。按生产实际历史结构及身份契约更新夹具、注入实际Identity，保留原目标越界拒绝，新增删除历史、定向目标、重复历史反例；V8执行该真实测试区段11断言PASS。未放宽生产门禁，完整Node CI待复验。 指定站重搜入口不再采用首条匹配历史：检查唯一三重身份、终态、全部原目标/模式/host/sourceOrigin；授权、FIFO及正式规则异步复查之后重新读取原历史，变化则不派发；耐久回执后复读原采集交接上下文和目标已完成状态，拒绝跨工作台接管其他任务，不宣称可补采未确认样本。12组48断言生产重搜函数故障注入PASS（模拟Chrome、URL/规则/采集依赖），真实外站仍待验。 Google定向结果在原有限等待轮次耗尽时返回明确GOOGLE_PREVIEW_TIMEOUT，聚合和诊断显示timeout终态，不把加载未完成/采集空当确证无结果，不自动关闭超时页；同文档双读确证empty及未知异常保留原语义，原历史打开回执独立不改写。重搜/学习入口保留原文档约束；13断言生产函数+模拟Chrome故障注入通过（加载、未渲染、空解析、上下文变化、权限、验证、确证空、有效结果及陈旧卡片清理）。不声称Chrome API卡死有硬截止或已覆盖全部引擎，真实宿主与独立审查待验。 **最新完整开发回归：** [Run47848620431](https://github.com/hc1239154642-tech/-/actions/runs/47848620431) CJS324/324、Steps4–25 PASS；历史实机状态及本行关闭条件不变。 | 区分首次尝试、后续恢复、最终状态，按task/attempt/engine及脱敏group/tab/document归属关联；真实队列/入口/等待/结果/终态，诊断与实际落盘一致，保留隐私白名单、错误证据，不导出URL/图片/关键词/认证；另采关键词聚合日志，不能从本文件推断聚合根因。 |
+| HOST-R2-15 / UI-02；用户反馈002 | P1 | Pinterest Lens 可见结果未进入当前任务图库；Chrome 搜索标签群组、图库任务/引擎归档及图库页标签归属必须分层核验 | OPEN | 原始现场证据保留：图库曾显示0张可见/任务总采集189张，筛选器当时处于引擎筛选状态；Pinterest DE 的 download.json 记录出现 UPLOAD_FILE_INPUT_SET、随后 RETRY_ROLLED_BACK / SITE_REQUIRES_VERIFICATION、count=0；首次与重试 groupRef 不同。PR #102 父提交 `39f738d0` 的源码复核：① 搜索 Chrome tab group：`createRetryCollectorTab` 优先尝试原 groupId，仅在原组不存在/窗口不匹配或已关闭时才恢复新组；② 图库内部归档：按 `galleryTask:${taskId}`、`images[].engineId`、`engineStatuses` 读取和筛选；③ gallery 页面本身独立创建为 tab，不等同于采集 tab group。Pinterest 页面探针 `inspectPinterestPageState` 对验证码/密码类控件先排除 hidden/inert/aria-hidden，再核实连接状态、可见矩形、display、visibility、opacity；隐藏 password input 不再单独阻断，可见验证控件、验证文案和登录/挑战路径仍阻断。Run 48483910749 的 CJS 372/372、Python DOM 20/20、离线 Chromium/原生历史回归通过，不证明真实 Pinterest Lens 上传或图库归档通过。当前 background.js Blob `a2cee120d8cb3772c10f97a594e90b572101f227`（本轮只增加网页提取事务流程，R2-15 分支行为未改），gallery.js Blob `2ae531da568705b8b028c1ae60008f1376fcfe11`。 Runs 489406/489416/489427 Step 27 PASS：六地区 Pinterest Lens 结果卡片保留来源身份，search/pins 关键词结果归属正确，首页推荐图排除；本地 Chromium 提取、storage 读回与精确图库 tab 身份通过。仅离线 fixture，不代表真实 Pinterest/Windows，仍 OPEN。 Run 489433 Step 27 PASS：本地 Chromium 网页提取、任务来源身份、storage 写入/完整读回与 gallery tab 身份链通过；真实 Pinterest/Windows 仍 NOT_RUN，保持 OPEN。| 同一 taskId 上核对真实 Pinterest DE Lens URL/DOM、真实上传回执、Pinterest 图片写入 taskId/engineId、刷新后的完整读回、engineStatuses、首次/重试 tabId 与 groupRef。原组仍有效必须复用；只有原组已关闭或失效才允许新组恢复。图库页 tab 与 Chrome 搜索分组独立记录。真实 Windows Chrome/站点证据尚未取得，保持 OPEN。 |
+| HOST-R2-16 / UI-01（网页提取关联 UI-02） | P1 | 图片输入与提取入口失效：Windows 本地文件选择、预览点击、网页提取后打开图库、框选截图分别验收 | OPEN | A Windows 本地文件选择：当前 popup.js Blob `a1f1c39836288f6662e7cf7589d35893d02ba1ae` 已同步绑定事件，保留 showPicker 与 input.click 回退、change/cancel、拖放和初始化失败反馈；真实 Windows 文件窗口仍 NOT_RUN。B 网页提取：background.js Blob `a2cee120d8cb3772c10f97a594e90b572101f227` 新增 `runPageImageExtraction` 事务助手，原有 DOM 图片收集与 Google collector 分支保留；在 `JingSouGalleryQuality.withGalleryStorage(navigator.locks,...)` 同一锁内快照、写入、规范化完整读回及必要回滚/回读；gallery tab 创建后复核 tabId 与精确扩展 URL。诊断 key `pageImageExtractionDiagnostics` 最多20条，不含页面URL、标题、图片URL/内容。13个专项成功/故障/边界场景已在 Run 484810 有专门输出证据，且同一测试 Blob 纳入 Run 48483910749 CJS 372/372（专项测试输出 SHA256 `a71356de18e034b802a4fc221ed15cce64c0c43fec039e096a1f5cfcfb76ef1e`）。popup.js 既有消息异常提示不重复开发。C 框选：selection.js Blob `6e8592a219d1d417454463f1624841e22be088cc` 已采用 Pointer Events，含 pointer capture、pointercancel、lostpointercapture、Esc、失焦、页面隐藏和卸载清理。 Runs 489406/489416/489427 Step 27 PASS：本地 Chromium 源 tab DOM 提取→chrome.storage 写入/读回→精确 gallery tab 身份，八阶段诊断通过。仍非 Windows 原生文件窗口或真实站点验收，仍 OPEN。 Run 489433 Step 27 PASS：网页提取事务与 gallery tab 身份离线验证通过；Windows 原生文件窗口、真实站点及人工视觉验收仍 NOT_RUN，保持 OPEN。| A：Windows Chrome 点击预览区及选择按钮分别弹出系统文件窗口，单/多图、取消、旧图保留与拖放均在真实宿主验收。B：真实 Chrome 点击提取后验证消息、活动网页、DOM采集、存储快照/写入/读回、共享锁、图库tab创建/URL身份及最终渲染；并覆盖功能关闭、权限拒绝、0张图、脚本异常、存储读写/回滚故障、存储锁失败、tab创建/身份异常、消息拒绝及重复点击。C：真实拖动、Esc、pointercancel、失焦/切页恢复。自动化及离线 Chromium 已通过，但三条子链仍未完成用户 Windows/真实站点验收，故保持 OPEN。 |
+| HOST-R2-17 / Google Lens 六地区用户反馈 | P0 | 地区入口 host 校验误拒 Google 共享域名区域页 | PARTIAL | BugChain 日本专用链在 PAGE_LOADED 以 UPLOAD_TARGET_HOST_MISMATCH 终止，未绑定 Document、未探测控件、未交接文件。用户提供的地区入口为 google.com + 精确 hl/gl；当前 uploadHome 对 JP/UK/DE/FR/CA/AU 使用各自 ccTLD，allowedRegionalEntry 又要求 host 与配置首页一致，故 google.com 区域首页被提前拒绝。美国通用引擎使用 google.com 可通过。已确定最小修复方向：只为 Google 引擎显式允许 www.google.com / google.com 共享首页别名，仍要求 HTTPS、精确根路径、精确 hl/gl、无重复/额外参数、无凭据/端口/hash；恶意 lookalike 与错误市场继续拒绝。Run 727 Step 5/10/11/16/21–30 已 PASS；代码级地区准入回归通过，真实六地区 Windows Chrome 仍 NOT_RUN。 | 六地区分别验证 canonical ccTLD 与 google.com + 正确 hl/gl 均准入；错误 hl/gl、重复参数、额外参数、错误路径、hash、凭据、非 HTTPS、lookalike host 全拒绝；同任务上传、控件、结果路由与图库归档完整闭环；美国基准不退化。
+| YANDEX-KZ-HOME-CAMERA-01 / UX-LEARN-01-KZ | P1 | UX-LEARN-01 子项：Yandex KZ 双入口容错：首页相机 Windows 原生文件选择器自动交接 + 历史 Images 反向搜图；与学习器整体整改同批产品化，不另开独立补丁线 | OPEN | 保留 `yandex-kz` 首页手动入口；新增独立 `yandex-kz-reverse-images`（`https://yandex.kz/images/`）恢复历史 CbirCore / `#image-search` 控件和反向搜图模板；现有 `yandex-kz-images` 关键词引擎不变。Run 488202（B05 12 项离线 DOM PASS、FILE_SET only）及历史 Run 487056（12 项离线 DOM PASS）均不能证明真实站点接受或 Windows 原生窗口交接。两入口均 OPEN，服务端接受、结果路由和实机验收 NOT_RUN。  Run832 Step16 B05 12项离线 DOM PASS；不是真实站点上传或 Windows OS 证据。现行 `visual-entry.js` 返回 `KZ_NATIVE_PICKER_MANUAL_ONLY`，`upload-runtime.js` fail-closed，`background.js` 排除首页自动 data-URL 注入并切前台供人工点击。Manifest 无 `nativeMessaging` / `debugger` 权限，仓库无 Native Messaging host/installer，Manifest 无稳定 key/扩展 ID。用户已授权自动交接目标，但尚未实现；Windows host acceptance NOT_RUN。  技术路线决策（2026-12-12）：主路径选 Native Messaging + Windows UI Automation，不申请 debugger 权限；nativeMessaging 按需授权。直接 DataTransfer 仅作其他站点兼容路径，不冒充原生文件窗口；KZ Images 反向搜图保留为独立备用引擎。宿主安装器必须使用精确扩展 ID 的 allowed_origins，当前 manifest 无稳定 key，因此安装器将显式绑定扩展 ID；主机和 Windows 实测尚未实现。 Runs 489406/489416/489427 Step 19 B05 PASS；yandex-kz-visual-entry.cjs 7/7。仅验证离线入口/歧义与精确选择器合同；首页仍 KZ_NATIVE_PICKER_MANUAL_ONLY，无 Native Messaging host/installer，Windows 原生对话框与站点接受仍 NOT_RUN，保持 OPEN。 Run 489433 Step 19 B05：Yandex KZ 入口/歧义 DOM 12 PASS，追加边界 10 PASS；首页相机仍 `KZ_NATIVE_PICKER_MANUAL_ONLY`，KZ Images exact CbirCore/legacy selector fixture PASS。均离线；没有 Native Messaging host、Windows 文件窗口或站点接受证据，保持 OPEN。|实现 Windows Native Messaging host（HKCU 注册、精确扩展 ID、可卸载），用 Chrome UIA 唯一定位首页相机/文件输入控件并操作真实 Open 对话框；分块传输图片字节、临时文件权限/TTL、SHA-256 对账、task/tab/document/URL 绑定、file change/readback 与站点结果回执。nativeMessaging 只在用户点击启用时申请；不加 debugger。宿主不可用、UIA 不唯一或文件回读不一致时 fail-closed，转 KZ Images 备用路径；真实 Windows Chrome + Yandex KZ 接受作为关闭条件。 |
+| HOST-R2-18 / Google Lens BugChain | P1 | 上传后 Document 更替与结果上下文续接导致部分采集 | REGRESSION_FAIL | 通用 google-lens 链已回读 fileInputs=2 / eligibleInputs=1 / handoffAttempted=1 / fileInputAccepted=1；随后确认首批结果50张、图库首张可见，采集计数达到100，但终态 partial / RESULT_CONTEXT_CHANGED。attempt 同 task/group，存在两个 Document refs。源码链为 JingSouSearchContinuation.collect + JingSouUploadResultSession.wrap，采样/滚动期间严格绑定同 URL 与 Document receipt；不得在已确认结果后自动换 Document 续采。已增加只读 contextProbe 与脱敏阶段码，可区分 DOCUMENT_REPLACED、URL_CHANGED、NAVIGATION_PENDING、PAGE_LOADING、TAB_REMOVED、DOCUMENT_UNREADABLE 等；Run 727 Step 10/11 全量 CJS 与阶段分类回归 PASS。尚未取得真实 Google 页面的新 BugChain，故实际触发点仍待复测。 | 使用相同 task/attempt/tab/group 重现并导出新的 BugChain；确认首次偏离发生于 URL、Document、pending navigation、页面加载或探针不可读；继续保持跨任务/跨Tab/错误host/同URL reload fail-closed；如确有合法结果页导航，必须有明确导航收据与新主 Document 绑定后才可继续；50/100结果合并、迟到回执、图库持久化读回与故障注入全部闭环。
+| UX-LEARN-01 | P1 | 学习器整体产品化：网页交互学习 → 自动识别与人工标注融合 → 适配规则生成 → 网页控件/浏览器文件输入/Windows 原生文件选择器交接 → 网页接收验证 → 图片搜索与关键词搜索独立验证 → 可用引擎注册 | OPEN | Run 488405 已恢复 CJS 376/376、Python DOM 20/20，录制/标记、八阶段链、四面板、暂停及图库身份离线回归通过；但现有注册围栏仍未证明 Windows 原生交接。首页相机仍 manual-only，Manifest 无 nativeMessaging，无 Native Messaging Host/安装器；imageWorkflowBound 不等于 G1–G6 原生能力验收 Runs 489406/489416/489427 Steps 22–25 PASS：录制/标记、八阶段学习/试运行/正式执行、四面板候选流、暂停与图库身份；Python DOM 20/20。均为离线 DOM/Chromium；G1–G6 原生交接、真实网站、Windows host acceptance 未完成，保持 OPEN。 Run 489433 Steps 22–25 PASS；Python DOM 20/20；CJS 379/379。学习器录制/标记、八阶段链、四面板候选流、暂停与图库身份离线回归均通过；G1–G6 Windows 原生交接/真实站点验收仍 NOT_RUN，保持 OPEN。| 同批实现通用 Native Messaging + Windows UI Automation 主机及可卸载安装器；学习规则增加 handoffType、目标窗口、文件身份、交接回执和验证等级；自动识别与人工标注共同生成规则；完成 G1 识别窗口、G2 文件交接、G3 网页接收、G4 网站接受、G5 搜索结果、G6 规则注册。覆盖跨标签/文档、焦点丢失、重复窗口、临时文件缺失、刷新、超时、取消、失败和重复提交故障注入；三条 Yandex 路径独立验收 |
+| UX-GALLERY-VERIFY-01 | P1 | 图库图片验证状态中心：六个入口共用图片身份、验证状态、证据索引与回写 | OPEN | 当前 8 个左侧操作存在重复和错层：searchMaxUrl 与单图找大图重复；预览像素与原图尺寸分开；来源索引、证据清理占用主工具区。现有单图找大图通道必须保留  Run 489427 Step25 recording/gallery identity and Step32 seven offline visual-capture identities PASS; no human visual review or Windows host evidence, six-button validation remains OPEN.| 固定 2×3 六入口：①本地大图候选 ②高清核验（合并预览像素+原图尺寸）③视觉评分 ④续采结果 ⑤验证记录（来源索引、清除证据、历史迁移维护移入记录区）⑥图片完整性检查（字节签名/MIME、解码、尺寸、SHA-256 精确重复）。统一图片 ID/任务身份和独立证据状态；验证结果回写图库；重复只标记关联，不自动删图或合并。先复用现有模块，再清理重复入口和无效调用 |
 
-## 15. 2026-12-06｜学习台界面收束、图库回归恢复与下一轮准入
+### 最新运行诊断证据（只保留脱敏摘要，不上传私人原始截图或日志）
 
-### 本轮新增源码调整
+来源：镜搜-Bug链-V4.0.0.28-20261207-162740.json；原始文件 SHA256 `65ad01e739950758763df8bc7c1cf9cfc4da537a6c68927e5bba0f5ef3a8d272`。schema jingsou-bugchain-v1，1任务、3引擎、52阶段事件、4诊断日志、2条出现失败的引擎链、最终失败0。首次只有Google成功（1/3，仅本次样本）；最终保留194+42+20=256张（跨引擎未去重，不代表原图核验或所有结果）。Yandex后续采集与Pinterest重搜不能覆盖首次失败。原始诊断未包含groupId和关键词聚合任务，不凭它推断标签群组或聚合存储根因。截图来源文件名 image(20261207-081721).webp、081739、081810、082029、082352、082526、082708；用户上传于同一反馈会话，未复制到公开仓库。
 
-- 学习台五阶段保持独立：目标网站、操作录制、人工标记、页面与结果采集、规则与历史。
-- 第 4 阶段将本标签草稿和跨浏览器重启暂停草稿的保存、恢复、删除操作收进「草稿与暂停状态管理」折叠区；主流程保留 4 个可见主要操作。
-- 第 5 阶段的多范围授权录制和规则修订历史分别收进独立折叠区；规则历史导航会展开所有祖先 details。
-- 辅助工具与资料整体默认折叠；人工标记区与「结果卡片字段映射与只读采样」使用不同名称，避免被误认为重复模块。
-- 第 3 阶段点击「引用已点选上传控件」后，会自动展开辅助工具和上传规则试运行面板；仍要求用户选择测试图片、确认上传并人工核对，不自动重试。
-- 当前静态结构核查：196 个唯一 DOM ID、details 标签全部闭合；第 4 阶段 4 个主操作可见，草稿区默认折叠；第 5 阶段多范围录制和修订历史默认折叠；辅助工具默认折叠。
-- 图库空状态隐藏修复仍保留：`.empty-state[hidden]{display:none!important}`，并由实际计算样式断言覆盖。
+### 七界面独立整改与视觉验收视图（当前活动，不能隐藏在功能进度中）
 
-### 回归证据
+七个UI条件不计入14项开发任务。FAIL为当前反馈确认的视觉或交互偏差，PARTIAL仅有旧局部证据或本轮关联，最终PASS仍为0。所有界面需与真实宿主、冻结参考及实际操作对照；缺原图时对应视觉验收BLOCKED，不用新概念图代替。原始七页独立契约和旧证据参见[冻结旧台账第0节](https://github.com/hc1239154642-tech/-/blob/0fbb4d28aba1e85bcffaac97a0c3e1e31b1ef8ba/docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md#0-唯一动态-bug--开发任务状态表新会话先读)。
 
-- Run 47610963729：**CJS 321/321 PASS，Python DOM 18/18 PASS**；覆盖学习台导航、标记器交互、阶段布局、图库空状态和图库预览像素路径。
-- 此 Run 的最终语义继承与真实宿主验收门禁仍为 BLOCKED；I01–I12 所需 Windows Chrome、真实网站上传/服务端接收/结果分页/原图/图库归属等证据未齐。离线测试通过不替代实机验收。
-- Run 47610596623 的唯一 CJS 失败已定位为 `main-v4-gallery-generation-joint.cjs` 使用旧图片加载代码截取边界；已改为当前 `img.addEventListener("load")` 与 `imageSources[0]` 入口，Run 476109 中该测试通过。
-- Run 476103 的准入身份问题为 `gallery-patch6-behavior.cjs` 自身 test_blob 与 gallery.js 所引用的 test_blob 不一致；已统一为当前真实 Blob。当前 guard 的重复 test_blob 冲突核查为 0。
-- 当前 HEAD 已继续增加第 4 阶段草稿折叠与对应测试；最新 Run 47611532941 仍为 pending，不能提前计为通过。Run 476109 的 TEST zip 不包含这项最新 UI 改动，不作为当前 HEAD 的交付包。
+| 界面 ID / 当前关联 | 界面 | 验收条件（保留历史冻结契约） | 当前视觉/交互状态 | 现有证据及下一步 |
+|---|---|---|---|---|
+| UI-01 / R2-05/06/08 | 资源搜索 | 左书签树与筛选/勾选；右关键词/以图搜图、站点原生/定向状态；单一主搜索入口；普通模式不暴露调试/研发交接控件；搜索后立即进入聚合 | FAIL | 书签树已见换行；原搜索、图片输入、目录与单主入口契约仍保留；最终截图与操作对照待验。；R2对应源码局部修复已接线，实机原FAIL证据未被核销，新完整CI及实际视觉仍待验。  桌面宽度控件及嵌入窄屏、非搜索页全宽CSS已整改；新增几何回归待CI，未取得宿主及原参考对照。 已在既有DOM夹具接入1440×900与390×844两张实际离线截图及精确PR/merge SHA、Manifest、夹具来源元数据；CI归档并检查七页覆盖，未运行前不声称截图生成。 工作台截图为模拟Chrome API及合成数据。 原确认参考、实机与人工视觉审查仍待验，不改状态。 a3c0d53a Run47815004695 Job146616014901 Step24七页14张截图文件/身份校验PASS、Step25归档PASS；为离线夹具证据，非最终视觉PASS。 新增本次搜索默认不勾选的Google定向确证无结果自动关闭选项；仅初始派发新建后台tab，同文档双读明确无结果后再独立文档绑定读取，连续检查当前任务、tab/window/URL/加载状态、未激活/未固定/未播放/未丢弃，关闭成功删除原绑定，失败保留。18组36断言模拟Chrome故障注入PASS；Chrome tabs.remove不是文档原子操作，末次检查后仍存在极小竞态，Windows实机待验。无证据的其他引擎不自动关闭，后续按真实页面判据接入。；[最新离线截图归档及核验](https://github.com/hc1239154642-tech/-/actions/runs/47848620431/artifacts/16073128094)已完成，真实宿主和冻结参考对照仍未通过。 旧M148 bookmark-filter原测试通过仅夹具导入别名映射到现行真实filterBookmarkTree，旧现行5/6→修复后6/6；现行m160 8/8（NFKC多词跨字段、文件夹路径、13,896叶、大树与原树隔离）。复用resource/search-scope.js，不恢复重复模块。原图书签选择/派发契约保留；实际宿主未验。新Blob a689ce8482f1c5b332580b5222aad334d059ecb1 / 7628fa2739ede1668d340ac76c49de154ea4c84f。 历史书签图库源链：原resource/bookmark-gallery-bridge.js d32fa0eb8d518daebb35db0f6e0c64d79d57199e 的逐站失败/空结果及资源类型、标识、元数据语义迁入现行resource/catalog.js；严格匹配本地历史task/target/native/host/count回执，不能确认标partial。重试更新失败站终态，不覆盖原卡。gallery.js新增已保存来源本地筛选，不进入正式引擎目录/执行动作，代次隔离；原生数据未核验不提升。真实Node旧代码第9组失败→现行11/11；Chromium旧源码第20项失败→现行27/27；原桥接16/16、实际Hub DOM通过；现行v3-alpha4-6夹具补齐真实函数79/79。 |
+| UI-02 / R2-01–04/09/16-B | 聚合结果 | 顶部搜索及参考图、七类筛选、来源/排序/卡片列表、卡片封面标题来源及操作、各站实时状态、同群组重搜及历史交接；最终布局必须与已确认参考一致 | FAIL | 无限等待、操作缺口、定向结果回传待验证；已确认概念图仍为唯一视觉基准，不重设计；最终截图与操作对照待验。；R2对应源码局部修复已接线，实机原FAIL证据未被核销，新完整CI及实际视觉仍待验。  同URL混合来源主证据优先原生，保留定向预览标注；嵌入结果不再有隐形书签列；实际视觉仍未验。 已在既有DOM夹具接入1440×900与390×844两张实际离线截图及精确PR/merge SHA、Manifest、夹具来源元数据；CI归档并检查七页覆盖，未运行前不声称截图生成。 工作台截图为模拟Chrome API及合成数据。 原确认参考、实机与人工视觉审查仍待验，不改状态。 a3c0d53a Run47815004695 Job146616014901 Step24七页14张截图文件/身份校验PASS、Step25归档PASS；为离线夹具证据，非最终视觉PASS。 新增本次搜索默认不勾选的Google定向确证无结果自动关闭选项；仅初始派发新建后台tab，同文档双读明确无结果后再独立文档绑定读取，连续检查当前任务、tab/window/URL/加载状态、未激活/未固定/未播放/未丢弃，关闭成功删除原绑定，失败保留。18组36断言模拟Chrome故障注入PASS；Chrome tabs.remove不是文档原子操作，末次检查后仍存在极小竞态，Windows实机待验。无证据的其他引擎不自动关闭，后续按真实页面判据接入。 指定站重搜入口不再采用首条匹配历史：检查唯一三重身份、终态、全部原目标/模式/host/sourceOrigin；授权、FIFO及正式规则异步复查之后重新读取原历史，变化则不派发；耐久回执后复读原采集交接上下文和目标已完成状态，拒绝跨工作台接管其他任务，不宣称可补采未确认样本。12组48断言生产重搜函数故障注入PASS（模拟Chrome、URL/规则/采集依赖），真实外站仍待验。 Google定向结果在原有限等待轮次耗尽时返回明确GOOGLE_PREVIEW_TIMEOUT，聚合和诊断显示timeout终态，不把加载未完成/采集空当确证无结果，不自动关闭超时页；同文档双读确证empty及未知异常保留原语义，原历史打开回执独立不改写。重搜/学习入口保留原文档约束；13断言生产函数+模拟Chrome故障注入通过（加载、未渲染、空解析、上下文变化、权限、验证、确证空、有效结果及陈旧卡片清理）。不声称Chrome API卡死有硬截止或已覆盖全部引擎，真实宿主与独立审查待验。；[最新离线截图归档及核验](https://github.com/hc1239154642-tech/-/actions/runs/47848620431/artifacts/16073128094)已完成，真实宿主和冻结参考对照仍未通过。 | R2-16-B 网页「提取图片」入口已独立核验调用链，仍 OPEN；消息/采集/存储/图库打开失败阶段尚未定位。
+| UI-03 / R2-06 | 资源库 | 左个人分类含未分类，右检索/类型、卡片列表、来源日期，分类移动、批量选择/移除；与新搜索隔离 | PARTIAL | 本轮无新增独立实机缺陷；多选公共规范适用，分类/卡片列表/来源日期/批量操作仍待最终实机；最终截图与操作对照待验。  已在既有DOM夹具接入1440×900与390×844两张实际离线截图及精确PR/merge SHA、Manifest、夹具来源元数据；CI归档并检查七页覆盖，未运行前不声称截图生成。 工作台截图为模拟Chrome API及合成数据。 原确认参考、实机与人工视觉审查仍待验，不改状态。 a3c0d53a Run47815004695 Job146616014901 Step24七页14张截图文件/身份校验PASS、Step25归档PASS；为离线夹具证据，非最终视觉PASS。；[最新离线截图归档及核验](https://github.com/hc1239154642-tech/-/actions/runs/47848620431/artifacts/16073128094)已完成，真实宿主和冻结参考对照仍未通过。  M05 历史同源代表图差分（旧 M08 3313de4a 与现行01aa0e9e）：旧 gallery-cross-engine.verified 仍按 URL+尺寸承认已核验，遗漏现行 gallery-quality 的真实字节、候选及assetId契约；导致大尺寸旧卡抢占真实已核验代表图。复用 verifiedOriginalMatches，不改同源分组、原始成员、选择身份及真实预览尺寸；同一实际生产模块固定HTTPS解析夹具运行旧测试失败、新测试通过（6类负例，正例、原图候选回退、选择及预览排序；非真实网络或Node）。现有 v3-alpha4-6 新增长期回归，精确guard更新。M08 gallery-selection 原/新文件内容完全相同，HD progress 现行禁止未完成显示100%，read-recovery 现行增加精确文档及超时围栏；这些源文件对照不等于完整支线核销。I07 保留OPEN，完整CI和实机待验。  2026-12-08：现行原图核验已增加 assetId 字节哈希一致性门禁，但图库增量 DOM 签名漏记 assetId；真实 Node 读取精确旧运行文件，验证同一原图证据在 assetId 匹配/不匹配时 verifiedOriginalMatches true/false、旧 signature 相同。新增签名字段；V8纯函数差分通过，现有 product-evidence-refresh 回归新增同卡由有效→失效→恢复及不变时复用测试；最新CI与真实浏览器待验。 |
+| UI-04 / R2-01/06/09 | 历史资源 | 搜索、日期、类型、勾选，缩略图/关键词或图片/站点/计数，原任务打开、重搜、详情，已选/7/15/30天/全部删除；防止新旧任务混淆 | PARTIAL | 历史建立故障关联，非断言历史页面本身已复现；保留回读/缩略图/筛选/删除/原任务重搜；最终截图与操作对照待验。  已在既有DOM夹具接入1440×900与390×844两张实际离线截图及精确PR/merge SHA、Manifest、夹具来源元数据；CI归档并检查七页覆盖，未运行前不声称截图生成。 工作台截图为模拟Chrome API及合成数据。 原确认参考、实机与人工视觉审查仍待验，不改状态。 a3c0d53a Run47815004695 Job146616014901 Step24七页14张截图文件/身份校验PASS、Step25归档PASS；为离线夹具证据，非最终视觉PASS。；[最新离线截图归档及核验](https://github.com/hc1239154642-tech/-/actions/runs/47848620431/artifacts/16073128094)已完成，真实宿主和冻结参考对照仍未通过。 2026-12-08 历史分组配置→学习证据契约退化修复：旧现行 group-settings-transfer 515f8a843a6479a38748a833a527fe179a0cf17e 的同入口合并/替换可清掉本地 uploadRule/History/Status/Receipt/active revision/workflowSource（最小真实Node反例失败）；修复 a5908eacd1df6058232377d820fc0901b5f6af63 将便携配置与本地执行证据分离，精确同ID同入口只改展示属性，保留原始证据及历史；拒绝导入审批字段、变更学习入口、歧义ID、替换删除本地已核验规则；不把未核验跨设备配置激活。历史6个真实Blob（0dfa9ade662e496d05ebe2d72b09a51aa630a032、15bb65aea7c443259fecf671c208177012148627、5023cee30bcb4292d01ba85f383da2ac8c895c77、9962b289a6302ef97859936c7af3a33d38cc2297、a65f3c904ab961c5773c1eb9f3917ffe42e8f916、b170c8c61a79a5abc57ca9375212a8a78e49e862）原exportSettings实际Node执行→现行normalize/mergeSettings，6/6通过（V1保留reverse与顺序，V2合并保留本地证据、替换拒绝删除）；bm-l-contracts 29/29（新增12组）、完整上传流程31/31、真实离线Chromium两管理入口2/2。复杂uploadFlow仍禁止经便携配置迁移，需学习台核验。此为本地行为证据，不是全宿主验收。 历史书签图库源链：原resource/bookmark-gallery-bridge.js d32fa0eb8d518daebb35db0f6e0c64d79d57199e 的逐站失败/空结果及资源类型、标识、元数据语义迁入现行resource/catalog.js；严格匹配本地历史task/target/native/host/count回执，不能确认标partial。重试更新失败站终态，不覆盖原卡。gallery.js新增已保存来源本地筛选，不进入正式引擎目录/执行动作，代次隔离；原生数据未核验不提升。真实Node旧代码第9组失败→现行11/11；Chromium旧源码第20项失败→现行27/27；原桥接16/16、实际Hub DOM通过；现行v3-alpha4-6夹具补齐真实函数79/79。 |
+| UI-05 / R2-06/07/08 | 网站规则 | 站点搜索与状态筛选，规则列表、详情/修订、试运行、学习台、版本回退；搜索/采集/分页/原图独立能力状态；禁用理由 | FAIL | 列宽与操作区失衡、前200条显示；现有规则能力/修订/试运行/回退不得删减；最终截图与操作对照待验。；R2对应源码局部修复已接线，实机原FAIL证据未被核销，新完整CI及实际视觉仍待验。  嵌入非搜索页全宽布局修复，规则视图原固定列/分页不变。实际视觉仍待验。 已在既有DOM夹具接入1440×900与390×844两张实际离线截图及精确PR/merge SHA、Manifest、夹具来源元数据；CI归档并检查七页覆盖，未运行前不声称截图生成。 工作台截图为模拟Chrome API及合成数据。 原确认参考、实机与人工视觉审查仍待验，不改状态。 a3c0d53a Run47815004695 Job146616014901 Step24七页14张截图文件/身份校验PASS、Step25归档PASS；为离线夹具证据，非最终视觉PASS。；[最新离线截图归档及核验](https://github.com/hc1239154642-tech/-/actions/runs/47848620431/artifacts/16073128094)已完成，真实宿主和冻结参考对照仍未通过。  2026-12-08 历史 API 治理入口差分：fix/144-learning-api-governance-integration-r3 的独立审查候选入口在现行 options.js 仅尝试对144管理项生成 API 链接，而四个 API 候选均被排除，故入口不可达；现有独立审查页亦未读取 kind 参数。复用现行 excludedResearch / kindForId 与原审查库，在两设置页共享管理器内独立折叠显示四个只读审查入口，精确定位审查供应商且不改变实际请求供应商、104/40/144 计数、正式执行权、权限及数据。17项实际生产函数 V8 夹具断言通过（模拟DOM/目录及查询解析）；原两页真实离线DOM及Node深链接回归已追加，最新完整CI待验，真实供应商、正式准入及历史整支线仍未核销。  Run47968144809 Step15 failure exact log: locator('#builtinEngineManager summary') resolved to two headings after restoration of independent API research. Correct test to exact direct-child summary, keep 144/104/40 and four API link/zero-write assertions. Steps4–14 succeeded, full corrected CI pending; no promotion.  2026-12-08 历史 API 治理数据（9fde8e0284c3，api-governance.js 230953f0）：旧键 jingsouApiGovernanceV1 与现行追加版本审查键不同，历史权限/证据日期/旧审核记录无法读取。复用现行审查表单及唯一正式审查库，显式只读旧资料→待审草稿，映射官方URL、认证/搜索能力、原图/下载/商用、配额/限速/留存、原审核人及日期说明；不继承审核结果、隐私/许可确认、执行授权或勾选，不自动写入、不删除旧库；损坏/重复/超界/疑似凭据拒绝，保留原始记录。恢复历史并发审查围栏，正式UI保存绑定已显示最近reviewId，在共享锁内拒绝陈旧版本。实际模块及UI handler固定HTTPS V8模拟夹具新增7组（旧0/7、新7/7），长期Node用例和精确guard同步。真实旧浏览器数据/完整CI仍待验，I04/I02不提前关闭。 2026-12-08 历史分组配置→学习证据契约退化修复：旧现行 group-settings-transfer 515f8a843a6479a38748a833a527fe179a0cf17e 的同入口合并/替换可清掉本地 uploadRule/History/Status/Receipt/active revision/workflowSource（最小真实Node反例失败）；修复 a5908eacd1df6058232377d820fc0901b5f6af63 将便携配置与本地执行证据分离，精确同ID同入口只改展示属性，保留原始证据及历史；拒绝导入审批字段、变更学习入口、歧义ID、替换删除本地已核验规则；不把未核验跨设备配置激活。历史6个真实Blob（0dfa9ade662e496d05ebe2d72b09a51aa630a032、15bb65aea7c443259fecf671c208177012148627、5023cee30bcb4292d01ba85f383da2ac8c895c77、9962b289a6302ef97859936c7af3a33d38cc2297、a65f3c904ab961c5773c1eb9f3917ffe42e8f916、b170c8c61a79a5abc57ca9375212a8a78e49e862）原exportSettings实际Node执行→现行normalize/mergeSettings，6/6通过（V1保留reverse与顺序，V2合并保留本地证据、替换拒绝删除）；bm-l-contracts 29/29（新增12组）、完整上传流程31/31、真实离线Chromium两管理入口2/2。复杂uploadFlow仍禁止经便携配置迁移，需学习台核验。此为本地行为证据，不是全宿主验收。 |
+| UI-06 / R2-02/03/13/14 | 高级采集与诊断 | 运行/成功/异常统计、任务进度、失败链细节、重检/补采/学习/导出；高级工具集中，普通模式不混杂 | PARTIAL | 日志有真实失败证据，但本轮未提供诊断页最终布局截图；保留统计、重检/补采/学习/导出；最终截图与操作对照待验。  已在既有DOM夹具接入1440×900与390×844两张实际离线截图及精确PR/merge SHA、Manifest、夹具来源元数据；CI归档并检查七页覆盖，未运行前不声称截图生成。 工作台截图为模拟Chrome API及合成数据。 原确认参考、实机与人工视觉审查仍待验，不改状态。 a3c0d53a Run47815004695 Job146616014901 Step24七页14张截图文件/身份校验PASS、Step25归档PASS；为离线夹具证据，非最终视觉PASS。 Google定向结果在原有限等待轮次耗尽时返回明确GOOGLE_PREVIEW_TIMEOUT，聚合和诊断显示timeout终态，不把加载未完成/采集空当确证无结果，不自动关闭超时页；同文档双读确证empty及未知异常保留原语义，原历史打开回执独立不改写。重搜/学习入口保留原文档约束；13断言生产函数+模拟Chrome故障注入通过（加载、未渲染、空解析、上下文变化、权限、验证、确证空、有效结果及陈旧卡片清理）。不声称Chrome API卡死有硬截止或已覆盖全部引擎，真实宿主与独立审查待验。；[最新离线截图归档及核验](https://github.com/hc1239154642-tech/-/actions/runs/47848620431/artifacts/16073128094)已完成，真实宿主和冻结参考对照仍未通过。 |
+| UI-07 / R2-04/10/11/12 | 学习台 | 五阶段流程，左八步行为链、右当前节点，录制器/标记笔/采集器/附件；草稿、试运行、审核部署；原 BUG-001 十项及 002/003 跨页交接见下方 | PARTIAL | 本轮无新独立视觉截图；五阶段/八步、录制/标记/采集/附件、草稿/试运行/审核/部署保留；最终截图与操作对照待验。  已在既有DOM夹具接入1440×900与390×844两张实际离线截图及精确PR/merge SHA、Manifest、夹具来源元数据；CI归档并检查七页覆盖，未运行前不声称截图生成。 学习台截图使用HTML/CSS八步模拟节点，非真实学习数据。 原确认参考、实机与人工视觉审查仍待验，不改状态。 a3c0d53a Run47815004695 Job146616014901 Step24七页14张截图文件/身份校验PASS、Step25归档PASS；为离线夹具证据，非最终视觉PASS。；[最新离线截图归档及核验](https://github.com/hc1239154642-tech/-/actions/runs/47848620431/artifacts/16073128094)已完成，真实宿主和冻结参考对照仍未通过。 Run47961401800 / Job147124429707：上一版唯一CJS失败 manual-learning-handoff-ui.cjs:25（43!==42，新增绑定入口已有运行时人工候选门禁，历史固定计数未同步）；修复为将 bindWorkflowSamples 纳入现有显式入口守卫列表并核对43处调用，同时补齐手动候选/只读授权/忙碌/无目标时按钮禁用。使用实际文件内容运行原测试复现失败、修订后的全部静态断言通过（V8，非完整Node CI）；不删除断言、不放宽业务门禁。原Run Steps10–22、24–25成功，23构建因CJS失败跳过，26正式准入失败。I09仍PARTIAL，待最新完整CI与真实宿主。 Run47962051284 step4 未通过：新增 manual-learning-handoff-ui.cjs 断言的冻结来源 Blob fcaa50486e000df953646cda71c74c67d0728209 与现行 b9a409f7ee4e586cee1e6c5a8bcd1409a960cbf9 不同，原提交漏登记对应的授权差分（当前CI尚未结束，具体step4日志待核）。现以精确源Blob、精确新Blob及原测试文件本身补充 AUTHORIZED 项，不关闭任何原准入规则。历史审计 Run47961401800 实际报告共1318项唯一差异（其中产品/资源348不同Blob、178仅分支、131分支删除未批准、5归档非活动；分类含旧scripts），79个不同现有产品路径，不是已核销数量。分支独有运行模块排除脚本/安装包后9个Blob：aria2原型2、书签过滤1、搜索派发3、API治理/界面3。当前已核实旧API审查界面被live.html/live-ui.js/api-review.js继承，四个API审查选项仍存在、12项审核及脱敏日志和版本追加已接入，API治理旧通用账本是否覆盖全部候选及旧数据迁移待进一步验证；旧书签筛选当前由search-scope.filterBookmarkTree正式调用，保留路径和NFKC且旧实现的双反斜线正则不能正确按空白分词，不直接恢复旧模块。旧搜索派发先前已对比，共享执行链保留；aria2旧native原型未等同于现行FluxDown，真实依赖、安装与运行未证实，暂不恢复。所有历史ref继续保留，未核销。 2026-12-08 独立样本执行围栏反例收束：已绑定样本修订为负例后，旧围栏在删除或30天归档过期后错误重新放行（缺失=无变化）；明确选择只对已主动绑定独立样本的规则采用缺失即重新采样核验，旧未绑定规则保留原兼容。已绑定规则修改不得通过普通保存静默丢掉样本，新修订必须显式重新绑定；在原 workflow→archive 锁顺序下串行样本修改/删除与完整绑定写入，避免最后复读至提交间并发变更。实际生产函数+原归档校验固定HTTPS V8夹具6组旧3/6、新6/6，长期Node测试追加删除、过期、普通修改及原锁顺序、新修订恢复。UI删除提示说明影响；原V7/V8 schema不变。源码及测试语法通过，最新完整CI、真实宿主、独立审查仍待验；I09仍PARTIAL。 2026-12-08 V8图片交接收束：独立样本写入新修订后，原引擎仍引用旧token，重复登记同入口会被拒绝。复用正式图片引擎身份/规则门禁抽为 requireImageWorkflowEngine；对显式V8样本绑定在 workflow→archive→jingsou-custom-engines 原有锁内核验唯一已登记引擎、活跃上传回执、历史来源token及相同上传引用/采集规则，将原engineId的workflowSource和新修订一次storage.set提交并双读核验。无新引擎/新上传授权，不执行搜索；旧token拒绝，原证据修订可修复旧引用；正式围栏返回真实token.sha256。关键词及未绑定旧路径保持。生产帮助函数7组依赖夹具通过（身份/摘要为模拟），实际Node V8联合测试新增缺失、撤销、错误来源、重复保存、原引用恢复及锁顺序；源码语法通过。Run47962450942 前置完整开发Steps4–25实际PASS，26正式准入FAIL；最新源码完整CI和实机仍待验，I09保持PARTIAL。 2026-12-08 全量历史分支头语义差分发现真实旧数据兼容缺陷：历史V6 adaptive.js Blob 3b1c9f85373afe17725d5eece1c6086c05a28b67 与现行共用 resourceAdaptiveWorkflowRevisionsV1，旧actionSessions/annotations记录因现行stageVerdicts结构不同可阻断历史库。复用现行学习器、修订库及执行围栏，新增精确旧schema只读复核；保留原记录/样本历史/父子链，GET/POST转待审草稿，八步重新确认；历史会话摘要不转成正式动作轨迹或独立样本绑定，不继承执行许可。现行V6无formReplay待审草稿不再误拒。导入明确确认，历史加载共享复核入口。源Blob adaptive b948d67a646a24c8aef85d4b2e47b6e210bb6ce3、learner ad0d82df2e8005326a87734fc8393203fcf716d2、长期测试 288a4cc12bdae875320f27d989aaf83690908b9d，均与本地实测逐字节一致。真实Node旧代码新增用例失败、新代码51/51；324项本地全跑296通过、28缺历史Git对象或固定IMU夹具受阻，不计通过。上次精确merge 9256cc809b174e4cc21eba0d2fa8fa50becf6f5a / Run47976175011 步骤4–26 PASS、27正式准入FAIL；本次最新完整CI及真实宿主待验。 2026-12-08 全tip语义集中复核：历史V6资料已可从学习台载入待审草稿，但资源工作台只读预审仍调用严格parseWorkflow，导致同一历史文件入口行为不同。仅预审复用parseWorkflowForReview，旧动作会话及人工样本概要以文本显示，明确需回学习台复核，不进入正式预审/部署/联网/写入；正式执行解析器保持原契约。实际Node旧handler拒绝同一夹具、新handler13/13通过（mock DOM/Chrome，正例、错站反例、零联网/写入、保留全部原用例）；工作台源码Blob 59c56d27cc4d22d8e59027138438675b174be037，测试Blob d08349a7c3ef8d19b95452f7fda7d7291eb4da4d 与本地实测逐字节一致。学习器51/51复测通过；完整实机待验。 2026-12-08 学习上传历史修订回退复核：旧V1样本无触发器结构association；原回退入口仅按revision查找即标active，未核对当前站点、真实控件或哈希。现复用严格登记定义与现行规则校验，仅唯一引擎/唯一修订且站点、选择器、规则结构、哈希均一致方可回退；保留原历史，不授予旧证据执行权限。专项Node 57/57（新增7个拒绝用例，包括旧无association、损坏哈希、站点/选择器变化、重复版本/引擎、缺引擎）；失败不写入。源码0860a4f31f9b451c08195e751e93144d5726edea，测试cfe051a4b35f28b96c464690d9bd448e9f604384与本地一致。旧登记同入口重新核验升级仍需独立完成；V8绑定变更和真实宿主未验，不关闭门禁。 历史学习上传重新核验升级：旧未版本化登记及历史V1无association的规则保留原引擎ID/分组/旧修订；仅同站同入口同选择器，原历史哈希及回执正确，现行新双样本证据通过，锁内原行前后核验方可原位升级。旧复杂流程不同则拒绝，不覆盖历史；已绑定工作流不由此入口改写。追加规则也核验唯一引擎、站点控件及递增唯一修订身份。正式执行严格验证不降级。现行测试保留原57组并新增旧升级、追加身份及拒绝写入检查，实际Node通过；r15 unified 17/17、完整上传流程31/31及反馈测试通过。真实浏览器与站点未验。源码/测试Blob 058279249c9b14a36b34e302d060ec9b688ee6d5 / cf6d8ec81aafba16be619b81db9361c9095918aa / ef9eefe84fd7922b820f73d8d754f4f946fbcfd9。 2026-12-08 历史分组配置→学习证据契约退化修复：旧现行 group-settings-transfer 515f8a843a6479a38748a833a527fe179a0cf17e 的同入口合并/替换可清掉本地 uploadRule/History/Status/Receipt/active revision/workflowSource（最小真实Node反例失败）；修复 a5908eacd1df6058232377d820fc0901b5f6af63 将便携配置与本地执行证据分离，精确同ID同入口只改展示属性，保留原始证据及历史；拒绝导入审批字段、变更学习入口、歧义ID、替换删除本地已核验规则；不把未核验跨设备配置激活。历史6个真实Blob（0dfa9ade662e496d05ebe2d72b09a51aa630a032、15bb65aea7c443259fecf671c208177012148627、5023cee30bcb4292d01ba85f383da2ac8c895c77、9962b289a6302ef97859936c7af3a33d38cc2297、a65f3c904ab961c5773c1eb9f3917ffe42e8f916、b170c8c61a79a5abc57ca9375212a8a78e49e862）原exportSettings实际Node执行→现行normalize/mergeSettings，6/6通过（V1保留reverse与顺序，V2合并保留本地证据、替换拒绝删除）；bm-l-contracts 29/29（新增12组）、完整上传流程31/31、真实离线Chromium两管理入口2/2。复杂uploadFlow仍禁止经便携配置迁移，需学习台核验。此为本地行为证据，不是全宿主验收。  Run832：Step19 录制/标记、Step20 八阶段链、Step21 四面板产品流、Step22 暂停/图库身份均 PASS；CJS 376/376 PASS。Python DOM 19/20，唯一失败已定位为 `resource/learner.js` 顶层 bind() 访问块内局部 `stoppedContext`，页面状态明确报 `stoppedContext is not defined`；这是生产代码缺陷，不是测试夹具问题。当前修复将该状态提升到 IIFE 共享作用域，移除块内遮蔽，并加 CJS 作用域反例。离线结果不等于真实站点、Windows host 或最终视觉验收。  Run833 Python DOM 20/20 PASS，证明 stoppedContext 共享作用域修复真实运行通过；Step19/20/21/22 均 PASS。CJS 375/376 的唯一失败是本轮新增断言要求独立 let stoppedContext=null，与正确的共享逗号声明语法不符；已改为验证共享状态声明恰好一次。生产修复未回退。 |回归初始绑定、重新绑定、录制开始/停止、停止后人工标记修订、上传规则验证、换站/换文档/过期状态清理；完整 CJS/Python DOM/Chromium 交叉回归及三轮审查。UX-LEARN-01 保持 OPEN，直到真实用户路径和宿主验收完成。 先完成 CJS 断言修正后的全量回归，再继续学习器双路径规则生成、人工补标/自动识别、失败证据回读与正式引擎准入；UX-LEARN-01 保持 OPEN，直到真实用户路径、Native host 与 Windows 宿主验收完成。 
 
-### 仍未关闭的产品缺口
+**UI-07 原 BUG-001 十项独立验收条件（关联原编号，不恢复旧执行队列）：** 001-01 空白与异常纵向色块；001-02 人工标记/修正重复；001-03 重复说明；001-04 按钮零散与主次；001-05 布局与操作顺序；001-06 录制/标记/采样/人工经验/规则管理混杂；001-07 禁用理由；001-08 文字、输入、按钮尺寸间距；001-09 调试功能暴露；001-10 用户附件。另核对 BUG-002/003 工具栏遮挡、录制与标记分离、只读与人工操作边界、成果交接。现有五阶段、折叠、附件等源码和回归证据继承，不重复实现；每项尚待最终截图与交互对照，不整体标记已验收。
 
-- BUG-001-10「用户附件」仍未实现。当前学习台仅有 JSON 工作流导入和受限测试图片上传，不存在通用用户附件管理。为遵守现有手工学习边界，不擅自读取、解析或外传附件；后续如实现，必须先建立本机存储、用户主动选择、大小/类型限制、保留期限、单项删除/全部清除、导出和不自动上传的完整契约。
-- 104 正式引擎仍为 104/104 `liveVerified=false`；47 条只读入口 HTTP 200、57 条未探测。HTTP 200 不代表上传、搜索、结果解析、分页或原图通过。
-- EF-G 104 引擎规则矩阵：result-route unknown 61、result parser unknown 48、pagination unknown 48、upload unknown 61、method unknown 60、structure unknown 61、limits unknown 62、visual-entry unknown 64、popup unknown 71。
-- M152 既有差距报告记录 24 个关键词入口仍使用通用结果解析回退、12 条分页声明缺少站点来源证据、88 条分页行为尚未声明。既有站点探测结果按原证据保留，不重复探测或把 HTTP 可达写成解析通过。
-- 八步站点行为链已有记录、审查、GET/POST 受控试运行、数字分页和正式回执等能力；任意弹窗/点击、任意图片上传、原图权威认证和站点专属恢复仍受部署门禁限制，完整八步草稿不得冒充可部署规则。
-- Windows Chrome、真实网站、原始素材和独立复审仍未验收；PR #100 保持 Draft，不合并、不发布。
+**其他 UI 关联：** 主面板及图库不属于冻结七页，仍须保留历史 005 空状态、尺寸语义、筛选和批量操作验收，以及 I03/I04/I07 主面板/图库/统一引擎界面门禁；不得因七页统计而遗忘。未找到当前 Git 树中的已确认概念图原始文件（图像资产仅见图标等），故冻结图像级对照证据缺失，文字契约仍有效；不新画替代图，不声称截图对照通过。能取得原图与实际宿主时补原图引用及逐页截图；在此之前继续源码与离线布局检查，不因最终宿主阻断而停止可执行任务。
 
-### 当前继续顺序
+### 集中整改支线与收束顺序（不重复计数）
 
-1. 完成当前 HEAD 的 Run 476115 回归；runner 不可用则记录 pending/blocked，不虚构通过。
-2. 收束 BUG-001-10 的本机附件契约，再决定实现；不绕过 manual-only 和隐私边界。
-3. 按 104 引擎矩阵逐站补真实证据；区分专用解析器、通用回退和未知状态，不按目录数量核销。
-4. 最后统一 Windows Chrome、真实网站、I01–I12、三轮独立审查、回退与发布许可验收。
+- A 公共任务状态与聚合交接：R2-01–04；先复现历史创建失败和准确终态，随后接入渐进结果、刷新/停止/重搜及定向二次采集。
+- B 搜图任务身份与群组：R2-09；复用现有任务、tab归属和群组管理，与A/C共享身份契约。
+- C 上传、上下文恢复及并发：R2-10–13；对照首次与后续成功链，先修实际失败，保护Google成功链、焦点互斥及Yandex证据约束。
+- D 统一界面组件：R2-05–08；书签/规则布局、现有多选复用、等规模性能；不改已确认聚合视觉方案。
+- E 诊断与验收：R2-14；统一尝试阶段/恢复/最终状态证据及回归，保护旧有效功能。A–D 无冲突部分并行，公共文件串行；同一集中批次内穷举、二分、故障注入、整改及回归，三轮审查；一次统一实机包。
 
-### 当前最新源码 Blob
+### 独立正式验收门禁（不属于当前14项待修 BUG）
 
-- resource/learner.html：98811be6de31afe1809de17ce2c20a3def7c3195。
-- resource/learner.css：8bdd53ffa1f8652745c322e131da2fe1ef2b706c。
-- resource/learner.js：9fd0596f062fee0f81189e177cd73727fe586c9e。
-- tests/main-v4-learner-navigation.cjs：c2d053407a2725916ae3ff555cb74a9ec3262f5a。
-- tests/main-v4-learner-stage-layout-dom.py：cd536b0e9bc7f4e91a4bdbb4c48f91f2e109fad9。
-- tools/main_integration_guard.py：895330b1a9bb11b91c6f23e3c288d22945402f71。
+I01–I12 的准入账本继续以 [V4-FUNCTION-INHERITANCE-GATE.json](source-audit/V4-FUNCTION-INHERITANCE-GATE.json) 为准，当前7 PARTIAL、5 OPEN、0 CLOSED；原设计、主面板/图库、下载真实落盘、权限/跨地区站点、真实 Windows Chrome、独立审查及发布许可不可因撤下旧整改清单自动通过。下一轮实机TEST必须有精确Commit/Tree/Manifest/逐文件hash、完整开发CI及原任务证据，旧测试操作要求通过冻结旧台账追溯而不作为重复待办。P0身份/数据/权限故障隔离，旧包保留供回退。不得无证据扩大权限或公开发布。
 
+## 集中清理收口：已验证范围与剩余条件
 
-## 16. 2026-12-06｜第二轮集中批次：工作台产品化、144 项映射与本机附件
+**已验证清理范围：** 累计16个无调用生产函数、1个旧上传入口、1项不再使用的debugger权限；去除10次重复身份校验，唯一规则入口AGENTS.md；48份旧过程报告归档、1个相同Blob副本移除，2个开发证据模块不随包分发。仓库1032→983文件，文档330→282；精简TEST包203文件、8,918,605字节，SHA256 `a9d51e6423e9f1a86535f7ecf07bcd85b84dc44b70ff088c13afd32e99f9501b`，[真实CI证据工件](https://github.com/hc1239154642-tech/-/actions/runs/47848620431/artifacts/16073128094)，未发布。原测试、功能入口、许可证、模型及回退保护保留。142/142记录历史唯一提交已验证归档可达；当前157个refs未删除。
 
-### 本轮真实 Git / CI 身份
+**开发范围收口状态：VERIFIED（仅本次已证实的冗余清理与离线回归）。** 不以删文件数为目标继续无依据清理。未证实等价的语义相似函数、动态依赖、唯一历史成果及现行验收文档保持保护；历史refs退役、真实站点与宿主、七界面最终视觉、独立审查、I01–I12仍属BLOCKED/未完成，不能合并或正式发行。后续只以新失败证据重开清理项；剩余R2优先按原行关闭条件推进，而非重复历史清理。
 
-- 代码验收分支：integration/v4-convergence；本节自动化回归对应 PR #100 HEAD 555f2f8c93db324a08f306d2daa9d9e52a27aad4，PR 仍为 Draft / TEST-ONLY，目标 main，未合并。
-- main 基线 SHA：225398c7beb6cdc11db7d733ac74ed1204566f1d；main 的 manifest.json 仍为 v1.19.31，开发分支为 V4.0.0.28。
-- 最新完整自动化 Run：47630598036。全量 CJS 321/321 PASS；Python DOM 19/19 PASS；Resource Hub 简化/高级工作台 DOM、图库交接、四面板/IMU 导入、Yandex 地区专项、离线 Chromium 和 IndexedDB 下载核验均通过。
-- 该 Run 的唯一最终失败是 I01–I12 语义/真实宿主准入门禁：7 项 PARTIAL、5 项 OPEN、0 项 PASS，review evidence 为空。不能把 CI 的代码测试和构建通过改写为真实网站或 Windows Chrome 验收通过。
-- 同一 Run 构建的 JingSou-consolidated-local-test.zip 来自 PR merge checkout 48a1539a7b58705481798c4b1e042d51044c57f4，tree 9b9cbd59a562df4b08ad41640614fb6ab34efd1e；V4.0.0.28，共 206 个运行文件，8,857,181 bytes，SHA-256 54165561b98fabc91a1db0bc5db49b46faaa08d17fb5e905c2960860d9b273a8。BUILD-IDENTITY 标记 channel=TEST-ONLY、remote_sync=NOT_RUN、host_acceptance=NOT_RUN、independent_review=NOT_RUN、license_review=BLOCKED for public distribution；仅限私有开发测试，不得对外公开发布。Windows Chrome 实机验收尚未执行。
+**历史过程记录：** 之前逐检查点追加的全部原始记录（包含失败、补丁、测试和精确SHA）保留于[冻结原文](https://github.com/hc1239154642-tech/-/blob/07827fa43f9e42dd2f0687b69283e9dc54e65a28/docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md)，原Blob `d513a71d443ebc46e4d070d3593e5bd791366790`，不再重复追加过期状态。当前14行、七界面及正式准入条件保留，自动化新证据更新原行；下一次实时核对HEAD/CI。
 
-### 001–003｜学习台与标记/录制流程
 
-- 五阶段现在是独立面板：目标网站、操作录制、人工标记、页面与结果采集、规则与历史；第 4/5 阶段的草稿、暂停状态、修订历史和多范围录制继续折叠管理。
-- 辅助工具与资料默认折叠；禁用控件保留前置条件提示；阶段布局、导航、标记器和录制器已有 CJS/DOM 回归。
-- BUG-001-10 已实现第一版「用户附件」本机库：独立 IndexedDB 数据库；必须由用户主动选择文件；支持 PDF/TXT/MD/JSON/CSV/PNG/JPG/WEBP；最多 20 个、单文件不超过 10 MiB、总量不超过 100 MiB；不预览、不解析、不上传；无自动过期，直到用户单项删除或清空；每项可下载原文件，另可导出只含元数据的 JSON 清单。
-- learner-attachments-dom.py 已验证类型拒绝、页面重载持久化、原始字节下载、元数据清单导出、单项删除、10 MiB 限制、20 项限制、全部清除和零外部请求，8 项断言通过。
-- 附件第一版目前是独立本机资料库，尚未绑定到某一条学习任务、行为链或规则记录；清单 JSON 不包含文件内容，也不支持从清单恢复。该边界已在界面说明，不宣称完整附件工作流已完成。
+**最终集中批次三轮检查证据（前置 `9a403c42b43a83dc4263d79eae12556cc9217571`）：** [Run47856236316](https://github.com/hc1239154642-tech/-/actions/runs/47856236316) 对应6e87a047dbcea435588cff52d0da50c733087797，Steps4–25 PASS，Step26正式准入FAIL。第一轮回读AGENTS、活动14行/7界面/I01–I12、当前入口及Skill V1.9.5、L节；START命中01/07/11/17/18，实际比对旧/新生产函数，复用现有执行器及上传严格document绑定，不新增重复模块。第二轮按群组所有权、导航阶段、TR落地文档身份二分反例，三类源码补强同一原子提交，实际生产函数V8模拟154断言（含差分），另核对TR三种同URL换文档旧写入1次/新0次及稳定正例；完整测试及精确pin同步，不改变原断言。第三轮需新HEAD完整Node/Chromium/构建回归、实际站点及七界面冻结参考/真实宿主和独立审查，未取得则保留BLOCKED；单Agent自审，不虚构独立Agent。NEW_ANTI_PATTERN=NONE。未产生中间发布包。
 
-### 005｜图库空状态
+**集中批次历史继承与入口复核：** 实际回读旧最佳证据基线、V4源基线与 `3d2d2ac9ee841df9bae18a4d96c584231eacf42a` 文件树，JS/HTML/CSS分别52/154/157个，唯一缺失旧入口已按清理记录明确退役；119个生产JS、15个HTML，Manifest/页面script/后台importScripts及F4动态注册全覆盖，静态载入边零缺失、零孤立JS（不含两个开发专用模块及vendor）。核对资源派发/历史归档、学习上传/人工学习/图库交接实际调用；原有跨模块回归保留。将该差分及加载边检查接入现有全量CJS，非全站语义通过；详见现有功能继承索引。真实宿主、冻结视觉与独立审查仍阻断，I01–I12状态不提前更改。
 
-- .empty-state[hidden]{display:none!important} 已在实际图库 CSS 中修复，回归直接断言 hidden 时计算样式为 none，显示时恢复 grid。
-- 32×32 缩略图与原图的尺寸语义、真实图片 URL/naturalWidth/naturalHeight、批量操作范围和真实素材分辨率仍需实测；空状态 CSS 修复不能核销高清原图验收。
+**最终集中批次验收路径整改及最新回归：** 实际生产代码提交 `3d2d2ac9ee841df9bae18a4d96c584231eacf42a`，[Run47857918743](https://github.com/hc1239154642-tech/-/actions/runs/47857918743) / merge `cd4e33197be60a80dddd7b35491326c60301ae76`，CJS324/324、Steps4–25 PASS（含实际离线Chromium与七页14张截图身份、203运行文件、ZIP精确回读），Step26仅正式准入仍阻断。[对应真实CI证据](https://github.com/hc1239154642-tech/-/actions/runs/47857918743/artifacts/16076932210)。现行源码功能通过本轮已覆盖开发回归，不替代宿主；后续入口回归和验收工具提交必须按其实际HEAD重新核对。核实I10原CSV路径拼写缺AND导致404，改为实际原文件，新增对全部147条来源路径的存在、类型、重复、路径越界和符号链接校验，旧错误反例及8组V8结构反例已实测，新完整CI待验。保持14项/7UI/I01–I12原状态、保留全测试、无虚构独立审查，ANTI-FAIL-04/06/10/13及ANTI-DELIVERY-01/13执行：纠正引用并加强门禁，未放宽产品准入。
 
-### 011｜全球视觉资源工作台
+### 最终集中宿主验收操作（同一个测试批次，非新任务表）
 
-- Resource Hub 已重构为独立工作区：默认只呈现「输入关键词 → 选择网站 → 开始搜索」；资源搜索、资源库、历史资源分开；网站规则、采集器、图片证据和诊断默认收起，通过「显示高级工具」进入。
-- 书签目录保留在搜索入口侧栏；资源库、历史、规则和采集不再混成一条长页面。学习台另有独立入口。
-- Resource Hub 工作台 DOM 27 项通过；图库交接与 IMU 导入测试已改为先通过真实标签导航打开对应面板，再操作控件。
-- 真实网站搜索成功率、结果采集、书签/收藏与正式执行器、规则/经验交接仍未实测，不能按界面出现核销闭环。
+使用最终对应CI的唯一TEST候选，先核对ZIP SHA256、BUILD-IDENTITY、Manifest、安装扩展ID/Chrome版本；备份旧安装目录及配置/书签/历史/下载记录，勿覆盖唯一回退副本。所有14项原行的关闭条件均适用；优先在同一Chrome会话验证R2-09～12：同一参考图多引擎首搜→记录task/group/tab别名→单引擎原组重搜→换图新任务对照；Pinterest DE首次上传（登录正常/控件迟到/取消/失败）→无交接时一次自动恢复→旧结果保留、无二次写入；Yandex TR首次上传→CBIR有效路由/文档→首次图片及续采→同URL换文档与迟到路由→不得跨任务采集或重复上传。对R2-13/14同步记录排队、阶段耗时、有效图片数量、终态、attempt/group/document脱敏归属及恢复，不以模拟日志冒充站点回执。其余原行按关闭条件执行聚合/书签/选择/历史/下载真实读回；七页逐一与用户已确认参考及1440×900/390×844实际视图对照，缺参考仍BLOCKED。I01–I12单独按正式账本核验，包括104站与候选、升级回退、真实下载、独立审查及公开发行许可。每个实际失败保留原任务、预期/实际、复现步骤、截图与脱敏诊断，不上传账户凭据或完整个人URL；实际未运行保持NOT_RUN。不得把开发CI或工件下载视为用户验收。
 
-### 012｜144 项目录映射
+### 2026-12-08 仓库清理检查点
 
-- 144 行明细已落地到 docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv，逐条记录站点组、地区、入口类别、主机、URL、上传/结果规则、实测状态和正式/候选双能力归属。
-- 正式 104：reverse 44、keyword 54、design 6。候选 40：reverse 9、keyword 11、design 20；候选仍全部 disabled / non-executable，且没有上传/结果 adapter 规则。
-- 144 行按规范化品牌/主机归为 70 个站点组，其中 6 个正式双能力组、1 个候选混合双能力组。原始 hostname 统计 58 与规范化组 70 是不同层级，不可混用为唯一网站数。
-- 26 条 regionCandidate=true（Bing 16、Pinterest 10）已在两处管理页面显示「地区试验 · 未实测」并可筛选；仍保持正式目录注册与原有执行权限，不自动改成 disabled。
-- 104/104 正式目录的 liveVerified=false。目录数量、规则映射和离线回归不等于 104 个真实网站可用。
+**活动状态：SOURCE_DONE / REGRESSION_PENDING，非正式验收。** 本集中清理批次前置记录[冻结原文](https://github.com/hc1239154642-tech/-/blob/2d6e43abc29a5f51f1096baa4b3b84c9a8fd6504/docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md)保留所有逐节点失败、证据和精确提交；此处只维护当前汇总，不继续重复旧状态。R2 14行、UI七界面和I01–I12保持独立，不核销宿主或准入。
 
-### 本批次仍然开放的工作
-
-- 004/006/007/010：Yandex TR/KZ、Bing、Google Lens 的真实上传、服务端接收、结果恢复、重复上传防护、任务/图库归属。
-- 008：真实 Chrome 解码、真实供应商上传和诊断回读。
-- 009：Pinterest 首批、三页总耗时、懒加载和续采完整性。
-- 005：真实原图尺寸与批量操作范围。
-- 001–003：Windows Chrome 跨标签、跨文档、真实站点的完整交接。
-- I01–I12 仍为 7 PARTIAL / 5 OPEN / 0 PASS；PR #100 不合并、不发布。需要 Windows Chrome 或原始素材的项目继续标记 NOT_RUN/BLOCKED，不合成回执。
-
-### 本轮复盘：下一次避免的低效做法
-
-- 测试文件与 main_integration_guard.py 的精确 Blob pin 必须同一原子提交；拆成两次提交会触发中间 HEAD 的暂时性身份失败和重复 CI。
-- UI DOM 测试必须加载页面实际 script 依赖顺序，并按用户可见的 Tab/Details 操作打开面板；不得用旧的手写脚本子集，也不得直接点击隐藏控件。
-- 自动化测试、构建成功和真实宿主验收分开记账；最终准入门禁没有真实证据时必须保持 BLOCKED。
-
-### 当前关键 Blob
-
-- resource/learner.html：1a5ba69a18432d280e2fb19d48be0260eb15990b。
-- resource/learner.css：1558c0d0170093a00d48637f5df67a5a81656159。
-- resource/learner-attachments.js：02dafc7e75b93da2ef76bb8f85d6f456fd7da1b2。
-- docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv：06f852f7aa15e7471dea5b016f08a2d2e7103f67。
-- tools/main_integration_guard.py：df62ccc17635b9b0648f0c7a31ce3ef44054543f。
-
-- Run 47630598036 是 555f2f8c 之后的完整复核，CJS 321/321、Python DOM 19/19，所有源码/离线测试/构建步骤通过，仍只在 I01–I12 最终语义与真实宿主门禁处 BLOCKED。
-- 本次台账/基线更新本身只改文档；运行时代码仍是上述 206 文件 TEST 构建。后续仅因文档提交触发的 CI 不视为新的运行时代码改动。
-
-
-## 17. 2026-12-06｜PR #100 独立审查与 005 尺寸来源整改
-
-### 审查身份与证据边界
-
-- 审查起点：PR #100 HEAD `7e7f18901927a436093b6d3c5f77525edc45b3ec`，base `225398c7beb6cdc11db7d733ac74ed1204566f1d`。与前一代码测试 HEAD `555f2f8c` 相比，只有 2 个文档文件变化。
-- Run 47630598036：CJS 321/321、Python DOM 19/19、离线 Chromium及 TEST 构建通过；I01–I12 最终准入失败。
-- Run 47631051765：对应文档 HEAD，重复相同自动化与构建步骤，仍只在 I01–I12 最终准入失败。不得计作新增运行时代码功能回归。
-- 两次安装包均有 206 个运行文件，逐文件比较仅 BUILD-IDENTITY.json 不同；Run 476310 的包为 8,857,180 bytes，SHA-256 `5c759450edd924568bdb83abb84bb31bd027dfa9654669502aef34da99efca4d`。该包仍是 TEST-ONLY，不是 Windows Chrome 实机验收包。
-- I01–I12 为 7 PARTIAL / 5 OPEN / 0 PASS，所有 review_evidence 为空；PR review submissions 0、inline threads 0。本次代码审查不能替代所需的外部独立审批、宿主回执和许可审查。
-
-### 005｜已定位的源码缺陷
-
-- 高清筛选会优先加载 byte-verified 原图，普通视图仍加载 provider preview。
-- 原图和预览共享同一 `img.onload` 回调；旧逻辑不区分当前实际加载源，把 `img.naturalWidth/naturalHeight` 一律写入 `image.width/image.height`，并回写所属原始记录。
-- `gallery-quality.js` 的 `classify()` 将 `width/height` 当作预览像素；原图加载因此可能污染预览尺寸字段。原图核验状态后续失效或候选更新时，可能把原图尺寸误当成预览尺寸参与筛选。
-- 修复：回调按实际加载 URL 与 `verifiedOriginalUrl`、`verifiedOriginalMatches()` 判断来源。原图加载只显示独立的原图核验尺寸，不覆盖预览 `width/height`；只有实际加载 provider preview（包括原图失败后的预览回退）才更新预览尺寸。
-- 新增实际源码回调 VM 反例：原图加载不覆盖 32×32 预览尺寸；高清原图失败后回退仍记录预览自然尺寸；普通视图即使存在已核验原图也只记录预览自然尺寸。
-- 修复后的 CI 需在本节对应审查提交上重新查询；CI 未通过前不得把 005 标记为自动化通过。即使自动化通过，真实素材、原图像素、批量操作和 Windows Chrome 图库验收仍未完成，005 保持 PARTIAL。
-
-### 001–003、004–012 的核销结论
-
-- 001–003：五阶段面板、录制/标记独立工作区、附件本机库有源码及离线测试；附件目前不绑定具体学习记录/行为链/规则，跨文档真实站点交接和 Windows Chrome 实机仍未完成。
-- 004/006/007/010：Yandex TR/KZ、Bing、Google Lens 的真实上传、服务端接收、导航/刷新/切换标签恢复及结果归属仍 NOT_RUN。
-- 005：本次修复预览尺寸污染；真实素材尺寸、原图/预览显示语义和批量操作仍待实测。
-- 008：Chrome 原生解码、真实上传和诊断回读仍 NOT_RUN。
-- 009：Pinterest 首批耗时、三页总耗时、漏图/重复图和续采完整性仍没有实站证据。
-- 011：Resource Hub、书签与 144 项管理已有离线 UI/DOM 证据；真实站点搜索、采集及规则交接仍未验收。
-- 012：144 条目录映射为 104 formal + 40 candidate；40 候选继续禁用。104 formal 的 liveVerified 为 0/104；执行矩阵 47 条只读入口 HTTP 200、57 条未探测，所有真实上传/接收/结果/分页/原图/图库归属仍 NOT_RUN。
-- I01–I12 的状态不因本次静态审查或本机反例测试而升级。合并、发布、旧 refs 清理继续保持禁止，直至相应真实证据和审查门禁全部满足。
-
-## 18. 2026-12-06｜学习台附件与图库回归收束
-
-- 001：已有附件可显式关联到历史中选中的已保存工作流修订。关联包含站点、修订号和保存时间，写入前重新读取修订历史，支持解除及元数据清单导出。原文件继续保存在本机 IndexedDB。多标签写入的数量和总容量检查在同一写事务内完成。
-- 005：Run [47635024097](https://github.com/hc1239154642-tech/-/actions/runs/47635024097) 查明唯一 CJS 失败为 `main-v4-gallery-generation-joint.cjs`。夹具执行实际图片加载回调时缺少当前图片源与索引，由后续提交 `6ceb34e9` 补齐。本轮保留该修复并复测。
-- 仓库根目录 `AGENTS.md` 指向统一的会话启动规则，构建排除该开发文档。
-- 001、005 仍待真实素材与 Windows Chrome 实机核销。其余各组的实站证据和 I01–I12 最终准入状态按当前台账执行。
-
-## 9. 2026-12-06｜Run 47635670548 与 005 同源 URL 边界修复
-
-- PR #100 审查 HEAD：`aa9cb2b03b705c2beae763b7832fa7c531982388`。
-- Run [47635670548](https://github.com/hc1239154642-tech/-/actions/runs/47635670548)：CJS 321/321（175 retained pass、94 new pass、0 failure、0 missing）；Python DOM 19/19；Yandex 入口离线 DOM 7/7；Resource Hub DOM 27/27；设置页 2/2；录制/标记、四面板、暂停恢复和图库交互离线检查通过；离线 Chromium 扩展 smoke 与 IndexedDB/下载校验通过。
-- TEST 构建：4.0.0.28，206 个运行文件，SHA-256 `1f810d450105a8a8db4bff1aba62b565c7985f7106f9ab24f57ecf98dd069377`；source_commit `108f2979e8bfa622f5ee665dfe91e5b17afcbffa`；`publish=NOT_PUBLISHED`。
-- 最终准入仍 FAILURE：I01–I12 全部 STATUS_NOT_PASS；不得把自动化全绿记成产品验收通过。
-- 独立复现 005 第二个边界：当 `verifiedOriginalUrl` 与预览 `url/originalUrl` 完全相同时，旧修复仍将同一图片误当成“原图专用源”提前返回，导致 `width/height` 留在旧 32×32；原图核验后来失效时，预览分类继续错误。
-- 修复：只有加载源是已核验原图、且与预览源不同，才走原图专用早退；同 URL 的原图/预览作为同一资源处理，写入真实 naturalWidth/naturalHeight。新增实际 onload 回调反例，并验证核验失效后仍保留真实预览尺寸。
-- 本次源码与测试提交之后必须重新执行 CI；本节中的 Run 476356 是修复前证据，不能替代修复后验证。
-
-## 2026-12-06｜005 与 008 离线 Chromium 验证
-
-- 验证起点为 PR #100 的 `d055fe46`，浏览器为 Linux Chromium 156.0.8078.79。
-- 005：用本地生成的 32×32 预览和 2400×1800 原图触发真实图片加载事件，确认原图与预览尺寸分别保留。复现高清原图加载失败后已显示预览，但主尺寸仍标作原图的问题。回退现在显示实测预览尺寸及加载失败原因，原图核验记录独立保留。实际批量点击处理覆盖隐藏的已选图片及全部图集两个范围。
-- 008：实际图片准备消息分支在 Chromium 中调用原生解码器。有效 PNG 返回可核验的 32×32 尺寸，保留 PNG 文件头的截断图返回 `SELECTED_IMAGE_DECODE_FAILED`。离线回读真实诊断序列化器输出，确认成功时保留源图及上传副本尺寸，失败时无尺寸核验标记。
-- 扩展后的 Chromium 用例 9/9、图库行为 40/40、图库代际 41/41、图片准备 CJS 8/8。本轮图片响应和诊断写入使用离线夹具，真实供应商上传、真实素材及 Windows Chrome 仍待验收。
-
-## 10. 2026-12-06｜Run 47636317802 最新修复后回归与准入核销
-
-- PR #100 当前审查 HEAD：`d055fe465c1b965821f75f9c4b34c09c3001a7d0`；分支 `integration/v4-convergence`；Draft / TEST-ONLY；未合并。
-- Run [47636317802](https://github.com/hc1239154642-tech/-/actions/runs/47636317802)：CJS 321/321（175 retained pass、94 new pass、0 new failure、0 missing）；Python DOM 19/19；Yandex 入口离线 DOM 7/7；Resource Hub DOM 27/27；两个设置管理页 2/2；录制、标记、导航、暂停恢复、图库交互和离线 Chromium 扩展 smoke 均通过；IndexedDB/下载与归档 CRC/精确回读通过。
-- TEST 构建：4.0.0.28，206 个运行文件；SHA-256 `b35c88f96cb92c7e45519c40aacdf7e9d438bd4594a826104689e8eaf626ee03`；source_commit `e8844226c9eb34a02bc18ff06831eaaead3e7667`；`publish=NOT_PUBLISHED`。
-- 最终结果仍为 FAILURE：I01–I12 全部 STATUS_NOT_PASS；当前台账 7 PARTIAL / 5 OPEN / 0 PASS；每组 `review_evidence=[]`。PR review submissions 与 inline review threads 仍为 0。不得将 CI 全绿解释为产品准入通过。
-- 005：已覆盖“原图 URL 与预览 URL 不同”及“同一 URL 同时作为原图/预览”两条实际 onload 路径；第二条已验证在原图核验失效后，预览尺寸仍保留自然像素。该回归包含在本 Run 的 321/321 CJS 中。真实素材、原图失效回退和批量图库仍待实机。
-- 001：附件可在附件库中关联到所选工作流修订，记录 site/rev/at，支持解除、元数据清单导出及 IndexedDB 回读。当前 DOM 测试对 `ResourceAdaptive.workflowHistory` 使用 mock，故“真实修订库→选择→关联→回读”的端到端整合仍需补验；Windows Chrome 跨文档交接仍未完成。
-- 012：144 条目录仍为 104 formal + 40 candidate，70 个归一化站点组；104 formal 的 `liveVerified=false` 仍为 104/104。执行矩阵 47 个只读入口 HTTP 200、57 个未探测；104/104 的 Windows Chrome 上传、服务端接收、结果路由/解析、分页、原图与图库归属仍 NOT_RUN。40 个候选继续 disabled/non-executable。
-- 上传适配器统计口径：41 条 formal 记录在显式 upload rule 表中有 direct/shared 规则；`znzmo-visual` 与 `jjkjnet-visual` 由 `upload-runtime.js` 的专用逻辑处理，不应误算成无运行时适配；`yandex-ge` 保持手动入口。该口径只说明源码接入结构，不代表站点上传已验证。
-- 真实网站上传、Windows Chrome、旧用户配置升级/回退、三轮独立审查和公开发行许可仍是阻断项。不得合并、发布或清理历史 refs。
-
-## 2026-12-06｜重搜、学习台、Pinterest 与资源工作台集中验证
-
-- 验证起点为 `7b940b61`。重搜行为回归执行实际后台分支，Chrome 标签 API 使用夹具。成功提交时验证同组旧 A 关闭、失效原组场景旧 A 保留及 B 不变。失败场景有旧结果时仍绑定旧 A；零旧结果且新页面通过归属校验时可绑定新 A 供人工恢复。重搜行为 44/44，原群组恢复 6/6，图库代际 41/41。
-- 学习台附件回归在离线 Chromium 中使用真实修订保存、历史刷新和选中逻辑，由本地适配器代替扩展存储；关联及附件字节由实际 IndexedDB 读写。页面重载后正确读取关联。五阶段布局、录制暂停恢复和标记归档等现有专项通过。
-- Pinterest 三页控件使用离线夹具，运行真实续采控制器。首批先发布，三批合计四张唯一图，重复项保留新增来源；停止后保留已确认前缀，精确重放只发布新增图片，不匹配的前缀被拒绝。分页 DOM 14/14。
-- 资源工作台在离线 Chromium 验证书签到命名图库交接、任务归属、历史恢复和资源库导入。书签 DOM 27/27、采集图库集成 31/31。旧的独立正式规则 DOM 夹具未通过当前 Hub 初始化，正式规则交接仍待独立端到端验证。
-- Run [47636792383](https://github.com/hc1239154642-tech/-/actions/runs/47636792383) 的离线原生扩展 smoke 与构建步骤通过，证明首搜和图库启动。完整重搜标签生命周期仍待 Windows Chrome；真实站点、Pinterest 实际耗时及 I01–I12 正式准入未核销。
-
-## 2026-12-06｜八步工作流集中批次
-
-以 PR #100 的 `1b45720a` 为检查点。目标是经人工辅助记录入口、展开、提交、成功、采集、分页、原图与恢复，保存为可回读、可修订且经核验后可部署的规则。现有修订库、试运行、双样本部署和正式执行器继续共用。
-
-| 审查轮次 | 根因、处理和证据 |
+| 范围 | 实际成果 / 尚缺证据 |
 |---|---|
-| 一 · 缺陷复现 | 以旧版编译器重放新增反例，入口标为“不适用”仍可生成 GET 执行投影。入口、提交、成功与采集是必需步骤，原逻辑将它们与可选步骤按相同条件处理。 |
-| 二 · 整改与故障注入 | V6 编译与界面共用同一份阶段证据候选。核心四步，以及规则已配置的展开、分页或滚动、来源原图，必须绑定证据并人工确认。草稿继续可保存、回读和修订。专项 41/41，覆盖 GET/POST、可选步骤和历史正式标记引用精确修订的拒绝路径。 |
-| 三 · 交叉回归 | 在同一工作树由两个实际 Agent 分别补反例和只读复核，公共编译接口由主线串行修改。修订库 17/17、多阶段观察 40/40、归档修订 14/14、工作流发布边界 64/64、书签执行交接 30/30、重搜行为 44/44，Pinterest 续采及学习台导航专项通过。容量、图片数和选择器长度完成边界二分。 |
+| 资料、文件 | 在既有48份过程报告归档基础上再退役22份；2份无加载边旧图库CSS归档；精确文件Blob盘点无重复、无临时包/缓存；保留所有唯一原始证据、许可、模型、回退及有效测试。 |
+| 公共源码 | 在既有16个无调用函数基础上，再删除废弃磁盘上传空壳及3个仅转发公共引擎接口的局部封装、1个旧Bing采集中转函数；正式内存上传、图标、品牌及站点分组接口保留。删除1处窄屏CSS重复规则。 |
+| 静态入口 | 15个HTML、原21份CSS、35份图标映射检查；13个核心JS简单函数体未发现精确跨文件重复；15模块同名声明检查确认前后台消息入口、不同页面初始化、不同安全策略/状态的函数不能按名称合并。非全量语义证明。批量图库框选命中复用公共选择逻辑，新增手势及刷新身份保护（原反例见R2-06），无新增重复模块。 |
+| 回归 | 5fa791fc 对应 Run47863170528 Steps4–25 PASS、Step26 FAIL；真实合并检查 a8c9c6becb908cb17d134e40a651204cb6eb4511，203运行文件，ZIP SHA256 ab624557431a3e16ff8077d2e0c7836bd2f8edd36929d8b24ada0e32ca827419，未发布。[证据](https://github.com/hc1239154642-tech/-/actions/runs/47863170528/artifacts/16077594599)。fc8f5a11 的 Run47863675053 step9 因旧注释截取边界失败，8ca06972已修复该夹具，保留原断言；该提交独立CI被后续提交取消，后续2d6e43ab对应Run47865802837 Steps4–25全部PASS，Step26仅正式准入FAIL；201运行文件，ZIP SHA256 c01673e0a9262438c615901a54f23cefa6aa8dc3ac56043af2e62585ccee08f3，[实际证据](https://github.com/hc1239154642-tech/-/actions/runs/47865802837/artifacts/16080542652)。 |
+| 审查与阻断 | 第一轮自审：实时读取AGENTS、台账、基线、Skill V1.9.5 main 456a0762adca77d6b30f31df1375f1ab4ea5acae；检查调用、消息层、引用及资源。第二轮自审：保留原接口和测试，对公共分组包装/直调做317组真实生产函数差分（V8，含未知和非内置输入），JS解析通过，更新精确pins；DOM夹具旧源码覆盖改用实际历史包装实现，不降低原断言。此次合并Bing旧消息与公共采集消息的响应/异常处理，保留旧协议的固定引擎、不续页、无generation语义；24组原/新真实消息分支+模拟采集器差分一致（含故障注入），增加持续回归；原BML夹具截取结束改为下一实际函数，保留所有原断言。7份旧报告按祖先精确Blob归档；CHANGELOG仍引用的旧报告保留。Run47868005862 step9唯一失败ad-original-collector-runtime.cjs：旧全局保护把两个保留的兼容消息字符串误判为函数引用。实际历史声明集合差分复现唯一误报；仅精确排除两个双引号协议字面量，并额外严格验证字面量计数、已退役函数不存在、实际调用/裸符号禁止，其他历史声明保护原逻辑不变；注入旧函数调用/第三处消息字面量反例仍拒绝。原24组协议行为回归保留。新完整CI待验。第三轮：完整新HEAD CI、Windows/真实站点、冻结视觉、独立审查、I01–I12仍未验，不虚构并发或实机。 |
 
-当前正式执行能力仍以现有可核验的关键词 GET/POST 路径为限。人工上传、复杂交互、风险恢复及真实站点的端到端通用能力仍需验证。上述 Agent 复核和离线测试不替代外部独立审查或 Windows Chrome 实机。当前可用技能目录及工作区未找到 Software Development Audit Skill 数据飞轮，本批通过实际源码差异、边界测试与回执维护审计。此批未生成中间安装包。
+防复发：ANTI-START-01/07/17/18、ANTI-FAIL-04/06/10/13、ANTI-DELIVERY-01/13。已证实的删除不重复开发；未证实语义等价或兼容的代码不为数量强行删除；继续以实际失败证据定位。未制作中间安装包或公开发布。
 
+### 历史支线融合与核销（同一集中收束批次）
 
-## 2026-12-06｜八步统一执行计划：来源图片核验映射修复
+实时远端157分支/146个不同现行HEAD、23个未关闭PR；Run47954477342 实际合并检查覆盖154条历史记录、148个历史+现行HEAD，64 ANCESTOR、82 DIVERGED、1 UNRELATED、1 ARCHIVE_RETENTION_ONLY；142/142原历史HEAD可达归档`4ecdd09ecea8a3846f52a4fe2a79f368accf2bf4`。11组完全相同的当前HEAD仅为重复引用候选，不等于对应功能验收。当前`tools/main_branch_audit.py`增加按路径+旧Blob+当前Blob+状态合并的唯一待审队列（保留全部受影响HEAD），先处理产品/资源而非重复查同一源码；新增重复引用候选、固定回退SHA、保留ref及现行/主分支的完整git grep引用扫描；仅冻结历史清单引用不算现行依赖。保留旧分类、归档门禁及全局cleanup BLOCKED。测试自检接入实际审计入口，CI尚未运行完成。23个开放PR继续保留；重复别名仍须排除活动PR和仓库外构建/链接依赖，不自动核销语义功能。连接器没有删除ref动作，因此本次不虚报删除，不移除/重写任何历史引用。后续逐唯一差异对照现有M03–M08、M148–M151功能继承记录，缺失才移植，等价或更优须可回归后核销。正式I01–I12未通过，归档和真实宿主证据门禁不降低。
 
-- 实时 PR #100 HEAD 从 `334e1ad` 前进至 `48346c2416ef44f2e3215a53abee46c9f2ec7952`，先对比并继承并发的八步统一执行契约，不覆盖其他开发者成果。
-- 根因：`workflowDraft` 已将经过规则和表单证据核验的原图阶段写为 `verify-publisher-image` / `existing-verifier`，但 `workflowExecutionPlan` 错读未放进 review 对象的 `publisherImageCandidate`，导致该合法候选被误标为 manual-review。实际抽取最新源码函数复现，整改前为 manual-review；整改后为 publisher-image-verifier。仅在 keyword 模式、有投影、阶段动作和 existing-verifier 同时成立时映射，不提升未通过或人工阶段权限。
-- 使用实际源码函数进行四项独立条件的 16 组合穷举，16/16 通过（隔离函数运行，非完整浏览器/CI）。既有 V6 编译反例中追加真实规则正向与未核验否定断言；全量 CJS/CI 尚未执行完成。精确运行时/测试 Blob pin 同一提交更新。
-- 001–003/011/I09：此修复仅限执行计划分类，不代表正式执行器或 Windows Chrome/真实网站已验收。旧 Hub 正式规则 DOM 初始化及现行派发路径的端到端整合仍开放；未修改历史完整测试断言，未打包、未合并、未发布。
-- 通用 Skill V1.9.2 `8dc14277fe980e21993fac912910c1eb06644370`：ANTI-START-01/03/07/11/15，ANTI-FAIL-01/03；实时 HEAD、先失败反例后修、共享 guard 原子更新；NEW_ANTI_PATTERN=NONE。
+历史支线M151首轮逐模块核对（固定52a62ead51184fa4e8295b4cdc79f1f2cb237968）：原5个独有运行模块中，identity-migration、photo-evidence-reconcile已在产品目录且具额外原始数据保护/读回/回滚逻辑；原search-dispatch由resource/bookmark-dispatch及Hub现行共享FIFO/身份/文档回执链替代；原bookmark-gallery-bridge由现有后台正式图集交接及16组回归覆盖；原upload-handoff-contract由visual-v4/manual-handoff的uploadHandoffReceipt/continueFormalReceipt及现行正式桥替代。不可按缺失文件名盲目恢复旧模块。实际旧search-dispatch.safeUrl有8192字符边界，当前替代模块遗漏，现恢复并补规范化后上限，保留当前更严格主机/凭据过滤。新增4组长期Node回归，覆盖8191/8192/8193及编码膨胀，超限计划应在admit前拒绝；V8语法通过，但当前V8执行隔离区无URL对象，首次差分不具有效性，不记PASS，改用现有真实Node CI。仅核对这些接口及既有测试指向，不视为完整M151支线功能核销；最新CI待验。未删除任何分支。
 
+M153五条分叉HEAD末端提交为测试修订（派发唯一性、历史回放、终态、目录身份及重复测试清理）；比对旧b4c1b9bd与当前bookmark-dispatch/catalog/manual-result-reader/formal-bridge/image-candidate-handoff五模块命名函数，无旧有命名函数缺失（不等于全语义证明）；原三份M153测试仍在当前基线，历史采集失败覆盖搜索状态的旧断言已由当前独立搜索/采集状态测试替代。继续比较历史目录身份契约：restore声称损坏数据返回null，却在短task或带空白/控制符siteId时由现行严格bookmarkTargetRunId抛错；统一使用bookmarkSearchTaskId及受控目标校验，保留无searchTaskId的旧快照读取；checkpoint v2使用同一严格身份门禁。现有书签query回归追加9组（固定HTTPS URL夹具V8差分，原真实Node CI待验），旧7组失败，新9/9。未声明整支线核销，未删分支。
 
-## 2026-12-06｜八步执行契约与实际执行器对齐
+M150集中整改支线 ee9936fd59bd0e095673f2713220725af73990b2：旧后台共享网络准入已由Hub逐目标共享FIFO、正式执行回执及10站分波/最多30站策略替代；旧prepare的9项契约对照当前，旧同源不同路径冲突策略不直接恢复（当前需保留独立已选书签身份，原生同址重提已有门禁）。发现历史关键词非法控制字符拒绝未继承，已在正式build/validPlan/定向快照共用validQuery，补非法UTF16编码拒绝；UI构建异常在任何历史/网络操作前显示明确错误。新增8组Node回归，固定HTTPS URL夹具实际V8差分旧4/8、新8/8；全量CI待验。不宣称M150整支线已核销。继续保留归档及未核销refs。
 
-- 基线 `658193d21033f45e0b338a7737dbe070d8897b8e`。逐段对照 `workflowFormAction`、Hub `runFormalSearch`、后台 `fillCustomReverseUpload` 与 `ResourceCollector.executeUploadFlow`。V4/V6 原生 GET 表单曾被执行计划错误归为模板直达；V8 上传执行器只核验稳定新增结果及封面 URL，却被计划错误归为原图核验。两处用真实抽取的执行计划函数复现。
-- 业务源码整改：区分历史模板 GET、原生 GET、原生 POST；图片模式原图阶段保持人工核验（稳定封面不证明原图字节），分页/滚动只为可执行关键词投影分类。无自动追加上传/分页、无权限放宽、无版本迁移。保留现有真实上传/采集行为和原图独立核验门禁。
-- 精确抽取函数，穷举 mode × form × projection × imageCandidate × pagination 共 96 组合，96/96 通过；现有 V4/V5/V6/V8 真实编译及 image fence CJS 增加对应断言，精确 Blob pins 同提交更新。新全量 CI 尚待对应 HEAD 回执。隔离函数不是原生宿主或真实站点验收。
-- 001–003/011/I09：正式规则端到端 DOM 夹具仍开放；104 正式引擎实站验证、Windows Chrome、独立审查仍 NOT_RUN。网络 DNS 无法拉取完整 Git 仓库，未运行本地完整 CJS 或 DOM，不打包、不合并、不发布。
-- Skill V1.9.2：复用 ANTI-START-01/03/07/11/15、ANTI-FAIL-01/03、ANTI-DELIVERY 证据分层；NEW_ANTI_PATTERN=NONE。
 
+M148 shared identity 支线 b7b15d6f3d558f8773c546b6f49ffef8211c5e91：旧字节证据独立测试文件未在现行路径，现行 gallery-quality 已具更严格 MIME/字节长度/最终URL/候选/证据账本，但逐项差分发现显式 assetId 与 byteEvidence.sha256 不一致仍被 verifiedOriginalMatches 判为高清，且无上下文验证未生成资产身份，审计快照遗漏资产身份。复用现有 Identity.assetId 补齐，保留缺少 assetId 的旧卡只读兼容；拒绝冲突的显式 checked.assetId，新验证写入规范资产ID，资产变化使陈旧核验失效。固定HTTPS URL夹具加载实际新旧生产模块，9断言旧 2/9、新9/9（V8，非真实URL解析/Node/宿主）；追加到现有 M151 长期回归并同步精确pins。M150 P0 支线 1b3d8edf6990eb4e3f9e14203c1a0e943dab97ca 的多独立会话/逐样本修订 V6 与现行 V6–V8 stageVerdicts/actionTrace/uploadRuleRef 同版本号异构；六个旧入口未原样存在，现行八步单链证据及执行门禁并非独立双样本的等价证明。列为 I09 学习证据待继续融合，不能直接覆盖现行版本或核销该支线。完整CI与实际宿主、独立审查待验，无分支删除。
 
-## 2026-12-06｜统一八步行为链正式接入门禁
 
-- 产品目标：人工示范入口→展开→关键词提交/图片上传→成功判断→结果采集→分页→原图→失败恢复；保存可修订规则，通过独立样本核验再交正式执行器。不是简单操作回放，不把草稿、候选、页面可达或稳定封面当作完整执行能力。
-- 实时基线 `673980bdf47e930845ad716d981bc52df4ab0d25`，继承其他开发者已提交的背景图片执行计划门禁与工作台规则预审。上一批 Run 47664030085、47664374354 已完成，唯一失败均为最终 I01–I12 准入。
-- 修复共享契约检查：此前关键词投影只查阶段顺序及禁止重放，不核对实际适配器、站点、版本、人工/自动分类、错误暂停策略。新增 requireWorkflowExecutionPlan，试运行/部署投影、原生表单编译、已部署关键词规则回读、图片修订 fence 统一执行同一门禁；保留原始规则、已保存历史、动作执行方式和权限边界，不扩张未支持的图片分页与原图认证能力。
-- 使用实际源码函数抽取运行 6 个正常计划及 96 个变异反例，6/6 正常、96/96 拒绝；现有真实规则编译 CJS 增加 V1/V4/V5/V6/V8 和被篡改计划的回归断言。完整 CJS/CI 未完成前不核销。旧 Hub 正式规则 DOM 初始化及现行派发端到端仍待补验，真实网站与 Windows Chrome 仍 NOT_RUN；不打包、不合并、不发布。
-- 开工反模式预检：通用 Skill V1.9.2 `fd8ef1d60a4b77ed21ef13c451f2ae5d0618c016`；ANTI-START-01/03/07/11/15、ANTI-FAIL-06/13、ANTI-DELIVERY-01/13。执行真实入口对照、隔离函数反例、精确 pin 原子提交、远端回读。新增经验已归并 ANTI-START-07 及候选索引 FLY-JS-002；不另写复盘，NEW_ANTI_PATTERN=CANDIDATE。
+2026-12-08：M150 八步证据重绑真实入口差分：workflowWithCurrentActionTrace 旧实现固定 V7 导致 V8 规则带 uploadRuleRef 时严格 schema 拒绝；更换独立录制或标记时旧阶段证据残留，早期 V1–V4 升级缺字段或 GET 方法。现复用现行 workflowDraft，保留 V8 上传规则引用，同一证据保留人工判定/说明，证据变化重置八步判定，不把原审核转授新样本；V1–V5 填补现行字段并保留 POST。同步导出版本和提示。现行录制历史已自动 checkpoint，但不是多独立样本标注/修订完整融合；I09 保持 PARTIAL。实际生产入口 V8 固定严格契约夹具旧 1/8、新8/8；现有导航回归和真实 workflowDraft 的 Node UI 测试已扩展，未运行新完整CI/真实宿主。前置 ca301473 对应 Run47958158888 Steps4–25 实际成功，Step26正式准入失败。
 
 
-## 2026-12-06｜最新执行器准入与全量回归（Run 47665554225）
+2026-12-08 M150 独立会话与八步人工审查继承：复用 resourceActionArchivesV1、原录制快照验证、实际 inferActionChain 阶段事件、历史 revision/同一锁与写后读回；新增可选 sampleReviews（旧归档兼容），每阶段绑定真实录制事件、预期/实际/失败原因/判定、10次保留修订。同源独立 UUID 会话分组，重复会话、恢复/不完整/暂停录制排除，跨站不合计，异常/未决判定不达人工复核候选条件。学习历史原界面折叠增加读取、保存修订及比较选中样本，原跨范围导出携带明确 review-only 样本证据；不改变 V6–V8 规则格式、不直接授权正式执行。实际生产模块固定 HTTPS URL 夹具 V8 12组通过（旧接口缺失），含存储回读、伪造事件、重复/跨站、负例修订、陈旧 revision、原始录制保护与旧 checkpoint；新增真实 Node 后端及 UI handler 回归，语法通过，新完整 CI、实际学习站点与宿主未验。历史样本语义已接入现行学习历史，正式规则绑定样本证据、独立审查仍未完成，I09 PARTIAL，不核销支线。
 
-- PR #100 当前 HEAD：`2b3a8cc8d920fedcd23ea39d3579e827e9745470`，Draft / TEST-ONLY，base `225398c7beb6cdc11db7d733ac74ed1204566f1d`，未合并。
-- 本批在同一工作树中形成共享八步执行计划及强制准入函数 `requireWorkflowExecutionPlan`。统一核对站点、模式、八阶段顺序、各阶段实际适配器、人工/自动分类、错误暂停策略、禁止副作用重放和修订 fence。已接入关键词投影、原生 GET/POST 编译、正式关键词规则回读、图片行为链修订 fence；Hub 展示计划执行器。后台复用同一共享 fence，不保留第二套重复的执行计划准入逻辑。
-- 图片原图仍保持人工核验，图片分页/滚动不被误标为已支持；恢复阶段固定暂停并人工处理。稳定封面 URL 不等于原图字节核验。未扩大权限、未把候选或录制动作提升为可执行命令。
-- 定向验证：6 个正常计划通过、96 个变异计划拒绝；本地隔离函数测试不是实机证据。对应全量 Run [47665554225](https://github.com/hc1239154642-tech/-/actions/runs/47665554225)：CJS 321/321、Python DOM 19/19；Yandex 历史回执、B05/B06、两处引擎管理页、录制/标记、四面板、离线 Chromium、IndexedDB/下载校验及 TEST 构建步骤均 PASS。
-- Run 的实际 merge checkout/source commit：`a8be2d6a4823104ba8febfd47776caa70c0d1b2e`；Tree `80a445af7bd6de936efad3751423213fe95227f2`。TEST ZIP：206 个运行文件，8,863,174 bytes，SHA-256 `b6c236f21d4ae9d866bc0eacda49c9201feb7863330271cba5c203a66f535f06`。仅作 CI 身份和回归证据，不作为中间安装包交付。
-- 最终准入仍 FAILURE：I01–I12 全部未达到 PASS。Windows Chrome、真实网站完整行为链、真实上传/服务端接收/分页/原图、外部独立审查及公开发行许可仍未通过；PR 保持 Draft，不合并、不发布、不清理历史 refs。
-- 通用 Skill 实时核验：V1.9.2，main `fd8ef1d60a4b77ed21ef13c451f2ae5d0618c016`。开工预检复用 ANTI-START-01/03/07/11/15、ANTI-FAIL-06/13、ANTI-DELIVERY-01/13；复用现有候选 FLY-JS-002，不复制规则、不重复写复盘。
 
+M150 独立样本证据边界二次收束：实际 createActionChain 只能连续 document-1…n，早期段必须确认 navigation，末段必须确认 stopped；检查跨段时间顺序、录制事件不早于分段且不晚于归档、修订不得早于对应事件。异常终止/文档顺序/未来证据7组固定URL夹具生产函数差分，旧1/7、新7/7，长期Node反例已增加。Run47959372773 对应前置1fe632de 的 Steps4–25 已实际通过，正式门禁26仍失败；29a3ff87 的独立样本实现及本轮加固需对应新CI，未以旧成功替代。
 
-## 2026-12-06｜最新八步学习台 Chromium 初始化阻断诊断
 
-- 实时 HEAD `c0f55696935896b2096fd831248a3c9258e546ca`，PR #100 Draft / TEST-ONLY。最新 Run [47666661500](https://github.com/hc1239154642-tech/-/actions/runs/47666661500)：CJS、Python DOM 早期分组、图片准备、离线 Chromium 图片输入/图库和下载证据步骤通过；八步学习/试运行/正式执行 DOM 集成在 `loaded&&!busy` 初始化等待超时，未进入实际试运行断言。最终 I01–I12 仍全部 STATUS_NOT_PASS。
-- 分类：当前证据仅能确认测试夹具初始化超时，尚不能归因于产品源码。禁止猜测性改业务代码或重复跑全量 CI。对 `tests/bml-workflow-trial-dom.py` 增加 pageerror、console error、初始化 status/busy/loaded 采集，下一次运行直接打印首个真实初始化异常；该诊断修改被 guard 精确 pin。收到新错误证据后再按具体初始化链修复，并重跑该 DOM 用例及相关 CJS/DOM 回归。
-- 初步误判更正：`requireWorkflowExecutionPlan` 函数定义无递归；此前只看筛选输出相邻行造成误判，已回查完整定义确认。不得将此记作已发现产品 BUG。
-- 反模式预检：Skill V1.9.2 `fd8ef1d60a4b77ed21ef13c451f2ae5d0618c016`；复用 ANTI-START-01/03/07/11/15、ANTI-FAIL-06/13、ANTI-DELIVERY-01/13。先读 Job/Step 与日志，区分夹具初始化、产品源码及最终准入；NEW_ANTI_PATTERN=NONE。
-- 不打包、不合并、不发布、不清理 refs。
+2026-12-08 M150 独立样本正式规则交接：复用现行 workflowJournal/HeadToken/保存锁和正式执行器围栏，不改 V7/V8 pack 版本或旧记录，显式绑定本站2–8份完整独立录制的不可变快照到新修订；当前录制及标记必须精确匹配主样本、搜索模式相同、适用阶段双独立符合预期且主样本事件与人工判定对应，不适用阶段不得存在冲突样本。现行候选预审门禁仍保留；写入前复读精确样本版本与草稿，已有正式部署旧token拒绝，正式关键词/图片及试运行围栏对仍在本地且发生修订的样本拒绝执行，归档正常删除/过期仍保留不可变证据。原学习历史界面新增显式绑定入口；不自动部署或上传。固定HTTPS夹具实际模块候选检查8组通过（旧无接口），源码及新增长期Node真实修订/正式执行围栏测试语法通过；真实Node、宿主及独立审查待验。保留 I09 PARTIAL 和历史分支，不能以人工样本替代站点回执。
 
-## 2026-12-06｜八步学习台 DOM 初始化夹具根因与修复
+### 2026-12-09 V1.11.5 严格验收增量检查点
 
-- Run 47668490964 的诊断日志已确认不是正式工作台源码递归或初始化故障，而是新增 Chromium 夹具漏加载真实页面依赖：`resource/identity.js` 未加载，导致 `JingSouIdentity unavailable`；后续 `resource/catalog.js` 无法注册 `ResourceCatalog`，资源库初始化拒绝，`loaded=false`。此前只检查等待超时不足以定位，已增加 pageerror/console/status 诊断。
-- 修复 `tests/bml-workflow-trial-dom.py` 的脚本装载顺序，补齐并按 `hub.html` 依赖顺序加载 `search-scope.js`、`identity.js`、`identity-migration.js`、`bookmark-dispatch.js`、`history-bridge.js` 等真实依赖；不是修改产品运行代码或放宽初始化门禁。保留初始化失败时的诊断输出。更新 main_integration_guard 精确 Blob pin。
-- Run 47668715480 暴露 guard pin 的另一项基线错误：该 DOM 测试在原 V4 source 中已存在，正确 before Blob 为 `f1a43854edc7a8c0144d0b9a3fa264a455d52381`，不能按新增文件写 before=None；已在后续提交纠正。不得把上一 Run 的 guard failure 当成业务源码回归。
-- 本修复等待新的精确 HEAD CI 验证；若 DOM 通过，再检查试运行/正式部署断言和最终 I01–I12 准入。真实网站与 Windows Chrome仍 NOT_RUN，I01–I12 review_evidence 仍为空；不合并、不发布、不清理历史 refs。
-- Skill V1.9.2 `fd8ef1d60a4b77ed21ef13c451f2ae5d0618c016`；复用 ANTI-FAIL-06/13、ANTI-START-07/11、ANTI-DELIVERY-13。根因分类为测试夹具依赖遗漏 + guard baseline pin 错误，未改业务运行逻辑；NEW_ANTI_PATTERN=NONE。
+- **2026-12-09 14:35 后续核查**：PR HEAD `d1a3ed0570d61576813ac5f5ac5e075a960a78c8` 的 Run `48238070340`，CJS 主体及 Python DOM 20/20通过，但 admission-evidence 脚本因读取过期报告字段 `current_ci.cjs.passed/total` 而抛 TypeError；实际报告使用 `cjs_pass/cjs_total/cjs_fail`，同一报告明确 369/369、0失败。属于验收脚本 schema drift，不是生产功能失败。已将读取改为兼容并严格验证两种schema、整数计数、零失败和 passed=total；更新 `tools/main_integration_guard.py` 精确 Blob pin。新测试 Blob `beeebea3af1a8a45f5b594e7aa8c1a7cb997be05`，完整 CI 待新 HEAD 重跑。历史原始回放仍1 RAW_PASS/26 RAW_NONZERO；不得据此宣称27项语义核销或I01–I12通过。
 
+- Skill 权威版本：Software Development Audit Skill V1.11.5，Skill commit `7a8a1ae9707cb837ec445a3f8ddce8431340ecd8`。本轮已按 ANTI-START-01/02/04/05/21/23/24、ANTI-FAIL-01/06/10/13/18、ANTI-DELIVERY-01/08/09/10/11/13 执行增量预检；数据飞轮按 DF-01/02/03/05/06 复用现有活动台账，不新建重复报告。NEW_ANTI_PATTERN=NONE。
+- 基线：PR #102，分支 `fix/v4-host-feedback-20261207`，提交 `404e3622c6c104e4b41657117c973fbab0818f7e`，Tree `9a3a01ef0c9d91744267f5b251bd100a986aadaa`；工作树只读核验，未把历史聊天或旧 HEAD 当当前事实。
+- 最新完整工作流 Run [48122361467](https://github.com/hc1239154642-tech/-/actions/runs/48122361467)：历史回放 Job PASS；CJS 368/369，唯一失败为 `tests/main-v4-admission-evidence.cjs:113` 的原始回放日志 SHA256 字段缺失；Python DOM 20/20；BML 43/43；POST 分页8组；原生 HTTPS 34/34；功能准入 I01–I12 全部 BLOCKED。不得将该次 CI 记为 PASS。
+- 根因已由真实工件确认：`unresolved-historical-replay-481223.zip/report.json` 中，历史记录 `scripts/v1.21-r3.8-real-dom-test.cjs` / legacy Blob `372edc1b4370f9b1b304a343b8c7a935e5948e86` 对应日志 `017-372edc1b4370f9b1b304a343b8c7a935e5948e86.log`，实际字节 SHA256 为 `85381da3077f9506ac67120d24931e4fe656b48110abb8cc088238a3609df98c`（1054 bytes），与 report.json 的 log_sha256 一致。仅补齐该原始证据字段，不改历史断言、RAW_NONZERO、semantic_acceptance=NOT_INFERRED 或 host_acceptance=NOT_RUN。
+- 本次变更同步更新功能继承账本和 `tools/main_integration_guard.py` 的精确 Blob pin；原始日志哈希来源、工件 ID 16195543438、工作流 Run 48122361467 与旧记录身份绑定。后续完整 CI 必须在新 HEAD 重新执行；新 CJS 通过仍不等于历史语义核销或 I01–I12 通过。
+- 当前仍保留七界面最终视觉/真实宿主、Windows Chrome 实机、独立审查、历史语义核销及 I01–I12 正式准入阻断。未打包、未发布、未删除任何历史 refs。
 
-## 2026-12-06｜八步试运行 DOM 第二轮故障定位
+### 2026-12-09 I09 历史 R3.7 Pinterest 空错误页断言补回
 
-- Run 47669230537：源码保护/历史 pin、CJS 全量差分、17 项原始 DOM、B05/B06、设置页和录制器回归均 PASS；八步试运行 DOM 已通过初始化、两关键词三页样本核验、admission 队列清空、复用已开标签、取消不沿用旧成功状态四项。
-- 新失败发生在滚动试验复选框点击：Playwright 明确报告元素不可见。原因是控件位于默认隐藏的高级工作区；测试只展开了内部 details，没有按产品 UI 先点击“显示高级工具”并进入“高级采集与诊断”页。产品工作区的默认隐藏行为正确，属于测试操作路径遗漏。
-- 修复测试：按真实 UI 点击 #toggleAdvancedMode，再点击 [data-workspace-tab=advanced]，随后展开内部 details 并勾选滚动。加载真实 workspace-mode.js，不直接移除 hidden 属性、不绕过用户交互。更新精确 Blob pin。
-- 此修改等待下一精确 HEAD CI；后续断点、修订保存、双样本部署、GET/POST 两种正式交接继续按原测试顺序执行。I01–I12 仍全部 STATUS_NOT_PASS；实站与 Windows Chrome NOT_RUN。
-- Skill V1.9.2；复用 ANTI-FAIL-06/13、ANTI-START-03/07、ANTI-DELIVERY-13；NEW_ANTI_PATTERN=NONE。
+- 新HEAD前置 `329be65691d4671df85a1b6b9e8e1955c7d8c512` 的 Run [48196954814](https://github.com/hc1239154642-tech/-/actions/runs/48196954814)：CJS 原始回归与完整离线/Chromium/IndexedDB/TEST构建均通过；唯一失败为正式语义/真实宿主准入 Step28，I01–I12 状态仍按账本保持 PARTIAL/OPEN。不得将其称为完整验收通过。
+- 对 I09 的两份 R3.7 历史测试 Blob 做了精确差异：`1d889855f704832d6f2af82d1db5cdeff79b312d` 比 `30163a020a8c27c08c8f0c9f55b4229384fc87c7` 多一个 `empty-error-page` 负载情形。当前 `tests/main-v4-upload-evidence.cjs` 只覆盖5个 baseline 情形，遗漏历史版本中的第6个场景。
+- 对照现行 `background.js:createUploadResultSession`：Pinterest 空 Lens/error entry 通过真实 DOM 证据 `emptyLens` 分支跳过旧结果采集；即使采集器在该场景会失败，也必须在采集前识别并安全继续上传。为此将长期测试扩为6个场景：新增 `empty-error-page`，让 DOM 探针返回明确空入口，同时将采集器设为若被调用即抛错，并断言采集调用次数为0、空 baseline、上传会话可继续；保留原5个场景及所有既有断言。
+- 同步更新 `tools/main_integration_guard.py` 三处精确测试 Blob pin。此项是针对一个遗漏历史场景的定向补测，不代表 I09 或 R3.7 历史版本整体 SEMANTIC_VERIFIED；其余历史断言仍按原状态 NOT_INFERRED/OPEN。新 HEAD 完整 CI 待验，真实 Pinterest 站点与 Windows Chrome 宿主仍 NOT_RUN。
+- 本轮数据飞轮复用 DF-02/03：有效做法是精确对比同名历史 Blob 的差异并恢复遗漏场景；最小反例是 empty error page + collector would throw，预期在采集前短路。NEW_ANTI_PATTERN=NONE。
 
 
-## 2026-12-07｜正式执行器 POST + 分页组合回归初始化诊断
+### 2026-12-09 Run 48250978193｜双报告结构严格门禁与 I09/I06 语义复核
 
-- 精确 Run [47669721569](https://github.com/hc1239154642-tech/-/actions/runs/47669721569)，PR HEAD `9487aaa413ad80affd97633db5391c1451466819`。预检 10/10、试运行 15/15、默认正式 GET/采集/恢复及分页前置相关测试通过；唯一八步集成测试失败出现在 `WF_POST=1 WF_PAGE=1 python tests/bml-workflow-v4-formal-dom.py` 第二次启动的 `loaded&&!busy` 等待。前一次默认 `python tests/bml-workflow-v4-formal-dom.py` 已完成其 15/15 断言。失败发生在 POST+分页场景任何业务断言之前，不能归因 POST/分页功能，也不能归因产品运行源码。
-- 上轮新增诊断曾加在 trial DOM 文件，未覆盖真正失败的 formal DOM；本轮更正为对 `tests/bml-workflow-v4-formal-dom.py` 增加 pageerror、console error、初始化状态、关键模块可用性、状态栏和注入脚本清单采集，失败时输出 `WORKFLOW_FORMAL_INIT_DIAGNOSTICS`。该文件原本与 V4 源文件相同（before Blob `be53dd84d2c51acd9635b7c64968bc2b56afa0d8`），新改动按精确 before/after/test Blob 加入 `main_integration_guard.py`，不放宽准入。
-- 下一步按新日志区分：页面异常/缺少依赖→修正测试夹具装载；无异常但加载慢→核对真实初始化阶段与耗时后才调整等待条件；资源库校验失败→保留完整状态错误并修复对应输入/夹具。禁止直接把 7 秒改大掩盖错误。
-- I01–I12 `review_evidence` 仍全部为空；本次仅修复测试诊断可观测性，不改变业务源码，不宣称八步端到端已通过。Windows Chrome、真实网站上传/结果采集及独立审查仍 NOT_RUN；PR 保持 Draft / TEST-ONLY，不合并、不发布、不清理历史 refs。
-- Skill V1.9.2 预检继续复用 ANTI-FAIL-06/13、ANTI-START-03/07/11、ANTI-DELIVERY-13；NEW_ANTI_PATTERN=NONE。
+- 基线：PR #102，HEAD `f3b3a6463bb313b7c3c93397589d54c5878d2a35`，精确合并树 `8d54450a1068f4c753534476d9793041ca18cf7a` / Tree `3d0b8d5aa2421b443b1852a8afb598b44a956355`。本次仅更新历史语义证据、当前 CI 证据和精确 Blob pins；I01–I12 十二行状态逐项保持原值：PARTIAL 7、OPEN 5、PASS 0。
+- 报告结构门禁：`tests/main-v4-admission-evidence.cjs` 同时兼容嵌套 `current_ci.cjs/python_dom.{passed,total,failed}` 与扁平 `cjs_pass/cjs_total/cjs_fail`、`python_dom_pass/python_dom_total/python_dom_fail`。所有三项必须是非负安全整数且 total>0；failed 必须显式存在并等于0；passed 必须等于 total；嵌套对象损坏时不回退读取扁平字段。新增4个有效结构用例、8个缺失/字符串/小数/负数/非零失败/计数不等/畸形嵌套拒绝用例。当前 CJS 中 admission-evidence 测试通过；最终准入脚本仍按 I01–I12 状态阻断。
+- 精确来源门禁：更新 `tools/main_integration_guard.py` 中 `search-continuation.js`、Lens viewport 回归测试、功能继承账本及准入测试的实际 Blob pins。Run 48250978193 Step 5「初始集成源码及历史归档身份校验」PASS；121 个 PINNED_FILES 与 151 个 AUTHORIZED 源码差异均与精确合并树匹配。
+- 自动化结果：历史回放 Job PASS，27条原始日志完整留存，仍为 1 RAW_PASS / 26 RAW_NONZERO；原始报告 SHA256 `d7c5a8d5631ec5bd0298e36143688a350d642ecfba2253a68de85901a033cdda`，工件 SHA256 `f69989e93727e9c8b06a4441d28bcd70f2a3f7a56a42ec72d5b3cdce1124a0a9`。当前 CJS 369/369、Python DOM 20/20，45/45 映射测试均由该 CI 覆盖。CJS 报告 SHA256 `b2e52c29b019fb2cb28345f6844cdc0767c412850d135bb5584bcb5cb18b5926`；Python DOM 报告 SHA256 `25fbbef46611c2c6c02639ccaff6bf88768df3b7c130425958ccdf9876ed0283`。
+- TEST 构建：4.0.0.28，201个运行文件，ZIP SHA256 `a88a2d8fd9bd016dbc21c72e894da4ff862d3f19dc1dbb6334c80b5a13eace1d`，CRC/精确读回 PASS，`NOT_PUBLISHED`。七个离线界面各有桌面/窄屏截图，共14张；状态仅为 CAPTURED_NOT_VISUALLY_ACCEPTED，不替代视觉验收。
+- 最终 Step 29 仍 BLOCKED，失败内容仅为 I01–I12 均非 PASS；没有修改其准入状态。Windows/真实站点宿主、独立审查、视觉验收、公开发行许可仍分别 NOT_RUN/BLOCKED；未向用户交付安装包、未发布、未删除历史 refs。
+- 历史语义增量：I09 五项原始 Blob（v1.20.4 session、M01 handoff、R3.7 两个独立版本、R3.8 runtime handoff）逐项映射当前生产依赖与 CI 测试，新增 5 项 SEMANTIC_VERIFIED_OFFLINE；I06 recovery 两个版本、region session、concurrent recovery、visual upload recovery 新增 5 项 SEMANTIC_VERIFIED_OFFLINE。I06 Lens viewport 保留 PARTIAL_EQUIVALENCE：当前实现刻意移除旧的 Google Lens 空最终动态样本容忍分支，避免无新结果时发出完成回执；不把更严格行为冒充逐字节等价。新语义行绑定历史 Blob、当前测试/生产 Blob、Run 48250978193 的逐文件输出摘要及组合日志 SHA256。汇总：27项中 13 项 SEMANTIC_VERIFIED_OFFLINE、4 项 PARTIAL_EQUIVALENCE、10 项仍未逐项复核；原始 1/26 退出状态不变，所有 host_acceptance 仍 NOT_RUN。
+- Skill：Software Development Audit Skill V1.11.5；ANTI-START-21/23、ANTI-FAIL-06/13/18、ANTI-DELIVERY-01/13；NEW_ANTI_PATTERN=NONE。
 
 
-## 2026-12-07｜正式执行 DOM 诊断夹具自身错误更正
+### 2026-12-09 BUG-002 / BUG-003 集中整改批次（关联 HOST-R2-15 / HOST-R2-16，不新增重复主编号）
 
-- 精确 Run [47671084434](https://github.com/hc1239154642-tech/-/actions/runs/47671084434)：预检 10/10、试运行 15/15、默认正式流程 15/15 通过；`WF_POST=1 WF_PAGE=1` 第二次正式 DOM 初始化仍在 7 秒等待超时。上一提交的诊断没有实际安装 pageerror/console 监听器：原因是测试把 `page.set_content(html)` 写在一行内，补丁锚点误含行首空格，替换未命中；诊断 except 随后因 `page_errors` 未定义报 NameError。该错误属于诊断夹具本身，不是产品源码。
-- 本次已按真实单行语句重新插入监听器，并保持超时诊断输出；同步更新 formal DOM 测试的精确 Blob pin。before 仍是原 V4 baseline `be53dd84d2c51acd9635b7c64968bc2b56afa0d8`，不伪造新增文件身份。
-- 下一次精确 HEAD CI 将给出 `WORKFLOW_FORMAL_INIT_DIAGNOSTICS`。在拿到它之前，不改产品初始化、不加长 timeout、不把失败归因于 POST/分页。其余独立支线继续按当前证据推进。
+本批次将两个用户反馈作为同一大型集中整改批次推进，保留原 HOST-R2-15、HOST-R2-16 的 OPEN 状态及全部 I01–I12 门禁；不把源码局部修复、离线夹具通过或截图采集折算为真实宿主验收。不得制作中间安装包。
 
+#### BUG-002｜搜索结果没有正常进入可见图库（P0，结果交付链路）
 
-## 2026-12-07｜正式执行 DOM 缺失依赖根因确认与修复
+现场现象：采集统计 189 张、图库显示 0 张，并提示 189 张被图库筛选条件排除。另有 Pinterest DE 页面卡片截图，但尚未证明该页是有效 Lens 结果路由。现有 download.json 记录显示 Pinterest DE 有 UPLOAD_FILE_INPUT_SET，随后 RETRY_ROLLED_BACK / SITE_REQUIRES_VERIFICATION，Pinterest DE count=0；首次 groupRef 与重试 groupRef 不同。全局任务总数、单引擎采集数、筛选排除数必须分字段展示与核对，不可互相代替。
 
-- 纠正前两条 2026-12-07 记录中的测试归属：Run 47669721569 / 47671084434 的 `TOTAL 15/15 PASS` 属于前置 `bml-workflow-trial-dom.py`，不是 `bml-workflow-v4-formal-dom.py`。正式 DOM 第一次执行即在初始化阶段失败；`WF_POST=1 WF_PAGE=1` 后续场景没有执行。此前将 15/15 误记为默认正式流程通过、将失败误归于第二次 POST+分页启动，均以本条更正为准。
-- Run [47671736306](https://github.com/hc1239154642-tech/-/actions/runs/47671736306) 的有效诊断：`pageErrors=[JingSouIdentity unavailable, JingSouIdentity unavailable, ResourceCatalog is not defined]`；`ResourceCatalog`、`ResourceAdaptive`、`JingSouIdentity`、`ResourceHistoryBridge` 缺失；Hub 状态 `读取失败：已保存资源库或规则损坏，已禁止写入；可导入有效备份：ResourceCatalog is not defined`，`loaded=false`。根因是 `tests/bml-workflow-v4-formal-dom.py` 手写依赖列表漏载 `resource/search-scope.js`、`resource/identity.js`、`resource/identity-migration.js`、`resource/bookmark-dispatch.js`、`resource/history-bridge.js`、视觉依赖等，导致 `resource/catalog.js` 无法注册 ResourceCatalog，随后 adaptive 无法初始化。不是产品运行代码缺陷，不是 POST/分页行为失败。
-- 修复：formal DOM 测试按已通过的 trial DOM 真实依赖顺序加载同一组 19 个模块；在初始化前增加关键依赖全量存在断言，若缺模块立即输出 `WORKFLOW_FORMAL_DEPENDENCY_DIAGNOSTICS` 并失败，不再等待 7 秒后模糊超时。正式 DOM 原始 before Blob 保持 `be53dd84d2c51acd9635b7c64968bc2b56afa0d8`，更新 after/test Blob 精确 pin。
-- 本次仍只改测试夹具、guard 和报告，不改产品运行时代码、不放宽功能门禁。下一精确 HEAD CI 必须确认正式 GET、POST、分页及故障注入分支实际执行，再看其业务断言；此前这些分支均不能记作 PASS。
+集中检查顺序：
+1. 以同一 taskId + createdAt 贯穿采集、持久化、图库加载、筛选、引擎状态及重试；核验写入后双读回执。
+2. 对每条图片记录核验 engineId、engineName、resultId、sourcePage、URL、格式、尺寸、字节数、质量状态及排除原因；定位计数增加但实际图片数组为空/丢失的边界。
+3. 对照图库初始化、刷新、筛选默认值及历史状态恢复，排除新任务错误继承旧筛选、活动引擎筛选或旧任务快照。
+4. 核对左侧引擎目录、engineStatuses、图片记录 engineId 与 taskId 是否同源；未知/缺失引擎身份不得静默丢弃，应明确标注并保留可诊断记录。
+5. 逐项审查质量/尺寸/格式/来源过滤；每张被排除图片必须有可审计原因和数量，不能出现“采集189、显示0”却无逐项解释。
+6. 修复 Pinterest 的可见性探针：input[type=password] 不得仅凭存在就判定验证；结合 getComputedStyle、尺寸、可见性、遮挡/禁用状态、关联表单及真实 CAPTCHA/验证文案判断。隐藏密码控件不能阻断有效结果读取；真实验证仍必须保留安全阻断。真实 Pinterest DOM 证据未取得前，误判仅登记为已确认风险，不标记根因已证实。
+7. 将群组/分组拆为三个身份：搜索网页 Chrome tab group、图库内部 taskId/engineId 归档、gallery 页面 tab。首次搜索页通过 taskId 进入 collector group；重试在原 groupId 仍存在且窗口一致时必须复用原组；只有原组确已关闭/失效时才允许创建仅含重试页的恢复组，并记录 groupRef 与原因。runLiveSearch 当前单独创建 galleryTab，完成后折叠 collector group 并激活 galleryTab，未把 galleryTab 加入该组；是否需要加入按冻结产品交互契约独立验收，不能将其与图库内部引擎分组混淆。
 
+通过条件：有效结果写入当前 taskId；engineId 与目录/状态一致；刷新及重新打开图库可读回；筛选显示准确；每张排除项有原因；重试群组身份与恢复原因可追溯；其它引擎结果不丢失。必须有真实 Pinterest Lens 页面、脱敏 DOM/任务回执及 Windows Chrome 运行证据，离线测试不能代替。
+#### BUG-003｜图片选择、网页提取与框选功能失效（P0，图片输入链路）
 
-## 2026-12-07｜正式搜索回执测试与当前实现对齐
+三条入口分别验收，不得以一个按钮的修复代替整条输入链：
+- **16-A Windows 本地文件选择：** 预览区点击及「选择」按钮分别弹出 Windows 文件选择窗口；单/多图导入、取消不覆盖旧图、拖放和文件预处理保持。
+- **16-B 网页提取后打开图库：** popup「提取图片」→ background 消息处理 → 当前网页图片提取 → extractedImages 持久化/读回 → gallery.html 创建及初始化。此链使用独立 extractedImages，不等于 Pinterest 搜索任务的 galleryTask。
+- **16-C 框选截图：** 支持完成、Esc取消、pointercancel、失焦/切页恢复并生成可用图片输入。
+- 回归保护：粘贴图片、普通截图、网页提取、提取后图库打开、原有多图导入与预览均不得回退。
 
-- Run [47672411050](https://github.com/hc1239154642-tech/-/actions/runs/47672411050)：正式 DOM 已成功加载 19 项生产依赖，完成未跟踪规则拒绝、双关键词部署及两次真实 handler 表单提交（mock Chrome transport）断言；下一步失败位于 `run('glass')` 的状态断言。根因是旧测试仍期待 `打开 1/1` / `打开 0/1`，但当前 `resource/hub.js` 的统一书签派发状态已改为 `已验证 N，仅打开 N，失败 N / 总数`，不是执行器提交失败。
-- 修复测试断言，不改产品文案：新增 `expect_search()`，分别核验 completed/opened/failed 三个计数；将正常执行、重复 URL、关键词编码拒绝、修订变化、权限撤销、不确定提交、POST pending、稳定回读及故障注入分支映射到精确回执计数。保留原有 `submits`、`created`、`scans`、checkpoint 和资源库快照断言，避免只按文案通过。
-- 当前修复仍待精确 HEAD CI。后续默认 GET 正式链与 `WF_POST=1 WF_PAGE=1` POST+分页链必须都实际跑完；任何断言失败继续按状态/副作用/标签/持久化证据定位，不放宽门禁。
+当前源码事实（以当前 Git 为准）：popup.js 已有本地选择器同步绑定、showPicker/input.click 回退及消息异常提示；selection.js 已迁移 Pointer Events 并清理取消/失焦/页面隐藏状态。网页提取入口的消息回执此前存在，但缺后台阶段诊断、持久化读回与图库标签身份确认；本轮通过 33e3a472 源码提交补齐事务性读写与 tab 验证，具体证据以 HOST-R2-16 原行及新 HEAD CI 为准。
 
+通过条件：16-A 两个入口真实弹窗及单/多图读入通过；16-B 真实点击后消息、权限、提取、存储双读、gallery tab 创建和图库渲染全链通过；16-C 框选、取消与恢复通过。Windows Chrome 实机证据必需。
+#### 本批次统一执行与停止条件
 
-## 2026-12-07｜正式搜索 DOM 测试补齐真实“生成计划→打开”操作
+第一轮：基于当前 PR HEAD/精确 Blob 对照历史修复与现行实现，复现最小失败样本，锁定 task/engine/group/document 与输入状态契约；共享接口先定义后并行修改。第二轮：交叉审查身份传递、异步竞态、持久化双读、筛选解释和 UI 状态；发现缺陷直接修复。第三轮：穷举、二分、故障注入、跨模块回归（生产函数、Node、离线 Chromium、真实站点 DOM）；失败两次且无新证据时更换定位方法。收束：完整 CI、三轮审查记录、真实 Windows Chrome 与 Pinterest 站点验收清单统一核验。实机条件阻断时继续完成所有可执行源码工作，但状态保持 BLOCKED/NOT_RUN；不得虚报通过、不得绕过准入、不得提前打包。
 
-- Run [47673181664](https://github.com/hc1239154642-tech/-/actions/runs/47673181664)：初始化依赖修复后，预检 10/10、试运行 15/15 通过；正式规则部署两次实际 handler 表单提交和持久化标记通过。正式搜索断言拿到空状态字符串，回查发现不是回执文案错误：`resource/hub.js` 的 `render()` 会清空旧 searchPlan 并禁用 `#open`；产品要求先点击 `#plan` 生成与当前关键词/书签选择绑定的新计划，再打开。旧测试只设置 bookmark `selected` 后直接点击禁用的 `#open`，没有执行用户真实操作顺序，故 click 无效，`#status` 保持空字符串。
-- 修复 `run(q)`：设置书签选择和关键词→断言打开按钮仍禁用→点击“生成搜索计划”→断言 `searchPlan.length===1`、`searchTargets.size===1`、打开按钮启用及生成回执→点击打开→等待实际 handler 完成。保留 `expect_search()` 对 completed/opened/failed 三个回执计数的精确核对。仅修正测试操作路径，不改产品代码、不启用旧计划、不绕过禁用门禁。
-- 同一轮 012/104 静态交叉复核：144 行能力图 = 104 formal + 40 candidate；正式 104 ID 与执行矩阵 104 ID 精确一一对应，无重复、无缺失，分类 44 reverse / 54 keyword / 6 design；归一化站点组 70。六个正式 reverse+keyword 双能力组为 Google、Bing、Yandex、Baidu、Pinterest、Sogou；`so-images` 正式关键词项与 `v4-360-visual` 候选反向项组成唯一 candidate-mixed `so` 组，候选仍禁用；3d66、znzmo、jjkjnet 为正式 design+reverse 混合组，不误算成 keyword 双能力。
-- 逐条能力边界复核：`yandex-ge`、`lianty`、`3d66-image` 当前 result_rule 为 none，分别保持 assisted/manual、需官方客户端或结果自动采集未接入的限制；`znzmo-visual` 与 `jjkjnet-visual` 虽 upload_rule 字段为 none，但有专用 upload-runtime 代码，不按字段空值误判为无上传实现。此为源码映射审计，不是实站 PASS。
-- 104 站点执行矩阵：47/104 仅公开 GET 入口 HTTP 200，57/104 未探测；104/104 Windows Chrome 上传、服务端接收、结果路由/解析、分页、原图、图库归属、重复上传/卡片和恢复仍 NOT_RUN，hostAcceptance 104 OPEN。不得将目录对齐、HTTP 200 或适配器代码存在写成站点验收。
 
+## 2026-12-10 动态整改执行记录（增量批次）
 
-## 2026-12-07｜正式搜索任务历史准入夹具补齐与前项纠正
+本节只记录本轮已取得的源码、任务记录和 CI 证据；未完成的真实主机验收继续保持 OPEN / NOT_RUN，不将代码修复或离线测试等同于主机通过。
 
-- 纠正 Run [47673181664](https://github.com/hc1239154642-tech/-/actions/runs/47673181664) 的前一轮根因描述：`expect_search` 收到的空字符串不是单纯的旧状态文案；补齐“生成计划→打开”后，真实回执进一步显示 `搜索任务历史未能建立（身份冲突或存储失败）`。回查 `startBookmarkSearchHistory()`，正式搜索在打开任何网站前必须获得后台历史准入回执；当前 formal DOM 的 `chrome.runtime` mock 仅提供 `getManifest`，没有 `sendMessage`，导致调用抛错并按 fail-closed 规则拒绝派发。此前“旧状态文案是根因”表述不准确，以本条为准。
-- 修复测试夹具：显式设置 `historyEnabled=false`，并为 `bookmarkSearchHistoryStart` 提供与真实后台关闭历史路径一致的 `{ok:true,recorded:false,historyDisabled:true}` 回执；其他未预期历史消息 fail closed。这样只隔离历史持久化子系统，继续测试正式执行器真实 handler、任务/标签/文档身份、表单提交和结果采集；不伪造历史已保存，也不绕过历史准入。
-- 保留 `run(q)` 的真实操作顺序（选书签→输入关键词→生成计划→检查选中目标/按钮启用→打开），保留 completed/opened/failed 计数与 submits/created/scans/checkpoint 断言。历史开启/关闭本身由现有 bookmark history 专项回归覆盖，不在本用例重复模拟后台数据库。
-- 下一精确 HEAD CI 必须先通过默认正式 GET，再通过 `WF_POST=1 WF_PAGE=1` POST+三页分页、去重、变更/替换文档、错误链接、冲突滚动和试运行回归；未跑到的分支一律 NOT_RUN。
+### BUG-002：189 张结果与图库 0 张
 
+- `download.json` 记录 189 张结果：Yandex TR 25、Google Lens 84、Bing Visual 80、Pinterest DE 0。
+- 截图中的图库当前选中 Pinterest DE 单引擎筛选，因此 189 张其它引擎结果被当前视图过滤；没有证据表明 189 张原始结果已被删除。
+- `gallery.js` 已增加逐张排除原因和汇总诊断；会显示当前引擎、该引擎结果数、任务原始数、可见数、排除数及恢复全部引擎的提示。
+- 默认 All 视图继续允许尺寸未知的候选图；只有用户主动设置更高最小宽/高、像素或方向条件时，未知尺寸才按对应筛选条件排除。
+- 原始 `state.images` 不被筛选器删除或改写。
 
-## 2026-12-07｜正式搜索重复执行用例模拟真实输入事件
+### HOST-R2-15：Pinterest Lens 验证误判
 
-- Run [47674414441](https://github.com/hc1239154642-tech/-/actions/runs/47674414441)：预检 10/10、试运行 15/15、正式规则部署及首个正式关键词搜索均通过；首个正常搜索已核验 `已验证 1 / 仅打开 0 / 失败 0`，真实 handler 表单提交与 tab 创建计数正确。随后第二次测试失败发生在测试夹具自身的前置断言：它只用 `input.value=q` 改值，没有派发浏览器 `input` 事件，导致产品的 `keyword.oninput` 未运行，旧搜索计划和 `#open` 启用态未失效。
-- 修复 `run(q)`：设置关键词后派发真实 `input` 事件，立即断言旧 `searchPlan` 清空、`searchTargets` 清空、打开按钮禁用，再点击“生成搜索计划”并核验新计划/选中目标/按钮状态，最后执行打开。该断言验证产品的计划失效保护，不绕过保护。
-- 当前为测试交互时序修正，未修改业务源码。下一轮继续检查重复 URL 不重复提交、编码不兼容拒绝、规则修订失效、权限撤销、不确定提交不重试、POST pending 和分页边界；必须以精确 CI 输出为准。
+- `background.js` 的 Lens 结果等待及重试前检查已从“DOM 中存在任意 password input 即阻断”改为检查可见验证控件、验证文案及登录/挑战路径。
+- 隐藏 password input 不再单独触发 `SITE_REQUIRES_VERIFICATION`；可见验证控件、明确验证文案和登录/挑战路径仍保持阻断。
+- 已新增隐藏/可见控件、验证文案、上传中、登录路径及重试前检查用例。
+- 真实 Pinterest DE 页面 DOM 与实际上传结果尚未在用户主机验证，HOST-R2-15 继续 OPEN。
 
+### BUG-003 / HOST-R2-16：框选与图片选择入口
 
-## 2026-12-07｜来源图片核验测试补齐资源库工作区导航
+- `selection.js` 已改为 Pointer Events，补齐指针捕获、反向/越界坐标、pointercancel、lostpointercapture、Esc、失焦、页面隐藏及卸载清理。
+- `popup.js` 的框选启动增加后台失败回执与异常提示，不再在后台未成功时直接关闭弹窗。
+- 新增自动测试覆盖框选消息、截图裁切、pendingCapture 持久化、弹窗交接和失败提示。
+- Windows 文件选择器、真实网页截图权限及实际文件导入仍需用户主机验证，HOST-R2-16 继续 OPEN。
 
-- Run [47674947498](https://github.com/hc1239154642-tech/-/actions/runs/47674947498)：正式 GET 路径已通过部署、实际表单提交、重复提交拦截、修订变化、权限撤销、不确定提交、采集、双读、文档替换拦截、断点恢复和滚动增长检查；下一处失败在来源图片核验按钮的 Playwright click。
-- 根因：`resource/hub.html` 的 `#workspaceLibraryPanel` 是独立标签面板，初始默认 `search`，带 `hidden`；测试虽然调用 `renderCatalog()`，却没有执行用户真实的“资源搜索→资源库”导航，故按钮位于隐藏面板，Playwright 等待可见性超时。源码中的 `renderCatalog()` 会在 `JingSouScopedLearning` 和 `JingSouHDBackground` 可用时生成“核验来源图片”按钮，不是按钮缺失或业务 handler 未接线。
-- 修复测试：点击 `[data-workspace-tab="library"]`，断言 `#workspaceLibraryPanel` 可见、资源卡片存在、来源图片核验按钮存在，再点击按钮执行原有核验、来源声明变化、持久化绑定和恢复断言。只补齐真实导航，不改产品 UI。
-- 默认 GET 链此前已完成到来源图片核验入口；新测试需确认该段完整通过，再继续 POST+分页独立分支。Windows Chrome 和真实站点仍未执行。
+- **2026-12-10 网页提取事务增量（source commit 33e3a472）**：`runPageImageExtraction` 已接入页面采集入口；共享图库存储锁内执行原值快照、set、完整规范化读回比较及异常回滚读回；独立诊断最多20条且不含页面/图片内容；`tabs.create` 后要求tabId和扩展 `gallery.html` URL双重确认。新增13个专项成功/失败/边界场景：Run 484810专项输出通过，Run 484839完整CJS 372/372也通过。真实Windows/站点仍NOT_RUN，HOST-R2-16不关闭。
 
+### 分组语义核对
 
-## 2026-12-07｜来源图片核验副作用计数诊断
+- `download.json` 中 Yandex TR、Google Lens、Bing Visual 的 Chrome 标签页共享同一 `groupRef`；浏览器标签页并未脱组。
+- 管理器中的“未分组”是另一套用户管理分组：`keywordBuiltinGroups` 没有对应引擎映射时，管理器按设计显示“未分组”。本轮不擅自覆盖用户分组偏好，也不将两种分组状态混为一谈。
 
-- Run [47675880638](https://github.com/hc1239154642-tech/-/actions/runs/47675880638)：资源库标签导航、面板可见性、资源卡片及“核验来源图片”按钮定位均通过；正式 GET 路径前序断言通过。点击来源图片核验后，来源声明图片链接和“原图身份未确认”文案断言通过；下一条 `imageReads===2 && submits===before` 副作用计数断言失败。
-- 当前证据只能确认来源图片 UI handler 已运行并生成声明图片链接，不能确认两次字节读取次数或提交计数是否符合预期。未将其归因于产品缺陷或测试错误。本次增加精确诊断：按钮所属卡片文本/链接、imageReads、submits、click 前计数、创建标签及最终状态；将比较写成独立数值断言，下一轮据真实值区分来源 URL、图片 descriptor 读取次数、意外表单提交或测试计数问题。
-- 仅更新测试与 guard，不修改 `resource/hub.js`、`resource/scoped-learning.js`、`gallery-hd-background.js` 等业务源码；不降低两次独立字节读取和无表单提交的原验收要求。
+### 自动回归与证据门禁
 
+- Run `48451825723`：CJS 368/369；唯一失败为历史语义证据仍引用旧 `background.js` Blob。随后已按实际测试输出重新核对并更新 12 条受该文件影响的语义证据依赖与日志摘要。
+- Run `48453268577`（实际测试 HEAD `b5bd44ad829b0073798f83d60215c4353f194c4a`）：历史回放 Job PASS；CJS 368/371。框选新测试与图库诊断新测试均 PASS。另有两项旧图库测试依赖旧源码片段位置，及一项图库语义依赖 Blob 过期；前两项已改为对新语义辅助函数做行为断言，并更新授权 Blob。
+- 上述 Run 不是最新分支 HEAD 的回归证明；后续提交尚待新一轮 CI。不得据此标记本轮全量回归 PASS。
+- 随后在集成守卫预检中发现 `tests/gallery-patch6-behavior.cjs` 自身授权记录的 `test_blob` 仍指向重构前 Blob `84979d25`；已同步修正为当前测试 Blob `1b86e92f`。这是测试授权元数据不一致，不是运行时代码回退；必须由最新 CI 复验。
+- I01–I12 的既有状态、27 项历史回放原始记录及 HOST 接纳状态均未擅自改写；真实主机验收仍为 NOT_RUN。
 
-## 2026-12-07｜来源图片核验四次读取边界确认
 
-- Run [47676884920](https://github.com/hc1239154642-tech/-/actions/runs/47676884920) 的诊断值：`imageReads=4`、`submits=23` 与 click 前 `before=23` 完全一致、`created=24`，新增 tab URL 精确为被点击卡片的 `https://example.org/item/23/0`；来源声明链接和“原图身份未确认”状态已通过，原记录成功回读。
-- 四次 descriptor 读取是当前设计要求，不是过量调用：`verifyPublisherImage()` 初次独立字节核验读取两次；`commit(...,beforeWrite=recheck)` 在持锁写入前调用 `recheckPublisherImage()`，重新完整核验两次，防止初次核验与持久化之间来源图片被替换。源码 `resource/hub.js:1049-1053` 与 `resource/scoped-learning.js:recheckPublisherImage` 明确形成该调用链。
-- 修正测试：期待 `imageReads===4`；分别断言 `submits` 未增加、只创建一个来源详情 tab 且 URL 与当前卡片来源链接完全一致；保留记录绑定、SHA-256、尺寸、未认证状态及损坏凭据拒绝断言。没有降低读取次数，也没有修改产品源码。
-- 本轮正式 GET 主链已推进到来源图片核验与持久化回读；剩余同文件的来源声明变化、预提交变化、POST+分页分支仍须继续通过 CI。其他自动化 DOM、四面板、录制器、图库及下载步骤在该 Run 中均通过；TEST archive 因 step 17 失败而跳过，I01–I12 准入仍失败。
+### 2026-12-10 最新回归与历史语义补强
 
+- Run `48454866674`（测试 HEAD `31679ee60a9a3d1b30b2458b418e50e4f6f354ba`）：集成源码/历史归档守卫 PASS；Python DOM 20/20 PASS；历史回放 Job PASS；CJS 370/371。唯一 CJS 失败为 `main-v4-admission-evidence.cjs` 的 I08 证据依赖 Blob 过期，首个明确失配为 `tests/gallery-patch6-behavior.cjs`；另已扫描确认 4 条 `gallery.js` 历史语义依赖也需要同步更新。不是运行时功能测试失败。
+- 随后已补强 R3.8 与 R3.9 的既有测试：R3.8 增加 14 个引擎区域身份与 6 条当前上传入口路由断言；R3.9 增加错误码归类、隐私脱敏、最终失败聚合、Pinterest 超时和恢复边界断言。R3.8 的 Google UK/JP 入口按当前明确区域策略分别使用 `google.co.uk` / `google.co.jp`，不再沿用旧测试中的通用 `google.com.hk` 字面值。
+- 以上新增断言位于最新提交 `8a302ccb747e09dad618c82bc8fc264628fcb613`，尚未被 Run 484548 覆盖；需由后续 CI 验证。语义审查状态暂不提前增加，待新测试结果和逐条依赖核对后再更新。
+- 本轮没有修改 I01–I12 状态，也没有将 27 条历史原始记录的 `semantic_acceptance=NOT_INFERRED` 或 `host_acceptance=NOT_RUN` 改成通过。
 
-## 2026-12-07｜来源图片四次读取断言的测试缩进修正
 
-- Run [47677584376](https://github.com/hc1239154642-tech/-/actions/runs/47677584376)：CJS 回归通过，正式 DOM 在执行来源图片断言前出现 Python `IndentationError`。原因是插入 `before_created` 计数时命中了文件中更早的同名 `before` 变量位置，且新断言多缩进一级；不是产品代码或图片核验失败。
-- 已将 `before_created` 移至来源图片按钮点击前，统一该测试块缩进；保留四次读取、零额外表单提交、只开一个准确来源详情 tab 的断言。同步更新精确 guard Blob pin，重新跑完整 CI。
+### 2026-12-10 最新 HEAD 回归核验（Run 48486877373）
 
+- 测试 HEAD：`ca36485ecf67445b2cd210f3dcd4373ef3bb22a4`；PR #102 仍为 Draft/Open，未合并。
+- Step 5 源码与历史归档 pin、Step 10 完整 CJS 差异回归、Step 11 零缺失/零失败 CJS 门禁、Step 12 Yandex TR 97项合成回执校验均 PASS；Step 14–28 的 DOM、离线 Chromium、原生 Chromium 持久化/事务、下载验证、TEST 精确 merge checkout 构建及七页截图身份检查均 PASS。CJS 差异日志：BASELINE 192/227、CURRENT 372/372；new_failure_same_test=0、prior_failure_still_open=0、changed_test_failure=0、new_test_failure=0、missing_test=0。
+- 历史回放 Job PASS，但原始结果仍为 `RAW_PASS=1`、`RAW_NONZERO=26`；回放流程成功不等于历史原始用例通过。
+- 唯一失败为 Step 29 正式功能准入：I01–I12 全部仍为 STATUS_NOT_PASS。此处是现行门禁按账本状态拒绝准入，不是 CJS 回归失败；不得修改状态或绕过门禁。账本当前状态继续以 `V4-FUNCTION-INHERITANCE-GATE.json` 为准（7 PARTIAL、5 OPEN、0 CLOSED）。
+- 本次生成的 TEST-only 构建及证据工件仅用于CI核验，不构成用户安装包交付、真实 Windows Chrome/真实站点验收、七界面视觉验收、独立审查或发布许可。HOST-R2-15/16 与 I01–I12 不关闭，PR 不合并。
 
-## 2026-12-07｜两张来源图片的正式部署核验计数修正
 
-- Run [47678107541](https://github.com/hc1239154642-tech/-/actions/runs/47678107541)：CJS、17 个原 Python DOM、B05/B06、两页引擎管理、学习器/录制器、四面板、录制暂停、离线 Chromium 和 IndexedDB 下载检查均通过。八步 formal DOM 已通过来源图片核验、4 次读取（单张图片首次双读+提交前双读）、无额外表单提交、单详情页身份、证据回读、声明变化保留旧证据、预提交声明变化阻止部署等检查。
-- 唯一下一处失败：`publisherImageLimit=2` 的正式规则成功部署后，测试仍期待 `imageReads===4`。回查 `resource/hub.js`：正式流程选择两个不同关键词结果详情页；每张图执行 `verifyPublisherImage` 两次独立字节读取，并在 `writePending(...,beforeWrite)` 中对每张图执行 `recheckPublisherImage` 再读两次。因此两张图总计 2 × (2+2) = 8 次，不是 4 次。
-- 修复测试为 `imageReads===8`，并增加保存结果断言：恰好两张不同 URL 的图片有 publisherImage 证据、sourcePage 与 item.url 一致、SHA-256 匹配。保留声明变化、权限、提交与回读门禁；未修改业务源码。
+## 2026-12-10｜Run 48505229009 完整CI回执、格式修复验证与共享依赖审查进度
 
+- **PR/源码身份**：PR #102 仍为 Draft / OPEN / 未合并；分支 `fix/v4-host-feedback-20261207`，HEAD `98e619cebedeaccabd530bdaa87c80dfb1c2ecb2`。Run [48505229009](https://github.com/hc1239154642-tech/-/actions/runs/48505229009) 实际测试 merge checkout `deaadff64efd0c3c0483dc82b87cfb2fc4aeb9b4`。
+- **源码门禁**：Step 5 精确当前源码及历史归档 pin 校验 PASS；修复 `tests/ad-chromium-page-extraction.py` 后同步更新 `tools/main_integration_guard.py` 中 AUTHORIZED 与 CURRENT_TESTS 两处精确 Blob 引用，未放宽门禁。
+- **完整回归**：Step 10 完整 CJS differential regression PASS；Step 11 零失败/零缺失门禁 PASS；Step 14 原始 17 项 Python DOM PASS；Step 19 八阶段 Chromium 集成 PASS；Step 20–22 四面板导航、录制/当前图库身份、离线 Chromium popup/worker/gallery 联动 PASS；Step 23 原生 Chromium 网页提取事务及图库身份 PASS；Step 24–26 书签搜索/采集历史持久化、历史事务/持久删除、IndexedDB 下载验证与 stale snapshot fence PASS；Step 27 精确 merge checkout TEST 构建检查 PASS；Step 28 七界面离线视觉证据身份检查 PASS；Step 29 报告/构建保留 PASS、未发布。Step 30 正式准入 FAIL，原因是 I01–I12 全部为 `STATUS_NOT_PASS`，不是前述自动化回归失败。
+- **网页提取事务范围**：Step 23 本地真实 Chromium 扩展 service worker、源 tab DOM 提取、`chrome.storage` 写入/读回及精确 gallery tab 身份均通过；仅本地 fixture/离线网络边界，不代表真实 Pinterest/第三方站点、Windows 文件选择器或用户宿主验收。R2-16 保持 OPEN。
+- **BMP/AVIF/TIFF**：当前测试源码 `gallery-pixels-v3.js` Blob `2e215fb2d0bf15854583399e80caa758aadf9ce8`、`gallery-quality.js` Blob `5b54d6c912d9b2cd7485d3338805436655d6b9f6`、`tests/v3-alpha7-9.cjs` Blob `bb9cf182ca495019d29c2d2b2cb1831ea74a2a7c`、`tests/main-v4-legacy-91379777.cjs` Blob `a8d10576ebb1e27edae4159297a71a69842d682d` 已纳入当前测试 checkout。专项覆盖 BMP DIB/像素偏移与截断、AVIF primary-item→ipma→ispe 关联及损坏/缺失关联、classic TIFF IFD 与 BigTIFF 拒绝；原图字节路径核验 MIME/长度/解码尺寸。CI 回归整体通过；本记录不把 fixture 解析通过提升为真实格式样本/宿主验收。
+- **source_review_summary**：REVIEWED_CURRENT=10、STALE=30、NEEDS_REVIEW=1,278；51 条比较记录，40 条匹配、11 条未匹配，剩余 1,308 对。原始队列未删减；本轮 3 条共享核心源比较已进入 overlay。源级自审不推断行为等价或宿主 PASS。
+- **共享依赖审查锚点**：`background.js` 当前 Blob `a2cee120d8cb3772c10f97a594e90b572101f227`；`gallery.js` `2ae531da568705b8b028c1ae60008f1376fcfe11`；`gallery-quality.js` `5b54d6c912d9b2cd7485d3338805436655d6b9f6`；`adapters/upload-runtime.js` `6dda19e58cbfdc0fc20d6953d10da7c83e5e4914`；`adapters/provider-readiness.js` `522c1d9b0a370c88900f6ae9ee8fe2e9276fc803`；`search-result-readiness.js` `b1f3ce6ee96bb911bd2ed0461660aa248814e62b`；`adapters/upload-rules.js` `302f240a1aa04bacacad00d98c06ae453308a65c`；`adapters/result-rules.js` `ed3bd7f99469fdc533f314b0314655d072164892`。继续以共享调用链、任务/图库身份、锁与事务、provider readiness、上传/结果路由为单位归并，不按历史分支重复开发。
+- **准入与历史不变式**：I01–I12 仍为 7 PARTIAL / 5 OPEN / 0 PASS；27 项历史原始回放结果保持原样；历史分支/refs 不删除；真实宿主、独立审查、公开分发许可及清理门禁未通过前不合并、不发布、不交付 TEST 包。
 
-## 2026-12-07｜统一修正所有双图片路径的读取计数契约
 
-- 代码交叉核对 `verifyDeclaredWorkflowSamples()` 与 `deployWorkflowRules()`：两张不同详情页各自执行初次 `verifyPublisherImage` 双读，部署/试运行提交前再对每张图执行 `recheckPublisherImage` 双读，因此双图片正式部署及普通试运行都应 `imageReads=8`。正式采集的 `executeTask` 同样在 `writePending(...,beforeWrite)` 前重读两张图，正常提交也是 8。
-- 已将剩余三处旧 `4` 计数改为 `8`：正式采集 `collect('formal-image')`、保存工作流普通试运行、含 searchReceipt 的正式部署；searchReceipt 自身仍为 4 次独立回执读取，不与 imageReads 混淆。
-- 保留两个不同阶段的 4 次预期：`failCommit` 在写入前重核验前注入故障，故仅有两张图片初次双读共 4 次；从已持久化 staging batch 恢复时复用既有证据，不重复读图，仍为 4 次。不得把这两种故障/恢复场景改成 8。
-- 本次只对齐测试断言与实际双读+预提交重核验实现，不改运行时代码；新增注释解释每条计数来源。最终需在精确 HEAD CI 验证整条默认 GET 与 POST+分页分支。
 
+## 2026-12-10｜BUG-005 Image Max URL 历史外部交接恢复（待 CI）
 
-## 2026-12-07｜纠正规则部署与图库证据的持久化边界
+- **历史语义差异**：gallery.js Blob `cd80f559`（4 个来源 HEAD）与 gallery.html Blob `fc05a80e`（30 个来源 HEAD）保留“链接找大图”按钮及 Image Max URL 深链交接。迁移版曾只保留“本地大图候选”和复制链接；二者不等价。
+- **当前修复候选**：工作分支 `work/v4-maxurl-restore-20261210-r2` 恢复独立“链接找大图”按钮，保留原有本地大图候选；交接前重新读取图库证据并校验任务/选择上下文，只接受 HTTP(S) 图片候选；剪贴板失败不阻断打开；无直链时回退来源页。
+- **本地验证**：gallery action binding 38/38；download/card context 19/19、single 8/8、card actions 20/20、navigation 11/11；20 个相关 CJS 文件 19 PASS、1 BLOCKED（`ad-original-collector-runtime.cjs` 需要真实 Git 历史基线，当前提取语料无该 Git 历史），0 FAIL。上述不替代 PR CI 或宿主验收。
+- **共享源比较**：新增 gallery.js cd80f559、gallery.html fc05a80e、gallery-quality.js a586d1d3、background.js 7716df24 四条记录，source_comparisons 总数 55；精确依赖 Blob 已核对，尚未经过 PR CI overlay，不计入 Run 485052 的 10 条 REVIEWED_CURRENT。
+- **共享依赖解释**：gallery-quality.js 旧版质量/原图核验函数均有当前实现对应，当前增加字节证据、可信资源身份、尺寸测量和取消/过期上下文约束；background.js 旧 Yandex 固定重试、可信上传、弱特征合并及下载等待分别迁移到 readiness/recovery、selected-image-preparer/upload-runtime、resource identity/quality、download ledger。源级自审不推断真实行为或宿主通过。
+- **门禁状态**：I03 保持 PARTIAL；R2-15 Pinterest、R2-16 Windows 文件选择器/真实站点验收保持 OPEN。该批次待 fast-forward 到 PR #102 后跑完整 CI；不发布、不交付、不清理历史 refs。
 
-- Run [47679345068](https://github.com/hc1239154642-tech/-/actions/runs/47679345068)：默认正式 GET 主流程已通过规则部署、重复/编码/权限/来源修订防护、表单执行、双读、采集、断点恢复、来源图片核验与持久化回读。新增的图库证据断言失败：规则部署完成后，`resourceHubAlphaV1.collection` 并不应该新增 publisherImage 条目。
-- 回查 `deployWorkflowRules()`：两张来源图片证据保存在本次 `verifiedTabs[].images` 的临时核验上下文中，部署前重新核验；最终只提交 `collectRules` 中的新规则/修订，**不会改写图库 collection**。这与后续正式 `collectFormalSearch` 才把 `publisherImage` 写入具体资源条目的职责分离一致。原先“部署后图库中必须出现两条 publisherImage”的测试断言是错误的。
-- 修复测试：部署前对 `collection` 做完整 JSON 快照，部署后断言图库结构不变；同时断言 `resourceHubAlphaV1.collectRules['0'].publisherImageLimit===2`，确认规则确实持久化。后续真实正式采集仍要求两条图片证据写入且 sourcePage/URL/SHA 绑定正确。
-- 这次修复明确区分“部署阶段临时核验证据”与“正式采集阶段图库证据”，不修改产品源码，不把临时证据伪装成已入库图片。
 
 
-## 2026-12-07｜业务回执与正式采集预提交复核计数补齐
+## 2026-12-10｜Run 48592169830 完整回执与 I04 / I09 / I11 集中续核
 
-- Run [47680091167](https://github.com/hc1239154642-tech/-/actions/runs/47680091167)：正式 GET 端到端已通过图片规则部署（8 次读取）、规则部署不改图库、正式采集写入两条图片证据、普通试运行双图复核、故障/恢复复用 staging 等检查；下一处断言在含 `searchReceipt` 的部署。
-- `verifySearchReceipt()` 首次调用 `verifyBusinessReceipt()`：每个业务回执执行两次独立 fetch；部署写入前 `proof.recheck()` 调用 `recheckBusinessReceipt()`，再次完整执行两次 fetch。两个关键词的两个回执总计 2 × (2+2) = 8 次 `receiptReads`，不是旧测试的 4。已修正部署断言为 8。
-- 同一保存规则后的正式采集 `collect('entry-full')` 有两个来源图片，每张图首次双读并在 `writePending` 前再次双读，总计 8 次 `imageReads`，已将旧的 4 修正为 8。
-- 保留失败/恢复的 4 次：`failCommit`/内容故障在预提交重核验前中断，已完成两张图的首次双读共 4 次；恢复复用已暂存图片证据，不再次读取，仍为 4。`receipt-drift` 在首次业务回执双读后、提交前复核时检测操作标识变化，因此只增加 2 次回执 fetch，保留该断言。
+- **精确身份**：PR #102 仍 OPEN / Draft / 未合并；分支 `fix/v4-host-feedback-20261207`；PR HEAD `39cf4b9d5ab0a2edc9a47b5dbf7cb58b355d9b38`。Run `48592169830` 的实际 merge checkout 为 `ad82ae9f30c5ac5ce4913cf28f2b585f9c2738b6`，tree `39047514240fafb44cdae8a502bb3e27ec3d3cb9`。不得混淆 PR head 与 merge checkout。
+- **Run 完整结果**：历史未决回放 Job SUCCESS；主 Job 的源码/历史 pin、分支头枚举、全量 source evidence 工件保留、历史 Alpha4 回放、IMU fixture、CJS 执行及零失败/零缺失门禁、Yandex TR 合成回执、原生 Chromium 上传字节身份、17 项 Python DOM、B05/B06、双设置页统一引擎管理、学习器工具栏/标记、八阶段学习/试运行/正式执行、四面板导航、录制暂停/当前图库身份、popup/worker/gallery、网页提取事务、书签/历史持久化、原生历史事务、下载验证、精确 merge checkout TEST 构建、七界面截图身份检查均按各步骤回执 PASS。最终 Step 31 `tools/main-v4-admission-evidence.cjs` FAIL：I01–I12 全部仍为 `STATUS_NOT_PASS`。该失败是功能继承/真实宿主准入未闭合，不应误报成 CJS 或离线交互回归失败。
+- **TEST 构建身份**：201 runtime files，8,946,597 bytes，SHA-256 `09f5b432520e0405b08f8194e6c17f1be38dc6b479764cf7b4d9e5df7d063315`；ZIP CRC/逐项精确读回 PASS；来源 merge checkout `ad82ae9f30c5ac5ce4913cf28f2b585f9c2738b6`。仅 `TEST-ONLY`，`NOT_PUBLISHED`；host acceptance `NOT_RUN`、independent review `NOT_RUN`、public distribution license `BLOCKED`。证据工件 ID `16427777661`，artifact ZIP SHA-256 `48a798c565515f0022ddc06d9e0f4a3c6a999651dfa5dfd2c37452fdff9132bc`。
+- **I04 现行继承**：Run Step 18 双设置页统一引擎管理、Step 21 四面板导航/候选到资源流程、Step 22 录制暂停与当前图库身份检查 PASS。保留原 144/104/40 等管理范围及既有候选隔离契约；此轮仅证明离线 Chromium 流程，不证明真实安装配置中的分组/备份/恢复、实际视觉表现或宿主操作。I04 仍 `OPEN`，不得提升。
+- **I09 现行继承**：Run Step 19 学习器工具栏/标记回归、Step 20 八阶段学习/试运行/正式执行 Chromium 集成 PASS；Step 14 上传文件字节身份及同元数据异字节替换防护 PASS。正式执行自动化链已在离线 Chromium 通过，但真实站点人工交接、真实上传成功回执、断点恢复、真实结果采集及站点权限/执行证据仍未取得。I09 仍 `PARTIAL`，不得将学习记录、人工授权、上传交接和正式执行回执合并成单一通过条件。
+- **I11 历史语义差异**：复用现有两份语义决策账本及既有 128 条 `source_comparisons`，不重复运行旧 source comparison。既有精确账本显示 raw-27 语义状态为 `SEMANTIC_VERIFIED_OFFLINE=18`、`PARTIAL_EQUIVALENCE=9`、`NOT_YET_ADJUDICATED=0`；9 条部分等价仍需逐条核实其残余限制/CI/旧配置条件，不能因本 Run 的 unresolved historical replay Job SUCCESS 自动核销。M148–M151 决策账本 23 行、M03–M08 决策账本 8 行的 function-inheritance/offline 证据与 raw-27 的精确 path+Blob crosswalk 继续分层保留；同路径不同 Blob 不继承。Run 485921 未提供可把 9 条部分等价升级为语义完成的逐项新证据，I11 仍 `PARTIAL`。
+- **源比较复用约束**：既有 128 条 source comparison 的精确身份和历史 reviewed anchors 保持原样；本次 Run 不重跑、不复制、不把 CI 离线测试通过转换成 source semantic PASS。新增/失效比较仅在真实新增差异或 Blob/依赖锚点变化时按原 gate 追加。
+- **正式状态与后续门禁**：Run 485921 的七界面只完成 offline fixture 截图身份检查，视觉验收仍 `NOT_RUN`；Windows Chrome、真实站点、安装/升级/回退、许可与独立审查均未运行/未完成。继续 I04/I09 真实证据链和 I11 九条部分等价逐项收束；所有可离线执行项先继续，不因最终实机验收放在最后而停止。PR 不合并、不发布、不删除历史 refs。
 
 
-## 2026-12-07｜集中核对暂存前后恢复边界与并列回归执行
+### Run 485921 历史回放工件逐项核对补充（修正 Job 状态与原始测试状态的口径）
 
-- 真实 Run [47680745420](https://github.com/hc1239154642-tech/-/actions/runs/47680745420)，HEAD `b001e6fa8bc5b1485aa346773667f3c19ea5da5a`：GET 已通过保存规则的展开、提交、结果验证、滚动、两图采集与保存，失败位于 `entry-recover` 后的旧 `imageReads===4` 断言。原故障注入发生在第二次结果读取而非暂存后；`recoverFormalCollection` 复用原文档、重新核验业务回执与采集，并对两图执行首次双读和暂存前双读。已修正为验证失败时零图片读取、无持久化批次；恢复时 8 次图像读取、4 次回执读取、原搜索提交/展开计数不变、三项结果与两条来源证据精确绑定。此前 fully-staged `resumeTask` 零重新读取断言保留，不混淆两类恢复。
-- 将八阶段 CI 的 preflight、trial、formal GET、formal POST+pagination 分别运行并输出 BML_RESULT/exit，所有失败仍使该 Step 失败；不再因 GET 先失败而跳过 POST。原有 CJS、17 组 DOM、离线 Chromium、构建、语义及真实宿主门禁保持。同步更新正式测试和 workflow 的精确 guard pins，不修改产品运行源码。
-- 本地容器有 Chromium/Playwright，但 GitHub DNS 不可达，无法通过 git clone 取得完整源码运行；此次由远端 CI 执行，未冒充本地或实机验收。防重复低效：复用 Skill V1.9.3 ANTI-START-11/17、ANTI-FAIL-13/15/16；同类断言一批核对，独立失败不阻塞另一路测试。I01–I12 的实际审查证据仍为空，不放行合并。
+- **工件身份**：unresolved historical replay artifact ID `16427641964`；ZIP SHA-256 `9257fa032657d8d80f673ff99f003f987090dc965b1df469149070ff7db82ead`；`report.json` SHA-256 `c0119dae70f95649f5b4c0f0f8816c17baa77bbce2ba4e90eedfcc94b405ace1`。报告绑定 merge checkout `ad82ae9f30c5ac5ce4913cf28f2b585f9c2738b6` / tree `39047514240fafb44cdae8a502bb3e27ec3d3cb9`，PR head `39cf4b9d5ab0a2edc9a47b5dbf7cb58b355d9b38`，原 gate ledger SHA-256 `9664b5dc27cfc0bc581f39f92ea012aeccb7b27150006d513a88fdad4db405eb`。
+- **必须区分**：历史回放 Job 的 `SUCCESS` 表示 27 条原始测试均完成执行并生成报告，不代表 27 条全部通过。逐项结果为 `RAW_PASS=1`、`RAW_NONZERO=26`；原始报告未写入任何语义核销或宿主 PASS。
+- **I09 五条原始差异**：5/5 `RAW_NONZERO`。原始日志分别出现 Chrome runtime listener fixture 缺失（`addListener` undefined）及旧函数静态顺序断言不匹配；M01 handoff 的 `UPLOAD_TARGET_CHANGED`；R3.7 evidence 的旧 recovery outcome / `recordBugTraceBatch` fixture 接口不匹配（同一版本 2/4 断言通过）；R3.8 runtime handoff 的 `UPLOAD_TARGET_CHANGED`。这些是精确旧测试对当前快照的失败事实；尚未逐项证明等同于产品缺陷或纯测试过时。需对照现行 upload-confirmation / upload-runtime / manual-handoff / background 调用链及 Run 485921 Step 14、19、20 的离线证据逐项映射，保留身份、授权、文件字节和不重放围栏，不得放宽 `UPLOAD_TARGET_CHANGED`。
+- **I11 两条原始差异**：`tests/m144-workflow-single-trigger.cjs`（Blob `846cc0d3452f769a8efde6f8b22cbe4269fc02bb`）`RAW_PASS`，且 Run Step 4 当前单触发工作流检查 PASS；另一条 `tests/104-engine-keyword-result-probe-round4-contract.cjs`（Blob `c569d85de353ae19639ed1bb8d17f87e3acc177b`）`RAW_NONZERO`。精确失败根因是 replay snapshot 缺少其历史依赖 `tests/104-engine-keyword-result-probe-round4-targets.cjs`；该依赖仍在不可变归档中，Blob `3be45acf6634be13cc45013f205a1b5bdd48b699`，归档路径 `docs/legacy/branch-assets-b01/3be45acf6634be13cc45013f205a1b5bdd48b699/tests/104-engine-keyword-result-probe-round4-targets.cjs`。未恢复该旧夹具前，不能把 raw failure 当成生产代码失败。
+- **I11 后续源码核对发现的第二层差异**：原契约在取得目标 JSON 后还要求 `tests/104-engine-keyword-result-probe.py` 支持 `JING_SOU_KEYWORD_PROBE_EXPECTED_IDS`，以便五站第四批与默认第三批分离运行；当前文件仍将 `EXPECTED` 固定为 `startpage/dogpile/qwant/oscobo/gibiru`，未实现该环境变量覆盖。该差异与缺失的历史目标生成器是两个独立问题；先前失败在启动子进程时即退出，尚未执行到这组 Python 源断言。M161 原始文档声明支持该变量，当前源码与文档不一致。当前 I11 五站探测只能证明旧目标契约未闭合，不能把静态 URL 模板或只读探测提升为真实站点适配通过。
+- **分组计数**：I02 4、I05 5、I06 6、I08 2、I09 5、I10 3、I11 2，共 27；本轮原始回放中没有 I04 行。I04 的 Run Step 18/21 PASS 属于当前离线交互证据，不代替 I04 历史语义/真实用户配置核查。
+- **语义状态继续分层**：raw-27 语义台账仍为 `SEMANTIC_VERIFIED_OFFLINE=18`、`PARTIAL_EQUIVALENCE=9`、`NOT_YET_ADJUDICATED=0`；本次 1/26 是该 27 项未决回放工件的原始执行结果，不能与 18/9 语义判定混算。I11 继续 PARTIAL，I09 继续 PARTIAL，I04 继续 OPEN；不更改 I01–I12 状态。
+- **source comparison**：继续复用已核验 128 条精确 `source_comparisons`，本次没有重新比较或复制记录。下一步只针对 I09 五条原始差异与 I11 目标生成器/环境变量契约做语义证据闭合。
 
 
-## 2026-12-07｜图片学习规则修订门禁贯通正式采集及图库交接
+### I04 / I09 现行实现对照补充（Run 485921 merge checkout）
 
-- 精确基线 `355475b6d1a64bd11803af80a02daa50082737c7`，CI [47723522982](https://github.com/hc1239154642-tech/-/actions/runs/47723522982) 已结束：预检 10/10，试运行 15/15，正式 GET 43/43 全通过；POST+数字分页独立执行，失败位于 save(pack)，现行 V5 明确禁止 POST 与数字分页组合，非 GET 回归失败。不得仅删除限制。最终语义和实机仍未通过。
-- 预检 Skill V1.9.3 `a9d41c393dec6c6c30688ec06d218a9cb524eb0d`，ANTI-START-07/11/17、ANTI-FAIL-13/15/16。发现 `openCustomReverseSearches` 上传结束后，`collectLearnedUploadCards` 及 `runLiveSearch` 仅查任务/引擎快照，未继续检查工作流 journal 修订。旧源码提取故障注入：第二次读取期间修订失效仍交接两张预览。
-- 修改 background.js：复用 `readCurrentLearnedUploadRule`（包含 V8 imageWorkflowExecutionFence），当前身份门禁贯穿两次读取及图库交接，接收端在绑定文档/权限复核前后拒绝修订变化；回调只在当前内存中使用，不持久化，不扩大权限，不重新上传，保留旧规则及非原图标记。
-- 实际抽取的生产函数/接收代码执行 11/11 正反路径（模拟 Chrome API，固定 HTTPS URL 替身，仅测修订身份链非 URL 校验）。原有全量 CJS `wf-learned-upload-gallery.cjs` 增加 4 项真实运行入口断言，更新精确 guard。完整 CJS/CI/真实宿主未运行；图片自动分页/原图/复杂恢复仍未完成，不核销 I07/I09/I10。NEW_ANTI_PATTERN=NONE（复用 ANTI-START-07）。
+- **I04 四面板**：`tests/main-v4-group-registry-product-dom.py` Blob `8ed53c5127cad75ebc622ae48fb9aeec3ad0e109` 在 Step 18 对两处真实设置页统一引擎管理器做 Chromium DOM 检查；`tests/main-v4-four-panel-product-dom.py` Blob `dc6896025cb3475802aa5469ae166b0181d54c31` 与 `tests/v4-imu-discovery-dom.py` 在 Step 21 检查四面板/候选发现流程。两步骤 PASS 只代表 CI 内 Chromium fixture/DOM 证据，不是用户 Chrome profile 的配置迁移、分组备份恢复或最终视觉验收。
+- **I04 学习器与录制**：Step 19 执行 `tests/g-action-chain-dom.py`、`tests/main-v4-learner-toolbar-dom.py`、`tests/main-v4-learner-stage-layout-dom.py`、`tests/main-v4-product-marker-integrity-dom.py`；Step 22 执行 `tests/main-v4-product-recording-pause-dom.py` 与 `tests/main-v4-product-hd-context-dom.py`。当前 CJS 另有 `tests/main-v4-product-recording-controls.cjs`（Blob `c1e35708347e25c8bd1a991bb2deba33a5547da5`）覆盖 start/pause/resume/stop/marker 操作。仍须保留旧用户配置与真实 UI/持久化验收门槛。
+- **I09 上传文件身份**：Step 14 `tests/main-v4-upload-file-identity-chromium.py` Blob `96457245c81ebaa6026979c822267cdf78a0c8ad` 在真实 Chromium DOM 中覆盖上传 input 事件前/后异字节替换、同字节包装对象和大文件同字节路径；CJS `tests/main-v4-upload-file-identity.cjs` Blob `b2e8ae047042f1c2aa8f1174310e03de56b0b6d9` 有 4 个身份断言。该证据直接覆盖文件身份/字节围栏，不等于真实第三方站点接受文件。
+- **I09 目标上下文与不重放**：`tests/main-v4-product-upload-ready.cjs` Blob `28d717e740479d515368254477fe97dd845ac8c9` 覆盖 ready/loading/timeout/wrong URL/pending navigation/cancel/unknown status，并明确导航或 URL 改变必须拒绝（`UPLOAD_TARGET_CHANGED`）。现行 `adapters/upload-runtime.js` Blob `7aa883f378159d6f2b9e8f7f86157abe07809891` 在写入前执行 scope 和 safe input 检查；不得为使旧测试通过而移除该防护。
+- **I09 回执分层**：`tests/main-v4-shared-upload-receipt.cjs` Blob `a52910a8732e9423dc5b3150a297f1ba710a707a` 逐阶段区分 `HANDOFF_ATTEMPTED`、`FILE_SET`、`SITE_ACCEPTED`、`RESULT_ROUTE`、`RESULT_IMAGES`；上传文件写入不自动构成站点接收或搜索成功。Step 20 运行 preflight、trial、formal GET、formal POST+pagination、post-boundary、post-native-HTTPS 六组 Chromium 检查并 PASS。
+- **I09 旧失败解释边界**：`49edd2d0` 的 fixture 未提供 `chrome.runtime.onMessage.addListener`，并按旧 background.js 字符串边界查找 trusted-upload expression；`238e79c4` 的直接上传 fixture 未建立当前生产代码要求的有效目标上下文，触发 `UPLOAD_TARGET_CHANGED`；`1d889855/30163a02` 的旧 Sogou/Pinterest 夹具分别出现旧 recovery outcome、缺失 `recordBugTraceBatch` 注入或 baseline 调用顺序差异；`e3d8b853` 的 runtime fixture同样未建立现行 entry/safe-file scope。当前代码与当前回归已证明若目标 URL/文档变化必须拒绝；但上述五条历史测试的完整语义等价尚未逐项重放成功，故只记录为旧夹具/接口边界候选解释，I09 维持 PARTIAL。
+- **最终状态**：I04 `OPEN`、I09 `PARTIAL` 不变。CI offline Chromium、Node/VM 和 DOM 结果不代替 Windows Chrome、真实站点、安装/升级/回退及许可验收。
 
 
-## 2026-12-07｜同一集中批次：POST 首次提交与结果页数字分页分离
+### I11 M161 第四批关键词探测：归档资产与现行 CI 的精确差异
 
-- 基线 `d9713fe65d07c2a1837b81602a4c79edc8756716`，Run [47724359385](https://github.com/hc1239154642-tech/-/actions/runs/47724359385)：上一轮 CJS/原 DOM 与 GET 43/43 通过，POST+分页失败于编译器原限制；I01–I12 未通过。不是拆分新的开发批次。
-- 真实缺口：POST 的结果 URL 可由服务器 303 返回固定数字页码，而原编译器把结果页参数和表单提交字段混同，拒绝 POST+分页；原 native form guard 也只允许 GET 带 pageParam。修改 adaptive.js 与 collector.js：POST 仅提交公开同源单关键词字段，pageParam 只验证结果 URL；必须已有人工分页观察、显式下一页链接、公开固定数字参数、唯一关键词和页码。仍拒绝敏感参数、额外表单字段、跨源、未知跳转；后续页复用现有 next-link 检查及只读采集，绝不重复 POST。GET 隐藏页码字段约束保持。
-- 实际源码提取旧拒绝复现；新 admission 条件与 native guard 共 35/35 个固定组合通过（固定测试替身，非浏览器）。新增 CJS 编译器正反例、现有 POST DOM/FormData 11 个反例及 4 个正例、原有本地 HTTPS native fixture POST→303→GET→下一页 GET 3 项；将两种 POST 测试实际加入独立 CI 执行；原正式 GET 和 POST+分页用例保留。精确源码/测试/工作流 guard 同步更新，完整 CI 未完成，真实网站未验证。不核销 I07/I09/I10。未实现图片分页、图片原图或跨重启恢复。反模式预检复用 Skill V1.9.3 ANTI-START-07/11/17、ANTI-FAIL-13/15/16；本轮未增加同类重复规则。
+- `V4-BRANCH-ONLY-ASSET-ARCHIVE-B01.json` 已将 M161 计划文档 Blob `63af4da6a279c6cef873565b62c8950f23ad9999`、round-four contract Blob `c569d85de353ae19639ed1bb8d17f87e3acc177b`、round-four target generator Blob `3be45acf6634be13cc45013f205a1b5bdd48b699` 全部标记为 `EXACT_BLOB_ARCHIVED_NOT_ACTIVE`，且 `functional=OPEN`。这不是现行主线已经运行的第四批功能。
+- 现行 `.github/workflows/jingsou-m144-regression.yml` 只接线第三批 Startpage / Dogpile / Qwant / Oscobo / Gibiru：运行 `tests/104-engine-keyword-result-probe-contract.cjs`、第三批 targets 生成器及 Python 只读探测；没有 M161 round-four contract、round-four target generator 或五站 round-four 探测步骤。
+- 现行 `tests/104-engine-keyword-result-probe.py` 的 `EXPECTED` 固定为第三批五个 ID；GitHub 源码检索确认 `JING_SOU_KEYWORD_PROBE_EXPECTED_IDS` 只存在于 M161 归档文档/归档 contract，不存在于现行活动源码。故即使从归档恢复 round-four target generator，现行 Python 探测器也无法按 M161 契约接受 Swisscows、Yahoo TW、Leptons、PaulGo、Naver 五个目标。
+- 原 M161 文档声明的是公开 GET + 初始 DOM 只读探测，不是自动上传、图片解析、分页或真实站点适配。不得把五个静态模板通过、第三批探测通过或当前 104 引擎 catalog 存在，误当作 M161 第四批继承完成。
+- **语义结论**：I11 这条历史差异确认为“第四批探测工作流未继承到现行活动 CI，且配置化目标 ID 能力缺失”；历史 raw failure 的直接触发仍是归档 helper 未进入 replay snapshot。保留 `PARTIAL`，需要后续明确决定是否把 M161 只读探测恢复为现行活动 CI；本轮不擅自恢复旧 workflow、不恢复历史脚本到活动测试根、不改变任何站点 acceptance 状态。
 
 
-## 2026-12-07｜同一集中批次：图片上传成功后的只读采集恢复
+### I11 历史回放依赖恢复修正（后续 CI 复验）
 
-- 基线 `2aa0f92b31ac75f8fd24df783d7c924397cc5243`。已确认现有 collectExistingEngineResultsLocked 仅允许内置 reverse/keyword，不能把自定义学习引擎直接交给通用猜测解析。此轮只修复一次性上传已获稳定凭证后、正式双读遇到执行异常的当前任务恢复，不声称跨重启/任意新标签恢复。
-- 实际源码旧版故障注入复现：第一次结果读取异常直接放弃。新 background.js 在只读执行中断时、同一任务/修订/授权仍有效且明确排除文档/任务变化错误后，额外独立绑定原 documentId 与 URL，丢弃半套读取结果，从头双读一次；最多一次恢复、不再上传、不重开网页、不绕过稳定覆盖证据。不符合权限、修订、来源文档或结果回执的情况保持失败/人工核对。恢复成功的图库状态记录 readRecovery=same-document-double-read，仍为预览、非原图。
-- 提取实际生产函数 12/12 模拟边界通过，首次/二次读取中断、持续中断、上下文变化、损坏回执、权限/修订变化、恢复时文档/URL变化及内容漂移；全量现有 CJS 追加 6 个实际 live handler 故障用例，断言只上传一次、只开一个标签、无错误图库写入。精确 Blob pins 更新。完整 CI 及真实站点仍待验收，图片分页与原图链、跨重启恢复仍 OPEN。
+- Run 485921 与后续 Run 486056 的历史回放工件均显示 round-four contract Blob `c569d85de353ae19639ed1bb8d17f87e3acc177b` 在启动子进程时因缺少配套 target generator 而 RAW_NONZERO；这不是有效的产品行为断言。已从不可变资产归档核实配套文件 Blob `3be45acf6634be13cc45013f205a1b5bdd48b699`。
+- 修正 `tools/replay_open_historical.py`：仅对上述精确 test path + test Blob，按精确 archive path 读取 helper，先验证 Git blob SHA，再恢复到临时 replay case 的原始 `tests/...` 路径；记录 `restored_dependencies`。目的目录已存在、路径越界、符号链接或 Blob 不符均硬失败。其他历史测试不受影响；不把 helper 恢复到活动 tests 根，不改产品 runtime，不改旧断言、不重跑 128 条 source comparison。
+- 恢复 helper 后，该 contract 将继续执行其余原始断言，包括当前 Python probe 对 `JING_SOU_KEYWORD_PROBE_EXPECTED_IDS` 的环境变量覆盖契约；现行探测器尚未实现该能力，预期可能暴露独立的源码差异。该差异必须由下一次原始回放日志验证，不能预先标为通过或失败。
+- 本修正只消除已证实的回放夹具缺失，不改变 raw-27 的 18/9 语义计数，不改变 I11 `PARTIAL`，不激活 M161 第四批站点工作流，不改变 I01–I12 状态。
 
 
-## 2026-12-07｜同一集中批次：原生 HTTPS 回归夹具加载链
+### 回放修正的门禁 pin 同步
 
-- 精确起点 `94a4ea36c6d251c8bbd1dec606a0cc591c29a949`，Run [47725819746](https://github.com/hc1239154642-tech/-/actions/runs/47725819746)，Job 146323835912。源码保护、完整 CJS、原 DOM、离线 Chromium 与下载检查通过；八阶段 preflight 10/10、trial 15/15、formal GET 43/43、formal POST+分页 8 组、POST 边界 102/102 通过。唯一八阶段子任务失败 post-native-https：`tests/bml-workflow-v5-post-dom.py:146`，`ReferenceError: JingSouGalleryQuality is not defined`。最终 I01–I12 仍失败，TEST build 跳过。
-- 根因：`gallery-quality.js` 强制依赖 `JingSouIdentity`，正式 background.js 在其前加载 `resource/identity.js`，原生 HTTPS 测试的结果文档与详情文档两处脚本清单均漏载 identity。修复两处夹具并对齐相关生产脚本加载顺序，保留原有网络、双读、字节变化、POST 次数和来源证据断言；不改产品运行时代码，不降低任何门禁。同步两个精确 guard pin。
-- 预检 Skill V1.9.3，复用 ANTI-START-07/11/17、ANTI-FAIL-13/15；本次仅对照实际 CI 日志与生产加载链，容器 GitHub DNS 不可达，未运行完整原生 HTTPS；修复后须以新 HEAD CI 验证。图片分页、原图链、跨文档/重启恢复、真实站点、Windows Chrome、三轮审查和最终准入均未核销。NEW_ANTI_PATTERN=NONE。
+- Run 486063 的历史回放已验证 exact helper 恢复逻辑进入临时 case，并在 report 中记录依赖路径与 Blob；I11 round-four 原始契约不再因 `MODULE_NOT_FOUND` 退出，而是继续执行并暴露下一层断言：现行 `104-engine-keyword-result-probe.py` 缺少 `JING_SOU_KEYWORD_PROBE_EXPECTED_IDS` 环境变量覆盖能力。原始测试仍为 `RAW_NONZERO`，语义状态不变。
+- 同一 Run 的 Step 5 严格源码门禁因 `tools/replay_open_historical.py` 已更新但 `tools/main_integration_guard.py` 的 supplemental exact-blob pin 仍指向旧 SHA `53d9a464...` 而失败。这是 pin 同步缺失，不是产品源码测试失败。已将该 pin 更新为新 replay helper Blob `e8db054c...`，保留完整 exact-byte 比对和其余 126 项 pin，不放宽门禁。
+- 后续 Run 必须重新验证 `main_integration_guard.py --self-test`、`main_integration_guard.py HEAD`、所有历史资产 Blob pins、全量 CJS/Chromium 和最终 admission；本次 Run 的 Step 5 不追溯改判。
 
 
-## 2026-12-07｜同一集中批次：图片学习读取恢复的身份错误反例补齐
 
-- 精确基线 `0e3d9a5c37719a4cabc47f2d99dd1458b11bcfee`，Tree `c373f496630b834e4d3796b2d10c7a81844dd0c7`。已继承并发原生 HTTPS 夹具修复，不重复修改。对照实际 collectLearnedUploadCards 与 ResourceCollector.executeBound：已有恢复器区分只读传输中断与任务/文档身份失效，原有 live handler 回归未逐条覆盖九种明确拒绝错误。
-- 从精确 HEAD 抽取实际生产函数，在隔离 JavaScript 环境用固定 HTTPS URL、权限、采集 API 替身注入 10 组：9 种明确身份错误各 1 次读取、0 次重绑定、0 结果；普通传输中断 3 次读取、1 次重绑定、2 条结果、1 次恢复回执。10/10 符合契约。固定替身不验证真实 URL 解析或 Chrome 行为。
-- 在现有 wf-learned-upload-gallery.cjs 的真实 live handler 夹具追加 9 项拒绝错误，断言上传和开页均仅一次、读取一次、零重绑定、零图库发布、无恢复标记；原正反例保留，精确 guard 的 after/test_blob 原子更新。无运行时代码变化，不宣称新功能完成；新增 CJS 完整运行待对应 HEAD CI。
-- Skill V1.9.3 `a9d41c393dec6c6c30688ec06d218a9cb524eb0d`，预检 ANTI-START-01/07/11/15/17、ANTI-FAIL-06/07/13/15、ANTI-DELIVERY-01/13：回读实时 PR/Tree、区分夹具与业务、故障注入、同步 pin；本地 git ls-remote DNS 不可达，Windows Chrome 和真实站点 NOT_RUN。NEW_ANTI_PATTERN=NONE。保持 Draft/TEST-ONLY，不打包、不合并、不发布。
+### I11 配置化目标 ID 契约修复候选（待新源码 CI 验证）
 
+- Run 486079 的原始回放报告已记录：round-four target helper 通过精确 Blob 校验恢复到隔离临时 case（path `tests/104-engine-keyword-result-probe-round4-targets.cjs`，Blob `3be45acf6634be13cc45013f205a1b5bdd48b699`）；原始 contract 仍 `RAW_NONZERO`，但失败点已从依赖缺失推进为现行 Python probe 不包含 `JING_SOU_KEYWORD_PROBE_EXPECTED_IDS`。
+- 已在 PR #102 分支提交最小源码修复：commit `adca1d1c8b3603630e3a08703a8290f424bb7d70`；`tests/104-engine-keyword-result-probe.py` 新 Blob `3b8b479614ee24127b0e20b44f1b6bf49bf6eca8`。默认第三批五个 ID 保持不变；设置该环境变量时按逗号分隔的 ID 集合覆盖，并拒绝空值、重复项及非法 ID。未修改旧测试、预期断言、runtime、站点适配状态或 M161 活动 CI 接线。
+- 当前已确认 PR #102 HEAD 为上述 commit，PR 仍 OPEN / Draft / 未合并。尚未取得绑定该新 HEAD 的 CI 回执；Run 486079 的主 Job 最终因 Step 31 admission FAIL，历史回放 Job SUCCESS，但其 I11 contract 仍为 `RAW_NONZERO`。不得把该 Run 追溯认定为新修复通过。
+- **后续验证门槛**：需对新 HEAD 重新运行历史原始回放，确认 helper 仍以精确 Blob 恢复、round-four contract 原始断言通过；同时验证默认第三批 ID 不变、第四批五 ID 环境变量覆盖、空/重复/非法输入拒绝。再核对原始日志与报告的 SHA、恢复依赖清单及回放结果。通过这些测试仍只证明测试契约/探测器配置能力，不代表五站真实站点探测、适配器、分页或语义核销完成。
+- I11 保持 `PARTIAL`；raw-27 的 `18/9` 语义计数、既有 128 条 source comparisons、I01–I12 状态均不变；不恢复 M161 活动 workflow，不合并、不发布、不交付。
 
-## 2026-12-07｜同一集中批次：图片学习读取授权异常与文档身份拒绝恢复
 
-- 精确基线 `9431224398703b6bf92c5e3718884f9c6a5488f0`，Tree `9deb0e5b33b1ced151db0af914f2e29879ec6d36`。回读 PR #100，Manifest 4.0.0.28，Run 47726966749 在本轮核验时 in_progress；原始台账与 Skill V1.9.3（main a9d41c393dec6c6c30688ec06d218a9cb524eb0d）已复核。本地 git ls-remote DNS 失败，不声称完整本地回归。
-- 实际根因：ResourceCollector.executeBound 的 beforeAction 权限/规则查询抛错可穿透到 collectLearnedUploadCards 的通用传输中断捕获；旧逻辑将临时授权查询异常、Chrome host permission 异常、实际 extract 页面/框架身份异常误归为可恢复读取。使用原始 executeBound、extract、collectLearnedUploadCards 生产函数及固定 URL/API 替身复现四类错误在旧版错误恢复并返回两张预览。
-- 最小修复 background.js：授权查询异常显式分类为 LEARNED_READ_AUTHORIZATION_UNCERTAIN 并禁止恢复；增加 Chrome 访问权限及现有采集器页面/框架身份错误拒绝边界。普通只读传输故障仍最多恢复一次，独立重绑定同一文档并重读两次；不再次上传、导航或发布错误图库证据。未修改共享 executeBound，不新建恢复器，不放宽其他门禁。
-- 定向差分实际运行 10/10（V8，真实函数、固定 URL/API 替身，非 Chrome）：正常双读、传输恢复、动作前/读取后/恢复期间权限查询抛错、动作前/恢复期间撤权、host permission、页面及框架身份变化；旧版四类误恢复，新版全部符合预期。现有 wf-learned-upload-gallery.cjs 增加实际 executeBound 调用的十组反例/正例、live handler 权限查询异常及八类明确权限/页面/框架错误拒绝场景，保留原上传次数、标签次数、图库发布断言；完整新增 CJS 待精确 HEAD CI，整文件语法检查通过。原子更新 guard 的 background.js after 与测试 after/test_blob。
-- 新源码 Blob `5148f70a3183808a83adb554e77b8a0420637542`；新测试 Blob `89c20fe3bfd107b91275fcecdb4cec5afe3f27da`。预检 ANTI-START-01/07/11/15/17、ANTI-FAIL-06/07/13/15、ANTI-DELIVERY-01/13：复用现有恢复器、真实故障差分、原子 pin、不把固定替身或历史 CI 作为实机证据。NEW_ANTI_PATTERN=NONE。图片分页、来源原图独立核验、跨重启持久化恢复仍 OPEN；真实站点、Windows Chrome、三轮审查、I01–I12 未核销。不打包、不合并、不发布。
+### I11 配置化 probe 修复的门禁闭合
 
-## 2026-12-07｜同一集中批次：学习上传结果交接的末次文档核验
+- PR HEAD `adca1d1c8b3603630e3a08703a8290f424bb7d70` 已恢复 M161 原始 probe 的配置化目标 ID：默认仍为第三批五个 ID；显式环境变量按逗号分隔解析，拒绝空值、重复项和非法 ID。该提交与原始 M161 Python Blob `817671e97ec0615ef196ccad20262ca50a9d02bb` 的核心目标覆盖一致，并增加更严格输入校验。
+- 随后 Step 5 发现该文件属于基线源树中的既有文件，不能只修改源文件而不更新集成 guard 的授权差异清单。已按基线 Blob `43dc7fbd...` → 新 Blob `3b8b4796...` 建立精确 `AUTHORIZED` delta；更新活动 probe contract，增加默认五 ID、环境变量存在、非法输入拒绝、五目标数量约束和 targetIds 输出断言；并将两个新 Blob 纳入 supplemental exact pins。没有放宽原有源码差异门禁。
+- 该修复仍只恢复只读探测器的目标集合配置，不启动 M161 工作流，不发送真实站点请求，不实现 parser，不修改任何引擎 `liveVerified` / host 状态。新 Run 必须证明 guard self-test、HEAD admission、全量 CJS、原始 M161 contract replay 和其他离线回归通过；I11 仍 PARTIAL，raw-27 18/9 和 128 条 source comparisons 保持原样。
 
-- 起点 `6fa3881`。Git 可读取远端分支与 PR HEAD。Run [47727794557](https://github.com/hc1239154642-tech/-/actions/runs/47727794557) 已结束，自动化与 TEST 构建通过，最终 I01–I12 准入失败。
-- 最小反例在首次文档绑定后、规则与权限复核过程中替换同一 URL 的文档。旧生产处理器错误发布两张预览。将故障注入从初次采集缩小到图库交接后，复用精确文档绑定接口，在全部异步复核结束后重新核对原 documentId。失败走既有人工核对路径，不重新导航或上传。
-- 本地 V8 夹具验证一次上传、一次开页、两次绑定检查、零错误图库发布。学习上传图库 64/64、上传规则产品化 50/50、八步工作流 48/48、图库代际 41/41，Pinterest 续采和书签执行专项同时通过。测试与生产 Blob 同步纳入源码保护。
-- Software Development Audit Skill V1.9.3 `a9d41c393dec6c6c30688ec06d218a9cb524eb0d`。复用 ANTI-START-07/11/17、ANTI-FAIL-13/15、ANTI-DELIVERY-01/13。NEW_ANTI_PATTERN=NONE。图片自动分页、来源原图独立字节核验、跨浏览器重启恢复仍 OPEN。现场宿主、外部独立审查和最终准入仍未核销，本轮无新增安装包。
-- 2026-12-07 集中批次继续整改：学习器上传结果现在显式拒绝携带未验证分页证据的回执，避免把首屏结果冒充完整连续采集；仅允许后续具备版本化 `paginationContract.version=1` 且有独立验证证据的流程进入分页实现。新增 `tests/wf-learned-upload-gallery.cjs` 回归，65/65 通过。该门禁不等于分页功能已完成；真实站点连续采集、原图独立字节核验、Windows Chrome 和 I01–I12 仍未验收。
 
-## 2026-12-07｜本轮收束检查点
+### I11 probe contract断言校准（不改变探测输出协议）
 
-### 最新回读补记
+- 对照精确现行 Python probe Blob `3b8b479614ee24127b0e20b44f1b6bf49bf6eca8` 后，校准活动 contract 的断言范围：现行实现固定每次五目标（`len(targets) != 5`），使用 `ids != EXPECTED` 验证集合一致；没有 `targetIds` 输出字段，也不使用 `len(EXPECTED)` 作为五目标约束。此前草拟的 `targetIds` / `len(targets) != len(EXPECTED)` 两条静态断言与现行报告 schema 不符，已移除，避免引入未经授权的输出协议变化。
+- 现行 contract 现检查默认第三批五 ID、环境变量覆盖存在、非法输入错误、重复 ID 拒绝、实际 ID 集合一致、目标数量固定为五，以及只读/不升级适配边界。更新 exact authorization 与 pin 到 contract 新 Blob；Python 源码 Blob 不变。
+- 此项只校准测试断言，不更改 M161 探测器代码、站点列表、workflow、parser 或接受状态。I11 仍 PARTIAL，待 Run 486103/后续新 HEAD 的原始回放与全量 CI 验证。
 
-- PR #100 已由用户授权合并，merge Commit `aa79f025ba479f08e0c2b7b7e000c3f79a777311`；运行源码检查点 `c73b93f8`。分页按已观察链接执行，同源文档绑定，逐页发布检查点；异常保留此前图库结果，停止导航重试。原图候选交接增加双读哈希、字节长度、MIME、最终 URL、解码尺寸观察证据；候选仍需独立审核，不自动授权规则或下载许可。
-- 回归执行器 `003e925f54abeb1cc8c785a5209aeffc45e02701`：`IMU_SOURCE=/tmp/jingsou-imu-exact.js python3 tools/with_alpha4_replay.py python3 tests/ad-full-original-regression.py`，323/323 PASS，0 missing。夹具 SHA-256 `b520b9e4304c6f126419800233cf47dcd1e23e565bd01f23bc80d0ab104ebf2c`；运行前校验，仅迁移读取路径，不修改断言。
-- 学习附件真实离线 Chromium DOM 已补跑通过；工作流 DOM 15/15。此结果替代下方历史环境阻断，不能作为 Windows 或真实网站验收。
-- CI Run 47733228748 已结束 FAILURE，失败步骤为最终语义继承和真实宿主证据准入。完整 CI 不是全绿，I01–I12、独立审查和 Windows 实机仍待验收。
 
-- 源码级集中回归：学习上传 65/65、规则产品化 50/50、八阶段工作流 48/48、工作流 DOM 15/15、资源工作台 DOM 27/27；集成保护检查 PASS。
-- 学习附件 DOM 因执行环境缺少 Playwright Chromium 未执行；该环境阻断不计为通过。
-- 本轮结论：源码与模拟门禁收束完成，但产品验收轮未完成。学习器图片分页连续采集、真实原图独立字节回读、真实 Chrome/MV3 重启、104 个正式引擎实站验证、I01–I12、三轮独立审查和 Windows 实机仍 OPEN。保持 Draft/TEST-ONLY，不生成正式安装包。
+### Run 48613624202 完整离线回归与 raw-27 最新回执
+
+- **身份**：PR #102 仍 OPEN / Draft / 未合并；PR HEAD `36bb9dd9753a526e7a64903ce5ae24fddfcfe515`；实际 merge checkout `5732aaffcda8548e42c45e40548a326bfff3ad25`。
+- **主回归**：CJS `374/374`、失败 `0`（report SHA-256 `d84bd187737887a8e3dc992c8052fd348073179d58de64d436058a599d15da2c`）；Python DOM `20/20`（report SHA-256 `f8089f1fa129c7b67ae514d73e0b39f83b700d235efba0652d0a8573d81eeabb`）；Step 5、10、11、14–30 全部 PASS。I04/I09 相关离线链：Step 18 双设置页统一引擎管理、Step 19 学习器工具栏/标记、Step 20 八阶段学习/试运行/正式执行、Step 21 四面板导航/候选资源、Step 22 录制暂停/图库身份均 PASS；Step 14 上传文件身份、Step 17 B06、Step 23–27 原生 Chromium 流程、Step 28 精确 merge checkout TEST 构建、Step 29 七界面截图身份也 PASS。主工件 ZIP SHA-256 `d3970309a1270b282e07a57a7c5b40ba5d9de5e9b4d0a9c2e9d7d25a50d0ecb5`，artifact `16437383929`。七界面仍只是离线截图身份检查，不是人工视觉/Windows 实机验收。
+- **最终门禁**：Step 31 `tools/main-v4-admission-evidence.cjs` 明确 BLOCKED：I01–I12 全部 `STATUS_NOT_PASS`。不得合并、发布或把离线通过误报成 host acceptance。
+- **I11 原始回放最新结果**：Run `48613624202` / replay artifact `16437073487` / report SHA-256 `38935fb1c4c8da46f76481bddbd77765073603aa3e963b89dc0591fa88944fd4`：raw-27 `2 RAW_PASS / 25 RAW_NONZERO`。新增 RAW_PASS 为 M161 round-four contract（精确旧 test Blob `c569d85de353ae19639ed1bb8d17f87e3acc177b`，依赖 helper Blob `3be45acf6634be13cc45013f205a1b5bdd48b699` 已在临时 replay case 精确恢复）及 M144 single-trigger（Blob `846cc0d3452f769a8efde6f8b22cbe4269fc02bb`）。两项 `semantic_acceptance=NOT_INFERRED`、`host_acceptance=NOT_RUN`；M161 五站仍未真实探测，I11 仍 PARTIAL。
+- **历史 I09 raw failures 与现行覆盖对应**：
+  - `49edd2d...`：旧 fixture 缺少 `chrome.storage.onChanged.addListener`，四个二搜 session 场景在产品逻辑前即异常；旧静态代码边界也已迁移。现行覆盖由 `main-v4-product-keyword-context.cjs`、`main-v4-gallery-keyword-learner-joint.cjs`、`main-v4-pinterest-exact-input-priority.cjs`、`main-v4-product-upload-ready.cjs` 承担。
+  - `238e79c...`：前 3 个回执分离断言 PASS；后续普通上传 fixture 缺少现行 `entryUrl/origin/current tab` 上下文，导致安全拒绝 `UPLOAD_TARGET_CHANGED`；旧 trusted-upload 函数边界已迁移至 adapter。现行覆盖：`main-v4-product-upload-ready.cjs`、`main-v4-shared-upload-receipt.cjs`、`main-v4-upload-file-identity.cjs`。
+  - `1d88985...` 与 `30163a0...`：旧 Sogou fixture 未注入 `ResourceCollector.executeBound`、frame/document receipt 等当前依赖；Pinterest baseline fixture 未提供 `recordBugTraceBatch`、`chrome.scripting` 等依赖。现行 `main-v4-upload-evidence.cjs` 覆盖 12 个 Sogou 交互场景及 Pinterest baseline/error/context 6 类场景；已明确空 Lens entry 跳过 baseline read 的新语义。
+  - `e3d8b85...`：旧 runtime fixture 不含当前 entry URL/origin 身份，触发 `UPLOAD_TARGET_CHANGED` fail-closed。现行 `main-v4-visual-upload-recovery.cjs`、`main-v4-upload-file-identity.cjs` 覆盖精确上下文、文件字节、重复/歧义/失败/恢复边界。
+  - 上述对应均为离线测试映射，不把历史 raw nonzero 自动核销为语义等价；I09 仍 PARTIAL，真实站点人工交接、站点接收、正式执行与恢复回执仍未取得。
+- **账本计数**：同步 `rawCurrent` 为 `27 total / 2 pass / 25 nonzero`，并写入两条 latest replay 的 test/log SHA 与恢复依赖；raw-27 语义状态仍 `18 SEMANTIC_VERIFIED_OFFLINE / 9 PARTIAL_EQUIVALENCE / 0 NOT_YET_ADJUDICATED`；既有 128 条 `source_comparisons` 未重跑、未复制、未改变。
+- **未完成实机验收**：Windows Chrome 实际安装/升级/回退、真实站点（含 M161 五站）、正式许可/分发审查、七界面人工视觉验收仍未运行。当前 TEST 工件不发布；I04 OPEN、I09 PARTIAL、I11 PARTIAL，I01–I12 不提升。
+
+
+### raw-27 最新计数与不可变历史快照分层
+
+- Run 486136 的最新 raw-27 结果为 `2 PASS / 25 NONZERO`；旧嵌套对象 `current_27_historical_baseline_replay.latest_current_tree_replay` 仍是 Run 484839 的不可变历史快照（`1/26`），不应被覆盖成最新结果。
+- 现已在 `raw27SemanticLedger.latestReplay` 单独保存 Run 486136 最新回执，并在 `tests/main-v4-admission-evidence.cjs` 中明确区分两者：历史快照仍验证 `1/26`；最新 `rawCurrent` 与 `latestReplay` 的 `2/25` 必须相等。更新该 gate test 的 exact Blob pin，避免将新结果写进旧快照造成证据混淆。
+- 128 条 source comparisons 与 raw-27 语义计数 `18/9/0` 不变；I11 仍 PARTIAL。下一 Run 需重新通过 Step 5、CJS Step 10–11 和最终 admission（预期仍因 I01–I12 实机证据未齐而 BLOCKED）。
+
+
+### Run 48617141716（Run 708）完整回执与历史语义证据续记
+
+- **身份**：PR #102 仍 OPEN / Draft / 未合并；PR HEAD `b33d1266d9f63127ada9eec2f5c9cfa3bc395c4f`；实际 merge checkout `f9cdddf376ce6c54892dfce0c526bcaaecbc0cc9`。本条只记录已完成 CI，不改变功能验收状态。
+- **全量回归**：Step 5–30 PASS；CJS `374/374`、失败 `0`、缺失测试 `0`。差异分类：基线 `192/227`，当前 `374/374`，retained pass `159`，recovered same test `2`，changed test pass `66`，new test pass `147`，new failure `0`，missing test `0`。原生 Chromium 上传身份、34 项 loopback HTTPS 检查、四面板/图库/学习器离线交互、历史事务与 IndexedDB 检查均按 Job 原始日志通过；这些测试明确不代表真实站点或 Windows 宿主验收。
+- **Python/界面**：原始 Python DOM 检查与离线交互组通过；七个离线界面页在两种视口完成截图身份核验，日志明确 `visualAcceptance=NOT_RUN`，不作为人工视觉验收。
+- **TEST 构建**：Step 28 从精确 merge checkout 构建 `JingSou-consolidated-local-test.zip`，201 个 runtime 文件，8,946,594 bytes，SHA-256 `bf1223d86114eb34925afdd24e73815e98fe9c14e848044efdb2f474ea3d9278`；ZIP CRC 与精确读回 PASS；`publish=NOT_PUBLISHED`。构建源 commit 为 merge checkout `f9cdddf...`，不是 PR HEAD 本身。
+- **Step 31 最终准入**：明确 BLOCKED：I01–I12 全部 `STATUS_NOT_PASS`。这是现有 OPEN/PARTIAL 状态和缺少正式 review evidence 的正确门禁结果，不是自动化回归失败；不得修改状态或放宽门禁以追求全绿。
+- **I11 raw-27 回放**：Run 708 历史回放 Job SUCCESS；27 条逐条结果为 `2 RAW_PASS / 25 RAW_NONZERO`。两条 PASS 仍为 M161 round-four contract（依赖 helper 在临时 replay case 精确恢复）与 M144 single-trigger；25 条 NONZERO 保留原始结果，不因离线覆盖或旧 fixture 差异而自动核销。回放 artifact ID `16438737143`，ZIP SHA-256 `2b1db429139110da0ec1123cb1126c86d4abda08ee9d0010c424a5ab043fa752`。CI 日志未输出内部 replay report 文件的独立 SHA-256，因此台账仅登记 artifact ZIP digest，不伪装成 report digest。
+- **工件留存**：历史 source evidence artifact `16438963249`（ZIP digest `ad0d9500df907ebd9d3c5bcf787d0b6860d2cb22c6fdedfa102f782eb6899bc0`）；主 admission evidence artifact `16438173307`（ZIP digest `d115b871de437a999707363f1b5fd5951b7c7f6b0aac1b2fd2404ae02f6356f3`）。均保留于 Run 708，不替代原始文件哈希。
+- **历史比较与状态不变**：复用既有 `128` 条 source comparison，不重跑、不复制；`source_review_summary` 仍为 `38 REVIEWED_CURRENT / 79 STALE / 1206 NEEDS_REVIEW`，128 对中 `114 matched / 14 unmatched`；raw-27 语义计数仍 `18 SEMANTIC_VERIFIED_OFFLINE / 9 PARTIAL_EQUIVALENCE / 0 NOT_YET_ADJUDICATED`。I01–I12 状态保持原样：I01 PARTIAL、I02 PARTIAL、I03 PARTIAL、I04 OPEN、I05 PARTIAL、I06 OPEN、I07 OPEN、I08 PARTIAL、I09 PARTIAL、I10 OPEN、I11 PARTIAL、I12 OPEN。
+- **后续约束**：不得将 Run 708 的 2/25 raw 结果解释为 I11 完成；不得合并 PR、发布正式插件或宣布 Windows/真实站点/许可验收完成。Step 31 应继续阻断，直至每项对应证据与审查闭合。
+
+
+### Run 48683658338（Run 709）完整回归、构建与历史回放续记
+
+- **PR/源码身份**：PR #102 仍 OPEN / Draft / 未合并；PR HEAD `85fd9797ec66e07ebfd50bb27adfba05e2983b22`；实际测试 merge checkout `28ec50c88fc1f0a82c90cb5b586d77b1b1372243`，tree `4c659905d919df1b1f8c2408541a78583979ea71`。候选源码身份不可与 PR HEAD 混写。
+- **主回归**：Step 5–30 全部 PASS；Step 31 按正式准入规则 BLOCKED。CJS `374/374`，失败 `0`、缺失 `0`；基线 `192/227`；retained pass `159`、recovered same test `2`、changed test pass `66`、new test pass `147`、new failure `0`、prior failure still open `0`。Python DOM `20/20`。
+- **Chromium/离线交互**：原生上传文件身份和同元数据变更防护、B05 Yandex 精确选择器、B06 资源中心/图库交接/简易高级工作区、两设置页统一引擎管理器、学习器记录器/标记工具栏、八阶段学习/试运行/正式执行、四面板导航、记录暂停/图库身份、Popup/Worker/图库、网页提取事务/图库身份、书签集合历史、历史删除持久化、IndexedDB 下载验证与陈旧快照防护均通过。以上是离线 Chromium/DOM 测试，不代表真实网站或 Windows 宿主认证。
+- **Yandex TR 97 条**：Step 12 的 15 项 synthetic validator fixtures 全部 PASS；日志明确没有重放原始 97 卡片语料，也没有 Windows Chrome 验收，不得表述为原始 97 条实测通过。
+- **TEST 构建**：从精确 merge checkout 构建 `JingSou-consolidated-local-test.zip`；201 个文件，压缩包 `8,946,595` bytes，SHA-256 `14e2001c50a435564debcc5d4f4a70fd36201341a93ff1e0d7e9f6e173fd06fc`；下载后独立读回 ZIP CRC 检查无损。包内 BUILD-IDENTITY 标注 `TEST-ONLY`、`host_acceptance=NOT_RUN`、`independent_review=NOT_RUN`、`license_review=BLOCKED for public distribution`。未发布安装包。
+- **七界面截图**：UI-01–UI-07 均有 desktop/narrow 两视口截图和 JSON 身份记录；测试 merge SHA、PR source HEAD、Manifest `4.0.0.28` 一致。所有记录明确 `visualAcceptance=NOT_RUN`，因此只核验截图产物和身份，不等于人工视觉验收。
+- **主证据归档**：artifact ID `16472333844`，ZIP SHA-256 `a2e72e066c4296f5a42903f30b68fa5d8285b7b5dc0882f50f6505f04facdb77`；包含 CJS/DOM JSON、分支审计 JSON、原生历史日志、14 张界面截图和 TEST ZIP。TEST ZIP 的独立 SHA-256 已单独登记。
+- **I11 raw-27**：历史回放 Job SUCCESS；原始 27 条为 `2 RAW_PASS / 25 RAW_NONZERO`。M161 round-four contract 的 helper 依赖 `tests/104-engine-keyword-result-probe-round4-targets.cjs` 已按精确 Blob 在隔离 case 中恢复；M144 single-trigger PASS。其余25条保留原始 NONZERO，不自动归为生产缺陷、依赖缺失或语义核销。Replay artifact ID `16471739023`；ZIP SHA-256 `30972fb732e970240192925acbf27fbcdedbcdc302e122bafcf5cf83d9d0fb30`；从下载 ZIP 解出的 `report.json` SHA-256 `cc70c56331c7b2eafa7c373fc70ebbc5e79bf79e46830ca4b04d352ef956fe3c`。历史 source evidence artifact ID `16471514483`，ZIP SHA-256 `d42d2e8db02e9485cdf79186710f27171e4f3cc433fb37b976e6db702f10b128`。Replay report 内 `ledger_sha256` 与归档中 gate JSON 原始字节 SHA-256 精确一致：`b1edad4598a44f2c68f5122c1e20ee12a0f5335b61660f0f86aade8571d74865`。
+- **Step 31 准入**：明确 `I01–I12:STATUS_NOT_PASS` 全部阻断；报告中的 `functional_acceptance=NOT_RUN`。此为缺少正式功能/宿主/独立审查证据的正确门禁结果，不是 Step 5–30 自动回归失败。
+- **历史比较与状态不变**：复用既有 `128` 条 source comparison，不重跑、不复制；`114 matched / 14 unmatched`；source review `38 REVIEWED_CURRENT / 79 STALE / 1206 NEEDS_REVIEW`；raw-27 语义分类 `18 SEMANTIC_VERIFIED_OFFLINE / 9 PARTIAL_EQUIVALENCE / 0 NOT_YET_ADJUDICATED`，剩余 `9` 项保持开放或 CI pending。I01–I12 状态不变：I01 PARTIAL、I02 PARTIAL、I03 PARTIAL、I04 OPEN、I05 PARTIAL、I06 OPEN、I07 OPEN、I08 PARTIAL、I09 PARTIAL、I10 OPEN、I11 PARTIAL、I12 OPEN。
+- **边界**：不得将 raw-27 的 `2/25` 解释为 I11 完成；不得将 synthetic Yandex validator、离线 Chromium、七界面截图身份核验替代真实站点/Windows/人工视觉/许可验收；不得合并 PR、发布正式插件或解除 Step 31 门禁。
+
+
+## 2026-12-11｜Run 752：集中产品化 TEST 包构建与测试交付
+
+- **Run 身份**：Run 752 / GitHub Run ID `48756147376`；PR #102 被测 HEAD `e7e52bafdf8a1e85db3496200a2a5661ac37aaed`；Run workflow head SHA（触发时文档提交）`b84916eacf3c672c6a657c848e5a99a8483a829f`；实际 merge checkout `e7e52bafdf8a1e85db3496200a2a5661ac37aaed`。分支 `fix/v4-host-feedback-20261207`。PR 仍 Open / Draft / 未合并。
+- **CI**：主 Job `149883986943` Step 1–30 全部成功；Step 31 正式准入失败，原因为 I01–I12 均未达到正式验收状态。历史回放 Job `149883987362` SUCCESS。Run 752 不是正式发布准入。
+- **CJS differential**：374/374 PASS，失败 0；基线 227 项 / 192 PASS。分类：157 retained pass、2 recovered same test、68 changed test pass、147 new test pass、0 new failure、0 changed test failure、0 prior failure still open、0 missing test。报告位于主证据 ZIP 的 `jingsou-original-regression.json`。
+- **离线交互证据**：Step 17 Resource Hub DOM 95 PASS；Step 18 两个设置页统一引擎管理入口通过；Step 19 学习器录制/标记工具栏 DOM 回归通过；Step 20 八阶段学习/试运行/正式执行 15/15 PASS；Step 21 四面板候选到资源流 43/43 PASS；Step 22 录制暂停与图库身份通过；Step 23–27 离线 Chromium popup/worker、网页提取与图库身份、书签/历史持久化、IndexedDB 下载和过期快照围栏通过。自动化均不能替代真实站点/Windows Chrome/人工视觉验收。
+- **产品包已提取交付测试**：从 Run 752 主证据 artifact `16507057055`（证据 ZIP SHA-256 `042c1bd95deb4512a16661f118f3d5a72938b1c8bbb05eb6addf88c003ba9f89`）提取内层 `JingSou-consolidated-local-test.zip`。文件名 `JingSou-V4.0.0.28-Run752-TEST-ONLY.zip`；源提交 `e7e52bafdf8a1e85db3496200a2a5661ac37aaed`；source tree `115d76a4839ad09a405d1d2b6876e12f3472bba9`；版本 `4.0.0.28`；202 runtime files；8,951,869 bytes；SHA-256 `928a80d1f22029e8fb8fd69b73a114bc05f2539463be0a9748adb84b4f3fa2d2`。内层 ZIP 202 entries，CRC 检查及完整读回 PASS。BUILD-IDENTITY 明确 `remote_sync=NOT_RUN`、`host_acceptance=NOT_RUN`、`independent_review=NOT_RUN`、`license_review=BLOCKED for public distribution`。仅 TEST-ONLY 私有测试候选，不是正式发布包。
+- **Run 752 证据身份**：主证据 artifact ID `16507057055`；历史回放 artifact ID `16507636158`，ZIP SHA-256 `def46cade93785b63bbf32c2e593c3c6fa4d22bfe144c791b4a5606eb7f01008`；历史回放 27 条 RAW 原始记录继续保持不变，回放 Job SUCCESS。历史 artifact 未用来改写 RAW 分类。
+- **源码/分支审查**：154 recorded refs / 161 current refs / 152 unique heads；source comparisons 131（82 matched / 49 unmatched）；remaining source review 1325；source corpus 3119 unique text-source variants、2803 exported blobs、0 omitted blobs、62,740,187 bytes。原 128 对及之前已核验结果继续复用，不重复运行。
+- **功能状态保持**：I01–I12 状态仍为 7 PARTIAL / 5 OPEN / 0 PASS；I04 OPEN、I09 PARTIAL；UX-LEARN-01 OPEN；R2-15/R2-16 OPEN。不得因 Run 752 的离线交互 PASS 提升正式验收状态。Windows 宿主验收仍单独记账 NOT_RUN。
+- **交付边界**：本轮向用户提供上述 TEST-ONLY ZIP 供安装测试；不得发布到公开渠道，不得称为正式版，不得把自动化回归成功表述为实机验收通过。安装前建议保留现有配置/数据备份，并在 Chrome 扩展管理页使用“加载已解压的扩展程序”测试解压目录；ZIP 本身不是可直接点击安装的商店包。
+
+
+
+## UX-LEARN-01 / YANDEX-KZ-HOME-CAMERA-01 — 2026-12-11
+
+- 用户补充截图：Yandex KZ 首页 https://yandex.kz/?source=tabbar 搜索框右侧相机入口未被 JingSou 正确识别，图片无法进入粘贴/上传搜图流程。
+- 新增独立缺陷，不覆盖既有 Yandex KZ 图片搜索页入口证据，也不将离线 DOM 测试当作真实网站验收。
+- 修复方向：唯一语义相机按钮可识别并单次点击；随后重新读取唯一、精确、可用的图片 file input；只有文件 change/readback 成功才记录 FILE_SET。重复相机、缺少输入、原生文件选择器标签不得误触。
+- 专项测试证据分级（已纠正）：点击后动态创建 input 并由脚本/运行时注入文件，仅是合成 DOM 路径；Playwright `expect_file_chooser()` + `set_files()` 仅是 Chromium 浏览器自动化 FileChooser 事件与文件/change 回读。两者都没有启动或操作 Windows OS 原生文件选择窗口，不能证明原生交接或真实上传闭环；撤销此前将其作为原生上传通过证据的效力，只保留 `SIMULATION_ONLY` / `BROWSER_AUTOMATION_ONLY`。
+- 源码 Blob：6619e218449f3962ee4db88605fb08c6041dcbbe
+- 测试 Blob：fbecd922c68470b659df2bcbca65e148256540e3
+- 状态：OPEN（等待完整 CI、线上页面验证及宿主验收）；不改变 I01–I12 状态、27 条 RAW 历史记录和 PR 准入门禁。
+
+
+- **Run 772 离线回归补证**：B05 在精确 merge checkout `51eb7d0d1bb3b5f961d7ade1b5adfa3bdfc2de5c` 通过；KZ 附加 8 个场景 PASS，覆盖首页相机识别、重复相机拒绝、面板优先级、动态 input 模拟、Playwright FileChooser fixture 和文件 change/readback。测试 Blob：`tests/yandex-kz-visual-entry.cjs` `74a132b7e7aa9befddcda2596967cada6c0c7291`；`tests/main-v4-yandex-entry-ambiguity-dom.py` `91e8c4dc14cad1f81173e23a953feca9bc9365c3`。这些仅证明离线/浏览器自动化回归，不证明真实 Yandex 页面或 Windows OS 对话框。当前 `adapters/upload-confirmation.js` 明确 `FILE_SET` 仅代表文件已写入控件，`siteAccepted` 仍为 false；不得将 `uploaded=true` 或 `FILE_SET` 解释为服务端接受。
+- **双入口拆分（源码整改，待 CI）**：现有 `yandex-kz` 固定为首页 `assist` 手动入口，`JingSouVisualEntry.open()` 不再程序化点击首页相机（`KZ_NATIVE_PICKER_MANUAL_ONLY`）；新增 `yandex-kz-reverse-images`，入口 `/images/`，复用历史 `input.CbirCore-FileInput[type=file]` 与 `input#image-search.image-search__picker`，并拥有独立上传规则和 Yandex 结果解析。`yandex-kz-images` 关键词入口原样保留。首页与 Images 页面使用不同 engineId、路径围栏和验收证据。
+- **源码路径静态风险边界**：当前 KZ runtime 在首页相机 `button.click()` 后等待控件；如果真实 Windows 原生选择器由该点击弹出，真实用户选择后的已填充 input 会被 `kzSurface()` 分类为 `busy`，runtime 当前 fail-closed 返回 `UPLOAD_IN_PROGRESS`。这只是源码路径推导，尚未在真实 Windows 站点复现；不能据此认定产品根因已证实，也不能绕过 busy 围栏。下一步必须在真实宿主确认首页点击后的实际 DOM/事件顺序，并单独验证 `/images/` 入口是否可走现有精确 file-input 路径。
+- **当前验收拆分**：W1 真实网页层（首页与 `/images/` 分别验证）= NOT_RUN；W2 Windows OS 原生文件选择器层（窗口出现、真实用户选择、trusted change、字节身份读回）= NOT_RUN；Yandex 服务端接受/结果路由 = NOT_RUN。缺陷继续 OPEN。
+
+## 2026-12-11｜Run 767 原始回执与 Yandex KZ 上传证据纠偏
+
+- **被测身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，被测 HEAD `df339bf5b549f714eca9ccf684c6e69e1d39fc77`；Run 767 / `48760482227`。PR 仍 Draft / 未合并。
+- **Run 767 原始结果**：历史回放 Job SUCCESS；主 Job Step 5 Guard FAIL、Step 11 CJS differential FAIL、Step 16 B05 Yandex DOM FAIL；Step 28 TEST 构建 SKIPPED，Step 31 准入 FAIL。不得记为完整回归通过。
+- **Step 5 根因**：`tools/main_integration_guard.py` 中 `tests/r15-s63-site-rule-continuation.cjs` 的补充测试映射仍固定旧 Yandex DOM 测试 Blob `9249c2b6...`，候选实际为 `fbecd922...`；属于精确授权映射未同步，不是运行时代码缺失。
+- **Step 11 根因**：`manual-learning-handoff-ui.cjs` 的两条断言仍要求 `JingSouLearnerState.readRegistrations` 出现在 `learner.js`；现行实现由 `learner.js` 调用 `JingSouLearnerState.loadRegistrations`，底层 `readRegistrations` 属于 `learner-state.js`。测试断言跨错模块边界，现已按真实模块职责修正。
+- **Step 16 根因**：离线 KZ fixture 中上传面板与首页相机按钮同时存在时，`kzSurface()` 先返回 `button-ready`，未优先识别 `panel-open`；同时首页 fixture 未拦截真实网络导航。现已调整面板状态优先级，并将首页导航改为拦截式离线 fixture。原生 OS 文件窗口仍不在 CI 能力范围内。
+- **Yandex KZ 分层验收**：W1 网页真实站点 DOM/相机点击/上传响应与结果回执 = NOT_RUN；W2 Windows 原生文件选择器出现、用户选取本地文件、网页接收回读 = NOT_RUN；Yandex 服务端接受及真实反向搜图结果 = NOT_RUN。可访问 `/images/` 只证明入口页面可达，不证明以上任一层。
+- **本轮代码/测试纠正**：面板优先级、离线 fixture 网络隔离、浏览器 FileChooser 与 Windows OS 原生窗口证据标签、学习器注册读取器测试边界、Guard 精确 Blob 映射已同步；新 CI 结果待本次文档提交触发后读取。
+- **正式状态不变**：`YANDEX-KZ-HOME-CAMERA-01` 保持 OPEN；I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；I04 OPEN、I09 PARTIAL；27 条 RAW 历史回放记录不改写；R2-15/R2-16 OPEN；Windows host acceptance NOT_RUN；不合并、不发布正式包。
+
+
+## 2026-12-11｜Yandex KZ 证据分层纠偏后的源码检查点
+
+- **当前分支 HEAD**：`e5d55c4bf103f1c3aeef46906c5b50a622a306f7`，PR #102 仍 Draft / 未合并。此前 Run 767 仍只对应 `df339bf5b549f714eca9ccf684c6e69e1d39fc77`，不能套用到本检查点。
+- **已写入的修正**：`adapters/visual-entry.js` Blob `47164f66e68ab531c2b9bc5252a246c92c4f7663`（上传面板优先于仍挂载的相机按钮）；`tests/main-v4-yandex-entry-ambiguity-dom.py` Blob `91e8c4dc14cad1f81173e23a953feca9bc9365c3`（离线路由拦截、面板状态预期、Playwright FileChooser 与动态 input 明确标为非 Windows 宿主证据）；`tests/manual-learning-handoff-ui.cjs` Blob `7d47d808eb45e6860859afc79af01598255d5ba5`（断言与实际 `loadRegistrations` / `learner-state.js` 模块职责一致）；Guard Blob `8b4d0773598e6f03066d63491348121ee6c3aebf`（同步两个授权映射的精确测试 Blob 与生产 Blob）。
+- **验证状态**：新 HEAD 当前尚无对应 GitHub Actions run 或 status check，以上修正的 CI 状态为 NOT_RUN；Run 767 的失败记录保留，不以源码提交或静态回读替代新 CI。容器网络无法访问 GitHub，未伪称本地克隆或本地运行成功。
+- **Yandex KZ 门禁**：`YANDEX-KZ-HOME-CAMERA-01` 仍 OPEN；W1 真实网页 DOM/相机交互/上传响应 NOT_RUN；W2 Windows OS 原生文件选择器交接 NOT_RUN；服务端接受与真实结果页 NOT_RUN。动态 input 和 Playwright FileChooser 两项只作为模拟/浏览器自动化覆盖，不具备 Windows 原生交接证明效力。
+- **其他正式状态**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；I04 OPEN、I09 PARTIAL；27 条 RAW 记录原样保留；R2-15/R2-16 OPEN；host acceptance NOT_RUN；不合并、不发布、不生成正式包。
+
+
+- **Guard 二次闭合**：复核发现学习器测试 Blob 还被 `resource/learner.js`、`resource/learner-guide.js`、`resource/learner.html` 的授权映射及 supplemental pins 共引用 6 次；已全部同步至新测试 Blob `7d47d808eb45e6860859afc79af01598255d5ba5`，不保留旧 `47cd0c14...`。当前代码/测试/Guard 检查点为 `f49e48a75098b0b9c339b8f52c8c75eff365c819`。
+- **最终验证状态**：该检查点仍没有对应 Actions run 或 status check，CI = NOT_RUN；Run 767 不能替代新 HEAD 验证。W1/W2 Windows 与真实站点验收继续 OPEN / NOT_RUN。
+
+
+## 2026-12-11｜Run 772 精确回执、Yandex KZ 离线回归与准入阻断
+
+- **PR / 源码身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，PR HEAD `81b4c9150e6689f6ee175ce938ee723763d27e8c`；本次实际测试 merge checkout `51eb7d0d1bb3b5f961d7ade1b5adfa3bdfc2de5c`，Tree `9d9353e42c4249f962d38e6c4d4c0bc76ebc73c3`。Run 772 / `48763523231`；主 Job `149910232283`，历史回放 Job `149910231743`。PR 仍 Open / Draft / 未合并。
+- **主 Job 原始结果**：Step 1–30 全部 SUCCESS；Step 31 最终准入 BLOCKED，唯一原因是 I01–I12 全部 `STATUS_NOT_PASS`。这是正式功能/宿主/独立审查证据尚未满足的正确门禁，不是前 30 步自动化回归失败；不得通过改状态字段或放宽准入脚本消除。
+- **CJS differential**：375/375 PASS，失败 0、缺失 0；基线 227 项 / 192 PASS。分类：157 retained pass、2 recovered same test、68 changed test pass、148 new test pass、0 new failure、0 changed test failure、0 prior failure still open、0 missing test。原始报告 SHA-256 `97531f1a6d7f353467ab227ee2ba1ce0b93b4033e5f84b57da010b9e9be15bdb`。
+- **Python DOM / Yandex**：Python DOM 20/20 PASS。B05 Yandex 离线测试通过；KZ 附加 8/8 PASS，明确包括动态 input `SIMULATION ONLY`、Playwright FileChooser `NOT Windows OS native picker`。Lenso 附加 18 项亦为拦截式离线 fixture。无真实 Yandex 网络上传或 OS 文件窗口证据。
+- **历史回放**：Job `149910231743` SUCCESS；27 条仍为 `2 RAW_PASS / 25 RAW_NONZERO`，原始报告 SHA-256 `751eb1bcd906f11b285cab9ab1e13afdb3636058a72a557d4aa12cbfe679ffc7`，ZIP SHA-256 `ee53a5d4051e87cce5aa5fc930f322bd09328def6475a4cb34cf3b00c8c51a33`，报告 ledger SHA-256 `da2cf0ed4868977ce601ead95d0c76ea94568edb45a12e24ea7fd1ab1281901a`。与此前相同，不改写、不语义核销。
+- **源级审查快照**：154 recorded refs / 161 current refs / 152 unique heads；source comparisons 131（82 matched / 49 unmatched）；source review 3 REVIEWED_CURRENT / 117 STALE / 1208 NEEDS_REVIEW，remaining 1325。既有 128 对继续复用，不重跑。此为源码差异盘点，不是功能语义或宿主验收。
+- **TEST-only 构建身份**：版本 `4.0.0.28`，203 runtime files；构建 source commit `51eb7d0d1bb3b5f961d7ade1b5adfa3bdfc2de5c` / tree `9d9353e42c4249f962d38e6c4d4c0bc76ebc73c3`；内层 `JingSou-consolidated-local-test.zip` 8,954,366 bytes，SHA-256 `9bc4f9000bf9bdab7ef33f4e478cdb27b56ff20676b6831629ae966f67f70f5c`，203 entries，CRC/readback PASS。BUILD-IDENTITY：`remote_sync=NOT_RUN`、`host_acceptance=NOT_RUN`、`independent_review=NOT_RUN`、公开分发许可 `BLOCKED`。主证据 artifact `16512605193`，ZIP 11,564,964 bytes，SHA-256 `d9a98a2891acfa53bd13387d2b0ac38d3770813d33000a17ce245cce259dab13`。该构建只记 TEST-ONLY，不构成宿主验收或正式发布。
+- **UI 证据**：七页双视口截图身份和 SHA/PNG 结构检查通过，但元数据 `visualAcceptance=NOT_RUN`；不计人工视觉 PASS。
+- **状态不变**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；I04 OPEN、I09 PARTIAL；UX-LEARN-01 OPEN；`YANDEX-KZ-HOME-CAMERA-01` OPEN；R2-15/R2-16 OPEN；Windows host acceptance NOT_RUN；27 条 RAW 历史记录不变；不合并、不发布正式包。
+- **Skill / 反模式**：权威 Skill V1.11.8，main commit `21e1a64a0ec3f3a922126301ba7b7c632313d3a6`，Skill Blob `dade7151a4db47b6e48c2118a24af16ce9439c4a`；低效做法清单 Blob `3a34eeae3991a36e7d941f83bcd5ad274745432c`。本轮按 ANTI-START-01/02/05/10/11/15/17/18/21/23/24/25、ANTI-FAIL-01/06、ANTI-DELIVERY-18/19 执行；将最终 Step 31 解释为准入状态阻断，不重复修复已通过的前置自动化步骤；NEW_ANTI_PATTERN=NONE。
+
+- **Run 774 / 775 回归结果**：两轮主 Job Step 1–30 均 SUCCESS；Step 31 仅因 I01–I12 仍非 PASS 而按门禁 BLOCKED。Run 774 = `48768675762`，Run 775 = `48768713522`。不能将 Step 31 的功能准入阻断解释为 Yandex KZ 自动化测试失败，也不能因此提升 Yandex KZ 状态。

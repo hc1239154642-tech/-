@@ -43,3 +43,23 @@ KEEP 保留；REPLACE 验证行为等效或改善后替代；ADAPT 旧入口通�
 待清理台账：路径/ref、来源SHA、用途、动态/静态依赖、对应功能及测试、目标main SHA、归档位置、删除理由。唯一成果、未知来源、未合并PR、未验证迁移、回退资产一律保护。祖先关系不是功能继承证明；非祖先迁移需逐功能核销。
 先归档并验证可恢复性，再独立cleanup PR；检查Manifest/import/动态加载/消息/HTML/build引用，删除前后tree diff及全量回归；失败撤回。保留最终源码、测试/fixtures、构建脚本、依赖锁、必要文档、版本和验收账本、回退标签、已核验安装包；不重写历史、不误删唯一成果。清理前重新读取refs防并发遗漏。
 交付收据：来源HEAD、合并commit、最终tree、功能账本、测试证据、环境、ZIP SHA256与下载链接、未关闭缺口。清理后重新从main构建并核验。
+
+## 6. 2026-12-08 重复分支引用人工清理标记（用户授权）
+
+状态 `MANUAL_DELETE_PENDING`：本次仅标记11个同 SHA 重复引用，不核销任何历史功能、不解除全局清理门禁、不删除唯一历史证据。实时读取157个分支及23个开放PR；下表两端 HEAD 完全相同，待删除端非保护分支且未被开放PR用作源或目标。仓库外部链接、构建/自动化按分支名称引用仍须人工确认；若存在依赖或任一 HEAD 改变则跳过。删除前再次核对，始终保留右列分支；删除后回读远端确认，才标 `DELETED`。当前实际删除0/11。
+
+| 标记 | 待删除分支（DELETE） | 必须保留（KEEP） | 相同 HEAD SHA |
+|---|---|---|---|
+| [ ] D01 | `fix/ad-final-convergence-20261203` | `archive/v4.0.0.28-ad-run556` | `958b006b004d6ff05dde6dcc06ba3e6295ca626b` |
+| [ ] D02 | `test-package/m01-source-a8d667fde6c0` | `feat/v1.21.0-alpha.2-m01-engine-adapters` | `a8d667fde6c04e76e0915a14bea20e9101a70880` |
+| [ ] D03 | `test-package/m02-source-f56a997dce3a` | `feat/v1.21-m02-adaptive-scheduler` | `f56a997dce3a8bc778f3fe8758ac5e39b74ff0f1` |
+| [ ] D04 | `test-package/m03-source-a70e37945c23` | `feat/v1.21-m03-original-image-quality` | `a70e37945c23b70c0b344df0f65d6ff72cac0aa7` |
+| [ ] D05 | `test-package/m04-source-e0a545de85aa` | `feat/v1.21-m04-progressive-gallery` | `e0a545de85aa3bf4b61a9c92000284c110107fd1` |
+| [ ] D06 | `test-package/m05-source-196073665e42` | `feat/v1.21-m05-cross-engine-aggregation` | `196073665e427c50c90091fe7334db9e5743e579` |
+| [ ] D07 | `test-package/m06-source-d4d1934c0b2d` | `feat/v1.21-m06-second-search-loop` | `d4d1934c0b2dd3bfb307a6b0771241fbae5589ed` |
+| [ ] D08 | `test-package/m07-source-8a376120313d` | `feat/v1.21-m07-engine-configuration` | `8a376120313d3f6fc8dac98e98a8cef1f4d208e7` |
+| [ ] D09 | `test-package/m08-integration-r3-118f83c` | `dev/v1.21-m01-m08-r3-test-only` | `118f83ccf66aec8593a7fe555a523efabe763625` |
+| [ ] D10 | `review/v1.19.27-base` | `fix/v1.19.27-explicit-download-recovery` | `9130e5294476bb310ae460e5c96dee7e00307fd7` |
+| [ ] D11 | `test/m151-formal-get-dom-ci-round2` | `test/m151-formal-get-dom-ci` | `38fe2aea9afa1685dcb721d7416e1690d3069caa` |
+
+其余分支全部保持原状，包括 main、当前PR #102、archive/*、所有开放PR源/目标及未核销历史支线。此处不等同于正式产品验收或源级清理完成。
