@@ -336,7 +336,7 @@ internal static class Program
 
 internal static class ChromeFileDialog
 {
-    private sealed record SelectionResult(bool Ok, string Code);
+    internal sealed record SelectionResult(bool Ok, string Code);
 
     [DllImport("kernel32.dll")]
     private static extern uint GetCurrentProcessId();
@@ -358,7 +358,7 @@ internal static class ChromeFileDialog
 
     private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
-    public static SelectionResult SelectUnique(string filePath, TimeSpan timeout)
+    internal static SelectionResult SelectUnique(string filePath, TimeSpan timeout)
     {
         var parentPid = ParentProcessId((uint)GetCurrentProcessId());
         if (parentPid == 0) return new(false, "NATIVE_CHROME_PARENT_NOT_FOUND");
