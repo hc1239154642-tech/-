@@ -10,7 +10,7 @@ function input({name='encoded_image',id='',parentClass='',hidden=false,disabled=
   matches:s=>s===':disabled,[capture],[aria-disabled=true]'?(disabled||capture):false,
   closest:s=>s==='.related-search-upload'&&parent?parent:null,getRootNode:()=>({})};
 }
-function page(files=[],nodes=[],frames=[]){return {location:{protocol:'https:',hostname:'lens.google.com',pathname:'/'},
+function page(files=[],nodes=[],frames=[],hostname='lens.google.com'){return {location:{protocol:'https:',hostname,pathname:'/'},
  querySelectorAll(selector){if(selector==="input[type='file']")return files;if(selector==='iframe')return frames;if(selector==='*')return nodes;if(selector.includes('button'))return nodes;return [];},querySelector:()=>null};}
 const one=input(),unique=api.scan('google-lens',page([one]));
 A.equal(unique.status,'input-ready');A.equal(unique.input,one);
@@ -48,7 +48,7 @@ const button={localName:'button',isConnected:true,disabled:false,textContent:'Se
 const buttonHit=api.scan('google-lens',page([],[button]));
 A.equal(buttonHit.status,'button-ready');A.equal(buttonHit.button,button);
 const scoped3d=input({name:'other',id:'',parentClass:'related-search-upload',files:[{name:'existing.png'}]});
-A.equal(api.scan('3d66-image',page([scoped3d])).status,'busy');
+A.equal(api.scan('3d66-image',page([scoped3d],[],[],'www.3d66.com')).status,'busy');
 A.ok(runtime.includes('["ambiguous","unsupported","login"].includes(surface.status)'));
 A.ok(runtime.includes('["unsupported","busy","unsafe","ambiguous"].includes(hit.status)'));
 console.log('PASS; ambiguous status consumed by runtime, iframe and DOM caps, hidden/busy/unsafe and negative policy');
