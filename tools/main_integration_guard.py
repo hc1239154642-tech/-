@@ -3385,7 +3385,7 @@ PINNED_FILES = (
     ('tests/main-v4-pinterest-exact-input-priority.cjs', '99e04d4fedde5e46148060b0f0b46852355b7535'),
     ('tests/m146-yandex-tr-and-visual-picker-contract.cjs', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1'),
     ('tests/main-v4-export-filename-contract.cjs', '06dd9e945b24d3ac59293955f520e82140919020'),
-    ('tests/main-v4-search-never-auto-download.cjs', '628d7a3fbe7419aaf9f31527769f511ff7df21a9'),
+    ('tests/main-v4-search-never-auto-download.cjs', '8e9387505682bbfcc4bca0ecaebef525a54ca4739'),
     ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
     ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
 )
