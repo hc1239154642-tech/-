@@ -2,7 +2,8 @@ const {test}=require("node:test"),assert=require("node:assert/strict"),fs=requir
 const bg=fs.readFileSync("background.js","utf8");
 function sources(bg){
  const cut=(a,b)=>{const i=bg.indexOf(a),j=bg.indexOf(b,i+1);if(i<0||j<=i)throw Error("source boundary "+a);return bg.slice(i,j)};
- return {live:cut("async function runLiveSearch(","\n// Main frame is replaced during a real visual-search upload/redirect."),batch:cut("async function collectBatchImage(","\nfunction waitForTabReady("),retry:cut("async function retryLiveEngine(","\nasync function batchSearch(")};
+ const helpers=cut("function imageVariants(","\n// Persistent, privacy-minimized download state.");
+ return {helpers,live:cut("async function runLiveSearch(","\n// Main frame is replaced during a real visual-search upload/redirect."),batch:cut("async function collectBatchImage(","\nfunction waitForTabReady("),retry:cut("async function retryLiveEngine(","\nasync function batchSearch(")};
 }
 function fixture(bg,{kind="live",count=1,local=true,legacy=true,failure="",keyword=false}={}){
  const value=local?"data:image/png;base64,AA==":keyword?"sample keyword":"https://img.test/reference.jpg";
@@ -24,7 +25,7 @@ function fixture(bg,{kind="live",count=1,local=true,legacy=true,failure="",keywo
  appendUnmergedResult:(m,x,id)=>{m.set(x.url,{...x,engineId:id});return true},recordEngineDiagnostic:async x=>{if(x.error)calls.errors.push(x.error)},releaseCollectorTab:noop,
  JingSouReadRecovery:{decide:()=>({allowed:false,code:"FIXTURE"})},identifyCollectionFailure:()=>"RESULT_PARSE_EMPTY",JingSouAdaptiveSearch:{verifiedEvidence:()=>({directLimit:2,reports:{},reason:"fixture"}),evidence:()=>({directLimit:2,reports:{}}),order:x=>x,runProgressive:async(items,o)=>{await Promise.all(items.map(o.onWave))},normalize:()=>"negative"},console:{warn:(...x)=>calls.errors.push(x.map(y=>String(y)).join(" "))},rollbackPendingGallery:noop
  };
- const fn=new Function(...Object.keys(deps),sources(bg)[kind]+"\nreturn "+(kind==="live"?"runLiveSearch":"collectBatchImage")+";")(...Object.values(deps));
+ const extracted=sources(bg);const fn=new Function(...Object.keys(deps),extracted.helpers+extracted[kind]+"\nreturn "+(kind==="live"?"runLiveSearch":"collectBatchImage")+";")(...Object.values(deps));
  return {calls,value,run:()=>kind==="live"?fn(engines,value,"test",value):fn(engines,value,noop,"task")};
 }
 async function runCases(bg){
