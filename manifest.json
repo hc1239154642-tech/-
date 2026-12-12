@@ -23,7 +23,8 @@
     "webNavigation",
     "webRequest",
     "clipboardRead",
-    "contentSettings"
+    "contentSettings",
+    "nativeMessaging"
   ],
   "optional_host_permissions": [
     "http://*/*",
