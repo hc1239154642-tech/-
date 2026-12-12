@@ -1,3 +1,14 @@
+## 2026-12-12｜Run 867 精确 Blob 断言漂移闭环（待新 HEAD CI）
+
+- **唯一基线**：PR #102 / `fix/v4-host-feedback-20261207` → `main`；本轮被测源码 HEAD `fca2e9ceb84d13d3c4de5e05cc4467f7e6611393`；Run 867 `48939478262` 的 merge checkout `aa07de7de982e0f9ebdedba42f0ca8e93e8b3e8a`。PR 仍 Open / Draft / TEST-ONLY，未合并。
+- **Run 867 原始结果（保留，不覆盖）**：主 Job FAIL；历史回放 Job SUCCESS。CJS differential 为 378/379，唯一失败 `tests/main-v4-admission-evidence.cjs`；报告分类 retained_pass=147、changed_test_pass=79、new_test_pass=151、new_test_failure=1、missing_test=0。Guard Step 5 PASS；原始历史回放步骤 PASS；原始 Python DOM 17 项、B05、B06、统一管理器、学习器、四面板、录制、离线 Chromium 上传/采集、图库和历史持久化等步骤均 PASS。Step 34 最终准入按设计 BLOCKED：I01–I12 当前均非 PASS。Run 867 不作为完整 CI PASS。
+- **首个失败断言已由完整日志确认**：`tests/main-v4-admission-evidence.cjs` 在逐项校验 Gate 的 `current_tests[].blob` 时发现 `tests/main-v4-search-never-auto-download.cjs` 记录仍为旧 Blob `628d7a3fbe7419aaf9f31527769f511ff7df21a9`，而 Run 867 merge checkout 中该测试的真实 Git Blob 为 `8e9387505682bbfcc4bca0ecaebef525a54ca473`。这与 Run 862 记录的测试修正目标一致；此前 Gate 的两个语义映射仍残留旧 Blob，属于验收映射未同步，不是生产上传实现失败。
+- **最小修正**：仅将 Gate 中上述两个 `current_tests[].blob` 从旧值改为实际当前测试 Blob；保留两个条目的 `CI_PENDING`、全部 `previous_evidence`、历史依赖与原始 27 条 RAW。Gate 更新前 Blob `a6b9e44f6fe4cee09b7afed293f0eee862f25d1c`，更新后 Blob `dca9359d7e120ad02281475febef507b08bb8b5d`，更新提交 `0c25158f5897054c7510170f3aa6eec678378b92`。未修改生产代码、测试逻辑或 Guard 精确授权。
+- **新 HEAD 验收状态**：Gate 映射修正已提交；本条台账记录随后追加，等待绑定最终新 PR HEAD 的完整 CI。Run 867 的 CJS 378/379 与 FAIL 保留为修复前证据；不得回填为 PASS。离线 DOM/Chromium 通过不等于真实网站、Windows Chrome/原生文件选择器、七界面人工视觉或独立审查通过。
+- **保护项**：I01–I12 保持 7 PARTIAL / 5 OPEN / 0 PASS；27 条 RAW 原始回放及 97 张历史素材不改写；R2-15/R2-16、UX-LEARN-01、UX-GALLERY-VERIFY-01 和 Windows host acceptance 不提升、不覆盖。无打包、无合并、无发布。
+
+---
+
 ## 2026-12-12｜Run 862 两项 CJS 新失败闭环与语义依赖重验
 
 - **Run 862 原始结果（不可改写）**：Run 48928000047，测试 PR HEAD 5f3ba9f74e7f153f1158556ab392a4ae1804bd5f；主准入 Job FAIL，历史回放 Job SUCCESS；CJS 377/379。两项新增失败为 tests/main-v4-admission-evidence.cjs 的当前语义依赖 Blob 漂移（tests/v4-workspace-integration.cjs 期望旧 Blob 8f8e980b2d293abe2bfa2896dcbdcf916f18b878，实际 2c678e0fcf0c3b4c91d4be4b7e9f847199c79f38）和 tests/main-v4-search-never-auto-download.cjs 将不含上传函数的 helper source 误纳入 memory-path 断言。历史回放 Job SUCCESS 不代表 27 条历史 RAW 全 PASS：仍为 25 RAW_NONZERO / 2 RAW_PASS；不改写任何 RAW。
