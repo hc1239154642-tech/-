@@ -1,3 +1,14 @@
+## 2026-12-12｜Run 862 两项 CJS 新失败闭环与语义依赖重验
+
+- **Run 862 原始结果（不可改写）**：Run 48928000047，测试 PR HEAD 5f3ba9f74e7f153f1158556ab392a4ae1804bd5f；主准入 Job FAIL，历史回放 Job SUCCESS；CJS 377/379。两项新增失败为 tests/main-v4-admission-evidence.cjs 的当前语义依赖 Blob 漂移（tests/v4-workspace-integration.cjs 期望旧 Blob 8f8e980b2d293abe2bfa2896dcbdcf916f18b878，实际 2c678e0fcf0c3b4c91d4be4b7e9f847199c79f38）和 tests/main-v4-search-never-auto-download.cjs 将不含上传函数的 helper source 误纳入 memory-path 断言。历史回放 Job SUCCESS 不代表 27 条历史 RAW 全 PASS：仍为 25 RAW_NONZERO / 2 RAW_PASS；不改写任何 RAW。
+- **语义依赖处理**：只更新 Gate 中 tests/v4-workspace-integration.cjs 当前语义依赖 Blob 到实测 Blob 2c678e0fcf0c3b4c91d4be4b7e9f847199c79f38，原 Blob 与 Run 48481016951、48476191254 的历史 PASS 元数据保留在 previous_evidence / previous_blob。对应当前测试状态为 CI_PENDING；历史语义行和历史 RAW 记录不重新标记、不覆盖。
+- **搜索测试处理**：保留对 helpers/live/batch/retry 全部 source 的磁盘/下载路径禁用检查；memory upload uploadSearchImage() 只对实际执行的 live/batch/retry 路径断言，避免把共享 helper 片段误判为执行入口。没有放宽生产上传实现或自动下载边界。
+- **Guard 精确授权**：tests/main-v4-search-never-auto-download.cjs 新 Blob 8e9387505682bbfcc4bca0ecaebef525a54ca473 已替换 Guard 单一精确 pin；Guard 新 Blob f3ed6ef471cc09586c364d14f6649424faf77b95。工作流没有另建、也没有放宽 PINNED_FILES。
+- **准入边界**：Run 862 的 node tools/main-v4-admission-evidence.cjs 仍因 I01–I12 均非 PASS 而 BLOCKED；这是既有功能/宿主准入状态，不得因本轮 CJS 修复伪造为 PASS。历史回放 Job 的 RAW_NONZERO 记录与 I01–I12 状态不改写。Windows Chrome、真实 Yandex 站点/原生文件选择器、人工证据真实性审查继续 NOT_RUN；不打包、不合并、不发布。
+- **本轮修正状态**：两项 CJS 失败均已有针对性源码/台账修正，Guard pin 同步，等待绑定新 PR HEAD 的 CI 重新验证；在新 CI 结束前状态保持 CI_PENDING，不把 Run 862 作为修正通过证据。
+
+---
+
 ## 2026-12-12｜Yandex TR 97-case 原始素材保护、构建门禁与回执身份集中整改
 
 - **唯一基线**：PR #102 / `fix/v4-host-feedback-20261207` → `main`；起始源码 HEAD `e2bbd81c3fce62fa692cd4393c471e5abd18446d`，Tree `7c3319c6efe4339309e9dc37678b9f3376f5bb61`；PR Open / Draft / 未合并。Guard immutable SOURCE 为 `958b006b004d6ff05dde6dcc06ba3e6295ca626b`。本轮开始前最新 Run 844 `48860140251` 绑定起始 HEAD：历史回放 Job SUCCESS；主 Job CJS 零失败门禁、B06、七界面截图身份和最终准入步骤 FAIL。Run 844 原始结果不改写；缺完整断言日志的根因保持 UNKNOWN。
