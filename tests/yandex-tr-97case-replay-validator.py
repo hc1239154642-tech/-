@@ -43,7 +43,7 @@ with tempfile.TemporaryDirectory() as temp:
     except ValueError as exc:check('REPLAY_HOST_PLATFORM_OR_BROWSER_MISMATCH' in str(exc),'Windows Chrome category required')
     payload['hostPlatform']='Windows';payload['runAt']='2026-12-12T09:00:00';write()
     try:validate();raise AssertionError('naive timestamp accepted')
-    except ValueError as exc:check('timezone-aware' in str(exc),'runAt timezone required')
+    except ValueError as exc:check('REPLAY_RUN_AT_MUST_BE_TIMEZONE_AWARE' in str(exc),'runAt timezone required')
     payload['runAt']='2026-12-12T09:00:00+08:00';payload['case']['evidence'][0]['sha256']='0'*64;write()
     try:validate();raise AssertionError('tampered evidence accepted')
     except ValueError as exc:check('HOST_EVIDENCE_SHA256_MISMATCH' in str(exc),'evidence file digest verified')
