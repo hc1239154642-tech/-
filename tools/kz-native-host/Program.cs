@@ -230,7 +230,9 @@ internal static class Program
         var changed = exact with { TabId = 8 };
         Check(IdentityMatches(exact, session), "SELFTEST_IDENTITY_EXACT");
         Check(!IdentityMatches(changed, session), "SELFTEST_IDENTITY_TAB");
+        var tempPath = session.Stream.Name;
         session.Stream.Dispose(); session.Hash.Dispose();
+        try { File.Delete(tempPath); } catch { }
     }
 
     private static int ChunkCount(int bytes) => (bytes + MaxChunkBytes - 1) / MaxChunkBytes;
