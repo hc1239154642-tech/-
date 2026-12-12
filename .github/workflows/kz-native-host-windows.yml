@@ -32,6 +32,9 @@ jobs:
       - name: Execute native host protocol self-test
         shell: pwsh
         run: "& '$env:RUNNER_TEMP\jingsou-kz-native-host\JingSou.KzNativeHost.exe' --self-test"
+      - name: Exercise framed native host protocol and integrity fences
+        shell: pwsh
+        run: node tests/kz-native-host-protocol.cjs "$env:RUNNER_TEMP\jingsou-kz-native-host\JingSou.KzNativeHost.exe"
       - name: Parse installer and uninstaller scripts
         shell: pwsh
         run: |
