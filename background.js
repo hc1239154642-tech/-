@@ -645,8 +645,9 @@ async function runKzNativePickerHandoff(tabId,engine,value,taskId,documentId,ent
     return {status:"input-set",evidence:handoffContract?{...rawEvidence,handoffContract}:rawEvidence};
   }catch(error){
     if(port&&sessionId){try{await kzNativeCall(port,{command:"cancel",...binding,sessionId},2500);}catch{}}
-    if(error?.code==="NATIVE_DIALOG_NOT_FOUND"||error?.code==="NATIVE_PARENT_NOT_CHROME")error.kzNativeFallbackSafe=true;
-    if(error?.code==="KZ_NATIVE_HOST_UNAVAILABLE"||error?.code==="KZ_NATIVE_PERMISSION_REQUIRED")error.kzNativeFallbackSafe=true;
+    if(error?.code==="NATIVE_DIALOG_NOT_FOUND")error.kzNativeFallbackSafe=true;
+    if(!clickAttempted&&!selected&&/^NATIVE_|^KZ_NATIVE_/.test(String(error?.code||""))&&
+       !["TASK_CHANGED","UPLOAD_TARGET_CHANGED"].includes(error.code))error.kzNativeFallbackSafe=true;
     if(clickAttempted&&!selected)error.handoffMayHaveOccurred=Boolean(error?.handoffMayHaveOccurred);
     throw error;
   }finally{try{port?.disconnect();}catch{}}
