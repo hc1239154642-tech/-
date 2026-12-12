@@ -68,12 +68,10 @@ async function main(){
   const badFinalize=await call({command:'finalize',...binding,sessionId:badSession});
   A.equal(badFinalize.ok,false);A.equal(badFinalize.code,'NATIVE_IMAGE_INTEGRITY_MISMATCH');
 
+  const exitPromise=new Promise(resolve=>child.once('exit',resolve));
   child.stdin.end();
-  const exit=await new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>reject(Error('HOST_EXIT_TIMEOUT')),5000);
-    child.once('exit',(code)=>{clearTimeout(timer);resolve(code);});
-  });
+  const exit=await Promise.race([exitPromise,new Promise((_,reject)=>setTimeout(()=>reject(Error('HOST_EXIT_TIMEOUT')),5000))]);
   A.equal(exit,0,'host must exit cleanly after protocol stream closes');
-  console.log('PASS KZ native host framed protocol: 17 assertions (identity, chunk order/size, SHA-256, TTL, cleanup)');
+  console.log('PASS KZ native host framed protocol: 24 assertions (identity, chunk order/size, SHA-256, TTL, cleanup)');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
