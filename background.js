@@ -559,6 +559,99 @@ function queueSearchUpload(upload,tabId=null,direct=false,{isCurrent=()=>true,ti
   });
 }
 
+function kzNativeError(code, fallbackSafe=false, handoffMayHaveOccurred=false) {
+  const error=Error(code);error.code=code;error.kzNativeFallbackSafe=fallbackSafe;error.handoffMayHaveOccurred=handoffMayHaveOccurred;return error;
+}
+function kzNativeCall(port,payload,timeoutMs=12000) {
+  return new Promise((resolve,reject)=>{
+    const requestId=crypto.randomUUID();let timer=null;
+    const cleanup=()=>{if(timer!==null)clearTimeout(timer);port.onMessage.removeListener(onMessage);port.onDisconnect.removeListener(onDisconnect);};
+    const onMessage=message=>{if(message?.requestId!==requestId)return;cleanup();if(message.ok!==true)reject(kzNativeError(message.code||"KZ_NATIVE_HOST_REJECTED",["NATIVE_DIALOG_NOT_FOUND","NATIVE_PARENT_NOT_CHROME"].includes(message.code),false));else resolve(message);};
+    const onDisconnect=()=>{const detail=chrome.runtime.lastError?.message||"";cleanup();reject(kzNativeError("KZ_NATIVE_HOST_DISCONNECTED"+(detail?":"+detail:""),false,false));};
+    port.onMessage.addListener(onMessage);port.onDisconnect.addListener(onDisconnect);
+    timer=setTimeout(()=>{cleanup();reject(kzNativeError("KZ_NATIVE_HOST_TIMEOUT",false,false));},timeoutMs);
+    try{port.postMessage({...payload,requestId});}catch{cleanup();reject(kzNativeError("KZ_NATIVE_HOST_POST_FAILED",false,false));}
+  });
+}
+function kzBytesToBase64(bytes) {let binary="";for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);return btoa(binary);}
+async function runKzNativePickerHandoff(tabId,engine,value,taskId,documentId,entryUrl,isCurrent,startedAt) {
+  if(!await chrome.permissions.contains({permissions:["nativeMessaging"]}))throw kzNativeError("KZ_NATIVE_PERMISSION_REQUIRED",true,false);
+  if(!/^[0-9a-f-]{36}$/i.test(taskId)||!Number.isInteger(tabId)||typeof documentId!=="string"||!documentId||!/^https:\/\/yandex\.kz\/(?:\?source=tabbar)?$/.test(entryUrl))throw kzNativeError("KZ_NATIVE_BINDING_INVALID",true,false);
+  if(!await isCurrent())throw kzNativeError("TASK_CHANGED",false,false);
+  const tab=await chrome.tabs.get(tabId).catch(()=>null);if(!tab||tab.id!==tabId||tab.pendingUrl||tab.url!==entryUrl)throw kzNativeError("UPLOAD_TARGET_CHANGED",false,false);
+  if(typeof value!=="string"||!/^data:image\/(?:png|jpeg|webp|gif|avif);base64,/i.test(value))throw kzNativeError("KZ_NATIVE_IMAGE_DATA_INVALID",true,false);
+  let port=null,sessionId=null,selected=false,clickAttempted=false;const binding={taskId,tabId,documentId,url:entryUrl};
+  try{
+    let blob;try{blob=await (await fetch(value)).blob();}catch{throw kzNativeError("KZ_NATIVE_IMAGE_DECODE_FAILED",true,false);}
+    if(!blob.size||blob.size>40*1024*1024||!/^image\/(?:png|jpeg|webp|gif|avif)$/i.test(blob.type))throw kzNativeError("KZ_NATIVE_IMAGE_LIMIT_OR_MIME",true,false);
+    const bytes=new Uint8Array(await blob.arrayBuffer()),digest=await crypto.subtle.digest("SHA-256",bytes);
+    const sha256=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+    const chunkSize=192*1024,chunkCount=Math.ceil(bytes.length/chunkSize),extension=blob.type==="image/jpeg"?"jpg":blob.type.split("/")[1];
+    try{port=chrome.runtime.connectNative("com.jingsou.kz_native_host");}catch{throw kzNativeError("KZ_NATIVE_HOST_UNAVAILABLE",true,false);}
+    const begun=await kzNativeCall(port,{command:"begin",...binding,fileName:"jingsou-upload."+extension,mime:blob.type,byteLength:bytes.length,sha256,ttlMs:120000},12000);
+    sessionId=begun.sessionId;if(!sessionId)throw kzNativeError("KZ_NATIVE_SESSION_MISSING",true,false);
+    for(let index=0;index<chunkCount;index++){
+      if(!await isCurrent())throw kzNativeError("TASK_CHANGED",false,false);
+      const part=bytes.subarray(index*chunkSize,Math.min(bytes.length,(index+1)*chunkSize));
+      await kzNativeCall(port,{command:"chunk",...binding,sessionId,chunkIndex:index,chunkCount,data:kzBytesToBase64(part)},15000);
+    }
+    const finalized=await kzNativeCall(port,{command:"finalize",...binding,sessionId},15000);
+    if(finalized.sha256!==sha256||finalized.receivedBytes!==bytes.length)throw kzNativeError("KZ_NATIVE_FINALIZE_RECEIPT_MISMATCH",true,false);
+    if(!await isCurrent())throw kzNativeError("TASK_CHANGED",false,false);
+    const before=await chrome.tabs.get(tabId).catch(()=>null);if(!before||before.id!==tabId||before.url!==entryUrl||before.pendingUrl)throw kzNativeError("UPLOAD_TARGET_CHANGED",false,false);
+    const token=crypto.randomUUID();
+    const armed=await chrome.scripting.executeScript({
+      target:{tabId,documentIds:[documentId]},args:[token],
+      func:token=>{
+        const api=globalThis.JingSouVisualEntry;if(!api)return {ok:false,code:"KZ_CAMERA_ADAPTER_MISSING"};
+        const hit=api.kzSurface(document,"yandex-kz");let target=null,kind="";
+        if(hit.status==="button-ready"&&hit.button){target=hit.button;kind="camera-button";}
+        else if(hit.status==="input-ready"&&hit.trigger){target=hit.trigger;kind="camera-label";}
+        else return {ok:false,code:"KZ_CAMERA_"+String(hit.status||"NOT_FOUND").toUpperCase()};
+        if(!target.isConnected||target.matches?.(":disabled,[aria-disabled=true]")||target.closest?.("[hidden],[inert],[aria-hidden=true]"))return {ok:false,code:"KZ_CAMERA_TRIGGER_UNSAFE"};
+        globalThis.__jingsouKzNativeWaiters??=new Map();
+        const waiter={changed:false,target:null,listener:null};
+        waiter.listener=event=>{const node=event.target;if(node?.matches?.("input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker")){waiter.changed=true;waiter.target=node;}};
+        document.addEventListener("change",waiter.listener,true);globalThis.__jingsouKzNativeWaiters.set(token,waiter);
+        try{target.click();return {ok:true,clicked:true,kind};}
+        catch{document.removeEventListener("change",waiter.listener,true);globalThis.__jingsouKzNativeWaiters.delete(token);return {ok:false,code:"KZ_CAMERA_CLICK_FAILED"};}
+      }
+    });
+    const arm=Array.isArray(armed)&&armed.length===1?armed[0]:null;
+    if(!arm||arm.frameId!==0||arm.documentId!==documentId||arm.result?.ok!==true)throw kzNativeError(arm?.result?.code||"KZ_CAMERA_TRIGGER_UNVERIFIED",true,false);
+    clickAttempted=true;if(!await isCurrent())throw kzNativeError("TASK_CHANGED",false,false);
+    const selectedReply=await kzNativeCall(port,{command:"select",...binding,sessionId},19000);
+    if(selectedReply.code!=="NATIVE_PICKER_SELECTION_ISSUED"||selectedReply.selected!==true)throw kzNativeError("KZ_NATIVE_SELECTION_NOT_CONFIRMED",false,false);
+    selected=true;
+    const readRows=await chrome.scripting.executeScript({
+      target:{tabId,documentIds:[documentId]},args:[token,sha256,bytes.length,blob.type],
+      func:async(token,expectedHash,expectedSize,expectedMime)=>{
+        const api=globalThis.JingSouVisualEntry,map=globalThis.__jingsouKzNativeWaiters,waiter=map instanceof Map?map.get(token):null;
+        if(!api||!waiter)return {ok:false,code:"KZ_CHANGE_WAITER_MISSING"};
+        document.removeEventListener("change",waiter.listener,true);map.delete(token);
+        const hit=api.kzSurface(document,"yandex-kz"),file=hit.input?.files?.length===1?hit.input.files[0]:null;
+        if(!waiter.changed||!file||waiter.target!==hit.input)return {ok:false,code:"KZ_FILE_CHANGE_OR_INPUT_MISMATCH",changeObserved:waiter.changed};
+        const data=await file.arrayBuffer(),digest=await crypto.subtle.digest("SHA-256",data);
+        const actual=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+        if(file.size!==expectedSize||file.type!==expectedMime||actual!==expectedHash)return {ok:false,code:"KZ_FILE_BYTES_READBACK_MISMATCH",size:file.size,mime:file.type,sha256:actual};
+        return {ok:true,code:"KZ_FILE_CHANGE_BYTES_VERIFIED",changeObserved:true,size:file.size,mime:file.type,sha256:actual};
+      }
+    });
+    const read=Array.isArray(readRows)&&readRows.length===1?readRows[0]:null;
+    if(!read||read.frameId!==0||read.documentId!==documentId||read.result?.ok!==true)throw kzNativeError(read?.result?.code||"KZ_FILE_READBACK_UNVERIFIED",false,true);
+    await kzNativeCall(port,{command:"ack",...binding,sessionId},8000);sessionId=null;
+    const rawEvidence={phase:"FILE_SET",handoffAttempted:true,fileInputAccepted:true,elapsedMs:Date.now()-startedAt,code:"KZ_NATIVE_FILE_CHANGE_BYTES_VERIFIED",nativeHost:true,changeObserved:true,byteLength:bytes.length,sha256};
+    const handoffContract=typeof JingSouManualHandoff!=="undefined"?JingSouManualHandoff.uploadHandoffReceipt({mode:"FORMAL_EXECUTOR",engineId:engine.id,handoffId:crypto.randomUUID(),taskId,startedAt,evidence:rawEvidence}):null;
+    return {status:"input-set",evidence:handoffContract?{...rawEvidence,handoffContract}:rawEvidence};
+  }catch(error){
+    if(port&&sessionId){try{await kzNativeCall(port,{command:"cancel",...binding,sessionId},2500);}catch{}}
+    if(error?.code==="NATIVE_DIALOG_NOT_FOUND"||error?.code==="NATIVE_PARENT_NOT_CHROME")error.kzNativeFallbackSafe=true;
+    if(error?.code==="KZ_NATIVE_HOST_UNAVAILABLE"||error?.code==="KZ_NATIVE_PERMISSION_REQUIRED")error.kzNativeFallbackSafe=true;
+    if(clickAttempted&&!selected)error.handoffMayHaveOccurred=Boolean(error?.handoffMayHaveOccurred);
+    throw error;
+  }finally{try{port?.disconnect();}catch{}}
+}
+
 async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>true,blankReloaded=false,lockedEntry="",expectedDocumentId=null,directSelector=null) {
   const handoffStartedAt=Date.now();
   if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
@@ -597,6 +690,8 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
     throw Error("UPLOAD_SCRIPT_INJECTION_FAILED: 无法注入搜索上传适配器");
   }
   await assertUploadTarget(tabId,entryUrl,isCurrent);
+  if(engine.id==="yandex-kz")
+    return runKzNativePickerHandoff(tabId,engine,value,taskId,documentId,entryUrl,isCurrent,handoffStartedAt);
   try {
     const rows = await chrome.scripting.executeScript({
       target: {tabId,documentIds:[documentId]}, args: [{engineId: engine.id, origin: current.origin, entryUrl, dataUrl: value,directSelector}],
@@ -2626,7 +2721,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         await ensureKeywordResultRoute(workerTab.id,engine,input);
       }
       let uploadStartUrl = (await chrome.tabs.get(workerTab.id).catch(() => ({ url: "" }))).url || "";
-      const localUpload = engine.category === "reverse" && String(input).startsWith("data:image/") && engine.id!=="yandex-kz";
+      const localUpload = engine.category === "reverse" && String(input).startsWith("data:image/");
       // Multi-engine image search uploads are serialized, but a hidden visual
       // picker may not initialize until this tab has briefly been foregrounded.
       // Focus only while handing off the file; then return to the gallery.
