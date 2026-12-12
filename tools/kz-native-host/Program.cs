@@ -15,6 +15,7 @@ internal static class Program
     private const int MaxImageBytes = 40 * 1024 * 1024;
     private const int MaxChunkBytes = 192 * 1024;
     private const int DefaultTtlMs = 120_000;
+    private const int MaxTtlMs = 120_000;
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     private static readonly Dictionary<string, UploadSession> Sessions = new(StringComparer.Ordinal);
     private static readonly string TempRoot = Path.Combine(
@@ -220,7 +221,7 @@ internal static class Program
         Check(!IsKzHomeUrl("https://yandex.com/"), "SELFTEST_WRONG_HOST");
         Check(SafeFileName("../../test image.png") == "test_image.png", "SELFTEST_FILENAME");
         Check(ChunkCount(MaxImageBytes) == (MaxImageBytes + MaxChunkBytes - 1) / MaxChunkBytes, "SELFTEST_CHUNK_COUNT");
-        Check(TtlValid(30_000) && TtlValid(600_000) && !TtlValid(29_999) && !TtlValid(600_001), "SELFTEST_TTL");
+        Check(TtlValid(30_000) && TtlValid(MaxTtlMs) && !TtlValid(29_999) && !TtlValid(MaxTtlMs + 1), "SELFTEST_TTL");
         var now = DateTimeOffset.UtcNow;
         var session = new UploadSession("sid", "task", 7, "doc", "https://yandex.kz/", "a.png",
             "image/png", 1, new string('a', 64), 30_000, now.AddSeconds(30), "part", "final",
@@ -236,7 +237,7 @@ internal static class Program
     }
 
     private static int ChunkCount(int bytes) => (bytes + MaxChunkBytes - 1) / MaxChunkBytes;
-    private static bool TtlValid(int ttl) => ttl is >= 30_000 and <= 600_000;
+    private static bool TtlValid(int ttl) => ttl is >= 30_000 and <= MaxTtlMs;
 
     private static bool IsKzHomeUrl(string? value)
     {
@@ -298,7 +299,7 @@ internal static class Program
     private static void CleanupExpiredFiles()
     {
         foreach (var file in Directory.EnumerateFiles(TempRoot))
-            try { if (File.GetLastWriteTimeUtc(file) < DateTime.UtcNow.AddMinutes(-10)) File.Delete(file); } catch { }
+            try { if (File.GetLastWriteTimeUtc(file) < DateTime.UtcNow.AddMilliseconds(-MaxTtlMs)) File.Delete(file); } catch { }
     }
 
     private static string SafeCode(Exception ex)
