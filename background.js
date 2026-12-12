@@ -2683,9 +2683,14 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     publishQueue = publishQueue.catch(()=>{}).then(() => publishLiveResults(resultData, collected, engineStatuses, running));
     return publishQueue;
   };
-  const searchEngine = async (engine) => {
+  const searchEngine = async (engine, {nativeFallback=false}={}) => {
     const input = engineValue(engine);
-    const taskCurrent=async()=>{if(galleryTabs.get(galleryTab.id)!==taskId)return false;await assertDispatchSnapshot([registeredEngines.get(engine.id)]);return galleryTabs.get(galleryTab.id)===taskId;};
+    const taskCurrent=async()=>{
+      if(galleryTabs.get(galleryTab.id)!==taskId)return false;
+      if(nativeFallback&&engine.id==="yandex-kz-reverse-images")return true;
+      await assertDispatchSnapshot([registeredEngines.get(engine.id)]);
+      return galleryTabs.get(galleryTab.id)===taskId;
+    };
     let stage = "INIT";
     let snapshot = null;
     let yandexFirstImages=[],uploadSession=null;
@@ -2838,6 +2843,30 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         healthDiagnosis:engineStatuses[engine.id].status==="partial"?continuation.stoppedReason:undefined });
       return {outcome:added>0&&engineStatuses[engine.id].status!=="partial"?"positive":"neutral"};
     } catch (error) {
+      // KZ Native Messaging failures that are proven pre-selection stop the
+      // homepage attempt and enter the independent Images fallback. Once UIA
+      // has issued selection or byte readback is uncertain, never duplicate it.
+      if(engine.id==="yandex-kz"&&error?.kzNativeFallbackSafe===true&&
+         error?.handoffMayHaveOccurred!==true&&galleryTabs.get(galleryTab.id)===taskId){
+        const backupBase=ENGINE_CATALOG.find(row=>row.id==="yandex-kz-reverse-images");
+        if(backupBase){
+          const backupEngine=asLocalUploadEngine(backupBase,input);
+          registeredEngines.set(backupBase.id,backupBase);
+          engineStatuses[backupBase.id]={name:backupBase.name,status:"searching",stage:"KZ_NATIVE_FALLBACK_STARTED",
+            fallbackFrom:"yandex-kz",fallbackReason:String(error.code||error.message||"NATIVE_HANDOFF_FAILED").slice(0,80),count:0};
+          engineStatuses[engine.id]={...engineStatuses[engine.id],status:"failed",stage:"KZ_NATIVE_FALLBACK_STARTED",
+            errorCode:String(error.code||"KZ_NATIVE_HANDOFF_FAILED").slice(0,80),fallbackEngineId:backupBase.id};
+          void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,
+            stage:"KZ_NATIVE_FALLBACK_STARTED",status:"searching",errorCode:String(error.code||"KZ_NATIVE_HANDOFF_FAILED").slice(0,80)}]);
+          await publish(true);
+          if(workerTab?.id)await chrome.tabs.remove(workerTab.id).catch(()=>{});
+          const fallbackResult=await searchEngine(backupEngine,{nativeFallback:true});
+          engineStatuses[engine.id]={...engineStatuses[engine.id],status:"failed",stage:"KZ_NATIVE_FALLBACK_USED",
+            fallbackEngineId:backupBase.id,fallbackStatus:engineStatuses[backupBase.id]?.status||"unknown"};
+          await publish(true);
+          return fallbackResult;
+        }
+      }
       // RC3.3: a result-reading retry MUST NOT submit a second upload.
       // Authentication, missing upload input, or unconfirmed file transfers
       // cannot be "fixed" by collecting arbitrary public image thumbnails.
