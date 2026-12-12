@@ -317,6 +317,12 @@ AUTHORIZED = {
 
 
     },
+    'tests/r15-s61-s63-persistence-fence.cjs': {
+        'before': ('100644', '5d9e972c4158a4e2b5a895e2b6b6e971251c33bb'),
+        'after': ('100644', '778723561568b14e58e9758bc746b56868ba8293'),
+        'test': 'tests/r15-s61-s63-persistence-fence.cjs',
+        'test_blob': ('100644', '778723561568b14e58e9758bc746b56868ba8293'),
+    },
     'tests/recovery-dispatch.cjs': {
         'before': ('100644', 'f41d5efed64add23d2163dbc4f03dac630d435a3'),
         'after': ('100644', '7409d71dd7ed4445b3f3f0adcb355a627b579f38'),
