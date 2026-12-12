@@ -36,7 +36,7 @@ async function runCases(bg){
  check(!c.disk&&!c.download,"automatic download "+JSON.stringify(p));check(c.memory.length===(local?count:0),"memory upload count "+JSON.stringify({p,memory:c.memory,errors:c.errors}));check(c.memory.every(x=>x[1]===f.value),"input mutated");check(c.ready.length===(local&&failure==="upload"?0:count),"missing or duplicate readiness "+JSON.stringify({p,ready:c.ready}));check(c.ready.every(x=>x[1]===false),"wrong readiness");check((kind==="live"?r.count:r.images.length)===(failure?0:count),"unexpected result "+JSON.stringify({p,r,errors:c.errors}));check(!c.removed.length,"tab removed");cases++;
  }
  for(const kind of ["live","batch"]){const f=fixture(bg,{kind,local:false,keyword:true,legacy:true}),r=await f.run();check(!f.calls.disk&&!f.calls.download&&!f.calls.memory.length,"keyword regression");check(f.calls.ready.length===1&&f.calls.ready[0][1]===false,"keyword readiness missing or trusted");check((kind==="live"?r.count:r.images.length)===1,"keyword result");cases++;}
- for(const src of Object.values(sources(bg))){check(!/createTrustedUploadFile|handoffTrustedUpload|chrome\.downloads|trustedUploadFile/.test(src),"disk path reintroduced");check(src.includes("uploadSearchImage("),"memory path missing")}
+ const extracted=sources(bg);for(const src of Object.values(extracted))check(!/createTrustedUploadFile|handoffTrustedUpload|chrome\.downloads|trustedUploadFile/.test(src),"disk path reintroduced");for(const name of ["live","batch","retry"])check(extracted[name].includes("uploadSearchImage("),"memory path missing: "+name);
  const downloadScopes=[
   ["async function downloadImages(entries)","function directResourceUrl("],
   ["async function downloadResourceFile(raw)","let fluxDownBatchActive = false;"]
