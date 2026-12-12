@@ -18870,7 +18870,7 @@
             "current_tests": [
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
-                "blob": "628d7a3fbe7419aaf9f31527769f511ff7df21a9",
+                "blob": "8e9387505682bbfcc4bca0ecaebef525a54ca473",
                 "status": "CI_PENDING",
                 "previous_evidence": [
                   {
@@ -18940,7 +18940,7 @@
             "current_tests": [
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
-                "blob": "628d7a3fbe7419aaf9f31527769f511ff7df21a9",
+                "blob": "8e9387505682bbfcc4bca0ecaebef525a54ca473",
                 "status": "CI_PENDING",
                 "previous_evidence": [
                   {
