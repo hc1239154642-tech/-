@@ -303,9 +303,9 @@ AUTHORIZED = {
     },
     'tests/r15-s61-upload-replay.cjs': {
         'before': ('100644', '1ecf6f5c04f9b8d316833f608b12af68e4924fab'),
-        'after': ('100644', '55e69322f42d1a6a1dacae262f0c151e4ccb7669'),
+        'after': ('100644', 'bd6795fbf8646a85cba401b7ede78a01ac30e89c'),
         'test': 'tests/r15-s61-upload-replay.cjs',
-        'test_blob': ('100644', '55e69322f42d1a6a1dacae262f0c151e4ccb7669'),
+        'test_blob': ('100644', 'bd6795fbf8646a85cba401b7ede78a01ac30e89c'),
 
 
 
@@ -3379,7 +3379,7 @@ PINNED_FILES = (
     ('tests/main-v4-pinterest-exact-input-priority.cjs', '99e04d4fedde5e46148060b0f0b46852355b7535'),
     ('tests/m146-yandex-tr-and-visual-picker-contract.cjs', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1'),
     ('tests/main-v4-export-filename-contract.cjs', '06dd9e945b24d3ac59293955f520e82140919020'),
-    ('tests/main-v4-search-never-auto-download.cjs', 'e275b51a22f6ef8f390212acc6eea06319d30334'),
+    ('tests/main-v4-search-never-auto-download.cjs', '0c95fa8b2d056e1a2d1aff376692e1e1ae0fd24b'),
     ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
     ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
 )
