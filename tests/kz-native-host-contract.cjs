@@ -32,4 +32,4 @@ const popup=fs.readFileSync('popup.js','utf8');
 A.ok(popup.includes('chrome.permissions.request({permissions:[\"nativeMessaging\"]})'));
 A.ok(popup.includes('yandex-kz-reverse-images'),'permission denial must route to the KZ Images fallback');
 A.ok(host.includes('NATIVE_PICKER_SELECTION_ISSUED')&&host.includes('NATIVE_IMAGE_INTEGRITY_MISMATCH'));
-console.log('PASS KZ native host source contract: 19 assertions; Windows UIA and real Chrome picker remain separate host acceptance');
+console.log('PASS KZ native host source contract: 22 assertions; Windows UIA and real Chrome picker remain separate host acceptance');
