@@ -40,7 +40,8 @@ internal static class Program
         CleanupExpiredFiles();
         if (args.Contains("--self-test", StringComparer.Ordinal))
         {
-            Console.WriteLine("PASS KZ native host self-test: exact extension ID syntax, task/document/url fences, chunk bounds, TTL bounds");
+            RunSelfTest();
+            Console.WriteLine("PASS KZ native host self-test: URL fence, byte/chunk bounds, TTL bounds, filename normalization, exact task/tab/document/URL binding");
             return 0;
         }
 
@@ -106,7 +107,7 @@ internal static class Program
             !Regex.IsMatch(r.Mime ?? "", "^image/(png|jpeg|webp|gif|avif)$", RegexOptions.IgnoreCase))
             return new Reply(r.RequestId ?? "", false, "NATIVE_BEGIN_INVALID");
         var ttl = r.TtlMs ?? DefaultTtlMs;
-        if (ttl is < 30_000 or > 600_000) return new Reply(r.RequestId ?? "", false, "NATIVE_TTL_INVALID");
+        if (!TtlValid(ttl)) return new Reply(r.RequestId ?? "", false, "NATIVE_TTL_INVALID");
         var id = Guid.NewGuid().ToString("N");
         var safeName = SafeFileName(r.FileName);
         var part = Path.Combine(TempRoot, id + ".part");
@@ -129,7 +130,7 @@ internal static class Program
         byte[] bytes;
         try { bytes = Convert.FromBase64String(r.Data); }
         catch { return new Reply(r.RequestId ?? "", false, "NATIVE_CHUNK_BASE64_INVALID", s.Id); }
-        var expectedChunkCount = (s.ByteLength + MaxChunkBytes - 1) / MaxChunkBytes;
+        var expectedChunkCount = ChunkCount(s.ByteLength);
         var expectedChunkLength = Math.Min(MaxChunkBytes, s.ByteLength - s.ReceivedBytes);
         if (r.ChunkCount != expectedChunkCount || bytes.Length != expectedChunkLength ||
             s.ReceivedBytes + bytes.Length > s.ByteLength)
@@ -201,12 +202,39 @@ internal static class Program
         return s;
     }
 
+    private static bool IdentityMatches(Request r, UploadSession s) =>
+        r.TaskId == s.TaskId && r.TabId == s.TabId && r.DocumentId == s.DocumentId &&
+        r.Url == s.Url && r.SessionId == s.Id;
+
     private static void EnsureIdentity(Request r, UploadSession s)
     {
-        if (r.TaskId != s.TaskId || r.TabId != s.TabId || r.DocumentId != s.DocumentId ||
-            r.Url != s.Url || r.SessionId != s.Id)
-            throw new InvalidDataException("NATIVE_IDENTITY_MISMATCH");
+        if (!IdentityMatches(r, s)) throw new InvalidDataException("NATIVE_IDENTITY_MISMATCH");
     }
+
+    private static void RunSelfTest()
+    {
+        static void Check(bool value, string code) { if (!value) throw new InvalidOperationException(code); }
+        Check(IsKzHomeUrl("https://yandex.kz/"), "SELFTEST_KZ_HOME");
+        Check(!IsKzHomeUrl("https://yandex.kz/images/"), "SELFTEST_IMAGES_PATH");
+        Check(!IsKzHomeUrl("https://yandex.kz/?q=x"), "SELFTEST_QUERY");
+        Check(!IsKzHomeUrl("https://yandex.com/"), "SELFTEST_WRONG_HOST");
+        Check(SafeFileName("../../test image.png") == "test_image.png", "SELFTEST_FILENAME");
+        Check(ChunkCount(MaxImageBytes) == (MaxImageBytes + MaxChunkBytes - 1) / MaxChunkBytes, "SELFTEST_CHUNK_COUNT");
+        Check(TtlValid(30_000) && TtlValid(600_000) && !TtlValid(29_999) && !TtlValid(600_001), "SELFTEST_TTL");
+        var now = DateTimeOffset.UtcNow;
+        var session = new UploadSession("sid", "task", 7, "doc", "https://yandex.kz/", "a.png",
+            "image/png", 1, new string('a', 64), 30_000, now.AddSeconds(30), "part", "final",
+            Stream.Null as FileStream ?? new FileStream(Path.GetTempFileName(), FileMode.Open, FileAccess.ReadWrite),
+            IncrementalHash.CreateHash(HashAlgorithmName.SHA256), 0, 0, false);
+        var exact = new Request("r", "chunk", "sid", "task", 7, "doc", "https://yandex.kz/", null, null, null, null, null, 0, 1, "AA==");
+        var changed = exact with { TabId = 8 };
+        Check(IdentityMatches(exact, session), "SELFTEST_IDENTITY_EXACT");
+        Check(!IdentityMatches(changed, session), "SELFTEST_IDENTITY_TAB");
+        session.Stream.Dispose(); session.Hash.Dispose();
+    }
+
+    private static int ChunkCount(int bytes) => (bytes + MaxChunkBytes - 1) / MaxChunkBytes;
+    private static bool TtlValid(int ttl) => ttl is >= 30_000 and <= 600_000;
 
     private static bool IsKzHomeUrl(string? value)
     {
