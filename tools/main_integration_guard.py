@@ -2151,7 +2151,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad')},
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
             {'path': 'tests/m149-yandex-97-manifest-preparation.py', 'blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
-            {'path': 'tests/yandex-tr-97case-replay-validator.py', 'blob': ('100644', '0bde055d5fba4f968c23ee61806e3eff77590276')},
+            {'path': 'tests/yandex-tr-97case-replay-validator.py', 'blob': ('100644', '115c6081534d9e8f283f45051fe603418d4cfee5')},
         ],
 
 
@@ -3169,12 +3169,12 @@ AUTHORIZED = {
     'tools/build_gate_checks.py': {'before': None, 'after': ('100644', '840d65157b892898bfe0f73bab480e4b9d149546'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
     'tools/runtime_archive_contract.py': {'before': None, 'after': ('100644', 'f64053ce91750ffffdce42f119f2454090eae14f'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
     'tools/prepare_yandex_tr_97case_manifest.py': {'before': ('100644', '560b4a3beb2aff2c96ef81f0b655e67c283a6fcf'), 'after': ('100644', '93bdf973bf26e51762635b97236894d263969e59'), 'test': 'tests/m149-yandex-97-manifest-preparation.py', 'test_blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
-    'tools/yandex_tr_97case_replay.py': {'before': ('100644', 'fa450fb2a80adc5ce0bf6aa91ac0a8d053ac374a'), 'after': ('100644', 'f3d0d66bd6419b0c5f77ec97da5c618212b1f678'), 'test': 'tests/yandex-tr-97case-replay-validator.py', 'test_blob': ('100644', '0bde055d5fba4f968c23ee61806e3eff77590276')},
+    'tools/yandex_tr_97case_replay.py': {'before': ('100644', 'fa450fb2a80adc5ce0bf6aa91ac0a8d053ac374a'), 'after': ('100644', 'f3d0d66bd6419b0c5f77ec97da5c618212b1f678'), 'test': 'tests/yandex-tr-97case-replay-validator.py', 'test_blob': ('100644', '115c6081534d9e8f283f45051fe603418d4cfee5')},
     'tools/render_engine_icons.py': {'before': ('100644', 'fd67ebc42132df19cccbfb94ea17f0151abecde0'), 'after': ('100644', 'bb375ee1f472ec79da6a3e9c42f31d4d69f3ca44'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
     'tools/imu_inventory.py': {'before': ('100644', 'f0d423b267c0c6b95e8b0f4ca457ffda0e69dd35'), 'after': ('100644', '3ced7e12e8d7c77959c9755bb2b06920a9576140'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
     'tools/rc3_audit.py': {'before': ('100644', '704661282befdb7175e50db6d131d8b885305bef'), 'after': ('100644', 'bd126ef6b0604deb96579f5b43b2baa579f0146a'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
     'tests/m149-yandex-97-manifest-preparation.py': {'before': ('100644', '88d19006ed1d439b420afe25cf9e31a240f2f974'), 'after': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60'), 'test': 'tests/m149-yandex-97-manifest-preparation.py', 'test_blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
-    'tests/yandex-tr-97case-replay-validator.py': {'before': ('100644', '40a6ea2001ebc2c1c43eeac2c3d3779d94a8db54'), 'after': ('100644', '0bde055d5fba4f968c23ee61806e3eff77590276'), 'test': 'tests/yandex-tr-97case-replay-validator.py', 'test_blob': ('100644', '0bde055d5fba4f968c23ee61806e3eff77590276')},
+    'tests/yandex-tr-97case-replay-validator.py': {'before': ('100644', '40a6ea2001ebc2c1c43eeac2c3d3779d94a8db54'), 'after': ('100644', '115c6081534d9e8f283f45051fe603418d4cfee5'), 'test': 'tests/yandex-tr-97case-replay-validator.py', 'test_blob': ('100644', '115c6081534d9e8f283f45051fe603418d4cfee5')},
     'tests/fixtures/yandex-tr-97-cases/replay.schema.json': {'before': ('100644', 'cf6a5eef6662f4f4d57ed3442b7da4f61ecda2a1'), 'after': ('100644', '3de627d982c2f784bd29c15ba47179ccc99bebac'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
     'docs/YANDEX-TR-WINDOWS-CHROME-REPLAY.md': {'before': ('100644', 'f89b9c27d6ead21e55d34036f08bae2d332bea84'), 'after': ('100644', 'b53f6894920634518e8b1d6ec01e4d8090569f4c'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
     'tests/m149-yandex-97-hardening.py': {'before': None, 'after': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
