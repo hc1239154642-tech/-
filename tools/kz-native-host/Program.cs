@@ -383,8 +383,11 @@ internal static class ChromeFileDialog
                 new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit));
             var opens = dialog.FindAll(TreeScope.Descendants,
                 new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
-            var fileNameEdits = edits.Cast<AutomationElement>().Where(e =>
+            var visibleEdits = edits.Cast<AutomationElement>().Where(e =>
                 e.Current.IsEnabled && !e.Current.IsOffscreen).ToArray();
+            var namedFileEdits = visibleEdits.Where(e => e.Current.AutomationId == "1148").ToArray();
+            var fileNameEdits = namedFileEdits.Length == 1 ? namedFileEdits :
+                namedFileEdits.Length > 1 ? namedFileEdits : visibleEdits.Length == 1 ? visibleEdits : Array.Empty<AutomationElement>();
             var openButtons = opens.Cast<AutomationElement>().Where(e =>
                 e.Current.IsEnabled && !e.Current.IsOffscreen &&
                 Regex.IsMatch(e.Current.Name ?? "", "^(打开|Open|选择|Choose)$", RegexOptions.IgnoreCase)).ToArray();
