@@ -22366,11 +22366,20 @@
               },
               {
                 "path": "tests/main-v4-historical-gallery-byte-sort.cjs",
-                "blob": "b02726e1f4a94642bfc6559364f537b96c78daf0",
-                "status": "CI_PASS_RUN_48459854493",
-                "ci_run": 48459854493,
-                "ciArtifactId": 16360779084,
-                "output_sha256": "93ebe55fe2477519c809667bb80afa792d0aaf854076a4e401f4bb911c21e53e"
+                "blob": "0778f4f7995fe55d3dc37ad7f8386bd8a1c97372",
+                "status": "CI_PASS_RUN_48940608253",
+                "ci_run": 48940608253,
+                "ciArtifactId": 16602925755,
+                "output_sha256": "a4686d961c62eddd4f9064fe1b2a263f824926e9b1a9c2cd27dd61fba13e1c1f",
+                "previous_evidence": [
+                  {
+                    "blob": "b02726e1f4a94642bfc6559364f537b96c78daf0",
+                    "status": "CI_PASS_RUN_48459854493",
+                    "ci_run": 48459854493,
+                    "artifact_id": 16360779084,
+                    "output_sha256": "93ebe55fe2477519c809667bb80afa792d0aaf854076a4e401f4bb911c21e53e"
+                  }
+                ]
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
