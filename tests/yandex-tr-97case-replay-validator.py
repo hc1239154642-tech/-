@@ -77,7 +77,7 @@ with tempfile.TemporaryDirectory() as temp:
     check('UPLOAD_HANDOFF_COUNT_OUT_OF_BOUNDS' in validate()['reasons'],'excess recovery rejected')
     payload['case']['uploadHandoffCount']=1;payload['case']['controlledRecoveryCount']=0;payload['case']['galleryTaskId']='other-task';write()
     check('GALLERY_TASK_OWNERSHIP_MISMATCH' in validate()['reasons'],'wrong gallery task rejected')
-    inputs=[mp,receipt,archive,images/'input.bin']+[images[x['imageFile']] for x in cards]+[shot,trace]
+    inputs=[mp,receipt,archive,images/'input.bin']+[(images/x['imageFile']) for x in cards]+[shot,trace]
     for protected_path in inputs:
         before=protected_path.read_bytes()
         saved_argv=sys.argv[:]
