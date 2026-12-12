@@ -3385,7 +3385,7 @@ PINNED_FILES = (
     ('tests/main-v4-pinterest-exact-input-priority.cjs', '99e04d4fedde5e46148060b0f0b46852355b7535'),
     ('tests/m146-yandex-tr-and-visual-picker-contract.cjs', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1'),
     ('tests/main-v4-export-filename-contract.cjs', '06dd9e945b24d3ac59293955f520e82140919020'),
-    ('tests/main-v4-search-never-auto-download.cjs', '8e9387505682bbfcc4bca0ecaebef525a54ca4739'),
+    ('tests/main-v4-search-never-auto-download.cjs', '8e9387505682bbfcc4bca0ecaebef525a54ca473'),
     ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
     ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
 )
@@ -3396,8 +3396,12 @@ def verify_pinned_files(candidate, pins):
         if name in seen:
             raise ValueError('duplicate supplemental pin: '+name)
         seen.add(name)
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('supplemental regression or evidence identity mismatch: '+name)
+        if len(sha) != 40 or any(char not in '0123456789abcdef' for char in sha):
+            raise ValueError('invalid supplemental pin SHA-1: '+name+' expected 40 lowercase hex, actual='+repr(sha))
+        expected = ('100644', sha)
+        actual = candidate.get(name)
+        if actual != expected:
+            raise ValueError('supplemental regression or evidence identity mismatch: '+name+' expected='+repr(expected)+' actual='+repr(actual))
 
 def ledger_immutable_sections(blob):
     start = '## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）'.encode('utf-8')
@@ -3483,6 +3487,9 @@ def self_test():
         and any(isinstance(target, ast.Name) and target.id == 'AUTHORIZED' for target in node.targets))
     keys = [ast.literal_eval(key) for key in authorized_assignment.value.keys if key is not None]
     require(len(keys) == len(set(keys)), 'duplicate authorized source path')
+    pin_paths = [name for name, _ in PINNED_FILES]
+    require(len(pin_paths) == len(set(pin_paths)), 'duplicate supplemental pin path')
+    require(all(len(sha) == 40 and all(char in '0123456789abcdef' for char in sha) for _, sha in PINNED_FILES), 'invalid supplemental pin SHA-1 length or format')
     workflow = AUTHORIZED['.github/workflows/main-v4-initial-admission.yml']
     pins = dict(PINNED_FILES)
     require(workflow['after'][1] == pins['.github/workflows/main-v4-initial-admission.yml'])
@@ -3544,9 +3551,22 @@ def self_test():
             pass
         else:
             raise AssertionError('negative ledger accepted')
-    # Supplemental pin consolidation must keep exact bytes and file modes.
-    verify_pinned_files({'test':a}, [('test','a')])
-    for snapshot, pins in [({}, [('test','a')]), ({'test':b}, [('test','a')]), ({'test':('100755','a')}, [('test','a')]), ({'test':a}, [('test','a'),('test','a')])]:
+    # Supplemental pins must use exact Git blob IDs and report expected/actual identity.
+    pin_a, pin_b = 'a' * 40, 'b' * 40
+    verify_pinned_files({'test':('100644',pin_a)}, [('test',pin_a)])
+    try:
+        verify_pinned_files({'test':('100644','a')}, [('test','a')])
+    except ValueError as exc:
+        require('invalid supplemental pin SHA-1' in str(exc), 'supplemental pin format diagnostic missing')
+    else:
+        raise AssertionError('malformed supplemental pin accepted')
+    try:
+        verify_pinned_files({}, [('test',pin_a)])
+    except ValueError as exc:
+        require("expected=('100644', '"+pin_a+"')" in str(exc) and 'actual=None' in str(exc), 'supplemental pin mismatch diagnostic missing expected/actual')
+    else:
+        raise AssertionError('missing supplemental pin accepted')
+    for snapshot, pins in [({}, [('test',pin_a)]), ({'test':('100644',pin_b)}, [('test',pin_a)]), ({'test':('100755',pin_a)}, [('test',pin_a)]), ({'test':('100644',pin_a)}, [('test',pin_a),('test',pin_a)])]:
         try:
             verify_pinned_files(snapshot, pins)
         except ValueError:
