@@ -214,7 +214,7 @@ internal static class Program
     private static void RunSelfTest()
     {
         static void Check(bool value, string code) { if (!value) throw new InvalidOperationException(code); }
-        Check(IsKzHomeUrl("https://yandex.kz/"), "SELFTEST_KZ_HOME");
+        Check(IsKzHomeUrl("https://yandex.kz/") && IsKzHomeUrl("https://yandex.kz/?source=tabbar"), "SELFTEST_KZ_HOME");
         Check(!IsKzHomeUrl("https://yandex.kz/images/"), "SELFTEST_IMAGES_PATH");
         Check(!IsKzHomeUrl("https://yandex.kz/?q=x"), "SELFTEST_QUERY");
         Check(!IsKzHomeUrl("https://yandex.com/"), "SELFTEST_WRONG_HOST");
@@ -242,7 +242,7 @@ internal static class Program
     {
         if (!Uri.TryCreate(value, UriKind.Absolute, out var u)) return false;
         return u.Scheme == Uri.UriSchemeHttps && u.Host.Equals("yandex.kz", StringComparison.OrdinalIgnoreCase) &&
-            u.IsDefaultPort && u.AbsolutePath == "/" && u.Query.Length == 0 && u.Fragment.Length == 0 &&
+            u.IsDefaultPort && u.AbsolutePath == "/" && (u.Query.Length == 0 || u.Query == "?source=tabbar") && u.Fragment.Length == 0 &&
             string.IsNullOrEmpty(u.UserInfo);
     }
 
