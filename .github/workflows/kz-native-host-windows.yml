@@ -2,9 +2,6 @@ name: KZ Native Messaging Host Windows build
 on:
   push:
     branches: [fix/v4-host-feedback-20261207]
-  pull_request:
-    branches: [main]
-    types: [opened, reopened, synchronize, ready_for_review]
 permissions:
   contents: read
 concurrency:
@@ -12,7 +9,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   windows-host:
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/fix/v4-host-feedback-20261207') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
