@@ -22102,11 +22102,17 @@
             "current_tests": [
               {
                 "path": "tests/v4-workspace-integration.cjs",
-                "blob": "8f8e980b2d293abe2bfa2896dcbdcf916f18b878",
-                "status": "CI_PASS_RUN_48476191254",
-                "ci_run": 48476191254,
-                "ciArtifactId": 16369370737,
-                "evidence_report_sha256": "5f95c5a029673c409a8187721ef28f18e1ce2cbe6d4bf7e430c60351a38ac9a8"
+                "blob": "2c678e0fcf0c3b4c91d4be4b7e9f847199c79f38",
+                "status": "CI_PENDING",
+                "previous_evidence": [
+                  {
+                    "blob": "8f8e980b2d293abe2bfa2896dcbdcf916f18b878",
+                    "status": "CI_PASS_RUN_48476191254",
+                    "ci_run": 48476191254,
+                    "ciArtifactId": 16369370737,
+                    "evidence_report_sha256": "5f95c5a029673c409a8187721ef28f18e1ce2cbe6d4bf7e430c60351a38ac9a8"
+                  }
+                ]
               },
               {
                 "path": "tests/main-v4-learner-navigation.cjs",
@@ -22136,7 +22142,8 @@
             "dependencies": [
               {
                 "path": "tests/v4-workspace-integration.cjs",
-                "blob": "8f8e980b2d293abe2bfa2896dcbdcf916f18b878"
+                "blob": "2c678e0fcf0c3b4c91d4be4b7e9f847199c79f38",
+                "previous_blob": "8f8e980b2d293abe2bfa2896dcbdcf916f18b878"
               }
             ],
             "host_acceptance": "NOT_RUN",
