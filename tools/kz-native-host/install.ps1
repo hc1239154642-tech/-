@@ -35,7 +35,8 @@ $HostManifest = [ordered]@{
   type = "stdio"
   allowed_origins = @("chrome-extension://$ExtensionId/")
 }
-$HostManifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $ManifestPath -Encoding UTF8
+$ManifestJson = $HostManifest | ConvertTo-Json -Depth 4
+[IO.File]::WriteAllText($ManifestPath, $ManifestJson, [Text.UTF8Encoding]::new($false))
 $ReadBack = Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json
 if ($ReadBack.allowed_origins.Count -ne 1 -or $ReadBack.allowed_origins[0] -cne "chrome-extension://$ExtensionId/" -or $ReadBack.path -cne $ExePath) {
   Remove-Item -LiteralPath $ManifestPath -Force -ErrorAction SilentlyContinue
