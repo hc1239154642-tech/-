@@ -49,7 +49,7 @@ async function exercise(S,B,G,V,URL,A){
   R.render(host,[image],make,x=>x.resultId,selected,{scope:scope1,indexAt:()=>index1});const first=host.children[0];current=scope2;idx=index2;
   R.render(host,[{...image}],make,x=>x.resultId,selected,{scope:scope2,indexAt:()=>index2});A.equal(host.children[0]===first,reuse);A.equal(host.children[0].owner,scope2);A.equal(host.children[0].index,index2);
  });
- await t('all three actual gallery render entries pass context',()=>{A.equal(V.split('JingSouGridReconcile.render(').length-1,3);A.equal(V.split('\n').filter(l=>l.includes('JingSouGridReconcile.render(')&&l.includes('galleryCardRenderContext(')).length,3)});
+ await t('all three actual gallery render entries pass context',()=>{const calls=[...V.matchAll(/JingSouGridReconcile\.render\(([\s\S]*?)\);/g)];A.equal(calls.length,3);A.equal(calls.filter(m=>m[1].includes('galleryCardRenderContext(')).length,3)});
  return rows;
 }
 exercise(...['search-continuation.js','background.js','gallery-grid-reconcile.js','gallery.js'].map(p=>fs.readFileSync(p,'utf8')),URL,A).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
