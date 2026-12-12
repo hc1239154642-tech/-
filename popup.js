@@ -1003,7 +1003,24 @@ async function runSearch(explicitIds=null) {
   if (button.disabled)return;
   if(state.rotating||state.loadingImage)return setStatus("图片仍在准备，请在预览完成后搜索");
   button.disabled = true;
-  try { await submitSearch(Array.isArray(explicitIds)?explicitIds:null); }
+  try {
+    let targetIds=Array.isArray(explicitIds)?explicitIds:null;
+    const selected=currentSearchEngines(targetIds);
+    if(state.tab==="reverse"&&selected.some(engine=>engine.id==="yandex-kz")){
+      // Optional nativeMessaging permission is requested synchronously from
+      // this popup click path, before any unrelated asynchronous work.
+      const granted=await chrome.permissions.request({permissions:["nativeMessaging"]});
+      if(!granted){
+        const backup=engineListForCurrentTab().find(engine=>engine.id==="yandex-kz-reverse-images");
+        if(!backup)throw Error("NATIVE_PERMISSION_DENIED_AND_BACKUP_UNAVAILABLE");
+        const ids=selected.filter(engine=>engine.id!=="yandex-kz").map(engine=>engine.id);
+        ids.push(backup.id);
+        targetIds=ids;
+        setStatus("未授权本机文件交接，已停止首页相机路径，自动改用 Yandex KZ Images 备用入口。");
+      }
+    }
+    await submitSearch(targetIds);
+  }
   catch (error) { setStatus(error.message || "搜索失败"); }
   finally { button.disabled = false; }
 }
