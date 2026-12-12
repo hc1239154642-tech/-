@@ -15,7 +15,7 @@ internal static class Program
     private const int MaxImageBytes = 40 * 1024 * 1024;
     private const int MaxChunkBytes = 192 * 1024;
     private const int DefaultTtlMs = 120_000;
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     private static readonly Dictionary<string, UploadSession> Sessions = new(StringComparer.Ordinal);
     private static readonly string TempRoot = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -129,7 +129,10 @@ internal static class Program
         byte[] bytes;
         try { bytes = Convert.FromBase64String(r.Data); }
         catch { return new Reply(r.RequestId ?? "", false, "NATIVE_CHUNK_BASE64_INVALID", s.Id); }
-        if (bytes.Length is <= 0 or > MaxChunkBytes || s.ReceivedBytes + bytes.Length > s.ByteLength)
+        var expectedChunkCount = (s.ByteLength + MaxChunkBytes - 1) / MaxChunkBytes;
+        var expectedChunkLength = Math.Min(MaxChunkBytes, s.ByteLength - s.ReceivedBytes);
+        if (r.ChunkCount != expectedChunkCount || bytes.Length != expectedChunkLength ||
+            s.ReceivedBytes + bytes.Length > s.ByteLength)
             return new Reply(r.RequestId ?? "", false, "NATIVE_CHUNK_SIZE_INVALID", s.Id);
         s.Stream.Write(bytes);
         s.Hash.AppendData(bytes);
@@ -146,11 +149,12 @@ internal static class Program
         s.Stream.Dispose();
         var actual = Convert.ToHexString(s.Hash.GetHashAndReset()).ToLowerInvariant();
         s.Hash.Dispose();
-        if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(actual), Encoding.ASCII.GetBytes(s.Sha256)))
+        if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(actual), Encoding.ASCII.GetBytes(s.Sha256)) ||
+            !HasExpectedImageSignature(s.PartPath, s.Mime))
         {
             DisposeSession(s, true);
             Sessions.Remove(s.Id);
-            return new Reply(r.RequestId ?? "", false, "NATIVE_SHA256_MISMATCH", s.Id, s.ReceivedBytes, actual);
+            return new Reply(r.RequestId ?? "", false, "NATIVE_IMAGE_INTEGRITY_MISMATCH", s.Id, s.ReceivedBytes, actual);
         }
         File.Move(s.PartPath, s.FinalPath, false);
         var finalized = s with { Finalized = true };
@@ -217,6 +221,24 @@ internal static class Program
         var name = Path.GetFileName(value ?? "jingsou-upload");
         name = Regex.Replace(name, "[^a-zA-Z0-9._-]", "_");
         return string.IsNullOrWhiteSpace(name) ? "jingsou-upload.png" : name[..Math.Min(name.Length, 80)];
+    }
+
+    private static bool HasExpectedImageSignature(string path, string mime)
+    {
+        Span<byte> head = stackalloc byte[16];
+        using var stream = File.OpenRead(path);
+        var count = stream.Read(head);
+        var kind = mime.ToLowerInvariant();
+        return kind switch
+        {
+            "image/png" => count >= 8 && head[..8].SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
+            "image/jpeg" => count >= 3 && head[0] == 0xff && head[1] == 0xd8 && head[2] == 0xff,
+            "image/gif" => count >= 6 && (Encoding.ASCII.GetString(head[..6]) is "GIF87a" or "GIF89a"),
+            "image/webp" => count >= 12 && Encoding.ASCII.GetString(head[..4]) == "RIFF" && Encoding.ASCII.GetString(head.Slice(8, 4)) == "WEBP",
+            "image/avif" => count >= 12 && Encoding.ASCII.GetString(head.Slice(4, 4)) == "ftyp" &&
+                (Encoding.ASCII.GetString(head.Slice(8, 4)) is "avif" or "avis"),
+            _ => false
+        };
     }
 
     private static string ExtensionFor(string mime) => mime.ToLowerInvariant() switch
