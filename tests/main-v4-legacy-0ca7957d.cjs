@@ -44,7 +44,7 @@ test("stable original order on equal numeric metrics",()=>{
 });
 test("sort dropdown connects to render and sorted-order CSS switches to row-major grid",()=>{
  assert.match(gallery,/\$\("#resultSort"\)\.addEventListener\("change", render\)/);
- assert.match(gallery,/JingSouGridReconcile\.render\(grid,budget\.items/);
+ assert.match(gallery,/JingSouGridReconcile\.render\(\s*grid,\s*budget\.items,[\s\S]*?galleryCardRenderContext\(/);
  assert.match(gallery,/#grid.*classList\.toggle\("sorted-order",sort!=="default"\)/);
  assert.match(css,/#grid\.sorted-order\{display:grid;columns:auto/);
 });
