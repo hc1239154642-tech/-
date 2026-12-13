@@ -14,7 +14,14 @@ const trigger=admission.match(/^on:\s*\n([\s\S]*?)(?=^permissions:)/m);
 A.ok(trigger,'admission workflow trigger block exists');
 A.match(trigger[1],/^  push:/m,'branch push must execute admission and Windows host checks');
 A.match(trigger[1],/branches: \[fix\/v4-host-feedback-20261207\]/,'push trigger must be restricted to the active PR branch');
-A.ok(admission.includes("github.ref == 'refs/heads/fix/v4-host-feedback-20261207'"),'push ref must satisfy all three job gates without depending on pull_request payload');
+A.ok(admission.includes('JINGSOU_PR_HEAD: ${{ github.sha }}'),'push jobs must bind evidence to the pushed commit SHA');
+for(const job of ['initial-v4-admission','unresolved-historical-replay','kz-native-host-windows']){
+ const start=admission.indexOf('  '+job+':');
+ A.ok(start>=0,'missing required job '+job);
+ const next=admission.indexOf('\\n  ',start+4);
+ const head=admission.slice(start,next<0?undefined:next).split('    steps:')[0];
+ A.doesNotMatch(head,/^    if:/m,'push-only workflow must not silently skip '+job);
+}
 
 A.equal((admission.match(/kz-native-host-windows:/g)||[]).length,1,'exactly one Windows native-host job remains');
 console.log('PASS single CI trigger per branch push; manual dispatch retained; duplicate push+PR runs removed; current admission executes this contract');
