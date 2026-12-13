@@ -1,3 +1,13 @@
+## 2026-12-13｜Arm 快照授权复核与测试契约同步
+
+- **基线身份**：修复前 HEAD `3ef9ea6de80a423a0ff033ffdccbdd7886220e08`；Program.cs Blob `4d1ae338609ba9b7a39d9e02c4963f4a8f50e4b3`，contract test Blob `92b6d45744ec0db9fa0bbb38b4cd9196543d52fd`，活动台账 Blob `6de04f2335f40438a917bc441645f1cbc01a2604`。
+- **二次审查修正**：将 Arm 改为先撤销已有 `DialogArmed` 授权，再获取当前 Chrome 父进程与 HWND 快照；只有本次快照成功才重新设置授权。这样即使重复 Arm 时快照失败，也不会遗留上一次的有效授权。
+- **契约同步**：修正上一提交中仍引用旧变量名 `existingDialogHandles` 的静态断言，改为检查 `snapshot.Handles` 与 `DialogArmed=true` 的原子更新；增加失败重 Arm 撤销授权断言。contract/protocol 断言计数由运行时动态输出，避免硬编码统计漂移。
+- **CI 结果**：Run `49057297332`（HEAD `3ef9ea6de80a423a0ff033ffdccbdd7886220e08`）completed/failure，Jobs=0，Artifacts=0；没有编译或测试日志。继续标记 `CI_JOB_CREATION_BLOCKED / NOT_RUN`，不以重复 push 代替环境修复。
+- **状态保护**：I01–I12=7 PARTIAL / 5 OPEN / 0 PASS；27 RAW=2 RAW_PASS / 25 RAW_NONZERO；R2-15/R2-16、UX-LEARN-01、YANDEX-KZ-HOME-CAMERA-01、UI-01–07 不变。Windows 构建、自检、协议、真实 Chrome、网页字节回读、Yandex 接受及独立 KZ Images 切换仍 NOT_RUN；TEST-ONLY，不打包、不合并、不发布。
+
+---
+
 ## 2026-12-13｜Native Host Arm 快照失败关闭
 
 - **基线身份**：修复前 HEAD `6ee76ea8fe6452afae072fd83e775bf71d436754`；Program.cs Blob `7a4ab41efc00d250c7c6f621852920b8da8a7ca0`，background.js Blob `08745492c4ff4a41ce5e89c3c6a2275fe1d34c0b`，contract/protocol tests 分别为 `27ade1ce1877027a266411c78a8107be7def6368` / `02fe3ca4b70bbb38e8bdb6c57f8ed8e1ecef6fda`。

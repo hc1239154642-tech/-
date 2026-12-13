@@ -171,6 +171,7 @@ internal static class Program
         var s = RequireSession(r);
         if (!s.Finalized || !File.Exists(s.FinalPath))
             return new Reply(r.RequestId ?? "", false, "NATIVE_SESSION_NOT_FINALIZED", s.Id);
+        Sessions[s.Id] = s with { DialogArmed = false };
         var snapshot = ChromeFileDialog.SnapshotCurrentDialogHandles();
         if (!snapshot.Ok)
             return new Reply(r.RequestId ?? "", false, snapshot.Code, s.Id, s.ReceivedBytes, s.Sha256);

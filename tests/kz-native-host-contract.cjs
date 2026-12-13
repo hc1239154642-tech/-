@@ -27,9 +27,11 @@ A.ok(host.includes('ControlType.Edit')&&host.includes('ControlType.Button'));
 A.ok(host.includes('ParentProcessId')&&host.includes('NATIVE_PARENT_NOT_CHROME'));
 A.ok(host.includes('NATIVE_SESSION_EXPIRED')&&host.includes('CleanupExpiredSessions'));
 A.ok(host.includes('"arm" => Arm(r)')&&host.includes('NATIVE_SESSION_ARMED'),'host must refresh the dialog baseline after upload and before selection');
-A.ok(host.includes('Sessions[s.Id] = s with { ExistingDialogHandles = existingDialogHandles }'),'arm must replace the begin-time dialog snapshot');
+A.ok(host.includes('Sessions[s.Id] = s with { ExistingDialogHandles = snapshot.Handles, DialogArmed = true }'),'arm must replace the begin-time dialog snapshot only after a valid snapshot');
 A.ok(host.includes('record DialogSnapshot(bool Ok, string Code, int[] Handles)'),'dialog snapshot must carry explicit success/failure');
 A.ok(host.includes('if (!snapshot.Ok)')&&host.includes('NATIVE_DIALOG_SNAPSHOT_FAILED'),'arm must fail closed when dialog enumeration fails');
+A.ok(host.includes('Sessions[s.Id] = s with { DialogArmed = false }'),'a failed re-arm must revoke any earlier dialog authorization');
+
 A.ok(host.includes('if (!s.DialogArmed)')&&host.includes('NATIVE_SESSION_NOT_ARMED'),'select must require a successful arm receipt');
 A.ok(background.includes('"NATIVE_DIALOG_SNAPSHOT_FAILED"'),'snapshot failure must be a safe preselection fallback');
 
