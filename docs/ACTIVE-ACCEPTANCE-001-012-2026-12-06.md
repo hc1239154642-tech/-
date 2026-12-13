@@ -1,3 +1,14 @@
+## 2026-12-13｜Native preselection fallback 白名单执行修复
+
+- **基线身份**：修复前 PR #102 / `fix/v4-host-feedback-20261207` HEAD `0eb4af1c0ee933283d207395771838566e4c542f` / Tree `b215220a8a77d3eaeb5fe341c31755078ae116d2`；产品源码 `background.js` Blob `132236a7076e5bb9dff08bcd688d35d2cd00f276`，Host contract test Blob `507fd8f2c70409c6ab87df59425f3fe8dcd5163b`。只修改当前活动分支，不触碰历史 RAW 原件。
+- **根因（STATIC_PROVEN）**：`kzNativeCall` 已按 `KZ_NATIVE_PRESELECTION_FALLBACK_CODES` 和显式本地错误标记安全状态，但 `runKzNativePickerHandoff` 的 catch 又把所有未点击前的 `NATIVE_*` / `KZ_NATIVE_*` 错误统一提升为 fallback-safe，覆盖了 `KZ_NATIVE_HOST_DISCONNECTED`、`KZ_NATIVE_HOST_TIMEOUT` 等明确 false 的结果，导致白名单失效。
+- **修复**：删除 catch 阶段两条宽泛标记；保留 `kzNativeCall` 的精确 Host 错误白名单，以及各调用点显式传入的本地 preselection 安全标志。Invoke 不确定、Host 断连/超时、selection/readback 不确定不被 catch 重新授权。
+- **回归保护**：`tests/kz-native-host-contract.cjs` 新增白名单抽取与负例，明确排除 Host 断连、超时、Invoke 不确定和网页字节回读不确定，并断言 catch 不得直接写入 `kzNativeFallbackSafe=true`。本次仅完成源码/测试契约修改；尚未实际运行 Node 测试或 Windows 构建，不能记 PASS。
+- **CI 证据**：HEAD `95602a72` 的 Run `49055329117` 与文档 HEAD `0eb4af1c0ee933283d207395771838566e4c542f` 的 Run `49055366427` 均为 completed/failure、Jobs=0；对应 check-runs=0、artifacts=0，logs endpoint 404。工作流文件在当前 HEAD 存在三个无 job-level if 的 Job 且 workflow state=active；根因仍为 CI_JOB_CREATION_BLOCKED / NOT_RUN，不归因于产品编译或测试失败。
+- **验收状态保护**：I01–I12 仍为 7 PARTIAL / 5 OPEN / 0 PASS；27 条历史 RAW 仍为 2 RAW_PASS / 25 RAW_NONZERO；R2-15、R2-16、UX-LEARN-01、YANDEX-KZ-HOME-CAMERA-01、UI-01–07 均保持原状态。Windows 编译、自检、协议、真实 Chrome 文件窗口、网页字节回读、Yandex 接受及 KZ Images 实际切换仍 NOT_RUN；保持 TEST-ONLY，不打包、不合并、不发布。
+
+---
+
 ## 2026-12-13｜Native Messaging 失败分级与 KZ Images 自动回退收束
 
 - **源码身份**：PR #102 活动分支在本记录前的产品源码提交为 `95602a72b2cc8913666edf00a975928d4dd062a8` / Tree `57776f1f43a536e5438ac172117eabcc694e9b92`；本批仅在现有 `background.js`、Native Host contract test 和 README 内收束，不新增产品入口或第二条实现。

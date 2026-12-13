@@ -43,4 +43,12 @@ for(const code of ['NATIVE_DIALOG_NOT_FOUND','NATIVE_CHROME_PARENT_NOT_FOUND','N
   A.ok(background.includes('"'+code+'"'),'safe pre-selection fallback missing '+code);
 A.ok(!background.includes('"NATIVE_DIALOG_ACTION_FAILED"'),'uncertain invoke failure must not auto-retry or duplicate the upload');
 A.ok(background.includes('KZ_NATIVE_PRESELECTION_FALLBACK_CODES.has(message.code)'),'only proven pre-selection failures may enter KZ Images fallback');
+const fallbackSet=background.match(/const KZ_NATIVE_PRESELECTION_FALLBACK_CODES = new Set\\(\\[([\\s\\S]*?)\\]\\);/);
+A.ok(fallbackSet,'explicit Native Host preselection allowlist must exist');
+const fallbackCodes=[...fallbackSet[1].matchAll(/"([^"]+)"/g)].map(row=>row[1]);
+for(const code of ['NATIVE_DIALOG_ACTION_FAILED','KZ_NATIVE_HOST_DISCONNECTED','KZ_NATIVE_HOST_TIMEOUT','KZ_NATIVE_HOST_POST_FAILED','KZ_FILE_READBACK_UNVERIFIED','KZ_FILE_BYTES_READBACK_MISMATCH'])
+  A.ok(!fallbackCodes.includes(code),'uncertain handoff/readback must not enter fallback allowlist: '+code);
+A.equal((background.match(/error\\.kzNativeFallbackSafe\\s*=\\s*true/g)||[]).length,0,
+  'catch handlers must not widen the explicit fallback decision');
+
 console.log('PASS KZ native host source contract: 34 assertions; Windows UIA and real Chrome picker remain separate host acceptance');
