@@ -613,6 +613,8 @@ async function runKzNativePickerHandoff(tabId,engine,value,taskId,documentId,ent
     if(finalized.sha256!==sha256||finalized.receivedBytes!==bytes.length)throw kzNativeError("KZ_NATIVE_FINALIZE_RECEIPT_MISMATCH",true,false);
     if(!await isCurrent())throw kzNativeError("TASK_CHANGED",false,false);
     const before=await chrome.tabs.get(tabId).catch(()=>null);if(!before||before.id!==tabId||before.url!==entryUrl||before.pendingUrl)throw kzNativeError("UPLOAD_TARGET_CHANGED",false,false);
+    const pickerArm=await kzNativeCall(port,{command:"arm",...binding,sessionId},8000);
+    if(pickerArm.code!=="NATIVE_SESSION_ARMED")throw kzNativeError("KZ_NATIVE_ARM_RECEIPT_MISMATCH",false,false);
     const token=crypto.randomUUID();
     const armed=await chrome.scripting.executeScript({
       target:{tabId,documentIds:[documentId]},args:[token],

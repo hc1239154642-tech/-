@@ -92,6 +92,7 @@ internal static class Program
             "begin" => Begin(r),
             "chunk" => Chunk(r),
             "finalize" => FinalizeUpload(r),
+            "arm" => Arm(r),
             "select" => Select(r),
             "ack" => Ack(r),
             "cancel" => Cancel(r),
@@ -163,6 +164,16 @@ internal static class Program
         var finalized = s with { Finalized = true };
         Sessions[s.Id] = finalized;
         return new Reply(r.RequestId ?? "", true, "NATIVE_IMAGE_VERIFIED", s.Id, s.ReceivedBytes, actual);
+    }
+
+    private static Reply Arm(Request r)
+    {
+        var s = RequireSession(r);
+        if (!s.Finalized || !File.Exists(s.FinalPath))
+            return new Reply(r.RequestId ?? "", false, "NATIVE_SESSION_NOT_FINALIZED", s.Id);
+        var existingDialogHandles = ChromeFileDialog.SnapshotCurrentDialogHandles();
+        Sessions[s.Id] = s with { ExistingDialogHandles = existingDialogHandles };
+        return new Reply(r.RequestId ?? "", true, "NATIVE_SESSION_ARMED", s.Id, s.ReceivedBytes, s.Sha256);
     }
 
     private static Reply Select(Request r)

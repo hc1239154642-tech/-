@@ -57,6 +57,8 @@ async function main(){
   A.equal(chunk.ok,true);A.equal(chunk.receivedBytes,image.length);
   const finalized=await call({command:'finalize',...binding,sessionId});
   A.equal(finalized.ok,true);A.equal(finalized.sha256,sha);A.equal(finalized.receivedBytes,image.length);
+  const armed=await call({command:'arm',...binding,sessionId});
+  A.equal(armed.ok,true);A.equal(armed.code,'NATIVE_SESSION_ARMED');
   const ack=await call({command:'ack',...binding,sessionId});
   A.equal(ack.ok,true);A.equal(ack.code,'NATIVE_SESSION_ACKNOWLEDGED');
 
@@ -72,6 +74,6 @@ async function main(){
   child.stdin.end();
   const exit=await Promise.race([exitPromise,new Promise((_,reject)=>setTimeout(()=>reject(Error('HOST_EXIT_TIMEOUT')),5000))]);
   A.equal(exit,0,'host must exit cleanly after protocol stream closes');
-  console.log('PASS KZ native host framed protocol: 24 assertions (identity, chunk order/size, SHA-256, TTL, cleanup)');
+  console.log('PASS KZ native host framed protocol: 26 assertions (identity, chunk order/size, SHA-256, TTL, cleanup)');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

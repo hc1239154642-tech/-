@@ -24,6 +24,11 @@ A.ok(host.includes('FindChromeModalWindows')&&host.includes('dialog.Current.Nati
 A.ok(host.includes('ControlType.Edit')&&host.includes('ControlType.Button'));
 A.ok(host.includes('ParentProcessId')&&host.includes('NATIVE_PARENT_NOT_CHROME'));
 A.ok(host.includes('NATIVE_SESSION_EXPIRED')&&host.includes('CleanupExpiredSessions'));
+A.ok(host.includes('"arm" => Arm(r)')&&host.includes('NATIVE_SESSION_ARMED'),'host must refresh the dialog baseline after upload and before selection');
+A.ok(host.includes('Sessions[s.Id] = s with { ExistingDialogHandles = existingDialogHandles }'),'arm must replace the begin-time dialog snapshot');
+const armIndex=background.indexOf('command:"arm"'),cameraClickIndex=background.indexOf('const armed=await chrome.scripting.executeScript');
+A.ok(armIndex>=0&&cameraClickIndex>armIndex,'extension must arm the dialog identity immediately before camera click');
+
 A.ok(install.includes("^[a-p]{32}$"));
 A.ok(install.includes('chrome-extension://$ExtensionId/'));
 A.ok(!/chrome-extension:\/\/\*\//.test(install));
@@ -51,4 +56,4 @@ for(const code of ['NATIVE_DIALOG_ACTION_FAILED','KZ_NATIVE_HOST_DISCONNECTED','
 A.equal((background.match(/error\.kzNativeFallbackSafe\s*=\s*true/g)||[]).length,0,
   'catch handlers must not widen the explicit fallback decision');
 
-console.log('PASS KZ native host source contract: 42 assertions; Windows UIA and real Chrome picker remain separate host acceptance');
+console.log('PASS KZ native host source contract: 45 assertions; Windows UIA and real Chrome picker remain separate host acceptance');

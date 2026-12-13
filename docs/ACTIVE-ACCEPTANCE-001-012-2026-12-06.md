@@ -1,3 +1,14 @@
+## 2026-12-13｜Native Host 对话框身份基线缩短到相机触发前
+
+- **基线身份**：修复前 HEAD `d7c00f88f8b7b93ba35be4c47202eff7e831b47b`；`background.js` Blob `7b74c18cdf9dd1c401ba7a070ac990a085450a03`，`tools/kz-native-host/Program.cs` Blob `77b66fcdb2f571bbc8aba8219cbc4ad65519dfc0`，Host contract/protocol test 分别为 `f8ff1ea14a66ab29548d260f98d68ae66765dc72` / `d8c0dfbe894ff5550be9a24dac9a989b9a9edf10`。
+- **根因（STATIC_PROVEN）**：宿主原先只在 `begin` 时快照 Chrome `#32770` HWND，之后还要传输全部分块并 finalize，再触发目标 document 的相机点击。窗口识别只要求“Begin 后新出现”，所以这段传输时间内由用户在 Chrome 其他标签页打开的新文件窗口也可能被误认作目标窗口；Native session 的 tab/document/URL 绑定并不能证明 HWND 来自该目标标签页。
+- **修复**：增加 `arm` 协议命令；完整字节 finalize 后、执行目标页面相机 click 前，扩展要求宿主刷新当前 HWND 基线。宿主只接受 arm 之后新出现的唯一 Chrome 文件窗口，并继续复核 HWND、父进程、标题、控件与 Pattern。保留 begin 初始快照作为早期记录，不降低既有围栏。
+- **回归资产**：Host contract 增加 arm 命令、快照覆盖及扩展调用顺序断言；framed protocol 增加 arm 请求/回执正例；README 更新协议序列。测试代码已写入当前权威仓库，但 Node/C# 实际执行仍 NOT_RUN。
+- **验证与限制**：近期三次 push CI Run `49056274357`、`49056324847`、`49056350943` 均 Jobs=0；依 DF-02.8/9、ANTI-DELIVERY-08，不再对相同零 Job 环境原样重试。当前可用容器有 Node 但无 .NET SDK，且 GitHub clone DNS 不可用；没有第二个真实 Windows runner，Windows 编译/自检/协议仍 NOT_RUN。下一步需恢复有 Job 的 Windows runner 或提供可执行 Windows 环境；不能以静态断言代替。
+- **状态保护**：I01–I12=7 PARTIAL / 5 OPEN / 0 PASS；27 RAW=2 RAW_PASS / 25 RAW_NONZERO；R2-15/R2-16、UX-LEARN-01、YANDEX-KZ-HOME-CAMERA-01、UI-01–07 均不变。真实 Chrome HWND、网页字节回读、Yandex 接受及独立 KZ Images 实际切换仍 NOT_RUN；TEST-ONLY，不打包、不合并、不发布。
+
+---
+
 ## 2026-12-13｜Native preselection fallback 白名单执行修复
 
 - **基线身份**：修复前 PR #102 / `fix/v4-host-feedback-20261207` HEAD `0eb4af1c0ee933283d207395771838566e4c542f` / Tree `b215220a8a77d3eaeb5fe341c31755078ae116d2`；产品源码 `background.js` Blob `132236a7076e5bb9dff08bcd688d35d2cd00f276`，Host contract test Blob `507fd8f2c70409c6ab87df59425f3fe8dcd5163b`。只修改当前活动分支，不触碰历史 RAW 原件。
