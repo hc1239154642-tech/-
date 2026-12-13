@@ -26,6 +26,16 @@ A.ok(host.includes('SELFTEST_DIALOG_PREEXISTING')&&host.includes('SELFTEST_DIALO
 A.ok(host.includes('FindChromeModalWindows')&&host.includes('dialog.Current.NativeWindowHandle'));
 A.ok(host.includes('ControlType.Edit')&&host.includes('ControlType.Button'));
 A.ok(host.includes('fileNamePattern.SetValue(filePath)')&&host.includes('fileNamePattern.Current.Value')&&host.includes('NATIVE_DIALOG_VALUE_READBACK_MISMATCH'),'file dialog filename must be read back before Invoke');
+const selectionStart=host.indexOf('internal static SelectionResult SelectUnique');
+const selectionBody=selectionStart>=0?host.slice(selectionStart):'';
+const setIndex=selectionBody.indexOf('fileNamePattern.SetValue(filePath)');
+const readIndex=selectionBody.indexOf('fileNamePattern.Current.Value',setIndex);
+const mismatchIndex=selectionBody.indexOf('NATIVE_DIALOG_VALUE_READBACK_MISMATCH',readIndex);
+const compareIndex=selectionBody.indexOf('string.Equals(actualValue, filePath, StringComparison.OrdinalIgnoreCase)',readIndex);
+const invokeIndex=selectionBody.indexOf('((InvokePattern)invokeObject).Invoke()',readIndex);
+A.ok(setIndex>=0&&readIndex>setIndex&&mismatchIndex>readIndex&&compareIndex>readIndex&&invokeIndex>mismatchIndex,
+  'filename SetValue, readback, mismatch rejection and Invoke must occur in strict order inside SelectUnique');
+A.ok(compareIndex>=0,'filename readback comparison must remain case-insensitive for Windows paths');
 A.ok(host.includes('ParentProcessId')&&host.includes('NATIVE_PARENT_NOT_CHROME'));
 A.ok(host.includes('NATIVE_SESSION_EXPIRED')&&host.includes('CleanupExpiredSessions'));
 A.ok(host.includes('"arm" => Arm(r)')&&host.includes('NATIVE_SESSION_ARMED'),'host must refresh the dialog baseline after upload and before selection');
