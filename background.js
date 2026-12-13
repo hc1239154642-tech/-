@@ -577,6 +577,10 @@ const KZ_NATIVE_PRESELECTION_FALLBACK_CODES = new Set([
 function kzNativeError(code, fallbackSafe=false, handoffMayHaveOccurred=false) {
   const error=Error(code);error.code=code;error.kzNativeFallbackSafe=fallbackSafe;error.handoffMayHaveOccurred=handoffMayHaveOccurred;return error;
 }
+function kzNativeUncertainHandoffError(error) {
+  const code=typeof error?.code==="string"&&error.code?error.code:"KZ_NATIVE_HANDOFF_UNCERTAIN";
+  const wrapped=kzNativeError(code,false,true);wrapped.cause=error;return wrapped;
+}
 function kzNativeCall(port,payload,timeoutMs=12000) {
   return new Promise((resolve,reject)=>{
     const requestId=crypto.randomUUID();let timer=null;
@@ -664,10 +668,7 @@ async function runKzNativePickerHandoff(tabId,engine,value,taskId,documentId,ent
     return {status:"input-set",evidence:handoffContract?{...rawEvidence,handoffContract}:rawEvidence};
   }catch(error){
     if(port&&sessionId){try{await kzNativeCall(port,{command:"cancel",...binding,sessionId},2500);}catch{}}
-    if((cameraInjectionDispatched&&!cameraInjectionResolved)||(clickAttempted&&!selected)){
-      if(error&&typeof error==="object")error.handoffMayHaveOccurred=true;
-      else{const uncertain=kzNativeError("KZ_NATIVE_HANDOFF_UNCERTAIN",false,true);uncertain.cause=error;error=uncertain;}
-    }
+    if((cameraInjectionDispatched&&!cameraInjectionResolved)||(clickAttempted&&!selected))error=kzNativeUncertainHandoffError(error);
     throw error;
   }finally{try{port?.disconnect();}catch{}}
 }

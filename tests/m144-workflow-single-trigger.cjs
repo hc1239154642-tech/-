@@ -12,16 +12,17 @@ A.ok(admission.includes('node tests/m144-workflow-single-trigger.cjs'),'current 
 A.ok(admission.includes('python tests/bookmark-browser-hub-dom.py'),'current PR admission must retain the Resource Hub DOM regression');
 const trigger=admission.match(/^on:\s*\n([\s\S]*?)(?=^permissions:)/m);
 A.ok(trigger,'admission workflow trigger block exists');
-A.match(trigger[1],/^  push:/m,'branch push must execute admission and Windows host checks');
-A.match(trigger[1],/branches: \[fix\/v4-host-feedback-20261207\]/,'push trigger must be restricted to the active PR branch');
-A.ok(admission.includes('JINGSOU_PR_HEAD: ${{ github.sha }}'),'push jobs must bind evidence to the pushed commit SHA');
+A.match(trigger[1],/^  pull_request:/m,'admission must use the known working PR synchronize event');
+A.doesNotMatch(trigger[1],/^  push:/m,'do not use Git Database API push events that produced zero jobs');
+A.ok(trigger[1].includes('branches: [main]'),'admission PR trigger must target main');
+A.ok(trigger[1].includes('types: [opened, reopened, synchronize, ready_for_review]'),'PR updates must re-run admission on synchronize');
+A.ok(admission.includes('JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha }}'),'evidence must bind to the PR source HEAD, not the merge SHA');
 for(const job of ['initial-v4-admission','unresolved-historical-replay','kz-native-host-windows']){
  const start=admission.indexOf('  '+job+':');
  A.ok(start>=0,'missing required job '+job);
- const next=admission.indexOf('\\n  ',start+4);
+ const next=admission.indexOf('\n  ',start+4);
  const head=admission.slice(start,next<0?undefined:next).split('    steps:')[0];
- A.doesNotMatch(head,/^    if:/m,'push-only workflow must not silently skip '+job);
+ A.ok(head.includes('if:')&&head.includes('fix/v4-host-feedback-20261207'),'job must be scoped to the active PR branch');
 }
-
 A.equal((admission.match(/kz-native-host-windows:/g)||[]).length,1,'exactly one Windows native-host job remains');
-console.log('PASS single CI trigger per branch push; manual dispatch retained; duplicate push+PR runs removed; current admission executes this contract');
+console.log('PASS M144 remains single-trigger; admission is PR-synchronize scoped; Windows host job remains unique');
