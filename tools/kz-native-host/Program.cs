@@ -32,7 +32,7 @@ internal static class Program
     private sealed record UploadSession(string Id, string TaskId, int TabId, string DocumentId,
         string Url, string FileName, string Mime, int ByteLength, string Sha256,
         int TtlMs, DateTimeOffset ExpiresAt, string PartPath, string FinalPath,
-        FileStream Stream, IncrementalHash Hash, int NextChunk, int ReceivedBytes, bool Finalized);
+        FileStream Stream, IncrementalHash Hash, int NextChunk, int ReceivedBytes, bool Finalized, int[] ExistingDialogHandles);
 
     [STAThread]
     private static int Main(string[] args)
@@ -109,6 +109,7 @@ internal static class Program
             return new Reply(r.RequestId ?? "", false, "NATIVE_BEGIN_INVALID");
         var ttl = r.TtlMs ?? DefaultTtlMs;
         if (!TtlValid(ttl)) return new Reply(r.RequestId ?? "", false, "NATIVE_TTL_INVALID");
+        var existingDialogHandles = ChromeFileDialog.SnapshotCurrentDialogHandles();
         var id = Guid.NewGuid().ToString("N");
         var safeName = SafeFileName(r.FileName);
         var part = Path.Combine(TempRoot, id + ".part");
@@ -118,7 +119,7 @@ internal static class Program
         var session = new UploadSession(id, r.TaskId!, r.TabId.Value, r.DocumentId!, r.Url!,
             safeName, r.Mime!, r.ByteLength.Value, r.Sha256!.ToLowerInvariant(), ttl,
             DateTimeOffset.UtcNow.AddMilliseconds(ttl), part, final, stream,
-            IncrementalHash.CreateHash(HashAlgorithmName.SHA256), 0, 0, false);
+            IncrementalHash.CreateHash(HashAlgorithmName.SHA256), 0, 0, false, existingDialogHandles);
         Sessions.Add(id, session);
         return new Reply(r.RequestId ?? "", true, "NATIVE_SESSION_STARTED", id, 0);
     }
@@ -169,7 +170,7 @@ internal static class Program
         var s = RequireSession(r);
         if (!s.Finalized || !File.Exists(s.FinalPath) || DateTimeOffset.UtcNow >= s.ExpiresAt)
             return new Reply(r.RequestId ?? "", false, "NATIVE_FILE_EXPIRED", s.Id);
-        var result = ChromeFileDialog.SelectUnique(s.FinalPath, TimeSpan.FromSeconds(15));
+        var result = ChromeFileDialog.SelectUnique(s.FinalPath, TimeSpan.FromSeconds(15), s.ExistingDialogHandles);
         if (!result.Ok) return new Reply(r.RequestId ?? "", false, result.Code, s.Id, s.ReceivedBytes, s.Sha256);
         return new Reply(r.RequestId ?? "", true, "NATIVE_PICKER_SELECTION_ISSUED", s.Id,
             s.ReceivedBytes, s.Sha256, true);
@@ -226,7 +227,7 @@ internal static class Program
         var session = new UploadSession("sid", "task", 7, "doc", "https://yandex.kz/", "a.png",
             "image/png", 1, new string('a', 64), 30_000, now.AddSeconds(30), "part", "final",
             Stream.Null as FileStream ?? new FileStream(Path.GetTempFileName(), FileMode.Open, FileAccess.ReadWrite),
-            IncrementalHash.CreateHash(HashAlgorithmName.SHA256), 0, 0, false);
+            IncrementalHash.CreateHash(HashAlgorithmName.SHA256), 0, 0, false, Array.Empty<int>());
         var exact = new Request("r", "chunk", "sid", "task", 7, "doc", "https://yandex.kz/", null, null, null, null, null, 0, 1, "AA==");
         var changed = exact with { TabId = 8 };
         Check(IdentityMatches(exact, session), "SELFTEST_IDENTITY_EXACT");
@@ -359,7 +360,25 @@ internal static class ChromeFileDialog
 
     private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
-    internal static SelectionResult SelectUnique(string filePath, TimeSpan timeout)
+    internal static int[] SnapshotCurrentDialogHandles()
+    {
+        var parentPid = ParentProcessId((uint)GetCurrentProcessId());
+        if (parentPid == 0) return Array.Empty<int>();
+        try
+        {
+            using var parent = Process.GetProcessById((int)parentPid);
+            if (!parent.ProcessName.Equals("chrome", StringComparison.OrdinalIgnoreCase))
+                return Array.Empty<int>();
+            return FindChromeModalWindows((int)parentPid)
+                .Select(window => window.Current.NativeWindowHandle)
+                .Where(handle => handle != 0)
+                .ToArray();
+        }
+        catch (ArgumentException) { return Array.Empty<int>(); }
+        catch (InvalidOperationException) { return Array.Empty<int>(); }
+    }
+
+    internal static SelectionResult SelectUnique(string filePath, TimeSpan timeout, int[] existingDialogHandles)
     {
         var parentPid = ParentProcessId((uint)GetCurrentProcessId());
         if (parentPid == 0) return new(false, "NATIVE_CHROME_PARENT_NOT_FOUND");
@@ -371,9 +390,19 @@ internal static class ChromeFileDialog
         AutomationElement? dialog = null;
         while (DateTime.UtcNow < deadline)
         {
-            var matches = FindChromeDialogs((int)parentPid);
+            var matches = FindChromeModalWindows((int)parentPid);
             if (matches.Count > 1) return new(false, "NATIVE_DIALOG_AMBIGUOUS");
-            if (matches.Count == 1) { dialog = matches[0]; break; }
+            if (matches.Count == 1)
+            {
+                var candidate = matches[0];
+                var handle = candidate.Current.NativeWindowHandle;
+                if (existingDialogHandles.Contains(handle))
+                    return new(false, "NATIVE_DIALOG_PREEXISTING");
+                if (!IsExpectedFileDialogTitle(candidate.Current.Name))
+                    return new(false, "NATIVE_DIALOG_UNRECOGNIZED");
+                dialog = candidate;
+                break;
+            }
             Thread.Sleep(150);
         }
         if (dialog is null) return new(false, "NATIVE_DIALOG_NOT_FOUND");
@@ -397,7 +426,8 @@ internal static class ChromeFileDialog
                 !openButtons[0].TryGetCurrentPattern(InvokePattern.Pattern, out var invokeObject))
                 return new(false, "NATIVE_DIALOG_PATTERN_UNAVAILABLE");
             ((ValuePattern)valueObject).SetValue(filePath);
-            if (FindChromeDialogs((int)parentPid).Count != 1)
+            var currentDialogs = FindChromeModalWindows((int)parentPid);
+            if (currentDialogs.Count != 1 || currentDialogs[0].Current.NativeWindowHandle != dialog.Current.NativeWindowHandle)
                 return new(false, "NATIVE_DIALOG_IDENTITY_CHANGED");
             ((InvokePattern)invokeObject).Invoke();
             return new(true, "NATIVE_PICKER_SELECTION_ISSUED");
@@ -407,7 +437,10 @@ internal static class ChromeFileDialog
         catch (UnauthorizedAccessException) { return new(false, "NATIVE_UIA_ACCESS_DENIED"); }
     }
 
-    private static List<AutomationElement> FindChromeDialogs(int chromePid)
+    private static bool IsExpectedFileDialogTitle(string? title) =>
+        Regex.IsMatch(title ?? "", "^(打开|Open|选择文件|Choose File)$", RegexOptions.IgnoreCase);
+
+    private static List<AutomationElement> FindChromeModalWindows(int chromePid)
     {
         var result = new List<AutomationElement>();
         var windows = AutomationElement.RootElement.FindAll(TreeScope.Children, Condition.TrueCondition);
@@ -416,7 +449,6 @@ internal static class ChromeFileDialog
             try
             {
                 if (window.Current.ProcessId != chromePid || window.Current.ClassName != "#32770") continue;
-                if (!Regex.IsMatch(window.Current.Name ?? "", "^(打开|Open|选择文件|Choose File)$", RegexOptions.IgnoreCase)) continue;
                 result.Add(window);
             }
             catch (ElementNotAvailableException) { }
