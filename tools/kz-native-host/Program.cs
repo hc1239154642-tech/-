@@ -223,6 +223,9 @@ internal static class Program
         Check(SafeFileName("../../test image.png") == "test_image.png", "SELFTEST_FILENAME");
         Check(ChunkCount(MaxImageBytes) == (MaxImageBytes + MaxChunkBytes - 1) / MaxChunkBytes, "SELFTEST_CHUNK_COUNT");
         Check(TtlValid(30_000) && TtlValid(MaxTtlMs) && !TtlValid(29_999) && !TtlValid(MaxTtlMs + 1), "SELFTEST_TTL");
+        Check(ClassifyDialogCandidate(123, "Open", new[] { 123 }) == "NATIVE_DIALOG_PREEXISTING", "SELFTEST_DIALOG_PREEXISTING");
+        Check(ClassifyDialogCandidate(124, "Open", new[] { 123 }) == "NATIVE_DIALOG_READY", "SELFTEST_DIALOG_NEW");
+        Check(ClassifyDialogCandidate(124, "Settings", new[] { 123 }) == "NATIVE_DIALOG_UNRECOGNIZED", "SELFTEST_DIALOG_UNRECOGNIZED");
         var now = DateTimeOffset.UtcNow;
         var session = new UploadSession("sid", "task", 7, "doc", "https://yandex.kz/", "a.png",
             "image/png", 1, new string('a', 64), 30_000, now.AddSeconds(30), "part", "final",
@@ -396,10 +399,9 @@ internal static class ChromeFileDialog
             {
                 var candidate = matches[0];
                 var handle = candidate.Current.NativeWindowHandle;
-                if (existingDialogHandles.Contains(handle))
-                    return new(false, "NATIVE_DIALOG_PREEXISTING");
-                if (!IsExpectedFileDialogTitle(candidate.Current.Name))
-                    return new(false, "NATIVE_DIALOG_UNRECOGNIZED");
+                var classification = ClassifyDialogCandidate(handle, candidate.Current.Name, existingDialogHandles);
+                if (classification != "NATIVE_DIALOG_READY")
+                    return new(false, classification);
                 dialog = candidate;
                 break;
             }
@@ -437,8 +439,13 @@ internal static class ChromeFileDialog
         catch (UnauthorizedAccessException) { return new(false, "NATIVE_UIA_ACCESS_DENIED"); }
     }
 
-    private static bool IsExpectedFileDialogTitle(string? title) =>
-        Regex.IsMatch(title ?? "", "^(打开|Open|选择文件|Choose File)$", RegexOptions.IgnoreCase);
+    private static string ClassifyDialogCandidate(int handle, string? title, int[] existingDialogHandles)
+    {
+        if (handle == 0) return "NATIVE_DIALOG_HANDLE_INVALID";
+        if (existingDialogHandles.Contains(handle)) return "NATIVE_DIALOG_PREEXISTING";
+        return Regex.IsMatch(title ?? "", "^(打开|Open|选择文件|Choose File)$", RegexOptions.IgnoreCase)
+            ? "NATIVE_DIALOG_READY" : "NATIVE_DIALOG_UNRECOGNIZED";
+    }
 
     private static List<AutomationElement> FindChromeModalWindows(int chromePid)
     {

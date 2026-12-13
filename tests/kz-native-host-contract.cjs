@@ -17,6 +17,8 @@ A.ok(host.includes('r.TaskId == s.TaskId && r.TabId == s.TabId && r.DocumentId =
 A.ok(host.includes('NATIVE_DIALOG_AMBIGUOUS')&&host.includes('NATIVE_DIALOG_NOT_FOUND'));
 A.ok(host.includes('SnapshotCurrentDialogHandles')&&host.includes('ExistingDialogHandles'));
 A.ok(host.includes('NATIVE_DIALOG_PREEXISTING')&&host.includes('NATIVE_DIALOG_UNRECOGNIZED'));
+A.ok(host.includes('ClassifyDialogCandidate')&&host.includes('SELFTEST_DIALOG_NEW'));
+A.ok(host.includes('SELFTEST_DIALOG_PREEXISTING')&&host.includes('SELFTEST_DIALOG_UNRECOGNIZED'));
 A.ok(host.includes('FindChromeModalWindows')&&host.includes('dialog.Current.NativeWindowHandle'));
 A.ok(host.includes('ControlType.Edit')&&host.includes('ControlType.Button'));
 A.ok(host.includes('ParentProcessId')&&host.includes('NATIVE_PARENT_NOT_CHROME'));
@@ -35,4 +37,4 @@ const popup=fs.readFileSync('popup.js','utf8');
 A.ok(popup.includes('chrome.permissions.request({permissions:[\"nativeMessaging\"]})'));
 A.ok(popup.includes('yandex-kz-reverse-images'),'permission denial must route to the KZ Images fallback');
 A.ok(host.includes('NATIVE_PICKER_SELECTION_ISSUED')&&host.includes('NATIVE_IMAGE_INTEGRITY_MISMATCH'));
-console.log('PASS KZ native host source contract: 22 assertions; Windows UIA and real Chrome picker remain separate host acceptance');
+console.log('PASS KZ native host source contract: 30 assertions; Windows UIA and real Chrome picker remain separate host acceptance');
