@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   initial-v4-admission:
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/fix/v4-host-feedback-20261207') || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207') && github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.ref == 'refs/heads/fix/v4-host-feedback-20261207' || (github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -228,7 +228,7 @@ jobs:
 
   unresolved-historical-replay:
     # One evidence workset, not a second release/admission or product branch.
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/fix/v4-host-feedback-20261207') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.ref == 'refs/heads/fix/v4-host-feedback-20261207' || (github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
@@ -256,7 +256,7 @@ jobs:
           retention-days: 14
 
   kz-native-host-windows:
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/fix/v4-host-feedback-20261207') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.ref == 'refs/heads/fix/v4-host-feedback-20261207' || (github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
