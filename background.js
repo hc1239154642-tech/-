@@ -595,7 +595,7 @@ async function runKzNativePickerHandoff(tabId,engine,value,taskId,documentId,ent
   if(!await isCurrent())throw kzNativeError("TASK_CHANGED",false,false);
   const tab=await chrome.tabs.get(tabId).catch(()=>null);if(!tab||tab.id!==tabId||tab.pendingUrl||tab.url!==entryUrl)throw kzNativeError("UPLOAD_TARGET_CHANGED",false,false);
   if(typeof value!=="string"||!/^data:image\/(?:png|jpeg|webp|gif|avif);base64,/i.test(value))throw kzNativeError("KZ_NATIVE_IMAGE_DATA_INVALID",true,false);
-  let port=null,sessionId=null,selected=false,clickAttempted=false;const binding={taskId,tabId,documentId,url:entryUrl};
+  let port=null,sessionId=null,selected=false,clickAttempted=false,cameraInjectionDispatched=false,cameraInjectionResolved=false;const binding={taskId,tabId,documentId,url:entryUrl};
   try{
     let blob;try{blob=await (await fetch(value)).blob();}catch{throw kzNativeError("KZ_NATIVE_IMAGE_DECODE_FAILED",true,false);}
     if(!blob.size||blob.size>40*1024*1024||!/^image\/(?:png|jpeg|webp|gif|avif)$/i.test(blob.type))throw kzNativeError("KZ_NATIVE_IMAGE_LIMIT_OR_MIME",true,false);
@@ -617,6 +617,7 @@ async function runKzNativePickerHandoff(tabId,engine,value,taskId,documentId,ent
     const pickerArm=await kzNativeCall(port,{command:"arm",...binding,sessionId},8000);
     if(pickerArm.code!=="NATIVE_SESSION_ARMED")throw kzNativeError("KZ_NATIVE_ARM_RECEIPT_MISMATCH",false,false);
     const token=crypto.randomUUID();
+    cameraInjectionDispatched=true;
     const armed=await chrome.scripting.executeScript({
       target:{tabId,documentIds:[documentId]},args:[token],
       func:token=>{
@@ -634,6 +635,7 @@ async function runKzNativePickerHandoff(tabId,engine,value,taskId,documentId,ent
         catch{document.removeEventListener("change",waiter.listener,true);globalThis.__jingsouKzNativeWaiters.delete(token);return {ok:false,code:"KZ_CAMERA_CLICK_FAILED"};}
       }
     });
+    cameraInjectionResolved=true;
     const arm=Array.isArray(armed)&&armed.length===1?armed[0]:null;
     if(!arm||arm.frameId!==0||arm.documentId!==documentId||arm.result?.ok!==true)throw kzNativeError(arm?.result?.code||"KZ_CAMERA_TRIGGER_UNVERIFIED",true,false);
     clickAttempted=true;if(!await isCurrent())throw kzNativeError("TASK_CHANGED",false,false);
@@ -662,7 +664,10 @@ async function runKzNativePickerHandoff(tabId,engine,value,taskId,documentId,ent
     return {status:"input-set",evidence:handoffContract?{...rawEvidence,handoffContract}:rawEvidence};
   }catch(error){
     if(port&&sessionId){try{await kzNativeCall(port,{command:"cancel",...binding,sessionId},2500);}catch{}}
-    if(clickAttempted&&!selected)error.handoffMayHaveOccurred=Boolean(error?.handoffMayHaveOccurred);
+    if((cameraInjectionDispatched&&!cameraInjectionResolved)||(clickAttempted&&!selected)){
+      if(error&&typeof error==="object")error.handoffMayHaveOccurred=true;
+      else{const uncertain=kzNativeError("KZ_NATIVE_HANDOFF_UNCERTAIN",false,true);uncertain.cause=error;error=uncertain;}
+    }
     throw error;
   }finally{try{port?.disconnect();}catch{}}
 }

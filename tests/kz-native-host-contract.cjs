@@ -61,6 +61,11 @@ A.ok(background.includes('KZ_NATIVE_PRESELECTION_FALLBACK_CODES'));
 for(const code of ['NATIVE_DIALOG_NOT_FOUND','NATIVE_CHROME_PARENT_NOT_FOUND','NATIVE_PARENT_NOT_CHROME','NATIVE_DIALOG_AMBIGUOUS','NATIVE_DIALOG_PREEXISTING','NATIVE_DIALOG_UNRECOGNIZED','NATIVE_DIALOG_HANDLE_INVALID','NATIVE_DIALOG_CONTROLS_AMBIGUOUS','NATIVE_DIALOG_PATTERN_UNAVAILABLE','NATIVE_DIALOG_IDENTITY_CHANGED','NATIVE_DIALOG_DISAPPEARED','NATIVE_UIA_ACCESS_DENIED'])
   A.ok(background.includes('"'+code+'"'),'safe pre-selection fallback missing '+code);
 A.ok(!background.includes('"NATIVE_DIALOG_ACTION_FAILED"'),'uncertain invoke failure must not auto-retry or duplicate the upload');
+const kzStart=background.indexOf("async function runKzNativePickerHandoff("),kzEnd=background.indexOf("\nasync function uploadSearchImage",kzStart),kzFlow=background.slice(kzStart,kzEnd);
+A.ok(kzFlow.includes("cameraInjectionDispatched=true;")&&kzFlow.includes("cameraInjectionResolved=true;"),"camera injection dispatch and response must be tracked separately");
+A.ok(kzFlow.includes("(cameraInjectionDispatched&&!cameraInjectionResolved)||(clickAttempted&&!selected)"),"ambiguous injection response or post-click failure must be treated as possible handoff");
+A.ok(kzFlow.includes("error.handoffMayHaveOccurred=true"),"uncertain native handoff must block duplicate KZ Images fallback");
+A.ok(!kzFlow.includes("error.handoffMayHaveOccurred=Boolean(error?.handoffMayHaveOccurred)"),"must not retain the previous no-op uncertainty assignment");
 A.ok(background.includes('KZ_NATIVE_PRESELECTION_FALLBACK_CODES.has(message.code)'),'only proven pre-selection failures may enter KZ Images fallback');
 const fallbackSet=background.match(/const KZ_NATIVE_PRESELECTION_FALLBACK_CODES = new Set\(\[([\s\S]*?)\]\);/);
 A.ok(fallbackSet,'explicit Native Host preselection allowlist must exist');

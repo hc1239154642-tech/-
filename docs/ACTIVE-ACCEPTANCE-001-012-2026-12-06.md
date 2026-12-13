@@ -1274,3 +1274,14 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **Skill / 反模式**：权威 Skill V1.11.8，main commit `21e1a64a0ec3f3a922126301ba7b7c632313d3a6`，Skill Blob `dade7151a4db47b6e48c2118a24af16ce9439c4a`；低效做法清单 Blob `3a34eeae3991a36e7d941f83bcd5ad274745432c`。本轮按 ANTI-START-01/02/05/10/11/15/17/18/21/23/24/25、ANTI-FAIL-01/06、ANTI-DELIVERY-18/19 执行；将最终 Step 31 解释为准入状态阻断，不重复修复已通过的前置自动化步骤；NEW_ANTI_PATTERN=NONE。
 
 - **Run 774 / 775 回归结果**：两轮主 Job Step 1–30 均 SUCCESS；Step 31 仅因 I01–I12 仍非 PASS 而按门禁 BLOCKED。Run 774 = `48768675762`，Run 775 = `48768713522`。不能将 Step 31 的功能准入阻断解释为 Yandex KZ 自动化测试失败，也不能因此提升 Yandex KZ 状态。
+
+
+## 2026-12-13｜KZ 相机点击注入不确定性必须阻止重复备用上传（源码待 CI）
+
+- **当前源码身份**：修复前 PR #102 HEAD `undefined`；分支 `fix/v4-host-feedback-20261207`；PR 仍 OPEN / DRAFT / 未合并。此前产品代码提交 `41b0e7b8f0d83270e94abbfa80c3a9af8974c577`，文档同步提交 `c05e95e4a234e793bbd0ce0877562e77ca95506b`。
+- **新增静态根因**：`background.js` 的 `runKzNativePickerHandoff` 在 catch 中原先执行 `error.handoffMayHaveOccurred=Boolean(error?.handoffMayHaveOccurred)`，这是把原值再赋回去的无效操作。更重要的是，`chrome.scripting.executeScript` 可能在页面脚本已派发相机 click 后、响应回到 service worker 前失败；旧代码没有区分“注入已派发但响应不确定”与“已明确返回点击前失败”。若错误仍带有 preselection fallback-safe 标志，可能错误进入独立 KZ Images 备用上传，造成重复提交风险。
+- **本轮最小修复**：分别跟踪 `cameraInjectionDispatched` 与 `cameraInjectionResolved`；注入已派发但未收到确定响应，或相机 click 已确认但 Native Host selection 尚未确认时，统一设置 `handoffMayHaveOccurred=true`。非 Error 拒绝值会包装为明确的不确定交接错误。只有注入已返回且明确表示点击前失败的错误，才保留原有安全备用资格；没有放宽 fallback allowlist。
+- **新增回归契约**：`tests/kz-native-host-contract.cjs` 增加断言，要求区分注入派发/响应、对未决注入及 click 后失败置不确定标志，并禁止旧 no-op 赋值。测试仍需 Windows runner 实际执行；源码回读不等于测试 PASS。
+- **CI 调查**：Run `49057578550`（HEAD `c05e95e4a234e793bbd0ce0877562e77ca95506b`）与 Run `49057536198`（HEAD `41b0e7b8f0d83270e94abbfa80c3a9af8974c577`）均为 push event、completed/failure；GitHub Actions workflow `440448391` 状态 active，配置含 `initial-v4-admission`、`unresolved-historical-replay`、`kz-native-host-windows` 三个 job，但两个 Run 的 jobs API 及 attempt-1 jobs API 均返回 total_count=0，artifacts=0。记录 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`；零 Job 根因仍 UNKNOWN，不将其推断为 runner 分配失败、YAML 错误或代码失败；停止同条件盲重试。
+- **验收保护**：I01–I12 维持 7 PARTIAL / 5 OPEN / 0 PASS；27 RAW 维持 2 RAW_PASS / 25 RAW_NONZERO；R2-15/R2-16、UX-LEARN-01、YANDEX-KZ-HOME-CAMERA-01 与 UI-01–07 均不因本源码修改提升状态。Windows 编译/自检/协议、真实 Chrome OS 文件窗口、网页原字节读回、Yandex 服务端接受与 KZ Images 实际切换仍 NOT_RUN；TEST-ONLY，不打包、不合并、不发布。
+- **反模式复用**：ANTI-START-21/23/24/25、ANTI-FAIL-13/14/19、ANTI-DELIVERY-08/09/13/18/19；三轮审查仅 SELF_REVIEW，未调用独立 Agent；D1 无删除，`NEW_ANTI_PATTERN=NONE`。
