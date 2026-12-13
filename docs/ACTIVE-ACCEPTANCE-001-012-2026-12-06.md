@@ -1,3 +1,13 @@
+## 2026-12-13｜Arm 唯一权威快照优化后的身份与 CI 回读
+
+- **源码检查点**：PR #102 / `fix/v4-host-feedback-20261207`，最新代码提交 `41b0e7b8f0d83270e94abbfa80c3a9af8974c577` / Tree `c03695fc4d284cd18da5481f178d7abf15201617`；Program.cs Blob `6bbef3dc303eb5aa4c38373f5e10147daecf2429`，contract Blob `e621a9a9961d015da4e4e6b11974dac064bfaf64`，protocol Blob `d89d91b8661fa09acc62ea77dfd22625876b5ed2`，README Blob `950dcd429812576b6cc44e125ab02e3c7e4e1946`。本条为本次活动台账同步前的源码身份；PR 仍 OPEN / DRAFT / 未合并。
+- **进一步优化**：Begin 不再执行随后必被覆盖的早期 HWND 扫描；它只建立未授权会话。Arm 在完整 finalize 后、相机 click 前执行唯一权威快照；快照失败则拒绝 Arm，重复 Arm 先撤销旧授权；Select 再次要求 `DialogArmed=true`。减少冗余 UIA 枚举，不降低窗口身份围栏。
+- **本轮静态复核**：12 项结构/顺序/状态一致性探针 12/12 命中，包括 Begin 无快照、Arm 唯一快照、Arm 先撤销再授权、Select 必须已 Arm、contract/protocol 动态计数、README 协议一致。此结果仅为静态源码回读，不是 Node、C# 或 Windows 测试。
+- **最新代码 CI**：Run `49057536198`（HEAD `41b0e7b8f0d83270e94abbfa80c3a9af8974c577`）completed/failure，Jobs=0、Artifacts=0；前序文档同步 Run `49057461689` 同样 Jobs=0。没有 runner、step 或测试日志，分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`；不能归因产品编译或测试失败，也不再对同类零 Job 环境原样重试。
+- **状态保护**：I01–I12=7 PARTIAL / 5 OPEN / 0 PASS；27 RAW=2 RAW_PASS / 25 RAW_NONZERO；HOST-R2-16、R2-15、R2-16、UX-LEARN-01、YANDEX-KZ-HOME-CAMERA-01 及 UI-01–07 状态不变。Windows 编译、自检、协议执行、真实 Chrome 文件窗口、网页字节回读、Yandex 接受和独立 KZ Images 实际切换仍 NOT_RUN；TEST-ONLY，不打包、不合并、不发布。
+
+---
+
 ## 2026-12-13｜移除 Native Host Begin 阶段重复 HWND 扫描
 
 - **基线身份**：修复前 HEAD `0f462c42c2aaa1c3f17ffcce92017f5309afcc70`；Program.cs Blob `cb666060a37befcb18353c712c9c59a4d85af76b`，contract Blob `2b3c386c5df5dcfabadf9c7a4bfbbd07fab4c7f2`，README Blob `c63e37ca0aeb97c9ab7b329194c5a43a129ec9d9`，活动台账 Blob `3931aa8a5783b58686133dfdc377ec0096c6d630`。
