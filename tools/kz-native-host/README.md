@@ -18,9 +18,9 @@
 - 每个会话都逐条核对 taskId、tabId、documentId、精确首页 URL；块序号必须连续。
 - 主机独立计算 SHA-256；不一致即删除临时文件并拒绝选择。
 - 临时文件默认保留 2 分钟；进程异常退出后，下次启动也会按同一 2 分钟 TTL 清理孤儿文件；成功回读后由扩展发送 ack 删除。
-- 扩展在完整传输并 finalize 后、点击首页相机前发送 `arm`，宿主刷新现存 HWND 基线；UI Automation 只接受 arm 之后新出现、父进程为 Chrome 的唯一原生文件对话框；Begin 时已存在的窗口、未知标题、多窗口、控件歧义、父进程不匹配或超时均失败关闭。
+- 扩展在完整传输并 finalize 后、点击首页相机前发送 `arm`，宿主必须成功识别 Chrome 父进程并刷新现存 HWND 基线；无法枚举父进程/窗口时 arm 明确失败，Select 还会独立要求 `DialogArmed=true`，不得把空快照视为有效授权。UI Automation 只接受 arm 之后新出现、父进程为 Chrome 的唯一原生文件对话框；Begin 时已存在的窗口、未知标题、多窗口、控件歧义、父进程不匹配或超时均失败关闭。
 - `select` 回执只表示 UIA 已向唯一对话框发出选择动作，不代表网页 file-change、字节读回或 Yandex 服务端接受。它们必须由扩展在原 document 中分别验证。
 
 ## 验证边界
 
-CI Windows Runner 只能证明宿主可编译和协议自检，不证明真实 Chrome 相机点击会弹出 Windows 文件窗口。真实 Windows Chrome + Yandex KZ 测试仍是独立门禁。
+CI Windows Runner 的 Node 子进程协议测试会验证非 Chrome 父进程下 Arm 失败关闭和 Select 拒绝；只有真实 Chrome Native Messaging 父进程才能取得成功 Arm。CI 仍只能证明宿主可编译和协议自检，不证明真实 Chrome 相机点击会弹出 Windows 文件窗口。真实 Windows Chrome + Yandex KZ 测试仍是独立门禁。

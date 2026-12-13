@@ -1,5 +1,7 @@
 'use strict';
-const A=require('node:assert/strict');
+const assert=require('node:assert/strict');
+let assertionCount=0;
+const A={ok(...args){assertionCount++;return assert.ok(...args)},equal(...args){assertionCount++;return assert.equal(...args)}};
 const fs=require('node:fs');
 const manifest=JSON.parse(fs.readFileSync('manifest.json','utf8'));
 const host=fs.readFileSync('tools/kz-native-host/Program.cs','utf8');
@@ -26,6 +28,11 @@ A.ok(host.includes('ParentProcessId')&&host.includes('NATIVE_PARENT_NOT_CHROME')
 A.ok(host.includes('NATIVE_SESSION_EXPIRED')&&host.includes('CleanupExpiredSessions'));
 A.ok(host.includes('"arm" => Arm(r)')&&host.includes('NATIVE_SESSION_ARMED'),'host must refresh the dialog baseline after upload and before selection');
 A.ok(host.includes('Sessions[s.Id] = s with { ExistingDialogHandles = existingDialogHandles }'),'arm must replace the begin-time dialog snapshot');
+A.ok(host.includes('record DialogSnapshot(bool Ok, string Code, int[] Handles)'),'dialog snapshot must carry explicit success/failure');
+A.ok(host.includes('if (!snapshot.Ok)')&&host.includes('NATIVE_DIALOG_SNAPSHOT_FAILED'),'arm must fail closed when dialog enumeration fails');
+A.ok(host.includes('if (!s.DialogArmed)')&&host.includes('NATIVE_SESSION_NOT_ARMED'),'select must require a successful arm receipt');
+A.ok(background.includes('"NATIVE_DIALOG_SNAPSHOT_FAILED"'),'snapshot failure must be a safe preselection fallback');
+
 const armIndex=background.indexOf('command:"arm"'),cameraClickIndex=background.indexOf('const armed=await chrome.scripting.executeScript');
 A.ok(armIndex>=0&&cameraClickIndex>armIndex,'extension must arm the dialog identity immediately before camera click');
 
@@ -56,4 +63,4 @@ for(const code of ['NATIVE_DIALOG_ACTION_FAILED','KZ_NATIVE_HOST_DISCONNECTED','
 A.equal((background.match(/error\.kzNativeFallbackSafe\s*=\s*true/g)||[]).length,0,
   'catch handlers must not widen the explicit fallback decision');
 
-console.log('PASS KZ native host source contract: 45 assertions; Windows UIA and real Chrome picker remain separate host acceptance');
+console.log('PASS KZ native host source contract: '+assertionCount+' assertions; Windows UIA and real Chrome picker remain separate host acceptance');

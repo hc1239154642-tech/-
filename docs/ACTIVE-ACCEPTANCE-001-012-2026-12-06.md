@@ -1,3 +1,15 @@
+## 2026-12-13｜Native Host Arm 快照失败关闭
+
+- **基线身份**：修复前 HEAD `6ee76ea8fe6452afae072fd83e775bf71d436754`；Program.cs Blob `7a4ab41efc00d250c7c6f621852920b8da8a7ca0`，background.js Blob `08745492c4ff4a41ce5e89c3c6a2275fe1d34c0b`，contract/protocol tests 分别为 `27ade1ce1877027a266411c78a8107be7def6368` / `02fe3ca4b70bbb38e8bdb6c57f8ed8e1ecef6fda`。
+- **根因（STATIC_PROVEN）**：`SnapshotCurrentDialogHandles()` 在 Chrome 父进程无法识别、进程查询失败时返回空数组；`Arm()` 无条件把空数组写为成功快照并回 `NATIVE_SESSION_ARMED`。空快照导致 `SelectUnique` 无法区分既存窗口与 arm 后新窗口，可能将既存的合标题文件窗口误当成本任务窗口。
+- **修复**：快照返回显式 `DialogSnapshot(Ok,Code,Handles)`；无 Chrome 父进程、父进程非 Chrome、枚举异常分别失败关闭。Begin 可保存非授权初始快照，但 Arm 只有在快照成功后才设置 `DialogArmed=true`；Select 增加独立 `DialogArmed` 检查，不能绕过 Arm。新增 `NATIVE_DIALOG_SNAPSHOT_FAILED` 的前置失败安全回退分类；断连/超时/Invoke/readback 不确定仍不允许回退。
+- **协议测试调整**：CI framed protocol 由 Node 子进程启动 Host，父进程不是 Chrome，因此不再错误地断言 Arm 成功；新增 finalize 前 Arm 必须拒绝、非 Chrome 父进程 Arm 必须拒绝、未 Arm 的 Select 必须拒绝。真实 Chrome 父进程下 Arm 成功仍留给 Windows Chrome 实测，不以 Node 子进程模拟。
+- **测试计数修正**：contract 与 protocol 测试改为运行时动态计数，不再硬编码可能过期的 assertions 数字。原 contract 源码包含 56 个动态断言点，却输出 45；此次修复消除报告数字与真实断言数量不一致的问题。
+- **验证边界**：本次仅修改源码、契约和协议测试；尚未实际执行 Node、C# 编译或 Windows 自检，不能记 PASS。GitHub Actions Run `49056577427`（HEAD `6ee76ea8fe6452afae072fd83e775bf71d436754`）Jobs=0；继续不对零 Job 环境原样重试。
+- **状态保护**：I01–I12=7 PARTIAL / 5 OPEN / 0 PASS；27 RAW=2 RAW_PASS / 25 RAW_NONZERO；R2-15/R2-16、UX-LEARN-01、YANDEX-KZ-HOME-CAMERA-01、UI-01–07 原状态不变。真实 Chrome HWND、网页字节回读、Yandex 接受和独立 KZ Images 切换仍 NOT_RUN；TEST-ONLY，不打包、不合并、不发布。
+
+---
+
 ## 2026-12-13｜Native Host 对话框身份基线缩短到相机触发前
 
 - **基线身份**：修复前 HEAD `d7c00f88f8b7b93ba35be4c47202eff7e831b47b`；`background.js` Blob `7b74c18cdf9dd1c401ba7a070ac990a085450a03`，`tools/kz-native-host/Program.cs` Blob `77b66fcdb2f571bbc8aba8219cbc4ad65519dfc0`，Host contract/protocol test 分别为 `f8ff1ea14a66ab29548d260f98d68ae66765dc72` / `d8c0dfbe894ff5550be9a24dac9a989b9a9edf10`。

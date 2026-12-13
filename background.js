@@ -561,6 +561,7 @@ function queueSearchUpload(upload,tabId=null,direct=false,{isCurrent=()=>true,ti
 
 const KZ_NATIVE_PRESELECTION_FALLBACK_CODES = new Set([
   "NATIVE_DIALOG_NOT_FOUND",
+  "NATIVE_DIALOG_SNAPSHOT_FAILED",
   "NATIVE_CHROME_PARENT_NOT_FOUND",
   "NATIVE_PARENT_NOT_CHROME",
   "NATIVE_DIALOG_AMBIGUOUS",

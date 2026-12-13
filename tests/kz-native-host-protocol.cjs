@@ -1,5 +1,7 @@
 'use strict';
-const A=require('node:assert/strict');
+const assert=require('node:assert/strict');
+let assertionCount=0;
+const A={ok(...args){assertionCount++;return assert.ok(...args)},equal(...args){assertionCount++;return assert.equal(...args)}};
 const {spawn}=require('node:child_process');
 const {randomUUID,createHash}=require('node:crypto');
 
@@ -47,6 +49,8 @@ async function main(){
   const started=await call({command:'begin',...base});
   A.equal(started.ok,true);A.ok(started.sessionId);
   const sessionId=started.sessionId,chunkCount=1,data=image.toString('base64');
+  const earlyArm=await call({command:'arm',...binding,sessionId});
+  A.equal(earlyArm.ok,false);A.equal(earlyArm.code,'NATIVE_SESSION_NOT_FINALIZED');
   const wrongTab=await call({command:'chunk',...binding,tabId:43,sessionId,chunkIndex:0,chunkCount,data});
   A.equal(wrongTab.ok,false);A.equal(wrongTab.code,'NATIVE_IDENTITY_MISMATCH');
   const wrongOrder=await call({command:'chunk',...binding,sessionId,chunkIndex:1,chunkCount,data});
@@ -58,7 +62,9 @@ async function main(){
   const finalized=await call({command:'finalize',...binding,sessionId});
   A.equal(finalized.ok,true);A.equal(finalized.sha256,sha);A.equal(finalized.receivedBytes,image.length);
   const armed=await call({command:'arm',...binding,sessionId});
-  A.equal(armed.ok,true);A.equal(armed.code,'NATIVE_SESSION_ARMED');
+  A.equal(armed.ok,false);A.equal(armed.code,'NATIVE_PARENT_NOT_CHROME');
+  const unarmedSelect=await call({command:'select',...binding,sessionId});
+  A.equal(unarmedSelect.ok,false);A.equal(unarmedSelect.code,'NATIVE_SESSION_NOT_ARMED');
   const ack=await call({command:'ack',...binding,sessionId});
   A.equal(ack.ok,true);A.equal(ack.code,'NATIVE_SESSION_ACKNOWLEDGED');
 
@@ -74,6 +80,6 @@ async function main(){
   child.stdin.end();
   const exit=await Promise.race([exitPromise,new Promise((_,reject)=>setTimeout(()=>reject(Error('HOST_EXIT_TIMEOUT')),5000))]);
   A.equal(exit,0,'host must exit cleanly after protocol stream closes');
-  console.log('PASS KZ native host framed protocol: 26 assertions (identity, chunk order/size, SHA-256, TTL, cleanup)');
+  console.log('PASS KZ native host framed protocol: '+assertionCount+' assertions (identity, chunk order/size, SHA-256, TTL, cleanup, fail-closed arm)');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
