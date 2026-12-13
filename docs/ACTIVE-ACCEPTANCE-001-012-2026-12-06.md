@@ -1,3 +1,16 @@
+## 2026-12-13｜KZ Native Messaging 交接闭环接续：修复活动门禁触发条件
+
+- **当前唯一源码身份（本记录写入前）**：PR #102 / `fix/v4-host-feedback-20261207` → `main`；源代码修复提交 `74aa032bc2422eccef59a591dff93442e1770ec1`，Tree `1524ed742097d8c871f07639d89e64807a8a5ab7`，父提交 `3c99f11da5c22d08bc705f67fdb3bd22d198baf3`。PR 仍 OPEN / Draft / TEST-ONLY / 未合并。
+- **最新源码盘点**：Native Host 已存在于当前分支：`tools/kz-native-host/Program.cs` Blob `a6ae75c2fbe5d8fe9d570674780b7ef8b234a051`；项目文件 `ea7f79b06acdfd2295d0e138358b546d74b308ab`；安装脚本 `34f4f8e301f32ce4455b00517ede55a318aeab46`；卸载脚本 `ce8c7a458369a4fbe5e24aa7fb63a5a92ab8264f`；协议测试 `d8c0dfbe894ff5550be9a24dac9a989b9a9edf10`；安装/权限契约测试 `b395f42900aea2cc8e2f194b9e9f928a9cbf0a9e`。Manifest 没有稳定 `key`，`nativeMessaging` 仅列在 `optional_permissions`；安装脚本要求用户输入并二次确认当前实际加载的 32 位扩展 ID，host manifest 的 `allowed_origins` 只写入该唯一 ID，不含通配符。
+- **扩展侧接线核实**：`background.js` 已有 `chrome.runtime.connectNative("com.jingsou.kz_native_host")`、192 KiB 分块、SHA-256、taskId/tabId/documentId/URL 校验、按 documentId 注入首页相机触发、UIA 选择后 file-change 与 File.arrayBuffer SHA-256 读回；popup 搜索用户手势路径请求 optional `nativeMessaging`。`upload-runtime.js` 仍保留首页 manual-only fail-closed 作为非后台通道的保护，不得误判为 Native 主链已完成。网站接受/搜索结果必须由后续正式 readiness 与结果回执确认，Native host 的 selection-issued 不是站点接受回执。
+- **CI 根因（真实失败证据）**：Run `48954586279` 对提交 `3c99f11da5c22d08bc705f67fdb3bd22d198baf3` 为 `push` 事件、conclusion=failure、Jobs=0；Run `48954582909` 同样 Jobs=0。主 workflow 原仅声明 `pull_request`，而 PR 分支新增的 workflow 尚未在 base 分支，且 Job 条件只读 `github.event.pull_request.*`；删除独立 Windows workflow 后，branch push 无可运行 Job。此为 workflow 准入条件/触发事件错配，不能记作 C# 编译或协议测试失败。
+- **本次原子修复**：提交 `74aa032bc2422eccef59a591dff93442e1770ec1` 同时修改 `.github/workflows/main-v4-initial-admission.yml` 与 `tests/m144-workflow-single-trigger.cjs`：新增仅限活动分支的 push trigger；初始准入、历史回放、Windows Native Host 三个 Job 均允许该精确 push ref；`JINGSOU_PR_HEAD` 在 push 事件回退到 `github.sha`；增加 workflow trigger/job gate/HEAD 绑定回归断言。未改产品上传逻辑、权限范围或历史证据。
+- **本次修复后的验证状态**：Git ref 已 fast-forward 到 `74aa032bc2422eccef59a591dff93442e1770ec1`，PR #102 head 回读一致。该提交目前没有可读取的 Actions run 或 status；因此 workflow 修复测试、Windows 编译、自检、协议测试均为 `NOT_RUN`，不能因源码/测试存在而记 PASS。旧 Run 489545 的 0-job 失败保持原始记录，不重分类覆盖。
+- **Native Host 后续风险/验收**：Windows UIA 仍只由 Windows runner 编译/协议夹具覆盖；程序化相机点击是否打开真实 Chrome 原生文件窗口、唯一对话框定位、实际文件 change、原 document 字节读回、Yandex KZ 接受和结果回执仍需真实 Windows Chrome + 真实站点验证。Host 的 UIA 选择回执仅代表选择动作已发出。必须保留 KZ Images 独立备用入口，出现身份变化、权限拒绝、超时、UIA 歧义、hash/readback 不符或结果未接受时 fail-closed；不得重试可能已发生的同一首页交接。
+- **状态保护**：I01–I12 维持 `7 PARTIAL / 5 OPEN / 0 PASS`；27 条历史 RAW 维持 `2 RAW_PASS / 25 RAW_NONZERO`；UX-LEARN-01、YANDEX-KZ-HOME-CAMERA-01、HOST-R2-15/16、UX-GALLERY-VERIFY-01、UI-01–07 不因本次 CI workflow 修复而关闭。未制作产品安装包，未合并、未发布。
+
+---
+
 ## 2026-12-12｜Run 489433 最新 HEAD 全量回归及 KZ Native Messaging 路线锁定
 
 - **唯一源码身份**：PR #102 / `fix/v4-host-feedback-20261207` → `main`；PR HEAD `54ab54fdd7046c6793e493d4fb7562e9a6ad7a9f`；测试 merge checkout `6ac0bf7518311d2a8d2b5ecfef8daec6793ad560`。Run `48943343283`；主 Job `150533277856`，历史回放 Job `150533277563`。PR 仍 OPEN / Draft / TEST-ONLY / 未合并。
