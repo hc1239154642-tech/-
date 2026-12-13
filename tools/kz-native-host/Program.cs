@@ -110,7 +110,6 @@ internal static class Program
             return new Reply(r.RequestId ?? "", false, "NATIVE_BEGIN_INVALID");
         var ttl = r.TtlMs ?? DefaultTtlMs;
         if (!TtlValid(ttl)) return new Reply(r.RequestId ?? "", false, "NATIVE_TTL_INVALID");
-        var initialSnapshot = ChromeFileDialog.SnapshotCurrentDialogHandles();
         var id = Guid.NewGuid().ToString("N");
         var safeName = SafeFileName(r.FileName);
         var part = Path.Combine(TempRoot, id + ".part");
@@ -120,7 +119,7 @@ internal static class Program
         var session = new UploadSession(id, r.TaskId!, r.TabId.Value, r.DocumentId!, r.Url!,
             safeName, r.Mime!, r.ByteLength.Value, r.Sha256!.ToLowerInvariant(), ttl,
             DateTimeOffset.UtcNow.AddMilliseconds(ttl), part, final, stream,
-            IncrementalHash.CreateHash(HashAlgorithmName.SHA256), 0, 0, false, false, initialSnapshot.Handles);
+            IncrementalHash.CreateHash(HashAlgorithmName.SHA256), 0, 0, false, false, Array.Empty<int>());
         Sessions.Add(id, session);
         return new Reply(r.RequestId ?? "", true, "NATIVE_SESSION_STARTED", id, 0);
     }

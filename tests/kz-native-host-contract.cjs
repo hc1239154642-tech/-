@@ -29,6 +29,11 @@ A.ok(host.includes('NATIVE_SESSION_EXPIRED')&&host.includes('CleanupExpiredSessi
 A.ok(host.includes('"arm" => Arm(r)')&&host.includes('NATIVE_SESSION_ARMED'),'host must refresh the dialog baseline after upload and before selection');
 A.ok(host.includes('Sessions[s.Id] = s with { ExistingDialogHandles = snapshot.Handles, DialogArmed = true }'),'arm must replace the begin-time dialog snapshot only after a valid snapshot');
 A.ok(host.includes('record DialogSnapshot(bool Ok, string Code, int[] Handles)'),'dialog snapshot must carry explicit success/failure');
+const beginBody=host.slice(host.indexOf('private static Reply Begin'),host.indexOf('private static Reply Chunk'));
+const armBody=host.slice(host.indexOf('private static Reply Arm'),host.indexOf('private static Reply Select'));
+A.ok(!beginBody.includes('SnapshotCurrentDialogHandles'),'Begin must not perform a redundant stale dialog snapshot');
+A.ok(armBody.includes('SnapshotCurrentDialogHandles'),'Arm must own the sole authoritative pre-click dialog snapshot');
+
 A.ok(host.includes('if (!snapshot.Ok)')&&host.includes('NATIVE_DIALOG_SNAPSHOT_FAILED'),'arm must fail closed when dialog enumeration fails');
 A.ok(host.includes('Sessions[s.Id] = s with { DialogArmed = false }'),'a failed re-arm must revoke any earlier dialog authorization');
 
