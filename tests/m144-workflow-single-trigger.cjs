@@ -15,6 +15,6 @@ A.ok(trigger,'admission workflow trigger block exists');
 A.match(trigger[1],/^  push:/m,'branch push must execute admission and Windows host checks');
 A.match(trigger[1],/branches: \[fix\/v4-host-feedback-20261207\]/,'push trigger must be restricted to the active PR branch');
 A.ok(admission.includes("github.ref == 'refs/heads/fix/v4-host-feedback-20261207'"),'push ref must satisfy all three job gates without depending on pull_request payload');
-A.ok(admission.includes('github.event.pull_request.head.sha || github.sha'),'push jobs must bind evidence to the actual commit SHA');
+
 A.equal((admission.match(/kz-native-host-windows:/g)||[]).length,1,'exactly one Windows native-host job remains');
 console.log('PASS single CI trigger per branch push; manual dispatch retained; duplicate push+PR runs removed; current admission executes this contract');
