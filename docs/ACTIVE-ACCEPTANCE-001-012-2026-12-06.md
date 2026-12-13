@@ -1,6 +1,7 @@
 ## 2026-12-13｜Native preselection fallback 白名单执行修复
 
 - **基线身份**：修复前 PR #102 / `fix/v4-host-feedback-20261207` HEAD `0eb4af1c0ee933283d207395771838566e4c542f` / Tree `b215220a8a77d3eaeb5fe341c31755078ae116d2`；产品源码 `background.js` Blob `132236a7076e5bb9dff08bcd688d35d2cd00f276`，Host contract test Blob `507fd8f2c70409c6ab87df59425f3fe8dcd5163b`。只修改当前活动分支，不触碰历史 RAW 原件。
+- **修复后身份**：代码与回归测试原子提交 `da5d0a8ab32fb3a6cd2a697b60de72b77aea5d95` / Tree `52d43ab7ea837c8cea907b6b0349281c855d40c9`；`background.js` Blob `7b74c18cdf9dd1c401ba7a070ac990a085450a03`，contract test Blob `f8ff1ea14a66ab29548d260f98d68ae66765dc72`。本次以台账更新触发当前源码身份的 push CI，不改变任何验收状态。
 - **根因（STATIC_PROVEN）**：`kzNativeCall` 已按 `KZ_NATIVE_PRESELECTION_FALLBACK_CODES` 和显式本地错误标记安全状态，但 `runKzNativePickerHandoff` 的 catch 又把所有未点击前的 `NATIVE_*` / `KZ_NATIVE_*` 错误统一提升为 fallback-safe，覆盖了 `KZ_NATIVE_HOST_DISCONNECTED`、`KZ_NATIVE_HOST_TIMEOUT` 等明确 false 的结果，导致白名单失效。
 - **修复**：删除 catch 阶段两条宽泛标记；保留 `kzNativeCall` 的精确 Host 错误白名单，以及各调用点显式传入的本地 preselection 安全标志。Invoke 不确定、Host 断连/超时、selection/readback 不确定不被 catch 重新授权。
 - **回归保护**：`tests/kz-native-host-contract.cjs` 新增白名单抽取与负例（当前 Blob `f8ff1ea14a66ab29548d260f98d68ae66765dc72`），明确排除 Host 断连、超时、Invoke 不确定和网页字节回读不确定，并断言 catch 不得直接写入 `kzNativeFallbackSafe=true`；matcher 已校正为匹配源码真实 Set 声明，契约断言由 34 项扩展为 42 项。本次仅完成源码/测试契约修改；尚未实际运行 Node 测试或 Windows 构建，不能记 PASS。
