@@ -1,20 +1,22 @@
 name: Main V4 initial integration admission
 on:
+  push:
+    branches: [fix/v4-host-feedback-20261207]
   pull_request:
     branches: [main]
     types: [opened, reopened, synchronize, ready_for_review]
 permissions:
   contents: read
 concurrency:
-  group: main-v4-admission-${{ github.event.pull_request.number }}
+  group: main-v4-admission-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 jobs:
   initial-v4-admission:
-    if: (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207') && github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/fix/v4-host-feedback-20261207') || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207') && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+      JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -226,11 +228,11 @@ jobs:
 
   unresolved-historical-replay:
     # One evidence workset, not a second release/admission or product branch.
-    if: github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/fix/v4-host-feedback-20261207') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
-      JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+      JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -254,7 +256,7 @@ jobs:
           retention-days: 14
 
   kz-native-host-windows:
-    if: github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/fix/v4-host-feedback-20261207') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
