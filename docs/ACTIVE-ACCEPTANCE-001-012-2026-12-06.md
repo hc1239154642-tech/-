@@ -1,3 +1,14 @@
+## 2026-12-13｜Native Host UIA 对话框身份围栏补强
+
+- **当前唯一源码身份（本记录写入前）**：PR #102 / `fix/v4-host-feedback-20261207`，产品源码 HEAD `db7ea5c3d3942869f5aef94ad900c655531e4bb7`，Tree `0f9c07b2cc68200da48df84e48f416cbbb425a6d`；PR 仍 OPEN / Draft / TEST-ONLY / 未合并。当前唯一活动台账继续为本文件；CURRENT-BASELINE 仅保留索引。
+- **新增已实现的安全围栏**：`tools/kz-native-host/Program.cs` 在 Native session `begin` 阶段先快照 Chrome 父进程现存 `#32770` 模态窗口 HWND；`select` 只接受 begin 后新出现的唯一窗口，拒绝既存窗口、未知标题、多窗口；填写路径后再次核对同一 HWND，避免把用户先前打开的文件窗口误当成本任务相机弹窗。新纯逻辑分类器覆盖 `NATIVE_DIALOG_PREEXISTING` / `NATIVE_DIALOG_READY` / `NATIVE_DIALOG_UNRECOGNIZED`；Windows 自检新增三项反例。文件 Blob：Program.cs `41bd08e0c57b8a08dd1982780b992c24d980be7d`，Native host contract test `a7190762346294866721e9382244b68608808958`，README `7ca3954f41de5151f358ff8829eff2c972c0dbc0`。
+- **安装与权限约束继续保持**：Manifest 无稳定 `key`；`nativeMessaging` 仅 optional；HKCU 安装器要求用户确认当前实际加载扩展 ID，host manifest 仅写精确 `chrome-extension://<ID>/` origin；不使用通配符、不申请 `debugger`。扩展后台已有 connectNative、task/tab/document/URL 绑定、192 KiB chunk、SHA-256、TTL、首页相机触发、file-change 与 File.arrayBuffer 哈希回读；网站接受仍须后续真实结果回执。
+- **UIA 身份围栏验证层级**：源码和静态契约已更新，Windows 编译、`--self-test`、协议测试尚无可读取 runner 结果；不能把新自检源码或 README 说明当成实际 PASS。程序化相机点击是否打开真实 Chrome 原生文件窗口、UIA HWND 唯一性、真实网页 file-change/readback、Yandex KZ 接受与结果回执均仍 NOT_RUN。
+- **CI 分支阻断**：Run `48954586279`、`49054792296`、`49054913128`、`49055024884` 等 push runs 均显示 `Jobs=0`；本轮已从“依赖 PR payload 的 job if”换轨为“仅活动分支 push、三个 Job 无 job-level if、HEAD 绑定 github.sha”，但最新可读 run `49055024884` 仍未创建任何 Job。不能继续原样重试，也不能归因为 C# 失败；标记 `CI_JOB_CREATION_BLOCKED / NOT_RUN`，需要从 GitHub Actions workflow 详情/仓库运行权限或实际 Git push/runner 环境另行定位。workflow/test 源码改动保留在当前分支，不放宽测试或删减步骤。
+- **状态保护**：I01–I12 仍 `7 PARTIAL / 5 OPEN / 0 PASS`；27 条历史 RAW 仍 `2 RAW_PASS / 25 RAW_NONZERO`；UX-LEARN-01、YANDEX-KZ-HOME-CAMERA-01、HOST-R2-15/16、UX-GALLERY-VERIFY-01、UI-01–07 均不因本次 UIA 静态补强而关闭。未制作产品安装包，未合并、未发布。
+
+---
+
 ## 2026-12-13｜活动分支 push 准入条件二次收束
 
 - **修复后的代码身份**：PR #102 当前分支在本记录写入前为 `a6479953819cd1cbfd59a8c57e3e1e7fdb6f31d6` / Tree `37f0695f06278a6dcce49400d33bac777aa5626c`；前序原子提交 `74aa032bc2422eccef59a591dff93442e1770ec1` 增加精确分支 push 触发、三个 Job push 准入和 HEAD fallback；`51f2173b406de24ad8f631bafc5335e2e3bc61e7` 修正测试中的正则转义；`a6479953819cd1cbfd59a8c57e3e1e7fdb6f31d6` 将 Job 条件简化为精确 `github.ref` 与 PR head 条件，避免依赖 push payload 中不存在的 pull_request 字段。
