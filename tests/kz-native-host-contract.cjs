@@ -32,7 +32,7 @@ const setIndex=selectionBody.indexOf('fileNamePattern.SetValue(filePath)');
 const readIndex=selectionBody.indexOf('fileNamePattern.Current.Value',setIndex);
 const mismatchIndex=selectionBody.indexOf('NATIVE_DIALOG_VALUE_READBACK_MISMATCH',readIndex);
 const compareIndex=selectionBody.indexOf('string.Equals(actualValue, filePath, StringComparison.OrdinalIgnoreCase)',readIndex);
-const invokeIndex=selectionBody.indexOf('((InvokePattern)invokeObject).Invoke()',readIndex);
+const invokeIndex=selectionBody.indexOf('((InvokePattern)invokeObject).Invoke()');
 A.ok(setIndex>=0&&readIndex>setIndex&&mismatchIndex>readIndex&&compareIndex>readIndex&&invokeIndex>mismatchIndex,
   'filename SetValue, readback, mismatch rejection and Invoke must occur in strict order inside SelectUnique');
 A.ok(compareIndex>=0,'filename readback comparison must remain case-insensitive for Windows paths');
