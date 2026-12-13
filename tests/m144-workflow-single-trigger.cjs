@@ -20,8 +20,9 @@ A.ok(admission.includes('JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha
 for(const job of ['initial-v4-admission','unresolved-historical-replay','kz-native-host-windows']){
  const start=admission.indexOf('  '+job+':');
  A.ok(start>=0,'missing required job '+job);
- const next=admission.indexOf('\n  ',start+4);
- const head=admission.slice(start,next<0?undefined:next).split('    steps:')[0];
+ const nextMatch=admission.slice(start+4).match(/\n  [a-z0-9_-]+:\n/);
+ const next=nextMatch?start+4+nextMatch.index:admission.length;
+ const head=admission.slice(start,next).split('    steps:')[0];
  A.ok(head.includes('if:')&&head.includes('fix/v4-host-feedback-20261207'),'job must be scoped to the active PR branch');
 }
 A.equal((admission.match(/kz-native-host-windows:/g)||[]).length,1,'exactly one Windows native-host job remains');
