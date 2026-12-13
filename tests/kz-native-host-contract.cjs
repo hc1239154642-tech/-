@@ -3,6 +3,7 @@ const A=require('node:assert/strict');
 const fs=require('node:fs');
 const manifest=JSON.parse(fs.readFileSync('manifest.json','utf8'));
 const host=fs.readFileSync('tools/kz-native-host/Program.cs','utf8');
+const background=fs.readFileSync('background.js','utf8');
 const install=fs.readFileSync('tools/kz-native-host/install.ps1','utf8');
 const uninstall=fs.readFileSync('tools/kz-native-host/uninstall.ps1','utf8');
 const project=fs.readFileSync('tools/kz-native-host/JingSou.KzNativeHost.csproj','utf8');
@@ -37,4 +38,9 @@ const popup=fs.readFileSync('popup.js','utf8');
 A.ok(popup.includes('chrome.permissions.request({permissions:[\"nativeMessaging\"]})'));
 A.ok(popup.includes('yandex-kz-reverse-images'),'permission denial must route to the KZ Images fallback');
 A.ok(host.includes('NATIVE_PICKER_SELECTION_ISSUED')&&host.includes('NATIVE_IMAGE_INTEGRITY_MISMATCH'));
-console.log('PASS KZ native host source contract: 30 assertions; Windows UIA and real Chrome picker remain separate host acceptance');
+A.ok(background.includes('KZ_NATIVE_PRESELECTION_FALLBACK_CODES'));
+for(const code of ['NATIVE_DIALOG_NOT_FOUND','NATIVE_CHROME_PARENT_NOT_FOUND','NATIVE_PARENT_NOT_CHROME','NATIVE_DIALOG_AMBIGUOUS','NATIVE_DIALOG_PREEXISTING','NATIVE_DIALOG_UNRECOGNIZED','NATIVE_DIALOG_HANDLE_INVALID','NATIVE_DIALOG_CONTROLS_AMBIGUOUS','NATIVE_DIALOG_PATTERN_UNAVAILABLE','NATIVE_DIALOG_IDENTITY_CHANGED','NATIVE_DIALOG_DISAPPEARED','NATIVE_UIA_ACCESS_DENIED'])
+  A.ok(background.includes('"'+code+'"'),'safe pre-selection fallback missing '+code);
+A.ok(!background.includes('"NATIVE_DIALOG_ACTION_FAILED"'),'uncertain invoke failure must not auto-retry or duplicate the upload');
+A.ok(background.includes('KZ_NATIVE_PRESELECTION_FALLBACK_CODES.has(message.code)'),'only proven pre-selection failures may enter KZ Images fallback');
+console.log('PASS KZ native host source contract: 34 assertions; Windows UIA and real Chrome picker remain separate host acceptance');

@@ -559,6 +559,20 @@ function queueSearchUpload(upload,tabId=null,direct=false,{isCurrent=()=>true,ti
   });
 }
 
+const KZ_NATIVE_PRESELECTION_FALLBACK_CODES = new Set([
+  "NATIVE_DIALOG_NOT_FOUND",
+  "NATIVE_CHROME_PARENT_NOT_FOUND",
+  "NATIVE_PARENT_NOT_CHROME",
+  "NATIVE_DIALOG_AMBIGUOUS",
+  "NATIVE_DIALOG_PREEXISTING",
+  "NATIVE_DIALOG_UNRECOGNIZED",
+  "NATIVE_DIALOG_HANDLE_INVALID",
+  "NATIVE_DIALOG_CONTROLS_AMBIGUOUS",
+  "NATIVE_DIALOG_PATTERN_UNAVAILABLE",
+  "NATIVE_DIALOG_IDENTITY_CHANGED",
+  "NATIVE_DIALOG_DISAPPEARED",
+  "NATIVE_UIA_ACCESS_DENIED"
+]);
 function kzNativeError(code, fallbackSafe=false, handoffMayHaveOccurred=false) {
   const error=Error(code);error.code=code;error.kzNativeFallbackSafe=fallbackSafe;error.handoffMayHaveOccurred=handoffMayHaveOccurred;return error;
 }
@@ -566,7 +580,7 @@ function kzNativeCall(port,payload,timeoutMs=12000) {
   return new Promise((resolve,reject)=>{
     const requestId=crypto.randomUUID();let timer=null;
     const cleanup=()=>{if(timer!==null)clearTimeout(timer);port.onMessage.removeListener(onMessage);port.onDisconnect.removeListener(onDisconnect);};
-    const onMessage=message=>{if(message?.requestId!==requestId)return;cleanup();if(message.ok!==true)reject(kzNativeError(message.code||"KZ_NATIVE_HOST_REJECTED",["NATIVE_DIALOG_NOT_FOUND","NATIVE_PARENT_NOT_CHROME"].includes(message.code),false));else resolve(message);};
+    const onMessage=message=>{if(message?.requestId!==requestId)return;cleanup();if(message.ok!==true)reject(kzNativeError(message.code||"KZ_NATIVE_HOST_REJECTED",KZ_NATIVE_PRESELECTION_FALLBACK_CODES.has(message.code),false));else resolve(message);};
     const onDisconnect=()=>{const detail=chrome.runtime.lastError?.message||"";cleanup();reject(kzNativeError("KZ_NATIVE_HOST_DISCONNECTED"+(detail?":"+detail:""),false,false));};
     port.onMessage.addListener(onMessage);port.onDisconnect.addListener(onDisconnect);
     timer=setTimeout(()=>{cleanup();reject(kzNativeError("KZ_NATIVE_HOST_TIMEOUT",false,false));},timeoutMs);
