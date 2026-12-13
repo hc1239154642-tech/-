@@ -1,3 +1,13 @@
+## 2026-12-13｜活动分支 push 准入条件二次收束
+
+- **修复后的代码身份**：PR #102 当前分支在本记录写入前为 `a6479953819cd1cbfd59a8c57e3e1e7fdb6f31d6` / Tree `37f0695f06278a6dcce49400d33bac777aa5626c`；前序原子提交 `74aa032bc2422eccef59a591dff93442e1770ec1` 增加精确分支 push 触发、三个 Job push 准入和 HEAD fallback；`51f2173b406de24ad8f631bafc5335e2e3bc61e7` 修正测试中的正则转义；`a6479953819cd1cbfd59a8c57e3e1e7fdb6f31d6` 将 Job 条件简化为精确 `github.ref` 与 PR head 条件，避免依赖 push payload 中不存在的 pull_request 字段。
+- **原始失败保留**：Run `48954586279`（HEAD `3c99f11d`）与 Run `49054792296`（HEAD `d585da7a`）均为 push 事件、Jobs=0、failure；没有测试步骤执行，故不能归类为产品源码或 Windows 编译失败，也不能记作修复通过。
+- **本次触发策略**：Git Database API 的 create_commit/update_ref 只推进 ref，未观察到相应 Actions push run；为使最新完整 HEAD 获得真实 push 触发，本次通过唯一活动台账的正常 contents 更新形成后续提交。以新提交的实际 workflow run/job/steps 为准；如果仍无 runner 或 jobs，保持 NOT_RUN/ENVIRONMENT_BLOCKED，不重复原样重试。
+- **验证修正守恒**：`tests/m144-workflow-single-trigger.cjs` 已核对触发器限定活动分支、三个 Job 的分支条件、push 下 `JINGSOU_PR_HEAD` 使用 `github.sha`，并保留原 M144 单触发规则。文件尚待最新 runner 实际执行，静态回读不记测试 PASS。
+- **未改变的产品门禁**：Native Messaging 权限仍为 optional、Manifest 不固定 key、安装器精确绑定用户当前扩展 ID；不使用通配 origin 或 debugger。Windows host compile/protocol、UIA 唯一窗口、Chrome 实际相机弹窗、网站 file-change/bytes readback/Yandex 接受及结果回执仍分别验收，不以 CI workflow 修复代替。
+
+---
+
 ## 2026-12-13｜KZ Native Messaging 交接闭环接续：修复活动门禁触发条件
 
 - **当前唯一源码身份（本记录写入前）**：PR #102 / `fix/v4-host-feedback-20261207` → `main`；源代码修复提交 `74aa032bc2422eccef59a591dff93442e1770ec1`，Tree `1524ed742097d8c871f07639d89e64807a8a5ab7`，父提交 `3c99f11da5c22d08bc705f67fdb3bd22d198baf3`。PR 仍 OPEN / Draft / TEST-ONLY / 未合并。
