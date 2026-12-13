@@ -25,6 +25,7 @@ A.ok(host.includes('ClassifyDialogCandidate')&&host.includes('SELFTEST_DIALOG_NE
 A.ok(host.includes('SELFTEST_DIALOG_PREEXISTING')&&host.includes('SELFTEST_DIALOG_UNRECOGNIZED'));
 A.ok(host.includes('FindChromeModalWindows')&&host.includes('dialog.Current.NativeWindowHandle'));
 A.ok(host.includes('ControlType.Edit')&&host.includes('ControlType.Button'));
+A.ok(host.includes('fileNamePattern.SetValue(filePath)')&&host.includes('fileNamePattern.Current.Value')&&host.includes('NATIVE_DIALOG_VALUE_READBACK_MISMATCH'),'file dialog filename must be read back before Invoke');
 A.ok(host.includes('ParentProcessId')&&host.includes('NATIVE_PARENT_NOT_CHROME'));
 A.ok(host.includes('NATIVE_SESSION_EXPIRED')&&host.includes('CleanupExpiredSessions'));
 A.ok(host.includes('"arm" => Arm(r)')&&host.includes('NATIVE_SESSION_ARMED'),'host must refresh the dialog baseline after upload and before selection');
@@ -59,7 +60,7 @@ A.ok(popup.includes('chrome.permissions.request({permissions:[\"nativeMessaging\
 A.ok(popup.includes('yandex-kz-reverse-images'),'permission denial must route to the KZ Images fallback');
 A.ok(host.includes('NATIVE_PICKER_SELECTION_ISSUED')&&host.includes('NATIVE_IMAGE_INTEGRITY_MISMATCH'));
 A.ok(background.includes('KZ_NATIVE_PRESELECTION_FALLBACK_CODES'));
-for(const code of ['NATIVE_DIALOG_NOT_FOUND','NATIVE_CHROME_PARENT_NOT_FOUND','NATIVE_PARENT_NOT_CHROME','NATIVE_DIALOG_AMBIGUOUS','NATIVE_DIALOG_PREEXISTING','NATIVE_DIALOG_UNRECOGNIZED','NATIVE_DIALOG_HANDLE_INVALID','NATIVE_DIALOG_CONTROLS_AMBIGUOUS','NATIVE_DIALOG_PATTERN_UNAVAILABLE','NATIVE_DIALOG_IDENTITY_CHANGED','NATIVE_DIALOG_DISAPPEARED','NATIVE_UIA_ACCESS_DENIED'])
+for(const code of ['NATIVE_DIALOG_NOT_FOUND','NATIVE_CHROME_PARENT_NOT_FOUND','NATIVE_PARENT_NOT_CHROME','NATIVE_DIALOG_AMBIGUOUS','NATIVE_DIALOG_PREEXISTING','NATIVE_DIALOG_UNRECOGNIZED','NATIVE_DIALOG_HANDLE_INVALID','NATIVE_DIALOG_CONTROLS_AMBIGUOUS','NATIVE_DIALOG_PATTERN_UNAVAILABLE','NATIVE_DIALOG_VALUE_READBACK_MISMATCH','NATIVE_DIALOG_IDENTITY_CHANGED','NATIVE_DIALOG_DISAPPEARED','NATIVE_UIA_ACCESS_DENIED'])
   A.ok(background.includes('"'+code+'"'),'safe pre-selection fallback missing '+code);
 A.ok(!background.includes('"NATIVE_DIALOG_ACTION_FAILED"'),'uncertain invoke failure must not auto-retry or duplicate the upload');
 const kzStart=background.indexOf("async function runKzNativePickerHandoff("),kzEnd=background.indexOf("\nasync function uploadSearchImage",kzStart),kzFlow=background.slice(kzStart,kzEnd);

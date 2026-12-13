@@ -448,7 +448,11 @@ internal static class ChromeFileDialog
             if (!fileNameEdits[0].TryGetCurrentPattern(ValuePattern.Pattern, out var valueObject) ||
                 !openButtons[0].TryGetCurrentPattern(InvokePattern.Pattern, out var invokeObject))
                 return new(false, "NATIVE_DIALOG_PATTERN_UNAVAILABLE");
-            ((ValuePattern)valueObject).SetValue(filePath);
+            var fileNamePattern = (ValuePattern)valueObject;
+            fileNamePattern.SetValue(filePath);
+            var actualValue = fileNamePattern.Current.Value;
+            if (!string.Equals(actualValue, filePath, StringComparison.OrdinalIgnoreCase))
+                return new(false, "NATIVE_DIALOG_VALUE_READBACK_MISMATCH");
             var currentDialogs = FindChromeModalWindows((int)parentPid);
             if (currentDialogs.Count != 1 || currentDialogs[0].Current.NativeWindowHandle != dialog.Current.NativeWindowHandle)
                 return new(false, "NATIVE_DIALOG_IDENTITY_CHANGED");
