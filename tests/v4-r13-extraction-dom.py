@@ -12,4 +12,17 @@ with sync_playwright() as p:
  try:extract('https://tineye.com/search')
  except Exception as e:try_error='SITE_REQUIRES_VERIFICATION' in str(e)
  ck(try_error,'TinEye verification remains blocked');b.close()
+
+ # Bounded lazy-load and pseudo-element background discovery. The original
+ # scroll position must be restored, and no page control is clicked.
+ g.set_content('''<!doctype html><html><head><style>
+   body{height:2400px} #pseudo::before{content:"";display:block;width:20px;height:20px;background-image:url("https://assets.example/pseudo.png")}
+ </style></head><body><div id="pseudo"></div><img id="lazy" data-src="https://assets.example/lazy.png"></body></html>''')
+ g.evaluate('''()=>{window.scrollTo(0,0);const img=document.querySelector('#lazy');window.addEventListener('scroll',()=>{if(window.scrollY>0&&!img.src)img.src=img.dataset.src;},{once:true});window.scrollTo(0,125);}''')
+ before_scroll=g.evaluate('window.scrollY')
+ rows=extract('https://example.com/lazy-page')
+ ck(any('lazy.png' in x['url'] for x in rows),'bounded scroll activates lazy-loaded image')
+ ck(any('pseudo.png' in x['url'] for x in rows),'CSS pseudo-element background image is extracted')
+ ck(g.evaluate('window.scrollY')==before_scroll,'page scroll position is restored after extraction')
+
 print('TOTAL',n,'PASS; offline DOM and mock page URL')

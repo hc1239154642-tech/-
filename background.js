@@ -5784,7 +5784,7 @@ function extractPageImages(targetTab = null) {
           const google = googleResultEngine(tab.url);
           const [{ result }] = google ? [{result: await collectImagesFromTab(tab.id, google, {primeScroll: false})}] : await chrome.scripting.executeScript({
             target: { tabId: tab.id, allFrames: false },
-            func: () => {
+            func: async () => {
               // This branch has no engine rule in its injected scope.
               if(/^(?:www\.)?tineye\.com$/i.test(location.hostname)){
                 const text=(document.body?.innerText||"").slice(0,4500);
@@ -5792,6 +5792,21 @@ function extractPageImages(targetTab = null) {
                   throw new Error("SITE_REQUIRES_VERIFICATION: TinEye 需要人工完成人机验证；插件不会尝试绕过");
               }
              const found = new Map();
+              // Bounded lazy-load discovery: never click controls or navigate to a guessed next page.
+              // Preserve the user's viewport and stop immediately if the document identity changes.
+              const extractionDocumentUrl = location.href;
+              const initialScroll = {x:window.scrollX,y:window.scrollY};
+              try {
+                const root = document.scrollingElement || document.documentElement;
+                for (let step=0; step<5 && location.href===extractionDocumentUrl; step++) {
+                  const before = root.scrollHeight;
+                  window.scrollTo({top:Math.min(root.scrollHeight,window.scrollY+Math.max(500,Math.floor(window.innerHeight*0.85))),behavior:"instant"});
+                  await new Promise(resolve=>setTimeout(resolve,180));
+                  if (location.href!==extractionDocumentUrl || root.scrollHeight<=before && window.scrollY+window.innerHeight>=root.scrollHeight-2) break;
+                }
+              } finally {
+                if (location.href===extractionDocumentUrl) window.scrollTo({left:initialScroll.x,top:initialScroll.y,behavior:"instant"});
+              }
               const absoluteUrl = (value) => {
                 if (!value) return "";
                 try { return new URL(value, location.href).href; } catch { return ""; }
@@ -5840,10 +5855,15 @@ function extractPageImages(targetTab = null) {
                 const preview = absoluteUrl(img.currentSrc || img.src || best.url);
                 add(preview || best.url, img.naturalWidth || img.width, img.naturalHeight || img.height, img.alt || "", best.url, best.source,candidates.map(x=>x.url));
               });
-              document.querySelectorAll("body *").forEach((element) => {
-                const bg = getComputedStyle(element).backgroundImage;
-                for (const match of bg.matchAll(/url\(["']?(.+?)["']?\)/g)) add(match[1], element.clientWidth, element.clientHeight, "背景图片", match[1], "CSS 背景原图");
-              });
+              const backgroundNodes=[...document.querySelectorAll("body *")].slice(0,4000);
+              for (const element of backgroundNodes) {
+                for (const pseudo of [null,"::before","::after"]) {
+                  const bg = getComputedStyle(element,pseudo).backgroundImage;
+                  if (!bg || bg==="none") continue;
+                  for (const match of bg.matchAll(/url\\(["']?(.+?)["']?\\)/g))
+                    add(match[1], element.clientWidth, element.clientHeight, pseudo ? "伪元素背景图片" : "背景图片", match[1], pseudo ? "CSS 伪元素背景原图" : "CSS 背景原图");
+                }
+              }
               return [...found.values()];
             }
           });
