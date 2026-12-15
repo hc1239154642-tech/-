@@ -1326,3 +1326,10 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **回归资产**：`tests/page-image-extraction.cjs` Blob `42e211a8c5f086f2665438efb4c9b412ad23a9a2`，增加多标签去重/来源归属、部分页面失败保留及菜单/权限/数量上限契约。工具侧用注入存储和标签 API 执行当前生产事务 helper：多标签聚合、精确重复合并、来源回执、部分失败恢复、存储读回与图库 tab 身份共 5 项 PASS；完整 CJS 测试文件尚未运行。背景脚本与 CJS 测试语法解析 PASS，不等同 Chrome 扩展实机验收。
 - **未完成范围**：跨页面分页/下一页遍历、页面内“加载更多”按钮语义识别、长时间无限滚动续采/恢复、真实权限弹窗与多标签现场测试尚未完成；不自动点击任意分页链接或绕过登录/验证码。当前标签组最多 12 页，超出须用户缩小范围。
 - **状态守恒**：UX-GALLERY-VERIFY-01、UI-01–07、I01–I12、27 条 RAW、HOST-R2-15/R2-16 等状态不变；未运行完整仓库回归、真实网站/Chrome 实机/Windows 宿主验收；不打包、不合并、不发布。
+
+## 2026-12-15｜第二轮提交后的 Actions 精确回读
+
+- **代码身份**：PR #102 HEAD `0678329907ecd6349a3c9fef8a36e4bd298a940b`，Tree `f5c29165592239b3770a9863b609ae81c4db3c21`；PR 仍 OPEN / DRAFT / 未合并。
+- **Actions 原始结果**：Run `49521027747`，event=`push`，head SHA 与上述提交一致，结论 `failure`；Jobs API 返回空数组（0 Job），无 runner/step/test log。分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不能归因于产品测试失败。按既有 ANTI-FAIL 规则，不重复原样重试 Git Database API 触发路径。
+- **本轮行为验证边界**：工具侧直接执行生产 `runPageImageExtraction` helper 的注入存储/标签 API 夹具 5/5 PASS；完整 `tests/page-image-extraction.cjs`、Python Playwright、真实 Chrome 标签组/权限提示、真实网站和 Windows 宿主均未执行。
+- **状态守恒**：不改变 UX-GALLERY-VERIFY-01、UI-01–07、I01–I12、27 RAW、HOST-R2-15/R2-16 的任何既有状态；不打包、不合并、不发布。
