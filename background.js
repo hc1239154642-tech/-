@@ -1020,6 +1020,8 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     chrome.contextMenus.create({ id: "jingsou-root", title: "镜搜", contexts: ["all"] });
     chrome.contextMenus.create({ id: "jingsou-image-search", parentId: "jingsou-root", title: "搜索此张图片", contexts: ["image"] });
     chrome.contextMenus.create({ id: "jingsou-page-images", parentId: "jingsou-root", title: "图片搜索（获取该网页全部图片）", contexts: ["page", "image"] });
+    chrome.contextMenus.create({ id: "jingsou-page-images-selected", parentId: "jingsou-root", title: "抓取选定网页（最多12页）", contexts: ["page"] });
+    chrome.contextMenus.create({ id: "jingsou-page-images-group", parentId: "jingsou-root", title: "抓取当前标签组（最多12页）", contexts: ["page"] });
     chrome.contextMenus.create({ id: "jingsou-area-search", parentId: "jingsou-root", title: "截图搜索（框选区域）", contexts: ["page", "image"] });
     chrome.contextMenus.create({ id: "jingsou-learn-page", parentId: "jingsou-root", title: "学习当前网页（只读）", contexts: ["page"], documentUrlPatterns: ["https://*/*", "http://*/*"] });
     chrome.contextMenus.create({ id: "jingsou-selection", title: "用镜搜搜索“%s”", contexts: ["selection"] });
@@ -1071,11 +1073,24 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     if(!(await filterNewSearchEngines(engines,true)).length)return;
     await liveCollectSearches(engines, info.srcUrl, "图片搜索", info.srcUrl, settings.openAllEngines === true, settings.openInBackground);
   }
-  if (info.menuItemId === "jingsou-page-images") {
+  if (["jingsou-page-images","jingsou-page-images-selected","jingsou-page-images-group"].includes(info.menuItemId)) {
     const { extractEnabled } = await chrome.storage.local.get("extractEnabled");
     if (extractEnabled === false) return;
-    if (!tab?.id || !tab.url?.startsWith("http")) return;
-    await extractPageImages(tab);
+    if (!tab?.id || !/^https?:\/\//i.test(tab.url||"")) return;
+    let targets=[tab];
+    if(info.menuItemId==="jingsou-page-images-selected"){
+      targets=(await chrome.tabs.query({windowId:tab.windowId,highlighted:true})).filter(x=>/^https?:\/\//i.test(x.url||"")&&!x.pendingUrl);
+    }else if(info.menuItemId==="jingsou-page-images-group"){
+      if(!Number.isInteger(tab.groupId)||tab.groupId<0)throw new Error("当前网页不属于 Chrome 标签组");
+      targets=(await chrome.tabs.query({groupId:tab.groupId})).filter(x=>/^https?:\/\//i.test(x.url||"")&&!x.pendingUrl);
+    }
+    if(!targets.length||targets.length>12)throw new Error("请选择 1 至 12 个已加载的普通网页标签");
+    if(targets.length>1){
+      const origins=[...new Set(targets.map(x=>new URL(x.url).origin+"/*"))],missing=[];
+      for(const origin of origins)if(!await chrome.permissions.contains({origins:[origin]}))missing.push(origin);
+      if(missing.length&&!await chrome.permissions.request({origins:missing}))throw new Error("未获准读取所选网页；未采集任何页面");
+    }
+    await extractPageImages(targets.length===1?targets[0]:targets);
   }
   if (info.menuItemId === "jingsou-area-search") {
     if (!tab?.id || !tab.url?.startsWith("http")) return;
@@ -5607,6 +5622,7 @@ async function runPageImageExtraction(options = {}) {
       finishedAt: trace.finishedAt,
       status: trace.status,
       sourceTabId: trace.sourceTabId,
+      sourceTabCount: trace.sourceTabCount,
       galleryTabId: trace.galleryTabId,
       imageCount: trace.imageCount,
       phases: trace.phases.map(step => ({
@@ -5653,40 +5669,74 @@ async function runPageImageExtraction(options = {}) {
 
   try {
     phase("source_tab");
-    let tab;
+    let sourceTabs=[];
     try {
-      tab = options.targetTab || await options.getActiveTab();
-      const sourceUrl = new URL(String(tab?.url || ""));
-      if (!Number.isSafeInteger(tab?.id) || tab.id < 0 ||
-          !["http:", "https:"].includes(sourceUrl.protocol) ||
-          sourceUrl.username || sourceUrl.password) throw new Error("invalid source tab");
-      trace.sourceTabId = tab.id;
+      const candidates=Array.isArray(options.targetTabs)?options.targetTabs:
+        [options.targetTab || await options.getActiveTab()];
+      if(!candidates.length||candidates.length>12)throw new Error("source tab count invalid");
+      const seenTabs=new Set();
+      sourceTabs=candidates.map(tab=>{
+        const sourceUrl=new URL(String(tab?.url||""));
+        if(!Number.isSafeInteger(tab?.id)||tab.id<0||seenTabs.has(tab.id)||
+           !["http:","https:"].includes(sourceUrl.protocol)||sourceUrl.username||sourceUrl.password||
+           tab.pendingUrl)throw new Error("invalid source tab");
+        seenTabs.add(tab.id);
+        return {id:tab.id,url:sourceUrl.href,title:String(tab.title||"网页图片").slice(0,500),windowId:tab.windowId,groupId:tab.groupId};
+      });
+      trace.sourceTabId=sourceTabs[0].id;
+      trace.sourceTabCount=sourceTabs.length;
       phaseDone("PASS");
     } catch {
       phaseDone("FAIL");
-      throw errorFor("EXTRACT_SOURCE_TAB_INVALID", "source_tab");
+      throw errorFor("EXTRACT_SOURCE_TAB_INVALID","source_tab");
     }
 
     phase("dom_extraction");
-    let images;
+    let images=[],pages=[],skippedTabIds=[];
     try {
-      images = await options.collect(tab);
+      const merged=new Map();
+      for(const tab of sourceTabs){
+        try {
+          const rows=await options.collect(tab);
+          if(!Array.isArray(rows))throw new Error("EXTRACT_RESULT_INVALID");
+          if(options.tabs?.get){
+            const current=await options.tabs.get(tab.id);
+            if(current?.id!==tab.id||(current.url||current.pendingUrl)!==tab.url||current.pendingUrl)
+              throw new Error("EXTRACT_SOURCE_TAB_CHANGED");
+          }
+          pages.push({tabId:tab.id,title:tab.title,url:tab.url});
+          if(sourceTabs.length===1){images=rows.slice(0,600);continue;}
+          for(const row of rows.slice(0,600)){
+            if(!row||typeof row!=="object")continue;
+            const key=String(row.url||row.originalUrl||"");
+            if(!key)continue;
+            const previous=merged.get(key);
+            const pageUrls=[...new Set([...(previous?.sourcePages||[]),tab.url])].slice(0,12);
+            const candidates=[...new Set([...(previous?.originalCandidateUrls||[]),...(row.originalCandidateUrls||[])])].slice(0,12);
+            merged.set(key,{...(previous||{}),...row,
+              sourcePage:previous?.sourcePage||tab.url,sourcePages:pageUrls,
+              ...(candidates.length?{originalCandidateUrls:candidates}:{})});
+          }
+        } catch {
+          skippedTabIds.push(tab.id);
+        }
+      }
+      if(sourceTabs.length>1)images=[...merged.values()].slice(0,600);
+      if(!images.length)throw new Error("EXTRACT_NO_IMAGES");
+      phaseDone("PASS");
     } catch {
       phaseDone("FAIL");
-      throw errorFor("EXTRACT_DOM_EXTRACTION_FAILED", "dom_extraction");
+      throw errorFor("EXTRACT_DOM_EXTRACTION_FAILED","dom_extraction");
     }
-    if (!Array.isArray(images)) {
-      phaseDone("FAIL");
-      throw errorFor("EXTRACT_RESULT_INVALID", "dom_extraction");
-    }
-    trace.imageCount = images.length;
+    trace.imageCount=images.length;
     phaseDone("PASS");
 
     const payload = {
       extractionId: attemptId,
-      sourceTabId: tab.id,
-      pageTitle: String(tab.title || "网页图片").slice(0, 500),
-      pageUrl: tab.url,
+      sourceTabId: sourceTabs[0].id,
+      pageTitle: sourceTabs.length===1?sourceTabs[0].title:`网页图片采集 · ${sourceTabs.length} 个页面`,
+      pageUrl: sourceTabs[0].url,
+      ...(sourceTabs.length>1?{sourceTabIds:sourceTabs.map(x=>x.id),pages,partial:skippedTabIds.length>0,skippedTabIds}:{}),
       images,
       createdAt: trace.startedAt
     };
@@ -5777,8 +5827,11 @@ async function runPageImageExtraction(options = {}) {
 
 let pageImageExtractionQueue = Promise.resolve();
 function extractPageImages(targetTab = null) {
+  const targetTabs=Array.isArray(targetTab)?targetTab:null;
+  const primaryTab=targetTabs?targetTabs[0]:targetTab;
   const action = pageImageExtractionQueue.catch(() => {}).then(() => runPageImageExtraction({
-    targetTab,
+    targetTab:primaryTab,
+    targetTabs,
     getActiveTab,
     collect: async tab => {
           const google = googleResultEngine(tab.url);

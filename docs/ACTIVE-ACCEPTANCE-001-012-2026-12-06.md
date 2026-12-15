@@ -1317,3 +1317,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **回归资产**：`tests/v4-r13-extraction-dom.py` Blob `855efb968eabe987ad3405e909b21a91d8651293`，新增懒加载触发、伪元素背景和滚动位置恢复离线 Chromium 断言；尚未执行该 Python/Playwright 测试。工具侧 `new Function` 对完整 `background.js` 与提取后的异步 DOM 函数语法解析均 PASS；仅为语法解析，不计功能测试或浏览器验收。
 - **范围与阻断**：本轮仅完成当前网页单页有界懒加载/伪元素发现。选定网页、Chrome 标签组、全部分页/Load more、可恢复多页任务与图库身份读回尚未实现；不能把既有 `lastSearchTabs` 引擎结果组当作 Chrome 用户标签组。下一批继续复用现有 `runPageImageExtraction` / `extractedImages` 事务写入与读回边界，不覆盖原始历史记录。
 - **状态守恒**：UX-GALLERY-VERIFY-01、UI-01–07、I01–I12、27 条 RAW、HOST-R2-15/R2-16 等既有验收状态全部保持不变；未运行完整 CJS/Python、真实网站、Windows Chrome 宿主验收；不打包、不合并、不发布。
+
+## 2026-12-15｜网页图片采集第二轮：选定标签与 Chrome 标签组批量采集（待实机回归）
+
+- **基线身份**：承接 PR #102 上一检查点 `1baaf57a2536f02a0e0bef4341e972de88edd722`；本轮只扩展既有 `runPageImageExtraction` 事务，不把 `lastSearchTabs` 引擎结果记录误作 Chrome 用户标签组。
+- **源码修改**：`background.js` Blob `42de478c536303ffb2d2af9d685327c0d7237519`。原“抓取当前网页”入口保留；新增“抓取选定网页”和“抓取当前标签组”右键入口。选定网页按当前窗口 highlighted tabs 取样；标签组按当前 tab.groupId 取样；仅接收已加载 HTTP(S) 页面，最多 12 个，超限明确拒绝。多来源页面缺少 host permission 时请求对应可选 origin 授权，拒绝则不读取。
+- **数据闭环**：同一提取事务按页面顺序采集，单页失败不抹掉已成功页面；成功结果写入统一 `extractedImages`，同 URL 预览图合并并保留 `sourcePage/sourcePages` 来源身份，回执标记 `partial` 与失败 tab ID；继续沿用原存储锁、快照、写入、读回校验、回滚与图库标签页身份验证。诊断只记录 tab ID/计数，不写入来源 URL、标题或图像内容。
+- **回归资产**：`tests/page-image-extraction.cjs` Blob `42e211a8c5f086f2665438efb4c9b412ad23a9a2`，增加多标签去重/来源归属、部分页面失败保留及菜单/权限/数量上限契约。工具侧用注入存储和标签 API 执行当前生产事务 helper：多标签聚合、精确重复合并、来源回执、部分失败恢复、存储读回与图库 tab 身份共 5 项 PASS；完整 CJS 测试文件尚未运行。背景脚本与 CJS 测试语法解析 PASS，不等同 Chrome 扩展实机验收。
+- **未完成范围**：跨页面分页/下一页遍历、页面内“加载更多”按钮语义识别、长时间无限滚动续采/恢复、真实权限弹窗与多标签现场测试尚未完成；不自动点击任意分页链接或绕过登录/验证码。当前标签组最多 12 页，超出须用户缩小范围。
+- **状态守恒**：UX-GALLERY-VERIFY-01、UI-01–07、I01–I12、27 条 RAW、HOST-R2-15/R2-16 等状态不变；未运行完整仓库回归、真实网站/Chrome 实机/Windows 宿主验收；不打包、不合并、不发布。

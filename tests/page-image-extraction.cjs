@@ -21,7 +21,7 @@ function harness(config={}){
  };
  const tabs={
   async create(){calls.push('tabs.create');if(config.createFail)throw Error('create failed');return config.missingTabId?{}:{id:88};},
-  async get(id){calls.push('tabs.get:'+id);return config.verifyFail?{id,url:'chrome-extension://other/gallery.html'}:{id,url:galleryUrl};}
+  async get(id){calls.push('tabs.get:'+id);if(id===17)return sourceTab;return config.verifyFail?{id,url:'chrome-extension://other/gallery.html'}:{id,url:galleryUrl};}
  };
  const options={
   targetTab:sourceTab,getActiveTab:async()=>sourceTab,
@@ -87,6 +87,34 @@ async function main(){
  A.equal(Object.hasOwn(h.data,'extractedImages'),false);
  console.log('PASS shared gallery storage lock failure prevents write');
 
- console.log('TOTAL 13 PASS; production transaction helper with injected storage and tabs');
+
+ h=harness();
+ const secondTab={id:18,url:'https://second.example/page',title:'Second page'};
+ h.options.targetTabs=[sourceTab,secondTab];
+ h.options.tabs.get=async id=>id===17?sourceTab:id===18?secondTab:{id,url:galleryUrl};
+ h.options.collect=async tab=>tab.id===17?images:[{url:'https://image.test/private.jpg?sig=secret',alt:'second duplicate'},{url:'https://image.test/second.jpg'}];
+ result=await run(h.options);
+ A.equal(result.count,2);
+ A.equal(h.data.extractedImages.pages.length,2);
+ A.equal(h.data.extractedImages.partial,false);
+ A.deepEqual(h.data.extractedImages.images[0].sourcePages,[sourceTab.url,secondTab.url]);
+ A.equal(h.data.extractedImages.sourceTabIds.length,2);
+ console.log('PASS selected-page batch: bounded tab identity, exact-image deduplication, source-page provenance and storage readback');
+ 
+ h=harness();
+ h.options.targetTabs=[sourceTab,secondTab];
+ h.options.tabs.get=async id=>id===17?sourceTab:id===18?secondTab:{id,url:galleryUrl};
+ h.options.collect=async tab=>{if(tab.id===18)throw Error('page unavailable');return images;};
+ result=await run(h.options);
+ A.equal(result.count,1);
+ A.equal(h.data.extractedImages.partial,true);
+ A.deepEqual(h.data.extractedImages.skippedTabIds,[18]);
+ console.log('PASS selected-page partial recovery: successful page retained and failed tab recorded');
+
+ A.ok(source.includes('jingsou-page-images-selected'),'selected-tab context menu is wired');
+ A.ok(source.includes('jingsou-page-images-group'),'Chrome tab-group context menu is wired');
+ A.ok(source.includes('targets.length>12'),'multi-tab extraction has an explicit 12-tab cap');
+ A.ok(source.includes('chrome.permissions.request({origins:missing})'),'multi-tab extraction requests optional origin grants before reading');
+ console.log('TOTAL 15 PASS; production transaction helper with injected storage and tabs');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
