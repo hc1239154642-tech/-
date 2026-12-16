@@ -126,6 +126,16 @@ async function main(){
  console.log('PASS selected-page batch: bounded tab identity, exact-image deduplication, source-page provenance and storage readback');
  
  h=harness();
+ h.options.targetTab={id:null,url:sourceTab.url,title:'resume',detachedResume:true};
+ h.options.allowDetachedSource=true;h.options.openGallery=false;
+ h.options.collect=async tab=>{A.equal(tab.detachedResume,true);const rows=images.slice();rows.collectionReceipt={mode:'same-origin-pagination',sourceUrl:sourceTab.url,status:'complete',pages:[{index:1,url:sourceTab.url,imageCount:rows.length}],pageCount:1,imageCount:rows.length,nextUrl:'',resumeAvailable:false};return rows;};
+ result=await run(h.options);
+ A.equal(result.galleryTabId,null);A.equal(h.data.extractedImages.sourceTabId,null);
+ A.equal(h.data.extractedImages.collectionReceipt.status,'complete');
+ A.equal(h.calls.includes('tabs.create'),false);
+ console.log('PASS detached resume descriptor survives the storage transaction without opening a duplicate gallery');
+
+ h=harness();
  h.options.targetTabs=[sourceTab,secondTab];
  h.options.tabs.get=async id=>id===17?sourceTab:id===18?secondTab:{id,url:galleryUrl};
  h.options.collect=async tab=>{if(tab.id===18)throw Error('page unavailable');return images;};
@@ -194,6 +204,9 @@ async function main(){
  A.equal(pageRows.collectionReceipt.status,'partial');A.equal(pageRows.collectionReceipt.pageCount,1);A.deepEqual(ph.removed,[91]);
  console.log('PASS navigation failure preserves prior page and removes temporary tab');
 
+ A.ok(source.includes('resumePageImageCollection'),'gallery resume message is wired');
+ A.ok(source.includes('detached?{detachedResume:true}:{})'),'detached source identity is preserved across transaction mapping');
+ A.ok(gallerySource.includes('resumePageCollection'),'gallery exposes the one-click resume control');
  A.ok(source.includes('jingsou-page-images-pagination'),'pagination menu is wired');
  A.ok(source.includes('crawlPages ? collectPageImagePagination'),'pagination shares the existing extraction callback');
  A.ok(source.includes('moreLabels.test(label)'),'explicit load-more buttons are bounded and label-filtered');
