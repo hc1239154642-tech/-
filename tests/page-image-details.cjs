@@ -72,6 +72,7 @@ async function main() {
   f = await fixture({ redirect: true, links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }] });
   assert.equal(f.rows.length, 1);
   assert.equal(f.rows.collectionReceipt.detailPageReceipt.candidates, 0);
+  assert.equal(f.rows.collectionReceipt.status, "partial");
   assert.deepEqual(f.removed, [2]);
   console.log("PASS redirected detail tab rejected and cleaned");
 
@@ -89,6 +90,8 @@ async function main() {
   assert.equal(f.created.length, 4);
   assert.equal(f.removed.length, 4);
   assert.equal(f.rows.collectionReceipt.detailPageReceipt.visited, 4);
+  assert.equal(f.rows.collectionReceipt.status, "partial");
+  assert.equal(f.rows.collectionReceipt.detailPageReceipt.reason, "detail-page-limit");
   console.log("PASS sequential detail traversal capped at four pages");
 
   f = await fixture({
