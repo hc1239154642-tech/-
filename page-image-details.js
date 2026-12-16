@@ -154,8 +154,12 @@
     for (const item of Array.isArray(discovered) ? discovered : []) {
       const detailUrl = safeDetailPageUrl(source, item?.detailUrl);
       const parentUrl = canonicalUrl(item?.parentUrl);
-      if (!detailUrl || !parentUrl || unique.has(detailUrl + "\n" + parentUrl)) continue;
-      unique.set(detailUrl + "\n" + parentUrl, { ...item, detailUrl, parentUrl });
+      if (!detailUrl || !parentUrl) continue;
+      let group = unique.get(detailUrl);
+      if (!group) { group = { detailUrl, parents: [] }; unique.set(detailUrl, group); }
+      if (!group.parents.some(parent => parent.parentUrl === parentUrl)) {
+        group.parents.push({ ...item, detailUrl, parentUrl });
+      }
     }
     if (!unique.size) {
       receipt.reason = "no-safe-image-detail-links";
@@ -178,8 +182,8 @@
         receipt.reason = "detail-follow-budget-exhausted";
         break;
       }
-      const parent = parentByUrl.get(item.parentUrl);
-      if (!parent) { receipt.skipped++; continue; }
+      const parents = item.parents.map(entry => parentByUrl.get(entry.parentUrl)).filter(Boolean);
+      if (!parents.length) { receipt.skipped++; continue; }
       let detailTab = null;
       try {
         const sourceNow = await api.tabs.get(sourceTab.id);
@@ -218,23 +222,29 @@
         const detailRows = await collectOne(current, true);
         if (!Array.isArray(detailRows)) throw new Error("detail-result-invalid");
         receipt.visited++;
-        const parentArea = imageArea(parent);
-        const added = [];
+        const associated = new Map();
+        let pageCandidateCount = 0;
         for (const candidate of detailRows) {
-          if (receipt.candidates >= MAX_CANDIDATES || added.length >= MAX_IMAGES_PER_DETAIL) break;
+          if (receipt.candidates >= MAX_CANDIDATES || pageCandidateCount >= MAX_IMAGES_PER_DETAIL) break;
           const imageUrl = canonicalUrl(candidate?.url);
-          if (!imageUrl || imageUrl === item.parentUrl || !imageArea(candidate)) continue;
+          if (!imageUrl || !imageArea(candidate)) continue;
           const area = imageArea(candidate);
-          if (area < Math.max(250000, parentArea * 1.2)) continue;
+          const matchingParents = parents.filter(parent =>
+            imageUrl !== canonicalUrl(parent.url) && area >= Math.max(250000, imageArea(parent) * 1.2));
+          if (!matchingParents.length) continue;
           const relation = {
             url: imageUrl, detailPageUrl: item.detailUrl,
             confidence: "low", evidence: "same-origin-image-anchor",
             width: Number(candidate.width) || 0, height: Number(candidate.height) || 0
           };
-          parent.detailPageCandidates = [...(parent.detailPageCandidates || []).filter(x => x?.url !== imageUrl), relation].slice(-8);
-          added.push(relation);
-          if (!existingByUrl.has(imageUrl)) {
-            const candidateRow = {
+          for (const parent of matchingParents) {
+            parent.detailPageCandidates = [...(parent.detailPageCandidates || []).filter(x => x?.url !== imageUrl), relation].slice(-8);
+            if (!associated.has(parent.url)) associated.set(parent.url, parent);
+          }
+          pageCandidateCount++;
+          let candidateRow = existingByUrl.get(imageUrl);
+          if (!candidateRow) {
+            candidateRow = {
               ...candidate,
               url: imageUrl,
               originalUrl: "",
@@ -243,18 +253,21 @@
               originalLinkStatus: "candidate",
               candidateKind: "detail-page-image",
               candidateConfidence: "low",
-              parentImageUrl: parent.url,
+              parentImageUrl: matchingParents[0].url,
+              parentImageUrls: matchingParents.map(parent => parent.url).slice(0, 12),
               detailPageUrl: item.detailUrl,
-              sourcePage: parent.sourcePage || sourcePageUrl,
-              sourcePages: [...new Set([...(parent.sourcePages || []), parent.sourcePage || sourcePageUrl, item.detailUrl])].slice(0, 12)
+              sourcePage: matchingParents[0].sourcePage || sourcePageUrl,
+              sourcePages: [...new Set(matchingParents.flatMap(parent => [...(parent.sourcePages || []), parent.sourcePage || sourcePageUrl]).concat(item.detailUrl))].slice(0, 12)
             };
             rows.push(candidateRow);
             existingByUrl.set(imageUrl, candidateRow);
             receipt.candidates++;
+          } else if (candidateRow.candidateKind === "detail-page-image") {
+            candidateRow.parentImageUrls = [...new Set([...(candidateRow.parentImageUrls || [candidateRow.parentImageUrl]), ...matchingParents.map(parent => parent.url)])].slice(0, 12);
           }
         }
-        if (added.length) receipt.detailPages = [...(receipt.detailPages || []), {
-          url: item.detailUrl, parentImageUrl: parent.url, candidateCount: added.length
+        if (pageCandidateCount) receipt.detailPages = [...(receipt.detailPages || []), {
+          url: item.detailUrl, parentImageUrls: [...associated.keys()].slice(0, 12), candidateCount: pageCandidateCount
         }].slice(0, MAX_DETAIL_PAGES);
       } catch (error) {
         receipt.status = "partial";
