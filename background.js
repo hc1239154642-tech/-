@@ -5815,7 +5815,7 @@ async function runPageImageExtraction(options = {}) {
 
     let created=null;
     if(options.openGallery!==false){
-
+      phase("gallery_tab_create");
       try {
         created = await tabs.create({ url: galleryUrl });
         if (!Number.isSafeInteger(created?.id) || created.id < 0) throw new Error("missing tab id");
@@ -5842,7 +5842,7 @@ async function runPageImageExtraction(options = {}) {
 
     trace.status = "SUCCEEDED";
     const diagnosticPersisted = await persistDiagnostic();
-    return { count: images.length, extractionId: attemptId, galleryTabId: created.id, diagnosticPersisted };
+    return { count: images.length, extractionId: attemptId, galleryTabId: created?.id ?? null, diagnosticPersisted };
   } catch (caught) {
     const error = caught?.code ? caught : errorFor("EXTRACT_DOM_EXTRACTION_FAILED", currentPhase);
     trace.status = "FAILED";
