@@ -137,8 +137,9 @@ async function main() {
     detailRows: [{ url: "https://site.example/metadata.jpg", width: 0, height: 0, publisherMetadataCandidate: true }]
   });
   assert.equal(f.rows.length, 1);
-  assert.equal(f.rows[0].detailPageCandidates, undefined);
-  console.log("PASS metadata-only detail candidates are not promoted to image candidates");
+  assert.equal(f.rows[0].detailPageCandidates.length, 1);
+  assert.equal(f.rows[0].detailPageCandidates[0].url, "https://site.example/full.jpg");
+  console.log("PASS metadata-only detail candidates are not promoted or appended to image candidates");
   f = await fixture({ timeBudget: true, links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }] });
   assert.equal(f.created.length, 0);
   assert.equal(f.rows.collectionReceipt.status, "partial");
