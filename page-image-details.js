@@ -1,0 +1,248 @@
+(() => {
+  "use strict";
+
+  const MAX_DETAIL_PAGES = 4;
+  const MAX_CANDIDATES = 12;
+  const MAX_IMAGES_PER_DETAIL = 3;
+  const MAX_DURATION_MS = 45000;
+  const IMAGE_PATH = /\.(?:avif|webp|jpe?g|png|gif|bmp|tiff?)(?:$|[?#])/i;
+  const BLOCKED_PATH = /(?:^|\/)(?:login|logout|signin|signup|register|account|auth|oauth|checkout|payment|captcha|challenge|consent|verify|upload|delete)(?:\/|$)/i;
+  const SENSITIVE_QUERY = /^(?:token|access_token|auth|authorization|session|sessionid|sid|signature|sig|key|api_key)$/i;
+
+  function canonicalUrl(value) {
+    try {
+      const url = new URL(value);
+      if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return "";
+      url.hash = "";
+      return url.href;
+    } catch {
+      return "";
+    }
+  }
+
+  function safeDetailPageUrl(sourceUrl, rawUrl) {
+    const source = canonicalUrl(sourceUrl);
+    if (!source || typeof rawUrl !== "string" || rawUrl.length > 4096) return "";
+    let from, target;
+    try {
+      from = new URL(source);
+      target = new URL(rawUrl, source);
+    } catch {
+      return "";
+    }
+    if (!["http:", "https:"].includes(target.protocol) || target.username || target.password ||
+        target.origin !== from.origin || target.hash || target.href === source ||
+        IMAGE_PATH.test(target.pathname) || BLOCKED_PATH.test(target.pathname)) return "";
+    for (const key of target.searchParams.keys()) if (SENSITIVE_QUERY.test(key)) return "";
+    return target.href;
+  }
+
+  function discoverDetailLinks(expectedUrl) {
+    if (location.href !== expectedUrl || window !== window.top || document.prerendering) return [];
+    const roots = [{ root: document, base: document.baseURI || location.href }];
+    const documents = new Set([document]);
+    let inspected = 0;
+    for (let i = 0; i < roots.length && i < 24 && inspected < 4000; i++) {
+      let nodes;
+      try { nodes = roots[i].root.querySelectorAll("*"); } catch { continue; }
+      for (const node of nodes) {
+        if (++inspected > 4000) break;
+        if (node.shadowRoot && roots.length < 24) roots.push({ root: node.shadowRoot, base: node.ownerDocument?.baseURI || roots[i].base });
+        if (node.tagName === "IFRAME" && roots.length < 24) {
+          try {
+            const child = node.contentDocument;
+            if (child && child !== document && !documents.has(child) &&
+                child.location.origin === location.origin && !child.prerendering) {
+              documents.add(child);
+              roots.push({ root: child, base: child.baseURI || node.src || roots[i].base });
+            }
+          } catch {}
+        }
+      }
+    }
+    const found = new Map();
+    for (const entry of roots) {
+      let images;
+      try { images = entry.root.querySelectorAll("img"); } catch { continue; }
+      for (const img of images) {
+        if (found.size >= 32) break;
+        try {
+          const link = img.closest("a[href]");
+          if (!link || link.hasAttribute("download") ||
+              link.closest("form,[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")) continue;
+          const rect = link.getBoundingClientRect();
+          const view = link.ownerDocument?.defaultView || window;
+          const style = view.getComputedStyle(link);
+          if (rect.width <= 0 || rect.height <= 0 || style.display === "none" ||
+              style.visibility !== "visible" || Number(style.opacity || 1) === 0) continue;
+          const base = img.ownerDocument?.baseURI || entry.base;
+          const parentUrl = new URL(img.currentSrc || img.src, base).href;
+          const detailUrl = new URL(link.href, base).href;
+          if (!parentUrl || !detailUrl || detailUrl === expectedUrl) continue;
+          const key = detailUrl + "\n" + parentUrl;
+          if (!found.has(key)) found.set(key, {
+            parentUrl, detailUrl, alt: String(img.alt || "").slice(0, 240),
+            width: Math.max(0, Number(img.naturalWidth || img.width) || 0),
+            height: Math.max(0, Number(img.naturalHeight || img.height) || 0)
+          });
+        } catch {}
+      }
+    }
+    return [...found.values()].slice(0, 32);
+  }
+
+  function imageArea(row) {
+    return Math.max(0, Number(row?.width) || 0) * Math.max(0, Number(row?.height) || 0);
+  }
+
+  async function collect(options = {}) {
+    const rows = Array.isArray(options.rows) ? options.rows : [];
+    const sourceTab = options.sourceTab;
+    const api = options.chromeApi || (typeof chrome !== "undefined" ? chrome : null);
+    const collectOne = options.collectOne;
+    const waitForReady = options.waitForReady;
+    const now = typeof options.now === "function" ? options.now : () => Date.now();
+    const receipt = { status: "complete", visited: 0, candidates: 0, skipped: 0, failures: [] };
+    const finish = () => { rows.collectionReceipt = { mode: "same-origin-detail-follow", status: receipt.status, detailPageReceipt: receipt }; return rows; };
+    if (!api || !Number.isInteger(sourceTab?.id) || typeof sourceTab.url !== "string" ||
+        typeof collectOne !== "function" || typeof waitForReady !== "function") {
+      receipt.status = "blocked";
+      receipt.reason = "invalid-source";
+      return finish();
+    }
+    const source = canonicalUrl(sourceTab.url);
+    if (!source) {
+      receipt.status = "blocked";
+      receipt.reason = "invalid-source-url";
+      return finish();
+    }
+    const origin = new URL(source).origin;
+    let permitted = false;
+    try { permitted = await api.permissions.contains({ origins: [origin + "/*"] }); } catch {}
+    if (!permitted) {
+      receipt.status = "permission-missing";
+      receipt.reason = "host-permission-not-granted";
+      return finish();
+    }
+    let discovered = [];
+    try {
+      if (typeof options.discoverCandidates === "function") discovered = await options.discoverCandidates(sourceTab);
+      else {
+        const result = await api.scripting.executeScript({
+          target: { tabId: sourceTab.id, allFrames: false },
+          args: [source],
+          func: discoverDetailLinks
+        });
+        discovered = Array.isArray(result?.[0]?.result) ? result[0].result : [];
+      }
+    } catch {
+      receipt.status = "partial";
+      receipt.reason = "detail-link-inspection-failed";
+      return finish();
+    }
+    const unique = new Map();
+    for (const item of Array.isArray(discovered) ? discovered : []) {
+      const detailUrl = safeDetailPageUrl(source, item?.detailUrl);
+      const parentUrl = canonicalUrl(item?.parentUrl);
+      if (!detailUrl || !parentUrl || unique.has(detailUrl + "\n" + parentUrl)) continue;
+      unique.set(detailUrl + "\n" + parentUrl, { ...item, detailUrl, parentUrl });
+    }
+    if (!unique.size) {
+      receipt.reason = "no-safe-image-detail-links";
+      return finish();
+    }
+    const parentByUrl = new Map();
+    for (const row of rows) {
+      const key = canonicalUrl(row?.url);
+      if (key && !parentByUrl.has(key)) parentByUrl.set(key, row);
+    }
+    const existingByUrl = new Map(rows.map(row => [canonicalUrl(row?.url), row]).filter(([key]) => key));
+    const deadline = now() + MAX_DURATION_MS;
+    for (const item of [...unique.values()].slice(0, MAX_DETAIL_PAGES)) {
+      if (now() >= deadline || receipt.candidates >= MAX_CANDIDATES) {
+        receipt.status = "partial";
+        receipt.reason = "detail-follow-budget-exhausted";
+        break;
+      }
+      const parent = parentByUrl.get(item.parentUrl);
+      if (!parent) { receipt.skipped++; continue; }
+      let detailTab = null;
+      try {
+        const sourceNow = await api.tabs.get(sourceTab.id);
+        if (!sourceNow || sourceNow.id !== sourceTab.id || sourceNow.url !== source || sourceNow.pendingUrl) {
+          receipt.status = "partial";
+          receipt.reason = "source-tab-identity-changed";
+          break;
+        }
+        detailTab = await api.tabs.create({
+          url: item.detailUrl, active: false,
+          ...(Number.isInteger(sourceTab.windowId) ? { windowId: sourceTab.windowId } : {})
+        });
+        if (!Number.isInteger(detailTab?.id) || detailTab.id < 0 ||
+            !await waitForReady(detailTab.id, item.detailUrl, 12000)) {
+          receipt.skipped++;
+          continue;
+        }
+        const current = await api.tabs.get(detailTab.id);
+        if (!current || current.id !== detailTab.id || current.url !== item.detailUrl ||
+            current.pendingUrl || current.status !== "complete") {
+          receipt.skipped++;
+          continue;
+        }
+        const detailRows = await collectOne(current, true);
+        if (!Array.isArray(detailRows)) throw new Error("detail-result-invalid");
+        receipt.visited++;
+        const parentArea = imageArea(parent);
+        const added = [];
+        for (const candidate of detailRows) {
+          if (receipt.candidates >= MAX_CANDIDATES || added.length >= MAX_IMAGES_PER_DETAIL) break;
+          const imageUrl = canonicalUrl(candidate?.url);
+          if (!imageUrl || imageUrl === item.parentUrl || !imageArea(candidate)) continue;
+          const area = imageArea(candidate);
+          if (area < Math.max(250000, parentArea * 1.2)) continue;
+          const relation = {
+            url: imageUrl, detailPageUrl: item.detailUrl,
+            confidence: "low", evidence: "same-origin-image-anchor",
+            width: Number(candidate.width) || 0, height: Number(candidate.height) || 0
+          };
+          parent.detailPageCandidates = [...(parent.detailPageCandidates || []).filter(x => x?.url !== imageUrl), relation].slice(-8);
+          parent.originalCandidateUrls = [...new Set([...(parent.originalCandidateUrls || []), imageUrl])].slice(0, 12);
+          added.push(relation);
+          if (!existingByUrl.has(imageUrl)) {
+            const candidateRow = {
+              ...candidate,
+              url: imageUrl,
+              originalUrl: "",
+              originalSource: "",
+              originalVerified: false,
+              originalLinkStatus: "candidate",
+              originalCandidateUrls: [imageUrl],
+              candidateKind: "detail-page-image",
+              candidateConfidence: "low",
+              parentImageUrl: parent.url,
+              detailPageUrl: item.detailUrl,
+              sourcePage: parent.sourcePage || source,
+              sourcePages: [...new Set([...(parent.sourcePages || []), parent.sourcePage || source, item.detailUrl])].slice(0, 12)
+            };
+            rows.push(candidateRow);
+            existingByUrl.set(imageUrl, candidateRow);
+            receipt.candidates++;
+          }
+        }
+        if (added.length) receipt.detailPages = [...(receipt.detailPages || []), {
+          url: item.detailUrl, parentImageUrl: parent.url, candidateCount: added.length
+        }].slice(0, MAX_DETAIL_PAGES);
+      } catch (error) {
+        receipt.status = "partial";
+        receipt.failures.push(String(error?.message || error).slice(0, 100));
+      } finally {
+        if (Number.isInteger(detailTab?.id)) await api.tabs.remove(detailTab.id).catch(() => {});
+      }
+    }
+    return finish();
+  }
+
+  globalThis.JingSouPageImageDetails = Object.freeze({
+    MAX_DETAIL_PAGES, safeDetailPageUrl, discoverDetailLinks, collect
+  });
+})();
