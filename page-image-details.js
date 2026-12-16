@@ -192,9 +192,15 @@
           url: item.detailUrl, active: false,
           ...(Number.isInteger(sourceTab.windowId) ? { windowId: sourceTab.windowId } : {})
         });
-        if (!Number.isInteger(detailTab?.id) || detailTab.id < 0 ||
-            !await waitForReady(detailTab.id, item.detailUrl, 12000)) {
+        const remainingMs = Math.max(0, deadline - now());
+        if (!Number.isInteger(detailTab?.id) || detailTab.id < 0 || remainingMs <= 0 ||
+            !await waitForReady(detailTab.id, item.detailUrl, Math.min(12000, remainingMs))) {
           receipt.skipped++;
+          if (now() >= deadline) {
+            receipt.status = "partial";
+            receipt.reason = "detail-follow-budget-exhausted";
+            break;
+          }
           continue;
         }
         const current = await api.tabs.get(detailTab.id);
