@@ -7,6 +7,9 @@ const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "..", "page-image-details.js"), "utf8");
 const backgroundSource = fs.readFileSync(path.join(__dirname, "..", "background.js"), "utf8");
 const gallerySource = fs.readFileSync(path.join(__dirname, "..", "gallery.js"), "utf8");
+const qualitySource = fs.readFileSync(path.join(__dirname, "..", "gallery-quality.js"), "utf8");
+const identitySource = fs.readFileSync(path.join(__dirname, "..", "resource", "identity.js"), "utf8");
+const hdRulesSource = fs.readFileSync(path.join(__dirname, "..", "gallery-hd-rules.js"), "utf8");
 assert.ok(backgroundSource.includes('"page-image-details.js"'));
 assert.ok(backgroundSource.includes('jingsou-page-images-details'));
 assert.ok(backgroundSource.includes('JingSouPageImageDetails.collect'));
@@ -19,6 +22,18 @@ sandbox.globalThis = sandbox;
 vm.runInNewContext(source, sandbox, { filename: "page-image-details.js" });
 const api = sandbox.JingSouPageImageDetails;
 assert.ok(api && typeof api.collect === "function");
+const qualitySandbox = { URL, Map, Set, Date, Promise, Object, Array, Number, String, Math, JSON };
+qualitySandbox.globalThis = qualitySandbox;
+vm.runInNewContext(identitySource, qualitySandbox, { filename: "resource/identity.js" });
+vm.runInNewContext(qualitySource, qualitySandbox, { filename: "gallery-quality.js" });
+const quality = qualitySandbox.JingSouGalleryQuality;
+assert.ok(quality && typeof quality.chooseOriginalCandidate === "function");
+const hdModule = { exports: {} };
+const hdSandbox = { URL, Map, Set, Date, Promise, Object, Array, Number, String, Math, JSON, module: hdModule };
+hdSandbox.globalThis = hdSandbox;
+vm.runInNewContext(hdRulesSource, hdSandbox, { filename: "gallery-hd-rules.js" });
+const hdRules = hdModule.exports;
+assert.ok(hdRules && typeof hdRules.forImage === "function");
 
 async function fixture({ permitted = true, links = [], detailRows = null, redirect = false, fail = false, challenge = false, timeBudget = false } = {}) {
   const created = [], removed = [], calls = [];
@@ -33,7 +48,7 @@ async function fixture({ permitted = true, links = [], detailRows = null, redire
       remove: async id => { removed.push(id); }
     }
   };
-  const rows = [{ url: "https://site.example/thumb.jpg", width: 200, height: 200, originalUrl: "", originalVerified: false, sourcePage: sourceTab.url }];
+  const rows = [{ url: "https://site.example/thumb.jpg", width: 200, height: 200, originalUrl: "", originalVerified: false, sourcePage: sourceTab.url, originalCandidateUrls: ["https://site.example/full.jpg"], detailPageCandidates: [{ url: "https://site.example/full.jpg", confidence: "low" }] }];
   const result = await api.collect({
     sourceTab, rows, chromeApi,
     discoverCandidates: async () => links,
@@ -70,7 +85,12 @@ async function main() {
   assert.equal(f.rows[1].candidateConfidence, "low");
   assert.equal(f.rows[1].originalUrl, "");
   assert.equal(f.rows[1].originalVerified, false);
+  assert.equal(Object.hasOwn(f.rows[1], "originalCandidateUrls"), false);
   assert.equal(f.rows[1].parentImageUrl, f.rows[0].url);
+  assert.deepEqual(quality.chooseOriginalCandidate(f.rows[0]).urls, []);
+  assert.deepEqual(quality.chooseOriginalCandidate(f.rows[1]).urls, []);
+  assert.equal(hdRules.forImage(f.rows[0]).some(x => x.url === "https://site.example/full.jpg"), false);
+  console.log("PASS detail-page relations are excluded from original verification and HD candidate pools");
   assert.equal(f.rows.collectionReceipt.detailPageReceipt.status, "complete");
   console.log("PASS same-origin detail follow, parent association, low-confidence candidate, no original promotion");
 
@@ -124,6 +144,6 @@ async function main() {
   assert.equal(f.rows.collectionReceipt.status, "partial");
   assert.equal(f.rows.collectionReceipt.detailPageReceipt.reason, "detail-follow-budget-exhausted");
   console.log("PASS detail navigation stops when the shared time budget is exhausted");
-  console.log("TOTAL 8 detail-page policy/transaction scenarios PASS");
+  console.log("TOTAL 9 detail-page policy/transaction scenarios PASS");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
