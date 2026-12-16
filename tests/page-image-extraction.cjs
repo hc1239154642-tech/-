@@ -1,9 +1,9 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(require.resolve('../background.js'),'utf8');
-const match=source.match(/async function runPageImageExtraction\(options = \{\}\) \{[\s\S]*?\n\}\n\nfunction safePageImageNextUrl/);
+const match=source.match(/async function runPageImageExtraction\(options = \{\}\) \{[\s\S]*?\n\}\n+\s*function safePageImageNextUrl/);
 A.ok(match,'production extraction transaction helper is present');
-const helper=match[0].replace(/\n\nfunction safePageImageNextUrl[\s\S]*$/,'');
+const helper=match[0].replace(/\n+\s*function safePageImageNextUrl[\s\S]*$/,'');
 const run=vm.runInNewContext('('+helper+')',{URL});
 const galleryUrl='chrome-extension://extension-id/gallery.html';
 const sourceTab={id:17,url:'https://example.test/private?token=secret',title:'SECRET_PAGE_TITLE'};
