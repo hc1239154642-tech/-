@@ -6025,6 +6025,7 @@ function extractPageImages(targetTab = null, { crawlPages = false } = {}) {
               } finally {
                 if(location.href===extractionDocumentUrl)window.scrollTo({left:initialScroll.x,top:initialScroll.y,behavior:"instant"});
               }
+              if(location.href!==extractionDocumentUrl)return [];
               const absoluteUrl = (value) => {
                 if (!value) return "";
                 try { return new URL(value, location.href).href; } catch { return ""; }
