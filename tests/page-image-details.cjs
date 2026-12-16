@@ -6,10 +6,14 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync(path.join(__dirname, "..", "page-image-details.js"), "utf8");
 const backgroundSource = fs.readFileSync(path.join(__dirname, "..", "background.js"), "utf8");
+const gallerySource = fs.readFileSync(path.join(__dirname, "..", "gallery.js"), "utf8");
 assert.ok(backgroundSource.includes('"page-image-details.js"'));
 assert.ok(backgroundSource.includes('jingsou-page-images-details'));
 assert.ok(backgroundSource.includes('JingSouPageImageDetails.collect'));
 assert.ok(backgroundSource.includes('chrome.permissions.request({origins:missing})'));
+assert.ok(gallerySource.includes("详情页图片候选 · 低置信度"));
+assert.ok(gallerySource.includes('detailPageCandidate?"详情页候选":"原图"'));
+assert.ok(gallerySource.includes("与父图原图关系未验证"));
 const sandbox = { URL, Map, Set, Date, Promise, Object, Array, Number, String, Math };
 sandbox.globalThis = sandbox;
 vm.runInNewContext(source, sandbox, { filename: "page-image-details.js" });
