@@ -232,7 +232,6 @@
             width: Number(candidate.width) || 0, height: Number(candidate.height) || 0
           };
           parent.detailPageCandidates = [...(parent.detailPageCandidates || []).filter(x => x?.url !== imageUrl), relation].slice(-8);
-          parent.originalCandidateUrls = [...new Set([...(parent.originalCandidateUrls || []), imageUrl])].slice(0, 12);
           added.push(relation);
           if (!existingByUrl.has(imageUrl)) {
             const candidateRow = {
@@ -242,7 +241,6 @@
               originalSource: "",
               originalVerified: false,
               originalLinkStatus: "candidate",
-              originalCandidateUrls: [imageUrl],
               candidateKind: "detail-page-image",
               candidateConfidence: "low",
               parentImageUrl: parent.url,
