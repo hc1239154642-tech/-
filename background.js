@@ -5981,7 +5981,7 @@ async function collectPageImagePagination(sourceTab,collectOne,checkpoint=null){
     }
     if(status==="image-limit")break;
     if(rows.length>MAX_IMAGES){status="image-limit";reason="max-images";break;}
-   }catch{status="partial";reason="page-extraction-failed";if(!pages.length)throw Error("分页首页图片读取失败");break;}
+   }catch{status="partial";reason="page-extraction-failed";visited.delete(current.url);if(!pages.length)throw Error("分页首页图片读取失败");break;}
    let next;try{next=await inspectPageImageNextLink(crawlTabId,current.url);}catch{status="partial";reason="next-link-inspection-failed";nextUrl="";break;}
    if(next.status==="end"){nextUrl="";break;}
    if(next.status!=="candidate"||!Array.isArray(next.urls)){status="partial";reason=next.status||"next-link-unavailable";nextUrl="";break;}
