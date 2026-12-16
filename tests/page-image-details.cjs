@@ -153,7 +153,8 @@ async function main() {
   assert.equal(f.removed.length, 1);
   assert.equal(f.rows.length, 3);
   assert.deepEqual(f.rows[2].parentImageUrls, ["https://site.example/thumb.jpg", "https://site.example/thumb-2.jpg"]);
-  assert.equal(f.rows[0].detailPageCandidates.length, 2);
+  assert.equal(f.rows[0].detailPageCandidates.length, 1);
+  assert.equal(f.rows[0].detailPageCandidates[0].detailPageUrl, "https://site.example/item/shared");
   assert.equal(f.rows[1].detailPageCandidates.length, 1);
   console.log("PASS shared detail page fetched once and candidate associated to each matching parent");
 
