@@ -1359,3 +1359,13 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **CI / 触发证据**：该 Git Database API 提交对应 Push Run `49779914084`，completed/failure；Jobs API 返回空数组（0 Job），无可执行 Step/测试日志，分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不是产品测试失败。相同 HEAD 的 `pull_request` Runs 查询为空；按既有证据不再用相同 API ref 更新路径盲目重试，不擅自标记 Ready 通知 reviewer。
 - **当前未完成范围**：跨会话失败分页一键续采及其持久化状态机/图库 UI、详情页自动跟进与通用原图关联、通用 OG/JSON-LD 低置信度候选仍未实现；不将本轮 Shadow/iframe 覆盖误记为这些功能完成。I01–I12、27 条 RAW、R2-15/R2-16、UX-LEARN-01、UI-01–07 和 Windows host acceptance 状态全部保持不变；不打包、不合并、不发布。
 - **反模式与审查**：复用 ANTI-START-21/23/24、ANTI-FAIL-06/07/09/13/19、ANTI-DELIVERY-08/09/13；D1 未删除历史对象，`NEW_ANTI_PATTERN=NONE`。三轮均为单模型 SELF_REVIEW，不声称独立 Agent。
+
+
+## 2026-12-16｜网页图片采集第五轮：通用 OG / JSON-LD 低置信度候选
+
+- **唯一基线与身份**：承接本台账第四轮提交 `5261fdd46defd96891a3ee0891a9dd57155236c9`；本轮代码/测试提交 `ea84b9ff914e8685f3a07fbd4e07d670b67e1c01`，Tree `291665ed20fc388271cdab277d296f04e6553b5d`。`background.js` Blob `a3fd4f560f82418ce4666e378b1b23114d5264d9`；`tests/v4-r13-extraction-dom.py` Blob `fc18eda6b78cb8b79bb51b244e8376b4a5c15e72`。PR #102 保持 Draft / OPEN / 未合并。
+- **源码整改**：在既有网页图片提取器内读取有限数量的 Open Graph/Twitter 图片 meta 和嵌入式 JSON-LD `image` 字段；限制 meta、script、JSON 字节、递归深度、节点预算和候选总数。仅接受无凭据的 HTTP(S) URL；不发起元数据 URL 网络请求，不解析任意脚本，不执行候选。若候选 URL 与已发现 DOM 图片相同，只附加来源提示；否则作为独立 `candidateKind=publisher-metadata`、`candidateConfidence=low` 项显示。明确不写入 `originalUrl` / `originalCandidateUrls`，不把元数据声明当作已验证原图、尺寸或像素证据。
+- **回归资产**：DOM 测试新增 OG meta、JSON-LD string/object/array 图片值、危险 scheme 拒绝及低置信度/不提升原图字段断言。完整 `background.js` JavaScript 语法解析 PASS（仅语法解析）；Python/Playwright、Node CJS、完整仓库回归、真实网站/Chrome/Windows 均 NOT_RUN。
+- **CI 触发证据**：Push Run `49780153074` completed/failure，Jobs API 空数组（0 Job），无 runner/steps/log；标记 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`。相同 HEAD 的 `pull_request` Runs 查询为空。Git Database API 更新只产生 push 事件的既有触发限制仍在；不重复盲重试，不擅自标记 Ready。
+- **功能状态保护**：通用 metadata 候选已实现为低置信度提示，不等于详情页自动跟进、原图关联或跨会话分页一键续采；后续任务仍 OPEN。I01–I12、27 条 RAW、R2-15/R2-16、UX-LEARN-01、UI-01–07 与 Windows host acceptance 状态不变；TEST-ONLY，不打包、不合并、不发布。
+- **反模式与审查**：复用 ANTI-START-21/23/24、ANTI-FAIL-06/07/09/13/19、ANTI-DELIVERY-08/09/13；D1 未删除历史对象，`NEW_ANTI_PATTERN=NONE`。三轮均为单模型 SELF_REVIEW，未调用独立 Agent。
