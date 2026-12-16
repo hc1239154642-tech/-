@@ -39,7 +39,7 @@ const safeMatch=source.match(/function safePageImageNextUrl\(currentUrl,candidat
 const inspectMatch=source.match(/async function inspectPageImageNextLink\(tabId,expectedUrl\)\{[\s\S]*?\n\}/);
 const readyMatch=source.match(/function waitForPageImageTabReady\(tabId,expectedUrl,timeoutMs\)\{[\s\S]*?\n\}/);
 const navigateMatch=source.match(/function navigatePageImageTab\(tabId,expectedUrl,timeoutMs\)\{[\s\S]*?\n\}/);
-const crawlMatch=source.match(/async function collectPageImagePagination\(sourceTab,collectOne\)\{[\s\S]*?\n\}/);
+const crawlMatch=source.match(/async function collectPageImagePagination\(sourceTab,collectOne,checkpoint=null\)\{[\s\S]*?\n\}/);
 A.ok(safeMatch&&inspectMatch&&readyMatch&&navigateMatch&&crawlMatch,'production pagination helpers are present');
 function paginationHarness(urls,failAt=0,config={}){
  let currentUrl=urls[0],status='complete';const updates=[],removed=[],updatedListeners=new Set(),removedListeners=new Set();
@@ -198,6 +198,31 @@ async function main(){
  A.ok(source.includes('crawlPages ? collectPageImagePagination'),'pagination shares the existing extraction callback');
  A.ok(source.includes('moreLabels.test(label)'),'explicit load-more buttons are bounded and label-filtered');
  A.ok(source.includes('if(location.href!==extractionDocumentUrl)return [];'),'document navigation during load-more fails closed before extraction');
- console.log('TOTAL 8 pagination policy/transaction scenarios PASS; injected Chrome tab/script harness');
+
+ ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2','https://site.example/list?page=3'],2);
+ pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0],windowId:1},ph.collect);
+ A.equal(pageRows.collectionReceipt.resumeAvailable,true);
+ A.equal(pageRows.collectionReceipt.nextUrl,ph.urls[1]);
+ A.equal(pageRows.collectionReceipt.pages.length,1);
+ const checkpoint={mode:pageRows.collectionReceipt.mode,sourceUrl:pageRows.collectionReceipt.sourceUrl,nextUrl:pageRows.collectionReceipt.nextUrl,
+  pages:pageRows.collectionReceipt.pages,images:pageRows};
+ ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2','https://site.example/list?page=3']);
+ const resumed=await ph.api.collectPageImagePagination({id:null,url:checkpoint.sourceUrl,detachedResume:true},ph.collect,checkpoint);
+ A.equal(resumed.collectionReceipt.status,'complete');A.equal(resumed.collectionReceipt.pageCount,3);A.equal(resumed.length,4);
+ A.deepEqual(Array.from(resumed[0].sourcePages),['https://site.example/list?page=1','https://site.example/list?page=2','https://site.example/list?page=3']);
+ A.deepEqual(ph.removed,[91]);
+ console.log('PASS cross-session resume from durable next-page checkpoint; prior images and provenance retained');
+
+ ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2']);
+ await A.rejects(ph.api.collectPageImagePagination({id:null,url:'https://site.example/list?page=1',detachedResume:true},ph.collect,
+  {mode:'same-origin-pagination',sourceUrl:'https://site.example/list?page=1',nextUrl:'https://evil.example/steal',
+   pages:[{index:1,url:'https://site.example/list?page=1',imageCount:1}],images:[{url:'https://images.example/a.jpg'}]}),/分页续采下一页凭证无效/);
+ A.deepEqual(ph.removed,[]);
+ console.log('PASS cross-origin resume checkpoint rejected before opening a temporary tab');
+ A.ok(source.includes('resumePageImageCollection'),'gallery resume message is wired');
+ A.ok(source.includes('allowDetachedSource:resumeCheckpoint!==null'),'detached continuation is explicitly gated');
+ A.ok(gallerySource.includes('resumePageCollection'),'gallery exposes the one-click resume control');
+ A.ok(gallerySource.includes('chrome.permissions.request({origins:[origin+"/*"]})'),'resume requests the exact page origin permission');
+ console.log('TOTAL 10 pagination policy/transaction scenarios PASS; injected Chrome tab/script harness');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1199,6 +1199,24 @@ async function confirmManualVisualResultsPage(message,sender){
   readOnly:true,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
 }
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if(message?.type==="resumePageImageCollection"){
+    let senderAllowed=false;
+    try{const url=new URL(_sender.url),base=new URL(chrome.runtime.getURL("gallery.html"));senderAllowed=_sender.id===chrome.runtime.id&&url.origin===base.origin&&url.pathname===base.pathname;}catch{}
+    if(!senderAllowed||typeof message.extractionId!=="string"||message.extractionId.length>80){sendResponse({ok:false,error:"PAGE_COLLECTION_RESUME_SENDER_INVALID"});return;}
+    Promise.resolve().then(async()=>{
+      await recoveryStartup;
+      const stored=await chrome.storage.local.get("extractedImages"),payload=stored.extractedImages,receipt=payload?.collectionReceipt;
+      if(!payload||payload.extractionId!==message.extractionId||receipt?.resumeAvailable!==true||receipt.mode!=="same-origin-pagination"||!Array.isArray(receipt.pages)||!Array.isArray(payload.images))throw Error("网页分页任务已变化或不具备续采条件");
+      const sourceUrl=new URL(receipt.sourceUrl),origin=sourceUrl.origin;
+      if(payload.pageUrl!==sourceUrl.href||!await chrome.permissions.contains({origins:[origin+"/*"]}))throw Error("网页权限已失效，请重新授权后续采");
+      const last=receipt.pages[receipt.pages.length-1]?.url,decision=safePageImageNextUrl(last,[receipt.nextUrl]);
+      if(decision.status!=="next")throw Error("分页续采凭证已失效");
+      const result=await extractPageImages({id:null,url:sourceUrl.href,title:String(payload.pageTitle||"网页图片").slice(0,500),detachedResume:true},
+        {crawlPages:true,resumeCheckpoint:{mode:receipt.mode,sourceUrl:sourceUrl.href,nextUrl:decision.url,pages:receipt.pages,images:payload.images},openGallery:false});
+      return {count:result.count,extractionId:result.extractionId,diagnosticPersisted:result.diagnosticPersisted};
+    }).then(result=>sendResponse({ok:true,...result}),error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,180)}));
+    return true;
+  }
   if(message?.type==='setSearchClipboardOptIn'){
     if(_sender.url?.split('?')[0]!==chrome.runtime.getURL('options.html')||_sender.tab?.incognito||typeof message.enabled!=='boolean'){sendResponse({ok:false,error:'CLIPBOARD_SETTINGS_SENDER_INVALID'});return;}
     Promise.resolve().then(async()=>{
@@ -5679,7 +5697,8 @@ async function runPageImageExtraction(options = {}) {
       const seenTabs=new Set();
       sourceTabs=candidates.map(tab=>{
         const sourceUrl=new URL(String(tab?.url||""));
-        if(!Number.isSafeInteger(tab?.id)||tab.id<0||seenTabs.has(tab.id)||
+        const detached=options.allowDetachedSource===true&&tab?.detachedResume===true&&tab.id===null;
+        if((!detached&&(!Number.isSafeInteger(tab?.id)||tab.id<0))||seenTabs.has(tab.id)||
            !["http:","https:"].includes(sourceUrl.protocol)||sourceUrl.username||sourceUrl.password||
            tab.pendingUrl)throw new Error("invalid source tab");
         seenTabs.add(tab.id);
@@ -5702,7 +5721,7 @@ async function runPageImageExtraction(options = {}) {
           const rows=await options.collect(tab);
           if(!Array.isArray(rows))throw errorFor("EXTRACT_RESULT_INVALID","dom_extraction");
           if(rows.collectionReceipt)collectionReceipt=rows.collectionReceipt;
-          if(options.tabs?.get){
+          if(options.tabs?.get&&Number.isSafeInteger(tab.id)){
             const current=await options.tabs.get(tab.id);
             if(current?.id!==tab.id||(current.url||current.pendingUrl)!==tab.url||current.pendingUrl)
               throw new Error("EXTRACT_SOURCE_TAB_CHANGED");
@@ -5794,27 +5813,31 @@ async function runPageImageExtraction(options = {}) {
       throw errorFor("EXTRACT_STORAGE_LOCK_FAILED", "storage_lock");
     }
 
-    phase("gallery_tab_create");
-    let created;
-    try {
-      created = await tabs.create({ url: galleryUrl });
-      if (!Number.isSafeInteger(created?.id) || created.id < 0) throw new Error("missing tab id");
-      trace.galleryTabId = created.id;
-      phaseDone("PASS");
-    } catch {
-      phaseDone("FAIL");
-      throw errorFor("EXTRACT_GALLERY_TAB_CREATE_FAILED", "gallery_tab_create");
-    }
+    let created=null;
+    if(options.openGallery!==false){
 
-    phase("gallery_tab_verify");
-    try {
-      const observed = await tabs.get(created.id);
-      const observedUrl = observed?.url || observed?.pendingUrl || "";
-      if (observed?.id !== created.id || observedUrl !== galleryUrl) throw new Error("tab mismatch");
-      phaseDone("PASS");
-    } catch {
-      phaseDone("FAIL");
-      throw errorFor("EXTRACT_GALLERY_TAB_VERIFY_FAILED", "gallery_tab_verify");
+      try {
+        created = await tabs.create({ url: galleryUrl });
+        if (!Number.isSafeInteger(created?.id) || created.id < 0) throw new Error("missing tab id");
+        trace.galleryTabId = created.id;
+        phaseDone("PASS");
+      } catch {
+        phaseDone("FAIL");
+        throw errorFor("EXTRACT_GALLERY_TAB_CREATE_FAILED", "gallery_tab_create");
+      }
+
+      phase("gallery_tab_verify");
+      try {
+        const observed = await tabs.get(created.id);
+        const observedUrl = observed?.url || observed?.pendingUrl || "";
+        if (observed?.id !== created.id || observedUrl !== galleryUrl) throw new Error("tab mismatch");
+        phaseDone("PASS");
+      } catch {
+        phaseDone("FAIL");
+        throw errorFor("EXTRACT_GALLERY_TAB_VERIFY_FAILED", "gallery_tab_verify");
+      }
+
+
     }
 
     trace.status = "SUCCEEDED";
@@ -5897,94 +5920,94 @@ function navigatePageImageTab(tabId,expectedUrl,timeoutMs){
   }).catch(()=>finish(false));
  });
 }
-async function collectPageImagePagination(sourceTab,collectOne){
- const MAX_PAGES=30,MAX_IMAGES=600,MAX_DURATION_MS=300000;
- let origin;try{origin=new URL(sourceTab.url)}catch{throw Error("分页采集来源无效");}
- if(!["http:","https:"].includes(origin.protocol)||origin.username||origin.password)
-  throw Error("分页采集只支持普通 HTTP(S) 网页");
- const source=await chrome.tabs.get(sourceTab.id).catch(()=>null);
- if(!source||source.id!==sourceTab.id||source.url!==origin.href||source.pendingUrl)
-  throw Error("分页采集来源标签身份已变化");
- const created=await chrome.tabs.create({url:origin.href,active:false,
-  ...(Number.isInteger(sourceTab.windowId)?{windowId:sourceTab.windowId}:{}),
-  ...(Number.isInteger(sourceTab.id)?{openerTabId:sourceTab.id}:{})});
+async function collectPageImagePagination(sourceTab,collectOne,checkpoint=null){
+ const MAX_PAGES=30,MAX_IMAGES=600,MAX_DURATION_MS=300000,resuming=checkpoint!==null;
+ let origin;try{origin=new URL(resuming?checkpoint.sourceUrl:sourceTab.url)}catch{throw Error("分页采集来源无效");}
+ if(!["http:","https:"].includes(origin.protocol)||origin.username||origin.password)throw Error("分页采集只支持普通 HTTP(S) 网页");
+ let startUrl=origin.href,pages=[],visited=new Set(),merged=new Map();
+ if(resuming){
+  if(!sourceTab?.detachedResume||sourceTab.id!==null||checkpoint?.mode!=="same-origin-pagination"||!Array.isArray(checkpoint.pages)||!Array.isArray(checkpoint.images)||checkpoint.pages.length<1||checkpoint.pages.length>=MAX_PAGES||checkpoint.images.length>MAX_IMAGES)throw Error("分页续采检查点无效");
+  pages=checkpoint.pages.map((row,index)=>{
+   let url;try{url=new URL(row?.url)}catch{throw Error("分页续采历史页身份无效");}
+   if(url.origin!==origin.origin||url.username||url.password||row.index!==index+1)throw Error("分页续采历史页身份不匹配");
+   if(visited.has(url.href))throw Error("分页续采历史页重复");
+   visited.add(url.href);return {index:index+1,url:url.href,imageCount:Math.max(0,Math.min(MAX_IMAGES,Number(row.imageCount)||0))};
+  });
+  if(pages[0].url!==origin.href)throw Error("分页续采起始页身份不匹配");
+  const decision=safePageImageNextUrl(pages[pages.length-1].url,[checkpoint.nextUrl]);
+  if(decision.status!=="next"||visited.has(decision.url))throw Error("分页续采下一页凭证无效");
+  startUrl=decision.url;
+  for(const row of checkpoint.images){
+   if(!row||typeof row!=="object")continue;
+   const raw=String(row.url||row.originalUrl||"");if(!raw)continue;
+   let key;try{const u=new URL(raw);if(!["http:","https:"].includes(u.protocol)||u.username||u.password)continue;u.hash="";key=u.href;}catch{continue;}
+   if(!merged.has(key))merged.set(key,row);
+  }
+  if(!merged.size)throw Error("分页续采没有可恢复的历史图片");
+ }else{
+  const source=await chrome.tabs.get(sourceTab.id).catch(()=>null);
+  if(!source||source.id!==sourceTab.id||source.url!==origin.href||source.pendingUrl)throw Error("分页采集来源标签身份已变化");
+ }
+ const created=await chrome.tabs.create({url:startUrl,active:false,...(Number.isInteger(sourceTab.windowId)?{windowId:sourceTab.windowId}:{}),...(Number.isInteger(sourceTab.id)?{openerTabId:sourceTab.id}:{})});
  if(!Number.isSafeInteger(created?.id)||created.id<0)throw Error("分页采集临时标签创建失败");
- const crawlTabId=created.id,visited=new Set(),merged=new Map(),pages=[];
- const deadline=Date.now()+MAX_DURATION_MS;
- let status="complete",reason="",nextUrl="";
+ const crawlTabId=created.id,deadline=Date.now()+MAX_DURATION_MS;
+ let status="complete",reason="",nextUrl=startUrl;
  try{
-  if(!await waitForPageImageTabReady(crawlTabId,origin.href,25000))throw Error("分页首页加载或身份核验失败");
-  for(let pageIndex=0;pageIndex<MAX_PAGES;pageIndex++){
+  if(!await waitForPageImageTabReady(crawlTabId,startUrl,25000))throw Error("分页首页加载或身份核验失败");
+  for(let pageIndex=pages.length;pageIndex<MAX_PAGES;pageIndex++){
    if(Date.now()>=deadline){status="time-limit";reason="max-duration";break;}
-   const original=await chrome.tabs.get(sourceTab.id).catch(()=>null);
-   if(!original||original.id!==sourceTab.id||original.url!==origin.href||original.pendingUrl){
-    status="partial";reason="source-tab-identity-changed";break;
+   if(Number.isSafeInteger(sourceTab.id)){
+    const original=await chrome.tabs.get(sourceTab.id).catch(()=>null);
+    if(!original||original.id!==sourceTab.id||original.url!==origin.href||original.pendingUrl){status="partial";reason="source-tab-identity-changed";break;}
    }
    const current=await chrome.tabs.get(crawlTabId).catch(()=>null);
-   if(!current||current.id!==crawlTabId||current.pendingUrl||current.status!=="complete"||
-      current.url!==(pageIndex===0?origin.href:nextUrl)){
-    status="partial";reason="page-tab-identity-changed";break;
-   }
+   if(!current||current.id!==crawlTabId||current.pendingUrl||current.status!=="complete"||current.url!==nextUrl){status="partial";reason="page-tab-identity-changed";break;}
    const pageUrl=new URL(current.url);
-   if(pageUrl.origin!==origin.origin||pageUrl.username||pageUrl.password||
-      /(?:^|\/)(?:login|logout|signin|signup|register|account|auth|oauth|checkout|payment|captcha|challenge|consent|verify)(?:\/|$)/i.test(pageUrl.pathname)){
-    status="partial";reason="navigation-boundary";break;
-   }
+   if(pageUrl.origin!==origin.origin||pageUrl.username||pageUrl.password||/(?:^|\/)(?:login|logout|signin|signup|register|account|auth|oauth|checkout|payment|captcha|challenge|consent|verify)(?:\/|$)/i.test(pageUrl.pathname)){status="partial";reason="navigation-boundary";break;}
    if(visited.has(current.url)){status="partial";reason="pagination-cycle";break;}
    visited.add(current.url);
    try{
-    const rows=await collectOne(current);
-    if(!Array.isArray(rows))throw Error("EXTRACT_RESULT_INVALID");
+    const rows=await collectOne(current);if(!Array.isArray(rows))throw Error("EXTRACT_RESULT_INVALID");
     pages.push({index:pageIndex+1,url:current.url,imageCount:rows.length});
     for(const row of rows){
      if(!row||typeof row!=="object")continue;
      const raw=String(row.url||row.originalUrl||"");if(!raw)continue;
-     let key=raw;try{const parsed=new URL(raw);parsed.hash="";key=parsed.href;}catch{}
-     const previous=merged.get(key);
-     if(!previous&&merged.size>=MAX_IMAGES){status="image-limit";reason="max-images";break;}
+     let key;try{const parsed=new URL(raw);if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password)continue;parsed.hash="";key=parsed.href;}catch{continue;}
+     const previous=merged.get(key);if(!previous&&merged.size>=MAX_IMAGES){status="image-limit";reason="max-images";break;}
      const sourcePages=[...new Set([...(previous?.sourcePages||[]),current.url])].slice(0,MAX_PAGES);
      const candidates=[...new Set([...(previous?.originalCandidateUrls||[]),...(row.originalCandidateUrls||[])])].slice(0,12);
-     const oldArea=(Number(previous?.width)||0)*(Number(previous?.height)||0);
-     const newArea=(Number(row.width)||0)*(Number(row.height)||0);
-     const preferred=!previous||newArea>oldArea?row:previous;
-     merged.set(key,{...(previous||{}),...row,...preferred,sourcePage:previous?.sourcePage||current.url,
-      sourcePages,...(candidates.length?{originalCandidateUrls:candidates}:{})});
+     const oldArea=(Number(previous?.width)||0)*(Number(previous?.height)||0),newArea=(Number(row.width)||0)*(Number(row.height)||0),preferred=!previous||newArea>oldArea?row:previous;
+     merged.set(key,{...(previous||{}),...row,...preferred,sourcePage:previous?.sourcePage||current.url,sourcePages,...(candidates.length?{originalCandidateUrls:candidates}:{})});
     }
     if(status==="image-limit")break;
     if(rows.length>MAX_IMAGES){status="image-limit";reason="max-images";break;}
-   }catch{
-    status="partial";reason="page-extraction-failed";
-    if(!pages.length)throw Error("分页首页图片读取失败");
-    break;
-   }
-   let next;
-   try{next=await inspectPageImageNextLink(crawlTabId,current.url);}
-   catch{status="partial";reason="next-link-inspection-failed";break;}
-   if(next.status==="end")break;
-   if(next.status!=="candidate"||!Array.isArray(next.urls)){
-    status="partial";reason=next.status||"next-link-unavailable";break;
-   }
+   }catch{status="partial";reason="page-extraction-failed";if(!pages.length)throw Error("分页首页图片读取失败");break;}
+   let next;try{next=await inspectPageImageNextLink(crawlTabId,current.url);}catch{status="partial";reason="next-link-inspection-failed";nextUrl="";break;}
+   if(next.status==="end"){nextUrl="";break;}
+   if(next.status!=="candidate"||!Array.isArray(next.urls)){status="partial";reason=next.status||"next-link-unavailable";nextUrl="";break;}
    const decision=safePageImageNextUrl(current.url,next.urls);
-   if(decision.status!=="next"){if(decision.status!=="end"){status="partial";reason=decision.status;}break;}
-   if(visited.has(decision.url)){status="partial";reason="pagination-cycle";break;}
+   if(decision.status!=="next"){if(decision.status!=="end"){status="partial";reason=decision.status;}nextUrl="";break;}
+   if(visited.has(decision.url)){status="partial";reason="pagination-cycle";nextUrl="";break;}
    nextUrl=decision.url;
    if(pageIndex===MAX_PAGES-1){status="page-limit";reason="max-pages";break;}
    if(Date.now()>=deadline){status="time-limit";reason="max-duration";break;}
    if(!await navigatePageImageTab(crawlTabId,nextUrl,20000)){status="partial";reason="next-page-timeout-or-identity-change";break;}
   }
-  const rows=[...merged.values()];
-  rows.collectionReceipt={mode:"same-origin-pagination",maxPages:MAX_PAGES,maxImages:MAX_IMAGES,status,reason,
-   pages,pageCount:pages.length,imageCount:rows.length,nextUrl:status==="page-limit"||status==="time-limit"?nextUrl:""};
+  const rows=[...merged.values()],resumableReasons=new Set(["page-extraction-failed","next-page-timeout-or-identity-change","page-tab-identity-changed","max-duration"]);
+  const resumeAvailable=pages.length>0&&pages.length<MAX_PAGES&&resumableReasons.has(reason)&&Boolean(nextUrl)&&!visited.has(nextUrl);
+  rows.collectionReceipt={mode:"same-origin-pagination",sourceUrl:origin.href,maxPages:MAX_PAGES,maxImages:MAX_IMAGES,status,reason,pages,pageCount:pages.length,imageCount:rows.length,nextUrl:resumeAvailable?nextUrl:"",resumeAvailable};
   return rows;
  }finally{await chrome.tabs.remove(crawlTabId).catch(()=>{});}
 }
 
 let pageImageExtractionQueue = Promise.resolve();
-function extractPageImages(targetTab = null, { crawlPages = false } = {}) {
+function extractPageImages(targetTab = null, { crawlPages = false, resumeCheckpoint = null, openGallery = true } = {}) {
   const targetTabs=Array.isArray(targetTab)?targetTab:null;
   const primaryTab=targetTabs?targetTabs[0]:targetTab;
   const action = pageImageExtractionQueue.catch(() => {}).then(() => runPageImageExtraction({
     targetTab:primaryTab,
+    allowDetachedSource:resumeCheckpoint!==null,
+    openGallery,
     targetTabs,
     getActiveTab,
     collect: async tab => {
@@ -6189,7 +6212,7 @@ function extractPageImages(targetTab = null, { crawlPages = false } = {}) {
           });
       return result || [];
       };
-      return crawlPages ? collectPageImagePagination(tab,collectOne) : collectOne(tab);
+      return crawlPages ? collectPageImagePagination(tab,collectOne,resumeCheckpoint) : collectOne(tab);
     },
     storage: chrome.storage.local,
     tabs: chrome.tabs,

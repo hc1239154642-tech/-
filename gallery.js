@@ -20,6 +20,14 @@ const $ = (selector) => document.querySelector(selector);
 // RC5.2: coalesce fast task snapshot bursts into one frame; do not defer
 // explicit user actions, the initial render, or the first-source preview.
 let progressiveRenderFrame=0,galleryStorageEpoch=0;
+let pageCollectionResumePayload=null;
+function syncPageCollectionResume(payload){
+ pageCollectionResumePayload=payload&&payload.collectionReceipt?.resumeAvailable===true?payload:null;
+ const button=$("#resumePageCollection");if(!button)return;
+ const receipt=pageCollectionResumePayload?.collectionReceipt;
+ button.hidden=!receipt;button.disabled=false;
+ button.textContent=receipt?("从第 "+Math.min(30,(receipt.pageCount||0)+1)+" 页继续采集（已保留 "+(receipt.imageCount||0)+" 张）"):"从中断位置继续采集";
+}
 function scheduleProgressiveRender(){
  if(progressiveRenderFrame)return;
  progressiveRenderFrame=requestAnimationFrame(()=>{
@@ -53,6 +61,7 @@ async function init() {
   const extractedImages = data[key] || (data.extractedImages?.taskId === taskId ? data.extractedImages : null);
   const {lazyPreview, downloadFormat} = data;
   if (!extractedImages) return $("#summary").textContent = "没有可显示的图片，请从插件重新提取。";
+  syncPageCollectionResume(extractedImages);
   state.images = extractedImages.images || [];
   state.sourceImage = extractedImages.sourceImage || "";
   state.rotationOriginal=extractedImages.rotationOriginal||"";state.initialRotation=extractedImages.rotationInfo||null;state.engineSourceOverrides=extractedImages.engineSourceOverrides||{};
@@ -205,6 +214,21 @@ async function init() {
   $("#galleryAngle").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();event.stopPropagation();rotateGallery(event.currentTarget.value);}});
   $("#galleryReset").onclick=()=>rotateGallery(0);
   $("#newSearch").addEventListener("click", async () => { try { await chrome.action.openPopup(); } catch { alert("请点击浏览器工具栏中的镜搜图标，选择新的图片。"); } });
+  const resumeButton=$("#resumePageCollection");
+  resumeButton.addEventListener("click",async()=>{
+    const payload=pageCollectionResumePayload,receipt=payload?.collectionReceipt;
+    if(!payload||receipt?.resumeAvailable!==true||resumeButton.disabled)return;
+    resumeButton.disabled=true;
+    try{
+      const origin=new URL(receipt.sourceUrl).origin;
+      const granted=await chrome.permissions.request({origins:[origin+"/*"]});
+      if(!granted)throw Error("未获网页读取权限，未继续采集");
+      const response=await chrome.runtime.sendMessage({type:"resumePageImageCollection",extractionId:payload.extractionId});
+      if(!response?.ok)throw Error(response?.error||"分页续采未确认");
+      $("#summary").textContent="续采完成：合并后共 "+response.count+" 张图片";
+    }catch(error){$("#summary").textContent=String(error?.message||"分页续采失败");}
+    finally{resumeButton.disabled=false;}
+  });
   bindBoxSelection();
   chrome.storage.onChanged.addListener(handleStorageUpdate);
   render();
@@ -406,6 +430,7 @@ function handleStorageUpdate(changes, areaName) {
   const next = (requestedTask && changes["galleryTask:" + requestedTask]?.newValue) || changes.extractedImages?.newValue;
   if (!next || (requestedTask && next.taskId !== requestedTask)) return;
   galleryStorageEpoch++;
+  syncPageCollectionResume(next);
   invalidatePixelEvidence(null,{images:next.images||[],taskId:next.taskId||"",createdAt:Number(next.createdAt)||0});
   const prevEngineSignature=sourceConsoleSignature(state);
   const generationChanged=(next.taskId||"")!==state.taskId||Number(next.createdAt||0)!==Number(state.taskCreatedAt||0);
