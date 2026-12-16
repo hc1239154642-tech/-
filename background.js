@@ -5940,7 +5940,7 @@ async function collectPageImagePagination(sourceTab,collectOne,checkpoint=null){
   for(const row of checkpoint.images){
    if(!row||typeof row!=="object")continue;
    const raw=String(row.url||row.originalUrl||"");if(!raw)continue;
-   let key;try{const u=new URL(raw);if(!["http:","https:"].includes(u.protocol)||u.username||u.password)continue;u.hash="";key=u.href;}catch{continue;}
+   let key=raw;if(!/^data:image\//i.test(raw)){try{const u=new URL(raw);if(!["http:","https:"].includes(u.protocol)||u.username||u.password)continue;u.hash="";key=u.href;}catch{continue;}}
    if(!merged.has(key))merged.set(key,row);
   }
   if(!merged.size)throw Error("分页续采没有可恢复的历史图片");
@@ -5972,7 +5972,7 @@ async function collectPageImagePagination(sourceTab,collectOne,checkpoint=null){
     for(const row of rows){
      if(!row||typeof row!=="object")continue;
      const raw=String(row.url||row.originalUrl||"");if(!raw)continue;
-     let key;try{const parsed=new URL(raw);if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password)continue;parsed.hash="";key=parsed.href;}catch{continue;}
+     let key=raw;if(!/^data:image\//i.test(raw)){try{const parsed=new URL(raw);if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password)continue;parsed.hash="";key=parsed.href;}catch{continue;}}
      const previous=merged.get(key);if(!previous&&merged.size>=MAX_IMAGES){status="image-limit";reason="max-images";break;}
      const sourcePages=[...new Set([...(previous?.sourcePages||[]),current.url])].slice(0,MAX_PAGES);
      const candidates=[...new Set([...(previous?.originalCandidateUrls||[]),...(row.originalCandidateUrls||[])])].slice(0,12);
