@@ -57,7 +57,7 @@ async function fixture({ permitted = true, links = [], detailRows = null, redire
     collectOne: async (tab, skipDetails) => {
       calls.push({ tabId: tab.id, skipDetails });
       if (fail) throw Error("detail extraction failed");
-      return detailRows || [{ url: "https://site.example/full.jpg", width: 1600, height: 1200, originalUrl: "https://site.example/full.jpg", originalVerified: true }];
+      return typeof detailRows === "function" ? detailRows(tab) : detailRows || [{ url: "https://site.example/full.jpg", width: 1600, height: 1200, originalUrl: "https://site.example/full.jpg", originalVerified: true }];
     }
   });
   return { rows: result, created, removed, calls };
@@ -157,6 +157,22 @@ async function main() {
   assert.equal(f.rows[0].detailPageCandidates[0].detailPageUrl, "https://site.example/item/shared");
   assert.equal(f.rows[1].detailPageCandidates.length, 1);
   console.log("PASS shared detail page fetched once and candidate associated to each matching parent");
+  const cappedRows = tab => Array.from({ length: 15 }, (_, i) => ({
+    url: "https://site.example/" + tab.url.split("/").pop() + "-full-" + i + ".jpg",
+    width: 1600, height: 1200
+  }));
+  f = await fixture({
+    links: Array.from({ length: 4 }, (_, i) => ({
+      parentUrl: "https://site.example/thumb.jpg",
+      detailUrl: "https://site.example/item/cap-" + i
+    })),
+    detailRows: cappedRows
+  });
+  assert.equal(f.created.length, 4);
+  assert.equal(f.rows.collectionReceipt.detailPageReceipt.candidates, 12);
+  assert.equal(f.rows.length, 13);
+  assert.deepEqual(f.rows.collectionReceipt.detailPageReceipt.detailPages.map(x => x.candidateCount), [3, 3, 3, 3]);
+  console.log("PASS three candidates per detail page and twelve-candidate total cap");
 
   f = await fixture({
     links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }],
@@ -171,6 +187,6 @@ async function main() {
   assert.equal(f.rows.collectionReceipt.status, "partial");
   assert.equal(f.rows.collectionReceipt.detailPageReceipt.reason, "detail-follow-budget-exhausted");
   console.log("PASS detail navigation stops when the shared time budget is exhausted");
-  console.log("TOTAL 10 detail-page policy/transaction scenarios PASS");
+  console.log("TOTAL 11 detail-page policy/transaction scenarios PASS");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
