@@ -1737,6 +1737,13 @@ function makeCard(image, index, fetchIndex=index) {
     selectImageByClick(image,event,cardTaskId,cardCreatedAt);
   });
   const info = document.createElement("div"); info.className = "item-info";
+  if(image.candidateKind==="detail-page-image"){
+    const candidate=document.createElement("span");
+    candidate.className="metadata-candidate-badge";
+    candidate.textContent="详情页图片候选 · 低置信度";
+    candidate.title="从父缩略图的同源详情页采集；尚未验证与父图的原图关系，不代表原图已核验";
+    info.append(candidate);
+  }
   if(image.candidateKind==="publisher-metadata"||image.publisherMetadataCandidate===true){
     const candidate=document.createElement("span");
     candidate.className="metadata-candidate-badge";
@@ -1909,12 +1916,15 @@ function makeCard(image, index, fetchIndex=index) {
   const topLeft = createCornerActions("corner-tl");
   topLeft.append(createImageAction("复制链接", "复制图片链接", () => copyImageLink(image,cardTaskId,cardCreatedAt)));
   const topRight = createCornerActions("corner-tr");
-  const originalLink = makeLink(image.originalUrl || image.url, "原图");
+  const detailPageCandidate=image.candidateKind==="detail-page-image";
+  const originalLink = makeLink(image.originalUrl || image.url, detailPageCandidate?"详情页候选":"原图");
   bindCardNavigation(originalLink,image,cardTaskId,cardCreatedAt,"original",image.originalUrl||image.url);
   if(!isImageHttpUrl(image.originalUrl||image.url)){originalLink.removeAttribute("href");originalLink.setAttribute("aria-disabled","true");}
-  originalLink.title = image.originalLinkStatus === "candidate"
-    ? "原图候选链接，清晰度待核验"
-    : image.originalLinkStatus === "preview-only" ? "当前链接为预览图" : "图片链接，原图清晰度待核验";
+  originalLink.title = detailPageCandidate
+    ? "详情页图片候选；与父图原图关系未验证"
+    : image.originalLinkStatus === "candidate"
+      ? "原图候选链接，清晰度待核验"
+      : image.originalLinkStatus === "preview-only" ? "当前链接为预览图" : "图片链接，原图清晰度待核验";
   topRight.append(originalLink);
   const sourcePage = getImageSourcePage(image);
   if (sourcePage) {
