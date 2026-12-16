@@ -5700,7 +5700,7 @@ async function runPageImageExtraction(options = {}) {
       for(const tab of sourceTabs){
         try {
           const rows=await options.collect(tab);
-          if(!Array.isArray(rows))throw new Error("EXTRACT_RESULT_INVALID");
+          if(!Array.isArray(rows))throw errorFor("EXTRACT_RESULT_INVALID","dom_extraction");
           if(rows.collectionReceipt)collectionReceipt=rows.collectionReceipt;
           if(options.tabs?.get){
             const current=await options.tabs.get(tab.id);
@@ -5727,9 +5727,9 @@ async function runPageImageExtraction(options = {}) {
       if(sourceTabs.length>1)images=[...merged.values()].slice(0,600);
       if(!images.length)throw new Error("EXTRACT_NO_IMAGES");
       phaseDone("PASS");
-    } catch {
+    } catch (caught) {
       phaseDone("FAIL");
-      throw errorFor("EXTRACT_DOM_EXTRACTION_FAILED","dom_extraction");
+      throw caught?.code ? caught : errorFor("EXTRACT_DOM_EXTRACTION_FAILED","dom_extraction");
     }
     trace.imageCount=images.length;
     phaseDone("PASS");
