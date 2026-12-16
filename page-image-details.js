@@ -91,6 +91,15 @@
     return [...found.values()].slice(0, 32);
   }
 
+  function isEligibleDetailPage(expectedUrl) {
+    if (location.href !== expectedUrl || window !== window.top || document.prerendering || document.readyState !== "complete") return false;
+    try {
+      if (document.querySelector('input[type="password"],iframe[src*="captcha" i],[id*="captcha" i],[class*="captcha" i]')) return false;
+    } catch { return false; }
+    const text = String(document.body?.innerText || "").slice(0, 5000);
+    return !/(?:verify you are human|captcha|access denied|security check|人机验证|验证码|请先登录|请登录后)/i.test(text);
+  }
+
   function imageArea(row) {
     return Math.max(0, Number(row?.width) || 0) * Math.max(0, Number(row?.height) || 0);
   }
@@ -116,6 +125,7 @@
       receipt.reason = "invalid-source-url";
       return finish();
     }
+    const sourcePageUrl = sourceTab.url;
     const origin = new URL(source).origin;
     let permitted = false;
     try { permitted = await api.permissions.contains({ origins: [origin + "/*"] }); } catch {}
@@ -130,7 +140,7 @@
       else {
         const result = await api.scripting.executeScript({
           target: { tabId: sourceTab.id, allFrames: false },
-          args: [source],
+          args: [sourcePageUrl],
           func: discoverDetailLinks
         });
         discovered = Array.isArray(result?.[0]?.result) ? result[0].result : [];
@@ -173,7 +183,7 @@
       let detailTab = null;
       try {
         const sourceNow = await api.tabs.get(sourceTab.id);
-        if (!sourceNow || sourceNow.id !== sourceTab.id || sourceNow.url !== source || sourceNow.pendingUrl) {
+        if (!sourceNow || sourceNow.id !== sourceTab.id || sourceNow.url !== sourcePageUrl || sourceNow.pendingUrl) {
           receipt.status = "partial";
           receipt.reason = "source-tab-identity-changed";
           break;
@@ -193,6 +203,12 @@
           receipt.skipped++;
           continue;
         }
+        const eligibility = await api.scripting.executeScript({
+          target: { tabId: detailTab.id, allFrames: false },
+          args: [item.detailUrl],
+          func: isEligibleDetailPage
+        });
+        if (eligibility?.[0]?.result !== true) { receipt.skipped++; continue; }
         const detailRows = await collectOne(current, true);
         if (!Array.isArray(detailRows)) throw new Error("detail-result-invalid");
         receipt.visited++;
@@ -225,8 +241,8 @@
               candidateConfidence: "low",
               parentImageUrl: parent.url,
               detailPageUrl: item.detailUrl,
-              sourcePage: parent.sourcePage || source,
-              sourcePages: [...new Set([...(parent.sourcePages || []), parent.sourcePage || source, item.detailUrl])].slice(0, 12)
+              sourcePage: parent.sourcePage || sourcePageUrl,
+              sourcePages: [...new Set([...(parent.sourcePages || []), parent.sourcePage || sourcePageUrl, item.detailUrl])].slice(0, 12)
             };
             rows.push(candidateRow);
             existingByUrl.set(imageUrl, candidateRow);
@@ -251,6 +267,6 @@
   }
 
   globalThis.JingSouPageImageDetails = Object.freeze({
-    MAX_DETAIL_PAGES, safeDetailPageUrl, discoverDetailLinks, collect
+    MAX_DETAIL_PAGES, safeDetailPageUrl, discoverDetailLinks, isEligibleDetailPage, collect
   });
 })();
