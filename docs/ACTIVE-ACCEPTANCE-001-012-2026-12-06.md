@@ -1349,3 +1349,13 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **Actions 原始结果**：Run `49521027747`，event=`push`，head SHA 与上述提交一致，结论 `failure`；Jobs API 返回空数组（0 Job），无 runner/step/test log。分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不能归因于产品测试失败。按既有 ANTI-FAIL 规则，不重复原样重试 Git Database API 触发路径。
 - **本轮行为验证边界**：工具侧直接执行生产 `runPageImageExtraction` helper 的注入存储/标签 API 夹具 5/5 PASS；完整 `tests/page-image-extraction.cjs`、Python Playwright、真实 Chrome 标签组/权限提示、真实网站和 Windows 宿主均未执行。
 - **状态守恒**：不改变 UX-GALLERY-VERIFY-01、UI-01–07、I01–I12、27 RAW、HOST-R2-15/R2-16 的任何既有状态；不打包、不合并、不发布。
+
+
+## 2026-12-16｜网页图片采集第四轮：开放 Shadow DOM 与同源 iframe（TEST-ONLY）
+
+- **唯一基线与身份**：PR #102 / `fix/v4-host-feedback-20261207`；修复前 HEAD `c7800351710bb98c4628027eee493183e08217a7`，修复后源码/测试提交 `933afbf233b082c798db77333f52a5b610f2685e`，Tree `6b1e835667442a6582e6fa1e48b56bf4673e198a`。`background.js` Blob `f190a8a095a901881bf2752880d6029830ad802a`；`tests/v4-r13-extraction-dom.py` Blob `7641fae6defcdcd89bc3db6e60dfb9f75dca25a7`。PR 仍 Draft、未合并。
+- **源码整改**：继续复用既有 `extractPageImages → runPageImageExtraction → extractedImages` 链，不新增第二采集器。DOM 扫描从仅顶层 document 扩展为最多 24 个根、最多 4000 个遍历节点；覆盖开放 Shadow Root 和同源 iframe document，并按各自 `baseURI` 解析相对图片/CSS URL。跨域 iframe、关闭的 Shadow Root、不可访问/异常 document 不进入扫描；图片与 CSS 背景节点仍受 4000 项上限约束。原页面身份、同源分页、权限、临时标签、登录/挑战页保护和图库事务读回不放宽。
+- **回归资产**：`tests/v4-r13-extraction-dom.py` 新增 Shadow DOM 图片、Shadow CSS 伪元素背景、同源 iframe 图片/伪元素背景和跨域 iframe 不采集场景；保留原 Pinterest、懒加载、滚动恢复、Load more 安全测试。工具侧对完整 `background.js` 执行 JavaScript 语法解析 PASS；该结果仅为语法解析。Python/Playwright、Node CJS、完整仓库回归、真实站点、真实 Chrome 和 Windows 宿主均 NOT_RUN。
+- **CI / 触发证据**：该 Git Database API 提交对应 Push Run `49779914084`，completed/failure；Jobs API 返回空数组（0 Job），无可执行 Step/测试日志，分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不是产品测试失败。相同 HEAD 的 `pull_request` Runs 查询为空；按既有证据不再用相同 API ref 更新路径盲目重试，不擅自标记 Ready 通知 reviewer。
+- **当前未完成范围**：跨会话失败分页一键续采及其持久化状态机/图库 UI、详情页自动跟进与通用原图关联、通用 OG/JSON-LD 低置信度候选仍未实现；不将本轮 Shadow/iframe 覆盖误记为这些功能完成。I01–I12、27 条 RAW、R2-15/R2-16、UX-LEARN-01、UI-01–07 和 Windows host acceptance 状态全部保持不变；不打包、不合并、不发布。
+- **反模式与审查**：复用 ANTI-START-21/23/24、ANTI-FAIL-06/07/09/13/19、ANTI-DELIVERY-08/09/13；D1 未删除历史对象，`NEW_ANTI_PATTERN=NONE`。三轮均为单模型 SELF_REVIEW，不声称独立 Agent。
