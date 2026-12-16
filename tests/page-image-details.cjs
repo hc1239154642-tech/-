@@ -113,6 +113,6 @@ async function main() {
   assert.equal(f.rows.length, 1);
   assert.equal(f.rows[0].detailPageCandidates, undefined);
   console.log("PASS metadata-only detail candidates are not promoted to image candidates");
-  console.log("TOTAL 6 detail-page policy/transaction scenarios PASS");
+  console.log("TOTAL 7 detail-page policy/transaction scenarios PASS");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
