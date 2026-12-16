@@ -1369,3 +1369,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **CI 触发证据**：Push Run `49780153074` completed/failure，Jobs API 空数组（0 Job），无 runner/steps/log；标记 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`。相同 HEAD 的 `pull_request` Runs 查询为空。Git Database API 更新只产生 push 事件的既有触发限制仍在；不重复盲重试，不擅自标记 Ready。
 - **功能状态保护**：通用 metadata 候选已实现为低置信度提示，不等于详情页自动跟进、原图关联或跨会话分页一键续采；后续任务仍 OPEN。I01–I12、27 条 RAW、R2-15/R2-16、UX-LEARN-01、UI-01–07 与 Windows host acceptance 状态不变；TEST-ONLY，不打包、不合并、不发布。
 - **反模式与审查**：复用 ANTI-START-21/23/24、ANTI-FAIL-06/07/09/13/19、ANTI-DELIVERY-08/09/13；D1 未删除历史对象，`NEW_ANTI_PATTERN=NONE`。三轮均为单模型 SELF_REVIEW，未调用独立 Agent。
+
+
+## 2026-12-16｜网页图片采集第五轮补充：图库显式标记元数据候选（TEST-ONLY）
+
+- **源码身份**：承接 metadata 候选提交 `ea84b9ff914e8685f3a07fbd4e07d670b67e1c01`；本轮图库 UI / CSS / CJS 契约提交 `c26633d5085405bb3458baa75ec088b3ac69c1db`，Tree `42ceaaa58a33510480047107af6f2bab64ffcaf9`。Blob：`gallery.js` `81b698c0d46a0e11db3ce63291693a7a57e1e75a`；`gallery.css` `1c768225378754da40868198a6878a3cbaf2b4fd`；`tests/page-image-extraction.cjs` `49120042d88510f5b83615f72e68fde9095fcbae`。
+- **UI / 契约修改**：图库卡片对 `candidateKind=publisher-metadata` 或同 URL 的 `publisherMetadataCandidate` 显示“网页元数据候选 · 低置信度”标签，并明确提示未验证原图身份、尺寸或像素；CJS 测试增加标签与证据边界的源码契约断言。没有更改原图候选、像素核验或下载资格。
+- **验证边界**：`gallery.js` JavaScript 语法解析 PASS；CJS / Python / Playwright、完整仓库回归、浏览器视觉检查均 NOT_RUN。Push Run `49780395469` completed/failure、Jobs API=0，分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`；同 SHA 的 PR Run 查询为空。
+- **状态守恒**：网页图片采集本轮已实现 bounded open Shadow DOM / same-origin iframe 扫描与低置信度 OG/JSON-LD 候选可视标记；跨会话续采 UI/状态机、详情页自动跟进与通用原图关联仍 OPEN。I01–I12、27 条 RAW、R2-15/R2-16、UX-LEARN-01、UI-01–07 和 Windows host acceptance 不变；不打包、不合并、不发布。
+- **反模式与审查**：复用 ANTI-START-21/23/24、ANTI-FAIL-06/07/09/13/19、ANTI-DELIVERY-08/09/13；D1 未删除历史对象，`NEW_ANTI_PATTERN=NONE`。三轮均为 SELF_REVIEW，不声称独立 Agent。
