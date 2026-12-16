@@ -6131,6 +6131,59 @@ function extractPageImages(targetTab = null, { crawlPages = false } = {}) {
                   }
                 }
               }
+              // Publisher metadata is a low-confidence discovery hint, never an automatic original-image upgrade.
+              const addMetadataCandidate=(raw,baseUrl,kind)=>{
+                if(metadataCount>=24||typeof raw!=="string"||!raw.trim())return;
+                const url=absoluteUrl(raw.trim(),baseUrl);
+                let parsed;try{parsed=new URL(url);}catch{return;}
+                if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password)return;
+                metadataCount++;
+                const previous=found.get(url);
+                if(previous){
+                  found.set(url,{...previous,publisherMetadataCandidate:true,
+                    publisherMetadataSources:[...new Set([...(previous.publisherMetadataSources||[]),kind])].slice(0,4)});
+                  return;
+                }
+                found.set(url,{url,originalUrl:"",originalSource:"",width:0,height:0,
+                  alt:"网页元数据候选（低置信度）",sourcePage:baseUrl,sourcePages:[baseUrl],
+                  sourceText:"OG/JSON-LD 元数据候选；未验证原图身份或尺寸",
+                  candidateKind:"publisher-metadata",candidateConfidence:"low",
+                  publisherMetadataCandidate:true,publisherMetadataSources:[kind]});
+              };
+              let metadataCount=0;
+              const collectJsonLdImages=(value,baseUrl,depth=0,budget={nodes:0})=>{
+                if(depth>5||budget.nodes++>=120||metadataCount>=24)return;
+                if(Array.isArray(value)){for(const item of value.slice(0,24))collectJsonLdImages(item,baseUrl,depth+1,budget);return;}
+                if(!value||typeof value!=="object")return;
+                const imageValue=value.image;
+                const readImage=(item,d=0)=>{
+                  if(d>3||metadataCount>=24)return;
+                  if(typeof item==="string"){addMetadataCandidate(item,baseUrl,"JSON-LD image");return;}
+                  if(Array.isArray(item)){for(const entry of item.slice(0,16))readImage(entry,d+1);return;}
+                  if(item&&typeof item==="object"){
+                    for(const key of ["url","contentUrl","thumbnailUrl"])if(typeof item[key]==="string")addMetadataCandidate(item[key],baseUrl,"JSON-LD image");
+                    if(item.image)readImage(item.image,d+1);
+                  }
+                };
+                if(imageValue!==undefined)readImage(imageValue);
+                for(const [key,child] of Object.entries(value))if(key!=="image")collectJsonLdImages(child,baseUrl,depth+1,budget);
+              };
+              for(const entry of extractionRoots){
+                const root=entry.root,baseUrl=entry.baseUrl;
+                try{
+                  for(const meta of [...root.querySelectorAll('meta[property="og:image"],meta[property="og:image:secure_url"],meta[name="twitter:image"]')].slice(0,16))
+                    addMetadataCandidate(meta.content,baseUrl,"Open Graph/Twitter meta");
+                }catch{}
+                try{
+                  for(const script of [...root.querySelectorAll('script[type="application/ld+json"]')].slice(0,32)){
+                    const raw=String(script.textContent||"");
+                    if(!raw.trim()||raw.length>65536)continue;
+                    try{collectJsonLdImages(JSON.parse(raw),baseUrl);}catch{}
+                    if(metadataCount>=24)break;
+                  }
+                }catch{}
+                if(metadataCount>=24)break;
+              }
               return [...found.values()];
             }
           });

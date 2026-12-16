@@ -51,6 +51,20 @@ with sync_playwright() as p:
  extract('https://example.com/ambiguous-load-more')
  ck(g.evaluate('window.__unsafeClicks')==0,'form, anchor and ambiguous load-more controls are not clicked')
 
+# Publisher OG and JSON-LD image values are exposed only as low-confidence candidates.
+g.set_content('''<!doctype html><html><head>
+  <meta property="og:image" content="https://assets.example/og-candidate.jpg">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","image":[{"url":"https://assets.example/jsonld-candidate.jpg"},"https://assets.example/jsonld-second.jpg"]}</script>
+  <script type="application/ld+json">{"@type":"Article","image":"javascript:alert(1)"}</script>
+</head><body><img src="https://assets.example/visible.jpg"></body></html>''')
+rows=extract('https://example.com/metadata-page')
+for name in ['og-candidate.jpg','jsonld-candidate.jpg','jsonld-second.jpg']:
+ row=next((x for x in rows if name in x['url']),None)
+ ck(bool(row),'publisher metadata candidate collected: '+name)
+ ck(row.get('candidateKind')=='publisher-metadata' and row.get('candidateConfidence')=='low' and not row.get('originalUrl'),
+    'metadata candidate remains low confidence and is not promoted: '+name)
+ck(not any('javascript:' in x['url'] for x in rows),'unsafe metadata URL rejected')
+
 # Open shadow roots and same-origin iframe documents are scanned with a shared cap.
 g.set_content('''<!doctype html><html><body>
   <div id="shadow-host"></div>
