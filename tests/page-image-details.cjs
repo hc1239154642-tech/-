@@ -35,7 +35,7 @@ vm.runInNewContext(hdRulesSource, hdSandbox, { filename: "gallery-hd-rules.js" }
 const hdRules = hdModule.exports;
 assert.ok(hdRules && typeof hdRules.forImage === "function");
 
-async function fixture({ permitted = true, links = [], detailRows = null, redirect = false, fail = false, challenge = false, timeBudget = false } = {}) {
+async function fixture({ permitted = true, links = [], detailRows = null, redirect = false, fail = false, challenge = false, timeBudget = false, extraParents = [] } = {}) {
   const created = [], removed = [], calls = [];
   let clock = 0;
   const sourceTab = { id: 1, url: "https://site.example/gallery", windowId: 9 };
@@ -48,7 +48,7 @@ async function fixture({ permitted = true, links = [], detailRows = null, redire
       remove: async id => { removed.push(id); }
     }
   };
-  const rows = [{ url: "https://site.example/thumb.jpg", width: 200, height: 200, originalUrl: "", originalVerified: false, sourcePage: sourceTab.url, originalCandidateUrls: ["https://site.example/full.jpg"], detailPageCandidates: [{ url: "https://site.example/full.jpg", confidence: "low" }] }];
+  const rows = [{ url: "https://site.example/thumb.jpg", width: 200, height: 200, originalUrl: "", originalVerified: false, sourcePage: sourceTab.url, originalCandidateUrls: ["https://site.example/full.jpg"], detailPageCandidates: [{ url: "https://site.example/full.jpg", confidence: "low" }] }, ...extraParents];
   const result = await api.collect({
     sourceTab, rows, chromeApi,
     discoverCandidates: async () => links,
@@ -90,6 +90,17 @@ async function main() {
   assert.deepEqual(quality.chooseOriginalCandidate(f.rows[0]).urls, []);
   assert.deepEqual(quality.chooseOriginalCandidate(f.rows[1]).urls, []);
   assert.equal(hdRules.forImage(f.rows[0]).some(x => x.url === "https://site.example/full.jpg"), false);
+  const forgedDetailOriginal = {
+    ...f.rows[1], originalVerified: true,
+    verifiedOriginalUrl: "https://site.example/full.jpg",
+    originalWidth: 1600, originalHeight: 1200,
+    originalByteEvidence: {
+      byteLength: 128, finalUrl: "https://site.example/full.jpg",
+      mimeType: "image/jpeg", method: "fetched-bytes-sha256-v1",
+      sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  };
+  assert.equal(quality.verifiedOriginalMatches(forgedDetailOriginal), false);
   console.log("PASS detail-page relations are excluded from original verification and HD candidate pools");
   assert.equal(f.rows.collectionReceipt.detailPageReceipt.status, "complete");
   console.log("PASS same-origin detail follow, parent association, low-confidence candidate, no original promotion");
@@ -131,6 +142,20 @@ async function main() {
   assert.equal(f.rows.collectionReceipt.status, "partial");
   assert.equal(f.rows.collectionReceipt.detailPageReceipt.reason, "detail-page-limit");
   console.log("PASS sequential detail traversal capped at four pages");
+  f = await fixture({
+    extraParents: [{ url: "https://site.example/thumb-2.jpg", width: 200, height: 200, originalUrl: "", originalVerified: false, sourcePage: "https://site.example/gallery" }],
+    links: [
+      { parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/shared" },
+      { parentUrl: "https://site.example/thumb-2.jpg", detailUrl: "https://site.example/item/shared" }
+    ]
+  });
+  assert.equal(f.created.length, 1);
+  assert.equal(f.removed.length, 1);
+  assert.equal(f.rows.length, 3);
+  assert.deepEqual(f.rows[2].parentImageUrls, ["https://site.example/thumb.jpg", "https://site.example/thumb-2.jpg"]);
+  assert.equal(f.rows[0].detailPageCandidates.length, 2);
+  assert.equal(f.rows[1].detailPageCandidates.length, 1);
+  console.log("PASS shared detail page fetched once and candidate associated to each matching parent");
 
   f = await fixture({
     links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }],
@@ -145,6 +170,6 @@ async function main() {
   assert.equal(f.rows.collectionReceipt.status, "partial");
   assert.equal(f.rows.collectionReceipt.detailPageReceipt.reason, "detail-follow-budget-exhausted");
   console.log("PASS detail navigation stops when the shared time budget is exhausted");
-  console.log("TOTAL 9 detail-page policy/transaction scenarios PASS");
+  console.log("TOTAL 10 detail-page policy/transaction scenarios PASS");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
