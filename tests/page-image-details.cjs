@@ -16,8 +16,9 @@ vm.runInNewContext(source, sandbox, { filename: "page-image-details.js" });
 const api = sandbox.JingSouPageImageDetails;
 assert.ok(api && typeof api.collect === "function");
 
-async function fixture({ permitted = true, links = [], detailRows = null, redirect = false, fail = false, challenge = false } = {}) {
+async function fixture({ permitted = true, links = [], detailRows = null, redirect = false, fail = false, challenge = false, timeBudget = false } = {}) {
   const created = [], removed = [], calls = [];
+  let clock = 0;
   const sourceTab = { id: 1, url: "https://site.example/gallery", windowId: 9 };
   const chromeApi = {
     permissions: { contains: async () => permitted },
@@ -33,6 +34,7 @@ async function fixture({ permitted = true, links = [], detailRows = null, redire
     sourceTab, rows, chromeApi,
     discoverCandidates: async () => links,
     waitForReady: async () => true,
+    now: timeBudget ? () => { clock += 50000; return clock; } : () => Date.now(),
     collectOne: async (tab, skipDetails) => {
       calls.push({ tabId: tab.id, skipDetails });
       if (fail) throw Error("detail extraction failed");
@@ -113,6 +115,11 @@ async function main() {
   assert.equal(f.rows.length, 1);
   assert.equal(f.rows[0].detailPageCandidates, undefined);
   console.log("PASS metadata-only detail candidates are not promoted to image candidates");
-  console.log("TOTAL 7 detail-page policy/transaction scenarios PASS");
+  f = await fixture({ timeBudget: true, links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }] });
+  assert.equal(f.created.length, 0);
+  assert.equal(f.rows.collectionReceipt.status, "partial");
+  assert.equal(f.rows.collectionReceipt.detailPageReceipt.reason, "detail-follow-budget-exhausted");
+  console.log("PASS detail navigation stops when the shared time budget is exhausted");
+  console.log("TOTAL 8 detail-page policy/transaction scenarios PASS");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
