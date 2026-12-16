@@ -6000,6 +6000,29 @@ function extractPageImages(targetTab = null, { crawlPages = false } = {}) {
                   throw new Error("SITE_REQUIRES_VERIFICATION: TinEye 需要人工完成人机验证；插件不会尝试绕过");
               }
              const found = new Map();
+              // Discover bounded open shadow roots and same-origin iframe documents.
+              // Cross-origin frames, closed roots and inaccessible documents remain out of scope.
+              const extractionRoots=[{root:document,baseUrl:document.baseURI||location.href}];
+              const seenDocuments=new Set([document]);
+              let inspectedNodes=0;
+              for(let rootIndex=0;rootIndex<extractionRoots.length&&rootIndex<24&&inspectedNodes<4000;rootIndex++){
+                let nodes;
+                try{nodes=extractionRoots[rootIndex].root.querySelectorAll("*");}catch{continue;}
+                for(const node of nodes){
+                  if(++inspectedNodes>4000)break;
+                  if(node.shadowRoot&&extractionRoots.length<24)
+                    extractionRoots.push({root:node.shadowRoot,baseUrl:node.ownerDocument?.baseURI||extractionRoots[rootIndex].baseUrl});
+                  if(node.tagName==="IFRAME"&&extractionRoots.length<24){
+                    try{
+                      const child=node.contentDocument;
+                      if(child&&child!==document&&!seenDocuments.has(child)&&child.location.origin===location.origin&&!child.prerendering){
+                        seenDocuments.add(child);
+                        extractionRoots.push({root:child,baseUrl:child.baseURI||node.src||extractionRoots[rootIndex].baseUrl});
+                      }
+                    }catch{}
+                  }
+                }
+              }
               // Bounded lazy-load discovery plus explicit, narrowly labelled load-more controls.
               // Never click links, submit forms, or navigate to guessed pagination URLs.
               const extractionDocumentUrl = location.href;
@@ -6029,9 +6052,9 @@ function extractPageImages(targetTab = null, { crawlPages = false } = {}) {
                 if(location.href===extractionDocumentUrl)window.scrollTo({left:initialScroll.x,top:initialScroll.y,behavior:"instant"});
               }
               if(location.href!==extractionDocumentUrl)return [];
-              const absoluteUrl = (value) => {
+              const absoluteUrl = (value, base = location.href) => {
                 if (!value) return "";
-                try { return new URL(value, location.href).href; } catch { return ""; }
+                try { return new URL(value, base).href; } catch { return ""; }
               };
               const pinDetail=location.protocol==='https:'&&!location.username&&!location.password&&!location.port&&/^(?:(?:in|www|uk|de|fr|jp)\.)?pinterest\.com$/.test(location.hostname)&&/^\/pin\/\d+\/?$/.test(location.pathname);
               const pinAsset=value=>{try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash||u.hostname!=='i.pinimg.com')return '';const m=u.pathname.match(/^\/(?:vwebp\/)?(?:originals|\d{2,4}x\d{0,4})\/([a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{16,64})\.(?:jpe?g|png|gif|webp)$/i);return m?m[1]:'';}catch{return '';}};
@@ -6059,31 +6082,53 @@ function extractPageImages(targetTab = null, { crawlPages = false } = {}) {
                   else if(pinEvidence.originalCandidateUrls?.length)found.set(absolute,{...existing,...pinEvidence});
                 } catch {}
               };
-              document.querySelectorAll("img").forEach((img) => {
+              const imageNodes=[];
+              for(const entry of extractionRoots){
+                try{
+                  for(const img of entry.root.querySelectorAll("img")){
+                    if(imageNodes.length>=4000)break;
+                    imageNodes.push({img,baseUrl:img.ownerDocument?.baseURI||entry.baseUrl});
+                  }
+                }catch{}
+                if(imageNodes.length>=4000)break;
+              }
+              for(const {img,baseUrl} of imageNodes){
                 const candidates = [];
-                const push = (url, score, source) => { if (url) candidates.push({ url: absoluteUrl(url), score, source }); };
+                const push = (url, score, source) => { if (url) candidates.push({ url: absoluteUrl(url,baseUrl), score, source }); };
                 push(img.src, 10, "图片地址");
                 push(img.currentSrc, 20, "当前最佳图片");
                 ["data-src", "data-lazy-src", "data-original", "data-full", "data-full-src", "data-large-file", "data-zoom-image"].forEach((name, index) => push(img.getAttribute(name), 50 + index, name));
                 const sets=[img.getAttribute('srcset'),img.getAttribute('data-srcset')];
                 for(const node of [...(img.closest('picture')?.querySelectorAll('source[srcset],source[data-srcset]')||[])].slice(0,16))sets.push(node.getAttribute('srcset'),node.getAttribute('data-srcset'));
                 for(const set of sets)for(const item of responsiveEntries(set))push(item.url,item.score,'srcset 高清源');
-                const visible=absoluteUrl(img.currentSrc||img.src);
+                const visible=absoluteUrl(img.currentSrc||img.src,baseUrl);
                 if(pinDetail&&pinAsset(visible))for(const url of pinMeta)if(pinAsset(url)===pinAsset(visible))push(url,200000,'Pin 公开图片元数据');
                 const link = img.closest("a[href]")?.href;
                 if (link && /\.(?:avif|webp|jpe?g|png|gif|bmp|tiff?)(?:$|[?#])/i.test(link)) push(link, 100000, "图片外层原图链接");
                 candidates.sort((a, b) => b.score - a.score);
                 const best = candidates.find((item) => item.url&&(!pinDetail||!pinAsset(visible)||pinAsset(item.url)===pinAsset(visible))) || { url: img.currentSrc || img.src, source: "图片地址" };
-                const preview = absoluteUrl(img.currentSrc || img.src || best.url);
+                const preview = absoluteUrl(img.currentSrc || img.src || best.url,baseUrl);
                 add(preview || best.url, img.naturalWidth || img.width, img.naturalHeight || img.height, img.alt || "", best.url, best.source,candidates.map(x=>x.url));
-              });
-              const backgroundNodes=[...document.querySelectorAll("body *")].slice(0,4000);
-              for (const element of backgroundNodes) {
+              }
+              const backgroundNodes=[];
+              for(const entry of extractionRoots){
+                try{
+                  for(const element of entry.root.querySelectorAll("*")){
+                    if(backgroundNodes.length>=4000)break;
+                    backgroundNodes.push({element,baseUrl:element.ownerDocument?.baseURI||entry.baseUrl});
+                  }
+                }catch{}
+                if(backgroundNodes.length>=4000)break;
+              }
+              for (const {element,baseUrl} of backgroundNodes) {
                 for (const pseudo of [null,"::before","::after"]) {
-                  const bg = getComputedStyle(element,pseudo).backgroundImage;
+                  const view=element.ownerDocument?.defaultView||window;
+                  const bg = view.getComputedStyle(element,pseudo).backgroundImage;
                   if (!bg || bg==="none") continue;
-                  for (const match of bg.matchAll(/url\\(["']?(.+?)["']?\\)/g))
-                    add(match[1], element.clientWidth, element.clientHeight, pseudo ? "伪元素背景图片" : "背景图片", match[1], pseudo ? "CSS 伪元素背景原图" : "CSS 背景原图");
+                  for (const match of bg.matchAll(/url\\(["']?(.+?)["']?\\)/g)) {
+                    const absolute=absoluteUrl(match[1],baseUrl);
+                    add(absolute, element.clientWidth, element.clientHeight, pseudo ? "伪元素背景图片" : "背景图片", absolute, pseudo ? "CSS 伪元素背景原图" : "CSS 背景原图");
+                  }
                 }
               }
               return [...found.values()];

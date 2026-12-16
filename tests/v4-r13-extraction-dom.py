@@ -51,5 +51,26 @@ with sync_playwright() as p:
  extract('https://example.com/ambiguous-load-more')
  ck(g.evaluate('window.__unsafeClicks')==0,'form, anchor and ambiguous load-more controls are not clicked')
 
+# Open shadow roots and same-origin iframe documents are scanned with a shared cap.
+g.set_content('''<!doctype html><html><body>
+  <div id="shadow-host"></div>
+  <iframe id="same-origin"></iframe>
+  <iframe id="cross-origin" src="https://cross-origin.example/blocked"></iframe>
+</body></html>''')
+g.evaluate('''()=> {
+  const host=document.querySelector('#shadow-host'),shadow=host.attachShadow({mode:'open'});
+  shadow.innerHTML='<img src="https://assets.example/shadow-image.png"><div id="shadow-pseudo"></div>';
+  const style=document.createElement('style');
+  style.textContent='#shadow-pseudo::before{content:"";display:block;width:10px;height:10px;background-image:url("https://assets.example/shadow-pseudo.png")}';
+  shadow.append(style);
+  const frame=document.querySelector('#same-origin');
+  frame.srcdoc='<img src="https://assets.example/frame-image.png"><div id="frame-pseudo"></div><style>#frame-pseudo::after{content:"";display:block;width:10px;height:10px;background-image:url("https://assets.example/frame-pseudo.png")}</style>';
+}''')
+g.wait_for_function("document.querySelector('#same-origin').contentDocument?.querySelector('img')")
+rows=extract('https://example.com/frame-page')
+for name in ['shadow-image.png','shadow-pseudo.png','frame-image.png','frame-pseudo.png']:
+ ck(any(name in x['url'] for x in rows),'open shadow/same-origin iframe extracts '+name)
+ck(not any('cross-origin.example' in x['url'] for x in rows),'cross-origin iframe is not traversed')
+
 b.close()
 print('TOTAL',n,'PASS; offline DOM and mock page URL')
