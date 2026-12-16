@@ -1,0 +1,103 @@
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const source = fs.readFileSync(path.join(__dirname, "..", "page-image-details.js"), "utf8");
+const sandbox = { URL, Map, Set, Date, Promise, Object, Array, Number, String, Math };
+sandbox.globalThis = sandbox;
+vm.runInNewContext(source, sandbox, { filename: "page-image-details.js" });
+const api = sandbox.JingSouPageImageDetails;
+assert.ok(api && typeof api.collect === "function");
+
+async function fixture({ permitted = true, links = [], detailRows = null, redirect = false, fail = false } = {}) {
+  const created = [], removed = [], calls = [];
+  const sourceTab = { id: 1, url: "https://site.example/gallery", windowId: 9 };
+  const chromeApi = {
+    permissions: { contains: async () => permitted },
+    scripting: { executeScript: async () => [{ result: links }] },
+    tabs: {
+      create: async options => { created.push(options); return { id: 2 }; },
+      get: async id => id === 1 ? sourceTab : ({ id: 2, url: redirect ? "https://other.example/redirect" : created.at(-1)?.url, status: "complete" }),
+      remove: async id => { removed.push(id); }
+    }
+  };
+  const rows = [{ url: "https://site.example/thumb.jpg", width: 200, height: 200, originalUrl: "", originalVerified: false, sourcePage: sourceTab.url }];
+  const result = await api.collect({
+    sourceTab, rows, chromeApi,
+    discoverCandidates: async () => links,
+    waitForReady: async () => true,
+    collectOne: async (tab, skipDetails) => {
+      calls.push({ tabId: tab.id, skipDetails });
+      if (fail) throw Error("detail extraction failed");
+      return detailRows || [{ url: "https://site.example/full.jpg", width: 1600, height: 1200, originalUrl: "https://site.example/full.jpg", originalVerified: true }];
+    }
+  });
+  return { rows: result, created, removed, calls };
+}
+
+async function main() {
+  assert.equal(api.safeDetailPageUrl("https://site.example/gallery", "https://site.example/item/1"), "https://site.example/item/1");
+  for (const unsafe of [
+    "https://evil.example/item/1", "https://site.example/full.jpg", "https://site.example/login",
+    "https://user:pass@site.example/item/1", "https://site.example/item/1#fragment",
+    "https://site.example/item/1?token=secret", "javascript:alert(1)"
+  ]) assert.equal(api.safeDetailPageUrl("https://site.example/gallery", unsafe), "");
+
+  let f = await fixture({
+    links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }]
+  });
+  assert.equal(f.created.length, 1);
+  assert.deepEqual(f.removed, [2]);
+  assert.deepEqual(f.calls, [{ tabId: 2, skipDetails: true }]);
+  assert.equal(f.rows.length, 2);
+  assert.equal(f.rows[0].originalUrl, "");
+  assert.equal(f.rows[0].originalVerified, false);
+  assert.equal(f.rows[0].detailPageCandidates[0].confidence, "low");
+  assert.equal(f.rows[1].candidateKind, "detail-page-image");
+  assert.equal(f.rows[1].candidateConfidence, "low");
+  assert.equal(f.rows[1].originalUrl, "");
+  assert.equal(f.rows[1].originalVerified, false);
+  assert.equal(f.rows[1].parentImageUrl, f.rows[0].url);
+  assert.equal(f.rows.collectionReceipt.detailPageReceipt.status, "complete");
+  console.log("PASS same-origin detail follow, parent association, low-confidence candidate, no original promotion");
+
+  f = await fixture({ permitted: false, links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }] });
+  assert.equal(f.created.length, 0);
+  assert.equal(f.rows.length, 1);
+  assert.equal(f.rows.collectionReceipt.status, "permission-missing");
+  console.log("PASS no detail navigation without exact origin host permission");
+
+  f = await fixture({ redirect: true, links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }] });
+  assert.equal(f.rows.length, 1);
+  assert.equal(f.rows.collectionReceipt.detailPageReceipt.candidates, 0);
+  assert.deepEqual(f.removed, [2]);
+  console.log("PASS redirected detail tab rejected and cleaned");
+
+  f = await fixture({ fail: true, links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }] });
+  assert.equal(f.rows.length, 1);
+  assert.equal(f.rows.collectionReceipt.status, "partial");
+  assert.equal(f.rows.collectionReceipt.detailPageReceipt.failures.length, 1);
+  assert.deepEqual(f.removed, [2]);
+  console.log("PASS detail extraction failure preserves original page rows and cleans temporary tab");
+
+  const many = Array.from({ length: 9 }, (_, i) => ({
+    parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/" + i
+  }));
+  f = await fixture({ links: many });
+  assert.equal(f.created.length, 4);
+  assert.equal(f.removed.length, 4);
+  assert.equal(f.rows.collectionReceipt.detailPageReceipt.visited, 4);
+  console.log("PASS sequential detail traversal capped at four pages");
+
+  f = await fixture({
+    links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }],
+    detailRows: [{ url: "https://site.example/metadata.jpg", width: 0, height: 0, publisherMetadataCandidate: true }]
+  });
+  assert.equal(f.rows.length, 1);
+  assert.equal(f.rows[0].detailPageCandidates, undefined);
+  console.log("PASS metadata-only detail candidates are not promoted to image candidates");
+  console.log("TOTAL 6 detail-page policy/transaction scenarios PASS");
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
