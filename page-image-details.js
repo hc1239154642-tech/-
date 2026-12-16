@@ -151,6 +151,10 @@
       receipt.reason = "no-safe-image-detail-links";
       return finish();
     }
+    if (unique.size > MAX_DETAIL_PAGES) {
+      receipt.status = "partial";
+      receipt.reason = "detail-page-limit";
+    }
     const parentByUrl = new Map();
     for (const row of rows) {
       const key = canonicalUrl(row?.url);
@@ -238,6 +242,10 @@
       } finally {
         if (Number.isInteger(detailTab?.id)) await api.tabs.remove(detailTab.id).catch(() => {});
       }
+    }
+    if (receipt.skipped > 0 && receipt.status === "complete") {
+      receipt.status = "partial";
+      receipt.reason = "detail-pages-skipped";
     }
     return finish();
   }
