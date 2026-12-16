@@ -5720,8 +5720,9 @@ async function runPageImageExtraction(options = {}) {
               sourcePage:previous?.sourcePage||tab.url,sourcePages:pageUrls,
               ...(candidates.length?{originalCandidateUrls:candidates}:{})});
           }
-        } catch {
+        } catch (caught) {
           skippedTabIds.push(tab.id);
+          if(sourceTabs.length===1&&caught?.code)throw caught;
         }
       }
       if(sourceTabs.length>1)images=[...merged.values()].slice(0,600);
