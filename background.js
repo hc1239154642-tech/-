@@ -5837,7 +5837,7 @@ function safePageImageNextUrl(currentUrl,candidates){
  if(candidates.length!==1)return{status:"ambiguous"};
  let next;try{next=new URL(candidates[0])}catch{return{status:"invalid-next"}}
  if(!["http:","https:"].includes(next.protocol)||next.username||next.password||next.origin!==current.origin||next.href===current.href||next.hash||
-   /(?:^|\/)(?:login|signin|signup|account|checkout|payment|captcha|challenge|consent)(?:\/|$)/i.test(next.pathname))return{status:"unsafe-next"};
+   /(?:^|\/)(?:login|logout|signin|signup|register|account|auth|oauth|checkout|payment|captcha|challenge|consent|verify)(?:\/|$)/i.test(next.pathname))return{status:"unsafe-next"};
  return{status:"next",url:next.href};
 }
 async function inspectPageImageNextLink(tabId,expectedUrl){
@@ -5926,7 +5926,7 @@ async function collectPageImagePagination(sourceTab,collectOne){
    }
    const pageUrl=new URL(current.url);
    if(pageUrl.origin!==origin.origin||pageUrl.username||pageUrl.password||
-      /(?:^|\/)(?:login|signin|signup|account|checkout|payment|captcha|challenge|consent)(?:\/|$)/i.test(pageUrl.pathname)){
+      /(?:^|\/)(?:login|logout|signin|signup|register|account|auth|oauth|checkout|payment|captcha|challenge|consent|verify)(?:\/|$)/i.test(pageUrl.pathname)){
     status="partial";reason="navigation-boundary";break;
    }
    if(visited.has(current.url)){status="partial";reason="pagination-cycle";break;}
@@ -5956,7 +5956,9 @@ async function collectPageImagePagination(sourceTab,collectOne){
     if(!pages.length)throw Error("分页首页图片读取失败");
     break;
    }
-   const next=await inspectPageImageNextLink(crawlTabId,current.url);
+   let next;
+   try{next=await inspectPageImageNextLink(crawlTabId,current.url);}
+   catch{status="partial";reason="next-link-inspection-failed";break;}
    if(next.status==="end")break;
    if(next.status!=="candidate"||!Array.isArray(next.urls)){
     status="partial";reason=next.status||"next-link-unavailable";break;

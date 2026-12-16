@@ -173,7 +173,9 @@ jobs:
         run: python tests/ad-chromium-original-search.py
       - name: Native Chromium webpage extraction transaction and gallery identity
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
-        run: python tests/ad-chromium-page-extraction.py
+        run: |
+          python tests/ad-chromium-page-extraction.py
+          python tests/v4-r13-extraction-dom.py
       - name: Native Chromium bookmark search and collection history persistence
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/main-v4-bookmark-history-native-storage.py
