@@ -219,10 +219,11 @@ async function main(){
  A.equal(pageRows.collectionReceipt.pages.length,1);
  const checkpoint={mode:pageRows.collectionReceipt.mode,sourceUrl:pageRows.collectionReceipt.sourceUrl,nextUrl:pageRows.collectionReceipt.nextUrl,
   pages:pageRows.collectionReceipt.pages,images:pageRows};
- checkpoint.images.push({url:'data:image/png;base64,INLINE',sourcePage:urls[0],sourcePages:[urls[0]]});
+ checkpoint.images.push({url:'data:image/png;base64,INLINE',sourcePage:'https://site.example/list?page=1',sourcePages:['https://site.example/list?page=1']});
  ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2','https://site.example/list?page=3']);
  const resumed=await ph.api.collectPageImagePagination({id:null,url:checkpoint.sourceUrl,detachedResume:true},ph.collect,checkpoint);
- A.equal(resumed.collectionReceipt.status,'complete');A.equal(resumed.collectionReceipt.pageCount,3);A.equal(resumed.length,4);
+ A.equal(resumed.collectionReceipt.status,'complete');A.equal(resumed.collectionReceipt.pageCount,3);A.equal(resumed.length,5);
+ A.ok(resumed.some(x=>x.url==='data:image/png;base64,INLINE'),'inline data images survive resume');
  A.deepEqual(Array.from(resumed[0].sourcePages),['https://site.example/list?page=1','https://site.example/list?page=2','https://site.example/list?page=3']);
  A.deepEqual(ph.removed,[91]);
  console.log('PASS cross-session resume from durable next-page checkpoint; prior images and provenance retained');
