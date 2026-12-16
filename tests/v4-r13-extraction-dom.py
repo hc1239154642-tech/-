@@ -11,7 +11,7 @@ with sync_playwright() as p:
  result=extract('https://www.pinterest.com/pin/123/');r=result[0];ck(r['originalUrl']==orig,'same asset Pin metadata preferred');ck(other not in r['originalCandidateUrls'],'unrelated asset excluded');ck(hi in [r['url'],*r['originalCandidateUrls']] and orig in r['originalCandidateUrls'] and r['sourcePage']=='https://www.pinterest.com/pin/123/','responsive and source evidence retained');g.set_content('<img src="https://example.com/a.jpg" data-srcset="https://example.com/b.jpg 800w, https://example.com/c.jpg 1200w">');r=extract('https://example.com/page')[0];ck(r['originalUrl']=='https://example.com/c.jpg','generic image extraction and srcset works without undefined rule');g.set_content('<body>Verify you are human</body>');try_error=False
  try:extract('https://tineye.com/search')
  except Exception as e:try_error='SITE_REQUIRES_VERIFICATION' in str(e)
- ck(try_error,'TinEye verification remains blocked');b.close()
+ ck(try_error,'TinEye verification remains blocked')
 
  # Bounded lazy-load, explicit load-more and pseudo-element background discovery.
  # The original scroll position is restored; only exact visible button labels are clicked.
@@ -51,4 +51,5 @@ with sync_playwright() as p:
  extract('https://example.com/ambiguous-load-more')
  ck(g.evaluate('window.__unsafeClicks')==0,'form, anchor and ambiguous load-more controls are not clicked')
 
+b.close()
 print('TOTAL',n,'PASS; offline DOM and mock page URL')
