@@ -42,18 +42,18 @@ const navigateMatch=source.match(/function navigatePageImageTab\(tabId,expectedU
 const crawlMatch=source.match(/async function collectPageImagePagination\(sourceTab,collectOne,checkpoint=null\)\{[\s\S]*?\n\}/);
 A.ok(safeMatch&&inspectMatch&&readyMatch&&navigateMatch&&crawlMatch,'production pagination helpers are present');
 function paginationHarness(urls,failAt=0,config={}){
- let currentUrl=urls[0],status='complete';const updates=[],removed=[],updatedListeners=new Set(),removedListeners=new Set();
+ let currentUrl=urls[0],status='complete';const updates=[],removed=[],created=[],updatedListeners=new Set(),removedListeners=new Set();
  const chrome={tabs:{
   onUpdated:{addListener(fn){updatedListeners.add(fn)},removeListener(fn){updatedListeners.delete(fn)}},
   onRemoved:{addListener(fn){removedListeners.add(fn)},removeListener(fn){removedListeners.delete(fn)}},
-  async create(options){if(config.createFail)throw Error('create failed');currentUrl=options.url;status='complete';return{id:91}},
+  async create(options){if(config.createFail)throw Error('create failed');created.push(options.url);currentUrl=options.url;status='complete';return{id:91}},
   async get(id){if(id===17)return{id:17,url:urls[0],status:'complete'};if(id===91)return{id:91,url:currentUrl,status};return null},
   async update(id,options){if(config.updateFail)throw Error('update failed');currentUrl=options.url;status='complete';updates.push(options.url);for(const fn of [...updatedListeners])fn(id,{status:'complete',url:currentUrl},{id,url:currentUrl,status});return{id,url:currentUrl,status}},
   async remove(id){removed.push(id);for(const fn of [...removedListeners])fn(id)}
  },scripting:{async executeScript(){if(config.inspectFail)throw Error('inspect failed');const index=urls.indexOf(currentUrl);if(config.nextResult)return[{result:config.nextResult(index,currentUrl)}];return[{result:index<0||index===urls.length-1?{status:'end'}:{status:'candidate',urls:[urls[index+1]]}}]}}};
  const api=vm.runInNewContext([safeMatch[0],inspectMatch[0],readyMatch[0],navigateMatch[0],crawlMatch[0],'({safePageImageNextUrl,inspectPageImageNextLink,collectPageImagePagination})'].join('\n'),{chrome,URL,setTimeout,clearTimeout,Date});
  const collect=async tab=>{const index=urls.indexOf(tab.url);if(failAt&&index+1===failAt)throw Error('page extraction failed');return[{url:'https://images.example/shared.jpg',width:100,height:100},{url:'https://images.example/'+(index+1)+'.jpg',width:200,height:200}]};
- return{api,urls,updates,removed,collect};
+ return{api,urls,updates,removed,created,collect};
 }
 async function main(){
  let h=harness(),result=await run(h.options);
@@ -219,6 +219,7 @@ async function main(){
  A.equal(pageRows.collectionReceipt.pages.length,1);
  const checkpoint={mode:pageRows.collectionReceipt.mode,sourceUrl:pageRows.collectionReceipt.sourceUrl,nextUrl:pageRows.collectionReceipt.nextUrl,
   pages:pageRows.collectionReceipt.pages,images:pageRows};
+ checkpoint.images.push({url:'data:image/png;base64,INLINE',sourcePage:urls[0],sourcePages:[urls[0]]});
  ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2','https://site.example/list?page=3']);
  const resumed=await ph.api.collectPageImagePagination({id:null,url:checkpoint.sourceUrl,detachedResume:true},ph.collect,checkpoint);
  A.equal(resumed.collectionReceipt.status,'complete');A.equal(resumed.collectionReceipt.pageCount,3);A.equal(resumed.length,4);
@@ -230,7 +231,7 @@ async function main(){
  await A.rejects(ph.api.collectPageImagePagination({id:null,url:'https://site.example/list?page=1',detachedResume:true},ph.collect,
   {mode:'same-origin-pagination',sourceUrl:'https://site.example/list?page=1',nextUrl:'https://evil.example/steal',
    pages:[{index:1,url:'https://site.example/list?page=1',imageCount:1}],images:[{url:'https://images.example/a.jpg'}]}),/分页续采下一页凭证无效/);
- A.deepEqual(ph.removed,[]);
+ A.deepEqual(ph.removed,[]);A.deepEqual(ph.created,[]);
  console.log('PASS cross-origin resume checkpoint rejected before opening a temporary tab');
  A.ok(source.includes('resumePageImageCollection'),'gallery resume message is wired');
  A.ok(source.includes('allowDetachedSource:resumeCheckpoint!==null'),'detached continuation is explicitly gated');
