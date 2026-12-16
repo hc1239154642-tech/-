@@ -111,11 +111,18 @@ function redirectsToPreview(image,bytes){
  const preview=candidateResourceKey(image?.url);
  return !!preview&&candidateResourceKey(bytes?.finalUrl)===preview;
 }
+function originalCandidateSources(image){
+ if(image?.candidateKind==="detail-page-image")return [];
+ const detailUrls=new Set((Array.isArray(image?.detailPageCandidates)?image.detailPageCandidates:[])
+  .map(x=>candidateResourceKey(x?.url)).filter(Boolean));
+ return [image?.originalCandidateUrl,image?.originalUrl,
+   ...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[]),
+   ...(Array.isArray(image?.variants)?image.variants.map(x=>typeof x==="string"?x:x?.url):[])]
+  .filter(raw=>typeof raw==="string"&&!detailUrls.has(candidateResourceKey(raw)));
+}
 function candidates(image){
  const preview=candidateResourceKey(image?.url);
- const sources=[image?.originalCandidateUrl,image?.originalUrl,
-   ...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[]),
-   ...(Array.isArray(image?.variants)?image.variants.map(x=>typeof x==="string"?x:x?.url):[])];
+ const sources=originalCandidateSources(image);
  const seen=new Set(),urls=[];
  for(const entry of sources){
    if(typeof entry!=="string")continue;
@@ -177,9 +184,7 @@ function chooseOriginalCandidate(image){
  const urls=candidates(image);
  if(!urls.length){
    const preview=String(image?.url||"").trim();
-   const sources=[image?.originalCandidateUrl,image?.originalUrl,
-     ...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[]),
-     ...(Array.isArray(image?.variants)?image.variants.map(x=>typeof x==="string"?x:x?.url):[])];
+   const sources=originalCandidateSources(image);
    const hasDistinct=sources.some(raw=>typeof raw==="string"&&raw.trim()&&raw.trim()!==preview&&(!candidateResourceKey(raw)||candidateResourceKey(raw)!==candidateResourceKey(preview)));
    return {url:"",urls:[],status:hasDistinct?"unsupported-url":"no-distinct-original",
      reason:hasDistinct?"原图链接不受支持或不安全，无法核验":
