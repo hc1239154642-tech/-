@@ -5702,7 +5702,7 @@ async function runPageImageExtraction(options = {}) {
            !["http:","https:"].includes(sourceUrl.protocol)||sourceUrl.username||sourceUrl.password||
            tab.pendingUrl)throw new Error("invalid source tab");
         seenTabs.add(tab.id);
-        return {id:tab.id,url:sourceUrl.href,title:String(tab.title||"网页图片").slice(0,500),windowId:tab.windowId,groupId:tab.groupId};
+        return {id:tab.id,url:sourceUrl.href,title:String(tab.title||"网页图片").slice(0,500),windowId:tab.windowId,groupId:tab.groupId,...(detached?{detachedResume:true}:{})};
       });
       trace.sourceTabId=sourceTabs[0].id;
       trace.sourceTabCount=sourceTabs.length;
