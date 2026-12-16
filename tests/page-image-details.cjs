@@ -5,18 +5,23 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const source = fs.readFileSync(path.join(__dirname, "..", "page-image-details.js"), "utf8");
+const backgroundSource = fs.readFileSync(path.join(__dirname, "..", "background.js"), "utf8");
+assert.ok(backgroundSource.includes('"page-image-details.js"'));
+assert.ok(backgroundSource.includes('jingsou-page-images-details'));
+assert.ok(backgroundSource.includes('JingSouPageImageDetails.collect'));
+assert.ok(backgroundSource.includes('chrome.permissions.request({origins:missing})'));
 const sandbox = { URL, Map, Set, Date, Promise, Object, Array, Number, String, Math };
 sandbox.globalThis = sandbox;
 vm.runInNewContext(source, sandbox, { filename: "page-image-details.js" });
 const api = sandbox.JingSouPageImageDetails;
 assert.ok(api && typeof api.collect === "function");
 
-async function fixture({ permitted = true, links = [], detailRows = null, redirect = false, fail = false } = {}) {
+async function fixture({ permitted = true, links = [], detailRows = null, redirect = false, fail = false, challenge = false } = {}) {
   const created = [], removed = [], calls = [];
   const sourceTab = { id: 1, url: "https://site.example/gallery", windowId: 9 };
   const chromeApi = {
     permissions: { contains: async () => permitted },
-    scripting: { executeScript: async () => [{ result: links }] },
+    scripting: { executeScript: async options => [{ result: options.target?.tabId === 2 ? !challenge : links }] },
     tabs: {
       create: async options => { created.push(options); return { id: 2 }; },
       get: async id => id === 1 ? sourceTab : ({ id: 2, url: redirect ? "https://other.example/redirect" : created.at(-1)?.url, status: "complete" }),
@@ -82,6 +87,13 @@ async function main() {
   assert.equal(f.rows.collectionReceipt.detailPageReceipt.failures.length, 1);
   assert.deepEqual(f.removed, [2]);
   console.log("PASS detail extraction failure preserves original page rows and cleans temporary tab");
+
+  f = await fixture({ challenge: true, links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }] });
+  assert.equal(f.rows.length, 1);
+  assert.equal(f.calls.length, 0);
+  assert.equal(f.rows.collectionReceipt.status, "partial");
+  assert.deepEqual(f.removed, [2]);
+  console.log("PASS login/challenge detail page is rejected before image extraction");
 
   const many = Array.from({ length: 9 }, (_, i) => ({
     parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/" + i
