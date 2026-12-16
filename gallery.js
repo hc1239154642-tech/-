@@ -1712,6 +1712,13 @@ function makeCard(image, index, fetchIndex=index) {
     selectImageByClick(image,event,cardTaskId,cardCreatedAt);
   });
   const info = document.createElement("div"); info.className = "item-info";
+  if(image.candidateKind==="publisher-metadata"||image.publisherMetadataCandidate===true){
+    const candidate=document.createElement("span");
+    candidate.className="metadata-candidate-badge";
+    candidate.textContent="网页元数据候选 · 低置信度";
+    candidate.title="仅来源页元数据提示；未验证原图身份、尺寸或像素，不自动作为原图候选";
+    info.append(candidate);
+  }
   const name = document.createElement("b"); name.textContent = image.sourceEngine || image.alt || `图片 ${index + 1}`; name.title = name.textContent;
   const size = document.createElement("span");
   const displayDims=JingSouGalleryQuality.effectiveDimensions(image);

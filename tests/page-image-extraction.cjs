@@ -1,6 +1,10 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(require.resolve('../background.js'),'utf8');
+const gallerySource=fs.readFileSync(require.resolve('../gallery.js'),'utf8');
+A.ok(gallerySource.includes('metadata-candidate-badge'),'publisher metadata candidates have a visible low-confidence badge');
+A.ok(gallerySource.includes('未验证原图身份、尺寸或像素'),'candidate badge states the evidence boundary');
+
 const match=source.match(/async function runPageImageExtraction\(options = \{\}\) \{[\s\S]*?\n\}\n+\s*function safePageImageNextUrl/);
 A.ok(match,'production extraction transaction helper is present');
 const helper=match[0].replace(/\n+\s*function safePageImageNextUrl[\s\S]*$/,'');
