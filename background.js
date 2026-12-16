@@ -1,4 +1,4 @@
-importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/manual-handoff.js", "visual-v4/manual-learning-bridge.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "resource/identity.js", "resource/bookmark-dispatch.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/adaptive.js", "resource/scoped-learning.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js", "visual-v4/manual-result-reader.js");
+importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/manual-handoff.js", "visual-v4/manual-learning-bridge.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "resource/identity.js", "resource/bookmark-dispatch.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/adaptive.js", "resource/scoped-learning.js", "page-image-details.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js", "visual-v4/manual-result-reader.js");
 
 const activeBatchTasks = new Set();
 
@@ -1020,6 +1020,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     chrome.contextMenus.create({ id: "jingsou-root", title: "镜搜", contexts: ["all"] });
     chrome.contextMenus.create({ id: "jingsou-image-search", parentId: "jingsou-root", title: "搜索此张图片", contexts: ["image"] });
     chrome.contextMenus.create({ id: "jingsou-page-images", parentId: "jingsou-root", title: "图片搜索（获取该网页全部图片）", contexts: ["page", "image"] });
+    chrome.contextMenus.create({ id: "jingsou-page-images-details", parentId: "jingsou-root", title: "抓取网页图片及同源详情页（最多4页）", contexts: ["page", "image"] });
     chrome.contextMenus.create({ id: "jingsou-page-images-selected", parentId: "jingsou-root", title: "抓取选定网页（最多12页）", contexts: ["page"] });
     chrome.contextMenus.create({ id: "jingsou-page-images-group", parentId: "jingsou-root", title: "抓取当前标签组（最多12页）", contexts: ["page"] });
     chrome.contextMenus.create({ id: "jingsou-page-images-pagination", parentId: "jingsou-root", title: "抓取当前网站全部分页（最多30页）", contexts: ["page"] });
@@ -1074,11 +1075,12 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     if(!(await filterNewSearchEngines(engines,true)).length)return;
     await liveCollectSearches(engines, info.srcUrl, "图片搜索", info.srcUrl, settings.openAllEngines === true, settings.openInBackground);
   }
-  if (["jingsou-page-images","jingsou-page-images-selected","jingsou-page-images-group","jingsou-page-images-pagination"].includes(info.menuItemId)) {
+  if (["jingsou-page-images","jingsou-page-images-selected","jingsou-page-images-group","jingsou-page-images-pagination","jingsou-page-images-details"].includes(info.menuItemId)) {
     const { extractEnabled } = await chrome.storage.local.get("extractEnabled");
     if (extractEnabled === false) return;
     if (!tab?.id || tab.status!=="complete" || tab.pendingUrl || !/^https?:\/\//i.test(tab.url||"")) return;
     const crawlPages=info.menuItemId==="jingsou-page-images-pagination";
+    const followDetails=info.menuItemId==="jingsou-page-images-details";
     let targets=[tab];
     if(info.menuItemId==="jingsou-page-images-selected"){
       targets=(await chrome.tabs.query({windowId:tab.windowId,highlighted:true})).filter(x=>/^https?:\/\//i.test(x.url||"")&&!x.pendingUrl);
@@ -1087,12 +1089,12 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       targets=(await chrome.tabs.query({groupId:tab.groupId})).filter(x=>/^https?:\/\//i.test(x.url||"")&&!x.pendingUrl);
     }
     if(!targets.length||targets.length>12)throw new Error("请选择 1 至 12 个已加载的普通网页标签");
-    if(targets.length>1||crawlPages){
+    if(targets.length>1||crawlPages||followDetails){
       const origins=[...new Set(targets.map(x=>new URL(x.url).origin+"/*"))],missing=[];
       for(const origin of origins)if(!await chrome.permissions.contains({origins:[origin]}))missing.push(origin);
       if(missing.length&&!await chrome.permissions.request({origins:missing}))throw new Error("未获准读取所选网页；未采集任何页面");
     }
-    await extractPageImages(targets.length===1?targets[0]:targets,{crawlPages});
+    await extractPageImages(targets.length===1?targets[0]:targets,{crawlPages,followDetails});
   }
   if (info.menuItemId === "jingsou-area-search") {
     if (!tab?.id || !tab.url?.startsWith("http")) return;
@@ -6001,7 +6003,7 @@ async function collectPageImagePagination(sourceTab,collectOne,checkpoint=null){
 }
 
 let pageImageExtractionQueue = Promise.resolve();
-function extractPageImages(targetTab = null, { crawlPages = false, resumeCheckpoint = null, openGallery = true } = {}) {
+function extractPageImages(targetTab = null, { crawlPages = false, resumeCheckpoint = null, openGallery = true, followDetails = false } = {}) {
   const targetTabs=Array.isArray(targetTab)?targetTab:null;
   const primaryTab=targetTabs?targetTabs[0]:targetTab;
   const action = pageImageExtractionQueue.catch(() => {}).then(() => runPageImageExtraction({
@@ -6011,7 +6013,7 @@ function extractPageImages(targetTab = null, { crawlPages = false, resumeCheckpo
     targetTabs,
     getActiveTab,
     collect: async tab => {
-      const collectOne = async tab => {
+      const collectOne = async (tab, skipDetails = false) => {
           const google = googleResultEngine(tab.url);
           const [{ result }] = google ? [{result: await collectImagesFromTab(tab.id, google, {primeScroll: false})}] : await chrome.scripting.executeScript({
             target: { tabId: tab.id, allFrames: false },
@@ -6210,7 +6212,13 @@ function extractPageImages(targetTab = null, { crawlPages = false, resumeCheckpo
               return [...found.values()];
             }
           });
-      return result || [];
+      const rows = result || [];
+      if (followDetails && !skipDetails) return JingSouPageImageDetails.collect({
+        sourceTab: tab, rows, chromeApi: chrome,
+        collectOne: detailTab => collectOne(detailTab, true),
+        waitForReady: (id, url, timeout) => waitForPageImageTabReady(id, url, timeout)
+      });
+      return rows;
       };
       return crawlPages ? collectPageImagePagination(tab,collectOne,resumeCheckpoint) : collectOne(tab);
     },
