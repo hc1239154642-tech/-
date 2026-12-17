@@ -6,7 +6,7 @@ const crypto=require('node:crypto');
 const Continuation=require('../search-continuation');
 const GalleryQuality=require('../gallery-quality');
 const background=fs.readFileSync(require('node:path').join(__dirname,'../background.js'),'utf8');
-const continuationSource=fs.readFileSync(require('node:path').join(__dirname,'../search-continuation.js'),'utf8');
+const gallery=fs.readFileSync(require('node:path').join(__dirname,'../gallery.js'),'utf8');
 
 function productionAppendEngineImageBatch(){
   const start=background.indexOf('function imageVariants(');
@@ -14,6 +14,15 @@ function productionAppendEngineImageBatch(){
   if(start<0||end<0)throw Error('background provenance helper boundary missing');
   return new Function('JingSouSearchContinuation','crypto','URL',
     background.slice(start,end)+';return {appendEngineImageBatch,appendUnmergedResult,imageSourcePages};')(Continuation,crypto,URL);
+}
+function productionSourceLinkResolver(){
+  const urlStart=gallery.indexOf('function isImageHttpUrl(');
+  const urlEnd=gallery.indexOf('function getMaxUrlCandidates(',urlStart);
+  const sourceStart=gallery.indexOf('function getImageSourcePage(');
+  const sourceEnd=gallery.indexOf('// Floating preview',sourceStart);
+  if(urlStart<0||urlEnd<0||sourceStart<0||sourceEnd<0)throw Error('gallery source resolver boundary missing');
+  return new Function('URL',gallery.slice(urlStart,urlEnd)+gallery.slice(sourceStart,sourceEnd)+
+    ';return getImageSourcePage')(URL);
 }
 async function storageRoundTrip(image){
   const data=new Map();
@@ -71,6 +80,9 @@ async function main(){
   const filtered=Continuation.joinProvenance(missing,invalidGooglePage);
   A.equal(filtered.sourcePage,'');
   A.equal(filtered.sourcePageStatus,'missing','search-result URLs are not publisher sources');
+  const resolveSource=productionSourceLinkResolver();
+  A.equal(resolveSource(invalidGooglePage),publisher,'gallery link chooses a valid publisher from sourcePages');
+  A.equal(resolveSource({...invalidGooglePage,sourcePages:[]}),'', 'gallery never links to Google search results');
 
   const unmerged=new Map();
   appendUnmergedResult(unmerged,invalidGooglePage,'google-images',0);
@@ -106,10 +118,11 @@ async function main(){
   console.log('PASS missing→missing merge');
   console.log('PASS reject found status without URL');
   console.log('PASS search-engine result URL rejected as publisher source');
+  console.log('PASS gallery source link resolves only a validated publisher URL');
   console.log('PASS unmerged result normalizes source status');
   console.log('PASS production same-engine dedup preserves source provenance');
   console.log('PASS continuation update revalidates publisher source');
   console.log('PASS gallery named snapshot and active alias survive save/reopen');
-  console.log('TOTAL 9/9 PASS');
+  console.log('TOTAL 10/10 PASS');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
