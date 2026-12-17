@@ -173,6 +173,7 @@ function classify(image,minPixels=MIN_LARGE_PIXELS){
  return {status:"below-threshold",pixels:Math.max(previewPixels,originalPixels)};
 }
 function keepLarge(image,minPixels=MIN_LARGE_PIXELS){
+ if(image?.candidateKind==="detail-page-image")return false;
  return classify(image,minPixels).status!=="below-threshold";
 }
 function explain(items,minPixels=MIN_LARGE_PIXELS){
@@ -198,6 +199,7 @@ function chooseOriginalCandidate(image){
 // A visible thumbnail or image-size field is never accepted as original proof.
 async function verifyCandidates(image,loader,{maxCandidates=3,minPixels=MIN_LARGE_PIXELS,isCancelled=()=>false}={}){
  if(typeof loader!=="function")throw new TypeError("loader must be a function");
+ if(image?.candidateKind==="detail-page-image")return {status:"no-original",attempted:0,failed:0,reason:"详情页低置信度候选不参与原图核验",urls:[]};
  if(isCancelled())return {status:"cancelled",attempted:0,failed:0,reason:"任务切换，停止核验"};
  const selected=chooseOriginalCandidate(image);
  if(selected.status!=="candidate")return {status:"no-original",attempted:0,failed:0,
@@ -408,8 +410,10 @@ function verifiedDecision(width,height,threshold=MIN_LARGE_PIXELS){
 function selectAuditBatch(visible,selected,identify,{limit=30,all=false}={}){
  const images=Array.isArray(visible)?visible:[];
  const chosen=new Set(selected||[]);
- const hasSelection=images.some(image=>chosen.has(identify(image)));
+ const eligible=image=>image?.candidateKind!=="detail-page-image";
+ const hasSelection=images.some(image=>eligible(image)&&chosen.has(identify(image)));
  const untested=image=>{
+   if(!eligible(image))return false;
    if(verifiedOriginalMatches(image))return false;
    // A stale or incomplete positive audit cannot exclude the new preferred image.
    if(image?.originalVerified===true)return true;
@@ -420,7 +424,7 @@ function selectAuditBatch(visible,selected,identify,{limit=30,all=false}={}){
    return !["unverified","no-original","verified-below-threshold","verified-large"].includes(
      String(image?.originalVerificationStatus||""));
  };
- const explicit=images.filter(image=>chosen.has(identify(image)));
+ const explicit=images.filter(image=>eligible(image)&&chosen.has(identify(image)));
  // With >30 selected images, finish untested selections first; when all have
  // been attempted, an explicit subsequent click permits full manual retries.
  const pending=explicit.filter(untested);
