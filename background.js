@@ -5916,9 +5916,9 @@ async function runPageImageExtraction(options = {}) {
             throw errorFor("EXTRACT_TASK_CHANGED", "storage_snapshot");
           }
           phaseDone("PASS");
-        } catch {
+        } catch (caught) {
           phaseDone("FAIL");
-          throw errorFor("EXTRACT_STORAGE_SNAPSHOT_FAILED", "storage_snapshot");
+          throw caught?.code ? caught : errorFor("EXTRACT_STORAGE_SNAPSHOT_FAILED", "storage_snapshot");
         }
 
         phase("storage_write");
