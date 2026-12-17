@@ -52,7 +52,7 @@ function paginationHarness(urls,failAt=0,config={}){
   async update(id,options){if(config.updateFail)throw Error('update failed');currentUrl=options.url;status='complete';updates.push(options.url);for(const fn of [...updatedListeners])fn(id,{status:'complete',url:currentUrl},{id,url:currentUrl,status});return{id,url:currentUrl,status}},
   async remove(id){removed.push(id);for(const fn of [...removedListeners])fn(id)}
  },scripting:{async executeScript(){if(config.inspectFail)throw Error('inspect failed');const index=urls.indexOf(currentUrl);if(config.nextResult)return[{result:config.nextResult(index,currentUrl)}];return[{result:index<0||index===urls.length-1?{status:'end'}:{status:'candidate',urls:[urls[index+1]]}}]}}};
- const api=vm.runInNewContext([budgetMatch[0],safeMatch[0],inspectMatch[0],readyMatch[0],navigateMatch[0],crawlMatch[0],'({safePageImageNextUrl,inspectPageImageNextLink,collectPageImagePagination})'].join('\\n'),{chrome,URL,setTimeout:config.fastTimeout?(fn)=>setTimeout(fn,5):setTimeout,clearTimeout,Date});
+ const api=vm.runInNewContext([budgetMatch[0],safeMatch[0],inspectMatch[0],readyMatch[0],navigateMatch[0],crawlMatch[0],'({safePageImageNextUrl,inspectPageImageNextLink,collectPageImagePagination})'].join('\n'),{chrome,URL,setTimeout:config.fastTimeout?(fn)=>setTimeout(fn,5):setTimeout,clearTimeout,Date});
  const collect=async tab=>{const index=urls.indexOf(tab.url);if(config.collectHangAt&&index+1===config.collectHangAt)return new Promise(()=>{});if(failAt&&index+1===failAt)throw Error('page extraction failed');return[{url:'https://images.example/shared.jpg',width:100,height:100},{url:'https://images.example/'+(index+1)+'.jpg',width:200,height:200}]};
  return{api,urls,updates,removed,created,collect};
 }
