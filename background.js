@@ -4790,7 +4790,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
       if(bingKeyword&&rule.parser==="bing"&&imgNode)parsedBingKeywordNodes.add(imgNode);
       const confirmedDistinct=Boolean(explicitOriginal && explicitOriginal!==shown);
       const effectiveOriginal=explicitOriginal||shown;
-      const source=publisherUrl(sourcePage);
+      const source=engineId.startsWith("google-")?publisherPageUrl(sourcePage):publisherUrl(sourcePage);
       const key=canonical(effectiveOriginal||shown);
       const candidate={
         url:shown, originalUrl:effectiveOriginal,
@@ -4801,7 +4801,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
         originalCandidateUrls:[...new Set([explicitOriginal,...responsiveImageUrls(imgNode)]
           .map(unwrapImageLink).filter(url=>url&&url!==shown))].slice(0,8),
         originalSource:engineName+" 搜索结果",
-        sourcePage:source,sourceEngine:engineName,engineId,
+        sourcePage:source,sourcePageStatus:source?"found":"missing",sourceEngine:engineName,engineId,
         alt:title,sourceText:String(sourceText||"").replace(/\s+/g," ").slice(0,600),width:Number(width)||0,height:Number(height)||0
       };
       const existing=found.get(key);
@@ -4815,8 +4815,11 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
         originalLinkStatus:bestOriginal?.originalLinkStatus||chosen.originalLinkStatus,
         originalCandidateUrls:[...new Set([...(existing.originalCandidateUrls||[]),
           ...(candidate.originalCandidateUrls||[])])].slice(0,8),
-        sourcePage:chosen.sourcePage||existing.sourcePage||candidate.sourcePage,
+        sourcePage:chosen.sourcePage||existing.sourcePage||candidate.sourcePage||
+          existing.sourcePages?.[0]||candidate.sourcePages?.[0]||"",
         sourcePages:[...new Set([existing.sourcePage,candidate.sourcePage,...(existing.sourcePages||[]),...(candidate.sourcePages||[])].filter(Boolean))],
+        sourcePageStatus:(chosen.sourcePage||existing.sourcePage||candidate.sourcePage||
+          existing.sourcePages?.length||candidate.sourcePages?.length)?"found":"missing",
         sourceText:[...new Set([existing.sourceText,candidate.sourceText].filter(Boolean))].join(" ").slice(0,1200)
       });
     };
@@ -5103,17 +5106,79 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
         try {
           const link = new URL(raw, location.href);
           if (link.username || link.password) return "";
-          const target = /(^|\.)google\.[a-z.]+$/i.test(link.hostname)
-            ? link.searchParams.get("imgrefurl") ||
-              (link.pathname === "/url" ? link.searchParams.get("url") || link.searchParams.get("q") : "")
-            : link.href;
-          if (!target || !/^(?:https?:\/\/|\/\/)/i.test(target)) return "";
-          const page = new URL(target, location.href);
-          if (page.username || page.password || imageLinks.includes(page.href) ||
-              /\.(?:avif|webp|jpe?g|png|gif|bmp|tiff?|svg)$/i.test(page.pathname) ||
-              /(^|\.)(?:gstatic\.com|googleusercontent\.com)$/i.test(page.hostname)) return "";
-          return publisherUrl(page.href);
+          const googleHost = /(^|\.)google\.[a-z.]+$/i.test(link.hostname);
+          const targets = googleHost
+            ? [link.searchParams.get("imgrefurl"),
+               ...(link.pathname === "/url" ? [link.searchParams.get("url"), link.searchParams.get("q")] : [])]
+            : [link.href];
+          for (let target of targets.filter(value => typeof value === "string" && value.trim())) {
+            target = target.trim();
+            for (let depth = 0; depth < 2 && !/^(?:https?:\/\/|\/\/)/i.test(target); depth++) {
+              try { target = decodeURIComponent(target); } catch { break; }
+            }
+            if (!/^(?:https?:\/\/|\/\/)/i.test(target)) continue;
+            const page = new URL(target, location.href);
+            if (page.username || page.password || imageLinks.includes(page.href) ||
+                /\.(?:avif|webp|jpe?g|png|gif|bmp|tiff?|svg)$/i.test(page.pathname) ||
+                /(^|\.)(?:gstatic\.com|googleusercontent\.com)$/i.test(page.hostname)) continue;
+            const accepted = publisherPageUrl(page.href);
+            if (accepted) return accepted;
+          }
+          return "";
         } catch { return ""; }
+      };
+      const googleSourcePage = (img, card, links, imageLinks, wrapped) => {
+        const values = [wrapped?.href, img?.getAttribute?.("data-lpage"),
+          card?.getAttribute?.("data-lpage")];
+        const sourceAttributes = ["data-lpage", "data-source-url", "data-source-page",
+          "data-page-url", "data-original-page-url", "data-landing-page"];
+        const metadataAttributes = ["data-m", "m", "data-bem", "data-state"];
+        const sourceKeys = /^(?:imgrefurl|purl|pageurl|sourceurl|hostpageurl|landingpageurl|lpage|sourcepage|originalpageurl)$/i;
+        const nodes = [];
+        for (let node = img, depth = 0; node && depth < 7; node = node.parentElement, depth++) {
+          nodes.push(node);
+          if (node === card) break;
+        }
+        for (const node of nodes) {
+          for (const name of sourceAttributes) {
+            const value = node.getAttribute?.(name);
+            if (value) values.push(value);
+          }
+          for (const name of metadataAttributes) {
+            const raw = node.getAttribute?.(name);
+            if (!raw || raw.length > 32000 || !/^[\[{]/.test(raw.trim())) continue;
+            try {
+              const parsed = JSON.parse(raw);
+              let visited = 0;
+              const walk = (value, depth = 0) => {
+                if (!value || typeof value !== "object" || depth > 5 || visited++ > 500) return;
+                if (Array.isArray(value)) {
+                  for (const item of value.slice(0, 80)) walk(item, depth + 1);
+                  return;
+                }
+                for (const [key, item] of Object.entries(value).slice(0, 100)) {
+                  if (sourceKeys.test(key) && typeof item === "string") values.push(item);
+                  else if (item && typeof item === "object") walk(item, depth + 1);
+                }
+              };
+              walk(parsed);
+            } catch {}
+          }
+          if (node.querySelectorAll?.("img").length === 1) {
+            for (const link of [...(node.querySelectorAll?.("a[href]") || [])].slice(0, 30)) {
+              if (link?.href) values.push(link.href);
+            }
+          }
+        }
+        for (const link of links || []) if (link?.href) values.push(link.href);
+        const seen = new Set();
+        for (const value of values) {
+          if (typeof value !== "string" || !value.trim() || seen.has(value)) continue;
+          seen.add(value);
+          const page = googleLink(value, imageLinks);
+          if (page) return page;
+        }
+        return "";
       };
       for (const img of [...document.querySelectorAll("img")].slice(0, 500)) {
         const preview = engineId.startsWith("google-lens")?googlePreview(img):img.currentSrc||img.src;
@@ -5129,9 +5194,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
         const original = engineId.startsWith("google-lens")?(googleRealImage(wrapped?.searchParams.get("imgurl"))||googleRealImage(img.getAttribute("data-original"))||googleRealImage(bestSrcsetUrl(img))||preview):(bestImageCandidate(img,wrapped?.searchParams.get("imgurl"))||preview);
         if(!preview&&!original)continue;
         const imageLinks = [absolute(preview), absolute(original)];
-        const source = [wrapped?.searchParams.get("imgrefurl"), img.getAttribute("data-lpage"),
-          card?.getAttribute("data-lpage"), ...distinctLinks.map(link => link.href)]
-          .filter(Boolean).map(url => googleLink(url, imageLinks)).find(Boolean);
+        const source = googleSourcePage(img, card, distinctLinks, imageLinks, wrapped);
         if (!source && !wrapped) continue;
         if (preview) googlePreviews.add(preview);
         add(preview, original, source, img.alt || img.title, img.naturalWidth || img.width, img.naturalHeight || img.height,"",img);

@@ -1436,3 +1436,16 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **源码/测试提交身份**：本轮修改与回归断言随提交 `258b9b8a586d7ad476a78d3c2f856f9fb7a106fb` / Tree `dff5fabff138295b9eeeae41f636b6b81355e432` 写入，父提交 `9eddfb73afa853c3854f4495f943063629259a95`。Blob：`gallery-quality.js` `8b481564735e05aea19cd452ca9e61bd9e6c830f`；`tests/page-image-details.cjs` `1fd0d55e0a9a0e2c90763ad33ffad7ed7406210c`。
 - **Actions**：该代码/测试 HEAD 的 Push Run `49942779136` completed/failure，Jobs=0、无 Steps/Artifacts；同 SHA PR Runs 为空。分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不归因于产品失败，也不重复同路径盲重试。
 - **状态边界**：本轮仍为源码与契约修复；不提升 `PAGE-WEB-COLLECT-DETAIL-01` 验收，不改变 I01–I12（7 PARTIAL / 5 OPEN / 0 PASS）、27 RAW（2 RAW_PASS / 25 RAW_NONZERO）、R2-15/R2-16、UX-LEARN-01、UX-GALLERY-VERIFY-01、UI-01–07 或 Windows host acceptance。CI Runner/Jobs 未恢复前不重复 API push 触发；不打包、不合并、不发布。
+
+
+## 2026-12-17｜Google 图片来源网页 URL 丢失：结果卡片来源解析补强
+
+- **唯一基线**：PR #102 / `fix/v4-host-feedback-20261207`；修复前 HEAD `93db18b6582b509d8636cbaf370007d69031bbb7` / Tree `fd957cededa1a321422eab932591d6790d16150e`；Manifest `4.0.0.28`；PR OPEN / Draft / 未合并。
+- **用户现象**：Google 图片关键词搜索结果有图片，但图库卡片没有可打开的来源网页 URL。
+- **源码根因（静态确认）**：Google 解析器允许只有 `imgurl` 的 Google 包装链接进入结果（`if (!source && !wrapped) continue`）；但来源解析只从 `imgrefurl`、图片/卡片的 `data-lpage` 和有限锚点提取。包装链接存在但不带 `imgrefurl` 时，图片仍被收录，`sourcePage` 被写为空；而卡片 UI 只能显示通用“来源待获取”。此外，来源解析没有递归检查 Google 卡片的有限结构化元数据字段，部分新 DOM 形态会漏掉 `purl/pageUrl/sourceUrl` 等真实来源字段。
+- **修复**：扩展 Google 包装 URL 的严格解包（仅 `imgrefurl`，以及 Google `/url?q|url`）；新增有界 DOM 祖先属性、卡片链接和 JSON 元数据来源提取（只认明确来源键，不把通用 `url`、图片 CDN、Google 搜索页当来源）。来源地址统一通过 `publisherPageUrl` 验证，拒绝图片文件、Google/Gstatic/Googleusercontent、凭据 URL、图片自身 URL。图片结果仍可保留，但 `sourcePageStatus` 明确记录 found/missing，并在候选合并时保留来源页；不再把 Google 搜索结果页作为兜底来源。
+- **UI**：Google 图片/Google Lens 缺来源时显示“Google 来源缺失”，悬浮说明明确不会拿 Google 搜索页或图片 CDN 冒充来源；其它引擎保留原“来源待获取”。
+- **回归测试**：新增 `tests/google-image-source-provenance.cjs`，从生产 collector 源码提取真实 `googleLink/googleSourcePage` helper，覆盖 `imgrefurl`、`/url?q`、`data-lpage`、JSON `purl`、结果卡片锚点，以及搜索页/CDN/图片文件/凭据/来源与图片地址相同等拒绝场景。测试尚未在本轮执行；测试夹具为合成 DOM，不代表实时 Google 页面实测。
+- **验收边界**：此修复解决“解析器已有真实来源字段但未提取”的路径；Google 不提供来源字段的结果仍只能明确标记 missing，不能凭图片 URL 反查并猜测来源站点。需要在真实 Google 图片页面（至少默认、HK、JP 三地区）核对 DOM 结构、来源链接提取率和图库双读持久化后，才可验收。详情页跟进、分页契约、其它引擎来源提取均不因本修复升级。
+- **CI/执行环境**：当前容器没有项目工作树且 GitHub DNS 不可达；本轮无法执行原生 Node CJS。Actions 是否创建 runner/job 以新 HEAD 查询为准；零 Job 记 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不记 PASS。
+- **状态守恒**：`PAGE-WEB-COLLECT-DETAIL-01` 不变；I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；27 RAW 仍 2 RAW_PASS / 25 RAW_NONZERO；R2-15/R2-16、UX-LEARN-01、UX-GALLERY-VERIFY-01、UI-01–07 与 Windows host acceptance 不变。Manifest 不变；不打包、不合并、不发布。

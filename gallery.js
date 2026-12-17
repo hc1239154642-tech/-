@@ -1932,7 +1932,7 @@ function makeCard(image, index, fetchIndex=index) {
     bindCardNavigation(link,image,cardTaskId,cardCreatedAt,"source",sourcePage);
     topRight.append(link);
   }
-  else topRight.append(createUnavailableSourceBadge());
+  else topRight.append(createUnavailableSourceBadge(image));
   const bottomLeft = createCornerActions("corner-bl");
   bottomLeft.append(createImageAction("找大图", "使用本地规则查找当前图片的大图候选", () => openCardHd(image,cardTaskId,cardCreatedAt)));
   const bottomRight = createCornerActions("corner-br");
@@ -2280,11 +2280,15 @@ function createAssociatedInfo(image,taskId=state.taskId,createdAt=state.taskCrea
   return label;
 }
 
-function createUnavailableSourceBadge() {
+function createUnavailableSourceBadge(image) {
   const element = document.createElement("span");
   element.className = "image-action-unavailable";
-  element.textContent = "来源待获取";
-  element.title = "该结果尚未提供可验证的来源网页地址，不能用搜索页伪装来源";
+  const google = /^google-(?:[a-z]{2}-)?images$/.test(String(image?.engineId||"")) ||
+    /^google-lens(?:-|$)/.test(String(image?.engineId||""));
+  element.textContent = google ? "Google 来源缺失" : "来源待获取";
+  element.title = google
+    ? "Google 图片结果未提供可验证的来源网页 URL；不会用 Google 搜索页或图片 CDN 地址冒充来源。"
+    : "该结果尚未提供可验证的来源网页地址，不能用搜索页伪装来源";
   element.setAttribute("aria-label", element.title);
   return element;
 }
