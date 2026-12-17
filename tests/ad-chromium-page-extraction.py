@@ -13,11 +13,14 @@ HTML = """<!doctype html><html><head><title>Offline extraction fixture</title>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"ImageObject","image":"/fixture-jsonld.png"}</script>
 <style>#background-fixture{width:8px;height:8px;background-image:url('/fixture-background.png')}</style>
 </head><body><h1>Offline fixture</h1><img id="inline-fixture" src="%s" alt="fixture">
+<img id="lazy-fixture" data-src="/fixture-lazy.png" width="7" height="7" alt="lazy fixture">
+<picture><source srcset="/fixture-picture.webp 1200w"><img id="picture-fixture" src="/fixture-picture-thumb.jpg" width="7" height="7" alt="picture fixture"></picture>
+<img id="responsive-fixture" src="/fixture-responsive-small.jpg" srcset="/fixture-responsive-small.jpg 320w, /fixture-responsive-large.jpg 1200w" width="7" height="7" alt="responsive fixture">
 <div id="background-fixture"></div><div id="shadow-host"></div>
-<iframe id="same-origin-frame" srcdoc="<img id='iframe-image' src='/fixture-frame.png' width='5' height='5' alt='iframe fixture'>"></iframe>
+<iframe id="same-origin-frame" srcdoc="<style>#frame-bg{width:8px;height:8px;background-image:url('/fixture-frame-bg.png')}</style><div id='frame-bg'></div><img id='iframe-image' src='/fixture-frame.png' width='5' height='5' alt='iframe fixture'>"></iframe>
 <script>
 const shadow=document.querySelector('#shadow-host').attachShadow({mode:'open'});
-shadow.innerHTML='<img id="shadow-image" src="/fixture-shadow.png" width="6" height="6" alt="shadow fixture">';
+shadow.innerHTML='<style>.shadow-bg{width:8px;height:8px;background-image:url("/fixture-shadow-bg.png")}</style><img id="shadow-image" src="/fixture-shadow.png" width="6" height="6" alt="shadow fixture"><div class="shadow-bg"></div>';
 </script></body></html>""" % DATA
 
 def until(context, fn, message, seconds=25):
@@ -53,7 +56,12 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
             request.fulfill(status=200, content_type="text/html", body="<!doctype html><title>fixture host</title>")
         elif request.request.resource_type == "document" and any(host in request.request.url for host in ("in.pinterest.com", "www.pinterest.com", "uk.pinterest.com", "de.pinterest.com", "fr.pinterest.com", "jp.pinterest.com")):
             request.fulfill(status=200, content_type="text/html", body="<!doctype html><title>offline Pinterest fixture</title>")
-        elif request.request.resource_type == "image" and request.request.url.endswith(("/fixture-background.png", "/fixture-shadow.png", "/fixture-frame.png")):
+        elif request.request.resource_type == "image" and request.request.url.endswith((
+            "/fixture-background.png", "/fixture-shadow.png", "/fixture-frame.png",
+            "/fixture-shadow-bg.png", "/fixture-frame-bg.png", "/fixture-lazy.png",
+            "/fixture-picture.webp", "/fixture-picture-thumb.jpg",
+            "/fixture-responsive-small.jpg", "/fixture-responsive-large.jpg",
+        )):
             request.fulfill(status=200, content_type="image/png", body=PNG)
         else:
             request.abort()
@@ -99,6 +107,12 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     image_urls = [row["url"] for row in payload["images"]]
     assert any("/fixture-shadow.png" in url for url in image_urls), image_urls
     assert any("/fixture-frame.png" in url for url in image_urls), image_urls
+    assert any("/fixture-lazy.png" in url for url in image_urls), image_urls
+    candidate_urls = [url for row in payload["images"] for url in row.get("originalCandidateUrls", [])]
+    assert any("/fixture-picture.webp" in url for url in candidate_urls), candidate_urls
+    assert any("/fixture-responsive-large.jpg" in url for url in candidate_urls), candidate_urls
+    assert any("/fixture-shadow-bg.png" in url for url in image_urls), image_urls
+    assert any("/fixture-frame-bg.png" in url for url in image_urls), image_urls
     metadata = [row for row in payload["images"] if row.get("publisherMetadataCandidate")]
     assert any("Open Graph/Twitter meta" in row.get("publisherMetadataSources", []) for row in metadata), metadata
     assert any("JSON-LD image" in row.get("publisherMetadataSources", []) for row in metadata), metadata
@@ -213,7 +227,7 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
         "https://fr.pinterest.com/", "https://jp.pinterest.com/",
     )
     assert all(url.startswith(allowed_prefixes) for url in external_requests), external_requests
-    print("PASS native Chromium extraction: inline image, CSS background, open Shadow DOM, same-origin iframe, OG and JSON-LD low-confidence metadata -> storage readback -> exact gallery tab", flush=True)
+    print("PASS native Chromium extraction: inline/lazy/srcset/picture images, CSS backgrounds, open Shadow DOM, same-origin iframe, OG and JSON-LD low-confidence metadata -> storage readback -> exact gallery tab", flush=True)
     print("PASS native phase diagnostics: eight ordered PASS phases, no source URL/title/image bytes in diagnostic record", flush=True)
     print("PASS offline egress guard: only local fixture host requests were intercepted; provider and Windows acceptance not claimed", flush=True)
     context.close()
