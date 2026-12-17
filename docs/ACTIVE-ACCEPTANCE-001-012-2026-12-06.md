@@ -841,7 +841,7 @@ GitHub Run [48001920364](https://github.com/hc1239154642-tech/-/actions/runs/480
 
 | PAGE-WEB-COLLECT-PAGINATION-01 | P1 | 当前网页/选定网页/Chrome 标签组统一采集；同源分页、有界显式加载更多、来源页与部分回执 | INTEGRATED / V8_25_ASSERTIONS_PASS / CI_NOT_EXECUTED / HOST_NOT_RUN | 保留原有当前页/选定页/标签组入口；同源分页上限30页/600图/5分钟，失败页保留、临时标签清理。跨会话续采另由 PAGE-WEB-COLLECT-RESUME-01 跟踪。完整 Node/Playwright/真实站点与 Chrome 尚未运行。 | 原生 Node 全量 CJS、离线 Chromium/DOM、真实分页网站及 Chrome 实机；不得以隔离 V8 夹具核销宿主门禁 |
 | PAGE-WEB-COLLECT-RESUME-01 | P1 | 分页中断后跨会话一键续采；保留既有结果、来源页和当前图库身份 | SOURCE_DONE / V8_COMPAT_HARNESS_28_PASS / CI_NOT_EXECUTED / HOST_NOT_RUN | 同源失败页 checkpoint、图库续采入口、精确权限、detached 临时标签、原 extractedImages 锁/快照/写入/读回/回滚事务；拒绝跨源/伪造检查点。28 项隔离 V8 CJS 兼容夹具及生产 helper 集成夹具通过；非原生 Node/CI/Chrome。 | 原生 Node CJS、浏览器重启后 Chrome 实测、失败续采/权限撤销/读回与回滚故障注入；不升级分页父项为 CLOSED |
-| PAGE-WEB-COLLECT-DETAIL-01 | P1 | 普通网页图片的同源详情页有界跟进，并把详情页更大图片候选关联回父缩略图；不自动认证原图 | SOURCE_DONE / V8_COMPAT_HARNESS_11_SCENARIOS_PASS / CI_NOT_EXECUTED / HOST_NOT_RUN | 独立右键入口；同源详情链接分组，每个详情页只访问一次并可关联多个父缩略图；精确 origin 权限、临时非活动标签、串行最多4页/12候选/45秒。候选仅写入 `detailPageCandidates`，不写入父图 `originalCandidateUrls`；图库候选保持 `candidateConfidence=low`、`originalUrl` 置空、`originalVerified=false`。`gallery-quality.js` 与 `gallery-hd-rules.js` 同时排除详情关系，避免进入原图验证及高清候选池。11项隔离V8兼容场景通过；非原生Node/CI/Chrome。 | 原生 Node CJS、普通网站真实 DOM/详情页样本、Chrome 临时标签清理和图库回写实测；核验父图候选关联及无原图误认证 |
+| PAGE-WEB-COLLECT-DETAIL-01 | P1 | 普通网页图片的同源详情页有界跟进，并把详情页更大图片候选关联回父缩略图；不自动认证原图 | SOURCE_PATCHED / CONTRACT_EXPANDED_NOT_RUN / CI_NOT_EXECUTED / HOST_NOT_RUN | 本轮确认两处跨模块缺口：详情候选对象展开原提取行时可能残留原图候选/variants/字节证据字段；高清规则虽过滤这些字段，仍会从详情候选自身 url 生成 CDN 变体，且同源 peer 路径未显式排除详情候选。已在详情候选构造时清除原图/验证/资产证据字段，并在高清本地、观察候选、跨引擎 peer、同源 peer 入口统一排除 detail-page-image；父图详情关系按去片段 URL 规范化过滤。新增 CJS 回归覆盖字段清除、详情候选自身高清规则、peer 污染与 URL fragment 别名；本轮测试尚未实际执行。 | 原生 Node CJS、详情页样本/浏览器 DOM、图库/高清候选消费者全量回归；Chrome 临时标签清理和真实来源回写 |
 
 ### 最新运行诊断证据（只保留脱敏摘要，不上传私人原始截图或日志）
 
@@ -1411,3 +1411,15 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **最新源文件 Blob**：`page-image-details.js` `f6e6fff7bc247abb573f824348d4844909a65139`；`gallery-quality.js` `53f1d815c50052916b87b2fb7d2106061fb22431`；`gallery-hd-rules.js` `60bf79d46b0b5ce1242a149af6d69e4c3f7d9776`；`tests/page-image-details.cjs` `62dae92cc63a81eb29179550cf5827f29e874720`。
 \n- **状态守恒**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；27 RAW 仍 2 RAW_PASS / 25 RAW_NONZERO；R2-15/R2-16、UX-LEARN-01、UX-GALLERY-VERIFY-01、UI-01–07 与 Windows host acceptance 全部不变。Manifest 未改；不打包、不合并、不发布。三轮为 SELF_REVIEW，未调用独立 Agent。
 - **反模式与网络稳定**：复用 ANTI-START-01/02/18/21/23、ANTI-FAIL-03/06/07/09/13、ANTI-DELIVERY-01/08/13；ANTI-START-24/25 本轮无删除、无构建/安装/回滚，未触发。以串行临时标签、4页/12候选/45秒硬边界、精确权限和失败关闭降低网络负载与跨会话中断影响；没有可用的独立网络保活/会话守护插件动作，未声称底层网络可被保持在线。D1 未删除任何历史对象，`NEW_ANTI_PATTERN=NONE`。
+
+
+## 2026-12-17｜详情页候选隔离第二轮：原图证据清除与高清候选闭包
+
+- **唯一基线**：PR #102 / `fix/v4-host-feedback-20261207`；修复前 HEAD `b2c1e8f7437df455d13468b9d4efbb1145a8fd3a` / Tree `7cc256e35291cd5609289a99442a8b1a7d29832b`；PR OPEN / Draft / 未合并；Manifest 仍为 `4.0.0.28`。仓库 AGENTS.md Blob `5f937431a4744409c28db9f6e2c6d48bbeb064df`；通用 Software Development Audit Skill V1.11.8 Blob `dade7151a4db47b6e48c2118a24af16ce9439c4a`，main commit `7478b9d5168bf2984159e436d1831489ccc040ed`。
+- **根因一（源码静态确认）**：`page-image-details.js` 以 `...candidate` 创建详情候选，仅覆盖 `originalUrl/originalSource/originalVerified`；若详情页提取行携带 `originalCandidateUrl(s)`、`variants`、`verifiedOriginalUrl`、尺寸/字节/照片证据或资产 ID，这些字段会残留在低置信度详情候选对象中。质量模块当前有类型短路，但其它消费者可能直接读取旧字段，故只在消费者侧过滤不构成数据契约隔离。
+- **根因二（源码静态确认）**：`gallery-hd-rules.js` 的 `originalCandidateSources` 对详情候选返回空数组，但 `forImage` 仍把 `image.url` 放入候选种子，可能从详情候选自身 URL 推导 CDN 变体；跨引擎与同源 peer 扫描也未显式排除详情候选行。同一父图的详情关系 URL 与原图候选仅差 fragment 时，旧高清规则按原始字符串比较，可能漏过滤；`gallery-quality.js` 则按去 fragment key 过滤，形成两模块契约不一致。
+- **本轮源码修改**：`page-image-details.js` 新增详情候选 payload 清洗，删除原图候选 URL、variants、原图验证 URL/尺寸/字节证据、照片证据和资产 ID，再显式写入低置信度字段；`gallery-hd-rules.js` 新增详情候选统一识别与 URL key 规范化，详情候选自身不再生成本地/观察/peer 高清候选，同源及跨引擎 peer 也忽略详情候选，父图详情关系按去 fragment URL key 排除。
+- **回归修改**：`tests/page-image-details.cjs` 增加恶意/陈旧字段清洗断言、详情候选自身 `forImage/combinedCandidates` 必须为空、同源 peer 污染拒绝、candidateIndex 入口拒绝以及 URL fragment 别名过滤。**本轮新增测试仅写入，尚未执行原生 Node CJS；不记 PASS。**此前 11 项 V8 兼容场景是本轮修复前证据，不代表本轮修改后的测试通过。
+- **Actions**：当前 HEAD 的 Push Run `49937276924` completed/failure，Jobs=0、无 Steps/Artifacts，分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`；同 SHA PR Runs 查询为空。按 ANTI-FAIL-13/14 不对相同零 Job API ref 更新路径盲目重试；不把它归类为产品测试失败。
+- **状态守恒**：`PAGE-WEB-COLLECT-DETAIL-01` 维持未验收；I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；27 RAW 仍 2 RAW_PASS / 25 RAW_NONZERO；R2-15/R2-16、UX-LEARN-01、UX-GALLERY-VERIFY-01、UI-01–07 与 Windows host acceptance 均不因静态源码修改而升级。未合并、未打包、未发布；不更改 Manifest 版本，不清理历史 RAW/Blob/报告。
+- **下一步**：在可写仓库工作树/可执行 Node 环境中执行 `node tests/page-image-details.cjs`，随后执行 `tests/ad-full-original-regression.py` 所定义的全量 CJS 回归与 `tests/v4-r13-extraction-dom.py`；逐个处理真实失败，不以 V8 shim 代替。再检查原图/高清/视觉评分/下载/像素证据/图库持久化消费者，最后进行真实普通网页与 Chrome 临时标签实测。当前无本地 Git 工作树，远端 API 写入不能替代本机 Node/Chrome 验证。

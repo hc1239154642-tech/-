@@ -104,6 +104,21 @@
     return Math.max(0, Number(row?.width) || 0) * Math.max(0, Number(row?.height) || 0);
   }
 
+  const DETAIL_CANDIDATE_STRIPPED_FIELDS = Object.freeze([
+    "originalCandidateUrl", "originalCandidateUrls", "originalUrl", "originalSource",
+    "originalVerified", "verifiedOriginalUrl", "originalWidth", "originalHeight",
+    "originalBytes", "originalByteEvidence", "originalVerificationInputKey",
+    "originalVerificationCandidateKey", "originalVerificationStatus",
+    "originalVerificationFailure", "originalVerificationReason", "originalVerifiedAt",
+    "photoEvidenceId", "photoEvidenceSyncStatus", "assetId", "variants"
+  ]);
+
+  function detailCandidatePayload(candidate) {
+    const row = { ...(candidate && typeof candidate === "object" ? candidate : {}) };
+    for (const field of DETAIL_CANDIDATE_STRIPPED_FIELDS) delete row[field];
+    return row;
+  }
+
   async function collect(options = {}) {
     const rows = Array.isArray(options.rows) ? options.rows : [];
     const sourceTab = options.sourceTab;
@@ -245,7 +260,7 @@
           let candidateRow = existingByUrl.get(imageUrl);
           if (!candidateRow) {
             candidateRow = {
-              ...candidate,
+              ...detailCandidatePayload(candidate),
               url: imageUrl,
               originalUrl: "",
               originalSource: "",

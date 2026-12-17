@@ -57,7 +57,17 @@ async function fixture({ permitted = true, links = [], detailRows = null, redire
     collectOne: async (tab, skipDetails) => {
       calls.push({ tabId: tab.id, skipDetails });
       if (fail) throw Error("detail extraction failed");
-      return typeof detailRows === "function" ? detailRows(tab) : detailRows || [{ url: "https://site.example/full.jpg", width: 1600, height: 1200, originalUrl: "https://site.example/full.jpg", originalVerified: true }];
+      return typeof detailRows === "function" ? detailRows(tab) : detailRows || [{
+        url: "https://site.example/full.jpg", width: 1600, height: 1200,
+        originalUrl: "https://site.example/full.jpg", originalSource: "page-link",
+        originalCandidateUrl: "https://site.example/claimed-original.jpg",
+        originalCandidateUrls: ["https://site.example/claimed-original.jpg"],
+        variants: [{ url: "https://site.example/claimed-variant.jpg", width: 2400, height: 1800 }],
+        originalVerified: true, verifiedOriginalUrl: "https://site.example/claimed-original.jpg",
+        originalWidth: 2400, originalHeight: 1800,
+        originalByteEvidence: { byteLength: 128, finalUrl: "https://site.example/claimed-original.jpg" },
+        photoEvidenceId: "forged-detail-evidence", assetId: "forged-asset-id"
+      }];
     }
   });
   return { rows: result, created, removed, calls };
@@ -85,10 +95,25 @@ async function main() {
   assert.equal(f.rows[1].candidateConfidence, "low");
   assert.equal(f.rows[1].originalUrl, "");
   assert.equal(f.rows[1].originalVerified, false);
-  assert.equal(Object.hasOwn(f.rows[1], "originalCandidateUrls"), false);
+  for (const field of [
+    "originalCandidateUrl", "originalCandidateUrls", "variants", "verifiedOriginalUrl",
+    "originalWidth", "originalHeight", "originalByteEvidence", "photoEvidenceId", "assetId"
+  ]) assert.equal(Object.hasOwn(f.rows[1], field), false, "detail candidate must not inherit " + field);
   assert.equal(f.rows[1].parentImageUrl, f.rows[0].url);
   assert.deepEqual(quality.chooseOriginalCandidate(f.rows[0]).urls, []);
   assert.deepEqual(quality.chooseOriginalCandidate(f.rows[1]).urls, []);
+  assert.deepEqual(hdRules.forImage(f.rows[1]), []);
+  assert.deepEqual(hdRules.combinedCandidates(f.rows[1], [f.rows[0]]), []);
+  const parentPeer = { ...f.rows[0], engineId: "parent-engine", sourcePage: "https://site.example/gallery", width: 200, height: 200 };
+  const detailPeer = { ...f.rows[1], engineId: "detail-engine", sourcePage: "https://site.example/gallery", width: 1600, height: 1200 };
+  assert.deepEqual(hdRules.sourcePeerCandidates(parentPeer, [detailPeer]), []);
+  assert.deepEqual(hdRules.candidateIndex([parentPeer, detailPeer]).forImage(parentPeer), []);
+  const fragmentRelation = {
+    ...f.rows[0],
+    detailPageCandidates: [{ url: "https://site.example/claimed-original.jpg" }],
+    originalCandidateUrls: ["https://site.example/claimed-original.jpg#detail"]
+  };
+  assert.equal(hdRules.forImage(fragmentRelation).some(x => x.url === "https://site.example/claimed-original.jpg"), false);
   assert.equal(hdRules.forImage(f.rows[0]).some(x => x.url === "https://site.example/full.jpg"), false);
   const forgedDetailOriginal = {
     ...f.rows[1], originalVerified: true,
