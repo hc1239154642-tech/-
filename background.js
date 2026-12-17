@@ -6925,7 +6925,9 @@ async function gatherAllPages(startUrl, pageTitle = "全站图片") {
     if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
   }
 
-  await chrome.storage.local.set({ extractedImages: { pageTitle: `${pageTitle} · 全部分页`, pageUrl: startUrl, images: [...images.values()], createdAt: Date.now(), pages: visited.size } });
+  await JingSouGalleryQuality.withGalleryStorage(navigator.locks, async () =>
+    chrome.storage.local.set({ extractedImages: { pageTitle: `${pageTitle} · 全部分页`, pageUrl: startUrl, images: [...images.values()], createdAt: Date.now(), pages: visited.size } })
+  );
   await chrome.tabs.create({ url: chrome.runtime.getURL("gallery.html") });
   return { count: images.size, pages: visited.size, rule: rule?.name || "通用分页识别" };
 }
