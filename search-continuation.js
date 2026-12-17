@@ -91,9 +91,9 @@ function identity(image){
 function knownSources(image){
   const values=[image?.sourcePage,...(Array.isArray(image?.sourcePages)?image.sourcePages:[])];
   return [...new Set(values.filter(value=>{if(typeof value!=="string"||value.length>8192)return false;try{
-    const u=new URL(value),host=u.hostname.toLowerCase().replace(/\\.+$/,"");
+    const u=new URL(value),host=u.hostname.toLowerCase().replace(/\.+$/,"");
     return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password&&
-      !/(^|\\.)(?:bing\\.com|google\\.[a-z.]+|yandex\\.[a-z.]+|ya\\.ru|sogou\\.com|tineye\\.com|lenso\\.ai)$/.test(host);
+      !/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai)$/.test(host);
   }catch{return false;}}))];
 }
 function candidateUrls(image){
