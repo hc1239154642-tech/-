@@ -5,24 +5,24 @@ const fs=require('node:fs');
 const background=fs.readFileSync('background.js','utf8');
 const gallery=fs.readFileSync('gallery.js','utf8');
 const start=background.indexOf('const googleLink = (raw, imageLinks) => {');
-const end=background.indexOf('\\n      for (const img',start);
+const end=background.indexOf('\n      for (const img',start);
 A.ok(start>=0&&end>start,'Google source helpers remain inside the production collector');
 const helperSource=background.slice(start,end);
 const publisherUrl=raw=>{
   try{
     const u=new URL(raw);
     if(!['https:','http:'].includes(u.protocol)||u.username||u.password)return '';
-    if(/(^|\\.)(?:google\\.[a-z.]+|gstatic\\.com|googleusercontent\\.com)$/.test(u.hostname))return '';
+    if(/(^|\.)(?:google\.[a-z.]+|gstatic\.com|googleusercontent\.com)$/.test(u.hostname))return '';
     return u.href;
   }catch{return '';}
 };
 const publisherPageUrl=raw=>{
   const value=publisherUrl(raw);if(!value)return '';
-  try{return /\\.(?:avif|webp|jpe?g|png|gif|bmp|tiff?|svg)$/i.test(new URL(value).pathname)?'':value;}catch{return '';}
+  try{return /\.(?:avif|webp|jpe?g|png|gif|bmp|tiff?|svg)$/i.test(new URL(value).pathname)?'':value;}catch{return '';}
 };
 const location={href:'https://www.google.com/search?tbm=isch&q=landscape'};
 const helpers=new Function('URL','location','publisherUrl','publisherPageUrl',
-  helperSource+'\\nreturn {googleLink,googleSourcePage};')(URL,location,publisherUrl,publisherPageUrl);
+  helperSource+'\nreturn {googleLink,googleSourcePage};')(URL,location,publisherUrl,publisherPageUrl);
 const image='https://encrypted-tbn0.gstatic.com/images?q=tbn:abc';
 const page='https://publisher.example/projects/landscape';
 const imageLinks=[image,'https://cdn.publisher.example/photo.jpg'];
