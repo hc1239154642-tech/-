@@ -17,7 +17,7 @@ assert.ok(backgroundSource.includes('chrome.permissions.request({origins:missing
 assert.ok(gallerySource.includes("详情页图片候选 · 低置信度"));
 assert.ok(gallerySource.includes('detailPageCandidate?"详情页候选":"原图"'));
 assert.ok(gallerySource.includes("与父图原图关系未验证"));
-const sandbox = { URL, Map, Set, Date, Promise, Object, Array, Number, String, Math };
+const sandbox = { URL, Map, Set, Date, Promise, Object, Array, Number, String, Math, setTimeout, clearTimeout };
 sandbox.globalThis = sandbox;
 vm.runInNewContext(source, sandbox, { filename: "page-image-details.js" });
 const api = sandbox.JingSouPageImageDetails;
@@ -35,21 +35,27 @@ vm.runInNewContext(hdRulesSource, hdSandbox, { filename: "gallery-hd-rules.js" }
 const hdRules = hdModule.exports;
 assert.ok(hdRules && typeof hdRules.forImage === "function");
 
-async function fixture({ permitted = true, links = [], detailRows = null, redirect = false, fail = false, challenge = false, timeBudget = false, extraParents = [] } = {}) {
+async function fixture({ permitted = true, links = [], detailRows = null, redirect = false, fail = false, challenge = false, timeBudget = false, extraParents = [], existingDetailCandidates = true, sourceChangedAfterCollect = false, hang = false, detailApi = api } = {}) {
   const created = [], removed = [], calls = [];
-  let clock = 0;
+  let clock = 0, sourceTabReads = 0;
   const sourceTab = { id: 1, url: "https://site.example/gallery", windowId: 9 };
   const chromeApi = {
     permissions: { contains: async () => permitted },
     scripting: { executeScript: async options => [{ result: options.target?.tabId === 2 ? !challenge : links }] },
     tabs: {
       create: async options => { created.push(options); return { id: 2 }; },
-      get: async id => id === 1 ? sourceTab : ({ id: 2, url: redirect ? "https://other.example/redirect" : created.at(-1)?.url, status: "complete" }),
+      get: async id => {
+        if (id === 1) {
+          sourceTabReads++;
+          return sourceChangedAfterCollect && sourceTabReads > 1 ? { ...sourceTab, url: "https://site.example/changed" } : sourceTab;
+        }
+        return { id: 2, url: redirect ? "https://other.example/redirect" : created.at(-1)?.url, status: "complete" };
+      },
       remove: async id => { removed.push(id); }
     }
   };
-  const rows = [{ url: "https://site.example/thumb.jpg", width: 200, height: 200, originalUrl: "", originalVerified: false, sourcePage: sourceTab.url, originalCandidateUrls: ["https://site.example/full.jpg"], detailPageCandidates: [{ url: "https://site.example/full.jpg", confidence: "low" }] }, ...extraParents];
-  const result = await api.collect({
+  const rows = [{ url: "https://site.example/thumb.jpg", width: 200, height: 200, originalUrl: "", originalVerified: false, sourcePage: sourceTab.url, originalCandidateUrls: ["https://site.example/full.jpg"], detailPageCandidates: existingDetailCandidates ? [{ url: "https://site.example/full.jpg", confidence: "low" }] : [] }, ...extraParents];
+  const result = await detailApi.collect({
     sourceTab, rows, chromeApi,
     discoverCandidates: async () => links,
     waitForReady: async () => true,
@@ -57,6 +63,7 @@ async function fixture({ permitted = true, links = [], detailRows = null, redire
     collectOne: async (tab, skipDetails) => {
       calls.push({ tabId: tab.id, skipDetails });
       if (fail) throw Error("detail extraction failed");
+      if (hang) return new Promise(() => {});
       return typeof detailRows === "function" ? detailRows(tab) : detailRows || [{
         url: "https://site.example/full.jpg", width: 1600, height: 1200,
         originalUrl: "https://site.example/full.jpg", originalSource: "page-link",
@@ -66,7 +73,14 @@ async function fixture({ permitted = true, links = [], detailRows = null, redire
         originalVerified: true, verifiedOriginalUrl: "https://site.example/claimed-original.jpg",
         originalWidth: 2400, originalHeight: 1800,
         originalByteEvidence: { byteLength: 128, finalUrl: "https://site.example/claimed-original.jpg" },
-        photoEvidenceId: "forged-detail-evidence", assetId: "forged-asset-id"
+        originalVerificationStatus: "verified", originalVerificationFailure: "none",
+        originalSha256: "a".repeat(64), originalMimeType: "image/jpeg",
+        byteLength: 128, pixelEvidence: { width: 2400, height: 1800 },
+        pixelEvidenceId: "forged-pixel", hdCandidateUrls: ["https://site.example/hd.jpg"],
+        downloadEvidence: { saved: true }, verifiedOriginal: true,
+        photoEvidenceId: "forged-detail-evidence", assetId: "forged-asset-id",
+        engineId: "bing", engineLabel: "Bing", title: "Detail image title", alt: "Main image",
+        mimeType: "image/jpeg", pageTitle: "Detail page"
       }];
     }
   });
@@ -97,8 +111,15 @@ async function main() {
   assert.equal(f.rows[1].originalVerified, false);
   for (const field of [
     "originalCandidateUrl", "originalCandidateUrls", "variants", "verifiedOriginalUrl",
-    "originalWidth", "originalHeight", "originalByteEvidence", "photoEvidenceId", "assetId"
+    "originalWidth", "originalHeight", "originalByteEvidence", "originalVerificationStatus",
+    "originalVerificationFailure", "originalSha256", "originalMimeType", "byteLength",
+    "pixelEvidence", "pixelEvidenceId", "hdCandidateUrls", "downloadEvidence",
+    "verifiedOriginal", "photoEvidenceId", "assetId", "publisherMetadataCandidate"
   ]) assert.equal(Object.hasOwn(f.rows[1], field), false, "detail candidate must not inherit " + field);
+  assert.equal(f.rows[1].engineId, "bing");
+  assert.equal(f.rows[1].engineLabel, "Bing");
+  assert.equal(f.rows[1].title, "Detail image title");
+  assert.equal(f.rows[1].mimeType, "image/jpeg");
   assert.equal(f.rows[1].parentImageUrl, f.rows[0].url);
   assert.deepEqual(quality.chooseOriginalCandidate(f.rows[0]).urls, []);
   assert.deepEqual(quality.chooseOriginalCandidate(f.rows[1]).urls, []);
@@ -211,18 +232,43 @@ async function main() {
   console.log("PASS three candidates per detail page and twelve-candidate total cap");
 
   f = await fixture({
+    existingDetailCandidates: false,
     links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }],
     detailRows: [{ url: "https://site.example/metadata.jpg", width: 0, height: 0, publisherMetadataCandidate: true }]
   });
   assert.equal(f.rows.length, 1);
-  assert.equal(f.rows[0].detailPageCandidates.length, 1);
-  assert.equal(f.rows[0].detailPageCandidates[0].url, "https://site.example/full.jpg");
-  console.log("PASS metadata-only detail candidates are not promoted or appended to image candidates");
+  assert.deepEqual(f.rows[0].detailPageCandidates, []);
+  console.log("PASS metadata-only detail candidates do not create a parent-image relation");
   f = await fixture({ timeBudget: true, links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }] });
   assert.equal(f.created.length, 0);
   assert.equal(f.rows.collectionReceipt.status, "partial");
   assert.equal(f.rows.collectionReceipt.detailPageReceipt.reason, "detail-follow-budget-exhausted");
   console.log("PASS detail navigation stops when the shared time budget is exhausted");
-  console.log("TOTAL 11 detail-page policy/transaction scenarios PASS");
+
+  f = await fixture({
+    sourceChangedAfterCollect: true,
+    links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }]
+  });
+  assert.equal(f.rows.length, 1);
+  assert.equal(f.rows.collectionReceipt.status, "partial");
+  assert.equal(f.rows.collectionReceipt.detailPageReceipt.reason, "source-tab-identity-changed");
+  assert.deepEqual(f.removed, [2]);
+  console.log("PASS source tab navigation during detail extraction prevents stale candidate association");
+
+  const timeoutSandbox = { URL, Map, Set, Date, Promise, Object, Array, Number, String, Math,
+    setTimeout: (fn) => global.setTimeout(fn, 5), clearTimeout: id => global.clearTimeout(id) };
+  timeoutSandbox.globalThis = timeoutSandbox;
+  vm.runInNewContext(source, timeoutSandbox, { filename: "page-image-details-timeout.js" });
+  f = await fixture({
+    detailApi: timeoutSandbox.JingSouPageImageDetails,
+    hang: true,
+    links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }]
+  });
+  assert.equal(f.rows.length, 1);
+  assert.equal(f.rows.collectionReceipt.status, "partial");
+  assert.equal(f.rows.collectionReceipt.detailPageReceipt.reason, "detail-follow-budget-exhausted");
+  assert.deepEqual(f.removed, [2]);
+  console.log("PASS hanging detail extraction is time-bounded and temporary tab is cleaned");
+  console.log("TOTAL 13 detail-page policy/transaction scenarios PASS");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
