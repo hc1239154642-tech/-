@@ -100,9 +100,16 @@ function joinProvenance(existing,incoming){
   const sourcePages=[...new Set([...knownSources(existing),...knownSources(incoming)])];
   const originalCandidateUrls=[...new Set([...candidateUrls(existing),...candidateUrls(incoming)])];
   const sourcePage=sourcePages.includes(existing.sourcePage)?existing.sourcePage:sourcePages[0]||"";
+  // Status is derived from the merged, validated source-page set. A later
+  // duplicate with no source must never erase an earlier real publisher URL.
+  const sourcePageStatus=sourcePages.length?"found":
+    existing.sourcePageStatus==="missing"||incoming.sourcePageStatus==="missing"?"missing":"";
   const same=(a,b)=>Array.isArray(a)&&a.length===b.length&&a.every((v,i)=>v===b[i]);
-  if(existing.sourcePage===sourcePage&&same(existing.sourcePages,sourcePages)&&same(existing.originalCandidateUrls,originalCandidateUrls))return existing;
-  return {...existing,sourcePage,sourcePages,originalCandidateUrls};
+  if(existing.sourcePage===sourcePage&&same(existing.sourcePages,sourcePages)&&
+    same(existing.originalCandidateUrls,originalCandidateUrls)&&existing.sourcePageStatus===sourcePageStatus)return existing;
+  const {sourcePageStatus:discardedStatus,...base}=existing;
+  return {...base,sourcePage,sourcePages,originalCandidateUrls,
+    ...(sourcePageStatus?{sourcePageStatus}:{})};
 }
 function mergePageResults(all,pageImages,page,engineId){
   const items=Array.isArray(all)?all:[];
