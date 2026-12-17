@@ -104,19 +104,43 @@
     return Math.max(0, Number(row?.width) || 0) * Math.max(0, Number(row?.height) || 0);
   }
 
-  const DETAIL_CANDIDATE_STRIPPED_FIELDS = Object.freeze([
-    "originalCandidateUrl", "originalCandidateUrls", "originalUrl", "originalSource",
-    "originalVerified", "verifiedOriginalUrl", "originalWidth", "originalHeight",
-    "originalBytes", "originalByteEvidence", "originalVerificationInputKey",
-    "originalVerificationCandidateKey", "originalVerificationStatus",
-    "originalVerificationFailure", "originalVerificationReason", "originalVerifiedAt",
-    "photoEvidenceId", "photoEvidenceSyncStatus", "assetId", "variants"
+  // Detail-page extraction is untrusted input. Copy only display metadata;
+  // never spread arbitrary fields into the gallery's verified-original schema.
+  const DETAIL_CANDIDATE_ALLOWED_FIELDS = Object.freeze([
+    "engineId", "engineName", "engineLabel", "title", "alt",
+    "width", "height", "naturalWidth", "naturalHeight",
+    "mimeType", "format", "contentType", "pageTitle"
   ]);
 
   function detailCandidatePayload(candidate) {
-    const row = { ...(candidate && typeof candidate === "object" ? candidate : {}) };
-    for (const field of DETAIL_CANDIDATE_STRIPPED_FIELDS) delete row[field];
+    const input = candidate && typeof candidate === "object" ? candidate : {};
+    const row = {};
+    for (const field of DETAIL_CANDIDATE_ALLOWED_FIELDS) {
+      const value = input[field];
+      if (typeof value === "string" && value.length <= 240) row[field] = value;
+      else if (typeof value === "number" && Number.isFinite(value) && value >= 0) row[field] = value;
+    }
     return row;
+  }
+
+  function awaitWithinBudget(value, deadline, now) {
+    const remaining = Math.max(0, deadline - now());
+    if (!remaining) {
+      const error = new Error("detail-follow-budget-exhausted");
+      error.code = "DETAIL_FOLLOW_BUDGET_EXHAUSTED";
+      return Promise.reject(error);
+    }
+    let timer = null;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        const error = new Error("detail-follow-budget-exhausted");
+        error.code = "DETAIL_FOLLOW_BUDGET_EXHAUSTED";
+        reject(error);
+      }, remaining);
+    });
+    return Promise.race([Promise.resolve(value), timeout]).finally(() => {
+      if (timer !== null) clearTimeout(timer);
+    });
   }
 
   async function collect(options = {}) {
@@ -213,7 +237,7 @@
         });
         const remainingMs = Math.max(0, deadline - now());
         if (!Number.isInteger(detailTab?.id) || detailTab.id < 0 || remainingMs <= 0 ||
-            !await waitForReady(detailTab.id, item.detailUrl, Math.min(12000, remainingMs))) {
+            !await awaitWithinBudget(waitForReady(detailTab.id, item.detailUrl, Math.min(12000, remainingMs)), deadline, now)) {
           receipt.skipped++;
           if (now() >= deadline) {
             receipt.status = "partial";
@@ -228,14 +252,25 @@
           receipt.skipped++;
           continue;
         }
-        const eligibility = await api.scripting.executeScript({
+        const eligibility = await awaitWithinBudget(api.scripting.executeScript({
           target: { tabId: detailTab.id, allFrames: false },
           args: [item.detailUrl],
           func: isEligibleDetailPage
-        });
+        }), deadline, now);
         if (eligibility?.[0]?.result !== true) { receipt.skipped++; continue; }
-        const detailRows = await collectOne(current, true);
+        const detailRows = await awaitWithinBudget(collectOne(current, true), deadline, now);
         if (!Array.isArray(detailRows)) throw new Error("detail-result-invalid");
+        const sourceAfter = await api.tabs.get(sourceTab.id);
+        if (!sourceAfter || sourceAfter.id !== sourceTab.id || sourceAfter.url !== sourcePageUrl || sourceAfter.pendingUrl) {
+          receipt.status = "partial";
+          receipt.reason = "source-tab-identity-changed";
+          break;
+        }
+        if (now() >= deadline) {
+          receipt.status = "partial";
+          receipt.reason = "detail-follow-budget-exhausted";
+          break;
+        }
         receipt.visited++;
         const associated = new Map();
         let pageCandidateCount = 0;
@@ -286,7 +321,9 @@
         }].slice(0, MAX_DETAIL_PAGES);
       } catch (error) {
         receipt.status = "partial";
+        if (error?.code === "DETAIL_FOLLOW_BUDGET_EXHAUSTED") receipt.reason = "detail-follow-budget-exhausted";
         receipt.failures.push(String(error?.message || error).slice(0, 100));
+        if (error?.code === "DETAIL_FOLLOW_BUDGET_EXHAUSTED") break;
       } finally {
         if (Number.isInteger(detailTab?.id)) await api.tabs.remove(detailTab.id).catch(() => {});
       }
