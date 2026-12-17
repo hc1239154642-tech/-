@@ -1424,6 +1424,7 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **Actions**：前序 HEAD `b2c1e8f` Push Run `49937276924` 与本次代码/测试 HEAD `519703d9` Push Run `49942505503` 均 completed/failure、Jobs=0、无 Steps/Artifacts；本次同 SHA `pull_request` Runs 查询为空。分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不是产品测试失败或 CI PASS。按 ANTI-FAIL-13/14 不对相同零 Job API ref 更新路径盲目重试。
 - **状态守恒**：`PAGE-WEB-COLLECT-DETAIL-01` 维持未验收；I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；27 RAW 仍 2 RAW_PASS / 25 RAW_NONZERO；R2-15/R2-16、UX-LEARN-01、UX-GALLERY-VERIFY-01、UI-01–07 与 Windows host acceptance 均不因静态源码修改而升级。未合并、未打包、未发布；不更改 Manifest 版本，不清理历史 RAW/Blob/报告。
 - **下一步**：在可写仓库工作树/可执行 Node 环境中执行 `node tests/page-image-details.cjs`，随后执行 `tests/ad-full-original-regression.py` 所定义的全量 CJS 回归与 `tests/v4-r13-extraction-dom.py`；逐个处理真实失败，不以 V8 shim 代替。再检查原图/高清/视觉评分/下载/像素证据/图库持久化消费者，最后进行真实普通网页与 Chrome 临时标签实测。当前无本地 Git 工作树，远端 API 写入不能替代本机 Node/Chrome 验证。
+- **执行环境核验**：本轮容器有 Node `v22.16.0` 与 Git `2.47.3`，但没有项目工作树（`/workspaces` 不存在）；一次 `git ls-remote` 对 `github.com` 返回 DNS `Could not resolve host`。因此本轮无法在本机执行仓库 CJS/Playwright 测试；该网络路线不原样重试，继续保留 `NOT_RUN`，不以静态远端回读代替实际测试。
 
 
 ## 2026-12-17｜详情页候选隔离第三轮：排除原图审计与大图筛选
