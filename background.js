@@ -1214,7 +1214,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       const last=receipt.pages[receipt.pages.length-1]?.url,decision=safePageImageNextUrl(last,[receipt.nextUrl]);
       if(decision.status!=="next")throw Error("分页续采凭证已失效");
       const result=await extractPageImages({id:null,url:sourceUrl.href,title:String(payload.pageTitle||"网页图片").slice(0,500),detachedResume:true},
-        {crawlPages:true,resumeCheckpoint:{mode:receipt.mode,sourceUrl:sourceUrl.href,nextUrl:decision.url,pages:receipt.pages,images:payload.images},openGallery:false});
+        {crawlPages:true,resumeCheckpoint:{mode:receipt.mode,sourceUrl:sourceUrl.href,nextUrl:decision.url,pages:receipt.pages,images:payload.images},expectedExistingExtractionId:message.extractionId,openGallery:false});
       return {count:result.count,extractionId:result.extractionId,diagnosticPersisted:result.diagnosticPersisted};
     }).then(result=>sendResponse({ok:true,...result}),error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,180)}));
     return true;
@@ -5756,6 +5756,7 @@ async function runPageImageExtraction(options = {}) {
       EXTRACT_RESULT_INVALID: "网页图片提取结果格式无效",
       EXTRACT_STORAGE_LOCK_FAILED: "图库数据正在被其他任务占用或存储锁不可用",
       EXTRACT_STORAGE_SNAPSHOT_FAILED: "读取原有网页提取数据失败，未覆盖原数据",
+      EXTRACT_TASK_CHANGED: "网页采集任务已被替换，已取消旧任务写入",
       EXTRACT_STORAGE_WRITE_FAILED: "保存网页提取结果失败",
       EXTRACT_STORAGE_READBACK_FAILED: "网页提取结果写入后无法读取确认",
       EXTRACT_STORAGE_READBACK_MISMATCH: "网页提取结果写入后校验不一致，已尝试恢复原数据",
@@ -5910,6 +5911,10 @@ async function runPageImageExtraction(options = {}) {
           const snapshot = await storage.get("extractedImages");
           hadPreviousValue = Object.prototype.hasOwnProperty.call(snapshot || {}, "extractedImages");
           previousValue = snapshot?.extractedImages;
+          if (options.expectedExistingExtractionId !== undefined &&
+              previousValue?.extractionId !== options.expectedExistingExtractionId) {
+            throw errorFor("EXTRACT_TASK_CHANGED", "storage_snapshot");
+          }
           phaseDone("PASS");
         } catch {
           phaseDone("FAIL");
@@ -6149,12 +6154,13 @@ async function collectPageImagePagination(sourceTab,collectOne,checkpoint=null){
 }
 
 let pageImageExtractionQueue = Promise.resolve();
-function extractPageImages(targetTab = null, { crawlPages = false, resumeCheckpoint = null, openGallery = true, followDetails = false } = {}) {
+function extractPageImages(targetTab = null, { crawlPages = false, resumeCheckpoint = null, expectedExistingExtractionId = undefined, openGallery = true, followDetails = false } = {}) {
   const targetTabs=Array.isArray(targetTab)?targetTab:null;
   const primaryTab=targetTabs?targetTabs[0]:targetTab;
   const action = pageImageExtractionQueue.catch(() => {}).then(() => runPageImageExtraction({
     targetTab:primaryTab,
     allowDetachedSource:resumeCheckpoint!==null,
+    expectedExistingExtractionId,
     openGallery,
     targetTabs,
     getActiveTab,
