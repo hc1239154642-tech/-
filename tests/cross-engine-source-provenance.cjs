@@ -64,7 +64,7 @@ const ambiguousCard = mockNode({},null,[anchor(publisher)],[{},{}]);
 A.equal(sourcePageFromCard(ambiguousCard,ambiguousCard,[previewBase+"multi.jpg"]),"","multi-image card anchor is not guessed");
 const imageOnly = mockNode({"data-source-url":previewBase+"full.jpg"},null,[],[{}]);
 A.equal(sourcePageFromCard(imageOnly,imageOnly,[previewBase+"thumb.jpg"]),"","image-file URL is not accepted as a publisher page");
-A.match(background,/const source=publisherPageUrl\\(sourcePage\\);/,"all engine source pages pass publisher-page validation");
+A.match(background,/const source=publisherPageUrl\(sourcePage\);/,"all engine source pages pass publisher-page validation");
 
 const appendStart = background.indexOf("function imageVariants(");
 const appendEnd = background.indexOf("// Persistent, privacy-minimized download state",appendStart);
