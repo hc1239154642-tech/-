@@ -81,8 +81,8 @@ async function main(){
   A.equal(filtered.sourcePage,'');
   A.equal(filtered.sourcePageStatus,'missing','search-result URLs are not publisher sources');
   const resolveSource=productionSourceLinkResolver();
-  A.equal(resolveSource(invalidGooglePage),publisher,'gallery link chooses a valid publisher from sourcePages');
-  A.equal(resolveSource({...invalidGooglePage,sourcePages:[]}),'', 'gallery never links to Google search results');
+  A.equal(resolveSource({...invalidGooglePage,sourcePages:[publisher]}),publisher,'gallery link chooses a valid publisher from sourcePages');
+  A.equal(resolveSource(invalidGooglePage),'', 'gallery never links to Google search results');
 
   const unmerged=new Map();
   appendUnmergedResult(unmerged,invalidGooglePage,'google-images',0);
