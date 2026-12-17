@@ -9,8 +9,16 @@ ROOT = Path(__file__).resolve().parents[1]
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=")
 DATA = "data:image/png;base64," + base64.b64encode(PNG).decode()
 HTML = """<!doctype html><html><head><title>Offline extraction fixture</title>
+<meta property="og:image" content="/fixture-og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"ImageObject","image":"/fixture-jsonld.png"}</script>
 <style>#background-fixture{width:8px;height:8px;background-image:url('/fixture-background.png')}</style>
-</head><body><h1>Offline fixture</h1><img id="inline-fixture" src="%s" alt="fixture"><div id="background-fixture"></div></body></html>""" % DATA
+</head><body><h1>Offline fixture</h1><img id="inline-fixture" src="%s" alt="fixture">
+<div id="background-fixture"></div><div id="shadow-host"></div>
+<iframe id="same-origin-frame" srcdoc="<img id='iframe-image' src='/fixture-frame.png' width='5' height='5' alt='iframe fixture'>"></iframe>
+<script>
+const shadow=document.querySelector('#shadow-host').attachShadow({mode:'open'});
+shadow.innerHTML='<img id="shadow-image" src="/fixture-shadow.png" width="6" height="6" alt="shadow fixture">';
+</script></body></html>""" % DATA
 
 def until(context, fn, message, seconds=25):
     deadline = time.monotonic() + seconds
@@ -45,7 +53,7 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
             request.fulfill(status=200, content_type="text/html", body="<!doctype html><title>fixture host</title>")
         elif request.request.resource_type == "document" and any(host in request.request.url for host in ("in.pinterest.com", "www.pinterest.com", "uk.pinterest.com", "de.pinterest.com", "fr.pinterest.com", "jp.pinterest.com")):
             request.fulfill(status=200, content_type="text/html", body="<!doctype html><title>offline Pinterest fixture</title>")
-        elif request.request.resource_type == "image" and request.request.url.endswith("/fixture-background.png"):
+        elif request.request.resource_type == "image" and request.request.url.endswith(("/fixture-background.png", "/fixture-shadow.png", "/fixture-frame.png")):
             request.fulfill(status=200, content_type="image/png", body=PNG)
         else:
             request.abort()
@@ -60,7 +68,7 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     source = context.new_page()
     source.goto("https://lens.google.com/offline-extraction-fixture")
     source.set_content(HTML, wait_until="load")
-    source.wait_for_function("()=>document.querySelector('#inline-fixture')?.complete")
+    source.wait_for_function("()=>document.querySelector('#inline-fixture')?.complete && document.querySelector('#same-origin-frame')?.contentDocument?.querySelector('#iframe-image')?.complete && document.querySelector('#shadow-host')?.shadowRoot?.querySelector('#shadow-image')")
     source_tab = worker.evaluate("""async()=>{
       const rows=await chrome.tabs.query({url:'https://lens.google.com/*'});
       const tab=rows.find(x=>x.url.includes('/offline-extraction-fixture'));
@@ -88,6 +96,13 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     assert payload["sourceTabId"] == source_tab["id"]
     assert payload["pageUrl"] == source_tab["url"]
     assert payload["images"] and all(x.get("url") for x in payload["images"])
+    image_urls = [row["url"] for row in payload["images"]]
+    assert any("/fixture-shadow.png" in url for url in image_urls), image_urls
+    assert any("/fixture-frame.png" in url for url in image_urls), image_urls
+    metadata = [row for row in payload["images"] if row.get("publisherMetadataCandidate")]
+    assert any("Open Graph/Twitter meta" in row.get("publisherMetadataSources", []) for row in metadata), metadata
+    assert any("JSON-LD image" in row.get("publisherMetadataSources", []) for row in metadata), metadata
+    assert all(row.get("candidateKind") == "publisher-metadata" and row.get("candidateConfidence") == "low" and row.get("originalUrl") == "" for row in metadata), metadata
     traces = result["saved"]["pageImageExtractionDiagnostics"]
     assert len(traces) == 1 and traces[0]["status"] == "SUCCEEDED", traces
     assert [x["name"] for x in traces[0]["phases"]] == [
@@ -198,7 +213,7 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
         "https://fr.pinterest.com/", "https://jp.pinterest.com/",
     )
     assert all(url.startswith(allowed_prefixes) for url in external_requests), external_requests
-    print("PASS native Chromium extraction: real source tab -> scripting DOM collection -> chrome.storage write/readback -> exact gallery tab", flush=True)
+    print("PASS native Chromium extraction: inline image, CSS background, open Shadow DOM, same-origin iframe, OG and JSON-LD low-confidence metadata -> storage readback -> exact gallery tab", flush=True)
     print("PASS native phase diagnostics: eight ordered PASS phases, no source URL/title/image bytes in diagnostic record", flush=True)
     print("PASS offline egress guard: only local fixture host requests were intercepted; provider and Windows acceptance not claimed", flush=True)
     context.close()
