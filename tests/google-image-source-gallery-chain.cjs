@@ -63,7 +63,7 @@ async function main(){
   A.equal(stillMissing.sourcePageStatus,'missing');
 
   const staleFound=Continuation.joinProvenance({...missing,sourcePageStatus:'found'}, {...missing,sourcePageStatus:undefined});
-  A.equal(Object.hasOwn(staleFound,'sourcePageStatus'),false,'found without a source URL must be removed');
+  A.equal(staleFound.sourcePageStatus,'missing','found without a source URL must normalize to missing');
 
   const {appendEngineImageBatch,appendUnmergedResult,imageSourcePages}=productionAppendEngineImageBatch();
   const invalidGooglePage={...base,sourcePage:'https://www.google.com/search?tbm=isch&q=landscape',
