@@ -1,3 +1,13 @@
+## 2026-12-17｜跨搜索引擎来源恢复与图库持久化闭环（SOURCE-PROVENANCE-CROSS-ENGINE-01）
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207`；修复前 HEAD `de9deb39abc18ab85e4d46e79a68cb4846d08c0c`；PR OPEN / Draft / 未合并；Manifest `4.0.0.28`。通用 Software Development Audit Skill 权威 main 为 V1.11.9 / `9cf9509960799cb5d0280c24a4725c6d07441aa3`；本轮按当前权威版本执行，AGENTS.md 内固定 V1.11.8 视为历史版本记录。
+- **根因证据**：Google 专用 DOM 路径已有 `googleSourcePage`，但 Bing/Yandex 结构化卡片路径主要只读 `purl/detail_url/sourceUrl/source` 与首个 anchor；未对卡片自身有限祖先链的来源属性及 `m/data-m/data-bem/data-state` 结构化元数据作统一恢复，DOM 字段换位会使 sourcePage 为空。另有三层 provider-host 过滤不一致：background publisher URL、continuation `knownSources`、gallery `getImageSourcePage` 只覆盖部分引擎，Baidu/360/Yahoo/Startpage/Qwant/DuckDuckGo 等结果页可能被误存/误显示为发布者来源。background `add()` 对非 Google 仅用 `publisherUrl`，未排除图片文件 URL。
+- **本批源码修改**：`background.js` 增加有界、卡片作用域的 `sourcePageFromCard`，读取来源属性、受限 JSON 元数据及单图卡片链接；Bing/Yandex parser 在显式字段失败时使用该 helper，并扩充结构化来源键。所有引擎统一通过 `publisherPageUrl` 验证来源，图片文件路径不再冒充网页。background `publisherUrl`、`imageSourcePages`、`search-continuation.js` 的合并来源验证、`gallery.js` 来源链接显示采用同一搜索提供商域名排除集合。
+- **新增回归**：`tests/cross-engine-source-provenance.cjs` 覆盖 Bing/Yandex 的 `m.purl` / `data-bem.detail_url`、单图 anchor 与多图歧义拒绝、图片文件 URL 拒绝；覆盖 15 个引擎族的 provider URL 过滤、同引擎去重后发布者来源保留，以及命名图库快照和活动 alias 保存/重开回读。原有 Google 专项测试不替代此新增矩阵。
+- **验证身份**：本批代码提交序列最终 HEAD `921843f4cf747b49bf1be926323c9cd513cb493c`。background Blob `bb859b91584809834f4d9a50aa61ea969e0d26d3`；search-continuation Blob `496dee7a711fe3cb8b0051b011c74300d149f649`；gallery Blob `b1fc392d87345f71600336801675ce350bc905af`。新增测试通过 V8 语法解析；provider host pattern 的 15 项覆盖断言通过。**原生 Node CJS、完整回归、CI Runner、真实 Bing/Yandex/其他 provider DOM、Windows Chrome 实际图库关闭/重开及用户点击来源链均 NOT_RUN**；新增测试尚不得标 PASS_LOCAL。
+- **下一轮实机验收入口**：同一搜索任务分别从 Google、Bing、Yandex（含 KZ/JP 可用地区）、Baidu、Sogou/360 采集；对照卡片来源链接与原始详情 URL；保存图库→关闭图库→重新打开→切换任务→返回原任务；验证来源链接仍指向发布者页面、绝不指向搜索结果页/CDN 图片；同图同引擎重复结果合并保留来源、跨引擎仍独立；无来源卡明确显示缺失而非伪造。记录浏览器/扩展版本、engineId、taskId、tabId/documentId、页面 URL、原始 DOM 字段、图库 taskId 与截图/日志。
+- **状态保护**：I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；27 RAW 仍 2 RAW_PASS / 25 RAW_NONZERO；R2-15/R2-16、UX-LEARN-01、UX-GALLERY-VERIFY-01、YANDEX-KZ-HOME-CAMERA-01、UI-01–07 均不因离线源码补强而关闭。保持 TEST-ONLY；不合并、不打包、不发布。NEW_ANTI_PATTERN=NONE；复用 ANTI-START-02/04/07/11/15/21/24、ANTI-FAIL-03/06/09/12/17/18、ANTI-DELIVERY-01/09/13/18/19。
+
 ## 2026-12-13｜HOST-R2-16 Native Host 文件名读回顺序契约加固
 
 - **唯一基线**：PR #102，分支 `fix/v4-host-feedback-20261207`，修复前 HEAD `ca3d5d9c61d8b431a43b6db670d387231b3883ee`，Tree `ec7b99f2ad8ed9ffaf5584659ccefac86be23efe`；本次只改 Native Host contract 与现有 ACTIVE-ACCEPTANCE 台账，不改生产 C# 行为，不改 main，不新建 PR。
