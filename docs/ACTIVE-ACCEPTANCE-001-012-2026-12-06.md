@@ -1432,4 +1432,6 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **新增根因（源码静态确认）**：即使 `gallery-quality.candidates()` 对详情候选返回空，`selectAuditBatch()` 仍将详情候选作为未审计图片纳入批量原图核验；`verifyCandidates()` 会将其作为 no-original 结果走审计写回流程，造成无意义任务与错误语义标记。同时 `keepLarge()` 仅看预览像素，可能把详情页低置信度候选混入“大图”筛选集合。
 - **本轮修改**：`gallery-quality.js` 对详情候选在 `selectAuditBatch` 的默认/显式选择路径均排除；`verifyCandidates` 增加直接调用防线，不对详情候选发起网络读取；`keepLarge` 不将详情候选作为高清大图池成员。真实图片尺寸仍保留在候选卡片上作预览元数据，不升级为原图证据。
 - **测试增量**：`tests/page-image-details.cjs` 增加默认批量审计、显式选中审计、直接原图核验零网络读取及大图筛选排除断言。本轮新增测试尚未执行，状态 NOT_RUN。
+- **源码/测试提交身份**：本轮修改与回归断言随提交 `258b9b8a586d7ad476a78d3c2f856f9fb7a106fb` / Tree `dff5fabff138295b9eeeae41f636b6b81355e432` 写入，父提交 `9eddfb73afa853c3854f4495f943063629259a95`。Blob：`gallery-quality.js` `8b481564735e05aea19cd452ca9e61bd9e6c830f`；`tests/page-image-details.cjs` `1fd0d55e0a9a0e2c90763ad33ffad7ed7406210c`。
+- **Actions**：该代码/测试 HEAD 的 Push Run `49942779136` completed/failure，Jobs=0、无 Steps/Artifacts；同 SHA PR Runs 为空。分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不归因于产品失败，也不重复同路径盲重试。
 - **状态边界**：本轮仍为源码与契约修复；不提升 `PAGE-WEB-COLLECT-DETAIL-01` 验收，不改变 I01–I12（7 PARTIAL / 5 OPEN / 0 PASS）、27 RAW（2 RAW_PASS / 25 RAW_NONZERO）、R2-15/R2-16、UX-LEARN-01、UX-GALLERY-VERIFY-01、UI-01–07 或 Windows host acceptance。CI Runner/Jobs 未恢复前不重复 API push 触发；不打包、不合并、不发布。
