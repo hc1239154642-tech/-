@@ -90,7 +90,11 @@ function identity(image){
 }
 function knownSources(image){
   const values=[image?.sourcePage,...(Array.isArray(image?.sourcePages)?image.sourcePages:[])];
-  return [...new Set(values.filter(value=>{if(typeof value!=="string"||value.length>8192)return false;try{const u=new URL(value);return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password;}catch{return false;}}))];
+  return [...new Set(values.filter(value=>{if(typeof value!=="string"||value.length>8192)return false;try{
+    const u=new URL(value),host=u.hostname.toLowerCase().replace(/\\.+$/,"");
+    return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password&&
+      !/(^|\\.)(?:bing\\.com|google\\.[a-z.]+|yandex\\.[a-z.]+|ya\\.ru|sogou\\.com|tineye\\.com|lenso\\.ai)$/.test(host);
+  }catch{return false;}}))];
 }
 function candidateUrls(image){
   const values=[image?.originalCandidateUrl,image?.originalUrl,image?.url,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[])];
@@ -102,8 +106,7 @@ function joinProvenance(existing,incoming){
   const sourcePage=sourcePages.includes(existing.sourcePage)?existing.sourcePage:sourcePages[0]||"";
   // Status is derived from the merged, validated source-page set. A later
   // duplicate with no source must never erase an earlier real publisher URL.
-  const sourcePageStatus=sourcePages.length?"found":
-    existing.sourcePageStatus==="missing"||incoming.sourcePageStatus==="missing"?"missing":"";
+  const sourcePageStatus=sourcePages.length?"found":"missing";
   const same=(a,b)=>Array.isArray(a)&&a.length===b.length&&a.every((v,i)=>v===b[i]);
   if(existing.sourcePage===sourcePage&&same(existing.sourcePages,sourcePages)&&
     same(existing.originalCandidateUrls,originalCandidateUrls)&&existing.sourcePageStatus===sourcePageStatus)return existing;

@@ -12,8 +12,8 @@ function productionAppendEngineImageBatch(){
   const start=background.indexOf('function imageVariants(');
   const end=background.indexOf('// Metadata-only continuation updates',start);
   if(start<0||end<0)throw Error('background provenance helper boundary missing');
-  return new Function('JingSouSearchContinuation','crypto',
-    background.slice(start,end)+';return appendEngineImageBatch;')(Continuation,crypto);
+  return new Function('JingSouSearchContinuation','crypto','URL',
+    background.slice(start,end)+';return {appendEngineImageBatch,appendUnmergedResult,imageSourcePages};')(Continuation,crypto,URL);
 }
 async function storageRoundTrip(image){
   const data=new Map();
@@ -65,14 +65,34 @@ async function main(){
   const staleFound=Continuation.joinProvenance({...missing,sourcePageStatus:'found'}, {...missing,sourcePageStatus:undefined});
   A.equal(Object.hasOwn(staleFound,'sourcePageStatus'),false,'found without a source URL must be removed');
 
-  const append=productionAppendEngineImageBatch();
+  const {appendEngineImageBatch,appendUnmergedResult,imageSourcePages}=productionAppendEngineImageBatch();
+  const invalidGooglePage={...base,sourcePage:'https://www.google.com/search?tbm=isch&q=landscape',
+    sourcePages:['https://www.google.com/search?tbm=isch&q=landscape'],sourcePageStatus:'found'};
+  const filtered=Continuation.joinProvenance(missing,invalidGooglePage);
+  A.equal(filtered.sourcePage,'');
+  A.equal(filtered.sourcePageStatus,'missing','search-result URLs are not publisher sources');
+
+  const unmerged=new Map();
+  appendUnmergedResult(unmerged,invalidGooglePage,'google-images',0);
+  A.equal(unmerged.get('google-images:0').sourcePage,'');
+  A.equal(unmerged.get('google-images:0').sourcePageStatus,'missing');
+
   const map=new Map(),seen=new Map();
-  append(map,[missing],'google-images',seen);
-  append(map,[found],'google-images',seen);
+  appendEngineImageBatch(map,[missing],'google-images',seen);
+  appendEngineImageBatch(map,[found],'google-images',seen);
   A.equal(map.size,1,'same-engine duplicate remains one card');
   const deduped=[...map.values()][0];
   A.equal(deduped.sourcePage,publisher);
   A.equal(deduped.sourcePageStatus,'found');
+
+  const applyStart=background.indexOf('function applyContinuationProvenance(');
+  const applyEnd=background.indexOf('// Persistent, privacy-minimized download state',applyStart);
+  const apply=new Function('JingSouSearchContinuation','imageSourcePages',
+    background.slice(applyStart,applyEnd)+';return applyContinuationProvenance;')(Continuation,imageSourcePages);
+  const updated=new Map([['google-images:0',missing]]);
+  apply(updated,[invalidGooglePage],'google-images');
+  A.equal(updated.get('google-images:0').sourcePage,'');
+  A.equal(updated.get('google-images:0').sourcePageStatus,'missing');
 
   const {named,alias}=await storageRoundTrip(deduped);
   for(const snapshot of [named,alias]){
@@ -85,8 +105,11 @@ async function main(){
   console.log('PASS found→missing merge');
   console.log('PASS missing→missing merge');
   console.log('PASS reject found status without URL');
+  console.log('PASS search-engine result URL rejected as publisher source');
+  console.log('PASS unmerged result normalizes source status');
   console.log('PASS production same-engine dedup preserves source provenance');
+  console.log('PASS continuation update revalidates publisher source');
   console.log('PASS gallery named snapshot and active alias survive save/reopen');
-  console.log('TOTAL 6/6 PASS');
+  console.log('TOTAL 9/9 PASS');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

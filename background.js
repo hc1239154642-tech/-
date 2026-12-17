@@ -6344,7 +6344,8 @@ function appendUnmergedResult(map,image,engineId,index) {
   const key=map.has(id)?id+":"+crypto.randomUUID():id;
   const validPages=imageSourcePages(image);
   map.set(key,{...image,resultId:key,engineId:engineId||image.engineId||"",
-    sourcePage:validPages[0]||"",sourcePages:validPages,variants:imageVariants(image)});
+    sourcePage:validPages[0]||"",sourcePages:validPages,
+    sourcePageStatus:validPages.length?"found":"missing",variants:imageVariants(image)});
   return true;
 }
 
@@ -6369,7 +6370,8 @@ function appendEngineImageBatch(map, images, engineId, seen) {
         }
         map.set(id, {...merged, resultId:existing.resultId||id,
           engineId:existing.engineId||engineId||"", sourcePage:pages[0]||"",
-          sourcePages:pages, variants:[...variants.values()]});
+          sourcePages:pages,sourcePageStatus:pages.length?"found":"missing",
+          variants:[...variants.values()]});
         continue;
       }
       seen.delete(identity);
@@ -6378,7 +6380,8 @@ function appendEngineImageBatch(map, images, engineId, seen) {
     const id=map.has(baseId)?baseId+":"+crypto.randomUUID():baseId;
     const pages=imageSourcePages(image);
     map.set(id,{...image,resultId:id,engineId:engineId||image.engineId||"",
-      sourcePage:pages[0]||"",sourcePages:pages,variants:imageVariants(image)});
+      sourcePage:pages[0]||"",sourcePages:pages,
+      sourcePageStatus:pages.length?"found":"missing",variants:imageVariants(image)});
     seen.set(identity,id);added++;
   }
   return added;
@@ -6402,7 +6405,8 @@ function applyContinuationProvenance(map, updates, engineId){
     const merged=JingSouSearchContinuation.joinProvenance(current,next);
     if(merged===current)continue;
     const validPages=imageSourcePages(merged);
-    map.set(id,{...merged,sourcePage:validPages[0]||"",sourcePages:validPages});
+    map.set(id,{...merged,sourcePage:validPages[0]||"",sourcePages:validPages,
+      sourcePageStatus:validPages.length?"found":"missing"});
     changed++;
   }
   return changed;
