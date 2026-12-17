@@ -4985,7 +4985,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
       const sourceAttributes = ["data-lpage","data-source-url","data-source-page","data-page-url",
         "data-original-page-url","data-landing-page","data-purl","data-host-page-url"];
       const metadataAttributes = ["m","data-m","data-bem","data-state"];
-      const sourceKeys = /^(?:purl|detail_url|sourceurl|sourcepage|hostpageurl|pageurl|landingpageurl|originalpageurl|source|href|link)$/i;
+      const sourceKeys = /^(?:purl|detail_url|sourceurl|sourcepage|hostpageurl|pageurl|landingpageurl|originalpageurl|source)$/i;
       const nodes = [];
       for (let node = img || card, depth = 0; node && depth < 7; node = node.parentElement, depth++) {
         nodes.push(node);
