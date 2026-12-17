@@ -23,6 +23,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Detail-page collection and cross-engine provenance regression
+        run: |
+          node tests/page-image-details.cjs
+          node tests/google-image-source-gallery-chain.cjs
+          node tests/cross-engine-source-provenance.cjs
       - name: Enforce single-trigger M144 regression workflow
         run: node tests/m144-workflow-single-trigger.cjs
       - name: Validate initial integration source and historical archive pins
