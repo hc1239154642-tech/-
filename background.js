@@ -4756,7 +4756,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
       try {
         const u=new URL(resolved);if(u.username||u.password)return "";
         const host=u.hostname.toLowerCase();
-        if (/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org)$/.test(host)) return "";
+        if (/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org|(?:www\.)?baidu\.com(?:\.cn)?|image\.baidu\.com|graph\.baidu\.com|so\.com|(?:[a-z0-9-]+\.)*search\.yahoo\.com|startpage\.com|dogpile\.com|qwant\.com|oscobo\.com|gibiru\.com|swisscows\.com|leptons\.xyz|paulgo\.io|search\.naver\.com|duckduckgo\.com)$/.test(host)) return "";
       }catch{return "";}
       return resolved;
     };
@@ -4790,7 +4790,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
       if(bingKeyword&&rule.parser==="bing"&&imgNode)parsedBingKeywordNodes.add(imgNode);
       const confirmedDistinct=Boolean(explicitOriginal && explicitOriginal!==shown);
       const effectiveOriginal=explicitOriginal||shown;
-      const source=engineId.startsWith("google-")?publisherPageUrl(sourcePage):publisherUrl(sourcePage);
+      const source=publisherPageUrl(sourcePage);
       const key=canonical(effectiveOriginal||shown);
       const candidate={
         url:shown, originalUrl:effectiveOriginal,
@@ -4978,6 +4978,74 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
         }
       }
     }
+    // Cross-provider source-page recovery. Keep extraction scoped to the image's
+    // own card; never infer a publisher from an unrelated neighbouring card.
+    const sourcePageFromCard = (img, card, imageLinks = []) => {
+      const values = [];
+      const sourceAttributes = ["data-lpage","data-source-url","data-source-page","data-page-url",
+        "data-original-page-url","data-landing-page","data-purl","data-host-page-url"];
+      const metadataAttributes = ["m","data-m","data-bem","data-state"];
+      const sourceKeys = /^(?:purl|detail_url|sourceurl|sourcepage|hostpageurl|pageurl|landingpageurl|originalpageurl|source|href|link)$/i;
+      const nodes = [];
+      for (let node = img || card, depth = 0; node && depth < 7; node = node.parentElement, depth++) {
+        nodes.push(node);
+        if (node === card) break;
+      }
+      const push = value => {
+        if (typeof value === "string" && value.trim() && value.length <= 8192) values.push(value.trim());
+      };
+      for (const node of nodes) {
+        for (const name of sourceAttributes) push(node.getAttribute?.(name));
+        for (const name of metadataAttributes) {
+          const raw = node.getAttribute?.(name);
+          if (!raw || raw.length > 32000 || !/^[\[{]/.test(raw.trim())) continue;
+          try {
+            let visited = 0;
+            const walk = (value, depth = 0) => {
+              if (!value || typeof value !== "object" || depth > 5 || visited++ > 500) return;
+              if (Array.isArray(value)) {
+                for (const item of value.slice(0, 80)) walk(item, depth + 1);
+                return;
+              }
+              for (const [key, item] of Object.entries(value).slice(0, 100)) {
+                if (sourceKeys.test(key) && typeof item === "string") push(item);
+                else if (item && typeof item === "object") walk(item, depth + 1);
+              }
+            };
+            walk(JSON.parse(raw));
+          } catch {}
+        }
+      }
+      const ownLink = img?.closest?.("a[href]");
+      if (ownLink?.href) push(ownLink.href);
+      if (card?.querySelectorAll?.("img")?.length === 1) {
+        for (const link of [...(card.querySelectorAll("a[href]") || [])].slice(0, 30)) push(link?.href);
+      }
+      const seen = new Set();
+      for (const raw of values) {
+        if (seen.has(raw)) continue;
+        seen.add(raw);
+        const candidates = [raw];
+        try {
+          const wrapped = new URL(raw, location.href);
+          if (wrapped.username || wrapped.password) continue;
+          if (/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com)$/.test(wrapped.hostname)) {
+            for (const key of ["url","rurl","u","target","imgrefurl","purl","page","source","q"]) {
+              const value = wrapped.searchParams.get(key);
+              if (value && /^(?:https?:\/\/|\/\/)/i.test(value)) candidates.push(value);
+            }
+          }
+        } catch {}
+        for (const candidate of candidates) {
+          const page = publisherPageUrl(candidate);
+          if (!page) continue;
+          const normalized = canonical(page);
+          if (imageLinks.some(value => value && canonical(value) === normalized)) continue;
+          return page;
+        }
+      }
+      return "";
+    };
     // Bing SBIIRP result pages and newer Yandex CBIR grids do not always use
     // the legacy a.iusc / .serp-item selectors. Read result card metadata
     // and visible media surfaces before allowing the generic page fallback.
@@ -5009,8 +5077,9 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
         const preview = pick(meta, ["turl","thumb","previewUrl","preview","image","src"]) ||
           picture || backgroundUrl(card) || backgroundUrl(card.querySelector("[style]") || card);
         const original = bestImageCandidate(img,pick(meta, ["murl","img_href","origUrl","du","originalUrl","url"])) || preview;
-        const page = pick(meta, ["purl","detail_url","sourceUrl","source"]) ||
+        const pageCandidate = pick(meta, ["purl","detail_url","sourceUrl","source","hostPageUrl","pageUrl","landingPageUrl","originalPageUrl"]) ||
           card.closest("a[href]")?.href || card.querySelector("a[href]")?.href || "";
+        const page = publisherPageUrl(pageCandidate) || sourcePageFromCard(img, card, [preview, original]);
         add(preview, original, page, meta.t || meta.title || img?.alt || "",
           img?.naturalWidth || img?.width || 0, img?.naturalHeight || img?.height || 0);
       }
@@ -6321,7 +6390,7 @@ function isActualPublisherPage(value) {
     if(!["http:","https:"].includes(u.protocol))return false;
     const host=u.hostname.toLowerCase();
     // These are search results / proxies, not the original publisher page.
-    if (/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai)$/.test(host))
+    if (/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org|(?:www\.)?baidu\.com(?:\.cn)?|image\.baidu\.com|graph\.baidu\.com|so\.com|(?:[a-z0-9-]+\.)*search\.yahoo\.com|startpage\.com|dogpile\.com|qwant\.com|oscobo\.com|gibiru\.com|swisscows\.com|leptons\.xyz|paulgo\.io|search\.naver\.com|duckduckgo\.com)$/.test(host))
       return false;
     return true;
   }catch{return false;}
