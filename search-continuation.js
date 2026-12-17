@@ -93,7 +93,7 @@ function knownSources(image){
   return [...new Set(values.filter(value=>{if(typeof value!=="string"||value.length>8192)return false;try{
     const u=new URL(value),host=u.hostname.toLowerCase().replace(/\.+$/,"");
     return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password&&
-      !/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai)$/.test(host);
+      !/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org|(?:www\.)?baidu\.com(?:\.cn)?|image\.baidu\.com|graph\.baidu\.com|so\.com|(?:[a-z0-9-]+\.)*search\.yahoo\.com|startpage\.com|dogpile\.com|qwant\.com|oscobo\.com|gibiru\.com|swisscows\.com|leptons\.xyz|paulgo\.io|search\.naver\.com|duckduckgo\.com)$/.test(host);
   }catch{return false;}}))];
 }
 function candidateUrls(image){
