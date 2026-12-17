@@ -10,6 +10,8 @@ A.ok(match,'production extraction transaction helper is present');
 const gatherMatch=source.match(/async function gatherAllPages\([\s\S]*?\n\}\n\nfunction hostMatches/);
 A.ok(gatherMatch&&/JingSouGalleryQuality\.withGalleryStorage\(navigator\.locks/.test(gatherMatch[0]),
  'legacy all-pages gallery writer shares the same storage lock');
+A.ok(gatherMatch&&/initialGalleryExists/.test(gatherMatch[0])&&/GALLERY_TASK_CHANGED/.test(gatherMatch[0])&&/stableGalleryState\(currentState\?\.extractedImages\)/.test(gatherMatch[0]),
+ 'all-pages writer rejects stale snapshot after another gallery task changes');
 const helper=match[0].replace(/\n+\s*function safePageImageNextUrl[\s\S]*$/,'');
 const run=vm.runInNewContext('('+helper+')',{URL});
 const galleryUrl='chrome-extension://extension-id/gallery.html';
