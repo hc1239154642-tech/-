@@ -30,7 +30,7 @@ function harness(config={}){
  const options={
   targetTab:sourceTab,getActiveTab:async()=>sourceTab,
   collect:async()=>{calls.push('collect');if(config.collectFail)throw Error('script failed');return config.invalidResult?{images}:images;},
-  storage,tabs,galleryUrl,withStorageLock:async action=>{lockCalls++;if(config.lockFail)throw Error('lock denied');return action();},
+  storage,tabs,galleryUrl,withStorageLock:async action=>{lockCalls++;if(config.lockFail)throw Error('lock denied');if(config.replaceBeforeSnapshot)data.extractedImages=clone(config.replaceBeforeSnapshot);return action();},
   now:(()=>{let n=1000;return()=>++n;})(),makeId:()=> 'attempt-0001'
  };
  return {data,calls,options,get lockCalls(){return lockCalls;}};
@@ -76,6 +76,14 @@ async function main(){
 
  h=harness({snapshotReadFail:true});await A.rejects(run(h.options),e=>e.code==='EXTRACT_STORAGE_SNAPSHOT_FAILED');A.equal(Object.hasOwn(h.data,'extractedImages'),false);
  console.log('PASS snapshot read fault; no overwrite');
+  const newerTask={extractionId:'newer-task-002',pageUrl:'https://newer.example/gallery',images:[{url:'https://newer.example/keep.jpg'}]};
+  h=harness({prior:{extractionId:'resume-task-001'},replaceBeforeSnapshot:newerTask});
+  h.options.expectedExistingExtractionId='resume-task-001';
+  await A.rejects(run(h.options),e=>e.code==='EXTRACT_TASK_CHANGED'&&e.phase==='storage_snapshot');
+  A.deepEqual(h.data.extractedImages,newerTask);
+  A.equal(h.calls.includes('set:extractedImages'),false);
+  A.equal(h.data.pageImageExtractionDiagnostics[0].failureCode,'EXTRACT_TASK_CHANGED');
+  console.log('PASS queued resume task identity CAS: replacement detected under storage lock; newer gallery preserved');
 
  h=harness({prior:{keep:'old'},writeFail:true});await A.rejects(run(h.options),e=>e.code==='EXTRACT_STORAGE_WRITE_FAILED');
  A.deepEqual(h.data.extractedImages,{keep:'old'});A.equal(h.data.pageImageExtractionDiagnostics[0].rollbackStatus,'RESTORED');
