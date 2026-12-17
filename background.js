@@ -6899,6 +6899,14 @@ async function gatherAllPages(startUrl, pageTitle = "全站图片") {
   try { start = new URL(startUrl); } catch { throw new Error("起始网址无效"); }
   if (!["http:", "https:"].includes(start.protocol)) throw new Error("起始网址无效");
   const startOrigin = start.origin;
+  const initialGalleryState = await chrome.storage.local.get("extractedImages");
+  const initialGalleryExists = Object.prototype.hasOwnProperty.call(initialGalleryState || {}, "extractedImages");
+  const initialGallery = initialGalleryState?.extractedImages;
+  const stableGalleryState = value => JSON.stringify(value, (_key, item) =>
+    item && typeof item === "object" && !Array.isArray(item)
+      ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]]))
+      : item
+  );
   await ensureOffscreenDocument();
   const settings = await chrome.storage.local.get(["gatherDelay", "maxGatherPages", "localRules", "cloudRules"]);
   const delay = normalizeGatherSetting(settings.gatherDelay, 0, 30000, 500);
@@ -6925,9 +6933,15 @@ async function gatherAllPages(startUrl, pageTitle = "全站图片") {
     if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
   }
 
-  await JingSouGalleryQuality.withGalleryStorage(navigator.locks, async () =>
-    chrome.storage.local.set({ extractedImages: { pageTitle: `${pageTitle} · 全部分页`, pageUrl: startUrl, images: [...images.values()], createdAt: Date.now(), pages: visited.size } })
-  );
+  await JingSouGalleryQuality.withGalleryStorage(navigator.locks, async () => {
+    const currentState = await chrome.storage.local.get("extractedImages");
+    const currentExists = Object.prototype.hasOwnProperty.call(currentState || {}, "extractedImages");
+    if (currentExists !== initialGalleryExists ||
+        stableGalleryState(currentState?.extractedImages) !== stableGalleryState(initialGallery)) {
+      throw new Error("GALLERY_TASK_CHANGED");
+    }
+    await chrome.storage.local.set({ extractedImages: { pageTitle: `${pageTitle} · 全部分页`, pageUrl: startUrl, images: [...images.values()], createdAt: Date.now(), pages: visited.size } });
+  });
   await chrome.tabs.create({ url: chrome.runtime.getURL("gallery.html") });
   return { count: images.size, pages: visited.size, rule: rule?.name || "通用分页识别" };
 }
