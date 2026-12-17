@@ -26,6 +26,7 @@ jobs:
       - name: Detail-page collection and cross-engine provenance regression
         run: |
           node tests/page-image-details.cjs
+          node tests/page-image-extraction.cjs
           node tests/google-image-source-gallery-chain.cjs
           node tests/cross-engine-source-provenance.cjs
       - name: Enforce single-trigger M144 regression workflow
