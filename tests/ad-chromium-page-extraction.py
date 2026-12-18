@@ -8,6 +8,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=")
 DATA = "data:image/png;base64," + base64.b64encode(PNG).decode()
+FRAME_HTML = """<!doctype html><html><head><title>Same-origin iframe fixture</title><style>#frame-bg{width:8px;height:8px;background-image:url('/fixture-frame-bg.png')}</style></head><body><div id="frame-bg"></div><img id="iframe-image" src="/fixture-frame.png" width="5" height="5" alt="iframe fixture"></body></html>"""
 HTML = """<!doctype html><html><head><title>Offline extraction fixture</title>
 <meta property="og:image" content="/fixture-og.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"ImageObject","image":"/fixture-jsonld.png"}</script>
@@ -17,7 +18,7 @@ HTML = """<!doctype html><html><head><title>Offline extraction fixture</title>
 <picture><source srcset="/fixture-picture.webp 1200w"><img id="picture-fixture" src="/fixture-picture-thumb.jpg" width="7" height="7" alt="picture fixture"></picture>
 <img id="responsive-fixture" src="/fixture-responsive-small.jpg" srcset="/fixture-responsive-small.jpg 320w, /fixture-responsive-large.jpg 1200w" width="7" height="7" alt="responsive fixture">
 <div id="background-fixture"></div><div id="shadow-host"></div>
-<iframe id="same-origin-frame" srcdoc="<style>#frame-bg{width:8px;height:8px;background-image:url('/fixture-frame-bg.png')}</style><div id='frame-bg'></div><img id='iframe-image' src='/fixture-frame.png' width='5' height='5' alt='iframe fixture'>"></iframe>
+<iframe id="same-origin-frame" src="/offline-iframe-document"></iframe>
 <script>
 const shadow=document.querySelector('#shadow-host').attachShadow({mode:'open'});
 shadow.innerHTML='<style>.shadow-bg{width:8px;height:8px;background-image:url("/fixture-shadow-bg.png")}</style><img id="shadow-image" src="/fixture-shadow.png" width="6" height="6" alt="shadow fixture"><div class="shadow-bg"></div>';
@@ -52,7 +53,9 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     context.on("page", watch)
     def route(request):
         external_requests.append(request.request.url)
-        if request.request.resource_type == "document" and "lens.google.com" in request.request.url:
+        if request.request.resource_type == "document" and request.request.url.endswith("/offline-iframe-document"):
+            request.fulfill(status=200, content_type="text/html", body=FRAME_HTML)
+        elif request.request.resource_type == "document" and "lens.google.com" in request.request.url:
             request.fulfill(status=200, content_type="text/html", body="<!doctype html><title>fixture host</title>")
         elif request.request.resource_type == "document" and any(host in request.request.url for host in ("in.pinterest.com", "www.pinterest.com", "uk.pinterest.com", "de.pinterest.com", "fr.pinterest.com", "jp.pinterest.com")):
             request.fulfill(status=200, content_type="text/html", body="<!doctype html><title>offline Pinterest fixture</title>")
