@@ -77,6 +77,23 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     source.goto("https://lens.google.com/offline-extraction-fixture")
     source.set_content(HTML, wait_until="load")
     source.wait_for_function("()=>document.querySelector('#inline-fixture')?.complete && document.querySelector('#same-origin-frame')?.contentDocument?.querySelector('#iframe-image')?.complete && document.querySelector('#shadow-host')?.shadowRoot?.querySelector('#shadow-image')")
+    frame_probe = source.evaluate("""() => {
+      const frame = document.querySelector('#same-origin-frame');
+      const child = frame?.contentDocument;
+      const image = child?.querySelector('#iframe-image');
+      return {
+        topOrigin: location.origin,
+        frameSrc: frame?.src || '',
+        childOrigin: (() => { try { return child?.location.origin || ''; } catch (error) { return 'blocked:' + String(error); } })(),
+        childUrl: child?.URL || '',
+        childBaseURI: child?.baseURI || '',
+        imageSrc: image?.src || '',
+        imageCurrentSrc: image?.currentSrc || '',
+        imageComplete: image?.complete ?? false,
+        imageNaturalWidth: image?.naturalWidth ?? 0
+      };
+    }""")
+    print("SAME_ORIGIN_IFRAME_PROBE=" + json.dumps(frame_probe, ensure_ascii=False))
     source_tab = worker.evaluate("""async()=>{
       const rows=await chrome.tabs.query({url:'https://lens.google.com/*'});
       const tab=rows.find(x=>x.url.includes('/offline-extraction-fixture'));
