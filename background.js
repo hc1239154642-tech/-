@@ -6302,7 +6302,7 @@ function extractPageImages(targetTab = null, { crawlPages = false, resumeCheckpo
                   const view=element.ownerDocument?.defaultView||window;
                   const bg = view.getComputedStyle(element,pseudo).backgroundImage;
                   if (!bg || bg==="none") continue;
-                  for (const match of bg.matchAll(/url\\(["']?(.+?)["']?\\)/g)) {
+                  for (const match of bg.matchAll(/url\(["']?(.+?)["']?\)/g)) {
                     const absolute=absoluteUrl(match[1],baseUrl);
                     add(absolute, element.clientWidth, element.clientHeight, pseudo ? "伪元素背景图片" : "背景图片", absolute, pseudo ? "CSS 伪元素背景原图" : "CSS 背景原图");
                   }
