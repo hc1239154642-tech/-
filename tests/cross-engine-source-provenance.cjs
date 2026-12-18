@@ -75,7 +75,7 @@ const galleryUrlStart = gallery.indexOf("function isImageHttpUrl(");
 const galleryUrlEnd = gallery.indexOf("function getMaxUrlCandidates(",galleryUrlStart);
 const gallerySourceStart = gallery.indexOf("function getImageSourcePage(");
 const gallerySourceEnd = gallery.indexOf("// Floating preview",gallerySourceStart);
-A.ok(galleryUrlStart >= 0 && galleryUrlEnd > galleryUrlStart && gallerySourceStart > galleryUrlEnd,"gallery resolver source boundary");
+A.ok(galleryUrlStart >= 0 && galleryUrlEnd > galleryUrlStart && gallerySourceStart >= 0 && gallerySourceEnd > gallerySourceStart,"gallery resolver source boundary");
 const resolveSource = new Function("URL",
   gallery.slice(galleryUrlStart,galleryUrlEnd)+gallery.slice(gallerySourceStart,gallerySourceEnd)+"\nreturn getImageSourcePage;")(URL);
 const allImages = [];
