@@ -1551,3 +1551,10 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **诊断补丁**：tests/ad-chromium-page-extraction.py 增加 SAME_ORIGIN_IFRAME_PROBE 输出，记录 top origin、frame src、child origin/URL/baseURI、图片 src/currentSrc/complete/naturalWidth，以确认失败发生在 DOM 可访问性、同源判定、URL 解析还是后续采集。提交 5993c331bb80e74b6cc4f7c43f1170e10c6f6f45，Blob 1d520f6ec9e385328e49f18e9f80409b1347d062。
 - **下一验证点**：必须 checkout 最新分支 HEAD，先重跑已修正的 page-image-details 与 cross-engine-source-provenance 测试，再重跑 Chromium fixture 并回传 probe。不得沿用 e5aa71f9 的旧结果；当前尚未确认两项测试夹具修复是否通过，也未完成 iframe 根因闭环。
 - **状态守恒**：网页采集分页/续采/详情父项、I01–I12、27 RAW、R2-15/R2-16、UX/UI 与 Windows Host 状态不变。PR 保持 OPEN / Draft / 未合并；TEST-ONLY，不打包、不标 Ready、不发布。
+## 2026-12-18｜回归复测暴露的测试夹具根因与修正
+
+- **用户实测基线**：checkout `4646faf45b52531403fe25a6da3a690c7b45a5f4`。测试 2 `page-image-extraction.cjs` PASS；测试 3 `google-image-source-gallery-chain.cjs` 10/10 PASS。测试 1 在 `gallery-hd-rules.js:185` 报 `require is not defined`；测试 4 仍在 source boundary 断言失败；测试 5 iframe 图片缺失。
+- **根因 A（测试 1）**：HD rules VM fixture 没有注入测试已创建的 `JingSouGalleryQuality` 全局 API，导致生产模块的 Node/CommonJS fallback `require()` 在 VM 中被触发。测试沙箱现已注入同一 quality API，保持生产代码不变。提交 `8962c2dbdf03249b511347884680d55d51653955`，Blob `43ba47805b9a9a2ad32c05e31aef9513d0fb9c01`。
+- **根因 B（测试 4）**：修正后仍遗留 `gallerySourceStart > galleryUrlEnd` 的函数物理顺序假设。生产 `getImageSourcePage` 实际位于 `isImageHttpUrl` 前面。断言现只分别验证两个函数区间完整有效，不要求顺序；抽取仍指向真实生产函数。提交 `cf3b88adc73a0f053407ea418a425442469d0b05`，Blob `4d717bbb9ccad5579019ed7473faced82a5cb2c1`。
+- **根因 C（测试 5）**：fixture 使用 `srcdoc` iframe，Chromium 报告 child origin 为 `null`（opaque origin），虽然 baseURI 与父页相同；生产采集器有意只读取真实 same-origin frame，故拒绝该 frame 正确。测试错误地将 srcdoc 标为 same-origin。现改用同一 `https://lens.google.com` origin 下独立 `/offline-iframe-document` 文档，由本地 route 提供 HTML，验证真实 same-origin iframe，不放宽生产采集权限。保留 iframe 图片与背景图断言及 probe。提交 `089778149a44b1a7a168dacbc1bd53e01ec4943e`，Blob `b43274399a167848908340baa7fabfb119e051cd`。
+- **状态**：以上三项均为测试夹具修正，尚未在 Codespaces 重跑。生产 iframe 采集逻辑未更改；不能据此声称 iframe 已 PASS。测试 2、3 通过状态仅对应用户已执行的 `4646faf` 源码版本。需要在最新分支 HEAD 上重跑全部五项后再判定。未打包，PR 继续 Draft / TEST-ONLY。
