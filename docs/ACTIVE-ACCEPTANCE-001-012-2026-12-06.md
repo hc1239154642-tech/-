@@ -1558,3 +1558,9 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **根因 B（测试 4）**：修正后仍遗留 `gallerySourceStart > galleryUrlEnd` 的函数物理顺序假设。生产 `getImageSourcePage` 实际位于 `isImageHttpUrl` 前面。断言现只分别验证两个函数区间完整有效，不要求顺序；抽取仍指向真实生产函数。提交 `cf3b88adc73a0f053407ea418a425442469d0b05`，Blob `4d717bbb9ccad5579019ed7473faced82a5cb2c1`。
 - **根因 C（测试 5）**：fixture 使用 `srcdoc` iframe，Chromium 报告 child origin 为 `null`（opaque origin），虽然 baseURI 与父页相同；生产采集器有意只读取真实 same-origin frame，故拒绝该 frame 正确。测试错误地将 srcdoc 标为 same-origin。现改用同一 `https://lens.google.com` origin 下独立 `/offline-iframe-document` 文档，由本地 route 提供 HTML，验证真实 same-origin iframe，不放宽生产采集权限。保留 iframe 图片与背景图断言及 probe。提交 `089778149a44b1a7a168dacbc1bd53e01ec4943e`，Blob `b43274399a167848908340baa7fabfb119e051cd`。
 - **状态**：以上三项均为测试夹具修正，尚未在 Codespaces 重跑。生产 iframe 采集逻辑未更改；不能据此声称 iframe 已 PASS。测试 2、3 通过状态仅对应用户已执行的 `4646faf` 源码版本。需要在最新分支 HEAD 上重跑全部五项后再判定。未打包，PR 继续 Draft / TEST-ONLY。
+## 2026-12-18｜第二次复测：iframe 已进入真实同源路径，剩余两项测试夹具修正
+
+- **实测 HEAD**：`de11335fdd7282474e7e0cdc865714a910521e25`。测试 2 PASS；测试 3 10/10 PASS；测试 4 4 groups PASS。测试 1 在共享详情页 `parentImageUrls` 断言处再次暴露 VM 跨 realm 数组比较；测试 5 已成功采集真实同源 iframe（probe 显示 childOrigin 与 topOrigin 均为 `https://lens.google.com`，frame 图片完整且 naturalWidth=1），随后在 `<picture>`/`srcset` 断言处失败。
+- **测试 1 修正**：`parentImageUrls` 断言使用 `Array.from` 归一化 VM 数组，与此前同文件的跨 realm 处理一致。提交 `1d423cc918b548737c3b2b44b91fcde2379ea765`，Blob `d36d71bc72f442bc1f936abae10de6e352f1b48d`。
+- **测试 5 修正**：Chromium 已将 `<picture>` 与 `srcset` 中实际选中的资源提升为 `img.currentSrc`，生产采集器正确将其作为实际图片 URL，而非重复列为独立 `originalCandidateUrls`。断言改为检查 `image_urls + candidate_urls`，继续要求两个资源均实际出现，不降低采集覆盖要求。提交 `500f2f289e3db35f30d6dbc9f9508c404f8d069d`，Blob `d3d2b76e1dab19956f1df92d8af25ce640fd2c27`。
+- **尚未复测**：以上最新两项修改未在 Codespaces 执行。测试 5 的 iframe 与 shadow DOM 图片、lazy image 已通过到达后续断言的路径；picture/srcset 的新断言及后续背景图、metadata、隐私诊断断言仍待完整通过。生产代码本轮未修改。PR 仍 Draft / TEST-ONLY，不构建包。
