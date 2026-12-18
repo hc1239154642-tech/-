@@ -29,7 +29,7 @@ vm.runInNewContext(qualitySource, qualitySandbox, { filename: "gallery-quality.j
 const quality = qualitySandbox.JingSouGalleryQuality;
 assert.ok(quality && typeof quality.chooseOriginalCandidate === "function");
 const hdModule = { exports: {} };
-const hdSandbox = { URL, Map, Set, Date, Promise, Object, Array, Number, String, Math, JSON, module: hdModule };
+const hdSandbox = { URL, Map, Set, Date, Promise, Object, Array, Number, String, Math, JSON, module: hdModule, JingSouGalleryQuality: quality };
 hdSandbox.globalThis = hdSandbox;
 vm.runInNewContext(hdRulesSource, hdSandbox, { filename: "gallery-hd-rules.js" });
 const hdRules = hdModule.exports;
