@@ -129,8 +129,11 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     assert any("/fixture-frame.png" in url for url in image_urls), image_urls
     assert any("/fixture-lazy.png" in url for url in image_urls), image_urls
     candidate_urls = [url for row in payload["images"] for url in row.get("originalCandidateUrls", [])]
-    assert any("/fixture-picture.webp" in url for url in candidate_urls), candidate_urls
-    assert any("/fixture-responsive-large.jpg" in url for url in candidate_urls), candidate_urls
+    # Chromium promotes the selected <picture>/srcset resource to currentSrc.
+    # It is then the collected image URL, not a distinct unverified candidate.
+    observed_urls = image_urls + candidate_urls
+    assert any("/fixture-picture.webp" in url for url in observed_urls), observed_urls
+    assert any("/fixture-responsive-large.jpg" in url for url in observed_urls), observed_urls
     assert any("/fixture-shadow-bg.png" in url for url in image_urls), image_urls
     assert any("/fixture-frame-bg.png" in url for url in image_urls), image_urls
     metadata = [row for row in payload["images"] if row.get("publisherMetadataCandidate")]
