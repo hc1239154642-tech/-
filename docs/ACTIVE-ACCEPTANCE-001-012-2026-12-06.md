@@ -1586,3 +1586,10 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **门禁结论**：五项原生门禁在同一 SHA 全部 PASS。此结论仅限离线/合成 fixtures 与原生 Node/Chromium 回归；不代表实时 Google/Bing/Yandex/Pinterest 等 provider 页面、真实分页网站、Windows Chrome Host、七界面视觉验收或正式安装包验收通过。
 - **CI 与交付边界**：本次回读 PR #102 HEAD 仍为本 SHA，PR OPEN / Draft / 未合并。该 SHA 未发现 GitHub Push workflow runs/status checks；CI 仍 CI_NOT_EXECUTED。无 Windows Host / live provider / UI-01—07 实测、无 build archive identity / SHA / 安装包证据；不打包、不标 Ready、不合并、不发布。
 - **状态守恒**：本轮仅把 PAGE-WEB-COLLECT-PAGINATION-01、PAGE-WEB-COLLECT-RESUME-01、GOOGLE-IMAGE-SOURCE-01、PAGE-WEB-COLLECT-DETAIL-01 的对应原生离线门禁更新为 PASS，不关闭父级实机验收。I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；27 RAW 仍 2 RAW_PASS / 25 RAW_NONZERO；R2-15/R2-16、UX、UI-01—07、Windows Host 状态不变。NEW_ANTI_PATTERN=NONE。
+
+
+## 2026-12-18｜五项门禁后的 GitHub Actions 事件核验
+
+- **测试源码身份**：五项原生 Node/Chromium 用户日志对应代码 SHA `aa8d4c5239b766a46836dbc90b85f3910b54e8df`。其后仅追加本动态台账文档提交 `d47f09c00934debffb9130b32a25ef918e340a87`；没有在五项实测后改动被测生产代码或测试代码。PR HEAD 当前为文档提交 `d47f09c`。
+- **Actions 事件**：GitHub 返回 Push workflow Run `50271743248`，workflow `.github/workflows/main-v4-initial-admission.yml`，status=completed / conclusion=failure；进一步读取 Jobs 与 Artifacts 均为空数组（0 Jobs / 0 Artifacts），Combined Status 为空。按证据归类 `CI_NOT_EXECUTED / JOBS_EMPTY / NO_ARTIFACTS`，不能称为产品测试失败，也不能称为 CI PASS。
+- **门禁结论**：五项原生门禁仍为同一被测代码 SHA 的 5/5 PASS；GitHub Actions 没有实际执行测试任务。PR #102 仍 OPEN / Draft / 未合并。不得因该空 Run 标记 CI 失败根因已定位为产品代码，也不得因此提前标 Ready。
