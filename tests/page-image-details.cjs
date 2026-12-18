@@ -228,7 +228,7 @@ async function main() {
   assert.equal(f.created.length, 4);
   assert.equal(f.rows.collectionReceipt.detailPageReceipt.candidates, 12);
   assert.equal(f.rows.length, 13);
-  assert.deepEqual(f.rows.collectionReceipt.detailPageReceipt.detailPages.map(x => x.candidateCount), [3, 3, 3, 3]);
+  assert.deepEqual(Array.from(f.rows.collectionReceipt.detailPageReceipt.detailPages, x => x.candidateCount), [3, 3, 3, 3]);
   console.log("PASS three candidates per detail page and twelve-candidate total cap");
 
   f = await fixture({
