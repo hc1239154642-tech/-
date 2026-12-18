@@ -209,7 +209,7 @@ async function main() {
   assert.equal(f.created.length, 1);
   assert.equal(f.removed.length, 1);
   assert.equal(f.rows.length, 3);
-  assert.deepEqual(f.rows[2].parentImageUrls, ["https://site.example/thumb.jpg", "https://site.example/thumb-2.jpg"]);
+  assert.deepEqual(Array.from(f.rows[2].parentImageUrls), ["https://site.example/thumb.jpg", "https://site.example/thumb-2.jpg"]);
   assert.equal(f.rows[0].detailPageCandidates.length, 1);
   assert.equal(f.rows[0].detailPageCandidates[0].detailPageUrl, "https://site.example/item/shared");
   assert.equal(f.rows[1].detailPageCandidates.length, 1);
