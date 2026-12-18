@@ -1544,3 +1544,10 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **最小测试修正**：tests/page-image-details.cjs 对 VM realm 导出的候选数组使用 Array.from 归一到 Node realm 后再做严格内容断言，不改变生产逻辑或断言语义；提交 68b6b566af5ed0d264b1d6f91a02650d7d7b01f8，Blob 24a1ff858913bf9cf4065027719348f2453f67f1。tests/cross-engine-source-provenance.cjs 改为按函数名独立定位 getImageSourcePage，不再假设其相对位置；仍抽取真实生产 isImageHttpUrl 与 getImageSourcePage helper，不放宽域名拒绝断言；提交 9b838acd554f2837589534e4cbb903ae3d58f3fe，Blob 843bc98f90dbcd0b37150bd532e4a77f47d3a77f。
 - **最新身份**：PR #102 HEAD 9b838acd554f2837589534e4cbb903ae3d58f3fe，PR OPEN / Draft / 未合并。以上测试修正尚未在 Codespaces 重跑；五项门禁仍未全绿，Chromium、打包与包身份校验未完成。
 - **状态守恒**：网页采集分页/续采/详情父项不升级；I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；27 RAW 仍 2 RAW_PASS / 25 RAW_NONZERO；R2-15/R2-16、UX/UI、Windows Host 状态不变。保持 TEST-ONLY，不打包、不标 Ready、不合并、不发布。
+## 2026-12-18｜Chromium iframe 采集失败诊断接线
+
+- **用户实测**：Chromium 页面采集测试在断言 iframe 图片 `/fixture-frame.png` 未进入 image_urls 时失败；返回列表含 data URI、lazy、picture、responsive srcset、Shadow DOM、OG、JSON-LD 候选，缺少 iframe 图片。此项归类 `IFRAME_EXTRACTION_REGRESSION_OR_FIXTURE_ENVIRONMENT / FAIL_NEEDS_ROOT_CAUSE`，不得记 PASS。
+- **源码初查**：background.js 当前实现声明遍历 bounded open Shadow DOM 与 same-origin iframe documents，并以 `child.location.origin === location.origin` 检查同源，再以 child document baseURI 解析图片地址。现有失败日志不足以区分 iframe contentDocument/origin/baseURI 在 Chromium fixture 中的实际状态，暂不盲改生产采集器。
+- **诊断补丁**：tests/ad-chromium-page-extraction.py 增加 SAME_ORIGIN_IFRAME_PROBE 输出，记录 top origin、frame src、child origin/URL/baseURI、图片 src/currentSrc/complete/naturalWidth，以确认失败发生在 DOM 可访问性、同源判定、URL 解析还是后续采集。提交 5993c331bb80e74b6cc4f7c43f1170e10c6f6f45，Blob 1d520f6ec9e385328e49f18e9f80409b1347d062。
+- **下一验证点**：必须 checkout 最新分支 HEAD，先重跑已修正的 page-image-details 与 cross-engine-source-provenance 测试，再重跑 Chromium fixture 并回传 probe。不得沿用 e5aa71f9 的旧结果；当前尚未确认两项测试夹具修复是否通过，也未完成 iframe 根因闭环。
+- **状态守恒**：网页采集分页/续采/详情父项、I01–I12、27 RAW、R2-15/R2-16、UX/UI 与 Windows Host 状态不变。PR 保持 OPEN / Draft / 未合并；TEST-ONLY，不打包、不标 Ready、不发布。
