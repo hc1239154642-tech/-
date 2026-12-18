@@ -73,7 +73,7 @@ const append = new Function("JingSouSearchContinuation","crypto","URL",
   background.slice(appendStart,appendEnd) + "\nreturn {appendEngineImageBatch,imageSourcePages};")(Continuation,crypto,URL);
 const galleryUrlStart = gallery.indexOf("function isImageHttpUrl(");
 const galleryUrlEnd = gallery.indexOf("function getMaxUrlCandidates(",galleryUrlStart);
-const gallerySourceStart = gallery.indexOf("function getImageSourcePage(",galleryUrlEnd);
+const gallerySourceStart = gallery.indexOf("function getImageSourcePage(");
 const gallerySourceEnd = gallery.indexOf("// Floating preview",gallerySourceStart);
 A.ok(galleryUrlStart >= 0 && galleryUrlEnd > galleryUrlStart && gallerySourceStart > galleryUrlEnd,"gallery resolver source boundary");
 const resolveSource = new Function("URL",
