@@ -121,11 +121,11 @@ async function main() {
   assert.equal(f.rows[1].title, "Detail image title");
   assert.equal(f.rows[1].mimeType, "image/jpeg");
   assert.equal(f.rows[1].parentImageUrl, f.rows[0].url);
-  assert.deepEqual(quality.chooseOriginalCandidate(f.rows[0]).urls, []);
-  assert.deepEqual(quality.chooseOriginalCandidate(f.rows[1]).urls, []);
+  assert.deepEqual(Array.from(quality.chooseOriginalCandidate(f.rows[0]).urls), []);
+  assert.deepEqual(Array.from(quality.chooseOriginalCandidate(f.rows[1]).urls), []);
   assert.equal(quality.keepLarge(f.rows[1]), false);
-  assert.deepEqual(quality.selectAuditBatch([f.rows[1]], new Set(), image => image.url, { all: true }).targets, []);
-  assert.deepEqual(quality.selectAuditBatch([f.rows[1]], new Set([f.rows[1].url]), image => image.url, { all: true }).targets, []);
+  assert.deepEqual(Array.from(quality.selectAuditBatch([f.rows[1]], new Set(), image => image.url, { all: true }).targets), []);
+  assert.deepEqual(Array.from(quality.selectAuditBatch([f.rows[1]], new Set([f.rows[1].url]), image => image.url, { all: true }).targets), []);
   let detailOriginalReads = 0;
   const detailAudit = await quality.verifyCandidates(f.rows[1], async () => {
     detailOriginalReads++;
@@ -134,12 +134,12 @@ async function main() {
   assert.equal(detailAudit.status, "no-original");
   assert.equal(detailAudit.attempted, 0);
   assert.equal(detailOriginalReads, 0);
-  assert.deepEqual(hdRules.forImage(f.rows[1]), []);
-  assert.deepEqual(hdRules.combinedCandidates(f.rows[1], [f.rows[0]]), []);
+  assert.deepEqual(Array.from(hdRules.forImage(f.rows[1])), []);
+  assert.deepEqual(Array.from(hdRules.combinedCandidates(f.rows[1], [f.rows[0]])), []);
   const parentPeer = { ...f.rows[0], engineId: "parent-engine", sourcePage: "https://site.example/gallery", width: 200, height: 200 };
   const detailPeer = { ...f.rows[1], engineId: "detail-engine", sourcePage: "https://site.example/gallery", width: 1600, height: 1200 };
-  assert.deepEqual(hdRules.sourcePeerCandidates(parentPeer, [detailPeer]), []);
-  assert.deepEqual(hdRules.candidateIndex([parentPeer, detailPeer]).forImage(parentPeer), []);
+  assert.deepEqual(Array.from(hdRules.sourcePeerCandidates(parentPeer, [detailPeer])), []);
+  assert.deepEqual(Array.from(hdRules.candidateIndex([parentPeer, detailPeer]).forImage(parentPeer)), []);
   const fragmentRelation = {
     ...f.rows[0],
     detailPageCandidates: [{ url: "https://site.example/claimed-original.jpg" }],
