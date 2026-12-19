@@ -76,7 +76,9 @@ async function main(){
  A.deepEqual(h.data.extractedImages.images[0].sourcePages,[sourceTab.url],
   'single ordinary webpage provenance is durable on every image row');
  h=harness();
- h.options.targetTab={...sourceTab,url:'https://www.google.com/search?tbm=isch&q=sample'};
+ const googleTab={...sourceTab,url:'https://www.google.com/search?tbm=isch&q=sample'};
+ h.options.targetTab=googleTab;
+ h.options.tabs.get=async id=>id===17?googleTab:{id,url:galleryUrl};
  result=await run(h.options);
  A.equal(h.data.extractedImages.images[0].sourcePage,'','provider result page is never stored as a publisher source');
  A.deepEqual(h.data.extractedImages.images[0].sourcePages,[]);
