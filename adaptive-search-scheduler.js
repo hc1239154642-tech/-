@@ -188,35 +188,66 @@ async function runProgressive(engines,{initialLimit=DEFAULT_DIRECT,onWave,onProg
  });
 }
 
-const MAX_MANAGED=6,DEFAULT_MANAGED=3;
+const MAX_MANAGED=6,DEFAULT_MANAGED=4;
+const DEFAULT_KIND_LIMITS=Object.freeze({keyword:3,upload:1});
 function managedConcurrency(value,fallback=DEFAULT_MANAGED){const n=Number(value);return Number.isFinite(n)?clamp(Math.floor(n),1,MAX_MANAGED):fallback;}
-async function runManaged(jobs,{maxConcurrency=DEFAULT_MANAGED,getMaxConcurrency=null,initialLimit=2,onProgress,isCurrent=()=>true}={}){
+function managedKind(kind){return kind==="upload"?"upload":"keyword";}
+function readKindCaps(source,fallback=DEFAULT_KIND_LIMITS){
+ const value=source&&typeof source==="object"?source:{};
+ return {keyword:managedConcurrency(value.keyword,fallback.keyword),upload:managedConcurrency(value.upload,fallback.upload)};
+}
+async function runManaged(jobs,{maxConcurrency=DEFAULT_MANAGED,getMaxConcurrency=null,kindMaxConcurrency=DEFAULT_KIND_LIMITS,getKindMaxConcurrency=null,initialKindConcurrency=null,initialLimit=null,onProgress,isCurrent=()=>true}={}){
  if(typeof isCurrent!=="function")throw new TypeError("isCurrent must be a function");
- let maximum=managedConcurrency(maxConcurrency);const initial=clamp(managedConcurrency(initialLimit,2),1,maximum);
- const pending=(Array.isArray(jobs)?jobs:[]).map((job,index)=>({...job,index,key:typeof job.domainKey==="string"&&job.domainKey?job.domainKey:null,priority:Number.isFinite(job.priority)?job.priority:0}));
- pending.sort((a,b)=>b.priority-a.priority||a.index-b.index);
- const completed=[],skipped=[],domains=new Set();let active=0,limit=initial,positiveStreak=0,maxObservedConcurrency=0,finishing=false,progressQueue=Promise.resolve();
+ let maximum=managedConcurrency(maxConcurrency);
+ let configuredKinds=readKindCaps(kindMaxConcurrency);
+ const initial=clamp(initialLimit==null?maximum:managedConcurrency(initialLimit,maximum),1,maximum);
+ const pending=(Array.isArray(jobs)?jobs:[]).map((job,index)=>({...job,index,kind:managedKind(job.kind),key:typeof job.domainKey==="string"&&job.domainKey?job.domainKey:null,priority:Number.isFinite(job.priority)?job.priority:0,waitTicks:0}));
+ const completed=[],skipped=[],domains=new Set(),activeByKind={keyword:0,upload:0};
+ const adaptiveKinds=readKindCaps(initialKindConcurrency,configuredKinds);
+ const kindPositive={keyword:0,upload:0};
+ let active=0,limit=initial,globalPositive=0,maxObservedConcurrency=0,finishing=false,progressQueue=Promise.resolve(),lastStartedKind="upload";
+ const snapshotKindLimits=()=>({keyword:Math.min(configuredKinds.keyword,adaptiveKinds.keyword),upload:Math.min(configuredKinds.upload,adaptiveKinds.upload)});
  return await new Promise(resolve=>{
   const pump=()=>{
    if(typeof getMaxConcurrency==="function"){maximum=managedConcurrency(getMaxConcurrency(),maximum);limit=Math.min(limit,maximum);}
+   if(typeof getKindMaxConcurrency==="function")configuredKinds=readKindCaps(getKindMaxConcurrency(),configuredKinds);
+   for(const kind of ["keyword","upload"])adaptiveKinds[kind]=Math.min(adaptiveKinds[kind],configuredKinds[kind]);
    if(!isCurrent())skipped.push(...pending.splice(0).map(x=>x.engine?.id||""));
-   while(active<limit&&pending.length&&isCurrent()){
-    const index=pending.findIndex(job=>!job.key||!domains.has(job.key));if(index<0)break;
-    const job=pending.splice(index,1)[0];if(job.key)domains.add(job.key);active++;maxObservedConcurrency=Math.max(maxObservedConcurrency,active);
+   while(active<Math.min(limit,maximum)&&pending.length&&isCurrent()){
+    const caps=snapshotKindLimits();
+    for(const job of pending)job.waitTicks++;
+    const candidates=pending.map((job,index)=>({job,index,score:job.priority+Math.min(20,Math.floor(job.waitTicks/3))}))
+      .filter(x=>activeByKind[x.job.kind]<caps[x.job.kind]&&(!x.job.key||!domains.has(x.job.key)));
+    if(!candidates.length)break;
+    candidates.sort((a,b)=>b.score-a.score||
+      Number(a.job.kind===lastStartedKind)-Number(b.job.kind===lastStartedKind)||
+      a.job.index-b.job.index);
+    const {job}=candidates[0],index=pending.indexOf(job);
+    pending.splice(index,1);if(job.key)domains.add(job.key);
+    active++;activeByKind[job.kind]++;lastStartedKind=job.kind;
+    maxObservedConcurrency=Math.max(maxObservedConcurrency,active);
     void(async()=>{
-     let outcome;try{const value=await job.run();outcome={engineId:job.engine.id,kind:job.kind||"direct",outcome:value?.outcome||"neutral",error:""};}
-     catch(error){const message=String(error?.message||error);outcome={engineId:job.engine?.id||"",kind:job.kind||"direct",outcome:normalize({status:"failed",error:message}),error:message.slice(0,180)};}
+     let outcome;
+     try{const value=await job.run();outcome={engineId:job.engine?.id||"",kind:job.kind,outcome:value?.outcome||"neutral",globalCongestion:value?.globalCongestion===true,error:""};}
+     catch(error){const message=String(error?.message||error);outcome={engineId:job.engine?.id||"",kind:job.kind,outcome:normalize({status:"failed",error:message}),globalCongestion:false,error:message.slice(0,180)};}
      completed.push(outcome);const before=limit;
-     if(outcome.outcome==="congestion"){limit=Math.max(1,limit-1);positiveStreak=0;}
-     else if(outcome.outcome==="positive"){positiveStreak++;if(positiveStreak>=Math.max(2,limit)){limit=Math.min(maximum,limit+1);positiveStreak=0;}}
-     else positiveStreak=0;
-     const progress={completed:completed.length,total:jobs.length,previousLimit:before,nextLimit:limit,active:active-1,maximum,maxObservedConcurrency,results:[outcome]};
+     if(outcome.globalCongestion){limit=Math.max(1,limit-1);globalPositive=0;}
+     else if(outcome.outcome==="congestion"){adaptiveKinds[job.kind]=Math.max(1,adaptiveKinds[job.kind]-1);kindPositive[job.kind]=0;globalPositive=0;}
+     else if(outcome.outcome==="positive"){
+      kindPositive[job.kind]++;
+      if(kindPositive[job.kind]>=Math.max(2,adaptiveKinds[job.kind])){
+       adaptiveKinds[job.kind]=Math.min(configuredKinds[job.kind],adaptiveKinds[job.kind]+1);kindPositive[job.kind]=0;
+      }
+      globalPositive++;
+      if(globalPositive>=Math.max(2,limit)){limit=Math.min(maximum,limit+1);globalPositive=0;}
+     }else{kindPositive[job.kind]=0;globalPositive=0;}
+     const progress={completed:completed.length,total:jobs.length,previousLimit:before,nextLimit:limit,active:active-1,maximum,maxObservedConcurrency,activeByKind:{...activeByKind,[job.kind]:activeByKind[job.kind]-1},kindLimits:snapshotKindLimits(),results:[outcome]};
      if(onProgress)progressQueue=progressQueue.then(()=>onProgress(progress)).catch(()=>{console.warn("ENGINE_MANAGER_PROGRESS_FAILED");});
-     if(job.key)domains.delete(job.key);active--;pump();
+     if(job.key)domains.delete(job.key);activeByKind[job.kind]--;active--;pump();
     })();
    }
    if(!isCurrent())skipped.push(...pending.splice(0).map(x=>x.engine?.id||""));
-   if(!active&&!pending.length&&!finishing){finishing=true;void progressQueue.then(()=>resolve({completed,skipped,finalLimit:limit,maximum,maxObservedConcurrency,stopped:skipped.length>0||!isCurrent()}));}
+   if(!active&&!pending.length&&!finishing){finishing=true;void progressQueue.then(()=>resolve({completed,skipped,finalLimit:limit,maximum,maxObservedConcurrency,kindLimits:snapshotKindLimits(),stopped:skipped.length>0||!isCurrent()}));}
   };pump();
  });
 }

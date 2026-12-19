@@ -3020,27 +3020,37 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   };
   const directEngines=engines.filter(engine=>engine.mode!=="assist");
   const uploadEngines=engines.filter(engine=>engine.mode==="assist");
-  const {diagnosticLogs=[],searchMaxConcurrency=3}=await chrome.storage.local.get(["diagnosticLogs","searchMaxConcurrency"]).catch(()=>({}));
+  const {diagnosticLogs=[],searchMaxConcurrency=4,keywordMaxConcurrency=3,uploadMaxConcurrency=1}=await chrome.storage.local.get(["diagnosticLogs","searchMaxConcurrency","keywordMaxConcurrency","uploadMaxConcurrency"]).catch(()=>({}));
   const agent=String(navigator?.userAgent||"");
   const browserFamily=/Edg\//.test(agent)?"Edge":/(Chrome|Chromium)\//.test(agent)?"Chrome":"unknown";
   const prior=JingSouAdaptiveSearch.verifiedEvidence(diagnosticLogs,directEngines.map(x=>x.id),{browserFamily});
   const ordered=directEngines; // Preserve the user-selected engine order; explicit order outranks health-based default ranking.
-  let maxConcurrency=JingSouAdaptiveSearch.managedConcurrency(searchMaxConcurrency,3);
-  const initialLimit=Math.min(maxConcurrency,prior.directLimit);
+  let maxConcurrency=JingSouAdaptiveSearch.managedConcurrency(searchMaxConcurrency,4);
+  let kindMaxConcurrency={keyword:JingSouAdaptiveSearch.managedConcurrency(keywordMaxConcurrency,3),upload:JingSouAdaptiveSearch.managedConcurrency(uploadMaxConcurrency,1)};
+  const initialLimit=maxConcurrency;
   resultData.scheduler={mode:"unified-engine-manager",configuredMaxConcurrency:maxConcurrency,effectiveConcurrency:initialLimit,
-   currentDirectLimit:initialLimit,uploadLimit:initialLimit,uploadHandoffLimit:1,reason:prior.reason,
-   completedDirect:0,totalDirect:directEngines.length,completedUpload:0,totalUpload:uploadEngines.length,active:0,maxObservedConcurrency:0};
+   currentDirectLimit:Math.min(kindMaxConcurrency.keyword,prior.directLimit),uploadLimit:kindMaxConcurrency.upload,
+   uploadHandoffLimit:1,reason:prior.reason,completedDirect:0,totalDirect:directEngines.length,
+   completedUpload:0,totalUpload:uploadEngines.length,active:0,maxObservedConcurrency:0};
   await publish(true);
   const taskCurrent=()=>galleryTabs.get(galleryTab.id)===taskId;
   const engineDomain=engine=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}};
-  const managedJobs=engines.map(engine=>({engine,kind:engine.mode==="assist"?"upload":"direct",domainKey:engineDomain(engine),run:()=>searchEngine(engine)}));
+  const managedJobs=engines.map(engine=>({engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey:engineDomain(engine),run:()=>searchEngine(engine)}));
   const completedDirectIds=new Set(),completedUploadIds=new Set();
-  const onConcurrencySetting=(changes,area)=>{if(area==="local"&&changes.searchMaxConcurrency)maxConcurrency=JingSouAdaptiveSearch.managedConcurrency(changes.searchMaxConcurrency.newValue,3);};
+  const onConcurrencySetting=(changes,area)=>{
+   if(area!=="local")return;
+   if(changes.searchMaxConcurrency)maxConcurrency=JingSouAdaptiveSearch.managedConcurrency(changes.searchMaxConcurrency.newValue,4);
+   if(changes.keywordMaxConcurrency)kindMaxConcurrency={...kindMaxConcurrency,keyword:JingSouAdaptiveSearch.managedConcurrency(changes.keywordMaxConcurrency.newValue,3)};
+   if(changes.uploadMaxConcurrency)kindMaxConcurrency={...kindMaxConcurrency,upload:JingSouAdaptiveSearch.managedConcurrency(changes.uploadMaxConcurrency.newValue,1)};
+  };
   chrome.storage.onChanged.addListener(onConcurrencySetting);
-  const managedRun=JingSouAdaptiveSearch.runManaged(managedJobs,{maxConcurrency,getMaxConcurrency:()=>maxConcurrency,initialLimit,isCurrent:taskCurrent,onProgress:async wave=>{
+  const managedRun=JingSouAdaptiveSearch.runManaged(managedJobs,{maxConcurrency,getMaxConcurrency:()=>maxConcurrency,
+   kindMaxConcurrency,getKindMaxConcurrency:()=>kindMaxConcurrency,
+   initialKindConcurrency:{keyword:prior.directLimit,upload:kindMaxConcurrency.upload},initialLimit,isCurrent:taskCurrent,onProgress:async wave=>{
    if(!taskCurrent())return;const result=wave.results[0];
    if(result?.kind==="upload")completedUploadIds.add(result.engineId);else if(result?.engineId)completedDirectIds.add(result.engineId);
-   resultData.scheduler={...resultData.scheduler,effectiveConcurrency:wave.nextLimit,currentDirectLimit:wave.nextLimit,uploadLimit:wave.nextLimit,
+   resultData.scheduler={...resultData.scheduler,effectiveConcurrency:wave.nextLimit,
+    currentDirectLimit:wave.kindLimits.keyword,uploadLimit:wave.kindLimits.upload,
     active:wave.active,maxObservedConcurrency:wave.maxObservedConcurrency,completedDirect:completedDirectIds.size,
     completedUpload:completedUploadIds.size,lastCompletedEngine:result?.engineId||"",lastOutcome:result?.outcome||"neutral"};
    await publish(true);

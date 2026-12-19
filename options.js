@@ -109,9 +109,11 @@ function bindGroupSettingsTransfer(){
 
 init();
 async function init() {
-  const data = await chrome.storage.local.get(["openInBackground", "searchMaxConcurrency", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "hiddenEngineKeys", "reverseOrderLayout", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
+  const data = await chrome.storage.local.get(["openInBackground", "searchMaxConcurrency", "keywordMaxConcurrency", "uploadMaxConcurrency", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "hiddenEngineKeys", "reverseOrderLayout", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
   $("#openInBackground").checked = data.openInBackground !== false;
-  $("#searchMaxConcurrency").value = Math.min(6,Math.max(1,Math.floor(Number(data.searchMaxConcurrency)||3)));
+  $("#searchMaxConcurrency").value = Math.min(6,Math.max(1,Math.floor(Number(data.searchMaxConcurrency)||4)));
+  $("#keywordMaxConcurrency").value = Math.min(6,Math.max(1,Math.floor(Number(data.keywordMaxConcurrency)||3)));
+  $("#uploadMaxConcurrency").value = Math.min(6,Math.max(1,Math.floor(Number(data.uploadMaxConcurrency)||1)));
   // New installs default to compatibility upload; an explicit false is respected.
   await refreshF4Settings();
   chrome.storage.onChanged.addListener((changes, area) => {
