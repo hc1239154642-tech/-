@@ -56,7 +56,7 @@ function paginationHarness(urls,failAt=0,config={}){
   async get(id){if(id===17){sourceTabReads++;return config.sourceChangeAfterCollect&&sourceTabReads>2?{id:17,url:'https://site.example/changed',status:'complete'}:{id:17,url:urls[0],status:'complete'};}if(id===91)return{id:91,url:currentUrl,status};return null},
   async update(id,options){if(config.updateFail)throw Error('update failed');currentUrl=options.url;status='complete';updates.push(options.url);for(const fn of [...updatedListeners])fn(id,{status:'complete',url:currentUrl},{id,url:currentUrl,status});return{id,url:currentUrl,status}},
   async remove(id){removed.push(id);for(const fn of [...removedListeners])fn(id)}
- },scripting:{async executeScript(){if(config.inspectFail)throw Error('inspect failed');const index=urls.indexOf(currentUrl);if(config.nextResult)return[{result:config.nextResult(index,currentUrl)}];return[{result:index<0||index===urls.length-1?{status:'end'}:{status:'candidate',urls:[urls[index+1]]}}]}}};
+ },scripting:{async executeScript(){if(config.inspectFail)throw Error('inspect failed');if(config.inspectHang)return new Promise(()=>{});const index=urls.indexOf(currentUrl);if(config.nextResult)return[{result:config.nextResult(index,currentUrl)}];return[{result:index<0||index===urls.length-1?{status:'end'}:{status:'candidate',urls:[urls[index+1]]}}]}}};
  const api=vm.runInNewContext([budgetMatch[0],safeMatch[0],inspectMatch[0],readyMatch[0],navigateMatch[0],crawlMatch[0],'({safePageImageNextUrl,inspectPageImageNextLink,collectPageImagePagination})'].join('\n'),{chrome,URL,setTimeout:config.fastTimeout?(fn)=>setTimeout(fn,5):setTimeout,clearTimeout,Date});
  const collect=async tab=>{const index=urls.indexOf(tab.url);if(config.collectHangAt&&index+1===config.collectHangAt)return new Promise(()=>{});if(failAt&&index+1===failAt)throw Error('page extraction failed');return[{url:'https://images.example/shared.jpg',width:100,height:100},{url:'https://images.example/'+(index+1)+'.jpg',width:200,height:200}]};
  return{api,urls,updates,removed,created,collect};
@@ -207,6 +207,16 @@ async function main(){
  pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0]},ph.collect);
  A.equal(pageRows.collectionReceipt.status,'partial');A.equal(pageRows.collectionReceipt.reason,'next-link-inspection-failed');A.equal(pageRows.collectionReceipt.pageCount,1);A.deepEqual(ph.removed,[91]);
  console.log('PASS next-link probe failure retains completed-page results');
+ 
+ ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2'],0,{inspectHang:true,fastTimeout:true});
+ pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0]},ph.collect);
+ A.equal(pageRows.collectionReceipt.status,'partial');
+ A.equal(pageRows.collectionReceipt.reason,'next-link-inspection-timeout');
+ A.equal(pageRows.collectionReceipt.pageCount,1);
+ A.equal(pageRows.collectionReceipt.resumeAvailable,false);
+ A.equal(pageRows.collectionReceipt.nextUrl,'');
+ A.deepEqual(ph.removed,[91]);
+ console.log('PASS hanging next-link probe is bounded; completed pages retained and unknown next URL is not resumable');
 
  ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2','https://site.example/list?page=1'],0,{nextResult:(i,u)=>({status:'candidate',urls:[i===0?'https://site.example/list?page=2':'https://site.example/list?page=1']})});
  pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0]},ph.collect);

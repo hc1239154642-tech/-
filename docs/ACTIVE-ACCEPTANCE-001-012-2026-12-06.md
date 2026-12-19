@@ -16,10 +16,11 @@
 
 ## 2026-12-17｜分页超时与源标签竞态保护（PAGE-WEB-COLLECT-PAGINATION-01）
 
-- **确认缺口**：collectPageImagePagination 对每页 collectOne 直接 await；5 分钟 deadline 只在阶段边界检查，页面提取若 pending 不会超时。source tab 在每页提取前检查，但提取完成后未复核，用户在提取期间导航可能导致旧来源数据被并入结果。
-- **实际修改**：background.js 新增 awaitPageImageBudget，将 collectOne 纳入共享 deadline；超时记 page-extraction-timeout，保留已完成页、撤销当前页 visited 标记并生成可续采 checkpoint。提取完成后、写入 pages/merged 前重新核验源 tab ID/URL/pendingUrl；源 tab 已变化则丢弃当前页数据并停止。跨会话 resume 复用同一执行器，因此同样获得超时保护；不改页数/图数/时长上限，不扩大权限。
+- **确认缺口**：collectPageImagePagination 对每页 collectOne 直接 await；5 分钟 deadline 只在阶段边界检查，页面提取若 pending 不会超时。source tab 在每页提取前检查，但提取完成后未复核，用户在提取期间导航可能导致旧来源数据被并入结果。后续源码审计发现 next-link DOM probe 的 chrome.scripting.executeScript 也未纳入共享 deadline，renderer/执行调用长期 pending 时会卡住分页任务，且 finally 无法清理临时 crawl tab。
+- **实际修改**：background.js 新增 awaitPageImageBudget，将 collectOne 与 next-link DOM probe 都纳入共享 deadline；next-link probe 超时转为 partial / next-link-inspection-timeout，保留此前完成页并清理临时 tab。由于超时时并不知道下一页 URL，明确不生成续采凭证，避免猜测下一页。页面提取超时仍保留已完成页、撤销当前页 visited 标记并生成可续采 checkpoint。提取完成后、写入 pages/merged 前重新核验源 tab ID/URL/pendingUrl；源 tab 已变化则丢弃当前页数据并停止。跨会话 resume 复用同一执行器，因此同样获得提取与探测超时保护；不改页数/图数/总时长上限，不扩大权限。
 - **回归与 CI 接线**：tests/page-image-extraction.cjs 增加源 tab 在采集期间导航、挂起第二页提取超时、已完成页保留与 checkpoint 可续采；修正 harness 以抽取真实生产 awaitPageImageBudget helper。workflow 增加 node tests/page-image-extraction.cjs，与 detail、Google source-gallery、cross-engine provenance 测试同一专项步骤执行。
 - **证据身份**：background.js commit e15ab3a707abeb5d506b0f64e799e6410c8904f8 / Blob 8ee4519b6c35107e564d7a07fa3efb0b8af2b6ae；tests/page-image-extraction.cjs commit 8767e501de316edc991cfc0558dc859ba924aeed / Blob 167261d62a9471a7487f2c5d8c50664ec9bcd12e；workflow commit 2a25d13ef936d77c7e04f07006990a63c9171c7a / Blob 5ac93bd367779d682669adb09c9c7ac9a9feab23。background/test V8 语法解析 2/2；生产 helper V8 URL-shim/Mock 执行：普通三页完成、源 tab 导航拒绝、挂起提取超时并可续采 3/3。不是原生 Node CJS、离线 Chromium 或真实宿主验收。
+- **新增回归**：tests/page-image-extraction.cjs 的注入 Chrome harness 增加 executeScript 永不 resolve 的 next-link probe 反例，要求共享 deadline 到期后返回 partial、保留已完成页、清理临时 tab，并且因 next URL 未知而不开放 resume；这是针对新根因的最小故障注入，原有跨域、循环、分页上限、提取超时及跨会话 checkpoint 反例保留。
 - **下一验收**：原生 Node tests/page-image-extraction.cjs；浏览器关闭/重启后使用已保存 checkpoint 一键续采；实机验证 source tab 导航、临时 crawl tab 清理、已完成页保留、当前失败页重试、重复图片跨页合并及 sourcePages 回读。用户切换任务/标签时不得把旧任务的页面结果写入新任务。
 - **状态保护**：PAGE-WEB-COLLECT-DETAIL-01 与 PAGE-WEB-COLLECT-RESUME-01 保持未实机验收；GOOGLE-IMAGE-SOURCE-01、SOURCE-PROVENANCE-CROSS-ENGINE-01、I01–I12、27 RAW、R2-15/R2-16、UX/UI 状态不变。TEST-ONLY，不打包、不标 Ready、不合并、不发布。
 
