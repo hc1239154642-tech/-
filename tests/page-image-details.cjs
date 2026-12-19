@@ -84,7 +84,7 @@ vm.runInNewContext(hdRulesSource, hdSandbox, { filename: "gallery-hd-rules.js" }
 const hdRules = hdModule.exports;
 assert.ok(hdRules && typeof hdRules.forImage === "function");
 
-async function fixture({ permitted = true, links = [], detailRows = null, redirect = false, fail = false, challenge = false, timeBudget = false, discoveryBudget = false, hangDiscovery = false, extraParents = [], existingDetailCandidates = true, sourceChangedAfterCollect = false, hang = false, detailApi = api } = {}) {
+async function fixture({ permitted = true, links = [], detailRows = null, redirect = false, fail = false, challenge = false, timeBudget = false, discoveryBudget = false, hangDiscovery = false, hangTabCreate = false, extraParents = [], existingDetailCandidates = true, sourceChangedAfterCollect = false, hang = false, detailApi = api } = {}) {
   const created = [], removed = [], calls = [];
   let clock = 0, sourceTabReads = 0, nowCalls = 0, discoveryCalls = 0;
   const sourceTab = { id: 1, url: "https://site.example/gallery", windowId: 9 };
@@ -92,7 +92,11 @@ async function fixture({ permitted = true, links = [], detailRows = null, redire
     permissions: { contains: async () => permitted },
     scripting: { executeScript: async options => [{ result: options.target?.tabId === 2 ? !challenge : links }] },
     tabs: {
-      create: async options => { created.push(options); return { id: 2 }; },
+      create: async options => {
+        created.push(options);
+        if (hangTabCreate) return new Promise(resolve => setTimeout(() => resolve({ id: 2 }), 15));
+        return { id: 2 };
+      },
       get: async id => {
         if (id === 1) {
           sourceTabReads++;
@@ -293,7 +297,7 @@ async function main() {
   assert.equal(f.created.length, 0);
   assert.equal(f.rows.collectionReceipt.status, "partial");
   assert.equal(f.rows.collectionReceipt.detailPageReceipt.reason, "detail-follow-budget-exhausted");
-  console.log("PASS detail navigation stops when the shared time budget is exhausted");
+  console.log("PASS permission preflight stops before detail navigation when the shared deadline is exhausted");
   f = await fixture({
     discoveryBudget: true, hangDiscovery: true,
     links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }]
@@ -328,6 +332,17 @@ async function main() {
   assert.equal(f.rows.collectionReceipt.detailPageReceipt.reason, "detail-follow-budget-exhausted");
   assert.deepEqual(f.removed, [2]);
   console.log("PASS hanging detail extraction is time-bounded and temporary tab is cleaned");
-  console.log("TOTAL 14 detail-page policy/transaction scenarios PASS + 4 DOM discovery smoke scenarios PASS");
+  f = await fixture({
+    detailApi: timeoutSandbox.JingSouPageImageDetails,
+    hangTabCreate: true,
+    links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }]
+  });
+  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(f.rows.length, 1);
+  assert.equal(f.rows.collectionReceipt.status, "partial");
+  assert.equal(f.rows.collectionReceipt.detailPageReceipt.reason, "detail-follow-budget-exhausted");
+  assert.deepEqual(f.removed, [2]);
+  console.log("PASS late tab.create receipt after deadline triggers cleanup of the newly-created temporary tab");
+  console.log("TOTAL 15 detail-page policy/transaction scenarios PASS + 4 DOM discovery smoke scenarios PASS");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

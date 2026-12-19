@@ -381,7 +381,10 @@
         receipt.failures.push(String(error?.message || error).slice(0, 100));
         if (error?.code === "DETAIL_FOLLOW_BUDGET_EXHAUSTED") break;
       } finally {
-        if (Number.isInteger(detailTab?.id)) await api.tabs.remove(detailTab.id).catch(() => {});
+        if (Number.isInteger(detailTab?.id)) {
+          try { await awaitWithinBudget(api.tabs.remove(detailTab.id), deadline, now); }
+          catch { /* removal was requested; do not let cleanup exceed the shared deadline */ }
+        }
       }
     }
     if (receipt.skipped > 0 && receipt.status === "complete") {
