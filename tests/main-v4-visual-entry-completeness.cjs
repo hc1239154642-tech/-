@@ -10,7 +10,7 @@ function input({name='encoded_image',id='',parentClass='',hidden=false,disabled=
   matches:s=>s===':disabled,[capture],[aria-disabled=true]'?(disabled||capture):false,
   closest:s=>s==='.related-search-upload'&&parent?parent:null,getRootNode:()=>({})};
 }
-function page(files=[],nodes=[],frames=[],hostname='lens.google.com'){return {location:{protocol:'https:',hostname,pathname:'/'},
+function page(files=[],nodes=[],frames=[],hostname='lens.google.com'){return {location:{protocol:'https:',hostname,origin:'https://'+hostname,pathname:'/'},
  querySelectorAll(selector){if(selector==="input[type='file']")return files;if(selector==='iframe')return frames;if(selector==='*')return nodes;if(selector.includes('button'))return nodes;return [];},querySelector:()=>null};}
 const one=input(),unique=api.scan('google-lens',page([one]));
 A.equal(unique.status,'input-ready');A.equal(unique.input,one);
@@ -32,6 +32,14 @@ const unreadable=api.scan('google-lens',page([] ,[],[{contentDocument:null}]));
 A.equal(unreadable.status,'ambiguous');A.ok(unreadable.metrics.truncationReasons.includes('frame-unreadable'));
 const crossOrigin=api.scan('google-lens',page([] ,[],[{contentDocument:{location:{origin:'https://other.example'},querySelectorAll:()=>[]}}]));
 A.equal(crossOrigin.status,'ambiguous');A.ok(crossOrigin.metrics.truncationReasons.includes('frame-cross-origin'));
+const crossOriginWithExact=api.scan('google-lens',page([input()],[],[{contentDocument:{location:{origin:'https://other.example'},querySelectorAll:()=>[]}}]));
+A.equal(crossOriginWithExact.status,'input-ready');A.equal(crossOriginWithExact.metrics.eligibleInputs,1);
+A.equal(crossOriginWithExact.metrics.probeComplete,false);A.equal(crossOriginWithExact.metrics.excludedCrossOriginFrames,1);
+const mixedIncomplete=api.scan('google-lens',page([input()],[],[
+ {contentDocument:{location:{origin:'https://other.example'},querySelectorAll:()=>[]}},
+ {contentDocument:null}
+]));
+A.equal(mixedIncomplete.status,'ambiguous');A.ok(mixedIncomplete.metrics.truncationReasons.includes('frame-unreadable'));
 const shadowMatches=Array.from({length:91},()=>input());
 const shadowDoc={querySelectorAll(selector){if(selector==="input[type='file']")return shadowMatches;return [];}};
 const shadowSelectorIncomplete=api.scan('google-lens',page([],[{shadowRoot:shadowDoc}]));
@@ -51,4 +59,4 @@ const scoped3d=input({name:'other',id:'',parentClass:'related-search-upload',fil
 A.equal(api.scan('3d66-image',page([scoped3d],[],[],'www.3d66.com')).status,'busy');
 A.ok(runtime.includes('["ambiguous","unsupported","login"].includes(surface.status)'));
 A.ok(runtime.includes('["unsupported","busy","unsafe","ambiguous"].includes(hit.status)'));
-console.log('PASS; ambiguous status consumed by runtime, iframe and DOM caps, hidden/busy/unsafe and negative policy');
+console.log('PASS; same-origin iframe uniqueness, cross-origin exclusion with exact host input, fail-closed mixed/unreadable probes, DOM caps, hidden/busy/unsafe and negative policy');
