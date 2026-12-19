@@ -1625,3 +1625,13 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **根因分类**：`TEST_HARNESS_FAILURE / STALE_SOURCE_STRING_ASSERTION`。旧测试绑定已替换的源码表达式，而不是验证实际控制流。现有证据不支持认定为 Yandex 首页自动注入产品回归。
 - **最小测试修正**：测试改为定位 Yandex KZ 专用 `runKzNativePickerHandoff` 分支，并断言该分支出现在通用 `chrome.scripting.executeScript` 注入之前。没有删除首页手动操作要求，没有放宽入口身份、用户手势或 Windows 原生文件选择器边界。测试文件新 Blob/提交以 GitHub 回读为准；Codespaces 原生重跑尚未执行，状态 `PATCHED / NOT_RUN`。
 - **验收边界**：此前同一 SHA 的目录矩阵、来源页、图库持久化、Lens 虚拟滚动及 Yandex 入口测试结果按各自实际输出保留；本项契约测试在修正后必须重跑。Yandex 实际网站上传和 Windows OS 原生选择器验收仍未完成。LIVE VERIFIED 仍为 0/105；I01–I12、27 RAW、R2-15/R2-16、七界面及 Windows Host 基线不变。PR #102 保持 OPEN / Draft / TEST-ONLY。
+
+
+## 2026-12-19｜分页 next-link 探测共享 deadline 故障注入与 CI 身份回读（PAGE-WEB-COLLECT-PAGINATION-01）
+
+- **源码/测试提交**：`083bfcc94f42fd5ac4455a5c57fccb46ebd0db77`；Tree `af5c4d04454a7f7be7bda239cfe5161db690ae98`。background.js Blob `0b7a92846842bfd827d1cdb8e50e5d86a5a95e9f`；tests/page-image-extraction.cjs Blob `4a96d4c2bb15e7f480fd7a870f234437bf307281`。
+- **修复内容**：分页每页图片提取已有共享 deadline，但 next-link DOM probe 的 `chrome.scripting.executeScript` 未纳入预算。现将 probe 包入 `awaitPageImageBudget`；超时返回 partial，保留已完成页并清理临时 crawl tab。由于超时时未知下一页 URL，不生成 resume 凭证。
+- **故障注入**：测试 harness 新增 executeScript 永不 resolve 的场景，要求 deadline 后仍能返回部分结果、临时 tab 被清理、未知 next URL 不开放续采。测试已接入现有 `tests/page-image-extraction.cjs`；本工具侧只完成源码/测试静态回读，Codespaces 原生 Node 尚未运行，状态 PATCHED / NOT_RUN。
+- **CI 分类**：push Run `50476880608` 对应此 SHA，completed/failure，但 jobs=[]、artifacts=[]；PR event runs=[]，commit statuses=[]。分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不是产品测试失败或 PASS；不对同类 API-only 零 Job 路径原样重试。
+- **下一步**：Codespaces checkout 本提交后执行 `node tests/page-image-extraction.cjs`，再执行 `node tests/page-image-details.cjs`、`node tests/google-image-source-gallery-chain.cjs`、`node tests/cross-engine-source-provenance.cjs`。失败按首个断言定位；通过只升级对应 CJS/Mock 层级，不升级真实网页或宿主验收。
+- **状态守恒**：PAGE-WEB-COLLECT-PAGINATION-01 / PAGE-WEB-COLLECT-RESUME-01 / PAGE-WEB-COLLECT-DETAIL-01 仍未完成真实网页/跨会话浏览器验收；I01–I12、27 RAW、R2-15/R2-16、UI-01—07、Windows Host 不变。PR OPEN / Draft / TEST-ONLY，不打包、不标 Ready、不合并、不发布。
