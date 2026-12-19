@@ -37,7 +37,9 @@ A.equal(context.JingSouResultReadiness.resultRoute('yandex-kz',resultUrl),true,'
 A.equal(context.JingSouResultReadiness.resultRoute('yandex-kz-reverse-images',resultUrl),true,'Images entry can recognize the KZ result page');
 A.equal(context.JingSouResultReadiness.resultRoute('yandex-kz-reverse-images','https://yandex.com/images/search?cbir_id=sample_123'),false,'KZ Images route is fenced to the KZ host');
 const background=fs.readFileSync('background.js','utf8');
-A.ok(background.includes('engine.id!=="yandex-kz"'),'homepage must be excluded from automatic data-URL file injection');
+const nativeOnlyAt=background.indexOf('if(engine.id==="yandex-kz")\n    return runKzNativePickerHandoff(');
+const genericInjectionAt=background.indexOf('chrome.scripting.executeScript({',nativeOnlyAt);
+A.ok(nativeOnlyAt>=0&&genericInjectionAt>nativeOnlyAt,'homepage must take the native-picker-only branch before generic data-URL file injection');
 A.ok(background.includes('engine.id==="yandex-kz"?await withUploadTabFocus(workerTab.id,galleryTab.id,runReadiness):await runReadiness()'),'manual homepage picker must foreground the collector tab for the user gesture and restore the gallery after result readiness');
 A.ok(background.includes('u.pathname==="/images/search"')&&background.includes('u.searchParams.get("rpt")==="imageview"')&&background.includes('u.searchParams.get("img_url")'),'Images submission route must be explicit and fenced');
 const runtime=fs.readFileSync('adapters/upload-runtime.js','utf8');
