@@ -48,7 +48,8 @@
    let q=queues.get(entry.taskId);
    if(!q){q={taskId:entry.taskId,generation:Number(entry.generation),items:[],active:null,running:false,paused:pausedTasks.has(entry.taskId),known:new Set(),waiters:new Set()};queues.set(entry.taskId,q);}
    const key=identity(entry);
-   if(q.known.has(key))return {accepted:false,duplicate:true,position:q.items.findIndex(x=>identity(x)===key)+1};
+   if(q.known.has(key)){const index=q.items.findIndex(x=>identity(x)===key);return {accepted:false,duplicate:true,position:q.active&&identity(q.active)===key?1:index>=0?index+1:0};}
+   q.generation=Number(entry.generation);
    q.known.add(key);q.items.push({...entry,generation:Number(entry.generation)});
    const position=q.items.length+(q.active?1:0);
    notify(q,"queued",q.items[q.items.length-1]);
@@ -57,7 +58,7 @@
   }
   function pause(taskId){if(typeof taskId!=="string"||!taskId)return false;pausedTasks.add(taskId);const q=queues.get(taskId);if(q){q.paused=true;notify(q,"paused",q.active);}return true;}
   function resume(taskId){if(typeof taskId!=="string"||!taskId)return false;pausedTasks.delete(taskId);const q=queues.get(taskId);if(q){q.paused=false;notify(q,"resumed",q.active);void pump(q);}return true;}
-  function cancelPending(taskId){const q=queues.get(taskId);if(!q)return 0;const removed=q.items.splice(0);for(const e of removed){q.known.delete(identity(e));notify(q,"cancelled",e);}if(!q.running&&!q.active){queues.delete(taskId);notify(q,"idle",null);resolveIdle(q);}return removed.length;}
+  function cancelPending(taskId){const q=queues.get(taskId);if(!q)return 0;const removed=q.items.splice(0);for(const e of removed){q.known.delete(identity(e));notify(q,"cancelled",e);}q.paused=false;pausedTasks.delete(taskId);if(!q.running&&!q.active){queues.delete(taskId);notify(q,"idle",null);resolveIdle(q);}return removed.length;}
   function waitForIdle(taskId){const q=queues.get(taskId);if(!q)return Promise.resolve();return new Promise(resolve=>q.waiters.add(resolve));}
   function snapshot(taskId){const q=queues.get(taskId);return q?{running:q.running,paused:q.paused,active:q.active?.engineId||"",pending:q.items.map(x=>x.engineId)}:{running:false,paused:false,active:"",pending:[]};}
   return {enqueue,pause,resume,cancelPending,waitForIdle,snapshot};
