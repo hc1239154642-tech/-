@@ -84,6 +84,24 @@ async function main(){
   A.equal(resolveSource({...invalidGooglePage,sourcePages:[publisher]}),publisher,'gallery link chooses a valid publisher from sourcePages');
   A.equal(resolveSource(invalidGooglePage),'', 'gallery never links to Google search results');
 
+  const sourceStatusStart=gallery.indexOf('function createCardSourceStatus(');
+  const sourceStatusEnd=gallery.indexOf('function createCornerActions(',sourceStatusStart);
+  if(sourceStatusStart<0||sourceStatusEnd<0)throw Error('gallery card source status helper boundary missing');
+  const statusFactory=new Function('getImageSourcePage','createUnavailableSourceBadge','createSourceLink','bindCardNavigation',
+    gallery.slice(sourceStatusStart,sourceStatusEnd)+';return createCardSourceStatus')(
+      resolveSource,
+      image=>({kind:'missing',engineId:image.engineId}),
+      (image,url)=>({kind:'link',url}),
+      (link,image,taskId,createdAt,kind,url)=>{link.navigation={taskId,createdAt,kind,url};}
+    );
+  const missingStatus=statusFactory(missing,'task',1);
+  A.equal(missingStatus.kind,'missing','missing source remains explicitly visible');
+  const foundStatus=statusFactory(found,'task',1);
+  A.equal(foundStatus.kind,'link');
+  A.equal(foundStatus.url,publisher);
+  A.deepEqual(foundStatus.navigation,{taskId:'task',createdAt:1,kind:'source',url:publisher});
+  A.equal(statusFactory(invalidGooglePage,'task',1).kind,'missing','provider result URL is never rendered as publisher source');
+
   const unmerged=new Map();
   appendUnmergedResult(unmerged,invalidGooglePage,'google-images',0);
   A.equal(unmerged.get('google-images:0').sourcePage,'');
@@ -119,10 +137,11 @@ async function main(){
   console.log('PASS reject found status without URL');
   console.log('PASS search-engine result URL rejected as publisher source');
   console.log('PASS gallery source link resolves only a validated publisher URL');
+  console.log('PASS card metadata always renders validated source link or explicit missing status');
   console.log('PASS unmerged result normalizes source status');
   console.log('PASS production same-engine dedup preserves source provenance');
   console.log('PASS continuation update revalidates publisher source');
   console.log('PASS gallery named snapshot and active alias survive save/reopen');
-  console.log('TOTAL 10/10 PASS');
+  console.log('TOTAL 11/11 PASS');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

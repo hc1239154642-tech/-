@@ -1928,6 +1928,7 @@ function makeCard(image, index, fetchIndex=index) {
   fileDetails.append(fileInfo);
   const associated = createAssociatedInfo(image,cardTaskId,cardCreatedAt);
   if (associated) fileDetails.append(associated);
+  fileDetails.append(createCardSourceStatus(image,cardTaskId,cardCreatedAt));
   fileDetails.append(verifyButton);
   info.append(dimensions, fileDetails, originalSize);
   const learnerReceipts=JingSouGalleryQuality.learnerComparisonRecords(image);if(learnerReceipts.length){const hint=document.createElement("span");hint.className="same-source-badge";hint.textContent="学习器历史比较 "+learnerReceipts.length+" 条";hint.title="历史候选比较，不代表当前原图认证";info.append(hint);}
@@ -1975,13 +1976,7 @@ function makeCard(image, index, fetchIndex=index) {
       ? "原图候选链接，清晰度待核验"
       : image.originalLinkStatus === "preview-only" ? "当前链接为预览图" : "图片链接，原图清晰度待核验";
   topRight.append(originalLink);
-  const sourcePage = getImageSourcePage(image);
-  if (sourcePage) {
-    const link=createSourceLink(image,sourcePage);
-    bindCardNavigation(link,image,cardTaskId,cardCreatedAt,"source",sourcePage);
-    topRight.append(link);
-  }
-  else topRight.append(createUnavailableSourceBadge(image));
+
   const bottomLeft = createCornerActions("corner-bl");
   bottomLeft.append(createImageAction("找大图", "使用本地规则查找当前图片的大图候选", () => openCardHd(image,cardTaskId,cardCreatedAt)));
   const bottomRight = createCornerActions("corner-br");
@@ -2340,6 +2335,16 @@ function createUnavailableSourceBadge(image) {
     : "该结果尚未提供可验证的来源网页地址，不能用搜索页伪装来源";
   element.setAttribute("aria-label", element.title);
   return element;
+}
+
+// Keep publisher provenance visible in card metadata on touch and desktop.
+// Source status must not depend on hover or image-action overlay visibility.
+function createCardSourceStatus(image,taskId,createdAt) {
+  const sourcePage=getImageSourcePage(image);
+  if(!sourcePage)return createUnavailableSourceBadge(image);
+  const link=createSourceLink(image,sourcePage);
+  bindCardNavigation(link,image,taskId,createdAt,"source",sourcePage);
+  return link;
 }
 
 function createCornerActions(position) {

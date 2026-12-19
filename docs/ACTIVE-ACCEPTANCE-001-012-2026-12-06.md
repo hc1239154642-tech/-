@@ -1635,3 +1635,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **CI 分类**：push Run `50476880608` 对应此 SHA，completed/failure，但 jobs=[]、artifacts=[]；PR event runs=[]，commit statuses=[]。分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不是产品测试失败或 PASS；不对同类 API-only 零 Job 路径原样重试。
 - **下一步**：Codespaces checkout 本提交后执行 `node tests/page-image-extraction.cjs`，再执行 `node tests/page-image-details.cjs`、`node tests/google-image-source-gallery-chain.cjs`、`node tests/cross-engine-source-provenance.cjs`。失败按首个断言定位；通过只升级对应 CJS/Mock 层级，不升级真实网页或宿主验收。
 - **状态守恒**：PAGE-WEB-COLLECT-PAGINATION-01 / PAGE-WEB-COLLECT-RESUME-01 / PAGE-WEB-COLLECT-DETAIL-01 仍未完成真实网页/跨会话浏览器验收；I01–I12、27 RAW、R2-15/R2-16、UI-01—07、Windows Host 不变。PR OPEN / Draft / TEST-ONLY，不打包、不标 Ready、不合并、不发布。
+
+
+## 2026-12-19｜Google 来源状态在触屏图库卡片中始终可见（GOOGLE-IMAGE-SOURCE-01 增量）
+
+- **基线**：PR #102 HEAD `d5d0e4f0d0a0076a8ca8bc866928b0cd7bc272b1`；本轮只读核验仓库 AGENTS.md、通用 Software Development Audit Skill V1.11.9（main commit `9cf9509960799cb5d0280c24a4725c6d07441aa3`）、并行编排 V1.8 与数据飞轮 V1.9.0。无真实子代理启动接口；本轮采用 SERIAL_ORCHESTRATION / SELF_REVIEW，不虚报 5 Agent。
+- **截图与版本证据**：截图卡片显示“打开原图”，当前 HEAD 的图库源码按钮标签由 `makeLink(..., "原图")` 生成；运行版本/安装包身份未随截图提供，因此截图不能绑定到本 HEAD。现有来源状态组件位于图片角落操作层，卡片信息区没有稳定显示来源状态。
+- **最小整改**：将来源链接/来源缺失状态移入始终可见的卡片信息行，保留同一 `getImageSourcePage` URL 校验、来源点击任务身份绑定及“Google 来源缺失”文案；从图片角落操作层移除重复来源入口。无来源或仅搜索结果/CDN URL 时仍显示缺失，不伪造发布者地址。
+- **回归**：扩展既有 `tests/google-image-source-gallery-chain.cjs`，新增卡片信息区来源状态工厂正例、缺失反例及 provider URL 拒绝断言；目标测试预期 11 项。提交后需在 Codespaces 对精确 HEAD 运行原生 Node CJS 与受影响回归；当前尚未执行，不能标 PASS。
+- **验收边界**：真实 Google 默认/HK/JP DOM、当前用户安装版本、触屏实机截图、来源链接点击及图库关闭重开仍 NOT_RUN。I01–I12、27 RAW、R2-15/R2-16、UI-01—07、Windows Host 基线不变；TEST-ONLY，不打包、不标 Ready、不合并、不发布。
