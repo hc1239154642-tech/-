@@ -17,6 +17,9 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
  A.deepEqual(starts,['A','B'],'second task starts only after shared slot is released');
  second.resolve();await Promise.all([a,b]);
  A.equal(manager.snapshot().maxObservedConcurrency,1);
+ const telemetrySnapshot=manager.snapshot();
+ A.ok(telemetrySnapshot.telemetry.started>=2&&telemetrySnapshot.telemetry.runMsTotal>=0);
+ A.equal(telemetrySnapshot.resourceSignals.cpuUsage,null,'CPU utilization must not be guessed when unavailable');
  console.log('PASS multiple gallery tasks share one global concurrency budget');
 
  const active=deferred(),cancelStarts=[];
@@ -56,5 +59,40 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
  const cap=manager.setLimits({maxConcurrency:2,kindMaxConcurrency:{keyword:2,upload:1}});
  A.equal(cap.maximum,2);
  console.log('PASS global and per-kind limits can be changed at runtime');
- console.log('TOTAL 5/5 PASS (test source; native Node execution NOT_RUN)');
+
+ const globalPriorityManager=S.createGlobalManager({maxConcurrency:1});
+ const priorityGate=deferred(),globalOrder=[];
+ const blockerGlobal=globalPriorityManager.enqueueTask({taskId:'global-priority-blocker',generation:8,jobs:[job('BLOCKER-GLOBAL','keyword',async()=>{await priorityGate.promise;return {outcome:'neutral'};})]});
+ await tick();
+ const lowTask=globalPriorityManager.enqueueTask({taskId:'global-priority-low',generation:9,jobs:[job('LOW-GLOBAL','keyword',async()=>{globalOrder.push('LOW-GLOBAL');return {outcome:'neutral'};})]});
+ const highTask=globalPriorityManager.enqueueTask({taskId:'global-priority-high',generation:10,jobs:[job('HIGH-GLOBAL','keyword',async()=>{globalOrder.push('HIGH-GLOBAL');return {outcome:'neutral'};})]});
+ A.equal(globalPriorityManager.setEnginePriorities({'HIGH-GLOBAL':12}),1);
+ const queuedSnapshot=globalPriorityManager.snapshot();
+ A.ok(queuedSnapshot.pendingJobs.some(x=>x.engineId==='HIGH-GLOBAL'&&x.priority===12));
+ priorityGate.resolve();await Promise.all([blockerGlobal,lowTask,highTask]);
+ A.deepEqual(globalOrder,['HIGH-GLOBAL','LOW-GLOBAL'],'saved per-engine priority applies across independent tasks');
+ A.equal(globalPriorityManager.snapshot().enginePriorities['HIGH-GLOBAL'],12);
+ console.log('PASS persisted global engine priority across independent tasks');
+
+ const engineControl=S.createGlobalManager({maxConcurrency:1}),controlGate=deferred(),controlStarts=[];
+ const controlBlock=engineControl.enqueueTask({taskId:'engine-control-block',generation:11,jobs:[job('BLOCK-CONTROL','keyword',async()=>{await controlGate.promise;return {outcome:'neutral'};})]});
+ await tick();
+ const controlTask=engineControl.enqueueTask({taskId:'engine-control-task',generation:12,jobs:[
+  job('PAUSE-CONTROL','keyword',async()=>{controlStarts.push('PAUSE-CONTROL');return {outcome:'neutral'};}),
+  job('CANCEL-CONTROL','keyword',async()=>{controlStarts.push('CANCEL-CONTROL');return {outcome:'neutral'};}),
+  job('KEEP-CONTROL','keyword',async()=>{controlStarts.push('KEEP-CONTROL');return {outcome:'neutral'};})
+ ]});
+ A.equal(engineControl.pauseEngine('engine-control-task',12,'PAUSE-CONTROL').pending,1);
+ A.equal(engineControl.cancelEngine('engine-control-task',12,'CANCEL-CONTROL').pending,1);
+ controlGate.resolve();await controlBlock;await tick();
+ A.deepEqual(controlStarts,['KEEP-CONTROL'],'per-engine pause/cancel must isolate other engines');
+ A.equal(engineControl.resumeEngine('engine-control-task',12,'PAUSE-CONTROL').pending,1);
+ await controlTask;A.deepEqual(controlStarts,['KEEP-CONTROL','PAUSE-CONTROL']);
+ const activeControlGate=deferred(),activeControl=S.createGlobalManager({maxConcurrency:1});
+ const activeControlTask=activeControl.enqueueTask({taskId:'active-engine-control',generation:13,jobs:[job('ACTIVE-CONTROL','keyword',async({isCancelled})=>{await activeControlGate.promise;if(isCancelled())throw Object.assign(Error('cancelled'),{code:'TASK_CANCELLED'});return {outcome:'positive'};})]});
+ await tick();A.equal(activeControl.cancelEngine('active-engine-control',13,'ACTIVE-CONTROL').active,1);
+ activeControlGate.resolve();const activeControlResult=await activeControlTask;
+ A.equal(activeControlResult.completed[0].outcome,'cancelled','active per-engine cancellation is cooperative');
+ console.log('PASS per-engine pause/resume/cancel isolates only the selected engine');
+ console.log('TOTAL 7/7 PASS (test source; native Node execution NOT_RUN)');
 })().catch(error=>{console.error(error);process.exitCode=1;});

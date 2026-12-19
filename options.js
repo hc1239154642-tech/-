@@ -108,6 +108,98 @@ function bindGroupSettingsTransfer(){
 
 
 init();
+async function renderGlobalSearchEnginePriorities(){
+ const host=$("#globalSearchEnginePriorities");if(!host)return;
+ const saved=await chrome.storage.local.get("searchEnginePriorities");
+ const priorities=saved.searchEnginePriorities&&typeof saved.searchEnginePriorities==="object"?saved.searchEnginePriorities:{};
+ const engines=[...(Array.isArray(ENGINE_CATALOG)?ENGINE_CATALOG:[]),...(Array.isArray(customEngines)?customEngines:[])];
+ const seen=new Set();host.replaceChildren();
+ for(const engine of engines){
+  if(!engine?.id||seen.has(engine.id))continue;seen.add(engine.id);
+  const row=document.createElement("div");row.className="global-manager-priority-row";row.dataset.search=(String(engine.name||"")+" "+engine.id).toLowerCase();
+  const info=document.createElement("div");info.className="global-manager-priority-info";
+  const name=document.createElement("b");name.textContent=engine.name||engine.id;
+  const id=document.createElement("small");id.textContent=engine.id;info.append(name,id);
+  const input=document.createElement("input");input.type="number";input.min="-100";input.max="100";input.step="1";input.value=String(Number(priorities[engine.id])||0);input.setAttribute("aria-label",(engine.name||engine.id)+" 搜索优先级");
+  const button=document.createElement("button");button.type="button";button.textContent="应用";
+  button.addEventListener("click",async()=>{
+   button.disabled=true;
+   try{
+    const result=await chrome.runtime.sendMessage({type:"controlGlobalSearchManager",action:"enginePriority",engineId:engine.id,priority:Number(input.value)});
+    if(!result?.ok)throw Error(result?.error||"优先级保存失败");
+    button.textContent="已应用";setTimeout(()=>{button.textContent="应用";button.disabled=false;},900);
+   }catch(error){button.textContent="失败";button.title=String(error?.message||error);button.disabled=false;}
+  });
+  row.append(info,input,button);host.append(row);
+ }
+ const filter=$("#globalSearchEnginePriorityFilter");
+ if(filter)filter.oninput=()=>{const value=filter.value.trim().toLowerCase();for(const row of host.children)row.hidden=!!value&&!row.dataset.search.includes(value);};
+}
+async function refreshGlobalSearchManagerUI(){
+ const summary=$("#globalSearchManagerSummary"),host=$("#globalSearchManagerTasks");if(!summary||!host)return;
+ try{
+  const response=await chrome.runtime.sendMessage({type:"getGlobalSearchManagerSnapshot"});
+  if(!response?.ok)throw Error(response?.error||"无法读取全局任务状态");
+  const snap=response.snapshot||{},tasks=Array.isArray(snap.tasks)?snap.tasks:[],pending=Array.isArray(snap.pendingJobs)?snap.pendingJobs:[],active=Array.isArray(snap.activeJobs)?snap.activeJobs:[];
+  summary.textContent="全局槽位 "+(snap.active||0)+"/"+(snap.maximum||0)+" · 等待 "+(snap.pending||0)+" · 关键词 "+(snap.activeByKind?.keyword||0)+"/"+(snap.kindLimits?.keyword||0)+" · 上传 "+(snap.activeByKind?.upload||0)+"/"+(snap.kindLimits?.upload||0)+" · 历史峰值 "+(snap.maxObservedConcurrency||0);
+  const resource=$("#globalSearchManagerResourceSummary"),telemetry=snap.telemetry||{},signals=snap.resourceSignals||{};
+  if(resource){
+   const avgQueue=telemetry.started?Math.round((telemetry.queueWaitMsTotal||0)/telemetry.started):0,avgRun=telemetry.started?Math.round((telemetry.runMsTotal||0)/telemetry.started):0;
+   const heap=signals.heapRatio===null||signals.heapRatio===undefined?"JS 堆内存不可用":"JS 堆 "+Math.round(signals.heapRatio*100)+"%";
+   resource.textContent="排队均值 "+avgQueue+" ms · 执行均值 "+avgRun+" ms · 429 "+(telemetry.rateLimited||0)+" · 超时 "+(telemetry.timeouts||0)+" · 降载信号 "+(telemetry.resourcePressureEvents||0)+" · "+heap+" · 长任务 "+(signals.recentLongTaskCount||0)+"（CPU 利用率不可可靠读取）";
+  }
+  host.replaceChildren();
+  const visible=tasks.slice(-16).reverse();
+  if(!visible.length){const empty=document.createElement("p");empty.className="help";empty.textContent="当前没有搜索任务。";host.append(empty);}
+  for(const task of visible){
+   const row=document.createElement("div");row.className="global-manager-task";
+   const info=document.createElement("div");info.className="global-manager-task-info";
+   const title=document.createElement("b");title.textContent=task.taskId;
+   const status=document.createElement("small");status.textContent=(task.cancelled?"取消中":task.finished?"已完成":task.paused?"已暂停":"运行中")+" · 活动 "+task.active+" · 等待 "+task.pending+" · 已完成 "+(task.completed||0)+"/"+task.total;
+   info.append(title,status);
+   const actions=document.createElement("div");actions.className="global-manager-task-actions";
+   const sendControl=async(action,extra={})=>{
+    const result=await chrome.runtime.sendMessage({type:"controlGlobalSearchManager",action,taskId:task.taskId,generation:task.generation,...extra});
+    if(!result?.ok)throw Error(result?.error||"任务控制失败");
+    await refreshGlobalSearchManagerUI();
+   };
+   const pause=document.createElement("button");pause.type="button";pause.textContent=task.paused?"继续":"暂停后续";pause.disabled=task.finished||task.cancelled;
+   pause.addEventListener("click",()=>void sendControl(task.paused?"resume":"pause").catch(error=>{summary.textContent=String(error?.message||error);}));
+   const cancel=document.createElement("button");cancel.type="button";cancel.textContent="取消任务";cancel.disabled=task.finished||task.cancelled;
+   cancel.addEventListener("click",()=>void sendControl("cancel").catch(error=>{summary.textContent=String(error?.message||error);}));
+   actions.append(pause,cancel);row.append(info,actions);host.append(row);
+   const jobs=[...active.filter(x=>x.taskId===task.taskId),...pending.filter(x=>x.taskId===task.taskId)];
+   for(const job of jobs){
+    const item=document.createElement("div");item.className="global-manager-job";
+    const label=document.createElement("span");label.textContent=(job.engineName||job.engineId)+" · "+(job.kind==="upload"?"图片上传":"关键词")+" · "+(active.includes(job)?"运行中":"等待中")+" · 优先级 "+job.priority;
+    item.append(label);
+    if(!active.includes(job)){
+     const input=document.createElement("input");input.type="number";input.min="-100";input.max="100";input.step="1";input.value=String(job.priority);
+     const priorityButton=document.createElement("button");priorityButton.type="button";priorityButton.textContent="优先级";
+     priorityButton.addEventListener("click",()=>void sendControl("priority",{engineId:job.engineId,priority:Number(input.value)}).catch(error=>{summary.textContent=String(error?.message||error);}));
+     const pauseEngine=document.createElement("button");pauseEngine.type="button";pauseEngine.textContent=job.paused?"继续引擎":"暂停引擎";
+     pauseEngine.addEventListener("click",()=>void sendControl(job.paused?"resumeEngine":"pauseEngine",{engineId:job.engineId}).catch(error=>{summary.textContent=String(error?.message||error);}));
+     const cancelEngine=document.createElement("button");cancelEngine.type="button";cancelEngine.textContent="取消引擎";
+     cancelEngine.addEventListener("click",()=>void sendControl("cancelEngine",{engineId:job.engineId}).catch(error=>{summary.textContent=String(error?.message||error);}));
+     item.append(input,priorityButton,pauseEngine,cancelEngine);
+    }else{
+     const cancelEngine=document.createElement("button");cancelEngine.type="button";cancelEngine.textContent="取消引擎";
+     cancelEngine.addEventListener("click",()=>void sendControl("cancelEngine",{engineId:job.engineId}).catch(error=>{summary.textContent=String(error?.message||error);}));
+     const pauseInfo=document.createElement("small");pauseInfo.textContent="活动引擎暂停需安全检查点适配；当前可取消，不能强制暂停。";
+     item.append(pauseInfo,cancelEngine);
+    }
+    host.append(item);
+   }
+  }
+ }catch(error){summary.textContent=String(error?.message||error);}
+}
+function bindGlobalSearchManagerUI(){
+ $("#refreshGlobalSearchManager")?.addEventListener("click",()=>void refreshGlobalSearchManagerUI());
+ void refreshGlobalSearchManagerUI();
+ if(!window.__jingsouGlobalManagerRefresh)window.__jingsouGlobalManagerRefresh=setInterval(()=>void refreshGlobalSearchManagerUI(),3000);
+ void renderGlobalSearchEnginePriorities();
+}
+
 async function init() {
   const data = await chrome.storage.local.get(["openInBackground", "searchMaxConcurrency", "keywordMaxConcurrency", "uploadMaxConcurrency", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "hiddenEngineKeys", "reverseOrderLayout", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
   $("#openInBackground").checked = data.openInBackground !== false;
@@ -130,8 +222,9 @@ async function init() {
     }
     if (area === "local" && changes.customEngines) {
       customEngines = changes.customEngines.newValue || [];
-      render();
+      render();void renderGlobalSearchEnginePriorities();
     }
+    if(area==="local"&&changes.searchEnginePriorities)void renderGlobalSearchEnginePriorities();
     if(area==="local"&&changes.reverseOrderLayout){
       const nextLayout=JingSouReverseOrder.normalizeLayout(changes.reverseOrderLayout.newValue);
       if(nextLayout!==reverseOrderLayout&&reverseSortDrag)clearReverseSortDrag();
@@ -169,6 +262,7 @@ async function init() {
 }
 
 function bindSettings() {
+  bindGlobalSearchManagerUI();
   bindBuiltinManager();
   $("#sitePaletteSearch").addEventListener("input",renderSitePalette);
   $("#clearSitePaletteSearch")?.addEventListener("click",()=>{
@@ -185,7 +279,9 @@ function bindSettings() {
     finally{reverseSortBusy=false;updateReverseSortSelection();}
   });
   ["openInBackground", "lazyPreview"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, event.target.checked)));
-  $("#searchMaxConcurrency").addEventListener("change",event=>saveSetting("searchMaxConcurrency",Math.min(6,Math.max(1,Math.floor(Number(event.target.value)||3)))));
+  $("#searchMaxConcurrency").addEventListener("change",event=>saveSetting("searchMaxConcurrency",Math.min(6,Math.max(1,Math.floor(Number(event.target.value)||4)))));
+  $("#keywordMaxConcurrency").addEventListener("change",event=>saveSetting("keywordMaxConcurrency",Math.min(6,Math.max(1,Math.floor(Number(event.target.value)||3)))));
+  $("#uploadMaxConcurrency").addEventListener("change",event=>saveSetting("uploadMaxConcurrency",Math.min(6,Math.max(1,Math.floor(Number(event.target.value)||1)))));
   $("#shortcutEnabled").addEventListener("change", configureF4Shortcut);
   $("#authorizeF4").addEventListener("click", authorizeF4Permission);
   ["gatherDelay", "maxGatherPages"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, Number(event.target.value))));

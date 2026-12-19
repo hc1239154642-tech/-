@@ -6,6 +6,19 @@
     <label class="row"><span><b>关键词直搜最大并发数</b><small>仅限制关键词直搜通道（默认 3）；仍受全局上限约束。</small></span><input id="keywordMaxConcurrency" type="number" min="1" max="6" step="1" value="3"></label>
     <label class="row"><span><b>图片上传搜索最大并发数</b><small>仅限制图片上传搜索通道（默认 1）；上传文件交接仍由独立互斥锁串行保护。</small></span><input id="uploadMaxConcurrency" type="number" min="1" max="6" step="1" value="1"></label>
     <div class="row"><span><b>图片搜索使用内存上传</b><small>不自动下载搜索参考图。网站不支持时可手动上传；图库主动下载不受影响。</small></span></div></section>
+  <section id="globalSearchManagerSection">
+    <h2>全局搜索任务管理器</h2>
+    <p class="help">跨独立搜索任务共享全局并发槽位。暂停会阻止后续引擎开始；当前活动引擎完成现有安全步骤后才释放槽位。取消会清除等待任务，并在活动引擎的任务检查点停止后续操作。CPU/内存不可可靠读取时不作推测。</p>
+    <div class="global-manager-toolbar"><span id="globalSearchManagerSummary" class="help" role="status">正在读取任务状态…</span><button type="button" id="refreshGlobalSearchManager">刷新任务状态</button></div>
+    <p id="globalSearchManagerResourceSummary" class="help" role="status">资源遥测尚未读取。</p>
+    <div id="globalSearchManagerTasks" class="global-manager-task-list" aria-live="polite"></div>
+    <details id="globalSearchEnginePriorityPanel">
+      <summary>全引擎手动优先级</summary>
+      <p class="help">数值越高，等待中的该引擎越优先；公平 aging 仍会防止低优先级任务长期饿死。范围 -100 至 100，0 表示默认。</p>
+      <input id="globalSearchEnginePriorityFilter" type="search" placeholder="筛选引擎名称或 ID">
+      <div id="globalSearchEnginePriorities" class="global-manager-priority-list"></div>
+    </details>
+  </section>
   <section><h2>图片采集</h2>
     <label class="row"><span><b>启用 F4 快捷键（默认勾选）</b><small>按 F4 提取当前网页图片。首次使用需单独点击“授权启用 F4”批准网页访问权限；未经授权不代表已经生效。</small></span><input id="shortcutEnabled" type="checkbox" checked></label><div class="f4-permission-row"><button id="authorizeF4" type="button" hidden>授权启用 F4</button><span id="f4PermissionStatus" class="help" role="status"></span></div>
     <label class="row"><span><b>缩略图懒加载</b><small>图片很多或电脑较卡时建议开启</small></span><input id="lazyPreview" type="checkbox"></label>
