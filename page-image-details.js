@@ -76,15 +76,49 @@
           if (rect.width <= 0 || rect.height <= 0 || style.display === "none" ||
               style.visibility !== "visible" || Number(style.opacity || 1) === 0) continue;
           const base = img.ownerDocument?.baseURI || entry.base;
-          const parentUrl = new URL(img.currentSrc || img.src, base).href;
+          // Keep aliases used by the page extractor. Lazy/responsive pages may
+          // expose the collected thumbnail through data-src/srcset while
+          // img.currentSrc or img.src is empty or only a placeholder.
+          const parentUrls = new Set();
+          const addParentUrl = raw => {
+            if (typeof raw !== "string" || !raw.trim()) return;
+            try {
+              const candidate = new URL(raw.trim(), base);
+              if (["http:", "https:"].includes(candidate.protocol) && !candidate.username && !candidate.password) {
+                candidate.hash = "";
+                parentUrls.add(candidate.href);
+              }
+            } catch {}
+          };
+          addParentUrl(img.currentSrc);
+          addParentUrl(img.getAttribute("src"));
+          for (const name of ["data-src", "data-lazy-src", "data-original", "data-full", "data-full-src", "data-large-file", "data-zoom-image"]) {
+            addParentUrl(img.getAttribute(name));
+          }
+          const responsiveSets = [img.getAttribute("srcset"), img.getAttribute("data-srcset")];
+          try {
+            for (const source of [...(img.closest("picture")?.querySelectorAll("source[srcset],source[data-srcset]") || [])].slice(0, 16)) {
+              responsiveSets.push(source.getAttribute("srcset"), source.getAttribute("data-srcset"));
+            }
+          } catch {}
+          for (const set of responsiveSets) {
+            if (typeof set !== "string" || !set.trim()) continue;
+            for (const entry of set.split(",").slice(0, 16)) {
+              const candidate = entry.trim().split(/\s+/)[0];
+              if (candidate && !candidate.startsWith("data:")) addParentUrl(candidate);
+            }
+          }
           const detailUrl = new URL(link.href, base).href;
-          if (!parentUrl || !detailUrl || detailUrl === expectedUrl) continue;
-          const key = detailUrl + "\n" + parentUrl;
-          if (!found.has(key)) found.set(key, {
-            parentUrl, detailUrl, alt: String(img.alt || "").slice(0, 240),
-            width: Math.max(0, Number(img.naturalWidth || img.width) || 0),
-            height: Math.max(0, Number(img.naturalHeight || img.height) || 0)
-          });
+          if (!parentUrls.size || !detailUrl || detailUrl === expectedUrl) continue;
+          for (const parentUrl of [...parentUrls].slice(0, 8)) {
+            const key = detailUrl + "\n" + parentUrl;
+            if (!found.has(key)) found.set(key, {
+              parentUrl, detailUrl, alt: String(img.alt || "").slice(0, 240),
+              width: Math.max(0, Number(img.naturalWidth || img.width) || 0),
+              height: Math.max(0, Number(img.naturalHeight || img.height) || 0)
+            });
+            if (found.size >= 64) break;
+          }
         } catch {}
       }
     }

@@ -22,6 +22,55 @@ sandbox.globalThis = sandbox;
 vm.runInNewContext(source, sandbox, { filename: "page-image-details.js" });
 const api = sandbox.JingSouPageImageDetails;
 assert.ok(api && typeof api.collect === "function");
+
+function discoverDomFixture({ currentSrc = "", src = "", attrs = {}, srcset = "", pictureSources = [] } = {}) {
+  const doc = {
+    baseURI: "https://site.example/gallery", prerendering: false, defaultView: null,
+    querySelectorAll(selector) { return selector === "*" ? [img] : selector === "img" ? [img] : []; }
+  };
+  const link = {
+    ownerDocument: doc, href: "https://site.example/item/1",
+    hasAttribute() { return false; }, closest() { return null; },
+    getBoundingClientRect() { return { width: 100, height: 100 }; }
+  };
+  const img = {
+    ownerDocument: doc, currentSrc, src, alt: "lazy image",
+    naturalWidth: 300, naturalHeight: 200, width: 300, height: 200,
+    getAttribute(name) { return attrs[name] || (name === "srcset" ? srcset : ""); },
+    closest(selector) {
+      if (selector === "a[href]") return link;
+      if (selector === "picture") return pictureSources.length ? { querySelectorAll() { return pictureSources; } } : null;
+      return null;
+    }
+  };
+  const win = {};
+  win.top = win;
+  win.getComputedStyle = () => ({ display: "block", visibility: "visible", opacity: "1" });
+  doc.defaultView = win;
+  const realm = {
+    URL, Map, Set, Date, Promise, Object, Array, Number, String, Math,
+    location: { href: "https://site.example/gallery", origin: "https://site.example" },
+    window: win, document: doc
+  };
+  realm.globalThis = realm;
+  vm.runInNewContext(source, realm, { filename: "page-image-details-discovery.js" });
+  return realm.JingSouPageImageDetails.discoverDetailLinks("https://site.example/gallery");
+}
+let discovered = discoverDomFixture({ attrs: { "data-src": "/images/lazy-thumb.jpg" } });
+assert.equal(discovered.length, 1);
+assert.equal(discovered[0].parentUrl, "https://site.example/images/lazy-thumb.jpg");
+discovered = discoverDomFixture({ srcset: "/images/large-thumb.jpg 2x" });
+assert.equal(discovered.length, 1);
+assert.equal(discovered[0].parentUrl, "https://site.example/images/large-thumb.jpg");
+discovered = discoverDomFixture({
+  pictureSources: [{ getAttribute(name) { return name === "srcset" ? "/images/picture-thumb.webp 1x" : ""; } }]
+});
+assert.equal(discovered.length, 1);
+assert.equal(discovered[0].parentUrl, "https://site.example/images/picture-thumb.webp");
+discovered = discoverDomFixture();
+assert.equal(discovered.length, 0, "empty src must not resolve to the page URL");
+console.log("PASS lazy data-src, responsive srcset and picture source parent aliases; empty src rejected");
+
 const qualitySandbox = { URL, Map, Set, Date, Promise, Object, Array, Number, String, Math, JSON };
 qualitySandbox.globalThis = qualitySandbox;
 vm.runInNewContext(identitySource, qualitySandbox, { filename: "resource/identity.js" });
@@ -269,6 +318,6 @@ async function main() {
   assert.equal(f.rows.collectionReceipt.detailPageReceipt.reason, "detail-follow-budget-exhausted");
   assert.deepEqual(f.removed, [2]);
   console.log("PASS hanging detail extraction is time-bounded and temporary tab is cleaned");
-  console.log("TOTAL 13 detail-page policy/transaction scenarios PASS");
+  console.log("TOTAL 13 detail-page policy/transaction scenarios PASS + 4 DOM discovery smoke scenarios PASS");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
