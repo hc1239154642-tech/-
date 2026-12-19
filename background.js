@@ -5196,6 +5196,37 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
           return "";
         } catch { return ""; }
       };
+      const googleLinksForImage = (img, card, ownLink, imageLinks) => {
+        const cardImages = card?.querySelectorAll?.("img") || [];
+        const cardLinks = [...(card?.querySelectorAll?.("a[href]") || [])].slice(0, 60);
+        const candidates = [...new Set([ownLink, ...cardLinks].filter(Boolean))];
+        const normalizedImages = new Set((imageLinks || []).map(value => {
+          try { const url = new URL(value, location.href); url.hash = ""; return url.href; }
+          catch { return ""; }
+        }).filter(Boolean));
+        return candidates.filter(link => {
+          try {
+            const url = new URL(link.href, location.href);
+            if (url.username || url.password) return false;
+            const googleHost = /(^|\\.)google\\.[a-z.]+$/i.test(url.hostname);
+            if (googleHost) {
+              const rawImage = url.searchParams.get("imgurl");
+              if (rawImage) {
+                // The image's own enclosing anchor is an explicit DOM association.
+                if (link === ownLink) return true;
+                const image = new URL(rawImage, location.href);
+                image.hash = "";
+                return normalizedImages.has(image.href);
+              }
+              // Without an image binding, a wrapper is only safe on a single-image card.
+              return cardImages.length === 1;
+            }
+            // A direct publisher link is scoped to the image's own anchor, or to a
+            // single-image card. Never borrow an unrelated sibling image's link.
+            return link === ownLink || cardImages.length === 1;
+          } catch { return false; }
+        });
+      };
       const googleSourcePage = (img, card, links, imageLinks, wrapped) => {
         const values = [wrapped?.href, img?.getAttribute?.("data-lpage"),
           card?.getAttribute?.("data-lpage")];
@@ -5253,16 +5284,14 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
         const preview = engineId.startsWith("google-lens")?googlePreview(img):img.currentSrc||img.src;
         const ownLink = img.closest("a[href]");
         const card = img.closest("[data-docid],[data-ri],[data-result-index],[data-lpage],article");
-        const cardLinks = card?.querySelectorAll("img").length === 1 ? card.querySelectorAll("a[href]") : [];
-        const links = [ownLink, ...cardLinks].filter(Boolean);
-        const distinctLinks = [...new Set(links)];
+        const imageLinks = [absolute(preview), absolute(bestImageCandidate(img, ""))].filter(Boolean);
+        const distinctLinks = googleLinksForImage(img, card, ownLink, imageLinks);
         const wrapped = distinctLinks.map(link => {
           try { return new URL(link.href, location.href); } catch { return null; }
         }).find(link => link && /(^|\.)google\.[a-z.]+$/i.test(link.hostname) &&
           (link.searchParams.has("imgrefurl") || link.searchParams.has("imgurl")));
         const original = engineId.startsWith("google-lens")?(googleRealImage(wrapped?.searchParams.get("imgurl"))||googleRealImage(img.getAttribute("data-original"))||googleRealImage(bestSrcsetUrl(img))||preview):(bestImageCandidate(img,wrapped?.searchParams.get("imgurl"))||preview);
         if(!preview&&!original)continue;
-        const imageLinks = [absolute(preview), absolute(original)];
         const source = googleSourcePage(img, card, distinctLinks, imageLinks, wrapped);
         if (!source && !wrapped) continue;
         if (preview) googlePreviews.add(preview);

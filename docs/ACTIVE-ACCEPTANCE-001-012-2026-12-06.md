@@ -1644,4 +1644,8 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **最小整改**：将来源链接/来源缺失状态移入始终可见的卡片信息行，保留同一 `getImageSourcePage` URL 校验、来源点击任务身份绑定及“Google 来源缺失”文案；从图片角落操作层移除重复来源入口。无来源或仅搜索结果/CDN URL 时仍显示缺失，不伪造发布者地址。
 - **回归**：扩展既有 `tests/google-image-source-gallery-chain.cjs`，新增卡片信息区来源状态工厂正例、缺失反例及 provider URL 拒绝断言；目标测试预期 11 项。提交后需在 Codespaces 对精确 HEAD 运行原生 Node CJS 与受影响回归；当前尚未执行，不能标 PASS。
 - **样式补齐**：`gallery.css` 为信息行来源链接、键盘焦点和缺失状态增加独立样式，避免原先仅适用于角落操作层的 `.image-action-unavailable` 规则失效。
+- **本轮新增根因与修复（当前批次）**：Google DOM 解析原先仅在卡片恰好一张图片时收集卡片链接；多图卡片可能漏掉携带 imgrefurl 的来源包装链接。新增卡片链接有界收集：图片自身外层 anchor 作为直接 DOM 关联；多图卡片的兄弟包装链接必须以 imgurl 精确匹配当前图片候选，否则拒绝，避免把相邻图片来源串卡。新增 tests/google-image-source-gallery-chain.cjs 多图 A/B 对应、错配拒绝及单图直接链接正反例。
+- **普通网页来源缺口**：普通网页 DOM collector 的图片行原先不附加当前网页 URL（只有 OG/JSON-LD 候选带 sourcePage），单页采集时 runPageImageExtraction 直接存 rows，因此图库可有图片却无来源。现在单页每行附加已验证的实际网页 URL 到 sourcePage/sourcePages，保留已存在的合法来源；多页合并也保留行内来源并聚合实际采集页 URL。tests/page-image-extraction.cjs 增加单页来源绑定回归，既有多页 sourcePages 断言继续覆盖多页关联。
+- **保存重开与来源点击**：继续复用既有 writeGalleryTask/readGalleryTask 命名快照与活动 alias 双读回归，不重写来源合并；来源点击测试直接抽取生产 cardNavigationUrl/bindCardNavigation，核验点击前重读并打开当前有效发布者 URL。Google helper 的生产源码 V8 执行探针：多图包装来源匹配与错配拒绝 PASS；完整 Node CJS、原生 Chromium、真实 Google DOM、真实网页与触屏/Chrome 保存重开仍 NOT_RUN。
+- **状态边界**：GOOGLE-IMAGE-SOURCE-01、PAGE-WEB-COLLECT-PAGINATION-01、PAGE-WEB-COLLECT-RESUME-01、PAGE-WEB-COLLECT-DETAIL-01 不因本轮源码/夹具更新核销；I01–I12 7 PARTIAL / 5 OPEN / 0 PASS，27 RAW 2 RAW_PASS / 25 RAW_NONZERO，R2-15/R2-16、UI-01–07、Windows Host 保持原状态。TEST-ONLY；不打包、不标 Ready、不合并、不发布。
 - **验收边界**：真实 Google 默认/HK/JP DOM、当前用户安装版本、触屏实机截图、来源链接点击及图库关闭重开仍 NOT_RUN。I01–I12、27 RAW、R2-15/R2-16、UI-01—07、Windows Host 基线不变；TEST-ONLY，不打包、不标 Ready、不合并、不发布。

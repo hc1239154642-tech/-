@@ -13,7 +13,7 @@ A.ok(gatherMatch&&/JingSouGalleryQuality\.withGalleryStorage\(navigator\.locks/.
 A.ok(gatherMatch&&/initialGalleryExists/.test(gatherMatch[0])&&/GALLERY_TASK_CHANGED/.test(gatherMatch[0])&&/stableGalleryState\(currentState\?\.extractedImages\)/.test(gatherMatch[0]),
  'all-pages writer rejects stale snapshot after another gallery task changes');
 const helper=match[0].replace(/\n+\s*function safePageImageNextUrl[\s\S]*$/,'');
-const run=vm.runInNewContext('('+helper+')',{URL});
+const run=vm.runInNewContext('('+helper+')',{URL,publisherPageUrl:value=>{try{const url=new URL(value);return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password?url.href:'';}catch{return '';}}});
 const galleryUrl='chrome-extension://extension-id/gallery.html';
 const sourceTab={id:17,url:'https://example.test/private?token=secret',title:'SECRET_PAGE_TITLE'};
 const images=[{url:'https://image.test/private.jpg?sig=secret',bytes:'data:image/png;base64,PRIVATE'}];
@@ -64,12 +64,17 @@ function paginationHarness(urls,failAt=0,config={}){
 async function main(){
  let h=harness(),result=await run(h.options);
  A.equal(result.count,1);A.equal(result.galleryTabId,88);A.equal(result.diagnosticPersisted,true);A.equal(h.lockCalls,1);
- A.deepEqual(h.data.extractedImages.images,images);A.equal(h.data.extractedImages.sourceTabId,17);A.equal(h.data.extractedImages.extractionId,'attempt-0001');
+ A.deepEqual(h.data.extractedImages.images,images.map(row=>({...row,sourcePage:sourceTab.url,sourcePages:[sourceTab.url]})));
+ A.equal(h.data.extractedImages.sourceTabId,17);A.equal(h.data.extractedImages.extractionId,'attempt-0001');
  A.ok(h.calls.includes('tabs.get:88'));
  const trace=JSON.stringify(h.data.pageImageExtractionDiagnostics);
  for(const secret of ['example.test/private','image.test/private','SECRET_PAGE_TITLE','PRIVATE','token=secret','sig=secret'])A.equal(trace.includes(secret),false);
  A.deepEqual(h.data.pageImageExtractionDiagnostics[0].phases.map(x=>x.name),['source_tab','dom_extraction','storage_lock','storage_snapshot','storage_write','storage_readback','gallery_tab_create','gallery_tab_verify']);
  A.equal(h.data.pageImageExtractionDiagnostics[0].phases.every(x=>x.status==='PASS'),true);
+ A.equal(h.data.extractedImages.images[0].sourcePage,sourceTab.url,
+  'single ordinary webpage images receive the actual publisher page URL');
+ A.deepEqual(h.data.extractedImages.images[0].sourcePages,[sourceTab.url],
+  'single ordinary webpage provenance is durable on every image row');
  console.log('PASS success: payload readback, shared lock, exact gallery tab identity, privacy-minimized trace');
 
  h=harness({collectFail:true});await A.rejects(run(h.options),e=>e.code==='EXTRACT_DOM_EXTRACTION_FAILED'&&e.phase==='dom_extraction');

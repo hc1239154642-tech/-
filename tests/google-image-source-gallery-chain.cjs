@@ -15,6 +15,14 @@ function productionAppendEngineImageBatch(){
   return new Function('JingSouSearchContinuation','crypto','URL',
     background.slice(start,end)+';return {appendEngineImageBatch,appendUnmergedResult,imageSourcePages};')(Continuation,crypto,URL);
 }
+function productionGoogleSourceResolver(){
+  const start=background.indexOf("const googleLink = (raw, imageLinks) =>");
+  const end=background.indexOf("      for (const img of [...document.querySelectorAll(\"img\")]",start);
+  if(start<0||end<0)throw Error("Google source helper boundary missing");
+  const block=background.slice(start,end);
+  return new Function("URL","location","publisherPageUrl",block+";return {googleLinksForImage,googleSourcePage}")(URL,{href:"https://www.google.com/search?tbm=isch&q=sample"},
+    value=>{try{const u=new URL(value);return /^https?:$/.test(u.protocol)&&u.hostname!=="google.com"&&!u.hostname.endsWith(".google.com")?u.href:""}catch{return ""}});
+}
 function productionSourceLinkResolver(){
   const urlStart=gallery.indexOf('function isImageHttpUrl(');
   const urlEnd=gallery.indexOf('function getMaxUrlCandidates(',urlStart);
@@ -101,6 +109,49 @@ async function main(){
   A.equal(foundStatus.url,publisher);
   A.deepEqual(foundStatus.navigation,{taskId:'task',createdAt:1,kind:'source',url:publisher});
   A.equal(statusFactory(invalidGooglePage,'task',1).kind,'missing','provider result URL is never rendered as publisher source');
+
+  const {googleLinksForImage,googleSourcePage}=productionGoogleSourceResolver();
+  const publisherA="https://publisher.example/a",publisherB="https://publisher.example/b";
+  const imageA="https://images.example/a.jpg",imageB="https://images.example/b.jpg";
+  const wrapperA={href:"https://www.google.com/imgres?imgurl="+encodeURIComponent(imageA)+"&imgrefurl="+encodeURIComponent(publisherA)};
+  const wrapperB={href:"https://www.google.com/imgres?imgurl="+encodeURIComponent(imageB)+"&imgrefurl="+encodeURIComponent(publisherB)};
+  const imgA={getAttribute:()=>null,parentElement:null},imgB={getAttribute:()=>null,parentElement:null};
+  const multiCard={querySelectorAll:selector=>selector==="img"?[imgA,imgB]:[wrapperA,wrapperB]};
+  const scopedA=googleLinksForImage(imgA,multiCard,wrapperA,[imageA]);
+  A.ok(scopedA.includes(wrapperA),"image own anchor remains associated");
+  A.equal(googleSourcePage(imgA,multiCard,scopedA,[imageA],new URL(wrapperA.href)),publisherA);
+  const scopedB=googleLinksForImage(imgB,multiCard,wrapperB,[imageB]);
+  A.ok(scopedB.includes(wrapperB),"second image own anchor remains associated");
+  A.equal(googleSourcePage(imgB,multiCard,scopedB,[imageB],new URL(wrapperB.href)),publisherB);
+  const wrong={href:"https://www.google.com/imgres?imgurl="+encodeURIComponent("https://images.example/unrelated.jpg")+"&imgrefurl="+encodeURIComponent("https://publisher.example/wrong")};
+  const wrongCard={querySelectorAll:selector=>selector==="img"?[imgA,imgB]:[wrong]};
+  A.deepEqual(googleLinksForImage(imgA,wrongCard,null,[imageA]),[],"mismatched sibling wrapper is rejected");
+  const singleCard={querySelectorAll:selector=>selector==="img"?[imgA]:[{href:publisherA}]};
+  A.equal(googleSourcePage(imgA,singleCard,googleLinksForImage(imgA,singleCard,null,[imageA]),[imageA],null),publisherA);
+  console.log("PASS multi-image Google source wrappers match the corresponding image");
+  console.log("PASS mismatched sibling source wrapper rejected");
+  console.log("PASS single-image direct publisher link retained");
+
+  const navStart=gallery.indexOf("function cardNavigationUrl(");
+  const navEnd=gallery.indexOf("async function openCardHd(",navStart);
+  if(navStart<0||navEnd<0)throw Error("production card navigation boundary missing");
+  const opened=[];
+  const navigation=new Function("isImageHttpUrl","getImageSourcePage","captureCardAction","chrome","$",
+    gallery.slice(navStart,navEnd)+";return {cardNavigationUrl,bindCardNavigation}")(
+      value=>String(value||"").startsWith("https://")||String(value||"").startsWith("http://"),
+      resolveSource,
+      ()=>({current:()=>true,taskCurrent:()=>true,reread:async()=>found}),
+      {tabs:{create:async options=>{opened.push(options);}},windows:{create:async options=>{opened.push(options);}}},
+      ()=>({textContent:""})
+    );
+  const listeners={};
+  const fakeLink={addEventListener:(name,fn)=>{listeners[name]=fn;}};
+  navigation.bindCardNavigation(fakeLink,found,"task",1,"source",publisher);
+  await listeners.click({type:"click",button:0,stopPropagation(){},preventDefault(){},
+    shiftKey:false,ctrlKey:false,metaKey:false});
+  A.equal(opened.length,1);
+  A.equal(opened[0].url,publisher,"source click opens the validated publisher URL after durable reread");
+  console.log("PASS source click re-reads the same card identity and opens the publisher URL");
 
   const unmerged=new Map();
   appendUnmergedResult(unmerged,invalidGooglePage,'google-images',0);
