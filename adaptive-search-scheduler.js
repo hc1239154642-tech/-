@@ -196,7 +196,7 @@ function readKindCaps(source,fallback=DEFAULT_KIND_LIMITS){
  const value=source&&typeof source==="object"?source:{};
  return {keyword:managedConcurrency(value.keyword,fallback.keyword),upload:managedConcurrency(value.upload,fallback.upload)};
 }
-async function runManaged(jobs,{maxConcurrency=DEFAULT_MANAGED,getMaxConcurrency=null,kindMaxConcurrency=DEFAULT_KIND_LIMITS,getKindMaxConcurrency=null,initialKindConcurrency=null,initialLimit=null,onProgress,isCurrent=()=>true}={}){
+async function runManaged(jobs,{maxConcurrency=DEFAULT_MANAGED,getMaxConcurrency=null,kindMaxConcurrency=DEFAULT_KIND_LIMITS,getKindMaxConcurrency=null,initialKindConcurrency=null,initialLimit=null,onProgress,registerWake=null,isCurrent=()=>true}={}){
  if(typeof isCurrent!=="function")throw new TypeError("isCurrent must be a function");
  let maximum=managedConcurrency(maxConcurrency);
  let configuredKinds=readKindCaps(kindMaxConcurrency);
@@ -210,7 +210,14 @@ async function runManaged(jobs,{maxConcurrency=DEFAULT_MANAGED,getMaxConcurrency
  return await new Promise(resolve=>{
   const pump=()=>{
    if(typeof getMaxConcurrency==="function"){maximum=managedConcurrency(getMaxConcurrency(),maximum);limit=Math.min(limit,maximum);}
-   if(typeof getKindMaxConcurrency==="function")configuredKinds=readKindCaps(getKindMaxConcurrency(),configuredKinds);
+   if(typeof getKindMaxConcurrency==="function"){
+    const nextKinds=readKindCaps(getKindMaxConcurrency(),configuredKinds);
+    for(const kind of ["keyword","upload"]){
+     if(nextKinds[kind]>configuredKinds[kind])adaptiveKinds[kind]=nextKinds[kind];
+     else adaptiveKinds[kind]=Math.min(adaptiveKinds[kind],nextKinds[kind]);
+    }
+    configuredKinds=nextKinds;
+   }
    for(const kind of ["keyword","upload"])adaptiveKinds[kind]=Math.min(adaptiveKinds[kind],configuredKinds[kind]);
    if(!isCurrent())skipped.push(...pending.splice(0).map(x=>x.engine?.id||""));
    while(active<Math.min(limit,maximum)&&pending.length&&isCurrent()){
@@ -248,7 +255,9 @@ async function runManaged(jobs,{maxConcurrency=DEFAULT_MANAGED,getMaxConcurrency
    }
    if(!isCurrent())skipped.push(...pending.splice(0).map(x=>x.engine?.id||""));
    if(!active&&!pending.length&&!finishing){finishing=true;void progressQueue.then(()=>resolve({completed,skipped,finalLimit:limit,maximum,maxObservedConcurrency,kindLimits:snapshotKindLimits(),stopped:skipped.length>0||!isCurrent()}));}
-  };pump();
+  };
+  if(typeof registerWake==="function")registerWake(pump);
+  pump();
  });
 }
 

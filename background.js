@@ -3037,16 +3037,18 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const engineDomain=engine=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}};
   const managedJobs=engines.map(engine=>({engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey:engineDomain(engine),run:()=>searchEngine(engine)}));
   const completedDirectIds=new Set(),completedUploadIds=new Set();
+  let wakeManagedScheduler=()=>{};
   const onConcurrencySetting=(changes,area)=>{
    if(area!=="local")return;
    if(changes.searchMaxConcurrency)maxConcurrency=JingSouAdaptiveSearch.managedConcurrency(changes.searchMaxConcurrency.newValue,4);
    if(changes.keywordMaxConcurrency)kindMaxConcurrency={...kindMaxConcurrency,keyword:JingSouAdaptiveSearch.managedConcurrency(changes.keywordMaxConcurrency.newValue,3)};
    if(changes.uploadMaxConcurrency)kindMaxConcurrency={...kindMaxConcurrency,upload:JingSouAdaptiveSearch.managedConcurrency(changes.uploadMaxConcurrency.newValue,1)};
+   if(changes.searchMaxConcurrency||changes.keywordMaxConcurrency||changes.uploadMaxConcurrency)wakeManagedScheduler();
   };
   chrome.storage.onChanged.addListener(onConcurrencySetting);
   const managedRun=JingSouAdaptiveSearch.runManaged(managedJobs,{maxConcurrency,getMaxConcurrency:()=>maxConcurrency,
    kindMaxConcurrency,getKindMaxConcurrency:()=>kindMaxConcurrency,
-   initialKindConcurrency:{keyword:prior.directLimit,upload:kindMaxConcurrency.upload},initialLimit,isCurrent:taskCurrent,onProgress:async wave=>{
+   initialKindConcurrency:{keyword:prior.directLimit,upload:kindMaxConcurrency.upload},initialLimit,registerWake:wake=>{wakeManagedScheduler=wake;},isCurrent:taskCurrent,onProgress:async wave=>{
    if(!taskCurrent())return;const result=wave.results[0];
    if(result?.kind==="upload")completedUploadIds.add(result.engineId);else if(result?.engineId)completedDirectIds.add(result.engineId);
    resultData.scheduler={...resultData.scheduler,effectiveConcurrency:wave.nextLimit,
@@ -3055,7 +3057,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     completedUpload:completedUploadIds.size,lastCompletedEngine:result?.engineId||"",lastOutcome:result?.outcome||"neutral"};
    await publish(true);
   }});
-  try{await managedRun;}finally{chrome.storage.onChanged.removeListener(onConcurrencySetting);}
+  try{await managedRun;}finally{chrome.storage.onChanged.removeListener(onConcurrencySetting);wakeManagedScheduler=()=>{};}
   await publishQueue.catch(error=>console.warn("GALLERY_PROGRESS_WRITE_FAILED",String(error?.code||"storage-failure")));
   if(!taskCurrent()){collectorGroups.delete(taskId);return {taskId,count:collected.size,engines:completed,stopped:true};}
   // Only collapse the finished collector group: premature collapse can

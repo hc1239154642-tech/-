@@ -32,6 +32,11 @@ const job=(id,kind,run,extra={})=>({engine:{id},kind,run,...extra});
  liveGates[2].resolve();await tick();A.ok(liveStarted.length<=5);
  liveGates[3].resolve();const liveResult=await liveRun;A.ok(liveResult.maxObservedConcurrency<=4);
  console.log('PASS runtime per-kind and global cap reductions do not cancel active work');
+ const wakeCaps=deferred(),wakeStarted=[];let wakeNow=()=>{},wakeKindCaps={keyword:1,upload:1};
+ const wakeRun=S.runManaged([job('wake-1','keyword',async()=>{wakeStarted.push(1);await wakeCaps.promise;return {outcome:'neutral'};}),job('wake-2','keyword',async()=>{wakeStarted.push(2);await wakeCaps.promise;return {outcome:'neutral'};})],
+  {maxConcurrency:3,kindMaxConcurrency:wakeKindCaps,getKindMaxConcurrency:()=>wakeKindCaps,initialLimit:3,registerWake:fn=>{wakeNow=fn;}});
+ await tick();A.equal(wakeStarted.length,1);wakeKindCaps={keyword:2,upload:1};wakeNow();await tick();A.equal(wakeStarted.length,2);wakeCaps.resolve();await wakeRun;
+ console.log('PASS live settings wake scheduler immediately when a lane cap increases');
  const congestionGate=deferred(),uploadGate=deferred(),progress=[];
  const congestionRun=S.runManaged([
   job('bad-k','keyword',async()=>({outcome:'congestion'})),
@@ -55,5 +60,5 @@ const job=(id,kind,run,extra={})=>({engine:{id},kind,run,...extra});
  console.log('PASS stale task fence prevents queued cross-kind starts');
  A.equal(staleResult.completed.length,1);A.equal(staleResult.completed[0].engineId,'active');
  console.log('PASS completed outcomes remain preserved');
- console.log('TOTAL 10/10 PASS (test source; native Node execution NOT_RUN)');
+ console.log('TOTAL 11/11 PASS (test source; native Node execution NOT_RUN)');
 })().catch(e=>{console.error(e);process.exitCode=1;});
