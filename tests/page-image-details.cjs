@@ -84,9 +84,9 @@ vm.runInNewContext(hdRulesSource, hdSandbox, { filename: "gallery-hd-rules.js" }
 const hdRules = hdModule.exports;
 assert.ok(hdRules && typeof hdRules.forImage === "function");
 
-async function fixture({ permitted = true, links = [], detailRows = null, redirect = false, fail = false, challenge = false, timeBudget = false, extraParents = [], existingDetailCandidates = true, sourceChangedAfterCollect = false, hang = false, detailApi = api } = {}) {
+async function fixture({ permitted = true, links = [], detailRows = null, redirect = false, fail = false, challenge = false, timeBudget = false, discoveryBudget = false, hangDiscovery = false, extraParents = [], existingDetailCandidates = true, sourceChangedAfterCollect = false, hang = false, detailApi = api } = {}) {
   const created = [], removed = [], calls = [];
-  let clock = 0, sourceTabReads = 0;
+  let clock = 0, sourceTabReads = 0, nowCalls = 0, discoveryCalls = 0;
   const sourceTab = { id: 1, url: "https://site.example/gallery", windowId: 9 };
   const chromeApi = {
     permissions: { contains: async () => permitted },
@@ -106,9 +106,10 @@ async function fixture({ permitted = true, links = [], detailRows = null, redire
   const rows = [{ url: "https://site.example/thumb.jpg", width: 200, height: 200, originalUrl: "", originalVerified: false, sourcePage: sourceTab.url, originalCandidateUrls: ["https://site.example/full.jpg"], detailPageCandidates: existingDetailCandidates ? [{ url: "https://site.example/full.jpg", confidence: "low" }] : [] }, ...extraParents];
   const result = await detailApi.collect({
     sourceTab, rows, chromeApi,
-    discoverCandidates: async () => links,
+    discoverCandidates: async () => { discoveryCalls++; return hangDiscovery ? new Promise(() => {}) : links; },
     waitForReady: async () => true,
-    now: timeBudget ? () => { clock += 50000; return clock; } : () => Date.now(),
+    now: discoveryBudget ? () => (++nowCalls >= 3 ? 50000 : 0) :
+      timeBudget ? () => { clock += 50000; return clock; } : () => Date.now(),
     collectOne: async (tab, skipDetails) => {
       calls.push({ tabId: tab.id, skipDetails });
       if (fail) throw Error("detail extraction failed");
@@ -133,7 +134,7 @@ async function fixture({ permitted = true, links = [], detailRows = null, redire
       }];
     }
   });
-  return { rows: result, created, removed, calls };
+  return { rows: result, created, removed, calls, discoveryCalls };
 }
 
 async function main() {
@@ -293,6 +294,15 @@ async function main() {
   assert.equal(f.rows.collectionReceipt.status, "partial");
   assert.equal(f.rows.collectionReceipt.detailPageReceipt.reason, "detail-follow-budget-exhausted");
   console.log("PASS detail navigation stops when the shared time budget is exhausted");
+  f = await fixture({
+    discoveryBudget: true, hangDiscovery: true,
+    links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }]
+  });
+  assert.equal(f.discoveryCalls, 1);
+  assert.equal(f.created.length, 0);
+  assert.equal(f.rows.collectionReceipt.status, "partial");
+  assert.equal(f.rows.collectionReceipt.detailPageReceipt.reason, "detail-follow-budget-exhausted");
+  console.log("PASS never-resolving detail-link discovery is bounded by the shared deadline before any temporary tab is opened");
 
   f = await fixture({
     sourceChangedAfterCollect: true,
@@ -318,6 +328,6 @@ async function main() {
   assert.equal(f.rows.collectionReceipt.detailPageReceipt.reason, "detail-follow-budget-exhausted");
   assert.deepEqual(f.removed, [2]);
   console.log("PASS hanging detail extraction is time-bounded and temporary tab is cleaned");
-  console.log("TOTAL 13 detail-page policy/transaction scenarios PASS + 4 DOM discovery smoke scenarios PASS");
+  console.log("TOTAL 14 detail-page policy/transaction scenarios PASS + 4 DOM discovery smoke scenarios PASS");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

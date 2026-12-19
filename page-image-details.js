@@ -200,8 +200,19 @@
     }
     const sourcePageUrl = sourceTab.url;
     const origin = new URL(source).origin;
+    // One deadline covers permission lookup, candidate discovery, tab operations,
+    // readiness, eligibility and extraction; do not leave the pre-navigation
+    // phases outside the advertised 45-second cap.
+    const deadline = now() + MAX_DURATION_MS;
     let permitted = false;
-    try { permitted = await api.permissions.contains({ origins: [origin + "/*"] }); } catch {}
+    try {
+      permitted = await awaitWithinBudget(api.permissions.contains({ origins: [origin + "/*"] }), deadline, now);
+    } catch (error) {
+      receipt.status = "partial";
+      receipt.reason = error?.code === "DETAIL_FOLLOW_BUDGET_EXHAUSTED"
+        ? "detail-follow-budget-exhausted" : "host-permission-check-failed";
+      return finish();
+    }
     if (!permitted) {
       receipt.status = "permission-missing";
       receipt.reason = "host-permission-not-granted";
@@ -209,18 +220,20 @@
     }
     let discovered = [];
     try {
-      if (typeof options.discoverCandidates === "function") discovered = await options.discoverCandidates(sourceTab);
-      else {
-        const result = await api.scripting.executeScript({
-          target: { tabId: sourceTab.id, allFrames: false },
-          args: [sourcePageUrl],
-          func: discoverDetailLinks
-        });
-        discovered = Array.isArray(result?.[0]?.result) ? result[0].result : [];
-      }
-    } catch {
+      const discovery = typeof options.discoverCandidates === "function"
+        ? options.discoverCandidates(sourceTab)
+        : api.scripting.executeScript({
+            target: { tabId: sourceTab.id, allFrames: false },
+            args: [sourcePageUrl],
+            func: discoverDetailLinks
+          });
+      const result = await awaitWithinBudget(discovery, deadline, now);
+      discovered = typeof options.discoverCandidates === "function"
+        ? result : Array.isArray(result?.[0]?.result) ? result[0].result : [];
+    } catch (error) {
       receipt.status = "partial";
-      receipt.reason = "detail-link-inspection-failed";
+      receipt.reason = error?.code === "DETAIL_FOLLOW_BUDGET_EXHAUSTED"
+        ? "detail-follow-budget-exhausted" : "detail-link-inspection-failed";
       return finish();
     }
     const unique = new Map();
@@ -248,7 +261,6 @@
       if (key && !parentByUrl.has(key)) parentByUrl.set(key, row);
     }
     const existingByUrl = new Map(rows.map(row => [canonicalUrl(row?.url), row]).filter(([key]) => key));
-    const deadline = now() + MAX_DURATION_MS;
     for (const item of [...unique.values()].slice(0, MAX_DETAIL_PAGES)) {
       if (now() >= deadline || receipt.candidates >= MAX_CANDIDATES) {
         receipt.status = "partial";
@@ -259,16 +271,26 @@
       if (!parents.length) { receipt.skipped++; continue; }
       let detailTab = null;
       try {
-        const sourceNow = await api.tabs.get(sourceTab.id);
+        const sourceNow = await awaitWithinBudget(api.tabs.get(sourceTab.id), deadline, now);
         if (!sourceNow || sourceNow.id !== sourceTab.id || sourceNow.url !== sourcePageUrl || sourceNow.pendingUrl) {
           receipt.status = "partial";
           receipt.reason = "source-tab-identity-changed";
           break;
         }
-        detailTab = await api.tabs.create({
+        const pendingCreate = Promise.resolve(api.tabs.create({
           url: item.detailUrl, active: false,
           ...(Number.isInteger(sourceTab.windowId) ? { windowId: sourceTab.windowId } : {})
-        });
+        }));
+        try {
+          detailTab = await awaitWithinBudget(pendingCreate, deadline, now);
+        } catch (error) {
+          // If Chrome resolves tab creation after the budget timeout, remove
+          // that late tab as soon as its ID becomes available.
+          void pendingCreate.then(lateTab => {
+            if (Number.isInteger(lateTab?.id)) return api.tabs.remove(lateTab.id).catch(() => {});
+          }).catch(() => {});
+          throw error;
+        }
         const remainingMs = Math.max(0, deadline - now());
         if (!Number.isInteger(detailTab?.id) || detailTab.id < 0 || remainingMs <= 0 ||
             !await awaitWithinBudget(waitForReady(detailTab.id, item.detailUrl, Math.min(12000, remainingMs)), deadline, now)) {
@@ -280,7 +302,7 @@
           }
           continue;
         }
-        const current = await api.tabs.get(detailTab.id);
+        const current = await awaitWithinBudget(api.tabs.get(detailTab.id), deadline, now);
         if (!current || current.id !== detailTab.id || current.url !== item.detailUrl ||
             current.pendingUrl || current.status !== "complete") {
           receipt.skipped++;
@@ -294,7 +316,7 @@
         if (eligibility?.[0]?.result !== true) { receipt.skipped++; continue; }
         const detailRows = await awaitWithinBudget(collectOne(current, true), deadline, now);
         if (!Array.isArray(detailRows)) throw new Error("detail-result-invalid");
-        const sourceAfter = await api.tabs.get(sourceTab.id);
+        const sourceAfter = await awaitWithinBudget(api.tabs.get(sourceTab.id), deadline, now);
         if (!sourceAfter || sourceAfter.id !== sourceTab.id || sourceAfter.url !== sourcePageUrl || sourceAfter.pendingUrl) {
           receipt.status = "partial";
           receipt.reason = "source-tab-identity-changed";
