@@ -1615,3 +1615,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **回归资产**：扩展既有 `tests/main-v4-visual-entry-completeness.cjs`：修正夹具 root.origin（此前缺失导致所谓 same-origin iframe 实际被当成 cross-origin）；保留同源重复候选 ambiguous；新增“跨域 frame + 唯一顶层精确 input → input-ready”、无精确候选仍 ambiguous、跨域与 unreadable 混合仍 ambiguous，以及排除计数/不完整状态断言。测试源码已推送，但本轮未在原生 Node/Chromium 环境执行，状态 TEST_WIRED / NOT_RUN，不记 PASS。
 - **预检/失败分类**：按 Skill V1.11.9 与 ANTI-START-21 复用现有 visual-entry completeness 测试和历史边界；ANTI-FAIL-06 命中（区分静态源码控制流与未确认的现场 iframe 条件），ANTI-FAIL-07/09 以正反例及旧安全边界补齐。此为单一 adapter 入口局部修复，不改变公共数据/权限/宿主契约；ANTI-START-23/ANTI-FAIL-17 未触发。NEW_ANTI_PATTERN=NONE。
 - **未关闭验收**：原生 `node tests/main-v4-visual-entry-completeness.cjs`、`node tests/main-v4-visual-upload-recovery.cjs`、完整回归与当前 HEAD CI 均待执行状态回读；真实 Google/Bing 实机重试与现场 iframe 诊断 NOT_RUN。I01–I12 仍 7 PARTIAL / 5 OPEN / 0 PASS；27 RAW 仍 2 RAW_PASS / 25 RAW_NONZERO；R2-15/R2-16、七界面 UI-01—07 与 Windows Host 验收不变。TEST-ONLY；不打包、不标 Ready、不合并、不发布。
+
+
+## 2026-12-19｜Yandex KZ 双入口契约测试断言过时（TEST-HARNESS-STALE-ASSERTION）
+
+- **实测身份**：用户在 Codespaces 原生 Node v24.22.2 执行本轮矩阵/来源/图库/Lens 测试，HEAD 为 `2434744bd15051dbc13e853da3d5391e0b1078cd`。Yandex KZ 双入口契约测试在第 40 行失败，错误断言为 `background.includes('engine.id!=="yandex-kz"')`。
+- **生产源码核验**：当前 `background.js`（Blob `05732f50da61cda5c34b45ce61b77041d867bf4f`）在 `runGuardedUpload` 路径中先执行 `if(engine.id==="yandex-kz") return runKzNativePickerHandoff(...)`，再进入通用 `chrome.scripting.executeScript(...)` 文件交接。该专用分支明确将 KZ 首页导向用户原生文件选择器；自动 data-URL 文件注入路径在该分支之后。 `adapters/upload-runtime.js`（Blob `a0e270d04904d380111a7381c460c9863fc0dcf8`）仍保留 `KZ_NATIVE_PICKER_MANUAL_ONLY` 失败关闭检查。
+- **根因分类**：`TEST_HARNESS_FAILURE / STALE_SOURCE_STRING_ASSERTION`。旧测试绑定已替换的源码表达式，而不是验证实际控制流。现有证据不支持认定为 Yandex 首页自动注入产品回归。
+- **最小测试修正**：测试改为定位 Yandex KZ 专用 `runKzNativePickerHandoff` 分支，并断言该分支出现在通用 `chrome.scripting.executeScript` 注入之前。没有删除首页手动操作要求，没有放宽入口身份、用户手势或 Windows 原生文件选择器边界。测试文件新 Blob/提交以 GitHub 回读为准；Codespaces 原生重跑尚未执行，状态 `PATCHED / NOT_RUN`。
+- **验收边界**：此前同一 SHA 的目录矩阵、来源页、图库持久化、Lens 虚拟滚动及 Yandex 入口测试结果按各自实际输出保留；本项契约测试在修正后必须重跑。Yandex 实际网站上传和 Windows OS 原生选择器验收仍未完成。LIVE VERIFIED 仍为 0/105；I01–I12、27 RAW、R2-15/R2-16、七界面及 Windows Host 基线不变。PR #102 保持 OPEN / Draft / TEST-ONLY。
