@@ -1320,6 +1320,7 @@ async function retryEngine(engine) {
     draft===state.rotationDraft&&source===state.sourceImage&&searchValue===state.searchValue&&
     override===state.engineSourceOverrides?.[engine.id];
   if(!taskId){$("#summary").textContent="当前图库没有有效任务，无法重搜。";return;}
+  if(!Number.isSafeInteger(createdAt)||createdAt<0){$("#summary").textContent="图库任务代次无效，已拒绝重搜。";return;}
   const rotation=draft&&draft.task===taskId&&draft.generation===createdAt?
     {rotationAngle:draft.angle,originalWidth:draft.originalWidth,originalHeight:draft.originalHeight,
       rotatedWidth:draft.width,rotatedHeight:draft.height}:override?.rotationInfo;
@@ -1339,8 +1340,6 @@ async function retryEngine(engine) {
   });
   if(queued.duplicate){
     $("#summary").textContent=engine.name+" 已在当前图库重搜队列中，不重复加入。";
-  }else{
-    $("#summary").textContent=engine.name+" 已加入重搜队列（第 "+queued.position+" 位）；同一图库按顺序逐个执行。";
   }
 }
 
