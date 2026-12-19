@@ -1714,3 +1714,9 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 
 - 最大并发设置 UI 已在 `options.html/options.js` 接入，运行中上限变更也已接入后台管理器监听；将任务状态从“UI 未接入”更正为 `MAX_CONCURRENCY_UI_WIRED / ACTIVE_LIMIT_UPDATES_WIRED`。
 - 统一管理器测试文件当前包含 6 个断言组，修正测试汇总行以匹配实际覆盖数；仍为 `TEST_SOURCE_ADDED / NATIVE_TEST_NOT_RUN`，未将断言写入等同于测试通过。
+
+
+### 2026-12-19｜调度器动态上限钩子位置修正（SELF_REVIEW_FINDING）
+
+- V8 isolate 运行新增动态上限测试时发现，动态上限读取钩子被插入旧 `runProgressive` 而非新 `runManaged`，会导致旧函数引用未定义变量，且新管理器无法响应运行中降载。
+- 已将钩子移动到 `runManaged.pump` 内，旧 `runProgressive` 保持原逻辑；需重跑完整 V8 测试与原生 Node CJS。此前动态上限测试失败属于本轮实现缺陷，未记 PASS。

@@ -144,7 +144,6 @@ async function runProgressive(engines,{initialLimit=DEFAULT_DIRECT,onWave,onProg
  let progressQueue=Promise.resolve(),finishing=false;
  return await new Promise(resolve=>{
   const pump=()=>{
-   if(typeof getMaxConcurrency==="function"){maximum=managedConcurrency(getMaxConcurrency(),maximum);limit=Math.min(limit,maximum);}
    if(!isCurrent())skipped.push(...pending.splice(0).map(x=>x.engine.id));
    while(active<limit&&pending.length&&isCurrent()){
     const index=pending.findIndex(x=>!x.key||!domains.has(x.key));
@@ -199,6 +198,7 @@ async function runManaged(jobs,{maxConcurrency=DEFAULT_MANAGED,getMaxConcurrency
  const completed=[],skipped=[],domains=new Set();let active=0,limit=initial,positiveStreak=0,maxObservedConcurrency=0,finishing=false,progressQueue=Promise.resolve();
  return await new Promise(resolve=>{
   const pump=()=>{
+   if(typeof getMaxConcurrency==="function"){maximum=managedConcurrency(getMaxConcurrency(),maximum);limit=Math.min(limit,maximum);}
    if(!isCurrent())skipped.push(...pending.splice(0).map(x=>x.engine?.id||""));
    while(active<limit&&pending.length&&isCurrent()){
     const index=pending.findIndex(job=>!job.key||!domains.has(job.key));if(index<0)break;
