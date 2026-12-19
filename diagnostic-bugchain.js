@@ -210,7 +210,7 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   // Only a RETRY_STARTED boundary creates a new collector attempt. A
   // continuation can legitimately reuse the same attempt, so do not exclude
   // the prior alias for a continuation. Keep every event in the timeline.
-  const boundary=ordered.reduce((n,e,i)=>["RETRY_STARTED","CONTINUATION_STARTED"].includes(e.stage)?i:n,0);
+  const boundary=ordered.reduce((n,e,i)=>["RETRY_STARTED","CONTINUATION_STARTED","EXISTING_RESULTS_STARTED"].includes(e.stage)?i:n,0);
   const retryBoundary=ordered[boundary]?.stage==="RETRY_STARTED";
   const previousRefs=new Set(retryBoundary?ordered.slice(0,boundary).map(e=>e.attemptRef).filter(Boolean):[]);
   if(ordered[boundary]?.attemptRef)previousRefs.delete(ordered[boundary].attemptRef);

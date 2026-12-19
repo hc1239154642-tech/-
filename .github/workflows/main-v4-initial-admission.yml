@@ -25,6 +25,7 @@ jobs:
           node-version: 20
       - name: Detail-page collection and cross-engine provenance regression
         run: |
+          node tests/diagnostic-bugchain.cjs
           node tests/page-image-details.cjs
           node tests/page-image-extraction.cjs
           node tests/google-image-source-gallery-chain.cjs

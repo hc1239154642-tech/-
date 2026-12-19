@@ -1,0 +1,59 @@
+'use strict';
+const A=require('node:assert/strict');
+const B=require('../diagnostic-bugchain');
+const taskId='908c42da-2513-4e6b-85a3-e751b837f8a3';
+const engineId='yandex-tr';
+function event(stage,status,createdAt,extra={}) {
+  return {taskId,engineId,stage,status,createdAt,page:0,count:0,durationMs:0,errorCode:'',...extra};
+}
+function report(events,logs=[]) {
+  return B.buildReport({events,logs,taskId,version:'4.0.0.28',limit:150});
+}
+{
+  const events=[
+    event('UPLOAD_FILE_INPUT_SET','searching',10),
+    event('AUTO_READ_RECOVERY_FAILED','failed',20,{errorCode:'CONTEXT_LOST'}),
+    event('WAIT_YANDEX_CBIR','failed',30,{errorCode:'RESULT_CONTEXT_CHANGED',durationMs:121014}),
+    event('EXISTING_RESULTS_STARTED','searching',40),
+    event('CONTINUATION_DONE','done',50,{page:1,count:20,durationMs:5990})
+  ];
+  const logs=[{...events[2],id:'diag-1',browserFamily:'Chrome',kind:'diagnostic'}];
+  const chain=report(events,logs).chains[0];
+  A.equal(chain.finalStatus,'done');
+  A.equal(chain.failureCount,3);
+  A.equal(chain.estimatedDistinctFailureRecords,2);
+  A.equal(chain.latestOperationFailureRecords,0);
+  A.equal(chain.estimatedLatestDistinctFailureRecords,0);
+  A.equal(chain.failureStage,'');
+  A.equal(chain.errorCode,'');
+  A.equal(chain.retainedCount,20);
+  console.log('PASS existing-results continuation clears stale latest-operation failure while retaining history');
+}
+{
+  const events=[
+    event('WAIT_RESULT_ROUTE','failed',10,{errorCode:'RESULT_CONTEXT_CHANGED'}),
+    event('EXISTING_RESULTS_STARTED','searching',20),
+    event('CONTINUATION_FAILED','failed',30,{errorCode:'RESULT_PARSE_EMPTY'})
+  ];
+  const chain=report(events).chains[0];
+  A.equal(chain.finalStatus,'failed');
+  A.equal(chain.latestOperationFailureRecords,1);
+  A.equal(chain.failureStage,'CONTINUATION_FAILED');
+  A.equal(chain.errorCode,'RESULT_PARSE_EMPTY');
+  console.log('PASS current continuation failure remains attributed to latest operation');
+}
+{
+  const events=[
+    event('UPLOAD_FAILED','failed',10,{errorCode:'UPLOAD_CONTROL_NOT_FOUND'}),
+    event('RETRY_STARTED','searching',20),
+    event('RETRY_REPLACED','done',30,{count:42,page:3}),
+    event('RETRY','success',31,{errorCode:'OK',count:42})
+  ];
+  const chain=report(events).chains[0];
+  A.equal(chain.finalStatus,'success');
+  A.equal(chain.failureCount,1);
+  A.equal(chain.latestOperationFailureRecords,0);
+  A.equal(chain.retainedCount,42);
+  console.log('PASS successful retry retains prior failure as history, not current failure');
+}
+console.log('TOTAL 3 bug-chain operation-boundary regressions PASS');
