@@ -1643,4 +1643,5 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **截图与版本证据**：截图卡片显示“打开原图”，当前 HEAD 的图库源码按钮标签由 `makeLink(..., "原图")` 生成；运行版本/安装包身份未随截图提供，因此截图不能绑定到本 HEAD。现有来源状态组件位于图片角落操作层，卡片信息区没有稳定显示来源状态。
 - **最小整改**：将来源链接/来源缺失状态移入始终可见的卡片信息行，保留同一 `getImageSourcePage` URL 校验、来源点击任务身份绑定及“Google 来源缺失”文案；从图片角落操作层移除重复来源入口。无来源或仅搜索结果/CDN URL 时仍显示缺失，不伪造发布者地址。
 - **回归**：扩展既有 `tests/google-image-source-gallery-chain.cjs`，新增卡片信息区来源状态工厂正例、缺失反例及 provider URL 拒绝断言；目标测试预期 11 项。提交后需在 Codespaces 对精确 HEAD 运行原生 Node CJS 与受影响回归；当前尚未执行，不能标 PASS。
+- **样式补齐**：`gallery.css` 为信息行来源链接、键盘焦点和缺失状态增加独立样式，避免原先仅适用于角落操作层的 `.image-action-unavailable` 规则失效。
 - **验收边界**：真实 Google 默认/HK/JP DOM、当前用户安装版本、触屏实机截图、来源链接点击及图库关闭重开仍 NOT_RUN。I01–I12、27 RAW、R2-15/R2-16、UI-01—07、Windows Host 基线不变；TEST-ONLY，不打包、不标 Ready、不合并、不发布。

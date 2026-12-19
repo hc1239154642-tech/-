@@ -29,6 +29,10 @@
 .item-info .verify-original-button:hover,.item-info .associated-info:hover{text-decoration:underline}
 .item-info .associated-info:focus-visible{outline:2px solid #3769c8;outline-offset:2px}
 .item-info .verify-original-button:disabled{opacity:.55;cursor:wait}
+.item-info .image-source-link{display:inline-flex;align-items:center;max-width:100%;padding:0;border:0;background:transparent;color:#4252b5;font-size:11px;line-height:1.35;text-decoration:none;white-space:nowrap;cursor:pointer}
+.item-info .image-source-link:hover{text-decoration:underline}
+.item-info .image-source-link:focus-visible{outline:2px solid #3769c8;outline-offset:2px}
+.item-info .image-action-unavailable{display:inline-flex;align-items:center;max-width:100%;color:#777b91;font-size:11px;line-height:1.35;white-space:normal}
 .item-info .verify-original-button:focus-visible{outline:2px solid #3769c8;outline-offset:2px}
 
 /* Search previews retain natural aspect ratio: UI scaling never replaces original URLs. */
