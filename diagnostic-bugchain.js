@@ -11,7 +11,7 @@ const LIMIT_EVENTS=1000,LIMIT_LOGS=500;
 const numericKeys=["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex",
  "parsed","merged","firstResultMs","firstBatchParsed","firstBatchAdded",
  "firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages",
- "sourceBytes","uploadBytes","sourceWidth","sourceHeight","uploadWidth","uploadHeight","normalized","dimensionsVerified","fileInputs","eligibleInputs","rankedInputs","entryControls","handoffAttempted","fileInputAccepted","queueWaitMs","pinterestEntryClicks","pinterestRedClicks","pinterestCameraClicks","kzEntryClicks","entryRebound","recoveryCandidates","recoveryRejected","rotationAngle","originalWidth","originalHeight","rotatedWidth","rotatedHeight"];
+ "sourceBytes","uploadBytes","sourceWidth","sourceHeight","uploadWidth","uploadHeight","normalized","dimensionsVerified","fileInputs","eligibleInputs","rankedInputs","entryControls","handoffAttempted","fileInputAccepted","probeComplete","probeIncomplete","truncated","scopeCount","scannedNodes","scannedFrames","excludedCrossOriginFrames","observed","queueWaitMs","pinterestEntryClicks","pinterestRedClicks","pinterestCameraClicks","kzEntryClicks","entryRebound","recoveryCandidates","recoveryRejected","rotationAngle","originalWidth","originalHeight","rotatedWidth","rotatedHeight"];
 function localMinuteStamp(date=new Date()){
  const pad=n=>String(n).padStart(2,"0");
  return [String(date.getFullYear()).padStart(4,"0"),pad(date.getMonth()+1),pad(date.getDate()),pad(date.getHours()),pad(date.getMinutes())].join("-");
@@ -135,6 +135,16 @@ function metrics(value){
  const out={};if(!value||typeof value!=="object")return out;
  for(const key of numericKeys)if(Object.prototype.hasOwnProperty.call(value,key))
    out[key]=number(value[key]);
+ const allowedProbeReasons=new Set([
+  "root-unavailable","scope-limit","root-selector-limit","shadow-selector-limit",
+  "frame-scan-limit","frame-unreadable","frame-origin-unreadable","frame-cross-origin",
+  "frame-query-failed","selector-query-failed","scope-scan-limit","scope-scan-failed"
+ ]);
+ if(Array.isArray(value.truncationReasons)){
+  const reasons=[...new Set(value.truncationReasons.filter(reason=>
+   typeof reason==="string"&&allowedProbeReasons.has(reason)))].slice(0,12);
+  if(reasons.length)out.truncationReasons=reasons;
+ }
  return out;
 }
 function contextRefs(entry){

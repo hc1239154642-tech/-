@@ -56,4 +56,20 @@ function report(events,logs=[]) {
   A.equal(chain.retainedCount,42);
   console.log('PASS successful retry retains prior failure as history, not current failure');
 }
-console.log('TOTAL 3 bug-chain operation-boundary regressions PASS');
+
+{
+  const safe=B.metrics({
+    fileInputs:1,eligibleInputs:0,rankedInputs:0,
+    probeComplete:false,probeIncomplete:true,truncated:true,
+    scopeCount:3,scannedNodes:240,scannedFrames:2,excludedCrossOriginFrames:1,observed:1,
+    truncationReasons:['frame-cross-origin','frame-query-failed','https://private.example/path?q=secret','unknown-private-reason']
+  });
+  A.equal(safe.probeComplete,0);
+  A.equal(safe.probeIncomplete,1);
+  A.equal(safe.truncated,1);
+  A.equal(safe.excludedCrossOriginFrames,1);
+  A.deepEqual(safe.truncationReasons,['frame-cross-origin','frame-query-failed']);
+  A.equal(Object.hasOwn(safe,'url'),false);
+  console.log('PASS probe completeness and allowlisted frame failure reasons survive BugChain serialization without raw URL leakage');
+}
+console.log('TOTAL 4 bug-chain operation-boundary/privacy regressions PASS');
