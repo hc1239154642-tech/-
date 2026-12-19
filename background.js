@@ -1,7 +1,11 @@
 importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/manual-handoff.js", "visual-v4/manual-learning-bridge.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "resource/identity.js", "resource/bookmark-dispatch.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/adaptive.js", "resource/scoped-learning.js", "page-image-details.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js", "visual-v4/manual-result-reader.js");
 
 const activeBatchTasks = new Set();
+const globalSearchManager = JingSouAdaptiveSearch.createGlobalManager({maxConcurrency:4,kindMaxConcurrency:{keyword:3,upload:1}});
+const cancelledInitialSearchKeys = new Set();
+const initialSearchKey=(taskId,createdAt)=>[String(taskId),String(Number(createdAt)||0)].join("|");
 const cancelledGalleryRetryKeys = new Set();
+const galleryRetryManagerTasks = new Map();
 const galleryRetryKey=(taskId,createdAt,engineId)=>[String(taskId),String(Number(createdAt)||0),String(engineId)].join("|");
 
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -1373,6 +1377,20 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === "focusGalleryEnginePage") {
     focusGalleryEnginePage(message.taskId,message.engineId,message.createdAt).then(result=>sendResponse({ok:true,...result})).catch(error=>sendResponse({ok:false,error:error.message}));return true;
   }
+  if(message.type==="cancelInitialSearch"){
+    const taskId=message.taskId,createdAt=Number(message.createdAt);
+    if(_sender.id!==chrome.runtime.id||!Number.isInteger(_sender.tab?.id)||galleryTabs.get(_sender.tab.id)!==taskId||
+       typeof taskId!=="string"||!Number.isSafeInteger(createdAt)){
+      sendResponse({ok:false,error:"INITIAL_CANCEL_SENDER_OR_IDENTITY_INVALID"});return;
+    }
+    readGalleryTask(taskId).then(task=>{
+      if(!task||task.taskId!==taskId||(Number(task.createdAt)||0)!==createdAt)throw Error("SEARCH_TASK_CHANGED");
+      cancelledInitialSearchKeys.add(initialSearchKey(taskId,createdAt));
+      const result=globalSearchManager.cancel(taskId,createdAt);
+      sendResponse({ok:true,cancelRequested:true,queuedCancelled:result.pending||0,active:result.active||0});
+    }).catch(error=>sendResponse({ok:false,error:String(error?.message||error)}));
+    return true;
+  }
   if(message.type==="cancelGalleryEngineRetry"){
     const taskId=message.taskId,engineId=message.engineId,createdAt=Number(message.createdAt);
     if(_sender.id!==chrome.runtime.id||!Number.isInteger(_sender.tab?.id)||galleryTabs.get(_sender.tab.id)!==taskId||
@@ -1381,8 +1399,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     }
     readGalleryTask(taskId).then(task=>{
       if(!task||task.taskId!==taskId||(Number(task.createdAt)||0)!==createdAt)throw Error("SEARCH_TASK_CHANGED");
-      cancelledGalleryRetryKeys.add(galleryRetryKey(taskId,createdAt,engineId));
-      sendResponse({ok:true,cancelRequested:true,engineId});
+      const retryKey=galleryRetryKey(taskId,createdAt,engineId),managerTaskId=galleryRetryManagerTasks.get(retryKey);
+      if(!managerTaskId)throw Error("RETRY_NOT_ACTIVE");
+      cancelledGalleryRetryKeys.add(retryKey);
+      const managed=globalSearchManager.cancel(managerTaskId,createdAt);
+      sendResponse({ok:true,cancelRequested:true,engineId,active:managed.active||0,pendingCancelled:managed.pending||0});
     }).catch(error=>sendResponse({ok:false,error:String(error?.message||error)}));
     return true;
   }
@@ -2686,6 +2707,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   // path even when a legacy profile has trustedVisualUpload=true.
   let openedGallery=null,terminalFailure=false,previousActive=null;
   const searchGeneration=Date.now();
+  const initialTaskKey=initialSearchKey(taskId,searchGeneration);
   try {
   const collected = new Map();
   const engineStatuses = Object.fromEntries([...engines,...customSnapshot].map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
@@ -2707,8 +2729,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   // Custom engines must share the resource budget; do not launch them in a
   // separate unbounded parallel lane while built-in engines are uploading.
   const runCustomSearch = () => customIds.length ?
-    openCustomReverseSearches(customIds, uploadValue, taskId, groupTitle, value,{snapshot:customSnapshot,isCurrent:()=>galleryTabs.get(galleryTab.id)===taskId,onResult:async(engine,tab,report,status,error)=>{
-      if(galleryTabs.get(galleryTab.id)!==taskId)return;
+    openCustomReverseSearches(customIds, uploadValue, taskId, groupTitle, value,{snapshot:customSnapshot,isCurrent:()=>taskCurrent(),onResult:async(engine,tab,report,status,error)=>{
+      if(!taskCurrent())return;
       if(report){try{
         const current=report.isCurrent;
         if(typeof current!=="function"||!await current())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
@@ -2723,7 +2745,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         // document before adding the learned result to a gallery snapshot.
         await bindSearchPage(tab.id,report.entry,report.documentId);
       }catch(e){report=null;status="manual";error=e.message;}}
-      if(galleryTabs.get(galleryTab.id)!==taskId)return;
+      if(!taskCurrent())return;
       if(Number.isInteger(tab?.id))resultData.engineTabs[engine.id]=tab.id;
       const count=report?.cards.length||0;
       for(const image of report?.cards||[])if(![...collected.values()].some(row=>row.engineId===engine.id&&row.url===image.url&&row.sourcePage===image.sourcePage))appendUnmergedResult(collected,image,engine.id,collected.size);
@@ -2760,10 +2782,10 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const searchEngine = async (engine, {nativeFallback=false}={}) => {
     const input = engineValue(engine);
     const taskCurrent=async()=>{
-      if(galleryTabs.get(galleryTab.id)!==taskId)return false;
+      if(galleryTabs.get(galleryTab.id)!==taskId||cancelledInitialSearchKeys.has(initialTaskKey)||!globalSearchManager.isTaskCurrent(taskId,searchGeneration))return false;
       if(nativeFallback&&engine.id==="yandex-kz-reverse-images")return true;
       await assertDispatchSnapshot([registeredEngines.get(engine.id)]);
-      return galleryTabs.get(galleryTab.id)===taskId;
+      return galleryTabs.get(galleryTab.id)===taskId&&!cancelledInitialSearchKeys.has(initialTaskKey)&&globalSearchManager.isTaskCurrent(taskId,searchGeneration);
     };
     let stage = "INIT";
     let snapshot = null;
@@ -2917,6 +2939,13 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         healthDiagnosis:engineStatuses[engine.id].status==="partial"?continuation.stoppedReason:undefined });
       return {outcome:added>0&&engineStatuses[engine.id].status!=="partial"?"positive":"neutral"};
     } catch (error) {
+      if(cancelledInitialSearchKeys.has(initialTaskKey)){
+        const retained=[...collected.values()].filter(item=>item.engineId===engine.id).length;
+        engineStatuses[engine.id]={...engineStatuses[engine.id],status:retained?"partial":"cancelled",
+          stage:"USER_CANCELLED",diagnosis:"USER_CANCELLED",count:retained};
+        await publish(true);
+        return {outcome:"cancelled"};
+      }
       // KZ Native Messaging failures that are proven pre-selection stop the
       // homepage attempt and enter the independent Images fallback. Once UIA
       // has issued selection or byte readback is uncertain, never duplicate it.
@@ -3048,22 +3077,23 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
    uploadHandoffLimit:1,reason:prior.reason,completedDirect:0,totalDirect:directEngines.length,
    completedUpload:0,totalUpload:uploadEngines.length,active:0,maxObservedConcurrency:0};
   await publish(true);
-  const taskCurrent=()=>galleryTabs.get(galleryTab.id)===taskId;
+  const taskBaseCurrent=()=>galleryTabs.get(galleryTab.id)===taskId&&!cancelledInitialSearchKeys.has(initialTaskKey);
+  const taskCurrent=()=>taskBaseCurrent()&&globalSearchManager.isTaskCurrent(taskId,searchGeneration);
   const engineDomain=engine=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}};
   const managedJobs=engines.map(engine=>({engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey:engineDomain(engine),run:()=>searchEngine(engine)}));
   const completedDirectIds=new Set(),completedUploadIds=new Set();
-  let wakeManagedScheduler=()=>{};
+  const wakeManagedScheduler=()=>globalSearchManager.wake();
+  globalSearchManager.setLimits({maxConcurrency,kindMaxConcurrency});
   const onConcurrencySetting=(changes,area)=>{
    if(area!=="local")return;
    if(changes.searchMaxConcurrency)maxConcurrency=JingSouAdaptiveSearch.managedConcurrency(changes.searchMaxConcurrency.newValue,4);
    if(changes.keywordMaxConcurrency)kindMaxConcurrency={...kindMaxConcurrency,keyword:JingSouAdaptiveSearch.managedConcurrency(changes.keywordMaxConcurrency.newValue,3)};
    if(changes.uploadMaxConcurrency)kindMaxConcurrency={...kindMaxConcurrency,upload:JingSouAdaptiveSearch.managedConcurrency(changes.uploadMaxConcurrency.newValue,1)};
-   if(changes.searchMaxConcurrency||changes.keywordMaxConcurrency||changes.uploadMaxConcurrency)wakeManagedScheduler();
+   if(changes.searchMaxConcurrency||changes.keywordMaxConcurrency||changes.uploadMaxConcurrency){globalSearchManager.setLimits({maxConcurrency,kindMaxConcurrency});wakeManagedScheduler();}
   };
   chrome.storage.onChanged.addListener(onConcurrencySetting);
-  const managedRun=JingSouAdaptiveSearch.runManaged(managedJobs,{maxConcurrency,getMaxConcurrency:()=>maxConcurrency,
-   kindMaxConcurrency,getKindMaxConcurrency:()=>kindMaxConcurrency,
-   initialKindConcurrency:{keyword:prior.directLimit,upload:kindMaxConcurrency.upload},initialLimit,registerWake:wake=>{wakeManagedScheduler=wake;},isCurrent:taskCurrent,onProgress:async wave=>{
+  const managedRun=globalSearchManager.enqueueTask({taskId,generation:searchGeneration,jobs:managedJobs,
+   initialKindConcurrency:{keyword:prior.directLimit,upload:kindMaxConcurrency.upload},isCurrent:taskBaseCurrent,onProgress:async wave=>{
    if(!taskCurrent())return;const result=wave.results[0];
    if(result?.kind==="upload")completedUploadIds.add(result.engineId);else if(result?.engineId)completedDirectIds.add(result.engineId);
    resultData.scheduler={...resultData.scheduler,effectiveConcurrency:wave.nextLimit,
@@ -3072,8 +3102,19 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     completedUpload:completedUploadIds.size,lastCompletedEngine:result?.engineId||"",lastOutcome:result?.outcome||"neutral"};
    await publish(true);
   }});
-  try{await managedRun;}finally{chrome.storage.onChanged.removeListener(onConcurrencySetting);wakeManagedScheduler=()=>{};}
+  try{await managedRun;}finally{chrome.storage.onChanged.removeListener(onConcurrencySetting);}
   await publishQueue.catch(error=>console.warn("GALLERY_PROGRESS_WRITE_FAILED",String(error?.code||"storage-failure")));
+  if(cancelledInitialSearchKeys.has(initialTaskKey)){
+    for(const [engineId,status] of Object.entries(engineStatuses)){
+      if(["pending","searching","continuing"].includes(status?.status)){
+        const retained=[...collected.values()].filter(item=>item.engineId===engineId).length;
+        engineStatuses[engineId]={...status,status:retained?"partial":"cancelled",stage:"USER_CANCELLED",diagnosis:"USER_CANCELLED",count:retained};
+      }
+    }
+    resultData.running=false;resultData.initialSearchRunning=false;
+    await publish(false);collectorGroups.delete(taskId);
+    return {taskId,count:collected.size,engines:completed,stopped:true,cancelled:true};
+  }
   if(!taskCurrent()){collectorGroups.delete(taskId);return {taskId,count:collected.size,engines:completed,stopped:true};}
   // Only collapse the finished collector group: premature collapse can
   // background-throttle upload dialogs and dynamically rendered results.
@@ -3109,6 +3150,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     }else await rollbackPendingGallery(taskId,previousActive,searchGeneration).catch(()=>{});
     throw error;
   } finally {
+    cancelledInitialSearchKeys.delete(initialTaskKey);
     if(!recoveryGuard.busy(taskId))collectorWindows.delete(taskId);
   }
 }
@@ -3717,23 +3759,37 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
   [engine]=await filterNewSearchEngines([engine]);
   if(!engine)throw Error("引擎已隐藏或删除");
   if(isCustomReverseEngine(engine))throw Error("自定义识图请使用已登记的专用入口");
-  const retryKey=galleryRetryKey(taskId,createdAt,engine.id);
+  const retryKey=galleryRetryKey(taskId,createdAt,engine.id),managerTaskId="gallery-retry:"+crypto.randomUUID();
+  let retryValue;
+  galleryRetryManagerTasks.set(retryKey,managerTaskId);
+  const domainKey=(()=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}})();
   try {
-   if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
-   return await recoveryGuard.run(taskId,"retry",lease=>{
-    const originalCurrent=lease.current;
-    lease.current=()=>!cancelledGalleryRetryKeys.has(retryKey)&&originalCurrent();
-    lease.withUploadFocus=action=>{
-      const gallery=[...galleryTabs.entries()].find(([,id])=>id===taskId)?.[0];
-      return Number.isInteger(gallery)?withUploadTabFocus(lease.retryTabId,gallery,action):action();
-    };
-    lease.mutate=action=>{
-      const job=livePublishQueue.catch(()=>{}).then(action);
-      livePublishQueue=job;return job;
-    };
-    return admitSearchNetwork("gallery:"+taskId,async()=>{if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");await assertDispatchSnapshot([engine]);return retryLiveEngine(engine,taskId,value,lease,rotation,createdAt);},{current:async()=>{const task=await readGalleryTask(taskId);return !cancelledGalleryRetryKeys.has(retryKey)&&Boolean(task&&task.taskId===taskId&&(createdAt==null||createdAt===(Number(task.createdAt)||0)));}});
-   },engine.id);
-  } finally {cancelledGalleryRetryKeys.delete(retryKey);}
+   const managed=await globalSearchManager.enqueueTask({taskId:managerTaskId,generation:Number(createdAt)||0,
+    isCurrent:()=>!cancelledGalleryRetryKeys.has(retryKey),
+    jobs:[{engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey,run:async()=>{
+     if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
+     retryValue=await recoveryGuard.run(taskId,"retry",lease=>{
+      const originalCurrent=lease.current;
+      lease.current=()=>!cancelledGalleryRetryKeys.has(retryKey)&&originalCurrent();
+      lease.withUploadFocus=action=>{
+       const gallery=[...galleryTabs.entries()].find(([,id])=>id===taskId)?.[0];
+       return Number.isInteger(gallery)?withUploadTabFocus(lease.retryTabId,gallery,action):action();
+      };
+      lease.mutate=action=>{
+       const job=livePublishQueue.catch(()=>{}).then(action);
+       livePublishQueue=job;return job;
+      };
+      return admitSearchNetwork("gallery:"+taskId,async()=>{if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");await assertDispatchSnapshot([engine]);return retryLiveEngine(engine,taskId,value,lease,rotation,createdAt);},{current:async()=>{const task=await readGalleryTask(taskId);return !cancelledGalleryRetryKeys.has(retryKey)&&Boolean(task&&task.taskId===taskId&&(createdAt==null||createdAt===(Number(task.createdAt)||0)));}});
+     },engine.id);
+     return {outcome:"positive"};
+    }}]});
+   if(managed.stopped||cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
+   if(!retryValue)throw Error(managed.completed[0]?.error||"GALLERY_RETRY_FAILED");
+   return retryValue;
+  } finally {
+   cancelledGalleryRetryKeys.delete(retryKey);
+   if(galleryRetryManagerTasks.get(retryKey)===managerTaskId)galleryRetryManagerTasks.delete(retryKey);
+  }
 }
 // Recover the browser's actual task group after an MV3 service-worker restart.
 // Never guess by tab title. The caller supplies only document-verified tabs;

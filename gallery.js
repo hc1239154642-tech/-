@@ -108,6 +108,15 @@ async function init() {
   state.running = extractedImages.running === true;
   state.taskId = extractedImages.taskId || "";
   state.taskCreatedAt=Number(extractedImages.createdAt)||0;
+  $("#cancelInitialSearch").addEventListener("click",()=>{
+    const button=$("#cancelInitialSearch"),taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
+    if(!taskId||!Number.isSafeInteger(createdAt)||createdAt<1)return;
+    button.disabled=true;
+    void chrome.runtime.sendMessage({type:"cancelInitialSearch",taskId,createdAt}).then(response=>{
+      if(response?.ok!==true){button.disabled=false;$("#summary").textContent="取消请求未确认："+(response?.error||"未知错误");return;}
+      $("#summary").textContent="已请求取消本次搜索；待执行引擎已停止派发，当前引擎将在安全检查点停止，已完成结果保留。";
+    }).catch(error=>{button.disabled=false;$("#summary").textContent="取消请求发送失败："+String(error?.message||error);});
+  });
   setupGalleryKeywordBar(state.taskId,state.searchValue,state.engineCategory,state.taskCreatedAt);
   $("#galleryLiveRemoveImage").addEventListener("click",()=>{
     galleryKeywordOmitReference=true;
@@ -1457,8 +1466,15 @@ function formatGalleryFilterDiagnostics(currentState, diagnostics) {
     " 张，排除 " + diagnostics.excluded + " 张（" + (reasons || "未分类") + "）。" + restore;
 }
 
+function syncInitialSearchCancelControl(){
+  const button=$("#cancelInitialSearch");if(!button)return;
+  const pending=Object.values(state.engineStatuses||{}).some(row=>["pending","searching","continuing"].includes(row?.status));
+  const active=state.running===true||pending;
+  button.hidden=!active;button.disabled=!active;
+}
 function render() {
   syncGalleryQuickFilterButtons();
+  syncInitialSearchCancelControl();
   hideSourceHoverTip();
   closeAssociatedLinks();
   const minWidth = Number($("#minWidth").value) || 0;
