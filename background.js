@@ -3024,7 +3024,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const agent=String(navigator?.userAgent||"");
   const browserFamily=/Edg\\//.test(agent)?"Edge":/(Chrome|Chromium)\\//.test(agent)?"Chrome":"unknown";
   const prior=JingSouAdaptiveSearch.verifiedEvidence(diagnosticLogs,directEngines.map(x=>x.id),{browserFamily});
-  const ordered=JingSouAdaptiveSearch.order(directEngines,prior.reports);
+  const ordered=directEngines; // Preserve the user-selected engine order; explicit order outranks health-based default ranking.
   const maxConcurrency=JingSouAdaptiveSearch.managedConcurrency(searchMaxConcurrency,3);
   const initialLimit=Math.min(maxConcurrency,prior.directLimit);
   resultData.scheduler={mode:"unified-engine-manager",configuredMaxConcurrency:maxConcurrency,effectiveConcurrency:initialLimit,
@@ -3033,10 +3033,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   await publish(true);
   const taskCurrent=()=>galleryTabs.get(galleryTab.id)===taskId;
   const engineDomain=engine=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}};
-  const managedJobs=[
-   ...ordered.map(engine=>({engine,kind:"direct",domainKey:engineDomain(engine),run:()=>searchEngine(engine)})),
-   ...uploadEngines.map(engine=>({engine,kind:"upload",domainKey:engineDomain(engine),run:()=>searchEngine(engine)}))
-  ];
+  const managedJobs=engines.map(engine=>({engine,kind:engine.mode==="assist"?"upload":"direct",domainKey:engineDomain(engine),run:()=>searchEngine(engine)}));
   const completedDirectIds=new Set(),completedUploadIds=new Set();
   const managedRun=JingSouAdaptiveSearch.runManaged(managedJobs,{maxConcurrency,initialLimit,isCurrent:taskCurrent,onProgress:async wave=>{
    if(!taskCurrent())return;const result=wave.results[0];

@@ -1694,3 +1694,11 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - 保留 `queueSearchUpload` 底层文件交接锁。未完成：最大并发 UI、手动顺序 UI、引擎独立暂停/继续/重试及安全检查点、图库重搜队列迁移、浏览器负载指标、自定义引擎统一、MV3 worker 中断恢复。
 - 本轮源码完成静态检查；原生 Node/CJS、Chromium、真实网站、CI、Windows Host 均 NOT_RUN。状态 `SOURCE_PATCHED / STATIC_REVIEW_ONLY / NATIVE_TEST_NOT_RUN / CI_NOT_RUN / HOST_NOT_RUN`。
 - 执行主体 `SERIAL_ORCHESTRATION / SELF_REVIEW`；当前工具没有真实子代理启动能力。
+
+
+### 2026-12-19｜最大并发设置与手动顺序接入
+
+- 设置页新增“并搜最大并发数”1–6，默认 3，保存至 `searchMaxConcurrency`；后台任务池每次新建任务读取该上限，动态有效并发不超过配置值。
+- 初次任务池按主面板提交的引擎数组保留顺序，避免健康风险排序覆盖用户已设置的反向搜图顺序；直搜与上传混合任务按同一数组进入队列，仍受全局槽位及 hostname 硬约束。
+- 现有拖动排序 UI 只覆盖反向搜图；关键词/设计引擎的独立优先级/拖动 UI 尚未完成。服务端队列现支持 priority 字段，但当前生产入口未暴露独立 priority 配置。
+- 原生 Node/CJS、Chromium、CI、真实网站、Windows Host 均 NOT_RUN。

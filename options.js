@@ -109,8 +109,9 @@ function bindGroupSettingsTransfer(){
 
 init();
 async function init() {
-  const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "hiddenEngineKeys", "reverseOrderLayout", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
+  const data = await chrome.storage.local.get(["openInBackground", "searchMaxConcurrency", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "hiddenEngineKeys", "reverseOrderLayout", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
   $("#openInBackground").checked = data.openInBackground !== false;
+  $("#searchMaxConcurrency").value = Math.min(6,Math.max(1,Math.floor(Number(data.searchMaxConcurrency)||3)));
   // New installs default to compatibility upload; an explicit false is respected.
   await refreshF4Settings();
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -182,6 +183,7 @@ function bindSettings() {
     finally{reverseSortBusy=false;updateReverseSortSelection();}
   });
   ["openInBackground", "lazyPreview"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, event.target.checked)));
+  $("#searchMaxConcurrency").addEventListener("change",event=>saveSetting("searchMaxConcurrency",Math.min(6,Math.max(1,Math.floor(Number(event.target.value)||3)))));
   $("#shortcutEnabled").addEventListener("change", configureF4Shortcut);
   $("#authorizeF4").addEventListener("click", authorizeF4Permission);
   ["gatherDelay", "maxGatherPages"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, Number(event.target.value))));

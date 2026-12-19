@@ -2,6 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>镜搜设置</title><link rel="stylesheet" href="options.css"><link rel="stylesheet" href="group-management.css"></head>
 <body data-page="settings"><main><header><img class="logo" src="icons/icon128.png" alt="镜搜"><div><h1>镜搜设置</h1><p>搜索行为、采集与下载参数</p><a href="group-management.html" class="group-manager-entry">管理搜索网站与分组 · 导入/导出配置</a></div></header>
   <section><h2>搜索行为</h2><label class="row"><span><b>后台打开结果</b><small>多个结果自动组成浏览器标签组</small></span><input id="openInBackground" type="checkbox"></label>
+    <label class="row"><span><b>并搜最大并发数</b><small>这是全局上限，不是强制跑满；管理器会按健康证据动态降低或逐步恢复，上传文件交接仍单独串行。</small></span><input id="searchMaxConcurrency" type="number" min="1" max="6" step="1" value="3"></label>
     <div class="row"><span><b>图片搜索使用内存上传</b><small>不自动下载搜索参考图。网站不支持时可手动上传；图库主动下载不受影响。</small></span></div></section>
   <section><h2>图片采集</h2>
     <label class="row"><span><b>启用 F4 快捷键（默认勾选）</b><small>按 F4 提取当前网页图片。首次使用需单独点击“授权启用 F4”批准网页访问权限；未经授权不代表已经生效。</small></span><input id="shortcutEnabled" type="checkbox" checked></label><div class="f4-permission-row"><button id="authorizeF4" type="button" hidden>授权启用 F4</button><span id="f4PermissionStatus" class="help" role="status"></span></div>
