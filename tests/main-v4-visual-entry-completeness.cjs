@@ -35,6 +35,13 @@ A.equal(crossOrigin.status,'ambiguous');A.ok(crossOrigin.metrics.truncationReaso
 const crossOriginWithExact=api.scan('google-lens',page([input()],[],[{contentDocument:{location:{origin:'https://other.example'},querySelectorAll:()=>[]}}]));
 A.equal(crossOriginWithExact.status,'input-ready');A.equal(crossOriginWithExact.metrics.eligibleInputs,1);
 A.equal(crossOriginWithExact.metrics.probeComplete,false);A.equal(crossOriginWithExact.metrics.excludedCrossOriginFrames,1);
+const bingExact=input({name:'',id:'sb_fileinput'});
+const bingCrossOrigin=api.scan('bing-visual',page([bingExact],[],[{contentDocument:{location:{origin:'https://other.example'},querySelectorAll:()=>[]}}],'www.bing.com'));
+A.equal(bingCrossOrigin.status,'input-ready','Bing exact input remains usable when only cross-origin frames are excluded');
+A.equal(bingCrossOrigin.metrics.excludedCrossOriginFrames,1);
+const baiduUncertain=api.scan('baidu',page([input({name:'image',id:'other'})],[],[{contentDocument:{location:{origin:'https://other.example'},querySelectorAll:()=>[]}}],'graph.baidu.com'));
+A.equal(baiduUncertain.status,'ambiguous','Baidu ranked candidates must remain fail-closed when frame coverage is incomplete');
+
 const mixedIncomplete=api.scan('google-lens',page([input()],[],[
  {contentDocument:{location:{origin:'https://other.example'},querySelectorAll:()=>[]}},
  {contentDocument:null}
@@ -59,4 +66,4 @@ const scoped3d=input({name:'other',id:'',parentClass:'related-search-upload',fil
 A.equal(api.scan('3d66-image',page([scoped3d],[],[],'www.3d66.com')).status,'busy');
 A.ok(runtime.includes('["ambiguous","unsupported","login"].includes(surface.status)'));
 A.ok(runtime.includes('["unsupported","busy","unsafe","ambiguous"].includes(hit.status)'));
-console.log('PASS; same-origin iframe uniqueness, cross-origin exclusion with exact host input, fail-closed mixed/unreadable probes, DOM caps, hidden/busy/unsafe and negative policy');
+console.log('PASS; Google/Bing exact host input with cross-origin-only exclusion; Baidu ranked scan remains fail-closed; same-origin uniqueness, mixed/unreadable probes, DOM caps, hidden/busy/unsafe and negative policy');

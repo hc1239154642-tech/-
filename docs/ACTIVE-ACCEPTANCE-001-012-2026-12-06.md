@@ -1,3 +1,12 @@
+## 2026-12-19｜图库多引擎重搜 FIFO 排队与视觉入口跨引擎边界审计（GALLERY-ENGINE-RETRY-FIFO-01 / VISUAL-ENTRY-PROVIDER-MATRIX-01）
+
+- 当前基线：PR #102 / fix/v4-host-feedback-20261207，修改前 HEAD 8273737eda18f2d192affd3ee6cb192dbd8956b2；Manifest 4.0.0.28。当前活动台账仍为唯一动态验收记录。
+- 已确认根因：图库引擎右键重搜每次直接发送 retryLiveEngine；同一图库不同引擎在 UI 层没有排队。后台对同一 task 使用相同 network owner，第二次请求会因 owner lock 已占用而报“同一网络任务正在执行”；recovery-guard.js 的租约本身按 taskId+engineId 区分，故 UI 串行队列可复用现有后台单引擎重试链，不改上传/结果提交契约。
+- 实际源码整改：新增 gallery-retry-queue.js，按图库 taskId 建立内存 FIFO，串行执行单引擎重搜；同一 task/generation/engine 去重；单引擎失败后继续下一项；每项执行前后校验图库代次、原参考图、关键词、旋转草稿及引擎来源覆盖身份；旧任务/输入变化时跳过尚未执行项。队列不持久化图片、data URL、上传载荷或凭据。保留首次多引擎搜索的原并发策略与 uploadHandoffLimit=1。
+- 视觉入口跨引擎审计：已对照 Google/Bing exactHostInput、Yandex/KZ、Pinterest、Baidu/Sogou、Lenso、3D66、知末/集简的实际分派路径。确认 Google/Bing 的跨域 iframe 处理属于精确 provider identity 例外；Baidu 的 ranked selector 路径仍在扫描不完整时失败关闭；Yandex KZ、Pinterest、Lenso、3D66、知末/集简有独立路由/控件状态逻辑。当前没有证据支持把 Google/Bing 例外扩大到所有引擎；未将未观察的外站 DOM 差异登记为已证实缺陷。
+- 回归接线：新增 tests/gallery-retry-queue.cjs 覆盖 FIFO 串行、重复引擎抑制、失败继续、输入过期跳过、暂停/恢复/取消待执行项；扩展 tests/main-v4-visual-entry-completeness.cjs 覆盖 Bing exact input 与跨域 iframe、Baidu ranked scan 仍失败关闭；workflow 将两项纳入 PR 初始专项。
+- 状态：本次源码修改尚待同一 HEAD 的 Node 测试、CI、真实站点与 Windows Chrome 宿主执行；在这些证据取得前记 TEST_WIRED / NOT_RUN。此项不改变 I01–I12、27 RAW、R2-15/R2-16、七界面 UI-01—07 或 Windows Host 状态；TEST-ONLY，不打包、不标 Ready、不合并、不发布。
+
 ## 2026-12-17｜普通网页图片 DOM 覆盖矩阵扩展（PAGE-WEB-COLLECT-PAGINATION-01）
 
 - **生产能力复核**：background.js 当前采集入口已对开放 Shadow DOM、同源 iframe document、img/srcset/picture、data-src/data-lazy-src、CSS background 与 OG/JSON-LD 元数据建立有界遍历；跨域 iframe、closed shadow root 明确不自动访问。此次不重复造采集器、不扩大权限，只补齐端到端离线 Chromium 的正例证据。

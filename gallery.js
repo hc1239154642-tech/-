@@ -1,4 +1,15 @@
 const state = { images: [], visible: [], sameSourceView:false, selected: new Set(), lazyPreview: true, viewerIndex: 0, viewerItems: [], quickFilter: "all", activeEngineId: "", engineCategory: "reverse", sourceImage: "", searchValue: "", engineStatuses: {}, running: false, taskId: "", filterDiagnostics:null, filterExclusions:[] };
+const galleryRetryQueue=JingSouGalleryRetryQueue.create({
+ onChange:event=>{
+  if(state.taskId!==event.taskId||(Number(state.taskCreatedAt)||0)!==event.generation)return;
+  const remaining=event.pending||0;
+  if(event.phase==="started")$("#summary").textContent="正在重新搜索 "+event.engineName+"；后续排队 "+remaining+" 个引擎。";
+  else if(event.phase==="succeeded")$("#summary").textContent=event.engineName+" 重搜完成，采集 "+(event.result?.count??0)+" 张。"+(remaining?"继续处理队列中的 "+remaining+" 个引擎。":"重搜队列已完成。");
+  else if(event.phase==="failed")$("#summary").textContent=event.engineName+" 重搜失败："+event.error+"。"+(remaining?"不会阻断后续 "+remaining+" 个排队引擎。":"重搜队列已结束。");
+  else if(event.phase==="skipped")$("#summary").textContent=event.engineName+" 已跳过：原图库、参考图或任务代次发生变化。";
+  else if(event.phase==="queued")$("#summary").textContent=event.engineName+" 已排队（第 "+event.position+" 位）；同一图库串行执行。";
+ }
+});
 let engineClickTimer = null;
 let budgetPage=0;
 let budgetEnabled=false;
@@ -1279,18 +1290,32 @@ async function galleryRetryValue(engine,taskId){
 async function retryEngine(engine) {
   if (isCustomReverseEngine(engine)) return openEnginePage(engine);
   const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
-  const current=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
-  try {
-    if(!taskId)throw Error("当前图库没有有效任务");
-    const draft=state.rotationDraft,source=state.sourceImage,searchValue=state.searchValue,override=state.engineSourceOverrides?.[engine.id];
-    const value = await galleryRetryValue(engine,taskId);
-    if(!current()||draft!==state.rotationDraft||source!==state.sourceImage||searchValue!==state.searchValue||override!==state.engineSourceOverrides?.[engine.id])return;
-    if (!value) return alert(state.engineCategory === "reverse" ? "原搜索任务没有可用参考图片，请使用所选图片重新搜索" : "没有可用于重新搜索的关键词");
-    $("#summary").textContent = `正在后台重新搜索 ${engine.name}…`;
-    const retry = await chrome.runtime.sendMessage({ type: "retryLiveEngine", engine: asGalleryUploadEngine(engine, value), taskId, createdAt, value,rotation:state.rotationDraft&&state.rotationDraft.task===taskId&&state.rotationDraft.generation===createdAt?{rotationAngle:state.rotationDraft.angle,originalWidth:state.rotationDraft.originalWidth,originalHeight:state.rotationDraft.originalHeight,rotatedWidth:state.rotationDraft.width,rotatedHeight:state.rotationDraft.height}:state.engineSourceOverrides?.[engine.id]?.rotationInfo });
-    if(current())$("#summary").textContent = retry.ok ? `${engine.name} 已重新搜索，采集 ${retry.count} 张` : retry.error || "重新搜索失败";
-  } catch (error) {
-    if(current())$("#summary").textContent = error.message || "重新搜索失败";
+  const draft=state.rotationDraft,source=state.sourceImage,searchValue=state.searchValue,override=state.engineSourceOverrides?.[engine.id];
+  const current=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt&&
+    draft===state.rotationDraft&&source===state.sourceImage&&searchValue===state.searchValue&&
+    override===state.engineSourceOverrides?.[engine.id];
+  if(!taskId)throw Error("当前图库没有有效任务");
+  const rotation=draft&&draft.task===taskId&&draft.generation===createdAt?
+    {rotationAngle:draft.angle,originalWidth:draft.originalWidth,originalHeight:draft.originalHeight,
+      rotatedWidth:draft.width,rotatedHeight:draft.height}:override?.rotationInfo;
+  const queued=galleryRetryQueue.enqueue({
+    taskId,generation:createdAt,engineId:engine.id,engineName:engine.name,isCurrent:current,
+    run:async()=>{
+      if(!current())throw Error("原图库或参考图已变化，已跳过此重搜");
+      const value=await galleryRetryValue(engine,taskId);
+      if(!current())throw Error("原图库或参考图已变化，已跳过此重搜");
+      if(!value)throw Error(state.engineCategory==="reverse"?"原搜索任务没有可用参考图片":"没有可用于重新搜索的关键词");
+      const retry=await chrome.runtime.sendMessage({type:"retryLiveEngine",
+        engine:asGalleryUploadEngine(engine,value),taskId,createdAt,value,rotation});
+      if(!current())throw Error("原图库或参考图已变化；本次结果不更新当前图库");
+      if(!retry?.ok)throw Error(retry?.error||"重新搜索失败");
+      return retry;
+    }
+  });
+  if(queued.duplicate){
+    $("#summary").textContent=engine.name+" 已在当前图库重搜队列中，不重复加入。";
+  }else{
+    $("#summary").textContent=engine.name+" 已加入重搜队列（第 "+queued.position+" 位）；同一图库按顺序逐个执行。";
   }
 }
 
