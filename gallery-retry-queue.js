@@ -50,6 +50,7 @@
     throw Error("图库重搜队列参数无效");
    let q=queues.get(entry.taskId);
    if(!q){q={taskId:entry.taskId,generation:Number(entry.generation),items:[],active:null,running:false,paused:pausedTasks.has(entry.taskId),known:new Set(),waiters:new Set(),cancelEpoch:0,cancelling:false};queues.set(entry.taskId,q);}
+   if(q.cancelling)return {accepted:false,duplicate:false,cancelled:true,position:0};
    const key=identity(entry);
    if(q.known.has(key)){const index=q.items.findIndex(x=>identity(x)===key);return {accepted:false,duplicate:true,position:q.active&&identity(q.active)===key?1:index>=0?index+1:0};}
    q.generation=Number(entry.generation);

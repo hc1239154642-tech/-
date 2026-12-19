@@ -58,6 +58,8 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  activeCancel.enqueue({taskId:'active-cancel',generation:3,engineId:'WAITING',isCurrent:()=>true,run:async()=>activeStarts.push('WAITING')});
  const cancelResult=activeCancel.cancel('active-cancel');
  A.deepEqual(cancelResult,{accepted:true,pending:1,active:true});
+ const late=activeCancel.enqueue({taskId:'active-cancel',generation:3,engineId:'LATE',isCurrent:()=>true,run:async()=>activeStarts.push('LATE')});
+ A.equal(late.accepted,false,'cancelled queue must reject late enqueue');A.equal(late.cancelled,true);
  A.deepEqual(activeStarts,['RUNNING'],'active task is not force-killed and queued task is removed');
  activeGate.resolve();await activeCancel.waitForIdle('active-cancel');
  A.deepEqual(activeStarts,['RUNNING'],'cancelled queue must not start waiting tasks');
