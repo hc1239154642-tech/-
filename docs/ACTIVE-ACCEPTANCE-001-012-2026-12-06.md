@@ -1729,3 +1729,9 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **第二组 4 项 V8 isolate 行为探针 PASS**：旧 `runProgressive` API 兼容；连续健康窗口后逐步恢复并发；单引擎 429 失败被分类为拥塞且其它引擎继续；task 当前性失效后跳过尚未启动的任务。
 - **边界**：以上为从当前 HEAD 读取的生产调度器在 V8 isolate 中的纯逻辑行为探针，不是仓库 CJS 原生命令、浏览器 Chromium、真实站点、CI 或 Windows Host 验收。原生 `node tests/engine-run-manager.cjs` 仍待执行。
 - **自审纠错**：V8 首次动态上限测试发现钩子曾落在旧 `runProgressive`，已在本 HEAD 移除旧函数中的错误引用并准确放入 `runManaged.pump`；随后旧 API 兼容探针通过。首次失败保留为修复证据，不计入通过数。
+
+
+### 2026-12-19｜后台脚本语法门禁发现并修正转义缺陷
+
+- 对精确 HEAD 执行 V8 语法解析时，发现新改动中的浏览器 UA 正则误写成双反斜杠，导致 `background.js` SyntaxError: Unexpected token '.'；基线版本同一解析器通过，确认是本轮新增差异引入。
+- 已将 Edge/Chrome UA 正则恢复为单反斜杠；修正后的完整后台脚本待重新执行语法解析。此为静态语法门禁，不替代原生 Node/Chrome。

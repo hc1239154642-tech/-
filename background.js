@@ -3022,7 +3022,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const uploadEngines=engines.filter(engine=>engine.mode==="assist");
   const {diagnosticLogs=[],searchMaxConcurrency=3}=await chrome.storage.local.get(["diagnosticLogs","searchMaxConcurrency"]).catch(()=>({}));
   const agent=String(navigator?.userAgent||"");
-  const browserFamily=/Edg\\//.test(agent)?"Edge":/(Chrome|Chromium)\\//.test(agent)?"Chrome":"unknown";
+  const browserFamily=/Edg\//.test(agent)?"Edge":/(Chrome|Chromium)\//.test(agent)?"Chrome":"unknown";
   const prior=JingSouAdaptiveSearch.verifiedEvidence(diagnosticLogs,directEngines.map(x=>x.id),{browserFamily});
   const ordered=directEngines; // Preserve the user-selected engine order; explicit order outranks health-based default ranking.
   let maxConcurrency=JingSouAdaptiveSearch.managedConcurrency(searchMaxConcurrency,3);
