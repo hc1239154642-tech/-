@@ -7,7 +7,7 @@ const galleryRetryQueue=JingSouGalleryRetryQueue.create({
   controls.hidden=!snapshot.active&&!remaining&&!snapshot.paused;
   $("#pauseGalleryRetryQueue").hidden=snapshot.paused||!snapshot.active;
   $("#resumeGalleryRetryQueue").hidden=!snapshot.paused;
-  $("#cancelGalleryRetryQueue").disabled=!remaining;
+  $("#cancelGalleryRetryQueue").disabled=!remaining&&!snapshot.active;
   if(event.phase==="started"){
     status.textContent="正在执行 "+event.engineName+"；等待队列 "+remaining+" 个引擎。";
     $("#summary").textContent=status.textContent;
@@ -25,7 +25,8 @@ const galleryRetryQueue=JingSouGalleryRetryQueue.create({
     $("#summary").textContent=status.textContent;
   }else if(event.phase==="paused")status.textContent="当前引擎完成后暂停；队列剩余 "+remaining+" 个。";
   else if(event.phase==="resumed")status.textContent="队列已恢复；剩余 "+remaining+" 个。";
-  else if(event.phase==="cancelled")status.textContent="已取消排队项："+event.engineName+"。";
+  else if(event.phase==="cancelled")status.textContent=event.active?"当前引擎已在安全检查点取消；已保留已完成结果。":"已取消排队项："+event.engineName+"。";
+  else if(event.phase==="cancelling")status.textContent="正在取消重搜任务：已移除 "+(event.pendingCancelled||0)+" 个待执行引擎；当前引擎将在安全检查点停止。";
   else if(event.phase==="idle"){controls.hidden=true;status.textContent="重搜队列已完成。";}
  }
 });
@@ -118,8 +119,8 @@ async function init() {
   $("#pauseGalleryRetryQueue").addEventListener("click",()=>galleryRetryQueue.pause(state.taskId));
   $("#resumeGalleryRetryQueue").addEventListener("click",()=>galleryRetryQueue.resume(state.taskId));
   $("#cancelGalleryRetryQueue").addEventListener("click",()=>{
-    const count=galleryRetryQueue.cancelPending(state.taskId);
-    $("#galleryRetryQueueStatus").textContent="已取消 "+count+" 个尚未开始的引擎；正在执行的引擎会安全结束。";
+    const result=galleryRetryQueue.cancel(state.taskId);
+    $("#galleryRetryQueueStatus").textContent=result.accepted?"已请求取消整个重搜任务：移除待执行 "+result.pending+" 个；当前引擎="+(result.active?"等待安全检查点":"无活动引擎")+"。":"当前没有可取消的重搜任务。";
   });
   $("#galleryLiveKeyword").addEventListener("keydown",event=>{
     if(event.key==="Enter"){event.preventDefault();void submitGalleryLiveKeyword();}
@@ -1326,14 +1327,15 @@ async function retryEngine(engine) {
       rotatedWidth:draft.width,rotatedHeight:draft.height}:override?.rotationInfo;
   const queued=galleryRetryQueue.enqueue({
     taskId,generation:createdAt,engineId:engine.id,engineName:engine.name,isCurrent:current,
-    run:async()=>{
-      if(!current())throw Error("原图库或参考图已变化，已跳过此重搜");
+    run:async({isCancelled=()=>false}={})=>{
+      const assertActive=()=>{if(isCancelled())throw Object.assign(Error("重搜任务已取消"),{code:"TASK_CANCELLED"});if(!current())throw Error("原图库或参考图已变化，已跳过此重搜");};
+      assertActive();
       const value=await galleryRetryValue(engine,taskId);
-      if(!current())throw Error("原图库或参考图已变化，已跳过此重搜");
+      assertActive();
       if(!value)throw Error(state.engineCategory==="reverse"?"原搜索任务没有可用参考图片":"没有可用于重新搜索的关键词");
       const retry=await chrome.runtime.sendMessage({type:"retryLiveEngine",
         engine:asGalleryUploadEngine(engine,value),taskId,createdAt,value,rotation});
-      if(!current())throw Error("原图库或参考图已变化；本次结果不更新当前图库");
+      assertActive();
       if(!retry?.ok)throw Error(retry?.error||"重新搜索失败");
       return retry;
     }
