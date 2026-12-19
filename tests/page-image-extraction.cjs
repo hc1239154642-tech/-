@@ -13,7 +13,7 @@ A.ok(gatherMatch&&/JingSouGalleryQuality\.withGalleryStorage\(navigator\.locks/.
 A.ok(gatherMatch&&/initialGalleryExists/.test(gatherMatch[0])&&/GALLERY_TASK_CHANGED/.test(gatherMatch[0])&&/stableGalleryState\(currentState\?\.extractedImages\)/.test(gatherMatch[0]),
  'all-pages writer rejects stale snapshot after another gallery task changes');
 const helper=match[0].replace(/\n+\s*function safePageImageNextUrl[\s\S]*$/,'');
-const run=vm.runInNewContext('('+helper+')',{URL,publisherPageUrl:value=>{try{const url=new URL(value);return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password?url.href:'';}catch{return '';}}});
+const run=vm.runInNewContext('('+helper+')',{URL,safePublisherPageUrl:value=>{try{const url=new URL(String(value||''));const host=url.hostname.toLowerCase();const blocked=['bing.com','google.com','google.co.jp','google.com.hk','google.co.uk','yandex.com','yandex.kz','ya.ru','sogou.com','tineye.com','lenso.ai','saucenao.com','ascii2d.net','iqdb.org','baidu.com','image.baidu.com','so.com','startpage.com','dogpile.com','qwant.com','duckduckgo.com'];if(!['http:','https:'].includes(url.protocol)||url.username||url.password||/\\.(?:avif|bmp|gif|jpe?g|png|svg|tiff?|webp)$/i.test(url.pathname)||blocked.some(domain=>host===domain||host.endsWith('.'+domain)))return '';url.hash='';return url.href;}catch{return '';}}});
 const galleryUrl='chrome-extension://extension-id/gallery.html';
 const sourceTab={id:17,url:'https://example.test/private?token=secret',title:'SECRET_PAGE_TITLE'};
 const images=[{url:'https://image.test/private.jpg?sig=secret',bytes:'data:image/png;base64,PRIVATE'}];
@@ -75,6 +75,13 @@ async function main(){
   'single ordinary webpage images receive the actual publisher page URL');
  A.deepEqual(h.data.extractedImages.images[0].sourcePages,[sourceTab.url],
   'single ordinary webpage provenance is durable on every image row');
+ h=harness();
+ h.options.targetTab={...sourceTab,url:'https://www.google.com/search?tbm=isch&q=sample'};
+ result=await run(h.options);
+ A.equal(h.data.extractedImages.images[0].sourcePage,'','provider result page is never stored as a publisher source');
+ A.deepEqual(h.data.extractedImages.images[0].sourcePages,[]);
+ console.log('PASS provider search page is not fabricated as ordinary webpage publisher provenance');
+
  console.log('PASS success: payload readback, shared lock, exact gallery tab identity, privacy-minimized trace');
 
  h=harness({collectFail:true});await A.rejects(run(h.options),e=>e.code==='EXTRACT_DOM_EXTRACTION_FAILED'&&e.phase==='dom_extraction');

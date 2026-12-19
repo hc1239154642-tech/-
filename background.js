@@ -5753,6 +5753,17 @@ async function runPageImageExtraction(options = {}) {
   const galleryUrl = options.galleryUrl;
   const now = typeof options.now === "function" ? options.now : () => Date.now();
   const makeId = typeof options.makeId === "function" ? options.makeId : () => crypto.randomUUID();
+  const safePublisherPageUrl = value => {
+    try {
+      const url = new URL(String(value || ""));
+      if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
+          /\.(?:avif|bmp|gif|jpe?g|png|svg|tiff?|webp)$/i.test(url.pathname)) return "";
+      const host = url.hostname.toLowerCase();
+      if (/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org|(?:www\.)?baidu\.com(?:\.cn)?|image\.baidu\.com|graph\.baidu\.com|so\.com|(?:[a-z0-9-]+\.)*search\.yahoo\.com|startpage\.com|dogpile\.com|qwant\.com|oscobo\.com|gibiru\.com|swisscows\.com|leptons\.xyz|paulgo\.io|search\.naver\.com|duckduckgo\.com)$/.test(host)) return "";
+      url.hash = "";
+      return url.href;
+    } catch { return ""; }
+  };
   const attemptId = makeId();
   const trace = {
     attemptId, startedAt: now(), status: "RUNNING",
@@ -5891,16 +5902,28 @@ async function runPageImageExtraction(options = {}) {
               throw new Error("EXTRACT_SOURCE_TAB_CHANGED");
           }
           pages.push({tabId:tab.id,title:tab.title,url:tab.url});
-          if(sourceTabs.length===1){images=rows.slice(0,600);continue;}
+          if(sourceTabs.length===1){
+            images=rows.slice(0,600).map(row=>{
+              if(!row||typeof row!=="object")return row;
+              const pageUrls=[...new Set([...(Array.isArray(row.sourcePages)?row.sourcePages:[]),
+                row.sourcePage,safePublisherPageUrl(tab.url)].map(safePublisherPageUrl).filter(Boolean))].slice(0,12);
+              return {...row,sourcePage:safePublisherPageUrl(row.sourcePage)||pageUrls[0]||"",
+                sourcePages:pageUrls};
+            });
+            continue;
+          }
           for(const row of rows.slice(0,600)){
             if(!row||typeof row!=="object")continue;
             const key=String(row.url||row.originalUrl||"");
             if(!key)continue;
             const previous=merged.get(key);
-            const pageUrls=[...new Set([...(previous?.sourcePages||[]),tab.url])].slice(0,12);
+            const pageUrls=[...new Set([...(previous?.sourcePages||[]),
+              ...(Array.isArray(row.sourcePages)?row.sourcePages:[]),row.sourcePage,safePublisherPageUrl(tab.url)]
+              .map(safePublisherPageUrl).filter(Boolean))].slice(0,12);
             const candidates=[...new Set([...(previous?.originalCandidateUrls||[]),...(row.originalCandidateUrls||[])])].slice(0,12);
             merged.set(key,{...(previous||{}),...row,
-              sourcePage:previous?.sourcePage||tab.url,sourcePages:pageUrls,
+              sourcePage:previous?.sourcePage||safePublisherPageUrl(row.sourcePage)||safePublisherPageUrl(tab.url)||"",
+              sourcePages:pageUrls,
               ...(candidates.length?{originalCandidateUrls:candidates}:{})});
           }
         } catch (caught) {
