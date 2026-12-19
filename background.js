@@ -3020,58 +3020,33 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   };
   const directEngines=engines.filter(engine=>engine.mode!=="assist");
   const uploadEngines=engines.filter(engine=>engine.mode==="assist");
-  // Independent bounded lanes: normal URL searches can proceed while local
-  // image upload sites are loading. Previously all direct jobs ran BEFORE
-  // serial (1-at-a-time) upload jobs, so one slow site stalled every next one.
-  // Proven exact inputs use bounded direct lanes. Focus-dependent picker
-  // actions stay serialized; same-tab handoffs remain mutually exclusive.
-  const uploadWorkerLimit=3;
-  const {diagnosticLogs=[]}=await chrome.storage.local.get("diagnosticLogs").catch(()=>({}));
+  const {diagnosticLogs=[],searchMaxConcurrency=3}=await chrome.storage.local.get(["diagnosticLogs","searchMaxConcurrency"]).catch(()=>({}));
   const agent=String(navigator?.userAgent||"");
-  const browserFamily=/Edg\//.test(agent)?"Edge":/(Chrome|Chromium)\//.test(agent)?"Chrome":"unknown";
+  const browserFamily=/Edg\\//.test(agent)?"Edge":/(Chrome|Chromium)\\//.test(agent)?"Chrome":"unknown";
   const prior=JingSouAdaptiveSearch.verifiedEvidence(diagnosticLogs,directEngines.map(x=>x.id),{browserFamily});
   const ordered=JingSouAdaptiveSearch.order(directEngines,prior.reports);
-  resultData.scheduler={mode:"adaptive-two-lane",initialDirectLimit:prior.directLimit,
-    currentDirectLimit:prior.directLimit,uploadLimit:uploadWorkerLimit,
-    uploadHandoffLimit:1,directUploadLimit:3,reason:prior.reason,
-    completedDirect:0,totalDirect:directEngines.length,
-    completedUpload:0,totalUpload:uploadEngines.length};
+  const maxConcurrency=JingSouAdaptiveSearch.managedConcurrency(searchMaxConcurrency,3);
+  const initialLimit=Math.min(maxConcurrency,prior.directLimit);
+  resultData.scheduler={mode:"unified-engine-manager",configuredMaxConcurrency:maxConcurrency,effectiveConcurrency:initialLimit,
+   currentDirectLimit:initialLimit,uploadLimit:initialLimit,uploadHandoffLimit:1,reason:prior.reason,
+   completedDirect:0,totalDirect:directEngines.length,completedUpload:0,totalUpload:uploadEngines.length,active:0,maxObservedConcurrency:0};
   await publish(true);
   const taskCurrent=()=>galleryTabs.get(galleryTab.id)===taskId;
-  // Regional variants sharing an initial hostname occupy one direct slot.
-  // This is a per-task gate, not a cross-task or upload-domain quota.
-  const directDomain=engine=>{
-    try{return new URL(engine.template||engine.home).hostname.toLowerCase();}
-    catch{return null;}
-  };
-  const directRun=JingSouAdaptiveSearch.runProgressive(ordered,{
-    initialLimit:prior.directLimit,onWave:searchEngine,domainKey:directDomain,isCurrent:taskCurrent,
-    onProgress:async wave=>{
-      if(!taskCurrent())return;
-      resultData.scheduler={...resultData.scheduler,
-        currentDirectLimit:wave.nextLimit,completedDirect:wave.completed,
-        lastWave:wave.results.map(x=>({engineId:x.engineId,outcome:x.outcome}))};
-      await publish(true);
-    }
-  });
-  const uploadRun=runConcurrent(uploadEngines,uploadWorkerLimit,async engine=>{
-    if(!taskCurrent())return;
-    try{await searchEngine(engine);}
-    catch(error){
-      // One broken upload site must never cancel the remaining engine queue.
-      engineStatuses[engine.id]={...engineStatuses[engine.id],status:"failed",
-        stage:"UPLOAD_WORKER_FAILED",
-        error:String(error?.message||error).slice(0,200)};
-    }finally{
-      resultData.scheduler={...resultData.scheduler,
-        completedUpload:resultData.scheduler.completedUpload+1};
-      await publish(true).catch(error=>
-        console.warn("UPLOAD_ENGINE_PROGRESS_FAILED",String(error?.message||error).slice(0,90)));
-    }
-  });
-  // Await both lanes before publishing a final status. Error handling is
-  // per-engine inside searchEngine and must not cancel unrelated engines.
-  await Promise.all([directRun,uploadRun]);
+  const engineDomain=engine=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}};
+  const managedJobs=[
+   ...ordered.map(engine=>({engine,kind:"direct",domainKey:engineDomain(engine),run:()=>searchEngine(engine)})),
+   ...uploadEngines.map(engine=>({engine,kind:"upload",domainKey:engineDomain(engine),run:()=>searchEngine(engine)}))
+  ];
+  const completedDirectIds=new Set(),completedUploadIds=new Set();
+  const managedRun=JingSouAdaptiveSearch.runManaged(managedJobs,{maxConcurrency,initialLimit,isCurrent:taskCurrent,onProgress:async wave=>{
+   if(!taskCurrent())return;const result=wave.results[0];
+   if(result?.kind==="upload")completedUploadIds.add(result.engineId);else if(result?.engineId)completedDirectIds.add(result.engineId);
+   resultData.scheduler={...resultData.scheduler,effectiveConcurrency:wave.nextLimit,currentDirectLimit:wave.nextLimit,uploadLimit:wave.nextLimit,
+    active:wave.active,maxObservedConcurrency:wave.maxObservedConcurrency,completedDirect:completedDirectIds.size,
+    completedUpload:completedUploadIds.size,lastCompletedEngine:result?.engineId||"",lastOutcome:result?.outcome||"neutral"};
+   await publish(true);
+  }});
+  await managedRun;
   await publishQueue.catch(error=>console.warn("GALLERY_PROGRESS_WRITE_FAILED",String(error?.code||"storage-failure")));
   if(!taskCurrent()){collectorGroups.delete(taskId);return {taskId,count:collected.size,engines:completed,stopped:true};}
   // Only collapse the finished collector group: premature collapse can

@@ -187,5 +187,38 @@ async function runProgressive(engines,{initialLimit=DEFAULT_DIRECT,onWave,onProg
   pump();
  });
 }
-return {MAX_DIRECT,MIN_DIRECT,DEFAULT_DIRECT,UPLOAD_LIMIT,normalize,usableLogs,evidence,verifiedEvidence,order,nextLimit,runWaves,runProgressive};
+
+const MAX_MANAGED=6,DEFAULT_MANAGED=3;
+function managedConcurrency(value,fallback=DEFAULT_MANAGED){const n=Number(value);return Number.isFinite(n)?clamp(Math.floor(n),1,MAX_MANAGED):fallback;}
+async function runManaged(jobs,{maxConcurrency=DEFAULT_MANAGED,initialLimit=2,onProgress,isCurrent=()=>true}={}){
+ if(typeof isCurrent!=="function")throw new TypeError("isCurrent must be a function");
+ const maximum=managedConcurrency(maxConcurrency),initial=clamp(managedConcurrency(initialLimit,2),1,maximum);
+ const pending=(Array.isArray(jobs)?jobs:[]).map((job,index)=>({...job,index,key:typeof job.domainKey==="string"&&job.domainKey?job.domainKey:null,priority:Number.isFinite(job.priority)?job.priority:0}));
+ pending.sort((a,b)=>b.priority-a.priority||a.index-b.index);
+ const completed=[],skipped=[],domains=new Set();let active=0,limit=initial,positiveStreak=0,maxObservedConcurrency=0,finishing=false,progressQueue=Promise.resolve();
+ return await new Promise(resolve=>{
+  const pump=()=>{
+   if(!isCurrent())skipped.push(...pending.splice(0).map(x=>x.engine?.id||""));
+   while(active<limit&&pending.length&&isCurrent()){
+    const index=pending.findIndex(job=>!job.key||!domains.has(job.key));if(index<0)break;
+    const job=pending.splice(index,1)[0];if(job.key)domains.add(job.key);active++;maxObservedConcurrency=Math.max(maxObservedConcurrency,active);
+    void(async()=>{
+     let outcome;try{const value=await job.run();outcome={engineId:job.engine.id,kind:job.kind||"direct",outcome:value?.outcome||"neutral",error:""};}
+     catch(error){const message=String(error?.message||error);outcome={engineId:job.engine?.id||"",kind:job.kind||"direct",outcome:normalize({status:"failed",error:message}),error:message.slice(0,180)};}
+     completed.push(outcome);const before=limit;
+     if(outcome.outcome==="congestion"){limit=Math.max(1,limit-1);positiveStreak=0;}
+     else if(outcome.outcome==="positive"){positiveStreak++;if(positiveStreak>=Math.max(2,limit)){limit=Math.min(maximum,limit+1);positiveStreak=0;}}
+     else positiveStreak=0;
+     const progress={completed:completed.length,total:jobs.length,previousLimit:before,nextLimit:limit,active:active-1,maximum,maxObservedConcurrency,results:[outcome]};
+     if(onProgress)progressQueue=progressQueue.then(()=>onProgress(progress)).catch(()=>{console.warn("ENGINE_MANAGER_PROGRESS_FAILED");});
+     if(job.key)domains.delete(job.key);active--;pump();
+    })();
+   }
+   if(!isCurrent())skipped.push(...pending.splice(0).map(x=>x.engine?.id||""));
+   if(!active&&!pending.length&&!finishing){finishing=true;void progressQueue.then(()=>resolve({completed,skipped,finalLimit:limit,maximum,maxObservedConcurrency,stopped:skipped.length>0||!isCurrent()}));}
+  };pump();
+ });
+}
+
+return {MAX_DIRECT,MIN_DIRECT,DEFAULT_DIRECT,UPLOAD_LIMIT,normalize,usableLogs,evidence,verifiedEvidence,order,nextLimit,runWaves,runProgressive,MAX_MANAGED,DEFAULT_MANAGED,managedConcurrency,runManaged};
 });
