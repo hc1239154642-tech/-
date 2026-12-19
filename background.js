@@ -1,6 +1,8 @@
 importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/manual-handoff.js", "visual-v4/manual-learning-bridge.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "resource/identity.js", "resource/bookmark-dispatch.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/adaptive.js", "resource/scoped-learning.js", "page-image-details.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js", "visual-v4/manual-result-reader.js");
 
 const activeBatchTasks = new Set();
+const cancelledGalleryRetryKeys = new Set();
+const galleryRetryKey=(taskId,createdAt,engineId)=>[String(taskId),String(Number(createdAt)||0),String(engineId)].join("|");
 
 // Service-worker-owned history survives popup closure after the gallery opens.
 let searchHistoryQueue = Promise.resolve();
@@ -1370,6 +1372,19 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
   if (message.type === "focusGalleryEnginePage") {
     focusGalleryEnginePage(message.taskId,message.engineId,message.createdAt).then(result=>sendResponse({ok:true,...result})).catch(error=>sendResponse({ok:false,error:error.message}));return true;
+  }
+  if(message.type==="cancelGalleryEngineRetry"){
+    const taskId=message.taskId,engineId=message.engineId,createdAt=Number(message.createdAt);
+    if(_sender.id!==chrome.runtime.id||!Number.isInteger(_sender.tab?.id)||galleryTabs.get(_sender.tab.id)!==taskId||
+       typeof taskId!=="string"||typeof engineId!=="string"||!engineId||!Number.isSafeInteger(createdAt)){
+      sendResponse({ok:false,error:"RETRY_CANCEL_SENDER_OR_IDENTITY_INVALID"});return;
+    }
+    readGalleryTask(taskId).then(task=>{
+      if(!task||task.taskId!==taskId||(Number(task.createdAt)||0)!==createdAt)throw Error("SEARCH_TASK_CHANGED");
+      cancelledGalleryRetryKeys.add(galleryRetryKey(taskId,createdAt,engineId));
+      sendResponse({ok:true,cancelRequested:true,engineId});
+    }).catch(error=>sendResponse({ok:false,error:String(error?.message||error)}));
+    return true;
   }
   if (message.type === "retryLiveEngine") {
     retryGalleryEngineOnce(message.engine, message.taskId, message.value,message.rotation,message.createdAt)
@@ -3702,7 +3717,12 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
   [engine]=await filterNewSearchEngines([engine]);
   if(!engine)throw Error("引擎已隐藏或删除");
   if(isCustomReverseEngine(engine))throw Error("自定义识图请使用已登记的专用入口");
-  return recoveryGuard.run(taskId,"retry",lease=>{
+  const retryKey=galleryRetryKey(taskId,createdAt,engine.id);
+  try {
+   if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
+   return await recoveryGuard.run(taskId,"retry",lease=>{
+    const originalCurrent=lease.current;
+    lease.current=()=>!cancelledGalleryRetryKeys.has(retryKey)&&originalCurrent();
     lease.withUploadFocus=action=>{
       const gallery=[...galleryTabs.entries()].find(([,id])=>id===taskId)?.[0];
       return Number.isInteger(gallery)?withUploadTabFocus(lease.retryTabId,gallery,action):action();
@@ -3711,8 +3731,9 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
       const job=livePublishQueue.catch(()=>{}).then(action);
       livePublishQueue=job;return job;
     };
-    return admitSearchNetwork("gallery:"+taskId,async()=>{await assertDispatchSnapshot([engine]);return retryLiveEngine(engine,taskId,value,lease,rotation,createdAt);},{current:async()=>{const task=await readGalleryTask(taskId);return Boolean(task&&task.taskId===taskId&&(createdAt==null||createdAt===(Number(task.createdAt)||0)));}});
-  },engine.id);
+    return admitSearchNetwork("gallery:"+taskId,async()=>{if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");await assertDispatchSnapshot([engine]);return retryLiveEngine(engine,taskId,value,lease,rotation,createdAt);},{current:async()=>{const task=await readGalleryTask(taskId);return !cancelledGalleryRetryKeys.has(retryKey)&&Boolean(task&&task.taskId===taskId&&(createdAt==null||createdAt===(Number(task.createdAt)||0)));}});
+   },engine.id);
+  } finally {cancelledGalleryRetryKeys.delete(retryKey);}
 }
 // Recover the browser's actual task group after an MV3 service-worker restart.
 // Never guess by tab title. The caller supplies only document-verified tabs;

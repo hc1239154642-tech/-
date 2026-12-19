@@ -7,7 +7,7 @@ const galleryRetryQueue=JingSouGalleryRetryQueue.create({
   controls.hidden=!snapshot.active&&!remaining&&!snapshot.paused;
   $("#pauseGalleryRetryQueue").hidden=snapshot.paused||!snapshot.active;
   $("#resumeGalleryRetryQueue").hidden=!snapshot.paused;
-  $("#cancelGalleryRetryQueue").disabled=!remaining&&!snapshot.active;
+  $("#cancelGalleryRetryQueue").disabled=!remaining&&!snapshot.active||snapshot.cancelling;
   if(event.phase==="started"){
     status.textContent="正在执行 "+event.engineName+"；等待队列 "+remaining+" 个引擎。";
     $("#summary").textContent=status.textContent;
@@ -119,8 +119,13 @@ async function init() {
   $("#pauseGalleryRetryQueue").addEventListener("click",()=>galleryRetryQueue.pause(state.taskId));
   $("#resumeGalleryRetryQueue").addEventListener("click",()=>galleryRetryQueue.resume(state.taskId));
   $("#cancelGalleryRetryQueue").addEventListener("click",()=>{
+    const snapshot=galleryRetryQueue.snapshot(state.taskId),activeEngineId=snapshot.active;
     const result=galleryRetryQueue.cancel(state.taskId);
     $("#galleryRetryQueueStatus").textContent=result.accepted?"已请求取消整个重搜任务：移除待执行 "+result.pending+" 个；当前引擎="+(result.active?"等待安全检查点":"无活动引擎")+"。":"当前没有可取消的重搜任务。";
+    if(result.accepted&&activeEngineId)void chrome.runtime.sendMessage({type:"cancelGalleryEngineRetry",
+      taskId:state.taskId,createdAt:Number(state.taskCreatedAt)||0,engineId:activeEngineId}).then(response=>{
+        if(response?.ok!==true)$("#galleryRetryQueueStatus").textContent="已停止后续重试；当前引擎取消信号未确认："+(response?.error||"未知错误");
+      }).catch(error=>{$("#galleryRetryQueueStatus").textContent="已停止后续重试；当前引擎取消信号发送失败："+String(error?.message||error);});
   });
   $("#galleryLiveKeyword").addEventListener("keydown",event=>{
     if(event.key==="Enter"){event.preventDefault();void submitGalleryLiveKeyword();}

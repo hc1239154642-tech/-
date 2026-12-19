@@ -65,7 +65,7 @@
   function cancelPending(taskId){const q=queues.get(taskId);if(!q)return 0;const removed=q.items.splice(0);for(const e of removed){q.known.delete(identity(e));notify(q,"cancelled",e,{active:false});}q.paused=false;pausedTasks.delete(taskId);if(!q.running&&!q.active){queues.delete(taskId);notify(q,"idle",null);resolveIdle(q);}return removed.length;}
   function cancel(taskId){const q=queues.get(taskId);if(!q)return {accepted:false,pending:0,active:false};q.cancelEpoch++;q.cancelling=true;const removed=q.items.splice(0);for(const e of removed){q.known.delete(identity(e));notify(q,"cancelled",e,{active:false});}q.paused=false;pausedTasks.delete(taskId);notify(q,"cancelling",q.active,{pendingCancelled:removed.length,active:!!q.active});if(!q.running&&!q.active){queues.delete(taskId);notify(q,"idle",null);resolveIdle(q);}return {accepted:true,pending:removed.length,active:!!q.active};}
   function waitForIdle(taskId){const q=queues.get(taskId);if(!q)return Promise.resolve();return new Promise(resolve=>q.waiters.add(resolve));}
-  function snapshot(taskId){const q=queues.get(taskId);return q?{running:q.running,paused:q.paused,active:q.active?.engineId||"",pending:q.items.map(x=>x.engineId)}:{running:false,paused:false,active:"",pending:[]};}
+  function snapshot(taskId){const q=queues.get(taskId);return q?{running:q.running,paused:q.paused,active:q.active?.engineId||"",cancelling:q.cancelling===true,pending:q.items.map(x=>x.engineId)}:{running:false,paused:false,active:"",pending:[]};}
   return {enqueue,pause,resume,cancelPending,cancel,waitForIdle,snapshot};
  }
  return {create};
