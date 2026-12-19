@@ -38,15 +38,44 @@ function fileVerifier(root,fs,path,crypto){
   return bytes.length>0&&crypto.createHash('sha256').update(bytes).digest('hex')===digest;
  };
 }
-module.exports={checkAdmission,fileVerifier};
+// Source paths must be resolvable even for OPEN/PARTIAL groups; a status
+// blocker must not conceal an independently broken source-evidence link.
+function checkSourcePaths(ledger,verifyPath){
+ const blocked=[];
+ if(!Array.isArray(ledger?.rows))return {structuralPass:false,blocked:['INVALID_SOURCE_LEDGER']};
+ for(const row of ledger.rows){
+  const fail=reason=>blocked.push(String(row?.id||'UNKNOWN')+':'+reason);
+  if(!Array.isArray(row?.paths)||!row.paths.length){fail('MISSING_SOURCE_PATHS');continue;}
+  const seen=new Set();
+  for(const p of row.paths){
+   if(typeof p!=='string'||!/^[A-Za-z0-9_.\/-]+$/.test(p)||p.split('/').some(s=>!s||s==='.'||s==='..')){fail('INVALID_SOURCE_PATH');continue;}
+   if(seen.has(p)){fail('DUPLICATE_SOURCE_PATH:'+p);continue;}
+   seen.add(p);
+   try{if(verifyPath(p)!==true)fail('SOURCE_PATH_UNVERIFIED:'+p);}
+   catch{fail('SOURCE_PATH_UNVERIFIED:'+p);}
+  }
+ }
+ return {structuralPass:blocked.length===0,blocked};
+}
+function sourcePathVerifier(root,fs,path){
+ const base=fs.realpathSync(root);
+ return relative=>{
+  const resolved=path.resolve(base,relative);
+  if(!resolved.startsWith(base+path.sep))return false;
+  const actual=fs.realpathSync(resolved);
+  return actual===resolved&&fs.statSync(actual).isFile();
+ };
+}
+module.exports={checkAdmission,fileVerifier,checkSourcePaths,sourcePathVerifier};
 if(require.main===module){
  const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),root=process.cwd();
  try{
   const ledger=JSON.parse(fs.readFileSync(path.join(root,'docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json'),'utf8'));
   // Lazy file verification: an absent evidence directory cannot mask pending groups.
   let verify;
+  const sources=checkSourcePaths(ledger,sourcePathVerifier(root,fs,path));
   const result=checkAdmission(ledger,(p,h)=>{verify??=fileVerifier(root,fs,path,crypto);return verify(p,h);});
-  if(!result.structuralPass){console.error('Functional admission BLOCKED: '+result.blocked.join(', '));process.exitCode=1;}
+  if(!sources.structuralPass||!result.structuralPass){console.error('Functional admission BLOCKED: '+[...sources.blocked,...result.blocked].join(', '));process.exitCode=1;}
   else console.log('Recorded admission evidence references and digests structurally verified; human review is not established by hashes.');
  }catch(e){console.error('Functional admission BLOCKED: '+e.message);process.exitCode=1;}
 }

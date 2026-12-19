@@ -29,6 +29,10 @@
 .item-info .verify-original-button:hover,.item-info .associated-info:hover{text-decoration:underline}
 .item-info .associated-info:focus-visible{outline:2px solid #3769c8;outline-offset:2px}
 .item-info .verify-original-button:disabled{opacity:.55;cursor:wait}
+.item-info .image-source-link{display:inline-flex;align-items:center;max-width:100%;padding:0;border:0;background:transparent;color:#4252b5;font-size:11px;line-height:1.35;text-decoration:none;white-space:nowrap;cursor:pointer}
+.item-info .image-source-link:hover{text-decoration:underline}
+.item-info .image-source-link:focus-visible{outline:2px solid #3769c8;outline-offset:2px}
+.item-info .image-action-unavailable{display:inline-flex;align-items:center;max-width:100%;color:#777b91;font-size:11px;line-height:1.35;white-space:normal}
 .item-info .verify-original-button:focus-visible{outline:2px solid #3769c8;outline-offset:2px}
 
 /* Search previews retain natural aspect ratio: UI scaling never replaces original URLs. */
@@ -255,3 +259,9 @@
 
 /* The component display rule must not override the semantic hidden attribute. */
 .empty-state[hidden]{display:none!important}
+
+.saved-source-panel .saved-source-tile{display:block;width:100%;min-height:34px;aspect-ratio:auto;margin:4px 0;padding:5px 18px 5px 8px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}.saved-source-panel>p{margin:3px 2px 5px;font-size:12px}
+
+.metadata-candidate-badge{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:2px 6px;border:1px solid #e8c98f;border-radius:4px;background:#fff7e8;color:#80520a!important;font-size:10px!important;font-weight:600;white-space:normal!important;line-height:1.35}
+
+#resumePageCollection{margin:0 0 0 10px;padding:5px 10px;border:1px solid var(--brand);border-radius:7px;background:#fff;color:var(--brand);font-size:12px;font-weight:600;cursor:pointer}#resumePageCollection:disabled{opacity:.55;cursor:wait}#resumePageCollection[hidden]{display:none}

@@ -75,13 +75,19 @@ async function exerciseSingle(source,assert){
 async function exerciseCardActions(source,assert){
   const a=source.indexOf('function captureCardAction('),copy=source.indexOf('async function copyImageLink('),b=source.indexOf('\n// Do not treat a link',copy),c=source.indexOf('    event.preventDefault();event.stopPropagation();',source.indexOf('verifyButton.addEventListener("click", async event=>{')),d=source.indexOf('\n  });',c);
   assert(copy>=0&&b>copy&&c>=0&&d>c,'card action source missing');
-  const code=source.slice(a>=0?a:copy,b)+'\nasync function verify(event){\n'+source.slice(c,d)+'\n}\nreturn {copyImageLink,verify}';
+  const code=source.slice(a>=0?a:copy,b)+'\nasync function verify(event){\n'+source.slice(c,d)+'\n}\nreturn {copyImageLink,searchImageMaxUrl,searchImageMaxUrlFor,verify}';
   const cases=[
     ['copy stable','copy',null,1,0,0],
     ['copy old generation','copy',(st,d,p)=>{if(p==='before')st.taskCreatedAt=8},0,0,0],
     ['copy disk changed','copy',(st,d,p)=>{if(p==='read')d.images[0].url='other'},0,0,0],
     ['copy duplicate','copy',(st,d,p)=>{if(p==='read')d.images.push({...d.images[0]})},0,0,0],
     ['copy late receipt','copy',(st,d,p)=>{if(p==='copy')st.taskId='other'},1,0,0],
+    ['maxurl stable','maxurl',null,1,0,0],
+    ['maxurl button requires a selected image','maxurl-no-selection',null,0,0,0],
+    ['maxurl clipboard failure still opens','maxurl-copy-fail',null,1,0,0],
+    ['maxurl source-page fallback','maxurl-source',null,0,0,0],
+    ['maxurl no candidate and no source','maxurl-no-links',null,0,0,0],
+    ['maxurl rejects unsafe candidate','maxurl-unsafe',null,0,0,0],
     ['verify stable','verify',null,0,1,1],
     ['verify permission in initial click turn','verify',(st,d,p)=>{if(p==='read')st.readStarted=true;if(p==='permission'&&st.readStarted)throw Error('permission after async storage read')},0,1,1],
     ['verify old generation','verify',(st,d,p)=>{if(p==='before')st.taskCreatedAt=8},0,0,0],
@@ -95,13 +101,17 @@ async function exerciseCardActions(source,assert){
   let passed=0,failed=[];
   for(const [name,mode,mutate,writes,probes,commits] of cases){
     try{
-      const image={resultId:'a',url:'https://example.org/a',originalUrl:'https://example.org/full',engineId:'e'},state={taskId:'T',taskCreatedAt:7,images:[{...image}]},disk={taskId:'T',createdAt:7,images:[{...image}]},summary={textContent:''},originalSize={textContent:''},verifyButton={},counts={writes:0,probes:0,commits:0,lateProgress:0};
+      const image={resultId:'a',url:'https://example.org/a',originalUrl:'https://example.org/full',sourcePage:'https://source.example/page',engineId:'e'},state={taskId:'T',taskCreatedAt:7,images:[{...image}]},disk={taskId:'T',createdAt:7,images:[{...image}]},summary={textContent:''},originalSize={textContent:''},verifyButton={},counts={writes:0,probes:0,commits:0,lateProgress:0};
       const phase=p=>mutate?.(state,disk,p);
       const Q={comparisonCardIdentity:x=>JSON.stringify([x.resultId,x.url,x.originalUrl]),originalAuditIdentity:x=>JSON.stringify([x.resultId,x.url,x.originalUrl]),currentComparisonCard(rows,id,ident){const r=rows.filter(x=>x.resultId===id);return r.length===1&&this.comparisonCardIdentity(r[0])===ident?r[0]:null},readGalleryEvidence:async(_,__,ctx)=>{phase('read');return ctx.current()&&disk.taskId===ctx.taskId&&disk.createdAt===ctx.createdAt?disk:null},verifyCandidates:async(x,loader,opt)=>{if(opt.isCancelled())return{status:'cancelled'};try{await loader(x.originalUrl)}catch{}return {status:'unverified',attempted:1,failed:1}},guardedVerificationPatch:()=>({verified:false}),commitGalleryEvidence:async(_,__,ctx)=>{if(!ctx.current()||ctx.acceptSnapshot&&!ctx.acceptSnapshot(disk))return null;counts.commits++;return {images:ctx.transform(disk.images)}}};
-      const env={state,$:id=>id==='#summary'?summary:{},resultSelectionId:x=>x.resultId,JingSouGalleryQuality:Q,chrome:{storage:{local:{}}},navigator:{locks:{},clipboard:{writeText:async()=>{counts.writes++;phase('copy')}}},getMaxUrlCandidates:x=>[{url:x.originalUrl}],image,cardTaskId:'T',cardCreatedAt:7,verifyButton,originalSize,highResolutionVerificationRunning:false,highResolutionCardVerificationRunning:false,JingSouHDProgress:{update:()=>{if(state.taskId!=='T')counts.lateProgress++}},requestOriginalCandidateOrigins:async()=>phase('permission'),measureOriginalImage:async()=>{counts.probes++;phase('measure')},invalidatePixelEvidence:()=>{},clearSearchFeedback:()=>{},render:()=>{}};
+      const env={console:{warn:()=>{}},alert:msg=>{counts.alert=msg;},getChosenMaxUrlImage:()=>mode==='maxurl-no-selection'?null:image,state,$:id=>id==='#summary'?summary:{},resultSelectionId:x=>x.resultId,JingSouGalleryQuality:Q,chrome:{storage:{local:{}},tabs:{create:async options=>{counts.tabs=(counts.tabs||0)+1;counts.opened=options.url;phase('open');}}},navigator:{locks:{},clipboard:{writeText:async()=>{counts.writes++;phase('copy');if(mode==='maxurl-copy-fail')throw Error('clipboard blocked');}}},getMaxUrlCandidates:x=>mode==='maxurl-unsafe'?[{url:'javascript:alert(1)',kind:'original'}]:['maxurl-no-links','maxurl-source'].includes(mode)?[]:[{url:x.originalUrl,kind:'original'}],isImageHttpUrl:x=>/^https?:\/\//i.test(String(x)),getImageSourcePage:x=>mode==='maxurl-source'?x.sourcePage:'',image,cardTaskId:'T',cardCreatedAt:7,verifyButton,originalSize,highResolutionVerificationRunning:false,highResolutionCardVerificationRunning:false,JingSouHDProgress:{update:()=>{if(state.taskId!=='T')counts.lateProgress++}},requestOriginalCandidateOrigins:async()=>phase('permission'),measureOriginalImage:async()=>{counts.probes++;phase('measure')},invalidatePixelEvidence:()=>{},clearSearchFeedback:()=>{},render:()=>{}};
       const run=new Function(...Object.keys(env),code)(...Object.values(env));phase('before');
-      if(mode==='copy')await run.copyImageLink(image,'T',7);else await run.verify({preventDefault(){},stopPropagation(){}});
-      assert(counts.writes===writes&&counts.probes===probes&&counts.commits===commits&&counts.lateProgress===0,name+' incorrect side effects: '+JSON.stringify(counts));
+      if(mode==='copy')await run.copyImageLink(image,'T',7);else if(mode==='maxurl')await run.searchImageMaxUrl();else if(mode==='maxurl-no-selection')await run.searchImageMaxUrl();else if(mode.startsWith('maxurl'))await run.searchImageMaxUrlFor(image,'T',7);else await run.verify({preventDefault(){},stopPropagation(){}});
+      assert(counts.writes===writes&&counts.probes===probes&&counts.commits===commits&&counts.lateProgress===0&&(counts.tabs||0)===(['maxurl','maxurl-copy-fail','maxurl-source'].includes(mode)?1:0),name+' incorrect side effects: '+JSON.stringify(counts));
+      if(mode==='maxurl'||mode==='maxurl-copy-fail')assert(counts.opened==='https://qsniyg.github.io/maxurl/index.html#url='+encodeURIComponent(image.originalUrl),'MaxURL deep link incorrect');
+      if(mode==='maxurl-source')assert(counts.opened===image.sourcePage,'source fallback incorrect');
+      if(mode==='maxurl-no-selection')assert(String(counts.alert||'').includes('请只选中一张'),'no-selection guard missing');
+      if(mode==='maxurl-no-links')assert(summary.textContent.includes('重新从来源网站抓取'),'no-candidate guidance missing');
       if(name==='copy late receipt')assert(!summary.textContent,'late clipboard receipt polluted new gallery');
       passed++;
     }catch(e){failed.push(name+': '+e.message)}

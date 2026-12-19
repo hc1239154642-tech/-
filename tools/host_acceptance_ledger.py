@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate Windows Chrome host receipts for the 104-engine / BUG22 acceptance ledger.
+"""Validate Windows Chrome host receipts for the 105-engine / BUG22 acceptance ledger.
 
 This tool does not infer a PASS from source coverage, CI, a page-open event, or an
 unverified screenshot. It never mutates the source ledger. Missing host material
@@ -113,9 +113,9 @@ def main():
     expected={"commitSha":args.expected_commit,"extensionVersion":args.expected_extension_version,"archiveSha256":args.expected_archive_sha256.lower()}
     with args.ledger.open(encoding="utf-8-sig",newline="") as f: rows=list(csv.DictReader(f))
     engines=[r for r in rows if r["domain"]=="engine"]; bugs=[r for r in rows if r["domain"]=="bug"]
-    if len(rows)!=126 or len(engines)!=104 or len(bugs)!=22 or len({r["id"] for r in engines})!=104 or len({r["id"] for r in bugs})!=22 or any(not re.fullmatch(r"[A-Za-z0-9_-]+",r["id"]) for r in rows):
+    if len(rows)!=127 or len(engines)!=105 or len(bugs)!=22 or len({r["id"] for r in engines})!=105 or len({r["id"] for r in bugs})!=22 or any(not re.fullmatch(r"[A-Za-z0-9_-]+",r["id"]) for r in rows):
         raise ValueError("SOURCE_LEDGER_IDENTITY_OR_COUNT_MISMATCH")
-    report={"format":FORMAT,"version":2,"candidate":expected,"sourceLedger":{"engines":104,"bugs":22,"sha256":hashlib.sha256(args.ledger.read_bytes()).hexdigest()},"counts":{"PASS":0,"FAIL":0,"BLOCKED":0},"results":[]}
+    report={"format":FORMAT,"version":2,"candidate":expected,"sourceLedger":{"engines":105,"bugs":22,"sha256":hashlib.sha256(args.ledger.read_bytes()).hexdigest()},"counts":{"PASS":0,"FAIL":0,"BLOCKED":0},"results":[]}
     evidence_owners={}
     for scope,items in (("engine",engines),("bug",bugs)):
         for item in items:
@@ -142,7 +142,7 @@ def main():
     for index in sorted(reused):
         row=report["results"][index];report["counts"][row["status"]]-=1
         row["status"]="FAIL";row["reason"]="HOST_EVIDENCE_REUSED_ACROSS_RECEIPTS";report["counts"]["FAIL"]+=1
-    report["structural_pass"]=report["counts"]=={"PASS":126,"FAIL":0,"BLOCKED":0}
+    report["structural_pass"]=report["counts"]=={"PASS":127,"FAIL":0,"BLOCKED":0}
     # Hashes bind bytes, not the truth of screenshots or host observations.
     # Human review of actual source/host evidence is a separate release gate.
     report["accepted"]=False

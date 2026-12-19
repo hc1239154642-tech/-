@@ -82,6 +82,7 @@
     "google-lens-au",
     "yandex-tr",
     "yandex-kz",
+     "yandex-kz-reverse-images",
     "yandex",
     "yandex-ru",
     "yandex-by",

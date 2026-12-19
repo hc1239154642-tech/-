@@ -53,7 +53,7 @@ async function exportGroupConfiguration(snapshot=null,filename=null,requireCompl
 }
 function bindGroupSettingsTransfer(){
  $("#exportGroupSettings").addEventListener("click",async()=>{
-  try{const filename=JingSouExportNames.filename("完整网站配置",chrome.runtime.getManifest().version);await exportGroupConfiguration(null,filename);groupStatus("完整网站配置已请求保存："+filename+"；请确认下载完成。");}
+  try{const filename=JingSouExportNames.filename("完整网站配置",chrome.runtime.getManifest().version);await exportGroupConfiguration(null,filename);groupStatus("网站配置已请求保存："+filename+"；不含学习上传证据或修订历史，迁移后须重新核验。请确认下载完成。");}
   catch(error){groupStatus("导出失败："+String(error.message||error));}
  });
  $("#importGroupSettings").addEventListener("click",()=>$("#groupSettingsFile").click());
@@ -71,7 +71,7 @@ function bindGroupSettingsTransfer(){
      " 个分组、"+Object.keys(pendingGroupSettings.keywordBuiltinGroups).length+
      " 个内置网站归属、"+pendingGroupSettings.customEngines.length+
      " 个自定义搜索网站（含以图搜图 "+pendingGroupSettings.customEngines.filter(e=>e.category==="reverse").length+
-     " 个）、以图搜图排序 "+(pendingGroupSettings.includesReverse?"包含":"旧版备份不包含")+"；隐藏状态："+(Array.isArray(pendingGroupSettings.hiddenEngineKeys)?pendingGroupSettings.hiddenEngineKeys.length+" 项（合并取并集，替换按备份）":"旧备份未包含，保留当前设置")+"；可选择合并或替换。";
+     " 个）、以图搜图排序 "+(pendingGroupSettings.includesReverse?"包含":"旧版备份不包含")+"；隐藏状态："+(Array.isArray(pendingGroupSettings.hiddenEngineKeys)?pendingGroupSettings.hiddenEngineKeys.length+" 项（合并取并集，替换按备份）":"旧备份未包含，保留当前设置")+"；可选择合并或替换。本地学习上传证据不会随配置迁移，也不会被导入覆盖；更换入口或删除原规则请到学习台。";
    $("#groupImportReview").hidden=false;
    groupStatus("文件已校验，尚未修改任何设置。");
   }catch(error){groupStatus("配置无效："+String(error.message||error));}
@@ -92,7 +92,7 @@ function bindGroupSettingsTransfer(){
      const current=await chrome.storage.local.get(keys);
      if(pendingGroupSettings!==approvedImport)throw Error("待导入文件已变化或取消，请重新确认");
      const next=JingSouGroupTransfer.mergeSettings(current,approvedImport,{replace,reverseBuiltinIds:ENGINE_CATALOG.filter(e=>e.category==="reverse").map(e=>e.id),preserveBuiltinIds:builtinManagementCatalog().filter(e=>e.registryStatus==="pending-review").map(e=>e.id)});
-     await chrome.storage.local.set({...next,lastGroupImportSnapshot:{at:Date.now(),data:current}});
+     await JingSouGroupTransfer.commitLocalImport(chrome.storage.local,current,next,()=>pendingGroupSettings===approvedImport);
      customEngines=next.customEngines;keywordGroups=next.keywordGroups;
      keywordBuiltinGroups=next.keywordBuiltinGroups;
      if(approvedImport.includesReverse)reverseEngineOrder=next.reverseEngineOrder||[];
@@ -108,9 +108,104 @@ function bindGroupSettingsTransfer(){
 
 
 init();
+async function renderGlobalSearchEnginePriorities(){
+ const host=$("#globalSearchEnginePriorities");if(!host)return;
+ const saved=await chrome.storage.local.get("searchEnginePriorities");
+ const priorities=saved.searchEnginePriorities&&typeof saved.searchEnginePriorities==="object"?saved.searchEnginePriorities:{};
+ const engines=[...(Array.isArray(ENGINE_CATALOG)?ENGINE_CATALOG:[]),...(Array.isArray(customEngines)?customEngines:[])];
+ const seen=new Set();host.replaceChildren();
+ for(const engine of engines){
+  if(!engine?.id||seen.has(engine.id))continue;seen.add(engine.id);
+  const row=document.createElement("div");row.className="global-manager-priority-row";row.dataset.search=(String(engine.name||"")+" "+engine.id).toLowerCase();
+  const info=document.createElement("div");info.className="global-manager-priority-info";
+  const name=document.createElement("b");name.textContent=engine.name||engine.id;
+  const id=document.createElement("small");id.textContent=engine.id;info.append(name,id);
+  const input=document.createElement("input");input.type="number";input.min="-100";input.max="100";input.step="1";input.value=String(Number(priorities[engine.id])||0);input.setAttribute("aria-label",(engine.name||engine.id)+" 搜索优先级");
+  const button=document.createElement("button");button.type="button";button.textContent="应用";
+  button.addEventListener("click",async()=>{
+   button.disabled=true;
+   try{
+    const result=await chrome.runtime.sendMessage({type:"controlGlobalSearchManager",action:"enginePriority",engineId:engine.id,priority:Number(input.value)});
+    if(!result?.ok)throw Error(result?.error||"优先级保存失败");
+    button.textContent="已应用";setTimeout(()=>{button.textContent="应用";button.disabled=false;},900);
+   }catch(error){button.textContent="失败";button.title=String(error?.message||error);button.disabled=false;}
+  });
+  row.append(info,input,button);host.append(row);
+ }
+ const filter=$("#globalSearchEnginePriorityFilter");
+ if(filter)filter.oninput=()=>{const value=filter.value.trim().toLowerCase();for(const row of host.children)row.hidden=!!value&&!row.dataset.search.includes(value);};
+}
+async function refreshGlobalSearchManagerUI(){
+ const summary=$("#globalSearchManagerSummary"),host=$("#globalSearchManagerTasks");if(!summary||!host)return;
+ try{
+  const response=await chrome.runtime.sendMessage({type:"getGlobalSearchManagerSnapshot"});
+  if(!response?.ok)throw Error(response?.error||"无法读取全局任务状态");
+  const snap=response.snapshot||{},tasks=Array.isArray(snap.tasks)?snap.tasks:[],pending=Array.isArray(snap.pendingJobs)?snap.pendingJobs:[],active=Array.isArray(snap.activeJobs)?snap.activeJobs:[];
+  summary.textContent="全局槽位 "+(snap.active||0)+"/"+(snap.maximum||0)+" · 等待 "+(snap.pending||0)+" · 关键词 "+(snap.activeByKind?.keyword||0)+"/"+(snap.kindLimits?.keyword||0)+" · 上传 "+(snap.activeByKind?.upload||0)+"/"+(snap.kindLimits?.upload||0)+" · 历史峰值 "+(snap.maxObservedConcurrency||0);
+  const resource=$("#globalSearchManagerResourceSummary"),telemetry=snap.telemetry||{},signals=snap.resourceSignals||{};
+  if(resource){
+   const avgQueue=telemetry.started?Math.round((telemetry.queueWaitMsTotal||0)/telemetry.started):0,avgRun=telemetry.started?Math.round((telemetry.runMsTotal||0)/telemetry.started):0;
+   const heap=signals.heapRatio===null||signals.heapRatio===undefined?"JS 堆内存不可用":"JS 堆 "+Math.round(signals.heapRatio*100)+"%";
+   resource.textContent="排队均值 "+avgQueue+" ms · 执行均值 "+avgRun+" ms · 429 "+(telemetry.rateLimited||0)+" · 超时 "+(telemetry.timeouts||0)+" · 降载信号 "+(telemetry.resourcePressureEvents||0)+" · "+heap+" · 长任务 "+(signals.recentLongTaskCount||0)+"（CPU 利用率不可可靠读取）";
+  }
+  host.replaceChildren();
+  const visible=tasks.slice(-16).reverse();
+  if(!visible.length){const empty=document.createElement("p");empty.className="help";empty.textContent="当前没有搜索任务。";host.append(empty);}
+  for(const task of visible){
+   const row=document.createElement("div");row.className="global-manager-task";
+   const info=document.createElement("div");info.className="global-manager-task-info";
+   const title=document.createElement("b");title.textContent=task.taskId;
+   const status=document.createElement("small");status.textContent=(task.cancelled?"取消中":task.finished?"已完成":task.paused?"已暂停":"运行中")+" · 活动 "+task.active+" · 等待 "+task.pending+" · 已完成 "+(task.completed||0)+"/"+task.total;
+   info.append(title,status);
+   const actions=document.createElement("div");actions.className="global-manager-task-actions";
+   const sendControl=async(action,extra={})=>{
+    const result=await chrome.runtime.sendMessage({type:"controlGlobalSearchManager",action,taskId:task.taskId,generation:task.generation,...extra});
+    if(!result?.ok)throw Error(result?.error||"任务控制失败");
+    await refreshGlobalSearchManagerUI();
+   };
+   const pause=document.createElement("button");pause.type="button";pause.textContent=task.paused?"继续":"暂停后续";pause.disabled=task.finished||task.cancelled;
+   pause.addEventListener("click",()=>void sendControl(task.paused?"resume":"pause").catch(error=>{summary.textContent=String(error?.message||error);}));
+   const cancel=document.createElement("button");cancel.type="button";cancel.textContent="取消任务";cancel.disabled=task.finished||task.cancelled;
+   cancel.addEventListener("click",()=>void sendControl("cancel").catch(error=>{summary.textContent=String(error?.message||error);}));
+   actions.append(pause,cancel);row.append(info,actions);host.append(row);
+   const jobs=[...active.filter(x=>x.taskId===task.taskId),...pending.filter(x=>x.taskId===task.taskId)];
+   for(const job of jobs){
+    const item=document.createElement("div");item.className="global-manager-job";
+    const label=document.createElement("span");label.textContent=(job.engineName||job.engineId)+" · "+(job.kind==="upload"?"图片上传":"关键词")+" · "+(active.includes(job)?"运行中":"等待中")+" · 优先级 "+job.priority;
+    item.append(label);
+    if(!active.includes(job)){
+     const input=document.createElement("input");input.type="number";input.min="-100";input.max="100";input.step="1";input.value=String(job.priority);
+     const priorityButton=document.createElement("button");priorityButton.type="button";priorityButton.textContent="优先级";
+     priorityButton.addEventListener("click",()=>void sendControl("priority",{engineId:job.engineId,priority:Number(input.value)}).catch(error=>{summary.textContent=String(error?.message||error);}));
+     const pauseEngine=document.createElement("button");pauseEngine.type="button";pauseEngine.textContent=job.paused?"继续引擎":"暂停引擎";
+     pauseEngine.addEventListener("click",()=>void sendControl(job.paused?"resumeEngine":"pauseEngine",{engineId:job.engineId}).catch(error=>{summary.textContent=String(error?.message||error);}));
+     const cancelEngine=document.createElement("button");cancelEngine.type="button";cancelEngine.textContent="取消引擎";
+     cancelEngine.addEventListener("click",()=>void sendControl("cancelEngine",{engineId:job.engineId}).catch(error=>{summary.textContent=String(error?.message||error);}));
+     item.append(input,priorityButton,pauseEngine,cancelEngine);
+    }else{
+     const cancelEngine=document.createElement("button");cancelEngine.type="button";cancelEngine.textContent="取消引擎";
+     cancelEngine.addEventListener("click",()=>void sendControl("cancelEngine",{engineId:job.engineId}).catch(error=>{summary.textContent=String(error?.message||error);}));
+     const pauseInfo=document.createElement("small");pauseInfo.textContent="活动引擎暂停需安全检查点适配；当前可取消，不能强制暂停。";
+     item.append(pauseInfo,cancelEngine);
+    }
+    host.append(item);
+   }
+  }
+ }catch(error){summary.textContent=String(error?.message||error);}
+}
+function bindGlobalSearchManagerUI(){
+ $("#refreshGlobalSearchManager")?.addEventListener("click",()=>void refreshGlobalSearchManagerUI());
+ void refreshGlobalSearchManagerUI();
+ if(!window.__jingsouGlobalManagerRefresh)window.__jingsouGlobalManagerRefresh=setInterval(()=>void refreshGlobalSearchManagerUI(),3000);
+ void renderGlobalSearchEnginePriorities();
+}
+
 async function init() {
-  const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "hiddenEngineKeys", "reverseOrderLayout", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
+  const data = await chrome.storage.local.get(["openInBackground", "searchMaxConcurrency", "keywordMaxConcurrency", "uploadMaxConcurrency", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "hiddenEngineKeys", "reverseOrderLayout", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
   $("#openInBackground").checked = data.openInBackground !== false;
+  $("#searchMaxConcurrency").value = Math.min(6,Math.max(1,Math.floor(Number(data.searchMaxConcurrency)||4)));
+  $("#keywordMaxConcurrency").value = Math.min(6,Math.max(1,Math.floor(Number(data.keywordMaxConcurrency)||3)));
+  $("#uploadMaxConcurrency").value = Math.min(6,Math.max(1,Math.floor(Number(data.uploadMaxConcurrency)||1)));
   // New installs default to compatibility upload; an explicit false is respected.
   await refreshF4Settings();
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -127,8 +222,9 @@ async function init() {
     }
     if (area === "local" && changes.customEngines) {
       customEngines = changes.customEngines.newValue || [];
-      render();
+      render();void renderGlobalSearchEnginePriorities();
     }
+    if(area==="local"&&changes.searchEnginePriorities)void renderGlobalSearchEnginePriorities();
     if(area==="local"&&changes.reverseOrderLayout){
       const nextLayout=JingSouReverseOrder.normalizeLayout(changes.reverseOrderLayout.newValue);
       if(nextLayout!==reverseOrderLayout&&reverseSortDrag)clearReverseSortDrag();
@@ -166,6 +262,7 @@ async function init() {
 }
 
 function bindSettings() {
+  bindGlobalSearchManagerUI();
   bindBuiltinManager();
   $("#sitePaletteSearch").addEventListener("input",renderSitePalette);
   $("#clearSitePaletteSearch")?.addEventListener("click",()=>{
@@ -182,6 +279,9 @@ function bindSettings() {
     finally{reverseSortBusy=false;updateReverseSortSelection();}
   });
   ["openInBackground", "lazyPreview"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, event.target.checked)));
+  $("#searchMaxConcurrency").addEventListener("change",event=>saveSetting("searchMaxConcurrency",Math.min(6,Math.max(1,Math.floor(Number(event.target.value)||4)))));
+  $("#keywordMaxConcurrency").addEventListener("change",event=>saveSetting("keywordMaxConcurrency",Math.min(6,Math.max(1,Math.floor(Number(event.target.value)||3)))));
+  $("#uploadMaxConcurrency").addEventListener("change",event=>saveSetting("uploadMaxConcurrency",Math.min(6,Math.max(1,Math.floor(Number(event.target.value)||1)))));
   $("#shortcutEnabled").addEventListener("change", configureF4Shortcut);
   $("#authorizeF4").addEventListener("click", authorizeF4Permission);
   ["gatherDelay", "maxGatherPages"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, Number(event.target.value))));
@@ -273,6 +373,36 @@ async function configureF4Shortcut(event) {
   }
 }
 
+async function setSearchClipboardPreference(enabled){
+ const out=$("#searchClipboardStatus"),on=$("#enableSearchClipboard"),off=$("#disableSearchClipboard");
+ if(!out||!on||!off||on.disabled||off.disabled)return;
+ on.disabled=off.disabled=true;
+ try{
+  if(enabled){
+   if(!confirm('允许当前选中的内置识图网站读取剪贴板（包含文字等内容），并随选择变化同步？可随时撤销；不会授权其他网站。'))return;
+   if(!await chrome.permissions.request({permissions:['contentSettings']}))throw Error('浏览器未授权；仍使用直接文件上传');
+  }
+  const result=await chrome.runtime.sendMessage({type:'setSearchClipboardOptIn',enabled});
+  if(!result?.ok)throw Error(result?.error||'设置未确认');
+  out.textContent=enabled?(result.available?'已设置 '+result.applied+' 个入口域名；原已允许 '+result.already+'，保留阻止 '+result.blocked+'。':'浏览器权限未确认。'):result.cleared?'已撤销镜搜设置的剪贴板规则；原浏览器规则保留。':'自动授权偏好已关闭；浏览器权限缺失，无法回读网站规则，请在浏览器网站设置核对。';
+ }catch(e){out.textContent='设置未确认：'+String(e.message||e);}
+ finally{on.disabled=off.disabled=false;}
+}
+$("#enableSearchClipboard")?.addEventListener('click',()=>setSearchClipboardPreference(true));
+$("#disableSearchClipboard")?.addEventListener('click',()=>setSearchClipboardPreference(false));
+async function refreshSearchClipboardPreferenceStatus(){
+ const out=$("#searchClipboardStatus"),on=$("#enableSearchClipboard");
+ if(!out||!on||on.disabled)return;
+ try{
+  const saved=await chrome.storage.local.get('searchClipboardOptIn'),allowed=await chrome.permissions.contains({permissions:['contentSettings']});
+  if(on.disabled)return;
+  out.textContent=saved.searchClipboardOptIn===true&&allowed?'自动授权偏好已开启；具体网站授权以浏览器实际规则为准。':'自动授权未开启；仍优先使用直接文件上传。';
+ }catch{if(!on.disabled)out.textContent='权限状态未确认；仍可尝试直接文件上传。';}
+}
+if($("#searchClipboardStatus")){
+ void refreshSearchClipboardPreferenceStatus();
+ chrome.permissions?.onRemoved?.addListener(change=>{if(change?.permissions?.includes('contentSettings'))void refreshSearchClipboardPreferenceStatus();});
+}
 async function saveSetting(key, value) { await chrome.storage.local.set({ [key]: value }); showStatus("设置已保存"); }
 
 function keywordTemplateKey(template) {
@@ -760,8 +890,8 @@ async function moveBuiltinKeywordEngine(engineId,path){
   const selected=builtinManagementCatalog().find(x=>x.id===engineId);
   // Preserve existing same-site grouping for formal peers; pending records are
   // individually assignable metadata, never executable engine definitions.
-  const key=selected.registryStatus==="pending-review"?null:managedSitePairKey({...selected,_builtin:true});
-  const ids=key?ENGINE_CATALOG.filter(x=>managedSitePairKey({...x,_builtin:true})===key).map(x=>x.id):[engineId];
+  const key=selected.registryStatus==="pending-review"?null:jingsouManagedSiteKey({...selected,_builtin:true});
+  const ids=key?ENGINE_CATALOG.filter(x=>jingsouManagedSiteKey({...x,_builtin:true})===key).map(x=>x.id):[engineId];
   for(const id of ids){if(path==="未分组")delete changed[id];else changed[id]=path;}
   return {engines,groups,builtinGroups:changed};
  });
@@ -782,7 +912,6 @@ $("#addKeywordGroup").addEventListener("click",async()=>{
  catch(error){showStatus(error.message);}
 });
 // Local icons only: avoid remote favicon requests or invalid chrome://favicon2.
-function siteIconPath(id) { return jingsouEngineIconPath(id); }
 
 function makeSiteIcon(engine){
  const wrap=document.createElement("span");wrap.className="candidate-site-icon";
@@ -799,11 +928,10 @@ function makeSiteIcon(engine){
  }else fallback();
  return wrap;
 }
-function managedSitePairKey(engine){return jingsouManagedSiteKey(engine);}
 function managedSiteCards(sites) {
  const groups=new Map(),cards=[];
  for(const engine of sites){
-  const key=managedSitePairKey(engine);
+  const key=jingsouManagedSiteKey(engine);
   if(!key){cards.push({...engine,_members:[engine]});continue;}
   if(!groups.has(key)){const members=[];groups.set(key,members);cards.push(members);}
   groups.get(key).push(engine);
@@ -938,6 +1066,25 @@ async function openManagedManualHandoff(engine){
   $("#builtinManageStatus").textContent="已打开 "+receipt.engineName+" 官方页面。"+receipt.instruction+" "+limits+" "+(result.auditSaved?"交接历史已记录。":"交接历史未能写入。")+(result.learningOpened?"学习器已在后台打开，正在核对官网标签并绑定；请切换到学习器查看绑定结果。":"学习器自动交接未完成，可在资源工作台手动绑定该网站。")+"镜搜不会自动上传、提交或采集。";
  }catch(error){$("#builtinManageStatus").textContent="人工交接失败："+String(error?.message||error);}
 }
+function renderBuiltinApiResearch(host){
+ const registry=globalThis.JingSouEngineRegistry,review=globalThis.V4ApiReview;
+ if(!Array.isArray(registry?.excludedResearch)||typeof review?.kindForId!=="function")return;
+ const candidates=registry.excludedResearch.filter(row=>row.kind==="api"&&row.registryStatus==="research-only"&&row.executable===false&&review.kindForId(row.id));
+ if(!candidates.length)return;
+ let section=host.parentElement.querySelector("#builtinApiResearch");
+ if(!section){
+  section=document.createElement("details");section.id="builtinApiResearch";host.after(section);
+ }
+ const heading=document.createElement("summary");heading.textContent="授权 API 独立审查（不计入搜索引擎目录）";
+ const note=document.createElement("p");note.className="help";note.textContent="仅审查证据；不启用搜索、不自动上传，不改变正式引擎权限。";
+ const links=candidates.map(row=>{
+  const item=document.createElement("p"),link=document.createElement("a");
+  link.textContent=row.name+" · 官方 API 接入审查";link.dataset.apiResearchId=row.id;
+  link.href=chrome.runtime.getURL("visual-v4/live.html")+"?embed=api&kind="+encodeURIComponent(review.kindForId(row.id))+"#apiReviewSection";
+  link.target="_blank";link.rel="noopener noreferrer";item.append(link);return item;
+ });
+ section.replaceChildren(heading,note,...links);
+}
 function renderBuiltinManager(){
  const host=$("#builtinManageList");if(!host)return;
  const catalog=builtinManagementCatalog(),summary=globalThis.JingSouEngineRegistry?.summary||{total:ENGINE_CATALOG.length,formal:ENGINE_CATALOG.length,pending:0};
@@ -985,17 +1132,9 @@ function renderBuiltinManager(){
   if(pending&&e.mode==="manual"){
    const handoff=document.createElement("button");handoff.type="button";handoff.className="builtin-manage-open";handoff.textContent="人工交接";handoff.disabled=builtinManageBusy;handoff.setAttribute("aria-label",e.name+" 人工交接");handoff.onclick=()=>void openManagedManualHandoff(e);actions.append(handoff);
   }
-  const apiKind=pending&&!removed&&globalThis.V4ApiReview?.kindForId(e.id);
-  if(apiKind){
-   const review=document.createElement("a");
-   review.href=chrome.runtime.getURL("visual-v4/live.html")+"?embed=api&kind="+encodeURIComponent(apiKind);
-   review.target="_blank";review.rel="noopener noreferrer";
-   review.textContent="官方 API 接入审查";
-   actions.append(review);
-  }
   const action=document.createElement("button");action.type="button";action.textContent=removed?"恢复":"删除";action.disabled=builtinManageBusy;action.onclick=()=>void changeBuiltinDeletion([e.id],removed?"restore":"delete");actions.append(action);
   row.append(check,icon,info,status,actions);return row;
- }));updateBuiltinManagerButtons();
+ }));renderBuiltinApiResearch(host);updateBuiltinManagerButtons();
 }
 function updateBuiltinManagerButtons(){
  if(!$("#builtinManageList"))return;

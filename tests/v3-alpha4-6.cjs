@@ -23,8 +23,22 @@ for(const q of ['','普通查询','庭院;公园','庭院\n道路','"庭院"','�
 t('exact phrase protected',()=>A.equal(S.choose('庭院','reference',{exact:true}),null));
 t('no duplicate intent',()=>A.equal(S.choose('庭院 设计案例','reference'),null));
 t('unknown intent does not modify draft',()=>A.equal(S.choose('庭院','not-supported'),null));
+
+// Same-source representative must agree with the current canonical proof.
+t('M05 representative never trusts legacy or mismatched original byte evidence',()=>{
+ const candidate=a.originalCandidateUrl,sha='a'.repeat(64),bytes={byteLength:1024,finalUrl:candidate,mimeType:'image/jpeg',method:'fetched-bytes-sha256-v1',sha256:sha};
+ const proven={...a,originalVerified:true,originalWidth:3000,originalHeight:2000,verifiedOriginalUrl:candidate,originalByteEvidence:bytes,assetId:'asset:sha256:'+sha};
+ const legacy={...b,originalVerified:true,originalWidth:9000,originalHeight:8000,verifiedOriginalUrl:candidate};
+ const bad=[legacy,{...legacy,originalByteEvidence:bytes,assetId:'asset:sha256:'+'b'.repeat(64)},{...legacy,originalByteEvidence:{...bytes,finalUrl:legacy.url}},{...legacy,originalByteEvidence:{...bytes,mimeType:'text/html'}},{...legacy,originalByteEvidence:{...bytes,byteLength:0}},{...legacy,originalByteEvidence:bytes,verifiedOriginalUrl:c.originalCandidateUrl}];
+ A.equal(C.verified(proven),true);
+ for(const row of bad){A.equal(Q.verifiedOriginalMatches(row),false);A.equal(C.verified(row),false);const result=C.view([row,proven]);A.equal(result.unique,1);A.equal(result.images[0].resultId,'a');A.deepEqual(result.images[0]._sameSourceResultIds,['b','a']);A.equal(C.selectionSummary(result.images,new Set(['b'])).folded,1);}
+ A.equal(C.verified({...proven,assetId:undefined}),true);
+ const originalOnly={...proven,originalCandidateUrl:undefined,originalUrl:candidate};A.equal(Q.verifiedOriginalMatches(originalOnly),true);A.equal(C.verified(originalOnly),true);
+ const low={...legacy,originalVerified:false,width:50,height:50};A.equal(C.view([low,a]).images[0].resultId,'a');
+});
+
 // Execute the actual gallery render function with a controlled mock DOM.
-const code=fs.readFileSync(require.resolve('../gallery.js'),'utf8');const render=code.slice(code.indexOf('function syncGalleryQuickFilterButtons()'),code.indexOf('async function exportCurrentBugChain()'));
+const code=fs.readFileSync(require.resolve('../gallery.js'),'utf8');const render=code.slice(code.indexOf('function gallerySourceMatches('),code.indexOf('function bindEngineTileGestures('))+code.slice(code.indexOf('function syncGalleryQuickFilterButtons()'),code.indexOf('async function exportCurrentBugChain()'));
 const inputs={'#orientation':{value:'all'},'#resultSort':{value:'evidence'},'#keywordFilter':{value:'garden courtyard'},'#keywordAllTerms':{checked:true},'#visualRanking':{checked:true},'#visualWeight':{value:'65'}};
 const nodes=new Proxy(inputs,{get:(o,k)=>o[k]??(o[k]={value:'',textContent:'',classList:{toggle(){},contains(){return false}},b:{},span:{}})});
 const ctx={document:{querySelectorAll:()=>[]},JingSouEvidencePopover:{refresh(){}},JingSouRenderBudget:require('../gallery-render-budget.js'),budgetEnabled:false,budgetPage:0,virtualEnabled:false,virtualStamp:"",state:{images:[a,b,c],visible:[],sameSourceView:true,selected:new Set(['b']),quickFilter:'all',engineStatuses:{},taskId:'t'},$:s=>nodes[s],visualRecords:records,JingSouFusionV3:F,JingSouGalleryQuality:Q,JingSouPageTextIndex:T,JingSouCrossEngine:C,JingSouVisualScore:V,JingSouGridReconcile:{render(_grid,images){ctx.rendered=images}},hideSourceHoverTip(){},closeAssociatedLinks(){},isResultDecoration(){return false},makeCard(){},resultSelectionId:x=>x.resultId,updateSelectionBar(){}};vm.createContext(ctx);vm.runInContext(render,ctx);

@@ -56,7 +56,9 @@ async function exerciseContinuation(H,U,S,background,A){
  f=fixture(e=>({...e,handoffAttempted:false}));A.equal(f.s.snapshot().handoffContract,undefined);
  f=fixture(e=>({...e,handoffContract:undefined}));await f.s.accept([image],url,{url,documentId:'d1'});A.equal(f.s.snapshot().handoffContract,undefined);A.equal(f.s.snapshot().validUniqueImages,1);
  f=fixture();f.replace();await A.rejects(()=>f.s.accept([image],url,{url,documentId:'d1'}),/RESULT_CONTEXT_CHANGED/);A.equal(f.s.snapshot().handoffContract.status,'FILE_SET');
- const a=background.indexOf('async function setTrustedFileInput('),b=background.indexOf('\nfunction inspectVisualSearchResults',a);
+ // Replay retired disk/CDP code from its immutable ancestor, not from the shipping worker.
+ const historical=require('node:child_process').execFileSync('git',['show','fbc965ad19035f0da3fbe9c0285ec309e5fbde54:background.js'],{encoding:'utf8',maxBuffer:4*1024*1024});
+ const a=historical.indexOf('async function setTrustedFileInput('),b=historical.indexOf('\nfunction inspectVisualSearchResults',a);
  A.ok(a>=0&&b>a);
  async function trusted(mode){
   let detach=0,write=0;
@@ -66,7 +68,7 @@ async function exerciseContinuation(H,U,S,background,A){
     if(method==='Runtime.callFunctionOn')return {result:{value:mode==='replace'?{connected:false,count:0}:{connected:true,count:1}}};
     throw Error('unexpected '+method);
   }}};
-  const fn=new Function('JingSouUploadConfirmation','JingSouManualHandoff','chrome','crypto','setTimeout','clearTimeout','recordBugTraceBatch','console',background.slice(a,b)+'\nreturn setTrustedFileInput')(U,H,chrome,{randomUUID:()=>handoffId},()=>0,()=>{},async()=>{}, {info(){},warn(){}});
+  const fn=new Function('JingSouUploadConfirmation','JingSouManualHandoff','chrome','crypto','setTimeout','clearTimeout','recordBugTraceBatch','console',historical.slice(a,b)+'\nreturn setTrustedFileInput')(U,H,chrome,{randomUUID:()=>handoffId},()=>0,()=>{},async()=>{}, {info(){},warn(){}});
   let out,error;try{out=await fn(7,'local-file-not-in-receipt',engineId,taskId)}catch(e){error=e}
   A.equal(write,1);A.equal(detach,1);
   const result=out?.evidence?.handoffContract||error?.evidence?.handoffContract;
@@ -78,7 +80,7 @@ async function exerciseContinuation(H,U,S,background,A){
 }
 const count=exercise(H,U,A);const s=fs.readFileSync('background.js','utf8');A.ok(s.includes("handoffReceipt,learningOpened")&&s.includes("const evidence=handoffContract?{...rawEvidence,handoffContract}:rawEvidence")&&s.includes("if(!receipt||receipt.frameId!==0||receipt.documentId!==documentId)"));console.log('PASS '+count+' shared upload receipt cases and worker wiring');
 
-exerciseContinuation(H,U,require('../adapters/upload-result-session.js'),s,A).then(r=>console.log('PASS continuation and trusted debugger scenarios',JSON.stringify(r)),e=>{console.error(e);process.exitCode=1;});
+exerciseContinuation(H,U,require('../adapters/upload-result-session.js'),s,A).then(r=>console.log('PASS current continuation and immutable historical debugger scenarios',JSON.stringify(r)),e=>{console.error(e);process.exitCode=1;});
 
 function exerciseDisplay(source,A){
  const a=source.indexOf('function uploadEvidenceLabel('),b=source.indexOf('function applyEngineStatuses()',a);A.ok(a>=0&&b>a);

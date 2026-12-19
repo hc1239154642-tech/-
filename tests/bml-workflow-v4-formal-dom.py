@@ -303,7 +303,7 @@ with sync_playwright() as p:
  before=page.evaluate('submits')
  button.click();page.wait_for_function('!busy')
  assert page.get_by_role('link',name='查看来源声明图片').count()==1
- assert page.get_by_text('原图身份未确认',exact=False).count()==1
+ assert page.locator('#resources article').get_by_text('原图身份未确认',exact=False).count()==1
  diagnostic=page.evaluate('(expected)=>({imageReads,submits,expected,created,tabs:tabs.map(t=>({id:t.id,url:t.url})),status:document.querySelector("#status")?.textContent,articleCount:document.querySelectorAll("#resources article").length})',before)
  print('SOURCE_IMAGE_VERIFY_DIAGNOSTICS',json.dumps({'button':button_context,'state':diagnostic},ensure_ascii=False),flush=True)
  # Two byte reads for the initial proof, then two more for the commit-time recheck.

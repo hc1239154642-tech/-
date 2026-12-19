@@ -15,7 +15,7 @@ function decide({family,category,error,hasResults=false,taskCurrent=false,attemp
  const allowed=families.includes(family)&&category==="reverse"&&taskCurrent===true&&hasResults===false&&attempt===0&&(!localUpload||handoffPossible===true)&&transient.has(code);
  return {allowed,mode:allowed?"read-only":"none",code};
 }
-async function read({tabId,engine,session=null,isCurrent,readTab,route,collect,validImage,blocked,clock=()=>Date.now(),delay=ms=>new Promise(r=>setTimeout(r,ms)),maxAttempts=7,budgetMs=10000,schedule=(fn,ms)=>setTimeout(fn,ms),unschedule=id=>clearTimeout(id)}){
+async function read({tabId,engine,session=null,bindDocument=null,isCurrent,readTab,route,collect,validImage,blocked,clock=()=>Date.now(),delay=ms=>new Promise(r=>setTimeout(r,ms)),maxAttempts=7,budgetMs=10000,schedule=(fn,ms)=>setTimeout(fn,ms),unschedule=id=>clearTimeout(id)}){
  const deadline=clock()+budgetMs;
  let expired=false;
  const checkBudget=()=>{if(expired||clock()>=deadline)throw Error("AUTO_RECOVERY_EMPTY");};
@@ -37,6 +37,7 @@ async function read({tabId,engine,session=null,isCurrent,readTab,route,collect,v
   checkBudget();
   const t=await bounded(()=>readTab(tabId));
   if(t?.id!==tabId||!t.url)throw Error("SEARCH_TAB_REMOVED");
+  if(t.pendingUrl||t.status&&t.status!=="complete")throw Error("RESULT_CONTEXT_CHANGED");
   checkBudget();
   if(!await bounded(isCurrent))throw Error("TASK_CHANGED");
   checkBudget();
@@ -50,7 +51,13 @@ async function read({tabId,engine,session=null,isCurrent,readTab,route,collect,v
   if(denied)throw Error("ACCESS_BLOCKED");
   if(route(engine.id,expected)){
    checkBudget();
-   const receipt=await bounded(()=>session?.capture?.(expected));
+   const receipt=await bounded(async()=>{
+    if(session)return session.capture?.(expected);
+    if(!bindDocument)return undefined;
+    const documentId=await bindDocument(tabId,expected);
+    if(typeof documentId!=="string"||!documentId)throw Error("RESULT_CONTEXT_CHANGED");
+    return {url:expected,documentId};
+   });
    let images;
    try{images=await bounded(()=>collect(tabId,engine,receipt));}
    catch(e){if(["CONTEXT_LOST","ACCESS_BLOCKED","UPLOAD_FAILURE","AUTO_RECOVERY_EMPTY"].includes(classify(e)))throw e;images=[];}
@@ -74,8 +81,13 @@ async function read({tabId,engine,session=null,isCurrent,readTab,route,collect,v
      await bounded(()=>session.assertPublish());
     }
     if(await current()!==expected)throw Error("RESULT_CONTEXT_CHANGED");
+    if(!session&&bindDocument){
+     const actual=await bounded(()=>bindDocument(tabId,expected,receipt.documentId));
+     if(actual!==receipt.documentId||await current()!==expected)throw Error("RESULT_CONTEXT_CHANGED");
+     if(!await bounded(isCurrent))throw Error("TASK_CHANGED");
+    }
     checkBudget();
-    return {images:verified,resultUrl:expected};
+    return {images:verified,resultUrl:expected,...(!session&&bindDocument?{documentId:receipt.documentId}:{})};
    }
   }
   if(i+1<Math.min(7,maxAttempts)&&clock()<deadline)await bounded(()=>delay(Math.min(850,deadline-clock())));

@@ -1,0 +1,36 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs');
+const continuation=require('../search-continuation.js'),source=fs.readFileSync('background.js','utf8');
+const start=source.indexOf('function isActualPublisherPage('),end=source.indexOf('// Persistent, privacy-minimized download state.',start);
+A.ok(start>=0&&end>start);
+let serial=0;
+const api=new Function('JingSouSearchContinuation','imageVariants','crypto','URL',source.slice(start,end)+'\nreturn {appendEngineImageBatch};')(
+ continuation,image=>Array.isArray(image?.variants)?image.variants:[],{randomUUID:()=>String(++serial)},URL);
+const image=(id,page,variant='',engineId='')=>({url:'https://thumb.example/'+id+'.jpg',originalUrl:'https://cdn.example/'+id+'.jpg',
+ sourcePage:'https://publisher.example/'+page,...(engineId?{engineId}:{}),...(variant?{variants:[{url:variant}]}:{})});
+const map=new Map(),seen=new Map();
+A.equal(api.appendEngineImageBatch(map,[image('A','page-1'),image('B','page-1')],'bing',seen),2);
+const aId=[...map].find(([,v])=>v.originalUrl==='https://cdn.example/A.jpg')[0];
+A.equal(api.appendEngineImageBatch(map,[image('A','page-2','https://cdn.example/A-large.jpg'),image('B','page-2'),image('C','page-2')],'bing',seen),1);
+A.equal(map.size,3);A.equal(map.get(aId).resultId,aId);
+A.ok(map.get(aId).sourcePages.includes('https://publisher.example/page-2'));
+A.ok(map.get(aId).variants.some(v=>v.url==='https://cdn.example/A-large.jpg'));
+A.equal(api.appendEngineImageBatch(map,[image('A','other-engine')],'yandex',new Map()),1);
+A.equal([...map.values()].filter(v=>v.originalUrl==='https://cdn.example/A.jpg').length,2);
+A.equal(api.appendEngineImageBatch(map,[image('A','wrong-engine','', 'yandex')],'bing',seen),0);
+A.equal(api.appendEngineImageBatch(map,[image('A','page-3'),image('B','page-3')],'bing',seen),0);
+A.equal(api.appendEngineImageBatch(map,[],'bing',seen),0);
+A.equal([...map.values()].filter(v=>v.engineId==='bing').length,3);
+const liveStart=source.indexOf('const searchEngine = async (engine) =>'),batchStart=source.indexOf('async function collectBatchImage('),batchEnd=source.indexOf('async function collectImagesFromTab(',batchStart);
+const live=source.slice(liveStart,batchStart),batch=source.slice(batchStart,batchEnd);
+A.ok(live.includes('const publishedImageKeys=new Map();'));
+A.ok(live.includes('added+=publishImages(yandexFirstImages);'));
+A.ok(live.includes('added+=publishImages(info.newImages);'));
+A.ok(batch.includes('const publishedImageKeys=new Map();'));
+A.ok(batch.includes('added+=publishImages(readiness.first.images);'));
+A.ok(batch.includes('added+=publishImages(info.newImages);'));
+A.ok(live.indexOf('if(!await taskCurrent())throw Error("TASK_CHANGED");')<live.indexOf('added+=publishImages(yandexFirstImages);'));
+A.ok(live.indexOf('if(!await taskCurrent())throw Error("TASK_CHANGED");')<live.indexOf('added+=publishImages(info.newImages);'));
+A.ok(batch.indexOf('await assertEngineCurrent();')<batch.indexOf('added+=publishImages(readiness.first.images);'));
+A.ok(batch.indexOf('await assertEngineCurrent();')<batch.indexOf('added+=publishImages(info.newImages);'));
+console.log('PASS; per-engine first/continuation dedup, cross-engine isolation, provenance, empty-tail retention and task fences');

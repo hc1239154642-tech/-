@@ -14,7 +14,7 @@ function fixture(options={}){
  const store={historyEnabled:options.enabled!==false,searchHistory:options.initial||[]};
  let writes=0,reads=0;
  const chrome={storage:{local:{
-  get:async key=>{reads++;if(key==='searchHistory'&&options.badReadback&&writes>0)return {searchHistory:[{corrupt:true}]};return {[key]:store[key]};},
+  get:async key=>{reads++;if(key==='searchHistory'&&writes>0){if(options.badReadback)return {searchHistory:[{corrupt:true}]};if(options.readbackError)throw Error('storage read failed');if(options.reorderedKeys)return {searchHistory:JSON.parse(JSON.stringify(store.searchHistory,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).reverse()):v))};if(options.reorderedRows)return {searchHistory:[...store.searchHistory].reverse()};if(options.changedTarget)return {searchHistory:store.searchHistory.map(row=>({...row,bookmarkTargets:row.bookmarkTargets.map(x=>({...x,targetRunId:'wrong'}))}))};}return {[key]:store[key]};},
   set:async value=>{writes++;Object.assign(store,value);}
  }}};
  const context={chrome,URL,JingSouIdentity:Identity,searchHistoryQueue:Promise.resolve(),createHistoryThumbnail:async()=>''};
@@ -83,5 +83,11 @@ function targets(){return [{id:site,targetRunId,title:'Site A',url:'https://site
  }
  f=fixture({initial:[{id:'other',taskId:'other',searchTaskId:task}]});A.equal(await f.save(task,[],'landscape','keyword',{bookmarkSearch:true,bookmarkTargets:targets()}),false);A.equal(f.writes,0);
  console.log('PASS sparse targets, noncanonical local URLs, coercible URL and alias conflicts rejected before history write');
+ const admission={bookmarkSearch:true,bookmarkTargets:targets(),reportAdmissionFailure:true};
+ f=fixture({reorderedKeys:true});A.equal(await f.save(task,[],'landscape','keyword',admission),true);A.equal(f.writes,1);
+ f=fixture({initial:[{id:'old-task',taskId:'old-task'}],reorderedRows:true});await A.rejects(()=>f.save(task,[],'landscape','keyword',admission),/BOOKMARK_HISTORY_CREATE_NOT_CONFIRMED/);A.equal(f.writes,1);
+ f=fixture({changedTarget:true});await A.rejects(()=>f.save(task,[],'landscape','keyword',admission),/BOOKMARK_HISTORY_CREATE_NOT_CONFIRMED/);A.equal(f.writes,1);
+ f=fixture({readbackError:true});await A.rejects(()=>f.save(task,[],'landscape','keyword',admission),/BOOKMARK_HISTORY_READBACK_FAILED/);A.equal(f.writes,1);
+ console.log('PASS semantic key order allowed; changed row/target and readback errors still block dispatch');
  console.log('M153 bookmark history admission: PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});

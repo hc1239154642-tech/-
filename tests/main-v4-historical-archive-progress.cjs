@@ -1,0 +1,18 @@
+'use strict';
+// M151 recorder lifecycle: revision alone must not erase or rewrite observed actions.
+const A=require('node:assert/strict'),R=require('../resource/adaptive.js');
+const site='https://example.com',id='00000000-0000-4000-8000-000000000001',token=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const make=()=>R.createActionChain(site,7,1000,id);
+const attach=(m,n,at)=>m.attach(token(n),'raw-doc-'+n,at);
+function event(m,n,seq,at,kind='click',selector='body > button:nth-of-type(1)',signals={alert:false,busy:false,modal:false}){A.equal(m.receive({type:'jingsouActionChain',token:token(n),kind:'event',seq,event:{kind,selector,signals}},{tab:{id:7},frameId:0,documentId:'raw-doc-'+n,url:site},at),true);}
+function end(m,n,seq,kind='navigation'){A.equal(m.receive({type:'jingsouActionChain',token:token(n),kind,seq,event:null},{tab:{id:7},frameId:0,documentId:'raw-doc-'+n,url:site},1030),true);}
+function fixture(){const data={};let writes=0;return {data,writes:()=>writes,save:(trace,rev)=>R.saveActionArchive({get:async k=>({[k]:structuredClone(data[k])}),set:async x=>{writes++;Object.assign(data,structuredClone(x));}},{request:async(k,f)=>f()},id,trace,rev,()=>3000)};}
+let pass=0,fail=0;async function check(name,fn){try{await fn();console.log('PASS',name);pass++;}catch(e){console.log('FAIL',name,e.message);fail++;}}
+(async()=>{
+ const model=make();attach(model,2,1001);event(model,2,1,1002);end(model,2,1);attach(model,3,1010);event(model,3,1,1011);const original=model.result();
+ const mutate=[['missing previous segment',x=>x.segments.shift()],['missing observed event',x=>{x.segments[1].events=[];}],['changed observed selector',x=>{const e=x.segments[1].events[0];e.selector=e.structureSummary.selector='body > button:nth-of-type(2)';}],['changed timestamp',x=>x.segments[1].events[0].at++],['changed segment start',x=>x.segments[1].startedAt--],['completed segment downgraded',x=>x.segments[0].complete=false],['confirmed navigation rewritten',x=>x.segments[0].end='stopped']];
+ for(const [name,change] of mutate)await check(name,async()=>{const f=fixture();await f.save(original,0);const snapshot=structuredClone(f.data),other=structuredClone(original);change(other);R.validateActionSnapshot(other);await A.rejects(()=>f.save(other,1));A.equal(f.writes(),1);A.deepEqual(f.data,snapshot);});
+ await check('valid late sequence fills missing prefix without rewriting observed evidence',async()=>{const m=make();attach(m,2,1001);event(m,2,2,1003);const f=fixture();await f.save(m.result(),0);event(m,2,1,1002,'route',null,{alert:false,busy:true,modal:false});end(m,2,2);A.equal(await f.save(m.result(),1),2);A.equal(f.data[R.ACTION_ARCHIVE_KEY][0].trace.segments[0].complete,true);});
+ await check('same session can append document, finish and restore no authority',async()=>{const m=make();attach(m,2,1001);event(m,2,1,1002);const f=fixture();await f.save(m.result(),0);end(m,2,1);attach(m,3,1010);event(m,3,1,1011);end(m,3,1,'stopped');m.finish('stopped');A.equal(await f.save(m.result(),1),2);const row=R.actionArchiveRows(f.data[R.ACTION_ARCHIVE_KEY],3001)[0],restored=R.restoreActionArchive(row);A.equal(restored.segments.length,2);A.ok(restored.segments.every(x=>!x.complete));A.equal(restored.deployable,false);A.equal(restored.liveVerified,false);A.ok(!JSON.stringify(row).includes('raw-doc-'));A.ok(!JSON.stringify(row).includes(token(2)));const old=structuredClone(f.data);await A.rejects(()=>f.save({...m.result(),state:'recording'},2));A.deepEqual(f.data,old);});
+ console.log('TOTAL',pass,'PASS',fail,'FAIL');if(fail)process.exitCode=1;
+})().catch(e=>{console.error(e);process.exitCode=1});

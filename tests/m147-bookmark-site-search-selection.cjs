@@ -43,7 +43,7 @@ A.equal(Scope.validateSnapshot(plan,'花艺',Scope.selectionKey(new Set([ids[0]]
 const hub=fs.readFileSync(path.join(__dirname,'../resource/hub.js'),'utf8');
 const html=fs.readFileSync(path.join(__dirname,'../resource/hub.html'),'utf8');
 A.match(hub,/ResourceHub\.plan\(tree,selected,rules,keyword,dedupe\)/);
-A.match(hub,/ResourceSearchScope\.selectedRows\(plan,searchTargets\)/,'open action consumes only task-level checked site IDs');
+A.match(hub,/ResourceSearchScope\.dispatchRows\(plan,searchTargets\)/,'open action consumes only task-level checked site IDs');
 A.match(hub,/validateSnapshot\(searchPlan,query,searchSelectionKey\(\),searchPlanQuery,searchPlanSelection\)/,'stale query and bookmark selection are fenced');
 A.match(hub,/renderSearchPlan\(rows\)/);
 A.match(hub,/target\.searchMode==='google-site'/,'Google fallback opens as a plain search URL, not a learned native form submission');

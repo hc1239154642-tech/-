@@ -64,5 +64,24 @@ async function read(engine,url,session){
  const missing={capture:async()=>({url:providers[0].url,documentId:'doc-1'}),accept:async images=>images};
  await A.rejects(read({id:'google-lens',category:'reverse'},providers[0].url,missing),/RESULT_CONTEXT_CHANGED/);
  console.log('PASS recovery fails closed when a session lacks final publication validation');
- console.log('TOTAL 3 provider groups PASS');
+
+ const Continuation=require('../search-continuation');
+ for(const [observed,expected] of [
+  ['DOCUMENT_REPLACED','DOCUMENT_REPLACED'],
+  ['URL_CHANGED','URL_CHANGED'],
+  ['NAVIGATION_PENDING','NAVIGATION_PENDING'],
+  ['DOCUMENT_STABLE','COLLECT_CONTEXT_CHANGED']
+ ]){
+  const outcome=await Continuation.collect(7,{id:'google-lens',category:'reverse'},{
+   currentUrl:async()=>providers[0].url,
+   bindPage:async()=> 'doc-1',
+   collect:async()=>{throw Error('RESULT_CONTEXT_CHANGED')},
+   contextProbe:async()=>observed
+  },{maxPages:1});
+  A.equal(outcome.stoppedReason,'RESULT_CONTEXT_CHANGED');
+  A.equal(outcome.contextPhase,expected);
+ }
+ console.log('PASS Google Lens context failures report URL/document/navigation phase without rebinding');
+
+ console.log('TOTAL 4 provider groups PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});

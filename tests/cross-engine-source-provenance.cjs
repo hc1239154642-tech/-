@@ -1,0 +1,142 @@
+"use strict";
+const A = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const crypto = require("node:crypto");
+const Continuation = require("../search-continuation");
+const background = fs.readFileSync("background.js", "utf8");
+const gallery = fs.readFileSync("gallery.js", "utf8");
+const qualitySource = fs.readFileSync("gallery-quality.js", "utf8");
+const identitySource = fs.readFileSync("resource/identity.js", "utf8");
+const publisher = "https://publisher.example/article/landscape";
+const previewBase = "https://cdn.example/thumb/";
+const providers = [
+  ["google-images","https://www.google.com/search?tbm=isch&q=x"],
+  ["bing-images","https://www.bing.com/images/search?q=x"],
+  ["yandex-images","https://yandex.com/images/search?text=x"],
+  ["baidu-images","https://image.baidu.com/search/index?tn=baiduimage"],
+  ["sogou-images","https://pic.sogou.com/pics?query=x"],
+  ["so-images","https://image.so.com/i?q=x"],
+  ["tineye","https://tineye.com/search?url=https%3A%2F%2Fcdn.example%2Fx.jpg"],
+  ["saucenao","https://saucenao.com/search.php"],
+  ["ascii2d","https://ascii2d.net/search/url/abc"],
+  ["iqdb","https://iqdb.org/"],
+  ["lenso","https://lenso.ai/en/results/abc"],
+  ["duckduckgo-images","https://duckduckgo.com/?iax=images&ia=images&q=x"],
+  ["yahoo-images","https://search.yahoo.com/search/images?p=x"],
+  ["startpage-images","https://www.startpage.com/sp/search?query=x"],
+  ["qwant-images","https://www.qwant.com/?t=images&q=x"]
+];
+const sourceStart = background.indexOf("const sourcePageFromCard = (img, card, imageLinks = []) => {");
+const sourceEnd = background.indexOf("\n    // Bing SBIIRP result pages", sourceStart);
+A.ok(sourceStart >= 0 && sourceEnd > sourceStart, "cross-provider source helper boundary");
+const sourceHelper = background.slice(sourceStart, sourceEnd);
+const blockedHost = /(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org|(?:www\.)?baidu\.com(?:\.cn)?|image\.baidu\.com|graph\.baidu\.com|so\.com|(?:[a-z0-9-]+\.)*search\.yahoo\.com|startpage\.com|dogpile\.com|qwant\.com|oscobo\.com|gibiru\.com|swisscows\.com|leptons\.xyz|paulgo\.io|search\.naver\.com|duckduckgo\.com)$/i;
+const publisherPageUrl = raw => {
+  try {
+    const u = new URL(raw);
+    if (!["http:","https:"].includes(u.protocol) || u.username || u.password) return "";
+    if (/\.(?:avif|bmp|gif|jpe?g|png|svg|tiff?|webp)(?:$|[?#])/i.test(u.pathname)) return "";
+    if (blockedHost.test(u.hostname.toLowerCase())) return "";
+    return u.href;
+  } catch { return ""; }
+};
+const location = { href: "https://www.bing.com/images/search?q=x" };
+const canonical = raw => { try { const u = new URL(raw); u.hash = ""; return u.href; } catch { return ""; } };
+const sourcePageFromCard = new Function("URL","location","publisherPageUrl","canonical",
+  sourceHelper + "\nreturn sourcePageFromCard;")(URL,location,publisherPageUrl,canonical);
+function mockNode(attrs = {}, parent = null, anchors = [], images = []) {
+  return {
+    parentElement: parent,
+    getAttribute(name) { return Object.prototype.hasOwnProperty.call(attrs,name) ? attrs[name] : null; },
+    querySelectorAll(selector) { return selector === "img" ? images : selector === "a[href]" ? anchors : []; },
+    closest(selector) { return selector === "a[href]" ? (attrs.closestAnchor || null) : null; }
+  };
+}
+const anchor = href => ({href});
+const bing = mockNode({m:JSON.stringify({purl:publisher,murl:previewBase+"bing.jpg"})},null,[],[{}]);
+A.equal(sourcePageFromCard(bing,bing,[previewBase+"bing.jpg"]),publisher,"Bing m.purl is retained");
+const yandex = mockNode({"data-bem":JSON.stringify({"serp-item":{detail_url:publisher,img_href:previewBase+"yandex.jpg"}})},null,[],[{}]);
+A.equal(sourcePageFromCard(yandex,yandex,[previewBase+"yandex.jpg"]),publisher,"Yandex data-bem detail_url is retained");
+const oneImageCard = mockNode({},null,[anchor(publisher)],[{}]);
+A.equal(sourcePageFromCard(oneImageCard,oneImageCard,[previewBase+"one.jpg"]),publisher,"single-image card anchor is retained");
+const ambiguousCard = mockNode({},null,[anchor(publisher)],[{},{}]);
+A.equal(sourcePageFromCard(ambiguousCard,ambiguousCard,[previewBase+"multi.jpg"]),"","multi-image card anchor is not guessed");
+const imageOnly = mockNode({"data-source-url":previewBase+"full.jpg"},null,[],[{}]);
+A.equal(sourcePageFromCard(imageOnly,imageOnly,[previewBase+"thumb.jpg"]),"","image-file URL is not accepted as a publisher page");
+A.match(background,/const source=publisherPageUrl\(sourcePage\);/,"all engine source pages pass publisher-page validation");
+
+const appendStart = background.indexOf("function imageVariants(");
+const appendEnd = background.indexOf("// Persistent, privacy-minimized download state",appendStart);
+A.ok(appendStart >= 0 && appendEnd > appendStart,"production append helper boundary");
+const append = new Function("JingSouSearchContinuation","crypto","URL",
+  background.slice(appendStart,appendEnd) + "\nreturn {appendEngineImageBatch,imageSourcePages};")(Continuation,crypto,URL);
+const galleryUrlStart = gallery.indexOf("function isImageHttpUrl(");
+const galleryUrlEnd = gallery.indexOf("function getMaxUrlCandidates(",galleryUrlStart);
+const gallerySourceStart = gallery.indexOf("function getImageSourcePage(");
+const gallerySourceEnd = gallery.indexOf("// Floating preview",gallerySourceStart);
+A.ok(galleryUrlStart >= 0 && galleryUrlEnd > galleryUrlStart && gallerySourceStart >= 0 && gallerySourceEnd > gallerySourceStart,"gallery resolver source boundary");
+const resolveSource = new Function("URL",
+  gallery.slice(galleryUrlStart,galleryUrlEnd)+gallery.slice(gallerySourceStart,gallerySourceEnd)+"\nreturn getImageSourcePage;")(URL);
+const allImages = [];
+for (const [engineId,providerUrl] of providers) {
+  const rejected = Continuation.joinProvenance(
+    {sourcePage:providerUrl,sourcePages:[providerUrl],sourcePageStatus:"found"},
+    {sourcePage:"",sourcePages:[],sourcePageStatus:"missing"}
+  );
+  A.equal(rejected.sourcePage,"",engineId+" search result URL is not publisher provenance");
+  A.equal(rejected.sourcePageStatus,"missing",engineId+" source status follows validated sources");
+  A.equal(resolveSource({sourcePage:providerUrl,sourcePages:[providerUrl]}),"",engineId+" gallery must hide provider search URLs");
+  const map = new Map(), seen = new Map();
+  const preview = previewBase + engineId + ".jpg";
+  append.appendEngineImageBatch(map,[{engineId,url:preview,originalUrl:preview,sourcePage:"",sourcePages:[],sourcePageStatus:"missing"}],engineId,seen);
+  append.appendEngineImageBatch(map,[{engineId,url:preview,originalUrl:preview,sourcePage:publisher,sourcePages:[publisher],sourcePageStatus:"found"}],engineId,seen);
+  const image = [...map.values()][0];
+  A.equal(map.size,1,engineId+" same-engine duplicate remains one card");
+  A.equal(image.sourcePage,publisher,engineId+" publisher source survives dedupe");
+  A.equal(image.sourcePageStatus,"found");
+  allImages.push(image);
+}
+const qualitySandbox = {URL,Map,Set,Date,Promise,Object,Array,Number,String,Math,JSON};
+qualitySandbox.globalThis = qualitySandbox;
+vm.runInNewContext(identitySource,qualitySandbox,{filename:"resource/identity.js"});
+vm.runInNewContext(qualitySource,qualitySandbox,{filename:"gallery-quality.js"});
+const quality = qualitySandbox.JingSouGalleryQuality;
+A.ok(quality && typeof quality.preserveGalleryEvidence === "function","gallery evidence preservation helper");
+async function storageRoundTrip(images) {
+  const data = new Map();
+  const clone = value => value === undefined ? undefined : structuredClone(value);
+  const local = {
+    get: async keys => Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(key=>[key,clone(data.get(key))])),
+    set: async values => { for (const [key,value] of Object.entries(values)) data.set(key,clone(value)); }
+  };
+  const start = background.indexOf("function galleryStorageKey(");
+  const end = background.indexOf("function rollbackPendingGallery",start);
+  A.ok(start >= 0 && end > start,"gallery storage helper boundary");
+  const context = vm.createContext({
+    JingSouGalleryQuality:{withGalleryStorage:async(_locks,work)=>work(),preserveGalleryEvidence:quality.preserveGalleryEvidence},
+    navigator:{locks:{}},
+    chrome:{storage:{local}}
+  });
+  vm.runInContext(background.slice(start,end),context);
+  const snapshot={taskId:"cross-engine-provenance-task",createdAt:1700000000000,images};
+  await context.writeGalleryTask(snapshot,true);
+  const named=await context.readGalleryTask(snapshot.taskId);
+  const alias=(await local.get("extractedImages")).extractedImages;
+  return {named,alias};
+}
+(async()=>{
+  const {named,alias}=await storageRoundTrip(allImages);
+  for(const snapshot of [named,alias]){
+    A.ok(snapshot && snapshot.images.length===providers.length,"all provider cards persist");
+    for(const image of snapshot.images){
+      A.equal(image.sourcePage,publisher,image.engineId+" source survives gallery save/reopen");
+      A.equal(image.sourcePageStatus,"found");
+    }
+  }
+  console.log("PASS Bing/Yandex card-scoped DOM source recovery and ambiguous-link rejection");
+  console.log("PASS search-provider result URLs rejected by merge and gallery source resolver for "+providers.length+" engine families");
+  console.log("PASS same-engine dedupe preserves publisher provenance for "+providers.length+" engine families");
+  console.log("PASS named gallery snapshot and active alias preserve provenance after save/reopen");
+  console.log("TOTAL 4 groups PASS (CJS requires native Node execution; fixtures are synthetic, no live provider page implied)");
+})().catch(error=>{console.error(error);process.exitCode=1;});

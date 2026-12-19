@@ -3,754 +3,3187 @@
 Run in a full Git clone: python tools/main_integration_guard.py <candidate-ref>
 Exit 0 means source preservation including exact consolidated authorized deltas and legacy archive pins, NOT release approval.
 """
-import argparse, json, subprocess, sys
+import argparse, ast, json, subprocess, sys
+from build_gate_checks import require
 SOURCE = '958b006b004d6ff05dde6dcc06ba3e6295ca626b'
 SOURCE_TREE = 'fb9fd429b0741f30b46ac2d788926b8f94995b52'
 OLD = '225398c7beb6cdc11db7d733ac74ed1204566f1d'
 OLD_TREE = 'aa7d78608486a95b69b8ac02bd4cb73cf06ef21a'
 LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
+ACTIVE_LEDGER = 'docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md'
+# Explicit user-authorized, byte-identical retirement from active checkout only.
+# Preserve immutable baseline/ancestor and fail closed on any unlisted loss.
+RETIREMENT_ANCESTOR = '26d617c48259d4020496318cfb6c3e10960552e1'
+RETIRED_PATHS = {
+    'docs/AUDIT-1.10.0.md': ('100644', '5bd7c5315633dbe798b6d1c77b048a136a44ea19'),
+    'docs/AUDIT-1.11.0.md': ('100644', 'ea6d61b109d22eeabdbae5e518a655abfe542634'),
+    'docs/AUDIT-1.12.0.md': ('100644', '720e0c91f3c5433981ec22858ea098308ba7a184'),
+    'docs/AUDIT-1.13.0.md': ('100644', '23f671193379df99f345b84b90f83796cfa15a01'),
+    'docs/AUDIT-1.14.0.md': ('100644', '8363fe098bcde71f71988f2e7eca8da93d2af940'),
+    'docs/AUDIT-1.6.1.md': ('100644', '69f2443ee1fa882638ed392faf11bcf9848cb3af'),
+    'docs/AUDIT-1.7.0.md': ('100644', '12c6b9153172b50a8e047111e5740ac94c2297fc'),
+    'docs/AUDIT-1.8.0.md': ('100644', 'c68b817eec0c67558e4290f55b5da45b06ebc42c'),
+    'docs/AUDIT-1.9.0.md': ('100644', 'ea15437d0926f52de00645361fd823a60ea761cf'),
+    'docs/V3-ALPHA1-DEV.md': ('100644', 'a78d75aa826cb5cf83da320e0a77542636c92e03'),
+    'docs/V3-ALPHA2-ALPHA3-DEV.md': ('100644', '8eb470bbd7c3bb5c818948842620d53de1ecedfa'),
+    'docs/V3-ALPHA4-ALPHA6-DEV.md': ('100644', '9e833e3737f3784ca1eed1e03fe66d3ad763c540'),
+    'docs/V3-ALPHA7-ALPHA9-DEV.md': ('100644', '3c1749f9d548fdc8ed11b176d63156dce1b4fcc5'),
+    'docs/V3-BETA1-BETA3-DEV.md': ('100644', 'ae8f16cb78057ae05914b19ea4f7238c724aa46a'),
+    'docs/V3-RC1-RC3-DEV.md': ('100644', 'e0aeae010aab29f8e2960f89a46d4a611d4b4446'),
+    'docs/AUDIT-R3.10.md': ('100644', '4cb961285f779bc652defb5b1befa181d9a56d26'),
+    'docs/AUDIT-R3.11.md': ('100644', 'c9a9e89c3baaa6fa7dbd103d3a6b5e434b070b9b'),
+    'docs/AUDIT-R3.12.md': ('100644', 'c4c99291e740aedf2c31794583d8ee4a57eae86c'),
+    'docs/V4-LOCAL-HD-REPLACEMENT.md': ('100644', '976d5dd6e98eb72cffcda342bd898c0829148eb7'),
+    'docs/v2-alpha3-three-round-audit.md': ('100644', '109c45ba247625146901707780d50408f6691349'),
+    'docs/V2-M06-M07-DEV-CHECKPOINT.md': ('100644', '08f27c893e5b027ad6afb9b98a1aee15671af667'),
+    'docs/V2-PATCH6-MAINTENANCE.md': ('100644', 'da77f3e2708cd2e62bf20c34db5dc96710ff3467'),
+    'docs/V3-RC3-GATE-REMEDIATION.md': ('100644', 'eb405fd870e17eebbd39c8c4be86d800c5edf523'),
+    'docs/V3-RC3-INTEGRATED-AUDIT.md': ('100644', '0cc4237a5cd86e4814e05f9f760ed7f83e0d9382'),
+    'docs/V4-ABCD-R7.md': ('100644', 'cd9df2536c4feccba300cb573aa94c6d5d4168de'),
+    'docs/V4-ABCD-R8.md': ('100644', '21b9c07a6c1e1bc670bebf08241bb9b0313be906'),
+    'docs/V4-ABCD-R9.md': ('100644', '40fdeddf29bb2827dd3afb58c4e9ea59df771ddb'),
+    'docs/V4-ABCD-R10.md': ('100644', '842d439e0ae5fe14cc5c54dc2b4214b2ed911f3a'),
+    'docs/V4-ABCD-R11.md': ('100644', 'c411fe8fadf69d94990c1565af79069f8ca32e1f'),
+    'docs/V4-ABCD-R13.md': ('100644', 'de59424b610abca7d6e623fca0a7a88c7f508904'),
+    'gallery-actions.css': ('100644', '1aae4b0e74e7284980f65b30ea6856d9fa7e8bb5'),
+    'gallery-classic.css': ('100644', 'f3d64ed6c0d9c7bef0a5ae4dfb11bd2738c3e773'),
+    'docs/AUDIT-1.19.28-ROUND4.md': ('100644', '232d7195266e8fbf3745afd1e8a6d2ca5e336f4c'),
+    'docs/V2-ALPHA9-PATCH2-GATE.md': ('100644', 'caa0b826bb820118c5c366d6096ddaa08cd8f6f1'),
+    'docs/V2-ALPHA9-PATCH3-REPAIR.md': ('100644', 'b0f83fc6fc5667983be70eae3c4163646eed4af1'),
+    'docs/V2-ALPHA9-PATCH4-OUTBOX.md': ('100644', '89aab5e52d82f004a81d657d133c7f5ce6c93147'),
+    'docs/V2-ALPHA9-PATCH5-RECOVERY.md': ('100644', '590886f8b09d79067693981d4ed4990c9986901b'),
+    'docs/V2.0-ALPHA2-SIX-INVENTORIES.md': ('100644', '6feff09163ed659e8b805cd69dff6b1a204e16ee'),
+    'docs/V2.0-ALPHA6-SIX-INVENTORIES.md': ('100644', '57d018b8b224afb9c89fdc030e10d82f4aba49a8'),
+    'upload-adapter.js': ('100644', 'b7b08a28556c321de4dd2bc6608b1762992d5f8a'),
+}
+# KZ Playwright FileChooser and dynamic-input fixtures are browser-only, never Windows OS host evidence.
 # Explicit tested repairs only. Every other original path and mode stays locked.
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tests/r15-s63-site-rule-continuation.cjs': {
+        'before': ('100644', 'fa11bcfdbec331e39230e68647a62ee03fee13a0'),
+        'after': ('100644', '3c986fde9e01206884a343c03c449d0ad5fbccd3'),
+        'tests': [
+            {'path': 'tests/r15-s63-site-rule-continuation.cjs', 'blob': ('100644', '3c986fde9e01206884a343c03c449d0ad5fbccd3')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'a0d10a59a7376b27fc01656bab35d4bf85cfdca9')},
+        ],
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/google-region-policy.cjs': {
+        'before': ('100644', '88ee267044890a0a29c563ac1c59d3081b76865b'),
+        'after': ('100644', '5584a92477641868145bcc114a9579f909f1066b'),
+        'tests': [{'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '5584a92477641868145bcc114a9579f909f1066b')}],
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/104-engine-keyword-result-probe.py': {
+        'before': ('100644', '43dc7fbd65668ce16fd8e9e4a418879fb681b0c4'),
+        'after': ('100644', '3b8b479614ee24127b0e20b44f1b6bf49bf6eca8'),
+        'tests': [{'path': 'tests/104-engine-keyword-result-probe-contract.cjs', 'blob': ('100644', '82802118f75a28ef3a8bfc20f5f73e73995dc865')}],
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/m147-bookmark-site-search-selection.cjs': {
+        'before': ('100644', 'a8b9745c88c5de4f11cb87e092d5ea270607a6e8'),
+        'after': ('100644', '95d7cd21b047a991c2b8839e412d482e2904e8d9'),
+        'test': 'tests/m147-bookmark-site-search-selection.cjs',
+        'test_blob': ('100644', '95d7cd21b047a991c2b8839e412d482e2904e8d9'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/host-bug008-brand-dom.py': {
+        'before': ('100644', '4b795fee0eca08272e9ac4df3d2929261aa3e87c'),
+        'after': ('100644', 'b1fbe203751e5f304f2fe93807fafb958ebb06bd'),
+        'test': 'tests/host-bug008-brand-dom.py',
+        'test_blob': ('100644', 'b1fbe203751e5f304f2fe93807fafb958ebb06bd'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/bm-l-contracts.cjs': {
+        'before': ('100644', 'dd975d4ee64c688c9588c1c8f220cf7db9ac5368'),
+        'after': ('100644', '286b19003af1144a0ab7e8b2d64dea0a3bc91321'),
+        'test': 'tests/bm-l-contracts.cjs',
+        'test_blob': ('100644', '286b19003af1144a0ab7e8b2d64dea0a3bc91321'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'gallery-evidence-popover.js': {
+        'before': ('100644', '928d9094d86d6f44f79da027e3511b94fea90c1d'),
+        'after': ('100644', 'dddad3b28db7cfb1e17f39f8c07b9fa6dfd87029'),
+        'test': 'tests/v4-feedback-r14-dom.py',
+        'test_blob': ('100644', 'e6b25915e0653d18ac8fdc7b6d03a7a089da36e9'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/v4-feedback-r14-dom.py': {
+        'before': ('100644', 'b1b570d115c6a4648240e101f89a666d4aaec324'),
+        'after': ('100644', 'e6b25915e0653d18ac8fdc7b6d03a7a089da36e9'),
+        'test': 'tests/v4-feedback-r14-dom.py',
+        'test_blob': ('100644', 'e6b25915e0653d18ac8fdc7b6d03a7a089da36e9'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/m160-bookmark-tree-selection.cjs': {
+        'before': ('100644', 'a894112914508b454cc210f01ec808efb84d04aa'),
+        'after': ('100644', '1d30cd1c277dd85498927c23d36b8293632e3acc'),
+        'test': 'tests/m160-bookmark-tree-selection.cjs',
+        'test_blob': ('100644', '1d30cd1c277dd85498927c23d36b8293632e3acc'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/manual-learning-handoff-ui.cjs': {
+        'before': ('100644', 'fcaa50486e000df953646cda71c74c67d0728209'),
+        'after': ('100644', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
+        'test': 'tests/manual-learning-handoff-ui.cjs',
+        'test_blob': ('100644', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/host-bug-round2.cjs': {
+        'before': ('100644', '45db65cc993413b30aaa74b5425fe2be98fb3ad0'),
+        'after': ('100644', '81eb4227cbcc14a3d202313d510dd4c7a1112d0d'),
+        'test': 'tests/host-bug-round2.cjs',
+        'test_blob': ('100644', '81eb4227cbcc14a3d202313d510dd4c7a1112d0d'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/wf-hd-background-dom.py': {
+        'before': ('100644', '4d0a6c78ef69a1527d812348a56be6387c2eeb85'),
+        'after': ('100644', '15ad502b34229dd60482d3b1cb417eeaa1c00602'),
+        'test': 'tests/wf-hd-background-dom.py',
+        'test_blob': ('100644', '15ad502b34229dd60482d3b1cb417eeaa1c00602'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/wf-hd-batch-identity-dom.py': {
+        'before': ('100644', '56b79a32a7c8feee937d956da4132bbb69d6238c'),
+        'after': ('100644', 'e97c9b43f51473d4d9a3e02c1e859ccfb9b2e8c8'),
+        'test': 'tests/wf-hd-batch-identity-dom.py',
+        'test_blob': ('100644', 'e97c9b43f51473d4d9a3e02c1e859ccfb9b2e8c8'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/license_provenance.py': {
+        'before': ('100644', 'c934bdd42a6667c8e9c864e667e994bfb19a49d0'),
+        'after': ('100644', '6b3e84f9f62ef80252d6bbe16da06fa8e25f8c19'),
+        'test': 'tests/main-v4-runtime-cleanup-boundary.cjs',
+        'test_blob': ('100644', '121d6f1e0ece7fcf5678a55dfa0617e8b781151e'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'resource/search-scope.js': {
+        'before': ('100644', '207960981c73437947fec57be9bccea0119b74da'),
+        'after': ('100644', 'a9a02770d00349bb3fe186421613e270ef413587'),
+        'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
+        'test_blob': ('100644', 'd7d2d1666bae7ff04cbca5b337d53968ebe2a92b'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/r15-s61-upload-replay.cjs': {
+        'before': ('100644', '1ecf6f5c04f9b8d316833f608b12af68e4924fab'),
+        'after': ('100644', 'bd6795fbf8646a85cba401b7ede78a01ac30e89c'),
+        'test': 'tests/r15-s61-upload-replay.cjs',
+        'test_blob': ('100644', 'bd6795fbf8646a85cba401b7ede78a01ac30e89c'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/r15-s61-s63-persistence-fence.cjs': {
+        'before': ('100644', '5d9e972c4158a4e2b5a895e2b6b6e971251c33bb'),
+        'after': ('100644', '778723561568b14e58e9758bc746b56868ba8293'),
+        'test': 'tests/r15-s61-s63-persistence-fence.cjs',
+        'test_blob': ('100644', '778723561568b14e58e9758bc746b56868ba8293'),
+    },
+    'tests/recovery-dispatch.cjs': {
+        'before': ('100644', 'f41d5efed64add23d2163dbc4f03dac630d435a3'),
+        'after': ('100644', '7409d71dd7ed4445b3f3f0adcb355a627b579f38'),
+        'test': 'tests/recovery-dispatch.cjs',
+        'test_blob': ('100644', '7409d71dd7ed4445b3f3f0adcb355a627b579f38'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/manual-candidate-binding-boundary.cjs': {
+        'before': ('100644', 'f9c9ee3e9895e6bb409ef6555060f9d49603f12d'),
+        'after': ('100644', '617b31a3c385aea2425924918292b31f48308c56'),
+        'test': 'tests/manual-candidate-binding-boundary.cjs',
+        'test_blob': ('100644', '617b31a3c385aea2425924918292b31f48308c56'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/wf-multistage-observations.cjs': {
+        'before': ('100644', '36b08d6d3600fd71a874ac62cf2c473e6c70b4e1'),
+        'after': ('100644', '1f921f03bd5e16d22bc64929d668617b1005f882'),
+        'test': 'tests/wf-multistage-observations.cjs',
+        'test_blob': ('100644', '1f921f03bd5e16d22bc64929d668617b1005f882'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/bml-site-workflow-ui.cjs': {
+        'before': ('100644', '6434fcce82e95f515a10b243209075c8b70b3ad0'),
+        'after': ('100644', 'd08349a7c3ef8d19b95452f7fda7d7291eb4da4d'),
+        'test': 'tests/bml-site-workflow-ui.cjs',
+        'test_blob': ('100644', 'd08349a7c3ef8d19b95452f7fda7d7291eb4da4d'),
+
+
+
+
+
+
+
+
+
+
+    },
+    "tests/history-native-idb.html": {
+        'before': ('100644', '8ff90811fe109c3427b68353ca1a2c3d2727128b'),
+        'after': ('100644', 'b740de89c5d6f403f0f19e57237a1cc5619834f4'),
+        'test': "tests/history-native-probe.py",
+        'test_blob': ('100644', '16e51251ad09af8c3b096a5e5e2cf924e2eb5131'),
+    },
+    "tests/history-native-probe.py": {
+        'before': ('100644', 'ecc3f494c1d5d0e4d688860fc38394edbb2df69b'),
+        'after': ('100644', '16e51251ad09af8c3b096a5e5e2cf924e2eb5131'),
+        'test': "tests/history-native-probe.py",
+        'test_blob': ('100644', '16e51251ad09af8c3b096a5e5e2cf924e2eb5131'),
+    },
+    "tests/history-native-idb.js": {
+        'before': ('100644', 'd14d6797e663da0fe4f69e98dce529b75d257d78'),
+        'after': ('100644', 'b861f707b6754abd3ef1fd64093ed23b1d1ea641'),
+        'test': "tests/history-native-idb.js",
+        'test_blob': ('100644', 'b861f707b6754abd3ef1fd64093ed23b1d1ea641'),
+    },
+    "tests/history-transaction-mock.cjs": {
+        'before': ('100644', '1df9f4bee0295dc7f6b35bc211d4dc172b3f636f'),
+        'after': ('100644', '82efda95b3687a7a46daa822a0145f6de6939a5b'),
+        'test': "tests/history-transaction-mock.cjs",
+        'test_blob': ('100644', '82efda95b3687a7a46daa822a0145f6de6939a5b'),
+    },
+    "research/history-store.js": {
+        'before': ('100644', '57be906747390a6cdc6019133a6670c4d1c957c7'),
+        'after': ('100644', '59cfe18a5cd7c1564b3451f5b2458d9ea06d6b04'),
+        'tests': [
+            {'path':'tests/history-native-idb.html','blob':('100644','b740de89c5d6f403f0f19e57237a1cc5619834f4')},
+            {'path':'tests/history-native-idb.js','blob':('100644','b861f707b6754abd3ef1fd64093ed23b1d1ea641')},
+            {'path':'tests/history-native-probe.py','blob':('100644','16e51251ad09af8c3b096a5e5e2cf924e2eb5131')},
+            {'path':'tests/history-transaction-mock.cjs','blob':('100644','82efda95b3687a7a46daa822a0145f6de6939a5b')},
+            {'path':'tests/m153-bookmark-search-history.cjs','blob':('100644','c25d5b02866693af15b8c7a5c0e6a37c55bffad3')}
+        ],
+    },
+    "tests/m153-bookmark-search-history.cjs": {
+        'before': ('100644', '390509cd34380b2c5dd4af2b49d4603497d4aa3e'),
+        'after': ('100644', 'c25d5b02866693af15b8c7a5c0e6a37c55bffad3'),
+        'test': "tests/m153-bookmark-search-history.cjs",
+        'test_blob': ('100644', 'c25d5b02866693af15b8c7a5c0e6a37c55bffad3'),
+    },
+    'adapters/upload-runtime.js': {
+        'before': ('100644', 'dfcc89460f2a0b1b1227bfebe54581561ad17acd'),
+        'after': ('100644', 'a0e270d04904d380111a7381c460c9863fc0dcf8'),
+        'test': 'tests/main-v4-upload-file-identity.cjs',
+        'test_blob': ('100644', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
+
+
+
+
+
+
+
+
+
+
+    },
     'tests/ad-full-original-regression.py': {
         'before': ('100644', 'a69b70ef42a111d977772934ffa0517ef387dc2b'),
-        'after': ('100644', '3ccbfdc7945374b10b0956a424718f703b13fd84'),
+        'after': ('100644', 'dec73e96a9258df43ca84c59b209e80a58849ebd'),
         'test': 'tests/ad-full-original-regression.py',
-        'test_blob': ('100644', '3ccbfdc7945374b10b0956a424718f703b13fd84'),
+        'test_blob': ('100644', 'dec73e96a9258df43ca84c59b209e80a58849ebd'),
+
+
+
+
+
+
+
+
+
+
     },
     'gallery-hd-background.js': {
         'before': ('100644', '7815bca8b5bd94b9d2b07b3a1752c396f996de41'),
-        'after': ('100644', '54b62c1d34685b08dacadf248b42bbcd92214e80'),
+        'after': ('100644', 'b560a58f0a256660471c925ac0e27b97c0f126f8'),
         'test': 'tests/m148-photo-evidence-sync.cjs',
-        'test_blob': ('100644', 'e6f107215d4b72e91c9e3a28b668cf36f4d3d6fe'),
+        'test_blob': ('100644', 'e2d23861a0f0aaf9a19804bb6d5e86107e63349c'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/image-candidate-handoff.cjs': {
         'before': ('100644', 'bd2a67b572d2ea630111a0a5f51d9db7ce9fc82a'),
         'after': ('100644', '1b38b381668484420871ea62ed68a0a6a6ae08af'),
         'test': 'tests/image-candidate-handoff.cjs',
         'test_blob': ('100644', '1b38b381668484420871ea62ed68a0a6a6ae08af'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/bml-workflow-v5-post-dom.py': {
         'before': ('100644', '9d9e6e7b215629f4424fe99a879c4f96887524bd'),
         'after': ('100644', 'c5652d013f4383f88b5e02e967bcee841a755ce0'),
         'test': 'tests/bml-workflow-v5-post-dom.py',
         'test_blob': ('100644', 'c5652d013f4383f88b5e02e967bcee841a755ce0'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/bml-workflow-v5-post-boundary-dom.py': {
         'before': ('100644', '3a1c47e614e711597a62a8969a430f92ef86fe63'),
         'after': ('100644', 'bb1cef1b274831d557d9e87bb9dba2639a0845fd'),
         'test': 'tests/bml-workflow-v5-post-boundary-dom.py',
         'test_blob': ('100644', 'bb1cef1b274831d557d9e87bb9dba2639a0845fd'),
+
+
+
+
+
+
+
+
+
+
     },
     'tools/build_alpha.py': {
         'before': ('100644', '6b55026bd353b5a3e3bf3b856da4bbda94a701d0'),
-        'after': ('100644', '9acafccc0d9aa85136c7b344c9c94d62808132eb'),
-        'test': 'tests/build-archive-identity.py',
-        'test_blob': ('100644', '26edbc3b407ac9f9d0b248b5b2d2f46bab78ddba'),
+        'after': ('100644', 'f6a688c16b66a4e260bbbd2fefaff72e1ef7e8f5'),
+        'tests': [
+            {'path': 'tests/build-archive-identity.py', 'blob': ('100644', 'eadd4ba8f565eb054c823801115b01022480bab0')},
+            {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+        ],
+
+
+
+
+
+
+
+
+
+
     },
     'tests/ad-original-python-dom.py': {
         'before': ('100644', 'cc74d331f6c47bc5e8ad41756a64093ef796a925'),
-        'after': ('100644', 'cc54f0320cf63cbeb3e3894f89b0962b14adba63'),
+        'after': ('100644', 'c1908023c6b7fefcff8fcf8541aca031fbc11e3e'),
         'test': 'tests/ad-original-python-dom.py',
-        'test_blob': ('100644', 'cc54f0320cf63cbeb3e3894f89b0962b14adba63'),
+        'test_blob': ('100644', 'c1908023c6b7fefcff8fcf8541aca031fbc11e3e'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/build-archive-identity.py': {
         'before': ('100644', '9fe7551c71498db45f1090cf84182c038ad1484f'),
-        'after': ('100644', '26edbc3b407ac9f9d0b248b5b2d2f46bab78ddba'),
+        'after': ('100644', 'eadd4ba8f565eb054c823801115b01022480bab0'),
         'test': 'tests/build-archive-identity.py',
-        'test_blob': ('100644', '26edbc3b407ac9f9d0b248b5b2d2f46bab78ddba'),
+        'test_blob': ('100644', 'eadd4ba8f565eb054c823801115b01022480bab0'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/m148-photo-evidence-sync.cjs': {
         'before': ('100644', '312f580441b4bf20f444a7aff8085ee0d6d14a6e'),
-        'after': ('100644', 'e6f107215d4b72e91c9e3a28b668cf36f4d3d6fe'),
+        'after': ('100644', 'e2d23861a0f0aaf9a19804bb6d5e86107e63349c'),
         'test': 'tests/m148-photo-evidence-sync.cjs',
-        'test_blob': ('100644', 'e6f107215d4b72e91c9e3a28b668cf36f4d3d6fe'),
+        'test_blob': ('100644', 'e2d23861a0f0aaf9a19804bb6d5e86107e63349c'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/m153-bookmark-history-admission.cjs': {
         'before': ('100644', '45e5ed6cf4d7c9e317c510cea2881508814a97c3'),
-        'after': ('100644', '08b2ef55bb1607b2d7e8e020afdf90f482605fa1'),
+        'after': ('100644', '656cb8657dfd934d07e688209b084b366c596b8d'),
         'test': 'tests/m153-bookmark-history-admission.cjs',
-        'test_blob': ('100644', '08b2ef55bb1607b2d7e8e020afdf90f482605fa1'),
+        'test_blob': ('100644', '656cb8657dfd934d07e688209b084b366c596b8d'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/m153-bookmark-collection-history.cjs': {
         'before': ('100644', '0aecb5ba2061ffa6ed4094bb9b47b2513d473d11'),
         'after': ('100644', '4c2cca5a119075d82136b31b476c4496ee52b379'),
         'test': 'tests/m153-bookmark-collection-history.cjs',
         'test_blob': ('100644', '4c2cca5a119075d82136b31b476c4496ee52b379'),
+
+
+
+
+
+
+
+
+
+
     },
     'network-admission.js': {
         'before': ('100644', '9fce10d3ab6e6dcf74aad546f428d1ef9510b693'),
         'after': ('100644', 'cef7a1e91871046b13b8ccc2fe5ce0cce2ab0022'),
         'test': 'tests/network-admission-token-isolation.cjs',
         'test_blob': ('100644', '056efc00ad6d0987230a061140896bdef9f15f4c'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/network-admission-token-isolation.cjs': {
         'before': None,
         'after': ('100644', '056efc00ad6d0987230a061140896bdef9f15f4c'),
         'test': 'tests/network-admission-token-isolation.cjs',
         'test_blob': ('100644', '056efc00ad6d0987230a061140896bdef9f15f4c'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/m153-dispatcher-uniqueness.cjs': {
         'before': ('100644', 'c60a1f83e541da2808dd1f608e56933c9cc405f8'),
         'after': ('100644', '4f943a2fa394922d5ddb455ac3844b78be9f0fb8'),
         'test': 'tests/main-v4-bookmark-plan-integrity.cjs',
-        'test_blob': ('100644', 'b0a6a174f8104d8b21a37c18fc2ae453b8e2d308'),
+        'test_blob': ('100644', '8bdd61a94ce3c607a3e5cc513bb8f9b20e9c1044'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/m153-bookmark-collection-identity.cjs': {
         'before': ('100644', '2db4e2aec57040c407ed4db22396b803b4ee1ab5'),
-        'after': ('100644', '03a6ca80b07ee640cfd3a21476e9de3c3ea8c3a9'),
+        'after': ('100644', '32b92bcdb1d19fd4fedf1182172146cb0cbfb1c4'),
         'test': 'tests/m153-bookmark-collection-identity.cjs',
-        'test_blob': ('100644', '03a6ca80b07ee640cfd3a21476e9de3c3ea8c3a9'),
+        'test_blob': ('100644', '32b92bcdb1d19fd4fedf1182172146cb0cbfb1c4'),
+
+
+
+
+
+
+
+
+
+
     },
     'docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv': {
         'before': None,
-        'after': ('100644', '06f852f7aa15e7471dea5b016f08a2d2e7103f67'),
+        'after': ('100644', 'cb657871810c45c2d7ca7274205a6387078499d2'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '9cf4f82334601bca9729f5a031f0c3985fd0fd60'),
+        'test_blob': ('100644', '95c175d734b8a761408448a56fb67d82453151f1'),
+
+
+
+
+
+
+
+
+
+
     },
-    'docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv': {
-        'before': ('100644', 'dac8e27dc9ab6faa3b77d125f4790c7eb357037e'),
-        'after': ('100644', 'f30d98660efc4d86e4800c4c1ca3c79caac22cf1'),
-        'test': 'tests/m148d-104-engine-stage-matrix.cjs',
-        'test_blob': ('100644', '3e317f931b3e10e85590f3f92fee30d7492c5b28'),
-    },
+
     'tests/m148d-104-engine-stage-matrix.cjs': {
         'before': ('100644', '4daace29e2134e41c31d217240cfe1202bdbd653'),
-        'after': ('100644', '3e317f931b3e10e85590f3f92fee30d7492c5b28'),
+        'after': ('100644', '28f7ebf111aa1ca6cfad87e2c96c3336e1b84f9e'),
         'test': 'tests/m148d-104-engine-stage-matrix.cjs',
-        'test_blob': ('100644', '3e317f931b3e10e85590f3f92fee30d7492c5b28'),
+        'test_blob': ('100644', '28f7ebf111aa1ca6cfad87e2c96c3336e1b84f9e'),
+
+
+
+
+
+
+
+
+
+
     },
     'resource/reverse-rule-extractor.js': {
         'before': ('100644', '04ea6da71e836fd7f62ff7f5cf92f6efdaa4ba83'),
         'after': ('100644', '04cf57e47d2d28dbcb6cacb3c6d7a52fcc5edb72'),
         'test': 'tests/m148d-104-engine-stage-matrix.cjs',
-        'test_blob': ('100644', '3e317f931b3e10e85590f3f92fee30d7492c5b28'),
+        'test_blob': ('100644', '28f7ebf111aa1ca6cfad87e2c96c3336e1b84f9e'),
+
+
+
+
+
+
+
+
+
+
     },
     'tools/export_r09_r11_r12_audit.js': {
         'before': ('100644', 'ff3a1fb889ea4f5d051775ec3d8064c88d892737'),
         'after': ('100644', '0f146339b95ba6c6c0d97848645cb917334aa662'),
         'test': 'tests/m148d-104-engine-stage-matrix.cjs',
-        'test_blob': ('100644', '3e317f931b3e10e85590f3f92fee30d7492c5b28'),
+        'test_blob': ('100644', '28f7ebf111aa1ca6cfad87e2c96c3336e1b84f9e'),
+
+
+
+
+
+
+
+
+
+
     },
-    'docs/R09-R11-R12-104-engine-audit.csv': {
-        'before': ('100644', 'c2f4f574b0964341abbbc7b835a0d7f990fa084b'),
-        'after': ('100644', '4685c3b699d751c84769f8f2c80559e2c8678474'),
-        'test': 'tests/m148d-104-engine-stage-matrix.cjs',
-        'test_blob': ('100644', '3e317f931b3e10e85590f3f92fee30d7492c5b28'),
-    },
+
     'quality-core.js': {
         'before': ('100644', '3f63f0aa8daffd222b4d9734bdfe01454fb90a51'),
         'after': ('100644', '42c2697121be54d5fe535f7a55aec0b2dce21307'),
         'test': 'tests/main-v4-download-verification-baseline.cjs',
         'test_blob': ('100644', '428bf27e6a73792c53e9d4329d3fafb31295d6c6'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/main-v4-bookmark-history-native-storage.py': {
+        'before': None,
+        'after': ('100644', '151b9a8828c92954d7957cf20cce177da05392b9'),
+        'test': 'tests/main-v4-bookmark-history-native-storage.py',
+        'test_blob': ('100644', '151b9a8828c92954d7957cf20cce177da05392b9'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/ad-chromium-page-extraction.py': {
+        'before': None,
+        'after': ('100644', '105e1a16758627cad2a2c2c4927c617a38043502'),
+        'test': 'tests/ad-chromium-page-extraction.py',
+        'test_blob': ('100644', '105e1a16758627cad2a2c2c4927c617a38043502'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/ad-chromium-original-search.py': {
         'before': ('100644', '213d5b7455d0cc8703c6f083070764cef311ff6d'),
         'after': ('100644', 'b98382b6f2bd8c35ff0861095ef762a3dc4fd8e1'),
         'test': 'tests/ad-chromium-original-search.py',
         'test_blob': ('100644', 'b98382b6f2bd8c35ff0861095ef762a3dc4fd8e1'),
+
+
+
+
+
+
+
+
+
+
     },
     'visual-v4/manual-learning-bridge.js': {
         'before': ('100644', '15a6c3e51d0ef9ed3aedd5d693d439273003adcc'),
         'after': ('100644', '3e7d96e640b0c07005ded0c692bf8ff4a0f81546'),
         'test': 'tests/manual-learning-bridge.cjs',
         'test_blob': ('100644', '1a7e82e1ac8fd9a56faf2cec3a467134c128f27b'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/manual-learning-bridge.cjs': {
         'before': ('100644', '36e35888cf53ac234658effdc536f6b3d6d2c8a9'),
         'after': ('100644', '1a7e82e1ac8fd9a56faf2cec3a467134c128f27b'),
         'test': 'tests/manual-learning-bridge.cjs',
         'test_blob': ('100644', '1a7e82e1ac8fd9a56faf2cec3a467134c128f27b'),
+
+
+
+
+
+
+
+
+
+
     },
     'visual-v4/live.html': {
         'before': ('100644', 'd0fff4442c46c94b7ba3f333cbd0c719b503899f'),
-        'after': ('100644', '6f093aee263789a0007fcce42826c55e67ef4be7'),
+        'after': ('100644', 'e70d32b4a4cd9c9a312db369584a50bae6e6ccb2'),
         'test': 'tests/main-v4-cloudinary-review-inheritance.cjs',
         'test_blob': ('100644', 'ad55449e479c169579546f8440f93d5583e9c7a1'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/m150-identity-contract.cjs': {
         'before': ('100644', '02c31ae5a13a31742bc50f1177661b5805cba7e2'),
         'after': ('100644', '943f97a3d0b849ad47a5e283d38633644c0beddf'),
         'test': 'tests/m150-identity-contract.cjs',
         'test_blob': ('100644', '943f97a3d0b849ad47a5e283d38633644c0beddf'),
+
+
+
+
+
+
+
+
+
+
     },
     'resource/identity.js': {
         'before': ('100644', '277c5b80cc554356f66ad634496db09b1df4369c'),
         'after': ('100644', '9cf085e77f8c06af4130f00c2e9520c2737b99f7'),
         'test': 'tests/m150-identity-contract.cjs',
         'test_blob': ('100644', '943f97a3d0b849ad47a5e283d38633644c0beddf'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/host-bug-001-011.cjs': {
         'before': ('100644', '05367acd0f37af9f3c9172237381cad72a6c14b2'),
-        'after': ('100644', '04d1e93e89377aa72a104b651e941ec9a8837c3f'),
+        'after': ('100644', '87cecf3b686edadd76ded7a99716dd652cf4fe35'),
         'test': 'tests/host-bug-001-011.cjs',
-        'test_blob': ('100644', '04d1e93e89377aa72a104b651e941ec9a8837c3f'),
+        'test_blob': ('100644', '87cecf3b686edadd76ded7a99716dd652cf4fe35'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/v4-visual-lab.cjs': {
         'before': ('100644', '986e3fb238b1299d9f226084c57ef05bc5f5713e'),
         'after': ('100644', '8813aca8c34df1b4b9cb36eddbdb7d57c739c7e4'),
         'test': 'tests/v4-visual-lab.cjs',
         'test_blob': ('100644', '8813aca8c34df1b4b9cb36eddbdb7d57c739c7e4'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/engine-registry.cjs': {
         'before': ('100644', 'f2e3416e5daab275888adfc2464556e0f568597b'),
-        'after': ('100644', '9cf4f82334601bca9729f5a031f0c3985fd0fd60'),
+        'after': ('100644', '95c175d734b8a761408448a56fb67d82453151f1'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '9cf4f82334601bca9729f5a031f0c3985fd0fd60'),
+        'test_blob': ('100644', '95c175d734b8a761408448a56fb67d82453151f1'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/candidate-evidence-boundaries.cjs': {
         'before': ('100644', '540dec4f7ee0ad78e231f7840a16fd7c7ba187be'),
         'after': ('100644', 'fd1cbe297c8326e16dd4e1b60403aa9b25d273ba'),
         'test': 'tests/candidate-evidence-boundaries.cjs',
         'test_blob': ('100644', 'fd1cbe297c8326e16dd4e1b60403aa9b25d273ba'),
+
+
+
+
+
+
+
+
+
+
     },
     'visual-v4/candidates.js': {
         'before': ('100644', '632d7ea37e3b8d09a3f1e423ffb980c0004ba86a'),
         'after': ('100644', '47320565e1ced4b8144bd7a00dc09bcd3fdacaec'),
         'test': 'tests/main-v4-pr94-candidate-inheritance.cjs',
-        'test_blob': ('100644', '89849e5e1f50a4b5bfcb5c9219bf7ed6b2b47d83'),
+        'test_blob': ('100644', '494788cf043d91c49e1e91462a27b585e3c2c106'),
+
+
+
+
+
+
+
+
+
+
     },
     'research/v4-visual-lab/expansion.js': {
         'before': ('100644', '9a87e333eb8a71b79621d61eab7f33e06cdc9c68'),
         'after': ('100644', '575748bd8852d84ae0ea24a357b84e482fdeadc2'),
         'test': 'tests/main-v4-pr94-candidate-inheritance.cjs',
-        'test_blob': ('100644', '89849e5e1f50a4b5bfcb5c9219bf7ed6b2b47d83'),
+        'test_blob': ('100644', '494788cf043d91c49e1e91462a27b585e3c2c106'),
+
+
+
+
+
+
+
+
+
+
     },
     'research/v4-visual-lab/catalog.json': {
         'before': ('100644', 'b5cfc1e6f327a31720cc907e533db76e699ed696'),
         'after': ('100644', '5ab38b0f26abbb548331394e58401af38d9752da'),
         'test': 'tests/main-v4-pr94-candidate-inheritance.cjs',
-        'test_blob': ('100644', '89849e5e1f50a4b5bfcb5c9219bf7ed6b2b47d83'),
+        'test_blob': ('100644', '494788cf043d91c49e1e91462a27b585e3c2c106'),
+
+
+
+
+
+
+
+
+
+
     },
     'research/v4-visual-lab/catalog.js': {
         'before': ('100644', '82e0ac2ced5025cdf2374cda088abc55dbbbb0c1'),
         'after': ('100644', '5c57bbf7a8541d5b29cfe87246e247a191ddb945'),
         'test': 'tests/main-v4-pr94-candidate-inheritance.cjs',
-        'test_blob': ('100644', '89849e5e1f50a4b5bfcb5c9219bf7ed6b2b47d83'),
+        'test_blob': ('100644', '494788cf043d91c49e1e91462a27b585e3c2c106'),
+
+
+
+
+
+
+
+
+
+
     },
     'visual-v4/image-candidate-handoff.js': {
         'before': ('100644', 'dfe380aad04d44bbecc80d3b43d7b11ecc341ab0'),
         'after': ('100644', 'e9cb9f810d537823eff908d6815e20bc1b7a73f6'),
         'test': 'tests/main-v4-candidate-gallery-receipt-joint.cjs',
         'test_blob': ('100644', '8ca245493310fc66b9dbe2007da3325350194615'),
+
+
+
+
+
+
+
+
+
+
     },
     'adapters/provider-readiness.js': {
         'before': ('100644', '36997e5c612aa1a9c708e22e54fe570cfa10055d'),
-        'after': ('100644', '439fe0b8cb4ea63fa3d6cd2b10aa803f943748a5'),
-        'test': 'tests/main-v4-readiness-first-images-joint.cjs',
-        'test_blob': ('100644', '7d4f018c0403dd4be4508e1e983d3d62d113bf94'),
+        'after': ('100644', 'd198ead68b8250b0dcc17dc7fbe4322bacbc3d01'),
+        'tests': [
+            {'path': 'tests/main-v4-readiness-first-images-joint.cjs', 'blob': ('100644', 'f5106c521eec8fb6bf4af121dfb410f8c105bbbc')},
+            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
+        ],
+
+
+
+
+
+
+
+
+
+
     },
     'tests/m148-bookmark-dispatch-queue.cjs': {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
-        'after': ('100644', '69583b1813cbf60d8c1e355aad4da21686af8fdf'),
+        'after': ('100644', 'a34779d87f79073fcf25618a9685629791ad1fdb'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'cc5cc52d8f72ae321d76e2e35d91178bab238817'),
+        'test_blob': ('100644', 'd7d2d1666bae7ff04cbca5b337d53968ebe2a92b'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/download-verification-fence.py': {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
         'after': ('100644', '1e88be8bbf65481e3155ae4a8059261ac9c94b6a'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
         'test_blob': ('100644', 'a74735e2777be552aab93fd4f14eb3cac1cce93d'),
+
+
+
+
+
+
+
+
+
+
     },
     'download-ledger.js': {
         'before': ('100644', 'b568936d46635abcb1edc363608e818567cda959'),
         'after': ('100644', 'c9d27a9fb672e33230189a4060a06ca7315b6c73'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
         'test_blob': ('100644', 'a74735e2777be552aab93fd4f14eb3cac1cce93d'),
+
+
+
+
+
+
+
+
+
+
     },
     'quality-manager.js': {
         'before': ('100644', '4c89ca0fc9d71e86e169d6e6271a1c7c6d385e16'),
         'after': ('100644', '82170db5de322a45a90ba959b6b6358ae54e1948'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
         'test_blob': ('100644', 'a74735e2777be552aab93fd4f14eb3cac1cce93d'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/download-ledger-cleanup-race.cjs': {
         'before': ('100644', 'dd6ce98a54be42541cbdb9d785d1ebbc741db0cb'),
         'after': ('100644', '22cd5f9706bf9aeb2ede0aa694e93dab799c0bbe'),
         'test': 'tests/main-v4-download-cleanup-evidence-joint.cjs',
         'test_blob': ('100644', '5e8ccdf8f2c5120c496e3a69ae3ea162e55015d2'),
+
+
+
+
+
+
+
+
+
+
     },
     'visual-v4/live-api.js': {
         'before': ('100644', '371cad8cbd63f08d28a44b79d8fdd263222301e8'),
         'after': ('100644', '2136ae123c6a350b59d2e76358f1e0d6bcfffed0'),
         'test': 'tests/main-v4-api-terminal-audit-joint.cjs',
-        'test_blob': ('100644', '2155069fbc2c009e34d5f8ffa54f8c64db78852b'),
+        'test_blob': ('100644', '60020f1db2485b0411c43bc238f390bc54e1a280'),
+
+
+
+
+
+
+
+
+
+
     },
     'visual-v4/api-review.js': {
         'before': ('100644', '8efbc901ef935b0f87d869f1dc1b1252a4f19226'),
-        'after': ('100644', 'fd0d84fff007ef650155e46e7c0c09731235487d'),
+        'after': ('100644', 'a82a2e760978803a3c45b41738e7eb9b79c669ab'),
         'test': 'tests/main-v4-api-terminal-audit-joint.cjs',
-        'test_blob': ('100644', '2155069fbc2c009e34d5f8ffa54f8c64db78852b'),
+        'test_blob': ('100644', '60020f1db2485b0411c43bc238f390bc54e1a280'),
+
+
+
+
+
+
+
+
+
+
     },
     'visual-v4/live-ui.js': {
         'before': ('100644', 'c996846eba33095b9ca7886d7b25a3e27f3d1cda'),
-        'after': ('100644', '0363bf344657ef6e922725323adaaab39971b895'),
+        'after': ('100644', 'efc3b82aac30b2c1ad513a2ecf320b6e05baa425'),
         'test': 'tests/main-v4-api-terminal-audit-joint.cjs',
-        'test_blob': ('100644', '2155069fbc2c009e34d5f8ffa54f8c64db78852b'),
+        'test_blob': ('100644', '60020f1db2485b0411c43bc238f390bc54e1a280'),
+
+
+
+
+
+
+
+
+
+
     },
     'visual-v4/formal-ui.js': {
         'before': ('100644', '78bb6c9371f87b34d689d0d0afc5182e876f6a93'),
         'after': ('100644', '08a81b65baf0bd696caf18c16f020d4315dc6b85'),
         'test': 'tests/main-v4-api-review-formal-joint.cjs',
-        'test_blob': ('100644', '6347906242d6773dad86e58364c4c0e6ea4511bd'),
+        'test_blob': ('100644', '3d4051e7e25b38063391ba020e19bf55b0e1ee3d'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'batch.html': {
+        'before': ('100644', 'ebe67d25d2d2b1d06b4b9c6edf8c3c911eb9dcc3'),
+        'after': ('100644', 'd9c2c1f2c81905116465614f9fc7bf7d28c2b228'),
+        'test': 'tests/main-v4-batch-gallery-identity-joint.cjs',
+        'test_blob': ('100644', '6d82c33feeba89d676921a8fb9d801490bdde119'),
+
+
+
+
+
+
+
+
+
+
     },
     'batch.js': {
         'before': ('100644', 'b309a7344bdd94c5482d42e5227e17a05cfc7165'),
-        'after': ('100644', 'b3aa7d16839ca8a6ebbc2320f61aff78c0781327'),
+        'after': ('100644', '3723d1d0c4401ec94b7890c634240addbfb27490'),
         'test': 'tests/main-v4-batch-gallery-identity-joint.cjs',
-        'test_blob': ('100644', 'd15dac10ccea1035525bf0d14e0ebb87491c784d'),
+        'test_blob': ('100644', '6d82c33feeba89d676921a8fb9d801490bdde119'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/ad-original-collector-runtime.cjs': {
         'before': ('100644', 'fabdb57133db882a117714c70eb6c0db4a099fe7'),
-        'after': ('100644', 'ae58f776fa9f4bb6998463bb506cb594877538db'),
+        'after': ('100644', '6dc345e0f0640b1ee74bb4d53dd1d3f688ab8450'),
         'test': 'tests/ad-original-collector-runtime.cjs',
-        'test_blob': ('100644', 'ae58f776fa9f4bb6998463bb506cb594877538db'),
+        'test_blob': ('100644', '6dc345e0f0640b1ee74bb4d53dd1d3f688ab8450'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/m-nine-gap.cjs': {
         'before': ('100644', '40c925e7368c21949293121025533948a71f5e65'),
         'after': ('100644', 'd4e033d21f6eca28d0dd9be7ceb077f6ddf2f156'),
         'test': 'tests/m-nine-gap.cjs',
         'test_blob': ('100644', 'd4e033d21f6eca28d0dd9be7ceb077f6ddf2f156'),
+
+
+
+
+
+
+
+
+
+
     },
     'search-continuation.js': {
         'before': ('100644', '1fbfbe5ea45a983e2c37b540a8f5a95db0d9e28e'),
-        'after': ('100644', 'b1a9551123de8cdff9ebd6d0ea9cf09421145797'),
-        'test': 'tests/main-v4-collection-gallery-joint.cjs',
-        'test_blob': ('100644', 'f8a68ae9e5254f38efe3b50fe116e30d883468ad'),
+        'after': ('100644', 'def101c9ca2ff71d44559f52d3d6e23b063d7ba0'),
+        'tests': [
+            {'path': 'tests/main-v4-lens-viewport-coverage.cjs', 'blob': ('100644', 'd95059e54d0737074b0a7f3d2e059492534fe74f')},
+            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
+        ],
+
+
+
+
+
+
+
+
+
+
     },
     'tests/gallery-patch6-behavior.cjs': {
         'before': ('100644', '9cbbd1c07a2aad2e2dcda88af22397649687f810'),
-        'after': ('100644', '325204f19119f65065140cb82c7a9830faa2d195'),
+        'after': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f'),
         'test': 'tests/gallery-patch6-behavior.cjs',
-        'test_blob': ('100644', '325204f19119f65065140cb82c7a9830faa2d195'),
+        'test_blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f'),
+
+
+
+
+
+
+
+
+
+
     },
     'gallery-keyword-second-search.js': {
         'before': ('100644', 'e63a31da03b34bfed186e1fdd1596cbf7383ceb6'),
         'after': ('100644', '525bf7a08bfd91862130784c48346bb04cca4c98'),
         'test': 'tests/main-v4-product-keyword-context.cjs',
-        'test_blob': ('100644', '0f384b5e6be3d325b4d6621ae8aca787f36b9015'),
+        'test_blob': ('100644', '173ae4fcf2f147e1f2e73ed0d81e88a9e27bc32a'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/g-action-chain-ui.cjs': {
         'before': ('100644', '6d93a5255ef415f121865e4b592823ae9d24e6d8'),
-        'after': ('100644', '9658333fad4ffe3fee82990ac627e10530084620'),
+        'after': ('100644', '859d9bcba6b71fa1d5ae8fbd6d5891a35b45f3bc'),
         'test': 'tests/g-action-chain-ui.cjs',
-        'test_blob': ('100644', '9658333fad4ffe3fee82990ac627e10530084620'),
+        'test_blob': ('100644', '859d9bcba6b71fa1d5ae8fbd6d5891a35b45f3bc'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/v4-imu-discovery-dom.py': {
         'before': ('100644', '273481ad2414b964fde657c086fb0dc4c0110d3e'),
         'after': ('100644', '17947430ed943a71949511a64483a6700b1584e2'),
         'test': 'tests/v4-imu-discovery-dom.py',
         'test_blob': ('100644', '17947430ed943a71949511a64483a6700b1584e2'),
+
+
+
+
+
+
+
+
+
+
     },
     'popup-workspaces.css': {
         'before': ('100644', 'bc091a6b4685196d5a2ed4236227d5a9ecda44bc'),
         'after': ('100644', '8d378abda8ecda8d45b30a24346b53b5fe4a6b49'),
         'test': 'tests/main-v4-four-panel-product-dom.py',
-        'test_blob': ('100644', 'f6c59ec292e3262fa575201cb9fc456e836dfed9'),
+        'test_blob': ('100644', 'dc6896025cb3475802aa5469ae166b0181d54c31'),
+
+
+
+
+
+
+
+
+
+
     },
     'popup.html': {
         'before': ('100644', '3920a6670f60bf257cdecaf08d07d4abb8d14f30'),
-        'after': ('100644', 'c2e00cd9ba5d41f51f1717a9a2250f24219f7667'),
+        'after': ('100644', 'f94d0bd4c8493a797cf51b166d5a2e4efe4a5719'),
         'test': 'tests/main-v4-four-panel-product-dom.py',
-        'test_blob': ('100644', 'f6c59ec292e3262fa575201cb9fc456e836dfed9'),
+        'test_blob': ('100644', 'dc6896025cb3475802aa5469ae166b0181d54c31'),
+
+
+
+
+
+
+
+
+
+
     },
     'diagnostic-bugchain.js': {
         'before': ('100644', 'a6c2c83f55efe4a9f4a39025cbcc9964affe9491'),
-        'after': ('100644', '83d4d83d0b3ffa676d42ad9abeccf201f1e2a70e'),
-        'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', 'aeb03168f860c71fef555a343812d1361cfa4b6d'),
+        'after': ('100644', 'e211568803f86be72227ad05a56e0ad02146a484'),
+        'tests': [
+            {'path': 'tests/main-v4-selected-image-preparer-dimensions.cjs', 'blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d')},
+            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
+        ],
+
+
+
+
+
+
+
+
+
+
     },
     'adapters/upload-confirmation.js': {
         'before': ('100644', '890b7922ab6ac85be8124fde8e099b82a22710cc'),
-        'after': ('100644', 'c52a484b69a50449e1710599ecbb1bdbb0429cad'),
-        'test': 'tests/main-v4-learner-marker-archive.cjs',
-        'test_blob': ('100644', 'edac0d82c6a551f972d3fd5c74efd8e3f89e304d'),
+        'after': ('100644', '82b8a2ed386963b4b134d8640f8fd662748187dd'),
+        'tests': [
+            {'path': 'tests/main-v4-learner-marker-archive.cjs', 'blob': ('100644', '7e4f389925e0531336313149128cc73d58c06179')},
+            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
+        ],
+
+
+
+
+
+
+
+
+
+
     },
     'tests/r15-s62-rule-feedback-gate.cjs': {
         'before': ('100644', '3bd7deaa0892bcc1345ece0b6b233aa35e883ac7'),
         'after': ('100644', 'e7f992b071d0c0efac2a51c77a593dbdb36e119e'),
         'test': 'tests/r15-s62-rule-feedback-gate.cjs',
         'test_blob': ('100644', 'e7f992b071d0c0efac2a51c77a593dbdb36e119e'),
+
+
+
+
+
+
+
+
+
+
     },
     'resource/adaptive.js': {
         'before': ('100644', 'bf84f2d6a36c4f7e959556414f6910c134157f5e'),
-        'after': ('100644', '431b7e479229e5188af19cc03570b8134f259faa'),
+        'after': ('100644', 'e14827732133f984f462c8efa3a6d43db2a55b34'),
         'test': 'tests/bml-workflow-trial.cjs',
-        'test_blob': ('100644', 'b0d4846ddd686c8a637d1b744663b0ce836896b3'),
+        'test_blob': ('100644', '532582551b5c9431d5be95787a17bec281237d7c'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/bml-workflow-v4-formal-dom.py': {
         'before': ('100644', 'be53dd84d2c51acd9635b7c64968bc2b56afa0d8'),
-        'after': ('100644', '9282ff89aadca94b2d0237c85e68f320ca4cd788'),
+        'after': ('100644', 'a4673f8bc6abe7610df4484ec4efc05b00a7d41f'),
         'test': 'tests/bml-workflow-v4-formal-dom.py',
-        'test_blob': ('100644', '9282ff89aadca94b2d0237c85e68f320ca4cd788'),
+        'test_blob': ('100644', 'a4673f8bc6abe7610df4484ec4efc05b00a7d41f'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/bml-workflow-trial-dom.py': {
         'before': ('100644', 'f1a43854edc7a8c0144d0b9a3fa264a455d52381'),
         'after': ('100644', '767586bfa4068590df382f09af01d3b72f07f050'),
         'test': 'tests/bml-workflow-trial-dom.py',
         'test_blob': ('100644', '767586bfa4068590df382f09af01d3b72f07f050'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/bml-workflow-trial.cjs': {
         'before': ('100644', 'd0e28ba8d0daa5c2c61b3a1ea8a4654fcc18bc8f'),
-        'after': ('100644', 'b0d4846ddd686c8a637d1b744663b0ce836896b3'),
+        'after': ('100644', '532582551b5c9431d5be95787a17bec281237d7c'),
         'test': 'tests/bml-workflow-trial.cjs',
-        'test_blob': ('100644', 'b0d4846ddd686c8a637d1b744663b0ce836896b3'),
+        'test_blob': ('100644', '532582551b5c9431d5be95787a17bec281237d7c'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/g-action-sequence-ui.cjs': {
         'before': ('100644', 'd487e2f96d17867dc7fcb2e1b826803e16568ce2'),
-        'after': ('100644', '7640faa48cb4313fec68fe5165ec611e0753dae2'),
+        'after': ('100644', 'a37734f3a6625b5a66ceb8e5f9f8f32b364f2700'),
         'test': 'tests/g-action-sequence-ui.cjs',
-        'test_blob': ('100644', '7640faa48cb4313fec68fe5165ec611e0753dae2'),
+        'test_blob': ('100644', 'a37734f3a6625b5a66ceb8e5f9f8f32b364f2700'),
+
+
+
+
+
+
+
+
+
+
     },
     'resource/scoped-learning.js': {
         'before': ('100644', 'f3008a9c594fb4a9d0af9cfdefa154b61a633059'),
         'after': ('100644', '1dcfa00fa611ff62961a039a26529331216cbe02'),
         'test': 'tests/main-v4-product-scoped-pause.cjs',
         'test_blob': ('100644', '07ab605217cee55cdc305896c9776d34aba3f534'),
+
+
+
+
+
+
+
+
+
+
     },
     'resource/collector.js': {
         'before': ('100644', '20ff623d456e0230a82960163b65b1c6ba51dc38'),
         'after': ('100644', '96e2311b53a0f76910d6c5fd7f1fd73a572abc16'),
         'test': 'tests/main-v4-learner-toolbar-dom.py',
         'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
+
+
+
+
+
+
+
+
+
+
     },
     'engines.js': {
         'before': ('100644', '56240d9f67c95fb7489d97397e20e543454e4e45'),
-        'after': ('100644', '5b3ad082982bcb7047966d464f5befcaf2721d0f'),
+        'after': ('100644', '15dfa7639460f9dc3a282208399ac5f23a92ca1f'),
         'test': 'tests/m148-learned-upload-rule-productization.cjs',
-        'test_blob': ('100644', 'd8edb5cd8dde0f1b0afd997a69ed4acbeb85579c'),
+        'test_blob': ('100644', '98ba4de3042f07cae0a8540c1b2538a380069ba1'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/m148-learned-upload-rule-productization.cjs': {
         'before': ('100644', 'c0c35b345365022e7b2dfe1e81474203735bfab0'),
-        'after': ('100644', 'd8edb5cd8dde0f1b0afd997a69ed4acbeb85579c'),
+        'after': ('100644', '98ba4de3042f07cae0a8540c1b2538a380069ba1'),
         'test': 'tests/m148-learned-upload-rule-productization.cjs',
-        'test_blob': ('100644', 'd8edb5cd8dde0f1b0afd997a69ed4acbeb85579c'),
+        'test_blob': ('100644', '98ba4de3042f07cae0a8540c1b2538a380069ba1'),
+
+
+
+
+
+
+
+
+
+
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', '73ae9567b22ca7ddbf10369efec30ff93c277c06'),
-        'test': 'tests/main-v4-learner-navigation.cjs',
-        'test_blob': ('100644', '95e00534daa97a959e8a87004ab5d3826fb85747'),
+        'after': ('100644', '4244ae70e9db9bad43b0710c885a39a37f7a116a'),
+        'tests': [
+            {'path': 'tests/main-v4-learner-navigation.cjs', 'blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874')},
+            {'path': 'tests/manual-learning-handoff-ui.cjs', 'blob': ('100644', '8a66ca295ec67b95eac33e34890720fc25dd4775')},
+            {'path': 'tests/learner-state-persistence.cjs', 'blob': ('100644', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4')},
+            {'path': 'tests/g-action-chain-ui.cjs', 'blob': ('100644', '859d9bcba6b71fa1d5ae8fbd6d5891a35b45f3bc')},
+        ],
+
+
+
+
+
+
+
+
+
+
+    },
+    'resource/learner-guide.js': {
+        'before': None,
+        'after': ('100644', 'e22ba1adaf5bfdd4fa6a79ec176c0aecbae65cba'),
+        'test': 'tests/manual-learning-handoff-ui.cjs',
+        'test_blob': ('100644', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'resource/learner-state.js': {
+        'before': None,
+        'after': ('100644', '929205125e76aed0dc9d0236e28e86c4c95facbe'),
+        'test': 'tests/learner-state-persistence.cjs',
+        'test_blob': ('100644', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/learner-state-persistence.cjs': {
+        'before': None,
+        'after': ('100644', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
+        'test': 'tests/learner-state-persistence.cjs',
+        'test_blob': ('100644', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
+
+
+
+
+
+
+
+
+
+
     },
     'resource/learner-attachments.js': {
         'before': None,
         'after': ('100644', 'c0d555632502db8ee53a59e932e2cd627e81103b'),
         'test': 'tests/learner-attachments-dom.py',
         'test_blob': ('100644', 'c0fae11d4f06dbaf7802c8d852d17fe9965dc7db'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/learner-attachments-dom.py': {
         'before': None,
         'after': ('100644', 'c0fae11d4f06dbaf7802c8d852d17fe9965dc7db'),
         'test': 'tests/learner-attachments-dom.py',
         'test_blob': ('100644', 'c0fae11d4f06dbaf7802c8d852d17fe9965dc7db'),
+
+
+
+
+
+
+
+
+
+
     },
     'resource/learner.html': {
         'before': ('100644', 'cdcc426ca283670086b8a390981323d8ed2d66d3'),
-        'after': ('100644', '3a452c636f91dd4881a4cdd8f81c48a3bfd4a88b'),
-        'test': 'tests/main-v4-learner-navigation.cjs',
-        'test_blob': ('100644', '95e00534daa97a959e8a87004ab5d3826fb85747'),
+        'after': ('100644', 'ca992fb2595373ec0434574a9d97c28b7186c2d6'),
+        'tests': [
+            {'path': 'tests/main-v4-learner-navigation.cjs', 'blob': ('100644', '98a52026291d55da665f1dfe468b14495101d874')},
+            {'path': 'tests/manual-learning-handoff-ui.cjs', 'blob': ('100644', '8a66ca295ec67b95eac33e34890720fc25dd4775')},
+        ],
+
+
+
+
+
+
+
+
+
+
     },
     'tests/g-action-chain-dom.py': {
         'before': ('100644', '11e146d046d08e22330c79752c815e78342446b5'),
         'after': ('100644', '3a5bef714955f766b8411c80368577a0e16d59de'),
         'test': 'tests/g-action-chain-dom.py',
         'test_blob': ('100644', '3a5bef714955f766b8411c80368577a0e16d59de'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/v4-builtin-management-dom.py': {
         'before': ('100644', '1a5ec83d819fc5fac11ec5c6615d1027417f34cb'),
-        'after': ('100644', 'bda6a81f2c35a05a5fda3da7c61db5047b4ae41f'),
+        'after': ('100644', '891d6dc24658a8ed3a536661b4661512779a55b0'),
         'test': 'tests/v4-builtin-management-dom.py',
-        'test_blob': ('100644', 'bda6a81f2c35a05a5fda3da7c61db5047b4ae41f'),
+        'test_blob': ('100644', '891d6dc24658a8ed3a536661b4661512779a55b0'),
+
+
+
+
+
+
+
+
+
+
     },
     'group-settings-transfer.js': {
         'before': ('100644', '15bb65aea7c443259fecf671c208177012148627'),
-        'after': ('100644', '515f8a843a6479a38748a833a527fe179a0cf17e'),
+        'after': ('100644', '1c4d8bdfa79123876725b726ff8b3e7840b6e8c6'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '174fcbfad84eae3e9d06b9dde2f0fb78a13c7e24'),
+        'test_blob': ('100644', '232299267eeb0b03e19436abd3688b4419a33e57'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/main-v4-original-mime-signature.cjs': {
+        'before': None,
+        'after': ('100644', '28a022dede784644a0f49a79ba83bb19faa74526'),
+        'test': 'tests/main-v4-original-mime-signature.cjs',
+        'test_blob': ('100644', '28a022dede784644a0f49a79ba83bb19faa74526'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/v3-alpha7-9.cjs': {
         'before': ('100644', 'a83d6f244f202f0a9c6404cd332337c22ea062bf'),
-        'after': ('100644', '17bc8f381997e88c2ed8e1d55c70f26928a77e48'),
-        'test': 'tests/v3-alpha7-9.cjs',
-        'test_blob': ('100644', '17bc8f381997e88c2ed8e1d55c70f26928a77e48'),
+        'after': ('100644', 'bb9cf182ca495019d29c2d2b2cb1831ea74a2a7c'),
+        'tests': [
+            {'path': 'tests/v3-alpha7-9.cjs', 'blob': ('100644', 'bb9cf182ca495019d29c2d2b2cb1831ea74a2a7c')},
+            {'path': 'tests/main-v4-original-mime-signature.cjs', 'blob': ('100644', '28a022dede784644a0f49a79ba83bb19faa74526')},
+        ],
+
+
+
+
+
+
+
+
+
+
     },
     'tests/v3-beta1-3.cjs': {
         'before': ('100644', '913f72571d2b0a3af6c645f35bf6ee6f4e803717'),
         'after': ('100644', 'fc26fb4e63a5460c53f2335ede7e6e1df9be13d4'),
         'test': 'tests/v3-beta1-3.cjs',
         'test_blob': ('100644', 'fc26fb4e63a5460c53f2335ede7e6e1df9be13d4'),
+
+
+
+
+
+
+
+
+
+
     },
     'gallery-grid-reconcile.js': {
         'before': ('100644', '8ed94008718489b03c8d78311602c28b63a0f276'),
-        'after': ('100644', '70ead5d48a22be28cd26cca0b5b735e907a37eaa'),
+        'after': ('100644', '0203a698cc87f76b9fdbabfc3035d0f3eb105560'),
         'test': 'tests/main-v4-collection-gallery-joint.cjs',
-        'test_blob': ('100644', 'f8a68ae9e5254f38efe3b50fe116e30d883468ad'),
+        'test_blob': ('100644', '4ee5d4893e7c584e9d7e0d96b66d6bef10cbb1fa'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/r15-s57-s63-learned-upload-dom.py': {
         'before': ('100644', '05284d32090c9531de0a523148ed80e96e6460d8'),
-        'after': ('100644', '4e364fae3ca6c86892aa746e091794788511a141'),
+        'after': ('100644', '442ce2d93d1ded20af05a7244c4320f2a9c09c9e'),
         'test': 'tests/ad-original-python-dom.py',
-        'test_blob': ('100644', 'cc54f0320cf63cbeb3e3894f89b0962b14adba63'),
+        'test_blob': ('100644', 'c1908023c6b7fefcff8fcf8541aca031fbc11e3e'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/r15-s57-s63-unified.cjs': {
         'before': ('100644', 'cae5d00e36e1b431bc5fd1107d291fef8f453263'),
-        'after': ('100644', '1d5ca78c836a44823eb428421fd043f910151004'),
+        'after': ('100644', '44b0ce249006d929bf90dbb54bcb111e0f419443'),
         'test': 'tests/r15-s57-s63-unified.cjs',
-        'test_blob': ('100644', '1d5ca78c836a44823eb428421fd043f910151004'),
+        'test_blob': ('100644', '44b0ce249006d929bf90dbb54bcb111e0f419443'),
+
+
+
+
+
+
+
+
+
+
     },
     'popup.js': {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
-        'after': ('100644', 'a549b9196c1868a2365788e6a03e9e1bdfe09248'),
-        'test': 'tests/104-engine-catalog-parity.cjs',
-        'test_blob': ('100644', '8093bf98e40912e783715b23f714635a47ebf7bf'),
+        'after': ('100644', 'feffa3dc75b848ce9e00fff1c5adc6be3fa516b9'),
+        'tests': [
+            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '63f2d57649b1f6acb706a31086b69a8432cb07df')},
+            {'path': 'tests/main-v4-popup-clipboard-button.cjs', 'blob': ('100644', '887e17e84a2a2d5dbb4875e22473ffc3b129de28')},
+            {'path': 'tests/main-v4-area-selection-pointer.cjs', 'blob': ('100644', '14641fc516efd1cf8facddb5b58858f7a675e7aa')},
+        ],
+
+
+
+
+
+
+
+
+
+
     },
     'options.html': {
         'before': ('100644', '48ddd6f9c78bad0debeccdbfc369bdc87ae6bf76'),
-        'after': ('100644', 'd9ed862c0616760cffbdef3b92c85f90f487107c'),
+        'after': ('100644', '96bf9a4702a0afe6427a31f5322efac9c7a8e836'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '174fcbfad84eae3e9d06b9dde2f0fb78a13c7e24'),
+        'test_blob': ('100644', '232299267eeb0b03e19436abd3688b4419a33e57'),
+
+
+
+
+
+
+
+
+
+
     },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
-        'after': ('100644', '2cb47b8dc609dde70bb73a4bfd3a67365aa7f7a5'),
+        'after': ('100644', 'da8ec4839104ec569e3943d34d780edda4db7cf8'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '174fcbfad84eae3e9d06b9dde2f0fb78a13c7e24'),
+        'test_blob': ('100644', '232299267eeb0b03e19436abd3688b4419a33e57'),
+
+
+
+
+
+
+
+
+
+
     },
     'group-management.html': {
         'before': ('100644', '91654245290a01d6011090b6ac64b5607a617b97'),
-        'after': ('100644', 'f36ed9c0defbc5c5dceec9e73fc8dd7dac791b43'),
+        'after': ('100644', '8edfd8721ece836a96163fc6aa6bd9151d143af9'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '174fcbfad84eae3e9d06b9dde2f0fb78a13c7e24'),
+        'test_blob': ('100644', '232299267eeb0b03e19436abd3688b4419a33e57'),
+
+
+
+
+
+
+
+
+
+
     },
     'manifest.json': {
         'before': ('100644', '843a1f1fd2f76e08ac2c0e64eb6ce3d27d3589b0'),
-        'after': ('100644', '5034da3b026a62bdcfcf6aa8f79626cb3816dc51'),
+        'after': ('100644', '1eed19b83d34da146b9c7b4feb2bc73ed7f5419c'),
         'test': 'tests/main-v4-final-entry-rebind.cjs',
-        'test_blob': ('100644', 'c73e79cdd8776052d17a7ecb5f4463b019a6aae1'),
+        'test_blob': ('100644', 'a1a3cae6be7cc49bc27209542d3480a7a5415a34'),
+
+
+
+
+
+
+
+
+
+
     },
     'search-result-readiness.js': {
         'before': ('100644', '1bb0e741c79c5edda18323060c9e987e19c6f719'),
-        'after': ('100644', 'b1f3ce6ee96bb911bd2ed0461660aa248814e62b'),
-        'test': 'tests/main-v4-final-entry-rebind.cjs',
-        'test_blob': ('100644', 'c73e79cdd8776052d17a7ecb5f4463b019a6aae1'),
+        'after': ('100644', 'b1a38287af85660bc23c3c1fcbf01de8fbcf5a30'),
+        'test': 'tests/yandex-kz-dual-engine-contract.cjs',
+        'test_blob': ('100644', 'fba3a53e828e1a44916db53f852092736dafc6c8'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/v4-n01-n06.cjs': {
         'before': ('100644', '9efa98d3c07bb99cb91bdf1327faa1ce258f66b3'),
-        'after': ('100644', '8d58227d9e7cf4ea044f65e83c9cc0c029e1b5a3'),
+        'after': ('100644', '363c5a746c2a403e1677c8c3b6a8889358d8c635'),
         'test': 'tests/v4-n01-n06.cjs',
-        'test_blob': ('100644', '8d58227d9e7cf4ea044f65e83c9cc0c029e1b5a3'),
+        'test_blob': ('100644', '363c5a746c2a403e1677c8c3b6a8889358d8c635'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/v4-version-identity.py': {
         'before': ('100644', '1831f12cb8b750875e628c1d2d0b86ca8b501db8'),
-        'after': ('100644', '209534b5f35d151d0a58104fe19b0f3041cc1204'),
+        'after': ('100644', 'd2e3950727a53778047d3dcb489605b2e509bb11'),
         'test': 'tests/v4-version-identity.py',
-        'test_blob': ('100644', '209534b5f35d151d0a58104fe19b0f3041cc1204'),
+        'test_blob': ('100644', 'd2e3950727a53778047d3dcb489605b2e509bb11'),
+
+
+
+
+
+
+
+
+
+
     },
     'tools/host_acceptance_ledger.py': {
         'before': ('100644', 'ae336956ffdd07e5d781a1ae26577cfd7160c884'),
-        'after': ('100644', '0c6404867fdaf9965d569175f0ae541857e89a5a'),
+        'after': ('100644', 'df4f8a7ec66a0d6f43ddfe95e56ce17dbf0d30c8'),
         'test': 'tests/m149-host-acceptance-ledger-validator.py',
-        'test_blob': ('100644', 'cdc1e2a430bc7af0e8a1b7f9562750c377326936'),
+        'test_blob': ('100644', '29c7373c5e6719a5fd3c7bd624ec569258f85c23'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/m149-host-acceptance-ledger-validator.py': {
         'before': ('100644', 'b1e085567b4e0c1572232f53acad296d7cb4e8a8'),
-        'after': ('100644', 'cdc1e2a430bc7af0e8a1b7f9562750c377326936'),
+        'after': ('100644', '29c7373c5e6719a5fd3c7bd624ec569258f85c23'),
         'test': 'tests/m149-host-acceptance-ledger-validator.py',
-        'test_blob': ('100644', 'cdc1e2a430bc7af0e8a1b7f9562750c377326936'),
+        'test_blob': ('100644', '29c7373c5e6719a5fd3c7bd624ec569258f85c23'),
+
+
+
+
+
+
+
+
+
+
     },
     'gallery.css': {
         'before': ('100644', '2209ebc47d13707142dc6711de901517bd6563e1'),
-        'after': ('100644', '107594e37a4fc2fc84f7881b1358a78b16365d7b'),
+        'after': ('100644', '29b377fb4b7d6536d379544a5f302997daddc36a'),
         'test': 'tests/main-v4-product-hd-context-dom.py',
-        'test_blob': ('100644', '3092e9d2423f9b8302cf4170fd37e18fa693bbe3'),
+        'test_blob': ('100644', '87972b6720c3dd939b4de3cbf3b2e0f2090d44bc'),
+
+
+
+
+
+
+
+
+
+
     },
     'gallery.html': {
         'before': ('100644', '18a53209e642dc51c5969b5c7725f5920c826e69'),
-        'after': ('100644', '35251edaac31f448b8e64e92bff69646f34ca8e9'),
-        'test': 'tests/main-v4-engine-gestures.cjs',
-        'test_blob': ('100644', 'a57daf648e34a8675c221b8d7c05ac49f7c44974'),
+        'after': ('100644', '04779b70c560e08326ce3a55f3da5e5dd29aac23'),
+        'tests': [
+            {'path': 'tests/main-v4-engine-gestures.cjs', 'blob': ('100644', 'c60e0f241443b924d1c86d72b3ec9588c35219d3')},
+            {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
+            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '0da57afd2e54daa5a2f999f78eb022686cf1ba80')},
+        ],
+
+
+
+
+
+
+
+
+
+
     },
     'resource/catalog.js': {
         'before': ('100644', 'c0a05dbf75310ffcb87062c2729e713e90649ff2'),
-        'after': ('100644', '415621cf1e584f476946e65bcf96c7a926421a17'),
-        'test': 'tests/main-v4-bookmark-query-contract.cjs',
-        'test_blob': ('100644', 'e8bc0aa81da43c96e8f54b694263145b8c7e6fdc'),
+        'after': ('100644', '568f31d674a12f0af4383ef4658739830f69fdff'),
+        'test': 'tests/main-v4-bookmark-gallery-bridge.cjs',
+        'test_blob': ('100644', 'fe8e640dc765247d355c4ebfb4116d78ab24144b'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/g-action-chain.cjs': {
+        'before': ('100644', 'd2d6409f5d826f476a9134f5fff84f427e26f451'),
+        'after': ('100644', 'c451736ed6165416d339bff2ad79edfee328dfce'),
+        'test': 'tests/g-action-chain.cjs',
+        'test_blob': ('100644', 'c451736ed6165416d339bff2ad79edfee328dfce'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/main-v4-concurrent-engine-recovery.cjs': {
+        'before': None,
+        'after': ('100644', 'bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4'),
+        'test': 'tests/main-v4-concurrent-engine-recovery.cjs',
+        'test_blob': ('100644', 'bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/main-v4-lens-viewport-coverage.cjs': {
+        'before': None,
+        'after': ('100644', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
+        'test': 'tests/main-v4-lens-viewport-coverage.cjs',
+        'test_blob': ('100644', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/main-v4-visual-upload-recovery.cjs': {
+        'before': None,
+        'after': ('100644', '370ec3294998d38ec2ef2ab37af76dce9c8e16a0'),
+        'test': 'tests/main-v4-visual-upload-recovery.cjs',
+        'test_blob': ('100644', '370ec3294998d38ec2ef2ab37af76dce9c8e16a0'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/main-v4-upload-evidence.cjs': {
+        'before': None,
+        'after': ('100644', '791cd15f19869508f89c358d60199639faa51f14'),
+        'test': 'tests/main-v4-upload-evidence.cjs',
+        'test_blob': ('100644', '791cd15f19869508f89c358d60199639faa51f14'),
+
+
+
+
+
+
+
+
+
+
+    },
+    '.github/workflows/jingsou-m144-regression.yml': {
+        'before': ('100644', 'ea95440a59c6a97c71ad97eda5d09ef45d5b97ad'),
+        'after': ('100644', 'dd6d1a28c586996dc191f7213450fdb767603513'),
+        'test': 'tests/m144-workflow-single-trigger.cjs',
+        'test_blob': ('100644', '8984247e0627fab259f0efd9e73b8f216df32611'),
+
+
+
+
+
+
+
+
+
+
+    },
+    '.github/workflows/main-v4-initial-admission.yml': {
+        'before': None,
+        'after': ('100644', '124b00084c610ce1b3b7cb44904d3a2470e0088e'),
+        'tests': [
+            {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad')},
+            {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+            {'path': 'tests/m149-yandex-97-manifest-preparation.py', 'blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
+            {'path': 'tests/yandex-tr-97case-replay-validator.py', 'blob': ('100644', '2eeff6ebf31f5143160c9b2b35366bf247ec217c')},
+        ],
+
+
+
+
+
+
+
+
+
+
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '3f38ee5d9147565817eaa3209cecdd29997118e0'),
-        'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'cc5cc52d8f72ae321d76e2e35d91178bab238817'),
+        'after': ('100644', '8a856020c767e8b0923db31577c4416a0a11f192'),
+        'tests': [
+            {'path': 'tests/main-v4-bookmark-dispatch-current-joint.cjs', 'blob': ('100644', 'd7d2d1666bae7ff04cbca5b337d53968ebe2a92b')},
+            {'path': 'tests/main-v4-learner-toolbar-dom.py', 'blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457')},
+        ],
+
+
+
+
+
+
+
+
+
+
     },
     'tests/main-v4-bookmark-gallery-bridge-dom.py': {
         'before': None,
-        'after': ('100644', 'd026e55222fb61b82b5d1426dde2f845e48e7caa'),
+        'after': ('100644', 'ecea5ec5829e9ff2d1a699e562391070a62b8fd2'),
         'test': 'tests/main-v4-bookmark-gallery-bridge-dom.py',
-        'test_blob': ('100644', 'd026e55222fb61b82b5d1426dde2f845e48e7caa'),
+        'test_blob': ('100644', 'ecea5ec5829e9ff2d1a699e562391070a62b8fd2'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'workspace-registry-status.js': {
+        'before': ('100644', 'ad015f031afe0b63fb02c46974a98a36a2be4fa3'),
+        'after': ('100644', 'caf4f738c1f3223d7e32a42dae06b319db189c92'),
+        'tests': [{'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', '2c678e0fcf0c3b4c91d4be4b7e9f847199c79f38')}],
     },
     'tests/v4-workspace-integration.cjs': {
         'before': ('100644', '23e2a01bb8e62de052a138be91174c5fb903cd10'),
-        'after': ('100644', '095358738c30df523aca9ff474741ad55b15e80f'),
+        'after': ('100644', '2c678e0fcf0c3b4c91d4be4b7e9f847199c79f38'),
         'test': 'tests/v4-workspace-integration.cjs',
-        'test_blob': ('100644', '095358738c30df523aca9ff474741ad55b15e80f'),
+        'test_blob': ('100644', '2c678e0fcf0c3b4c91d4be4b7e9f847199c79f38'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/bookmark-browser-hub-dom.py': {
         'before': ('100644', 'ef99635cad0ab92745415ae1f7973d256cd109eb'),
-        'after': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
+        'after': ('100644', 'c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
+        'test_blob': ('100644', 'c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d'),
+
+
+
+
+
+
+
+
+
+
     },
     'resource/hub.html': {
         'before': ('100644', 'b52fcec9f2751cfb0037c5135fd96da25bd9b421'),
-        'after': ('100644', '59fc5e31c53fd6c2d61dc2d092eee2a802d0f415'),
+        'after': ('100644', '1681e660f7308609f2ab3a1575c554507a5020db'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
+        'test_blob': ('100644', 'c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d'),
+
+
+
+
+
+
+
+
+
+
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', '63a75bf27c62e47ec5616b9ab9f00b2e692eb0cd'),
-        'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', '7c964282e4e4dfe150ca48eb81140a1430de006f'),
+        'after': ('100644', '2925462dfcbe3eef4c7a8caa9e3594309bc72b51'),
+        'tests': [
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'a0d10a59a7376b27fc01656bab35d4bf85cfdca9')},
+            {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '2b576b0821aa015a310675e1ca01013300e62b66')},
+        ],
+
+
+
+
+
+
+
+
+
+
     },
     'visual-v4/manual-handoff.js': {
         'before': ('100644', 'cb986d911161a347663ade8e8b4677f0171382af'),
         'after': ('100644', '37f2b994601385a2a1e707e61e1968ea81961651'),
         'test': 'tests/main-v4-shared-upload-receipt.cjs',
-        'test_blob': ('100644', '05e9ea45f5e124df4565e412f41405347c77a8d3'),
+        'test_blob': ('100644', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
+
+
+
+
+
+
+
+
+
+
     },
     'adapters/upload-result-session.js': {
         'before': ('100644', '5b1ea94a66b1387e7c753e1195a9044adae78f7e'),
-        'after': ('100644', '8954b831a202ff8eec49a1fcc379d1a3ce3aa767'),
+        'after': ('100644', '635a20d77f2c54a6e43a48fa32ebf68fceddf1b2'),
         'test': 'tests/main-v4-upload-collection-lifecycle.cjs',
-        'test_blob': ('100644', '55285b12ac84b0cf69402d6194c1b1f817eda3f2'),
+        'test_blob': ('100644', '248a5a25ad9c87a4d869a81e220bf8d1be28dc82'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/wf-learned-upload-gallery.cjs': {
         'before': ('100644', '9b87feac30bc97aeb467d9e533c0d14e74593274'),
-        'after': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
+        'after': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
-        'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
+        'test_blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/bml-gallery-document-recovery.cjs': {
+        'before': ('100644', 'c4441df983002ffeab989e06c293ee88e1061276'),
+        'after': ('100644', '534bc19089a38f13a6b6c62709148026439ccfd5'),
+        'test': 'tests/main-v4-runtime-cleanup-boundary.cjs',
+        'test_blob': ('100644', '121d6f1e0ece7fcf5678a55dfa0617e8b781151e'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'selection.js': {
+        'before': ('100644', '03fe2221e229bf378726d6f428cc1484547306c5'),
+        'after': ('100644', '6e8592a219d1d417454463f1624841e22be088cc'),
+        'tests': [
+            {'path': 'tests/main-v4-area-selection-pointer.cjs', 'blob': ('100644', '14641fc516efd1cf8facddb5b58858f7a675e7aa')},
+        ],
+
+
+
+
+
+
+
+
+
+
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'c70f6022332c8ee947f6b97e02e65bbc46559717'),
-        'test': 'tests/wf-learned-upload-gallery.cjs',
-        'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
+        'after': ('100644', '08f5d229f3152d9585e8e0b1d71245ae40059f07'),
+        'tests': [
+            {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
+            {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
+            {'path': 'tests/main-v4-pinterest-continuation-performance.cjs', 'blob': ('100644', 'eec6b0e7e2ad38665cfb8941d676013a6ebc5054')},
+            {'path': 'tests/wf-shopify-upload-result-fence.cjs', 'blob': ('100644', '90d39a8b3d6319c6aa24d920457612af14a73a1a')},
+            {'path': 'tests/wf-upload-document-receipt.cjs', 'blob': ('100644', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf')},
+            {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
+            {'path': 'tests/page-image-extraction.cjs', 'blob': ('100644', 'd2c216ae652e690eab0bd238a1209dd37e696f60')},
+            {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', '105e1a16758627cad2a2c2c4927c617a38043502')},
+            {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '5584a92477641868145bcc114a9579f909f1066b')},
+            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
+            {'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', '0cf966c982c165b3d4ca35ac6e0b124c9f8c34b2')},
+        ],
+
+
+
+
+
+
+
+
+
+
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '07e1442b9db75490af03a9cfdbbf9e5d8bdb457f'),
-        'test': 'tests/gallery-patch6-behavior.cjs',
-        'test_blob': ('100644', '325204f19119f65065140cb82c7a9830faa2d195'),
+        'after': ('100644', 'db6209160a5ce42075b4237c80f7defc6fe63c40'),
+        'tests': [
+            {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
+            {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
+            {'path': 'tests/main-v4-historical-gallery-byte-sort.cjs', 'blob': ('100644', '0778f4f7995fe55d3dc37ad7f8386bd8a1c97372')},
+            {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
+            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '0da57afd2e54daa5a2f999f78eb022686cf1ba80')},
+            {'path': 'tests/main-v4-product-download-context.cjs', 'blob': ('100644', '63c3be5cfca070c0ccce7ea216b9083f9d2d9023')},
+            {'path': 'tests/main-v4-original-mime-signature.cjs', 'blob': ('100644', '28a022dede784644a0f49a79ba83bb19faa74526')},
+            {'path': 'tests/main-v4-gallery-source-console-catalog.cjs', 'blob': ('100644', '994719a69f92521d3569d18f2522f7589fb7c219')},
+        ],
+
+
+
+
+
+
+
+
+
+
     },
     'resource/bookmark-dispatch.js': {
         'before': ('100644', '8aec9f9d138b165f7818709deb57425ca889d919'),
-        'after': ('100644', '822e58d1b94ae084c4c604866ff9ba4dfe64b78c'),
+        'after': ('100644', 'f7effdd32aa1c23b7ee0fbc1795557b2bac99df8'),
         'test': 'tests/main-v4-bookmark-plan-integrity.cjs',
-        'test_blob': ('100644', 'b0a6a174f8104d8b21a37c18fc2ae453b8e2d308'),
+        'test_blob': ('100644', '8bdd61a94ce3c607a3e5cc513bb8f9b20e9c1044'),
+
+
+
+
+
+
+
+
+
+
     },
     'visual-v4/manual-result-learner-bridge.js': {
         'before': ('100644', '504fa05bbf40a7dd0799888f4bff0e37d657e9dc'),
         'after': ('100644', '6454661b5addc6f32eafbec4f17a27b8cb4ee925'),
         'test': 'tests/main-v4-manual-grant-integrity.cjs',
         'test_blob': ('100644', 'ef1c5e0217a1de659678840ac8d362fab63b4ae3'),
+
+
+
+
+
+
+
+
+
+
     },
     'gallery-quality.js': {
         'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
-        'after': ('100644', '23d5ab42507713b1707eb00fb1a556c672111bba'),
+        'after': ('100644', '5b54d6c912d9b2cd7485d3338805436655d6b9f6'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
-        'test_blob': ('100644', 'ee7db5a72b9965982f597670413b0d4d7fd259fe'),
+        'test_blob': ('100644', '48c837761600cec04219b9780920e57a4e4a17d5'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'gallery-pixels-v3.js': {
+        'before': ('100644', '098cd765f78908fc70faec87e117d063d58da8de'),
+        'after': ('100644', '20b335f63b2e7f0700092f6ba6d5ee7f6204ebe7'),
+        'test': 'tests/v3-alpha7-9.cjs',
+        'test_blob': ('100644', 'bb9cf182ca495019d29c2d2b2cb1831ea74a2a7c'),
+
+
+
+
+
+
+
+
+
+
     },
     'resource/identity-migration.js': {
         'before': None,
         'after': ('100644', '88aaadfcefa0a1a60b505a05137f3b0df180e4b7'),
         'test': 'tests/main-v4-migration-lock-rollback.cjs',
         'test_blob': ('100644', 'b7222b5b717ccaa6f0b056fcd8893b268871a010'),
+
+
+
+
+
+
+
+
+
+
     },
     'resource/photo-evidence-reconcile.js': {
         'before': None,
-        'after': ('100644', '91cf6b80c74c201427d5fcf5c5dfa271a320d728'),
+        'after': ('100644', '33f9e3b7fe21d304e51f4bdb8be7c585300cf901'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
-        'test_blob': ('100644', 'ee7db5a72b9965982f597670413b0d4d7fd259fe'),
+        'test_blob': ('100644', '48c837761600cec04219b9780920e57a4e4a17d5'),
+
+
+
+
+
+
+
+
+
+
     },
     'resource/learner.css': {
         'before': ('100644', 'ee7af83849a5afd4027a9d4eb07971df1492149e'),
-        'after': ('100644', '1558c0d0170093a00d48637f5df67a5a81656159'),
+        'after': ('100644', '5b3b1cd70f2d3650eda0951662410fe61aec93b4'),
         'test': 'tests/main-v4-learner-stage-layout-dom.py',
-        'test_blob': ('100644', 'ae208528f0ac18eae37b595c1dffae7ce0d3cb58'),
+        'test_blob': ('100644', '69d3c6df9fc02510b3f9f6155fba4467f7b8c4d2'),
+
+
+
+
+
+
+
+
+
+
     },
     'resource/workspace-mode.js': {
         'before': None,
-        'after': ('100644', 'da1c8eba7908455075207956a3d40e51f2857fd1'),
+        'after': ('100644', '0053cf39080a13152fd69417dc3750cbecf932ab'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
+        'test_blob': ('100644', 'c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d'),
+
+
+
+
+
+
+
+
+
+
     },
     'resource/hub.css': {
         'before': ('100644', '256b603a60cfea0721664abdb91429b95e4d38c9'),
-        'after': ('100644', '69d4fc86ba14a977c3e3295f7b830e53bcb23ae3'),
+        'after': ('100644', 'a5746d91fa7328593e83b9c772bffb0e56d7615b'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
+        'test_blob': ('100644', 'c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/main-v4-learner-toolbar-dom.py': {
         'before': None,
         'after': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
         'test': 'tests/main-v4-learner-toolbar-dom.py',
         'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/m148-yandex-tr-recovery-gallery-contract.cjs': {
         'before': ('100644', '9241e28972230ed48426e1e9d948ea09272f74ec'),
-        'after': ('100644', 'd613ba314f9be46289649583f546e72af4bb636c'),
+        'after': ('100644', '487ffc5c624c41e439d2e70a8fa3c30449d1bbdb'),
         'test': 'tests/m148-yandex-tr-recovery-gallery-contract.cjs',
-        'test_blob': ('100644', 'd613ba314f9be46289649583f546e72af4bb636c'),
+        'test_blob': ('100644', '487ffc5c624c41e439d2e70a8fa3c30449d1bbdb'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/104-engine-catalog-parity.cjs': {
         'before': ('100644', '90fe57056fb364b4c64aad214ac13eb72a714645'),
-        'after': ('100644', '8093bf98e40912e783715b23f714635a47ebf7bf'),
+        'after': ('100644', '63f2d57649b1f6acb706a31086b69a8432cb07df'),
         'test': 'tests/104-engine-catalog-parity.cjs',
-        'test_blob': ('100644', '8093bf98e40912e783715b23f714635a47ebf7bf'),
-    },
-    'resource/hub.js': {
-        'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '3f38ee5d9147565817eaa3209cecdd29997118e0'),
-        'test': 'tests/main-v4-learner-toolbar-dom.py',
-        'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
+        'test_blob': ('100644', '63f2d57649b1f6acb706a31086b69a8432cb07df'),
+
+
+
+
+
+
+
+
+
+
     },
     'adapters/read-recovery.js': {
         'before': ('100644', 'bf961a73d0b464347032187ebbb2dfbfa0e1eb36'),
-        'after': ('100644', 'd52c96c9fe328f3e643416392233f5f614b5327d'),
-        'test': 'tests/main-v4-bing-google-context-recovery.cjs',
-        'test_blob': ('100644', 'a726fc479348df059c2722ce86d2085ce297714b'),
+        'after': ('100644', '17beac1d8fd22ac560b053098d67d8f81bc5a43f'),
+        'tests': [
+            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
+            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
+        ],
+
+
+
+
+
+
+
+
+
+
     },
     'selected-image-preparer.js': {
         'before': ('100644', '865c1bd51b58a4fbaaf08e02863b6436b851ed0c'),
-        'after': ('100644', '5279f7985ae2023a01203f41731b498dcede9ab6'),
+        'after': ('100644', '2aace2c1bb5121231a85ef8612372aa3b06ba006'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', 'aeb03168f860c71fef555a343812d1361cfa4b6d'),
+        'test_blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'gallery-cross-engine.js': {
+        'before': ('100644', '01aa0e9e573468d0c7b826366c2f3e8c8ffe1c1c'),
+        'after': ('100644', '3e5d7ea65d24064345bfb153942519a774fb4581'),
+        'test': 'tests/v3-alpha4-6.cjs',
+        'test_blob': ('100644', '8df7293df532e00c8bb842a4ea4a2e42cb3d648a'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/v3-alpha4-6.cjs': {
         'before': ('100644', 'b9f1ae783976dd38892903b5787606b056946089'),
-        'after': ('100644', '5c7d0fcc70b30332656162aaea7c7d390288fbed'),
+        'after': ('100644', '8df7293df532e00c8bb842a4ea4a2e42cb3d648a'),
         'test': 'tests/v3-alpha4-6.cjs',
-        'test_blob': ('100644', '5c7d0fcc70b30332656162aaea7c7d390288fbed'),
+        'test_blob': ('100644', '8df7293df532e00c8bb842a4ea4a2e42cb3d648a'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/ad-image-input-gallery-sync.cjs': {
         'before': ('100644', 'e6188260decc5fd754172be0f7c7a11c88a13e91'),
         'after': ('100644', '84f2084e9cb1715ed85fe41567b1f2fd80d00589'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', 'aeb03168f860c71fef555a343812d1361cfa4b6d'),
+        'test_blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d'),
+
+
+
+
+
+
+
+
+
+
     },
     'tests/m-recovery-and-image-observation.cjs': {
         'before': ('100644', 'bef1e8c0cf335d9cbab212c96cc844b316be8a8d'),
         'after': ('100644', '88b88d26a11f8dae496513945604f26ac24acea5'),
         'test': 'tests/main-v4-bing-google-context-recovery.cjs',
-        'test_blob': ('100644', 'a726fc479348df059c2722ce86d2085ce297714b'),
+        'test_blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f'),
+
+
+
+
+
+
+
+
+
+
     },
-    '.github/workflows/main-v4-initial-admission.yml': {
+
+    'tests/main-v4-gallery-second-search-session.cjs': {
         'before': None,
-        'after': ('100644', '0ea667f503ebbeb5402c5d836942b3ab020be788'),
-        'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
+        'after': ('100644', '3bc769f6d024883340813fd3a6f4f452c7226450'),
+        'test': 'tests/main-v4-gallery-second-search-session.cjs',
+        'test_blob': ('100644', '3bc769f6d024883340813fd3a6f4f452c7226450'),
+
+
+
+
+
+
+
+
+
+
     },
+    'tests/main-v4-upload-file-identity.cjs': {
+        'before': None,
+        'after': ('100644', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
+        'test': 'tests/main-v4-upload-file-identity.cjs',
+        'test_blob': ('100644', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/main-v4-upload-file-identity-chromium.py': {
+        'before': None,
+        'after': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
+        'test': 'tests/main-v4-upload-file-identity-chromium.py',
+        'test_blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
+
+
+
+
+
+
+
+
+
+
+    },
+
+    'engine-registry.js': {
+        'before': ('100644', '7edb282174a26b806fc050aede00932e0be9856c'),
+        'after': ('100644', '3f18cec8759d0120eac8ccd0591630369d7075d3'),
+        'test': 'tests/engine-registry.cjs',
+        'test_blob': ('100644', '95c175d734b8a761408448a56fb67d82453151f1'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'initial-site-config.js': {
+        'before': ('100644', '6d69f4f13e9476e5652a6bfc6a53d25fdde9100e'),
+        'after': ('100644', '0049a9a222e7864332fb3951e67b8e8f6f36f0fa'),
+        'test': 'tests/104-engine-catalog-parity.cjs',
+        'test_blob': ('100644', '63f2d57649b1f6acb706a31086b69a8432cb07df'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'search-engine-capabilities.js': {
+        'before': ('100644', 'f173c77010b85f6b13c91737bd6f6229132c6e9a'),
+        'after': ('100644', '07074598f2da5672aa904f8af0cb0d0a514985a9'),
+        'test': 'tests/ad-formal-mode-bisect.cjs',
+        'test_blob': ('100644', 'afde51f186fbdfe8ceaebb2d9103de9748b458f0'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'visual-v4/formal-bridge.js': {
+        'before': ('100644', '75dcc97ef69ad90affd060ac97444dd61becc771'),
+        'after': ('100644', '212800894a9d212693c32e82dcfe0f07d668e27f'),
+        'test': 'tests/r15-s62-lab-formal-bridge.cjs',
+        'test_blob': ('100644', '86366cb0639958dd547102572c0aaaef21c3466f'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'adapters/result-rules.js': {
+        'before': ('100644', 'ed3bd7f99469fdc533f314b0314655d072164892'),
+        'after': ('100644', 'cf7906fe4a9d0406f76f7a78ffe2725ea0ed74bb'),
+        'test': 'tests/v4-feedback-r15-s43-engine-seeds.cjs',
+        'test_blob': ('100644', '3f833a798f124ddfd4fd5dacf60290d5d5fc851c'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'adapters/upload-rules.js': {
+        'before': ('100644', '302f240a1aa04bacacad00d98c06ae453308a65c'),
+        'after': ('100644', '8db46cf22277bb1ba41cbbbea6d776325f977bff'),
+        'test': 'tests/yandex-upload-selector-evidence.cjs',
+        'test_blob': ('100644', 'd508554bf3426246a12c1662613a9503145dfeb8'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/yandex-kz-visual-entry.cjs': {
+        'before': ('100644', '74a132b7e7aa9befddcda2596967cada6c0c7291'),
+        'after': ('100644', 'd7d7262da8bcacd2ef5fd7f55749e951462ff6aa'),
+        'test': 'tests/yandex-kz-visual-entry.cjs',
+        'test_blob': ('100644', 'd7d7262da8bcacd2ef5fd7f55749e951462ff6aa'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/yandex-upload-selector-evidence.cjs': {
+        'before': ('100644', '38e8db8085228fd47da14a73769928b56999dab2'),
+        'after': ('100644', 'd508554bf3426246a12c1662613a9503145dfeb8'),
+        'test': 'tests/yandex-upload-selector-evidence.cjs',
+        'test_blob': ('100644', 'd508554bf3426246a12c1662613a9503145dfeb8'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/v4-feedback-r15-s43-engine-seeds.cjs': {
+        'before': ('100644', '0e9d7543b82815015c63908a7f8da35aba1a5385'),
+        'after': ('100644', '3f833a798f124ddfd4fd5dacf60290d5d5fc851c'),
+        'test': 'tests/v4-feedback-r15-s43-engine-seeds.cjs',
+        'test_blob': ('100644', '3f833a798f124ddfd4fd5dacf60290d5d5fc851c'),
+
+
+
+
+
+
+
+
+
+
+    },
+
+    'tests/104-engine-runtime-coverage.cjs': {
+        'before': ('100644', '4d285affaef32de8ae6092827a118e0da74d57ba'),
+        'after': ('100644', '430c54817647ff920ea6e39b9cf7755ac1567158'),
+        'test': 'tests/104-engine-runtime-coverage.cjs',
+        'test_blob': ('100644', '430c54817647ff920ea6e39b9cf7755ac1567158'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/m148d-host-acceptance-ledger.cjs': {
+        'before': ('100644', '0ae84cb95a352400bc72ca865766ec9227b4d3c1'),
+        'after': ('100644', '5728341d42c1232f68a29945201380174c9a29bc'),
+        'test': 'tests/m148d-host-acceptance-ledger.cjs',
+        'test_blob': ('100644', '5728341d42c1232f68a29945201380174c9a29bc'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/r15-s62-lab-formal-bridge.cjs': {
+        'before': ('100644', '612609bc89bb541ed02f13794664d362a41f96ed'),
+        'after': ('100644', '86366cb0639958dd547102572c0aaaef21c3466f'),
+        'test': 'tests/r15-s62-lab-formal-bridge.cjs',
+        'test_blob': ('100644', '86366cb0639958dd547102572c0aaaef21c3466f'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/r15-s63-r09-r11-r12-csv-audit.cjs': {
+        'before': ('100644', 'a1df5a831a4d93cfa917c45fecc3a7766084986e'),
+        'after': ('100644', '4edb8418ecbd66991b461b30f0df8daff069cc90'),
+        'test': 'tests/r15-s63-r09-r11-r12-csv-audit.cjs',
+        'test_blob': ('100644', '4edb8418ecbd66991b461b30f0df8daff069cc90'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'tests/main-v4-yandex-entry-ambiguity-dom.py': {
+        'before': None,
+        'after': ('100644', 'a0d10a59a7376b27fc01656bab35d4bf85cfdca9'),
+        'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
+        'test_blob': ('100644', 'a0d10a59a7376b27fc01656bab35d4bf85cfdca9'),
+
+
+
+
+
+
+
+
+
+
+    },
+
+    'docs/M148D-104-ENGINE-AND-BUG22-HOST-ACCEPTANCE.csv': {
+        'before': ('100644', '078d76d5a295556207be3e08bbedbbcd41a3830a'),
+        'after': ('100644', '3ff91047a46098ae023c623104bcc8843dc45f82'),
+        'test': 'tests/m148d-host-acceptance-ledger.cjs',
+        'test_blob': ('100644', '5728341d42c1232f68a29945201380174c9a29bc'),
+
+
+
+
+
+
+
+
+
+
+    },
+    'docs/EF-G-105-engine-rule-matrix.csv': {
+        'before': None,
+        'after': ('100644', '7c1c3c2d46a100abb8439d25c9e8154a7a2880eb'),
+        'test': 'tests/yandex-kz-dual-engine-contract.cjs',
+        'test_blob': ('100644', 'fba3a53e828e1a44916db53f852092736dafc6c8'),
+
+
+    },
+    'docs/M148D-105-ENGINE-EXECUTION-MATRIX.csv': {
+        'before': None,
+        'after': ('100644', 'c954d6c71057b1141aa215bfe1157f790ce5dc1b'),
+        'test': 'tests/yandex-kz-dual-engine-contract.cjs',
+        'test_blob': ('100644', 'fba3a53e828e1a44916db53f852092736dafc6c8'),
+
+
+    },
+    'docs/R09-R11-R12-105-engine-audit.csv': {
+        'before': None,
+        'after': ('100644', '8d20f0fc80ec1dae698ad4eb6abffd49e6abf2dc'),
+        'test': 'tests/yandex-kz-dual-engine-contract.cjs',
+        'test_blob': ('100644', 'fba3a53e828e1a44916db53f852092736dafc6c8'),
+
+
+    },
+    'tests/yandex-kz-dual-engine-contract.cjs': {
+        'before': None,
+        'after': ('100644', 'fba3a53e828e1a44916db53f852092736dafc6c8'),
+        'test': 'tests/yandex-kz-dual-engine-contract.cjs',
+        'test_blob': ('100644', 'fba3a53e828e1a44916db53f852092736dafc6c8'),
+
+
+    },
+    'tests/ad-formal-mode-bisect.cjs': {
+        'before': ('100644', '78303abd6f4bfbcc83eae905206bbc647fb130b6'),
+        'after': ('100644', 'afde51f186fbdfe8ceaebb2d9103de9748b458f0'),
+        'test': 'tests/ad-formal-mode-bisect.cjs',
+        'test_blob': ('100644', 'afde51f186fbdfe8ceaebb2d9103de9748b458f0'),
+
+    },
+    'tests/bm-l-cross-branch-integration.cjs': {
+        'before': ('100644', 'bd8394b57ed9d68f7b918e781b5cff390e80f0d0'),
+        'after': ('100644', 'f6c31434414988f121940546071e512777348e96'),
+        'test': 'tests/bm-l-cross-branch-integration.cjs',
+        'test_blob': ('100644', 'f6c31434414988f121940546071e512777348e96'),
+
+    },
+    'tests/bml-shared-visual-route.cjs': {
+        'before': ('100644', '74b704d42b5d2ed67896e45d24d87ef1e2105160'),
+        'after': ('100644', 'feb6e2239b2ba1a217596e0091a1bfea8a293b16'),
+        'test': 'tests/bml-shared-visual-route.cjs',
+        'test_blob': ('100644', 'feb6e2239b2ba1a217596e0091a1bfea8a293b16'),
+
+    },
+    'tests/engine-icon-coverage.cjs': {
+        'before': ('100644', '6c5ae1f39851ac49ba0b17173ca789ee1afd3a30'),
+        'after': ('100644', 'd9d14366fe19f8a4030d47f551718ec2dae130ec'),
+        'test': 'tests/engine-icon-coverage.cjs',
+        'test_blob': ('100644', 'd9d14366fe19f8a4030d47f551718ec2dae130ec'),
+
+    },
+
+
+
+
+
+    'tests/r15-s63-design-provider-contract.cjs': {
+        'before': ('100644', '56415b43f2ca5a156a207e1a12f69be9e0212409'),
+        'after': ('100644', '40a1ec09e9580f3365e8fefd30c344f002d41897'),
+        'test': 'tests/r15-s63-design-provider-contract.cjs',
+        'test_blob': ('100644', '40a1ec09e9580f3365e8fefd30c344f002d41897'),
+
+    },
+    'tests/r15-s63-r09-r11-r12-source-matrix.cjs': {
+        'before': ('100644', 'e5a0854d9ccda95ae7949cf48172b0009a3c307b'),
+        'after': ('100644', '80057dd858c6db6d96fb38dafb653d412c047037'),
+        'test': 'tests/r15-s63-r09-r11-r12-source-matrix.cjs',
+        'test_blob': ('100644', '80057dd858c6db6d96fb38dafb653d412c047037'),
+
+    },
+    'tests/recovery-r15-integration.cjs': {
+        'before': ('100644', 'de3245479e6913b145639fa4092b55b16aa3877f'),
+        'after': ('100644', '2aa255dfd7c4f7011f138b3a99952fcbc18f9afd'),
+        'test': 'tests/recovery-r15-integration.cjs',
+        'test_blob': ('100644', '2aa255dfd7c4f7011f138b3a99952fcbc18f9afd'),
+
+    },
+    'tests/recovery-seed-learning.cjs': {
+        'before': ('100644', 'c4777437c0d8295d8aa495e15ace2eeb3bdf8482'),
+        'after': ('100644', '910e9161fd983f33b9f00365094559639ca8c6d3'),
+        'test': 'tests/recovery-seed-learning.cjs',
+        'test_blob': ('100644', '910e9161fd983f33b9f00365094559639ca8c6d3'),
+
+    },
+    'tests/v4-feedback-r14.cjs': {
+        'before': ('100644', 'c309883ff3ad354932b6bba574b0f5ddea5fa77e'),
+        'after': ('100644', '6ca37fdc8edc4052a7977892b35297e9a0d28293'),
+        'test': 'tests/v4-feedback-r14.cjs',
+        'test_blob': ('100644', '6ca37fdc8edc4052a7977892b35297e9a0d28293'),
+
+    },
+    'tests/wf-ef-final-provenance.cjs': {
+        'before': ('100644', '8b304ac5038f74a43ac5b12ad5f11ecab19f7d55'),
+        'after': ('100644', '9c6d41c6a0d40b4261da5d00e7b8870c1a492e0d'),
+        'test': 'tests/wf-ef-final-provenance.cjs',
+        'test_blob': ('100644', '9c6d41c6a0d40b4261da5d00e7b8870c1a492e0d'),
+
+    },
+
+    'LICENSES/ENGINE-ICON-PROVENANCE.json': {
+        'before': ('100644', 'ff1f516612bf3b9894d35a562656e4b99e251b09'),
+        'after': ('100644', 'ee702f57188093440b49b57030186cc1355818da'),
+        'tests': [{'path':'tests/engine-icon-coverage.cjs','blob':('100644','d9d14366fe19f8a4030d47f551718ec2dae130ec')},{'path':'tests/yandex-kz-dual-engine-contract.cjs','blob':('100644','fba3a53e828e1a44916db53f852092736dafc6c8')}],
+
+    },
+    'tests/104-engine-keyword-result-probe-contract.cjs': {
+        'before': ('100644', '16aeda32bdefe13797cfa9dc450a703a7f62b918'),
+        'after': ('100644', '82802118f75a28ef3a8bfc20f5f73e73995dc865'),
+        'test': 'tests/104-engine-keyword-result-probe-contract.cjs',
+        'test_blob': ('100644', '82802118f75a28ef3a8bfc20f5f73e73995dc865'),
+    },
+    'tests/m146-yandex-tr-and-visual-picker-contract.cjs': {
+        'before': ('100644', 'bd569415b080ce6a80fd25a506f66b56907c8e86'),
+        'after': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1'),
+        'test': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs',
+        'test_blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1'),
+    },
+    'tests/wf-shopify-upload-result-fence.cjs': {
+        'before': ('100644', '7e40dab7e9f6edbb1ae1d5edd00d2cc4091b35ad'),
+        'after': ('100644', '90d39a8b3d6319c6aa24d920457612af14a73a1a'),
+        'test': 'tests/wf-shopify-upload-result-fence.cjs',
+        'test_blob': ('100644', '90d39a8b3d6319c6aa24d920457612af14a73a1a'),
+    },
+    'tests/wf-upload-document-receipt.cjs': {
+        'before': ('100644', '6d5a5f075cf5709b4e9f8b5407473d98fe370689'),
+        'after': ('100644', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf'),
+        'test': 'tests/wf-upload-document-receipt.cjs',
+        'test_blob': ('100644', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf'),
+    },
+    'tests/main-v4-legacy-bf199538.cjs': {
+        'before': None,
+        'after': ('100644', '48a566bb36782d337d32837300575ae0574c66e0'),
+        'test': 'tests/main-v4-legacy-bf199538.cjs',
+        'test_blob': ('100644', '48a566bb36782d337d32837300575ae0574c66e0'),
+    },
+    'tests/main-v4-runtime-cleanup-boundary.cjs': {
+        'before': None,
+        'after': ('100644', '121d6f1e0ece7fcf5678a55dfa0617e8b781151e'),
+        'test': 'tests/main-v4-runtime-cleanup-boundary.cjs',
+        'test_blob': ('100644', '121d6f1e0ece7fcf5678a55dfa0617e8b781151e'),
+    },
+
+    'docs/EF-G-104-engine-rule-matrix.csv': {
+        'before': ('100644', 'a54de030de1b2d7121ff586fc10c134af0c05ec4'),
+        'after': ('100644', '70c49dc9e3130a0467ea4b3a8fd54b207eb8f497'),
+        'test': 'tests/104-engine-matrix-integrity.cjs',
+        'test_blob': ('100644', 'c8a8e6740c2a01b5c8520b752f26ce0b5154c8bb'),
+    },
+
+    'docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv': {
+        'before': ('100644', 'dac8e27dc9ab6faa3b77d125f4790c7eb357037e'),
+        'after': ('100644', '80d062c97c763bf1b7b931c0644042d66d3ed179'),
+        'test': 'tests/m148d-104-engine-stage-matrix.cjs',
+        'test_blob': ('100644', '28f7ebf111aa1ca6cfad87e2c96c3336e1b84f9e'),
+    },
+
+    'docs/R09-R11-R12-104-engine-audit.csv': {
+        'before': ('100644', 'c2f4f574b0964341abbbc7b835a0d7f990fa084b'),
+        'after': ('100644', '7a957c1e7e0009d16e3c8dff260ce101a7cd6f58'),
+        'test': 'tests/r15-s63-r09-r11-r12-csv-audit.cjs',
+        'test_blob': ('100644', '4edb8418ecbd66991b461b30f0df8daff069cc90'),
+    },
+
+
+    'tests/main-v4-batch-engine-dedup.cjs': {
+        'before': None, 'after': ('100644', '0cf966c982c165b3d4ca35ac6e0b124c9f8c34b2'),
+        'test': 'tests/main-v4-batch-engine-dedup.cjs', 'test_blob': ('100644', '0cf966c982c165b3d4ca35ac6e0b124c9f8c34b2'),
+    },
+    'tests/main-v4-visual-entry-completeness.cjs': {
+        'before': None, 'after': ('100644', '2b576b0821aa015a310675e1ca01013300e62b66'),
+        'test': 'tests/main-v4-visual-entry-completeness.cjs', 'test_blob': ('100644', '2b576b0821aa015a310675e1ca01013300e62b66'),
+    },
+
+    'tools/output_path_safety.py': {'before': None, 'after': ('100644', '284614460f052f43d4b4f30d5ff83180dcb94396'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+    'tools/build_gate_checks.py': {'before': None, 'after': ('100644', '840d65157b892898bfe0f73bab480e4b9d149546'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+    'tools/runtime_archive_contract.py': {'before': None, 'after': ('100644', 'f64053ce91750ffffdce42f119f2454090eae14f'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+    'tools/prepare_yandex_tr_97case_manifest.py': {'before': ('100644', '560b4a3beb2aff2c96ef81f0b655e67c283a6fcf'), 'after': ('100644', '93bdf973bf26e51762635b97236894d263969e59'), 'test': 'tests/m149-yandex-97-manifest-preparation.py', 'test_blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
+    'tools/yandex_tr_97case_replay.py': {'before': ('100644', 'fa450fb2a80adc5ce0bf6aa91ac0a8d053ac374a'), 'after': ('100644', 'f3d0d66bd6419b0c5f77ec97da5c618212b1f678'), 'test': 'tests/yandex-tr-97case-replay-validator.py', 'test_blob': ('100644', '2eeff6ebf31f5143160c9b2b35366bf247ec217c')},
+    'tools/render_engine_icons.py': {'before': ('100644', 'fd67ebc42132df19cccbfb94ea17f0151abecde0'), 'after': ('100644', 'bb375ee1f472ec79da6a3e9c42f31d4d69f3ca44'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+    'tools/imu_inventory.py': {'before': ('100644', 'f0d423b267c0c6b95e8b0f4ca457ffda0e69dd35'), 'after': ('100644', '3ced7e12e8d7c77959c9755bb2b06920a9576140'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+    'tools/rc3_audit.py': {'before': ('100644', '704661282befdb7175e50db6d131d8b885305bef'), 'after': ('100644', 'bd126ef6b0604deb96579f5b43b2baa579f0146a'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+    'tests/m149-yandex-97-manifest-preparation.py': {'before': ('100644', '88d19006ed1d439b420afe25cf9e31a240f2f974'), 'after': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60'), 'test': 'tests/m149-yandex-97-manifest-preparation.py', 'test_blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
+    'tests/yandex-tr-97case-replay-validator.py': {'before': ('100644', '40a6ea2001ebc2c1c43eeac2c3d3779d94a8db54'), 'after': ('100644', '2eeff6ebf31f5143160c9b2b35366bf247ec217c'), 'test': 'tests/yandex-tr-97case-replay-validator.py', 'test_blob': ('100644', '2eeff6ebf31f5143160c9b2b35366bf247ec217c')},
+    'tests/fixtures/yandex-tr-97-cases/replay.schema.json': {'before': ('100644', 'cf6a5eef6662f4f4d57ed3442b7da4f61ecda2a1'), 'after': ('100644', '3de627d982c2f784bd29c15ba47179ccc99bebac'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+    'docs/YANDEX-TR-WINDOWS-CHROME-REPLAY.md': {'before': ('100644', 'f89b9c27d6ead21e55d34036f08bae2d332bea84'), 'after': ('100644', 'b53f6894920634518e8b1d6ec01e4d8090569f4c'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
+    'tests/m149-yandex-97-hardening.py': {'before': None, 'after': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
 
 }
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
@@ -777,13 +3210,31 @@ def difference(expected, actual):
 def authorized_expected(source, candidate, authorized):
     expected = dict(source)
     for path, delta in authorized.items():
-        if source.get(path) != delta['before'] or candidate.get(delta['test']) != delta['test_blob']:
+        tests = delta.get('tests')
+        if tests is None:
+            tests = [{'path': delta['test'], 'blob': delta['test_blob']}]
+        if source.get(path) != delta['before'] or not tests:
             raise ValueError('authorized change baseline or regression identity mismatch: '+path)
+        test_paths = [item['path'] for item in tests]
+        if len(test_paths) != len(set(test_paths)):
+            raise ValueError('duplicate authorized regression test: '+path)
+        for item in tests:
+            if candidate.get(item['path']) != item['blob']:
+                raise ValueError('authorized change baseline or regression identity mismatch: '+path+' -> '+item['path'])
         expected[path] = delta['after']
-        expected[delta['test']] = delta['test_blob']
+        for item in tests:
+            expected[item['path']] = item['blob']
     return expected
 
-def verify_ledger(rows, old, source, candidate):
+def verify_retirement(retired, old, source, candidate, archive):
+    for p, identity in retired.items():
+        if not (p.startswith('docs/') and p.endswith('.md') or p in ('upload-adapter.js', 'gallery-actions.css', 'gallery-classic.css')):
+            raise ValueError('unapproved retirement type: '+p)
+        if (source.get(p) or old.get(p)) != identity or archive.get(p) != identity or p in candidate:
+            raise ValueError('retirement identity mismatch: '+p)
+    return set(retired)
+
+def verify_ledger(rows, old, source, candidate, retired=()):
     if len(rows) != len({r['path'] for r in rows}) or {r['path'] for r in rows} != set(old) | set(source):
         raise ValueError('ledger coverage mismatch')
     for row in rows:
@@ -797,10 +3248,204 @@ def verify_ledger(rows, old, source, candidate):
             raise ValueError('unexpected V4 destination: ' + p)
         if p not in source:
             dest = row['proposed_destination']
-            if dest and candidate.get(dest) != old[p]:
+            if dest and candidate.get(dest) != old[p] and dest not in retired:
                 raise ValueError('missing legacy document: ' + p)
             if not dest and row['disposition'] != 'ARCHIVE_ONLY_PENDING_SEMANTIC_REVIEW':
                 raise ValueError('unapproved legacy retirement: ' + p)
+
+# Single source of truth for supplemental regression and historical evidence pins.
+PINNED_FILES = (
+    ('tests/g-action-chain.cjs', 'c451736ed6165416d339bff2ad79edfee328dfce'),
+    ('tests/main-v4-legacy-21081725.cjs', '788598a1fb473a36991dd7d5cac7ed632340ef7f'),
+    ('tests/main-v4-legacy-84001517.cjs', '7486f079fac7847c99521627cd4c52164ec15028'),
+    ('tests/main-v4-legacy-8bfda5d0.cjs', '7f3762ee7f7b9ee905d48b04962c77919326cdf8'),
+    ('tests/main-v4-legacy-f014edcd.cjs', 'b2a3e45a76211680f273cb6e13051734460e16e6'),
+    ('tests/main-v4-legacy-2541f872.cjs', 'c304468bc0911ab6cc4ff9bf9dcfc24263c7dc48'),
+    ('tests/main-v4-legacy-15a530f9.cjs', '81bab7f5492cf320e3bbf2c49e916b8a76b8fd71'),
+    ('tests/main-v4-legacy-53e94a20.cjs', '7f76728e14c84835b29641fa434ad003fcbe5315'),
+    ('tests/main-v4-legacy-24f3641f.cjs', '2eda794b54093b6a820e2308a39b647828e06cb3'),
+    ('tests/main-v4-legacy-1c9df92e.cjs', '4850d2072b8ab140d54d7e37fea3b46d9357191c'),
+    ('tests/main-v4-legacy-91c278d9.cjs', '6a9aca2c58b61c95aff8b98a0ec857813ff68046'),
+    ('tests/main-v4-legacy-bf199538.cjs', '48a566bb36782d337d32837300575ae0574c66e0'),
+    ('tests/main-v4-legacy-28cdd398.cjs', '785c4e651c6f452dbb501e20e85d57f028e49608'),
+    ('tests/main-v4-legacy-b35904c4.cjs', 'bc9206a1f832d014dfc88e329cdf0c407a9f93e4'),
+    ('tests/main-v4-legacy-bed68c5e.cjs', 'bb678b35ac48b9a6204e64adcf754cbf387f08ea'),
+    ('tests/main-v4-legacy-94c05b7e.cjs', '50b8a91605ab4c1886c002323559ee5baa52ee76'),
+    ('tests/main-v4-legacy-d4a0344e.cjs', 'b4de14d5fcf19c297443b83bb2b4b6b029b72173'),
+    ('tests/main-v4-legacy-0ca7957d.cjs', '7653ef64a63c24278c064d214dbb67074802303a'),
+    ('tests/main-v4-legacy-3dfc5f24.cjs', 'a8c2c62f6ce5183831635ca3adba8f5d1222b745'),
+    ('tests/main-v4-legacy-717efc08.cjs', '072cc771eaba69ec7e521b6f455037fea23bc5d6'),
+    ('tests/main-v4-legacy-91379777.cjs', 'a8d10576ebb1e27edae4159297a71a69842d682d'),
+    ('tests/main-v4-legacy-a35eb3a2.cjs', 'b17bf2a7df6f1b91ae22eecf0e812dce1c68fc66'),
+    ('tests/main-v4-legacy-99c58277.cjs', '72f15c2edbd9e97e8da18daaecca39fefd3e62d8'),
+    ('tests/main-v4-legacy-0a492a89.cjs', '1436e16c7cdf0dfff6bcb22a77f3ec08b8429dd8'),
+    ('tests/main-v4-legacy-187ed1f2.cjs', 'a4751736c9b4d00a2ebc9397d8a9cfcc0f3fd70d'),
+    ('tests/main-v4-legacy-990b4f7c.cjs', '5b5f560897b73b9d7002373499d666f1cb421f05'),
+    ('tests/main-v4-historical-recorder-lifecycle.cjs', 'b66c441230caccf8b6109e14ed20f322aa62d104'),
+    ('tests/main-v4-historical-private-receipt-boundaries.cjs', 'c58b6a576aabc2fd20f6158000283abf90f16026'),
+    ('tests/main-v4-historical-group-import-readback.cjs', '61b45ed020ef6de65611197d92263c3949e036b0'),
+    ('tests/main-v4-historical-gallery-byte-sort.cjs', '0778f4f7995fe55d3dc37ad7f8386bd8a1c97372'),
+    ('tests/main-v4-historical-adapter-boundary.cjs', 'ddc935096766936c3a55278e7014c09cca7f2e1d'),
+    ('tests/main-v4-historical-action-identity.cjs', '87a2ac9f715046f2974e53a24c8abb7eb1441c42'),
+    ('tests/main-v4-historical-gallery-keyword.cjs', '566023d26750755ece493f961a814fe707d4aa0f'),
+    ('tests/main-v4-historical-read-recovery.cjs', 'c89bf6362cd60398b2a72033ddb55ec0bd12b087'),
+    ('tests/main-v4-historical-archive-progress.cjs', '568bc2253a2ea71950ea32bc46b08c21e38cf95a'),
+    ('tests/main-v4-historical-dispatch-equivalence.cjs', '979cb6b6faf2fe565bdf4bc6dc43d706f6cf1a7b'),
+    ('tests/main-v4-historical-three-domain-fences.cjs', '2e6eef9dc8074a90aa153e0ab5b4ee65cd370cdb'),
+    ('tools/replay_open_historical.py', 'e8db054c7b06cd688288681511940f51090e3703'),
+    ('tests/104-engine-keyword-result-probe.py', '3b8b479614ee24127b0e20b44f1b6bf49bf6eca8'),
+    ('tests/104-engine-keyword-result-probe-contract.cjs', '82802118f75a28ef3a8bfc20f5f73e73995dc865'),
+    ('tests/main-v4-batch-product-dom.py', '13b712805b591c5e9171b3179a675994b61d1749'),
+    ('tests/main-v4-original-mime-signature.cjs', '28a022dede784644a0f49a79ba83bb19faa74526'),
+    ('tools/main-v4-admission-evidence.cjs', '19c9d6676535f93dd1b6dad7c7833be680eae1fc'),
+    ('tests/main-v4-admission-evidence.cjs', 'ce321434a8386f0d5f6c8a06d1319fb16f97356c'),
+    ('docs/legacy/branch-assets-b01/23d080c2d2e92c68c10057be6f740ed4c5ee55ec/docs/M155-GENERIC-KEYWORD-PROBE.md', '23d080c2d2e92c68c10057be6f740ed4c5ee55ec'),
+    ('docs/legacy/branch-assets-b01/4fcbfb5c7a12400428822d5ce1a58f9f8db0018d/docs/M156-ZNZMO-ROUTE-PROBE.md', '4fcbfb5c7a12400428822d5ce1a58f9f8db0018d'),
+    ('docs/legacy/branch-assets-b01/53b06403505c685c73bf0037e5f4b0300c632da9/docs/M148E-KEYWORD-RESULT-PROBE-ROUND2.md', '53b06403505c685c73bf0037e5f4b0300c632da9'),
+    ('docs/legacy/branch-assets-b01/a5bb18db8a1705cc3196931379541eefd67691f7/docs/M154-KEYWORD-ROUTE-PROBE.md', 'a5bb18db8a1705cc3196931379541eefd67691f7'),
+    ('docs/PR48-CONSOLIDATED-REVIEW-2026-12-03.md', '75b19c85faa6058e730c8b1a95bf97de46534056'),
+    ('docs/source-audit/V4-HISTORICAL-PROBE-INHERITANCE-2026-12-04.json', '99f75d647378dc5fd52b1b2a410e1117100e6e35'),
+    ('tests/ad-original-collector-runtime.cjs', '6dc345e0f0640b1ee74bb4d53dd1d3f688ab8450'),
+    ('tests/main-v4-batch-history-inheritance.cjs', 'fd6428fd1342f2174f8d09539a255d8429d563a2'),
+    ('tests/main-v4-bookmark-gallery-bridge-dom.py', 'ecea5ec5829e9ff2d1a699e562391070a62b8fd2'),
+    ('tests/main-v4-bookmark-gallery-bridge.cjs', 'fe8e640dc765247d355c4ebfb4116d78ab24144b'),
+    ('tests/main-v4-concurrent-engine-recovery.cjs', 'bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4'),
+    ('tests/main-v4-lens-viewport-coverage.cjs', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
+    ('tests/main-v4-visual-upload-recovery.cjs', '370ec3294998d38ec2ef2ab37af76dce9c8e16a0'),
+    ('tests/main-v4-upload-evidence.cjs', '791cd15f19869508f89c358d60199639faa51f14'),
+    ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
+    ('tests/m144-workflow-single-trigger.cjs', '8984247e0627fab259f0efd9e73b8f216df32611'),
+    ('tests/main-v4-bookmark-history-native-storage.py', '151b9a8828c92954d7957cf20cce177da05392b9'),
+    ('.github/workflows/main-v4-initial-admission.yml', '124b00084c610ce1b3b7cb44904d3a2470e0088e'),
+    ('tests/main-v4-upload-file-identity.cjs', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
+    ('tests/main-v4-upload-file-identity-chromium.py', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
+    ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
+    ('tests/main-v4-download-picker-attempt-fence.cjs', '3395107c3ef4710ca1967b2187093ed6fb5a8675'),
+    ('tests/main-v4-engine-open-publisher-joint.cjs', '80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e'),
+    ('tests/main-v4-final-bookmark-retry.cjs', '8d70e81d4674cea4b6c7f737cdce58a7b342a6b1'),
+    ('tests/main-v4-final-entry-rebind.cjs', 'a1a3cae6be7cc49bc27209542d3480a7a5415a34'),
+    ('tests/main-v4-final-legacy-migration.cjs', '63cbce378c8c3313b94498bcf74e134aa381ca6e'),
+    ('tests/main-v4-fluxdown-handoff-fence.cjs', '79a436af263a3217930eee00fa153e259e9aa893'),
+    ('tests/main-v4-four-panel-product-dom.py', 'dc6896025cb3475802aa5469ae166b0181d54c31'),
+    ('tests/main-v4-gallery-14-action-joint.cjs', '0da57afd2e54daa5a2f999f78eb022686cf1ba80'),
+    ('tests/main-v4-gallery-close-reopen.cjs', '93a886c24295f27a35cf3c92b3442bb57beac872'),
+    ('tests/main-v4-gallery-generation-joint.cjs', 'fccdcc697a6dea07391ff166740a2e8f6cee3b1c'),
+    ('tests/main-v4-gallery-keyword-learner-joint.cjs', 'e704d676826e02cbb8aee3f54f90200b59e92ecc'),
+    ('tests/main-v4-gallery-writer-generation-alias.cjs', 'dd000adb3cefdaa5410f8f72433030bff4de6e6d'),
+    ('tests/main-v4-hidden-selection-scope.cjs', '7136fd5fde81d5a03950bfa3161c59f4596d2b78'),
+    ('tests/main-v4-image-recording-history-joint.cjs', 'c806090f167463c83816d682e528b1e704bca1e4'),
+    ('tests/main-v4-input-batch-joint.cjs', '2af8a66fa80902ed09b5a49fe4dead4d7892d2e1'),
+    ('tests/main-v4-learned-rule-dispatch.cjs', '69f94f57ced931a55ce0cc4615e5d1c2b2605523'),
+    ('tests/main-v4-learner-archive-selection-revision.cjs', '0c6c4999e1103d1668bf27bf954b25b13707e19b'),
+    ('tests/main-v4-learner-marker-archive.cjs', '7e4f389925e0531336313149128cc73d58c06179'),
+    ('tests/main-v4-learner-navigation.cjs', '98a52026291d55da665f1dfe468b14495101d874'),
+    ('tests/main-v4-learner-toolbar-controller.cjs', 'c6a6f390a7e99fd2d6fc72f7e7d08f6f42fd2440'),
+    ('tests/main-v4-learner-toolbar-dom.py', 'b451228eee942367cea95e05ad00c02911525457'),
+    ('tests/main-v4-legacy-p-pagination.cjs', 'd23cf0a33f353942ec62040c2537e13012b4f392'),
+    ('tests/main-v4-live-failure-generation.cjs', 'ae5ddf6e643bd68fa53789213b999f89c4799148'),
+    ('tests/main-v4-live-publish-generation.cjs', 'd6b6fbdcaafb6df0d39815678e0265122928b5d2'),
+    ('tests/main-v4-m151-identity-compat.cjs', '48c837761600cec04219b9780920e57a4e4a17d5'),
+    ('tests/main-v4-manual-grant-clock-fence.cjs', 'e7ab034494ac44062e8a5cfda098183707009390'),
+    ('tests/main-v4-pinterest-continuation-performance.cjs', 'eec6b0e7e2ad38665cfb8941d676013a6ebc5054'),
+    ('tests/main-v4-popup-clipboard-button.cjs', '887e17e84a2a2d5dbb4875e22473ffc3b129de28'),
+    ('tests/main-v4-area-selection-pointer.cjs', '14641fc516efd1cf8facddb5b58858f7a675e7aa'),
+    ('tests/main-v4-gallery-filter-diagnostics.cjs', 'b11845efb89b66373d66992452f94d6dedd65452'),
+    ('tests/main-v4-product-download-context.cjs', '63c3be5cfca070c0ccce7ea216b9083f9d2d9023'),
+    ('tests/main-v4-product-evidence-refresh.cjs', '895217ef4e733d49e34a4bcdfa42d127a558c241'),
+    ('tests/main-v4-product-hd-context-dom.py', '87972b6720c3dd939b4de3cbf3b2e0f2090d44bc'),
+    ('tests/main-v4-product-keyword-context.cjs', '173ae4fcf2f147e1f2e73ed0d81e88a9e27bc32a'),
+    ('tests/main-v4-product-marker-integrity-dom.py', '4a7d0a1f9eff47570ad8e2017afaea682822f64e'),
+    ('tests/main-v4-product-marker-reconcile.cjs', '5b5e2afa16225db0a50ef25d02a455d2e2f2dbf1'),
+    ('tests/main-v4-product-pixel-retention.cjs', '2a98fc9ae718ad3921578174f8e4a4aa0207e052'),
+    ('tests/main-v4-product-publisher-batches.cjs', '7097d509e3432f7b737db711628306a66650a5ee'),
+    ('tests/main-v4-product-recording-controls.cjs', 'c1e35708347e25c8bd1a991bb2deba33a5547da5'),
+    ('tests/main-v4-product-recording-pause-dom.py', 'fd34c47077f5334597192bb781681b59b5c25171'),
+    ('tests/main-v4-product-recording-pause.cjs', '816e3fa42a8e5087befdbf4b809cc56fd38fa234'),
+    ('tests/main-v4-product-selected-search-context.cjs', 'c5a1369bc8554b7a0dcf7451c2606d00ebae329b'),
+    ('tests/main-v4-product-upload-ready.cjs', '28d717e740479d515368254477fe97dd845ac8c9'),
+    ('tests/main-v4-product-visual-batches.cjs', '573104eb837639a46b09ae3c9ad550891cfd2ffe'),
+    ('tests/main-v4-provider-serialized-pixel-fence.cjs', 'a48740c263b0bc0a48f13ab8d27c8e88abab6441'),
+    ('tests/main-v4-recording-control-guidance.cjs', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'),
+    ('tests/main-v4-recording-source-history.cjs', 'edf6a5cfe31984b345332acf569c55378b366d9d'),
+    ('tests/main-v4-retry-final-write-fence.cjs', 'ad9c3e0987a93b814cc68a642e2b99768f630bd9'),
+    ('tests/main-v4-retry-original-group.cjs', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f'),
+    ('tests/wf-shopify-upload-result-fence.cjs', '90d39a8b3d6319c6aa24d920457612af14a73a1a'),
+    ('tests/wf-upload-document-receipt.cjs', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf'),
+    ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9'),
+    ('tests/main-v4-runtime-cleanup-boundary.cjs', '121d6f1e0ece7fcf5678a55dfa0617e8b781151e'),
+    ('tests/main-v4-search-history-delete-readback.cjs', 'ae106f569300fca569f9278b750c1ab61f00a953'),
+    ('tests/main-v4-selected-filter-mode.cjs', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'),
+    ('tests/main-v4-selection-render-boundary.cjs', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'),
+    ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
+    ('tools/main_branch_audit.py', '040bde6858f44f5a18e005489ea786da0336e045'),
+    ('tests/main-v4-gallery-second-search-session.cjs', '3bc769f6d024883340813fd3a6f4f452c7226450'),
+    ("docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json", "db6ad3e074b0da61249456dda11514c15cabea4c"),
+    ("docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json", "840c8e8e17429da56a94655b5b1fafef99148f00"),
+    ("docs/source-audit/M03-M08-FUNCTION-INHERITANCE-DECISIONS.json", "4c58f543d1cfe560f11e1e86a40a06a552b8acac"),
+    ('tests/main-v4-pinterest-exact-input-priority.cjs', '99e04d4fedde5e46148060b0f0b46852355b7535'),
+    ('tests/m146-yandex-tr-and-visual-picker-contract.cjs', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1'),
+    ('tests/main-v4-export-filename-contract.cjs', '06dd9e945b24d3ac59293955f520e82140919020'),
+    ('tests/main-v4-search-never-auto-download.cjs', '8e9387505682bbfcc4bca0ecaebef525a54ca473'),
+    ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
+    ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
+)
+
+def verify_pinned_files(candidate, pins):
+    seen = set()
+    for name, sha in pins:
+        if name in seen:
+            raise ValueError('duplicate supplemental pin: '+name)
+        seen.add(name)
+        if len(sha) != 40 or any(char not in '0123456789abcdef' for char in sha):
+            raise ValueError('invalid supplemental pin SHA-1: '+name+' expected 40 lowercase hex, actual='+repr(sha))
+        expected = ('100644', sha)
+        actual = candidate.get(name)
+        if actual != expected:
+            raise ValueError('supplemental regression or evidence identity mismatch: '+name+' expected='+repr(expected)+' actual='+repr(actual))
+
+def ledger_immutable_sections(blob):
+    start = '## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）'.encode('utf-8')
+    end = '## 集中清理收口：已验证范围与剩余条件'.encode('utf-8')
+    a = blob.find(start)
+    b = blob.find(end, a + len(start)) if a >= 0 else -1
+    if a < 0 or b < 0:
+        return None
+    return blob[:a], blob[b:]
+
+def ledger_is_append_only(current, previous):
+    if not previous:
+        return True
+    c, p = ledger_immutable_sections(current), ledger_immutable_sections(previous)
+    return bool(c and p and c[0].endswith(p[0]) and c[1] == p[1])
+
+def verify_active_ledger(ref, candidate):
+    identity = candidate.get(ACTIVE_LEDGER)
+    if identity is None or identity[0] != '100644':
+        raise ValueError('active acceptance ledger missing or not a regular file')
+    parents = git('rev-list', '--parents', '-n', '1', ref).decode().strip().split()[1:]
+    if not parents:
+        raise ValueError('active ledger has no source parent for append-only verification')
+    # Pull-request merge checkouts have base + PR-head parents; direct branch
+    # checks have only the previous source commit. Compare to that exact parent.
+    previous_commit = parents[-1]
+    try:
+        previous = git('show', previous_commit + ':' + ACTIVE_LEDGER)
+    except subprocess.CalledProcessError:
+        previous = b''
+    current = git('show', ref + ':' + ACTIVE_LEDGER)
+    text = current.decode('utf-8')
+    if len(current) < 1000 or not text.startswith('## '):
+        raise ValueError('active acceptance ledger structure invalid')
+    required = ('I01–I12', '2 RAW_PASS / 25 RAW_NONZERO', 'R2-15/R2-16',
+                'UX-LEARN-01', 'UX-GALLERY-VERIFY-01', 'Windows host acceptance',
+                'BATCH-RESULT-DEDUP-01', 'VISUAL-PROBE-COMPLETENESS-01',
+                'VISUAL-NEGATIVE-BOUNDARY-01', 'GUARD-LEDGER-IDENTITY-01')
+    missing = [marker for marker in required if marker not in text]
+    if missing:
+        raise ValueError('active acceptance ledger invariant missing: ' + ', '.join(missing))
+    if previous and not ledger_is_append_only(current, previous):
+        raise ValueError('active acceptance ledger rewrote prior history; new records must be prepended')
+    return {'path': ACTIVE_LEDGER, 'bytes': len(current), 'append_only': True}
 
 def check(ref):
     head = git('rev-parse', ref + '^{commit}').decode().strip()
@@ -813,111 +3458,81 @@ def check(ref):
         if actual != sha:
             raise ValueError('archive pin moved: ' + refname)
     old, source, candidate = tree(OLD), tree(SOURCE), tree(head)
-    for name, sha in [["tests/main-v4-product-marker-integrity-dom.py","4a7d0a1f9eff47570ad8e2017afaea682822f64e"],["tests/main-v4-product-marker-reconcile.cjs","5b5e2afa16225db0a50ef25d02a455d2e2f2dbf1"],["tests/main-v4-learner-toolbar-controller.cjs","c6a6f390a7e99fd2d6fc72f7e7d08f6f42fd2440"],["tests/main-v4-product-publisher-batches.cjs","68e9da196b2cf32c769ec23f4a13d57b344986e1"],["tests/main-v4-final-legacy-migration.cjs","63cbce378c8c3313b94498bcf74e134aa381ca6e"],["tests/main-v4-product-visual-batches.cjs","573104eb837639a46b09ae3c9ad550891cfd2ffe"],["tests/main-v4-product-recording-pause.cjs","b6116b7acb3dc59c91f66d00b59811709eb50f3b"],["tests/main-v4-product-recording-controls.cjs","c1e35708347e25c8bd1a991bb2deba33a5547da5"],["tests/main-v4-product-keyword-context.cjs","0f384b5e6be3d325b4d6621ae8aca787f36b9015"],["tests/main-v4-product-recording-pause-dom.py","fd34c47077f5334597192bb781681b59b5c25171"],["tests/main-v4-product-hd-context-dom.py","3092e9d2423f9b8302cf4170fd37e18fa693bbe3"],["tests/main-v4-m151-identity-compat.cjs","ee7db5a72b9965982f597670413b0d4d7fd259fe"]]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('recording and gallery regression identity mismatch: '+name)
-    for name, sha in [('tests/main-v4-product-marker-reconcile.cjs', '5b5e2afa16225db0a50ef25d02a455d2e2f2dbf1'), ('tests/main-v4-product-publisher-batches.cjs', '68e9da196b2cf32c769ec23f4a13d57b344986e1'), ('tests/main-v4-product-marker-integrity-dom.py', '4a7d0a1f9eff47570ad8e2017afaea682822f64e'), ('tests/main-v4-learner-toolbar-controller.cjs', 'c6a6f390a7e99fd2d6fc72f7e7d08f6f42fd2440'), ('tests/main-v4-learner-toolbar-dom.py', 'b451228eee942367cea95e05ad00c02911525457'), ('tests/main-v4-learner-marker-archive.cjs', 'edac0d82c6a551f972d3fd5c74efd8e3f89e304d'), ('tests/main-v4-fluxdown-handoff-fence.cjs', '79a436af263a3217930eee00fa153e259e9aa893')]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('marker and publisher regression identity mismatch: '+name)
-    for name, sha in [('tests/main-v4-learner-toolbar-controller.cjs', 'c6a6f390a7e99fd2d6fc72f7e7d08f6f42fd2440'), ('tests/main-v4-learner-toolbar-dom.py', 'b451228eee942367cea95e05ad00c02911525457'), ('tests/main-v4-learner-marker-archive.cjs', 'edac0d82c6a551f972d3fd5c74efd8e3f89e304d'), ('tests/main-v4-four-panel-product-dom.py', 'f6c59ec292e3262fa575201cb9fc456e836dfed9'), ('tests/main-v4-popup-clipboard-button.cjs', 'c27ae21dde798228490bfcd4bff101778c07f968'), ('tests/main-v4-bookmark-gallery-bridge-dom.py', 'd026e55222fb61b82b5d1426dde2f845e48e7caa')]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('workspace regression identity mismatch: '+name)
-    if candidate.get('tests/main-v4-product-pixel-retention.cjs') != ('100644', '2a98fc9ae718ad3921578174f8e4a4aa0207e052'):
-        raise ValueError('pixel retention regression identity mismatch')
-    for name, sha in [('tests/main-v4-product-evidence-refresh.cjs', '962e5f4eee3203d212d1ce722aa75e68716eeab1'), ('tests/main-v4-product-upload-ready.cjs', 'bf874385fb44b46f10099e43ff6e97cb05edd662')]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('product regression identity mismatch: '+name)
-    for name, sha in [('tests/main-v4-final-entry-rebind.cjs', 'c73e79cdd8776052d17a7ecb5f4463b019a6aae1'), ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9')]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('review regression identity mismatch: '+name)
-    for name, sha in [('tests/main-v4-final-bookmark-retry.cjs', '3671a4c250aae013e22dbc0374be0e517946b972'), ('tests/main-v4-final-legacy-migration.cjs', '63cbce378c8c3313b94498bcf74e134aa381ca6e')]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('final regression identity mismatch: '+name)
+    active_ledger = verify_active_ledger(head, candidate)
+    verify_pinned_files(candidate, PINNED_FILES)
     if len(old) != 281 or len(source) != 756:
         raise ValueError('baseline count mismatch')
-    for name, sha in [('tests/main-v4-product-download-context.cjs','4d85426c99f4dfa3f4dbd91e7be1760d31a07af5'),('tools/main_branch_audit.py','86c403ac554a4319758617f6ad71c8d46bb01e5e')]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('batch 1 regression or audit identity mismatch: '+name)
-    if candidate.get('tests/main-v4-bookmark-result-fence.cjs') != ('100644', '762907433afd12b6ab6790a7a45137b91fa12956'):
-        raise ValueError('prior bookmark result fence regression identity mismatch')
-    if candidate.get('tests/main-v4-manual-grant-clock-fence.cjs') != ('100644', 'e7ab034494ac44062e8a5cfda098183707009390'):
-        raise ValueError('prior manual grant clock regression identity mismatch')
-    if candidate.get('tests/main-v4-learned-rule-dispatch.cjs') != ('100644', '69f94f57ced931a55ce0cc4615e5d1c2b2605523'):
-        raise ValueError('prior regression identity mismatch: tests/main-v4-learned-rule-dispatch.cjs')
-    if candidate.get('tests/main-v4-bookmark-gallery-bridge.cjs') != ('100644', '4e3150cfe0f2560591d0a8668bba88dbc738f704'):
-        raise ValueError('prior regression identity mismatch: tests/main-v4-bookmark-gallery-bridge.cjs')
-    if candidate.get('tests/main-v4-provider-serialized-pixel-fence.cjs') != ('100644', 'a48740c263b0bc0a48f13ab8d27c8e88abab6441'):
-        raise ValueError('prior regression identity mismatch: tests/main-v4-provider-serialized-pixel-fence.cjs')
-    if candidate.get('tests/main-v4-product-selected-search-context.cjs') != ('100644', 'c5a1369bc8554b7a0dcf7451c2606d00ebae329b'):
-        raise ValueError('prior regression identity mismatch: tests/main-v4-product-selected-search-context.cjs')
-    for name, sha in [('tests/main-v4-gallery-keyword-learner-joint.cjs', 'e704d676826e02cbb8aee3f54f90200b59e92ecc'), ('tests/ad-original-collector-runtime.cjs', 'ae58f776fa9f4bb6998463bb506cb594877538db')]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('batch 1 consolidated regression identity mismatch: '+name)
-    for name, sha in [["tests/main-v4-gallery-14-action-joint.cjs","63c70a81a4a835befccbe10e0a88cac096fdaaea"],["tests/main-v4-product-visual-batches.cjs","573104eb837639a46b09ae3c9ad550891cfd2ffe"],["docs/legacy/branch-assets-b01/53b06403505c685c73bf0037e5f4b0300c632da9/docs/M148E-KEYWORD-RESULT-PROBE-ROUND2.md","53b06403505c685c73bf0037e5f4b0300c632da9"],["docs/legacy/branch-assets-b01/a5bb18db8a1705cc3196931379541eefd67691f7/docs/M154-KEYWORD-ROUTE-PROBE.md","a5bb18db8a1705cc3196931379541eefd67691f7"],["docs/legacy/branch-assets-b01/23d080c2d2e92c68c10057be6f740ed4c5ee55ec/docs/M155-GENERIC-KEYWORD-PROBE.md","23d080c2d2e92c68c10057be6f740ed4c5ee55ec"],["docs/legacy/branch-assets-b01/4fcbfb5c7a12400428822d5ce1a58f9f8db0018d/docs/M156-ZNZMO-ROUTE-PROBE.md","4fcbfb5c7a12400428822d5ce1a58f9f8db0018d"],["docs/legacy/branch-assets-b01/75b19c85faa6058e730c8b1a95bf97de46534056/docs/PR48-CONSOLIDATED-REVIEW-2026-12-03.md","75b19c85faa6058e730c8b1a95bf97de46534056"]]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('historical evidence or previous regression identity mismatch: '+name)
-    if candidate.get('tests/main-v4-gallery-generation-joint.cjs') != ('100644', '4ac0642e3cd0f52af6e9c049d3ecab90978abc9d'):
-        raise ValueError('prior generation regression identity mismatch')
-    for name, sha in [["tests/main-v4-four-panel-product-dom.py","f6c59ec292e3262fa575201cb9fc456e836dfed9"],["tests/main-v4-engine-open-publisher-joint.cjs","d0a730690ab4087302d121d7b4a62fe3f2226f7e"]]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('previous product regression identity mismatch: '+name)
-    if candidate.get('tests/main-v4-input-batch-joint.cjs') != ('100644', '2af8a66fa80902ed09b5a49fe4dead4d7892d2e1'):
-        raise ValueError('prior input batch regression identity mismatch')
-    if candidate.get('tests/main-v4-batch-history-inheritance.cjs') != ('100644', 'ff28e7b8d6bc048577ce5f6975a4d911f0d8b8c5'):
-        raise ValueError('batch history inheritance regression identity mismatch')
-    if candidate.get('tests/main-v4-legacy-p-pagination.cjs') != ('100644', 'd23cf0a33f353942ec62040c2537e13012b4f392'):
-        raise ValueError('legacy p pagination regression identity mismatch')
-    if candidate.get('tests/main-v4-recording-source-history.cjs') != ('100644', 'edf6a5cfe31984b345332acf569c55378b366d9d'):
-        raise ValueError('recording source history regression identity mismatch')
-    if candidate.get('tests/main-v4-image-recording-history-joint.cjs') != ('100644', 'c806090f167463c83816d682e528b1e704bca1e4'):
-        raise ValueError('image recording history joint regression identity mismatch')
-    if candidate.get('tests/main-v4-selection-render-boundary.cjs') != ('100644', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'):
-        raise ValueError('selection render boundary regression identity mismatch')
-    if candidate.get('tests/main-v4-live-publish-generation.cjs') != ('100644', 'd6b6fbdcaafb6df0d39815678e0265122928b5d2'):
-        raise ValueError('live publication generation regression identity mismatch')
-    if candidate.get('tests/main-v4-learner-archive-selection-revision.cjs') != ('100644', '0c6c4999e1103d1668bf27bf954b25b13707e19b'):
-        raise ValueError('learner archive selection regression identity mismatch')
-    if candidate.get('tests/main-v4-search-history-delete-readback.cjs') != ('100644', 'bf80d4eb6d16f4e6c625d6e05194ba310eeca7af'):
-        raise ValueError('search history deletion readback regression identity mismatch')
-    if candidate.get('tests/main-v4-gallery-close-reopen.cjs') != ('100644', '93a886c24295f27a35cf3c92b3442bb57beac872'):
-        raise ValueError('gallery close reopen regression identity mismatch')
-    if candidate.get('tests/main-v4-live-failure-generation.cjs') != ('100644', 'ae5ddf6e643bd68fa53789213b999f89c4799148'):
-        raise ValueError('live failure generation regression identity mismatch')
-    if candidate.get('tests/main-v4-retry-final-write-fence.cjs') != ('100644', '9023059f0a4dac4724912eb5a81da7d3f2ea8cde'):
-        raise ValueError('retry final write regression identity mismatch')
-    if candidate.get('tests/main-v4-gallery-writer-generation-alias.cjs') != ('100644', 'dd000adb3cefdaa5410f8f72433030bff4de6e6d'):
-        raise ValueError('gallery writer generation alias regression identity mismatch')
-    if candidate.get('tests/main-v4-download-picker-attempt-fence.cjs') != ('100644', '3395107c3ef4710ca1967b2187093ed6fb5a8675'):
-        raise ValueError('download picker attempt regression identity mismatch')
-    if candidate.get('tests/main-v4-hidden-selection-scope.cjs') != ('100644', '7136fd5fde81d5a03950bfa3161c59f4596d2b78'):
-        raise ValueError('hidden selection scope regression identity mismatch')
-    for name, sha in [('tests/main-v4-retry-original-group.cjs', 'ec6ce9491e47468246f3ca19026a903612989486'), ('tests/main-v4-learner-navigation.cjs', '95e00534daa97a959e8a87004ab5d3826fb85747')]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('retry or learner navigation regression identity mismatch: '+name)
-    if candidate.get('tests/main-v4-selected-filter-mode.cjs') != ('100644', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'):
-        raise ValueError('selected filter mode regression identity mismatch')
-    if candidate.get('tests/main-v4-recording-control-guidance.cjs') != ('100644', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'):
-        raise ValueError('recording control guidance regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
+    git('merge-base', '--is-ancestor', RETIREMENT_ANCESTOR, head)
+    retired = verify_retirement(RETIRED_PATHS, old, source, candidate, tree(RETIREMENT_ANCESTOR))
+    for path in retired:
+        expected.pop(path, None)
     lost = difference(expected, candidate)
     if lost:
         raise ValueError('missing or changed V4 paths: ' + ', '.join(lost))
     ledger = json.loads(git('show', head + ':' + LEDGER))
     if (ledger['old_commit'], ledger['old_tree'], ledger['source_commit'], ledger['source_tree']) != (OLD, OLD_TREE, SOURCE, SOURCE_TREE):
         raise ValueError('ledger baseline mismatch')
-    verify_ledger(ledger['rows'], old, source, candidate)
+    verify_ledger(ledger['rows'], old, source, candidate, retired)
     return {'head':head, 'candidate_tree':git('rev-parse',head+'^{tree}').decode().strip(),
-            'exact_v4_files':len(source)-len(AUTHORIZED), 'authorized_deltas':sorted(AUTHORIZED), 'candidate_files':len(candidate),
-            'admission':'PASS', 'functional_acceptance':'NOT_RUN', 'cleanup':'BLOCKED', 'release':'BLOCKED'}
+            'exact_v4_files':len(source)-len(AUTHORIZED)-len(retired & set(source)), 'retired_paths':sorted(retired), 'authorized_deltas':sorted(AUTHORIZED), 'candidate_files':len(candidate),
+            'admission':'PASS', 'active_ledger':active_ledger, 'functional_acceptance':'NOT_RUN', 'cleanup':'BLOCKED', 'release':'BLOCKED'}
 
 def self_test():
+    # Reject duplicate dict-literal keys before Python silently overwrites an
+    # earlier source authorization with a stale later entry.
+    module = ast.parse(open(__file__, encoding='utf8').read(), filename=__file__)
+    authorized_assignment = next(node for node in module.body
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == 'AUTHORIZED' for target in node.targets))
+    keys = [ast.literal_eval(key) for key in authorized_assignment.value.keys if key is not None]
+    require(len(keys) == len(set(keys)), 'duplicate authorized source path')
+    pin_paths = [name for name, _ in PINNED_FILES]
+    require(len(pin_paths) == len(set(pin_paths)), 'duplicate supplemental pin path')
+    require(all(len(sha) == 40 and all(char in '0123456789abcdef' for char in sha) for _, sha in PINNED_FILES), 'invalid supplemental pin SHA-1 length or format')
+    workflow = AUTHORIZED['.github/workflows/main-v4-initial-admission.yml']
+    pins = dict(PINNED_FILES)
+    require(workflow['after'][1] == pins['.github/workflows/main-v4-initial-admission.yml'])
+    workflow_tests = workflow.get('tests') or [{'path': workflow['test'], 'blob': workflow['test_blob']}]
+    for item in workflow_tests:
+        if item['path'] in pins:
+            require(item['blob'][1] == pins[item['path']], 'workflow test disagrees with supplemental pin: '+item['path'])
+    # Every self-authorized regression file must pin its own exact after-blob;
+    # any regression file also present in supplemental pins must agree there.
+    for path, delta in AUTHORIZED.items():
+        tests = delta.get('tests')
+        if tests is None:
+            tests = [{'path': delta['test'], 'blob': delta['test_blob']}]
+        for item in tests:
+            test_path, test_blob = item['path'], item['blob']
+            if test_path in AUTHORIZED:
+                require(test_blob == AUTHORIZED[test_path]['after'], 'authorized self-test blob mismatch: '+test_path)
+            if test_path in pins:
+                require(test_blob[1] == pins[test_path], 'authorized test blob disagrees with supplemental pin: '+test_path)
+    old_ledger = ('old-prefix\\n## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）\\nold-table\\n## 集中清理收口：已验证范围与剩余条件\\nold-history\\n').encode('utf-8')
+    new_ledger = ('new-entry\\nold-prefix\\n## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）\\nnew-table\\n## 集中清理收口：已验证范围与剩余条件\\nold-history\\n').encode('utf-8')
+    require(ledger_is_append_only(new_ledger, old_ledger))
+    require(not ledger_is_append_only(new_ledger.replace(b'old-history', b'changed-history'), old_ledger))
+    require(not ledger_is_append_only(new_ledger.replace(b'old-prefix', b'changed-prefix'), old_ledger))
     a = ('100644', 'a'); b = ('100644', 'b')
-    assert difference({'a':a}, {'a':a,'extra':b}) == []
-    assert difference({'a':a}, {}) == ['a']
-    assert difference({'a':a}, {'a':b}) == ['a']
-    assert difference({'a':a}, {'a':('100755','a')}) == ['a']
+    require(difference({'a':a}, {'a':a,'extra':b}) == [])
+    require(difference({'a':a}, {}) == ['a'])
+    require(difference({'a':a}, {'a':b}) == ['a'])
+    require(difference({'a':a}, {'a':('100755','a')}) == ['a'])
     delta={'a':{'before':a,'after':b,'test':'test','test_blob':a}}
-    assert authorized_expected({'a':a},{'a':b,'test':a},delta)=={'a':b,'test':a}
+    require(authorized_expected({'a':a},{'a':b,'test':a},delta)=={'a':b,'test':a})
+    multi={'a':{'before':a,'after':b,'tests':[{'path':'test-one','blob':a},{'path':'test-two','blob':b}]}}
+    require(authorized_expected({'a':a},{'a':b,'test-one':a,'test-two':b},multi)=={'a':b,'test-one':a,'test-two':b})
+    for bad_multi in [
+        {'a':b,'test-one':a},
+        {'a':b,'test-one':a,'test-two':a},
+    ]:
+        try:
+            authorized_expected({'a':a},bad_multi,multi)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('multi-test authorization accepted missing or changed regression evidence')
     for bad in [{},{'a':b,'test':b}]:
         try:
             authorized_expected({'a':a},bad,delta)
@@ -925,7 +3540,7 @@ def self_test():
             pass
         else:
             raise AssertionError('unverified delta accepted')
-    assert difference(authorized_expected({'a':a},{'test':a},delta),{'test':a})==['a']
+    require(difference(authorized_expected({'a':a},{'test':a},delta),{'test':a})==['a'])
     row = {'path':'legacy','old':{'mode':a[0],'sha':a[1]},'source':None,
            'proposed_destination':None,'disposition':'ARCHIVE_ONLY_PENDING_SEMANTIC_REVIEW'}
     verify_ledger([row], {'legacy':a}, {}, {})
@@ -936,7 +3551,43 @@ def self_test():
             pass
         else:
             raise AssertionError('negative ledger accepted')
-    print('PASS: exact bytes/mode, deletion/change injection, ledger omission, unauthorized retirement, missing archived document')
+    # Supplemental pins must use exact Git blob IDs and report expected/actual identity.
+    pin_a, pin_b = 'a' * 40, 'b' * 40
+    verify_pinned_files({'test':('100644',pin_a)}, [('test',pin_a)])
+    try:
+        verify_pinned_files({'test':('100644','a')}, [('test','a')])
+    except ValueError as exc:
+        require('invalid supplemental pin SHA-1' in str(exc), 'supplemental pin format diagnostic missing')
+    else:
+        raise AssertionError('malformed supplemental pin accepted')
+    try:
+        verify_pinned_files({}, [('test',pin_a)])
+    except ValueError as exc:
+        require("expected=('100644', '"+pin_a+"')" in str(exc) and 'actual=None' in str(exc), 'supplemental pin mismatch diagnostic missing expected/actual')
+    else:
+        raise AssertionError('missing supplemental pin accepted')
+    for snapshot, pins in [({}, [('test',pin_a)]), ({'test':('100644',pin_b)}, [('test',pin_a)]), ({'test':('100755',pin_a)}, [('test',pin_a)]), ({'test':('100644',pin_a)}, [('test',pin_a),('test',pin_a)])]:
+        try:
+            verify_pinned_files(snapshot, pins)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('invalid supplemental pin accepted')
+    retired_path='docs/old.md'
+    require(verify_retirement({retired_path:a},{retired_path:a},{},{},{retired_path:a})=={retired_path})
+    for requested, original, archived, present in [
+        ({retired_path:b},{retired_path:a},{retired_path:a},{}),
+        ({retired_path:a},{retired_path:a},{},{}),
+        ({retired_path:a},{retired_path:a},{retired_path:a},{retired_path:a}),
+        ({'background.js':a},{'background.js':a},{'background.js':a},{})
+    ]:
+        try:
+            verify_retirement(requested, original, {}, present, archived)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('unverified retirement accepted')
+    print('PASS: exact bytes/mode, deletion/change injection, ledger omission, unauthorized retirement, missing archived document, retirement blob and type fences')
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)

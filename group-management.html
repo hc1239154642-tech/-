@@ -32,7 +32,7 @@
       <button id="exportGroupSettings" type="button">导出完整网站配置</button>
       <button id="importGroupSettings" type="button">导入网站配置</button>
       <input id="groupSettingsFile" type="file" accept=".json,application/json" hidden>
-      <span>包含关键词/设计网站分组、内置网站归属、自定义搜索网站和已选网站；不含历史、图片、账户信息。</span>
+      <span>包含各类网站分组、内置网站归属、自定义搜索网站和已选网站；不含学习上传证据、修订历史、图片、账户信息，迁移后须重新核验学习上传规则。</span>
     </div>
     <div id="groupImportReview" hidden>
       <p id="groupImportPreview" class="help" role="status"></p>
@@ -42,8 +42,8 @@
     </div>
     <p id="groupSettingsStatus" class="help" role="status" aria-live="polite"></p>
     <details id="builtinEngineManager" class="builtin-reverse-details">
-      <summary>统一搜索引擎管理（104 正式目录 + 40 待核验） <span id="builtinManageCount"></span></summary>
-      <p class="help">统一管理 144 条引擎记录：104 条正式目录记录（其中包含地区参数试验入口）、40 条待核验候选。地区试验不等于真实网站验收通过；逐站上传、结果采集与许可状态以验收矩阵为准。40 条候选只进入管理目录，不自动启用、不进入正式执行器；需完成真实网站、上传、结果解析及许可核验后再单独接入。删除后不参与新搜索，不随全部显示或版本升级恢复；保留原分组、顺序、勾选及历史。</p>
+      <summary>统一搜索引擎管理 <span id="builtinManageCount"></span></summary>
+<p class="help">统一管理内置正式引擎与待核验候选；地区试验不等于真实网站验收通过。逐站上传、结果采集与许可状态以验收矩阵为准。待核验候选只进入管理目录，不自动启用、不进入正式执行器；需完成真实网站、上传、结果解析及许可核验后再单独接入。删除后不参与新搜索，不随全部显示或版本升级恢复；保留原分组、顺序、勾选及历史。</p>
       <div class="reverse-sort-toolbar" role="group" aria-label="内置引擎批量管理">
         <input id="builtinManageSearch" type="search" placeholder="搜索名称、地区或 ID" aria-label="搜索内置引擎">
         <select id="builtinManageCategory" aria-label="统一引擎类别"><option value="all">全部类别</option><option value="reverse">以图搜图</option><option value="keyword">关键词 / 商品搜索</option><option value="design">图库 / 设计素材</option></select>

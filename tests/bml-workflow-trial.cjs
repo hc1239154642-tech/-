@@ -50,6 +50,22 @@ async function trial(mode='ok',scrolling=false,payload=pack){
  const makeStageVerdicts=review=>Object.fromEntries(review.stages.map(stage=>[stage.id,stage.evidenceOptions?.length?{verdict:'confirmed',node:stage.evidenceOptions[0].id,reason:'人工已核对该证据节点'}:{verdict:'not-applicable',node:null,reason:'人工核对后确认该站点不涉及此步骤'}]));
  const v6Get={...v4,version:6,formReplay:{...v4.formReplay,method:'GET',actionUrl:v4.template.replace('{query}','JINGSOU_WORKFLOW_QUERY')},stageVerdicts:makeStageVerdicts(R.parseWorkflow(JSON.stringify(v4)))};
  const v6Post={...v5,version:6,stageVerdicts:makeStageVerdicts(R.parseWorkflow(JSON.stringify(v5)))};
+ await t('historical V6 journal and portable samples remain readable, not deployable, without rewriting history',async()=>{
+  const legacyFrom=base=>{const {stageVerdicts,...rest}=base,sessionId=id(71),sampleId=id(72),first={revision:1,at:at+12,expectedOutcome:'expected entry',actualOutcome:'first observation',failureReason:'missing popup',verdict:'unexpected'},second={...first,revision:2,at:at+13,actualOutcome:'second observation',failureReason:'',verdict:'expected'};return {...rest,version:6,actionSessions:[{sessionId,site,recordMode:'single-document',state:'stopped',documentCount:1,eventCount:2,at:at+11,traceSignature:'old-trace-signature'}],annotations:[{...second,sampleId,sessionId,recordMode:'single-document',step:'entry',nodeIds:[id(1)],history:[first,second]}]};};
+  const original=[legacyFrom(v4),legacyFrom(v5),legacyFrom({...pack,version:3,template:null,rule:null,bindings:[],observations:[],formReplay:null}),legacyFrom({...pack,version:3,mode:'image',template:null,rule:null,bindings:[],observations:[],formReplay:null})];
+  for(const [i,p] of original.entries()){
+   const before=JSON.stringify(p),r=R.parseWorkflowForReview(before);A.equal(JSON.stringify(p),before);A.equal(r.projection,null);A.ok(!r.imageExecutionCandidate);A.equal(r.legacyReview.deployable,false);A.equal(r.legacyReview.liveVerified,false);A.deepEqual(r.legacyReview.annotations,p.annotations);A.deepEqual(r.legacyReview.sessions,p.actionSessions);A.equal(r.pack.version,p.mode==='image'?3:6);A.ok(!Object.hasOwn(r.pack,'actionSessions'));A.ok(!Object.hasOwn(r.pack,'annotations'));if(i<2)A.equal(r.pack.formReplay.method,i===0?'GET':'POST');if(i===0)A.equal(r.pack.formReplay.actionUrl,v6Get.formReplay.actionUrl);if(p.mode==='keyword')A.ok(Object.values(r.pack.stageVerdicts).every(x=>x.verdict==='missing'));
+   A.throws(()=>R.parseWorkflow(before));A.throws(()=>R.requireWorkflowExecutionPlan(r));
+   const legacy={version:1,entries:[{rev:1,parent:null,at:Date.now(),pack:p}]},db=structuredClone(legacy),storage={get:async k=>({[k]:structuredClone(db)}),set:async x=>{db.entries=structuredClone(x[R.WORKFLOW_JOURNAL_KEY].entries);}},locks={request:async(_key,f)=>f()};
+   const h=await R.workflowHistory(storage,site);A.deepEqual(h.rows[0].pack,p);A.deepEqual(db,legacy);await A.rejects(R.workflowExecutionFence(storage,before,h.heads[p.mode]));
+   const saved=await R.saveWorkflowRevision(storage,locks,JSON.stringify(r.pack),h.heads[p.mode],site);A.equal(saved.rev,2);A.deepEqual(db.entries[0],legacy.entries[0]);A.equal(db.entries[1].parent,1);A.deepEqual(db.entries[1].pack,r.pack);
+   const read=await R.workflowHistory(storage,site);A.equal(read.rows.length,2);A.deepEqual(read.rows[0].pack.annotations,p.annotations);
+  }
+  const good=original[0];for(const mutate of [p=>p.approved=true,p=>p.actionSessions[0].site='https://other.example',p=>p.actionSessions[0].at=Date.now()+100000,p=>p.annotations[0].nodeIds=[id(999)],p=>p.annotations[0].sessionId=id(999),p=>p.annotations.push(structuredClone(p.annotations[0])),p=>p.annotations[0].history[1].verdict='uncertain',p=>p.annotations[0].actualOutcome='tampered',p=>p.formReplay.entryUrl='https://other.example/',p=>p.formReplay.method='GET']){const bad=structuredClone(good);mutate(bad);A.throws(()=>R.parseWorkflowForReview(JSON.stringify(bad)));}
+  const badJournal={version:1,entries:[{rev:1,parent:null,at:Date.now(),pack:good,sampleBinding:{}}]};A.throws(()=>R.workflowJournal(badJournal),/旧版行为链不得绑定/);
+  A.equal(R.parseWorkflowForReview(JSON.stringify(good),Date.now()+365*86400000).legacyReview.annotations.length,1);
+  A.equal(R.parseWorkflowForReview(JSON.stringify(v6Get)).legacyReview,undefined);A.deepEqual(R.parseWorkflowForReview(JSON.stringify(v6Get)).pack,R.parseWorkflow(JSON.stringify(v6Get)).pack);
+ });
  await t('V6 requires eight per-stage human verdicts and linked evidence nodes for GET and POST',()=>{for(const p of [v6Get,v6Post]){const r=R.parseWorkflow(JSON.stringify(p));A.equal(r.pack.version,6);A.equal(r.pack.stageVerdicts.entry.verdict,'confirmed');A.ok(r.stages.every(x=>typeof x.machineObserved==='boolean'&&typeof x.inferredCandidate==='boolean'&&typeof x.missingEvidence==='boolean'));A.ok(!r.reasons.some(x=>x.startsWith('八步 ')));}A.equal(R.parseWorkflow(JSON.stringify(v6Get)).executionPlan.stages.find(x=>x.stage==='submit').executor,'native-get-form');A.equal(R.parseWorkflow(JSON.stringify(v6Get)).pack.formReplay.method,'GET');A.equal(R.parseWorkflow(JSON.stringify(v6Post)).pack.formReplay.method,'POST');});
  await t('shared executor admission checks exact ordered plan, capabilities, source and recovery before form execution',()=>{
   for(const payload of [pack,v4,v5,v6Get,v6Post]){
@@ -213,6 +229,111 @@ async function trial(mode='ok',scrolling=false,payload=pack){
  await A.rejects(R.imageWorkflowExecutionFence(storage,site,saved.token,{...engine,id:'custom-33333333-3333-4333-8333-333333333333'},uploadRule),/身份不一致/);
  await A.rejects(R.imageWorkflowExecutionFence(storage,site,saved.token,engine,{...uploadRule,revision:2}),/身份不一致/);
  const changed={...pack,notes:{...pack.notes,recovery:'保留人工暂停，不执行副作用恢复'}};await R.saveWorkflowRevision(storage,locks,JSON.stringify(changed),saved.token,site);A.equal(await fence.isCurrent(),false);
+ {
+ const now=Date.now(),retag=(tr,sessionId)=>({...structuredClone(tr),sessionId,segments:tr.segments.map(seg=>({...structuredClone(seg),events:seg.events.map(event=>({...structuredClone(event),eventId:sessionId+':'+seg.documentId+':'+event.seq}))}))});
+ const main=retag(trace,id(88)),second=retag(trace,id(89)),revisedPack={...pack,actionTrace:main,stageVerdicts:Object.fromEntries(Object.entries(pack.stageVerdicts).map(([stage,v])=>[stage,{...v,node:v.node?.replace(trace.sessionId,main.sessionId)??null}]))};
+ const arch=(tr,num)=>({id:id(num),at:now,revision:1,trace:tr,markerReview:markers,sampleReviews:R.WORKFLOW_STAGES.filter(stage=>revisedPack.stageVerdicts[stage].verdict!=='not-applicable').map(stage=>({stage,history:[{revision:1,at:now,eventId:R.actionSampleOptions(tr,markers)[stage][0].eventId,expectedOutcome:'预期',actualOutcome:'人工观察',failureReason:'',verdict:'expected'}]}))});
+ const sampleFirst=arch(main,90),sampleOther=arch(second,91),selection=[[sampleFirst.id,1],[sampleOther.id,1]],key=R.ACTION_ARCHIVE_KEY;
+ const state={[key]:[sampleFirst,sampleOther]},writes=[],locksOrder=[],store={get:async k=>({[k]:structuredClone(state[k])}),set:async change=>{writes.push(Object.keys(change).sort());Object.assign(state,structuredClone(change));}},held={request:async(k,fn)=>{locksOrder.push(k);return fn();}};
+ const initial=await R.saveWorkflowRevision(store,held,JSON.stringify(revisedPack),null,site,async()=>true,()=>now);
+ const engineRow={...engine,mode:'assist',workflowSource:initial.token};state.customEngines=[engineRow];writes.length=0;locksOrder.length=0;
+ A.equal(R.workflowSampleReview(R.workflowDraft(revisedPack,now),[sampleFirst,sampleOther],now).readyForFormalReview,true);
+ const bound=await R.saveWorkflowRevision(store,held,JSON.stringify(revisedPack),initial.token,site,async()=>true,()=>now,selection);
+ A.equal(bound.rev,2);A.deepEqual(writes,[[R.WORKFLOW_JOURNAL_KEY,'customEngines'].sort()]);A.deepEqual(locksOrder,[R.WORKFLOW_JOURNAL_KEY,key,'jingsou-custom-engines']);
+ A.equal(state.customEngines.length,1);A.deepEqual(state.customEngines[0],{...engineRow,workflowSource:bound.token});
+ const active=await R.imageWorkflowExecutionFence(store,site,bound.token,state.customEngines[0],uploadRule,now);A.equal(active.sha256,bound.token.sha256);A.equal(await active.isCurrent(),true);
+ await A.rejects(()=>R.imageWorkflowExecutionFence(store,site,initial.token,engineRow,uploadRule,now),/当前已保存修订/);
+ const unchanged=await R.saveWorkflowRevision(store,held,JSON.stringify(revisedPack),bound.token,site,async()=>true,()=>now,selection);A.equal(unchanged.status,'unchanged');A.equal(writes.length,1);
+ const stable=structuredClone(state);state.customEngines=[];await A.rejects(()=>R.saveWorkflowRevision(store,held,JSON.stringify(revisedPack),bound.token,site,async()=>true,()=>now,selection),/原引擎不存在/);A.equal(writes.length,1);
+ state.customEngines=[{...stable.customEngines[0],uploadRuleStatus:'revoked'}];await A.rejects(()=>R.saveWorkflowRevision(store,held,JSON.stringify(revisedPack),bound.token,site,async()=>true,()=>now,selection),/身份不一致/);A.equal(writes.length,1);
+ state.customEngines=[{...stable.customEngines[0],workflowSource:{rev:1,sha256:'0'.repeat(64)}}];await A.rejects(()=>R.saveWorkflowRevision(store,held,JSON.stringify(revisedPack),bound.token,site,async()=>true,()=>now,selection),/规则来源不一致/);A.equal(writes.length,1);
+ state.customEngines=[engineRow];const recovered=await R.saveWorkflowRevision(store,held,JSON.stringify(revisedPack),bound.token,site,async()=>true,()=>now,selection);A.equal(recovered.status,'unchanged');A.deepEqual(state.customEngines[0].workflowSource,bound.token);A.equal(writes.length,2);
+ }
+
+ });
+ await t('independent archived learning samples are revision-bound and never authorize execution',async()=>{
+  function sampleTrace(id,at,site='https://design.example',extra={}){
+ const doc='document-1',selector='body > button:nth-of-type(1)',signals={modal:false,busy:false,alert:false};
+ return {version:2,schema:'jingsou-action-recording-1',sessionId:id,site,tabId:7,startedAt:at-10,state:'stopped',deployable:false,liveVerified:false,segments:[{documentId:doc,frameId:0,startedAt:at-10,complete:true,end:'stopped',events:[{eventId:id+':'+doc+':1',documentId:doc,frameId:0,tabId:7,seq:1,at:at-9,kind:'open-trigger',selector,beforeSignals:null,afterSignals:signals,signals,structureSummary:{kind:'open-trigger',selector}}]}],...extra};
+}
+
+  const now=Date.now(),a={id:id(70),at:now,revision:1,trace:sampleTrace(id(71),now)},b={id:id(72),at:now,revision:1,trace:sampleTrace(id(73),now)},key=R.ACTION_ARCHIVE_KEY,store={[key]:[a,b]};let writes=0;
+  const storage={get:async k=>({[k]:structuredClone(store[k])}),set:async v=>{writes++;Object.assign(store,structuredClone(v));}},locks={request:async(_key,fn)=>fn()};
+  const input=row=>({eventId:row.trace.segments[0].events[0].eventId,expectedOutcome:'入口可定位',actualOutcome:'已观察入口',failureReason:'',verdict:'expected'});
+  const before=R.reviewActionArchiveSamples([a,b],now);A.equal(before.reports[0].stages[0].independentSamples,0);
+  await A.rejects(()=>R.saveActionSampleReview(storage,locks,a.id,1,'collect',input(a),()=>now),/证据或修订/);A.equal(writes,0);
+  const aa=await R.saveActionSampleReview(storage,locks,a.id,1,'entry',input(a),()=>now);
+  const bb=await R.saveActionSampleReview(storage,locks,b.id,1,'entry',input(b),()=>now);
+  const report=R.reviewActionArchiveSamples([aa,bb],now);A.equal(report.reports[0].stages[0].independentSamples,2);A.equal(report.reports[0].stages[0].readyForHumanReview,true);A.equal(report.reports[0].readyForHumanReview,false);A.equal(report.deployable,false);A.equal(report.liveVerified,false);
+  const duplicate={...aa,id:id(74)};A.equal(R.reviewActionArchiveSamples([aa,duplicate],now).reports[0].stages[0].independentSamples,0);
+  const other={...bb,trace:{...bb.trace,site:'https://other.example'}};A.ok(R.reviewActionArchiveSamples([aa,other],now).reports.every(r=>!r.stages[0].readyForHumanReview));
+  await A.rejects(()=>R.saveActionSampleReview(storage,locks,a.id,1,'entry',input(a),()=>now),/已变化/);
+  const revised=await R.saveActionSampleReview(storage,locks,a.id,2,'entry',{...input(a),verdict:'unexpected',actualOutcome:'未成功'},()=>now);A.equal(revised.sampleReviews[0].history.length,2);A.equal(revised.sampleReviews[0].history[0].verdict,'expected');A.equal(R.reviewActionArchiveSamples([revised,bb],now).reports[0].stages[0].readyForHumanReview,false);
+  const snapshot=structuredClone(store[key]);await A.rejects(()=>R.saveActionArchive(storage,locks,a.id,sampleTrace(id(75),now),3,()=>now),/不可替换/);A.deepEqual(store[key],snapshot);
+  const kept=await R.saveActionArchive(storage,locks,a.id,a.trace,3,()=>now);A.equal(kept,4);A.equal(store[key].find(r=>r.id===a.id).sampleReviews[0].history.length,2);
+  const incomplete={...a,id:id(76),trace:{...a.trace,state:'recovered'}};A.equal(R.reviewActionArchiveSamples([incomplete],now).reports[0].sessionCount,0);
+  A.equal(R.reviewActionArchiveSamples([{...a,id:id(77),trace:{...a.trace,state:'recording'}}],now).reports[0].sessionCount,0);
+  for(const end of ['expired','context-changed','limit','navigation']){
+   const abnormal=structuredClone(a);abnormal.trace.segments[0].end=end;
+   A.equal(R.reviewActionArchiveSamples([abnormal],now).reports[0].sessionCount,0);
+  }
+  const wrongOrder=structuredClone(a);wrongOrder.trace.segments[0].documentId='document-2';const ev=wrongOrder.trace.segments[0].events[0];ev.documentId='document-2';ev.eventId=wrongOrder.trace.sessionId+':document-2:1';
+  A.equal(R.reviewActionArchiveSamples([wrongOrder],now).reports[0].sessionCount,0);
+  const premature={...a,at:now-20};A.equal(R.reviewActionArchiveSamples([premature],now).reports[0].sessionCount,0);
+  const tooEarly=structuredClone(aa);tooEarly.sampleReviews[0].history[0].at=tooEarly.trace.startedAt;A.throws(()=>R.reviewActionArchiveSamples([tooEarly],now),/证据或修订/);
+  const forged=structuredClone(aa);forged.sampleReviews[0].history[0].eventId='foreign';A.throws(()=>R.reviewActionArchiveSamples([forged],now),/证据或修订/);
+  A.equal(R.actionArchiveRows([a,b],now).length,2);
+ });
+ await t('explicit independent sample snapshot binds the exact V7 revision and refuses revised evidence without granting deployment',async()=>{
+  const now=Date.now(),retag=(trace,sessionId)=>({...structuredClone(trace),sessionId,segments:trace.segments.map(seg=>({...structuredClone(seg),events:seg.events.map(event=>({...structuredClone(event),eventId:sessionId+':'+seg.documentId+':'+event.seq}))}))});
+  const main=retag(actionTrace,id(80)),second=retag(actionTrace,id(81)),reviewed={...v7,actionTrace:main,stageVerdicts:Object.fromEntries(Object.entries(v7.stageVerdicts).map(([k,v])=>[k,{...v,node:v.node?.replace(actionTrace.sessionId,main.sessionId)}]))};
+  const review=R.workflowDraft(reviewed),arch=(trace,num)=>({id:id(num),at:now,revision:1,trace,markerReview:actionMarkers,sampleReviews:R.WORKFLOW_STAGES.map(stage=>({stage,history:[{revision:1,at:now,eventId:R.actionSampleOptions(trace,actionMarkers)[stage][0].eventId,expectedOutcome:'预期',actualOutcome:'人工观察',failureReason:'',verdict:'expected'}]}))});
+  const first=arch(main,82),other=arch(second,83),key=R.ACTION_ARCHIVE_KEY,values={[key]:[first,other]},storage={get:async k=>({[k]:structuredClone(values[k])}),set:async v=>Object.assign(values,structuredClone(v))},locks={request:async(_k,fn)=>fn()};
+  const selection=[[first.id,1],[other.id,1]],candidate=R.workflowSampleReview(review,[first,other],now);
+  A.equal(candidate.readyForFormalReview,true);A.equal(candidate.deployable,false);A.equal(candidate.liveVerified,false);A.ok(candidate.stages.every(s=>s.ready));
+  const bad=structuredClone(other);bad.sampleReviews[0].history[0].verdict='unexpected';A.equal(R.workflowSampleReview(review,[first,bad],now).readyForFormalReview,false);
+  const old=await R.saveWorkflowRevision(storage,locks,JSON.stringify(reviewed),null,site,async()=>true,()=>now),saved=await R.saveWorkflowRevision(storage,locks,JSON.stringify(reviewed),old.token,site,async()=>true,()=>now,selection);
+  A.notEqual(saved.token.sha256,old.token.sha256);A.equal(saved.rev,2);
+  const history=await R.workflowHistory(storage,site,now);A.deepEqual(history.rows[1].sampleBinding.archives,[first,other].map(row=>({...row,trace:R.archiveActionSnapshot(row.trace)})));A.equal(history.rows[1].pack.version,7);
+  const legacyJournal={version:1,entries:structuredClone(history.rows)};legacyJournal.entries[1].sampleBinding.archives=[first,other];A.deepEqual(R.workflowJournal(legacyJournal,now),legacyJournal,'legacy revision bytes and authorization hashes remain stable');
+  A.deepEqual(await R.workflowExecutionFence(storage,JSON.stringify(reviewed),saved.token,now),saved.token);
+  const target={id:'0',url:site+'/search?q=wood'};
+  values[R.JOURNAL_KEY]=R.appendJournal(undefined,[{id:'0',site,template:reviewed.template,rule:reviewed.rule,terms:[],workflowSource:old.token,formReplay:true}]);
+  await A.rejects(()=>R.formalWorkflowForm(storage,target,reviewed.template,reviewed.rule,'wood',now),/来源修订已变化/);
+  values[R.JOURNAL_KEY]=R.appendJournal(undefined,[{id:'0',site,template:reviewed.template,rule:reviewed.rule,terms:[],workflowSource:saved.token,formReplay:true}]);
+  A.equal((await R.formalWorkflowForm(storage,target,reviewed.template,reviewed.rule,'wood',now)).source.rev,saved.rev);
+  await R.saveActionSampleReview(storage,locks,other.id,1,'entry',{eventId:other.sampleReviews[0].history[0].eventId,expectedOutcome:'预期',actualOutcome:'失败',failureReason:'人工复核反例',verdict:'unexpected'},()=>now);
+  await A.rejects(()=>R.workflowExecutionFence(storage,JSON.stringify(reviewed),saved.token,now),/样本的修订已变化/);
+  await A.rejects(()=>R.formalWorkflowForm(storage,target,reviewed.template,reviewed.rule,'wood',now),/样本的修订已变化/);
+  await A.rejects(()=>R.saveWorkflowRevision(storage,locks,JSON.stringify(reviewed),saved.token,site,async()=>true,()=>now,selection),/独立样本已变化/);
+  const ordinary=await R.saveWorkflowRevision(storage,locks,JSON.stringify(reviewed),saved.token,site,async()=>true,()=>now);A.equal(ordinary.status,'unchanged');A.deepEqual(ordinary.token,saved.token);
+  const changed={...reviewed,notes:{...reviewed.notes,entry:'修改后必须重新绑定'}};await A.rejects(()=>R.saveWorkflowRevision(storage,locks,JSON.stringify(changed),saved.token,site,async()=>true,()=>now),/重新绑定样本/);
+  await R.deleteActionArchive(storage,locks,other.id,2);
+  await A.rejects(()=>R.workflowExecutionFence(storage,JSON.stringify(reviewed),saved.token,now),/样本已删除或过期/);
+  await A.rejects(()=>R.formalWorkflowForm(storage,target,reviewed.template,reviewed.rule,'wood',now),/样本已删除或过期/);
+  values[key]=[first,other];
+  await A.rejects(()=>R.workflowExecutionFence(storage,JSON.stringify(reviewed),saved.token,now+31*86400000),/样本已删除或过期/);
+  const order=[],guardedLocks={request:async(k,f)=>{order.push(k);return f();}};
+  const restored=await R.saveWorkflowRevision(storage,guardedLocks,JSON.stringify(changed),saved.token,site,async()=>true,()=>now,selection);
+  A.deepEqual(order,[R.WORKFLOW_JOURNAL_KEY,R.ACTION_ARCHIVE_KEY]);A.equal(restored.rev,3);
+  A.deepEqual(await R.workflowExecutionFence(storage,JSON.stringify(changed),restored.token,now),restored.token);
  });
  console.log('TOTAL',n,'PASS; actual workbench handlers and document fences, simulated Chrome');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+/* Archived V2 observations must obey the same document-time and edge
+ * contracts as the live recorder. Preserve valid observations and event IDs. */
+{
+ const site='https://design.example',token='00000000-0000-4000-8000-000000000001',m=R.createActionChain(site,7,1000,'00000000-0000-4000-8000-000000000099');
+ const sender={tab:{id:7},frameId:0,documentId:'doc',url:site};
+ m.attach(token,'doc',1100);
+ A.equal(m.receive({type:'jingsouActionChain',token,kind:'event',seq:1,event:{kind:'modal-opened',selector:null,signals:{alert:false,busy:false,modal:true}}},sender,1101),true);
+ m.receive({type:'jingsouActionChain',token,kind:'stopped',seq:1,event:null},sender,1102);m.finish('stopped');
+ const base=m.result(),clone=()=>structuredClone(base);
+ A.deepEqual(R.validateActionSnapshot(base),base);
+ const early=clone();early.segments[0].events[0].at=1099;A.throws(()=>R.validateActionSnapshot(early));
+ const wrong=clone();for(const k of ['signals','afterSignals'])wrong.segments[0].events[0][k].modal=false;A.throws(()=>R.validateActionSnapshot(wrong));
+ for(const kind of ['modal-opened','result-no-cover']){const altered=clone(),e=altered.segments[0].events[0];e.kind=e.structureSummary.kind=kind;e.selector=e.structureSummary.selector='body > button:nth-of-type(1)';A.throws(()=>R.validateActionSnapshot(altered));}
+ const forged=clone();forged.segments[0].events[0].eventId='forged';A.throws(()=>R.validateActionSnapshot(forged));
+ console.log('PASS archived recording validation: document time, signal edges and identity');
+}

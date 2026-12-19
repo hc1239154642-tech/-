@@ -1,6 +1,17 @@
 (() => {
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-  const apply=(input,file,mark,inScope)=>{
+  // Missing-control time is measured per stage, not from page entry.
+  // Loading, changed state and explicit progress reset the idle window;
+  // the provider's existing outer deadline is never extended.
+  function createEntryIdle(clock=()=>Date.now()){
+    let phase=null,since=null;
+    return (next,quiet,limitMs)=>{
+      if(!quiet){phase=null;since=null;return false;}
+      if(phase!==next||since===null){phase=next;since=clock();}
+      return clock()-since>=limitMs;
+    };
+  }
+  const apply=async(input,file,mark,inScope)=>{
     // From the assignment onward, an exception is ambiguous: the site may
     // already have accepted or reacted to the file. Never replay this write.
     const safe=globalThis.JingSouVisualEntry?.safeFileInput;
@@ -13,14 +24,28 @@
     mark("HANDOFF_ATTEMPTED");
     try{
       input.files=dt.files;
-      const sameFile=()=>input.files?.length===1&&input.files[0].name===file.name&&input.files[0].size===file.size&&input.files[0].type===file.type;
-      if(!sameFile())return false;
+      let expectedBytesPromise=null;
+      const sameFile=async()=>{
+        const actual=input.files?.[0];
+        if(input.files?.length!==1||actual?.name!==file.name||actual?.size!==file.size||actual?.type!==file.type)return false;
+        if(actual===file)return true;
+        if(typeof actual.arrayBuffer!=="function"||typeof file.arrayBuffer!=="function")return false;
+        try{
+          expectedBytesPromise ||= file.arrayBuffer().then(buffer=>new Uint8Array(buffer));
+          const [actualBuffer,expectedBytes]=await Promise.all([actual.arrayBuffer(),expectedBytesPromise]);
+          const actualBytes=new Uint8Array(actualBuffer);
+          if(actualBytes.length!==expectedBytes.length)return false;
+          for(let i=0;i<actualBytes.length;i++)if(actualBytes[i]!==expectedBytes[i])return false;
+          return true;
+        }catch{return false;}
+      };
+      if(!(await sameFile()))return false;
       input.dispatchEvent(new Ev("input",{bubbles:true,composed:true}));
-      // The first event can synchronously replace the control or its file.
-      // Do not deliver the second event to a changed target; never retry.
-      if(!inScope()||!safe(input,{allowFile:true,file})||!sameFile())return false;
+      // Re-check content after both site event handlers. Never dispatch change
+      // to a replaced file, and never replay an ambiguous write.
+      if(!inScope()||!safe(input,{allowFile:true,file})||!(await sameFile()))return false;
       input.dispatchEvent(new Ev("change",{bubbles:true,composed:true}));
-      return true;
+      return await sameFile();
     }catch{return false;}
   };
   const banner=(message,final=false)=>{
@@ -48,6 +73,7 @@
     const safeDrop=globalThis.JingSouVisualEntry?.safeDropTarget;
     const dropTargets=()=>[...document.querySelectorAll("input[placeholder],textarea[placeholder]")].filter(n=>safeDrop?.(n));
     let existing, entry, dropAt;
+    const idle=createEntryIdle();
     while (Date.now() < deadline) {
       if(!inScope()){mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});return "unverified";}
       if (!entry) {
@@ -73,7 +99,7 @@
         const added = fileInputs().filter(input => !existing.has(input));
         const candidates = [...new Set([...(linked?[linked]:[]),...nearby,...added])];
         if(candidates.length===1){
-          if(apply(candidates[0],file,mark,inScope)){mark("FILE_SET");return "file";}
+          if(await apply(candidates[0],file,mark,inScope)){mark("FILE_SET");return "file";}
           mark("HANDOFF_UNVERIFIED");
           return "unverified";
         }
@@ -92,6 +118,7 @@
           return "drop";
         }
       }
+      if(idle(entry?"panel":"entry",document.readyState==="complete",entry?18000:15000))break;
       await wait(300);
     }
     throw Error("集简搜图页未找到「上传搜图」对应的文件控件或拖拽区域");
@@ -136,6 +163,20 @@
       const extension = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","image/bmp":"bmp","image/avif":"avif"}[blob.type] || "png";
       const file=new File([blob],pending.fileName||"jingsou-image."+extension,{type:blob.type||"image/png",lastModified:Date.now()});
       const deadline=Date.now()+rule.timeoutMs;
+      // Background direct lanes are allowed only to hand off an already
+      // observed exact input. No button clicks, fallback selectors or retry
+      // of an ambiguous write are permitted on this path.
+      if(pending.directSelector){
+        const expected={"yandex-kz-reverse-images":"input.CbirCore-FileInput[type=file]","yandex-tr":"input.CbirCore-FileInput[type=file]","google-lens":"input[type=file][name=encoded_image]","bing-visual":"#sb_fileinput[type=file]","pinterest-lens":"#lens-file-upload[data-test-id='lens-file-upload'][type='file']"}[target];
+        if(!expected||pending.directSelector!==expected||!checkScope()){mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});return false;}
+        const hits=[...document.querySelectorAll(expected)],surface=globalThis.JingSouVisualEntry.scan(target);
+        if(surface?.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,surface.metrics);
+        if(hits.length!==1||surface?.status!=="input-ready"||surface.input!==hits[0]||!globalThis.JingSouVisualEntry.safeFileInput(hits[0],{file})){
+          mark("FAILED",{code:"UPLOAD_CONTROL_AMBIGUOUS"});return false;
+        }
+        if(!(await apply(hits[0],file,mark,inScope))){mark("HANDOFF_UNVERIFIED");return false;}
+        mark("FILE_SET");banner("镜搜已填入文件控件，尚未确认网站接收图片…",true);return true;
+      }
       if (target === "jjkjnet-visual") {
         if (location.hostname !== "www.jjkjnet.com" || !/^\/home\/index\/sotu(?:[/.]|$)/i.test(location.pathname))
           throw Error("请在集简登录后打开「上传搜图」页面");
@@ -150,14 +191,20 @@
       // Never use generic open(), recovery fallback, or a second button click.
       if(pinterest){
         const adapter=globalThis.JingSouVisualEntry;
-        let state="idle",lastStatus="not-found";
+        let state="idle",lastStatus="not-found",sawAmbiguous=false;
+        const idle=createEntryIdle();
         while(Date.now()<deadline){
           if(!checkScope())return false;
           const surface=adapter.pinterestSurface();
           lastStatus=surface.status;
+          if(surface.status==="ambiguous")sawAmbiguous=true;
           if(surface.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,surface.metrics);
           const next=adapter.pinterestDecision(state,surface);
           state=next.state;
+          // A complete, unchanged, missing-entry surface should not monopolize
+          // the focus lane for the full hard budget. Loading, explicit site
+          // error/recovery controls, and an opened panel retain their budget.
+          if(idle("entry",state==="idle"&&surface.status==="not-found"&&document.readyState==="complete",15000))break;
           if(next.action==="stop"){
             const code=surface.status==="busy"?"PINTEREST_UPLOAD_IN_PROGRESS":surface.status==="login"?"LOGIN_REQUIRED":"UPLOAD_TARGET_HOST_MISMATCH";
             mark("FAILED",{code});
@@ -177,7 +224,7 @@
             }
             banner("图片上传窗口正在打开…");
           }else if(next.action==="upload"){
-            if(apply(surface.input,file,mark,inScope)){
+            if(await apply(surface.input,file,mark,inScope)){
               mark("FILE_SET");
               banner("镜搜已填入 Lens 图片，等待视觉搜索结果…",true);
               return true;
@@ -190,31 +237,34 @@
         }
         // Once a click or an open panel has been observed, generic pre-handoff
         // retry must not replay a click. Distinguish this from no entry found.
-        const code=lastStatus==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":state==="idle"?"UPLOAD_CONTROL_NOT_FOUND":"PINTEREST_PANEL_INPUT_TIMEOUT";
+        const code=lastStatus==="ambiguous"||state==="idle"&&sawAmbiguous?"UPLOAD_CONTROL_AMBIGUOUS":state==="idle"?"UPLOAD_CONTROL_NOT_FOUND":"PINTEREST_PANEL_INPUT_TIMEOUT";
         mark("FAILED",{code});
         banner("Pinterest Lens 上传入口未就绪："+code,true);
         return false;
       }
-      if(target==="yandex-kz"){
+      if(target==="yandex-kz"){mark("FAILED",{code:"KZ_NATIVE_PICKER_MANUAL_ONLY"});banner("Yandex KZ 首页相机需要用户手动点击并完成 Windows 原生文件选择，自动交接已禁用。",true);return false;}
+      if(target==="yandex-kz-reverse-images"){
         let clicked=false,last="not-found";
+        const idle=createEntryIdle();
         while(Date.now()<deadline){
           if(!checkScope())return false;
-          const hit=globalThis.JingSouVisualEntry.kzSurface();last=hit.status;
+          const hit=globalThis.JingSouVisualEntry.scan(target);last=hit.status;
           if(hit.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,hit.metrics);
-          if(hit.status==="unsupported"||hit.status==="busy"){mark("FAILED",{code:hit.status==="busy"?"UPLOAD_IN_PROGRESS":"UPLOAD_TARGET_CHANGED"});return false;}
+          if(["unsupported","busy","unsafe","ambiguous"].includes(hit.status)){mark("FAILED",{code:hit.status==="busy"?"UPLOAD_IN_PROGRESS":hit.status==="unsupported"?"UPLOAD_TARGET_CHANGED":"UPLOAD_CONTROL_AMBIGUOUS"});return false;}
           if(hit.status==="input-ready"){
-            if(apply(hit.input,file,mark,inScope)){mark("FILE_SET");return true;}
+            if(await apply(hit.input,file,mark,inScope)){mark("FILE_SET");return true;}
             mark("HANDOFF_UNVERIFIED");return false;
           }
           if(hit.status==="button-ready"&&!clicked){if(!checkScope())return false;clicked=true;mark("ENTRY_FOUND");
             globalThis.JingSouUploadRuntime.metrics.kzEntryClicks=1;
             try{hit.button.click();}catch{mark("FAILED",{code:"UPLOAD_ENTRY_CLICK_UNVERIFIED"});return false;}}
+          if(idle(clicked?"panel":"entry",hit.status==="not-found"&&document.readyState==="complete",clicked?18000:15000))break;
           await wait(500);
         }
         mark("FAILED",{code:clicked?"UPLOAD_PANEL_INPUT_TIMEOUT":last==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});return false;
       }
       let sawLensControl=false,attemptedLensInput=false;
-      const startedAt=Date.now();
+      const entryIdle=createEntryIdle();
       let visualButtonActivated=false;
       while(Date.now()<deadline){
         if(!checkScope())return false;
@@ -233,17 +283,19 @@
         }
         // A missing visual entry is a diagnosable failure, not a reason to
         // sleep through an entire 30/45s upload timeout.
-        const idle=Date.now()-startedAt;
+        const settled=document.readyState==="complete",quiet=settled&&(!locator||["not-found","ambiguous"].includes(locator.status));
+        const idleStage=visualButtonActivated?"panel":"entry";
+        const stalled=shortWaitVisual&&entryIdle(idleStage,quiet&&!locator?.input,visualButtonActivated?18000:11000);
         if(shortWaitVisual&&
            !locator?.input&&!visualButtonActivated&&
-           !sawLensControl&&idle>=11000){
+           !sawLensControl&&stalled){
           const empty=!(document.body?.innerText||"").trim()&&!(document.querySelectorAll?.("input,button,img")||[]).length;
           mark("FAILED",{code:empty?"UPLOAD_PAGE_BLANK":locator?.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});
           banner(empty?"搜索网站页面空白，未提交图片。":"未找到识图入口；没有进行图片上传。",true);
           return false;
         }
         if(shortWaitVisual&&
-           visualButtonActivated&&!locator?.input&&idle>=18000){
+           visualButtonActivated&&!locator?.input&&stalled){
           mark("FAILED",{code:locator?.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_PANEL_INPUT_TIMEOUT"});
           banner("识图按钮已展开，但未找到有效文件控件；已停止等待。",true);
           return false;
@@ -262,7 +314,7 @@
         if(input){
           attemptedLensInput=true;
           mark("INPUT_READY");
-          if(apply(input,file,mark,inScope)){
+          if(await apply(input,file,mark,inScope)){
             mark("FILE_SET");
             if(target==="sogou-visual"){
               await wait(350);
@@ -276,6 +328,7 @@
           banner("文件交接状态未确认，已停止自动上传。",true);
           return false;
         }
+        if(!shortWaitVisual&&!scopedVisual&&entryIdle("generic-entry",settled&&!input,15000))break;
         await wait(500);
       }
       mark("FAILED",{code:visualButtonActivated?"UPLOAD_PANEL_INPUT_TIMEOUT":attemptedLensInput?"UPLOAD_INPUT_EMPTY":scopedVisual&&globalThis.JingSouVisualEntry?.scan(target)?.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});

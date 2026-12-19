@@ -1,7 +1,7 @@
-/* JingSou single management registry: 104 formal engines + 40 review-only candidates. */
+/* JingSou single management registry: 105 formal engines + 40 review-only candidates. */
 (function(root){
 'use strict';
-const EXPECTED={formal:104,sourceCandidates:50,excludedResearch:10,pending:40,total:144};
+const EXPECTED={formal:105,sourceCandidates:50,excludedResearch:10,pending:40,total:145};
 const EXCLUDED_IDS=Object.freeze([
  'v4-google-cloud-vision','v4-cloudinary','v4-adobe-stock-api','v4-shutterstock-api',
  'v4-chatgpt','v4-gemini','v4-perplexity','v4-claude','v4-copilot','v4-naver-smartlens'

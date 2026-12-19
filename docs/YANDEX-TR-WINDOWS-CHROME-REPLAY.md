@@ -33,13 +33,13 @@ python tools/prepare_yandex_tr_97case_manifest.py --input-image <images-root>\in
 
 ## C. 回执与核验
 
-将 Windows Chrome 回执按 `tests/fixtures/yandex-tr-97-cases/replay.schema.json` 组织，保存到单独的证据目录；不要写入 Cookie、令牌、完整个人路径或账号信息。
+将 Windows Chrome 回执按 `tests/fixtures/yandex-tr-97-cases/replay.schema.json` 的 v2 结构组织，保存到单独的证据目录；不要写入 Cookie、令牌、完整个人路径或账号信息。回执必须包含 Windows/Chrome 类别、带时区 runAt、可信构建 commit/扩展版本/安装包 SHA-256、实际上传输入 SHA-256，以及至少两份相对路径证据文件及其 SHA-256。
 
 ```powershell
-python tools/yandex_tr_97case_replay.py --manifest <manifest.json> --images-root <images-root> --receipt <replay.json> --output <validation.json> --browser-version "<Chrome version>" --extension-version "<extension version>"
+python tools/yandex_tr_97case_replay.py --manifest <manifest.json> --images-root <images-root> --receipt <replay.json> --archive <installed-candidate.zip> --expected-commit <trusted-build-commit> --expected-extension-version "<trusted-build-version>" --expected-archive-sha256 <trusted-build-archive-sha256> --output <validation.json> --browser-version "<Chrome version>"
 ```
 
-通过条件：真实回执完成、TR 路由已确认、一个初始上传加至多一次受控恢复、零重复上传、97 张 cardKey 与 image SHA-256 完全对应、galleryTaskId 等于 taskId。任何缺失素材或回执为 BLOCKED；证据冲突、重复上传或身份不匹配为 FAIL。
+结构校验 PASS 只表示字段、身份声明、原始素材、安装包摘要和证据文件字节一致；报告仍固定 `accepted=false` / `PENDING_MANUAL_REVIEW`，必须由人工核验真实 Windows Chrome 操作、证据真实性和现场身份后另行确认。结构校验不能证明素材来自那次历史搜索，也不能把合成夹具或新搜索结果当成原始 97 张历史语料。缺失素材/证据为 BLOCKED；证据冲突、重复上传或候选身份不匹配为 FAIL。
 
 ## D. 不可替代的实机证据
 

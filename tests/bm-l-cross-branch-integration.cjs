@@ -16,9 +16,9 @@ const X=require('../resource/reverse-rule-extractor');
  const namespace='11111111-1111-4111-8111-111111111111';
  const native=H.normalize(B.browserTree([{id:'root',title:'Root',children:[{id:'42',title:'Design',url:'https://design.example/'}]}]));
  const library=X.build(S.current());
- await t('A: all 104 engine references expose exactly 16 non-deployable facets',()=>{
-  const coverage=X.coverage(library);A.equal(coverage.engines,104);A.equal(coverage.facets.length,16);A.equal(coverage.liveVerified,0);A.equal(coverage.deployable,0);
-  for(const facet of coverage.facets)A.equal(facet.sourceReference+facet.unknown,104);
+ await t('A: all 105 engine references expose exactly 16 non-deployable facets',()=>{
+  const coverage=X.coverage(library);A.equal(coverage.engines,105);A.equal(coverage.facets.length,16);A.equal(coverage.liveVerified,0);A.equal(coverage.deployable,0);
+  for(const facet of coverage.facets)A.equal(facet.sourceReference+facet.unknown,105);
  });
  await t('B: page observation is data-only and links only same-origin explicit predecessors',()=>{
   const hash=n=>String(n).padStart(64,'0'),uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');

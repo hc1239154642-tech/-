@@ -25,22 +25,28 @@ function sourceIdentity(raw){
  try{const u=new URL(raw.origin);if(!['http:','https:'].includes(u.protocol)||u.origin!==raw.origin)return null;}catch{return null;}
  return {namespace:raw.namespace,browserId:raw.browserId,origin:raw.origin};
 }
-function restore(raw){if(!raw||typeof raw!=='object'||typeof raw.query!=='string'||!raw.query.trim()||raw.query.length>512||!Number.isInteger(raw.requested)||raw.requested<1||raw.requested>10||!Array.isArray(raw.batches)||!raw.batches.length||raw.batches.length>raw.requested||!Array.isArray(raw.errors)||raw.errors.length!==raw.requested-raw.batches.length||Array.from(raw.errors).some(x=>typeof x!=='string')||typeof raw.createdAt!=='string'||!Number.isFinite(Date.parse(raw.createdAt)))return null;
+function bookmarkTargetOrNull(taskId,siteId){try{return Identity.bookmarkTargetRunId(taskId,siteId);}catch{return null;}}
+function restore(raw){if(!raw||typeof raw!=='object'||typeof raw.query!=='string'||!raw.query.trim()||raw.query.length>512||!Number.isInteger(raw.requested)||raw.requested<1||raw.requested>(raw.searchTaskId!==undefined?30:10)||!Array.isArray(raw.batches)||!raw.batches.length||raw.batches.length>raw.requested||!Array.isArray(raw.errors)||raw.errors.length!==raw.requested-raw.batches.length||Array.from(raw.errors).some(x=>typeof x!=='string')||typeof raw.createdAt!=='string'||!Number.isFinite(Date.parse(raw.createdAt)))return null;
  let searchTaskId=null;
- if(raw.searchTaskId!==undefined){try{searchTaskId=Identity.searchTaskId(raw.searchTaskId);}catch{return null;}}
+ if(raw.searchTaskId!==undefined){try{searchTaskId=Identity.bookmarkSearchTaskId(raw.searchTaskId);}catch{return null;}}
  // Search-bound snapshots must retain the exact plan that created their target identities.
  // Legacy snapshots without a searchTaskId remain readable without a plan.
  if(searchTaskId&&raw.plan===undefined)return null;
- const ids=new Set(),batches=[];for(const b of raw.batches){if(!b||typeof b.siteId!=='string'||!b.siteId||b.siteId.length>256||ids.has(b.siteId)||typeof b.site!=='string'||!Array.isArray(b.items)||!b.items.length||b.items.length>200)return null;ids.add(b.siteId);const items=[];for(const x of b.items){if(!x||typeof x.title!=='string'||!x.title.slice(0,512).trim()||!url(x.url)||x.url.length>8192)return null;const image=publisherImage(x.publisherImage,x.url);items.push({title:x.title.slice(0,512),url:url(x.url),cover:url(x.cover),type:types.includes(x.type)?x.type:'other',identifier:typeof x.identifier==='string'?x.identifier.slice(0,256):'',...(Object.keys(metadata(x.metadata)).length?{metadata:metadata(x.metadata)}:{}),...(image?{publisherImage:image}:{})});}const identity=b.sourceIdentity===undefined?null:sourceIdentity(b.sourceIdentity);if(b.sourceIdentity!==undefined&&(!identity||items.some(x=>new URL(x.url).origin!==identity.origin)))return null;const targetRunId=searchTaskId?Identity.bookmarkTargetRunId(searchTaskId,b.siteId):null;if(searchTaskId&&(b.searchTaskId!==searchTaskId||b.targetRunId!==targetRunId)||!searchTaskId&&(b.searchTaskId!==undefined||b.targetRunId!==undefined))return null;batches.push({siteId:b.siteId.slice(0,256),site:b.site.slice(0,512),items,...(identity?{sourceIdentity:identity}:{}),...(searchTaskId?{searchTaskId,targetRunId}:{})});}
+ const ids=new Set(),batches=[];for(const b of raw.batches){if(!b||typeof b.siteId!=='string'||!b.siteId||b.siteId.length>256||ids.has(b.siteId)||typeof b.site!=='string'||!Array.isArray(b.items)||!b.items.length||b.items.length>200)return null;ids.add(b.siteId);const items=[];for(const x of b.items){if(!x||typeof x.title!=='string'||!x.title.slice(0,512).trim()||!url(x.url)||x.url.length>8192)return null;const image=publisherImage(x.publisherImage,x.url);items.push({title:x.title.slice(0,512),url:url(x.url),cover:url(x.cover),type:types.includes(x.type)?x.type:'other',identifier:typeof x.identifier==='string'?x.identifier.slice(0,256):'',...(Object.keys(metadata(x.metadata)).length?{metadata:metadata(x.metadata)}:{}),...(image?{publisherImage:image}:{})});}const identity=b.sourceIdentity===undefined?null:sourceIdentity(b.sourceIdentity);if(b.sourceIdentity!==undefined&&(!identity||items.some(x=>new URL(x.url).origin!==identity.origin)))return null;const targetRunId=searchTaskId?bookmarkTargetOrNull(searchTaskId,b.siteId):null;if(searchTaskId&&(!targetRunId||b.searchTaskId!==searchTaskId||b.targetRunId!==targetRunId)||!searchTaskId&&(b.searchTaskId!==undefined||b.targetRunId!==undefined))return null;batches.push({siteId:b.siteId.slice(0,256),site:b.site.slice(0,512),items,...(identity?{sourceIdentity:identity}:{}),...(searchTaskId?{searchTaskId,targetRunId}:{})});}
  const result={query:raw.query,requested:raw.requested,batches,errors:raw.errors.map(x=>String(x).slice(0,1024)),createdAt:raw.createdAt,...(searchTaskId?{searchTaskId}:{})};
- if(raw.plan!==undefined){if(!Array.isArray(raw.plan)||raw.plan.length!==raw.requested)return null;const seen=new Set();for(const p of raw.plan){if(!p||typeof p.id!=='string'||!p.id||p.id.length>256||seen.has(p.id)||!url(p.url)||typeof p.ruleKey!=='string'||p.ruleKey.length>4096||searchTaskId&&p.targetRunId!==Identity.bookmarkTargetRunId(searchTaskId,p.id)||!searchTaskId&&p.targetRunId!==undefined)return null;seen.add(p.id);}if([...ids].some(id=>!seen.has(id)))return null;const planned=new Map(raw.plan.map(p=>[p.id,new URL(p.url).origin]));if(batches.some(b=>b.items.some(x=>new URL(x.url).origin!==planned.get(b.siteId))))return null;result.plan=raw.plan.map(p=>({id:p.id,url:url(p.url),ruleKey:p.ruleKey,...(searchTaskId?{targetRunId:p.targetRunId}:{})}));}
+ if(raw.plan!==undefined){if(!Array.isArray(raw.plan)||raw.plan.length!==raw.requested)return null;const seen=new Set();for(const p of raw.plan){if(!p||typeof p.id!=='string'||!p.id||p.id.length>256||seen.has(p.id)||!url(p.url)||typeof p.ruleKey!=='string'||p.ruleKey.length>4096||searchTaskId&&(!bookmarkTargetOrNull(searchTaskId,p.id)||p.targetRunId!==bookmarkTargetOrNull(searchTaskId,p.id))||!searchTaskId&&p.targetRunId!==undefined)return null;seen.add(p.id);}if([...ids].some(id=>!seen.has(id)))return null;const planned=new Map(raw.plan.map(p=>[p.id,new URL(p.url).origin]));if(batches.some(b=>b.items.some(x=>new URL(x.url).origin!==planned.get(b.siteId))))return null;result.plan=raw.plan.map(p=>({id:p.id,url:url(p.url),ruleKey:p.ruleKey,...(searchTaskId?{targetRunId:p.targetRunId}:{})}));}
  return result;}
-function retryPlan(saved,query,plan){if(!saved?.plan||saved.query!==query||JSON.stringify(saved.plan)!==JSON.stringify(plan)||!saved.errors.length)throw Error('重试要求原查询、网站及规则完全一致，并有失败站点');const done=new Set(saved.batches.map(b=>b.siteId));return plan.filter(p=>!done.has(p.id));}
+function retryPlan(saved,query,plan,{extendSearchTaskId=null}={}){
+ const exact=saved?.plan&&JSON.stringify(saved.plan)===JSON.stringify(plan);
+ const extended=!!(saved?.searchTaskId&&extendSearchTaskId===saved.searchTaskId&&Array.isArray(saved.plan)&&Array.isArray(plan)&&plan.length>saved.plan.length&&plan.length<=30&&JSON.stringify(saved.plan)===JSON.stringify(plan.slice(0,saved.plan.length))&&new Set(plan.map(p=>p?.id)).size===plan.length&&plan.every(p=>p?.id&&p.targetRunId===Identity.bookmarkTargetRunId(saved.searchTaskId,p.id)));
+ if(!saved?.plan||saved.query!==query||(!exact&&!extended)||(!saved.errors.length&&!extended))throw Error('重试要求原查询、网站及规则完全一致，并有失败站点；补采仅允许原任务已核验站点追加');
+ const done=new Set(saved.batches.map(b=>b.siteId));return plan.filter(p=>!done.has(p.id));
+}
 // Resumable, data-only checkpoint. It binds every completed station to the exact plan
 // and original resource snapshot; no network action is executed during validation.
 function task(raw){
- if(!raw||![1,2].includes(raw.version)||!['new','retry'].includes(raw.mode)||typeof raw.base!=='string'||typeof raw.query!=='string'||!raw.query.trim()||raw.query.length>512||typeof raw.startedAt!=='string'||!Number.isFinite(Date.parse(raw.startedAt))||!Array.isArray(raw.plan)||raw.plan.length<1||raw.plan.length>10||!Array.isArray(raw.completed)||raw.completed.length>raw.plan.length)throw Error('未完成任务记录损坏');
- const searchTaskId=raw.version===2?Identity.searchTaskId(raw.searchTaskId):null;if(raw.version===2&&!searchTaskId)throw Error('未完成任务搜索身份损坏');
+ if(!raw||![1,2].includes(raw.version)||!['new','retry'].includes(raw.mode)||typeof raw.base!=='string'||typeof raw.query!=='string'||!raw.query.trim()||raw.query.length>512||typeof raw.startedAt!=='string'||!Number.isFinite(Date.parse(raw.startedAt))||!Array.isArray(raw.plan)||raw.plan.length<1||raw.plan.length>(raw.version===2?30:10)||!Array.isArray(raw.completed)||raw.completed.length>raw.plan.length)throw Error('未完成任务记录损坏');
+ const searchTaskId=raw.version===2?Identity.bookmarkSearchTaskId(raw.searchTaskId):null;if(raw.version===2&&!searchTaskId)throw Error('未完成任务搜索身份损坏');
  const byId=new Map(),plan=[];for(const p of raw.plan){if(!p||typeof p.id!=='string'||!p.id||p.id.length>256||byId.has(p.id)||url(p.url)!==p.url||typeof p.ruleKey!=='string'||!p.ruleKey||p.ruleKey.length>4096||searchTaskId&&p.targetRunId!==Identity.bookmarkTargetRunId(searchTaskId,p.id)||!searchTaskId&&p.targetRunId!==undefined)throw Error('未完成任务计划损坏');let key;try{key=JSON.parse(p.ruleKey);}catch{throw Error('未完成任务规则损坏');}if(!key||typeof key.scrolling!=='boolean'||!key.rule||typeof key.rule!=='object'||Array.isArray(key.rule))throw Error('未完成任务规则损坏');const row={id:p.id,url:p.url,ruleKey:p.ruleKey,...(searchTaskId?{targetRunId:p.targetRunId}:{})};byId.set(row.id,row);plan.push(row);}
  const done=new Set(),completed=[];for(const o of raw.completed){if(!o||!byId.has(o.id)||done.has(o.id)||((o.batch!==undefined)===(o.error!==undefined)))throw Error('未完成任务结果损坏');done.add(o.id);
   if(o.batch!==undefined){const valid=restore({query:raw.query,requested:1,batches:[o.batch],errors:[],createdAt:raw.startedAt,...(searchTaskId?{searchTaskId,plan:[byId.get(o.id)]}:{})});if(!valid||valid.batches[0].siteId!==o.id||valid.batches[0].items.some(x=>new URL(x.url).origin!==new URL(byId.get(o.id).url).origin))throw Error('未完成任务来源不匹配');completed.push({id:o.id,batch:valid.batches[0]});}
@@ -56,11 +62,12 @@ function assertBookmarkSample(row,sample){
   return true;
  }
  let expectedRunId=null;try{expectedRunId=Identity.bookmarkTargetRunId(row.searchTaskId,row.id);}catch{}
+ const dispatch=root.ResourceBookmarkDispatch||(typeof require==='function'?require('./bookmark-dispatch.js'):null);
  if(typeof row.id!=='string'||expectedRunId===null||row.targetRunId!==expectedRunId||
     !sample||sample.searchTaskId!==row.searchTaskId||sample.targetRunId!==row.targetRunId||
     !Number.isSafeInteger(sample.id)||sample.id<0||typeof sample.documentId!=='string'||!sample.documentId||
     typeof sample.url!=='string'||!url(sample.url)||url(sample.url)!==url(Array.isArray(row.pages)&&row.pages.length?row.pages[0]:row.url)||
-    !Array.isArray(sample.items)||sample.items.length<2||sample.items.length>200)
+    !dispatch?.validNativeItems(sample.items))
   throw Error('书签搜索结果样本与采集任务身份或文档不匹配');
  return true;
 }
@@ -102,13 +109,38 @@ async function bookmarkGallerySnapshot(raw,history,quality,cryptoProvider=global
    if(!page||!cover||page.protocol!=='https:'||cover.protocol!=='https:'||page.origin!==cover.origin||page.href===cover.href){skipped++;continue;}
    const resultId='bookmark:'+await sha(JSON.stringify([b.siteId,page.href,cover.href]));
    if(seen.has(resultId)){skipped++;continue;}seen.add(resultId);count++;
-   imageRows.push({resultId,engineId,engineName:b.site,sourceEngineNames:[b.site],sourceEngines:[engineId],url:cover.href,sourcePage:page.href,sourcePages:[page.href],title:item.title,width:0,height:0,searchTaskId:taskId,engineRunId:Identity.engineRunId(taskId,engineId),galleryId:Identity.galleryId(taskId),galleryItemId:Identity.galleryItemId(taskId,createdAt,engineId,resultId,cover.href),bookmarkTargetRunId:b.targetRunId,originalVerified:false,originalBytesVerified:false});
+   imageRows.push({resultId,engineId,engineName:b.site,sourceEngineNames:[b.site],sourceEngines:[engineId],url:cover.href,sourcePage:page.href,sourcePages:[page.href],title:item.title,width:0,height:0,searchTaskId:taskId,engineRunId:Identity.engineRunId(taskId,engineId),galleryId:Identity.galleryId(taskId),galleryItemId:Identity.galleryItemId(taskId,createdAt,engineId,resultId,cover.href),bookmarkTargetRunId:b.targetRunId,originalVerified:false,originalBytesVerified:false,type:item.type,identifier:item.identifier,...(item.metadata?{metadata:structuredClone(item.metadata)}:{})});
   }
   engineStatuses[engineId]={name:b.site,status:'saved-results',count,resourceCount:b.items.length};
+ }
+ // Retain the historical per-site terminal view, even when a site supplied no covers.
+ // A failed/empty receipt is never promoted to a successful search or executable engine.
+ for(const planned of c.plan){
+  const engineId='bookmark:'+await sha(planned.id);if(Object.hasOwn(engineStatuses,engineId))continue;
+  const matches=h.bookmarkTargets.filter(t=>t?.bookmarkId===planned.id),t=matches[0],host=new URL(planned.url).hostname.toLowerCase();
+  const exact=matches.length===1&&t.targetRunId===planned.targetRunId&&t.searchMode==='native'&&t.status==='completed'&&t.host===host&&t.collectedCount===0;
+  const state=exact&&t.collectionStatus==='failed'?'failed':exact&&t.collectionStatus==='empty'?'no-results':'partial';
+  const name=exact&&typeof t.title==='string'&&t.title.trim()?t.title.slice(0,180):host;
+  engineStatuses[engineId]={name,status:state,count:0,resourceCount:0,diagnosis:state==='failed'?'BOOKMARK_COLLECTION_FAILED':state==='no-results'?'BOOKMARK_COLLECTION_EMPTY':'BOOKMARK_COLLECTION_STATUS_UNCONFIRMED'};
  }
  if(!imageRows.length)throw Error('BOOKMARK_GALLERY_NO_SAFE_COVERS');
  const fingerprint=await sha(JSON.stringify(c));
  return {taskId,createdAt,updatedAt:createdAt,pageTitle:'书签资源封面 · '+c.query,pageUrl:'',engineCategory:'keyword',searchValue:c.query,sourceImage:'',images:imageRows,engineStatuses,running:false,initialSearchRunning:false,status:c.errors.length?'partial':'completed',bookmarkGallery:{version:2,searchTaskId:taskId,fingerprint,planFingerprint:await sha(JSON.stringify([c.query,c.plan])),batches,previewCount:imageRows.length,skipped,partial:c.errors.length>0}};
+}
+// A previous v2 plan hash must match an exact ordered prefix. Every added
+// target must also have an independent native history collection receipt.
+async function bookmarkGalleryPlanCompatible(marker,collection,history,cryptoProvider){
+ const plan=collection.plan,record=history.find(h=>h?.id===collection.searchTaskId&&h.searchTaskId===collection.searchTaskId);
+ if(!Array.isArray(plan)||plan.length>30||!Array.isArray(record?.bookmarkTargets)||!cryptoProvider?.subtle)return false;
+ for(let n=1;n<plan.length;n++){
+  const digest=Array.from(new Uint8Array(await cryptoProvider.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([collection.query,plan.slice(0,n)])))),v=>v.toString(16).padStart(2,'0')).join('');
+  if(digest!==marker.planFingerprint)continue;
+  return plan.slice(n).every(p=>{
+   const matches=record.bookmarkTargets.filter(t=>t.bookmarkId===p.id),t=matches[0];
+   return matches.length===1&&t.targetRunId===p.targetRunId&&t.searchMode==='native'&&t.status==='completed'&&t.host===new URL(p.url).hostname.toLowerCase()&&['collected','failed','empty'].includes(t.collectionStatus)&&Number.isSafeInteger(t.collectedCount)&&(t.collectionStatus==='collected'?t.collectedCount>0:t.collectedCount===0);
+  });
+ }
+ return false;
 }
 function sameGalleryData(a,b){if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>sameGalleryData(v,b[i]));const keys=Object.keys(a);return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&sameGalleryData(a[k],b[k]));}
 async function publishBookmarkGallery({storage,locks,quality,expected,cryptoProvider=globalThis.crypto}){
@@ -122,6 +154,7 @@ async function publishBookmarkGallery({storage,locks,quality,expected,cryptoProv
   const snapshot=await bookmarkGallerySnapshot(actual,current.searchHistory,quality,cryptoProvider),named='galleryTask:'+snapshot.taskId;
   const saved=await storage.get([named,'extractedImages','searchHistory']),prior=saved[named];
   if(!sameGalleryData(saved.searchHistory,current.searchHistory))throw Error('BOOKMARK_GALLERY_HISTORY_CHANGED');
+  if(saved.extractedImages?.taskId===snapshot.taskId)throw Error('BOOKMARK_GALLERY_EXISTING_ALIAS');
   let next=snapshot;
   if(prior!==undefined){
    const marker=prior?.bookmarkGallery,fresh=snapshot.bookmarkGallery;
@@ -130,20 +163,37 @@ async function publishBookmarkGallery({storage,locks,quality,expected,cryptoProv
    // A v1 snapshot can only be upgraded against its unchanged source. A v2
    // retry must prove that every previously saved successful batch is intact.
    const priorBatches=marker.version===1&&marker.fingerprint===fresh.fingerprint?fresh.batches:marker.batches;
-   const byEngine=new Map(fresh.batches.map(b=>[b.engineId,b.fingerprint]));
-   if(!Array.isArray(priorBatches)||!priorBatches.length||new Set(priorBatches.map(b=>b?.engineId)).size!==priorBatches.length||priorBatches.some(b=>!b||byEngine.get(b.engineId)!==b.fingerprint)||marker.version===2&&marker.planFingerprint!==fresh.planFingerprint)throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');
+   const byEngine=new Map(fresh.batches.map(b=>[b.engineId,b]));
+   const planChanged=marker.version===2&&marker.planFingerprint!==fresh.planFingerprint;
+   const planCompatible=!planChanged||await bookmarkGalleryPlanCompatible(marker,actual,current.searchHistory,cryptoProvider);
+   const batchCompatible=Array.isArray(priorBatches)&&priorBatches.every((b,index)=>{
+    const now=b&&byEngine.get(b.engineId);
+    if(!b||!now||fresh.batches[index]?.engineId!==b.engineId)return false;
+    if(now.fingerprint===b.fingerprint)return true;
+    // Same-plan retry may append results to an existing engine, but it may
+    // never replace, reorder or erase an already published result. Plan
+    // extension remains a separate path and requires its own target receipts.
+    if(planChanged)return false;
+    const oldStatus=prior.engineStatuses?.[b.engineId],newStatus=snapshot.engineStatuses?.[b.engineId];
+    if(!oldStatus||!newStatus||newStatus.resourceCount<oldStatus.resourceCount||newStatus.count<oldStatus.count)return false;
+    const oldIds=prior.images.filter(i=>i?.engineId===b.engineId).map(i=>i.resultId);
+    const newIds=snapshot.images.filter(i=>i?.engineId===b.engineId).map(i=>i.resultId);
+    return oldIds.every((id,i)=>newIds[i]===id);
+   });
+   if(!Array.isArray(priorBatches)||!priorBatches.length||new Set(priorBatches.map(b=>b?.engineId)).size!==priorBatches.length||!batchCompatible||!planCompatible)throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');
    const oldEngines=new Set(priorBatches.map(b=>b.engineId)),freshRows=new Map(snapshot.images.map(i=>[i.resultId,i])),seenIds=new Set();
-   for(const i of prior.images){const row=freshRows.get(i?.resultId);if(!row||seenIds.has(i.resultId)||!oldEngines.has(i.engineId)||i.engineId!==row.engineId||i.url!==row.url||i.sourcePage!==row.sourcePage||i.bookmarkTargetRunId!==row.bookmarkTargetRunId||i.searchTaskId!==row.searchTaskId||i.engineRunId!==row.engineRunId||i.galleryId!==row.galleryId||i.galleryItemId!==Identity.galleryItemId(prior.taskId,prior.createdAt,i.engineId,i.resultId,i.url))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');seenIds.add(i.resultId);}
+   const samePublishedRow=(a,b)=>['resultId','engineId','engineName','sourceEngineNames','sourceEngines','url','sourcePage','sourcePages','title','width','height','searchTaskId','engineRunId','galleryId','bookmarkTargetRunId','type','identifier'].every(k=>sameGalleryData(a?.[k],b?.[k]))&&sameGalleryData(a?.metadata??null,b?.metadata??null);
+   for(const i of prior.images){const row=freshRows.get(i?.resultId);if(!row||seenIds.has(i.resultId)||!oldEngines.has(i.engineId)||!samePublishedRow(i,row)||i.galleryItemId!==Identity.galleryItemId(prior.taskId,prior.createdAt,i.engineId,i.resultId,i.url))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');seenIds.add(i.resultId);}
+   for(const engineId of oldEngines){const oldIds=prior.images.filter(i=>i?.engineId===engineId).map(i=>i.resultId),newIds=snapshot.images.filter(i=>i?.engineId===engineId).map(i=>i.resultId);if(!oldIds.every((id,index)=>newIds[index]===id))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');}
    if(exactReopen){
-    if(!sameGalleryData(priorBatches,fresh.batches))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');
-    const final=await storage.get([key,key+'BookmarkCollectionReceiptPending','searchHistory',named]);
-    if(final[key+'BookmarkCollectionReceiptPending']!=null||!sameGalleryData(restore(final[key]?.collection),actual)||!sameGalleryData(final.searchHistory,current.searchHistory)||!sameGalleryData(final[named],prior))throw Error('BOOKMARK_GALLERY_CONTEXT_CHANGED');
+    if(!priorBatches.every((b,index)=>b.engineId===fresh.batches[index]?.engineId&&b.fingerprint===fresh.batches[index]?.fingerprint))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');
+    const final=await storage.get([key,key+'BookmarkCollectionReceiptPending','searchHistory',named,'extractedImages']);
+    if(final[key+'BookmarkCollectionReceiptPending']!=null||!sameGalleryData(restore(final[key]?.collection),actual)||!sameGalleryData(final.searchHistory,current.searchHistory)||!sameGalleryData(final[named],prior)||final.extractedImages?.taskId===snapshot.taskId)throw Error('BOOKMARK_GALLERY_CONTEXT_CHANGED');
     return {taskId:snapshot.taskId,count:prior.images.length,skipped:fresh.skipped,reused:true};
    }
-   const added=snapshot.images.filter(i=>!oldEngines.has(i.engineId)).map(i=>({...i,galleryItemId:Identity.galleryItemId(prior.taskId,prior.createdAt,i.engineId,i.resultId,i.url)}));
-   next={...prior,images:[...prior.images,...added],updatedAt:Date.now(),engineStatuses:{...snapshot.engineStatuses,...prior.engineStatuses},status:snapshot.status,bookmarkGallery:fresh};
+   const added=snapshot.images.filter(i=>planChanged?!oldEngines.has(i.engineId):!seenIds.has(i.resultId)).map(i=>({...i,galleryItemId:Identity.galleryItemId(prior.taskId,prior.createdAt,i.engineId,i.resultId,i.url)}));
+   next={...prior,images:[...prior.images,...added],updatedAt:Date.now(),engineStatuses:{...prior.engineStatuses,...snapshot.engineStatuses},status:snapshot.status,bookmarkGallery:fresh};
   }
-  if(saved.extractedImages?.taskId===snapshot.taskId)throw Error('BOOKMARK_GALLERY_EXISTING_ALIAS');
   // Recheck both authorities after asynchronous hashing and before writing.
   const final=await storage.get([key,key+'BookmarkCollectionReceiptPending','searchHistory',named,'extractedImages']);
   if(final[key+'BookmarkCollectionReceiptPending']!=null||!sameGalleryData(restore(final[key]?.collection),actual)||!sameGalleryData(final.searchHistory,current.searchHistory)||!sameGalleryData(final[named],prior)||final.extractedImages?.taskId===snapshot.taskId)throw Error('BOOKMARK_GALLERY_CONTEXT_CHANGED');
@@ -153,5 +203,5 @@ async function publishBookmarkGallery({storage,locks,quality,expected,cryptoProv
   return {taskId:snapshot.taskId,count:next.images.length,skipped:snapshot.bookmarkGallery.skipped,reused:false};
  }));
 }
-const api={bookmarkGallerySnapshot,publishBookmarkGallery,types,metadataFields,metadata,identity,sourceIdentity,assertBatchSource,assertBookmarkSample,aggregate,filter,restore,archive,library,retryPlan,task};if(typeof module==='object')module.exports=api;else root.ResourceCatalog=api;
+const api={bookmarkGallerySnapshot,publishBookmarkGallery,types,metadataFields,metadata,publisherImage,identity,sourceIdentity,assertBatchSource,assertBookmarkSample,aggregate,filter,restore,archive,library,retryPlan,task};if(typeof module==='object')module.exports=api;else root.ResourceCatalog=api;
 })(globalThis);

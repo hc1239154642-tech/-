@@ -66,9 +66,22 @@
    // A timed-out read may settle after the caller has abandoned it.
    // Check the caller's lease synchronously immediately before changing state.
    assertActive?.();
+   // TR may replace its initial empty CBIR document during hydration. An empty
+   // read is progress, not a publishable document receipt. Never rebind an
+   // already accepted result or relax the exact receipt check above.
+   if(engineId==="yandex-tr"&&seen.size===0&&filtered.length===0){routeObserved=true;return filtered;}
    for(const image of filtered)seen.add(identity(image));
    lastRoute=url;lastDocument=documentId;routeObserved=true;
    return filtered;
+  }
+  async function confirmUnpublishedDocumentReplacement(receipt){
+   if(engineId!=="yandex-tr"||!attempted||!writeAttemptEvidence||handoff!=="input-set"||seen.size||lastDocument||!readDocument||!receipt?.documentId||!receipt.url)return false;
+   const expected=receipt.url;
+   if(await route()!==expected)return false;
+   const fresh=await capture(expected);
+   if(!fresh.documentId||fresh.documentId===receipt.documentId)return false;
+   const verified=await capture(expected,fresh.documentId);
+   return verified.documentId===fresh.documentId&&seen.size===0&&!lastDocument?verified:false;
   }
   async function assertPublish(){
    const expectedUrl=lastRoute,expectedDocument=lastDocument;
@@ -83,7 +96,7 @@
     siteAcknowledged:null,baselineCount:known.size,resultRouteObserved:routeObserved,validUniqueImages:seen.size,
     resultEvidenceConfirmed:routeObserved&&seen.size>0,...(handoffContract?{handoffContract}:{})};
   }
-  return {bind,current,observe,route,capture,accept,assertPublish,snapshot};
+  return {bind,current,observe,route,capture,accept,assertPublish,snapshot,confirmUnpublishedDocumentReplacement};
  }
  function wrap(api,session){
   if(!session)return api;

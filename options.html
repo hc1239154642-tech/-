@@ -2,7 +2,23 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>镜搜设置</title><link rel="stylesheet" href="options.css"><link rel="stylesheet" href="group-management.css"></head>
 <body data-page="settings"><main><header><img class="logo" src="icons/icon128.png" alt="镜搜"><div><h1>镜搜设置</h1><p>搜索行为、采集与下载参数</p><a href="group-management.html" class="group-manager-entry">管理搜索网站与分组 · 导入/导出配置</a></div></header>
   <section><h2>搜索行为</h2><label class="row"><span><b>后台打开结果</b><small>多个结果自动组成浏览器标签组</small></span><input id="openInBackground" type="checkbox"></label>
+    <label class="row"><span><b>全局搜索最大并发数</b><small>关键词与图片上传任务合计上限（默认 4）；不是强制跑满，遇到拥塞会动态降载，健康后逐步恢复。</small></span><input id="searchMaxConcurrency" type="number" min="1" max="6" step="1" value="4"></label>
+    <label class="row"><span><b>关键词直搜最大并发数</b><small>仅限制关键词直搜通道（默认 3）；仍受全局上限约束。</small></span><input id="keywordMaxConcurrency" type="number" min="1" max="6" step="1" value="3"></label>
+    <label class="row"><span><b>图片上传搜索最大并发数</b><small>仅限制图片上传搜索通道（默认 1）；上传文件交接仍由独立互斥锁串行保护。</small></span><input id="uploadMaxConcurrency" type="number" min="1" max="6" step="1" value="1"></label>
     <div class="row"><span><b>图片搜索使用内存上传</b><small>不自动下载搜索参考图。网站不支持时可手动上传；图库主动下载不受影响。</small></span></div></section>
+  <section id="globalSearchManagerSection">
+    <h2>全局搜索任务管理器</h2>
+    <p class="help">跨独立搜索任务共享全局并发槽位。暂停会阻止后续引擎开始；当前活动引擎完成现有安全步骤后才释放槽位。取消会清除等待任务，并在活动引擎的任务检查点停止后续操作。CPU/内存不可可靠读取时不作推测。</p>
+    <div class="global-manager-toolbar"><span id="globalSearchManagerSummary" class="help" role="status">正在读取任务状态…</span><button type="button" id="refreshGlobalSearchManager">刷新任务状态</button></div>
+    <p id="globalSearchManagerResourceSummary" class="help" role="status">资源遥测尚未读取。</p>
+    <div id="globalSearchManagerTasks" class="global-manager-task-list" aria-live="polite"></div>
+    <details id="globalSearchEnginePriorityPanel">
+      <summary>全引擎手动优先级</summary>
+      <p class="help">数值越高，等待中的该引擎越优先；公平 aging 仍会防止低优先级任务长期饿死。范围 -100 至 100，0 表示默认。</p>
+      <input id="globalSearchEnginePriorityFilter" type="search" placeholder="筛选引擎名称或 ID">
+      <div id="globalSearchEnginePriorities" class="global-manager-priority-list"></div>
+    </details>
+  </section>
   <section><h2>图片采集</h2>
     <label class="row"><span><b>启用 F4 快捷键（默认勾选）</b><small>按 F4 提取当前网页图片。首次使用需单独点击“授权启用 F4”批准网页访问权限；未经授权不代表已经生效。</small></span><input id="shortcutEnabled" type="checkbox" checked></label><div class="f4-permission-row"><button id="authorizeF4" type="button" hidden>授权启用 F4</button><span id="f4PermissionStatus" class="help" role="status"></span></div>
     <label class="row"><span><b>缩略图懒加载</b><small>图片很多或电脑较卡时建议开启</small></span><input id="lazyPreview" type="checkbox"></label>
@@ -66,7 +82,7 @@
       <button id="exportGroupSettings" type="button">导出完整网站配置</button>
       <button id="importGroupSettings" type="button">导入网站配置</button>
       <input id="groupSettingsFile" type="file" accept=".json,application/json" hidden>
-      <span>包含关键词/设计网站分组、内置网站归属、自定义搜索网站和已选网站；不含历史、图片、账户信息。</span>
+      <span>包含各类网站分组、内置网站归属、自定义搜索网站和已选网站；不含学习上传证据、修订历史、图片、账户信息，迁移后须重新核验学习上传规则。</span>
     </div>
     <div id="groupImportReview" hidden>
       <p id="groupImportPreview" class="help" role="status"></p>
@@ -76,8 +92,8 @@
     </div>
     <p id="groupSettingsStatus" class="help" role="status" aria-live="polite"></p>
     <details id="builtinEngineManager" class="builtin-reverse-details">
-      <summary>统一搜索引擎管理（104 正式目录 + 40 待核验） <span id="builtinManageCount"></span></summary>
-      <p class="help">统一管理 144 条引擎记录：104 条正式目录记录（其中包含地区参数试验入口）、40 条待核验候选。地区试验不等于真实网站验收通过；逐站上传、结果采集与许可状态以验收矩阵为准。40 条候选只进入管理目录，不自动启用、不进入正式执行器；需完成真实网站、上传、结果解析及许可核验后再单独接入。删除后不参与新搜索，不随全部显示或版本升级恢复；保留原分组、顺序、勾选及历史。</p>
+      <summary>统一搜索引擎管理 <span id="builtinManageCount"></span></summary>
+<p class="help">统一管理内置正式引擎与待核验候选；地区试验不等于真实网站验收通过。逐站上传、结果采集与许可状态以验收矩阵为准。待核验候选只进入管理目录，不自动启用、不进入正式执行器；需完成真实网站、上传、结果解析及许可核验后再单独接入。删除后不参与新搜索，不随全部显示或版本升级恢复；保留原分组、顺序、勾选及历史。</p>
       <div class="reverse-sort-toolbar" role="group" aria-label="内置引擎批量管理">
         <input id="builtinManageSearch" type="search" placeholder="搜索名称、地区或 ID" aria-label="搜索内置引擎">
         <select id="builtinManageCategory" aria-label="统一引擎类别"><option value="all">全部类别</option><option value="reverse">以图搜图</option><option value="keyword">关键词 / 商品搜索</option><option value="design">图库 / 设计素材</option></select>
@@ -88,6 +104,7 @@
       <div id="builtinManageList" class="reverse-order-list" aria-label="内置搜索引擎管理列表"></div>
       <p id="builtinManageStatus" class="help" role="status" aria-live="polite"></p>
     </details>
+    <details><summary>搜索网站剪贴板权限</summary><p class="help">开启后，镜搜只对当前勾选、未隐藏且内置的 HTTPS 以图搜图入口尝试允许高级剪贴板访问；新增勾选时同步。网站可能读取剪贴板内的其他内容，并非仅允许图片。已有阻止策略不覆盖；不授权关键词、普通网站或自定义网站。优先使用原文件控件直接上传。</p><button type="button" id="enableSearchClipboard">授权并允许已选识图网站</button><button type="button" id="disableSearchClipboard">撤销镜搜设置的剪贴板规则</button><p id="searchClipboardStatus" class="help" role="status">未操作；可继续使用文件直接上传。</p></details>
     <div class="site-palette" id="sitePaletteSection">
       <h3>可选网站图标库 <span id="sitePaletteCount"></span></h3>
       <div class="site-palette-filters"><input id="sitePaletteSearch" type="search" placeholder="搜索网站名称" aria-label="搜索候选网站"><select id="sitePaletteCategory" aria-label="候选网站类别"><option value="all">全部搜索网站</option><option value="reverse">以图搜图</option><option value="keyword">关键词找图</option><option value="design">设计素材</option></select></div>

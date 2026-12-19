@@ -36,7 +36,7 @@ t('missing controls reported rather than fabricating observed edge',()=>{const r
 t('cross branch not included in ordered edge review',()=>{assert.equal(review(R.workflowDraft(base)).length,3);assert.ok(!review(R.workflowDraft(base)).some(x=>x.to===id(5)));});
 // Actual UI handler executed with deterministic mocked snapshots. No network or real DOM is claimed.
 (async()=>{
- const mockEl=()=>({value:'',textContent:'',children:[],replaceChildren(){this.children=[];},append(...xs){this.children.push(...xs);},setAttribute(){},click(){}});
+ const mockEl=()=>({value:'',textContent:'',children:[],dataset:{},attrs:{},hidden:false,replaceChildren(){this.children=[];},append(...xs){this.children.push(...xs);},setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,fn){this['on'+k]=fn;},querySelectorAll(selector){return this.children.filter(x=>x.dataset?.stage&&(selector==='[data-stage]'||selector==='button[data-stage]'));},click(){this.onclick?.();}});
  const els={},get=k=>els[k]||(els[k]=mockEl());let confirmResult=false;
  const ctx=vm.createContext({$:get,ResourceAdaptive:R,ResourceCollector:{...C,validateSelectors:r=>r},target:{origin:site},document:{createElement:mockEl},run:async f=>f(),say:()=>{},confirm:()=>confirmResult});
  const s=fs.readFileSync(process.env.WF_LEARNER||'resource/learner.js','utf8');Object.assign(ctx,{manualGrantContext:null,manualCandidateContext:null,manualCandidatePending:false});vm.runInContext(s.slice(s.indexOf('function assertManualCandidateAutomationAllowed('),s.indexOf('// Two distinct documents')),ctx);vm.runInContext(s.slice(s.indexOf('const workflowControlRefs='),s.indexOf("$('pagePredecessor').onchange=")),ctx);
