@@ -5212,11 +5212,19 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
             if (googleHost) {
               const rawImage = url.searchParams.get("imgurl");
               if (rawImage) {
-                // The image's own enclosing anchor is an explicit DOM association.
-                if (link === ownLink) return true;
                 const image = new URL(rawImage, location.href);
                 image.hash = "";
-                return normalizedImages.has(image.href);
+                if (normalizedImages.has(image.href)) return true;
+                // The own anchor is a fallback only when the observed image URL
+                // is itself a Google proxy; a conflicting external URL is rejected.
+                const hasExternalImageEvidence = [...normalizedImages].some(value => {
+                  try {
+                    const observed = new URL(value);
+                    const labels = observed.hostname.toLowerCase().split(".");
+                    return !labels.some(label => label === "google" || label === "gstatic" || label === "googleusercontent");
+                  } catch { return true; }
+                });
+                return link === ownLink && !hasExternalImageEvidence;
               }
               // Without an image binding, a wrapper is only safe on a single-image card.
               return cardImages.length === 1;

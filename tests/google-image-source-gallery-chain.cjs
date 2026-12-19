@@ -125,6 +125,8 @@ async function main(){
   A.equal(googleSourcePage(imgB,multiCard,scopedB,[imageB],new URL(wrapperB.href)),publisherB);
   const wrong={href:"https://www.google.com/imgres?imgurl="+encodeURIComponent("https://images.example/unrelated.jpg")+"&imgrefurl="+encodeURIComponent("https://publisher.example/wrong")};
   const wrongCard={querySelectorAll:selector=>selector==="img"?[imgA,imgB]:[wrong]};
+  A.deepEqual(googleLinksForImage(imgA,wrongCard,wrong,[imageA]),[],
+    "even the own anchor is rejected when its external imgurl conflicts with the observed image");
   A.deepEqual(googleLinksForImage(imgA,wrongCard,null,[imageA]),[],"mismatched sibling wrapper is rejected");
   const singleCard={querySelectorAll:selector=>selector==="img"?[imgA]:[{href:publisherA}]};
   A.equal(googleSourcePage(imgA,singleCard,googleLinksForImage(imgA,singleCard,null,[imageA]),[imageA],null),publisherA);
