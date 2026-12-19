@@ -36,6 +36,7 @@
     q.running=false;
     if(!q.items.length&&!q.active&&!q.paused){
      if(queues.get(q.taskId)===q)queues.delete(q.taskId);
+     notify(q,"idle",q.active);
      resolveIdle(q);
     }
    }
@@ -55,8 +56,8 @@
    return {accepted:true,duplicate:false,position};
   }
   function pause(taskId){if(typeof taskId!=="string"||!taskId)return false;pausedTasks.add(taskId);const q=queues.get(taskId);if(q){q.paused=true;notify(q,"paused",q.active);}return true;}
-  function resume(taskId){if(typeof taskId!=="string"||!taskId)return false;pausedTasks.delete(taskId);const q=queues.get(taskId);if(q){q.paused=false;void pump(q);}return true;}
-  function cancelPending(taskId){const q=queues.get(taskId);if(!q)return 0;const removed=q.items.splice(0);for(const e of removed){q.known.delete(identity(e));notify(q,"cancelled",e);}if(!q.running&&!q.active){queues.delete(taskId);resolveIdle(q);}return removed.length;}
+  function resume(taskId){if(typeof taskId!=="string"||!taskId)return false;pausedTasks.delete(taskId);const q=queues.get(taskId);if(q){q.paused=false;notify(q,"resumed",q.active);void pump(q);}return true;}
+  function cancelPending(taskId){const q=queues.get(taskId);if(!q)return 0;const removed=q.items.splice(0);for(const e of removed){q.known.delete(identity(e));notify(q,"cancelled",e);}if(!q.running&&!q.active){queues.delete(taskId);notify(q,"idle",null);resolveIdle(q);}return removed.length;}
   function waitForIdle(taskId){const q=queues.get(taskId);if(!q)return Promise.resolve();return new Promise(resolve=>q.waiters.add(resolve));}
   function snapshot(taskId){const q=queues.get(taskId);return q?{running:q.running,paused:q.paused,active:q.active?.engineId||"",pending:q.items.map(x=>x.engineId)}:{running:false,paused:false,active:"",pending:[]};}
   return {enqueue,pause,resume,cancelPending,waitForIdle,snapshot};

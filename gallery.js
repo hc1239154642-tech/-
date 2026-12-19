@@ -2,12 +2,31 @@ const state = { images: [], visible: [], sameSourceView:false, selected: new Set
 const galleryRetryQueue=JingSouGalleryRetryQueue.create({
  onChange:event=>{
   if(state.taskId!==event.taskId||(Number(state.taskCreatedAt)||0)!==event.generation)return;
-  const remaining=event.pending||0;
-  if(event.phase==="started")$("#summary").textContent="正在重新搜索 "+event.engineName+"；后续排队 "+remaining+" 个引擎。";
-  else if(event.phase==="succeeded")$("#summary").textContent=event.engineName+" 重搜完成，采集 "+(event.result?.count??0)+" 张。"+(remaining?"继续处理队列中的 "+remaining+" 个引擎。":"重搜队列已完成。");
-  else if(event.phase==="failed")$("#summary").textContent=event.engineName+" 重搜失败："+event.error+"。"+(remaining?"不会阻断后续 "+remaining+" 个排队引擎。":"重搜队列已结束。");
-  else if(event.phase==="skipped")$("#summary").textContent=event.engineName+" 已跳过：原图库、参考图或任务代次发生变化。";
-  else if(event.phase==="queued")$("#summary").textContent=event.engineName+" 已排队（第 "+event.position+" 位）；同一图库串行执行。";
+  const controls=$("#galleryRetryQueueControls"),status=$("#galleryRetryQueueStatus");
+  const snapshot=galleryRetryQueue.snapshot(event.taskId),remaining=snapshot.pending.length;
+  controls.hidden=!snapshot.active&&!remaining&&!snapshot.paused;
+  $("#pauseGalleryRetryQueue").hidden=snapshot.paused||!snapshot.active;
+  $("#resumeGalleryRetryQueue").hidden=!snapshot.paused;
+  $("#cancelGalleryRetryQueue").disabled=!remaining;
+  if(event.phase==="started"){
+    status.textContent="正在执行 "+event.engineName+"；等待队列 "+remaining+" 个引擎。";
+    $("#summary").textContent=status.textContent;
+  }else if(event.phase==="succeeded"){
+    status.textContent=event.engineName+" 已完成，采集 "+(event.result?.count??0)+" 张；剩余 "+remaining+" 个。";
+    $("#summary").textContent=status.textContent;
+  }else if(event.phase==="failed"){
+    status.textContent=event.engineName+" 失败："+event.error+"；继续后续 "+remaining+" 个引擎。";
+    $("#summary").textContent=status.textContent;
+  }else if(event.phase==="skipped"){
+    status.textContent=event.engineName+" 已跳过：原图库、参考图或任务代次已变化。";
+    $("#summary").textContent=status.textContent;
+  }else if(event.phase==="queued"){
+    status.textContent=event.engineName+" 已排队（第 "+event.position+" 位）；同一图库串行执行。";
+    $("#summary").textContent=status.textContent;
+  }else if(event.phase==="paused")status.textContent="当前引擎完成后暂停；队列剩余 "+remaining+" 个。";
+  else if(event.phase==="resumed")status.textContent="队列已恢复；剩余 "+remaining+" 个。";
+  else if(event.phase==="cancelled")status.textContent="已取消排队项："+event.engineName+"。";
+  else if(event.phase==="idle"){controls.hidden=true;status.textContent="重搜队列已完成。";}
  }
 });
 let engineClickTimer = null;
@@ -96,6 +115,12 @@ async function init() {
       "本次新搜索已取消附带参考图。原图库图片、历史与当前视觉评分均不删除。";
   });
   $("#galleryLiveSubmit").addEventListener("click",()=>void submitGalleryLiveKeyword());
+  $("#pauseGalleryRetryQueue").addEventListener("click",()=>galleryRetryQueue.pause(state.taskId));
+  $("#resumeGalleryRetryQueue").addEventListener("click",()=>galleryRetryQueue.resume(state.taskId));
+  $("#cancelGalleryRetryQueue").addEventListener("click",()=>{
+    const count=galleryRetryQueue.cancelPending(state.taskId);
+    $("#galleryRetryQueueStatus").textContent="已取消 "+count+" 个尚未开始的引擎；正在执行的引擎会安全结束。";
+  });
   $("#galleryLiveKeyword").addEventListener("keydown",event=>{
     if(event.key==="Enter"){event.preventDefault();void submitGalleryLiveKeyword();}
   });
