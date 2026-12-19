@@ -1294,7 +1294,7 @@ async function retryEngine(engine) {
   const current=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt&&
     draft===state.rotationDraft&&source===state.sourceImage&&searchValue===state.searchValue&&
     override===state.engineSourceOverrides?.[engine.id];
-  if(!taskId)throw Error("当前图库没有有效任务");
+  if(!taskId){$("#summary").textContent="当前图库没有有效任务，无法重搜。";return;}
   const rotation=draft&&draft.task===taskId&&draft.generation===createdAt?
     {rotationAngle:draft.angle,originalWidth:draft.originalWidth,originalHeight:draft.originalHeight,
       rotatedWidth:draft.width,rotatedHeight:draft.height}:override?.rotationInfo;

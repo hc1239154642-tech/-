@@ -5,7 +5,7 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
  "use strict";
  function create({onChange=()=>{}}={}){
-  const queues=new Map();
+  const queues=new Map(),pausedTasks=new Set();
   const notify=(q,phase,entry,extra={})=>{
    try{onChange({phase,taskId:q.taskId,generation:entry?.generation??q.generation,
     engineId:entry?.engineId??"",engineName:entry?.engineName??"",position:q.items.length+(q.active?1:0),
@@ -45,7 +45,7 @@
       typeof entry.engineId!=="string"||!entry.engineId||typeof entry.isCurrent!=="function"||typeof entry.run!=="function")
     throw Error("图库重搜队列参数无效");
    let q=queues.get(entry.taskId);
-   if(!q){q={taskId:entry.taskId,generation:Number(entry.generation),items:[],active:null,running:false,paused:false,known:new Set(),waiters:new Set()};queues.set(entry.taskId,q);}
+   if(!q){q={taskId:entry.taskId,generation:Number(entry.generation),items:[],active:null,running:false,paused:pausedTasks.has(entry.taskId),known:new Set(),waiters:new Set()};queues.set(entry.taskId,q);}
    const key=identity(entry);
    if(q.known.has(key))return {accepted:false,duplicate:true,position:q.items.findIndex(x=>identity(x)===key)+1};
    q.known.add(key);q.items.push({...entry,generation:Number(entry.generation)});
@@ -54,8 +54,8 @@
    void pump(q);
    return {accepted:true,duplicate:false,position};
   }
-  function pause(taskId){const q=queues.get(taskId);if(!q)return false;q.paused=true;notify(q,"paused",q.active);return true;}
-  function resume(taskId){const q=queues.get(taskId);if(!q)return false;q.paused=false;void pump(q);return true;}
+  function pause(taskId){if(typeof taskId!=="string"||!taskId)return false;pausedTasks.add(taskId);const q=queues.get(taskId);if(q){q.paused=true;notify(q,"paused",q.active);}return true;}
+  function resume(taskId){if(typeof taskId!=="string"||!taskId)return false;pausedTasks.delete(taskId);const q=queues.get(taskId);if(q){q.paused=false;void pump(q);}return true;}
   function cancelPending(taskId){const q=queues.get(taskId);if(!q)return 0;const removed=q.items.splice(0);for(const e of removed){q.known.delete(identity(e));notify(q,"cancelled",e);}if(!q.running&&!q.active){queues.delete(taskId);resolveIdle(q);}return removed.length;}
   function waitForIdle(taskId){const q=queues.get(taskId);if(!q)return Promise.resolve();return new Promise(resolve=>q.waiters.add(resolve));}
   function snapshot(taskId){const q=queues.get(taskId);return q?{running:q.running,paused:q.paused,active:q.active?.engineId||"",pending:q.items.map(x=>x.engineId)}:{running:false,paused:false,active:"",pending:[]};}
