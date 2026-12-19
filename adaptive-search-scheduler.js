@@ -311,15 +311,31 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
    const runStartedAt=Date.now(),queueWaitMs=Math.max(0,runStartedAt-(job.queuedAt||runStartedAt));
    telemetry.started++;telemetry.queueWaitMsTotal+=queueWaitMs;telemetry.maxQueueWaitMs=Math.max(telemetry.maxQueueWaitMs,queueWaitMs);
    void(async()=>{
-    let outcome;
+    let outcome,checkpointed=false;
     const cancelled=()=>task.cancelled||job.cancelled===true||!task.externalCurrent();
+    const safePoint=checkpoint=>{
+     if(cancelled())throw Object.assign(Error("TASK_CANCELLED"),{code:"TASK_CANCELLED"});
+     if(task.paused||job.paused===true||job.pauseRequested===true){
+      const error=Error("MANAGER_SAFE_CHECKPOINT");error.code="MANAGER_SAFE_CHECKPOINT";error.checkpoint=checkpoint??job.checkpoint??null;throw error;
+     }
+     return false;
+    };
     try{
-     const value=await job.run({isCancelled:cancelled,isCurrent:()=>!cancelled(),isPaused:()=>task.paused||job.paused===true||job.pauseRequested===true||cancelled()});
+     const value=await job.run({isCancelled:cancelled,isCurrent:()=>!cancelled(),isPaused:()=>task.paused||job.paused===true||job.pauseRequested===true||cancelled(),safePoint,checkpoint:job.checkpoint??null});
      if(cancelled())throw Object.assign(Error("TASK_CANCELLED"),{code:"TASK_CANCELLED"});
      outcome={engineId:job.engine?.id||"",kind:job.kind,outcome:value?.outcome||"neutral",globalCongestion:value?.globalCongestion===true,error:""};
     }catch(error){
-     const message=String(error?.message||error);
-     outcome={engineId:job.engine?.id||"",kind:job.kind,outcome:cancelled()?"cancelled":normalize({status:"failed",error:message}),globalCongestion:false,error:message.slice(0,180)};
+     if(error?.code==="MANAGER_SAFE_CHECKPOINT"&&!cancelled()){
+      job.checkpoint=error.checkpoint??job.checkpoint??null;job.paused=job.pauseRequested===true;job.pauseRequested=false;
+      task.pendingCount++;pending.push(job);checkpointed=true;
+     }else{
+      const message=String(error?.message||error);
+      outcome={engineId:job.engine?.id||"",kind:job.kind,outcome:cancelled()?"cancelled":normalize({status:"failed",error:message}),globalCongestion:false,error:message.slice(0,180)};
+     }
+    }
+    if(checkpointed){
+     if(job.domainKey)domains.delete(job.domainKey);activeJobs.delete(job);activeByKind[job.kind]--;active--;task.activeCount--;
+     pump();return;
     }
     const resourceSignals=readResourceSignals();
     const resourcePressure=(resourceSignals.heapRatio!==null&&resourceSignals.heapRatio>=0.85)||resourceSignals.recentLongTaskCount>=3;
@@ -358,7 +374,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
   tasks.set(key,task);
   for(const row of jobs){
    pending.push({task,engine:row.engine,kind:managedKind(row.kind),domainKey:typeof row.domainKey==="string"&&row.domainKey?row.domainKey:null,
-    priority:Number.isFinite(row.priority)?row.priority:(enginePriorities.get(row.engine?.id)||0),waitTicks:0,queuedAt:Date.now(),sequence:sequence++,run:row.run,paused:false,pauseRequested:false,cancelled:false});
+    priority:Number.isFinite(row.priority)?row.priority:(enginePriorities.get(row.engine?.id)||0),waitTicks:0,queuedAt:Date.now(),sequence:sequence++,run:row.run,paused:false,pauseRequested:false,cancelled:false,checkpoint:null});
   }
   pump();return promise;
  }

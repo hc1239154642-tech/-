@@ -94,5 +94,14 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
  activeControlGate.resolve();const activeControlResult=await activeControlTask;
  A.equal(activeControlResult.completed[0].outcome,'cancelled','active per-engine cancellation is cooperative');
  console.log('PASS per-engine pause/resume/cancel isolates only the selected engine');
- console.log('TOTAL 7/7 PASS (test source; native Node execution NOT_RUN)');
+
+ const checkpointTask=S.createGlobalManager({maxConcurrency:1}),checkpointGate=deferred();let checkpointRuns=0;
+ const checkpointPromise=checkpointTask.enqueueTask({taskId:'safe-point',generation:9,jobs:[job('CHECKPOINT','keyword',async({safePoint,checkpoint})=>{checkpointRuns++;if(checkpointRuns===1){await checkpointGate.promise;safePoint({cursor:17});}A.equal(checkpoint?.cursor,17,'resume receives saved checkpoint');return {outcome:'positive'};})]});
+ await tick();checkpointTask.pauseEngine('safe-point',9,'CHECKPOINT');checkpointGate.resolve();await tick();
+ A.equal(checkpointTask.snapshot().activeJobs.length,0,'safe checkpoint releases active slot');
+ A.equal(checkpointTask.snapshot().pendingJobs[0]?.paused,true,'checkpointed job is parked');
+ checkpointTask.resumeEngine('safe-point',9,'CHECKPOINT');const checkpointResult=await checkpointPromise;
+ A.equal(checkpointRuns,2,'checkpointed job resumes');A.equal(checkpointResult.completed.length,1,'checkpoint is not a completion');
+ console.log('PASS active safe-point releases slot and resumes with checkpoint');
+ console.log('TOTAL 8/8 PASS (test source; native Node execution NOT_RUN)');
 })().catch(error=>{console.error(error);process.exitCode=1;});
