@@ -3025,7 +3025,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const browserFamily=/Edg\\//.test(agent)?"Edge":/(Chrome|Chromium)\\//.test(agent)?"Chrome":"unknown";
   const prior=JingSouAdaptiveSearch.verifiedEvidence(diagnosticLogs,directEngines.map(x=>x.id),{browserFamily});
   const ordered=directEngines; // Preserve the user-selected engine order; explicit order outranks health-based default ranking.
-  const maxConcurrency=JingSouAdaptiveSearch.managedConcurrency(searchMaxConcurrency,3);
+  let maxConcurrency=JingSouAdaptiveSearch.managedConcurrency(searchMaxConcurrency,3);
   const initialLimit=Math.min(maxConcurrency,prior.directLimit);
   resultData.scheduler={mode:"unified-engine-manager",configuredMaxConcurrency:maxConcurrency,effectiveConcurrency:initialLimit,
    currentDirectLimit:initialLimit,uploadLimit:initialLimit,uploadHandoffLimit:1,reason:prior.reason,
@@ -3035,7 +3035,9 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const engineDomain=engine=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}};
   const managedJobs=engines.map(engine=>({engine,kind:engine.mode==="assist"?"upload":"direct",domainKey:engineDomain(engine),run:()=>searchEngine(engine)}));
   const completedDirectIds=new Set(),completedUploadIds=new Set();
-  const managedRun=JingSouAdaptiveSearch.runManaged(managedJobs,{maxConcurrency,initialLimit,isCurrent:taskCurrent,onProgress:async wave=>{
+  const onConcurrencySetting=(changes,area)=>{if(area==="local"&&changes.searchMaxConcurrency)maxConcurrency=JingSouAdaptiveSearch.managedConcurrency(changes.searchMaxConcurrency.newValue,3);};
+  chrome.storage.onChanged.addListener(onConcurrencySetting);
+  const managedRun=JingSouAdaptiveSearch.runManaged(managedJobs,{maxConcurrency,getMaxConcurrency:()=>maxConcurrency,initialLimit,isCurrent:taskCurrent,onProgress:async wave=>{
    if(!taskCurrent())return;const result=wave.results[0];
    if(result?.kind==="upload")completedUploadIds.add(result.engineId);else if(result?.engineId)completedDirectIds.add(result.engineId);
    resultData.scheduler={...resultData.scheduler,effectiveConcurrency:wave.nextLimit,currentDirectLimit:wave.nextLimit,uploadLimit:wave.nextLimit,
@@ -3043,7 +3045,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     completedUpload:completedUploadIds.size,lastCompletedEngine:result?.engineId||"",lastOutcome:result?.outcome||"neutral"};
    await publish(true);
   }});
-  await managedRun;
+  try{await managedRun;}finally{chrome.storage.onChanged.removeListener(onConcurrencySetting);}
   await publishQueue.catch(error=>console.warn("GALLERY_PROGRESS_WRITE_FAILED",String(error?.code||"storage-failure")));
   if(!taskCurrent()){collectorGroups.delete(taskId);return {taskId,count:collected.size,engines:completed,stopped:true};}
   // Only collapse the finished collector group: premature collapse can
