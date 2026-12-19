@@ -96,7 +96,7 @@
  const queryDeepSnapshot=(root,selector,frames=false)=>{
   const queue=[],queued=new Set(),seen=new Set(),found=[],reasons=[];
   const MAX_SCOPES=16,MAX_NODES=2500,MAX_FRAMES=2500;
-  let scannedNodes=0,scannedFrames=0,stop=false;
+  let scannedNodes=0,scannedFrames=0,excludedCrossOriginFrames=0,stop=false;
   const mark=reason=>{if(!reasons.includes(reason))reasons.push(reason);};
   const enqueue=scope=>{
    if(!scope||seen.has(scope)||queued.has(scope))return;
@@ -125,7 +125,7 @@
        if(!doc){mark("frame-unreadable");continue;}
        const origin=doc.location?.origin;
        if(!origin){mark("frame-origin-unreadable");continue;}
-       if(origin!==root.location?.origin){mark("frame-cross-origin");continue;}
+       if(origin!==root.location?.origin){excludedCrossOriginFrames++;mark("frame-cross-origin");continue;}
        enqueue(doc);
       }catch{mark("frame-query-failed");}
      }
@@ -141,7 +141,7 @@
   }
   if(queue.length)mark("scope-limit");
   return {items:[...new Set(found)],complete:reasons.length===0,truncationReasons:reasons,
-   scopeCount:seen.size,scannedNodes,scannedFrames};
+   scopeCount:seen.size,scannedNodes,scannedFrames,excludedCrossOriginFrames};
  };
  const incompleteProbe=(snapshot,metrics={})=>({status:"ambiguous",metrics:{...metrics,probeComplete:false,probeIncomplete:true,truncated:true,truncationReasons:snapshot.truncationReasons||[],scopeCount:snapshot.scopeCount||0,scannedNodes:snapshot.scannedNodes||0,scannedFrames:snapshot.scannedFrames||0,observed:snapshot.items?.length||0}});
  const descendants=root=>queryDeepSnapshot(root,"button,[role='button'],a[role='button'],label[for],span[role='button'],[class*='CbirButton' i],[class*='SearchByImage' i]");
@@ -267,8 +267,15 @@
    const exactSelector=type==="pinterest"?"input#lens-file-upload[type=file],input[data-test-id='lens-file-upload'][type=file]":type==="lenso"?"input.upload-input[type=file]":"";
    const fileProbe=queryDeepSnapshot(root,"input[type='file']",type==="google"||type==="bing");
    const exactProbe=exactSelector?queryDeepSnapshot(root,exactSelector):{items:[],complete:true,truncationReasons:[],scopeCount:0};
-   if(!fileProbe.complete)return incompleteProbe(fileProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0});
-   if(!exactProbe.complete)return incompleteProbe(exactProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0});
+   // Cross-origin frames are deliberately outside the inspection boundary. They
+   // cannot be traversed or targeted from this document, so they must not mask
+   // a unique exact provider input already found in the accessible DOM. Any
+   // other incomplete reason (unreadable frame, cap, selector failure, etc.)
+   // still fails closed; without an exact input, cross-origin-only remains ambiguous.
+   const onlyExcludedCrossOriginFrames=snapshot=>!snapshot.complete&&
+     snapshot.truncationReasons?.length>0&&snapshot.truncationReasons.every(reason=>reason==="frame-cross-origin");
+   if(!fileProbe.complete&&!onlyExcludedCrossOriginFrames(fileProbe))return incompleteProbe(fileProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0});
+   if(!exactProbe.complete&&!onlyExcludedCrossOriginFrames(exactProbe))return incompleteProbe(exactProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0});
    const raw=[...new Set([...fileProbe.items,...exactProbe.items])];
    const attr=(n,k)=>String(n.getAttribute?.(k)||"");
    const cls=(n,k)=>attr(n,"class").split(/\s+/).includes(k);
@@ -286,7 +293,8 @@
    const eligible=exact.filter(n=>!n.disabled&&!n.hasAttribute?.("capture")&&
       !isNegativeEvidence([evidence(n),n.parentElement?.id,n.parentElement?.className,n.parentElement?.getAttribute?.("aria-label")].join(" "))&&
       !/video|audio|pdf/i.test(attr(n,"accept")));
-   const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0};
+   const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0,
+     probeComplete:fileProbe.complete,excludedCrossOriginFrames:fileProbe.excludedCrossOriginFrames||0};
    if(exact.length>1){
      // R3.10: only disambiguate Pinterest duplicate exact identities when
      // one eligible active control remains. Transparent overlays are valid.
