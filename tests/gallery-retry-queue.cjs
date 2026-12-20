@@ -1,6 +1,7 @@
 'use strict';
 const A=require('node:assert/strict');
 const Q=require('../gallery-retry-queue.js');
+const Persistent=require('../persistent-task-queue.js');
 function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};}
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
@@ -66,5 +67,14 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  A.ok(events.some(e=>e.phase==='cancelling'&&e.active===true));
  A.ok(events.some(e=>e.phase==='cancelled'&&e.engineId==='RUNNING'));
  console.log('PASS active cancellation waits for cooperative safe point and drops pending work');
- console.log('TOTAL 6/6 PASS');
+ const galleryRunning=Persistent.galleryInput({taskId:'gallery-task-1',createdAt:100,updatedAt:120,running:true,engineStatuses:{one:{status:'searching'},two:{status:'done'}}});
+ A.equal(galleryRunning.status,'interrupted','worker-owned running gallery must never be indexed as replayable running work');
+ A.equal(galleryRunning.requiresUserAction,true,'interrupted gallery requires explicit user action');
+ A.equal(galleryRunning.progress.completed,1);
+ A.equal(galleryRunning.progress.total,2);
+ const indexed=Persistent.make(galleryRunning,'worker-1',120);
+ A.equal(indexed.workerId,null,'interrupted gallery index must not retain a worker lease');
+ A.equal(indexed.lastError,'GALLERY_INTERRUPTED');
+ console.log('PASS MV3 gallery restart is indexed as interrupted, never auto-replayed');
+ console.log('TOTAL 7/7 PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});
