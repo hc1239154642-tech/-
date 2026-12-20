@@ -272,7 +272,7 @@ async function exercise(src,gallerySrc=""){
 }
 function verifyRetryUploadReceiptEvidence(){
  const source=fs.readFileSync("background.js","utf8");
- const start=source.indexOf("function retryUploadReceiptConfirmed("),end=source.indexOf("\\nasync function retryLiveEngine",start);
+ const start=source.indexOf("function retryUploadReceiptConfirmed("),end=source.indexOf("\nasync function retryLiveEngine",start);
  A.ok(start>=0&&end>start,"strict retry upload receipt proof guard exists");
  const validate=new Function(source.slice(start,end)+";return retryUploadReceiptConfirmed;")();
  A.equal(validate(true,null),false,"local upload without a durable receipt is never recovery eligible");
