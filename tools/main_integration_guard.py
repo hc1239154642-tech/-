@@ -2185,7 +2185,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '3f6a72dba8dc93406d9e2796aeefa1c4c3e77bef'),
+        'after': ('100644', 'c6c482115758f219b5865d4f16e9a5e130c93249'),
         'tests': [
             {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad')},
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
@@ -2421,14 +2421,14 @@ AUTHORIZED = {
     },
     'tasks.html': {
         'before': ('100644', 'ae92620e39e2cd2b67a2c1f9e5843d0f1c168f27'),
-        'after': ('100644', 'e9f8750a8ffc997c10066f26b5dfcf1b2d7ad980'),
+        'after': ('100644', 'a9fb126cfb66850df8e383c1f47b9eeacb9a1925'),
         'tests': [
-            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '2f06f7767b988a77256491471a2b514c570f9b04')},
+            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '1dd08ba280efb50d73b12406caeefe1ff58da557')},
         ],
     },
     'tasks.js': {
         'before': ('100644', '07bed389d1210386983e4cb16ffb95aaebd67aed'),
-        'after': ('100644', 'f9e2b46e4db9b9b186dcd3ae4b21e1341f3571ce'),
+        'after': ('100644', 'ac5718f3922e735b6ae59efca23e90ee823f1b1b'),
         'tests': [
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
             {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', 'e45eb91930456d2c9624babebd8d828b8e706afd')},
@@ -3459,7 +3459,7 @@ PINNED_FILES = (
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
     ('tests/m144-workflow-single-trigger.cjs', '8984247e0627fab259f0efd9e73b8f216df32611'),
     ('tests/main-v4-bookmark-history-native-storage.py', '151b9a8828c92954d7957cf20cce177da05392b9'),
-    ('.github/workflows/main-v4-initial-admission.yml', '3f6a72dba8dc93406d9e2796aeefa1c4c3e77bef'),
+    ('.github/workflows/main-v4-initial-admission.yml', 'c6c482115758f219b5865d4f16e9a5e130c93249'),
     ('tests/main-v4-upload-file-identity.cjs', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
     ('tests/main-v4-upload-file-identity-chromium.py', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
