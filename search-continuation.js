@@ -109,7 +109,10 @@ function knownSources(image){
   }catch{return "";}}).filter(Boolean))];
 }
 function candidateUrls(image){
-  const values=[image?.originalCandidateUrl,image?.originalUrl,image?.url,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[])];
+  const explicit=[image?.originalCandidateUrl,image?.originalUrl,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[])];
+  // The preview URL is only a fallback when no explicit original candidate
+  // exists; never contaminate the HD/original pool with a known thumbnail.
+  const values=explicit.some(value=>typeof value==="string"&&value.trim())?explicit:[image?.url];
   const byIdentity=new Map();
   for(const value of values){if(typeof value!=="string"||value.length>8192)continue;
     try{const u=new URL(value);if(!["https:","http:"].includes(u.protocol)||u.username||u.password)continue;
