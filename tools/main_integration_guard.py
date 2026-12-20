@@ -237,6 +237,12 @@ AUTHORIZED = {
 
 
     },
+    'tests/r15-s63-r12-site-pagination-policy.cjs': {
+        'before': None,
+        'after': ('100644', 'd7da8ee2d92174afc165cf30cf77939406cd3d3e'),
+        'test': 'tests/r15-s63-r12-site-pagination-policy.cjs',
+        'test_blob': ('100644', 'd7da8ee2d92174afc165cf30cf77939406cd3d3e'),
+    },
     'tests/page-image-details.cjs': {
         'before': None,
         'after': ('100644', '8b3d481345e72a23ea942b5a68bddfd136adb383'),
@@ -1290,12 +1296,13 @@ AUTHORIZED = {
     },
     'search-continuation.js': {
         'before': ('100644', '1fbfbe5ea45a983e2c37b540a8f5a95db0d9e28e'),
-        'after': ('100644', 'fc6a2dfd5fda8e57ee2b46dd2fbaae2b73e314d3'),
+        'after': ('100644', '720de8037cf55cb37e19f196c6362cb30c68ab1b'),
         'tests': [
             {'path': 'tests/main-v4-lens-viewport-coverage.cjs', 'blob': ('100644', 'd95059e54d0737074b0a7f3d2e059492534fe74f')},
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
             {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '4e76b02a06336817224bb30eae124581423d51fa')},
             {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', 'aa5840c778116e77372aeb213343bae7f4eb2a67')},
+            {'path': 'tests/r15-s63-r12-site-pagination-policy.cjs', 'blob': ('100644', 'd7da8ee2d92174afc165cf30cf77939406cd3d3e')},
         ],
 
 
@@ -2176,7 +2183,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '1d993fa83cf02e5847eb10b10d99cd58a26a67ab'),
+        'after': ('100644', '5fcc34cd94c2beec3fd10390bf0b60f777bfba14'),
         'tests': [
             {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad')},
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
@@ -2187,6 +2194,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', '6717880afd3e9e2cc0247724ca3e258a6d2d353a')}},
             {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '364f2ba85a2da8bbd2e3ce3880ad99cac221aac7')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '1592b13639e43833c5997e96b3d5641bf4390d22')},
+            {'path': 'tests/r15-s63-r12-site-pagination-policy.cjs', 'blob': ('100644', 'd7da8ee2d92174afc165cf30cf77939406cd3d3e')},
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '8b3d481345e72a23ea942b5a68bddfd136adb383')},
             {'path': 'tests/wf-hd-background.cjs', 'blob': ('100644', '4d62960b05279bc3327a6fa5c7aa665609a27cfa')},
                     {'path': 'tests/v4-abcd-r6.cjs', 'blob': ('100644', 'a9adab2f9a9c3677f7a953f457ee6579bc1ece5c')},
@@ -3371,6 +3379,7 @@ def verify_ledger(rows, old, source, candidate, retired=()):
 
 # Single source of truth for supplemental regression and historical evidence pins.
 PINNED_FILES = (
+    ('tests/r15-s63-r12-site-pagination-policy.cjs', 'd7da8ee2d92174afc165cf30cf77939406cd3d3e'),
     ('tests/page-image-details.cjs', '8b3d481345e72a23ea942b5a68bddfd136adb383'),
     ('tests/wf-hd-background.cjs', '4d62960b05279bc3327a6fa5c7aa665609a27cfa'),
     ('tests/g-action-chain.cjs', 'c451736ed6165416d339bff2ad79edfee328dfce'),
