@@ -120,6 +120,15 @@ test("R3.6 concurrent retries preserve gallery and original group across initial
 
 
 
+
+test("batch task refresh notifications cannot collapse same-millisecond writes",()=>{
+ assert.match(bg,/batchTaskSignal:\{taskId:task\.taskId,status:task\.status,updatedAt:task\.updatedAt,signalId:crypto\.randomUUID\(\)\}/,
+  "every persisted task mutation must produce a unique storage-change signal");
+ const tasks=fs.readFileSync(require("node:path").join(__dirname,"../tasks.js"),"utf8");
+ assert.match(tasks,/changes\.batchTaskSignal\)void refreshTasks\(\)/,
+  "all open task-center pages must refresh from the durable signal");
+});
+
 test("gallery rollback verifies both named and active-alias storage and compensates partial writes",()=>{
  const start=bg.indexOf("function rollbackPendingGallery");
  const end=bg.indexOf("if(chrome.tabs?.onUpdated)",start);
