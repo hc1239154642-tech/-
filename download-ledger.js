@@ -72,10 +72,17 @@ async function snapshot(){const db=await open();return new Promise((resolve,reje
 function canonical(v){if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));return v;}
 function signature(ids,rows,checks){const byId=new Map(rows.map(r=>[r.id,r])),byCheck=new Map(checks.map(r=>[r.downloadId,r]));return JSON.stringify([...ids].sort((a,b)=>a-b).map(id=>[id,canonical(byId.get(id)??null),canonical(byCheck.get(id)??null)]));}
 const put=async record=>{const requested=clean(record);return action(STORE,"readwrite",s=>s.put(requested));};
-async function putCheck(record,expectedAttempt=null){
+async function putCheck(record,expectedAttempt){
   const check=clean(record,true);
+  // Every file verification must be bound to the exact completed attempt
+  // observed before file decoding. A status-only check is vulnerable to an
+  // ID being reused/updated while the local file is being inspected.
+  if(!expectedAttempt||typeof expectedAttempt!=="object"||
+     validId(expectedAttempt.id)!==check.downloadId||expectedAttempt.status!=="completed")
+    throw Error("VERIFICATION_BASELINE_REQUIRED");
   // Pin the complete verification basis before awaiting IndexedDB.
-  const expectedSignature=expectedAttempt===null?null:JSON.stringify(canonical(expectedAttempt));
+  const expectedSignature=JSON.stringify(canonical(expectedAttempt));
+  if(typeof expectedSignature!=="string")throw Error("INVALID_VERIFICATION_BASELINE");
   const db=await open();
   return new Promise((resolve,reject)=>{
     const tx=db.transaction([STORE,CHECKS],"readwrite");
