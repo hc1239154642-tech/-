@@ -227,3 +227,113 @@ jobs:
       - name: Exercise native host uninstall ownership and fail-closed safety
         shell: pwsh
         run: ./tests/kz-native-host-uninstall-safety.ps1
+
+  full-v4-ui-dom-regression:
+    name: Seven-page V4 UI and offline DOM regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      JINGSOU_UI_EVIDENCE: ${{ runner.temp }}/jingsou-ui-review
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare browser for offline product UI integration
+        run: |
+          python -m pip install --disable-pip-version-check playwright
+          python -m playwright install --with-deps chromium
+          if [ ! -x /usr/bin/chromium ]; then
+            executable="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+            test -x "$executable"
+            sudo ln -s "$executable" /usr/bin/chromium
+          fi
+      - name: Original Python DOM and host scope checks
+        run: |
+          python tests/ad-original-python-dom.py
+          python tests/host-scope-icon-dom.py
+      - name: Yandex entry ambiguity and exact selector regression
+        run: python tests/main-v4-yandex-entry-ambiguity-dom.py
+      - name: Bookmark gallery handoff and Resource Hub browser DOM
+        run: |
+          python tests/main-v4-bookmark-gallery-bridge-dom.py
+          python tests/host-bug008-brand-dom.py
+          python tests/bookmark-browser-hub-dom.py
+      - name: Unified engine manager on both actual settings pages
+        run: python tests/main-v4-group-registry-product-dom.py
+      - name: Learner recorder, marker toolbar and stage layout
+        run: |
+          python tests/g-action-chain-dom.py
+          python tests/main-v4-learner-toolbar-dom.py
+          JINGSOU_CHROMIUM=/usr/bin/chromium python tests/main-v4-learner-stage-layout-dom.py
+          python tests/main-v4-product-marker-integrity-dom.py
+      - name: Eight-stage learning, trial and formal execution DOM integration
+        run: |
+          failed=0
+          run_case() {
+            local label="$1"; shift
+            echo "::group::BML $label"
+            local rc=0
+            "$@" || rc=$?
+            echo "::endgroup::"
+            echo "BML_RESULT $label exit=$rc"
+            if [ "$rc" -ne 0 ]; then failed=1; fi
+          }
+          run_case preflight python tests/bml-workflow-preflight-dom.py
+          run_case trial python tests/bml-workflow-trial-dom.py
+          run_case formal-get env WF_POST=0 WF_PAGE=0 python tests/bml-workflow-v4-formal-dom.py
+          run_case formal-post-pagination env WF_POST=1 WF_PAGE=1 python tests/bml-workflow-v4-formal-dom.py
+          run_case post-boundary python tests/bml-workflow-v5-post-boundary-dom.py
+          run_case post-native-https python tests/bml-workflow-v5-post-dom.py
+          exit "$failed"
+      - name: Four-panel navigation and candidate-to-resource product flow
+        run: |
+          python tests/main-v4-four-panel-product-dom.py
+          python tests/v4-imu-discovery-dom.py
+      - name: Recording pause and current-gallery identity interaction
+        run: |
+          python tests/main-v4-product-recording-pause-dom.py
+          python tests/main-v4-product-hd-context-dom.py
+      - name: Offline actual Chromium popup worker and gallery smoke
+        run: python tests/ad-chromium-original-search.py
+      - name: Native Chromium webpage extraction transaction and gallery identity
+        run: |
+          python tests/ad-chromium-page-extraction.py
+          python tests/v4-r13-extraction-dom.py
+      - name: Native Chromium bookmark history and download verification
+        run: |
+          python tests/main-v4-bookmark-history-native-storage.py
+          python tests/history-native-probe.py --bundled | tee "$RUNNER_TEMP/jingsou-native-history.log"
+          python tests/download-verification-fence.py --bundled
+      - name: Check seven offline visual review captures and exact source identity
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root=Path(os.environ['JINGSOU_UI_EVIDENCE'])
+          for i in range(1,8):
+              ui=f'UI-{i:02}'
+              meta=json.loads((root/f'{ui}.json').read_text())
+              assert meta['ui']==ui and meta['testedMergeSha']==os.environ['GITHUB_SHA'] and meta['sourceHeadSha']==os.environ['JINGSOU_PR_HEAD'] and meta['visualAcceptance']=='NOT_RUN'
+              for label in ['desktop','narrow']:
+                  image=(root/f'{ui}-{label}.png').read_bytes()
+                  assert len(image)>1000 and image.startswith(b'\\x89PNG\\r\\n\\x1a\\n'), ui
+          print('Seven offline fixture pages captured at two viewport sizes; not visual or Windows acceptance.')
+          PY
+      - name: Retain offline UI and native-history evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-v4-ui-dom-evidence-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/jingsou-ui-review/
+            ${{ runner.temp }}/jingsou-native-history.log
+          if-no-files-found: warn
+          retention-days: 14
