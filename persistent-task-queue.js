@@ -62,7 +62,7 @@
  }
  function allowed(from,to){
   if(from===to)return true;
-  const map={queued:['running','checkpoint','paused','interrupted','done','cancelled','failed'],running:['running','paused','interrupted','done','cancelled','failed'],checkpoint:['checkpoint','queued','running','cancelled','failed','done'],paused:['paused','queued','running','done','cancelled','failed'],interrupted:['interrupted','queued','running','paused','done','cancelled','failed'],failed:['failed','queued','done','cancelled'],done:['done','running'],cancelled:['cancelled']};
+  const map={queued:['running','checkpoint','paused','interrupted','done','cancelled','failed'],running:['running','paused','interrupted','done','cancelled','failed'],checkpoint:['checkpoint','queued','running','cancelled','failed','done'],paused:['paused','queued','running','done','cancelled','failed'],interrupted:['interrupted','queued','running','paused','done','cancelled','failed'],failed:['failed','queued','done','cancelled'],done:['done'],cancelled:['cancelled']};
   return (map[from]||[]).includes(to);
  }
  async function transact(storage,locks,mutate,{now=Date.now()}={}){
