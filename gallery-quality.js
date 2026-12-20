@@ -252,11 +252,15 @@ function originalAuditIdentity(image){return JSON.stringify([image?.resultId||''
 function comparisonCardIdentity(image){return JSON.stringify([originalAuditIdentity(image),image?.variants??[],image?.originalCandidateUrl??null,image?.originalUrl??null]);}
 function currentComparisonCard(rows,id,identity){if(!id||typeof identity!=='string'||!Array.isArray(rows))return null;const matches=rows.filter(row=>String(row?.resultId||row?.url||'')===id);return matches.length===1&&comparisonCardIdentity(matches[0])===identity?matches[0]:null;}
 // Durable per-card batch checkpoint. Historical comparisons never grant a new download.
+function isSafeGalleryGeneration(value){
+ return (typeof value==="number"&&Number.isSafeInteger(value)&&value>=0)||
+  (typeof value==="string"&&value.trim()!==""&&Number.isSafeInteger(Number(value))&&Number(value)>=0);
+}
 function batchComparisonReceipt(image,choices,reference,result,context,now=Date.now()){
  const identity=comparisonCardIdentity(image),urls=choices.map(x=>typeof x==='string'?x:x.url);
- const {taskId,createdAt}=context||{},checked=result?.checked,best=result?.best||null;
+ const {taskId,createdAt:rawCreatedAt}=context||{},createdAt=Number(rawCreatedAt),checked=result?.checked,best=result?.best||null;
  const dimensions=(w,h)=>measuredPixels(w,h)&&w<=8192&&h<=8192&&w*h<=24000000;
- if(typeof taskId!=='string'||!taskId||!Number.isFinite(createdAt)||createdAt<0||!image?.resultId||identity.length>16384||!Number.isSafeInteger(now)||now<1||now>Date.now()+1000||!urls.length||urls.length>6||new Set(urls).size!==urls.length||urls.some(u=>typeof u!=='string'||u.length>2048||!publicHttpsUrl(u)||u===image.url)||!dimensions(reference?.width,reference?.height)||checked!==Math.min(3,urls.length)||result.failed!==0||result.pending!==urls.length-checked)throw Error('批量比较凭证不完整');
+ if(typeof taskId!=='string'||!taskId||!isSafeGalleryGeneration(rawCreatedAt)||!image?.resultId||identity.length>16384||!Number.isSafeInteger(now)||now<1||now>Date.now()+1000||!urls.length||urls.length>6||new Set(urls).size!==urls.length||urls.some(u=>typeof u!=='string'||u.length>2048||!publicHttpsUrl(u)||u===image.url)||!dimensions(reference?.width,reference?.height)||checked!==Math.min(3,urls.length)||result.failed!==0||result.pending!==urls.length-checked)throw Error('批量比较凭证不完整');
  let candidate=null;
  if(best){const {url,width,height,visual,shape,color,spatial}=best;
   if(!urls.slice(0,checked).includes(url)||!dimensions(width,height)||width<reference.width||height<reference.height||width*height<=reference.width*reference.height||Math.abs(Math.log((width/height)/(reference.width/reference.height)))>0.05||![[visual,95],[shape,90],[color,90],[spatial,95]].every(([v,min])=>Number.isFinite(v)&&v>=min&&v<=100))throw Error('批量比较候选证据不一致');
@@ -466,23 +470,25 @@ function withGalleryStorage(locks,action){if(!locks?.request)throw Error('图库
 // The caller still rechecks its local identity after the await. This is an
 // admission snapshot, not a transaction spanning an external browser download.
 async function readGalleryEvidence(storage,locks,{taskId,createdAt,current}){
- if(typeof taskId!=='string'||!Number.isFinite(createdAt)||typeof current!=='function')throw Error('图库任务身份无效');
+ if(typeof taskId!=='string'||!isSafeGalleryGeneration(createdAt)||typeof current!=='function')throw Error('图库任务身份无效');
+ createdAt=Number(createdAt);
  const key=taskId?'galleryTask:'+taskId:'extractedImages';
  return withGalleryStorage(locks,async()=>{
   if(!current())return null;
   const latest=(await storage.get(key))[key];
-  return current()&&latest&&(latest.taskId||'')===taskId&&(Number(latest.createdAt)||0)===createdAt&&Array.isArray(latest.images)?latest:null;
+  return current()&&latest&&(latest.taskId||'')===taskId&&isSafeGalleryGeneration(latest.createdAt)&&Number(latest.createdAt)===createdAt&&Array.isArray(latest.images)?latest:null;
  });
 }
 async function commitGalleryEvidence(storage,locks,{taskId,createdAt,current,transform,acceptSnapshot=null,photoEvidenceRecords=[]}){
- if(typeof taskId!=='string'||!Number.isFinite(createdAt)||typeof current!=='function'||typeof transform!=='function')throw Error('图库任务身份无效');
+ if(typeof taskId!=='string'||!isSafeGalleryGeneration(createdAt)||typeof current!=='function'||typeof transform!=='function')throw Error('图库任务身份无效');
+ createdAt=Number(createdAt);
  if(!Array.isArray(photoEvidenceRecords)||photoEvidenceRecords.length>30)throw Error('照片证据批次无效');
  // Keep caller-owned receipts independent of the pending storage lock.
  photoEvidenceRecords=structuredClone(photoEvidenceRecords);
  const key=taskId?'galleryTask:'+taskId:'extractedImages';
  return withGalleryStorage(locks,async()=>{
   const latest=(await storage.get(key))[key];
-  if(!current()||!latest||(latest.taskId||'')!==taskId||(Number(latest.createdAt)||0)!==createdAt||!Array.isArray(latest.images))return null;
+  if(!current()||!latest||(latest.taskId||'')!==taskId||!isSafeGalleryGeneration(latest.createdAt)||Number(latest.createdAt)!==createdAt||!Array.isArray(latest.images))return null;
   if(acceptSnapshot&&(!await acceptSnapshot(latest)||!current()))return null;
   const rawImages=transform(latest.images);
   if(!Array.isArray(rawImages)||rawImages.length!==latest.images.length||rawImages.some((x,i)=>!x||x.resultId!==latest.images[i].resultId||x.url!==latest.images[i].url||x.engineId!==latest.images[i].engineId))throw Error('证据提交不能改变图库范围');
@@ -512,7 +518,7 @@ async function commitGalleryEvidence(storage,locks,{taskId,createdAt,current,tra
   }
   const changed=!sameData(images,latest.images)||ledgerChanged;if(!changed)return latest;if(!current())return null;
   const next={...latest,images,galleryWriteRevision:(Number.isSafeInteger(latest.galleryWriteRevision)?latest.galleryWriteRevision:0)+1,updatedAt:Date.now()},values={[key]:next};
-  if(taskId){const alias=(await storage.get('extractedImages')).extractedImages;if(alias?.taskId===taskId&&(Number(alias.createdAt)||0)===createdAt)values.extractedImages=next;}
+  if(taskId){const alias=(await storage.get('extractedImages')).extractedImages;if(alias?.taskId===taskId&&isSafeGalleryGeneration(alias.createdAt)&&Number(alias.createdAt)===createdAt)values.extractedImages=next;}
   if(ledgerChanged)values[PHOTO_EVIDENCE_KEY]=ledger;
   if(!current()||acceptSnapshot&&(!await acceptSnapshot(latest)||!current()))return null;
   const before=(await storage.get(Object.keys(values)))||{};
