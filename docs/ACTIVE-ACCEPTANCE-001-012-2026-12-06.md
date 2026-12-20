@@ -1,3 +1,11 @@
+## 2026-12-20｜任务中心与质量页磁盘探针共享全局并发槽（DOWNLOAD-DISK-PROBE-GLOBAL-SLOTS-01）
+
+- **根因｜STATIC_PROVEN**：共享磁盘回读器虽将每次 refresh 的 worker 数限制为 6，但任务中心和质量页在不同 extension page context 中可同时各启动 6 个 worker；账本行级 lease 只保护同一 attempt 的提交权，不限制不同 attempt 的 Chrome Downloads.search 总并发，因此跨页合计可能达到 12。
+- **生产源码整改**：download-disk-evidence.js 使用同一 extension origin 的 Web Locks 创建 6 个全局 probe slot；每个 Chrome 下载查询在持有 slot 期间执行，所有页面共享预算。单次 refresh 仍最多 6 个 worker；无 Web Locks 的测试/旧环境保留本地有界路径，账本锁仍负责数据一致性。
+- **回归**：tests/download-disk-evidence.cjs 并发启动两个独立 ledger/page refresh，各 6 条记录，使用共享 Web Lock 模拟器验证总活动查询大于 1 且始终不超过 6；既有 50 条上限、超时、失败隔离、代次与 CAS 回归保留。
+- **精确 Blob**：download-disk-evidence.js ab657f3556e65572146d8eeb0ac7436ae385bec1 → f36b8b2ff2e6dda360062965ebd2e63dfd869d27；测试 cda83ef8d1c200c4422abb3305fd98daea5a469a → 7fa0f443519f0150d273344d2aaa38a246eb1a9b；Guard d658633b19cc06b9d3ef86c8d92ea0fc841ce0ad。
+- **验证边界**：模块与 CJS 语法解析 PASS；原生 Node/PR Runner 等待新提交。真实多标签页 Chrome MV3 并发观测与 Windows 实机仍 NOT_RUN。Skill V1.11.9 / ANTI-FAIL-07/09/19；NEW_ANTI_PATTERN=NONE。
+
 ## 2026-12-20｜下载审计单飞协调器与批次执行器分离所有权（DOWNLOAD-AUDIT-RECONCILE-LOCK-OWNERSHIP-04）
 
 - **根因｜STATIC_PROVEN + deterministic regression**：reconcilePendingDownloadAudits() 与 reconcilePendingDownloadAuditsPass() 共用并互相覆盖同一个 downloadAuditReconcilePromise。批次函数在内部设置并清空外层单飞 Promise，导致 owner 生命周期不由单一协调器控制；外层循环最后一轮及最终释放窗口收到的新请求可能被清除而不再触发下一轮。

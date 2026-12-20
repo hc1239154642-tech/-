@@ -90,5 +90,32 @@ A.ok(ledgerSource.includes('a.result.map(publicRecord)'),'public snapshot must s
  A.equal(timeoutView[0].fileExists,null,'a hung browser query must not leave stale disk existence visible');
  A.equal(timeoutView[0].diskEvidenceFresh,false,'a timed-out query cannot claim fresh evidence');
  A.equal(timeoutStore.get(88).diskProbeId,undefined,'timeout must release the in-flight disk probe lease');
+
+ // Two independent extension pages share the same six Web Lock slots.
+ function createProbeLocks(){
+  const slots=new Map();
+  return {async request(name,options,callback){
+   const opts=typeof options==="function"?{}:(options||{}),run=typeof options==="function"?options:callback;
+   let slot=slots.get(name);if(!slot){slot={busy:false,queue:[]};slots.set(name,slot);}
+   if(opts.ifAvailable){if(slot.busy)return run(null);}
+   else if(slot.busy)await new Promise(resolve=>slot.queue.push(resolve));
+   slot.busy=true;
+   try{return await run({name});}
+   finally{const next=slot.queue.shift();if(next)next();else slot.busy=false;}
+  }};
+ }
+ const probeLocks=createProbeLocks();
+ const pageRowsA=Array.from({length:6},(_,i)=>({id:1000+i,status:"completed",taskId:"page-a",taskCreatedAt:1,resultId:"a"+i,updatedAt:i}));
+ const pageRowsB=Array.from({length:6},(_,i)=>({id:2000+i,status:"completed",taskId:"page-b",taskCreatedAt:1,resultId:"b"+i,updatedAt:i}));
+ const makePageLedger=rows=>{const store=new Map(rows.map(row=>[row.id,{...row}]));return {
+  async withLock(fn){return fn();},async get(id){return store.get(id);},async put(row){store.set(row.id,{...row});}
+ };};
+ let crossPageActive=0,crossPageMax=0;
+ const crossPageDownloads={async search({id}){crossPageActive++;crossPageMax=Math.max(crossPageMax,crossPageActive);await new Promise(resolve=>setTimeout(resolve,2));crossPageActive--;return [{id,state:"complete",exists:true}];}};
+ await Promise.all([
+  Disk.refresh(pageRowsA,{downloads:crossPageDownloads,ledger:makePageLedger(pageRowsA),now:()=>5000,probeLocks}),
+  Disk.refresh(pageRowsB,{downloads:crossPageDownloads,ledger:makePageLedger(pageRowsB),now:()=>5000,probeLocks})
+ ]);
+ A.ok(crossPageMax>1&&crossPageMax<=6,"task-center and quality-page probes share one six-slot cross-context query budget");
  console.log('PASS live quality disk evidence: bounded 50, concurrency <=6, unknown on failure/timeout, generation fence, durable readback, stale-probe CAS');
 })().catch(e=>{console.error(e);process.exitCode=1;});

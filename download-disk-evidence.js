@@ -3,6 +3,7 @@
  "use strict";
  const validId=value=>typeof value==="number"&&Number.isSafeInteger(value)&&value>=0;
  const VOLATILE_FIELDS=new Set(["diskProbeId","diskEvidenceFresh"]);
+ const PROBE_SLOT_COUNT=6;
  let probeSequence=0;
  // Compare the complete persisted attempt, not a hand-picked subset. New
  // quality/source fields must automatically participate in the disk-probe
@@ -13,12 +14,28 @@
   for(const key of keys)if((a[key]??null)!==(b[key]??null))return false;
   return true;
  }
+ async function withProbeSlot(operation,locks=globalThis.navigator?.locks){
+  if(typeof locks?.request!=="function")return operation();
+  const prefix="jingsou-download-disk-probe:";
+  for(let slot=0;slot<PROBE_SLOT_COUNT;slot++){
+   let acquired=false;
+   const result=await locks.request(prefix+slot,{ifAvailable:true},async lock=>{
+    if(!lock)return undefined;
+    acquired=true;
+    return operation();
+   });
+   if(acquired)return result;
+  }
+  // All six cross-page slots are busy. Queue behind one stable slot instead
+  // of exceeding the shared browser-query budget.
+  return locks.request(prefix+"0",()=>operation());
+ }
  function newProbeId(id,now){return globalThis.crypto?.randomUUID?.()||String(id)+":"+String(now())+":"+String(++probeSequence)+":"+Math.random().toString(36).slice(2);}
  async function releaseProbe(id,row,probeId,ledger){
   if(!probeId)return;
   try{await ledger.withLock(async()=>{const current=await ledger.get(id);if(current?.diskProbeId===probeId){const next={...current};delete next.diskProbeId;await ledger.put(next);}});}catch{}
  }
- async function refresh(rows,{downloads=globalThis.chrome?.downloads,ledger=globalThis.JingSouDownloadLedger,now=()=>Date.now(),timeoutMs=10000}={}){
+ async function refresh(rows,{downloads=globalThis.chrome?.downloads,ledger=globalThis.JingSouDownloadLedger,now=()=>Date.now(),timeoutMs=10000,probeLocks=globalThis.navigator?.locks}={}){
   const searchTimeout=Number.isSafeInteger(timeoutMs)&&timeoutMs>0?timeoutMs:10000;
   const searchCurrentItem=id=>new Promise((resolve,reject)=>{
    let settled=false;
@@ -36,7 +53,7 @@
     probeId=newProbeId(id,now);
     const reserved=await ledger.withLock(async()=>{const current=await ledger.get(id);if(!sameAttempt(row,current))return false;await ledger.put({...current,diskProbeId:probeId});return true;});
     if(!reserved)throw Error("DISK_PROBE_SUPERSEDED");
-    const found=await searchCurrentItem(id),item=Array.isArray(found)?found.find(v=>v?.id===id):null;
+    const found=await withProbeSlot(()=>searchCurrentItem(id),probeLocks),item=Array.isArray(found)?found.find(v=>v?.id===id):null;
     if(item&&item.id===id&&item.state==="complete"&&typeof item.exists==="boolean"){
      exists=item.exists;checkedAt=now();
      persisted=await ledger.withLock(async()=>{
