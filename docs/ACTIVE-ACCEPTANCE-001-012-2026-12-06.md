@@ -1,3 +1,12 @@
+## 2026-12-20｜下载事件监听器 patch 词法遮蔽造成 TDZ（DOWNLOAD-AUDIT-ONCHANGED-PATCH-TDZ-01）
+
+- **真实失败证据**：Node 20 PR Run `50630192431` / Job `156227087871`，下载去重/Worker 步骤日志：`Cannot access 'patch' before initialization`；随后事件回归断言浏览器当前 complete 应落为 completed，实际仍为 queued。
+- **根因**：onChanged 外层 `const patch=extractDownloadDelta(delta)` 被异步 IIFE 内同名 `const patch` 遮蔽，导致前置 `const evidence={...patch}` 命中 TDZ。
+- **生产修复**：内层最终投影重命名为 `reconciledPatch`，写入与 alarm 条件统一使用新名称；保留外层事件快照、Chrome 当前状态回读及终态保护。
+- **回归与 CI**：`tests/cross-module-storage-download-regression.cjs` 保留“事件 delta 与当前 DownloadsItem 状态冲突时以当前状态为准”的原断言。后续 harness 装配问题也已修正；Run `50631559910`，PR Node 20 focused workflow，1 Job completed / SUCCESS；下载去重、原图字节、SHA/质量、磁盘回读、任务恢复、任务 DB 事务、清理竞态与 Guard self-test 全部步骤 PASS。
+- **精确 Blob**：background.js `6dda898a38496cfcd766f1f1bdbd4304d1ce8c86`；跨模块回归 `930fe325fa76a963c1320b7768b35d0b351e9d6f`；Guard `9cc847823dddd2c462dab53275d4361dd8db68d7`。
+- **边界**：该 Runner 仅证明下载证据链与 Guard self-test；完整 V4 source admission、真实 Chrome MV3 与 Windows 文件系统实机仍需独立验收。PR #102 OPEN / DRAFT / 未合并 / TEST-ONLY。
+
 ## 2026-12-20｜下载事件并发回读按 downloadId 单调收敛（DOWNLOAD-AUDIT-SEARCH-ORDER-CAS-04）
 
 - **根因｜原生 CI 反例 + 源码确认**：同一 downloadId 的多个 `chrome.downloads.search()` 可并发完成且回包顺序与发起顺序不同；旧的 interrupted/in_progress 查询可能在较新的 completed 查询之后才进入串行账本写队列，造成旧浏览器快照覆盖新状态/字节证据。仅串行写入不能保证读取顺序。
