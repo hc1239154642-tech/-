@@ -2,6 +2,39 @@
 const A=require('node:assert/strict');
 const fs=require('node:fs');
 const Q=require('../persistent-task-queue.js');
+async function verifyGalleryStorageRevisionCAS(){
+ const source=fs.readFileSync("background.js","utf8");
+ const start=source.indexOf("function writeGalleryTask("),end=source.indexOf("\\nfunction rollbackPendingGallery",start);
+ A.ok(start>=0&&end>start,"gallery writer is extractable for isolated concurrency test");
+ let lockTail=Promise.resolve();
+ const locks={request:async(_name,action)=>{let release;const gate=new Promise(resolve=>release=resolve),prior=lockTail;lockTail=prior.then(()=>gate);await prior;try{return await action();}finally{release();}}};
+ let data={};
+ const clone=value=>value===undefined?undefined:structuredClone(value);
+ const storage={
+  get:async keys=>{const names=Array.isArray(keys)?keys:[keys];return Object.fromEntries(names.filter(k=>Object.hasOwn(data,k)).map(k=>[k,clone(data[k])]));},
+  set:async values=>{for(const [k,v] of Object.entries(values))data[k]=clone(v);},
+  remove:async keys=>{for(const k of Array.isArray(keys)?keys:[keys])delete data[k];}
+ };
+ const chrome={storage:{local:storage}},quality={withGalleryStorage:(l,fn)=>l.request("jingsou:gallery-storage:v1",fn),preserveGalleryEvidence:s=>s};
+ const makeWriter=()=>new Function("navigator","JingSouGalleryQuality","chrome","sanitizeGallerySourceProvenance","galleryStorageKey","galleryWriteQueue",
+  source.slice(start,end)+";return writeGalleryTask;")({locks},quality,chrome,x=>clone(x),id=>"galleryTask:"+id,Promise.resolve());
+ const first={taskId:"gallery-task-001",createdAt:100,galleryWriteRevision:2,images:[{resultId:"a",url:"https://img.example/a.png",engineId:"google"}],updatedAt:200};
+ data["galleryTask:"+first.taskId]=clone(first);data.extractedImages=clone(first);
+ const writerA=makeWriter(),writerAfterRestart=makeWriter();
+ const currentAlias=await writerA({...first,images:[...first.images,{resultId:"b",url:"https://img.example/b.png",engineId:"bing"}],updatedAt:201});
+ A.equal(currentAlias.galleryWriteRevision,2,"writer returns the pre-write active alias for activation rollback");
+ const committed=data["galleryTask:"+first.taskId];
+ A.equal(committed.galleryWriteRevision,3,"successful write advances the persistent revision");
+ A.ok(committed.images.some(x=>x.resultId==="b"),"first writer's new image is committed");
+ await A.rejects(()=>writerAfterRestart({...first,images:[...first.images,{resultId:"c",url:"https://img.example/c.png",engineId:"yandex"}],updatedAt:202}),/GALLERY_WRITE_REVISION_CONFLICT/);
+ A.equal(data["galleryTask:"+first.taskId].galleryWriteRevision,3,"stale worker after MV3 restart cannot overwrite revision 3");
+ A.ok(data["galleryTask:"+first.taskId].images.some(x=>x.resultId==="b"),"stale replacement cannot erase the committed image set");
+ A.ok(!data["galleryTask:"+first.taskId].images.some(x=>x.resultId==="c"),"rejected stale image set never enters storage");
+ data.extractedImages={...clone(data["galleryTask:"+first.taskId]),galleryWriteRevision:2};
+ await A.rejects(()=>writerA({...committed,updatedAt:203}),/GALLERY_ALIAS_REVISION_MISMATCH/);
+ A.equal(data["galleryTask:"+first.taskId].galleryWriteRevision,3,"named/active alias revision divergence fails closed");
+ console.log("PASS gallery storage revision CAS rejects stale multi-page and post-worker-restart replacements");
+}
 function verifyRetryRecoveryStatusFence(){
  const source=fs.readFileSync("background.js","utf8");
  const start=source.indexOf("function retryCheckpointStatusEligible("),end=source.indexOf("\nfunction retryUploadReceiptConfirmed",start);
@@ -389,4 +422,5 @@ async function verifyRetryCheckpointDigestBinding(){
  console.log("PASS retry checkpoint digest binds phase, version, navigation and user-action control metadata");
 }
 verifyRetryCheckpointDigestBinding().catch(error=>{console.error(error);process.exitCode=1;});
+verifyGalleryStorageRevisionCAS().catch(error=>{console.error(error);process.exitCode=1;});
 exercise(fs.readFileSync('background.js','utf8'),fs.readFileSync('gallery.js','utf8')).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
