@@ -1,3 +1,16 @@
+## 2026-12-20｜只读重试恢复终态状态 CAS 防覆盖（RETRY-CHECKPOINT-STATUS-CAS-09）
+
+- **精确基线**：PR #102 / `fix/v4-host-feedback-20261207`；修复前 HEAD `f54b5ab4a1eced29271c516f12a1e6cf767089ff`。代码提交 `b542e400f0307e7158b473c96bab44626c0428bd`；回归测试提交 `626b273fa13a4a1e39df9d6c8d55e70060d5fb5d`；测试导入顺序修正 `7b68273db46118f2663d8c1c67b185f9cc6a0bc8`；Guard 同步 `137fd5599d6f6988924c495ef75f65bd9ccd7d52`。
+- **根因｜STATIC_PROVEN_RACE_WINDOW**：`resumeRetryCheckpoint` 在初始读取验证后经历多次异步 tab/Document/摘要读取；最终提交前虽重读 task、checkpoint digest 与图片摘要，但没有验证最新 engine status 仍为 interrupted/failed/partial，也没有在图库写锁 CAS 回调内复核该状态。并发状态迁移可能被旧的初始 `status` 对象覆盖，造成将新的 searching/done/manager-active 状态回写为 done。
+- **生产修复**：新增 `retryCheckpointStatusEligible`；初始读取、latest snapshot 和最终写锁 CAS 三处都要求状态仍属于 interrupted/failed/partial，且 managerJob 不处于 admitting/queued/running。构造完成状态时改用 `latestStatus` 保留最新元数据，避免旧快照覆盖新状态。原有 taskId/generation/checkpoint digest、tab/window/group/Document、上传回执、提交图片摘要、一次性恢复及写后读回门禁保持不变。
+- **回归补强**：`tests/main-v4-retry-final-write-fence.cjs` 新增状态正反例、管理器活动态拒绝、latest snapshot 与 final CAS 双重状态复核、latest metadata 保留断言；修正测试函数必须在 `assert/fs` imports 后执行。
+- **精确 Blob**：`background.js` `ac35df36a3e006e8424b318a49c6aebf71640468`；测试 `184b213b1885fcfdafbcb2e9c7e08af4c74cb2c9`；Guard `bf11ce456b2659296c5e74ba15125877b2ff8bea`。Guard 的 background after pin 已同步；五处 retry test 精确引用均更新到当前测试 Blob，旧测试 pin 无残留。
+- **定向验证**：精确提取生产状态谓词，V8 11/11 状态组合通过；从当前测试文件提取并执行新增回归函数，17/17 断言通过；源码 latest/CAS/latestStatus 结构检查 PASS；回读确认 PR HEAD、三文件 Blob 与 Guard pins 一致。上述均为工具侧 V8/静态验证，不冒充原生 Node。
+- **CI 状态**：当前代码 HEAD `137fd5599d6f6988924c495ef75f65bd9ccd7d52` 的 Push Run `50598346919` completed/failure，但 Jobs=[]、Artifacts=[]；同 SHA 的 pull_request runs=[]。分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不归因为产品测试失败，也不能标 PASS。没有对零 Job 盲目重试（ANTI-FAIL-19）。
+- **预检与边界**：按仓库 AGENTS 与通用 Skill V1.11.9 执行阶段化预检；ANTI-START-01/02/05/07/11/14/17/18/21 命中项均采用实时 SHA、原有任务链、原子 pin 对齐及集中修改；NEW_ANTI_PATTERN=NONE。当前工具没有真实子代理 spawn 能力，本轮为单 Agent 执行，未虚报并行。原生 Node 全量 CJS、Python Guard、有效 Actions Job、Chromium、真实网站、Windows Chrome、七界面视觉验收和 I01–I12 仍 NOT_RUN/BLOCKED。PR #102 继续 OPEN / DRAFT / TEST-ONLY；不合并、不打包、不发布。
+
+---
+
 ## 2026-12-20｜用户主动只读恢复已完成重试结果（RETRY-CHECKPOINT-MANUAL-READONLY-COMMIT-08）
 
 - **生产链路整改**：只有 `NO_NEXT_PAGE` 明确终止、存在最后一页完整 `galleryPageReceipt`、原 Document 回读确认且实际 staged payload 落盘后，才写入 `collectionComplete=true` 的 `same-document-read-only` checkpoint。分页中的普通 `onPage` 回调不再被误判为最终完成；`PAGE_LIMIT`、`navigation-pending`、下一页链接和中途停止均不发放可执行恢复凭证。
