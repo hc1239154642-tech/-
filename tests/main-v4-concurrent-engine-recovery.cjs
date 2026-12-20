@@ -238,3 +238,20 @@ test("IndexedDB task operations wait for transaction completion and reject late 
   assert.equal(aborted.state.closed,1,name+" aborted transaction must close once");
  }
 });
+
+
+test("batch task generation is validated before writes, controls and worker replay",()=>{
+ const match=bg.match(/function isBatchTaskGeneration\(value\)\{[\s\S]*?\n\}/);
+ assert.ok(match,"background must expose the batch generation validator");
+ const valid=new Function(match[0]+";return isBatchTaskGeneration;")();
+ assert.equal(valid(1),true);
+ assert.equal(valid(Date.now()),true);
+ for(const value of [undefined,null,""," ","0","123",0,-1,true,false,NaN,Infinity,-Infinity,1.5,Number.MAX_SAFE_INTEGER+1])
+  assert.equal(valid(value),false,"invalid batch generation must fail closed: "+String(value));
+ const block=(start,end)=>{const i=bg.indexOf(start),j=bg.indexOf(end,i+start.length);assert.ok(i>=0&&j>i,"missing source block "+start);return bg.slice(i,j);};
+ assert.match(block("async function mutateBatchTask(","// Retain partial checkpoint cards"),/isBatchTaskGeneration\(task\.createdAt\)/);
+ assert.match(block("async function processBatchTask(","async function saveBatchTask"),/isBatchTaskGeneration\(task\.createdAt\)/);
+ assert.match(block("async function saveBatchTask(","async function controlBatchTask"),/isBatchTaskGeneration\(task\.createdAt\)/);
+ assert.match(block("async function controlBatchTask(","async function resumePendingBatchTasks"),/isBatchTaskGeneration\(message\.createdAt\)/);
+ assert.match(block("async function controlBatchTask(","async function resumePendingBatchTasks"),/message\.createdAt!==task\.createdAt/);
+});
