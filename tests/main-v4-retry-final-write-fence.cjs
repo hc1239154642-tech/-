@@ -53,11 +53,12 @@ async function exercise(src){
 
  console.log("PASS production retry entry reserves once before awaits, rejects duplicate invocation and releases reservation on failure");
  const safeRetryStart=src.indexOf("async function retryGalleryEngineOnce("),safeRetryEnd=src.indexOf("// Recover the browser",safeRetryStart),safeRetryCode=src.slice(safeRetryStart,safeRetryEnd);
- const safeRetryHarness=async()=>{
-  const map=new Map(),fences=new Set();let admitted=0,executed=0,random=0,pausedCheckpoint=null,resumeCheckpoint=null;
+ const safeRetryHarness=async(groupMode="shared")=>{
+  const map=new Map(),fences=new Set();let admitted=0,executed=0,random=0,closeCount=0,pausedCheckpoint=null,resumeCheckpoint=null;
   const reserveFn=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(map);
   const manager={
    openTaskGroup:()=>({accepted:true}),
+   closeTaskGroup:()=>{closeCount++;return {accepted:true,taskPromise:Promise.resolve()};},
    addTaskGroupJob:(_taskId,_generation,job)=>({accepted:true,jobPromise:(async()=>{
     let pauseError=null;
     try{await job.run({isCancelled:()=>false,checkpoint:null,safePoint:checkpoint=>{pausedCheckpoint=checkpoint;throw Object.assign(Error("MANAGER_SAFE_CHECKPOINT"),{code:"MANAGER_SAFE_CHECKPOINT",checkpoint});}});}
@@ -76,16 +77,19 @@ async function exercise(src){
     async(_owner,action)=>{admitted++;return action();},async()=>{},async id=>({taskId:id,createdAt:7}),
     async()=>{executed++;return {count:2,total:2};},new Map(),async(_tab,_gallery,action)=>action()
   );
-  const result=await run({id:"E",name:"Engine",home:"https://example.com/"}, "T","reference",null,7);
+  const result=await run({id:"E",name:"Engine",home:"https://example.com/"}, "T","reference",null,7,groupMode);
   A.deepEqual(result,{count:2,total:2});
   A.equal(admitted,1,"network admission occurs exactly once after resume");
   A.equal(executed,1,"engine retry executes exactly once after resume");
   A.deepEqual(pausedCheckpoint,{stage:"before-network"},"safePoint receives the adapter checkpoint");
   A.deepEqual(resumeCheckpoint,pausedCheckpoint,"manager passes the parked checkpoint back on resume");
   A.equal(map.size,0,"retry manager reservation is released after resumed completion");
+  A.equal(closeCount,groupMode==="standalone"?1:0,"standalone group is sealed after the one-shot retry");
  };
  await safeRetryHarness();
+ await safeRetryHarness("standalone");
  console.log("PASS Gallery Retry adapter parks before network admission, releases lease, and resumes with checkpoint");
+ console.log("PASS standalone popup retry opens and seals its one-shot manager group");
  const rows=[],eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
  const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);if(i<0||j<=i)throw Error(a);return src.slice(i,j)};
  const code=["let galleryWriteQueue=Promise.resolve();",cut("async function readGalleryTask(","let galleryWriteQueue"),cut("function writeGalleryTask(","function rollbackPendingGallery("),cut("async function retryLiveEngine(","// Explicit snapshot of a committed batch row."),"return retryLiveEngine;"].join("\n");
