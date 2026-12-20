@@ -1,3 +1,19 @@
+## 2026-12-20｜分页合并按稳定资源身份去重并刷新签名候选（SEARCH-CONTINUATION-SIGNED-IDENTITY-05）
+
+- **根因｜STATIC_PROVEN**：`search-continuation.js::identity` 原样保留 CDN 签名/令牌查询参数，导致同一图片在不同分页返回轮换签名 URL 时被当作不同资源；`mergePageResults` 会重复插入，`replayFingerprint` 也会把纯凭证轮换误判为内容变化。候选 URL 列表还会保留旧签名，导致后续高清获取继续使用过期凭证。
+- **生产源码整改**：新增统一敏感查询参数规范化，仅在身份比较时去除 token/signature/auth/session/AWS/GCS 等凭证键及 fragment；保留 width/format 等非认证变换参数。候选 URL 合并按规范化身份去重，保留最新分页的可抓取 URL，并刷新主 `originalCandidateUrl`。
+- **交叉回归**：扩展 `tests/r15-s63-r12-site-pagination-policy.cjs`，覆盖轮换签名不重复、非认证变换仍区分、含凭证 URL fail-closed，以及跨页合并保留最新签名和 sourcePages。
+- **集成护栏**：将该既有分页策略测试接入 PR 回归 workflow，并加入 `search-continuation.js` AUTHORIZED、workflow test pins 与 supplemental PINNED_FILES。
+- **验证边界**：新增 CJS 场景尚未在原生 Node/CI/Chromium/Windows 实机执行；定向行为验证待完成。
+
+## 2026-12-20｜分页合并按稳定资源身份去重并刷新签名候选（SEARCH-CONTINUATION-SIGNED-IDENTITY-05）
+
+- **根因｜STATIC_PROVEN**：`search-continuation.js::identity` 原样保留 CDN 签名/令牌查询参数，导致同一图片在不同分页返回轮换签名 URL 时被当作不同资源；`mergePageResults` 会重复插入，`replayFingerprint` 也会把纯凭证轮换误判为内容变化。候选 URL 列表还会保留旧签名，导致后续高清获取继续使用过期凭证。
+- **生产源码整改**：新增统一敏感查询参数规范化，仅在身份比较时去除 token/signature/auth/session/AWS/GCS 等凭证键及 fragment；保留 width/format 等非认证变换参数。候选 URL 合并按规范化身份去重，保留最新分页的可抓取 URL，并刷新主 `originalCandidateUrl`。
+- **交叉回归**：扩展 `tests/r15-s63-r12-site-pagination-policy.cjs`，覆盖轮换签名不重复、非认证变换仍区分、含凭证 URL fail-closed，以及跨页合并保留最新签名和 sourcePages。
+- **集成护栏**：将该既有分页策略测试接入 PR 回归 workflow，并加入 `search-continuation.js` AUTHORIZED、workflow test pins 与 supplemental PINNED_FILES。
+- **验证边界**：新增 CJS 场景尚未在原生 Node/CI/Chromium/Windows 实机执行；定向行为验证待完成。
+
 ## 2026-12-20｜图片与资源文件下载共用可恢复审计准入（DOWNLOAD-AUDIT-ADMISSION-HELPER-03）
 
 - **根因｜STATIC_PROVEN**：图片下载在 queued 审计失败时有三次重试与取消保护，但 PDF/PPTX/MP4 的 `downloadResourceFile` 仅尝试一次，吞掉账本错误并仍返回 `queued:1`；且图片与资源下载各自实现快速完成回读，状态修复容易分叉。
