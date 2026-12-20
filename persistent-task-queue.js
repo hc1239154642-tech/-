@@ -88,7 +88,7 @@
     // worker must first run recover(), which atomically converts the stale
     // lease to an interrupted, user-gated checkpoint. It may not overwrite
     // or silently release another worker's lease through upsert().
-    if(old.status==='running'&&old.workerId!==next.workerId)throw Error('PERSISTENT_QUEUE_LEASE_HELD');
+    if(old.status==='running'&&old.workerId!==workerId)throw Error('PERSISTENT_QUEUE_LEASE_HELD');
     // Recovery is deliberately not equivalent to a user retry. Interrupted
     // work can only become runnable through a module-specific, explicit
     // recovery path; generic index mirroring must preserve the action gate.
