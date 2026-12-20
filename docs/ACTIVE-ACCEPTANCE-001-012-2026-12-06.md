@@ -2039,3 +2039,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **回归补强**：在 `tests/main-v4-product-visual-batches.cjs` 增加三组生产函数入口负例：缺失 taskCreatedAt、0、100.5。三组均要求无参考图/候选图读取、无视觉记录写入；缺失代次还验证状态提示。测试 Blob：`8194ebf2bb22e063334181564d852d662981641b`。Guard 的该测试精确 pin 已同步；Guard Blob：`32a1f39740ea032092755aa63a4a35497ccc122b`。
 - **工具侧 V8 执行**：以测试 Blob `8194ebf2bb22e063334181564d852d662981641b`、`gallery.js` Blob `8af2a61541f87ceeee43047e3769ae91edb9ffcb` 及对应 `gallery-pixels-v3.js` / `gallery-quality.js` / `resource/identity.js` 精确 Blob，运行完整 `main-v4-product-visual-batches.cjs`；12/12 用例通过，含原有任务代次变化、异步中断、身份漂移和新增缺失/零/小数代次负例。V8 shim 经动态全局上下文修正后再执行通过；此结果不是原生 Node/CJS 或 Actions Runner。Chrome/Edge、Windows Host 和真实照片 Top-K 仍 NOT_RUN。
 - **状态**：PR #102 保持 OPEN / Draft / TEST-ONLY；不合并、不打包、不发布。
+
+## 2026-12-20｜视觉像素解码前置栅栏（VISUAL-PIXEL-DECODE-PREFLIGHT-04）
+
+- **当前基线**：`5076993e565fc4c64c76f5aca2d08d707b5de5af`；`gallery.js` 与 `tests/main-v4-product-visual-batches.cjs` 同步更新，测试及 Guard 精确 Blob pin 已刷新。
+- **生产问题**：此前 `pixelDescriptor` 只在传入 `decodeFrame`（像素重复/高清比较）时执行编码栅栏；视觉相似度默认路径直接 `createImageBitmap`，未先检查栅格格式、编码尺寸和解码后尺寸。SVG/未知格式可能进入默认路径，超大尺寸也可能在 Canvas 缩放前触发高内存解码。
+- **生产整改**：所有像素消费者统一先通过 `JingSouPixelsV3.rasterSize` 与消费者对应尺寸上限，再调用 `createImageBitmap`；解码后再次检查实际位图尺寸，避免编码头与解码结果不一致。未知容器/SVG 失败关闭。data URL 在 fetch 前增加按字节上限推导的字符串长度保护；流式字节上限保持不变。
+- **回归新增**：SVG 在 bitmap 分配前拒绝、超大编码尺寸在 bitmap 分配前拒绝、解码尺寸膨胀拒绝且释放 bitmap、超长 data URL 在 fetch 前拒绝。测试 Blob `6480482af3d51d4ed319b6eceadf688d1aae4023`；Guard Blob `58ae05d3ff3f90e6b463c84d29948d0d7e531342`。
+- **验证边界**：本轮源码/测试更新已写入提交；待对精确生产函数执行隔离测试。原生 Node、真实浏览器及 Windows 宿主验收仍需独立证据。
+- **状态**：PR #102 保持 OPEN / Draft / TEST-ONLY，不合并、不打包、不发布。

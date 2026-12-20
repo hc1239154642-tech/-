@@ -843,7 +843,11 @@ async function requestOriginalCandidateOrigins(images){const origins=originalCan
 async function pixelDescriptor(raw,decodeFrame,hd=false){
  const byteLimit=hd?16*1024*1024:6*1024*1024;
  const u=String(raw||"");
- if(!u.startsWith("data:image/")&&!imageOrigin(u))throw Error("INVALID_IMAGE_URL");
+ const inline=u.startsWith("data:image/");
+ // Bound inline payload strings before fetch materializes a second byte copy.
+ // Percent-encoded data URLs can expand to 3x their decoded byte length.
+ if(inline&&u.length>byteLimit*3+4096)throw Error("TOO_LARGE");
+ if(!inline&&!imageOrigin(u))throw Error("INVALID_IMAGE_URL");
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7500);
  try{
   const response=await fetch(u,{credentials:"omit",referrerPolicy:"no-referrer",redirect:"manual",
@@ -863,13 +867,16 @@ async function pixelDescriptor(raw,decodeFrame,hd=false){
   }finally{await reader.cancel().catch(()=>{});}
   if(!bytes)throw Error("EMPTY_IMAGE");
   const blob=new Blob(chunks,{type:response.headers.get("content-type")||"image/jpeg"});
-  if(typeof decodeFrame==="function"){
-   const dimensions=JingSouPixelsV3.rasterSize(new Uint8Array(await blob.arrayBuffer()));
-   if(!dimensions||!(hd?JingSouHDRules.validDimensions(...dimensions):JingSouPixelsV3.validDimensions(...dimensions)))throw Error("UNSUPPORTED_OR_OVERSIZE_RASTER");
-  }
+  // Every consumer (visual scoring, duplicate evidence and HD comparison) must
+  // preflight the encoded raster before the browser allocates a decoded bitmap.
+  // SVG and unknown containers are deliberately excluded from pixel analysis.
+  const dimensions=JingSouPixelsV3.rasterSize(new Uint8Array(await blob.arrayBuffer()));
+  const valid=hd?JingSouHDRules.validDimensions:JingSouPixelsV3.validDimensions;
+  if(!dimensions||!valid(...dimensions))throw Error("UNSUPPORTED_OR_OVERSIZE_RASTER");
   const bitmap=await createImageBitmap(blob);
   try{
-   if(typeof decodeFrame==="function"){if(hd&&!JingSouHDRules.validDimensions(bitmap.width,bitmap.height))throw Error("OVERSIZE_DECODED_RASTER");return await decodeFrame(bitmap);}
+   if(!valid(bitmap.width,bitmap.height))throw Error("OVERSIZE_DECODED_RASTER");
+   if(typeof decodeFrame==="function")return await decodeFrame(bitmap);
    const canvas=document.createElement("canvas");canvas.width=36;canvas.height=32;
    const ctx=canvas.getContext("2d",{willReadFrequently:true});
    if(!ctx)throw Error("CANVAS_UNAVAILABLE");
