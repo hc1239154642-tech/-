@@ -4,6 +4,7 @@ const fs=require('node:fs');
 const Q=require('../gallery-quality.js');
 
 const source=fs.readFileSync('background.js','utf8');
+const gallerySource=fs.readFileSync('gallery.js','utf8');
 const start=source.indexOf('function isGalleryRetryGeneration(');
 const end=source.indexOf('\nasync function retryGalleryEngineOnce(',start);
 A.ok(start>=0&&end>start,'gallery retry generation helpers must remain extractable');
@@ -60,6 +61,17 @@ A.ok(source.includes('const taskId=message.taskId,rawCreatedAt=message.createdAt
  'gallery control message handlers validate raw generation values before numeric conversion');
 A.ok(source.includes('if(!galleryGenerationMatches(current,taskId,galleryGeneration))throw Error("SEARCH_TASK_CHANGED");'),
  'manager state persistence is fenced by the same strict generation contract');
+A.ok(gallerySource.includes('function galleryGenerationValue(value){'),
+ 'gallery UI uses a shared strict generation parser rather than Number(value)||0');
+A.ok(gallerySource.includes('const taskCurrent=()=>generation!==null&&state.taskId===taskId&&galleryGenerationValue(state.taskCreatedAt)===generation;'),
+ 'card actions fail closed when the UI task generation is missing or malformed');
+A.ok(gallerySource.includes('const current=()=>createdAt!==null&&state.taskId===taskId&&galleryGenerationValue(state.taskCreatedAt)===createdAt;'),
+ 'batch download actions require a valid UI generation');
+A.ok(gallerySource.includes('galleryGenerationValue(latest.createdAt)!==createdAt'),
+ 'download rereads reject missing or malformed persisted generations');
+A.ok(gallerySource.includes('galleryGenerationValue(saved.createdAt)!==galleryGenerationValue(generation)'),
+ 'batch re-search commit fences reject malformed persisted generations');
+
 
 async function verifyGalleryEvidenceGenerationFence(){
  const locks={request:async(_name,action)=>action()};
