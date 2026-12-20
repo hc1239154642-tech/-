@@ -2841,3 +2841,14 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **本轮测试装配修复**：cross-module VM fixture 不再重复声明 DOWNLOAD_AUDIT_SEARCH_TIMEOUT_MS；gallery retry fixture 的 Web Locks mock 支持浏览器 callback 两种参数形式。上述修复随专项 Runner 已通过。
 - **仍未覆盖**：此专项 CI 使用模拟 Chrome/Storage/Locks 环境，不证明 Windows Chrome 下载文件真实落盘、删除/改名后的 exists 变化、用户选中文件的真实 SHA-256 与 byteLength，也不等同完整 main-v4-initial-admission Guard。真实 Windows Chrome 主机验收仍待执行。
 - **当前 PR**：#102 OPEN / DRAFT / 未合并；本专项 Runner 通过不代表可发布或合并。
+
+## 2026-12-20｜分页原图候选与图库来源回归的 Runner 装配闭环（PAGE-GALLERY-PROVENANCE-RUNNER-FIX-08）
+
+- **当前源码身份**：PR #102，记录更新前 HEAD `4118b584122f71b5e5b186b7d9058b2e91e6505d`，状态 OPEN / DRAFT / 未合并 / TEST-ONLY。此记录仅更新验收证据，不改变发布状态。
+- **真实 Runner 发现**：下载一致性 PR Run `50636234024` 首次在 `tests/google-image-source-gallery-chain.cjs` 的 VM fixture 中因未加载生产 `isGalleryRetryGeneration` 而中断；后续补入生产 helper 后，又发现 `sanitizeGallerySourceProvenance` 依赖 `imageSourcePages`。跨引擎来源测试也需要在 VM 中加载同一生产代次校验函数。上述是测试装配缺陷，不是通过 stub 放宽生产身份规则。
+- **跨引擎断言修正**：Runner 暴露测试仍检查旧局部名 `previous`，而当前生产回滚逻辑使用 `previousAlias`；测试断言已对齐真实变量和生产行为。对应 test Blob `ce7396311d2efa2afb50f9afed01ddb33fac8875` 已由 Guard 精确 pin。
+- **生产候选池修复**：分页回归发现 `candidateUrls` 把展示缩略图 `url` 混入已有显式原图候选集合。生产 `search-continuation.js` 已调整为：存在显式原图候选元数据时只合并这些候选；仅在无显式候选时才使用旧记录的 `url` 作为兼容回退。Run `50636868348` 在该变更上执行分页策略回归，输出 `TOTAL 28 PASS 0 FAIL`，其中“fresh signed primary candidate refreshes”与签名 URL 去重均通过。
+- **最新剩余测试装配问题**：同一 Run 随后在 `tests/main-v4-retry-final-write-fence.cjs` 的独立函数提取中失败：`galleryRetryGeneration` 引用了未一起提取的 `isGalleryRetryGeneration`。已将 fixture 改为从同一生产源提取完整 helper 区间，并将新 test Blob `a8c823a8492767d6cf9a8018d1c096d19fb6df21` 同步到 Guard；Guard 当前 Blob `aebee2a2e54a1fbca88cdc3c1f71208675b73b6f`。
+- **复测状态**：上述 retry fixture 修复后的当前 HEAD 为 `4118b584122f71b5e5b186b7d9058b2e91e6505d`。Push Run `50636956420` 与 PR Run `50636959949` 当时仍在 pending，尚无该修复的 Runner 通过证据；不得把前一提交的 28/28 分页通过扩展为完整专项通过。
+- **准入/宿主边界**：`.github/workflows/main-v4-initial-admission.yml` 当前分支定义仅配置 `pull_request` 触发；Push 事件产生零 Job 不构成测试失败或通过。main 基线该 workflow 的 job 条件仍只允许 `integration/v4-convergence`，本 PR 的主准入 PR Runner 尚未取得可用证据。Windows Chrome 安装/升级、真实 Downloads API 与文件 SHA 对照、真实 Google/Bing/Yandex/Baidu/Sogou/360 网页及七界面人工视觉验收仍 NOT_RUN。
+- **发布边界**：不合并、不改 main、不生成正式安装包、不发布。当前环境仍无真实子代理 spawn 接口，未将并行工具调用冒充子代理。
