@@ -1120,7 +1120,7 @@ AUTHORIZED = {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
         'after': ('100644', '36371346623558c665646f18489b8d40a0d8a3eb'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
-        'test_blob': ('100644', 'df2e39ac9df85b47344807eec2a88f867dd63b01'),
+        'test_blob': ('100644', 'e78b7c27f8f12361e5e06bedd5db9921306b0b92'),
 
 
 
