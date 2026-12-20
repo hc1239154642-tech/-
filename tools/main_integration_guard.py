@@ -71,7 +71,7 @@ AUTHORIZED = {
         'after': ('100644', 'ab548617d382464bc59dc6a6b4765a3763597b61'),
         'tests': [
             {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', 'dfa57fb51fb5317697d575c972a89a1ea0dd1b0b')},
-            {'path': 'tests/kz-native-host-protocol.cjs', 'blob': ('100644', '0182ec9149dbdd6562c3c41b7336fefbe6d271a8')},
+            {'path': 'tests/kz-native-host-protocol.cjs', 'blob': ('100644', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74')},
         ],
     },
     'tools/kz-native-host/JingSou.KzNativeHost.csproj': {
