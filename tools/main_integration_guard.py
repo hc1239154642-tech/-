@@ -63,15 +63,15 @@ RETIRED_PATHS = {
 AUTHORIZED = {
     'download-disk-evidence.js': {
         'before': None,
-        'after': ('100644', 'f7d272d8d69b998051e4f236333585c4face966b'),
+        'after': ('100644', 'fe9cdd789b62e7ffd4bb358665baa4f51afbe757'),
         'test': 'tests/download-disk-evidence.cjs',
-        'test_blob': ('100644', 'f1f5808b351a3e27ce1dcd339a725b7f85358e5b'),
+        'test_blob': ('100644', '042eb94b4eec2976cdb86dae21ef9631415f542c'),
     },
     'tests/download-disk-evidence.cjs': {
         'before': None,
-        'after': ('100644', 'f1f5808b351a3e27ce1dcd339a725b7f85358e5b'),
+        'after': ('100644', '042eb94b4eec2976cdb86dae21ef9631415f542c'),
         'test': 'tests/download-disk-evidence.cjs',
-        'test_blob': ('100644', 'f1f5808b351a3e27ce1dcd339a725b7f85358e5b'),
+        'test_blob': ('100644', '042eb94b4eec2976cdb86dae21ef9631415f542c'),
     },
     'tests/r15-s63-site-rule-continuation.cjs': {
         'before': ('100644', 'fa11bcfdbec331e39230e68647a62ee03fee13a0'),
@@ -1153,7 +1153,7 @@ AUTHORIZED = {
         'after': ('100644', '71309b0ee8aad7c6ef584327bd133e6513155973'),
         'tests': [
             {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'a0b2ae2c0c94c1fc59458ddfe62538c632f1c318')},
-            {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', 'f1f5808b351a3e27ce1dcd339a725b7f85358e5b')},
+            {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '042eb94b4eec2976cdb86dae21ef9631415f542c')},
         ],
 
 
@@ -2073,7 +2073,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-engine-gestures.cjs', 'blob': ('100644', 'c60e0f241443b924d1c86d72b3ec9588c35219d3')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
             {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '2f15e7e048f98e8f31d4669dd182b429f3896ba1')},
-            {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', 'f1f5808b351a3e27ce1dcd339a725b7f85358e5b')},
+            {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '042eb94b4eec2976cdb86dae21ef9631415f542c')},
         ],
 
 
@@ -2215,7 +2215,7 @@ AUTHORIZED = {
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '984977b46ca106d61090fc9a26c399ecb6252b05')},
             {'path': 'tests/wf-hd-background.cjs', 'blob': ('100644', '4d62960b05279bc3327a6fa5c7aa665609a27cfa')},
                     {'path': 'tests/v4-abcd-r6.cjs', 'blob': ('100644', 'a9adab2f9a9c3677f7a953f457ee6579bc1ece5c')},
-            {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', 'f1f5808b351a3e27ce1dcd339a725b7f85358e5b')},
+            {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '042eb94b4eec2976cdb86dae21ef9631415f542c')},
 ],
 
 
@@ -3535,8 +3535,8 @@ PINNED_FILES = (
     ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
     ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
     ('tests/cross-module-storage-download-regression.cjs', '79e3b47b3f6086b8a6aa1050e47e70c78538be6b'),
-    ('download-disk-evidence.js', 'f7d272d8d69b998051e4f236333585c4face966b'),
-    ('tests/download-disk-evidence.cjs', 'f1f5808b351a3e27ce1dcd339a725b7f85358e5b'),
+    ('download-disk-evidence.js', 'fe9cdd789b62e7ffd4bb358665baa4f51afbe757'),
+    ('tests/download-disk-evidence.cjs', '042eb94b4eec2976cdb86dae21ef9631415f542c'),
 )
 
 def verify_pinned_files(candidate, pins):
