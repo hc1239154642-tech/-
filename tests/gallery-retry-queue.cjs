@@ -161,6 +161,20 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  A.equal(taskWideOrphan.snapshot('pre-enqueue-wide',8).paused,false,'task-wide cancel clears pause intent even before any generation queue exists');
  await taskWideOrphan.waitForIdle('pre-enqueue-wide',8);
  console.log('PASS cancelling absent queues clears stale generation and task-wide pause intents');
+ for(const cancelAt of ['immediate','submitted-callback']){
+  const lifecycle=[];let invoked=0,guarded;
+  guarded=Q.create({onChange:event=>{
+   lifecycle.push(event);
+   if(cancelAt==='submitted-callback'&&event.phase==='submitted')guarded.cancel('cancel-before-run',4);
+  }});
+  guarded.enqueue({taskId:'cancel-before-run',generation:4,engineId:'NEVER-START',isCurrent:()=>true,run:async()=>{invoked++;}});
+  if(cancelAt==='immediate')guarded.cancel('cancel-before-run',4);
+  await guarded.waitForIdle('cancel-before-run',4);
+  A.equal(invoked,0,'cancellation before the launch microtask must prevent invoking worker side effects');
+  A.ok(!lifecycle.some(event=>event.phase==='started'),'a cancelled-before-start job must not emit started');
+  A.ok(lifecycle.some(event=>event.phase==='cancelled'&&event.notStarted===true),'pre-start cancellation must publish a terminal cancellation');
+ }
+ console.log('PASS cancellation epoch fences worker invocation before side effects');
  const galleryRunning=Persistent.galleryInput({taskId:'gallery-task-1',createdAt:100,updatedAt:120,running:true,engineStatuses:{one:{status:'searching'},two:{status:'done'}}});
  A.equal(galleryRunning.status,'interrupted','worker-owned running gallery must never be indexed as replayable running work');
  A.equal(galleryRunning.requiresUserAction,true,'interrupted gallery requires explicit user action');
