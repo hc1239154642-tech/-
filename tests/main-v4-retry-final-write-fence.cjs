@@ -83,15 +83,10 @@ verifyRetryRecoveryStatusFence();
 
 function verifyGalleryRetryGenerationResolution(){
  const source=fs.readFileSync("background.js","utf8");
- const validatorStart=source.indexOf("function isGalleryRetryGeneration(");
- const validatorEnd=source.indexOf("\nfunction galleryRetryGeneration",validatorStart);
- const generationStart=source.indexOf("function galleryRetryGeneration(");
- const generationEnd=source.indexOf("\nfunction galleryGenerationMatches",generationStart);
- A.ok(validatorStart>=0&&validatorEnd>validatorStart&&generationStart>=0&&generationEnd>generationStart,
-  "retry generation validators exist");
- const validator=source.slice(validatorStart,validatorEnd);
- const generation=source.slice(generationStart,generationEnd);
- const resolve=new Function(validator+"\n"+generation+";return galleryRetryGeneration;")();
+ const start=source.indexOf("function isGalleryRetryGeneration(");
+ const end=source.indexOf("\nfunction galleryGenerationMatches",start);
+ A.ok(start>=0&&end>start,"retry generation validator and resolver exist");
+ const resolve=new Function(source.slice(start,end)+";return galleryRetryGeneration;")();
  A.equal(resolve({taskId:"T",createdAt:1700000000000},null),1700000000000,"missing caller generation derives exact gallery generation");
  A.equal(resolve({taskId:"T",createdAt:1700000000000},1700000000000),1700000000000,"matching caller generation is preserved");
  A.throws(()=>resolve({taskId:"T",createdAt:1700000000000},1699999999999),/SEARCH_TASK_CHANGED/,"stale caller generation is rejected");
