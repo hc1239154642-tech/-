@@ -76,6 +76,17 @@ def run():
                     (await ledger.checks()).length === 0;
             }""")
             assert rejected, "removed or unfinished attempts must never gain verification evidence"
+            missing_baseline = page.evaluate("""async () => {
+                const ledger = JingSouDownloadLedger;
+                await ledger.put({id: 105, status: "completed", bytesReceived: 10});
+                const result = await Promise.allSettled([
+                    ledger.putCheck({downloadId: 105, status: "verified-pass"})
+                ]);
+                return result[0].status === "rejected" &&
+                    !(await ledger.checks()).some(row => row.downloadId === 105);
+            }""")
+            assert missing_baseline, "completed attempt must not accept file verification without an exact expected snapshot"
+
             exact = page.evaluate("""async () => {
                 const ledger = JingSouDownloadLedger;
                 await ledger.put({id: 104, status: "completed", bytesReceived: 10});
