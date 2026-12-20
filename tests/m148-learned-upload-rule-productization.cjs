@@ -12,9 +12,9 @@ const kzBackground=fs.readFileSync('background.js','utf8');
 A.ok(kzBackground.includes('u.pathname==="/images/search"')&&kzBackground.includes('u.searchParams.get("img_url")'),'KZ Images result-template URL is accepted only through its explicit route fence');
 vm.runInContext(fs.readFileSync('search-engine-capabilities.js','utf8'),ctx);
 const autoUploadStart=kzBackground.indexOf('function shouldAutoUploadLocalImage(');
-const autoUploadEnd=kzBackground.indexOf('\\nfunction asLocalUploadEngine(',autoUploadStart);
+const autoUploadEnd=kzBackground.indexOf('\nfunction asLocalUploadEngine(',autoUploadStart);
 A.ok(autoUploadStart>=0&&autoUploadEnd>autoUploadStart,'automatic upload gate is a named production policy');
-vm.runInContext(kzBackground.slice(autoUploadStart,autoUploadEnd)+'\\nglobalThis.shouldAutoUploadLocalImage=shouldAutoUploadLocalImage;',ctx);
+vm.runInContext(kzBackground.slice(autoUploadStart,autoUploadEnd)+'\nglobalThis.shouldAutoUploadLocalImage=shouldAutoUploadLocalImage;',ctx);
 A.equal(ctx.shouldAutoUploadLocalImage(kzHome,'data:image/png;base64,AA=='),false,'homepage KZ native-picker entry is never automatically injected');
 A.equal(ctx.shouldAutoUploadLocalImage(kzImages,'data:image/png;base64,AA=='),true,'dedicated KZ Images reverse route remains eligible for controlled upload');
 for(const callsite of [
