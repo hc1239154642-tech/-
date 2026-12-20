@@ -4,7 +4,8 @@
 - **根因｜STATIC_PROVEN**：Guard 主授权映射与 `PINNED_FILES` / supplemental pin 存在多份独立 Blob 记录；并行模块更新测试后，部分映射未在同一提交同步，导致 Guard self-test 每次只暴露第一个 stale pin，修一个后又暴露下一个。
 - **集成整改**：按当前 HEAD Git Tree 对 Guard 中所有显式 path/blob pin 做差分；一次性修正 `tests/main-v4-visual-entry-completeness.cjs`、`tests/ad-chromium-page-extraction.py`、`tests/yandex-kz-dual-engine-contract.cjs`、`tests/m144-workflow-single-trigger.cjs` 四项剩余 stale SHA。已由其他并行提交修正的 `wf-hd-background-dom.py`、`gallery-retry-queue.cjs`、`main-v4-m151-identity-compat.cjs` 保留最新值。
 - **防复发**：下一轮 Guard self-test 通过后，仍需确认所有 path/blob pins 与该提交 Git Tree 的全量差分为零；Guard 不得仅靠单个错误逐项修补。
-- **验证边界**：本提交为 Guard/台账集成修复；本提交后的完整 PR Runner 尚待执行。Windows Chrome 与七界面宿主验收不因 Guard 通过而升级。Skill V1.11.9 / ANTI-FAIL-19、K2.1；NEW_ANTI_PATTERN=NONE。
+- **后续历史准入复测**：Run `50620475763` 已通过 Guard self-test，但精确源准入暴露 `tests/r15-s63-r12-site-pagination-policy.cjs` 的 `before=None` 与固定 SOURCE commit 中既有 Blob 不符；后续提交修正该 before，Run `50620614097` 又暴露 `tests/wf-hd-background.cjs` 同类 baseline 错误，当前 HEAD 已修正，两项 baseline 差分现为 0。随后对 `AUTHORIZED.after` 与当前候选 Git Tree 做全量差分，发现并同步修正 `diagnostic-bugchain.js`、`popup.js`、`options.html`、`options.js`、`manifest.json`、`gallery.css`、`adapters/visual-entry.js` 七项 after SHA 漂移。
+- **验证边界**：当前 Guard 与固定 SOURCE 的 before 差分为 0，候选 after 差分在本提交后需再次核对；完整 PR Runner 尚待执行。Windows Chrome 与七界面宿主验收不因 Guard 通过而升级。Skill V1.11.9 / ANTI-FAIL-19、K2.1；NEW_ANTI_PATTERN=NONE。
 
 ## 2026-12-20｜下载审计单飞合并不得丢失扫描快照之后的新任务（DOWNLOAD-AUDIT-RECONCILE-COALESCED-QUEUE-02）
 

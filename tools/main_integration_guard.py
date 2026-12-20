@@ -1429,7 +1429,7 @@ AUTHORIZED = {
     },
     'diagnostic-bugchain.js': {
         'before': ('100644', 'a6c2c83f55efe4a9f4a39025cbcc9964affe9491'),
-        'after': ('100644', 'e211568803f86be72227ad05a56e0ad02146a484'),
+        'after': ('100644', '8f6110292e663e78df61d39a16788a9996e049e0'),
         'tests': [
             {'path': 'tests/main-v4-selected-image-preparer-dimensions.cjs', 'blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d')},
             {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
@@ -1889,7 +1889,7 @@ AUTHORIZED = {
     },
     'popup.js': {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
-        'after': ('100644', 'feffa3dc75b848ce9e00fff1c5adc6be3fa516b9'),
+        'after': ('100644', '45c31ab054dabcc359a66347847aa10503123f97'),
         'tests': [
             {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '63f2d57649b1f6acb706a31086b69a8432cb07df')},
             {'path': 'tests/main-v4-popup-clipboard-button.cjs', 'blob': ('100644', '887e17e84a2a2d5dbb4875e22473ffc3b129de28')},
@@ -1908,7 +1908,7 @@ AUTHORIZED = {
     },
     'options.html': {
         'before': ('100644', '48ddd6f9c78bad0debeccdbfc369bdc87ae6bf76'),
-        'after': ('100644', '96bf9a4702a0afe6427a31f5322efac9c7a8e836'),
+        'after': ('100644', 'b5e8467ae5fba8846c2d47b8ff9ddf4f4e57b787'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', '232299267eeb0b03e19436abd3688b4419a33e57'),
 
@@ -1924,7 +1924,7 @@ AUTHORIZED = {
     },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
-        'after': ('100644', 'da8ec4839104ec569e3943d34d780edda4db7cf8'),
+        'after': ('100644', '7c1f011cf4a1f0698241ff93babb1dd8a2246077'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', '232299267eeb0b03e19436abd3688b4419a33e57'),
 
@@ -1956,7 +1956,7 @@ AUTHORIZED = {
     },
     'manifest.json': {
         'before': ('100644', '843a1f1fd2f76e08ac2c0e64eb6ce3d27d3589b0'),
-        'after': ('100644', '1eed19b83d34da146b9c7b4feb2bc73ed7f5419c'),
+        'after': ('100644', '8c69a2f339d3aa1667bdc88b51334adf8810cd14'),
         'test': 'tests/main-v4-final-entry-rebind.cjs',
         'test_blob': ('100644', 'a1a3cae6be7cc49bc27209542d3480a7a5415a34'),
 
@@ -2052,7 +2052,7 @@ AUTHORIZED = {
     },
     'gallery.css': {
         'before': ('100644', '2209ebc47d13707142dc6711de901517bd6563e1'),
-        'after': ('100644', '29b377fb4b7d6536d379544a5f302997daddc36a'),
+        'after': ('100644', '6a9ada96f00e94df843f82b5a829d77c2e8806dc'),
         'test': 'tests/main-v4-product-hd-context-dom.py',
         'test_blob': ('100644', '87972b6720c3dd939b4de3cbf3b2e0f2090d44bc'),
 
@@ -2317,7 +2317,7 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', '2925462dfcbe3eef4c7a8caa9e3594309bc72b51'),
+        'after': ('100644', '5837f95ffa11f50f849304159334d73d643e1fb4'),
         'tests': [
             {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'a0d10a59a7376b27fc01656bab35d4bf85cfdca9')},
             {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '82ba5a9945a581fc7d8c2e7d69b184896f5e3f4b')},
