@@ -38,6 +38,11 @@ const context = vm.createContext({
   TextEncoder, setTimeout, crypto:require('node:crypto').webcrypto
 });
 vm.runInContext(section('function galleryStorageKey(', 'if(chrome.tabs?.onUpdated)'), context);
+// These pure generation guards are declared later in background.js. Production
+// function declarations are hoisted across the full script; load their exact
+// source here because this regression intentionally evaluates bounded sections.
+vm.runInContext(section('function isGalleryRetryGeneration(', 'function galleryRetryGeneration('), context);
+vm.runInContext(section('function galleryGenerationMatches(', 'async function retryGalleryEngineOnce('), context);
 vm.runInContext(section('let downloadAuditQueue=', 'function extractDownloadDelta('), context);
 vm.runInContext(section('function extractDownloadDelta(', '// Serialize admission per image identity'), context);
 vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'), context);
