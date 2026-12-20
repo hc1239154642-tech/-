@@ -1,3 +1,8 @@
+function galleryGenerationValue(value){
+  if(typeof value==="number"&&Number.isSafeInteger(value)&&value>=0)return value;
+  if(typeof value==="string"&&value.trim()!==""&&Number.isSafeInteger(Number(value))&&Number(value)>=0)return Number(value);
+  return null;
+}
 const state = { images: [], visible: [], sameSourceView:false, selected: new Set(), lazyPreview: true, viewerIndex: 0, viewerItems: [], quickFilter: "all", activeEngineId: "", engineCategory: "reverse", sourceImage: "", searchValue: "", engineStatuses: {}, running: false, taskId: "", filterDiagnostics:null, filterExclusions:[] };
 const galleryRetryQueue=JingSouGalleryRetryQueue.create({
  onChange:event=>{
@@ -110,7 +115,7 @@ async function init() {
   state.engineCategory = extractedImages.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = extractedImages.running === true;
   state.taskId = extractedImages.taskId || "";
-  state.taskCreatedAt=Number(extractedImages.createdAt)||0;
+  state.taskCreatedAt=galleryGenerationValue(extractedImages.createdAt);
   $("#cancelInitialSearch").addEventListener("click",()=>{
     const button=$("#cancelInitialSearch"),taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
     if(!taskId||!Number.isSafeInteger(createdAt)||createdAt<1)return;
@@ -488,9 +493,10 @@ function handleStorageUpdate(changes, areaName) {
   if (!next || (requestedTask && next.taskId !== requestedTask)) return;
   galleryStorageEpoch++;
   syncPageCollectionResume(next);
-  invalidatePixelEvidence(null,{images:next.images||[],taskId:next.taskId||"",createdAt:Number(next.createdAt)||0});
+  invalidatePixelEvidence(null,{images:next.images||[],taskId:next.taskId||"",createdAt:galleryGenerationValue(next.createdAt)});
   const prevEngineSignature=sourceConsoleSignature(state);
-  const generationChanged=(next.taskId||"")!==state.taskId||Number(next.createdAt||0)!==Number(state.taskCreatedAt||0);
+  const nextGeneration=galleryGenerationValue(next.createdAt);
+  const generationChanged=(next.taskId||"")!==state.taskId||nextGeneration!==galleryGenerationValue(state.taskCreatedAt);
   if(generationChanged){
     state.selected.clear();state.selectedOnly=false;selectionAnchorId=null;state.activeEngineId="";
     budgetPage=0;previousBudgetPage=0;previousGalleryScroll=0;virtualStamp="";masonryPlan=null;
@@ -527,7 +533,7 @@ function handleStorageUpdate(changes, areaName) {
   state.engineCategory = next.engineCategory || state.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = next.running === true;
   state.taskId = next.taskId || "";
-  state.taskCreatedAt=Number(next.createdAt)||0;
+  state.taskCreatedAt=nextGeneration;
   setupGalleryKeywordBar(state.taskId,state.searchValue,state.engineCategory,state.taskCreatedAt);
   globalThis.JingSouGalleryKeywordSecond?.invalidate?.();
   if(prevEngineSignature!==sourceConsoleSignature(state))void renderSourceConsole();
@@ -2419,8 +2425,8 @@ function createImageAction(label, title, handler) {
 // A card rendered for an earlier task must never authorize another task.
 function captureCardAction(image,taskId=state.taskId,createdAt=state.taskCreatedAt){
   const Q=JingSouGalleryQuality,id=String(resultSelectionId(image)),identity=Q.comparisonCardIdentity(image);
-  const generation=Number(createdAt)||0;
-  const taskCurrent=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===generation;
+  const generation=galleryGenerationValue(createdAt);
+  const taskCurrent=()=>generation!==null&&state.taskId===taskId&&galleryGenerationValue(state.taskCreatedAt)===generation;
   const resolve=rows=>taskCurrent()?Q.currentComparisonCard(rows,id,identity):null;
   const current=()=>!!resolve(state.images);
   const reread=async()=>{
@@ -2749,9 +2755,9 @@ function sendToFluxDown(decisions) {
 
 // Capture the explicit click selection, never a later task's identity.
 function captureDownloadContext(images,preferOriginal){
-  const Q=JingSouGalleryQuality,taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
+  const Q=JingSouGalleryQuality,taskId=state.taskId,createdAt=galleryGenerationValue(state.taskCreatedAt);
   const cards=images.map(image=>({id:resultSelectionId(image),identity:Q.comparisonCardIdentity(image),choice:chooseQualityDownload(image,preferOriginal),source:getImageSourcePage(image)}));
-  const current=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
+  const current=()=>createdAt!==null&&state.taskId===taskId&&galleryGenerationValue(state.taskCreatedAt)===createdAt;
   const resolve=rows=>{
     if(!current()||new Set(cards.map(c=>c.id)).size!==cards.length)return null;
     const decisions=[];
@@ -2769,7 +2775,7 @@ function captureDownloadContext(images,preferOriginal){
     const key=taskId?"galleryTask:"+taskId:"extractedImages";
     const data=await chrome.storage.local.get([key,"extractedImages"]);
     const latest=data[key]||(data.extractedImages?.taskId===taskId?data.extractedImages:null);
-    if(!latest||(latest.taskId||"")!==taskId||(Number(latest.createdAt)||0)!==createdAt||!resolve(state.images))return null;
+    if(!latest||(latest.taskId||"")!==taskId||galleryGenerationValue(latest.createdAt)!==createdAt||!resolve(state.images))return null;
     return resolve(latest.images);
   };
   return {taskId,createdAt,current,resolve,reread};
@@ -2871,7 +2877,7 @@ async function searchSelected() {
       const key=taskId?"galleryTask:"+taskId:"extractedImages";
       const data=await chrome.storage.local.get([key,"extractedImages"]);
       const saved=data[key]||(data.extractedImages?.taskId===taskId?data.extractedImages:null);
-      if(!current()||!saved||(saved.taskId||"")!==taskId||(Number(saved.createdAt)||0)!==Number(generation||0)||!matches(saved.images))throw Error("SEARCH_CARD_CHANGED");
+      if(!current()||!saved||(saved.taskId||"")!==taskId||galleryGenerationValue(saved.createdAt)!==galleryGenerationValue(generation)||!matches(saved.images))throw Error("SEARCH_CARD_CHANGED");
     };
     if(!current())throw Error("SEARCH_CARD_CHANGED");
     const origins=[...new Set(inputs.filter(x=>!x.value.startsWith("data:image/")).map(x=>{
@@ -3102,7 +3108,7 @@ function setupGalleryKeywordBar(taskId,query,category,createdAt=state.taskCreate
   const applicable=current==="keyword"||current==="design";
   $("#galleryLiveKeywordBar").hidden=!applicable;
   if(!applicable){galleryKeywordCurrentTask="";return;}
-  const scope=JSON.stringify([taskId,Number(createdAt)||0]);
+  const scope=JSON.stringify([taskId,galleryGenerationValue(createdAt)]);
   if(galleryKeywordCurrentTask===scope)return; // Never clobber a typed edit on progressive updates.
   galleryKeywordCurrentTask=scope;
   clearSearchFeedback();
