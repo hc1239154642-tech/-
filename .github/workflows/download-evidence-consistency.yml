@@ -43,6 +43,40 @@ on:
       - "tools/main_integration_guard.py"
       - "docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md"
       - ".github/workflows/download-evidence-consistency.yml"
+      - "engine-registry.js"
+      - "engines.js"
+      - "adaptive-search-scheduler.js"
+      - "gallery-retry-queue.js"
+      - "search-engine-capabilities.js"
+      - "adapters/**"
+      - "visual-score.js"
+      - "gallery-fusion-v3.js"
+      - "visual-v4/**"
+      - "research/v4-visual-lab/**"
+      - "resource/**"
+      - "bookmark-import.js"
+      - "candidate-integration.js"
+      - "tests/engine-registry.cjs"
+      - "tests/engine-run-manager.cjs"
+      - "tests/gallery-retry-queue.cjs"
+      - "tests/global-search-task-manager.cjs"
+      - "tests/main-v4-gallery-retry-generation.cjs"
+      - "tests/main-v4-visual-entry-completeness.cjs"
+      - "tests/visual-score-v3.cjs"
+      - "tests/main-v4-product-visual-batches.cjs"
+      - "tests/main-v4-api-review-formal-joint.cjs"
+      - "tests/main-v4-api-terminal-audit-joint.cjs"
+      - "tests/m148-photo-evidence-sync.cjs"
+      - "tests/m148-learned-upload-rule-productization.cjs"
+      - "tests/m148-yandex-tr-recovery-gallery-contract.cjs"
+      - "tests/main-v4-bookmark-dispatch-current-joint.cjs"
+      - "tests/main-v4-bookmark-gallery-bridge.cjs"
+      - "tests/main-v4-collection-gallery-joint.cjs"
+      - "tests/main-v4-gallery-generation-joint.cjs"
+      - "tests/main-v4-learner-navigation.cjs"
+      - "tests/m153-bookmark-search-history.cjs"
+      - "tests/m153-bookmark-collection-identity.cjs"
+      - "tests/m160-bookmark-tree-selection.cjs"
 
 permissions:
   contents: read
@@ -88,6 +122,33 @@ jobs:
           node tests/cross-engine-source-provenance.cjs
           node tests/r15-s63-r12-site-pagination-policy.cjs
           node tests/main-v4-retry-final-write-fence.cjs
+      - name: Engine registry, capability map and fair scheduler regression
+        run: |
+          node tests/engine-registry.cjs
+          node tests/engine-run-manager.cjs
+          node tests/gallery-retry-queue.cjs
+          node tests/global-search-task-manager.cjs
+          node tests/main-v4-gallery-retry-generation.cjs
+      - name: Visual model, authorized API and original-byte contract regression
+        run: |
+          node tests/main-v4-visual-entry-completeness.cjs
+          node tests/visual-score-v3.cjs
+          node tests/main-v4-product-visual-batches.cjs
+          node tests/main-v4-api-review-formal-joint.cjs
+          node tests/main-v4-api-terminal-audit-joint.cjs
+          node tests/m148-photo-evidence-sync.cjs
+          node tests/m148-learned-upload-rule-productization.cjs
+          node tests/m148-yandex-tr-recovery-gallery-contract.cjs
+      - name: Bookmark, learner and gallery cross-module regression
+        run: |
+          node tests/main-v4-bookmark-dispatch-current-joint.cjs
+          node tests/main-v4-bookmark-gallery-bridge.cjs
+          node tests/main-v4-collection-gallery-joint.cjs
+          node tests/main-v4-gallery-generation-joint.cjs
+          node tests/main-v4-learner-navigation.cjs
+          node tests/m153-bookmark-search-history.cjs
+          node tests/m153-bookmark-collection-identity.cjs
+          node tests/m160-bookmark-tree-selection.cjs
       - name: Python Guard syntax and self-test (full V4 source admission is a separate gate)
         run: |
           python -m py_compile tools/main_integration_guard.py
