@@ -324,7 +324,7 @@ jobs:
               assert meta['ui']==ui and meta['testedMergeSha']==os.environ['GITHUB_SHA'] and meta['sourceHeadSha']==os.environ['JINGSOU_PR_HEAD'] and meta['visualAcceptance']=='NOT_RUN'
               for label in ['desktop','narrow']:
                   image=(root/f'{ui}-{label}.png').read_bytes()
-                  assert len(image)>1000 and image.startswith(b'\\x89PNG\\r\\n\\x1a\\n'), ui
+                  assert len(image)>1000 and image[:8] == bytes([137,80,78,71,13,10,26,10]), ui
           print('Seven offline fixture pages captured at two viewport sizes; not visual or Windows acceptance.')
           PY
       - name: Retain offline UI and native-history evidence only
