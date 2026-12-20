@@ -190,3 +190,36 @@ test("persistent task queue fences worker leases and keeps restart recovery user
  assert.deepEqual(stillInterrupted,recovered,"rejected replay must preserve the durable recovery gate");
 });
 
+
+
+test("IndexedDB task reads wait for transaction completion and reject late aborts",async()=>{
+ const vm=require("node:vm");
+ const source=fs.readFileSync(require("node:path").join(__dirname,"../task-db.js"),"utf8");
+ function fixture({abortAfterRequestSuccess=false}={}){
+  const state={completed:false,closed:0},request={};
+  const tx={
+   error:null,
+   objectStore(){return {get(){queueMicrotask(()=>{
+    request.result={taskId:"durable-task"};request.onsuccess?.();
+    queueMicrotask(()=>{
+     if(abortAfterRequestSuccess){tx.error=new Error("TX_ABORT_AFTER_REQUEST_SUCCESS");tx.onabort?.();}
+     else{state.completed=true;tx.oncomplete?.();}
+    });
+   });return request;}};}
+  };
+  const db={transaction(){return tx;},close(){state.closed++;}};
+  const openRequest={};
+  const context={indexedDB:{open(){queueMicrotask(()=>{openRequest.result=db;openRequest.onsuccess?.();});return openRequest;}}};
+  vm.runInNewContext(source,context);
+  return {api:context.JingsouTaskDB,state};
+ }
+ const committed=fixture();
+ const row=await committed.api.get("durable-task");
+ assert.equal(row.taskId,"durable-task");
+ assert.equal(committed.state.completed,true,"readonly result must not escape before transaction completion");
+ assert.equal(committed.state.closed,1,"database connection must close once after completion");
+ const aborted=fixture({abortAfterRequestSuccess:true});
+ await assert.rejects(aborted.api.get("durable-task"),/TX_ABORT_AFTER_REQUEST_SUCCESS/,
+  "a request-success followed by transaction abort must reject instead of returning stale data");
+ assert.equal(aborted.state.closed,1,"aborted transaction must close its database connection once");
+});
