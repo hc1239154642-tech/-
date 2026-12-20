@@ -4224,6 +4224,23 @@ function retryCheckpointReadOnlyRecoveryEligible(phase,cursor,tabIdentity,upload
   }catch{return false;}
 }
 
+function retryStagedPayloadSnapshot(rows,engineId){
+  if(!Array.isArray(rows)||rows.length>300||typeof engineId!=="string"||!engineId)return null;
+  try{
+    const records=[];
+    for(const row of rows){
+      if(!row||typeof row!=="object"||Array.isArray(row)||row.engineId!==engineId||
+         typeof row.url!=="string"&&!((typeof row.originalUrl==="string")&&row.originalUrl)||
+         Object.getPrototypeOf(row)!==Object.prototype)return null;
+      records.push(row);
+    }
+    const serialized=JSON.stringify(records);
+    const byteLength=new TextEncoder().encode(serialized).byteLength;
+    if(byteLength>768*1024)return null;
+    return {version:1,engineId,count:records.length,byteLength,serialized};
+  }catch{return null;}
+}
+
 function retryUploadReceiptConfirmed(localImage,receipt){
   if(localImage!==true)return receipt===null;
   return receipt?.handoffMayHaveOccurred===true&&receipt?.writeAttemptEvidence===true&&
@@ -4274,6 +4291,9 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     const stagedRows=[...(staged?.values?.()||[])];
     const committedImages=await retryImageSetEvidence(committedRows);
     const stagedImages=await retryImageSetEvidence(stagedRows);
+    // Persist the actual staged records beside their checkpoint. A digest alone
+    // cannot reconstruct a retry after the MV3 worker is terminated.
+    const stagedPayload=retryStagedPayloadSnapshot(stagedRows,engine.id);
     const uploadReceipt=uploadSession?.snapshot()||null;
     const cursor={page:Number.isSafeInteger(details.page)?Math.max(1,Math.min(5,details.page)):1,
       pageUrl,nextUrl,documentId,mode:typeof details.mode==="string"?details.mode.slice(0,32):"",
@@ -4288,16 +4308,21 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       pending:!!observedTab?.pendingUrl,complete:observedTab?.status==="complete"};
     const uploadEvidenceConfirmed=retryUploadReceiptConfirmed(localImage,uploadReceipt);
     const recoveryProofEligible=retryCheckpointReadOnlyRecoveryEligible(phaseName,cursor,tabIdentity,uploadEvidenceConfirmed,committedImages,stagedImages);
-    const proofMaterial=JSON.stringify({taskId,taskCreatedAt:generation,engineId:engine.id,tabIdentity,cursor,uploadReceipt,committedImages,stagedImages,recoveryProofEligible});
+    const proofMaterial=JSON.stringify({taskId,taskCreatedAt:generation,engineId:engine.id,tabIdentity,cursor,uploadReceipt,committedImages,stagedImages,stagedPayload,recoveryProofEligible});
     const proofBytes=new TextEncoder().encode(proofMaterial);
     const proofDigest=await crypto.subtle.digest("SHA-256",proofBytes);
     const checkpoint={version:2,phase:phaseName,taskId,taskCreatedAt:generation,engineId:engine.id,
       tabId,tabIdentity,cursor,page:cursor.page,pageUrl,nextUrl,documentId,mode:cursor.mode,
-      uploadReceipt,committedImages,stagedImages,recoveryProofEligible,
+      uploadReceipt,committedImages,stagedImages,stagedPayload,recoveryProofEligible,
       checkpointDigest:Array.from(new Uint8Array(proofDigest),value=>value.toString(16).padStart(2,"0")).join(""),
       updatedAt:Date.now(),requiresUserAction:true,replaySafe:false};
     statuses[engine.id]={...statuses[engine.id],...(details.statusPatch||{}),recoveryCheckpoint:checkpoint};
     await writeRetry({...latest,engineStatuses:{...latest.engineStatuses,[engine.id]:statuses[engine.id]},running:true,updatedAt:Date.now()});
+    const persisted=await readGalleryTask(taskId);
+    const stored=persisted?.engineStatuses?.[engine.id]?.recoveryCheckpoint;
+    if(!sameTask(persisted)||stored?.checkpointDigest!==checkpoint.checkpointDigest||
+       JSON.stringify(stored?.stagedPayload||null)!==JSON.stringify(stagedPayload))
+      throw Error("RETRY_CHECKPOINT_READBACK_MISMATCH");
     return checkpoint;
   });
   // On worker restart the cache is empty; derive group membership only
