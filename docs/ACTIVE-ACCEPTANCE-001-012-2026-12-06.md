@@ -1806,3 +1806,10 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **首次失败保留**：generation-scoped queue 首次 V8 运行发现遗留局部变量 `key` 引用导致 `ReferenceError`；随后修正为 `queueId/identityKey`，并再次执行生产模块行为探针 4/4 PASS。首次失败未抹除。
 - **CI**：精确 HEAD `9d20aaabca78cf09b2bf6403eb9a8ee79424d4cf` Push Run `50557887566` completed/failure，但 jobs endpoint `total_count=0`、`jobs=[]`；分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不是测试步骤失败，不重复制造相同零 Job 触发。
 - **仍未关闭的真实边界**：原生 Node 两份 CJS 未执行；Gallery Retry 仍保留本地 generation-scoped FIFO，尚未整体改为一个 manager group task；真实 adapter 未调用 manager safePoint，因此不宣称可在 active retry 的任意网络阶段安全 checkpoint；manager checkpoint 仍内存态，不能承诺跨 MV3 worker restart 自动续接。PR #102 继续 OPEN/Draft/TEST-ONLY。
+
+
+## 2026-12-20｜图库复合队列键无碰撞与代次暂停清理（GALLERY-RETRY-QUEUE-KEY-02）
+
+- **根因**：taskId 与 generation 通过可出现在 taskId 中的文本分隔符拼接，理论上可构造复合键碰撞；同时 generation-scoped cancel 清理暂停标记时也删除 taskId-only 兼容标记，可能解除同 taskId 其他代次的 legacy pause。
+- **源码修复**：复合键改为 `JSON.stringify([String(taskId), Number(generation)])`，结构化编码避免分隔符歧义；generation-scoped cancel/cancelPending 只清理精确代次暂停键，仅旧式 taskId-only 调用才清理 legacy pause 标记。
+- **回归源码**：增加含分隔符样式文本的 taskId 组合键隔离断言；测试源码计数更新为 12/12。测试尚未原生 Node 执行。
