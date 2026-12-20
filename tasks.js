@@ -196,7 +196,7 @@ async function refreshRecovery(){
       const card=add("具名图库",v.images.length+" 张 · "+galleryRecoveryDetail(v),"gallery.html?task="+encodeURIComponent(v.taskId));
       for(const [engineId,engineStatus] of Object.entries(v.engineStatuses||{})){
         const checkpoint=engineStatus?.recoveryCheckpoint;
-        if(engineStatus?.status!=="interrupted"||checkpoint?.recoveryProofEligible!==true||
+        if(!["interrupted","failed","partial"].includes(engineStatus?.status)||checkpoint?.recoveryProofEligible!==true||
            checkpoint.phase!=="page-committed"||checkpoint.cursor?.collectionComplete!==true||
            checkpoint.recoveryState==="committed")continue;
         const resume=document.createElement("button");resume.type="button";
@@ -205,12 +205,13 @@ async function refreshRecovery(){
         resume.onclick=async()=>{
           resume.disabled=true;
           status.textContent="正在核对原标签页、Document、上传回执和暂存图片摘要…";
+          let messageText="";
           try{
             const result=await chrome.runtime.sendMessage({type:"resumeRetryCheckpoint",taskId:v.taskId,createdAt:v.createdAt,engineId});
             if(!result?.ok)throw Error(result?.error||"只读恢复未通过核验");
-            status.textContent="已提交 "+result.count+" 张已验证结果；未重传、未导航。";
-          }catch(error){status.textContent="恢复已拒绝："+String(error?.message||error);}
-          await refreshRecovery();
+            messageText="已提交 "+result.count+" 张已验证结果；未重传、未导航。";
+          }catch(error){messageText="恢复已拒绝："+String(error?.message||error);}
+          await refreshRecovery();status.textContent=messageText;
         };
         card.append(resume);
       }
