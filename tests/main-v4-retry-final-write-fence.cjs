@@ -358,4 +358,27 @@ function verifyRetryUploadReceiptEvidence(){
  console.log("PASS retry checkpoint requires complete durable upload handoff and result receipt");
 }
 verifyRetryUploadReceiptEvidence();
+async function verifyRetryCheckpointDigestBinding(){
+ const source=fs.readFileSync("background.js","utf8");
+ const start=source.indexOf("async function retryCheckpointDigest("),end=source.indexOf("\nasync function retryImageSetEvidence",start);
+ A.ok(start>=0&&end>start,"checkpoint digest helper exists");
+ const digest=new Function("crypto","TextEncoder",source.slice(start,end)+";return retryCheckpointDigest;")(require("node:crypto").webcrypto,TextEncoder);
+ const base={version:2,phase:"page-committed",taskId:"gallery-task-001",taskCreatedAt:1700000000000,
+  engineId:"google-lens",tabId:17,tabIdentity:{tabId:17,windowId:3,groupId:9,documentId:"doc-1"},
+  cursor:{page:2,pageUrl:"https://example.test/results?page=2",nextUrl:"",documentId:"doc-1",mode:"same-document-read-only"},
+  page:2,pageUrl:"https://example.test/results?page=2",nextUrl:"",documentId:"doc-1",mode:"same-document-read-only",
+  uploadReceipt:null,committedImages:{count:0,sha256:"a".repeat(64)},stagedImages:{count:1,sha256:"b".repeat(64)},
+  stagedPayload:{version:1,engineId:"google-lens",count:1,byteLength:2,serialized:"[]"},
+  localImage:false,recoveryProofEligible:true,requiresUserAction:true,replaySafe:false};
+ const original=await digest(base);
+ for(const [field,value] of [["phase","navigation-pending"],["version",1],["tabId",18],
+  ["page",3],["pageUrl","https://evil.example/"],["nextUrl","https://example.test/next"],
+  ["documentId","replacement"],["mode","next-link"],["requiresUserAction",false],["replaySafe",true]]){
+  const altered={...base,[field]:value};
+  A.notEqual(await digest(altered),original,"checkpoint digest binds "+field);
+ }
+ A.equal(await digest({...base}),original,"unchanged checkpoint metadata preserves digest");
+ console.log("PASS retry checkpoint digest binds phase, version, navigation and user-action control metadata");
+}
+verifyRetryCheckpointDigestBinding().catch(error=>{console.error(error);process.exitCode=1;});
 exercise(fs.readFileSync('background.js','utf8'),fs.readFileSync('gallery.js','utf8')).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
