@@ -332,11 +332,11 @@ async function exercise(src,gallerySrc=""){
  const cancelReservations=new Map(),cancelGroups=new Map(),cancelGroupIds=new Map(),cancelFences=new Set();
  const cancelReserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(cancelReservations);
  const cancelManager={openTaskGroup:()=>({accepted:true}),addTaskGroupJob:()=>({accepted:true,jobPromise:Promise.resolve({outcome:"cancelled",error:""})})};
- const cancelRun=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
+ const cancelRun=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
   retryCode+";return retryGalleryEngineOnce;")(
   Promise.resolve(),Promise.resolve(),cancelReserve,(id,generation,engine)=>JSON.stringify([String(id),Number(generation)||0,String(engine)]),
   {randomUUID:()=>"cancel-one"},async engines=>engines,()=>false,cancelFences,cancelReservations,cancelGroups,cancelGroupIds,new Set(),
-  (id,generation)=>JSON.stringify([String(id),Number(generation)||0]),cancelManager,{run:async()=>{throw Error("cancelled job must not enter network recovery");}},
+  (id,generation)=>JSON.stringify([String(id),Number(generation)||0]),generationHelpers.galleryRetryGeneration,generationHelpers.galleryGenerationMatches,cancelManager,{run:async()=>{throw Error("cancelled job must not enter network recovery");}},
   async()=>{throw Error("cancelled job must not enter network admission");},async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async()=>true,async()=>({count:1,total:1}),new Map(),async(_tab,_gallery,fn)=>fn()
  );
  const cancelError=await cancelRun({id:"CANCELLED",name:"Cancelled",home:"https://cancel.example/"},"T","value",null,7).then(()=>null,error=>error);
@@ -350,11 +350,11 @@ async function exercise(src,gallerySrc=""){
   closeTaskGroup:()=>({accepted:true,taskPromise:Promise.resolve()})
  };
  const concurrentReserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(concurrentReservations);
- const concurrentRun=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
+ const concurrentRun=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
   retryCode+";return retryGalleryEngineOnce;")(
   Promise.resolve(),Promise.resolve(),concurrentReserve,(id,generation,engine)=>JSON.stringify([String(id),Number(generation)||0,String(engine)]),
   {randomUUID:(()=>{let n=0;return()=>String(++n);})()},async engines=>engines,()=>false,concurrentFences,concurrentReservations,concurrentGroups,concurrentGroupIds,new Set(),
-  (id,generation)=>JSON.stringify([String(id),Number(generation)||0]),concurrentManager,
+  (id,generation)=>JSON.stringify([String(id),Number(generation)||0]),generationHelpers.galleryRetryGeneration,generationHelpers.galleryGenerationMatches,concurrentManager,
   {run:async(_id,_kind,fn)=>fn({current:()=>true})},async(_owner,fn)=>fn(),async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async()=>true,
   async()=>({count:1,total:1}),new Map(),async(_tab,_gallery,fn)=>fn()
  );
@@ -365,10 +365,10 @@ async function exercise(src,gallerySrc=""){
  A.equal(opened.length,1,"simultaneous gallery retries must open exactly one shared manager task group");
  A.equal(added.length,2,"both pending engines must be submitted immediately to the shared manager");
  A.equal(added[0].taskId,added[1].taskId,"all engines in one gallery generation share manager task identity");
- A.equal(added[0].serialKey,added[1].serialKey,"all engines in one gallery generation share FIFO serial lane");
+ A.ok(added[0].serialKey!==added[1].serialKey,"different engines in one gallery generation use independent FIFO serial lanes");
  A.equal(concurrentReservations.size,0,"concurrent manager reservations are released after both jobs finish");
  A.equal(concurrentGroupIds.size,1,"open group identity remains stable until the gallery idle seal");
- console.log("PASS concurrent gallery retries share one manager group and one FIFO serial lane");
+ console.log("PASS concurrent gallery retries share one manager group with independent per-engine FIFO serial lanes");
  console.log("PASS Gallery Retry adapter parks before network admission, releases lease, and resumes with checkpoint");
  console.log("PASS standalone popup retry opens and seals its one-shot manager group");
  const rows=[],eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
