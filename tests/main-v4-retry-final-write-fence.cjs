@@ -308,8 +308,11 @@ function verifyRetryUploadReceiptEvidence(){
  const stagedEvidence={count:1,sha256:"c".repeat(64)};
  const stagedPayload=snapshot(durableRows,"google-lens");
  A.equal(recovery("page-committed",{...cursor,collectionComplete:false},tab,true,committed,stagedEvidence,stagedPayload),false,"a page callback alone cannot prove collection completion");
+ A.equal(recovery("page-committed",cursor,tab,true,committed,stagedEvidence,{...stagedPayload,engineId:"bing-visual"}),false,"durable payload cannot cross engine identity");
+ A.equal(recovery("page-committed",cursor,tab,true,committed,stagedEvidence,{...stagedPayload,serialized:"not-json"}),false,"malformed durable payload is rejected");
+ A.equal(recovery("page-committed",cursor,tab,true,committed,{count:2,sha256:"c".repeat(64)},stagedPayload),false,"payload and staged image count mismatch is rejected");
  A.equal(recovery("page-committed",cursor,tab,true,committed,stagedEvidence,stagedPayload),true,
-  "only an unchanged current Document with a same-document read-only cursor and no volatile staged images is eligible");
+  "only an unchanged current Document with a terminal read-only cursor and durable staged payload is eligible");
  A.equal(recovery("navigation-pending",cursor,tab,true,committed,stagedEvidence,stagedPayload),false,"navigation-pending is never replayable");
  A.equal(recovery("page-committed",{...cursor,mode:"next-link",nextUrl:"https://example.test/results?page=3"},tab,true,committed,stagedEvidence,stagedPayload),false,"next-page navigation is never replayed by recovery");
  A.equal(recovery("page-committed",{...cursor,nextUrl:"https://evil.example/steal"},tab,true,committed,stagedEvidence,stagedPayload),false,"cross-origin cursor is rejected");
@@ -319,6 +322,12 @@ function verifyRetryUploadReceiptEvidence(){
  A.equal(recovery("page-committed",cursor,tab,false,committed,stagedEvidence,stagedPayload),false,"unconfirmed upload receipt is rejected");
  A.equal(recovery("page-committed",cursor,tab,true,committed,{count:2,sha256:"d".repeat(64)},stagedPayload),false,"volatile staged images cannot be treated as durable recovery data");
  A.equal(recovery("page-committed",{...cursor,pageUrl:"javascript:alert(1)"},tab,true,committed,stagedEvidence,stagedPayload),false,"unsafe page URL is rejected");
+ const background=fs.readFileSync("background.js","utf8");
+ A.ok(background.includes('message?.type==="resumeRetryCheckpoint"'),"explicit retry recovery message exists");
+ A.ok(background.includes('chrome.runtime.getURL("tasks.html")'),"retry recovery is restricted to the task center sender");
+ A.ok(background.includes("RETRY_COMMITTED_IMAGE_SET_CHANGED")&&background.includes("RETRY_STAGED_PAYLOAD_DIGEST_MISMATCH"),
+  "manual recovery rechecks committed and staged image digests");
+ A.ok(background.includes("recoveryState:\"committed\""),"manual recovery persists one-time commit state");
  console.log("PASS retry recovery is limited to a proven same-document read-only checkpoint"); 
  console.log("PASS retry checkpoint requires complete durable upload handoff and result receipt");
 }
