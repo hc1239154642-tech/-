@@ -2507,3 +2507,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **回归**：原子联合测试增加缺失磁盘存在性/检查时间，以及 `taskId`、`taskCreatedAt`、`resultId`、`sourceEngine` 四类跨身份回执拒绝用例；原有键顺序、账本竞态、总字节变化和清理原子性测试保留。
 - **精确 Blob**：`download-ledger.js` `f7fd09a75e953d4e391ca49d628d5e7653d80a0f`；`tests/main-v4-download-verification-atomic-joint.cjs` `7db51840c182358502e02b5f7c202da7a6ba61a5`；Guard `9b4562f9d61888be907f52b14d07a07fa3c0e24c`。
 - **验证边界**：两份 JS/CJS 已通过工具侧语法解析。原生 Node 完整 CJS、Python Guard、有效 Actions Job、真实 Windows/Chrome 落盘与删除后复核仍 NOT_RUN。
+
+
+## 2026-12-20｜下载账本兼容快照防复活（DOWNLOAD-AUDIT-IDB-AUTHORITY-02）
+
+- **根因**：`updateDownloadAudit()` 每次下载事件都把 `chrome.storage.local.downloadAudit` 当作迁移源重新导入 IndexedDB。即使 IndexedDB 已经删除某条历史尝试，只要兼容快照因异常/旧版本滞留，后续任意下载事件就可能重新导入该记录，破坏“IndexedDB 是唯一权威账本”的删除语义。
+- **生产修复**：下载事件更新不再触发 legacy migrate，也不再在 IndexedDB 可用时回退读取兼容快照；只有当前 IndexedDB 中存在的记录才接受终态更新，新下载仍以 queued 准入创建记录。一次性 legacy 导入保留在质量管理器初始化流程，兼容快照只用于旧 UI/备份过渡，不再参与每次写入的权威判断。
+- **回归与工具侧 V8**：`tests/cross-module-storage-download-regression.cjs` 增加“IDB 记录已删除但 Storage 快照仍残留”场景，执行生产 `updateDownloadAudit` 片段后断言旧记录未复活；另以当前 background.js 精确片段运行 3 项 V8 行为探针：缓存残留不复活、新下载可落账、迟到 interrupted 不降级 completed，3/3 PASS。
+- **精确 Blob**：background.js `8df35a7a8707515902b80ba9bb69ac328c49e3c5`；交叉回归 `7dbc778b6c9a661411e64cbac5dcb0cef80ef5ce`；Guard `bec55092fa8c7ac56e39077027c9924f988f5918`。
+- **边界**：这是工具侧 V8 定向行为探针，不是原生 Node 完整 CJS、Python Guard、Actions Job 或真实 Chrome/Windows 文件删除验收；这些仍 NOT_RUN。
