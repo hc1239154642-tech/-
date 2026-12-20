@@ -2446,7 +2446,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'f8131561c497a8530fe8af0ffd14888dfd66c3a3')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'f8131561c497a8530fe8af0ffd14888dfd66c3a3')},
-            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', 'fc09997f661ff678db71b6a472df4b74fc201024')},
+            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', '7dbc778b6c9a661411e64cbac5dcb0cef80ef5ce')},
         ],
 
 
