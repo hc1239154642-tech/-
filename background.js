@@ -25,6 +25,7 @@ const initialSearchKey=(taskId,createdAt)=>[String(taskId),String(Number(created
 const cancelledGalleryRetryKeys = new Set();
 const galleryRetryManagerTasks = new Map();
 const galleryRetryManagerGroups = new Map();
+const pausedGalleryRetryGroups = new Set();
 const galleryRetryKey=(taskId,createdAt,engineId)=>JSON.stringify([String(taskId),String(Number(createdAt)||0),String(engineId)]);
 const galleryRetryGroupKey=(taskId,createdAt)=>JSON.stringify([String(taskId),Number(createdAt)||0]);
 function markGalleryRetryCancelled(retryKey){const managerTaskId=galleryRetryManagerTasks.get(retryKey)||null;if(managerTaskId)cancelledGalleryRetryKeys.add(retryKey);return managerTaskId;}
@@ -33,7 +34,7 @@ function closeGalleryRetryManagerGroup(taskId,createdAt){
  const key=galleryRetryGroupKey(taskId,createdAt),group=galleryRetryManagerGroups.get(key);
  if(!group)return {accepted:false};
  const result=globalSearchManager.closeTaskGroup(group.taskId,group.generation);
- if(result.accepted)void result.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(key)===group)galleryRetryManagerGroups.delete(key);});
+ if(result.taskPromise)void result.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(key)===group)galleryRetryManagerGroups.delete(key);pausedGalleryRetryGroups.delete(key);});
  return result;
 }
 
@@ -1480,9 +1481,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         const closed=closeGalleryRetryManagerGroup(taskId,createdAt);
         sendResponse({ok:true,closed:closed.accepted});return;
       }
-      if(!group){sendResponse({ok:true,managed:false});return;}
-      const changed=message.type==="pauseGalleryRetryGroup"?globalSearchManager.pause(group.taskId,group.generation):globalSearchManager.resume(group.taskId,group.generation);
-      sendResponse({ok:true,managed:true,changed});
+      if(message.type==="pauseGalleryRetryGroup"){
+        pausedGalleryRetryGroups.add(key);
+        const changed=group?globalSearchManager.pause(group.taskId,group.generation):true;
+        sendResponse({ok:true,managed:Boolean(group),changed});return;
+      }
+      pausedGalleryRetryGroups.delete(key);
+      const changed=group?globalSearchManager.resume(group.taskId,group.generation):true;
+      sendResponse({ok:true,managed:Boolean(group),changed});
     }).catch(error=>sendResponse({ok:false,error:String(error?.message||error)}));
     return true;
   }
@@ -3889,6 +3895,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
     const opened=globalSearchManager.openTaskGroup({taskId:managerTaskId,generation:Number(createdAt)||0,isCurrent:()=>true});
     if(!opened.accepted)throw Error("GALLERY_RETRY_GROUP_OPEN_FAILED");
     group={taskId:managerTaskId,generation:Number(createdAt)||0};galleryRetryManagerGroups.set(groupKey,group);
+    if(pausedGalleryRetryGroups.has(groupKey))globalSearchManager.pause(group.taskId,group.generation);
    }else managerTaskId=group.taskId;
    if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
    const added=globalSearchManager.addTaskGroupJob(managerTaskId,group.generation,{engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey,run:async({isCancelled=()=>false,safePoint=()=>false,checkpoint=null}={})=>{
