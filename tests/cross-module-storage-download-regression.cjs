@@ -80,6 +80,17 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   assert.equal(await context.reserveDownloadIdentity({taskId:'legacy',resultId:'result'}), null);
   ledger.delete(9);
   assert.ok(await context.reserveDownloadIdentity({taskId:'legacy',resultId:'result'}),'stale compatibility cache must not block a new attempt after one-time migration and IDB deletion');
+  await vm.runInContext('activeDownloadKeys.clear()',context);
+  ledger.clear();data.downloadAudit={};
+  const generation=1700000000000;
+  ledger.set(77,{id:77,taskId:'hash-corrupt',resultId:'same-result',taskCreatedAt:generation,status:'completed',identityHash:'f'.repeat(64)});
+  assert.equal(await context.reserveDownloadIdentity({taskId:'hash-corrupt',resultId:'same-result',taskCreatedAt:generation}),null,
+    'a stale or corrupt identity hash must not bypass same-generation task/result de-duplication');
+  ledger.clear();data.downloadAudit={};
+  ledger.set(78,{id:78,taskId:'hash-reused',resultId:'other-result',taskCreatedAt:generation,status:'completed',identityHash:'a'.repeat(64)});
+  assert.ok(await context.reserveDownloadIdentity({taskId:'hash-reused',resultId:'new-result',taskCreatedAt:generation}),
+    'a reused hash alone must not block a different task/result identity');
+  await vm.runInContext('activeDownloadKeys.clear()',context);
 
   // Active and successfully completed attempts block duplicate admission;
   // browser-confirmed interrupted attempts remain retryable.
