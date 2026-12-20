@@ -5078,6 +5078,9 @@ async function updateBatchSearchHistory(taskId) {
 }
 async function saveBatchTask(task,options) {
  await JingsouTaskDB.put(task);
+ const saved=await JingsouTaskDB.get(task.taskId);
+ const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+ if(!saved||canonical(saved)!==canonical(task))throw Error("BATCH_TASK_WRITE_READBACK_FAILED");
  await mirrorBatchTaskIndex(task,options);
  try{await updateBatchSearchHistory(task.taskId);}catch(error){console.warn("批量任务已保存，历史状态回写未确认",error);}
  // The notification is not the authoritative checkpoint. Never replay a
