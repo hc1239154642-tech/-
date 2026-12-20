@@ -7427,7 +7427,7 @@ function applyContinuationProvenance(map, updates, engineId){
 // Persistent, privacy-minimized download state. Chrome's download event is the
 // authority for completed/interrupted; download() returning an ID is only queued.
 let downloadAuditQueue=Promise.resolve();
-function updateDownloadAudit(id, patch) {
+function updateDownloadAudit(id, patch, {browserConfirmed=false}={}) {
   if (!Number.isInteger(id) || id < 0) return Promise.resolve();
   downloadAuditQueue=downloadAuditQueue.catch(()=>{}).then(()=>JingSouDownloadLedger.withLock(async()=>{
     const {downloadAudit}=await chrome.storage.local.get("downloadAudit");
@@ -7445,8 +7445,10 @@ function updateDownloadAudit(id, patch) {
     // A delayed event must never downgrade a completed download. Interrupted
     // and canceled rows also remain terminal against stale queued/downloading
     // notifications; a later browser-confirmed completion may still upgrade.
+    const browserResumed=browserConfirmed&&known.status==="interrupted"&&patch.status==="downloading";
     const staleTerminal=terminal&&(
-      ["queued","downloading"].includes(patch.status)||
+      patch.status==="queued"||
+      patch.status==="downloading"&&!browserResumed||
       known.status==="completed"&&patch.status!=="completed"||
       known.status==="canceled"&&patch.status!=="completed"
     );
@@ -7464,31 +7466,66 @@ function updateDownloadAudit(id, patch) {
   }));
   return downloadAuditQueue;
 }
+const DOWNLOAD_AUDIT_RECONCILE_ALARM="jingsou-download-audit-reconcile";
+let downloadAuditReconcilePromise=null;
+async function scheduleDownloadAuditReconciliation(){
+ if(!chrome.alarms?.create)return false;
+ await chrome.alarms.create(DOWNLOAD_AUDIT_RECONCILE_ALARM,{delayInMinutes:1});
+ return true;
+}
+async function reconcileDownloadAuditItem(downloadId){
+ const [item]=await chrome.downloads.search({id:downloadId});
+ if(!item||item.id!==downloadId)return false;
+ const observed=extractDownloadDelta({id:item.id,state:{current:item.state},error:{current:item.error}});
+ if(!observed)return false;
+ await updateDownloadAudit(downloadId,{
+  ...observed,
+  bytesReceived:Math.max(0,Number(item.bytesReceived)||0),
+  totalBytes:Math.max(0,Number(item.totalBytes)||0),
+  reportedMime:typeof item.mime==="string"?item.mime.slice(0,100):"",
+  ...(typeof item.exists==="boolean"?{fileExists:item.exists,diskCheckedAt:Date.now()}: {}),
+  reconciliationPending:false
+ },{browserConfirmed:true});
+ return true;
+}
+async function reconcilePendingDownloadAudits(){
+ if(downloadAuditReconcilePromise)return downloadAuditReconcilePromise;
+ downloadAuditReconcilePromise=(async()=>{
+  const rows=await JingSouDownloadLedger.list();
+  const pending=rows.filter(row=>row?.reconciliationPending===true||["queued","downloading"].includes(row?.status));
+  let checked=0;
+  for(const row of pending.slice(0,100)){
+   checked++;
+   try{await reconcileDownloadAuditItem(row.id);}catch(error){console.warn("下载账本浏览器状态回读待重试",row.id,String(error?.message||error));}
+  }
+  const latest=await JingSouDownloadLedger.list();
+  const remains=latest.some(row=>row?.reconciliationPending===true||["queued","downloading"].includes(row?.status));
+  if(remains)await scheduleDownloadAuditReconciliation();
+  else if(chrome.alarms?.clear)await chrome.alarms.clear(DOWNLOAD_AUDIT_RECONCILE_ALARM);
+  return {checked,pending:latest.filter(row=>row?.reconciliationPending===true||["queued","downloading"].includes(row?.status)).length};
+ })().finally(()=>{downloadAuditReconcilePromise=null;});
+ return downloadAuditReconcilePromise;
+}
 async function persistQueuedDownloadAudit(downloadId,queuedAudit){
  let saved=false,lastError=null;
  for(let attempt=0;attempt<3&&!saved;attempt++){
-  try{await updateDownloadAudit(downloadId,queuedAudit);saved=true;}
+  try{await updateDownloadAudit(downloadId,{...queuedAudit,reconciliationPending:true});saved=true;}
   catch(error){lastError=error;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,40*(attempt+1)));}
  }
  if(!saved){
   try{await chrome.downloads.cancel(downloadId);}catch{}
   const failure=Error("DOWNLOAD_AUDIT_PERSIST_FAILED");failure.cause=lastError;throw failure;
  }
- // Close the fast-completion gap for every download type using the same
- // browser-owned state reconciliation as downloads.onChanged.
+ // A terminal/in-progress browser event may have arrived before the queued
+ // audit row existed. Re-read Chrome after durable admission; if the read is
+ // temporarily unavailable, retain a durable pending flag and retry on alarm
+ // and the next MV3 worker startup instead of silently losing that transition.
  try{
-  const [item]=await chrome.downloads.search({id:downloadId});
-  if(item?.id===downloadId&&["complete","interrupted"].includes(item.state)){
-   const observed=extractDownloadDelta({id:item.id,state:{current:item.state},error:{current:item.error}});
-   if(observed)await updateDownloadAudit(downloadId,{
-    ...observed,
-    bytesReceived:Math.max(0,Number(item.bytesReceived)||0),
-    totalBytes:Math.max(0,Number(item.totalBytes)||0),
-    reportedMime:typeof item.mime==="string"?item.mime.slice(0,100):"",
-     ...(typeof item.exists==="boolean"?{fileExists:item.exists,diskCheckedAt:Date.now()}: {})
-   });
-  }
- }catch{}
+  if(!await reconcileDownloadAuditItem(downloadId))await scheduleDownloadAuditReconciliation();
+ }catch(error){
+  console.warn("下载准入后的浏览器状态回读待重试",downloadId,String(error?.message||error));
+  await scheduleDownloadAuditReconciliation().catch(()=>{});
+ }
  return true;
 }
 
@@ -7516,28 +7553,29 @@ if (typeof chrome!=="undefined" && chrome.downloads?.onChanged?.addListener)
 chrome.downloads.onChanged.addListener(delta=>{
   const patch=extractDownloadDelta(delta);
   if (!patch) return;
-  // Completion events often omit size and MIME. Re-read the browser-owned
-  // DownloadsItem before persisting. The record's ID must already belong
-  // to JingSou; unrelated browser downloads are never added.
+  // Reconcile every state transition against the current browser-owned item.
+  // This also distinguishes a genuinely resumed interrupted download from a
+  // stale in_progress event that arrived after a newer completion.
   void (async()=>{
-    const evidence={...patch};
-    if(patch.status==="completed"||patch.status==="interrupted"){
-      try{
-        const [item]=await chrome.downloads.search({id:delta.id});
-        if(item?.id===delta.id){
-          // The event may be delayed while the download is resumed or reaches
-          // a newer terminal state. Persist the browser's current state, not
-          // the stale delta that originally scheduled this asynchronous read.
-          const observed=extractDownloadDelta({id:item.id,state:{current:item.state},error:{current:item.error}});
-          if(observed)Object.assign(evidence,observed);
-          evidence.bytesReceived=Math.max(0,Number(item.bytesReceived)||0);
-          evidence.totalBytes=Math.max(0,Number(item.totalBytes)||0);
-          evidence.reportedMime=String(item.mime||"").slice(0,100);
-          if(typeof item.exists==="boolean"){evidence.fileExists=item.exists;evidence.diskCheckedAt=Date.now();}
+    const evidence={...patch,reconciliationPending:true};
+    let browserConfirmed=false;
+    try{
+      const [item]=await chrome.downloads.search({id:delta.id});
+      if(item?.id===delta.id){
+        const observed=extractDownloadDelta({id:item.id,state:{current:item.state},error:{current:item.error}});
+        if(observed){
+          Object.assign(evidence,observed);
+          evidence.reconciliationPending=false;
+          browserConfirmed=true;
         }
-      }catch{}
-    }
-    await updateDownloadAudit(delta.id,evidence);
+        evidence.bytesReceived=Math.max(0,Number(item.bytesReceived)||0);
+        evidence.totalBytes=Math.max(0,Number(item.totalBytes)||0);
+        evidence.reportedMime=String(item.mime||"").slice(0,100);
+        if(typeof item.exists==="boolean"){evidence.fileExists=item.exists;evidence.diskCheckedAt=Date.now();}
+      }
+    }catch{}
+    await updateDownloadAudit(delta.id,evidence,{browserConfirmed});
+    if(evidence.reconciliationPending)await scheduleDownloadAuditReconciliation().catch(()=>{});
   })().catch(error=>console.warn("下载审计更新失败",String(error?.message||error)));
 });
 
@@ -7985,6 +8023,11 @@ const recoveryStartup=Promise.resolve().then(async()=>{
  try{const queue=JingSouPersistentTaskQueue,now=Date.now(),tasks=await JingsouTaskDB.list(),rows=[];for(const t of tasks.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))){try{const row=queue.make(queue.batchInput(t),recoveryIndexWorker,now);queue.validate({version:1,entries:[row]},now);rows.push(row);}catch(error){console.warn('隔离无效批量索引行',error);}}await queue.transact(chrome.storage.local,navigator.locks,before=>{const others=before.entries.filter(x=>x.kind!=='batch');return {version:1,entries:[...others,...rows.slice(0,Math.max(0,queue.LIMIT-others.length))]};},{now});}catch(error){console.warn('批量任务索引重建未确认；不覆盖实际任务',error);}
  await reconcileInterruptedLiveSearch().catch(error=>console.warn('图库中断标记未确认',error));
  await reconcileInterruptedPageImageResumeClaim().catch(error=>console.warn('分页续采凭证恢复未确认',error));
+ await reconcilePendingDownloadAudits().catch(error=>console.warn('下载账本启动恢复未确认',error));
  if(chrome.alarms)await hdBackgroundQueue().rearm().catch(error=>console.warn('后台高清续核调度未确认',error));
 });
 void recoveryStartup.catch(error=>console.warn('批量任务恢复门禁未确认',error));
+if(chrome.alarms?.onAlarm?.addListener)chrome.alarms.onAlarm.addListener(alarm=>{
+ if(alarm.name===DOWNLOAD_AUDIT_RECONCILE_ALARM)
+  void recoveryStartup.then(()=>reconcilePendingDownloadAudits()).catch(error=>console.warn("下载账本定时恢复未确认",String(error?.message||error)));
+});
