@@ -3617,6 +3617,7 @@ def verify_active_ledger(ref, candidate):
     current = git('show', ref + ':' + ACTIVE_LEDGER)
     if not active_ledger_structure_valid(current):
         raise ValueError('active acceptance ledger structure invalid')
+    text = current.decode('utf-8')
     required = ('I01–I12', '2 RAW_PASS / 25 RAW_NONZERO', 'R2-15/R2-16',
                 'UX-LEARN-01', 'UX-GALLERY-VERIFY-01', 'Windows host acceptance',
                 'BATCH-RESULT-DEDUP-01', 'VISUAL-PROBE-COMPLETENESS-01',
