@@ -5,7 +5,7 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
  "use strict";
  function create({onChange=()=>{}}={}){
-  const queues=new Map(),pausedTasks=new Set();
+  const queues=new Map(),pausedTasks=new Set(),SKIPPED=Symbol("stale-gallery-retry");
   const queueKey=(taskId,generation)=>JSON.stringify([String(taskId),Number(generation)]);
   const hasGeneration=generation=>(typeof generation==="number"&&Number.isSafeInteger(generation))||
    (typeof generation==="string"&&generation.trim()!==""&&Number.isSafeInteger(Number(generation)));
@@ -29,10 +29,11 @@
    Promise.resolve().then(()=>{
     let current=false,errorText="";
     try{current=entry.isCurrent()===true;}catch(error){errorText=String(error?.message||error).slice(0,160);}
-    if(!current){notify(q,"skipped",entry,errorText?{reason:"current-check-threw",error:errorText}:{reason:"stale-generation"});return null;}
+    if(!current){notify(q,"skipped",entry,errorText?{reason:"current-check-threw",error:errorText}:{reason:"stale-generation"});return SKIPPED;}
+    notify(q,"started",entry);
     return entry.run({isCancelled:()=>q.cancelEpoch!==epoch});
    }).then(result=>{
-    if(result===null)return;
+    if(result===SKIPPED)return;
     if(q.cancelEpoch!==epoch)notify(q,"cancelled",entry,{active:true});
     else notify(q,"succeeded",entry,{result});
    }).catch(error=>{
