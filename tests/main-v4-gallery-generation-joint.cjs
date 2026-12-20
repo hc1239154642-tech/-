@@ -112,7 +112,7 @@ async function exercise(G,B,A){
   const env={
    galleryRetryGeneration:retryHelpers.galleryRetryGeneration,galleryRetryKey:retryHelpers.galleryRetryKey,galleryRetryGroupKey:retryHelpers.galleryRetryGroupKey,galleryGenerationMatches:retryHelpers.galleryGenerationMatches,
    recoveryStartup:Promise.resolve(),globalManagerSettingsReady:Promise.resolve(),crypto:require('node:crypto'),
-   filterNewSearchEngines:async x=>x,isCustomReverseEngine:()=>false,
+   assertEngineVisible:async()=>E,filterNewSearchEngines:async x=>x,isCustomReverseEngine:()=>false,
    recoveryGuard:{run:async(_task,_kind,fn)=>fn({current:()=>true,retryTabId:8})},
    admitSearchNetwork:async(_key,fn,opts)=>{if(!await opts.current())return 'blocked';return fn();},
    readGalleryTask:async()=>task,writeGalleryTask:async()=>true,livePublishQueue:Promise.resolve(),
