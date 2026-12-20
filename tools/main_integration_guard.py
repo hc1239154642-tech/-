@@ -2374,12 +2374,12 @@ AUTHORIZED = {
         'before': ('100644', '3d68fede047a0c64abb247af3dc50dc92fa0beb6'),
         'after': ('100644', 'a233709fd70ebb5b6b10edd9b3fe5e31255d1734'),
         'tests': [
-            {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'f80a002028b5831fd05a406d5e8ecf4214e5b386')},
+            {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'ebd4f6681b29b44a86a877f53c89769eb147cd7b')},
         ],
     },
     'tasks.js': {
         'before': ('100644', '07bed389d1210386983e4cb16ffb95aaebd67aed'),
-        'after': ('100644', '808c05d96a42223d2fd6657f71ce647c06665449'),
+        'after': ('100644', '0f1b276f48997f9966924537eacbdf7ca88dfd06'),
         'tests': [
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '440b18516f8a1492317fe6c6f6cc32ac754f0b40')},
         ],
