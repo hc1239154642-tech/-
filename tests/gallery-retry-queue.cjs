@@ -90,6 +90,29 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  await collision.waitForIdle('collision',12);await collision.waitForIdle('collision\\\\u00001',2);
  A.deepEqual(collisionRuns,['A','B'],'composite queue keys must not collide when task IDs contain delimiter-like text');
  console.log('PASS reused gallery task IDs isolate queue and pause state by generation');
+
+ const taskWide=Q.create(),wideGates={A10:deferred(),A11:deferred(),B10:deferred(),B11:deferred()},wideStarts=[];
+ const wideEntry=(generation,engineId)=>({taskId:'task-wide',generation,engineId,isCurrent:()=>true,
+  run:async({isCancelled})=>{wideStarts.push(engineId);await wideGates[engineId].promise;if(isCancelled())throw Object.assign(Error('cancelled'),{code:'TASK_CANCELLED'});}});
+ taskWide.enqueue(wideEntry(10,'A10'));taskWide.enqueue(wideEntry(11,'A11'));await tick();
+ taskWide.pause('task-wide');
+ taskWide.enqueue(wideEntry(10,'B10'));taskWide.enqueue(wideEntry(11,'B11'));await tick();
+ A.deepEqual(wideStarts,['A10','A11'],'task-wide pause must freeze pending entries in every active generation');
+ A.equal(taskWide.snapshot('task-wide').paused,true);
+ A.deepEqual(taskWide.snapshot('task-wide').pending,['A10','B10','A11','B11']);
+ taskWide.resume('task-wide');await tick();
+ A.deepEqual(wideStarts,['A10','A11','B10','B11'],'task-wide resume must pump every generation');
+ let allIdle=false;const allIdlePromise=taskWide.waitForIdle('task-wide').then(()=>{allIdle=true;});
+ const wideCancel=taskWide.cancel('task-wide');
+ A.deepEqual(wideCancel,{accepted:true,pending:4,active:true,engineIds:['A10','B10','A11','B11']},
+  'task-wide cancel must invalidate every active generation');
+ for(const id of ['A11','B11'])wideGates[id].resolve();await tick();
+ A.equal(allIdle,false,'task-wide waitForIdle must still wait for older generation work');
+ for(const id of ['A10','B10'])wideGates[id].resolve();
+ await allIdlePromise;
+ A.equal(allIdle,true);
+ A.equal(taskWide.snapshot('task-wide').pending.length,0);
+ console.log('PASS task-wide pause/resume/cancel/snapshot/waitForIdle cover all generations without orphaning old workers');
  const galleryRunning=Persistent.galleryInput({taskId:'gallery-task-1',createdAt:100,updatedAt:120,running:true,engineStatuses:{one:{status:'searching'},two:{status:'done'}}});
  A.equal(galleryRunning.status,'interrupted','worker-owned running gallery must never be indexed as replayable running work');
  A.equal(galleryRunning.requiresUserAction,true,'interrupted gallery requires explicit user action');
