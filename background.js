@@ -522,7 +522,11 @@ function uploadHome(engine) {
 
 function shouldAutoUploadLocalImage(engine,value) {
   if(engine?.category!=="reverse"||!String(value).startsWith("data:image/"))return false;
-  try{return JingSouEngineCapabilities.describe(engine).kind!=="manual";}catch{return false;}
+  try{
+    const capability=JingSouEngineCapabilities.describe(engine);
+    const preflight=JingSouEngineCapabilities.preflight(engine,value);
+    return capability.kind==="reverse"&&preflight?.ok===true;
+  }catch{return false;}
 }
 
 function asLocalUploadEngine(engine, value) {
