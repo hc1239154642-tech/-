@@ -1598,7 +1598,7 @@ AUTHORIZED = {
         'before': ('100644', '56240d9f67c95fb7489d97397e20e543454e4e45'),
         'after': ('100644', '15dfa7639460f9dc3a282208399ac5f23a92ca1f'),
         'test': 'tests/m148-learned-upload-rule-productization.cjs',
-        'test_blob': ('100644', 'a24b7575e27f52123e37eb410e5cde2c07d0f118'),
+        'test_blob': ('100644', '5587a32e3b54ad997a2b2707de9832db353f687c'),
 
 
 
@@ -1612,9 +1612,9 @@ AUTHORIZED = {
     },
     'tests/m148-learned-upload-rule-productization.cjs': {
         'before': ('100644', 'c0c35b345365022e7b2dfe1e81474203735bfab0'),
-        'after': ('100644', 'a24b7575e27f52123e37eb410e5cde2c07d0f118'),
+        'after': ('100644', '5587a32e3b54ad997a2b2707de9832db353f687c'),
         'test': 'tests/m148-learned-upload-rule-productization.cjs',
-        'test_blob': ('100644', 'a24b7575e27f52123e37eb410e5cde2c07d0f118'),
+        'test_blob': ('100644', '5587a32e3b54ad997a2b2707de9832db353f687c'),
 
 
 
@@ -2432,6 +2432,7 @@ AUTHORIZED = {
         'after': ('100644', 'd14409fa7be1a99abd64a16d30d96138103add49'),
         'tests': [
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'ce54bfe08d5196e83bd8a2a7dbe8f83ea5d3b422')},
+            {'path': 'tests/m148-learned-upload-rule-productization.cjs', 'blob': ('100644', '5587a32e3b54ad997a2b2707de9832db353f687c')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'cbc6dcfa2735981279d1b5ebc471e283465637f2')},
         ],
     },
@@ -2452,7 +2453,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '369ad517100620f2cc92ca21a508b1681c9fec87'),
+        'after': ('100644', 'cea15994f3d2997ed31eb28932d9b98a8c8546e8'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
