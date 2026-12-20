@@ -4,6 +4,10 @@ const fs=require('node:fs');
 const core=require('../quality-core.js');
 const source=fs.readFileSync('tasks.js','utf8');
 const gallerySource=fs.readFileSync('gallery.js','utf8');
+A.match(gallerySource,/async function rereadGalleryDownloadImages\(/,'retry actions must use the canonical gallery download evidence reader');
+A.match(gallerySource,/const fresh=await rereadGalleryDownloadImages\(list\.map\(o=>o\.image\)\)/,'batch retry must re-read source evidence before submission');
+A.match(gallerySource,/const \[fresh\]=await rereadGalleryDownloadImages\(\[image\]\)/,'single retry must re-read source evidence before submission');
+
 A.match(gallerySource,/taskId:context\.taskId,taskCreatedAt:context\.createdAt,requestedQuality:selected\.quality/,'single-image download must carry the exact gallery generation');
 const start=source.indexOf('function galleryDownloadChain('),end=source.indexOf('function galleryDownloadChainLabel(',start);
 A.ok(start>=0&&end>start,'task recovery download-chain helper must remain extractable');
