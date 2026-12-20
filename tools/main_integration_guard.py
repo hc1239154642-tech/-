@@ -1124,7 +1124,7 @@ AUTHORIZED = {
         'before': ('100644', 'b568936d46635abcb1edc363608e818567cda959'),
         'after': ('100644', '159aa87883aed2ff693bbbdac6b362e4fc658ee1'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
-        'test_blob': ('100644', 'df2e39ac9df85b47344807eec2a88f867dd63b01'),
+        'test_blob': ('100644', '373995f9d05a3b53f4ef1de77a4132a7458c5e4d'),
 
 
 
@@ -1140,7 +1140,7 @@ AUTHORIZED = {
         'before': ('100644', '4c89ca0fc9d71e86e169d6e6271a1c7c6d385e16'),
         'after': ('100644', 'eb69b5e01adec250a02b97c9043c2599af5c4da5'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
-        'test_blob': ('100644', 'df2e39ac9df85b47344807eec2a88f867dd63b01'),
+        'test_blob': ('100644', '373995f9d05a3b53f4ef1de77a4132a7458c5e4d'),
 
 
 
