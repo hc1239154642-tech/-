@@ -2201,7 +2201,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', 'e2c3509bd8440f5b519b4b98cf8c91ee5c870ec0'),
+        'after': ('100644', '0054a39af4a6785520d7db69de66707976fcf589'),
         'tests': [
             {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad')},
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
