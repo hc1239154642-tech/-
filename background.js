@@ -40,8 +40,12 @@ function closeGalleryRetryManagerGroup(taskId,createdAt){
   return {accepted:false};
  }
  if([...galleryRetryManagerTasks.values()].includes(group.taskId))return {accepted:false,busy:true};
+ if(group.closing===true)return {accepted:false,closing:true};
+ group.closing=true;
+ if(galleryRetryManagerGroupIds.get(key)===group.taskId)galleryRetryManagerGroupIds.delete(key);
+ pausedGalleryRetryGroups.delete(key);
  const result=globalSearchManager.closeTaskGroup(group.taskId,group.generation);
- if(result.taskPromise)void result.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(key)===group)galleryRetryManagerGroups.delete(key);galleryRetryManagerGroupIds.delete(key);pausedGalleryRetryGroups.delete(key);});
+ if(result.taskPromise)void result.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(key)===group){galleryRetryManagerGroups.delete(key);if(galleryRetryManagerGroupIds.get(key)===group.taskId)galleryRetryManagerGroupIds.delete(key);pausedGalleryRetryGroups.delete(key);}});
  return result;
 }
 
@@ -436,23 +440,18 @@ function traceCollectorClose(tabId){
  const owner=collectorTabOwners.get(tabId);if(!owner)return;
  void recordBugTraceBatch([{...owner,stage:"COLLECTOR_CLOSE_REQUESTED",status:"searching"}]);
 }
-function cancelGalleryRetryGroupsForTask(galleryTaskId){
- if(typeof galleryTaskId!=="string"||!galleryTaskId)return;
+function cancelGalleryRetryGroupsForTask(galleryTaskId,excludedTabId=null){
+ if(typeof galleryTaskId!=="string"||!galleryTaskId)return {cancelled:false};
+ if([...galleryTabs.entries()].some(([tabId,taskId])=>tabId!==excludedTabId&&taskId===galleryTaskId))return {cancelled:false,sharedTab:true};
  for(const [retryKey] of galleryRetryManagerTasks){try{const identity=JSON.parse(retryKey);if(identity[0]===galleryTaskId)cancelledGalleryRetryKeys.add(retryKey);}catch{}}
  for(const groupKey of [...pausedGalleryRetryGroups]){try{const identity=JSON.parse(groupKey);if(identity[0]===galleryTaskId)pausedGalleryRetryGroups.delete(groupKey);}catch{}}
- for(const [groupKey,group] of galleryRetryManagerGroups){
-  try{const identity=JSON.parse(groupKey);if(identity[0]!==galleryTaskId)continue;
-   globalSearchManager.cancel(group.taskId,group.generation);
-   const closing=globalSearchManager.closeTaskGroup(group.taskId,group.generation);
-   if(closing.taskPromise)void closing.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(groupKey)===group)galleryRetryManagerGroups.delete(groupKey);galleryRetryManagerGroupIds.delete(groupKey);pausedGalleryRetryGroups.delete(groupKey);});
-  }catch{}
- }
-}
-if(chrome.tabs?.onRemoved)chrome.tabs.onRemoved.addListener(tabId=>{
+ for(const [groupKey,group] of galleryRetryManagerGroups){try{const identity=JSON.parse(groupKey);if(identity[0]!==galleryTaskId||group.closing===true)continue;group.closing=true;if(galleryRetryManagerGroupIds.get(groupKey)===group.taskId)galleryRetryManagerGroupIds.delete(groupKey);pausedGalleryRetryGroups.delete(groupKey);globalSearchManager.cancel(group.taskId,group.generation);const closing=globalSearchManager.closeTaskGroup(group.taskId,group.generation);if(closing.taskPromise)void closing.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(groupKey)===group){galleryRetryManagerGroups.delete(groupKey);if(galleryRetryManagerGroupIds.get(groupKey)===group.taskId)galleryRetryManagerGroupIds.delete(groupKey);pausedGalleryRetryGroups.delete(groupKey);}});}catch{}}
+ return {cancelled:true};
+}if(chrome.tabs?.onRemoved)chrome.tabs.onRemoved.addListener(tabId=>{
  const owner=collectorTabOwners.get(tabId);
  if(owner){collectorTabOwners.delete(tabId);void recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_REMOVED",status:"searching"}]);}
  const galleryTaskId=galleryTabs.get(tabId);
- if(typeof galleryTaskId==="string")cancelGalleryRetryGroupsForTask(galleryTaskId);
+ if(typeof galleryTaskId==="string")cancelGalleryRetryGroupsForTask(galleryTaskId,tabId);
 });
 const collectorGroupQueue = new Map();
 const collectorWindows = new Map();
@@ -3599,9 +3598,9 @@ if(chrome.tabs?.onUpdated)chrome.tabs.onUpdated.addListener((tabId,change,tab)=>
    const u=new URL(tab.url),base=new URL(chrome.runtime.getURL('gallery.html')),id=u.searchParams.get('task');
    if(u.protocol===base.protocol&&u.host===base.host&&u.pathname===base.pathname&&id&&await readGalleryTask(id)){
     const latest=await chrome.tabs.get(tabId);
-    if(latest.url===tab.url){if(typeof previousTaskId==="string"&&previousTaskId!==id)cancelGalleryRetryGroupsForTask(previousTaskId);galleryTabs.set(tabId,id);}
-   }else{if(typeof previousTaskId==="string")cancelGalleryRetryGroupsForTask(previousTaskId);galleryTabs.delete(tabId);}
-  }catch{if(typeof previousTaskId==="string")cancelGalleryRetryGroupsForTask(previousTaskId);galleryTabs.delete(tabId);}
+    if(latest.url===tab.url){if(typeof previousTaskId==="string"&&previousTaskId!==id)cancelGalleryRetryGroupsForTask(previousTaskId,tabId);galleryTabs.set(tabId,id);}
+   }else{if(typeof previousTaskId==="string")cancelGalleryRetryGroupsForTask(previousTaskId,tabId);galleryTabs.delete(tabId);}
+  }catch{if(typeof previousTaskId==="string")cancelGalleryRetryGroupsForTask(previousTaskId,tabId);galleryTabs.delete(tabId);}
  }).catch(console.warn);
 });
 if (chrome.tabs?.onRemoved) chrome.tabs.onRemoved.addListener(tabId => {
@@ -3935,7 +3934,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
   const retryKey=galleryRetryKey(taskId,createdAt,engine.id),groupKey=galleryRetryGroupKey(taskId,createdAt);
   let managerTaskId,retryValue,standaloneGroupOpen=false,persistManagerJobState=null;
   if(groupMode==="standalone")managerTaskId="gallery-retry-standalone:"+crypto.randomUUID();
-  else {managerTaskId=galleryRetryManagerGroups.get(groupKey)?.taskId||galleryRetryManagerGroupIds.get(groupKey)||("gallery-retry-group:"+crypto.randomUUID());galleryRetryManagerGroupIds.set(groupKey,managerTaskId);}
+  else {const currentGroup=galleryRetryManagerGroups.get(groupKey);managerTaskId=(currentGroup&&currentGroup.closing!==true?currentGroup.taskId:null)||galleryRetryManagerGroupIds.get(groupKey)||("gallery-retry-group:"+crypto.randomUUID());galleryRetryManagerGroupIds.set(groupKey,managerTaskId);}
   if(!reserveGalleryRetry(retryKey,managerTaskId))throw Error("GALLERY_RETRY_ALREADY_ACTIVE");
   try {
    await recoveryStartup;
@@ -3946,7 +3945,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
    if(isCustomReverseEngine(engine))throw Error("自定义识图请使用已登记的专用入口");
    const domainKey=(()=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}})();
    let group=groupMode==="standalone"?null:galleryRetryManagerGroups.get(groupKey);
-   if(!group){
+   if(!group||group.closing===true||group.taskId!==managerTaskId){
     const opened=globalSearchManager.openTaskGroup({taskId:managerTaskId,generation:Number(createdAt)||0,isCurrent:()=>true});
     if(!opened.accepted)throw Error("GALLERY_RETRY_GROUP_OPEN_FAILED");
     group={taskId:managerTaskId,generation:Number(createdAt)||0};

@@ -99,8 +99,9 @@ async function exercise(src,gallerySrc=""){
  if(cleanupStart<0||cleanupEnd<=cleanupStart)throw Error("gallery retry task cleanup helper missing");
  const cleanupGroupKey=JSON.stringify(["T",7]),cleanupGroups=new Map([[cleanupGroupKey,{taskId:"manager-T",generation:7}]]),cleanupReservations=new Map([[JSON.stringify(["T",7,"E"]),"manager-T"]]),cleanupFences=new Set(),cleanupPaused=new Set([cleanupGroupKey,JSON.stringify(["T",8])]),cleanupCalls=[];
  const cleanupGroupIds=new Map([[cleanupGroupKey,"manager-T"]]);
- const cleanup=new Function("galleryRetryManagerTasks","cancelledGalleryRetryKeys","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","globalSearchManager",src.slice(cleanupStart,cleanupEnd)+";return cancelGalleryRetryGroupsForTask;")(cleanupReservations,cleanupFences,cleanupGroups,cleanupGroupIds,cleanupPaused,{cancel:(id,g)=>cleanupCalls.push(["cancel",id,g]),closeTaskGroup:(id,g)=>{cleanupCalls.push(["close",id,g]);return {taskPromise:Promise.resolve()};}});
- cleanup("T");A.equal(cleanupFences.has(JSON.stringify(["T",7,"E"])),true);A.deepEqual(cleanupCalls,[["cancel","manager-T",7],["close","manager-T",7]]);
+ const cleanupTabs=new Map([[10,"T"],[11,"T"]]);
+ const cleanup=new Function("galleryTabs","galleryRetryManagerTasks","cancelledGalleryRetryKeys","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","globalSearchManager",src.slice(cleanupStart,cleanupEnd)+";return cancelGalleryRetryGroupsForTask;")(cleanupTabs,cleanupReservations,cleanupFences,cleanupGroups,cleanupGroupIds,cleanupPaused,{cancel:(id,g)=>cleanupCalls.push(["cancel",id,g]),closeTaskGroup:(id,g)=>{cleanupCalls.push(["close",id,g]);return {taskPromise:Promise.resolve()};}});
+ A.equal(cleanup("T",10).sharedTab,true,"one gallery tab must not cancel a task still used by a sibling tab");A.equal(cleanupFences.size,0);A.deepEqual(cleanupCalls,[]);cleanupTabs.delete(11);cleanup("T",10);A.equal(cleanupFences.has(JSON.stringify(["T",7,"E"])),true);A.deepEqual(cleanupCalls,[["cancel","manager-T",7],["close","manager-T",7]]);
  await Promise.resolve();await Promise.resolve();A.equal(cleanupGroups.size,0);A.equal(cleanupGroupIds.size,0);A.equal(cleanupPaused.size,0);
  console.log("PASS gallery task navigation/removal cancels manager groups and clears active plus pre-open pause intent");
  const closeStart=src.indexOf("function closeGalleryRetryManagerGroup("),closeEnd=src.indexOf("\n}",closeStart)+2;
@@ -112,6 +113,7 @@ async function exercise(src,gallerySrc=""){
  A.equal(closeHelper("T",7).busy,true,"an idle notification must not seal a group with a newly reserved retry");
  A.equal(closeCalls,0);
  reservations.clear();A.equal(closeHelper("T",7).accepted,true);
+ A.equal(closeHelper("T",7).closing,true,"a second close cannot race the pending close promise");
  await Promise.resolve();await Promise.resolve();
  A.equal(closeCalls,1);A.equal(groups.size,0);A.equal(closeGroupIds.size,0);A.equal(pausedGroups.size,0);
  const preOpenPaused=new Set([groupKeyFn("T",8)]),preOpenIds=new Map([[groupKeyFn("T",8),"not-yet-open"]]),preOpenReservations=new Map();
