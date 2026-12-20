@@ -2538,3 +2538,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **回归**：`tests/m148-photo-evidence-sync.cjs` 增加规范 receipt 正例、sourcePage 漂移拒绝、gallery generation 漂移拒绝、同锁快照/证据联合读取及 stale task 拒绝。工具侧 V8 对精确生产 helper 执行 6/6 定向断言通过（receipt 匹配、来源漂移、代次漂移、锁内快照联合读取、stale claim、generation mismatch）。
 - **精确 Blob**：`gallery-quality.js` `90d01902d5767989a313fe42f270e0d677570cb1`；`gallery.js` `96faf990991814e22a0aecc71b4f41027f2c8fe9`；`tests/m148-photo-evidence-sync.cjs` `71121cfe0745feeffa140f4dc44f4168d6746f4f`；Guard `4e8ab8ca25c0dd10f3c4a11782e0b79d463e76ee`。
 - **边界**：helper 级 V8 行为探针不等于原生 Node 完整 CJS/完整测试文件运行，也不证明真实网站/Windows/Chrome 实际文件字节；这些仍 NOT_RUN。
+
+
+## 2026-12-20｜任务恢复中心接入下载一致性摘要（TASK-RECOVERY-DOWNLOAD-CHAIN-01）
+
+- **生产改动**：任务恢复中心现在加载 IndexedDB 下载账本与质量摘要模块；对每个具名图库只按精确 `taskId + taskCreatedAt` 关联下载尝试和核验回执，展示下载项数、传输完成数、上次确认文件存在/缺失/未知数、核验通过数及缺失来源凭据数。显示“上次确认”而非“当前存在”，不把历史 `DownloadsItem.exists` 快照冒充实时磁盘检查。其他代次记录不会混入当前恢复卡片。
+- **恢复安全**：仅增加只读证据展示；不自动恢复下载、不自动重传、不自动导航、不自动续页。恢复中心原有的原 Document/上传回执人工核对门槛保持不变。
+- **回归与 V8**：新增 `tests/main-v4-task-download-chain.cjs`，以真实 `quality-core.js` 汇总函数检查同任务/同代次关联、已核验与来源凭据计数、磁盘缺失/未知分层及跨代次隔离。工具侧 V8 语法解析 4/4 PASS；行为断言 3/3 PASS。不是原生 Node 完整 CJS。
+- **精确 Blob**：`tasks.js` `f9e2b46e4db9b9b186dcd3ae4b21e1341f3571ce`；`tasks.html` `e9f8750a8ffc997c10066f26b5dfcf1b2d7ad980`；测试 `e45eb91930456d2c9624babebd8d828b8e706afd`；Guard `64bd05b8f54da4d7696a055ac7e4a0499dae0ac5`。
+- **边界**：真实浏览器文件是否仍存在，仍须在核验时重新调用 Chrome Downloads API；本恢复卡片只呈现账本的历史快照。原生 Node、Python Guard、有效 Actions Job、Windows/Chrome 实机与实际字节验收仍 NOT_RUN。
