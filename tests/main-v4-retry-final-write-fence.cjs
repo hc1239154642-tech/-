@@ -38,6 +38,15 @@ async function verifyGalleryStorageRevisionCAS(){
  const publish=source.slice(publishStart,publishEnd);
  A.match(publish,/\.\.\.existing,images:mergedImages/,"live publisher rebases its replacement on the latest named snapshot");
  A.match(publish,/GALLERY_WRITE_REVISION_CONFLICT/,"live publisher retries only a stale revision conflict");
+ const batchSave=source.slice(source.indexOf("async function saveBatchTask("),source.indexOf("\nasync function controlBatchTask",source.indexOf("async function saveBatchTask(")));
+ A.match(batchSave,/JingsouTaskDB\.put\(task\)[\s\S]*JingsouTaskDB\.get\(task\.taskId\)/,"batch task writes are read back from IndexedDB before mirror publication");
+ A.match(batchSave,/BATCH_TASK_WRITE_READBACK_FAILED/,"batch task readback mismatch fails before storage mirror/notification");
+ const control=source.slice(source.indexOf("async function controlBatchTask("),source.indexOf("\nasync function resumePendingBatchTasks",source.indexOf("async function controlBatchTask(")));
+ A.match(control,/withBatchState\(taskId/,"task-center operations share a per-task cross-context lock");
+ const recovery=source.slice(source.indexOf("async function resumeRetryCheckpoint("),source.indexOf("\nasync function retryLiveEngine",source.indexOf("async function resumeRetryCheckpoint(")));
+ A.match(recovery,/writeGalleryTask\(/,"parallel recovery claims commit through the revision-fenced gallery writer");
+ A.match(recovery,/if\(written===false\)throw Error\("RETRY_RECOVERY_ALREADY_CLAIMED"\)/,"losing concurrent recovery claimant fails closed");
+
 
  await A.rejects(()=>writerAfterRestart({...first,images:[...first.images,{resultId:"c",url:"https://img.example/c.png",engineId:"yandex"}],updatedAt:202}),/GALLERY_WRITE_REVISION_CONFLICT/);
  A.equal(data["galleryTask:"+first.taskId].galleryWriteRevision,3,"stale worker after MV3 restart cannot overwrite revision 3");
