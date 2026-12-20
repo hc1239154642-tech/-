@@ -2163,7 +2163,7 @@ AUTHORIZED = {
             {'path': 'tests/m149-yandex-97-manifest-preparation.py', 'blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
             {'path': 'tests/yandex-tr-97case-replay-validator.py', 'blob': ('100644', '2eeff6ebf31f5143160c9b2b35366bf247ec217c')},
             {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '8c9ee7cc3e13b1062b21d790fd50ab9131ba1a9a')},
-            {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'e1a213416c281a0ba8f0d26621c9597a29b522ac')},
+            {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'f7c5288eb08d657df2bfb06b4c74c3f89fc3f3b6')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '1592b13639e43833c5997e96b3d5641bf4390d22')},
                     {'path': 'tests/v4-abcd-r6.cjs', 'blob': ('100644', '221c9f66bb9a4558cea63e6fdbf8724854275fe8')},
 ],
