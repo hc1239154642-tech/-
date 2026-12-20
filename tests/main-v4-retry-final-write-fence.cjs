@@ -493,7 +493,9 @@ async function verifyRetryCheckpointDigestBinding(){
   A.notEqual(await digest(altered),original,"checkpoint digest binds "+field);
  }
  A.equal(await digest({...base}),original,"unchanged checkpoint metadata preserves digest");
- console.log("PASS retry checkpoint digest binds phase, version, navigation and usfunction verifyBackgroundImportComposition(){
+ console.log("PASS retry checkpoint digest binds phase, version, navigation and user-action control metadata");
+}
+function verifyBackgroundImportComposition(){
  const manifest=JSON.parse(fs.readFileSync("manifest.json","utf8"));
  const background=fs.readFileSync(manifest.background.service_worker,"utf8");
  const importCalls=[...background.matchAll(/\bimportScripts\s*\(([^)]*)\)\s*;?/g)];
