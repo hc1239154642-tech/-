@@ -19,6 +19,10 @@ if ($RegistryExists) {
 }
 
 if (Test-Path -LiteralPath $InstallDir) {
+  $InstallItem = Get-Item -LiteralPath $InstallDir -Force
+  if (($InstallItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+    throw "UNINSTALL_PATH_REPARSE_POINT"
+  }
   $ResolvedInstallDir = (Resolve-Path -LiteralPath $InstallDir).Path
   if ([IO.Path]::GetFullPath($ResolvedInstallDir).TrimEnd('\') -cne $ExpectedInstallDir) {
     throw "UNINSTALL_PATH_MISMATCH"
@@ -39,6 +43,10 @@ if (Test-Path -LiteralPath $InstallDir) {
 $TempDir = Join-Path $env:LOCALAPPDATA "JingSou\NativeHost\Temp"
 $TempExists = Test-Path -LiteralPath $TempDir
 if ($TempExists) {
+  $TempItem = Get-Item -LiteralPath $TempDir -Force
+  if (($TempItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+    throw "UNINSTALL_TEMP_REPARSE_POINT"
+  }
   $ResolvedTemp = (Resolve-Path -LiteralPath $TempDir).Path
   $ExpectedTemp = [IO.Path]::GetFullPath($TempDir)
   if ([IO.Path]::GetFullPath($ResolvedTemp) -cne $ExpectedTemp) { throw "UNINSTALL_TEMP_PATH_MISMATCH" }
