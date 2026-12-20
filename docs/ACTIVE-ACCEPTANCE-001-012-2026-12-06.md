@@ -2876,3 +2876,14 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **精确 Guard 同步**：`tests/main-v4-retry-final-write-fence.cjs` Blob `ce54bfe08d5196e83bd8a2a7dbe8f83ea5d3b422`；`tools/main_integration_guard.py` Blob `848c6dfba88c34b2046bf3d5ce24bc5df5fe4493`。Guard 的源清单、工作流清单与 supplemental pin 对该测试采用同一精确 Blob。
 - **证据限制**：该 Runner 的测试使用模拟 Chrome tabs/storage/locks 和合成页面 fixture；它不证明 Windows Chrome 扩展安装/升级/回滚、真实 Downloads API 文件落盘/删除/改名、真实用户文件 SHA/byteLength、真实 Google/Bing/Yandex/Baidu/Sogou/360 页面采集或七界面人工视觉验收。Run 未生成 artifact；本记录仅引用 Job 日志和结论。
 - **剩余准入状态**：本轮通过的是 focused PR regression workflow 与其中执行的完整 source admission Guard；`.github/workflows/main-v4-initial-admission.yml` 在 PR base workflow 条件下仍出现零 Job 记录，不把它算作 PASS 或业务测试失败。Windows 原生宿主与真实网页验收仍 NOT_RUN / BLOCKED。PR #102 继续 OPEN / DRAFT，不打包。
+
+
+## 2026-12-20｜Yandex KZ 自动上传边界与 Chromium/Guard PR 回归闭环（RUN-07A6E-CHROMIUM-GUARD-PASS）
+
+- **精确测试基线**：PR #102，分支 `fix/v4-host-feedback-20261207`，Runner checkout HEAD `7a6e7f4aa6effb2fdf8a3c9a05c743229aed816d`。本条仅对该 SHA 负责。
+- **有效 Runner**：`Download evidence consistency regression` Run `50641507300` / Job `156262512035`，Job conclusion SUCCESS。全部 Node 跨模块回归通过；页面抽取/详情页/分页 `29 PASS 0 FAIL`；图库重试代次/租约/最终写入 `12/12 PASS`；引擎注册/能力/公平调度、视觉模型/授权 API/原图字节、书签/学习/图库跨模块均通过。
+- **Chromium 证据**：Playwright Chromium 安装成功，`tests/ad-chromium-page-extraction.py` 的 `Real Chromium page extraction and gallery integration` 步骤 SUCCESS；本地隔离 fixture 覆盖 Shadow DOM、iframe、lazy/srcset/CSS 背景及图库落地。该证据不是在线 provider 页面或 Windows Chrome 实测。
+- **Guard 证据**：`python -m py_compile tools/main_integration_guard.py`、`python tools/main_integration_guard.py --self-test`、`python tools/main_integration_guard.py HEAD` 全部 SUCCESS，Full V4 source admission Guard 在该 PR Job 中实际执行。
+- **Yandex KZ 生产修复**：`background.js` Blob `cea15994f3d2997ed31eb28932d9b98a8c8546e8` 统一自动上传准入；仅 `JingSouEngineCapabilities` 明确分类为 browser reverse 且 preflight 通过的引擎允许自动注入。Yandex KZ 首页 manual、desktop-required 和未获明确能力的 custom engine fail-closed。首次调度、批量任务、重试与调度类型共用准入函数；`adapters/upload-runtime.js` 仍保留运行时手动入口保护。
+- **对应回归与 Guard**：`tests/m148-learned-upload-rule-productization.cjs` Blob `5587a32e3b54ad997a2b2707de9832db353f687c` 对首页 manual / KZ Images reverse / custom / desktop-required 行为及各调用点做回归；当次 workflow Blob `2006068d39bcb5d0ab38b222ad46ba001e35d0ed`；Guard Blob `91a0aeaec5da71a01dda133a4280e391bbb92c18`。
+- **未覆盖项**：该成功 Runner 运行在 Linux，并使用本地隔离 Chromium fixture；不代表 Windows Chrome 扩展安装/升级/回滚、真实 Native Messaging registry lifecycle 或真实 provider 网页采集已通过。PR #102 仍 OPEN / DRAFT / TEST-ONLY，不打包。
