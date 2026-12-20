@@ -269,9 +269,9 @@ AUTHORIZED = {
     },
     'tests/wf-hd-background-dom.py': {
         'before': ('100644', '4d0a6c78ef69a1527d812348a56be6387c2eeb85'),
-        'after': ('100644', '15ad502b34229dd60482d3b1cb417eeaa1c00602'),
+        'after': ('100644', 'be30b2604b17636057da6f8da3dd5c440fa6b4fa'),
         'test': 'tests/wf-hd-background-dom.py',
-        'test_blob': ('100644', '15ad502b34229dd60482d3b1cb417eeaa1c00602'),
+        'test_blob': ('100644', 'be30b2604b17636057da6f8da3dd5c440fa6b4fa'),
 
 
 
