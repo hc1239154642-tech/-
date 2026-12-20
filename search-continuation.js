@@ -93,8 +93,9 @@ function canonicalResourceIdentity(raw){
 function identity(image){
   const raw=String(image?.originalCandidateUrl||image?.originalUrl||image?.url||"");
   if(/^data:image\//i.test(raw))return raw;
-  try{const u=new URL(raw);if(u.username||u.password)return "";}catch{return raw;}
-  return canonicalResourceIdentity(raw)||raw;
+  // Invalid schemes, malformed URLs and embedded credentials are not stable
+  // resource identities; do not let opaque strings enter replay/dedupe proofs.
+  return canonicalResourceIdentity(raw);
 }
 function knownSources(image){
   const values=[image?.sourcePage,...(Array.isArray(image?.sourcePages)?image.sourcePages:[])];
@@ -121,16 +122,22 @@ function joinProvenance(existing,incoming){
   const sourcePages=[...new Set([...knownSources(existing),...knownSources(incoming)])];
   const originalCandidateUrls=candidateUrls({originalCandidateUrls:[...candidateUrls(existing),...candidateUrls(incoming)]});
   const sourcePage=sourcePages.includes(existing.sourcePage)?existing.sourcePage:sourcePages[0]||"";
-  // Status is derived from the merged, validated source-page set. A later
-  // duplicate with no source must never erase an earlier real publisher URL.
+  // A newer signed URL may have the same canonical identity and candidate
+  // list while still being the only currently fetchable URL. Refresh primary
+  // candidates independently of provenance-array changes.
+  const sameResource=value=>typeof value==="string"&&canonicalResourceIdentity(value)!==""&&
+    canonicalResourceIdentity(value)===identity(existing);
+  const incomingCandidate=sameResource(incoming?.originalCandidateUrl)?incoming.originalCandidateUrl:existing.originalCandidateUrl;
+  const incomingOriginal=sameResource(incoming?.originalUrl)?incoming.originalUrl:existing.originalUrl;
   const sourcePageStatus=sourcePages.length?"found":"missing";
   const same=(a,b)=>Array.isArray(a)&&a.length===b.length&&a.every((v,i)=>v===b[i]);
   if(existing.sourcePage===sourcePage&&same(existing.sourcePages,sourcePages)&&
-    same(existing.originalCandidateUrls,originalCandidateUrls)&&existing.sourcePageStatus===sourcePageStatus)return existing;
+    same(existing.originalCandidateUrls,originalCandidateUrls)&&existing.sourcePageStatus===sourcePageStatus&&
+    existing.originalCandidateUrl===incomingCandidate&&existing.originalUrl===incomingOriginal)return existing;
   const {sourcePageStatus:discardedStatus,...base}=existing;
   return {...base,
-    ...(typeof incoming?.originalCandidateUrl==="string"&&incoming.originalCandidateUrl?{originalCandidateUrl:incoming.originalCandidateUrl}:{}),
-    ...(typeof incoming?.originalUrl==="string"&&incoming.originalUrl?{originalUrl:incoming.originalUrl}:{}),
+    ...(typeof incomingCandidate==="string"&&incomingCandidate?{originalCandidateUrl:incomingCandidate}:{}),
+    ...(typeof incomingOriginal==="string"&&incomingOriginal?{originalUrl:incomingOriginal}:{}),
     sourcePage,sourcePages,originalCandidateUrls,
     ...(sourcePageStatus?{sourcePageStatus}:{})};
 }

@@ -1,3 +1,11 @@
+## 2026-12-20｜分页签名轮换时强制刷新主高清候选（SEARCH-CONTINUATION-FRESH-CANDIDATE-02）
+
+- **根因｜STATIC_PROVEN**：分页资源身份已按签名剥离后的 canonical URL 去重，但 `joinProvenance` 的早退条件只比较来源页和候选数组。若候选数组已包含新 URL、主 `originalCandidateUrl` 仍指向旧签名 URL，后续页再次返回新签名时会被判为“无变化”并保留已过期的主下载地址。
+- **生产源码整改**：合并时独立比较并刷新与既有资源 canonical identity 一致的 `originalCandidateUrl` / `originalUrl`；候选数组与来源页即使完全不变，也不能阻止主抓取 URL 更新。资源身份改为只接受规范化后的 HTTP(S) URL 或 data:image，畸形 URL、非 HTTP(S) scheme 和 URL 内嵌凭证不再以原始字符串进入去重及 replay fingerprint。
+- **回归补强**：扩展 `tests/r15-s63-r12-site-pagination-policy.cjs`，新增“候选数组不变但主签名轮换”的反例，以及 javascript:/畸形 URL/用户密码 URL 的身份拒绝。
+- **集成身份**：search-continuation.js Blob `bf381e520c502051261004d0cacab0e8aff4a306`；分页策略 CJS Blob `dbdc9ab3c5ac5f0ef3f4aa05fa39b994b41283e7`；Guard 同步替换上述精确 Blob 授权与 PIN；既有 `main-v4-initial-admission.yml` 已执行该 CJS，无需新增并行 workflow。
+- **验证边界**：本次源码与测试的定向运行尚待原生 Node/PR Runner；不把静态读取、工具侧逻辑推演或零 Job Actions 记作通过。PR #102 仍 OPEN / DRAFT / TEST-ONLY。
+
 ## 2026-12-20｜下载去重与质量历史按任务代次隔离（DOWNLOAD-TASK-GENERATION-IDENTITY-01）
 
 - **根因｜STATIC_PROVEN**：图片下载锁与持久化去重身份原先只按 `taskId + resultId`，忽略图库任务的 `taskCreatedAt` 代次。同一 taskId 在新一代任务中复用时，旧代次 `completed` 记录会错误阻止新代次下载；质量历史的 `logicalKey` 也会把同一哈希的不同代次归并，混淆下载次数、验证结果和原图 SHA-256 归属。
