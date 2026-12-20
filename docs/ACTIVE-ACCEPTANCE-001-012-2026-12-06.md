@@ -850,6 +850,8 @@
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
 
+Skill预检：Software Development Audit V1.11.9，main commit `9cf9509960799cb5d0280c24a4725c6d07441aa3`；低效做法清单命中 ANTI-START-01/02/05/07/11/17/18/21，按实时 HEAD、原生完整性执行器、最小 UI 改动、精确 Blob/测试映射与原台账追加处理；NEW_ANTI_PATTERN=NONE。当前无真实子代理启动能力，未伪称并行 Agent 或独立审查。
+
 **2026-12-20｜六项入口中的本地图片完整性能力接线补正**：复核发现当前 `gallery.js` 已有 `verifySelectedSavedImage`，会对用户选择的本地文件读取真实字节头、检测 PNG/JPEG/GIF/WebP/AVIF/BMP 格式、调用 `createImageBitmap` 解码尺寸，并在不超过 64 MB 且加密接口可用时计算 SHA-256；不会上传文件。本轮据此将六项主工具调整为：本地大图候选、高清核验、视觉评分、续采结果、验证记录、图片完整性检查。验证记录折叠面板承载来源索引、预览像素核验、证据清除及历史证据迁移；新增两个 UI 事件只负责展开记录面板和触发现有本地文件选择器，不另造重复校验器。对应 UI 行为加入 `tests/host-scope-icon-dom.py`，同时更新 gallery.js/html Blob 授权映射。该测试尚未在 Chromium/Playwright 执行，不能记运行 PASS。
 
 **2026-12-20｜图库左侧六项核心工具收敛（UI-01—07 视觉视图待实机复核）**：`gallery.html` 将原本混排的搜索操作与图库工具分组；左侧主工具区固定为六项：本地大图候选、高清核验、视觉评分、续采结果、来源索引、预览像素核验。重新搜索/所选搜索/关键词二搜/链接找大图移入独立搜索操作区；清除像素证据与历史照片证据迁移移入折叠的“证据记录维护”，原 DOM ID 与既有 JS 事件绑定保留。`gallery-sidebar-layout.css` 改为 2×3 主工具布局，并为搜索区和维护区分别定义网格。`tests/host-scope-icon-dom.py` 增加六个主按钮数量、维护动作不泄漏到主工具区及折叠区重置证据行为检查；`tools/main_integration_guard.py` 的 `gallery.html` 授权 Blob 与关联测试映射同步更新。当前仅完成源码布局与测试契约，Chromium/Windows 实机截图与 UI-01—07 视觉验收仍 NOT_RUN；未增加虚构的“图片完整性检查”入口（当前源码无对应完整性检查执行器）。
