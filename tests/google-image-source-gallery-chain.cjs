@@ -39,31 +39,40 @@ async function storageRoundTrip(image){
     get:async keys=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(key=>[key,clone(data.get(key))])),
     set:async values=>{for(const [key,value] of Object.entries(values))data.set(key,clone(value));}
   };
-  const start=background.indexOf('function galleryStorageKey(');
-  const end=background.indexOf('function rollbackPendingGallery',start);
+  const storageStart=background.indexOf('function galleryStorageKey(');
+  const storageEnd=background.indexOf('function rollbackPendingGallery',storageStart);
   const generationStart=background.indexOf('function isGalleryRetryGeneration(');
-  const generationEnd=background.indexOf('\\n}',generationStart);
-  if(start<0||end<0||generationStart<0||generationEnd<0)throw Error('gallery storage helper boundary missing');
-  const generationHelper=background.slice(generationStart,generationEnd+2);
+  const generationEnd=background.indexOf('\nasync function retryGalleryEngineOnce(',generationStart);
+  const provenanceStart=background.indexOf('function sanitizeGallerySourceProvenance(');
+  const provenanceEnd=background.indexOf('\nfunction galleryStorageKey(',provenanceStart);
+  if(storageStart<0||storageEnd<0||generationStart<0||generationEnd<0||
+     provenanceStart<0||provenanceEnd<0)throw Error('gallery storage dependency boundaries missing');
+  // Use the production provenance normalizer and its production URL sanitizer,
+  // rather than a fixture stub. The returned helper closes over its exact
+  // production dependencies (including isActualPublisherPage and URL).
+  const {imageSourcePages}=productionAppendEngineBatch();
   const context=vm.createContext({
     JingSouGalleryQuality:{
       withGalleryStorage:async(_locks,work)=>work(),
       preserveGalleryEvidence:GalleryQuality.preserveGalleryEvidence
     },
+    imageSourcePages,
     navigator:{locks:{}},
     chrome:{storage:{local}}
   });
-  const retryStart=background.indexOf('function isGalleryRetryGeneration(');
-  const retryEnd=background.indexOf('\nasync function retryGalleryEngineOnce(',retryStart);
-  if(retryStart<0||retryEnd<0)throw Error('gallery generation validation helper boundary missing');
-  vm.runInContext(background.slice(retryStart,retryEnd),context);
-  vm.runInContext(generationHelper+'\\n'+background.slice(start,end),context);
+  const helpers=[
+    background.slice(generationStart,generationEnd),
+    background.slice(provenanceStart,provenanceEnd),
+    background.slice(storageStart,storageEnd)
+  ].join('\n');
+  vm.runInContext(helpers,context);
   const snapshot={taskId:'google-provenance-task',createdAt:1700000000000,images:[image]};
   await context.writeGalleryTask(snapshot,true);
   const named=await context.readGalleryTask(snapshot.taskId);
   const alias=(await local.get('extractedImages')).extractedImages;
   return {named,alias};
 }
+
 async function main(){
   const publisher='https://publisher.example/article/landscape';
   const preview='https://images.example/cdn/landscape.jpg';
