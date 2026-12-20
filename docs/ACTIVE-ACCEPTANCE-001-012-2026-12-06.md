@@ -1,3 +1,10 @@
+## 2026-12-20｜当前直接父 HEAD 的台账逐字节前置校正（LEDGER-CURRENT-PARENT-PREFIX-17）
+
+- **前两次复测仍失败的准确原因**：Run `50650450979` / Linux Job `156290766932` 的 Node 与 Chromium 全部通过，Full V4 Guard 仍拒绝 ledger。再次核对 Git commit parent 后发现，上次提交仍取了祖父版本而非它的直接父 HEAD 台账。
+- **本次采用无歧义构造**：本次更新前 PR HEAD 为 `0bd1e6b305a7caae433580869e36edc2a6153456`，其台账 Blob 为 `9ecb878516b91421e39ccf44b6e1a7301d806322`。新台账严格构造为“本条记录 + 该直接父 HEAD 的完整原始台账字节”，不再从任何历史 SHA 选择父内容。该直接父 Blob 必须成为新文件的完整 suffix；新记录仅在文件最前面。
+- **验收门槛**：Guard 的动态表前缀/suffix 不变量仍原样执行；本条不改 Guard、不改产品源码、不降低准入阈值。等待本提交的新 Runner 对 Full V4 source admission 返回 SUCCESS 后，才恢复 Guard PASS。
+- **当前状态**：历史 Run `50649461367` 的 Linux/Windows CI 仍是其精确 checkout SHA 的成功证据；历史 TEST-ONLY artifact `17374244935` 未交付用户，当前 workflow 没有 package job。PR #102 仍 OPEN / DRAFT / 不合并、不发布。
+
 ## 2026-12-20｜视觉模型、授权 API 与 105 引擎真实执行范围核验（MODEL-ENGINE-SCOPE-15）
 
 - **统一注册规模**：`engine-registry.js` Blob `3f18cec8759d0120eac8ccd0591630369d7075d3` 登记计数 formal 105、sourceCandidates 50、excludedResearch 10、pending 40、total 145。105 是正式搜索引擎目录，不是 105 个已完成宿主验证的模型。
