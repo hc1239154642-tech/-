@@ -305,6 +305,8 @@ function verifyRetryUploadReceiptEvidence(){
  A.ok(payload&&payload.version===1&&payload.count===1&&payload.byteLength===payload.serialized.length,
   "staged result records are serialized into a bounded durable payload");
  A.deepEqual(JSON.parse(payload.serialized),durableRows,"durable payload preserves the exact staged image records");
+ const unicodePayload=snapshot([{...durableRows[0],title:"高清图片"}],"google-lens");
+ A.equal(unicodePayload.byteLength,Buffer.byteLength(unicodePayload.serialized,"utf8"),"durable payload byte limit counts UTF-8 bytes, not UTF-16 code units");
  A.equal(snapshot(durableRows,"bing-visual"),null,"staged records cannot be rebound to another engine");
  A.equal(snapshot([{...durableRows[0],engineId:""}],"google-lens"),null,"unbound staged record is rejected");
  A.equal(snapshot([{...durableRows[0],url:""}],"google-lens"),null,"empty image URL is rejected");
