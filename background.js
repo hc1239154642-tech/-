@@ -7516,11 +7516,17 @@ async function reconcilePendingDownloadAudits(){
   const cursor=Number.isSafeInteger(state.downloadAuditReconcileCursor)?state.downloadAuditReconcileCursor:-1;
   let start=rows.findIndex(row=>row.id>cursor);if(start<0)start=0;
   const batch=rows.slice(start).concat(rows.slice(0,start)).slice(0,100);
-  let checked=0;
-  for(const row of batch){
-   checked++;
-   try{await reconcileDownloadAuditItem(row.id);}catch(error){console.warn("下载账本浏览器状态回读待重试",row.id,String(error?.message||error));}
+  let checked=0,nextIndex=0,active=0,maxActive=0;
+  async function worker(){
+   while(true){
+    const index=nextIndex++;if(index>=batch.length)return;
+    const row=batch[index];checked++;active++;maxActive=Math.max(maxActive,active);
+    try{await reconcileDownloadAuditItem(row.id);}
+    catch(error){console.warn("下载账本浏览器状态回读待重试",row.id,String(error?.message||error));}
+    finally{active--;}
+   }
   }
+  await Promise.all(Array.from({length:Math.min(6,batch.length)},worker));
   if(batch.length)await chrome.storage.local.set({downloadAuditReconcileCursor:batch[batch.length-1].id});
   const latest=await JingSouDownloadLedger.list();
   const remains=latest.some(row=>row?.reconciliationPending===true||["queued","downloading"].includes(row?.status));
