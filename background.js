@@ -7646,7 +7646,7 @@ async function downloadImages(entries) {
         sourceEngine:String(item.sourceEngine||"").slice(0,100),
         originalLinkStatus:String(item.originalLinkStatus||"unknown").slice(0,40),
         taskId:String(item.taskId||"").slice(0,140),
-        taskCreatedAt:Number.isSafeInteger(item.taskCreatedAt)&&item.taskCreatedAt>0?item.taskCreatedAt:0,
+        taskCreatedAt:downloadTaskGeneration(item),
         requestedQuality:String(item.requestedQuality||"").slice(0,35),
         retryMode:String(item.retryMode||"").slice(0,20),
         previewWidth:Math.max(0,Number(item.width)||0),
