@@ -301,8 +301,8 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
    if(task.finished)continue;
    const current=taskCurrent(task);
    if(task.cancelled||!current){
-    task.cancelled=task.cancelled||!current;
-    for(let i=pending.length-1;i>=0;i--)if(pending[i].task===task){const job=pending.splice(i,1)[0];task.pendingCount--;task.skipped.push(job.engine?.id||"");}
+    task.cancelled=task.cancelled||!current;if(task.cancelled)task.groupOpen=false;
+    for(let i=pending.length-1;i>=0;i--)if(pending[i].task===task){const job=pending.splice(i,1)[0];task.pendingCount--;task.skipped.push(job.engine?.id||"");if(typeof job.resolve==="function")job.resolve({outcome:"skipped",reason:"task-not-current"});}
    }
   }
   while(active<maximum&&pending.length){
@@ -411,7 +411,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
  }
  function pause(taskId,generation){const t=taskFor(taskId,generation);if(!t||t.finished)return false;t.paused=true;return true;}
  function resume(taskId,generation){const t=taskFor(taskId,generation);if(!t||t.finished)return false;t.paused=false;pump();return true;}
- function cancel(taskId,generation){const t=taskFor(taskId,generation);if(!t||t.finished)return {accepted:false,pending:0,active:0};t.cancelled=true;let removed=0;
+ function cancel(taskId,generation){const t=taskFor(taskId,generation);if(!t||t.finished)return {accepted:false,pending:0,active:0};t.cancelled=true;t.groupOpen=false;let removed=0;
   for(let i=pending.length-1;i>=0;i--)if(pending[i].task===t){const job=pending.splice(i,1)[0];t.pendingCount--;t.skipped.push(job.engine?.id||"");if(typeof job.resolve==="function")job.resolve({outcome:"cancelled",reason:"task-cancelled"});removed++;}
   finish(t);pump();return {accepted:true,pending:removed,active:t.activeCount};
  }
