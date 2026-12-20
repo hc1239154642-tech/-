@@ -2772,11 +2772,20 @@ function captureDownloadContext(images,preferOriginal){
   };
   const reread=async()=>{
     if(!resolve(state.images))return null;
-    const key=taskId?"galleryTask:"+taskId:"extractedImages";
-    const data=await chrome.storage.local.get([key,"extractedImages"]);
-    const latest=data[key]||(data.extractedImages?.taskId===taskId?data.extractedImages:null);
-    if(!latest||(latest.taskId||"")!==taskId||galleryGenerationValue(latest.createdAt)!==createdAt||!resolve(state.images))return null;
-    return resolve(latest.images);
+    const evidence=await Q.readGalleryDownloadEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current});
+    if(!evidence||!resolve(state.images))return null;
+    const decisions=resolve(evidence.snapshot.images);
+    if(!decisions)return null;
+    const receipts=new Map(evidence.photoEvidence.map(row=>[row.evidenceId,row]));
+    return decisions.map(item=>{
+      const image=item.image;
+      if(image.photoEvidenceSyncStatus!=="synced")return item;
+      const receipt=receipts.get(image.photoEvidenceId);
+      if(Q.photoEvidenceMatchesImage(image,receipt,{taskId,createdAt}))return item;
+      // A mutable gallery flag is not proof unless its canonical receipt
+      // still matches this exact task generation, card, source and byte asset.
+      return {...item,image:{...image,photoEvidenceSyncStatus:"not-synced",photoEvidenceId:""}};
+    });
   };
   return {taskId,createdAt,current,resolve,reread};
 }
