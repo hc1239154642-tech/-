@@ -86,10 +86,10 @@ AUTHORIZED = {
     },
     'tools/kz-native-host/uninstall.ps1': {
         'before': None,
-        'after': ('100644', 'a60d033abbfbd0d48f740f7808eb45e34fcdfd8c'),
+        'after': ('100644', 'd142ff45ee3f7c189e1f4b6bf45dd2a9416cbf8a'),
         'tests': [
             {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', 'fc387880bf2a630a5793d862143ef461c0c3b504')},
-            {'path': 'tests/kz-native-host-uninstall-safety.ps1', 'blob': ('100644', 'ce23e0faeb522dfd4395f47a0c79627b3638a19c')},
+            {'path': 'tests/kz-native-host-uninstall-safety.ps1', 'blob': ('100644', 'd52eaede214c62546e236fc9349b90ece37a482a')},
         ],
     },
     'download-disk-evidence.js': {
@@ -3594,7 +3594,7 @@ PINNED_FILES = (
     ('tests/recovery-gallery-storage.cjs', '931978e3b22eae6a710e26d72419a235216b5179'),
     ('tests/kz-native-host-contract.cjs', 'fc387880bf2a630a5793d862143ef461c0c3b504'),
     ('tests/kz-native-host-protocol.cjs', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74'),
-    ('tests/kz-native-host-uninstall-safety.ps1', 'ce23e0faeb522dfd4395f47a0c79627b3638a19c'),
+    ('tests/kz-native-host-uninstall-safety.ps1', 'd52eaede214c62546e236fc9349b90ece37a482a'),
     ('.github/workflows/download-evidence-consistency.yml', 'ee845f5c2693fe2dface8313856129f984fd77d2'),
 )
 
