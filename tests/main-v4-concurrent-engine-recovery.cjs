@@ -94,7 +94,7 @@ async function concurrencyCases(bg,G){
    const tampered=digestMaterial({...checkpoint.cursor,nextUrl:checkpoint.cursor.nextUrl+"-tampered"});
    check(checkpoint.checkpointDigest!==await sha(tampered),"cursor tampering must invalidate the recovery proof "+id);
   }
-  const duplicate=await settle(f.run(f.A));check(/GALLERY_OPERATION_BUSY/.test(duplicate.error||""),"same-engine duplicate allowed");
+  const duplicate=await settle(f.run(f.A));check(/GALLERY_RETRY_ALREADY_ACTIVE/.test(duplicate.error||""),"same-engine duplicate reservation must be rejected");
   await f.publish();
   check(f.get().running&&f.get().initialSearchRunning===false,"initial completion overwrote active retries");
   check(f.get().images.some(x=>x.resultId===f.C+"-new"),"initial engine missing");
