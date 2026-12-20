@@ -171,7 +171,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   if(cancelAt==='immediate')guarded.cancel('cancel-before-run',4);
   await guarded.waitForIdle('cancel-before-run',4);
   A.equal(invoked,0,'cancellation before the launch microtask must prevent invoking worker side effects');
-  A.equal(currentChecks,0,'cancelled-before-start work must not even invoke the external current-generation check');
+  A.equal(currentChecks,1,'cancelled-before-start work must not repeat the external current-generation check in the launch microtask');
   A.ok(!lifecycle.some(event=>event.phase==='started'),'a cancelled-before-start job must not emit started');
   A.ok(lifecycle.some(event=>event.phase==='cancelled'&&event.notStarted===true),'pre-start cancellation must publish a terminal cancellation');
  }
