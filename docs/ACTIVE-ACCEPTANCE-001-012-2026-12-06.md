@@ -1785,3 +1785,11 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **源码修复**：仅当精确 taskId+generation 已登记、未取消且外部 current fence 明确返回 `true` 时，`isTaskCurrent` 才返回 true。未知、缺失、已取消任务一律 false；不改变任务提交、调度优先级或取消语义。
 - **回归源码**：`tests/global-search-task-manager.cjs` 增加未登记 taskId/generation 反例，并将源码输出计数更新为 9/9。测试尚未原生 Node 执行。
 - **验收边界**：这是全局 manager identity fence 加固；图库 FIFO 仍未迁入 manager group task，safePoint 仍未接入 Gallery Retry 的真实 adapter。未改变任何 Windows/真实站点验收状态。
+
+
+## 2026-12-20｜图库 FIFO 代次隔离与暂停状态隔离（GALLERY-RETRY-GENERATION-ISOLATION-01）
+
+- **根因**：`gallery-retry-queue.js` 仅以 taskId 为队列 Map key，后续 enqueue 会覆盖队列 generation；相同 taskId 被复用到新 createdAt 时，新代次可能排在旧代次 FIFO 后，旧代次的 pausedTasks 也可能暂停新代次。各 entry 的 current fence 能跳过旧项，但无法阻止旧活动请求占住 FIFO，导致新代次重搜被旧任务拖延。
+- **源码修复**：队列按 taskId+generation 独立建组；队列清理按内部 key 精确删除；pause/resume/cancel/cancelPending/waitForIdle/snapshot 支持精确 generation，保留旧 taskId-only 调用兼容。图库 UI 的状态渲染与控制入口均传入当前 createdAt，避免控制错代次。
+- **回归源码**：新增同 taskId 不同 generation 并行隔离，以及旧代次暂停不影响新代次的反例。测试源码计数更新为 11/11；尚未原生 Node 执行。
+- **边界**：此修复解决本地 FIFO 的代次串扰，不等于 FIFO 已迁入 global manager；真实 adapter safePoint、跨 worker 执行续接仍未完成。

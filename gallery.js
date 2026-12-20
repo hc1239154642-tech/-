@@ -3,7 +3,7 @@ const galleryRetryQueue=JingSouGalleryRetryQueue.create({
  onChange:event=>{
   if(state.taskId!==event.taskId||(Number(state.taskCreatedAt)||0)!==event.generation)return;
   const controls=$("#galleryRetryQueueControls"),status=$("#galleryRetryQueueStatus");
-  const snapshot=galleryRetryQueue.snapshot(event.taskId),remaining=snapshot.pending.length;
+  const snapshot=galleryRetryQueue.snapshot(event.taskId,event.generation),remaining=snapshot.pending.length;
   controls.hidden=!snapshot.active&&!remaining&&!snapshot.paused;
   $("#pauseGalleryRetryQueue").hidden=snapshot.paused||!snapshot.active;
   $("#resumeGalleryRetryQueue").hidden=!snapshot.paused;
@@ -125,11 +125,11 @@ async function init() {
       "本次新搜索已取消附带参考图。原图库图片、历史与当前视觉评分均不删除。";
   });
   $("#galleryLiveSubmit").addEventListener("click",()=>void submitGalleryLiveKeyword());
-  $("#pauseGalleryRetryQueue").addEventListener("click",()=>galleryRetryQueue.pause(state.taskId));
-  $("#resumeGalleryRetryQueue").addEventListener("click",()=>galleryRetryQueue.resume(state.taskId));
+  $("#pauseGalleryRetryQueue").addEventListener("click",()=>galleryRetryQueue.pause(state.taskId,Number(state.taskCreatedAt)||0));
+  $("#resumeGalleryRetryQueue").addEventListener("click",()=>galleryRetryQueue.resume(state.taskId,Number(state.taskCreatedAt)||0));
   $("#cancelGalleryRetryQueue").addEventListener("click",()=>{
-    const snapshot=galleryRetryQueue.snapshot(state.taskId),activeEngineId=snapshot.active;
-    const result=galleryRetryQueue.cancel(state.taskId);
+    const snapshot=galleryRetryQueue.snapshot(state.taskId,Number(state.taskCreatedAt)||0),activeEngineId=snapshot.active;
+    const result=galleryRetryQueue.cancel(state.taskId,Number(state.taskCreatedAt)||0);
     $("#galleryRetryQueueStatus").textContent=result.accepted?"已请求取消整个重搜任务：移除待执行 "+result.pending+" 个；当前引擎="+(result.active?"等待安全检查点":"无活动引擎")+"。":"当前没有可取消的重搜任务。";
     if(result.accepted&&activeEngineId)void chrome.runtime.sendMessage({type:"cancelGalleryEngineRetry",
       taskId:state.taskId,createdAt:Number(state.taskCreatedAt)||0,engineId:activeEngineId}).then(response=>{
