@@ -26,7 +26,8 @@ A.throws(()=>Ledger.clean({...probeRecord,diskProbeId:'bad probe'}),/INVALID_DIS
  const casFields=[
   ['id',999],['taskId','other-task'],['taskCreatedAt',101],['resultId','other-result'],
   ['sourceEngine','other-engine'],['status','interrupted'],['bytesReceived',99],['totalBytes',99],
-  ['verifiedOriginalSha256','b'.repeat(64)],['photoEvidenceId','other-photo']
+  ['verifiedOriginalSha256','b'.repeat(64)],['photoEvidenceId','other-photo'],
+  ['updatedAt',999],['fileExists',false],['diskCheckedAt',999]
  ];
  for(const [field,value] of casFields){
   const original=rows[0],current={...original,[field]:value},store=new Map([[original.id,current]]);
@@ -38,7 +39,7 @@ A.throws(()=>Ledger.clean({...probeRecord,diskProbeId:'bad probe'}),/INVALID_DIS
 
 
  // An older query resolving after a newer query must not overwrite it.
- const raceRow={id:70,status:'completed',taskId:'race',taskCreatedAt:100,resultId:'race-result',sourceEngine:'google',bytesReceived:20,totalBytes:20,updatedAt:1,diskProbeId:'stale-view-token'};
+ const raceRow={id:70,status:'completed',taskId:'race',taskCreatedAt:100,resultId:'race-result',sourceEngine:'google',bytesReceived:20,totalBytes:20,updatedAt:1,fileExists:true,diskCheckedAt:1,diskProbeId:'stale-view-token'};
  const raceStore=new Map([[70,{...raceRow,fileExists:true,diskCheckedAt:1}]]);
  let lockTail=Promise.resolve(),searchCount=0,releaseOld,signalOld;const oldGate=new Promise(r=>releaseOld=r),oldStarted=new Promise(r=>signalOld=r);
  const raceLedger={withLock(fn){const run=lockTail.then(fn);lockTail=run.catch(()=>{});return run;},async get(id){return raceStore.get(id);},async put(value){raceStore.set(value.id,{...value});}};
@@ -49,5 +50,17 @@ A.throws(()=>Ledger.clean({...probeRecord,diskProbeId:'bad probe'}),/INVALID_DIS
  A.equal(olderResult[0].diskEvidenceFresh,false);A.equal(raceStore.get(70).fileExists,false);
  A.equal(raceStore.get(70).diskCheckedAt,2000);
  A.equal(olderResult[0].diskProbeId,undefined,'internal probe token must not leak into completed task snapshots');A.equal(raceStore.get(70).diskProbeId,undefined);
+ const changingRow={id:71,status:'completed',taskId:'race',taskCreatedAt:100,resultId:'changing-result',sourceEngine:'google',bytesReceived:20,totalBytes:20,updatedAt:1,fileExists:true,diskCheckedAt:1};
+ const changingStore=new Map([[71,{...changingRow}]]);let releaseSearch,searchStarted;
+ const waitSearch=new Promise(r=>releaseSearch=r),startedSearch=new Promise(r=>searchStarted=r);
+ const changingLedger={withLock(fn){const run=lockTail.then(fn);lockTail=run.catch(()=>{});return run;},async get(id){return changingStore.get(id);},async put(value){changingStore.set(value.id,{...value});}};
+ const changingProbe=Disk.refresh([changingRow],{downloads:{async search({id}){searchStarted();await waitSearch;return [{id,state:'complete',exists:false}];}},ledger:changingLedger,now:()=>3000});
+ await startedSearch;
+ await changingLedger.withLock(async()=>{const current=await changingLedger.get(71);await changingLedger.put({...current,status:'interrupted',updatedAt:2});});
+ releaseSearch();const changingResult=await changingProbe;
+ A.equal(changingResult[0].diskEvidenceFresh,false,'a concurrent status update invalidates an older disk probe');
+ A.equal(changingStore.get(71).status,'interrupted','the older probe must not restore completed status');
+ A.equal(changingStore.get(71).diskProbeId,undefined,'the superseded probe lease must be released after identity drift');
+
  console.log('PASS live quality disk evidence: bounded 50, concurrency <=6, unknown on failure, generation fence, durable readback, stale-probe CAS');
 })().catch(e=>{console.error(e);process.exitCode=1;});
