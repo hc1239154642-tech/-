@@ -177,14 +177,21 @@ function galleryRecoveryDetail(snapshot){
  return "需人工核对 "+rows.length+" 个引擎 · "+shown.join("；")+(extra>0?"；另有 "+extra+" 个引擎":"")+" · 不会自动重传或续页";
 }
 
-function galleryDownloadChain(snapshot,ledger){
+function galleryDownloadChain(snapshot,ledger,photoEvidence=[]){
  if(!snapshot||typeof snapshot.taskId!=="string"||!snapshot.taskId||!Number.isSafeInteger(snapshot.createdAt)||snapshot.createdAt<1||
-    !Array.isArray(ledger?.rows)||!Array.isArray(ledger?.checks)||!globalThis.JingSouQualityCore)return null;
+    !Array.isArray(snapshot.images)||!Array.isArray(ledger?.rows)||!Array.isArray(ledger?.checks)||!globalThis.JingSouQualityCore)return null;
  const rows=ledger.rows.filter(row=>row&&row.taskId===snapshot.taskId&&row.taskCreatedAt===snapshot.createdAt);
  const ids=new Set(rows.map(row=>row.id));
  const checks=Object.fromEntries(ledger.checks.filter(row=>ids.has(row.downloadId)).map(row=>[String(row.downloadId),row]));
  const audit=Object.fromEntries(rows.map(row=>[String(row.id),row]));
  const groups=JingSouQualityCore.summarize(audit,checks);
+ const evidenceById=new Map((Array.isArray(photoEvidence)?photoEvidence:[]).filter(row=>row&&typeof row.evidenceId==="string").map(row=>[row.evidenceId,row]));
+ const evidenceMatches=row=>{
+  if(typeof row?.photoEvidenceId!=="string"||!row.photoEvidenceId||!globalThis.JingSouGalleryQuality?.photoEvidenceMatchesImage)return false;
+  const image=snapshot.images.find(item=>item&&String(item.resultId||item.url||"")===String(row.resultId||"")&&item.engineId===row.sourceEngine);
+  const record=evidenceById.get(row.photoEvidenceId);
+  return Boolean(image&&record&&globalThis.JingSouGalleryQuality.photoEvidenceMatchesImage(image,record,{taskId:snapshot.taskId,createdAt:snapshot.createdAt}));
+ };
  const completed=rows.filter(row=>row.status==="completed");
  return {
   attempts:rows.length,completed:completed.length,
@@ -192,8 +199,8 @@ function galleryDownloadChain(snapshot,ledger){
   diskMissing:completed.filter(row=>row.fileExists===false).length,
   diskUnknown:completed.filter(row=>row.fileExists!==true&&row.fileExists!==false).length,
   verified:groups.filter(group=>group.verified).length,
-  sourceEvidenceBound:rows.filter(row=>typeof row.photoEvidenceId==="string"&&row.photoEvidenceId).length,
-  sourceEvidenceMissing:rows.filter(row=>row.quality==="verified-original"&&!row.photoEvidenceId).length
+  sourceEvidenceBound:rows.filter(evidenceMatches).length,
+  sourceEvidenceMissing:rows.filter(row=>row.quality==="verified-original"&&!evidenceMatches(row)).length
  };
 }
 function galleryDownloadChainLabel(chain){
@@ -222,7 +229,14 @@ async function refreshRecovery(){
     for(const [key,v] of Object.entries(all)){
       if(!key.startsWith("galleryTask:"))continue;
       if(typeof v?.taskId!=="string"||!/^[-a-zA-Z0-9_:]{3,180}$/.test(v.taskId)||key!=="galleryTask:"+v.taskId||!Array.isArray(v.images)){failures++;continue;}
-      const chain=galleryDownloadChain(v,downloadLedger);
+      let sourceEvidence=[];
+      try{
+        const evidenceSnapshot=await globalThis.JingSouGalleryQuality?.readGalleryDownloadEvidence?.(
+          chrome.storage.local,navigator.locks,{taskId:v.taskId,createdAt:v.createdAt,current:()=>true}
+        );
+        sourceEvidence=evidenceSnapshot?.photoEvidence||[];
+      }catch{failures++;}
+      const chain=galleryDownloadChain(v,downloadLedger,sourceEvidence);
       const card=add("具名图库",v.images.length+" 张 · "+galleryRecoveryDetail(v)+" · "+galleryDownloadChainLabel(chain),"gallery.html?task="+encodeURIComponent(v.taskId));
       for(const [engineId,engineStatus] of Object.entries(v.engineStatuses||{})){
         const checkpoint=engineStatus?.recoveryCheckpoint;
