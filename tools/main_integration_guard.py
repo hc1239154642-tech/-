@@ -2466,10 +2466,10 @@ AUTHORIZED = {
     },
     'gallery-hd-rules.js': {
         'before': ('100644', '98e321184bbe7ec0acd36ec408e915bfd726e06a'),
-        'after': ('100644', '5bfecb14b64da6937da37622ffb86de48c905b77'),
+        'after': ('100644', '5f702e12c708ed51135b4cc01e66a997b8e212db'),
         'tests': [
             {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', 'c0817d6ccf7b139c2908bcf6b61bffdcc4373c2f')},
-            {'path': 'tests/v4-abcd-r6.cjs', 'blob': ('100644', 'fdc9987591fdd1f80309dd8cc2dc087344c1d929')},
+            {'path': 'tests/v4-abcd-r6.cjs', 'blob': ('100644', '060cc967fdfbcb0b02fbdfb399b4c0388dd46d3a')},
         ],
     },
     'tests/v3-final-evidence-scope.cjs': {
