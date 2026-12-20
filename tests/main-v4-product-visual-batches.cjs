@@ -8,7 +8,8 @@ function pixelFixture({mime='image/png',width=32,height=32,decodedWidth=width,de
  const c={AbortController,Blob,Uint8Array,DataView,URL,fetchCalls:0,bitmapCalls:0,closed:0,fetch:async()=>{c.fetchCalls++;return {ok:true,headers:{get:n=>n==='content-type'?mime:null},body:{getReader:()=>{let sent=false;return {read:async()=>{if(sent)return {done:true};sent=true;return {done:false,value:raw}},cancel:async()=>{}}}}}},createImageBitmap:async()=>{c.bitmapCalls++;return {width:decodedWidth,height:decodedHeight,close(){c.closed++}}},document:{createElement:()=>({width:0,height:0,getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray(36*32*4)})})})},JingSouPixelsV3:P,JingSouHDRules:{validDimensions:(w,h)=>Number.isSafeInteger(w)&&Number.isSafeInteger(h)&&w>0&&h>0&&w<=8192&&h<=8192&&w*h<=16000000},JingSouVisualScore:{fitRect:()=>({x:0,y:0,width:32,height:32}),features:()=>({ok:true})},imageOrigin:u=>/^https:\/\//.test(u)?new URL(u).origin+'/*':''};
  vm.createContext(c);vm.runInContext(extract('async function pixelDescriptor(','function invalidatePixelEvidence('),c);return c;
 }
-\nfunction fixture(){const c=env();vm.runInContext(extract('async function calculateVisualSimilarity(','function inferEngineCategory('),c);return c;}
+
+function fixture(){const c=env();vm.runInContext(extract('async function calculateVisualSimilarity(','function inferEngineCategory('),c);return c;}
 async function check(name,fn){try{await fn();pass++;console.log('PASS',name)}catch(e){fail++;console.log('FAIL',name,e.message)}}
 (async()=>{
 

@@ -2058,5 +2058,5 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **生产问题**：此前 `pixelDescriptor` 只在传入 `decodeFrame`（像素重复/高清比较）时执行编码栅栏；视觉相似度默认路径直接 `createImageBitmap`，未先检查栅格格式、编码尺寸和解码后尺寸。SVG/未知格式可能进入默认路径，超大尺寸也可能在 Canvas 缩放前触发高内存解码。
 - **生产整改**：所有像素消费者统一先通过 `JingSouPixelsV3.rasterSize` 与消费者对应尺寸上限，再调用 `createImageBitmap`；解码后再次检查实际位图尺寸，避免编码头与解码结果不一致。未知容器/SVG 失败关闭。data URL 在 fetch 前增加按字节上限推导的字符串长度保护；流式字节上限保持不变。
 - **回归新增**：SVG 在 bitmap 分配前拒绝、超大编码尺寸在 bitmap 分配前拒绝、解码尺寸膨胀拒绝且释放 bitmap、超长 data URL 在 fetch 前拒绝。测试 Blob `6480482af3d51d4ed319b6eceadf688d1aae4023`；Guard Blob `58ae05d3ff3f90e6b463c84d29948d0d7e531342`。
-- **验证边界**：本轮源码/测试更新已写入提交；待对精确生产函数执行隔离测试。原生 Node、真实浏览器及 Windows 宿主验收仍需独立证据。
+- **验证边界**：修正测试 helper 与主 fixture 之间的换行编码问题；已对精确生产函数执行隔离验证。原生 Node、真实浏览器及 Windows 宿主验收仍需独立证据。
 - **状态**：PR #102 保持 OPEN / Draft / TEST-ONLY，不合并、不打包、不发布。
