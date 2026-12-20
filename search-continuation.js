@@ -108,11 +108,15 @@ function knownSources(image){
     u.hash="";return u.href;
   }catch{return "";}}).filter(Boolean))];
 }
+function explicitCandidateValues(image){
+  return [image?.originalCandidateUrl,image?.originalUrl,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[])]
+    .filter(value=>typeof value==="string"&&value.trim());
+}
 function candidateUrls(image){
-  const explicit=[image?.originalCandidateUrl,image?.originalUrl,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[])];
+  const explicit=explicitCandidateValues(image);
   // The preview URL is only a fallback when no explicit original candidate
   // exists; never contaminate the HD/original pool with a known thumbnail.
-  const values=explicit.some(value=>typeof value==="string"&&value.trim())?explicit:[image?.url];
+  const values=explicit.length?explicit:[image?.url];
   const byIdentity=new Map();
   for(const value of values){if(typeof value!=="string"||value.length>8192)continue;
     try{const u=new URL(value);if(!["https:","http:"].includes(u.protocol)||u.username||u.password)continue;
@@ -123,7 +127,9 @@ function candidateUrls(image){
 }
 function joinProvenance(existing,incoming){
   const sourcePages=[...new Set([...knownSources(existing),...knownSources(incoming)])];
-  const originalCandidateUrls=candidateUrls({originalCandidateUrls:[...candidateUrls(existing),...candidateUrls(incoming)]});
+  const explicitCandidates=[...explicitCandidateValues(existing),...explicitCandidateValues(incoming)];
+  const candidateValues=explicitCandidates.length?explicitCandidates:[existing?.url,incoming?.url];
+  const originalCandidateUrls=candidateUrls({originalCandidateUrls:candidateValues});
   const sourcePage=sourcePages.includes(existing.sourcePage)?existing.sourcePage:sourcePages[0]||"";
   // A newer signed URL may have the same canonical identity and candidate
   // list while still being the only currently fetchable URL. Refresh primary
