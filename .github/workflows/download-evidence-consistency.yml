@@ -238,7 +238,7 @@ jobs:
     timeout-minutes: 50
     env:
       JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-      JINGSOU_UI_EVIDENCE: ${{ runner.temp }}/jingsou-ui-review
+      JINGSOU_UI_EVIDENCE: ${{ github.workspace }}/.scratch/jingsou-ui-review
     steps:
       - uses: actions/checkout@v4
         with:
