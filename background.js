@@ -430,9 +430,20 @@ function traceCollectorClose(tabId){
  void recordBugTraceBatch([{...owner,stage:"COLLECTOR_CLOSE_REQUESTED",status:"searching"}]);
 }
 if(chrome.tabs?.onRemoved)chrome.tabs.onRemoved.addListener(tabId=>{
- const owner=collectorTabOwners.get(tabId);if(!owner)return;
- collectorTabOwners.delete(tabId);
- void recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_REMOVED",status:"searching"}]);
+ const owner=collectorTabOwners.get(tabId);
+ if(owner){collectorTabOwners.delete(tabId);void recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_REMOVED",status:"searching"}]);}
+ const galleryTaskId=galleryTabs.get(tabId);
+ if(typeof galleryTaskId==="string"){
+  for(const [retryKey] of galleryRetryManagerTasks){
+   try{const identity=JSON.parse(retryKey);if(identity[0]===galleryTaskId)cancelledGalleryRetryKeys.add(retryKey);}catch{}
+  }
+  for(const [groupKey,group] of galleryRetryManagerGroups){
+   try{const identity=JSON.parse(groupKey);if(identity[0]!==galleryTaskId)continue;
+    globalSearchManager.cancel(group.taskId,group.generation);
+    closeGalleryRetryManagerGroup(galleryTaskId,group.generation);
+   }catch{}
+  }
+ }
 });
 const collectorGroupQueue = new Map();
 const collectorWindows = new Map();
