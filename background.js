@@ -4289,12 +4289,12 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
   if(typeof taskId!=="string"||!taskId||!Number.isSafeInteger(createdAt)||typeof engineId!=="string"||!engineId)
     throw Error("RETRY_RECOVERY_REQUEST_INVALID");
   const initial=await readGalleryTask(taskId),generation=Number(initial?.createdAt)||0;
-  if(initial?.taskId!==taskId||generation!==createdAt||initial.running===true)
+  if(initial?.taskId!==taskId||generation!==createdAt||initial.running===true||initial.initialSearchRunning===true)
     throw Error("SEARCH_TASK_CHANGED");
   const engine=ENGINE_CATALOG.find(item=>item.id===engineId);
   if(!engine||!["reverse","keyword"].includes(engine.category))throw Error("RETRY_RECOVERY_ENGINE_INVALID");
   const status=initial.engineStatuses?.[engineId],checkpoint=status?.recoveryCheckpoint;
-  if(!["interrupted","failed","partial"].includes(status?.status)||!checkpoint||
+  if(!["interrupted","failed","partial"].includes(status?.status)||status.managerJob&&["admitting","queued","running"].includes(status.managerJob.state)||!checkpoint||
      checkpoint.version!==2||checkpoint.taskId!==taskId||checkpoint.taskCreatedAt!==generation||
      checkpoint.engineId!==engineId||checkpoint.requiresUserAction!==true||checkpoint.replaySafe!==false||
      checkpoint.phase!=="page-committed"||checkpoint.recoveryProofEligible!==true||
@@ -4322,7 +4322,8 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
   if(!retryUploadReceiptConfirmed(checkpoint.localImage,checkpoint.uploadReceipt))
     throw Error("RETRY_UPLOAD_RECEIPT_UNCONFIRMED");
   const cursor=checkpoint.cursor,identity=checkpoint.tabIdentity,tabId=checkpoint.tabId;
-  if(!cursor||!identity||!Number.isInteger(tabId)||cursor.tabId!==tabId||
+  if(!cursor||!identity||!Number.isInteger(tabId)||tabId<0||cursor.tabId!==tabId||
+     !Number.isInteger(identity.windowId)||identity.windowId<0||!Number.isInteger(identity.groupId)||identity.groupId<0||
      identity.tabId!==tabId||cursor.windowId!==identity.windowId||cursor.groupId!==identity.groupId||
      cursor.documentId!==identity.documentId||cursor.pageUrl!==identity.observedUrl)
     throw Error("RETRY_TAB_IDENTITY_INVALID");
@@ -4339,7 +4340,7 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
     checkpoint.committedImages,checkpoint.stagedImages,payload);
   if(!eligible)throw Error("RETRY_RECOVERY_PROOF_REJECTED");
   const latest=await readGalleryTask(taskId);
-  if(latest?.taskId!==taskId||(Number(latest.createdAt)||0)!==generation||latest.running===true)
+  if(latest?.taskId!==taskId||(Number(latest.createdAt)||0)!==generation||latest.running===true||latest.initialSearchRunning===true)
     throw Error("SEARCH_TASK_CHANGED");
   const latestCheckpoint=latest.engineStatuses?.[engineId]?.recoveryCheckpoint;
   if(latestCheckpoint?.checkpointDigest!==checkpoint.checkpointDigest||latestCheckpoint?.recoveryState==="committed")
@@ -4356,9 +4357,10 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
   const running=latest.initialSearchRunning===true||Object.values(statuses).some(item=>["pending","searching","continuing"].includes(item.status));
   const written=await writeGalleryTask({...latest,images:nextImages,engineTabs:{...latest.engineTabs,[engineId]:tabId},
     engineStatuses:statuses,running,updatedAt:Date.now()},false,async current=>{
-      if(current?.taskId!==taskId||(Number(current.createdAt)||0)!==generation||current.running===true)return false;
+      if(current?.taskId!==taskId||(Number(current.createdAt)||0)!==generation||current.running===true||current.initialSearchRunning===true)return false;
       const cp=current.engineStatuses?.[engineId]?.recoveryCheckpoint;
-      if(cp?.checkpointDigest!==checkpoint.checkpointDigest||cp?.recoveryState==="committed")return false;
+      if(cp?.checkpointDigest!==checkpoint.checkpointDigest||cp?.recoveryState==="committed"||
+         Object.entries(current.engineTabs||{}).some(([id,otherTab])=>id!==engineId&&otherTab===tabId))return false;
       const currentTab=await chrome.tabs.get(tabId).catch(()=>null);
       if(!currentTab||currentTab.id!==tabId||currentTab.windowId!==identity.windowId||
          currentTab.groupId!==identity.groupId||currentTab.url!==cursor.pageUrl||
