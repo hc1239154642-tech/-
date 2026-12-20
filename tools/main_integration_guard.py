@@ -245,9 +245,9 @@ AUTHORIZED = {
     },
     'tests/page-image-details.cjs': {
         'before': None,
-        'after': ('100644', '8b3d481345e72a23ea942b5a68bddfd136adb383'),
+        'after': ('100644', '984977b46ca106d61090fc9a26c399ecb6252b05'),
         'test': 'tests/page-image-details.cjs',
-        'test_blob': ('100644', '8b3d481345e72a23ea942b5a68bddfd136adb383'),
+        'test_blob': ('100644', '984977b46ca106d61090fc9a26c399ecb6252b05'),
     },
     'tests/wf-hd-background.cjs': {
         'before': None,
@@ -480,9 +480,9 @@ AUTHORIZED = {
     },
     'page-image-details.js': {
         'before': None,
-        'after': ('100644', 'd10280fd285f7dd13c37451ecc8637fa946ca3ea'),
+        'after': ('100644', '4377085edcb7a567882435b2d03e99b1cf1642ba'),
         'tests': [
-            {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '8b3d481345e72a23ea942b5a68bddfd136adb383')},
+            {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '984977b46ca106d61090fc9a26c399ecb6252b05')},
         ],
     },
     'gallery-hd-background.js': {
@@ -2195,7 +2195,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '364f2ba85a2da8bbd2e3ce3880ad99cac221aac7')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '1592b13639e43833c5997e96b3d5641bf4390d22')},
             {'path': 'tests/r15-s63-r12-site-pagination-policy.cjs', 'blob': ('100644', 'd7da8ee2d92174afc165cf30cf77939406cd3d3e')},
-            {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '8b3d481345e72a23ea942b5a68bddfd136adb383')},
+            {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '984977b46ca106d61090fc9a26c399ecb6252b05')},
             {'path': 'tests/wf-hd-background.cjs', 'blob': ('100644', '4d62960b05279bc3327a6fa5c7aa665609a27cfa')},
                     {'path': 'tests/v4-abcd-r6.cjs', 'blob': ('100644', 'a9adab2f9a9c3677f7a953f457ee6579bc1ece5c')},
 ],
@@ -3380,7 +3380,7 @@ def verify_ledger(rows, old, source, candidate, retired=()):
 # Single source of truth for supplemental regression and historical evidence pins.
 PINNED_FILES = (
     ('tests/r15-s63-r12-site-pagination-policy.cjs', 'd7da8ee2d92174afc165cf30cf77939406cd3d3e'),
-    ('tests/page-image-details.cjs', '8b3d481345e72a23ea942b5a68bddfd136adb383'),
+    ('tests/page-image-details.cjs', '984977b46ca106d61090fc9a26c399ecb6252b05'),
     ('tests/wf-hd-background.cjs', '4d62960b05279bc3327a6fa5c7aa665609a27cfa'),
     ('tests/g-action-chain.cjs', 'c451736ed6165416d339bff2ad79edfee328dfce'),
     ('tests/main-v4-legacy-21081725.cjs', '788598a1fb473a36991dd7d5cac7ed632340ef7f'),
@@ -3495,7 +3495,7 @@ PINNED_FILES = (
     ('tests/main-v4-recording-control-guidance.cjs', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'),
     ('tests/main-v4-recording-source-history.cjs', 'edf6a5cfe31984b345332acf569c55378b366d9d'),
     ('tests/main-v4-retry-final-write-fence.cjs', '01a906c6bce91a20ab8f9d169affb0705b4daaad'),
-    ('tests/main-v4-gallery-retry-generation.cjs', '078fd22a28460ef8e056d5181afb45caa6bbc423'),
+    ('tests/main-v4-gallery-retry-generation.cjs', '364f2ba85a2da8bbd2e3ce3880ad99cac221aac7'),
     ('tests/global-search-task-manager.cjs', '1592b13639e43833c5997e96b3d5641bf4390d22'),
     ('tests/gallery-retry-queue.cjs', '94d771b94e931317cfd9b4b0bf4fb107fbdfd8b1'),
     ('tests/main-v4-retry-original-group.cjs', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f'),
