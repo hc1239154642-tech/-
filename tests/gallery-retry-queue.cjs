@@ -145,6 +145,22 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  A.equal(allIdle,true);
  A.equal(taskWide.snapshot('task-wide').pending.length,0);
  console.log('PASS task-wide pause/resume/cancel/snapshot/waitForIdle cover all generations without orphaning old workers');
+ for(const mode of ['cancel','cancelPending']){
+  const orphan=Q.create();
+  orphan.pause('pre-enqueue-task',7);
+  A.equal(orphan.snapshot('pre-enqueue-task',7).paused,false,'pause intent without a queue is retained for future enqueue');
+  const result=mode==='cancel'?orphan.cancel('pre-enqueue-task',7):orphan.cancelPending('pre-enqueue-task',7);
+  A.equal(mode==='cancel'?result.accepted:false,false,'cancelling an absent queue does not claim active work was cancelled');
+  orphan.enqueue({taskId:'pre-enqueue-task',generation:7,engineId:'AFTER-CANCEL',isCurrent:()=>true,run:async()=>{}});
+  A.equal(orphan.snapshot('pre-enqueue-task',7).paused,false,'cancel must clear orphaned generation pause intent before future enqueue');
+  await orphan.waitForIdle('pre-enqueue-task',7);
+ }
+ const taskWideOrphan=Q.create();taskWideOrphan.pause('pre-enqueue-wide');
+ A.equal(taskWideOrphan.cancel('pre-enqueue-wide').accepted,false);
+ taskWideOrphan.enqueue({taskId:'pre-enqueue-wide',generation:8,engineId:'AFTER-WIDE-CANCEL',isCurrent:()=>true,run:async()=>{}});
+ A.equal(taskWideOrphan.snapshot('pre-enqueue-wide',8).paused,false,'task-wide cancel clears pause intent even before any generation queue exists');
+ await taskWideOrphan.waitForIdle('pre-enqueue-wide',8);
+ console.log('PASS cancelling absent queues clears stale generation and task-wide pause intents');
  const galleryRunning=Persistent.galleryInput({taskId:'gallery-task-1',createdAt:100,updatedAt:120,running:true,engineStatuses:{one:{status:'searching'},two:{status:'done'}}});
  A.equal(galleryRunning.status,'interrupted','worker-owned running gallery must never be indexed as replayable running work');
  A.equal(galleryRunning.requiresUserAction,true,'interrupted gallery requires explicit user action');
