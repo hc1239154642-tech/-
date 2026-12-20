@@ -2058,7 +2058,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/main-v4-engine-gestures.cjs', 'blob': ('100644', 'c60e0f241443b924d1c86d72b3ec9588c35219d3')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
-            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '0da57afd2e54daa5a2f999f78eb022686cf1ba80')},
+            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '2f15e7e048f98e8f31d4669dd182b429f3896ba1')},
         ],
 
 
@@ -2476,14 +2476,14 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '20ecc5f3254ebe03ea4528dd59ef292f15c44833'),
+        'after': ('100644', '4733283341da2998142a4e79f1876f61d5d19008'),
         'tests': [
             {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', 'c42a5c4a1de53a5a31801e912aefb123e889a42e')},
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
             {'path': 'tests/main-v4-historical-gallery-byte-sort.cjs', 'blob': ('100644', '0778f4f7995fe55d3dc37ad7f8386bd8a1c97372')},
             {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
-            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '0da57afd2e54daa5a2f999f78eb022686cf1ba80')},
+            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '2f15e7e048f98e8f31d4669dd182b429f3896ba1')},
         ],
     },
     'gallery-fusion-v3.js': {
@@ -3454,7 +3454,7 @@ PINNED_FILES = (
     ('tests/main-v4-final-legacy-migration.cjs', '63cbce378c8c3313b94498bcf74e134aa381ca6e'),
     ('tests/main-v4-fluxdown-handoff-fence.cjs', '79a436af263a3217930eee00fa153e259e9aa893'),
     ('tests/main-v4-four-panel-product-dom.py', 'dc6896025cb3475802aa5469ae166b0181d54c31'),
-    ('tests/main-v4-gallery-14-action-joint.cjs', '0da57afd2e54daa5a2f999f78eb022686cf1ba80'),
+    ('tests/main-v4-gallery-14-action-joint.cjs', '2f15e7e048f98e8f31d4669dd182b429f3896ba1'),
     ('tests/main-v4-gallery-close-reopen.cjs', '93a886c24295f27a35cf3c92b3442bb57beac872'),
     ('tests/main-v4-gallery-generation-joint.cjs', 'fccdcc697a6dea07391ff166740a2e8f6cee3b1c'),
     ('tests/main-v4-gallery-keyword-learner-joint.cjs', 'e704d676826e02cbb8aee3f54f90200b59e92ecc'),

@@ -1263,6 +1263,9 @@
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
 
+**2026-12-20｜图库原图重试存在异步回读后的任务代次 TOCTOU 窗口（GALLERY-RETRY-GENERATION-TOCTOU-01）**：根因｜STATIC_PROVEN：批量/单张原图重试先异步回读照片证据，随后再从可变的 `state.taskId/taskCreatedAt` 读取任务代次构造下载消息；若回读完成后图库切换代次，旧图片可能被重新标记为新代次并写入错误任务链。**生产修复**：在异步回读前捕获不可变 taskId+createdAt token；回读后和发送消息前双重核对当前代次；下载消息只使用捕获 token，绝不从可变 state 重新取值。批量和单张重试共用同一代次栅栏。**回归**：`tests/main-v4-gallery-14-action-joint.cjs` 执行 token 变更失效测试，并锁定批量/单张重试都必须双重校验且提交捕获代次。**精确 Blob**：gallery.js `20ecc5f3254ebe03ea4528dd59ef292f15c44833` → `4733283341da2998142a4e79f1876f61d5d19008`；CJS `0da57afd2e54daa5a2f999f78eb022686cf1ba80` → `2f15e7e048f98e8f31d4669dd182b429f3896ba1`；Guard `fedecd9b26c1bd854e779a65c3bc3930ee8cc015`。工具侧 helper/CJS 语法验证后补；原生 Node、真实 Chrome 多标签切换和 Windows 实机仍 NOT_RUN。
+
+
 **2026-12-20｜任务中心文件存在性沿用历史 DownloadItem 快照，未在刷新时回读浏览器当前状态（TASK-RECOVERY-DISK-EVIDENCE-LIVE-READBACK-01）**：根因｜STATIC_PROVEN：`galleryDownloadChain` 直接按持久化 `fileExists` 统计磁盘存在/缺失；文件在上次确认后被移动、删除或浏览器下载历史变化时，任务中心仍展示旧状态。**生产整改**：任务中心刷新恢复区时，针对最近 50 条 completed attempt 并发上限 6，重新查询 Chrome DownloadsItem；只有当前条目仍为 complete 且 `exists` 为布尔值时，才计入本次回读存在/缺失；历史快照无当前浏览器凭据、查询失败、条目不再 complete 或超出有界窗口均显示未能回读，不复用旧 `fileExists` 伪装当前状态。该刷新只改当前视图快照，不覆盖 IndexedDB 权威历史。**回归**：`tests/main-v4-task-download-chain.cjs` 覆盖当前存在、当前缺失、非终态、历史值失效及 50 条上限。**精确 Blob**：tasks.js `cc51242261c5455b9722e9e65519ce4df4dfd9b2` → `534b0b7ac96db0b6757fe716ddb2056ad5798826`；CJS `9530cb7b531425404dd099ebc4b0793c1a19440d` → `c42a5c4a1de53a5a31801e912aefb123e889a42e`；Guard `e395b7eec1e7a4a4e107054c2fd86bac63ad2540`。工具侧 V8 精确源码探针：当前 exists=false 计入本次缺失 1/1、旧 fileExists 快照计入未知 1/1、55 条记录仅回读最新 50 条且并发峰值 6/6 PASS；tasks.js 与 CJS 语法解析 PASS。原生 Node、Python Guard、Chrome 实机及 Windows 文件系统回读仍 NOT_RUN。
 
 

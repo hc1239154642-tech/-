@@ -3,6 +3,15 @@ function galleryGenerationValue(value){
   if(typeof value==="string"&&value.trim()!==""&&Number.isSafeInteger(Number(value))&&Number(value)>=0)return Number(value);
   return null;
 }
+function captureGalleryGeneration(){
+ const createdAt=galleryGenerationValue(state.taskCreatedAt);
+ return typeof state.taskId==="string"&&state.taskId&&createdAt!==null&&createdAt>0
+  ?{taskId:state.taskId,createdAt}:null;
+}
+function galleryGenerationIsCurrent(generation){
+ return !!generation&&generation.taskId===state.taskId&&
+  galleryGenerationValue(state.taskCreatedAt)===generation.createdAt;
+}
 const state = { images: [], visible: [], sameSourceView:false, selected: new Set(), lazyPreview: true, viewerIndex: 0, viewerItems: [], quickFilter: "all", activeEngineId: "", engineCategory: "reverse", sourceImage: "", searchValue: "", engineStatuses: {}, running: false, taskId: "", filterDiagnostics:null, filterExclusions:[] };
 const galleryRetryQueue=JingSouGalleryRetryQueue.create({
  onChange:event=>{
@@ -436,13 +445,16 @@ function renderRecoveryActions(records) {
     if(!confirm("确认重新提交 "+list.length+" 项原图下载？不会自动降级为预览图。"))return;
     retrySelected.disabled=true;
     try{
+      const generation=captureGalleryGeneration();
+      if(!generation)throw Error("图库任务代次无效，请刷新后重试");
       const fresh=await rereadGalleryDownloadImages(list.map(o=>o.image));
-      if(!fresh||fresh.length!==list.length)throw Error("图库来源或照片证据已变化，请刷新后重试");
+      if(!fresh||fresh.length!==list.length||!galleryGenerationIsCurrent(generation))throw Error("图库来源或任务代次已变化，请刷新后重试");
       const images=list.map((o,index)=>{
         const image=fresh[index],original=image.originalCandidateUrl||image.originalUrl||"";
         if(original!==o.original)throw Error("原图候选已变化，请刷新后重试");
-        return {...image,downloadUrl:original,taskId:state.taskId,taskCreatedAt:state.taskCreatedAt,requestedQuality:"original-retry",retryMode:"original"};
+        return {...image,downloadUrl:original,taskId:generation.taskId,taskCreatedAt:generation.createdAt,requestedQuality:"original-retry",retryMode:"original"};
       });
+      if(!galleryGenerationIsCurrent(generation))throw Error("图库任务代次已变化，请刷新后重试");
       const response=await chrome.runtime.sendMessage({type:"downloadImages",images});
       $("#summary").textContent=response?.ok
         ? "原图重试已提交 "+(response.queued||0)+" 项；跳过正在下载 "+(response.skippedDuplicates||0)+" 项"
@@ -488,12 +500,15 @@ async function retryFailedImage(image,url,mode,button) {
   if(mode==="preview" && !confirm("预览图可能低于原图清晰度，确定单独下载预览图吗？"))return;
   button.disabled=true;
   try {
+    const generation=captureGalleryGeneration();
+    if(!generation)throw Error("图库任务代次无效，请刷新后重试");
     const [fresh]=await rereadGalleryDownloadImages([image])||[];
-    if(!fresh)throw Error("图库来源或照片证据已变化，请刷新后重试");
+    if(!fresh||!galleryGenerationIsCurrent(generation))throw Error("图库来源或任务代次已变化，请刷新后重试");
     const expectedUrl=mode==="preview"?fresh.url:(fresh.originalCandidateUrl||fresh.originalUrl||"");
     if(expectedUrl!==url)throw Error("重试图片地址已变化，请刷新后重试");
+    if(!galleryGenerationIsCurrent(generation))throw Error("图库任务代次已变化，请刷新后重试");
     const response=await chrome.runtime.sendMessage({type:"downloadImages",images:[{
-      ...fresh,downloadUrl:url,taskId:state.taskId,taskCreatedAt:state.taskCreatedAt,
+      ...fresh,downloadUrl:url,taskId:generation.taskId,taskCreatedAt:generation.createdAt,
       requestedQuality:mode==="preview"?"explicit-preview-fallback":"original-retry",
       retryMode:mode
     }]});
