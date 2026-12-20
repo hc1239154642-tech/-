@@ -794,7 +794,7 @@ AUTHORIZED = {
 
     'quality-core.js': {
         'before': ('100644', '3f63f0aa8daffd222b4d9734bdfe01454fb90a51'),
-        'after': ('100644', '697ba86b8ec6ce2d99645be556bad38c622d67a7'),
+        'after': ('100644', 'bf3d382a7887cde13a4f5d39af90427388579438'),
         'tests': [
             {'path': 'tests/main-v4-download-verification-baseline.cjs', 'blob': ('100644', '22eae6e48da5f7fb3307567bbf63edfb5e4ecc9d')},
             {'path': 'tests/quality-core-sha256.cjs', 'blob': ('100644', '97cf0c5bf5697634d4a176a1866ba6116d7e6a0f')},
