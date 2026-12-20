@@ -171,6 +171,11 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   const different={taskId:'long-task',resultId:'x'.repeat(159)+'y'};
   assert.ok(await context.reserveDownloadIdentity(different));
   ledger.clear(); data.downloadAudit = {};
+  const sharedHashForDifferentIdentity=await context.downloadIdentityHash({taskId:'reused-task-id',resultId:'same-result'});
+  ledger.set(22,{id:22,identityHash:sharedHashForDifferentIdentity,taskId:'different-task',resultId:'different-result',taskCreatedAt:100,status:'completed'});
+  assert.ok(await context.reserveDownloadIdentity({taskId:'reused-task-id',resultId:'same-result',taskCreatedAt:100}),'a reused/corrupt digest with a different bounded tuple must not block another identity');
+  await vm.runInContext('activeDownloadKeys.clear()',context);
+  ledger.clear(); data.downloadAudit = {};
   const generation100={taskId:'reused-task-id',resultId:'same-result',taskCreatedAt:100};
   const generation200={...generation100,taskCreatedAt:200};
   const legacyHash=await context.downloadIdentityHash(generation100);

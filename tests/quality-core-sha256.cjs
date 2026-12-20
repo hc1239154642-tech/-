@@ -43,6 +43,11 @@ const {webcrypto,createHash}=require('node:crypto');
  A.equal(generationGroups.length,2,'reused task ID/result ID across generations must produce separate quality groups');
  A.equal(generationGroups.find(g=>g.attempts.length===3)?.attempts.length,3,'numeric and numeric-string values for one generation must remain grouped');
  A.equal(generationGroups.find(g=>g.attempts.length===1)?.attempts[0].taskCreatedAt,1700000000200);
+ const hashCollisionGroups=Q.summarize({
+  '25':{...record,id:25,taskId:'other-task',resultId:'other-result',taskCreatedAt:1700000000100,identityHash:sharedHash,updatedAt:1},
+  '26':{...record,id:26,taskId:'quality-test-task',resultId:'quality-test-result',taskCreatedAt:1700000000100,identityHash:sharedHash,updatedAt:2}
+ });
+ A.equal(hashCollisionGroups.length,2,'a reused/corrupt digest cannot merge different bounded task/result identities');
  const legacyGenerationGroups=Q.summarize({
   '31':{...record,id:31,taskCreatedAt:1700000000100,updatedAt:1},
   '32':{...record,id:32,taskCreatedAt:1700000000200,updatedAt:2}

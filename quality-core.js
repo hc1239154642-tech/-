@@ -26,7 +26,7 @@
     // generation is an independent dimension so reused task IDs never merge.
     const generation=taskGeneration(r);
     if(typeof r.identityHash==='string'&&/^[a-f0-9]{64}$/i.test(r.identityHash))
-      return JSON.stringify(['sha256',r.identityHash.toLowerCase(),generation]);
+      return JSON.stringify(['sha256',r.identityHash.toLowerCase(),clean(r.taskId),clean(r.resultId),generation]);
     // Malformed nonempty hashes cannot be treated as trusted legacy identities.
     if(r.identityHash!=null&&r.identityHash!=='')return JSON.stringify(['unconfirmed-attempt',Number(r.id)]);
     return JSON.stringify([clean(r.taskId),generation,clean(r.resultId)]);
