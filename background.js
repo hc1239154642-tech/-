@@ -4202,6 +4202,26 @@ async function createRetryCollectorTab(url, original, taskId, title) {
   }
 }
 
+function retryCheckpointReadOnlyRecoveryEligible(phase,cursor,tabIdentity,uploadConfirmed,committedImages,stagedImages){
+  if(phase!=="page-committed"||uploadConfirmed!==true||!cursor||!tabIdentity||
+     cursor.mode!=="same-document-read-only"||cursor.nextUrl!==""||
+     !Number.isSafeInteger(cursor.page)||cursor.page<1||cursor.page>5||
+     typeof cursor.documentId!=="string"||!cursor.documentId||
+     !Number.isSafeInteger(tabIdentity.tabId)||!Number.isSafeInteger(tabIdentity.windowId)||
+     !Number.isSafeInteger(tabIdentity.groupId)||tabIdentity.documentId!==cursor.documentId||
+     tabIdentity.documentBound!==true||tabIdentity.urlMatchesPage!==true||
+     tabIdentity.pending!==false||tabIdentity.complete!==true||
+     tabIdentity.observedUrl!==cursor.pageUrl||
+     !committedImages||!Number.isSafeInteger(committedImages.count)||committedImages.count<0||
+     typeof committedImages.sha256!=="string"||!/^[a-f0-9]{64}$/.test(committedImages.sha256)||
+     !stagedImages||stagedImages.count!==0)return false;
+  if(typeof cursor.pageUrl!=="string"||!cursor.pageUrl||cursor.pageUrl.length>8192)return false;
+  try{
+    const page=new URL(cursor.pageUrl);
+    return ["http:","https:"].includes(page.protocol)&&!page.username&&!page.password&&page.href===cursor.pageUrl;
+  }catch{return false;}
+}
+
 function retryUploadReceiptConfirmed(localImage,receipt){
   if(localImage!==true)return receipt===null;
   return receipt?.handoffMayHaveOccurred===true&&receipt?.writeAttemptEvidence===true&&
@@ -4262,8 +4282,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       documentId,documentBound:documentConfirmed,urlMatchesPage:Boolean(pageUrl&&observedTab?.url===pageUrl),
       pending:!!observedTab?.pendingUrl,complete:observedTab?.status==="complete"};
     const uploadEvidenceConfirmed=retryUploadReceiptConfirmed(localImage,uploadReceipt);
-    const recoveryProofEligible=phaseName==="page-committed"&&documentConfirmed&&tabIdentity.urlMatchesPage&&
-      !tabIdentity.pending&&tabIdentity.complete&&uploadEvidenceConfirmed;
+    const recoveryProofEligible=retryCheckpointReadOnlyRecoveryEligible(phaseName,cursor,tabIdentity,uploadEvidenceConfirmed,committedImages,stagedImages);
     const proofMaterial=JSON.stringify({taskId,taskCreatedAt:generation,engineId:engine.id,tabIdentity,cursor,uploadReceipt,committedImages,stagedImages,recoveryProofEligible});
     const proofBytes=new TextEncoder().encode(proofMaterial);
     const proofDigest=await crypto.subtle.digest("SHA-256",proofBytes);
