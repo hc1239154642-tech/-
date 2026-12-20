@@ -38,6 +38,12 @@ A.equal(helper(snapshot,ledgerSnapshot,[]).sourceEvidenceBound,0,'an ID without 
 A.equal(helper(snapshot,ledgerSnapshot,[]).sourceEvidenceUnverified,1,'an orphan evidence ID is reported as unverified');
 A.equal(helper(snapshot,ledgerSnapshot,[],false).sourceEvidenceAvailable,false,'unreadable evidence store must not be reported as an empty valid store');
 A.equal(helper(snapshot,ledgerSnapshot,[{...photoRecord,sourcePage:'https://site.example.com/other'}]).sourceEvidenceBound,0,'a source-page mismatch invalidates the evidence binding');
+const longImage={...image,resultId:'R'.repeat(180),photoEvidenceId:'',assetId:''};
+const longRecord=galleryQuality.photoEvidenceRecord(longImage,checked,task,Date.now());
+longImage.photoEvidenceId=longRecord.evidenceId;longImage.assetId=longRecord.assetId;
+const longSnapshot={...task,images:[longImage]};
+const longRow={...row(8,{resultId:longImage.resultId.slice(0,140),photoEvidenceId:longRecord.evidenceId})};
+A.equal(helper(longSnapshot,{rows:[longRow],checks:[]},[longRecord]).sourceEvidenceBound,1,'bounded ledger resultId remains joined to its full canonical gallery identity');
 const stored={['galleryTask:'+task.taskId]:snapshot,extractedImages:snapshot,[galleryQuality.PHOTO_EVIDENCE_KEY]:{schema:1,records:[photoRecord]}};
 const storage={get:async keys=>Object.fromEntries(keys.map(key=>[key,stored[key]]))};
 const locks={request:async(_name,fn)=>fn()};
