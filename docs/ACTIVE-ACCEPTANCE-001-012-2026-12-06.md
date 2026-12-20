@@ -2627,3 +2627,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **工具侧行为探针**：当前生产 `quality-core.js` 的 SHA/字节匹配与字节不匹配行为 2 项通过；代次分组隔离 1 项通过；下载账本 attempt/check 字段清理 2 项通过；`putCheck` 内存 IndexedDB 模拟中正确回执写入、错误原图字节长度拒绝 2 项通过。以上均为工具侧 V8 / 模拟验证，不替代原生 Node 测试或真实浏览器事务。
 - **精确源码提交**：`2c1ff98a90b7a2fe78b2f73fc7545fed5cfeefa4`；涉及 background、download-ledger、quality-core、quality-manager 及上述三份回归测试。
 - **CI 与实机边界**：Actions Run `50610475820` 为 `push` 事件，结束为 failure，但 Jobs=0、Artifacts=0；当前提交没有可用的 `pull_request` 运行记录。故本轮原生 Node CJS、有效 Actions Job、Python Guard、Chrome IndexedDB/Downloads API、Windows 实际落盘与原图字节对照均不得标记 PASS，状态为 NOT_RUN / BLOCKED。PR #102 继续 OPEN / DRAFT / TEST-ONLY。
+
+
+## 2026-12-20｜下载去重摘要必须与任务/结果元组及代次共同绑定（DOWNLOAD-DEDUPE-HASH-TUPLE-BOUNDARY-02）
+
+- **发现与修复**：下载准入原先在持久账本中只要 `identityHash` 相等且代次相同就认定为同一下载身份；质量历史也以摘要与代次分组。若记录摘要损坏、被错误复用或与存储的 task/result 元组不一致，会造成跨任务误去重或历史误合并。现在 `background.js` 要求摘要命中同时匹配账本 140 字符边界内的 taskId/resultId 元组；无摘要的旧记录按有界元组保守处理；`quality-core.js` 的逻辑分组键同时包含摘要、taskId、resultId 和 taskCreatedAt。
+- **代次规则保留**：同一 taskId/resultId/代次仍去重；明确不同的有效代次互不阻塞；缺少代次的旧记录仍按歧义身份保守阻塞。长 resultId 仍依靠完整摘要区分，存储元组按既有 140 字符上限匹配。
+- **回归与工具侧验证**：更新跨模块下载回归与质量 SHA 测试，新增“摘要相同但 task/result 元组不同”隔离。当前生产源码 V8 探针：不同元组/相同摘要允许准入、同代次相同元组阻止重复、新代次允许准入、质量历史错误摘要复用分组隔离，均 PASS；受影响 7 个 JS/CJS 文件语法解析 7/7 PASS。
+- **精确源码提交**：`d3e389c782485cb56e91420bb16d2dbfa528d1a2`，修改 background、quality-core 及两份回归测试。
+- **验证边界**：这些是工具侧 V8 行为探针和语法解析，不等于原生 Node CJS、Python Guard、有效 Actions Job 或 Chrome/Windows 实机验收；相关门槛仍 NOT_RUN / BLOCKED。PR #102 保持 OPEN / DRAFT / TEST-ONLY。
