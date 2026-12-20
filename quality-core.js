@@ -49,7 +49,7 @@
     // disk presence. A removed file does not erase a valid past receipt.
     const basis={...record,fileExists:true,expectedWidth:record.verifiedOriginalWidth||record.expectedWidth,expectedHeight:record.verifiedOriginalHeight||record.expectedHeight};
     const observed=checkFile({format:check.format,width:check.width,height:check.height,size:check.bytes,sha256:check.sha256},basis);
-    const fields=["taskId","taskCreatedAt","resultId","sourceEngine","status","reason","originalAuthenticity","contentHashStatus","expectedSha256","expectedOriginalBytes","photoEvidenceId","sha256"];
+    const fields=["taskId","taskCreatedAt","resultId","sourceEngine","format","width","height","bytes","status","reason","originalAuthenticity","contentHashStatus","expectedSha256","expectedOriginalBytes","photoEvidenceId","sha256"];
     if((check.downloadId==null||Number(check.downloadId)===Number(record.id))&&fields.every(k=>observed[k]===check[k]))
       return diskState==="present"?check:{...check,currentDiskStatus:diskState};
     return {...check,status:"verification-inconclusive",reason:"DOWNLOAD_VERIFICATION_BASELINE_CHANGED",originalAuthenticity:"not-established",contentHashStatus:"stale"};
