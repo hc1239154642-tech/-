@@ -2060,3 +2060,9 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **回归新增**：SVG 在 bitmap 分配前拒绝、超大编码尺寸在 bitmap 分配前拒绝、解码尺寸膨胀拒绝且释放 bitmap、超长 data URL 在 fetch 前拒绝。测试 Blob `6480482af3d51d4ed319b6eceadf688d1aae4023`；Guard Blob `58ae05d3ff3f90e6b463c84d29948d0d7e531342`。
 - **验证边界**：修正测试 helper 与主 fixture 之间的换行编码问题；已对精确生产函数执行隔离验证。原生 Node、真实浏览器及 Windows 宿主验收仍需独立证据。
 - **状态**：PR #102 保持 OPEN / Draft / TEST-ONLY，不合并、不打包、不发布。
+
+## 2026-12-20｜视觉批次测试语法门禁修复（VISUAL-BATCH-TEST-PARSE-01）
+
+- **发现**：视觉像素预检回归夹具在函数之间包含字面量反斜杠-n（`\\nfunction fixture()`），导致整个 `tests/main-v4-product-visual-batches.cjs` 在解析阶段 `SyntaxError: Invalid or unexpected token`，新增像素解码安全测试和既有批次用例均无法启动。
+- **修复**：将该字面量转义替换为真实源码换行；不改变测试逻辑。新测试 Blob：`036b4e75b4bd52e48de94df431cdd578a50a5c5e`；Guard 精确 pin 同步更新，Guard Blob：`f6d281507e3ed49105f29334caf0a934632fface`。
+- **验证**：修复后测试文件语法编译 PASS；完整测试主体尚待重新执行。原生 Node/Actions Runner 与浏览器验收仍未执行。
