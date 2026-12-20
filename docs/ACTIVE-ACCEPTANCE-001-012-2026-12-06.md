@@ -1,3 +1,11 @@
+## 2026-12-20｜详情页候选关联上限与高清排除索引统一（HD-DETAIL-RELATION-CAP-ISOLATION-03）
+
+- **根因｜STATIC_PROVEN**：详情页模块全局最多可收集 `MAX_CANDIDATES=12` 个低置信度候选，但每个父图片的 `detailPageCandidates` 关联列表固定只保留最近 8 条。超过 8 条时，较早的详情页候选 URL 会从父图片的隔离集合中被挤出；`gallery-hd-rules.js` 的 `originalCandidateSources` 依赖该集合排除详情页 URL，因此这些 URL 若同时存在于父图的 `originalCandidateUrls`，可能重新进入父图高清候选池。
+- **生产源码整改**：父图关系列表上限改为与详情页采集的 12 候选硬上限共用 `MAX_CANDIDATES`，避免采集上限大于隔离索引容量。
+- **交叉回归**：扩展 `tests/page-image-details.cjs`，构造 4 个详情页各 3 个候选、共 12 个 Pinimg 变体；验证父图保留 12 条关系，并且直接高清候选与批量 candidateIndex 均不返回这些详情页资源。
+- **集成护栏**：将此前未单独纳入 Guard 的 `page-image-details.js` 和 `tests/page-image-details.cjs` 加入 AUTHORIZED、PR workflow 测试 pin 与 supplemental PINNED_FILES；两者在 main 基线均不存在（before=None）。
+- **验证边界**：本轮新增 CJS 场景尚未在原生 Node/CI/Chromium/Windows 执行；静态源码回读不计 PASS。
+
 ## 2026-12-20｜后台高清候选核验统一拒绝 HTTP 部分响应（HD-BACKGROUND-FULL-RESPONSE-200-FENCE-02）
 
 - **根因｜STATIC_PROVEN**：前台原图证据读取已要求 HTTP 200，但后台高清候选比较器 `JingSouHDBackground.descriptor` 仍只检查 `response.ok`；HTTP 206 Partial Content 的 `ok` 为 true，因此在 `retainBlob=false` 的默认比较路径中会读取部分字节并尝试生成尺寸/视觉比较描述。即使这不构成原图 SHA 证明，也可能让不完整资源参与候选比较。

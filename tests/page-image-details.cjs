@@ -84,7 +84,7 @@ vm.runInNewContext(hdRulesSource, hdSandbox, { filename: "gallery-hd-rules.js" }
 const hdRules = hdModule.exports;
 assert.ok(hdRules && typeof hdRules.forImage === "function");
 
-async function fixture({ permitted = true, links = [], detailRows = null, redirect = false, fail = false, challenge = false, timeBudget = false, discoveryBudget = false, hangDiscovery = false, hangTabCreate = false, extraParents = [], existingDetailCandidates = true, sourceChangedAfterCollect = false, hang = false, detailApi = api } = {}) {
+async function fixture({ permitted = true, links = [], detailRows = null, redirect = false, fail = false, challenge = false, timeBudget = false, discoveryBudget = false, hangDiscovery = false, hangTabCreate = false, extraParents = [], existingDetailCandidates = true, sourceChangedAfterCollect = false, hang = false, detailApi = api, parentUrl = "https://site.example/thumb.jpg", parentCandidateUrls = ["https://site.example/full.jpg"] } = {}) {
   const created = [], removed = [], calls = [];
   let clock = 0, sourceTabReads = 0, nowCalls = 0, discoveryCalls = 0;
   const sourceTab = { id: 1, url: "https://site.example/gallery", windowId: 9 };
@@ -107,7 +107,7 @@ async function fixture({ permitted = true, links = [], detailRows = null, redire
       remove: async id => { removed.push(id); }
     }
   };
-  const rows = [{ url: "https://site.example/thumb.jpg", width: 200, height: 200, originalUrl: "", originalVerified: false, sourcePage: sourceTab.url, originalCandidateUrls: ["https://site.example/full.jpg"], detailPageCandidates: existingDetailCandidates ? [{ url: "https://site.example/full.jpg", confidence: "low" }] : [] }, ...extraParents];
+  const rows = [{ url: parentUrl, width: 200, height: 200, originalUrl: "", originalVerified: false, sourcePage: sourceTab.url, originalCandidateUrls: parentCandidateUrls, detailPageCandidates: existingDetailCandidates ? [{ url: parentCandidateUrls[0] || "https://site.example/full.jpg", confidence: "low" }] : [] }, ...extraParents];
   const result = await detailApi.collect({
     sourceTab, rows, chromeApi,
     discoverCandidates: async () => { discoveryCalls++; return hangDiscovery ? new Promise(() => {}) : links; },
@@ -284,6 +284,28 @@ async function main() {
   assert.equal(f.rows.length, 13);
   assert.deepEqual(Array.from(f.rows.collectionReceipt.detailPageReceipt.detailPages, x => x.candidateCount), [3, 3, 3, 3]);
   console.log("PASS three candidates per detail page and twelve-candidate total cap");
+  const detailAssetUrls = Array.from({ length: 12 }, (_, i) =>
+    "https://i.pinimg.com/236x/ab/cd/ef/" + (i + 1).toString(16).padStart(16, "0") + ".jpg");
+  f = await fixture({
+    existingDetailCandidates: false,
+    parentCandidateUrls: detailAssetUrls,
+    links: Array.from({ length: 4 }, (_, i) => ({
+      parentUrl: "https://site.example/thumb.jpg",
+      detailUrl: "https://site.example/item/cap-isolation-" + i
+    })),
+    detailRows: tab => {
+      const index = Number(tab.url.match(/cap-isolation-(\\d+)/)?.[1] || 0);
+      return detailAssetUrls.slice(index * 3, index * 3 + 3).map(url => ({ url, width: 1600, height: 1200 }));
+    }
+  });
+  assert.equal(f.rows[0].detailPageCandidates.length, 12,
+    "all twelve bounded detail relations must survive on the parent image");
+  assert.deepEqual(Array.from(hdRules.forImage(f.rows[0])), [],
+    "detail-page URLs cannot re-enter parent HD candidates after the per-page cap is reached");
+  assert.deepEqual(Array.from(hdRules.candidateIndex(f.rows).forImage(f.rows[0])), [],
+    "batch candidate index must preserve the same twelve-relation isolation");
+  console.log("PASS all twelve low-confidence detail relations remain excluded from parent and indexed HD candidate pools");
+
 
   f = await fixture({
     existingDetailCandidates: false,

@@ -344,7 +344,7 @@
             width: Number(candidate.width) || 0, height: Number(candidate.height) || 0
           };
           for (const parent of matchingParents) {
-            parent.detailPageCandidates = [...(parent.detailPageCandidates || []).filter(x => x?.url !== imageUrl), relation].slice(-8);
+            parent.detailPageCandidates = [...(parent.detailPageCandidates || []).filter(x => x?.url !== imageUrl), relation].slice(-MAX_CANDIDATES);
             if (!associated.has(parent.url)) associated.set(parent.url, parent);
           }
           pageCandidateCount++;
