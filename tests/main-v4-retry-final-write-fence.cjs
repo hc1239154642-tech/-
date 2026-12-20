@@ -161,12 +161,12 @@ async function exercise(src,gallerySrc=""){
 
  console.log("PASS production retry entry reserves once before awaits, rejects duplicate invocation and releases reservation on failure");
  const safeRetryStart=src.indexOf("async function retryGalleryEngineOnce("),safeRetryEnd=src.indexOf("// Recover the browser",safeRetryStart),safeRetryCode=src.slice(safeRetryStart,safeRetryEnd);
- const safeRetryHarness=async(groupMode="shared")=>{
+ const safeRetryHarness=async(groupMode="shared",closeReject=false)=>{
   const map=new Map(),fences=new Set();let admitted=0,executed=0,random=0,closeCount=0,pausedCheckpoint=null,resumeCheckpoint=null;
   const reserveFn=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(map);
   const manager={
    openTaskGroup:()=>({accepted:true}),
-   closeTaskGroup:()=>{closeCount++;return {accepted:true,taskPromise:Promise.resolve()};},
+   closeTaskGroup:()=>{closeCount++;return {accepted:true,taskPromise:closeReject?Promise.reject(Error("MANAGER_CLOSE_REJECTED")):Promise.resolve()};},
    addTaskGroupJob:(_taskId,_generation,job)=>({accepted:true,jobPromise:(async()=>{
     let pauseError=null;
     try{await job.run({isCancelled:()=>false,checkpoint:null,safePoint:checkpoint=>{pausedCheckpoint=checkpoint;throw Object.assign(Error("MANAGER_SAFE_CHECKPOINT"),{code:"MANAGER_SAFE_CHECKPOINT",checkpoint});}});}
@@ -185,17 +185,19 @@ async function exercise(src,gallerySrc=""){
     async(_owner,action)=>{admitted++;return action();},async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async()=>true,
     async()=>{executed++;return {count:2,total:2};},new Map(),async(_tab,_gallery,action)=>action()
   );
-  const result=await run({id:"E",name:"Engine",home:"https://example.com/"}, "T","reference",null,7,groupMode);
-  A.deepEqual(result,{count:2,total:2});
+  let result,closeError=null;try{result=await run({id:"E",name:"Engine",home:"https://example.com/"}, "T","reference",null,7,groupMode);}catch(error){closeError=error?.message||String(error);}
+  if(closeReject)A.equal(closeError,"MANAGER_CLOSE_REJECTED","standalone close rejection is reported after cleanup");else A.deepEqual(result,{count:2,total:2});
   A.equal(admitted,1,"network admission occurs exactly once after resume");
   A.equal(executed,1,"engine retry executes exactly once after resume");
   A.deepEqual(pausedCheckpoint,{stage:"before-network"},"safePoint receives the adapter checkpoint");
   A.deepEqual(resumeCheckpoint,pausedCheckpoint,"manager passes the parked checkpoint back on resume");
   A.equal(map.size,0,"retry manager reservation is released after resumed completion");
+  A.equal(fences.size,0,"retry cancellation fence is released after completion or close rejection");
   A.equal(closeCount,groupMode==="standalone"?1:0,"standalone group is sealed after the one-shot retry");
  };
  await safeRetryHarness();
  await safeRetryHarness("standalone");
+ await safeRetryHarness("standalone",true);
  const cancelReservations=new Map(),cancelGroups=new Map(),cancelGroupIds=new Map(),cancelFences=new Set();
  const cancelReserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(cancelReservations);
  const cancelManager={openTaskGroup:()=>({accepted:true}),addTaskGroupJob:()=>({accepted:true,jobPromise:Promise.resolve({outcome:"cancelled",error:""})})};
