@@ -231,7 +231,8 @@ async function main(){
  A.ok(source.includes('jingsou-page-images-group'),'Chrome tab-group context menu is wired');
  A.ok(source.includes('targets.length>12'),'multi-tab extraction has an explicit 12-tab cap');
  A.ok(source.includes('chrome.permissions.request({origins:missing})'),'multi-tab extraction requests optional origin grants before reading');
- h=harness();
+ h=harness();h.options.crawlPages=true;
+ h.options.readDocumentIdentity=async tab=>({tabId:tab.id,windowId:tab.windowId,groupId:tab.groupId,url:tab.url,documentId:'doc-source',complete:true});
  h.options.collect=async()=>{const rows=images.slice();rows.collectionReceipt={mode:'same-origin-pagination',status:'partial',pageCount:2,imageCount:1,reason:'page-extraction-failed'};return rows;};
  result=await run(h.options);
  A.equal(h.data.extractedImages.partial,true);A.equal(h.data.extractedImages.collectionReceipt.reason,'page-extraction-failed');
