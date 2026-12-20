@@ -1,3 +1,13 @@
+## 2026-12-20｜持久化任务队列完成态防旧写入复活（PERSISTENT-QUEUE-DONE-TERMINAL-FENCE-01）
+
+- **根因｜STATIC_PROVEN**：`persistent-task-queue.js` 的通用状态机曾允许 `done → running`，没有要求批任务重试或图库恢复的显式授权。旧 worker / 延迟镜像写入可以将已完成的 advisory queue entry 重新标为运行中；原有测试只覆盖 cancelled batch 的显式重试，没有覆盖 done 终态复活。
+- **生产源码整改**：将 `done` 的普通后继收紧为仅 `done`；保留 `cancelled → running` 的显式 batch retry、`done → interrupted` 的显式 gallery recovery，其它任务种类不能借通用 upsert 重开完成态。IndexedDB 权威任务不回滚，队列索引仍按原有读回契约失败关闭。
+- **回归补强**：`tests/main-v4-concurrent-engine-recovery.cjs` 新增 batch/gallery/resource/visual-review 四类完成态，逐类注入同 ID、同代次的迟到 running 写入；均要求 `PERSISTENT_QUEUE_TRANSITION_REJECTED`，并回读确认状态仍为 done。测试接入既有 Node 20 CI 步骤，没有新建并行 workflow。
+- **精确 Blob / Guard**：`persistent-task-queue.js` `d14409fa7be1a99abd64a16d30d96138103add49`；`tests/main-v4-concurrent-engine-recovery.cjs` `e24befc5cf84d5d2cc25d82c29a6e415010aaf24`；Guard `tools/main_integration_guard.py` `0e87db6c9b71677fe1d0fd835bf9f4d05e0717c7`。Guard 将该跨模块回归加入持久化队列模块授权映射，并与 background / task-db 的现有引用同步。
+- **原生 CI 证据**：PR Run `50633950372` / Job `156238885031` 与 Push Run `50633947584` / Job `156238848368`，同一 HEAD `41234a9835a625439500f85d199b962992ee97d9`，各 1 Job / SUCCESS；`Task database transaction completion and batch generation fences`、下载专项其余 Node 回归、Guard self-test 与完整 `python tools/main_integration_guard.py HEAD` 均 PASS，Guard 输出 `admission: PASS`、`append_only: true`。两次 Run 均无 artifacts；专项 workflow 已移除自动 TEST-ONLY ZIP 构建/上传步骤。
+- **验收边界**：这是任务队列状态机与下载证据专项的原生 Node / Guard 证据，不代表普通网页采集、分页恢复、详情页实站关联、全量 V4 功能、七界面视觉或 Windows Chrome 宿主验收完成。主 `main-v4-initial-admission.yml` 在本分支 Push Run `50633946065` 为 Jobs=0，归类 `CI_NOT_EXECUTED / NOT_RUN`；不以专项 CI 替代全量 Chromium / Windows 验收。未打包、未合并、未发布。
+- **Skill 预检**：Software Development Audit V1.11.9 / main `9cf9509960799cb5d0280c24a4725c6d07441aa3`；ANTI-START-01/02/04/05/11/17/18/21、ANTI-FAIL-03/04/07/09/13/19；NEW_ANTI_PATTERN=NONE。
+
 
 
 ## 2026-12-20｜下载证据专项 CI、全量源码 Guard 与 TEST-ONLY 包身份回执（RUN-50632542241）
