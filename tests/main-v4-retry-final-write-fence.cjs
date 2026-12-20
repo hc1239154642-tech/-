@@ -1,4 +1,5 @@
 'use strict';
+const A=require('node:assert/strict');
 const fs=require('node:fs');
 async function exercise(src){
  const cancelStart=src.indexOf('if(message.type==="cancelGalleryEngineRetry"){'),cancelEnd=src.indexOf('if (message.type === "retryLiveEngine")',cancelStart);
@@ -32,7 +33,39 @@ async function exercise(src){
  if(await firstRetry!=="引擎已隐藏或删除")throw Error("first retry exits through the controlled preflight failure");
  if(retryMap.has("T|7|E"))throw Error("failed startup/preflight must release the retry reservation");
  if(retryFences.has("T|7|E"))throw Error("failed startup/preflight must clear cancellation state");
+
  console.log("PASS production retry entry reserves once before awaits, rejects duplicate invocation and releases reservation on failure");
+ const safeRetryStart=src.indexOf("async function retryGalleryEngineOnce("),safeRetryEnd=src.indexOf("// Recover the browser",safeRetryStart),safeRetryCode=src.slice(safeRetryStart,safeRetryEnd);
+ const safeRetryHarness=async()=>{
+  const map=new Map(),fences=new Set();let admitted=0,executed=0,random=0,pausedCheckpoint=null,resumeCheckpoint=null;
+  const reserveFn=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(map);
+  const manager={enqueueTask:async({jobs})=>{
+   const job=jobs[0];let pauseError=null;
+   try{await job.run({isCancelled:()=>false,checkpoint:null,safePoint:checkpoint=>{pausedCheckpoint=checkpoint;throw Object.assign(Error("MANAGER_SAFE_CHECKPOINT"),{code:"MANAGER_SAFE_CHECKPOINT",checkpoint});}});}
+   catch(error){pauseError=error;}
+   if(pauseError?.code!=="MANAGER_SAFE_CHECKPOINT")throw Error("adapter did not park at its safe pre-network boundary");
+   if(admitted!==0||executed!==0)throw Error("network side effects began before safePoint");
+   const resumed=await job.run({isCancelled:()=>false,checkpoint:pauseError.checkpoint,safePoint:checkpoint=>{resumeCheckpoint=checkpoint;return false;}});
+   return {stopped:false,completed:[{engineId:"E",outcome:resumed?.outcome||"positive",error:""}]};
+  }};
+  const recovery={run:async(_taskId,_kind,fn)=>fn({current:()=>true})};
+  const run=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
+   safeRetryCode+";return retryGalleryEngineOnce;")(
+    Promise.resolve(),Promise.resolve(),reserveFn,(id,generation,engine)=>[String(id),String(Number(generation)||0),String(engine)].join("|"),
+    {randomUUID:()=>String(++random)},async engines=>engines,()=>false,fences,map,manager,recovery,
+    async(_owner,action)=>{admitted++;return action();},async()=>{},async id=>({taskId:id,createdAt:7}),
+    async()=>{executed++;return {count:2,total:2};},new Map(),async(_tab,_gallery,action)=>action()
+  );
+  const result=await run({id:"E",name:"Engine",home:"https://example.com/"}, "T","reference",null,7);
+  A.deepEqual(result,{count:2,total:2});
+  A.equal(admitted,1,"network admission occurs exactly once after resume");
+  A.equal(executed,1,"engine retry executes exactly once after resume");
+  A.deepEqual(pausedCheckpoint,{stage:"before-network"},"safePoint receives the adapter checkpoint");
+  A.deepEqual(resumeCheckpoint,pausedCheckpoint,"manager passes the parked checkpoint back on resume");
+  A.equal(map.size,0,"retry manager reservation is released after resumed completion");
+ };
+ await safeRetryHarness();
+ console.log("PASS Gallery Retry adapter parks before network admission, releases lease, and resumes with checkpoint");
  const rows=[],eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
  const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);if(i<0||j<=i)throw Error(a);return src.slice(i,j)};
  const code=["let galleryWriteQueue=Promise.resolve();",cut("async function readGalleryTask(","let galleryWriteQueue"),cut("function writeGalleryTask(","function rollbackPendingGallery("),cut("async function retryLiveEngine(","// Explicit snapshot of a committed batch row."),"return retryLiveEngine;"].join("\n");
