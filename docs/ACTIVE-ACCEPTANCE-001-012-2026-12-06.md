@@ -1974,3 +1974,11 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **工具侧 V8 运行**：加载 GitHub 精确 `persistent-task-queue.js` Blob，5/5 定向断言通过：匹配阶段输出、未知 phase 降级 UNKNOWN、错 taskId 拒绝、错 generation 拒绝、终态任务不显示中断提示；并完成 Queue schema validate/readback 1/1。完整 `background.js` 与 CJS 测试源语法编译 2/2 `V8_PARSE_PASS`。这是工具侧 V8 运行/语法证据，不是 Node 原生测试或完整 CJS 测试执行。
 - **CI**：Push Run `50567890345` completed/failure，但 Jobs=[]、Artifacts=[]，分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`；不得归因为产品测试失败或通过。原生 Node、真实 Chromium、真实网站、Windows Host、七界面和独立 Agent 审查仍 NOT_RUN。
 - **边界**：该索引只显示阶段代号，不包含 pageUrl、nextUrl、搜索词、图片或 token；不产生自动重放权。PR #102 继续 OPEN / Draft / TEST-ONLY，不合并、不打包、不发布。
+
+
+## 2026-12-20｜活动验收台账完整性恢复记录（ACTIVE-LEDGER-RESTORE-01）
+
+- **发现**：文档后续提交 `736599bbb13898f4057a5c8dce23badae9283d24` 的活动台账 Blob `125cce3b2a0271d6a911278f07fc661e46c01666` 仅有 1,300 字节，意外只保留新增恢复索引段，未保留活动表与历史内容。该提交没有改业务源码，但造成活动台账文件不完整。
+- **恢复依据**：从父历史 Commit `ebb663479cd51075f89187fa7feaac98dd97bb5d` 回读完整台账 Blob `540eb8a7c49571d81e00ce17e2a5a7ab33a8e00a`（357,017 字节），确认 GALLERY-ENGINE-RETRY-FIFO-01、INITIAL-ENGINE-RUN-MANAGER-01 与本批已记录的阶段日志/恢复索引条目均存在；在该完整内容上追加 task/generation 验证证据并恢复动态状态标记，没有从摘要重建历史。
+- **恢复结果**：Commit `f3546d4aa6a329605231e450a10059b7c5863e41`，Tree `9fef5c9ad6b8a240f2495876a040b98f6c79c14a`，恢复后台账 Blob `ddf19d05cd2fc3ccdb1c62068b403b75e06e3fb7`（358,291 字节）。完整动态表、历史区及本批三个恢复证据 section 均已回读存在。
+- **防复发**：后续对大台账写入前，强制核对 fetched content 的合理长度与稳定锚点（活动表 ID、历史区、最新 section）；生成 blob 后再次核对字节长度和关键锚点，禁止用只含追加片段的内容覆盖完整文件。未创建第二份台账。
