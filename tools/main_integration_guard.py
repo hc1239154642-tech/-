@@ -3561,7 +3561,7 @@ PINNED_FILES = (
     ('download-disk-evidence.js', '57cfb662fbb1058ab0b25c727cb5c8ea9a43c17d'),
     ('tests/download-disk-evidence.cjs', '134199cc96278619717f62dbfd6db849838e7477'),
     ('tests/recovery-gallery-storage.cjs', '931978e3b22eae6a710e26d72419a235216b5179'),
-    ('.github/workflows/download-evidence-consistency.yml', '63306915950a09b45be609f0e2dc061bffe1552c'),
+    ('.github/workflows/download-evidence-consistency.yml', 'fb48d57ef2363ae369a0bd15ebb1b099f40a11c6'),
 )
 
 def verify_pinned_files(candidate, pins):
