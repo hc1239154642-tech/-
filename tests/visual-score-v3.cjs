@@ -1,6 +1,6 @@
 'use strict';
 const A=require('node:assert/strict'),HD=require('../gallery-hd-rules.js'),fs=require('node:fs');
-const visual=require('../visual-score.js');
+const visual=require('../visual-score.js'),fusion=require('../gallery-fusion-v3.js');
 const W=36,H=32;
 function scene(kind,light=1,alphaMode='opaque'){
  const data=new Uint8ClampedArray(W*H*4);
@@ -65,6 +65,19 @@ A.equal(staleGeneration[0].visualSimilarity,null,'visual score must not cross ta
 A.equal(visual.recordMatches({url:'a',taskId:'same-task',createdAt:101},{resultId:'a',url:'a'},{taskId:'same-task',createdAt:101}),true,'current generation visual evidence may be displayed');
 A.equal(visual.recordMatches({url:'a',taskId:'same-task',createdAt:100},{resultId:'a',url:'a'},{taskId:'same-task',createdAt:101}),false,'evidence cards must reject stale generation visual records');
 A.equal(visual.recordMatches({url:'old-url',taskId:'same-task',createdAt:101},{resultId:'a',url:'a'},{taskId:'same-task',createdAt:101}),false,'evidence cards must reject stale URL visual records');
+const fusionImage={resultId:'fusion-a',url:'https://fusion.test/image.jpg'};
+const fusionRecords=new Map([['fusion-a',{url:fusionImage.url,taskId:'same-task',createdAt:101,visual:93}]]);
+A.equal(fusion.measure(fusionImage,{records:fusionRecords,taskId:'same-task',createdAt:101}).visual,93,'fusion view accepts exact task generation');
+A.equal(fusion.measure(fusionImage,{records:fusionRecords,taskId:'same-task',createdAt:102}).visual,null,'fusion view rejects reused task ID with stale generation');
+A.equal(fusion.measure(fusionImage,{records:fusionRecords,taskId:'same-task'}).visual,null,'fusion view fails closed when generation is absent');
+A.equal(fusion.measure(fusionImage,{records:fusionRecords,taskId:'other-task',createdAt:101}).visual,null,'fusion view rejects stale task identity');
+A.equal(fusion.view([fusionImage],{raw:[fusionImage],records:fusionRecords,taskId:'same-task',createdAt:101}).images[0]._fusionEvidence.visual,93);
+A.equal(fusion.view([fusionImage],{raw:[fusionImage],records:fusionRecords,taskId:'same-task',createdAt:102}).images[0]._fusionEvidence.visual,null);
+A.equal(fusion.view([fusionImage],{raw:[fusionImage],records:fusionRecords,taskId:'same-task'}).images[0]._fusionEvidence.visual,null);
+const gallerySource=fs.readFileSync(require.resolve('../gallery.js'),'utf8');
+const fusionCall=gallerySource.slice(gallerySource.indexOf('JingSouFusionV3.view'),gallerySource.indexOf('):null',gallerySource.indexOf('JingSouFusionV3.view')));
+A.match(fusionCall,/createdAt:state\.taskCreatedAt/,'production fusion caller must pass current task generation');
+
 
 A.throws(()=>visual.features(new Uint8Array(4),1,1),/9×8/);
 const malformed=(patch)=>({...ref,...patch});

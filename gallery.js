@@ -1516,7 +1516,7 @@ function render() {
   // exact URL evidence after safe normalization and never mutates state.images.
   const sort = $("#resultSort").value;
   const fused=!state.selectedOnly&&sort==="evidence"?JingSouFusionV3.view(state.visible,{
-    fold:state.sameSourceView&&!state.pixelView,query:keyword,records:visualRecords,taskId:state.taskId,raw:state.images,
+    fold:state.sameSourceView&&!state.pixelView,query:keyword,records:visualRecords,taskId:state.taskId,createdAt:state.taskCreatedAt,raw:state.images,
     weight:Number($("#visualWeight").value),scoreText:JingSouPageTextIndex.score,
     quality:JingSouGalleryQuality,requireAll:$("#keywordAllTerms").checked}):null;
   const duplicateView=fused||(!state.selectedOnly&&state.sameSourceView&&!state.pixelView?JingSouCrossEngine.view(state.visible):null);

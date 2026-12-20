@@ -4,6 +4,10 @@
 - **源码修复**：图库 rank scope 新增 createdAt 代次约束；gallery.js 调用评分排序时传入当前 taskCreatedAt。只有 resultId、URL、唯一性、taskId 和 createdAt 全部吻合，才允许视觉分数参与融合排序。
 - **回归**：新增同 taskId、不同 createdAt 的负例；原有 stale URL、重复 resultId、跨 taskId 测试继续通过。
 - **局部验证**：工具侧 V8 isolate 加载精确源码和 CJS 测试，V3 模型、V2 兼容、高清候选门槛、描述符版本拒绝、URL/身份/task/generation 隔离均通过。未声称原生 Node 或真实浏览器验收。
+- **追加调用链审查（同属 V3-05）**：发现“联合证据排序”实际走 `gallery.js → JingSouFusionV3.view → measure`，旧实现只核 taskId/URL，没有校验记录 createdAt；同一 taskId 被复用时，旧视觉分数可进入该排序分支。该问题与 `visual-score.rank` 的已修复路径不同，不能由 V3-05 原有 rank 反例覆盖。
+- **源码补强**：`gallery-fusion-v3.js` 的视觉记录现在必须同时匹配唯一图片 URL、taskId，以及安全正整数 createdAt；缺失/非法代次一律不提供视觉分数。`gallery.js` 将 `state.taskCreatedAt` 传入联合证据视图，和普通视觉排序使用同一任务代次边界。
+- **新增反例**：同 taskId、同 URL、旧 createdAt；缺失 createdAt；跨 taskId；当前代次正例；实际 gallery 调用必须传递 createdAt。均纳入已接入 PR admission 的 `tests/visual-score-v3.cjs`。
+- **CI 现状**：当前基线 `60963997b164cac0bb4d9e1dd28c2a5cfafc71d1` 的 Push Run `50570152518` conclusion=failure 但 Jobs=0，PR event runs=[]；按 Skill V1.11.9 C2 归类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不是产品测试失败。
 - **状态**：PR #102 保持 Draft / TEST-ONLY；不改变其他验收项，不合并、不打包、不发布。
 
 ## 2026-12-20｜视觉匹配模型 V3 第四轮版本边界防降级（VISUAL-MATCH-MODEL-V3-04）

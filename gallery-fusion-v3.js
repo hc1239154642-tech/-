@@ -12,10 +12,13 @@ function identity(image){
  return originals.length?'original:'+originals[0]:preview?'preview:'+preview:'';
 }
 function bound(v){return typeof v==='number'&&Number.isFinite(v)?Math.max(0,Math.min(100,v)):null;}
-function measure(image,{query='',records=new Map(),taskId='',weight=65,scoreText,quality,requireAll=false}={}){
+function measure(image,{query='',records=new Map(),taskId='',createdAt=null,weight=65,scoreText,quality,requireAll=false}={}){
  const key=String(image?.resultId||image?.url||'');
  const record=records.get(key);const url=String(image?.url||image?.originalUrl||'');
- const visual=key&&url&&record?.url===url&&record?.taskId===taskId?bound(record.visual):null;
+ // Visual evidence is generation-bound, not merely task-ID-bound. A reused
+ // task ID must never make an older pixel score eligible for current ranking.
+ const generationValid=Number.isSafeInteger(createdAt)&&createdAt>0;
+ const visual=key&&url&&generationValid&&record?.url===url&&record?.taskId===taskId&&record?.createdAt===createdAt?bound(record.visual):null;
  const t=String(query).trim()&&typeof scoreText==='function'?scoreText(image,query,{requireAll}):null;
  // URL-only token hits must not be treated as textual corroboration.
  const strong=(t?.hitTitle||0)+(t?.hitText||0);
