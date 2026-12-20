@@ -43,7 +43,7 @@ function concurrencyFixture(bg,G,{initial=true,local=true,fail=[],ambiguous=fals
  if(helperStart<0||helperEnd<=helperStart||stateStart<0||stateEnd<=stateStart)throw Error("gallery retry manager contract helpers missing");
  const retryGenerationHelpers=bg.slice(helperStart,helperEnd);
  const retryManagerState=bg.slice(stateStart,stateEnd);
- const source=retryGenerationHelpers+"\\n"+retryManagerState+"\\n"+cut("let livePublishQueue=Promise.resolve();","// Explicit recovery:")+"\\nconst recoveryGuard=JingSouRecoveryGuard.make();\\n"+cut("async function retryGalleryEngineOnce(","\\nasync function batchSearch");
+ const source=retryGenerationHelpers+"\n"+retryManagerState+"\n"+cut("let livePublishQueue=Promise.resolve();","// Explicit recovery:")+"\nconst recoveryGuard=JingSouRecoveryGuard.make();\n"+cut("async function retryGalleryEngineOnce(","\nasync function batchSearch");
  const fn=new Function(...Object.keys(deps),source+"\nreturn {galleryTabs,retryGalleryEngineOnce,publishLiveResults,recoverCollectorGroup};")(...Object.values(deps));
  fn.galleryTabs.set(99,"task");
  const value=local?"data:image/png;base64,AA==":"https://img.test/reference.jpg";
