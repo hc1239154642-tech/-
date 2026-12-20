@@ -17,6 +17,19 @@ const A=require('node:assert/strict'),Disk=require('../download-disk-evidence.js
  const activeOut=await Disk.refresh([activeRow],{downloads,ledger,now:()=>1000});
  A.equal(activeOut[0].fileExists,null,'non-complete attempts must not retain stale disk existence');
  A.equal(activeOut[0].diskEvidenceFresh,false,'non-complete attempts cannot claim fresh disk evidence');
+ const casFields=[
+  ['id',999],['taskId','other-task'],['taskCreatedAt',101],['resultId','other-result'],
+  ['sourceEngine','other-engine'],['status','interrupted'],['bytesReceived',99],['totalBytes',99],
+  ['verifiedOriginalSha256','b'.repeat(64)],['photoEvidenceId','other-photo']
+ ];
+ for(const [field,value] of casFields){
+  const original=rows[0],current={...original,[field]:value},store=new Map([[original.id,current]]);
+  const guardedLedger={async withLock(fn){return fn();},async get(id){return store.get(id);},async put(row){store.set(row.id,{...row});}};
+  const checked=await Disk.refresh([original],{downloads:{async search({id}){return [{id,state:'complete',exists:false}];}},ledger:guardedLedger,now:()=>1001});
+  A.equal(checked[0].diskEvidenceFresh,false,'CAS must reject '+field+' drift');
+  A.equal(store.get(original.id)[field],value,'CAS must not overwrite concurrent '+field+' change');
+ }
+
 
  // An older query resolving after a newer query must not overwrite it.
  const raceRow={id:70,status:'completed',taskId:'race',taskCreatedAt:100,resultId:'race-result',sourceEngine:'google',bytesReceived:20,totalBytes:20,updatedAt:1};
