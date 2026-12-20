@@ -2417,7 +2417,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '88bcfe1ffd4188a21f6b24c057fe60539c01f9ec'),
+        'after': ('100644', '5cc848ad72875f86888272e305ab45fc602d970d'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
@@ -2435,6 +2435,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '1438809174065f9c150680e6e47b3cbf0bd0d311')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '1438809174065f9c150680e6e47b3cbf0bd0d311')},
+            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', 'e4d2cde6c9994773d4f9720ce7b31de266d0f71a')},
         ],
 
 
