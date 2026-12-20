@@ -2596,3 +2596,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **回归与 V8**：任务下载链测试覆盖同代次 receipt 命中、孤立 evidenceId、sourcePage 漂移、证据库未读取状态及跨代次隔离。工具侧 V8 对当前 `galleryDownloadChain` 执行 3/3 断言通过；相关 JS/CJS 语法解析 12/12 PASS。
 - **精确 Blob**：`tasks.js` `e0bce4282a497a4c48a2f18a3d4c4a77ab941d3a`；`tasks.html` `a9fb126cfb66850df8e383c1f47b9eeacb9a1925`；测试 `fc808d064606f955f9877b5fa2b6c08ff309e84b`；Guard `639c96b563e0f817f5354b7e762029e72a608c12`。
 - **边界**：工具侧 V8 与语法解析不等于原生 Node 完整测试、Python Guard 或 Windows/Chrome 实机验证；这些仍 NOT_RUN。
+
+
+## 2026-12-20｜浏览器下载项与本地文件名/字节绑定（DISK-FILE-IDENTITY-PROOF-01）
+
+- **发现**：原落盘核验虽重新查询指定 Chrome downloadId、要求 `state=complete`、`exists=true`，并比对接收字节数，但用户选择的本地文件只按大小/像素/SHA 核验；对于没有预期 SHA 的候选图，仍缺少所选文件与该下载项本身的文件名绑定。
+- **生产修复**：`quality-core.js` 新增 `browserFileProof()`，要求下载 ID、complete 状态、exists=true、浏览器 `filename` basename 与用户选定 `File.name` 完全一致，且文件大小、浏览器 `bytesReceived`、账本基线字节数相等；已知 `totalBytes` 也必须一致。`quality-manager.js` 在读取本地文件前和最终写入核验回执前都执行该 proof；文件名、磁盘存在性或字节数不匹配时拒绝，不会写入 verified-pass。
+- **回归与 V8**：`tests/quality-core-sha256.cjs` 覆盖文件名正确/错误、exists=false、文件字节不符、totalBytes 不符 5 类情形；工具侧 V8 精确生产 helper 5/5 PASS。相关 JS/CJS 语法解析 12/12 PASS。
+- **精确 Blob**：`quality-core.js` `78f679bc8dd7f5f72e2e0c5b1b7d7d641276dcb7`；`quality-manager.js` `5eed95b0665a67307119277cc6d4bf1c91d2688c`；`tests/quality-core-sha256.cjs` `17443555c99a42a3cca6895319d4557b792444dc`；Guard `381aff9e54fa839e54ceef3851a4045e524df7cc`。
+- **边界**：工具侧验证不等于 Chrome/Windows 文件系统实测；需要在真实扩展中确认下载路径 basename、浏览器存在状态、用户文件选择与实际 SHA 的完整链。原生 Node、Python Guard、有效 Actions Job 与实机仍 NOT_RUN。
