@@ -3872,7 +3872,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
       };
       // Safe to park only before network admission: recoveryGuard releases its
       // lease when this throws, so resume reacquires it before any site action.
-      safePoint(checkpoint);
+      safePoint(checkpoint??{stage:"before-network"});
       return admitSearchNetwork("gallery:"+taskId,async()=>{if(isCancelled()||cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");await assertDispatchSnapshot([engine]);return retryLiveEngine(engine,taskId,value,lease,rotation,createdAt);},{current:async()=>{const task=await readGalleryTask(taskId);return !isCancelled()&&!cancelledGalleryRetryKeys.has(retryKey)&&Boolean(task&&task.taskId===taskId&&(createdAt==null||createdAt===(Number(task.createdAt)||0)));}});
      },engine.id);
      return {outcome:"positive"};
