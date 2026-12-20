@@ -1,3 +1,13 @@
+## 2026-12-20｜来源网站凭据参数脱敏与续采持久化一致性（SOURCE-PROVENANCE-PRIVACY-01）
+
+- **根因｜STATIC_PROVEN**：普通网页来源 sourcePage、跨引擎卡片 publisherPageUrl 与续采 knownSources 之前只验证协议、来源站点及图片文件路径；没有清理 URL 查询凭据。续采新结果合并时即使 sourcePages 已清洗，仍会原样保留输入对象的 sourcePage 字段，导致凭据继续进入图库持久化数据。旧详情页 URL 白名单已有部分敏感键拒绝规则，但未覆盖普通网页/跨引擎来源的写入链。
+- **生产源码整改**：background.js 的 publisherUrl 与普通网页 safePublisherPageUrl 在保存来源前移除 token/access_token/auth/authorization/session/sessionid/sid/signature/sig/key/api_key 等敏感查询键并清除 fragment；非敏感参数（例如 view=full）保留。search-continuation.js 的 knownSources 统一清洗 sourcePage 与 sourcePages，且 mergePageResults 新增结果时将 sourcePage 重设为清洗后首个发布者来源，避免原始字段旁路。gallery.js 的来源链接解析对历史旧记录也执行相同脱敏；原图候选 URL 与其必要签名参数不改动，避免破坏高清图实际获取。
+- **回归补强**：tests/page-image-extraction.cjs 增加含 token 的普通网页来源输入，要求持久化只保留 ?view=full；tests/cross-engine-source-provenance.cjs 覆盖卡片 publisher URL、续采新记录的 sourcePage/sourcePages、图库来源链接三个入口，验证凭据不进入持久化/展示。既有 provider 搜索页排除、图片文件 URL 排除和诊断日志不泄露断言保留。
+- **精确身份**：源码提交 800bf5838df9cb3135603a0524633af3674e8ea6 / Tree 9f8af482623d3324e43e22670fcb3032a20bbc75；background.js Blob 8080acfc68c0b15da71de28e7ea65dab10fe8dae，search-continuation.js Blob b2f74c158b12fa88ff827a9839a242a00d2818bc，gallery.js Blob 90237beb5186c9ea7eb2b5b2613a9a3291eac52b，网页采集测试 Blob 9c430810c90645214b4aec796971c243bd927499，跨引擎来源测试 Blob 25d234a1551a39e687400c62d35c5819fbe41b5f，source guard Blob 2a485bda61b0bfd859be479e1a7d313d92dd2077。Guard 同步三份生产源码 after Blob、两份测试自授权与交叉测试映射；保留分支最新已有的任务恢复 CAS、图库重试与视觉性能改动。
+- **验证边界**：本轮已对修改后的 JS/CJS 文件执行工具侧 V8 new Function 语法解析，均 PARSE_PASS；这不是 Node 原生测试，也不是行为测试。新增 Node 回归、完整 CJS、PR Actions、Chromium、真实 Google/Bing/Yandex/Baidu/Sogou 页面、Windows Chrome、图库保存关闭重开及高清图字节验证均尚未执行，记 NOT_RUN，不冒充 PASS。gallery-hd-rules.js 与 gallery-hd-background.js 的高清资格/字节门禁保持原样，本项只保护发布者来源 URL，不修改签名图像 URL。
+- **Skill / 方法**：Software Development Audit V1.11.9（main 9cf9509960799cb5d0280c24a4725c6d07441aa3）；命中 ANTI-START-01/02/05/07/11/17/21、ANTI-FAIL-06/09/10、ANTI-DELIVERY-01/08/13；NEW_ANTI_PATTERN=NONE。当前可用工具不提供真实子代理启动能力，本轮为单 Agent 源码执行与 SELF_REVIEW，不把工具并发或自审冒充独立 Agent。
+- **状态保护**：SOURCE-PROVENANCE-CROSS-ENGINE-01、PAGE-WEB-COLLECT-PAGINATION-01、PAGE-WEB-COLLECT-DETAIL-01、GOOGLE-IMAGE-SOURCE-01、高清图真实字节/原图证据、I01–I12、27 RAW、七界面及 Windows Host 验收状态均不因本轮局部源码修复而关闭。PR #102 继续 OPEN / DRAFT / TEST-ONLY；不合并、不打包、不发布。
+
 ## 2026-12-20｜普通网页分页续作最终写入同任务快照 CAS 补强（PAGE-IMAGE-RESUME-SNAPSHOT-CAS-03）
 
 - **审查发现｜STATIC_PROVEN**：续作入口先在图库共享锁内把原凭证标记为 claimed，随后排入 `pageImageExtractionQueue`；真正采集完成后，`runPageImageExtraction` 再次进入共享存储锁。原最终写入门禁只比较 `previousValue.extractionId`。若排队/采集期间同一 extractionId 下的 `images` 或 `collectionReceipt` 被更新，旧续作仍可通过任务 ID 检查，并以旧 checkpoint 结果覆盖较新的集合/游标。该缺口位于领取凭证锁与最终提交锁之间，旧的“同任务 ID 替换”反例未覆盖同 ID 内容变化。
