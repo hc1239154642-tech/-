@@ -32,6 +32,7 @@ jobs:
           node tests/cross-engine-source-provenance.cjs
           node tests/gallery-retry-queue.cjs
           node tests/main-v4-visual-entry-completeness.cjs
+          node tests/visual-score-v3.cjs
       - name: Enforce single-trigger M144 regression workflow
         run: node tests/m144-workflow-single-trigger.cjs
       - name: Validate initial integration source and historical archive pins
