@@ -3614,7 +3614,7 @@ function writeGalleryTask(snapshot, activate = false, canWrite = () => true) {
     if (saved[key] && saved[key].taskId !== snapshot.taskId) throw Error("GALLERY_TASK_ID_MISMATCH");
     const named=saved[key],alias=current?.taskId===snapshot.taskId?current:null;
     const sameGeneration=row=>row?.taskId===snapshot.taskId&&(Number(row.createdAt)||0)===(Number(snapshot.createdAt)||0);
-    if(!canWrite(named||alias))return false;
+    if(!await canWrite(named||alias))return false;
     // A named record and its active alias may refer to different generations.
     // Never replace a conflicting named record or revive an old alias-only task.
     if(named&&!sameGeneration(named)||!named&&alias&&!sameGeneration(alias)||activate&&alias&&!sameGeneration(alias))
@@ -4202,6 +4202,16 @@ async function createRetryCollectorTab(url, original, taskId, title) {
   }
 }
 
+async function retryCheckpointDigest(checkpoint){
+  const material=JSON.stringify({taskId:checkpoint.taskId,taskCreatedAt:checkpoint.taskCreatedAt,
+    engineId:checkpoint.engineId,tabIdentity:checkpoint.tabIdentity,cursor:checkpoint.cursor,
+    uploadReceipt:checkpoint.uploadReceipt,committedImages:checkpoint.committedImages,
+    stagedImages:checkpoint.stagedImages,stagedPayload:checkpoint.stagedPayload,
+    localImage:checkpoint.localImage,recoveryProofEligible:checkpoint.recoveryProofEligible});
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(material));
+  return Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("");
+}
+
 async function retryImageSetEvidence(rows){
   const keys=[...new Set((Array.isArray(rows)?rows:[]).map(image=>JingSouSearchContinuation.identity(image)).filter(key=>typeof key==="string"&&key))].sort();
   const bytes=new TextEncoder().encode(JSON.stringify(keys));
@@ -4263,6 +4273,97 @@ function retryUploadReceiptConfirmed(localImage,receipt){
   return receipt?.handoffMayHaveOccurred===true&&receipt?.writeAttemptEvidence===true&&
     receipt?.resultEvidenceConfirmed===true&&receipt?.resultRouteObserved===true&&
     Number.isSafeInteger(receipt?.validUniqueImages)&&receipt.validUniqueImages>0;
+}
+
+async function resumeRetryCheckpoint(taskId,createdAt,engineId){
+  await recoveryStartup;
+  if(typeof taskId!=="string"||!taskId||!Number.isSafeInteger(createdAt)||typeof engineId!=="string"||!engineId)
+    throw Error("RETRY_RECOVERY_REQUEST_INVALID");
+  const initial=await readGalleryTask(taskId),generation=Number(initial?.createdAt)||0;
+  if(initial?.taskId!==taskId||generation!==createdAt||initial.running===true)
+    throw Error("SEARCH_TASK_CHANGED");
+  const engine=ENGINE_CATALOG.find(item=>item.id===engineId);
+  if(!engine||!["reverse","keyword","design"].includes(engine.category))throw Error("RETRY_RECOVERY_ENGINE_INVALID");
+  const status=initial.engineStatuses?.[engineId],checkpoint=status?.recoveryCheckpoint;
+  if(!["interrupted","failed","partial"].includes(status?.status)||!checkpoint||
+     checkpoint.version!==2||checkpoint.taskId!==taskId||checkpoint.taskCreatedAt!==generation||
+     checkpoint.engineId!==engineId||checkpoint.requiresUserAction!==true||checkpoint.replaySafe!==false||
+     checkpoint.phase!=="page-committed"||checkpoint.recoveryProofEligible!==true||
+     checkpoint.recoveryState==="committed"||checkpoint.localImage!==true&&checkpoint.localImage!==false)
+    throw Error("RETRY_RECOVERY_CHECKPOINT_NOT_ELIGIBLE");
+  if(await retryCheckpointDigest(checkpoint)!==checkpoint.checkpointDigest)throw Error("RETRY_CHECKPOINT_DIGEST_MISMATCH");
+  const payload=checkpoint.stagedPayload;
+  if(!payload||payload.version!==1||payload.engineId!==engineId||!Number.isSafeInteger(payload.count)||
+     !Number.isSafeInteger(payload.byteLength)||payload.byteLength>768*1024||
+     typeof payload.serialized!=="string"||payload.serialized.length>768*1024)
+    throw Error("RETRY_STAGED_PAYLOAD_INVALID");
+  let records;try{records=JSON.parse(payload.serialized);}catch{throw Error("RETRY_STAGED_PAYLOAD_INVALID");}
+  if(!Array.isArray(records)||records.length!==payload.count||JSON.stringify(records)!==payload.serialized||
+     records.some(row=>!row||typeof row!=="object"||Array.isArray(row)||row.engineId!==engineId||
+       !(typeof row.url==="string"&&row.url||typeof row.originalUrl==="string"&&row.originalUrl)))
+    throw Error("RETRY_STAGED_PAYLOAD_INVALID");
+  const stagedProof=await retryImageSetEvidence(records);
+  if(stagedProof.count!==checkpoint.stagedImages?.count||stagedProof.sha256!==checkpoint.stagedImages?.sha256)
+    throw Error("RETRY_STAGED_PAYLOAD_DIGEST_MISMATCH");
+  const committedRows=(initial.images||[]).filter(image=>image.engineId===engineId);
+  const committedProof=await retryImageSetEvidence(committedRows);
+  if(committedProof.count!==checkpoint.committedImages?.count||committedProof.sha256!==checkpoint.committedImages?.sha256)
+    throw Error("RETRY_COMMITTED_IMAGE_SET_CHANGED");
+  if(!retryUploadReceiptConfirmed(checkpoint.localImage,checkpoint.uploadReceipt))
+    throw Error("RETRY_UPLOAD_RECEIPT_UNCONFIRMED");
+  const cursor=checkpoint.cursor,identity=checkpoint.tabIdentity,tabId=checkpoint.tabId;
+  if(!cursor||!identity||!Number.isInteger(tabId)||cursor.tabId!==tabId||
+     identity.tabId!==tabId||cursor.windowId!==identity.windowId||cursor.groupId!==identity.groupId||
+     cursor.documentId!==identity.documentId||cursor.pageUrl!==identity.observedUrl)
+    throw Error("RETRY_TAB_IDENTITY_INVALID");
+  const expectedQuery=["keyword","design"].includes(engine.category)&&typeof initial.searchValue==="string"&&initial.searchValue.trim()?initial.searchValue:undefined;
+  const tab=await chrome.tabs.get(tabId).catch(()=>null);
+  if(!tab||tab.id!==tabId||tab.windowId!==identity.windowId||tab.groupId!==identity.groupId||
+     tab.url!==cursor.pageUrl||tab.pendingUrl||tab.status!=="complete"||
+     !isExistingEngineResultRoute(engine,tab.url,expectedQuery))
+    throw Error("RETRY_RESULT_DOCUMENT_CHANGED");
+  if(await bindSearchPage(tabId,cursor.pageUrl,cursor.documentId)!==cursor.documentId)
+    throw Error("RETRY_RESULT_DOCUMENT_CHANGED");
+  const eligible=retryCheckpointReadOnlyRecoveryEligible(checkpoint.phase,cursor,identity,
+    retryUploadReceiptConfirmed(checkpoint.localImage,checkpoint.uploadReceipt),
+    checkpoint.committedImages,checkpoint.stagedImages,payload);
+  if(!eligible)throw Error("RETRY_RECOVERY_PROOF_REJECTED");
+  const latest=await readGalleryTask(taskId);
+  if(latest?.taskId!==taskId||(Number(latest.createdAt)||0)!==generation||latest.running===true)
+    throw Error("SEARCH_TASK_CHANGED");
+  const latestCheckpoint=latest.engineStatuses?.[engineId]?.recoveryCheckpoint;
+  if(latestCheckpoint?.checkpointDigest!==checkpoint.checkpointDigest||latestCheckpoint?.recoveryState==="committed")
+    throw Error("RETRY_RECOVERY_ALREADY_CLAIMED");
+  const latestCommitted=await retryImageSetEvidence((latest.images||[]).filter(image=>image.engineId===engineId));
+  if(latestCommitted.count!==checkpoint.committedImages.count||latestCommitted.sha256!==checkpoint.committedImages.sha256)
+    throw Error("RETRY_COMMITTED_IMAGE_SET_CHANGED");
+  const resultStatus={...status,status:"done",manualRecovery:true,count:records.length,
+    added:records.length,uploadResultEvidence:checkpoint.uploadReceipt,
+    resultPageReceipt:{tabId,documentId:cursor.documentId,url:cursor.pageUrl,page:cursor.page,mode:cursor.collectionMode||"first"},
+    recoveryCheckpoint:{...checkpoint,recoveryState:"committed",recoveredAt:Date.now()}};
+  const statuses={...latest.engineStatuses,[engineId]:resultStatus};
+  const nextImages=[...(latest.images||[]).filter(image=>image.engineId!==engineId),...records];
+  const running=latest.initialSearchRunning===true||Object.values(statuses).some(item=>["pending","searching","continuing"].includes(item.status));
+  const written=await writeGalleryTask({...latest,images:nextImages,engineTabs:{...latest.engineTabs,[engineId]:tabId},
+    engineStatuses:statuses,running,updatedAt:Date.now()},false,async current=>{
+      if(current?.taskId!==taskId||(Number(current.createdAt)||0)!==generation||current.running===true)return false;
+      const cp=current.engineStatuses?.[engineId]?.recoveryCheckpoint;
+      if(cp?.checkpointDigest!==checkpoint.checkpointDigest||cp?.recoveryState==="committed")return false;
+      const currentTab=await chrome.tabs.get(tabId).catch(()=>null);
+      if(!currentTab||currentTab.id!==tabId||currentTab.windowId!==identity.windowId||
+         currentTab.groupId!==identity.groupId||currentTab.url!==cursor.pageUrl||
+         currentTab.pendingUrl||currentTab.status!=="complete")return false;
+      if(await bindSearchPage(tabId,cursor.pageUrl,cursor.documentId)!==cursor.documentId)return false;
+      const nowProof=await retryImageSetEvidence((current.images||[]).filter(image=>image.engineId===engineId));
+      return nowProof.count===checkpoint.committedImages.count&&nowProof.sha256===checkpoint.committedImages.sha256;
+    });
+  if(written===false)throw Error("RETRY_RECOVERY_ALREADY_CLAIMED");
+  const saved=await readGalleryTask(taskId),savedCheckpoint=saved?.engineStatuses?.[engineId]?.recoveryCheckpoint;
+  const savedProof=await retryImageSetEvidence((saved?.images||[]).filter(image=>image.engineId===engineId));
+  if(savedCheckpoint?.checkpointDigest!==checkpoint.checkpointDigest||savedCheckpoint?.recoveryState!=="committed"||
+     savedProof.count!==stagedProof.count||savedProof.sha256!==stagedProof.sha256)
+    throw Error("RETRY_RECOVERY_COMMIT_READBACK_MISMATCH");
+  return {count:records.length,engineId,taskId,recovered:true};
 }
 
 async function retryLiveEngine(engine, taskId, value,lease,rotation=null,createdAt=null) {
