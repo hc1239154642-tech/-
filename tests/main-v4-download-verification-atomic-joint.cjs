@@ -53,21 +53,24 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
  };
  await test("legacy storage fallback commits disk receipt and check with lock/readback",async()=>{
   const stale={...attempt,fileExists:false,diskCheckedAt:1},store={downloadAudit:{"12":stale},downloadQualityChecks:{"13":{downloadId:13,status:"keep"}}};
-  const commit=makeFallback(store),saved=await commit(12,stale,check);
+  const commit=makeFallback(store),saved=await commit(12,stale,check,diskItem);
   eq(saved.audit["12"].fileExists,true);ok(saved.audit["12"].diskCheckedAt>1);
   eq(saved.checks["12"].status,"verified-pass");eq(saved.checks["13"].status,"keep");
  });
  await test("legacy storage fallback rejects stale attempt and missing lock",async()=>{
   const store={downloadAudit:{"12":{...attempt,bytesReceived:11}},downloadQualityChecks:{}};
-  const commit=makeFallback(store);let staleRejected=false;try{await commit(12,attempt,check)}catch(e){staleRejected=String(e.message)==="DOWNLOAD_ATTEMPT_CHANGED";}
+  const commit=makeFallback(store);let staleRejected=false;try{await commit(12,attempt,check,diskItem)}catch(e){staleRejected=String(e.message)==="DOWNLOAD_ATTEMPT_CHANGED";}
   ok(staleRejected);eq(store.downloadQualityChecks["12"],undefined);
+  const diskStore={downloadAudit:{"12":attempt},downloadQualityChecks:{}};
+  let diskRejected=false;try{await makeFallback(diskStore)(12,attempt,check,{...diskItem,exists:false})}catch(e){diskRejected=String(e.message)==="DISK_FILE_NOT_CONFIRMED";}
+  ok(diskRejected);eq(diskStore.downloadQualityChecks["12"],undefined);
   const noLock=new Function("chrome","navigator",fallbackSource+"\nreturn commitFallbackVerification;")({storage:{local:{}}},{});
-  let lockRejected=false;try{await noLock(12,attempt,check)}catch(e){lockRejected=String(e.message)==="DOWNLOAD_LEDGER_LOCK_UNAVAILABLE";}
+  let lockRejected=false;try{await noLock(12,attempt,check,diskItem)}catch(e){lockRejected=String(e.message)==="DOWNLOAD_LEDGER_LOCK_UNAVAILABLE";}
   ok(lockRejected);
  });
  await test("legacy storage fallback rejects incomplete readback",async()=>{
   const stale={...attempt,fileExists:false,diskCheckedAt:1},store={downloadAudit:{"12":stale},downloadQualityChecks:{}};
-  const commit=makeFallback(store,{dropAudit:true});let rejected=false;try{await commit(12,stale,check)}catch(e){rejected=String(e.message)==="DOWNLOAD_VERIFICATION_READBACK_FAILED";}
+  const commit=makeFallback(store,{dropAudit:true});let rejected=false;try{await commit(12,stale,check,diskItem)}catch(e){rejected=String(e.message)==="DOWNLOAD_VERIFICATION_READBACK_FAILED";}
   ok(rejected);
  });
 
