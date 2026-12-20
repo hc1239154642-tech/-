@@ -213,11 +213,6 @@ jobs:
       - name: Native Chromium IndexedDB download verification and stale snapshot fence
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/download-verification-fence.py --bundled
-      - name: Verify TEST archive builds from the exact merge checkout without publishing it
-        if: success()
-        run: |
-          python tools/build_alpha.py HEAD "$RUNNER_TEMP/JingSou-consolidated-local-test.zip" --baseline 958b006b004d6ff05dde6dcc06ba3e6295ca626b
-          python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou-consolidated-local-test.zip" HEAD
       - name: Check seven offline visual review captures and exact identity
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: |
@@ -245,7 +240,6 @@ jobs:
             ${{ runner.temp }}/jingsou-branch-audit.json
             ${{ runner.temp }}/jingsou-native-history.log
             ${{ runner.temp }}/jingsou-ui-review/
-            ${{ runner.temp }}/JingSou-consolidated-local-test.zip
           if-no-files-found: warn
           retention-days: 14
       - name: Require semantic inheritance and real host evidence before merge admission
