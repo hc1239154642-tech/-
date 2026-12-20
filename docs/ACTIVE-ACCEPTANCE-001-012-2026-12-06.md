@@ -2570,3 +2570,20 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **追加收口**：在原有 task/generation/result/engine、原图 URL、SHA、字节数、MIME、尺寸与 sourcePage/sourcePages 比对上，进一步要求规范照片证据的 verification status 与图库卡片一致；若卡片带有 searchTaskId、engineRunId、galleryId、galleryItemId、evidenceId、verificationId、sourceId、sourceUrl 等身份元数据，也必须逐字段与规范 receipt 一致。任何字段漂移都将该卡片的同步标志降级，不再把它用于 verified-original 下载认证。
 - **回归与验证**：`tests/m148-photo-evidence-sync.cjs` 增加 sourceId 和原图验证决策漂移负例。工具侧 V8 对精确 `photoEvidenceMatchesImage` 生产函数执行 5/5 定向断言通过；JS/CJS 语法解析 2/2 PASS。完整原生 Node 测试尚未执行。
 - **精确 Blob**：`gallery-quality.js` `b0f12a7987d3aa073aab2547cdeb1874af530333`；`tests/m148-photo-evidence-sync.cjs` `be9eba02e75b0b1efe1c55d247f158435e4ab3ab`；Guard `baec45ce01f95eab40d1da26a1deddf5904e8ce3`。
+
+
+## 2026-12-20｜下载账本旧快照一次性迁移与去重权威统一（DOWNLOAD-LEDGER-ONE-TIME-MIGRATION-03）
+
+- **进一步根因**：上一轮虽阻止 `updateDownloadAudit()` 每次重导旧快照，但 `reserveDownloadIdentity()` 仍把 Storage 兼容缓存与 IndexedDB 合并用于重复判断。这样删除后的陈旧缓存虽不再复活账本，却仍可能永久阻止同一图库结果重新下载；完全忽略缓存又会漏掉尚未迁移的旧记录。
+- **生产修复**：`download-ledger.js` 升级 IndexedDB schema 到 v2，新增 `meta` store 与 `legacy-snapshot-v1` 持久标记；`migrate()` 在一个 IndexedDB 事务内只导入一次，标记存在后绝不再次从兼容缓存导入。下载准入在第一次 reservation 时先调用该一次性迁移，然后只用 IndexedDB 记录做去重；Storage 快照不再参与权威判断。常规下载状态更新仍不触发迁移。
+- **回归**：原子账本测试覆盖首次导入、删除后重复迁移不复活、标记后新增旧缓存行也不导入；跨模块测试覆盖旧缓存首次迁移仍能阻止重复下载，以及 IDB 删除后旧缓存不再阻止新下载。工具侧 V8 对真实迁移函数执行 4/4 断言，对真实 reservation 片段执行 2/2 断言通过。
+- **精确 Blob**：`download-ledger.js` `9cccc4e9b4149e064fb2cc2167ec0b58ce8b391f`；`background.js` `fe2ccd22aba61403585471af6734e23b695066ff`；`tests/main-v4-download-verification-atomic-joint.cjs` `233869b22224f4b30af5e484af70a2f4dfaa493c`；`tests/cross-module-storage-download-regression.cjs` `724e0f91f22e2a08aab63113a6877d6680740d77`；Guard `9dda2db68def5d0ec84e4515979c28c08aacbb4b`。
+- **边界**：以上是工具侧 V8 定向执行，不是原生 Node 完整 CJS/IndexedDB 浏览器实现；真实扩展升级、旧用户数据迁移、Chrome/Windows 文件落盘和实际字节核验仍 NOT_RUN。
+
+
+## 2026-12-20｜失败下载重试入口统一经过图库证据回读（GALLERY-RETRY-SOURCE-PROOF-03）
+
+- **交叉发现**：标准下载和单图下载已走规范照片证据回读，但“仅重试勾选原图”批量入口及单项失败重试仍直接使用页面内存中的图片对象，绕过了 `readGalleryDownloadEvidence()`，因此陈旧的 `photoEvidenceSyncStatus="synced"` 可能在重试入口被重新信任。
+- **生产修复**：新增 `rereadGalleryDownloadImages()`，在同一图库 Web Lock 下重读任务快照与照片证据库，验证任务代次、卡片身份、来源页及原图候选 URL；规范 receipt 缺失/不匹配时将卡片降级为 not-synced 并清空 photoEvidenceId。批量原图重试和单项原图/预览重试均必须先通过该回读，源/候选地址漂移则拒绝提交。
+- **回归与 V8**：任务下载链测试静态约束批量/单项重试均调用该 helper；工具侧 V8 对精确 helper 执行 3/3 行为断言：正确回执保留、回执缺失降级、来源变化阻断重试。完整原生 Node CJS 仍待执行。
+- **精确 Blob**：`gallery.js` `20ecc5f3254ebe03ea4528dd59ef292f15c44833`；`tests/main-v4-task-download-chain.cjs` `50603c28e2545491df681bddb6be225aa6b81449`；Guard `c886a0237d2ef3c4ee76dbb61927b694ec1aeb36`。
