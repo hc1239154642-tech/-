@@ -188,7 +188,7 @@ function galleryDownloadChain(snapshot,ledger,photoEvidence=[],sourceEvidenceAva
  const evidenceById=new Map((Array.isArray(photoEvidence)?photoEvidence:[]).filter(row=>row&&typeof row.evidenceId==="string").map(row=>[row.evidenceId,row]));
  const evidenceMatches=row=>{
   if(typeof row?.photoEvidenceId!=="string"||!row.photoEvidenceId||!globalThis.JingSouGalleryQuality?.photoEvidenceMatchesImage)return false;
-  const image=snapshot.images.find(item=>item&&String(item.resultId||item.url||"")===String(row.resultId||"")&&item.engineId===row.sourceEngine);
+  const image=snapshot.images.find(item=>item&&String(item.resultId||"").slice(0,140)===String(row.resultId||"")&&String(item.engineId||"").slice(0,100)===String(row.sourceEngine||""));
   const record=evidenceById.get(row.photoEvidenceId);
   return Boolean(image&&record&&globalThis.JingSouGalleryQuality.photoEvidenceMatchesImage(image,record,{taskId:snapshot.taskId,createdAt:snapshot.createdAt}));
  };
