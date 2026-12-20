@@ -2,9 +2,17 @@
 (function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)root.JingSouDownloadDiskEvidence=api;})(typeof globalThis!=="undefined"?globalThis:this,function(){
  "use strict";
  const validId=value=>typeof value==="number"&&Number.isSafeInteger(value)&&value>=0;
- const fields=["id","taskId","taskCreatedAt","resultId","sourceEngine","status","bytesReceived","totalBytes","verifiedOriginalSha256","photoEvidenceId","updatedAt","fileExists","diskCheckedAt"];
+ const VOLATILE_FIELDS=new Set(["diskProbeId","diskEvidenceFresh"]);
  let probeSequence=0;
- function sameAttempt(a,b){return !!a&&!!b&&fields.every(key=>(a[key]??null)===(b[key]??null));}
+ // Compare the complete persisted attempt, not a hand-picked subset. New
+ // quality/source fields must automatically participate in the disk-probe
+ // CAS; only the probe lease and view-only freshness flag are excluded.
+ function sameAttempt(a,b){
+  if(!a||!b||typeof a!=="object"||typeof b!=="object")return false;
+  const keys=new Set([...Object.keys(a),...Object.keys(b)].filter(key=>!VOLATILE_FIELDS.has(key)));
+  for(const key of keys)if((a[key]??null)!==(b[key]??null))return false;
+  return true;
+ }
  function newProbeId(id,now){return globalThis.crypto?.randomUUID?.()||String(id)+":"+String(now())+":"+String(++probeSequence)+":"+Math.random().toString(36).slice(2);}
  async function releaseProbe(id,row,probeId,ledger){
   if(!probeId)return;
