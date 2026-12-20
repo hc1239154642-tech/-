@@ -870,7 +870,7 @@ async function pixelDescriptor(raw,decodeFrame,hd=false){
    // Keep original aspect ratio: stretching a portrait into the landscape
    // sample would fabricate spatial similarity. Letterbox rather than crop.
    const rect=JingSouVisualScore.fitRect(bitmap.width,bitmap.height,canvas.width,canvas.height);
-   ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);
+   /* Keep letterbox alpha transparent; V3 records it as coverage evidence. */
    ctx.drawImage(bitmap,rect.x,rect.y,rect.width,rect.height);
    return JingSouVisualScore.features(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
   }finally{bitmap.close();}
@@ -2927,7 +2927,7 @@ function getChosenMaxUrlImage() {
   return null;
 }
 
-function localHdDescriptor(url){return pixelDescriptor(url,bitmap=>{const canvas=document.createElement('canvas');canvas.width=36;canvas.height=32;const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('CANVAS_UNAVAILABLE');const rect=JingSouVisualScore.fitRect(bitmap.width,bitmap.height,36,32);ctx.fillStyle='#ffffff';ctx.fillRect(0,0,36,32);ctx.drawImage(bitmap,rect.x,rect.y,rect.width,rect.height);return {width:bitmap.width,height:bitmap.height,features:JingSouVisualScore.features(ctx.getImageData(0,0,36,32).data,36,32)};},true);}
+function localHdDescriptor(url){return pixelDescriptor(url,bitmap=>{const canvas=document.createElement('canvas');canvas.width=36;canvas.height=32;const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('CANVAS_UNAVAILABLE');const rect=JingSouVisualScore.fitRect(bitmap.width,bitmap.height,36,32);/* Keep letterbox alpha transparent; V3 records it as coverage evidence. */ctx.drawImage(bitmap,rect.x,rect.y,rect.width,rect.height);return {width:bitmap.width,height:bitmap.height,features:JingSouVisualScore.features(ctx.getImageData(0,0,36,32).data,36,32)};},true);}
 async function localHdDimensions(url,authorize=async()=>{}){await authorize();localHdCache??=JingSouHDRules.createProbeCache();return localHdCache.measure(url,value=>pixelDescriptor(value,bitmap=>({width:bitmap.width,height:bitmap.height}),true));}
 if(new URLSearchParams(location.search).get("review")==="legacy"){
  for(const id of ["learnerImageEvidencePanel","apiEvidencePanel"])$("#"+id).hidden=false;

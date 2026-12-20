@@ -1,3 +1,14 @@
+## 2026-12-20｜视觉匹配模型 V3 集中优化（VISUAL-MATCH-MODEL-V3-01）
+
+- **源码基线**：PR #102 / `fix/v4-host-feedback-20261207`；本轮父提交 `08920712740c7628971db648b6bc095bac5a0d21`，base main `c96974d8703c285e40ed97ff960b95d31dddfc03`。沿用现有 dHash/RGB V2 入口，不引入远程服务、第三方模型或新权限。
+- **根因与模型边界**：独立 RGB 边际直方图会丢失 RGB 联合颜色关系；dHash 与 4×4 平均色不足以完整区分局部纹理；空间采样空区此前未形成独立覆盖证据；图库采样将 letterbox 先铺成白色，导致透明覆盖信息在进入特征提取前丢失。该模型仍是本地像素近似，不是 CLIP、视觉语义 embedding 或人工相关性判断。
+- **生产源码修改**：`visual-score.js` 新增 V3 4×4×4 联合 RGB 直方图、alpha 加权空间颜色、4×4 Sobel 边缘强度和覆盖率；联合颜色采用邻近色软匹配，缓解轻微曝光造成的硬分箱跳变。融合权重：dHash 36%、全局 RGB 10%、联合 RGB 10%、空间布局 34%、边缘 5%、覆盖率 5%；分项结果写入 `visualSimilarityEvidence`。V2 descriptor 继续走旧公式，避免旧会话/历史特征读取断裂。
+- **生产接线**：`gallery.js` 预览与高清 descriptor 取消白色 letterbox 预填充，保留透明留白，使覆盖率信息能进入 V3；dHash 仍在特征层按白色背景合成灰度。新增 `tests/visual-score-v3.cjs` 并接入 `main-v4-initial-admission.yml`；`tools/main_integration_guard.py` 同步 gallery.js、visual-score.js 与测试 Blob pins。
+- **局部验证**：工具侧 V8 isolate 加载 GitHub 精确 `visual-score.js` 与 `tests/visual-score-v3.cjs`；合成反例全部通过。样本输出：同图 100、反向布局 84、斜向异构构图 82、0.8 曝光 90、同 RGB 边际不同联合颜色 50、透明覆盖相似度 50。该证据为 V8 harness，不是原生 Node 或浏览器实机。
+- **CI/宿主**：当前 HEAD 的 `pull_request` 与 `push` workflow run 尚无可读执行结果；状态 `CI_NOT_EXECUTED / NOT_RUN`。Windows Chrome、Edge、真实景观照片 Top-K 人工标注、真实图库持久化重开及用户验收均 `NOT_RUN`。不将合成样本分数称为准确率。
+- **路线选择记录**：选择在现有本地 V2 上增量增加联合颜色/空间边缘/覆盖率，保留零外部依赖和旧描述符兼容；预训练语义模型路线因当前仓库未提供已核验模型权重、推理运行时、许可与目标宿主资源，暂不引入；云端视觉 API 路线会引入图片外传、网络依赖和服务成本，不符合本地像素核验现有边界。语义模型能力仍是独立待研究项，不冒充本轮完成。
+- **审查/并发**：本轮由单 Agent 通过 GitHub 源码接口串行完成；未调用真实子代理，不记并行 Agent 或独立审查 PASS。当前记录为 `SELF_REVIEW`。
+- **状态保护**：PR 仍 Draft / TEST-ONLY；不合并、不打包、不发布。I01–I12、27 RAW、R2-15/R2-16、UI-01—07、Windows Host 与独立审查状态不因本轮模型源码及合成测试而改变。
 ## 2026-12-19｜图库多引擎重搜 FIFO 排队与视觉入口跨引擎边界审计（GALLERY-ENGINE-RETRY-FIFO-01 / VISUAL-ENTRY-PROVIDER-MATRIX-01）
 
 - 当前基线与提交身份：PR #102 / fix/v4-host-feedback-20261207；修改前 HEAD 8273737eda18f2d192affd3ee6cb192dbd8956b2；本批产品源码提交 HEAD 7ca7e659c74195f5048198472a5a36a1d57b8a97；Manifest 4.0.0.28。生产 Blob：gallery-retry-queue.js ee59f1864c6212c4440a0e7c5c86b83aa2e6f10b、gallery.js 90fabe17e8e40549dd3ef826a3666040d46cd80f、gallery.html be11869cc4e3092431440e633347e64e5e33044b；测试 Blob：tests/gallery-retry-queue.cjs 87d09c55f8579175cf70567dee978de48ecb3816、tests/main-v4-visual-entry-completeness.cjs 82ba5a9945a581fc7d8c2e7d69b184896f5e3f4b；workflow Blob 9cde3fdd101fdc33985db35f687ad05478e204d8。当前活动验收台账仍为唯一动态验收记录。
