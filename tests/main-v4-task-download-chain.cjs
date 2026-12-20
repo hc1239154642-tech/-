@@ -36,6 +36,14 @@ A.equal(helper({...snapshot,createdAt:101},ledgerSnapshot,[photoRecord]).attempt
 A.equal(helper({...snapshot,createdAt:0},ledgerSnapshot,[photoRecord]),null,'invalid generation must fail closed');
 A.equal(helper(snapshot,ledgerSnapshot,[]).sourceEvidenceBound,0,'an ID without its persisted evidence record is not bound');
 A.equal(helper(snapshot,ledgerSnapshot,[]).sourceEvidenceUnverified,1,'an orphan evidence ID is reported as unverified');
+ const distinctOrphans={rows:[
+  row(31,{quality:'verified-original',photoEvidenceId:'orphan-a'}),
+  row(32,{quality:'verified-original',photoEvidenceId:'orphan-a'}),
+  row(33,{quality:'preview-only',photoEvidenceId:'orphan-b'})
+ ],checks:[]};
+ A.equal(helper(snapshot,distinctOrphans,[]).sourceEvidenceUnverified,2,
+  'repeated attempts sharing one orphan receipt count once, while a second distinct orphan receipt counts separately');
+
 A.equal(helper(snapshot,ledgerSnapshot,[],false).sourceEvidenceAvailable,false,'unreadable evidence store must not be reported as an empty valid store');
 A.equal(helper(snapshot,ledgerSnapshot,[{...photoRecord,sourcePage:'https://site.example.com/other'}]).sourceEvidenceBound,0,'a source-page mismatch invalidates the evidence binding');
 A.equal(helper(snapshot,{rows:[row(9,{quality:'verified-original',photoEvidenceId:photoRecord.evidenceId,verifiedOriginalSha256:photoRecord.sha256,verifiedOriginalByteLength:photoRecord.byteLength,verifiedOriginalWidth:photoRecord.width+1,verifiedOriginalHeight:photoRecord.height})],checks:[]},[photoRecord]).sourceEvidenceBound,0,'verified download dimensions must match the canonical source receipt');
