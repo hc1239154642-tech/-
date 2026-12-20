@@ -98,6 +98,23 @@ function baseComponents(a,b){
  const spatial=count?clamp(1-difference/count):0;
  return {shape,color,spatial};
 }
+function softJointColorSimilarity(a,b){
+ const leftA=a.slice(),leftB=b.slice(),pairs=[];
+ for(let i=0;i<64;i++)for(let j=0;j<64;j++){
+   const ar=i>>4,ag=(i>>2)&3,ab=i&3,br=j>>4,bg=(j>>2)&3,bb=j&3;
+   const distance=Math.abs(ar-br)+Math.abs(ag-bg)+Math.abs(ab-bb);
+   pairs.push({i,j,distance});
+ }
+ pairs.sort((x,y)=>x.distance-y.distance||x.i-y.i||x.j-y.j);
+ let score=0;
+ for(const pair of pairs){
+   const amount=Math.min(leftA[pair.i],leftB[pair.j]);
+   if(amount<=0)continue;
+   score+=amount*clamp(1-pair.distance/6);
+   leftA[pair.i]-=amount;leftB[pair.j]-=amount;
+ }
+ return clamp(score);
+}
 function similarity(a,b){
  if(!validateLegacy(a,b))throw Error("视觉特征缺失");
  const base=baseComponents(a,b);
@@ -111,14 +128,12 @@ function similarity(a,b){
      shape:Math.round(base.shape*100),color:Math.round(base.color*100),
      spatial:Math.round(base.spatial*100),method:"dhash-rgb-spatial-v2"};
  }
- let jointOverlap=0;
- for(let i=0;i<64;i++)jointOverlap+=Math.min(a.jointHistogram[i],b.jointHistogram[i]);
- const jointColor=clamp(jointOverlap);
+ const jointColor=softJointColorSimilarity(a.jointHistogram,b.jointHistogram);
  const meanSimilarity=(x,y)=>clamp(1-x.reduce((sum,n,i)=>sum+Math.abs(n-y[i]),0)/x.length);
  const edge=meanSimilarity(a.edge,b.edge);
  const coverage=meanSimilarity(a.coverage,b.coverage);
- const visual=clamp(base.shape*.30+base.color*.15+jointColor*.15+
-   base.spatial*.20+edge*.15+coverage*.05);
+ const visual=clamp(base.shape*.36+base.color*.10+jointColor*.10+
+   base.spatial*.34+edge*.05+coverage*.05);
  return {
    visual:Math.round(visual*100),
    shape:Math.round(base.shape*100),
