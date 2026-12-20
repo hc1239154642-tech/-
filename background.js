@@ -1077,6 +1077,8 @@ chrome.runtime.onStartup.addListener(async () => {
   if((await chrome.storage.local.get('searchClipboardOptIn')).searchClipboardOptIn===true)refreshSearchClipboardRules();
   await recoveryStartup;
   await cleanupExpiredBatchTasks(30);
+  await scheduleDownloadAuditReconciliation().catch(error=>console.warn('下载账本启动恢复调度失败',String(error?.message||error)));
+  void reconcilePendingDownloadAudits().catch(error=>console.warn('下载账本启动补偿核对失败',String(error?.message||error)));
 });
 
 async function getSettings() {
@@ -1195,7 +1197,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
 // Explicit background HD read-only continuation; one bounded card per alarm.
 function hdBackgroundQueue(){return JingSouHDBackground.create({storage:chrome.storage.local,locks:navigator.locks,permitted:origin=>chrome.permissions.contains({origins:[origin]}),load:JingSouHDBackground.descriptor,schedule:async()=>{if(!await chrome.alarms.get(JingSouHDBackground.ALARM))await chrome.alarms.create(JingSouHDBackground.ALARM,{delayInMinutes:1,periodInMinutes:1});},clear:()=>chrome.alarms.clear(JingSouHDBackground.ALARM),admit:fn=>admitSearchNetwork('hd-background',fn,{wait:false})});}
-if(chrome.alarms?.onAlarm)chrome.alarms.onAlarm.addListener(alarm=>{if(alarm.name===JingSouHDBackground.ALARM)void recoveryStartup.then(()=>hdBackgroundQueue().tick()).catch(error=>console.warn('后台高清续核未确认',error));});
+if(chrome.alarms?.onAlarm)chrome.alarms.onAlarm.addListener(alarm=>{if(alarm.name===JingSouHDBackground.ALARM)void recoveryStartup.then(()=>hdBackgroundQueue().tick()).catch(error=>console.warn('后台高清续核未确认',error));if(alarm.name===DOWNLOAD_AUDIT_RECONCILE_ALARM)void recoveryStartup.then(()=>reconcilePendingDownloadAudits()).catch(error=>console.warn('下载账本补偿核对失败',String(error?.message||error)));});
 function hdGallerySender(sender,taskId){try{const url=new URL(sender.url),base=new URL(chrome.runtime.getURL('gallery.html'));return sender.id===chrome.runtime.id&&url.protocol===base.protocol&&url.host===base.host&&url.pathname===base.pathname&&url.searchParams.get('task')===taskId;}catch{return false;}}
 async function openManualVisualHandoff(candidateId,sender){
  const base=chrome.runtime.getURL('/');
@@ -7470,7 +7472,7 @@ const DOWNLOAD_AUDIT_RECONCILE_ALARM="jingsou-download-audit-reconcile";
 let downloadAuditReconcilePromise=null;
 async function scheduleDownloadAuditReconciliation(){
  if(!chrome.alarms?.create)return false;
- await chrome.alarms.create(DOWNLOAD_AUDIT_RECONCILE_ALARM,{delayInMinutes:1});
+ await chrome.alarms.create(DOWNLOAD_AUDIT_RECONCILE_ALARM,{delayInMinutes:1,periodInMinutes:1});
  return true;
 }
 async function reconcileDownloadAuditItem(downloadId){
@@ -7491,17 +7493,26 @@ async function reconcileDownloadAuditItem(downloadId){
 async function reconcilePendingDownloadAudits(){
  if(downloadAuditReconcilePromise)return downloadAuditReconcilePromise;
  downloadAuditReconcilePromise=(async()=>{
-  const rows=await JingSouDownloadLedger.list();
-  const pending=rows.filter(row=>row?.reconciliationPending===true||["queued","downloading"].includes(row?.status));
+  const rows=(await JingSouDownloadLedger.list())
+   .filter(row=>Number.isSafeInteger(row?.id)&&(row?.reconciliationPending===true||["queued","downloading"].includes(row?.status)))
+   .sort((a,b)=>a.id-b.id);
+  const state=await chrome.storage.local.get("downloadAuditReconcileCursor");
+  const cursor=Number.isSafeInteger(state.downloadAuditReconcileCursor)?state.downloadAuditReconcileCursor:-1;
+  let start=rows.findIndex(row=>row.id>cursor);if(start<0)start=0;
+  const batch=rows.slice(start).concat(rows.slice(0,start)).slice(0,100);
   let checked=0;
-  for(const row of pending.slice(0,100)){
+  for(const row of batch){
    checked++;
    try{await reconcileDownloadAuditItem(row.id);}catch(error){console.warn("下载账本浏览器状态回读待重试",row.id,String(error?.message||error));}
   }
+  if(batch.length)await chrome.storage.local.set({downloadAuditReconcileCursor:batch[batch.length-1].id});
   const latest=await JingSouDownloadLedger.list();
   const remains=latest.some(row=>row?.reconciliationPending===true||["queued","downloading"].includes(row?.status));
   if(remains)await scheduleDownloadAuditReconciliation();
-  else if(chrome.alarms?.clear)await chrome.alarms.clear(DOWNLOAD_AUDIT_RECONCILE_ALARM);
+  else{
+   if(chrome.alarms?.clear)await chrome.alarms.clear(DOWNLOAD_AUDIT_RECONCILE_ALARM);
+   await chrome.storage.local.remove("downloadAuditReconcileCursor");
+  }
   return {checked,pending:latest.filter(row=>row?.reconciliationPending===true||["queued","downloading"].includes(row?.status)).length};
  })().finally(()=>{downloadAuditReconcilePromise=null;});
  return downloadAuditReconcilePromise;

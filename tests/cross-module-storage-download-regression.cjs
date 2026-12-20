@@ -7,7 +7,7 @@ const Q=require('../gallery-quality.js');
 const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
 const data = {};
 const ledger = new Map();
-let downloadSearchResult = [], failLedgerPutCount = 0, downloadChangeListener = null, cancelledDownloads = [], legacyMigrationDone=false;
+let downloadSearchResult = [], downloadSearchCalls=[], failLedgerPutCount = 0, downloadChangeListener = null, alarmListener=null, startupListener=null, cancelledDownloads = [], legacyMigrationDone=false;
 const storage = {
   async get(keys) {
     if (typeof keys === 'string') keys = [keys];
@@ -18,8 +18,8 @@ const storage = {
 };
 const context = vm.createContext({
   chrome: {storage: {local: storage}, downloads: {
-    async download() { return 3; }, async search() { return downloadSearchResult; }, async cancel(id) { cancelledDownloads.push(id); }, onChanged: { addListener(fn) { downloadChangeListener=fn; } }
-  }, alarms:{created:[],cleared:[],async create(name,options){this.created.push({name,options});},async clear(name){this.cleared.push(name);}},},
+    async download() { return 3; }, async search({id}={}) { downloadSearchCalls.push(id);return downloadSearchResult.filter(item=>item.id===id); }, async cancel(id) { cancelledDownloads.push(id); }, onChanged: { addListener(fn) { downloadChangeListener=fn; } }
+  }, alarms:{created:[],cleared:[],async create(name,options){this.created.push({name,options});},async clear(name){this.cleared.push(name);},onAlarm:{addListener(fn){alarmListener=fn;}}},runtime:{onStartup:{addListener(fn){startupListener=fn;}}}},
   navigator: {locks: {}},
   JingSouGalleryQuality: {
     withGalleryStorage: (_locks, fn) => fn(),
@@ -33,6 +33,7 @@ const context = vm.createContext({
     async put(row) { if(failLedgerPutCount>0){failLedgerPutCount--;throw Error('SIMULATED_TRANSIENT_LEDGER_WRITE');} ledger.set(row.id, row); }, async list() { return [...ledger.values()]; }
   },
   ensureOffscreenDocument: async () => {},
+  JingSouHDBackground:{ALARM:'hd-recovery'}, recoveryStartup:Promise.resolve(), cleanupExpiredBatchTasks:async()=>{}, refreshSearchClipboardRules:()=>{},
   console, URL, Date, Promise, Set, String, Number, Object, Math, Uint8Array,
   TextEncoder, setTimeout, crypto:require('node:crypto').webcrypto
 });
@@ -40,6 +41,8 @@ vm.runInContext(section('function galleryStorageKey(', 'if(chrome.tabs?.onUpdate
 vm.runInContext(section('let downloadAuditQueue=', 'function extractDownloadDelta('), context);
 vm.runInContext(section('function extractDownloadDelta(', '// Serialize admission per image identity'), context);
 vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'), context);
+vm.runInContext(section('chrome.alarms.onAlarm.addListener', 'function hdGallerySender'), context);
+vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function getSettings()'), context);
 (async () => {
   data['galleryTask:a'] = {taskId:'b', images:['wrong']};
   data.extractedImages = {taskId:'a', images:['correct']};
@@ -117,6 +120,34 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   assert.equal(ledger.get(14).reconciliationPending,true);
   await context.reconcilePendingDownloadAudits();
   assert.ok(context.chrome.alarms.created.some(row=>row.name==='jingsou-download-audit-reconcile'),'unresolved durable attempts must schedule another reconciliation');
+
+
+  // The registered MV3 alarm must actually dispatch the durable reconciliation,
+  // and browser startup must restore the alarm after a worker/browser restart.
+  ledger.clear();data.downloadAudit={};downloadSearchResult=[{id:15,state:'complete',bytesReceived:61,totalBytes:61,mime:'image/png',exists:true}];
+  ledger.set(15,{id:15,taskId:'alarm-dispatch',status:'queued',reconciliationPending:true});
+  assert.equal(typeof alarmListener,'function','MV3 alarm callback is registered');
+  alarmListener({name:'jingsou-download-audit-reconcile'});
+  await new Promise(resolve=>setTimeout(resolve,0));
+  await context.reconcilePendingDownloadAudits();
+  assert.equal(ledger.get(15).status,'completed','alarm dispatch reconciles the current Chrome item');
+  assert.equal(typeof startupListener,'function','startup callback is registered');
+  ledger.set(16,{id:16,taskId:'startup-recovery',status:'queued',reconciliationPending:true});
+  downloadSearchResult=[];
+  await startupListener();
+  assert.ok(context.chrome.alarms.created.some(row=>row.name==='jingsou-download-audit-reconcile'&&row.options.periodInMinutes===1),'startup restores recurring reconciliation');
+  // A permanently missing first batch must not starve later active attempts.
+  ledger.clear();data.downloadAudit={};delete data.downloadAuditReconcileCursor;downloadSearchResult=[];downloadSearchCalls=[];
+  for(let id=100;id<205;id++)ledger.set(id,{id,status:'queued',reconciliationPending:true,taskId:'fairness'});
+  await context.reconcilePendingDownloadAudits();
+  const firstBatch=downloadSearchCalls.slice();
+  await context.reconcilePendingDownloadAudits();
+  const secondBatch=downloadSearchCalls.slice(firstBatch.length);
+  assert.equal(firstBatch.length,100);
+  assert.equal(secondBatch.length,100);
+  assert.ok(secondBatch.includes(200)&&secondBatch.includes(204),'rotating cursor reaches records after the first 100');
+  assert.ok(secondBatch.includes(100),'cursor wraps after checking later IDs');
+  console.log('PASS MV3 alarm dispatch, startup recovery and fair bounded download reconciliation');
 
   // The shared admission helper is also used by resource-file downloads.
   ledger.clear();data.downloadAudit={};failLedgerPutCount=1;
