@@ -7,7 +7,9 @@
   const MAX_DURATION_MS = 45000;
   const IMAGE_PATH = /\.(?:avif|webp|jpe?g|png|gif|bmp|tiff?)(?:$|[?#])/i;
   const BLOCKED_PATH = /(?:^|\/)(?:login|logout|signin|signup|register|account|auth|oauth|checkout|payment|captcha|challenge|consent|verify|upload|delete)(?:\/|$)/i;
-  const SENSITIVE_QUERY = /^(?:token|access_token|auth|authorization|session|sessionid|sid|signature|sig|key|api_key)$/i;
+  // Detail-page URLs are persisted in gallery evidence and receipts. Never
+  // follow a signed/credential-bearing URL or persist its query parameters.
+  const SENSITIVE_QUERY = /^(?:token|access[_-]?token|auth(?:orization)?|auth[_-]?token|session(?:[_-]?id)?|sid|signature|sig|key|api[_-]?key|jwt|auth[_-]?key|hdnts|hdnea|awsaccesskeyid|googleaccessid|key-pair-id|policy|expires|x-amz-.+|x-goog-.+|__gda__|cf_clearance|__cf_bm)$/i;
 
   function canonicalUrl(value) {
     try {
