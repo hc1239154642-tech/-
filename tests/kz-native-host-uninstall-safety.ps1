@@ -11,6 +11,7 @@ $TempDir = Join-Path $env:LOCALAPPDATA "JingSou\NativeHost\Temp"
 $UninstallScript = Join-Path $PSScriptRoot "..\tools\kz-native-host\uninstall.ps1"
 $CreatedRegistry = $false
 $CreatedTempJunction = $false
+$CreatedInstallJunction = $false
 $Assertions = 0
 
 function Assert-True([bool]$Condition, [string]$Message) {
@@ -95,7 +96,7 @@ try {
   New-Item -ItemType Junction -Path $TempDir -Target $outsideTemp | Out-Null
   $CreatedTempJunction = $true
   Set-TestRegistration $ManifestPath
-  Invoke-ExpectedUninstallFailure "UNINSTALL_TEMP_PATH_MISMATCH"
+  Invoke-ExpectedUninstallFailure "UNINSTALL_TEMP_REPARSE_POINT"
   Assert-True (Test-Path -LiteralPath $RegistryPath) "foreign temp junction must not remove Native Messaging registration"
   Assert-True (Test-Path -LiteralPath $ExePath) "foreign temp junction must not delete the owned executable"
   Assert-True (Test-Path -LiteralPath (Join-Path $InstallDir "user-data.txt")) "foreign temp junction must not partially delete the install directory"
@@ -106,9 +107,32 @@ try {
   Remove-Item -LiteralPath $TempDir -Force
   $CreatedTempJunction = $false
 
-  Write-Host "PASS KZ native host uninstall safety: $Assertions assertions (owned cleanup; missing/foreign/mismatched manifest, executable and temp junction fail-closed before mutation)"
+  # A junction at the install root must also be rejected before following it.
+  Remove-Item -LiteralPath $InstallDir -Recurse -Force
+  $outsideInstall = Join-Path $TestRoot "outside-install-target"
+  New-Item -ItemType Directory -Force -Path $outsideInstall | Out-Null
+  $outsideManifest = [ordered]@{ name = $HostName; path = (Join-Path $outsideInstall "JingSou.KzNativeHost.exe"); type = "stdio"; allowed_origins = @() }
+  $outsideManifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $outsideInstall "host-manifest.json") -Encoding utf8
+  Set-Content -LiteralPath (Join-Path $outsideInstall "JingSou.KzNativeHost.exe") -Value "foreign host"
+  Set-Content -LiteralPath (Join-Path $outsideInstall "preserve.txt") -Value "outside install"
+  New-Item -ItemType Junction -Path $InstallDir -Target $outsideInstall | Out-Null
+  $CreatedInstallJunction = $true
+  Set-TestRegistration $ManifestPath
+  Invoke-ExpectedUninstallFailure "UNINSTALL_PATH_REPARSE_POINT"
+  Assert-True (Test-Path -LiteralPath $RegistryPath) "install junction must not remove Native Messaging registration"
+  Assert-True (Test-Path -LiteralPath (Join-Path $outsideInstall "preserve.txt")) "install junction target contents must remain untouched"
+  Assert-True (Test-Path -LiteralPath $InstallDir) "install junction must remain untouched"
+  Remove-Item -LiteralPath $RegistryPath -Recurse -Force
+  $CreatedRegistry = $false
+  Remove-Item -LiteralPath $InstallDir -Force
+  $CreatedInstallJunction = $false
+
+  Write-Host "PASS KZ native host uninstall safety: $Assertions assertions (owned cleanup; missing/foreign/mismatched manifest, executable and temp/install reparse points fail-closed before mutation)"
 }
 finally {
+  if ($CreatedInstallJunction -and (Test-Path -LiteralPath $InstallDir)) {
+    Remove-Item -LiteralPath $InstallDir -Force -ErrorAction SilentlyContinue
+  }
   if ($CreatedTempJunction -and (Test-Path -LiteralPath $TempDir)) {
     Remove-Item -LiteralPath $TempDir -Force -ErrorAction SilentlyContinue
   }
