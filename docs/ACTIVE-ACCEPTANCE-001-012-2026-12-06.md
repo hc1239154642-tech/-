@@ -1331,6 +1331,8 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+**调试补充｜GALLERY-RETRY-CROSS-ENGINE-SERIAL-LANE-01**：原生 Node 20 Run `50629642482` 在同引擎 reservation 断言之后挂起，根因是并发 fixture 将两个 local-image 任务归类为 upload，但把 upload lane cap 固定为 1；生产调度器按资源保护正确只启动一个上传，fixture 却等待两个同时进入。将该并发压力夹具 upload cap 调为 2，仅用于隔离验证跨引擎 retry lane；生产默认 upload cap 不变，现有 `global-search-task-manager.cjs` 仍验证正式上传资源上限。测试 Blob `cc3ec76732b85dfac870c4e2813d094c7d39929d`；Guard `b5ca898ed2a75a793abce54faafe651a6d400fa6`。
+
 
 **2026-12-20｜同一图库代次的不同引擎重试被共享 serial lane 错误串行化（GALLERY-RETRY-CROSS-ENGINE-SERIAL-LANE-01）**：根因｜NATIVE_NODE_CI_CONFIRMED：原生 Node 20 Run `50629001749` 的 `tests/main-v4-concurrent-engine-recovery.cjs` 首个 R3.6 用例挂起；任务调度器按 `serialKey` 独占执行，同一图库代次的不同引擎却都使用 `gallery-retry:+groupKey`，导致第二个引擎不能进入 collector，而测试等待两个独立引擎同时进入后才释放首个 gate，形成确定性死锁。该串行键与引擎级任务隔离/并发调度契约冲突；同引擎重复仍由 `reserveGalleryRetry(retryKey,...)` 独立拒绝，图库持久化由 `livePublishQueue` 串行化，故无需跨引擎共享 lane。**生产修复**：将 manager serial key 改为 `gallery-retry:+retryKey`，按 taskId+generation+engineId 隔离执行 lane；不同引擎可并发，同一引擎防重复、任务代次围栏、共享图库提交队列和 group lifecycle 保持不变。**回归**：在原生 Node R3.6 生产集成测试中增加显式 serial-lane 源码契约断言；保留 33 组初始采集/本地上传/完成顺序/混合失败/群组歧义场景，要求两个引擎均进入执行并分别完成。**精确 Blob**：background.js `5be361925205003b394d0354091fc5d1c7bbf9b7`；`tests/main-v4-concurrent-engine-recovery.cjs` `37cf09a83766c724291ccccc9e2423dcaf056637`；Guard `9a203005ed6e51d530ca5de3772f8964193a16ae`。**验证状态**：修复已写入同一 PR 分支候选提交；新原生 Node 20 / Python Guard / Actions 复验待本次提交回执。真实 Chrome 多标签/群组、MV3 Worker 重启和 Windows Host 仍 NOT_RUN；不把离线并发回归替代实机。Skill V1.11.9 / ANTI-START-07/08/11/17、ANTI-FAIL-17/19；NEW_ANTI_PATTERN=NONE。
 

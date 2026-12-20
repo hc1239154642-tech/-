@@ -2121,9 +2121,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-concurrent-engine-recovery.cjs': {
         'before': None,
-        'after': ('100644', 'd816c29a0de6fc7a4a939690686c968f002b3553'),
+        'after': ('100644', 'cc3ec76732b85dfac870c4e2813d094c7d39929d'),
         'test': 'tests/main-v4-concurrent-engine-recovery.cjs',
-        'test_blob': ('100644', 'd816c29a0de6fc7a4a939690686c968f002b3553'),
+        'test_blob': ('100644', 'cc3ec76732b85dfac870c4e2813d094c7d39929d'),
 
 
 
@@ -2426,7 +2426,7 @@ AUTHORIZED = {
         'before': ('100644', 'e8127b339412e669934ca6483f962e26b6d51697'),
         'after': ('100644', '8f03f78ade527d85e4908d3d6e695e281b7b9420'),
         'tests': [
-            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'd816c29a0de6fc7a4a939690686c968f002b3553')},
+            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'cc3ec76732b85dfac870c4e2813d094c7d39929d')},
         ],
     },
     'persistent-task-queue.js': {
@@ -2469,7 +2469,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', '0cf966c982c165b3d4ca35ac6e0b124c9f8c34b2')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'ff0e1aacc6ed93227588852de1c50ef4c402d703')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
-            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'd816c29a0de6fc7a4a939690686c968f002b3553')},
+            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'cc3ec76732b85dfac870c4e2813d094c7d39929d')},
             {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', '573ba52413d63a9c65061943656a3333b54cb6cb')},
         ],
 
@@ -3470,7 +3470,7 @@ PINNED_FILES = (
     ('tests/main-v4-batch-history-inheritance.cjs', 'fd6428fd1342f2174f8d09539a255d8429d563a2'),
     ('tests/main-v4-bookmark-gallery-bridge-dom.py', 'ecea5ec5829e9ff2d1a699e562391070a62b8fd2'),
     ('tests/main-v4-bookmark-gallery-bridge.cjs', 'fe8e640dc765247d355c4ebfb4116d78ab24144b'),
-    ('tests/main-v4-concurrent-engine-recovery.cjs', 'd816c29a0de6fc7a4a939690686c968f002b3553'),
+    ('tests/main-v4-concurrent-engine-recovery.cjs', 'cc3ec76732b85dfac870c4e2813d094c7d39929d'),
     ('tests/main-v4-lens-viewport-coverage.cjs', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
     ('tests/main-v4-visual-upload-recovery.cjs', '370ec3294998d38ec2ef2ab37af76dce9c8e16a0'),
     ('tests/main-v4-upload-evidence.cjs', '791cd15f19869508f89c358d60199639faa51f14'),
