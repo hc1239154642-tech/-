@@ -13,6 +13,29 @@ function saveBlob(name,type,content){
   a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
+async function commitFallbackVerification(id,expectedAttempt,result){
+  if(typeof navigator==="undefined"||typeof navigator.locks?.request!=="function")
+    throw Error("DOWNLOAD_LEDGER_LOCK_UNAVAILABLE");
+  const key=String(id);
+  const canonical=value=>JSON.stringify(value,(_name,v)=>v&&typeof v==="object"&&!Array.isArray(v)
+    ?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+  const same=(a,b)=>Boolean(a&&b&&canonical(a)===canonical(b));
+  return navigator.locks.request("jingsou-download-ledger-sync",async()=>{
+    const current=await chrome.storage.local.get(["downloadAudit","downloadQualityChecks"]);
+    const currentAudit=current.downloadAudit&&typeof current.downloadAudit==="object"?current.downloadAudit:{};
+    const currentChecks=current.downloadQualityChecks&&typeof current.downloadQualityChecks==="object"?current.downloadQualityChecks:{};
+    if(!same(expectedAttempt,currentAudit[key]))throw Error("DOWNLOAD_ATTEMPT_CHANGED");
+    const confirmed={...currentAudit[key],fileExists:true,diskCheckedAt:Date.now()};
+    const nextAudit={...currentAudit,[key]:confirmed};
+    const nextChecks={...currentChecks,[key]:result};
+    await chrome.storage.local.set({downloadAudit:nextAudit,downloadQualityChecks:nextChecks});
+    const readback=await chrome.storage.local.get(["downloadAudit","downloadQualityChecks"]);
+    if(!same(confirmed,readback.downloadAudit?.[key])||
+       canonical(result)!==canonical(readback.downloadQualityChecks?.[key]))
+      throw Error("DOWNLOAD_VERIFICATION_READBACK_FAILED");
+    return {audit:readback.downloadAudit,checks:readback.downloadQualityChecks};
+  });
+}
 function statusLabel(g){
   if(g.originalHashMismatch)return "本地文件与已核验原图 SHA-256 不一致";
   if(g.originalHashMatched)return "本地文件 SHA-256 与已核验原图字节证据一致";
@@ -104,11 +127,10 @@ function render(){
           if(globalThis.JingSouDownloadLedger){
             await JingSouDownloadLedger.withLock(()=>JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)},expectedAttempt,diskItem));
           }else{
-            const current=await chrome.storage.local.get("downloadAudit");
-            if(!sameAttempt(expectedAttempt,current.downloadAudit?.[id]))throw new Error("该下载记录已清理、变化或未完成");
-            await chrome.storage.local.set({downloadQualityChecks:{...checks,[id]:result}});
+            const persisted=await commitFallbackVerification(id,expectedAttempt,result);
+            audit=persisted.audit;checks=persisted.checks;
           }
-          if(globalThis.JingSouDownloadLedger)await refreshDurableAudit();else checks={...checks,[id]:result};
+          if(globalThis.JingSouDownloadLedger)await refreshDurableAudit();
           output.textContent=`${result.status} · ${result.width}×${result.height}px · ${format} · SHA-256 ${result.contentHashStatus} · ${result.reason} · ${result.originalAuthenticity==="sha256-match"?"原图字节一致":result.originalAuthenticity==="mismatch"?"原图字节不一致":"来源真实性未证明"}`;
           render();
         }catch(e){output.textContent="核验失败："+String(e?.message||e);}
