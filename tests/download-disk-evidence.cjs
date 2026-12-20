@@ -135,6 +135,21 @@ A.ok(ledgerSource.includes('a.result.map(publicRecord)'),'public snapshot must s
  A.equal(duplicateResults.filter(result=>result[0].diskEvidenceFresh).length,1,'only the page holding the per-download lease may publish fresh evidence');
  A.equal((await duplicateLedger.get(2500)).diskProbeId,undefined,'the winning probe must clear its durable lease');
 
+ // A timed-out caller must still retain the per-download lock while the
+ // underlying Chrome promise is pending; another page cannot duplicate it.
+ const sameStuckLocks=createProbeLocks(),sameStuckResolvers=[];
+ const sameStuckRow={id:3500,status:'completed',taskId:'same-stuck',taskCreatedAt:1,resultId:'same-stuck-result',updatedAt:1};
+ let sameStuckCallsA=0,sameStuckCallsB=0;
+ const sameStuckA={search(){sameStuckCallsA++;return new Promise(resolve=>sameStuckResolvers.push(()=>resolve([{id:3500,state:'complete',exists:true}])));}};
+ const sameStuckB={async search(){sameStuckCallsB++;return [{id:3500,state:'complete',exists:true}];}};
+ const sameStuckLedger=makePageLedger([sameStuckRow]);
+ await Disk.refresh([sameStuckRow],{downloads:sameStuckA,ledger:sameStuckLedger,now:()=>8000,timeoutMs:5,probeLocks:sameStuckLocks});
+ A.equal(sameStuckCallsA,1,'the first same-download query starts once');
+ await Disk.refresh([sameStuckRow],{downloads:sameStuckB,ledger:sameStuckLedger,now:()=>8001,timeoutMs:5,probeLocks:sameStuckLocks});
+ A.equal(sameStuckCallsB,0,'a timed-out but still-running Chrome query retains the per-download lock');
+ for(const release of sameStuckResolvers)release();
+ await new Promise(resolve=>setTimeout(resolve,0));
+
  // A caller timeout must not free a global slot while Chrome's underlying
  // downloads.search promise is still pending in another extension page.
  const stuckLocks=createProbeLocks(),stuckResolvers=[];
