@@ -90,6 +90,16 @@ async function putCheck(record,expectedAttempt,diskItem){
      (check.photoEvidenceId||"")!==String(expectedAttempt.photoEvidenceId||"")||
      Number(check.expectedOriginalBytes||0)!==expectedOriginalBytes)
     throw Error("VERIFICATION_SOURCE_EVIDENCE_MISMATCH");
+  if(!["verified-pass","verified-fail","verification-inconclusive"].includes(check.status))
+    throw Error("VERIFICATION_RESULT_INVALID");
+  const claimsShaMatch=check.originalAuthenticity==="sha256-match";
+  if(check.status==="verified-pass"&&expectedSha&&
+     (check.sha256!==expectedSha||!claimsShaMatch||check.contentHashStatus!=="matched"))
+    throw Error("VERIFICATION_RESULT_EVIDENCE_MISMATCH");
+  if(claimsShaMatch&&(!expectedSha||check.sha256!==expectedSha||check.contentHashStatus!=="matched"))
+    throw Error("VERIFICATION_RESULT_EVIDENCE_MISMATCH");
+  if(check.status==="verified-pass"&&expectedOriginalBytes>0&&Number(check.bytes)!==expectedOriginalBytes)
+    throw Error("VERIFICATION_RESULT_EVIDENCE_MISMATCH");
   const received=Number(diskItem?.bytesReceived),expectedReceived=Number(expectedAttempt.bytesReceived);
   const total=Number(diskItem?.totalBytes)||0,expectedTotal=Number(expectedAttempt.totalBytes)||0;
   if(!diskItem||diskItem.id!==check.downloadId||diskItem.state!=="complete"||diskItem.exists!==true)
