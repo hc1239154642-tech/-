@@ -7427,10 +7427,12 @@ function updateDownloadAudit(id, patch) {
     const {downloadAudit}=await chrome.storage.local.get("downloadAudit");
     const audit=downloadAudit && typeof downloadAudit==="object" ? downloadAudit : {};
     const key=String(id);
-    // Import legacy snapshots before committing the next IDB attempt.
-    // The IDB write is authoritative; the storage snapshot is compatibility-only.
-    if(typeof JingSouDownloadLedger!=="undefined")await JingSouDownloadLedger.migrate(audit);
-    const existing=(typeof JingSouDownloadLedger!=="undefined" ? await JingSouDownloadLedger.get(id) : null)||audit[key];
+    // IndexedDB is authoritative after the one-time legacy import performed by
+    // the quality manager. Never re-import the compatibility cache here: a
+    // stale cache row could resurrect an attempt deliberately removed from IDB.
+    const existing=typeof JingSouDownloadLedger!=="undefined"
+      ? await JingSouDownloadLedger.get(id)
+      : audit[key];
     if (!existing && patch.status!=="queued") return;
     const known=existing||{};
     const terminal=["completed","interrupted","canceled"].includes(known.status);
