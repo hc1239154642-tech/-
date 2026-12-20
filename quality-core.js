@@ -13,18 +13,24 @@
     return typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
   }
   function taskGeneration(r){
-    const value=r?.taskCreatedAt;
-    if(typeof value==='number')return Number.isSafeInteger(value)&&value>0?value:0;
+    // Absence is the legacy generation; an explicitly persisted malformed
+    // value is not legacy and must never collapse into generation zero.
+    if(!Object.hasOwn(r,'taskCreatedAt'))return 0;
+    const value=r.taskCreatedAt;
+    if(typeof value==='number')return Number.isSafeInteger(value)&&value>0?value:null;
     if(typeof value==='string'&&/^[1-9]\d*$/.test(value.trim())){
       const parsed=Number(value.trim());
-      return Number.isSafeInteger(parsed)&&parsed>0?parsed:0;
+      return Number.isSafeInteger(parsed)&&parsed>0?parsed:null;
     }
-    return 0;
+    return null;
   }
   function logicalKey(r){
     // The durable hash remains stable across generations for compatibility;
     // generation is an independent dimension so reused task IDs never merge.
     const generation=taskGeneration(r);
+    // Corrupt generation identity is isolated per attempt rather than merged
+    // with legacy (missing-generation) records or another malformed attempt.
+    if(generation===null)return JSON.stringify(['unconfirmed-attempt',Number(r.id)]);
     if(typeof r.identityHash==='string'&&/^[a-f0-9]{64}$/i.test(r.identityHash))
       return JSON.stringify(['sha256',r.identityHash.toLowerCase(),clean(r.taskId),clean(r.resultId),generation]);
     // Malformed nonempty hashes cannot be treated as trusted legacy identities.
