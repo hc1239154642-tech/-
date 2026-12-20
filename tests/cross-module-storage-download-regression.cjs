@@ -58,7 +58,7 @@ assert.match(reconcileOwnerSource,/if\(downloadAuditReconcilePromise===running\)
 assert.match(reconcileOwnerSource,/if\(downloadAuditReconcileRequested\)[\s\S]*scheduleDownloadAuditReconciliation/,
   'late coalesced requests must retain an alarm wake-up after the owner loop');
 
-vm.runInContext(section('function extractDownloadDelta(', '// Serialize admission per image identity'), context);
+vm.runInContext(section('function downloadFailureCategory(', '// Serialize admission per image identity'), context);
 vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'), context);
 vm.runInContext(section('chrome.alarms.onAlarm.addListener', 'function hdGallerySender'), context);
 vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function getSettings()'), context);
