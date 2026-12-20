@@ -9,6 +9,7 @@ async function main(){
   const exe=process.argv[2];
   if(!exe)throw Error('usage: node tests/kz-native-host-protocol.cjs <host.exe>');
   const child=spawn(exe,[],{stdio:['pipe','pipe','pipe']});
+  const exitPromise=new Promise(resolve=>child.once('exit',resolve));
   let buffer=Buffer.alloc(0),stderr='';
   const pending=new Map();
   child.stderr.on('data',chunk=>stderr+=chunk.toString('utf8'));
@@ -37,6 +38,7 @@ async function main(){
       child.stdin.write(Buffer.concat([header,body]));
     });
   }
+  try{
   const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lXcAAAAASUVORK5CYII=','base64');
   const sha=createHash('sha256').update(image).digest('hex');
   const binding={taskId:randomUUID(),tabId:42,documentId:'protocol-test-document',url:'https://yandex.kz/?source=tabbar'};
@@ -76,11 +78,17 @@ async function main(){
   const badFinalize=await call({command:'finalize',...binding,sessionId:badSession});
   A.equal(badFinalize.ok,false);A.equal(badFinalize.code,'NATIVE_IMAGE_INTEGRITY_MISMATCH');
 
-  const exitPromise=new Promise(resolve=>child.once('exit',resolve));
   child.stdin.end();
   const exit=await Promise.race([exitPromise,new Promise(resolve=>setTimeout(()=>resolve(null),5000))]);
-  if(exit===null){child.kill();await Promise.race([exitPromise,new Promise(resolve=>setTimeout(resolve,5000))]);throw Error('HOST_EXIT_TIMEOUT: native host did not exit after stdin EOF');}
+  if(exit===null)throw Error('HOST_EXIT_TIMEOUT: native host did not exit after stdin EOF');
   A.equal(exit,0,'host must exit cleanly after protocol stream closes');
   console.log('PASS KZ native host framed protocol: '+assertionCount+' assertions (identity, chunk order/size, SHA-256, TTL, cleanup, fail-closed arm)');
+  }finally{
+    if(child.exitCode===null&&child.signalCode===null){
+      child.stdin.end();
+      const ended=await Promise.race([exitPromise,new Promise(resolve=>setTimeout(()=>resolve(null),5000))]);
+      if(ended===null){child.kill();await Promise.race([exitPromise,new Promise(resolve=>setTimeout(resolve,5000))]);}
+    }
+  }
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
