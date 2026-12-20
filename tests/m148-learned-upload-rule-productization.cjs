@@ -10,6 +10,22 @@ A.equal(ctx.buildEngineUrl({...kzImages,mode:'assist'},'data:image/png;base64,AA
 A.equal(ctx.buildEngineUrl(kzImages,'https://cdn.example/image.png'),'https://yandex.kz/images/search?rpt=imageview&img_url=https%3A%2F%2Fcdn.example%2Fimage.png','KZ Images hosted URL keeps the historical result template');
 const kzBackground=fs.readFileSync('background.js','utf8');
 A.ok(kzBackground.includes('u.pathname==="/images/search"')&&kzBackground.includes('u.searchParams.get("img_url")'),'KZ Images result-template URL is accepted only through its explicit route fence');
+vm.runInContext(fs.readFileSync('search-engine-capabilities.js','utf8'),ctx);
+const autoUploadStart=kzBackground.indexOf('function shouldAutoUploadLocalImage(');
+const autoUploadEnd=kzBackground.indexOf('\\nfunction asLocalUploadEngine(',autoUploadStart);
+A.ok(autoUploadStart>=0&&autoUploadEnd>autoUploadStart,'automatic upload gate is a named production policy');
+vm.runInContext(kzBackground.slice(autoUploadStart,autoUploadEnd)+'\\nglobalThis.shouldAutoUploadLocalImage=shouldAutoUploadLocalImage;',ctx);
+A.equal(ctx.shouldAutoUploadLocalImage(kzHome,'data:image/png;base64,AA=='),false,'homepage KZ native-picker entry is never automatically injected');
+A.equal(ctx.shouldAutoUploadLocalImage(kzImages,'data:image/png;base64,AA=='),true,'dedicated KZ Images reverse route remains eligible for controlled upload');
+for(const callsite of [
+ 'if (shouldAutoUploadLocalImage(engine,value))',
+ 'const localImage=shouldAutoUploadLocalImage(engine,value);',
+ 'const local=shouldAutoUploadLocalImage(engine,value);',
+ 'const localUpload=shouldAutoUploadLocalImage(engine,input);',
+ 'localUpload:shouldAutoUploadLocalImage(engine,input),',
+ 'const kind=message.engines.some(engine=>shouldAutoUploadLocalImage(engine,message.value))?',
+ 'const kind=shouldAutoUploadLocalImage(engine,value)?'
+])A.ok(kzBackground.includes(callsite),'dispatch, batch, retry and scheduler share the upload gate: '+callsite);
 const kzUploadRuntime=fs.readFileSync('adapters/upload-runtime.js','utf8');
 const kzManualOnly=kzUploadRuntime.indexOf('if(target==="yandex-kz"){');
 const kzGenericSelector=kzUploadRuntime.indexOf('const scopedSelectors');
