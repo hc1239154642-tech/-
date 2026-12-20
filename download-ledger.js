@@ -2,8 +2,8 @@
 (function(root){
 "use strict";
 const NAME="jingsou-download-ledger", STORE="attempts", CHECKS="checks";
-const FIELDS=new Set(["id","attemptId","identityHash","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","verifiedOriginalSha256","photoEvidenceId","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts"]);
-const CFIELDS=new Set(["downloadId","status","reason","format","width","height","bytes","checkedAt","originalAuthenticity","sha256","expectedSha256","photoEvidenceId","contentHashStatus"]);
+const FIELDS=new Set(["id","attemptId","identityHash","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","verifiedOriginalSha256","photoEvidenceId","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts","fileExists","diskCheckedAt","taskCreatedAt"]);
+const CFIELDS=new Set(["downloadId","taskId","taskCreatedAt","resultId","sourceEngine","status","reason","format","width","height","bytes","checkedAt","originalAuthenticity","sha256","expectedSha256","photoEvidenceId","contentHashStatus"]);
 function redact(v){
   return String(v??"")
     .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi,"[URL_REDACTED]")
@@ -78,8 +78,8 @@ async function putCheck(record,expectedAttempt){
   // observed before file decoding. A status-only check is vulnerable to an
   // ID being reused/updated while the local file is being inspected.
   if(!expectedAttempt||typeof expectedAttempt!=="object"||
-     validId(expectedAttempt.id)!==check.downloadId||expectedAttempt.status!=="completed")
-    throw Error("VERIFICATION_BASELINE_REQUIRED");
+     validId(expectedAttempt.id)!==check.downloadId||expectedAttempt.status!=="completed"||expectedAttempt.fileExists!==true)
+    throw Error(expectedAttempt?.fileExists===true?"VERIFICATION_BASELINE_REQUIRED":"DISK_FILE_NOT_CONFIRMED");
   // Pin the complete verification basis before awaiting IndexedDB.
   const expectedSignature=JSON.stringify(canonical(expectedAttempt));
   if(typeof expectedSignature!=="string")throw Error("INVALID_VERIFICATION_BASELINE");
