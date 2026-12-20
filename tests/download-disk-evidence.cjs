@@ -1,5 +1,10 @@
 'use strict';
 const A=require('node:assert/strict'),Disk=require('../download-disk-evidence.js');
+require('../download-ledger.js');
+const Ledger=globalThis.JingSouDownloadLedger;
+const probeRecord={id:900,taskId:'task',taskCreatedAt:100,resultId:'probe-result',sourceEngine:'google',status:'completed',updatedAt:1,diskProbeId:'900:1000:1:abc'};
+A.equal(Ledger.clean(probeRecord).diskProbeId,probeRecord.diskProbeId,'disk probe lease must survive the durable ledger allowlist');
+A.throws(()=>Ledger.clean({...probeRecord,diskProbeId:'bad probe'}),/INVALID_DISK_PROBE_ID/);
 (async()=>{
  const rows=Array.from({length:60},(_,i)=>({id:i+1,status:'completed',taskId:'task',taskCreatedAt:100,resultId:'r'+i,sourceEngine:'engine',bytesReceived:100,totalBytes:100,verifiedOriginalSha256:'a'.repeat(64),photoEvidenceId:'photo',updatedAt:i,fileExists:true}));
  const persisted=new Map(rows.map(r=>[r.id,{...r}]));let active=0,max=0,calls=0;
@@ -7,7 +12,7 @@ const A=require('node:assert/strict'),Disk=require('../download-disk-evidence.js
  const downloads={async search({id}){calls++;active++;max=Math.max(max,active);await new Promise(r=>setTimeout(r,1));active--;if(id===53)throw Error('temporary');return [{id,state:'complete',exists:id!==54}];}};
  persisted.set(56,{...persisted.get(56),taskCreatedAt:101});
  const out=await Disk.refresh(rows,{downloads,ledger,now:()=>999}),byId=new Map(out.map(r=>[r.id,r]));
- A.equal(calls,50);A.ok(max>1&&max<=6);A.equal(byId.get(60).fileExists,true);A.equal(byId.get(54).fileExists,false);
+ A.equal(calls,49,'stale generation is rejected by the probe reservation before browser lookup');A.ok(max>1&&max<=6);A.equal(byId.get(60).fileExists,true);A.equal(byId.get(54).fileExists,false);
  A.equal(byId.get(53).fileExists,null);A.equal(byId.get(56).fileExists,null);A.equal(byId.get(10).fileExists,null);
  A.equal(persisted.get(54).fileExists,false);A.equal(persisted.get(56).taskCreatedAt,101);A.equal(persisted.get(53).fileExists,true);
  A.equal(byId.get(60).diskCheckedAt,999);
