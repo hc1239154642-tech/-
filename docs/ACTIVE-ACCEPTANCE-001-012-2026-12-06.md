@@ -1825,7 +1825,7 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 ## 2026-12-20｜Manager task-level safePoint 回归契约补齐（INITIAL-ENGINE-RUN-MANAGER-01）
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207`，修改前 HEAD `4785838616b213112b9c7902892a2c87ee7bf33f`；PR OPEN / Draft / 未合并。
-- **根因/缺口**：既有 safePoint 测试只覆盖单引擎 pauseEngine；manager 同时公开 task-level pause/resume，缺少活动任务在 task pause 状态下到达 adapter safePoint 后释放全局槽位、park checkpoint、resume 后恢复的独立反例。task pause 与 engine pause 是不同控制面，不能由前者测试覆盖后者。
-- **修改**：仅扩展现有 `tests/global-search-task-manager.cjs`，新增 task-level active safePoint 测试：活动 job 在 gate 后调用 safePoint，断言活动槽位释放、pending job 保留 checkpoint 且 paused，resume 后再次调用 run 并收到 checkpoint。将测试源码计数由 9/9 更新为 10/10；未改生产调度器行为。
+- **根因/缺口**：既有 safePoint 测试只覆盖单引擎 pauseEngine；manager 同时公开 task-level pause/resume，缺少活动任务在 task pause 状态下到达 adapter safePoint 后释放全局槽位、保持 task.paused 并 park checkpoint、resume 后恢复的独立反例。task-level pause 不设置 job.paused 标记，而是由 task.paused 阻止 pump；断言必须检查 task 状态，不能错误复用 engine-level pending job.paused 断言。
+- **修改**：仅扩展现有 `tests/global-search-task-manager.cjs`，新增 task-level active safePoint 测试：活动 job 在 gate 后调用 safePoint，断言活动槽位释放、task snapshot 保持 paused、pending job 仍在队列，resume 后再次调用 run 并收到 checkpoint。将测试源码计数由 9/9 更新为 10/10；未改生产调度器行为。
 - **验证边界**：测试源码与台账更新；原生 Node 执行 NOT_RUN，CI/真实 adapter/Windows Host NOT_RUN。此测试验证 manager task-level 协议，不证明 Gallery Retry adapter 已接入 safePoint，也不证明 checkpoint 可跨 MV3 worker 重启。
 - **状态**：INITIAL-ENGINE-RUN-MANAGER-01 继续 OPEN；Gallery Retry 本地 FIFO 仍保留，safePoint adapter 接入、持久 checkpoint、跨 worker 恢复均未关闭。TEST-ONLY；不打包、不标 Ready、不合并、不发布。
