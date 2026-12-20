@@ -33,6 +33,7 @@ function reserveGalleryRetry(retryKey,managerTaskId){if(typeof retryKey!=="strin
 function closeGalleryRetryManagerGroup(taskId,createdAt){
  const key=galleryRetryGroupKey(taskId,createdAt),group=galleryRetryManagerGroups.get(key);
  if(!group)return {accepted:false};
+ if([...galleryRetryManagerTasks.values()].includes(group.taskId))return {accepted:false,busy:true};
  const result=globalSearchManager.closeTaskGroup(group.taskId,group.generation);
  if(result.taskPromise)void result.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(key)===group)galleryRetryManagerGroups.delete(key);pausedGalleryRetryGroups.delete(key);});
  return result;
