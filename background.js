@@ -4277,6 +4277,11 @@ function retryStagedPayloadSnapshot(rows,engineId){
   }catch{return null;}
 }
 
+function retryCheckpointStatusEligible(status){
+  return Boolean(status&&["interrupted","failed","partial"].includes(status.status)&&
+    !(status.managerJob&&["admitting","queued","running"].includes(status.managerJob.state)));
+}
+
 function retryUploadReceiptConfirmed(localImage,receipt){
   if(localImage!==true)return receipt===null;
   return receipt?.handoffMayHaveOccurred===true&&receipt?.writeAttemptEvidence===true&&
@@ -4294,7 +4299,7 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
   const engine=ENGINE_CATALOG.find(item=>item.id===engineId);
   if(!engine||!["reverse","keyword"].includes(engine.category))throw Error("RETRY_RECOVERY_ENGINE_INVALID");
   const status=initial.engineStatuses?.[engineId],checkpoint=status?.recoveryCheckpoint;
-  if(!["interrupted","failed","partial"].includes(status?.status)||status.managerJob&&["admitting","queued","running"].includes(status.managerJob.state)||!checkpoint||
+  if(!retryCheckpointStatusEligible(status)||!checkpoint||
      checkpoint.version!==2||checkpoint.taskId!==taskId||checkpoint.taskCreatedAt!==generation||
      checkpoint.engineId!==engineId||checkpoint.requiresUserAction!==true||checkpoint.replaySafe!==false||
      checkpoint.phase!=="page-committed"||checkpoint.recoveryProofEligible!==true||
@@ -4342,13 +4347,14 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
   const latest=await readGalleryTask(taskId);
   if(latest?.taskId!==taskId||(Number(latest.createdAt)||0)!==generation||latest.running===true||latest.initialSearchRunning===true)
     throw Error("SEARCH_TASK_CHANGED");
-  const latestCheckpoint=latest.engineStatuses?.[engineId]?.recoveryCheckpoint;
-  if(latestCheckpoint?.checkpointDigest!==checkpoint.checkpointDigest||latestCheckpoint?.recoveryState==="committed")
+  const latestStatus=latest.engineStatuses?.[engineId];
+  const latestCheckpoint=latestStatus?.recoveryCheckpoint;
+  if(!retryCheckpointStatusEligible(latestStatus)||latestCheckpoint?.checkpointDigest!==checkpoint.checkpointDigest||latestCheckpoint?.recoveryState==="committed")
     throw Error("RETRY_RECOVERY_ALREADY_CLAIMED");
   const latestCommitted=await retryImageSetEvidence((latest.images||[]).filter(image=>image.engineId===engineId));
   if(latestCommitted.count!==checkpoint.committedImages.count||latestCommitted.sha256!==checkpoint.committedImages.sha256)
     throw Error("RETRY_COMMITTED_IMAGE_SET_CHANGED");
-  const resultStatus={...status,status:"done",manualRecovery:true,count:records.length,
+  const resultStatus={...latestStatus,status:"done",manualRecovery:true,count:records.length,
     added:records.length,uploadResultEvidence:checkpoint.uploadReceipt,
     resultPageReceipt:{tabId,documentId:cursor.documentId,url:cursor.pageUrl,page:cursor.page,mode:cursor.collectionMode||"first"},
     recoveryCheckpoint:{...checkpoint,recoveryState:"committed",recoveredAt:Date.now()}};
@@ -4358,8 +4364,9 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
   const written=await writeGalleryTask({...latest,images:nextImages,engineTabs:{...latest.engineTabs,[engineId]:tabId},
     engineStatuses:statuses,running,updatedAt:Date.now()},false,async current=>{
       if(current?.taskId!==taskId||(Number(current.createdAt)||0)!==generation||current.running===true||current.initialSearchRunning===true)return false;
-      const cp=current.engineStatuses?.[engineId]?.recoveryCheckpoint;
-      if(cp?.checkpointDigest!==checkpoint.checkpointDigest||cp?.recoveryState==="committed"||
+      const currentStatus=current.engineStatuses?.[engineId];
+      const cp=currentStatus?.recoveryCheckpoint;
+      if(!retryCheckpointStatusEligible(currentStatus)||cp?.checkpointDigest!==checkpoint.checkpointDigest||cp?.recoveryState==="committed"||
          Object.entries(current.engineTabs||{}).some(([id,otherTab])=>id!==engineId&&otherTab===tabId))return false;
       const currentTab=await chrome.tabs.get(tabId).catch(()=>null);
       if(!currentTab||currentTab.id!==tabId||currentTab.windowId!==identity.windowId||
