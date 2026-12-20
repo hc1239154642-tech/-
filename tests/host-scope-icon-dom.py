@@ -48,7 +48,7 @@ with sync_playwright() as p:
  ck(not errors,'no browser errors');g.close()
  # Actual HD batch dialog with real local rules, mocked explicit probe API.
  g=browser.new_page();g.route('**/*',lambda r:r.abort());g.set_content(markup);errors=[];g.on('pageerror',lambda e:errors.append(str(e)))
- for f in ['gallery-hd-rules.js','gallery-quality.js']:g.add_script_tag(content=(root/f).read_text())
+ for f in ['identity.js','gallery-quality.js','gallery-hd-rules.js']:g.add_script_tag(content=(root/f).read_text())
  g.add_script_tag(content='''const $=s=>document.querySelector(s);let localHdBusy=false,localHdCache=null,pixelBusy=false,highResolutionVerificationRunning=false,highResolutionCardVerificationRunning=false,visualAnalysisInProgress=false;const state={taskId:'T',running:false,images:[],selected:new Set()};const resultSelectionId=x=>x.resultId;const getImageSourcePage=x=>x.sourcePage||"";let requests=0;window.chrome={permissions:{request:async()=>{requests++;return true}}};const imageOrigin=()=>"https://i.pinimg.com/*";const pixelDescriptor=async(u,f)=>f({width:3000,height:2000});'''+extract('function isImageHttpUrl(','let feedbackDraft=null;')+extract('function galleryActionImages(','async function init()')+next(l for l in s.splitlines() if 'bindGalleryScope("localHdRules"' in l))
  g.evaluate("state.images=Array.from({length:25},(_,i)=>({resultId:String(i),title:'image '+i,url:i%2?'https://example.org/x'+i+'.jpg':'https://i.pinimg.com/236x/ab/cd/ef/abcdefabcdefabcdefabcdefabcdefab.jpg'}));state.selected=new Set(['0','24']);")
  g.locator('#localHdRules').click();ck('2 张' in g.locator('#localHdBatchDialog h3').inner_text(),'HD left multiple selected')

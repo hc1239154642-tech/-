@@ -2259,7 +2259,7 @@ AUTHORIZED = {
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
             {'path': 'tests/m149-yandex-97-manifest-preparation.py', 'blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
             {'path': 'tests/yandex-tr-97case-replay-validator.py', 'blob': ('100644', '2eeff6ebf31f5143160c9b2b35366bf247ec217c')},
-            {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '1e748f97a5ede8d904165121ba440de575be2325')},
+            {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', 'b6e604a4eb743dee695d2ca6d7f0cf054235c2ed')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'e96c4f3f546b4bca640e7baa79bc2a518c1a1854')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
 ],
