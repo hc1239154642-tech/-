@@ -1,3 +1,11 @@
+## 2026-12-20｜引擎重试 checkpoint 上传回执证明收紧（RETRY-CHECKPOINT-UPLOAD-RECEIPT-04）
+
+- **生产源码修复**：新增 `retryUploadReceiptConfirmed(localImage, receipt)`。本地图片上传场景必须同时有 handoff 已发生、明确 writeAttemptEvidence、resultEvidenceConfirmed、resultRouteObserved 和至少一张已确认有效结果图；receipt 缺失、空结果、路由未确认或字段不完整均不能令 checkpoint 获得 recoveryProofEligible。非上传路径仅接受 receipt=null；意外出现的 receipt 不再被忽略。
+- **目的**：防止不支持上传回执会话的引擎、回执未确认或上传/结果导航状态不明时，因 `uploadReceipt===null` 被宽松视为“无需上传证明”，从而错误标记 checkpoint 可恢复。此处只收紧资格判定，不自动重放上传或导航。
+- **回归覆盖**：`tests/main-v4-retry-final-write-fence.cjs` 新增有效回执、缺失回执、handoff 未发生、写入尝试证据缺失、结果证据缺失、结果路由未确认、零结果、非法计数及非上传路径异常 receipt 的判定。Guard 同步更新 background 与测试 blob pins。
+- **源码身份**：`background.js` Blob `5c6afb4923074773e291404e53b86a0ec3bf18bf`；`tests/main-v4-retry-final-write-fence.cjs` Blob `8ffda1c4813f2b18a703b93b4a38df0a82876fb8`；`tools/main_integration_guard.py` Blob `39621f65d62cd253338389b9a4426c7555d48399`。
+- **验证状态**：函数级回归逻辑与语法检查待执行；GitHub Actions 当前 commit 尚无关联 pull_request run，故 Node/Guard/Actions/Windows Chrome/真实引擎测试均为 NOT_RUN。不能把静态源码检查或 blob pin 更新报告为 PASS。PR #102 保持 Draft / TEST-ONLY。
+
 ## 2026-12-20｜分页续作凭证竞态与任务绑定加固（PAGE-IMAGE-RESUME-CLAIM-CAS-03）
 
 - **源码修复**：分页续作在共享图库存储锁内重新验证最新 receipt 必须仍为 `resumeAvailable===true`、模式仍为 `same-origin-pagination`、token 仍匹配、状态未领取，且原始 `sourceIdentity` 与锁外观察到的原标签页/Document 完全一致。此前仅排除 `resumeState==="claimed"`，并未排除其他写入者将 receipt 关闭但保留 token 的状态；现在这种状态不能被旧点击覆盖。
