@@ -1,3 +1,10 @@
+## 2026-12-20｜未分组标签页恢复身份兼容（RETRY-CHECKPOINT-UNGROUPED-TAB-11）
+
+- Chrome 的 `tabs.Tab.groupId` 对未分组标签页使用合法哨兵值 `-1`。此前恢复证明要求 groupId 非负，会让普通未分组搜索标签页永远无法取得恢复资格。
+- 生产源码现允许且仅允许 `-1` 作为未分组值；小于 `-1` 仍失败关闭。恢复前后仍逐项核对 tab/window/group/Document，不放宽标签页身份绑定。
+- 回归测试新增 `groupId=-1` 接受与 `groupId=-2` 拒绝用例。当前 background blob `dcdcbf617294c99d4a73a9ebf382b45a68ea98fa`，retry test blob `6fad0919896efb1d899d99351375e90e28de98db`，Guard blob `8af01f8315373b28f0517c9f89c4aee2ee120cd6`；Guard pins 已同步。
+- 尚待原生 Node 与 Python Guard 运行；工具侧没有本地 repo runtime，未将此项标为完整测试通过。
+
 ## 2026-12-20｜UTF-8 payload 边界回归补强（RETRY-CHECKPOINT-UTF8-PAYLOAD-10）
 
 - 暂存 payload 的生产实现按 UTF-8 实际字节数限额；补充包含中文标题的回归用例，避免 UTF-16 字符数被误当成持久化字节数。
