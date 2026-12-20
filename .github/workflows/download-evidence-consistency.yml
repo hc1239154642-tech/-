@@ -171,7 +171,7 @@ jobs:
 
   windows-native-host:
     name: Windows native host build and protocol regression
-    needs: regression
+    needs: download-evidence-regression
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
