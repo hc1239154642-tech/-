@@ -1,3 +1,13 @@
+## 2026-12-20｜普通网页分页续作最终写入同任务快照 CAS 补强（PAGE-IMAGE-RESUME-SNAPSHOT-CAS-03）
+
+- **审查发现｜STATIC_PROVEN**：续作入口先在图库共享锁内把原凭证标记为 claimed，随后排入 `pageImageExtractionQueue`；真正采集完成后，`runPageImageExtraction` 再次进入共享存储锁。原最终写入门禁只比较 `previousValue.extractionId`。若排队/采集期间同一 extractionId 下的 `images` 或 `collectionReceipt` 被更新，旧续作仍可通过任务 ID 检查，并以旧 checkpoint 结果覆盖较新的集合/游标。该缺口位于领取凭证锁与最终提交锁之间，旧的“同任务 ID 替换”反例未覆盖同 ID 内容变化。
+- **生产源码修复**：`extractPageImages` 新增 `expectedExistingCollectionSnapshot` 约束并传递至 `runPageImageExtraction`。最终写入锁内，除原 extractionId 检查外，还对当前存储的 `images` 与 `collectionReceipt` 执行规范化精确比较；任一变化均以 `EXTRACT_TASK_CHANGED` 拒绝写入，保留更新后的图库状态。续作调用传入领取后已确认的图片集合及 claimed receipt；普通首次采集不受影响。
+- **回归补充**：`tests/page-image-extraction.cjs` 新增同一 extractionId 下图片集合变化、分页 pages/cursor 变化两种竞态负例，并加入精确 claimed snapshot 正例；负例要求拒绝写入且新状态完整保留。
+- **Guard 同步**：`tools/main_integration_guard.py` 已将 `background.js` after Blob 与 `tests/page-image-extraction.cjs` Blob 更新为本轮精确值。
+- **精确源码身份/提交**：生产源码 Blob `55426f83d988d1064af5dbe4dcae3ab92964129d`（提交 `83d263dd6db2ef3f36aba9b36f4d09608825f559`）；回归 Blob `fbf0fe8354a484abc8d3ed2e454387706c955d73`（提交 `1014f3e16370548a09836e076215305549e37eb0`）；Guard Blob `8775c2ecb9f028aff268bf41c815d2bf55d31391`（提交 `35789ac258c84641e3c60f3d2b49ea1efa180561`）。三项均写入现有 PR 分支，未强推覆盖。
+- **验证边界**：源码、测试和 Guard 已写入远端；本轮尚未执行原生 Node、PR Actions Runner、真实网页或 Windows Chrome。新增测试目前为 TEST_ADDED / NOT_RUN，不记 PASS；待检查真实 PR run 的 Jobs、Steps、日志及其精确 HEAD。PR #102 继续 Draft / TEST-ONLY，不合并、不打包、不发布。
+- **本轮预检**：Software Development Audit Skill V1.11.9，main commit `9cf9509960799cb5d0280c24a4725c6d07441aa3`；低效做法清单实际读取为 V1.11.8 Blob `3a34eeae3991a36e7d941f83bcd5ad274745432c`，与项目 AGENTS 中的 V1.8.4 文件名不一致，按仓库精确文件内容/Blob 记录，不伪称版本一致。命中 ANTI-START-01/05/11/17/21；NEW_ANTI_PATTERN=NONE。
+
 ## 2026-12-20｜普通网页分页续作原标签页、Document、图片集合与一次性游标证明（PAGE-IMAGE-RESUME-IDENTITY-IDEMPOTENCY-02）
 
 - **基线与并发保护**：从 PR #102 实时 HEAD `c4debe107f0cef8622662319753179b2ad44116d` 开始实现；发现原 PR 分支先后并发前进至 `5076993e565fc4c64c76f5aca2d08d707b5de5af`、`80ac4e865dd2eec53a2dcaf6a9faed439b2a56c0`、`3d9a139086fd4da1092f6bfd5a2ba7501093555c` 后，未强推覆盖。保留图库多标签清理、像素解码栅栏和并发测试门禁，再将分页恢复整改合入当前树。
