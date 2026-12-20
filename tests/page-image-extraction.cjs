@@ -5,14 +5,15 @@ const gallerySource=fs.readFileSync(require.resolve('../gallery.js'),'utf8');
 A.ok(gallerySource.includes('metadata-candidate-badge'),'publisher metadata candidates have a visible low-confidence badge');
 A.ok(gallerySource.includes('未验证原图身份、尺寸或像素'),'candidate badge states the evidence boundary');
 
-const match=source.match(/async function runPageImageExtraction\(options = \{\}\) \{[\s\S]*?\n\}\n+\s*function safePageImageNextUrl/);
+const match=source.match(/async function runPageImageExtraction\(options = \{\}\) \{[\s\S]*?\n\}\n+(?=async function readPageImageDocumentIdentity)/);
 A.ok(match,'production extraction transaction helper is present');
 const gatherMatch=source.match(/async function gatherAllPages\([\s\S]*?\n\}\n\nfunction hostMatches/);
 A.ok(gatherMatch&&/JingSouGalleryQuality\.withGalleryStorage\(navigator\.locks/.test(gatherMatch[0]),
  'legacy all-pages gallery writer shares the same storage lock');
 A.ok(gatherMatch&&/initialGalleryExists/.test(gatherMatch[0])&&/GALLERY_TASK_CHANGED/.test(gatherMatch[0])&&/stableGalleryState\(currentState\?\.extractedImages\)/.test(gatherMatch[0]),
  'all-pages writer rejects stale snapshot after another gallery task changes');
-const helper=match[0].replace(/\n+\s*function safePageImageNextUrl[\s\S]*$/,'');
+const helper=match[0];
+A.ok(!helper.includes('async function readPageImageDocumentIdentity'),'VM harness extracts only the production transaction function, not following declarations');
 const run=vm.runInNewContext('('+helper+')',{URL,crypto:require('node:crypto').webcrypto,TextEncoder,safePublisherPageUrl:value=>{try{const url=new URL(String(value||''));const host=url.hostname.toLowerCase();const blocked=['bing.com','google.com','google.co.jp','google.com.hk','google.co.uk','yandex.com','yandex.kz','ya.ru','sogou.com','tineye.com','lenso.ai','saucenao.com','ascii2d.net','iqdb.org','baidu.com','image.baidu.com','so.com','startpage.com','dogpile.com','qwant.com','duckduckgo.com'];if(!['http:','https:'].includes(url.protocol)||url.username||url.password||/\\.(?:avif|bmp|gif|jpe?g|png|svg|tiff?|webp)$/i.test(url.pathname)||blocked.some(domain=>host===domain||host.endsWith('.'+domain)))return '';url.hash='';return url.href;}catch{return '';}}});
 const galleryUrl='chrome-extension://extension-id/gallery.html';
 const sourceTab={id:17,url:'https://example.test/private?token=secret&view=full',title:'SECRET_PAGE_TITLE',windowId:1,groupId:5,documentId:'doc-source'};
