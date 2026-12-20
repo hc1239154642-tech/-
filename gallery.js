@@ -2190,13 +2190,17 @@ async function measureOriginalImage(url,timeoutMs=8000){
 
 function getImageSourcePage(image) {
   const choices=[image?.sourcePage,...(image?.sourcePages||[])];
-  return choices.find((value)=>{
-    if (!isImageHttpUrl(value)) return false;
-    try {
-      const host=new URL(value).hostname.toLowerCase();
-      return !/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org|(?:www\.)?baidu\.com(?:\.cn)?|image\.baidu\.com|graph\.baidu\.com|so\.com|(?:[a-z0-9-]+\.)*search\.yahoo\.com|startpage\.com|dogpile\.com|qwant\.com|oscobo\.com|gibiru\.com|swisscows\.com|leptons\.xyz|paulgo\.io|search\.naver\.com|duckduckgo\.com)$/.test(host)
-    }catch{return false;}
-  })||"";
+  const sensitive=/^(?:token|access_token|auth|authorization|session|sessionid|sid|signature|sig|key|api_key)$/i;
+  for(const value of choices){
+    if(!isImageHttpUrl(value))continue;
+    try{
+      const url=new URL(value),host=url.hostname.toLowerCase();
+      if(/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org|(?:www\.)?baidu\.com(?:\.cn)?|image\.baidu\.com|graph\.baidu\.com|so\.com|(?:[a-z0-9-]+\.)*search\.yahoo\.com|startpage\.com|dogpile\.com|qwant\.com|oscobo\.com|gibiru\.com|swisscows\.com|leptons\.xyz|paulgo\.io|search\.naver\.com|duckduckgo\.com)$/.test(host))continue;
+      for(const key of [...url.searchParams.keys()])if(sensitive.test(key))url.searchParams.delete(key);
+      url.hash="";return url.href;
+    }catch{}
+  }
+  return "";
 }
 
 // Floating preview lives under body so card overflow:hidden cannot cut it off.

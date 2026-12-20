@@ -5151,8 +5151,10 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
         const u=new URL(resolved);if(u.username||u.password)return "";
         const host=u.hostname.toLowerCase();
         if (/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org|(?:www\.)?baidu\.com(?:\.cn)?|image\.baidu\.com|graph\.baidu\.com|so\.com|(?:[a-z0-9-]+\.)*search\.yahoo\.com|startpage\.com|dogpile\.com|qwant\.com|oscobo\.com|gibiru\.com|swisscows\.com|leptons\.xyz|paulgo\.io|search\.naver\.com|duckduckgo\.com)$/.test(host)) return "";
+        for (const key of [...u.searchParams.keys()]) if (/^(?:token|access_token|auth|authorization|session|sessionid|sid|signature|sig|key|api_key)$/i.test(key)) u.searchParams.delete(key);
+        u.hash = "";
+        return u.href;
       }catch{return "";}
-      return resolved;
     };
     const publisherPageUrl = (value) => {
       const resolved=publisherUrl(value);if(!resolved)return "";
@@ -6162,6 +6164,7 @@ async function runPageImageExtraction(options = {}) {
           /\.(?:avif|bmp|gif|jpe?g|png|svg|tiff?|webp)$/i.test(url.pathname)) return "";
       const host = url.hostname.toLowerCase();
       if (/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org|(?:www\.)?baidu\.com(?:\.cn)?|image\.baidu\.com|graph\.baidu\.com|so\.com|(?:[a-z0-9-]+\.)*search\.yahoo\.com|startpage\.com|dogpile\.com|qwant\.com|oscobo\.com|gibiru\.com|swisscows\.com|leptons\.xyz|paulgo\.io|search\.naver\.com|duckduckgo\.com)$/.test(host)) return "";
+      for (const key of [...url.searchParams.keys()]) if (/^(?:token|access_token|auth|authorization|session|sessionid|sid|signature|sig|key|api_key)$/i.test(key)) url.searchParams.delete(key);
       url.hash = "";
       return url.href;
     } catch { return ""; }

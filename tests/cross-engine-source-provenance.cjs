@@ -38,6 +38,8 @@ const publisherPageUrl = raw => {
     if (!["http:","https:"].includes(u.protocol) || u.username || u.password) return "";
     if (/\.(?:avif|bmp|gif|jpe?g|png|svg|tiff?|webp)(?:$|[?#])/i.test(u.pathname)) return "";
     if (blockedHost.test(u.hostname.toLowerCase())) return "";
+    for (const key of [...u.searchParams.keys()]) if (/^(?:token|access_token|auth|authorization|session|sessionid|sid|signature|sig|key|api_key)$/i.test(key)) u.searchParams.delete(key);
+    u.hash = "";
     return u.href;
   } catch { return ""; }
 };
@@ -64,6 +66,12 @@ const ambiguousCard = mockNode({},null,[anchor(publisher)],[{},{}]);
 A.equal(sourcePageFromCard(ambiguousCard,ambiguousCard,[previewBase+"multi.jpg"]),"","multi-image card anchor is not guessed");
 const imageOnly = mockNode({"data-source-url":previewBase+"full.jpg"},null,[],[{}]);
 A.equal(sourcePageFromCard(imageOnly,imageOnly,[previewBase+"thumb.jpg"]),"","image-file URL is not accepted as a publisher page");
+const privateSource="https://publisher.example/article/landscape?token=secret&view=full";
+const privateCard=mockNode({m:JSON.stringify({purl:privateSource,murl:previewBase+"private.jpg"})},null,[],[{}]);
+A.equal(sourcePageFromCard(privateCard,privateCard,[previewBase+"private.jpg"]),"https://publisher.example/article/landscape?view=full","card provenance strips credentials while retaining non-sensitive query");
+const continued=Continuation.mergePageResults([],[{url:previewBase+"continued.jpg",engineId:"privacy-test",sourcePage:privateSource,sourcePages:[privateSource]}],1,"privacy-test");
+A.equal(continued.items[0].sourcePage,"https://publisher.example/article/landscape?view=full","continuation provenance is sanitized before persistence");
+A.deepEqual(continued.items[0].sourcePages,["https://publisher.example/article/landscape?view=full"]);
 A.match(background,/const source=publisherPageUrl\(sourcePage\);/,"all engine source pages pass publisher-page validation");
 
 const appendStart = background.indexOf("function imageVariants(");
@@ -78,6 +86,7 @@ const gallerySourceEnd = gallery.indexOf("// Floating preview",gallerySourceStar
 A.ok(galleryUrlStart >= 0 && galleryUrlEnd > galleryUrlStart && gallerySourceStart >= 0 && gallerySourceEnd > gallerySourceStart,"gallery resolver source boundary");
 const resolveSource = new Function("URL",
   gallery.slice(galleryUrlStart,galleryUrlEnd)+gallery.slice(gallerySourceStart,gallerySourceEnd)+"\nreturn getImageSourcePage;")(URL);
+A.equal(resolveSource({sourcePage:privateSource}),"https://publisher.example/article/landscape?view=full","gallery source link never exposes sensitive query parameters");
 const allImages = [];
 for (const [engineId,providerUrl] of providers) {
   const rejected = Continuation.joinProvenance(

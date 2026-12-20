@@ -1268,10 +1268,11 @@ AUTHORIZED = {
     },
     'search-continuation.js': {
         'before': ('100644', '1fbfbe5ea45a983e2c37b540a8f5a95db0d9e28e'),
-        'after': ('100644', 'def101c9ca2ff71d44559f52d3d6e23b063d7ba0'),
+        'after': ('100644', 'b2f74c158b12fa88ff827a9839a242a00d2818bc'),
         'tests': [
             {'path': 'tests/main-v4-lens-viewport-coverage.cjs', 'blob': ('100644', 'd95059e54d0737074b0a7f3d2e059492534fe74f')},
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
+            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '25d234a1551a39e687400c62d35c5819fbe41b5f')},
         ],
 
 
@@ -2382,7 +2383,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '55426f83d988d1064af5dbe4dcae3ab92964129d'),
+        'after': ('100644', '8080acfc68c0b15da71de28e7ea65dab10fe8dae'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
@@ -2390,7 +2391,8 @@ AUTHORIZED = {
             {'path': 'tests/wf-shopify-upload-result-fence.cjs', 'blob': ('100644', '90d39a8b3d6319c6aa24d920457612af14a73a1a')},
             {'path': 'tests/wf-upload-document-receipt.cjs', 'blob': ('100644', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf')},
             {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
-            {'path': 'tests/page-image-extraction.cjs', 'blob': ('100644', 'fbf0fe8354a484abc8d3ed2e454387706c955d73')},
+            {'path': 'tests/page-image-extraction.cjs', 'blob': ('100644', '9c430810c90645214b4aec796971c243bd927499')},
+            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '25d234a1551a39e687400c62d35c5819fbe41b5f')},
             {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', '105e1a16758627cad2a2c2c4927c617a38043502')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '5584a92477641868145bcc114a9579f909f1066b')},
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
@@ -2420,7 +2422,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '8af2a61541f87ceeee43047e3769ae91edb9ffcb'),
+        'after': ('100644', '90237beb5186c9ea7eb2b5b2613a9a3291eac52b'),
         'tests': [
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
@@ -2432,6 +2434,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-gallery-source-console-catalog.cjs', 'blob': ('100644', '994719a69f92521d3569d18f2522f7589fb7c219')},
             {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', 'c0817d6ccf7b139c2908bcf6b61bffdcc4373c2f')},
             {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '8c9ee7cc3e13b1062b21d790fd50ab9131ba1a9a')},
+            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '25d234a1551a39e687400c62d35c5819fbe41b5f')},
         ],
 
 
@@ -3249,6 +3252,18 @@ AUTHORIZED = {
     'docs/YANDEX-TR-WINDOWS-CHROME-REPLAY.md': {'before': ('100644', 'f89b9c27d6ead21e55d34036f08bae2d332bea84'), 'after': ('100644', 'b53f6894920634518e8b1d6ec01e4d8090569f4c'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
     'tests/m149-yandex-97-hardening.py': {'before': None, 'after': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
 
+    'tests/page-image-extraction.cjs': {
+        'before': None,
+        'after': ('100644', '9c430810c90645214b4aec796971c243bd927499'),
+        'test': 'tests/page-image-extraction.cjs',
+        'test_blob': ('100644', '9c430810c90645214b4aec796971c243bd927499'),
+    },
+    'tests/cross-engine-source-provenance.cjs': {
+        'before': None,
+        'after': ('100644', '25d234a1551a39e687400c62d35c5819fbe41b5f'),
+        'test': 'tests/cross-engine-source-provenance.cjs',
+        'test_blob': ('100644', '25d234a1551a39e687400c62d35c5819fbe41b5f'),
+    },
 }
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
         'archive/main-pre-v4-convergence-20261204': OLD,

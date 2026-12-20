@@ -90,11 +90,14 @@ function identity(image){
 }
 function knownSources(image){
   const values=[image?.sourcePage,...(Array.isArray(image?.sourcePages)?image.sourcePages:[])];
-  return [...new Set(values.filter(value=>{if(typeof value!=="string"||value.length>8192)return false;try{
+  const sensitive=/^(?:token|access_token|auth|authorization|session|sessionid|sid|signature|sig|key|api_key)$/i;
+  return [...new Set(values.map(value=>{if(typeof value!=="string"||value.length>8192)return "";try{
     const u=new URL(value),host=u.hostname.toLowerCase().replace(/\.+$/,"");
-    return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password&&
-      !/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org|(?:www\.)?baidu\.com(?:\.cn)?|image\.baidu\.com|graph\.baidu\.com|so\.com|(?:[a-z0-9-]+\.)*search\.yahoo\.com|startpage\.com|dogpile\.com|qwant\.com|oscobo\.com|gibiru\.com|swisscows\.com|leptons\.xyz|paulgo\.io|search\.naver\.com|duckduckgo\.com)$/.test(host);
-  }catch{return false;}}))];
+    if(!["https:","http:"].includes(u.protocol)||u.username||u.password||
+      /(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org|(?:www\.)?baidu\.com(?:\.cn)?|image\.baidu\.com|graph\.baidu\.com|so\.com|(?:[a-z0-9-]+\.)*search\.yahoo\.com|startpage\.com|dogpile\.com|qwant\.com|oscobo\.com|gibiru\.com|swisscows\.com|leptons\.xyz|paulgo\.io|search\.naver\.com|duckduckgo\.com)$/.test(host))return "";
+    for(const key of [...u.searchParams.keys()])if(sensitive.test(key))u.searchParams.delete(key);
+    u.hash="";return u.href;
+  }catch{return "";}}).filter(Boolean))];
 }
 function candidateUrls(image){
   const values=[image?.originalCandidateUrl,image?.originalUrl,image?.url,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[])];
@@ -134,8 +137,9 @@ function mergePageResults(all,pageImages,page,engineId){
       continue;
     }
     seen.set(key,items.length);
-    items.push({...item,engineId,searchPageNumber:page,
-      sourcePages:knownSources(item),originalCandidateUrls:candidateUrls(item)});
+    const sourcePages=knownSources(item);
+    items.push({...item,engineId,searchPageNumber:page,sourcePage:sourcePages[0]||"",
+      sourcePages,originalCandidateUrls:candidateUrls(item)});
     added++;
   }
   return {items,added};

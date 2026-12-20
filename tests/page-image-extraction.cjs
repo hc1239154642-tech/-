@@ -15,7 +15,7 @@ A.ok(gatherMatch&&/initialGalleryExists/.test(gatherMatch[0])&&/GALLERY_TASK_CHA
 const helper=match[0].replace(/\n+\s*function safePageImageNextUrl[\s\S]*$/,'');
 const run=vm.runInNewContext('('+helper+')',{URL,crypto:require('node:crypto').webcrypto,TextEncoder,safePublisherPageUrl:value=>{try{const url=new URL(String(value||''));const host=url.hostname.toLowerCase();const blocked=['bing.com','google.com','google.co.jp','google.com.hk','google.co.uk','yandex.com','yandex.kz','ya.ru','sogou.com','tineye.com','lenso.ai','saucenao.com','ascii2d.net','iqdb.org','baidu.com','image.baidu.com','so.com','startpage.com','dogpile.com','qwant.com','duckduckgo.com'];if(!['http:','https:'].includes(url.protocol)||url.username||url.password||/\\.(?:avif|bmp|gif|jpe?g|png|svg|tiff?|webp)$/i.test(url.pathname)||blocked.some(domain=>host===domain||host.endsWith('.'+domain)))return '';url.hash='';return url.href;}catch{return '';}}});
 const galleryUrl='chrome-extension://extension-id/gallery.html';
-const sourceTab={id:17,url:'https://example.test/private?token=secret',title:'SECRET_PAGE_TITLE',windowId:1,groupId:5,documentId:'doc-source'};
+const sourceTab={id:17,url:'https://example.test/private?token=secret&view=full',title:'SECRET_PAGE_TITLE',windowId:1,groupId:5,documentId:'doc-source'};
 const images=[{url:'https://image.test/private.jpg?sig=secret',bytes:'data:image/png;base64,PRIVATE'}];
 const clone=value=>value===undefined?undefined:structuredClone(value);
 function harness(config={}){
@@ -69,17 +69,17 @@ function paginationHarness(urls,failAt=0,config={}){
 async function main(){
  let h=harness(),result=await run(h.options);
  A.equal(result.count,1);A.equal(result.galleryTabId,88);A.equal(result.diagnosticPersisted,true);A.equal(h.lockCalls,1);
- A.deepEqual(h.data.extractedImages.images,images.map(row=>({...row,sourcePage:sourceTab.url,sourcePages:[sourceTab.url]})));
+ A.deepEqual(h.data.extractedImages.images,images.map(row=>({...row,sourcePage:'https://example.test/private?view=full',sourcePages:['https://example.test/private?view=full']})));
  A.equal(h.data.extractedImages.sourceTabId,17);A.equal(h.data.extractedImages.extractionId,'attempt-0001');
  A.ok(h.calls.includes('tabs.get:88'));
  const trace=JSON.stringify(h.data.pageImageExtractionDiagnostics);
  for(const secret of ['example.test/private','image.test/private','SECRET_PAGE_TITLE','PRIVATE','token=secret','sig=secret'])A.equal(trace.includes(secret),false);
  A.deepEqual(h.data.pageImageExtractionDiagnostics[0].phases.map(x=>x.name),['source_tab','dom_extraction','storage_lock','storage_snapshot','storage_write','storage_readback','gallery_tab_create','gallery_tab_verify']);
  A.equal(h.data.pageImageExtractionDiagnostics[0].phases.every(x=>x.status==='PASS'),true);
- A.equal(h.data.extractedImages.images[0].sourcePage,sourceTab.url,
-  'single ordinary webpage images receive the actual publisher page URL');
- A.deepEqual(h.data.extractedImages.images[0].sourcePages,[sourceTab.url],
-  'single ordinary webpage provenance is durable on every image row');
+ A.equal(h.data.extractedImages.images[0].sourcePage,'https://example.test/private?view=full',
+  'publisher provenance strips sensitive query keys but retains ordinary page parameters');
+ A.deepEqual(h.data.extractedImages.images[0].sourcePages,['https://example.test/private?view=full'],
+  'sanitized publisher provenance is durable on every image row');
  h=harness();
  const googleTab={...sourceTab,url:'https://www.google.com/search?tbm=isch&q=sample'};
  h.options.targetTab=googleTab;
