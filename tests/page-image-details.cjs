@@ -148,6 +148,15 @@ async function main() {
     "https://user:pass@site.example/item/1", "https://site.example/item/1#fragment",
     "https://site.example/item/1?token=secret", "javascript:alert(1)"
   ]) assert.equal(api.safeDetailPageUrl("https://site.example/gallery", unsafe), "");
+  for (const key of [
+    "access-token", "auth_token", "session_id", "jwt", "hdnts", "hdnea",
+    "AWSAccessKeyId", "GoogleAccessId", "key-pair-id", "policy", "expires",
+    "X-Amz-Signature", "X-Amz-Credential", "X-Goog-Signature", "__gda__",
+    "cf_clearance", "__cf_bm"
+  ]) {
+    assert.equal(api.safeDetailPageUrl("https://site.example/gallery", "https://site.example/item/1?" + key + "=secret"), "",
+      "credential-bearing detail-page URL must not be followed or persisted: " + key);
+  }
 
   let f = await fixture({
     links: [{ parentUrl: "https://site.example/thumb.jpg", detailUrl: "https://site.example/item/1" }]
