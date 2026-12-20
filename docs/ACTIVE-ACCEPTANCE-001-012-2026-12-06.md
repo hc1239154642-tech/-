@@ -1,3 +1,9 @@
+## 2026-12-20｜UTF-8 payload 边界回归补强（RETRY-CHECKPOINT-UTF8-PAYLOAD-10）
+
+- 暂存 payload 的生产实现按 UTF-8 实际字节数限额；补充包含中文标题的回归用例，避免 UTF-16 字符数被误当成持久化字节数。
+- 当前 retry 测试 blob：`2e6f42c2686010e32b964360aa0845882f32a84b`；Guard blob：`166db05cf54211dfd05a93791532cc5877747c34`。background 摘要加固 blob：`f6e052825c31b5fac695d501729cb750568d2698`，Guard 中 background pin 匹配。
+- 此项仍待原生 Node CJS 与 Python Guard 实际运行；工具侧只完成语法解析及确定性垫片字段绑定检查。
+
 ## 2026-12-20｜Retry checkpoint 摘要覆盖控制元数据（RETRY-CHECKPOINT-CONTROL-DIGEST-09）
 
 - **生产源码**：`retryCheckpointDigest` 与 checkpoint 创建时的 proof material 现在共同覆盖 version、phase、task generation、engine、tabId、tabIdentity、cursor、page/pageUrl/nextUrl/documentId/mode、上传回执、已提交/暂存图片摘要、实际暂存 payload、localImage、recoveryProofEligible、requiresUserAction、replaySafe。原先部分控制字段只单独判断而未绑定摘要，现统一纳入 SHA-256 证明材料；篡改阶段、导航字段、版本或用户动作标志都会导致摘要不匹配。
