@@ -28,10 +28,11 @@ const {webcrypto,createHash}=require('node:crypto');
  const sharedHash='c'.repeat(64);
  const sameGenerationA={...record,id:21,taskCreatedAt:1700000000100,identityHash:sharedHash,updatedAt:1};
  const sameGenerationB={...record,id:22,taskCreatedAt:1700000000100,identityHash:sharedHash,updatedAt:2};
+ const sameGenerationString={...record,id:24,taskCreatedAt:'1700000000100',identityHash:sharedHash,updatedAt:2.5};
  const nextGeneration={...record,id:23,taskCreatedAt:1700000000200,identityHash:sharedHash,updatedAt:3};
- const generationGroups=Q.summarize({'21':sameGenerationA,'22':sameGenerationB,'23':nextGeneration});
+ const generationGroups=Q.summarize({'21':sameGenerationA,'22':sameGenerationB,'23':nextGeneration,'24':sameGenerationString});
  A.equal(generationGroups.length,2,'reused task ID/result ID across generations must produce separate quality groups');
- A.equal(generationGroups.find(g=>g.attempts.length===2)?.attempts.length,2,'same generation attempts must remain grouped');
+ A.equal(generationGroups.find(g=>g.attempts.length===3)?.attempts.length,3,'numeric and numeric-string values for one generation must remain grouped');
  A.equal(generationGroups.find(g=>g.attempts.length===1)?.attempts[0].taskCreatedAt,1700000000200);
  const legacyGenerationGroups=Q.summarize({
   '31':{...record,id:31,taskCreatedAt:1700000000100,updatedAt:1},
