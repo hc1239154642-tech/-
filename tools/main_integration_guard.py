@@ -2431,7 +2431,7 @@ AUTHORIZED = {
     },
     'persistent-task-queue.js': {
         'before': ('100644', '3d68fede047a0c64abb247af3dc50dc92fa0beb6'),
-        'after': ('100644', 'be48f956862d8ba25f0b72ea37a19f6978128de3'),
+        'after': ('100644', '04638a038f93751ae12d4c6b46b9ff29067d90c9'),
         'tests': [
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
         ],
@@ -3555,7 +3555,7 @@ PINNED_FILES = (
     ('tests/cross-module-storage-download-regression.cjs', '896418236751e90889b74e96afbdc7b254910c21'),
     ('download-disk-evidence.js', '57cfb662fbb1058ab0b25c727cb5c8ea9a43c17d'),
     ('tests/download-disk-evidence.cjs', '134199cc96278619717f62dbfd6db849838e7477'),
-    ('tests/recovery-gallery-storage.cjs', '7dbeae294818473dd15df5813cfab5bc8e82b13a'),
+    ('tests/recovery-gallery-storage.cjs', '931978e3b22eae6a710e26d72419a235216b5179'),
     ('.github/workflows/download-evidence-consistency.yml', 'e2ec2235a94d002940ab7b37ac68f9083b4a31a2'),
 )
 
