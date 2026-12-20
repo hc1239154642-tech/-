@@ -26,6 +26,10 @@ const cancelledGalleryRetryKeys = new Set();
 const galleryRetryManagerTasks = new Map();
 const galleryRetryKey=(taskId,createdAt,engineId)=>[String(taskId),String(Number(createdAt)||0),String(engineId)].join("|");
 function markGalleryRetryCancelled(retryKey){cancelledGalleryRetryKeys.add(retryKey);return galleryRetryManagerTasks.get(retryKey)||null;}
+function reserveGalleryRetry(retryKey,managerTaskId){
+ if(typeof retryKey!=="string"||!retryKey||typeof managerTaskId!=="string"||!managerTaskId||galleryRetryManagerTasks.has(retryKey))return false;
+ galleryRetryManagerTasks.set(retryKey,managerTaskId);return true;
+}
 
 // Service-worker-owned history survives popup closure after the gallery opens.
 let searchHistoryQueue = Promise.resolve();
@@ -1477,7 +1481,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         return;
       }
       const managed=globalSearchManager.cancel(managerTaskId,createdAt);
-      sendResponse({ok:true,cancelRequested:true,engineId,active:managed.active||0,pendingCancelled:managed.pending||0});
+      sendResponse({ok:true,cancelRequested:true,starting:managed.accepted!==true,engineId,active:managed.active||0,pendingCancelled:managed.pending||0});
     }).catch(error=>sendResponse({ok:false,error:String(error?.message||error)}));
     return true;
   }
@@ -3842,17 +3846,18 @@ async function focusGalleryEnginePage(taskId,engineId,createdAt=null){
   return {focused:false,busy:isGalleryEngineBusy(latest,engineId)||latest.engineStatuses?.[engineId]?.status==="continuing"};
 }
 async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,createdAt=null) {
-  await recoveryStartup;
-  await globalManagerSettingsReady;
-  if(!engine?.id)throw Error("缺少重试引擎");
-  [engine]=await filterNewSearchEngines([engine]);
-  if(!engine)throw Error("引擎已隐藏或删除");
-  if(isCustomReverseEngine(engine))throw Error("自定义识图请使用已登记的专用入口");
+  if(!engine?.id)throw new Error("缺少重试引擎");
   const retryKey=galleryRetryKey(taskId,createdAt,engine.id),managerTaskId="gallery-retry:"+crypto.randomUUID();
+  if(!reserveGalleryRetry(retryKey,managerTaskId))throw Error("GALLERY_RETRY_ALREADY_ACTIVE");
   let retryValue;
-  galleryRetryManagerTasks.set(retryKey,managerTaskId);
-  const domainKey=(()=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}})();
   try {
+   await recoveryStartup;
+   await globalManagerSettingsReady;
+   if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
+   [engine]=await filterNewSearchEngines([engine]);
+   if(!engine)throw Error("引擎已隐藏或删除");
+   if(isCustomReverseEngine(engine))throw Error("自定义识图请使用已登记的专用入口");
+   const domainKey=(()=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}})();
    const managed=await globalSearchManager.enqueueTask({taskId:managerTaskId,generation:Number(createdAt)||0,
     isCurrent:()=>!cancelledGalleryRetryKeys.has(retryKey),
     jobs:[{engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey,run:async({isCancelled=()=>false}={})=>{
