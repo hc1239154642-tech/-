@@ -2862,7 +2862,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     publishQueue = publishQueue.catch(()=>{}).then(() => publishLiveResults(resultData, collected, engineStatuses, running));
     return publishQueue;
   };
-  const searchEngine = async (engine, {nativeFallback=false,isCancelled=()=>false}={}) => {
+  const searchEngine = async (engine, {nativeFallback=false,isCancelled=()=>false,safePoint=()=>false,checkpoint=null}={}) => {
     const input = engineValue(engine);
     const taskCurrent=async()=>{
       if(isCancelled()||galleryTabs.get(galleryTab.id)!==taskId||cancelledInitialSearchKeys.has(initialTaskKey)||!globalSearchManager.isTaskCurrent(taskId,searchGeneration))return false;
@@ -2885,6 +2885,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       if(!await taskCurrent())throw Error("TASK_CHANGED");
       const webCheck=JingSouEngineCapabilities.preflight(engine,input);
       if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
+      safePoint(checkpoint??{stage:"before-engine-navigation"});
       const created = await createCollectorTab(buildEngineUrl(engine, input), taskId, `${groupTitle} · 搜索`);
       workerTab = created.tab;
       resultData.engineTabs[engine.id] = workerTab.id;
@@ -3022,6 +3023,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         healthDiagnosis:engineStatuses[engine.id].status==="partial"?continuation.stoppedReason:undefined });
       return {outcome:added>0&&engineStatuses[engine.id].status!=="partial"?"positive":"neutral"};
     } catch (error) {
+      if(error?.code==="MANAGER_SAFE_CHECKPOINT")throw error;
       if(cancelledInitialSearchKeys.has(initialTaskKey)){
         const retained=[...collected.values()].filter(item=>item.engineId===engine.id).length;
         engineStatuses[engine.id]={...engineStatuses[engine.id],status:retained?"partial":"cancelled",
@@ -3163,7 +3165,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const taskBaseCurrent=()=>galleryTabs.get(galleryTab.id)===taskId&&!cancelledInitialSearchKeys.has(initialTaskKey);
   const taskCurrent=()=>taskBaseCurrent()&&globalSearchManager.isTaskCurrent(taskId,searchGeneration);
   const engineDomain=engine=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}};
-  const managedJobs=engines.map(engine=>({engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey:engineDomain(engine),run:({isCancelled})=>searchEngine(engine,{isCancelled})}));
+  const managedJobs=engines.map(engine=>({engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey:engineDomain(engine),run:({isCancelled,safePoint,checkpoint})=>searchEngine(engine,{isCancelled,safePoint,checkpoint})}));
   const completedDirectIds=new Set(),completedUploadIds=new Set();
   const wakeManagedScheduler=()=>globalSearchManager.wake();
   globalSearchManager.setLimits({maxConcurrency,kindMaxConcurrency});

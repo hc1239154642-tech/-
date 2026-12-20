@@ -1,5 +1,6 @@
 'use strict';
 const A=require('node:assert/strict');
+const fs=require('node:fs');
 const S=require('../adaptive-search-scheduler.js');
 function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};}
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
@@ -135,5 +136,27 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
  console.log('PASS active task-current fence exception cooperatively cancels and releases its slot');
  console.log('PASS throwing task-current fence fails closed without wedging the manager');
  console.log('PASS unknown or missing manager task identity fails closed');
- console.log('TOTAL 12/12 PASS (test source; native Node execution NOT_RUN)');
+
+ const backgroundSource=fs.readFileSync('background.js','utf8');
+ const adapterStart=backgroundSource.indexOf("const searchEngine = async (engine,"),adapterEnd=backgroundSource.indexOf("\n  const directEngines=engines.filter",adapterStart);
+ A.ok(adapterStart>=0&&adapterEnd>adapterStart,"initial search adapter extraction boundaries");
+ const adapterCode=backgroundSource.slice(adapterStart,adapterEnd);
+ let createTabCalls=0,releaseTabCalls=0,publishCalls=0,checkpointSeen=null;
+ const initialEngine={id:"SAFEPOINT-INITIAL",name:"SafePoint Initial",category:"keyword",mode:"direct",home:"https://example.com/"};
+ const initialSearch=new Function("engineValue","taskId","galleryTab","initialTaskKey","searchGeneration","globalSearchManager","cancelledInitialSearchKeys","galleryTabs","assertDispatchSnapshot","registeredEngines","engineStatuses","publish","JingSouEngineCapabilities","createCollectorTab","releaseCollectorTab","console",
+  adapterCode+";return searchEngine;")(
+  ()=>"query","initial-task",{id:41},"initial-task|9",9,{isTaskCurrent:()=>true},new Set(),new Map([[41,"initial-task"]]),
+  async()=>{},new Map([[initialEngine.id,initialEngine]]),{},async()=>{publishCalls++;},
+  {preflight:()=>({ok:true})},async()=>{createTabCalls++;return {tab:{id:99},isolated:true};},
+  async()=>{releaseTabCalls++;},{warn(){}}
+ );
+ const parked=await initialSearch(initialEngine,{isCancelled:()=>false,safePoint:checkpoint=>{checkpointSeen=checkpoint;throw Object.assign(Error("MANAGER_SAFE_CHECKPOINT"),{code:"MANAGER_SAFE_CHECKPOINT",checkpoint});}})
+  .then(()=>null,error=>error);
+ A.equal(parked?.code,"MANAGER_SAFE_CHECKPOINT","safe-point signal must bubble to the global manager");
+ A.deepEqual(checkpointSeen,{stage:"before-engine-navigation"},"initial adapter emits a stable pre-navigation checkpoint");
+ A.equal(createTabCalls,0,"paused initial engine must not create or navigate a collector tab");
+ A.equal(releaseTabCalls,1,"parked initial engine releases its empty collector scope");
+ A.equal(publishCalls,2,"status publication remains balanced around a parked initial engine");
+ console.log("PASS initial-search adapter parks before collector navigation and releases its empty scope");
+ console.log('TOTAL 13/13 PASS (test source; native Node execution NOT_RUN)');
 })().catch(error=>{console.error(error);process.exitCode=1;});
