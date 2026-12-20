@@ -140,6 +140,10 @@ jobs:
           node tests/gallery-retry-queue.cjs
           node tests/global-search-task-manager.cjs
           node tests/main-v4-gallery-retry-generation.cjs
+      - name: Yandex KZ homepage manual-picker and Images dual-entry regression
+        run: |
+          node tests/yandex-kz-dual-engine-contract.cjs
+          node tests/yandex-kz-visual-entry.cjs
       - name: Visual model, authorized API and original-byte contract regression
         run: |
           node tests/main-v4-visual-entry-completeness.cjs
