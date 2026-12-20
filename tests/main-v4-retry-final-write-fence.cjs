@@ -493,11 +493,11 @@ async function verifyRetryCheckpointDigestBinding(){
 
 function verifyBackgroundImportComposition(){
  const source=fs.readFileSync("background.js","utf8"),imports=[];
- const calls=[...source.matchAll(/\\bimportScripts\\s*\\(([^)]*)\\)\\s*;?/g)];
+ const calls=[...source.matchAll(/\bimportScripts\s*\(([^)]*)\)\s*;?/g)];
  A.ok(calls.length>0,"MV3 service worker declares explicit importScripts dependencies");
  for(const call of calls){
-  const args=call[1],paths=[...args.matchAll(/(["'])([^"']+)\\1/g)].map(m=>m[2]);
-  const residue=args.replace(/(["'])([^"']+)\\1/g,"").replace(/[\\s,]/g,"");
+  const args=call[1],paths=[...args.matchAll(/(["'])([^"']+)\1/g)].map(m=>m[2]);
+  const residue=args.replace(/(["'])([^"']+)\1/g,"").replace(/[\s,]/g,"");
   A.equal(residue,"","worker imports must use literal paths only");
   A.ok(paths.length>0,"each importScripts call has at least one literal dependency");
   imports.push(...paths);
@@ -505,14 +505,14 @@ function verifyBackgroundImportComposition(){
  A.equal(new Set(imports).size,imports.length,"worker import list must not load the same source twice");
  const scripts=imports.map(path=>{
   A.ok(!path.startsWith("/")&&!path.split("/").includes(".."),"worker import path remains inside extension root: "+path);
-  const source=fs.readFileSync(path,"utf8");
-  new vm.Script(source,{filename:path});
-  return source;
+  const imported=fs.readFileSync(path,"utf8");
+  new vm.Script(imported,{filename:path});
+  return imported;
  });
  // importScripts executes classic scripts in one worker global lexical
  // environment. A separator preserves script boundaries while vm.Script
  // detects cross-file let/const/class redeclaration collisions.
- new vm.Script([...scripts,source].join("\\n;\\n"),{filename:"jingsou-background-import-composition.js"});
+ new vm.Script([...scripts,source].join("\n;\n"),{filename:"jingsou-background-import-composition.js"});
  console.log("PASS MV3 worker import paths resolve and imported classic scripts compose without lexical redeclaration conflicts");
 }
 verifyBackgroundImportComposition();
