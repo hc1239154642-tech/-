@@ -7657,9 +7657,9 @@ chrome.downloads.onChanged.addListener(delta=>{
         delete evidence.errorCode;delete evidence.failureCategory;
       }
     }
-    const patch=evidence.status===undefined?{reconciliationPending:true}:evidence;
-    await updateDownloadAudit(delta.id,patch,{browserConfirmed});
-    if(patch.reconciliationPending||patch.status==="downloading")await scheduleDownloadAuditReconciliation().catch(()=>{});
+    const reconciledPatch=evidence.status===undefined?{reconciliationPending:true}:evidence;
+    await updateDownloadAudit(delta.id,reconciledPatch,{browserConfirmed});
+    if(reconciledPatch.reconciliationPending||reconciledPatch.status==="downloading")await scheduleDownloadAuditReconciliation().catch(()=>{});
   })().catch(error=>console.warn("下载审计更新失败",String(error?.message||error)));
 });
 

@@ -1331,6 +1331,8 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+**2026-12-20｜下载事件处理器内层 patch 变量遮蔽导致审计更新抛 TDZ（DOWNLOAD-AUDIT-PATCH-TDZ-01）**：原生 Node 20 Run `50630109792` 在 `tests/cross-module-storage-download-regression.cjs` 明确失败：`Cannot access 'patch' before initialization`，账本状态实际保持 `queued`、预期 `completed`。根因是 downloads.onChanged listener 外层 `const patch=extractDownloadDelta(delta)`，异步 IIFE 内又声明 `const patch=evidence.status===undefined?... `；IIFE 内层词法绑定遮蔽外层 patch，导致前面的 `{...patch}` 在 TDZ 中读取自身。**生产修复**：将内层变量改名为 `reconciledPatch`，保留外层事件 patch、当前 DownloadsItem 回读、SUPERSEDED 保护、browserConfirmed 与 reconciliation alarm 行为不变。**回归**：保留现有跨模块原生 Node 事件回读用例，要求旧事件 + 当前浏览器 complete 最终写入 completed、bytesReceived，并防止迟到事件降级。生产 Blob `6dda898a38496cfcd766f1f1bdbd4304d1ce8c86`；Guard Blob `95dec3e3296b745b6ba1fae7daecf91be44f77b2`。待本次新提交 Node 20 / Python Guard 重跑。Windows Chrome 真实 Downloads API 仍 NOT_RUN。
+
 **调试补充｜GALLERY-RETRY-CROSS-ENGINE-SERIAL-LANE-01**：原生 Node 20 Run `50629642482` 在同引擎 reservation 断言之后挂起，根因是并发 fixture 将两个 local-image 任务归类为 upload，但把 upload lane cap 固定为 1；生产调度器按资源保护正确只启动一个上传，fixture 却等待两个同时进入。将该并发压力夹具 upload cap 调为 2，仅用于隔离验证跨引擎 retry lane；生产默认 upload cap 不变，现有 `global-search-task-manager.cjs` 仍验证正式上传资源上限。测试 Blob `cc3ec76732b85dfac870c4e2813d094c7d39929d`；Guard `b5ca898ed2a75a793abce54faafe651a6d400fa6`。
 
 
