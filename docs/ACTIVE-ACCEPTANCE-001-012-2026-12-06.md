@@ -2645,7 +2645,7 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 
 ## 2026-12-20｜下载账本、浏览器落盘、图库来源与任务恢复统一基线（DOWNLOAD-GALLERY-DISK-RECOVERY-CURRENT-BASELINE-20261220）
 
-- **PR / 源码身份**：PR #102，base `c96974d8703c285e40ed97ff960b95d31dddfc03`，源码基线 HEAD `58fcb122c4a4a35433daea64c8a990e92ef78458`，状态 OPEN / DRAFT / 未合并 / TEST-ONLY。此记录提交后只推进文档与 Guard 检查点，不改变产品版本或发布状态。
+- **PR / 源码身份**：PR #102，base `c96974d8703c285e40ed97ff960b95d31dddfc03`，源码基线 HEAD `4677abe91bf192abb9446f2f634fd92867e9a81c`，状态 OPEN / DRAFT / 未合并 / TEST-ONLY。此记录提交后只推进文档与 Guard 检查点，不改变产品版本或发布状态。
 - **核心源码 Blob**：background `798bc0eb3c693da8b3b0a96d3329e924f16623d0`；download-ledger `90a123b7689a70b171b3051b7fd2d6d41e4ecbe3`；quality-core `220913937e71f938270a7c75a4f70b931fc81149`；quality-manager `eb69b5e01adec250a02b97c9043c2599af5c4da5`；gallery-quality `b0f12a7987d3aa073aab2547cdeb1874af530333`；gallery `20ecc5f3254ebe03ea4528dd59ef292f15c44833`；tasks `534b0b7ac96db0b6757fe716ddb2056ad5798826`；tasks.html `a9fb126cfb66850df8e383c1f47b9eeacb9a1925`；Guard `50e20af609953a07ff2978e5c7c9bd10f4124a48`。
 - **核心回归 Blob**：跨模块下载/Worker/alarm `79e3b47b3f6086b8a6aa1050e47e70c78538be6b`；下载核验原子事务/账本字段 `a0b2ae2c0c94c1fc59458ddfe62538c632f1c318`；SHA/原图字节长度与质量历史 `decaa63cf8e78058841afaf922601702346cfd08`；任务恢复来源链 `c42a5c4a1de53a5a31801e912aefb123e889a42e`。
 - **统一链约束**：原图 SHA-256 与 byteLength 同时进入下载 attempt、文件核验回执、质量分组与导出；去重摘要必须与 taskId/resultId 元组及 taskCreatedAt 共同匹配；Chrome DownloadsItem 当前状态、exists、basename、接收字节与用户选择的本地 File 逐层核对；任务恢复中心从同一锁内快照读取照片 receipt，并核对 attempt SHA、byteLength、尺寸和图库来源；恢复区对最近 50 条 completed 下载以并发上限 6 实时回读 Chrome DownloadsItem，查询失败或状态/exists 不确定时显示未知，不沿用旧 fileExists 冒充当前磁盘状态；MV3 重启后的下载状态由单一周期 alarm、启动恢复和公平轮转游标补偿。
@@ -2674,4 +2674,4 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **Guard**：download-ledger Blob `90a123b7689a70b171b3051b7fd2d6d41e4ecbe3`、atomic regression Blob `a0b2ae2c0c94c1fc59458ddfe62538c632f1c318` 已由 Guard `50e20af609953a07ff2978e5c7c9bd10f4124a48` 精确 pin。
 - **工具侧验证**：内存 IndexedDB 模拟中，匹配 SHA/真实性/字节长度的回执写入成功；伪造 actual SHA 和伪造 authenticity 均拒绝，checks 不被污染。此前去重状态 V8 6/6、原图字节核验与任务 receipt V8 也通过。上述均不等于原生 Node/真实 IndexedDB。
 - **精确提交**：生产边界修复 `7345e9bf624ee4c74440ce584745edf9b9f59105`；测试补强 `55bb43de9d7d3e71a1c7c84811ec6b48e41f2f8f`；Guard pin 同步 `eb4ee552f73541686f638145b0e5553da4365a5a`。
-- **CI/实机限制**：最近可查 Actions Run `50612602553` 为 push 事件，failure，但 Jobs=0、Artifacts=0；当前 PR head 没有新 pull_request Runner 证据。原生 Node 完整 CJS、Python Guard self-test、Chrome 原生 IndexedDB/Downloads API 和 Windows 实际文件 SHA 对照仍 NOT_RUN / BLOCKED。
+- **CI/实机限制**：最近可查 Actions Run `50612799282` 为 push 事件，failure，但 Jobs=0、Artifacts=0；当前 PR head 没有新 pull_request Runner 证据。原生 Node 完整 CJS、Python Guard self-test、Chrome 原生 IndexedDB/Downloads API 和 Windows 实际文件 SHA 对照仍 NOT_RUN / BLOCKED。
