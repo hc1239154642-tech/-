@@ -185,15 +185,35 @@ async function refreshRecovery(){
     const card=document.createElement("article");card.className="task-card recovery-card";
     const h=document.createElement("h2");h.textContent=title;
     const p=document.createElement("p");p.textContent=detail;
-    const open=document.createElement("button");open.textContent="打开原工作台";open.onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL(path)});
-    card.append(h,p,open);grid.append(card);count++;
+    const open=document.createElement("button");open.type="button";open.textContent="打开原工作台";open.onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL(path)});
+    card.append(h,p,open);grid.append(card);count++;return card;
   }
   try{
     const all=await chrome.storage.local.get(null);
     for(const [key,v] of Object.entries(all)){
       if(!key.startsWith("galleryTask:"))continue;
       if(typeof v?.taskId!=="string"||!/^[-a-zA-Z0-9_:]{3,180}$/.test(v.taskId)||key!=="galleryTask:"+v.taskId||!Array.isArray(v.images)){failures++;continue;}
-      add("具名图库",v.images.length+" 张 · "+galleryRecoveryDetail(v),"gallery.html?task="+encodeURIComponent(v.taskId));
+      const card=add("具名图库",v.images.length+" 张 · "+galleryRecoveryDetail(v),"gallery.html?task="+encodeURIComponent(v.taskId));
+      for(const [engineId,engineStatus] of Object.entries(v.engineStatuses||{})){
+        const checkpoint=engineStatus?.recoveryCheckpoint;
+        if(engineStatus?.status!=="interrupted"||checkpoint?.recoveryProofEligible!==true||
+           checkpoint.phase!=="page-committed"||checkpoint.cursor?.collectionComplete!==true||
+           checkpoint.recoveryState==="committed")continue;
+        const resume=document.createElement("button");resume.type="button";
+        resume.textContent="只读提交已验证结果 · "+engineId;
+        resume.title="只使用已持久化的结果记录；不重传、不导航、不重新采集";
+        resume.onclick=async()=>{
+          resume.disabled=true;
+          status.textContent="正在核对原标签页、Document、上传回执和暂存图片摘要…";
+          try{
+            const result=await chrome.runtime.sendMessage({type:"resumeRetryCheckpoint",taskId:v.taskId,createdAt:v.createdAt,engineId});
+            if(!result?.ok)throw Error(result?.error||"只读恢复未通过核验");
+            status.textContent="已提交 "+result.count+" 张已验证结果；未重传、未导航。";
+          }catch(error){status.textContent="恢复已拒绝："+String(error?.message||error);}
+          await refreshRecovery();
+        };
+        card.append(resume);
+      }
     }
   }catch{failures++;}
   try{
