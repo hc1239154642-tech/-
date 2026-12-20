@@ -1314,7 +1314,7 @@ AUTHORIZED = {
     },
     'search-continuation.js': {
         'before': ('100644', '1fbfbe5ea45a983e2c37b540a8f5a95db0d9e28e'),
-        'after': ('100644', 'bf381e520c502051261004d0cacab0e8aff4a306'),
+        'after': ('100644', 'de414a476652d4d0ccfba698ba861579af8d760f'),
         'tests': [
             {'path': 'tests/main-v4-lens-viewport-coverage.cjs', 'blob': ('100644', 'd95059e54d0737074b0a7f3d2e059492534fe74f')},
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
