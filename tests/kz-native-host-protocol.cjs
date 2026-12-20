@@ -24,6 +24,9 @@ async function main(){
         buffer=buffer.subarray(4+size);
         const wait=pending.get(reply.requestId);
         if(wait){pending.delete(reply.requestId);clearTimeout(wait.timer);wait.resolve(reply);}
+        else if(pending.size){
+          for(const [expectedId,orphan] of pending){pending.delete(expectedId);clearTimeout(orphan.timer);orphan.reject(Error('HOST_REPLY_ID_MISMATCH:'+String(reply.requestId)+' code='+String(reply.code)));}
+        }
       }
     }catch(error){
       for(const wait of pending.values()){clearTimeout(wait.timer);wait.reject(error);}
@@ -39,7 +42,7 @@ async function main(){
     const requestId=randomUUID(),body=Buffer.from(JSON.stringify({...payload,requestId}),'utf8');
     const header=Buffer.alloc(4);header.writeInt32LE(body.length,0);
     return new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>{pending.delete(requestId);reject(Error('HOST_REPLY_TIMEOUT '+stderr));},10000);
+      const timer=setTimeout(()=>{pending.delete(requestId);reject(Error('HOST_REPLY_TIMEOUT:'+payload.command+' stderr='+stderr));},10000);
       pending.set(requestId,{resolve,reject,timer});
       child.stdin.write(Buffer.concat([header,body]));
     });
