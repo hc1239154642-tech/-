@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path');
 async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
  const rows=[],test=async(name,fn)=>{try{await fn();rows.push({name,pass:true})}catch(e){rows.push({name,pass:false,error:String(e.message||e)})}},ok=(x,m)=>{if(!x)throw Error(m||"assertion failed")},eq=(a,b)=>ok(JSON.stringify(a)===JSON.stringify(b),JSON.stringify([a,b])),clone=x=>JSON.parse(JSON.stringify(x));
  function database(initial,initialChecks=[]){
-  let state={attempts:new Map(initial.map(x=>[x.id,clone(x)])),checks:new Map(initialChecks.map(x=>[x.downloadId,clone(x)]))};
+  let state={attempts:new Map(initial.map(x=>[x.id,clone(x)])),checks:new Map(initialChecks.map(x=>[x.downloadId,clone(x)])),meta:new Map()};
   const db={close(){},objectStoreNames:{contains(name){return state[name] instanceof Map;}},createObjectStore(name){state[name]=new Map();return {createIndex(){}};},transaction(names,mode){const local=Object.fromEntries(Object.entries(state).map(([k,m])=>[k,new Map([...m].map(([id,v])=>[id,clone(v)]))]));let pending=0,aborted=false;const tx={error:null,abort(){aborted=true;Promise.resolve().then(()=>tx.onabort?.())},objectStore(k){return {get(id){return req(()=>local[k].get(id))},getAll(){return req(()=>[...local[k].values()])},put(x){return req(()=>{local[k].set(k==="attempts"?x.id:k==="checks"?x.downloadId:x.key,clone(x));return k==="attempts"?x.id:k==="checks"?x.downloadId:x.key})},delete(id){return req(()=>local[k].delete(id))}}}};function req(f){const r={};pending++;Promise.resolve().then(()=>{if(aborted)return;r.result=f();r.onsuccess?.();if(--pending===0){Promise.resolve().then(()=>{if(aborted||pending!==0)return;if(mode==="readwrite")state=local;tx.oncomplete?.()})}});return r}return tx}};
   let openHold=null,openEntered=null;
   let dbVersion=1;
@@ -38,7 +38,7 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
   }
  });
  for(const mode of ["exact","changed-record","changed-check","active"])await test("atomic cleanup "+mode,async()=>{const d=database([mode==="changed-record"?{...attempt,bytesReceived:11}:mode==="active"?{...attempt,status:"downloading"}:attempt,other],[mode==="changed-check"?{...check,sha256:"b".repeat(64)}:check]);const sig=d.L.signature([12],[attempt,other],[check]);let failed=false;try{await d.L.remove([12],sig)}catch{failed=true}eq(failed,mode!=="exact");eq(d.read().rows.length,mode==="exact"?1:2);eq(d.read().checks.length,mode==="exact"?0:1)});
- await test("backup retains all selected ledger fields even without resultId",()=>{const start=managerSrc.indexOf("function exactCleanupBackup("),end=managerSrc.indexOf("function invalidateBackup(",start);ok(start>=0&&end>start);const core={json:()=>JSON.stringify({schema:"jingsou-download-quality-v1",records:[]}),summarize:()=>[]};const backup=new Function("audit","checks","core",managerSrc.slice(start,end)+"\nreturn JSON.parse(exactCleanupBackup([12,13]));")({12:attempt,13:other,14:{id:14,status:"running"}},{12:check,14:{downloadId:14,status:"verified-pass"}},core);eq(backup.attempts,[attempt,other]);eq(backup.checks,[check]);eq(backup.backupSchema,"jingsou-download-ledger-cleanup-v1")});
+ await test("backup retains all selected ledger fields even without resultId",()=>{const start=managerSrc.indexOf("function exactCleanupBackup("),end=managerSrc.indexOf("function invalidateBackup(",start);ok(start>=0&&end>start);const core={json:()=>JSON.stringify({schema:"jingsou-download-quality-v1",records:[]}),summarize:()=>[]};const backup=new Function("audit","checks","core","durableAudit",managerSrc.slice(start,end)+"\nreturn JSON.parse(exactCleanupBackup([12,13]));")({12:{...attempt,fileExists:false},13:other,14:{id:14,status:"running"}},{12:check,14:{downloadId:14,status:"verified-pass"}},core,{12:attempt,13:other});eq(backup.attempts,[attempt,other]);eq(backup.checks,[check]);eq(backup.backupSchema,"jingsou-download-ledger-cleanup-v1")});
 
  // Bind write inputs at invocation across the real async open boundary.
  await test("download attempt cannot be replaced before database opens",async()=>{
@@ -121,7 +121,7 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
    JingSouDownloadLedger:{list:async()=>{reads++;if(mode==='all-read'||mode==='first-read'&&reads===1||mode==='last-read'&&reads===3)throw Error('ledger read failed');
     return mode==='existing-duplicate'?[{id:99,taskId:'T',resultId:'b',status:'completed'}]:[];}},
    JingSouGalleryQuality:{validOriginalByteEvidence:()=>null,verifiedOriginalMatches:()=>false},
-   updateDownloadAudit:async(id,row)=>{audited.push({id,...row})},downloadFailureCategory:()=> 'UNKNOWN'
+   updateDownloadAudit:async(id,row)=>{audited.push({id,...row})},persistQueuedDownloadAudit:async(id,row)=>{audited.push({id,...row})},downloadFailureCategory:()=> 'UNKNOWN'
   };
   const api=new Function(...Object.keys(env),backgroundSrc.slice(start,end)+'\nreturn {downloadImages,activeDownloadKeys};')(...Object.values(env));
   const receipt=await api.downloadImages(entries);
