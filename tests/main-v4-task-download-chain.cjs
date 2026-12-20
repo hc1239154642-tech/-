@@ -25,7 +25,7 @@ const checked={url:candidateUrl,width:4000,height:3000,status:'verified-large',b
 const photoRecord=galleryQuality.photoEvidenceRecord(image,checked,task,Date.now());
 image.photoEvidenceId=photoRecord.evidenceId;image.assetId=photoRecord.assetId;
 const snapshot={...task,images:[image]};
-const row=(id,patch={})=>({id,taskId:task.taskId,taskCreatedAt:task.createdAt,resultId:'result-'+id,sourceEngine:'google',status:'completed',updatedAt:id,bytesReceived:10,totalBytes:10,fileExists:true,diskCheckedAt:1,reportedMime:'image/png',previewWidth:10,previewHeight:10,quality:'preview-only',...patch});
+const row=(id,patch={})=>({id,taskId:task.taskId,taskCreatedAt:task.createdAt,resultId:'result-'+id,sourceEngine:'google',status:'completed',updatedAt:id,bytesReceived:10,totalBytes:10,fileExists:true,diskCheckedAt:1,diskEvidenceFresh:true,reportedMime:'image/png',previewWidth:10,previewHeight:10,quality:'preview-only',...patch});
 const verified=row(1);
 const check={...core.checkFile({format:'PNG',width:10,height:10,size:10,sha256:''},verified),downloadId:1};
 const rows=[verified,row(2,{quality:'verified-original'}),row(3,{quality:'verified-original',photoEvidenceId:photoRecord.evidenceId,verifiedOriginalSha256:photoRecord.sha256,verifiedOriginalByteLength:photoRecord.byteLength,verifiedOriginalWidth:photoRecord.width,verifiedOriginalHeight:photoRecord.height}),row(4,{fileExists:false}),row(5,{fileExists:undefined}),row(6,{taskCreatedAt:101}),row(7,{quality:'verified-original',photoEvidenceId:photoRecord.evidenceId,verifiedOriginalSha256:'b'.repeat(64),verifiedOriginalByteLength:photoRecord.byteLength,verifiedOriginalWidth:photoRecord.width,verifiedOriginalHeight:photoRecord.height})];
@@ -51,7 +51,26 @@ const stored={['galleryTask:'+task.taskId]:snapshot,extractedImages:snapshot,[ga
 const storage={get:async keys=>Object.fromEntries(keys.map(key=>[key,stored[key]]))};
 const locks={request:async(_name,fn)=>fn()};
 (async()=>{
+ const diskItems=new Map([[1,{id:1,state:'complete',exists:true}],[2,{id:2,state:'complete',exists:false}],[3,{id:3,state:'interrupted',exists:false}]]);
+ const diskRefresh=new Function('chrome','Date',source.slice(source.indexOf('async function refreshDownloadDiskEvidence('),source.indexOf('function galleryDownloadChain('))+';return refreshDownloadDiskEvidence;')({downloads:{async search({id}){return diskItems.has(id)?[diskItems.get(id)]:[];}}},Date);
+ const live=await diskRefresh({rows:[row(1),row(2),row(3),row(4,{status:'downloading'})],checks:[]});
+ A.equal(live.rows[0].diskEvidenceFresh,true);A.equal(live.rows[0].fileExists,true);
+ A.equal(live.rows[1].diskEvidenceFresh,true);A.equal(live.rows[1].fileExists,false);
+ A.equal(live.rows[2].diskEvidenceFresh,false);A.equal(live.rows[2].fileExists,undefined,'non-complete browser items must not reuse stale existence flags');
+ A.equal(live.rows[3].diskEvidenceFresh,false,'active transfers are not completed disk receipts');
+ const many=Array.from({length:55},(_,i)=>row(100+i,{updatedAt:i}));
+ const allItems=new Map(many.map(r=>[r.id,{id:r.id,state:'complete',exists:true}]));
+ let calls=0;
+ const bounded=new Function('chrome','Date',source.slice(source.indexOf('async function refreshDownloadDiskEvidence('),source.indexOf('function galleryDownloadChain('))+';return refreshDownloadDiskEvidence;')({downloads:{async search({id}){calls++;return [allItems.get(id)];}}},Date);
+ const refreshed=await bounded({rows:many,checks:[]});
+ A.equal(calls,50);A.equal(refreshed.rows.filter(r=>r.diskEvidenceFresh).length,50);
+ A.equal(helper(snapshot,{rows:[row(1,{diskEvidenceFresh:false,fileExists:true})],checks:[]},[photoRecord]).diskUnknown,1);
  const read=await galleryQuality.readGalleryDownloadEvidence(storage,locks,{taskId:task.taskId,createdAt:task.createdAt,current:()=>true});
+ A.equal(read.photoEvidence.length,1);A.equal(read.photoEvidence[0].evidenceId,photoRecord.evidenceId);
+ A.equal(await galleryQuality.readGalleryDownloadEvidence(storage,locks,{taskId:task.taskId,createdAt:101,current:()=>true}),null);
+ console.log('PASS task recovery uses live browser disk existence readback, bounded to 50 recent completed attempts, and preserves exact source receipt binding');
+})().catch(error=>{console.error(error);process.exitCode=1;});
+(storage,locks,{taskId:task.taskId,createdAt:task.createdAt,current:()=>true});
  A.equal(read.photoEvidence.length,1);A.equal(read.photoEvidence[0].evidenceId,photoRecord.evidenceId);
  A.equal(await galleryQuality.readGalleryDownloadEvidence(storage,locks,{taskId:task.taskId,createdAt:101,current:()=>true}),null,'stale generation cannot read the prior gallery evidence');
  console.log('PASS task recovery counts only persisted photo evidence bound to exact gallery generation, source, bytes and result');
