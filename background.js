@@ -27,7 +27,7 @@ const galleryRetryManagerTasks = new Map();
 const galleryRetryManagerGroups = new Map();
 const galleryRetryKey=(taskId,createdAt,engineId)=>JSON.stringify([String(taskId),String(Number(createdAt)||0),String(engineId)]);
 const galleryRetryGroupKey=(taskId,createdAt)=>JSON.stringify([String(taskId),Number(createdAt)||0]);
-function markGalleryRetryCancelled(retryKey){cancelledGalleryRetryKeys.add(retryKey);return galleryRetryManagerTasks.get(retryKey)||null;}
+function markGalleryRetryCancelled(retryKey){const managerTaskId=galleryRetryManagerTasks.get(retryKey)||null;if(managerTaskId)cancelledGalleryRetryKeys.add(retryKey);return managerTaskId;}
 function reserveGalleryRetry(retryKey,managerTaskId){if(typeof retryKey!=="string"||!retryKey||typeof managerTaskId!=="string"||!managerTaskId||galleryRetryManagerTasks.has(retryKey))return false;galleryRetryManagerTasks.set(retryKey,managerTaskId);return true;}
 function closeGalleryRetryManagerGroup(taskId,createdAt){
  const key=galleryRetryGroupKey(taskId,createdAt),group=galleryRetryManagerGroups.get(key);
@@ -3874,8 +3874,8 @@ async function focusGalleryEnginePage(taskId,engineId,createdAt=null){
 async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,createdAt=null) {
   if(!engine?.id)throw new Error("缺少重试引擎");
   const retryKey=galleryRetryKey(taskId,createdAt,engine.id),groupKey=galleryRetryGroupKey(taskId,createdAt);
-  let managerTaskId=null,retryValue;
-  if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
+  let managerTaskId=galleryRetryManagerGroups.get(groupKey)?.taskId||("gallery-retry-group:"+crypto.randomUUID()),retryValue;
+  if(!reserveGalleryRetry(retryKey,managerTaskId))throw Error("GALLERY_RETRY_ALREADY_ACTIVE");
   try {
    await recoveryStartup;
    await globalManagerSettingsReady;
@@ -3886,12 +3886,10 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
    const domainKey=(()=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}})();
    let group=galleryRetryManagerGroups.get(groupKey);
    if(!group){
-    managerTaskId="gallery-retry-group:"+crypto.randomUUID();
     const opened=globalSearchManager.openTaskGroup({taskId:managerTaskId,generation:Number(createdAt)||0,isCurrent:()=>true});
     if(!opened.accepted)throw Error("GALLERY_RETRY_GROUP_OPEN_FAILED");
     group={taskId:managerTaskId,generation:Number(createdAt)||0};galleryRetryManagerGroups.set(groupKey,group);
    }else managerTaskId=group.taskId;
-   if(!reserveGalleryRetry(retryKey,managerTaskId))throw Error("GALLERY_RETRY_ALREADY_ACTIVE");
    if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
    const added=globalSearchManager.addTaskGroupJob(managerTaskId,group.generation,{engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey,run:async({isCancelled=()=>false,safePoint=()=>false,checkpoint=null}={})=>{
      if(isCancelled()||cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
