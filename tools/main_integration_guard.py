@@ -61,6 +61,16 @@ RETIRED_PATHS = {
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'diagnostics.js': {
+        'before': ('100644', '1f54503d580f9e1f0df5638e3d7621e820fd1551'),
+        'after': ('100644', '97780d01a69743826a8ef92fb3c53f48133b76f7'),
+        'tests': [{'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', 'afb284adcd179f5263f0d68718dfc0a350967d9d')}],
+    },
+    'tests/wf-hd-batch-resume.cjs': {
+        'before': ('100644', '1338ad067bf7462b4def3de646c150fe5994ddb8'),
+        'after': ('100644', '01180c037d9654522b96d07daae5669cb8a47c54'),
+        'tests': [{'path': 'tests/wf-hd-batch-resume.cjs', 'blob': ('100644', '01180c037d9654522b96d07daae5669cb8a47c54')}],
+    },
     'tools/kz-native-host/README.md': {
         'before': None,
         'after': ('100644', '63a6dd6b3dbeeacd8f7d9b631e6925a9f57e607a'),
@@ -2249,7 +2259,7 @@ AUTHORIZED = {
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
             {'path': 'tests/m149-yandex-97-manifest-preparation.py', 'blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
             {'path': 'tests/yandex-tr-97case-replay-validator.py', 'blob': ('100644', '2eeff6ebf31f5143160c9b2b35366bf247ec217c')},
-            {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '43f1cde9874ef2f5a9d24d273f7007ccb5fee441')},
+            {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '1e748f97a5ede8d904165121ba440de575be2325')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'e96c4f3f546b4bca640e7baa79bc2a518c1a1854')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
 ],
