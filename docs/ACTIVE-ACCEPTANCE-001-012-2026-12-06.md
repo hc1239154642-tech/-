@@ -4,7 +4,7 @@
 - **生产源码修复**：Web Lock 现在覆盖底层 Chrome 查询 Promise；调用方超时在锁外观察，超时后立即将本次结果标为 unknown、释放账本 probe lease，但底层查询未 settle 前仍持有全局槽。排队请求超时后通过取消标记禁止在槽稍后释放时启动迟到查询。Chrome API 永不返回时对应槽持续占用，优先保证并发上限而不伪造释放。
 - **反例回归**：两个独立页面共享锁，令第一页 6 个底层查询持续 pending；确认调用方超时后第二页面不启动查询；释放底层 Promise 后，已超时的排队请求也不得迟到启动。原有正常双页并发、上限 6、超时 unknown、代次/CAS/审计回归保留。
 - **精确 Blob**：生产 `download-disk-evidence.js` `865ee3ce32e1dc873302d6b138540c89fa54b481`；回归 `tests/download-disk-evidence.cjs` `95cc7ff85cfd3ad92fe0510143446a99b563f435`；Guard `tools/main_integration_guard.py` `b155a0f2d2c3f0cc344fcbf7b5ea52f77e50e6f9`。
-- **验证边界**：本次源码与反例测试已更新；原生 Node / Python Guard / PR Actions 尚待新提交回执。真实 Chrome MV3 多页面与 Windows 实机仍 NOT_RUN。PR #102 继续 OPEN / DRAFT / TEST-ONLY。
+- **验证边界**：PR Run `50630979036`（HEAD `41737feb7310fec462c782197e7e9ef071eb9ba5`）Node 20 focused workflow 1 Job / SUCCESS；跨页面 in-flight timeout fence、超时占槽、迟到排队取消与 CAS 回归 PASS；Python Guard `py_compile` / `--self-test` PASS。真实 Chrome MV3 多页面与 Windows 实机仍 NOT_RUN。PR #102 继续 OPEN / DRAFT / TEST-ONLY。
 
 ## 2026-12-20｜任务中心与质量页磁盘探针共享全局并发槽（DOWNLOAD-DISK-PROBE-GLOBAL-SLOTS-01）
 
@@ -12,7 +12,7 @@
 - **生产源码整改**：download-disk-evidence.js 使用同一 extension origin 的 Web Locks 创建 6 个全局 probe slot；每个 Chrome 下载查询在持有 slot 期间执行，所有页面共享预算。单次 refresh 仍最多 6 个 worker；无 Web Locks 的测试/旧环境保留本地有界路径，账本锁仍负责数据一致性。
 - **回归**：tests/download-disk-evidence.cjs 并发启动两个独立 ledger/page refresh，各 6 条记录，使用共享 Web Lock 模拟器验证总活动查询大于 1 且始终不超过 6；既有 50 条上限、超时、失败隔离、代次与 CAS 回归保留。
 - **精确 Blob**：download-disk-evidence.js ab657f3556e65572146d8eeb0ac7436ae385bec1 → f36b8b2ff2e6dda360062965ebd2e63dfd869d27；测试 cda83ef8d1c200c4422abb3305fd98daea5a469a → 7fa0f443519f0150d273344d2aaa38a246eb1a9b；Guard d658633b19cc06b9d3ef86c8d92ea0fc841ce0ad。
-- **验证边界**：模块与 CJS 语法解析 PASS；原生 Node/PR Runner 等待新提交。真实多标签页 Chrome MV3 并发观测与 Windows 实机仍 NOT_RUN。Skill V1.11.9 / ANTI-FAIL-07/09/19；NEW_ANTI_PATTERN=NONE。
+- **验证边界**：PR Run `50630979036`（HEAD `41737feb7310fec462c782197e7e9ef071eb9ba5`）Node 20 focused workflow 1 Job / SUCCESS；两个 extension-page context 的全局六槽预算及底层查询 pending 超时反例 PASS；Python Guard 自检 PASS。真实多标签页 Chrome MV3 并发观测与 Windows 实机仍 NOT_RUN。Skill V1.11.9 / ANTI-FAIL-07/09/19；NEW_ANTI_PATTERN=NONE。
 
 ## 2026-12-20｜下载审计单飞协调器与批次执行器分离所有权（DOWNLOAD-AUDIT-RECONCILE-LOCK-OWNERSHIP-04）
 
@@ -1331,9 +1331,9 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
-**调试补充｜DOWNLOAD-CLEANUP-EVIDENCE-JOINT-TEST-HARNESS-02**：Run `50630300793` 的新接入清理联合测试暴露旧 harness 未跟进 quality-manager.js 的 durable refresh 重构：cleanupSignature 读取 `durableAudit` 而夹具只注入 `audit`；refresh 入口由旧 `async function refreshDurableAudit` 改为 single-flight `function refreshDurableAudit` + `refreshDurableAuditOnce`，并对并发请求 coalesce 后再跑一轮。已同步修复夹具变量名、抽取边界和两轮（每轮 initial/latest）快照推进，验证第二个 coalesced request 的较新快照最终胜出；不修改生产清理逻辑。测试 Blob `f83a1f1faeeb3eac3df6e5d458ae4b3fc7d09624`；Guard Blob `0cd5db20746067e8fe1e2b9a96460dddc225d061`。
+**调试补充｜DOWNLOAD-CLEANUP-EVIDENCE-JOINT-TEST-HARNESS-02**：Run `50630300793` 的新接入清理联合测试暴露旧 harness 未跟进 quality-manager.js 的 durable refresh 重构：cleanupSignature 读取 `durableAudit` 而夹具只注入 `audit`；refresh 入口由旧 `async function refreshDurableAudit` 改为 single-flight `function refreshDurableAudit` + `refreshDurableAuditOnce`，并对并发请求 coalesce 后再跑一轮。已同步修复夹具变量名、抽取边界和两轮（每轮 initial/latest）快照推进，验证第二个 coalesced request 的较新快照最终胜出；不修改生产清理逻辑。测试 Blob `f83a1f1faeeb3eac3df6e5d458ae4b3fc7d09624`；Guard Blob `0cd5db20746067e8fe1e2b9a96460dddc225d061`。 PR Run `50630979036`：cleanup signature、durable refresh single-flight 回归 PASS；`download-ledger-cleanup-race.cjs` 与 `recovery-gallery-storage.cjs` PASS，恢复/证据回归合计 16 PASS。
 
-**2026-12-20｜下载事件处理器内层 patch 变量遮蔽导致审计更新抛 TDZ（DOWNLOAD-AUDIT-PATCH-TDZ-01）**：原生 Node 20 Run `50630109792` 在 `tests/cross-module-storage-download-regression.cjs` 明确失败：`Cannot access 'patch' before initialization`，账本状态实际保持 `queued`、预期 `completed`。根因是 downloads.onChanged listener 外层 `const patch=extractDownloadDelta(delta)`，异步 IIFE 内又声明 `const patch=evidence.status===undefined?... `；IIFE 内层词法绑定遮蔽外层 patch，导致前面的 `{...patch}` 在 TDZ 中读取自身。**生产修复**：将内层变量改名为 `reconciledPatch`，保留外层事件 patch、当前 DownloadsItem 回读、SUPERSEDED 保护、browserConfirmed 与 reconciliation alarm 行为不变。**回归**：保留现有跨模块原生 Node 事件回读用例，要求旧事件 + 当前浏览器 complete 最终写入 completed、bytesReceived，并防止迟到事件降级。生产 Blob `6dda898a38496cfcd766f1f1bdbd4304d1ce8c86`；Guard Blob `95dec3e3296b745b6ba1fae7daecf91be44f77b2`。待本次新提交 Node 20 / Python Guard 重跑。Windows Chrome 真实 Downloads API 仍 NOT_RUN。
+**2026-12-20｜下载事件处理器内层 patch 变量遮蔽导致审计更新抛 TDZ（DOWNLOAD-AUDIT-PATCH-TDZ-01）**：原生 Node 20 Run `50630109792` 在 `tests/cross-module-storage-download-regression.cjs` 明确失败：`Cannot access 'patch' before initialization`，账本状态实际保持 `queued`、预期 `completed`。根因是 downloads.onChanged listener 外层 `const patch=extractDownloadDelta(delta)`，异步 IIFE 内又声明 `const patch=evidence.status===undefined?... `；IIFE 内层词法绑定遮蔽外层 patch，导致前面的 `{...patch}` 在 TDZ 中读取自身。**生产修复**：将内层变量改名为 `reconciledPatch`，保留外层事件 patch、当前 DownloadsItem 回读、SUPERSEDED 保护、browserConfirmed 与 reconciliation alarm 行为不变。**回归**：保留现有跨模块原生 Node 事件回读用例，要求旧事件 + 当前浏览器 complete 最终写入 completed、bytesReceived，并防止迟到事件降级。生产 Blob `6dda898a38496cfcd766f1f1bdbd4304d1ce8c86`；Guard Blob `95dec3e3296b745b6ba1fae7daecf91be44f77b2`。PR Run `50630979036` 的 cross-module storage/download regression 与 Python Guard self-test PASS，确认下载事件 `patch` TDZ 修复有效。Windows Chrome 真实 Downloads API 仍 NOT_RUN.
 
 **调试补充｜GALLERY-RETRY-CROSS-ENGINE-SERIAL-LANE-01**：原生 Node 20 Run `50629642482` 在同引擎 reservation 断言之后挂起，根因是并发 fixture 将两个 local-image 任务归类为 upload，但把 upload lane cap 固定为 1；生产调度器按资源保护正确只启动一个上传，fixture 却等待两个同时进入。将该并发压力夹具 upload cap 调为 2，仅用于隔离验证跨引擎 retry lane；生产默认 upload cap 不变，现有 `global-search-task-manager.cjs` 仍验证正式上传资源上限。测试 Blob `cc3ec76732b85dfac870c4e2813d094c7d39929d`；Guard `b5ca898ed2a75a793abce54faafe651a6d400fa6`。
 
