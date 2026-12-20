@@ -3901,15 +3901,13 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
    if(!engine)throw Error("引擎已隐藏或删除");
    if(isCustomReverseEngine(engine))throw Error("自定义识图请使用已登记的专用入口");
    const domainKey=(()=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}})();
-   let group=groupMode==="standalone"?null:galleryRetryManagerGroups.get(groupKey);
+   let group=groupMode==="standalone"?{taskId:managerTaskId,generation:Number(createdAt)||0}:galleryRetryManagerGroups.get(groupKey);
    if(!group){
     const opened=globalSearchManager.openTaskGroup({taskId:managerTaskId,generation:Number(createdAt)||0,isCurrent:()=>true});
     if(!opened.accepted)throw Error("GALLERY_RETRY_GROUP_OPEN_FAILED");
-    standaloneGroupOpen=groupMode==="standalone";
-    if(groupMode!=="standalone"){
-     group={taskId:managerTaskId,generation:Number(createdAt)||0};galleryRetryManagerGroups.set(groupKey,group);
-     if(pausedGalleryRetryGroups.has(groupKey))globalSearchManager.pause(group.taskId,group.generation);
-    }
+    group={taskId:managerTaskId,generation:Number(createdAt)||0};
+    if(groupMode==="standalone")standaloneGroupOpen=true;
+    else {galleryRetryManagerGroups.set(groupKey,group);if(pausedGalleryRetryGroups.has(groupKey))globalSearchManager.pause(group.taskId,group.generation);}
    }else managerTaskId=group.taskId;
    if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
    const added=globalSearchManager.addTaskGroupJob(managerTaskId,group.generation,{engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey,run:async({isCancelled=()=>false,safePoint=()=>false,checkpoint=null}={})=>{
