@@ -2421,7 +2421,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'bf85cd9882041666205fbe77d3e690452a6a6899'),
         'tests': [
-            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', 'f8f043894e1b09dbfbee668ae04175ccaa4ee98b')},
+            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', 'eec1a0f3a764a64ec3c2d9cf5b777b795ddcb134')},
         ],
     },
     'gallery.js': {
