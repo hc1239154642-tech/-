@@ -578,9 +578,9 @@ AUTHORIZED = {
     },
     'tests/m148-photo-evidence-sync.cjs': {
         'before': ('100644', '312f580441b4bf20f444a7aff8085ee0d6d14a6e'),
-        'after': ('100644', 'aa5840c778116e77372aeb213343bae7f4eb2a67'),
+        'after': ('100644', '191ac297b0394d52c410509e61991cd4914c5587'),
         'test': 'tests/m148-photo-evidence-sync.cjs',
-        'test_blob': ('100644', 'aa5840c778116e77372aeb213343bae7f4eb2a67'),
+        'test_blob': ('100644', '191ac297b0394d52c410509e61991cd4914c5587'),
 
 
 
@@ -2163,7 +2163,7 @@ AUTHORIZED = {
             {'path': 'tests/m149-yandex-97-manifest-preparation.py', 'blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
             {'path': 'tests/yandex-tr-97case-replay-validator.py', 'blob': ('100644', '2eeff6ebf31f5143160c9b2b35366bf247ec217c')},
             {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '8c9ee7cc3e13b1062b21d790fd50ab9131ba1a9a')},
-            {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'f7c5288eb08d657df2bfb06b4c74c3f89fc3f3b6')},
+            {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '5c2a2d9d21a7f45ab0916b7e691fe3f810b33a42')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '1592b13639e43833c5997e96b3d5641bf4390d22')},
                     {'path': 'tests/v4-abcd-r6.cjs', 'blob': ('100644', '221c9f66bb9a4558cea63e6fdbf8724854275fe8')},
 ],
@@ -2387,7 +2387,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'f2af36962ef5fbd8fa551451c29f2835d8207692'),
+        'after': ('100644', '4c85760485a6127c19d064ce0057268c6d9179c9'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
@@ -2513,7 +2513,7 @@ AUTHORIZED = {
     },
     'gallery-quality.js': {
         'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
-        'after': ('100644', '36fb32ded1d46fe0b85a33e13728473a2abd2386'),
+        'after': ('100644', '425bc6499aef0072b723a6509b2a59c512d63f50'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
         'test_blob': ('100644', 'bbe68127d8b23aed3930fdcfd95589c17c892a71'),
 
