@@ -7456,6 +7456,33 @@ function updateDownloadAudit(id, patch) {
   }));
   return downloadAuditQueue;
 }
+async function persistQueuedDownloadAudit(downloadId,queuedAudit){
+ let saved=false,lastError=null;
+ for(let attempt=0;attempt<3&&!saved;attempt++){
+  try{await updateDownloadAudit(downloadId,queuedAudit);saved=true;}
+  catch(error){lastError=error;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,40*(attempt+1)));}
+ }
+ if(!saved){
+  try{await chrome.downloads.cancel(downloadId);}catch{}
+  const failure=Error("DOWNLOAD_AUDIT_PERSIST_FAILED");failure.cause=lastError;throw failure;
+ }
+ // Close the fast-completion gap for every download type using the same
+ // browser-owned state reconciliation as downloads.onChanged.
+ try{
+  const [item]=await chrome.downloads.search({id:downloadId});
+  if(item?.id===downloadId&&["complete","interrupted"].includes(item.state)){
+   const observed=extractDownloadDelta({id:item.id,state:{current:item.state},error:{current:item.error}});
+   if(observed)await updateDownloadAudit(downloadId,{
+    ...observed,
+    bytesReceived:Math.max(0,Number(item.bytesReceived)||0),
+    totalBytes:Math.max(0,Number(item.totalBytes)||0),
+    reportedMime:typeof item.mime==="string"?item.mime.slice(0,100):""
+   });
+  }
+ }catch{}
+ return true;
+}
+
 function downloadFailureCategory(errorCode) {
   const value=String(errorCode||"").toUpperCase();
   if (/SERVER_(?:FORBIDDEN|UNAUTHORIZED)|403|401/.test(value)) return "ACCESS_DENIED";
@@ -7603,34 +7630,10 @@ async function downloadImages(entries) {
         quality:originalVerified?"verified-original":url===item.url?"preview-only":"unverified-candidate",
         bytesReceived:0
       };
-      // Chrome may finish before the first IndexedDB write. Never swallow a
-      // transient queued-audit failure: a terminal event arriving while no
-      // owned row exists is intentionally ignored, so retry the owned row
-      // before reconciling the browser's terminal state.
-      let auditSaved=false,auditError=null;
-      for(let attempt=0;attempt<3&&!auditSaved;attempt++){
-        try{await updateDownloadAudit(downloadId,queuedAudit);auditSaved=true;}
-        catch(error){auditError=error;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,40*(attempt+1)));}
-      }
-      if(!auditSaved){try{await chrome.downloads.cancel(downloadId);}catch{}throw auditError||Error("DOWNLOAD_AUDIT_PERSIST_FAILED");}
+      // An accepted download is counted only after its owned audit row is durable.
+      stage="下载记录持久化失败";
+      await persistQueuedDownloadAudit(downloadId,queuedAudit);
       queued++;
-      // A fast browser completion may precede the async record creation;
-      // query Chrome once and reconcile the actual state immediately.
-      try {
-        const [download]=await chrome.downloads.search({id:downloadId});
-        if(download?.state==="complete"||download?.state==="interrupted") {
-          await updateDownloadAudit(downloadId,{
-            status:download.state==="complete"?"completed":"interrupted",
-            bytesReceived:Math.max(0,Number(download.bytesReceived)||0),
-            totalBytes:Math.max(0,Number(download.totalBytes)||0),
-            // Browser MIME is a claim from download metadata, not file byte inspection.
-            reportedMime:typeof download.mime==="string"?download.mime.slice(0,100):"",
-            ...(download.state==="interrupted"
-              ? {errorCode:String(download.error||"UNKNOWN").replace(/[^A-Z0-9_]/gi,"").slice(0,80),
-                  failureCategory:downloadFailureCategory(download.error)}:{})
-          });
-        }
-      }catch{}
       return;
     } catch (error) { fail(stage); console.warn("图片下载提交失败", downloadFailureCategory(error?.message)); }
     } catch (error) {
@@ -7733,13 +7736,10 @@ async function downloadResourceFile(raw){
   if(!await allowed()||ctrl.signal.aborted)throw Error('提交前授权已变化');
   const id=await chrome.downloads.download({url:dataUrl,filename:'镜搜资源/'+filename+'.'+ext,conflictAction:'uniquify',saveAs:false});
   if(!Number.isInteger(id)||id<0)throw Error('浏览器未确认下载任务');
-  let auditConfirmed=false;
-  try{
-   await updateDownloadAudit(id,{status:'queued',sourceEngine:url.hostname,requestedQuality:'resource-file',quality:'resource-file',reportedMime:expectedMime,bytesReceived:0});
-   const [actual]=await chrome.downloads.search({id});
-   if(actual?.id===id&&['complete','interrupted'].includes(actual.state))await updateDownloadAudit(id,{status:actual.state==='complete'?'completed':'interrupted',bytesReceived:Math.max(0,Number(actual.bytesReceived)||0),totalBytes:Math.max(0,Number(actual.totalBytes)||0),reportedMime:String(actual.mime||'').slice(0,100),...(actual.state==='interrupted'?{errorCode:String(actual.error||'UNKNOWN').slice(0,80),failureCategory:downloadFailureCategory(actual.error)}:{})});
-   auditConfirmed=true;
-  }catch{}
+  const auditConfirmed=await persistQueuedDownloadAudit(id,{
+   status:'queued',sourceEngine:url.hostname,requestedQuality:'resource-file',
+   quality:'resource-file',reportedMime:expectedMime,bytesReceived:0
+  });
   // MIME and bounded container evidence, not full file parsing or saved disk bytes.
   return {queued:1,downloadId:id,auditConfirmed,checkedBytes:total};
  }finally{clearTimeout(timer);if(reader)try{await reader.cancel();}catch{}ctrl.abort();activeResourcePdf.delete(url.href);}

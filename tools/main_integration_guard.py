@@ -2417,7 +2417,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '168c0cc36fa1d290bc9a47a2f59a5e080ab4ac74'),
+        'after': ('100644', '42aec1c7bb4227066435560bee25a8e43af623e9'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
@@ -2435,7 +2435,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'f8131561c497a8530fe8af0ffd14888dfd66c3a3')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'f8131561c497a8530fe8af0ffd14888dfd66c3a3')},
-            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', '95f2edc673a20093cc67ebd01803e74bfc8a2617')},
+            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', '4cb1de205c85d8ab243206df4a482670662df531')},
         ],
 
 
@@ -3508,7 +3508,7 @@ PINNED_FILES = (
     ('tests/main-v4-search-never-auto-download.cjs', '8e9387505682bbfcc4bca0ecaebef525a54ca473'),
     ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
     ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
-    ('tests/cross-module-storage-download-regression.cjs', '95f2edc673a20093cc67ebd01803e74bfc8a2617'),
+    ('tests/cross-module-storage-download-regression.cjs', '4cb1de205c85d8ab243206df4a482670662df531'),
 )
 
 def verify_pinned_files(candidate, pins):

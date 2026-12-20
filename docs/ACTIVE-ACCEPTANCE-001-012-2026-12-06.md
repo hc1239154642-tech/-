@@ -1,3 +1,13 @@
+## 2026-12-20｜图片与资源文件下载共用可恢复审计准入（DOWNLOAD-AUDIT-ADMISSION-HELPER-03）
+
+- **根因｜STATIC_PROVEN**：图片下载在 queued 审计失败时有三次重试与取消保护，但 PDF/PPTX/MP4 的 `downloadResourceFile` 仅尝试一次，吞掉账本错误并仍返回 `queued:1`；且图片与资源下载各自实现快速完成回读，状态修复容易分叉。
+- **生产源码修复**：新增 `persistQueuedDownloadAudit` 作为统一准入边界：最多三次有界写入重试；仍失败时取消浏览器下载并抛出 `DOWNLOAD_AUDIT_PERSIST_FAILED`；成功后查询当前 DownloadsItem 并统一补齐快速完成/中断状态、实际 bytes 和 MIME 元数据。图片与 PDF/PPTX/MP4 资源下载均调用同一 helper；资源下载不再吞掉审计失败。
+- **回归补强**：扩展 `tests/cross-module-storage-download-regression.cjs`，覆盖资源下载共用 helper、首次账本写入失败后恢复快速完成、三次写入失败触发下载取消及错误传播。
+- **精确 Blob**：`background.js` `168c0cc36fa1d290bc9a47a2f59a5e080ab4ac74` → `42aec1c7bb4227066435560bee25a8e43af623e9`；`tests/cross-module-storage-download-regression.cjs` `95f2edc673a20093cc67ebd01803e74bfc8a2617` → `4cb1de205c85d8ab243206df4a482670662df531`；Guard `970b0cc85badbc1c88283070cbce95dee60d9814` → `88b066c3f41d0f4d8c23c1c52b390e51c7dd3e1c`。
+- **验证边界**：生产源码与测试已提交；JS 语法、原生 Node CJS、Python Guard、有效 Actions Job、真实 Chrome 下载文件字节核验均待执行，不得标 PASS。PR #102 保持 OPEN / DRAFT / TEST-ONLY，不合并、不打包、不发布。
+
+---
+
 ## 2026-12-20｜下载审计乱序事件不得覆盖浏览器当前终态（DOWNLOAD-AUDIT-EVENT-ORDER-CAS-02）
 
 - **根因｜STATIC_PROVEN**：`downloads.onChanged` 的终态回调异步调用 `chrome.downloads.search`，但原逻辑只取回 bytes/MIME，仍用最初事件的状态更新账本。下载在等待 search 时已从 interrupted 恢复并完成，迟到的 interrupted 回调仍可能把审计状态写成 interrupted。原终态保护还允许 completed 被另一个 terminal patch 覆盖。

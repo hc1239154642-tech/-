@@ -7,7 +7,7 @@ const Q=require('../gallery-quality.js');
 const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
 const data = {};
 const ledger = new Map();
-let downloadSearchResult = [], failLedgerPutCount = 0, downloadChangeListener = null;
+let downloadSearchResult = [], failLedgerPutCount = 0, downloadChangeListener = null, cancelledDownloads = [];
 const storage = {
   async get(keys) {
     if (typeof keys === 'string') keys = [keys];
@@ -18,7 +18,7 @@ const storage = {
 };
 const context = vm.createContext({
   chrome: {storage: {local: storage}, downloads: {
-    async download() { return 3; }, async search() { return downloadSearchResult; }, async cancel() {}, onChanged: { addListener(fn) { downloadChangeListener=fn; } }
+    async download() { return 3; }, async search() { return downloadSearchResult; }, async cancel(id) { cancelledDownloads.push(id); }, onChanged: { addListener(fn) { downloadChangeListener=fn; } }
   }},
   navigator: {locks: {}},
   JingSouGalleryQuality: {
@@ -79,6 +79,17 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   ledger.set(6,{id:6,taskId:'retry',status:'interrupted',errorCode:'NETWORK_FAILED'});
   await context.updateDownloadAudit(6,{status:'completed',bytesReceived:50});
   assert.equal(ledger.get(6).status,'completed','a later confirmed completion may upgrade interrupted');
+  // The shared admission helper is also used by resource-file downloads.
+  ledger.clear();data.downloadAudit={};failLedgerPutCount=1;
+  downloadSearchResult=[{id:7,state:'complete',bytesReceived:77,totalBytes:77,mime:'application/pdf'}];
+  assert.equal(await context.persistQueuedDownloadAudit(7,{status:'queued',quality:'resource-file'}),true);
+  assert.equal(ledger.get(7).status,'completed','resource-file admission must reconcile fast completion after a transient ledger write');
+  assert.equal(ledger.get(7).bytesReceived,77);
+  failLedgerPutCount=3;downloadSearchResult=[];
+  await assert.rejects(context.persistQueuedDownloadAudit(8,{status:'queued',quality:'resource-file'}),/DOWNLOAD_AUDIT_PERSIST_FAILED/);
+  assert.ok(cancelledDownloads.includes(8),'a browser download without a durable audit row must be canceled');
+  const resourceSource=section('async function downloadResourceFile(', 'let fluxDownBatchActive');
+  assert.match(resourceSource,/persistQueuedDownloadAudit\(id/,'resource-file path must use the shared durable admission helper');
   ledger.set(4,{id:4,taskId:'task',resultId:'result',status:'completed'});
   assert.equal(await context.reserveDownloadIdentity({taskId:'task',resultId:'result'}), null);
   ledger.clear(); data.downloadAudit = {};
