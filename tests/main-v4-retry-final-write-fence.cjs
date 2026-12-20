@@ -270,4 +270,23 @@ async function exercise(src,gallerySrc=""){
  }
  return rows;
 }
+function verifyRetryUploadReceiptEvidence(){
+ const source=fs.readFileSync("background.js","utf8");
+ const start=source.indexOf("function retryUploadReceiptConfirmed("),end=source.indexOf("\\nasync function retryLiveEngine",start);
+ A.ok(start>=0&&end>start,"strict retry upload receipt proof guard exists");
+ const validate=new Function(source.slice(start,end)+";return retryUploadReceiptConfirmed;")();
+ A.equal(validate(true,null),false,"local upload without a durable receipt is never recovery eligible");
+ A.equal(validate(true,{handoffMayHaveOccurred:true,writeAttemptEvidence:true,resultEvidenceConfirmed:true,resultRouteObserved:true,validUniqueImages:1}),true,"fully confirmed upload receipt is eligible");
+ for(const patch of [
+  {handoffMayHaveOccurred:false},{writeAttemptEvidence:false},{resultEvidenceConfirmed:false},
+  {resultRouteObserved:false},{validUniqueImages:0},{validUniqueImages:1.5}
+ ]){
+  const receipt={handoffMayHaveOccurred:true,writeAttemptEvidence:true,resultEvidenceConfirmed:true,resultRouteObserved:true,validUniqueImages:1,...patch};
+  A.equal(validate(true,receipt),false,"incomplete or malformed upload receipt cannot prove idempotent recovery");
+ }
+ A.equal(validate(false,null),true,"non-upload search requires no upload receipt");
+ A.equal(validate(false,{}),false,"unexpected upload receipt cannot be ignored for non-upload path");
+ console.log("PASS retry checkpoint requires complete durable upload handoff and result receipt");
+}
+verifyRetryUploadReceiptEvidence();
 exercise(fs.readFileSync('background.js','utf8'),fs.readFileSync('gallery.js','utf8')).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
