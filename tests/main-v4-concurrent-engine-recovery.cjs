@@ -94,23 +94,18 @@ async function concurrencyCases(bg,G){
    const tampered=digestMaterial({...checkpoint.cursor,nextUrl:checkpoint.cursor.nextUrl+"-tampered"});
    check(checkpoint.checkpointDigest!==await sha(tampered),"cursor tampering must invalidate the recovery proof "+id);
   }
-  console.log("R3.6 reached duplicate reservation");
   const duplicate=await settle(f.run(f.A));
-  console.log("R3.6 duplicate settled",duplicate.error||"resolved");check(/GALLERY_RETRY_ALREADY_ACTIVE/.test(duplicate.error||""),"same-engine duplicate reservation must be rejected");
-  console.log("R3.6 before first publication");
+check(/GALLERY_RETRY_ALREADY_ACTIVE/.test(duplicate.error||""),"same-engine duplicate reservation must be rejected");
   await f.publish();
-  console.log("R3.6 after first publication");
   check(f.get().running&&f.get().initialSearchRunning===false,"initial completion overwrote active retries");
   check(f.get().images.some(x=>x.resultId===f.C+"-new"),"initial engine missing");
   const first=reverse?f.B:f.A,second=reverse?f.A:f.B;
-  f.release[first]();console.log("R3.6 released first",first);const x=await(first===f.A?a:b);console.log("R3.6 first settled",x.error||"resolved");
+  f.release[first]();const x=await(first===f.A?a:b);
   check(Boolean(x.error)===fail.includes(first),"first outcome "+JSON.stringify({first,x,fail}));
   check(f.get().running,"other retry running lost");
-  f.release[second]();console.log("R3.6 released second",second);const y=await(second===f.A?a:b);console.log("R3.6 second settled",y.error||"resolved");
+  f.release[second]();const y=await(second===f.A?a:b);
   check(Boolean(y.error)===fail.includes(second),"second outcome");
-  console.log("R3.6 before final publication");
   await f.publish();
-  console.log("R3.6 after final publication");
   const result=f.get();
   check(result.running===false,"running stuck");
   for(const id of [f.A,f.B]){
