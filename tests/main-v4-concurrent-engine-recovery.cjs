@@ -62,8 +62,9 @@ async function concurrencyCases(bg,G){
      "in-flight retry checkpoint missing or replayable "+id);
    check(checkpoint.taskId==="task"&&checkpoint.engineId===id&&checkpoint.tabId!==null&&checkpoint.nextUrl.endsWith("?page=2"),
      "retry checkpoint identity/next-page intent incomplete "+id);
-   check(checkpoint.tabIdentity?.tabId===checkpoint.tabId&&checkpoint.tabIdentity.windowId===1&&checkpoint.tabIdentity.groupId===5&&checkpoint.tabIdentity.complete===true,
-     "retry checkpoint must bind the observed original tab/window/group "+id);
+   check(checkpoint.tabIdentity?.tabId===checkpoint.tabId&&checkpoint.tabIdentity.windowId===1&&checkpoint.tabIdentity.groupId===5&&checkpoint.tabIdentity.complete===true&&
+     checkpoint.tabIdentity.documentBound===true&&checkpoint.tabIdentity.documentId==="doc-"+id,
+     "retry checkpoint must bind the observed original tab/window/group/document "+id);
    check(checkpoint.cursor?.page===2&&checkpoint.cursor.nextUrl===checkpoint.nextUrl&&checkpoint.cursor.documentId==="doc-"+id,
      "retry checkpoint cursor and document receipt must agree "+id);
    check((local?checkpoint.uploadReceipt&&typeof checkpoint.uploadReceipt==="object":checkpoint.uploadReceipt===null)&&checkpoint.committedImages?.count===1&&checkpoint.stagedImages?.count===1&&

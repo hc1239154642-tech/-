@@ -4184,6 +4184,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       windowId:Number.isInteger(observedTab?.windowId)?observedTab.windowId:null,
       groupId:Number.isInteger(observedTab?.groupId)?observedTab.groupId:null,
       observedUrl:safeRetryUrl(observedTab?.url||"",8192),
+      documentId,documentBound:Boolean(documentId),
       pending:!!observedTab?.pendingUrl,complete:observedTab?.status==="complete"};
     const proofMaterial=JSON.stringify({taskId,taskCreatedAt:generation,engineId:engine.id,tabIdentity,cursor,uploadReceipt,committedImages,stagedImages});
     const proofBytes=new TextEncoder().encode(proofMaterial);
