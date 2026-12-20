@@ -2,13 +2,13 @@
 (function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)root.JingSouDownloadDiskEvidence=api;})(typeof globalThis!=="undefined"?globalThis:this,function(){
  "use strict";
  const validId=value=>typeof value==="number"&&Number.isSafeInteger(value)&&value>=0;
- const fields=["id","taskId","taskCreatedAt","resultId","sourceEngine","status","bytesReceived","totalBytes","verifiedOriginalSha256","photoEvidenceId"];
+ const fields=["id","taskId","taskCreatedAt","resultId","sourceEngine","status","bytesReceived","totalBytes","verifiedOriginalSha256","photoEvidenceId","updatedAt","fileExists","diskCheckedAt"];
  let probeSequence=0;
  function sameAttempt(a,b){return !!a&&!!b&&fields.every(key=>(a[key]??null)===(b[key]??null));}
  function newProbeId(id,now){return globalThis.crypto?.randomUUID?.()||String(id)+":"+String(now())+":"+String(++probeSequence)+":"+Math.random().toString(36).slice(2);}
  async function releaseProbe(id,row,probeId,ledger){
   if(!probeId)return;
-  try{await ledger.withLock(async()=>{const current=await ledger.get(id);if(sameAttempt(row,current)&&current.diskProbeId===probeId){const next={...current};delete next.diskProbeId;await ledger.put(next);}});}catch{}
+  try{await ledger.withLock(async()=>{const current=await ledger.get(id);if(current?.diskProbeId===probeId){const next={...current};delete next.diskProbeId;await ledger.put(next);}});}catch{}
  }
  async function refresh(rows,{downloads=globalThis.chrome?.downloads,ledger=globalThis.JingSouDownloadLedger,now=()=>Date.now()}={}){
   const source=Array.isArray(rows)?rows:[];
@@ -29,7 +29,7 @@
       const next={...current,fileExists:exists,diskCheckedAt:checkedAt};delete next.diskProbeId;
       await ledger.put(next);return true;
      });
-     if(!persisted){exists=null;checkedAt=0;}
+     if(!persisted){await releaseProbe(id,row,probeId,ledger);exists=null;checkedAt=0;}
     }else await releaseProbe(id,row,probeId,ledger);
    }catch{await releaseProbe(id,row,probeId,ledger);exists=null;checkedAt=0;persisted=false;}
    observed.set(id,{fileExists:exists,diskCheckedAt:checkedAt,fresh:exists!==null&&persisted});active--;
