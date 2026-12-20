@@ -118,6 +118,20 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   await context.updateDownloadAudit(6,{status:'completed',bytesReceived:50});
   assert.equal(ledger.get(6).status,'completed','a later confirmed completion may upgrade interrupted');
 
+  // Stale events must not re-open reconciliation for already terminal rows.
+  ledger.set(17,{id:17,taskId:'terminal-complete',status:'completed',reconciliationPending:false});
+  await context.updateDownloadAudit(17,{status:'interrupted',reconciliationPending:true,errorCode:'SERVER_FAILED'});
+  assert.equal(ledger.get(17).status,'completed');
+  assert.equal(ledger.get(17).reconciliationPending,false,'a stale event cannot create an endless alarm for a completed row');
+  ledger.set(18,{id:18,taskId:'terminal-canceled',status:'canceled',reconciliationPending:false});
+  await context.updateDownloadAudit(18,{status:'downloading',reconciliationPending:true});
+  assert.equal(ledger.get(18).status,'canceled');
+  assert.equal(ledger.get(18).reconciliationPending,false,'a stale event cannot create an endless alarm for a canceled row');
+  ledger.set(19,{id:19,taskId:'interrupted-resume-pending',status:'interrupted',reconciliationPending:false});
+  await context.updateDownloadAudit(19,{status:'downloading',reconciliationPending:true});
+  assert.equal(ledger.get(19).status,'interrupted');
+  assert.equal(ledger.get(19).reconciliationPending,true,'interrupted attempts retain pending reconciliation to detect a real browser resume');
+
   // A browser-confirmed resume must move interrupted back to downloading;
   // stale in_progress events must instead follow the current complete item.
   ledger.set(11,{id:11,taskId:'resume',status:'interrupted',bytesReceived:5,totalBytes:20});
