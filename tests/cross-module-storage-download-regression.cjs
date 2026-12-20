@@ -224,6 +224,7 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   const snapshotGate=new Promise(resolve=>{releaseSnapshot=resolve;});
   const snapshotStarted=new Promise(resolve=>{signalSnapshot=resolve;});
   const originalLedgerList=context.JingSouDownloadLedger.list;
+  const originalDownloadSearch=context.chrome.downloads.search;
   let snapshotCalls=0;
   context.JingSouDownloadLedger.list=async()=>{
     snapshotCalls++;
@@ -246,6 +247,7 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   releaseSnapshot();
   await Promise.all([initialScan,joinedScan]);
   context.JingSouDownloadLedger.list=originalLedgerList;
+  context.chrome.downloads.search=originalDownloadSearch;
   assert.ok(downloadSearchCalls.includes(3001),'a coalesced request must trigger a fresh snapshot for newly queued rows');
   assert.equal(ledger.get(3001).status,'completed','the row inserted during the first scan is reconciled in the follow-up pass');
   assert.ok(snapshotCalls>=3,'the worker must take a second queue snapshot after the coalesced request');
