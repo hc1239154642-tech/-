@@ -18,7 +18,15 @@
   if(!probeId)return;
   try{await ledger.withLock(async()=>{const current=await ledger.get(id);if(current?.diskProbeId===probeId){const next={...current};delete next.diskProbeId;await ledger.put(next);}});}catch{}
  }
- async function refresh(rows,{downloads=globalThis.chrome?.downloads,ledger=globalThis.JingSouDownloadLedger,now=()=>Date.now()}={}){
+ async function refresh(rows,{downloads=globalThis.chrome?.downloads,ledger=globalThis.JingSouDownloadLedger,now=()=>Date.now(),timeoutMs=10000}={}){
+  const searchTimeout=Number.isSafeInteger(timeoutMs)&&timeoutMs>0?timeoutMs:10000;
+  const searchCurrentItem=id=>new Promise((resolve,reject)=>{
+   let settled=false;
+   const timer=setTimeout(()=>{if(!settled){settled=true;reject(Error("DOWNLOAD_DISK_SEARCH_TIMEOUT"));}},searchTimeout);
+   Promise.resolve().then(()=>downloads.search({id})).then(value=>{
+    if(settled)return;settled=true;clearTimeout(timer);resolve(value);
+   },error=>{if(settled)return;settled=true;clearTimeout(timer);reject(error);});
+  });
   const source=Array.isArray(rows)?rows:[];
   const selected=source.filter(r=>r?.status==="completed"&&validId(r.id)).sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0)||b.id-a.id).slice(0,50);
   const observed=new Map();let cursor=0,active=0,maxActive=0;
@@ -28,7 +36,7 @@
     probeId=newProbeId(id,now);
     const reserved=await ledger.withLock(async()=>{const current=await ledger.get(id);if(!sameAttempt(row,current))return false;await ledger.put({...current,diskProbeId:probeId});return true;});
     if(!reserved)throw Error("DISK_PROBE_SUPERSEDED");
-    const found=await downloads.search({id}),item=Array.isArray(found)?found.find(v=>v?.id===id):null;
+    const found=await searchCurrentItem(id),item=Array.isArray(found)?found.find(v=>v?.id===id):null;
     if(item&&item.id===id&&item.state==="complete"&&typeof item.exists==="boolean"){
      exists=item.exists;checkedAt=now();
      persisted=await ledger.withLock(async()=>{
