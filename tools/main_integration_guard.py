@@ -2385,7 +2385,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', '07e1442b9db75490af03a9cfdbbf9e5d8bdb457f'),
-        'after': ('100644', '72339deea71e8f8bda4e7e9035db3589ea0615c2'),
+        'after': ('100644', 'd69cd1ac60c1d097e9d782673f0edeeb76e81075'),
         'tests': [
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
