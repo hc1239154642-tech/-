@@ -82,15 +82,23 @@ function nextPageChoices(current,candidates,visited=[]){
   return [...valid];
 }
 function nextPage(current,candidates,visited=[]){const choices=nextPageChoices(current,candidates,visited);return choices.length===1?choices[0]:null;}
+const SENSITIVE_QUERY_KEY=/^(?:token|access[_-]?token|auth(?:orization)?|auth[_-]?token|session(?:[_-]?id)?|sid|signature|sig|key|api[_-]?key|jwt|auth[_-]?key|hdnts|hdnea|awsaccesskeyid|googleaccessid|key-pair-id|policy|expires|x-amz-.+|x-goog-.+|__gda__|cf_clearance|__cf_bm)$/i;
+function canonicalResourceIdentity(raw){
+  if(typeof raw!=="string"||raw.length>8192)return "";
+  try{const u=new URL(raw);if(!["https:","http:"].includes(u.protocol)||u.username||u.password)return "";
+    for(const key of [...u.searchParams.keys()])if(SENSITIVE_QUERY_KEY.test(key))u.searchParams.delete(key);
+    u.hash="";return u.href;
+  }catch{return "";}
+}
 function identity(image){
-  // Preserve engine boundaries. Within one engine, avoid repeating the same
-  // original URL on page 1, 2 and 3. Do not downgrade to thumbnail URLs.
   const raw=String(image?.originalCandidateUrl||image?.originalUrl||image?.url||"");
-  try{const u=new URL(raw);u.hash="";return u.href;}catch{return raw;}
+  if(/^data:image\//i.test(raw))return raw;
+  try{const u=new URL(raw);if(u.username||u.password)return "";}catch{return raw;}
+  return canonicalResourceIdentity(raw)||raw;
 }
 function knownSources(image){
   const values=[image?.sourcePage,...(Array.isArray(image?.sourcePages)?image.sourcePages:[])];
-  const sensitive=/^(?:token|access[_-]?token|auth(?:orization)?|auth[_-]?token|session(?:[_-]?id)?|sid|signature|sig|key|api[_-]?key|jwt|auth[_-]?key|hdnts|hdnea|awsaccesskeyid|googleaccessid|key-pair-id|policy|expires|x-amz-.+|x-goog-.+|__gda__|cf_clearance|__cf_bm)$/i;
+  const sensitive=SENSITIVE_QUERY_KEY;
   return [...new Set(values.map(value=>{if(typeof value!=="string"||value.length>8192)return "";try{
     const u=new URL(value),host=u.hostname.toLowerCase().replace(/\.+$/,"");
     if(!["https:","http:"].includes(u.protocol)||u.username||u.password||
@@ -101,11 +109,17 @@ function knownSources(image){
 }
 function candidateUrls(image){
   const values=[image?.originalCandidateUrl,image?.originalUrl,image?.url,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[])];
-  return [...new Set(values.filter(value=>{if(typeof value!=="string"||value.length>8192)return false;try{const u=new URL(value);return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password;}catch{return false;}}))];
+  const byIdentity=new Map();
+  for(const value of values){if(typeof value!=="string"||value.length>8192)continue;
+    try{const u=new URL(value);if(!["https:","http:"].includes(u.protocol)||u.username||u.password)continue;
+      const key=canonicalResourceIdentity(value)||u.href;byIdentity.set(key,value);
+    }catch{}
+  }
+  return [...byIdentity.values()].slice(-32);
 }
 function joinProvenance(existing,incoming){
   const sourcePages=[...new Set([...knownSources(existing),...knownSources(incoming)])];
-  const originalCandidateUrls=[...new Set([...candidateUrls(existing),...candidateUrls(incoming)])];
+  const originalCandidateUrls=candidateUrls({originalCandidateUrls:[...candidateUrls(existing),...candidateUrls(incoming)]});
   const sourcePage=sourcePages.includes(existing.sourcePage)?existing.sourcePage:sourcePages[0]||"";
   // Status is derived from the merged, validated source-page set. A later
   // duplicate with no source must never erase an earlier real publisher URL.
@@ -114,7 +128,10 @@ function joinProvenance(existing,incoming){
   if(existing.sourcePage===sourcePage&&same(existing.sourcePages,sourcePages)&&
     same(existing.originalCandidateUrls,originalCandidateUrls)&&existing.sourcePageStatus===sourcePageStatus)return existing;
   const {sourcePageStatus:discardedStatus,...base}=existing;
-  return {...base,sourcePage,sourcePages,originalCandidateUrls,
+  return {...base,
+    ...(typeof incoming?.originalCandidateUrl==="string"&&incoming.originalCandidateUrl?{originalCandidateUrl:incoming.originalCandidateUrl}:{}),
+    ...(typeof incoming?.originalUrl==="string"&&incoming.originalUrl?{originalUrl:incoming.originalUrl}:{}),
+    sourcePage,sourcePages,originalCandidateUrls,
     ...(sourcePageStatus?{sourcePageStatus}:{})};
 }
 function mergePageResults(all,pageImages,page,engineId){
