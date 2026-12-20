@@ -27,7 +27,7 @@ const galleryRetryQueue=JingSouGalleryRetryQueue.create({
   else if(event.phase==="resumed")status.textContent="队列已恢复；剩余 "+remaining+" 个。";
   else if(event.phase==="cancelled")status.textContent=event.active?"当前引擎已在安全检查点取消；已保留已完成结果。":"已取消排队项："+event.engineName+"。";
   else if(event.phase==="cancelling")status.textContent="正在取消重搜任务：已移除 "+(event.pendingCancelled||0)+" 个待执行引擎；当前引擎将在安全检查点停止。";
-  else if(event.phase==="idle"){controls.hidden=true;status.textContent="重搜队列已完成。";}
+  else if(event.phase==="idle"){controls.hidden=true;status.textContent="重搜队列已完成。";void chrome.runtime.sendMessage({type:"closeGalleryRetryGroup",taskId:event.taskId,createdAt:event.generation}).catch(()=>{});}
  }
 });
 let engineClickTimer = null;
@@ -125,8 +125,8 @@ async function init() {
       "本次新搜索已取消附带参考图。原图库图片、历史与当前视觉评分均不删除。";
   });
   $("#galleryLiveSubmit").addEventListener("click",()=>void submitGalleryLiveKeyword());
-  $("#pauseGalleryRetryQueue").addEventListener("click",()=>galleryRetryQueue.pause(state.taskId,Number(state.taskCreatedAt)||0));
-  $("#resumeGalleryRetryQueue").addEventListener("click",()=>galleryRetryQueue.resume(state.taskId,Number(state.taskCreatedAt)||0));
+  $("#pauseGalleryRetryQueue").addEventListener("click",()=>{const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;galleryRetryQueue.pause(taskId,createdAt);void chrome.runtime.sendMessage({type:"pauseGalleryRetryGroup",taskId,createdAt}).catch(()=>{});});
+  $("#resumeGalleryRetryQueue").addEventListener("click",()=>{const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;galleryRetryQueue.resume(taskId,createdAt);void chrome.runtime.sendMessage({type:"resumeGalleryRetryGroup",taskId,createdAt}).catch(()=>{});});
   $("#cancelGalleryRetryQueue").addEventListener("click",()=>{
     const snapshot=galleryRetryQueue.snapshot(state.taskId,Number(state.taskCreatedAt)||0),activeEngineId=snapshot.active;
     const result=galleryRetryQueue.cancel(state.taskId,Number(state.taskCreatedAt)||0);
