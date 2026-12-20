@@ -41,15 +41,15 @@ async function exercise(src){
   const reserveFn=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(map);
   const manager={
    openTaskGroup:()=>({accepted:true}),
-   addTaskGroupJob:async(_taskId,_generation,job)=>{
+   addTaskGroupJob:(_taskId,_generation,job)=>({accepted:true,jobPromise:(async()=>{
     let pauseError=null;
     try{await job.run({isCancelled:()=>false,checkpoint:null,safePoint:checkpoint=>{pausedCheckpoint=checkpoint;throw Object.assign(Error("MANAGER_SAFE_CHECKPOINT"),{code:"MANAGER_SAFE_CHECKPOINT",checkpoint});}});}
     catch(error){pauseError=error;}
     if(pauseError?.code!=="MANAGER_SAFE_CHECKPOINT")throw Error("adapter did not park at its safe pre-network boundary");
     if(admitted!==0||executed!==0)throw Error("network side effects began before safePoint");
     const resumed=await job.run({isCancelled:()=>false,checkpoint:pauseError.checkpoint,safePoint:checkpoint=>{resumeCheckpoint=checkpoint;return false;}});
-    return {accepted:true,jobPromise:Promise.resolve({outcome:resumed?.outcome||"positive",error:""})};
-   }
+    return {outcome:resumed?.outcome||"positive",error:""};
+   })()})
   };
   const recovery={run:async(_taskId,_kind,fn)=>fn({current:()=>true})};
   const run=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryGroupKey","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
