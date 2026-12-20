@@ -122,7 +122,7 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   assert.equal(await context.reserveDownloadIdentity(generation200),null,'generation-less legacy records remain conservatively ambiguous');
   await vm.runInContext('activeDownloadKeys.clear()',context);
   ledger.clear(); data.downloadAudit = {};
-  const image = {url:'https://example.com/preview.jpg', originalUrl:'https://example.com/original.jpg',verifiedOriginalUrl:'https://example.com/original.jpg',
+  const image = {taskId:'fixture-task',taskCreatedAt:100,resultId:'fixture-result',sourceEngine:'google',url:'https://example.com/preview.jpg', originalUrl:'https://example.com/original.jpg',verifiedOriginalUrl:'https://example.com/original.jpg',
     originalVerified:true, originalByteEvidence:{sha256:'a'.repeat(64),byteLength:100,finalUrl:'https://example.com/original.jpg',mimeType:'image/jpeg',method:'fetched-bytes-sha256-v1'}, originalWidth:1000, originalHeight:1000,photoEvidenceSyncStatus:'synced',photoEvidenceId:'fixture-evidence-id'};
   await context.downloadImages([{...image,downloadUrl:image.url}]);
   assert.equal(ledger.get(3).quality,'preview-only');
@@ -133,6 +133,11 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   ledger.clear();data.downloadAudit={};
   await context.downloadImages([{...image,downloadUrl:image.verifiedOriginalUrl}]);
   assert.equal(ledger.get(3).quality,'verified-original');
+  ledger.clear();data.downloadAudit={};
+  await context.downloadImages([{...image,taskCreatedAt:0,downloadUrl:image.verifiedOriginalUrl}]);
+  assert.equal(ledger.get(3).quality,'unverified-candidate','missing gallery generation must not receive verified-original admission');
+  assert.equal(ledger.get(3).verifiedOriginalSha256,'');
+
   ledger.clear();data.downloadAudit={};failLedgerPutCount=1;
   downloadSearchResult=[{id:3,state:'complete',bytesReceived:100,totalBytes:100,mime:'image/jpeg',exists:true}];
   const recovered=await context.downloadImages([{...image,downloadUrl:image.verifiedOriginalUrl}]);
