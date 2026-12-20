@@ -14,15 +14,21 @@ async function main(){
   const pending=new Map();
   child.stderr.on('data',chunk=>stderr+=chunk.toString('utf8'));
   child.stdout.on('data',chunk=>{
-    buffer=Buffer.concat([buffer,chunk]);
-    while(buffer.length>=4){
-      const size=buffer.readInt32LE(0);
-      if(size<=0||size>1024*1024)throw Error('HOST_REPLY_LENGTH_INVALID');
-      if(buffer.length<4+size)break;
-      const reply=JSON.parse(buffer.subarray(4,4+size).toString('utf8'));
-      buffer=buffer.subarray(4+size);
-      const wait=pending.get(reply.requestId);
-      if(wait){pending.delete(reply.requestId);clearTimeout(wait.timer);wait.resolve(reply);}
+    try{
+      buffer=Buffer.concat([buffer,chunk]);
+      while(buffer.length>=4){
+        const size=buffer.readInt32LE(0);
+        if(size<=0||size>1024*1024)throw Error('HOST_REPLY_LENGTH_INVALID');
+        if(buffer.length<4+size)break;
+        const reply=JSON.parse(buffer.subarray(4,4+size).toString('utf8'));
+        buffer=buffer.subarray(4+size);
+        const wait=pending.get(reply.requestId);
+        if(wait){pending.delete(reply.requestId);clearTimeout(wait.timer);wait.resolve(reply);}
+      }
+    }catch(error){
+      for(const wait of pending.values()){clearTimeout(wait.timer);wait.reject(error);}
+      pending.clear();
+      child.kill();
     }
   });
   child.on('exit',(code,signal)=>{
@@ -33,7 +39,7 @@ async function main(){
     const requestId=randomUUID(),body=Buffer.from(JSON.stringify({...payload,requestId}),'utf8');
     const header=Buffer.alloc(4);header.writeInt32LE(body.length,0);
     return new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>{pending.delete(requestId);reject(Error('HOST_REPLY_TIMEOUT'));},10000);
+      const timer=setTimeout(()=>{pending.delete(requestId);reject(Error('HOST_REPLY_TIMEOUT '+stderr));},10000);
       pending.set(requestId,{resolve,reject,timer});
       child.stdin.write(Buffer.concat([header,body]));
     });
