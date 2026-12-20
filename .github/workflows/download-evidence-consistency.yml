@@ -243,7 +243,7 @@ jobs:
           python-version: "3.12"
       - name: Build from immutable source and verify archive identity
         run: |
-          python -m py_compile tools/build_alpha.py tools/build_gate_checks.py tools/runtime_archive_contract.py version_identity.py tests/build-archive-identity.py
+          python -m py_compile tools/build_alpha.py tools/build_gate_checks.py tools/runtime_archive_contract.py tools/version_identity.py tests/build-archive-identity.py
           python tools/build_alpha.py "$SOURCE_SHA" "$RUNNER_TEMP/JingSou-V4.0.0.28-TEST-ONLY.zip" --baseline "$BASELINE_SHA"
           python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou-V4.0.0.28-TEST-ONLY.zip" "$SOURCE_SHA"
       - name: Retain exact-source TEST-ONLY package and SHA-256
