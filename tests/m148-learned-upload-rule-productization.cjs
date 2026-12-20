@@ -10,7 +10,10 @@ A.equal(ctx.buildEngineUrl({...kzImages,mode:'assist'},'data:image/png;base64,AA
 A.equal(ctx.buildEngineUrl(kzImages,'https://cdn.example/image.png'),'https://yandex.kz/images/search?rpt=imageview&img_url=https%3A%2F%2Fcdn.example%2Fimage.png','KZ Images hosted URL keeps the historical result template');
 const kzBackground=fs.readFileSync('background.js','utf8');
 A.ok(kzBackground.includes('u.pathname==="/images/search"')&&kzBackground.includes('u.searchParams.get("img_url")'),'KZ Images result-template URL is accepted only through its explicit route fence');
-A.ok(kzBackground.includes('String(input).startsWith("data:image/") && engine.id!=="yandex-kz"'),'homepage KZ native-picker entry is excluded from automatic local file injection');
+const kzUploadRuntime=fs.readFileSync('adapters/upload-runtime.js','utf8');
+const kzManualOnly=kzUploadRuntime.indexOf('if(target==="yandex-kz"){');
+const kzGenericSelector=kzUploadRuntime.indexOf('const scopedSelectors');
+A.ok(kzManualOnly>=0&&kzGenericSelector>kzManualOnly&&kzUploadRuntime.slice(kzManualOnly,kzGenericSelector).includes('KZ_NATIVE_PICKER_MANUAL_ONLY')&&kzUploadRuntime.slice(kzManualOnly,kzGenericSelector).includes('return false;'),'homepage KZ native-picker is blocked before generic selector/file injection');
 const kzGallery=fs.readFileSync('gallery.js','utf8');
 A.ok(kzGallery.includes('"yandex-kz-reverse-images"'),'gallery retry and continuation retain the Images reverse-search engine');
 const kzInitial=fs.readFileSync('initial-site-config.js','utf8');
