@@ -2129,9 +2129,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-concurrent-engine-recovery.cjs': {
         'before': None,
-        'after': ('100644', 'e24befc5cf84d5d2cc25d82c29a6e415010aaf24'),
+        'after': ('100644', 'dc135484ab65171d3c41a9a40bec185a91ab0298'),
         'test': 'tests/main-v4-concurrent-engine-recovery.cjs',
-        'test_blob': ('100644', 'e24befc5cf84d5d2cc25d82c29a6e415010aaf24'),
+        'test_blob': ('100644', 'dc135484ab65171d3c41a9a40bec185a91ab0298'),
 
 
 
@@ -2428,12 +2428,12 @@ AUTHORIZED = {
         'before': ('100644', 'e8127b339412e669934ca6483f962e26b6d51697'),
         'after': ('100644', '8f03f78ade527d85e4908d3d6e695e281b7b9420'),
         'tests': [
-            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '1916a0d6932649151814e60c6d4a0295ca4c1f05')tent-task-queue.js': {
+            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'dc135484ab65171d3c41a9a40bec185a91ab0298')tent-task-queue.js': {
         'before': ('100644', '3d68fede047a0c64abb247af3dc50dc92fa0beb6'),
         'after': ('100644', 'd14409fa7be1a99abd64a16d30d96138103add49'),
         'tests': [
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'ce54bfe08d5196e83bd8a2a7dbe8f83ea5d3b422')},
-            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'e24befc5cf84d5d2cc25d82c29a6e415010aaf24')},
+            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'dc135484ab65171d3c41a9a40bec185a91ab0298')},
         ],
     },
     'tasks.html': {
@@ -2470,7 +2470,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', '0cf966c982c165b3d4ca35ac6e0b124c9f8c34b2')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'ff0e1aacc6ed93227588852de1c50ef4c402d703')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'ce54bfe08d5196e83bd8a2a7dbe8f83ea5d3b422')},
-            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'e24befc5cf84d5d2cc25d82c29a6e415010aaf24')},
+            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'dc135484ab65171d3c41a9a40bec185a91ab0298')},
             {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', 'cc0a0a2198241fd4134c3ff4b427acd4e348838b')},
         ],
 
@@ -3471,7 +3471,7 @@ PINNED_FILES = (
     ('tests/main-v4-batch-history-inheritance.cjs', 'fd6428fd1342f2174f8d09539a255d8429d563a2'),
     ('tests/main-v4-bookmark-gallery-bridge-dom.py', 'ecea5ec5829e9ff2d1a699e562391070a62b8fd2'),
     ('tests/main-v4-bookmark-gallery-bridge.cjs', 'fe8e640dc765247d355c4ebfb4116d78ab24144b'),
-    ('tests/main-v4-concurrent-engine-recovery.cjs', 'e24befc5cf84d5d2cc25d82c29a6e415010aaf24'),
+    ('tests/main-v4-concurrent-engine-recovery.cjs', 'dc135484ab65171d3c41a9a40bec185a91ab0298'),
     ('tests/main-v4-lens-viewport-coverage.cjs', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
     ('tests/main-v4-visual-upload-recovery.cjs', '370ec3294998d38ec2ef2ab37af76dce9c8e16a0'),
     ('tests/main-v4-upload-evidence.cjs', '791cd15f19869508f89c358d60199639faa51f14'),
