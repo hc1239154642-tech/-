@@ -4438,6 +4438,13 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
         await persistRetryCheckpoint("navigation-pending",{tabId:tab.id,page:info.page+1,pageUrl:info.url,nextUrl:info.nextUrl,documentId:info.documentId,mode:"next-link"});
       }
     });
+    if(["NO_NEXT_PAGE","PAGE_LIMIT"].includes(result.stoppedReason)&&retryPageReceipt&&staged.size){
+      // Mint recovery proof only after the collector itself confirms a bounded
+      // terminal page. Per-page callbacks run before pagination is probed.
+      await persistRetryCheckpoint("page-committed",{tabId:tab.id,page:result.visitedPages,
+        pageUrl:retryPageReceipt.url,documentId:retryPageReceipt.documentId,
+        mode:"same-document-read-only",collectionComplete:true});
+    }
     if(!await isCurrent())throw Error("TASK_CHANGED");
     if(["RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","USER_STOPPED"].includes(result.stoppedReason))throw Error("RESULT_CONTEXT_CHANGED");
     if(!staged.size)throw Error("RETRY_NO_NEW_RESULTS_OLD_ENGINE_PRESERVED");
