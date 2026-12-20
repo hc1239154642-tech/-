@@ -336,6 +336,8 @@ function verifyRetryUploadReceiptEvidence(){
  A.equal(recovery("page-committed",{...cursor,collectionComplete:false},tab,true,committed,stagedEvidence,stagedPayload),false,"a page callback alone cannot prove collection completion");
  A.equal(recovery("page-committed",cursor,tab,true,committed,stagedEvidence,{...stagedPayload,engineId:"bing-visual"}),false,"durable payload cannot cross engine identity");
  A.equal(recovery("page-committed",cursor,tab,true,committed,stagedEvidence,{...stagedPayload,serialized:"not-json"}),false,"malformed durable payload is rejected");
+ A.equal(recovery("page-committed",cursor,tab,true,committed,stagedEvidence,{...stagedPayload,byteLength:stagedPayload.byteLength-1}),false,"durable payload byteLength must match its actual UTF-8 bytes");
+ A.equal(recovery("page-committed",cursor,tab,true,committed,stagedEvidence,{...stagedPayload,serialized:stagedPayload.serialized+" "}),false,"durable payload serialization must remain canonical");
  A.equal(recovery("page-committed",cursor,tab,true,committed,{count:2,sha256:"c".repeat(64)},stagedPayload),false,"payload and staged image count mismatch is rejected");
  A.equal(recovery("page-committed",cursor,tab,true,committed,stagedEvidence,stagedPayload),true,
   "only an unchanged current Document with a terminal read-only cursor and durable staged payload is eligible");
