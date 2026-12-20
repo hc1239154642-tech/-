@@ -3,7 +3,7 @@
 "use strict";
 const NAME="jingsou-download-ledger", STORE="attempts", CHECKS="checks", META="meta", LEGACY_MIGRATION_KEY="legacy-snapshot-v1";
 const FIELDS=new Set(["id","attemptId","identityHash","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","verifiedOriginalByteLength","verifiedOriginalSha256","photoEvidenceId","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts","fileExists","diskCheckedAt","diskProbeId","taskCreatedAt","reconciliationPending"]);
-const CFIELDS=new Set(["downloadId","taskId","taskCreatedAt","resultId","sourceEngine","status","reason","format","width","height","bytes","expectedOriginalBytes","checkedAt","originalAuthenticity","sha256","expectedSha256","photoEvidenceId","contentHashStatus"]);
+const CFIELDS=new Set(["downloadId","taskId","taskCreatedAt","resultId","sourceEngine","status","reason","format","width","height","bytes","expectedOriginalBytes","checkedAt","originalAuthenticity","sha256","expectedSha256","photoEvidenceId","contentHashStatus","verificationReceipt"]);
 function redact(v){
   return String(v??"")
     .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi,"[URL_REDACTED]")
@@ -21,7 +21,7 @@ function clean(o,check=false){
   if(!o||typeof o!=="object")throw Error("INVALID_RECORD");
   const allowed=check?CFIELDS:FIELDS,out={};
   for(const k of allowed)if(Object.hasOwn(o,k)){
-    if(typeof o[k]==="string")out[k]=redact(o[k]);
+    if(typeof o[k]==="string")out[k]=check&&k==="verificationReceipt"?o[k].slice(0,4096):redact(o[k]);
     else if(typeof o[k]==="number"&&Number.isFinite(o[k]))out[k]=Math.max(0,o[k]);
     else if(typeof o[k]==="boolean")out[k]=o[k];
   }
@@ -80,6 +80,10 @@ function signature(ids,rows,checks){const byId=new Map(rows.map(r=>[r.id,r])),by
 const put=async record=>{const requested=clean(record);return action(STORE,"readwrite",s=>s.put(requested));};
 async function putCheck(record,expectedAttempt,diskItem){
   const check=clean(record,true);
+  // Seal the exact normalized verification fields; later history reads can
+  // detect silent edits to dimensions, format, byte count or source binding.
+  delete check.verificationReceipt;
+  check.verificationReceipt=JSON.stringify(canonical(check));
   // Bind the check to the exact completed ledger snapshot and a fresh
   // browser-owned confirmation that the file still exists on disk.
   if(!expectedAttempt||typeof expectedAttempt!=="object"||
