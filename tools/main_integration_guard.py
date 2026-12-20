@@ -2396,14 +2396,14 @@ AUTHORIZED = {
     },
     'gallery-retry-queue.js': {
         'before': None,
-        'after': ('100644', '1e048c6c7b25f36bb494f1ef8651461b65e1c827'),
+        'after': ('100644', 'daadd98fa6b07dba45478cd689d7c3776ff69d88'),
         'tests': [
-            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', '2d9a541c585b7dae0aa22f0c50f01a4634eec006')},
+            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', '94d771b94e931317cfd9b4b0bf4fb107fbdfd8b1')},
         ],
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '4eff4cdb418b11c9caf408dbde414f1779d45ef9'),
+        'after': ('100644', '88042768e83e160dc169d1f15ea338c892d7ba77'),
         'tests': [
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
