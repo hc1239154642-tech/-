@@ -10,6 +10,10 @@ async function verifyGalleryStorageRevisionCAS(){
  A.ok(generationStart>=0&&generationEnd>generationStart&&start>=0&&end>start,
   "gallery writer and persisted generation validator are extractable for isolated concurrency test");
  const isGalleryRetryGeneration=new Function(source.slice(generationStart,generationEnd)+";return isGalleryRetryGeneration;")();
+ const generationMatchStart=source.indexOf("function galleryGenerationMatches(");
+ const generationMatchEnd=source.indexOf("\nasync function retryGalleryEngineOnce",generationMatchStart);
+ A.ok(generationMatchStart>=0&&generationMatchEnd>generationMatchStart,"gallery generation matcher is extractable");
+ const galleryGenerationMatches=new Function("isGalleryRetryGeneration",source.slice(generationMatchStart,generationMatchEnd)+";return galleryGenerationMatches;")(isGalleryRetryGeneration);
  let lockTail=Promise.resolve();
  const locks={request:async(_name,action)=>{let release;const gate=new Promise(resolve=>release=resolve),prior=lockTail;lockTail=prior.then(()=>gate);await prior;try{return await action();}finally{release();}}};
  let data={};
@@ -20,8 +24,8 @@ async function verifyGalleryStorageRevisionCAS(){
   remove:async keys=>{for(const k of Array.isArray(keys)?keys:[keys])delete data[k];}
  };
  const chrome={storage:{local:storage}},quality={withGalleryStorage:(l,fn)=>l.request("jingsou:gallery-storage:v1",fn),preserveGalleryEvidence:s=>s};
- const makeWriter=()=>new Function("navigator","JingSouGalleryQuality","chrome","sanitizeGallerySourceProvenance","galleryStorageKey","galleryWriteQueue","isGalleryRetryGeneration",
-  source.slice(start,end)+";return writeGalleryTask;")({locks},quality,chrome,x=>clone(x),id=>"galleryTask:"+id,Promise.resolve(),isGalleryRetryGeneration);
+ const makeWriter=()=>new Function("navigator","JingSouGalleryQuality","chrome","sanitizeGallerySourceProvenance","galleryStorageKey","galleryWriteQueue","isGalleryRetryGeneration","galleryGenerationMatches",
+  source.slice(start,end)+";return writeGalleryTask;")({locks},quality,chrome,x=>clone(x),id=>"galleryTask:"+id,Promise.resolve(),isGalleryRetryGeneration,galleryGenerationMatches);
  const first={taskId:"gallery-task-001",createdAt:100,galleryWriteRevision:2,images:[{resultId:"a",url:"https://img.example/a.png",engineId:"google"}],updatedAt:200};
  data["galleryTask:"+first.taskId]=clone(first);data.extractedImages=clone(first);
  const writerA=makeWriter(),writerAfterRestart=makeWriter();
@@ -245,7 +249,7 @@ async function exercise(src,gallerySrc=""){
  if(helperStart<0||helperEnd<=helperStart||reserveStart<0||reserveEnd<=reserveStart||!cancelHandler.includes("markGalleryRetryCancelled(retryKey)")||!cancelHandler.includes("starting:true")||!cancelHandler.includes("starting:managed.accepted!==true")||cancelHandler.includes('RETRY_NOT_ACTIVE'))throw Error("cancel-before-manager-registration race is not fenced");
  const retryStart=src.indexOf("async function retryGalleryEngineOnce("),retryEnd=src.indexOf("// Recover the browser",retryStart),retryFunction=src.slice(retryStart,retryEnd);
  if(retryFunction.indexOf("reserveGalleryRetry(retryKey,managerTaskId)")<0||retryFunction.indexOf("reserveGalleryRetry(retryKey,managerTaskId)")>retryFunction.indexOf("await recoveryStartup"))throw Error("retry reservation must precede startup awaits");
- if(!retryFunction.includes("galleryRetryManagerGroupIds.get(groupKey)")||!retryFunction.includes("serialKey:\"gallery-retry:\"+groupKey"))throw Error("concurrent gallery retry reservations must share one manager group and FIFO serial lane");
+ if(!retryFunction.includes("galleryRetryManagerGroupIds.get(groupKey)")||!retryFunction.includes("serialKey:\"gallery-retry:\"+retryKey"))throw Error("concurrent gallery retry reservations share one manager group and per-engine FIFO serial lane");
  if(!retryFunction.includes('if(outcome.outcome==="cancelled")throw Object.assign(Error("TASK_CANCELLED"),{code:"TASK_CANCELLED"})')||!src.includes('code: typeof error?.code === "string" ? error.code : ""')||!gallerySrc.includes("code:retry?.code||\"\""))throw Error("manager cancellation identity must survive background response and reach the gallery queue");
  const cancelledGalleryRetryKeys=new Set(),galleryRetryManagerTasks=new Map();
  const reserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(galleryRetryManagerTasks);
