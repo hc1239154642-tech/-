@@ -388,6 +388,23 @@ function describeRecoveryFailure(category) {
     DOWNLOAD_INTERRUPTED:"下载中断，原因未明确"
   })[category]||"下载中断";
 }
+async function rereadGalleryDownloadImages(images){
+  const Q=JingSouGalleryQuality,taskId=state.taskId,createdAt=galleryGenerationValue(state.taskCreatedAt);
+  const current=()=>createdAt!==null&&state.taskId===taskId&&galleryGenerationValue(state.taskCreatedAt)===createdAt;
+  const evidence=await Q.readGalleryDownloadEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current});
+  if(!evidence||!current())return null;
+  const receipts=new Map(evidence.photoEvidence.map(row=>[row.evidenceId,row]));
+  const rows=[];
+  for(const image of images){
+    const fresh=Q.currentComparisonCard(evidence.snapshot.images,String(resultSelectionId(image)),Q.comparisonCardIdentity(image));
+    if(!fresh||fresh.url!==image.url||getImageSourcePage(fresh)!==getImageSourcePage(image)||
+       (fresh.originalCandidateUrl||fresh.originalUrl||"")!==(image.originalCandidateUrl||image.originalUrl||""))return null;
+    if(fresh.photoEvidenceSyncStatus==="synced"&&!Q.photoEvidenceMatchesImage(fresh,receipts.get(fresh.photoEvidenceId),{taskId,createdAt}))
+      rows.push({...fresh,photoEvidenceSyncStatus:"not-synced",photoEvidenceId:""});
+    else rows.push(fresh);
+  }
+  return current()?rows:null;
+}
 function renderRecoveryActions(records) {
   const panel=$("#downloadRecovery");
   if(!panel)return;
@@ -419,8 +436,13 @@ function renderRecoveryActions(records) {
     if(!confirm("确认重新提交 "+list.length+" 项原图下载？不会自动降级为预览图。"))return;
     retrySelected.disabled=true;
     try{
-      const images=list.map(o=>({...o.image,downloadUrl:o.original,
-        taskId:state.taskId,taskCreatedAt:state.taskCreatedAt,requestedQuality:"original-retry",retryMode:"original"}));
+      const fresh=await rereadGalleryDownloadImages(list.map(o=>o.image));
+      if(!fresh||fresh.length!==list.length)throw Error("图库来源或照片证据已变化，请刷新后重试");
+      const images=list.map((o,index)=>{
+        const image=fresh[index],original=image.originalCandidateUrl||image.originalUrl||"";
+        if(original!==o.original)throw Error("原图候选已变化，请刷新后重试");
+        return {...image,downloadUrl:original,taskId:state.taskId,taskCreatedAt:state.taskCreatedAt,requestedQuality:"original-retry",retryMode:"original"};
+      });
       const response=await chrome.runtime.sendMessage({type:"downloadImages",images});
       $("#summary").textContent=response?.ok
         ? "原图重试已提交 "+(response.queued||0)+" 项；跳过正在下载 "+(response.skippedDuplicates||0)+" 项"
@@ -466,8 +488,12 @@ async function retryFailedImage(image,url,mode,button) {
   if(mode==="preview" && !confirm("预览图可能低于原图清晰度，确定单独下载预览图吗？"))return;
   button.disabled=true;
   try {
+    const [fresh]=await rereadGalleryDownloadImages([image])||[];
+    if(!fresh)throw Error("图库来源或照片证据已变化，请刷新后重试");
+    const expectedUrl=mode==="preview"?fresh.url:(fresh.originalCandidateUrl||fresh.originalUrl||"");
+    if(expectedUrl!==url)throw Error("重试图片地址已变化，请刷新后重试");
     const response=await chrome.runtime.sendMessage({type:"downloadImages",images:[{
-      ...image,downloadUrl:url,taskId:state.taskId,taskCreatedAt:state.taskCreatedAt,
+      ...fresh,downloadUrl:url,taskId:state.taskId,taskCreatedAt:state.taskCreatedAt,
       requestedQuality:mode==="preview"?"explicit-preview-fallback":"original-retry",
       retryMode:mode
     }]});
