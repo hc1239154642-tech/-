@@ -4230,7 +4230,7 @@ function retryStagedPayloadSnapshot(rows,engineId){
     const records=[];
     for(const row of rows){
       if(!row||typeof row!=="object"||Array.isArray(row)||row.engineId!==engineId||
-         typeof row.url!=="string"&&!((typeof row.originalUrl==="string")&&row.originalUrl)||
+         !(typeof row.url==="string"&&row.url||typeof row.originalUrl==="string"&&row.originalUrl)||
          Object.getPrototypeOf(row)!==Object.prototype)return null;
       records.push(row);
     }
