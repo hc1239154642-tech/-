@@ -30,7 +30,11 @@ async function exercise(src){
  reservations.clear();A.equal(closeHelper("T",7).accepted,true);
  await Promise.resolve();await Promise.resolve();
  A.equal(closeCalls,1);A.equal(groups.size,0);A.equal(closeGroupIds.size,0);A.equal(pausedGroups.size,0);
+ const preOpenPaused=new Set([groupKeyFn("T",8)]),preOpenIds=new Map([[groupKeyFn("T",8),"not-yet-open"]]),preOpenReservations=new Map();
+ const closePreOpen=new Function("galleryRetryGroupKey","galleryRetryManagerGroups","galleryRetryManagerGroupIds","galleryRetryManagerTasks","globalSearchManager","pausedGalleryRetryGroups",src.slice(closeStart,closeEnd)+";return closeGalleryRetryManagerGroup;")(groupKeyFn,new Map(),preOpenIds,preOpenReservations,{closeTaskGroup:()=>{throw Error("no manager task should be sealed");}},preOpenPaused);
+ A.equal(closePreOpen("T",8).accepted,false);A.equal(preOpenPaused.size,0);A.equal(preOpenIds.size,0);
  console.log("PASS manager group close waits for retry reservations and releases its generation after sealing");
+ console.log("PASS closing an unopened paused gallery group clears stale pause intent");
 
 
  const cancelHandler=src.slice(cancelStart,cancelEnd),helperStart=src.indexOf("function markGalleryRetryCancelled("),helperEnd=src.indexOf("\n",helperStart),reserveStart=src.indexOf("function reserveGalleryRetry("),reserveEnd=src.indexOf("\n",reserveStart);

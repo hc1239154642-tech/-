@@ -33,7 +33,12 @@ function markGalleryRetryCancelled(retryKey){const managerTaskId=galleryRetryMan
 function reserveGalleryRetry(retryKey,managerTaskId){if(typeof retryKey!=="string"||!retryKey||typeof managerTaskId!=="string"||!managerTaskId||galleryRetryManagerTasks.has(retryKey))return false;galleryRetryManagerTasks.set(retryKey,managerTaskId);return true;}
 function closeGalleryRetryManagerGroup(taskId,createdAt){
  const key=galleryRetryGroupKey(taskId,createdAt),group=galleryRetryManagerGroups.get(key);
- if(!group)return {accepted:false};
+ if(!group){
+  const reservedId=galleryRetryManagerGroupIds.get(key);
+  if(reservedId&&[...galleryRetryManagerTasks.values()].includes(reservedId))return {accepted:false,busy:true};
+  pausedGalleryRetryGroups.delete(key);galleryRetryManagerGroupIds.delete(key);
+  return {accepted:false};
+ }
  if([...galleryRetryManagerTasks.values()].includes(group.taskId))return {accepted:false,busy:true};
  const result=globalSearchManager.closeTaskGroup(group.taskId,group.generation);
  if(result.taskPromise)void result.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(key)===group)galleryRetryManagerGroups.delete(key);galleryRetryManagerGroupIds.delete(key);pausedGalleryRetryGroups.delete(key);});
