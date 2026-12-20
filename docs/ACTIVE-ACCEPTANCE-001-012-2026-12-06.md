@@ -7,6 +7,7 @@
 - **精确 Blob**：`background.js` `ac35df36a3e006e8424b318a49c6aebf71640468`；测试 `184b213b1885fcfdafbcb2e9c7e08af4c74cb2c9`；Guard `bf11ce456b2659296c5e74ba15125877b2ff8bea`。Guard 的 background after pin 已同步；五处 retry test 精确引用均更新到当前测试 Blob，旧测试 pin 无残留。
 - **定向验证**：精确提取生产状态谓词，V8 11/11 状态组合通过；从当前测试文件提取并执行新增回归函数，17/17 断言通过；源码 latest/CAS/latestStatus 结构检查 PASS；回读确认 PR HEAD、三文件 Blob 与 Guard pins 一致。上述均为工具侧 V8/静态验证，不冒充原生 Node。
 - **CI 状态**：当前代码 HEAD `137fd5599d6f6988924c495ef75f65bd9ccd7d52` 的 Push Run `50598346919` completed/failure，但 Jobs=[]、Artifacts=[]；同 SHA 的 pull_request runs=[]。分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不归因为产品测试失败，也不能标 PASS。没有对零 Job 盲目重试（ANTI-FAIL-19）。
+- **CI 根因补充｜BASE_WORKFLOW_ADMISSION_FILTER**：实时读取 main 的 workflow Blob `0ea667f503ebbeb5402c5d836942b3ab020be788`，其 `initial-v4-admission` job `if` 只允许 `integration/v4-convergence`，明确排除本 PR 的 `fix/v4-host-feedback-20261207`；PR 分支 workflow Blob `fd450c3f4655fc869a45e11e88c819519385f295` 已包含当前分支，但 PR 头分支不能替代 base 分支上的 job admission 条件。当前不直接改 main、不合并 PR；因此有效 PR Actions Job 仍是流程门禁阻断，不能靠 push 事件绕过。
 - **预检与边界**：按仓库 AGENTS 与通用 Skill V1.11.9 执行阶段化预检；ANTI-START-01/02/05/07/11/14/17/18/21 命中项均采用实时 SHA、原有任务链、原子 pin 对齐及集中修改；NEW_ANTI_PATTERN=NONE。当前工具没有真实子代理 spawn 能力，本轮为单 Agent 执行，未虚报并行。原生 Node 全量 CJS、Python Guard、有效 Actions Job、Chromium、真实网站、Windows Chrome、七界面视觉验收和 I01–I12 仍 NOT_RUN/BLOCKED。PR #102 继续 OPEN / DRAFT / TEST-ONLY；不合并、不打包、不发布。
 
 ---
