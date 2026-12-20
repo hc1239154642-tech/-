@@ -1,3 +1,13 @@
+## 2026-12-20｜高清候选 UI 断言诊断与 Windows dotnet Mock 作用域修正（UI-HD-DIAGNOSTIC-WIN-MOCK-28）
+
+- **精确父基线**：PR #102 HEAD `2767288efcb4a3157039132e4e4610ad35667770`；host-scope UI test Blob `d76318d0ac23159f4823c37f5ffbc048ac41a70c`，Native Host install-safety test Blob `e789c485da3f6acea86e6a680a5e04a416097501`。
+- **当前 Runner 事实**：Push Run `50654852148` 的 download-evidence Job 已 PASS（含 Full V4 source admission Guard）；UI Job `156304447203` 的 Python DOM 聚合器 `20/20 PASS`，host-scope 前 23 项 PASS，唯一失败在“查看 4 个候选”后合并断言 `HD details no silent network`。该断言同时检查候选链接数和权限请求计数，当前日志没有拆出两项实际值。
+- **UI 诊断修正**：将候选链接数与权限请求数分别采集并打印 `HD_DETAILS_DIAGNOSTIC`，失败消息同时携带实际值；不先放宽 4 候选或零权限请求预期，待下一次真实 Chromium 结果确认是候选数据/fixture 还是无意权限请求。
+- **Windows Runner 事实**：同一 Run 的 Windows Job `156304721343` 已 PASS Native Host source contract `101 assertions`、构建、自测、framed protocol `30 assertions`、uninstall safety `25 assertions`；install safety 首次成功安装用例报 `HOST_BUILD_FAILED`。测试 mock 用 PowerShell function 替代 native `dotnet` 命令，但只设置 global `LASTEXITCODE`，没有设置调用者脚本作用域的变量；installer 从其脚本作用域读取退出码，因此模拟成功被误判为失败。
+- **Windows mock 修正**：dotnet mock 在正常与参数错误分支均同步设置 global 与 caller-scope `LASTEXITCODE`，让 function shim 正确模拟外部命令退出码；生产 installer 的退出码检查和错误路径不放宽。
+- **Guard 同步**：两个测试文件新 Blob `43f1cde9874ef2f5a9d24d273f7007ccb5fee441` / `cfe37226c9c95fbed6d74cc096e903c062dbccca` 更新其精确 Guard test pins；install-safety 的 AUTHORIZED test blob 与 supplemental pin 均同步。
+- **待验证**：UI diagnostic 与 Windows dotnet mock 修正尚未在新 SHA Runner 执行；候选详情权限行为、安装事务 staging/rollback 所有断言继续 PENDING。父 SHA 的 Windows build/protocol/uninstall PASS 不等于 install safety PASS。PR #102 仍 OPEN / DRAFT / 未合并 / TEST-ONLY。
+
 ## 2026-12-20｜Native Host 安装安全 Windows 夹具前置目录修复（KZ-INSTALL-SAFETY-LOCALAPPDATA-26）
 
 - **精确父基线**：PR #102 HEAD `f0c78d2a7994e11b4c8c7d1ba5f493bb9183ff9c`；install-safety PowerShell test Blob `ca97edb07365569b967c009e08232d148f808945`。

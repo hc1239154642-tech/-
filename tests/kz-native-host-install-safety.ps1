@@ -31,12 +31,14 @@ function dotnet {
   $outputIndex = [Array]::IndexOf($arguments, "-o")
   if ($outputIndex -lt 0 -or $outputIndex + 1 -ge $arguments.Count) {
     $global:LASTEXITCODE = 97
+    Set-Variable -Scope 1 -Name LASTEXITCODE -Value 97
     return
   }
   $outputPath = [string]$arguments[$outputIndex + 1]
   New-Item -ItemType Directory -Force -Path $outputPath | Out-Null
   [IO.File]::WriteAllText((Join-Path $outputPath "JingSou.KzNativeHost.exe"), ("host-build-" + $script:BuildCalls))
   $global:LASTEXITCODE = $script:DotnetExitCode
+  Set-Variable -Scope 1 -Name LASTEXITCODE -Value $script:DotnetExitCode
 }
 
 function Set-Item {
