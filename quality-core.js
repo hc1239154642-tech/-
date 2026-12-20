@@ -15,7 +15,7 @@
   function taskGeneration(r){
     const value=r?.taskCreatedAt;
     if(typeof value==='number')return Number.isSafeInteger(value)&&value>0?value:0;
-    if(typeof value==='string'&&/^[1-9]\\d*$/.test(value.trim())){
+    if(typeof value==='string'&&/^[1-9]\d*$/.test(value.trim())){
       const parsed=Number(value.trim());
       return Number.isSafeInteger(parsed)&&parsed>0?parsed:0;
     }
