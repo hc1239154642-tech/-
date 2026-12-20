@@ -116,7 +116,7 @@ async function exercise(G,B,A){
    recoveryGuard:{run:async(_task,_kind,fn)=>fn({current:()=>true,retryTabId:8})},
    admitSearchNetwork:async(_key,fn,opts)=>{if(!await opts.current())return 'blocked';return fn();},
    readGalleryTask:async()=>task,writeGalleryTask:async()=>true,livePublishQueue:Promise.resolve(),
-   assertDispatchSnapshot:async()=>{},retryLiveEngine:async()=>{started++;return 'started'},
+   assertDispatchSnapshot:async()=>{},assertEngineVisible:async()=>E,retryLiveEngine:async()=>{started++;return 'started'},
    collectExistingEngineResultsLocked:async()=>{started++;return 'started'},
    reserveGalleryRetry:reserve,galleryRetryManagerTasks:managerTasks,galleryRetryManagerGroups:managerGroups,galleryRetryManagerGroupIds:managerGroupIds,
    cancelledGalleryRetryKeys:cancelled,pausedGalleryRetryGroups:paused,globalSearchManager,galleryTabs:new Map(),withUploadTabFocus:(_retryTab,_gallery,fn)=>fn()
