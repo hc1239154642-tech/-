@@ -3597,7 +3597,7 @@ def active_ledger_structure_valid(blob):
     # The append-only ledger may carry historical leading blank lines; do not
     # normalize its bytes because the parent-prefix/suffix check is immutable.
     text = blob.decode('utf-8')
-    return len(blob) >= 1000 and text.lstrip('\\n').startswith('## ')
+    return len(blob) >= 1000 and text.lstrip('\n').startswith('## ')
 
 def verify_active_ledger(ref, candidate):
     identity = candidate.get(ACTIVE_LEDGER)
@@ -3660,8 +3660,8 @@ def check(ref):
 
 def self_test():
     require(active_ledger_structure_valid(b'## ' + b'x' * 1200), 'active ledger header accepted')
-    require(active_ledger_structure_valid(b'\\n\\n## ' + b'x' * 1200), 'active ledger preserves allowed leading blank lines')
-    require(not active_ledger_structure_valid(b' \\n## ' + b'x' * 1200), 'active ledger rejects leading spaces before header')
+    require(active_ledger_structure_valid(b'\n\n## ' + b'x' * 1200), 'active ledger preserves allowed leading blank lines')
+    require(not active_ledger_structure_valid(b' \n## ' + b'x' * 1200), 'active ledger rejects leading spaces before header')
     # Reject duplicate dict-literal keys before Python silently overwrites an
     # earlier source authorization with a stale later entry.
     module = ast.parse(open(__file__, encoding='utf8').read(), filename=__file__)
@@ -3692,8 +3692,8 @@ def self_test():
                 require(test_blob == AUTHORIZED[test_path]['after'], 'authorized self-test blob mismatch: '+test_path)
             if test_path in pins:
                 require(test_blob[1] == pins[test_path], 'authorized test blob disagrees with supplemental pin: '+test_path)
-    old_ledger = ('old-prefix\\n## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）\\nold-table\\n## 集中清理收口：已验证范围与剩余条件\\nold-history\\n').encode('utf-8')
-    new_ledger = ('new-entry\\nold-prefix\\n## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）\\nnew-table\\n## 集中清理收口：已验证范围与剩余条件\\nold-history\\n').encode('utf-8')
+    old_ledger = ('old-prefix\n## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）\nold-table\n## 集中清理收口：已验证范围与剩余条件\nold-history\n').encode('utf-8')
+    new_ledger = ('new-entry\nold-prefix\n## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）\nnew-table\n## 集中清理收口：已验证范围与剩余条件\nold-history\n').encode('utf-8')
     require(ledger_is_append_only(new_ledger, old_ledger))
     require(not ledger_is_append_only(new_ledger.replace(b'old-history', b'changed-history'), old_ledger))
     require(not ledger_is_append_only(new_ledger.replace(b'old-prefix', b'changed-prefix'), old_ledger))
