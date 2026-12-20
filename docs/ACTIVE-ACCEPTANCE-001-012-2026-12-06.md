@@ -3,7 +3,7 @@
 - **源码修复**：分页续作在共享图库存储锁内重新验证最新 receipt 必须仍为 `resumeAvailable===true`、模式仍为 `same-origin-pagination`、token 仍匹配、状态未领取，且原始 `sourceIdentity` 与锁外观察到的原标签页/Document 完全一致。此前仅排除 `resumeState==="claimed"`，并未排除其他写入者将 receipt 关闭但保留 token 的状态；现在这种状态不能被旧点击覆盖。
 - **任务绑定**：`claimPageImageResumeReceipt` 将 `resumeClaimedForExtractionId` 写入一次性 claim；存储回读同时核验 extractionId、claim task id、token、sourceIdentity 和完整 proof。跨任务、跨 Document、并发关闭或回读不一致均失败关闭。
 - **回归覆盖**：`tests/page-image-extraction.cjs` 新增锁内 receipt 已关闭拒绝、原 Document 身份一致性和 claim extractionId 回读静态门禁，并扩展 claim helper 对任务绑定字段的断言。Guard 精确 pin 已更新。
-- **源码身份**：`background.js` Blob `adafeb83598ac3dfca50d060bc127af78a6b2634`；`tests/page-image-extraction.cjs` Blob `86a68952f2df23206fd0f2bc17c3d000d01a7ce8`；`tools/main_integration_guard.py` Blob `eea782fb42a6ecd62fa52dfdf9d69ea6a5f9c2dc`。
+- **源码身份**：`background.js` Blob `adafeb83598ac3dfca50d060bc127af78a6b2634`；`tests/page-image-extraction.cjs` Blob `86a68952f2df23206fd0f2bc17c3d000d01a7ce8`；`tools/main_integration_guard.py` Blob `d1db9f8e85643afa231b802757e5dab981ff33b9`。
 - **验证边界**：本轮已完成 GitHub 源码写入和 blob 身份核对；尚未执行 Node 测试、Guard、Actions Runner、Windows Chrome 或真实网页续采。上述项目保持 NOT_RUN，不将源码写入等同于 PASS。PR #102 仍为 Draft / TEST-ONLY，不合并、不发布。
 
 ## 2026-12-20｜PR #102 本批次最新回读与零作业工作流状态（BATCH-READBACK-01）
