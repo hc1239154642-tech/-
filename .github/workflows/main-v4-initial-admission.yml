@@ -31,6 +31,8 @@ jobs:
           node tests/google-image-source-gallery-chain.cjs
           node tests/cross-engine-source-provenance.cjs
           node tests/gallery-retry-queue.cjs
+          node tests/global-search-task-manager.cjs
+          node tests/main-v4-retry-final-write-fence.cjs
           node tests/main-v4-visual-entry-completeness.cjs
           node tests/visual-score-v3.cjs
       - name: Enforce single-trigger M144 regression workflow
