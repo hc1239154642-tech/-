@@ -7,7 +7,7 @@ const Q=require('../gallery-quality.js');
 const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
 const data = {};
 const ledger = new Map();
-let downloadSearchResult = [], failLedgerPutCount = 0, downloadChangeListener = null, cancelledDownloads = [];
+let downloadSearchResult = [], failLedgerPutCount = 0, downloadChangeListener = null, cancelledDownloads = [], legacyMigrationDone=false;
 const storage = {
   async get(keys) {
     if (typeof keys === 'string') keys = [keys];
@@ -29,7 +29,7 @@ const context = vm.createContext({
   },
   JingSouDownloadLedger: {
     async withLock(fn) { return fn(); },
-    async migrate() {}, async get(id) { return ledger.get(id); },
+    async migrate(snapshot) { if(legacyMigrationDone)return 0;legacyMigrationDone=true;let imported=0;for(const row of Object.values(snapshot||{})){if(row&&Number.isInteger(row.id)&&!ledger.has(row.id)){ledger.set(row.id,row);imported++;}}return imported; }, async get(id) { return ledger.get(id); },
     async put(row) { if(failLedgerPutCount>0){failLedgerPutCount--;throw Error('SIMULATED_TRANSIENT_LEDGER_WRITE');} ledger.set(row.id, row); }, async list() { return [...ledger.values()]; }
   },
   ensureOffscreenDocument: async () => {},
@@ -56,6 +56,9 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   assert.equal(data['galleryTask:a'].taskId, 'a');
   data.downloadAudit = {'9':{id:9,taskId:'legacy',resultId:'result',status:'completed'}};
   assert.equal(await context.reserveDownloadIdentity({taskId:'legacy',resultId:'result'}), null);
+  ledger.delete(9);
+  assert.ok(await context.reserveDownloadIdentity({taskId:'legacy',resultId:'result'}),'stale compatibility cache must not block a new attempt after one-time migration and IDB deletion');
+
   data.downloadAudit = {'7':{id:7,taskId:'retry',resultId:'result',status:'queued'}};
   ledger.set(7,{id:7,taskId:'retry',resultId:'result',status:'interrupted'});
   assert.ok(await context.reserveDownloadIdentity({taskId:'retry',resultId:'result'}));
