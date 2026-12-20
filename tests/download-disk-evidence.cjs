@@ -43,6 +43,9 @@ A.ok(ledgerSource.includes('a.result.map(publicRecord)'),'public snapshot must s
   ['id',999],['taskId','other-task'],['taskCreatedAt',101],['resultId','other-result'],
   ['sourceEngine','other-engine'],['status','interrupted'],['bytesReceived',99],['totalBytes',99],
   ['verifiedOriginalSha256','b'.repeat(64)],['photoEvidenceId','other-photo'],
+  ['verifiedOriginalByteLength',999],['verifiedOriginalWidth',999],['verifiedOriginalHeight',999],
+  ['quality','preview-only'],['reportedMime','image/jpeg'],['identityHash','other-identity'],
+  ['retryMode','other-retry'],['reconciliationPending',true],
   ['updatedAt',999],['fileExists',false],['diskCheckedAt',999]
  ];
  for(const [field,value] of casFields){
