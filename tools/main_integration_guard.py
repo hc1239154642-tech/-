@@ -2423,7 +2423,7 @@ AUTHORIZED = {
         'before': ('100644', 'ae92620e39e2cd2b67a2c1f9e5843d0f1c168f27'),
         'after': ('100644', 'e9f8750a8ffc997c10066f26b5dfcf1b2d7ad980'),
         'tests': [
-            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', 'e45eb91930456d2c9624babebd8d828b8e706afd')},
+            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '2f06f7767b988a77256491471a2b514c570f9b04')},
         ],
     },
     'tasks.js': {
@@ -2476,7 +2476,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '96faf990991814e22a0aecc71b4f41027f2c8fe9'),
+        'after': ('100644', 'ed14ad932112d56b19c7a69248fa73ffe6583b91'),
         'tests': [
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
