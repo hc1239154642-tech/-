@@ -49,14 +49,16 @@ internal static class Program
 
         try
         {
+            var input = Console.OpenStandardInput();
+            var output = Console.OpenStandardOutput();
             while (true)
             {
-                var header = ReadExact(Console.OpenStandardInput(), 4);
+                var header = ReadExact(input, 4);
                 if (header is null) break;
                 var length = BinaryPrimitives.ReadInt32LittleEndian(header);
                 if (length is <= 0 or > MaxMessageBytes)
                     throw new InvalidDataException("NATIVE_MESSAGE_LENGTH_INVALID");
-                var body = ReadExact(Console.OpenStandardInput(), length)
+                var body = ReadExact(input, length)
                     ?? throw new EndOfStreamException("NATIVE_MESSAGE_TRUNCATED");
                 Reply reply;
                 try
@@ -70,7 +72,7 @@ internal static class Program
                 {
                     reply = new Reply("", false, SafeCode(ex));
                 }
-                WriteReply(reply);
+                WriteReply(output, reply);
             }
         }
         catch (Exception ex)
@@ -342,11 +344,10 @@ internal static class Program
         return data;
     }
 
-    private static void WriteReply(Reply reply)
+    private static void WriteReply(Stream output, Reply reply)
     {
         var bytes = JsonSerializer.SerializeToUtf8Bytes(reply);
         if (bytes.Length > MaxMessageBytes) throw new InvalidDataException("NATIVE_REPLY_TOO_LARGE");
-        var output = Console.OpenStandardOutput();
         Span<byte> header = stackalloc byte[4];
         BinaryPrimitives.WriteInt32LittleEndian(header, bytes.Length);
         output.Write(header);
