@@ -179,9 +179,20 @@ function galleryRecoveryDetail(snapshot){
 
 async function refreshDownloadDiskEvidence(snapshot,options={}){
  if(!snapshot||!Array.isArray(snapshot.rows))return snapshot;
- const reader=globalThis.JingSouDownloadDiskEvidence;
- if(!reader||typeof reader.refresh!=="function")throw Error("DOWNLOAD_DISK_EVIDENCE_UNAVAILABLE");
- return {...snapshot,rows:await reader.refresh(snapshot.rows,options)};
+ const reader=globalThis.JingSouDownloadDiskEvidence,ledger=options.ledger||globalThis.JingSouDownloadLedger;
+ if(!reader||typeof reader.refresh!=="function"||typeof reader.sameAttempt!=="function"||typeof ledger?.snapshot!=="function")
+  throw Error("DOWNLOAD_DISK_EVIDENCE_UNAVAILABLE");
+ const checked=await reader.refresh(snapshot.rows,options),latest=await ledger.snapshot();
+ if(!Array.isArray(latest?.rows))throw Error("DOWNLOAD_LEDGER_SNAPSHOT_UNAVAILABLE");
+ const checkedById=new Map(checked.map(row=>[row.id,row]));
+ const rows=latest.rows.map(current=>{
+  const observed=checkedById.get(current.id),fresh=observed?.diskEvidenceFresh===true&&reader.sameAttempt(observed,current);
+  const next={...current,fileExists:fresh?current.fileExists:null,diskEvidenceFresh:fresh};
+  delete next.diskProbeId;
+  if(!fresh)delete next.diskCheckedAt;
+  return next;
+ });
+ return {...latest,rows};
 }
 
 function galleryDownloadChain(snapshot,ledger,photoEvidence=[],sourceEvidenceAvailable=true){
