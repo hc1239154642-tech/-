@@ -11,7 +11,7 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
   const root={};const L=new Function("globalThis","indexedDB",ledgerSrc+"\nreturn globalThis.JingSouDownloadLedger;")(root,indexedDB);
   return {L,holdOpen(){let release,entered;openHold=new Promise(r=>release=r);const reached=new Promise(r=>entered=r);openEntered=entered;return {release,reached};},read:()=>({rows:[...state.attempts.values()],checks:[...state.checks.values()],meta:[...state.meta.values()]})};
  }
- const attempt={id:12,status:"completed",taskId:"T",taskCreatedAt:1700000000000,resultId:"R",sourceEngine:"google",updatedAt:1,bytesReceived:10,totalBytes:10,verifiedOriginalByteLength:10,fileExists:true,diskCheckedAt:1},other={id:13,status:"completed",updatedAt:1},check={downloadId:12,taskId:"T",taskCreatedAt:1700000000000,resultId:"R",sourceEngine:"google",status:"verified-pass",expectedOriginalBytes:10,sha256:"a".repeat(64)};
+ const attempt={id:12,status:"completed",taskId:"T",taskCreatedAt:1700000000000,resultId:"R",sourceEngine:"google",updatedAt:1,bytesReceived:10,totalBytes:10,verifiedOriginalByteLength:10,fileExists:true,diskCheckedAt:1},other={id:13,status:"completed",updatedAt:1},check={downloadId:12,taskId:"T",taskCreatedAt:1700000000000,resultId:"R",sourceEngine:"google",status:"verified-pass",bytes:10,expectedOriginalBytes:10,sha256:"a".repeat(64)};
  const diskItem={id:12,state:"complete",exists:true,bytesReceived:10,totalBytes:10};
  await test("browser reconciliation pending marker survives durable ledger roundtrip",async()=>{
   const d=database([]);await d.L.put({...attempt,reconciliationPending:true});
