@@ -1122,7 +1122,7 @@ AUTHORIZED = {
     },
     'download-ledger.js': {
         'before': ('100644', 'b568936d46635abcb1edc363608e818567cda959'),
-        'after': ('100644', 'dc6208eab71f3c8435a3d306bc186ef18d34c94d'),
+        'after': ('100644', '9cccc4e9b4149e064fb2cc2167ec0b58ce8b391f'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
         'test_blob': ('100644', 'a19262b201436bf2e8b37bc2bbc7602da902c752'),
 
@@ -2436,7 +2436,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '218acd76c1df8798b5d1dbaaacbb2342951041f7'),
+        'after': ('100644', 'fe2ccd22aba61403585471af6734e23b695066ff'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
