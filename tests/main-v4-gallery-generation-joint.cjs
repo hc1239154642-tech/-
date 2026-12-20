@@ -10,7 +10,7 @@ async function exercise(G,B,A){
  const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}};
  for(const variant of ['unchanged','generation','task','source','query','override','late-response','late-error'])await t('retry '+variant,async()=>{
   const state=base(),summary={textContent:'initial'},gate=deferred(),response=deferred(),messages=[],ui={};
-  const chrome={runtime:{sendMessage:async m=>{messages.push(m);return m.type==='closeGalleryRetryGroup'?{ok:true}:response.promise;}}};
+  const chrome={runtime:{sendMessage:async m=>{messages.push(m);return m.type==='closeGalleryRetryGroup'?Promise.resolve({ok:true}):response.promise;}}};
   const $=selector=>selector==='#summary'?summary:(ui[selector]||(ui[selector]={hidden:false,disabled:false,textContent:''}));
   const queueSource=cut(G,'const galleryRetryQueue=JingSouGalleryRetryQueue.create({','let engineClickTimer = null;');
   const galleryRetryQueue=compile(queueSource,'galleryRetryQueue',{JingSouGalleryRetryQueue:require('../gallery-retry-queue.js'),state,$,chrome});
@@ -21,12 +21,12 @@ async function exercise(G,B,A){
   if(variant==='source')state.sourceImage='different';
   if(variant==='query')state.searchValue='different';
   if(variant==='override')state.engineSourceOverrides[E.id]={dataUrl:'different'};
-  gate.resolve('image');await Promise.resolve();await Promise.resolve();
+  gate.resolve('image');await new Promise(resolve=>setImmediate(resolve));
   if(variant.startsWith('late-')){state.taskCreatedAt=2;summary.textContent='new';}
   if(variant==='late-error')response.reject(Error('old failure'));else response.resolve({ok:true,count:3});
   await run;await galleryRetryQueue.waitForIdle('task-001',1);
   const expected=['unchanged','late-response','late-error'].includes(variant)?1:0;
-  A.equal(messages.filter(m=>m.type==='retryLiveEngine').length,expected);
+  A.equal(messages.filter(message=>message.type==='retryLiveEngine').length,expected);
   if(variant==='unchanged')A.ok(summary.textContent.includes('3'));
   if(variant.startsWith('late-'))A.equal(summary.textContent,'new');
  });
