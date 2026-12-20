@@ -1315,15 +1315,21 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       await JingSouGalleryQuality.withGalleryStorage(navigator.locks,async()=>{
         const latest=await chrome.storage.local.get("extractedImages");
         const latestPayload=latest.extractedImages,latestReceipt=latestPayload?.collectionReceipt;
-        if(latestPayload?.extractionId!==message.extractionId||latestReceipt?.resumeToken!==message.resumeToken||
+        if(latestPayload?.extractionId!==message.extractionId||latestReceipt?.mode!=="same-origin-pagination"||
+           latestReceipt?.resumeAvailable!==true||latestReceipt?.resumeToken!==message.resumeToken||
            latestReceipt?.resumeState==="claimed"||
+           JSON.stringify(latestReceipt?.sourceIdentity)!==JSON.stringify(sourceIdentity)||
            JSON.stringify(await pageImageResumeProof(latestPayload.images,latestReceipt))!==JSON.stringify(latestReceipt.resumeProof)||
            JSON.stringify(latestReceipt.resumeProof)!==JSON.stringify(receipt.resumeProof))
-          throw Error("续采任务、图片集合或分页游标已变化；拒绝重复续作");
+          throw Error("续采任务、原 Document、图片集合或分页游标已变化；拒绝重复续作");
         await chrome.storage.local.set({extractedImages:{...latestPayload,collectionReceipt:claimed}});
         const verified=await chrome.storage.local.get("extractedImages");
-        if(verified.extractedImages?.collectionReceipt?.resumeState!=="claimed"||
-           verified.extractedImages?.collectionReceipt?.resumeToken!==message.resumeToken)
+        if(verified.extractedImages?.extractionId!==message.extractionId||
+           verified.extractedImages?.collectionReceipt?.resumeState!=="claimed"||
+           verified.extractedImages?.collectionReceipt?.resumeClaimedForExtractionId!==message.extractionId||
+           verified.extractedImages?.collectionReceipt?.resumeToken!==message.resumeToken||
+           JSON.stringify(verified.extractedImages?.collectionReceipt?.sourceIdentity)!==JSON.stringify(sourceIdentity)||
+           JSON.stringify(verified.extractedImages?.collectionReceipt?.resumeProof)!==JSON.stringify(receipt.resumeProof))
           throw Error("续采凭证写入回读不一致");
       });
       const result=await extractPageImages({id:sourceIdentity.tabId,url:sourceUrl.href,title:String(payload.pageTitle||"网页图片").slice(0,500),
@@ -6509,7 +6515,7 @@ function claimPageImageResumeReceipt(receipt,extractionId,resumeToken,now=Date.n
     receipt.resumeToken!==resumeToken||receipt.resumeState==="claimed"||
     !receipt.resumeProof||!Number.isSafeInteger(receipt.resumeProof.imageCount)||
     !/^[a-f0-9]{64}$/.test(receipt.resumeProof.proofSha256||""))return null;
- return {...receipt,resumeAvailable:false,resumeState:"claimed",resumeClaimedAt:now};
+ return {...receipt,resumeAvailable:false,resumeState:"claimed",resumeClaimedForExtractionId:extractionId,resumeClaimedAt:now};
 }
 function safePageImageNextUrl(currentUrl,candidates){
  let current;try{current=new URL(currentUrl)}catch{return{status:"invalid-current"}}
