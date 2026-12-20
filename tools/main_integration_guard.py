@@ -3394,7 +3394,7 @@ AUTHORIZED = {
     },
 
     'tests/host-scope-icon-dom.py': {
-        'before': ('100644', 'b6e604a4eb743dee695d2ca6d7f0cf054235c2ed'),
+        'before': ('100644', 'f98be287902a4c0e7ac0ec7eb094dbd7546cfcfd'),
         'after': ('100644', 'c32fb029f1ea47f92f7988370fdb6e5bd0e241cb'),
         'tests': [{'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', 'c32fb029f1ea47f92f7988370fdb6e5bd0e241cb')}],
     },

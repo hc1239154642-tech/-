@@ -5,7 +5,7 @@
 - **Chromium 离线 DOM 夹具**：`tests/host-scope-icon-dom.py` 引用了不存在的根目录 `identity.js`，真实文件位于 `resource/identity.js`；改为加载正确依赖路径，仍保留无浏览器错误、4 个 HD 候选链接和零权限请求断言。
 - **下载核验夹具**：两条下载 attempt 使用相同 resultId，生产 UI 正确按逻辑任务合并成 1 组，而测试误等“下载任务 2”导致 5 秒超时。改为等待 1 个逻辑任务组，并同时确认 IndexedDB 中 ID 101/102 两条 durable attempts 均存在后再触发文件解码，未放宽 stale snapshot fence。
 - **Windows Native Host 安装夹具**：Run `50657324067` 的 install safety 报 `EXPECTED_INSTALL_FAILURE_HOST_BUILD_FAILED_GOT_`；dotnet mock 的 native process exit code 未稳定传播到 installer 调用环境。本次在模拟 native command 后显式同步全局 `LASTEXITCODE`，仍要求失败路径实际触发 HOST_BUILD_FAILED 并验证旧 exe/manifest/registry 回滚。
-- **Guard**：同步 background.js、R13、host-scope DOM、download verifier、Windows install safety 的精确 Blob pins 和 AUTHORIZED source/test mapping；未删除 Guard、未降低断言。
+- **Guard**：同步 background.js、R13、host-scope DOM、download verifier、Windows install safety 的精确 Blob pins 和 AUTHORIZED source/test mapping；新 Runner 的首次 Guard self-test 揭示 host-scope 自身测试变更的 `before` 必须绑定 Guard 的 SOURCE commit（`f98be287...`），不能绑定前一 PR HEAD；现已修正该基线映射，未删除 Guard、未降低断言。
 - **待 Runner 复核**：上述改动仅为源码/测试/Guard/report 提交，必须由新 SHA 的 Linux Chromium、Windows install safety、Python Guard self-test、Full V4 admission 再跑后才能记 PASS。Windows 用户主机安装/卸载/升级回滚、7 UI 实测、Google/Bing/Yandex/Baidu/Sogou/360 真实网页与 TEST-ONLY ZIP 仍未完成。
 
 ## 2026-12-20｜高清候选 UI 断言诊断与 Windows dotnet Mock 作用域修正（UI-HD-DIAGNOSTIC-WIN-MOCK-28）
