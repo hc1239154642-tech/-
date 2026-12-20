@@ -177,6 +177,21 @@ jobs:
         run: |
           git fetch origin refs/heads/archive/v4.0.0.28-ad-run556:refs/remotes/origin/archive/v4.0.0.28-ad-run556 refs/heads/archive/main-pre-v4-convergence-20261204:refs/remotes/origin/archive/main-pre-v4-convergence-20261204 refs/heads/archive/all-recorded-heads-20261204:refs/remotes/origin/archive/all-recorded-heads-20261204
           python tools/main_integration_guard.py HEAD
+      - name: Build exact-source private TEST-ONLY extension archive
+        run: |
+          git fetch origin main:refs/remotes/origin/main
+          python tools/build_alpha.py HEAD "$RUNNER_TEMP/JingSou-V4.0.0.28-TEST-ONLY.zip" --baseline origin/main
+          python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou-V4.0.0.28-TEST-ONLY.zip" HEAD
+          sha256sum "$RUNNER_TEMP/JingSou-V4.0.0.28-TEST-ONLY.zip" | tee "$RUNNER_TEMP/JingSou-V4.0.0.28-TEST-ONLY.zip.sha256"
+      - name: Retain exact-source TEST-ONLY extension component
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-v4-extension-test-only-\${{ github.sha }}
+          path: |
+            \${{ runner.temp }}/JingSou-V4.0.0.28-TEST-ONLY.zip
+            \${{ runner.temp }}/JingSou-V4.0.0.28-TEST-ONLY.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
   windows-native-host:
     name: Windows native host build and protocol regression
     needs: download-evidence-regression
