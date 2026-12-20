@@ -61,6 +61,8 @@ A.equal(record.version,2);A.equal(record.searchTaskId,context.taskId);A.equal(re
  const syncedImage=saved.images[0];
  A.equal(Q.photoEvidenceMatchesImage(syncedImage,record,context),true,'download certification requires exact persisted source receipt');
  A.equal(Q.photoEvidenceMatchesImage({...syncedImage,sourcePage:'https://site.example.com/other'},record,context),false,'source page drift invalidates the persisted receipt');
+ A.equal(Q.photoEvidenceMatchesImage({...syncedImage,sourceId:'wrong-source'},record,context),false,'canonical source identity drift invalidates the persisted receipt');
+ A.equal(Q.photoEvidenceMatchesImage({...syncedImage,originalVerificationStatus:'verified-below-threshold'},record,context),false,'verification decision drift invalidates the persisted receipt');
  A.equal(Q.photoEvidenceMatchesImage(syncedImage,{...record,createdAt:101},context),false,'gallery generation drift invalidates the persisted receipt');
  const downloadEvidence=await Q.readGalleryDownloadEvidence(storage,locks,{...context,current:()=>true});
  A.equal(downloadEvidence.snapshot.createdAt,context.createdAt);A.deepEqual(downloadEvidence.photoEvidence,[record]);
