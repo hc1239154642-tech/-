@@ -262,7 +262,7 @@ AUTHORIZED = {
         'test_blob': ('100644', '984977b46ca106d61090fc9a26c399ecb6252b05'),
     },
     'tests/wf-hd-background.cjs': {
-        'before': None,
+        'before': ('100644', 'bd3ddce4d86bcb10ba7a0b0528d12b4589975b54'),
         'after': ('100644', '4d62960b05279bc3327a6fa5c7aa665609a27cfa'),
         'test': 'tests/wf-hd-background.cjs',
         'test_blob': ('100644', '4d62960b05279bc3327a6fa5c7aa665609a27cfa'),
