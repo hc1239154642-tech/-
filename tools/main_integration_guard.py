@@ -94,7 +94,7 @@ AUTHORIZED = {
         'after': ('100644', '625f88063759890b17c52d813f7c9636256d8c9c'),
         'tests': [
             {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', 'c736786c70144397a95747676c5961624be3c1da')},
-            {'path': 'tests/kz-native-host-install-safety.ps1', 'blob': ('100644', 'cfe37226c9c95fbed6d74cc096e903c062dbccca')},
+            {'path': 'tests/kz-native-host-install-safety.ps1', 'blob': ('100644', '541a7878579c975bf32f2303af3fc306b67726bc')},
         ],
     },
     'tools/kz-native-host/uninstall.ps1': {
@@ -3610,7 +3610,7 @@ PINNED_FILES = (
     ('tests/kz-native-host-contract.cjs', 'c736786c70144397a95747676c5961624be3c1da'),
     ('tests/kz-native-host-protocol.cjs', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74'),
     ('tests/kz-native-host-uninstall-safety.ps1', 'f2924bf5ae7ebee2e0b3cc60904e58b5c708f950'),
-    ('tests/kz-native-host-install-safety.ps1', 'cfe37226c9c95fbed6d74cc096e903c062dbccca'),
+    ('tests/kz-native-host-install-safety.ps1', '541a7878579c975bf32f2303af3fc306b67726bc'),
     ('.github/workflows/download-evidence-consistency.yml', '1acb21b61da5f2e7406fc9f0f46b223535618d28'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
 )

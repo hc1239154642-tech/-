@@ -37,8 +37,7 @@ function dotnet {
   $outputPath = [string]$arguments[$outputIndex + 1]
   New-Item -ItemType Directory -Force -Path $outputPath | Out-Null
   [IO.File]::WriteAllText((Join-Path $outputPath "JingSou.KzNativeHost.exe"), ("host-build-" + $script:BuildCalls))
-  $global:LASTEXITCODE = $script:DotnetExitCode
-  Set-Variable -Scope 1 -Name LASTEXITCODE -Value $script:DotnetExitCode
+  cmd /c exit $script:DotnetExitCode
 }
 
 function Set-Item {
