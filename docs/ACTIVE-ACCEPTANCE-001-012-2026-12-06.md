@@ -2807,7 +2807,7 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **生产修复**：withAttemptSlot 将调用方结果与锁生命周期拆开：调用方超时后及时获得 unknown 结果，但 per-download Web Lock 继续持有到底层 Chrome 查询 promise 真正 settle；页面关闭仍由浏览器自动释放锁。全局六槽锁和 per-download 锁同时覆盖真实查询生命周期。
 - **回归**：tests/download-disk-evidence.cjs 新增同一 downloadId 的挂起查询超时后，第二页面不得启动新查询；释放底层 promise 后锁才释放。
 - **当前精确 Blob**：download-disk-evidence.js = 57cfb662fbb1058ab0b25c727cb5c8ea9a43c17d；tests/download-disk-evidence.cjs = 134199cc96278619717f62dbfd6db849838e7477；Guard = 496b622ee92cea2dc9102a7591b362fa516b6ddb。
-- **工具侧验证**：模块与测试语法解析 PASS；上一轮 nested-CAS V8 探针仍适用。该新 timeout lease CJS 用例尚待完整 Node/Actions Runner 执行。
+- **Actions 验证**：Run `50632345646`（push）与 `50632348835`（pull_request）均在 commit `6536ca7c6b1e0bf86ae288f42e7249173b49aa47` 上取得 1 Job / SUCCESS；包括 timeout lease、同 downloadId 跨页互斥、六槽跨页上限、超时后不启动排队查询，以及完整 V4 source admission Guard。新 timeout lease CJS 已由 Node 20 Runner 执行通过。该专项仍不替代 Windows Chrome 实机验证。
 - **测试准备**：在 Windows Chrome 实机验证：一个页面触发挂起查询并等待 UI 超时，另一个任务中心/质量页不得重复查询同一 downloadId；随后关闭首个扩展页，确认 Chrome promise settle 或上下文销毁后锁释放，后续查询可以正常取得新鲜 exists 状态。
 - **验收边界**：Actions 最新提交是否取得有效 Runner 以 Jobs 数量为准；当前环境未执行 Windows Chrome 实机。PR #102 仍 OPEN / DRAFT / 未合并。
 
