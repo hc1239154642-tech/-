@@ -2395,7 +2395,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-product-download-context.cjs', 'blob': ('100644', '63c3be5cfca070c0ccce7ea216b9083f9d2d9023')},
             {'path': 'tests/main-v4-original-mime-signature.cjs', 'blob': ('100644', '28a022dede784644a0f49a79ba83bb19faa74526')},
             {'path': 'tests/main-v4-gallery-source-console-catalog.cjs', 'blob': ('100644', '994719a69f92521d3569d18f2522f7589fb7c219')},
-            {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', '48399e11ffca66cb1815835e6b39337c8a5a5927')},
+            {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', '573dcdf60cd7fc597ae585be83f79b7b2ba2cad7')},
         ],
 
 
@@ -2410,16 +2410,16 @@ AUTHORIZED = {
     },
     'visual-score.js': {
         'before': ('100644', '96bb44de000843cf83a9b326cfac1b65da6ed0d9'),
-        'after': ('100644', '5f9cc6d4859052517c03db699dc06367d9acdd24'),
+        'after': ('100644', '1acd9f7820dddc7bcb74d0c34c9703ca63847cfc'),
         'tests': [
-            {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', '48399e11ffca66cb1815835e6b39337c8a5a5927')},
+            {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', '573dcdf60cd7fc597ae585be83f79b7b2ba2cad7')},
         ],
     },
     'gallery-hd-rules.js': {
         'before': ('100644', '98e321184bbe7ec0acd36ec408e915bfd726e06a'),
         'after': ('100644', '8db0fbb1cf24b4817b127194ea4a2a3012434b7a'),
         'tests': [
-            {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', '48399e11ffca66cb1815835e6b39337c8a5a5927')},
+            {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', '573dcdf60cd7fc597ae585be83f79b7b2ba2cad7')},
         ],
     },
     'resource/bookmark-dispatch.js': {

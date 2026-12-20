@@ -86,6 +86,8 @@ function descriptorVersion3(value){
  return value?.version===3||['jointHistogram','edge','coverage'].some(key=>Object.prototype.hasOwnProperty.call(value||{},key));
 }
 function validateDescriptor(value){
+ if(value?.version!==undefined&&value.version!==2&&value.version!==3)
+   throw Error("不支持的视觉特征版本");
  if(!value||!validArray(value.hash,64,n=>n===0||n===1)||
     !validArray(value.histogram,24,validUnit)||
     !validArray(value.spatial,48,validSpatial))

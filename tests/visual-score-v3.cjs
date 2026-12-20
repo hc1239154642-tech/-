@@ -64,6 +64,7 @@ A.equal(staleTask[0].visualSimilarity,null,'visual score must not cross task gen
 A.throws(()=>visual.features(new Uint8Array(4),1,1),/9×8/);
 const malformed=(patch)=>({...ref,...patch});
 A.throws(()=>visual.similarity(malformed({hash:[...ref.hash.slice(0,63),2]}),ref),/视觉特征缺失/,'hash bits outside binary range must be rejected');
+A.throws(()=>visual.similarity(malformed({version:4}),ref),/视觉特征缺失/,'unknown descriptor versions must not downgrade to V2');
 A.throws(()=>visual.similarity(malformed({histogram:[...ref.histogram.slice(0,23),NaN]}),ref),/视觉特征缺失/,'non-finite RGB bins must be rejected');
 A.throws(()=>visual.similarity(malformed({jointHistogram:[...ref.jointHistogram.slice(0,63),-0.1]}),ref),/视觉特征缺失/,'negative joint bins must be rejected');
 A.throws(()=>visual.similarity(malformed({coverage:[...ref.coverage.slice(0,15),1.1]}),ref),/视觉特征缺失/,'coverage outside unit range must be rejected');
