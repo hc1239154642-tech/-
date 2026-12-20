@@ -1,3 +1,13 @@
+## 2026-12-20｜用户主动只读恢复已完成重试结果（RETRY-CHECKPOINT-MANUAL-READONLY-COMMIT-08）
+
+- **生产链路整改**：只有 `NO_NEXT_PAGE` 明确终止、存在最后一页完整 `galleryPageReceipt`、原 Document 回读确认且实际 staged payload 落盘后，才写入 `collectionComplete=true` 的 `same-document-read-only` checkpoint。分页中的普通 `onPage` 回调不再被误判为最终完成；`PAGE_LIMIT`、`navigation-pending`、下一页链接和中途停止均不发放可执行恢复凭证。
+- **显式恢复入口**：任务中心新增“只读提交已验证结果”按钮，仅对带有效终止 checkpoint 的 interrupted/failed/partial 引擎显示。后台 `resumeRetryCheckpoint` 只接受 `tasks.html` 扩展页发送的用户点击消息；不启动搜索、不上传文件、不导航、不重新采集。
+- **恢复前验证**：核对 taskId/createdAt/engineId、checkpoint digest、持久化 payload 的序列化与字节数、staged identity count/SHA、原已提交图片集合 count/SHA、上传 handoff/writeAttempt/result-route/result-count 回执、原 tab/window/group/Document、完整页面状态及引擎结果路由。任务/初始搜索/管理器仍运行、tab 被其它引擎占用、身份变化、任何摘要不匹配均失败关闭。
+- **一次性提交**：在图库写入锁内异步重新核对原 checkpoint、任务代次、tab/Document 与原图片集合；单次写入同时替换该引擎的图片集合、写入 resultPageReceipt 并将 checkpoint 标记为 `recoveryState=committed`。写后回读核对 staged image digest；重复点击因 checkpoint 已领取/提交而拒绝。
+- **源码与回归**：`background.js` dbdac23686e13fe9aa2c6da42abd62b76c95dca4；`tasks.js` 0f1b276f48997f9966924537eacbdf7ca88dfd06；`tests/main-v4-retry-final-write-fence.cjs` bd66274742d9c9e76478c7b0c6b2fb2cc8af0a6f；Guard a9eeddf7c44edd53373df514b36687d2e0195002。Guard 精确 pins 已同步。
+- **本轮定向验证**：background.js / tasks.js / retry test CJS 语法解析 PASS；生产 helper 的 12 项行为断言 PASS；6 项静态调用链/发送者/一次性提交契约检查 PASS；Guard 对 background/tasks/test 三个 Blob pins 全部匹配。工具侧 V8 使用 TextEncoder 兼容垫片执行，不能替代原生 Node 完整测试。
+- **未完成验证**：原生 Node 完整 CJS、Python Guard、有效 GitHub Actions Job、Windows Chrome、真实 Google/Bing/Yandex 等引擎仍为 NOT_RUN。不得将 V8 定向测试写成实机或 CI PASS。PR #102 仍 OPEN / Draft / TEST-ONLY，不合并、不打包、不发布。
+
 ## 2026-12-20｜重试暂存图片随检查点持久化（RETRY-STAGED-PAYLOAD-DURABILITY-07）
 
 - **生产缺口**：引擎重试的 `staged` 结果原先只存在 Service Worker 内存 Map；checkpoint 仅记录数量与 SHA-256 摘要。MV3 worker 重启后无法从摘要重建待提交图片，旧实现没有持久化实际暂存记录。
