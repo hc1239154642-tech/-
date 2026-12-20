@@ -118,7 +118,7 @@ async function exercise(src,gallerySrc=""){
  A.equal(closeCalls,1);A.equal(groups.size,0);A.equal(closeGroupIds.size,0);A.equal(pausedGroups.size,0);
  const rejectedKey=groupKeyFn("T",9),rejectedGroups=new Map([[rejectedKey,{taskId:"manager-reject",generation:9}]]),rejectedIds=new Map([[rejectedKey,"manager-reject"]]),rejectedPaused=new Set([rejectedKey]);
  const rejectedClose=new Function("galleryRetryGroupKey","galleryRetryManagerGroups","galleryRetryManagerGroupIds","galleryRetryManagerTasks","globalSearchManager","pausedGalleryRetryGroups",src.slice(closeStart,closeEnd)+";return closeGalleryRetryManagerGroup;")(groupKeyFn,rejectedGroups,rejectedIds,new Map(),{closeTaskGroup:()=>({accepted:true,taskPromise:Promise.reject(Error("close rejected"))})},rejectedPaused);
- rejectedClose("T",9);await Promise.resolve();await Promise.resolve();
+ const rejectedResult=rejectedClose("T",9);await rejectedResult.taskPromise.catch(()=>{});
  A.equal(rejectedGroups.size,0,"a rejected close promise still releases the exact group");A.equal(rejectedIds.size,0);A.equal(rejectedPaused.size,0);
  const preOpenPaused=new Set([groupKeyFn("T",8)]),preOpenIds=new Map([[groupKeyFn("T",8),"not-yet-open"]]),preOpenReservations=new Map();
  const closePreOpen=new Function("galleryRetryGroupKey","galleryRetryManagerGroups","galleryRetryManagerGroupIds","galleryRetryManagerTasks","globalSearchManager","pausedGalleryRetryGroups",src.slice(closeStart,closeEnd)+";return closeGalleryRetryManagerGroup;")(groupKeyFn,new Map(),preOpenIds,preOpenReservations,{closeTaskGroup:()=>{throw Error("no manager task should be sealed");}},preOpenPaused);
