@@ -4238,7 +4238,7 @@ function retryCheckpointReadOnlyRecoveryEligible(phase,cursor,tabIdentity,upload
      !Number.isSafeInteger(cursor.page)||cursor.page<1||cursor.page>5||
      typeof cursor.documentId!=="string"||!cursor.documentId||
       !Number.isSafeInteger(tabIdentity.tabId)||tabIdentity.tabId<0||!Number.isSafeInteger(tabIdentity.windowId)||tabIdentity.windowId<0||
-     !Number.isSafeInteger(tabIdentity.groupId)||tabIdentity.groupId<0||cursor.tabId!==tabIdentity.tabId||
+     !Number.isSafeInteger(tabIdentity.groupId)||tabIdentity.groupId< -1||cursor.tabId!==tabIdentity.tabId||
      cursor.windowId!==tabIdentity.windowId||cursor.groupId!==tabIdentity.groupId||
      tabIdentity.documentId!==cursor.documentId||
      tabIdentity.documentBound!==true||tabIdentity.urlMatchesPage!==true||
@@ -4332,7 +4332,7 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
     throw Error("RETRY_UPLOAD_RECEIPT_UNCONFIRMED");
   const cursor=checkpoint.cursor,identity=checkpoint.tabIdentity,tabId=checkpoint.tabId;
   if(!cursor||!identity||!Number.isInteger(tabId)||tabId<0||cursor.tabId!==tabId||
-     !Number.isInteger(identity.windowId)||identity.windowId<0||!Number.isInteger(identity.groupId)||identity.groupId<0||
+     !Number.isInteger(identity.windowId)||identity.windowId<0||!Number.isInteger(identity.groupId)||identity.groupId< -1||
      identity.tabId!==tabId||cursor.windowId!==identity.windowId||cursor.groupId!==identity.groupId||
      cursor.documentId!==identity.documentId||cursor.pageUrl!==identity.observedUrl)
     throw Error("RETRY_TAB_IDENTITY_INVALID");
