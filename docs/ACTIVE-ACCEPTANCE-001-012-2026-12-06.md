@@ -6,7 +6,7 @@
 - **一次性提交**：在图库写入锁内异步重新核对原 checkpoint、任务代次、tab/Document 与原图片集合；单次写入同时替换该引擎的图片集合、写入 resultPageReceipt 并将 checkpoint 标记为 `recoveryState=committed`。写后回读核对 staged image digest；重复点击因 checkpoint 已领取/提交而拒绝。
 - **源码与回归**：`background.js` dbdac23686e13fe9aa2c6da42abd62b76c95dca4；`tasks.js` 0f1b276f48997f9966924537eacbdf7ca88dfd06；`tests/main-v4-retry-final-write-fence.cjs` bd66274742d9c9e76478c7b0c6b2fb2cc8af0a6f；Guard a9eeddf7c44edd53373df514b36687d2e0195002。Guard 精确 pins 已同步。
 - **本轮定向验证**：background.js / tasks.js / retry test CJS 语法解析 PASS；生产 helper 的 12 项行为断言 PASS；6 项静态调用链/发送者/一次性提交契约检查 PASS；Guard 对 background/tasks/test 三个 Blob pins 全部匹配。工具侧 V8 使用 TextEncoder 兼容垫片执行，不能替代原生 Node 完整测试。
-- **未完成验证**：原生 Node 完整 CJS、Python Guard、有效 GitHub Actions Job、Windows Chrome、真实 Google/Bing/Yandex 等引擎仍为 NOT_RUN。不得将 V8 定向测试写成实机或 CI PASS。PR #102 仍 OPEN / Draft / TEST-ONLY，不合并、不打包、不发布。
+- **未完成验证**：原生 Node 完整 CJS、Python Guard、有效 GitHub Actions Job、Windows Chrome、真实 Google/Bing/Yandex 等引擎仍为 NOT_RUN。当前 HEAD 的 Push Run `50597387288` completed/failure，但 Jobs API 返回 `[]`；同 HEAD 的 `pull_request` runs 也为 `[]`，分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不能将空 Job 记作产品测试失败或通过。不得将 V8 定向测试写成实机或 CI PASS。PR #102 仍 OPEN / Draft / TEST-ONLY，不合并、不打包、不发布。
 
 ## 2026-12-20｜重试暂存图片随检查点持久化（RETRY-STAGED-PAYLOAD-DURABILITY-07）
 
