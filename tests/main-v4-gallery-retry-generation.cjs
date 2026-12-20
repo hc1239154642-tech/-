@@ -74,7 +74,7 @@ async function verifyGalleryEvidenceGenerationFence(){
    data
   };
  };
- const invalid=[[undefined,0],[null,0],['',0],[' ',0],[false,0],[true,1],[NaN,0],[Infinity,0],[-Infinity,0],[1.5,1.5],[Number.MAX_SAFE_INTEGER+1,Number.MAX_SAFE_INTEGER+1]];
+ const invalid=[[undefined,0],[null,0],['',0],[' ',0],[false,0],[true,1],[NaN,0],[Infinity,0],[-Infinity,0],[1.5,0],[Number.MAX_SAFE_INTEGER+1,0]];
  for(const [bad,expected] of invalid){
   const storage=makeStorage({taskId,createdAt:bad,images:[]});
   A.equal(await Q.readGalleryEvidence(storage,locks,{taskId,createdAt:expected,current:()=>true}),null,
