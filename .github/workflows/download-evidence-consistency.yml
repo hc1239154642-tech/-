@@ -1,6 +1,8 @@
 name: Download evidence consistency regression
 
 on:
+  push:
+    branches: [fix/v4-host-feedback-20261207]
   pull_request:
     branches: [main]
     types: [opened, reopened, synchronize, ready_for_review]
@@ -34,7 +36,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: download-evidence-${{ github.event.pull_request.number }}
+  group: download-evidence-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
