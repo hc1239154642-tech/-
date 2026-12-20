@@ -10,6 +10,9 @@ async function verifyGalleryStorageRevisionCAS(){
  A.ok(generationStart>=0&&generationEnd>generationStart&&start>=0&&end>start,
   "gallery writer and persisted generation validator are extractable for isolated concurrency test");
  const isGalleryRetryGeneration=new Function(source.slice(generationStart,generationEnd)+";return isGalleryRetryGeneration;")();
+ const retryGenerationEnd=source.indexOf("\nfunction galleryGenerationMatches(",generationStart);
+ A.ok(retryGenerationEnd>generationStart,"gallery retry generation resolver is extractable");
+ const galleryRetryGeneration=new Function(source.slice(generationStart,retryGenerationEnd)+";return galleryRetryGeneration;")();
  const generationMatchStart=source.indexOf("function galleryGenerationMatches(");
  const generationMatchEnd=source.indexOf("\nasync function retryGalleryEngineOnce",generationMatchStart);
  A.ok(generationMatchStart>=0&&generationMatchEnd>generationMatchStart,"gallery generation matcher is extractable");
@@ -264,9 +267,9 @@ async function exercise(src,gallerySrc=""){
  console.log("PASS duplicate retry admission is rejected before startup awaits without replacing the active manager identity");
  const retryFunctionStart=src.indexOf("async function retryGalleryEngineOnce("),retryFunctionEnd=src.indexOf("// Recover the browser",retryFunctionStart),retryCode=src.slice(retryFunctionStart,retryFunctionEnd);
  let releaseStartup;const startup=new Promise(resolve=>{releaseStartup=resolve;}),retryMap=new Map(),retryFences=new Set(),retryReserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(retryMap);
- const retryEntry=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","readGalleryTask",retryCode+";return retryGalleryEngineOnce;")(
+ const retryEntry=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","readGalleryTask",retryCode+";return retryGalleryEngineOnce;")(
   startup,Promise.resolve(),retryReserve,(taskId,createdAt,engineId)=>[String(taskId),String(Number(createdAt)||0),String(engineId)].join("|"),{randomUUID:(()=>{let n=0;return()=>String(++n);})()},
-  async()=>[],()=>false,retryFences,retryMap,new Map(),new Map(),new Set(),(id,generation)=>JSON.stringify([String(id),Number(generation)||0]),async id=>({taskId:id,createdAt:7}));
+  async()=>[],()=>false,retryFences,retryMap,new Map(),new Map(),new Set(),(id,generation)=>JSON.stringify([String(id),Number(generation)||0]),galleryRetryGeneration,galleryGenerationMatches,async id=>({taskId:id,createdAt:7}));
  const firstRetry=retryEntry({id:"E"},"T","value",null,7).then(()=>"",error=>String(error?.message||error));
  if(retryMap.get("T|7|E")!=="gallery-retry-group:1")throw Error("retry identity must be reserved synchronously before startup wait");
  const duplicateRetry=await retryEntry({id:"E"},"T","value",null,7).then(()=>"",error=>String(error?.message||error));
