@@ -348,7 +348,9 @@ function photoEvidenceMatchesImage(image,record,{taskId,createdAt}={}){
     record.finalUrl!==bytes.finalUrl||record.sha256!==bytes.sha256||
     record.byteLength!==bytes.byteLength||record.mimeType!==bytes.mimeType||
     record.width!==image.originalWidth||record.height!==image.originalHeight||
-    record.assetId!==image.assetId)return false;
+    record.assetId!==image.assetId||record.status!==image.originalVerificationStatus)return false;
+ const identityFields=["searchTaskId","engineRunId","galleryId","galleryItemId","evidenceId","verificationId","sourceId","sourceUrl"];
+ if(identityFields.some(field=>image[field]!=null&&image[field]!==record[field]))return false;
  const sourcePage=publicHttpsUrl(image.sourcePage)?.href||"";
  const sourcePages=[...new Set([sourcePage,...(Array.isArray(image.sourcePages)?image.sourcePages:[]).map(x=>publicHttpsUrl(x)?.href)].filter(Boolean))].slice(0,32);
  return record.sourcePage===sourcePage&&sameData(record.sourcePages,sourcePages);
