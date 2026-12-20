@@ -18,7 +18,7 @@ async function exercise(src){
  if(mark(retryKey)!=="manager-1"||!cancelledGalleryRetryKeys.has(retryKey))throw Error("registered manager cancellation lost its fence");
  console.log("PASS cancellation without a reserved manager leaves no stale fence; registered retry cancellation is fenced");
  console.log("PASS duplicate retry admission is rejected before startup awaits without replacing the active manager identity");
- const retryStart=src.indexOf("async function retryGalleryEngineOnce("),retryEnd=src.indexOf("// Recover the browser",retryStart),retryCode=src.slice(retryStart,retryEnd);
+ const retryFunctionStart=src.indexOf("async function retryGalleryEngineOnce("),retryFunctionEnd=src.indexOf("// Recover the browser",retryFunctionStart),retryCode=src.slice(retryFunctionStart,retryFunctionEnd);
  let releaseStartup;const startup=new Promise(resolve=>{releaseStartup=resolve;}),retryMap=new Map(),retryFences=new Set(),retryReserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(retryMap);
  const retryFunction=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks",retryCode+";return retryGalleryEngineOnce;")(
   startup,Promise.resolve(),retryReserve,(taskId,createdAt,engineId)=>[String(taskId),String(Number(createdAt)||0),String(engineId)].join("|"),{randomUUID:(()=>{let n=0;return()=>String(++n);})()},
