@@ -35,6 +35,7 @@ jobs:
           node tests/gallery-retry-queue.cjs
           node tests/global-search-task-manager.cjs
           node tests/main-v4-concurrent-engine-recovery.cjs
+          node tests/main-v4-task-download-chain.cjs
           node tests/main-v4-download-verification-atomic-joint.cjs
           node tests/quality-core-sha256.cjs
           node tests/cross-module-storage-download-regression.cjs
