@@ -926,7 +926,16 @@ async function reconcileInterruptedLiveSearch(){
  const all=await chrome.storage.local.get(null),known=new Map();
  for(const [key,value] of Object.entries(all))if(key.startsWith('galleryTask:')&&value?.taskId&&key===galleryStorageKey(value.taskId))known.set(value.taskId,value);
  const alias=all.extractedImages;if(alias?.taskId&&!known.has(alias.taskId))known.set(alias.taskId,alias);
- for(const [id,row] of known){try{const next=interruptedGallery(row);if(next)await writeGalleryTask(next);}catch(error){console.warn('图库任务恢复失败',id,String(error?.message||error));}}
+ for(const [id,row] of known){try{
+  const next=interruptedGallery(row);
+  if(next){
+   await writeGalleryTask(next);
+   // Redacted advisory index only. Never replay an interrupted engine request.
+   try{await JingSouPersistentTaskQueue.upsert(chrome.storage.local,navigator.locks,
+    JingSouPersistentTaskQueue.galleryInput(next),recoveryIndexWorker,{now:Date.now()});}
+   catch(indexError){console.warn('图库中断索引未确认；原图库任务已保留',id,String(indexError?.message||indexError));}
+  }
+ }catch(error){console.warn('图库任务恢复失败',id,String(error?.message||error));}}
  const base=chrome.runtime.getURL('gallery.html');for(const tab of await chrome.tabs.query({})){try{const u=new URL(tab.url),target=new URL(base),id=u.searchParams.get('task');if(u.protocol===target.protocol&&u.host===target.host&&u.pathname===target.pathname&&Number.isInteger(tab.id)&&known.has(id))galleryTabs.set(tab.id,id);}catch{}}
 }
 // Optional browser-level clipboard rules, separate from clipboardRead.
