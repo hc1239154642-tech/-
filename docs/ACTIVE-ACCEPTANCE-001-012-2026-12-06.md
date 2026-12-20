@@ -1769,3 +1769,11 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **未完成**：图库右键重试队列尚未迁入；独立暂停/继续/重试 UI 未完成；Native Node、CI、Windows/Chromium/真实站点均 NOT_RUN；保持 TEST-ONLY，不打包、不合并、不发布。
 
 - **本轮补充（2026-12-20）**：MV3 worker 启动恢复图库任务时，先将仍处于 running/searching/pending/continuing 的引擎标记为 interrupted 并保留已提交图片；现将该状态同步写入现有 persistent-task-queue.js 的脱敏 advisory index（gallery:<taskId>），不保存 URL、搜索词、图片字节或上传载荷，也不触发网络重放。galleryInput() 将 worker-owned running 统一映射为 interrupted + requiresUserAction，避免生成缺少 worker lease 的非法 running index。新增 tests/gallery-retry-queue.cjs 断言覆盖中断索引、显式用户恢复门槛和已完成计数；仅增加测试源码，未执行原生 Node，记 TEST_SOURCE_ADDED / NATIVE_NODE_NOT_RUN。图库执行仍由本地 FIFO 排队，本轮没有宣称完成 Gallery Retry 全量迁移；safePoint 仍未接入真实执行器，检查点仍为内存态。
+
+
+## 2026-12-20｜图库恢复索引未知/排队状态失败关闭（GALLERY-RETRY-RECOVERY-STATE-01）
+
+- **根因**：worker 重启恢复只把 `searching/pending/continuing` 映射为 interrupted；其他非终态（例如 queued）或未来新增/未知状态可能原样留在图库快照。`galleryInput()` 只检查 `running/interrupted`，因此 `running=false` 且状态未识别时可能错误写入 `done` advisory index，掩盖待处理任务。
+- **源码修复**：`background.js` 对非终态/未知引擎状态统一失败关闭为 `interrupted`，保留已提交图片并要求人工继续；`persistent-task-queue.js` 以明确终态 allowlist 判定，任何未知或非终态均生成 `interrupted + requiresUserAction`。明确终态 `done/success/partial/no-results/failed/cancelled/skipped` 不触发网络重放。索引仍为脱敏 advisory，不自动重放网络请求。
+- **回归源码**：`tests/gallery-retry-queue.cjs` 新增 queued、unknown-state 和 terminal-failed 三个反例断言；测试文件输出计数更新为 10/10。此为测试源码变更，尚未执行原生 Node/CI，不能记 PASS。
+- **状态边界**：本修复只收紧 MV3 重启后的状态识别，不等于 Gallery Retry 迁入 global manager；图库 FIFO、manager safePoint adapter 接入、持久 checkpoint 和 Windows/真实网页验收仍未完成。PR #102 保持 OPEN/Draft/未合并，TEST-ONLY。

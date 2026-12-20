@@ -918,7 +918,7 @@ chrome.runtime.onConnect.addListener((port) => {
 function interruptedGallery(snapshot,now=Date.now()){
  if(!snapshot?.taskId)return null;
  const statuses={...(snapshot.engineStatuses||{})};let interrupted=snapshot.running===true||snapshot.initialSearchRunning===true;
- for(const [id,status] of Object.entries(statuses))if(['searching','pending','continuing'].includes(status?.status)){interrupted=true;statuses[id]={...status,status:'interrupted',recovery:'manual-retry',error:'任务中断；保留已提交图片，请人工继续'};}
+ for(const [id,status] of Object.entries(statuses)){const phase=typeof status?.status==='string'?status.status:'';if(!['done','success','partial','no-results','failed','cancelled','skipped','interrupted'].includes(phase)){interrupted=true;statuses[id]={...(status&&typeof status==='object'?status:{}),status:'interrupted',recovery:'manual-retry',error:'任务状态未完成或不可识别；保留已提交图片，请人工继续'};}}
  if(!interrupted)return null;
  return {...snapshot,running:false,initialSearchRunning:false,engineStatuses:statuses,recoveredAt:now,updatedAt:now};
 }

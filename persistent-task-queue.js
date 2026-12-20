@@ -124,9 +124,10 @@
  }
  function galleryInput(snapshot){
   const statuses=Object.values(snapshot?.engineStatuses||{}),completed=statuses.filter(x=>['done','success','partial','no-results'].includes(x?.status)).length,total=statuses.length;
-  const interrupted=statuses.some(x=>x?.status==='interrupted');
+  const terminal=new Set(['done','success','partial','no-results','failed','cancelled','skipped']);
+  const interrupted=statuses.some(x=>!terminal.has(x?.status));
   // This is an advisory recovery index, never a lease for automatic replay.
-  // Worker-owned running work must become interrupted and require user action.
+  // Unknown and non-terminal engine states fail closed and require user action.
   const status=snapshot?.running===true||interrupted?'interrupted':'done';
   return {id:'gallery:'+snapshot.taskId,kind:'gallery',ownerId:snapshot.taskId,status,createdAt:snapshot.createdAt,updatedAt:snapshot.updatedAt||snapshot.createdAt,progress:{completed,total},checkpoint:completed,requiresUserAction:status==='interrupted',lastError:status==='interrupted'?'GALLERY_INTERRUPTED':''};
  }
