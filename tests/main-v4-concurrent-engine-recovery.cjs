@@ -25,7 +25,7 @@ function concurrencyFixture(bg,G,{initial=true,local=true,fail=[],ambiguous=fals
   JingSouEngineCapabilities:{preflight:()=>({ok:true})},
   buildEngineUrl:e=>"https://site.test/"+e.id,
   createCollectorTab:async(url,task)=>{const id=10+created.length;const tab={id,groupId:collectorGroups.get(task),windowId:1,url,status:"complete"};created.push(tab);tabs[id]=tab;return {tab,isolated:false};},
-  waitForTabReady:async()=>true,ensureKeywordResultRoute:noop,bindSearchPage:async(_tabId,_url,documentId)=>documentId,withUploadTabFocus:(_t,_g,fn)=>fn(),
+  waitForTabReady:async tabId=>{if(tabs[tabId])tabs[tabId].status="complete";return true;},ensureKeywordResultRoute:noop,bindSearchPage:async(_tabId,_url,documentId)=>documentId,withUploadTabFocus:(_t,_g,fn)=>fn(),
   runGuardedUpload:(_t,_e,_u,fn)=>fn(),createUploadResultSession:async()=>({observe(){},assertPublish:noop,snapshot:()=>({})}),
   uploadSearchImage:async(_t,e,v)=>{uploads.push([e.id,v]);return {status:"input-set"}},
   waitForProviderReadiness:async()=>({}),JingSouUploadResultSession:{wrap:x=>x},createSearchPageAPI:()=>({}),
