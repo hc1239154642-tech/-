@@ -115,3 +115,40 @@ async function concurrencyCases(bg,G){
  check(denied&&!f.created.length,"ambiguous group accepted");return count+1;
 }
 test("R3.6 concurrent retries preserve gallery and original group across initial publication, mixed failures and completion order",async()=>assert.equal(await concurrencyCases(bg,G),33));
+
+test("persistent task queue fences worker leases and keeps restart recovery user-gated",async()=>{
+ const Q=require("../persistent-task-queue.js");
+ const data=new Map();
+ let tail=Promise.resolve();
+ const locks={request:(_name,fn)=>{const run=tail.then(fn,fn);tail=run.catch(()=>{});return run;}};
+ const clone=value=>value===undefined?undefined:JSON.parse(JSON.stringify(value));
+ const storage={
+  get:async key=>{const keys=Array.isArray(key)?key:[key];return Object.fromEntries(keys.filter(k=>data.has(k)).map(k=>[k,clone(data.get(k))]));},
+  set:async values=>{for(const [key,value] of Object.entries(values))data.set(key,clone(value));}
+ };
+ const input={id:"gallery:lease-test",kind:"gallery",ownerId:"lease-test",status:"running",
+  createdAt:1000,updatedAt:1000,progress:{completed:1,total:3},checkpoint:1,
+  requiresUserAction:false,lastError:""};
+ const first=await Q.upsert(storage,locks,input,"worker-a",{now:1000});
+ assert.equal(first.entries[0].workerId,"worker-a");
+ await assert.rejects(
+  Q.upsert(storage,locks,{...input,updatedAt:1001},"worker-b",{now:1001}),
+  /PERSISTENT_QUEUE_LEASE_HELD/,
+  "a second worker incarnation must not steal a live lease"
+ );
+ const recovered=await Q.recover(storage,locks,"worker-b",{now:1002});
+ assert.equal(recovered.entries[0].status,"interrupted");
+ assert.equal(recovered.entries[0].workerId,null);
+ assert.equal(recovered.entries[0].requiresUserAction,true);
+ assert.equal(recovered.entries[0].lastError,"WORKER_RESTARTED");
+ const repeated=await Q.recover(storage,locks,"worker-b",{now:1003});
+ assert.deepEqual(repeated,recovered,"repeated startup reconciliation must be idempotent");
+ await assert.rejects(
+  Q.upsert(storage,locks,{...input,updatedAt:1004},"worker-b",{now:1004}),
+  /PERSISTENT_QUEUE_USER_ACTION_REQUIRED/,
+  "recovery metadata alone must never authorize work replay"
+ );
+ const stillInterrupted=await Q.list(storage,{now:1004});
+ assert.deepEqual(stillInterrupted,recovered,"rejected replay must preserve the durable recovery gate");
+});
+
