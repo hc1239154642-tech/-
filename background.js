@@ -24,9 +24,18 @@ const cancelledInitialSearchKeys = new Set();
 const initialSearchKey=(taskId,createdAt)=>[String(taskId),String(Number(createdAt)||0)].join("|");
 const cancelledGalleryRetryKeys = new Set();
 const galleryRetryManagerTasks = new Map();
-const galleryRetryKey=(taskId,createdAt,engineId)=>[String(taskId),String(Number(createdAt)||0),String(engineId)].join("|");
-function markGalleryRetryCancelled(retryKey){const managerTaskId=galleryRetryManagerTasks.get(retryKey)||null;if(managerTaskId)cancelledGalleryRetryKeys.add(retryKey);return managerTaskId;}
+const galleryRetryManagerGroups = new Map();
+const galleryRetryKey=(taskId,createdAt,engineId)=>JSON.stringify([String(taskId),String(Number(createdAt)||0),String(engineId)]);
+const galleryRetryGroupKey=(taskId,createdAt)=>JSON.stringify([String(taskId),Number(createdAt)||0]);
+function markGalleryRetryCancelled(retryKey){cancelledGalleryRetryKeys.add(retryKey);return galleryRetryManagerTasks.get(retryKey)||null;}
 function reserveGalleryRetry(retryKey,managerTaskId){if(typeof retryKey!=="string"||!retryKey||typeof managerTaskId!=="string"||!managerTaskId||galleryRetryManagerTasks.has(retryKey))return false;galleryRetryManagerTasks.set(retryKey,managerTaskId);return true;}
+function closeGalleryRetryManagerGroup(taskId,createdAt){
+ const key=galleryRetryGroupKey(taskId,createdAt),group=galleryRetryManagerGroups.get(key);
+ if(!group)return {accepted:false};
+ const result=globalSearchManager.closeTaskGroup(group.taskId,group.generation);
+ if(result.accepted)void result.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(key)===group)galleryRetryManagerGroups.delete(key);});
+ return result;
+}
 
 // Service-worker-owned history survives popup closure after the gallery opens.
 let searchHistoryQueue = Promise.resolve();
@@ -3846,9 +3855,9 @@ async function focusGalleryEnginePage(taskId,engineId,createdAt=null){
 }
 async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,createdAt=null) {
   if(!engine?.id)throw new Error("缺少重试引擎");
-  const retryKey=galleryRetryKey(taskId,createdAt,engine.id),managerTaskId="gallery-retry:"+crypto.randomUUID();
-  if(!reserveGalleryRetry(retryKey,managerTaskId))throw Error("GALLERY_RETRY_ALREADY_ACTIVE");
-  let retryValue;
+  const retryKey=galleryRetryKey(taskId,createdAt,engine.id),groupKey=galleryRetryGroupKey(taskId,createdAt);
+  let managerTaskId=null,retryValue;
+  if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
   try {
    await recoveryStartup;
    await globalManagerSettingsReady;
@@ -3857,9 +3866,16 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
    if(!engine)throw Error("引擎已隐藏或删除");
    if(isCustomReverseEngine(engine))throw Error("自定义识图请使用已登记的专用入口");
    const domainKey=(()=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}})();
-   const managed=await globalSearchManager.enqueueTask({taskId:managerTaskId,generation:Number(createdAt)||0,
-    isCurrent:()=>!cancelledGalleryRetryKeys.has(retryKey),
-    jobs:[{engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey,run:async({isCancelled=()=>false,safePoint=()=>false,checkpoint=null}={})=>{
+   let group=galleryRetryManagerGroups.get(groupKey);
+   if(!group){
+    managerTaskId="gallery-retry-group:"+crypto.randomUUID();
+    const opened=globalSearchManager.openTaskGroup({taskId:managerTaskId,generation:Number(createdAt)||0,isCurrent:()=>true});
+    if(!opened.accepted)throw Error("GALLERY_RETRY_GROUP_OPEN_FAILED");
+    group={taskId:managerTaskId,generation:Number(createdAt)||0};galleryRetryManagerGroups.set(groupKey,group);
+   }else managerTaskId=group.taskId;
+   if(!reserveGalleryRetry(retryKey,managerTaskId))throw Error("GALLERY_RETRY_ALREADY_ACTIVE");
+   if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
+   const added=globalSearchManager.addTaskGroupJob(managerTaskId,group.generation,{engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey,run:async({isCancelled=()=>false,safePoint=()=>false,checkpoint=null}={})=>{
      if(isCancelled()||cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
      retryValue=await recoveryGuard.run(taskId,"retry",lease=>{
       const originalCurrent=lease.current;
@@ -3872,15 +3888,17 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
        const job=livePublishQueue.catch(()=>{}).then(action);
        livePublishQueue=job;return job;
       };
-      // Safe to park only before network admission: recoveryGuard releases its
-      // lease when this throws, so resume reacquires it before any site action.
+      // Park only before network admission; recoveryGuard releases its lease.
       safePoint(checkpoint??{stage:"before-network"});
       return admitSearchNetwork("gallery:"+taskId,async()=>{if(isCancelled()||cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");await assertDispatchSnapshot([engine]);return retryLiveEngine(engine,taskId,value,lease,rotation,createdAt);},{current:async()=>{const task=await readGalleryTask(taskId);return !isCancelled()&&!cancelledGalleryRetryKeys.has(retryKey)&&Boolean(task&&task.taskId===taskId&&(createdAt==null||createdAt===(Number(task.createdAt)||0)));}});
      },engine.id);
      return {outcome:"positive"};
-    }}]});
-   if(managed.stopped||cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
-   if(!retryValue)throw Error(managed.completed[0]?.error||"GALLERY_RETRY_FAILED");
+   }});
+   if(!added.accepted)throw Error("GALLERY_RETRY_GROUP_NOT_ACCEPTING");
+   const outcome=await added.jobPromise;
+   if(outcome.outcome!=="positive"||outcome.error)throw Error(outcome.error||"GALLERY_RETRY_FAILED");
+   if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
+   if(!retryValue)throw Error("GALLERY_RETRY_FAILED");
    return retryValue;
   } finally {
    cancelledGalleryRetryKeys.delete(retryKey);
