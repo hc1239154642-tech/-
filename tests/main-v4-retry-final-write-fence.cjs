@@ -2,6 +2,30 @@
 const A=require('node:assert/strict');
 const fs=require('node:fs');
 const Q=require('../persistent-task-queue.js');
+function verifyInterruptedGalleryManagerState(){
+ const source=fs.readFileSync("background.js","utf8");
+ const start=source.indexOf("function interruptedGallery("),end=source.indexOf("\nasync function reconcileInterruptedLiveSearch",start);
+ A.ok(start>=0&&end>start,"interrupted gallery reconciliation helper exists");
+ const recover=new Function(source.slice(start,end)+";return interruptedGallery;")();
+ const createdAt=1700000000000,now=1700000009000;
+ const managerJob={version:1,managerTaskId:"gallery-retry-group:12345678-abcd",managerGeneration:createdAt,
+  galleryTaskId:"gallery-task-001",galleryGeneration:createdAt,engineId:"google-lens",state:"running",updatedAt:createdAt+10};
+ const base={taskId:"gallery-task-001",createdAt,running:false,initialSearchRunning:false,images:[{resultId:"saved",engineId:"google-lens"}],
+  engineStatuses:{"google-lens":{status:"searching",managerJob,recoveryCheckpoint:null}}};
+ const recovered=recover(base,now);
+ A.equal(recovered.running,false,"worker restart closes running task state");
+ A.equal(recovered.engineStatuses["google-lens"].status,"interrupted","active manager job becomes manually recoverable");
+ A.equal(recovered.engineStatuses["google-lens"].managerJob.state,"interrupted","manager job lifecycle persisted as interrupted");
+ A.equal(recovered.engineStatuses["google-lens"].managerJob.recoveredAt,now,"manager recovery timestamp is recorded");
+ A.equal(recovered.images[0].resultId,"saved","committed gallery images are preserved");
+ const stale=recover({...base,createdAt:createdAt+1,engineStatuses:{"google-lens":{status:"done",managerJob}}},now);
+ A.equal(stale,null,"stale gallery generation cannot inherit manager job");
+ const terminal=recover({...base,engineStatuses:{"google-lens":{status:"done",managerJob:{...managerJob,state:"done"}}}},now);
+ A.equal(terminal,null,"completed manager job does not reopen gallery");
+ console.log("PASS MV3 restart converts only current queued/running manager jobs into manual recovery");
+}
+verifyInterruptedGalleryManagerState();
+
 function verifyGalleryRecoveryCenterDetail(){
  const source=fs.readFileSync("tasks.js","utf8");
  const match=source.match(/const GALLERY_RECOVERY_PHASE_LABELS=Object\.freeze\([\s\S]*?\n\}\n/);
@@ -26,6 +50,8 @@ function verifyGalleryRecoveryCenterDetail(){
  A.equal(empty,"已保存结果 · 可打开查看","completed gallery is not mislabeled as recoverable");
  const running=helper({taskId:"t",createdAt:1,running:true,engineStatuses:{}});
  A.equal(running,"任务状态待核对 · 不会自动重放","running snapshot without phase stays manual");
+ const manager=helper({taskId:"gallery-task-001",createdAt:1700000000000,running:false,engineStatuses:{"google-lens":{status:"interrupted",managerJob:{version:1,managerTaskId:"gallery-retry-group:12345678-abcd",managerGeneration:1700000000000,galleryTaskId:"gallery-task-001",galleryGeneration:1700000000000,engineId:"google-lens",state:"interrupted"}}}});
+ A.ok(manager.includes("google-lens：管理器重启中断"),"persisted manager lifecycle is visible after worker restart");
  console.log("PASS gallery recovery center shows generation-bound stage guidance without private URL payloads");
 }
 verifyGalleryRecoveryCenterDetail();

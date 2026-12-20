@@ -152,16 +152,20 @@ const GALLERY_RECOVERY_PHASE_LABELS=Object.freeze({
 function galleryRecoveryDetail(snapshot){
  const statuses=snapshot?.engineStatuses&&typeof snapshot.engineStatuses==="object"?snapshot.engineStatuses:{};
  const rows=[];
+ const managerLabels={admitting:"管理器准入中",queued:"管理器排队中",running:"管理器执行中",interrupted:"管理器重启中断",failed:"管理器执行失败",cancelled:"管理器已取消"};
  for(const [engineId,status] of Object.entries(statuses)){
   if(!status||typeof status!=="object")continue;
-  const checkpoint=status.recoveryCheckpoint;
+  const checkpoint=status.recoveryCheckpoint,manager=status.managerJob;
+  const managerValid=manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===snapshot.createdAt&&
+   manager.engineId===engineId&&typeof manager.managerTaskId==="string"&&/^gallery-retry-[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)&&
+   manager.managerGeneration===snapshot.createdAt&&Object.hasOwn(managerLabels,manager.state);
   const interrupted=["interrupted","failed","partial","searching","pending","continuing"].includes(status.status)||
-   Boolean(checkpoint&&checkpoint.requiresUserAction===true);
+   Boolean(checkpoint&&checkpoint.requiresUserAction===true)||Boolean(managerValid&&manager.state!=="done");
   if(!interrupted)continue;
   const valid=checkpoint&&checkpoint.taskId===snapshot.taskId&&checkpoint.taskCreatedAt===snapshot.createdAt&&
    checkpoint.engineId===engineId&&checkpoint.requiresUserAction===true&&checkpoint.replaySafe===false&&
    Object.hasOwn(GALLERY_RECOVERY_PHASE_LABELS,checkpoint.phase);
-  const phase=valid?GALLERY_RECOVERY_PHASE_LABELS[checkpoint.phase]:"阶段未知";
+  const phase=valid?GALLERY_RECOVERY_PHASE_LABELS[checkpoint.phase]:managerValid?managerLabels[manager.state]:"阶段未知";
   const page=valid&&Number.isSafeInteger(checkpoint.page)&&checkpoint.page>0&&checkpoint.page<=5?" · 第"+checkpoint.page+"页":"";
   const label=/^[a-z0-9][a-z0-9:_-]{0,79}$/i.test(engineId)?engineId:"自定义引擎";
   rows.push(label+"："+phase+page);

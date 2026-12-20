@@ -950,7 +950,23 @@ chrome.runtime.onConnect.addListener((port) => {
 function interruptedGallery(snapshot,now=Date.now()){
  if(!snapshot?.taskId)return null;
  const statuses={...(snapshot.engineStatuses||{})};let interrupted=snapshot.running===true||snapshot.initialSearchRunning===true;
- for(const [id,status] of Object.entries(statuses)){const phase=typeof status?.status==='string'?status.status:'';if(!['done','success','partial','no-results','failed','cancelled','skipped','interrupted'].includes(phase)){interrupted=true;statuses[id]={...(status&&typeof status==='object'?status:{}),status:'interrupted',recovery:'manual-retry',error:'任务状态未完成或不可识别；保留已提交图片，请人工继续'};}}
+ for(const [id,status] of Object.entries(statuses)){
+  const phase=typeof status?.status==='string'?status.status:'',manager=status?.managerJob;
+  const managerCurrent=manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===(Number(snapshot.createdAt)||0)&&
+   manager.engineId===id&&typeof manager.managerTaskId==="string"&&/^gallery-retry-[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)&&
+   manager.managerGeneration===(Number(snapshot.createdAt)||0)&&["queued","running"].includes(manager.state);
+  if(managerCurrent){
+   interrupted=true;
+   statuses[id]={...(status&&typeof status==='object'?status:{}),status:'interrupted',recovery:'manual-retry',
+    error:'全局任务管理器在此引擎执行期间重启；保留已提交图片，请人工核对后继续',
+    managerJob:{...manager,state:'interrupted',recoveredAt:now}};
+   continue;
+  }
+  if(!['done','success','partial','no-results','failed','cancelled','skipped','interrupted'].includes(phase)){
+   interrupted=true;
+   statuses[id]={...(status&&typeof status==='object'?status:{}),status:'interrupted',recovery:'manual-retry',error:'任务状态未完成或不可识别；保留已提交图片，请人工继续'};
+  }
+ }
  if(!interrupted)return null;
  return {...snapshot,running:false,initialSearchRunning:false,engineStatuses:statuses,recoveredAt:now,updatedAt:now};
 }
@@ -3909,7 +3925,7 @@ async function focusGalleryEnginePage(taskId,engineId,createdAt=null){
 async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,createdAt=null,groupMode="shared") {
   if(!engine?.id)throw new Error("缺少重试引擎");
   const retryKey=galleryRetryKey(taskId,createdAt,engine.id),groupKey=galleryRetryGroupKey(taskId,createdAt);
-  let managerTaskId,retryValue,standaloneGroupOpen=false;
+  let managerTaskId,retryValue,standaloneGroupOpen=false,persistManagerJobState=null;
   if(groupMode==="standalone")managerTaskId="gallery-retry-standalone:"+crypto.randomUUID();
   else {managerTaskId=galleryRetryManagerGroups.get(groupKey)?.taskId||galleryRetryManagerGroupIds.get(groupKey)||("gallery-retry-group:"+crypto.randomUUID());galleryRetryManagerGroupIds.set(groupKey,managerTaskId);}
   if(!reserveGalleryRetry(retryKey,managerTaskId))throw Error("GALLERY_RETRY_ALREADY_ACTIVE");
@@ -3930,7 +3946,24 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
     else {galleryRetryManagerGroups.set(groupKey,group);if(pausedGalleryRetryGroups.has(groupKey))globalSearchManager.pause(group.taskId,group.generation);}
    }else managerTaskId=group.taskId;
    if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
+   const galleryGeneration=Number(createdAt)||0;
+   persistManagerJobState=state=>{
+    const job=livePublishQueue.catch(()=>{}).then(async()=>{
+     const current=await readGalleryTask(taskId);
+     if(!current||current.taskId!==taskId||(Number(current.createdAt)||0)!==galleryGeneration)throw Error("SEARCH_TASK_CHANGED");
+     const previous=current.engineStatuses?.[engine.id]||{};
+     const managerJob={version:1,managerTaskId,managerGeneration:group.generation,galleryTaskId:taskId,
+      galleryGeneration,engineId:engine.id,state,updatedAt:Date.now()};
+     const written=await writeGalleryTask({...current,engineStatuses:{...current.engineStatuses,[engine.id]:{...previous,managerJob}},updatedAt:Date.now()},
+      false,row=>row?.taskId===taskId&&(Number(row.createdAt)||0)===galleryGeneration);
+     if(written===false)throw Error("SEARCH_TASK_CHANGED");
+     return managerJob;
+    });
+    livePublishQueue=job;return job;
+   };
+   await persistManagerJobState("queued");
    const added=globalSearchManager.addTaskGroupJob(managerTaskId,group.generation,{engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey,serialKey:"gallery-retry:"+groupKey,run:async({isCancelled=()=>false,safePoint=()=>false,checkpoint=null}={})=>{
+     await persistManagerJobState("running");
      if(isCancelled()||cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
      retryValue=await recoveryGuard.run(taskId,"retry",lease=>{
       const originalCurrent=lease.current;
@@ -3955,7 +3988,12 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
    if(outcome.outcome!=="positive"||outcome.error)throw Error(outcome.error||"GALLERY_RETRY_FAILED");
    if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
    if(!retryValue)throw Error("GALLERY_RETRY_FAILED");
+   await persistManagerJobState("done");
    return retryValue;
+  } catch(error) {
+   const state=error?.code==="TASK_CANCELLED"||error?.message==="TASK_CANCELLED"?"cancelled":"failed";
+   if(persistManagerJobState)await persistManagerJobState(state).catch(()=>{});
+   throw error;
   } finally {
    if(standaloneGroupOpen){
     const closed=globalSearchManager.closeTaskGroup(managerTaskId,Number(createdAt)||0);
