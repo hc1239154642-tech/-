@@ -373,7 +373,7 @@ async function exercise(src,gallerySrc=""){
  console.log("PASS standalone popup retry opens and seals its one-shot manager group");
  const rows=[],eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
  const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);if(i<0||j<=i)throw Error(a);return src.slice(i,j)};
- const code=["let galleryWriteQueue=Promise.resolve();",cut("function isGalleryRetryGeneration(","async function retryGalleryEngineOnce("),cut("async function readGalleryTask(","let galleryWriteQueue"),cut("function writeGalleryTask(","function rollbackPendingGallery("),cut("async function retryImageSetEvidence(","async function resumeRetryCheckpoint("),cut("async function retryLiveEngine(","// Explicit snapshot of a committed batch row."),"return retryLiveEngine;"].join("\n");
+ const code=["let galleryWriteQueue=Promise.resolve();",cut("function isGalleryRetryGeneration(","async function retryGalleryEngineOnce("),cut("async function readGalleryTask(","let galleryWriteQueue"),cut("function writeGalleryTask(","function rollbackPendingGallery("),cut("async function retryCheckpointDigest(","async function retryLiveEngine("),cut("async function retryLiveEngine(","// Explicit snapshot of a committed batch row."),"return retryLiveEngine;"].join("\n");
  for(const mode of ["stable","initial-generation","initial-lease","staged-generation","staged-lease","commit-generation","commit-lease","failure-generation","failure-lease","normal-failure","commit-document","commit-pending"]){
   try{
    const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x)),key="galleryTask:T",engine={id:"E",name:"Engine",category:"reverse",mode:"direct"};
