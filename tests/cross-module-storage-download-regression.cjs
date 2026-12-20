@@ -7,7 +7,7 @@ const Q=require('../gallery-quality.js');
 const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
 const data = {};
 const ledger = new Map();
-let downloadSearchResult = [], failLedgerPutCount = 0;
+let downloadSearchResult = [], failLedgerPutCount = 0, downloadChangeListener = null;
 const storage = {
   async get(keys) {
     if (typeof keys === 'string') keys = [keys];
@@ -18,7 +18,7 @@ const storage = {
 };
 const context = vm.createContext({
   chrome: {storage: {local: storage}, downloads: {
-    async download() { return 3; }, async search() { return downloadSearchResult; }, async cancel() {}
+    async download() { return 3; }, async search() { return downloadSearchResult; }, async cancel() {}, onChanged: { addListener(fn) { downloadChangeListener=fn; } }
   }},
   navigator: {locks: {}},
   JingSouGalleryQuality: {
@@ -38,6 +38,7 @@ const context = vm.createContext({
 });
 vm.runInContext(section('function galleryStorageKey(', 'if(chrome.tabs?.onUpdated)'), context);
 vm.runInContext(section('let downloadAuditQueue=', 'function extractDownloadDelta('), context);
+vm.runInContext(section('function extractDownloadDelta(', '// Serialize admission per image identity'), context);
 vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'), context);
 (async () => {
   data['galleryTask:a'] = {taskId:'b', images:['wrong']};
@@ -63,6 +64,21 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   await context.updateDownloadAudit(3,{status:'downloading'});
   assert.equal(ledger.get(3).status,'completed');
   assert.equal(ledger.get(3).taskId,'new');
+  // A delayed interrupted event must reconcile against the browser's current
+  // DownloadItem state, not overwrite a later completion.
+  ledger.set(5,{id:5,taskId:'race',status:'queued'});
+  downloadSearchResult=[{id:5,state:'complete',bytesReceived:100,totalBytes:100,mime:'image/jpeg'}];
+  assert.equal(typeof downloadChangeListener,'function');
+  downloadChangeListener({id:5,state:{current:'interrupted'},error:{current:'SERVER_FAILED'}});
+  await new Promise(resolve=>setTimeout(resolve,0));
+  await vm.runInContext('downloadAuditQueue',context);
+  assert.equal(ledger.get(5).status,'completed','event reconciliation must use the current browser state');
+  assert.equal(ledger.get(5).bytesReceived,100);
+  await context.updateDownloadAudit(5,{status:'interrupted',errorCode:'SERVER_FAILED'});
+  assert.equal(ledger.get(5).status,'completed','a stale terminal event must not downgrade completed');
+  ledger.set(6,{id:6,taskId:'retry',status:'interrupted',errorCode:'NETWORK_FAILED'});
+  await context.updateDownloadAudit(6,{status:'completed',bytesReceived:50});
+  assert.equal(ledger.get(6).status,'completed','a later confirmed completion may upgrade interrupted');
   ledger.set(4,{id:4,taskId:'task',resultId:'result',status:'completed'});
   assert.equal(await context.reserveDownloadIdentity({taskId:'task',resultId:'result'}), null);
   ledger.clear(); data.downloadAudit = {};

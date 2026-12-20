@@ -1,3 +1,13 @@
+## 2026-12-20｜下载审计乱序事件不得覆盖浏览器当前终态（DOWNLOAD-AUDIT-EVENT-ORDER-CAS-02）
+
+- **根因｜STATIC_PROVEN**：`downloads.onChanged` 的终态回调异步调用 `chrome.downloads.search`，但原逻辑只取回 bytes/MIME，仍用最初事件的状态更新账本。下载在等待 search 时已从 interrupted 恢复并完成，迟到的 interrupted 回调仍可能把审计状态写成 interrupted。原终态保护还允许 completed 被另一个 terminal patch 覆盖。
+- **生产源码修复**：事件回读 `DownloadsItem.state` 并用浏览器当前状态覆盖排队的旧 delta；账本转移增加 completed 最高优先级保护，迟到 queued/downloading/interrupted/canceled 不得降级 completed；interrupted/canceled 仍可被后续浏览器确认的 completed 升级。
+- **回归补强**：`tests/cross-module-storage-download-regression.cjs` 捕获真实生产事件监听器，注入“旧 interrupted delta + search 返回当前 complete”乱序；验证最终状态 completed、bytesReceived 保留、迟到 terminal patch 不能降级、confirmed completion 可以升级 interrupted。
+- **精确 Blob**：`background.js` `a2610c934ac50dd3d7c1ea0db9792be85b81852c` → `168c0cc36fa1d290bc9a47a2f59a5e080ab4ac74`；`tests/cross-module-storage-download-regression.cjs` `e4d2cde6c9994773d4f9720ce7b31de266d0f71a` → `95f2edc673a20093cc67ebd01803e74bfc8a2617`；Guard `21aea16a7e016df6d4a3af71d04fa7288df285a1` → `970b0cc85badbc1c88283070cbce95dee60d9814`。
+- **验证边界**：生产源码、回归测试、Guard、台账已同步写入远端；JS 语法、原生 Node CJS、Python Guard、GitHub Actions Job、真实 Chrome Downloads API/恢复下载时序均待执行，不得标 PASS。PR #102 保持 OPEN / DRAFT / TEST-ONLY，不合并、不打包、不发布。
+
+---
+
 ## 2026-12-20｜恢复 MV3 重启前已持久化但尚未开始的分页续采 claim（PAGE-IMAGE-RESUME-CLAIM-STARTUP-RECOVERY-04）
 
 - **根因｜STATIC_PROVEN**：`resumePageImageCollection` 在调用 `extractPageImages` 前先将一次性凭证写成 `resumeState=claimed` / `resumeAvailable=false`。如果 MV3 Service Worker 在该写入回读成功后、分页提取开始前终止，当前启动流程没有回收路径，用户凭证永久失效。

@@ -7434,8 +7434,16 @@ function updateDownloadAudit(id, patch) {
     if (!existing && patch.status!=="queued") return;
     const known=existing||{};
     const terminal=["completed","interrupted","canceled"].includes(known.status);
-    const safePatch=terminal && ["queued","downloading"].includes(patch.status)
-      ? {...patch,status:known.status,errorCode:known.errorCode} : patch;
+    // A delayed event must never downgrade a completed download. Interrupted
+    // and canceled rows also remain terminal against stale queued/downloading
+    // notifications; a later browser-confirmed completion may still upgrade.
+    const staleTerminal=terminal&&(
+      ["queued","downloading"].includes(patch.status)||
+      known.status==="completed"&&patch.status!=="completed"||
+      known.status==="canceled"&&patch.status!=="completed"
+    );
+    const safePatch=staleTerminal
+      ? {...patch,status:known.status,errorCode:known.errorCode,failureCategory:known.failureCategory} : patch;
     const next={...known,...safePatch,id,updatedAt:Date.now()};
     // Durable write first. Failure must not be reported as a persisted audit.
     if(typeof JingSouDownloadLedger!=="undefined")await JingSouDownloadLedger.put(next);
@@ -7481,6 +7489,11 @@ chrome.downloads.onChanged.addListener(delta=>{
       try{
         const [item]=await chrome.downloads.search({id:delta.id});
         if(item?.id===delta.id){
+          // The event may be delayed while the download is resumed or reaches
+          // a newer terminal state. Persist the browser's current state, not
+          // the stale delta that originally scheduled this asynchronous read.
+          const observed=extractDownloadDelta({id:item.id,state:{current:item.state},error:{current:item.error}});
+          if(observed)Object.assign(evidence,observed);
           evidence.bytesReceived=Math.max(0,Number(item.bytesReceived)||0);
           evidence.totalBytes=Math.max(0,Number(item.totalBytes)||0);
           evidence.reportedMime=String(item.mime||"").slice(0,100);
