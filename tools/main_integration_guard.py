@@ -462,9 +462,11 @@ AUTHORIZED = {
     },
     'gallery-hd-background.js': {
         'before': ('100644', '7815bca8b5bd94b9d2b07b3a1752c396f996de41'),
-        'after': ('100644', 'b560a58f0a256660471c925ac0e27b97c0f126f8'),
-        'test': 'tests/m148-photo-evidence-sync.cjs',
-        'test_blob': ('100644', 'e2d23861a0f0aaf9a19804bb6d5e86107e63349c'),
+        'after': ('100644', '6d014ed5f0a2373ded275626dd8e1842aeb26053'),
+        'tests': [
+            {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', 'e2d23861a0f0aaf9a19804bb6d5e86107e63349c')},
+            {'path': 'tests/wf-hd-background-dom.py', 'blob': ('100644', 'be30b2604b17636057da6f8da3dd5c440fa6b4fa')},
+        ],
 
 
 
