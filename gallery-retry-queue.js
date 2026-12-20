@@ -24,8 +24,12 @@
    try{
     while(q.items.length&&!q.paused){
      const entry=q.items.shift();q.active=entry;
-     if(!entry.isCurrent()){
-      q.known.delete(identity(entry));notify(q,"skipped",entry);q.active=null;continue;
+     let current=false,currentError="";
+     try{current=entry.isCurrent()===true;}catch(error){currentError=String(error?.message||error).slice(0,160);}
+     if(!current){
+      q.known.delete(identity(entry));
+      notify(q,"skipped",entry,currentError?{reason:"current-check-threw",error:currentError}:{reason:"stale-generation"});
+      q.active=null;continue;
      }
      notify(q,"started",entry);
      try{

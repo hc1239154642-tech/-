@@ -1813,3 +1813,10 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **根因**：taskId 与 generation 通过可出现在 taskId 中的文本分隔符拼接，理论上可构造复合键碰撞；同时 generation-scoped cancel 清理暂停标记时也删除 taskId-only 兼容标记，可能解除同 taskId 其他代次的 legacy pause。
 - **源码修复**：复合键改为 `JSON.stringify([String(taskId), Number(generation)])`，结构化编码避免分隔符歧义；generation-scoped cancel/cancelPending 只清理精确代次暂停键，仅旧式 taskId-only 调用才清理 legacy pause 标记。
 - **回归源码**：增加含分隔符样式文本的 taskId 组合键隔离断言；测试源码计数更新为 12/12。测试尚未原生 Node 执行。
+
+
+## 2026-12-20｜图库队列 current fence 异常不再卡死 FIFO（GALLERY-RETRY-FENCE-THROW-01）
+
+- **根因**：`gallery-retry-queue.js` 在 pump 中直接调用 `entry.isCurrent()`，且调用位于执行器 try/catch 之外。若任务/图库状态读取异常，pump 会提前退出；`q.active` 与 known identity 未清理，队列可能永久处于 active/running 不一致状态，后续引擎无法推进，waitForIdle 也可能悬挂。
+- **源码修复**：current fence 调用改为异常安全且严格要求返回 `true`；抛错或非 true 一律 fail-closed 跳过当前 entry，记录有限长度错误信息，并继续处理后续队列项。清理 active/known 后可正常进入 idle。
+- **回归源码**：新增 fence 抛错后后续引擎仍运行、异常原因可观测、队列最终 idle 的回归断言；测试源码计数更新为 13/13。尚未原生 Node 执行。
