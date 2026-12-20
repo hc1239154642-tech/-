@@ -173,8 +173,27 @@ function sniff(b){
   if(b[0]===66&&b[1]===77)return "BMP";
   return "";
 }
-async function refreshDurableAudit(){
-  if(!globalThis.JingSouDownloadLedger)return;
+let durableRefreshPromise=null,durableRefreshAgain=false;
+function refreshDurableAudit(){
+  if(!globalThis.JingSouDownloadLedger)return Promise.resolve(false);
+  if(durableRefreshPromise){durableRefreshAgain=true;return durableRefreshPromise;}
+  const running=(async()=>{
+    let result=false;
+    do{
+      durableRefreshAgain=false;
+      result=await refreshDurableAuditOnce();
+    }while(durableRefreshAgain);
+    return result;
+  })();
+  durableRefreshPromise=running;
+  running.finally(()=>{
+    if(durableRefreshPromise===running)durableRefreshPromise=null;
+    if(durableRefreshAgain)void refreshDurableAudit().catch(()=>{});
+  }).catch(()=>{});
+  return running;
+}
+async function refreshDurableAuditOnce(){
+  if(!globalThis.JingSouDownloadLedger)return false;
   const epoch=++auditEpoch,initial=await JingSouDownloadLedger.snapshot();
   if(epoch!==auditEpoch)return false;
   durableReady=true;
