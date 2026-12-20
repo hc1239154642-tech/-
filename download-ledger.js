@@ -70,9 +70,10 @@ function withLock(operation){
   return globalThis.navigator.locks.request("jingsou-download-ledger-sync",operation);
 }
 const get=id=>{const n=validId(id);if(n===null)return Promise.reject(Error("INVALID_ID"));return action(STORE,"readonly",s=>s.get(n));};
-const list=()=>action(STORE,"readonly",s=>s.getAll());
+function publicRecord(row){if(!row||typeof row!=="object")return row;const copy={...row};delete copy.diskProbeId;return copy;}
+const list=()=>action(STORE,"readonly",s=>s.getAll()).then(rows=>rows.map(publicRecord));
 const checks=()=>action(CHECKS,"readonly",s=>s.getAll());
-async function snapshot(){const db=await open();return new Promise((resolve,reject)=>{const tx=db.transaction([STORE,CHECKS],"readonly"),a=tx.objectStore(STORE).getAll(),b=tx.objectStore(CHECKS).getAll();tx.oncomplete=()=>{db.close();resolve({rows:a.result,checks:b.result});};tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||Error("LEDGER_READ_FAILED"));};});}
+async function snapshot(){const db=await open();return new Promise((resolve,reject)=>{const tx=db.transaction([STORE,CHECKS],"readonly"),a=tx.objectStore(STORE).getAll(),b=tx.objectStore(CHECKS).getAll();tx.oncomplete=()=>{db.close();resolve({rows:a.result.map(publicRecord),checks:b.result});};tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||Error("LEDGER_READ_FAILED"));};});}
 function canonical(v){if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));return v;}
 function signature(ids,rows,checks){const byId=new Map(rows.map(r=>[r.id,r])),byCheck=new Map(checks.map(r=>[r.downloadId,r]));return JSON.stringify([...ids].sort((a,b)=>a-b).map(id=>[id,canonical(byId.get(id)??null),canonical(byCheck.get(id)??null)]));}
 const put=async record=>{const requested=clean(record);return action(STORE,"readwrite",s=>s.put(requested));};
@@ -190,5 +191,5 @@ function eligibleForCleanup(records,{days=30,now=Date.now(),statuses=["completed
   return records.filter(r=>r&&accepted.has(r.status)&&Number(r.updatedAt||0)>0&&Number(r.updatedAt)<cutoff)
     .map(r=>validId(r.id)).filter(n=>n!==null);
 }
-root.JingSouDownloadLedger={get,list,checks,snapshot,signature,put,putCheck,migrate,remove,clean,eligibleForCleanup,withLock};
+root.JingSouDownloadLedger={get,list,checks,snapshot,signature,put,putCheck,migrate,remove,clean,publicRecord,eligibleForCleanup,withLock};
 })(globalThis);
