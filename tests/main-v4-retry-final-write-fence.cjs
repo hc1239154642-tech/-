@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const Q=require('../persistent-task-queue.js');
 async function verifyGalleryStorageRevisionCAS(){
  const source=fs.readFileSync("background.js","utf8");
- const start=source.indexOf("function writeGalleryTask("),end=source.indexOf("\\nfunction rollbackPendingGallery",start);
+ const start=source.indexOf("function writeGalleryTask("),end=source.indexOf("\nfunction rollbackPendingGallery",start);
  A.ok(start>=0&&end>start,"gallery writer is extractable for isolated concurrency test");
  let lockTail=Promise.resolve();
  const locks={request:async(_name,action)=>{let release;const gate=new Promise(resolve=>release=resolve),prior=lockTail;lockTail=prior.then(()=>gate);await prior;try{return await action();}finally{release();}}};
