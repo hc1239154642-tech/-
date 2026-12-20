@@ -162,15 +162,16 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  await taskWideOrphan.waitForIdle('pre-enqueue-wide',8);
  console.log('PASS cancelling absent queues clears stale generation and task-wide pause intents');
  for(const cancelAt of ['immediate','submitted-callback']){
-  const lifecycle=[];let invoked=0,guarded;
+  const lifecycle=[];let invoked=0,currentChecks=0,guarded;
   guarded=Q.create({onChange:event=>{
    lifecycle.push(event);
    if(cancelAt==='submitted-callback'&&event.phase==='submitted')guarded.cancel('cancel-before-run',4);
   }});
-  guarded.enqueue({taskId:'cancel-before-run',generation:4,engineId:'NEVER-START',isCurrent:()=>true,run:async()=>{invoked++;}});
+  guarded.enqueue({taskId:'cancel-before-run',generation:4,engineId:'NEVER-START',isCurrent:()=>{currentChecks++;return true;},run:async()=>{invoked++;}});
   if(cancelAt==='immediate')guarded.cancel('cancel-before-run',4);
   await guarded.waitForIdle('cancel-before-run',4);
   A.equal(invoked,0,'cancellation before the launch microtask must prevent invoking worker side effects');
+  A.equal(currentChecks,0,'cancelled-before-start work must not even invoke the external current-generation check');
   A.ok(!lifecycle.some(event=>event.phase==='started'),'a cancelled-before-start job must not emit started');
   A.ok(lifecycle.some(event=>event.phase==='cancelled'&&event.notStarted===true),'pre-start cancellation must publish a terminal cancellation');
  }
