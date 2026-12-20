@@ -264,7 +264,7 @@ async function runManaged(jobs,{maxConcurrency=DEFAULT_MANAGED,getMaxConcurrency
 
 function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=DEFAULT_KIND_LIMITS}={}){
  let maximum=managedConcurrency(maxConcurrency),configuredMaximum=maximum,configuredKinds=readKindCaps(kindMaxConcurrency),adaptiveKinds={...configuredKinds};
- const pending=[],tasks=new Map(),domains=new Set(),activeJobs=new Set(),enginePriorities=new Map(),activeByKind={keyword:0,upload:0};
+ const pending=[],tasks=new Map(),domains=new Set(),activeSerialKeys=new Set(),activeJobs=new Set(),enginePriorities=new Map(),activeByKind={keyword:0,upload:0};
  const telemetry={started:0,completed:0,failed:0,cancelled:0,rateLimited:0,timeouts:0,resourcePressureEvents:0,queueWaitMsTotal:0,runMsTotal:0,maxQueueWaitMs:0,maxRunMs:0,lastError:"",lastOutcomeAt:0};
  let longTaskCount=0,longTaskDurationMs=0,longTaskObserver="unsupported";const longTaskTimes=[];
  try{
@@ -308,12 +308,13 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
   while(active<maximum&&pending.length){
    const caps=kindLimits();
    for(const job of pending)job.waitTicks++;
+   const laneHeads=new Map();for(const queued of pending)if(queued.serialKey){const previous=laneHeads.get(queued.serialKey);if(previous===undefined||queued.sequence<previous)laneHeads.set(queued.serialKey,queued.sequence);}
    const candidates=pending.map((job,index)=>({job,index,score:job.priority+Math.min(20,Math.floor(job.waitTicks/3))}))
-    .filter(x=>!x.job.task.paused&&!x.job.task.cancelled&&!x.job.paused&&taskCurrent(x.job.task)&&activeByKind[x.job.kind]<caps[x.job.kind]&&(!x.job.domainKey||!domains.has(x.job.domainKey)));
+    .filter(x=>!x.job.task.paused&&!x.job.task.cancelled&&!x.job.paused&&taskCurrent(x.job.task)&&activeByKind[x.job.kind]<caps[x.job.kind]&&(!x.job.domainKey||!domains.has(x.job.domainKey))&&(!x.job.serialKey||(!activeSerialKeys.has(x.job.serialKey)&&laneHeads.get(x.job.serialKey)===x.job.sequence)));
    if(!candidates.length)break;
    candidates.sort((a,b)=>b.score-a.score||Number(a.job.task.key===lastTaskKey)-Number(b.job.task.key===lastTaskKey)||a.job.sequence-b.job.sequence);
    const job=candidates[0].job,at=pending.indexOf(job);pending.splice(at,1);
-   const task=job.task;task.pendingCount--;task.activeCount++;activeJobs.add(job);if(job.domainKey)domains.add(job.domainKey);
+   const task=job.task;task.pendingCount--;task.activeCount++;activeJobs.add(job);if(job.domainKey)domains.add(job.domainKey);if(job.serialKey)activeSerialKeys.add(job.serialKey);
    active++;activeByKind[job.kind]++;lastTaskKey=task.key;maxObservedConcurrency=Math.max(maxObservedConcurrency,active);
    const runStartedAt=Date.now(),queueWaitMs=Math.max(0,runStartedAt-(job.queuedAt||runStartedAt));
    telemetry.started++;telemetry.queueWaitMsTotal+=queueWaitMs;telemetry.maxQueueWaitMs=Math.max(telemetry.maxQueueWaitMs,queueWaitMs);
@@ -341,7 +342,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
      }
     }
     if(checkpointed){
-     if(job.domainKey)domains.delete(job.domainKey);activeJobs.delete(job);activeByKind[job.kind]--;active--;task.activeCount--;
+     if(job.domainKey)domains.delete(job.domainKey);if(job.serialKey)activeSerialKeys.delete(job.serialKey);activeJobs.delete(job);activeByKind[job.kind]--;active--;task.activeCount--;
      pump();return;
     }
     const resourceSignals=readResourceSignals();
@@ -363,7 +364,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
     const progress={completed:task.completed.length,total:task.total,previousLimit,nextLimit:maximum,active:Math.max(0,active-1),maximum,maxObservedConcurrency,
      activeByKind:{...activeByKind,[job.kind]:Math.max(0,activeByKind[job.kind]-1)},kindLimits:kindLimits(),results:[outcome]};
     if(task.onProgress)task.progressQueue=task.progressQueue.then(()=>task.onProgress(progress)).catch(()=>{});
-    if(job.domainKey)domains.delete(job.domainKey);activeJobs.delete(job);activeByKind[job.kind]--;active--;task.activeCount--;
+    if(job.domainKey)domains.delete(job.domainKey);if(job.serialKey)activeSerialKeys.delete(job.serialKey);activeJobs.delete(job);activeByKind[job.kind]--;active--;task.activeCount--;
     const runMs=Math.max(0,Date.now()-runStartedAt);telemetry.runMsTotal+=runMs;telemetry.maxRunMs=Math.max(telemetry.maxRunMs,runMs);
     finish(task);pump();
    })();
@@ -380,7 +381,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
   if(initialKindConcurrency){const initial=readKindCaps(initialKindConcurrency,configuredKinds);adaptiveKinds.keyword=Math.min(adaptiveKinds.keyword,initial.keyword);adaptiveKinds.upload=Math.min(adaptiveKinds.upload,initial.upload);}
   tasks.set(key,task);
   for(const row of jobs){
-   pending.push({task,engine:row.engine,kind:managedKind(row.kind),domainKey:typeof row.domainKey==="string"&&row.domainKey?row.domainKey:null,
+   pending.push({task,engine:row.engine,kind:managedKind(row.kind),domainKey:typeof row.domainKey==="string"&&row.domainKey?row.domainKey:null,serialKey:typeof row.serialKey==="string"&&row.serialKey?row.serialKey:null,
     priority:Number.isFinite(row.priority)?row.priority:(enginePriorities.get(row.engine?.id)||0),waitTicks:0,queuedAt:Date.now(),sequence:sequence++,run:row.run,paused:false,pauseRequested:false,cancelled:false,checkpoint:null});
   }
   pump();return promise;
@@ -398,7 +399,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
   if(!task||task.finished||!task.groupOpen||task.cancelled||!taskCurrent(task))return {accepted:false,reason:"GROUP_NOT_OPEN_OR_CURRENT"};
   if(!row||typeof row.run!=="function")throw Error("GLOBAL_MANAGER_JOB_INVALID");
   let resolve;const jobPromise=new Promise(r=>resolve=r);task.pendingCount++;task.total++;
-  pending.push({task,engine:row.engine,kind:managedKind(row.kind),domainKey:typeof row.domainKey==="string"&&row.domainKey?row.domainKey:null,priority:Number.isFinite(row.priority)?row.priority:(enginePriorities.get(row.engine?.id)||0),waitTicks:0,queuedAt:Date.now(),sequence:sequence++,run:row.run,paused:false,pauseRequested:false,cancelled:false,checkpoint:null,resolve});
+  pending.push({task,engine:row.engine,kind:managedKind(row.kind),domainKey:typeof row.domainKey==="string"&&row.domainKey?row.domainKey:null,serialKey:typeof row.serialKey==="string"&&row.serialKey?row.serialKey:null,priority:Number.isFinite(row.priority)?row.priority:(enginePriorities.get(row.engine?.id)||0),waitTicks:0,queuedAt:Date.now(),sequence:sequence++,run:row.run,paused:false,pauseRequested:false,cancelled:false,checkpoint:null,resolve});
   pump();return {accepted:true,jobPromise};
  }
  function closeTaskGroup(taskId,generation){const task=taskFor(taskId,generation);if(!task||task.finished||!task.groupOpen)return {accepted:false,taskPromise:task?.promise||Promise.resolve(null)};task.groupOpen=false;finish(task);pump();return {accepted:true,taskPromise:task.promise};}
@@ -455,7 +456,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
  }
  function isTaskCurrent(taskId,generation){const t=taskFor(taskId,generation);return Boolean(t)&&!t.cancelled&&taskCurrent(t);}
  function snapshot(){return {maximum,active,activeByKind:{...activeByKind},kindLimits:kindLimits(),pending:pending.length,maxObservedConcurrency,
-  pendingJobs:pending.map(j=>({taskId:j.task.taskId,generation:j.task.generation,engineId:j.engine?.id||"",engineName:j.engine?.name||"",kind:j.kind,priority:j.priority,domainKey:j.domainKey||"",paused:j.paused===true})),
+  pendingJobs:pending.map(j=>({taskId:j.task.taskId,generation:j.task.generation,engineId:j.engine?.id||"",engineName:j.engine?.name||"",kind:j.kind,priority:j.priority,domainKey:j.domainKey||"",serialKey:j.serialKey||"",paused:j.paused===true})),
   activeJobs:[...activeJobs].map(j=>({taskId:j.task.taskId,generation:j.task.generation,engineId:j.engine?.id||"",engineName:j.engine?.name||"",kind:j.kind,priority:j.priority,domainKey:j.domainKey||"",pauseRequested:j.pauseRequested===true,cancelled:j.cancelled===true})),
   enginePriorities:Object.fromEntries(enginePriorities),telemetry:{...telemetry,source:"observed queue/run durations and failure classes"},
   resourceSignals:readResourceSignals(),

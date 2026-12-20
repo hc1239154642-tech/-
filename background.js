@@ -25,6 +25,7 @@ const initialSearchKey=(taskId,createdAt)=>[String(taskId),String(Number(created
 const cancelledGalleryRetryKeys = new Set();
 const galleryRetryManagerTasks = new Map();
 const galleryRetryManagerGroups = new Map();
+const galleryRetryManagerGroupIds = new Map();
 const pausedGalleryRetryGroups = new Set();
 const galleryRetryKey=(taskId,createdAt,engineId)=>JSON.stringify([String(taskId),String(Number(createdAt)||0),String(engineId)]);
 const galleryRetryGroupKey=(taskId,createdAt)=>JSON.stringify([String(taskId),Number(createdAt)||0]);
@@ -35,7 +36,7 @@ function closeGalleryRetryManagerGroup(taskId,createdAt){
  if(!group)return {accepted:false};
  if([...galleryRetryManagerTasks.values()].includes(group.taskId))return {accepted:false,busy:true};
  const result=globalSearchManager.closeTaskGroup(group.taskId,group.generation);
- if(result.taskPromise)void result.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(key)===group)galleryRetryManagerGroups.delete(key);pausedGalleryRetryGroups.delete(key);});
+ if(result.taskPromise)void result.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(key)===group)galleryRetryManagerGroups.delete(key);galleryRetryManagerGroupIds.delete(key);pausedGalleryRetryGroups.delete(key);});
  return result;
 }
 
@@ -438,7 +439,7 @@ function cancelGalleryRetryGroupsForTask(galleryTaskId){
   try{const identity=JSON.parse(groupKey);if(identity[0]!==galleryTaskId)continue;
    globalSearchManager.cancel(group.taskId,group.generation);
    const closing=globalSearchManager.closeTaskGroup(group.taskId,group.generation);
-   if(closing.taskPromise)void closing.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(groupKey)===group)galleryRetryManagerGroups.delete(groupKey);pausedGalleryRetryGroups.delete(groupKey);});
+   if(closing.taskPromise)void closing.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(groupKey)===group)galleryRetryManagerGroups.delete(groupKey);galleryRetryManagerGroupIds.delete(groupKey);pausedGalleryRetryGroups.delete(groupKey);});
   }catch{}
  }
 }
@@ -3903,7 +3904,9 @@ async function focusGalleryEnginePage(taskId,engineId,createdAt=null){
 async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,createdAt=null,groupMode="shared") {
   if(!engine?.id)throw new Error("缺少重试引擎");
   const retryKey=galleryRetryKey(taskId,createdAt,engine.id),groupKey=galleryRetryGroupKey(taskId,createdAt);
-  let managerTaskId=groupMode==="standalone"?("gallery-retry-standalone:"+crypto.randomUUID()):(galleryRetryManagerGroups.get(groupKey)?.taskId||("gallery-retry-group:"+crypto.randomUUID())),retryValue,standaloneGroupOpen=false;
+  let managerTaskId,retryValue,standaloneGroupOpen=false;
+  if(groupMode==="standalone")managerTaskId="gallery-retry-standalone:"+crypto.randomUUID();
+  else {managerTaskId=galleryRetryManagerGroups.get(groupKey)?.taskId||galleryRetryManagerGroupIds.get(groupKey)||("gallery-retry-group:"+crypto.randomUUID());galleryRetryManagerGroupIds.set(groupKey,managerTaskId);}
   if(!reserveGalleryRetry(retryKey,managerTaskId))throw Error("GALLERY_RETRY_ALREADY_ACTIVE");
   try {
    await recoveryStartup;
@@ -3922,7 +3925,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
     else {galleryRetryManagerGroups.set(groupKey,group);if(pausedGalleryRetryGroups.has(groupKey))globalSearchManager.pause(group.taskId,group.generation);}
    }else managerTaskId=group.taskId;
    if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
-   const added=globalSearchManager.addTaskGroupJob(managerTaskId,group.generation,{engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey,run:async({isCancelled=()=>false,safePoint=()=>false,checkpoint=null}={})=>{
+   const added=globalSearchManager.addTaskGroupJob(managerTaskId,group.generation,{engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey,serialKey:"gallery-retry:"+groupKey,run:async({isCancelled=()=>false,safePoint=()=>false,checkpoint=null}={})=>{
      if(isCancelled()||cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
      retryValue=await recoveryGuard.run(taskId,"retry",lease=>{
       const originalCurrent=lease.current;
@@ -3954,6 +3957,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
    }
    cancelledGalleryRetryKeys.delete(retryKey);
    if(galleryRetryManagerTasks.get(retryKey)===managerTaskId)galleryRetryManagerTasks.delete(retryKey);
+   if(groupMode!=="standalone"&&!galleryRetryManagerGroups.has(groupKey)&&![...galleryRetryManagerTasks.values()].includes(managerTaskId))galleryRetryManagerGroupIds.delete(groupKey);
   }
 }
 // Recover the browser's actual task group after an MV3 service-worker restart.

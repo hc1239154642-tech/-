@@ -4,10 +4,10 @@ const galleryRetryQueue=JingSouGalleryRetryQueue.create({
   if(state.taskId!==event.taskId||(Number(state.taskCreatedAt)||0)!==event.generation)return;
   const controls=$("#galleryRetryQueueControls"),status=$("#galleryRetryQueueStatus");
   const snapshot=galleryRetryQueue.snapshot(event.taskId,event.generation),remaining=snapshot.pending.length;
-  controls.hidden=!snapshot.active&&!remaining&&!snapshot.paused;
-  $("#pauseGalleryRetryQueue").hidden=snapshot.paused||!snapshot.active;
+  controls.hidden=!remaining&&!snapshot.paused;
+  $("#pauseGalleryRetryQueue").hidden=snapshot.paused||!remaining;
   $("#resumeGalleryRetryQueue").hidden=!snapshot.paused;
-  $("#cancelGalleryRetryQueue").disabled=!remaining&&!snapshot.active||snapshot.cancelling;
+  $("#cancelGalleryRetryQueue").disabled=!remaining||snapshot.cancelling;
   if(event.phase==="started"){
     status.textContent="正在执行 "+event.engineName+"；等待队列 "+remaining+" 个引擎。";
     $("#summary").textContent=status.textContent;
@@ -21,7 +21,10 @@ const galleryRetryQueue=JingSouGalleryRetryQueue.create({
     status.textContent=event.engineName+" 已跳过：原图库、参考图或任务代次已变化。";
     $("#summary").textContent=status.textContent;
   }else if(event.phase==="queued"){
-    status.textContent=event.engineName+" 已排队（第 "+event.position+" 位）；同一图库串行执行。";
+    status.textContent=event.engineName+" 已进入图库重搜队列（第 "+event.position+" 位）；按顺序提交全局调度。";
+    $("#summary").textContent=status.textContent;
+  }else if(event.phase==="submitted"){
+    status.textContent="已向全局任务管理器提交 "+remaining+" 个引擎任务；同一图库保持 FIFO 串行，跨图库共享并发槽位。";
     $("#summary").textContent=status.textContent;
   }else if(event.phase==="paused")status.textContent="当前引擎完成后暂停；队列剩余 "+remaining+" 个。";
   else if(event.phase==="resumed")status.textContent="队列已恢复；剩余 "+remaining+" 个。";
@@ -128,13 +131,14 @@ async function init() {
   $("#pauseGalleryRetryQueue").addEventListener("click",()=>{const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;galleryRetryQueue.pause(taskId,createdAt);void chrome.runtime.sendMessage({type:"pauseGalleryRetryGroup",taskId,createdAt}).catch(()=>{});});
   $("#resumeGalleryRetryQueue").addEventListener("click",()=>{const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;galleryRetryQueue.resume(taskId,createdAt);void chrome.runtime.sendMessage({type:"resumeGalleryRetryGroup",taskId,createdAt}).catch(()=>{});});
   $("#cancelGalleryRetryQueue").addEventListener("click",()=>{
-    const snapshot=galleryRetryQueue.snapshot(state.taskId,Number(state.taskCreatedAt)||0),activeEngineId=snapshot.active;
     const result=galleryRetryQueue.cancel(state.taskId,Number(state.taskCreatedAt)||0);
-    $("#galleryRetryQueueStatus").textContent=result.accepted?"已请求取消整个重搜任务：移除待执行 "+result.pending+" 个；当前引擎="+(result.active?"等待安全检查点":"无活动引擎")+"。":"当前没有可取消的重搜任务。";
-    if(result.accepted&&activeEngineId)void chrome.runtime.sendMessage({type:"cancelGalleryEngineRetry",
-      taskId:state.taskId,createdAt:Number(state.taskCreatedAt)||0,engineId:activeEngineId}).then(response=>{
-        if(response?.ok!==true)$("#galleryRetryQueueStatus").textContent="已停止后续重试；当前引擎取消信号未确认："+(response?.error||"未知错误");
-      }).catch(error=>{$("#galleryRetryQueueStatus").textContent="已停止后续重试；当前引擎取消信号发送失败："+String(error?.message||error);});
+    $("#galleryRetryQueueStatus").textContent=result.accepted?"已请求取消整个重搜任务：取消信号发送至 "+(result.engineIds?.length||0)+" 个已提交引擎；已完成结果保留。":"当前没有可取消的重搜任务。";
+    if(result.accepted&&result.engineIds?.length)void Promise.all(result.engineIds.map(engineId=>chrome.runtime.sendMessage({
+      type:"cancelGalleryEngineRetry",taskId:state.taskId,createdAt:Number(state.taskCreatedAt)||0,engineId
+    }))).then(responses=>{
+      const failed=responses.filter(response=>response?.ok!==true);
+      if(failed.length)$("#galleryRetryQueueStatus").textContent="部分引擎取消信号未确认（"+failed.length+" 个）；已完成结果保留。";
+    }).catch(error=>{$("#galleryRetryQueueStatus").textContent="取消信号发送失败："+String(error?.message||error);});
   });
   $("#galleryLiveKeyword").addEventListener("keydown",event=>{
     if(event.key==="Enter"){event.preventDefault();void submitGalleryLiveKeyword();}

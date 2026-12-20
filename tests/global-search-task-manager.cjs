@@ -153,6 +153,17 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
  A.equal((await closedGroup.taskPromise).completed.length,2);
  A.equal(dynamic.addTaskGroupJob('gallery-group',21,job('TOO-LATE','keyword',async()=>({outcome:'positive'}))).accepted,false);
 
+ const serial=S.createGlobalManager({maxConcurrency:2}),serialGate=deferred(),serialStarts=[];
+ const serialOpened=serial.openTaskGroup({taskId:'serial-gallery',generation:31,isCurrent:()=>true});
+ const serialA=serial.addTaskGroupJob('serial-gallery',31,{...job('SERIAL-A','keyword',async()=>{serialStarts.push('A');await serialGate.promise;return {outcome:'positive'};}),serialKey:'gallery:31'});
+ const serialB=serial.addTaskGroupJob('serial-gallery',31,{...job('SERIAL-B','keyword',async()=>{serialStarts.push('B');return {outcome:'positive'};}),serialKey:'gallery:31'});
+ const parallelC=serial.enqueueTask({taskId:'parallel-gallery',generation:32,jobs:[job('PARALLEL-C','keyword',async()=>{serialStarts.push('C');return {outcome:'positive'};})]});
+ await tick();A.deepEqual(serialStarts,['A','C'],'different galleries may share slots while one gallery lane stays serial');
+ serialGate.resolve();await serialA.jobPromise;await serialB.jobPromise;await parallelC;
+ A.deepEqual(serialStarts,['A','C','B'],'same-gallery manager jobs must retain FIFO even with a spare global slot');
+ const serialClosed=serial.closeTaskGroup('serial-gallery',31);await serialClosed.taskPromise;
+ console.log('PASS manager serialKey preserves per-gallery FIFO without blocking other galleries');
+
  const pausedDynamic=S.createGlobalManager({maxConcurrency:1}),pausedStarts=[];
  const pausedOpen=pausedDynamic.openTaskGroup({taskId:'paused-dynamic-group',generation:23});
  A.equal(pausedDynamic.pause('paused-dynamic-group',23),true);
