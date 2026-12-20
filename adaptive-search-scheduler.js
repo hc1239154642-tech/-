@@ -280,9 +280,10 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
    unavailable:["CPU utilization is not exposed reliably in this service-worker context",...(heap?[]:["performance.memory unavailable"]),...(longTaskObserver==="observing"?[]:["longtask PerformanceObserver unavailable"])]};
  };
  let active=0,sequence=0,lastTaskKey="",maxObservedConcurrency=0,globalPositive=0;const kindPositive={keyword:0,upload:0};
+ const hasGeneration=generation=>(typeof generation==="number"&&Number.isSafeInteger(generation))||(typeof generation==="string"&&generation.trim()!==""&&Number.isSafeInteger(Number(generation)));
  const taskKey=(id,generation)=>JSON.stringify([id,Number(generation)]);
  const kindLimits=()=>({keyword:Math.min(configuredKinds.keyword,adaptiveKinds.keyword),upload:Math.min(configuredKinds.upload,adaptiveKinds.upload)});
- const taskFor=(id,g)=>tasks.get(taskKey(id,g));
+ const taskFor=(id,g)=>hasGeneration(g)?tasks.get(taskKey(id,g)):undefined;
  const taskCurrent=task=>{
   if(task.currentCheckFailed)return false;
   try{return task.externalCurrent()===true;}
@@ -372,7 +373,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
   for(const task of tasks.values())finish(task);
  };
  function enqueueTask({taskId,generation,jobs,onProgress,isCurrent=()=>true,initialKindConcurrency=null}={}){
-  if(typeof taskId!=="string"||!taskId||!Number.isSafeInteger(Number(generation))||typeof isCurrent!=="function"||!Array.isArray(jobs))throw Error("GLOBAL_MANAGER_TASK_INVALID");
+  if(typeof taskId!=="string"||!taskId||!hasGeneration(generation)||typeof isCurrent!=="function"||!Array.isArray(jobs))throw Error("GLOBAL_MANAGER_TASK_INVALID");
   const key=taskKey(taskId,generation);if(tasks.has(key))throw Error("GLOBAL_MANAGER_TASK_DUPLICATE");
   if(jobs.some(row=>!row||typeof row.run!=="function"))throw Error("GLOBAL_MANAGER_JOB_INVALID");
   let resolve;const promise=new Promise(r=>resolve=r);
@@ -387,7 +388,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
   pump();return promise;
  }
  function openTaskGroup({taskId,generation,onProgress,isCurrent=()=>true,initialKindConcurrency=null}={}){
-  if(typeof taskId!=="string"||!taskId||!Number.isSafeInteger(Number(generation))||typeof isCurrent!=="function")throw Error("GLOBAL_MANAGER_GROUP_INVALID");
+  if(typeof taskId!=="string"||!taskId||!hasGeneration(generation)||typeof isCurrent!=="function")throw Error("GLOBAL_MANAGER_GROUP_INVALID");
   const key=taskKey(taskId,generation);if(tasks.has(key))throw Error("GLOBAL_MANAGER_TASK_DUPLICATE");
   let resolve;const promise=new Promise(r=>resolve=r);
   const task={key,taskId,generation:Number(generation),externalCurrent:isCurrent,paused:false,cancelled:false,finished:false,pendingCount:0,activeCount:0,total:0,completed:[],skipped:[],groupOpen:true,onProgress,progressQueue:Promise.resolve(),resolve,promise};
