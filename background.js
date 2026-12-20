@@ -3742,46 +3742,49 @@ async function publishLiveResults(base, collected, engineStatuses, running) {
     const current=()=>[...galleryTabs.values()].includes(base.taskId);
     if(!current())return false;
     const sameGeneration=row=>row?.taskId===base.taskId&&(Number(row.createdAt)||0)===(Number(base.createdAt)||0);
-    const existing = await readGalleryTask(base.taskId);
-    if (!sameGeneration(existing)||!current()) return false;
-    const merged = new Map(collected);
-    const statuses = structuredClone(engineStatuses);
-    const continued = new Set();
-    for (const [engineId, status] of Object.entries(existing.engineStatuses || {})) {
-      if (!status.continuedFromOpenTab) continue;
-      continued.add(engineId);
-      statuses[engineId] = status;
+    for(let attempt=0;attempt<3;attempt++){
+      const existing=await readGalleryTask(base.taskId);
+      if(!sameGeneration(existing)||!current())return false;
+      const merged=new Map(collected),continued=new Set();
+      const statuses=Object.fromEntries(Object.entries(engineStatuses||{}).map(([id,status])=>
+        [id,{...(existing.engineStatuses?.[id]||{}),...(status||{})}]));
+      for(const [engineId,status] of Object.entries(existing.engineStatuses||{})){
+        if(!status.continuedFromOpenTab)continue;
+        continued.add(engineId);statuses[engineId]=status;
+      }
+      for(const image of existing.images||[]){
+        if(continued.has(image.engineId))merged.set(image.resultId,image);
+        else if(merged.has(image.resultId))merged.set(image.resultId,JingSouGalleryQuality.retainAudit(merged.get(image.resultId),image,{taskId:base.taskId,createdAt:base.createdAt}));
+      }
+      const tabs={...(existing.engineTabs||{})};
+      for(const [engineId,status] of Object.entries(existing.engineStatuses||{})){
+        if(!status.manualRecovery&&!status.continuedFromOpenTab)continue;
+        statuses[engineId]=status;
+        for(const [key,image] of merged)if(image.engineId===engineId)merged.delete(key);
+        for(const image of existing.images||[])if(image.engineId===engineId)merged.set(image.resultId,image);
+        if(Number.isInteger(existing.engineTabs?.[engineId]))tabs[engineId]=existing.engineTabs[engineId];
+      }
+      const mergedImages=[...merged.values()];
+      for(const [engineId,status] of Object.entries(statuses)){
+        const actualCount=mergedImages.filter(image=>image.engineId===engineId).length;
+        const reportedCount=Number.isFinite(Number(status?.count))?Number(status.count):actualCount;
+        statuses[engineId]={...status,count:actualCount,
+          ...(reportedCount!==actualCount?{reportedCount}:{reportedCount:undefined})};
+      }
+      try{
+        const written=await writeGalleryTask({...existing,images:mergedImages,engineTabs:tabs,
+          engineStatuses:statuses,initialSearchRunning:running,
+          running:running||Object.values(statuses).some(x=>["searching","pending","continuing"].includes(x.status)),updatedAt:Date.now()},
+          false,row=>current()&&sameGeneration(row));
+        return written!==false;
+      }catch(error){
+        if(error?.message!=="GALLERY_WRITE_REVISION_CONFLICT"||attempt===2)throw error;
+      }
     }
-    for (const image of existing.images || []) {
-      if (continued.has(image.engineId)) merged.set(image.resultId, image);
-      else if(merged.has(image.resultId))merged.set(image.resultId,JingSouGalleryQuality.retainAudit(merged.get(image.resultId),image,{taskId:base.taskId,createdAt:base.createdAt}));
-    }
-    const tabs={...base.engineTabs};
-    for(const [engineId,status] of Object.entries(existing.engineStatuses||{})){
-      if(!status.manualRecovery&&!status.continuedFromOpenTab)continue;
-      statuses[engineId]=status;
-      for(const [key,image] of merged)if(image.engineId===engineId)merged.delete(key);
-      for(const image of existing.images||[])if(image.engineId===engineId)merged.set(image.resultId,image);
-      if(Number.isInteger(existing.engineTabs?.[engineId]))tabs[engineId]=existing.engineTabs[engineId];
-    }
-    const mergedImages=[...merged.values()];
-    // The gallery image collection is the source of truth for visible result
-    // counts. Reconcile each engine receipt against the exact committed cards
-    // before persisting the shared task snapshot.
-    for(const [engineId,status] of Object.entries(statuses)){
-      const actualCount=mergedImages.filter(image=>image.engineId===engineId).length;
-      const reportedCount=Number.isFinite(Number(status?.count))?Number(status.count):actualCount;
-      statuses[engineId]={...status,count:actualCount,
-        ...(reportedCount!==actualCount?{reportedCount}: {reportedCount:undefined})};
-    }
-    const written=await writeGalleryTask({ ...base, images: mergedImages, engineTabs:tabs,
-      engineStatuses: statuses, initialSearchRunning:running,
-      running:running||Object.values(statuses).some(x=>["searching","pending","continuing"].includes(x.status)), updatedAt: Date.now() },false,row=>current()&&sameGeneration(row));
-    return written!==false;
+    return false;
   });
   return livePublishQueue;
 }
-
 // Explicit recovery: read an EXISTING search-result tab and merge to this
 // gallery. Never open a new site page, resubmit a file, or rewrite another task.
 // A persisted tab number alone is not an identity after an MV3/browser restart.
