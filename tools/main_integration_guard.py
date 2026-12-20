@@ -2428,9 +2428,9 @@ AUTHORIZED = {
     },
     'tasks.js': {
         'before': ('100644', '07bed389d1210386983e4cb16ffb95aaebd67aed'),
-        'after': ('100644', '59a7b86ae25cefb03d15de097e086e434a066685'),
+        'after': ('100644', '2c2b55b1082205b5bff1cffd391c96113e0e7d03'),
         'tests': [
-            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', 'fc808d064606f955f9877b5fa2b6c08ff309e84b')},
+            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '08923e29f023350324bb5984d16c2b7e75ab37bc')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
         ],
     },
