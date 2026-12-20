@@ -35,7 +35,7 @@ const context = vm.createContext({
   ensureOffscreenDocument: async () => {},
   JingSouHDBackground:{ALARM:'hd-recovery'}, recoveryStartup:Promise.resolve(), cleanupExpiredBatchTasks:async()=>{}, refreshSearchClipboardRules:()=>{},
   console, URL, Date, Promise, Set, String, Number, Object, Math, Uint8Array,
-  TextEncoder, setTimeout, crypto:require('node:crypto').webcrypto
+  TextEncoder, setTimeout, clearTimeout, crypto:require('node:crypto').webcrypto
 });
 vm.runInContext(section('function galleryStorageKey(', 'if(chrome.tabs?.onUpdated)'), context);
 // These pure generation guards are declared later in background.js. Production
