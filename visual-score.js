@@ -58,13 +58,18 @@ function features(pixels,width,height){
    for(let x=0;x<8;x++)bits.push(row[x]>row[x+1]?1:0);
  }
  // Spatial edge magnitude captures local structure missed by global color counts.
- for(let y=1;y<height-1;y++)for(let x=1;x<width-1;x++){
-   const at=(xx,yy)=>gray[yy*width+xx];
-   const gx=-at(x-1,y-1)+at(x+1,y-1)-2*at(x-1,y)+2*at(x+1,y)-at(x-1,y+1)+at(x+1,y+1);
-   const gy=-at(x-1,y-1)-2*at(x,y-1)-at(x+1,y-1)+at(x-1,y+1)+2*at(x,y+1)+at(x+1,y+1);
+ for(let y=1;y<height-1;y++){
+  const row=y*width,top=row-width,bottom=row+width;
+  for(let x=1;x<width-1;x++){
+   const left=x-1,right=x+1,mid=row+x;
+   // Direct linear offsets avoid allocating a coordinate-reader closure
+   // for every interior pixel in large gallery images.
+   const gx=-gray[top+left]+gray[top+right]-2*gray[mid-1]+2*gray[mid+1]-gray[bottom+left]+gray[bottom+right];
+   const gy=-gray[top+left]-2*gray[top+x]-gray[top+right]+gray[bottom+left]+2*gray[bottom+x]+gray[bottom+right];
    const cell=Math.min(3,Math.floor(y*4/height))*4+Math.min(3,Math.floor(x*4/width));
    edgeSum[cell]+=clamp(Math.hypot(gx,gy)/1020);
    edgeCount[cell]++;
+  }
  }
  const spatialValues=spatial.map((n,i)=>spatialWeight[Math.floor(i/3)]?
    n/(255*spatialWeight[Math.floor(i/3)]):null);

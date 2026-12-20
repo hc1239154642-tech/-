@@ -2066,3 +2066,11 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **发现**：视觉像素预检回归夹具在函数之间包含字面量反斜杠-n（`\\nfunction fixture()`），导致整个 `tests/main-v4-product-visual-batches.cjs` 在解析阶段 `SyntaxError: Invalid or unexpected token`，新增像素解码安全测试和既有批次用例均无法启动。
 - **修复**：将该字面量转义替换为真实源码换行；不改变测试逻辑。新测试 Blob：`3602e62ca5e383718c035c088ee9bdd67db4db4c`；Guard 精确 pin 同步更新，Guard Blob：`373fd50ef0ee4fff80d9613d40d4b7ec902a8cb1`。
 - **验证**：修复后测试文件语法编译 PASS；完整测试主体尚待重新执行。原生 Node/Actions Runner 与浏览器验收仍未执行。
+
+## 2026-12-20｜V3 边缘特征提取热循环优化（VISUAL-EDGE-LOOP-OPT-05）
+
+- **生产问题**：`visual-score.features` 的 Sobel 边缘采样循环在每个内部像素上新建 `at(x,y)` 箭头闭包；对高分辨率预览的数百万像素会制造大量短命函数对象和额外调用开销。
+- **生产整改**：将边缘采样改为每行一次计算 top/mid/bottom 线性偏移、每像素直接数组索引；Sobel 运算次序、像素坐标、边缘归一化、空间分格与融合权重不变，不改变评分语义。
+- **回归约束**：V3 专项测试增加源码结构断言，确保边缘循环使用行偏移且不再创建逐像素 reader 闭包。新视觉源码 Blob `4d1a010a7d626c00f6ce13ad8a3141ee58c512f3`；测试 Blob `c0817d6ccf7b139c2908bcf6b61bffdcc4373c2f`；Guard Blob `4940c9a44ef20182e6f278849d3ae984396dfdf7`。
+- **验证边界**：待以旧/新精确 Blob 对相同像素缓冲区做描述符逐字段一致性与微基准；在此之前不宣称性能收益或浏览器端到端提升。
+- **状态**：PR #102 保持 OPEN / Draft / TEST-ONLY，不合并、不打包、不发布。

@@ -109,6 +109,10 @@ const modelSource=fs.readFileSync(require.resolve('../visual-score.js'),'utf8');
 const jointFunction=modelSource.slice(modelSource.indexOf('function softJointColorSimilarity('),modelSource.indexOf('function similarity('));
 A.ok(modelSource.includes('const JOINT_MATCH_ORDER=[]'),'joint color matching order must be precomputed once');
 A.ok(!jointFunction.includes('.sort('),'per-image comparison must not sort 4096 color-bin pairs');
+const edgeFunction=modelSource.slice(modelSource.indexOf('// Spatial edge magnitude'),modelSource.indexOf('const spatialValues'));
+A.ok(edgeFunction.includes('const row=y*width,top=row-width,bottom=row+width'),'edge extraction must reuse row offsets');
+A.ok(!edgeFunction.includes('const at='),'edge extraction must not allocate a pixel-reader closure per pixel');
+
 A.ok(jointFunction.includes('distance>=6'),'zero-contribution distant color bins must be skipped');
 A.ok(jointFunction.includes('remaining<=1e-12'),'joint matching must stop after all reference color mass is matched');
 console.log(JSON.stringify({
