@@ -2,6 +2,32 @@
 const A=require('node:assert/strict');
 const fs=require('node:fs');
 const Q=require('../persistent-task-queue.js');
+function verifyGalleryRecoveryCenterDetail(){
+ const source=fs.readFileSync("tasks.js","utf8");
+ const match=source.match(/const GALLERY_RECOVERY_PHASE_LABELS=Object\.freeze\([\s\S]*?\n\}\n/);
+ A.ok(match,"task center recovery summary helper exists");
+ const helper=new Function(match[0]+";return galleryRecoveryDetail;")();
+ const base={taskId:"gallery-task-001",createdAt:1700000000000,running:false,images:[],engineStatuses:{
+  "google-lens":{status:"interrupted",recoveryCheckpoint:{taskId:"gallery-task-001",taskCreatedAt:1700000000000,engineId:"google-lens",phase:"upload-handoff-pending",page:1,requiresUserAction:true,replaySafe:false,pageUrl:"https://private.example/search?q=secret"}},
+  "bing-visual":{status:"interrupted",recoveryCheckpoint:{taskId:"gallery-task-001",taskCreatedAt:1700000000000,engineId:"bing-visual",phase:"navigation-pending",page:2,requiresUserAction:true,replaySafe:false,nextUrl:"https://private.example/?token=secret"}}
+ }};
+ const valid=helper(base);
+ A.ok(valid.includes("google-lens：上传交接前")&&valid.includes("bing-visual：下一页导航前 · 第2页"),"matching engine and generation expose whitelisted stage");
+ A.ok(!valid.includes("private.example")&&!valid.includes("secret")&&!valid.includes("token"),"recovery summary never exposes page URL or query/token");
+ const stale=helper({...base,createdAt:1700000000001});
+ A.ok(stale.includes("阶段未知")&&!stale.includes("上传交接前"),"stale gallery generation cannot borrow prior phase");
+ const wrongEngine=helper({...base,engineStatuses:{"google-lens":{status:"interrupted",recoveryCheckpoint:{...base.engineStatuses["google-lens"].recoveryCheckpoint,engineId:"bing-visual"}}}});
+ A.ok(wrongEngine.includes("阶段未知"),"cross-engine checkpoint rejected");
+ const unknown=helper({...base,engineStatuses:{"google-lens":{status:"interrupted",recoveryCheckpoint:{...base.engineStatuses["google-lens"].recoveryCheckpoint,phase:"untrusted-phase"}}}});
+ A.ok(unknown.includes("阶段未知")&&!unknown.includes("untrusted-phase"),"unknown phase fails closed");
+ const empty=helper({...base,engineStatuses:{"google-lens":{status:"done"}}});
+ A.equal(empty,"已保存结果 · 可打开查看","completed gallery is not mislabeled as recoverable");
+ const running=helper({taskId:"t",createdAt:1,running:true,engineStatuses:{}});
+ A.equal(running,"任务状态待核对 · 不会自动重放","running snapshot without phase stays manual");
+ console.log("PASS gallery recovery center shows generation-bound stage guidance without private URL payloads");
+}
+verifyGalleryRecoveryCenterDetail();
+
 function verifyGalleryRecoveryIndex(){
  const base={taskId:"gallery-task-001",createdAt:1700000000000,updatedAt:1700000000100,running:false,
   engineStatuses:{engineA:{status:"interrupted",recoveryCheckpoint:{version:1,phase:"upload-handoff-pending",taskId:"gallery-task-001",taskCreatedAt:1700000000000,engineId:"engineA",tabId:7,page:1,pageUrl:"https://private.example/search?q=secret",nextUrl:"",documentId:"doc-1",updatedAt:1700000000090,requiresUserAction:true,replaySafe:false}}}};

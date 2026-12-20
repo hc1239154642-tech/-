@@ -144,6 +144,34 @@ function text(value){const node=document.createElement("span");node.textContent=
 function statusText(value){return ({queued:"排队中",running:"运行中",paused:"已暂停",done:"已完成",cancelled:"已取消",failed:"失败"})[value]||"状态未知";}
 function formatBytes(value){if(!value)return "0 B";const units=["B","KB","MB","GB"],index=Math.min(Math.floor(Math.log(value)/Math.log(1024)),units.length-1);return `${(value/1024**index).toFixed(index?1:0)} ${units[index]}`;}
 
+const GALLERY_RECOVERY_PHASE_LABELS=Object.freeze({
+ "collector-create-pending":"采集页创建前","upload-handoff-pending":"上传交接前","upload-handoff-returned":"上传交接返回后",
+ "result-readiness-pending":"结果就绪检查中","result-readiness-confirmed":"结果页已确认","page-collecting":"分页采集中",
+ "page-committed":"当前页已暂存","navigation-pending":"下一页导航前"
+});
+function galleryRecoveryDetail(snapshot){
+ const statuses=snapshot?.engineStatuses&&typeof snapshot.engineStatuses==="object"?snapshot.engineStatuses:{};
+ const rows=[];
+ for(const [engineId,status] of Object.entries(statuses)){
+  if(!status||typeof status!=="object")continue;
+  const checkpoint=status.recoveryCheckpoint;
+  const interrupted=["interrupted","failed","partial","searching","pending","continuing"].includes(status.status)||
+   Boolean(checkpoint&&checkpoint.requiresUserAction===true);
+  if(!interrupted)continue;
+  const valid=checkpoint&&checkpoint.taskId===snapshot.taskId&&checkpoint.taskCreatedAt===snapshot.createdAt&&
+   checkpoint.engineId===engineId&&checkpoint.requiresUserAction===true&&checkpoint.replaySafe===false&&
+   Object.hasOwn(GALLERY_RECOVERY_PHASE_LABELS,checkpoint.phase);
+  const phase=valid?GALLERY_RECOVERY_PHASE_LABELS[checkpoint.phase]:"阶段未知";
+  const page=valid&&Number.isSafeInteger(checkpoint.page)&&checkpoint.page>0&&checkpoint.page<=5?" · 第"+checkpoint.page+"页":"";
+  rows.push(engineId+"："+phase+page);
+ }
+ const interrupted=snapshot?.running===true||snapshot?.initialSearchRunning===true||rows.length>0;
+ if(!interrupted)return "已保存结果 · 可打开查看";
+ if(!rows.length)return "任务状态待核对 · 不会自动重放";
+ const shown=rows.slice(0,3),extra=rows.length-shown.length;
+ return "需人工核对 "+rows.length+" 个引擎 · "+shown.join("；")+(extra>0?"；另有 "+extra+" 个引擎":"")+" · 不会自动重传或续页";
+}
+
 async function refreshRecovery(){
   const grid=$("#recoveryGrid"),status=$("#recoveryStatus");
   if($("#refreshRecovery").disabled)return;
@@ -160,7 +188,7 @@ async function refreshRecovery(){
     for(const [key,v] of Object.entries(all)){
       if(!key.startsWith("galleryTask:"))continue;
       if(typeof v?.taskId!=="string"||!/^[-a-zA-Z0-9_:]{3,180}$/.test(v.taskId)||key!=="galleryTask:"+v.taskId||!Array.isArray(v.images)){failures++;continue;}
-      add("具名图库",v.images.length+" 张 · "+(v.running?"运行中":"已保存；按图库状态人工继续"),"gallery.html?task="+encodeURIComponent(v.taskId));
+      add("具名图库",v.images.length+" 张 · "+galleryRecoveryDetail(v),"gallery.html?task="+encodeURIComponent(v.taskId));
     }
   }catch{failures++;}
   try{
