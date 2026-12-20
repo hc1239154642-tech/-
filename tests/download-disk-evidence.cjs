@@ -18,9 +18,10 @@ A.throws(()=>Ledger.clean({...probeRecord,diskProbeId:'bad probe'}),/INVALID_DIS
  A.equal(byId.get(60).diskCheckedAt,999);
  A.equal(byId.get(60).diskEvidenceFresh,true);A.equal(byId.get(54).diskEvidenceFresh,true);
  A.equal(byId.get(53).diskEvidenceFresh,false);A.equal(byId.get(56).diskEvidenceFresh,false);A.equal(byId.get(10).diskEvidenceFresh,false);
- const activeRow={id:61,status:'downloading',taskId:'task',taskCreatedAt:100,resultId:'active',sourceEngine:'engine',bytesReceived:10,totalBytes:100,photoEvidenceId:'photo',fileExists:true,diskCheckedAt:1};
+ const activeRow={id:61,status:'downloading',taskId:'task',taskCreatedAt:100,resultId:'active',sourceEngine:'engine',bytesReceived:10,totalBytes:100,photoEvidenceId:'photo',fileExists:true,diskCheckedAt:1,diskProbeId:'stale-active-token'};
  const activeOut=await Disk.refresh([activeRow],{downloads,ledger,now:()=>1000});
  A.equal(activeOut[0].fileExists,null,'non-complete attempts must not retain stale disk existence');
+ A.equal(activeOut[0].diskProbeId,undefined,'non-complete rows must not expose in-flight probe tokens');
  A.equal(activeOut[0].diskEvidenceFresh,false,'non-complete attempts cannot claim fresh disk evidence');
  const casFields=[
   ['id',999],['taskId','other-task'],['taskCreatedAt',101],['resultId','other-result'],
@@ -37,7 +38,7 @@ A.throws(()=>Ledger.clean({...probeRecord,diskProbeId:'bad probe'}),/INVALID_DIS
 
 
  // An older query resolving after a newer query must not overwrite it.
- const raceRow={id:70,status:'completed',taskId:'race',taskCreatedAt:100,resultId:'race-result',sourceEngine:'google',bytesReceived:20,totalBytes:20,updatedAt:1};
+ const raceRow={id:70,status:'completed',taskId:'race',taskCreatedAt:100,resultId:'race-result',sourceEngine:'google',bytesReceived:20,totalBytes:20,updatedAt:1,diskProbeId:'stale-view-token'};
  const raceStore=new Map([[70,{...raceRow,fileExists:true,diskCheckedAt:1}]]);
  let lockTail=Promise.resolve(),searchCount=0,releaseOld,signalOld;const oldGate=new Promise(r=>releaseOld=r),oldStarted=new Promise(r=>signalOld=r);
  const raceLedger={withLock(fn){const run=lockTail.then(fn);lockTail=run.catch(()=>{});return run;},async get(id){return raceStore.get(id);},async put(value){raceStore.set(value.id,{...value});}};
@@ -46,6 +47,7 @@ A.throws(()=>Ledger.clean({...probeRecord,diskProbeId:'bad probe'}),/INVALID_DIS
  const newer=Disk.refresh([raceRow],{downloads:raceDownloads,ledger:raceLedger,now:()=>2000}),newerResult=await newer;releaseOld();const olderResult=await older;
  A.equal(newerResult[0].diskEvidenceFresh,true);A.equal(newerResult[0].fileExists,false);
  A.equal(olderResult[0].diskEvidenceFresh,false);A.equal(raceStore.get(70).fileExists,false);
- A.equal(raceStore.get(70).diskCheckedAt,2000);A.equal(raceStore.get(70).diskProbeId,undefined);
+ A.equal(raceStore.get(70).diskCheckedAt,2000);
+ A.equal(olderResult[0].diskProbeId,undefined,'internal probe token must not leak into completed task snapshots');A.equal(raceStore.get(70).diskProbeId,undefined);
  console.log('PASS live quality disk evidence: bounded 50, concurrency <=6, unknown on failure, generation fence, durable readback, stale-probe CAS');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -36,9 +36,10 @@
   }}
   await Promise.all(Array.from({length:Math.min(6,selected.length)},worker));
   return source.map(row=>{
-   if(row?.status!=="completed")return {...row,fileExists:null,diskEvidenceFresh:false};
+   if(row?.status!=="completed"){const next={...row,fileExists:null,diskEvidenceFresh:false};delete next.diskProbeId;return next;}
    const result=observed.get(row.id),fresh=result?.fresh===true;
    const next={...row,fileExists:fresh?result.fileExists:null,diskEvidenceFresh:fresh};
+   delete next.diskProbeId;
    if(fresh)next.diskCheckedAt=result.diskCheckedAt;else delete next.diskCheckedAt;
    return next;
   });
