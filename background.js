@@ -7455,7 +7455,9 @@ function updateDownloadAudit(id, patch, {browserConfirmed=false}={}) {
       known.status==="canceled"&&patch.status!=="completed"
     );
     const safePatch=staleTerminal
-      ? {...patch,status:known.status,errorCode:known.errorCode,failureCategory:known.failureCategory} : patch;
+      ? {...patch,status:known.status,errorCode:known.errorCode,failureCategory:known.failureCategory,
+         ...(["completed","canceled"].includes(known.status)?{reconciliationPending:known.reconciliationPending===true}:{})}
+      : patch;
     const next={...known,...safePatch,id,updatedAt:Date.now()};
     // Browser-owned audit updates supersede in-flight disk probes.
     delete next.diskProbeId;
