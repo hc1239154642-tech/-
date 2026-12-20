@@ -251,9 +251,9 @@ AUTHORIZED = {
     },
     'tests/r15-s63-r12-site-pagination-policy.cjs': {
         'before': ('100644', '21a607f9c9ec424a6b1a950cae720c489e641c81'),
-        'after': ('100644', 'dbdc9ab3c5ac5f0ef3f4aa05fa39b994b41283e7'),
+        'after': ('100644', '1bf15c0e2a69b108dbc2761c73b05e0cd8ac4847'),
         'test': 'tests/r15-s63-r12-site-pagination-policy.cjs',
-        'test_blob': ('100644', 'dbdc9ab3c5ac5f0ef3f4aa05fa39b994b41283e7'),
+        'test_blob': ('100644', '1bf15c0e2a69b108dbc2761c73b05e0cd8ac4847'),
     },
     'tests/page-image-details.cjs': {
         'before': None,
@@ -1314,13 +1314,13 @@ AUTHORIZED = {
     },
     'search-continuation.js': {
         'before': ('100644', '1fbfbe5ea45a983e2c37b540a8f5a95db0d9e28e'),
-        'after': ('100644', 'de414a476652d4d0ccfba698ba861579af8d760f'),
+        'after': ('100644', '352fcd79b2fbe06ab050c9dfd5ab5b9e468e91b3'),
         'tests': [
             {'path': 'tests/main-v4-lens-viewport-coverage.cjs', 'blob': ('100644', 'd95059e54d0737074b0a7f3d2e059492534fe74f')},
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
             {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', 'ce7396311d2efa2afb50f9afed01ddb33fac8875')},
             {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', 'be9eba02e75b0b1efe1c55d247f158435e4ab3ab')},
-            {'path': 'tests/r15-s63-r12-site-pagination-policy.cjs', 'blob': ('100644', 'dbdc9ab3c5ac5f0ef3f4aa05fa39b994b41283e7')},
+            {'path': 'tests/r15-s63-r12-site-pagination-policy.cjs', 'blob': ('100644', '1bf15c0e2a69b108dbc2761c73b05e0cd8ac4847')},
         ],
 
 
@@ -2218,7 +2218,7 @@ AUTHORIZED = {
             {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '8c9ee7cc3e13b1062b21d790fd50ab9131ba1a9a')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '6cd86830ef3fb11d020947aaf687b79a7c4b5e20')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'ff0e1aacc6ed93227588852de1c50ef4c402d703')},
-            {'path': 'tests/r15-s63-r12-site-pagination-policy.cjs', 'blob': ('100644', 'dbdc9ab3c5ac5f0ef3f4aa05fa39b994b41283e7')},
+            {'path': 'tests/r15-s63-r12-site-pagination-policy.cjs', 'blob': ('100644', '1bf15c0e2a69b108dbc2761c73b05e0cd8ac4847')},
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '984977b46ca106d61090fc9a26c399ecb6252b05')},
             {'path': 'tests/wf-hd-background.cjs', 'blob': ('100644', '4d62960b05279bc3327a6fa5c7aa665609a27cfa')},
                     {'path': 'tests/v4-abcd-r6.cjs', 'blob': ('100644', 'a9adab2f9a9c3677f7a953f457ee6579bc1ece5c')},
@@ -3421,7 +3421,7 @@ def verify_ledger(rows, old, source, candidate, retired=()):
 
 # Single source of truth for supplemental regression and historical evidence pins.
 PINNED_FILES = (
-    ('tests/r15-s63-r12-site-pagination-policy.cjs', 'dbdc9ab3c5ac5f0ef3f4aa05fa39b994b41283e7'),
+    ('tests/r15-s63-r12-site-pagination-policy.cjs', '1bf15c0e2a69b108dbc2761c73b05e0cd8ac4847'),
     ('tests/page-image-details.cjs', '984977b46ca106d61090fc9a26c399ecb6252b05'),
     ('tests/wf-hd-background.cjs', '4d62960b05279bc3327a6fa5c7aa665609a27cfa'),
     ('tests/g-action-chain.cjs', 'c451736ed6165416d339bff2ad79edfee328dfce'),
