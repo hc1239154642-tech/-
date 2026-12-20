@@ -7646,8 +7646,7 @@ async function reserveDownloadIdentity(item) {
       // two known, different generations are distinct download identities.
       const sameGeneration=!generation||!rowGeneration||generation===rowGeneration;
       const sameIdentity=(r?.identityHash===identityHash&&boundedBase)||(!r?.identityHash&&(sameBase||boundedBase));
-      return sameIdentity&&sameGeneration;
-      return sameIdentity&&["queued","downloading","completed"].includes(r?.status);
+      return sameIdentity&&sameGeneration&&["queued","downloading","completed"].includes(r?.status);
     });
     if(existing){activeDownloadKeys.delete(key);return null;}
     return key;
