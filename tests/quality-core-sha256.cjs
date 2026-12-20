@@ -88,7 +88,8 @@ const {webcrypto,createHash}=require('node:crypto');
 
  require('../download-ledger');
  const ledger=globalThis.JingSouDownloadLedger;
- A.equal(ledger.clean({...sealedMatch,downloadId:11},true).verificationReceipt,Q.verificationReceipt({...sealedMatch,downloadId:11}),
+ const sealedWithDownloadId={...match,downloadId:11},receiptWithDownloadId=Q.verificationReceipt(sealedWithDownloadId);
+ A.equal(ledger.clean({...sealedWithDownloadId,verificationReceipt:receiptWithDownloadId},true).verificationReceipt,receiptWithDownloadId,
   'download ledger must retain the canonical verification receipt without truncation');
  A.equal(ledger.clean({...record,verifiedOriginalSha256:sha,photoEvidenceId:'photo-evidence-001'}).verifiedOriginalSha256,sha);
  A.equal(ledger.clean(record).verifiedOriginalByteLength,5);
