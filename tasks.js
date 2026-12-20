@@ -190,7 +190,11 @@ function galleryDownloadChain(snapshot,ledger,photoEvidence=[],sourceEvidenceAva
   if(typeof row?.photoEvidenceId!=="string"||!row.photoEvidenceId||!globalThis.JingSouGalleryQuality?.photoEvidenceMatchesImage)return false;
   const image=snapshot.images.find(item=>item&&String(item.resultId||"").slice(0,140)===String(row.resultId||"")&&String(item.engineId||"").slice(0,100)===String(row.sourceEngine||""));
   const record=evidenceById.get(row.photoEvidenceId);
-  return Boolean(image&&record&&globalThis.JingSouGalleryQuality.photoEvidenceMatchesImage(image,record,{taskId:snapshot.taskId,createdAt:snapshot.createdAt}));
+  if(!image||!record||row.quality!=="verified-original"||
+     row.verifiedOriginalSha256!==record.sha256||
+     Number(row.verifiedOriginalWidth)!==record.width||
+     Number(row.verifiedOriginalHeight)!==record.height)return false;
+  return globalThis.JingSouGalleryQuality.photoEvidenceMatchesImage(image,record,{taskId:snapshot.taskId,createdAt:snapshot.createdAt});
  };
  const completed=rows.filter(row=>row.status==="completed");
  return {
