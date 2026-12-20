@@ -7477,8 +7477,19 @@ async function scheduleDownloadAuditReconciliation(){
  await chrome.alarms.create(DOWNLOAD_AUDIT_RECONCILE_ALARM,{delayInMinutes:1,periodInMinutes:1});
  return true;
 }
+const DOWNLOAD_AUDIT_SEARCH_TIMEOUT_MS=10000;
+function searchDownloadAuditItem(downloadId,timeoutMs=DOWNLOAD_AUDIT_SEARCH_TIMEOUT_MS){
+ const limit=Number.isSafeInteger(timeoutMs)&&timeoutMs>0?timeoutMs:DOWNLOAD_AUDIT_SEARCH_TIMEOUT_MS;
+ return new Promise((resolve,reject)=>{
+  let settled=false;
+  const timer=setTimeout(()=>{if(!settled){settled=true;reject(Error("DOWNLOAD_AUDIT_SEARCH_TIMEOUT"));}},limit);
+  Promise.resolve().then(()=>chrome.downloads.search({id:downloadId})).then(rows=>{
+   if(settled)return;settled=true;clearTimeout(timer);resolve(rows);
+  },error=>{if(settled)return;settled=true;clearTimeout(timer);reject(error);});
+ });
+}
 async function reconcileDownloadAuditItem(downloadId){
- const [item]=await chrome.downloads.search({id:downloadId});
+ const [item]=await searchDownloadAuditItem(downloadId);
  if(!item||item.id!==downloadId)return false;
  const observed=extractDownloadDelta({id:item.id,state:{current:item.state},error:{current:item.error}});
  if(!observed)return false;
@@ -7574,7 +7585,7 @@ chrome.downloads.onChanged.addListener(delta=>{
     const evidence={...patch,reconciliationPending:true};
     let browserConfirmed=false;
     try{
-      const [item]=await chrome.downloads.search({id:delta.id});
+      const [item]=await searchDownloadAuditItem(delta.id);
       if(item?.id===delta.id){
         const observed=extractDownloadDelta({id:item.id,state:{current:item.state},error:{current:item.error}});
         if(observed){
