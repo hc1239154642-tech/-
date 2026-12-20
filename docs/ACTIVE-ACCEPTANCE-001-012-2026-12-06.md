@@ -2754,3 +2754,16 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **工具侧验证**：内存 IndexedDB 模拟中，匹配 SHA/真实性/字节长度的回执写入成功；伪造 actual SHA 和伪造 authenticity 均拒绝，checks 不被污染。此前去重状态 V8 6/6、原图字节核验与任务 receipt V8 也通过。上述均不等于原生 Node/真实 IndexedDB。
 - **精确提交**：生产边界修复 `7345e9bf624ee4c74440ce584745edf9b9f59105`；测试补强 `55bb43de9d7d3e71a1c7c84811ec6b48e41f2f8f`；Guard pin 同步 `eb4ee552f73541686f638145b0e5553da4365a5a`。
 - **CI/实机限制**：最近可查 Actions Run `50612799282` 为 push 事件，failure，但 Jobs=0、Artifacts=0；当前 PR head 没有新 pull_request Runner 证据。原生 Node 完整 CJS、Python Guard self-test、Chrome 原生 IndexedDB/Downloads API 和 Windows 实际文件 SHA 对照仍 NOT_RUN / BLOCKED。
+
+
+## 2026-12-20｜磁盘证据 CAS 深层比较与跨页面同下载探针互斥（DOWNLOAD-DISK-EVIDENCE-CAS-AND-LEASE-05）
+
+- **根因 A：深层证据误判**：`download-disk-evidence.js / sameAttempt` 原先用 `!==` 比较每个顶层字段；IndexedDB/Chrome Storage 回读会产生新的嵌套对象实例，来源证据对象即使字节内容完全相同也被误判为不同 attempt，导致合法磁盘探针被拒绝；若仅比较选定字段，又会漏掉后续新增的嵌套来源证据变化。
+- **生产修复 A**：对 attempt 除 `diskProbeId` / `diskEvidenceFresh` 以外的全部可持久化字段做递归、键排序的结构化 canonical 比较；嵌套原图 SHA、候选 URL 和来源证明在读回对象身份变化时仍可正确匹配，任何深层证据变更仍使 CAS 失效。
+- **根因 B：跨页面同记录重复探针**：任务中心和质量页各自拥有六槽全局探针预算，但此前只共享槽位上限，没有按 downloadId 互斥；两个页面可同时覆盖同一行 `diskProbeId`，重复调用 Chrome Downloads API，并让先发起的合法探针因 lease 被覆盖而无法提交。
+- **生产修复 B**：新增 `jingsou-download-disk-attempt:<id>` Web Lock，按下载 ID 跨扩展页面互斥整个 reserve → browser search → CAS writeback 生命周期；另保留六槽全局查询预算。页面关闭后 Web Lock 自动释放，不依赖可能遗留的持久化 token 作为永久锁。
+- **回归**：`tests/download-disk-evidence.cjs` 新增嵌套证据 JSON 回读相等、深层 SHA 变更拒绝、volatile lease 排除，以及两个页面并发刷新同一下载只触发一次 Chrome search、只有持锁页面发布 fresh evidence、成功后 lease 清除。
+- **当前精确 Blob**：`download-disk-evidence.js` = `1dd918c01656c7e32fe05a4c89cad7a9f999eeaf`；`tests/download-disk-evidence.cjs` = `8a6b5207cd0940a6bee52d43c128067459e44d60`；`tools/main_integration_guard.py` = `28094b24e1115a9e2d058a5a3cf2b36771b04f55`。
+- **工具侧即时验证**：模块与 CJS 语法解析 2/2 PASS；从生产模块导出的 `sameAttempt` V8 探针：嵌套对象克隆匹配 PASS、嵌套原图 SHA 变化拒绝 PASS、volatile probe 字段忽略 PASS；Guard 已精确包含当前生产模块与回归测试 Blob。以上不是原生 Node 完整 CJS 执行。
+- **下一阶段实机准备**：先在完整 Git checkout 执行 `node tests/download-disk-evidence.cjs`、`node tests/cross-module-storage-download-regression.cjs`、`node tests/main-v4-download-verification-atomic-joint.cjs`、`node tests/main-v4-concurrent-engine-recovery.cjs`、`python tools/main_integration_guard.py HEAD`；随后在 Windows Chrome 实机覆盖同一下载双页面并发刷新、扩展页关闭后租约释放、文件存在/删除/改名、同名文件重试、下载中断恢复、原图 SHA/byteLength 对照、任务恢复与图库 source receipt 代次隔离。必须保存 Chrome DownloadsItem、账本快照、用户选中文件 SHA-256/字节数、图库来源证据和恢复状态的同一 downloadId/taskId/resultId/createdAt 证据组。
+- **验收边界**：本环境本轮未取得有效 GitHub Actions Job（最新 Push run `50629149349` 为 Jobs=0），也未执行原生 Node、Python Guard 或 Windows Chrome 实机。不得将工具侧 V8 断言标成 CI/实机 PASS。PR #102 保持 OPEN / DRAFT / 未合并 / TEST-ONLY。
