@@ -21,14 +21,14 @@ async function exercise(src){
  console.log("PASS duplicate retry admission is rejected before startup awaits without replacing the active manager identity");
  const retryFunctionStart=src.indexOf("async function retryGalleryEngineOnce("),retryFunctionEnd=src.indexOf("// Recover the browser",retryFunctionStart),retryCode=src.slice(retryFunctionStart,retryFunctionEnd);
  let releaseStartup;const startup=new Promise(resolve=>{releaseStartup=resolve;}),retryMap=new Map(),retryFences=new Set(),retryReserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(retryMap);
- const retryEntry=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks",retryCode+";return retryGalleryEngineOnce;")(
+ const retryEntry=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryGroupKey",retryCode+";return retryGalleryEngineOnce;")(
   startup,Promise.resolve(),retryReserve,(taskId,createdAt,engineId)=>[String(taskId),String(Number(createdAt)||0),String(engineId)].join("|"),{randomUUID:(()=>{let n=0;return()=>String(++n);})()},
-  async()=>[],()=>false,retryFences,retryMap);
+  async()=>[],()=>false,retryFences,retryMap,new Map(),(id,generation)=>JSON.stringify([String(id),Number(generation)||0]));
  const firstRetry=retryEntry({id:"E"},"T","value",null,7).then(()=>"",error=>String(error?.message||error));
- if(retryMap.get("T|7|E")!=="gallery-retry:1")throw Error("retry identity must be reserved synchronously before startup wait");
+ if(retryMap.get("T|7|E")!=="gallery-retry-group:1")throw Error("retry identity must be reserved synchronously before startup wait");
  const duplicateRetry=await retryEntry({id:"E"},"T","value",null,7).then(()=>"",error=>String(error?.message||error));
  if(duplicateRetry!=="GALLERY_RETRY_ALREADY_ACTIVE")throw Error("a concurrent same-engine retry must fail closed");
- if(retryMap.get("T|7|E")!=="gallery-retry:1")throw Error("duplicate must not replace first retry manager identity");
+ if(retryMap.get("T|7|E")!=="gallery-retry-group:1")throw Error("duplicate must not replace first retry manager identity");
  releaseStartup();
  if(await firstRetry!=="引擎已隐藏或删除")throw Error("first retry exits through the controlled preflight failure");
  if(retryMap.has("T|7|E"))throw Error("failed startup/preflight must release the retry reservation");
@@ -39,20 +39,23 @@ async function exercise(src){
  const safeRetryHarness=async()=>{
   const map=new Map(),fences=new Set();let admitted=0,executed=0,random=0,pausedCheckpoint=null,resumeCheckpoint=null;
   const reserveFn=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(map);
-  const manager={enqueueTask:async({jobs})=>{
-   const job=jobs[0];let pauseError=null;
-   try{await job.run({isCancelled:()=>false,checkpoint:null,safePoint:checkpoint=>{pausedCheckpoint=checkpoint;throw Object.assign(Error("MANAGER_SAFE_CHECKPOINT"),{code:"MANAGER_SAFE_CHECKPOINT",checkpoint});}});}
-   catch(error){pauseError=error;}
-   if(pauseError?.code!=="MANAGER_SAFE_CHECKPOINT")throw Error("adapter did not park at its safe pre-network boundary");
-   if(admitted!==0||executed!==0)throw Error("network side effects began before safePoint");
-   const resumed=await job.run({isCancelled:()=>false,checkpoint:pauseError.checkpoint,safePoint:checkpoint=>{resumeCheckpoint=checkpoint;return false;}});
-   return {stopped:false,completed:[{engineId:"E",outcome:resumed?.outcome||"positive",error:""}]};
-  }};
+  const manager={
+   openTaskGroup:()=>({accepted:true}),
+   addTaskGroupJob:async(_taskId,_generation,job)=>{
+    let pauseError=null;
+    try{await job.run({isCancelled:()=>false,checkpoint:null,safePoint:checkpoint=>{pausedCheckpoint=checkpoint;throw Object.assign(Error("MANAGER_SAFE_CHECKPOINT"),{code:"MANAGER_SAFE_CHECKPOINT",checkpoint});}});}
+    catch(error){pauseError=error;}
+    if(pauseError?.code!=="MANAGER_SAFE_CHECKPOINT")throw Error("adapter did not park at its safe pre-network boundary");
+    if(admitted!==0||executed!==0)throw Error("network side effects began before safePoint");
+    const resumed=await job.run({isCancelled:()=>false,checkpoint:pauseError.checkpoint,safePoint:checkpoint=>{resumeCheckpoint=checkpoint;return false;}});
+    return {accepted:true,jobPromise:Promise.resolve({outcome:resumed?.outcome||"positive",error:""})};
+   }
+  };
   const recovery={run:async(_taskId,_kind,fn)=>fn({current:()=>true})};
-  const run=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
+  const run=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryGroupKey","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
    safeRetryCode+";return retryGalleryEngineOnce;")(
     Promise.resolve(),Promise.resolve(),reserveFn,(id,generation,engine)=>[String(id),String(Number(generation)||0),String(engine)].join("|"),
-    {randomUUID:()=>String(++random)},async engines=>engines,()=>false,fences,map,manager,recovery,
+    {randomUUID:()=>String(++random)},async engines=>engines,()=>false,fences,map,new Map(),(id,generation)=>JSON.stringify([String(id),Number(generation)||0]),manager,recovery,
     async(_owner,action)=>{admitted++;return action();},async()=>{},async id=>({taskId:id,createdAt:7}),
     async()=>{executed++;return {count:2,total:2};},new Map(),async(_tab,_gallery,action)=>action()
   );
