@@ -238,26 +238,29 @@ exercisePreviewRemoval(fs.readFileSync(path.join(__dirname,'..','background.js')
 
 
 async function exercisePdfDownload(src,hub){
- const A=require('node:assert/strict'),D=require('../resource/bookmark-dispatch.js'),a=src.indexOf('function directResourceUrl('),b=src.indexOf('let fluxDownBatchActive',a);
- const code=src.slice(a,b),url='https://example.com/design.pdf',bytes=new Uint8Array([37,80,68,70,45,49,46,55,10,37,69,79,70]);
+ const A=require('node:assert/strict'),D=require('../resource/bookmark-dispatch.js'),a=src.indexOf('function directResourceUrl('),b=src.indexOf('let fluxDownBatchActive',a),hs=src.indexOf('async function persistQueuedDownloadAudit('),he=src.indexOf('\nfunction downloadFailureCategory',hs);
+ A.ok(a>=0&&b>a&&hs>=0&&he>hs,'production download and durable audit helpers must be present');
+ const code=src.slice(a,b),auditCode=src.slice(hs,he),url='https://example.com/design.pdf',bytes=new Uint8Array([37,80,68,70,45,49,46,55,10,37,69,79,70]);
  function fixture(mode='ok'){
-  const calls=[],audit=[];let permission=true;
-  const chrome={permissions:{contains:async()=>permission},downloads:{download:async args=>{calls.push(args);return 17;},search:async()=>[{id:17,state:'complete',bytesReceived:bytes.length,totalBytes:bytes.length,mime:'application/pdf'}]}};
+  const calls=[],audit=[],cancelled=[];let permission=true,attempts=0,reconciliationSchedules=0;
+  const chrome={permissions:{contains:async()=>permission},downloads:{download:async args=>{calls.push(args);return 17;},search:async()=>[{id:17,state:'complete',bytesReceived:bytes.length,totalBytes:bytes.length,mime:'application/pdf'}],cancel:async id=>{cancelled.push(id);}}};
   const fetch=async()=>{if(mode==='revoked')permission=false;let reads=0;return {ok:true,status:mode==='partial'?206:200,url:mode==='redirect'?'https://else.example/design.pdf':url,headers:{get:k=>k==='content-type'?(mode==='html'?'text/html':'application/pdf'):mode==='large'?String(9*1024*1024):null},body:{getReader:()=>({read:async()=>reads++?{done:true}:{done:false,value:mode==='bad-header'?new Uint8Array([1,2,3]):bytes},cancel:async()=>{}})}}};
-  const api=new Function('ResourceBookmarkDispatch','URL','chrome','fetch','updateDownloadAudit','downloadFailureCategory','btoa',code+'\nreturn {directPdfUrl,validPdfHeader,downloadResourcePdf};')(D,URL,chrome,fetch,async(id,patch)=>{if(mode==='audit-failure')throw Error('audit');audit.push({id,...patch});},()=> 'DOWNLOAD_INTERRUPTED',x=>Buffer.from(x,'latin1').toString('base64'));
-  return {api,calls,audit};
+  const updateDownloadAudit=async(id,patch)=>{attempts++;if(mode==='audit-failure')throw Error('audit');audit.push({id,...patch});};
+  const reconcileDownloadAuditItem=async id=>{await updateDownloadAudit(id,{status:'completed',reconciliationPending:false,bytesReceived:bytes.length});return true;};
+  const scheduleDownloadAuditReconciliation=async()=>{reconciliationSchedules++;};
+  const api=new Function('ResourceBookmarkDispatch','URL','chrome','fetch','updateDownloadAudit','reconcileDownloadAuditItem','scheduleDownloadAuditReconciliation','btoa','setTimeout',auditCode+'\n'+code+'\nreturn {directPdfUrl,validPdfHeader,downloadResourcePdf};')(D,URL,chrome,fetch,updateDownloadAudit,reconcileDownloadAuditItem,scheduleDownloadAuditReconciliation,x=>Buffer.from(x,'latin1').toString('base64'),()=>0);
+  return {api,calls,audit,cancelled,attempts:()=>attempts,reconciliationSchedules:()=>reconciliationSchedules};
  }
  let f=fixture();A.equal(f.api.directPdfUrl(url).href,url);A.equal(f.api.directPdfUrl('https://example.com/view'),null);A.equal(f.api.directPdfUrl('http://example.com/design.pdf'),null);A.equal(f.api.directPdfUrl('https://example.com/design.pdf#page=1'),null);
  A.equal(f.api.validPdfHeader(bytes),true);A.equal(f.api.validPdfHeader(bytes.slice(0,7)),false);
- const result=await f.api.downloadResourcePdf(url);A.equal(result.queued,1);A.equal(result.auditConfirmed,true);A.equal(f.calls[0].filename,'镜搜资源/design.pdf');A.ok(f.calls[0].url.startsWith('data:application/pdf;base64,'));A.equal(f.audit.at(-1).status,'completed');
+ const result=await f.api.downloadResourcePdf(url);A.equal(result.queued,1);A.equal(result.auditConfirmed,true);A.equal(f.calls[0].filename,'镜搜资源/design.pdf');A.ok(f.calls[0].url.startsWith('data:application/pdf;base64,'));A.equal(f.audit[0].status,'queued');A.equal(f.audit[0].reconciliationPending,true);A.equal(f.audit.at(-1).status,'completed');A.equal(f.audit.at(-1).reconciliationPending,false);
  for(const mode of ['html','bad-header','redirect','large','revoked','partial']){f=fixture(mode);await A.rejects(f.api.downloadResourcePdf(url));A.equal(f.calls.length,0);}
- f=fixture('audit-failure');const partial=await f.api.downloadResourcePdf(url);A.equal(partial.queued,1);A.equal(partial.auditConfirmed,false);A.equal(f.calls.length,1);
+ f=fixture('audit-failure');await A.rejects(f.api.downloadResourcePdf(url),/DOWNLOAD_AUDIT_PERSIST_FAILED/);A.equal(f.calls.length,1);A.equal(f.attempts(),3);A.deepEqual(f.cancelled,[17]);
  const candidate=new Function('ResourceBookmarkDispatch',hub.slice(hub.indexOf('function resourceFileDownloadCandidates('),hub.indexOf('async function submitResourcePdfDownload('))+'\nreturn item=>resourceFileDownloadCandidates(item).find(x=>x.ext===\'pdf\')?.url||null;')(D);
  A.equal(candidate({sources:[{url}],cover:'https://example.com/a.jpg'}),url);A.equal(candidate({sources:[{url:'https://example.com/view'}],cover:url}),null);
- console.log('PASS bounded PDF submission: URL, header, MIME, size, redirect, revocation, receipt/audit and non-cover source');
+ console.log('PASS bounded PDF submission: URL, header, MIME, size, redirect, revocation, durable audit retries/cancel and non-cover source');
 }
 exercisePdfDownload(fs.readFileSync(path.join(__dirname,'..','background.js'),'utf8'),fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8')).catch(e=>{console.error(e);process.exitCode=1});
-
 
 function exerciseResourceContainers(src){
  const A=require('node:assert/strict'),D=require('../resource/bookmark-dispatch.js'),a=src.indexOf('function directResourceUrl('),b=src.indexOf('const activeResourcePdf=',a);
