@@ -81,5 +81,12 @@ A.ok(ledgerSource.includes('a.result.map(publicRecord)'),'public snapshot must s
  A.equal(changingStore.get(71).status,'interrupted','the older probe must not restore completed status');
  A.equal(changingStore.get(71).diskProbeId,undefined,'the superseded probe lease must be released after identity drift');
 
- console.log('PASS live quality disk evidence: bounded 50, concurrency <=6, unknown on failure, generation fence, durable readback, stale-probe CAS');
+ const timeoutRow={id:88,status:'completed',taskId:'timeout',taskCreatedAt:100,resultId:'timeout-result',sourceEngine:'google',bytesReceived:10,totalBytes:10,fileExists:true,diskCheckedAt:1};
+ const timeoutStore=new Map([[88,{...timeoutRow}]]);
+ const timeoutLedger={async withLock(fn){return fn();},async get(id){return timeoutStore.get(id);},async put(row){timeoutStore.set(row.id,{...row});}};
+ const timeoutView=await Disk.refresh([timeoutRow],{downloads:{search(){return new Promise(()=>{});}},ledger:timeoutLedger,now:()=>4000,timeoutMs:5});
+ A.equal(timeoutView[0].fileExists,null,'a hung browser query must not leave stale disk existence visible');
+ A.equal(timeoutView[0].diskEvidenceFresh,false,'a timed-out query cannot claim fresh evidence');
+ A.equal(timeoutStore.get(88).diskProbeId,undefined,'timeout must release the in-flight disk probe lease');
+ console.log('PASS live quality disk evidence: bounded 50, concurrency <=6, unknown on failure/timeout, generation fence, durable readback, stale-probe CAS');
 })().catch(e=>{console.error(e);process.exitCode=1;});
