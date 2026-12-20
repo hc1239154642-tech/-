@@ -2557,3 +2557,10 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **回归**：交叉下载测试为有效 fixture 补齐任务身份，并增加 taskCreatedAt=0 时不能获得 verified-original 的负例；任务下载链测试增加单图入口 generation 结构断言。
 - **精确 Blob**：`gallery.js` `ed14ad932112d56b19c7a69248fa73ffe6583b91`；`background.js` `218acd76c1df8798b5d1dbaaacbb2342951041f7`；`tests/cross-module-storage-download-regression.cjs` `1b0c24183f243324ef525381c1a18c45f8c3f696`；任务下载链测试 `2f06f7767b988a77256491471a2b514c570f9b04`；Guard `e8fac25d8ce3c58ff0b9d5b8d048b3d976d641f4`。
 - **验证边界**：受影响 JS/CJS 已做工具侧语法解析；完整交叉 CJS 仍待原生 Node 运行，真实 Chrome 下载项、Windows 文件字节与恢复操作仍 NOT_RUN。
+
+
+## 2026-12-20｜规范照片回执元数据逐字段复核（GALLERY-SOURCE-RECEIPT-METADATA-02）
+
+- **追加收口**：在原有 task/generation/result/engine、原图 URL、SHA、字节数、MIME、尺寸与 sourcePage/sourcePages 比对上，进一步要求规范照片证据的 verification status 与图库卡片一致；若卡片带有 searchTaskId、engineRunId、galleryId、galleryItemId、evidenceId、verificationId、sourceId、sourceUrl 等身份元数据，也必须逐字段与规范 receipt 一致。任何字段漂移都将该卡片的同步标志降级，不再把它用于 verified-original 下载认证。
+- **回归与验证**：`tests/m148-photo-evidence-sync.cjs` 增加 sourceId 和原图验证决策漂移负例。工具侧 V8 对精确 `photoEvidenceMatchesImage` 生产函数执行 5/5 定向断言通过；JS/CJS 语法解析 2/2 PASS。完整原生 Node 测试尚未执行。
+- **精确 Blob**：`gallery-quality.js` `b0f12a7987d3aa073aab2547cdeb1874af530333`；`tests/m148-photo-evidence-sync.cjs` `be9eba02e75b0b1efe1c55d247f158435e4ab3ab`；Guard `baec45ce01f95eab40d1da26a1deddf5904e8ce3`。
