@@ -1958,7 +1958,7 @@ function makeCard(image, index, fetchIndex=index) {
   {
     const sourceUrl=getImageSourcePage(image);
     const visualRecord=visualRecords.get(resultSelectionId(image));
-    const activeVisual=visualRecord?.taskId===state.taskId&&visualRecord.url===String(image.url||image.originalUrl||"")?visualRecord.visual:null;
+    const activeVisual=state.images.filter(row=>resultSelectionId(row)===resultSelectionId(image)).length===1&&JingSouVisualScore.recordMatches(visualRecord,image,{taskId:state.taskId,createdAt:Number(state.taskCreatedAt)||0})?visualRecord.visual:null;
     const evidence=JingSouEvidenceStatus.status({...image,visualSimilarity:activeVisual},sourceUrl);
     const quality=JingSouGalleryQuality.classify(image);
     const dims=JingSouGalleryQuality.effectiveDimensions(image);

@@ -62,6 +62,9 @@ const staleTask=visual.rank([{resultId:'a',url:'a'}],'garden',records,65,()=>({m
 A.equal(staleTask[0].visualSimilarity,null,'visual score must not cross task generations');
 const staleGeneration=visual.rank([{resultId:'a',url:'a'}],'garden',records,65,()=>({matched:true,hits:1,total:1,score:5,evidence:'TITLE'}),{raw:[{resultId:'a',url:'a'}],taskId:'t',createdAt:124});
 A.equal(staleGeneration[0].visualSimilarity,null,'visual score must not cross task generations when task ID is reused');
+A.equal(visual.recordMatches({url:'a',taskId:'same-task',createdAt:101},{resultId:'a',url:'a'},{taskId:'same-task',createdAt:101}),true,'current generation visual evidence may be displayed');
+A.equal(visual.recordMatches({url:'a',taskId:'same-task',createdAt:100},{resultId:'a',url:'a'},{taskId:'same-task',createdAt:101}),false,'evidence cards must reject stale generation visual records');
+A.equal(visual.recordMatches({url:'old-url',taskId:'same-task',createdAt:101},{resultId:'a',url:'a'},{taskId:'same-task',createdAt:101}),false,'evidence cards must reject stale URL visual records');
 
 A.throws(()=>visual.features(new Uint8Array(4),1,1),/9×8/);
 const malformed=(patch)=>({...ref,...patch});

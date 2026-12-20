@@ -1887,3 +1887,13 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **修复**：取消 handler 现在先将 task/generation/engine 复合 retryKey 写入 `cancelledGalleryRetryKeys`，再查 manager map。若尚未注册，明确返回 `starting:true` 的已接受取消；后续重试入口在执行前检查 fence，阻止派发。若 manager 已注册，仍通过 manager cooperative cancel 停止活动项。
 - **回归契约**：在现有 `tests/main-v4-retry-final-write-fence.cjs` 中调用生产 helper `markGalleryRetryCancelled`，分别验证 manager 尚未注册和已注册两种状态均先安装取消 fence；handler 不再把 startup race 误报为 RETRY_NOT_ACTIVE。
 - **边界**：这是源码与测试契约修复；原生 Node 执行、完整 retry race runtime、Chrome 实机均未执行。INITIAL-ENGINE-RUN-MANAGER-01 及 Gallery Retry group migration 仍 OPEN。
+
+
+## 2026-12-20｜图库证据卡片复用视觉代次身份校验（VISUAL-MATCH-MODEL-V3-05）
+
+- **基线**：PR #102 当前分支 HEAD `fb062bb49c33595e297cb02c72f56f0dcbb31c5c`；承接并行提交 `fix(visual): bind gallery scores to task generation`。
+- **发现问题**：视觉排序入口已传入 `createdAt` 并拒绝旧代次评分，但图库卡片证据弹层仍只检查 taskId 与 URL；同一 taskId 被复用时，旧评分可能在证据弹层中显示为当前证据。排序和卡片展示形成不一致的身份边界。
+- **修复**：在 `visual-score.js` 提供共享 `recordMatches` 身份判定，统一检查 result key、URL、taskId 与可选 createdAt；排序和图库证据卡片共用该函数。卡片展示同时要求当前图库内该 result key 唯一。
+- **回归**：新增当前代次通过、旧代次拒绝、旧 URL 拒绝三个正反例；更新现有 guard 的 gallery/visual/test Blob pins。
+- **验证边界**：以精确生产模块与完整 CJS 测试源码运行 V8 isolate harness；原生 Node、CI runner、Windows Chrome、真实照片准确率仍 NOT_RUN。
+- **状态**：视觉代次展示隔离源码修复；视觉模型真实样本精度与 UI 实机验收仍 OPEN。PR #102 保持 OPEN / Draft / TEST-ONLY，不打包、不合并、不发布。

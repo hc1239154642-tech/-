@@ -185,6 +185,11 @@ function combine({visual=null,text=null,weight=65}={}){
  if(t===null)return {score:null,status:"TEXT_UNVERIFIED",visual:v,text:null};
  return {score:Math.round(v*w/100+t*(100-w)/100),status:"COMBINED",visual:v,text:t};
 }
+function recordMatches(record,image,scope){
+ const key=String(image?.resultId||image?.url||""),url=String(image?.url||image?.originalUrl||"");
+ return !!key&&!!record&&record.url===url&&(!scope||
+   (record.taskId===scope.taskId&&(scope.createdAt===undefined||record.createdAt===scope.createdAt)));
+}
 function rank(items,query,records,weight=65,scoreText,scope){
  const rows=Array.isArray(items)?items:[],counts=new Map(),urls=new Map(),visibleCounts=new Map();
  const keyOf=x=>String(x.resultId||x.url||""),urlOf=x=>String(x.url||x.originalUrl||"");
@@ -195,8 +200,7 @@ function rank(items,query,records,weight=65,scoreText,scope){
    const imageKey=keyOf(image),record=records.get(imageKey);
    const identityMatches=!!imageKey&&counts.get(imageKey)===1&&visibleCounts.get(imageKey)===1&&
      urls.get(imageKey)===urlOf(image)&&record?.url===urlOf(image);
-   const taskMatches=!scope||(record?.taskId===scope.taskId&&(scope.createdAt===undefined||record?.createdAt===scope.createdAt));
-   const visual=identityMatches&&taskMatches?record:undefined;
+   const visual=identityMatches&&recordMatches(record,image,scope)?record:undefined;
    const text=String(query||"").trim()?scoreText(image,query):null;
    const textEvidence=Boolean(text?.matched&&text.evidence!=="URL_ONLY_OR_NONE");
    const textScore=textEvidence?Math.round(100*(0.7*text.hits/Math.max(1,text.total)+
@@ -223,5 +227,5 @@ function rank(items,query,records,weight=65,scoreText,scope){
    return x.image;
  });
 }
-return {features,fitRect,similarity,combine,rank};
+return {features,fitRect,similarity,combine,rank,recordMatches};
 });
