@@ -2419,11 +2419,19 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
         ],
     },
+    'tasks.html': {
+        'before': ('100644', 'ae92620e39e2cd2b67a2c1f9e5843d0f1c168f27'),
+        'after': ('100644', 'e9f8750a8ffc997c10066f26b5dfcf1b2d7ad980'),
+        'tests': [
+            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', 'e45eb91930456d2c9624babebd8d828b8e706afd')},
+        ],
+    },
     'tasks.js': {
         'before': ('100644', '07bed389d1210386983e4cb16ffb95aaebd67aed'),
-        'after': ('100644', '0f1b276f48997f9966924537eacbdf7ca88dfd06'),
+        'after': ('100644', 'f9e2b46e4db9b9b186dcd3ae4b21e1341f3571ce'),
         'tests': [
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
+            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', 'e45eb91930456d2c9624babebd8d828b8e706afd')},
         ],
     },
     'background.js': {
