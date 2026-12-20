@@ -117,5 +117,24 @@ A.ok(ledgerSource.includes('a.result.map(publicRecord)'),'public snapshot must s
   Disk.refresh(pageRowsB,{downloads:crossPageDownloads,ledger:makePageLedger(pageRowsB),now:()=>5000,probeLocks})
  ]);
  A.ok(crossPageMax>1&&crossPageMax<=6,"task-center and quality-page probes share one six-slot cross-context query budget");
- console.log('PASS live quality disk evidence: bounded 50, concurrency <=6, unknown on failure/timeout, generation fence, durable readback, stale-probe CAS');
+
+ // A caller timeout must not free a global slot while Chrome's underlying
+ // downloads.search promise is still pending in another extension page.
+ const stuckLocks=createProbeLocks(),stuckResolvers=[];
+ let stuckActive=0,stuckMax=0,stuckCallsA=0,stuckCallsB=0;
+ const stuckDownloadsA={search({id}){stuckCallsA++;stuckActive++;stuckMax=Math.max(stuckMax,stuckActive);return new Promise(resolve=>stuckResolvers.push(()=>{stuckActive--;resolve([{id,state:"complete",exists:true}]);}));}};
+ const stuckDownloadsB={async search({id}){stuckCallsB++;return [{id,state:"complete",exists:true}];}};
+ const stuckRowsA=Array.from({length:6},(_,i)=>({id:3000+i,status:"completed",taskId:"stuck-a",taskCreatedAt:1,resultId:"a"+i,updatedAt:i}));
+ const stuckRowsB=Array.from({length:6},(_,i)=>({id:4000+i,status:"completed",taskId:"stuck-b",taskCreatedAt:1,resultId:"b"+i,updatedAt:i}));
+ const firstStuck=Disk.refresh(stuckRowsA,{downloads:stuckDownloadsA,ledger:makePageLedger(stuckRowsA),now:()=>6000,timeoutMs:5,probeLocks:stuckLocks});
+ while(stuckCallsA<6)await new Promise(resolve=>setTimeout(resolve,0));
+ await firstStuck;
+ A.equal(stuckActive,6,"timed-out browser promises remain in flight and retain all six cross-page slots");
+ await Disk.refresh(stuckRowsB,{downloads:stuckDownloadsB,ledger:makePageLedger(stuckRowsB),now:()=>6001,timeoutMs:5,probeLocks:stuckLocks});
+ A.equal(stuckCallsB,0,"a queued page must not start browser queries after its own caller timeout");
+ A.equal(stuckMax,6,"orphaned timed-out Chrome queries cannot cause the global in-flight cap to be exceeded");
+ for(const release of stuckResolvers)release();
+ await new Promise(resolve=>setTimeout(resolve,0));
+ A.equal(stuckCallsB,0,"expired queued probes must not start late when a global slot is eventually released");
+ console.log('PASS live quality disk evidence: bounded 50, concurrency <=6, unknown on failure/timeout, generation fence, durable readback, stale-probe CAS, cross-page in-flight timeout fence');
 })().catch(e=>{console.error(e);process.exitCode=1;});

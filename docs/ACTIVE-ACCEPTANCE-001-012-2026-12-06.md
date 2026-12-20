@@ -1,3 +1,11 @@
+## 2026-12-20｜下载磁盘探针超时不得提前释放跨页全局槽（DOWNLOAD-DISK-PROBE-TIMEOUT-LEASE-02）
+
+- **根因｜STATIC_PROVEN**：上一轮全局 Web Lock 包裹的是超时包装 Promise，而不是底层 `chrome.downloads.search()` Promise。若浏览器 API 调用超过调用方超时仍未 settle，超时包装会先 reject 并释放 Web Lock；底层请求仍在飞行，另一扩展页面即可重新占用该槽并发起新查询，导致真实未完成查询数超过六槽预算。
+- **生产源码修复**：Web Lock 现在覆盖底层 Chrome 查询 Promise；调用方超时在锁外观察，超时后立即将本次结果标为 unknown、释放账本 probe lease，但底层查询未 settle 前仍持有全局槽。排队请求超时后通过取消标记禁止在槽稍后释放时启动迟到查询。Chrome API 永不返回时对应槽持续占用，优先保证并发上限而不伪造释放。
+- **反例回归**：两个独立页面共享锁，令第一页 6 个底层查询持续 pending；确认调用方超时后第二页面不启动查询；释放底层 Promise 后，已超时的排队请求也不得迟到启动。原有正常双页并发、上限 6、超时 unknown、代次/CAS/审计回归保留。
+- **精确 Blob**：生产 `download-disk-evidence.js` `865ee3ce32e1dc873302d6b138540c89fa54b481`；回归 `tests/download-disk-evidence.cjs` `95cc7ff85cfd3ad92fe0510143446a99b563f435`；Guard `tools/main_integration_guard.py` `b155a0f2d2c3f0cc344fcbf7b5ea52f77e50e6f9`。
+- **验证边界**：本次源码与反例测试已更新；原生 Node / Python Guard / PR Actions 尚待新提交回执。真实 Chrome MV3 多页面与 Windows 实机仍 NOT_RUN。PR #102 继续 OPEN / DRAFT / TEST-ONLY。
+
 ## 2026-12-20｜任务中心与质量页磁盘探针共享全局并发槽（DOWNLOAD-DISK-PROBE-GLOBAL-SLOTS-01）
 
 - **根因｜STATIC_PROVEN**：共享磁盘回读器虽将每次 refresh 的 worker 数限制为 6，但任务中心和质量页在不同 extension page context 中可同时各启动 6 个 worker；账本行级 lease 只保护同一 attempt 的提交权，不限制不同 attempt 的 Chrome Downloads.search 总并发，因此跨页合计可能达到 12。

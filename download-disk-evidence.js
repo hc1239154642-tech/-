@@ -37,10 +37,13 @@
  }
  async function refresh(rows,{downloads=globalThis.chrome?.downloads,ledger=globalThis.JingSouDownloadLedger,now=()=>Date.now(),timeoutMs=10000,probeLocks=globalThis.navigator?.locks}={}){
   const searchTimeout=Number.isSafeInteger(timeoutMs)&&timeoutMs>0?timeoutMs:10000;
-  const searchCurrentItem=id=>new Promise((resolve,reject)=>{
+  // Keep the global Web Lock until the underlying Chrome API promise settles.
+  // A caller timeout alone must not release a slot for a still-pending browser query.
+  const searchCurrentItem=id=>Promise.resolve().then(()=>downloads.search({id}));
+  const waitForSearch=(promise,timeout)=>new Promise((resolve,reject)=>{
    let settled=false;
-   const timer=setTimeout(()=>{if(!settled){settled=true;reject(Error("DOWNLOAD_DISK_SEARCH_TIMEOUT"));}},searchTimeout);
-   Promise.resolve().then(()=>downloads.search({id})).then(value=>{
+   const timer=setTimeout(()=>{if(!settled){settled=true;reject(Error("DOWNLOAD_DISK_SEARCH_TIMEOUT"));}},timeout);
+   Promise.resolve(promise).then(value=>{
     if(settled)return;settled=true;clearTimeout(timer);resolve(value);
    },error=>{if(settled)return;settled=true;clearTimeout(timer);reject(error);});
   });
@@ -53,7 +56,12 @@
     probeId=newProbeId(id,now);
     const reserved=await ledger.withLock(async()=>{const current=await ledger.get(id);if(!sameAttempt(row,current))return false;await ledger.put({...current,diskProbeId:probeId});return true;});
     if(!reserved)throw Error("DISK_PROBE_SUPERSEDED");
-    const found=await withProbeSlot(()=>searchCurrentItem(id),probeLocks),item=Array.isArray(found)?found.find(v=>v?.id===id):null;
+    let timedOut=false;
+    const lockedSearch=withProbeSlot(()=>timedOut?null:searchCurrentItem(id),probeLocks);
+    let found;
+    try{found=await waitForSearch(lockedSearch,searchTimeout);}
+    catch(error){timedOut=true;throw error;}
+    const item=Array.isArray(found)?found.find(v=>v?.id===id):null;
     if(item&&item.id===id&&item.state==="complete"&&typeof item.exists==="boolean"){
      exists=item.exists;checkedAt=now();
      persisted=await ledger.withLock(async()=>{
