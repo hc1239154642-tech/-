@@ -6,6 +6,7 @@ async function exercise(src){
  if(cancelStart<0||cancelEnd<=cancelStart)throw Error("gallery retry cancel handler missing");
  if(!src.includes("globalSearchManager.openTaskGroup")||!src.includes("globalSearchManager.addTaskGroupJob")||!src.includes("globalSearchManager.closeTaskGroup")||!src.includes("globalSearchManager.cancelEngine"))throw Error("Gallery Retry is not fully bound to the global manager task-group lifecycle");
  if(!src.includes("pausedGalleryRetryGroups")||!src.includes("pauseGalleryRetryGroup")||!src.includes("resumeGalleryRetryGroup"))throw Error("Gallery Retry group pause intent is not preserved across startup");
+ if(!src.includes("chrome.tabs.onRemoved.addListener")||!src.includes("globalSearchManager.cancel(group.taskId,group.generation)")||!src.includes("closeGalleryRetryManagerGroup(galleryTaskId,group.generation)"))throw Error("closing a gallery tab must cancel and seal its retry group");
 
  const cancelHandler=src.slice(cancelStart,cancelEnd),helperStart=src.indexOf("function markGalleryRetryCancelled("),helperEnd=src.indexOf("\n",helperStart),reserveStart=src.indexOf("function reserveGalleryRetry("),reserveEnd=src.indexOf("\n",reserveStart);
  if(helperStart<0||helperEnd<=helperStart||reserveStart<0||reserveEnd<=reserveStart||!cancelHandler.includes("markGalleryRetryCancelled(retryKey)")||!cancelHandler.includes("starting:true")||!cancelHandler.includes("starting:managed.accepted!==true")||cancelHandler.includes('RETRY_NOT_ACTIVE'))throw Error("cancel-before-manager-registration race is not fenced");
