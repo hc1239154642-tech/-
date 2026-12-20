@@ -3,6 +3,7 @@ const A=require('node:assert/strict');
 const fs=require('node:fs');
 const Q=require('../persistent-task-queue.js');
 const vm=require('node:vm');
+const path=require('node:path');
 async function verifyGalleryStorageRevisionCAS(){
  const source=fs.readFileSync("background.js","utf8");
  const generationStart=source.indexOf("function isGalleryRetryGeneration(");
@@ -492,14 +493,13 @@ async function verifyRetryCheckpointDigestBinding(){
   A.notEqual(await digest(altered),original,"checkpoint digest binds "+field);
  }
  A.equal(await digest({...base}),original,"unchanged checkpoint metadata preserves digest");
- console.log("PASS retry checkpoint digest binds phase, version, navigation and user-action control metadata");
-}
-
-function verifyBackgroundImportComposition(){
- const source=fs.readFileSync("background.js","utf8"),imports=[];
- const calls=[...source.matchAll(/\bimportScripts\s*\(([^)]*)\)\s*;?/g)];
- A.ok(calls.length>0,"MV3 service worker declares explicit importScripts dependencies");
- for(const call of calls){
+ console.log("PASS retry checkpoint digest binds phase, version, navigation and usfunction verifyBackgroundImportComposition(){
+ const manifest=JSON.parse(fs.readFileSync("manifest.json","utf8"));
+ const background=fs.readFileSync(manifest.background.service_worker,"utf8");
+ const importCalls=[...background.matchAll(/\bimportScripts\s*\(([^)]*)\)\s*;?/g)];
+ A.ok(importCalls.length>0,"MV3 service worker declares explicit importScripts dependencies");
+ const imports=[];
+ for(const call of importCalls){
   const args=call[1],paths=[...args.matchAll(/(["'])([^"']+)\1/g)].map(m=>m[2]);
   const residue=args.replace(/(["'])([^"']+)\1/g,"").replace(/[\s,]/g,"");
   A.equal(residue,"","worker imports must use literal paths only");
@@ -507,17 +507,38 @@ function verifyBackgroundImportComposition(){
   imports.push(...paths);
  }
  A.equal(new Set(imports).size,imports.length,"worker import list must not load the same source twice");
- const scripts=imports.map(path=>{
-  A.ok(!path.startsWith("/")&&!path.split("/").includes(".."),"worker import path remains inside extension root: "+path);
-  const imported=fs.readFileSync(path,"utf8");
-  new vm.Script(imported,{filename:path});
-  return imported;
- });
- // importScripts executes classic scripts in one worker global lexical
- // environment. A separator preserves script boundaries while vm.Script
- // detects cross-file let/const/class redeclaration collisions.
- new vm.Script([...scripts,source].join("\n;\n"),{filename:"jingsou-background-import-composition.js"});
- console.log("PASS MV3 worker import paths resolve and imported classic scripts compose without lexical redeclaration conflicts");
+ const compileChain=(label,paths)=>{
+  A.ok(paths.length>0,label+" has at least one production script");
+  A.equal(new Set(paths).size,paths.length,label+" must not load the same script twice");
+  const sources=paths.map(name=>{
+   const normalized=path.posix.normalize(name);
+   A.ok(!normalized.startsWith("../")&&!path.posix.isAbsolute(normalized),label+" script remains inside extension root: "+name);
+   A.ok(fs.existsSync(normalized),label+" script exists: "+normalized);
+   const source=fs.readFileSync(normalized,"utf8");
+   new vm.Script(source,{filename:normalized});
+   return source;
+  });
+  new vm.Script(sources.join("\n;\n"),{filename:label+"-composition.js"});
+  return sources.length;
+ };
+ const backgroundCount=compileChain("mv3-background-imports",imports);
+ new vm.Script(background,{filename:"background-entry.js"});
+ const workerSources=imports.map(name=>fs.readFileSync(path.posix.normalize(name),"utf8"));
+ new vm.Script([...workerSources,background].join("\n;\n"),{filename:"mv3-background-composition.js"});
+ let pageChains=0,pageScripts=0;
+ for(const html of fs.readdirSync(".").filter(name=>name.endsWith(".html")).sort()){
+  const markup=fs.readFileSync(html,"utf8");
+  const scripts=[...markup.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)].map(m=>m[1]);
+  if(scripts.length){pageScripts+=compileChain("page-"+html,scripts);pageChains++;}
+ }
+ let contentChains=0,contentScripts=0;
+ for(let i=0;i<(manifest.content_scripts||[]).length;i++){
+  const scripts=manifest.content_scripts[i].js||[];
+  if(scripts.length){contentScripts+=compileChain("content-script-"+i,scripts);contentChains++;}
+ }
+ console.log("PASS production script composition: worker imports "+backgroundCount+", worker entry joined, "+pageChains+" HTML chains / "+pageScripts+" scripts, "+contentChains+" content-script chains / "+contentScripts+" scripts");
+}
+cal redeclaration conflicts");
 }
 verifyBackgroundImportComposition();
 
