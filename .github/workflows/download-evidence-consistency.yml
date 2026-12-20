@@ -177,6 +177,21 @@ jobs:
         run: |
           git fetch origin refs/heads/archive/v4.0.0.28-ad-run556:refs/remotes/origin/archive/v4.0.0.28-ad-run556 refs/heads/archive/main-pre-v4-convergence-20261204:refs/remotes/origin/archive/main-pre-v4-convergence-20261204 refs/heads/archive/all-recorded-heads-20261204:refs/remotes/origin/archive/all-recorded-heads-20261204
           python tools/main_integration_guard.py HEAD
+      - name: Build exact-source private TEST-ONLY extension archive
+        run: |
+          git fetch origin main:refs/remotes/origin/main
+          python tools/build_alpha.py HEAD "$RUNNER_TEMP/JingSou-V4.0.0.28-TEST-ONLY.zip" --baseline origin/main
+          python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou-V4.0.0.28-TEST-ONLY.zip" HEAD
+          sha256sum "$RUNNER_TEMP/JingSou-V4.0.0.28-TEST-ONLY.zip" | tee "$RUNNER_TEMP/JingSou-V4.0.0.28-TEST-ONLY.zip.sha256"
+      - name: Retain exact-source TEST-ONLY extension component
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-v4-extension-test-only-\${{ github.sha }}
+          path: |
+            \${{ runner.temp }}/JingSou-V4.0.0.28-TEST-ONLY.zip
+            \${{ runner.temp }}/JingSou-V4.0.0.28-TEST-ONLY.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
   windows-native-host:
     name: Windows native host build and protocol regression
     needs: download-evidence-regression
@@ -291,6 +306,8 @@ jobs:
           source_tree=subprocess.check_output(["git","rev-parse","HEAD^{tree}"],text=True).strip()
           assert source_commit==os.environ["GITHUB_SHA"], "measurement checkout commit mismatch"
           assert host_identity["source_commit"]==source_commit and host_identity["source_tree"]==source_tree, "native host source identity mismatch"
+          assert host_identity["compile"]=="PASS" and host_identity["protocol_self_test"]=="PASS" and host_identity["framed_protocol_regression"]=="PASS" and host_identity["installer_uninstaller_parse"]=="PASS"
+          assert host_identity["publish"]=="NOT_PUBLISHED" and host_identity["real_chrome_native_messaging"]=="NOT_RUN" and host_identity["real_yandex_kz_dialog"]=="NOT_RUN"
           assert extension.is_file() and host_exe.is_file(), "component artifact missing"
           extension_sha=hashlib.sha256(extension.read_bytes()).hexdigest()
           recorded=extension_sha_file.read_text(encoding="utf-8").split()[0]
@@ -341,6 +358,9 @@ jobs:
           with zipfile.ZipFile(out) as z:
               assert z.testzip() is None and set(z.namelist())==set(members)
               assert all(z.read(k)==v for k,v in members.items())
+              parsed_manifest=json.loads(z.read("MEASUREMENT-PACKAGE-MANIFEST.json"))
+              assert parsed_manifest["source_commit"]==source_commit and parsed_manifest["source_tree"]==source_tree
+              assert parsed_manifest["publish"]=="NOT_PUBLISHED" and parsed_manifest["host_acceptance"]=="NOT_RUN"
           digest=hashlib.sha256(out.read_bytes()).hexdigest()
           out.with_suffix(out.suffix+".sha256").write_text(digest+"  "+out.name+"\n",encoding="utf-8")
           print(json.dumps({"archive":out.name,"bytes":out.stat().st_size,"sha256":digest,"source_commit":source_commit,"source_tree":source_tree,"publish":"NOT_PUBLISHED"},ensure_ascii=False,indent=2))
