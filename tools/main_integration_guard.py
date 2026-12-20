@@ -2159,7 +2159,7 @@ AUTHORIZED = {
             {'path': 'tests/m149-yandex-97-manifest-preparation.py', 'blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
             {'path': 'tests/yandex-tr-97case-replay-validator.py', 'blob': ('100644', '2eeff6ebf31f5143160c9b2b35366bf247ec217c')},
             {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '8c9ee7cc3e13b1062b21d790fd50ab9131ba1a9a')},
-            {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '392c2d2c32b970cfc867927acb4c7353a5349716')},
+            {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '856bfb31b1e1d884bb215b6b19eb23d16635dfd3')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '11fe52a0a833ce2f3fed632fd54c361e104ff4cb')},
         ],
 
@@ -2370,14 +2370,14 @@ AUTHORIZED = {
         'before': ('100644', '3d68fede047a0c64abb247af3dc50dc92fa0beb6'),
         'after': ('100644', 'a233709fd70ebb5b6b10edd9b3fe5e31255d1734'),
         'tests': [
-            {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '392c2d2c32b970cfc867927acb4c7353a5349716')},
+            {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '856bfb31b1e1d884bb215b6b19eb23d16635dfd3')},
         ],
     },
     'tasks.js': {
         'before': ('100644', '07bed389d1210386983e4cb16ffb95aaebd67aed'),
-        'after': ('100644', 'b477cf216a11c084561602a2c9ba73d920c2a4db'),
+        'after': ('100644', '053fec95fa2cfcd2ac10ddae2ac96d63198cddab'),
         'tests': [
-            {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '392c2d2c32b970cfc867927acb4c7353a5349716')},
+            {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '856bfb31b1e1d884bb215b6b19eb23d16635dfd3')},
         ],
     },
     'background.js': {
@@ -2396,7 +2396,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
             {'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', '0cf966c982c165b3d4ca35ac6e0b124c9f8c34b2')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '11fe52a0a833ce2f3fed632fd54c361e104ff4cb')},
-            {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '392c2d2c32b970cfc867927acb4c7353a5349716')},
+            {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '856bfb31b1e1d884bb215b6b19eb23d16635dfd3')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '2beaef48fa9b1a512f7b84a1f22e094fc39f943e')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '2beaef48fa9b1a512f7b84a1f22e094fc39f943e')},
         ],
@@ -3418,7 +3418,7 @@ PINNED_FILES = (
     ('tests/main-v4-provider-serialized-pixel-fence.cjs', 'a48740c263b0bc0a48f13ab8d27c8e88abab6441'),
     ('tests/main-v4-recording-control-guidance.cjs', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'),
     ('tests/main-v4-recording-source-history.cjs', 'edf6a5cfe31984b345332acf569c55378b366d9d'),
-    ('tests/main-v4-retry-final-write-fence.cjs', '392c2d2c32b970cfc867927acb4c7353a5349716'),
+    ('tests/main-v4-retry-final-write-fence.cjs', '856bfb31b1e1d884bb215b6b19eb23d16635dfd3'),
     ('tests/global-search-task-manager.cjs', '11fe52a0a833ce2f3fed632fd54c361e104ff4cb'),
     ('tests/gallery-retry-queue.cjs', '94d771b94e931317cfd9b4b0bf4fb107fbdfd8b1'),
     ('tests/main-v4-retry-original-group.cjs', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f'),

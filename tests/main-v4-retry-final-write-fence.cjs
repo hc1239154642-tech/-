@@ -20,6 +20,8 @@ function verifyGalleryRecoveryCenterDetail(){
  A.ok(wrongEngine.includes("阶段未知"),"cross-engine checkpoint rejected");
  const unknown=helper({...base,engineStatuses:{"google-lens":{status:"interrupted",recoveryCheckpoint:{...base.engineStatuses["google-lens"].recoveryCheckpoint,phase:"untrusted-phase"}}}});
  A.ok(unknown.includes("阶段未知")&&!unknown.includes("untrusted-phase"),"unknown phase fails closed");
+ const privateEngine=helper({...base,engineStatuses:{"https://account.example/search?q=private":{status:"interrupted",recoveryCheckpoint:{...base.engineStatuses["google-lens"].recoveryCheckpoint,engineId:"https://account.example/search?q=private"}}}});
+ A.ok(!privateEngine.includes("account.example")&&!privateEngine.includes("private"),"untrusted engine key is not rendered");
  const empty=helper({...base,engineStatuses:{"google-lens":{status:"done"}}});
  A.equal(empty,"已保存结果 · 可打开查看","completed gallery is not mislabeled as recoverable");
  const running=helper({taskId:"t",createdAt:1,running:true,engineStatuses:{}});

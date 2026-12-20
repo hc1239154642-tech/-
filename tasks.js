@@ -163,7 +163,8 @@ function galleryRecoveryDetail(snapshot){
    Object.hasOwn(GALLERY_RECOVERY_PHASE_LABELS,checkpoint.phase);
   const phase=valid?GALLERY_RECOVERY_PHASE_LABELS[checkpoint.phase]:"阶段未知";
   const page=valid&&Number.isSafeInteger(checkpoint.page)&&checkpoint.page>0&&checkpoint.page<=5?" · 第"+checkpoint.page+"页":"";
-  rows.push(engineId+"："+phase+page);
+  const label=/^[a-z0-9][a-z0-9:_-]{0,79}$/i.test(engineId)?engineId:"自定义引擎";
+  rows.push(label+"："+phase+page);
  }
  const interrupted=snapshot?.running===true||snapshot?.initialSearchRunning===true||rows.length>0;
  if(!interrupted)return "已保存结果 · 可打开查看";
