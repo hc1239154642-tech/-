@@ -3673,20 +3673,47 @@ function writeGalleryTask(snapshot, activate = false, canWrite = () => true) {
 }
 function rollbackPendingGallery(taskId,previousActive,expectedCreatedAt=null){
   galleryWriteQueue=galleryWriteQueue.catch(()=>{}).then(()=>JingSouGalleryQuality.withGalleryStorage(navigator.locks,async()=>{
-    const key=galleryStorageKey(taskId),saved=await chrome.storage.local.get([key,"extractedImages"]),current=saved.extractedImages;
-    if(saved[key] && saved[key].taskId!==taskId)throw Error("GALLERY_TASK_ID_MISMATCH");
+    const key=galleryStorageKey(taskId),names=[key,"extractedImages"];
+    const saved=await chrome.storage.local.get(names),current=saved.extractedImages;
+    if(saved[key]&&saved[key].taskId!==taskId)throw Error("GALLERY_TASK_ID_MISMATCH");
     const matches=row=>row?.taskId===taskId&&(expectedCreatedAt===null||row.createdAt===expectedCreatedAt);
     // A late failure owns only its original generation, never a replacement.
     if(saved[key]&&!matches(saved[key]))return false;
     if(!matches(saved[key])&&!matches(current))return false;
+    let previousAlias=current;
     if(matches(current)){
-      const previous=previousActive?.taskId?
+      previousAlias=previousActive?.taskId?
         (await chrome.storage.local.get(galleryStorageKey(previousActive.taskId)))[galleryStorageKey(previousActive.taskId)]:previousActive;
-      if(previous && previousActive?.taskId && previous.taskId!==previousActive.taskId)throw Error("GALLERY_TASK_ID_MISMATCH");
-      if(previous)await chrome.storage.local.set({extractedImages:sanitizeGallerySourceProvenance(previous)});
-      else await chrome.storage.local.remove("extractedImages");
+      if(previousAlias&&previousActive?.taskId&&previousAlias.taskId!==previousActive.taskId)throw Error("GALLERY_TASK_ID_MISMATCH");
+      if(previousAlias)previousAlias=sanitizeGallerySourceProvenance(previousAlias);
     }
-    await chrome.storage.local.remove(key);
+    const stable=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+    const restore=async()=>{
+      const values={},remove=[];
+      for(const name of names){if(Object.hasOwn(saved,name))values[name]=saved[name];else remove.push(name);}
+      if(Object.keys(values).length)await chrome.storage.local.set(values);
+      if(remove.length)await chrome.storage.local.remove(remove);
+      const verified=await chrome.storage.local.get(names);
+      if(!names.every(name=>Object.hasOwn(verified,name)===Object.hasOwn(saved,name)&&stable(verified[name])===stable(saved[name])))
+        throw Error("GALLERY_ROLLBACK_COMPENSATION_READBACK_FAILED");
+    };
+    try{
+      if(matches(current)){
+        if(previousAlias)await chrome.storage.local.set({extractedImages:previousAlias});
+        else await chrome.storage.local.remove("extractedImages");
+      }
+      await chrome.storage.local.remove(key);
+      const verified=await chrome.storage.local.get(names);
+      if(Object.hasOwn(verified,key)||matches(verified.extractedImages)||(
+        matches(current)?previousAlias?stable(verified.extractedImages)!==stable(previousAlias):Object.hasOwn(verified,"extractedImages"):
+        stable(verified.extractedImages)!==stable(saved.extractedImages)))
+        throw Error("GALLERY_ROLLBACK_READBACK_FAILED");
+      return true;
+    }catch(error){
+      try{await restore();}
+      catch(rollbackError){const failure=Error("GALLERY_ROLLBACK_COMPENSATION_FAILED");failure.cause=rollbackError;throw failure;}
+      throw error;
+    }
   }));
   return galleryWriteQueue;
 }
