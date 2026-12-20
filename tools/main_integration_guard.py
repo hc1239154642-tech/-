@@ -616,9 +616,9 @@ AUTHORIZED = {
     },
     'tests/m148-photo-evidence-sync.cjs': {
         'before': ('100644', '312f580441b4bf20f444a7aff8085ee0d6d14a6e'),
-        'after': ('100644', '191ac297b0394d52c410509e61991cd4914c5587'),
+        'after': ('100644', 'be9eba02e75b0b1efe1c55d247f158435e4ab3ab'),
         'test': 'tests/m148-photo-evidence-sync.cjs',
-        'test_blob': ('100644', '191ac297b0394d52c410509e61991cd4914c5587'),
+        'test_blob': ('100644', 'be9eba02e75b0b1efe1c55d247f158435e4ab3ab'),
 
 
 
@@ -1317,7 +1317,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-lens-viewport-coverage.cjs', 'blob': ('100644', 'd95059e54d0737074b0a7f3d2e059492534fe74f')},
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
             {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '4e76b02a06336817224bb30eae124581423d51fa')},
-            {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', 'aa5840c778116e77372aeb213343bae7f4eb2a67')},
+            {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', 'be9eba02e75b0b1efe1c55d247f158435e4ab3ab')},
             {'path': 'tests/r15-s63-r12-site-pagination-policy.cjs', 'blob': ('100644', 'dbdc9ab3c5ac5f0ef3f4aa05fa39b994b41283e7')},
         ],
 
@@ -2570,7 +2570,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/main-v4-m151-identity-compat.cjs', 'blob': ('100644', 'bbe68127d8b23aed3930fdcfd95589c17c892a71')},
             {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '3aacf8614413588c94f9bf18d7ee070450823f08')},
-            {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', '71121cfe0745feeffa140f4dc44f4168d6746f4f')},
+            {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', 'be9eba02e75b0b1efe1c55d247f158435e4ab3ab')},
         ],
 
 
