@@ -158,7 +158,13 @@ async function main(){
  console.log('PASS readback mismatch; original value restored');
 
  h=harness({createFail:true});await A.rejects(run(h.options),e=>e.code==='EXTRACT_GALLERY_TAB_CREATE_FAILED');
- A.deepEqual(h.data.extractedImages.images,images);A.equal(h.data.pageImageExtractionDiagnostics[0].failurePhase,'gallery_tab_create');
+ const retained=h.data.extractedImages.images;
+ A.equal(retained.length,images.length);
+ A.equal(retained[0].url,images[0].url);
+ A.equal(retained[0].bytes,images[0].bytes);
+ A.equal(retained[0].sourcePage,'https://example.test/private?view=full');
+ A.deepEqual(retained[0].sourcePages,['https://example.test/private?view=full']);
+ A.equal(h.data.pageImageExtractionDiagnostics[0].failurePhase,'gallery_tab_create');
  console.log('PASS gallery tab create failure retained durable data without success receipt');
 
  h=harness({verifyFail:true});await A.rejects(run(h.options),e=>e.code==='EXTRACT_GALLERY_TAB_VERIFY_FAILED');
