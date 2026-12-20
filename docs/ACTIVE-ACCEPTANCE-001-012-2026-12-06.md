@@ -2898,3 +2898,14 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **跨模块结果**：分页/详情/来源链相关专项 `TOTAL 29 PASS 0 FAIL`；图库真实渲染入口 `TOTAL 31/31 PASS`；引擎能力/公平调度 `TOTAL 82 PASS`；下载证据、任务恢复、磁盘核验和完整 Source Admission Guard 均在该 Linux Job 中通过。Guard 输出 `admission: PASS`，但同时明确 `functional_acceptance: NOT_RUN`、`cleanup: BLOCKED`、`release: BLOCKED`。
 - **最新测试可观测性调整**：后续提交 `8df5ab5010c1de9ed3be027df71372bd8d81986b` 只增强组合检查日志，显式报告 HTML 外部脚本与内联脚本数量；测试 Blob `e96c4f3f546b4bca640e7baa79bc2a518c1a1854`，Guard Blob `c8c85d1657b430d28a5d7eb2c95ec65536e6e51e`，两者精确 pin 一致。该 HEAD 的 Push/PR focused runs 被并发取消，未取得该精确 SHA 的 Runner 证据；不得把前一 SHA 的成功扩大到此提交。
 - **准入与实机边界**：最新 HEAD 上 Main Initial Admission Push Run `50647497910` 为 0 Jobs，既非测试失败也非通过。Windows native host job 在前述有效 Linux 回归 Run 中被取消；Windows Chrome 安装/升级/回滚、真实 Downloads API 文件落盘核验、真实 provider 网页采集与七界面视觉验收继续 NOT_RUN / BLOCKED。PR #102 继续 OPEN / DRAFT，不合并、不打包、不发布。
+
+
+## 2026-12-20｜脚本组合扩展与 Windows 原生宿主协议双 Job PR 通过（COMPOSITION-GUARD-WINDOWS-HOST-PR-PASS-11）
+
+- **精确基线**：PR #102，已验证 Runner checkout HEAD `46d348bbb272a2e96e9f33e5f3c167c7d4a6b922`；PR event Run `50647732269` conclusion SUCCESS，PR 当前继续 OPEN / DRAFT / 未合并。追加本条时最新分支 HEAD 为 `6ff2d17b6eef46119340287089a086913bf3ddba`，该新 HEAD 本身尚未继承本条记录所引用 Runner 结论。
+- **Linux 回归 Job**：Job `156282037029` SUCCESS。下载代次去重、原图字节与 SHA-256、质量证据、磁盘状态回读、任务恢复、图库来源链、任务事务、清理竞态、分页/详情关联、引擎能力与公平调度、视觉模型/授权 API、书签/学习/图库跨模块均完成。分页/详情/来源专项 `29 PASS 0 FAIL`；图库代次/迟到响应/最终写入专项 `41/41 PASS`；图库重试最终写入专项 `12/12 PASS`；真实 Chromium 本地 fixture 的图片提取与图库读回步骤 SUCCESS。
+- **脚本组合结果**：生产组合审查输出 `worker imports 42`，后台入口组合解析通过；`9 HTML chains / 115 external + 0 inline scripts`；`1 content-script chain / 2 scripts`。每个脚本独立解析并按实际页面装载顺序组合解析；本轮未发现跨文件词法声明冲突或组合语法错误。0 inline 是对当前扫描 HTML 的实测计数，不代表运行时动态注入脚本被静态枚举。
+- **Guard 修复闭环**：Run `50647611916` 在 Python Guard self-test 阶段发现 workflow test 与 supplemental pin 不一致，原因是 retry fixture 更新后 Guard 内三个历史/专项引用仍保留旧 Blob `01e4cecb106309831aa1dc43cdfccc4c530aeebb`。HEAD `46d348b` 中三个引用均已同步到 test Blob `e96c4f3f546b4bca640e7baa79bc2a518c1a1854`；Guard Blob `78db732bf28f7d060c0d8cc4ad3fd1114f002485`，旧 pin 计数为 0。Python Guard syntax/self-test 与 Full V4 source admission Guard 在本轮 PR Job 中 SUCCESS，Guard 输出 `admission: PASS`，仍保持 `functional_acceptance: NOT_RUN`、`cleanup: BLOCKED`、`release: BLOCKED`。
+- **Windows CI 原生宿主 Job**：Job `156282389103` SUCCESS；Windows Runner 实际构建 self-contained win-x64 Native Host，运行 host `--self-test`，执行 framed protocol 测试 `30 assertions`，并解析 installer/uninstaller PowerShell。宿主源/可选权限契约 `84 assertions` PASS；自检覆盖 URL fence、字节/分块上限、TTL、文件名规范化及 task/tab/document/URL 绑定；协议覆盖身份、分块顺序/大小、SHA-256、TTL、清理和 fail-closed arm。
+- **Windows 实机边界**：该 Windows Runner 是 CI 临时环境，不能等同用户电脑上的 Chrome Native Messaging 注册、真实 Windows UI Automation 文件选择器、Chrome 上传行为或安装/卸载/升级回滚验收。上述真实宿主交互继续 NOT_RUN；真实 provider 页面和七界面人工验收也未完成。
+- **发布边界**：没有生成正式包、没有合并、没有发布；PR #102 保持 OPEN / DRAFT。Main Initial Admission 的 0-job 分支事件不作为产品测试 PASS/FAIL 证据。
