@@ -2887,3 +2887,14 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **Yandex KZ 生产修复**：`background.js` Blob `cea15994f3d2997ed31eb28932d9b98a8c8546e8` 统一自动上传准入；仅 `JingSouEngineCapabilities` 明确分类为 browser reverse 且 preflight 通过的引擎允许自动注入。Yandex KZ 首页 manual、desktop-required 和未获明确能力的 custom engine fail-closed。首次调度、批量任务、重试与调度类型共用准入函数；`adapters/upload-runtime.js` 仍保留运行时手动入口保护。
 - **对应回归与 Guard**：`tests/m148-learned-upload-rule-productization.cjs` Blob `5587a32e3b54ad997a2b2707de9832db353f687c` 对首页 manual / KZ Images reverse / custom / desktop-required 行为及各调用点做回归；当次 workflow Blob `2006068d39bcb5d0ab38b222ad46ba001e35d0ed`；Guard Blob `91a0aeaec5da71a01dda133a4280e391bbb92c18`。
 - **未覆盖项**：该成功 Runner 运行在 Linux，并使用本地隔离 Chromium fixture；不代表 Windows Chrome 扩展安装/升级/回滚、真实 Native Messaging registry lifecycle 或真实 provider 网页采集已通过。PR #102 仍 OPEN / DRAFT / TEST-ONLY，不打包。
+
+
+## 2026-12-20｜生产脚本组合解析、图库重试代次回归与下载证据链 Runner（PRODUCTION-SCRIPT-COMPOSITION-GALLERY-RETRY-RUN-10）
+
+- **精确基线**：PR #102，分支 `fix/v4-host-feedback-20261207`。Linux 下载证据回归有效 checkout HEAD：`98d34ebe908b1f36578ea820692832e4844eeb46`；该 HEAD PR 状态 OPEN / DRAFT / 未合并。
+- **真实 Runner**：`Download evidence consistency regression` Push Run `50647267355`，Job `156280627857`（`download-evidence-regression`）SUCCESS。Run 总体后来因 Windows 原生宿主 Job `156280878361` 被取消而标记 CANCELLED；Linux 回归 Job 本身成功，不把整个 Run 写成 SUCCESS，也不把取消写成宿主通过。
+- **生产脚本拼接检查**：该 Job 日志通过 `production script composition`：后台 Worker 导入 42 个脚本并与入口组合解析；9 条 HTML 页面脚本链合计 115 个外部脚本；1 条 content-script 链合计 2 个脚本。检查逐个解析文件，并按实际装载顺序将同一执行环境中的脚本连接后再次解析，以捕获跨文件语法/词法声明冲突。随后扩展的测试源码还将 HTML 内联脚本纳入同一顺序链，执行前单独解析并参与组合解析；当次日志摘要未单列内联脚本数量。
+- **图库重试回归**：同一 Job 的图库重试代次、任务/来源/关键词/覆盖配置变化、迟到响应/错误、旋转、集合回写和 Worker admission 用例输出 `TOTAL 41/41 PASS`；图库持久检查点、上传交接、关闭/取消与恢复专项也执行成功。日志中“close rejected”是预期故障注入，后续断言确认关闭等待 reservation 并释放 generation；不是未处理的测试失败。
+- **跨模块结果**：分页/详情/来源链相关专项 `TOTAL 29 PASS 0 FAIL`；图库真实渲染入口 `TOTAL 31/31 PASS`；引擎能力/公平调度 `TOTAL 82 PASS`；下载证据、任务恢复、磁盘核验和完整 Source Admission Guard 均在该 Linux Job 中通过。Guard 输出 `admission: PASS`，但同时明确 `functional_acceptance: NOT_RUN`、`cleanup: BLOCKED`、`release: BLOCKED`。
+- **最新测试可观测性调整**：后续提交 `8df5ab5010c1de9ed3be027df71372bd8d81986b` 只增强组合检查日志，显式报告 HTML 外部脚本与内联脚本数量；测试 Blob `e96c4f3f546b4bca640e7baa79bc2a518c1a1854`，Guard Blob `c8c85d1657b430d28a5d7eb2c95ec65536e6e51e`，两者精确 pin 一致。该 HEAD 的 Push/PR focused runs 被并发取消，未取得该精确 SHA 的 Runner 证据；不得把前一 SHA 的成功扩大到此提交。
+- **准入与实机边界**：最新 HEAD 上 Main Initial Admission Push Run `50647497910` 为 0 Jobs，既非测试失败也非通过。Windows native host job 在前述有效 Linux 回归 Run 中被取消；Windows Chrome 安装/升级/回滚、真实 Downloads API 文件落盘核验、真实 provider 网页采集与七界面视觉验收继续 NOT_RUN / BLOCKED。PR #102 继续 OPEN / DRAFT，不合并、不打包、不发布。
