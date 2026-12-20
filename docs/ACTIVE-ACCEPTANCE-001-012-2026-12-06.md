@@ -1,3 +1,12 @@
+## 2026-12-20｜重试暂存图片随检查点持久化（RETRY-STAGED-PAYLOAD-DURABILITY-07）
+
+- **生产缺口**：引擎重试的 `staged` 结果原先只存在 Service Worker 内存 Map；checkpoint 仅记录数量与 SHA-256 摘要。MV3 worker 重启后无法从摘要重建待提交图片，旧实现没有持久化实际暂存记录。
+- **源码整改**：新增 `retryStagedPayloadSnapshot`，按引擎绑定、记录对象/图片 URL 完整性、最多 300 条及 768 KiB 序列化上限构造有界持久化 payload。每次 checkpoint 将实际序列化图片记录、计数与摘要证据写入同一 gallery task 的 `engineStatuses[engineId].recoveryCheckpoint`，并纳入 checkpoint digest；写入后立即回读核对 checkpoint digest 与 payload 完整内容。超限、无效记录或序列化异常时不生成 payload，恢复仍失败关闭，不会假装可恢复。
+- **安全边界**：本次只补齐“数据实际落盘”这一层，不自动恢复、不重放上传/导航，也不放宽 `retryCheckpointReadOnlyRecoveryEligible`；在用户主动恢复 handler、原 tab/document 与上传/结果证据完整性闭环完成前，`recoveryProofEligible` 仍受原有严格条件限制。
+- **回归覆盖**：增加实际 payload 往返、引擎错绑、缺失引擎身份、超过 300 条上限、不可序列化对象失败关闭测试。
+- **精确 Blob**：`background.js` 000019ec65fd0fe2e18d8614d3f542c7d90735e0；`tests/main-v4-retry-final-write-fence.cjs` 5e83993d9999742c41cb641290b66771c6e851a4；`tools/main_integration_guard.py` 08f516ae576472c6c3c73e5f4add39c347ee0613。
+- **验证状态**：已完成源码写入、测试源码与 Guard pins 同步；V8 定向执行及语法检查待完成。原生 Node 完整测试、Python Guard、Actions Runner、真实 Chromium/Windows Host/真实搜索引擎仍为 NOT_RUN。PR #102 保持 OPEN / Draft / TEST-ONLY，不合并、不打包、不发布。
+
 ## 2026-12-20｜图库重搜队列与全局调度器身份/生命周期集中修复回读（BATCH-READBACK-03）
 
 - **实时 Git 身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，HEAD `263e2582a4495fd25055e0e41292d1a2829fffcd`，base `c96974d8703c285e40ed97ff960b95d31dddfc03`；OPEN / DRAFT / 未合并。
