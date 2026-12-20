@@ -147,6 +147,10 @@ async function storageRoundTrip(images) {
     navigator:{locks:{}},
     chrome:{storage:{local}}
   });
+  const generationStart=background.indexOf("function isGalleryRetryGeneration(");
+  const generationEnd=background.indexOf("\nasync function retryGalleryEngineOnce(",generationStart);
+  A.ok(generationStart>=0&&generationEnd>generationStart,"production gallery generation validator boundary");
+  vm.runInContext(background.slice(generationStart,generationEnd),context);
   vm.runInContext(background.slice(start,end),context);
   const snapshot={taskId:"cross-engine-provenance-task",createdAt:1700000000000,images};
   await context.writeGalleryTask(snapshot,true);
