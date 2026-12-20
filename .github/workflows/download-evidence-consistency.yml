@@ -93,7 +93,7 @@ permissions:
 
 concurrency:
   group: download-evidence-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   download-evidence-regression:
