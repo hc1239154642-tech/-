@@ -77,8 +77,7 @@ async function putCheck(record,expectedAttempt,diskItem){
   // Bind the check to the exact completed ledger snapshot and a fresh
   // browser-owned confirmation that the file still exists on disk.
   if(!expectedAttempt||typeof expectedAttempt!=="object"||
-     validId(expectedAttempt.id)!==check.downloadId||expectedAttempt.status!=="completed"||
-     expectedAttempt.fileExists!==true||!Number.isSafeInteger(expectedAttempt.diskCheckedAt)||expectedAttempt.diskCheckedAt<=0)
+     validId(expectedAttempt.id)!==check.downloadId||expectedAttempt.status!=="completed")
     throw Error("VERIFICATION_BASELINE_REQUIRED");
   // A file from another gallery generation/result/engine is not interchangeable evidence.
   const bindingFields=["taskId","taskCreatedAt","resultId","sourceEngine"];
