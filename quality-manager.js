@@ -96,10 +96,10 @@ function render(){
           bitmap=await createImageBitmap(f);
           if(!confirm(`确认将所选文件的核验结果关联到下载 ID #${id}？必须先核对文件与下载记录对应。`))return;
           const sha256=f.size<=64*1024*1024?await core.sha256Bytes(await f.arrayBuffer()):"";
-          await confirmDiskItem();
+          const diskItem=await confirmDiskItem();
           const result=core.checkFile({format,width:bitmap.width,height:bitmap.height,size:f.size,sha256},record);
           if(globalThis.JingSouDownloadLedger){
-            await JingSouDownloadLedger.withLock(()=>JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)},expectedAttempt));
+            await JingSouDownloadLedger.withLock(()=>JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)},expectedAttempt,diskItem));
           }else{
             const current=await chrome.storage.local.get("downloadAudit");
             if(!sameAttempt(expectedAttempt,current.downloadAudit?.[id]))throw new Error("该下载记录已清理、变化或未完成");
