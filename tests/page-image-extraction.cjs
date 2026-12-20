@@ -121,6 +121,29 @@ async function main(){
   A.equal(h.data.pageImageExtractionDiagnostics[0].failureCode,'EXTRACT_TASK_CHANGED');
   console.log('PASS queued resume task identity CAS: replacement detected under storage lock; newer gallery preserved');
 
+ const claimedReceipt={mode:'same-origin-pagination',resumeAvailable:false,resumeState:'claimed',
+  resumeToken:'resume-token-001',resumeProof:{imageCount:1,proofSha256:'a'.repeat(64)},
+  pages:[{index:1,url:'https://example.test/page-1'}],sourceIdentity:{tabId:17,windowId:1,groupId:5,documentId:'doc-source',url:sourceTab.url}};
+ const claimedImages=[{url:'https://images.example/committed.jpg',width:200,height:100}];
+ const claimedSnapshot={extractionId:'resume-task-001',images:claimedImages,collectionReceipt:claimedReceipt};
+ const mutatedImageSnapshot={...claimedSnapshot,images:[{url:'https://images.example/replaced.jpg',width:200,height:100}]};
+ const mutatedCursorSnapshot={...claimedSnapshot,collectionReceipt:{...claimedReceipt,pages:[...claimedReceipt.pages,{index:2,url:'https://example.test/page-2'}]}};
+ for(const [label,changed] of [['same-task image-set mutation',mutatedImageSnapshot],['same-task cursor mutation',mutatedCursorSnapshot]]){
+  h=harness({prior:claimedSnapshot,replaceBeforeSnapshot:changed});
+  h.options.expectedExistingExtractionId='resume-task-001';
+  h.options.expectedExistingCollectionSnapshot={images:claimedImages,collectionReceipt:claimedReceipt};
+  await A.rejects(run(h.options),e=>e.code==='EXTRACT_TASK_CHANGED'&&e.phase==='storage_snapshot');
+  A.deepEqual(h.data.extractedImages,changed);
+  A.equal(h.calls.includes('set:extractedImages'),false);
+  console.log('PASS resumed collection write fence rejects '+label+' without overwriting newer state');
+ }
+ h=harness({prior:claimedSnapshot});
+ h.options.expectedExistingExtractionId='resume-task-001';
+ h.options.expectedExistingCollectionSnapshot={images:claimedImages,collectionReceipt:claimedReceipt};
+ result=await run(h.options);
+ A.equal(result.count,1);
+ console.log('PASS resumed collection write fence accepts exact claimed snapshot');
+
  h=harness({prior:{keep:'old'},writeFail:true});await A.rejects(run(h.options),e=>e.code==='EXTRACT_STORAGE_WRITE_FAILED');
  A.deepEqual(h.data.extractedImages,{keep:'old'});A.equal(h.data.pageImageExtractionDiagnostics[0].rollbackStatus,'RESTORED');
  console.log('PASS write fault; previous value restored and read back');
