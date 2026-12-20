@@ -430,22 +430,23 @@ function traceCollectorClose(tabId){
  const owner=collectorTabOwners.get(tabId);if(!owner)return;
  void recordBugTraceBatch([{...owner,stage:"COLLECTOR_CLOSE_REQUESTED",status:"searching"}]);
 }
+function cancelGalleryRetryGroupsForTask(galleryTaskId){
+ if(typeof galleryTaskId!=="string"||!galleryTaskId)return;
+ for(const [retryKey] of galleryRetryManagerTasks){try{const identity=JSON.parse(retryKey);if(identity[0]===galleryTaskId)cancelledGalleryRetryKeys.add(retryKey);}catch{}}
+ for(const groupKey of [...pausedGalleryRetryGroups]){try{const identity=JSON.parse(groupKey);if(identity[0]===galleryTaskId)pausedGalleryRetryGroups.delete(groupKey);}catch{}}
+ for(const [groupKey,group] of galleryRetryManagerGroups){
+  try{const identity=JSON.parse(groupKey);if(identity[0]!==galleryTaskId)continue;
+   globalSearchManager.cancel(group.taskId,group.generation);
+   const closing=globalSearchManager.closeTaskGroup(group.taskId,group.generation);
+   if(closing.taskPromise)void closing.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(groupKey)===group)galleryRetryManagerGroups.delete(groupKey);pausedGalleryRetryGroups.delete(groupKey);});
+  }catch{}
+ }
+}
 if(chrome.tabs?.onRemoved)chrome.tabs.onRemoved.addListener(tabId=>{
  const owner=collectorTabOwners.get(tabId);
  if(owner){collectorTabOwners.delete(tabId);void recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_REMOVED",status:"searching"}]);}
  const galleryTaskId=galleryTabs.get(tabId);
- if(typeof galleryTaskId==="string"){
-  for(const [retryKey] of galleryRetryManagerTasks){
-   try{const identity=JSON.parse(retryKey);if(identity[0]===galleryTaskId)cancelledGalleryRetryKeys.add(retryKey);}catch{}
-  }
-  for(const [groupKey,group] of galleryRetryManagerGroups){
-   try{const identity=JSON.parse(groupKey);if(identity[0]!==galleryTaskId)continue;
-    globalSearchManager.cancel(group.taskId,group.generation);
-    const closing=globalSearchManager.closeTaskGroup(group.taskId,group.generation);
-    if(closing.taskPromise)void closing.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(groupKey)===group)galleryRetryManagerGroups.delete(groupKey);pausedGalleryRetryGroups.delete(groupKey);});
-   }catch{}
-  }
- }
+ if(typeof galleryTaskId==="string")cancelGalleryRetryGroupsForTask(galleryTaskId);
 });
 const collectorGroupQueue = new Map();
 const collectorWindows = new Map();
@@ -3570,7 +3571,16 @@ function rollbackPendingGallery(taskId,previousActive,expectedCreatedAt=null){
 
 if(chrome.tabs?.onUpdated)chrome.tabs.onUpdated.addListener((tabId,change,tab)=>{
  if(!change.url&&change.status!=='complete')return;
- void recoveryStartup.then(async()=>{try{const u=new URL(tab.url),base=new URL(chrome.runtime.getURL('gallery.html')),id=u.searchParams.get('task');if(u.protocol===base.protocol&&u.host===base.host&&u.pathname===base.pathname&&id&&await readGalleryTask(id)){const latest=await chrome.tabs.get(tabId);if(latest.url===tab.url)galleryTabs.set(tabId,id);}else galleryTabs.delete(tabId);}catch{galleryTabs.delete(tabId);}}).catch(console.warn);
+ void recoveryStartup.then(async()=>{
+  const previousTaskId=galleryTabs.get(tabId);
+  try{
+   const u=new URL(tab.url),base=new URL(chrome.runtime.getURL('gallery.html')),id=u.searchParams.get('task');
+   if(u.protocol===base.protocol&&u.host===base.host&&u.pathname===base.pathname&&id&&await readGalleryTask(id)){
+    const latest=await chrome.tabs.get(tabId);
+    if(latest.url===tab.url){if(typeof previousTaskId==="string"&&previousTaskId!==id)cancelGalleryRetryGroupsForTask(previousTaskId);galleryTabs.set(tabId,id);}
+   }else{if(typeof previousTaskId==="string")cancelGalleryRetryGroupsForTask(previousTaskId);galleryTabs.delete(tabId);}
+  }catch{if(typeof previousTaskId==="string")cancelGalleryRetryGroupsForTask(previousTaskId);galleryTabs.delete(tabId);}
+ }).catch(console.warn);
 });
 if (chrome.tabs?.onRemoved) chrome.tabs.onRemoved.addListener(tabId => {
   const taskId = galleryTabs.get(tabId);
