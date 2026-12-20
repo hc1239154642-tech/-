@@ -74,7 +74,8 @@ function publicRecord(row){if(!row||typeof row!=="object")return row;const copy=
 const list=()=>action(STORE,"readonly",s=>s.getAll()).then(rows=>rows.map(publicRecord));
 const checks=()=>action(CHECKS,"readonly",s=>s.getAll());
 async function snapshot(){const db=await open();return new Promise((resolve,reject)=>{const tx=db.transaction([STORE,CHECKS],"readonly"),a=tx.objectStore(STORE).getAll(),b=tx.objectStore(CHECKS).getAll();tx.oncomplete=()=>{db.close();resolve({rows:a.result.map(publicRecord),checks:b.result});};tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||Error("LEDGER_READ_FAILED"));};});}
-function canonical(v){if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));return v;}
+const VOLATILE_SIGNATURE_FIELDS=new Set(["fileExists","diskCheckedAt","diskProbeId"]);
+function canonical(v){if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).filter(k=>!VOLATILE_SIGNATURE_FIELDS.has(k)).sort().map(k=>[k,canonical(v[k])]));return v;}
 function signature(ids,rows,checks){const byId=new Map(rows.map(r=>[r.id,r])),byCheck=new Map(checks.map(r=>[r.downloadId,r]));return JSON.stringify([...ids].sort((a,b)=>a-b).map(id=>[id,canonical(byId.get(id)??null),canonical(byCheck.get(id)??null)]));}
 const put=async record=>{const requested=clean(record);return action(STORE,"readwrite",s=>s.put(requested));};
 async function putCheck(record,expectedAttempt,diskItem){
