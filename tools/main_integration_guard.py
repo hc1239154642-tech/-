@@ -782,10 +782,10 @@ AUTHORIZED = {
 
     'quality-core.js': {
         'before': ('100644', '3f63f0aa8daffd222b4d9734bdfe01454fb90a51'),
-        'after': ('100644', 'c99b22c9fb000c12867c0d2965abaebc9e1b049b'),
+        'after': ('100644', 'd95c5b16d0d5fcc5f6e0fafb13a4b5f9f296a582'),
         'tests': [
             {'path': 'tests/main-v4-download-verification-baseline.cjs', 'blob': ('100644', '22eae6e48da5f7fb3307567bbf63edfb5e4ecc9d')},
-            {'path': 'tests/quality-core-sha256.cjs', 'blob': ('100644', '84c6e3695188d24950451055c75d0c743ff8622a')},
+            {'path': 'tests/quality-core-sha256.cjs', 'blob': ('100644', '2d59d7aa02259bd902924de59ed77c32b50644ca')},
         ],
 
 
@@ -2428,7 +2428,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '8df35a7a8707515902b80ba9bb69ac328c49e3c5'),
+        'after': ('100644', '3bcc890a9642d6a69f49833aa97b630186ca3e51'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
@@ -2446,7 +2446,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'f8131561c497a8530fe8af0ffd14888dfd66c3a3')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'f8131561c497a8530fe8af0ffd14888dfd66c3a3')},
-            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', '7dbc778b6c9a661411e64cbac5dcb0cef80ef5ce')},
+            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', '41316d2a1917b6b445e9e3516aed2db105056cbb')},
         ],
 
 
@@ -3525,7 +3525,7 @@ PINNED_FILES = (
     ('tests/main-v4-search-never-auto-download.cjs', '8e9387505682bbfcc4bca0ecaebef525a54ca473'),
     ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
     ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
-    ('tests/cross-module-storage-download-regression.cjs', 'fc09997f661ff678db71b6a472df4b74fc201024'),
+    ('tests/cross-module-storage-download-regression.cjs', '41316d2a1917b6b445e9e3516aed2db105056cbb'),
 )
 
 def verify_pinned_files(candidate, pins):
