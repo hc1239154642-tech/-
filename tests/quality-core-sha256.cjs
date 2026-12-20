@@ -9,6 +9,13 @@ const {webcrypto,createHash}=require('node:crypto');
  const record={id:11,taskId:'quality-test-task',resultId:'quality-test-result',status:'completed',bytesReceived:5,totalBytes:5,fileExists:true,diskCheckedAt:1,taskCreatedAt:1700000000000,reportedMime:'image/png',
   expectedWidth:2400,expectedHeight:1800,previewWidth:400,previewHeight:300,
   quality:'verified-original',verifiedOriginalSha256:sha,photoEvidenceId:'photo-evidence-001'};
+ const diskAttempt={id:11,status:'completed',bytesReceived:5,totalBytes:5};
+ const diskItem={id:11,state:'complete',exists:true,filename:'C:\\Users\\test\\image.png',bytesReceived:5,totalBytes:5};
+ A.equal(Q.browserFileProof(diskItem,{name:'image.png',size:5},diskAttempt).matched,true);
+ A.equal(Q.browserFileProof(diskItem,{name:'wrong.png',size:5},diskAttempt).reason,'BROWSER_FILENAME_MISMATCH');
+ A.equal(Q.browserFileProof({...diskItem,exists:false},{name:'image.png',size:5},diskAttempt).reason,'DISK_FILE_MISSING');
+ A.equal(Q.browserFileProof(diskItem,{name:'image.png',size:4},diskAttempt).reason,'BROWSER_FILE_BYTES_MISMATCH');
+ A.equal(Q.browserFileProof({...diskItem,totalBytes:6},{name:'image.png',size:5},diskAttempt).reason,'BROWSER_TOTAL_BYTES_MISMATCH');
  const base={format:'PNG',width:2400,height:1800,size:5};
  const match=Q.checkFile({...base,sha256:sha},record);
  A.equal(match.status,'verified-pass');A.equal(match.reason,'PIXELS_TRANSFER_BYTES_AND_ORIGINAL_SHA256_MATCH');
