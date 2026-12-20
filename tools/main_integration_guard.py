@@ -2430,6 +2430,7 @@ AUTHORIZED = {
         'before': ('100644', '07bed389d1210386983e4cb16ffb95aaebd67aed'),
         'after': ('100644', 'ac5718f3922e735b6ae59efca23e90ee823f1b1b'),
         'tests': [
+            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '50603c28e2545491df681bddb6be225aa6b81449')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
             {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', 'e45eb91930456d2c9624babebd8d828b8e706afd')},
         ],
@@ -2476,8 +2477,9 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', 'ed14ad932112d56b19c7a69248fa73ffe6583b91'),
+        'after': ('100644', '20ecc5f3254ebe03ea4528dd59ef292f15c44833'),
         'tests': [
+            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '50603c28e2545491df681bddb6be225aa6b81449')},
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
             {'path': 'tests/main-v4-historical-gallery-byte-sort.cjs', 'blob': ('100644', '0778f4f7995fe55d3dc37ad7f8386bd8a1c97372')},
