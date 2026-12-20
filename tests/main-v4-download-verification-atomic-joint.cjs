@@ -3,12 +3,12 @@ const fs=require('node:fs'),path=require('node:path');
 async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
  const rows=[],test=async(name,fn)=>{try{await fn();rows.push({name,pass:true})}catch(e){rows.push({name,pass:false,error:String(e.message||e)})}},ok=(x,m)=>{if(!x)throw Error(m||"assertion failed")},eq=(a,b)=>ok(JSON.stringify(a)===JSON.stringify(b),JSON.stringify([a,b])),clone=x=>JSON.parse(JSON.stringify(x));
  function database(initial,initialChecks=[]){
-  let state={attempts:new Map(initial.map(x=>[x.id,clone(x)])),checks:new Map(initialChecks.map(x=>[x.downloadId,clone(x)]))};
-  const db={close(){},transaction(names,mode){const local=Object.fromEntries(Object.entries(state).map(([k,m])=>[k,new Map([...m].map(([id,v])=>[id,clone(v)]))]));let pending=0,aborted=false;const tx={error:null,abort(){aborted=true;Promise.resolve().then(()=>tx.onabort?.())},objectStore(k){return {get(id){return req(()=>local[k].get(id))},getAll(){return req(()=>[...local[k].values()])},put(x){return req(()=>{local[k].set(k==="attempts"?x.id:x.downloadId,clone(x));return k==="attempts"?x.id:x.downloadId})},delete(id){return req(()=>local[k].delete(id))}}}};function req(f){const r={};pending++;Promise.resolve().then(()=>{if(aborted)return;r.result=f();r.onsuccess?.();if(--pending===0){Promise.resolve().then(()=>{if(aborted||pending!==0)return;if(mode==="readwrite")state=local;tx.oncomplete?.()})}});return r}return tx}};
+  let state={attempts:new Map(initial.map(x=>[x.id,clone(x)])),checks:new Map(initialChecks.map(x=>[x.downloadId,clone(x)])),meta:new Map()};
+  const db={close(){},transaction(names,mode){const local=Object.fromEntries(Object.entries(state).map(([k,m])=>[k,new Map([...m].map(([id,v])=>[id,clone(v)]))]));let pending=0,aborted=false;const tx={error:null,abort(){aborted=true;Promise.resolve().then(()=>tx.onabort?.())},objectStore(k){return {get(id){return req(()=>local[k].get(id))},getAll(){return req(()=>[...local[k].values()])},put(x){return req(()=>{local[k].set(k==="attempts"?x.id:k==="checks"?x.downloadId:x.key,clone(x));return k==="attempts"?x.id:k==="checks"?x.downloadId:x.key})},delete(id){return req(()=>local[k].delete(id))}}}};function req(f){const r={};pending++;Promise.resolve().then(()=>{if(aborted)return;r.result=f();r.onsuccess?.();if(--pending===0){Promise.resolve().then(()=>{if(aborted||pending!==0)return;if(mode==="readwrite")state=local;tx.oncomplete?.()})}});return r}return tx}};
   let openHold=null,openEntered=null;
   const indexedDB={open(){const r={result:db},wait=openHold,entered=openEntered;openHold=null;openEntered=null;Promise.resolve().then(async()=>{if(wait){entered();await wait;}r.onsuccess?.();});return r}};
   const root={};const L=new Function("globalThis","indexedDB",ledgerSrc+"\nreturn globalThis.JingSouDownloadLedger;")(root,indexedDB);
-  return {L,holdOpen(){let release,entered;openHold=new Promise(r=>release=r);const reached=new Promise(r=>entered=r);openEntered=entered;return {release,reached};},read:()=>({rows:[...state.attempts.values()],checks:[...state.checks.values()]})};
+  return {L,holdOpen(){let release,entered;openHold=new Promise(r=>release=r);const reached=new Promise(r=>entered=r);openEntered=entered;return {release,reached};},read:()=>({rows:[...state.attempts.values()],checks:[...state.checks.values()],meta:[...state.meta.values()]})};
  }
  const attempt={id:12,status:"completed",taskId:"T",taskCreatedAt:1700000000000,resultId:"R",sourceEngine:"google",updatedAt:1,bytesReceived:10,totalBytes:10,fileExists:true,diskCheckedAt:1},other={id:13,status:"completed",updatedAt:1},check={downloadId:12,taskId:"T",taskCreatedAt:1700000000000,resultId:"R",sourceEngine:"google",status:"verified-pass",sha256:"a".repeat(64)};
  const diskItem={id:12,state:"complete",exists:true,bytesReceived:10,totalBytes:10};
@@ -31,6 +31,15 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
   const p=d.L.migrate({12:row});await hold.reached;row.id=13;row.resultId="wrong";hold.release();eq(await p,1);
   eq(d.read().rows[0].id,12);eq(d.read().rows[0].resultId,"R");
  });
+ await test("legacy migration marker prevents deleted row resurrection",async()=>{
+  const d=database([]),legacy={...attempt,id:21,resultId:"legacy"};
+  eq(await d.L.migrate({"21":legacy}),1);
+  eq((await d.L.remove([21])).deleted,1);
+  eq(await d.L.migrate({"21":legacy}),0);
+  eq(d.read().rows.length,0);
+  eq(d.read().meta.length,1);
+ });
+
  for(const initiallyMatches of [true,false])await test("verification expected record snapshot initial match="+initiallyMatches,async()=>{
   const d=database([attempt]),expected={...attempt,bytesReceived:initiallyMatches?10:11},hold=d.holdOpen();
   const disk={id:12,state:"complete",exists:true,bytesReceived:expected.bytesReceived,totalBytes:expected.totalBytes};
