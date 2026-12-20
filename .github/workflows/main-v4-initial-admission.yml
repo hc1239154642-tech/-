@@ -37,6 +37,7 @@ jobs:
           node tests/main-v4-concurrent-engine-recovery.cjs
           node tests/main-v4-download-verification-atomic-joint.cjs
           node tests/quality-core-sha256.cjs
+          node tests/cross-module-storage-download-regression.cjs
           node tests/main-v4-retry-final-write-fence.cjs
           node tests/wf-hd-background.cjs
           node tests/main-v4-gallery-retry-generation.cjs
