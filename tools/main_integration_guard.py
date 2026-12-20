@@ -797,7 +797,7 @@ AUTHORIZED = {
         'after': ('100644', 'e4ff851c803c8aefe850bae137127a2d0deda5f1'),
         'tests': [
             {'path': 'tests/main-v4-download-verification-baseline.cjs', 'blob': ('100644', '22eae6e48da5f7fb3307567bbf63edfb5e4ecc9d')},
-            {'path': 'tests/quality-core-sha256.cjs', 'blob': ('100644', '5d3d8526fc44dd19489706130f752d025ae0c751')},
+            {'path': 'tests/quality-core-sha256.cjs', 'blob': ('100644', 'a0a20ed3832bf7e1fe045a76e8d16041809a8c11')},
         ],
 
 
