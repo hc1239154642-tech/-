@@ -39,14 +39,21 @@
   return locks.request(prefix+"0",()=>operation());
  }
  async function withAttemptSlot(id,operation,locks=globalThis.navigator?.locks){
-  if(typeof locks?.request!=="function")return {acquired:true,result:await operation()};
-  let acquired=false;
-  const result=await locks.request("jingsou-download-disk-attempt:"+String(id),{ifAvailable:true},async lock=>{
-   if(!lock)return undefined;
-   acquired=true;
-   return operation();
+  if(typeof locks?.request!=="function")return {acquired:true,result:await operation(()=>{})};
+  return new Promise(resolve=>{
+   let finished=false;
+   const request=locks.request("jingsou-download-disk-attempt:"+String(id),{ifAvailable:true},async lock=>{
+    if(!lock){finished=true;resolve({acquired:false});return;}
+    let holdUntil=null;
+    const result=await operation(promise=>{holdUntil=Promise.resolve(promise);});
+    // Return the caller's timed result promptly, but retain the per-download
+    // Web Lock until Chrome's underlying search settles. This prevents a
+    // second page from launching the same search after a UI timeout.
+    finished=true;resolve({acquired:true,result});
+    if(holdUntil)await holdUntil.catch(()=>{});
+   });
+   Promise.resolve(request).catch(error=>{if(!finished){finished=true;resolve({acquired:false,error});}});
   });
-  return {acquired,result};
  }
  function newProbeId(id,now){return globalThis.crypto?.randomUUID?.()||String(id)+":"+String(now())+":"+String(++probeSequence)+":"+Math.random().toString(36).slice(2);}
  async function releaseProbe(id,row,probeId,ledger){
@@ -71,7 +78,7 @@
   async function worker(){while(true){const i=cursor++;if(i>=selected.length)return;const row=selected[i],id=row.id;active++;maxActive=Math.max(maxActive,active);let exists=null,checkedAt=0,persisted=false,probeId="";
    let outcome={fileExists:null,diskCheckedAt:0,fresh:false};
    try{
-    const guarded=await withAttemptSlot(id,async()=>{
+    const guarded=await withAttemptSlot(id,async holdUntil=>{
      try{
       if(typeof downloads?.search!=="function"||!ledger?.withLock||!ledger?.get||!ledger?.put)throw Error("LIVE_DISK_READ_UNAVAILABLE");
       probeId=newProbeId(id,now);
@@ -79,6 +86,7 @@
       if(!reserved)throw Error("DISK_PROBE_SUPERSEDED");
       let timedOut=false;
       const lockedSearch=withProbeSlot(()=>timedOut?null:searchCurrentItem(id),probeLocks);
+      holdUntil(lockedSearch);
       let found;
       try{found=await waitForSearch(lockedSearch,searchTimeout);}
       catch(error){timedOut=true;throw error;}
