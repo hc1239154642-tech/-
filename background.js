@@ -8044,7 +8044,3 @@ const recoveryStartup=Promise.resolve().then(async()=>{
  if(chrome.alarms)await hdBackgroundQueue().rearm().catch(error=>console.warn('后台高清续核调度未确认',error));
 });
 void recoveryStartup.catch(error=>console.warn('批量任务恢复门禁未确认',error));
-if(chrome.alarms?.onAlarm?.addListener)chrome.alarms.onAlarm.addListener(alarm=>{
- if(alarm.name===DOWNLOAD_AUDIT_RECONCILE_ALARM)
-  void recoveryStartup.then(()=>reconcilePendingDownloadAudits()).catch(error=>console.warn("下载账本定时恢复未确认",String(error?.message||error)));
-});
