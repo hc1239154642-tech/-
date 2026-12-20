@@ -72,14 +72,21 @@ async function snapshot(){const db=await open();return new Promise((resolve,reje
 function canonical(v){if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));return v;}
 function signature(ids,rows,checks){const byId=new Map(rows.map(r=>[r.id,r])),byCheck=new Map(checks.map(r=>[r.downloadId,r]));return JSON.stringify([...ids].sort((a,b)=>a-b).map(id=>[id,canonical(byId.get(id)??null),canonical(byCheck.get(id)??null)]));}
 const put=async record=>{const requested=clean(record);return action(STORE,"readwrite",s=>s.put(requested));};
-async function putCheck(record,expectedAttempt){
+async function putCheck(record,expectedAttempt,diskItem){
   const check=clean(record,true);
-  // Every file verification must be bound to the exact completed attempt
-  // observed before file decoding. A status-only check is vulnerable to an
-  // ID being reused/updated while the local file is being inspected.
+  // Bind the check to the exact completed ledger snapshot and a fresh
+  // browser-owned confirmation that the file still exists on disk.
   if(!expectedAttempt||typeof expectedAttempt!=="object"||
-     validId(expectedAttempt.id)!==check.downloadId||expectedAttempt.status!=="completed"||expectedAttempt.fileExists!==true)
-    throw Error(expectedAttempt?.fileExists===true?"VERIFICATION_BASELINE_REQUIRED":"DISK_FILE_NOT_CONFIRMED");
+     validId(expectedAttempt.id)!==check.downloadId||expectedAttempt.status!=="completed")
+    throw Error("VERIFICATION_BASELINE_REQUIRED");
+  const received=Number(diskItem?.bytesReceived),expectedReceived=Number(expectedAttempt.bytesReceived);
+  const total=Number(diskItem?.totalBytes)||0,expectedTotal=Number(expectedAttempt.totalBytes)||0;
+  if(!diskItem||diskItem.id!==check.downloadId||diskItem.state!=="complete"||diskItem.exists!==true)
+    throw Error("DISK_FILE_NOT_CONFIRMED");
+  if(!Number.isSafeInteger(received)||received<=0||!Number.isSafeInteger(expectedReceived)||
+     expectedReceived<=0||received!==expectedReceived||
+     expectedTotal>0&&(!Number.isSafeInteger(total)||total!==expectedTotal))
+    throw Error("DISK_FILE_BASELINE_CHANGED");
   // Pin the complete verification basis before awaiting IndexedDB.
   const expectedSignature=JSON.stringify(canonical(expectedAttempt));
   if(typeof expectedSignature!=="string")throw Error("INVALID_VERIFICATION_BASELINE");
