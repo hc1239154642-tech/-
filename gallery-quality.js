@@ -338,6 +338,33 @@ async function readPhotoEvidenceLedger(storage,{taskId=null,assetId=null,limit=1
  const filtered=ledger.entries.filter(x=>(taskId===null||x.taskId===taskId)&&(assetId===null||x.assetId===assetId));
  return {version:1,total:filtered.length,entries:filtered.slice(-limit).reverse(),legacyFormat:raw?.version===1&&Array.isArray(raw.entries)};
 }
+function photoEvidenceMatchesImage(image,record,{taskId,createdAt}={}){
+ if(!image||!validPhotoEvidenceRecord(record)||image.photoEvidenceSyncStatus!=="synced"||!image.photoEvidenceId)return false;
+ const bytes=validOriginalByteEvidence(image.originalByteEvidence);
+ if(!bytes||image.originalVerified!==true||record.evidenceId!==image.photoEvidenceId||
+    record.taskId!==taskId||record.createdAt!==createdAt||
+    record.engineId!==image.engineId||record.resultId!==String(image.resultId||image.url||"")||
+    record.previewUrl!==image.url||record.candidateUrl!==image.verifiedOriginalUrl||
+    record.finalUrl!==bytes.finalUrl||record.sha256!==bytes.sha256||
+    record.byteLength!==bytes.byteLength||record.mimeType!==bytes.mimeType||
+    record.width!==image.originalWidth||record.height!==image.originalHeight||
+    record.assetId!==image.assetId)return false;
+ const sourcePage=publicHttpsUrl(image.sourcePage)?.href||"";
+ const sourcePages=[...new Set([sourcePage,...(Array.isArray(image.sourcePages)?image.sourcePages:[]).map(x=>publicHttpsUrl(x)?.href)].filter(Boolean))].slice(0,32);
+ return record.sourcePage===sourcePage&&sameData(record.sourcePages,sourcePages);
+}
+async function readGalleryDownloadEvidence(storage,locks,{taskId,createdAt,current}){
+ if(typeof taskId!=="string"||!taskId||!Number.isSafeInteger(createdAt)||createdAt<1||typeof current!=="function")throw Error("图库下载证据任务身份无效");
+ return withGalleryStorage(locks,async()=>{
+  if(!current())return null;
+  const key="galleryTask:"+taskId,values=await storage.get([key,"extractedImages",PHOTO_EVIDENCE_KEY]);
+  const snapshot=values[key]||(values.extractedImages?.taskId===taskId?values.extractedImages:null);
+  if(!current()||!snapshot||(snapshot.taskId||"")!==taskId||!Number.isSafeInteger(snapshot.createdAt)||snapshot.createdAt!==createdAt||!Array.isArray(snapshot.images))return null;
+  const ledger=photoEvidenceLedger(values[PHOTO_EVIDENCE_KEY]);
+  return {snapshot,photoEvidence:ledger.entries.filter(row=>row.taskId===taskId&&row.createdAt===createdAt)};
+ });
+}
+
 function guardedVerificationPatch(image,identity,checked,context=null){
  if(typeof identity!=='string'||originalAuditIdentity(image)!==identity)return {};
  return verificationPatch(image,checked,context);
@@ -696,5 +723,5 @@ function preserveGalleryEvidence(snapshot,existing){
   const batch=old.hdBatchEvidence&&batchComparisonRecord({...next,hdBatchEvidence:old.hdBatchEvidence},old.hdBatchEvidence.urls,{taskId:snapshot.taskId,createdAt:snapshot.createdAt});if(batch)next={...next,hdBatchEvidence:batch};
   if(image.sourcePage===old.sourcePage&&JSON.stringify(image.sourcePages||[])===JSON.stringify(old.sourcePages||[])){const records=learnerComparisonRecords(old);if(records.length)next={...next,learnerComparisons:records};for(const k of ['sourcePageTitles','sourcePageTitle','sourcePageIndexedUrls','sourceText'])if(Object.prototype.hasOwnProperty.call(old,k))next={...next,[k]:old[k]};}return next;})};
 }
-return {photoEvidenceLedger,readPhotoEvidenceLedger,batchComparisonReceipt,batchComparisonRecord,batchComparisonMatches,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,readPhotoEvidence,auditLegacyIdentityIndex,auditSavedPhotoEvidence,migrateSavedPhotoEvidence,photoEvidenceRecord,validPhotoEvidenceRecord,validOriginalByteEvidence,PHOTO_EVIDENCE_KEY,preserveGalleryEvidence,publicHttpsUrl,externalDownloadUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveBytes,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+return {photoEvidenceLedger,readPhotoEvidenceLedger,readGalleryDownloadEvidence,photoEvidenceMatchesImage,batchComparisonReceipt,batchComparisonRecord,batchComparisonMatches,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,readPhotoEvidence,auditLegacyIdentityIndex,auditSavedPhotoEvidence,migrateSavedPhotoEvidence,photoEvidenceRecord,validPhotoEvidenceRecord,validOriginalByteEvidence,PHOTO_EVIDENCE_KEY,preserveGalleryEvidence,publicHttpsUrl,externalDownloadUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveBytes,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });
