@@ -7481,14 +7481,26 @@ async function scheduleDownloadAuditReconciliation(){
  return true;
 }
 const DOWNLOAD_AUDIT_SEARCH_TIMEOUT_MS=10000;
+const downloadAuditSearchEpochs=new Map();
+let downloadAuditSearchSequence=0;
 function searchDownloadAuditItem(downloadId,timeoutMs=DOWNLOAD_AUDIT_SEARCH_TIMEOUT_MS){
  const limit=Number.isSafeInteger(timeoutMs)&&timeoutMs>0?timeoutMs:DOWNLOAD_AUDIT_SEARCH_TIMEOUT_MS;
+ // Search calls may settle out of order. A delayed older DownloadsItem snapshot
+ // must never overwrite a newer browser observation for the same download ID.
+ const epoch=++downloadAuditSearchSequence;
+ downloadAuditSearchEpochs.set(downloadId,epoch);
  return new Promise((resolve,reject)=>{
   let settled=false;
-  const timer=setTimeout(()=>{if(!settled){settled=true;reject(Error("DOWNLOAD_AUDIT_SEARCH_TIMEOUT"));}},limit);
+  const finish=(error,rows)=>{
+   if(settled)return;settled=true;clearTimeout(timer);
+   if(downloadAuditSearchEpochs.get(downloadId)===epoch)downloadAuditSearchEpochs.delete(downloadId);
+   if(error)reject(error);else resolve(rows);
+  };
+  const timer=setTimeout(()=>finish(Error("DOWNLOAD_AUDIT_SEARCH_TIMEOUT")),limit);
   Promise.resolve().then(()=>chrome.downloads.search({id:downloadId})).then(rows=>{
-   if(settled)return;settled=true;clearTimeout(timer);resolve(rows);
-  },error=>{if(settled)return;settled=true;clearTimeout(timer);reject(error);});
+   if(downloadAuditSearchEpochs.get(downloadId)!==epoch){finish(Error("DOWNLOAD_AUDIT_SEARCH_SUPERSEDED"));return;}
+   finish(null,rows);
+  },error=>finish(error));
  });
 }
 async function reconcileDownloadAuditItem(downloadId){
@@ -7636,9 +7648,18 @@ chrome.downloads.onChanged.addListener(delta=>{
         evidence.reportedMime=String(item.mime||"").slice(0,100);
         if(typeof item.exists==="boolean"){evidence.fileExists=item.exists;evidence.diskCheckedAt=Date.now();}
       }
-    }catch{}
-    await updateDownloadAudit(delta.id,evidence,{browserConfirmed});
-    if(evidence.reconciliationPending||evidence.status==="downloading")await scheduleDownloadAuditReconciliation().catch(()=>{});
+    }catch(error){
+      // A newer browser search owns this ID. Persist only the retry marker;
+      // the older event delta is not authoritative enough to replace status
+      // or failure details while that newer observation is pending.
+      if(error?.message==="DOWNLOAD_AUDIT_SEARCH_SUPERSEDED"){
+        evidence.status=undefined;
+        delete evidence.errorCode;delete evidence.failureCategory;
+      }
+    }
+    const patch=evidence.status===undefined?{reconciliationPending:true}:evidence;
+    await updateDownloadAudit(delta.id,patch,{browserConfirmed});
+    if(patch.reconciliationPending||patch.status==="downloading")await scheduleDownloadAuditReconciliation().catch(()=>{});
   })().catch(error=>console.warn("下载审计更新失败",String(error?.message||error)));
 });
 
