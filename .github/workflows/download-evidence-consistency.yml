@@ -1,0 +1,62 @@
+name: Download evidence consistency regression
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths:
+      - "background.js"
+      - "download-ledger.js"
+      - "download-disk-evidence.js"
+      - "quality-core.js"
+      - "quality-manager.js"
+      - "gallery-quality.js"
+      - "gallery.js"
+      - "tasks.js"
+      - "tasks.html"
+      - "tests/cross-module-storage-download-regression.cjs"
+      - "tests/main-v4-download-verification-atomic-joint.cjs"
+      - "tests/quality-core-sha256.cjs"
+      - "tests/download-disk-evidence.cjs"
+      - "tests/main-v4-task-download-chain.cjs"
+      - "tools/main_integration_guard.py"
+      - "docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md"
+      - ".github/workflows/download-evidence-consistency.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: download-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  download-evidence-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Generation-scoped deduplication and Worker recovery
+        run: node tests/cross-module-storage-download-regression.cjs
+      - name: Atomic download ledger and original-byte verification
+        run: node tests/main-v4-download-verification-atomic-joint.cjs
+      - name: Original SHA-256 and quality evidence
+        run: node tests/quality-core-sha256.cjs
+      - name: Shared current-disk evidence and cleanup-signature stability
+        run: node tests/download-disk-evidence.cjs
+      - name: Task recovery and gallery-source evidence chain
+        run: node tests/main-v4-task-download-chain.cjs
+      - name: Python Guard syntax and self-test
+        run: |
+          python -m py_compile tools/main_integration_guard.py
+          python tools/main_integration_guard.py --self-test
+      - name: Exact historical source admission and current Blob pins
+        run: |
+          git fetch origin refs/heads/archive/v4.0.0.28-ad-run556:refs/remotes/origin/archive/v4.0.0.28-ad-run556 refs/heads/archive/main-pre-v4-convergence-20261204:refs/remotes/origin/archive/main-pre-v4-convergence-20261204 refs/heads/archive/all-recorded-heads-20261204:refs/remotes/origin/archive/all-recorded-heads-20261204
+          python tools/main_integration_guard.py HEAD
