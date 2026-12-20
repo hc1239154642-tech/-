@@ -1,3 +1,12 @@
+## 2026-12-20｜只读恢复检查点在异步窗口与最终 CAS 内重验摘要（RETRY-CHECKPOINT-LIVE-DIGEST-CAS-12）
+
+- **根因**：恢复入口已验证初始 checkpoint 的 SHA-256，但最新快照及最终图库写锁 CAS 原先只比较持久化的 `checkpointDigest` 字符串；异步窗口内若检查点内容变化而摘要字段被保留，字符串相等不足以证明 proof material 未变。
+- **生产源码整改**：最新快照阶段重新执行 `retryCheckpointDigest(latestCheckpoint)`；最终写锁 CAS 阶段重新执行 `retryCheckpointDigest(cp)`。两处均须与最初已验证摘要相等，否则拒绝提交。保留 generation/status/tab/Document/已提交图片摘要/一次性 committed 状态门禁。
+- **回归补强**：`tests/main-v4-retry-final-write-fence.cjs` 增加两条结构断言，要求最新快照与最终 CAS 都重新计算摘要，而非仅比较摘要字段。
+- **精确源码身份**：background.js `ec466e5c328fc96a67ab5e4e74a5fd47bc6eaccb`；retry test `e1a213416c281a0ba8f0d26621c9597a29b522ac`；Guard `f3be7b526be6566db7b821838b39f606f10874af`。
+- **验证状态**：远端源码与测试契约已更新，Guard 当前测试 Blob pin 同步；原生 Node、Python Guard、GitHub Actions Job、Chromium、Windows Chrome 与真实引擎均未运行，状态 NOT_RUN。
+- **安全边界**：不增加自动重试、不导航、不上传、不重采集；PR #102 维持 OPEN / DRAFT / TEST-ONLY，不合并、不打包、不发布。
+
 ## 2026-12-20｜未分组标签页恢复身份兼容（RETRY-CHECKPOINT-UNGROUPED-TAB-11）
 
 - Chrome 的 `tabs.Tab.groupId` 对未分组标签页使用合法哨兵值 `-1`。此前恢复证明要求 groupId 非负，会让普通未分组搜索标签页永远无法取得恢复资格。

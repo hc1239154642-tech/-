@@ -4353,7 +4353,7 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
     throw Error("SEARCH_TASK_CHANGED");
   const latestStatus=latest.engineStatuses?.[engineId];
   const latestCheckpoint=latestStatus?.recoveryCheckpoint;
-  if(!retryCheckpointStatusEligible(latestStatus)||latestCheckpoint?.checkpointDigest!==checkpoint.checkpointDigest||latestCheckpoint?.recoveryState==="committed")
+  if(!retryCheckpointStatusEligible(latestStatus)||latestCheckpoint?.checkpointDigest!==checkpoint.checkpointDigest||await retryCheckpointDigest(latestCheckpoint)!==checkpoint.checkpointDigest||latestCheckpoint?.recoveryState==="committed")
     throw Error("RETRY_RECOVERY_ALREADY_CLAIMED");
   const latestCommitted=await retryImageSetEvidence((latest.images||[]).filter(image=>image.engineId===engineId));
   if(latestCommitted.count!==checkpoint.committedImages.count||latestCommitted.sha256!==checkpoint.committedImages.sha256)
@@ -4370,7 +4370,7 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
       if(current?.taskId!==taskId||(Number(current.createdAt)||0)!==generation||current.running===true||current.initialSearchRunning===true)return false;
       const currentStatus=current.engineStatuses?.[engineId];
       const cp=currentStatus?.recoveryCheckpoint;
-      if(!retryCheckpointStatusEligible(currentStatus)||cp?.checkpointDigest!==checkpoint.checkpointDigest||cp?.recoveryState==="committed"||
+      if(!retryCheckpointStatusEligible(currentStatus)||cp?.checkpointDigest!==checkpoint.checkpointDigest||await retryCheckpointDigest(cp)!==checkpoint.checkpointDigest||cp?.recoveryState==="committed"||
          Object.entries(current.engineTabs||{}).some(([id,otherTab])=>id!==engineId&&otherTab===tabId))return false;
       const currentTab=await chrome.tabs.get(tabId).catch(()=>null);
       if(!currentTab||currentTab.id!==tabId||currentTab.windowId!==identity.windowId||

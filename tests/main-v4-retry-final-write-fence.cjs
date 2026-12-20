@@ -19,6 +19,8 @@ function verifyRetryRecoveryStatusFence(){
  const resume=source.slice(startResume,endResume);
  A.match(resume,/!retryCheckpointStatusEligible\(latestStatus\)/,"latest snapshot status is revalidated before constructing the write");
  A.match(resume,/!retryCheckpointStatusEligible\(currentStatus\)/,"write-lock CAS revalidates status at commit time");
+ A.match(resume,/await retryCheckpointDigest\(latestCheckpoint\)!==checkpoint\.checkpointDigest/,"latest snapshot recomputes checkpoint proof instead of trusting a copied digest field");
+ A.match(resume,/await retryCheckpointDigest\(cp\)!==checkpoint\.checkpointDigest/,"final write-lock CAS recomputes checkpoint proof after asynchronous reads");
  A.match(resume,/\{\.\.\.latestStatus,status:"done"/,"manual recovery preserves latest status metadata instead of stale initial metadata");
  console.log("PASS retry recovery rejects stale status transitions before and inside final-write CAS");
 }
