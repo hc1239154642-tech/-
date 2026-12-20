@@ -2767,3 +2767,13 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **工具侧即时验证**：模块与 CJS 语法解析 2/2 PASS；从生产模块导出的 `sameAttempt` V8 探针：嵌套对象克隆匹配 PASS、嵌套原图 SHA 变化拒绝 PASS、volatile probe 字段忽略 PASS；Guard 已精确包含当前生产模块与回归测试 Blob。以上不是原生 Node 完整 CJS 执行。
 - **下一阶段实机准备**：先在完整 Git checkout 执行 `node tests/download-disk-evidence.cjs`、`node tests/cross-module-storage-download-regression.cjs`、`node tests/main-v4-download-verification-atomic-joint.cjs`、`node tests/main-v4-concurrent-engine-recovery.cjs`、`python tools/main_integration_guard.py HEAD`；随后在 Windows Chrome 实机覆盖同一下载双页面并发刷新、扩展页关闭后租约释放、文件存在/删除/改名、同名文件重试、下载中断恢复、原图 SHA/byteLength 对照、任务恢复与图库 source receipt 代次隔离。必须保存 Chrome DownloadsItem、账本快照、用户选中文件 SHA-256/字节数、图库来源证据和恢复状态的同一 downloadId/taskId/resultId/createdAt 证据组。
 - **验收边界**：本环境本轮未取得有效 GitHub Actions Job（最新 Push run `50629149349` 为 Jobs=0），也未执行原生 Node、Python Guard 或 Windows Chrome 实机。不得将工具侧 V8 断言标成 CI/实机 PASS。PR #102 保持 OPEN / DRAFT / 未合并 / TEST-ONLY。
+
+## 2026-12-20｜磁盘探针超时后仍保持同下载互斥直到 Chrome 请求结束（DOWNLOAD-DISK-PROBE-TIMEOUT-LEASE-06）
+
+- **补充竞态**：调用方 10 秒超时先于 Chrome downloads.search() promise 结束时，若 per-download Web Lock 随调用方返回立即释放，第二个页面仍可在原查询挂起期间取得锁并发起同一 downloadId 的重复查询；仅保留六槽全局锁并不足以保证同记录互斥。
+- **生产修复**：withAttemptSlot 将调用方结果与锁生命周期拆开：调用方超时后及时获得 unknown 结果，但 per-download Web Lock 继续持有到底层 Chrome 查询 promise 真正 settle；页面关闭仍由浏览器自动释放锁。全局六槽锁和 per-download 锁同时覆盖真实查询生命周期。
+- **回归**：tests/download-disk-evidence.cjs 新增同一 downloadId 的挂起查询超时后，第二页面不得启动新查询；释放底层 promise 后锁才释放。
+- **当前精确 Blob**：download-disk-evidence.js = 57cfb662fbb1058ab0b25c727cb5c8ea9a43c17d；tests/download-disk-evidence.cjs = 134199cc96278619717f62dbfd6db849838e7477；Guard = 496b622ee92cea2dc9102a7591b362fa516b6ddb。
+- **工具侧验证**：模块与测试语法解析 PASS；上一轮 nested-CAS V8 探针仍适用。该新 timeout lease CJS 用例尚待完整 Node/Actions Runner 执行。
+- **测试准备**：在 Windows Chrome 实机验证：一个页面触发挂起查询并等待 UI 超时，另一个任务中心/质量页不得重复查询同一 downloadId；随后关闭首个扩展页，确认 Chrome promise settle 或上下文销毁后锁释放，后续查询可以正常取得新鲜 exists 状态。
+- **验收边界**：Actions 最新提交是否取得有效 Runner 以 Jobs 数量为准；当前环境未执行 Windows Chrome 实机。PR #102 仍 OPEN / DRAFT / 未合并。
