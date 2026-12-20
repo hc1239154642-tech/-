@@ -63,7 +63,7 @@ RETIRED_PATHS = {
 AUTHORIZED = {
     'tools/kz-native-host/Program.cs': {
         'before': None,
-        'after': ('100644', '0b8b99e8445b7db57a14bca01ab1dfcb1a984ce3'),
+        'after': ('100644', 'a45cfd11da77d065aadd499b13c7d00de7c72907'),
         'tests': [
             {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', 'dae817d4738bf34ef7adb57ee1e807dbd483dba6')},
             {'path': 'tests/kz-native-host-protocol.cjs', 'blob': ('100644', 'd89d91b8661fa09acc62ea77dfd22625876b5ed2')},
