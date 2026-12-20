@@ -7,6 +7,10 @@ A.ok(qualityManagerSource.includes('const latest=await JingSouDownloadLedger.sna
 A.ok(qualityManagerSource.includes('if(durableRefreshPromise){durableRefreshAgain=true;return durableRefreshPromise;}'),'storage change bursts must coalesce instead of spawning overlapping disk probes');
 A.ok(qualityManagerSource.includes('}while(durableRefreshAgain);'),'a coalesced refresh must run once more after concurrent ledger changes settle');
 A.ok(qualityManagerSource.includes('JingSouDownloadLedger.signature(ids,Object.values(durableAudit)'),'cleanup signature must use persisted rows, not transient view flags');
+const nestedAttempt={id:899,status:'completed',taskId:'nested',taskCreatedAt:1,resultId:'nested-result',sourceEngine:'google',sourceEvidence:{original:{url:'https://img.example/original.jpg',sha256:'a'.repeat(64)},candidates:[{url:'https://img.example/preview.jpg',role:'preview'}]}};
+A.equal(Disk.sameAttempt(nestedAttempt,JSON.parse(JSON.stringify(nestedAttempt))),true,'fresh storage readbacks with nested source evidence compare structurally');
+A.equal(Disk.sameAttempt(nestedAttempt,{...nestedAttempt,sourceEvidence:{...nestedAttempt.sourceEvidence,original:{...nestedAttempt.sourceEvidence.original,sha256:'b'.repeat(64)}}}),false,'a nested original-byte evidence mutation invalidates the disk-probe CAS');
+A.equal(Disk.sameAttempt(nestedAttempt,{...nestedAttempt,diskProbeId:'volatile',diskEvidenceFresh:true}),true,'probe lease and view freshness remain excluded from attempt identity');
 require('../download-ledger.js');
 const Ledger=globalThis.JingSouDownloadLedger;
 const probeRecord={id:900,taskId:'task',taskCreatedAt:100,resultId:'probe-result',sourceEngine:'google',status:'completed',updatedAt:1,diskProbeId:'900:1000:1:abc'};
