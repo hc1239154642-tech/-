@@ -155,6 +155,31 @@ function verifyGalleryRecoveryIndex(){
  console.log("PASS gallery recovery index exposes only whitelisted phase and no URL/query payload");
 }
 verifyGalleryRecoveryIndex();
+async function verifyGalleryRecoveryIndexTerminalReopen(){
+ const now=1700000000200,createdAt=1700000000000;let data=null;
+ const storage={get:async key=>({[key]:data===null?undefined:structuredClone(data)}),set:async values=>{data=structuredClone(values[Q.KEY]);}};
+ const locks={request:async(_name,fn)=>fn()};
+ const completed=Q.galleryInput({taskId:"gallery-task-reopen",createdAt,updatedAt:now-20,running:false,engineStatuses:{engineA:{status:"done"}}});
+ await Q.upsert(storage,locks,completed,"worker-1",{now:now-10});
+ const interrupted=Q.galleryInput({taskId:"gallery-task-reopen",createdAt,updatedAt:now,running:false,engineStatuses:{engineA:{status:"interrupted",
+  recoveryCheckpoint:{taskId:"gallery-task-reopen",taskCreatedAt:createdAt,engineId:"engineA",phase:"page-committed",requiresUserAction:true,replaySafe:false,updatedAt:now}}}});
+ A.equal(interrupted.status,"interrupted","worker restart after retry converts completed gallery to manual recovery");
+ await A.rejects(()=>Q.upsert(storage,locks,interrupted,"worker-2",{now}),/PERSISTENT_QUEUE_TRANSITION_REJECTED/,"default transition remains closed");
+ await Q.upsert(storage,locks,interrupted,"worker-2",{now,explicitGalleryRecovery:true});
+ const row=(await Q.list(storage,{now})).entries.find(x=>x.id==="gallery:gallery-task-reopen");
+ A.equal(row.status,"interrupted");A.equal(row.workerId,null);A.equal(row.requiresUserAction,true);
+ A.equal(row.lastError,"GALLERY_INTERRUPTED:PAGE_COMMITTED");
+ const batchDone={id:"batch:batch-reopen",kind:"batch",ownerId:"batch-reopen",status:"done",createdAt,updatedAt:now-20,
+  progress:{completed:1,total:1},workerId:null,requiresUserAction:false,lastError:"",checkpoint:1};
+ let batchData={version:1,entries:[batchDone]};
+ const batchStorage={get:async key=>({[key]:batchData}),set:async values=>{batchData=structuredClone(values[Q.KEY]);}};
+ await A.rejects(()=>Q.upsert(batchStorage,locks,{...batchDone,status:"interrupted",updatedAt:now,requiresUserAction:true,lastError:"BATCH_INTERRUPTED"},"worker-2",{now,explicitGalleryRecovery:true}),
+  /PERSISTENT_QUEUE_TRANSITION_REJECTED/,"gallery-only override cannot reopen a batch");
+ A.equal(batchData.entries[0].status,"done");
+ console.log("PASS explicit gallery terminal reopen is narrow and does not weaken batch terminal transitions");
+}
+verifyGalleryRecoveryIndexTerminalReopen().catch(error=>{console.error(error);process.exitCode=1;});
+
 async function exercise(src,gallerySrc=""){
  const cancelStart=src.indexOf('if(message.type==="cancelGalleryEngineRetry"){'),cancelEnd=src.indexOf('if (message.type === "retryLiveEngine")',cancelStart);
  if(cancelStart<0||cancelEnd<=cancelStart)throw Error("gallery retry cancel handler missing");

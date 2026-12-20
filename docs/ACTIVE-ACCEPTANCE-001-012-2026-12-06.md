@@ -1,3 +1,5 @@
+**2026-12-20｜完成图库终态在 MV3 重启后显式重开索引（PERSISTENT-GALLERY-RECOVERY-TERMINAL-REOPEN-01）**：根因｜STATIC_PROVEN：图库任务在已完成后仍允许用户对单引擎重搜；管理器 job 进入 queued/running 后若 MV3 Service Worker 重启，`interruptedGallery` 会正确将图库转换为需人工处理的 interrupted，但持久化索引 `upsert` 禁止 `done → interrupted`，导致 advisory index 保留旧 done 状态。图库原始任务与任务中心直接扫描的恢复记录仍保留，未证明图片数据丢失；缺陷是跨模块状态镜像不一致。**生产整改**：`persistent-task-queue.js` 新增严格 opt-in 的 `explicitGalleryRecovery`，只允许 `kind=gallery` 且 `done → interrupted`；仅在 `reconcileInterruptedLiveSearch` 已识别重启中断并写回权威图库记录后传入该标志。批量任务、资源任务、其它终态转换仍走原有状态机，默认调用不放宽。**交叉回归**：`tests/main-v4-retry-final-write-fence.cjs` 新增真实 `galleryInput → upsert → list` 流程：默认拒绝终态重开、明确恢复后索引变 interrupted、worker lease 为空、要求用户操作、阶段不泄露 URL；并验证同一 override 不能重开 batch。**Skill 预检**：Software Development Audit V1.11.9 / main `9cf9509960799cb5d0280c24a4725c6d07441aa3`；命中 ANTI-START-01/02/05/07/11/17/18/21，复用现有权威图库记录与队列状态机、只扩展窄权限转换；NEW_ANTI_PATTERN=NONE。真实子代理不可用，单 Agent 执行。
+
 ## 2026-12-20｜恢复资格检查统一校验 UTF-8 payload 实际字节数（RETRY-STAGED-PAYLOAD-CANONICAL-13）
 
 - **根因**：`retryCheckpointReadOnlyRecoveryEligible` 在发放只读恢复资格时检查声明的 byteLength 范围，却未核对 UTF-8 实际字节数及序列化规范性；后续恢复入口虽会拒绝不一致 payload，但任务中心可能先显示可恢复，形成资格判断与执行判断不一致。

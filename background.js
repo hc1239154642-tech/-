@@ -981,7 +981,7 @@ async function reconcileInterruptedLiveSearch(){
    await writeGalleryTask(next);
    // Redacted advisory index only. Never replay an interrupted engine request.
    try{await JingSouPersistentTaskQueue.upsert(chrome.storage.local,navigator.locks,
-    JingSouPersistentTaskQueue.galleryInput(next),recoveryIndexWorker,{now:Date.now()});}
+    JingSouPersistentTaskQueue.galleryInput(next),recoveryIndexWorker,{now:Date.now(),explicitGalleryRecovery:true});}
    catch(indexError){console.warn('图库中断索引未确认；原图库任务已保留',id,String(indexError?.message||indexError));}
   }
  }catch(error){console.warn('图库任务恢复失败',id,String(error?.message||error));}}
