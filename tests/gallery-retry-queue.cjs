@@ -84,6 +84,15 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  generationPause.enqueue({taskId:'same-id',generation:21,engineId:'NEW-GEN',isCurrent:()=>true,run:async()=>generationRuns.push('NEW-GEN')});
  await generationPause.waitForIdle('same-id',21);
  A.ok(generationRuns.includes('NEW-GEN'),'pause state must be scoped to the exact gallery generation');
+ const invalidGenerationQueue=Q.create();
+ for(const generation of [null,undefined,'',' ',true,false,NaN,Infinity,1.5]){
+  A.throws(()=>invalidGenerationQueue.enqueue({taskId:'invalid-generation',generation,engineId:'BAD',isCurrent:()=>true,run:async()=>{}}),
+   /图库重搜队列参数无效/,'malformed generation must be rejected instead of aliasing generation zero');
+ }
+ A.equal(invalidGenerationQueue.enqueue({taskId:'valid-string-generation',generation:'17',engineId:'OK',isCurrent:()=>true,run:async()=>{}}).accepted,true,
+  'canonical numeric generation strings remain compatible');
+ console.log('PASS retry queue rejects null, empty, boolean, non-finite and fractional generation identities');
+
  const collision=Q.create(),collisionRuns=[];
  collision.enqueue({taskId:'collision',generation:12,engineId:'A',isCurrent:()=>true,run:async()=>collisionRuns.push('A')});
  collision.enqueue({taskId:'collision\\\\u00001',generation:2,engineId:'B',isCurrent:()=>true,run:async()=>collisionRuns.push('B')});
