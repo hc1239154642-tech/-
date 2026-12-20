@@ -80,14 +80,18 @@ async function concurrencyCases(bg,G){
    check(checkpoint.committedImages.sha256===await sha(JSON.stringify(["https://img.test/"+id+"-old.jpg"]))&&
      checkpoint.stagedImages.sha256===await sha(JSON.stringify(["https://img.test/"+id+"-new.jpg"])),
      "checkpoint image-set hashes must describe the exact committed and staged identities "+id);
-   const proof=JSON.stringify({taskId:checkpoint.taskId,taskCreatedAt:checkpoint.taskCreatedAt,engineId:checkpoint.engineId,
-     tabIdentity:checkpoint.tabIdentity,cursor:checkpoint.cursor,uploadReceipt:checkpoint.uploadReceipt,
+   const digestMaterial=cursor=>JSON.stringify({version:checkpoint.version,phase:checkpoint.phase,
+     taskId:checkpoint.taskId,taskCreatedAt:checkpoint.taskCreatedAt,engineId:checkpoint.engineId,
+     tabId:checkpoint.tabId,tabIdentity:checkpoint.tabIdentity,cursor,
+     page:checkpoint.page,pageUrl:checkpoint.pageUrl,nextUrl:checkpoint.nextUrl,
+     documentId:checkpoint.documentId,mode:checkpoint.mode,uploadReceipt:checkpoint.uploadReceipt,
      committedImages:checkpoint.committedImages,stagedImages:checkpoint.stagedImages,
-     recoveryProofEligible:checkpoint.recoveryProofEligible});
+     stagedPayload:checkpoint.stagedPayload,localImage:checkpoint.localImage,
+     recoveryProofEligible:checkpoint.recoveryProofEligible,
+     requiresUserAction:checkpoint.requiresUserAction,replaySafe:checkpoint.replaySafe});
+   const proof=digestMaterial(checkpoint.cursor);
    check(checkpoint.checkpointDigest===await sha(proof),"checkpoint digest must cover every recovery identity field "+id);
-   const tampered=JSON.stringify({taskId:checkpoint.taskId,taskCreatedAt:checkpoint.taskCreatedAt,engineId:checkpoint.engineId,
-     tabIdentity:checkpoint.tabIdentity,cursor:{...checkpoint.cursor,nextUrl:checkpoint.cursor.nextUrl+"-tampered"},
-     uploadReceipt:checkpoint.uploadReceipt,committedImages:checkpoint.committedImages,stagedImages:checkpoint.stagedImages});
+   const tampered=digestMaterial({...checkpoint.cursor,nextUrl:checkpoint.cursor.nextUrl+"-tampered"});
    check(checkpoint.checkpointDigest!==await sha(tampered),"cursor tampering must invalidate the recovery proof "+id);
   }
   const duplicate=await settle(f.run(f.A));check(/GALLERY_OPERATION_BUSY/.test(duplicate.error||""),"same-engine duplicate allowed");
