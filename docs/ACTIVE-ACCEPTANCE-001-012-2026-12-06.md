@@ -1,3 +1,10 @@
+## 2026-12-20｜download workflow 的 PowerShell publish scalar 修正（WORKFLOW-YAML-PUBLISH-COMMAND-22）
+
+- **actionlint 已给出精确根因**：PR Run \`50653232575\` 下载 actionlint 成功并执行 lint；日志报告 \`.github/workflows/main-v4-initial-admission.yml:295\` 的未引用 \`run: dotnet publish ... -p:PublishSingleFile=true -o "$env:RUNNER_TEMP\\..."\` 无法解析为 YAML。后续提交已将 main workflow 改为 \`run: |\` block scalar（当前 Blob \`2706f876...\`）。
+- **本提交**：\`download-evidence-consistency.yml\` 第 208 行存在相同 plain scalar，现改为 \`run: |\` 并保持 PowerShell 命令内容不变；Guard 的 workflow pin 同步更新。该问题解释了此前该 workflow push Run Jobs=0 的现象。
+- **验证要求**：新的 actionlint PR Run 应对所有 workflow 继续 lint；download workflow 新 push Run 应实际创建 Linux/Windows Jobs。若 actionlint 发现其他 YAML/Actions schema 错误，继续按日志修复；未取得 Windows install-safety 和 Full V4 Guard SUCCESS 前不提升安装事务准入状态。
+- **交付边界**：PR #102 OPEN / DRAFT / 未合并；无 package job，历史 TEST-ONLY artifact 未交付用户。
+
 ## 2026-12-20｜CI 工作流零 Job 诊断与 actionlint 独立校验（WORKFLOW-ZERO-JOBS-DIAGNOSIS-19）
 
 - **安装事务源码已落入基线**：提交 \`ee98a503...\` 将 Native Host 安装改为 staging + backup + registry readback/rollback；新增 \`tests/kz-native-host-install-safety.ps1\`，覆盖外部目录/注册表、root/nested junction、构建失败、注册表写失败回滚和成功更新。随后提交 \`6da51ea...\` 将 nested-junction test Blob 更新为 \`ca97edb...\` 并同步 Guard pin。
