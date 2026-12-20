@@ -33,6 +33,14 @@ function clean(o,check=false){
   if(!check&&Object.hasOwn(out,"diskProbeId")&&
      (typeof out.diskProbeId!=="string"||out.diskProbeId.length<1||out.diskProbeId.length>160||!/^[A-Za-z0-9:_-]+$/.test(out.diskProbeId)))
     throw Error("INVALID_DISK_PROBE_ID");
+  if(check&&typeof out.verificationReceipt==="string"&&out.verificationReceipt){
+    const supplied=out.verificationReceipt;delete out.verificationReceipt;
+    const current=JSON.stringify(canonical(out));
+    const legacy={...out};delete legacy.downloadId;
+    const legacyReceipt=JSON.stringify(canonical(legacy));
+    if(supplied!==current&&supplied!==legacyReceipt)throw Error("INVALID_VERIFICATION_RECEIPT");
+    out.verificationReceipt=current;
+  }
   if(!check)out.attemptId="chrome-"+id;
   return out;
 }
