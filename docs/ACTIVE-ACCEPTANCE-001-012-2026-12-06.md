@@ -5,7 +5,7 @@
 - **回归补充**：`tests/page-image-extraction.cjs` 新增同一 extractionId 下图片集合变化、分页 pages/cursor 变化两种竞态负例，并加入精确 claimed snapshot 正例；负例要求拒绝写入且新状态完整保留。
 - **Guard 同步**：`tools/main_integration_guard.py` 已将 `background.js` after Blob 与 `tests/page-image-extraction.cjs` Blob 更新为本轮精确值。
 - **精确源码身份/提交**：生产源码 Blob `55426f83d988d1064af5dbe4dcae3ab92964129d`（提交 `83d263dd6db2ef3f36aba9b36f4d09608825f559`）；回归 Blob `fbf0fe8354a484abc8d3ed2e454387706c955d73`（提交 `1014f3e16370548a09836e076215305549e37eb0`）；Guard Blob `8775c2ecb9f028aff268bf41c815d2bf55d31391`（提交 `35789ac258c84641e3c60f3d2b49ea1efa180561`）。三项均写入现有 PR 分支，未强推覆盖。
-- **验证边界**：源码、测试和 Guard 已写入远端；本轮尚未执行原生 Node、PR Actions Runner、真实网页或 Windows Chrome。新增测试目前为 TEST_ADDED / NOT_RUN，不记 PASS；待检查真实 PR run 的 Jobs、Steps、日志及其精确 HEAD。PR #102 继续 Draft / TEST-ONLY，不合并、不打包、不发布。
+- **验证边界**：源码、测试和 Guard 已写入远端；PR event 对提交 `0c6188c07b0ddbc455a81fb105af4eaf65fd3449` 返回空运行列表；Push Run `50588268469` completed/failure 但 Jobs=0。按 Skill C2 分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不是产品测试失败，也不是 PASS。原生 Node、真实网页或 Windows Chrome 本轮均未执行；新增测试保持 TEST_ADDED / NOT_RUN。需先恢复实际 Runner/Job 分配，再核验精确 SHA 的 Steps 与日志。PR #102 继续 Draft / TEST-ONLY，不合并、不打包、不发布。
 - **本轮预检**：Software Development Audit Skill V1.11.9，main commit `9cf9509960799cb5d0280c24a4725c6d07441aa3`；低效做法清单实际读取为 V1.11.8 Blob `3a34eeae3991a36e7d941f83bcd5ad274745432c`，与项目 AGENTS 中的 V1.8.4 文件名不一致，按仓库精确文件内容/Blob 记录，不伪称版本一致。命中 ANTI-START-01/05/11/17/21；NEW_ANTI_PATTERN=NONE。
 
 ## 2026-12-20｜普通网页分页续作原标签页、Document、图片集合与一次性游标证明（PAGE-IMAGE-RESUME-IDENTITY-IDEMPOTENCY-02）
