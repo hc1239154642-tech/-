@@ -174,8 +174,9 @@ function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)ret
 // Prefer explicitly observed Pinterest alternatives for the same asset, before guessed variants.
 function pinAsset(raw){try{const u=new URL(raw);if(typeof raw!=='string'||raw!==u.href||u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash||u.hostname!=='i.pinimg.com')return null;const m=u.pathname.match(/^\/(?:vwebp\/)?(originals|\d{2,4}x\d{0,4})\/([a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{16,64})\.(?:jpe?g|png|gif|webp)$/i);return m?{id:m[2],size:m[1]}:null;}catch{return null;}}
 function isDetailPageCandidate(image){return image?.candidateKind==='detail-page-image';}
-function candidateUrlKey(raw){try{const u=new URL(raw);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return '';u.hash='';return u.href;}catch{return '';}}
-function originalCandidateSources(image){if(isDetailPageCandidate(image))return [];const detail=new Set((Array.isArray(image?.detailPageCandidates)?image.detailPageCandidates:[]).map(x=>candidateUrlKey(x?.url)).filter(Boolean));return [image?.originalCandidateUrl,image?.originalUrl,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls.slice(0,16):[])].filter(x=>typeof x==='string'&&!detail.has(candidateUrlKey(x)));}
+function candidateUrlKey(raw){try{const u=new URL(raw);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return '';for(const key of [...u.searchParams.keys()])if(/^(?:token|access_token|auth|authorization|session|sessionid|sid|signature|sig|key|api_key)$/i.test(key))u.searchParams.delete(key);u.hash='';return u.href;}catch{return '';}}
+function detailPageCandidateKeys(image){return new Set((Array.isArray(image?.detailPageCandidates)?image.detailPageCandidates:[]).map(x=>candidateUrlKey(x?.url)).filter(Boolean));}
+function originalCandidateSources(image){if(isDetailPageCandidate(image))return [];const detail=detailPageCandidateKeys(image);return [image?.originalCandidateUrl,image?.originalUrl,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls.slice(0,16):[])].filter(x=>typeof x==='string'&&!detail.has(candidateUrlKey(x)));}
 function forImage(image){if(isDetailPageCandidate(image))return [];const out=new Map(),values=[image?.url,...originalCandidateSources(image)],base=pinAsset(image?.url);if(base){const rank=x=>x.size==='originals'?100000:parseInt(x.size,10);const observed=values.slice(1).filter(url=>{const v=pinAsset(url);return url!==image.url&&v?.id===base.id&&rank(v)>rank(base);}).sort((a,b)=>rank(pinAsset(b))-rank(pinAsset(a)));for(const url of [...new Set(observed)].slice(0,2))if(!out.has(url))out.set(url,{url,rule:'pinimg-observed-candidate',status:'candidate'});}
 for(const raw of values)for(const row of candidates(raw))if(!out.has(row.url))out.set(row.url,row);return [...out.values()].slice(0,LIMIT);}
 // Exact URL evidence only. No fuzzy filenames or cross-task results.
@@ -194,7 +195,9 @@ function observedCandidates(image){
  // reference. Explicit candidate links retain the stricter query-free gate.
  const rawPreview=image?.url,parsed=Q?.publicHttpsUrl(rawPreview);
  const preview=safe(rawPreview)||(parsed&&parsed.href===rawPreview&&parsed.search&&!parsed.hash&&!parsed.port&&candidates(rawPreview).length?rawPreview:'');if(!preview)return [];
- const values=[...originalCandidateSources(image),...(Array.isArray(image?.variants)?image.variants.slice(0,16).map(v=>typeof v==='string'?v:v?.url):[])];
+ const detail=detailPageCandidateKeys(image);
+ const variants=Array.isArray(image?.variants)?image.variants.slice(0,16).map(v=>typeof v==='string'?v:v?.url):[];
+ const values=[...originalCandidateSources(image),...variants].filter(raw=>typeof raw==='string'&&!detail.has(candidateUrlKey(raw)));
  const out=new Map();for(const raw of values){const url=safe(raw);if(!url||url===preview||out.has(url))continue;out.set(url,{url,rule:'引擎已提供链接（内容待核验）',status:'candidate'});if(out.size>=2)break;}return [...out.values()];
 }
 function combinedCandidates(image,all){return mergeCandidates(image,peerCandidates(image,all),sourcePeerCandidates(image,all));}
