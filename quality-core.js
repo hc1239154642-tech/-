@@ -49,8 +49,16 @@
     // disk presence. A removed file does not erase a valid past receipt.
     const basis={...record,fileExists:true,expectedWidth:record.verifiedOriginalWidth||record.expectedWidth,expectedHeight:record.verifiedOriginalHeight||record.expectedHeight};
     const observed=checkFile({format:check.format,width:check.width,height:check.height,size:check.bytes,sha256:check.sha256},basis);
+    const expectedWidth=num(record.verifiedOriginalWidth)||num(record.expectedWidth);
+    const expectedHeight=num(record.verifiedOriginalHeight)||num(record.expectedHeight);
+    const mime=String(record.reportedMime||"").toLowerCase().split(";")[0].trim();
+    const expectedFormat=({"image/jpeg":"JPEG","image/jpg":"JPEG","image/png":"PNG","image/gif":"GIF","image/webp":"WEBP","image/avif":"AVIF","image/bmp":"BMP"})[mime]||"";
+    // A historical receipt is bound to the exact verified asset metadata,
+    // not merely to dimensions that remain above a minimum threshold.
+    const exactBaseline=(!expectedWidth||check.width===expectedWidth)&&
+      (!expectedHeight||check.height===expectedHeight)&&(!expectedFormat||check.format===expectedFormat);
     const fields=["taskId","taskCreatedAt","resultId","sourceEngine","format","width","height","bytes","status","reason","originalAuthenticity","contentHashStatus","expectedSha256","expectedOriginalBytes","photoEvidenceId","sha256"];
-    if((check.downloadId==null||Number(check.downloadId)===Number(record.id))&&fields.every(k=>observed[k]===check[k]))
+    if(exactBaseline&&(check.downloadId==null||Number(check.downloadId)===Number(record.id))&&fields.every(k=>observed[k]===check[k]))
       return diskState==="present"?check:{...check,currentDiskStatus:diskState};
     return {...check,status:"verification-inconclusive",reason:"DOWNLOAD_VERIFICATION_BASELINE_CHANGED",originalAuthenticity:"not-established",contentHashStatus:"stale"};
   }
