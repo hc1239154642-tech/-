@@ -30,7 +30,9 @@
     let current=false,errorText="";
     try{current=entry.isCurrent()===true;}catch(error){errorText=String(error?.message||error).slice(0,160);}
     if(!current){notify(q,"skipped",entry,errorText?{reason:"current-check-threw",error:errorText}:{reason:"stale-generation"});return SKIPPED;}
+    if(q.cancelEpoch!==epoch){notify(q,"cancelled",entry,{active:false,notStarted:true});return SKIPPED;}
     notify(q,"started",entry);
+    if(q.cancelEpoch!==epoch){notify(q,"cancelled",entry,{active:false,notStarted:true});return SKIPPED;}
     return entry.run({isCancelled:()=>q.cancelEpoch!==epoch});
    }).then(result=>{
     if(result===SKIPPED)return;
