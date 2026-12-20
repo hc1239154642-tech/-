@@ -1,3 +1,12 @@
+## 2026-12-21｜PR #102 HEAD 711ed4e4 两项 CI 阻断复核（CI-ENV-PY-SYNTAX-RECHECK-02）
+
+- **精确基线**：PR #102 `711ed4e44ae2c3319662aecec95223be9a4c9b1c`，Tree `120dadacb86ddfdba225a346714130664fcc3825`，分支 `fix/v4-host-feedback-20261207`，OPEN / DRAFT / 未合并。此记录只前置，不改写本条之后的历史台账字节。
+- **JINGSOU_UI_EVIDENCE 复核**：当前 `.github/workflows/download-evidence-consistency.yml` Blob `1acb21b61da5f2e7406fc9f0f46b223535618d28` 中，`JINGSOU_PR_HEAD` 与 `JINGSOU_UI_EVIDENCE` 已在 `full-v4-ui-dom-regression` Job 级 `env` 声明；`mkdir -p "$JINGSOU_UI_EVIDENCE"` 位于同一 Job 的 Prepare browser step。当前源码不存在“该 Job 未声明变量”的缺口，不重复添加并行环境配置。此前变量为空的失败在此 HEAD 尚未取得新 Runner 复现。
+- **Python 语法复核**：`tests/host-scope-icon-dom.py` Blob `c32fb029f1ea47f92f7988370fdb6e5bd0e241cb` 中箭头函数位于传给 Playwright `evaluate()` 的 Python 字符串参数内（例如 `"(el) => !el.open"`），不是 Python 语句；当前文件的源码结构未见所述 JS 箭头函数裸写为 Python 表达式。该脚本仍须由本次 Chromium/UI Runner 实际执行，不能仅凭静态检查记为测试 PASS。
+- **Guard 精确授权**：`tools/main_integration_guard.py` Blob `7a48a9d449b0492d873121ac6c6152c40137266b` 已将 host-scope test 的 AUTHORIZED before/after 固定为 `f98be287902a4c0e7ac0ec7eb094dbd7546cfcfd` → `c32fb029f1ea47f92f7988370fdb6e5bd0e241cb`，self-test blob 与 after 一致；download workflow supplemental pin 为 `1acb21b61da5f2e7406fc9f0f46b223535618d28`。两处授权在当前 Guard 中已同步。
+- **新 SHA Runner 状态**：PR Run `50697272619` Workflow syntax audit / actionlint SUCCESS；PR Run `50697272629` Download evidence consistency 仍 PENDING、Jobs=[]；PR Run `50697272655` Main V4 initial admission 仍 PENDING、Jobs=[]。因此本 HEAD 的 Chromium、七界面后续联测、Python Guard self-test、Full V4 admission、Windows Native Host 均未取得新执行证据。不得把 actionlint 成功扩展为产品测试通过。
+- **处理结论**：本轮两个报告问题在当前 HEAD 的源码/工作流中均未复现为缺失配置或裸 Python 语法；不制造重复修复，不删减测试、不降低断言。等待上述 PR Runner 分配并核验实际 Steps/日志；若新 Runner 仍复现变量空值或 SyntaxError，再按该 SHA 的日志直接修复并同步 Guard。Windows 用户主机、真实搜索站点、105 引擎上传验收、I01–I12 与 TEST-ONLY 构建仍按原门禁保持未完成/未运行。
+
 ## 2026-12-21｜跨模块 CI 失败链集中修复（V4-CI-FAILURE-CHAIN-20261221-01）
 
 - **基线**：PR #102 HEAD `cf043b85f34cb7e15ba2c4ad4e13a2f396ec2247`，分支 `fix/v4-host-feedback-20261207`，OPEN / DRAFT / 未合并。Run `50657324057` 的 Node/CJS、原生 Chromium 主网页采集交易、Native Host build/protocol/uninstall 等已通过的独立步骤保留原证据；Full V4 admission 仍因多个真实失败项 BLOCK。
