@@ -53,7 +53,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  A.equal(resumedAfterCancel,true,'cancelling a paused queue must not leave future retries paused');
  console.log('PASS all gallery retries are submitted to the manager; FIFO lane is enforced by the global scheduler');
  console.log('PASS duplicate engine suppression while queued or active');
- console.log('PASS failed engine advances queue; later engines preserved');
+ console.log('PASS one engine failure does not block other manager-submitted jobs');
  console.log('PASS stale task/input entries skipped; queue remains live');
  console.log('PASS pause/resume and cancel-pending controls');
 
@@ -107,6 +107,6 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  A.equal(failedTerminal.status,'done','terminal failed engines are not replayed automatically');
  console.log('PASS MV3 gallery restart is indexed as interrupted, never auto-replayed');
  console.log('PASS queued and unknown engine states fail closed; terminal failures do not replay');
- console.log('PASS throwing current-generation fence fails closed without wedging FIFO');
+ console.log('PASS throwing current-generation fence fails closed without wedging manager submission');
  console.log('TOTAL 13/13 PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});

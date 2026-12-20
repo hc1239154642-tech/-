@@ -28,8 +28,8 @@ const galleryRetryQueue=JingSouGalleryRetryQueue.create({
     $("#summary").textContent=status.textContent;
   }else if(event.phase==="paused")status.textContent="当前引擎完成后暂停；队列剩余 "+remaining+" 个。";
   else if(event.phase==="resumed")status.textContent="队列已恢复；剩余 "+remaining+" 个。";
-  else if(event.phase==="cancelled")status.textContent=event.active?"当前引擎已在安全检查点取消；已保留已完成结果。":"已取消排队项："+event.engineName+"。";
-  else if(event.phase==="cancelling")status.textContent="正在取消重搜任务：已移除 "+(event.pendingCancelled||0)+" 个待执行引擎；当前引擎将在安全检查点停止。";
+  else if(event.phase==="cancelled")status.textContent=event.active?"已提交引擎已取消或停止；已保留已完成结果。":"已取消尚未提交项："+event.engineName+"。";
+  else if(event.phase==="cancelling")status.textContent="正在取消整个重搜任务：已移除本地待提交项 "+(event.pendingCancelled||0)+" 个，正在取消已提交项 "+(event.submittedCancelled||0)+" 个；已完成结果保留。";
   else if(event.phase==="idle"){controls.hidden=true;status.textContent="重搜队列已完成。";void chrome.runtime.sendMessage({type:"closeGalleryRetryGroup",taskId:event.taskId,createdAt:event.generation}).catch(()=>{});}
  }
 });

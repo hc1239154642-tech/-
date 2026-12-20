@@ -86,7 +86,7 @@
    q.cancelEpoch++;q.cancelling=true;const removed=q.items.splice(0),engineIds=[...new Set([...q.inFlight.values()].map(e=>e.engineId))];
    for(const e of removed){q.known.delete(identity(e));notify(q,"cancelled",e,{active:false});}
    q.paused=false;pausedTasks.delete(queueKey(q.taskId,q.generation));if(!Number.isSafeInteger(Number(generation)))pausedTasks.delete(taskId);
-   notify(q,"cancelling",null,{pendingCancelled:removed.length,active:q.inFlight.size>0});
+   notify(q,"cancelling",null,{pendingCancelled:removed.length,submittedCancelled:q.inFlight.size,active:q.inFlight.size>0});
    if(!q.inFlight.size){q.cancelling=false;settleIdle(q);}
    return {accepted:true,pending:removed.length+q.inFlight.size,active:q.inFlight.size>0,engineIds};
   }
