@@ -4212,11 +4212,15 @@ async function createRetryCollectorTab(url, original, taskId, title) {
 }
 
 async function retryCheckpointDigest(checkpoint){
-  const material=JSON.stringify({taskId:checkpoint.taskId,taskCreatedAt:checkpoint.taskCreatedAt,
-    engineId:checkpoint.engineId,tabIdentity:checkpoint.tabIdentity,cursor:checkpoint.cursor,
+  const material=JSON.stringify({version:checkpoint.version,phase:checkpoint.phase,
+    taskId:checkpoint.taskId,taskCreatedAt:checkpoint.taskCreatedAt,engineId:checkpoint.engineId,
+    tabId:checkpoint.tabId,tabIdentity:checkpoint.tabIdentity,cursor:checkpoint.cursor,
+    page:checkpoint.page,pageUrl:checkpoint.pageUrl,nextUrl:checkpoint.nextUrl,
+    documentId:checkpoint.documentId,mode:checkpoint.mode,
     uploadReceipt:checkpoint.uploadReceipt,committedImages:checkpoint.committedImages,
     stagedImages:checkpoint.stagedImages,stagedPayload:checkpoint.stagedPayload,
-    localImage:checkpoint.localImage,recoveryProofEligible:checkpoint.recoveryProofEligible});
+    localImage:checkpoint.localImage,recoveryProofEligible:checkpoint.recoveryProofEligible,
+    requiresUserAction:checkpoint.requiresUserAction,replaySafe:checkpoint.replaySafe});
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(material));
   return Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("");
 }
@@ -4440,7 +4444,10 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       pending:!!observedTab?.pendingUrl,complete:observedTab?.status==="complete"};
     const uploadEvidenceConfirmed=retryUploadReceiptConfirmed(localImage,uploadReceipt);
     const recoveryProofEligible=retryCheckpointReadOnlyRecoveryEligible(phaseName,cursor,tabIdentity,uploadEvidenceConfirmed,committedImages,stagedImages,stagedPayload);
-    const proofMaterial=JSON.stringify({taskId,taskCreatedAt:generation,engineId:engine.id,tabIdentity,cursor,uploadReceipt,committedImages,stagedImages,stagedPayload,localImage,recoveryProofEligible});
+    const proofMaterial=JSON.stringify({version:2,phase:phaseName,taskId,taskCreatedAt:generation,engineId:engine.id,
+      tabId,tabIdentity,cursor,page:cursor.page,pageUrl:cursor.pageUrl,nextUrl:cursor.nextUrl,
+      documentId:cursor.documentId,mode:cursor.mode,uploadReceipt,committedImages,stagedImages,
+      stagedPayload,localImage,recoveryProofEligible,requiresUserAction:true,replaySafe:false});
     const proofBytes=new TextEncoder().encode(proofMaterial);
     const proofDigest=await crypto.subtle.digest("SHA-256",proofBytes);
     const checkpoint={version:2,phase:phaseName,taskId,taskCreatedAt:generation,engineId:engine.id,
