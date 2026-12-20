@@ -337,6 +337,8 @@ function verifyRetryUploadReceiptEvidence(){
  A.equal(recovery("page-committed",cursor,tab,true,committed,{count:2,sha256:"c".repeat(64)},stagedPayload),false,"payload and staged image count mismatch is rejected");
  A.equal(recovery("page-committed",cursor,tab,true,committed,stagedEvidence,stagedPayload),true,
   "only an unchanged current Document with a terminal read-only cursor and durable staged payload is eligible");
+ A.equal(recovery("page-committed",{...cursor,groupId:-1},{...tab,groupId:-1},true,committed,stagedEvidence,stagedPayload),true,"Chrome ungrouped-tab sentinel -1 remains a valid exact group identity");
+ A.equal(recovery("page-committed",{...cursor,groupId:-2},{...tab,groupId:-2},true,committed,stagedEvidence,stagedPayload),false,"invalid negative tab group identities are rejected");
  A.equal(recovery("navigation-pending",cursor,tab,true,committed,stagedEvidence,stagedPayload),false,"navigation-pending is never replayable");
  A.equal(recovery("page-committed",{...cursor,mode:"next-link",nextUrl:"https://example.test/results?page=3"},tab,true,committed,stagedEvidence,stagedPayload),false,"next-page navigation is never replayed by recovery");
  A.equal(recovery("page-committed",{...cursor,nextUrl:"https://evil.example/steal"},tab,true,committed,stagedEvidence,stagedPayload),false,"cross-origin cursor is rejected");
