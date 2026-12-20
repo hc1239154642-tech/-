@@ -2254,6 +2254,14 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **边界**：本次完成的是 manager job 生命周期持久化、重启对账和人工恢复状态呈现，不是自动重放。用户打开原图库后仍须检查当前结果、原标签页/文档、上传回执及已提交图片，再通过现有单引擎重搜入口显式发起新 job。PR #102 仍 OPEN / Draft / TEST-ONLY；不合并、不打包、不发布。
 
 
+## 2026-12-20｜重试恢复凭证收紧为同文档只读（RETRY-RECOVERY-READONLY-PROOF-06）
+
+- **生产问题**：旧的 `recoveryProofEligible` 仅依赖 page-committed、Document 绑定、tab complete 和上传回执；没有证明该检查点能在不导航、不重传且不依赖已丢失内存对象的情况下安全续作。尤其 `stagedImages` 只保存摘要，Worker 重启后无法重建实际暂存记录。
+- **源码整改**：新增 `retryCheckpointReadOnlyRecoveryEligible`，只有 `page-committed`、完整上传回执、当前页安全 HTTP(S) URL、原 tab/window/group/Document 完全匹配、tab complete 且无 pending 导航、显式 `same-document-read-only` 模式、无 nextUrl（不执行导航）、暂存集合为空及已提交集合摘要格式有效时才返回 true。现有分页回调产生的 `next-link` / `first` / `early-visible` 模式不会误获该资格；任何暂存图片、导航游标或身份不一致均失败关闭。该项只收紧证据资格，不添加自动重放。
+- **回归**：`tests/main-v4-retry-final-write-fence.cjs` 增加同文档只读正例，以及 navigation-pending、next-link/cross-origin cursor、Document 替换、pending tab、上传回执缺失、非空易失暂存图片、危险 URL 等拒绝用例。
+- **精确源码身份**：`background.js` Blob `bce33e46ce5264aaa82742a11057699d40632250`；测试 Blob `30b7077519fca222c33eb6c5a0a8c47bdc5663b5`；Guard Blob `b196a561d1f1355e8edf3f9af0ae06676a464e0a`。
+- **验证边界**：已完成 GitHub 源码写入与 Guard pin 同步；原生 Node CJS、Python Guard、Actions Runner、真实 Chromium/Windows Host/真实引擎尚未执行，状态 NOT_RUN。工具侧 V8 定向用例待执行。PR #102 仍 OPEN / Draft / TEST-ONLY；不合并、不打包、不发布。
+
 ## 2026-12-20｜视觉评分任务代次缺失/非法输入拒绝回归（VISUAL-MATCH-GENERATION-FAIL-CLOSED-03）
 
 - **当前基线**：PR #102 分支 HEAD `c4debe107f0cef8622662319753179b2ad44116d`；`gallery.js` Blob `8af2a61541f87ceeee43047e3769ae91edb9ffcb`；`visual-score.js` Blob `1115a37913a07d33c8b1c322d3f4625b55f47358`；`gallery-fusion-v3.js` Blob `8e9f0710fc13648287a3d76e664aed3af111a8e5`。
