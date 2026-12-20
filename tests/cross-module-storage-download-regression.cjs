@@ -44,6 +44,9 @@ vm.runInContext(section('function galleryStorageKey(', 'if(chrome.tabs?.onUpdate
 vm.runInContext(section('function isGalleryRetryGeneration(', 'function galleryRetryGeneration('), context);
 vm.runInContext(section('function galleryGenerationMatches(', 'async function retryGalleryEngineOnce('), context);
 vm.runInContext(section('let downloadAuditQueue=', 'function extractDownloadDelta('), context);
+assert.match(section('async function reconcileDownloadAuditItem(', 'async function reconcilePendingDownloadAudits('),/searchDownloadAuditItem\(downloadId\)/,'Worker reconciliation must use the bounded browser query');
+assert.match(section('chrome.downloads.onChanged.addListener(', '// Serialize admission per image identity'),/searchDownloadAuditItem\(delta\.id\)/,'download events must use the same bounded browser query');
+
 vm.runInContext(section('function extractDownloadDelta(', '// Serialize admission per image identity'), context);
 vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'), context);
 vm.runInContext(section('chrome.alarms.onAlarm.addListener', 'function hdGallerySender'), context);
@@ -129,6 +132,13 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   downloadChangeListener({id:12,state:{current:'in_progress'}});
   await new Promise(resolve=>setTimeout(resolve,0));
   assert.equal(ledger.get(12).status,'completed','a stale resume event must not downgrade the browser current completion');
+
+  // A hung Chrome Downloads API query must time out instead of pinning
+  // the MV3 reconciliation promise forever.
+  const originalSearch=context.chrome.downloads.search;
+  context.chrome.downloads.search=()=>new Promise(()=>{});
+  await assert.rejects(context.searchDownloadAuditItem(999,5),/DOWNLOAD_AUDIT_SEARCH_TIMEOUT/);
+  context.chrome.downloads.search=originalSearch;
 
   // MV3 worker restart reconciliation repairs a missed terminal event.
   ledger.set(13,{id:13,taskId:'worker-restart',status:'queued',reconciliationPending:true});
