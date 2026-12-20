@@ -2636,3 +2636,14 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **回归与工具侧验证**：更新跨模块下载回归与质量 SHA 测试，新增“摘要相同但 task/result 元组不同”隔离。当前生产源码 V8 探针：不同元组/相同摘要允许准入、同代次相同元组阻止重复、新代次允许准入、质量历史错误摘要复用分组隔离，均 PASS；受影响 7 个 JS/CJS 文件语法解析 7/7 PASS。
 - **精确源码提交**：`d3e389c782485cb56e91420bb16d2dbfa528d1a2`，修改 background、quality-core 及两份回归测试。
 - **验证边界**：这些是工具侧 V8 行为探针和语法解析，不等于原生 Node CJS、Python Guard、有效 Actions Job 或 Chrome/Windows 实机验收；相关门槛仍 NOT_RUN / BLOCKED。PR #102 保持 OPEN / DRAFT / TEST-ONLY。
+
+
+## 2026-12-20｜下载去重、审计、原图字节与质量历史当前统一基线（DOWNLOAD-GALLERY-DISK-RECOVERY-CURRENT-BASELINE-20261220）
+
+- **当前 PR 身份**：PR #102，base `c96974d8703c285e40ed97ff960b95d31dddfc03`，源码基线 head `3aa161025348deaaa1f442546f0a26e00c3d7c04`，OPEN / DRAFT / mergeable=true / TEST-ONLY；本条 supersede 较早的 `431d425f...` 快照。
+- **核心源码 Blob**：background `6231085a43b2eff809ed7873e4dfdf5b182f2aa1`；download-ledger `159aa87883aed2ff693bbbdac6b362e4fc658ee1`；quality-core `620b0cb64d6aba9e9e87b0d2bde90872f8e29fab`；quality-manager `eb69b5e01adec250a02b97c9043c2599af5c4da5`；gallery-quality `b0f12a7987d3aa073aab2547cdeb1874af530333`；gallery `20ecc5f3254ebe03aab63113a6877d6680740d77`；tasks `cc51242261c5455b9722e9e65519ce4df4dfd9b2`。
+- **核心回归 Blob**：跨模块下载 `fcb2b570bb23c8e2d4b76b1cf67af48108392ff0`；下载核验原子事务 `df2e39ac9df85b47344807eec2a88f867dd63b01`；SHA/原图字节长度与质量历史 `ba69fac778a6fc3d49b56b8db252eacdc3fb8219`；任务恢复下载链 `9530cb7b531425404dd099ebc4b0793c1a19440d`。
+- **统一链约束**：原图 SHA-256 与 byteLength 同时进入下载 attempt、文件核验回执、质量分组与 JSON/CSV 历史；摘要与有界 taskId/resultId 元组及 taskCreatedAt 共同组成去重/分组身份；Chrome DownloadsItem 当前状态、磁盘存在性、basename、接收字节与用户选定文件逐层核对；任务恢复中心从同一锁内快照回读真实照片证据 receipt，并核对来源摘要、字节长度与尺寸。MV3 下载审计补偿使用单一 alarm listener、启动恢复及轮转游标。
+- **工具侧验证**：受影响 7 个 JS/CJS 文件语法解析 7/7；V8 探针通过原图 SHA/byteLength 匹配与不匹配、attempt/check 字段保留、原子回执错误字节长度拒绝、同摘要异元组隔离、同代次重复阻止、新代次放行。内存 IndexedDB 模拟仅为工具侧行为证据。任务恢复回归增加 byteLength 不匹配不得计入 sourceEvidenceBound 的断言。
+- **CI 当前状态**：Actions Run `50610846237` 为 push 事件，failure，Jobs=0、Artifacts=0；未发现对应 pull_request 运行记录。零作业运行不提供测试失败细节，也不构成测试通过。
+- **未完成验收**：原生 Node 完整 CJS、Python Guard、有效 Actions Job、Chrome 原生 IndexedDB/Downloads API、Windows 扩展安装升级与真实文件落盘/删除/重命名/SHA 对照仍 NOT_RUN / BLOCKED。继续保持 PR Draft，不宣称正式验收或可发布。
