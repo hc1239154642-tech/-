@@ -1,7 +1,5 @@
 name: Main V4 initial integration admission
 on:
-  push:
-    branches: [integration/v4-convergence, fix/v4-host-feedback-20261207]
   pull_request:
     branches: [main]
     types: [opened, reopened, synchronize, ready_for_review]
