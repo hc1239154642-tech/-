@@ -44,6 +44,7 @@ vm.runInContext(section('function galleryStorageKey(', 'if(chrome.tabs?.onUpdate
 vm.runInContext(section('function isGalleryRetryGeneration(', 'function galleryRetryGeneration('), context);
 vm.runInContext(section('function galleryGenerationMatches(', 'async function retryGalleryEngineOnce('), context);
 vm.runInContext(section('let downloadAuditQueue=', 'function extractDownloadDelta('), context);
+vm.runInContext(section('const DOWNLOAD_AUDIT_SEARCH_TIMEOUT_MS=', 'async function reconcileDownloadAuditItem('), context);
 assert.match(section('async function reconcileDownloadAuditItem(', 'async function reconcilePendingDownloadAudits('),/searchDownloadAuditItem\(downloadId\)/,'Worker reconciliation must use the bounded browser query');
 assert.match(section('chrome.downloads.onChanged.addListener(', '// Serialize admission per image identity'),/searchDownloadAuditItem\(delta\.id\)/,'download events must use the same bounded browser query');
 
