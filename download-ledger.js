@@ -1,7 +1,7 @@
 /* JingSou durable download ledger (IndexedDB). No URLs, auth tokens or disk paths. */
 (function(root){
 "use strict";
-const NAME="jingsou-download-ledger", STORE="attempts", CHECKS="checks";
+const NAME="jingsou-download-ledger", STORE="attempts", CHECKS="checks", META="meta", LEGACY_MIGRATION_KEY="legacy-snapshot-v1";
 const FIELDS=new Set(["id","attemptId","identityHash","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","verifiedOriginalSha256","photoEvidenceId","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts","fileExists","diskCheckedAt","taskCreatedAt"]);
 const CFIELDS=new Set(["downloadId","taskId","taskCreatedAt","resultId","sourceEngine","status","reason","format","width","height","bytes","checkedAt","originalAuthenticity","sha256","expectedSha256","photoEvidenceId","contentHashStatus"]);
 function redact(v){
@@ -35,7 +35,7 @@ function clean(o,check=false){
 }
 function open(){
   return new Promise((resolve,reject)=>{
-    const r=indexedDB.open(NAME,1);
+    const r=indexedDB.open(NAME,2);
     r.onupgradeneeded=()=>{
       const db=r.result;
       if(!db.objectStoreNames.contains(STORE)){
@@ -43,6 +43,7 @@ function open(){
         s.createIndex("task","taskId",{unique:false});
       }
       if(!db.objectStoreNames.contains(CHECKS))db.createObjectStore(CHECKS,{keyPath:"downloadId"});
+      if(!db.objectStoreNames.contains(META))db.createObjectStore(META,{keyPath:"key"});
     };
     r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
   });
@@ -117,21 +118,27 @@ async function putCheck(record,expectedAttempt,diskItem){
   });
 }
 async function migrate(snapshot){
-  // Sanitize legacy records at invocation, not after opening the database.
+  // Import the legacy Storage snapshot exactly once per durable IndexedDB
+  // database. Re-running this on every download event could resurrect rows
+  // that were deliberately removed from the authoritative ledger.
   const rows=[];
   for(const raw of Object.values(snapshot&&typeof snapshot==="object"?snapshot:{})){try{rows.push(clean(raw));}catch{continue;}}
-  // No overwrite: preserve newer ledger entries and provenance.
   const db=await open();
   return new Promise((resolve,reject)=>{
-    const tx=db.transaction(STORE,"readwrite"),s=tx.objectStore(STORE);
+    const tx=db.transaction([STORE,META],"readwrite"),attempts=tx.objectStore(STORE),meta=tx.objectStore(META);
     let imported=0;
-    for(const row of rows){
-      const read=s.get(row.id);
-      read.onsuccess=()=>{if(!read.result){s.put(row);imported++;}};
-    }
+    const marker=meta.get(LEGACY_MIGRATION_KEY);
+    marker.onsuccess=()=>{
+      if(marker.result?.completed===true)return;
+      for(const row of rows){
+        const read=attempts.get(row.id);
+        read.onsuccess=()=>{if(!read.result){attempts.put(row);imported++;}};
+      }
+      meta.put({key:LEGACY_MIGRATION_KEY,completed:true,completedAt:Date.now(),version:1});
+    };
     tx.oncomplete=()=>{db.close();resolve(imported);};
-    tx.onerror=()=>{db.close();reject(tx.error);};
-    tx.onabort=()=>{db.close();reject(tx.error);};
+    tx.onerror=()=>{db.close();reject(tx.error||Error("LEDGER_MIGRATION_FAILED"));};
+    tx.onabort=()=>{db.close();reject(tx.error||Error("LEDGER_MIGRATION_ABORTED"));};
   });
 }
 // A single transaction removes both an attempt and its file-check evidence.
