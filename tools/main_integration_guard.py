@@ -2439,14 +2439,14 @@ AUTHORIZED = {
         'before': ('100644', 'ae92620e39e2cd2b67a2c1f9e5843d0f1c168f27'),
         'after': ('100644', '84b4481c341722e57e44378e1ec22e7f72676e18'),
         'tests': [
-            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '604808eed1463952e1ec9fb26dc578b54947abbb')},
+            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '229e1b69fcae6240e6e2f4d54084bb26c79be831')},
         ],
     },
     'tasks.js': {
         'before': ('100644', '07bed389d1210386983e4cb16ffb95aaebd67aed'),
         'after': ('100644', 'f974dcda3174a038d86c3f10ace712f9177b6743'),
         'tests': [
-            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '604808eed1463952e1ec9fb26dc578b54947abbb')},
+            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '229e1b69fcae6240e6e2f4d54084bb26c79be831')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
         ],
     },
@@ -2494,7 +2494,7 @@ AUTHORIZED = {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
         'after': ('100644', '4733283341da2998142a4e79f1876f61d5d19008'),
         'tests': [
-            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '604808eed1463952e1ec9fb26dc578b54947abbb')},
+            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '229e1b69fcae6240e6e2f4d54084bb26c79be831')},
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
             {'path': 'tests/main-v4-historical-gallery-byte-sort.cjs', 'blob': ('100644', '0778f4f7995fe55d3dc37ad7f8386bd8a1c97372')},
