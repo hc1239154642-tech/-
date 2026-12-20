@@ -9,26 +9,25 @@ async function exercise(G,B,A){
  const base=()=>({taskId:'task-001',taskCreatedAt:1,sourceImage:'data:image/png;base64,AA==',searchValue:'old',rotationDraft:null,engineSourceOverrides:{},rotationBusy:false,engineCategory:'reverse',images:[],running:false});
  const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}};
  for(const variant of ['unchanged','generation','task','source','query','override','late-response','late-error'])await t('retry '+variant,async()=>{
-  const state=base(),summary={textContent:'initial'},gate=deferred(),response=deferred(),messages=[];
-  let queue;const queueProxy={snapshot:(...args)=>queue.snapshot(...args)};
-  const callbackStart=G.indexOf('onChange:event=>{'),callbackEnd=G.indexOf('\n });',callbackStart);
-  if(callbackStart<0||callbackEnd<=callbackStart)throw Error('production gallery retry queue status callback missing');
-  const callbackSource='const onChange='+G.slice(callbackStart+'onChange:'.length,callbackEnd+3)+';return onChange;';
-  const onChange=new Function('state','
-  const fn=compile(cut(G,'async function retryEngine(','function refreshGalleryTextFilterState('),'retryEngine',{galleryRetryQueue:queue,state,$:()=>summary,isCustomReverseEngine:()=>false,galleryRetryValue:()=>gate.promise,asGalleryUploadEngine:x=>x,alert:()=>{},chrome:{runtime:{sendMessage:async m=>{messages.push(m);return response.promise}}}});
+  const state=base(),summary={textContent:'initial'},gate=deferred(),response=deferred(),messages=[],ui={};
+  const chrome={runtime:{sendMessage:async m=>{messages.push(m);return m.type==='closeGalleryRetryGroup'?{ok:true}:response.promise;}}};
+  const $=selector=>selector==='#summary'?summary:(ui[selector]||(ui[selector]={hidden:false,disabled:false,textContent:''}));
+  const queueSource=cut(G,'const galleryRetryQueue=JingSouGalleryRetryQueue.create({','let engineClickTimer = null;');
+  const galleryRetryQueue=compile(queueSource,'galleryRetryQueue',{JingSouGalleryRetryQueue:require('../gallery-retry-queue.js'),state,$,chrome});
+  const fn=compile(cut(G,'async function retryEngine(','function refreshGalleryTextFilterState('),'retryEngine',{galleryRetryQueue,state,$,isCustomReverseEngine:()=>false,galleryRetryValue:()=>gate.promise,asGalleryUploadEngine:x=>x,alert:()=>{},chrome});
   const run=fn(E);
   if(variant==='generation')state.taskCreatedAt=2;
   if(variant==='task')state.taskId='task-002';
   if(variant==='source')state.sourceImage='different';
   if(variant==='query')state.searchValue='different';
   if(variant==='override')state.engineSourceOverrides[E.id]={dataUrl:'different'};
-  gate.resolve('image');await new Promise(resolve=>setImmediate(resolve));
+  gate.resolve('image');await Promise.resolve();await Promise.resolve();
   if(variant.startsWith('late-')){state.taskCreatedAt=2;summary.textContent='new';}
   if(variant==='late-error')response.reject(Error('old failure'));else response.resolve({ok:true,count:3});
-  await run;await queue.waitForIdle('task-001',1);
+  await run;await galleryRetryQueue.waitForIdle('task-001',1);
   const expected=['unchanged','late-response','late-error'].includes(variant)?1:0;
-  A.equal(messages.length,expected);
-  if(variant==='unchanged'){A.ok(summary.textContent.includes('3'));}
+  A.equal(messages.filter(m=>m.type==='retryLiveEngine').length,expected);
+  if(variant==='unchanged')A.ok(summary.textContent.includes('3'));
   if(variant.startsWith('late-'))A.equal(summary.textContent,'new');
  });
  for(const variant of ['unchanged','generation','task','source','late-error'])await t('rotation '+variant,async()=>{
