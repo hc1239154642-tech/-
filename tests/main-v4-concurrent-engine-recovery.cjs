@@ -16,7 +16,7 @@ function concurrencyFixture(bg,G,{initial=true,local=true,fail=[],ambiguous=fals
  const gates=Object.fromEntries([A,B].map(id=>[id,new Promise(r=>release[id]=r)]));
  const chrome={storage:{local:{get:async keys=>{await Promise.resolve();return Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,clone(data[k])]))},
   set:async values=>{await Promise.resolve();Object.assign(data,clone(values));},remove:noop}},
-  tabs:{get:async id=>clone(tabs[id]),create:async({url,windowId=1})=>{const id=10+created.length,tab={id,groupId:-1,windowId,url};created.push(tab);tabs[id]=tab;return clone(tab);},group:async({tabIds,groupId})=>{const id=groupId??5;for(const tabId of tabIds)tabs[tabId].groupId=id;return id;},remove:async id=>{removed.push(id);delete tabs[id];},onRemoved:{addListener(){}}},
+  tabs:{get:async id=>clone(tabs[id]),create:async({url,windowId=1})=>{const id=10+created.length,tab={id,groupId:-1,windowId,url,status:"complete"};created.push(tab);tabs[id]=tab;return clone(tab);},group:async({tabIds,groupId})=>{const id=groupId??5;for(const tabId of tabIds)tabs[tabId].groupId=id;return id;},remove:async id=>{removed.push(id);delete tabs[id];},onRemoved:{addListener(){}}},
   tabGroups:{get:async id=>[5,6].includes(id)?{id,windowId:1}:null,update:async(id,patch)=>groupChanges.push([id,patch])},
   downloads:{download:()=>{throw Error("UNEXPECTED_DOWNLOAD")}}};
  const collectorGroups=new Map([["task",5]]),collectorWindows=new Map([["task",1]]),collectorTabOwners=new Map([[1,{taskId:"task",engineId:A}],[2,{taskId:"task",engineId:B}],[3,{taskId:"task",engineId:C}]]);
