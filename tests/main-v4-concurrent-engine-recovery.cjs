@@ -41,7 +41,7 @@ function concurrencyFixture(bg,G,{initial=true,local=true,fail=[],ambiguous=fals
  const helperStart=bg.indexOf("function isGalleryRetryGeneration("),helperEnd=bg.indexOf("async function retryGalleryEngineOnce(",helperStart);
  if(helperStart<0||helperEnd<=helperStart)throw Error("gallery retry generation helpers missing");
  const retryGenerationHelpers=bg.slice(helperStart,helperEnd);
- const source=retryGenerationHelpers+"\\n"+cut("let livePublishQueue=Promise.resolve();","// Explicit recovery:")+"\\nconst recoveryGuard=JingSouRecoveryGuard.make();\\n"+cut("async function retryGalleryEngineOnce(","\\nasync function batchSearch");
+ const source=retryGenerationHelpers+"\n"+cut("let livePublishQueue=Promise.resolve();","// Explicit recovery:")+"\nconst recoveryGuard=JingSouRecoveryGuard.make();\n"+cut("async function retryGalleryEngineOnce(","\nasync function batchSearch");
  const fn=new Function(...Object.keys(deps),source+"\nreturn {galleryTabs,retryGalleryEngineOnce,publishLiveResults,recoverCollectorGroup};")(...Object.values(deps));
  fn.galleryTabs.set(99,"task");
  const value=local?"data:image/png;base64,AA==":"https://img.test/reference.jpg";
