@@ -1120,7 +1120,7 @@ AUTHORIZED = {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
         'after': ('100644', '36371346623558c665646f18489b8d40a0d8a3eb'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
-        'test_blob': ('100644', 'e78b7c27f8f12361e5e06bedd5db9921306b0b92'),
+        'test_blob': ('100644', 'd9400bba7cb345ec6991c59288ff7a70bf11c053'),
 
 
 
@@ -1136,7 +1136,7 @@ AUTHORIZED = {
         'before': ('100644', 'b568936d46635abcb1edc363608e818567cda959'),
         'after': ('100644', 'c79f58e2b6ff2be95deb4e5a9d8b3d29d6a8042e'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
-        'test_blob': ('100644', 'e78b7c27f8f12361e5e06bedd5db9921306b0b92'),
+        'test_blob': ('100644', 'd9400bba7cb345ec6991c59288ff7a70bf11c053'),
 
 
 
@@ -1152,7 +1152,7 @@ AUTHORIZED = {
         'before': ('100644', '4c89ca0fc9d71e86e169d6e6271a1c7c6d385e16'),
         'after': ('100644', '3c0492c4bf3e6b709493338623866171e0a5e413'),
         'tests': [
-            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'e78b7c27f8f12361e5e06bedd5db9921306b0b92')},
+            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'd9400bba7cb345ec6991c59288ff7a70bf11c053')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
         ],
 
@@ -2215,7 +2215,7 @@ AUTHORIZED = {
             {'path': 'tests/yandex-tr-97case-replay-validator.py', 'blob': ('100644', '2eeff6ebf31f5143160c9b2b35366bf247ec217c')},
             {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '8c9ee7cc3e13b1062b21d790fd50ab9131ba1a9a')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
-            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'e78b7c27f8f12361e5e06bedd5db9921306b0b92')},
+            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'd9400bba7cb345ec6991c59288ff7a70bf11c053')},
             {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '3aacf8614413588c94f9bf18d7ee070450823f08')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'ff0e1aacc6ed93227588852de1c50ef4c402d703')},
             {'path': 'tests/r15-s63-r12-site-pagination-policy.cjs', 'blob': ('100644', 'dbdc9ab3c5ac5f0ef3f4aa05fa39b994b41283e7')},
