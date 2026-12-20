@@ -7,6 +7,23 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
 (async()=>{
  const manager=S.createGlobalManager({maxConcurrency:1,kindMaxConcurrency:{keyword:1,upload:1}});
+ const invalidManager=S.createGlobalManager({maxConcurrency:1});
+ for(const generation of [null,undefined,'',' ',true,false,NaN,Infinity,1.5]){
+  A.throws(()=>invalidManager.enqueueTask({taskId:'invalid-generation',generation,jobs:[]}),/GLOBAL_MANAGER_TASK_INVALID/,
+   'manager must reject malformed generation identities instead of coercing them to zero/one');
+  A.throws(()=>invalidManager.openTaskGroup({taskId:'invalid-group-generation',generation}),/GLOBAL_MANAGER_GROUP_INVALID/,
+   'dynamic groups must use the same strict generation identity contract');
+ }
+ const zeroGate=deferred(),zeroManager=S.createGlobalManager({maxConcurrency:1});
+ const zeroTask=zeroManager.enqueueTask({taskId:'strict-zero-generation',generation:0,jobs:[job('ZERO','keyword',async()=>{await zeroGate.promise;return {outcome:'neutral'};})]});
+ await tick();
+ A.equal(zeroManager.pause('strict-zero-generation',null),false,'null must not alias the real generation zero task');
+ A.equal(zeroManager.isTaskCurrent('strict-zero-generation',null),false);
+ A.equal(zeroManager.snapshot().tasks.find(row=>row.taskId==='strict-zero-generation')?.paused,false);
+ zeroGate.resolve();await zeroTask;
+ A.equal((await invalidManager.openTaskGroup({taskId:'numeric-string-generation',generation:'17'})).accepted,true,
+  'canonical numeric-string generations remain compatible');
+ console.log('PASS global manager rejects malformed generations and prevents null/boolean identity aliasing');
  A.equal(manager.isTaskCurrent('not-registered',1),false,'unknown manager task identities must fail closed');
  const first=deferred(),second=deferred(),starts=[];
  const a=manager.enqueueTask({taskId:'gallery-a',generation:1,jobs:[job('A','keyword',async()=>{starts.push('A');await first.promise;return {outcome:'positive'};})]});
