@@ -17,6 +17,11 @@ A.ok(autoUploadStart>=0&&autoUploadEnd>autoUploadStart,'automatic upload gate is
 vm.runInContext(kzBackground.slice(autoUploadStart,autoUploadEnd)+'\nglobalThis.shouldAutoUploadLocalImage=shouldAutoUploadLocalImage;',ctx);
 A.equal(ctx.shouldAutoUploadLocalImage(kzHome,'data:image/png;base64,AA=='),false,'homepage KZ native-picker entry is never automatically injected');
 A.equal(ctx.shouldAutoUploadLocalImage(kzImages,'data:image/png;base64,AA=='),true,'dedicated KZ Images reverse route remains eligible for controlled upload');
+A.equal(ctx.shouldAutoUploadLocalImage({id:'lianty',category:'reverse'},'data:image/png;base64,AA=='),false,'desktop-only Lianty cannot enter the web file injector');
+A.equal(ctx.shouldAutoUploadLocalImage({id:'yandex-ge',category:'reverse'},'data:image/png;base64,AA=='),false,'Yandex Georgia manual-only entry is blocked by preflight');
+A.equal(ctx.shouldAutoUploadLocalImage({id:'custom-policy-test',category:'reverse'},'data:image/png;base64,AA=='),false,'custom reverse entries cannot inherit the formal uploader');
+A.equal(ctx.shouldAutoUploadLocalImage({id:'bing-visual',category:'reverse'},'data:image/png;base64,AA=='),true,'supported formal reverse engines retain local-image upload');
+A.equal(ctx.shouldAutoUploadLocalImage({id:'keyword-test',category:'keyword'},'data:image/png;base64,AA=='),false,'keyword engines never enter the local-image uploader');
 for(const callsite of [
  'if (shouldAutoUploadLocalImage(engine,value))',
  'const localImage=shouldAutoUploadLocalImage(engine,value);',
