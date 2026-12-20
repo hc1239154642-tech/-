@@ -2461,3 +2461,19 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **CI/宿主**：Push Run `50603197035` conclusion `failure`，Jobs `0`，Artifacts `0`；`CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`。PR event runs 尚未形成可核验完整 Job/Step；Windows Chrome、真实分页站点、真实 CDN、MV3 Service Worker 实际重启及独立 Agent 审查均 NOT_RUN。不得核销为 PASS。
 - **Skill 预检**：Software Development Audit Skill V1.11.9，main commit `9cf9509960799cb5d0280c24a4725c6d07441aa3`，SKILL.md Blob `a1e20205e0bedfa4c5b3d112bad7defaed4e3668`；按 AGENTS.md 执行 K2.1、L、LOW-EFFICIENCY 清单。checked IDs：ANTI-START-01/02/04/05/07/08/09/10/11/21/25、ANTI-FAIL-03/07/09/10/19、ANTI-DELIVERY-01/08/13。命中项替代动作：核对唯一 HEAD/Blob/Guard，按稳定 ID 更新原行，集中共享契约写入，失败后改用精确文件回读与单文件顺序写入，V8 定向探针与 CI 空 Job 分层；无真实子代理调用，标 SELF_REVIEW，不虚报并行。NEW_ANTI_PATTERN=NONE。
 - **批次状态**：本轮不是整个批次完成。后续继续检查剩余网页采集、来源回写、图库事务、调度器和视觉候选模块的交叉调用链；所有未执行宿主/CI门禁保持 OPEN / NOT_RUN。
+
+
+## 2026-12-20｜下载账本—磁盘落盘—图库来源—任务代次一致性链（DOWNLOAD-DISK-GALLERY-GENERATION-01）
+
+- **根因**：下载终态只记录 Chrome state=complete、bytesReceived/totalBytes 与 MIME；未保存 DownloadsItem.exists。因此“传输完成”与“下载文件仍实际存在”无法区分。质量核验只在用户选取本地文件时检查大小/像素/SHA，既未在读取前、提交前重新确认浏览器下载项仍存在，也未将磁盘存在性绑定到同一下载尝试。图库下载请求虽携带 taskId/resultId，但未携带 gallery createdAt，任务 ID 与恢复代次之间缺少闭合关联。
+- **生产源码整改**：
+  1. download-ledger.js 增加 fileExists、diskCheckedAt、taskCreatedAt；文件核验记录额外绑定 taskId/taskCreatedAt/resultId/sourceEngine。IndexedDB 的 putCheck 只接受 exact completed attempt 且 fileExists===true，未知/缺失/已删除文件均拒绝。
+  2. background.js 在终态事件与快速完成回读时读取 Chrome DownloadsItem.exists 并写入账本；图片下载的 queued audit 同时持久化合法 taskCreatedAt。这只是浏览器文件存在快照，不把 exists 当作内容正确或来源真实的证明。
+  3. gallery.js 的普通下载、原图重试、单图重试及本地高清候选下载均携带当前图库 generation；避免恢复后同一 taskId 的旧代次下载凭证被误关联。
+  4. quality-core.js 将 fileExists===true 设为传输文件核验的必要条件；磁盘文件不存在/状态未知分别返回明确的 inconclusive 原因。核验回执携带 taskId、taskCreatedAt、resultId、sourceEngine；当前账本基线任一字段变化时旧回执降级为 DOWNLOAD_VERIFICATION_BASELINE_CHANGED。
+  5. quality-manager.js 在读取所选本地文件前、写入核验结果前各重新查询一次 chrome.downloads.search({id})，要求同一下载项仍为 complete、exists=true 且 bytesReceived/totalBytes 与原始尝试一致；不保存绝对文件路径、不上传文件。
+- **回归补强**：更新 tests/main-v4-download-verification-baseline.cjs（磁盘文件删除、存在性未知、图库 generation 漂移）；tests/quality-core-sha256.cjs 与 tests/main-v4-download-verification-atomic-joint.cjs（核验基线必须带 fileExists）；tests/cross-module-storage-download-regression.cjs（图片与 PDF 资源快速完成回读保留 exists=true）。Guard 的 quality-core/download-ledger/quality-manager/background/gallery 与测试 Blob pins 已同步。
+- **精确 Blob**：download-ledger.js 859990074d2106b41f79c932ec8aa01fecf6b7a5；background.js 5f7cf79c347b29b397fe786324f2ed686c6534a4；gallery.js ca04848ea55d383a7f751c4e680906ef7d631037；quality-core.js c99b22c9fb000c12867c0d2965abaebc9e1b049b；quality-manager.js 2448e295c98de7f26438a37be50f78e186758a51；baseline test 22eae6e48da5f7fb3307567bbf63edfb5e4ecc9d；SHA test e7041ebeb407c3a7d76d57ec49086953f3e94e0d；atomic joint test 07665243446d093f2ae39e2a43a7ceb16d5b0ca1；cross-module test e8f5b8166811b6cccbdc45bd339862178239e3bd；Guard b78ebf7e908aab5bda9ff97e10109a4e0215574d。
+- **工具侧验证**：受影响 JS/CJS 文件已做 V8 语法解析；以当前 quality-core.js 精确 Blob 运行定向 V8 断言：合法磁盘存在且原图 SHA 匹配返回 verified-pass；fileExists=false 返回 DISK_FILE_MISSING；旧核验回执遇到磁盘状态或 taskCreatedAt 变化均返回 DOWNLOAD_VERIFICATION_BASELINE_CHANGED。该验证不等于完整 Node CJS 执行。
+- **仍未执行**：原生 Node 完整 CJS、Python Guard、有效 GitHub Actions Job、真实 Windows Chrome 下载目录/磁盘删除再核验/浏览器重启恢复、真实图库来源页面与跨代次重开操作均 NOT_RUN。Chrome exists 是下载项存在性快照，不代替用户选定文件的字节与像素核验，也不证明来源真实性。
+- **下一步**：继续把任务中心恢复读取、图库 generation、下载账本 attempt 与 source/photo evidence 做交叉回读；特别验证图库重开后按 taskId+taskCreatedAt+resultId 找回对应下载尝试及核验状态，禁止跨代次借用旧证据。
