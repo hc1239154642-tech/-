@@ -511,7 +511,7 @@ async function commitGalleryEvidence(storage,locks,{taskId,createdAt,current,tra
    ledger=appendPhotoEvidenceRecords(oldLedger,photoEvidenceRecords);ledgerChanged=!sameData(ledger,oldLedger);
   }
   const changed=!sameData(images,latest.images)||ledgerChanged;if(!changed)return latest;if(!current())return null;
-  const next={...latest,images,updatedAt:Date.now()},values={[key]:next};
+  const next={...latest,images,galleryWriteRevision:(Number.isSafeInteger(latest.galleryWriteRevision)?latest.galleryWriteRevision:0)+1,updatedAt:Date.now()},values={[key]:next};
   if(taskId){const alias=(await storage.get('extractedImages')).extractedImages;if(alias?.taskId===taskId&&(Number(alias.createdAt)||0)===createdAt)values.extractedImages=next;}
   if(ledgerChanged)values[PHOTO_EVIDENCE_KEY]=ledger;
   if(!current()||acceptSnapshot&&(!await acceptSnapshot(latest)||!current()))return null;
