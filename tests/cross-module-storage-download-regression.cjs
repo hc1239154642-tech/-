@@ -102,6 +102,18 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   const different={taskId:'long-task',resultId:'x'.repeat(159)+'y'};
   assert.ok(await context.reserveDownloadIdentity(different));
   ledger.clear(); data.downloadAudit = {};
+  const generation100={taskId:'reused-task-id',resultId:'same-result',taskCreatedAt:100};
+  const generation200={...generation100,taskCreatedAt:200};
+  const legacyHash=await context.downloadIdentityHash(generation100);
+  ledger.set(20,{id:20,identityHash:legacyHash,taskId:'reused-task-id',resultId:'same-result',taskCreatedAt:100,status:'completed'});
+  assert.equal(await context.reserveDownloadIdentity(generation100),null,'same task generation must remain deduplicated');
+  assert.ok(await context.reserveDownloadIdentity(generation200),'a completed download from an older task generation must not block the new generation');
+  await vm.runInContext('activeDownloadKeys.clear()',context);
+  ledger.clear();
+  ledger.set(21,{id:21,taskId:'reused-task-id',resultId:'same-result',status:'completed'});
+  assert.equal(await context.reserveDownloadIdentity(generation200),null,'generation-less legacy records remain conservatively ambiguous');
+  await vm.runInContext('activeDownloadKeys.clear()',context);
+  ledger.clear(); data.downloadAudit = {};
   const image = {url:'https://example.com/preview.jpg', originalUrl:'https://example.com/original.jpg',verifiedOriginalUrl:'https://example.com/original.jpg',
     originalVerified:true, originalByteEvidence:{sha256:'a'.repeat(64),byteLength:100,finalUrl:'https://example.com/original.jpg',mimeType:'image/jpeg',method:'fetched-bytes-sha256-v1'}, originalWidth:1000, originalHeight:1000,photoEvidenceSyncStatus:'synced',photoEvidenceId:'fixture-evidence-id'};
   await context.downloadImages([{...image,downloadUrl:image.url}]);
