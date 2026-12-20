@@ -1,5 +1,10 @@
 'use strict';
 const A=require('node:assert/strict'),Disk=require('../download-disk-evidence.js');
+const fs=require('node:fs');
+const qualityManagerSource=fs.readFileSync('quality-manager.js','utf8');
+A.ok(qualityManagerSource.includes('durableAudit=Object.fromEntries(latest.rows.map'),'quality cleanup must retain a raw durable snapshot separately from the live view');
+A.ok(qualityManagerSource.includes('const latest=await JingSouDownloadLedger.snapshot()'),'quality manager must reread after disk probes');
+A.ok(qualityManagerSource.includes('JingSouDownloadLedger.signature(ids,Object.values(durableAudit)'),'cleanup signature must use persisted rows, not transient view flags');
 require('../download-ledger.js');
 const Ledger=globalThis.JingSouDownloadLedger;
 const probeRecord={id:900,taskId:'task',taskCreatedAt:100,resultId:'probe-result',sourceEngine:'google',status:'completed',updatedAt:1,diskProbeId:'900:1000:1:abc'};
