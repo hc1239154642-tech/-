@@ -177,25 +177,11 @@ function galleryRecoveryDetail(snapshot){
  return "需人工核对 "+rows.length+" 个引擎 · "+shown.join("；")+(extra>0?"；另有 "+extra+" 个引擎":"")+" · 不会自动重传或续页";
 }
 
-async function refreshDownloadDiskEvidence(snapshot){
+async function refreshDownloadDiskEvidence(snapshot,options={}){
  if(!snapshot||!Array.isArray(snapshot.rows))return snapshot;
- const rows=snapshot.rows.map(row=>({...row,diskEvidenceFresh:false}));
- const candidates=rows.filter(row=>row?.status==="completed"&&Number.isSafeInteger(row.id)&&row.id>=0)
-  .sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0)||b.id-a.id).slice(0,50);
- let next=0;
- const workers=Array.from({length:Math.min(6,candidates.length)},async()=>{
-  while(next<candidates.length){
-   const row=candidates[next++];
-   try{
-    const [item]=await chrome.downloads.search({id:row.id});
-    if(item?.id===row.id&&item.state==="complete"&&typeof item.exists==="boolean"){
-     row.fileExists=item.exists;row.diskCheckedAt=Date.now();row.diskEvidenceFresh=true;
-    }else delete row.fileExists;
-   }catch{delete row.fileExists;}
-  }
- });
- await Promise.all(workers);
- return {...snapshot,rows};
+ const reader=globalThis.JingSouDownloadDiskEvidence;
+ if(!reader||typeof reader.refresh!=="function")throw Error("DOWNLOAD_DISK_EVIDENCE_UNAVAILABLE");
+ return {...snapshot,rows:await reader.refresh(snapshot.rows,options)};
 }
 
 function galleryDownloadChain(snapshot,ledger,photoEvidence=[],sourceEvidenceAvailable=true){
@@ -246,7 +232,10 @@ async function refreshRecovery(){
   if($("#refreshRecovery").disabled)return;
   $("#refreshRecovery").disabled=true;grid.replaceChildren();let failures=0,count=0,downloadLedger=null;
   try{downloadLedger=await JingSouDownloadLedger.snapshot();}catch{failures++;}
-  try{downloadLedger=await refreshDownloadDiskEvidence(downloadLedger);}catch{failures++;}
+  try{downloadLedger=await refreshDownloadDiskEvidence(downloadLedger);}catch{
+   failures++;
+   if(Array.isArray(downloadLedger?.rows))downloadLedger={...downloadLedger,rows:downloadLedger.rows.map(row=>({...row,fileExists:null,diskEvidenceFresh:false}))};
+  }
   function add(title,detail,path){
     const card=document.createElement("article");card.className="task-card recovery-card";
     const h=document.createElement("h2");h.textContent=title;
