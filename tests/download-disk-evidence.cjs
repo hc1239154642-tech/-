@@ -122,6 +122,19 @@ A.ok(ledgerSource.includes('a.result.map(publicRecord)'),'public snapshot must s
  ]);
  A.ok(crossPageMax>1&&crossPageMax<=6,"task-center and quality-page probes share one six-slot cross-context query budget");
 
+ // Two pages refreshing the same download must share one per-download
+ // lease, not overwrite each other's diskProbeId and issue duplicate searches.
+ const duplicateLocks=createProbeLocks(),duplicateRow={id:2500,status:'completed',taskId:'same-task',taskCreatedAt:1,resultId:'same-result',sourceEngine:'google',updatedAt:1};
+ const duplicateLedger=makePageLedger([duplicateRow]);let duplicateCalls=0;
+ const duplicateDownloads={async search({id}){duplicateCalls++;await new Promise(resolve=>setTimeout(resolve,4));return [{id,state:'complete',exists:true}];}};
+ const duplicateResults=await Promise.all([
+  Disk.refresh([duplicateRow],{downloads:duplicateDownloads,ledger:duplicateLedger,now:()=>7000,probeLocks:duplicateLocks}),
+  Disk.refresh([duplicateRow],{downloads:duplicateDownloads,ledger:duplicateLedger,now:()=>7001,probeLocks:duplicateLocks})
+ ]);
+ A.equal(duplicateCalls,1,'concurrent pages must not launch duplicate disk probes for the same download');
+ A.equal(duplicateResults.filter(result=>result[0].diskEvidenceFresh).length,1,'only the page holding the per-download lease may publish fresh evidence');
+ A.equal(duplicateLedger.get(2500).diskProbeId,undefined,'the winning probe must clear its durable lease');
+
  // A caller timeout must not free a global slot while Chrome's underlying
  // downloads.search promise is still pending in another extension page.
  const stuckLocks=createProbeLocks(),stuckResolvers=[];
