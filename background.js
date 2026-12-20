@@ -1424,7 +1424,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         launchKey:message.ackOnOpen===true&&_sender.url?.startsWith(chrome.runtime.getURL("gallery.html"))&&typeof message.requestId==="string"&&/^[0-9a-f-]{36}$/i.test(message.requestId)?String(_sender.tab?.id||_sender.url)+":"+message.requestId:""
       }))
       .then((result) => sendResponse({ ok: true, ...result }))
-      .catch((error) => sendResponse({ ok: false, error: error.message }));
+      .catch((error) => sendResponse({ ok: false, error: String(error?.message || error), code: typeof error?.code === "string" ? error.code : "" }));
     return true;
   }
   if (message.type === "collectExistingEngineResults" || message.type === "collectExistingBingResults") {
@@ -3951,6 +3951,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
    }});
    if(!added.accepted)throw Error("GALLERY_RETRY_GROUP_NOT_ACCEPTING");
    const outcome=await added.jobPromise;
+   if(outcome.outcome==="cancelled")throw Object.assign(Error("TASK_CANCELLED"),{code:"TASK_CANCELLED"});
    if(outcome.outcome!=="positive"||outcome.error)throw Error(outcome.error||"GALLERY_RETRY_FAILED");
    if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
    if(!retryValue)throw Error("GALLERY_RETRY_FAILED");

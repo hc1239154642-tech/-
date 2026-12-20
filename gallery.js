@@ -1356,7 +1356,7 @@ async function retryEngine(engine) {
       const retry=await chrome.runtime.sendMessage({type:"retryLiveEngine",
         engine:asGalleryUploadEngine(engine,value),taskId,createdAt,value,rotation});
       assertActive();
-      if(!retry?.ok)throw Error(retry?.error||"重新搜索失败");
+      if(!retry?.ok)throw Object.assign(Error(retry?.error||"重新搜索失败"),{code:retry?.code||""});
       return retry;
     }
   });
