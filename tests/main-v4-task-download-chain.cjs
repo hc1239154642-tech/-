@@ -81,7 +81,7 @@ const locks={request:async(_name,fn)=>fn()};
  const staleResult=await diskRefresh({rows:[staleRow],checks:[]},{ledger:staleLedger,now:()=>1000,downloads:{async search({id}){
   await staleLedger.withLock(async()=>{const current=await staleLedger.get(id);await staleLedger.put({...current,status:'interrupted',updatedAt:2});});
   return [{id,state:'complete',exists:true}];
- }});
+ }}});
  A.equal(staleResult.rows[0].status,'interrupted','task summary must use the latest durable status after a concurrent event');
  A.equal(staleResult.rows[0].diskEvidenceFresh,false,'a stale disk probe cannot confirm a changed attempt');
  A.equal(staleResult.rows[0].fileExists,null,'a changed attempt must be shown as unknown on disk');
@@ -90,5 +90,5 @@ const locks={request:async(_name,fn)=>fn()};
  const read=await galleryQuality.readGalleryDownloadEvidence(storage,locks,{taskId:task.taskId,createdAt:task.createdAt,current:()=>true});
  A.equal(read.photoEvidence.length,1);A.equal(read.photoEvidence[0].evidenceId,photoRecord.evidenceId);
  A.equal(await galleryQuality.readGalleryDownloadEvidence(storage,locks,{taskId:task.taskId,createdAt:101,current:()=>true}),null);
- console.log('PASS task recovery uses live browser disk existence readback, bounded to 50 recent completed attempts, and preserves exact source receipt binding');
+ console.log('PASS task recovery uses shared durable disk evidence, bounded to 50 recent completed attempts, latest-ledger reread and exact source receipt binding');
 })().catch(error=>{console.error(error);process.exitCode=1;});
