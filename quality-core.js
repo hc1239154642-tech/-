@@ -12,13 +12,24 @@
     if(typeof value==='string'&&/^(0|[1-9]\d*)$/.test(value))value=Number(value);
     return typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
   }
+  function taskGeneration(r){
+    const value=r?.taskCreatedAt;
+    if(typeof value==='number')return Number.isSafeInteger(value)&&value>0?value:0;
+    if(typeof value==='string'&&/^[1-9]\\d*$/.test(value.trim())){
+      const parsed=Number(value.trim());
+      return Number.isSafeInteger(parsed)&&parsed>0?parsed:0;
+    }
+    return 0;
+  }
   function logicalKey(r){
-    // Display fields are redacted/truncated; they are not a lossless identity.
+    // The durable hash remains stable across generations for compatibility;
+    // generation is an independent dimension so reused task IDs never merge.
+    const generation=taskGeneration(r);
     if(typeof r.identityHash==='string'&&/^[a-f0-9]{64}$/i.test(r.identityHash))
-      return JSON.stringify(['sha256',r.identityHash.toLowerCase()]);
+      return JSON.stringify(['sha256',r.identityHash.toLowerCase(),generation]);
     // Malformed nonempty hashes cannot be treated as trusted legacy identities.
     if(r.identityHash!=null&&r.identityHash!=='')return JSON.stringify(['unconfirmed-attempt',Number(r.id)]);
-    return JSON.stringify([clean(r.taskId),clean(r.resultId)]);
+    return JSON.stringify([clean(r.taskId),generation,clean(r.resultId)]);
   }
   // Verification is evidence for the current download baseline, not
   // perpetual approval of a numeric browser download ID.
