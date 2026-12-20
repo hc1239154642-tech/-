@@ -538,8 +538,6 @@ async function verifyRetryCheckpointDigestBinding(){
  }
  console.log("PASS production script composition: worker imports "+backgroundCount+", worker entry joined, "+pageChains+" HTML chains / "+pageScripts+" scripts, "+contentChains+" content-script chains / "+contentScripts+" scripts");
 }
-cal redeclaration conflicts");
-}
 verifyBackgroundImportComposition();
 
 verifyRetryCheckpointDigestBinding().catch(error=>{console.error(error);process.exitCode=1;});
