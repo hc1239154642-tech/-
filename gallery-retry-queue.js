@@ -27,6 +27,7 @@
   function launch(q,entry){
    const key=identity(entry),epoch=q.cancelEpoch;q.inFlight.set(key,entry);notify(q,"submitted",entry);
    Promise.resolve().then(()=>{
+    if(q.cancelEpoch!==epoch){notify(q,"cancelled",entry,{active:false,notStarted:true});return SKIPPED;}
     let current=false,errorText="";
     try{current=entry.isCurrent()===true;}catch(error){errorText=String(error?.message||error).slice(0,160);}
     if(!current){notify(q,"skipped",entry,errorText?{reason:"current-check-threw",error:errorText}:{reason:"stale-generation"});return SKIPPED;}
