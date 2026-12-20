@@ -30,7 +30,8 @@ function concurrencyFixture(bg,G,{initial=true,local=true,fail=[],ambiguous=fals
   uploadSearchImage:async(_t,e,v)=>{uploads.push([e.id,v]);return {status:"input-set"}},
   waitForProviderReadiness:async()=>({}),JingSouUploadResultSession:{wrap:x=>x},createSearchPageAPI:()=>({}),
   JingSouSearchContinuation:{identity:x=>x.url,isPartialStop:()=>false,collect:async(_t,e,_api,o)=>{
-   await o.onPage({parsed:1,newImages:[image(e.id,"new")],page:1,maxPages:5,mode:"first"});
+   await o.onPage({parsed:1,newImages:[image(e.id,"new")],page:1,maxPages:5,mode:"first",intermediate:true,pageUrl:"https://site.test/"+e.id,documentId:"doc-"+e.id});
+   if(o.onNext)await o.onNext({page:1,url:"https://site.test/"+e.id,nextUrl:"https://site.test/"+e.id+"?page=2",documentId:"doc-"+e.id});
    entered.add(e.id);if(entered.size===2)both();await gates[e.id];
    if(fail.includes(e.id))throw Error("RESULT_PARSE_EMPTY");
    return {visitedPages:1,stoppedReason:"NO_NEXT_PAGE"};
@@ -55,6 +56,13 @@ async function concurrencyCases(bg,G){
   const a=settle(f.run(f.A)),b=settle(f.run(f.B));
   await Promise.race([f.bothEntered,a.then(x=>{throw Error("A ended before both entered "+JSON.stringify(x))}),b.then(x=>{throw Error("B ended before both entered "+JSON.stringify(x))})]);
   check(f.get().running,"running lost before commit");
+  for(const id of [f.A,f.B]){
+   const checkpoint=f.get().engineStatuses[id]?.recoveryCheckpoint;
+   check(checkpoint?.version===1&&checkpoint.phase==="navigation-pending"&&checkpoint.requiresUserAction===true&&checkpoint.replaySafe===false,
+     "in-flight retry checkpoint missing or replayable "+id);
+   check(checkpoint.taskId==="task"&&checkpoint.engineId===id&&checkpoint.tabId!==null&&checkpoint.nextUrl.endsWith("?page=2"),
+     "retry checkpoint identity/next-page intent incomplete "+id);
+  }
   const duplicate=await settle(f.run(f.A));check(/GALLERY_OPERATION_BUSY/.test(duplicate.error||""),"same-engine duplicate allowed");
   await f.publish();
   check(f.get().running&&f.get().initialSearchRunning===false,"initial completion overwrote active retries");
@@ -71,6 +79,8 @@ async function concurrencyCases(bg,G){
    const expected=id+(fail.includes(id)?"-old":"-new");
    check(result.images.filter(x=>x.engineId===id).map(x=>x.resultId).join()===expected,"overwritten engine "+id);
    check(result.engineStatuses[id].status===(fail.includes(id)?"failed":"done"),"overwritten status "+id);
+   if(!fail.includes(id))check(result.engineStatuses[id].recoveryCheckpoint===null,"successful retry retained stale checkpoint "+id);
+   else check(result.engineStatuses[id].recoveryCheckpoint?.requiresUserAction===true,"failed retry lost recovery gate "+id);
   }
   check(result.images.some(x=>x.resultId===f.C+"-new"),"other engine lost");
   check(f.created.length===2&&f.created.every(x=>x.groupId===5),"new group created");

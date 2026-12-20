@@ -2072,9 +2072,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-concurrent-engine-recovery.cjs': {
         'before': None,
-        'after': ('100644', 'bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4'),
+        'after': ('100644', '2beaef48fa9b1a512f7b84a1f22e094fc39f943e'),
         'test': 'tests/main-v4-concurrent-engine-recovery.cjs',
-        'test_blob': ('100644', 'bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4'),
+        'test_blob': ('100644', '2beaef48fa9b1a512f7b84a1f22e094fc39f943e'),
 
 
 
@@ -2368,7 +2368,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '07d2bc2f652cdb18f33fd14605aa6f0b5700d3fe'),
+        'after': ('100644', '13684446a40422353746326b94a9eae3a04e1163'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
@@ -2383,6 +2383,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', '0cf966c982c165b3d4ca35ac6e0b124c9f8c34b2')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '11fe52a0a833ce2f3fed632fd54c361e104ff4cb')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '90e67545694bbeacfa9e29a606772c5f9c962373')},
+            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '2beaef48fa9b1a512f7b84a1f22e094fc39f943e')},
         ],
 
 
@@ -3344,7 +3345,7 @@ PINNED_FILES = (
     ('tests/main-v4-batch-history-inheritance.cjs', 'fd6428fd1342f2174f8d09539a255d8429d563a2'),
     ('tests/main-v4-bookmark-gallery-bridge-dom.py', 'ecea5ec5829e9ff2d1a699e562391070a62b8fd2'),
     ('tests/main-v4-bookmark-gallery-bridge.cjs', 'fe8e640dc765247d355c4ebfb4116d78ab24144b'),
-    ('tests/main-v4-concurrent-engine-recovery.cjs', 'bbccf25ab901488e5ee9a67329b1e2fa1e5a40f4'),
+    ('tests/main-v4-concurrent-engine-recovery.cjs', '2beaef48fa9b1a512f7b84a1f22e094fc39f943e'),
     ('tests/main-v4-lens-viewport-coverage.cjs', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
     ('tests/main-v4-visual-upload-recovery.cjs', '370ec3294998d38ec2ef2ab37af76dce9c8e16a0'),
     ('tests/main-v4-upload-evidence.cjs', '791cd15f19869508f89c358d60199639faa51f14'),

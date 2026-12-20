@@ -4107,6 +4107,24 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     return written;
   };
   const stillRunning=(snapshot,states)=>snapshot.initialSearchRunning===true||Object.values(states).some(x=>["pending","searching","continuing"].includes(x.status));
+  // Durable retry journal: evidence for explicit recovery only. Never replay
+  // an upload or an uncertain navigation automatically after an MV3 restart.
+  const persistRetryCheckpoint=async(phase,details={})=>mutate(async()=>{
+    const latest=await readGalleryTask(taskId);
+    if(!sameTask(latest)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
+    const safeUrl=(value,max)=>{if(typeof value!=="string"||!value||value.length>max)return "";try{const u=new URL(value);return ["http:","https:"].includes(u.protocol)&&!u.username&&!u.password?u.href:"";}catch{return "";}};
+    const pageUrl=safeUrl(details.pageUrl||"",8192),nextUrl=safeUrl(details.nextUrl||"",2048);
+    const phaseName=["collector-create-pending","upload-handoff-pending","upload-handoff-returned","result-readiness-pending","result-readiness-confirmed","page-collecting","page-committed","navigation-pending"].includes(phase)?phase:"recovery-state-unknown";
+    const checkpoint={version:1,phase:phaseName,taskId,taskCreatedAt:generation,engineId:engine.id,
+      tabId:Number.isInteger(details.tabId)?details.tabId:(Number.isInteger(tab?.id)?tab.id:null),
+      page:Number.isSafeInteger(details.page)?Math.max(1,Math.min(5,details.page)):1,
+      pageUrl,nextUrl,documentId:typeof details.documentId==="string"&&details.documentId.length<=256&&!/[\\x00-\\x1f]/.test(details.documentId)?details.documentId:"",
+      mode:typeof details.mode==="string"?details.mode.slice(0,32):"",
+      updatedAt:Date.now(),requiresUserAction:true,replaySafe:false};
+    statuses[engine.id]={...statuses[engine.id],recoveryCheckpoint:checkpoint};
+    await writeRetry({...latest,engineStatuses:{...latest.engineStatuses,[engine.id]:statuses[engine.id]},running:true,updatedAt:Date.now()});
+    return checkpoint;
+  });
   // On worker restart the cache is empty; derive group membership only
   // from exact document receipts, not recycled persistent numeric tab IDs.
   const trustedTabs=await confirmedGalleryTabs(data);
@@ -4136,6 +4154,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       statuses[engine.id].manualRecovery=true;
       await writeRetry({...latest,running:true,engineStatuses:{...latest.engineStatuses,[engine.id]:statuses[engine.id]},updatedAt:Date.now()});
     });
+    await persistRetryCheckpoint("collector-create-pending",{page:1});
     await assertDispatchSnapshot([registered]);
     const webCheck=JingSouEngineCapabilities.preflight(engine,value);
     if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
@@ -4160,14 +4179,17 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
     let uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
     retryEntryUrl=uploadStartUrl;
+    await persistRetryCheckpoint(localImage?"upload-handoff-pending":"result-readiness-pending",{tabId:tab.id,page:1,pageUrl:uploadStartUrl});
     const isCurrent=async()=>{if(!lease.current()||!sameTask(await readGalleryTask(taskId)))return false;await assertDispatchSnapshot([registered]);return lease.current();};
     let uploadHandoff;
     if(localImage)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
       async (actualEntry,documentId,directSelector)=>{if(uploadStartUrl!==actualEntry)void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]);uploadStartUrl=actualEntry;retryEntryUrl=actualEntry;uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
         return uploadSearchImage(tab.id,engine,value,taskId,isCurrent,false,actualEntry,documentId,directSelector);},isCurrent,lease.withUploadFocus||(fn=>fn()));
     uploadSession?.observe(uploadHandoff);
+    if(localImage)await persistRetryCheckpoint("upload-handoff-returned",{tabId:tab.id,page:1,pageUrl:uploadStartUrl});
     const checked=await readinessWithYandexTrRetry(tab.id,engine,{local:localImage,trusted:false,uploadStartUrl,uploadHandoff,mode:"retry",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent,withFocus:lease.withUploadFocus||(fn=>fn())});
     uploadSession=checked.session;const readiness=checked.readiness;
+    await persistRetryCheckpoint("result-readiness-confirmed",{tabId:tab.id,page:1,pageUrl:(await chrome.tabs.get(tab.id).catch(()=>({url:uploadStartUrl}))).url||uploadStartUrl});
     // Stage the new engine results separately. Do NOT overwrite the old engine
     // data until the new search really returned images and its task is current.
     const seen=new Set();
@@ -4182,6 +4204,12 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       onPage:async info=>{
         if(!await isCurrent())throw Error("TASK_CHANGED");
         if(uploadSession)await uploadSession.assertPublish();
+        const observedPageUrl=info.pageUrl||((await chrome.tabs.get(tab.id).catch(()=>({url:""}))).url||"");
+        const checkpoint={version:1,phase:info.intermediate?"page-collecting":"page-committed",taskId,taskCreatedAt:generation,engineId:engine.id,
+          tabId:tab.id,page:Number.isSafeInteger(info.page)?Math.max(1,Math.min(5,info.page)):1,
+          pageUrl:observedPageUrl,nextUrl:"",documentId:typeof info.documentId==="string"?info.documentId:"",
+          mode:typeof info.mode==="string"?info.mode.slice(0,32):"",updatedAt:Date.now(),requiresUserAction:true,replaySafe:false};
+        statuses[engine.id]={...statuses[engine.id],recoveryCheckpoint:checkpoint};
         parsed+=info.parsed;
         for(const image of info.newImages){
           const key=JingSouSearchContinuation.identity(image);
@@ -4195,20 +4223,23 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
         const live=await readGalleryTask(taskId);
         if(!sameTask(live)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
         statuses[engine.id]={...statuses[engine.id],status:"searching",page:info.page,
-          maxPages:info.maxPages,batchMode:info.mode,count:(live.images||[]).filter(image=>image.engineId===engine.id).length,stagedCount:seen.size,parsed};
+          maxPages:info.maxPages,batchMode:info.mode,count:(live.images||[]).filter(image=>image.engineId===engine.id).length,stagedCount:seen.size,parsed,recoveryCheckpoint:checkpoint};
         await writeRetry({
           ...live,engineStatuses:{...live.engineStatuses,[engine.id]:statuses[engine.id]},
           running:true,updatedAt:Date.now()});
         });
         void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:"RETRY_BATCH_STAGED",
           status:"searching",page:info.page,count:added,durationMs:Date.now()-startedAt}]);
+      },
+      onNext:async info=>{
+        await persistRetryCheckpoint("navigation-pending",{tabId:tab.id,page:info.page+1,pageUrl:info.url,nextUrl:info.nextUrl,documentId:info.documentId,mode:"next-link"});
       }
     });
     if(!await isCurrent())throw Error("TASK_CHANGED");
     if(["RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","USER_STOPPED"].includes(result.stoppedReason))throw Error("RESULT_CONTEXT_CHANGED");
     if(!staged.size)throw Error("RETRY_NO_NEW_RESULTS_OLD_ENGINE_PRESERVED");
     if(retryPageReceipt)await bindSearchPage(tab.id,retryPageReceipt.url,retryPageReceipt.documentId);
-    statuses[engine.id] = { name: engine.name,manualRecovery:true,...(retryPageReceipt?{resultPageReceipt:retryPageReceipt}:{}),
+    statuses[engine.id] = { name: engine.name,manualRecovery:true,recoveryCheckpoint:null,...(retryPageReceipt?{resultPageReceipt:retryPageReceipt}:{}),
       status:JingSouSearchContinuation.isPartialStop(result.stoppedReason)?"partial":"done",
       count: seen.size,
       page:result.visitedPages,maxPages:5,paginationStop:result.stoppedReason,added,uploadResultEvidence:uploadSession?.snapshot() };
@@ -4279,6 +4310,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
         retained.groupId===originalGroupId&&retained.windowId===tab.windowId&&lease.current()&&
         !Object.entries(latest.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===retained.id)&&count===0;
       statuses[engine.id] = { ...statuses[engine.id],name: engine.name,status: "failed",stagedCount:0,
+        recoveryCheckpoint:statuses[engine.id]?.recoveryCheckpoint||{version:1,phase:"recovery-state-unknown",taskId,taskCreatedAt:generation,engineId:engine.id,tabId:Number.isInteger(tab?.id)?tab.id:null,page:1,pageUrl:"",nextUrl:"",documentId:"",mode:"",updatedAt:Date.now(),requiresUserAction:true,replaySafe:false},
         error: error.message || "重试失败",diagnosis:JingSouUploadConfirmation.classify(error),partialResultsPreserved:true,retryPageRetained:retainedRetryPage };
       await writeRetry({
         ...latest,running:stillRunning(latest,{...latest.engineStatuses,[engine.id]:statuses[engine.id]}),
