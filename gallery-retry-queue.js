@@ -69,12 +69,12 @@
   }
   function pause(taskId,generation){
    if(typeof taskId!=="string"||!taskId)return false;
-   const key=Number.isSafeInteger(Number(generation))?queueKey(taskId,generation):taskId;pausedTasks.add(key);
+   const key=hasGeneration(generation)?queueKey(taskId,generation):taskId;pausedTasks.add(key);
    for(const q of findQueues(taskId,generation)){q.paused=true;notify(q,"paused",null);}return true;
   }
   function resume(taskId,generation){
    if(typeof taskId!=="string"||!taskId)return false;
-   const key=Number.isSafeInteger(Number(generation))?queueKey(taskId,generation):taskId;pausedTasks.delete(key);
+   const key=hasGeneration(generation)?queueKey(taskId,generation):taskId;pausedTasks.delete(key);
    for(const q of findQueues(taskId,generation)){q.paused=false;notify(q,"resumed",null);pump(q);}return true;
   }
   function cancelPending(taskId,generation){
