@@ -26,6 +26,19 @@ async function verifyGalleryStorageRevisionCAS(){
  const committed=data["galleryTask:"+first.taskId];
  A.equal(committed.galleryWriteRevision,3,"successful write advances the persistent revision");
  A.ok(committed.images.some(x=>x.resultId==="b"),"first writer's new image is committed");
+ const quality=fs.readFileSync("gallery-quality.js","utf8");
+ A.match(source,/GALLERY_ALIAS_READBACK_MISMATCH/,"active alias write must be read back");
+ A.match(source,/GALLERY_WRITE_COMPENSATION_FAILED/,"partial storage write must be compensated or surfaced");
+ A.match(source,/galleryWriteRevision:\(Number\.isSafeInteger\(latestPayload\.galleryWriteRevision\)\?latestPayload\.galleryWriteRevision:0\)\+1/,"one-time pagination resume claim advances revision");
+ A.match(source,/verified\.extractedImages\?\.galleryWriteRevision!==claimedPayload\.galleryWriteRevision/,"pagination claim readback verifies its revision");
+ A.match(source,/GALLERY_CLOSE_READBACK_FAILED/,"worker close transition is read back");
+ A.match(source,/galleryWriteRevision:1/,"new multi-page collection initializes a revision");
+ A.match(quality,/galleryWriteRevision:\(Number\.isSafeInteger\(latest\.galleryWriteRevision\)\?latest\.galleryWriteRevision:0\)\+1/,"photo evidence commit advances shared gallery revision");
+ const publishStart=source.indexOf("async function publishLiveResults("),publishEnd=source.indexOf("\n//",publishStart);
+ const publish=source.slice(publishStart,publishEnd);
+ A.match(publish,/\.\.\.existing,images:mergedImages/,"live publisher rebases its replacement on the latest named snapshot");
+ A.match(publish,/GALLERY_WRITE_REVISION_CONFLICT/,"live publisher retries only a stale revision conflict");
+
  await A.rejects(()=>writerAfterRestart({...first,images:[...first.images,{resultId:"c",url:"https://img.example/c.png",engineId:"yandex"}],updatedAt:202}),/GALLERY_WRITE_REVISION_CONFLICT/);
  A.equal(data["galleryTask:"+first.taskId].galleryWriteRevision,3,"stale worker after MV3 restart cannot overwrite revision 3");
  A.ok(data["galleryTask:"+first.taskId].images.some(x=>x.resultId==="b"),"stale replacement cannot erase the committed image set");
