@@ -354,10 +354,10 @@ function photoEvidenceMatchesImage(image,record,{taskId,createdAt}={}){
  return record.sourcePage===sourcePage&&sameData(record.sourcePages,sourcePages);
 }
 async function readGalleryDownloadEvidence(storage,locks,{taskId,createdAt,current}){
- if(typeof taskId!=="string"||!taskId||!Number.isSafeInteger(createdAt)||createdAt<1||typeof current!=="function")throw Error("图库下载证据任务身份无效");
+ if(typeof taskId!=="string"||!Number.isSafeInteger(createdAt)||createdAt<1||typeof current!=="function")throw Error("图库下载证据任务身份无效");
  return withGalleryStorage(locks,async()=>{
   if(!current())return null;
-  const key="galleryTask:"+taskId,values=await storage.get([key,"extractedImages",PHOTO_EVIDENCE_KEY]);
+  const key=taskId?"galleryTask:"+taskId:"extractedImages",values=await storage.get([key,"extractedImages",PHOTO_EVIDENCE_KEY]);
   const snapshot=values[key]||(values.extractedImages?.taskId===taskId?values.extractedImages:null);
   if(!current()||!snapshot||(snapshot.taskId||"")!==taskId||!Number.isSafeInteger(snapshot.createdAt)||snapshot.createdAt!==createdAt||!Array.isArray(snapshot.images))return null;
   const ledger=photoEvidenceLedger(values[PHOTO_EVIDENCE_KEY]);
