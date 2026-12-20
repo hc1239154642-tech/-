@@ -67,13 +67,14 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   // A delayed interrupted event must reconcile against the browser's current
   // DownloadItem state, not overwrite a later completion.
   ledger.set(5,{id:5,taskId:'race',status:'queued'});
-  downloadSearchResult=[{id:5,state:'complete',bytesReceived:100,totalBytes:100,mime:'image/jpeg'}];
+  downloadSearchResult=[{id:5,state:'complete',bytesReceived:100,totalBytes:100,mime:'image/jpeg',exists:true}];
   assert.equal(typeof downloadChangeListener,'function');
   downloadChangeListener({id:5,state:{current:'interrupted'},error:{current:'SERVER_FAILED'}});
   await new Promise(resolve=>setTimeout(resolve,0));
   await vm.runInContext('downloadAuditQueue',context);
   assert.equal(ledger.get(5).status,'completed','event reconciliation must use the current browser state');
   assert.equal(ledger.get(5).bytesReceived,100);
+  assert.equal(ledger.get(5).fileExists,true,'browser DownloadsItem.exists must be persisted as disk evidence');
   await context.updateDownloadAudit(5,{status:'interrupted',errorCode:'SERVER_FAILED'});
   assert.equal(ledger.get(5).status,'completed','a stale terminal event must not downgrade completed');
   ledger.set(6,{id:6,taskId:'retry',status:'interrupted',errorCode:'NETWORK_FAILED'});
@@ -81,10 +82,11 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   assert.equal(ledger.get(6).status,'completed','a later confirmed completion may upgrade interrupted');
   // The shared admission helper is also used by resource-file downloads.
   ledger.clear();data.downloadAudit={};failLedgerPutCount=1;
-  downloadSearchResult=[{id:7,state:'complete',bytesReceived:77,totalBytes:77,mime:'application/pdf'}];
+  downloadSearchResult=[{id:7,state:'complete',bytesReceived:77,totalBytes:77,mime:'application/pdf',exists:true}];
   assert.equal(await context.persistQueuedDownloadAudit(7,{status:'queued',quality:'resource-file'}),true);
   assert.equal(ledger.get(7).status,'completed','resource-file admission must reconcile fast completion after a transient ledger write');
   assert.equal(ledger.get(7).bytesReceived,77);
+  assert.equal(ledger.get(7).fileExists,true);
   failLedgerPutCount=3;downloadSearchResult=[];
   await assert.rejects(context.persistQueuedDownloadAudit(8,{status:'queued',quality:'resource-file'}),/DOWNLOAD_AUDIT_PERSIST_FAILED/);
   assert.ok(cancelledDownloads.includes(8),'a browser download without a durable audit row must be canceled');
@@ -112,12 +114,13 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   await context.downloadImages([{...image,downloadUrl:image.verifiedOriginalUrl}]);
   assert.equal(ledger.get(3).quality,'verified-original');
   ledger.clear();data.downloadAudit={};failLedgerPutCount=1;
-  downloadSearchResult=[{id:3,state:'complete',bytesReceived:100,totalBytes:100,mime:'image/jpeg'}];
+  downloadSearchResult=[{id:3,state:'complete',bytesReceived:100,totalBytes:100,mime:'image/jpeg',exists:true}];
   const recovered=await context.downloadImages([{...image,downloadUrl:image.verifiedOriginalUrl}]);
   assert.equal(recovered.queued,1,'transient first audit write must recover before reporting queued');
   assert.equal(ledger.get(3).status,'completed','fast completion must be reconciled after the queued audit retry');
   assert.equal(ledger.get(3).verifiedOriginalSha256,'a'.repeat(64));
   assert.equal(ledger.get(3).bytesReceived,100);
+  assert.equal(ledger.get(3).fileExists,true);
   downloadSearchResult=[];
   console.log('PASS gallery task identity, transient audit-write recovery and fast-completion reconciliation');
 })().catch(error => { console.error(error); process.exitCode=1; });
