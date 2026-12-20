@@ -2852,3 +2852,15 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **复测状态**：上述 retry fixture 修复后的当前 HEAD 为 `4118b584122f71b5e5b186b7d9058b2e91e6505d`。Push Run `50636956420` 与 PR Run `50636959949` 当时仍在 pending，尚无该修复的 Runner 通过证据；不得把前一提交的 28/28 分页通过扩展为完整专项通过。
 - **准入/宿主边界**：`.github/workflows/main-v4-initial-admission.yml` 当前分支定义仅配置 `pull_request` 触发；Push 事件产生零 Job 不构成测试失败或通过。main 基线该 workflow 的 job 条件仍只允许 `integration/v4-convergence`，本 PR 的主准入 PR Runner 尚未取得可用证据。Windows Chrome 安装/升级、真实 Downloads API 与文件 SHA 对照、真实 Google/Bing/Yandex/Baidu/Sogou/360 网页及七界面人工视觉验收仍 NOT_RUN。
 - **发布边界**：不合并、不改 main、不生成正式安装包、不发布。当前环境仍无真实子代理 spawn 接口，未将并行工具调用冒充子代理。
+
+
+## 2026-12-20｜图库重试、普通网页采集与 Guard 原生 Runner 闭环（GALLERY-RETRY-WEB-COLLECTION-GUARD-RUN-09）
+
+- **精确测试基线**：PR #102，分支 `fix/v4-host-feedback-20261207`，Runner checkout HEAD `9ca1accacf2b8da79f597ed8cd3dbee834b04b02`，当时状态 OPEN / DRAFT / TEST-ONLY。后续分支继续推进；本条记录只对该精确 SHA 负责。
+- **有效 PR Runner**：GitHub Actions `Download evidence consistency regression`，Run `50639069987`，Job `156255010434`，事件 `pull_request`，checkout SHA 与上述 HEAD 完全一致，Job conclusion SUCCESS。
+- **本轮通过步骤**：generation-scoped deduplication / Worker recovery；atomic download ledger / original-byte verification；original SHA-256 / quality evidence；shared current-disk evidence / cleanup-signature stability；task recovery / gallery-source evidence chain；task DB transaction / batch generation fences；download cleanup races / gallery recovery storage；page extraction / detail relations / cross-session pagination；Python Guard syntax / self-test；Full V4 source admission Guard。所有步骤均为该 PR Job 的 SUCCESS，不是零 Job 事件。
+- **关键回归输出**：页面抽取、详情页关联、跨引擎来源与分页专项 `TOTAL 29 PASS 0 FAIL`；图库重试最终写入与代次/租约/文档边界场景 `TOTAL 12/12 PASS`。日志明确通过跨会话分页检查点恢复、原有图片和来源证据保留、详情页候选与来源页关联、同引擎去重不丢发布者来源等断言。
+- **本轮测试装配修复**：retry fixture 从同一生产源提取代次验证、检查点摘要、原图集合证据和重试函数；最终文档重新绑定故障注入调整到最终提交绑定调用，避免把中间检查点的只读绑定误当成最终提交边界。测试没有通过放宽生产身份规则来规避。
+- **精确 Guard 同步**：`tests/main-v4-retry-final-write-fence.cjs` Blob `ce54bfe08d5196e83bd8a2a7dbe8f83ea5d3b422`；`tools/main_integration_guard.py` Blob `848c6dfba88c34b2046bf3d5ce24bc5df5fe4493`。Guard 的源清单、工作流清单与 supplemental pin 对该测试采用同一精确 Blob。
+- **证据限制**：该 Runner 的测试使用模拟 Chrome tabs/storage/locks 和合成页面 fixture；它不证明 Windows Chrome 扩展安装/升级/回滚、真实 Downloads API 文件落盘/删除/改名、真实用户文件 SHA/byteLength、真实 Google/Bing/Yandex/Baidu/Sogou/360 页面采集或七界面人工视觉验收。Run 未生成 artifact；本记录仅引用 Job 日志和结论。
+- **剩余准入状态**：本轮通过的是 focused PR regression workflow 与其中执行的完整 source admission Guard；`.github/workflows/main-v4-initial-admission.yml` 在 PR base workflow 条件下仍出现零 Job 记录，不把它算作 PASS 或业务测试失败。Windows 原生宿主与真实网页验收仍 NOT_RUN / BLOCKED。PR #102 继续 OPEN / DRAFT，不打包。
