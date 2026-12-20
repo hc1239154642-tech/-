@@ -4202,6 +4202,13 @@ async function createRetryCollectorTab(url, original, taskId, title) {
   }
 }
 
+async function retryImageSetEvidence(rows){
+  const keys=[...new Set((Array.isArray(rows)?rows:[]).map(image=>JingSouSearchContinuation.identity(image)).filter(key=>typeof key==="string"&&key))].sort();
+  const bytes=new TextEncoder().encode(JSON.stringify(keys));
+  const digest=await crypto.subtle.digest("SHA-256",bytes);
+  return {count:keys.length,sha256:Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("")};
+}
+
 function retryCheckpointReadOnlyRecoveryEligible(phase,cursor,tabIdentity,uploadConfirmed,committedImages,stagedImages,stagedPayload){
   if(phase!=="page-committed"||uploadConfirmed!==true||!cursor||!tabIdentity||
      cursor.mode!=="same-document-read-only"||cursor.nextUrl!==""||cursor.collectionComplete!==true||
@@ -4276,12 +4283,6 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
   // an upload or an uncertain navigation automatically after an MV3 restart.
   const safeRetryUrl=(value,max)=>{if(typeof value!=="string"||!value||value.length>max)return "";try{const u=new URL(value);return ["http:","https:"].includes(u.protocol)&&!u.username&&!u.password?u.href:"";}catch{return "";}};
   const safeRetryDocumentId=value=>typeof value==="string"&&value.length<=256&&!value.split("").some(ch=>ch.charCodeAt(0)<32)?value:"";
-  const retryImageSetEvidence=async rows=>{
-    const keys=[...new Set((Array.isArray(rows)?rows:[]).map(image=>JingSouSearchContinuation.identity(image)).filter(key=>typeof key==="string"&&key))].sort();
-    const bytes=new TextEncoder().encode(JSON.stringify(keys));
-    const digest=await crypto.subtle.digest("SHA-256",bytes);
-    return {count:keys.length,sha256:Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("")};
-  };
   const persistRetryCheckpoint=async(phase,details={})=>mutate(async()=>{
     const latest=await readGalleryTask(taskId);
     if(!sameTask(latest)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
@@ -4319,12 +4320,12 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       pending:!!observedTab?.pendingUrl,complete:observedTab?.status==="complete"};
     const uploadEvidenceConfirmed=retryUploadReceiptConfirmed(localImage,uploadReceipt);
     const recoveryProofEligible=retryCheckpointReadOnlyRecoveryEligible(phaseName,cursor,tabIdentity,uploadEvidenceConfirmed,committedImages,stagedImages,stagedPayload);
-    const proofMaterial=JSON.stringify({taskId,taskCreatedAt:generation,engineId:engine.id,tabIdentity,cursor,uploadReceipt,committedImages,stagedImages,stagedPayload,recoveryProofEligible});
+    const proofMaterial=JSON.stringify({taskId,taskCreatedAt:generation,engineId:engine.id,tabIdentity,cursor,uploadReceipt,committedImages,stagedImages,stagedPayload,localImage,recoveryProofEligible});
     const proofBytes=new TextEncoder().encode(proofMaterial);
     const proofDigest=await crypto.subtle.digest("SHA-256",proofBytes);
     const checkpoint={version:2,phase:phaseName,taskId,taskCreatedAt:generation,engineId:engine.id,
       tabId,tabIdentity,cursor,page:cursor.page,pageUrl,nextUrl,documentId,mode:cursor.mode,
-      uploadReceipt,committedImages,stagedImages,stagedPayload,recoveryProofEligible,
+      uploadReceipt,committedImages,stagedImages,stagedPayload,localImage,recoveryProofEligible,
       checkpointDigest:Array.from(new Uint8Array(proofDigest),value=>value.toString(16).padStart(2,"0")).join(""),
       updatedAt:Date.now(),requiresUserAction:true,replaySafe:false};
     statuses[engine.id]={...statuses[engine.id],...(details.statusPatch||{}),recoveryCheckpoint:checkpoint};
@@ -4438,7 +4439,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
         await persistRetryCheckpoint("navigation-pending",{tabId:tab.id,page:info.page+1,pageUrl:info.url,nextUrl:info.nextUrl,documentId:info.documentId,mode:"next-link"});
       }
     });
-    if(["NO_NEXT_PAGE","PAGE_LIMIT"].includes(result.stoppedReason)&&retryPageReceipt&&staged.size){
+    if(result.stoppedReason==="NO_NEXT_PAGE"&&retryPageReceipt&&staged.size){
       // Mint recovery proof only after the collector itself confirms a bounded
       // terminal page. Per-page callbacks run before pagination is probed.
       await persistRetryCheckpoint("page-committed",{tabId:tab.id,page:result.visitedPages,
