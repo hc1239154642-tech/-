@@ -91,7 +91,7 @@ function verifyGalleryRetryGenerationResolution(){
   "retry generation validators exist");
  const validator=source.slice(validatorStart,validatorEnd);
  const generation=source.slice(generationStart,generationEnd);
- const resolve=new Function(validator+"\\n"+generation+";return galleryRetryGeneration;")();
+ const resolve=new Function(validator+"\n"+generation+";return galleryRetryGeneration;")();
  A.equal(resolve({taskId:"T",createdAt:1700000000000},null),1700000000000,"missing caller generation derives exact gallery generation");
  A.equal(resolve({taskId:"T",createdAt:1700000000000},1700000000000),1700000000000,"matching caller generation is preserved");
  A.throws(()=>resolve({taskId:"T",createdAt:1700000000000},1699999999999),/SEARCH_TASK_CHANGED/,"stale caller generation is rejected");
