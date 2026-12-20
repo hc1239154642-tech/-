@@ -217,45 +217,6 @@ jobs:
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'tools/kz-native-host/uninstall.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count) { $errors | Format-List | Out-String | Write-Error }
-      - name: Stage Windows native host source and verified executable
-        shell: pwsh
-        run: |
-          $sourceRoot = (Resolve-Path 'tools/kz-native-host').Path
-          $packageRoot = Join-Path $env:RUNNER_TEMP 'jingsou-windows-native-host'
-          New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
-          Get-ChildItem -LiteralPath $sourceRoot -Recurse -File | Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' } | ForEach-Object {
-            $relative = [IO.Path]::GetRelativePath($sourceRoot, $_.FullName)
-            $target = Join-Path $packageRoot $relative
-            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
-            Copy-Item -LiteralPath $_.FullName -Destination $target -Force
-          }
-          $verification = Join-Path $packageRoot 'verification'
-          New-Item -ItemType Directory -Force -Path $verification | Out-Null
-          $exe = Join-Path $env:RUNNER_TEMP 'jingsou-kz-native-host/JingSou.KzNativeHost.exe'
-          Copy-Item -LiteralPath $exe -Destination (Join-Path $verification 'JingSou.KzNativeHost.exe') -Force
-          $identity = [ordered]@{
-            project = 'JingSou'
-            component = 'KZ Native Messaging Host'
-            source_commit = (git rev-parse HEAD).Trim()
-            source_tree = (git rev-parse 'HEAD^{tree}').Trim()
-            executable_sha256 = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
-            compile = 'PASS'
-            protocol_self_test = 'PASS'
-            framed_protocol_regression = 'PASS'
-            installer_uninstaller_parse = 'PASS'
-            real_chrome_native_messaging = 'NOT_RUN'
-            real_yandex_kz_dialog = 'NOT_RUN'
-            publish = 'NOT_PUBLISHED'
-          }
-          $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $packageRoot 'BUILD-IDENTITY.json') -Encoding utf8
-      - name: Retain Windows native host TEST-ONLY component
-        uses: actions/upload-artifact@v4
-        with:
-          name: jingsou-v4-windows-native-host-test-only-${{ github.sha }}
-          path: ${{ runner.temp }}/jingsou-windows-native-host/
-          if-no-files-found: error
-          retention-days: 14
-
   assemble-product-measurement-package:
     name: Assemble integrated TEST-ONLY product measurement package
     needs: [download-evidence-regression, windows-native-host]
