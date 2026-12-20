@@ -97,9 +97,14 @@ verifyGalleryRetryGenerationResolution();
 
 function verifyInterruptedGalleryManagerState(){
  const source=fs.readFileSync("background.js","utf8");
+ const validatorStart=source.indexOf("function isGalleryRetryGeneration(");
+ const validatorEnd=source.indexOf("\nfunction galleryRetryGeneration",validatorStart);
  const start=source.indexOf("function interruptedGallery("),end=source.indexOf("\nasync function reconcileInterruptedLiveSearch",start);
- A.ok(start>=0&&end>start,"interrupted gallery reconciliation helper exists");
- const recover=new Function(source.slice(start,end)+";return interruptedGallery;")();
+ A.ok(validatorStart>=0&&validatorEnd>validatorStart&&start>=0&&end>start,
+  "interrupted gallery reconciliation helper and generation validator exist");
+ const validator=source.slice(validatorStart,validatorEnd);
+ const interrupted=source.slice(start,end);
+ const recover=new Function(validator+"\\n"+interrupted+";return interruptedGallery;")();
  const createdAt=1700000000000,now=1700000009000;
  const managerJob={version:1,managerTaskId:"gallery-retry-group:12345678-abcd",managerGeneration:createdAt,
   galleryTaskId:"gallery-task-001",galleryGeneration:createdAt,engineId:"google-lens",state:"running",updatedAt:createdAt+10};
