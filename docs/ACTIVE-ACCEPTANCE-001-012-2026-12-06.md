@@ -1,3 +1,12 @@
+## 2026-12-20｜视觉匹配模型 V3 第三轮图库身份隔离整改（VISUAL-MATCH-MODEL-V3-03）
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207`；基于本轮执行时分支 HEAD `a03685333d06e27c60f3262084118671ff8e260c` 增量修改，保留并发提交；main base `c96974d8703c285e40ed97ff960b95d31dddfc03`。
+- **发现问题**：`visual-score.rank` 在未提供 scope 时直接信任 Map 中同 result key 的视觉记录，没有始终核对候选 URL 与当前列表唯一性；同一 resultId 被复用、URL 改变或重复卡片可能继承旧视觉分数。生产 gallery 当前传入 task scope，但模块本身的安全边界仍应自洽。
+- **源码整改**：不论是否提供 scope，均按当前 raw/visible 集合建立身份计数；视觉记录必须同时匹配唯一 result key、唯一可见卡片、原始 URL、记录 URL。提供 scope 时额外要求 taskId 一致。重复身份、URL 变化、跨任务记录全部降为视觉未核验，不把旧分数用于排序。
+- **回归**：新增 stale URL、duplicate result identity、stale task 三类负例；保留原 V3 模型、V2 兼容、文本证据和 URL-only 不得冒充文本证据测试。
+- **局部验证**：工具侧 V8 isolate 执行当前精确模型及测试 Blob，V3 合成夹具、严格描述符校验、预计算联合颜色匹配、V2 兼容、高清候选门槛、URL/重复身份/task 隔离全部通过。不是原生 Node 或浏览器实机证据。
+- **状态**：CI/Windows/真实照片 Top-K 仍未执行；不更改既有总体验收状态。当前没有真实子代理启动工具，未伪称并行 Agent 审查。PR #102 继续 Draft / TEST-ONLY，不合并、不打包、不发布。
+
 ## 2026-12-20｜视觉匹配模型 V3 第二轮性能与输入完整性整改（VISUAL-MATCH-MODEL-V3-02）
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207`；本轮代码修改基于最新分支父提交 `fde8de49afee43748ca72689892bf82a1bd45218`，保留并发提交；base main `c96974d8703c285e40ed97ff960b95d31dddfc03`。

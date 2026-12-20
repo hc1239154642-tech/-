@@ -186,10 +186,15 @@ function combine({visual=null,text=null,weight=65}={}){
 function rank(items,query,records,weight=65,scoreText,scope){
  const rows=Array.isArray(items)?items:[],counts=new Map(),urls=new Map(),visibleCounts=new Map();
  const keyOf=x=>String(x.resultId||x.url||""),urlOf=x=>String(x.url||x.originalUrl||"");
- if(scope){for(const x of Array.isArray(scope.raw)?scope.raw:[]){const k=keyOf(x);counts.set(k,(counts.get(k)||0)+1);urls.set(k,urlOf(x));}for(const x of rows){const k=keyOf(x);visibleCounts.set(k,(visibleCounts.get(k)||0)+1);}}
+ const identityRows=scope&&Array.isArray(scope.raw)?scope.raw:rows;
+ for(const x of identityRows){const k=keyOf(x);counts.set(k,(counts.get(k)||0)+1);urls.set(k,urlOf(x));}
+ for(const x of rows){const k=keyOf(x);visibleCounts.set(k,(visibleCounts.get(k)||0)+1);}
  const out=rows.map((image,index)=>{
    const imageKey=keyOf(image),record=records.get(imageKey);
-   const visual=!scope?record:imageKey&&counts.get(imageKey)===1&&visibleCounts.get(imageKey)===1&&urls.get(imageKey)===urlOf(image)&&record?.url===urlOf(image)&&record.taskId===scope.taskId?record:undefined;
+   const identityMatches=!!imageKey&&counts.get(imageKey)===1&&visibleCounts.get(imageKey)===1&&
+     urls.get(imageKey)===urlOf(image)&&record?.url===urlOf(image);
+   const taskMatches=!scope||record?.taskId===scope.taskId;
+   const visual=identityMatches&&taskMatches?record:undefined;
    const text=String(query||"").trim()?scoreText(image,query):null;
    const textEvidence=Boolean(text?.matched&&text.evidence!=="URL_ONLY_OR_NONE");
    const textScore=textEvidence?Math.round(100*(0.7*text.hits/Math.max(1,text.total)+

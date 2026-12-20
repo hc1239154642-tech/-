@@ -54,6 +54,13 @@ const verified=visual.rank([{url:'a',title:'garden scene'}],'garden',records,65,
  ()=>({matched:true,hits:1,total:1,score:5,evidence:'TITLE'}));
 A.ok(verified[0].combinedRelevance!==null);
 A.ok(verified[0].visualSimilarityEvidence.jointColor!==null);
+const staleUrl=visual.rank([{resultId:'a',url:'different-url'}],'garden',records,65,()=>({matched:true,hits:1,total:1,score:5,evidence:'TITLE'}));
+A.equal(staleUrl[0].visualSimilarity,null,'visual score must not cross a reused result identity with a different URL');
+const duplicateIdentity=visual.rank([{resultId:'a',url:'a'},{resultId:'a',url:'a'}],'garden',records,65,()=>({matched:true,hits:1,total:1,score:5,evidence:'TITLE'}));
+A.ok(duplicateIdentity.every(x=>x.visualSimilarity===null),'duplicate result identities must not inherit a unique visual score');
+const staleTask=visual.rank([{resultId:'a',url:'a'}],'garden',records,65,()=>({matched:true,hits:1,total:1,score:5,evidence:'TITLE'}),{raw:[{resultId:'a',url:'a'}],taskId:'new-task'});
+A.equal(staleTask[0].visualSimilarity,null,'visual score must not cross task generations');
+
 A.throws(()=>visual.features(new Uint8Array(4),1,1),/9×8/);
 const malformed=(patch)=>({...ref,...patch});
 A.throws(()=>visual.similarity(malformed({hash:[...ref.hash.slice(0,63),2]}),ref),/视觉特征缺失/,'hash bits outside binary range must be rejected');
