@@ -90,7 +90,7 @@ function identity(image){
 }
 function knownSources(image){
   const values=[image?.sourcePage,...(Array.isArray(image?.sourcePages)?image.sourcePages:[])];
-  const sensitive=/^(?:token|access_token|auth|authorization|session|sessionid|sid|signature|sig|key|api_key)$/i;
+  const sensitive=/^(?:token|access[_-]?token|auth(?:orization)?|auth[_-]?token|session(?:[_-]?id)?|sid|signature|sig|key|api[_-]?key|jwt|auth[_-]?key|hdnts|hdnea|awsaccesskeyid|googleaccessid|key-pair-id|policy|expires|x-amz-.+|x-goog-.+|__gda__|cf_clearance|__cf_bm)$/i;
   return [...new Set(values.map(value=>{if(typeof value!=="string"||value.length>8192)return "";try{
     const u=new URL(value),host=u.hostname.toLowerCase().replace(/\.+$/,"");
     if(!["https:","http:"].includes(u.protocol)||u.username||u.password||

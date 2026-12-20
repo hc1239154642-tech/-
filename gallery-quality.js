@@ -107,7 +107,7 @@ function candidateResourceKey(value){
  if(typeof value!=="string"||!value.trim())return "";
  const u=publicHttpsUrl(value.trim());if(!u)return "";
  u.hostname=u.hostname.toLowerCase().replace(/\.+$/,'');
- for(const key of [...u.searchParams.keys()])if(/^(?:token|access_token|auth|authorization|session|sessionid|sid|signature|sig|key|api_key)$/i.test(key))u.searchParams.delete(key);
+ for(const key of [...u.searchParams.keys()])if(/^(?:token|access[_-]?token|auth(?:orization)?|auth[_-]?token|session(?:[_-]?id)?|sid|signature|sig|key|api[_-]?key|jwt|auth[_-]?key|hdnts|hdnea|awsaccesskeyid|googleaccessid|key-pair-id|policy|expires|x-amz-.+|x-goog-.+|__gda__|cf_clearance|__cf_bm)$/i.test(key))u.searchParams.delete(key);
  u.hash="";return u.href;
 }
 function redirectsToPreview(image,bytes){

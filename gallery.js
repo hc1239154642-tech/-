@@ -2190,7 +2190,7 @@ async function measureOriginalImage(url,timeoutMs=8000){
 
 function getImageSourcePage(image) {
   const choices=[image?.sourcePage,...(image?.sourcePages||[])];
-  const sensitive=/^(?:token|access_token|auth|authorization|session|sessionid|sid|signature|sig|key|api_key)$/i;
+  const sensitive=/^(?:token|access[_-]?token|auth(?:orization)?|auth[_-]?token|session(?:[_-]?id)?|sid|signature|sig|key|api[_-]?key|jwt|auth[_-]?key|hdnts|hdnea|awsaccesskeyid|googleaccessid|key-pair-id|policy|expires|x-amz-.+|x-goog-.+|__gda__|cf_clearance|__cf_bm)$/i;
   for(const value of choices){
     if(!isImageHttpUrl(value))continue;
     try{

@@ -38,7 +38,7 @@ const publisherPageUrl = raw => {
     if (!["http:","https:"].includes(u.protocol) || u.username || u.password) return "";
     if (/\.(?:avif|bmp|gif|jpe?g|png|svg|tiff?|webp)(?:$|[?#])/i.test(u.pathname)) return "";
     if (blockedHost.test(u.hostname.toLowerCase())) return "";
-    for (const key of [...u.searchParams.keys()]) if (/^(?:token|access_token|auth|authorization|session|sessionid|sid|signature|sig|key|api_key)$/i.test(key)) u.searchParams.delete(key);
+    for (const key of [...u.searchParams.keys()]) if (/^(?:token|access[_-]?token|auth(?:orization)?|auth[_-]?token|session(?:[_-]?id)?|sid|signature|sig|key|api[_-]?key|jwt|auth[_-]?key|hdnts|hdnea|awsaccesskeyid|googleaccessid|key-pair-id|policy|expires|x-amz-.+|x-goog-.+|__gda__|cf_clearance|__cf_bm)$/i.test(key)) u.searchParams.delete(key);
     u.hash = "";
     return u.href;
   } catch { return ""; }
@@ -67,11 +67,18 @@ A.equal(sourcePageFromCard(ambiguousCard,ambiguousCard,[previewBase+"multi.jpg"]
 const imageOnly = mockNode({"data-source-url":previewBase+"full.jpg"},null,[],[{}]);
 A.equal(sourcePageFromCard(imageOnly,imageOnly,[previewBase+"thumb.jpg"]),"","image-file URL is not accepted as a publisher page");
 const privateSource="https://publisher.example/article/landscape?token=secret&view=full";
+const awsSource="https://publisher.example/article/landscape?X-Amz-Signature=secret&X-Amz-Credential=credential&X-Amz-Date=20261220T000000Z&view=full#section";
+const awsClean="https://publisher.example/article/landscape?view=full";
 const privateCard=mockNode({m:JSON.stringify({purl:privateSource,murl:previewBase+"private.jpg"})},null,[],[{}]);
 A.equal(sourcePageFromCard(privateCard,privateCard,[previewBase+"private.jpg"]),"https://publisher.example/article/landscape?view=full","card provenance strips credentials while retaining non-sensitive query");
+const awsCard=mockNode({m:JSON.stringify({purl:awsSource,murl:previewBase+"aws.jpg"})},null,[],[{}]);
+A.equal(sourcePageFromCard(awsCard,awsCard,[previewBase+"aws.jpg"]),awsClean,"AWS presigned publisher query is stripped while view is retained");
 const continued=Continuation.mergePageResults([],[{url:previewBase+"continued.jpg",engineId:"privacy-test",sourcePage:privateSource,sourcePages:[privateSource]}],1,"privacy-test");
 A.equal(continued.items[0].sourcePage,"https://publisher.example/article/landscape?view=full","continuation provenance is sanitized before persistence");
 A.deepEqual(continued.items[0].sourcePages,["https://publisher.example/article/landscape?view=full"]);
+const continuedAws=Continuation.mergePageResults([],[{url:previewBase+"continued-aws.jpg",engineId:"aws-privacy-test",sourcePage:awsSource,sourcePages:[awsSource]}],1,"aws-privacy-test");
+A.equal(continuedAws.items[0].sourcePage,awsClean,"continuation strips AWS presigned query fields");
+A.deepEqual(continuedAws.items[0].sourcePages,[awsClean]);
 A.match(background,/const source=publisherPageUrl\(sourcePage\);/,"all engine source pages pass publisher-page validation");
 
 const appendStart = background.indexOf("function imageVariants(");
@@ -89,6 +96,7 @@ const resolveSource = new Function("URL",
 A.equal(resolveSource({sourcePage:privateSource}),"https://publisher.example/article/landscape?view=full","gallery source link never exposes sensitive query parameters");
 A.equal(resolveSource({sourcePage:"https://user:pass@publisher.example/article"}),"","gallery source resolver rejects credential-bearing publisher URLs");
 A.equal(resolveSource({sourcePage:"https://www.google.com./search?q=x"}),"","gallery source resolver rejects trailing-dot provider hostnames");
+A.equal(resolveSource({sourcePage:awsSource}),awsClean,"gallery source resolver strips AWS signed query fields");
 const rawPage="https://publisher.example/article/landscape?token=secret&view=full#section";
 const rawMap=new Map(),rawSeen=new Map();
 append.appendEngineImageBatch(rawMap,[{engineId:"raw-source",url:previewBase+"raw.jpg",sourcePage:rawPage,sourcePages:[rawPage]}],"raw-source",rawSeen);
@@ -101,6 +109,7 @@ A.equal([...rawUnmerged.values()][0].sourcePage,"https://publisher.example/artic
 A.equal(append.imageSourcePages({sourcePage:"https://user:pass@publisher.example/article"}).length,0,"credential-bearing publisher URL rejected");
 A.equal(append.imageSourcePages({sourcePage:"https://www.google.com./search?q=x"}).length,0,"trailing-dot provider hostname rejected");
 A.equal(append.imageSourcePages({sourcePage:publisher,sourcePages:"invalid"}).length,1,"non-array sourcePages cannot be expanded as characters");
+A.deepEqual(append.imageSourcePages({sourcePage:awsSource}),[awsClean],"append persistence strips AWS signed query fields");
 const allImages = [];
 for (const [engineId,providerUrl] of providers) {
   const rejected = Continuation.joinProvenance(
