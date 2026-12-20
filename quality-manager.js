@@ -112,10 +112,15 @@ function render(){
         const record={...expectedAttempt,fileExists:true,diskCheckedAt:Date.now(),expectedWidth:expectedAttempt.verifiedOriginalWidth||expectedAttempt.expectedWidth,expectedHeight:expectedAttempt.verifiedOriginalHeight||expectedAttempt.expectedHeight};
         const confirmDiskItem=async()=>{
           const [item]=await chrome.downloads.search({id:Number(id)});
-          if(!item||item.id!==Number(id)||item.state!=="complete"||item.exists!==true)throw new Error(item?.exists===false?"浏览器下载文件已不存在":"浏览器尚未确认该下载文件实际落盘");
-          const received=Number(item.bytesReceived)||0,total=Number(item.totalBytes)||0;
-          if(!Number.isSafeInteger(received)||received<=0||received!==Number(expectedAttempt.bytesReceived)||
-             Number(expectedAttempt.totalBytes)>0&&total!==Number(expectedAttempt.totalBytes))throw new Error("浏览器文件状态或字节数已变化，请刷新下载记录");
+          const proof=core.browserFileProof(item,f,expectedAttempt);
+          if(!proof.matched)throw new Error(({
+            BROWSER_DOWNLOAD_ITEM_MISMATCH:"浏览器下载 ID 与核验记录不一致",
+            BROWSER_DOWNLOAD_NOT_COMPLETE:"浏览器下载尚未完成",
+            DISK_FILE_MISSING:"浏览器下载文件已不存在",
+            BROWSER_FILENAME_MISMATCH:"所选文件名与浏览器下载记录不一致",
+            BROWSER_FILE_BYTES_MISMATCH:"所选文件大小与浏览器实际接收字节数不一致",
+            BROWSER_TOTAL_BYTES_MISMATCH:"浏览器报告的总字节数与下载记录不一致"
+          })[proof.reason]||"浏览器文件状态未通过核验");
           return item;
         };
         input.disabled=true;
