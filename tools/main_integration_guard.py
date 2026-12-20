@@ -2468,7 +2468,7 @@ AUTHORIZED = {
             {'path': 'tests/wf-shopify-upload-result-fence.cjs', 'blob': ('100644', '90d39a8b3d6319c6aa24d920457612af14a73a1a')},
             {'path': 'tests/wf-upload-document-receipt.cjs', 'blob': ('100644', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf')},
             {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
-            {'path': 'tests/page-image-extraction.cjs', 'blob': ('100644', 'c1e4d384a23f80b43046e8888b427339108a180c')},
+            {'path': 'tests/page-image-extraction.cjs', 'blob': ('100644', 'b62d20fc6fc0823f0162dbce0eb0f27e2c08a144')},
             {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '4e76b02a06336817224bb30eae124581423d51fa')},
             {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', 'd3d2b76e1dab19956f1df92d8af25ce640fd2c27')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '5584a92477641868145bcc114a9579f909f1066b')},
@@ -3322,9 +3322,9 @@ AUTHORIZED = {
 
     'tests/page-image-extraction.cjs': {
         'before': None,
-        'after': ('100644', 'c1e4d384a23f80b43046e8888b427339108a180c'),
+        'after': ('100644', 'b62d20fc6fc0823f0162dbce0eb0f27e2c08a144'),
         'test': 'tests/page-image-extraction.cjs',
-        'test_blob': ('100644', 'c1e4d384a23f80b43046e8888b427339108a180c'),
+        'test_blob': ('100644', 'b62d20fc6fc0823f0162dbce0eb0f27e2c08a144'),
     },
     'tests/cross-engine-source-provenance.cjs': {
         'before': None,
