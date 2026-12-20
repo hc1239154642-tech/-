@@ -250,7 +250,7 @@ AUTHORIZED = {
 
     },
     'tests/r15-s63-r12-site-pagination-policy.cjs': {
-        'before': None,
+        'before': ('100644', '21a607f9c9ec424a6b1a950cae720c489e641c81'),
         'after': ('100644', 'dbdc9ab3c5ac5f0ef3f4aa05fa39b994b41283e7'),
         'test': 'tests/r15-s63-r12-site-pagination-policy.cjs',
         'test_blob': ('100644', 'dbdc9ab3c5ac5f0ef3f4aa05fa39b994b41283e7'),
