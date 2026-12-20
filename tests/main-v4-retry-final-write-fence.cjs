@@ -301,21 +301,24 @@ function verifyRetryUploadReceiptEvidence(){
  }
  A.equal(validate(false,null),true,"non-upload search requires no upload receipt");
  A.equal(validate(false,{}),false,"unexpected upload receipt cannot be ignored for non-upload path");
- const cursor={page:2,pageUrl:"https://example.test/results?page=2",nextUrl:"",documentId:"doc-current",mode:"same-document-read-only",tabId:17,windowId:3,groupId:9};
+ const cursor={page:2,pageUrl:"https://example.test/results?page=2",nextUrl:"",documentId:"doc-current",mode:"same-document-read-only",engineId:"google-lens",collectionComplete:true,tabId:17,windowId:3,groupId:9};
  const tab={tabId:17,windowId:3,groupId:9,documentId:"doc-current",documentBound:true,urlMatchesPage:true,
   observedUrl:cursor.pageUrl,pending:false,complete:true};
  const committed={count:2,sha256:"a".repeat(64)};
- A.equal(recovery("page-committed",cursor,tab,true,committed,{count:0,sha256:"b".repeat(64)}),true,
+ const stagedEvidence={count:1,sha256:"c".repeat(64)};
+ const stagedPayload=snapshot(durableRows,"google-lens");
+ A.equal(recovery("page-committed",{...cursor,collectionComplete:false},tab,true,committed,stagedEvidence,stagedPayload),false,"a page callback alone cannot prove collection completion");
+ A.equal(recovery("page-committed",cursor,tab,true,committed,stagedEvidence,stagedPayload),true,
   "only an unchanged current Document with a same-document read-only cursor and no volatile staged images is eligible");
- A.equal(recovery("navigation-pending",cursor,tab,true,committed,{count:0,sha256:"b".repeat(64)}),false,"navigation-pending is never replayable");
- A.equal(recovery("page-committed",{...cursor,mode:"next-link",nextUrl:"https://example.test/results?page=3"},tab,true,committed,{count:0,sha256:"b".repeat(64)}),false,"next-page navigation is never replayed by recovery");
- A.equal(recovery("page-committed",{...cursor,nextUrl:"https://evil.example/steal"},tab,true,committed,{count:0,sha256:"b".repeat(64)}),false,"cross-origin cursor is rejected");
- A.equal(recovery("page-committed",cursor,{...tab,documentId:"replacement-doc"},true,committed,{count:0,sha256:"b".repeat(64)}),false,"replacement Document is rejected");
- A.equal(recovery("page-committed",{...cursor,groupId:8},tab,true,committed,{count:0,sha256:"b".repeat(64)}),false,"collector group identity mismatch is rejected");
- A.equal(recovery("page-committed",cursor,{...tab,pending:true},true,committed,{count:0,sha256:"b".repeat(64)}),false,"pending navigation is rejected");
- A.equal(recovery("page-committed",cursor,tab,false,committed,{count:0,sha256:"b".repeat(64)}),false,"unconfirmed upload receipt is rejected");
- A.equal(recovery("page-committed",cursor,tab,true,committed,{count:1,sha256:"b".repeat(64)}),false,"volatile staged images cannot be treated as durable recovery data");
- A.equal(recovery("page-committed",{...cursor,pageUrl:"javascript:alert(1)"},tab,true,committed,{count:0,sha256:"b".repeat(64)}),false,"unsafe page URL is rejected");
+ A.equal(recovery("navigation-pending",cursor,tab,true,committed,stagedEvidence,stagedPayload),false,"navigation-pending is never replayable");
+ A.equal(recovery("page-committed",{...cursor,mode:"next-link",nextUrl:"https://example.test/results?page=3"},tab,true,committed,stagedEvidence,stagedPayload),false,"next-page navigation is never replayed by recovery");
+ A.equal(recovery("page-committed",{...cursor,nextUrl:"https://evil.example/steal"},tab,true,committed,stagedEvidence,stagedPayload),false,"cross-origin cursor is rejected");
+ A.equal(recovery("page-committed",cursor,{...tab,documentId:"replacement-doc"},true,committed,stagedEvidence,stagedPayload),false,"replacement Document is rejected");
+ A.equal(recovery("page-committed",{...cursor,groupId:8},tab,true,committed,stagedEvidence,stagedPayload),false,"collector group identity mismatch is rejected");
+ A.equal(recovery("page-committed",cursor,{...tab,pending:true},true,committed,stagedEvidence,stagedPayload),false,"pending navigation is rejected");
+ A.equal(recovery("page-committed",cursor,tab,false,committed,stagedEvidence,stagedPayload),false,"unconfirmed upload receipt is rejected");
+ A.equal(recovery("page-committed",cursor,tab,true,committed,{count:2,sha256:"d".repeat(64)},stagedPayload),false,"volatile staged images cannot be treated as durable recovery data");
+ A.equal(recovery("page-committed",{...cursor,pageUrl:"javascript:alert(1)"},tab,true,committed,stagedEvidence,stagedPayload),false,"unsafe page URL is rejected");
  console.log("PASS retry recovery is limited to a proven same-document read-only checkpoint"); 
  console.log("PASS retry checkpoint requires complete durable upload handoff and result receipt");
 }
