@@ -97,7 +97,10 @@ function render(){
           if(!confirm(`确认将所选文件的核验结果关联到下载 ID #${id}？必须先核对文件与下载记录对应。`))return;
           const sha256=f.size<=64*1024*1024?await core.sha256Bytes(await f.arrayBuffer()):"";
           const diskItem=await confirmDiskItem();
-          const result=core.checkFile({format,width:bitmap.width,height:bitmap.height,size:f.size,sha256},record);
+          // Use the final browser receipt for this check; putCheck commits the
+          // same fileExists/diskCheckedAt evidence into the ledger atomically.
+          const verifiedRecord={...record,fileExists:true,diskCheckedAt:Date.now()};
+          const result=core.checkFile({format,width:bitmap.width,height:bitmap.height,size:f.size,sha256},verifiedRecord);
           if(globalThis.JingSouDownloadLedger){
             await JingSouDownloadLedger.withLock(()=>JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)},expectedAttempt,diskItem));
           }else{
