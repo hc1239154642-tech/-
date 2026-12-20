@@ -25,6 +25,16 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
  await test("verification refreshes stale disk existence atomically",async()=>{const stale={...attempt,fileExists:false,diskCheckedAt:1},d=database([stale]);await d.L.putCheck(check,stale,diskItem);const saved=d.read().rows[0];eq(saved.fileExists,true);ok(saved.diskCheckedAt>1);eq(d.read().checks.length,1)});
  for(const [field,value] of [["taskId","OTHER"],["taskCreatedAt",1700000000001],["resultId","OTHER"],["sourceEngine","bing"]])await test("verification rejects cross-identity "+field,async()=>{const d=database([attempt]);let failed=false;try{await d.L.putCheck({...check,[field]:value},attempt,diskItem)}catch(e){failed=String(e.message).includes("VERIFICATION_IDENTITY_MISMATCH")}ok(failed,"receipt must remain bound to the exact gallery source generation");eq(d.read().checks.length,0)});
  await test("verification rejects changed source byte-length receipt",async()=>{const d=database([attempt]);let failed=false;try{await d.L.putCheck({...check,expectedOriginalBytes:9},attempt,diskItem)}catch(e){failed=String(e.message).includes("VERIFICATION_SOURCE_EVIDENCE_MISMATCH")}ok(failed);eq(d.read().checks.length,0)});
+ await test("verification binds source SHA and photo evidence ID",async()=>{
+  const boundAttempt={...attempt,verifiedOriginalSha256:"a".repeat(64),photoEvidenceId:"photo-evidence-1"};
+  const boundCheck={...check,expectedSha256:"a".repeat(64),photoEvidenceId:"photo-evidence-1"};
+  const good=database([boundAttempt]);await good.L.putCheck(boundCheck,boundAttempt,diskItem);eq(good.read().checks.length,1);
+  for(const [name,patch] of [["sha",{expectedSha256:"b".repeat(64)}],["photo-evidence",{photoEvidenceId:"photo-evidence-2"}],["missing-photo-evidence",{photoEvidenceId:""}]]){
+   const d=database([boundAttempt]);let failed=false;
+   try{await d.L.putCheck({...boundCheck,...patch},boundAttempt,diskItem)}catch(e){failed=String(e.message).includes("VERIFICATION_SOURCE_EVIDENCE_MISMATCH")}
+   ok(failed,"verification must reject "+name+" drift");eq(d.read().checks.length,0);
+  }
+ });
  for(const mode of ["exact","changed-record","changed-check","active"])await test("atomic cleanup "+mode,async()=>{const d=database([mode==="changed-record"?{...attempt,bytesReceived:11}:mode==="active"?{...attempt,status:"downloading"}:attempt,other],[mode==="changed-check"?{...check,sha256:"b".repeat(64)}:check]);const sig=d.L.signature([12],[attempt,other],[check]);let failed=false;try{await d.L.remove([12],sig)}catch{failed=true}eq(failed,mode!=="exact");eq(d.read().rows.length,mode==="exact"?1:2);eq(d.read().checks.length,mode==="exact"?0:1)});
  await test("backup retains all selected ledger fields even without resultId",()=>{const start=managerSrc.indexOf("function exactCleanupBackup("),end=managerSrc.indexOf("function invalidateBackup(",start);ok(start>=0&&end>start);const core={json:()=>JSON.stringify({schema:"jingsou-download-quality-v1",records:[]}),summarize:()=>[]};const backup=new Function("audit","checks","core",managerSrc.slice(start,end)+"\nreturn JSON.parse(exactCleanupBackup([12,13]));")({12:attempt,13:other,14:{id:14,status:"running"}},{12:check,14:{downloadId:14,status:"verified-pass"}},core);eq(backup.attempts,[attempt,other]);eq(backup.checks,[check]);eq(backup.backupSchema,"jingsou-download-ledger-cleanup-v1")});
 
