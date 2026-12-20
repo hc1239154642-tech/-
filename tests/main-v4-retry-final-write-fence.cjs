@@ -1,7 +1,7 @@
 'use strict';
 const A=require('node:assert/strict');
 const fs=require('node:fs');
-async function exercise(src){
+async function exercise(src,gallerySrc=""){
  const cancelStart=src.indexOf('if(message.type==="cancelGalleryEngineRetry"){'),cancelEnd=src.indexOf('if (message.type === "retryLiveEngine")',cancelStart);
  if(cancelStart<0||cancelEnd<=cancelStart)throw Error("gallery retry cancel handler missing");
  if(!src.includes("globalSearchManager.openTaskGroup")||!src.includes("globalSearchManager.addTaskGroupJob")||!src.includes("globalSearchManager.closeTaskGroup")||!src.includes("globalSearchManager.cancelEngine"))throw Error("Gallery Retry is not fully bound to the global manager task-group lifecycle");
@@ -42,6 +42,7 @@ async function exercise(src){
  const retryStart=src.indexOf("async function retryGalleryEngineOnce("),retryEnd=src.indexOf("// Recover the browser",retryStart),retryFunction=src.slice(retryStart,retryEnd);
  if(retryFunction.indexOf("reserveGalleryRetry(retryKey,managerTaskId)")<0||retryFunction.indexOf("reserveGalleryRetry(retryKey,managerTaskId)")>retryFunction.indexOf("await recoveryStartup"))throw Error("retry reservation must precede startup awaits");
  if(!retryFunction.includes("galleryRetryManagerGroupIds.get(groupKey)")||!retryFunction.includes("serialKey:\"gallery-retry:\"+groupKey"))throw Error("concurrent gallery retry reservations must share one manager group and FIFO serial lane");
+ if(!retryFunction.includes('if(outcome.outcome==="cancelled")throw Object.assign(Error("TASK_CANCELLED"),{code:"TASK_CANCELLED"})')||!src.includes('code: typeof error?.code === "string" ? error.code : ""')||!gallerySrc.includes("code:retry?.code||\"\""))throw Error("manager cancellation identity must survive background response and reach the gallery queue");
  const cancelledGalleryRetryKeys=new Set(),galleryRetryManagerTasks=new Map();
  const reserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(galleryRetryManagerTasks);
  const mark=new Function("cancelledGalleryRetryKeys","galleryRetryManagerTasks",src.slice(helperStart,helperEnd)+";return markGalleryRetryCancelled;")(cancelledGalleryRetryKeys,galleryRetryManagerTasks);
@@ -105,6 +106,20 @@ async function exercise(src){
  };
  await safeRetryHarness();
  await safeRetryHarness("standalone");
+ const cancelReservations=new Map(),cancelGroups=new Map(),cancelGroupIds=new Map(),cancelFences=new Set();
+ const cancelReserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(cancelReservations);
+ const cancelManager={openTaskGroup:()=>({accepted:true}),addTaskGroupJob:()=>({accepted:true,jobPromise:Promise.resolve({outcome:"cancelled",error:""})})};
+ const cancelRun=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
+  retryCode+";return retryGalleryEngineOnce;")(
+  Promise.resolve(),Promise.resolve(),cancelReserve,(id,generation,engine)=>JSON.stringify([String(id),Number(generation)||0,String(engine)]),
+  {randomUUID:()=>"cancel-one"},async engines=>engines,()=>false,cancelFences,cancelReservations,cancelGroups,cancelGroupIds,new Set(),
+  (id,generation)=>JSON.stringify([String(id),Number(generation)||0]),cancelManager,{run:async()=>{throw Error("cancelled job must not enter network recovery");}},
+  async()=>{throw Error("cancelled job must not enter network admission");},async()=>{},async id=>({taskId:id,createdAt:7}),async()=>({count:1,total:1}),new Map(),async(_tab,_gallery,fn)=>fn()
+ );
+ const cancelError=await cancelRun({id:"CANCELLED",name:"Cancelled",home:"https://cancel.example/"},"T","value",null,7).then(()=>null,error=>error);
+ A.equal(cancelError?.code,"TASK_CANCELLED","manager cancellation must retain the cooperative cancellation code");
+ A.equal(cancelReservations.size,0,"cancelled retry must release its manager reservation");
+ console.log("PASS manager cancellation retains TASK_CANCELLED through the retry adapter");
  const concurrentReservations=new Map(),concurrentGroups=new Map(),concurrentGroupIds=new Map(),concurrentFences=new Set(),opened=[],added=[];
  const concurrentManager={
   openTaskGroup:({taskId,generation})=>{opened.push({taskId,generation});return {accepted:true};},
@@ -163,4 +178,4 @@ async function exercise(src){
  }
  return rows;
 }
-exercise(fs.readFileSync('background.js','utf8')).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
+exercise(fs.readFileSync('background.js','utf8'),fs.readFileSync('gallery.js','utf8')).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
