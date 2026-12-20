@@ -87,6 +87,7 @@ try {
 
   # A foreign temp junction must fail before uninstall mutates the registry or
   # deletes the otherwise valid owned install. This prevents partial uninstall.
+  Set-Content -LiteralPath $ExePath -Value "test executable"
   $validAgain = [ordered]@{ name = $HostName; path = $ExePath; type = "stdio"; allowed_origins = @("chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/") }
   $validAgain | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $ManifestPath -Encoding utf8
   $outsideTemp = Join-Path $TestRoot "outside-temp-target"
