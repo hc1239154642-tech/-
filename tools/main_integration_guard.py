@@ -2119,6 +2119,12 @@ AUTHORIZED = {
 
 
     },
+    'tests/recovery-gallery-storage.cjs': {
+        'before': ('100644', '7dbeae294818473dd15df5813cfab5bc8e82b13a'),
+        'after': ('100644', '931978e3b22eae6a710e26d72419a235216b5179'),
+        'test': 'tests/recovery-gallery-storage.cjs',
+        'test_blob': ('100644', '931978e3b22eae6a710e26d72419a235216b5179'),
+    },
     'tests/main-v4-concurrent-engine-recovery.cjs': {
         'before': None,
         'after': ('100644', '8a14a831a0fa5e11676c968b66b1bd49c665cd49'),
