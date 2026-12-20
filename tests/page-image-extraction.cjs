@@ -15,7 +15,7 @@ A.ok(gatherMatch&&/initialGalleryExists/.test(gatherMatch[0])&&/GALLERY_TASK_CHA
 const helper=match[0].replace(/\n+\s*function safePageImageNextUrl[\s\S]*$/,'');
 const run=vm.runInNewContext('('+helper+')',{URL,safePublisherPageUrl:value=>{try{const url=new URL(String(value||''));const host=url.hostname.toLowerCase();const blocked=['bing.com','google.com','google.co.jp','google.com.hk','google.co.uk','yandex.com','yandex.kz','ya.ru','sogou.com','tineye.com','lenso.ai','saucenao.com','ascii2d.net','iqdb.org','baidu.com','image.baidu.com','so.com','startpage.com','dogpile.com','qwant.com','duckduckgo.com'];if(!['http:','https:'].includes(url.protocol)||url.username||url.password||/\\.(?:avif|bmp|gif|jpe?g|png|svg|tiff?|webp)$/i.test(url.pathname)||blocked.some(domain=>host===domain||host.endsWith('.'+domain)))return '';url.hash='';return url.href;}catch{return '';}}});
 const galleryUrl='chrome-extension://extension-id/gallery.html';
-const sourceTab={id:17,url:'https://example.test/private?token=secret',title:'SECRET_PAGE_TITLE'};
+const sourceTab={id:17,url:'https://example.test/private?token=secret',title:'SECRET_PAGE_TITLE',windowId:1,groupId:5,documentId:'doc-source'};
 const images=[{url:'https://image.test/private.jpg?sig=secret',bytes:'data:image/png;base64,PRIVATE'}];
 const clone=value=>value===undefined?undefined:structuredClone(value);
 function harness(config={}){
@@ -53,11 +53,16 @@ function paginationHarness(urls,failAt=0,config={}){
   onUpdated:{addListener(fn){updatedListeners.add(fn)},removeListener(fn){updatedListeners.delete(fn)}},
   onRemoved:{addListener(fn){removedListeners.add(fn)},removeListener(fn){removedListeners.delete(fn)}},
   async create(options){if(config.createFail)throw Error('create failed');created.push(options.url);currentUrl=options.url;status='complete';return{id:91}},
-  async get(id){if(id===17){sourceTabReads++;return config.sourceChangeAfterCollect&&sourceTabReads>2?{id:17,url:'https://site.example/changed',status:'complete'}:{id:17,url:urls[0],status:'complete'};}if(id===91)return{id:91,url:currentUrl,status};return null},
+  async get(id){if(id===17){sourceTabReads++;return config.sourceChangeAfterCollect&&sourceTabReads>2?{id:17,url:'https://site.example/changed',windowId:1,groupId:5,status:'complete'}:{id:17,url:urls[0],windowId:1,groupId:5,status:'complete'};}if(id===91)return{id:91,url:currentUrl,status};return null},
   async update(id,options){if(config.updateFail)throw Error('update failed');currentUrl=options.url;status='complete';updates.push(options.url);for(const fn of [...updatedListeners])fn(id,{status:'complete',url:currentUrl},{id,url:currentUrl,status});return{id,url:currentUrl,status}},
   async remove(id){removed.push(id);for(const fn of [...removedListeners])fn(id)}
- },scripting:{async executeScript(){if(config.inspectFail)throw Error('inspect failed');if(config.inspectHang)return new Promise(()=>{});const index=urls.indexOf(currentUrl);if(config.nextResult)return[{result:config.nextResult(index,currentUrl)}];return[{result:index<0||index===urls.length-1?{status:'end'}:{status:'candidate',urls:[urls[index+1]]}}]}}};
- const api=vm.runInNewContext([budgetMatch[0],safeMatch[0],inspectMatch[0],readyMatch[0],navigateMatch[0],crawlMatch[0],'({safePageImageNextUrl,inspectPageImageNextLink,collectPageImagePagination})'].join('\n'),{chrome,URL,setTimeout:config.fastTimeout?(fn)=>setTimeout(fn,5):setTimeout,clearTimeout,Date});
+ },scripting:{async executeScript({target,args}){if(target?.tabId===17)return[{result:{url:args?.[0],ready:true},documentId:config.sourceDocumentId||'doc-source'}];if(config.inspectFail)throw Error('inspect failed');if(config.inspectHang)return new Promise(()=>{});const index=urls.indexOf(currentUrl);if(config.nextResult)return[{result:config.nextResult(index,currentUrl),documentId:'doc-source'}];return[{result:index<0||index===urls.length-1?{status:'end'}:{status:'candidate',urls:[urls[index+1]]},documentId:'doc-source'}]}}};
+ const identityStart=source.indexOf('async function readPageImageDocumentIdentity');
+ const identityEnd=source.indexOf('function safePageImageNextUrl',identityStart);
+ const identityHelpers=identityStart>=0&&identityEnd>identityStart?source.slice(identityStart,identityEnd):'';
+ const api=vm.runInNewContext([budgetMatch[0],identityHelpers,safeMatch[0],inspectMatch[0],readyMatch[0],navigateMatch[0],crawlMatch[0],
+  '({safePageImageNextUrl,inspectPageImageNextLink,collectPageImagePagination,readPageImageDocumentIdentity,pageImageRecoveryIdentityMatches,pageImageResumeProof,claimPageImageResumeReceipt})'].join('\\n'),
+  {chrome,URL,crypto:require('node:crypto').webcrypto,TextEncoder,setTimeout:config.fastTimeout?(fn)=>setTimeout(fn,5):setTimeout,clearTimeout,Date});
  const collect=async tab=>{const index=urls.indexOf(tab.url);if(config.collectHangAt&&index+1===config.collectHangAt)return new Promise(()=>{});if(failAt&&index+1===failAt)throw Error('page extraction failed');return[{url:'https://images.example/shared.jpg',width:100,height:100},{url:'https://images.example/'+(index+1)+'.jpg',width:200,height:200}]};
  return{api,urls,updates,removed,created,collect};
 }
@@ -156,13 +161,9 @@ async function main(){
  h=harness();
  h.options.targetTab={id:null,url:sourceTab.url,title:'resume',detachedResume:true};
  h.options.allowDetachedSource=true;h.options.openGallery=false;
- h.options.collect=async tab=>{A.equal(tab.detachedResume,true);const rows=images.slice();rows.collectionReceipt={mode:'same-origin-pagination',sourceUrl:sourceTab.url,status:'complete',pages:[{index:1,url:sourceTab.url,imageCount:rows.length}],pageCount:1,imageCount:rows.length,nextUrl:'',resumeAvailable:false};return rows;};
- result=await run(h.options);
- A.equal(result.galleryTabId,null);A.equal(h.data.extractedImages.sourceTabId,null);
- A.equal(h.data.extractedImages.collectionReceipt.status,'complete');
- A.equal(h.calls.includes('tabs.create'),false);
- console.log('PASS detached resume descriptor survives the storage transaction without opening a duplicate gallery');
-
+ await A.rejects(run(h.options),error=>error.code==='EXTRACT_SOURCE_TAB_INVALID');
+ A.equal(Object.hasOwn(h.data,'extractedImages'),false);
+ console.log('PASS detached source without original tab identity is rejected before extraction or storage');
  h=harness();
  h.options.targetTabs=[sourceTab,secondTab];
  h.options.tabs.get=async id=>id===17?sourceTab:id===18?secondTab:{id,url:galleryUrl};
@@ -192,38 +193,38 @@ async function main(){
  console.log('PASS pagination URL policy: same-origin only, login/cross-origin/ambiguous rejected');
 
  let ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2','https://site.example/list?page=3']);
- let pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0],windowId:1},ph.collect);
+ let pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0],windowId:1,groupId:5,documentId:'doc-source'},ph.collect);
  A.equal(pageRows.collectionReceipt.status,'complete');A.equal(pageRows.collectionReceipt.pageCount,3);A.equal(pageRows.length,4);
  A.deepEqual(Array.from(pageRows[0].sourcePages),ph.urls);A.equal(ph.updates.length,2);A.deepEqual(ph.removed,[91]);
  console.log('PASS three-page crawl, duplicate merge, provenance and temporary-tab cleanup');
 
  ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2','https://site.example/list?page=3'],2);
- pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0]},ph.collect);
+ pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0],windowId:1,groupId:5,documentId:'doc-source'},ph.collect);
  A.equal(pageRows.collectionReceipt.status,'partial');A.equal(pageRows.collectionReceipt.reason,'page-extraction-failed');A.equal(pageRows.collectionReceipt.pageCount,1);A.equal(pageRows.length,2);A.deepEqual(ph.removed,[91]);
  console.log('PASS page failure preserves completed-page results and cleans temporary tab');
 
  ph=paginationHarness(['https://site.example/list?page=1','https://evil.example/out'],0,{nextResult:()=>({status:'candidate',urls:['https://evil.example/out']})});
- pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0]},ph.collect);
+ pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0],windowId:1,groupId:5,documentId:'doc-source'},ph.collect);
  A.equal(pageRows.collectionReceipt.reason,'unsafe-next');A.equal(ph.updates.length,0);
  console.log('PASS cross-origin next page rejected before navigation');
 
  ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2'],0,{nextResult:(i,u)=>({status:'candidate',urls:[u]})});
- pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0]},ph.collect);
+ pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0],windowId:1,groupId:5,documentId:'doc-source'},ph.collect);
  A.equal(pageRows.collectionReceipt.reason,'unsafe-next');A.equal(ph.updates.length,0);
  console.log('PASS self-loop next page rejected');
 
  ph=paginationHarness(Array.from({length:31},(_,i)=>'https://site.example/list?page='+(i+1)));
- pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0]},ph.collect);
+ pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0],windowId:1,groupId:5,documentId:'doc-source'},ph.collect);
  A.equal(pageRows.collectionReceipt.status,'page-limit');A.equal(pageRows.collectionReceipt.pageCount,30);A.equal(ph.updates.length,29);
  console.log('PASS hard 30-page ceiling');
 
  ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2'],0,{inspectFail:true});
- pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0]},ph.collect);
+ pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0],windowId:1,groupId:5,documentId:'doc-source'},ph.collect);
  A.equal(pageRows.collectionReceipt.status,'partial');A.equal(pageRows.collectionReceipt.reason,'next-link-inspection-failed');A.equal(pageRows.collectionReceipt.pageCount,1);A.deepEqual(ph.removed,[91]);
  console.log('PASS next-link probe failure retains completed-page results');
  
  ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2'],0,{inspectHang:true,fastTimeout:true});
- pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0]},ph.collect);
+ pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0],windowId:1,groupId:5,documentId:'doc-source'},ph.collect);
  A.equal(pageRows.collectionReceipt.status,'partial');
  A.equal(pageRows.collectionReceipt.reason,'next-link-inspection-timeout');
  A.equal(pageRows.collectionReceipt.pageCount,1);
@@ -233,17 +234,20 @@ async function main(){
  console.log('PASS hanging next-link probe is bounded; completed pages retained and unknown next URL is not resumable');
 
  ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2','https://site.example/list?page=1'],0,{nextResult:(i,u)=>({status:'candidate',urls:[i===0?'https://site.example/list?page=2':'https://site.example/list?page=1']})});
- pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0]},ph.collect);
+ pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0],windowId:1,groupId:5,documentId:'doc-source'},ph.collect);
  A.equal(pageRows.collectionReceipt.reason,'pagination-cycle');A.equal(pageRows.collectionReceipt.pageCount,2);
  console.log('PASS multi-page pagination cycle rejected');
 
  ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2'],0,{updateFail:true});
- pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0]},ph.collect);
- A.equal(pageRows.collectionReceipt.status,'partial');A.equal(pageRows.collectionReceipt.pageCount,1);A.deepEqual(ph.removed,[91]);
- console.log('PASS navigation failure preserves prior page and removes temporary tab');
+ pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0],windowId:1,groupId:5,documentId:'doc-source'},ph.collect);
+ A.equal(pageRows.collectionReceipt.status,'partial');A.equal(pageRows.collectionReceipt.pageCount,1);
+ A.equal(pageRows.collectionReceipt.resumeAvailable,false,'uncertain navigation is never replayable');
+ A.equal(pageRows.collectionReceipt.nextUrl,'','uncertain navigation cursor is discarded');
+ A.deepEqual(ph.removed,[91]);
+ console.log('PASS navigation failure preserves prior page but is not resumable');
 
  A.ok(source.includes('resumePageImageCollection'),'gallery resume message is wired');
- A.ok(source.includes('detached?{detachedResume:true}:{})'),'detached source identity is preserved across transaction mapping');
+ A.ok(source.includes('readPageImageDocumentIdentity'),'resume requires a live original Document receipt');
  A.ok(gallerySource.includes('resumePageCollection'),'gallery exposes the one-click resume control');
  A.ok(source.includes('jingsou-page-images-pagination'),'pagination menu is wired');
  A.ok(source.includes('crawlPages ? collectPageImagePagination'),'pagination shares the existing extraction callback');
@@ -273,10 +277,11 @@ async function main(){
  A.equal(pageRows.collectionReceipt.nextUrl,ph.urls[1]);
  A.equal(pageRows.collectionReceipt.pages.length,1);
  const checkpoint={mode:pageRows.collectionReceipt.mode,sourceUrl:pageRows.collectionReceipt.sourceUrl,nextUrl:pageRows.collectionReceipt.nextUrl,
-  pages:pageRows.collectionReceipt.pages,images:pageRows};
+  pages:pageRows.collectionReceipt.pages,images:pageRows,
+  sourceIdentity:{tabId:17,windowId:1,groupId:5,url:'https://site.example/list?page=1',documentId:'doc-source',complete:true}};
  checkpoint.images.push({url:'data:image/png;base64,INLINE',sourcePage:'https://site.example/list?page=1',sourcePages:['https://site.example/list?page=1']});
  ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2','https://site.example/list?page=3']);
- const resumed=await ph.api.collectPageImagePagination({id:null,url:checkpoint.sourceUrl,detachedResume:true},ph.collect,checkpoint);
+ const resumed=await ph.api.collectPageImagePagination({id:17,url:checkpoint.sourceUrl,windowId:1,groupId:5,documentId:'doc-source'},ph.collect,checkpoint);
  A.equal(resumed.collectionReceipt.status,'complete');A.equal(resumed.collectionReceipt.pageCount,3);A.equal(resumed.length,5);
  A.ok(resumed.some(x=>x.url==='data:image/png;base64,INLINE'),'inline data images survive resume');
  A.deepEqual(Array.from(resumed[0].sourcePages),['https://site.example/list?page=1','https://site.example/list?page=2','https://site.example/list?page=3']);
@@ -289,8 +294,30 @@ async function main(){
    pages:[{index:1,url:'https://site.example/list?page=1',imageCount:1}],images:[{url:'https://images.example/a.jpg'}]}),/分页续采下一页凭证无效/);
  A.deepEqual(ph.removed,[]);A.deepEqual(ph.created,[]);
  console.log('PASS cross-origin resume checkpoint rejected before opening a temporary tab');
+ const proof={mode:'same-origin-pagination',resumeAvailable:true,resumeToken:'one-use-token',
+  resumeProof:{imageCount:1,imagesSha256:'a'.repeat(64),cursorSha256:'b'.repeat(64),proofSha256:'c'.repeat(64)}};
+ const claimed=ph.api.claimPageImageResumeReceipt(proof,'extract-1','one-use-token',1234);
+ A.equal(claimed.resumeAvailable,false);A.equal(claimed.resumeState,'claimed');A.equal(claimed.resumeClaimedAt,1234);
+ A.equal(ph.api.claimPageImageResumeReceipt(claimed,'extract-1','one-use-token'),null,'claimed receipt cannot be replayed');
+ A.equal(ph.api.claimPageImageResumeReceipt(proof,'extract-1','wrong-token'),null,'wrong user-trigger token rejected');
+ A.equal(ph.api.pageImageRecoveryIdentityMatches({id:17,url:'https://site.example/list?page=1',windowId:1,groupId:5,documentId:'doc-source'},
+  {tabId:17,url:'https://site.example/list?page=1',windowId:1,groupId:5,documentId:'doc-other',complete:true}),false,'same URL with a different Document is rejected');
+ A.equal(ph.api.pageImageRecoveryIdentityMatches({id:17,url:'https://site.example/list?page=1',windowId:1,groupId:5,documentId:'doc-source'},
+  {tabId:17,url:'https://site.example/list?page=1',windowId:2,groupId:5,documentId:'doc-source',complete:true}),false,'reassigned window is rejected');
+ const proofInput={mode:'same-origin-pagination',sourceUrl:'https://site.example/list?page=1',nextUrl:'https://site.example/list?page=2',
+  pages:[{index:1,url:'https://site.example/list?page=1',imageCount:1}],
+  sourceIdentity:{tabId:17,windowId:1,groupId:5,url:'https://site.example/list?page=1',documentId:'doc-source',complete:true}};
+ const digestA=await ph.api.pageImageResumeProof([{url:'https://images.example/a.jpg#thumb'}],proofInput);
+ const digestSame=await ph.api.pageImageResumeProof([{url:'https://images.example/a.jpg#other'}],proofInput);
+ const digestChangedImage=await ph.api.pageImageResumeProof([{url:'https://images.example/b.jpg'}],proofInput);
+ const digestChangedCursor=await ph.api.pageImageResumeProof([{url:'https://images.example/a.jpg'}],{...proofInput,nextUrl:'https://site.example/list?page=3'});
+ A.deepEqual(digestA,digestSame,'fragment-only changes do not change committed image identity');
+ A.notEqual(digestA.proofSha256,digestChangedImage.proofSha256,'changed committed image set invalidates recovery proof');
+ A.notEqual(digestA.proofSha256,digestChangedCursor.proofSha256,'changed pagination cursor invalidates recovery proof');
+ console.log('PASS committed image identity and pagination cursor are covered by SHA-256 recovery proof');
+ console.log('PASS one-time user resume claim and original Document/window identity fences');
  A.ok(source.includes('resumePageImageCollection'),'gallery resume message is wired');
- A.ok(source.includes('allowDetachedSource:resumeCheckpoint!==null'),'detached continuation is explicitly gated');
+ A.ok(!source.includes('allowDetachedSource:'),'production extraction never enables detached-source recovery');
  A.ok(gallerySource.includes('resumePageCollection'),'gallery exposes the one-click resume control');
  A.ok(gallerySource.includes('chrome.permissions.request({origins:[origin+"/*"]})'),'resume requests the exact page origin permission');
  console.log('TOTAL 10 pagination policy/transaction scenarios PASS; injected Chrome tab/script harness');

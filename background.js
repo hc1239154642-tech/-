@@ -447,7 +447,8 @@ function cancelGalleryRetryGroupsForTask(galleryTaskId,excludedTabId=null){
  for(const groupKey of [...pausedGalleryRetryGroups]){try{const identity=JSON.parse(groupKey);if(identity[0]===galleryTaskId)pausedGalleryRetryGroups.delete(groupKey);}catch{}}
  for(const [groupKey,group] of galleryRetryManagerGroups){try{const identity=JSON.parse(groupKey);if(identity[0]!==galleryTaskId||group.closing===true)continue;group.closing=true;if(galleryRetryManagerGroupIds.get(groupKey)===group.taskId)galleryRetryManagerGroupIds.delete(groupKey);pausedGalleryRetryGroups.delete(groupKey);globalSearchManager.cancel(group.taskId,group.generation);const closing=globalSearchManager.closeTaskGroup(group.taskId,group.generation);if(closing.taskPromise)void closing.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(groupKey)===group){galleryRetryManagerGroups.delete(groupKey);if(galleryRetryManagerGroupIds.get(groupKey)===group.taskId)galleryRetryManagerGroupIds.delete(groupKey);pausedGalleryRetryGroups.delete(groupKey);}});}catch{}}
  return {cancelled:true};
-}if(chrome.tabs?.onRemoved)chrome.tabs.onRemoved.addListener(tabId=>{
+}
+if(chrome.tabs?.onRemoved)chrome.tabs.onRemoved.addListener(tabId=>{
  const owner=collectorTabOwners.get(tabId);
  if(owner){collectorTabOwners.delete(tabId);void recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_REMOVED",status:"searching"}]);}
  const galleryTaskId=galleryTabs.get(tabId);
@@ -1288,13 +1289,46 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     Promise.resolve().then(async()=>{
       await recoveryStartup;
       const stored=await chrome.storage.local.get("extractedImages"),payload=stored.extractedImages,receipt=payload?.collectionReceipt;
-      if(!payload||payload.extractionId!==message.extractionId||receipt?.resumeAvailable!==true||receipt.mode!=="same-origin-pagination"||!Array.isArray(receipt.pages)||!Array.isArray(payload.images))throw Error("网页分页任务已变化或不具备续采条件");
-      const sourceUrl=new URL(receipt.sourceUrl),origin=sourceUrl.origin;
-      if(payload.pageUrl!==sourceUrl.href||!await chrome.permissions.contains({origins:[origin+"/*"]}))throw Error("网页权限已失效，请重新授权后续采");
+      if(!payload||payload.extractionId!==message.extractionId||!Array.isArray(receipt?.pages)||!Array.isArray(payload.images))
+        throw Error("网页分页任务已变化或不具备续采条件");
+      const sourceIdentity=receipt.sourceIdentity;
+      if(!sourceIdentity||receipt.mode!=="same-origin-pagination"||typeof message.resumeToken!=="string"||
+         receipt.resumeToken!==message.resumeToken||receipt.resumeAvailable!==true)
+        throw Error("网页分页续采缺少原标签页、Document 或用户触发凭证");
+      const sourceTab=await chrome.tabs.get(sourceIdentity.tabId).catch(()=>null);
+      const actualIdentity=await readPageImageDocumentIdentity(sourceIdentity.tabId,sourceIdentity.url).catch(()=>null);
+      if(!sourceTab||sourceTab.pendingUrl||sourceTab.status!=="complete"||
+         !pageImageRecoveryIdentityMatches({id:sourceIdentity.tabId,...sourceIdentity},actualIdentity)||
+         sourceTab.windowId!==sourceIdentity.windowId||sourceTab.groupId!==sourceIdentity.groupId)
+        throw Error("原网页标签页或 Document 已变化；拒绝续作");
+      const sourceUrl=new URL(sourceIdentity.url),origin=sourceUrl.origin;
+      if(payload.pageUrl!==sourceUrl.href||!await chrome.permissions.contains({origins:[origin+"/*"]}))
+        throw Error("网页权限已失效，请重新授权后续采");
       const last=receipt.pages[receipt.pages.length-1]?.url,decision=safePageImageNextUrl(last,[receipt.nextUrl]);
       if(decision.status!=="next")throw Error("分页续采凭证已失效");
-      const result=await extractPageImages({id:null,url:sourceUrl.href,title:String(payload.pageTitle||"网页图片").slice(0,500),detachedResume:true},
-        {crawlPages:true,resumeCheckpoint:{mode:receipt.mode,sourceUrl:sourceUrl.href,nextUrl:decision.url,pages:receipt.pages,images:payload.images},expectedExistingExtractionId:message.extractionId,openGallery:false});
+      const observedProof=await pageImageResumeProof(payload.images,receipt);
+      if(JSON.stringify(observedProof)!==JSON.stringify(receipt.resumeProof))
+        throw Error("已提交图片或分页游标与检查点不一致；拒绝续作");
+      const claimed=claimPageImageResumeReceipt(receipt,message.extractionId,message.resumeToken);
+      if(!claimed)throw Error("该续采凭证已使用或状态不确定；禁止重复续作");
+      await JingSouGalleryQuality.withGalleryStorage(navigator.locks,async()=>{
+        const latest=await chrome.storage.local.get("extractedImages");
+        const latestPayload=latest.extractedImages,latestReceipt=latestPayload?.collectionReceipt;
+        if(latestPayload?.extractionId!==message.extractionId||latestReceipt?.resumeToken!==message.resumeToken||
+           latestReceipt?.resumeState==="claimed"||
+           JSON.stringify(await pageImageResumeProof(latestPayload.images,latestReceipt))!==JSON.stringify(latestReceipt.resumeProof)||
+           JSON.stringify(latestReceipt.resumeProof)!==JSON.stringify(receipt.resumeProof))
+          throw Error("续采任务、图片集合或分页游标已变化；拒绝重复续作");
+        await chrome.storage.local.set({extractedImages:{...latestPayload,collectionReceipt:claimed}});
+        const verified=await chrome.storage.local.get("extractedImages");
+        if(verified.extractedImages?.collectionReceipt?.resumeState!=="claimed"||
+           verified.extractedImages?.collectionReceipt?.resumeToken!==message.resumeToken)
+          throw Error("续采凭证写入回读不一致");
+      });
+      const result=await extractPageImages({id:sourceIdentity.tabId,url:sourceUrl.href,title:String(payload.pageTitle||"网页图片").slice(0,500),
+        windowId:sourceIdentity.windowId,groupId:sourceIdentity.groupId,documentId:sourceIdentity.documentId},
+        {crawlPages:true,resumeCheckpoint:{mode:receipt.mode,sourceUrl:sourceUrl.href,nextUrl:decision.url,
+          pages:receipt.pages,images:payload.images,sourceIdentity},expectedExistingExtractionId:message.extractionId,openGallery:false});
       return {count:result.count,extractionId:result.extractionId,diagnosticPersisted:result.diagnosticPersisted};
     }).then(result=>sendResponse({ok:true,...result}),error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,180)}));
     return true;
@@ -6233,15 +6267,22 @@ async function runPageImageExtraction(options = {}) {
       const seenTabs=new Set();
       sourceTabs=candidates.map(tab=>{
         const sourceUrl=new URL(String(tab?.url||""));
-        const detached=options.allowDetachedSource===true&&tab?.detachedResume===true&&tab.id===null;
-        if((!detached&&(!Number.isSafeInteger(tab?.id)||tab.id<0))||seenTabs.has(tab.id)||
+        if(!Number.isSafeInteger(tab?.id)||tab.id<0||seenTabs.has(tab.id)||
            !["http:","https:"].includes(sourceUrl.protocol)||sourceUrl.username||sourceUrl.password||
            tab.pendingUrl)throw new Error("invalid source tab");
         seenTabs.add(tab.id);
-        return {id:tab.id,url:sourceUrl.href,title:String(tab.title||"网页图片").slice(0,500),windowId:tab.windowId,groupId:tab.groupId,...(detached?{detachedResume:true}:{})};
+        return {id:tab.id,url:sourceUrl.href,title:String(tab.title||"网页图片").slice(0,500),windowId:tab.windowId,groupId:tab.groupId,...(typeof tab.documentId==="string"?{documentId:tab.documentId}:{})};
       });
       trace.sourceTabId=sourceTabs[0].id;
       trace.sourceTabCount=sourceTabs.length;
+      if(options.crawlPages===true&&!sourceTabs[0].detachedResume){
+        const identity=await options.readDocumentIdentity?.(sourceTabs[0]);
+        if(!identity||identity.tabId!==sourceTabs[0].id||identity.url!==sourceTabs[0].url||
+           identity.windowId!==sourceTabs[0].windowId||identity.groupId!==sourceTabs[0].groupId||
+           typeof identity.documentId!=="string"||!identity.documentId||identity.complete!==true)
+          throw new Error("EXTRACT_SOURCE_DOCUMENT_IDENTITY_UNCONFIRMED");
+        sourceTabs[0].documentId=identity.documentId;
+      }
       phaseDone("PASS");
     } catch {
       phaseDone("FAIL");
@@ -6298,6 +6339,17 @@ async function runPageImageExtraction(options = {}) {
     } catch (caught) {
       phaseDone("FAIL");
       throw caught?.code ? caught : errorFor("EXTRACT_DOM_EXTRACTION_FAILED","dom_extraction");
+    }
+    if(collectionReceipt&&sourceTabs.length===1){
+      const identity=await options.readDocumentIdentity?.(sourceTabs[0]),expected=sourceTabs[0];
+      if(!identity||identity.tabId!==expected.id||identity.url!==expected.url||identity.windowId!==expected.windowId||
+         identity.groupId!==expected.groupId||identity.documentId!==expected.documentId||identity.complete!==true)
+        throw errorFor("EXTRACT_TASK_CHANGED","dom_extraction");
+      collectionReceipt={...collectionReceipt,sourceIdentity:{tabId:identity.tabId,windowId:identity.windowId,
+        groupId:identity.groupId,url:identity.url,documentId:identity.documentId,complete:true},
+        resumeToken:crypto.randomUUID()};
+      if(collectionReceipt.resumeAvailable!==true)collectionReceipt.resumeToken="";
+      else collectionReceipt={...collectionReceipt,resumeProof:await pageImageResumeProof(images,collectionReceipt)};
     }
     trace.imageCount=images.length;
     phaseDone("PASS");
@@ -6406,6 +6458,42 @@ async function runPageImageExtraction(options = {}) {
 }
 
 
+async function readPageImageDocumentIdentity(tabId,expectedUrl){
+ const before=await chrome.tabs.get(tabId).catch(()=>null);
+ if(!before||before.id!==tabId||before.url!==expectedUrl||before.pendingUrl||before.status!=="complete")return null;
+ const results=await chrome.scripting.executeScript({target:{tabId,allFrames:false},args:[expectedUrl],
+  func:expected=>({url:location.href,ready:document.readyState==="complete"&&location.href===expected&&window===window.top&&!document.prerendering})});
+ const injected=Array.isArray(results)?results[0]:null;
+ const after=await chrome.tabs.get(tabId).catch(()=>null);
+ if(!injected||typeof injected.documentId!=="string"||!injected.documentId||injected.result?.url!==expectedUrl||
+    injected.result?.ready!==true||!after||after.id!==tabId||after.url!==expectedUrl||after.pendingUrl||after.status!=="complete"||
+    after.windowId!==before.windowId||after.groupId!==before.groupId)return null;
+ return {tabId,windowId:after.windowId,groupId:after.groupId,url:after.url,documentId:injected.documentId,complete:true};
+}
+function pageImageRecoveryIdentityMatches(expected,actual){
+ return Boolean(expected&&actual&&expected.id===actual.tabId&&expected.windowId===actual.windowId&&
+  expected.groupId===actual.groupId&&expected.url===actual.url&&expected.documentId===actual.documentId&&actual.complete===true);
+}
+async function pageImageResumeProof(images,receipt){
+ const identities=[...new Set((Array.isArray(images)?images:[]).map(row=>{
+  const raw=String(row?.url||row?.originalUrl||"");if(!raw)return "";
+  if(/^data:image\\//i.test(raw))return raw;
+  try{const url=new URL(raw);if(!["http:","https:"].includes(url.protocol)||url.username||url.password)return "";url.hash="";return url.href;}catch{return "";}
+ }).filter(Boolean))].sort();
+ const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(value)))),x=>x.toString(16).padStart(2,"0")).join("");
+ const cursor={mode:receipt?.mode,sourceUrl:receipt?.sourceUrl,nextUrl:receipt?.nextUrl,
+  pages:receipt?.pages,sourceIdentity:receipt?.sourceIdentity};
+ const imagesSha256=await digest(identities),cursorSha256=await digest(cursor);
+ return {imageCount:identities.length,imagesSha256,cursorSha256,proofSha256:await digest({imageCount:identities.length,imagesSha256,cursorSha256})};
+}
+function claimPageImageResumeReceipt(receipt,extractionId,resumeToken,now=Date.now()){
+ if(!receipt||receipt.resumeAvailable!==true||receipt.mode!=="same-origin-pagination"||
+    typeof extractionId!=="string"||!extractionId||typeof resumeToken!=="string"||!resumeToken||
+    receipt.resumeToken!==resumeToken||receipt.resumeState==="claimed"||
+    !receipt.resumeProof||!Number.isSafeInteger(receipt.resumeProof.imageCount)||
+    !/^[a-f0-9]{64}$/.test(receipt.resumeProof.proofSha256||""))return null;
+ return {...receipt,resumeAvailable:false,resumeState:"claimed",resumeClaimedAt:now};
+}
 function safePageImageNextUrl(currentUrl,candidates){
  let current;try{current=new URL(currentUrl)}catch{return{status:"invalid-current"}}
  if(!["http:","https:"].includes(current.protocol)||current.username||current.password)return{status:"invalid-current"};
@@ -6485,7 +6573,13 @@ async function collectPageImagePagination(sourceTab,collectOne,checkpoint=null){
  if(!["http:","https:"].includes(origin.protocol)||origin.username||origin.password)throw Error("分页采集只支持普通 HTTP(S) 网页");
  let startUrl=origin.href,pages=[],visited=new Set(),merged=new Map();
  if(resuming){
-  if(!sourceTab?.detachedResume||sourceTab.id!==null||checkpoint?.mode!=="same-origin-pagination"||!Array.isArray(checkpoint.pages)||!Array.isArray(checkpoint.images)||checkpoint.pages.length<1||checkpoint.pages.length>=MAX_PAGES||checkpoint.images.length>MAX_IMAGES)throw Error("分页续采检查点无效");
+  if(!Number.isSafeInteger(sourceTab?.id)||!checkpoint?.sourceIdentity||
+     sourceTab.id!==checkpoint.sourceIdentity.tabId||sourceTab.documentId!==checkpoint.sourceIdentity.documentId||
+     sourceTab.url!==checkpoint.sourceIdentity.url||sourceTab.windowId!==checkpoint.sourceIdentity.windowId||
+     sourceTab.groupId!==checkpoint.sourceIdentity.groupId||checkpoint.sourceIdentity.complete!==true||
+     checkpoint?.mode!=="same-origin-pagination"||!Array.isArray(checkpoint.pages)||!Array.isArray(checkpoint.images)||
+     checkpoint.pages.length<1||checkpoint.pages.length>=MAX_PAGES||checkpoint.images.length>MAX_IMAGES)
+    throw Error("分页续采检查点原标签页或 Document 身份无效");
   pages=checkpoint.pages.map((row,index)=>{
    let url;try{url=new URL(row?.url)}catch{throw Error("分页续采历史页身份无效");}
    if(url.origin!==origin.origin||url.username||url.password||row.index!==index+1)throw Error("分页续采历史页身份不匹配");
@@ -6505,7 +6599,9 @@ async function collectPageImagePagination(sourceTab,collectOne,checkpoint=null){
   if(!merged.size)throw Error("分页续采没有可恢复的历史图片");
  }else{
   const source=await chrome.tabs.get(sourceTab.id).catch(()=>null);
-  if(!source||source.id!==sourceTab.id||source.url!==origin.href||source.pendingUrl)throw Error("分页采集来源标签身份已变化");
+  const documentIdentity=await readPageImageDocumentIdentity(sourceTab.id,origin.href).catch(()=>null);
+  if(!source||source.id!==sourceTab.id||source.url!==origin.href||source.pendingUrl||
+     !pageImageRecoveryIdentityMatches(sourceTab,documentIdentity))throw Error("分页采集来源标签或 Document 身份已变化");
  }
  const created=await chrome.tabs.create({url:startUrl,active:false,...(Number.isInteger(sourceTab.windowId)?{windowId:sourceTab.windowId}:{}),...(Number.isInteger(sourceTab.id)?{openerTabId:sourceTab.id}:{})});
  if(!Number.isSafeInteger(created?.id)||created.id<0)throw Error("分页采集临时标签创建失败");
@@ -6517,7 +6613,9 @@ async function collectPageImagePagination(sourceTab,collectOne,checkpoint=null){
    if(Date.now()>=deadline){status="time-limit";reason="max-duration";break;}
    if(Number.isSafeInteger(sourceTab.id)){
     const original=await chrome.tabs.get(sourceTab.id).catch(()=>null);
-    if(!original||original.id!==sourceTab.id||original.url!==origin.href||original.pendingUrl){status="partial";reason="source-tab-identity-changed";break;}
+    const identity=await readPageImageDocumentIdentity(sourceTab.id,origin.href).catch(()=>null);
+    if(!original||original.id!==sourceTab.id||original.url!==origin.href||original.pendingUrl||
+       !pageImageRecoveryIdentityMatches(sourceTab,identity)){status="partial";reason="source-tab-identity-changed";break;}
    }
    const current=await chrome.tabs.get(crawlTabId).catch(()=>null);
    if(!current||current.id!==crawlTabId||current.pendingUrl||current.status!=="complete"||current.url!==nextUrl){status="partial";reason="page-tab-identity-changed";break;}
@@ -6529,7 +6627,9 @@ async function collectPageImagePagination(sourceTab,collectOne,checkpoint=null){
     const rows=await awaitPageImageBudget(collectOne(current),deadline);if(!Array.isArray(rows))throw Error("EXTRACT_RESULT_INVALID");
     if(Number.isSafeInteger(sourceTab.id)){
      const originalAfter=await chrome.tabs.get(sourceTab.id).catch(()=>null);
-     if(!originalAfter||originalAfter.id!==sourceTab.id||originalAfter.url!==origin.href||originalAfter.pendingUrl){
+     const identityAfter=await readPageImageDocumentIdentity(sourceTab.id,origin.href).catch(()=>null);
+     if(!originalAfter||originalAfter.id!==sourceTab.id||originalAfter.url!==origin.href||originalAfter.pendingUrl||
+        !pageImageRecoveryIdentityMatches(sourceTab,identityAfter)){
       status="partial";reason="source-tab-identity-changed";break;
      }
     }
@@ -6567,7 +6667,9 @@ async function collectPageImagePagination(sourceTab,collectOne,checkpoint=null){
    if(Date.now()>=deadline){status="time-limit";reason="max-duration";break;}
    if(!await navigatePageImageTab(crawlTabId,nextUrl,20000)){status="partial";reason="next-page-timeout-or-identity-change";break;}
   }
-  const rows=[...merged.values()],resumableReasons=new Set(["page-extraction-failed","page-extraction-timeout","next-page-timeout-or-identity-change","page-tab-identity-changed","max-duration"]);
+  // A timed-out or identity-changed navigation is ambiguous: never replay it.
+  // Only read-only extraction failures and a known pre-navigation time budget stop are resumable.
+  const rows=[...merged.values()],resumableReasons=new Set(["page-extraction-failed","page-extraction-timeout","max-duration"]);
   const resumeAvailable=pages.length>0&&pages.length<MAX_PAGES&&resumableReasons.has(reason)&&Boolean(nextUrl)&&!visited.has(nextUrl);
   rows.collectionReceipt={mode:"same-origin-pagination",sourceUrl:origin.href,maxPages:MAX_PAGES,maxImages:MAX_IMAGES,status,reason,pages,pageCount:pages.length,imageCount:rows.length,nextUrl:resumeAvailable?nextUrl:"",resumeAvailable};
   return rows;
@@ -6580,7 +6682,8 @@ function extractPageImages(targetTab = null, { crawlPages = false, resumeCheckpo
   const primaryTab=targetTabs?targetTabs[0]:targetTab;
   const action = pageImageExtractionQueue.catch(() => {}).then(() => runPageImageExtraction({
     targetTab:primaryTab,
-    allowDetachedSource:resumeCheckpoint!==null,
+    crawlPages,
+    readDocumentIdentity:async tab=>readPageImageDocumentIdentity(tab.id,tab.url),
     expectedExistingExtractionId,
     openGallery,
     targetTabs,

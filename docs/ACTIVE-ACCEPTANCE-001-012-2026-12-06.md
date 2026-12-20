@@ -1,3 +1,15 @@
+## 2026-12-20｜普通网页分页续作原标签页、Document、图片集合与一次性游标证明（PAGE-IMAGE-RESUME-IDENTITY-IDEMPOTENCY-02）
+
+- **基线与并发保护**：从 PR #102 实时 HEAD `c4debe107f0cef8622662319753179b2ad44116d` 开始实现；发现原 PR 分支先后并发前进至 `5076993e565fc4c64c76f5aca2d08d707b5de5af`、`80ac4e865dd2eec53a2dcaf6a9faed439b2a56c0`、`3d9a139086fd4da1092f6bfd5a2ba7501093555c` 后，未强推覆盖。保留图库多标签清理、像素解码栅栏和并发测试门禁，再将分页恢复整改合入当前树。
+- **生产源码实现**：`background.js` 新增原标签页 Document receipt 读取与精确比较，绑定 tabId/windowId/groupId/规范 URL/documentId/complete；初始分页采集前及提交前各核验一次，分页每页读取前后继续核对原 Document。分页续作不再接受 detached/null tab；必须找到原标签页并证明仍为同一 Document。
+- **提交图片与游标完整性**：对已提交图片的稳定身份集合（HTTP(S) URL 去 fragment、data:image 完整身份）排序后计算 SHA-256；独立计算分页 cursor（mode/sourceUrl/nextUrl/pages/sourceIdentity）摘要，再生成组合 proof。续作入口在操作前及存储锁内重新读取后各自计算并比对；图片集合、分页历史、下一页游标或原页面身份任何变化均拒绝。
+- **用户触发与幂等**：图库按钮携带本次 receipt 的一次性 resumeToken；后台验证 gallery sender、原 tab/document、权限和 proof 后，在图库共享存储锁内将凭证原子标记为 claimed 并写后回读。重复点击、旧 token、已 claim 凭证或写入状态不确定时失败关闭。领取凭证后即使后续采集失败也不复用旧 token，避免未知状态下重复执行。
+- **导航安全边界**：只允许对已证明的下一页游标执行只读分页采集；`next-page-timeout-or-identity-change` 与 `page-tab-identity-changed` 从 resumableReasons 移除。导航结果不确定时清空 nextUrl 且 resumeAvailable=false；不重放上传，不重放不确定导航。仅页读取失败/超时及已知游标的时间预算停止可申请用户续作。
+- **回归修改**：`tests/page-image-extraction.cjs` 覆盖同 URL 不同 Document、window 重分配、错误/重复 token、一次性 claim、图片身份变更、cursor 变更、fragment 稳定身份、导航超时禁止续作、detached source 拒绝，以及原有分页保留与跨域游标拒绝。既有 workflow 已包含 `node tests/page-image-extraction.cjs`，未新增重复 workflow。
+- **源码身份**：`background.js` Blob `bbf97509cd82576642ab6cd411302c364772620c`（同时保留并发多标签关闭/manager group 生命周期修复）；`gallery.js` Blob `d7250f03b2cadfda51fbb93f62c1aa370e5baa70`（同时保留像素解码前置栅栏）；`tests/page-image-extraction.cjs` Blob `f8e22635ab4ab828a3f76f5b1e1ef2b468cad853`；`tools/main_integration_guard.py` Blob `e8563240bd87fdbd857f65865064352d887dde83`。Guard 的 background.js after pin 与 page-image-extraction test pin 已同步，且保留并发视觉像素与 retry write-fence 测试 pin。
+- **验证状态**：源码与回归已整合为待同步 PR 的单一 tree commit；原生 Node 测试、PR Actions Runner、真实网页、浏览器重启后同 Document 续作和 Windows Chrome 尚未执行，统一标记 NOT_RUN。不得将源码写入或测试断言新增等同于测试 PASS。同步 PR 后读取真实 Job/Step/日志；空 Jobs 仍按 CI_NOT_EXECUTED / NOT_RUN。
+- **边界**：此项是普通网页分页只读续作，不涉及图片上传；图库引擎上传回执与 staged/committed 图片摘要继续沿用 checkpoint v2 既有实现，上传状态不确定时不重放。PR #102 维持 Draft / TEST-ONLY，不合并、不打包、不发布。真实子代理启动工具不可用，本批为单 Agent 串行源码推进，未伪称并行或独立审查。
+
 ## 2026-12-20｜图库重搜恢复检查点身份与幂等证据绑定（GALLERY-RETRY-RECOVERY-IDENTITY-01）
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207`；本轮写入前 PR HEAD `468fb834dc88f418fda81ad6fdf2170d46b34110`，base `c96974d8703c285e40ed97ff960b95d31dddfc03`；Manifest 4.0.0.28。按仓库 AGENTS 与 Software Development Audit Skill V1.11.9 执行。

@@ -280,7 +280,7 @@ async function init() {
       const origin=new URL(receipt.sourceUrl).origin;
       const granted=await chrome.permissions.request({origins:[origin+"/*"]});
       if(!granted)throw Error("未获网页读取权限，未继续采集");
-      const response=await chrome.runtime.sendMessage({type:"resumePageImageCollection",extractionId:payload.extractionId});
+      const response=await chrome.runtime.sendMessage({type:"resumePageImageCollection",extractionId:payload.extractionId,resumeToken:receipt.resumeToken});
       if(!response?.ok)throw Error(response?.error||"分页续采未确认");
       $("#summary").textContent="续采完成：合并后共 "+response.count+" 张图片";
     }catch(error){$("#summary").textContent=String(error?.message||"分页续采失败");}
