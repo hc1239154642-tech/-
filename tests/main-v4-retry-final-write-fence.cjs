@@ -379,6 +379,7 @@ async function exercise(src,gallerySrc=""){
    cut("function writeGalleryTask(","function rollbackPendingGallery("),
    cut("function sanitizeGallerySourceProvenance(","function galleryStorageKey("),
    cut("function isActualPublisherPage(","\n// P1: preserve per-engine result cards."),
+   cut("function shouldAutoUploadLocalImage(","function asLocalUploadEngine("),
    cut("async function retryCheckpointDigest(","async function retryLiveEngine("),
    cut("async function retryLiveEngine(","// Explicit snapshot of a committed batch row."),
    "return retryLiveEngine;"].join("\n");
