@@ -578,7 +578,7 @@ AUTHORIZED = {
     },
     'tests/m148-photo-evidence-sync.cjs': {
         'before': ('100644', '312f580441b4bf20f444a7aff8085ee0d6d14a6e'),
-        'after': ('100644', 'e2d23861a0f0aaf9a19804bb6d5e86107e63349c'),
+        'after': ('100644', 'aa5840c778116e77372aeb213343bae7f4eb2a67'),
         'test': 'tests/m148-photo-evidence-sync.cjs',
         'test_blob': ('100644', 'e2d23861a0f0aaf9a19804bb6d5e86107e63349c'),
 
@@ -1275,6 +1275,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-lens-viewport-coverage.cjs', 'blob': ('100644', 'd95059e54d0737074b0a7f3d2e059492534fe74f')},
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
             {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '4e76b02a06336817224bb30eae124581423d51fa')},
+            {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', 'aa5840c778116e77372aeb213343bae7f4eb2a67')},
         ],
 
 
@@ -2425,7 +2426,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '48af97c7fdd636c493878a50172523b05f9797b0'),
+        'after': ('100644', '126a0f0f5325747169c5552db188ff95f605cbff'),
         'tests': [
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
