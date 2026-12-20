@@ -569,7 +569,7 @@ function verifyBackgroundImportComposition(){
   const scripts=manifest.content_scripts[i].js||[];
   if(scripts.length){contentScripts+=compileChain("content-script-"+i,scripts);contentChains++;}
  }
- console.log("PASS production script composition: worker imports "+backgroundCount+", worker entry joined, "+pageChains+" HTML chains / "+pageScripts+" scripts, "+contentChains+" content-script chains / "+contentScripts+" scripts");
+ console.log("PASS production script composition: worker imports "+backgroundCount+", worker entry joined, "+pageChains+" HTML chains / "+pageScripts+" external + "+pageInlineScripts+" inline scripts, "+contentChains+" content-script chains / "+contentScripts+" scripts");
 }
 verifyBackgroundImportComposition();
 
