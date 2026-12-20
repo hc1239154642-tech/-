@@ -374,6 +374,7 @@ async function exercise(src,gallerySrc=""){
  const rows=[],eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
  const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);if(i<0||j<=i)throw Error(a);return src.slice(i,j)};
  const code=["let galleryWriteQueue=Promise.resolve();",
+   cut("function shouldAutoUploadLocalImage(","function asLocalUploadEngine("),
    cut("function isGalleryRetryGeneration(","async function retryGalleryEngineOnce("),
    cut("async function readGalleryTask(","let galleryWriteQueue"),
    cut("function writeGalleryTask(","function rollbackPendingGallery("),
@@ -394,7 +395,7 @@ async function exercise(src,gallerySrc=""){
    const lease={current:()=>active,bind(){},mutate:fn=>fn()};
    const tab={id:8,groupId:9,windowId:10,url:"https://example.com/results"};
    const env={galleryStorageKey:id=>"galleryTask:"+id,isGalleryRetryGeneration:generationHelpers.isGalleryRetryGeneration,galleryGenerationMatches:generationHelpers.galleryGenerationMatches,crypto:require("node:crypto").webcrypto,TextEncoder,navigator:{locks:{}},collectorWindows:new Map(),collectorGroups:new Map(),confirmedGalleryTabs:async()=>({}),asLocalUploadEngine:e=>e,recordBugTraceBatch:async()=>{},safeRotationMetrics:()=>null,
-    assertDispatchSnapshot:async()=>{},JingSouEngineCapabilities:{preflight:()=>({ok:true})},withCollectorGroup:async(_id,fn)=>fn(),recoverCollectorGroup:async()=>({groupId:9,windowId:10}),createRetryCollectorTab:async()=>{opens++;return {tab,groupId:9,windowId:10}},buildEngineUrl:()=>tab.url,traceCollectorTab(){},waitForTabReady:async()=>{},ensureKeywordResultRoute:async()=>{},readinessWithYandexTrRetry:async()=>({session:null,readiness:{}}),
+    assertDispatchSnapshot:async()=>{},JingSouEngineCapabilities:{preflight:()=>({ok:true}),describe:e=>({kind:e?.id==="yandex-kz"?"manual":"reverse"})},withCollectorGroup:async(_id,fn)=>fn(),recoverCollectorGroup:async()=>({groupId:9,windowId:10}),createRetryCollectorTab:async()=>{opens++;return {tab,groupId:9,windowId:10}},buildEngineUrl:()=>tab.url,traceCollectorTab(){},waitForTabReady:async()=>{},ensureKeywordResultRoute:async()=>{},readinessWithYandexTrRetry:async()=>({session:null,readiness:{}}),
     JingSouUploadResultSession:{wrap:x=>x},JingSouSearchContinuation:{
      identity:image=>String(image?.resultId||""),isPartialStop:()=>false,
      collect:async(_tabId,_engine,_api,options)=>{if(mode.startsWith("failure")||mode==="normal-failure")throw Error("fixture collector failure");await options.onPage({page:1,maxPages:5,parsed:1,
