@@ -104,6 +104,15 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
  checkpointTask.resumeEngine('safe-point',9,'CHECKPOINT');const checkpointResult=await checkpointPromise;
  A.equal(checkpointRuns,2,'checkpointed job resumes');A.equal(checkpointResult.completed.length,1,'checkpoint is not a completion');
  console.log('PASS active safe-point releases slot and resumes with checkpoint');
+
+ const taskPause=S.createGlobalManager({maxConcurrency:1}),taskGate=deferred();let taskRuns=0;
+ const taskPausePromise=taskPause.enqueueTask({taskId:'task-safe-point',generation:14,jobs:[job('TASK-CHECKPOINT','keyword',async({safePoint,checkpoint})=>{taskRuns++;if(taskRuns===1){await taskGate.promise;safePoint({cursor:23});}A.equal(checkpoint?.cursor,23,'task resume receives checkpoint');return {outcome:'positive'};})]});
+ await tick();A.equal(taskPause.pause('task-safe-point',14),true);taskGate.resolve();await tick();
+ A.equal(taskPause.snapshot().activeJobs.length,0,'task safe checkpoint must release global slot');
+ A.equal(taskPause.snapshot().pendingJobs[0]?.paused,true,'task pause must park checkpointed work');
+ taskPause.resume('task-safe-point',14);const taskPauseResult=await taskPausePromise;
+ A.equal(taskRuns,2);A.equal(taskPauseResult.completed.length,1);
+ console.log('PASS task-level active safe-point releases slot and resumes with checkpoint');
  console.log('PASS unknown or missing manager task identity fails closed');
- console.log('TOTAL 9/9 PASS (test source; native Node execution NOT_RUN)');
+ console.log('TOTAL 10/10 PASS (test source; native Node execution NOT_RUN)');
 })().catch(error=>{console.error(error);process.exitCode=1;});
