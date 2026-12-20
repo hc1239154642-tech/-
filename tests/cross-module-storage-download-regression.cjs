@@ -185,6 +185,25 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   // Join its coalesced reconciliation before replacing the ledger fixture below.
   await context.reconcilePendingDownloadAudits();
   assert.ok(context.chrome.alarms.created.some(row=>row.name==='jingsou-download-audit-reconcile'&&row.options.periodInMinutes===1),'startup restores recurring reconciliation');
+  // The 100-item recovery batch is processed with bounded parallelism;
+  // one failed browser lookup must not serialize or abort its peers.
+  ledger.clear();data.downloadAudit={};delete data.downloadAuditReconcileCursor;
+  let concurrentActive=0,concurrentMax=0;
+  context.chrome.downloads.search=async({id})=>{
+    concurrentActive++;concurrentMax=Math.max(concurrentMax,concurrentActive);
+    await new Promise(resolve=>setTimeout(resolve,1));
+    concurrentActive--;
+    if(id===2005)throw Error('SIMULATED_ONE_ITEM_LOOKUP_FAILURE');
+    return [{id,state:'complete',bytesReceived:20,totalBytes:20,mime:'image/png',exists:true}];
+  };
+  for(let id=2001;id<=2020;id++)ledger.set(id,{id,taskId:'parallel-recovery',status:'queued',reconciliationPending:true});
+  const parallelSummary=await context.reconcilePendingDownloadAudits();
+  assert.equal(parallelSummary.checked,20);
+  assert.ok(concurrentMax>1&&concurrentMax<=6,'reconciliation concurrency must be bounded at six');
+  assert.equal(ledger.get(2005).reconciliationPending,true,'one lookup failure remains pending');
+  assert.equal([...ledger.values()].filter(row=>row.taskId==='parallel-recovery'&&row.status==='completed').length,19,'other attempts progress despite one lookup failure');
+  assert.ok(context.chrome.alarms.created.some(row=>row.name==='jingsou-download-audit-reconcile'),'the failed item retains recurring recovery');
+
   // A permanently missing first batch must not starve later active attempts.
   ledger.clear();data.downloadAudit={};delete data.downloadAuditReconcileCursor;downloadSearchResult=[];downloadSearchCalls=[];
   for(let id=100;id<205;id++)ledger.set(id,{id,status:'queued',reconciliationPending:true,taskId:'fairness'});
