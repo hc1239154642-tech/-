@@ -2470,7 +2470,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '92a0c28524197f29be0907283478a84ea46bd970')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '92a0c28524197f29be0907283478a84ea46bd970')},
-            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', '1f9bb62c3e4f0fe6ea74674f8daab506ac2c6791')},
+            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', '76552001a674fe7bcda91620fb742f8586200e24')},
         ],
 
 
@@ -3534,7 +3534,7 @@ PINNED_FILES = (
     ('tests/main-v4-search-never-auto-download.cjs', '8e9387505682bbfcc4bca0ecaebef525a54ca473'),
     ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
     ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
-    ('tests/cross-module-storage-download-regression.cjs', '1f9bb62c3e4f0fe6ea74674f8daab506ac2c6791'),
+    ('tests/cross-module-storage-download-regression.cjs', '76552001a674fe7bcda91620fb742f8586200e24'),
     ('download-disk-evidence.js', 'ab657f3556e65572146d8eeb0ac7436ae385bec1'),
     ('tests/download-disk-evidence.cjs', '9a7cdf3506f7df49b83b1d40e828f0a297b458e7'),
     ('.github/workflows/download-evidence-consistency.yml', 'cc0410fa92966e3c7d55286882c906902c2ec1bc'),
