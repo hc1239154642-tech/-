@@ -157,6 +157,9 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   ledger.set(16,{id:16,taskId:'startup-recovery',status:'queued',reconciliationPending:true});
   downloadSearchResult=[];
   await startupListener();
+  // Startup dispatch is intentionally fire-and-forget in the MV3 event handler.
+  // Join its coalesced reconciliation before replacing the ledger fixture below.
+  await context.reconcilePendingDownloadAudits();
   assert.ok(context.chrome.alarms.created.some(row=>row.name==='jingsou-download-audit-reconcile'&&row.options.periodInMinutes===1),'startup restores recurring reconciliation');
   // A permanently missing first batch must not starve later active attempts.
   ledger.clear();data.downloadAudit={};delete data.downloadAuditReconcileCursor;downloadSearchResult=[];downloadSearchCalls=[];
