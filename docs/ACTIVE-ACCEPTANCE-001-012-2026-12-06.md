@@ -850,6 +850,8 @@
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
 
+**2026-12-20｜图库六项工具回归接入现有 Chromium 工作流**：将 `python tests/host-scope-icon-dom.py` 接入 `.github/workflows/main-v4-initial-admission.yml` 现有 `browser_setup` 成功门禁之后的 DOM 检查步骤；同时同步 workflow 的 `AUTHORIZED.after`、`PINNED_FILES` 与关联测试 Blob，`gallery.js`、`gallery.html` 和 UI 测试的授权 Blob 均与远端当前树逐项一致。最新提交 `c8c5f8ba6609e0f42ff64f6ea0a88ed2c93c1ba2` 的 push Run `50563571400` 为 completed/failure 但 jobs=0；该 workflow 仅配置 pull_request 触发，本提交未获得 PR workflow run，因此 Chromium/Playwright 测试仍 NOT_RUN，不将 0 jobs 计为 PASS 或失败测试。
+
 Skill预检：Software Development Audit V1.11.9，main commit `9cf9509960799cb5d0280c24a4725c6d07441aa3`；低效做法清单命中 ANTI-START-01/02/05/07/11/17/18/21，按实时 HEAD、原生完整性执行器、最小 UI 改动、精确 Blob/测试映射与原台账追加处理；NEW_ANTI_PATTERN=NONE。当前无真实子代理启动能力，未伪称并行 Agent 或独立审查。
 
 **2026-12-20｜六项入口中的本地图片完整性能力接线补正**：复核发现当前 `gallery.js` 已有 `verifySelectedSavedImage`，会对用户选择的本地文件读取真实字节头、检测 PNG/JPEG/GIF/WebP/AVIF/BMP 格式、调用 `createImageBitmap` 解码尺寸，并在不超过 64 MB 且加密接口可用时计算 SHA-256；不会上传文件。本轮据此将六项主工具调整为：本地大图候选、高清核验、视觉评分、续采结果、验证记录、图片完整性检查。验证记录折叠面板承载来源索引、预览像素核验、证据清除及历史证据迁移；新增两个 UI 事件只负责展开记录面板和触发现有本地文件选择器，不另造重复校验器。对应 UI 行为加入 `tests/host-scope-icon-dom.py`，同时更新 gallery.js/html Blob 授权映射。该测试尚未在 Chromium/Playwright 执行，不能记运行 PASS。
