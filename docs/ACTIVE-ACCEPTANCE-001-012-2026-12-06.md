@@ -1,3 +1,15 @@
+## 2026-12-20｜原图字节证据拒绝 HTTP 部分内容响应（ORIGINAL-BYTE-EVIDENCE-HTTP-200-FENCE-01）
+
+- **精确基线**：PR #102 / `fix/v4-host-feedback-20261207`；修复前 HEAD `2a612332898331091b5a89dda6c0b189c25195de`；当前 HEAD `1b96ab3368707de331f790b89d299d60bdb47643`。PR 继续 OPEN / DRAFT / TEST-ONLY。
+- **根因｜STATIC_PROVEN**：`gallery.js` 的 `measureOriginalImage` 原先只检查 `response.ok`。Fetch 对 HTTP 206 Partial Content 返回 `ok=true`，因此 Range/部分内容可能被当成完整原图读取、解码并计算 SHA-256；摘要实际只绑定部分响应字节，不能作为完整原图字节证据。HTTP 204 也属于成功响应但没有完整图像表示。
+- **生产源码整改**：在任何读取响应体、解码、尺寸证明或 SHA-256 前，强制 `response.status===200`；其它状态以 `ORIGINAL_RESPONSE_NOT_COMPLETE` 失败关闭。原有安全 URL、最终重定向权限、MIME 签名、16 MiB 流式上限、栅格尺寸、解码一致性及 SHA-256 逻辑保持不变。
+- **回归补强**：`tests/m148-photo-evidence-sync.cjs` 增加 HTTP 206 与 HTTP 204 两个真实生产函数调用反例，均要求在产生任何 byteEvidence 前拒绝；原有成功 200、MIME 不匹配、危险重定向、权限缺失、超限及解码尺寸测试保留。
+- **精确 Blob / Guard**：`gallery.js` `126a0f0f5325747169c5552db188ff95f605cbff`；`tests/m148-photo-evidence-sync.cjs` `aa5840c778116e77372aeb213343bae7f4eb2a67`；`tools/main_integration_guard.py` `86d0add2e08aaece56c4b3894f60d645f0f2fda2`。Guard 的 gallery.js after pin、gallery.js 回归列表、m148 独立 after/test_blob pins 均精确匹配。
+- **本轮实际验证**：从当前生产源码提取的 HTTP 状态门禁在 V8 中 5/5 PASS（200 接受；206、204、404、0 拒绝）；生产测试文件已写入 206/204 两个断言；源码与 Guard Blob 回读一致。该 V8 结果只验证生产状态谓词，不冒充完整 CJS 测试已运行。
+- **未运行/验收边界**：原生 Node 完整 `tests/m148-photo-evidence-sync.cjs`、Python Guard、有效 Actions Job、Chromium/Playwright、真实 CDN Range/下载、Windows Chrome、图库保存关闭重开与 SHA-256 全链仍 NOT_RUN。JS/CJS 语法检查、定向 V8、原生 Node 完整 CJS、Chromium、真实网站、Windows Chrome、高清原图真实下载+SHA-256 七项状态继续按用户确认的矩阵分别记录，不互相替代。当前没有真实子代理 spawn 能力，本轮单 Agent 执行，不虚报并行。PR 不合并、不打包、不发布。
+
+---
+
 ## 2026-12-20｜只读恢复检查点在异步窗口与最终 CAS 内重验摘要（RETRY-CHECKPOINT-LIVE-DIGEST-CAS-12）
 
 - **根因**：恢复入口已验证初始 checkpoint 的 SHA-256，但最新快照及最终图库写锁 CAS 原先只比较持久化的 `checkpointDigest` 字符串；异步窗口内若检查点内容变化而摘要字段被保留，字符串相等不足以证明 proof material 未变。
