@@ -4233,8 +4233,8 @@ function retryCheckpointReadOnlyRecoveryEligible(phase,cursor,tabIdentity,upload
      cursor.mode!=="same-document-read-only"||cursor.nextUrl!==""||cursor.collectionComplete!==true||
      !Number.isSafeInteger(cursor.page)||cursor.page<1||cursor.page>5||
      typeof cursor.documentId!=="string"||!cursor.documentId||
-     !Number.isSafeInteger(tabIdentity.tabId)||!Number.isSafeInteger(tabIdentity.windowId)||
-     !Number.isSafeInteger(tabIdentity.groupId)||cursor.tabId!==tabIdentity.tabId||
+      !Number.isSafeInteger(tabIdentity.tabId)||tabIdentity.tabId<0||!Number.isSafeInteger(tabIdentity.windowId)||tabIdentity.windowId<0||
+     !Number.isSafeInteger(tabIdentity.groupId)||tabIdentity.groupId<0||cursor.tabId!==tabIdentity.tabId||
      cursor.windowId!==tabIdentity.windowId||cursor.groupId!==tabIdentity.groupId||
      tabIdentity.documentId!==cursor.documentId||
      tabIdentity.documentBound!==true||tabIdentity.urlMatchesPage!==true||
@@ -4308,6 +4308,7 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
     throw Error("RETRY_STAGED_PAYLOAD_INVALID");
   let records;try{records=JSON.parse(payload.serialized);}catch{throw Error("RETRY_STAGED_PAYLOAD_INVALID");}
   if(!Array.isArray(records)||records.length!==payload.count||JSON.stringify(records)!==payload.serialized||
+     new TextEncoder().encode(payload.serialized).byteLength!==payload.byteLength||
      records.some(row=>!row||typeof row!=="object"||Array.isArray(row)||row.engineId!==engineId||
        !(typeof row.url==="string"&&row.url||typeof row.originalUrl==="string"&&row.originalUrl)))
     throw Error("RETRY_STAGED_PAYLOAD_INVALID");
@@ -4418,7 +4419,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     const uploadReceipt=uploadSession?.snapshot()||null;
     const cursor={page:Number.isSafeInteger(details.page)?Math.max(1,Math.min(5,details.page)):1,
       pageUrl,nextUrl,documentId,mode:typeof details.mode==="string"?details.mode.slice(0,32):"",
-      engineId:engine.id,collectionMode:typeof details.mode==="string"?details.mode.slice(0,32):"",collectionComplete:details.collectionComplete===true,
+      engineId:engine.id,collectionMode:typeof details.collectionMode==="string"?details.collectionMode.slice(0,32):(typeof details.mode==="string"?details.mode.slice(0,32):""),collectionComplete:details.collectionComplete===true,
       tabId:Number.isInteger(observedTab?.id)?observedTab.id:null,
       windowId:Number.isInteger(observedTab?.windowId)?observedTab.windowId:null,
       groupId:Number.isInteger(observedTab?.groupId)?observedTab.groupId:null};
@@ -4554,7 +4555,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       // terminal page. Per-page callbacks run before pagination is probed.
       await persistRetryCheckpoint("page-committed",{tabId:tab.id,page:result.visitedPages,
         pageUrl:retryPageReceipt.url,documentId:retryPageReceipt.documentId,
-        mode:"same-document-read-only",collectionComplete:true});
+        mode:"same-document-read-only",collectionMode:retryPageReceipt.mode,collectionComplete:true});
     }
     if(!await isCurrent())throw Error("TASK_CHANGED");
     if(["RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","USER_STOPPED"].includes(result.stoppedReason))throw Error("RESULT_CONTEXT_CHANGED");
