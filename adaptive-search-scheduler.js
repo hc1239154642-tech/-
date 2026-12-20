@@ -289,7 +289,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
   catch(error){task.currentCheckFailed=true;task.currentCheckError=String(error?.message||error).slice(0,160);telemetry.lastError="TASK_CURRENT_CHECK_FAILED:"+task.currentCheckError;return false;}
  };
  const finish=task=>{
-  if(task.finished||task.pendingCount||task.activeCount)return;
+  if(task.finished||task.groupOpen||task.pendingCount||task.activeCount)return;
   task.finished=true;
   const result={taskId:task.taskId,generation:task.generation,completed:task.completed,skipped:task.skipped,
    finalLimit:maximum,maximum,maxObservedConcurrency,kindLimits:kindLimits(),stopped:task.cancelled||task.skipped.length>0||!taskCurrent(task),currentCheckError:task.currentCheckError||""};
@@ -347,7 +347,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
     const resourceSignals=readResourceSignals();
     const resourcePressure=(resourceSignals.heapRatio!==null&&resourceSignals.heapRatio>=0.85)||resourceSignals.recentLongTaskCount>=3;
     if(resourcePressure){outcome.globalCongestion=true;telemetry.resourcePressureEvents=(telemetry.resourcePressureEvents||0)+1;}
-    task.completed.push(outcome);
+    task.completed.push(outcome);if(typeof job.resolve==="function")job.resolve(outcome);
     if(outcome.outcome==="cancelled")telemetry.cancelled++;else if(outcome.error){telemetry.failed++;telemetry.lastError=outcome.error;}
     else telemetry.completed++;
     if(/\b429\b|rate.?limit|too many requests/i.test(outcome.error||""))telemetry.rateLimited++;
@@ -376,7 +376,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
   if(jobs.some(row=>!row||typeof row.run!=="function"))throw Error("GLOBAL_MANAGER_JOB_INVALID");
   let resolve;const promise=new Promise(r=>resolve=r);
   const task={key,taskId,generation:Number(generation),externalCurrent:isCurrent,paused:false,cancelled:false,finished:false,
-   pendingCount:jobs.length,activeCount:0,total:jobs.length,completed:[],skipped:[],onProgress,progressQueue:Promise.resolve(),resolve,promise};
+   pendingCount:jobs.length,activeCount:0,total:jobs.length,completed:[],skipped:[],groupOpen:false,onProgress,progressQueue:Promise.resolve(),resolve,promise};
   if(initialKindConcurrency){const initial=readKindCaps(initialKindConcurrency,configuredKinds);adaptiveKinds.keyword=Math.min(adaptiveKinds.keyword,initial.keyword);adaptiveKinds.upload=Math.min(adaptiveKinds.upload,initial.upload);}
   tasks.set(key,task);
   for(const row of jobs){
@@ -385,6 +385,23 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
   }
   pump();return promise;
  }
+ function openTaskGroup({taskId,generation,onProgress,isCurrent=()=>true,initialKindConcurrency=null}={}){
+  if(typeof taskId!=="string"||!taskId||!Number.isSafeInteger(Number(generation))||typeof isCurrent!=="function")throw Error("GLOBAL_MANAGER_GROUP_INVALID");
+  const key=taskKey(taskId,generation);if(tasks.has(key))throw Error("GLOBAL_MANAGER_TASK_DUPLICATE");
+  let resolve;const promise=new Promise(r=>resolve=r);
+  const task={key,taskId,generation:Number(generation),externalCurrent:isCurrent,paused:false,cancelled:false,finished:false,pendingCount:0,activeCount:0,total:0,completed:[],skipped:[],groupOpen:true,onProgress,progressQueue:Promise.resolve(),resolve,promise};
+  if(initialKindConcurrency){const initial=readKindCaps(initialKindConcurrency,configuredKinds);adaptiveKinds.keyword=Math.min(adaptiveKinds.keyword,initial.keyword);adaptiveKinds.upload=Math.min(adaptiveKinds.upload,initial.upload);}
+  tasks.set(key,task);return {accepted:true,taskPromise:promise};
+ }
+ function addTaskGroupJob(taskId,generation,row){
+  const task=taskFor(taskId,generation);
+  if(!task||task.finished||!task.groupOpen||task.cancelled||!taskCurrent(task))return {accepted:false,reason:"GROUP_NOT_OPEN_OR_CURRENT"};
+  if(!row||typeof row.run!=="function")throw Error("GLOBAL_MANAGER_JOB_INVALID");
+  let resolve;const jobPromise=new Promise(r=>resolve=r);task.pendingCount++;task.total++;
+  pending.push({task,engine:row.engine,kind:managedKind(row.kind),domainKey:typeof row.domainKey==="string"&&row.domainKey?row.domainKey:null,priority:Number.isFinite(row.priority)?row.priority:(enginePriorities.get(row.engine?.id)||0),waitTicks:0,queuedAt:Date.now(),sequence:sequence++,run:row.run,paused:false,pauseRequested:false,cancelled:false,checkpoint:null,resolve});
+  pump();return {accepted:true,jobPromise};
+ }
+ function closeTaskGroup(taskId,generation){const task=taskFor(taskId,generation);if(!task||task.finished||!task.groupOpen)return {accepted:false,taskPromise:task?.promise||Promise.resolve(null)};task.groupOpen=false;finish(task);pump();return {accepted:true,taskPromise:task.promise};}
  function setLimits({maxConcurrency:nextMax=maximum,kindMaxConcurrency:nextKinds=configuredKinds}={}){
   const prev={maximum,kindLimits:kindLimits()};configuredMaximum=managedConcurrency(nextMax,configuredMaximum);maximum=Math.min(configuredMaximum,Math.max(1,maximum));if(configuredMaximum>maximum)maximum=configuredMaximum;
   const normalized=readKindCaps(nextKinds,configuredKinds);
@@ -395,7 +412,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
  function pause(taskId,generation){const t=taskFor(taskId,generation);if(!t||t.finished)return false;t.paused=true;return true;}
  function resume(taskId,generation){const t=taskFor(taskId,generation);if(!t||t.finished)return false;t.paused=false;pump();return true;}
  function cancel(taskId,generation){const t=taskFor(taskId,generation);if(!t||t.finished)return {accepted:false,pending:0,active:0};t.cancelled=true;let removed=0;
-  for(let i=pending.length-1;i>=0;i--)if(pending[i].task===t){const job=pending.splice(i,1)[0];t.pendingCount--;t.skipped.push(job.engine?.id||"");removed++;}
+  for(let i=pending.length-1;i>=0;i--)if(pending[i].task===t){const job=pending.splice(i,1)[0];t.pendingCount--;t.skipped.push(job.engine?.id||"");if(typeof job.resolve==="function")job.resolve({outcome:"cancelled",reason:"task-cancelled"});removed++;}
   finish(t);pump();return {accepted:true,pending:removed,active:t.activeCount};
  }
  function setPriority(taskId,generation,engineId,priority){if(!Number.isFinite(priority)||priority< -100||priority>100)return false;const t=taskFor(taskId,generation);if(!t||t.finished)return false;let found=false;
@@ -418,7 +435,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
  function cancelEngine(taskId,generation,engineId){
   const t=taskFor(taskId,generation);if(!t||t.finished||!engineId)return {accepted:false,pending:0,active:0};
   let queued=0,running=0;
-  for(let i=pending.length-1;i>=0;i--){const job=pending[i];if(job.task===t&&job.engine?.id===engineId){pending.splice(i,1);job.cancelled=true;t.pendingCount--;t.skipped.push(engineId);queued++;}}
+  for(let i=pending.length-1;i>=0;i--){const job=pending[i];if(job.task===t&&job.engine?.id===engineId){pending.splice(i,1);job.cancelled=true;t.pendingCount--;t.skipped.push(engineId);if(typeof job.resolve==="function")job.resolve({outcome:"cancelled",reason:"engine-cancelled"});queued++;}}
   for(const job of activeJobs)if(job.task===t&&job.engine?.id===engineId){job.cancelled=true;running++;}
   finish(t);pump();return {accepted:queued+running>0,pending:queued,active:running};
  }
@@ -442,8 +459,8 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
   activeJobs:[...activeJobs].map(j=>({taskId:j.task.taskId,generation:j.task.generation,engineId:j.engine?.id||"",engineName:j.engine?.name||"",kind:j.kind,priority:j.priority,domainKey:j.domainKey||"",pauseRequested:j.pauseRequested===true,cancelled:j.cancelled===true})),
   enginePriorities:Object.fromEntries(enginePriorities),telemetry:{...telemetry,source:"observed queue/run durations and failure classes"},
   resourceSignals:readResourceSignals(),
-  tasks:[...tasks.values()].map(t=>({taskId:t.taskId,generation:t.generation,paused:t.paused,cancelled:t.cancelled,finished:t.finished,pending:t.pendingCount,active:t.activeCount,completed:t.completed.length,total:t.total}))};}
- return {enqueueTask,setLimits,pause,resume,cancel,pauseEngine,resumeEngine,cancelEngine,setPriority,setEnginePriority,setEnginePriorities,isTaskCurrent,snapshot,wake:pump};
+  tasks:[...tasks.values()].map(t=>({taskId:t.taskId,generation:t.generation,paused:t.paused,cancelled:t.cancelled,finished:t.finished,groupOpen:t.groupOpen===true,pending:t.pendingCount,active:t.activeCount,completed:t.completed.length,total:t.total}))};}
+ return {enqueueTask,openTaskGroup,addTaskGroupJob,closeTaskGroup,setLimits,pause,resume,cancel,pauseEngine,resumeEngine,cancelEngine,setPriority,setEnginePriority,setEnginePriorities,isTaskCurrent,snapshot,wake:pump};
 }
 
 return {MAX_DIRECT,MIN_DIRECT,DEFAULT_DIRECT,UPLOAD_LIMIT,normalize,usableLogs,evidence,verifiedEvidence,order,nextLimit,runWaves,runProgressive,MAX_MANAGED,DEFAULT_MANAGED,managedConcurrency,runManaged,createGlobalManager};
