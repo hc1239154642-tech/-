@@ -4132,7 +4132,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
     livePublishQueue=job;return job;
    };
    await persistManagerJobState("queued");
-   const added=globalSearchManager.addTaskGroupJob(managerTaskId,group.generation,{engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey,serialKey:"gallery-retry:"+groupKey,run:async({isCancelled=()=>false,safePoint=()=>false,checkpoint=null}={})=>{
+   const added=globalSearchManager.addTaskGroupJob(managerTaskId,group.generation,{engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey,serialKey:"gallery-retry:"+retryKey,run:async({isCancelled=()=>false,safePoint=()=>false,checkpoint=null}={})=>{
      await persistManagerJobState("running");
      if(isCancelled()||cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
      retryValue=await recoveryGuard.run(taskId,"retry",lease=>{

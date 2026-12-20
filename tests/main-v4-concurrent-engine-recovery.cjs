@@ -119,7 +119,10 @@ async function concurrencyCases(bg,G){
  let denied=false;try{await f.group()}catch(e){denied=/ORIGINAL_TASK_GROUP_AMBIGUOUS/.test(e.message)}
  check(denied&&!f.created.length,"ambiguous group accepted");return count+1;
 }
-test("R3.6 concurrent retries preserve gallery and original group across initial publication, mixed failures and completion order",async()=>assert.equal(await concurrencyCases(bg,G),33));
+test("R3.6 concurrent retries preserve gallery and original group across initial publication, mixed failures and completion order",async()=>{
+ assert.match(bg,/serialKey:"gallery-retry:"\+retryKey/,"independent engines in one gallery generation must not share a serial lane");
+ assert.equal(await concurrencyCases(bg,G),33);
+});
 
 
 
