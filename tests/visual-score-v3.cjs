@@ -1,5 +1,5 @@
 'use strict';
-const A=require('node:assert/strict'),HD=require('../gallery-hd-rules.js');
+const A=require('node:assert/strict'),HD=require('../gallery-hd-rules.js'),fs=require('node:fs');
 const visual=require('../visual-score.js');
 const W=36,H=32;
 function scene(kind,light=1,alphaMode='opaque'){
@@ -55,6 +55,15 @@ const verified=visual.rank([{url:'a',title:'garden scene'}],'garden',records,65,
 A.ok(verified[0].combinedRelevance!==null);
 A.ok(verified[0].visualSimilarityEvidence.jointColor!==null);
 A.throws(()=>visual.features(new Uint8Array(4),1,1),/9×8/);
+const malformed=(patch)=>({...ref,...patch});
+A.throws(()=>visual.similarity(malformed({hash:[...ref.hash.slice(0,63),2]}),ref),/视觉特征缺失/,'hash bits outside binary range must be rejected');
+A.throws(()=>visual.similarity(malformed({histogram:[...ref.histogram.slice(0,23),NaN]}),ref),/视觉特征缺失/,'non-finite RGB bins must be rejected');
+A.throws(()=>visual.similarity(malformed({jointHistogram:[...ref.jointHistogram.slice(0,63),-0.1]}),ref),/视觉特征缺失/,'negative joint bins must be rejected');
+A.throws(()=>visual.similarity(malformed({coverage:[...ref.coverage.slice(0,15),1.1]}),ref),/视觉特征缺失/,'coverage outside unit range must be rejected');
+A.throws(()=>visual.similarity(malformed({edge:undefined}),ref),/视觉特征缺失/,'partial V3 descriptors must not silently downgrade to V2');
+A.throws(()=>visual.similarity(legacyA,ref),/视觉特征版本不一致/,'V2 and V3 descriptors must not be mixed');
+A.throws(()=>visual.similarity({...ref,jointHistogram:new Array(64).fill(0),edge:new Array(16).fill(0),coverage:new Array(16).fill(0)},ref),/视觉特征缺失/,'unnormalized V3 joint histogram must be rejected');
+
 
 const hdRef={width:100,height:100,features:{}},candidate={width:200,height:200,features:{}};
 const v3={visual:100,shape:100,color:100,spatial:100,jointColor:100,edge:100,coverage:100};
@@ -63,6 +72,12 @@ A.equal(HD.comparePreview(hdRef,candidate,()=>({...v3,visual:95,jointColor:50}))
 A.equal(HD.comparePreview(hdRef,candidate,()=>({...v3,visual:95,edge:10})).status,'REVIEW_REQUIRED','weak edge evidence cannot be promoted as similar');
 A.equal(HD.comparePreview(hdRef,candidate,()=>({...v3,visual:95,coverage:20})).status,'REVIEW_REQUIRED','weak alpha coverage cannot be promoted as similar');
 A.equal(HD.comparePreview(hdRef,candidate,()=>({visual:100,shape:100,color:100,spatial:100})).status,'SIMILAR_CANDIDATE','V2 comparison behavior remains compatible');
+const modelSource=fs.readFileSync(require.resolve('../visual-score.js'),'utf8');
+const jointFunction=modelSource.slice(modelSource.indexOf('function softJointColorSimilarity('),modelSource.indexOf('function similarity('));
+A.ok(modelSource.includes('const JOINT_MATCH_ORDER=[]'),'joint color matching order must be precomputed once');
+A.ok(!jointFunction.includes('.sort('),'per-image comparison must not sort 4096 color-bin pairs');
+A.ok(jointFunction.includes('distance>=6'),'zero-contribution distant color bins must be skipped');
+A.ok(jointFunction.includes('remaining<=1e-12'),'joint matching must stop after all reference color mass is matched');
 console.log(JSON.stringify({
  exact:exact.visual,reversed:moved.visual,diagonal:other.visual,exposure:lighting.visual,
  jointColor:visual.similarity(jointA,jointB).jointColor,

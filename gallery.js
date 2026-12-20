@@ -997,7 +997,7 @@ async function calculateVisualSimilarity(scopeImages=null){
  }
   $("#visualRanking").checked=true;
   status.textContent="已核验 "+success+" 张，未核验 "+failed+
-    " 张（每批最多20张）；本范围尚有 "+Math.max(0,unique.size-success)+" 张待核验，再次点击优先处理尚未尝试的图片；采用 dHash + RGB 空间布局特征，不是语义相似度";
+    " 张（每批最多20张）；本范围尚有 "+Math.max(0,unique.size-success)+" 张待核验，再次点击优先处理尚未尝试的图片；采用 V3 dHash、联合 RGB、空间布局、边缘与覆盖率特征，不是语义相似度";
   render();
  }catch(error){
   status.textContent=String(error.message||error);

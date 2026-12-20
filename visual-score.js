@@ -77,10 +77,34 @@ function features(pixels,width,height){
    spatial:spatialValues,coverage,edge,width,height
  };
 }
-function validateLegacy(a,b){
- return Boolean(a&&b&&a.hash?.length===64&&b.hash?.length===64&&
-   a.histogram?.length===24&&b.histogram?.length===24&&
-   a.spatial?.length===48&&b.spatial?.length===48);
+function validArray(value,length,predicate){
+ return Array.isArray(value)&&value.length===length&&value.every(predicate);
+}
+function validUnit(value){return Number.isFinite(value)&&value>=0&&value<=1;}
+function validSpatial(value){return value===null||validUnit(value);}
+function descriptorVersion3(value){
+ return value?.version===3||['jointHistogram','edge','coverage'].some(key=>Object.prototype.hasOwnProperty.call(value||{},key));
+}
+function validateDescriptor(value){
+ if(!value||!validArray(value.hash,64,n=>n===0||n===1)||
+    !validArray(value.histogram,24,validUnit)||
+    !validArray(value.spatial,48,validSpatial))
+   throw Error("视觉特征结构无效");
+ const histogramTotal=value.histogram.reduce((sum,n)=>sum+n,0);
+ if(Math.abs(histogramTotal-1)>0.002)throw Error("RGB 直方图归一化无效");
+ if(descriptorVersion3(value)){
+   if(value.version!==3||
+      !validArray(value.jointHistogram,64,validUnit)||
+      !validArray(value.edge,16,validUnit)||
+      !validArray(value.coverage,16,validUnit))
+     throw Error("V3 视觉特征不完整或超出范围");
+   const jointTotal=value.jointHistogram.reduce((sum,n)=>sum+n,0);
+   if(Math.abs(jointTotal-1)>0.002)throw Error("联合 RGB 直方图归一化无效");
+ }
+ return true;
+}
+function validatePair(a,b){
+ try{validateDescriptor(a);validateDescriptor(b);return true;}catch{return false;}
 }
 function baseComponents(a,b){
  let different=0;
@@ -98,31 +122,36 @@ function baseComponents(a,b){
  const spatial=count?clamp(1-difference/count):0;
  return {shape,color,spatial};
 }
+// Precompute deterministic nearest-bin matching once, not once per gallery image.
+// Encoding distance/i/j into one integer preserves the former stable tie-break order.
+const JOINT_MATCH_ORDER=[];
+for(let i=0;i<64;i++)for(let j=0;j<64;j++){
+ const distance=Math.abs((i>>4)-(j>>4))+
+   Math.abs(((i>>2)&3)-((j>>2)&3))+Math.abs((i&3)-(j&3));
+ JOINT_MATCH_ORDER.push(distance*4096+i*64+j);
+}
+JOINT_MATCH_ORDER.sort((a,b)=>a-b);
 function softJointColorSimilarity(a,b){
- const leftA=a.slice(),leftB=b.slice(),pairs=[];
- for(let i=0;i<64;i++)for(let j=0;j<64;j++){
-   const ar=i>>4,ag=(i>>2)&3,ab=i&3,br=j>>4,bg=(j>>2)&3,bb=j&3;
-   const distance=Math.abs(ar-br)+Math.abs(ag-bg)+Math.abs(ab-bb);
-   pairs.push({i,j,distance});
- }
- pairs.sort((x,y)=>x.distance-y.distance||x.i-y.i||x.j-y.j);
- let score=0;
- for(const pair of pairs){
-   const amount=Math.min(leftA[pair.i],leftB[pair.j]);
+ const leftA=a.slice(),leftB=b.slice();
+ let score=0,remaining=a.reduce((sum,n)=>sum+n,0);
+ for(const encoded of JOINT_MATCH_ORDER){
+   const distance=Math.floor(encoded/4096);
+   // Distances >= 6 contribute zero under the existing soft kernel.
+   if(distance>=6||remaining<=1e-12)break;
+   const pair=encoded%4096,i=pair>>6,j=pair&63;
+   const amount=Math.min(leftA[i],leftB[j]);
    if(amount<=0)continue;
-   score+=amount*clamp(1-pair.distance/6);
-   leftA[pair.i]-=amount;leftB[pair.j]-=amount;
+   score+=amount*(1-distance/6);
+   leftA[i]-=amount;leftB[j]-=amount;remaining-=amount;
  }
  return clamp(score);
 }
 function similarity(a,b){
- if(!validateLegacy(a,b))throw Error("视觉特征缺失");
+ if(!validatePair(a,b))throw Error("视觉特征缺失");
  const base=baseComponents(a,b);
  // Historical V2 records remain comparable without fabricating V3 evidence.
- const v3=Array.isArray(a.jointHistogram)&&a.jointHistogram.length===64&&
-   Array.isArray(b.jointHistogram)&&b.jointHistogram.length===64&&
-   Array.isArray(a.edge)&&a.edge.length===16&&Array.isArray(b.edge)&&b.edge.length===16&&
-   Array.isArray(a.coverage)&&a.coverage.length===16&&Array.isArray(b.coverage)&&b.coverage.length===16;
+ const v3=descriptorVersion3(a)&&descriptorVersion3(b);
+ if(descriptorVersion3(a)!==descriptorVersion3(b))throw Error("视觉特征版本不一致");
  if(!v3){
    return {visual:Math.round(clamp(base.shape*.4+base.color*.2+base.spatial*.4)*100),
      shape:Math.round(base.shape*100),color:Math.round(base.color*100),
