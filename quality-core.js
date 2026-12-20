@@ -97,6 +97,18 @@
     if(received!==size)return {matched:false,reason:"SELECTED_FILE_SIZE_MISMATCH"};
     return {matched:true,reason:"TRANSFER_BYTES_MATCH"};
   }
+  function browserFileProof(item,file,attempt){
+    if(!item||item.id!==Number(attempt?.id))return {matched:false,reason:"BROWSER_DOWNLOAD_ITEM_MISMATCH"};
+    if(item.state!=="complete")return {matched:false,reason:"BROWSER_DOWNLOAD_NOT_COMPLETE"};
+    if(item.exists!==true)return {matched:false,reason:"DISK_FILE_MISSING"};
+    const browserName=String(item.filename||"").split(/[\\/]/).pop();
+    if(!browserName||typeof file?.name!=="string"||file.name!==browserName)return {matched:false,reason:"BROWSER_FILENAME_MISMATCH"};
+    const size=positiveInteger(file.size),received=positiveInteger(item.bytesReceived),baseline=positiveInteger(attempt?.bytesReceived);
+    if(!size||!received||!baseline||size!==received||received!==baseline)return {matched:false,reason:"BROWSER_FILE_BYTES_MISMATCH"};
+    const browserTotal=positiveInteger(item.totalBytes),baselineTotal=positiveInteger(attempt?.totalBytes);
+    if((Number(item.totalBytes)>0&&!browserTotal)||(baselineTotal&&browserTotal!==baselineTotal))return {matched:false,reason:"BROWSER_TOTAL_BYTES_MISMATCH"};
+    return {matched:true,reason:"BROWSER_FILE_IDENTITY_MATCH"};
+  }
   function checkFile({format,width,height,size,sha256},record){
     const w=positiveInteger(width),h=positiveInteger(height),bytes=positiveInteger(size);
     const knownFormats=new Set(["JPEG","PNG","GIF","WEBP","AVIF","BMP"]);
@@ -163,5 +175,5 @@
       note:"Browser completion and file-quality verification are separate; pixel checks do not prove source authenticity.",
       records:rows(groups)},null,2);
   }
-  return {logicalKey,summarize,checkFile,transferProof,sha256Bytes,rows,csv,json,FIELDS};
+  return {logicalKey,summarize,checkFile,transferProof,browserFileProof,sha256Bytes,rows,csv,json,FIELDS};
 });
