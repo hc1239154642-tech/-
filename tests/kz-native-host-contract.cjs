@@ -67,7 +67,18 @@ A.ok(install.includes('chrome-extension://$ExtensionId/'));
 A.ok(!/chrome-extension:\/\/\*\//.test(install));
 A.ok(install.includes('HKCU:')&&install.includes('allowed_origins'));
 A.ok(uninstall.includes('Remove-Item -LiteralPath $RegistryPath'));
-A.ok(uninstall.includes('UNINSTALL_PATH_OUTSIDE_INSTALL_ROOT'));
+A.ok(uninstall.includes('UNINSTALL_REGISTRY_MANIFEST_PATH_MISMATCH'));
+A.ok(uninstall.includes('UNINSTALL_MANIFEST_MISSING'));
+A.ok(uninstall.includes('UNINSTALL_MANIFEST_NAME_MISMATCH'));
+A.ok(uninstall.includes('UNINSTALL_MANIFEST_EXECUTABLE_PATH_MISMATCH'));
+A.ok(uninstall.includes('$ExpectedManifestPath')&&uninstall.includes('$ExpectedExePath'));
+const uninstallRegistryDelete=uninstall.indexOf('Remove-Item -LiteralPath $RegistryPath');
+const uninstallInstallDelete=uninstall.indexOf('Remove-Item -LiteralPath $InstallDir');
+A.ok(uninstallRegistryDelete>uninstall.indexOf('UNINSTALL_REGISTRY_MANIFEST_PATH_MISMATCH'),
+  'registry deletion must follow exact registered-manifest ownership proof');
+A.ok(uninstallInstallDelete>uninstall.indexOf('UNINSTALL_MANIFEST_EXECUTABLE_PATH_MISMATCH'),
+  'recursive install deletion must follow path, manifest name and executable ownership checks');
+A.ok(uninstall.includes('UNINSTALL_PATH_MISMATCH'));
 A.ok(!manifest.permissions.includes('debugger'));
 A.ok(!manifest.permissions.includes('nativeMessaging'),'nativeMessaging must remain optional, not required');
 A.ok(manifest.optional_permissions.includes('nativeMessaging'),'nativeMessaging must be requested on demand');
