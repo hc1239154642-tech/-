@@ -1,3 +1,12 @@
+## 2026-12-20｜下载事件并发回读按 downloadId 单调收敛（DOWNLOAD-AUDIT-SEARCH-ORDER-CAS-04）
+
+- **根因｜原生 CI 反例 + 源码确认**：同一 downloadId 的多个 `chrome.downloads.search()` 可并发完成且回包顺序与发起顺序不同；旧的 interrupted/in_progress 查询可能在较新的 completed 查询之后才进入串行账本写队列，造成旧浏览器快照覆盖新状态/字节证据。仅串行写入不能保证读取顺序。
+- **生产源码整改**：`background.js / searchDownloadAuditItem` 为每个 downloadId 分配单调 search epoch；只有当前最新 epoch 的查询结果可交付调用方，迟到旧查询以 `DOWNLOAD_AUDIT_SEARCH_SUPERSEDED` 拒绝。旧事件遇到 superseded 只保留 `reconciliationPending`，不再提交旧状态、失败原因或字节信息；由周期协调器重新回读当前 Chrome 状态。超时、Worker 恢复与原有 terminal 状态保护保持不变。
+- **回归**：`tests/cross-module-storage-download-regression.cjs` 注入同一 downloadId 的两次查询，后发起 completed 先返回、早发起 interrupted 后返回；要求最终账本保持 completed 且保留最新 bytesReceived。并保留 MV3 alarm、快速完成、审计准入重试、失败取消、单飞协调器等回归。
+- **精确 Blob**：`background.js` `6dda898a38496cfcd766f1f1bdbd4304d1ce8c86`；跨模块回归 `930fe325fa76a963c1320b7768b35d0b351e9d6f`；Guard `tools/main_integration_guard.py` `e8a4efc6d8290e9937095d09648b0db1ff471ffb`。
+- **原生 PR CI**：Run `50631331410`，事件 `pull_request`，Node 20，1 Job `download-evidence-regression` completed / success；去重与 Worker 恢复、下载账本原子事务与原图字节核验、SHA/质量证据、共享磁盘回读、任务恢复/图库来源证据、任务 DB 事务、下载清理竞态、Python Guard syntax/self-test 全部步骤 PASS；Artifacts 0。Run head `e5ed888dedee01cfb7c4b9654c29b0fe8afd5a9c` 与记录前核对的 PR head 一致。
+- **验证边界**：本次原生 PR Runner 为 PASS；Python Guard 仅执行 workflow 中 syntax/self-test，完整 `python tools/main_integration_guard.py HEAD` 的全 V4 source admission 仍需单独执行。真实 Chrome MV3/Windows 文件落盘 SHA-256、文件删除/改名、跨页面实机恢复仍 NOT_RUN。PR #102 继续 OPEN / DRAFT / 未合并 / TEST-ONLY。
+
 ## 2026-12-20｜下载磁盘探针超时不得提前释放跨页全局槽（DOWNLOAD-DISK-PROBE-TIMEOUT-LEASE-02）
 
 - **根因｜STATIC_PROVEN**：上一轮全局 Web Lock 包裹的是超时包装 Promise，而不是底层 `chrome.downloads.search()` Promise。若浏览器 API 调用超过调用方超时仍未 settle，超时包装会先 reject 并释放 Web Lock；底层请求仍在飞行，另一扩展页面即可重新占用该槽并发起新查询，导致真实未完成查询数超过六槽预算。
