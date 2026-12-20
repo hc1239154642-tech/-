@@ -50,6 +50,10 @@ async function storageRoundTrip(image){
     navigator:{locks:{}},
     chrome:{storage:{local}}
   });
+  const retryStart=background.indexOf('function isGalleryRetryGeneration(');
+  const retryEnd=background.indexOf('\nasync function retryGalleryEngineOnce(',retryStart);
+  if(retryStart<0||retryEnd<0)throw Error('gallery generation validation helper boundary missing');
+  vm.runInContext(background.slice(retryStart,retryEnd),context);
   vm.runInContext(background.slice(start,end),context);
   const snapshot={taskId:'google-provenance-task',createdAt:1700000000000,images:[image]};
   await context.writeGalleryTask(snapshot,true);
