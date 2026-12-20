@@ -7705,6 +7705,7 @@ async function reserveDownloadIdentity(item) {
     }else{
       for(const [id,row] of Object.entries(downloadAudit||{}))records.set(id,row);
     }
+    const identityHash=await downloadIdentityHash(item);
     const generation=downloadTaskGeneration(item);
     const existing=[...records.values()].some(r=>{
       const sameBase=r?.taskId===String(item.taskId)&&r?.resultId===String(item.resultId);
@@ -7716,7 +7717,9 @@ async function reserveDownloadIdentity(item) {
       // A legacy row without a generation is ambiguous and blocks conservatively;
       // two known, different generations are distinct download identities.
       const sameGeneration=!generation||!rowGeneration||generation===rowGeneration;
-      const sameIdentity=sameBase||boundedBase;
+      // Full tuples are authoritative; truncated rows use the stable digest
+      // to distinguish long identifiers, while hashless legacy rows block safely.
+      const sameIdentity=sameBase||(boundedBase&&(!r?.identityHash||r.identityHash===identityHash));
       return sameIdentity&&sameGeneration&&["queued","downloading","completed"].includes(r?.status);
     });
     if(existing){activeDownloadKeys.delete(key);return null;}
