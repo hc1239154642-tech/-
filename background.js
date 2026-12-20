@@ -3644,12 +3644,28 @@ function writeGalleryTask(snapshot, activate = false, canWrite = () => true) {
     const values = {[key]: merged};
     const writeAlias=activate||sameGeneration(alias);
     if(writeAlias)values.extractedImages=merged;
-    await chrome.storage.local.set(values);
-    const readback=(await chrome.storage.local.get(Object.keys(values)))||{};
+    const before=Object.fromEntries(Object.keys(values).filter(k=>Object.hasOwn(saved,k)).map(k=>[k,saved[k]]));
     const stable=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
-    if(stable(readback[key])!==stable(merged))throw Error("GALLERY_WRITE_READBACK_MISMATCH");
-    if(writeAlias&&stable(readback.extractedImages)!==stable(merged))throw Error("GALLERY_ALIAS_READBACK_MISMATCH");
-    return current;
+    try{
+      await chrome.storage.local.set(values);
+      const readback=(await chrome.storage.local.get(Object.keys(values)))||{};
+      if(stable(readback[key])!==stable(merged))throw Error("GALLERY_WRITE_READBACK_MISMATCH");
+      if(writeAlias&&stable(readback.extractedImages)!==stable(merged))throw Error("GALLERY_ALIAS_READBACK_MISMATCH");
+      return current;
+    }catch(error){
+      const latest=(await chrome.storage.local.get(Object.keys(values)))||{},restore={},remove=[];
+      for(const name of Object.keys(values)){
+        if(stable(latest[name])!==stable(values[name]))continue;
+        if(Object.hasOwn(before,name))restore[name]=before[name];else remove.push(name);
+      }
+      if(Object.keys(restore).length)await chrome.storage.local.set(restore);
+      if(remove.length)await chrome.storage.local.remove(remove);
+      const verified=(await chrome.storage.local.get(Object.keys(values)))||{};
+      const rollbackOk=Object.keys(values).every(name=>
+        Object.hasOwn(verified,name)===Object.hasOwn(before,name)&&stable(verified[name])===stable(before[name]));
+      if(!rollbackOk)throw Error("GALLERY_WRITE_COMPENSATION_FAILED");
+      throw error;
+    }
   }));
   return galleryWriteQueue;
 }
