@@ -40,6 +40,15 @@ function fixture(extra={}) {
  const asset=I.assetId(checked.byteEvidence.sha256),wrong=I.assetId('b'.repeat(64));
  const patch=Q.verificationPatch(image,checked),card={...image,...patch};
  A.equal(patch.assetId,asset); A.equal(Q.verifiedOriginalMatches(card),true);
+ const detailResource='https://images.example./detail-only.jpg';
+ const detailOnly={url:'https://images.example/preview.jpg?token=preview',detailPageCandidates:[{url:detailResource+'?signature=old'}],originalCandidateUrl:'https://images.example/detail-only.jpg?signature=new',originalCandidateUrls:['https://images.example/detail-only.jpg?signature=other'],variants:[{url:'https://images.example/detail-only.jpg'}]};
+ A.deepEqual(Q.candidates(detailOnly),[],'low-confidence detail-page resources cannot re-enter original candidates through signature variants');
+ A.notEqual(Q.chooseOriginalCandidate(detailOnly).status,'candidate','detail-page-only resource never becomes an original verification candidate');
+ const distinctView={...detailOnly,detailPageCandidates:[{url:'https://images.example/detail-only.jpg?view=full'}],originalCandidateUrl:'https://images.example/detail-only.jpg?view=other',originalCandidateUrls:[],variants:[]};
+ A.ok(Q.candidates(distinctView).includes(distinctView.originalCandidateUrl),'non-sensitive image query distinctions remain meaningful');
+ const previewRedirect={url:'https://images.example/preview.jpg?token=old',originalCandidateUrl:'https://images.example/original.jpg?signature=valid',originalUrl:'https://images.example/original.jpg?signature=valid',originalCandidateUrls:['https://images.example/original.jpg?signature=valid'],verifiedOriginalUrl:'https://images.example/original.jpg?signature=valid',originalVerified:true,originalWidth:3000,originalHeight:2000,originalByteEvidence:{byteLength:12345,finalUrl:'https://images.example/preview.jpg?token=new',mimeType:'image/jpeg',method:'fetched-bytes-sha256-v1',sha256:'a'.repeat(64)}};
+ A.equal(Q.verifiedOriginalMatches(previewRedirect),false,'signature-rotated preview redirect cannot certify the preview as an original');
+ console.log('PASS detail-page original-candidate isolation, signed URL identity and preview redirect fence');
  A.equal(Q.verifiedOriginalMatches({...card,assetId:wrong}),false);
  A.notEqual(Q.classify({...card,assetId:wrong}).status,'verified-large');
  A.equal(Q.verifiedOriginalMatches({...card,assetId:undefined}),true);

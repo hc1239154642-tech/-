@@ -2512,9 +2512,9 @@ AUTHORIZED = {
     },
     'gallery-quality.js': {
         'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
-        'after': ('100644', '5b54d6c912d9b2cd7485d3338805436655d6b9f6'),
+        'after': ('100644', '7eb4e124d687d2f4588a72d062de1777f1fa960f'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
-        'test_blob': ('100644', '48c837761600cec04219b9780920e57a4e4a17d5'),
+        'test_blob': ('100644', '83f55d02ff9fd0f1503adcabfb02fa0c80509424'),
 
 
 

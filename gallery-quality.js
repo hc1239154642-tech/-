@@ -105,7 +105,10 @@ function appendLearnerComparison(image,receipt){
 // Compare network resource identity, not cosmetic spelling or a fragment.
 function candidateResourceKey(value){
  if(typeof value!=="string"||!value.trim())return "";
- const u=publicHttpsUrl(value.trim());return u?u.href.split("#")[0]:"";
+ const u=publicHttpsUrl(value.trim());if(!u)return "";
+ u.hostname=u.hostname.toLowerCase().replace(/\.+$/,'');
+ for(const key of [...u.searchParams.keys()])if(/^(?:token|access_token|auth|authorization|session|sessionid|sid|signature|sig|key|api_key)$/i.test(key))u.searchParams.delete(key);
+ u.hash="";return u.href;
 }
 function redirectsToPreview(image,bytes){
  const preview=candidateResourceKey(image?.url);
