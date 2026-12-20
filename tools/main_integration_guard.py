@@ -3591,7 +3591,7 @@ PINNED_FILES = (
     ('tests/recovery-gallery-storage.cjs', '931978e3b22eae6a710e26d72419a235216b5179'),
     ('tests/kz-native-host-contract.cjs', 'dfa57fb51fb5317697d575c972a89a1ea0dd1b0b'),
     ('tests/kz-native-host-protocol.cjs', 'd89d91b8661fa09acc62ea77dfd22625876b5ed2'),
-    ('.github/workflows/download-evidence-consistency.yml', '9e5b5ae511be015576d673788168b66cd36295c1'),
+    ('.github/workflows/download-evidence-consistency.yml', '517b24e87b8b71f3700699599ae83f5fb9971bfd'),
 )
 
 def verify_pinned_files(candidate, pins):
