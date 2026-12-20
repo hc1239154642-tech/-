@@ -2194,7 +2194,7 @@ AUTHORIZED = {
             {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '8c9ee7cc3e13b1062b21d790fd50ab9131ba1a9a')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
             {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', '8eb5201196338608bb856f6f4fc180203195283f')},
-            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '9a16c8d934d065aa550898252a376b5b42bb8832')},
+            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '8152833a90872bfa1995a901af09a948b7207f29')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '1592b13639e43833c5997e96b3d5641bf4390d22')},
             {'path': 'tests/r15-s63-r12-site-pagination-policy.cjs', 'blob': ('100644', 'd7da8ee2d92174afc165cf30cf77939406cd3d3e')},
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '984977b46ca106d61090fc9a26c399ecb6252b05')},
@@ -2468,7 +2468,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', 'ca04848ea55d383a7f751c4e680906ef7d631037'),
+        'after': ('100644', 'f08c87e5591e9820b8fedfb03e412d3945f002b5'),
         'tests': [
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
@@ -2481,6 +2481,7 @@ AUTHORIZED = {
             {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', 'c0817d6ccf7b139c2908bcf6b61bffdcc4373c2f')},
             {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '8c9ee7cc3e13b1062b21d790fd50ab9131ba1a9a')},
             {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '4e76b02a06336817224bb30eae124581423d51fa')},
+            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '8152833a90872bfa1995a901af09a948b7207f29')},
         ],
 
 
@@ -2560,7 +2561,7 @@ AUTHORIZED = {
         'test_blob': ('100644', 'bbe68127d8b23aed3930fdcfd95589c17c892a71'),
         'tests': [
             {'path': 'tests/main-v4-m151-identity-compat.cjs', 'blob': ('100644', 'bbe68127d8b23aed3930fdcfd95589c17c892a71')},
-            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '9a16c8d934d065aa550898252a376b5b42bb8832')},
+            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '8152833a90872bfa1995a901af09a948b7207f29')},
         ],
 
 
@@ -3501,7 +3502,7 @@ PINNED_FILES = (
     ('tests/main-v4-recording-control-guidance.cjs', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'),
     ('tests/main-v4-recording-source-history.cjs', 'edf6a5cfe31984b345332acf569c55378b366d9d'),
     ('tests/main-v4-retry-final-write-fence.cjs', '01a906c6bce91a20ab8f9d169affb0705b4daaad'),
-    ('tests/main-v4-gallery-retry-generation.cjs', '9a16c8d934d065aa550898252a376b5b42bb8832'),
+    ('tests/main-v4-gallery-retry-generation.cjs', '8152833a90872bfa1995a901af09a948b7207f29'),
     ('tests/global-search-task-manager.cjs', '1592b13639e43833c5997e96b3d5641bf4390d22'),
     ('tests/gallery-retry-queue.cjs', '94d771b94e931317cfd9b4b0bf4fb107fbdfd8b1'),
     ('tests/main-v4-retry-original-group.cjs', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f'),
