@@ -38,6 +38,16 @@
   // of exceeding the shared browser-query budget.
   return locks.request(prefix+"0",()=>operation());
  }
+ async function withAttemptSlot(id,operation,locks=globalThis.navigator?.locks){
+  if(typeof locks?.request!=="function")return {acquired:true,result:await operation()};
+  let acquired=false;
+  const result=await locks.request("jingsou-download-disk-attempt:"+String(id),{ifAvailable:true},async lock=>{
+   if(!lock)return undefined;
+   acquired=true;
+   return operation();
+  });
+  return {acquired,result};
+ }
  function newProbeId(id,now){return globalThis.crypto?.randomUUID?.()||String(id)+":"+String(now())+":"+String(++probeSequence)+":"+Math.random().toString(36).slice(2);}
  async function releaseProbe(id,row,probeId,ledger){
   if(!probeId)return;
@@ -59,29 +69,36 @@
   const selected=source.filter(r=>r?.status==="completed"&&validId(r.id)).sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0)||b.id-a.id).slice(0,50);
   const observed=new Map();let cursor=0,active=0,maxActive=0;
   async function worker(){while(true){const i=cursor++;if(i>=selected.length)return;const row=selected[i],id=row.id;active++;maxActive=Math.max(maxActive,active);let exists=null,checkedAt=0,persisted=false,probeId="";
+   let outcome={fileExists:null,diskCheckedAt:0,fresh:false};
    try{
-    if(typeof downloads?.search!=="function"||!ledger?.withLock||!ledger?.get||!ledger?.put)throw Error("LIVE_DISK_READ_UNAVAILABLE");
-    probeId=newProbeId(id,now);
-    const reserved=await ledger.withLock(async()=>{const current=await ledger.get(id);if(!sameAttempt(row,current))return false;await ledger.put({...current,diskProbeId:probeId});return true;});
-    if(!reserved)throw Error("DISK_PROBE_SUPERSEDED");
-    let timedOut=false;
-    const lockedSearch=withProbeSlot(()=>timedOut?null:searchCurrentItem(id),probeLocks);
-    let found;
-    try{found=await waitForSearch(lockedSearch,searchTimeout);}
-    catch(error){timedOut=true;throw error;}
-    const item=Array.isArray(found)?found.find(v=>v?.id===id):null;
-    if(item&&item.id===id&&item.state==="complete"&&typeof item.exists==="boolean"){
-     exists=item.exists;checkedAt=now();
-     persisted=await ledger.withLock(async()=>{
-      const current=await ledger.get(id);
-      if(!sameAttempt(row,current)||current.diskProbeId!==probeId)return false;
-      const next={...current,fileExists:exists,diskCheckedAt:checkedAt};delete next.diskProbeId;
-      await ledger.put(next);return true;
-     });
-     if(!persisted){await releaseProbe(id,row,probeId,ledger);exists=null;checkedAt=0;}
-    }else await releaseProbe(id,row,probeId,ledger);
-   }catch{await releaseProbe(id,row,probeId,ledger);exists=null;checkedAt=0;persisted=false;}
-   observed.set(id,{fileExists:exists,diskCheckedAt:checkedAt,fresh:exists!==null&&persisted});active--;
+    const guarded=await withAttemptSlot(id,async()=>{
+     try{
+      if(typeof downloads?.search!=="function"||!ledger?.withLock||!ledger?.get||!ledger?.put)throw Error("LIVE_DISK_READ_UNAVAILABLE");
+      probeId=newProbeId(id,now);
+      const reserved=await ledger.withLock(async()=>{const current=await ledger.get(id);if(!sameAttempt(row,current))return false;await ledger.put({...current,diskProbeId:probeId});return true;});
+      if(!reserved)throw Error("DISK_PROBE_SUPERSEDED");
+      let timedOut=false;
+      const lockedSearch=withProbeSlot(()=>timedOut?null:searchCurrentItem(id),probeLocks);
+      let found;
+      try{found=await waitForSearch(lockedSearch,searchTimeout);}
+      catch(error){timedOut=true;throw error;}
+      const item=Array.isArray(found)?found.find(v=>v?.id===id):null;
+      if(item&&item.id===id&&item.state==="complete"&&typeof item.exists==="boolean"){
+       exists=item.exists;checkedAt=now();
+       persisted=await ledger.withLock(async()=>{
+        const current=await ledger.get(id);
+        if(!sameAttempt(row,current)||current.diskProbeId!==probeId)return false;
+        const next={...current,fileExists:exists,diskCheckedAt:checkedAt};delete next.diskProbeId;
+        await ledger.put(next);return true;
+       });
+       if(!persisted){await releaseProbe(id,row,probeId,ledger);exists=null;checkedAt=0;}
+      }else await releaseProbe(id,row,probeId,ledger);
+     }catch{await releaseProbe(id,row,probeId,ledger);exists=null;checkedAt=0;persisted=false;}
+     return {fileExists:exists,diskCheckedAt:checkedAt,fresh:exists!==null&&persisted};
+    },probeLocks);
+    if(guarded.acquired)outcome=guarded.result||outcome;
+   }catch{await releaseProbe(id,row,probeId,ledger);}
+   observed.set(id,outcome);active--;
   }}
   await Promise.all(Array.from({length:Math.min(6,selected.length)},worker));
   return source.map(row=>{
