@@ -16,7 +16,13 @@ with sync_playwright() as p:
  # Six primary tools remain directly visible; evidence mutation is deliberately tucked into maintenance.
  ck(g.locator('.source-actions > button').count()==6,'exactly six primary gallery actions')
  ck(g.locator('#galleryEvidenceMaintenance #resetPixelEvidence').count()==1 and g.locator('.source-actions #resetPixelEvidence').count()==0,'evidence clearing is outside primary toolbar')
+ ck(g.locator('#galleryEvidenceMaintenance #indexPublisherPages').count()==1 and g.locator('#galleryEvidenceMaintenance #checkPixelDuplicates').count()==1,'source and pixel evidence remain under verification records')
+ ck(g.locator('#verifySavedFileAction').count()==1 and g.locator('#verifySavedFile').get_attribute('type')=='file','integrity action is backed by local-file verification input')
  # Actual registered click and contextmenu handlers from init, no custom replacement handlers.
+ g.evaluate("window.filePickerClicks=0;document.querySelector('#verifySavedFile').addEventListener('click',()=>filePickerClicks++)")
+ g.add_script_tag(content='\\n'.join(line.strip() for line in s.splitlines() if 'openGalleryEvidenceMaintenance' in line or 'verifySavedFileAction' in line))
+ g.locator('#verifySavedFileAction').click();ck(g.evaluate('filePickerClicks===1'),'integrity action opens local file picker without upload')
+ g.locator('#openGalleryEvidenceMaintenance').click();ck(g.locator('#galleryEvidenceMaintenance').evaluate(el=>el.open),'verification records action opens evidence panel')
  g.add_script_tag(content='\n'.join(line.strip() for line in s.splitlines() if any(f'bindGalleryScope("{i}"' in line for i in ids)))
  for id in ids:
   if id=='resetPixelEvidence':continue

@@ -9,6 +9,7 @@
 }
 .source-card .source-actions{grid-template-rows:repeat(3,44px);}
 .source-card .source-search-actions{grid-template-rows:repeat(2,38px);margin-top:12px;}
+.source-card .source-search-actions>button{height:38px;min-height:38px;}
 .source-card .source-evidence-maintenance{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px;background:#fafbff;}
 .source-card .source-evidence-maintenance summary{cursor:pointer;font-weight:600;color:var(--muted);}
 .source-card .source-evidence-maintenance-actions{margin-top:8px;}
