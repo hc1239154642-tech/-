@@ -27,6 +27,17 @@
 - **本轮验证**：两文件 JS/CJS 语法解析 PASS；从当前生产源码提取 downloadImages / updateDownloadAudit 的工具侧 V8 行为 harness，注入首次账本写入失败及快速完成回读，最终 queued=1、failed=0、账本 status=completed、bytesReceived=100、verifiedOriginalSha256 保持一致，PASS。该 harness 使用工具侧 V8 mock，不是原生 Node、真实 IndexedDB 或 Chrome Downloads API。
 - **未运行边界**：原生 Node 完整 CJS、Python Guard、有效 Actions Job、Chromium/Playwright、真实 CDN 下载、下载目录文件 SHA-256 回读、Windows Chrome 均 NOT_RUN。当前最新 Push Run 若仍为零 Job，不计 CI 通过。PR #102 保持 OPEN / DRAFT / TEST-ONLY，不合并、不打包、不发布。无真实子代理 spawn 能力，本轮单 Agent 执行。
 
+
+**追加根因与修复（DOWNLOAD-VERIFY-DISK-RECEIPT-02）**：
+
+- **根因｜STATIC_PROVEN**：下载文件核验 API 仅验证调用方传入的 attempt 是否为 completed，缺少独立的浏览器磁盘存在回执；并行改动曾把 fileExists 错误地作为 expectedAttempt 字段要求，但 expectedAttempt 必须与 IndexedDB 原记录逐字段一致，UI 没有也不应篡改快照字段。这导致核验要么可绕过磁盘存在检查，要么在正确快照下被拒绝。
+- **生产源码整改**：download-ledger.js 的 putCheck(record, expectedAttempt, diskItem) 现在强制要求完整、同 ID、completed 的 expectedAttempt；另收 Chrome DownloadsItem 作为独立 diskItem，必须满足相同 downloadId、state=complete、exists=true、bytesReceived 与 attempt 快照完全一致；已知 totalBytes 时也必须一致。expectedAttempt 的完整 canonical 快照在打开 IndexedDB 前固定，readwrite transaction 内仍与当前 attempt 比较，任一变化即拒绝。quality-manager.js 在文件解码/哈希前及之后再次调用 chrome.downloads.search，最终确认的 DownloadsItem 传给 putCheck；不把 fileExists 塞进 attempt 快照。
+- **回归与接线**：tests/main-v4-download-verification-atomic-joint.cjs 新增缺失基线、错误 ID、未完成 attempt、缺少磁盘回执、错误 ID、未完成下载、文件不存在、字节数变化拒绝测试，并保留完整快照 CAS 与清理竞态；该 CJS 入口已加入 main-v4-initial-admission.yml 的 Node 回归组。tests/download-verification-fence.py 增加 Chrome Downloads API 的 exists/bytes receipt 夹具及无基线拒绝检查。
+- **精确 Blob**：download-ledger.js 44a3d8624f43915434000c064fca3e82b42400e7；quality-manager.js 42db6dc512524cab05cde4c43917580dd4a18a96；tests/main-v4-download-verification-atomic-joint.cjs fd41d7d26c431702ac12ead537e2fee15b2febc7；tests/download-verification-fence.py 36371346623558c665646f18489b8d40a0d8a3eb；.github/workflows/main-v4-initial-admission.yml 5fcc34cd94c2beec3fd10390bf0b60f777bfba14；tools/main_integration_guard.py d83101dba53159b74881c865938d67894b5c234e。
+- **本轮验证**：3 个 JS/CJS 文件通过工具侧 V8 语法解析；从精确生产 download-ledger.js 提取的行为 harness 验证 6 种不合规 baseline/disk receipt 全部拒绝，合法 completed attempt + disk receipt 成功写入并读回。此 harness 使用模拟 IndexedDB，不是原生 Node、真实浏览器 IndexedDB 或 Chrome Downloads API。Guard 与 workflow 精确 Blob 映射已静态回读一致。
+- **未运行边界**：原生 Node 完整 CJS、Python Guard 实际执行、Actions 有效 Job、Chromium/Playwright、真实 Chrome 下载目录文件 SHA-256 回读、Windows Chrome 均 NOT_RUN；GitHub 零 Job 不计测试通过。PR #102 继续 OPEN / DRAFT / TEST-ONLY，不合并、不打包、不发布。当前工具环境无真实子代理 spawn 能力，本轮单 Agent 执行。
+
+
 ---
 
 ## 2026-12-20｜图库重试与恢复全链 generation 身份统一（GALLERY-RETRY-GENERATION-STRICT-01）
