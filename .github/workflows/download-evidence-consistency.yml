@@ -76,3 +76,16 @@ jobs:
         run: |
           git fetch origin refs/heads/archive/v4.0.0.28-ad-run556:refs/remotes/origin/archive/v4.0.0.28-ad-run556 refs/heads/archive/main-pre-v4-convergence-20261204:refs/remotes/origin/archive/main-pre-v4-convergence-20261204 refs/heads/archive/all-recorded-heads-20261204:refs/remotes/origin/archive/all-recorded-heads-20261204
           python tools/main_integration_guard.py HEAD
+      - name: Build exact-source private TEST-ONLY extension archive
+        run: |
+          python tools/build_alpha.py HEAD "$RUNNER_TEMP/JingSou-V4.0.0.28-TEST-ONLY.zip" --baseline 958b006b004d6ff05dde6dcc06ba3e6295ca626b
+          python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou-V4.0.0.28-TEST-ONLY.zip" HEAD
+      - name: Retain TEST-ONLY archive and SHA-256 for Windows host validation
+        uses: actions/upload-artifact@v4
+        with:
+          name: JingSou-V4.0.0.28-TEST-ONLY-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/JingSou-V4.0.0.28-TEST-ONLY.zip
+            ${{ runner.temp }}/JingSou-V4.0.0.28-TEST-ONLY.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
