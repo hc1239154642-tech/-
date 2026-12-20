@@ -1,6 +1,11 @@
 'use strict';
 const A=require('node:assert/strict');
+const fs=require('node:fs');
 const B=require('../diagnostic-bugchain');
+const diagnosticsUi=fs.readFileSync('diagnostics.js','utf8');
+A.ok(diagnosticsUi.includes('chain.estimatedDistinctFailureRecords'),'diagnostics UI must retain estimated distinct historical failure count');
+A.ok(diagnosticsUi.includes('chain.latestOperationFailureRecords'),'diagnostics UI must distinguish current-operation failures from history');
+A.ok(diagnosticsUi.includes('本次操作故障'),'diagnostics UI must label current-operation failure evidence');
 const taskId='908c42da-2513-4e6b-85a3-e751b837f8a3';
 const engineId='yandex-tr';
 function event(stage,status,createdAt,extra={}) {

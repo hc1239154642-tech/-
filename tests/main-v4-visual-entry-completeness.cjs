@@ -1,6 +1,12 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const context={};vm.createContext(context);vm.runInContext(fs.readFileSync('adapters/visual-entry.js','utf8'),context);
+const galleryLayoutCss=fs.readFileSync('gallery-sidebar-layout.css','utf8');
+A.ok(galleryLayoutCss.includes('.source-card .source-actions{grid-template-rows:repeat(3,44px);}'),'gallery keeps six core actions in a 2×3 group');
+A.ok(galleryLayoutCss.includes('.source-card .source-search-actions{grid-template-rows:repeat(2,38px);margin-top:12px;}'),'search actions remain a separate 2×2 group');
+A.ok(galleryLayoutCss.includes('.source-card .source-evidence-maintenance{'),'evidence maintenance stays in its own collapsible group');
+A.ok(galleryLayoutCss.includes('.source-card .source-evidence-maintenance-actions{margin-top:8px;}'),'evidence maintenance controls retain independent spacing');
+
 const api=context.JingSouVisualEntry,runtime=fs.readFileSync('adapters/upload-runtime.js','utf8');
 function input({name='encoded_image',id='',parentClass='',hidden=false,disabled=false,capture=false,files=[]}={}){
  const attrs={name,id,class:'',accept:'image/*'};

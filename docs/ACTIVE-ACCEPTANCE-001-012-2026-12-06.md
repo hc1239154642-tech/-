@@ -1,3 +1,11 @@
+## 2026-12-20｜补齐视觉与抽取变更的精确准入映射（GUARD-V4-PRESENTATION-EXTRACTION-05）
+
+- 真实失败证据：PR #102 的原生 Node/Runner 已通过下载代次、下载账本、原图 SHA-256、共享磁盘回读及任务恢复测试；Guard 随后报告 diagnostics.js、gallery-sidebar-layout.css、options.css、tests/v4-r13-extraction-dom.py 四项 V4 路径缺少授权映射。
+- 源码处理：diagnostics.js 的当前差异删去了历史独立故障估算及“本次操作故障”区分，造成诊断信息降级；恢复固定 SOURCE Blob 1f54503d580f9e1f0df5638e3d7621e820fd1551。保留六个核心图库动作的 2×3 布局、独立搜索/证据维护区，以及 options 全局任务管理器布局；补上对应 UI/任务管理回归。保留 R13 抽取测试对当前 async extraction 入口的适配，并将其自身精确 Blob 纳入 Guard。
+- 精确身份：gallery-sidebar-layout.css 19ae54afc21dcd7f3335c79d9dc50bbba6ade821 → 7ee52d0694d5c1511a049e5d2582a341d0c4f40f；options.css bb3be365aa6737c72512984c6076fe46566a3bf1 → 829033e5e77786f44bf43eb8e6ab889dd7ad4a84；tests/v4-r13-extraction-dom.py 8d0409ffa9dc16a9548a1c932875c86eb652c6a3 → fc18eda6b78cb8b79bb51b244e8376b4a5c15e72。诊断 UI 回到固定 SOURCE Blob。
+- 回归：tests/diagnostic-bugchain.cjs 锁定历史故障与本次操作故障分离；tests/main-v4-visual-entry-completeness.cjs 锁定六按钮及独立搜索/证据维护布局；tests/global-search-task-manager.cjs 锁定任务、优先级和 job 层级样式；R13 浏览器抽取测试继续由现有 Chromium workflow 执行。所有测试引用与 Guard/Supplemental pins 在同一提交同步。
+- 验证边界：三份 CJS 已通过工具侧语法解析；原生 Node、Python Guard、PR Runner 与 Chromium 结果等待新提交对应 run。Windows 实机与七界面视觉验收仍 NOT_RUN。Skill V1.11.9 / ANTI-START-17、ANTI-FAIL-19、K2.2；NEW_ANTI_PATTERN=NONE。
+
 ## 2026-12-20｜下载去重、审计、原图字节与质量历史统一链原生 PR CI 回执（DOWNLOAD-CONSISTENCY-NATIVE-CI-20261220）
 
 - **PR / 源码身份**：PR #102，base `c96974d8703c285e40ed97ff960b95d31dddfc03`，本记录写入前已核对源码 HEAD `b10752040edf81d07e0436819bb5644e20058eab`，PR 与分支 HEAD 一致，OPEN / DRAFT / 未合并 / TEST-ONLY。

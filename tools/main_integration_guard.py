@@ -1433,6 +1433,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/main-v4-selected-image-preparer-dimensions.cjs', 'blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d')},
             {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
+            {'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', 'afb284adcd179f5263f0d68718dfc0a350967d9d')},
         ],
 
 
@@ -2210,7 +2211,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
             {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'e78b7c27f8f12361e5e06bedd5db9921306b0b92')},
             {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '3aacf8614413588c94f9bf18d7ee070450823f08')},
-            {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '1592b13639e43833c5997e96b3d5641bf4390d22')},
+            {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'ff0e1aacc6ed93227588852de1c50ef4c402d703')},
             {'path': 'tests/r15-s63-r12-site-pagination-policy.cjs', 'blob': ('100644', 'dbdc9ab3c5ac5f0ef3f4aa05fa39b994b41283e7')},
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '984977b46ca106d61090fc9a26c399ecb6252b05')},
             {'path': 'tests/wf-hd-background.cjs', 'blob': ('100644', '4d62960b05279bc3327a6fa5c7aa665609a27cfa')},
@@ -2320,7 +2321,7 @@ AUTHORIZED = {
         'after': ('100644', '5837f95ffa11f50f849304159334d73d643e1fb4'),
         'tests': [
             {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'a0d10a59a7376b27fc01656bab35d4bf85cfdca9')},
-            {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '82ba5a9945a581fc7d8c2e7d69b184896f5e3f4b')},
+            {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '848f99f84491243405cd5427920b9f1b3623e448')},
         ],
 
 
@@ -2418,7 +2419,7 @@ AUTHORIZED = {
         'before': ('100644', 'fc9333c3772a5a618feb0d2e84d7d7559ede39ab'),
         'after': ('100644', '23132ed84fbca477b0c5b496ffedcace384ae701'),
         'tests': [
-            {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '1592b13639e43833c5997e96b3d5641bf4390d22')},
+            {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'ff0e1aacc6ed93227588852de1c50ef4c402d703')},
         ],
     },
     'task-db.js': {
@@ -2466,7 +2467,7 @@ AUTHORIZED = {
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '5584a92477641868145bcc114a9579f909f1066b')},
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
             {'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', '0cf966c982c165b3d4ca35ac6e0b124c9f8c34b2')},
-            {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '1592b13639e43833c5997e96b3d5641bf4390d22')},
+            {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'ff0e1aacc6ed93227588852de1c50ef4c402d703')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '92a0c28524197f29be0907283478a84ea46bd970')},
             {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', '0fbeda2b5a74e0cec2737846043b97d13a441618')},
@@ -3294,8 +3295,8 @@ AUTHORIZED = {
         'test': 'tests/main-v4-batch-engine-dedup.cjs', 'test_blob': ('100644', '0cf966c982c165b3d4ca35ac6e0b124c9f8c34b2'),
     },
     'tests/main-v4-visual-entry-completeness.cjs': {
-        'before': None, 'after': ('100644', '82ba5a9945a581fc7d8c2e7d69b184896f5e3f4b'),
-        'test': 'tests/main-v4-visual-entry-completeness.cjs', 'test_blob': ('100644', '82ba5a9945a581fc7d8c2e7d69b184896f5e3f4b'),
+        'before': None, 'after': ('100644', '848f99f84491243405cd5427920b9f1b3623e448'),
+        'test': 'tests/main-v4-visual-entry-completeness.cjs', 'test_blob': ('100644', '848f99f84491243405cd5427920b9f1b3623e448'),
     },
 
     'tools/output_path_safety.py': {'before': None, 'after': ('100644', '284614460f052f43d4b4f30d5ff83180dcb94396'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
@@ -3324,6 +3325,24 @@ AUTHORIZED = {
         'test': 'tests/cross-engine-source-provenance.cjs',
         'test_blob': ('100644', '4e76b02a06336817224bb30eae124581423d51fa'),
     },
+
+    'gallery-sidebar-layout.css': {
+        'before': ('100644', '19ae54afc21dcd7f3335c79d9dc50bbba6ade821'),
+        'after': ('100644', '7ee52d0694d5c1511a049e5d2582a341d0c4f40f'),
+        'tests': [{'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '848f99f84491243405cd5427920b9f1b3623e448')}],
+    },
+    'options.css': {
+        'before': ('100644', 'bb3be365aa6737c72512984c6076fe46566a3bf1'),
+        'after': ('100644', '829033e5e77786f44bf43eb8e6ab889dd7ad4a84'),
+        'tests': [{'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'ff0e1aacc6ed93227588852de1c50ef4c402d703')}],
+    },
+    'tests/v4-r13-extraction-dom.py': {
+        'before': ('100644', '8d0409ffa9dc16a9548a1c932875c86eb652c6a3'),
+        'after': ('100644', 'fc18eda6b78cb8b79bb51b244e8376b4a5c15e72'),
+        'test': 'tests/v4-r13-extraction-dom.py',
+        'test_blob': ('100644', 'fc18eda6b78cb8b79bb51b244e8376b4a5c15e72'),
+    },
+
 }
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
         'archive/main-pre-v4-convergence-20261204': OLD,
@@ -3511,7 +3530,7 @@ PINNED_FILES = (
     ('tests/main-v4-recording-source-history.cjs', 'edf6a5cfe31984b345332acf569c55378b366d9d'),
     ('tests/main-v4-retry-final-write-fence.cjs', '01a906c6bce91a20ab8f9d169affb0705b4daaad'),
     ('tests/main-v4-gallery-retry-generation.cjs', '3aacf8614413588c94f9bf18d7ee070450823f08'),
-    ('tests/global-search-task-manager.cjs', '1592b13639e43833c5997e96b3d5641bf4390d22'),
+    ('tests/global-search-task-manager.cjs', 'ff0e1aacc6ed93227588852de1c50ef4c402d703'),
     ('tests/gallery-retry-queue.cjs', 'eec1a0f3a764a64ec3c2d9cf5b777b795ddcb134'),
     ('tests/main-v4-retry-original-group.cjs', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f'),
     ('tests/wf-shopify-upload-result-fence.cjs', '90d39a8b3d6319c6aa24d920457612af14a73a1a'),

@@ -2,6 +2,12 @@
 const A=require('node:assert/strict');
 const fs=require('node:fs');
 const S=require('../adaptive-search-scheduler.js');
+const optionsCss=fs.readFileSync('options.css','utf8');
+A.ok(optionsCss.includes('.global-manager-task-list,.global-manager-priority-list{display:grid;gap:8px;margin-top:10px}'),'global manager task and priority lists have explicit layout');
+A.ok(optionsCss.includes('.global-manager-task-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}'),'global manager task actions remain grouped and wrap safely');
+A.ok(optionsCss.includes('.global-manager-jobs{display:grid;gap:5px;margin:6px 0 12px 12px}'),'global manager job rows remain nested under their task');
+A.ok(optionsCss.includes('@media(max-width:650px)'),'global manager retains narrow-screen layout rules');
+
 function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};}
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
