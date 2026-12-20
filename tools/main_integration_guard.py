@@ -2619,7 +2619,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '33f9e3b7fe21d304e51f4bdb8be7c585300cf901'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
-        'test_blob': ('100644', '48c837761600cec04219b9780920e57a4e4a17d5'),
+        'test_blob': ('100644', 'bbe68127d8b23aed3930fdcfd95589c17c892a71'),
 
 
 
@@ -3487,7 +3487,7 @@ PINNED_FILES = (
     ('tests/main-v4-legacy-p-pagination.cjs', 'd23cf0a33f353942ec62040c2537e13012b4f392'),
     ('tests/main-v4-live-failure-generation.cjs', 'ae5ddf6e643bd68fa53789213b999f89c4799148'),
     ('tests/main-v4-live-publish-generation.cjs', 'd6b6fbdcaafb6df0d39815678e0265122928b5d2'),
-    ('tests/main-v4-m151-identity-compat.cjs', '48c837761600cec04219b9780920e57a4e4a17d5'),
+    ('tests/main-v4-m151-identity-compat.cjs', 'bbe68127d8b23aed3930fdcfd95589c17c892a71'),
     ('tests/main-v4-manual-grant-clock-fence.cjs', 'e7ab034494ac44062e8a5cfda098183707009390'),
     ('tests/main-v4-pinterest-continuation-performance.cjs', 'eec6b0e7e2ad38665cfb8941d676013a6ebc5054'),
     ('tests/main-v4-popup-clipboard-button.cjs', '887e17e84a2a2d5dbb4875e22473ffc3b129de28'),
