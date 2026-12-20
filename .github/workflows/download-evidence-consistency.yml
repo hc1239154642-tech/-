@@ -30,6 +30,16 @@ on:
       - "version_identity.py"
       - "network-admission.js"
       - "persistent-task-queue.js"
+      - "search-continuation.js"
+      - "page-image-details.js"
+      - "gallery-hd-rules.js"
+      - "gallery-quality.js"
+      - "tests/page-image-details.cjs"
+      - "tests/page-image-extraction.cjs"
+      - "tests/google-image-source-gallery-chain.cjs"
+      - "tests/cross-engine-source-provenance.cjs"
+      - "tests/r15-s63-r12-site-pagination-policy.cjs"
+      - "tests/main-v4-retry-final-write-fence.cjs"
       - "tools/main_integration_guard.py"
       - "docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md"
       - ".github/workflows/download-evidence-consistency.yml"
@@ -70,6 +80,14 @@ jobs:
           node tests/main-v4-download-cleanup-evidence-joint.cjs
           node tests/download-ledger-cleanup-race.cjs
           node tests/recovery-gallery-storage.cjs
+      - name: Page extraction, detail relations and cross-session pagination regression
+        run: |
+          node tests/page-image-details.cjs
+          node tests/page-image-extraction.cjs
+          node tests/google-image-source-gallery-chain.cjs
+          node tests/cross-engine-source-provenance.cjs
+          node tests/r15-s63-r12-site-pagination-policy.cjs
+          node tests/main-v4-retry-final-write-fence.cjs
       - name: Python Guard syntax and self-test (full V4 source admission is a separate gate)
         run: |
           python -m py_compile tools/main_integration_guard.py
