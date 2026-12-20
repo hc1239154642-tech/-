@@ -272,9 +272,11 @@ async function exercise(src,gallerySrc=""){
 }
 function verifyRetryUploadReceiptEvidence(){
  const source=fs.readFileSync("background.js","utf8");
- const start=source.indexOf("function retryUploadReceiptConfirmed("),end=source.indexOf("\nasync function retryLiveEngine",start);
- A.ok(start>=0&&end>start,"strict retry upload receipt proof guard exists");
- const validate=new Function(source.slice(start,end)+";return retryUploadReceiptConfirmed;")();
+ const start=source.indexOf("function retryCheckpointReadOnlyRecoveryEligible("),end=source.indexOf("\nasync function retryLiveEngine",start);
+ A.ok(start>=0&&end>start,"strict retry recovery proof helpers exist");
+ const helpers=new Function(source.slice(start,end)+";return {retryCheckpointReadOnlyRecoveryEligible,retryUploadReceiptConfirmed};")();
+ const validate=helpers.retryUploadReceiptConfirmed;
+ const recovery=helpers.retryCheckpointReadOnlyRecoveryEligible;
  A.equal(validate(true,null),false,"local upload without a durable receipt is never recovery eligible");
  A.equal(validate(true,{handoffMayHaveOccurred:true,writeAttemptEvidence:true,resultEvidenceConfirmed:true,resultRouteObserved:true,validUniqueImages:1}),true,"fully confirmed upload receipt is eligible");
  for(const patch of [
@@ -286,6 +288,21 @@ function verifyRetryUploadReceiptEvidence(){
  }
  A.equal(validate(false,null),true,"non-upload search requires no upload receipt");
  A.equal(validate(false,{}),false,"unexpected upload receipt cannot be ignored for non-upload path");
+ const cursor={page:2,pageUrl:"https://example.test/results?page=2",nextUrl:"",documentId:"doc-current",mode:"same-document-read-only"};
+ const tab={tabId:17,windowId:3,groupId:9,documentId:"doc-current",documentBound:true,urlMatchesPage:true,
+  observedUrl:cursor.pageUrl,pending:false,complete:true};
+ const committed={count:2,sha256:"a".repeat(64)};
+ A.equal(recovery("page-committed",cursor,tab,true,committed,{count:0,sha256:"b".repeat(64)}),true,
+  "only an unchanged current Document with a same-document read-only cursor and no volatile staged images is eligible");
+ A.equal(recovery("navigation-pending",cursor,tab,true,committed,{count:0,sha256:"b".repeat(64)}),false,"navigation-pending is never replayable");
+ A.equal(recovery("page-committed",{...cursor,mode:"next-link",nextUrl:"https://example.test/results?page=3"},tab,true,committed,{count:0,sha256:"b".repeat(64)}),false,"next-page navigation is never replayed by recovery");
+ A.equal(recovery("page-committed",{...cursor,nextUrl:"https://evil.example/steal"},tab,true,committed,{count:0,sha256:"b".repeat(64)}),false,"cross-origin cursor is rejected");
+ A.equal(recovery("page-committed",cursor,{...tab,documentId:"replacement-doc"},true,committed,{count:0,sha256:"b".repeat(64)}),false,"replacement Document is rejected");
+ A.equal(recovery("page-committed",cursor,{...tab,pending:true},true,committed,{count:0,sha256:"b".repeat(64)}),false,"pending navigation is rejected");
+ A.equal(recovery("page-committed",cursor,tab,false,committed,{count:0,sha256:"b".repeat(64)}),false,"unconfirmed upload receipt is rejected");
+ A.equal(recovery("page-committed",cursor,tab,true,committed,{count:1,sha256:"b".repeat(64)}),false,"volatile staged images cannot be treated as durable recovery data");
+ A.equal(recovery("page-committed",{...cursor,pageUrl:"javascript:alert(1)"},tab,true,committed,{count:0,sha256:"b".repeat(64)}),false,"unsafe page URL is rejected");
+ console.log("PASS retry recovery is limited to a proven same-document read-only checkpoint"); 
  console.log("PASS retry checkpoint requires complete durable upload handoff and result receipt");
 }
 verifyRetryUploadReceiptEvidence();
