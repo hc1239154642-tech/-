@@ -90,6 +90,7 @@ try {
 
   $ForeignRoot = Join-Path $TestRoot "foreign-local"
   $env:LOCALAPPDATA = $ForeignRoot
+  New-Item -ItemType Directory -Path $ForeignRoot -Force | Out-Null
   $ForeignManifest = Join-Path $TestRoot "foreign-host-manifest.json"
   New-Item -Path $RegistryPath -Force | Out-Null
   Microsoft.PowerShell.Management\Set-Item -Path $RegistryPath -Value $ForeignManifest
@@ -145,6 +146,7 @@ try {
 
   $SuccessRoot = Join-Path $TestRoot "success-local"
   $env:LOCALAPPDATA = $SuccessRoot
+  New-Item -ItemType Directory -Path $SuccessRoot -Force | Out-Null
   & $InstallScript -ExtensionId $ExtensionId
   $AppRoot = Join-Path $SuccessRoot "JingSou"
   $InstallDir = Join-Path $AppRoot "NativeMessagingHost"

@@ -1,3 +1,12 @@
+## 2026-12-20｜Native Host 安装安全 Windows 夹具前置目录修复（KZ-INSTALL-SAFETY-LOCALAPPDATA-26）
+
+- **精确父基线**：PR #102 HEAD `f0c78d2a7994e11b4c8c7d1ba5f493bb9183ff9c`；install-safety PowerShell test Blob `ca97edb07365569b967c009e08232d148f808945`。
+- **真实 Windows Runner 结果**：Push Run `50654267114` / Windows Job `156302786032` 已成功完成 Native Host source contract `101 assertions`、Windows x64 self-contained build、host self-test、framed protocol `30 assertions`、uninstall safety `25 assertions`。唯一失败发生在新 install-safety 测试的第二个用例：预期 `INSTALL_REGISTRY_MANIFEST_PATH_MISMATCH`，实际先得到 `INSTALL_LOCALAPPDATA_MISSING`。
+- **根因**：测试将 `LOCALAPPDATA` 改指向 `$ForeignRoot`，但没有先创建该目录；生产安装器先验证用户 LocalAppData 必须是现存目录，行为正确。继续检查同一测试发现 `$SuccessRoot` 也未创建，若只修第二用例，首次成功安装用例仍会被相同前置条件挡住。
+- **修复**：在外部注册表拒绝接管用例和首次成功安装用例中，分别先创建独立的 `$ForeignRoot` 与 `$SuccessRoot`，再设置 `LOCALAPPDATA` 并执行安装器。只修正测试夹具环境，不放宽生产路径检查或预期错误码。
+- **Guard 同步**：`tests/kz-native-host-install-safety.ps1` 新 Blob `e789c485da3f6acea86e6a680a5e04a416097501` 同步更新 installer source contract 的 test blob 与 supplemental pin 两处。
+- **待验证**：该夹具修复尚未由新 Windows Runner 执行；Native Host install safety 全部断言保持 PENDING。此前父 SHA 的 Windows 构建/协议/卸载 PASS 仅作为该 SHA 的独立证据，不扩展为安装事务 PASS。PR #102 仍 OPEN / DRAFT / 未合并 / TEST-ONLY。
+
 ## 2026-12-20｜图库验证记录面板点击状态回归修正（GALLERY-EVIDENCE-PANEL-TOGGLE-25）
 
 - **精确父基线**：PR #102 HEAD `16495206aa5de4ab5530123953c0f9aa04263265`；host-scope DOM test Blob `8c12bf3666e6669a3da5cf88dc74763e9a090eec`，download workflow Blob `6e9b1bb44216cc36e1ea144093602c88c809d65f`。
