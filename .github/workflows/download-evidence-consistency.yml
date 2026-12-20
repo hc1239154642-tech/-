@@ -85,6 +85,7 @@ on:
       - "tools/kz-native-host/**"
       - "tests/kz-native-host-contract.cjs"
       - "tests/kz-native-host-protocol.cjs"
+      - "tests/kz-native-host-uninstall-safety.ps1"
       - "THIRD_PARTY_NOTICES.md"
       - "LICENSES/**"
 
@@ -217,5 +218,8 @@ jobs:
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'tools/kz-native-host/uninstall.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count) { $errors | Format-List | Out-String | Write-Error }
+      - name: Exercise native host uninstall ownership and fail-closed safety
+        shell: pwsh
+        run: ./tests/kz-native-host-uninstall-safety.ps1
 
 
