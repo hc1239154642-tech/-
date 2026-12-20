@@ -2701,7 +2701,7 @@ AUTHORIZED = {
         'before': ('100644', '01aa0e9e573468d0c7b826366c2f3e8c8ffe1c1c'),
         'after': ('100644', '3e5d7ea65d24064345bfb153942519a774fb4581'),
         'test': 'tests/v3-alpha4-6.cjs',
-        'test_blob': ('100644', 'cbc375a285a79f95488750621847b95c7e99873a'),
+        'test_blob': ('100644', 'ea868eef64975102b553b52c5fd6c319e0e7ad0a'),
 
 
 
@@ -2715,9 +2715,9 @@ AUTHORIZED = {
     },
     'tests/v3-alpha4-6.cjs': {
         'before': ('100644', 'b9f1ae783976dd38892903b5787606b056946089'),
-        'after': ('100644', 'cbc375a285a79f95488750621847b95c7e99873a'),
+        'after': ('100644', 'ea868eef64975102b553b52c5fd6c319e0e7ad0a'),
         'test': 'tests/v3-alpha4-6.cjs',
-        'test_blob': ('100644', 'cbc375a285a79f95488750621847b95c7e99873a'),
+        'test_blob': ('100644', 'ea868eef64975102b553b52c5fd6c319e0e7ad0a'),
 
 
 
