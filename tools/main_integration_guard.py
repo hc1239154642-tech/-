@@ -319,7 +319,7 @@ AUTHORIZED = {
         'before': ('100644', '207960981c73437947fec57be9bccea0119b74da'),
         'after': ('100644', 'a9a02770d00349bb3fe186421613e270ef413587'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'd7d2d1666bae7ff04cbca5b337d53968ebe2a92b'),
+        'test_blob': ('100644', '2b9b5650c9e23ed829ba27367b06b6772fdbed3a'),
 
 
 
@@ -1104,7 +1104,7 @@ AUTHORIZED = {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
         'after': ('100644', 'a34779d87f79073fcf25618a9685629791ad1fdb'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'd7d2d1666bae7ff04cbca5b337d53968ebe2a92b'),
+        'test_blob': ('100644', '2b9b5650c9e23ed829ba27367b06b6772fdbed3a'),
 
 
 
@@ -2234,7 +2234,7 @@ AUTHORIZED = {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
         'after': ('100644', '8a856020c767e8b0923db31577c4416a0a11f192'),
         'tests': [
-            {'path': 'tests/main-v4-bookmark-dispatch-current-joint.cjs', 'blob': ('100644', 'd7d2d1666bae7ff04cbca5b337d53968ebe2a92b')},
+            {'path': 'tests/main-v4-bookmark-dispatch-current-joint.cjs', 'blob': ('100644', '2b9b5650c9e23ed829ba27367b06b6772fdbed3a')},
             {'path': 'tests/main-v4-learner-toolbar-dom.py', 'blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457')},
         ],
 
