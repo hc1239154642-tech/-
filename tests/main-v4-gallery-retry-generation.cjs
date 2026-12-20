@@ -67,8 +67,8 @@ A.ok(gallerySource.includes('const taskCurrent=()=>generation!==null&&state.task
  'card actions fail closed when the UI task generation is missing or malformed');
 A.ok(gallerySource.includes('const current=()=>createdAt!==null&&state.taskId===taskId&&galleryGenerationValue(state.taskCreatedAt)===createdAt;'),
  'batch download actions require a valid UI generation');
-A.ok(gallerySource.includes('galleryGenerationValue(latest.createdAt)!==createdAt'),
- 'download rereads reject missing or malformed persisted generations');
+A.ok(gallerySource.includes('Q.readGalleryDownloadEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current})'),
+ 'batch downloads use the durable generation-fenced photo-evidence read API');
 A.ok(gallerySource.includes('galleryGenerationValue(saved.createdAt)!==galleryGenerationValue(generation)'),
  'batch re-search commit fences reject malformed persisted generations');
 
@@ -111,6 +111,21 @@ async function verifyGalleryEvidenceGenerationFence(){
  const numericString=makeStorage({taskId,createdAt:'0',images:[]});
  A.equal((await Q.readGalleryEvidence(numericString,locks,{taskId,createdAt:0,current:()=>true})).createdAt,'0',
   'persisted numeric-string generation remains compatible');
+ const downloadValid=makeStorage({taskId,createdAt:123,images:[]});
+ const downloadEvidence=await Q.readGalleryDownloadEvidence(downloadValid,locks,{taskId,createdAt:123,current:()=>true});
+ A.equal(downloadEvidence.snapshot.createdAt,123,'download evidence accepts the current safe-integer generation');
+ A.equal(downloadEvidence.photoEvidence.length,0,'download evidence returns only same-generation receipts');
+ for(const bad of [undefined,null,'',' ',false,true,NaN,Infinity,-Infinity,1.5,Number.MAX_SAFE_INTEGER+1,'123']){
+  const storage=makeStorage({taskId,createdAt:bad,images:[]});
+  A.equal(await Q.readGalleryDownloadEvidence(storage,locks,{taskId,createdAt:123,current:()=>true}),null,
+   'download evidence rejects malformed or nonnumeric persisted generation '+String(bad));
+ }
+ for(const bad of [undefined,null,'',' ',false,true,NaN,Infinity,-Infinity,0,1.5,Number.MAX_SAFE_INTEGER+1,'123']){
+  const storage=makeStorage({taskId,createdAt:123,images:[]});
+  await A.rejects(()=>Q.readGalleryDownloadEvidence(storage,locks,{taskId,createdAt:bad,current:()=>true}),/图库下载证据任务身份无效/,
+   'download evidence rejects malformed requested generation '+String(bad));
+ }
+
 }
 verifyGalleryEvidenceGenerationFence().then(()=>{
  console.log('PASS gallery retry generation identity and evidence fences (number, numeric string, malformed, stale and generation-zero cases)');
