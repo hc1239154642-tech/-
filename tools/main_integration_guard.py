@@ -2453,7 +2453,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '449939adefd6196c65264988e56a0fdf4ffa4574'),
+        'after': ('100644', '8c0cbde7626c22b4516232d9749c135051791077'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
@@ -2470,7 +2470,7 @@ AUTHORIZED = {
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'ff0e1aacc6ed93227588852de1c50ef4c402d703')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '92a0c28524197f29be0907283478a84ea46bd970')},
-            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', '0fbeda2b5a74e0cec2737846043b97d13a441618')},
+            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', '573ba52413d63a9c65061943656a3333b54cb6cb')},
         ],
 
 
@@ -3552,7 +3552,7 @@ PINNED_FILES = (
     ('tests/main-v4-search-never-auto-download.cjs', '8e9387505682bbfcc4bca0ecaebef525a54ca473'),
     ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
     ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
-    ('tests/cross-module-storage-download-regression.cjs', '0fbeda2b5a74e0cec2737846043b97d13a441618'),
+    ('tests/cross-module-storage-download-regression.cjs', '573ba52413d63a9c65061943656a3333b54cb6cb'),
     ('download-disk-evidence.js', 'ab657f3556e65572146d8eeb0ac7436ae385bec1'),
     ('tests/download-disk-evidence.cjs', 'cda83ef8d1c200c4422abb3305fd98daea5a469a'),
     ('.github/workflows/download-evidence-consistency.yml', '740b8680f49d19c8a4b2621dcdad3c0e0a7f2b61'),

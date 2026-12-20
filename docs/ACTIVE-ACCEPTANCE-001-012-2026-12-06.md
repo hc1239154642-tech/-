@@ -1,3 +1,11 @@
+## 2026-12-20｜下载审计单飞协调器与批次执行器分离所有权（DOWNLOAD-AUDIT-RECONCILE-LOCK-OWNERSHIP-04）
+
+- **根因｜STATIC_PROVEN + deterministic regression**：reconcilePendingDownloadAudits() 与 reconcilePendingDownloadAuditsPass() 共用并互相覆盖同一个 downloadAuditReconcilePromise。批次函数在内部设置并清空外层单飞 Promise，导致 owner 生命周期不由单一协调器控制；外层循环最后一轮及最终释放窗口收到的新请求可能被清除而不再触发下一轮。
+- **生产源码整改**：批次执行器改为纯 pass，不再读写全局 single-flight promise/request；外层协调器独占 Promise，使用运行实例身份检查清理，防止旧 finalizer 清除新 owner；最终释放前再次检查迟到请求并补建周期 alarm。原有 100 条游标批次、6 worker、3-pass 上限、单项失败隔离与 1 分钟恢复 alarm 不变。
+- **回归**：tests/cross-module-storage-download-regression.cjs 保留“扫描快照后新增任务”的真实队列回归，并新增 pass/owner 分离静态契约及 microtask 注入：在最后一轮和 finalizer 窗口注入 join，要求三轮上限不变且额外 alarm 被安排。
+- **精确 Blob**：background.js 449939adefd6196c65264988e56a0fdf4ffa4574 → 8c0cbde7626c22b4516232d9749c135051791077；跨模块回归 0fbeda2b5a74e0cec2737846043b97d13a441618 → 573ba52413d63a9c65061943656a3333b54cb6cb；Guard 3b9cf4908e5d6e6ee6ba81e7c24c8811b037515c。
+- **验证边界**：CJS 语法解析 PASS；原生 Node/PR Runner 待新 Commit 结果。Chrome MV3 service-worker 重启/Windows 实机仍 NOT_RUN。Skill V1.11.9 / ANTI-FAIL-03/07/09/19；NEW_ANTI_PATTERN=NONE。
+
 ## 2026-12-20｜补齐视觉与抽取变更的精确准入映射（GUARD-V4-PRESENTATION-EXTRACTION-05）
 
 - 真实失败证据：PR #102 的原生 Node/Runner 已通过下载代次、下载账本、原图 SHA-256、共享磁盘回读及任务恢复测试；Guard 随后报告 diagnostics.js、gallery-sidebar-layout.css、options.css、tests/v4-r13-extraction-dom.py 四项 V4 路径缺少授权映射。

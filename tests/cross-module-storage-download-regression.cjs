@@ -47,6 +47,16 @@ vm.runInContext(section('let downloadAuditQueue=', 'function extractDownloadDelt
 assert.match(section('async function reconcileDownloadAuditItem(', 'async function reconcilePendingDownloadAudits('),/searchDownloadAuditItem\(downloadId\)/,'Worker reconciliation must use the bounded browser query');
 assert.match(section('chrome.downloads.onChanged.addListener(', '// Serialize admission per image identity'),/searchDownloadAuditItem\(delta\.id\)/,'download events must use the same bounded browser query');
 
+const reconcilePassSource=section('async function reconcilePendingDownloadAuditsPass()', 'async function reconcilePendingDownloadAudits(){');
+const reconcileOwnerSource=section('async function reconcilePendingDownloadAudits(){', 'async function persistQueuedDownloadAudit(');
+assert.doesNotMatch(reconcilePassSource,/downloadAuditReconcilePromise|downloadAuditReconcileRequested/,
+  'a bounded pass must not own or clear the outer single-flight promise');
+assert.match(reconcileOwnerSource,/const running=\(async\(\)=>/,'the outer coordinator alone owns the reconciliation promise');
+assert.match(reconcileOwnerSource,/if\(downloadAuditReconcilePromise===running\)downloadAuditReconcilePromise=null/,
+  'an old finalizer must not clear a newer reconciliation owner');
+assert.match(reconcileOwnerSource,/if\(downloadAuditReconcileRequested\)[\s\S]*scheduleDownloadAuditReconciliation/,
+  'late coalesced requests must retain an alarm wake-up after the owner loop');
+
 vm.runInContext(section('function extractDownloadDelta(', '// Serialize admission per image identity'), context);
 vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'), context);
 vm.runInContext(section('chrome.alarms.onAlarm.addListener', 'function hdGallerySender'), context);
@@ -251,6 +261,29 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   assert.ok(downloadSearchCalls.includes(3001),'a coalesced request must trigger a fresh snapshot for newly queued rows');
   assert.equal(ledger.get(3001).status,'completed','the row inserted during the first scan is reconciled in the follow-up pass');
   assert.ok(snapshotCalls>=3,'the worker must take a second queue snapshot after the coalesced request');
+
+  // A final coalesced request can arrive after the bounded pass loop has
+  // decided to return but before its single-flight owner is released.
+  const savedPass=context.reconcilePendingDownloadAuditsPass;
+  const savedSchedule=context.scheduleDownloadAuditReconciliation;
+  let latePassCount=0,lateScheduleCount=0,lateJoin=null;
+  context.reconcilePendingDownloadAuditsPass=async()=>{
+    latePassCount++;
+    queueMicrotask(()=>{lateJoin=context.reconcilePendingDownloadAudits();});
+    return {checked:1,pending:0};
+  };
+  context.scheduleDownloadAuditReconciliation=async()=>{
+    lateScheduleCount++;
+    if(lateScheduleCount===1)queueMicrotask(()=>{lateJoin=context.reconcilePendingDownloadAudits();});
+    return true;
+  };
+  await context.reconcilePendingDownloadAudits();
+  if(lateJoin)await lateJoin;
+  context.reconcilePendingDownloadAuditsPass=savedPass;
+  context.scheduleDownloadAuditReconciliation=savedSchedule;
+  assert.equal(latePassCount,3,'the coordinator retains its bounded three-pass limit');
+  assert.equal(lateScheduleCount,2,'a wake-up arriving during finalization must schedule one additional alarm');
+  console.log('PASS reconciliation single-flight owner preserves late wake-ups without nested promise ownership');
   console.log('PASS coalesced reconciliation drains rows committed after the active snapshot');
   console.log('PASS MV3 alarm dispatch, startup recovery and fair bounded download reconciliation');
 

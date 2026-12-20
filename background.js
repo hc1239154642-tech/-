@@ -7508,8 +7508,6 @@ async function reconcileDownloadAuditItem(downloadId){
  return true;
 }
 async function reconcilePendingDownloadAuditsPass(){
- if(downloadAuditReconcilePromise)return downloadAuditReconcilePromise;
- downloadAuditReconcilePromise=(async()=>{
   const rows=(await JingSouDownloadLedger.list())
    .filter(row=>Number.isSafeInteger(row?.id)&&(row?.reconciliationPending===true||["queued","downloading"].includes(row?.status)))
    .sort((a,b)=>a.id-b.id);
@@ -7537,8 +7535,6 @@ async function reconcilePendingDownloadAuditsPass(){
    await chrome.storage.local.remove("downloadAuditReconcileCursor");
   }
   return {checked,pending:latest.filter(row=>row?.reconciliationPending===true||["queued","downloading"].includes(row?.status)).length};
- })().finally(()=>{downloadAuditReconcilePromise=null;});
- return downloadAuditReconcilePromise;
 }
 
 async function reconcilePendingDownloadAudits(){
@@ -7548,7 +7544,7 @@ async function reconcilePendingDownloadAudits(){
   downloadAuditReconcileRequested=true;
   return downloadAuditReconcilePromise;
  }
- downloadAuditReconcilePromise=(async()=>{
+ const running=(async()=>{
   let summary={checked:0,pending:0},passes=0;
   do{
    downloadAuditReconcileRequested=false;
@@ -7560,8 +7556,17 @@ async function reconcilePendingDownloadAudits(){
    await scheduleDownloadAuditReconciliation().catch(()=>{});
   }
   return summary;
- })().finally(()=>{downloadAuditReconcilePromise=null;});
- return downloadAuditReconcilePromise;
+ })();
+ downloadAuditReconcilePromise=running;
+ return running.finally(()=>{
+  if(downloadAuditReconcilePromise===running)downloadAuditReconcilePromise=null;
+  // A request can arrive after the bounded pass loop and its in-loop alarm
+  // check but before this single-flight owner is released.
+  if(downloadAuditReconcileRequested){
+   downloadAuditReconcileRequested=false;
+   void scheduleDownloadAuditReconciliation().catch(()=>{});
+  }
+ });
 }
 
 async function persistQueuedDownloadAudit(downloadId,queuedAudit){
