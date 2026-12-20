@@ -70,8 +70,3 @@ const locks={request:async(_name,fn)=>fn()};
  A.equal(await galleryQuality.readGalleryDownloadEvidence(storage,locks,{taskId:task.taskId,createdAt:101,current:()=>true}),null);
  console.log('PASS task recovery uses live browser disk existence readback, bounded to 50 recent completed attempts, and preserves exact source receipt binding');
 })().catch(error=>{console.error(error);process.exitCode=1;});
-(storage,locks,{taskId:task.taskId,createdAt:task.createdAt,current:()=>true});
- A.equal(read.photoEvidence.length,1);A.equal(read.photoEvidence[0].evidenceId,photoRecord.evidenceId);
- A.equal(await galleryQuality.readGalleryDownloadEvidence(storage,locks,{taskId:task.taskId,createdAt:101,current:()=>true}),null,'stale generation cannot read the prior gallery evidence');
- console.log('PASS task recovery counts only persisted photo evidence bound to exact gallery generation, source, bytes and result');
-})().catch(error=>{console.error(error);process.exitCode=1;});
