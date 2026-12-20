@@ -415,7 +415,7 @@ function renderRecoveryActions(records) {
     retrySelected.disabled=true;
     try{
       const images=list.map(o=>({...o.image,downloadUrl:o.original,
-        taskId:state.taskId,requestedQuality:"original-retry",retryMode:"original"}));
+        taskId:state.taskId,taskCreatedAt:state.taskCreatedAt,requestedQuality:"original-retry",retryMode:"original"}));
       const response=await chrome.runtime.sendMessage({type:"downloadImages",images});
       $("#summary").textContent=response?.ok
         ? "原图重试已提交 "+(response.queued||0)+" 项；跳过正在下载 "+(response.skippedDuplicates||0)+" 项"
@@ -462,7 +462,7 @@ async function retryFailedImage(image,url,mode,button) {
   button.disabled=true;
   try {
     const response=await chrome.runtime.sendMessage({type:"downloadImages",images:[{
-      ...image,downloadUrl:url,taskId:state.taskId,
+      ...image,downloadUrl:url,taskId:state.taskId,taskCreatedAt:state.taskCreatedAt,
       requestedQuality:mode==="preview"?"explicit-preview-fallback":"original-retry",
       retryMode:mode
     }]});
@@ -2772,7 +2772,7 @@ function captureDownloadContext(images,preferOriginal){
     if(!latest||(latest.taskId||"")!==taskId||(Number(latest.createdAt)||0)!==createdAt||!resolve(state.images))return null;
     return resolve(latest.images);
   };
-  return {taskId,current,resolve,reread};
+  return {taskId,createdAt,current,resolve,reread};
 }
 
 async function downloadSelected() {
@@ -2822,7 +2822,7 @@ async function downloadSelected() {
     await chrome.storage.local.set({ downloadFormat: format });
     const fresh=await context.reread();
     if(!fresh||!context.current()){if(context.current())$("#summary").textContent="图库图片已变化，本次未提交下载";return;}
-    const response = await chrome.runtime.sendMessage({ type: "downloadImages", images: fresh.map(({image,url,quality}) => ({ ...image, downloadUrl:url, taskId:context.taskId, requestedQuality:quality })) });
+    const response = await chrome.runtime.sendMessage({ type: "downloadImages", images: fresh.map(({image,url,quality}) => ({ ...image, downloadUrl:url, taskId:context.taskId, taskCreatedAt:context.createdAt, requestedQuality:quality })) });
     if(!context.current())return;
     const previewCount=fresh.filter(item=>item.quality==="preview-only"||item.quality==="original-smaller-than-preview").length;
     const unverifiedCount=fresh.filter(item=>item.quality==="original-candidate-unverified").length;
@@ -3069,7 +3069,7 @@ function showLocalHdBatch(images,initialPage=0,priorPlan=null){
  checkBackground.onclick=async()=>{try{await requestBackground('hdBackgroundStatus');}catch(e){report.textContent=e.message;}};stopBackground.onclick=async()=>{try{await requestBackground('hdBackgroundStop');}catch(e){report.textContent=e.message;}};}
  scan.onclick=()=>scanPage(false);resume.onclick=()=>scanPage(true);
  stop.onclick=()=>{stopped=true;report.textContent='正在停止；保留已完成比对。';};
- download.onclick=async()=>{if(localHdBusy||!allowed()||verifiedPage!==page||!approved.length)return;if(!confirm('提交 '+approved.length+' 个较大且近似的候选下载？下载时地址可能变化，须自行确认使用权；不会替换图库原图。'))return;localHdBusy=true;download.disabled=true;try{const latest=await JingSouGalleryQuality.readGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt:taskGeneration,current:allowed});if(!latest||!allowed())throw Error('图库任务已变化，未提交下载');const index=JingSouHDRules.candidateIndex(latest.images),localIndex=JingSouHDRules.candidateIndex(state.images);const fresh=approved.filter(x=>{const actual=JingSouGalleryQuality.currentComparisonCard(latest.images,x.id,x.identity),local=JingSouGalleryQuality.currentComparisonCard(state.images,x.id,x.identity);if(!actual||!local)return false;const diskPlan=index.forImage(actual).filter(row=>JingSouGalleryQuality.publicHttpsUrl(row.url)),localPlan=localIndex.forImage(local).filter(row=>JingSouGalleryQuality.publicHttpsUrl(row.url));return JSON.stringify(diskPlan.map(row=>row.url))===JSON.stringify(x.plan)&&JSON.stringify(localPlan.map(row=>row.url))===JSON.stringify(x.plan)&&(!taskId||JingSouGalleryQuality.batchComparisonMatches(actual,diskPlan,{taskId,createdAt:taskGeneration},x.receipt));});const entries=[...new Map(fresh.map(x=>[x.url,x])).values()].map(x=>({...x.image,downloadUrl:x.url,taskId,requestedQuality:'local-hd-similar-candidate',originalVerified:false,verifiedOriginalUrl:'',originalLinkStatus:'candidate',originalWidth:0,originalHeight:0,width:x.width,height:x.height}));if(!entries.length){report.textContent='候选或图库已变化，请重新核验；未提交下载';return;}if(!allowed())throw Error('图库任务已变化，未提交下载');const response=await chrome.runtime.sendMessage({type:'downloadImages',images:entries});report.textContent=`浏览器接收 ${response?.queued||0}，失败 ${response?.failed||0}，按原下载台账去重跳过 ${response?.skippedDuplicates||0}；完成情况查看下载记录。`;if(!response?.ok)report.textContent+=' 提交未确认。';}catch(e){report.textContent='下载提交未确认：'+e.message;}finally{localHdBusy=false;}};
+ download.onclick=async()=>{if(localHdBusy||!allowed()||verifiedPage!==page||!approved.length)return;if(!confirm('提交 '+approved.length+' 个较大且近似的候选下载？下载时地址可能变化，须自行确认使用权；不会替换图库原图。'))return;localHdBusy=true;download.disabled=true;try{const latest=await JingSouGalleryQuality.readGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt:taskGeneration,current:allowed});if(!latest||!allowed())throw Error('图库任务已变化，未提交下载');const index=JingSouHDRules.candidateIndex(latest.images),localIndex=JingSouHDRules.candidateIndex(state.images);const fresh=approved.filter(x=>{const actual=JingSouGalleryQuality.currentComparisonCard(latest.images,x.id,x.identity),local=JingSouGalleryQuality.currentComparisonCard(state.images,x.id,x.identity);if(!actual||!local)return false;const diskPlan=index.forImage(actual).filter(row=>JingSouGalleryQuality.publicHttpsUrl(row.url)),localPlan=localIndex.forImage(local).filter(row=>JingSouGalleryQuality.publicHttpsUrl(row.url));return JSON.stringify(diskPlan.map(row=>row.url))===JSON.stringify(x.plan)&&JSON.stringify(localPlan.map(row=>row.url))===JSON.stringify(x.plan)&&(!taskId||JingSouGalleryQuality.batchComparisonMatches(actual,diskPlan,{taskId,createdAt:taskGeneration},x.receipt));});const entries=[...new Map(fresh.map(x=>[x.url,x])).values()].map(x=>({...x.image,downloadUrl:x.url,taskId,taskCreatedAt:taskGeneration,requestedQuality:'local-hd-similar-candidate',originalVerified:false,verifiedOriginalUrl:'',originalLinkStatus:'candidate',originalWidth:0,originalHeight:0,width:x.width,height:x.height}));if(!entries.length){report.textContent='候选或图库已变化，请重新核验；未提交下载';return;}if(!allowed())throw Error('图库任务已变化，未提交下载');const response=await chrome.runtime.sendMessage({type:'downloadImages',images:entries});report.textContent=`浏览器接收 ${response?.queued||0}，失败 ${response?.failed||0}，按原下载台账去重跳过 ${response?.skippedDuplicates||0}；完成情况查看下载记录。`;if(!response?.ok)report.textContent+=' 提交未确认。';}catch(e){report.textContent='下载提交未确认：'+e.message;}finally{localHdBusy=false;}};
  prev.onclick=()=>{if(localHdBusy||!sameGeneration()||page===0)return;page--;invalidate();draw();};next.onclick=()=>{if(localHdBusy||!sameGeneration()||(page+1)*20>=images.length)return;page++;invalidate();draw();};close.onclick=()=>{if(localHdBusy){stopped=true;return;}dialog.close();dialog.remove();};dialog.addEventListener('cancel',event=>{if(localHdBusy){event.preventDefault();stopped=true;}else dialog.remove();});document.body.append(dialog);draw();dialog.showModal();
 }
 let feedbackDraft=null;
