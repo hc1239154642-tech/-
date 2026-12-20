@@ -4,6 +4,8 @@ const fs=require('node:fs');
 const qualityManagerSource=fs.readFileSync('quality-manager.js','utf8');
 A.ok(qualityManagerSource.includes('durableAudit=Object.fromEntries(latest.rows.map'),'quality cleanup must retain a raw durable snapshot separately from the live view');
 A.ok(qualityManagerSource.includes('const latest=await JingSouDownloadLedger.snapshot()'),'quality manager must reread after disk probes');
+A.ok(qualityManagerSource.includes('if(durableRefreshPromise){durableRefreshAgain=true;return durableRefreshPromise;}'),'storage change bursts must coalesce instead of spawning overlapping disk probes');
+A.ok(qualityManagerSource.includes('}while(durableRefreshAgain);'),'a coalesced refresh must run once more after concurrent ledger changes settle');
 A.ok(qualityManagerSource.includes('JingSouDownloadLedger.signature(ids,Object.values(durableAudit)'),'cleanup signature must use persisted rows, not transient view flags');
 require('../download-ledger.js');
 const Ledger=globalThis.JingSouDownloadLedger;
