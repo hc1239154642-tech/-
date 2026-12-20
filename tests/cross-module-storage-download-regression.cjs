@@ -141,6 +141,8 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   assert.equal(ledger.get(3).verifiedOriginalSha256,'a'.repeat(64));
   assert.equal(ledger.get(3).bytesReceived,100);
   assert.equal(ledger.get(3).fileExists,true);
-  downloadSearchResult=[];
-  console.log('PASS gallery task identity, transient audit-write recovery and fast-completion reconciliation');
+  downloadSearchResult=[];ledger.clear();data.downloadAudit={};
+  await context.downloadImages([{...image,taskId:'generation-task',resultId:'generation-result',taskCreatedAt:'100',downloadUrl:image.verifiedOriginalUrl}]);
+  assert.equal(ledger.get(3).taskCreatedAt,100,'numeric-string task generation must be persisted as canonical integer');
+  console.log('PASS gallery task identity, generation-scoped deduplication, canonical generation persistence and fast-completion reconciliation');
 })().catch(error => { console.error(error); process.exitCode=1; });
