@@ -327,6 +327,8 @@ function verifyRetryUploadReceiptEvidence(){
  A.ok(background.includes('chrome.runtime.getURL("tasks.html")'),"retry recovery is restricted to the task center sender");
  A.ok(background.includes("RETRY_COMMITTED_IMAGE_SET_CHANGED")&&background.includes("RETRY_STAGED_PAYLOAD_DIGEST_MISMATCH"),
   "manual recovery rechecks committed and staged image digests");
+ A.ok(background.includes("initial.initialSearchRunning===true")&&background.includes('["admitting","queued","running"].includes(status.managerJob.state)'),
+  "manual recovery refuses active initial searches and manager jobs");
  A.ok(background.includes("recoveryState:\"committed\""),"manual recovery persists one-time commit state");
  const taskCenter=fs.readFileSync("tasks.js","utf8");
  A.ok(taskCenter.includes('type:"resumeRetryCheckpoint"')&&taskCenter.includes('只读提交已验证结果'),"task center exposes a user-click-only read-only recovery action");
