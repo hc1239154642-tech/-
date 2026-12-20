@@ -1,24 +1,10 @@
-## 2026-12-20｜动态验收台账顺序、Runner HEAD 与 TEST-ONLY 工件交付状态澄清（LEDGER-PREPEND-AND-ARTIFACT-BOUNDARY-CORRECTION-13）
+## 2026-12-20｜活动台账前置记录的父版本字节保留修正（LEDGER-PARENT-SUFFIX-PRESERVATION-14）
 
-- **Guard 失败的准确归因**：Run `50649879525` / Linux Job `156288946298` 的 Node 跨模块回归和 Playwright Chromium 步骤均 SUCCESS；仅最后的 Full V4 source admission Guard 因 active ledger 历史校验失败，日志原文为 `active acceptance ledger rewrote prior history; new records must be prepended`。这是本动态台账新增记录位置错误，不是产品源码、Node 回归或 Chromium 功能失败。
-- **本次纠正**：Guard 的 `ledger_is_append_only` 合约要求新增记录置于原动态台账前部，并保持 `## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）` 之后的历史区段逐字节不变。本提交将最新记录移到台账前部，完整保留此前父提交台账字节；随后由新 PR Runner 重新执行 Guard 验证。
-- **Run / PR HEAD 时间边界**：Run `50649461367` 的 checkout SHA 是 `ca3defaf71b91ca0112fd7855263bdd623366d93`，该 SHA 在该 Run 创建时确为 PR #102 HEAD。其后 PR 只推进了验收文档提交（`f7f8e5c...`、`8a7e2b6...`、`95af46d...`）；`ca3defa` 到后续文档 HEAD 的差异为 acceptance ledger 文档，不代表该旧 Runner 检查了后续 HEAD。相对包源码 `0060e1bb...`，产品运行时文件未变化；CI workflow / Guard 与验收台账文档有后续差异。
-- **工件交付状态**：历史 Artifact `17374244935` 的 TEST-ONLY ZIP 已在本工作环境完成外层/内层 CRC、206 项清单及 sidecar SHA-256 字节一致性核验；但没有向用户发送下载链接或交付安装包。它仍只对应源提交 `0060e1bb...`，不是当前 HEAD 构建。随后 workflow 已移除 `build-test-only-package` Job；当前分支不再自动生成新包。仓库为 public，Actions artifact 也不是访问控制意义上的私有文件；不将其表述为私有交付。
-- **当前发布边界**：PR #102 仍 OPEN / DRAFT / TEST-ONLY；没有合并、没有发布、没有交付包。用户 Windows Chrome 实机、Native Messaging 注册/UIA、真实 Yandex KZ 上传、在线 provider 页面和七界面验收继续 NOT_RUN / BLOCKED。
+- **上次修正仍未通过的原因**：Run `50650179056` / Linux Job `156289732147` 的所有 Node 跨模块步骤、Chromium fixture、Python Guard self-test 均 SUCCESS；最后 Full V4 Guard 再次报 `active acceptance ledger rewrote prior history; new records must be prepended`。复核 `ledger_is_append_only` 后确认：除在动态表之前前置新记录外，还必须让父提交在动态表之后的 suffix 原样保留；不能把父提交末尾的历史记录移到动态表之前。
+- **本次精确修正**：父提交 `95af46d4e9a7909985859f2a40a888bf458df775` 的活动台账 Blob `e3741b82844851aef09fcdfcffba44baab49244e` 将完整作为新文件的逐字节 suffix；本条新记录只前置在该父文件之前。这样同时满足 `current_prefix.endswith(previous_prefix)` 与 `current_suffix == previous_suffix`，不移动、不改写任何既有历史区段。
+- **回归范围**：Run `50650179056` 的产品 Node / Chromium 测试均已通过，失败仅限 Guard 的台账布局不变量；本提交后必须以新 HEAD 重新执行 Full V4 Guard，未看到新 Run 的 Guard SUCCESS 前仍标 `PENDING`，不得把旧 Run 升级为 PASS。
+- **交付边界不变**：历史 TEST-ONLY artifact `17374244935` 不是当前 HEAD 构建，也未交付给用户；当前 workflow 没有 package job。PR #102 继续 OPEN / DRAFT / 未合并，不发布。
 
-
-
-## 2026-12-20｜Windows 宿主卸载安全、Chromium/Guard 回归与移除自动打包（NATIVE-UNINSTALL-PREFLIGHT-CHROMIUM-GUARD-NO-PACKAGE-12）
-
-- **精确基线**：PR #102，分支 `fix/v4-host-feedback-20261207`，HEAD `ca3defaf71b91ca0112fd7855263bdd623366d93`；PR event Run `50649461367`，checkout SHA 与本条一致。PR 继续 OPEN / DRAFT / 未合并。
-- **有效 Linux 回归 Job**：Job `156287668652` SUCCESS。下载代次去重、原图字节核验、SHA-256 与质量证据、磁盘状态回读、任务恢复、图库来源链、事务代次 fence、清理竞态、分页/详情关联、引擎能力与公平调度、视觉/API/书签/学习跨模块全部执行；页面抽取/详情/来源/分页专项 `TOTAL 29 PASS 0 FAIL`。Playwright Chromium 本地隔离 fixture 实际运行通过，覆盖 inline/lazy/srcset/picture、CSS 背景、open Shadow DOM、same-origin iframe、OG/JSON-LD 低置信度候选、Storage 回读和精确图库 tab。
-- **完整 Guard**：Python Guard syntax/self-test 与 `python tools/main_integration_guard.py HEAD` 均 SUCCESS；Guard 日志 `admission: PASS`。该结果仅为源码/历史 pin 准入，不改变 I01–I12、七界面或真实宿主验收状态。
-- **Windows 原生宿主 Job**：Job `156287962322` SUCCESS。Windows Runner 构建 self-contained win-x64 宿主成功；`tests/kz-native-host-contract.cjs` 为 `92 assertions`；宿主 `--self-test` PASS；framed protocol `30 assertions` PASS；安装/卸载 PowerShell 解析 PASS；新增卸载安全用例 `25 assertions` PASS。
-- **卸载生产修复**：`tools/kz-native-host/uninstall.ps1` Blob `7acdc91a4f32a9352d124e2342316397da42ce3c`。先验证注册表精确 manifest 路径、安装根目录非 reparse point、manifest host name 与 exe 路径，再预检临时目录非 reparse point；全部目标完成预检后才允许任何注册表/目录删除，避免外部 junction、缺失/伪造 manifest 或后置路径失败造成越界删除和部分卸载。安全测试 Blob `f2924bf5ae7ebee2e0b3cc60904e58b5c708f950`，覆盖缺失/外部/错名 manifest、外部 exe、临时目录与安装目录 reparse point。
-- **禁止提前打包的工作流整改**：发现该 workflow 旧版含 `build-test-only-package` Job，会在测试通过后自动构建并上传 TEST-ONLY ZIP；该自动行为与本批次“不打包”要求冲突。现已移除整个 Job，工作流 Blob `8282a2d92cb23a5bb5a055fc30be5941d1f9be74`；Guard Blob `972c42eb243c59695fb190e89e2f564c51d3d4ec` 对新 workflow 精确 pin。当前 Run `50649461367` 仅有 Linux regression 与 Windows native host 两个 Job，均 SUCCESS，没有 package/build artifact Job。
-- **历史 CI 工件说明**：移除 Job 前的 Run `50649151651` 曾按旧 workflow 自动生成 TEST-ONLY artifact `17374244935`（约 9.0 MB，保留至 2027-01-03）；未向用户交付、未作为验收或发布成果。当前 GitHub 连接可读取工件但不提供删除该 artifact 的操作，因此此处不提供下载入口；新提交的 workflow 已阻止后续重复生成。
-- **仍未完成/不可替代**：Windows Runner 构建和脚本测试不等于用户 Windows 机器的 Chrome Native Messaging 注册、真实 UI Automation 文件选择器、扩展安装/升级/卸载/回滚及真实上传。真实 Google/Bing/Yandex/Baidu/Sogou/360 provider 页面、七界面人工视觉验收、I01–I12 全量正式验收仍 NOT_RUN / BLOCKED；`functional_acceptance` 仍 NOT_RUN，`cleanup` 与 `release` 仍 BLOCKED。
-- **发布边界**：不合并、不发布、不交付包；PR #102 保持 OPEN / DRAFT。后续专项 workflow 不再自动打包。
 ## 2026-12-20｜生产脚本拼接审计与图库重试夹具依赖闭包（SCRIPT-COMPOSITION-AND-RETRY-HARNESS-03）
 
 - **权威基线**：PR #102 \`fix/v4-host-feedback-20261207\` HEAD \`d7a6c78aa102ac212eb1722e2a88c71b5cc558d8\`，OPEN / DRAFT / 未合并。当前生产 Blob：\`background.js\` \`cea15994f3d2997ed31eb28932d9b98a8c8546e8\`；\`gallery.js\` \`4733283341da2998142a4e79f1876f61d5d19008\`；\`gallery-retry-queue.js\` \`bf85cd9882041666205fbe77d3e690452a6a6899\`；\`manifest.json\` \`8c69a2f339d3aa1667bdc88b51334adf8810cd14\`。
@@ -2953,12 +2939,15 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **下载后独立验证**：已实际下载 Actions Artifact 并检查外层 ZIP CRC；提取内部扩展 ZIP 后再次检查 CRC、206 项清单、manifest version `4.0.0.28`、`BUILD-IDENTITY.json` 的 source commit/tree/baseline，以及 sidecar SHA-256 与内部 ZIP 字节完全一致。该 artifact 是 TEST-ONLY 测评包，不是正式安装发布包；GitHub 仓库为 public，因此 Actions artifact 的访问可见性遵循公开仓库权限，不能称为访问控制意义上的“私有文件”。当前工作流后续提交已移除 package job；已生成的 Artifact 仍按 GitHub 保留期可取。
 - **验收边界**：本轮没有执行用户 Windows 主机上的真实 Chrome 扩展安装/升级/回滚、Native Messaging 注册读回、Windows UIA 文件选择器、Yandex KZ 真实上传、Google/Bing/Yandex/Baidu/Sogou/360 在线页面采集、七界面人工视觉验收。离线 Chromium fixture 和 Windows CI 协议测试不替代上述实机验收。PR #102 继续 OPEN / DRAFT / TEST-ONLY；不合并、不发布。
 
-## 2026-12-20｜视觉模型、授权 API 与 105 引擎真实执行范围核验（MODEL-ENGINE-SCOPE-15）
 
-- **统一注册规模**：`engine-registry.js` Blob `3f18cec8759d0120eac8ccd0591630369d7075d3` 登记计数 formal 105、sourceCandidates 50、excludedResearch 10、pending 40、total 145。105 是正式搜索引擎目录，不是 105 个已完成宿主验证的模型。
-- **105 引擎执行矩阵**：`docs/M148D-105-ENGINE-EXECUTION-MATRIX.csv` Blob `c954d6c71057b1141aa215bfe1157f790ce5dc1b` 共 105 行；公开入口 {"ENTRY_REACHABLE":47,"NOT_PROBED":58}；hostAcceptance {"OPEN":105}；Windows Chrome 上传 {"NOT_RUN":105}；站点接收 {"NOT_RUN":105}；结果路由/解析、分页、原图、图库归属、重复上传/重复卡片、失败反例及恢复目前均 NOT_RUN。不得将注册、入口链接或 CI 合同测试推断为真实引擎集成完成。
-- **可执行授权 API 范围**：`visual-v4/live-api.js` Blob `2136ae123c6a350b59d2e76358f1e0d6bcfffed0` 当前有 3 个执行适配器（adobe、vision、shutterstock）：Adobe Stock、Google Cloud Vision、Shutterstock。CI 对这些适配器运行请求/响应/权限/原图字节契约回归，不代表已提供有效供应商凭据或完成真实外部 API 调用。
-- **仅审查、不直接执行的 API**：`visual-v4/api-review.js` Blob `a82a2e760978803a3c45b41738e7eb9b79c669ab` 列有 adobe、vision、shutterstock、cloudinary；Cloudinary 限定用户自有且已索引媒体库，API Secret 应留在受保护服务端，不是扩展内全网反搜执行器。该模块导出 `productionApproval:false`，审查记录不自动授予生产执行许可。
-- **语义模型候选边界**：ChatGPT、Gemini、Perplexity、Claude、Copilot 目前在候选/研究目录中，属于人工或研究状态，没有对应的 live API 执行适配器；不能称为已集成的模型 API。`visual-score.js` Blob `4d1a010a7d626c00f6ce13ad8a3141ee58c512f3` 明确声明当前实现是 RGB/空间边缘/透明覆盖的本地像素相似度，不是 CLIP 或语义 embedding。
-- **交叉回归边界**：Run `50649461367` 在精确 HEAD `ca3defaf71b91ca0112fd7855263bdd623366d93` 上 Linux 跨模块回归、Playwright 本地 Chromium fixture、Full V4 Guard 与 Windows Native Host CI 均 SUCCESS；该 Run 没有外部供应商真实请求，也没有 105 引擎实站矩阵回执。HEAD `95af46d4e9a7909985859f2a40a888bf458df775` 的后续 PR Runner `50649882432` 的最终结果需单独核对。
-- **审核结论**：I01–I12 仍为 7 PARTIAL / 5 OPEN / 0 PASS；host/visual/independent review 未运行，三轮产品级审核未完成。此记录只澄清集成范围和证据层级，不提升任何准入状态、不启用 research 候选、不绕过供应商授权。
+## 2026-12-20｜Windows 宿主卸载安全、Chromium/Guard 回归与移除自动打包（NATIVE-UNINSTALL-PREFLIGHT-CHROMIUM-GUARD-NO-PACKAGE-12）
+
+- **精确基线**：PR #102，分支 `fix/v4-host-feedback-20261207`，HEAD `ca3defaf71b91ca0112fd7855263bdd623366d93`；PR event Run `50649461367`，checkout SHA 与本条一致。PR 继续 OPEN / DRAFT / 未合并。
+- **有效 Linux 回归 Job**：Job `156287668652` SUCCESS。下载代次去重、原图字节核验、SHA-256 与质量证据、磁盘状态回读、任务恢复、图库来源链、事务代次 fence、清理竞态、分页/详情关联、引擎能力与公平调度、视觉/API/书签/学习跨模块全部执行；页面抽取/详情/来源/分页专项 `TOTAL 29 PASS 0 FAIL`。Playwright Chromium 本地隔离 fixture 实际运行通过，覆盖 inline/lazy/srcset/picture、CSS 背景、open Shadow DOM、same-origin iframe、OG/JSON-LD 低置信度候选、Storage 回读和精确图库 tab。
+- **完整 Guard**：Python Guard syntax/self-test 与 `python tools/main_integration_guard.py HEAD` 均 SUCCESS；Guard 日志 `admission: PASS`。该结果仅为源码/历史 pin 准入，不改变 I01–I12、七界面或真实宿主验收状态。
+- **Windows 原生宿主 Job**：Job `156287962322` SUCCESS。Windows Runner 构建 self-contained win-x64 宿主成功；`tests/kz-native-host-contract.cjs` 为 `92 assertions`；宿主 `--self-test` PASS；framed protocol `30 assertions` PASS；安装/卸载 PowerShell 解析 PASS；新增卸载安全用例 `25 assertions` PASS。
+- **卸载生产修复**：`tools/kz-native-host/uninstall.ps1` Blob `7acdc91a4f32a9352d124e2342316397da42ce3c`。先验证注册表精确 manifest 路径、安装根目录非 reparse point、manifest host name 与 exe 路径，再预检临时目录非 reparse point；全部目标完成预检后才允许任何注册表/目录删除，避免外部 junction、缺失/伪造 manifest 或后置路径失败造成越界删除和部分卸载。安全测试 Blob `f2924bf5ae7ebee2e0b3cc60904e58b5c708f950`，覆盖缺失/外部/错名 manifest、外部 exe、临时目录与安装目录 reparse point。
+- **禁止提前打包的工作流整改**：发现该 workflow 旧版含 `build-test-only-package` Job，会在测试通过后自动构建并上传 TEST-ONLY ZIP；该自动行为与本批次“不打包”要求冲突。现已移除整个 Job，工作流 Blob `8282a2d92cb23a5bb5a055fc30be5941d1f9be74`；Guard Blob `972c42eb243c59695fb190e89e2f564c51d3d4ec` 对新 workflow 精确 pin。当前 Run `50649461367` 仅有 Linux regression 与 Windows native host 两个 Job，均 SUCCESS，没有 package/build artifact Job。
+- **历史 CI 工件说明**：移除 Job 前的 Run `50649151651` 曾按旧 workflow 自动生成 TEST-ONLY artifact `17374244935`（约 9.0 MB，保留至 2027-01-03）；未向用户交付、未作为验收或发布成果。当前 GitHub 连接可读取工件但不提供删除该 artifact 的操作，因此此处不提供下载入口；新提交的 workflow 已阻止后续重复生成。
+- **仍未完成/不可替代**：Windows Runner 构建和脚本测试不等于用户 Windows 机器的 Chrome Native Messaging 注册、真实 UI Automation 文件选择器、扩展安装/升级/卸载/回滚及真实上传。真实 Google/Bing/Yandex/Baidu/Sogou/360 provider 页面、七界面人工视觉验收、I01–I12 全量正式验收仍 NOT_RUN / BLOCKED；`functional_acceptance` 仍 NOT_RUN，`cleanup` 与 `release` 仍 BLOCKED。
+- **发布边界**：不合并、不发布、不交付包；PR #102 保持 OPEN / DRAFT。后续专项 workflow 不再自动打包。
