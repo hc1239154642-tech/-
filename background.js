@@ -4252,9 +4252,10 @@ function retryCheckpointReadOnlyRecoveryEligible(phase,cursor,tabIdentity,upload
      stagedPayload.count!==stagedImages.count||!Number.isSafeInteger(stagedPayload.byteLength)||
      stagedPayload.byteLength<2||stagedPayload.byteLength>768*1024||
      typeof stagedPayload.serialized!=="string"||stagedPayload.serialized.length>768*1024)return false;
+  if(new TextEncoder().encode(stagedPayload.serialized).byteLength!==stagedPayload.byteLength)return false;
   let records;
   try{records=JSON.parse(stagedPayload.serialized);}catch{return false;}
-  if(!Array.isArray(records)||records.length!==stagedPayload.count||
+  if(!Array.isArray(records)||records.length!==stagedPayload.count||JSON.stringify(records)!==stagedPayload.serialized||
      records.some(row=>!row||typeof row!=="object"||Array.isArray(row)||row.engineId!==cursor.engineId||
        !(typeof row.url==="string"&&row.url||typeof row.originalUrl==="string"&&row.originalUrl)))return false;
   if(typeof cursor.pageUrl!=="string"||!cursor.pageUrl||cursor.pageUrl.length>8192)return false;
