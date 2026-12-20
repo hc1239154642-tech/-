@@ -1,4 +1,7 @@
 'use strict';
+const A=require('node:assert/strict');
+const fs=require('node:fs');
+const Q=require('../persistent-task-queue.js');
 function verifyRetryRecoveryStatusFence(){
  const source=fs.readFileSync("background.js","utf8");
  const start=source.indexOf("function retryCheckpointStatusEligible("),end=source.indexOf("\nfunction retryUploadReceiptConfirmed",start);
@@ -21,9 +24,6 @@ function verifyRetryRecoveryStatusFence(){
 }
 verifyRetryRecoveryStatusFence();
 
-const A=require('node:assert/strict');
-const fs=require('node:fs');
-const Q=require('../persistent-task-queue.js');
 function verifyGalleryRetryGenerationResolution(){
  const source=fs.readFileSync("background.js","utf8");
  const start=source.indexOf("function galleryRetryGeneration("),end=source.indexOf("\nasync function retryGalleryEngineOnce",start);
