@@ -5932,7 +5932,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
           try {
             const url = new URL(link.href, location.href);
             if (url.username || url.password) return false;
-            const googleHost = /(^|\\.)google\\.[a-z.]+$/i.test(url.hostname);
+            const googleHost = /(^|\.)google\.[a-z.]+$/i.test(url.hostname);
             if (googleHost) {
               const rawImage = url.searchParams.get("imgurl");
               if (rawImage) {
