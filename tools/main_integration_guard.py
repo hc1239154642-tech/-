@@ -61,6 +61,18 @@ RETIRED_PATHS = {
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'download-disk-evidence.js': {
+        'before': None,
+        'after': ('100644', 'f7d272d8d69b998051e4f236333585c4face966b'),
+        'test': 'tests/download-disk-evidence.cjs',
+        'test_blob': ('100644', 'f1f5808b351a3e27ce1dcd339a725b7f85358e5b'),
+    },
+    'tests/download-disk-evidence.cjs': {
+        'before': None,
+        'after': ('100644', 'f1f5808b351a3e27ce1dcd339a725b7f85358e5b'),
+        'test': 'tests/download-disk-evidence.cjs',
+        'test_blob': ('100644', 'f1f5808b351a3e27ce1dcd339a725b7f85358e5b'),
+    },
     'tests/r15-s63-site-rule-continuation.cjs': {
         'before': ('100644', 'fa11bcfdbec331e39230e68647a62ee03fee13a0'),
         'after': ('100644', '3c986fde9e01206884a343c03c449d0ad5fbccd3'),
@@ -1138,9 +1150,11 @@ AUTHORIZED = {
     },
     'quality-manager.js': {
         'before': ('100644', '4c89ca0fc9d71e86e169d6e6271a1c7c6d385e16'),
-        'after': ('100644', 'eb69b5e01adec250a02b97c9043c2599af5c4da5'),
-        'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
-        'test_blob': ('100644', 'a0b2ae2c0c94c1fc59458ddfe62538c632f1c318'),
+        'after': ('100644', '71309b0ee8aad7c6ef584327bd133e6513155973'),
+        'tests': [
+            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'a0b2ae2c0c94c1fc59458ddfe62538c632f1c318')},
+            {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', 'f1f5808b351a3e27ce1dcd339a725b7f85358e5b')},
+        ],
 
 
 
@@ -2054,11 +2068,12 @@ AUTHORIZED = {
     },
     'gallery.html': {
         'before': ('100644', '18a53209e642dc51c5969b5c7725f5920c826e69'),
-        'after': ('100644', 'a91d3bfa0aba7bd9d89b33510abae0a23aaa973b'),
+        'after': ('100644', '153f93447e496b08c00102dff939f294f6ea5241'),
         'tests': [
             {'path': 'tests/main-v4-engine-gestures.cjs', 'blob': ('100644', 'c60e0f241443b924d1c86d72b3ec9588c35219d3')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
             {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '2f15e7e048f98e8f31d4669dd182b429f3896ba1')},
+            {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', 'f1f5808b351a3e27ce1dcd339a725b7f85358e5b')},
         ],
 
 
@@ -2185,7 +2200,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', 'c6c482115758f219b5865d4f16e9a5e130c93249'),
+        'after': ('100644', 'e2c3509bd8440f5b519b4b98cf8c91ee5c870ec0'),
         'tests': [
             {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad')},
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
@@ -2200,6 +2215,7 @@ AUTHORIZED = {
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '984977b46ca106d61090fc9a26c399ecb6252b05')},
             {'path': 'tests/wf-hd-background.cjs', 'blob': ('100644', '4d62960b05279bc3327a6fa5c7aa665609a27cfa')},
                     {'path': 'tests/v4-abcd-r6.cjs', 'blob': ('100644', 'a9adab2f9a9c3677f7a953f457ee6579bc1ece5c')},
+            {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', 'f1f5808b351a3e27ce1dcd339a725b7f85358e5b')},
 ],
 
 
@@ -3443,7 +3459,7 @@ PINNED_FILES = (
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
     ('tests/m144-workflow-single-trigger.cjs', '8984247e0627fab259f0efd9e73b8f216df32611'),
     ('tests/main-v4-bookmark-history-native-storage.py', '151b9a8828c92954d7957cf20cce177da05392b9'),
-    ('.github/workflows/main-v4-initial-admission.yml', 'c6c482115758f219b5865d4f16e9a5e130c93249'),
+    ('.github/workflows/main-v4-initial-admission.yml', 'e2c3509bd8440f5b519b4b98cf8c91ee5c870ec0'),
     ('tests/main-v4-upload-file-identity.cjs', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
     ('tests/main-v4-upload-file-identity-chromium.py', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
@@ -3519,6 +3535,8 @@ PINNED_FILES = (
     ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
     ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
     ('tests/cross-module-storage-download-regression.cjs', '79e3b47b3f6086b8a6aa1050e47e70c78538be6b'),
+    ('download-disk-evidence.js', 'f7d272d8d69b998051e4f236333585c4face966b'),
+    ('tests/download-disk-evidence.cjs', 'f1f5808b351a3e27ce1dcd339a725b7f85358e5b'),
 )
 
 def verify_pinned_files(candidate, pins):
