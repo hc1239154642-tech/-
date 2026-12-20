@@ -38,7 +38,10 @@ function concurrencyFixture(bg,G,{initial=true,local=true,fail=[],ambiguous=fals
   }},
   appendUnmergedResult:(m,x)=>{m.set(x.resultId,x);return true},recordEngineDiagnostic:noop,releaseCollectorTab:noop
  };
- const source=cut("let livePublishQueue=Promise.resolve();","// Explicit recovery:")+"\nconst recoveryGuard=JingSouRecoveryGuard.make();\n"+cut("async function retryGalleryEngineOnce(","\nasync function batchSearch(");
+ const helperStart=bg.indexOf("function isGalleryRetryGeneration("),helperEnd=bg.indexOf("async function retryGalleryEngineOnce(",helperStart);
+ if(helperStart<0||helperEnd<=helperStart)throw Error("gallery retry generation helpers missing");
+ const retryGenerationHelpers=bg.slice(helperStart,helperEnd);
+ const source=retryGenerationHelpers+"\\n"+cut("let livePublishQueue=Promise.resolve();","// Explicit recovery:")+"\\nconst recoveryGuard=JingSouRecoveryGuard.make();\\n"+cut("async function retryGalleryEngineOnce(","\\nasync function batchSearch");
  const fn=new Function(...Object.keys(deps),source+"\nreturn {galleryTabs,retryGalleryEngineOnce,publishLiveResults,recoverCollectorGroup};")(...Object.values(deps));
  fn.galleryTabs.set(99,"task");
  const value=local?"data:image/png;base64,AA==":"https://img.test/reference.jpg";
@@ -146,9 +149,9 @@ test("task-center deletion requires a generation token and sends the rendered ge
  const end=bg.indexOf("async function resumePendingBatchTasks",start);
  assert.ok(start>=0&&end>start,"batch control handler boundaries must exist");
  const handler=bg.slice(start,end);
- assert.match(handler,/message\.type==="clearBatch"&&\(!Number\.isSafeInteger\(message\.createdAt\)\|\|message\.createdAt<0\)/,
+ assert.match(handler,/!isBatchTaskGeneration\(message\.createdAt\)/,
   "legacy task-center tabs without a generation token must fail closed");
- assert.match(handler,/message\.createdAt!==undefined&&message\.createdAt!==task\.createdAt/,
+ assert.match(handler,/message\.createdAt!==task\.createdAt/,
   "a stale task-center snapshot must not delete a replacement generation");
  assert.match(tasks,/type:"clearBatch",taskId:task\.taskId,createdAt:task\.createdAt/,
   "the task center must submit the generation it rendered");
