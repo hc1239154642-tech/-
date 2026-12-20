@@ -1098,9 +1098,9 @@ AUTHORIZED = {
     },
     'tests/download-verification-fence.py': {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
-        'after': ('100644', '1e88be8bbf65481e3155ae4a8059261ac9c94b6a'),
+        'after': ('100644', '4d286867967ef2b3991f663722f63d66f5d8977a'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
-        'test_blob': ('100644', 'a74735e2777be552aab93fd4f14eb3cac1cce93d'),
+        'test_blob': ('100644', '6717880afd3e9e2cc0247724ca3e258a6d2d353a'),
 
 
 
@@ -1114,9 +1114,9 @@ AUTHORIZED = {
     },
     'download-ledger.js': {
         'before': ('100644', 'b568936d46635abcb1edc363608e818567cda959'),
-        'after': ('100644', 'c9d27a9fb672e33230189a4060a06ca7315b6c73'),
+        'after': ('100644', '59fe24bb1ec8515a24be379a61f32c48a0c8f2cf'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
-        'test_blob': ('100644', 'a74735e2777be552aab93fd4f14eb3cac1cce93d'),
+        'test_blob': ('100644', '6717880afd3e9e2cc0247724ca3e258a6d2d353a'),
 
 
 
@@ -1132,7 +1132,7 @@ AUTHORIZED = {
         'before': ('100644', '4c89ca0fc9d71e86e169d6e6271a1c7c6d385e16'),
         'after': ('100644', '82170db5de322a45a90ba959b6b6358ae54e1948'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
-        'test_blob': ('100644', 'a74735e2777be552aab93fd4f14eb3cac1cce93d'),
+        'test_blob': ('100644', '6717880afd3e9e2cc0247724ca3e258a6d2d353a'),
 
 
 
@@ -2176,14 +2176,15 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '01f1dff9a765d861e18da1c0fcdcf937e90bdd55'),
+        'after': ('100644', '1d993fa83cf02e5847eb10b10d99cd58a26a67ab'),
         'tests': [
             {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad')},
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
             {'path': 'tests/m149-yandex-97-manifest-preparation.py', 'blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
             {'path': 'tests/yandex-tr-97case-replay-validator.py', 'blob': ('100644', '2eeff6ebf31f5143160c9b2b35366bf247ec217c')},
             {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '8c9ee7cc3e13b1062b21d790fd50ab9131ba1a9a')},
-            {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
+            {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')
+            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', '6717880afd3e9e2cc0247724ca3e258a6d2d353a')}},
             {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '364f2ba85a2da8bbd2e3ce3880ad99cac221aac7')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '1592b13639e43833c5997e96b3d5641bf4390d22')},
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '8b3d481345e72a23ea942b5a68bddfd136adb383')},
