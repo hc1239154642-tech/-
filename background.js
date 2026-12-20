@@ -1968,7 +1968,7 @@ async function openSearches(engines, value, groupTitle, background = true, taskI
     if (!tab.id) continue;
     created.push(tab.id);
     searchTabs.push({ tabId: tab.id, engineId: engine.id, engineName: engine.name, createdAt: Date.now() });
-    if (engine.category === "reverse" && String(value).startsWith("data:image/")) {
+    if (engine.category === "reverse" && String(value).startsWith("data:image/") && engine.id!=="yandex-kz") {
       uploadJobs.push({tabId: tab.id, engine,registered});
     }
   }
@@ -3036,7 +3036,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         await ensureKeywordResultRoute(workerTab.id,engine,input);
       }
       let uploadStartUrl = (await chrome.tabs.get(workerTab.id).catch(() => ({ url: "" }))).url || "";
-      const localUpload = engine.category === "reverse" && String(input).startsWith("data:image/");
+      const localUpload = engine.category === "reverse" && String(input).startsWith("data:image/") && engine.id!=="yandex-kz";
       // Multi-engine image search uploads are serialized, but a hidden visual
       // picker may not initialize until this tab has briefly been foregrounded.
       // Focus only while handing off the file; then return to the gallery.
@@ -4567,7 +4567,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
   statuses[engine.id] = { ...statuses[engine.id], name: engine.name, status: "searching", stagedCount:0, count:(data.images||[]).filter(item=>item.engineId===engine.id).length };
   const registered=engine;
   engine = asLocalUploadEngine(engine, value);
-  const localImage = engine.category==="reverse"&&String(value).startsWith("data:image/");
+  const localImage = engine.category==="reverse"&&String(value).startsWith("data:image/")&&engine.id!=="yandex-kz";
   // Gallery retry reuses the original input in memory, never a downloaded file.
   // A provider refusing synthetic input fails visibly; no silent disk fallback.
   let tab;
@@ -5236,7 +5236,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
     let tab;
     let isolated = false;
     engine = asLocalUploadEngine(engine, value);
-    const local = engine.category === "reverse" && String(value).startsWith("data:image/");
+    const local = engine.category === "reverse" && String(value).startsWith("data:image/") && engine.id!=="yandex-kz";
      const startedAt = Date.now();
     statuses[engine.id] = { ...statuses[engine.id], status: "searching" };
     await persistProgress();
