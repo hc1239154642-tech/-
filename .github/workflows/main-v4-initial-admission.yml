@@ -38,6 +38,7 @@ jobs:
           node tests/main-v4-task-download-chain.cjs
           node tests/main-v4-download-verification-atomic-joint.cjs
           node tests/quality-core-sha256.cjs
+          node tests/download-disk-evidence.cjs
           node tests/cross-module-storage-download-regression.cjs
           node tests/main-v4-retry-final-write-fence.cjs
           node tests/wf-hd-background.cjs

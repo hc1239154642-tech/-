@@ -52,13 +52,14 @@ async function commitFallbackVerification(id,expectedAttempt,result,diskItem){
   });
 }
 function statusLabel(g){
-  if(g.originalHashMismatch)return "本地文件与已核验原图 SHA-256 不一致";
-  if(g.originalHashMatched)return "本地文件 SHA-256 与已核验原图字节证据一致";
-  if(g.verificationFailed)return "本地文件核验未通过："+String(g.latest?.verification?.reason||"图像证据不一致");
-  if(g.verified)return "本地文件回读通过：下载字节数、格式与像素一致（原图来源未证明）";
-  if(g.completed&&g.latest?.fileExists===false)return "浏览器报告下载完成 · 磁盘文件已不存在";
-  if(g.completed&&g.latest?.fileExists!==true)return "浏览器报告下载完成 · 磁盘存在性未确认";
-  if(g.completed)return "磁盘文件存在 · 等待本地字节/像素核验";
+  // Historical SHA/quality receipts survive, but never imply a file remains on disk.
+  if(g.completed&&g.latest?.fileExists===false)return "浏览器下载已完成 · 当前磁盘文件不存在（历史核验记录已保留）";
+  if(g.completed&&g.latest?.fileExists!==true)return "浏览器下载已完成 · 当前磁盘存在性未确认（历史核验不代表文件仍存在）";
+  if(g.originalHashMismatch)return "当前文件存在 · 历史原图 SHA-256 核验不一致";
+  if(g.originalHashMatched)return "当前文件存在 · 历史 SHA-256 与原图字节证据一致";
+  if(g.verificationFailed)return "当前文件存在 · 历史文件核验未通过："+String(g.latest?.verification?.reason||"图像证据不一致");
+  if(g.verified)return "当前文件存在 · 历史下载字节数、格式与像素核验通过（原图来源未证明）";
+  if(g.completed)return "当前磁盘文件存在 · 等待本地字节/像素核验";
   if(g.failed)return "失败 / 中断";
   return "排队 / 下载中";
 }
@@ -177,9 +178,15 @@ async function refreshDurableAudit(){
   const epoch=++auditEpoch,{rows,checks:storedChecks}=await JingSouDownloadLedger.snapshot();
   if(epoch!==auditEpoch)return false;
   durableReady=true;
-  const snapshot=Object.fromEntries(rows.map(r=>[String(r.id),r]));
-  // IndexedDB owns the complete history. Never re-add deleted rows from the old cache.
-  audit=snapshot;
+  // Preserve historical receipts in IndexedDB while overlaying bounded live
+  // Chrome disk evidence. Unread completed rows are explicitly unknown.
+  let currentRows=rows;
+  try{
+    if(globalThis.JingSouDownloadDiskEvidence?.refresh)currentRows=await JingSouDownloadDiskEvidence.refresh(rows);
+    else currentRows=rows.map(row=>row?.status==="completed"?{...row,fileExists:null}:row);
+  }catch{currentRows=rows.map(row=>row?.status==="completed"?{...row,fileExists:null}:row);}
+  if(epoch!==auditEpoch)return false;
+  audit=Object.fromEntries(currentRows.map(r=>[String(r.id),r]));
   checks=Object.fromEntries(storedChecks.map(r=>[String(r.downloadId),r]));
   if(archiveReadySignature&&archiveReadySignature!==cleanupSignature(cleanupIds()))invalidateBackup();
   render();return true;
