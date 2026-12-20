@@ -2470,7 +2470,7 @@ AUTHORIZED = {
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'ff0e1aacc6ed93227588852de1c50ef4c402d703')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '8a14a831a0fa5e11676c968b66b1bd49c665cd49')},
-            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', 'f2f9c862bdfca9d021a51b1d622ea165d2d4db2b')},
+            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', '896418236751e90889b74e96afbdc7b254910c21')},
         ],
 
 
@@ -3552,7 +3552,7 @@ PINNED_FILES = (
     ('tests/main-v4-search-never-auto-download.cjs', '8e9387505682bbfcc4bca0ecaebef525a54ca473'),
     ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
     ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
-    ('tests/cross-module-storage-download-regression.cjs', 'f2f9c862bdfca9d021a51b1d622ea165d2d4db2b'),
+    ('tests/cross-module-storage-download-regression.cjs', '896418236751e90889b74e96afbdc7b254910c21'),
     ('download-disk-evidence.js', '57cfb662fbb1058ab0b25c727cb5c8ea9a43c17d'),
     ('tests/download-disk-evidence.cjs', '134199cc96278619717f62dbfd6db849838e7477'),
     ('tests/recovery-gallery-storage.cjs', '7dbeae294818473dd15df5813cfab5bc8e82b13a'),
