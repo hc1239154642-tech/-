@@ -429,7 +429,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
   for(const job of pending)job.priority=enginePriorities.get(job.engine?.id)||0;
   pump();return enginePriorities.size;
  }
- function isTaskCurrent(taskId,generation){const t=taskFor(taskId,generation);return !t||(!t.cancelled&&t.externalCurrent());}
+ function isTaskCurrent(taskId,generation){const t=taskFor(taskId,generation);return Boolean(t)&&!t.cancelled&&t.externalCurrent()===true;}
  function snapshot(){return {maximum,active,activeByKind:{...activeByKind},kindLimits:kindLimits(),pending:pending.length,maxObservedConcurrency,
   pendingJobs:pending.map(j=>({taskId:j.task.taskId,generation:j.task.generation,engineId:j.engine?.id||"",engineName:j.engine?.name||"",kind:j.kind,priority:j.priority,domainKey:j.domainKey||"",paused:j.paused===true})),
   activeJobs:[...activeJobs].map(j=>({taskId:j.task.taskId,generation:j.task.generation,engineId:j.engine?.id||"",engineName:j.engine?.name||"",kind:j.kind,priority:j.priority,domainKey:j.domainKey||"",pauseRequested:j.pauseRequested===true,cancelled:j.cancelled===true})),

@@ -6,6 +6,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
 (async()=>{
  const manager=S.createGlobalManager({maxConcurrency:1,kindMaxConcurrency:{keyword:1,upload:1}});
+ A.equal(manager.isTaskCurrent('not-registered',1),false,'unknown manager task identities must fail closed');
  const first=deferred(),second=deferred(),starts=[];
  const a=manager.enqueueTask({taskId:'gallery-a',generation:1,jobs:[job('A','keyword',async()=>{starts.push('A');await first.promise;return {outcome:'positive'};})]});
  await tick();
@@ -103,5 +104,6 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
  checkpointTask.resumeEngine('safe-point',9,'CHECKPOINT');const checkpointResult=await checkpointPromise;
  A.equal(checkpointRuns,2,'checkpointed job resumes');A.equal(checkpointResult.completed.length,1,'checkpoint is not a completion');
  console.log('PASS active safe-point releases slot and resumes with checkpoint');
- console.log('TOTAL 8/8 PASS (test source; native Node execution NOT_RUN)');
+ console.log('PASS unknown or missing manager task identity fails closed');
+ console.log('TOTAL 9/9 PASS (test source; native Node execution NOT_RUN)');
 })().catch(error=>{console.error(error);process.exitCode=1;});

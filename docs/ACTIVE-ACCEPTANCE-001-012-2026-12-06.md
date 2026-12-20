@@ -1777,3 +1777,11 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **源码修复**：`background.js` 对非终态/未知引擎状态统一失败关闭为 `interrupted`，保留已提交图片并要求人工继续；`persistent-task-queue.js` 以明确终态 allowlist 判定，任何未知或非终态均生成 `interrupted + requiresUserAction`。明确终态 `done/success/partial/no-results/failed/cancelled/skipped` 不触发网络重放。索引仍为脱敏 advisory，不自动重放网络请求。
 - **回归源码**：`tests/gallery-retry-queue.cjs` 新增 queued、unknown-state 和 terminal-failed 三个反例断言；测试文件输出计数更新为 10/10。此为测试源码变更，尚未执行原生 Node/CI，不能记 PASS。
 - **状态边界**：本修复只收紧 MV3 重启后的状态识别，不等于 Gallery Retry 迁入 global manager；图库 FIFO、manager safePoint adapter 接入、持久 checkpoint 和 Windows/真实网页验收仍未完成。PR #102 保持 OPEN/Draft/未合并，TEST-ONLY。
+
+
+## 2026-12-20｜全局调度器未知任务身份失败关闭（GLOBAL-MANAGER-TASK-FENCE-01）
+
+- **根因**：`createGlobalManager.isTaskCurrent(taskId,generation)` 在 task map 中找不到对应任务时返回 `true`（`!t` 分支）。该行为把不存在/已清理/错误代次的 manager task identity 当作当前任务，削弱调用方的代次围栏；虽然当前主要调用路径在 enqueue 后执行，但缺失身份不应默认授权。
+- **源码修复**：仅当精确 taskId+generation 已登记、未取消且外部 current fence 明确返回 `true` 时，`isTaskCurrent` 才返回 true。未知、缺失、已取消任务一律 false；不改变任务提交、调度优先级或取消语义。
+- **回归源码**：`tests/global-search-task-manager.cjs` 增加未登记 taskId/generation 反例，并将源码输出计数更新为 9/9。测试尚未原生 Node 执行。
+- **验收边界**：这是全局 manager identity fence 加固；图库 FIFO 仍未迁入 manager group task，safePoint 仍未接入 Gallery Retry 的真实 adapter。未改变任何 Windows/真实站点验收状态。
