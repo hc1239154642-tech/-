@@ -100,6 +100,6 @@ async function verifyGalleryEvidenceGenerationFence(){
  A.equal((await Q.readGalleryEvidence(numericString,locks,{taskId,createdAt:0,current:()=>true})).createdAt,'0',
   'persisted numeric-string generation remains compatible');
 }
-await verifyGalleryEvidenceGenerationFence();
-
-console.log('PASS gallery retry generation identity validation (number, numeric string, missing, null, boolean, non-finite, fractional, unsafe and stale cases)');
+verifyGalleryEvidenceGenerationFence().then(()=>{
+ console.log('PASS gallery retry generation identity and evidence fences (number, numeric string, malformed, stale and generation-zero cases)');
+}).catch(error=>{console.error(error);process.exitCode=1;});
