@@ -30,6 +30,9 @@ function clean(o,check=false){
   out[k]=id;
   const hashFields=check?["sha256","expectedSha256"]:["verifiedOriginalSha256"];
   for(const field of hashFields)if(out[field]&&!/^[a-f0-9]{64}$/i.test(out[field]))throw Error("INVALID_SHA256");
+  if(!check&&Object.hasOwn(out,"diskProbeId")&&
+     (typeof out.diskProbeId!=="string"||out.diskProbeId.length<1||out.diskProbeId.length>160||!/^[A-Za-z0-9:_-]+$/.test(out.diskProbeId)))
+    throw Error("INVALID_DISK_PROBE_ID");
   if(!check)out.attemptId="chrome-"+id;
   return out;
 }
