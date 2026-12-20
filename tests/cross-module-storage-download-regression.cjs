@@ -102,6 +102,7 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   await new Promise(resolve=>setTimeout(resolve,0));
   assert.equal(ledger.get(11).status,'downloading','a confirmed browser resume must leave interrupted state');
   assert.equal(ledger.get(11).reconciliationPending,false);
+  assert.ok(context.chrome.alarms.created.some(row=>row.name==='jingsou-download-audit-reconcile'&&row.options.periodInMinutes===1),'a confirmed in-progress transfer must retain periodic state reconciliation');
   ledger.set(12,{id:12,taskId:'resume-race',status:'interrupted'});
   downloadSearchResult=[{id:12,state:'complete',bytesReceived:30,totalBytes:30,mime:'image/png',exists:true}];
   downloadChangeListener({id:12,state:{current:'in_progress'}});

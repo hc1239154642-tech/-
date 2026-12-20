@@ -1263,6 +1263,9 @@
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
 
+**2026-12-20｜下载仍在传输时未持续调度浏览器状态核对（DOWNLOAD-ACTIVE-TRANSFER-RECONCILE-03）**：根因｜STATIC_PROVEN：补偿扫描能继续检查 `queued/downloading`，但首次准入后若 `chrome.downloads.search` 已确认 `in_progress`，`reconcileDownloadAuditItem` 会把 `reconciliationPending` 清零并返回成功，准入方不再创建 alarm；`onChanged` 也仅在 pending 仍为 true 时调度。此时若后续终态事件丢失，任务会永久停留 downloading。**生产修复**：浏览器确认状态仍为 downloading 时继续保留一分钟周期核对；下载事件路径与准入/恢复路径使用同一调度入口。**回归**：跨模块 CJS 在 interrupted→in_progress 的浏览器回读场景断言周期 alarm 被保留；与启动恢复、alarm 分发、100 条上限及游标公平性联合覆盖。**精确 Blob**：background `6231085a43b2eff809ed7873e4dfdf5b182f2aa1` → `42bd357b3fec62cc8d6d589a14293731f76d3ce9`；cross-module CJS `fcb2b570bb23c8e2d4b76b1cf67af48108392ff0` → `8e66ae83ef08c1ad1cd2f9e81fd6976f415db525`；Guard `e805388f50a0b1da55fa6300d5acc044eaf0d761`。原生 Node、Python Guard、真实 Chrome、Actions 有效 Job、Windows 实机仍 NOT_RUN。
+
+
 **2026-12-20｜下载补偿 alarm 未接入事件分发与启动恢复、批量扫描存在饥饿风险（DOWNLOAD-RECONCILIATION-ALARM-DELIVERY-02）**：根因｜STATIC_PROVEN：前一轮已持久化 `reconciliationPending` 并建立 `chrome.alarms` 调度函数，但 Service Worker 的 alarm listener 只分发高清续核，下载 alarm 没有消费入口；`onStartup` 也未恢复调度，导致待核对账本不能靠计划中的补偿链自行恢复。另 `pending.slice(0,100)` 固定扫描前 100 条，若其长期缺失于 Chrome 下载历史，后续记录会永久饥饿。**生产整改**：接通下载 alarm 分发；浏览器/Worker 启动时恢复周期 alarm 并立即启动一次有界扫描；扫描批次按 ID 排序并用 `chrome.storage.local` 游标轮转，每轮最多 100 条，全部结束后清除 alarm 与游标；保持 IndexedDB 权威账本与浏览器 DownloadItem 状态优先，不重放、不猜测终态。**回归**：`tests/cross-module-storage-download-regression.cjs` 覆盖 alarm 分发、启动恢复、100 条上限及 105 条永久不可用记录下的游标公平性。**精确 Blob**：background `97925b0c46fb66922e78d49e16d7d63260172e3f` → `bd185cdcb2d99efeb8c4d5f0932c791b8e596b40`；CJS `80aafbc3ad395ddec2ddea159b48350be928295f` → `2db1f676d7e2a6440739412500410c4b593e106d`；Guard `efa2a3da7de6a438df16e1b291c5c8f7341110a2`。原生 Node、Python Guard、真实 Chrome Alarm/Downloads API、Actions 有效 Job、Windows 实机待执行。PR #102 OPEN / DRAFT / TEST-ONLY。
 
 

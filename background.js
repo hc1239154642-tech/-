@@ -7488,6 +7488,7 @@ async function reconcileDownloadAuditItem(downloadId){
   ...(typeof item.exists==="boolean"?{fileExists:item.exists,diskCheckedAt:Date.now()}: {}),
   reconciliationPending:false
  },{browserConfirmed:true});
+ if(observed.status==="downloading")await scheduleDownloadAuditReconciliation();
  return true;
 }
 async function reconcilePendingDownloadAudits(){
@@ -7586,7 +7587,7 @@ chrome.downloads.onChanged.addListener(delta=>{
       }
     }catch{}
     await updateDownloadAudit(delta.id,evidence,{browserConfirmed});
-    if(evidence.reconciliationPending)await scheduleDownloadAuditReconciliation().catch(()=>{});
+    if(evidence.reconciliationPending||evidence.status==="downloading")await scheduleDownloadAuditReconciliation().catch(()=>{});
   })().catch(error=>console.warn("下载审计更新失败",String(error?.message||error)));
 });
 
