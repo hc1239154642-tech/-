@@ -73,7 +73,17 @@ try {
   Assert-True (Test-Path -LiteralPath $RegistryPath) "wrong-name registration must remain"
   Assert-True (Test-Path -LiteralPath (Join-Path $InstallDir "user-data.txt")) "wrong-name install directory contents must be preserved"
 
-  Write-Host "PASS KZ native host uninstall safety: $Assertions assertions (owned install cleanup; missing/foreign/mismatched manifest fail-closed)"
+  # A correctly named manifest cannot authorize deletion when its executable
+  # points outside the exact owned installation directory.
+  $wrongPath = Join-Path $TestRoot "foreign-host.exe"
+  Set-Content -LiteralPath $wrongPath -Value "foreign executable"
+  $wrongExecutable = [ordered]@{ name = $HostName; path = $wrongPath; type = "stdio"; allowed_origins = @() }
+  $wrongExecutable | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $ManifestPath -Encoding utf8
+  Invoke-ExpectedUninstallFailure "UNINSTALL_MANIFEST_EXECUTABLE_PATH_MISMATCH"
+  Assert-True (Test-Path -LiteralPath $RegistryPath) "foreign executable manifest registration must remain"
+  Assert-True (Test-Path -LiteralPath (Join-Path $InstallDir "user-data.txt")) "foreign executable manifest must not delete install-directory data"
+
+  Write-Host "PASS KZ native host uninstall safety: $Assertions assertions (owned install cleanup; missing/foreign/mismatched manifest and executable fail-closed)"
 }
 finally {
   if ($CreatedRegistry -and (Test-Path -LiteralPath $RegistryPath)) {
