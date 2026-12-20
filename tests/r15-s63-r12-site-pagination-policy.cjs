@@ -51,6 +51,12 @@ async function run(engine,url,candidates){let advanced=0,navigated=0,policySeen=
   A.equal(update.items[0].originalCandidateUrl,freshUrl);
   A.deepEqual(update.items[0].originalCandidateUrls,[freshUrl]);
  });
+ await test('preview-only pagination updates cannot pollute an explicit original candidate pool',()=>{
+  const thumb='https://cdn.example/thumb.jpg',original='https://cdn.example/original.jpg';
+  const first=S.mergePageResults([],[{url:thumb,originalCandidateUrls:[original],sourcePage:'https://site.example/page1'}],1,'google');
+  const second=S.mergePageResults(first.items,[{url:thumb,originalCandidateUrls:[],sourcePage:'https://site.example/page2'}],2,'google');
+  A.equal(second.items.length,1);A.deepEqual(second.items[0].originalCandidateUrls,[original]);
+ });
  await test('malformed and non-http resource URLs never become replay identities',()=>{
   A.equal(S.identity({url:'javascript:alert(1)'}),'');
   A.equal(S.identity({url:'not a URL'}),'');
