@@ -118,7 +118,7 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
    }}},
    chrome:{storage:{local:{get:async keys=>Array.isArray(keys)?{downloadFormat:'original',downloadConcurrency:concurrency}:{downloadAudit:{}}}},
     downloads:{download:async arg=>{submitted.push(arg.url);return submitted.length},search:async()=>[]}},
-   JingSouDownloadLedger:{list:async()=>{reads++;if(mode==='all-read'||mode==='first-read'&&reads===1||mode==='last-read'&&reads===3)throw Error('ledger read failed');
+   JingSouDownloadLedger:{migrate:async()=>0,list:async()=>{reads++;if(mode==='all-read'||mode==='first-read'&&reads===1||mode==='last-read'&&reads===3)throw Error('ledger read failed');
     return mode==='existing-duplicate'?[{id:99,taskId:'T',resultId:'b',status:'completed'}]:[];}},
    JingSouGalleryQuality:{validOriginalByteEvidence:()=>null,verifiedOriginalMatches:()=>false},
    updateDownloadAudit:async(id,row)=>{audited.push({id,...row})},persistQueuedDownloadAudit:async(id,row)=>{audited.push({id,...row})},downloadFailureCategory:()=> 'UNKNOWN'
