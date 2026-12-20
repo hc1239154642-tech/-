@@ -2423,12 +2423,12 @@ AUTHORIZED = {
         'before': ('100644', 'ae92620e39e2cd2b67a2c1f9e5843d0f1c168f27'),
         'after': ('100644', 'a9fb126cfb66850df8e383c1f47b9eeacb9a1925'),
         'tests': [
-            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', 'fc808d064606f955f9877b5fa2b6c08ff309e84b')},
+            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '07d945803792334f1d6bd635569d792b95b5b53f')},
         ],
     },
     'tasks.js': {
         'before': ('100644', '07bed389d1210386983e4cb16ffb95aaebd67aed'),
-        'after': ('100644', 'e0bce4282a497a4c48a2f18a3d4c4a77ab941d3a'),
+        'after': ('100644', '59a7b86ae25cefb03d15de097e086e434a066685'),
         'tests': [
             {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', 'fc808d064606f955f9877b5fa2b6c08ff309e84b')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
