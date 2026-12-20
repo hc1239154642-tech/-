@@ -34,14 +34,14 @@
 - **Skill 预检**：Software Development Audit V1.11.9 / main `9cf9509960799cb5d0280c24a4725c6d07441aa3`；命中 ANTI-START-01/02/05/07/11/17/21，复用后台高清现有 descriptor 与回归，不另建重复下载器；NEW_ANTI_PATTERN=NONE。
 - **验证边界**：新增 CJS 用例尚未在原生 Node/CI/Chromium/Windows/真实 CDN 执行；不把静态回读等同执行 PASS。
 
-## 2026-12-20｜图库重试入口拒绝缺失/非法 generation 身份（GALLERY-RETRY-GENERATION-STRICT-01）
+## 2026-12-20｜图库重试与恢复全链 generation 身份统一（GALLERY-RETRY-GENERATION-STRICT-01）
 
-- **根因｜STATIC_PROVEN**：`galleryRetryGeneration` 原先将 `snapshot.createdAt` 通过 `Number(value)||0` 归一化；缺失、null、空字符串、空白、false、NaN 等都可能折叠为 generation 0。显式 `retryGalleryEngineOnce(..., createdAt)` 分支也使用相同宽松转换。这绕过了 `adaptive-search-scheduler.js` 与 `gallery-retry-queue.js` 已建立的安全整数/非空数字字符串身份契约，使上游无效输入可伪装成有效的 generation 0。
-- **生产源码修复**：新增 `isGalleryRetryGeneration`，只接受安全整数 number 或非空且可解析为安全整数的数字字符串；snapshot 缺失/非法代次失败关闭为 `GALLERY_TASK_GENERATION_INVALID`；请求代次非法同样拒绝，合法但不匹配仍报 `SEARCH_TASK_CHANGED`。显式代次入口复用同一 helper，避免两条入口语义分叉。保留合法 generation 0 与数字字符串兼容。
-- **回归测试**：新增 `tests/main-v4-gallery-retry-generation.cjs`，覆盖安全整数、0、数字字符串、缺失 task、缺失/null/空白/布尔/非有限/小数/超安全整数、请求代次不匹配，以及显式入口复用校验器；接入分支 workflow 并加入 Guard 精确测试映射。
-- **精确 Blob**：`background.js` `88bcfe1ffd4188a21f6b24c057fe60539c01f9ec`；回归测试 `078fd22a28460ef8e056d5181afb45caa6bbc423`；Guard `c2033b626296698c551af63fd2366ea695625486`；workflow `347c5dee0e53dce32b9bf56d57e713e42cf40ea7`。Guard 的 background after pin 与新增测试路径/blob 均已精确回读匹配。
-- **工具侧验证**：从精确生产 Blob 提取 helper 执行 41 项行为断言，全部 PASS；完整新增 CJS 通过 `new Function` 语法解析。此为 V8 工具侧验证，不冒充 Node 原生测试。
-- **CI/验收边界**：关联 Push Run `50600770325` completed/failure，但 Jobs=0、Artifacts=0，按 V1.11.9 分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`；原生 Node CJS、Python Guard、有效 Actions Job、Chromium、真实网站、Windows Chrome、七界面和 I01–I12 均未因此通过。main 上的 base workflow 仍只允许 `integration/v4-convergence`，PR 分支 workflow 的放行条件不能覆盖 base workflow；不改 main、不绕过门禁。PR #102 继续 OPEN / DRAFT / TEST-ONLY，不合并、不打包、不发布。
+- **根因｜STATIC_PROVEN / SHARED-CONTRACT-REOPEN**：上一轮只修复 galleryRetryGeneration 与单引擎重搜入口，但同一身份契约仍被多个下游边界绕过：resumeRetryCheckpoint 初始/异步最新快照/最终写锁 CAS、重搜启动后的第二次持久化读取、retryLiveEngine、管理器状态持久化、取消/暂停/关闭消息入口、MV3 中断恢复，以及图库存储 CAS/别名所有权判断，仍有 Number(createdAt)||0 或先 Number(message.createdAt) 再校验的路径。缺失/null/空字符串/布尔值可能与显式 generation 0 或 1 碰撞，造成旧任务被错误认领、取消/暂停命中错误代次、恢复资格与最终提交身份不一致。该问题触发 ANTI-FAIL-17 的共享契约复审：不叠加局部补丁，统一沿 gallery task generation 身份闭包整改。
+- **生产源码修复**：保留单一 isGalleryRetryGeneration 作为安全整数 number / 非空安全数字字符串校验器；新增 galleryGenerationMatches(row,taskId,generation)，统一绑定 taskId 与规范化 generation。图库重搜 key、group key、初始取消 key 拒绝非法身份；resumeRetryCheckpoint 在初始读取、异步最新读取和最终 CAS 重新核验；retryGalleryEngineOnce 在 startup 后第二次读取复核；retryLiveEngine、manager queued/running/done/failed 状态写入及网络 admission current fence 共用严格匹配；管理器 pause/resume/cancel、图库重搜组控制、单引擎取消入口先验证原始消息值再转数字；interruptedGallery 不再把缺失 generation 视为 0；writeGalleryTask 要求显式合法 generation，named/alias CAS、关闭回滚与 live publish 只认严格同代次；现有 focus / 已打开结果页采集入口复用同一身份 helper。合法 generation 0 与数字字符串兼容，不自动重放网络请求、不放宽 checkpoint 的人工确认边界。
+- **回归补强**：扩展 tests/main-v4-gallery-retry-generation.cjs，执行真实生产 helper 的 number/numeric-string/0/缺失/null/空白/布尔/非有限/小数/超安全整数/taskId 不匹配测试，并检查 checkpoint 初始/最新/最终 CAS、重搜第二次读取、retry worker、storage writer、MV3 恢复和原始控制消息入口均使用统一契约。测试已接入现有 PR workflow。
+- **精确 Blob**：background.js aa563b25044011c037e18e43ee2abf0f1ebc2267；测试 364f2ba85a2da8bbd2e3ce3880ad99cac221aac7；Guard 1e017e665d51275bcb817c23c433b0232db39be8；workflow 01f1dff9a765d861e18da1c0fcdcf937e90bdd55。
+- **工具侧验证**：以精确远端生产 Blob 为输入，实际执行完整新增 CJS 测试文件（V8 harness 提供 assert/fs 兼容层），行为与结构断言全部通过；生产 background.js 与测试文件语法解析通过；Guard background after pin、测试 Blob pin、workflow 接线精确回读匹配。此为工具侧 V8 执行，不冒充原生 Node CJS 或 Python Guard。
+- **CI/验收边界**：原生 Node CJS、Python Guard、有效 Actions Runner、Chromium/Playwright、真实 MV3 Worker 重启、真实多个任务中心并发、Windows Chrome、七界面视觉验收和 I01–I12 仍须独立执行；CI 无实际 runner/steps 时一律 CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN。PR #102 继续 OPEN / DRAFT / TEST-ONLY，不合并、不打包、不发布。
 
 ---
 
@@ -1241,6 +1241,8 @@
 
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+
+**2026-12-20｜图库重试 generation 身份全链统一（GALLERY-RETRY-GENERATION-STRICT-01）**：状态 SOURCE_PATCHED / TEST_ADDED / V8_HARNESS_PASS / CI_NOT_EXECUTED。共享契约复审已覆盖重搜入口、checkpoint 恢复初始/最新/最终 CAS、重搜启动二次读取、retry worker、manager 状态持久化、控制消息原始参数、MV3 中断恢复、图库存储 CAS/alias 与 live publish。生产 Blob aa563b25044011c037e18e43ee2abf0f1ebc2267；CJS 364f2ba85a2da8bbd2e3ce3880ad99cac221aac7；Guard 1e017e665d51275bcb817c23c433b0232db39be8。精确生产源码和完整 CJS 在工具侧 V8 harness 执行通过，Guard/workflow pins 回读一致；原生 Node/Python Guard/Runner/Chromium/MV3/Windows 仍 NOT_RUN，恢复条件为有效 Actions Runner 与目标宿主实测。
 
 **2026-12-20｜IndexedDB 任务库只读事务提前返回（TASK-DB-TRANSACTION-COMPLETION-01）**：根因｜STATIC_PROVEN：`task-db.js` 原实现的只读分支在 `IDBRequest.onsuccess` 中立即关闭数据库并 resolve；IndexedDB request success 早于 transaction complete，事务仍可能随后 abort，因此 `JingsouTaskDB.get/list` 会把未成功完成的只读事务暴露为成功结果。`saveBatchTask` 的权威读回、任务中心刷新和启动恢复都依赖该数据库封装，故这是跨调用方的数据一致性风险。**生产源码修复**：统一所有 get/put/delete/list 只在 `transaction.oncomplete` 后 resolve；事务 `onabort` 拒绝；请求错误与同步异常使用一次性 settle，并在最终完成/失败时只关闭一次连接。保留事务模式与公开 API，不改变任务 schema。**回归补强**：在既有 `tests/main-v4-concurrent-engine-recovery.cjs` 增加生产 `task-db.js` VM 夹具：验证只读读取必须等事务完成、请求成功后事务迟到 abort 必须 reject、连接恰好关闭一次；既有并发恢复测试继续由 `main-v4-initial-admission.yml` 执行。**精确 Blob**：旧 `task-db.js` `e8127b339412e669934ca6483f962e26b6d51697` → 新 `8f03f78ade527d85e4908d3d6e695e281b7b9420`；回归测试 `f8131561c497a8530fe8af0ffd14888dfd66c3a3`；Guard 同步更新 task-db 授权映射及测试精确 pin。**验证状态**：源码与回归断言已写入远端；原生 Node CJS、Python Guard、有效 Actions Job、MV3/Chrome 事务故障注入均待执行，当前不得标 PASS。Skill V1.11.9 / main `9cf9509960799cb5d0280c24a4725c6d07441aa3`；命中 ANTI-START-01/02/05/07/11/17/21，复用现有任务库和现有回归入口；NEW_ANTI_PATTERN=NONE。PR #102 保持 OPEN / DRAFT / TEST-ONLY，不合并、不打包、不发布。
 
