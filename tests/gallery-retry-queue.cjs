@@ -183,7 +183,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  A.equal(galleryRunning.progress.total,2);
  const indexed=Persistent.make(galleryRunning,'worker-1',120);
  A.equal(indexed.workerId,null,'interrupted gallery index must not retain a worker lease');
- A.equal(indexed.lastError,'GALLERY_INTERRUPTED');
+ A.equal(indexed.lastError,'GALLERY_INTERRUPTED:UNKNOWN','missing recovery checkpoint phase is explicitly classified as unknown');
  const queued=Persistent.galleryInput({taskId:'gallery-task-queued',createdAt:101,updatedAt:121,running:false,engineStatuses:{one:{status:'queued'},two:{status:'done'}}});
  A.equal(queued.status,'interrupted','queued engine work cannot be mistaken for a completed gallery');
  A.equal(queued.requiresUserAction,true);
