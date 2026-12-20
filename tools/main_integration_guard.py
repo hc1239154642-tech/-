@@ -2386,7 +2386,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '7967e53d1f3e481d18bd375563ac803d8e57ab67'),
+        'after': ('100644', '0e860c3ecbaf04fd26fd51ab2c926a4d627b775a'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
@@ -2395,7 +2395,7 @@ AUTHORIZED = {
             {'path': 'tests/wf-upload-document-receipt.cjs', 'blob': ('100644', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf')},
             {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
             {'path': 'tests/page-image-extraction.cjs', 'blob': ('100644', '86a68952f2df23206fd0f2bc17c3d000d01a7ce8')},
-            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', 'c87c216f95299ece4f9502be917f542808f2f7b1')},
+            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '0645988283b7e2c0eed3701422fa394f09a8f538')},
             {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', '105e1a16758627cad2a2c2c4927c617a38043502')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '5584a92477641868145bcc114a9579f909f1066b')},
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
@@ -2437,7 +2437,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-gallery-source-console-catalog.cjs', 'blob': ('100644', '994719a69f92521d3569d18f2522f7589fb7c219')},
             {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', 'c0817d6ccf7b139c2908bcf6b61bffdcc4373c2f')},
             {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '8c9ee7cc3e13b1062b21d790fd50ab9131ba1a9a')},
-            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', 'c87c216f95299ece4f9502be917f542808f2f7b1')},
+            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '0645988283b7e2c0eed3701422fa394f09a8f538')},
         ],
 
 

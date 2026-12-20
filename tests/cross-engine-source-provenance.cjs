@@ -133,11 +133,13 @@ async function storageRoundTrip(images) {
     get: async keys => Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(key=>[key,clone(data.get(key))])),
     set: async values => { for (const [key,value] of Object.entries(values)) data.set(key,clone(value)); }
   };
-  const start = background.indexOf("function galleryStorageKey(");
+  const start = background.indexOf("function sanitizeGallerySourceProvenance(");
   const end = background.indexOf("function rollbackPendingGallery",start);
   A.ok(start >= 0 && end > start,"gallery storage helper boundary");
   const context = vm.createContext({
     JingSouGalleryQuality:{withGalleryStorage:async(_locks,work)=>work(),preserveGalleryEvidence:quality.preserveGalleryEvidence},
+    imageSourcePages:append.imageSourcePages,
+    URL,
     navigator:{locks:{}},
     chrome:{storage:{local}}
   });
@@ -161,5 +163,20 @@ async function storageRoundTrip(images) {
   console.log("PASS search-provider result URLs rejected by merge and gallery source resolver for "+providers.length+" engine families");
   console.log("PASS same-engine dedupe preserves publisher provenance for "+providers.length+" engine families");
   console.log("PASS named gallery snapshot and active alias preserve provenance after save/reopen");
+  const rawStored=await storageRoundTrip([
+    {resultId:"raw-source",engineId:"raw",url:previewBase+"persist-raw.jpg",sourcePage:privateSource,sourcePages:[privateSource],sourcePageStatus:"found"},
+    {resultId:"credential-source",engineId:"raw",url:previewBase+"persist-credential.jpg",sourcePage:"https://user:pass@publisher.example/article?token=secret",sourcePages:["https://user:pass@publisher.example/article?token=secret"],sourcePageStatus:"found"}
+  ]);
+  for(const snapshot of [rawStored.named,rawStored.alias]){
+    A.equal(snapshot.images[0].sourcePage,"https://publisher.example/article/landscape?view=full","writeGalleryTask strips source credentials before persistence");
+    A.deepEqual(snapshot.images[0].sourcePages,["https://publisher.example/article/landscape?view=full"]);
+    A.equal(snapshot.images[1].sourcePage,"","writeGalleryTask rejects credential-bearing publisher source");
+    A.deepEqual(snapshot.images[1].sourcePages,[]);
+    A.equal(snapshot.images[1].sourcePageStatus,"missing");
+  }
+  A.ok(background.includes("claimedPayload=sanitizeGallerySourceProvenance"),"pagination resume claim persists a sanitized same-task snapshot");
+  A.ok(background.includes("sanitizeGallerySourceProvenance({ pageTitle:"),"all-pagination legacy writer uses the same provenance boundary");
+  A.ok(background.includes("sanitizeGallerySourceProvenance(previous)"),"rollback alias restore uses the same provenance boundary");
+  A.ok(background.includes("sanitizeGallerySourceProvenance(current)"),"gallery-close alias restore uses the same provenance boundary");
   console.log("TOTAL 4 groups PASS (CJS requires native Node execution; fixtures are synthetic, no live provider page implied)");
 })().catch(error=>{console.error(error);process.exitCode=1;});

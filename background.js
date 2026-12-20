@@ -1312,17 +1312,19 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         throw Error("已提交图片或分页游标与检查点不一致；拒绝续作");
       const claimed=claimPageImageResumeReceipt(receipt,message.extractionId,message.resumeToken);
       if(!claimed)throw Error("该续采凭证已使用或状态不确定；禁止重复续作");
+      let claimedPayload=null;
       await JingSouGalleryQuality.withGalleryStorage(navigator.locks,async()=>{
         const latest=await chrome.storage.local.get("extractedImages");
         const latestPayload=latest.extractedImages,latestReceipt=latestPayload?.collectionReceipt;
-        if(latestPayload?.extractionId!==message.extractionId||latestReceipt?.mode!=="same-origin-pagination"||
+        if(latestPayload?.extractionId!==message.extractionId||!Array.isArray(latestPayload?.images)||latestReceipt?.mode!=="same-origin-pagination"||
            latestReceipt?.resumeAvailable!==true||latestReceipt?.resumeToken!==message.resumeToken||
            latestReceipt?.resumeState==="claimed"||
            JSON.stringify(latestReceipt?.sourceIdentity)!==JSON.stringify(sourceIdentity)||
            JSON.stringify(await pageImageResumeProof(latestPayload.images,latestReceipt))!==JSON.stringify(latestReceipt.resumeProof)||
            JSON.stringify(latestReceipt.resumeProof)!==JSON.stringify(receipt.resumeProof))
           throw Error("续采任务、原 Document、图片集合或分页游标已变化；拒绝重复续作");
-        await chrome.storage.local.set({extractedImages:{...latestPayload,collectionReceipt:claimed}});
+        claimedPayload=sanitizeGallerySourceProvenance({...latestPayload,collectionReceipt:claimed});
+        await chrome.storage.local.set({extractedImages:claimedPayload});
         const verified=await chrome.storage.local.get("extractedImages");
         if(verified.extractedImages?.extractionId!==message.extractionId||
            verified.extractedImages?.collectionReceipt?.resumeState!=="claimed"||
@@ -1335,8 +1337,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       const result=await extractPageImages({id:sourceIdentity.tabId,url:sourceUrl.href,title:String(payload.pageTitle||"网页图片").slice(0,500),
         windowId:sourceIdentity.windowId,groupId:sourceIdentity.groupId,documentId:sourceIdentity.documentId},
         {crawlPages:true,resumeCheckpoint:{mode:receipt.mode,sourceUrl:sourceUrl.href,nextUrl:decision.url,
-          pages:receipt.pages,images:payload.images,sourceIdentity},expectedExistingExtractionId:message.extractionId,
-          expectedExistingCollectionSnapshot:{images:payload.images,collectionReceipt:claimed},openGallery:false});
+          pages:receipt.pages,images:claimedPayload.images,sourceIdentity},expectedExistingExtractionId:message.extractionId,
+          expectedExistingCollectionSnapshot:{images:claimedPayload.images,collectionReceipt:claimed},openGallery:false});
       return {count:result.count,extractionId:result.extractionId,diagnosticPersisted:result.diagnosticPersisted};
     }).then(result=>sendResponse({ok:true,...result}),error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,180)}));
     return true;
@@ -3579,6 +3581,19 @@ async function runConcurrent(items, limit, worker) {
 // overwrite the newest task after a new search has started.
 let livePublishQueue=Promise.resolve();
 const galleryTabs = new Map();
+function sanitizeGallerySourceProvenance(snapshot){
+  if(!snapshot||!Array.isArray(snapshot.images))return snapshot;
+  let changed=false;
+  const images=snapshot.images.map(image=>{
+    if(!image||typeof image!=="object"||
+       !(Object.hasOwn(image,"sourcePage")||Object.hasOwn(image,"sourcePages")||Object.hasOwn(image,"sourcePageStatus")))return image;
+    const pages=imageSourcePages(image),sourcePage=pages[0]||"",sourcePageStatus=pages.length?"found":"missing";
+    const previousPages=Array.isArray(image.sourcePages)?image.sourcePages:[];
+    if(image.sourcePage===sourcePage&&JSON.stringify(previousPages)===JSON.stringify(pages)&&image.sourcePageStatus===sourcePageStatus)return image;
+    changed=true;return {...image,sourcePage,sourcePages:pages,sourcePageStatus};
+  });
+  return changed?{...snapshot,images}:snapshot;
+}
 function galleryStorageKey(taskId) { return "galleryTask:" + taskId; }
 
 async function readGalleryTask(taskId) {
@@ -3604,7 +3619,9 @@ function writeGalleryTask(snapshot, activate = false, canWrite = () => true) {
     // Never replace a conflicting named record or revive an old alias-only task.
     if(named&&!sameGeneration(named)||!named&&alias&&!sameGeneration(alias)||activate&&alias&&!sameGeneration(alias))
       throw Error("GALLERY_TASK_GENERATION_MISMATCH");
-    const merged=JingSouGalleryQuality.preserveGalleryEvidence(snapshot,named||alias);
+    const safeSnapshot=sanitizeGallerySourceProvenance(snapshot);
+    const safeExisting=sanitizeGallerySourceProvenance(named||alias);
+    const merged=sanitizeGallerySourceProvenance(JingSouGalleryQuality.preserveGalleryEvidence(safeSnapshot,safeExisting));
     const values = {[key]: merged};
     if (activate || sameGeneration(alias)) values.extractedImages = merged;
     await chrome.storage.local.set(values);
@@ -3624,7 +3641,7 @@ function rollbackPendingGallery(taskId,previousActive,expectedCreatedAt=null){
       const previous=previousActive?.taskId?
         (await chrome.storage.local.get(galleryStorageKey(previousActive.taskId)))[galleryStorageKey(previousActive.taskId)]:previousActive;
       if(previous && previousActive?.taskId && previous.taskId!==previousActive.taskId)throw Error("GALLERY_TASK_ID_MISMATCH");
-      if(previous)await chrome.storage.local.set({extractedImages:previous});
+      if(previous)await chrome.storage.local.set({extractedImages:sanitizeGallerySourceProvenance(previous)});
       else await chrome.storage.local.remove("extractedImages");
     }
     await chrome.storage.local.remove(key);
@@ -3659,19 +3676,19 @@ if (chrome.tabs?.onRemoved) chrome.tabs.onRemoved.addListener(tabId => {
       if(reopened())return;
       if(snapshot && snapshot.taskId!==taskId)throw Error("GALLERY_TASK_ID_MISMATCH");
       const ownsAlias=current?.taskId===taskId&&(!snapshot||(Number(current.createdAt)||0)===(Number(snapshot.createdAt)||0));
-      const stopped=interruptedGallery(snapshot);
+      const stopped=sanitizeGallerySourceProvenance(interruptedGallery(snapshot));
       if(stopped){
-        await chrome.storage.local.set({[key]:stopped});
+        await chrome.storage.local.set({[key]:sanitizeGallerySourceProvenance(stopped)});
         if(reopened()){
           // No other gallery writer holds this lock; undo only this close.
-          await chrome.storage.local.set({[key]:snapshot});
+          await chrome.storage.local.set({[key]:sanitizeGallerySourceProvenance(snapshot)});
           return;
         }
       }
       // Retain named history; never remove a different generation's alias.
       if(ownsAlias&&!reopened()){
         await chrome.storage.local.remove("extractedImages");
-        if(reopened())await chrome.storage.local.set({...(stopped?{[key]:snapshot}:{}),extractedImages:current});
+        if(reopened())await chrome.storage.local.set({...(stopped?{[key]:sanitizeGallerySourceProvenance(snapshot)}:{}),extractedImages:sanitizeGallerySourceProvenance(current)});
       }
     }));
     return galleryWriteQueue;
@@ -7499,7 +7516,8 @@ async function gatherAllPages(startUrl, pageTitle = "全站图片") {
         stableGalleryState(currentState?.extractedImages) !== stableGalleryState(initialGallery)) {
       throw new Error("GALLERY_TASK_CHANGED");
     }
-    await chrome.storage.local.set({ extractedImages: { pageTitle: `${pageTitle} · 全部分页`, pageUrl: startUrl, images: [...images.values()], createdAt: Date.now(), pages: visited.size } });
+    const snapshot=sanitizeGallerySourceProvenance({ pageTitle: `${pageTitle} · 全部分页`, pageUrl: startUrl, images: [...images.values()], createdAt: Date.now(), pages: visited.size });
+     await chrome.storage.local.set({ extractedImages: snapshot });
   });
   await chrome.tabs.create({ url: chrome.runtime.getURL("gallery.html") });
   return { count: images.size, pages: visited.size, rule: rule?.name || "通用分页识别" };
