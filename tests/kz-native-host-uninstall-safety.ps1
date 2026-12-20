@@ -10,6 +10,7 @@ $ExePath = Join-Path $InstallDir "JingSou.KzNativeHost.exe"
 $TempDir = Join-Path $env:LOCALAPPDATA "JingSou\NativeHost\Temp"
 $UninstallScript = Join-Path $PSScriptRoot "..\tools\kz-native-host\uninstall.ps1"
 $CreatedRegistry = $false
+$CreatedTempJunction = $false
 $Assertions = 0
 
 function Assert-True([bool]$Condition, [string]$Message) {
@@ -83,9 +84,34 @@ try {
   Assert-True (Test-Path -LiteralPath $RegistryPath) "foreign executable manifest registration must remain"
   Assert-True (Test-Path -LiteralPath (Join-Path $InstallDir "user-data.txt")) "foreign executable manifest must not delete install-directory data"
 
-  Write-Host "PASS KZ native host uninstall safety: $Assertions assertions (owned install cleanup; missing/foreign/mismatched manifest and executable fail-closed)"
+  # A foreign temp junction must fail before uninstall mutates the registry or
+  # deletes the otherwise valid owned install. This prevents partial uninstall.
+  $validAgain = [ordered]@{ name = $HostName; path = $ExePath; type = "stdio"; allowed_origins = @("chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/") }
+  $validAgain | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $ManifestPath -Encoding utf8
+  $outsideTemp = Join-Path $TestRoot "outside-temp-target"
+  New-Item -ItemType Directory -Force -Path $outsideTemp | Out-Null
+  Set-Content -LiteralPath (Join-Path $outsideTemp "preserve.txt") -Value "outside"
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $TempDir) | Out-Null
+  New-Item -ItemType Junction -Path $TempDir -Target $outsideTemp | Out-Null
+  $CreatedTempJunction = $true
+  Set-TestRegistration $ManifestPath
+  Invoke-ExpectedUninstallFailure "UNINSTALL_TEMP_PATH_MISMATCH"
+  Assert-True (Test-Path -LiteralPath $RegistryPath) "foreign temp junction must not remove Native Messaging registration"
+  Assert-True (Test-Path -LiteralPath $ExePath) "foreign temp junction must not delete the owned executable"
+  Assert-True (Test-Path -LiteralPath (Join-Path $InstallDir "user-data.txt")) "foreign temp junction must not partially delete the install directory"
+  Assert-True (Test-Path -LiteralPath (Join-Path $outsideTemp "preserve.txt")) "foreign temp target contents must remain untouched"
+  Assert-True (Test-Path -LiteralPath $TempDir) "foreign temp junction must remain untouched"
+  Remove-Item -LiteralPath $RegistryPath -Recurse -Force
+  $CreatedRegistry = $false
+  Remove-Item -LiteralPath $TempDir -Force
+  $CreatedTempJunction = $false
+
+  Write-Host "PASS KZ native host uninstall safety: $Assertions assertions (owned cleanup; missing/foreign/mismatched manifest, executable and temp junction fail-closed before mutation)"
 }
 finally {
+  if ($CreatedTempJunction -and (Test-Path -LiteralPath $TempDir)) {
+    Remove-Item -LiteralPath $TempDir -Force -ErrorAction SilentlyContinue
+  }
   if ($CreatedRegistry -and (Test-Path -LiteralPath $RegistryPath)) {
     Remove-Item -LiteralPath $RegistryPath -Recurse -Force -ErrorAction SilentlyContinue
   }
