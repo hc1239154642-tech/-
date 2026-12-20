@@ -19,7 +19,7 @@ const storage = {
 const context = vm.createContext({
   chrome: {storage: {local: storage}, downloads: {
     async download() { return 3; }, async search() { return downloadSearchResult; }, async cancel(id) { cancelledDownloads.push(id); }, onChanged: { addListener(fn) { downloadChangeListener=fn; } }
-  }},
+  }, alarms:{created:[],cleared:[],async create(name,options){this.created.push({name,options});},async clear(name){this.cleared.push(name);}},},
   navigator: {locks: {}},
   JingSouGalleryQuality: {
     withGalleryStorage: (_locks, fn) => fn(),
@@ -90,6 +90,34 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   ledger.set(6,{id:6,taskId:'retry',status:'interrupted',errorCode:'NETWORK_FAILED'});
   await context.updateDownloadAudit(6,{status:'completed',bytesReceived:50});
   assert.equal(ledger.get(6).status,'completed','a later confirmed completion may upgrade interrupted');
+
+  // A browser-confirmed resume must move interrupted back to downloading;
+  // stale in_progress events must instead follow the current complete item.
+  ledger.set(11,{id:11,taskId:'resume',status:'interrupted',bytesReceived:5,totalBytes:20});
+  downloadSearchResult=[{id:11,state:'in_progress',bytesReceived:12,totalBytes:20,mime:'image/png',exists:false}];
+  downloadChangeListener({id:11,state:{current:'in_progress'}});
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(ledger.get(11).status,'downloading','a confirmed browser resume must leave interrupted state');
+  assert.equal(ledger.get(11).reconciliationPending,false);
+  ledger.set(12,{id:12,taskId:'resume-race',status:'interrupted'});
+  downloadSearchResult=[{id:12,state:'complete',bytesReceived:30,totalBytes:30,mime:'image/png',exists:true}];
+  downloadChangeListener({id:12,state:{current:'in_progress'}});
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(ledger.get(12).status,'completed','a stale resume event must not downgrade the browser current completion');
+
+  // MV3 worker restart reconciliation repairs a missed terminal event.
+  ledger.set(13,{id:13,taskId:'worker-restart',status:'queued',reconciliationPending:true});
+  downloadSearchResult=[{id:13,state:'complete',bytesReceived:41,totalBytes:41,mime:'image/png',exists:true}];
+  assert.equal(await context.reconcileDownloadAuditItem(13),true);
+  assert.equal(ledger.get(13).status,'completed');
+  assert.equal(ledger.get(13).reconciliationPending,false);
+  ledger.set(14,{id:14,taskId:'worker-restart-missing',status:'queued',reconciliationPending:true});
+  downloadSearchResult=[];
+  assert.equal(await context.reconcileDownloadAuditItem(14),false,'a missing browser history item must remain unresolved, not be guessed complete or failed');
+  assert.equal(ledger.get(14).reconciliationPending,true);
+  await context.reconcilePendingDownloadAudits();
+  assert.ok(context.chrome.alarms.created.some(row=>row.name==='jingsou-download-audit-reconcile'),'unresolved durable attempts must schedule another reconciliation');
+
   // The shared admission helper is also used by resource-file downloads.
   ledger.clear();data.downloadAudit={};failLedgerPutCount=1;
   downloadSearchResult=[{id:7,state:'complete',bytesReceived:77,totalBytes:77,mime:'application/pdf',exists:true}];
