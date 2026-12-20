@@ -16,7 +16,13 @@
    observed.set(id,{fileExists:exists,diskCheckedAt:checkedAt,fresh:exists!==null&&persisted});active--;
   }}
   await Promise.all(Array.from({length:Math.min(6,selected.length)},worker));
-  return source.map(row=>{if(row?.status!=="completed")return row;const result=observed.get(row.id);return {...row,fileExists:result?.fresh?result.fileExists:null,...(result?.fresh?{diskCheckedAt:result.diskCheckedAt}:{})};});
+  return source.map(row=>{
+   if(row?.status!=="completed")return {...row,fileExists:null,diskEvidenceFresh:false};
+   const result=observed.get(row.id),fresh=result?.fresh===true;
+   const next={...row,fileExists:fresh?result.fileExists:null,diskEvidenceFresh:fresh};
+   if(fresh)next.diskCheckedAt=result.diskCheckedAt;else delete next.diskCheckedAt;
+   return next;
+  });
  }
  return {refresh,sameAttempt};
 });
