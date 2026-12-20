@@ -3,7 +3,7 @@ const fs=require('node:fs');
 async function exercise(src){
  const rows=[],eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
  const module={exports:{}};new Function("module","globalThis",src)(module,{});const Q=module.exports;
- const original={id:11,taskId:"T",resultId:"R",status:"completed",bytesReceived:512,totalBytes:512,reportedMime:"image/png",verifiedOriginalWidth:2000,verifiedOriginalHeight:1000,previewWidth:400,previewHeight:200,quality:"verified-original",verifiedOriginalSha256:"a".repeat(64),photoEvidenceId:"photo-a"};
+ const original={id:11,taskId:"T",resultId:"R",status:"completed",bytesReceived:512,totalBytes:512,fileExists:true,diskCheckedAt:10,taskCreatedAt:100,reportedMime:"image/png",verifiedOriginalWidth:2000,verifiedOriginalHeight:1000,previewWidth:400,previewHeight:200,quality:"verified-original",verifiedOriginalSha256:"a".repeat(64),photoEvidenceId:"photo-a"};
  const file={format:"PNG",width:2000,height:1000,size:512,sha256:"a".repeat(64)};
  const match=Q.checkFile(file,{...original,expectedWidth:2000,expectedHeight:1000});
  const mismatch=Q.checkFile({...file,sha256:"b".repeat(64)},{...original,expectedWidth:2000,expectedHeight:1000});
@@ -11,7 +11,7 @@ async function exercise(src){
  const plainProof=Q.checkFile(file,plain);
  for(const [name,record,proof,expected] of [
   ["stable",original,match,"match"],["timestamp-only",{...original,updatedAt:9},match,"match"],["stable-mismatch",original,mismatch,"mismatch"],
-  ["plain",plain,plainProof,"plain"],["byte-count",{...original,bytesReceived:513,totalBytes:513},match,"stale"],["total-bytes",{...original,totalBytes:999},match,"stale"],
+  ["plain",plain,plainProof,"plain"],["byte-count",{...original,bytesReceived:513,totalBytes:513},match,"stale"],["disk-file-removed",{...original,fileExists:false},match,"stale"],["disk-existence-unknown",{...original,fileExists:undefined},match,"stale"],["gallery-generation-changed",{...original,taskCreatedAt:101},match,"stale"],["total-bytes",{...original,totalBytes:999},match,"stale"],
   ["mime",{...original,reportedMime:"image/jpeg"},match,"stale"],["width",{...original,verifiedOriginalWidth:3000},match,"stale"],["height",{...original,verifiedOriginalHeight:2000},match,"stale"],
   ["hash",{...original,verifiedOriginalSha256:"b".repeat(64)},match,"stale"],["evidence-id",{...original,photoEvidenceId:"photo-b"},match,"stale"],
   ["missing-hash",{...original,verifiedOriginalSha256:""},match,"stale"],["missing-evidence",{...original,photoEvidenceId:""},match,"stale"],
