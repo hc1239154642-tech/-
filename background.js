@@ -4157,6 +4157,12 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
   // an upload or an uncertain navigation automatically after an MV3 restart.
   const safeRetryUrl=(value,max)=>{if(typeof value!=="string"||!value||value.length>max)return "";try{const u=new URL(value);return ["http:","https:"].includes(u.protocol)&&!u.username&&!u.password?u.href:"";}catch{return "";}};
   const safeRetryDocumentId=value=>typeof value==="string"&&value.length<=256&&!value.split("").some(ch=>ch.charCodeAt(0)<32)?value:"";
+  const retryImageSetEvidence=async rows=>{
+    const keys=[...new Set((Array.isArray(rows)?rows:[]).map(image=>JingSouSearchContinuation.identity(image)).filter(key=>typeof key==="string"&&key))].sort();
+    const bytes=new TextEncoder().encode(JSON.stringify(keys));
+    const digest=await crypto.subtle.digest("SHA-256",bytes);
+    return {count:keys.length,sha256:Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("")};
+  };
   const persistRetryCheckpoint=async(phase,details={})=>mutate(async()=>{
     const latest=await readGalleryTask(taskId);
     if(!sameTask(latest)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
@@ -4164,13 +4170,30 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     let nextUrl=safeRetryUrl(details.nextUrl||"",2048);
     if(nextUrl&&pageUrl){try{if(new URL(nextUrl).origin!==new URL(pageUrl).origin)nextUrl="";}catch{nextUrl="";}}else if(nextUrl)nextUrl="";
     const phaseName=["collector-create-pending","upload-handoff-pending","upload-handoff-returned","result-readiness-pending","result-readiness-confirmed","page-collecting","page-committed","navigation-pending"].includes(phase)?phase:"recovery-state-unknown";
-    const checkpoint={version:1,phase:phaseName,taskId,taskCreatedAt:generation,engineId:engine.id,
-      tabId:Number.isInteger(details.tabId)?details.tabId:(Number.isInteger(tab?.id)?tab.id:null),
-      page:Number.isSafeInteger(details.page)?Math.max(1,Math.min(5,details.page)):1,
-      pageUrl,nextUrl,documentId:safeRetryDocumentId(details.documentId),
-      mode:typeof details.mode==="string"?details.mode.slice(0,32):"",
+    const tabId=Number.isInteger(details.tabId)?details.tabId:(Number.isInteger(tab?.id)?tab.id:null);
+    const observedTab=Number.isInteger(tabId)?await chrome.tabs.get(tabId).catch(()=>null):null;
+    const documentId=safeRetryDocumentId(details.documentId);
+    const committedRows=(latest.images||[]).filter(image=>image.engineId===engine.id);
+    const stagedRows=[...(staged?.values?.()||[])];
+    const committedImages=await retryImageSetEvidence(committedRows);
+    const stagedImages=await retryImageSetEvidence(stagedRows);
+    const uploadReceipt=uploadSession?.snapshot()||null;
+    const cursor={page:Number.isSafeInteger(details.page)?Math.max(1,Math.min(5,details.page)):1,
+      pageUrl,nextUrl,documentId,mode:typeof details.mode==="string"?details.mode.slice(0,32):""};
+    const tabIdentity={tabId:Number.isInteger(observedTab?.id)?observedTab.id:null,
+      windowId:Number.isInteger(observedTab?.windowId)?observedTab.windowId:null,
+      groupId:Number.isInteger(observedTab?.groupId)?observedTab.groupId:null,
+      observedUrl:safeRetryUrl(observedTab?.url||"",8192),
+      pending:!!observedTab?.pendingUrl,complete:observedTab?.status==="complete"};
+    const proofMaterial=JSON.stringify({taskId,taskCreatedAt:generation,engineId:engine.id,tabIdentity,cursor,uploadReceipt,committedImages,stagedImages});
+    const proofBytes=new TextEncoder().encode(proofMaterial);
+    const proofDigest=await crypto.subtle.digest("SHA-256",proofBytes);
+    const checkpoint={version:2,phase:phaseName,taskId,taskCreatedAt:generation,engineId:engine.id,
+      tabId,tabIdentity,cursor,page:cursor.page,pageUrl,nextUrl,documentId,mode:cursor.mode,
+      uploadReceipt,committedImages,stagedImages,
+      checkpointDigest:Array.from(new Uint8Array(proofDigest),value=>value.toString(16).padStart(2,"0")).join(""),
       updatedAt:Date.now(),requiresUserAction:true,replaySafe:false};
-    statuses[engine.id]={...statuses[engine.id],recoveryCheckpoint:checkpoint};
+    statuses[engine.id]={...statuses[engine.id],...(details.statusPatch||{}),recoveryCheckpoint:checkpoint};
     await writeRetry({...latest,engineStatuses:{...latest.engineStatuses,[engine.id]:statuses[engine.id]},running:true,updatedAt:Date.now()});
     return checkpoint;
   });
@@ -4254,11 +4277,6 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
         if(!await isCurrent())throw Error("TASK_CHANGED");
         if(uploadSession)await uploadSession.assertPublish();
         const observedPageUrl=safeRetryUrl(info.pageUrl||((await chrome.tabs.get(tab.id).catch(()=>({url:""}))).url||""),8192);
-        const checkpoint={version:1,phase:info.intermediate?"page-collecting":"page-committed",taskId,taskCreatedAt:generation,engineId:engine.id,
-          tabId:tab.id,page:Number.isSafeInteger(info.page)?Math.max(1,Math.min(5,info.page)):1,
-          pageUrl:observedPageUrl,nextUrl:"",documentId:safeRetryDocumentId(info.documentId),
-          mode:typeof info.mode==="string"?info.mode.slice(0,32):"",updatedAt:Date.now(),requiresUserAction:true,replaySafe:false};
-        statuses[engine.id]={...statuses[engine.id],recoveryCheckpoint:checkpoint};
         parsed+=info.parsed;
         for(const image of info.newImages){
           const key=JingSouSearchContinuation.identity(image);
@@ -4268,14 +4286,11 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
         }
         if(info.updatedImages?.length)applyContinuationProvenance(staged,info.updatedImages,engine.id);
         const receipt=galleryPageReceipt(tab.id,info);if(receipt)retryPageReceipt=receipt;
-        await mutate(async()=>{
-        const live=await readGalleryTask(taskId);
-        if(!sameTask(live)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
-        statuses[engine.id]={...statuses[engine.id],status:"searching",page:info.page,
-          maxPages:info.maxPages,batchMode:info.mode,count:(live.images||[]).filter(image=>image.engineId===engine.id).length,stagedCount:seen.size,parsed,recoveryCheckpoint:checkpoint};
-        await writeRetry({
-          ...live,engineStatuses:{...live.engineStatuses,[engine.id]:statuses[engine.id]},
-          running:true,updatedAt:Date.now()});
+        const checkpoint=await persistRetryCheckpoint(info.intermediate?"page-collecting":"page-committed",{
+          tabId:tab.id,page:info.page,pageUrl:observedPageUrl,documentId:info.documentId,mode:info.mode,
+          statusPatch:{status:"searching",page:info.page,maxPages:info.maxPages,batchMode:info.mode,
+            count:(await readGalleryTask(taskId))?.images?.filter(image=>image.engineId===engine.id).length||0,
+            stagedCount:seen.size,parsed}
         });
         void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:"RETRY_BATCH_STAGED",
           status:"searching",page:info.page,count:added,durationMs:Date.now()-startedAt}]);

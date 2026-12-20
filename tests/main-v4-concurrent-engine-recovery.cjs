@@ -24,7 +24,7 @@ function concurrencyFixture(bg,G,{initial=true,local=true,fail=[],ambiguous=fals
   collectorGroups,collectorWindows,collectorTabOwners,ENGINE_CATALOG:ids.map(id=>({id})),withCollectorGroup:async(_key,action)=>action(),asLocalUploadEngine:e=>e,recordBugTraceBatch:()=>{},
   JingSouEngineCapabilities:{preflight:()=>({ok:true})},
   buildEngineUrl:e=>"https://site.test/"+e.id,
-  createCollectorTab:async(url,task)=>{const id=10+created.length;const tab={id,groupId:collectorGroups.get(task),windowId:1,url};created.push(tab);tabs[id]=tab;return {tab,isolated:false};},
+  createCollectorTab:async(url,task)=>{const id=10+created.length;const tab={id,groupId:collectorGroups.get(task),windowId:1,url,status:"complete"};created.push(tab);tabs[id]=tab;return {tab,isolated:false};},
   waitForTabReady:async()=>true,ensureKeywordResultRoute:noop,withUploadTabFocus:(_t,_g,fn)=>fn(),
   runGuardedUpload:(_t,_e,_u,fn)=>fn(),createUploadResultSession:async()=>({observe(){},assertPublish:noop,snapshot:()=>({})}),
   uploadSearchImage:async(_t,e,v)=>{uploads.push([e.id,v]);return {status:"input-set"}},
@@ -58,10 +58,17 @@ async function concurrencyCases(bg,G){
   check(f.get().running,"running lost before commit");
   for(const id of [f.A,f.B]){
    const checkpoint=f.get().engineStatuses[id]?.recoveryCheckpoint;
-   check(checkpoint?.version===1&&checkpoint.phase==="navigation-pending"&&checkpoint.requiresUserAction===true&&checkpoint.replaySafe===false,
+   check(checkpoint?.version===2&&checkpoint.phase==="navigation-pending"&&checkpoint.requiresUserAction===true&&checkpoint.replaySafe===false,
      "in-flight retry checkpoint missing or replayable "+id);
    check(checkpoint.taskId==="task"&&checkpoint.engineId===id&&checkpoint.tabId!==null&&checkpoint.nextUrl.endsWith("?page=2"),
      "retry checkpoint identity/next-page intent incomplete "+id);
+   check(checkpoint.tabIdentity?.tabId===checkpoint.tabId&&checkpoint.tabIdentity.windowId===1&&checkpoint.tabIdentity.groupId===5&&checkpoint.tabIdentity.complete===true,
+     "retry checkpoint must bind the observed original tab/window/group "+id);
+   check(checkpoint.cursor?.page===2&&checkpoint.cursor.nextUrl===checkpoint.nextUrl&&checkpoint.cursor.documentId==="doc-"+id,
+     "retry checkpoint cursor and document receipt must agree "+id);
+   check((local?checkpoint.uploadReceipt&&typeof checkpoint.uploadReceipt==="object":checkpoint.uploadReceipt===null)&&checkpoint.committedImages?.count===1&&checkpoint.stagedImages?.count===1&&
+     /^[a-f0-9]{64}$/.test(checkpoint.committedImages.sha256)&&/^[a-f0-9]{64}$/.test(checkpoint.stagedImages.sha256)&&/^[a-f0-9]{64}$/.test(checkpoint.checkpointDigest),
+     "retry checkpoint must bind upload receipt and committed/staged image identities "+id);
   }
   const duplicate=await settle(f.run(f.A));check(/GALLERY_OPERATION_BUSY/.test(duplicate.error||""),"same-engine duplicate allowed");
   await f.publish();

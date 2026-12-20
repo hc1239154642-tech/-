@@ -1,3 +1,14 @@
+## 2026-12-20｜图库重搜恢复检查点身份与幂等证据绑定（GALLERY-RETRY-RECOVERY-IDENTITY-01）
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207`；本轮写入前 PR HEAD `468fb834dc88f418fda81ad6fdf2170d46b34110`，base `c96974d8703c285e40ed97ff960b95d31dddfc03`；Manifest 4.0.0.28。按仓库 AGENTS 与 Software Development Audit Skill V1.11.9 执行。
+- **确认缺口**：图库单引擎重搜已有持久化 checkpoint、taskId/taskCreatedAt/engineId、tabId、page URL、next URL、documentId 与人工恢复标志，但 checkpoint 本身没有把原标签页窗口/分组现场、上传结果回执、图库已提交图片集合、当前 staged 图片集合和分页游标作为同一份可校验身份凭证绑定。单独字段存在不等于它们属于同一恢复现场。
+- **实际源码修改**：`background.js` 将图库重搜 checkpoint 升为 v2；写入时读取原 tab 当前现场并保存 tabId/windowId/groupId/observedUrl/pending/complete；把 page/pageUrl/nextUrl/documentId/mode 归并为 cursor；保存上传 session 的结构化回执快照；分别对该引擎已提交图片和本次 staged 图片的稳定 identity 集合排序并计算 SHA-256；再将任务代次、引擎、标签页、cursor、上传回执及两组图片摘要组成 checkpointDigest。所有凭证同一检查点写入，并继续强制 `requiresUserAction:true`、`replaySafe:false`，不自动重放上传或不确定导航。
+- **回归与正式接线**：扩展 `tests/main-v4-concurrent-engine-recovery.cjs`，检查并发引擎的 v2 checkpoint 同时绑定原标签页窗口/分组、document/cursor、上传回执（仅本地上传场景要求非空）、已提交与 staged 图片集合 SHA-256 及整体 checkpointDigest；夹具明确提供 complete tab 状态。将该测试加入现有 `.github/workflows/main-v4-initial-admission.yml` 的既有定向回归步骤，不另建 workflow。
+- **精确 Blob**：`background.js` 新 Blob `a438066dc9e0950c03adc90e10076153cf6a02bc`；`tests/main-v4-concurrent-engine-recovery.cjs` 新 Blob `121f9163f1bad642dbed5cf8b849726640d279f9`；workflow 新 Blob `995f0c26c6628d559d71d10fc90cf48887f5ffc2`。本台账新 Blob 以本次提交回读为准。
+- **验证状态**：已完成精确源码差分和测试接线核对；本轮尚未运行原生 Node、完整 CI、浏览器或 Windows 宿主测试，均不得记 PASS。提交后需以同一新 HEAD 执行 `node tests/main-v4-concurrent-engine-recovery.cjs`、`node tests/main-v4-retry-final-write-fence.cjs` 及相关回归，并检查 Actions 是否实际分配 Runner/Steps。
+- **边界与剩余工作**：该改动补齐 checkpoint 的证据绑定，不等于已经实现跨重启自动续作。checkpoint 仍不可重放；后续任何真正续作入口必须由用户明确触发，并在执行前重新读取原 task generation、原 tab/window/group、实际 document、上传回执、已提交图片集合及 cursor，逐项与 checkpointDigest 绑定内容比对；无法证明幂等时拒绝续作。上传状态不确定或 navigation-pending 不得重放。真实子代理启动能力当前不可用，未伪称并行 Agent 或独立审查。
+- **发布保护**：PR #102 保持 OPEN / DRAFT / TEST-ONLY；不合并、不打包、不发布；I01–I12、27 RAW、七界面及 Windows Host 状态不因本项局部修改而改变。
+
 ## 2026-12-20｜视觉匹配模型 V3 第五轮任务代次隔离（VISUAL-MATCH-MODEL-V3-05）
 
 - **发现问题**：V3 排名已按 resultId、URL、当前原始集合唯一性及 taskId 绑定分数；但同一 taskId 在重新生成任务时若被复用，旧记录仍可能被当作当前代次证据。
