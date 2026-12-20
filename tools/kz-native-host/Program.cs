@@ -61,16 +61,19 @@ internal static class Program
                 var body = ReadExact(input, length)
                     ?? throw new EndOfStreamException("NATIVE_MESSAGE_TRUNCATED");
                 Reply reply;
+                Request? request = null;
                 try
                 {
-                    var request = JsonSerializer.Deserialize<Request>(body, JsonOptions)
+                    request = JsonSerializer.Deserialize<Request>(body, JsonOptions)
                         ?? throw new InvalidDataException("NATIVE_REQUEST_INVALID");
                     reply = Handle(request);
                     reply = reply with { RequestId = request.RequestId ?? "" };
                 }
                 catch (Exception ex)
                 {
-                    reply = new Reply("", false, SafeCode(ex));
+                    // Preserve request correlation for fail-closed protocol errors so the
+                    // caller can distinguish a rejected command from a desynchronized stream.
+                    reply = new Reply(request?.RequestId ?? "", false, SafeCode(ex));
                 }
                 WriteReply(output, reply);
             }
