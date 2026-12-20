@@ -4,7 +4,7 @@
 - **生产源码修复**：新增 `persistQueuedDownloadAudit` 作为统一准入边界：最多三次有界写入重试；仍失败时取消浏览器下载并抛出 `DOWNLOAD_AUDIT_PERSIST_FAILED`；成功后查询当前 DownloadsItem 并统一补齐快速完成/中断状态、实际 bytes 和 MIME 元数据。图片与 PDF/PPTX/MP4 资源下载均调用同一 helper；资源下载不再吞掉审计失败。
 - **回归补强**：扩展 `tests/cross-module-storage-download-regression.cjs`，覆盖资源下载共用 helper、首次账本写入失败后恢复快速完成、三次写入失败触发下载取消及错误传播。
 - **精确 Blob**：`background.js` `168c0cc36fa1d290bc9a47a2f59a5e080ab4ac74` → `42aec1c7bb4227066435560bee25a8e43af623e9`；`tests/cross-module-storage-download-regression.cjs` `95f2edc673a20093cc67ebd01803e74bfc8a2617` → `4cb1de205c85d8ab243206df4a482670662df531`；Guard `970b0cc85badbc1c88283070cbce95dee60d9814` → `88b066c3f41d0f4d8c23c1c52b390e51c7dd3e1c`。
-- **验证边界**：生产源码与测试已提交；JS 语法、原生 Node CJS、Python Guard、有效 Actions Job、真实 Chrome 下载文件字节核验均待执行，不得标 PASS。PR #102 保持 OPEN / DRAFT / TEST-ONLY，不合并、不打包、不发布。
+- **工具侧验证**：`background.js` 与回归 CJS 语法解析 PASS 2/2；V8 helper harness PASS：首次账本写入瞬时失败后重试成功并回读 completed/77 bytes，连续三次写入失败会取消下载并抛出 `DOWNLOAD_AUDIT_PERSIST_FAILED`。**仍待执行**：原生 Node 完整 CJS、Python Guard、有效 Actions Job、真实 Chrome 下载文件字节核验。PR #102 保持 OPEN / DRAFT / TEST-ONLY，不合并、不打包、不发布。
 
 ---
 
@@ -14,7 +14,7 @@
 - **生产源码修复**：事件回读 `DownloadsItem.state` 并用浏览器当前状态覆盖排队的旧 delta；账本转移增加 completed 最高优先级保护，迟到 queued/downloading/interrupted/canceled 不得降级 completed；interrupted/canceled 仍可被后续浏览器确认的 completed 升级。
 - **回归补强**：`tests/cross-module-storage-download-regression.cjs` 捕获真实生产事件监听器，注入“旧 interrupted delta + search 返回当前 complete”乱序；验证最终状态 completed、bytesReceived 保留、迟到 terminal patch 不能降级、confirmed completion 可以升级 interrupted。
 - **精确 Blob**：`background.js` `a2610c934ac50dd3d7c1ea0db9792be85b81852c` → `168c0cc36fa1d290bc9a47a2f59a5e080ab4ac74`；`tests/cross-module-storage-download-regression.cjs` `e4d2cde6c9994773d4f9720ce7b31de266d0f71a` → `95f2edc673a20093cc67ebd01803e74bfc8a2617`；Guard `21aea16a7e016df6d4a3af71d04fa7288df285a1` → `970b0cc85badbc1c88283070cbce95dee60d9814`。
-- **验证边界**：生产源码、回归测试、Guard、台账已同步写入远端；JS 语法、原生 Node CJS、Python Guard、GitHub Actions Job、真实 Chrome Downloads API/恢复下载时序均待执行，不得标 PASS。PR #102 保持 OPEN / DRAFT / TEST-ONLY，不合并、不打包、不发布。
+- **工具侧验证**：`background.js` 与回归 CJS 语法解析 PASS 2/2；V8 事件乱序 harness PASS：旧 interrupted delta + 浏览器当前 complete 最终保持 completed，bytesReceived 正确，迟到 interrupted patch 不降级完成状态，interrupted 可升级为后续确认 completed。**仍待执行**：原生 Node 完整 CJS、Python Guard、有效 Actions Job、真实 Chrome Downloads API/恢复下载时序。PR #102 保持 OPEN / DRAFT / TEST-ONLY，不合并、不打包、不发布。
 
 ---
 
