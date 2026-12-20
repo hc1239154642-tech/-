@@ -202,6 +202,20 @@ test("persistent task queue fences worker leases and keeps restart recovery user
  );
  const stillInterrupted=await Q.list(storage,{now:1004});
  assert.deepEqual(stillInterrupted,recovered,"rejected replay must preserve the durable recovery gate");
+ for(const kind of ["batch","gallery","resource","visual-review"]){
+  const id=kind+":terminal-test",ownerId="owner-"+kind;
+  const done={id,kind,ownerId,status:"done",createdAt:2000,updatedAt:2000,
+   progress:{completed:1,total:1},checkpoint:1,requiresUserAction:false,lastError:""};
+  await Q.upsert(storage,locks,done,null,{now:2000});
+  await assert.rejects(
+   Q.upsert(storage,locks,{...done,status:"running",updatedAt:2001},"worker-next",{now:2001}),
+   /PERSISTENT_QUEUE_TRANSITION_REJECTED/,
+   kind+" completed queue entries must not be resurrected by stale writers"
+  );
+  const persisted=await Q.list(storage,{now:2001});
+  assert.equal(persisted.entries.find(row=>row.id===id)?.status,"done",
+   kind+" terminal state must survive rejected stale running update");
+ }
 });
 
 
