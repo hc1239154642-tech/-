@@ -2382,7 +2382,7 @@ AUTHORIZED = {
     },
     'persistent-task-queue.js': {
         'before': ('100644', '3d68fede047a0c64abb247af3dc50dc92fa0beb6'),
-        'after': ('100644', '5830cbaa04dcbcb85ad6b3bc83c9480da74ddacb'),
+        'after': ('100644', 'be48f956862d8ba25f0b72ea37a19f6978128de3'),
         'tests': [
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
         ],
