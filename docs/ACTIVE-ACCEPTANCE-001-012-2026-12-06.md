@@ -1929,6 +1929,13 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 
 ## 2026-12-20｜Gallery Retry Manager FIFO lane 与取消状态收口
 
-- **最新检查点**：PR #102 分支 `fix/v4-host-feedback-20261207` HEAD `1e2aa5467bed50585da74d7c3dec1e373a52c0bd` / Tree `1e35b08f2b971f4e942d08fa6d315c2fc465776d`。本轮代码集中提交 `afea8fa8d7eeab2ded7f0ea2c8e7e3b376432d6e`，后续迭代提交 `51b80ff6b23e3116641762e9a806f511558e5f35`、`5e05ae4fefb66dce1543c9b658fb06e722371b42`、`2710bff7195595f494e4f7dcd3009bab3f636c5d`、`ec9277b95d522c08d3deba5b1b5cfa79ec7dc2c8`、`b20e81cdb3953e43c4231f0d2d63a34c81158836`，source guard commit `1e2aa5467bed50585da74d7c3dec1e373a52c0bd`。
+- **最新检查点**：PR #102 分支 `fix/v4-host-feedback-20261207` HEAD `a3ad88f2f97f775aec2ede17ed1e2b16798bf036` / Tree `1e35b08f2b971f4e942d08fa6d315c2fc465776d`。本轮代码集中提交 `afea8fa8d7eeab2ded7f0ea2c8e7e3b376432d6e`，后续迭代提交 `51b80ff6b23e3116641762e9a806f511558e5f35`、`5e05ae4fefb66dce1543c9b658fb06e722371b42`、`2710bff7195595f494e4f7dcd3009bab3f636c5d`、`ec9277b95d522c08d3deba5b1b5cfa79ec7dc2c8`、`b20e81cdb3953e43c4231f0d2d63a34c81158836`，source guard `a3ad88f2f97f775aec2ede17ed1e2b16798bf036`。
 - **最新验证**：工具侧 V8 harness manager 17/17、Gallery Retry queue 13/13、retry final-write-fence 12/12、8/8 JS/CJS 语法解析通过。更新后队列取消状态区分本地 staging 和已提交 manager jobs，避免 UI 将多个并发取消任务误报为单个当前引擎。
 - **边界**：显式暂停期间新增引擎仍留在本地 staging，恢复后提交；在途导航/上传/分页 checkpoint、MV3 worker restart 恢复、原生 Node、真实 Runner、Chromium、Windows Host、独立 Agent 审查均未通过或未运行，不得核销。PR 保持 Draft / TEST-ONLY。
+
+
+## 2026-12-20｜Manager FIFO queue final pin refresh
+
+- Latest source follow-up Commit `b20e81cdb3953e43c4231f0d2d63a34c81158836` updated `gallery-retry-queue.js` Blob `daadd98fa6b07dba45478cd689d7c3776ff69d88`, `gallery.js` Blob `88042768e83e160dc169d1f15ea338c892d7ba77`, and `tests/gallery-retry-queue.cjs` Blob `94d771b94e931317cfd9b4b0bf4fb107fbdfd8b1` to report manager-wide cancellation accurately; V8 queue regression remained 13/13 PASS.
+- Source guard Commit `1e2aa5467bed50585da74d7c3dec1e373a52c0bd`, Blob `dbd3b0cdf565701091732eb25634b73528a1a747`, refreshes the queue test pin in both source mapping and global pin list. All seven current source/test Blob identities match the guard; all seven stale identities were checked absent.
+- This is an append-only correction to the previous checkpoint. Historical suffix content above is preserved verbatim; the active rows at the beginning carry the current state.
