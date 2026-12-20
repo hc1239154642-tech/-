@@ -24,14 +24,14 @@ async function exercise(src){
   startup,Promise.resolve(),retryReserve,(taskId,createdAt,engineId)=>[String(taskId),String(Number(createdAt)||0),String(engineId)].join("|"),{randomUUID:(()=>{let n=0;return()=>String(++n);})()},
   async()=>[],()=>false,retryFences,retryMap);
  const firstRetry=retryEntry({id:"E"},"T","value",null,7).then(()=>"",error=>String(error?.message||error));
- A.equal(retryMap.get("T|7|E"),"gallery-retry:1","retry identity must be reserved synchronously before startup wait");
+ if(retryMap.get("T|7|E")!=="gallery-retry:1")throw Error("retry identity must be reserved synchronously before startup wait");
  const duplicateRetry=await retryEntry({id:"E"},"T","value",null,7).then(()=>"",error=>String(error?.message||error));
- A.equal(duplicateRetry,"GALLERY_RETRY_ALREADY_ACTIVE","a concurrent same-engine retry must fail closed");
- A.equal(retryMap.get("T|7|E"),"gallery-retry:1","duplicate must not replace first retry manager identity");
+ if(duplicateRetry!=="GALLERY_RETRY_ALREADY_ACTIVE")throw Error("a concurrent same-engine retry must fail closed");
+ if(retryMap.get("T|7|E")!=="gallery-retry:1")throw Error("duplicate must not replace first retry manager identity");
  releaseStartup();
- A.equal(await firstRetry,"引擎已隐藏或删除","first retry exits through the controlled preflight failure");
- A.equal(retryMap.has("T|7|E"),false,"failed startup/preflight must release the retry reservation");
- A.equal(retryFences.has("T|7|E"),false,"failed startup/preflight must clear cancellation state");
+ if(await firstRetry!=="引擎已隐藏或删除")throw Error("first retry exits through the controlled preflight failure");
+ if(retryMap.has("T|7|E"))throw Error("failed startup/preflight must release the retry reservation");
+ if(retryFences.has("T|7|E"))throw Error("failed startup/preflight must clear cancellation state");
  console.log("PASS production retry entry reserves once before awaits, rejects duplicate invocation and releases reservation on failure");
  const rows=[],eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
  const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);if(i<0||j<=i)throw Error(a);return src.slice(i,j)};
