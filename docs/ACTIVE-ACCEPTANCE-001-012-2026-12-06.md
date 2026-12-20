@@ -1,3 +1,12 @@
+## 2026-12-20｜后台高清候选预检 MIME 字节签名一致性（HD-BACKGROUND-MIME-SIGNATURE-01）
+
+- **根因｜STATIC_PROVEN**：后台高清候选描述器此前只要求 Content-Type 以 image/ 开头，之后虽检查真实栅格尺寸并执行 createImageBitmap 解码，却把响应头 MIME 直接写入候选证据。错误标记为 image/webp 的 PNG 字节可能通过像素解码，形成不真实的 MIME 元数据。该路径是候选对比/后台续核，不是原图身份确认；原图正式核验仍由 gallery-quality.js 的真实字节 SHA-256、MIME 签名、像素尺寸与预览重定向门禁负责。
+- **生产源码整改**：gallery-hd-background.js 将声明 MIME 限制到 JPEG/PNG/WebP/GIF/BMP/AVIF/TIFF 白名单；读取有界响应字节后，调用 JingSouPixelsV3.rasterMime 对文件签名识别，并要求签名 MIME 与 Content-Type 一致，否则以 MIME_SIGNATURE_MISMATCH 失败关闭；候选证据 mimeType 改为字节签名识别结果，而非响应头原文。未改变候选 URL、签名参数、授权范围、下载权或原图自动晋升规则。
+- **回归补强**：tests/wf-hd-background-dom.py 保留真实 PNG fetch、尺寸/OffscreenCanvas 特征对比和坏栅格拒绝；新增有效 PNG 字节却声明 image/webp 的路由夹具，要求在解码前拒绝 MIME_SIGNATURE_MISMATCH。Guard 将 gallery-hd-background.js after Blob 与 m148 既有 CJS、该 Chromium DOM 回归精确绑定。
+- **精确身份**：源码提交 a9eca42495da56b82d21f7b575ba450cce260c58 / Tree 38c2554fbac0464ac4062148d4dcc20abc6b7097；gallery-hd-background.js Blob 6d014ed5f0a2373ded275626dd8e1842aeb26053，tests/wf-hd-background-dom.py Blob be30b2604b17636057da6f8da3dd5c440fa6b4fa，tools/main_integration_guard.py Blob 5fd27d5e487db8fe963c18e8efccda78f6a79704。
+- **验证边界**：修改后的 gallery-hd-background.js 已通过工具侧 V8 语法解析；本轮尚未在 Chromium/Playwright 执行 DOM 路由测试，也未执行 native Node CJS、真实 CDN、Windows Chrome、高清图下载/原图证据完整链。相关项目记 NOT_RUN，不将既有离线夹具历史 PASS 冒充本轮 PASS。
+- **状态保护**：详情页低置信度候选仍不进入原图核验；原图/预览身份隔离、4MP 阈值、字节 SHA-256、MIME 签名和图库事务门禁不变。高清图实际可用性及 Windows Host 验收不关闭；PR #102 仍 OPEN / DRAFT / TEST-ONLY，不合并、不打包、不发布。
+
 ## 2026-12-20｜来源网站凭据参数脱敏与续采持久化一致性（SOURCE-PROVENANCE-PRIVACY-01）
 
 - **根因｜STATIC_PROVEN**：普通网页来源 sourcePage、跨引擎卡片 publisherPageUrl 与续采 knownSources 之前只验证协议、来源站点及图片文件路径；没有清理 URL 查询凭据。续采新结果合并时即使 sourcePages 已清洗，仍会原样保留输入对象的 sourcePage 字段，导致凭据继续进入图库持久化数据。旧详情页 URL 白名单已有部分敏感键拒绝规则，但未覆盖普通网页/跨引擎来源的写入链。
