@@ -313,7 +313,7 @@ async function main(){
  A.ok(source.includes('if(location.href!==extractionDocumentUrl)return [];'),'document navigation during load-more fails closed before extraction');
 
  ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2'],0,{sourceChangeAfterCollect:true});
- pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0],windowId:1},ph.collect);
+ pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0],windowId:1,groupId:5,documentId:'doc-source'},ph.collect);
  A.equal(pageRows.collectionReceipt.reason,'source-tab-identity-changed');
  A.equal(pageRows.collectionReceipt.pageCount,0);
  A.equal(pageRows.length,0);
@@ -321,7 +321,7 @@ async function main(){
  console.log('PASS source tab navigation during page extraction discards stale page and cleans crawl tab');
 
  ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2','https://site.example/list?page=3'],0,{collectHangAt:2,fastTimeout:true});
- pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0],windowId:1},ph.collect);
+ pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0],windowId:1,groupId:5,documentId:'doc-source'},ph.collect);
  A.equal(pageRows.collectionReceipt.reason,'page-extraction-timeout');
  A.equal(pageRows.collectionReceipt.pageCount,1);
  A.equal(pageRows.collectionReceipt.resumeAvailable,true);
@@ -330,7 +330,7 @@ async function main(){
  console.log('PASS hanging pagination extraction is time-bounded, previous pages retained and checkpoint resumable');
 
  ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2','https://site.example/list?page=3'],2);
- pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0],windowId:1},ph.collect);
+ pageRows=await ph.api.collectPageImagePagination({id:17,url:ph.urls[0],windowId:1,groupId:5,documentId:'doc-source'},ph.collect);
  A.equal(pageRows.collectionReceipt.resumeAvailable,true);
  A.equal(pageRows.collectionReceipt.nextUrl,ph.urls[1]);
  A.equal(pageRows.collectionReceipt.pages.length,1);
