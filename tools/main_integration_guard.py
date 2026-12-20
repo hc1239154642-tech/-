@@ -2041,9 +2041,9 @@ AUTHORIZED = {
     },
     'tests/v4-version-identity.py': {
         'before': ('100644', '1831f12cb8b750875e628c1d2d0b86ca8b501db8'),
-        'after': ('100644', 'd2e3950727a53778047d3dcb489605b2e509bb11'),
+        'after': ('100644', '92758664498fe35c13292e44fd47de882227824e'),
         'test': 'tests/v4-version-identity.py',
-        'test_blob': ('100644', 'd2e3950727a53778047d3dcb489605b2e509bb11'),
+        'test_blob': ('100644', '92758664498fe35c13292e44fd47de882227824e'),
 
 
 
@@ -3599,8 +3599,8 @@ PINNED_FILES = (
     ('tests/kz-native-host-protocol.cjs', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74'),
     ('tests/kz-native-host-uninstall-safety.ps1', 'f2924bf5ae7ebee2e0b3cc60904e58b5c708f950'),
     ('tests/kz-native-host-install-safety.ps1', 'ca97edb07365569b967c009e08232d148f808945'),
-    ('.github/workflows/download-evidence-consistency.yml', 'f99b622df3880ff9c6f3e64350cd22e7c912995d'),
-    ('.github/workflows/workflow-syntax-audit.yml', 'dc1dd0a3d7bac040bd411dca72c998916287f5b7'),
+    ('.github/workflows/download-evidence-consistency.yml', '393a275404798b572824780b6554ab3b0ab7874a'),
+    ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
 )
 
 def verify_pinned_files(candidate, pins):

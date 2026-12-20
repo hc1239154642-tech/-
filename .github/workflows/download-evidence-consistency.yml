@@ -175,6 +175,7 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check playwright
           python -m playwright install --with-deps chromium
+          mkdir -p "$JINGSOU_UI_EVIDENCE"
       - name: Real Chromium page extraction and gallery integration
         run: python tests/ad-chromium-page-extraction.py
       - name: Python Guard syntax and self-test (full V4 source admission is a separate gate)
@@ -239,7 +240,7 @@ jobs:
     timeout-minutes: 50
     env:
       JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-      JINGSOU_UI_EVIDENCE: ${{ github.workspace }}/.scratch/jingsou-ui-review
+      JINGSOU_UI_EVIDENCE: ${{ github.workspace }}/jingsou-ui-review
     steps:
       - uses: actions/checkout@v4
         with:
@@ -338,7 +339,8 @@ jobs:
         with:
           name: jingsou-v4-ui-dom-evidence-${{ github.sha }}
           path: |
-            ${{ runner.temp }}/jingsou-ui-review/
+            ${{ github.workspace }}/jingsou-ui-review/
             ${{ runner.temp }}/jingsou-native-history.log
+            ${{ runner.temp }}/jingsou-original-python-dom.json
           if-no-files-found: warn
           retention-days: 14
