@@ -3903,7 +3903,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
    if(!engine)throw Error("引擎已隐藏或删除");
    if(isCustomReverseEngine(engine))throw Error("自定义识图请使用已登记的专用入口");
    const domainKey=(()=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}})();
-   let group=groupMode==="standalone"?{taskId:managerTaskId,generation:Number(createdAt)||0}:galleryRetryManagerGroups.get(groupKey);
+   let group=groupMode==="standalone"?null:galleryRetryManagerGroups.get(groupKey);
    if(!group){
     const opened=globalSearchManager.openTaskGroup({taskId:managerTaskId,generation:Number(createdAt)||0,isCurrent:()=>true});
     if(!opened.accepted)throw Error("GALLERY_RETRY_GROUP_OPEN_FAILED");
