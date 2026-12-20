@@ -2152,7 +2152,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '6305c5bcce8d0f68b9d125d328806a8d0f6be8f0'),
+        'after': ('100644', '74421d46306da9249c27a3b8b0ca6cabb7481a78'),
         'tests': [
             {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad')},
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
@@ -2367,7 +2367,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'e3963c1f4d80021305e754317f0ffb477fdeda40'),
+        'after': ('100644', '7d6b0b11b9f84da37c642a1e40c94b87475c534b'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
@@ -3394,7 +3394,7 @@ PINNED_FILES = (
     ('tests/main-v4-provider-serialized-pixel-fence.cjs', 'a48740c263b0bc0a48f13ab8d27c8e88abab6441'),
     ('tests/main-v4-recording-control-guidance.cjs', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'),
     ('tests/main-v4-recording-source-history.cjs', 'edf6a5cfe31984b345332acf569c55378b366d9d'),
-    ('tests/main-v4-retry-final-write-fence.cjs', 'a376147c33d1008b3c4168785d0879947986dafe'),
+    ('tests/main-v4-retry-final-write-fence.cjs', 'ffb589519b3e118d04bb924208224b2c11129d8d'),
     ('tests/global-search-task-manager.cjs', 'dd1c05ec0aacca67b6e03e61a0cc6969dd194c37'),
     ('tests/main-v4-retry-original-group.cjs', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f'),
     ('tests/wf-shopify-upload-result-fence.cjs', '90d39a8b3d6319c6aa24d920457612af14a73a1a'),

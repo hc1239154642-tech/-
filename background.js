@@ -1489,7 +1489,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     }
     readGalleryTask(taskId).then(task=>{
       if(!task||task.taskId!==taskId||(Number(task.createdAt)||0)!==createdAt)throw Error("SEARCH_TASK_CHANGED");
-      const group=galleryRetryManagerGroups.get(galleryRetryGroupKey(taskId,createdAt));
+      const key=galleryRetryGroupKey(taskId,createdAt),group=galleryRetryManagerGroups.get(key);
       if(message.type==="closeGalleryRetryGroup"){
         const closed=closeGalleryRetryManagerGroup(taskId,createdAt);
         sendResponse({ok:true,closed:closed.accepted});return;
