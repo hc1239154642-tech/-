@@ -2421,6 +2421,7 @@ AUTHORIZED = {
         'after': ('100644', '23132ed84fbca477b0c5b496ffedcace384ae701'),
         'tests': [
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'ff0e1aacc6ed93227588852de1c50ef4c402d703')},
+            {'path': 'tests/engine-run-manager.cjs', 'blob': ('100644', '844fae9fa71e3058553eb67dd8cc48cf06d3c52c')},
         ],
     },
     'task-db.js': {
