@@ -192,6 +192,7 @@ function galleryDownloadChain(snapshot,ledger,photoEvidence=[],sourceEvidenceAva
   const record=evidenceById.get(row.photoEvidenceId);
   if(!image||!record||row.quality!=="verified-original"||
      row.verifiedOriginalSha256!==record.sha256||
+     Number(row.verifiedOriginalByteLength)!==record.byteLength||
      Number(row.verifiedOriginalWidth)!==record.width||
      Number(row.verifiedOriginalHeight)!==record.height)return false;
   return globalThis.JingSouGalleryQuality.photoEvidenceMatchesImage(image,record,{taskId:snapshot.taskId,createdAt:snapshot.createdAt});
