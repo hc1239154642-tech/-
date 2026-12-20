@@ -126,7 +126,9 @@ jobs:
         run: python tests/main-v4-upload-file-identity-chromium.py
       - name: Original 17 Python DOM checks
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
-        run: python tests/ad-original-python-dom.py
+        run: |
+          python tests/ad-original-python-dom.py
+          python tests/host-scope-icon-dom.py
       - name: B05 Yandex entry ambiguity and historical exact selector regression
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/main-v4-yandex-entry-ambiguity-dom.py
