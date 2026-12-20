@@ -2605,3 +2605,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **回归与 V8**：`tests/quality-core-sha256.cjs` 覆盖文件名正确/错误、exists=false、文件字节不符、totalBytes 不符 5 类情形；工具侧 V8 精确生产 helper 5/5 PASS。相关 JS/CJS 语法解析 12/12 PASS。
 - **精确 Blob**：`quality-core.js` `78f679bc8dd7f5f72e2e0c5b1b7d7d641276dcb7`；`quality-manager.js` `5eed95b0665a67307119277cc6d4bf1c91d2688c`；`tests/quality-core-sha256.cjs` `17443555c99a42a3cca6895319d4557b792444dc`；Guard `381aff9e54fa839e54ceef3851a4045e524df7cc`。
 - **边界**：工具侧验证不等于 Chrome/Windows 文件系统实测；需要在真实扩展中确认下载路径 basename、浏览器存在状态、用户文件选择与实际 SHA 的完整链。原生 Node、Python Guard、有效 Actions Job 与实机仍 NOT_RUN。
+
+
+## 2026-12-20｜本轮跨模块数据一致性链当前基线（DOWNLOAD-GALLERY-DISK-RECOVERY-CLOSURE）
+
+- **闭环顺序**：图库任务代次与来源页 → 规范照片证据 receipt（SHA/字节/MIME/尺寸/候选与最终 URL）→ 下载准入身份（taskId/taskCreatedAt/resultId/sourceEngine/photoEvidenceId）→ IndexedDB 下载尝试与 Chrome DownloadsItem 终态 → 当前文件存在性、basename、实际接收字节与用户选定 File 的一致性 → SHA/像素核验回执 → 任务恢复中心按同一任务代次回连来源 receipt 和下载账本。
+- **最终源码身份**：PR #102 当前 head `431d425fdd563f4c4021ad67eccb9dd30d3240d7`，状态 Open / Draft / 未合并。核心 blobs：background `fe2ccd22aba61403585471af6734e23b695066ff`；download-ledger `9cccc4e9b4149e064fb2cc2167ec0b58ce8b391f`；quality-core `78f679bc8dd7f5f72e2e0c5b1b7d7d641276dcb7`；quality-manager `5eed95b0665a67307119277cc6d4bf1c91d2688c`；gallery-quality `b0f12a7987d3aa073aab2547cdeb1874af530333`；gallery `20ecc5f3254ebe03ea4528dd59ef292f15c44833`；tasks `59a7b86ae25cefb03d15de097e086e434a066685`；Guard `381aff9e54fa839e54ceef3851a4045e524df7cc`。
+- **最终回归 blobs**：跨模块下载 `724e0f91f22e2a08aab63113a6877d6680740d77`；下载核验原子事务/IDB v1→v2 migration `3dd60507a36cd42ed0b776f17c5b797342ea0d28`；本地文件 SHA/浏览器 basename `17443555c99a42a3cca6895319d4557b792444dc`；照片证据同步 `be9eba02e75b0b1efe1c55d247f158435e4ab3ab`；任务恢复下载链 `07d945803792334f1d6bd635569d792b95b5b53f`。
+- **工具侧验证**：最终 12 个受影响 JS/CJS 文件语法解析 12/12 PASS；本轮分批 V8 定向行为探针累计 34 项通过，覆盖 migration 标记/旧库升级、reservation 去重、缓存不复活、终态乱序、磁盘存在性刷新、文件名与字节绑定、来源 receipt 匹配/漂移拒绝、重试入口、任务代次恢复汇总。
+- **未完成的实机门槛**：没有执行原生 Node 完整 CJS 套件、Python Guard、有效 GitHub Actions Job、Windows Chrome 扩展安装升级、真实下载文件系统落盘/删除/重命名及真实字节 SHA 对照。因此当前只能确认源码与工具侧定向探针，不能标记实机或完整验收 PASS。
