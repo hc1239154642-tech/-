@@ -7134,7 +7134,7 @@ function extractPageImages(targetTab = null, { crawlPages = false, resumeCheckpo
               const extractionDocumentUrl = location.href;
               const initialScroll = {x:window.scrollX,y:window.scrollY};
               try {
-                const moreLabels=/^(?:load more|show more|show more images|more images|加载更多|显示更多|查看更多|查看更多图片|更多图片|更多结果)$/i;
+                const moreLabels=/^(?:load more|load more images|show more|show more images|more images|加载更多|显示更多|查看更多|查看更多图片|更多图片|更多结果)$/i;
                 for(let round=0;round<3&&location.href===extractionDocumentUrl;round++){
                   const controls=[...document.querySelectorAll('button[type="button"],[role="button"]')].filter(node=>{
                     const rect=node.getBoundingClientRect(),style=getComputedStyle(node);

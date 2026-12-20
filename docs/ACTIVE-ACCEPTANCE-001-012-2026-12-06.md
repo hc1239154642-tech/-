@@ -10,7 +10,7 @@
 ## 2026-12-21｜跨模块 CI 失败链集中修复（V4-CI-FAILURE-CHAIN-20261221-01）
 
 - **基线**：PR #102 HEAD `cf043b85f34cb7e15ba2c4ad4e13a2f396ec2247`，分支 `fix/v4-host-feedback-20261207`，OPEN / DRAFT / 未合并。Run `50657324057` 的 Node/CJS、原生 Chromium 主网页采集交易、Native Host build/protocol/uninstall 等已通过的独立步骤保留原证据；Full V4 admission 仍因多个真实失败项 BLOCK。
-- **网页分页续采**：`tests/v4-r13-extraction-dom.py` 的明确按钮 fixture 使用 “Load more images”，生产动态控件白名单只接受 “load more” / “more images”，因此合法、唯一、可见的“Load more images”按钮未被点击。扩充生产 allowlist 精确匹配该标签；唯一性、可见性、非表单/非链接和页面身份约束不变。
+- **网页分页续采**：R13 失败已定位到 `extractPageImages()` 自身的注入函数白名单（与另一个续采管理器中的相似正则不同）；前一补丁改到了错误位置。本次在实际被 Chromium 测试执行的 `moreLabels` 中增加精确的 `load more images` 匹配，保留最多三轮、唯一可见 button、非链接/非表单、页面 URL 不变和滚动恢复约束。
 - **Chromium 离线 DOM 夹具**：`tests/host-scope-icon-dom.py` 引用了不存在的根目录 `identity.js`，真实文件位于 `resource/identity.js`；改为加载正确依赖路径，仍保留无浏览器错误、4 个 HD 候选链接和零权限请求断言。
 - **下载核验夹具**：两条下载 attempt 使用相同 resultId，生产 UI 正确按逻辑任务合并成 1 组，而测试误等“下载任务 2”导致 5 秒超时。改为等待 1 个逻辑任务组，并同时确认 IndexedDB 中 ID 101/102 两条 durable attempts 均存在后再触发文件解码，未放宽 stale snapshot fence。
 - **Windows Native Host 安装夹具**：Run `50657324067` 的 install safety 报 `EXPECTED_INSTALL_FAILURE_HOST_BUILD_FAILED_GOT_`；dotnet mock 的 native process exit code 未稳定传播到 installer 调用环境。本次在模拟 native command 后显式同步全局 `LASTEXITCODE`，仍要求失败路径实际触发 HOST_BUILD_FAILED 并验证旧 exe/manifest/registry 回滚。
