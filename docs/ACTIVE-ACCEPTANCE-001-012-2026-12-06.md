@@ -2587,3 +2587,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **生产修复**：新增 `rereadGalleryDownloadImages()`，在同一图库 Web Lock 下重读任务快照与照片证据库，验证任务代次、卡片身份、来源页及原图候选 URL；规范 receipt 缺失/不匹配时将卡片降级为 not-synced 并清空 photoEvidenceId。批量原图重试和单项原图/预览重试均必须先通过该回读，源/候选地址漂移则拒绝提交。
 - **回归与 V8**：任务下载链测试静态约束批量/单项重试均调用该 helper；工具侧 V8 对精确 helper 执行 3/3 行为断言：正确回执保留、回执缺失降级、来源变化阻断重试。完整原生 Node CJS 仍待执行。
 - **精确 Blob**：`gallery.js` `20ecc5f3254ebe03ea4528dd59ef292f15c44833`；`tests/main-v4-task-download-chain.cjs` `50603c28e2545491df681bddb6be225aa6b81449`；Guard `639c96b563e0f817f5354b7e762029e72a608c12`。
+
+
+## 2026-12-20｜恢复中心来源回执按锁内当前快照复核（TASK-RECOVERY-SOURCE-RECEIPT-02）
+
+- **补强**：任务恢复中心不再仅按下载账本中的 `photoEvidenceId` 字符串计数。它会调用与图库写入相同的 `readGalleryDownloadEvidence()`，将锁内读取的当前图库快照与照片证据记录作为一个证据集；只在 receipt 对应当前 resultId/engineId 的图库卡片、任务代次、来源页与字节证据都匹配时，才把下载尝试计为“来源回执匹配”。读取失败与空证据库分开呈现；孤立/失配的 evidenceId 计为回执失配，声称 verified-original 但没有当前有效回执的记录计为原图认证缺凭据。
+- **一致性细节**：恢复卡片使用同一锁内返回的 snapshot 参与回执匹配，避免先读 `chrome.storage.local.get(null)` 后再读证据库造成同代次图片更新时跨快照拼接。展示的磁盘存在性仍明确标注为上次确认值，不代表刷新瞬间的文件状态。
+- **回归与 V8**：任务下载链测试覆盖同代次 receipt 命中、孤立 evidenceId、sourcePage 漂移、证据库未读取状态及跨代次隔离。工具侧 V8 对当前 `galleryDownloadChain` 执行 3/3 断言通过；相关 JS/CJS 语法解析 12/12 PASS。
+- **精确 Blob**：`tasks.js` `e0bce4282a497a4c48a2f18a3d4c4a77ab941d3a`；`tasks.html` `a9fb126cfb66850df8e383c1f47b9eeacb9a1925`；测试 `fc808d064606f955f9877b5fa2b6c08ff309e84b`；Guard `639c96b563e0f817f5354b7e762029e72a608c12`。
+- **边界**：工具侧 V8 与语法解析不等于原生 Node 完整测试、Python Guard 或 Windows/Chrome 实机验证；这些仍 NOT_RUN。
