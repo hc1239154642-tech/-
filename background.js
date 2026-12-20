@@ -4237,8 +4237,11 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       observedUrl:safeRetryUrl(observedTab?.url||"",8192),
       documentId,documentBound:documentConfirmed,urlMatchesPage:Boolean(pageUrl&&observedTab?.url===pageUrl),
       pending:!!observedTab?.pendingUrl,complete:observedTab?.status==="complete"};
-    const uploadEvidenceConfirmed=uploadReceipt===null||
-      uploadReceipt?.writeAttemptEvidence===true&&uploadReceipt?.resultEvidenceConfirmed===true;
+    const uploadEvidenceConfirmed=localImage
+      ?uploadReceipt?.handoffMayHaveOccurred===true&&uploadReceipt?.writeAttemptEvidence===true&&
+        uploadReceipt?.resultEvidenceConfirmed===true&&uploadReceipt?.resultRouteObserved===true&&
+        Number.isSafeInteger(uploadReceipt?.validUniqueImages)&&uploadReceipt.validUniqueImages>0
+      :uploadReceipt===null;
     const recoveryProofEligible=phaseName==="page-committed"&&documentConfirmed&&tabIdentity.urlMatchesPage&&
       !tabIdentity.pending&&tabIdentity.complete&&uploadEvidenceConfirmed;
     const proofMaterial=JSON.stringify({taskId,taskCreatedAt:generation,engineId:engine.id,tabIdentity,cursor,uploadReceipt,committedImages,stagedImages,recoveryProofEligible});
