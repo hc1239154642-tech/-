@@ -7705,19 +7705,18 @@ async function reserveDownloadIdentity(item) {
     }else{
       for(const [id,row] of Object.entries(downloadAudit||{}))records.set(id,row);
     }
-    const identityHash=await downloadIdentityHash(item);
     const generation=downloadTaskGeneration(item);
     const existing=[...records.values()].some(r=>{
       const sameBase=r?.taskId===String(item.taskId)&&r?.resultId===String(item.resultId);
-      // Persisted identifiers are bounded to 140 characters. Compare the same
-      // bounded tuple with the digest so a corrupt/reused hash cannot poison a
-      // different task/result, while legacy truncated rows remain conservative.
+      // The task/result tuple is authoritative. A stale or corrupt digest
+      // must never bypass de-duplication; bounded fields also cover legacy
+      // rows whose identifiers were truncated before persistence.
       const boundedBase=r?.taskId===String(item.taskId).slice(0,140)&&r?.resultId===String(item.resultId).slice(0,140);
       const rowGeneration=downloadTaskGeneration(r);
       // A legacy row without a generation is ambiguous and blocks conservatively;
       // two known, different generations are distinct download identities.
       const sameGeneration=!generation||!rowGeneration||generation===rowGeneration;
-      const sameIdentity=(r?.identityHash===identityHash&&boundedBase)||(!r?.identityHash&&(sameBase||boundedBase));
+      const sameIdentity=sameBase||boundedBase;
       return sameIdentity&&sameGeneration&&["queued","downloading","completed"].includes(r?.status);
     });
     if(existing){activeDownloadKeys.delete(key);return null;}
