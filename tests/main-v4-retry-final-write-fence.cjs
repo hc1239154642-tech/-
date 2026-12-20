@@ -2,6 +2,7 @@
 const A=require('node:assert/strict');
 const fs=require('node:fs');
 const Q=require('../persistent-task-queue.js');
+const vm=require('node:vm');
 async function verifyGalleryStorageRevisionCAS(){
  const source=fs.readFileSync("background.js","utf8");
  const generationStart=source.indexOf("function isGalleryRetryGeneration(");
@@ -489,6 +490,33 @@ async function verifyRetryCheckpointDigestBinding(){
  A.equal(await digest({...base}),original,"unchanged checkpoint metadata preserves digest");
  console.log("PASS retry checkpoint digest binds phase, version, navigation and user-action control metadata");
 }
+
+function verifyBackgroundImportComposition(){
+ const source=fs.readFileSync("background.js","utf8"),imports=[];
+ const calls=[...source.matchAll(/\\bimportScripts\\s*\\(([^)]*)\\)\\s*;?/g)];
+ A.ok(calls.length>0,"MV3 service worker declares explicit importScripts dependencies");
+ for(const call of calls){
+  const args=call[1],paths=[...args.matchAll(/(["'])([^"']+)\\1/g)].map(m=>m[2]);
+  const residue=args.replace(/(["'])([^"']+)\\1/g,"").replace(/[\\s,]/g,"");
+  A.equal(residue,"","worker imports must use literal paths only");
+  A.ok(paths.length>0,"each importScripts call has at least one literal dependency");
+  imports.push(...paths);
+ }
+ A.equal(new Set(imports).size,imports.length,"worker import list must not load the same source twice");
+ const scripts=imports.map(path=>{
+  A.ok(!path.startsWith("/")&&!path.split("/").includes(".."),"worker import path remains inside extension root: "+path);
+  const source=fs.readFileSync(path,"utf8");
+  new vm.Script(source,{filename:path});
+  return source;
+ });
+ // importScripts executes classic scripts in one worker global lexical
+ // environment. A separator preserves script boundaries while vm.Script
+ // detects cross-file let/const/class redeclaration collisions.
+ new vm.Script([...scripts,source].join("\\n;\\n"),{filename:"jingsou-background-import-composition.js"});
+ console.log("PASS MV3 worker import paths resolve and imported classic scripts compose without lexical redeclaration conflicts");
+}
+verifyBackgroundImportComposition();
+
 verifyRetryCheckpointDigestBinding().catch(error=>{console.error(error);process.exitCode=1;});
 verifyGalleryStorageRevisionCAS().catch(error=>{console.error(error);process.exitCode=1;});
 exercise(fs.readFileSync('background.js','utf8'),fs.readFileSync('gallery.js','utf8')).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
