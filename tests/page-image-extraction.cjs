@@ -347,8 +347,9 @@ async function main(){
  console.log('PASS cross-session resume from durable next-page checkpoint; prior images and provenance retained');
 
  ph=paginationHarness(['https://site.example/list?page=1','https://site.example/list?page=2']);
- await A.rejects(ph.api.collectPageImagePagination({id:null,url:'https://site.example/list?page=1',detachedResume:true},ph.collect,
+ await A.rejects(ph.api.collectPageImagePagination({id:17,url:'https://site.example/list?page=1',windowId:1,groupId:5,documentId:'doc-source'},ph.collect,
   {mode:'same-origin-pagination',sourceUrl:'https://site.example/list?page=1',nextUrl:'https://evil.example/steal',
+   sourceIdentity:{tabId:17,windowId:1,groupId:5,url:'https://site.example/list?page=1',documentId:'doc-source',complete:true},
    pages:[{index:1,url:'https://site.example/list?page=1',imageCount:1}],images:[{url:'https://images.example/a.jpg'}]}),/分页续采下一页凭证无效/);
  A.deepEqual(ph.removed,[]);A.deepEqual(ph.created,[]);
  console.log('PASS cross-origin resume checkpoint rejected before opening a temporary tab');
