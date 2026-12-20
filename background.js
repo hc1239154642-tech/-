@@ -7540,7 +7540,7 @@ const activeDownloadKeys=new Set();
 function downloadTaskGeneration(item) {
   const value=item?.taskCreatedAt;
   if(typeof value==="number")return Number.isSafeInteger(value)&&value>0?value:0;
-  if(typeof value==="string"&&/^[1-9]\\d*$/.test(value.trim())){
+  if(typeof value==="string"&&/^[1-9]\d*$/.test(value.trim())){
     const parsed=Number(value.trim());
     return Number.isSafeInteger(parsed)&&parsed>0?parsed:0;
   }
