@@ -346,7 +346,7 @@ internal static class Program
 
     private static void WriteReply(Stream output, Reply reply)
     {
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(reply);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(reply, JsonOptions);
         if (bytes.Length > MaxMessageBytes) throw new InvalidDataException("NATIVE_REPLY_TOO_LARGE");
         Span<byte> header = stackalloc byte[4];
         BinaryPrimitives.WriteInt32LittleEndian(header, bytes.Length);
