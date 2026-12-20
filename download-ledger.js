@@ -2,7 +2,7 @@
 (function(root){
 "use strict";
 const NAME="jingsou-download-ledger", STORE="attempts", CHECKS="checks", META="meta", LEGACY_MIGRATION_KEY="legacy-snapshot-v1";
-const FIELDS=new Set(["id","attemptId","identityHash","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","verifiedOriginalByteLength","verifiedOriginalSha256","photoEvidenceId","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts","fileExists","diskCheckedAt","taskCreatedAt","reconciliationPending"]);
+const FIELDS=new Set(["id","attemptId","identityHash","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","verifiedOriginalByteLength","verifiedOriginalSha256","photoEvidenceId","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts","fileExists","diskCheckedAt","diskProbeId","taskCreatedAt","reconciliationPending"]);
 const CFIELDS=new Set(["downloadId","taskId","taskCreatedAt","resultId","sourceEngine","status","reason","format","width","height","bytes","expectedOriginalBytes","checkedAt","originalAuthenticity","sha256","expectedSha256","photoEvidenceId","contentHashStatus"]);
 function redact(v){
   return String(v??"")
@@ -121,7 +121,8 @@ async function putCheck(record,expectedAttempt,diskItem){
         // The live browser receipt supersedes a stale/missing existence flag
         // from an earlier completion event. Commit it with the check so
         // currentVerification never treats a fresh disk confirmation as stale.
-        tx.objectStore(STORE).put({...read.result,fileExists:true,diskCheckedAt:Date.now()});
+        const refreshedAttempt={...read.result,fileExists:true,diskCheckedAt:Date.now()};delete refreshedAttempt.diskProbeId;
+        tx.objectStore(STORE).put(refreshedAttempt);
         tx.objectStore(CHECKS).put(check);
       }
     };

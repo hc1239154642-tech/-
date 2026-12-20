@@ -100,6 +100,9 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   await vm.runInContext('downloadAuditQueue',context);
   assert.equal(ledger.get(5).status,'completed','event reconciliation must use the current browser state');
   assert.equal(ledger.get(5).bytesReceived,100);
+  ledger.set(55,{id:55,status:'completed',taskId:'disk-probe',taskCreatedAt:100,resultId:'r55',sourceEngine:'google',bytesReceived:10,totalBytes:10,diskProbeId:'in-flight'});
+  await context.updateDownloadAudit(55,{status:'completed',bytesReceived:10,totalBytes:10});
+  assert.equal(ledger.get(55).diskProbeId,undefined,'new authoritative browser audit invalidates an older in-flight disk probe');
   assert.equal(ledger.get(5).fileExists,true,'browser DownloadsItem.exists must be persisted as disk evidence');
   await context.updateDownloadAudit(5,{status:'interrupted',errorCode:'SERVER_FAILED'});
   assert.equal(ledger.get(5).status,'completed','a stale terminal event must not downgrade completed');

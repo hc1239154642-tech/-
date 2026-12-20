@@ -18,5 +18,16 @@ const A=require('node:assert/strict'),Disk=require('../download-disk-evidence.js
  A.equal(activeOut[0].fileExists,null,'non-complete attempts must not retain stale disk existence');
  A.equal(activeOut[0].diskEvidenceFresh,false,'non-complete attempts cannot claim fresh disk evidence');
 
- console.log('PASS live quality disk evidence: bounded 50, concurrency <=6, unknown on failure, generation fence, durable readback');
+ // An older query resolving after a newer query must not overwrite it.
+ const raceRow={id:70,status:'completed',taskId:'race',taskCreatedAt:100,resultId:'race-result',sourceEngine:'google',bytesReceived:20,totalBytes:20,updatedAt:1};
+ const raceStore=new Map([[70,{...raceRow,fileExists:true,diskCheckedAt:1}]]);
+ let lockTail=Promise.resolve(),searchCount=0,releaseOld,signalOld;const oldGate=new Promise(r=>releaseOld=r),oldStarted=new Promise(r=>signalOld=r);
+ const raceLedger={withLock(fn){const run=lockTail.then(fn);lockTail=run.catch(()=>{});return run;},async get(id){return raceStore.get(id);},async put(value){raceStore.set(value.id,{...value});}};
+ const raceDownloads={async search({id}){searchCount++;if(searchCount===1){signalOld();await oldGate;return [{id,state:'complete',exists:true}];}return [{id,state:'complete',exists:false}];}};
+ const older=Disk.refresh([raceRow],{downloads:raceDownloads,ledger:raceLedger,now:()=>1000});await oldStarted;
+ const newer=Disk.refresh([raceRow],{downloads:raceDownloads,ledger:raceLedger,now:()=>2000}),newerResult=await newer;releaseOld();const olderResult=await older;
+ A.equal(newerResult[0].diskEvidenceFresh,true);A.equal(newerResult[0].fileExists,false);
+ A.equal(olderResult[0].diskEvidenceFresh,false);A.equal(raceStore.get(70).fileExists,false);
+ A.equal(raceStore.get(70).diskCheckedAt,2000);A.equal(raceStore.get(70).diskProbeId,undefined);
+ console.log('PASS live quality disk evidence: bounded 50, concurrency <=6, unknown on failure, generation fence, durable readback, stale-probe CAS');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -7457,6 +7457,8 @@ function updateDownloadAudit(id, patch, {browserConfirmed=false}={}) {
     const safePatch=staleTerminal
       ? {...patch,status:known.status,errorCode:known.errorCode,failureCategory:known.failureCategory} : patch;
     const next={...known,...safePatch,id,updatedAt:Date.now()};
+    // Browser-owned audit updates supersede in-flight disk probes.
+    delete next.diskProbeId;
     // Durable write first. Failure must not be reported as a persisted audit.
     if(typeof JingSouDownloadLedger!=="undefined")await JingSouDownloadLedger.put(next);
     audit[key]=next;

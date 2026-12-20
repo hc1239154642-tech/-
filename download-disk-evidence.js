@@ -3,16 +3,35 @@
  "use strict";
  const validId=value=>typeof value==="number"&&Number.isSafeInteger(value)&&value>=0;
  const fields=["id","taskId","taskCreatedAt","resultId","sourceEngine","status","bytesReceived","totalBytes","verifiedOriginalSha256","photoEvidenceId"];
+ let probeSequence=0;
  function sameAttempt(a,b){return !!a&&!!b&&fields.every(key=>(a[key]??null)===(b[key]??null));}
+ function newProbeId(id,now){return globalThis.crypto?.randomUUID?.()||String(id)+":"+String(now())+":"+String(++probeSequence)+":"+Math.random().toString(36).slice(2);}
+ async function releaseProbe(id,row,probeId,ledger){
+  if(!probeId)return;
+  try{await ledger.withLock(async()=>{const current=await ledger.get(id);if(sameAttempt(row,current)&&current.diskProbeId===probeId){const next={...current};delete next.diskProbeId;await ledger.put(next);}});}catch{}
+ }
  async function refresh(rows,{downloads=globalThis.chrome?.downloads,ledger=globalThis.JingSouDownloadLedger,now=()=>Date.now()}={}){
   const source=Array.isArray(rows)?rows:[];
   const selected=source.filter(r=>r?.status==="completed"&&validId(r.id)).sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0)||b.id-a.id).slice(0,50);
   const observed=new Map();let cursor=0,active=0,maxActive=0;
-  async function worker(){while(true){const i=cursor++;if(i>=selected.length)return;const row=selected[i],id=row.id;active++;maxActive=Math.max(maxActive,active);let exists=null,checkedAt=0,persisted=false;
-   try{if(typeof downloads?.search!=="function"||!ledger?.withLock||!ledger?.get||!ledger?.put)throw Error("LIVE_DISK_READ_UNAVAILABLE");
+  async function worker(){while(true){const i=cursor++;if(i>=selected.length)return;const row=selected[i],id=row.id;active++;maxActive=Math.max(maxActive,active);let exists=null,checkedAt=0,persisted=false,probeId="";
+   try{
+    if(typeof downloads?.search!=="function"||!ledger?.withLock||!ledger?.get||!ledger?.put)throw Error("LIVE_DISK_READ_UNAVAILABLE");
+    probeId=newProbeId(id,now);
+    const reserved=await ledger.withLock(async()=>{const current=await ledger.get(id);if(!sameAttempt(row,current))return false;await ledger.put({...current,diskProbeId:probeId});return true;});
+    if(!reserved)throw Error("DISK_PROBE_SUPERSEDED");
     const found=await downloads.search({id}),item=Array.isArray(found)?found.find(v=>v?.id===id):null;
-    if(item&&item.id===id&&item.state==="complete"&&typeof item.exists==="boolean"){exists=item.exists;checkedAt=now();persisted=await ledger.withLock(async()=>{const current=await ledger.get(id);if(!sameAttempt(row,current))return false;await ledger.put({...current,fileExists:exists,diskCheckedAt:checkedAt});return true;});if(!persisted){exists=null;checkedAt=0;}}
-   }catch{exists=null;checkedAt=0;persisted=false;}
+    if(item&&item.id===id&&item.state==="complete"&&typeof item.exists==="boolean"){
+     exists=item.exists;checkedAt=now();
+     persisted=await ledger.withLock(async()=>{
+      const current=await ledger.get(id);
+      if(!sameAttempt(row,current)||current.diskProbeId!==probeId)return false;
+      const next={...current,fileExists:exists,diskCheckedAt:checkedAt};delete next.diskProbeId;
+      await ledger.put(next);return true;
+     });
+     if(!persisted){exists=null;checkedAt=0;}
+    }else await releaseProbe(id,row,probeId,ledger);
+   }catch{await releaseProbe(id,row,probeId,ledger);exists=null;checkedAt=0;persisted=false;}
    observed.set(id,{fileExists:exists,diskCheckedAt:checkedAt,fresh:exists!==null&&persisted});active--;
   }}
   await Promise.all(Array.from({length:Math.min(6,selected.length)},worker));
