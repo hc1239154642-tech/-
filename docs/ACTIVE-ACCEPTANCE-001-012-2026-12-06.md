@@ -1,3 +1,14 @@
+## 2026-12-20｜图库重试入口拒绝缺失/非法 generation 身份（GALLERY-RETRY-GENERATION-STRICT-01）
+
+- **根因｜STATIC_PROVEN**：`galleryRetryGeneration` 原先将 `snapshot.createdAt` 通过 `Number(value)||0` 归一化；缺失、null、空字符串、空白、false、NaN 等都可能折叠为 generation 0。显式 `retryGalleryEngineOnce(..., createdAt)` 分支也使用相同宽松转换。这绕过了 `adaptive-search-scheduler.js` 与 `gallery-retry-queue.js` 已建立的安全整数/非空数字字符串身份契约，使上游无效输入可伪装成有效的 generation 0。
+- **生产源码修复**：新增 `isGalleryRetryGeneration`，只接受安全整数 number 或非空且可解析为安全整数的数字字符串；snapshot 缺失/非法代次失败关闭为 `GALLERY_TASK_GENERATION_INVALID`；请求代次非法同样拒绝，合法但不匹配仍报 `SEARCH_TASK_CHANGED`。显式代次入口复用同一 helper，避免两条入口语义分叉。保留合法 generation 0 与数字字符串兼容。
+- **回归测试**：新增 `tests/main-v4-gallery-retry-generation.cjs`，覆盖安全整数、0、数字字符串、缺失 task、缺失/null/空白/布尔/非有限/小数/超安全整数、请求代次不匹配，以及显式入口复用校验器；接入分支 workflow 并加入 Guard 精确测试映射。
+- **精确 Blob**：`background.js` `88bcfe1ffd4188a21f6b24c057fe60539c01f9ec`；回归测试 `078fd22a28460ef8e056d5181afb45caa6bbc423`；Guard `c2033b626296698c551af63fd2366ea695625486`；workflow `347c5dee0e53dce32b9bf56d57e713e42cf40ea7`。Guard 的 background after pin 与新增测试路径/blob 均已精确回读匹配。
+- **工具侧验证**：从精确生产 Blob 提取 helper 执行 41 项行为断言，全部 PASS；完整新增 CJS 通过 `new Function` 语法解析。此为 V8 工具侧验证，不冒充 Node 原生测试。
+- **CI/验收边界**：关联 Push Run `50600770325` completed/failure，但 Jobs=0、Artifacts=0，按 V1.11.9 分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`；原生 Node CJS、Python Guard、有效 Actions Job、Chromium、真实网站、Windows Chrome、七界面和 I01–I12 均未因此通过。main 上的 base workflow 仍只允许 `integration/v4-convergence`，PR 分支 workflow 的放行条件不能覆盖 base workflow；不改 main、不绕过门禁。PR #102 继续 OPEN / DRAFT / TEST-ONLY，不合并、不打包、不发布。
+
+---
+
 ## 2026-12-20｜图库跨上下文写入版本 CAS、恢复领取与任务中心回读一致性（GALLERY-STORAGE-REVISION-CAS-02）
 
 - **Git 基线**：PR #102 / fix/v4-host-feedback-20261207；本轮起始 HEAD e1073b45f0fd6d7b7203f20324c4d6f6353d900c；base main c96974d8703c285e40ed97ff960b95d31dddfc03；PR OPEN / DRAFT / 未合并。
