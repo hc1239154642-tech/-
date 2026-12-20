@@ -239,9 +239,9 @@ AUTHORIZED = {
     },
     'tests/page-image-details.cjs': {
         'before': None,
-        'after': ('100644', 'f58ef1a2dec87e5b1edf11caa724b128b0762e7e'),
+        'after': ('100644', '8b3d481345e72a23ea942b5a68bddfd136adb383'),
         'test': 'tests/page-image-details.cjs',
-        'test_blob': ('100644', 'f58ef1a2dec87e5b1edf11caa724b128b0762e7e'),
+        'test_blob': ('100644', '8b3d481345e72a23ea942b5a68bddfd136adb383'),
     },
     'tests/wf-hd-background.cjs': {
         'before': None,
@@ -476,7 +476,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'd10280fd285f7dd13c37451ecc8637fa946ca3ea'),
         'tests': [
-            {'path': 'tests/page-image-details.cjs', 'blob': ('100644', 'f58ef1a2dec87e5b1edf11caa724b128b0762e7e')},
+            {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '8b3d481345e72a23ea942b5a68bddfd136adb383')},
         ],
     },
     'gallery-hd-background.js': {
@@ -2186,7 +2186,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
             {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '078fd22a28460ef8e056d5181afb45caa6bbc423')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '1592b13639e43833c5997e96b3d5641bf4390d22')},
-            {'path': 'tests/page-image-details.cjs', 'blob': ('100644', 'f58ef1a2dec87e5b1edf11caa724b128b0762e7e')},
+            {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '8b3d481345e72a23ea942b5a68bddfd136adb383')},
             {'path': 'tests/wf-hd-background.cjs', 'blob': ('100644', '4d62960b05279bc3327a6fa5c7aa665609a27cfa')},
                     {'path': 'tests/v4-abcd-r6.cjs', 'blob': ('100644', 'a9adab2f9a9c3677f7a953f457ee6579bc1ece5c')},
 ],
@@ -3362,7 +3362,7 @@ def verify_ledger(rows, old, source, candidate, retired=()):
 
 # Single source of truth for supplemental regression and historical evidence pins.
 PINNED_FILES = (
-    ('tests/page-image-details.cjs', 'f58ef1a2dec87e5b1edf11caa724b128b0762e7e'),
+    ('tests/page-image-details.cjs', '8b3d481345e72a23ea942b5a68bddfd136adb383'),
     ('tests/wf-hd-background.cjs', '4d62960b05279bc3327a6fa5c7aa665609a27cfa'),
     ('tests/g-action-chain.cjs', 'c451736ed6165416d339bff2ad79edfee328dfce'),
     ('tests/main-v4-legacy-21081725.cjs', '788598a1fb473a36991dd7d5cac7ed632340ef7f'),

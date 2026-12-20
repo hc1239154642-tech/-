@@ -294,7 +294,7 @@ async function main() {
       detailUrl: "https://site.example/item/cap-isolation-" + i
     })),
     detailRows: tab => {
-      const index = Number(tab.url.match(/cap-isolation-(\\d+)/)?.[1] || 0);
+      const index = Number(tab.url.match(/cap-isolation-(\d+)/)?.[1] || 0);
       return detailAssetUrls.slice(index * 3, index * 3 + 3).map(url => ({ url, width: 1600, height: 1200 }));
     }
   });
