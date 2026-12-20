@@ -3535,7 +3535,7 @@ PINNED_FILES = (
     ('tests/main-v4-retry-final-write-fence.cjs', 'ce54bfe08d5196e83bd8a2a7dbe8f83ea5d3b422'),
     ('tests/main-v4-gallery-retry-generation.cjs', '3aacf8614413588c94f9bf18d7ee070450823f08'),
     ('tests/global-search-task-manager.cjs', 'ff0e1aacc6ed93227588852de1c50ef4c402d703'),
-    ('tests/gallery-retry-queue.cjs', 'eec1a0f3a764a64ec3c2d9cf5b777b795ddcb134'),
+    ('tests/gallery-retry-queue.cjs', '90bf7f4238d40db29598559de2d92eaef508683e'),
     ('tests/main-v4-retry-original-group.cjs', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f'),
     ('tests/wf-shopify-upload-result-fence.cjs', '90d39a8b3d6319c6aa24d920457612af14a73a1a'),
     ('tests/wf-upload-document-receipt.cjs', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf'),
