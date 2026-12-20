@@ -1,3 +1,12 @@
+## 2026-12-20｜图库验证记录面板点击状态回归修正（GALLERY-EVIDENCE-PANEL-TOGGLE-25）
+
+- **精确父基线**：PR #102 HEAD `16495206aa5de4ab5530123953c0f9aa04263265`；host-scope DOM test Blob `8c12bf3666e6669a3da5cf88dc74763e9a090eec`，download workflow Blob `6e9b1bb44216cc36e1ea144093602c88c809d65f`。
+- **本轮成功项**：Push Run `50654267114` 的 download-evidence Job `156302497931` 已完成 Node 跨模块回归、Playwright Chromium page extraction、Python Guard self-test 与 Full V4 source admission，全部 SUCCESS；Full V4 Guard 不再因 workflow pin 阻断。七界面 Python 聚合器 `20/20 PASS`，Native Messaging optional-only 版本身份检查 PASS。
+- **新 UI 失败根因**：同一 Run UI Job `156302497670` 已执行 host-scope 测试前 5 项 PASS，随后第 26 行断言失败。测试在点击“验证记录”按钮之前手动把 `details#galleryEvidenceMaintenance` 设置为 open；生产按钮的正式 click handler 是 toggle，因此点击后正确地将已打开面板关闭。错误在测试预置状态，与产品 toggle 行为一致性相反。
+- **测试修复**：删除首次测试流程中手动预开面板的副作用，先断言默认 closed，再通过真实按钮 click 验证 open；保留正式注册 click/contextmenu handler，不注入替代生产 handler。将 `tests/ad-original-python-dom.py`、`tests/host-scope-icon-dom.py`、`tests/v4-version-identity.py` 纳入 PR path filter，确保改动这些测试本身也触发对应回归。
+- **Guard 同步**：host-scope test 新 Blob `d76318d0ac23159f4823c37f5ffbc048ac41a70c`、download workflow 新 Blob `1acb21b61da5f2e7406fc9f0f46b223535618d28` 同步更新精确 Guard pins。
+- **待验证**：本修复尚未由新 SHA Runner 执行；七界面后续用例、UI-01—07 离线截图证据、Windows Native Host build/protocol/install/uninstall safety 仍须逐项看新 Run 结果。父 SHA 上的 Windows Job `156302786032` 尚未取得终态，不提前标记 PASS。PR #102 继续 OPEN / DRAFT / 未合并 / TEST-ONLY。
+
 ## 2026-12-20｜download workflow 的 PowerShell publish scalar 修正（WORKFLOW-YAML-PUBLISH-COMMAND-22）
 
 - **actionlint 已给出精确根因**：PR Run \`50653232575\` 下载 actionlint 成功并执行 lint；日志报告 \`.github/workflows/main-v4-initial-admission.yml:295\` 的未引用 \`run: dotnet publish ... -p:PublishSingleFile=true -o "$env:RUNNER_TEMP\\..."\` 无法解析为 YAML。后续提交已将 main workflow 改为 \`run: |\` block scalar（当前 Blob \`2706f876...\`）。

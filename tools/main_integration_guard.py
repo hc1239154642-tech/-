@@ -2249,7 +2249,7 @@ AUTHORIZED = {
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
             {'path': 'tests/m149-yandex-97-manifest-preparation.py', 'blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
             {'path': 'tests/yandex-tr-97case-replay-validator.py', 'blob': ('100644', '2eeff6ebf31f5143160c9b2b35366bf247ec217c')},
-            {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '8c12bf3666e6669a3da5cf88dc74763e9a090eec')},
+            {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', 'd76318d0ac23159f4823c37f5ffbc048ac41a70c')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'e96c4f3f546b4bca640e7baa79bc2a518c1a1854')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
 ],
@@ -3599,7 +3599,7 @@ PINNED_FILES = (
     ('tests/kz-native-host-protocol.cjs', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74'),
     ('tests/kz-native-host-uninstall-safety.ps1', 'f2924bf5ae7ebee2e0b3cc60904e58b5c708f950'),
     ('tests/kz-native-host-install-safety.ps1', 'ca97edb07365569b967c009e08232d148f808945'),
-    ('.github/workflows/download-evidence-consistency.yml', '6e9b1bb44216cc36e1ea144093602c88c809d65f'),
+    ('.github/workflows/download-evidence-consistency.yml', '1acb21b61da5f2e7406fc9f0f46b223535618d28'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
 )
 
