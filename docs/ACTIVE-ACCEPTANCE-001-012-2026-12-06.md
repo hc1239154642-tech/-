@@ -3,7 +3,7 @@
 - **根因｜STATIC_PROVEN**：downloadImages() 在 Chrome 已接受下载请求后，首次写入权威 IndexedDB 下载账本若遇到瞬时失败，只记录 console warning 并继续；与此同时，chrome.downloads.onChanged 的终态事件在找不到已归属的 queued 记录时会按设计忽略。若下载在 queued 写入成功前已完成，完成事件会被丢弃，且旧逻辑没有强制补齐归属记录，造成浏览器已完成但下载历史缺行。
 - **生产修复**：queued 审计记录现在最多进行 3 次有界重试；只有权威写入成功后才计入 queued 回执。三次仍失败时尝试取消浏览器下载并将该条计为失败，不再吞掉持久化错误。成功后仍立即查询 Chrome DownloadsItem，回读并合并快速完成/中断状态及浏览器报告字节数、MIME；原图 SHA-256 仍表示下载前真实读取的原图字节摘要，实际保存文件的核验必须通过下载文件回读检查，不能用 DownloadsItem 元数据冒充文件字节哈希。
 - **回归补强**：扩展 tests/cross-module-storage-download-regression.cjs，注入首次 IndexedDB put 瞬时失败，并令 Chrome 查询立即返回 completed；验证重试后历史记录最终为 completed，保留 photo evidence SHA-256 与真实浏览器 bytesReceived。保留既有预览/未同步证据不得标为 verified-original 的保护。
-- **精确 Blob**：background.js 89602b1c5c6a0dee4b936c07e05ee03419f15b6c；tests/cross-module-storage-download-regression.cjs e4d2cde6c9994773d4f9720ce7b31de266d0f71a；tools/main_integration_guard.py e277e74f9023e391fd880fccef1e985ce4a266f9。
+- **精确 Blob**：background.js aa563b25044011c037e18e43ee2abf0f1ebc2267；tests/cross-module-storage-download-regression.cjs e4d2cde6c9994773d4f9720ce7b31de266d0f71a；tools/main_integration_guard.py 0dcbe24d42f247d1349a32e25dee1be1decdc151。
 - **本轮验证**：两文件 JS/CJS 语法解析 PASS；从当前生产源码提取 downloadImages / updateDownloadAudit 的工具侧 V8 行为 harness，注入首次账本写入失败及快速完成回读，最终 queued=1、failed=0、账本 status=completed、bytesReceived=100、verifiedOriginalSha256 保持一致，PASS。该 harness 使用工具侧 V8 mock，不是原生 Node、真实 IndexedDB 或 Chrome Downloads API。
 - **未运行边界**：原生 Node 完整 CJS、Python Guard、有效 Actions Job、Chromium/Playwright、真实 CDN 下载、下载目录文件 SHA-256 回读、Windows Chrome 均 NOT_RUN。当前最新 Push Run 若仍为零 Job，不计 CI 通过。PR #102 保持 OPEN / DRAFT / TEST-ONLY，不合并、不打包、不发布。无真实子代理 spawn 能力，本轮单 Agent 执行。
 
