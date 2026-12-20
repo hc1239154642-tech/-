@@ -7,9 +7,10 @@
  function create({onChange=()=>{}}={}){
   const queues=new Map(),pausedTasks=new Set();
   const queueKey=(taskId,generation)=>JSON.stringify([String(taskId),Number(generation)]);
-  const findQueue=(taskId,generation)=>{
-   if(Number.isSafeInteger(Number(generation)))return queues.get(queueKey(taskId,generation))||null;
-   let found=null;for(const row of queues.values())if(row.taskId===taskId)found=row;return found;
+  const hasGeneration=generation=>generation!==undefined&&generation!==null&&Number.isSafeInteger(Number(generation));
+  const findQueues=(taskId,generation)=>{
+   if(hasGeneration(generation)){const q=queues.get(queueKey(taskId,generation));return q?[q]:[];}
+   return [...queues.values()].filter(row=>row.taskId===taskId);
   };
   const identity=e=>String(e.generation)+"\u0000"+e.engineId;
   const notify=(q,phase,entry,extra={})=>{
@@ -68,32 +69,42 @@
   function pause(taskId,generation){
    if(typeof taskId!=="string"||!taskId)return false;
    const key=Number.isSafeInteger(Number(generation))?queueKey(taskId,generation):taskId;pausedTasks.add(key);
-   const q=findQueue(taskId,generation);if(q){q.paused=true;notify(q,"paused",null);}return true;
+   for(const q of findQueues(taskId,generation)){q.paused=true;notify(q,"paused",null);}return true;
   }
   function resume(taskId,generation){
    if(typeof taskId!=="string"||!taskId)return false;
    const key=Number.isSafeInteger(Number(generation))?queueKey(taskId,generation):taskId;pausedTasks.delete(key);
-   const q=findQueue(taskId,generation);if(q){q.paused=false;notify(q,"resumed",null);pump(q);}return true;
+   for(const q of findQueues(taskId,generation)){q.paused=false;notify(q,"resumed",null);pump(q);}return true;
   }
   function cancelPending(taskId,generation){
-   const q=findQueue(taskId,generation);if(!q)return 0;const removed=q.items.splice(0);
-   for(const e of removed){q.known.delete(identity(e));notify(q,"cancelled",e,{active:false});}
-   q.paused=false;pausedTasks.delete(queueKey(q.taskId,q.generation));if(!Number.isSafeInteger(Number(generation)))pausedTasks.delete(taskId);
-   settleIdle(q);return removed.length;
+   const rows=findQueues(taskId,generation);let total=0;
+   for(const q of rows){
+    const removed=q.items.splice(0);total+=removed.length;
+    for(const e of removed){q.known.delete(identity(e));notify(q,"cancelled",e,{active:false});}
+    q.paused=false;pausedTasks.delete(queueKey(q.taskId,q.generation));settleIdle(q);
+   }
+   if(!hasGeneration(generation))pausedTasks.delete(taskId);
+   return total;
   }
   function cancel(taskId,generation){
-   const q=findQueue(taskId,generation);if(!q)return {accepted:false,pending:0,active:false,engineIds:[]};
-   q.cancelEpoch++;q.cancelling=true;const removed=q.items.splice(0),engineIds=[...new Set([...q.inFlight.values()].map(e=>e.engineId))];
-   for(const e of removed){q.known.delete(identity(e));notify(q,"cancelled",e,{active:false});}
-   q.paused=false;pausedTasks.delete(queueKey(q.taskId,q.generation));if(!Number.isSafeInteger(Number(generation)))pausedTasks.delete(taskId);
-   notify(q,"cancelling",null,{pendingCancelled:removed.length,submittedCancelled:q.inFlight.size,active:q.inFlight.size>0});
-   if(!q.inFlight.size){q.cancelling=false;settleIdle(q);}
-   return {accepted:true,pending:removed.length+q.inFlight.size,active:q.inFlight.size>0,engineIds};
+   const rows=findQueues(taskId,generation);if(!rows.length)return {accepted:false,pending:0,active:false,engineIds:[]};
+   let pending=0,active=false;const engineIds=new Set();
+   for(const q of rows){
+    q.cancelEpoch++;q.cancelling=true;const removed=q.items.splice(0);
+    for(const e of removed){q.known.delete(identity(e));notify(q,"cancelled",e,{active:false});}
+    q.paused=false;pausedTasks.delete(queueKey(q.taskId,q.generation));
+    const submitted=[...q.inFlight.values()];for(const e of submitted)engineIds.add(e.engineId);
+    pending+=removed.length+q.inFlight.size;active=active||q.inFlight.size>0;
+    notify(q,"cancelling",null,{pendingCancelled:removed.length,submittedCancelled:q.inFlight.size,active:q.inFlight.size>0});
+    if(!q.inFlight.size){q.cancelling=false;settleIdle(q);}
+   }
+   if(!hasGeneration(generation))pausedTasks.delete(taskId);
+   return {accepted:true,pending,active,engineIds:[...engineIds]};
   }
-  function waitForIdle(taskId,generation){const q=findQueue(taskId,generation);if(!q)return Promise.resolve();return new Promise(resolve=>q.waiters.add(resolve));}
+  function waitForIdle(taskId,generation){return Promise.all(findQueues(taskId,generation).map(q=>new Promise(resolve=>q.waiters.add(resolve))));}
   function snapshot(taskId,generation){
-   const q=findQueue(taskId,generation);return q?{running:q.running,paused:q.paused,active:"",cancelling:q.cancelling===true,
-    pending:[...q.items.map(x=>x.engineId),...Array.from(q.inFlight.values(),x=>x.engineId)]}:{running:false,paused:false,active:"",cancelling:false,pending:[]};
+   const rows=findQueues(taskId,generation);return {running:rows.some(q=>q.running),paused:rows.some(q=>q.paused),active:"",
+    cancelling:rows.some(q=>q.cancelling===true),pending:rows.flatMap(q=>[...q.items.map(x=>x.engineId),...Array.from(q.inFlight.values(),x=>x.engineId)])};
   }
   return {enqueue,pause,resume,cancelPending,cancel,waitForIdle,snapshot};
  }
