@@ -1136,7 +1136,7 @@ AUTHORIZED = {
         'before': ('100644', 'b568936d46635abcb1edc363608e818567cda959'),
         'after': ('100644', '7fcf6c7eaa4db95b3d3702f5034a9c1448b7cbf1'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
-        'test_blob': ('100644', '5adf7d45569bf89002fad82b4bfb614ec00bce76'),
+        'test_blob': ('100644', 'a351985d44b170904f5e182d1a1da24661970a1a'),
 
 
 
@@ -1152,7 +1152,7 @@ AUTHORIZED = {
         'before': ('100644', '4c89ca0fc9d71e86e169d6e6271a1c7c6d385e16'),
         'after': ('100644', '71309b0ee8aad7c6ef584327bd133e6513155973'),
         'tests': [
-            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', '5adf7d45569bf89002fad82b4bfb614ec00bce76')},
+            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'a351985d44b170904f5e182d1a1da24661970a1a')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '9a7cdf3506f7df49b83b1d40e828f0a297b458e7')},
         ],
 
@@ -2208,7 +2208,7 @@ AUTHORIZED = {
             {'path': 'tests/yandex-tr-97case-replay-validator.py', 'blob': ('100644', '2eeff6ebf31f5143160c9b2b35366bf247ec217c')},
             {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '8c9ee7cc3e13b1062b21d790fd50ab9131ba1a9a')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
-            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', '5adf7d45569bf89002fad82b4bfb614ec00bce76')},
+            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'a351985d44b170904f5e182d1a1da24661970a1a')},
             {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '3aacf8614413588c94f9bf18d7ee070450823f08')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '1592b13639e43833c5997e96b3d5641bf4390d22')},
             {'path': 'tests/r15-s63-r12-site-pagination-policy.cjs', 'blob': ('100644', 'dbdc9ab3c5ac5f0ef3f4aa05fa39b994b41283e7')},
