@@ -38,7 +38,7 @@ A.equal(helper(snapshot,ledgerSnapshot,[]).sourceEvidenceBound,0,'an ID without 
 A.equal(helper(snapshot,ledgerSnapshot,[]).sourceEvidenceUnverified,1,'an orphan evidence ID is reported as unverified');
 A.equal(helper(snapshot,ledgerSnapshot,[],false).sourceEvidenceAvailable,false,'unreadable evidence store must not be reported as an empty valid store');
 A.equal(helper(snapshot,ledgerSnapshot,[{...photoRecord,sourcePage:'https://site.example.com/other'}]).sourceEvidenceBound,0,'a source-page mismatch invalidates the evidence binding');
-const stored={['galleryTask:'+task.taskId]:snapshot,extractedImages:snapshot,[galleryQuality.PHOTO_EVIDENCE_KEY]:{version:2,entries:[photoRecord,{...photoRecord,createdAt:101}]}};
+const stored={['galleryTask:'+task.taskId]:snapshot,extractedImages:snapshot,[galleryQuality.PHOTO_EVIDENCE_KEY]:{schema:1,records:[photoRecord]}};
 const storage={get:async keys=>Object.fromEntries(keys.map(key=>[key,stored[key]]))};
 const locks={request:async(_name,fn)=>fn()};
 (async()=>{
