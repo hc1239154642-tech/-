@@ -1,3 +1,11 @@
+## 2026-12-20｜Retry checkpoint 摘要覆盖控制元数据（RETRY-CHECKPOINT-CONTROL-DIGEST-09）
+
+- **生产源码**：`retryCheckpointDigest` 与 checkpoint 创建时的 proof material 现在共同覆盖 version、phase、task generation、engine、tabId、tabIdentity、cursor、page/pageUrl/nextUrl/documentId/mode、上传回执、已提交/暂存图片摘要、实际暂存 payload、localImage、recoveryProofEligible、requiresUserAction、replaySafe。原先部分控制字段只单独判断而未绑定摘要，现统一纳入 SHA-256 证明材料；篡改阶段、导航字段、版本或用户动作标志都会导致摘要不匹配。
+- **回归测试**：新增 10 个字段篡改用例，覆盖 phase/version/tabId/page/pageUrl/nextUrl/documentId/mode/requiresUserAction/replaySafe；同时验证未修改 checkpoint 摘要稳定。
+- **源码**：`background.js` blob `f6e052825c31b5fac695d501729cb750568d2698`；`tests/main-v4-retry-final-write-fence.cjs` blob `0cc808b860f51ea74cb74583b019868719a0f678`；Guard blob `a80cfd7f7ab53224ab282e5ac42170e62977636e`。Guard 的 background 与 retry test pins 均精确匹配。
+- **定向验证**：background.js / tasks.js / retry test CJS 语法解析 3/3 PASS；10 项字段篡改断言通过。工具侧验证使用确定性测试摘要垫片，仅验证字段绑定关系，不冒充真实 SHA-256 执行。
+- **未运行**：原生 Node CJS、Python Guard、有效 GitHub Actions jobs、Windows Chrome 与真实引擎测试仍为 NOT_RUN；需由可执行 repo runtime 验证原生 WebCrypto SHA-256 和完整存储事务。PR #102 保持 OPEN / Draft / TEST-ONLY。
+
 ## 2026-12-20｜只读重试恢复终态状态 CAS 防覆盖（RETRY-CHECKPOINT-STATUS-CAS-09）
 
 - **精确基线**：PR #102 / `fix/v4-host-feedback-20261207`；修复前 HEAD `f54b5ab4a1eced29271c516f12a1e6cf767089ff`。代码提交 `b542e400f0307e7158b473c96bab44626c0428bd`；回归测试提交 `626b273fa13a4a1e39df9d6c8d55e70060d5fb5d`；测试导入顺序修正 `7b68273db46118f2663d8c1c67b185f9cc6a0bc8`；Guard 同步 `137fd5599d6f6988924c495ef75f65bd9ccd7d52`。
