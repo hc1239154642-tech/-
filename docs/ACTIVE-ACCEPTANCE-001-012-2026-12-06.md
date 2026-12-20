@@ -1,3 +1,13 @@
+## 2026-12-20｜PR #102 本批次最新回读与零作业工作流状态（BATCH-READBACK-01）
+
+- **Git 身份**：fix/v4-host-feedback-20261207 分支与 PR #102 head 均为 1826af2939840902925dd18f53760d32e3726147；PR OPEN / DRAFT / 未合并。源码提交链：800bf5838df9cb3135603a0524633af3674e8ea6（来源凭据脱敏）、a9eca2f0e8d4a75b7f4a7fba7c5e0f95d1b68c54（高清候选 MIME 字节签名）、e150ee2b296d544ef325cdeffef6b517cc3277b0（高清跨引擎来源页归一）；对应台账提交 fb33049ade4a419aafa02e4e0aabebae6ea18687、c6eed03798d9ab9c0d9a0af06121de722177532e、1826af2939840902925dd18f53760d32e3726147。
+- **定向验证回读**：来源 URL 脱敏链 V8 PASS；后台高清 descriptor 对真实字节签名与 Content-Type 不一致时失败关闭的 V8 PASS；高清 sourcePeerCandidates 在 token/fragment 不同但发布者页一致时返回 advisory candidate、非敏感 view 不同时拒绝、签名原图 URL 保持不变的 V8 PASS。修改后的 JS/CJS 文件语法解析 PASS。工具侧 V8 不等同 Node 原生测试或浏览器实机。
+- **Actions 状态**：最新 Push Run 50589127867 状态 completed/failure，但 GitHub 返回 Jobs=[]；该运行没有执行步骤、日志或测试断言。当前 head 的 pull_request 事件没有可用 workflow run。判定为 WORKFLOW_ZERO_JOBS / CI_NOT_EXECUTED / NOT_RUN，不归因为源码测试失败，也不虚构 PASS。
+- **Guard 回读**：tools/main_integration_guard.py 已绑定 background.js、search-continuation.js、gallery.js、gallery-hd-background.js、gallery-hd-rules.js 的新 after Blob，并绑定 page extraction、cross-engine provenance、HD DOM、v4-abcd-r6 回归文件 Blob；但 guard 本身未在有效 CI job 中执行，状态仍 NOT_RUN。
+- **验收与报告边界**：CURRENT-BASELINE 与 V4-FUNCTION-INHERITANCE-GATE 的 I01–I12 为 7 PARTIAL / 5 OPEN。manifest 为 V4.0.0.28（75 host permissions、2 optional host permissions）。docs/MAIN-V4-FINAL-CONSOLIDATED-EVIDENCE-2026-12-04.md 属 PR #100 历史综合证据；docs/FINAL-TEST-1.19.30.md 属旧版本/旧 PR 报告，均不得覆盖 PR #102 当前验收。最新 Release v1.19.31 与当前 V4.0.0.28 Draft PR 不同线；BUILD-IDENTITY 标记 SOURCE_TREE_METADATA，不是可安装产物身份。
+- **本批次交付边界**：已真实修改生产源码及回归/Guard/活动台账；未生成或发布安装包。Node 原生 CJS、完整 workflow、Chromium/Playwright、真实 Google/Bing/Yandex/Baidu/Sogou 页面、Windows Chrome、图库保存关闭重开、原图 SHA-256 与下载链仍 NOT_RUN。I01–I12、详情页高清原图自动关联、失败分页一键恢复、低置信度 OG/JSON-LD 资格、七界面与 Windows Host 验收均不关闭。
+- **协作真实性**：当前可用工具没有真实子代理启动能力；本批次为单 Agent 源码执行与 SELF_REVIEW，不将并发 API 请求或自审冒充 5 个子代理。Software Development Audit V1.11.9 与仓库 AGENTS.md 继续为执行依据。
+
 ## 2026-12-20｜高清跨引擎来源页身份归一与本批次定向验证补记（HD-SOURCE-PEER-CANONICAL-01）
 
 - **根因｜STATIC_PROVEN**：gallery-hd-rules.js 的 sourcePeerCandidates 原先将 sourcePage 按完整原始 URL 精确比较，并要求无 fragment。普通网页来源凭据脱敏前已保存的旧图库记录，可能因 token 不同或 fragment 不同而无法关联同一发布者页面，导致高清跨引擎同页候选漏检。不能通过放宽候选图片 URL 校验来修复，否则会误动签名原图地址。
