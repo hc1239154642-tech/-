@@ -3628,12 +3628,27 @@ function writeGalleryTask(snapshot, activate = false, canWrite = () => true) {
     // Never replace a conflicting named record or revive an old alias-only task.
     if(named&&!sameGeneration(named)||!named&&alias&&!sameGeneration(alias)||activate&&alias&&!sameGeneration(alias))
       throw Error("GALLERY_TASK_GENERATION_MISMATCH");
+    const expectedRevision=Number.isSafeInteger(snapshot.galleryWriteRevision)?snapshot.galleryWriteRevision:0;
+    const namedRevision=sameGeneration(named)?(Number.isSafeInteger(named.galleryWriteRevision)?named.galleryWriteRevision:0):null;
+    const aliasRevision=sameGeneration(alias)?(Number.isSafeInteger(alias.galleryWriteRevision)?alias.galleryWriteRevision:0):null;
+    if(namedRevision!==null&&aliasRevision!==null&&namedRevision!==aliasRevision)
+      throw Error("GALLERY_ALIAS_REVISION_MISMATCH");
+    const actualRevision=namedRevision??aliasRevision??0;
+    if(expectedRevision!==actualRevision)throw Error("GALLERY_WRITE_REVISION_CONFLICT");
     const safeSnapshot=sanitizeGallerySourceProvenance(snapshot);
     const safeExisting=sanitizeGallerySourceProvenance(named||alias);
-    const merged=sanitizeGallerySourceProvenance(JingSouGalleryQuality.preserveGalleryEvidence(safeSnapshot,safeExisting));
+    const merged=sanitizeGallerySourceProvenance({
+      ...JingSouGalleryQuality.preserveGalleryEvidence(safeSnapshot,safeExisting),
+      galleryWriteRevision:actualRevision+1
+    });
     const values = {[key]: merged};
-    if (activate || sameGeneration(alias)) values.extractedImages = merged;
+    const writeAlias=activate||sameGeneration(alias);
+    if(writeAlias)values.extractedImages=merged;
     await chrome.storage.local.set(values);
+    const readback=(await chrome.storage.local.get(Object.keys(values)))||{};
+    const stable=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+    if(stable(readback[key])!==stable(merged))throw Error("GALLERY_WRITE_READBACK_MISMATCH");
+    if(writeAlias&&stable(readback.extractedImages)!==stable(merged))throw Error("GALLERY_ALIAS_READBACK_MISMATCH");
     return current;
   }));
   return galleryWriteQueue;
