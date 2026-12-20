@@ -441,7 +441,8 @@ if(chrome.tabs?.onRemoved)chrome.tabs.onRemoved.addListener(tabId=>{
   for(const [groupKey,group] of galleryRetryManagerGroups){
    try{const identity=JSON.parse(groupKey);if(identity[0]!==galleryTaskId)continue;
     globalSearchManager.cancel(group.taskId,group.generation);
-    closeGalleryRetryManagerGroup(galleryTaskId,group.generation);
+    const closing=globalSearchManager.closeTaskGroup(group.taskId,group.generation);
+    if(closing.taskPromise)void closing.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(groupKey)===group)galleryRetryManagerGroups.delete(groupKey);pausedGalleryRetryGroups.delete(groupKey);});
    }catch{}
   }
  }
