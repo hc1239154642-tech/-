@@ -2452,7 +2452,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '696365d035a0d2bcdba2649d334fedd67cfa531f'),
+        'after': ('100644', '449939adefd6196c65264988e56a0fdf4ffa4574'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
@@ -2470,7 +2470,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '92a0c28524197f29be0907283478a84ea46bd970')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '92a0c28524197f29be0907283478a84ea46bd970')},
-            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', '18e9facb76d5db5c09fdc5c848ca1ec2fac1d801')},
+            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', '00cdb389901f3ac48a54180b5ba8e351cf4ad270')},
         ],
 
 
@@ -3534,7 +3534,7 @@ PINNED_FILES = (
     ('tests/main-v4-search-never-auto-download.cjs', '8e9387505682bbfcc4bca0ecaebef525a54ca473'),
     ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
     ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
-    ('tests/cross-module-storage-download-regression.cjs', '18e9facb76d5db5c09fdc5c848ca1ec2fac1d801'),
+    ('tests/cross-module-storage-download-regression.cjs', '00cdb389901f3ac48a54180b5ba8e351cf4ad270'),
     ('download-disk-evidence.js', 'ab657f3556e65572146d8eeb0ac7436ae385bec1'),
     ('tests/download-disk-evidence.cjs', 'cda83ef8d1c200c4422abb3305fd98daea5a469a'),
     ('.github/workflows/download-evidence-consistency.yml', 'cc0410fa92966e3c7d55286882c906902c2ec1bc'),

@@ -1,3 +1,12 @@
+## 2026-12-20｜下载审计单飞合并不得丢失扫描快照之后的新任务（DOWNLOAD-AUDIT-RECONCILE-COALESCED-QUEUE-02）
+
+- **真实失败证据**：PR #102 / Node 20 Runner Run `50619178751`，Job `156192704863`，步骤 `Generation-scoped deduplication and Worker recovery`。原生 `node tests/cross-module-storage-download-regression.cjs` 在公平轮转用例失败，日志显示 `firstBatch.length` 实际 0、预期 100；Runner、Node 20、step 与可读日志均已确认，不是零 Job。
+- **根因｜STATIC_PROVEN**：MV3 alarm/startup 与下载准入可并发调用 `reconcilePendingDownloadAudits`。原单飞实现对活跃 Promise 直接返回，后续调用方即使在首个 IndexedDB 列表快照之后新增 queued/pending 记录，也只等待旧扫描，不触发新快照；新记录可能延迟到下一周期，启动回调与公平游标测试也因此产生竞态。
+- **生产源码整改**：单飞期间的后续调用置位 `downloadAuditReconcileRequested`；当前有界扫描结束后最多再执行两个补偿 pass，重新读取权威 IndexedDB 队列。仍有并发请求时保留 recurring alarm，避免无界循环。每 pass 原有 100 条上限、6 路并发、游标轮转及逐项失败隔离不变。
+- **回归补强**：扩展 `tests/cross-module-storage-download-regression.cjs`，延迟首个队列快照并在快照后新增 queued 记录，验证 coalesced 调用触发后续 pass 并完成该记录。
+- **精确身份**：background.js Blob `449939adefd6196c65264988e56a0fdf4ffa4574`；cross-module regression CJS Blob `00cdb389901f3ac48a54180b5ba8e351cf4ad270`；Guard 同步精确替换授权 Blob。继续使用既有 Node 20 PR workflow。
+- **验证边界**：原始失败为真实 CI 执行；本修复后的原生 Node/PR Runner 重跑待取得。Windows Chrome 宿主仍 NOT_RUN。Skill V1.11.9 / L2、ANTI-FAIL-19；对单飞队列契约按 ANTI-FAIL-17 做影响域复核；NEW_ANTI_PATTERN=NONE。
+
 ## 2026-12-20｜分页签名轮换时强制刷新主高清候选（SEARCH-CONTINUATION-FRESH-CANDIDATE-02）
 
 - **根因｜STATIC_PROVEN**：分页资源身份已按签名剥离后的 canonical URL 去重，但 `joinProvenance` 的早退条件只比较来源页和候选数组。若候选数组已包含新 URL、主 `originalCandidateUrl` 仍指向旧签名 URL，后续页再次返回新签名时会被判为“无变化”并保留已过期的主下载地址。

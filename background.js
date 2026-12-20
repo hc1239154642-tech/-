@@ -7474,6 +7474,7 @@ function updateDownloadAudit(id, patch, {browserConfirmed=false}={}) {
 }
 const DOWNLOAD_AUDIT_RECONCILE_ALARM="jingsou-download-audit-reconcile";
 let downloadAuditReconcilePromise=null;
+let downloadAuditReconcileRequested=false;
 async function scheduleDownloadAuditReconciliation(){
  if(!chrome.alarms?.create)return false;
  await chrome.alarms.create(DOWNLOAD_AUDIT_RECONCILE_ALARM,{delayInMinutes:1,periodInMinutes:1});
@@ -7506,7 +7507,7 @@ async function reconcileDownloadAuditItem(downloadId){
  if(observed.status==="downloading")await scheduleDownloadAuditReconciliation();
  return true;
 }
-async function reconcilePendingDownloadAudits(){
+async function reconcilePendingDownloadAuditsPass(){
  if(downloadAuditReconcilePromise)return downloadAuditReconcilePromise;
  downloadAuditReconcilePromise=(async()=>{
   const rows=(await JingSouDownloadLedger.list())
@@ -7539,6 +7540,30 @@ async function reconcilePendingDownloadAudits(){
  })().finally(()=>{downloadAuditReconcilePromise=null;});
  return downloadAuditReconcilePromise;
 }
+
+async function reconcilePendingDownloadAudits(){
+ if(downloadAuditReconcilePromise){
+  // A caller may have committed a new queued row after the active pass took
+  // its snapshot. Joining the promise alone would silently miss that row.
+  downloadAuditReconcileRequested=true;
+  return downloadAuditReconcilePromise;
+ }
+ downloadAuditReconcilePromise=(async()=>{
+  let summary={checked:0,pending:0},passes=0;
+  do{
+   downloadAuditReconcileRequested=false;
+   summary=await reconcilePendingDownloadAuditsPass();
+   passes++;
+  }while(downloadAuditReconcileRequested&&passes<3);
+  if(downloadAuditReconcileRequested){
+   downloadAuditReconcileRequested=false;
+   await scheduleDownloadAuditReconciliation().catch(()=>{});
+  }
+  return summary;
+ })().finally(()=>{downloadAuditReconcilePromise=null;});
+ return downloadAuditReconcilePromise;
+}
+
 async function persistQueuedDownloadAudit(downloadId,queuedAudit){
  let saved=false,lastError=null;
  for(let attempt=0;attempt<3&&!saved;attempt++){

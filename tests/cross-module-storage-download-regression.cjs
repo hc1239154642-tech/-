@@ -216,6 +216,40 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   assert.equal(secondBatch.length,100);
   assert.ok(secondBatch.includes(200)&&secondBatch.includes(204),'rotating cursor reaches records after the first 100');
   assert.ok(secondBatch.includes(100),'cursor wraps after checking later IDs');
+
+  // A concurrent admission after the worker snapshots its queue must request
+  // a bounded follow-up pass instead of joining an already-stale empty scan.
+  ledger.clear();data.downloadAudit={};delete data.downloadAuditReconcileCursor;downloadSearchCalls=[];
+  let releaseSnapshot,signalSnapshot;
+  const snapshotGate=new Promise(resolve=>{releaseSnapshot=resolve;});
+  const snapshotStarted=new Promise(resolve=>{signalSnapshot=resolve;});
+  const originalLedgerList=context.JingSouDownloadLedger.list;
+  let snapshotCalls=0;
+  context.JingSouDownloadLedger.list=async()=>{
+    snapshotCalls++;
+    if(snapshotCalls===1){
+      const snapshot=[...ledger.values()];
+      signalSnapshot();
+      await snapshotGate;
+      return snapshot;
+    }
+    return [...ledger.values()];
+  };
+  context.chrome.downloads.search=async({id}={})=>{
+    downloadSearchCalls.push(id);
+    return [{id,state:'complete',bytesReceived:100,totalBytes:100,mime:'image/png',exists:true}];
+  };
+  const initialScan=context.reconcilePendingDownloadAudits();
+  await snapshotStarted;
+  ledger.set(3001,{id:3001,status:'queued',reconciliationPending:true,taskId:'arrived-during-scan'});
+  const joinedScan=context.reconcilePendingDownloadAudits();
+  releaseSnapshot();
+  await Promise.all([initialScan,joinedScan]);
+  context.JingSouDownloadLedger.list=originalLedgerList;
+  assert.ok(downloadSearchCalls.includes(3001),'a coalesced request must trigger a fresh snapshot for newly queued rows');
+  assert.equal(ledger.get(3001).status,'completed','the row inserted during the first scan is reconciled in the follow-up pass');
+  assert.ok(snapshotCalls>=3,'the worker must take a second queue snapshot after the coalesced request');
+  console.log('PASS coalesced reconciliation drains rows committed after the active snapshot');
   console.log('PASS MV3 alarm dispatch, startup recovery and fair bounded download reconciliation');
 
   // The shared admission helper is also used by resource-file downloads.
