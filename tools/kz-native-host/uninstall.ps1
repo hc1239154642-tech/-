@@ -2,32 +2,46 @@ $ErrorActionPreference = "Stop"
 $HostName = "com.jingsou.kz_native_host"
 $RegistryPath = "HKCU:\Software\Google\Chrome\NativeMessagingHosts\$HostName"
 $InstallDir = Join-Path $env:LOCALAPPDATA "JingSou\NativeMessagingHost"
+$ExpectedInstallDir = [IO.Path]::GetFullPath($InstallDir).TrimEnd('\')
+$ManifestPath = Join-Path $InstallDir "host-manifest.json"
+$ExpectedManifestPath = [IO.Path]::GetFullPath($ManifestPath)
+$ExpectedExePath = [IO.Path]::GetFullPath((Join-Path $InstallDir "JingSou.KzNativeHost.exe"))
 
-if (Test-Path -LiteralPath $RegistryPath) {
-  $ManifestPath = (Get-Item -Path $RegistryPath).GetValue("")
-  if ($ManifestPath -and (Test-Path -LiteralPath $ManifestPath -PathType Leaf)) {
-    $Manifest = Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json
-    $ExpectedRoot = [IO.Path]::GetFullPath($InstallDir).TrimEnd('\') + '\'
-    $ActualManifest = [IO.Path]::GetFullPath($ManifestPath)
-    if (-not $ActualManifest.StartsWith($ExpectedRoot, [StringComparison]::OrdinalIgnoreCase)) {
-      throw "UNINSTALL_PATH_OUTSIDE_INSTALL_ROOT：拒绝删除非镜搜安装路径。"
-    }
-    if ($Manifest.name -cne $HostName) { throw "UNINSTALL_MANIFEST_NAME_MISMATCH" }
+# Never recursively delete an install directory until both its resolved path
+# and its manifest identity prove that it belongs to this host.
+$RegistryExists = Test-Path -LiteralPath $RegistryPath
+if ($RegistryExists) {
+  $RegisteredManifest = (Get-Item -LiteralPath $RegistryPath).GetValue("")
+  if ([string]::IsNullOrWhiteSpace($RegisteredManifest) -or
+      [IO.Path]::GetFullPath($RegisteredManifest) -cne $ExpectedManifestPath) {
+    throw "UNINSTALL_REGISTRY_MANIFEST_PATH_MISMATCH"
   }
-  Remove-Item -LiteralPath $RegistryPath -Recurse -Force
 }
+
 if (Test-Path -LiteralPath $InstallDir) {
-  $Resolved = (Resolve-Path -LiteralPath $InstallDir).Path
-  $Expected = [IO.Path]::GetFullPath($InstallDir)
-  if ($Resolved -cne $Expected) { throw "UNINSTALL_PATH_MISMATCH" }
-  Remove-Item -LiteralPath $InstallDir -Recurse -Force
+  $ResolvedInstallDir = (Resolve-Path -LiteralPath $InstallDir).Path
+  if ([IO.Path]::GetFullPath($ResolvedInstallDir).TrimEnd('\') -cne $ExpectedInstallDir) {
+    throw "UNINSTALL_PATH_MISMATCH"
+  }
+  if (-not (Test-Path -LiteralPath $ManifestPath -PathType Leaf)) {
+    throw "UNINSTALL_MANIFEST_MISSING"
+  }
+  $Manifest = Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json
+  if ($Manifest.name -cne $HostName) { throw "UNINSTALL_MANIFEST_NAME_MISMATCH" }
+  if ([string]::IsNullOrWhiteSpace($Manifest.path) -or
+      [IO.Path]::GetFullPath($Manifest.path) -cne $ExpectedExePath) {
+    throw "UNINSTALL_MANIFEST_EXECUTABLE_PATH_MISMATCH"
+  }
 }
-Write-Host "JingSou Native Messaging Host 注册项和安装目录已卸载。"
+
+if ($RegistryExists) { Remove-Item -LiteralPath $RegistryPath -Recurse -Force }
+if (Test-Path -LiteralPath $InstallDir) { Remove-Item -LiteralPath $InstallDir -Recurse -Force }
 
 $TempDir = Join-Path $env:LOCALAPPDATA "JingSou\NativeHost\Temp"
 if (Test-Path -LiteralPath $TempDir) {
   $ResolvedTemp = (Resolve-Path -LiteralPath $TempDir).Path
   $ExpectedTemp = [IO.Path]::GetFullPath($TempDir)
-  if ($ResolvedTemp -cne $ExpectedTemp) { throw "UNINSTALL_TEMP_PATH_MISMATCH" }
+  if ([IO.Path]::GetFullPath($ResolvedTemp) -cne $ExpectedTemp) { throw "UNINSTALL_TEMP_PATH_MISMATCH" }
   Remove-Item -LiteralPath $TempDir -Recurse -Force
 }
+Write-Host "JingSou Native Messaging Host 注册项和安装目录已卸载。"
