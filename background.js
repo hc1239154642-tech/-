@@ -4109,16 +4109,19 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
   const stillRunning=(snapshot,states)=>snapshot.initialSearchRunning===true||Object.values(states).some(x=>["pending","searching","continuing"].includes(x.status));
   // Durable retry journal: evidence for explicit recovery only. Never replay
   // an upload or an uncertain navigation automatically after an MV3 restart.
+  const safeRetryUrl=(value,max)=>{if(typeof value!=="string"||!value||value.length>max)return "";try{const u=new URL(value);return ["http:","https:"].includes(u.protocol)&&!u.username&&!u.password?u.href:"";}catch{return "";}};
+  const safeRetryDocumentId=value=>typeof value==="string"&&value.length<=256&&!value.split("").some(ch=>ch.charCodeAt(0)<32)?value:"";
   const persistRetryCheckpoint=async(phase,details={})=>mutate(async()=>{
     const latest=await readGalleryTask(taskId);
     if(!sameTask(latest)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
-    const safeUrl=(value,max)=>{if(typeof value!=="string"||!value||value.length>max)return "";try{const u=new URL(value);return ["http:","https:"].includes(u.protocol)&&!u.username&&!u.password?u.href:"";}catch{return "";}};
-    const pageUrl=safeUrl(details.pageUrl||"",8192),nextUrl=safeUrl(details.nextUrl||"",2048);
+    const pageUrl=safeRetryUrl(details.pageUrl||"",8192);
+    let nextUrl=safeRetryUrl(details.nextUrl||"",2048);
+    if(nextUrl&&pageUrl){try{if(new URL(nextUrl).origin!==new URL(pageUrl).origin)nextUrl="";}catch{nextUrl="";}}else if(nextUrl)nextUrl="";
     const phaseName=["collector-create-pending","upload-handoff-pending","upload-handoff-returned","result-readiness-pending","result-readiness-confirmed","page-collecting","page-committed","navigation-pending"].includes(phase)?phase:"recovery-state-unknown";
     const checkpoint={version:1,phase:phaseName,taskId,taskCreatedAt:generation,engineId:engine.id,
       tabId:Number.isInteger(details.tabId)?details.tabId:(Number.isInteger(tab?.id)?tab.id:null),
       page:Number.isSafeInteger(details.page)?Math.max(1,Math.min(5,details.page)):1,
-      pageUrl,nextUrl,documentId:typeof details.documentId==="string"&&details.documentId.length<=256&&!/[\\x00-\\x1f]/.test(details.documentId)?details.documentId:"",
+      pageUrl,nextUrl,documentId:safeRetryDocumentId(details.documentId),
       mode:typeof details.mode==="string"?details.mode.slice(0,32):"",
       updatedAt:Date.now(),requiresUserAction:true,replaySafe:false};
     statuses[engine.id]={...statuses[engine.id],recoveryCheckpoint:checkpoint};
@@ -4204,10 +4207,10 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       onPage:async info=>{
         if(!await isCurrent())throw Error("TASK_CHANGED");
         if(uploadSession)await uploadSession.assertPublish();
-        const observedPageUrl=info.pageUrl||((await chrome.tabs.get(tab.id).catch(()=>({url:""}))).url||"");
+        const observedPageUrl=safeRetryUrl(info.pageUrl||((await chrome.tabs.get(tab.id).catch(()=>({url:""}))).url||""),8192);
         const checkpoint={version:1,phase:info.intermediate?"page-collecting":"page-committed",taskId,taskCreatedAt:generation,engineId:engine.id,
           tabId:tab.id,page:Number.isSafeInteger(info.page)?Math.max(1,Math.min(5,info.page)):1,
-          pageUrl:observedPageUrl,nextUrl:"",documentId:typeof info.documentId==="string"?info.documentId:"",
+          pageUrl:observedPageUrl,nextUrl:"",documentId:safeRetryDocumentId(info.documentId),
           mode:typeof info.mode==="string"?info.mode.slice(0,32):"",updatedAt:Date.now(),requiresUserAction:true,replaySafe:false};
         statuses[engine.id]={...statuses[engine.id],recoveryCheckpoint:checkpoint};
         parsed+=info.parsed;
