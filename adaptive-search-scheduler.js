@@ -283,18 +283,25 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
  const taskKey=(id,generation)=>JSON.stringify([id,Number(generation)]);
  const kindLimits=()=>({keyword:Math.min(configuredKinds.keyword,adaptiveKinds.keyword),upload:Math.min(configuredKinds.upload,adaptiveKinds.upload)});
  const taskFor=(id,g)=>tasks.get(taskKey(id,g));
+ const taskCurrent=task=>{
+  if(task.currentCheckFailed)return false;
+  try{return task.externalCurrent()===true;}
+  catch(error){task.currentCheckFailed=true;task.currentCheckError=String(error?.message||error).slice(0,160);telemetry.lastError="TASK_CURRENT_CHECK_FAILED:"+task.currentCheckError;return false;}
+ };
  const finish=task=>{
   if(task.finished||task.pendingCount||task.activeCount)return;
   task.finished=true;
   const result={taskId:task.taskId,generation:task.generation,completed:task.completed,skipped:task.skipped,
-   finalLimit:maximum,maximum,maxObservedConcurrency,kindLimits:kindLimits(),stopped:task.cancelled||task.skipped.length>0||!task.externalCurrent()};
+   finalLimit:maximum,maximum,maxObservedConcurrency,kindLimits:kindLimits(),stopped:task.cancelled||task.skipped.length>0||!taskCurrent(task),currentCheckError:task.currentCheckError||""};
   void task.progressQueue.then(()=>task.resolve(result));
   if(tasks.size>256){for(const [key,row] of tasks){if(row.finished&&key!==task.key){tasks.delete(key);break;}}}
  };
  const pump=()=>{
   for(const task of tasks.values()){
-   if(task.cancelled||!task.externalCurrent()){
-    task.cancelled=task.cancelled||!task.externalCurrent();
+   if(task.finished)continue;
+   const current=taskCurrent(task);
+   if(task.cancelled||!current){
+    task.cancelled=task.cancelled||!current;
     for(let i=pending.length-1;i>=0;i--)if(pending[i].task===task){const job=pending.splice(i,1)[0];task.pendingCount--;task.skipped.push(job.engine?.id||"");}
    }
   }
@@ -302,7 +309,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
    const caps=kindLimits();
    for(const job of pending)job.waitTicks++;
    const candidates=pending.map((job,index)=>({job,index,score:job.priority+Math.min(20,Math.floor(job.waitTicks/3))}))
-    .filter(x=>!x.job.task.paused&&!x.job.task.cancelled&&!x.job.paused&&x.job.task.externalCurrent()&&activeByKind[x.job.kind]<caps[x.job.kind]&&(!x.job.domainKey||!domains.has(x.job.domainKey)));
+    .filter(x=>!x.job.task.paused&&!x.job.task.cancelled&&!x.job.paused&&taskCurrent(x.job.task)&&activeByKind[x.job.kind]<caps[x.job.kind]&&(!x.job.domainKey||!domains.has(x.job.domainKey)));
    if(!candidates.length)break;
    candidates.sort((a,b)=>b.score-a.score||Number(a.job.task.key===lastTaskKey)-Number(b.job.task.key===lastTaskKey)||a.job.sequence-b.job.sequence);
    const job=candidates[0].job,at=pending.indexOf(job);pending.splice(at,1);
@@ -312,7 +319,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
    telemetry.started++;telemetry.queueWaitMsTotal+=queueWaitMs;telemetry.maxQueueWaitMs=Math.max(telemetry.maxQueueWaitMs,queueWaitMs);
    void(async()=>{
     let outcome,checkpointed=false;
-    const cancelled=()=>task.cancelled||job.cancelled===true||!task.externalCurrent();
+    const cancelled=()=>task.cancelled||job.cancelled===true||!taskCurrent(task);
     const safePoint=checkpoint=>{
      if(cancelled())throw Object.assign(Error("TASK_CANCELLED"),{code:"TASK_CANCELLED"});
      if(task.paused||job.paused===true||job.pauseRequested===true){
@@ -429,7 +436,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
   for(const job of pending)job.priority=enginePriorities.get(job.engine?.id)||0;
   pump();return enginePriorities.size;
  }
- function isTaskCurrent(taskId,generation){const t=taskFor(taskId,generation);return Boolean(t)&&!t.cancelled&&t.externalCurrent()===true;}
+ function isTaskCurrent(taskId,generation){const t=taskFor(taskId,generation);return Boolean(t)&&!t.cancelled&&taskCurrent(t);}
  function snapshot(){return {maximum,active,activeByKind:{...activeByKind},kindLimits:kindLimits(),pending:pending.length,maxObservedConcurrency,
   pendingJobs:pending.map(j=>({taskId:j.task.taskId,generation:j.task.generation,engineId:j.engine?.id||"",engineName:j.engine?.name||"",kind:j.kind,priority:j.priority,domainKey:j.domainKey||"",paused:j.paused===true})),
   activeJobs:[...activeJobs].map(j=>({taskId:j.task.taskId,generation:j.task.generation,engineId:j.engine?.id||"",engineName:j.engine?.name||"",kind:j.kind,priority:j.priority,domainKey:j.domainKey||"",pauseRequested:j.pauseRequested===true,cancelled:j.cancelled===true})),
