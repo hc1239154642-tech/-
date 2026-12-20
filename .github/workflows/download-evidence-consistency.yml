@@ -52,11 +52,7 @@ jobs:
         run: node tests/download-disk-evidence.cjs
       - name: Task recovery and gallery-source evidence chain
         run: node tests/main-v4-task-download-chain.cjs
-      - name: Python Guard syntax and self-test
+      - name: Python Guard syntax and self-test (full V4 source admission is a separate gate)
         run: |
           python -m py_compile tools/main_integration_guard.py
           python tools/main_integration_guard.py --self-test
-      - name: Exact historical source admission and current Blob pins
-        run: |
-          git fetch origin refs/heads/archive/v4.0.0.28-ad-run556:refs/remotes/origin/archive/v4.0.0.28-ad-run556 refs/heads/archive/main-pre-v4-convergence-20261204:refs/remotes/origin/archive/main-pre-v4-convergence-20261204 refs/heads/archive/all-recorded-heads-20261204:refs/remotes/origin/archive/all-recorded-heads-20261204
-          python tools/main_integration_guard.py HEAD
