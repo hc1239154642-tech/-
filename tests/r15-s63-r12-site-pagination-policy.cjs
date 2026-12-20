@@ -29,5 +29,25 @@ async function run(engine,url,candidates){let advanced=0,navigated=0,policySeen=
  await test('visited destination is rejected to prevent loops',()=>A.equal(S.nextPage(base,[{href:next,next:true}],[next]),null));
  await test('URL fragment is stripped before duplicate identity comparison',()=>A.equal(S.nextPage(base,[{href:next+'#page',next:true}]),next));
  await test('credential-bearing next link is rejected',()=>A.equal(accepted({href:'https://user:pass@site.example/search?q=tree&page=2',next:true}),null));
+ await test('rotating CDN signatures do not split the same image identity',()=>{
+  const oldUrl='https://cdn.example/a.jpg?X-Amz-Signature=old&X-Amz-Date=1&width=1200';
+  const newUrl='https://cdn.example/a.jpg?X-Amz-Signature=new&X-Amz-Date=2&width=1200';
+  A.equal(S.identity({originalCandidateUrl:oldUrl}),S.identity({originalCandidateUrl:newUrl}));
+ });
+ await test('non-auth image transforms remain distinct in identity',()=>{
+  A.notEqual(S.identity({url:'https://cdn.example/a.jpg?width=800&sig=old'}),
+   S.identity({url:'https://cdn.example/a.jpg?width=1200&sig=new'}));
+ });
+ await test('credential-bearing image identities fail closed',()=>A.equal(S.identity({url:'https://user:pass@cdn.example/a.jpg'}),''));
+ await test('pagination merge deduplicates signed candidate URLs and keeps the freshest fetch URL',()=>{
+  const oldUrl='https://cdn.example/a.jpg?X-Amz-Signature=old&width=1200';
+  const newUrl='https://cdn.example/a.jpg?X-Amz-Signature=new&width=1200';
+  const first=S.mergePageResults([],[{url:'https://cdn.example/thumb.jpg',originalCandidateUrl:oldUrl,originalCandidateUrls:[oldUrl],sourcePage:'https://site.example/page1'}],1,'google');
+  const second=S.mergePageResults(first.items,[{url:'https://cdn.example/thumb.jpg',originalCandidateUrl:newUrl,originalCandidateUrls:[newUrl],sourcePage:'https://site.example/page2'}],2,'google');
+  A.equal(second.items.length,1);A.equal(second.items[0].originalCandidateUrl,newUrl);
+  A.ok(second.items[0].originalCandidateUrls.includes(newUrl));A.equal(second.items[0].originalCandidateUrls.includes(oldUrl),false);
+  A.deepEqual(second.items[0].sourcePages,['https://site.example/page1','https://site.example/page2']);
+ });
+
  console.log('TOTAL',pass,'PASS',fail,'FAIL');if(fail)process.exitCode=1;
 })().catch(e=>{console.error(e);process.exitCode=1;});
