@@ -1,0 +1,86 @@
+$ErrorActionPreference = "Stop"
+$OriginalLocalAppData = $env:LOCALAPPDATA
+$TestRoot = Join-Path $env:TEMP ("jingsou-native-host-uninstall-" + [Guid]::NewGuid().ToString("N"))
+$env:LOCALAPPDATA = $TestRoot
+$HostName = "com.jingsou.kz_native_host"
+$RegistryPath = "HKCU:\Software\Google\Chrome\NativeMessagingHosts\$HostName"
+$InstallDir = Join-Path $env:LOCALAPPDATA "JingSou\NativeMessagingHost"
+$ManifestPath = Join-Path $InstallDir "host-manifest.json"
+$ExePath = Join-Path $InstallDir "JingSou.KzNativeHost.exe"
+$TempDir = Join-Path $env:LOCALAPPDATA "JingSou\NativeHost\Temp"
+$UninstallScript = Join-Path $PSScriptRoot "..\tools\kz-native-host\uninstall.ps1"
+$CreatedRegistry = $false
+$Assertions = 0
+
+function Assert-True([bool]$Condition, [string]$Message) {
+  $script:Assertions++
+  if (-not $Condition) { throw "ASSERTION_FAILED: $Message" }
+}
+function Set-TestRegistration([string]$ManifestValue) {
+  New-Item -Path $RegistryPath -Force | Out-Null
+  Set-Item -Path $RegistryPath -Value $ManifestValue
+  $script:CreatedRegistry = $true
+}
+function Invoke-ExpectedUninstallFailure([string]$ExpectedCode) {
+  $caught = ""
+  try { & $UninstallScript } catch { $caught = $_.Exception.Message }
+  Assert-True ($caught.Contains($ExpectedCode)) "expected $ExpectedCode, got $caught"
+}
+
+if (Test-Path -LiteralPath $RegistryPath) {
+  throw "TEST_SAFETY_ABORT: refusing to overwrite a pre-existing native host registration"
+}
+try {
+  # Positive control: remove only an installation with exact registry, manifest,
+  # executable and resolved-directory identity.
+  New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+  New-Item -ItemType Directory -Force -Path $TempDir | Out-Null
+  Set-Content -LiteralPath $ExePath -Value "test executable"
+  $valid = [ordered]@{ name = $HostName; path = $ExePath; type = "stdio"; allowed_origins = @("chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/") }
+  $valid | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $ManifestPath -Encoding utf8
+  Set-TestRegistration $ManifestPath
+  & $UninstallScript
+  Assert-True (-not (Test-Path -LiteralPath $RegistryPath)) "valid registry key must be removed"
+  Assert-True (-not (Test-Path -LiteralPath $InstallDir)) "valid owned install directory must be removed"
+  Assert-True (-not (Test-Path -LiteralPath $TempDir)) "host temp directory must be removed"
+
+  # Missing manifest must not turn an expected product directory into a
+  # recursive-delete target.
+  New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+  Set-Content -LiteralPath (Join-Path $InstallDir "user-data.txt") -Value "preserve"
+  Set-TestRegistration $ManifestPath
+  Invoke-ExpectedUninstallFailure "UNINSTALL_MANIFEST_MISSING"
+  Assert-True (Test-Path -LiteralPath $RegistryPath) "missing-manifest registration must remain for repair"
+  Assert-True (Test-Path -LiteralPath (Join-Path $InstallDir "user-data.txt")) "missing-manifest directory contents must be preserved"
+  Remove-Item -LiteralPath $RegistryPath -Recurse -Force
+  $CreatedRegistry = $false
+
+  # A registry value outside the exact expected manifest path must fail closed.
+  $outside = Join-Path $TestRoot "outside-manifest.json"
+  Set-Content -LiteralPath $outside -Value "{}"
+  Set-TestRegistration $outside
+  Invoke-ExpectedUninstallFailure "UNINSTALL_REGISTRY_MANIFEST_PATH_MISMATCH"
+  Assert-True (Test-Path -LiteralPath $RegistryPath) "foreign manifest registration must remain untouched"
+  Assert-True (Test-Path -LiteralPath (Join-Path $InstallDir "user-data.txt")) "foreign registration must not delete install-directory data"
+  Remove-Item -LiteralPath $RegistryPath -Recurse -Force
+  $CreatedRegistry = $false
+
+  # A manifest with a different host identity must never authorize deletion.
+  Set-TestRegistration $ManifestPath
+  $wrong = [ordered]@{ name = "other.native.host"; path = $ExePath; type = "stdio"; allowed_origins = @() }
+  $wrong | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $ManifestPath -Encoding utf8
+  Invoke-ExpectedUninstallFailure "UNINSTALL_MANIFEST_NAME_MISMATCH"
+  Assert-True (Test-Path -LiteralPath $RegistryPath) "wrong-name registration must remain"
+  Assert-True (Test-Path -LiteralPath (Join-Path $InstallDir "user-data.txt")) "wrong-name install directory contents must be preserved"
+
+  Write-Host "PASS KZ native host uninstall safety: $Assertions assertions (owned install cleanup; missing/foreign/mismatched manifest fail-closed)"
+}
+finally {
+  if ($CreatedRegistry -and (Test-Path -LiteralPath $RegistryPath)) {
+    Remove-Item -LiteralPath $RegistryPath -Recurse -Force -ErrorAction SilentlyContinue
+  }
+  if (Test-Path -LiteralPath $TestRoot) {
+    Remove-Item -LiteralPath $TestRoot -Recurse -Force -ErrorAction SilentlyContinue
+  }
+  $env:LOCALAPPDATA = $OriginalLocalAppData
+}
