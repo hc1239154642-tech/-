@@ -31,10 +31,12 @@ const check={...core.checkFile({format:'PNG',width:10,height:10,size:10,sha256:'
 const rows=[verified,row(2,{quality:'verified-original'}),row(3,{quality:'verified-original',photoEvidenceId:photoRecord.evidenceId}),row(4,{fileExists:false}),row(5,{fileExists:undefined}),row(6,{taskCreatedAt:101})];
 const ledgerSnapshot={rows,checks:[check]};
 const result=helper(snapshot,ledgerSnapshot,[photoRecord]);
-A.deepEqual(result,{attempts:5,completed:5,diskConfirmed:3,diskMissing:1,diskUnknown:1,verified:1,sourceEvidenceBound:1,sourceEvidenceMissing:1});
+A.deepEqual(result,{attempts:5,completed:5,diskConfirmed:3,diskMissing:1,diskUnknown:1,verified:1,sourceEvidenceBound:1,sourceEvidenceMissing:1,sourceEvidenceUnverified:0,sourceEvidenceAvailable:true});
 A.equal(helper({...snapshot,createdAt:101},ledgerSnapshot,[photoRecord]).attempts,1,'only the exact task generation may be joined');
 A.equal(helper({...snapshot,createdAt:0},ledgerSnapshot,[photoRecord]),null,'invalid generation must fail closed');
 A.equal(helper(snapshot,ledgerSnapshot,[]).sourceEvidenceBound,0,'an ID without its persisted evidence record is not bound');
+A.equal(helper(snapshot,ledgerSnapshot,[]).sourceEvidenceUnverified,1,'an orphan evidence ID is reported as unverified');
+A.equal(helper(snapshot,ledgerSnapshot,[],false).sourceEvidenceAvailable,false,'unreadable evidence store must not be reported as an empty valid store');
 A.equal(helper(snapshot,ledgerSnapshot,[{...photoRecord,sourcePage:'https://site.example.com/other'}]).sourceEvidenceBound,0,'a source-page mismatch invalidates the evidence binding');
 const stored={['galleryTask:'+task.taskId]:snapshot,extractedImages:snapshot,[galleryQuality.PHOTO_EVIDENCE_KEY]:{version:2,entries:[photoRecord,{...photoRecord,createdAt:101}]}};
 const storage={get:async keys=>Object.fromEntries(keys.map(key=>[key,stored[key]]))};
