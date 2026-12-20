@@ -2418,9 +2418,9 @@ AUTHORIZED = {
     },
     'gallery-retry-queue.js': {
         'before': None,
-        'after': ('100644', '37a064736262df7980a1ba51c3d07578ccb937b5'),
+        'after': ('100644', '27983cdb616797d35628a28e882d81a5187e2181'),
         'tests': [
-            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', '4005671d71e941207bf1025c2171ec4f6e7b300c')},
+            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', 'b240f08e61ed9e7dd98a1c4cd41d53302a539080')},
         ],
     },
     'gallery.js': {
