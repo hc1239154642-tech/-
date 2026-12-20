@@ -44,7 +44,7 @@ function concurrencyFixture(bg,G,{initial=true,local=true,fail=[],ambiguous=fals
  const retryGenerationHelpers=bg.slice(helperStart,helperEnd);
  const retryManagerState=bg.slice(stateStart,stateEnd);
  const uploadPolicyHelpers=cut("function shouldAutoUploadLocalImage(","function asLocalUploadEngine(");
- const source=uploadPolicyHelpers+"\\n"+retryGenerationHelpers+"\n"+retryManagerState+"\n"+cut("let livePublishQueue=Promise.resolve();","// Explicit recovery:")+"\nconst recoveryGuard=JingSouRecoveryGuard.make();\n"+cut("async function retryGalleryEngineOnce(","\nasync function batchSearch");
+ const source=uploadPolicyHelpers+"\n"+retryGenerationHelpers+"\n"+retryManagerState+"\n"+cut("let livePublishQueue=Promise.resolve();","// Explicit recovery:")+"\nconst recoveryGuard=JingSouRecoveryGuard.make();\n"+cut("async function retryGalleryEngineOnce(","\nasync function batchSearch");
  const fn=new Function(...Object.keys(deps),source+"\nreturn {galleryTabs,retryGalleryEngineOnce,publishLiveResults,recoverCollectorGroup};")(...Object.values(deps));
  fn.galleryTabs.set(99,"task");
  const value=local?"data:image/png;base64,AA==":"https://img.test/reference.jpg";
