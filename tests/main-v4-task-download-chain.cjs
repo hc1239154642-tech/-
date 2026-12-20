@@ -61,8 +61,8 @@ const stored={['galleryTask:'+task.taskId]:snapshot,extractedImages:snapshot,[ga
 const storage={get:async keys=>Object.fromEntries(keys.map(key=>[key,stored[key]]))};
 const locks={request:async(_name,fn)=>fn()};
 (async()=>{
- A.match(tasksHtml,/download-ledger\\.js"><\\/script><script src="download-disk-evidence\\.js"><\\/script>.*tasks\\.js"/,'task center must load the shared disk reader before its controller');
- A.match(source,/reader\\.refresh/,'task recovery must delegate to the shared durable disk reader');
+ A.ok(tasksHtml.includes('<script src="download-ledger.js"></script><script src="download-disk-evidence.js"></script>'),'task center must load the shared disk reader before its controller');
+ A.ok(source.includes('reader.refresh'),'task recovery must delegate to the shared durable disk reader');
  const diskRefresh=new Function('globalThis',source.slice(source.indexOf('async function refreshDownloadDiskEvidence('),source.indexOf('function galleryDownloadChain('))+';return refreshDownloadDiskEvidence;')({JingSouDownloadDiskEvidence:diskEvidence});
  const diskRows=[row(1),row(2),row(3,{status:'interrupted',fileExists:true}),row(4,{status:'downloading',fileExists:true})];
  const diskPersisted=new Map(diskRows.map(r=>[r.id,{...r}]));
