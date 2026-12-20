@@ -91,6 +91,11 @@ const {webcrypto,createHash}=require('node:crypto');
  const sealedWithDownloadId={...match,downloadId:11},receiptWithDownloadId=Q.verificationReceipt(sealedWithDownloadId);
  A.equal(ledger.clean({...sealedWithDownloadId,verificationReceipt:receiptWithDownloadId},true).verificationReceipt,receiptWithDownloadId,
   'download ledger must retain the canonical verification receipt without truncation');
+ const legacyReceipt=Q.verificationReceipt(match);
+ A.equal(ledger.clean({...match,downloadId:11,verificationReceipt:legacyReceipt},true).verificationReceipt,receiptWithDownloadId,
+  'a valid pre-downloadId receipt is upgraded to the exact canonical download identity');
+ A.throws(()=>ledger.clean({...sealedWithDownloadId,verificationReceipt:'{}'},true),/INVALID_VERIFICATION_RECEIPT/,
+  'a tampered verification receipt is rejected instead of silently resealed');
  A.equal(ledger.clean({...record,verifiedOriginalSha256:sha,photoEvidenceId:'photo-evidence-001'}).verifiedOriginalSha256,sha);
  A.equal(ledger.clean(record).verifiedOriginalByteLength,5);
  A.equal(ledger.clean({...match,downloadId:11},true).expectedOriginalBytes,5);
