@@ -1,3 +1,14 @@
+## 2026-12-20｜高清跨引擎来源页身份归一与本批次定向验证补记（HD-SOURCE-PEER-CANONICAL-01）
+
+- **根因｜STATIC_PROVEN**：gallery-hd-rules.js 的 sourcePeerCandidates 原先将 sourcePage 按完整原始 URL 精确比较，并要求无 fragment。普通网页来源凭据脱敏前已保存的旧图库记录，可能因 token 不同或 fragment 不同而无法关联同一发布者页面，导致高清跨引擎同页候选漏检。不能通过放宽候选图片 URL 校验来修复，否则会误动签名原图地址。
+- **生产源码整改**：新增独立 safePage 归一化，只作用于发布者 sourcePage：移除 token/access_token/auth/authorization/session/sessionid/sid/signature/sig/key/api_key 查询键并清除 fragment，保留 view 等非敏感查询；peer.url 继续走原有严格 safe 校验，候选图片 URL 不改写、不删除签名、不自动晋升。
+- **回归补强**：tests/v4-abcd-r6.cjs 新增同一发布者页面在 token 与 fragment 不同情况下仍能产生 advisory candidate 的测试，并验证非敏感 view 查询不同仍拒绝匹配。现有跨引擎不同 engineId、尺寸、宽高比、detail-page 隔离规则保留。
+- **精确身份**：源码提交 e150ee2b296d544ef325cdeffef6b517cc3277b0 / Tree 05e8df29e1d568da9157e5239f202f9a62bac844；gallery-hd-rules.js Blob 37f6106752bb5e0d6f616169c311a7c15f1d32df，tests/v4-abcd-r6.cjs Blob 0280f69925b863d30155f032bf43cb6b292ae830，tools/main_integration_guard.py Blob ee8fe6ad841d9730065a1cef81736a5e3c532b47。
+- **定向验证**：V8 语法解析 PASS；sourcePeerCandidates 行为 PASS（不同 token/fragment 同页返回 1 个 advisory candidate；不同 view 参数返回 0；签名原图 URL 的 signature=keep 原样保留）。本批次来源隐私链 V8 行为 PASS（publisherUrl、safePublisherPageUrl、knownSources、mergePageResults.sourcePage、gallery 来源链接均移除敏感键并保留 view=full）；后台高清描述器 V8 行为 PASS（正确 PNG 签名正常返回 image/png，PNG 字节却声明 image/webp 时以 MIME_SIGNATURE_MISMATCH 拒绝）。
+- **CI/实机边界**：当前 Push workflow run 50588813350 Jobs=0；没有可用 job log 或原生测试结果，CI/Node CJS/Chromium DOM/Playwright/真实搜索站点/Windows Chrome/图库重开/原图字节全链仍 NOT_RUN。工具侧 V8 测试不冒充 Node 或实机 PASS。
+- **报告与基线辨识**：已读取 docs/MAIN-V4-FINAL-CONSOLIDATED-EVIDENCE-2026-12-04.md（PR #100 历史综合证据）及 docs/FINAL-TEST-1.19.30.md（旧版/旧 PR 测试报告）；两者均不是当前 PR #102 V4.0.0.28 的最新验收。当前 CURRENT-BASELINE 与 V4-FUNCTION-INHERITANCE-GATE 仍为 I01–I12：7 PARTIAL / 5 OPEN；manifest 4.0.0.28。Skill 执行版本为 Software Development Audit V1.11.9。当前可用工具没有真实子代理启动能力，本批次单 Agent 执行，不虚报并行子代理。
+- **状态保护**：详情页低置信度候选仍不进入原图核验；4MP、SHA-256、真实字节 MIME、预览重定向、图库事务及 Windows Host 门禁未关闭。PR #102 保持 OPEN / DRAFT / TEST-ONLY；不合并、不打包、不发布。
+
 ## 2026-12-20｜后台高清候选预检 MIME 字节签名一致性（HD-BACKGROUND-MIME-SIGNATURE-01）
 
 - **根因｜STATIC_PROVEN**：后台高清候选描述器此前只要求 Content-Type 以 image/ 开头，之后虽检查真实栅格尺寸并执行 createImageBitmap 解码，却把响应头 MIME 直接写入候选证据。错误标记为 image/webp 的 PNG 字节可能通过像素解码，形成不真实的 MIME 元数据。该路径是候选对比/后台续核，不是原图身份确认；原图正式核验仍由 gallery-quality.js 的真实字节 SHA-256、MIME 签名、像素尺寸与预览重定向门禁负责。
