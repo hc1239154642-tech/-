@@ -115,13 +115,19 @@ async function putCheck(record,expectedAttempt,diskItem){
     throw Error("DISK_FILE_BASELINE_CHANGED");
   // Pin the complete verification basis before awaiting IndexedDB.
   const expectedSignature=JSON.stringify(canonical(expectedAttempt));
+  const expectedDiskState={fileExists:expectedAttempt.fileExists??null,diskCheckedAt:expectedAttempt.diskCheckedAt??null};
   if(typeof expectedSignature!=="string")throw Error("INVALID_VERIFICATION_BASELINE");
   const db=await open();
   return new Promise((resolve,reject)=>{
     const tx=db.transaction([STORE,CHECKS],"readwrite");
     const read=tx.objectStore(STORE).get(check.downloadId);let accepted=false;
     read.onsuccess=()=>{
-      accepted=read.result?.status==="completed"&&(expectedSignature===null||JSON.stringify(canonical(read.result))===expectedSignature);
+      const current=read.result;
+      const diskStateUnchanged=!!current&&!current.diskProbeId&&
+        (current.fileExists??null)===expectedDiskState.fileExists&&
+        (current.diskCheckedAt??null)===expectedDiskState.diskCheckedAt;
+      accepted=current?.status==="completed"&&diskStateUnchanged&&
+        (expectedSignature===null||JSON.stringify(canonical(current))===expectedSignature);
       if(accepted){
         // The live browser receipt supersedes a stale/missing existence flag
         // from an earlier completion event. Commit it with the check so
