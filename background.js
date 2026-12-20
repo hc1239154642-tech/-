@@ -7476,7 +7476,8 @@ async function persistQueuedDownloadAudit(downloadId,queuedAudit){
     ...observed,
     bytesReceived:Math.max(0,Number(item.bytesReceived)||0),
     totalBytes:Math.max(0,Number(item.totalBytes)||0),
-    reportedMime:typeof item.mime==="string"?item.mime.slice(0,100):""
+    reportedMime:typeof item.mime==="string"?item.mime.slice(0,100):"",
+     ...(typeof item.exists==="boolean"?{fileExists:item.exists,diskCheckedAt:Date.now()}: {})
    });
   }
  }catch{}
@@ -7524,6 +7525,7 @@ chrome.downloads.onChanged.addListener(delta=>{
           evidence.bytesReceived=Math.max(0,Number(item.bytesReceived)||0);
           evidence.totalBytes=Math.max(0,Number(item.totalBytes)||0);
           evidence.reportedMime=String(item.mime||"").slice(0,100);
+          if(typeof item.exists==="boolean"){evidence.fileExists=item.exists;evidence.diskCheckedAt=Date.now();}
         }
       }catch{}
     }
@@ -7619,6 +7621,7 @@ async function downloadImages(entries) {
         sourceEngine:String(item.sourceEngine||"").slice(0,100),
         originalLinkStatus:String(item.originalLinkStatus||"unknown").slice(0,40),
         taskId:String(item.taskId||"").slice(0,140),
+        taskCreatedAt:Number.isSafeInteger(item.taskCreatedAt)&&item.taskCreatedAt>0?item.taskCreatedAt:0,
         requestedQuality:String(item.requestedQuality||"").slice(0,35),
         retryMode:String(item.retryMode||"").slice(0,20),
         previewWidth:Math.max(0,Number(item.width)||0),
