@@ -1,6 +1,7 @@
 'use strict';
 const A=require('node:assert/strict');
 const fs=require('node:fs');
+const Q=require('../gallery-quality.js');
 
 const source=fs.readFileSync('background.js','utf8');
 const start=source.indexOf('function isGalleryRetryGeneration(');
@@ -59,5 +60,46 @@ A.ok(source.includes('const taskId=message.taskId,rawCreatedAt=message.createdAt
  'gallery control message handlers validate raw generation values before numeric conversion');
 A.ok(source.includes('if(!galleryGenerationMatches(current,taskId,galleryGeneration))throw Error("SEARCH_TASK_CHANGED");'),
  'manager state persistence is fenced by the same strict generation contract');
+
+async function verifyGalleryEvidenceGenerationFence(){
+ const locks={request:async(_name,action)=>action()};
+ const taskId='gallery-generation-zero';
+ const key='galleryTask:'+taskId;
+ const makeStorage=snapshot=>{
+  const data={[key]:snapshot};
+  return {
+   get:async names=>{const keys=Array.isArray(names)?names:[names];return Object.fromEntries(keys.filter(k=>Object.hasOwn(data,k)).map(k=>[k,structuredClone(data[k])]));},
+   set:async values=>{for(const [k,v] of Object.entries(values))data[k]=structuredClone(v);},
+   remove:async names=>{for(const k of Array.isArray(names)?names:[names])delete data[k];},
+   data
+  };
+ };
+ const invalid=[[undefined,0],[null,0],['',0],[' ',0],[false,0],[true,1],[NaN,0],[Infinity,0],[-Infinity,0],[1.5,1.5],[Number.MAX_SAFE_INTEGER+1,Number.MAX_SAFE_INTEGER+1]];
+ for(const [bad,expected] of invalid){
+  const storage=makeStorage({taskId,createdAt:bad,images:[]});
+  A.equal(await Q.readGalleryEvidence(storage,locks,{taskId,createdAt:expected,current:()=>true}),null,
+   'read fence must reject malformed stored generation '+String(bad));
+  A.equal(await Q.commitGalleryEvidence(storage,locks,{taskId,createdAt:expected,current:()=>true,transform:rows=>rows}),null,
+   'commit fence must reject malformed stored generation '+String(bad));
+ }
+ for(const bad of [undefined,null,'',' ',false,true,NaN,Infinity,-Infinity,1.5,Number.MAX_SAFE_INTEGER+1]){
+  const storage=makeStorage({taskId,createdAt:0,images:[]});
+  await A.rejects(()=>Q.readGalleryEvidence(storage,locks,{taskId,createdAt:bad,current:()=>true}),/图库任务身份无效/,
+   'read API must reject malformed requested generation '+String(bad));
+  await A.rejects(()=>Q.commitGalleryEvidence(storage,locks,{taskId,createdAt:bad,current:()=>true,transform:rows=>rows}),/图库任务身份无效/,
+   'commit API must reject malformed requested generation '+String(bad));
+ }
+ const valid=makeStorage({taskId,createdAt:0,images:[{resultId:'a',url:'https://img.example/a.jpg',engineId:'google'}],galleryWriteRevision:1});
+ A.equal((await Q.readGalleryEvidence(valid,locks,{taskId,createdAt:0,current:()=>true})).createdAt,0,
+  'explicit generation zero remains readable');
+ const committed=await Q.commitGalleryEvidence(valid,locks,{taskId,createdAt:0,current:()=>true,
+  transform:rows=>rows.map(row=>({...row,evidenceReviewMarker:true}))});
+ A.equal(committed.createdAt,0,'explicit generation zero remains committable');
+ A.equal(committed.images[0].evidenceReviewMarker,true,'valid generation zero evidence update is persisted');
+ const numericString=makeStorage({taskId,createdAt:'0',images:[]});
+ A.equal((await Q.readGalleryEvidence(numericString,locks,{taskId,createdAt:0,current:()=>true})).createdAt,'0',
+  'persisted numeric-string generation remains compatible');
+}
+await verifyGalleryEvidenceGenerationFence();
 
 console.log('PASS gallery retry generation identity validation (number, numeric string, missing, null, boolean, non-finite, fractional, unsafe and stale cases)');
