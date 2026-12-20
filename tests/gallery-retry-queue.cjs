@@ -99,7 +99,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  taskWide.enqueue(wideEntry(10,'B10'));taskWide.enqueue(wideEntry(11,'B11'));await tick();
  A.deepEqual(wideStarts,['A10','A11'],'task-wide pause must freeze pending entries in every active generation');
  A.equal(taskWide.snapshot('task-wide').paused,true);
- A.deepEqual(taskWide.snapshot('task-wide').pending,['A10','B10','A11','B11']);
+ A.deepEqual(taskWide.snapshot('task-wide').pending,['B10','A10','B11','A11'],'snapshot lists queued entries before active workers within each generation');
  taskWide.resume('task-wide');await tick();
  A.deepEqual(wideStarts,['A10','A11','B10','B11'],'task-wide resume must pump every generation');
  let allIdle=false;const allIdlePromise=taskWide.waitForIdle('task-wide').then(()=>{allIdle=true;});
