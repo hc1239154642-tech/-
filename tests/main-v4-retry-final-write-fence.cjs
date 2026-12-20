@@ -142,9 +142,9 @@ async function exercise(src,gallerySrc=""){
  console.log("PASS duplicate retry admission is rejected before startup awaits without replacing the active manager identity");
  const retryFunctionStart=src.indexOf("async function retryGalleryEngineOnce("),retryFunctionEnd=src.indexOf("// Recover the browser",retryFunctionStart),retryCode=src.slice(retryFunctionStart,retryFunctionEnd);
  let releaseStartup;const startup=new Promise(resolve=>{releaseStartup=resolve;}),retryMap=new Map(),retryFences=new Set(),retryReserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(retryMap);
- const retryEntry=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey",retryCode+";return retryGalleryEngineOnce;")(
+ const retryEntry=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","readGalleryTask",retryCode+";return retryGalleryEngineOnce;")(
   startup,Promise.resolve(),retryReserve,(taskId,createdAt,engineId)=>[String(taskId),String(Number(createdAt)||0),String(engineId)].join("|"),{randomUUID:(()=>{let n=0;return()=>String(++n);})()},
-  async()=>[],()=>false,retryFences,retryMap,new Map(),new Map(),new Set(),(id,generation)=>JSON.stringify([String(id),Number(generation)||0]));
+  async()=>[],()=>false,retryFences,retryMap,new Map(),new Map(),new Set(),(id,generation)=>JSON.stringify([String(id),Number(generation)||0]),async id=>({taskId:id,createdAt:7}));
  const firstRetry=retryEntry({id:"E"},"T","value",null,7).then(()=>"",error=>String(error?.message||error));
  if(retryMap.get("T|7|E")!=="gallery-retry-group:1")throw Error("retry identity must be reserved synchronously before startup wait");
  const duplicateRetry=await retryEntry({id:"E"},"T","value",null,7).then(()=>"",error=>String(error?.message||error));
@@ -174,11 +174,11 @@ async function exercise(src,gallerySrc=""){
    })()})
   };
   const recovery={run:async(_taskId,_kind,fn)=>fn({current:()=>true})};
-  const run=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
+  const run=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
    safeRetryCode+";return retryGalleryEngineOnce;")(
     Promise.resolve(),Promise.resolve(),reserveFn,(id,generation,engine)=>[String(id),String(Number(generation)||0),String(engine)].join("|"),
     {randomUUID:()=>String(++random)},async engines=>engines,()=>false,fences,map,new Map(),new Map(),new Set(),(id,generation)=>JSON.stringify([String(id),Number(generation)||0]),manager,recovery,
-    async(_owner,action)=>{admitted++;return action();},async()=>{},async id=>({taskId:id,createdAt:7}),
+    async(_owner,action)=>{admitted++;return action();},async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async()=>true,
     async()=>{executed++;return {count:2,total:2};},new Map(),async(_tab,_gallery,action)=>action()
   );
   const result=await run({id:"E",name:"Engine",home:"https://example.com/"}, "T","reference",null,7,groupMode);
@@ -195,12 +195,12 @@ async function exercise(src,gallerySrc=""){
  const cancelReservations=new Map(),cancelGroups=new Map(),cancelGroupIds=new Map(),cancelFences=new Set();
  const cancelReserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(cancelReservations);
  const cancelManager={openTaskGroup:()=>({accepted:true}),addTaskGroupJob:()=>({accepted:true,jobPromise:Promise.resolve({outcome:"cancelled",error:""})})};
- const cancelRun=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
+ const cancelRun=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
   retryCode+";return retryGalleryEngineOnce;")(
   Promise.resolve(),Promise.resolve(),cancelReserve,(id,generation,engine)=>JSON.stringify([String(id),Number(generation)||0,String(engine)]),
   {randomUUID:()=>"cancel-one"},async engines=>engines,()=>false,cancelFences,cancelReservations,cancelGroups,cancelGroupIds,new Set(),
   (id,generation)=>JSON.stringify([String(id),Number(generation)||0]),cancelManager,{run:async()=>{throw Error("cancelled job must not enter network recovery");}},
-  async()=>{throw Error("cancelled job must not enter network admission");},async()=>{},async id=>({taskId:id,createdAt:7}),async()=>({count:1,total:1}),new Map(),async(_tab,_gallery,fn)=>fn()
+  async()=>{throw Error("cancelled job must not enter network admission");},async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async()=>true,async()=>({count:1,total:1}),new Map(),async(_tab,_gallery,fn)=>fn()
  );
  const cancelError=await cancelRun({id:"CANCELLED",name:"Cancelled",home:"https://cancel.example/"},"T","value",null,7).then(()=>null,error=>error);
  A.equal(cancelError?.code,"TASK_CANCELLED","manager cancellation must retain the cooperative cancellation code");
@@ -213,12 +213,12 @@ async function exercise(src,gallerySrc=""){
   closeTaskGroup:()=>({accepted:true,taskPromise:Promise.resolve()})
  };
  const concurrentReserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(concurrentReservations);
- const concurrentRun=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
+ const concurrentRun=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
   retryCode+";return retryGalleryEngineOnce;")(
   Promise.resolve(),Promise.resolve(),concurrentReserve,(id,generation,engine)=>JSON.stringify([String(id),Number(generation)||0,String(engine)]),
   {randomUUID:(()=>{let n=0;return()=>String(++n);})()},async engines=>engines,()=>false,concurrentFences,concurrentReservations,concurrentGroups,concurrentGroupIds,new Set(),
   (id,generation)=>JSON.stringify([String(id),Number(generation)||0]),concurrentManager,
-  {run:async(_id,_kind,fn)=>fn({current:()=>true})},async(_owner,fn)=>fn(),async()=>{},async id=>({taskId:id,createdAt:7}),
+  {run:async(_id,_kind,fn)=>fn({current:()=>true})},async(_owner,fn)=>fn(),async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async()=>true,
   async()=>({count:1,total:1}),new Map(),async(_tab,_gallery,fn)=>fn()
  );
  await Promise.all([

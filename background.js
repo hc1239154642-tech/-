@@ -3963,8 +3963,9 @@ function galleryRetryGeneration(snapshot,requested){
 }
 async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,createdAt=null,groupMode="shared") {
   if(!engine?.id)throw new Error("缺少重试引擎");
-  const gallerySnapshot=await readGalleryTask(taskId);
-  createdAt=galleryRetryGeneration(gallerySnapshot,createdAt);
+  let gallerySnapshot=null;
+  if(createdAt==null){gallerySnapshot=await readGalleryTask(taskId);createdAt=galleryRetryGeneration(gallerySnapshot,createdAt);}
+  else createdAt=Number(createdAt)||0;
   const retryKey=galleryRetryKey(taskId,createdAt,engine.id),groupKey=galleryRetryGroupKey(taskId,createdAt);
   let managerTaskId,retryValue,standaloneGroupOpen=false,persistManagerJobState=null;
   if(groupMode==="standalone")managerTaskId="gallery-retry-standalone:"+crypto.randomUUID();
@@ -3973,6 +3974,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
   try {
    await recoveryStartup;
    await globalManagerSettingsReady;
+   if(!gallerySnapshot){gallerySnapshot=await readGalleryTask(taskId);if(!gallerySnapshot?.taskId)throw Error("GALLERY_TASK_NOT_FOUND");const persistedGeneration=Number(gallerySnapshot.createdAt)||0;if(persistedGeneration!==createdAt)throw Error("SEARCH_TASK_CHANGED");createdAt=persistedGeneration;}
    if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
    [engine]=await filterNewSearchEngines([engine]);
    if(!engine)throw Error("引擎已隐藏或删除");
