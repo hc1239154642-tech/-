@@ -4,8 +4,12 @@ const fs=require('node:fs');
 const Q=require('../persistent-task-queue.js');
 async function verifyGalleryStorageRevisionCAS(){
  const source=fs.readFileSync("background.js","utf8");
+ const generationStart=source.indexOf("function isGalleryRetryGeneration(");
+ const generationEnd=source.indexOf("\nfunction galleryRetryGeneration",generationStart);
  const start=source.indexOf("function writeGalleryTask("),end=source.indexOf("\nfunction rollbackPendingGallery",start);
- A.ok(start>=0&&end>start,"gallery writer is extractable for isolated concurrency test");
+ A.ok(generationStart>=0&&generationEnd>generationStart&&start>=0&&end>start,
+  "gallery writer and persisted generation validator are extractable for isolated concurrency test");
+ const isGalleryRetryGeneration=new Function(source.slice(generationStart,generationEnd)+";return isGalleryRetryGeneration;")();
  let lockTail=Promise.resolve();
  const locks={request:async(_name,action)=>{let release;const gate=new Promise(resolve=>release=resolve),prior=lockTail;lockTail=prior.then(()=>gate);await prior;try{return await action();}finally{release();}}};
  let data={};
@@ -16,8 +20,8 @@ async function verifyGalleryStorageRevisionCAS(){
   remove:async keys=>{for(const k of Array.isArray(keys)?keys:[keys])delete data[k];}
  };
  const chrome={storage:{local:storage}},quality={withGalleryStorage:(l,fn)=>l.request("jingsou:gallery-storage:v1",fn),preserveGalleryEvidence:s=>s};
- const makeWriter=()=>new Function("navigator","JingSouGalleryQuality","chrome","sanitizeGallerySourceProvenance","galleryStorageKey","galleryWriteQueue",
-  source.slice(start,end)+";return writeGalleryTask;")({locks},quality,chrome,x=>clone(x),id=>"galleryTask:"+id,Promise.resolve());
+ const makeWriter=()=>new Function("navigator","JingSouGalleryQuality","chrome","sanitizeGallerySourceProvenance","galleryStorageKey","galleryWriteQueue","isGalleryRetryGeneration",
+  source.slice(start,end)+";return writeGalleryTask;")({locks},quality,chrome,x=>clone(x),id=>"galleryTask:"+id,Promise.resolve(),isGalleryRetryGeneration);
  const first={taskId:"gallery-task-001",createdAt:100,galleryWriteRevision:2,images:[{resultId:"a",url:"https://img.example/a.png",engineId:"google"}],updatedAt:200};
  data["galleryTask:"+first.taskId]=clone(first);data.extractedImages=clone(first);
  const writerA=makeWriter(),writerAfterRestart=makeWriter();
