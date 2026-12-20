@@ -1796,3 +1796,13 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 
 
 - **本条复测补充**：第一次 V8 执行 generation-isolation 新逻辑发现 `enqueue()` 中两个遗留局部变量引用（旧 `key` 标识符）会触发 ReferenceError；保留该首次失败并立即修正为 queueId/identityKey。修正后再执行生产模块行为探针，不把首次失败覆盖为通过。
+
+
+## 2026-12-20｜图库代次隔离与全局任务身份围栏复核证据（本批次收口记录）
+
+- **最终源码检查点**：本记录写入前 HEAD `9d20aaabca78cf09b2bf6403eb9a8ee79424d4cf`；其前序检查点包括 `817e2804f55951977adea8d6db5d1c95d2d73925`（manager identity fence）、`0f5bfbf47bd11a935df0aaaee11d0ac821d43aa5`（generation-scoped gallery queue）、`0fee31958e4f92aae6bc9be41cbd336632c5799a`（queue key 修正）及 `9d20aaabca78cf09b2bf6403eb9a8ee79424d4cf`（遗留 key 引用修正）。
+- **生产模块 V8 行为复核**：从精确 HEAD 读取 `gallery-retry-queue.js` 并执行：新代次不等待旧代次活动 FIFO、旧代次仍可独立等待、两个代次快照互不串扰、旧代次 pause 不影响新代次，4/4 PASS。另从精确 HEAD 读取 `adaptive-search-scheduler.js` 并执行未知 task identity、正确 task identity、错误 generation 三类 fence 行为，4/4 PASS（其中完成后仍登记的任务按其外部 current fence 判断，符合当前实现语义）。这些是工具侧 V8 isolate 生产模块探针，不是原生 Node CJS。
+- **语法回归**：`background.js`、`persistent-task-queue.js`、`adaptive-search-scheduler.js`、`gallery.js`、`gallery-retry-queue.js`、`tests/gallery-retry-queue.cjs`、`tests/global-search-task-manager.cjs` 精确 HEAD V8 `new Function` 语法解析 7/7 PASS。
+- **首次失败保留**：generation-scoped queue 首次 V8 运行发现遗留局部变量 `key` 引用导致 `ReferenceError`；随后修正为 `queueId/identityKey`，并再次执行生产模块行为探针 4/4 PASS。首次失败未抹除。
+- **CI**：精确 HEAD `9d20aaabca78cf09b2bf6403eb9a8ee79424d4cf` Push Run `50557887566` completed/failure，但 jobs endpoint `total_count=0`、`jobs=[]`；分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不是测试步骤失败，不重复制造相同零 Job 触发。
+- **仍未关闭的真实边界**：原生 Node 两份 CJS 未执行；Gallery Retry 仍保留本地 generation-scoped FIFO，尚未整体改为一个 manager group task；真实 adapter 未调用 manager safePoint，因此不宣称可在 active retry 的任意网络阶段安全 checkpoint；manager checkpoint 仍内存态，不能承诺跨 MV3 worker restart 自动续接。PR #102 继续 OPEN/Draft/TEST-ONLY。
