@@ -21,6 +21,11 @@ on:
       - "tests/main-v4-task-download-chain.cjs"
       - "task-db.js"
       - "tests/main-v4-concurrent-engine-recovery.cjs"
+      - "tests/download-ledger-cleanup-race.cjs"
+      - "tests/main-v4-download-cleanup-evidence-joint.cjs"
+      - "tests/recovery-gallery-storage.cjs"
+      - "network-admission.js"
+      - "persistent-task-queue.js"
       - "tools/main_integration_guard.py"
       - "docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md"
       - ".github/workflows/download-evidence-consistency.yml"
@@ -56,6 +61,11 @@ jobs:
         run: node tests/main-v4-task-download-chain.cjs
       - name: Task database transaction completion and batch generation fences
         run: node tests/main-v4-concurrent-engine-recovery.cjs
+      - name: Download cleanup races and gallery recovery storage
+        run: |
+          node tests/main-v4-download-cleanup-evidence-joint.cjs
+          node tests/download-ledger-cleanup-race.cjs
+          node tests/recovery-gallery-storage.cjs
       - name: Python Guard syntax and self-test (full V4 source admission is a separate gate)
         run: |
           python -m py_compile tools/main_integration_guard.py
