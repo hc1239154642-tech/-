@@ -3590,7 +3590,7 @@ PINNED_FILES = (
     ('tests/download-disk-evidence.cjs', '134199cc96278619717f62dbfd6db849838e7477'),
     ('tests/recovery-gallery-storage.cjs', '931978e3b22eae6a710e26d72419a235216b5179'),
     ('tests/kz-native-host-contract.cjs', 'dfa57fb51fb5317697d575c972a89a1ea0dd1b0b'),
-    ('tests/kz-native-host-protocol.cjs', '0182ec9149dbdd6562c3c41b7336fefbe6d271a8'),
+    ('tests/kz-native-host-protocol.cjs', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74'),
     ('.github/workflows/download-evidence-consistency.yml', 'c87d4c592152f6447670081c603dbac7312112c7'),
 )
 
