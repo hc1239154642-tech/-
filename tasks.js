@@ -177,7 +177,7 @@ function galleryRecoveryDetail(snapshot){
  return "需人工核对 "+rows.length+" 个引擎 · "+shown.join("；")+(extra>0?"；另有 "+extra+" 个引擎":"")+" · 不会自动重传或续页";
 }
 
-function galleryDownloadChain(snapshot,ledger,photoEvidence=[]){
+function galleryDownloadChain(snapshot,ledger,photoEvidence=[],sourceEvidenceAvailable=true){
  if(!snapshot||typeof snapshot.taskId!=="string"||!snapshot.taskId||!Number.isSafeInteger(snapshot.createdAt)||snapshot.createdAt<1||
     !Array.isArray(snapshot.images)||!Array.isArray(ledger?.rows)||!Array.isArray(ledger?.checks)||!globalThis.JingSouQualityCore)return null;
  const rows=ledger.rows.filter(row=>row&&row.taskId===snapshot.taskId&&row.taskCreatedAt===snapshot.createdAt);
@@ -200,7 +200,9 @@ function galleryDownloadChain(snapshot,ledger,photoEvidence=[]){
   diskUnknown:completed.filter(row=>row.fileExists!==true&&row.fileExists!==false).length,
   verified:groups.filter(group=>group.verified).length,
   sourceEvidenceBound:rows.filter(evidenceMatches).length,
-  sourceEvidenceMissing:rows.filter(row=>row.quality==="verified-original"&&!evidenceMatches(row)).length
+  sourceEvidenceMissing:rows.filter(row=>row.quality==="verified-original"&&!evidenceMatches(row)).length,
+  sourceEvidenceUnverified:rows.filter(row=>row.photoEvidenceId&&!evidenceMatches(row)).length,
+  sourceEvidenceAvailable:sourceEvidenceAvailable===true
  };
 }
 function galleryDownloadChainLabel(chain){
@@ -209,7 +211,8 @@ function galleryDownloadChainLabel(chain){
  return "下载 "+chain.attempts+" 项 · 传输完成 "+chain.completed+
   " · 上次确认文件存在 "+chain.diskConfirmed+" · 已核验 "+chain.verified+
   " · 文件缺失 "+chain.diskMissing+" · 存在性未知 "+chain.diskUnknown+
-  " · 来源凭据缺失 "+chain.sourceEvidenceMissing;
+  (chain.sourceEvidenceAvailable?" · 来源回执匹配 "+chain.sourceEvidenceBound+" · 回执失配 "+chain.sourceEvidenceUnverified:" · 来源回执未读取")+
+  " · 原图认证缺凭据 "+chain.sourceEvidenceMissing;
 }
 
 async function refreshRecovery(){
@@ -229,14 +232,14 @@ async function refreshRecovery(){
     for(const [key,v] of Object.entries(all)){
       if(!key.startsWith("galleryTask:"))continue;
       if(typeof v?.taskId!=="string"||!/^[-a-zA-Z0-9_:]{3,180}$/.test(v.taskId)||key!=="galleryTask:"+v.taskId||!Array.isArray(v.images)){failures++;continue;}
-      let sourceEvidence=[];
+      let sourceEvidence=[],sourceGallerySnapshot=null,sourceEvidenceAvailable=false;
       try{
         const evidenceSnapshot=await globalThis.JingSouGalleryQuality?.readGalleryDownloadEvidence?.(
           chrome.storage.local,navigator.locks,{taskId:v.taskId,createdAt:v.createdAt,current:()=>true}
         );
-        sourceEvidence=evidenceSnapshot?.photoEvidence||[];
+        if(evidenceSnapshot){sourceEvidence=evidenceSnapshot.photoEvidence||[];sourceGallerySnapshot=evidenceSnapshot.snapshot;sourceEvidenceAvailable=true;}
       }catch{failures++;}
-      const chain=galleryDownloadChain(v,downloadLedger,sourceEvidence);
+      const chain=galleryDownloadChain(sourceGallerySnapshot||v,downloadLedger,sourceEvidence,sourceEvidenceAvailable);
       const card=add("具名图库",v.images.length+" 张 · "+galleryRecoveryDetail(v)+" · "+galleryDownloadChainLabel(chain),"gallery.html?task="+encodeURIComponent(v.taskId));
       for(const [engineId,engineStatus] of Object.entries(v.engineStatuses||{})){
         const checkpoint=engineStatus?.recoveryCheckpoint;
