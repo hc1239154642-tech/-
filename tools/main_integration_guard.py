@@ -1170,7 +1170,7 @@ AUTHORIZED = {
         'before': ('100644', 'dd6ce98a54be42541cbdb9d785d1ebbc741db0cb'),
         'after': ('100644', '22cd5f9706bf9aeb2ede0aa694e93dab799c0bbe'),
         'test': 'tests/main-v4-download-cleanup-evidence-joint.cjs',
-        'test_blob': ('100644', '5e8ccdf8f2c5120c496e3a69ae3ea162e55015d2'),
+        'test_blob': ('100644', 'f83a1f1faeeb3eac3df6e5d458ae4b3fc7d09624'),
 
 
 
