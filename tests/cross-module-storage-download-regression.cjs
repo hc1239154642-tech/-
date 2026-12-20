@@ -64,6 +64,13 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   await context.updateDownloadAudit(3,{status:'downloading'});
   assert.equal(ledger.get(3).status,'completed');
   assert.equal(ledger.get(3).taskId,'new');
+  // A compatibility snapshot may outlive an intentional IDB deletion.
+  // Browser events must not re-import that stale row and resurrect it.
+  data.downloadAudit={'10':{id:10,taskId:'deleted-task',resultId:'deleted-result',status:'completed'}};
+  ledger.delete(10);
+  await context.updateDownloadAudit(10,{status:'interrupted',errorCode:'NETWORK_FAILED'});
+  assert.equal(ledger.has(10),false,'stale compatibility cache must not resurrect deleted IndexedDB attempts');
+
   // A delayed interrupted event must reconcile against the browser's current
   // DownloadItem state, not overwrite a later completion.
   ledger.set(5,{id:5,taskId:'race',status:'queued'});
