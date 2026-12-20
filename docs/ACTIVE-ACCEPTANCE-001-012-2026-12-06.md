@@ -1,3 +1,12 @@
+## 2026-12-20｜视觉模型、授权 API 与 105 引擎真实执行范围核验（MODEL-ENGINE-SCOPE-15）
+
+- **统一注册规模**：`engine-registry.js` Blob `3f18cec8759d0120eac8ccd0591630369d7075d3` 登记计数 formal 105、sourceCandidates 50、excludedResearch 10、pending 40、total 145。105 是正式搜索引擎目录，不是 105 个已完成宿主验证的模型。
+- **105 引擎执行矩阵**：`docs/M148D-105-ENGINE-EXECUTION-MATRIX.csv` Blob `c954d6c71057b1141aa215bfe1157f790ce5dc1b` 共 105 行；公开入口 {"ENTRY_REACHABLE":47,"NOT_PROBED":58}；hostAcceptance {"OPEN":105}；Windows Chrome 上传 {"NOT_RUN":105}；站点接收 {"NOT_RUN":105}；结果路由/解析、分页、原图、图库归属、重复上传/重复卡片、失败反例及恢复目前均 NOT_RUN。不得将注册、入口链接或 CI 合同测试推断为真实引擎集成完成。
+- **可执行授权 API 范围**：`visual-v4/live-api.js` Blob `2136ae123c6a350b59d2e76358f1e0d6bcfffed0` 当前有 3 个执行适配器（adobe、vision、shutterstock）：Adobe Stock、Google Cloud Vision、Shutterstock。CI 对这些适配器运行请求/响应/权限/原图字节契约回归，不代表已提供有效供应商凭据或完成真实外部 API 调用。
+- **仅审查、不直接执行的 API**：`visual-v4/api-review.js` Blob `a82a2e760978803a3c45b41738e7eb9b79c669ab` 列有 adobe、vision、shutterstock、cloudinary；Cloudinary 限定用户自有且已索引媒体库，API Secret 应留在受保护服务端，不是扩展内全网反搜执行器。该模块导出 `productionApproval:false`，审查记录不自动授予生产执行许可。
+- **语义模型候选边界**：ChatGPT、Gemini、Perplexity、Claude、Copilot 目前在候选/研究目录中，属于人工或研究状态，没有对应的 live API 执行适配器；不能称为已集成的模型 API。`visual-score.js` Blob `4d1a010a7d626c00f6ce13ad8a3141ee58c512f3` 明确声明当前实现是 RGB/空间边缘/透明覆盖的本地像素相似度，不是 CLIP 或语义 embedding。
+- **交叉回归边界**：Run `50649461367` 在精确 HEAD `ca3defaf71b91ca0112fd7855263bdd623366d93` 上 Linux 跨模块回归、Playwright 本地 Chromium fixture、Full V4 Guard 与 Windows Native Host CI 均 SUCCESS；该 Run 没有外部供应商真实请求，也没有 105 引擎实站矩阵回执。后续验收台账前置修正触发的 Guard Run 仍需按最新 HEAD 单独复测。
+- **审核结论**：I01–I12 仍为 7 PARTIAL / 5 OPEN / 0 PASS；host/visual/independent review 未运行，三轮产品级审核未完成。此记录只澄清集成范围和证据层级，不提升任何准入状态、不启用 research 候选、不绕过供应商授权。
 ## 2026-12-20｜活动台账直接父提交逐字节保留（LEDGER-IMMEDIATE-PARENT-PRESERVATION-16）
 
 - **再次精确化**：Guard 在候选提交上取 `rev-list --parents` 的直接父提交（PR merge checkout 时取最后一个父提交），而不是更早祖先。上一条修正误用了祖父提交 `3d78f615...`；本提交改用当前直接父提交 `e648f5525122ec15d2732d59b5e499a769607496` 的完整台账 Blob `63bc8346bd54a59d173c2c3322088dec1daf02c9`。
