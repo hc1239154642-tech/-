@@ -175,7 +175,13 @@ async function main(){
  console.log('PASS missing gallery tab ID rejected');
 
  h=harness({diagnosticWriteFail:true});result=await run(h.options);
- A.equal(result.diagnosticPersisted,false);A.deepEqual(h.data.extractedImages.images,images);
+ A.equal(result.diagnosticPersisted,false);
+ const retainedAfterDiagnosticFailure=h.data.extractedImages.images;
+ A.equal(retainedAfterDiagnosticFailure.length,images.length);
+ A.equal(retainedAfterDiagnosticFailure[0].url,images[0].url);
+ A.equal(retainedAfterDiagnosticFailure[0].bytes,images[0].bytes);
+ A.equal(retainedAfterDiagnosticFailure[0].sourcePage,'https://example.test/private?view=full');
+ A.deepEqual(retainedAfterDiagnosticFailure[0].sourcePages,['https://example.test/private?view=full']);
  console.log('PASS diagnostic-store failure separated from functional success');
 
  h=harness();h.options.targetTab={id:17,url:'file:///private/local.html'};
