@@ -8,6 +8,8 @@
 - **源码补强**：`gallery-fusion-v3.js` 的视觉记录现在必须同时匹配唯一图片 URL、taskId，以及安全正整数 createdAt；缺失/非法代次一律不提供视觉分数。`gallery.js` 将 `state.taskCreatedAt` 传入联合证据视图，和普通视觉排序使用同一任务代次边界。
 - **新增反例**：同 taskId、同 URL、旧 createdAt；缺失 createdAt；跨 taskId；当前代次正例；实际 gallery 调用必须传递 createdAt。均纳入已接入 PR admission 的 `tests/visual-score-v3.cjs`。
 - **CI 现状**：当前基线 `60963997b164cac0bb4d9e1dd28c2a5cfafc71d1` 的 Push Run `50570152518` conclusion=failure 但 Jobs=0，PR event runs=[]；按 Skill V1.11.9 C2 归类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不是产品测试失败。
+- **同路径代次边界补齐**：进一步发现图库任务 `createdAt` 缺失时，初始化会回落为 0；此前 `calculateVisualSimilarity` 仍可能计算并写入 generation=0 的视觉记录，而普通 `visual-score.rank` 在 scope 与 record 都为 0 时会接受它。现已要求 scoped record 匹配必须有安全正整数 createdAt，且评分入口在任务 ID/代次缺失或无效时直接拒绝运行；与联合证据排序统一失败关闭。
+- **历史测试兼容更新**：`tests/v3-alpha4-6.cjs` 与 `tests/v3-final-evidence-scope.cjs` 的视觉记录夹具补上明确 generation=123/101，保留原有融合、折叠、文本分数及卡片身份断言；新增零代次与缺代次负例。
 - **状态**：PR #102 保持 Draft / TEST-ONLY；不改变其他验收项，不合并、不打包、不发布。
 
 ## 2026-12-20｜视觉匹配模型 V3 第四轮版本边界防降级（VISUAL-MATCH-MODEL-V3-04）

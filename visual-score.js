@@ -188,7 +188,7 @@ function combine({visual=null,text=null,weight=65}={}){
 function recordMatches(record,image,scope){
  const key=String(image?.resultId||image?.url||""),url=String(image?.url||image?.originalUrl||"");
  return !!key&&!!record&&record.url===url&&(!scope||
-   (record.taskId===scope.taskId&&(scope.createdAt===undefined||record.createdAt===scope.createdAt)));
+   (record.taskId===scope.taskId&&Number.isSafeInteger(scope.createdAt)&&scope.createdAt>0&&record.createdAt===scope.createdAt));
 }
 function rank(items,query,records,weight=65,scoreText,scope){
  const rows=Array.isArray(items)?items:[],counts=new Map(),urls=new Map(),visibleCounts=new Map();

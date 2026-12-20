@@ -2420,7 +2420,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', 'c29a8fe2e692e116879f07ddc9c268930ad06de7'),
+        'after': ('100644', '8af2a61541f87ceeee43047e3769ae91edb9ffcb'),
         'tests': [
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
@@ -2430,7 +2430,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-product-download-context.cjs', 'blob': ('100644', '63c3be5cfca070c0ccce7ea216b9083f9d2d9023')},
             {'path': 'tests/main-v4-original-mime-signature.cjs', 'blob': ('100644', '28a022dede784644a0f49a79ba83bb19faa74526')},
             {'path': 'tests/main-v4-gallery-source-console-catalog.cjs', 'blob': ('100644', '994719a69f92521d3569d18f2522f7589fb7c219')},
-            {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', 'eef10027ed480aaf4e5859a623db8e2249979441')},
+            {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', 'b4b609f9ec587ef8f450eb3dc1eda9566a8b7711')},
             {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '8c9ee7cc3e13b1062b21d790fd50ab9131ba1a9a')},
         ],
 
@@ -2448,22 +2448,28 @@ AUTHORIZED = {
         'before': ('100644', '60bf50dedf3b6919439112c4398b4dbbb58996ab'),
         'after': ('100644', '8e9f0710fc13648287a3d76e664aed3af111a8e5'),
         'tests': [
-            {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', 'eef10027ed480aaf4e5859a623db8e2249979441')},
+            {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', 'b4b609f9ec587ef8f450eb3dc1eda9566a8b7711')},
         ],
     },
     'visual-score.js': {
         'before': ('100644', '96bb44de000843cf83a9b326cfac1b65da6ed0d9'),
-        'after': ('100644', '72e498266392e204c0872e7c4a99c958c10a4a7d'),
+        'after': ('100644', '1115a37913a07d33c8b1c322d3f4625b55f47358'),
         'tests': [
-            {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', 'eef10027ed480aaf4e5859a623db8e2249979441')},
+            {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', 'b4b609f9ec587ef8f450eb3dc1eda9566a8b7711')},
         ],
     },
     'gallery-hd-rules.js': {
         'before': ('100644', '98e321184bbe7ec0acd36ec408e915bfd726e06a'),
         'after': ('100644', '8db0fbb1cf24b4817b127194ea4a2a3012434b7a'),
         'tests': [
-            {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', 'eef10027ed480aaf4e5859a623db8e2249979441')},
+            {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', 'b4b609f9ec587ef8f450eb3dc1eda9566a8b7711')},
         ],
+    },
+    'tests/v3-final-evidence-scope.cjs': {
+        'before': ('100644', 'cc6a9ffa64bd44338815cc94c05008e9c64cf102'),
+        'after': ('100644', 'dece15675c64a8ae53a1421ea347df9230a88a51'),
+        'test': 'tests/v3-final-evidence-scope.cjs',
+        'test_blob': ('100644', 'dece15675c64a8ae53a1421ea347df9230a88a51'),
     },
     'resource/bookmark-dispatch.js': {
         'before': ('100644', '8aec9f9d138b165f7818709deb57425ca889d919'),
@@ -2695,7 +2701,7 @@ AUTHORIZED = {
         'before': ('100644', '01aa0e9e573468d0c7b826366c2f3e8c8ffe1c1c'),
         'after': ('100644', '3e5d7ea65d24064345bfb153942519a774fb4581'),
         'test': 'tests/v3-alpha4-6.cjs',
-        'test_blob': ('100644', '8df7293df532e00c8bb842a4ea4a2e42cb3d648a'),
+        'test_blob': ('100644', 'cbc375a285a79f95488750621847b95c7e99873a'),
 
 
 
@@ -2709,9 +2715,9 @@ AUTHORIZED = {
     },
     'tests/v3-alpha4-6.cjs': {
         'before': ('100644', 'b9f1ae783976dd38892903b5787606b056946089'),
-        'after': ('100644', '8df7293df532e00c8bb842a4ea4a2e42cb3d648a'),
+        'after': ('100644', 'cbc375a285a79f95488750621847b95c7e99873a'),
         'test': 'tests/v3-alpha4-6.cjs',
-        'test_blob': ('100644', '8df7293df532e00c8bb842a4ea4a2e42cb3d648a'),
+        'test_blob': ('100644', 'cbc375a285a79f95488750621847b95c7e99873a'),
 
 
 

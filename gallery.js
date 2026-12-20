@@ -964,6 +964,7 @@ async function calculateVisualSimilarity(scopeImages=null){
  let success=0,failed=0;
  const pending=new Map();
  try{
+  if(!taskId||!Number.isSafeInteger(createdAt)||createdAt<1)throw Error("当前图库任务缺少有效创建代次；视觉评分未核验");
   if(!source)throw Error("缺少参考图；无法计算视觉相似度");
   if(!candidates.length){status.textContent=scope.length?"当前范围没有新的可读取候选；已有评分保留，重复身份及不支持地址不计为已核验。":"没有候选图片";return;}
   // Request permission directly from user click, BEFORE any awaited processing.

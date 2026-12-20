@@ -65,6 +65,11 @@ A.equal(staleGeneration[0].visualSimilarity,null,'visual score must not cross ta
 A.equal(visual.recordMatches({url:'a',taskId:'same-task',createdAt:101},{resultId:'a',url:'a'},{taskId:'same-task',createdAt:101}),true,'current generation visual evidence may be displayed');
 A.equal(visual.recordMatches({url:'a',taskId:'same-task',createdAt:100},{resultId:'a',url:'a'},{taskId:'same-task',createdAt:101}),false,'evidence cards must reject stale generation visual records');
 A.equal(visual.recordMatches({url:'old-url',taskId:'same-task',createdAt:101},{resultId:'a',url:'a'},{taskId:'same-task',createdAt:101}),false,'evidence cards must reject stale URL visual records');
+A.equal(visual.recordMatches({url:'a',taskId:'same-task',createdAt:0},{resultId:'a',url:'a'},{taskId:'same-task',createdAt:0}),false,'zero task generation cannot authorize visual evidence');
+A.equal(visual.recordMatches({url:'a',taskId:'same-task',createdAt:101},{resultId:'a',url:'a'},{taskId:'same-task'}),false,'missing task generation cannot authorize scoped visual evidence');
+const zeroGeneration=visual.rank([{resultId:'a',url:'a'}],'garden',new Map([['a',{...exact,url:'a',taskId:'t',createdAt:0}]]),65,()=>({matched:true,hits:1,total:1,score:5,evidence:'TITLE'}),{raw:[{resultId:'a',url:'a'}],taskId:'t',createdAt:0});
+A.equal(zeroGeneration[0].visualSimilarity,null,'rank rejects a zero generation even when record and scope agree');
+
 const fusionImage={resultId:'fusion-a',url:'https://fusion.test/image.jpg'};
 const fusionRecords=new Map([['fusion-a',{url:fusionImage.url,taskId:'same-task',createdAt:101,visual:93}]]);
 A.equal(fusion.measure(fusionImage,{records:fusionRecords,taskId:'same-task',createdAt:101}).visual,93,'fusion view accepts exact task generation');
@@ -76,6 +81,8 @@ A.equal(fusion.view([fusionImage],{raw:[fusionImage],records:fusionRecords,taskI
 A.equal(fusion.view([fusionImage],{raw:[fusionImage],records:fusionRecords,taskId:'same-task'}).images[0]._fusionEvidence.visual,null);
 const gallerySource=fs.readFileSync(require.resolve('../gallery.js'),'utf8');
 const fusionCall=gallerySource.slice(gallerySource.indexOf('JingSouFusionV3.view'),gallerySource.indexOf('):null',gallerySource.indexOf('JingSouFusionV3.view')));
+const visualCalc=gallerySource.slice(gallerySource.indexOf('async function calculateVisualSimilarity'),gallerySource.indexOf('function inferEngineCategory'));
+A.ok(visualCalc.includes('!Number.isSafeInteger(createdAt)||createdAt<1'),'visual scoring must refuse legacy tasks without a valid generation');
 A.match(fusionCall,/createdAt:state\.taskCreatedAt/,'production fusion caller must pass current task generation');
 
 
