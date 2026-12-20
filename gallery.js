@@ -2194,7 +2194,9 @@ function getImageSourcePage(image) {
   for(const value of choices){
     if(!isImageHttpUrl(value))continue;
     try{
-      const url=new URL(value),host=url.hostname.toLowerCase();
+      const url=new URL(value);
+      if(url.username||url.password)continue;
+      const host=url.hostname.toLowerCase().replace(/\.+$/,"");
       if(/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org|(?:www\.)?baidu\.com(?:\.cn)?|image\.baidu\.com|graph\.baidu\.com|so\.com|(?:[a-z0-9-]+\.)*search\.yahoo\.com|startpage\.com|dogpile\.com|qwant\.com|oscobo\.com|gibiru\.com|swisscows\.com|leptons\.xyz|paulgo\.io|search\.naver\.com|duckduckgo\.com)$/.test(host))continue;
       for(const key of [...url.searchParams.keys()])if(sensitive.test(key))url.searchParams.delete(key);
       url.hash="";return url.href;

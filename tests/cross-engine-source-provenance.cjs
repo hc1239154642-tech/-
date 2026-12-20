@@ -78,7 +78,7 @@ const appendStart = background.indexOf("function imageVariants(");
 const appendEnd = background.indexOf("// Persistent, privacy-minimized download state",appendStart);
 A.ok(appendStart >= 0 && appendEnd > appendStart,"production append helper boundary");
 const append = new Function("JingSouSearchContinuation","crypto","URL",
-  background.slice(appendStart,appendEnd) + "\nreturn {appendEngineImageBatch,imageSourcePages};")(Continuation,crypto,URL);
+  background.slice(appendStart,appendEnd) + "\nreturn {appendEngineImageBatch,appendUnmergedResult,imageSourcePages};")(Continuation,crypto,URL);
 const galleryUrlStart = gallery.indexOf("function isImageHttpUrl(");
 const galleryUrlEnd = gallery.indexOf("function getMaxUrlCandidates(",galleryUrlStart);
 const gallerySourceStart = gallery.indexOf("function getImageSourcePage(");
@@ -87,6 +87,20 @@ A.ok(galleryUrlStart >= 0 && galleryUrlEnd > galleryUrlStart && gallerySourceSta
 const resolveSource = new Function("URL",
   gallery.slice(galleryUrlStart,galleryUrlEnd)+gallery.slice(gallerySourceStart,gallerySourceEnd)+"\nreturn getImageSourcePage;")(URL);
 A.equal(resolveSource({sourcePage:privateSource}),"https://publisher.example/article/landscape?view=full","gallery source link never exposes sensitive query parameters");
+A.equal(resolveSource({sourcePage:"https://user:pass@publisher.example/article"}),"","gallery source resolver rejects credential-bearing publisher URLs");
+A.equal(resolveSource({sourcePage:"https://www.google.com./search?q=x"}),"","gallery source resolver rejects trailing-dot provider hostnames");
+const rawPage="https://publisher.example/article/landscape?token=secret&view=full#section";
+const rawMap=new Map(),rawSeen=new Map();
+append.appendEngineImageBatch(rawMap,[{engineId:"raw-source",url:previewBase+"raw.jpg",sourcePage:rawPage,sourcePages:[rawPage]}],"raw-source",rawSeen);
+const rawSaved=[...rawMap.values()][0];
+A.equal(rawSaved.sourcePage,"https://publisher.example/article/landscape?view=full","gallery append sanitizes raw sourcePage before persistence");
+A.deepEqual(rawSaved.sourcePages,["https://publisher.example/article/landscape?view=full"],"gallery append sanitizes sourcePages array before persistence");
+const rawUnmerged=new Map();
+append.appendUnmergedResult(rawUnmerged,{url:previewBase+"unmerged.jpg",sourcePage:rawPage,sourcePages:[rawPage]},"raw-source",1);
+A.equal([...rawUnmerged.values()][0].sourcePage,"https://publisher.example/article/landscape?view=full","unmerged gallery path sanitizes source provenance");
+A.equal(append.imageSourcePages({sourcePage:"https://user:pass@publisher.example/article"}).length,0,"credential-bearing publisher URL rejected");
+A.equal(append.imageSourcePages({sourcePage:"https://www.google.com./search?q=x"}).length,0,"trailing-dot provider hostname rejected");
+A.equal(append.imageSourcePages({sourcePage:publisher,sourcePages:"invalid"}).length,1,"non-array sourcePages cannot be expanded as characters");
 const allImages = [];
 for (const [engineId,providerUrl] of providers) {
   const rejected = Continuation.joinProvenance(

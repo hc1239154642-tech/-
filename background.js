@@ -6961,8 +6961,8 @@ function isActualPublisherPage(value) {
   if(typeof value !== "string") return false;
   try {
     const u=new URL(value);
-    if(!["http:","https:"].includes(u.protocol))return false;
-    const host=u.hostname.toLowerCase();
+    if(!["http:","https:"].includes(u.protocol)||u.username||u.password)return false;
+    const host=u.hostname.toLowerCase().replace(/\.+$/,"");
     // These are search results / proxies, not the original publisher page.
     if (/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org|(?:www\.)?baidu\.com(?:\.cn)?|image\.baidu\.com|graph\.baidu\.com|so\.com|(?:[a-z0-9-]+\.)*search\.yahoo\.com|startpage\.com|dogpile\.com|qwant\.com|oscobo\.com|gibiru\.com|swisscows\.com|leptons\.xyz|paulgo\.io|search\.naver\.com|duckduckgo\.com)$/.test(host))
       return false;
@@ -6972,9 +6972,14 @@ function isActualPublisherPage(value) {
 
 function imageSourcePages(image) {
   const pages=new Set();
-  for(const value of [image?.sourcePage,...(image?.sourcePages||[])]) {
+  const sensitive=/^(?:token|access_token|auth|authorization|session|sessionid|sid|signature|sig|key|api_key)$/i;
+  const values=[image?.sourcePage,...(Array.isArray(image?.sourcePages)?image.sourcePages:[])];
+  for(const value of values) {
     if (!isActualPublisherPage(value)) continue;
-    pages.add(new URL(value).href);
+    const url=new URL(value);
+    for(const key of [...url.searchParams.keys()])if(sensitive.test(key))url.searchParams.delete(key);
+    url.hash="";
+    pages.add(url.href);
   }
   return [...pages];
 }

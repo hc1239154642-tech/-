@@ -30,6 +30,7 @@ jobs:
           node tests/page-image-extraction.cjs
           node tests/google-image-source-gallery-chain.cjs
           node tests/cross-engine-source-provenance.cjs
+          node tests/v4-abcd-r6.cjs
           node tests/gallery-retry-queue.cjs
           node tests/global-search-task-manager.cjs
           node tests/main-v4-concurrent-engine-recovery.cjs
