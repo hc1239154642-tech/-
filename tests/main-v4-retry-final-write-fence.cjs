@@ -2,6 +2,19 @@
 const A=require('node:assert/strict');
 const fs=require('node:fs');
 const Q=require('../persistent-task-queue.js');
+function verifyGalleryRetryGenerationResolution(){
+ const source=fs.readFileSync("background.js","utf8");
+ const start=source.indexOf("function galleryRetryGeneration("),end=source.indexOf("\nasync function retryGalleryEngineOnce",start);
+ A.ok(start>=0&&end>start,"retry generation resolver exists");
+ const resolve=new Function(source.slice(start,end)+";return galleryRetryGeneration;")();
+ A.equal(resolve({taskId:"T",createdAt:1700000000000},null),1700000000000,"missing caller generation derives exact gallery generation");
+ A.equal(resolve({taskId:"T",createdAt:1700000000000},1700000000000),1700000000000,"matching caller generation is preserved");
+ A.throws(()=>resolve({taskId:"T",createdAt:1700000000000},1699999999999),/SEARCH_TASK_CHANGED/,"stale caller generation is rejected");
+ A.throws(()=>resolve(null,null),/GALLERY_TASK_NOT_FOUND/,"missing gallery snapshot is rejected");
+ console.log("PASS Gallery Retry manager group always binds to persisted gallery generation");
+}
+verifyGalleryRetryGenerationResolution();
+
 function verifyInterruptedGalleryManagerState(){
  const source=fs.readFileSync("background.js","utf8");
  const start=source.indexOf("function interruptedGallery("),end=source.indexOf("\nasync function reconcileInterruptedLiveSearch",start);

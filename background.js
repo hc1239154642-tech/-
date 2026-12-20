@@ -3922,8 +3922,16 @@ async function focusGalleryEnginePage(taskId,engineId,createdAt=null){
   }
   return {focused:false,busy:isGalleryEngineBusy(latest,engineId)||latest.engineStatuses?.[engineId]?.status==="continuing"};
 }
+function galleryRetryGeneration(snapshot,requested){
+ if(!snapshot?.taskId)throw Error("GALLERY_TASK_NOT_FOUND");
+ const generation=Number(snapshot.createdAt)||0;
+ if(requested!=null&&Number(requested)!==generation)throw Error("SEARCH_TASK_CHANGED");
+ return generation;
+}
 async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,createdAt=null,groupMode="shared") {
   if(!engine?.id)throw new Error("缺少重试引擎");
+  const gallerySnapshot=await readGalleryTask(taskId);
+  createdAt=galleryRetryGeneration(gallerySnapshot,createdAt);
   const retryKey=galleryRetryKey(taskId,createdAt,engine.id),groupKey=galleryRetryGroupKey(taskId,createdAt);
   let managerTaskId,retryValue,standaloneGroupOpen=false,persistManagerJobState=null;
   if(groupMode==="standalone")managerTaskId="gallery-retry-standalone:"+crypto.randomUUID();
