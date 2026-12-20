@@ -8,6 +8,18 @@ async function exercise(src){
  if(!src.includes('retryGalleryEngineOnce(engine,match.taskId,input,null,match.createdAt,"standalone")'))throw Error("standalone popup retry must explicitly seal its one-shot manager group");
  if(!src.includes("pausedGalleryRetryGroups")||!src.includes("pauseGalleryRetryGroup")||!src.includes("resumeGalleryRetryGroup"))throw Error("Gallery Retry group pause intent is not preserved across startup");
  if(!src.includes("chrome.tabs.onRemoved.addListener")||!src.includes("globalSearchManager.cancel(group.taskId,group.generation)")||!src.includes("closeGalleryRetryManagerGroup(galleryTaskId,group.generation)"))throw Error("closing a gallery tab must cancel and seal its retry group");
+ const closeStart=src.indexOf("function closeGalleryRetryManagerGroup("),closeEnd=src.indexOf("\n}",closeStart)+2;
+ if(closeStart<0||closeEnd<=closeStart)throw Error("gallery manager group close helper missing");
+ const groupKeyFn=(id,generation)=>JSON.stringify([String(id),Number(generation)||0]),groups=new Map([[groupKeyFn("T",7),{taskId:"manager-group",generation:7}]]),reservations=new Map([["active-retry","manager-group"]]),pausedGroups=new Set([groupKeyFn("T",7)]);
+ let closeCalls=0;
+ const closeHelper=new Function("galleryRetryGroupKey","galleryRetryManagerGroups","galleryRetryManagerTasks","globalSearchManager","pausedGalleryRetryGroups",src.slice(closeStart,closeEnd)+";return closeGalleryRetryManagerGroup;")(groupKeyFn,groups,reservations,{closeTaskGroup:()=>{closeCalls++;return {accepted:true,taskPromise:Promise.resolve()};}},pausedGroups);
+ A.equal(closeHelper("T",7).busy,true,"an idle notification must not seal a group with a newly reserved retry");
+ A.equal(closeCalls,0);
+ reservations.clear();A.equal(closeHelper("T",7).accepted,true);
+ await Promise.resolve();await Promise.resolve();
+ A.equal(closeCalls,1);A.equal(groups.size,0);A.equal(pausedGroups.size,0);
+ console.log("PASS manager group close waits for retry reservations and releases its generation after sealing");
+
 
  const cancelHandler=src.slice(cancelStart,cancelEnd),helperStart=src.indexOf("function markGalleryRetryCancelled("),helperEnd=src.indexOf("\n",helperStart),reserveStart=src.indexOf("function reserveGalleryRetry("),reserveEnd=src.indexOf("\n",reserveStart);
  if(helperStart<0||helperEnd<=helperStart||reserveStart<0||reserveEnd<=reserveStart||!cancelHandler.includes("markGalleryRetryCancelled(retryKey)")||!cancelHandler.includes("starting:true")||!cancelHandler.includes("starting:managed.accepted!==true")||cancelHandler.includes('RETRY_NOT_ACTIVE'))throw Error("cancel-before-manager-registration race is not fenced");
