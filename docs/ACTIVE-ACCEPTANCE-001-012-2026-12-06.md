@@ -1,3 +1,13 @@
+## 2026-12-20｜恢复资格检查统一校验 UTF-8 payload 实际字节数（RETRY-STAGED-PAYLOAD-CANONICAL-13）
+
+- **根因**：`retryCheckpointReadOnlyRecoveryEligible` 在发放只读恢复资格时检查声明的 byteLength 范围，却未核对 UTF-8 实际字节数及序列化规范性；后续恢复入口虽会拒绝不一致 payload，但任务中心可能先显示可恢复，形成资格判断与执行判断不一致。
+- **生产源码整改**：恢复资格 helper 现在要求 `TextEncoder` 实际 UTF-8 字节数与声明 byteLength 完全相等，并要求 JSON 重新序列化与持久化字符串完全一致；非规范/篡改 payload 在发放资格时即失败关闭。
+- **回归补强**：新增 byteLength 少报及尾随空白非规范 JSON 两个拒绝用例；保留中文标题 UTF-8 字节计数、完整 payload 和引擎绑定覆盖。
+- **精确 Blob**：background.js `24bd7f1d9b3d5503bb2bd903883ba6b9a85e722f`；retry test `f7c5288eb08d657df2bfb06b4c74c3f89fc3f3b6`；Guard `8b944e5030fc736ae87524de8cb801ef3e411c60`。
+- **提交身份**：background.js `fd8f4dacd5b815254e9ccaf695bc9398ea84360c`；测试 `ab52e5364ce2e4abfb8daf880fb1402d1642855b`；Guard `ee88442ff1104e7123f7cdb5a591ec12cb75bf59`。
+- **验证状态**：源码、测试与当前 Guard pin 已同步；本次尚未执行原生 Node/Python Guard/CI Job/Chromium/Windows/真实站点，均为 NOT_RUN。
+- **边界**：不放宽只读恢复凭证，不自动重放网络动作；PR #102 维持 OPEN / DRAFT / TEST-ONLY。
+
 ## 2026-12-20｜原图字节证据拒绝 HTTP 部分内容响应（ORIGINAL-BYTE-EVIDENCE-HTTP-200-FENCE-01）
 
 - **精确基线**：PR #102 / `fix/v4-host-feedback-20261207`；修复前 HEAD `2a612332898331091b5a89dda6c0b189c25195de`；当前 HEAD `1b96ab3368707de331f790b89d299d60bdb47643`。PR 继续 OPEN / DRAFT / TEST-ONLY。
