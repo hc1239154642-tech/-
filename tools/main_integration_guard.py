@@ -2428,7 +2428,10 @@ AUTHORIZED = {
         'before': ('100644', 'e8127b339412e669934ca6483f962e26b6d51697'),
         'after': ('100644', '8f03f78ade527d85e4908d3d6e695e281b7b9420'),
         'tests': [
-            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'cbc6dcfa2735981279d1b5ebc471e283465637f2')tent-task-queue.js': {
+            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'cbc6dcfa2735981279d1b5ebc471e283465637f2')},
+        ],
+    },
+    'persistent-task-queue.js': {
         'before': ('100644', '3d68fede047a0c64abb247af3dc50dc92fa0beb6'),
         'after': ('100644', 'd14409fa7be1a99abd64a16d30d96138103add49'),
         'tests': [
