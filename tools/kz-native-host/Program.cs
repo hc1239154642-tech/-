@@ -23,7 +23,7 @@ internal static class Program
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "JingSou", "NativeHost", "Temp");
 
-    private sealed record Request(
+    public sealed record Request(
         string? RequestId, string? Command, string? SessionId, string? TaskId,
         int? TabId, string? DocumentId, string? Url, string? FileName,
         string? Mime, int? ByteLength, string? Sha256, int? TtlMs,
