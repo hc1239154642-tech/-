@@ -405,9 +405,9 @@ async function exercise(src,gallerySrc=""){
     JingSouGalleryQuality:{withGalleryStorage:async(_l,fn)=>{locks++;if(locks===at){if(fault==="generation"){data[key]=clone(replacement);data.extractedImages=clone(replacement);}if(fault==="lease")active=false;}return fn();},preserveGalleryEvidence:x=>x}};
    const run=new Function(...Object.keys(env),code)(...Object.values(env));
    try{result=await run(engine,"T","https://example.com/ref.png",lease,null,1)}catch(e){err=e.message}
-   if(mode==="stable"){eq(result,{count:1,total:1});eq(data[key].images.map(x=>x.resultId),["other","new"]);eq(writes,6); // five durable retry checkpoints plus the terminal gallery write}
+   if(mode==="stable"){eq(result,{count:1,total:1});eq(data[key].images.map(x=>x.resultId),["other","new"]);eq(writes,6); /* durable retry checkpoints plus terminal gallery write */}
    else if(["commit-document","commit-pending"].includes(mode)){eq(Boolean(err),true);eq(bindings,2);eq(data[key].images,old.images);eq(data[key].engineStatuses.E.status,"failed");}
-   else if(mode==="normal-failure"){eq(Boolean(err),true);eq(data[key].images,old.images);eq(data[key].engineStatuses.E.status,"failed");eq(writes,5); // durable checkpoint writes are retained when collection fails}
+   else if(mode==="normal-failure"){eq(Boolean(err),true);eq(data[key].images,old.images);eq(data[key].engineStatuses.E.status,"failed");eq(writes,5); /* durable checkpoints retained when collection fails */}
    else {eq(Boolean(err),true);eq(writes,at-1);if(fault==="generation"){eq(data[key],replacement);eq(data.extractedImages,replacement);}else {eq(data[key].images,old.images);eq(data[key].engineStatuses.E.status,at===1?"done":"searching");}if(at===1)eq(opens,0);}
    eq(closes,0);
    rows.push({name:mode,pass:true});
