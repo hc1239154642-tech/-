@@ -9,8 +9,10 @@ function verifyGalleryRecoveryIndex(){
  A.equal(row.status,"interrupted");A.equal(row.requiresUserAction,true);
  A.equal(row.lastError,"GALLERY_INTERRUPTED:UPLOAD_HANDOFF_PENDING");
  A.equal(row.lastError.includes("secret"),false);
- const unknown=Q.galleryInput({...base,engineStatuses:{engineA:{status:"interrupted",recoveryCheckpoint:{phase:"untrusted-phase",requiresUserAction:true,replaySafe:false,updatedAt:1700000000090}}}});
+ const unknown=Q.galleryInput({...base,engineStatuses:{engineA:{status:"interrupted",recoveryCheckpoint:{phase:"untrusted-phase",taskId:"gallery-task-001",taskCreatedAt:1700000000000,engineId:"engineA",requiresUserAction:true,replaySafe:false,updatedAt:1700000000090}}}});
  A.equal(unknown.lastError,"GALLERY_INTERRUPTED:UNKNOWN");
+ const stale=Q.galleryInput({...base,engineStatuses:{engineA:{status:"interrupted",recoveryCheckpoint:{phase:"navigation-pending",taskId:"other-task",taskCreatedAt:1700000000000,engineId:"engineA",requiresUserAction:true,replaySafe:false,updatedAt:1700000000090}}}});
+ A.equal(stale.lastError,"GALLERY_INTERRUPTED:UNKNOWN");
  const completed=Q.galleryInput({...base,running:false,engineStatuses:{engineA:{status:"done",recoveryCheckpoint:null}}});
  A.equal(completed.status,"done");A.equal(completed.requiresUserAction,false);A.equal(completed.lastError,"");
  console.log("PASS gallery recovery index exposes only whitelisted phase and no URL/query payload");

@@ -130,7 +130,8 @@
   // Unknown and non-terminal engine states fail closed and require user action.
   const status=snapshot?.running===true||interrupted?'interrupted':'done';
   const safePhases=new Set(['collector-create-pending','upload-handoff-pending','upload-handoff-returned','result-readiness-pending','result-readiness-confirmed','page-collecting','page-committed','navigation-pending']);
-  const recovery=[...statuses].map(x=>x?.recoveryCheckpoint).filter(x=>x&&x.requiresUserAction===true&&x.replaySafe===false&&safePhases.has(x.phase))
+  const recovery=[...statuses].map(x=>x?.recoveryCheckpoint).filter(x=>x&&x.taskId===snapshot.taskId&&x.taskCreatedAt===snapshot.createdAt&&
+   typeof x.engineId==="string"&&x.engineId.length>0&&x.requiresUserAction===true&&x.replaySafe===false&&safePhases.has(x.phase))
    .sort((a,b)=>(Number(a.updatedAt)||0)-(Number(b.updatedAt)||0)).at(-1);
   const recoveryStage=recovery?recovery.phase.toUpperCase().replace(/-/g,'_'):'UNKNOWN';
   return {id:'gallery:'+snapshot.taskId,kind:'gallery',ownerId:snapshot.taskId,status,createdAt:snapshot.createdAt,updatedAt:snapshot.updatedAt||snapshot.createdAt,progress:{completed,total},checkpoint:completed,requiresUserAction:status==='interrupted',lastError:status==='interrupted'?'GALLERY_INTERRUPTED:'+recoveryStage:''};
