@@ -133,7 +133,7 @@ A.ok(ledgerSource.includes('a.result.map(publicRecord)'),'public snapshot must s
  ]);
  A.equal(duplicateCalls,1,'concurrent pages must not launch duplicate disk probes for the same download');
  A.equal(duplicateResults.filter(result=>result[0].diskEvidenceFresh).length,1,'only the page holding the per-download lease may publish fresh evidence');
- A.equal(duplicateLedger.get(2500).diskProbeId,undefined,'the winning probe must clear its durable lease');
+ A.equal((await duplicateLedger.get(2500)).diskProbeId,undefined,'the winning probe must clear its durable lease');
 
  // A caller timeout must not free a global slot while Chrome's underlying
  // downloads.search promise is still pending in another extension page.
