@@ -2472,7 +2472,7 @@ AUTHORIZED = {
             {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
             {'path': 'tests/page-image-extraction.cjs', 'blob': ('100644', 'b62d20fc6fc0823f0162dbce0eb0f27e2c08a144')},
             {'path': 'tests/google-image-source-gallery-chain.cjs', 'blob': ('100644', '7e2b5772d7ecd72e6670e3f04ab8cd3fc47508b4')},
-            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '4e76b02a06336817224bb30eae124581423d51fa')},
+            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', 'ce7396311d2efa2afb50f9afed01ddb33fac8875')},
             {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', 'd3d2b76e1dab19956f1df92d8af25ce640fd2c27')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '5584a92477641868145bcc114a9579f909f1066b')},
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
@@ -3331,9 +3331,9 @@ AUTHORIZED = {
     },
     'tests/cross-engine-source-provenance.cjs': {
         'before': None,
-        'after': ('100644', '4e76b02a06336817224bb30eae124581423d51fa'),
+        'after': ('100644', 'ce7396311d2efa2afb50f9afed01ddb33fac8875'),
         'test': 'tests/cross-engine-source-provenance.cjs',
-        'test_blob': ('100644', '4e76b02a06336817224bb30eae124581423d51fa'),
+        'test_blob': ('100644', 'ce7396311d2efa2afb50f9afed01ddb33fac8875'),
     },
 
     'gallery-sidebar-layout.css': {
