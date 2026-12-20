@@ -2547,3 +2547,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **回归与 V8**：新增 `tests/main-v4-task-download-chain.cjs`，以真实 `quality-core.js` 汇总函数检查同任务/同代次关联、已核验与来源凭据计数、磁盘缺失/未知分层及跨代次隔离。工具侧 V8 语法解析 4/4 PASS；行为断言 3/3 PASS。不是原生 Node 完整 CJS。
 - **精确 Blob**：`tasks.js` `f9e2b46e4db9b9b186dcd3ae4b21e1341f3571ce`；`tasks.html` `e9f8750a8ffc997c10066f26b5dfcf1b2d7ad980`；测试 `e45eb91930456d2c9624babebd8d828b8e706afd`；Guard `64bd05b8f54da4d7696a055ac7e4a0499dae0ac5`。
 - **边界**：真实浏览器文件是否仍存在，仍须在核验时重新调用 Chrome Downloads API；本恢复卡片只呈现账本的历史快照。原生 Node、Python Guard、有效 Actions Job、Windows/Chrome 实机与实际字节验收仍 NOT_RUN。
+
+
+## 2026-12-20｜下载提交入口代次完整性收口（DOWNLOAD-ENTRY-GENERATION-CLOSURE-02）
+
+- **交叉检查发现**：图库有一个单图直接下载入口虽然已在提交前重读图库，但 payload 漏带 `taskCreatedAt`；此外，后台 `downloadImages` 原图认证门禁虽记录代次，却未把有效代次/任务/结果/引擎身份设为 `verified-original` 的必要条件。其他入口已有 generation 字段，单图入口是遗漏路径。
+- **生产修复**：`gallery.js` 单图下载补传 `context.createdAt`；`background.js` 现在要求 taskId、正安全整数 gallery generation、resultId、sourceEngine 与已同步 photoEvidenceId 同时存在，才允许写入 `quality="verified-original"`。缺失或非法代次仍可下载，但只会记录为 unverified-candidate，不获得原图认证。
+- **回归**：交叉下载测试为有效 fixture 补齐任务身份，并增加 taskCreatedAt=0 时不能获得 verified-original 的负例；任务下载链测试增加单图入口 generation 结构断言。
+- **精确 Blob**：`gallery.js` `ed14ad932112d56b19c7a69248fa73ffe6583b91`；`background.js` `218acd76c1df8798b5d1dbaaacbb2342951041f7`；`tests/cross-module-storage-download-regression.cjs` `1b0c24183f243324ef525381c1a18c45f8c3f696`；任务下载链测试 `2f06f7767b988a77256491471a2b514c570f9b04`；Guard `e8fac25d8ce3c58ff0b9d5b8d048b3d976d641f4`。
+- **验证边界**：受影响 JS/CJS 已做工具侧语法解析；完整交叉 CJS 仍待原生 Node 运行，真实 Chrome 下载项、Windows 文件字节与恢复操作仍 NOT_RUN。
