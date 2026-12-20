@@ -782,10 +782,10 @@ AUTHORIZED = {
 
     'quality-core.js': {
         'before': ('100644', '3f63f0aa8daffd222b4d9734bdfe01454fb90a51'),
-        'after': ('100644', 'd95c5b16d0d5fcc5f6e0fafb13a4b5f9f296a582'),
+        'after': ('100644', '78f679bc8dd7f5f72e2e0c5b1b7d7d641276dcb7'),
         'tests': [
             {'path': 'tests/main-v4-download-verification-baseline.cjs', 'blob': ('100644', '22eae6e48da5f7fb3307567bbf63edfb5e4ecc9d')},
-            {'path': 'tests/quality-core-sha256.cjs', 'blob': ('100644', '2d59d7aa02259bd902924de59ed77c32b50644ca')},
+            {'path': 'tests/quality-core-sha256.cjs', 'blob': ('100644', '17443555c99a42a3cca6895319d4557b792444dc')},
         ],
 
 
@@ -1138,7 +1138,7 @@ AUTHORIZED = {
     },
     'quality-manager.js': {
         'before': ('100644', '4c89ca0fc9d71e86e169d6e6271a1c7c6d385e16'),
-        'after': ('100644', '69648f760e27e6ef42a8dbb86eb921011df42b9e'),
+        'after': ('100644', '5eed95b0665a67307119277cc6d4bf1c91d2688c'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
         'test_blob': ('100644', '3dd60507a36cd42ed0b776f17c5b797342ea0d28'),
 
