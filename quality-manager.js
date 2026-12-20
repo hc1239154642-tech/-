@@ -13,7 +13,17 @@ function saveBlob(name,type,content){
   a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
-async function commitFallbackVerification(id,expectedAttempt,result){
+async function commitFallbackVerification(id,expectedAttempt,result,diskItem){
+  if(!expectedAttempt||expectedAttempt.status!=="completed"||Number(expectedAttempt.id)!==Number(id))
+    throw Error("VERIFICATION_BASELINE_REQUIRED");
+  const received=Number(diskItem?.bytesReceived),expectedReceived=Number(expectedAttempt.bytesReceived);
+  const total=Number(diskItem?.totalBytes)||0,expectedTotal=Number(expectedAttempt.totalBytes)||0;
+  if(!diskItem||diskItem.id!==Number(id)||diskItem.state!=="complete"||diskItem.exists!==true)
+    throw Error("DISK_FILE_NOT_CONFIRMED");
+  if(!Number.isSafeInteger(received)||received<=0||!Number.isSafeInteger(expectedReceived)||
+     expectedReceived<=0||received!==expectedReceived||
+     expectedTotal>0&&(!Number.isSafeInteger(total)||total!==expectedTotal))
+    throw Error("DISK_FILE_BASELINE_CHANGED");
   if(typeof navigator==="undefined"||typeof navigator.locks?.request!=="function")
     throw Error("DOWNLOAD_LEDGER_LOCK_UNAVAILABLE");
   const key=String(id);
@@ -127,7 +137,7 @@ function render(){
           if(globalThis.JingSouDownloadLedger){
             await JingSouDownloadLedger.withLock(()=>JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)},expectedAttempt,diskItem));
           }else{
-            const persisted=await commitFallbackVerification(id,expectedAttempt,result);
+            const persisted=await commitFallbackVerification(id,expectedAttempt,result,diskItem);
             audit=persisted.audit;checks=persisted.checks;
           }
           if(globalThis.JingSouDownloadLedger)await refreshDurableAudit();
