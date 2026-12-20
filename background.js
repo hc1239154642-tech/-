@@ -4208,7 +4208,9 @@ function retryCheckpointReadOnlyRecoveryEligible(phase,cursor,tabIdentity,upload
      !Number.isSafeInteger(cursor.page)||cursor.page<1||cursor.page>5||
      typeof cursor.documentId!=="string"||!cursor.documentId||
      !Number.isSafeInteger(tabIdentity.tabId)||!Number.isSafeInteger(tabIdentity.windowId)||
-     !Number.isSafeInteger(tabIdentity.groupId)||tabIdentity.documentId!==cursor.documentId||
+     !Number.isSafeInteger(tabIdentity.groupId)||cursor.tabId!==tabIdentity.tabId||
+     cursor.windowId!==tabIdentity.windowId||cursor.groupId!==tabIdentity.groupId||
+     tabIdentity.documentId!==cursor.documentId||
      tabIdentity.documentBound!==true||tabIdentity.urlMatchesPage!==true||
      tabIdentity.pending!==false||tabIdentity.complete!==true||
      tabIdentity.observedUrl!==cursor.pageUrl||
@@ -4274,7 +4276,10 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     const stagedImages=await retryImageSetEvidence(stagedRows);
     const uploadReceipt=uploadSession?.snapshot()||null;
     const cursor={page:Number.isSafeInteger(details.page)?Math.max(1,Math.min(5,details.page)):1,
-      pageUrl,nextUrl,documentId,mode:typeof details.mode==="string"?details.mode.slice(0,32):""};
+      pageUrl,nextUrl,documentId,mode:typeof details.mode==="string"?details.mode.slice(0,32):"",
+      tabId:Number.isInteger(observedTab?.id)?observedTab.id:null,
+      windowId:Number.isInteger(observedTab?.windowId)?observedTab.windowId:null,
+      groupId:Number.isInteger(observedTab?.groupId)?observedTab.groupId:null};
     const tabIdentity={tabId:Number.isInteger(observedTab?.id)?observedTab.id:null,
       windowId:Number.isInteger(observedTab?.windowId)?observedTab.windowId:null,
       groupId:Number.isInteger(observedTab?.groupId)?observedTab.groupId:null,
