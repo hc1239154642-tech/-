@@ -69,6 +69,18 @@ async function concurrencyCases(bg,G){
    check((local?checkpoint.uploadReceipt&&typeof checkpoint.uploadReceipt==="object":checkpoint.uploadReceipt===null)&&checkpoint.committedImages?.count===1&&checkpoint.stagedImages?.count===1&&
      /^[a-f0-9]{64}$/.test(checkpoint.committedImages.sha256)&&/^[a-f0-9]{64}$/.test(checkpoint.stagedImages.sha256)&&/^[a-f0-9]{64}$/.test(checkpoint.checkpointDigest),
      "retry checkpoint must bind upload receipt and committed/staged image identities "+id);
+   const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))),x=>x.toString(16).padStart(2,"0")).join("");
+   check(checkpoint.committedImages.sha256===await sha(JSON.stringify(["https://img.test/"+id+"-old.jpg"]))&&
+     checkpoint.stagedImages.sha256===await sha(JSON.stringify(["https://img.test/"+id+"-new.jpg"])),
+     "checkpoint image-set hashes must describe the exact committed and staged identities "+id);
+   const proof=JSON.stringify({taskId:checkpoint.taskId,taskCreatedAt:checkpoint.taskCreatedAt,engineId:checkpoint.engineId,
+     tabIdentity:checkpoint.tabIdentity,cursor:checkpoint.cursor,uploadReceipt:checkpoint.uploadReceipt,
+     committedImages:checkpoint.committedImages,stagedImages:checkpoint.stagedImages});
+   check(checkpoint.checkpointDigest===await sha(proof),"checkpoint digest must cover every recovery identity field "+id);
+   const tampered=JSON.stringify({taskId:checkpoint.taskId,taskCreatedAt:checkpoint.taskCreatedAt,engineId:checkpoint.engineId,
+     tabIdentity:checkpoint.tabIdentity,cursor:{...checkpoint.cursor,nextUrl:checkpoint.cursor.nextUrl+"-tampered"},
+     uploadReceipt:checkpoint.uploadReceipt,committedImages:checkpoint.committedImages,stagedImages:checkpoint.stagedImages});
+   check(checkpoint.checkpointDigest!==await sha(tampered),"cursor tampering must invalidate the recovery proof "+id);
   }
   const duplicate=await settle(f.run(f.A));check(/GALLERY_OPERATION_BUSY/.test(duplicate.error||""),"same-engine duplicate allowed");
   await f.publish();
