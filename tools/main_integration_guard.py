@@ -489,7 +489,7 @@ AUTHORIZED = {
         'before': ('100644', '7815bca8b5bd94b9d2b07b3a1752c396f996de41'),
         'after': ('100644', '4a00900ad1f0e55e8878ec5cf686daec2e810693'),
         'tests': [
-            {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', '71121cfe0745feeffa140f4dc44f4168d6746f4f')},
+            {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', 'be9eba02e75b0b1efe1c55d247f158435e4ab3ab')},
             {'path': 'tests/wf-hd-background-dom.py', 'blob': ('100644', 'be30b2604b17636057da6f8da3dd5c440fa6b4fa')},
             {'path': 'tests/wf-hd-background.cjs', 'blob': ('100644', '4d62960b05279bc3327a6fa5c7aa665609a27cfa')},
         ],
@@ -2564,7 +2564,7 @@ AUTHORIZED = {
     },
     'gallery-quality.js': {
         'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
-        'after': ('100644', '90d01902d5767989a313fe42f270e0d677570cb1'),
+        'after': ('100644', 'b0f12a7987d3aa073aab2547cdeb1874af530333'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
         'test_blob': ('100644', 'bbe68127d8b23aed3930fdcfd95589c17c892a71'),
         'tests': [
