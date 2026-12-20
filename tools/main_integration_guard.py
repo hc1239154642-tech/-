@@ -3315,9 +3315,9 @@ AUTHORIZED = {
 
     'tests/page-image-extraction.cjs': {
         'before': None,
-        'after': ('100644', '9c430810c90645214b4aec796971c243bd927499'),
+        'after': ('100644', '5a08d0617dd9376dcc762a2155c9e74f7f8da165'),
         'test': 'tests/page-image-extraction.cjs',
-        'test_blob': ('100644', '9c430810c90645214b4aec796971c243bd927499'),
+        'test_blob': ('100644', '5a08d0617dd9376dcc762a2155c9e74f7f8da165'),
     },
     'tests/cross-engine-source-provenance.cjs': {
         'before': None,
