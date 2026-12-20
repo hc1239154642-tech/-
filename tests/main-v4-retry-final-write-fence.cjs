@@ -101,6 +101,32 @@ async function exercise(src){
  };
  await safeRetryHarness();
  await safeRetryHarness("standalone");
+ const concurrentReservations=new Map(),concurrentGroups=new Map(),concurrentGroupIds=new Map(),concurrentFences=new Set(),opened=[],added=[];
+ const concurrentManager={
+  openTaskGroup:({taskId,generation})=>{opened.push({taskId,generation});return {accepted:true};},
+  addTaskGroupJob:(taskId,generation,row)=>{added.push({taskId,generation,serialKey:row.serialKey,engineId:row.engine.id});return {accepted:true,jobPromise:(async()=>{const value=await row.run({isCancelled:()=>false,safePoint:()=>false,checkpoint:null});return {outcome:value?.outcome||"positive",error:""};})()};},
+  closeTaskGroup:()=>({accepted:true,taskPromise:Promise.resolve()})
+ };
+ const concurrentReserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(concurrentReservations);
+ const concurrentRun=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
+  retryCode+";return retryGalleryEngineOnce;")(
+  Promise.resolve(),Promise.resolve(),concurrentReserve,(id,generation,engine)=>JSON.stringify([String(id),Number(generation)||0,String(engine)]),
+  {randomUUID:(()=>{let n=0;return()=>String(++n);})()},async engines=>engines,()=>false,concurrentFences,concurrentReservations,concurrentGroups,concurrentGroupIds,new Set(),
+  (id,generation)=>JSON.stringify([String(id),Number(generation)||0]),concurrentManager,
+  {run:async(_id,_kind,fn)=>fn({current:()=>true})},async(_owner,fn)=>fn(),async()=>{},async id=>({taskId:id,createdAt:7}),
+  async()=>({count:1,total:1}),new Map(),async(_tab,_gallery,fn)=>fn()
+ );
+ await Promise.all([
+  concurrentRun({id:"E1",name:"Engine 1",home:"https://one.example/"}, "T","ref-1",null,7),
+  concurrentRun({id:"E2",name:"Engine 2",home:"https://two.example/"}, "T","ref-2",null,7)
+ ]);
+ A.equal(opened.length,1,"simultaneous gallery retries must open exactly one shared manager task group");
+ A.equal(added.length,2,"both pending engines must be submitted immediately to the shared manager");
+ A.equal(added[0].taskId,added[1].taskId,"all engines in one gallery generation share manager task identity");
+ A.equal(added[0].serialKey,added[1].serialKey,"all engines in one gallery generation share FIFO serial lane");
+ A.equal(concurrentReservations.size,0,"concurrent manager reservations are released after both jobs finish");
+ A.equal(concurrentGroupIds.size,1,"open group identity remains stable until the gallery idle seal");
+ console.log("PASS concurrent gallery retries share one manager group and one FIFO serial lane");
  console.log("PASS Gallery Retry adapter parks before network admission, releases lease, and resumes with checkpoint");
  console.log("PASS standalone popup retry opens and seals its one-shot manager group");
  const rows=[],eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
