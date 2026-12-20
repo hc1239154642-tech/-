@@ -12,7 +12,7 @@ const uninstall=fs.readFileSync('tools/kz-native-host/uninstall.ps1','utf8');
 const readme=fs.readFileSync('tools/kz-native-host/README.md','utf8');
 const project=fs.readFileSync('tools/kz-native-host/JingSou.KzNativeHost.csproj','utf8');
 A.ok(project.includes('net8.0-windows')&&project.includes('<UseWPF>true</UseWPF>'));
-A.ok(readme.includes('chrome://extensions')&&readme.includes('唯一 allowed_origins')===false);
+A.ok(readme.includes('chrome://extensions')&&readme.includes('allowed_origins'));
 A.ok(readme.includes('SHA-256')&&readme.includes('2 分钟'));
 A.ok(readme.includes('真实 Chrome 相机点击会弹出 Windows 文件窗口'));
 A.ok(readme.includes('不得把空快照视为有效授权'));
