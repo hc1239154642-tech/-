@@ -489,7 +489,7 @@ AUTHORIZED = {
         'before': ('100644', '7815bca8b5bd94b9d2b07b3a1752c396f996de41'),
         'after': ('100644', '4a00900ad1f0e55e8878ec5cf686daec2e810693'),
         'tests': [
-            {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', 'e2d23861a0f0aaf9a19804bb6d5e86107e63349c')},
+            {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', '71121cfe0745feeffa140f4dc44f4168d6746f4f')},
             {'path': 'tests/wf-hd-background-dom.py', 'blob': ('100644', 'be30b2604b17636057da6f8da3dd5c440fa6b4fa')},
             {'path': 'tests/wf-hd-background.cjs', 'blob': ('100644', '4d62960b05279bc3327a6fa5c7aa665609a27cfa')},
         ],
@@ -2468,7 +2468,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', 'f08c87e5591e9820b8fedfb03e412d3945f002b5'),
+        'after': ('100644', '96faf990991814e22a0aecc71b4f41027f2c8fe9'),
         'tests': [
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
@@ -2562,6 +2562,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/main-v4-m151-identity-compat.cjs', 'blob': ('100644', 'bbe68127d8b23aed3930fdcfd95589c17c892a71')},
             {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '8152833a90872bfa1995a901af09a948b7207f29')},
+            {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', '71121cfe0745feeffa140f4dc44f4168d6746f4f')},
         ],
 
 
