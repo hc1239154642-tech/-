@@ -7,7 +7,8 @@
  function create({onChange=()=>{}}={}){
   const queues=new Map(),pausedTasks=new Set();
   const queueKey=(taskId,generation)=>JSON.stringify([String(taskId),Number(generation)]);
-  const hasGeneration=generation=>generation!==undefined&&generation!==null&&Number.isSafeInteger(Number(generation));
+  const hasGeneration=generation=>(typeof generation==="number"&&Number.isSafeInteger(generation))||
+   (typeof generation==="string"&&generation.trim()!==""&&Number.isSafeInteger(Number(generation)));
   const findQueues=(taskId,generation)=>{
    if(hasGeneration(generation)){const q=queues.get(queueKey(taskId,generation));return q?[q]:[];}
    return [...queues.values()].filter(row=>row.taskId===taskId);
@@ -54,7 +55,7 @@
    q.running=q.inFlight.size>0;settleIdle(q);
   }
   function enqueue(entry){
-   if(!entry||typeof entry.taskId!=="string"||!entry.taskId||!Number.isSafeInteger(Number(entry.generation))||
+   if(!entry||typeof entry.taskId!=="string"||!entry.taskId||!hasGeneration(entry.generation)||
       typeof entry.engineId!=="string"||!entry.engineId||typeof entry.isCurrent!=="function"||typeof entry.run!=="function")
     throw Error("图库重搜队列参数无效");
    const queueId=queueKey(entry.taskId,entry.generation);let q=queues.get(queueId);
