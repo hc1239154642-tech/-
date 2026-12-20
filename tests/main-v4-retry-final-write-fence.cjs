@@ -1,4 +1,26 @@
 'use strict';
+function verifyRetryRecoveryStatusFence(){
+ const source=fs.readFileSync("background.js","utf8");
+ const start=source.indexOf("function retryCheckpointStatusEligible("),end=source.indexOf("\nfunction retryUploadReceiptConfirmed",start);
+ A.ok(start>=0&&end>start,"retry recovery status fence exists");
+ const eligible=new Function(source.slice(start,end)+";return retryCheckpointStatusEligible;")();
+ for(const status of ["interrupted","failed","partial"])
+  A.equal(eligible({status}),true,status+" is eligible only as a terminal recovery state");
+ for(const status of ["searching","pending","continuing","done","unknown"])
+  A.equal(eligible({status}),false,status+" cannot be overwritten by stale read-only recovery");
+ for(const state of ["admitting","queued","running"])
+  A.equal(eligible({status:"partial",managerJob:{state}}),false,"active manager state "+state+" blocks recovery");
+ A.equal(eligible(null),false,"missing status fails closed");
+ const startResume=source.indexOf("async function resumeRetryCheckpoint("),endResume=source.indexOf("\nasync function retryLiveEngine",startResume);
+ A.ok(startResume>=0&&endResume>startResume,"manual recovery transaction exists");
+ const resume=source.slice(startResume,endResume);
+ A.match(resume,/!retryCheckpointStatusEligible\(latestStatus\)/,"latest snapshot status is revalidated before constructing the write");
+ A.match(resume,/!retryCheckpointStatusEligible\(currentStatus\)/,"write-lock CAS revalidates status at commit time");
+ A.match(resume,/\{\.\.\.latestStatus,status:"done"/,"manual recovery preserves latest status metadata instead of stale initial metadata");
+ console.log("PASS retry recovery rejects stale status transitions before and inside final-write CAS");
+}
+verifyRetryRecoveryStatusFence();
+
 const A=require('node:assert/strict');
 const fs=require('node:fs');
 const Q=require('../persistent-task-queue.js');
