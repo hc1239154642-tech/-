@@ -206,7 +206,8 @@ async function main(){
  A.equal(result.count,2);
  A.equal(h.data.extractedImages.pages.length,2);
  A.equal(h.data.extractedImages.partial,false);
- A.deepEqual(h.data.extractedImages.images[0].sourcePages,[sourceTab.url,secondTab.url]);
+ A.deepEqual(h.data.extractedImages.images[0].sourcePages,['https://example.test/private?view=full',secondTab.url]);
+ A.equal(h.data.extractedImages.images[0].sourcePages.some(url=>url.includes('token=secret')),false,'source provenance must not persist credential-like query values');
  A.equal(h.data.extractedImages.sourceTabIds.length,2);
  console.log('PASS selected-page batch: bounded tab identity, exact-image deduplication, source-page provenance and storage readback');
  
