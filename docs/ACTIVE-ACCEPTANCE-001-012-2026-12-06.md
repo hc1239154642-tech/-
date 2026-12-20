@@ -1944,3 +1944,15 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - Commit `27220d8429d8d4be1ece31ef3cfb922b93823dfb` updates the retry adapter so a manager `outcome: cancelled` becomes an Error with `code: TASK_CANCELLED`; the background runtime response includes the code and `gallery.js` preserves it when rejecting the local queue promise. Per-engine manager cancellation therefore enters the queue's cancelled state rather than being misreported as an ordinary retry failure.
 - Regression Commit `3ce146f4334e036991a10d2fcbaf6a84aa6bc187` adds a manager-cancel outcome harness and asserts the reservation is released. V8 retry harness 12/12, manager 17/17, queue 13/13 and syntax 8/8 remain PASS.
 - Source guard Commit `db6fb74af6f20a20bda42343229c28a25859e548` refreshes the background/gallery/test Blob pins. Native Node, CI Runner, Chromium, real sites, Windows Host and independent Agent review remain NOT_RUN.
+
+
+## 2026-12-20｜Gallery Retry 在途阶段恢复日志与安全围栏（GALLERY-RETRY-RECOVERY-JOURNAL-01）
+
+- **源码身份**：PR #102 / `fix/v4-host-feedback-20261207`；源码检查点 Commit `68870d7bd3c724f7556ef4e629e0a813d556b490` / Tree `70a62806e7818cfb36d0f3e25ce8ed00df5ae6e2`；父提交 `2c817bb6537883dd971c5d7bcc5c4969a5b88a41`。本节为后续证据归档提交，不改写上述源码身份。
+- **根因**：`retryLiveEngine` 在途阶段只更新进度计数；分页器已有 `onNext` 导航前持久化钩子，但图库重搜未接入。MV3 worker 中断后，仅凭 `running` 或旧 tab 数字 ID 无法判断上传/导航是否已经发生；自动重放会有重复上传、重复导航和重复采集风险。
+- **源码整改**：`background.js` 新增版本化 `recoveryCheckpoint`，覆盖 collector 创建前、上传交接前/返回后、结果就绪、页内采集、页提交和下一页导航前；记录 taskId、taskCreatedAt、engineId、tabId、page、pageUrl、nextUrl、documentId、mode 与更新时间。下一页意图在导航前经 `onNext` 写入。URL 仅接受无凭据 HTTP(S)，nextUrl 必须与 pageUrl 同源；documentId 限长并拒绝控制字符。checkpoint 显式设置 `requiresUserAction=true`、`replaySafe=false`；最终提交成功清空，失败保留，旧图库结果仍受原最终写入围栏保护。
+- **测试改动**：`tests/main-v4-concurrent-engine-recovery.cjs` 扩展并发重搜夹具，覆盖导航前 nextUrl 意图、任务/引擎/tab 身份、人工恢复门禁、成功清理及失败保留。测试源 Blob `2beaef48fa9b1a512f7b84a1f22e094fc39f943e`；本轮未执行该 CJS 行为测试。
+- **精确 Blob**：`background.js` `df27a2c3480db1cfc1fb0fc78be2f42194a9f18d`；`tests/main-v4-concurrent-engine-recovery.cjs` `2beaef48fa9b1a512f7b84a1f22e094fc39f943e`；`tools/main_integration_guard.py` `9ba7f6b4f29153d6a7de749a5d734aa783dde902`。Guard 已同步新源码和测试 Blob，旧 pin 不再存在。
+- **本轮实际验证**：工具侧 V8 isolate 对完整 `background.js` 与 CJS 测试源做语法编译，2/2 `V8_PARSE_PASS`；这是语法解析，不是测试执行。Push Run `50567286991` 状态 completed/failure，但 Jobs=[]、Artifacts=[]，分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`；pull_request runs=[]。原生 Node、真实 Chromium/网站、Windows Host、七界面和用户操作链均未运行。
+- **恢复边界**：本轮建立的是可审计阶段日志和 fail-closed 人工恢复门禁，不是 MV3 自动续跑。Service Worker 重启后任务仍须由专用恢复流程核对当前 task generation、标签页 document receipt、上传回执和已提交图片身份；这些自动恢复动作尚未实现，不得重放不确定的上传或动态分页。无可用真实子代理启动工具，独立审查 NOT_RUN / SELF_REVIEW。
+- **发布保护**：PR #102 仍 OPEN / Draft / TEST-ONLY；不合并、不打包、不发布。下一项继续补齐恢复流程的显式用户动作、任务/作业状态回读和幂等提交确认，再做原生 Node 与真实宿主分层验收。
