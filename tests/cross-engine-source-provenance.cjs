@@ -184,7 +184,7 @@ async function storageRoundTrip(images) {
   }
   A.ok(background.includes("claimedPayload=sanitizeGallerySourceProvenance"),"pagination resume claim persists a sanitized same-task snapshot");
   A.ok(background.includes("sanitizeGallerySourceProvenance({ pageTitle:"),"all-pagination legacy writer uses the same provenance boundary");
-  A.ok(background.includes("sanitizeGallerySourceProvenance(previous)"),"rollback alias restore uses the same provenance boundary");
-  A.ok(background.includes("sanitizeGallerySourceProvenance(current)"),"gallery-close alias restore uses the same provenance boundary");
+  A.ok(background.includes("sanitizeGallerySourceProvenance(previousAlias)"),"rollback alias restore uses the same provenance boundary");
+  A.ok(background.includes("sanitizeGallerySourceProvenance({...snapshot,galleryWriteRevision:stoppedRevision+1})"),"gallery-close alias restore uses the same provenance boundary");
   console.log("TOTAL 4 groups PASS (CJS requires native Node execution; fixtures are synthetic, no live provider page implied)");
 })().catch(error=>{console.error(error);process.exitCode=1;});
