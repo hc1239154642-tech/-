@@ -1,3 +1,16 @@
+## 2026-12-20｜图库重搜队列与全局调度器身份/生命周期集中修复回读（BATCH-READBACK-03）
+
+- **实时 Git 身份**：PR #102，分支 `fix/v4-host-feedback-20261207`，HEAD `263e2582a4495fd25055e0e41292d1a2829fffcd`，base `c96974d8703c285e40ed97ff960b95d31dddfc03`；OPEN / DRAFT / 未合并。
+- **本轮新增生产修复**：
+  1. `gallery-retry-queue.js`：pause/resume 作用域统一使用严格 generation 判断，防止 null/空字符串/布尔值把 task-wide 查找与 generation 0/1 key 混用；新增真实 `started` 通知；以 Symbol 区分 stale skip 与合法 null 成功结果。
+  2. `adaptive-search-scheduler.js`：全局 manager 的 enqueueTask/openTaskGroup/taskFor 统一严格 generation 身份验证，拒绝 null/undefined/空白/boolean/NaN/Infinity/小数，避免无效输入别名到真实 generation 0/1；numeric string 兼容保留。
+- **当前精确 Blob**：queue `60a1f55543df86ea7ce5a9c7fb720a8aa61e741e`；queue test `c9f57ef6a87240c370587d6dad3f86fee9c27332`；scheduler `23132ed84fbca477b0c5b496ffedcace384ae701`；manager test `1592b13639e43833c5997e96b3d5641bf4390d22`；Guard `39c98f108b8d547ec1971ade3770c3c5639b2034`；本台账 `a6bbc82b63fa3a3ebaaabd5a352e4c18a6767751`（本条回读输入 Blob；本次报告写入会推进一次提交）。
+- **证据回读**：Guard 精确 pin queue/source、queue/test、scheduler/source、manager/test 均匹配；workflow 已接入 `node tests/gallery-retry-queue.cjs` 与 `node tests/global-search-task-manager.cjs`。工具侧 V8 对 queue 的作用域、started/stale/null-result 与 generation-specific 行为验证通过；manager 对 9 类非法代次拒绝、null 不得命中真实 generation 0、numeric-string 兼容验证通过；两个 CJS 文件语法解析通过。
+- **Actions 分类**：HEAD `263e2582a4495fd25055e0e41292d1a2829fffcd` Push Run `50596597813` completed/failure，但 GitHub 返回 Jobs=[]、Artifacts=[]；pull_request event runs=[]。该 run 没有执行任何 step，分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`，不算测试 PASS，也不归因产品测试失败。
+- **未完成边界**：原生 Node CJS、Python Guard、完整 Actions Runner、Chromium、真实网页、Windows Chrome/Host、七界面视觉验收与完整 I01–I12 仍 NOT_RUN/BLOCKED。当前环境没有真实子代理 spawn 能力，未虚报并行 Agent。PR 继续保持 Draft / TEST-ONLY，不合并、不打包、不发布。
+
+---
+
 ## 2026-12-20｜来源卡片与普通网页采集入口统一拒绝尾点搜索引擎主机（SOURCE-CARD-PUBLISHER-HOST-CANONICALIZATION-01）
 
 - **Git 基线**：PR #102 / fix/v4-host-feedback-20261207；修改前 HEAD d39f8f736a410659f264f47f0701239955aeff60，base main c96974d8703c285e40ed97ff960b95d31dddfc03。
