@@ -328,6 +328,8 @@ function verifyRetryUploadReceiptEvidence(){
  A.ok(background.includes("RETRY_COMMITTED_IMAGE_SET_CHANGED")&&background.includes("RETRY_STAGED_PAYLOAD_DIGEST_MISMATCH"),
   "manual recovery rechecks committed and staged image digests");
  A.ok(background.includes("recoveryState:\"committed\""),"manual recovery persists one-time commit state");
+ const taskCenter=fs.readFileSync("tasks.js","utf8");
+ A.ok(taskCenter.includes('type:"resumeRetryCheckpoint"')&&taskCenter.includes('只读提交已验证结果'),"task center exposes a user-click-only read-only recovery action");
  console.log("PASS retry recovery is limited to a proven same-document read-only checkpoint"); 
  console.log("PASS retry checkpoint requires complete durable upload handoff and result receipt");
 }
