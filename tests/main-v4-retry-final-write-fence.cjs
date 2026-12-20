@@ -405,7 +405,7 @@ async function exercise(src,gallerySrc=""){
    else {eq(Boolean(err),true);eq(writes,at-1);if(fault==="generation"){eq(data[key],replacement);eq(data.extractedImages,replacement);}else {eq(data[key].images,old.images);eq(data[key].engineStatuses.E.status,at===1?"done":"searching");}if(at===1)eq(opens,0);}
    eq(closes,0);
    rows.push({name:mode,pass:true});
-  }catch(e){rows.push({name:mode,pass:false,error:String(e.message||e)})}
+  }catch(e){rows.push({name:mode,pass:false,error:String(e.message||e)+"; cause="+String(err||"")})}
  }
  return rows;
 }
