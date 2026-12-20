@@ -125,4 +125,17 @@ for(const code of ['NATIVE_DIALOG_ACTION_FAILED','KZ_NATIVE_HOST_DISCONNECTED','
 A.equal((background.match(/error\.kzNativeFallbackSafe\s*=\s*true/g)||[]).length,0,
   'catch handlers must not widen the explicit fallback decision');
 
+
+A.ok(install.includes('$StageDir')&&install.includes('$BackupDir'),'installer must build in an isolated staging directory and retain a rollback backup');
+A.ok(install.includes('INSTALL_REGISTRY_MANIFEST_PATH_MISMATCH'));
+A.ok(install.includes('INSTALL_EXISTING_DIR_NOT_OWNED'));
+A.ok(install.includes('INSTALL_PATH_REPARSE_POINT')&&install.includes('INSTALL_NESTED_REPARSE_POINT'));
+A.ok(install.includes('INSTALL_CONCURRENT_INSTALL_CHANGE')&&install.includes('INSTALL_CONCURRENT_REGISTRY_CHANGE'));
+A.ok(install.includes('HOST_BUILD_FAILED')&&install.includes('INSTALL_ROLLBACK_FAILED'));
+A.ok(install.includes('Move-Item -LiteralPath $StageDir -Destination $InstallDir'));
+A.ok(install.indexOf('dotnet publish')<install.indexOf('Move-Item -LiteralPath $InstallDir -Destination $BackupDir'),
+  'live install must not move or mutate before staged publish succeeds');
+A.ok(install.indexOf('Move-Item -LiteralPath $StageDir -Destination $InstallDir')<install.indexOf('Set-Item -Path $RegistryPath -Value $ManifestPath'),
+  'registry write must follow staged install promotion');
+
 console.log('PASS KZ native host source contract: '+assertionCount+' assertions; Windows UIA and real Chrome picker remain separate host acceptance');

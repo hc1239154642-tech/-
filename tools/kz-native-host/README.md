@@ -8,6 +8,7 @@
 2. 在 Windows PowerShell 中进入本目录，执行 `powershell -ExecutionPolicy Bypass -File .\install.ps1`。
 3. 按提示粘贴扩展 ID 并再次确认。安装器会从本机 .NET 8 SDK 构建 self-contained win-x64 程序，生成包含唯一 `allowed_origins` 的 Native Messaging manifest，并回读验证 HKCU 注册。
 4. 若 unpacked 扩展目录/密钥变化导致 ID 改变，必须重新运行安装器；绝不使用通配符。
+5. 安装器先在同级随机 staging 目录完成 publish、manifest 读回和现有注册/安装归属预检，再以 backup 目录替换旧版本；构建失败或注册表写回失败会回滚并恢复旧安装。已有外部目录、错路径注册、Junction/reparse point 均 fail-closed，不覆盖非镜搜宿主。
 
 卸载：执行 `powershell -ExecutionPolicy Bypass -File .\uninstall.ps1`。
 

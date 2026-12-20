@@ -88,6 +88,7 @@ on:
       - "tests/kz-native-host-contract.cjs"
       - "tests/kz-native-host-protocol.cjs"
       - "tests/kz-native-host-uninstall-safety.ps1"
+      - "tests/kz-native-host-install-safety.ps1"
       - "THIRD_PARTY_NOTICES.md"
       - "LICENSES/**"
 
@@ -227,6 +228,9 @@ jobs:
       - name: Exercise native host uninstall ownership and fail-closed safety
         shell: pwsh
         run: ./tests/kz-native-host-uninstall-safety.ps1
+      - name: Exercise native host install staging and rollback safety
+        shell: pwsh
+        run: ./tests/kz-native-host-install-safety.ps1
 
   full-v4-ui-dom-regression:
     name: Seven-page V4 UI and offline DOM regression

@@ -1,3 +1,12 @@
+## 2026-12-20｜Native Host 安装事务化、更新回滚与归属预检（NATIVE-HOST-INSTALL-TRANSACTION-18）
+
+- **上一轮基线**：PR #102 HEAD \`14e0f4454e4985d9351f941b7bb17759a4eaf516\` 的 Push Run \`50651219964\` 与 PR Run \`50651223576\` 均 SUCCESS；Linux 跨模块回归、Yandex KZ 双入口/视觉入口契约、Chromium fixture、Python Guard 与 Full V4 source admission PASS；Windows Native Host source contract \`92 assertions\`、self-test、framed protocol \`30 assertions\`、卸载安全 \`25 assertions\` 均 PASS。该 Windows Runner 仍不等于用户主机实测。
+- **新发现的生产风险**：旧 \`install.ps1\` 在执行 \`dotnet publish\` 前直接创建/写入 live \`NativeMessagingHost\` 目录，更新时可能覆盖现有可用宿主；未先核验现有 HKCU 注册路径与 manifest 所有权，构建失败也可能留下半成品。仅有 PowerShell parser 和静态 contract，不足以证明安装事务安全。
+- **本提交的源码修复**：安装器改为同级唯一 staging 目录先构建、校验非空 exe 和 staged manifest readback；对现有 registry manifest path、安装目录、manifest name/path/exe、目录内 reparse point、并发变更和旧安装 SHA-256 做预检；通过后才将旧目录移入 backup、提升 staged 目录、写入并回读 HKCU 注册。构建失败不触碰旧安装；注册表写入/回读失败会删除新目录、恢复 backup 和原注册值；rollback 自身失败会明确报 \`INSTALL_ROLLBACK_FAILED\` 并保留 backup，不静默吞掉。
+- **新增 Windows 回归**：\`tests/kz-native-host-install-safety.ps1\` 覆盖外部目录不覆盖、外部 registry path 不接管、install-root junction 和 nested junction fail-closed、dotnet 构建失败保留旧 exe/manifest/registry、注入 registry write failure 后回滚、成功更新和 staging/backup 清理；Node contract 同步增加 staging-before-live-mutation 与 registry-after-promotion 顺序断言。Workflow 已将此测试加入 Windows Job 和 PR path filter；Guard 同步固定 install 源码、contract test、新 PowerShell test、README 与 workflow Blob。
+- **准入状态**：上述安装事务修复为本提交新增内容，必须等待新 Windows Runner 实际执行 \`kz-native-host-install-safety.ps1\` 并通过 Full V4 Guard；在新 Runner 成功前标记 PENDING，不把旧 Windows uninstall PASS 扩大为 install PASS。
+- **交付边界**：PR #102 仍 OPEN / DRAFT / 未合并；当前 workflow 不含 package job，历史 TEST-ONLY artifact 未交付用户；不发布。
+
 ## 2026-12-20｜当前直接父 HEAD 的台账逐字节前置校正（LEDGER-CURRENT-PARENT-PREFIX-17）
 
 - **前两次复测仍失败的准确原因**：Run `50650450979` / Linux Job `156290766932` 的 Node 与 Chromium 全部通过，Full V4 Guard 仍拒绝 ledger。再次核对 Git commit parent 后发现，上次提交仍取了祖父版本而非它的直接父 HEAD 台账。
