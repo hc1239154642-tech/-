@@ -56,13 +56,13 @@ A.ok(verified[0].combinedRelevance!==null);
 A.ok(verified[0].visualSimilarityEvidence.jointColor!==null);
 A.throws(()=>visual.features(new Uint8Array(4),1,1),/9×8/);
 
-const ref={width:100,height:100,features:{}},candidate={width:200,height:200,features:{}};
+const hdRef={width:100,height:100,features:{}},candidate={width:200,height:200,features:{}};
 const v3={visual:100,shape:100,color:100,spatial:100,jointColor:100,edge:100,coverage:100};
-A.equal(HD.comparePreview(ref,candidate,()=>v3).status,'SIMILAR_CANDIDATE');
-A.equal(HD.comparePreview(ref,candidate,()=>({...v3,visual:95,jointColor:50})).status,'REVIEW_REQUIRED','low joint RGB score cannot be promoted as similar');
-A.equal(HD.comparePreview(ref,candidate,()=>({...v3,visual:95,edge:10})).status,'REVIEW_REQUIRED','weak edge evidence cannot be promoted as similar');
-A.equal(HD.comparePreview(ref,candidate,()=>({...v3,visual:95,coverage:20})).status,'REVIEW_REQUIRED','weak alpha coverage cannot be promoted as similar');
-A.equal(HD.comparePreview(ref,candidate,()=>({visual:100,shape:100,color:100,spatial:100})).status,'SIMILAR_CANDIDATE','V2 comparison behavior remains compatible');
+A.equal(HD.comparePreview(hdRef,candidate,()=>v3).status,'SIMILAR_CANDIDATE');
+A.equal(HD.comparePreview(hdRef,candidate,()=>({...v3,visual:95,jointColor:50})).status,'REVIEW_REQUIRED','low joint RGB score cannot be promoted as similar');
+A.equal(HD.comparePreview(hdRef,candidate,()=>({...v3,visual:95,edge:10})).status,'REVIEW_REQUIRED','weak edge evidence cannot be promoted as similar');
+A.equal(HD.comparePreview(hdRef,candidate,()=>({...v3,visual:95,coverage:20})).status,'REVIEW_REQUIRED','weak alpha coverage cannot be promoted as similar');
+A.equal(HD.comparePreview(hdRef,candidate,()=>({visual:100,shape:100,color:100,spatial:100})).status,'SIMILAR_CANDIDATE','V2 comparison behavior remains compatible');
 console.log(JSON.stringify({
  exact:exact.visual,reversed:moved.visual,diagonal:other.visual,exposure:lighting.visual,
  jointColor:visual.similarity(jointA,jointB).jointColor,
