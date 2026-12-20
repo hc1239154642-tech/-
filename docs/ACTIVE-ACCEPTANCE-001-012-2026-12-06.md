@@ -1793,3 +1793,6 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **源码修复**：队列按 taskId+generation 独立建组；队列清理按内部 key 精确删除；pause/resume/cancel/cancelPending/waitForIdle/snapshot 支持精确 generation，保留旧 taskId-only 调用兼容。图库 UI 的状态渲染与控制入口均传入当前 createdAt，避免控制错代次。
 - **回归源码**：新增同 taskId 不同 generation 并行隔离，以及旧代次暂停不影响新代次的反例。测试源码计数更新为 11/11；尚未原生 Node 执行。
 - **边界**：此修复解决本地 FIFO 的代次串扰，不等于 FIFO 已迁入 global manager；真实 adapter safePoint、跨 worker 执行续接仍未完成。
+
+
+- **本条复测补充**：第一次 V8 执行 generation-isolation 新逻辑发现 `enqueue()` 中两个遗留局部变量引用（旧 `key` 标识符）会触发 ReferenceError；保留该首次失败并立即修正为 queueId/identityKey。修正后再执行生产模块行为探针，不把首次失败覆盖为通过。

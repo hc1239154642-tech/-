@@ -54,10 +54,10 @@
       typeof entry.engineId!=="string"||!entry.engineId||typeof entry.isCurrent!=="function"||typeof entry.run!=="function")
     throw Error("图库重搜队列参数无效");
    const queueId=queueKey(entry.taskId,entry.generation);let q=queues.get(queueId);
-   if(!q){q={key,taskId:entry.taskId,generation:Number(entry.generation),items:[],active:null,running:false,paused:pausedTasks.has(key)||pausedTasks.has(entry.taskId),known:new Set(),waiters:new Set(),cancelEpoch:0,cancelling:false};queues.set(queueId,q);}
+   if(!q){q={key:queueId,taskId:entry.taskId,generation:Number(entry.generation),items:[],active:null,running:false,paused:pausedTasks.has(queueId)||pausedTasks.has(entry.taskId),known:new Set(),waiters:new Set(),cancelEpoch:0,cancelling:false};queues.set(queueId,q);}
    if(q.cancelling)return {accepted:false,duplicate:false,cancelled:true,position:0};
    const identityKey=identity(entry);
-   if(q.known.has(identityKey)){const index=q.items.findIndex(x=>identity(x)===identityKey);return {accepted:false,duplicate:true,position:q.active&&identity(q.active)===key?1:index>=0?index+1:0};}
+   if(q.known.has(identityKey)){const index=q.items.findIndex(x=>identity(x)===identityKey);return {accepted:false,duplicate:true,position:q.active&&identity(q.active)===identityKey?1:index>=0?index+1:0};}
    q.generation=Number(entry.generation);
    q.known.add(identityKey);q.items.push({...entry,generation:Number(entry.generation)});
    const position=q.items.length+(q.active?1:0);
