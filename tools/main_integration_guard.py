@@ -3536,7 +3536,7 @@ PINNED_FILES = (
     ('tests/cross-module-storage-download-regression.cjs', '0fbeda2b5a74e0cec2737846043b97d13a441618'),
     ('download-disk-evidence.js', 'ab657f3556e65572146d8eeb0ac7436ae385bec1'),
     ('tests/download-disk-evidence.cjs', 'cda83ef8d1c200c4422abb3305fd98daea5a469a'),
-    ('.github/workflows/download-evidence-consistency.yml', 'cc0410fa92966e3c7d55286882c906902c2ec1bc'),
+    ('.github/workflows/download-evidence-consistency.yml', '740b8680f49d19c8a4b2621dcdad3c0e0a7f2b61'),
 )
 
 def verify_pinned_files(candidate, pins):
