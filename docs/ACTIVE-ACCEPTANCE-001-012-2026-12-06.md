@@ -2786,3 +2786,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **工具侧验证**：模块与测试语法解析 PASS；上一轮 nested-CAS V8 探针仍适用。该新 timeout lease CJS 用例尚待完整 Node/Actions Runner 执行。
 - **测试准备**：在 Windows Chrome 实机验证：一个页面触发挂起查询并等待 UI 超时，另一个任务中心/质量页不得重复查询同一 downloadId；随后关闭首个扩展页，确认 Chrome promise settle 或上下文销毁后锁释放，后续查询可以正常取得新鲜 exists 状态。
 - **验收边界**：Actions 最新提交是否取得有效 Runner 以 Jobs 数量为准；当前环境未执行 Windows Chrome 实机。PR #102 仍 OPEN / DRAFT / 未合并。
+
+## 2026-12-20｜下载证据一致性专项 Runner 回归通过（DOWNLOAD-EVIDENCE-REGRESSION-RUN-07）
+
+- **真实 CI Runner**：GitHub Actions `Download evidence consistency regression`，PR 事件 Run 50630979036，Job 156229524027，checkout head `41737feb7310fec462c782197e7e9ef071eb9ba5`，Node.js 20.20.2；Job conclusion = success。
+- **通过步骤**：generation-scoped dedupe / Worker recovery；atomic download ledger / original-byte verification；original SHA-256 / quality evidence；shared current-disk evidence / cleanup-signature stability；task recovery / gallery-source evidence chain；task DB transaction completion / batch generation fences；download cleanup races / gallery recovery storage；Python Guard syntax / self-test。各步骤均为 Actions Job success。
+- **关键输出**：quality SHA-256 suite 6 PASS；live quality disk evidence bounded 50 / concurrency ≤6 / failure-timeout unknown / generation fence / durable readback / stale-probe CAS / cross-page timeout fence PASS；task recovery shared durable disk evidence / latest-ledger reread / exact source receipt binding PASS；concurrent engine recovery 16 PASS；Guard self-test PASS。
+- **本轮测试装配修复**：cross-module VM fixture 不再重复声明 DOWNLOAD_AUDIT_SEARCH_TIMEOUT_MS；gallery retry fixture 的 Web Locks mock 支持浏览器 callback 两种参数形式。上述修复随专项 Runner 已通过。
+- **仍未覆盖**：此专项 CI 使用模拟 Chrome/Storage/Locks 环境，不证明 Windows Chrome 下载文件真实落盘、删除/改名后的 exists 变化、用户选中文件的真实 SHA-256 与 byteLength，也不等同完整 main-v4-initial-admission Guard。真实 Windows Chrome 主机验收仍待执行。
+- **当前 PR**：#102 OPEN / DRAFT / 未合并；本专项 Runner 通过不代表可发布或合并。
