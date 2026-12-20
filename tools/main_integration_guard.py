@@ -3495,7 +3495,7 @@ PINNED_FILES = (
     ('tests/main-v4-four-panel-product-dom.py', 'dc6896025cb3475802aa5469ae166b0181d54c31'),
     ('tests/main-v4-gallery-14-action-joint.cjs', '2f15e7e048f98e8f31d4669dd182b429f3896ba1'),
     ('tests/main-v4-gallery-close-reopen.cjs', '93a886c24295f27a35cf3c92b3442bb57beac872'),
-    ('tests/main-v4-gallery-generation-joint.cjs', '917cd86eb2d1da8c6deb504e41445cfda2a38be2'),
+    ('tests/main-v4-gallery-generation-joint.cjs', 'ec4d00c147c17e21bb3e094a89cb09c311e3bc07'),
     ('tests/main-v4-gallery-keyword-learner-joint.cjs', 'e704d676826e02cbb8aee3f54f90200b59e92ecc'),
     ('tests/main-v4-gallery-writer-generation-alias.cjs', 'dd000adb3cefdaa5410f8f72433030bff4de6e6d'),
     ('tests/main-v4-hidden-selection-scope.cjs', '7136fd5fde81d5a03950bfa3161c59f4596d2b78'),
