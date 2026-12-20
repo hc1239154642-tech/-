@@ -17,7 +17,7 @@ A.ok(!helper.includes('async function readPageImageDocumentIdentity'),'VM harnes
 const proofMatch=source.match(/async function pageImageResumeProof\(images,receipt\)\{[\s\S]*?\n\}/);
 A.ok(proofMatch,'production pagination resume proof helper is present');
 const webcrypto=require('node:crypto').webcrypto;
-const pageImageResumeProof=vm.runInNewContext('('+proofMatch[0]+')',{crypto:webcrypto,TextEncoder});
+const pageImageResumeProof=vm.runInNewContext('('+proofMatch[0]+')',{URL,crypto:webcrypto,TextEncoder});
 const run=vm.runInNewContext('('+helper+')',{URL,crypto:webcrypto,TextEncoder,pageImageResumeProof,safePublisherPageUrl:value=>{try{const url=new URL(String(value||''));const host=url.hostname.toLowerCase();const blocked=['bing.com','google.com','google.co.jp','google.com.hk','google.co.uk','yandex.com','yandex.kz','ya.ru','sogou.com','tineye.com','lenso.ai','saucenao.com','ascii2d.net','iqdb.org','baidu.com','image.baidu.com','so.com','startpage.com','dogpile.com','qwant.com','duckduckgo.com'];if(!['http:','https:'].includes(url.protocol)||url.username||url.password||/\\.(?:avif|bmp|gif|jpe?g|png|svg|tiff?|webp)$/i.test(url.pathname)||blocked.some(domain=>host===domain||host.endsWith('.'+domain)))return '';url.hash='';return url.href;}catch{return '';}}});
 const galleryUrl='chrome-extension://extension-id/gallery.html';
 const sourceTab={id:17,url:'https://example.test/private?token=secret&view=full',title:'SECRET_PAGE_TITLE',windowId:1,groupId:5,documentId:'doc-source'};
