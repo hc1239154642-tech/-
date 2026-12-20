@@ -2064,5 +2064,5 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 ## 2026-12-20｜视觉批次测试语法门禁修复（VISUAL-BATCH-TEST-PARSE-01）
 
 - **发现**：视觉像素预检回归夹具在函数之间包含字面量反斜杠-n（`\\nfunction fixture()`），导致整个 `tests/main-v4-product-visual-batches.cjs` 在解析阶段 `SyntaxError: Invalid or unexpected token`，新增像素解码安全测试和既有批次用例均无法启动。
-- **修复**：将该字面量转义替换为真实源码换行；不改变测试逻辑。新测试 Blob：`036b4e75b4bd52e48de94df431cdd578a50a5c5e`；Guard 精确 pin 同步更新，Guard Blob：`f6d281507e3ed49105f29334caf0a934632fface`。
+- **修复**：将该字面量转义替换为真实源码换行；不改变测试逻辑。新测试 Blob：`3602e62ca5e383718c035c088ee9bdd67db4db4c`；Guard 精确 pin 同步更新，Guard Blob：`373fd50ef0ee4fff80d9613d40d4b7ec902a8cb1`。
 - **验证**：修复后测试文件语法编译 PASS；完整测试主体尚待重新执行。原生 Node/Actions Runner 与浏览器验收仍未执行。
