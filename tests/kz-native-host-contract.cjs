@@ -79,6 +79,13 @@ A.ok(uninstallRegistryDelete>uninstall.indexOf('UNINSTALL_REGISTRY_MANIFEST_PATH
 A.ok(uninstallInstallDelete>uninstall.indexOf('UNINSTALL_MANIFEST_EXECUTABLE_PATH_MISMATCH'),
   'recursive install deletion must follow path, manifest name and executable ownership checks');
 A.ok(uninstall.includes('UNINSTALL_PATH_MISMATCH'));
+const uninstallTempPreflight=uninstall.indexOf('if ($TempExists)');
+const uninstallRegistryMutation=uninstall.indexOf('Remove-Item -LiteralPath $RegistryPath');
+const uninstallInstallMutation=uninstall.indexOf('Remove-Item -LiteralPath $InstallDir');
+const uninstallTempMutation=uninstall.indexOf('Remove-Item -LiteralPath $TempDir');
+A.ok(uninstallTempPreflight>=0&&uninstallRegistryMutation>uninstallTempPreflight&&
+  uninstallInstallMutation>uninstallTempPreflight&&uninstallTempMutation>uninstallInstallMutation,
+  'all recursive-delete targets must be preflighted before registry or install mutation');
 A.ok(!manifest.permissions.includes('debugger'));
 A.ok(!manifest.permissions.includes('nativeMessaging'),'nativeMessaging must remain optional, not required');
 A.ok(manifest.optional_permissions.includes('nativeMessaging'),'nativeMessaging must be requested on demand');
