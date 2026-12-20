@@ -3321,9 +3321,9 @@ AUTHORIZED = {
     },
     'tests/cross-engine-source-provenance.cjs': {
         'before': None,
-        'after': ('100644', '25d234a1551a39e687400c62d35c5819fbe41b5f'),
+        'after': ('100644', '4e76b02a06336817224bb30eae124581423d51faf'),
         'test': 'tests/cross-engine-source-provenance.cjs',
-        'test_blob': ('100644', '25d234a1551a39e687400c62d35c5819fbe41b5f'),
+        'test_blob': ('100644', '4e76b02a06336817224bb30eae124581423d51faf'),
     },
 }
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
