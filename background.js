@@ -7646,7 +7646,9 @@ async function downloadImages(entries) {
       const originalByteEvidence=JingSouGalleryQuality.validOriginalByteEvidence(item.originalByteEvidence);
       const originalVerified = !converted && url === item.verifiedOriginalUrl &&
         JingSouGalleryQuality.verifiedOriginalMatches(item) && !!originalByteEvidence &&
-        item.photoEvidenceSyncStatus==="synced" && typeof item.photoEvidenceId==="string" && !!item.photoEvidenceId;
+        item.photoEvidenceSyncStatus==="synced" && typeof item.photoEvidenceId==="string" && !!item.photoEvidenceId &&
+        typeof item.taskId==="string" && !!item.taskId && downloadTaskGeneration(item)>0 &&
+        typeof item.resultId==="string" && !!item.resultId && typeof item.sourceEngine==="string" && !!item.sourceEngine;
       const queuedAudit={
         status:"queued",identityHash,resultId:String(item.resultId||"").slice(0,140),
         sourceEngine:String(item.sourceEngine||"").slice(0,100),
