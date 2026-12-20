@@ -84,6 +84,15 @@
    else{
     const old=entries[i];
     if(old.kind!==next.kind||old.ownerId!==next.ownerId||old.createdAt!==next.createdAt)throw Error('PERSISTENT_QUEUE_ID_CONFLICT');
+    // A live lease belongs to exactly one worker incarnation. A second
+    // worker must first run recover(), which atomically converts the stale
+    // lease to an interrupted, user-gated checkpoint. It may not overwrite
+    // or silently release another worker's lease through upsert().
+    if(old.status==='running'&&old.workerId!==next.workerId)throw Error('PERSISTENT_QUEUE_LEASE_HELD');
+    // Recovery is deliberately not equivalent to a user retry. Interrupted
+    // work can only become runnable through a module-specific, explicit
+    // recovery path; generic index mirroring must preserve the action gate.
+    if(old.status==='interrupted'&&next.status==='running'&&explicitBatchRetry!==true)throw Error('PERSISTENT_QUEUE_USER_ACTION_REQUIRED');
     if(!allowed(old.status,next.status)&&!(explicitBatchRetry===true&&old.kind==='batch'&&old.status==='cancelled'&&next.status==='running')&&!(explicitGalleryRecovery===true&&old.kind==='gallery'&&old.status==='done'&&next.status==='interrupted'))throw Error('PERSISTENT_QUEUE_TRANSITION_REJECTED');
     const unchanged=old.status===next.status&&old.workerId===next.workerId&&old.requiresUserAction===next.requiresUserAction&&old.lastError===next.lastError&&old.checkpoint===next.checkpoint&&old.progress.completed===next.progress.completed&&old.progress.total===next.progress.total;
     if(unchanged)return {version:1,entries:before.entries};
