@@ -114,6 +114,7 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   const legacyHash=await context.downloadIdentityHash(generation100);
   ledger.set(20,{id:20,identityHash:legacyHash,taskId:'reused-task-id',resultId:'same-result',taskCreatedAt:100,status:'completed'});
   assert.equal(await context.reserveDownloadIdentity(generation100),null,'same task generation must remain deduplicated');
+  assert.equal(await context.reserveDownloadIdentity({...generation100,taskCreatedAt:'100'}),null,'numeric-string generation must match the same numeric generation');
   assert.ok(await context.reserveDownloadIdentity(generation200),'a completed download from an older task generation must not block the new generation');
   await vm.runInContext('activeDownloadKeys.clear()',context);
   ledger.clear();
