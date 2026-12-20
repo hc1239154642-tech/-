@@ -177,10 +177,39 @@ function galleryRecoveryDetail(snapshot){
  return "需人工核对 "+rows.length+" 个引擎 · "+shown.join("；")+(extra>0?"；另有 "+extra+" 个引擎":"")+" · 不会自动重传或续页";
 }
 
+function galleryDownloadChain(snapshot,ledger){
+ if(!snapshot||typeof snapshot.taskId!=="string"||!snapshot.taskId||!Number.isSafeInteger(snapshot.createdAt)||snapshot.createdAt<1||
+    !Array.isArray(ledger?.rows)||!Array.isArray(ledger?.checks)||!globalThis.JingSouQualityCore)return null;
+ const rows=ledger.rows.filter(row=>row&&row.taskId===snapshot.taskId&&row.taskCreatedAt===snapshot.createdAt);
+ const ids=new Set(rows.map(row=>row.id));
+ const checks=Object.fromEntries(ledger.checks.filter(row=>ids.has(row.downloadId)).map(row=>[String(row.downloadId),row]));
+ const audit=Object.fromEntries(rows.map(row=>[String(row.id),row]));
+ const groups=JingSouQualityCore.summarize(audit,checks);
+ const completed=rows.filter(row=>row.status==="completed");
+ return {
+  attempts:rows.length,completed:completed.length,
+  diskConfirmed:completed.filter(row=>row.fileExists===true).length,
+  diskMissing:completed.filter(row=>row.fileExists===false).length,
+  diskUnknown:completed.filter(row=>row.fileExists!==true&&row.fileExists!==false).length,
+  verified:groups.filter(group=>group.verified).length,
+  sourceEvidenceBound:rows.filter(row=>typeof row.photoEvidenceId==="string"&&row.photoEvidenceId).length,
+  sourceEvidenceMissing:rows.filter(row=>row.quality==="verified-original"&&!row.photoEvidenceId).length
+ };
+}
+function galleryDownloadChainLabel(chain){
+ if(!chain)return "下载账本未读取";
+ if(!chain.attempts)return "下载链暂无记录";
+ return "下载 "+chain.attempts+" 项 · 传输完成 "+chain.completed+
+  " · 上次确认文件存在 "+chain.diskConfirmed+" · 已核验 "+chain.verified+
+  " · 文件缺失 "+chain.diskMissing+" · 存在性未知 "+chain.diskUnknown+
+  " · 来源凭据缺失 "+chain.sourceEvidenceMissing;
+}
+
 async function refreshRecovery(){
   const grid=$("#recoveryGrid"),status=$("#recoveryStatus");
   if($("#refreshRecovery").disabled)return;
-  $("#refreshRecovery").disabled=true;grid.replaceChildren();let failures=0,count=0;
+  $("#refreshRecovery").disabled=true;grid.replaceChildren();let failures=0,count=0,downloadLedger=null;
+  try{downloadLedger=await JingSouDownloadLedger.snapshot();}catch{failures++;}
   function add(title,detail,path){
     const card=document.createElement("article");card.className="task-card recovery-card";
     const h=document.createElement("h2");h.textContent=title;
@@ -193,7 +222,8 @@ async function refreshRecovery(){
     for(const [key,v] of Object.entries(all)){
       if(!key.startsWith("galleryTask:"))continue;
       if(typeof v?.taskId!=="string"||!/^[-a-zA-Z0-9_:]{3,180}$/.test(v.taskId)||key!=="galleryTask:"+v.taskId||!Array.isArray(v.images)){failures++;continue;}
-      const card=add("具名图库",v.images.length+" 张 · "+galleryRecoveryDetail(v),"gallery.html?task="+encodeURIComponent(v.taskId));
+      const chain=galleryDownloadChain(v,downloadLedger);
+      const card=add("具名图库",v.images.length+" 张 · "+galleryRecoveryDetail(v)+" · "+galleryDownloadChainLabel(chain),"gallery.html?task="+encodeURIComponent(v.taskId));
       for(const [engineId,engineStatus] of Object.entries(v.engineStatuses||{})){
         const checkpoint=engineStatus?.recoveryCheckpoint;
         if(!["interrupted","failed","partial"].includes(engineStatus?.status)||checkpoint?.recoveryProofEligible!==true||
