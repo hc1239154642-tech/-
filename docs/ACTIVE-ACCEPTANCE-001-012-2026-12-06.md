@@ -2030,3 +2030,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **工具侧 V8 验证**：Manager generation resolver、MV3 restart reconciliation、恢复中心阶段/manager 显示共 23/23 定向断言通过；`background.js`、`tasks.js`、测试 CJS、`persistent-task-queue.js` 语法编译 4/4 PASS。只运行了提取的生产函数/断言，不是完整 Node CJS 进程或真实 Worker restart。
 - **CI**：Push Run `50569831602` completed/failure，Jobs=[]、Artifacts=[]，按 V1.11.9 分类 `CI_NOT_EXECUTED / JOBS_EMPTY / NOT_RUN`；PR event runs=[]。原生 Node、真实 Chromium、真实网站、Windows Host 和独立 Agent 审查仍 NOT_RUN。
 - **边界**：本次完成的是 manager job 生命周期持久化、重启对账和人工恢复状态呈现，不是自动重放。用户打开原图库后仍须检查当前结果、原标签页/文档、上传回执及已提交图片，再通过现有单引擎重搜入口显式发起新 job。PR #102 仍 OPEN / Draft / TEST-ONLY；不合并、不打包、不发布。
+
+
+## 2026-12-20｜视觉评分任务代次缺失/非法输入拒绝回归（VISUAL-MATCH-GENERATION-FAIL-CLOSED-03）
+
+- **当前基线**：PR #102 分支 HEAD `c4debe107f0cef8622662319753179b2ad44116d`；`gallery.js` Blob `8af2a61541f87ceeee43047e3769ae91edb9ffcb`；`visual-score.js` Blob `1115a37913a07d33c8b1c322d3f4625b55f47358`；`gallery-fusion-v3.js` Blob `8e9f0710fc13648287a3d76e664aed3af111a8e5`。
+- **边界核查**：任务初始化/Storage 更新会把 `createdAt` 映射为 `state.taskCreatedAt`；视觉评分入口同时校验 taskId 与 `Number.isSafeInteger(createdAt) && createdAt>0`，并在评分后再次核对 taskId、代次及参考图。视觉分数记录、普通排序和联合证据排序均要求精确代次一致；缺失/零/小数代次不能成为有效证据。
+- **回归补强**：在 `tests/main-v4-product-visual-batches.cjs` 增加三组生产函数入口负例：缺失 taskCreatedAt、0、100.5。三组均要求无参考图/候选图读取、无视觉记录写入；缺失代次还验证状态提示。测试 Blob：`8194ebf2bb22e063334181564d852d662981641b`。Guard 的该测试精确 pin 已同步；Guard Blob：`32a1f39740ea032092755aa63a4a35497ccc122b`。
+- **验证边界**：测试源码已更新；待工具侧 V8 isolate 对精确 Blob 执行该 CJS 生产函数夹具后补充结果。原生 Node/Actions Runner、Chrome/Edge、Windows Host 和真实照片 Top-K 仍不得由模拟测试代替。
+- **状态**：PR #102 保持 OPEN / Draft / TEST-ONLY；不合并、不打包、不发布。

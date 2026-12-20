@@ -3427,7 +3427,7 @@ PINNED_FILES = (
     ('tests/main-v4-product-recording-pause.cjs', '816e3fa42a8e5087befdbf4b809cc56fd38fa234'),
     ('tests/main-v4-product-selected-search-context.cjs', 'c5a1369bc8554b7a0dcf7451c2606d00ebae329b'),
     ('tests/main-v4-product-upload-ready.cjs', '28d717e740479d515368254477fe97dd845ac8c9'),
-    ('tests/main-v4-product-visual-batches.cjs', '573104eb837639a46b09ae3c9ad550891cfd2ffe'),
+    ('tests/main-v4-product-visual-batches.cjs', '8194ebf2bb22e063334181564d852d662981641b'),
     ('tests/main-v4-provider-serialized-pixel-fence.cjs', 'a48740c263b0bc0a48f13ab8d27c8e88abab6441'),
     ('tests/main-v4-recording-control-guidance.cjs', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'),
     ('tests/main-v4-recording-source-history.cjs', 'edf6a5cfe31984b345332acf569c55378b366d9d'),

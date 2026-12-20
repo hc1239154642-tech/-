@@ -14,5 +14,9 @@ async function check(name,fn){try{await fn();pass++;console.log('PASS',name)}cat
  await check('card replacement during fetch cannot receive stale score',async()=>{const c=fixture(),read=c.pixelDescriptor;c.pixelDescriptor=async u=>{const x=await read(u);if(u===rows[0].url)c.state.images[0].url='https://images.example/new.png';return x};await c.calculateVisualSimilarity(c.state.images);A.equal(c.visualRecords.has('a'),false);A.equal(c.visualRecords.size,2)});
  await check('same ID generation changes can rescore without old proof',async()=>{const c=fixture();await c.calculateVisualSimilarity(c.state.images);c.state.taskCreatedAt++;c.reads.length=0;await c.calculateVisualSimilarity(c.state.images);A.equal(c.reads.length,4);A.ok([...c.visualRecords.values()].every(r=>r.createdAt===c.state.taskCreatedAt))});
  await check('selected scope does not write other scores',async()=>{const c=fixture();await c.calculateVisualSimilarity([c.state.images[1]]);A.deepEqual([...c.visualRecords.keys()],['b']);A.equal(c.reads.length,2)});
+ await check('missing task generation refuses visual reads and score publication',async()=>{const c=fixture();delete c.state.taskCreatedAt;await c.calculateVisualSimilarity(c.state.images);A.equal(c.reads.length,0);A.equal(c.visualRecords.size,0);A.ok((c.$('#visualScoreStatus').textContent||'').includes('创建代次'))});
+ await check('zero task generation refuses visual reads and score publication',async()=>{const c=fixture();c.state.taskCreatedAt=0;await c.calculateVisualSimilarity(c.state.images);A.equal(c.reads.length,0);A.equal(c.visualRecords.size,0)});
+ await check('fractional task generation refuses visual reads and score publication',async()=>{const c=fixture();c.state.taskCreatedAt=100.5;await c.calculateVisualSimilarity(c.state.images);A.equal(c.reads.length,0);A.equal(c.visualRecords.size,0)});
+
  console.log('TOTAL',pass,'PASS',fail,'FAIL');if(fail)process.exitCode=1;
 })().catch(e=>{console.error(e);process.exitCode=1});
