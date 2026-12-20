@@ -2,8 +2,8 @@
 (function(root){
 "use strict";
 const NAME="jingsou-download-ledger", STORE="attempts", CHECKS="checks", META="meta", LEGACY_MIGRATION_KEY="legacy-snapshot-v1";
-const FIELDS=new Set(["id","attemptId","identityHash","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","verifiedOriginalSha256","photoEvidenceId","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts","fileExists","diskCheckedAt","taskCreatedAt","reconciliationPending"]);
-const CFIELDS=new Set(["downloadId","taskId","taskCreatedAt","resultId","sourceEngine","status","reason","format","width","height","bytes","checkedAt","originalAuthenticity","sha256","expectedSha256","photoEvidenceId","contentHashStatus"]);
+const FIELDS=new Set(["id","attemptId","identityHash","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","verifiedOriginalByteLength","verifiedOriginalSha256","photoEvidenceId","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts","fileExists","diskCheckedAt","taskCreatedAt","reconciliationPending"]);
+const CFIELDS=new Set(["downloadId","taskId","taskCreatedAt","resultId","sourceEngine","status","reason","format","width","height","bytes","expectedOriginalBytes","checkedAt","originalAuthenticity","sha256","expectedSha256","photoEvidenceId","contentHashStatus"]);
 function redact(v){
   return String(v??"")
     .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi,"[URL_REDACTED]")
@@ -84,6 +84,12 @@ async function putCheck(record,expectedAttempt,diskItem){
   const bindingFields=["taskId","taskCreatedAt","resultId","sourceEngine"];
   if(bindingFields.some(field=>(check[field]??null)!==(expectedAttempt[field]??null)))
     throw Error("VERIFICATION_IDENTITY_MISMATCH");
+  const expectedSha=typeof expectedAttempt.verifiedOriginalSha256==="string"&&/^[a-f0-9]{64}$/i.test(expectedAttempt.verifiedOriginalSha256)?expectedAttempt.verifiedOriginalSha256.toLowerCase():"";
+  const expectedOriginalBytes=Number(expectedAttempt.verifiedOriginalByteLength)||0;
+  if((check.expectedSha256||"")!==expectedSha||
+     (check.photoEvidenceId||"")!==String(expectedAttempt.photoEvidenceId||"")||
+     Number(check.expectedOriginalBytes||0)!==expectedOriginalBytes)
+    throw Error("VERIFICATION_SOURCE_EVIDENCE_MISMATCH");
   const received=Number(diskItem?.bytesReceived),expectedReceived=Number(expectedAttempt.bytesReceived);
   const total=Number(diskItem?.totalBytes)||0,expectedTotal=Number(expectedAttempt.totalBytes)||0;
   if(!diskItem||diskItem.id!==check.downloadId||diskItem.state!=="complete"||diskItem.exists!==true)

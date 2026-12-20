@@ -40,7 +40,7 @@
     if(!strong)return check;
     const basis={...record,expectedWidth:record.verifiedOriginalWidth||record.expectedWidth,expectedHeight:record.verifiedOriginalHeight||record.expectedHeight};
     const observed=checkFile({format:check.format,width:check.width,height:check.height,size:check.bytes,sha256:check.sha256},basis);
-    const fields=["taskId","taskCreatedAt","resultId","sourceEngine","status","reason","originalAuthenticity","contentHashStatus","expectedSha256","photoEvidenceId","sha256"];
+    const fields=["taskId","taskCreatedAt","resultId","sourceEngine","status","reason","originalAuthenticity","contentHashStatus","expectedSha256","expectedOriginalBytes","photoEvidenceId","sha256"];
     if((check.downloadId==null||Number(check.downloadId)===Number(record.id))&&fields.every(k=>observed[k]===check[k]))return check;
     return {...check,status:"verification-inconclusive",reason:"DOWNLOAD_VERIFICATION_BASELINE_CHANGED",originalAuthenticity:"not-established",contentHashStatus:"stale"};
   }
@@ -58,7 +58,7 @@
         retryMode:clean(r.retryMode,30),failureCategory:clean(r.failureCategory,60),
         errorCode:clean(r.errorCode,80),updatedAt:num(r.updatedAt),
         previewWidth:num(r.previewWidth),previewHeight:num(r.previewHeight),
-        expectedWidth:num(r.verifiedOriginalWidth),expectedHeight:num(r.verifiedOriginalHeight),
+        expectedWidth:num(r.verifiedOriginalWidth),expectedHeight:num(r.verifiedOriginalHeight),verifiedOriginalByteLength:num(r.verifiedOriginalByteLength),
         bytesReceived:num(r.bytesReceived),totalBytes:num(r.totalBytes),fileExists:r.fileExists===true,diskCheckedAt:num(r.diskCheckedAt),
         reportedMime:clean(r.reportedMime,100),quality:clean(r.quality,50),
         verifiedOriginalSha256:clean(r.verifiedOriginalSha256,64),photoEvidenceId:clean(r.photoEvidenceId,140),
@@ -115,12 +115,15 @@
     const actualSha=typeof sha256==="string"&&/^[a-f0-9]{64}$/i.test(sha256)?sha256.toLowerCase():"";
     const expectedSha=typeof record?.verifiedOriginalSha256==="string"&&/^[a-f0-9]{64}$/i.test(record.verifiedOriginalSha256)?record.verifiedOriginalSha256.toLowerCase():"";
     const evidenceId=clean(record?.photoEvidenceId,140);
+    const expectedOriginalBytes=positiveInteger(record?.verifiedOriginalByteLength);
     const common={taskId:clean(record?.taskId,140),taskCreatedAt:num(record?.taskCreatedAt),resultId:clean(record?.resultId,140),sourceEngine:clean(record?.sourceEngine,100),format:clean(format,10),width:w,height:h,bytes,sha256:actualSha,
-      expectedSha256:expectedSha,photoEvidenceId:evidenceId,contentHashStatus:expectedSha?"pending":"not-comparable",
+      expectedSha256:expectedSha,expectedOriginalBytes,photoEvidenceId:evidenceId,contentHashStatus:expectedSha?"pending":"not-comparable",
       checkedAt:Date.now(),originalAuthenticity:"not-established"};
     if(!knownFormats.has(String(format).toUpperCase())||!w||!h||!Number.isSafeInteger(w*h)||!bytes)return {...common,status:"verified-fail",reason:"INVALID_IMAGE"};
     const transfer=transferProof(record,bytes);
     if(!transfer.matched)return {...common,status:"verification-inconclusive",reason:transfer.reason};
+    if(expectedOriginalBytes&&bytes!==expectedOriginalBytes)
+      return {...common,status:"verification-inconclusive",reason:"ORIGINAL_BYTE_LENGTH_MISMATCH"};
     const claimed=String(record?.reportedMime||"").toLowerCase().split(";")[0].trim();
     const actual=({JPEG:"image/jpeg",PNG:"image/png",GIF:"image/gif",WEBP:"image/webp",
       AVIF:"image/avif",BMP:"image/bmp"})[String(format).toUpperCase()]||"";
@@ -152,14 +155,14 @@
     const digest=await cryptoApi.subtle.digest("SHA-256",bytes);
     return [...new Uint8Array(digest)].map(byte=>byte.toString(16).padStart(2,"0")).join("");
   }
-  const FIELDS=["taskId","resultId","qualityIntent","attemptId","downloadId","sourceEngine","originalLinkStatus","status","retryMode","failureCategory","errorCode","updatedAt","downloadAttempts","manualRetries","reportedMime","bytesReceived","fileExists","diskCheckedAt","taskCreatedAt","expectedWidth","expectedHeight","sourceSha256","photoEvidenceId","actualSha256","expectedSha256","contentHashStatus","actualWidth","actualHeight","actualFormat","verificationStatus","verificationReason"];
+  const FIELDS=["taskId","resultId","qualityIntent","attemptId","downloadId","sourceEngine","originalLinkStatus","status","retryMode","failureCategory","errorCode","updatedAt","downloadAttempts","manualRetries","reportedMime","bytesReceived","fileExists","diskCheckedAt","taskCreatedAt","expectedWidth","expectedHeight","expectedOriginalBytes","sourceSha256","photoEvidenceId","actualSha256","expectedSha256","contentHashStatus","actualWidth","actualHeight","actualFormat","verificationStatus","verificationReason"];
   function rows(groups){
     return groups.flatMap(g=>g.attempts.map(a=>({
       taskId:g.taskId,resultId:g.resultId,qualityIntent:g.qualityIntent,attemptId:a.attemptId,downloadId:a.downloadId,
       status:a.status,sourceEngine:a.sourceEngine,originalLinkStatus:a.originalLinkStatus,retryMode:a.retryMode,failureCategory:a.failureCategory,errorCode:a.errorCode,
       updatedAt:a.updatedAt,downloadAttempts:g.downloadAttempts,manualRetries:g.manualRetries,
       reportedMime:a.reportedMime,bytesReceived:a.bytesReceived,fileExists:a.fileExists,diskCheckedAt:a.diskCheckedAt,taskCreatedAt:a.taskCreatedAt,expectedWidth:a.expectedWidth||a.previewWidth,
-      expectedHeight:a.expectedHeight||a.previewHeight,sourceSha256:a.verifiedOriginalSha256||"",photoEvidenceId:a.photoEvidenceId||"",
+      expectedHeight:a.expectedHeight||a.previewHeight,expectedOriginalBytes:a.verifiedOriginalByteLength||"",sourceSha256:a.verifiedOriginalSha256||"",photoEvidenceId:a.photoEvidenceId||"",
       actualSha256:a.verification?.sha256||"",expectedSha256:a.verification?.expectedSha256||"",
       contentHashStatus:a.verification?.contentHashStatus||"unverified",actualWidth:a.verification?.width||"",
       actualHeight:a.verification?.height||"",actualFormat:a.verification?.format||"",

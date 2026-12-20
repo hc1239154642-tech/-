@@ -7713,6 +7713,7 @@ async function downloadImages(entries) {
         previewHeight:Math.max(0,Number(item.height)||0),
         verifiedOriginalWidth:originalVerified ? Math.max(0,Number(item.originalWidth)||0) : 0,
         verifiedOriginalHeight:originalVerified ? Math.max(0,Number(item.originalHeight)||0) : 0,
+        verifiedOriginalByteLength:originalVerified ? originalByteEvidence.byteLength : 0,
         verifiedOriginalSha256:originalVerified ? originalByteEvidence.sha256 : "",
         photoEvidenceId:originalVerified ? String(item.photoEvidenceId||"").slice(0,140) : "",
         quality:originalVerified?"verified-original":url===item.url?"preview-only":"unverified-candidate",

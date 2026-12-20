@@ -199,6 +199,7 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   await context.downloadImages([{...image,taskCreatedAt:0,downloadUrl:image.verifiedOriginalUrl}]);
   assert.equal(ledger.get(3).quality,'unverified-candidate','missing gallery generation must not receive verified-original admission');
   assert.equal(ledger.get(3).verifiedOriginalSha256,'');
+  assert.equal(ledger.get(3).verifiedOriginalByteLength,0);
 
   ledger.clear();data.downloadAudit={};failLedgerPutCount=1;
   downloadSearchResult=[{id:3,state:'complete',bytesReceived:100,totalBytes:100,mime:'image/jpeg',exists:true}];
@@ -206,6 +207,7 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   assert.equal(recovered.queued,1,'transient first audit write must recover before reporting queued');
   assert.equal(ledger.get(3).status,'completed','fast completion must be reconciled after the queued audit retry');
   assert.equal(ledger.get(3).verifiedOriginalSha256,'a'.repeat(64));
+  assert.equal(ledger.get(3).verifiedOriginalByteLength,100,'the source byte-length receipt must survive download admission');
   assert.equal(ledger.get(3).bytesReceived,100);
   assert.equal(ledger.get(3).fileExists,true);
   downloadSearchResult=[];ledger.clear();data.downloadAudit={};

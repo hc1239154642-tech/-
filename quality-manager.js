@@ -20,6 +20,11 @@ async function commitFallbackVerification(id,expectedAttempt,result,diskItem){
   const total=Number(diskItem?.totalBytes)||0,expectedTotal=Number(expectedAttempt.totalBytes)||0;
   if(!diskItem||diskItem.id!==Number(id)||diskItem.state!=="complete"||diskItem.exists!==true)
     throw Error("DISK_FILE_NOT_CONFIRMED");
+  const expectedSha=typeof expectedAttempt.verifiedOriginalSha256==="string"&&/^[a-f0-9]{64}$/i.test(expectedAttempt.verifiedOriginalSha256)?expectedAttempt.verifiedOriginalSha256.toLowerCase():"";
+  if((result?.expectedSha256||"")!==expectedSha||
+     (result?.photoEvidenceId||"")!==String(expectedAttempt.photoEvidenceId||"")||
+     Number(result?.expectedOriginalBytes||0)!==(Number(expectedAttempt.verifiedOriginalByteLength)||0))
+    throw Error("DOWNLOAD_SOURCE_EVIDENCE_MISMATCH");
   if(!Number.isSafeInteger(received)||received<=0||!Number.isSafeInteger(expectedReceived)||
      expectedReceived<=0||received!==expectedReceived||
      expectedTotal>0&&(!Number.isSafeInteger(total)||total!==expectedTotal))
@@ -86,7 +91,7 @@ function render(){
     details.append(title);
     const history=el("ol");
     for(const attempt of g.attempts.slice().reverse()){
-      const item=el("li",`#${attempt.downloadId} · ${attempt.sourceEngine} · ${attempt.status} · ${attempt.failureCategory||"无错误分类"} · ${attempt.verification?.status||"未核验"} · ${attempt.updatedAt?new Date(attempt.updatedAt).toLocaleString():"未知时间"}`);
+      const item=el("li",`#${attempt.downloadId} · ${attempt.sourceEngine} · ${attempt.status} · ${attempt.failureCategory||"无错误分类"} · 原图字节基准 ${attempt.verifiedOriginalByteLength||"未记录"} · ${attempt.verification?.status||"未核验"} · ${attempt.updatedAt?new Date(attempt.updatedAt).toLocaleString():"未知时间"}`);
       history.append(item);
     }
     details.append(history);
