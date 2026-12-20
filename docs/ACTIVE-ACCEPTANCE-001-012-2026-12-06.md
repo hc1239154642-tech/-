@@ -11,16 +11,16 @@
 - **源码修复**：分页续作在共享图库存储锁内重新验证最新 receipt 必须仍为 `resumeAvailable===true`、模式仍为 `same-origin-pagination`、token 仍匹配、状态未领取，且原始 `sourceIdentity` 与锁外观察到的原标签页/Document 完全一致。此前仅排除 `resumeState==="claimed"`，并未排除其他写入者将 receipt 关闭但保留 token 的状态；现在这种状态不能被旧点击覆盖。
 - **任务绑定**：`claimPageImageResumeReceipt` 将 `resumeClaimedForExtractionId` 写入一次性 claim；存储回读同时核验 extractionId、claim task id、token、sourceIdentity 和完整 proof。跨任务、跨 Document、并发关闭或回读不一致均失败关闭。
 - **回归覆盖**：`tests/page-image-extraction.cjs` 新增锁内 receipt 已关闭拒绝、原 Document 身份一致性和 claim extractionId 回读静态门禁，并扩展 claim helper 对任务绑定字段的断言。Guard 精确 pin 已更新。
-- **源码身份**：`background.js` Blob `adafeb83598ac3dfca50d060bc127af78a6b2634`；`tests/page-image-extraction.cjs` Blob `86a68952f2df23206fd0f2bc17c3d000d01a7ce8`；`tools/main_integration_guard.py` Blob `d1db9f8e85643afa231b802757e5dab981ff33b9`。
+- **源码身份**：`background.js` Blob `5c6afb4923074773e291404e53b86a0ec3bf18bf`；`tests/page-image-extraction.cjs` Blob `86a68952f2df23206fd0f2bc17c3d000d01a7ce8`；`tools/main_integration_guard.py` Blob `d1db9f8e85643afa231b802757e5dab981ff33b9`。
 - **验证边界**：本轮已完成 GitHub 源码写入和 blob 身份核对；尚未执行 Node 测试、Guard、Actions Runner、Windows Chrome 或真实网页续采。上述项目保持 NOT_RUN，不将源码写入等同于 PASS。PR #102 仍为 Draft / TEST-ONLY，不合并、不发布。
 
 ## 2026-12-20｜PR #102 最新统一基线回读（BATCH-READBACK-02）
 
-- **PR/Git**：PR #102 当前 HEAD `f47c823bcf6dc51f3dad1dfe78592bfea98ce867`，base `c96974d8703c285e40ed97ff960b95d31dddfc03`，OPEN / DRAFT / 未合并。分支所有本轮成果均收敛于 `fix/v4-host-feedback-20261207`。
+- **PR/Git**：本次回读输入 HEAD `f8d05780c611bd2e4e0a07d13ece0b25303f1b74`（本报告更新提交随后推进分支），base `c96974d8703c285e40ed97ff960b95d31dddfc03`，OPEN / DRAFT / 未合并。分支所有本轮成果均收敛于 `fix/v4-host-feedback-20261207`。
 - **本轮图库重搜队列**：`gallery-retry-queue.js` Blob `37a064736262df7980a1ba51c3d07578ccb937b5`；`tests/gallery-retry-queue.cjs` Blob `4005671d71e941207bf1025c2171ec4f6e7b300c`；Guard 当前整合 Blob `39621f65d62cd253338389b9a4426c7555d48399`。远端回读确认 Guard 同时 pin 当前 queue source/test 与分页续作 background/test Blob。既有 workflow Blob `995f0c26c6628d559d71d10fc90cf48887f5ffc2` 已包含 `node tests/gallery-retry-queue.cjs`，不重复接线。
 - **分页续作 CAS 保留性**：`background.js` Blob `adafeb83598ac3dfca50d060bc127af78a6b2634` 与 `tests/page-image-extraction.cjs` Blob `86a68952f2df23206fd0f2bc17c3d000d01a7ce8` 仍含同任务图片集合/receipt 快照 CAS、锁内 claim 关闭态与 extractionId 绑定反例；Guard 精确绑定当前两项 Blob。并发集成未覆盖或回退本轮 CAS。
 - **验证**：精确生产 queue Blob 的 V8 behavioral harness 通过：双代次 task-wide pause/resume/cancel、聚合 snapshot、waitForIdle 等待旧代次、8 类非法 generation 拒绝、数字字符串兼容；测试中 pending 列表顺序断言已按真实实现修正。V8 harness 不等同 Node CJS。原生 `node tests/gallery-retry-queue.cjs`、Guard、Chromium、Windows Chrome 与真实网页均 NOT_RUN。
-- **Actions**：当前 HEAD `f47c823bcf6dc51f3dad1dfe78592bfea98ce867` 的 Push Run `50591202656` completed/failure，但 Jobs=0、Artifacts=0；该运行没有执行任何 Step。当前 pull_request 事件仍无可用 run。当前测试状态 `CI_NOT_EXECUTED / NOT_RUN`，不得把零 Job 计为通过或产品测试失败。
+- **Actions**：本次回读输入 HEAD `f8d05780c611bd2e4e0a07d13ece0b25303f1b74` 的 Push Run `50591242372` completed/failure，但 Jobs=0、Artifacts=0；该运行没有执行任何 Step。当前 pull_request 事件仍无可用 run。当前测试状态 `CI_NOT_EXECUTED / NOT_RUN`，不得把零 Job 计为通过或产品测试失败。
 - **协作/交付**：当前工具未提供真实子代理启动能力，本轮按单 Agent 多支线交替执行并做 SELF_REVIEW，不虚报并行 Agent。保持 PR Draft / TEST-ONLY，不合并、不制作中间包、不发布。
 
 ## 2026-12-20｜PR #102 本批次最新回读与零作业工作流状态（BATCH-READBACK-01）
