@@ -25,6 +25,19 @@ const {webcrypto,createHash}=require('node:crypto');
  A.equal(groups[0].verified,true);A.equal(groups[0].originalHashMatched,true);
  const mismatchGroups=Q.summarize({'11':record},{'11':mismatch});
  A.equal(mismatchGroups[0].verified,false);A.equal(mismatchGroups[0].originalHashMismatch,true);
+ const sharedHash='c'.repeat(64);
+ const sameGenerationA={...record,id:21,taskCreatedAt:1700000000100,identityHash:sharedHash,updatedAt:1};
+ const sameGenerationB={...record,id:22,taskCreatedAt:1700000000100,identityHash:sharedHash,updatedAt:2};
+ const nextGeneration={...record,id:23,taskCreatedAt:1700000000200,identityHash:sharedHash,updatedAt:3};
+ const generationGroups=Q.summarize({'21':sameGenerationA,'22':sameGenerationB,'23':nextGeneration});
+ A.equal(generationGroups.length,2,'reused task ID/result ID across generations must produce separate quality groups');
+ A.equal(generationGroups.find(g=>g.attempts.length===2)?.attempts.length,2,'same generation attempts must remain grouped');
+ A.equal(generationGroups.find(g=>g.attempts.length===1)?.attempts[0].taskCreatedAt,1700000000200);
+ const legacyGenerationGroups=Q.summarize({
+  '31':{...record,id:31,taskCreatedAt:1700000000100,updatedAt:1},
+  '32':{...record,id:32,taskCreatedAt:1700000000200,updatedAt:2}
+ });
+ A.equal(legacyGenerationGroups.length,2,'legacy unhashed rows must also remain generation isolated');
  require('../download-ledger');
  const ledger=globalThis.JingSouDownloadLedger;
  A.equal(ledger.clean({...record,verifiedOriginalSha256:sha,photoEvidenceId:'photo-evidence-001'}).verifiedOriginalSha256,sha);
@@ -40,5 +53,6 @@ const {webcrypto,createHash}=require('node:crypto');
  console.log('PASS missing baseline, missing local hash and hash mismatch fail closed');
  console.log('PASS preview-only file never claims source authenticity');
  console.log('PASS quality JSON/CSV preserve source and local SHA-256 evidence');
- console.log('TOTAL 5 PASS');
+ console.log('PASS reused task IDs remain isolated by task generation');
+ console.log('TOTAL 6 PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});
