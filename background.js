@@ -4185,6 +4185,13 @@ async function createRetryCollectorTab(url, original, taskId, title) {
   }
 }
 
+function retryUploadReceiptConfirmed(localImage,receipt){
+  if(localImage!==true)return receipt===null;
+  return receipt?.handoffMayHaveOccurred===true&&receipt?.writeAttemptEvidence===true&&
+    receipt?.resultEvidenceConfirmed===true&&receipt?.resultRouteObserved===true&&
+    Number.isSafeInteger(receipt?.validUniqueImages)&&receipt.validUniqueImages>0;
+}
+
 async function retryLiveEngine(engine, taskId, value,lease,rotation=null,createdAt=null) {
   if (!engine?.id || !value) throw new Error("缺少重试参数");
   const data = await readGalleryTask(taskId);
@@ -4237,11 +4244,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       observedUrl:safeRetryUrl(observedTab?.url||"",8192),
       documentId,documentBound:documentConfirmed,urlMatchesPage:Boolean(pageUrl&&observedTab?.url===pageUrl),
       pending:!!observedTab?.pendingUrl,complete:observedTab?.status==="complete"};
-    const uploadEvidenceConfirmed=localImage
-      ?uploadReceipt?.handoffMayHaveOccurred===true&&uploadReceipt?.writeAttemptEvidence===true&&
-        uploadReceipt?.resultEvidenceConfirmed===true&&uploadReceipt?.resultRouteObserved===true&&
-        Number.isSafeInteger(uploadReceipt?.validUniqueImages)&&uploadReceipt.validUniqueImages>0
-      :uploadReceipt===null;
+    const uploadEvidenceConfirmed=retryUploadReceiptConfirmed(localImage,uploadReceipt);
     const recoveryProofEligible=phaseName==="page-committed"&&documentConfirmed&&tabIdentity.urlMatchesPage&&
       !tabIdentity.pending&&tabIdentity.complete&&uploadEvidenceConfirmed;
     const proofMaterial=JSON.stringify({taskId,taskCreatedAt:generation,engineId:engine.id,tabIdentity,cursor,uploadReceipt,committedImages,stagedImages,recoveryProofEligible});
