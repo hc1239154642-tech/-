@@ -3592,7 +3592,7 @@ def ledger_is_append_only(current, previous):
         return True
     c, p = ledger_immutable_sections(current), ledger_immutable_sections(previous)
     # Leading blank lines are harmless formatting; preserve every other byte.
-    return bool(c and p and c[0].lstrip(b'\\n').endswith(p[0].lstrip(b'\\n')) and c[1] == p[1])
+    return bool(c and p and c[0].lstrip(b'\n').endswith(p[0].lstrip(b'\n')) and c[1] == p[1])
 
 def active_ledger_structure_valid(blob):
     # The append-only ledger may carry historical leading blank lines; do not
