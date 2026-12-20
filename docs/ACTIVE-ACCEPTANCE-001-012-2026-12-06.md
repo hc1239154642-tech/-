@@ -2498,3 +2498,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **工具侧验证**：受影响 JS/CJS 文件已做 V8 语法解析；以当前 quality-core.js 精确 Blob 运行定向 V8 断言：合法磁盘存在且原图 SHA 匹配返回 verified-pass；fileExists=false 返回 DISK_FILE_MISSING；旧核验回执遇到磁盘状态或 taskCreatedAt 变化均返回 DOWNLOAD_VERIFICATION_BASELINE_CHANGED。该验证不等于完整 Node CJS 执行。
 - **仍未执行**：原生 Node 完整 CJS、Python Guard、有效 GitHub Actions Job、真实 Windows Chrome 下载目录/磁盘删除再核验/浏览器重启恢复、真实图库来源页面与跨代次重开操作均 NOT_RUN。Chrome exists 是下载项存在性快照，不代替用户选定文件的字节与像素核验，也不证明来源真实性。
 - **下一步**：继续把任务中心恢复读取、图库 generation、下载账本 attempt 与 source/photo evidence 做交叉回读；特别验证图库重开后按 taskId+taskCreatedAt+resultId 找回对应下载尝试及核验状态，禁止跨代次借用旧证据。
+
+
+## 2026-12-20｜下载账本核验回执身份原子绑定补强（DOWNLOAD-DISK-GALLERY-GENERATION-01 续记）
+
+- **复核发现**：IndexedDB `putCheck()` 原先只验证下载 ID/完成态和传入的浏览器 `diskItem`，没有在账本边界验证 attempt 自身 `fileExists/diskCheckedAt`，也没有要求回执中的 `taskId/taskCreatedAt/resultId/sourceEngine` 与 attempt 完全一致。
+- **生产源码修复**：`download-ledger.js` 现在要求 attempt 为 completed、`fileExists===true` 且 `diskCheckedAt` 是正安全整数；四个图库/来源身份字段必须逐项与 attempt 相同，否则拒绝 `VERIFICATION_IDENTITY_MISMATCH`。浏览器当前 `DownloadsItem` 仍需单独确认 `state=complete / exists=true / bytesReceived` 匹配。约束位于 IndexedDB 持久化入口，不依赖界面。
+- **回归**：原子联合测试增加缺失磁盘存在性/检查时间，以及 `taskId`、`taskCreatedAt`、`resultId`、`sourceEngine` 四类跨身份回执拒绝用例；原有键顺序、账本竞态、总字节变化和清理原子性测试保留。
+- **精确 Blob**：`download-ledger.js` `f7fd09a75e953d4e391ca49d628d5e7653d80a0f`；`tests/main-v4-download-verification-atomic-joint.cjs` `7db51840c182358502e02b5f7c202da7a6ba61a5`；Guard `9b4562f9d61888be907f52b14d07a07fa3c0e24c`。
+- **验证边界**：两份 JS/CJS 已通过工具侧语法解析。原生 Node 完整 CJS、Python Guard、有效 Actions Job、真实 Windows/Chrome 落盘与删除后复核仍 NOT_RUN。
