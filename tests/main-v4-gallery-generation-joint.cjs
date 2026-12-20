@@ -124,7 +124,7 @@ async function exercise(G,B,A){
   const fn=mode==='retry'?compile(cut(B,'async function retryGalleryEngineOnce(','// Recover the browser'),'retryGalleryEngineOnce',env):compile(cut(B,'async function collectExistingEngineResults(','async function collectExistingEngineResultsLocked('),'collectExistingEngineResults',env);
   const generation=variant==='legacy'?undefined:variant==='matching'?1:2;
   let result,error;
-  try{result=await(mode==='retry'?fn(E,task.taskId,'image',null,generation):fn(E.id,task.taskId,null,false,undefined,generation));}catch(e){error=String(e?.message||e);}
+  try{result=await(mode==='retry'?fn(E,task.taskId,'image',null,generation):fn(E.id,task.taskId,null,false,{stopped:false},generation));}catch(e){error=String(e?.message||e);}
   A.equal(started,variant==='mismatch'?0:1);
   if(variant==='mismatch')A.ok(error||result==='blocked');
   else A.equal(result,'started');
