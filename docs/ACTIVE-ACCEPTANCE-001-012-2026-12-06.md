@@ -2528,3 +2528,13 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **回归与工具侧 V8**：`tests/cross-module-storage-download-regression.cjs` 增加“IDB 记录已删除但 Storage 快照仍残留”场景，执行生产 `updateDownloadAudit` 片段后断言旧记录未复活；另以当前 background.js 精确片段运行 3 项 V8 行为探针：缓存残留不复活、新下载可落账、迟到 interrupted 不降级 completed，3/3 PASS。
 - **精确 Blob**：background.js `8df35a7a8707515902b80ba9bb69ac328c49e3c5`；交叉回归 `7dbc778b6c9a661411e64cbac5dcb0cef80ef5ce`；Guard `bec55092fa8c7ac56e39077027c9924f988f5918`。
 - **边界**：这是工具侧 V8 定向行为探针，不是原生 Node 完整 CJS、Python Guard、Actions Job 或真实 Chrome/Windows 文件删除验收；这些仍 NOT_RUN。
+
+
+## 2026-12-20｜图库下载来源证据闭环（GALLERY-DOWNLOAD-SOURCE-RECEIPT-01）
+
+- **断点**：图库卡片的 `photoEvidenceSyncStatus="synced"` 是可变快照字段；下载入口此前只检查该标志与 `photoEvidenceId`，没有在实际提交前回读规范照片证据库，无法排除证据记录被清理、源页面/候选 URL/字节摘要变化或任务代次错配。
+- **生产修复**：`gallery-quality.js` 新增 `readGalleryDownloadEvidence()`，在与照片证据写入相同的 Web Lock 下，一次读取具名图库/活动别名和照片证据库，并校验 taskId+createdAt；新增 `photoEvidenceMatchesImage()`，把 receipt 的 evidenceId、任务代次、engineId、resultId、preview/candidate/final URL、SHA-256、字节长度、MIME、原图尺寸、assetId、sourcePage/sourcePages 与当前卡片逐项匹配。没有匹配规范 receipt 的“synced”卡片会在下载 payload 中降级为 not-synced 并清除 photoEvidenceId，后台不得把它记为 verified-original。
+- **下载入口集成**：`gallery.js` 的下载前重读改为同时读取图库快照和照片证据库；继续检查本地任务代次、卡片身份、下载选择及来源页面未漂移。保留空 taskId 的 legacy extractedImages 读取路径，但其没有规范照片 receipt，不能获得 verified-original 资格。
+- **回归**：`tests/m148-photo-evidence-sync.cjs` 增加规范 receipt 正例、sourcePage 漂移拒绝、gallery generation 漂移拒绝、同锁快照/证据联合读取及 stale task 拒绝。工具侧 V8 对精确生产 helper 执行 6/6 定向断言通过（receipt 匹配、来源漂移、代次漂移、锁内快照联合读取、stale claim、generation mismatch）。
+- **精确 Blob**：`gallery-quality.js` `90d01902d5767989a313fe42f270e0d677570cb1`；`gallery.js` `96faf990991814e22a0aecc71b4f41027f2c8fe9`；`tests/m148-photo-evidence-sync.cjs` `71121cfe0745feeffa140f4dc44f4168d6746f4f`；Guard `4e8ab8ca25c0dd10f3c4a11782e0b79d463e76ee`。
+- **边界**：helper 级 V8 行为探针不等于原生 Node 完整 CJS/完整测试文件运行，也不证明真实网站/Windows/Chrome 实际文件字节；这些仍 NOT_RUN。
