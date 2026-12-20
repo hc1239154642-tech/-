@@ -7512,12 +7512,11 @@ async function downloadImages(entries) {
       stage = "浏览器未接收下载请求";
       const downloadId=await chrome.downloads.download({ url: downloadUrl, filename: `${folder}/${clean(fileName).slice(0, 150)}.${extension}`, conflictAction: "uniquify", saveAs: false });
       if (!Number.isInteger(downloadId) || downloadId<0) throw new Error("浏览器未返回下载任务 ID");
-      queued++;
       const originalByteEvidence=JingSouGalleryQuality.validOriginalByteEvidence(item.originalByteEvidence);
       const originalVerified = !converted && url === item.verifiedOriginalUrl &&
         JingSouGalleryQuality.verifiedOriginalMatches(item) && !!originalByteEvidence &&
         item.photoEvidenceSyncStatus==="synced" && typeof item.photoEvidenceId==="string" && !!item.photoEvidenceId;
-      await updateDownloadAudit(downloadId,{
+      const queuedAudit={
         status:"queued",identityHash,resultId:String(item.resultId||"").slice(0,140),
         sourceEngine:String(item.sourceEngine||"").slice(0,100),
         originalLinkStatus:String(item.originalLinkStatus||"unknown").slice(0,40),
@@ -7532,7 +7531,18 @@ async function downloadImages(entries) {
         photoEvidenceId:originalVerified ? String(item.photoEvidenceId||"").slice(0,140) : "",
         quality:originalVerified?"verified-original":url===item.url?"preview-only":"unverified-candidate",
         bytesReceived:0
-      }).catch(error=>console.warn("下载审计保存失败",String(error?.message||error)));
+      };
+      // Chrome may finish before the first IndexedDB write. Never swallow a
+      // transient queued-audit failure: a terminal event arriving while no
+      // owned row exists is intentionally ignored, so retry the owned row
+      // before reconciling the browser's terminal state.
+      let auditSaved=false,auditError=null;
+      for(let attempt=0;attempt<3&&!auditSaved;attempt++){
+        try{await updateDownloadAudit(downloadId,queuedAudit);auditSaved=true;}
+        catch(error){auditError=error;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,40*(attempt+1)));}
+      }
+      if(!auditSaved){try{await chrome.downloads.cancel(downloadId);}catch{}throw auditError||Error("DOWNLOAD_AUDIT_PERSIST_FAILED");}
+      queued++;
       // A fast browser completion may precede the async record creation;
       // query Chrome once and reconcile the actual state immediately.
       try {
