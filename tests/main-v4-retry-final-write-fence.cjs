@@ -1,6 +1,21 @@
 'use strict';
 const A=require('node:assert/strict');
 const fs=require('node:fs');
+const Q=require('../persistent-task-queue.js');
+function verifyGalleryRecoveryIndex(){
+ const base={taskId:"gallery-task-001",createdAt:1700000000000,updatedAt:1700000000100,running:false,
+  engineStatuses:{engineA:{status:"interrupted",recoveryCheckpoint:{version:1,phase:"upload-handoff-pending",taskId:"gallery-task-001",taskCreatedAt:1700000000000,engineId:"engineA",tabId:7,page:1,pageUrl:"https://private.example/search?q=secret",nextUrl:"",documentId:"doc-1",updatedAt:1700000000090,requiresUserAction:true,replaySafe:false}}}};
+ const row=Q.galleryInput(base);
+ A.equal(row.status,"interrupted");A.equal(row.requiresUserAction,true);
+ A.equal(row.lastError,"GALLERY_INTERRUPTED:UPLOAD_HANDOFF_PENDING");
+ A.equal(row.lastError.includes("secret"),false);
+ const unknown=Q.galleryInput({...base,engineStatuses:{engineA:{status:"interrupted",recoveryCheckpoint:{phase:"untrusted-phase",requiresUserAction:true,replaySafe:false,updatedAt:1700000000090}}}});
+ A.equal(unknown.lastError,"GALLERY_INTERRUPTED:UNKNOWN");
+ const completed=Q.galleryInput({...base,running:false,engineStatuses:{engineA:{status:"done",recoveryCheckpoint:null}}});
+ A.equal(completed.status,"done");A.equal(completed.requiresUserAction,false);A.equal(completed.lastError,"");
+ console.log("PASS gallery recovery index exposes only whitelisted phase and no URL/query payload");
+}
+verifyGalleryRecoveryIndex();
 async function exercise(src,gallerySrc=""){
  const cancelStart=src.indexOf('if(message.type==="cancelGalleryEngineRetry"){'),cancelEnd=src.indexOf('if (message.type === "retryLiveEngine")',cancelStart);
  if(cancelStart<0||cancelEnd<=cancelStart)throw Error("gallery retry cancel handler missing");
