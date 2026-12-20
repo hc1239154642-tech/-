@@ -3591,7 +3591,8 @@ def ledger_is_append_only(current, previous):
     if not previous:
         return True
     c, p = ledger_immutable_sections(current), ledger_immutable_sections(previous)
-    return bool(c and p and c[0].endswith(p[0]) and c[1] == p[1])
+    # Leading blank lines are harmless formatting; preserve every other byte.
+    return bool(c and p and c[0].lstrip(b'\\n').endswith(p[0].lstrip(b'\\n')) and c[1] == p[1])
 
 def active_ledger_structure_valid(blob):
     # The append-only ledger may carry historical leading blank lines; do not
@@ -3695,6 +3696,7 @@ def self_test():
     old_ledger = ('old-prefix\n## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）\nold-table\n## 集中清理收口：已验证范围与剩余条件\nold-history\n').encode('utf-8')
     new_ledger = ('new-entry\nold-prefix\n## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）\nnew-table\n## 集中清理收口：已验证范围与剩余条件\nold-history\n').encode('utf-8')
     require(ledger_is_append_only(new_ledger, old_ledger))
+    require(ledger_is_append_only(b'\\n\\n' + new_ledger, old_ledger), 'leading blank lines do not rewrite immutable ledger history')
     require(not ledger_is_append_only(new_ledger.replace(b'old-history', b'changed-history'), old_ledger))
     require(not ledger_is_append_only(new_ledger.replace(b'old-prefix', b'changed-prefix'), old_ledger))
     a = ('100644', 'a'); b = ('100644', 'b')
