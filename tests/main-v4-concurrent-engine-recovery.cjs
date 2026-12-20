@@ -25,7 +25,7 @@ function concurrencyFixture(bg,G,{initial=true,local=true,fail=[],ambiguous=fals
   JingSouEngineCapabilities:{preflight:()=>({ok:true})},
   buildEngineUrl:e=>"https://site.test/"+e.id,
   createCollectorTab:async(url,task)=>{const id=10+created.length;const tab={id,groupId:collectorGroups.get(task),windowId:1,url,status:"complete"};created.push(tab);tabs[id]=tab;return {tab,isolated:false};},
-  waitForTabReady:async()=>true,ensureKeywordResultRoute:noop,withUploadTabFocus:(_t,_g,fn)=>fn(),
+  waitForTabReady:async()=>true,ensureKeywordResultRoute:noop,bindSearchPage:async(_tabId,_url,documentId)=>documentId,withUploadTabFocus:(_t,_g,fn)=>fn(),
   runGuardedUpload:(_t,_e,_u,fn)=>fn(),createUploadResultSession:async()=>({observe(){},assertPublish:noop,snapshot:()=>({})}),
   uploadSearchImage:async(_t,e,v)=>{uploads.push([e.id,v]);return {status:"input-set"}},
   waitForProviderReadiness:async()=>({}),JingSouUploadResultSession:{wrap:x=>x},createSearchPageAPI:()=>({}),
@@ -63,8 +63,9 @@ async function concurrencyCases(bg,G){
    check(checkpoint.taskId==="task"&&checkpoint.engineId===id&&checkpoint.tabId!==null&&checkpoint.nextUrl.endsWith("?page=2"),
      "retry checkpoint identity/next-page intent incomplete "+id);
    check(checkpoint.tabIdentity?.tabId===checkpoint.tabId&&checkpoint.tabIdentity.windowId===1&&checkpoint.tabIdentity.groupId===5&&checkpoint.tabIdentity.complete===true&&
-     checkpoint.tabIdentity.documentBound===true&&checkpoint.tabIdentity.documentId==="doc-"+id,
+     checkpoint.tabIdentity.documentBound===true&&checkpoint.tabIdentity.documentId==="doc-"+id&&checkpoint.tabIdentity.urlMatchesPage===true,
      "retry checkpoint must bind the observed original tab/window/group/document "+id);
+   check(checkpoint.recoveryProofEligible===false,"navigation-pending checkpoints are never eligible for automatic continuation "+id);
    check(checkpoint.cursor?.page===2&&checkpoint.cursor.nextUrl===checkpoint.nextUrl&&checkpoint.cursor.documentId==="doc-"+id,
      "retry checkpoint cursor and document receipt must agree "+id);
    check((local?checkpoint.uploadReceipt&&typeof checkpoint.uploadReceipt==="object":checkpoint.uploadReceipt===null)&&checkpoint.committedImages?.count===1&&checkpoint.stagedImages?.count===1&&
@@ -76,7 +77,8 @@ async function concurrencyCases(bg,G){
      "checkpoint image-set hashes must describe the exact committed and staged identities "+id);
    const proof=JSON.stringify({taskId:checkpoint.taskId,taskCreatedAt:checkpoint.taskCreatedAt,engineId:checkpoint.engineId,
      tabIdentity:checkpoint.tabIdentity,cursor:checkpoint.cursor,uploadReceipt:checkpoint.uploadReceipt,
-     committedImages:checkpoint.committedImages,stagedImages:checkpoint.stagedImages});
+     committedImages:checkpoint.committedImages,stagedImages:checkpoint.stagedImages,
+     recoveryProofEligible:checkpoint.recoveryProofEligible});
    check(checkpoint.checkpointDigest===await sha(proof),"checkpoint digest must cover every recovery identity field "+id);
    const tampered=JSON.stringify({taskId:checkpoint.taskId,taskCreatedAt:checkpoint.taskCreatedAt,engineId:checkpoint.engineId,
      tabIdentity:checkpoint.tabIdentity,cursor:{...checkpoint.cursor,nextUrl:checkpoint.cursor.nextUrl+"-tampered"},

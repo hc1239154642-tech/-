@@ -4173,6 +4173,11 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     const tabId=Number.isInteger(details.tabId)?details.tabId:(Number.isInteger(tab?.id)?tab.id:null);
     const observedTab=Number.isInteger(tabId)?await chrome.tabs.get(tabId).catch(()=>null):null;
     const documentId=safeRetryDocumentId(details.documentId);
+    let documentConfirmed=false;
+    if(Number.isInteger(tabId)&&pageUrl&&documentId&&observedTab?.id===tabId&&observedTab.url===pageUrl&&
+       !observedTab.pendingUrl&&observedTab.status==="complete"){
+      try{documentConfirmed=(await bindSearchPage(tabId,pageUrl,documentId))===documentId;}catch{documentConfirmed=false;}
+    }
     const committedRows=(latest.images||[]).filter(image=>image.engineId===engine.id);
     const stagedRows=[...(staged?.values?.()||[])];
     const committedImages=await retryImageSetEvidence(committedRows);
@@ -4184,14 +4189,18 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       windowId:Number.isInteger(observedTab?.windowId)?observedTab.windowId:null,
       groupId:Number.isInteger(observedTab?.groupId)?observedTab.groupId:null,
       observedUrl:safeRetryUrl(observedTab?.url||"",8192),
-      documentId,documentBound:Boolean(documentId),
+      documentId,documentBound:documentConfirmed,urlMatchesPage:Boolean(pageUrl&&observedTab?.url===pageUrl),
       pending:!!observedTab?.pendingUrl,complete:observedTab?.status==="complete"};
-    const proofMaterial=JSON.stringify({taskId,taskCreatedAt:generation,engineId:engine.id,tabIdentity,cursor,uploadReceipt,committedImages,stagedImages});
+    const uploadEvidenceConfirmed=uploadReceipt===null||
+      uploadReceipt?.writeAttemptEvidence===true&&uploadReceipt?.resultEvidenceConfirmed===true;
+    const recoveryProofEligible=phaseName==="page-committed"&&documentConfirmed&&tabIdentity.urlMatchesPage&&
+      !tabIdentity.pending&&tabIdentity.complete&&uploadEvidenceConfirmed;
+    const proofMaterial=JSON.stringify({taskId,taskCreatedAt:generation,engineId:engine.id,tabIdentity,cursor,uploadReceipt,committedImages,stagedImages,recoveryProofEligible});
     const proofBytes=new TextEncoder().encode(proofMaterial);
     const proofDigest=await crypto.subtle.digest("SHA-256",proofBytes);
     const checkpoint={version:2,phase:phaseName,taskId,taskCreatedAt:generation,engineId:engine.id,
       tabId,tabIdentity,cursor,page:cursor.page,pageUrl,nextUrl,documentId,mode:cursor.mode,
-      uploadReceipt,committedImages,stagedImages,
+      uploadReceipt,committedImages,stagedImages,recoveryProofEligible,
       checkpointDigest:Array.from(new Uint8Array(proofDigest),value=>value.toString(16).padStart(2,"0")).join(""),
       updatedAt:Date.now(),requiresUserAction:true,replaySafe:false};
     statuses[engine.id]={...statuses[engine.id],...(details.statusPatch||{}),recoveryCheckpoint:checkpoint};
