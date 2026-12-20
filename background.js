@@ -4878,9 +4878,13 @@ function withBatchState(taskId,action){
  if(!locks?.request)throw Error("无法确认批量任务状态保护");
  return locks.request("jingsou:batch-state:"+taskId,action);
 }
+function isBatchTaskGeneration(value){
+ return typeof value==="number"&&Number.isSafeInteger(value)&&value>0;
+}
 async function mutateBatchTask(taskId,change){
  return withBatchState(taskId,async()=>{
   const task=await JingsouTaskDB.get(taskId);if(!task)return null;
+  if(!isBatchTaskGeneration(task.createdAt))throw Error("BATCH_TASK_GENERATION_INVALID");
   if(change(task)===false)return task;
   task.updatedAt=Date.now();await saveBatchTask(task);return task;
  });
@@ -5005,6 +5009,7 @@ async function processBatchTask(taskId) {
   for(;;){
    const task=await JingsouTaskDB.get(taskId);
    if(!task||task.status!=="running")return;
+   if(!isBatchTaskGeneration(task.createdAt))throw Error("BATCH_TASK_GENERATION_INVALID");
    if(generation===null)generation=task.createdAt;
    if(task.createdAt!==generation)return;
    const index=task.results.findIndex(x=>x.status!=="done");
@@ -5120,6 +5125,7 @@ async function updateBatchSearchHistory(taskId) {
  });
 }
 async function saveBatchTask(task,options) {
+ if(!task||typeof task.taskId!=="string"||!task.taskId||!isBatchTaskGeneration(task.createdAt))throw Error("BATCH_TASK_GENERATION_INVALID");
  await JingsouTaskDB.put(task);
  const saved=await JingsouTaskDB.get(task.taskId);
  const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
@@ -5134,11 +5140,11 @@ async function saveBatchTask(task,options) {
 async function controlBatchTask(message) {
  await recoveryStartup;
  const taskId=message.taskId;
- if(message.type==="clearBatch"&&(!Number.isSafeInteger(message.createdAt)||message.createdAt<0))throw Error("BATCH_TASK_GENERATION_REQUIRED");
+ if(typeof taskId!=="string"||!taskId||!isBatchTaskGeneration(message.createdAt))throw Error("BATCH_TASK_GENERATION_REQUIRED");
  const result=await withBatchState(taskId,async()=>{
   const task=await JingsouTaskDB.get(taskId);
   if(!task&&message.type!=="clearBatch")throw Error("任务不存在");
-  if(task&&message.createdAt!==undefined&&message.createdAt!==task.createdAt)throw Error("批量任务已变化，请重新打开任务页");
+  if(task&&(!isBatchTaskGeneration(task.createdAt)||message.createdAt!==task.createdAt))throw Error("批量任务已变化，请重新打开任务页");
   if(message.type==="clearBatch"){
    if(activeBatchTasks.has(taskId)||task&&["running","paused"].includes(task.status))throw Error("任务仍在运行或收尾，请先取消并等待结束");
    await JingsouTaskDB.delete(taskId);await removeBatchIndex(taskId);return {};
