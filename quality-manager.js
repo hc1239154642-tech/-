@@ -4,7 +4,7 @@
 const $=id=>document.getElementById(id);
 const core=globalThis.JingSouQualityCore;
 if(!core)return;
-let audit={},checks={},filter="all",page=0;
+let audit={},checks={},durableAudit={},filter="all",page=0;
 const PAGE_SIZE=40;
 let archiveReadySignature="",auditEpoch=0,durableReady=false,cleanupBusy=false;
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;};
@@ -175,30 +175,46 @@ function sniff(b){
 }
 async function refreshDurableAudit(){
   if(!globalThis.JingSouDownloadLedger)return;
-  const epoch=++auditEpoch,{rows,checks:storedChecks}=await JingSouDownloadLedger.snapshot();
+  const epoch=++auditEpoch,initial=await JingSouDownloadLedger.snapshot();
   if(epoch!==auditEpoch)return false;
   durableReady=true;
-  // Preserve historical receipts in IndexedDB while overlaying bounded live
-  // Chrome disk evidence. Unread completed rows are explicitly unknown.
-  let currentRows=rows;
+  let checkedRows=initial.rows;
   try{
-    if(globalThis.JingSouDownloadDiskEvidence?.refresh)currentRows=await JingSouDownloadDiskEvidence.refresh(rows);
-    else currentRows=rows.map(row=>row?.status==="completed"?{...row,fileExists:null}:row);
-  }catch{currentRows=rows.map(row=>row?.status==="completed"?{...row,fileExists:null}:row);}
+    const disk=globalThis.JingSouDownloadDiskEvidence;
+    if(disk?.refresh)checkedRows=await disk.refresh(initial.rows);
+    else checkedRows=initial.rows.map(row=>({...row,fileExists:null,diskEvidenceFresh:false}));
+  }catch{checkedRows=initial.rows.map(row=>({...row,fileExists:null,diskEvidenceFresh:false}));}
   if(epoch!==auditEpoch)return false;
-  audit=Object.fromEntries(currentRows.map(r=>[String(r.id),r]));
-  checks=Object.fromEntries(storedChecks.map(r=>[String(r.downloadId),r]));
+  // Re-read after disk probes: a status/attempt mutation during the browser
+  // query must not be rendered as the stale completed snapshot we started with.
+  const latest=await JingSouDownloadLedger.snapshot();
+  if(epoch!==auditEpoch)return false;
+  const disk=globalThis.JingSouDownloadDiskEvidence,observedById=new Map(checkedRows.map(row=>[row.id,row]));
+  const currentRows=latest.rows.map(current=>{
+    const observed=observedById.get(current.id);
+    const fresh=observed?.diskEvidenceFresh===true&&typeof disk?.sameAttempt==="function"&&disk.sameAttempt(observed,current);
+    const view={...current,fileExists:fresh?current.fileExists:null,diskEvidenceFresh:fresh};
+    delete view.diskProbeId;
+    if(!fresh)delete view.diskCheckedAt;
+    return view;
+  });
+  durableAudit=Object.fromEntries(latest.rows.map(row=>[String(row.id),row]));
+  audit=Object.fromEntries(currentRows.map(row=>{
+    const view={...row};delete view.diskEvidenceFresh;delete view.diskProbeId;
+    return [String(row.id),view];
+  }));
+  checks=Object.fromEntries(latest.checks.map(row=>[String(row.downloadId),row]));
   if(archiveReadySignature&&archiveReadySignature!==cleanupSignature(cleanupIds()))invalidateBackup();
   render();return true;
 }
 function cleanupIds(){
   const days=Number($("qualityCleanupDays")?.value||30);
-  return globalThis.JingSouDownloadLedger?.eligibleForCleanup(Object.values(audit),{days})||[];
+  return globalThis.JingSouDownloadLedger?.eligibleForCleanup(Object.values(durableAudit),{days})||[];
 }
 function cleanupSignature(ids){
-  return JingSouDownloadLedger.signature(ids,Object.values(audit),Object.values(checks));
+  return JingSouDownloadLedger.signature(ids,Object.values(durableAudit),Object.values(checks));
 }
-function exactCleanupBackup(ids){const eligible=new Set(ids),attempts=Object.values(audit).filter(r=>eligible.has(r.id)),verified=Object.values(checks).filter(r=>eligible.has(r.downloadId));const subset=Object.fromEntries(attempts.map(r=>[String(r.id),r])),subsetChecks=Object.fromEntries(verified.map(r=>[String(r.downloadId),r]));return JSON.stringify({...JSON.parse(core.json(core.summarize(subset,subsetChecks))),backupSchema:"jingsou-download-ledger-cleanup-v1",attempts,checks:verified},null,2);}
+function exactCleanupBackup(ids){const eligible=new Set(ids),attempts=Object.values(durableAudit).filter(r=>eligible.has(r.id)),verified=Object.values(checks).filter(r=>eligible.has(r.downloadId));const subset=Object.fromEntries(attempts.map(r=>[String(r.id),r])),subsetChecks=Object.fromEntries(verified.map(r=>[String(r.downloadId),r]));return JSON.stringify({...JSON.parse(core.json(core.summarize(subset,subsetChecks))),backupSchema:"jingsou-download-ledger-cleanup-v1",attempts,checks:verified},null,2);}
 function invalidateBackup(){
   archiveReadySignature="";
   if($("qualityBackupAcknowledged"))$("qualityBackupAcknowledged").checked=false;
