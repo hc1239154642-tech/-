@@ -11,5 +11,12 @@ const A=require('node:assert/strict'),Disk=require('../download-disk-evidence.js
  A.equal(byId.get(53).fileExists,null);A.equal(byId.get(56).fileExists,null);A.equal(byId.get(10).fileExists,null);
  A.equal(persisted.get(54).fileExists,false);A.equal(persisted.get(56).taskCreatedAt,101);A.equal(persisted.get(53).fileExists,true);
  A.equal(byId.get(60).diskCheckedAt,999);
+ A.equal(byId.get(60).diskEvidenceFresh,true);A.equal(byId.get(54).diskEvidenceFresh,true);
+ A.equal(byId.get(53).diskEvidenceFresh,false);A.equal(byId.get(56).diskEvidenceFresh,false);A.equal(byId.get(10).diskEvidenceFresh,false);
+ const activeRow={id:61,status:'downloading',taskId:'task',taskCreatedAt:100,resultId:'active',sourceEngine:'engine',bytesReceived:10,totalBytes:100,photoEvidenceId:'photo',fileExists:true,diskCheckedAt:1};
+ const activeOut=await Disk.refresh([activeRow],{downloads,ledger,now:()=>1000});
+ A.equal(activeOut[0].fileExists,null,'non-complete attempts must not retain stale disk existence');
+ A.equal(activeOut[0].diskEvidenceFresh,false,'non-complete attempts cannot claim fresh disk evidence');
+
  console.log('PASS live quality disk evidence: bounded 50, concurrency <=6, unknown on failure, generation fence, durable readback');
 })().catch(e=>{console.error(e);process.exitCode=1;});
