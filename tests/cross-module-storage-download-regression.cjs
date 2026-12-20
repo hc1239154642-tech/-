@@ -52,7 +52,7 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   data['galleryTask:a'] = {taskId:'b', images:['wrong']};
   data.extractedImages = {taskId:'a', images:['correct']};
   assert.equal((await context.readGalleryTask('a')).images[0], 'correct');
-  await assert.rejects(context.writeGalleryTask({taskId:'a',images:[]}), /GALLERY_TASK_ID_MISMATCH/);
+  await assert.rejects(context.writeGalleryTask({taskId:'a',createdAt:100,images:[]}), /GALLERY_TASK_ID_MISMATCH/);
   assert.equal(data['galleryTask:a'].taskId, 'b');
   await assert.rejects(context.writeGalleryTask({images:[]}), /GALLERY_TASK_ID_REQUIRED/);
   await assert.rejects(context.rollbackPendingGallery('a',null), /GALLERY_TASK_ID_MISMATCH/);
