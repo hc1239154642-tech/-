@@ -94,7 +94,7 @@ AUTHORIZED = {
         'after': ('100644', '625f88063759890b17c52d813f7c9636256d8c9c'),
         'tests': [
             {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', 'c736786c70144397a95747676c5961624be3c1da')},
-            {'path': 'tests/kz-native-host-install-safety.ps1', 'blob': ('100644', '541a7878579c975bf32f2303af3fc306b67726bc')},
+            {'path': 'tests/kz-native-host-install-safety.ps1', 'blob': ('100644', '9629f8b3a735d887a1f0404ebcc053a5b38ab8af')},
         ],
     },
     'tools/kz-native-host/uninstall.ps1': {
@@ -1162,7 +1162,7 @@ AUTHORIZED = {
     },
     'tests/download-verification-fence.py': {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
-        'after': ('100644', '36c2ff454d7e571240e786c7013a8c04866a8784'),
+        'after': ('100644', 'cd2b99ee63ffc2a3c555f7924cb44533d2d9e58d'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
         'test_blob': ('100644', 'd9400bba7cb345ec6991c59288ff7a70bf11c053'),
 
@@ -2259,7 +2259,7 @@ AUTHORIZED = {
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
             {'path': 'tests/m149-yandex-97-manifest-preparation.py', 'blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
             {'path': 'tests/yandex-tr-97case-replay-validator.py', 'blob': ('100644', '2eeff6ebf31f5143160c9b2b35366bf247ec217c')},
-            {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', 'b6e604a4eb743dee695d2ca6d7f0cf054235c2ed')},
+            {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', 'c32fb029f1ea47f92f7988370fdb6e5bd0e241cb')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'e96c4f3f546b4bca640e7baa79bc2a518c1a1854')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
 ],
@@ -2501,7 +2501,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'cea15994f3d2997ed31eb28932d9b98a8c8546e8'),
+        'after': ('100644', 'bc4cb9b9122a5b9076a10b6bd7aa214487438f62'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
@@ -2520,6 +2520,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'e96c4f3f546b4bca640e7baa79bc2a518c1a1854')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'cbc6dcfa2735981279d1b5ebc471e283465637f2')},
             {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', 'cc0a0a2198241fd4134c3ff4b427acd4e348838b')},
+            {'path': 'tests/v4-r13-extraction-dom.py', 'blob': ('100644', '97c6580623a04497e49a61e895894b2fdbff5a29')},
         ],
 
 
@@ -3392,6 +3393,11 @@ AUTHORIZED = {
         'test_blob': ('100644', '97c6580623a04497e49a61e895894b2fdbff5a29'),
     },
 
+    'tests/host-scope-icon-dom.py': {
+        'before': ('100644', 'b6e604a4eb743dee695d2ca6d7f0cf054235c2ed'),
+        'after': ('100644', 'c32fb029f1ea47f92f7988370fdb6e5bd0e241cb'),
+        'tests': [{'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', 'c32fb029f1ea47f92f7988370fdb6e5bd0e241cb')}],
+    },
 }
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
         'archive/main-pre-v4-convergence-20261204': OLD,
@@ -3610,7 +3616,7 @@ PINNED_FILES = (
     ('tests/kz-native-host-contract.cjs', 'c736786c70144397a95747676c5961624be3c1da'),
     ('tests/kz-native-host-protocol.cjs', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74'),
     ('tests/kz-native-host-uninstall-safety.ps1', 'f2924bf5ae7ebee2e0b3cc60904e58b5c708f950'),
-    ('tests/kz-native-host-install-safety.ps1', '541a7878579c975bf32f2303af3fc306b67726bc'),
+    ('tests/kz-native-host-install-safety.ps1', '9629f8b3a735d887a1f0404ebcc053a5b38ab8af'),
     ('.github/workflows/download-evidence-consistency.yml', '1acb21b61da5f2e7406fc9f0f46b223535618d28'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
 )

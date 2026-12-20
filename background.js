@@ -2143,7 +2143,7 @@ async function advanceSearchResultContent(tabId,engine,context={}){
       const label=(el.getAttribute("aria-label")||el.innerText||el.textContent||"").trim().slice(0,90);
       if(expandThenScroll||expandOnly)return /^(?:show more|显示更多|查看更多|もっと見る|더 보기|mostrar más|mostrar mais)$/i.test(label);
       if(lens)return /^(?:查看更多结果|查看更多图片|显示更多结果|加载更多结果|更多图片|更多搜索结果|show more results|show more images|more images|more results)$/i.test(label);
-      return /^(?:加载更多|显示更多|更多图片|更多结果|查看更多|查看更多结果|显示更多结果|加载更多结果|更多搜索结果|load more|show more|show more results|more images|показать ещё|показать еще|mehr anzeigen|afficher plus|もっと見る|더 보기|daha fazla göster|mostrar más|mostrar mais)$/i.test(label);
+      return /^(?:加载更多|显示更多|更多图片|更多结果|查看更多|查看更多结果|显示更多结果|加载更多结果|更多搜索结果|load more|show more|show more results|load more images|more images|показать ещё|показать еще|mehr anzeigen|afficher plus|もっと見る|더 보기|daha fazla göster|mostrar más|mostrar mais)$/i.test(label);
     });
     // A translated label can occur in several widgets. Only click a unique candidate.
     if(!scrollOnly&&moreCandidates.length>1)return {advanced:false,reason:expandThenScroll||expandOnly?"AMBIGUOUS_SITE_EXPANSION":"AMBIGUOUS_DYNAMIC_CONTROL"};
