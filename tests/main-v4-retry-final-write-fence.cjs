@@ -541,11 +541,26 @@ function verifyBackgroundImportComposition(){
  new vm.Script(background,{filename:"background-entry.js"});
  const workerSources=imports.map(name=>fs.readFileSync(path.posix.normalize(name),"utf8"));
  new vm.Script([...workerSources,background].join("\n;\n"),{filename:"mv3-background-composition.js"});
- let pageChains=0,pageScripts=0;
+ let pageChains=0,pageScripts=0,pageInlineScripts=0;
  for(const html of fs.readdirSync(".").filter(name=>name.endsWith(".html")).sort()){
-  const markup=fs.readFileSync(html,"utf8");
-  const scripts=[...markup.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)].map(m=>m[1]);
-  if(scripts.length){pageScripts+=compileChain("page-"+html,scripts);pageChains++;}
+  const markup=fs.readFileSync(html,"utf8"),ordered=[],seen=new Set();
+  const tags=[...markup.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+  for(let n=0;n<tags.length;n++){
+   const attrs=tags[n][1],body=tags[n][2],src=/\bsrc=["']([^"']+)["']/i.exec(attrs)?.[1];
+   const type=(/\btype=["']([^"']+)["']/i.exec(attrs)?.[1]||"").toLowerCase();
+   if(type==="module")throw Error("page-"+html+" uses an unverified module-script composition");
+   if(src){
+    const normalized=path.posix.normalize(src);
+    A.ok(!normalized.startsWith("../")&&!path.posix.isAbsolute(normalized),"page-"+html+" script remains inside extension root: "+src);
+    A.ok(!seen.has(normalized),"page-"+html+" must not load the same script twice: "+src);seen.add(normalized);
+    A.ok(fs.existsSync(normalized),"page-"+html+" script exists: "+normalized);
+    const source=fs.readFileSync(normalized,"utf8");
+    new vm.Script(source,{filename:normalized});ordered.push(source);pageScripts++;
+   }else if(body.trim()&&!/^(?:application\/json|application\/ld\+json|importmap|speculationrules)$/i.test(type)){
+    new vm.Script(body,{filename:html+"#inline-"+n});ordered.push(body);pageInlineScripts++;
+   }
+  }
+  if(ordered.length){new vm.Script(ordered.join("\n;\n"),{filename:"page-"+html+"-composition.js"});pageChains++;}
  }
  let contentChains=0,contentScripts=0;
  for(let i=0;i<(manifest.content_scripts||[]).length;i++){
