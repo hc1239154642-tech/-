@@ -1,5 +1,5 @@
 'use strict';
-const A=require('node:assert/strict');
+const A=require('node:assert/strict'),H=require('../gallery-hd-rules.js');
 const visual=require('../visual-score.js');
 const W=36,H=32;
 function scene(kind,light=1,alphaMode='opaque'){
@@ -55,6 +55,14 @@ const verified=visual.rank([{url:'a',title:'garden scene'}],'garden',records,65,
 A.ok(verified[0].combinedRelevance!==null);
 A.ok(verified[0].visualSimilarityEvidence.jointColor!==null);
 A.throws(()=>visual.features(new Uint8Array(4),1,1),/9×8/);
+
+const ref={width:100,height:100,features:{}},candidate={width:200,height:200,features:{}};
+const v3={visual:100,shape:100,color:100,spatial:100,jointColor:100,edge:100,coverage:100};
+A.equal(H.comparePreview(ref,candidate,()=>v3).status,'SIMILAR_CANDIDATE');
+A.equal(H.comparePreview(ref,candidate,()=>({...v3,visual:95,jointColor:50})).status,'REVIEW_REQUIRED','low joint RGB score cannot be promoted as similar');
+A.equal(H.comparePreview(ref,candidate,()=>({...v3,visual:95,edge:10})).status,'REVIEW_REQUIRED','weak edge evidence cannot be promoted as similar');
+A.equal(H.comparePreview(ref,candidate,()=>({...v3,visual:95,coverage:20})).status,'REVIEW_REQUIRED','weak alpha coverage cannot be promoted as similar');
+A.equal(H.comparePreview(ref,candidate,()=>({visual:100,shape:100,color:100,spatial:100})).status,'SIMILAR_CANDIDATE','V2 comparison behavior remains compatible');
 console.log(JSON.stringify({
  exact:exact.visual,reversed:moved.visual,diagonal:other.visual,exposure:lighting.visual,
  jointColor:visual.similarity(jointA,jointB).jointColor,

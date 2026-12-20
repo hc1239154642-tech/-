@@ -1,7 +1,7 @@
 ## 2026-12-20｜视觉匹配模型 V3 集中优化（VISUAL-MATCH-MODEL-V3-01）
 
 - **源码基线**：PR #102 / `fix/v4-host-feedback-20261207`；本轮父提交 `08920712740c7628971db648b6bc095bac5a0d21`，base main `c96974d8703c285e40ed97ff960b95d31dddfc03`。沿用现有 dHash/RGB V2 入口，不引入远程服务、第三方模型或新权限。
-- **根因与模型边界**：独立 RGB 边际直方图会丢失 RGB 联合颜色关系；dHash 与 4×4 平均色不足以完整区分局部纹理；空间采样空区此前未形成独立覆盖证据；图库采样将 letterbox 先铺成白色，导致透明覆盖信息在进入特征提取前丢失。该模型仍是本地像素近似，不是 CLIP、视觉语义 embedding 或人工相关性判断。
+- **根因与模型边界**：独立 RGB 边际直方图会丢失 RGB 联合颜色关系；dHash 与 4×4 平均色不足以完整区分局部纹理；空间采样空区此前未形成独立覆盖证据；图库采样将 letterbox 先铺成白色，导致透明覆盖信息在进入特征提取前丢失。该模型仍是本地像素近似，不是 CLIP、视觉语义 embedding 或人工相关性判断。 高清候选 comparePreview 同步输出 jointColor/edge/coverage；V3 的联合颜色低于 70、边缘低于 70 或覆盖率低于 85 时强制 REVIEW_REQUIRED，不得仅凭总分提升为 SIMILAR_CANDIDATE；V2 旧描述符保持原门槛。
 - **生产源码修改**：`visual-score.js` 新增 V3 4×4×4 联合 RGB 直方图、alpha 加权空间颜色、4×4 Sobel 边缘强度和覆盖率；联合颜色采用邻近色软匹配，缓解轻微曝光造成的硬分箱跳变。融合权重：dHash 36%、全局 RGB 10%、联合 RGB 10%、空间布局 34%、边缘 5%、覆盖率 5%；分项结果写入 `visualSimilarityEvidence`。V2 descriptor 继续走旧公式，避免旧会话/历史特征读取断裂。
 - **生产接线**：`gallery.js` 预览与高清 descriptor 取消白色 letterbox 预填充，保留透明留白，使覆盖率信息能进入 V3；dHash 仍在特征层按白色背景合成灰度。新增 `tests/visual-score-v3.cjs` 并接入 `main-v4-initial-admission.yml`；`tools/main_integration_guard.py` 同步 gallery.js、visual-score.js 与测试 Blob pins。
 - **局部验证**：工具侧 V8 isolate 加载 GitHub 精确 `visual-score.js` 与 `tests/visual-score-v3.cjs`；合成反例全部通过。样本输出：同图 100、反向布局 84、斜向异构构图 82、0.8 曝光 90、同 RGB 边际不同联合颜色 50、透明覆盖相似度 50。该证据为 V8 harness，不是原生 Node 或浏览器实机。
