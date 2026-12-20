@@ -21,14 +21,14 @@ chrome.storage.onChanged.addListener((changes,area)=>{
   .then(applyGlobalManagerSettings).catch(error=>console.warn("GLOBAL_MANAGER_SETTINGS_UPDATE_FAILED",String(error?.message||error)));
 });
 const cancelledInitialSearchKeys = new Set();
-const initialSearchKey=(taskId,createdAt)=>[String(taskId),String(Number(createdAt)||0)].join("|");
+const initialSearchKey=(taskId,createdAt)=>{if(!isGalleryRetryGeneration(createdAt))throw Error("SEARCH_TASK_GENERATION_INVALID");return [String(taskId),String(Number(createdAt))].join("|");};
 const cancelledGalleryRetryKeys = new Set();
 const galleryRetryManagerTasks = new Map();
 const galleryRetryManagerGroups = new Map();
 const galleryRetryManagerGroupIds = new Map();
 const pausedGalleryRetryGroups = new Set();
-const galleryRetryKey=(taskId,createdAt,engineId)=>JSON.stringify([String(taskId),String(Number(createdAt)||0),String(engineId)]);
-const galleryRetryGroupKey=(taskId,createdAt)=>JSON.stringify([String(taskId),Number(createdAt)||0]);
+const galleryRetryKey=(taskId,createdAt,engineId)=>{if(!isGalleryRetryGeneration(createdAt))throw Error("GALLERY_TASK_GENERATION_INVALID");return JSON.stringify([String(taskId),String(Number(createdAt)),String(engineId)]);};
+const galleryRetryGroupKey=(taskId,createdAt)=>{if(!isGalleryRetryGeneration(createdAt))throw Error("GALLERY_TASK_GENERATION_INVALID");return JSON.stringify([String(taskId),Number(createdAt)]);};
 function markGalleryRetryCancelled(retryKey){const managerTaskId=galleryRetryManagerTasks.get(retryKey)||null;if(managerTaskId)cancelledGalleryRetryKeys.add(retryKey);return managerTaskId;}
 function reserveGalleryRetry(retryKey,managerTaskId){if(typeof retryKey!=="string"||!retryKey||typeof managerTaskId!=="string"||!managerTaskId||galleryRetryManagerTasks.has(retryKey))return false;galleryRetryManagerTasks.set(retryKey,managerTaskId);return true;}
 function closeGalleryRetryManagerGroup(taskId,createdAt){
@@ -951,11 +951,12 @@ chrome.runtime.onConnect.addListener((port) => {
 function interruptedGallery(snapshot,now=Date.now()){
  if(!snapshot?.taskId)return null;
  const statuses={...(snapshot.engineStatuses||{})};let interrupted=snapshot.running===true||snapshot.initialSearchRunning===true;
+ const generationValid=isGalleryRetryGeneration(snapshot.createdAt),generation=generationValid?Number(snapshot.createdAt):null;
  for(const [id,status] of Object.entries(statuses)){
   const phase=typeof status?.status==='string'?status.status:'',manager=status?.managerJob;
-  const managerCurrent=manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===(Number(snapshot.createdAt)||0)&&
+  const managerCurrent=generationValid&&manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===generation&&
    manager.engineId===id&&typeof manager.managerTaskId==="string"&&/^gallery-retry-[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)&&
-   manager.managerGeneration===(Number(snapshot.createdAt)||0)&&["queued","running"].includes(manager.state);
+   manager.managerGeneration===generation&&["queued","running"].includes(manager.state);
   if(managerCurrent){
    interrupted=true;
    statuses[id]={...(status&&typeof status==='object'?status:{}),status:'interrupted',recovery:'manual-retry',
@@ -4078,6 +4079,10 @@ function galleryRetryGeneration(snapshot,requested){
  }
  return generation;
 }
+function galleryGenerationMatches(row,taskId,generation){
+ return row?.taskId===taskId&&isGalleryRetryGeneration(row.createdAt)&&
+  isGalleryRetryGeneration(generation)&&Number(row.createdAt)===Number(generation);
+}
 async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,createdAt=null,groupMode="shared") {
   if(!engine?.id)throw new Error("缺少重试引擎");
   let gallerySnapshot=null;
@@ -4091,7 +4096,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
   try {
    await recoveryStartup;
    await globalManagerSettingsReady;
-   if(!gallerySnapshot){gallerySnapshot=await readGalleryTask(taskId);if(!gallerySnapshot?.taskId)throw Error("GALLERY_TASK_NOT_FOUND");const persistedGeneration=Number(gallerySnapshot.createdAt)||0;if(persistedGeneration!==createdAt)throw Error("SEARCH_TASK_CHANGED");createdAt=persistedGeneration;}
+   if(!gallerySnapshot){gallerySnapshot=await readGalleryTask(taskId);const persistedGeneration=galleryRetryGeneration(gallerySnapshot,createdAt);createdAt=persistedGeneration;}
    if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
    [engine]=await filterNewSearchEngines([engine]);
    if(!engine)throw Error("引擎已隐藏或删除");
@@ -4110,12 +4115,12 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
    persistManagerJobState=state=>{
     const job=livePublishQueue.catch(()=>{}).then(async()=>{
      const current=await readGalleryTask(taskId);
-     if(!current||current.taskId!==taskId||(Number(current.createdAt)||0)!==galleryGeneration)throw Error("SEARCH_TASK_CHANGED");
+     if(!galleryGenerationMatches(current,taskId,galleryGeneration))throw Error("SEARCH_TASK_CHANGED");
      const previous=current.engineStatuses?.[engine.id]||{};
      const managerJob={version:1,managerTaskId,managerGeneration:group.generation,galleryTaskId:taskId,
       galleryGeneration,engineId:engine.id,state,updatedAt:Date.now()};
      const written=await writeGalleryTask({...current,engineStatuses:{...current.engineStatuses,[engine.id]:{...previous,managerJob}},updatedAt:Date.now()},
-      false,row=>row?.taskId===taskId&&(Number(row.createdAt)||0)===galleryGeneration);
+      false,row=>galleryGenerationMatches(row,taskId,galleryGeneration));
      if(written===false)throw Error("SEARCH_TASK_CHANGED");
      return managerJob;
     });
@@ -4138,7 +4143,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
       };
       // Park only before network admission; recoveryGuard releases its lease.
       safePoint(checkpoint??{stage:"before-network"});
-      return admitSearchNetwork("gallery:"+taskId,async()=>{if(isCancelled()||cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");await assertDispatchSnapshot([engine]);return retryLiveEngine(engine,taskId,value,lease,rotation,createdAt);},{current:async()=>{const task=await readGalleryTask(taskId);return !isCancelled()&&!cancelledGalleryRetryKeys.has(retryKey)&&Boolean(task&&task.taskId===taskId&&(createdAt==null||createdAt===(Number(task.createdAt)||0)));}});
+      return admitSearchNetwork("gallery:"+taskId,async()=>{if(isCancelled()||cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");await assertDispatchSnapshot([engine]);return retryLiveEngine(engine,taskId,value,lease,rotation,createdAt);},{current:async()=>{const task=await readGalleryTask(taskId);return !isCancelled()&&!cancelledGalleryRetryKeys.has(retryKey)&&Boolean(task&&galleryGenerationMatches(task,taskId,createdAt));}});
      },engine.id);
      return {outcome:"positive"};
    }});
@@ -4381,8 +4386,8 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
   await recoveryStartup;
   if(typeof taskId!=="string"||!taskId||!Number.isSafeInteger(createdAt)||typeof engineId!=="string"||!engineId)
     throw Error("RETRY_RECOVERY_REQUEST_INVALID");
-  const initial=await readGalleryTask(taskId),generation=Number(initial?.createdAt)||0;
-  if(initial?.taskId!==taskId||generation!==createdAt||initial.running===true||initial.initialSearchRunning===true)
+  const initial=await readGalleryTask(taskId),generation=galleryRetryGeneration(initial,createdAt);
+  if(initial.running===true||initial.initialSearchRunning===true)
     throw Error("SEARCH_TASK_CHANGED");
   const engine=ENGINE_CATALOG.find(item=>item.id===engineId);
   if(!engine||!["reverse","keyword"].includes(engine.category))throw Error("RETRY_RECOVERY_ENGINE_INVALID");
@@ -4433,7 +4438,7 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
     checkpoint.committedImages,checkpoint.stagedImages,payload);
   if(!eligible)throw Error("RETRY_RECOVERY_PROOF_REJECTED");
   const latest=await readGalleryTask(taskId);
-  if(latest?.taskId!==taskId||(Number(latest.createdAt)||0)!==generation||latest.running===true||latest.initialSearchRunning===true)
+  if(!galleryGenerationMatches(latest,taskId,generation)||latest.running===true||latest.initialSearchRunning===true)
     throw Error("SEARCH_TASK_CHANGED");
   const latestStatus=latest.engineStatuses?.[engineId];
   const latestCheckpoint=latestStatus?.recoveryCheckpoint;
@@ -4451,7 +4456,7 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
   const running=latest.initialSearchRunning===true||Object.values(statuses).some(item=>["pending","searching","continuing"].includes(item.status));
   const written=await writeGalleryTask({...latest,images:nextImages,engineTabs:{...latest.engineTabs,[engineId]:tabId},
     engineStatuses:statuses,running,updatedAt:Date.now()},false,async current=>{
-      if(current?.taskId!==taskId||(Number(current.createdAt)||0)!==generation||current.running===true||current.initialSearchRunning===true)return false;
+      if(!galleryGenerationMatches(current,taskId,generation)||current.running===true||current.initialSearchRunning===true)return false;
       const currentStatus=current.engineStatuses?.[engineId];
       const cp=currentStatus?.recoveryCheckpoint;
       if(!retryCheckpointStatusEligible(currentStatus)||cp?.checkpointDigest!==checkpoint.checkpointDigest||await retryCheckpointDigest(cp)!==checkpoint.checkpointDigest||cp?.recoveryState==="committed"||
@@ -4476,8 +4481,8 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
 async function retryLiveEngine(engine, taskId, value,lease,rotation=null,createdAt=null) {
   if (!engine?.id || !value) throw new Error("缺少重试参数");
   const data = await readGalleryTask(taskId);
-  if (!data || (taskId && data.taskId !== taskId) || createdAt!=null&&createdAt!==(Number(data.createdAt)||0)) throw new Error("找不到此图库的搜索任务，请打开对应的结果页");
-  const generation=Number(data.createdAt)||0, sameTask=task=>task?.taskId===taskId&&(Number(task.createdAt)||0)===generation;
+  if (!data || (taskId && data.taskId !== taskId) || !isGalleryRetryGeneration(data.createdAt) || createdAt!=null&&(!isGalleryRetryGeneration(createdAt)||Number(createdAt)!==Number(data.createdAt))) throw new Error("找不到此图库的搜索任务，请打开对应的结果页");
+  const generation=Number(data.createdAt), sameTask=task=>galleryGenerationMatches(task,taskId,generation);
   taskId = data.taskId;
   if (!taskId || (data.running&&["pending","searching","continuing"].includes(data.engineStatuses?.[engine.id]?.status))) throw new Error("此引擎正在搜索或续采，请稍后重试");
   const mutate=lease.mutate|| (action=>action());
