@@ -1323,13 +1323,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
            JSON.stringify(await pageImageResumeProof(latestPayload.images,latestReceipt))!==JSON.stringify(latestReceipt.resumeProof)||
            JSON.stringify(latestReceipt.resumeProof)!==JSON.stringify(receipt.resumeProof))
           throw Error("续采任务、原 Document、图片集合或分页游标已变化；拒绝重复续作");
-        claimedPayload=sanitizeGallerySourceProvenance({...latestPayload,collectionReceipt:claimed});
+        claimedPayload=sanitizeGallerySourceProvenance({...latestPayload,collectionReceipt:claimed,
+          galleryWriteRevision:(Number.isSafeInteger(latestPayload.galleryWriteRevision)?latestPayload.galleryWriteRevision:0)+1});
         await chrome.storage.local.set({extractedImages:claimedPayload});
         const verified=await chrome.storage.local.get("extractedImages");
         if(verified.extractedImages?.extractionId!==message.extractionId||
            verified.extractedImages?.collectionReceipt?.resumeState!=="claimed"||
            verified.extractedImages?.collectionReceipt?.resumeClaimedForExtractionId!==message.extractionId||
            verified.extractedImages?.collectionReceipt?.resumeToken!==message.resumeToken||
+            verified.extractedImages?.galleryWriteRevision!==claimedPayload.galleryWriteRevision||
            JSON.stringify(verified.extractedImages?.collectionReceipt?.sourceIdentity)!==JSON.stringify(sourceIdentity)||
            JSON.stringify(verified.extractedImages?.collectionReceipt?.resumeProof)!==JSON.stringify(receipt.resumeProof))
           throw Error("续采凭证写入回读不一致");
@@ -3716,19 +3718,31 @@ if (chrome.tabs?.onRemoved) chrome.tabs.onRemoved.addListener(tabId => {
       if(reopened())return;
       if(snapshot && snapshot.taskId!==taskId)throw Error("GALLERY_TASK_ID_MISMATCH");
       const ownsAlias=current?.taskId===taskId&&(!snapshot||(Number(current.createdAt)||0)===(Number(snapshot.createdAt)||0));
-      const stopped=sanitizeGallerySourceProvenance(interruptedGallery(snapshot));
+      const stopped=interruptedGallery(snapshot);
+      const stable=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+      let stoppedRevision=null;
       if(stopped){
-        await chrome.storage.local.set({[key]:sanitizeGallerySourceProvenance(stopped)});
+        stoppedRevision=(Number.isSafeInteger(snapshot.galleryWriteRevision)?snapshot.galleryWriteRevision:0)+1;
+        const stoppedValue=sanitizeGallerySourceProvenance({...stopped,galleryWriteRevision:stoppedRevision});
+        await chrome.storage.local.set({[key]:stoppedValue});
+        if(stable((await chrome.storage.local.get(key))[key])!==stable(stoppedValue))throw Error("GALLERY_CLOSE_READBACK_FAILED");
         if(reopened()){
-          // No other gallery writer holds this lock; undo only this close.
-          await chrome.storage.local.set({[key]:sanitizeGallerySourceProvenance(snapshot)});
+          const restored=sanitizeGallerySourceProvenance({...snapshot,galleryWriteRevision:stoppedRevision+1});
+          await chrome.storage.local.set({[key]:restored,...(ownsAlias?{extractedImages:restored}:{})});
+          const verify=await chrome.storage.local.get(ownsAlias?[key,"extractedImages"]:[key]);
+          if(stable(verify[key])!==stable(restored)||ownsAlias&&stable(verify.extractedImages)!==stable(restored))throw Error("GALLERY_CLOSE_ROLLBACK_READBACK_FAILED");
           return;
         }
       }
       // Retain named history; never remove a different generation's alias.
       if(ownsAlias&&!reopened()){
         await chrome.storage.local.remove("extractedImages");
-        if(reopened())await chrome.storage.local.set({...(stopped?{[key]:sanitizeGallerySourceProvenance(snapshot)}:{}),extractedImages:sanitizeGallerySourceProvenance(current)});
+        if(reopened()){
+          const restored=sanitizeGallerySourceProvenance({...snapshot,galleryWriteRevision:(stoppedRevision??(Number.isSafeInteger(snapshot.galleryWriteRevision)?snapshot.galleryWriteRevision:0))+1});
+          await chrome.storage.local.set({[key]:restored,extractedImages:restored});
+          const verify=await chrome.storage.local.get([key,"extractedImages"]);
+          if(stable(verify[key])!==stable(restored)||stable(verify.extractedImages)!==stable(restored))throw Error("GALLERY_REOPEN_ROLLBACK_READBACK_FAILED");
+        }
       }
     }));
     return galleryWriteQueue;
@@ -7746,8 +7760,10 @@ async function gatherAllPages(startUrl, pageTitle = "全站图片") {
         stableGalleryState(currentState?.extractedImages) !== stableGalleryState(initialGallery)) {
       throw new Error("GALLERY_TASK_CHANGED");
     }
-    const snapshot=sanitizeGallerySourceProvenance({ pageTitle: `${pageTitle} · 全部分页`, pageUrl: startUrl, images: [...images.values()], createdAt: Date.now(), pages: visited.size });
+    const snapshot=sanitizeGallerySourceProvenance({ pageTitle: `${pageTitle} · 全部分页`, pageUrl: startUrl, images: [...images.values()], createdAt: Date.now(), pages: visited.size, galleryWriteRevision:1 });
      await chrome.storage.local.set({ extractedImages: snapshot });
+     const readback=await chrome.storage.local.get("extractedImages");
+     if(stableGalleryState(readback.extractedImages)!==stableGalleryState(snapshot))throw Error("GALLERY_INITIAL_COLLECTION_READBACK_FAILED");
   });
   await chrome.tabs.create({ url: chrome.runtime.getURL("gallery.html") });
   return { count: images.size, pages: visited.size, rule: rule?.name || "通用分页识别" };
