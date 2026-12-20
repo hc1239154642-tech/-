@@ -2384,7 +2384,7 @@ AUTHORIZED = {
 
     },
     'gallery.js': {
-        'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
+        'before': ('100644', '07e1442b9db75490af03a9cfdbbf9e5d8bdb457f'),
         'after': ('100644', 'd197dc30130846cc43cb0f555f0447d9541d2885'),
         'tests': [
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
