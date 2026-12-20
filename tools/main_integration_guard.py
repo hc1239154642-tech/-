@@ -3600,6 +3600,7 @@ PINNED_FILES = (
     ('tests/kz-native-host-uninstall-safety.ps1', 'f2924bf5ae7ebee2e0b3cc60904e58b5c708f950'),
     ('tests/kz-native-host-install-safety.ps1', 'ca97edb07365569b967c009e08232d148f808945'),
     ('.github/workflows/download-evidence-consistency.yml', 'e3c68e8ae7852a7651df23332487730eeab3d0c9'),
+    ('.github/workflows/workflow-syntax-audit.yml', 'dc1dd0a3d7bac040bd411dca72c998916287f5b7'),
 )
 
 def verify_pinned_files(candidate, pins):

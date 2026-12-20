@@ -1,0 +1,25 @@
+name: Workflow syntax audit
+on:
+  push:
+    branches: [fix/v4-host-feedback-20261207]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  actionlint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download pinned actionlint
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=1.7.7
+          curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v\${version}/actionlint_\${version}_linux_amd64.tar.gz" -o /tmp/actionlint.tar.gz
+          tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
+          chmod +x /tmp/actionlint
+      - name: Lint every workflow definition
+        shell: bash
+        run: /tmp/actionlint -color

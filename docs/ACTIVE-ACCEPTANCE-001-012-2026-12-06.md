@@ -1,3 +1,11 @@
+## 2026-12-20｜CI 工作流零 Job 诊断与 actionlint 独立校验（WORKFLOW-ZERO-JOBS-DIAGNOSIS-19）
+
+- **安装事务源码已落入基线**：提交 \`ee98a503...\` 将 Native Host 安装改为 staging + backup + registry readback/rollback；新增 \`tests/kz-native-host-install-safety.ps1\`，覆盖外部目录/注册表、root/nested junction、构建失败、注册表写失败回滚和成功更新。随后提交 \`6da51ea...\` 将 nested-junction test Blob 更新为 \`ca97edb...\` 并同步 Guard pin。
+- **CI 当前阻断**：新提交后 \`download-evidence-consistency.yml\` Run \`50652034197\`（HEAD \`ee98a503...\`）与 \`50652443048\`（HEAD \`6da51ea...\`）均立即结束为 FAILURE，Jobs=0 / Artifacts=0，Run name 显示 workflow 文件路径；因此不能把 Windows install-safety test、Full V4 Guard 或完整回归声称为已执行。同期 \`main-v4-initial-admission.yml\` 在此 feature branch 上零 Job 与其分支准入条件一致，不把它误报为产品测试失败。
+- **独立诊断措施**：新增最小化 \`.github/workflows/workflow-syntax-audit.yml\`，固定 actionlint 1.7.7，push/PR 均执行全仓 workflow lint；Guard 增加该文件的精确 Blob pin。此工作流自身必须先由 GitHub 分配 Runner，才能提供 YAML/Actions schema 的独立诊断。
+- **先前成功证据边界**：Run \`50651219964\` / \`50651223576\` 是较早 HEAD \`14e0f445...\` 的成功证据，包含 Linux Guard、Yandex KZ 双入口和 Windows Native Host 旧测试；它们不覆盖之后的 install transaction 新代码和新增 PowerShell test。
+- **当前验收状态**：install transaction 功能回归、Windows 安装/回滚安全、Full V4 Guard 对本次源码提交均 PENDING；未把零 Job 记为 PASS。PR #102 仍 OPEN / DRAFT / 未合并。无 package job，历史 TEST-ONLY artifact 未交付用户。
+
 ## 2026-12-20｜Native Host 安装事务化、更新回滚与归属预检（NATIVE-HOST-INSTALL-TRANSACTION-18）
 
 - **上一轮基线**：PR #102 HEAD \`14e0f4454e4985d9351f941b7bb17759a4eaf516\` 的 Push Run \`50651219964\` 与 PR Run \`50651223576\` 均 SUCCESS；Linux 跨模块回归、Yandex KZ 双入口/视觉入口契约、Chromium fixture、Python Guard 与 Full V4 source admission PASS；Windows Native Host source contract \`92 assertions\`、self-test、framed protocol \`30 assertions\`、卸载安全 \`25 assertions\` 均 PASS。该 Windows Runner 仍不等于用户主机实测。
