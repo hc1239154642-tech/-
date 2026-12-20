@@ -19,9 +19,10 @@ with sync_playwright() as p:
  ck(g.locator('#galleryEvidenceMaintenance #indexPublisherPages').count()==1 and g.locator('#galleryEvidenceMaintenance #checkPixelDuplicates').count()==1,'source and pixel evidence remain under verification records')
  ck(g.locator('#verifySavedFileAction').count()==1 and g.locator('#verifySavedFile').get_attribute('type')=='file','integrity action is backed by local-file verification input')
  # Actual registered click and contextmenu handlers from init, no custom replacement handlers.
+ g.locator('#galleryEvidenceMaintenance').evaluate(el=>el.open=true)
  g.evaluate("window.filePickerClicks=0;document.querySelector('#verifySavedFile').addEventListener('click',()=>filePickerClicks++)")
  g.add_script_tag(content='\\n'.join(line.strip() for line in s.splitlines() if 'openGalleryEvidenceMaintenance' in line or 'verifySavedFileAction' in line))
- g.locator('#verifySavedFileAction').click();ck(g.evaluate('filePickerClicks===1'),'integrity action opens local file picker without upload')
+ g.locator('#verifySavedFileAction').click();ck(g.evaluate('filePickerClicks===1&&document.querySelector("#downloadDetails").open'),'integrity action opens the local-file verifier without upload')
  g.locator('#openGalleryEvidenceMaintenance').click();ck(g.locator('#galleryEvidenceMaintenance').evaluate(el=>el.open),'verification records action opens evidence panel')
  g.add_script_tag(content='\n'.join(line.strip() for line in s.splitlines() if any(f'bindGalleryScope("{i}"' in line for i in ids)))
  for id in ids:

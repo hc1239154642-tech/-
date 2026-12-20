@@ -2026,8 +2026,6 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-engine-gestures.cjs', 'blob': ('100644', 'c60e0f241443b924d1c86d72b3ec9588c35219d3')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
             {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '0da57afd2e54daa5a2f999f78eb022686cf1ba80')},
-            {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', 'e3f68cf67193137e7150941a8a2cfd89bf7346eb')},
-            {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', 'cae022d263c66cd887580d1a0360298e4c2851ee')},
         ],
 
 
@@ -2398,6 +2396,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-original-mime-signature.cjs', 'blob': ('100644', '28a022dede784644a0f49a79ba83bb19faa74526')},
             {'path': 'tests/main-v4-gallery-source-console-catalog.cjs', 'blob': ('100644', '994719a69f92521d3569d18f2522f7589fb7c219')},
             {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', '8c80f5af3d799debf0c3a586579b42c046806b0d')},
+            {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', 'a94b702b1b3584916747e26ec354bfc092de910b')},
         ],
 
 

@@ -239,7 +239,7 @@ async function init() {
   $("#visualWeight").addEventListener("input",()=>{$("#visualWeightValue").textContent=$("#visualWeight").value+"%";render();});
   bindGalleryScope("indexPublisherPages",(_,images)=>indexPublisherPages(null,images),"publisherIndexStatus");
   $("#openGalleryEvidenceMaintenance").addEventListener("click",()=>{const panel=$("#galleryEvidenceMaintenance");panel.open=!panel.open;$("#openGalleryEvidenceMaintenance").setAttribute("aria-expanded",String(panel.open));if(panel.open)panel.querySelector("summary").focus();});
-  $("#verifySavedFileAction").addEventListener("click",()=>$("#verifySavedFile").click());
+  $("#verifySavedFileAction").addEventListener("click",()=>{const details=$("#downloadDetails");if(details)details.open=true;$("#verifySavedFile").click();});
   const downloadDetails = $("#downloadDetails");
   downloadDetails.addEventListener("pointerenter", event => {
     if (event.pointerType === "mouse") downloadDetails.open = true;
