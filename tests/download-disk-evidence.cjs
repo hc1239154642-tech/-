@@ -10,6 +10,17 @@ const Ledger=globalThis.JingSouDownloadLedger;
 const probeRecord={id:900,taskId:'task',taskCreatedAt:100,resultId:'probe-result',sourceEngine:'google',status:'completed',updatedAt:1,diskProbeId:'900:1000:1:abc'};
 A.equal(Ledger.clean(probeRecord).diskProbeId,probeRecord.diskProbeId,'disk probe lease must survive the durable ledger allowlist');
 A.throws(()=>Ledger.clean({...probeRecord,diskProbeId:'bad probe'}),/INVALID_DISK_PROBE_ID/);
+A.equal(Ledger.publicRecord(probeRecord).diskProbeId,undefined,'public ledger rows must not expose internal probe leases');
+A.equal(Ledger.publicRecord(probeRecord).taskId,probeRecord.taskId,'public ledger projection retains durable identity');
+const stableSignature=Ledger.signature([900],[probeRecord],[]);
+A.equal(Ledger.signature([900],[{...probeRecord,fileExists:true,diskCheckedAt:1000,diskProbeId:'new-probe'}],[]),stableSignature,
+ 'volatile disk evidence refreshes must not invalidate cleanup backup signatures');
+A.notEqual(Ledger.signature([900],[{...probeRecord,status:'interrupted'}],[]),stableSignature,
+ 'real attempt state changes must still invalidate cleanup backup signatures');
+const ledgerSource=fs.readFileSync('download-ledger.js','utf8');
+A.ok(ledgerSource.includes('rows.map(publicRecord)'),'public list must strip internal probe tokens');
+A.ok(ledgerSource.includes('a.result.map(publicRecord)'),'public snapshot must strip internal probe tokens');
+
 (async()=>{
  const rows=Array.from({length:60},(_,i)=>({id:i+1,status:'completed',taskId:'task',taskCreatedAt:100,resultId:'r'+i,sourceEngine:'engine',bytesReceived:100,totalBytes:100,verifiedOriginalSha256:'a'.repeat(64),photoEvidenceId:'photo',updatedAt:i,fileExists:true}));
  const persisted=new Map(rows.map(r=>[r.id,{...r}]));let active=0,max=0,calls=0;
