@@ -2021,7 +2021,7 @@ AUTHORIZED = {
     },
     'gallery.html': {
         'before': ('100644', '18a53209e642dc51c5969b5c7725f5920c826e69'),
-        'after': ('100644', 'f7d9d5277dcc394048d38ea1c5da2f1157246e79'),
+        'after': ('100644', 'a91d3bfa0aba7bd9d89b33510abae0a23aaa973b'),
         'tests': [
             {'path': 'tests/main-v4-engine-gestures.cjs', 'blob': ('100644', 'c60e0f241443b924d1c86d72b3ec9588c35219d3')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
@@ -2396,7 +2396,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-original-mime-signature.cjs', 'blob': ('100644', '28a022dede784644a0f49a79ba83bb19faa74526')},
             {'path': 'tests/main-v4-gallery-source-console-catalog.cjs', 'blob': ('100644', '994719a69f92521d3569d18f2522f7589fb7c219')},
             {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', '8c80f5af3d799debf0c3a586579b42c046806b0d')},
-            {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', 'a94b702b1b3584916747e26ec354bfc092de910b')},
+            {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '8c9ee7cc3e13b1062b21d790fd50ab9131ba1a9a')},
         ],
 
 

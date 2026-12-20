@@ -21,7 +21,7 @@ with sync_playwright() as p:
  # Actual registered click and contextmenu handlers from init, no custom replacement handlers.
  g.locator('#galleryEvidenceMaintenance').evaluate(el=>el.open=true)
  g.evaluate("window.filePickerClicks=0;document.querySelector('#verifySavedFile').addEventListener('click',()=>filePickerClicks++)")
- g.add_script_tag(content='\\n'.join(line.strip() for line in s.splitlines() if 'openGalleryEvidenceMaintenance' in line or 'verifySavedFileAction' in line))
+ g.add_script_tag(content='\n'.join(line.strip() for line in s.splitlines() if 'openGalleryEvidenceMaintenance' in line or 'verifySavedFileAction' in line))
  g.locator('#verifySavedFileAction').click();ck(g.evaluate('filePickerClicks===1&&document.querySelector("#downloadDetails").open'),'integrity action opens the local-file verifier without upload')
  g.locator('#openGalleryEvidenceMaintenance').click();ck(g.locator('#galleryEvidenceMaintenance').evaluate(el=>el.open),'verification records action opens evidence panel')
  g.add_script_tag(content='\n'.join(line.strip() for line in s.splitlines() if any(f'bindGalleryScope("{i}"' in line for i in ids)))
