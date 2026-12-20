@@ -8,6 +8,8 @@
   const TERMINAL=new Set(["completed","interrupted","canceled"]);
   const clean=(v,max=140)=>String(v??"").replace(/https?:\/\/\S+/gi,"[URL_REDACTED]").replace(/[A-Za-z]:\\[^\s]+/g,"[PATH_REDACTED]").replace(/[\r\n\t]/g," ").slice(0,max);
   const num=v=>Math.max(0,Number.isFinite(Number(v))?Number(v):0);
+  function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==="object")return Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])]));return value;}
+  function verificationReceipt(check){const data={};for(const key of Object.keys(check||{}))if(key!=="verificationReceipt")data[key]=check[key];return JSON.stringify(canonical(data));}
   function validDownloadId(value){
     if(typeof value==='string'&&/^(0|[1-9]\d*)$/.test(value))value=Number(value);
     return typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
@@ -41,6 +43,8 @@
   // perpetual approval of a numeric browser download ID.
   function currentVerification(check,record){
     if(!check||typeof check!=="object")return null;
+    if(typeof check.verificationReceipt==="string"&&check.verificationReceipt!==verificationReceipt(check))
+      return {...check,status:"verification-inconclusive",reason:"DOWNLOAD_VERIFICATION_BASELINE_CHANGED",originalAuthenticity:"not-established",contentHashStatus:"stale"};
     const strong=["PIXELS_AND_TRANSFER_BYTES_MATCH","PIXELS_TRANSFER_BYTES_AND_ORIGINAL_SHA256_MATCH","ORIGINAL_SHA256_MISMATCH"].includes(check.reason)||
       ["sha256-match","mismatch"].includes(check.originalAuthenticity);
     if(!strong)return check;
@@ -196,5 +200,5 @@
       note:"Browser completion and file-quality verification are separate; pixel checks do not prove source authenticity.",
       records:rows(groups)},null,2);
   }
-  return {logicalKey,summarize,checkFile,transferProof,browserFileProof,sha256Bytes,rows,csv,json,FIELDS};
+  return {logicalKey,summarize,checkFile,transferProof,browserFileProof,sha256Bytes,verificationReceipt,rows,csv,json,FIELDS};
 });
