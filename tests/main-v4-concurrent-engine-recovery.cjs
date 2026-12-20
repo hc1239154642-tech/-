@@ -7,7 +7,7 @@ function concurrencyFixture(bg,G,{initial=true,local=true,fail=[],ambiguous=fals
  const image=(id,version)=>({engineId:id,resultId:id+"-"+version,url:"https://img.test/"+id+"-"+version+".jpg"});
  const A="google-lens",B="bing-visual",C="yandex-tr",ids=[A,B,C];
  const original=ids.map(id=>image(id,"old")),fresh=ids.map(id=>image(id,"new"));
- const base={taskId:"task",running:initial,initialSearchRunning:initial,images:original,engineTabs:{[A]:1,[B]:2,[C]:3},
+ const base={taskId:"task",createdAt:1000,running:initial,initialSearchRunning:initial,images:original,engineTabs:{[A]:1,[B]:2,[C]:3},
   engineStatuses:{[A]:{status:"failed"},[B]:{status:"failed"},[C]:{status:initial?"searching":"done"}}};
  let data={"galleryTask:task":clone(base),extractedImages:clone(base)};
  const tabs={1:{id:1,groupId:5,windowId:1,url:"https://site.test/a-old"},2:{id:2,groupId:ambiguous?6:5,windowId:1,url:"https://site.test/b-old"},3:{id:3,groupId:5,windowId:1,url:"https://site.test/c-old"}};
