@@ -227,7 +227,7 @@ function galleryDownloadChain(snapshot,ledger,photoEvidence=[],sourceEvidenceAva
   verified:groups.filter(group=>group.verified).length,
   sourceEvidenceBound:rows.filter(evidenceMatches).length,
   sourceEvidenceMissing:rows.filter(row=>row.quality==="verified-original"&&!evidenceMatches(row)).length,
-  sourceEvidenceUnverified:rows.filter(row=>row.photoEvidenceId&&!evidenceMatches(row)).length,
+  sourceEvidenceUnverified:new Set(rows.filter(row=>row.photoEvidenceId&&!evidenceMatches(row)).map(row=>row.photoEvidenceId)).size,
   sourceEvidenceAvailable:sourceEvidenceAvailable===true
  };
 }
