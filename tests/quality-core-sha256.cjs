@@ -20,8 +20,10 @@ const {webcrypto,createHash}=require('node:crypto');
  const match=Q.checkFile({...base,sha256:sha},record);
  A.equal(match.status,'verified-pass');A.equal(match.reason,'PIXELS_TRANSFER_BYTES_AND_ORIGINAL_SHA256_MATCH');
  A.equal(match.originalAuthenticity,'sha256-match');A.equal(match.contentHashStatus,'matched');
+ const sealedMatch={...match,verificationReceipt:Q.verificationReceipt(match)};
+ A.equal(sealedMatch.verificationReceipt,Q.verificationReceipt(sealedMatch));
  for(const [field,value] of [['width',2401],['height',1801],['format','png']]){
-  const tampered=Q.summarize({'11':record},{'11':{...match,[field]:value}});
+  const tampered=Q.summarize({'11':record},{'11':{...sealedMatch,[field]:value}});
   A.equal(tampered[0].attempts[0].verification.status,'verification-inconclusive',field+' drift must invalidate the historical verification receipt');
   A.equal(tampered[0].attempts[0].verification.reason,'DOWNLOAD_VERIFICATION_BASELINE_CHANGED');
  }
@@ -86,6 +88,8 @@ const {webcrypto,createHash}=require('node:crypto');
 
  require('../download-ledger');
  const ledger=globalThis.JingSouDownloadLedger;
+ A.equal(ledger.clean({...sealedMatch,downloadId:11},true).verificationReceipt,Q.verificationReceipt({...sealedMatch,downloadId:11}),
+  'download ledger must retain the canonical verification receipt without truncation');
  A.equal(ledger.clean({...record,verifiedOriginalSha256:sha,photoEvidenceId:'photo-evidence-001'}).verifiedOriginalSha256,sha);
  A.equal(ledger.clean(record).verifiedOriginalByteLength,5);
  A.equal(ledger.clean({...match,downloadId:11},true).expectedOriginalBytes,5);
