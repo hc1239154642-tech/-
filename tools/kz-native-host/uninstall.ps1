@@ -34,14 +34,17 @@ if (Test-Path -LiteralPath $InstallDir) {
   }
 }
 
-if ($RegistryExists) { Remove-Item -LiteralPath $RegistryPath -Recurse -Force }
-if (Test-Path -LiteralPath $InstallDir) { Remove-Item -LiteralPath $InstallDir -Recurse -Force }
-
+# Preflight every recursive-delete target before mutating registry or install state.
+# A late temp-path failure must not leave a half-uninstalled Native Messaging Host.
 $TempDir = Join-Path $env:LOCALAPPDATA "JingSou\NativeHost\Temp"
-if (Test-Path -LiteralPath $TempDir) {
+$TempExists = Test-Path -LiteralPath $TempDir
+if ($TempExists) {
   $ResolvedTemp = (Resolve-Path -LiteralPath $TempDir).Path
   $ExpectedTemp = [IO.Path]::GetFullPath($TempDir)
   if ([IO.Path]::GetFullPath($ResolvedTemp) -cne $ExpectedTemp) { throw "UNINSTALL_TEMP_PATH_MISMATCH" }
-  Remove-Item -LiteralPath $TempDir -Recurse -Force
 }
+
+if ($RegistryExists) { Remove-Item -LiteralPath $RegistryPath -Recurse -Force }
+if (Test-Path -LiteralPath $InstallDir) { Remove-Item -LiteralPath $InstallDir -Recurse -Force }
+if ($TempExists) { Remove-Item -LiteralPath $TempDir -Recurse -Force }
 Write-Host "JingSou Native Messaging Host 注册项和安装目录已卸载。"
