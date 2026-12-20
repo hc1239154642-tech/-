@@ -7,6 +7,7 @@ const Q=require('../gallery-quality.js');
 const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
 const data = {};
 const ledger = new Map();
+let downloadSearchResult = [], failLedgerPutCount = 0;
 const storage = {
   async get(keys) {
     if (typeof keys === 'string') keys = [keys];
@@ -17,7 +18,7 @@ const storage = {
 };
 const context = vm.createContext({
   chrome: {storage: {local: storage}, downloads: {
-    async download() { return 3; }, async search() { return []; }
+    async download() { return 3; }, async search() { return downloadSearchResult; }, async cancel() {}
   }},
   navigator: {locks: {}},
   JingSouGalleryQuality: {
@@ -29,11 +30,11 @@ const context = vm.createContext({
   JingSouDownloadLedger: {
     async withLock(fn) { return fn(); },
     async migrate() {}, async get(id) { return ledger.get(id); },
-    async put(row) { ledger.set(row.id, row); }, async list() { return [...ledger.values()]; }
+    async put(row) { if(failLedgerPutCount>0){failLedgerPutCount--;throw Error('SIMULATED_TRANSIENT_LEDGER_WRITE');} ledger.set(row.id, row); }, async list() { return [...ledger.values()]; }
   },
   ensureOffscreenDocument: async () => {},
   console, URL, Date, Promise, Set, String, Number, Object, Math, Uint8Array,
-  TextEncoder, crypto:require('node:crypto').webcrypto
+  TextEncoder, setTimeout, crypto:require('node:crypto').webcrypto
 });
 vm.runInContext(section('function galleryStorageKey(', 'if(chrome.tabs?.onUpdated)'), context);
 vm.runInContext(section('let downloadAuditQueue=', 'function extractDownloadDelta('), context);
@@ -83,5 +84,13 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   ledger.clear();data.downloadAudit={};
   await context.downloadImages([{...image,downloadUrl:image.verifiedOriginalUrl}]);
   assert.equal(ledger.get(3).quality,'verified-original');
-  console.log('PASS gallery task identity and durable download ledger regression');
+  ledger.clear();data.downloadAudit={};failLedgerPutCount=1;
+  downloadSearchResult=[{id:3,state:'complete',bytesReceived:100,totalBytes:100,mime:'image/jpeg'}];
+  const recovered=await context.downloadImages([{...image,downloadUrl:image.verifiedOriginalUrl}]);
+  assert.equal(recovered.queued,1,'transient first audit write must recover before reporting queued');
+  assert.equal(ledger.get(3).status,'completed','fast completion must be reconciled after the queued audit retry');
+  assert.equal(ledger.get(3).verifiedOriginalSha256,'a'.repeat(64));
+  assert.equal(ledger.get(3).bytesReceived,100);
+  downloadSearchResult=[];
+  console.log('PASS gallery task identity, transient audit-write recovery and fast-completion reconciliation');
 })().catch(error => { console.error(error); process.exitCode=1; });
