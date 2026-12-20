@@ -274,9 +274,21 @@ function verifyRetryUploadReceiptEvidence(){
  const source=fs.readFileSync("background.js","utf8");
  const start=source.indexOf("function retryCheckpointReadOnlyRecoveryEligible("),end=source.indexOf("\nasync function retryLiveEngine",start);
  A.ok(start>=0&&end>start,"strict retry recovery proof helpers exist");
- const helpers=new Function(source.slice(start,end)+";return {retryCheckpointReadOnlyRecoveryEligible,retryUploadReceiptConfirmed};")();
+ const helpers=new Function(source.slice(start,end)+";return {retryCheckpointReadOnlyRecoveryEligible,retryUploadReceiptConfirmed,retryStagedPayloadSnapshot};")();
  const validate=helpers.retryUploadReceiptConfirmed;
  const recovery=helpers.retryCheckpointReadOnlyRecoveryEligible;
+ const snapshot=helpers.retryStagedPayloadSnapshot;
+ const durableRows=[{engineId:"google-lens",url:"https://img.example/a.jpg",resultId:"google-lens:0",sourcePages:["https://example.test/search"]}];
+ const payload=snapshot(durableRows,"google-lens");
+ A.ok(payload&&payload.version===1&&payload.count===1&&payload.byteLength===payload.serialized.length,
+  "staged result records are serialized into a bounded durable payload");
+ A.deepEqual(JSON.parse(payload.serialized),durableRows,"durable payload preserves the exact staged image records");
+ A.equal(snapshot(durableRows,"bing-visual"),null,"staged records cannot be rebound to another engine");
+ A.equal(snapshot([{...durableRows[0],engineId:""}],"google-lens"),null,"unbound staged record is rejected");
+ A.equal(snapshot(Array.from({length:301},(_,i)=>({...durableRows[0],resultId:String(i)})),"google-lens"),null,
+  "staged payload count is bounded");
+ A.equal(snapshot([{engineId:"google-lens",url:"x",get secret(){throw Error("getter")}}],"google-lens"),null,
+  "non-serializable staged payload fails closed");
  A.equal(validate(true,null),false,"local upload without a durable receipt is never recovery eligible");
  A.equal(validate(true,{handoffMayHaveOccurred:true,writeAttemptEvidence:true,resultEvidenceConfirmed:true,resultRouteObserved:true,validUniqueImages:1}),true,"fully confirmed upload receipt is eligible");
  for(const patch of [
