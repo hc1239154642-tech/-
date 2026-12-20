@@ -5120,7 +5120,7 @@ async function saveBatchTask(task,options) {
  try{await updateBatchSearchHistory(task.taskId);}catch(error){console.warn("批量任务已保存，历史状态回写未确认",error);}
  // The notification is not the authoritative checkpoint. Never replay a
  // committed item just because sending a refresh signal failed.
- try{await chrome.storage.local.set({batchTaskSignal:{taskId:task.taskId,status:task.status,updatedAt:task.updatedAt}});}catch(error){console.warn("批量任务已保存，刷新通知失败",error);}
+ try{await chrome.storage.local.set({batchTaskSignal:{taskId:task.taskId,status:task.status,updatedAt:task.updatedAt,signalId:crypto.randomUUID()}});}catch(error){console.warn("批量任务已保存，刷新通知失败",error);}
 }
 
 async function controlBatchTask(message) {
