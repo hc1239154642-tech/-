@@ -18,7 +18,9 @@ function statusLabel(g){
   if(g.originalHashMatched)return "本地文件 SHA-256 与已核验原图字节证据一致";
   if(g.verificationFailed)return "本地文件核验未通过："+String(g.latest?.verification?.reason||"图像证据不一致");
   if(g.verified)return "本地文件回读通过：下载字节数、格式与像素一致（原图来源未证明）";
-  if(g.completed)return "浏览器报告下载完成 · 磁盘文件仍待核验";
+  if(g.completed&&g.latest?.fileExists===false)return "浏览器报告下载完成 · 磁盘文件已不存在";
+  if(g.completed&&g.latest?.fileExists!==true)return "浏览器报告下载完成 · 磁盘存在性未确认";
+  if(g.completed)return "磁盘文件存在 · 等待本地字节/像素核验";
   if(g.failed)return "失败 / 中断";
   return "排队 / 下载中";
 }
@@ -75,16 +77,26 @@ function render(){
         const expectedAttempt=renderedAttempts.get(id);
         if(!expectedAttempt||expectedAttempt.status!=="completed"||!sameAttempt(expectedAttempt,audit[id])||(globalThis.JingSouDownloadLedger&&!durableReady)){input.value="";output.textContent="下载记录已变化，请重新选择。";return;}
         const record={...expectedAttempt,expectedWidth:expectedAttempt.verifiedOriginalWidth||expectedAttempt.expectedWidth,expectedHeight:expectedAttempt.verifiedOriginalHeight||expectedAttempt.expectedHeight};
+        const confirmDiskItem=async()=>{
+          const [item]=await chrome.downloads.search({id:Number(id)});
+          if(!item||item.id!==Number(id)||item.state!=="complete"||item.exists!==true)throw new Error(item?.exists===false?"浏览器下载文件已不存在":"浏览器尚未确认该下载文件实际落盘");
+          const received=Number(item.bytesReceived)||0,total=Number(item.totalBytes)||0;
+          if(!Number.isSafeInteger(received)||received<=0||received!==Number(expectedAttempt.bytesReceived)||
+             Number(expectedAttempt.totalBytes)>0&&total!==Number(expectedAttempt.totalBytes))throw new Error("浏览器文件状态或字节数已变化，请刷新下载记录");
+          return item;
+        };
         input.disabled=true;
         sel.disabled=true;
         let bitmap;
         try{
+          await confirmDiskItem();
           const bytes=new Uint8Array(await f.slice(0,32).arrayBuffer());
           const format=sniff(bytes);
           if(!format)throw new Error("不支持的图像文件头");
           bitmap=await createImageBitmap(f);
           if(!confirm(`确认将所选文件的核验结果关联到下载 ID #${id}？必须先核对文件与下载记录对应。`))return;
           const sha256=f.size<=64*1024*1024?await core.sha256Bytes(await f.arrayBuffer()):"";
+          await confirmDiskItem();
           const result=core.checkFile({format,width:bitmap.width,height:bitmap.height,size:f.size,sha256},record);
           if(globalThis.JingSouDownloadLedger){
             await JingSouDownloadLedger.withLock(()=>JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)},expectedAttempt));
