@@ -78,7 +78,8 @@ async function main(){
 
   const exitPromise=new Promise(resolve=>child.once('exit',resolve));
   child.stdin.end();
-  const exit=await Promise.race([exitPromise,new Promise((_,reject)=>setTimeout(()=>reject(Error('HOST_EXIT_TIMEOUT')),5000))]);
+  const exit=await Promise.race([exitPromise,new Promise(resolve=>setTimeout(()=>resolve(null),5000))]);
+  if(exit===null){child.kill();await Promise.race([exitPromise,new Promise(resolve=>setTimeout(resolve,5000))]);throw Error('HOST_EXIT_TIMEOUT: native host did not exit after stdin EOF');}
   A.equal(exit,0,'host must exit cleanly after protocol stream closes');
   console.log('PASS KZ native host framed protocol: '+assertionCount+' assertions (identity, chunk order/size, SHA-256, TTL, cleanup, fail-closed arm)');
 }
