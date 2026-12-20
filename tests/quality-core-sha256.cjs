@@ -53,6 +53,21 @@ const {webcrypto,createHash}=require('node:crypto');
   '32':{...record,id:32,taskCreatedAt:1700000000200,updatedAt:2}
  });
  A.equal(legacyGenerationGroups.length,2,'legacy unhashed rows must also remain generation isolated');
+ const legacyMissingA={...record,id:60,identityHash:sharedHash,updatedAt:1};
+ const legacyMissingB={...record,id:61,identityHash:sharedHash,updatedAt:2};
+ delete legacyMissingA.taskCreatedAt;delete legacyMissingB.taskCreatedAt;
+ const malformedValues=[null,undefined,'',' ',false,true,0,-1,1.5,NaN,Infinity,-Infinity,Number.MAX_SAFE_INTEGER+1,'not-a-time'];
+ const malformedRows=Object.fromEntries(malformedValues.map((value,index)=>[String(70+index),{
+  ...record,id:70+index,taskCreatedAt:value,identityHash:sharedHash,updatedAt:index+1
+ }]));
+ const malformedGenerationGroups=Q.summarize({
+  '60':legacyMissingA,'61':legacyMissingB,...malformedRows
+ });
+ A.equal(malformedGenerationGroups.length,malformedValues.length+1,
+  'explicit malformed generations must be isolated per attempt and never merge into legacy generation zero');
+ A.equal(malformedGenerationGroups.find(g=>g.attempts.length===2)?.attempts.length,2,
+  'records with genuinely absent legacy generations remain grouped for compatibility');
+
  require('../download-ledger');
  const ledger=globalThis.JingSouDownloadLedger;
  A.equal(ledger.clean({...record,verifiedOriginalSha256:sha,photoEvidenceId:'photo-evidence-001'}).verifiedOriginalSha256,sha);
