@@ -2556,7 +2556,7 @@ AUTHORIZED = {
     },
     'gallery-quality.js': {
         'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
-        'after': ('100644', 'a83ca878b1f28841d739439d02b984ddaaf56d6a'),
+        'after': ('100644', '90d01902d5767989a313fe42f270e0d677570cb1'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
         'test_blob': ('100644', 'bbe68127d8b23aed3930fdcfd95589c17c892a71'),
         'tests': [
