@@ -580,7 +580,7 @@ AUTHORIZED = {
         'before': ('100644', '312f580441b4bf20f444a7aff8085ee0d6d14a6e'),
         'after': ('100644', 'aa5840c778116e77372aeb213343bae7f4eb2a67'),
         'test': 'tests/m148-photo-evidence-sync.cjs',
-        'test_blob': ('100644', 'e2d23861a0f0aaf9a19804bb6d5e86107e63349c'),
+        'test_blob': ('100644', 'aa5840c778116e77372aeb213343bae7f4eb2a67'),
 
 
 
