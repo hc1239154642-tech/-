@@ -3,6 +3,11 @@
  "use strict";
  const validId=value=>typeof value==="number"&&Number.isSafeInteger(value)&&value>=0;
  const VOLATILE_FIELDS=new Set(["diskProbeId","diskEvidenceFresh"]);
+ function canonical(value){
+  if(value===null||typeof value!=="object")return JSON.stringify(value);
+  if(Array.isArray(value))return "["+value.map(canonical).join(",")+"]";
+  return "{"+Object.keys(value).filter(key=>value[key]!==undefined).sort().map(key=>JSON.stringify(key)+":"+canonical(value[key])).join(",")+"}";
+ }
  const PROBE_SLOT_COUNT=6;
  let probeSequence=0;
  // Compare the complete persisted attempt, not a hand-picked subset. New
@@ -10,9 +15,12 @@
  // CAS; only the probe lease and view-only freshness flag are excluded.
  function sameAttempt(a,b){
   if(!a||!b||typeof a!=="object"||typeof b!=="object")return false;
-  const keys=new Set([...Object.keys(a),...Object.keys(b)].filter(key=>!VOLATILE_FIELDS.has(key)));
-  for(const key of keys)if((a[key]??null)!==(b[key]??null))return false;
-  return true;
+  // IndexedDB/Chrome storage reads return fresh object identities. Compare the
+  // full JSON-persistable nested evidence structurally, not by reference, so
+  // a legitimate readback is not rejected while any nested evidence mutation
+  // still invalidates the probe's compare-and-swap lease.
+  const project=value=>Object.fromEntries(Object.keys(value).filter(key=>!VOLATILE_FIELDS.has(key)&&value[key]!==undefined).sort().map(key=>[key,value[key]]));
+  return canonical(project(a))===canonical(project(b));
  }
  async function withProbeSlot(operation,locks=globalThis.navigator?.locks){
   if(typeof locks?.request!=="function")return operation();
