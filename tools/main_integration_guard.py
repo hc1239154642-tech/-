@@ -61,6 +61,29 @@ RETIRED_PATHS = {
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tools/kz-native-host/Program.cs': {
+        'before': None,
+        'after': ('100644', '0b8b99e8445b7db57a14bca01ab1dfcb1a984ce3'),
+        'tests': [
+            {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', 'dae817d4738bf34ef7adb57ee1e807dbd483dba6')},
+            {'path': 'tests/kz-native-host-protocol.cjs', 'blob': ('100644', 'd89d91b8661fa09acc62ea77dfd22625876b5ed2')},
+        ],
+    },
+    'tools/kz-native-host/JingSou.KzNativeHost.csproj': {
+        'before': None,
+        'after': ('100644', 'ea7f79b06acdfd2295d0e138358b546d74b308ab'),
+        'tests': [{'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', 'dae817d4738bf34ef7adb57ee1e807dbd483dba6')}],
+    },
+    'tools/kz-native-host/install.ps1': {
+        'before': None,
+        'after': ('100644', '34f4f8e301f32ce4455b00517ede55a318aeab46'),
+        'tests': [{'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', 'dae817d4738bf34ef7adb57ee1e807dbd483dba6')}],
+    },
+    'tools/kz-native-host/uninstall.ps1': {
+        'before': None,
+        'after': ('100644', 'ce8c7a458369a4fbe5e24aa7fb63a5a92ab8264f'),
+        'tests': [{'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', 'dae817d4738bf34ef7adb57ee1e807dbd483dba6')}],
+    },
     'download-disk-evidence.js': {
         'before': None,
         'after': ('100644', '57cfb662fbb1058ab0b25c727cb5c8ea9a43c17d'),
@@ -3561,6 +3584,8 @@ PINNED_FILES = (
     ('download-disk-evidence.js', '57cfb662fbb1058ab0b25c727cb5c8ea9a43c17d'),
     ('tests/download-disk-evidence.cjs', '134199cc96278619717f62dbfd6db849838e7477'),
     ('tests/recovery-gallery-storage.cjs', '931978e3b22eae6a710e26d72419a235216b5179'),
+    ('tests/kz-native-host-contract.cjs', 'dae817d4738bf34ef7adb57ee1e807dbd483dba6'),
+    ('tests/kz-native-host-protocol.cjs', 'd89d91b8661fa09acc62ea77dfd22625876b5ed2'),
     ('.github/workflows/download-evidence-consistency.yml', '583a9c25842617dcf5fb80b6b182256c2f82da2b'),
 )
 
