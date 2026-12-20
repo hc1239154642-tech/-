@@ -1468,6 +1468,24 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     }).catch(error=>sendResponse({ok:false,error:String(error?.message||error)}));
     return true;
   }
+  if(message.type==="closeGalleryRetryGroup"||message.type==="pauseGalleryRetryGroup"||message.type==="resumeGalleryRetryGroup"){
+    const taskId=message.taskId,createdAt=Number(message.createdAt);
+    if(_sender.id!==chrome.runtime.id||!Number.isInteger(_sender.tab?.id)||galleryTabs.get(_sender.tab.id)!==taskId||typeof taskId!=="string"||!Number.isSafeInteger(createdAt)){
+      sendResponse({ok:false,error:"GALLERY_RETRY_GROUP_SENDER_INVALID"});return;
+    }
+    readGalleryTask(taskId).then(task=>{
+      if(!task||task.taskId!==taskId||(Number(task.createdAt)||0)!==createdAt)throw Error("SEARCH_TASK_CHANGED");
+      const group=galleryRetryManagerGroups.get(galleryRetryGroupKey(taskId,createdAt));
+      if(message.type==="closeGalleryRetryGroup"){
+        const closed=closeGalleryRetryManagerGroup(taskId,createdAt);
+        sendResponse({ok:true,closed:closed.accepted});return;
+      }
+      if(!group){sendResponse({ok:true,managed:false});return;}
+      const changed=message.type==="pauseGalleryRetryGroup"?globalSearchManager.pause(group.taskId,group.generation):globalSearchManager.resume(group.taskId,group.generation);
+      sendResponse({ok:true,managed:true,changed});
+    }).catch(error=>sendResponse({ok:false,error:String(error?.message||error)}));
+    return true;
+  }
   if(message.type==="cancelGalleryEngineRetry"){
     const taskId=message.taskId,engineId=message.engineId,createdAt=Number(message.createdAt);
     if(_sender.id!==chrome.runtime.id||!Number.isInteger(_sender.tab?.id)||galleryTabs.get(_sender.tab.id)!==taskId||
@@ -1486,7 +1504,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         sendResponse({ok:true,cancelRequested:true,starting:true,engineId,active:0,pendingCancelled:0});
         return;
       }
-      const managed=globalSearchManager.cancel(managerTaskId,createdAt);
+      const managed=globalSearchManager.cancelEngine(managerTaskId,createdAt,engineId);
       sendResponse({ok:true,cancelRequested:true,starting:managed.accepted!==true,engineId,active:managed.active||0,pendingCancelled:managed.pending||0});
     }).catch(error=>sendResponse({ok:false,error:String(error?.message||error)}));
     return true;
