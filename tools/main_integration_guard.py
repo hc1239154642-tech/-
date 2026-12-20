@@ -1598,7 +1598,7 @@ AUTHORIZED = {
         'before': ('100644', '56240d9f67c95fb7489d97397e20e543454e4e45'),
         'after': ('100644', '15dfa7639460f9dc3a282208399ac5f23a92ca1f'),
         'test': 'tests/m148-learned-upload-rule-productization.cjs',
-        'test_blob': ('100644', 'b8bf95d6213b2f901d6ea17ebee80ea9be68200e'),
+        'test_blob': ('100644', 'a24b7575e27f52123e37eb410e5cde2c07d0f118'),
 
 
 
@@ -1612,9 +1612,9 @@ AUTHORIZED = {
     },
     'tests/m148-learned-upload-rule-productization.cjs': {
         'before': ('100644', 'c0c35b345365022e7b2dfe1e81474203735bfab0'),
-        'after': ('100644', 'b8bf95d6213b2f901d6ea17ebee80ea9be68200e'),
+        'after': ('100644', 'a24b7575e27f52123e37eb410e5cde2c07d0f118'),
         'test': 'tests/m148-learned-upload-rule-productization.cjs',
-        'test_blob': ('100644', 'b8bf95d6213b2f901d6ea17ebee80ea9be68200e'),
+        'test_blob': ('100644', 'a24b7575e27f52123e37eb410e5cde2c07d0f118'),
 
 
 
