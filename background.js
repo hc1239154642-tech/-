@@ -520,6 +520,11 @@ function uploadHome(engine) {
   return engine.home || String(engine.template || "").split("?")[0];
 }
 
+function shouldAutoUploadLocalImage(engine,value) {
+  if(engine?.category!=="reverse"||!String(value).startsWith("data:image/"))return false;
+  try{return JingSouEngineCapabilities.describe(engine).kind!=="manual";}catch{return false;}
+}
+
 function asLocalUploadEngine(engine, value) {
   if(engine.id==="yandex-kz" && engine.category==="reverse" && (engine.mode==="assist" || String(value).startsWith("data:image/")))return {...engine,mode:"assist",home:uploadHome(engine)};
   return String(value).startsWith("data:image/") && engine.category === "reverse" && (engine.mode === "url"||engine.id==="yandex-tr"||engine.id.startsWith("google-lens"))
@@ -1420,7 +1425,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     validateSearchRequest(message.engines)
       .then(() => recoveryStartup).then(()=>globalManagerSettingsReady).then(()=>{
        const taskId=(sequential?"legacy-sequential:":"legacy-open:")+crypto.randomUUID(),generation=Date.now();
-       const kind=typeof message.value==="string"&&message.value.startsWith("data:image/")?"upload":"keyword";
+       const kind=message.engines.some(engine=>shouldAutoUploadLocalImage(engine,message.value))?"upload":"keyword";
        const action=()=>sequential?sequentialCollectSearches(message.engines,message.value,message.groupTitle):
         openSearches(message.engines,message.value,message.groupTitle,message.background,message.taskId);
        return globalSearchManager.enqueueTask({taskId,generation,isCurrent:()=>true,jobs:[{engine:{id:sequential?"legacy-sequential-group":"legacy-open-group"},kind,run:action}]});
@@ -1968,7 +1973,7 @@ async function openSearches(engines, value, groupTitle, background = true, taskI
     if (!tab.id) continue;
     created.push(tab.id);
     searchTabs.push({ tabId: tab.id, engineId: engine.id, engineName: engine.name, createdAt: Date.now() });
-    if (engine.category === "reverse" && String(value).startsWith("data:image/") && engine.id!=="yandex-kz") {
+    if (shouldAutoUploadLocalImage(engine,value)) {
       uploadJobs.push({tabId: tab.id, engine,registered});
     }
   }
@@ -3036,7 +3041,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         await ensureKeywordResultRoute(workerTab.id,engine,input);
       }
       let uploadStartUrl = (await chrome.tabs.get(workerTab.id).catch(() => ({ url: "" }))).url || "";
-      const localUpload = engine.category === "reverse" && String(input).startsWith("data:image/") && engine.id!=="yandex-kz";
+      const localUpload=shouldAutoUploadLocalImage(engine,input);
       // Multi-engine image search uploads are serialized, but a hidden visual
       // picker may not initialize until this tab has briefly been foregrounded.
       // Focus only while handing off the file; then return to the gallery.
@@ -3191,7 +3196,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       let recoveryDiagnosis="";
       const retryPolicy=JingSouReadRecovery.decide({
         family:JingSouEngineCapabilities.describe(engine).family,category:engine.category,error,
-        localUpload:String(input).startsWith("data:image/"),handoffPossible:uploadSession?.snapshot().handoffMayHaveOccurred===true,
+        localUpload:shouldAutoUploadLocalImage(engine,input),handoffPossible:uploadSession?.snapshot().handoffMayHaveOccurred===true,
         hasResults:[...collected.values()].some(item=>item.engineId===engine.id),
         attempt:0,taskCurrent:galleryTabs.get(galleryTab.id)===taskId
       });
@@ -4567,7 +4572,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
   statuses[engine.id] = { ...statuses[engine.id], name: engine.name, status: "searching", stagedCount:0, count:(data.images||[]).filter(item=>item.engineId===engine.id).length };
   const registered=engine;
   engine = asLocalUploadEngine(engine, value);
-  const localImage = engine.category==="reverse"&&String(value).startsWith("data:image/")&&engine.id!=="yandex-kz";
+  const localImage=shouldAutoUploadLocalImage(engine,value);
   // Gallery retry reuses the original input in memory, never a downloaded file.
   // A provider refusing synthetic input fails visibly; no silent disk fallback.
   let tab;
@@ -5236,7 +5241,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
     let tab;
     let isolated = false;
     engine = asLocalUploadEngine(engine, value);
-    const local = engine.category === "reverse" && String(value).startsWith("data:image/") && engine.id!=="yandex-kz";
+    const local=shouldAutoUploadLocalImage(engine,value);
      const startedAt = Date.now();
     statuses[engine.id] = { ...statuses[engine.id], status: "searching" };
     await persistProgress();
@@ -5343,7 +5348,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
   // collectors are still running. Stop dispatching and drain in-flight work.
   await runConcurrent(engines, 3, async engine=>{if(fatalError)return;try{
    const managerTaskId="batch-engine:"+crypto.randomUUID(),managerGeneration=Date.now();
-   const kind=engine.category==="reverse"&&String(value).startsWith("data:image/")?"upload":"keyword";
+   const kind=shouldAutoUploadLocalImage(engine,value)?"upload":"keyword";
    const domainKey=(()=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}})();
    const managed=await globalSearchManager.enqueueTask({taskId:managerTaskId,generation:managerGeneration,
     isCurrent:()=>!fatalError,jobs:[{engine,kind,domainKey,run:({isCancelled})=>worker(engine,isCancelled)}]});
