@@ -61,7 +61,7 @@ function paginationHarness(urls,failAt=0,config={}){
  const identityEnd=source.indexOf('function safePageImageNextUrl',identityStart);
  const identityHelpers=identityStart>=0&&identityEnd>identityStart?source.slice(identityStart,identityEnd):'';
  const api=vm.runInNewContext([budgetMatch[0],identityHelpers,safeMatch[0],inspectMatch[0],readyMatch[0],navigateMatch[0],crawlMatch[0],
-  '({safePageImageNextUrl,inspectPageImageNextLink,collectPageImagePagination,readPageImageDocumentIdentity,pageImageRecoveryIdentityMatches,pageImageResumeProof,claimPageImageResumeReceipt})'].join('\\n'),
+  '({safePageImageNextUrl,inspectPageImageNextLink,collectPageImagePagination,readPageImageDocumentIdentity,pageImageRecoveryIdentityMatches,pageImageResumeProof,claimPageImageResumeReceipt,reconcileInterruptedPageImageResumeClaim})'].join('\\n'),
   {chrome,URL,crypto:require('node:crypto').webcrypto,TextEncoder,setTimeout:config.fastTimeout?(fn)=>setTimeout(fn,5):setTimeout,clearTimeout,Date});
  const collect=async tab=>{const index=urls.indexOf(tab.url);if(config.collectHangAt&&index+1===config.collectHangAt)return new Promise(()=>{});if(failAt&&index+1===failAt)throw Error('page extraction failed');return[{url:'https://images.example/shared.jpg',width:100,height:100},{url:'https://images.example/'+(index+1)+'.jpg',width:200,height:200}]};
  return{api,urls,updates,removed,created,collect};
@@ -353,6 +353,57 @@ async function main(){
  A.deepEqual(digestA,digestSame,'fragment-only changes do not change committed image identity');
  A.notEqual(digestA.proofSha256,digestChangedImage.proofSha256,'changed committed image set invalidates recovery proof');
  A.notEqual(digestA.proofSha256,digestChangedCursor.proofSha256,'changed pagination cursor invalidates recovery proof');
+ const inlineProofA=await ph.api.pageImageResumeProof([{url:'data:image/png;base64,AAA'}],proofInput);
+ const inlineProofB=await ph.api.pageImageResumeProof([{url:'data:image/png;base64,BBB'}],proofInput);
+ A.notEqual(inlineProofA.proofSha256,inlineProofB.proofSha256,'inline data-image payload participates in resume proof');
+
+ async function claimRecoveryHarness({changedUrl=false,mutateImages=false}={}){
+  const sourceUrl='https://example.test/private?page=1',images=[{url:'https://images.example/a.jpg',width:200,height:100}],documentId='doc-source';
+  const sourceIdentity={tabId:17,windowId:1,groupId:5,url:sourceUrl,documentId,complete:true};
+  const baseReceipt={mode:'same-origin-pagination',sourceUrl,nextUrl:'https://example.test/private?page=2',
+   pages:[{index:1,url:sourceUrl,imageCount:1}],sourceIdentity};
+  const cryptoApi=require('node:crypto').webcrypto;
+  const helperStart=source.indexOf('async function readPageImageDocumentIdentity'),helperEnd=source.indexOf('function safePageImageNextUrl',helperStart);
+  const helperSource=source.slice(helperStart,helperEnd)+String.fromCharCode(10)+safeMatch[0]+String.fromCharCode(10)+
+   '({reconcileInterruptedPageImageResumeClaim,pageImageResumeProof})';
+  const proofApi=vm.runInNewContext(helperSource,{chrome:{},URL,crypto:cryptoApi,TextEncoder,Date,
+   navigator:{locks:{}},JingSouGalleryQuality:{withGalleryStorage:async(_locks,fn)=>fn()},sanitizeGallerySourceProvenance:value=>value});
+  const proof=await proofApi.pageImageResumeProof(images,baseReceipt);
+  const receipt={...baseReceipt,resumeAvailable:false,resumeState:'claimed',resumeToken:'resume-token-001',
+   resumeClaimedForExtractionId:'resume-task-001',resumeClaimedAt:1234,resumeProof:proof};
+  const payload={extractionId:'resume-task-001',pageUrl:sourceUrl,images,collectionReceipt:receipt,galleryWriteRevision:7};
+  let saved=clone(payload),writes=0,navigationCalls=0;
+  const chrome={storage:{local:{get:async()=>({extractedImages:clone(saved)}),set:async values=>{writes++;saved=clone(values.extractedImages);}}},
+   tabs:{get:async id=>({id,url:changedUrl?'https://example.test/changed':sourceUrl,windowId:1,groupId:5,status:'complete'}),
+    create:async()=>{navigationCalls++;return{id:99};},update:async()=>{navigationCalls++;return{id:17};}},
+   scripting:{executeScript:async({args})=>[{result:{url:args[0],ready:true},documentId}]}};
+  const sandbox={chrome,URL,crypto:cryptoApi,TextEncoder,Date,navigator:{locks:{}},
+   JingSouGalleryQuality:{withGalleryStorage:async(_locks,fn)=>fn()},sanitizeGallerySourceProvenance:value=>value,
+   Map,Set,Promise,Object,Array,Number,String,Math,JSON};
+  const api=vm.runInNewContext(helperSource,sandbox);
+  if(mutateImages)saved.images=[{url:'https://images.example/changed.jpg',width:200,height:100}];
+  const restored=await api.reconcileInterruptedPageImageResumeClaim();
+  return {restored,saved,writes,navigationCalls};
+ }
+ const recoveredClaim=await claimRecoveryHarness();
+ A.equal(recoveredClaim.restored,true);
+ A.equal(recoveredClaim.saved.collectionReceipt.resumeAvailable,true);
+ A.equal(recoveredClaim.saved.collectionReceipt.resumeState,'available');
+ A.equal(recoveredClaim.saved.collectionReceipt.resumeToken,'resume-token-001');
+ A.equal(Object.hasOwn(recoveredClaim.saved.collectionReceipt,'resumeClaimedAt'),false);
+ A.equal(Object.hasOwn(recoveredClaim.saved.collectionReceipt,'resumeClaimedForExtractionId'),false);
+ A.equal(recoveredClaim.saved.galleryWriteRevision,8);
+ A.equal(recoveredClaim.navigationCalls,0,'startup recovery never navigates or replays pagination');
+ const changedDocumentClaim=await claimRecoveryHarness({changedUrl:true});
+ A.equal(changedDocumentClaim.restored,false);
+ A.equal(changedDocumentClaim.saved.collectionReceipt.resumeState,'claimed');
+ A.equal(changedDocumentClaim.writes,0);
+ const changedImagesClaim=await claimRecoveryHarness({mutateImages:true});
+ A.equal(changedImagesClaim.restored,false);
+ A.equal(changedImagesClaim.saved.collectionReceipt.resumeState,'claimed');
+ A.equal(changedImagesClaim.writes,0);
+ console.log('PASS startup claim recovery revalidates original Document and committed image/cursor proof');
+
  console.log('PASS committed image identity and pagination cursor are covered by SHA-256 recovery proof');
  console.log('PASS one-time user resume claim and original Document/window identity fences');
  A.ok(source.includes('resumePageImageCollection'),'gallery resume message is wired');

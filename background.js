@@ -6814,7 +6814,7 @@ function pageImageRecoveryIdentityMatches(expected,actual){
 async function pageImageResumeProof(images,receipt){
  const identities=[...new Set((Array.isArray(images)?images:[]).map(row=>{
   const raw=String(row?.url||row?.originalUrl||"");if(!raw)return "";
-  if(/^data:image\\//i.test(raw))return raw;
+  if(/^data:image\//i.test(raw))return raw;
   try{const url=new URL(raw);if(!["http:","https:"].includes(url.protocol)||url.username||url.password)return "";url.hash="";return url.href;}catch{return "";}
  }).filter(Boolean))].sort();
  const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(value)))),x=>x.toString(16).padStart(2,"0")).join("");
@@ -6830,6 +6830,56 @@ function claimPageImageResumeReceipt(receipt,extractionId,resumeToken,now=Date.n
     !receipt.resumeProof||!Number.isSafeInteger(receipt.resumeProof.imageCount)||
     !/^[a-f0-9]{64}$/.test(receipt.resumeProof.proofSha256||""))return null;
  return {...receipt,resumeAvailable:false,resumeState:"claimed",resumeClaimedForExtractionId:extractionId,resumeClaimedAt:now};
+}
+
+async function reconcileInterruptedPageImageResumeClaim(){
+ const stored=await chrome.storage.local.get("extractedImages"),payload=stored.extractedImages,receipt=payload?.collectionReceipt;
+ if(!payload||typeof payload.extractionId!=="string"||!receipt||receipt.mode!=="same-origin-pagination"||
+    receipt.resumeAvailable!==false||receipt.resumeState!=="claimed"||receipt.resumeClaimedForExtractionId!==payload.extractionId||
+    !Number.isSafeInteger(receipt.resumeClaimedAt)||typeof receipt.resumeToken!=="string"||!receipt.resumeToken||
+    !Array.isArray(receipt.pages)||!receipt.pages.length||!receipt.resumeProof||
+    !Number.isSafeInteger(receipt.resumeProof.imageCount)||!/^[a-f0-9]{64}$/.test(receipt.resumeProof.proofSha256||""))return false;
+ const identity=receipt.sourceIdentity;
+ if(!identity||!Number.isInteger(identity.tabId)||!Number.isInteger(identity.windowId)||!Number.isInteger(identity.groupId)||
+    typeof identity.url!=="string"||identity.url!==receipt.sourceUrl||payload.pageUrl!==identity.url||
+    typeof identity.documentId!=="string"||!identity.documentId)return false;
+ const lastPage=receipt.pages[receipt.pages.length-1]?.url;
+ if(safePageImageNextUrl(lastPage,[receipt.nextUrl]).status!=="next")return false;
+ const matches=actual=>pageImageRecoveryIdentityMatches({id:identity.tabId,...identity},actual);
+ const actual=await readPageImageDocumentIdentity(identity.tabId,identity.url).catch(()=>null);
+ if(!matches(actual))return false;
+ const observedProof=await pageImageResumeProof(payload.images,receipt).catch(()=>null);
+ if(!observedProof||JSON.stringify(observedProof)!==JSON.stringify(receipt.resumeProof))return false;
+ let restored=false;
+ await JingSouGalleryQuality.withGalleryStorage(navigator.locks,async()=>{
+  const latest=await chrome.storage.local.get("extractedImages"),latestPayload=latest.extractedImages,latestReceipt=latestPayload?.collectionReceipt;
+  if(latestPayload?.extractionId!==payload.extractionId||latestPayload?.pageUrl!==identity.url||
+     latestReceipt?.mode!=="same-origin-pagination"||latestReceipt?.resumeAvailable!==false||latestReceipt?.resumeState!=="claimed"||
+     latestReceipt?.resumeClaimedForExtractionId!==payload.extractionId||latestReceipt?.resumeClaimedAt!==receipt.resumeClaimedAt||
+     latestReceipt?.resumeToken!==receipt.resumeToken||
+     JSON.stringify(latestReceipt?.sourceIdentity)!==JSON.stringify(identity)||
+     JSON.stringify(latestReceipt?.resumeProof)!==JSON.stringify(receipt.resumeProof))return;
+  const currentIdentity=await readPageImageDocumentIdentity(identity.tabId,identity.url).catch(()=>null);
+  if(!matches(currentIdentity))return;
+  const currentProof=await pageImageResumeProof(latestPayload.images,latestReceipt).catch(()=>null);
+  if(!currentProof||JSON.stringify(currentProof)!==JSON.stringify(latestReceipt.resumeProof))return;
+  const available={...latestReceipt,resumeAvailable:true,resumeState:"available"};
+  delete available.resumeClaimedForExtractionId;delete available.resumeClaimedAt;
+  const revision=Number.isSafeInteger(latestPayload.galleryWriteRevision)?latestPayload.galleryWriteRevision:0;
+  const next=sanitizeGallerySourceProvenance({...latestPayload,collectionReceipt:available,galleryWriteRevision:revision+1});
+  await chrome.storage.local.set({extractedImages:next});
+  const verified=(await chrome.storage.local.get("extractedImages")).extractedImages;
+  if(verified?.extractionId!==payload.extractionId||verified?.galleryWriteRevision!==next.galleryWriteRevision||
+     verified?.collectionReceipt?.resumeAvailable!==true||verified?.collectionReceipt?.resumeState!=="available"||
+     verified?.collectionReceipt?.resumeToken!==receipt.resumeToken||
+     Object.hasOwn(verified.collectionReceipt,"resumeClaimedAt")||
+     Object.hasOwn(verified.collectionReceipt,"resumeClaimedForExtractionId")||
+     JSON.stringify(verified.collectionReceipt?.sourceIdentity)!==JSON.stringify(identity)||
+     JSON.stringify(verified.collectionReceipt?.resumeProof)!==JSON.stringify(receipt.resumeProof))
+   throw Error("PAGE_IMAGE_RESUME_RECOVERY_READBACK_MISMATCH");
+  restored=true;
+ });
+ return restored;
 }
 function safePageImageNextUrl(currentUrl,candidates){
  let current;try{current=new URL(currentUrl)}catch{return{status:"invalid-current"}}
@@ -7882,6 +7932,7 @@ const recoveryStartup=Promise.resolve().then(async()=>{
  // The index is advisory; rebuild batch rows from the authoritative IDB on worker start.
  try{const queue=JingSouPersistentTaskQueue,now=Date.now(),tasks=await JingsouTaskDB.list(),rows=[];for(const t of tasks.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))){try{const row=queue.make(queue.batchInput(t),recoveryIndexWorker,now);queue.validate({version:1,entries:[row]},now);rows.push(row);}catch(error){console.warn('隔离无效批量索引行',error);}}await queue.transact(chrome.storage.local,navigator.locks,before=>{const others=before.entries.filter(x=>x.kind!=='batch');return {version:1,entries:[...others,...rows.slice(0,Math.max(0,queue.LIMIT-others.length))]};},{now});}catch(error){console.warn('批量任务索引重建未确认；不覆盖实际任务',error);}
  await reconcileInterruptedLiveSearch().catch(error=>console.warn('图库中断标记未确认',error));
+ await reconcileInterruptedPageImageResumeClaim().catch(error=>console.warn('分页续采凭证恢复未确认',error));
  if(chrome.alarms)await hdBackgroundQueue().rearm().catch(error=>console.warn('后台高清续核调度未确认',error));
 });
 void recoveryStartup.catch(error=>console.warn('批量任务恢复门禁未确认',error));

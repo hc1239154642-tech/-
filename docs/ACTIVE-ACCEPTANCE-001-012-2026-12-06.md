@@ -1,3 +1,12 @@
+## 2026-12-20｜恢复 MV3 重启前已持久化但尚未开始的分页续采 claim（PAGE-IMAGE-RESUME-CLAIM-STARTUP-RECOVERY-04）
+
+- **根因｜STATIC_PROVEN**：`resumePageImageCollection` 在调用 `extractPageImages` 前先将一次性凭证写成 `resumeState=claimed` / `resumeAvailable=false`。如果 MV3 Service Worker 在该写入回读成功后、分页提取开始前终止，当前启动流程没有回收路径，用户凭证永久失效。
+- **生产源码整改**：新增启动期 `reconcileInterruptedPageImageResumeClaim`。仅当 claim 的 extractionId/时间/Token/页游标有效、原始 tab/window/group/URL/Document 身份仍完全一致、已提交图片与 cursor SHA-256 证明一致，且存储锁内二次回读仍是同一 claim 时，才把状态恢复为 `available` 并写后回读确认。任一身份或证明不一致则保持 claimed，不自动导航、不重采集、不重放网络请求。
+- **证据完整性补强**：修正 `pageImageResumeProof` 的 data:image 正则转义错误，确保 inline data-image 内容真正进入 SHA-256 身份集合；新增不同 inline payload 必须产生不同 proof 的回归。
+- **交叉回归**：`tests/page-image-extraction.cjs` 新增原 Document 保持时释放 claim、Document 改变时拒绝、图片集合改变时拒绝、启动恢复不导航，以及 inline data URI proof 变化场景。
+- **Skill 预检**：Software Development Audit V1.11.9 / main `9cf9509960799cb5d0280c24a4725c6d07441aa3`；命中 ANTI-START-01/02/05/07/11/17/18/21，沿用已有分页 claim、Document identity、Gallery storage lock 和 SHA-256 proof；NEW_ANTI_PATTERN=NONE。
+- **验证边界**：新增启动恢复场景尚未在原生 Node/Chrome MV3/Windows 实机执行；不把静态或模拟执行冒充真实宿主验证。
+
 ## 2026-12-20｜下载审计瞬时写入失败与快速完成竞态修复（DOWNLOAD-AUDIT-TRANSIENT-RETRY-01）
 
 - **根因｜STATIC_PROVEN**：downloadImages() 在 Chrome 已接受下载请求后，首次写入权威 IndexedDB 下载账本若遇到瞬时失败，只记录 console warning 并继续；与此同时，chrome.downloads.onChanged 的终态事件在找不到已归属的 queued 记录时会按设计忽略。若下载在 queued 写入成功前已完成，完成事件会被丢弃，且旧逻辑没有强制补齐归属记录，造成浏览器已完成但下载历史缺行。
