@@ -11,13 +11,12 @@ async function exercise(src){
  const reserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(galleryRetryManagerTasks);
  const mark=new Function("cancelledGalleryRetryKeys","galleryRetryManagerTasks",src.slice(helperStart,helperEnd)+";return markGalleryRetryCancelled;")(cancelledGalleryRetryKeys,galleryRetryManagerTasks);
  const retryKey="task|7|engine";
- if(mark(retryKey)!==null||!cancelledGalleryRetryKeys.has(retryKey))throw Error("startup cancellation did not install a fence before manager registration");
- cancelledGalleryRetryKeys.delete(retryKey);
+ if(mark(retryKey)!==null||cancelledGalleryRetryKeys.has(retryKey))throw Error("cancel with no reserved manager must not leave a stale cancellation fence");
  if(!reserve(retryKey,"manager-1"))throw Error("first retry reservation was rejected");
  if(reserve(retryKey,"manager-duplicate"))throw Error("duplicate concurrent retry reservation was accepted");
  if(galleryRetryManagerTasks.get(retryKey)!=="manager-1")throw Error("duplicate reservation replaced the active manager identity");
  if(mark(retryKey)!=="manager-1"||!cancelledGalleryRetryKeys.has(retryKey))throw Error("registered manager cancellation lost its fence");
- console.log("PASS gallery retry cancellation fences startup and registered states");
+ console.log("PASS cancellation without a reserved manager leaves no stale fence; registered retry cancellation is fenced");
  console.log("PASS duplicate retry admission is rejected before startup awaits without replacing the active manager identity");
  const rows=[],eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
  const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);if(i<0||j<=i)throw Error(a);return src.slice(i,j)};

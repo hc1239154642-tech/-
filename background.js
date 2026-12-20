@@ -25,7 +25,7 @@ const initialSearchKey=(taskId,createdAt)=>[String(taskId),String(Number(created
 const cancelledGalleryRetryKeys = new Set();
 const galleryRetryManagerTasks = new Map();
 const galleryRetryKey=(taskId,createdAt,engineId)=>[String(taskId),String(Number(createdAt)||0),String(engineId)].join("|");
-function markGalleryRetryCancelled(retryKey){cancelledGalleryRetryKeys.add(retryKey);return galleryRetryManagerTasks.get(retryKey)||null;}
+function markGalleryRetryCancelled(retryKey){const managerTaskId=galleryRetryManagerTasks.get(retryKey)||null;if(managerTaskId)cancelledGalleryRetryKeys.add(retryKey);return managerTaskId;}
 function reserveGalleryRetry(retryKey,managerTaskId){if(typeof retryKey!=="string"||!retryKey||typeof managerTaskId!=="string"||!managerTaskId||galleryRetryManagerTasks.has(retryKey))return false;galleryRetryManagerTasks.set(retryKey,managerTaskId);return true;}
 
 // Service-worker-owned history survives popup closure after the gallery opens.
