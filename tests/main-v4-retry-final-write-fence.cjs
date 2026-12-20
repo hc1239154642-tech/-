@@ -383,6 +383,7 @@ async function exercise(src,gallerySrc=""){
    cut("async function retryLiveEngine(","// Explicit snapshot of a committed batch row."),
    "return retryLiveEngine;"].join("\n");
  for(const mode of ["stable","initial-generation","initial-lease","staged-generation","staged-lease","commit-generation","commit-lease","failure-generation","failure-lease","normal-failure","commit-document","commit-pending"]){
+  let result,err;
   try{
    const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x)),key="galleryTask:T",engine={id:"E",name:"Engine",category:"reverse",mode:"direct"};
    const old={taskId:"T",createdAt:1,running:false,initialSearchRunning:false,images:[{resultId:"old",engineId:"E",url:"old"},{resultId:"other",engineId:"F",url:"other"}],engineTabs:{},engineStatuses:{E:{status:"done",count:1},F:{status:"done",count:1}}};
@@ -398,7 +399,7 @@ async function exercise(src,gallerySrc=""){
     chrome:{tabs:{get:async()=>({...tab,...(pending?{pendingUrl:tab.url+"?new",status:"loading"}:{status:"complete"})}),remove:async()=>{closes++}},tabGroups:{update:async()=>{}},storage:{local:{get:async keys=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,clone(data[k])])),set:async values=>{writes++;Object.assign(data,clone(values));}}}},
     JingSouGalleryQuality:{withGalleryStorage:async(_l,fn)=>{locks++;if(locks===at){if(fault==="generation"){data[key]=clone(replacement);data.extractedImages=clone(replacement);}if(fault==="lease")active=false;}return fn();},preserveGalleryEvidence:x=>x}};
    const run=new Function(...Object.keys(env),code)(...Object.values(env));
-   let result,err;try{result=await run(engine,"T","https://example.com/ref.png",lease,null,1)}catch(e){err=e.message}
+   try{result=await run(engine,"T","https://example.com/ref.png",lease,null,1)}catch(e){err=e.message}
    if(mode==="stable"){eq(result,{count:1,total:1});eq(data[key].images.map(x=>x.resultId),["other","new"]);eq(writes,3);}
    else if(["commit-document","commit-pending"].includes(mode)){eq(Boolean(err),true);eq(bindings,2);eq(data[key].images,old.images);eq(data[key].engineStatuses.E.status,"failed");}
    else if(mode==="normal-failure"){eq(Boolean(err),true);eq(data[key].images,old.images);eq(data[key].engineStatuses.E.status,"failed");eq(writes,2);}
