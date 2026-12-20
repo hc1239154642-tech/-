@@ -118,6 +118,19 @@ test("R3.6 concurrent retries preserve gallery and original group across initial
 
 
 
+
+
+test("gallery rollback verifies both named and active-alias storage and compensates partial writes",()=>{
+ const start=bg.indexOf("function rollbackPendingGallery");
+ const end=bg.indexOf("if(chrome.tabs?.onUpdated)",start);
+ assert.ok(start>=0&&end>start,"gallery rollback source boundaries must exist");
+ const rollback=bg.slice(start,end);
+ assert.match(rollback,/GALLERY_ROLLBACK_READBACK_FAILED/);
+ assert.match(rollback,/GALLERY_ROLLBACK_COMPENSATION_READBACK_FAILED/);
+ assert.match(rollback,/await restore\(\)/);
+ assert.match(rollback,/Object\.hasOwn\(verified,key\)/);
+});
+
 test("task-center deletion requires a generation token and sends the rendered generation",()=>{
  const tasks=fs.readFileSync(require("node:path").join(__dirname,"../tasks.js"),"utf8");
  const start=bg.indexOf("async function controlBatchTask");
