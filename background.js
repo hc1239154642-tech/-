@@ -1505,7 +1505,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     const allowed=["options.html","gallery.html","popup.html","batch.html"].some(path=>senderUrl.startsWith(chrome.runtime.getURL(path)));
     if(_sender.id!==chrome.runtime.id||!allowed){sendResponse({ok:false,error:"GLOBAL_MANAGER_SENDER_INVALID"});return;}
     if(message.type==="getGlobalSearchManagerSnapshot"){sendResponse({ok:true,snapshot:globalSearchManager.snapshot()});return;}
-    const action=message.action,taskId=message.taskId,generation=Number(message.generation),engineId=message.engineId;
+    const action=message.action,taskId=message.taskId,rawGeneration=message.generation,engineId=message.engineId;
     if(action==="enginePriority"&&typeof engineId==="string"){
       const priority=Number(message.priority);
       if(!Number.isFinite(priority)||priority< -100||priority>100){sendResponse({ok:false,error:"GLOBAL_ENGINE_PRIORITY_INVALID"});return;}
@@ -1517,7 +1517,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }).catch(error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,180)}));
       return true;
     }
-    if(typeof taskId!=="string"||!Number.isSafeInteger(generation)){sendResponse({ok:false,error:"GLOBAL_TASK_IDENTITY_INVALID"});return;}
+    if(typeof taskId!=="string"||!isGalleryRetryGeneration(rawGeneration)){sendResponse({ok:false,error:"GLOBAL_TASK_IDENTITY_INVALID"});return;}
+    const generation=Number(rawGeneration);
     try{
       let result;
       if(action==="pause")result={accepted:globalSearchManager.pause(taskId,generation)};
@@ -1538,13 +1539,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return;
   }
   if(message.type==="cancelInitialSearch"){
-    const taskId=message.taskId,createdAt=Number(message.createdAt);
+    const taskId=message.taskId,rawCreatedAt=message.createdAt;
     if(_sender.id!==chrome.runtime.id||!Number.isInteger(_sender.tab?.id)||galleryTabs.get(_sender.tab.id)!==taskId||
-       typeof taskId!=="string"||!Number.isSafeInteger(createdAt)){
+       typeof taskId!=="string"||!isGalleryRetryGeneration(rawCreatedAt)){
       sendResponse({ok:false,error:"INITIAL_CANCEL_SENDER_OR_IDENTITY_INVALID"});return;
     }
+    const createdAt=Number(rawCreatedAt);
     readGalleryTask(taskId).then(task=>{
-      if(!task||task.taskId!==taskId||(Number(task.createdAt)||0)!==createdAt)throw Error("SEARCH_TASK_CHANGED");
+      if(!galleryGenerationMatches(task,taskId,createdAt))throw Error("SEARCH_TASK_CHANGED");
       cancelledInitialSearchKeys.add(initialSearchKey(taskId,createdAt));
       const result=globalSearchManager.cancel(taskId,createdAt);
       sendResponse({ok:true,cancelRequested:true,queuedCancelled:result.pending||0,active:result.active||0});
@@ -1552,12 +1554,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if(message.type==="closeGalleryRetryGroup"||message.type==="pauseGalleryRetryGroup"||message.type==="resumeGalleryRetryGroup"){
-    const taskId=message.taskId,createdAt=Number(message.createdAt);
-    if(_sender.id!==chrome.runtime.id||!Number.isInteger(_sender.tab?.id)||galleryTabs.get(_sender.tab.id)!==taskId||typeof taskId!=="string"||!Number.isSafeInteger(createdAt)){
+    const taskId=message.taskId,rawCreatedAt=message.createdAt;
+    if(_sender.id!==chrome.runtime.id||!Number.isInteger(_sender.tab?.id)||galleryTabs.get(_sender.tab.id)!==taskId||typeof taskId!=="string"||!isGalleryRetryGeneration(rawCreatedAt)){
       sendResponse({ok:false,error:"GALLERY_RETRY_GROUP_SENDER_INVALID"});return;
     }
+    const createdAt=Number(rawCreatedAt);
     readGalleryTask(taskId).then(task=>{
-      if(!task||task.taskId!==taskId||(Number(task.createdAt)||0)!==createdAt)throw Error("SEARCH_TASK_CHANGED");
+      if(!galleryGenerationMatches(task,taskId,createdAt))throw Error("SEARCH_TASK_CHANGED");
       const key=galleryRetryGroupKey(taskId,createdAt),group=galleryRetryManagerGroups.get(key);
       if(message.type==="closeGalleryRetryGroup"){
         const closed=closeGalleryRetryManagerGroup(taskId,createdAt);
@@ -1575,13 +1578,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if(message.type==="cancelGalleryEngineRetry"){
-    const taskId=message.taskId,engineId=message.engineId,createdAt=Number(message.createdAt);
+    const taskId=message.taskId,engineId=message.engineId,rawCreatedAt=message.createdAt;
     if(_sender.id!==chrome.runtime.id||!Number.isInteger(_sender.tab?.id)||galleryTabs.get(_sender.tab.id)!==taskId||
-       typeof taskId!=="string"||typeof engineId!=="string"||!engineId||!Number.isSafeInteger(createdAt)){
+       typeof taskId!=="string"||typeof engineId!=="string"||!engineId||!isGalleryRetryGeneration(rawCreatedAt)){
       sendResponse({ok:false,error:"RETRY_CANCEL_SENDER_OR_IDENTITY_INVALID"});return;
     }
+    const createdAt=Number(rawCreatedAt);
     readGalleryTask(taskId).then(task=>{
-      if(!task||task.taskId!==taskId||(Number(task.createdAt)||0)!==createdAt)throw Error("SEARCH_TASK_CHANGED");
+      if(!galleryGenerationMatches(task,taskId,createdAt))throw Error("SEARCH_TASK_CHANGED");
       const retryKey=galleryRetryKey(taskId,createdAt,engineId);
       // Fence the retry before looking up its manager task. The queue can be
       // cancelled while retryLiveEngineOnce is still awaiting startup/admission.
@@ -3621,11 +3625,12 @@ let galleryWriteQueue = Promise.resolve();
 function writeGalleryTask(snapshot, activate = false, canWrite = () => true) {
   galleryWriteQueue = galleryWriteQueue.catch(() => {}).then(() => JingSouGalleryQuality.withGalleryStorage(navigator.locks,async () => {
     if (!snapshot?.taskId) throw Error("GALLERY_TASK_ID_REQUIRED");
+    if(!isGalleryRetryGeneration(snapshot.createdAt))throw Error("GALLERY_TASK_GENERATION_INVALID");
     const key = galleryStorageKey(snapshot.taskId);
     const saved=await chrome.storage.local.get([key,"extractedImages"]),current=saved.extractedImages;
     if (saved[key] && saved[key].taskId !== snapshot.taskId) throw Error("GALLERY_TASK_ID_MISMATCH");
     const named=saved[key],alias=current?.taskId===snapshot.taskId?current:null;
-    const sameGeneration=row=>row?.taskId===snapshot.taskId&&(Number(row.createdAt)||0)===(Number(snapshot.createdAt)||0);
+    const sameGeneration=row=>galleryGenerationMatches(row,snapshot.taskId,snapshot.createdAt);
     if(!await canWrite(named||alias))return false;
     // A named record and its active alias may refer to different generations.
     // Never replace a conflicting named record or revive an old alias-only task.
@@ -3745,7 +3750,7 @@ if (chrome.tabs?.onRemoved) chrome.tabs.onRemoved.addListener(tabId => {
       const saved=await chrome.storage.local.get([key,"extractedImages"]),snapshot=saved[key],current=saved.extractedImages;
       if(reopened())return;
       if(snapshot && snapshot.taskId!==taskId)throw Error("GALLERY_TASK_ID_MISMATCH");
-      const ownsAlias=current?.taskId===taskId&&(!snapshot||(Number(current.createdAt)||0)===(Number(snapshot.createdAt)||0));
+      const ownsAlias=current?.taskId===taskId&&(!snapshot||galleryGenerationMatches(current,taskId,snapshot.createdAt));
       const stopped=interruptedGallery(snapshot);
       const stable=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
       let stoppedRevision=null;
@@ -3783,7 +3788,7 @@ async function publishLiveResults(base, collected, engineStatuses, running) {
     // A closed gallery must not be resurrected by the legacy extractedImages alias.
     const current=()=>[...galleryTabs.values()].includes(base.taskId);
     if(!current())return false;
-    const sameGeneration=row=>row?.taskId===base.taskId&&(Number(row.createdAt)||0)===(Number(base.createdAt)||0);
+    const sameGeneration=row=>galleryGenerationMatches(row,base.taskId,base.createdAt);
     for(let attempt=0;attempt<3;attempt++){
       const existing=await readGalleryTask(base.taskId);
       if(!sameGeneration(existing)||!current())return false;
@@ -3867,9 +3872,8 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
     throw Error("EXISTING_ENGINE_NOT_SUPPORTED: 此搜索引擎暂不支持接管已有结果页");
   const engine=await assertEngineVisible(engineId);
   const stored=await readGalleryTask(taskId);
-  if(!taskId||stored?.taskId!==taskId||createdAt!=null&&createdAt!==(Number(stored.createdAt)||0))
-    throw Error("SEARCH_TASK_CHANGED: 图库任务已切换，请重新打开目标图库");
-  const generation=Number(stored.createdAt)||0;
+  if(!taskId||stored?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED: 图库任务已切换，请重新打开目标图库");
+  const generation=galleryRetryGeneration(stored,createdAt);
   if(isGalleryEngineBusy(stored,engineId))throw Error("GALLERY_OPERATION_BUSY: 此引擎仍在搜索，请稍后续采");
   const expectedQuery=engine.category==="keyword"&&typeof stored.searchValue==="string"&&stored.searchValue.trim()?stored.searchValue:undefined;
   const candidates=(await chrome.tabs.query({})).filter(tab=>isExistingEngineResultRoute(engine,tab.url||"",expectedQuery));
@@ -4035,9 +4039,8 @@ async function appendExistingEngineResults(taskId, engine, tabId, outcome, conti
 
 async function focusGalleryEnginePage(taskId,engineId,createdAt=null){
   const task=await readGalleryTask(taskId);
-  const generation=Number(task?.createdAt)||0;
-  if(!taskId||task?.taskId!==taskId||createdAt!=null&&createdAt!==generation)throw Error("SEARCH_TASK_CHANGED");
-  const sameTask=latest=>latest?.taskId===taskId&&(Number(latest.createdAt)||0)===generation;
+  const generation=galleryRetryGeneration(task,createdAt);
+  const sameTask=latest=>galleryGenerationMatches(latest,taskId,generation);
   const engine=ENGINE_CATALOG.find(e=>e.id===engineId);
   if(!engine)throw Error("UNKNOWN_ENGINE");
   const id=task.engineTabs?.[engineId];
