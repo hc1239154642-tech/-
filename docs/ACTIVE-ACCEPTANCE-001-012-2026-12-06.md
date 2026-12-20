@@ -1836,5 +1836,5 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **基线**：`8605d5647c2fa363a38e00789cf54b3a1ee08cca`；PR #102 保持 OPEN / Draft。
 - **问题**：Gallery Retry UI 可在队列活动项已启动、background 的 `retryGalleryEngineOnce` 尚未完成 recovery/manager 注册时发出取消。旧 handler 先查 manager map，找不到即返回 `RETRY_NOT_ACTIVE`，并未设置取消 fence；稍后注册的 manager task 因而可能继续派发网络动作。
 - **修复**：取消 handler 现在先将 task/generation/engine 复合 retryKey 写入 `cancelledGalleryRetryKeys`，再查 manager map。若尚未注册，明确返回 `starting:true` 的已接受取消；后续重试入口在执行前检查 fence，阻止派发。若 manager 已注册，仍通过 manager cooperative cancel 停止活动项。
-- **回归契约**：在现有 `tests/main-v4-retry-final-write-fence.cjs` 增加 handler 顺序约束，验证 fence 先于 manager lookup，且不再把 startup race 误报为 RETRY_NOT_ACTIVE。
+- **回归契约**：在现有 `tests/main-v4-retry-final-write-fence.cjs` 中调用生产 helper `markGalleryRetryCancelled`，分别验证 manager 尚未注册和已注册两种状态均先安装取消 fence；handler 不再把 startup race 误报为 RETRY_NOT_ACTIVE。
 - **边界**：这是源码与测试契约修复；原生 Node 执行、完整 retry race runtime、Chrome 实机均未执行。INITIAL-ENGINE-RUN-MANAGER-01 及 Gallery Retry group migration 仍 OPEN。

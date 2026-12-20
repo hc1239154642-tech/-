@@ -3,9 +3,15 @@ const fs=require('node:fs');
 async function exercise(src){
  const cancelStart=src.indexOf('if(message.type==="cancelGalleryEngineRetry"){'),cancelEnd=src.indexOf('if (message.type === "retryLiveEngine")',cancelStart);
  if(cancelStart<0||cancelEnd<=cancelStart)throw Error("gallery retry cancel handler missing");
- const cancelHandler=src.slice(cancelStart,cancelEnd),fenceAt=cancelHandler.indexOf("cancelledGalleryRetryKeys.add(retryKey)"),lookupAt=cancelHandler.indexOf("galleryRetryManagerTasks.get(retryKey)"),startingAt=cancelHandler.indexOf("starting:true");
- if(fenceAt<0||lookupAt<=fenceAt||startingAt<lookupAt||cancelHandler.includes('RETRY_NOT_ACTIVE'))throw Error("cancel-before-manager-registration race is not fenced");
- console.log("PASS gallery retry cancellation fences startup before manager lookup");
+ const cancelHandler=src.slice(cancelStart,cancelEnd),helperStart=src.indexOf("function markGalleryRetryCancelled("),helperEnd=src.indexOf("\\n",helperStart);
+ if(helperStart<0||helperEnd<=helperStart||!cancelHandler.includes("markGalleryRetryCancelled(retryKey)")||!cancelHandler.includes("starting:true")||cancelHandler.includes('RETRY_NOT_ACTIVE'))throw Error("cancel-before-manager-registration race is not fenced");
+ const cancelledGalleryRetryKeys=new Set(),galleryRetryManagerTasks=new Map();
+ const mark=new Function("cancelledGalleryRetryKeys","galleryRetryManagerTasks",src.slice(helperStart,helperEnd)+";return markGalleryRetryCancelled;")(cancelledGalleryRetryKeys,galleryRetryManagerTasks);
+ const retryKey="task|7|engine";
+ if(mark(retryKey)!==null||!cancelledGalleryRetryKeys.has(retryKey))throw Error("startup cancellation did not install a fence before manager registration");
+ galleryRetryManagerTasks.set(retryKey,"manager-1");
+ if(mark(retryKey)!=="manager-1"||!cancelledGalleryRetryKeys.has(retryKey))throw Error("registered manager cancellation lost its fence");
+ console.log("PASS gallery retry cancellation fences both pre-registration and registered manager states");
  const rows=[],eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
  const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);if(i<0||j<=i)throw Error(a);return src.slice(i,j)};
  const code=["let galleryWriteQueue=Promise.resolve();",cut("async function readGalleryTask(","let galleryWriteQueue"),cut("function writeGalleryTask(","function rollbackPendingGallery("),cut("async function retryLiveEngine(","// Explicit snapshot of a committed batch row."),"return retryLiveEngine;"].join("\n");

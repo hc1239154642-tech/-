@@ -25,6 +25,7 @@ const initialSearchKey=(taskId,createdAt)=>[String(taskId),String(Number(created
 const cancelledGalleryRetryKeys = new Set();
 const galleryRetryManagerTasks = new Map();
 const galleryRetryKey=(taskId,createdAt,engineId)=>[String(taskId),String(Number(createdAt)||0),String(engineId)].join("|");
+function markGalleryRetryCancelled(retryKey){cancelledGalleryRetryKeys.add(retryKey);return galleryRetryManagerTasks.get(retryKey)||null;}
 
 // Service-worker-owned history survives popup closure after the gallery opens.
 let searchHistoryQueue = Promise.resolve();
@@ -1470,8 +1471,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       // cancelled while retryLiveEngineOnce is still awaiting startup/admission.
       // In that window the manager ID is not registered yet, but the fence
       // must already prevent the later dispatch from starting.
-      cancelledGalleryRetryKeys.add(retryKey);
-      const managerTaskId=galleryRetryManagerTasks.get(retryKey);
+      const managerTaskId=markGalleryRetryCancelled(retryKey);
       if(!managerTaskId){
         sendResponse({ok:true,cancelRequested:true,starting:true,engineId,active:0,pendingCancelled:0});
         return;
