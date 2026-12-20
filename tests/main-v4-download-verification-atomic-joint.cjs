@@ -40,7 +40,7 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
  });
 
 
- const fallbackStart=managerSrc.indexOf("async function commitFallbackVerification("),fallbackEnd=managerSrc.indexOf("\\nfunction statusLabel",fallbackStart);
+ const fallbackStart=managerSrc.indexOf("async function commitFallbackVerification("),fallbackEnd=managerSrc.indexOf("\nfunction statusLabel",fallbackStart);
  ok(fallbackStart>=0&&fallbackEnd>fallbackStart);
  const fallbackSource=managerSrc.slice(fallbackStart,fallbackEnd);
  const makeFallback=(store,{dropAudit=false}={})=>{
@@ -49,7 +49,7 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
    set:async patch=>{const next=clone(patch);if(dropAudit)delete next.downloadAudit;Object.assign(store,next);}
   }}};
   const navigator={locks:{request:async(name,fn)=>{eq(name,"jingsou-download-ledger-sync");return fn();}}};
-  return new Function("chrome","navigator",fallbackSource+"\\nreturn commitFallbackVerification;")(chrome,navigator);
+  return new Function("chrome","navigator",fallbackSource+"\nreturn commitFallbackVerification;")(chrome,navigator);
  };
  await test("legacy storage fallback commits disk receipt and check with lock/readback",async()=>{
   const stale={...attempt,fileExists:false,diskCheckedAt:1},store={downloadAudit:{"12":stale},downloadQualityChecks:{"13":{downloadId:13,status:"keep"}}};
@@ -61,7 +61,7 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
   const store={downloadAudit:{"12":{...attempt,bytesReceived:11}},downloadQualityChecks:{}};
   const commit=makeFallback(store);let staleRejected=false;try{await commit(12,attempt,check)}catch(e){staleRejected=String(e.message)==="DOWNLOAD_ATTEMPT_CHANGED";}
   ok(staleRejected);eq(store.downloadQualityChecks["12"],undefined);
-  const noLock=new Function("chrome","navigator",fallbackSource+"\\nreturn commitFallbackVerification;")({storage:{local:{}}},{});
+  const noLock=new Function("chrome","navigator",fallbackSource+"\nreturn commitFallbackVerification;")({storage:{local:{}}},{});
   let lockRejected=false;try{await noLock(12,attempt,check)}catch(e){lockRejected=String(e.message)==="DOWNLOAD_LEDGER_LOCK_UNAVAILABLE";}
   ok(lockRejected);
  });
