@@ -41,7 +41,10 @@ async function storageRoundTrip(image){
   };
   const start=background.indexOf('function galleryStorageKey(');
   const end=background.indexOf('function rollbackPendingGallery',start);
-  if(start<0||end<0)throw Error('gallery storage helper boundary missing');
+  const generationStart=background.indexOf('function isGalleryRetryGeneration(');
+  const generationEnd=background.indexOf('\\n}',generationStart);
+  if(start<0||end<0||generationStart<0||generationEnd<0)throw Error('gallery storage helper boundary missing');
+  const generationHelper=background.slice(generationStart,generationEnd+2);
   const context=vm.createContext({
     JingSouGalleryQuality:{
       withGalleryStorage:async(_locks,work)=>work(),
@@ -54,7 +57,7 @@ async function storageRoundTrip(image){
   const retryEnd=background.indexOf('\nasync function retryGalleryEngineOnce(',retryStart);
   if(retryStart<0||retryEnd<0)throw Error('gallery generation validation helper boundary missing');
   vm.runInContext(background.slice(retryStart,retryEnd),context);
-  vm.runInContext(background.slice(start,end),context);
+  vm.runInContext(generationHelper+'\\n'+background.slice(start,end),context);
   const snapshot={taskId:'google-provenance-task',createdAt:1700000000000,images:[image]};
   await context.writeGalleryTask(snapshot,true);
   const named=await context.readGalleryTask(snapshot.taskId);
