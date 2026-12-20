@@ -65,13 +65,13 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '82d8296b871c184f90846af913308b449aa2f505'),
         'test': 'tests/download-disk-evidence.cjs',
-        'test_blob': ('100644', 'ddcc7e1a472a8fede4a01fd29aba4e29ad2ade9b'),
+        'test_blob': ('100644', '872e6490439a34f1e8732357f408ec1865f71189'),
     },
     'tests/download-disk-evidence.cjs': {
         'before': None,
-        'after': ('100644', 'ddcc7e1a472a8fede4a01fd29aba4e29ad2ade9b'),
+        'after': ('100644', '872e6490439a34f1e8732357f408ec1865f71189'),
         'test': 'tests/download-disk-evidence.cjs',
-        'test_blob': ('100644', 'ddcc7e1a472a8fede4a01fd29aba4e29ad2ade9b'),
+        'test_blob': ('100644', '872e6490439a34f1e8732357f408ec1865f71189'),
     },
     'tests/r15-s63-site-rule-continuation.cjs': {
         'before': ('100644', 'fa11bcfdbec331e39230e68647a62ee03fee13a0'),
@@ -1153,7 +1153,7 @@ AUTHORIZED = {
         'after': ('100644', '71309b0ee8aad7c6ef584327bd133e6513155973'),
         'tests': [
             {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', '0426e885b40ba7a7cd7af809392bee5837c056f3')},
-            {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', 'ddcc7e1a472a8fede4a01fd29aba4e29ad2ade9b')},
+            {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '872e6490439a34f1e8732357f408ec1865f71189')},
         ],
 
 
@@ -2073,7 +2073,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-engine-gestures.cjs', 'blob': ('100644', 'c60e0f241443b924d1c86d72b3ec9588c35219d3')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
             {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '2f15e7e048f98e8f31d4669dd182b429f3896ba1')},
-            {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', 'ddcc7e1a472a8fede4a01fd29aba4e29ad2ade9b')},
+            {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '872e6490439a34f1e8732357f408ec1865f71189')},
         ],
 
 
@@ -2215,7 +2215,7 @@ AUTHORIZED = {
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '984977b46ca106d61090fc9a26c399ecb6252b05')},
             {'path': 'tests/wf-hd-background.cjs', 'blob': ('100644', '4d62960b05279bc3327a6fa5c7aa665609a27cfa')},
                     {'path': 'tests/v4-abcd-r6.cjs', 'blob': ('100644', 'a9adab2f9a9c3677f7a953f457ee6579bc1ece5c')},
-            {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', 'ddcc7e1a472a8fede4a01fd29aba4e29ad2ade9b')},
+            {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '872e6490439a34f1e8732357f408ec1865f71189')},
 ],
 
 
@@ -2470,7 +2470,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '92a0c28524197f29be0907283478a84ea46bd970')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '92a0c28524197f29be0907283478a84ea46bd970')},
-            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', 'c9182ad36fd080cb01bc195b63db1d2e8f1a22e7')},
+            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', '4660a50510a30319d91884df8ce537fdec25ac28')},
         ],
 
 
@@ -3534,9 +3534,10 @@ PINNED_FILES = (
     ('tests/main-v4-search-never-auto-download.cjs', '8e9387505682bbfcc4bca0ecaebef525a54ca473'),
     ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
     ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
-    ('tests/cross-module-storage-download-regression.cjs', 'c9182ad36fd080cb01bc195b63db1d2e8f1a22e7'),
+    ('tests/cross-module-storage-download-regression.cjs', '4660a50510a30319d91884df8ce537fdec25ac28'),
     ('download-disk-evidence.js', '82d8296b871c184f90846af913308b449aa2f505'),
-    ('tests/download-disk-evidence.cjs', 'ddcc7e1a472a8fede4a01fd29aba4e29ad2ade9b'),
+    ('tests/download-disk-evidence.cjs', '872e6490439a34f1e8732357f408ec1865f71189'),
+    ('.github/workflows/download-evidence-consistency.yml', 'cc0410fa92966e3c7d55286882c906902c2ec1bc'),
 )
 
 def verify_pinned_files(candidate, pins):
