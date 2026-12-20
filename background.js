@@ -45,7 +45,8 @@ function closeGalleryRetryManagerGroup(taskId,createdAt){
  if(galleryRetryManagerGroupIds.get(key)===group.taskId)galleryRetryManagerGroupIds.delete(key);
  pausedGalleryRetryGroups.delete(key);
  const result=globalSearchManager.closeTaskGroup(group.taskId,group.generation);
- if(result.taskPromise)void result.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(key)===group){galleryRetryManagerGroups.delete(key);if(galleryRetryManagerGroupIds.get(key)===group.taskId)galleryRetryManagerGroupIds.delete(key);pausedGalleryRetryGroups.delete(key);}});
+ const finalize=()=>{if(galleryRetryManagerGroups.get(key)===group){galleryRetryManagerGroups.delete(key);if(galleryRetryManagerGroupIds.get(key)===group.taskId)galleryRetryManagerGroupIds.delete(key);pausedGalleryRetryGroups.delete(key);}};
+ if(result.taskPromise)void result.taskPromise.then(finalize,error=>{console.warn("图库重试任务组关闭未确认",error);finalize();});
  return result;
 }
 
@@ -445,7 +446,7 @@ function cancelGalleryRetryGroupsForTask(galleryTaskId,excludedTabId=null){
  if([...galleryTabs.entries()].some(([tabId,taskId])=>tabId!==excludedTabId&&taskId===galleryTaskId))return {cancelled:false,sharedTab:true};
  for(const [retryKey] of galleryRetryManagerTasks){try{const identity=JSON.parse(retryKey);if(identity[0]===galleryTaskId)cancelledGalleryRetryKeys.add(retryKey);}catch{}}
  for(const groupKey of [...pausedGalleryRetryGroups]){try{const identity=JSON.parse(groupKey);if(identity[0]===galleryTaskId)pausedGalleryRetryGroups.delete(groupKey);}catch{}}
- for(const [groupKey,group] of galleryRetryManagerGroups){try{const identity=JSON.parse(groupKey);if(identity[0]!==galleryTaskId||group.closing===true)continue;group.closing=true;if(galleryRetryManagerGroupIds.get(groupKey)===group.taskId)galleryRetryManagerGroupIds.delete(groupKey);pausedGalleryRetryGroups.delete(groupKey);globalSearchManager.cancel(group.taskId,group.generation);const closing=globalSearchManager.closeTaskGroup(group.taskId,group.generation);if(closing.taskPromise)void closing.taskPromise.finally(()=>{if(galleryRetryManagerGroups.get(groupKey)===group){galleryRetryManagerGroups.delete(groupKey);if(galleryRetryManagerGroupIds.get(groupKey)===group.taskId)galleryRetryManagerGroupIds.delete(groupKey);pausedGalleryRetryGroups.delete(groupKey);}});}catch{}}
+ for(const [groupKey,group] of galleryRetryManagerGroups){try{const identity=JSON.parse(groupKey);if(identity[0]!==galleryTaskId||group.closing===true)continue;group.closing=true;if(galleryRetryManagerGroupIds.get(groupKey)===group.taskId)galleryRetryManagerGroupIds.delete(groupKey);pausedGalleryRetryGroups.delete(groupKey);globalSearchManager.cancel(group.taskId,group.generation);const closing=globalSearchManager.closeTaskGroup(group.taskId,group.generation);const finalize=()=>{if(galleryRetryManagerGroups.get(groupKey)===group){galleryRetryManagerGroups.delete(groupKey);if(galleryRetryManagerGroupIds.get(groupKey)===group.taskId)galleryRetryManagerGroupIds.delete(groupKey);pausedGalleryRetryGroups.delete(groupKey);}};if(closing.taskPromise)void closing.taskPromise.then(finalize,error=>{console.warn("图库标签关闭后的重试任务组清理未确认",error);finalize();});}catch{}}
  return {cancelled:true};
 }
 if(chrome.tabs?.onRemoved)chrome.tabs.onRemoved.addListener(tabId=>{
@@ -4038,13 +4039,16 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
    if(persistManagerJobState)await persistManagerJobState(state).catch(()=>{});
    throw error;
   } finally {
-   if(standaloneGroupOpen){
-    const closed=globalSearchManager.closeTaskGroup(managerTaskId,Number(createdAt)||0);
-    if(closed.taskPromise)await closed.taskPromise;
+   try {
+    if(standaloneGroupOpen){
+     const closed=globalSearchManager.closeTaskGroup(managerTaskId,Number(createdAt)||0);
+     if(closed.taskPromise)await closed.taskPromise;
+    }
+   } finally {
+    cancelledGalleryRetryKeys.delete(retryKey);
+    if(galleryRetryManagerTasks.get(retryKey)===managerTaskId)galleryRetryManagerTasks.delete(retryKey);
+    if(groupMode!=="standalone"&&!galleryRetryManagerGroups.has(groupKey)&&![...galleryRetryManagerTasks.values()].includes(managerTaskId))galleryRetryManagerGroupIds.delete(groupKey);
    }
-   cancelledGalleryRetryKeys.delete(retryKey);
-   if(galleryRetryManagerTasks.get(retryKey)===managerTaskId)galleryRetryManagerTasks.delete(retryKey);
-   if(groupMode!=="standalone"&&!galleryRetryManagerGroups.has(groupKey)&&![...galleryRetryManagerTasks.values()].includes(managerTaskId))galleryRetryManagerGroupIds.delete(groupKey);
   }
 }
 // Recover the browser's actual task group after an MV3 service-worker restart.
