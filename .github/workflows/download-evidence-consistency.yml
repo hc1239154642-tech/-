@@ -62,6 +62,8 @@ on:
       - "tests/gallery-retry-queue.cjs"
       - "tests/global-search-task-manager.cjs"
       - "tests/main-v4-gallery-retry-generation.cjs"
+      - "tests/yandex-kz-dual-engine-contract.cjs"
+      - "tests/yandex-kz-visual-entry.cjs"
       - "tests/main-v4-visual-entry-completeness.cjs"
       - "tests/visual-score-v3.cjs"
       - "tests/main-v4-product-visual-batches.cjs"
