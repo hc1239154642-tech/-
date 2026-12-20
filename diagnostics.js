@@ -121,7 +121,9 @@ function renderBugChains(){
    title.textContent="任务 "+chain.taskId.slice(0,8)+" · "+chain.engineId+
      " · "+chain.finalStatus+" · "+chain.eventCount+" 个阶段节点";
    const context=document.createElement("small");
-   context.textContent=chain.failureCount?"故障 "+chain.failureCount+" 次 · 首次阶段 "+
+   context.textContent=chain.failureCount?"故障 "+chain.failureCount+" 次 · 历史去重约 "+
+     chain.estimatedDistinctFailureRecords+" 条 · 本次操作故障 "+
+     chain.latestOperationFailureRecords+" 条 · 首次阶段 "+
      chain.failureStage+" · 分类 "+(chain.errorCode||"未分类"):"本链无已识别失败";
    const detail=document.createElement("div");
    detail.className="bug-steps";

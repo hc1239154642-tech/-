@@ -42,6 +42,7 @@ def run():
                 document.dispatchEvent(new Event("DOMContentLoaded"));
             }""")
             page.locator("#qualityTasks input[type=file]").wait_for(state="attached")
+            page.wait_for_function("document.querySelector('#qualityStats')?.textContent.includes('下载任务 2')", timeout=5000)
             page.evaluate("""async () => {
                 const select = document.querySelector("#qualityTasks select");
                 const input = document.querySelector("#qualityTasks input");

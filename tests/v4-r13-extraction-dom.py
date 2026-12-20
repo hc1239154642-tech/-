@@ -1,6 +1,6 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-root=Path(__file__).resolve().parents[1];s=(root/'background.js').read_text();start=s.index('    func: async () => {',s.index('function extractPageImages('));end=s.index('\n  });',start);code=s[start+len('    func: '):end].strip();n=0
+root=Path(__file__).resolve().parents[1];s=(root/'background.js').read_text();start=s.index('    func: async () => {',s.index('function extractPageImages('));end=s.index('\n          });',start);assert end>start,'extractPageImages injected function boundary missing';code=s[start+len('    func: '):end].strip();n=0
 def ck(ok,label):
  global n
  assert ok,label

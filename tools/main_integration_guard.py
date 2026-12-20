@@ -1152,7 +1152,7 @@ AUTHORIZED = {
     },
     'tests/download-verification-fence.py': {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
-        'after': ('100644', '36371346623558c665646f18489b8d40a0d8a3eb'),
+        'after': ('100644', '36c2ff454d7e571240e786c7013a8c04866a8784'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
         'test_blob': ('100644', 'd9400bba7cb345ec6991c59288ff7a70bf11c053'),
 
@@ -2025,9 +2025,9 @@ AUTHORIZED = {
     },
     'tests/v4-n01-n06.cjs': {
         'before': ('100644', '9efa98d3c07bb99cb91bdf1327faa1ce258f66b3'),
-        'after': ('100644', '363c5a746c2a403e1677c8c3b6a8889358d8c635'),
+        'after': ('100644', '7e9ef1a42c9abc731831028a6b6cd87e2365c204'),
         'test': 'tests/v4-n01-n06.cjs',
-        'test_blob': ('100644', '363c5a746c2a403e1677c8c3b6a8889358d8c635'),
+        'test_blob': ('100644', '7e9ef1a42c9abc731831028a6b6cd87e2365c204'),
 
 
 
@@ -3251,9 +3251,9 @@ AUTHORIZED = {
     },
     'tests/v4-feedback-r14.cjs': {
         'before': ('100644', 'c309883ff3ad354932b6bba574b0f5ddea5fa77e'),
-        'after': ('100644', '6ca37fdc8edc4052a7977892b35297e9a0d28293'),
+        'after': ('100644', 'f8c795964753fc93316c5733a9ca653d6bd84586'),
         'test': 'tests/v4-feedback-r14.cjs',
-        'test_blob': ('100644', '6ca37fdc8edc4052a7977892b35297e9a0d28293'),
+        'test_blob': ('100644', 'f8c795964753fc93316c5733a9ca653d6bd84586'),
 
     },
     'tests/wf-ef-final-provenance.cjs': {
@@ -3377,9 +3377,9 @@ AUTHORIZED = {
     },
     'tests/v4-r13-extraction-dom.py': {
         'before': ('100644', '8d0409ffa9dc16a9548a1c932875c86eb652c6a3'),
-        'after': ('100644', 'fc18eda6b78cb8b79bb51b244e8376b4a5c15e72'),
+        'after': ('100644', '97c6580623a04497e49a61e895894b2fdbff5a29'),
         'test': 'tests/v4-r13-extraction-dom.py',
-        'test_blob': ('100644', 'fc18eda6b78cb8b79bb51b244e8376b4a5c15e72'),
+        'test_blob': ('100644', '97c6580623a04497e49a61e895894b2fdbff5a29'),
     },
 
 }
@@ -3452,6 +3452,8 @@ def verify_ledger(rows, old, source, candidate, retired=()):
 
 # Single source of truth for supplemental regression and historical evidence pins.
 PINNED_FILES = (
+    ('diagnostics.js', '97780d01a69743826a8ef92fb3c53f48133b76f7'),
+    ('tests/wf-hd-batch-resume.cjs', '01180c037d9654522b96d07daae5669cb8a47c54'),
     ('tests/r15-s63-r12-site-pagination-policy.cjs', '1bf15c0e2a69b108dbc2761c73b05e0cd8ac4847'),
     ('tests/page-image-details.cjs', '984977b46ca106d61090fc9a26c399ecb6252b05'),
     ('tests/wf-hd-background.cjs', '4d62960b05279bc3327a6fa5c7aa665609a27cfa'),
