@@ -58,6 +58,14 @@ A.equal(record.version,2);A.equal(record.searchTaskId,context.taskId);A.equal(re
  const storage={get:async keys=>{const list=Array.isArray(keys)?keys:[keys];return Object.fromEntries(list.filter(k=>Object.hasOwn(data,k)).map(k=>[k,structuredClone(data[k])]));},set:async o=>{writes++;if(!drop)Object.assign(data,structuredClone(o));},remove:async keys=>{for(const k of (Array.isArray(keys)?keys:[keys]))delete data[k];}},locks={request:async(k,fn)=>fn()};
  const commit=(records=[record],current=()=>true)=>Q.commitGalleryEvidence(storage,locks,{taskId:context.taskId,createdAt:context.createdAt,current,transform:rows=>rows,photoEvidenceRecords:records});
  const saved=await commit();A.equal(saved.galleryWriteRevision,1,'photo evidence commits advance the shared gallery revision');A.equal(saved.images[0].photoEvidenceSyncStatus,'synced');A.equal(saved.images[0].assetId,record.assetId);A.equal(saved.images[0].galleryItemId,record.galleryItemId);A.equal(saved.images[0].verificationId,record.verificationId);A.equal(saved.images[0].searchTaskId,context.taskId);A.equal(data[Q.PHOTO_EVIDENCE_KEY].records.length,1);A.deepEqual(data.extractedImages,data[key]);A.deepEqual(await Q.readPhotoEvidence(storage,locks,context),[record]);pass('gallery and photo evidence commit and readback together');
+ const syncedImage=saved.images[0];
+ A.equal(Q.photoEvidenceMatchesImage(syncedImage,record,context),true,'download certification requires exact persisted source receipt');
+ A.equal(Q.photoEvidenceMatchesImage({...syncedImage,sourcePage:'https://site.example.com/other'},record,context),false,'source page drift invalidates the persisted receipt');
+ A.equal(Q.photoEvidenceMatchesImage(syncedImage,{...record,createdAt:101},context),false,'gallery generation drift invalidates the persisted receipt');
+ const downloadEvidence=await Q.readGalleryDownloadEvidence(storage,locks,{...context,current:()=>true});
+ A.equal(downloadEvidence.snapshot.createdAt,context.createdAt);A.deepEqual(downloadEvidence.photoEvidence,[record]);
+ A.equal(await Q.readGalleryDownloadEvidence(storage,locks,{...context,current:()=>false}),null,'stale task cannot read download evidence');
+ pass('download evidence snapshot joins gallery generation and canonical source receipt under the gallery lock');
  const preserved=Q.preserveGalleryEvidence({...context,images:[image]},saved).images[0];
  const identityFields=['searchTaskId','engineRunId','galleryId','galleryItemId','assetId','evidenceId','verificationId','sourceId','sourceUrl'];
  for(const k of identityFields)A.deepEqual(preserved[k],record[k]);A.equal(preserved.photoEvidenceSyncStatus,'synced');
