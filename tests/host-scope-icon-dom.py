@@ -19,20 +19,20 @@ with sync_playwright() as p:
  ck(g.locator('#galleryEvidenceMaintenance #indexPublisherPages').count()==1 and g.locator('#galleryEvidenceMaintenance #checkPixelDuplicates').count()==1,'source and pixel evidence remain under verification records')
  ck(g.locator('#verifySavedFileAction').count()==1 and g.locator('#verifySavedFile').get_attribute('type')=='file','integrity action is backed by local-file verification input')
  # Actual registered click and contextmenu handlers from init, no custom replacement handlers.
- g.locator('#galleryEvidenceMaintenance').evaluate(el=>el.open=true)
+ g.locator('#galleryEvidenceMaintenance').evaluate("(el) => { el.open = true; }")
  g.evaluate("window.filePickerClicks=0;document.querySelector('#verifySavedFile').addEventListener('click',()=>filePickerClicks++)")
  g.add_script_tag(content='\n'.join(line.strip() for line in s.splitlines() if 'openGalleryEvidenceMaintenance' in line or 'verifySavedFileAction' in line))
  g.locator('#verifySavedFileAction').click();ck(g.evaluate('filePickerClicks===1&&document.querySelector("#downloadDetails").open'),'integrity action opens the local-file verifier without upload')
- g.locator('#openGalleryEvidenceMaintenance').click();ck(g.locator('#galleryEvidenceMaintenance').evaluate(el=>el.open),'verification records action opens evidence panel')
+ g.locator('#openGalleryEvidenceMaintenance').click();ck(g.locator('#galleryEvidenceMaintenance').evaluate("(el) => el.open"),'verification records action opens evidence panel')
  g.add_script_tag(content='\n'.join(line.strip() for line in s.splitlines() if any(f'bindGalleryScope("{i}"' in line for i in ids)))
  for id in ids:
   if id=='resetPixelEvidence':continue
   g.locator('#'+id).click();ck(g.evaluate("calls.at(-1)[1].join(',')==='a,c'"),id+' left selected including offscreen')
   g.locator('#'+id).click(button='right');ck(g.evaluate("calls.at(-1)[1].join(',')==='a,b,c'"),id+' right all ignores filter and page')
- g.locator('#galleryEvidenceMaintenance').evaluate(el=>el.open=true)
+ g.locator('#galleryEvidenceMaintenance').evaluate("(el) => { el.open = true; }")
  g.locator('#resetPixelEvidence').click();ck(g.evaluate("[...pixelRecords.keys()].join(',')==='b'"),'clear left retains unselected pixel evidence')
  g.locator('#resetPixelEvidence').click(button='right');ck(g.evaluate('pixelRecords.size===0'),'clear right clears entire gallery evidence')
- g.locator('#galleryEvidenceMaintenance').evaluate(el=>el.open=true)
+ g.locator('#galleryEvidenceMaintenance').evaluate("(el) => { el.open = true; }")
  g.evaluate('state.selected.clear();window.previous=calls.length;');
  for id in ids:g.locator('#'+id).click()
  ck(g.evaluate('calls.length===previous'),'zero selection no implicit all operation')
