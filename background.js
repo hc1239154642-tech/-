@@ -1329,7 +1329,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       const result=await extractPageImages({id:sourceIdentity.tabId,url:sourceUrl.href,title:String(payload.pageTitle||"网页图片").slice(0,500),
         windowId:sourceIdentity.windowId,groupId:sourceIdentity.groupId,documentId:sourceIdentity.documentId},
         {crawlPages:true,resumeCheckpoint:{mode:receipt.mode,sourceUrl:sourceUrl.href,nextUrl:decision.url,
-          pages:receipt.pages,images:payload.images,sourceIdentity},expectedExistingExtractionId:message.extractionId,openGallery:false});
+          pages:receipt.pages,images:payload.images,sourceIdentity},expectedExistingExtractionId:message.extractionId,
+          expectedExistingCollectionSnapshot:{images:payload.images,collectionReceipt:claimed},openGallery:false});
       return {count:result.count,extractionId:result.extractionId,diagnosticPersisted:result.diagnosticPersisted};
     }).then(result=>sendResponse({ok:true,...result}),error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,180)}));
     return true;
@@ -6386,6 +6387,13 @@ async function runPageImageExtraction(options = {}) {
               previousValue?.extractionId !== options.expectedExistingExtractionId) {
             throw errorFor("EXTRACT_TASK_CHANGED", "storage_snapshot");
           }
+          if (options.expectedExistingCollectionSnapshot !== undefined) {
+            const expected = options.expectedExistingCollectionSnapshot;
+            if (canonical(previousValue?.images) !== canonical(expected.images) ||
+                canonical(previousValue?.collectionReceipt) !== canonical(expected.collectionReceipt)) {
+              throw errorFor("EXTRACT_TASK_CHANGED", "storage_snapshot");
+            }
+          }
           phaseDone("PASS");
         } catch (caught) {
           phaseDone("FAIL");
@@ -6683,7 +6691,7 @@ async function collectPageImagePagination(sourceTab,collectOne,checkpoint=null){
 }
 
 let pageImageExtractionQueue = Promise.resolve();
-function extractPageImages(targetTab = null, { crawlPages = false, resumeCheckpoint = null, expectedExistingExtractionId = undefined, openGallery = true, followDetails = false } = {}) {
+function extractPageImages(targetTab = null, { crawlPages = false, resumeCheckpoint = null, expectedExistingExtractionId = undefined, expectedExistingCollectionSnapshot = undefined, openGallery = true, followDetails = false } = {}) {
   const targetTabs=Array.isArray(targetTab)?targetTab:null;
   const primaryTab=targetTabs?targetTabs[0]:targetTab;
   const action = pageImageExtractionQueue.catch(() => {}).then(() => runPageImageExtraction({
@@ -6691,6 +6699,7 @@ function extractPageImages(targetTab = null, { crawlPages = false, resumeCheckpo
     crawlPages,
     readDocumentIdentity:async tab=>readPageImageDocumentIdentity(tab.id,tab.url),
     expectedExistingExtractionId,
+    expectedExistingCollectionSnapshot,
     openGallery,
     targetTabs,
     getActiveTab,
