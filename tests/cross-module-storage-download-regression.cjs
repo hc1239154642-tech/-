@@ -7,7 +7,7 @@ const Q=require('../gallery-quality.js');
 const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
 const data = {};
 const ledger = new Map();
-let downloadSearchResult = [], downloadSearchCalls=[], failLedgerPutCount = 0, downloadChangeListener = null, alarmListener=null, startupListener=null, cancelledDownloads = [], legacyMigrationDone=false;
+let downloadSearchResult = [], downloadSearchCalls=[], downloadSearchImpl=null, failLedgerPutCount = 0, downloadChangeListener = null, alarmListener=null, startupListener=null, cancelledDownloads = [], legacyMigrationDone=false;
 const storage = {
   async get(keys) {
     if (typeof keys === 'string') keys = [keys];
@@ -18,7 +18,7 @@ const storage = {
 };
 const context = vm.createContext({
   chrome: {storage: {local: storage}, downloads: {
-    async download() { return 3; }, async search({id}={}) { downloadSearchCalls.push(id);return downloadSearchResult.filter(item=>item.id===id); }, async cancel(id) { cancelledDownloads.push(id); }, onChanged: { addListener(fn) { downloadChangeListener=fn; } }
+    async download() { return 3; }, async search({id}={}) { downloadSearchCalls.push(id);return downloadSearchImpl?downloadSearchImpl(id):downloadSearchResult.filter(item=>item.id===id); }, async cancel(id) { cancelledDownloads.push(id); }, onChanged: { addListener(fn) { downloadChangeListener=fn; } }
   }, alarms:{created:[],cleared:[],async create(name,options){this.created.push({name,options});},async clear(name){this.cleared.push(name);},onAlarm:{addListener(fn){alarmListener=fn;}}},runtime:{onStartup:{addListener(fn){startupListener=fn;}}}},
   navigator: {locks: {}},
   JingSouGalleryQuality: {
@@ -122,6 +122,30 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   await context.updateDownloadAudit(55,{status:'completed',bytesReceived:10,totalBytes:10});
   assert.equal(ledger.get(55).diskProbeId,undefined,'new authoritative browser audit invalidates an older in-flight disk probe');
   assert.equal(ledger.get(5).fileExists,true,'browser DownloadsItem.exists must be persisted as disk evidence');
+
+  // Two browser searches for the same ID can resolve out of order. The later
+  // complete observation must win; the delayed older interrupted event may
+  // leave a retry marker but cannot replace the durable terminal state.
+  ledger.set(56,{id:56,taskId:'search-order',status:'queued'});
+  let resolveOlderSearch,resolveNewerSearch,searchOrdinal=0;
+  downloadSearchImpl=()=>new Promise(resolve=>{
+    if(searchOrdinal++===0)resolveOlderSearch=resolve;else resolveNewerSearch=resolve;
+  });
+  downloadChangeListener({id:56,state:{current:'interrupted'},error:{current:'NETWORK_FAILED'}});
+  downloadChangeListener({id:56,state:{current:'complete'}});
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(typeof resolveOlderSearch,'function');
+  assert.equal(typeof resolveNewerSearch,'function');
+  resolveNewerSearch([{id:56,state:'complete',bytesReceived:120,totalBytes:120,mime:'image/jpeg',exists:true}]);
+  await new Promise(resolve=>setTimeout(resolve,0));
+  await vm.runInContext('downloadAuditQueue',context);
+  resolveOlderSearch([{id:56,state:'interrupted',error:'NETWORK_FAILED',bytesReceived:30,totalBytes:120}]);
+  await new Promise(resolve=>setTimeout(resolve,0));
+  await vm.runInContext('downloadAuditQueue',context);
+  downloadSearchImpl=null;
+  assert.equal(ledger.get(56).status,'completed','late older browser search must not downgrade a newer completed observation');
+  assert.equal(ledger.get(56).bytesReceived,120,'late older browser search must not overwrite current file byte evidence');
+
   await context.updateDownloadAudit(5,{status:'interrupted',errorCode:'SERVER_FAILED'});
   assert.equal(ledger.get(5).status,'completed','a stale terminal event must not downgrade completed');
   ledger.set(6,{id:6,taskId:'retry',status:'interrupted',errorCode:'NETWORK_FAILED'});
