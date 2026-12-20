@@ -68,7 +68,7 @@ AUTHORIZED = {
     },
     'tools/kz-native-host/Program.cs': {
         'before': None,
-        'after': ('100644', 'ab548617d382464bc59dc6a6b4765a3763597b61'),
+        'after': ('100644', '3ccc7b41cbc13d3db66af3cd67f6c416f66b2b35'),
         'tests': [
             {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', 'dfa57fb51fb5317697d575c972a89a1ea0dd1b0b')},
             {'path': 'tests/kz-native-host-protocol.cjs', 'blob': ('100644', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74')},
@@ -3591,7 +3591,7 @@ PINNED_FILES = (
     ('tests/recovery-gallery-storage.cjs', '931978e3b22eae6a710e26d72419a235216b5179'),
     ('tests/kz-native-host-contract.cjs', 'dfa57fb51fb5317697d575c972a89a1ea0dd1b0b'),
     ('tests/kz-native-host-protocol.cjs', '0182ec9149dbdd6562c3c41b7336fefbe6d271a8'),
-    ('.github/workflows/download-evidence-consistency.yml', 'bf61e8548c368c6f1a380a147d2da3847baa231f'),
+    ('.github/workflows/download-evidence-consistency.yml', 'c87d4c592152f6447670081c603dbac7312112c7'),
 )
 
 def verify_pinned_files(candidate, pins):
