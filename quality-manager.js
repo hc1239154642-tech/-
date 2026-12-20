@@ -76,7 +76,7 @@ function render(){
         const id=sel.value;
         const expectedAttempt=renderedAttempts.get(id);
         if(!expectedAttempt||expectedAttempt.status!=="completed"||!sameAttempt(expectedAttempt,audit[id])||(globalThis.JingSouDownloadLedger&&!durableReady)){input.value="";output.textContent="下载记录已变化，请重新选择。";return;}
-        const record={...expectedAttempt,expectedWidth:expectedAttempt.verifiedOriginalWidth||expectedAttempt.expectedWidth,expectedHeight:expectedAttempt.verifiedOriginalHeight||expectedAttempt.expectedHeight};
+        const record={...expectedAttempt,fileExists:true,diskCheckedAt:Date.now(),expectedWidth:expectedAttempt.verifiedOriginalWidth||expectedAttempt.expectedWidth,expectedHeight:expectedAttempt.verifiedOriginalHeight||expectedAttempt.expectedHeight};
         const confirmDiskItem=async()=>{
           const [item]=await chrome.downloads.search({id:Number(id)});
           if(!item||item.id!==Number(id)||item.state!=="complete"||item.exists!==true)throw new Error(item?.exists===false?"浏览器下载文件已不存在":"浏览器尚未确认该下载文件实际落盘");
