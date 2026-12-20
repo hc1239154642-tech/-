@@ -11,6 +11,8 @@ const install=fs.readFileSync('tools/kz-native-host/install.ps1','utf8');
 const uninstall=fs.readFileSync('tools/kz-native-host/uninstall.ps1','utf8');
 const project=fs.readFileSync('tools/kz-native-host/JingSou.KzNativeHost.csproj','utf8');
 A.ok(project.includes('net8.0-windows')&&project.includes('<UseWPF>true</UseWPF>'));
+A.ok(host.includes('using System.IO;'),'Windows host must explicitly import System.IO for Stream and FileStream APIs');
+A.ok(host.includes('Stream')&&host.includes('FileStream'));
 A.ok(host.includes('MaxMessageBytes = 1_048_576'));
 A.ok(host.includes('MaxChunkBytes = 192 * 1024'));
 A.ok(host.includes('MaxImageBytes = 40 * 1024 * 1024'));
