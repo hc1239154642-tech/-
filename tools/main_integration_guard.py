@@ -1274,7 +1274,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/main-v4-lens-viewport-coverage.cjs', 'blob': ('100644', 'd95059e54d0737074b0a7f3d2e059492534fe74f')},
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
-            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', 'f3463ed7aa3ee20579c649b0cbef51a05231d8a1')},
+            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '4e76b02a06336817224bb30eae124581423d51fa')},
         ],
 
 
@@ -2386,7 +2386,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '53d8d0572ad734d4c96005acb07ffaf164db477e'),
+        'after': ('100644', 'e270c88e5f7fc5e1ba1d0593820727537c8584ac'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
@@ -2395,7 +2395,7 @@ AUTHORIZED = {
             {'path': 'tests/wf-upload-document-receipt.cjs', 'blob': ('100644', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf')},
             {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
             {'path': 'tests/page-image-extraction.cjs', 'blob': ('100644', '86a68952f2df23206fd0f2bc17c3d000d01a7ce8')},
-            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', 'f3463ed7aa3ee20579c649b0cbef51a05231d8a1')},
+            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '4e76b02a06336817224bb30eae124581423d51fa')},
             {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', '105e1a16758627cad2a2c2c4927c617a38043502')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '5584a92477641868145bcc114a9579f909f1066b')},
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
@@ -2437,7 +2437,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-gallery-source-console-catalog.cjs', 'blob': ('100644', '994719a69f92521d3569d18f2522f7589fb7c219')},
             {'path': 'tests/visual-score-v3.cjs', 'blob': ('100644', 'c0817d6ccf7b139c2908bcf6b61bffdcc4373c2f')},
             {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '8c9ee7cc3e13b1062b21d790fd50ab9131ba1a9a')},
-            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', 'f3463ed7aa3ee20579c649b0cbef51a05231d8a1')},
+            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '4e76b02a06336817224bb30eae124581423d51fa')},
         ],
 
 

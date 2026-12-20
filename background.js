@@ -5178,7 +5178,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
       if(!/^https?:\/\//i.test(resolved)) return "";
       try {
         const u=new URL(resolved);if(u.username||u.password)return "";
-        const host=u.hostname.toLowerCase();
+        const host=u.hostname.toLowerCase().replace(/\.+$/,"");
         if (/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org|(?:www\.)?baidu\.com(?:\.cn)?|image\.baidu\.com|graph\.baidu\.com|so\.com|(?:[a-z0-9-]+\.)*search\.yahoo\.com|startpage\.com|dogpile\.com|qwant\.com|oscobo\.com|gibiru\.com|swisscows\.com|leptons\.xyz|paulgo\.io|search\.naver\.com|duckduckgo\.com)$/.test(host)) return "";
         for (const key of [...u.searchParams.keys()]) if (/^(?:token|access[_-]?token|auth(?:orization)?|auth[_-]?token|session(?:[_-]?id)?|sid|signature|sig|key|api[_-]?key|jwt|auth[_-]?key|hdnts|hdnea|awsaccesskeyid|googleaccessid|key-pair-id|policy|expires|x-amz-.+|x-goog-.+|__gda__|cf_clearance|__cf_bm)$/i.test(key)) u.searchParams.delete(key);
         u.hash = "";
@@ -6191,7 +6191,7 @@ async function runPageImageExtraction(options = {}) {
       const url = new URL(String(value || ""));
       if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
           /\.(?:avif|bmp|gif|jpe?g|png|svg|tiff?|webp)$/i.test(url.pathname)) return "";
-      const host = url.hostname.toLowerCase();
+      const host = url.hostname.toLowerCase().replace(/\.+$/,"");
       if (/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org|(?:www\.)?baidu\.com(?:\.cn)?|image\.baidu\.com|graph\.baidu\.com|so\.com|(?:[a-z0-9-]+\.)*search\.yahoo\.com|startpage\.com|dogpile\.com|qwant\.com|oscobo\.com|gibiru\.com|swisscows\.com|leptons\.xyz|paulgo\.io|search\.naver\.com|duckduckgo\.com)$/.test(host)) return "";
       for (const key of [...url.searchParams.keys()]) if (/^(?:token|access[_-]?token|auth(?:orization)?|auth[_-]?token|session(?:[_-]?id)?|sid|signature|sig|key|api[_-]?key|jwt|auth[_-]?key|hdnts|hdnea|awsaccesskeyid|googleaccessid|key-pair-id|policy|expires|x-amz-.+|x-goog-.+|__gda__|cf_clearance|__cf_bm)$/i.test(key)) url.searchParams.delete(key);
       url.hash = "";

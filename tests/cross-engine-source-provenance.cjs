@@ -31,22 +31,15 @@ const sourceStart = background.indexOf("const sourcePageFromCard = (img, card, i
 const sourceEnd = background.indexOf("\n    // Bing SBIIRP result pages", sourceStart);
 A.ok(sourceStart >= 0 && sourceEnd > sourceStart, "cross-provider source helper boundary");
 const sourceHelper = background.slice(sourceStart, sourceEnd);
-const blockedHost = /(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org|(?:www\.)?baidu\.com(?:\.cn)?|image\.baidu\.com|graph\.baidu\.com|so\.com|(?:[a-z0-9-]+\.)*search\.yahoo\.com|startpage\.com|dogpile\.com|qwant\.com|oscobo\.com|gibiru\.com|swisscows\.com|leptons\.xyz|paulgo\.io|search\.naver\.com|duckduckgo\.com)$/i;
-const publisherPageUrl = raw => {
-  try {
-    const u = new URL(raw);
-    if (!["http:","https:"].includes(u.protocol) || u.username || u.password) return "";
-    if (/\.(?:avif|bmp|gif|jpe?g|png|svg|tiff?|webp)(?:$|[?#])/i.test(u.pathname)) return "";
-    if (blockedHost.test(u.hostname.toLowerCase())) return "";
-    for (const key of [...u.searchParams.keys()]) if (/^(?:token|access[_-]?token|auth(?:orization)?|auth[_-]?token|session(?:[_-]?id)?|sid|signature|sig|key|api[_-]?key|jwt|auth[_-]?key|hdnts|hdnea|awsaccesskeyid|googleaccessid|key-pair-id|policy|expires|x-amz-.+|x-goog-.+|__gda__|cf_clearance|__cf_bm)$/i.test(key)) u.searchParams.delete(key);
-    u.hash = "";
-    return u.href;
-  } catch { return ""; }
-};
 const location = { href: "https://www.bing.com/images/search?q=x" };
+const absolute = raw => { try { return new URL(raw,location.href).href; } catch { return ""; } };
 const canonical = raw => { try { const u = new URL(raw); u.hash = ""; return u.href; } catch { return ""; } };
-const sourcePageFromCard = new Function("URL","location","publisherPageUrl","canonical",
-  sourceHelper + "\nreturn sourcePageFromCard;")(URL,location,publisherPageUrl,canonical);
+const publisherStart=background.indexOf("const publisherUrl = (value) => {");
+const publisherEnd=background.indexOf("const unwrapImageLink",publisherStart);
+A.ok(publisherStart>=0&&publisherEnd>publisherStart,"production publisher URL helper boundary");
+const publisherHelpers=background.slice(publisherStart,publisherEnd);
+const sourcePageFromCard = new Function("URL","location","absolute","canonical",
+  publisherHelpers+sourceHelper+"\nreturn sourcePageFromCard;")(URL,location,absolute,canonical);
 function mockNode(attrs = {}, parent = null, anchors = [], images = []) {
   return {
     parentElement: parent,
@@ -71,6 +64,8 @@ const awsSource="https://publisher.example/article/landscape?X-Amz-Signature=sec
 const awsClean="https://publisher.example/article/landscape?view=full";
 const privateCard=mockNode({m:JSON.stringify({purl:privateSource,murl:previewBase+"private.jpg"})},null,[],[{}]);
 A.equal(sourcePageFromCard(privateCard,privateCard,[previewBase+"private.jpg"]),"https://publisher.example/article/landscape?view=full","card provenance strips credentials while retaining non-sensitive query");
+const dottedProviderCard=mockNode({m:JSON.stringify({purl:"https://www.google.com./search?q=x",murl:previewBase+"provider.jpg"})},null,[],[{}]);
+A.equal(sourcePageFromCard(dottedProviderCard,dottedProviderCard,[previewBase+"provider.jpg"]),"","production source-card parser rejects trailing-dot search provider hostnames");
 const awsCard=mockNode({m:JSON.stringify({purl:awsSource,murl:previewBase+"aws.jpg"})},null,[],[{}]);
 A.equal(sourcePageFromCard(awsCard,awsCard,[previewBase+"aws.jpg"]),awsClean,"AWS presigned publisher query is stripped while view is retained");
 const continued=Continuation.mergePageResults([],[{url:previewBase+"continued.jpg",engineId:"privacy-test",sourcePage:privateSource,sourcePages:[privateSource]}],1,"privacy-test");
