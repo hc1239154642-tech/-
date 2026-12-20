@@ -83,8 +83,8 @@ verifyRetryRecoveryStatusFence();
 
 function verifyGalleryRetryGenerationResolution(){
  const source=fs.readFileSync("background.js","utf8");
- const start=source.indexOf("function galleryRetryGeneration("),end=source.indexOf("\nasync function retryGalleryEngineOnce",start);
- A.ok(start>=0&&end>start,"retry generation resolver exists");
+ const start=source.indexOf("function isGalleryRetryGeneration("),end=source.indexOf("\nasync function retryGalleryEngineOnce",start);
+ A.ok(start>=0&&end>start,"retry generation validators exist");
  const resolve=new Function(source.slice(start,end)+";return galleryRetryGeneration;")();
  A.equal(resolve({taskId:"T",createdAt:1700000000000},null),1700000000000,"missing caller generation derives exact gallery generation");
  A.equal(resolve({taskId:"T",createdAt:1700000000000},1700000000000),1700000000000,"matching caller generation is preserved");
