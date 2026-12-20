@@ -130,7 +130,7 @@ async function removeTasks(rows){
   let failures=0;
   for(const task of rows){
     try{
-      const result=await chrome.runtime.sendMessage({type:"clearBatch",taskId:task.taskId});
+      const result=await chrome.runtime.sendMessage({type:"clearBatch",taskId:task.taskId,createdAt:task.createdAt});
       if(!result?.ok)failures++;
     }catch{failures++;}
   }
