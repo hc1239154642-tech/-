@@ -4202,9 +4202,9 @@ async function createRetryCollectorTab(url, original, taskId, title) {
   }
 }
 
-function retryCheckpointReadOnlyRecoveryEligible(phase,cursor,tabIdentity,uploadConfirmed,committedImages,stagedImages){
+function retryCheckpointReadOnlyRecoveryEligible(phase,cursor,tabIdentity,uploadConfirmed,committedImages,stagedImages,stagedPayload){
   if(phase!=="page-committed"||uploadConfirmed!==true||!cursor||!tabIdentity||
-     cursor.mode!=="same-document-read-only"||cursor.nextUrl!==""||
+     cursor.mode!=="same-document-read-only"||cursor.nextUrl!==""||cursor.collectionComplete!==true||
      !Number.isSafeInteger(cursor.page)||cursor.page<1||cursor.page>5||
      typeof cursor.documentId!=="string"||!cursor.documentId||
      !Number.isSafeInteger(tabIdentity.tabId)||!Number.isSafeInteger(tabIdentity.windowId)||
@@ -4216,7 +4216,17 @@ function retryCheckpointReadOnlyRecoveryEligible(phase,cursor,tabIdentity,upload
      tabIdentity.observedUrl!==cursor.pageUrl||
      !committedImages||!Number.isSafeInteger(committedImages.count)||committedImages.count<0||
      typeof committedImages.sha256!=="string"||!/^[a-f0-9]{64}$/.test(committedImages.sha256)||
-     !stagedImages||stagedImages.count!==0)return false;
+     !stagedImages||!Number.isSafeInteger(stagedImages.count)||stagedImages.count<0||
+     typeof stagedImages.sha256!=="string"||!/^[a-f0-9]{64}$/.test(stagedImages.sha256)||
+     !stagedPayload||stagedPayload.version!==1||stagedPayload.engineId!==cursor.engineId||
+     stagedPayload.count!==stagedImages.count||!Number.isSafeInteger(stagedPayload.byteLength)||
+     stagedPayload.byteLength<2||stagedPayload.byteLength>768*1024||
+     typeof stagedPayload.serialized!=="string"||stagedPayload.serialized.length>768*1024)return false;
+  let records;
+  try{records=JSON.parse(stagedPayload.serialized);}catch{return false;}
+  if(!Array.isArray(records)||records.length!==stagedPayload.count||
+     records.some(row=>!row||typeof row!=="object"||Array.isArray(row)||row.engineId!==cursor.engineId||
+       !(typeof row.url==="string"&&row.url||typeof row.originalUrl==="string"&&row.originalUrl)))return false;
   if(typeof cursor.pageUrl!=="string"||!cursor.pageUrl||cursor.pageUrl.length>8192)return false;
   try{
     const page=new URL(cursor.pageUrl);
@@ -4297,6 +4307,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     const uploadReceipt=uploadSession?.snapshot()||null;
     const cursor={page:Number.isSafeInteger(details.page)?Math.max(1,Math.min(5,details.page)):1,
       pageUrl,nextUrl,documentId,mode:typeof details.mode==="string"?details.mode.slice(0,32):"",
+      engineId:engine.id,collectionComplete:details.collectionComplete===true,
       tabId:Number.isInteger(observedTab?.id)?observedTab.id:null,
       windowId:Number.isInteger(observedTab?.windowId)?observedTab.windowId:null,
       groupId:Number.isInteger(observedTab?.groupId)?observedTab.groupId:null};
@@ -4307,7 +4318,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       documentId,documentBound:documentConfirmed,urlMatchesPage:Boolean(pageUrl&&observedTab?.url===pageUrl),
       pending:!!observedTab?.pendingUrl,complete:observedTab?.status==="complete"};
     const uploadEvidenceConfirmed=retryUploadReceiptConfirmed(localImage,uploadReceipt);
-    const recoveryProofEligible=retryCheckpointReadOnlyRecoveryEligible(phaseName,cursor,tabIdentity,uploadEvidenceConfirmed,committedImages,stagedImages);
+    const recoveryProofEligible=retryCheckpointReadOnlyRecoveryEligible(phaseName,cursor,tabIdentity,uploadEvidenceConfirmed,committedImages,stagedImages,stagedPayload);
     const proofMaterial=JSON.stringify({taskId,taskCreatedAt:generation,engineId:engine.id,tabIdentity,cursor,uploadReceipt,committedImages,stagedImages,stagedPayload,recoveryProofEligible});
     const proofBytes=new TextEncoder().encode(proofMaterial);
     const proofDigest=await crypto.subtle.digest("SHA-256",proofBytes);
