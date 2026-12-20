@@ -2617,3 +2617,13 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **最终回归 blobs**：跨模块下载 `724e0f91f22e2a08aab63113a6877d6680740d77`；下载核验原子事务/IDB v1→v2 migration `3dd60507a36cd42ed0b776f17c5b797342ea0d28`；本地文件 SHA/浏览器 basename `17443555c99a42a3cca6895319d4557b792444dc`；照片证据同步 `be9eba02e75b0b1efe1c55d247f158435e4ab3ab`；任务恢复下载链 `07d945803792334f1d6bd635569d792b95b5b53f`。
 - **工具侧验证**：最终 12 个受影响 JS/CJS 文件语法解析 12/12 PASS；本轮分批 V8 定向行为探针累计 34 项通过，覆盖 migration 标记/旧库升级、reservation 去重、缓存不复活、终态乱序、磁盘存在性刷新、文件名与字节绑定、来源 receipt 匹配/漂移拒绝、重试入口、任务代次恢复汇总。
 - **未完成的实机门槛**：没有执行原生 Node 完整 CJS 套件、Python Guard、有效 GitHub Actions Job、Windows Chrome 扩展安装升级、真实下载文件系统落盘/删除/重命名及真实字节 SHA 对照。因此当前只能确认源码与工具侧定向探针，不能标记实机或完整验收 PASS。
+
+
+## 2026-12-20｜原图字节长度进入下载审计与质量历史闭环（DOWNLOAD-ORIGINAL-BYTE-LENGTH-CONTINUITY-01）
+
+- **生产整改**：`background.js` 在确认当前原图候选及照片证据同步有效后，将 `originalByteEvidence.byteLength` 写入 `verifiedOriginalByteLength`；`download-ledger.js` 将该字段纳入持久尝试白名单，并将 `expectedOriginalBytes` 纳入核验回执白名单。`quality-core.js` 在本地文件核验时要求实际文件大小同时匹配浏览器下载字节基线与原图证据字节长度；质量历史分组、回执新鲜度校验、JSON/CSV 导出均保留该字段。`quality-manager.js` 的 IndexedDB 写入及旧存储回退路径均绑定 SHA-256、photoEvidenceId 和原图字节长度，避免回执与来源证据脱节。
+- **失败闭合**：原图字节长度与下载文件长度不一致时返回 `verification-inconclusive / ORIGINAL_BYTE_LENGTH_MISMATCH`，不授予原图字节匹配结论；新字段缺失的旧记录仍按旧证据等级处理，不补造字节长度。
+- **回归变更**：更新 `tests/quality-core-sha256.cjs`、`tests/cross-module-storage-download-regression.cjs`、`tests/main-v4-download-verification-atomic-joint.cjs`，覆盖字节长度从原图证据进入下载账本、进入质量导出、错误字节长度拒绝及原子回执拒绝。
+- **工具侧行为探针**：当前生产 `quality-core.js` 的 SHA/字节匹配与字节不匹配行为 2 项通过；代次分组隔离 1 项通过；下载账本 attempt/check 字段清理 2 项通过；`putCheck` 内存 IndexedDB 模拟中正确回执写入、错误原图字节长度拒绝 2 项通过。以上均为工具侧 V8 / 模拟验证，不替代原生 Node 测试或真实浏览器事务。
+- **精确源码提交**：`2c1ff98a90b7a2fe78b2f73fc7545fed5cfeefa4`；涉及 background、download-ledger、quality-core、quality-manager 及上述三份回归测试。
+- **CI 与实机边界**：Actions Run `50610475820` 为 `push` 事件，结束为 failure，但 Jobs=0、Artifacts=0；当前提交没有可用的 `pull_request` 运行记录。故本轮原生 Node CJS、有效 Actions Job、Python Guard、Chrome IndexedDB/Downloads API、Windows 实际落盘与原图字节对照均不得标记 PASS，状态为 NOT_RUN / BLOCKED。PR #102 继续 OPEN / DRAFT / TEST-ONLY。
