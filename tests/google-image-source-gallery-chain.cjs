@@ -39,40 +39,35 @@ async function storageRoundTrip(image){
     get:async keys=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(key=>[key,clone(data.get(key))])),
     set:async values=>{for(const [key,value] of Object.entries(values))data.set(key,clone(value));}
   };
-  const storageStart=background.indexOf('function galleryStorageKey(');
-  const storageEnd=background.indexOf('function rollbackPendingGallery',storageStart);
   const generationStart=background.indexOf('function isGalleryRetryGeneration(');
   const generationEnd=background.indexOf('\nasync function retryGalleryEngineOnce(',generationStart);
-  const provenanceStart=background.indexOf('function sanitizeGallerySourceProvenance(');
-  const provenanceEnd=background.indexOf('\nfunction galleryStorageKey(',provenanceStart);
-  if(storageStart<0||storageEnd<0||generationStart<0||generationEnd<0||
-     provenanceStart<0||provenanceEnd<0)throw Error('gallery storage dependency boundaries missing');
-  // Use the production provenance normalizer and its production URL sanitizer,
-  // rather than a fixture stub. The returned helper closes over its exact
-  // production dependencies (including isActualPublisherPage and URL).
-  const {imageSourcePages}=productionAppendEngineBatch();
+  const publisherStart=background.indexOf('function isActualPublisherPage(');
+  const publisherEnd=background.indexOf('\n// P1: preserve per-engine result cards',publisherStart);
+  const sanitizeStart=background.indexOf('function sanitizeGallerySourceProvenance(');
+  const sanitizeEnd=background.indexOf('\nfunction galleryStorageKey(',sanitizeStart);
+  const storageStart=background.indexOf('function galleryStorageKey(');
+  const storageEnd=background.indexOf('function rollbackPendingGallery',storageStart);
+  if([generationStart,generationEnd,publisherStart,publisherEnd,sanitizeStart,sanitizeEnd,storageStart,storageEnd].some(value=>value<0))
+    throw Error('gallery storage helper dependency boundary missing');
   const context=vm.createContext({
+    URL,
     JingSouGalleryQuality:{
       withGalleryStorage:async(_locks,work)=>work(),
       preserveGalleryEvidence:GalleryQuality.preserveGalleryEvidence
     },
-    imageSourcePages,
     navigator:{locks:{}},
     chrome:{storage:{local}}
   });
-  const helpers=[
-    background.slice(generationStart,generationEnd),
-    background.slice(provenanceStart,provenanceEnd),
-    background.slice(storageStart,storageEnd)
-  ].join('\n');
-  vm.runInContext(helpers,context);
+  vm.runInContext(background.slice(generationStart,generationEnd),context);
+  vm.runInContext(background.slice(publisherStart,publisherEnd),context);
+  vm.runInContext(background.slice(sanitizeStart,sanitizeEnd),context);
+  vm.runInContext(background.slice(storageStart,storageEnd),context);
   const snapshot={taskId:'google-provenance-task',createdAt:1700000000000,images:[image]};
   await context.writeGalleryTask(snapshot,true);
   const named=await context.readGalleryTask(snapshot.taskId);
   const alias=(await local.get('extractedImages')).extractedImages;
   return {named,alias};
 }
-
 async function main(){
   const publisher='https://publisher.example/article/landscape';
   const preview='https://images.example/cdn/landscape.jpg';
