@@ -39,6 +39,38 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
   eq(failed,!initiallyMatches);eq(d.read().checks.length,initiallyMatches?1:0);
  });
 
+
+ const fallbackStart=managerSrc.indexOf("async function commitFallbackVerification("),fallbackEnd=managerSrc.indexOf("\\nfunction statusLabel",fallbackStart);
+ ok(fallbackStart>=0&&fallbackEnd>fallbackStart);
+ const fallbackSource=managerSrc.slice(fallbackStart,fallbackEnd);
+ const makeFallback=(store,{dropAudit=false}={})=>{
+  const chrome={storage:{local:{
+   get:async keys=>Object.fromEntries(keys.map(k=>[k,clone(store[k])])),
+   set:async patch=>{const next=clone(patch);if(dropAudit)delete next.downloadAudit;Object.assign(store,next);}
+  }}};
+  const navigator={locks:{request:async(name,fn)=>{eq(name,"jingsou-download-ledger-sync");return fn();}}};
+  return new Function("chrome","navigator",fallbackSource+"\\nreturn commitFallbackVerification;")(chrome,navigator);
+ };
+ await test("legacy storage fallback commits disk receipt and check with lock/readback",async()=>{
+  const stale={...attempt,fileExists:false,diskCheckedAt:1},store={downloadAudit:{"12":stale},downloadQualityChecks:{"13":{downloadId:13,status:"keep"}}};
+  const commit=makeFallback(store),saved=await commit(12,stale,check);
+  eq(saved.audit["12"].fileExists,true);ok(saved.audit["12"].diskCheckedAt>1);
+  eq(saved.checks["12"].status,"verified-pass");eq(saved.checks["13"].status,"keep");
+ });
+ await test("legacy storage fallback rejects stale attempt and missing lock",async()=>{
+  const store={downloadAudit:{"12":{...attempt,bytesReceived:11}},downloadQualityChecks:{}};
+  const commit=makeFallback(store);let staleRejected=false;try{await commit(12,attempt,check)}catch(e){staleRejected=String(e.message)==="DOWNLOAD_ATTEMPT_CHANGED";}
+  ok(staleRejected);eq(store.downloadQualityChecks["12"],undefined);
+  const noLock=new Function("chrome","navigator",fallbackSource+"\\nreturn commitFallbackVerification;")({storage:{local:{}}},{});
+  let lockRejected=false;try{await noLock(12,attempt,check)}catch(e){lockRejected=String(e.message)==="DOWNLOAD_LEDGER_LOCK_UNAVAILABLE";}
+  ok(lockRejected);
+ });
+ await test("legacy storage fallback rejects incomplete readback",async()=>{
+  const stale={...attempt,fileExists:false,diskCheckedAt:1},store={downloadAudit:{"12":stale},downloadQualityChecks:{}};
+  const commit=makeFallback(store,{dropAudit:true});let rejected=false;try{await commit(12,stale,check)}catch(e){rejected=String(e.message)==="DOWNLOAD_VERIFICATION_READBACK_FAILED";}
+  ok(rejected);
+ });
+
  // Execute the production download entry and identity reservation together.
  // A read/digest fault must not submit that item or reject the entire batch.
  const start=backgroundSrc.indexOf('const activeDownloadKeys='),end=backgroundSrc.indexOf('let fluxDownBatchActive',start);
