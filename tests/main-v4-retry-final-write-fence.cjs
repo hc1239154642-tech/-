@@ -285,6 +285,7 @@ function verifyRetryUploadReceiptEvidence(){
  A.deepEqual(JSON.parse(payload.serialized),durableRows,"durable payload preserves the exact staged image records");
  A.equal(snapshot(durableRows,"bing-visual"),null,"staged records cannot be rebound to another engine");
  A.equal(snapshot([{...durableRows[0],engineId:""}],"google-lens"),null,"unbound staged record is rejected");
+ A.equal(snapshot([{...durableRows[0],url:""}],"google-lens"),null,"empty image URL is rejected");
  A.equal(snapshot(Array.from({length:301},(_,i)=>({...durableRows[0],resultId:String(i)})),"google-lens"),null,
   "staged payload count is bounded");
  A.equal(snapshot([{engineId:"google-lens",url:"x",get secret(){throw Error("getter")}}],"google-lens"),null,
