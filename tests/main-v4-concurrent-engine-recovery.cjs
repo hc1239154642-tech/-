@@ -47,7 +47,7 @@ function concurrencyFixture(bg,G,{initial=true,local=true,fail=[],ambiguous=fals
  const fn=new Function(...Object.keys(deps),source+"\nreturn {galleryTabs,retryGalleryEngineOnce,publishLiveResults,recoverCollectorGroup};")(...Object.values(deps));
  fn.galleryTabs.set(99,"task");
  const value=local?"data:image/png;base64,AA==":"https://img.test/reference.jpg";
- const run=id=>fn.retryGalleryEngineOnce({id,name:id,category:"reverse",mode:local?"assist":"url"},"task",value);
+ const run=id=>fn.retryGalleryEngineOnce({id,name:id,category:"reverse",mode:local?"assist":"url"},"task",value,null,1000);
  const publish=()=>fn.publishLiveResults(base,new Map([original[0],original[1],fresh[2]].map(x=>[x.resultId,x])),{...base.engineStatuses,[C]:{status:"done"}},false);
  return {A,B,C,run,bothEntered,release,publish,get:()=>clone(data["galleryTask:task"]),removed,created,uploads,groupChanges,group:()=>fn.recoverCollectorGroup("task",base.engineTabs,A)};
 }
