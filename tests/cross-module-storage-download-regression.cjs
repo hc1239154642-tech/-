@@ -205,6 +205,7 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   assert.ok(context.chrome.alarms.created.some(row=>row.name==='jingsou-download-audit-reconcile'),'the failed item retains recurring recovery');
 
   // A permanently missing first batch must not starve later active attempts.
+  context.chrome.downloads.search=async({id}={})=>{downloadSearchCalls.push(id);return downloadSearchResult.filter(item=>item.id===id);};
   ledger.clear();data.downloadAudit={};delete data.downloadAuditReconcileCursor;downloadSearchResult=[];downloadSearchCalls=[];
   for(let id=100;id<205;id++)ledger.set(id,{id,status:'queued',reconciliationPending:true,taskId:'fairness'});
   await context.reconcilePendingDownloadAudits();
