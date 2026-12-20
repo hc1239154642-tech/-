@@ -68,7 +68,7 @@ AUTHORIZED = {
     },
     'tools/kz-native-host/Program.cs': {
         'before': None,
-        'after': ('100644', '3ccc7b41cbc13d3db66af3cd67f6c416f66b2b35'),
+        'after': ('100644', '8f235d34613d2eb0bd1b8b0194d365cc9e567173'),
         'tests': [
             {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', 'dfa57fb51fb5317697d575c972a89a1ea0dd1b0b')},
             {'path': 'tests/kz-native-host-protocol.cjs', 'blob': ('100644', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74')},
