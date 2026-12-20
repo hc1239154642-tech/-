@@ -1,3 +1,9 @@
+## 2026-12-20｜重试回执测试提取边界修正（RETRY-UPLOAD-RECEIPT-TEST-HARNESS-05）
+
+- 修复新增回执测试的函数截取边界字符串：原测试误将换行写成字面反斜杠-n，导致测试运行时无法定位 `retryLiveEngine` 边界。现改为真实换行转义；测试只执行纯判定 helper，不触发上传或导航。
+- 当前源码身份：`background.js` `5c6afb4923074773e291404e53b86a0ec3bf18bf`；`tests/main-v4-retry-final-write-fence.cjs` `440b18516f8a1492317fe6c6f6cc32ac754f0b40`；`tools/main_integration_guard.py` `aec1b5cac5d4cbe96a519fbf988b6eb8f5c8c27e`。
+- Run 50591217447 为 push 事件 completed/failure 且 Jobs 为空，属于无作业运行，不能计为测试失败或通过；当前 PR HEAD 未返回 pull_request 事件运行。Node/Guard/Windows/实机保持 NOT_RUN。
+
 ## 2026-12-20｜引擎重试 checkpoint 上传回执证明收紧（RETRY-CHECKPOINT-UPLOAD-RECEIPT-04）
 
 - **生产源码修复**：新增 `retryUploadReceiptConfirmed(localImage, receipt)`。本地图片上传场景必须同时有 handoff 已发生、明确 writeAttemptEvidence、resultEvidenceConfirmed、resultRouteObserved 和至少一张已确认有效结果图；receipt 缺失、空结果、路由未确认或字段不完整均不能令 checkpoint 获得 recoveryProofEligible。非上传路径仅接受 receipt=null；意外出现的 receipt 不再被忽略。
