@@ -25,6 +25,9 @@ def run():
                 globalThis.chrome = {storage: {
                     local: {get: async () => ({})},
                     onChanged: {addListener() {}}
+                }, downloads: {
+                    search: async ({id}) => [{id, state: "complete", exists: true,
+                        bytesReceived: id === 104 ? 10 : 512, totalBytes: id === 104 ? 10 : 512}]
                 }};
             }""")
             for name in ("download-ledger.js", "quality-core.js", "quality-manager.js"):
@@ -34,7 +37,7 @@ def run():
                 const ledger = JingSouDownloadLedger;
                 for (const id of [101, 102]) {
                     await ledger.put({id, taskId: "t", resultId: "r", status: "completed",
-                        previewWidth: 1, previewHeight: 1});
+                        bytesReceived: 512, totalBytes: 512, previewWidth: 1, previewHeight: 1});
                 }
                 document.dispatchEvent(new Event("DOMContentLoaded"));
             }""")
@@ -89,10 +92,11 @@ def run():
 
             exact = page.evaluate("""async () => {
                 const ledger = JingSouDownloadLedger;
-                await ledger.put({id: 104, status: "completed", bytesReceived: 10});
+                await ledger.put({id: 104, status: "completed", bytesReceived: 10, totalBytes: 10});
                 const initial = await ledger.snapshot();
                 const attempt = initial.rows.find(r => r.id === 104);
-                await ledger.putCheck({downloadId: 104, status: "verified-pass"}, attempt);
+                await ledger.putCheck({downloadId: 104, status: "verified-pass"}, attempt,
+                    {id: 104, state: "complete", exists: true, bytesReceived: 10, totalBytes: 10});
                 const saved = await ledger.snapshot();
                 const signature = ledger.signature([104], saved.rows, saved.checks);
                 await ledger.put({id: 104, status: "completed", bytesReceived: 11});
