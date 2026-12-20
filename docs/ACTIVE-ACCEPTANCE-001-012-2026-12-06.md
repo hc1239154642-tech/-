@@ -1,3 +1,14 @@
+## 2026-12-20｜下载去重、审计、原图字节与质量历史统一链原生 PR CI 回执（DOWNLOAD-CONSISTENCY-NATIVE-CI-20261220）
+
+- **PR / 源码身份**：PR #102，base `c96974d8703c285e40ed97ff960b95d31dddfc03`，本记录写入前已核对源码 HEAD `b10752040edf81d07e0436819bb5644e20058eab`，PR 与分支 HEAD 一致，OPEN / DRAFT / 未合并 / TEST-ONLY。
+- **核心源码 Blob**：background `449939adefd6196c65264988e56a0fdf4ffa4574`；download-ledger `7fcf6c7eaa4db95b3d3702f5034a9c1448b7cbf1`；download-disk-evidence `ab657f3556e65572146d8eeb0ac7436ae385bec1`；quality-core `e9f68ce64378a571f40fceb532e7865d5de044b1`；quality-manager `3c0492c4bf3e6b709493338623866171e0a5e413`；gallery-quality `b0f12a7987d3aa073aab2547cdeb1874af530333`；gallery `4733283341da2998142a4e79f1876f61d5d19008`；tasks `f974dcda3174a038d86c3f10ace712f9177b6743`；tasks.html `84b4481c341722e57e44378e1ec22e7f72676e18`；gallery.html `153f93447e496b08c00102dff939f294f6ea5241`。
+- **回归 / CI Blob**：跨模块去重、Worker 恢复与轮转 `0fbeda2b5a74e0cec2737846043b97d13a441618`；下载账本原子事务与原图字节核验 `e78b7c27f8f12361e5e06bedd5db9921306b0b92`；SHA/质量历史 `8118fe0904f6fa21674f1e14bc1797f7123a0780`；实时磁盘证据 `cda83ef8d1c200c4422abb3305fd98daea5a469a`；任务恢复来源链 `229e1b69fcae6240e6e2f4d54084bb26c79be831`；focused PR workflow `740b8680f49d19c8a4b2621dcdad3c0e0a7f2b61`；Guard `6bfe6a9384f9d2aaf257a4f4f1aff698870640f9`。
+- **原生 CI 结果**：Run `50621268837`，事件 `pull_request`，Node 20，1 Job，completed / success，Artifacts 0（TEST-ONLY）。五组 CJS：去重/Worker/alarm、下载账本原子事务、SHA/质量、实时磁盘证据、任务恢复/图库来源全部 PASS；Python Guard `py_compile` 与 `--self-test` PASS；日志含 64 条 PASS 行。不是 V8 模拟结果。
+- **测试装配修复**：修正 background 分段 VM 测试对完整脚本后置提升函数的装配；补齐有效 task generation；启动恢复异步任务 join 与公平轮转 fixture 隔离；恢复下载 search mock、注入 clearTimeout；原子账本 mock 初始化 meta store、durableAudit 和 ledger migrate，并提供真实 actual bytes 字段。严格生产断言未被跳过或放宽。
+- **一致性链现状**：下载去重使用摘要 + taskId/resultId 元组 + taskCreatedAt + 状态白名单；中断记录允许同代次重试，活动/完成记录阻止重复。原图 SHA-256 / byteLength 与 photo evidence ID 绑定 attempt 和 verified-pass 回执；回执写入检查原图 SHA、真实性声明、contentHashStatus 和字节长度。任务恢复与质量历史共用实时磁盘读取器，最近 50 条、并发上限 6，失败/超时/非终态/代次竞争/窗口外均为 unknown；历史核验回执与当前磁盘状态分离。
+- **全量 V4 准入边界**：focused PR workflow 只验证本条下载证据链与 Guard 自检，不冒充全量 V4 准入。最近一次 full Guard HEAD 尝试 `50620949135` 曾被未授权并行变更阻断，报告路径为 `diagnostics.js`、`gallery-sidebar-layout.css`、`options.css`、`tests/v4-r13-extraction-dom.py`；这些路径仍在当前树中，但未纳入当前下载链授权映射。全量 Guard HEAD 尚未 PASS，不能据 focused CI 推断整体 PR 已获准。
+- **工作流边界**：原 `main-v4-initial-admission.yml` Push Run `50621264988` 为 Jobs 0 / Artifacts 0，不计通过；新增 focused PR workflow 已取得真实 Runner 并成功。Chrome 真实 IndexedDB/Downloads API、Windows 扩展安装升级、文件落盘/删除/重命名与本地 SHA 对照仍 NOT_RUN；未生成安装包，不合并、不发布。
+
 ## 2026-12-20｜统一修复 Guard supplemental test pin 漂移（GUARD-SUPPLEMENTAL-PIN-DRIFT-04）
 
 - **真实 CI 证据**：PR #102 的 Run `50619898488`、`50620230998`、`50620310544` 均已分配 Runner 并执行 Node/Guard 步骤；在 Guard self-test 中依次暴露 `wf-hd-background-dom.py`、`gallery-retry-queue.cjs`、`main-v4-m151-identity-compat.cjs` 的旧 supplemental pin。后续对当前 HEAD Git Tree 与 Guard 所有 path/blob 引用做全量差分，另发现 4 个仍漂移的 pin。
