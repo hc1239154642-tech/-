@@ -2821,3 +2821,11 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **本轮测试装配修复**：cross-module VM fixture 不再重复声明 DOWNLOAD_AUDIT_SEARCH_TIMEOUT_MS；gallery retry fixture 的 Web Locks mock 支持浏览器 callback 两种参数形式。上述修复随专项 Runner 已通过。
 - **仍未覆盖**：此专项 CI 使用模拟 Chrome/Storage/Locks 环境，不证明 Windows Chrome 下载文件真实落盘、删除/改名后的 exists 变化、用户选中文件的真实 SHA-256 与 byteLength，也不等同完整 main-v4-initial-admission Guard。真实 Windows Chrome 主机验收仍待执行。
 - **当前 PR**：#102 OPEN / DRAFT / 未合并；本专项 Runner 通过不代表可发布或合并。
+
+## 2026-12-20｜下载证据专项 CI、全量源码 Guard 与 TEST-ONLY 包身份回执（RUN-50632542241）
+
+- **PR 分支 HEAD**：`237bcf2c9433c5d25e43e33b4dd91d954487c03e`；PR #102 仍 OPEN / DRAFT / TEST-ONLY。PR workflow 使用 GitHub 合成 merge commit `6b33d088e46c9eb01c7a9f11e251bb7707c228f8`（merge base `c96974d8703c285e40ed97ff960b95d31dddfc03`），Tree `2768cf13ac26e595b756d468dced2a1b442b0207`；该 merge commit 不是 PR 已合并的证明。
+- **原生 Runner**：PR Run `50632542241`（Run 150）与 Push Run `50632538828`（Run 149）均 SUCCESS，各有 1 Job；PR Job `156234411663` 的 14 个业务步骤全部 PASS。覆盖 generation-scoped 去重/Worker 恢复、下载账本原子事务/原图字节验证、原图 SHA-256/质量证据、共享实时磁盘回读/清理签名、任务恢复/图库来源链、任务 DB 事务/批次代次 fence、下载清理竞态、Guard self-test 与完整 `python tools/main_integration_guard.py HEAD`。
+- **全量源码准入**：Guard 对该合成 merge HEAD 返回 `admission: PASS`；精确 V4 文件 481 项、候选文件 1,053 项、active ledger `append_only=true`。同一 Runner 随后构建并核验 exact-source TEST-ONLY ZIP；runtime 206 文件、163 项引用检查、ZIP CRC 与逐文件字节回读 PASS。
+- **包身份**：source commit `6b33d088e46c9eb01c7a9f11e251bb7707c228f8`；ZIP SHA-256 `ae53a48a0fc484d28ac4e3bf89f571290e9a38f43ee27ab4fe246ebe8e77dcb0`；大小 9,026,099 bytes。Actions artifact `17368184688`，外层 artifact digest `c2a174492cc45330c6561f0cc2ecb83a6ab74554c88bf515ba1ef8c6eca88858`，保留至 2027-01-03 13:40:55Z。
+- **重要边界**：这次 focused Runner 与完整 source admission Guard 通过，不等于完整 V4 功能验收；主 `main-v4-initial-admission.yml` Push Run `50632537517` 仍是 Jobs=0 / Artifacts=0，不能计为测试失败或通过。Windows Chrome 安装/升级、真实下载文件落盘/删除/改名、本机 SHA-256 对照、普通网页真实分页恢复/跨会话持久化、详情页关联实站样本、七界面人工验收及独立审查仍 NOT_RUN。host_acceptance=NOT_RUN、functional_acceptance=NOT_RUN、release=BLOCKED；不合并、不发布。
