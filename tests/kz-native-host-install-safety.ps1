@@ -115,6 +115,34 @@ try {
   Assert-True ($script:BuildCalls -eq $BuildBefore) "INSTALL_BUILT_BEFORE_REPARSE_PREFLIGHT"
   Remove-Item -LiteralPath $JunctionInstall -Force
 
+  $NestedRoot = Join-Path $TestRoot "nested-reparse-local"
+  $env:LOCALAPPDATA = $NestedRoot
+  $NestedAppRoot = Join-Path $NestedRoot "JingSou"
+  $NestedInstall = Join-Path $NestedAppRoot "NativeMessagingHost"
+  New-Item -ItemType Directory -Path $NestedInstall -Force | Out-Null
+  $NestedManifest = Join-Path $NestedInstall "host-manifest.json"
+  $NestedExe = Join-Path $NestedInstall "JingSou.KzNativeHost.exe"
+  $NestedManifestData = [ordered]@{
+    name = "com.jingsou.kz_native_host"
+    path = $NestedExe
+    type = "stdio"
+    allowed_origins = @("chrome-extension://$ExtensionId/")
+  }
+  [IO.File]::WriteAllText($NestedManifest, ($NestedManifestData | ConvertTo-Json -Depth 4))
+  [IO.File]::WriteAllText($NestedExe, "owned-old-host")
+  $NestedLink = Join-Path $NestedInstall "linked-assets"
+  New-Item -ItemType Junction -Path $NestedLink -Target $OutsideTarget | Out-Null
+  New-Item -Path $RegistryPath -Force | Out-Null
+  Microsoft.PowerShell.Management\Set-Item -Path $RegistryPath -Value $NestedManifest
+  $BuildBefore = $script:BuildCalls
+  Invoke-InstallExpectFailure "INSTALL_NESTED_REPARSE_POINT"
+  Assert-True ([IO.File]::ReadAllText($OutsideMarker) -ceq "outside-untouched") "INSTALL_TOUCHED_NESTED_JUNCTION_TARGET"
+  Assert-True ([IO.File]::ReadAllText($NestedExe) -ceq "owned-old-host") "INSTALL_CHANGED_OWNED_HOST_BEHIND_NESTED_JUNCTION"
+  Assert-True (((Get-Item -Path $RegistryPath).GetValue("")) -ceq $NestedManifest) "INSTALL_CHANGED_REGISTRY_BEFORE_NESTED_REPARSE_REJECTION"
+  Assert-True ($script:BuildCalls -eq $BuildBefore) "INSTALL_BUILT_BEFORE_NESTED_REPARSE_PREFLIGHT"
+  Remove-Item -LiteralPath $RegistryPath -Recurse -Force
+  Remove-Item -LiteralPath $NestedLink -Force
+
   $SuccessRoot = Join-Path $TestRoot "success-local"
   $env:LOCALAPPDATA = $SuccessRoot
   & $InstallScript -ExtensionId $ExtensionId
