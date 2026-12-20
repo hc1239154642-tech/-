@@ -5,7 +5,7 @@ async function exercise(G,B,A){
  const compile=(s,name,env)=>new Function(...Object.keys(env),s+'\nreturn '+name)(...Object.values(env));
  const rows=[];const t=async(name,fn)=>{try{await fn();rows.push({name,pass:true})}catch(e){rows.push({name,pass:false,error:String(e.message||e)})}};
  const E={id:'bing-visual',name:'Bing',mode:'assist',category:'reverse'};
- const retryGenerationHelpers=new Function(cut(B,'function isGalleryRetryGeneration(','function galleryGenerationMatches(')+'\\nreturn {isGalleryRetryGeneration,galleryRetryGeneration};')();
+ const retryGenerationHelpers=new Function(cut(B,'function isGalleryRetryGeneration(','function galleryGenerationMatches(')+'\nreturn {isGalleryRetryGeneration,galleryRetryGeneration};')();
  const base=()=>({taskId:'task-001',taskCreatedAt:1,sourceImage:'data:image/png;base64,AA==',searchValue:'old',rotationDraft:null,engineSourceOverrides:{},rotationBusy:false,engineCategory:'reverse',images:[],running:false});
  const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}};
  for(const variant of ['unchanged','generation','task','source','query','override','late-response','late-error'])await t('retry '+variant,async()=>{
