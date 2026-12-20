@@ -1465,9 +1465,17 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     }
     readGalleryTask(taskId).then(task=>{
       if(!task||task.taskId!==taskId||(Number(task.createdAt)||0)!==createdAt)throw Error("SEARCH_TASK_CHANGED");
-      const retryKey=galleryRetryKey(taskId,createdAt,engineId),managerTaskId=galleryRetryManagerTasks.get(retryKey);
-      if(!managerTaskId)throw Error("RETRY_NOT_ACTIVE");
+      const retryKey=galleryRetryKey(taskId,createdAt,engineId);
+      // Fence the retry before looking up its manager task. The queue can be
+      // cancelled while retryLiveEngineOnce is still awaiting startup/admission.
+      // In that window the manager ID is not registered yet, but the fence
+      // must already prevent the later dispatch from starting.
       cancelledGalleryRetryKeys.add(retryKey);
+      const managerTaskId=galleryRetryManagerTasks.get(retryKey);
+      if(!managerTaskId){
+        sendResponse({ok:true,cancelRequested:true,starting:true,engineId,active:0,pendingCancelled:0});
+        return;
+      }
       const managed=globalSearchManager.cancel(managerTaskId,createdAt);
       sendResponse({ok:true,cancelRequested:true,engineId,active:managed.active||0,pendingCancelled:managed.pending||0});
     }).catch(error=>sendResponse({ok:false,error:String(error?.message||error)}));

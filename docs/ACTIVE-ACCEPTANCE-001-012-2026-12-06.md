@@ -1829,3 +1829,12 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **修改**：仅扩展现有 `tests/global-search-task-manager.cjs`，新增 task-level active safePoint 测试：活动 job 在 gate 后调用 safePoint，断言活动槽位释放、task snapshot 保持 paused、pending job 仍在队列，resume 后再次调用 run 并收到 checkpoint。将测试源码计数由 9/9 更新为 10/10；未改生产调度器行为。
 - **验证边界**：测试源码与台账更新；原生 Node 执行 NOT_RUN，CI/真实 adapter/Windows Host NOT_RUN。此测试验证 manager task-level 协议，不证明 Gallery Retry adapter 已接入 safePoint，也不证明 checkpoint 可跨 MV3 worker 重启。
 - **状态**：INITIAL-ENGINE-RUN-MANAGER-01 继续 OPEN；Gallery Retry 本地 FIFO 仍保留，safePoint adapter 接入、持久 checkpoint、跨 worker 恢复均未关闭。TEST-ONLY；不打包、不标 Ready、不合并、不发布。
+
+
+## 2026-12-20｜Gallery Retry 启动窗口取消竞态修复
+
+- **基线**：`8605d5647c2fa363a38e00789cf54b3a1ee08cca`；PR #102 保持 OPEN / Draft。
+- **问题**：Gallery Retry UI 可在队列活动项已启动、background 的 `retryGalleryEngineOnce` 尚未完成 recovery/manager 注册时发出取消。旧 handler 先查 manager map，找不到即返回 `RETRY_NOT_ACTIVE`，并未设置取消 fence；稍后注册的 manager task 因而可能继续派发网络动作。
+- **修复**：取消 handler 现在先将 task/generation/engine 复合 retryKey 写入 `cancelledGalleryRetryKeys`，再查 manager map。若尚未注册，明确返回 `starting:true` 的已接受取消；后续重试入口在执行前检查 fence，阻止派发。若 manager 已注册，仍通过 manager cooperative cancel 停止活动项。
+- **回归契约**：在现有 `tests/main-v4-retry-final-write-fence.cjs` 增加 handler 顺序约束，验证 fence 先于 manager lookup，且不再把 startup race 误报为 RETRY_NOT_ACTIVE。
+- **边界**：这是源码与测试契约修复；原生 Node 执行、完整 retry race runtime、Chrome 实机均未执行。INITIAL-ENGINE-RUN-MANAGER-01 及 Gallery Retry group migration 仍 OPEN。

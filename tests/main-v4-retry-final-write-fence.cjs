@@ -1,6 +1,11 @@
 'use strict';
 const fs=require('node:fs');
 async function exercise(src){
+ const cancelStart=src.indexOf('if(message.type==="cancelGalleryEngineRetry"){'),cancelEnd=src.indexOf('if (message.type === "retryLiveEngine")',cancelStart);
+ if(cancelStart<0||cancelEnd<=cancelStart)throw Error("gallery retry cancel handler missing");
+ const cancelHandler=src.slice(cancelStart,cancelEnd),fenceAt=cancelHandler.indexOf("cancelledGalleryRetryKeys.add(retryKey)"),lookupAt=cancelHandler.indexOf("galleryRetryManagerTasks.get(retryKey)"),startingAt=cancelHandler.indexOf("starting:true");
+ if(fenceAt<0||lookupAt<=fenceAt||startingAt<lookupAt||cancelHandler.includes('RETRY_NOT_ACTIVE'))throw Error("cancel-before-manager-registration race is not fenced");
+ console.log("PASS gallery retry cancellation fences startup before manager lookup");
  const rows=[],eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
  const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);if(i<0||j<=i)throw Error(a);return src.slice(i,j)};
  const code=["let galleryWriteQueue=Promise.resolve();",cut("async function readGalleryTask(","let galleryWriteQueue"),cut("function writeGalleryTask(","function rollbackPendingGallery("),cut("async function retryLiveEngine(","// Explicit snapshot of a committed batch row."),"return retryLiveEngine;"].join("\n");
