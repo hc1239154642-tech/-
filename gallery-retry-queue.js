@@ -80,6 +80,8 @@
   }
   function cancelPending(taskId,generation){
    const rows=findQueues(taskId,generation);let total=0;
+   if(hasGeneration(generation))pausedTasks.delete(queueKey(taskId,generation));
+   else if(typeof taskId==="string"&&taskId)pausedTasks.delete(taskId);
    for(const q of rows){
     const removed=q.items.splice(0);total+=removed.length;
     for(const e of removed){q.known.delete(identity(e));notify(q,"cancelled",e,{active:false});}
@@ -89,7 +91,10 @@
    return total;
   }
   function cancel(taskId,generation){
-   const rows=findQueues(taskId,generation);if(!rows.length)return {accepted:false,pending:0,active:false,engineIds:[]};
+   const rows=findQueues(taskId,generation);
+   if(hasGeneration(generation))pausedTasks.delete(queueKey(taskId,generation));
+   else if(typeof taskId==="string"&&taskId)pausedTasks.delete(taskId);
+   if(!rows.length)return {accepted:false,pending:0,active:false,engineIds:[]};
    let pending=0,active=false;const engineIds=new Set();
    for(const q of rows){
     q.cancelEpoch++;q.cancelling=true;const removed=q.items.splice(0);
