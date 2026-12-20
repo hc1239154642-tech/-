@@ -2909,3 +2909,14 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **Windows CI 原生宿主 Job**：Job `156282389103` SUCCESS；Windows Runner 实际构建 self-contained win-x64 Native Host，运行 host `--self-test`，执行 framed protocol 测试 `30 assertions`，并解析 installer/uninstaller PowerShell。宿主源/可选权限契约 `84 assertions` PASS；自检覆盖 URL fence、字节/分块上限、TTL、文件名规范化及 task/tab/document/URL 绑定；协议覆盖身份、分块顺序/大小、SHA-256、TTL、清理和 fail-closed arm。
 - **Windows 实机边界**：该 Windows Runner 是 CI 临时环境，不能等同用户电脑上的 Chrome Native Messaging 注册、真实 Windows UI Automation 文件选择器、Chrome 上传行为或安装/卸载/升级回滚验收。上述真实宿主交互继续 NOT_RUN；真实 provider 页面和七界面人工验收也未完成。
 - **发布边界**：没有生成正式包、没有合并、没有发布；PR #102 保持 OPEN / DRAFT。Main Initial Admission 的 0-job 分支事件不作为产品测试 PASS/FAIL 证据。
+
+
+## 2026-12-20｜重解析点卸载防护复测与 TEST-ONLY 精确源码包验证（NATIVE-HOST-REPARSE-PR-RUN-13）
+
+- **最新精确 PR 基线**：PR #102 HEAD `ca3defaf71b91ca0112fd7855263bdd623366d93`，PR event Run `50649461367` SUCCESS；Linux Job `156287668652` SUCCESS，Windows Job `156287962322` SUCCESS。PR 继续 OPEN / DRAFT / 未合并。
+- **生产脚本拼接回归**：Linux Job 复验 Worker 42 imports + Worker 入口组合；9 条 HTML 链共 115 个外部脚本、0 个内联脚本；1 条 content-script 链 2 个脚本。单文件解析和按实际装载顺序组合解析均通过；未发现组合语法错误/顶层词法声明冲突。真实 Chromium 本地 fixture、Python Guard self-test 与 Full V4 source admission Guard SUCCESS。
+- **跨模块回归**：分页/详情/来源链 `29 PASS 0 FAIL`；图库重试最终写入 `12/12 PASS`；图库代次/迟到响应/Worker admission `41/41 PASS`；图库渲染 `31/31 PASS`；引擎能力/公平调度 `82 PASS`。下载字节、SHA-256、质量证据、磁盘回读、任务恢复、清理竞态和来源事务均完成。
+- **Windows Native Host 复测**：Job `156287962322` SUCCESS；宿主源与可选权限契约 `92 assertions`；self-contained win-x64 构建、自检、分帧协议 `30 assertions`、installer/uninstaller 语法解析均通过；卸载安全 `25 assertions`，其中 temp/install reparse point 两个反例均验证在破坏性操作前 fail closed。生产 uninstall Blob `7acdc91a4f32a9352d124e2342316397da42ce3c`，安全测试 Blob `f2924bf5ae7ebee2e0b3cc60904e58b5c708f950`，Guard Blob `972c42eb243c59695fb190e89e2f564c51d3d4ec`，当前 Guard 精确 pin 对齐。
+- **已交付 TEST-ONLY 包（上一精确源码 HEAD）**：PR Run `50649151651` 对 HEAD `0060e1bb04d85f7593e132ff08c33370089dd85e` 的 Linux、Windows、TEST-ONLY package 三个 Job 全 SUCCESS。包版本 `4.0.0.28`、runtime 文件 `206`、引用检查 `163`；内层 ZIP CRC 与逐字节回读 PASS，SHA-256 `20f1688152341b5bbf0ad00011b419de4198f0f094af07e961882964b0ec5ca0`；Artifact ID `17374244935`。已下载并再次核对外层 Artifact SHA、内层 ZIP SHA 与 CRC。包身份仍是 TEST-ONLY，`host_acceptance: NOT_RUN`、`independent_review: NOT_RUN`、`license_review: BLOCKED for public distribution`、`remote_sync: NOT_RUN`。
+- **后续工作流状态**：HEAD `ca3defa` 的 workflow/Guard 更新移除了自动 package job；已生成的 Artifact 仍按 GitHub 14 天保留期存在。TEST-ONLY 包只对应 `0060e1bb...`，不能冒充 `ca3defa...` 或更后续源码的安装包。
+- **实机边界**：Windows CI 不等同用户电脑上的 Chrome Native Messaging 注册、UI Automation 文件选择器和真实 Chrome 上传；真实安装/升级/回滚、Downloads API 文件落盘与真实 provider 页面、七界面人工验收仍 NOT_RUN。正式分发继续 BLOCKED。
