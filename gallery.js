@@ -2171,6 +2171,7 @@ async function measureOriginalImage(url,timeoutMs=8000){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
  try{
   const response=await fetch(candidate.href,{credentials:"omit",referrerPolicy:"no-referrer",redirect:"follow",cache:"no-store",signal:controller.signal});
+  if(response.status!==200)throw Error("ORIGINAL_RESPONSE_NOT_COMPLETE");
   if(!response.ok)throw Error("HTTP_"+response.status);
   const final=JingSouGalleryQuality.publicHttpsUrl(response.url||candidate.href);if(!final)throw Error("UNSAFE_ORIGINAL_REDIRECT");
   const finalOrigin=imageOrigin(final.href);if(!finalOrigin||!await chrome.permissions.contains({origins:[finalOrigin]}))throw Error("REDIRECT_ORIGIN_PERMISSION_MISSING");
