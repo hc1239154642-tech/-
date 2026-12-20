@@ -1594,6 +1594,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     }).catch(error=>sendResponse({ok:false,error:String(error?.message||error)}));
     return true;
   }
+  if(message?.type==="resumeRetryCheckpoint"){
+    let senderAllowed=false;
+    try{const url=new URL(_sender.url),base=new URL(chrome.runtime.getURL("tasks.html"));senderAllowed=_sender.id===chrome.runtime.id&&url.origin===base.origin&&url.pathname===base.pathname;}catch{}
+    if(!senderAllowed){sendResponse({ok:false,error:"RETRY_RECOVERY_SENDER_INVALID"});return;}
+    resumeRetryCheckpoint(message.taskId,message.createdAt,message.engineId)
+      .then(result=>sendResponse({ok:true,...result}))
+      .catch(error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,180)}));
+    return true;
+  }
   if (message.type === "retryLiveEngine") {
     retryGalleryEngineOnce(message.engine, message.taskId, message.value,message.rotation,message.createdAt)
       .then((result) => sendResponse({ ok: true, ...result }))
@@ -4283,7 +4292,7 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
   if(initial?.taskId!==taskId||generation!==createdAt||initial.running===true)
     throw Error("SEARCH_TASK_CHANGED");
   const engine=ENGINE_CATALOG.find(item=>item.id===engineId);
-  if(!engine||!["reverse","keyword","design"].includes(engine.category))throw Error("RETRY_RECOVERY_ENGINE_INVALID");
+  if(!engine||!["reverse","keyword"].includes(engine.category))throw Error("RETRY_RECOVERY_ENGINE_INVALID");
   const status=initial.engineStatuses?.[engineId],checkpoint=status?.recoveryCheckpoint;
   if(!["interrupted","failed","partial"].includes(status?.status)||!checkpoint||
      checkpoint.version!==2||checkpoint.taskId!==taskId||checkpoint.taskCreatedAt!==generation||
@@ -4409,7 +4418,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     const uploadReceipt=uploadSession?.snapshot()||null;
     const cursor={page:Number.isSafeInteger(details.page)?Math.max(1,Math.min(5,details.page)):1,
       pageUrl,nextUrl,documentId,mode:typeof details.mode==="string"?details.mode.slice(0,32):"",
-      engineId:engine.id,collectionComplete:details.collectionComplete===true,
+      engineId:engine.id,collectionMode:typeof details.mode==="string"?details.mode.slice(0,32):"",collectionComplete:details.collectionComplete===true,
       tabId:Number.isInteger(observedTab?.id)?observedTab.id:null,
       windowId:Number.isInteger(observedTab?.windowId)?observedTab.windowId:null,
       groupId:Number.isInteger(observedTab?.groupId)?observedTab.groupId:null};
