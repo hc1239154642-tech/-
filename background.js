@@ -7576,9 +7576,12 @@ async function reserveDownloadIdentity(item) {
   try {
     await downloadAuditQueue.catch(()=>{});
     const {downloadAudit}=await chrome.storage.local.get("downloadAudit");
-    const records=new Map(Object.entries(downloadAudit||{}));
+    const records=new Map();
     if(typeof JingSouDownloadLedger!=="undefined"){
+      await JingSouDownloadLedger.migrate(downloadAudit||{});
       for(const row of await JingSouDownloadLedger.list())records.set(String(row.id),row);
+    }else{
+      for(const [id,row] of Object.entries(downloadAudit||{}))records.set(id,row);
     }
     const identityHash=await downloadIdentityHash(item);
     const generation=downloadTaskGeneration(item);
