@@ -3508,6 +3508,7 @@ PINNED_FILES = (
     ('tests/main-v4-search-never-auto-download.cjs', '8e9387505682bbfcc4bca0ecaebef525a54ca473'),
     ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
     ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
+    ('tests/cross-module-storage-download-regression.cjs', 'e4d2cde6c9994773d4f9720ce7b31de266d0f71a'),
 )
 
 def verify_pinned_files(candidate, pins):
