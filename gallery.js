@@ -1498,7 +1498,7 @@ function render() {
   state.filterDiagnostics = filtered.diagnostics;
   if($("#visualRanking").checked && $("#resultSort").value==="default"){
     state.visible=JingSouVisualScore.rank(state.visible,keyword,visualRecords,Number($("#visualWeight").value),
-      (image,query)=>JingSouPageTextIndex.score(image,query,{requireAll:$("#keywordAllTerms").checked}),{raw:state.images,taskId:state.taskId});
+      (image,query)=>JingSouPageTextIndex.score(image,query,{requireAll:$("#keywordAllTerms").checked}),{raw:state.images,taskId:state.taskId,createdAt:Number(state.taskCreatedAt)||0});
   }
   // Only reorder when the user asked for text matching and left the sort at default.
   // Keep the original result list intact; the UI receives ranked card copies.

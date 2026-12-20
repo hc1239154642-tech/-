@@ -195,7 +195,7 @@ function rank(items,query,records,weight=65,scoreText,scope){
    const imageKey=keyOf(image),record=records.get(imageKey);
    const identityMatches=!!imageKey&&counts.get(imageKey)===1&&visibleCounts.get(imageKey)===1&&
      urls.get(imageKey)===urlOf(image)&&record?.url===urlOf(image);
-   const taskMatches=!scope||record?.taskId===scope.taskId;
+   const taskMatches=!scope||(record?.taskId===scope.taskId&&(scope.createdAt===undefined||record?.createdAt===scope.createdAt));
    const visual=identityMatches&&taskMatches?record:undefined;
    const text=String(query||"").trim()?scoreText(image,query):null;
    const textEvidence=Boolean(text?.matched&&text.evidence!=="URL_ONLY_OR_NONE");

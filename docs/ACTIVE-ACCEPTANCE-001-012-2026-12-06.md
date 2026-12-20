@@ -1,3 +1,11 @@
+## 2026-12-20｜视觉匹配模型 V3 第五轮任务代次隔离（VISUAL-MATCH-MODEL-V3-05）
+
+- **发现问题**：V3 排名已按 resultId、URL、当前原始集合唯一性及 taskId 绑定分数；但同一 taskId 在重新生成任务时若被复用，旧记录仍可能被当作当前代次证据。
+- **源码修复**：图库 rank scope 新增 createdAt 代次约束；gallery.js 调用评分排序时传入当前 taskCreatedAt。只有 resultId、URL、唯一性、taskId 和 createdAt 全部吻合，才允许视觉分数参与融合排序。
+- **回归**：新增同 taskId、不同 createdAt 的负例；原有 stale URL、重复 resultId、跨 taskId 测试继续通过。
+- **局部验证**：工具侧 V8 isolate 加载精确源码和 CJS 测试，V3 模型、V2 兼容、高清候选门槛、描述符版本拒绝、URL/身份/task/generation 隔离均通过。未声称原生 Node 或真实浏览器验收。
+- **状态**：PR #102 保持 Draft / TEST-ONLY；不改变其他验收项，不合并、不打包、不发布。
+
 ## 2026-12-20｜视觉匹配模型 V3 第四轮版本边界防降级（VISUAL-MATCH-MODEL-V3-04）
 
 - **根因**：描述符校验已严格要求 V3 完整特征，但未来/未知的 descriptor version 若不包含 V3 专属字段，仍可能被识别成旧版并进入 V2 兼容公式。

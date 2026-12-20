@@ -46,7 +46,7 @@ A.equal(visual.combine({visual:null,text:100}).score,null);
 A.equal(visual.combine({visual:100,text:null}).score,null);
 A.equal(visual.combine({visual:0,text:100,weight:65}).score,35);
 for(const invalid of [NaN,Infinity,-Infinity])A.equal(visual.combine({visual:invalid,text:null}).status,'UNVERIFIED');
-const records=new Map([['a',{...exact,url:'a',taskId:'t'}]]);
+const records=new Map([['a',{...exact,url:'a',taskId:'t',createdAt:123}]]);
 const urlOnly=visual.rank([{url:'a',sourcePage:'https://sample.test/garden'}],'garden',records,65,
  ()=>({matched:true,hits:1,total:1,score:1,evidence:'URL_ONLY_OR_NONE'}));
 A.equal(urlOnly[0].textMatchScore,null);A.equal(urlOnly[0].combinedRelevance,null);
@@ -60,6 +60,8 @@ const duplicateIdentity=visual.rank([{resultId:'a',url:'a'},{resultId:'a',url:'a
 A.ok(duplicateIdentity.every(x=>x.visualSimilarity===null),'duplicate result identities must not inherit a unique visual score');
 const staleTask=visual.rank([{resultId:'a',url:'a'}],'garden',records,65,()=>({matched:true,hits:1,total:1,score:5,evidence:'TITLE'}),{raw:[{resultId:'a',url:'a'}],taskId:'new-task'});
 A.equal(staleTask[0].visualSimilarity,null,'visual score must not cross task generations');
+const staleGeneration=visual.rank([{resultId:'a',url:'a'}],'garden',records,65,()=>({matched:true,hits:1,total:1,score:5,evidence:'TITLE'}),{raw:[{resultId:'a',url:'a'}],taskId:'t',createdAt:124});
+A.equal(staleGeneration[0].visualSimilarity,null,'visual score must not cross task generations when task ID is reused');
 
 A.throws(()=>visual.features(new Uint8Array(4),1,1),/9×8/);
 const malformed=(patch)=>({...ref,...patch});
