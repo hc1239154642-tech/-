@@ -7535,11 +7535,27 @@ chrome.downloads.onChanged.addListener(delta=>{
 
 // Serialize admission per image identity while requests may overlap.
 const activeDownloadKeys=new Set();
-function downloadIdentity(item) {
+function downloadTaskGeneration(item) {
+  const value=item?.taskCreatedAt;
+  if(typeof value==="number")return Number.isSafeInteger(value)&&value>0?value:0;
+  if(typeof value==="string"&&/^[1-9]\\d*$/.test(value.trim())){
+    const parsed=Number(value.trim());
+    return Number.isSafeInteger(parsed)&&parsed>0?parsed:0;
+  }
+  return 0;
+}
+function downloadLegacyIdentity(item) {
   return item?.taskId && item?.resultId ? JSON.stringify([String(item.taskId),String(item.resultId)]) : "";
 }
+function downloadIdentity(item) {
+  return item?.taskId && item?.resultId
+    ? JSON.stringify([String(item.taskId),downloadTaskGeneration(item),String(item.resultId)])
+    : "";
+}
 async function downloadIdentityHash(item) {
-  const key=downloadIdentity(item);
+  // Keep the durable legacy hash stable for history compatibility; generation
+  // is an independent, explicit dimension in reservation and group identity.
+  const key=downloadLegacyIdentity(item);
   if(!key)return "";
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key));
   return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
@@ -7557,9 +7573,16 @@ async function reserveDownloadIdentity(item) {
       for(const row of await JingSouDownloadLedger.list())records.set(String(row.id),row);
     }
     const identityHash=await downloadIdentityHash(item);
-    const existing=[...records.values()].some(r=>
-      (r?.identityHash===identityHash||(!r?.identityHash&&r?.taskId===String(item.taskId)&&r?.resultId===String(item.resultId)))&&
-      ["queued","downloading","completed"].includes(r?.status));
+    const generation=downloadTaskGeneration(item);
+    const existing=[...records.values()].some(r=>{
+      const sameBase=r?.taskId===String(item.taskId)&&r?.resultId===String(item.resultId);
+      const rowGeneration=downloadTaskGeneration(r);
+      // A legacy row without a generation is ambiguous and blocks conservatively;
+      // two known, different generations are distinct download identities.
+      const sameGeneration=!generation||!rowGeneration||generation===rowGeneration;
+      const sameIdentity=(r?.identityHash===identityHash||(!r?.identityHash&&sameBase))&&sameGeneration;
+      return sameIdentity&&["queued","downloading","completed"].includes(r?.status);
+    });
     if(existing){activeDownloadKeys.delete(key);return null;}
     return key;
   }catch(error){activeDownloadKeys.delete(key);throw error;}
