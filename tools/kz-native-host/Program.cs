@@ -145,8 +145,9 @@ internal static class Program
             return new Reply(r.RequestId ?? "", false, "NATIVE_CHUNK_SIZE_INVALID", s.Id);
         s.Stream.Write(bytes);
         s.Hash.AppendData(bytes);
-        Sessions[s.Id] = s with { NextChunk = s.NextChunk + 1, ReceivedBytes = s.ReceivedBytes + bytes.Length };
-        return new Reply(r.RequestId ?? "", true, "NATIVE_CHUNK_ACCEPTED", s.Id, s.ReceivedBytes);
+        var updated = s with { NextChunk = s.NextChunk + 1, ReceivedBytes = s.ReceivedBytes + bytes.Length };
+        Sessions[s.Id] = updated;
+        return new Reply(r.RequestId ?? "", true, "NATIVE_CHUNK_ACCEPTED", s.Id, updated.ReceivedBytes);
     }
 
     private static Reply FinalizeUpload(Request r)
