@@ -20,6 +20,11 @@ const {webcrypto,createHash}=require('node:crypto');
  const match=Q.checkFile({...base,sha256:sha},record);
  A.equal(match.status,'verified-pass');A.equal(match.reason,'PIXELS_TRANSFER_BYTES_AND_ORIGINAL_SHA256_MATCH');
  A.equal(match.originalAuthenticity,'sha256-match');A.equal(match.contentHashStatus,'matched');
+ for(const [field,value] of [['width',2401],['height',1801],['format','png']]){
+  const tampered=Q.summarize({'11':record},{'11':{...match,[field]:value}});
+  A.equal(tampered[0].attempts[0].verification.status,'verification-inconclusive',field+' drift must invalidate the historical verification receipt');
+  A.equal(tampered[0].attempts[0].verification.reason,'DOWNLOAD_VERIFICATION_BASELINE_CHANGED');
+ }
  const byteLengthMismatch=Q.checkFile({...base,size:4,sha256:sha},{...record,bytesReceived:4,totalBytes:4});
  A.equal(byteLengthMismatch.status,'verification-inconclusive');A.equal(byteLengthMismatch.reason,'ORIGINAL_BYTE_LENGTH_MISMATCH');
  const mismatch=Q.checkFile({...base,sha256:'f'.repeat(64)},record);
