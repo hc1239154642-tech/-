@@ -57,7 +57,7 @@ A.equal(record.version,2);A.equal(record.searchTaskId,context.taskId);A.equal(re
  let data={[key]:structuredClone(snap),extractedImages:structuredClone(snap)},writes=0,drop=false;
  const storage={get:async keys=>{const list=Array.isArray(keys)?keys:[keys];return Object.fromEntries(list.filter(k=>Object.hasOwn(data,k)).map(k=>[k,structuredClone(data[k])]));},set:async o=>{writes++;if(!drop)Object.assign(data,structuredClone(o));},remove:async keys=>{for(const k of (Array.isArray(keys)?keys:[keys]))delete data[k];}},locks={request:async(k,fn)=>fn()};
  const commit=(records=[record],current=()=>true)=>Q.commitGalleryEvidence(storage,locks,{taskId:context.taskId,createdAt:context.createdAt,current,transform:rows=>rows,photoEvidenceRecords:records});
- const saved=await commit();A.equal(saved.images[0].photoEvidenceSyncStatus,'synced');A.equal(saved.images[0].assetId,record.assetId);A.equal(saved.images[0].galleryItemId,record.galleryItemId);A.equal(saved.images[0].verificationId,record.verificationId);A.equal(saved.images[0].searchTaskId,context.taskId);A.equal(data[Q.PHOTO_EVIDENCE_KEY].records.length,1);A.deepEqual(data.extractedImages,data[key]);A.deepEqual(await Q.readPhotoEvidence(storage,locks,context),[record]);pass('gallery and photo evidence commit and readback together');
+ const saved=await commit();A.equal(saved.galleryWriteRevision,1,'photo evidence commits advance the shared gallery revision');A.equal(saved.images[0].photoEvidenceSyncStatus,'synced');A.equal(saved.images[0].assetId,record.assetId);A.equal(saved.images[0].galleryItemId,record.galleryItemId);A.equal(saved.images[0].verificationId,record.verificationId);A.equal(saved.images[0].searchTaskId,context.taskId);A.equal(data[Q.PHOTO_EVIDENCE_KEY].records.length,1);A.deepEqual(data.extractedImages,data[key]);A.deepEqual(await Q.readPhotoEvidence(storage,locks,context),[record]);pass('gallery and photo evidence commit and readback together');
  const preserved=Q.preserveGalleryEvidence({...context,images:[image]},saved).images[0];
  const identityFields=['searchTaskId','engineRunId','galleryId','galleryItemId','assetId','evidenceId','verificationId','sourceId','sourceUrl'];
  for(const k of identityFields)A.deepEqual(preserved[k],record[k]);A.equal(preserved.photoEvidenceSyncStatus,'synced');
@@ -74,7 +74,7 @@ A.equal(record.version,2);A.equal(record.searchTaskId,context.taskId);A.equal(re
  const changedRecord=Q.photoEvidenceRecord(image,changedChecked,context,now);
  const changedPatch=Q.verificationPatch(image,changedChecked,context);
  data[key]={...data[key],images:[{...data[key].images[0],...changedPatch}]};
- const second=await commit([changedRecord]);A.equal(second.images[0].photoEvidenceSyncStatus,'synced');A.equal(data[Q.PHOTO_EVIDENCE_KEY].records.length,2);pass('changed image bytes append a traceable evidence version');
+ const second=await commit([changedRecord]);A.equal(second.galleryWriteRevision,2,'each changed evidence transaction advances the shared gallery revision exactly once');A.equal(second.images[0].photoEvidenceSyncStatus,'synced');A.equal(data[Q.PHOTO_EVIDENCE_KEY].records.length,2);pass('changed image bytes append a traceable evidence version');
  await A.rejects(()=>commit([{...record,taskId:'other'}]),/身份不符/);pass('cross-task evidence is rejected');
  const original=structuredClone(data);A.equal(await commit([changedRecord],()=>false),null);A.deepEqual(data,original);pass('stale task cannot update photo evidence');
  const changedAgain={...changedBytes,sha256:'c'.repeat(64)};
