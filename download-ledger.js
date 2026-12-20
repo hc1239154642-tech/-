@@ -101,7 +101,13 @@ async function putCheck(record,expectedAttempt,diskItem){
     const read=tx.objectStore(STORE).get(check.downloadId);let accepted=false;
     read.onsuccess=()=>{
       accepted=read.result?.status==="completed"&&(expectedSignature===null||JSON.stringify(canonical(read.result))===expectedSignature);
-      if(accepted)tx.objectStore(CHECKS).put(check);
+      if(accepted){
+        // The live browser receipt supersedes a stale/missing existence flag
+        // from an earlier completion event. Commit it with the check so
+        // currentVerification never treats a fresh disk confirmation as stale.
+        tx.objectStore(STORE).put({...read.result,fileExists:true,diskCheckedAt:Date.now()});
+        tx.objectStore(CHECKS).put(check);
+      }
     };
     tx.oncomplete=()=>{
       db.close();
