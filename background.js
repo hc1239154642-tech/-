@@ -5091,6 +5091,7 @@ async function saveBatchTask(task,options) {
 async function controlBatchTask(message) {
  await recoveryStartup;
  const taskId=message.taskId;
+ if(message.type==="clearBatch"&&(!Number.isSafeInteger(message.createdAt)||message.createdAt<0))throw Error("BATCH_TASK_GENERATION_REQUIRED");
  const result=await withBatchState(taskId,async()=>{
   const task=await JingsouTaskDB.get(taskId);
   if(!task&&message.type!=="clearBatch")throw Error("任务不存在");
