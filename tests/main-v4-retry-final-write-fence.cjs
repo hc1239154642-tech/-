@@ -20,12 +20,12 @@ async function exercise(src){
  console.log("PASS duplicate retry admission is rejected before startup awaits without replacing the active manager identity");
  const retryFunctionStart=src.indexOf("async function retryGalleryEngineOnce("),retryFunctionEnd=src.indexOf("// Recover the browser",retryFunctionStart),retryCode=src.slice(retryFunctionStart,retryFunctionEnd);
  let releaseStartup;const startup=new Promise(resolve=>{releaseStartup=resolve;}),retryMap=new Map(),retryFences=new Set(),retryReserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(retryMap);
- const retryFunction=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks",retryCode+";return retryGalleryEngineOnce;")(
+ const retryEntry=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks",retryCode+";return retryGalleryEngineOnce;")(
   startup,Promise.resolve(),retryReserve,(taskId,createdAt,engineId)=>[String(taskId),String(Number(createdAt)||0),String(engineId)].join("|"),{randomUUID:(()=>{let n=0;return()=>String(++n);})()},
   async()=>[],()=>false,retryFences,retryMap);
- const firstRetry=retryFunction({id:"E"},"T","value",null,7).then(()=>"",error=>String(error?.message||error));
+ const firstRetry=retryEntry({id:"E"},"T","value",null,7).then(()=>"",error=>String(error?.message||error));
  A.equal(retryMap.get("T|7|E"),"gallery-retry:1","retry identity must be reserved synchronously before startup wait");
- const duplicateRetry=await retryFunction({id:"E"},"T","value",null,7).then(()=>"",error=>String(error?.message||error));
+ const duplicateRetry=await retryEntry({id:"E"},"T","value",null,7).then(()=>"",error=>String(error?.message||error));
  A.equal(duplicateRetry,"GALLERY_RETRY_ALREADY_ACTIVE","a concurrent same-engine retry must fail closed");
  A.equal(retryMap.get("T|7|E"),"gallery-retry:1","duplicate must not replace first retry manager identity");
  releaseStartup();
