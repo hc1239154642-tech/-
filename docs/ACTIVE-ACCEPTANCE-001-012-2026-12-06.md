@@ -2642,11 +2642,22 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 
 ## 2026-12-20｜下载账本、浏览器落盘、图库来源与任务恢复统一基线（DOWNLOAD-GALLERY-DISK-RECOVERY-CURRENT-BASELINE-20261220）
 
-- **PR / 源码身份**：PR #102，base `c96974d8703c285e40ed97ff960b95d31dddfc03`，源码基线 HEAD `7fd029d6354f04031b9592c9db598ac5b2177467`，状态 OPEN / DRAFT / 未合并 / TEST-ONLY。此记录提交后只推进文档与 Guard 检查点，不改变产品版本或发布状态。
-- **核心源码 Blob**：background `42bd357b3fec62cc8d6d589a14293731f76d3ce9`；download-ledger `159aa87883aed2ff693bbbdac6b362e4fc658ee1`；quality-core `620b0cb64d6aba9e9e87b0d2bde90872f8e29fab`；quality-manager `eb69b5e01adec250a02b97c9043c2599af5c4da5`；gallery-quality `b0f12a7987d3aa073aab2547cdeb1874af530333`；gallery `20ecc5f3254ebe03ea4528dd59ef292f15c44833`；tasks `cc51242261c5455b9722e9e65519ce4df4dfd9b2`；tasks.html `a9fb126cfb66850df8e383c1f47b9eeacb9a1925`；Guard `e805388f50a0b1da55fa6300d5acc044eaf0d761`。
-- **核心回归 Blob**：跨模块下载/Worker/alarm `8e66ae83ef08c1ad1cd2f9e81fd6976f415db525`；下载核验原子事务/账本字段 `df2e39ac9df85b47344807eec2a88f867dd63b01`；SHA/原图字节长度与质量历史 `ba69fac778a6fc3d49b56b8db252eacdc3fb8219`；任务恢复来源链 `9530cb7b531425404dd099ebc4b0793c1a19440d`。
+- **PR / 源码身份**：PR #102，base `c96974d8703c285e40ed97ff960b95d31dddfc03`，源码基线 HEAD `eb4ee552f73541686f638145b0e5553da4365a5a`，状态 OPEN / DRAFT / 未合并 / TEST-ONLY。此记录提交后只推进文档与 Guard 检查点，不改变产品版本或发布状态。
+- **核心源码 Blob**：background `798bc0eb3c693da8b3b0a96d3329e924f16623d0`；download-ledger `159aa87883aed2ff693bbbdac6b362e4fc658ee1`；quality-core `620b0cb64d6aba9e9e87b0d2bde90872f8e29fab`；quality-manager `eb69b5e01adec250a02b97c9043c2599af5c4da5`；gallery-quality `b0f12a7987d3aa073aab2547cdeb1874af530333`；gallery `20ecc5f3254ebe03ea4528dd59ef292f15c44833`；tasks `cc51242261c5455b9722e9e65519ce4df4dfd9b2`；tasks.html `a9fb126cfb66850df8e383c1f47b9eeacb9a1925`；Guard `7409eef8e4d4a98cb8ca1bb08217e9efe486c61b`。
+- **核心回归 Blob**：跨模块下载/Worker/alarm `79e3b47b3f6086b8a6aa1050e47e70c78538be6b`；下载核验原子事务/账本字段 `373995f9d05a3b53f4ef1de77a4132a7458c5e4d`；SHA/原图字节长度与质量历史 `ba69fac778a6fc3d49b56b8db252eacdc3fb8219`；任务恢复来源链 `9530cb7b531425404dd099ebc4b0793c1a19440d`。
 - **统一链约束**：原图 SHA-256 与 byteLength 同时进入下载 attempt、文件核验回执、质量分组与导出；去重摘要必须与 taskId/resultId 元组及 taskCreatedAt 共同匹配；Chrome DownloadsItem 当前状态、exists、basename、接收字节与用户选择的本地 File 逐层核对；任务恢复中心从同一锁内快照读取照片 receipt，并核对 attempt SHA、byteLength、尺寸和图库来源；MV3 重启后的下载状态由单一周期 alarm、启动恢复和公平轮转游标补偿。
 - **本轮工具侧验证**：11 个受影响 JS/CJS 文件语法解析 11/11 PASS；下载恢复状态机 V8 探针 5/5 PASS；105 条 pending 的两轮公平扫描与 1 分钟周期 alarm PASS；任务恢复来源 receipt SHA/byteLength/尺寸/preview-only 判别 5/5 PASS；质量核验的正确 SHA/字节长度通过、字节长度不符与 SHA 不符拒绝 3/3 PASS。以上均为工具侧 V8，不等于原生 Node、真实 IndexedDB 或 Chrome 文件系统。
 - **Guard 完整性**：本记录写入前，Guard 已逐项 pin 当前 11 个源码/测试 Blob；未把未绑定测试或旧 Blob 计入当前基线。
 - **CI 与宿主边界**：PR workflow 的有效 Runner/Jobs 尚未证实；原生 Node 完整 CJS、Python Guard、Chrome IndexedDB/Downloads API、Windows 扩展安装升级与真实文件落盘/删除/重命名/SHA 对照仍 NOT_RUN / BLOCKED。零 Job run 不算测试失败，也不算通过。
 - **协作边界**：本环境无真实子代理 spawn 接口；未虚报并行 Agent 或独立审查。PR #102 保持 Draft，不合并、不打包、不发布。
+
+
+## 2026-12-20｜下载去重必须允许中断后的同代次重试（DOWNLOAD-RETRY-INTERRUPTED-DEDUPE-03）
+
+- **根因**：`background.js / reserveDownloadIdentity` 在摘要、任务/结果元组和代次匹配后提前返回 `sameIdentity && sameGeneration`，使后续原本用于区分 `queued / downloading / completed` 的状态白名单成为不可达代码；`interrupted` 记录因此永久阻止同代次重试。
+- **生产修复**：去重条件收束为 `sameIdentity && sameGeneration && status ∈ {queued, downloading, completed}`。中断记录允许重新准入；活动/已完成记录仍阻止重复；不同有效代次仍相互隔离；摘要与有界 taskId/resultId 元组仍必须同时匹配。
+- **回归加固**：跨模块 CJS 新增 queued、downloading、completed 三种状态均拒绝重复准入的明确断言；原有 interrupted 同代次重试断言继续保留。
+- **Guard 同步**：background 精确 Blob pin 更新至 `798bc0eb3c693da8b3b0a96d3329e924f16623d0`；跨模块回归 pin 更新至 `79e3b47b3f6086b8a6aa1050e47e70c78538be6b`；quality-core generation 异常值隔离 pin 已由前序提交同步。
+- **工具侧验证**：生产去重 V8 探针：queued/downloading/completed 阻止重复、interrupted 允许重试、新代次允许准入、不同任务元组允许准入，6/6 PASS；background、quality-core、download-ledger、quality-manager、tasks 和跨模块 CJS 均通过语法解析。原生 Node、Python Guard 与 Actions 有效 Job 尚未执行。
+- **源码提交**：生产修复 `eaa3dd178c7d142ae252fc6005e84f9b7355a41c`；本次回归与 Guard 更新以 `eb4ee552f73541686f638145b0e5553da4365a5a` 为父提交。
+- **验收边界**：工具侧 V8 不替代原生 Node CJS、Python Guard self-test、真实 Chrome Downloads/Alarms API 或 Windows 文件系统落盘核验。PR #102 保持 OPEN / DRAFT / TEST-ONLY。

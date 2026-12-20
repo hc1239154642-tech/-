@@ -62,6 +62,19 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   ledger.delete(9);
   assert.ok(await context.reserveDownloadIdentity({taskId:'legacy',resultId:'result'}),'stale compatibility cache must not block a new attempt after one-time migration and IDB deletion');
 
+  // Active and successfully completed attempts block duplicate admission;
+  // browser-confirmed interrupted attempts remain retryable.
+  for (const [index,status] of ['queued','downloading','completed'].entries()) {
+    const id=80+index;
+    ledger.clear();data.downloadAudit={};
+    await vm.runInContext('activeDownloadKeys.clear()',context);
+    ledger.set(id,{id,taskId:'status-block',resultId:'result',taskCreatedAt:1700000000000,status});
+    assert.equal(await context.reserveDownloadIdentity({taskId:'status-block',resultId:'result',taskCreatedAt:1700000000000}),null,
+      status+' attempts must block duplicate admission');
+  }
+  ledger.clear();data.downloadAudit={};
+  await vm.runInContext('activeDownloadKeys.clear()',context);
+
   data.downloadAudit = {'7':{id:7,taskId:'retry',resultId:'result',status:'queued'}};
   ledger.set(7,{id:7,taskId:'retry',resultId:'result',status:'interrupted'});
   assert.ok(await context.reserveDownloadIdentity({taskId:'retry',resultId:'result'}));
