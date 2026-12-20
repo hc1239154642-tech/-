@@ -3593,6 +3593,12 @@ def ledger_is_append_only(current, previous):
     c, p = ledger_immutable_sections(current), ledger_immutable_sections(previous)
     return bool(c and p and c[0].endswith(p[0]) and c[1] == p[1])
 
+def active_ledger_structure_valid(blob):
+    # The append-only ledger may carry historical leading blank lines; do not
+    # normalize its bytes because the parent-prefix/suffix check is immutable.
+    text = blob.decode('utf-8')
+    return len(blob) >= 1000 and text.lstrip('\\n').startswith('## ')
+
 def verify_active_ledger(ref, candidate):
     identity = candidate.get(ACTIVE_LEDGER)
     if identity is None or identity[0] != '100644':
@@ -3608,8 +3614,7 @@ def verify_active_ledger(ref, candidate):
     except subprocess.CalledProcessError:
         previous = b''
     current = git('show', ref + ':' + ACTIVE_LEDGER)
-    text = current.decode('utf-8')
-    if len(current) < 1000 or not text.startswith('## '):
+    if not active_ledger_structure_valid(current):
         raise ValueError('active acceptance ledger structure invalid')
     required = ('I01–I12', '2 RAW_PASS / 25 RAW_NONZERO', 'R2-15/R2-16',
                 'UX-LEARN-01', 'UX-GALLERY-VERIFY-01', 'Windows host acceptance',
@@ -3654,6 +3659,9 @@ def check(ref):
             'admission':'PASS', 'active_ledger':active_ledger, 'functional_acceptance':'NOT_RUN', 'cleanup':'BLOCKED', 'release':'BLOCKED'}
 
 def self_test():
+    require(active_ledger_structure_valid(b'## ' + b'x' * 1200), 'active ledger header accepted')
+    require(active_ledger_structure_valid(b'\\n\\n## ' + b'x' * 1200), 'active ledger preserves allowed leading blank lines')
+    require(not active_ledger_structure_valid(b' \\n## ' + b'x' * 1200), 'active ledger rejects leading spaces before header')
     # Reject duplicate dict-literal keys before Python silently overwrites an
     # earlier source authorization with a stale later entry.
     module = ast.parse(open(__file__, encoding='utf8').read(), filename=__file__)
