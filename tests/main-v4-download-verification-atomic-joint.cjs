@@ -27,11 +27,11 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
  await test("verification rejects changed source byte-length receipt",async()=>{const d=database([attempt]);let failed=false;try{await d.L.putCheck({...check,expectedOriginalBytes:9},attempt,diskItem)}catch(e){failed=String(e.message).includes("VERIFICATION_SOURCE_EVIDENCE_MISMATCH")}ok(failed);eq(d.read().checks.length,0)});
  await test("verification binds source SHA and photo evidence ID",async()=>{
   const boundAttempt={...attempt,verifiedOriginalSha256:"a".repeat(64),photoEvidenceId:"photo-evidence-1"};
-  const boundCheck={...check,expectedSha256:"a".repeat(64),photoEvidenceId:"photo-evidence-1"};
+  const boundCheck={...check,expectedSha256:"a".repeat(64),photoEvidenceId:"photo-evidence-1",originalAuthenticity:"sha256-match",contentHashStatus:"matched"};
   const good=database([boundAttempt]);await good.L.putCheck(boundCheck,boundAttempt,diskItem);eq(good.read().checks.length,1);
-  for(const [name,patch] of [["sha",{expectedSha256:"b".repeat(64)}],["photo-evidence",{photoEvidenceId:"photo-evidence-2"}],["missing-photo-evidence",{photoEvidenceId:""}]]){
+  for(const [name,patch] of [["sha",{expectedSha256:"b".repeat(64)}],["photo-evidence",{photoEvidenceId:"photo-evidence-2"}],["missing-photo-evidence",{photoEvidenceId:""}],["forged-actual-sha",{sha256:"b".repeat(64)}],["forged-authenticity",{originalAuthenticity:"not-established"}],["forged-content-status",{contentHashStatus:"pending"}]]){
    const d=database([boundAttempt]);let failed=false;
-   try{await d.L.putCheck({...boundCheck,...patch},boundAttempt,diskItem)}catch(e){failed=String(e.message).includes("VERIFICATION_SOURCE_EVIDENCE_MISMATCH")}
+   try{await d.L.putCheck({...boundCheck,...patch},boundAttempt,diskItem)}catch(e){failed=String(e.message).includes("VERIFICATION_SOURCE_EVIDENCE_MISMATCH")||String(e.message).includes("VERIFICATION_RESULT_EVIDENCE_MISMATCH")}
    ok(failed,"verification must reject "+name+" drift");eq(d.read().checks.length,0);
   }
  });
