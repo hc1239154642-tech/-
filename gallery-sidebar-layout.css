@@ -1,14 +1,18 @@
-/* v1.20: keep the eight left-sidebar actions in a stable 2-column × 4-row grid. */
-.source-card .source-actions{
+/* Six core gallery actions stay visible; search and evidence maintenance are separate groups. */
+.source-card .source-actions,.source-card .source-search-actions,.source-card .source-evidence-maintenance-actions{
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
-  grid-template-rows:repeat(4,44px);
   grid-auto-flow:row;
   align-items:stretch;
   gap:8px;
   width:100%;
 }
-.source-card .source-actions>button{
+.source-card .source-actions{grid-template-rows:repeat(3,44px);}
+.source-card .source-search-actions{grid-template-rows:repeat(2,38px);margin-top:12px;}
+.source-card .source-evidence-maintenance{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px;background:#fafbff;}
+.source-card .source-evidence-maintenance summary{cursor:pointer;font-weight:600;color:var(--muted);}
+.source-card .source-evidence-maintenance-actions{margin-top:8px;}
+.source-card .source-actions>button,.source-card .source-search-actions>button,.source-card .source-evidence-maintenance-actions>button{
   display:flex;
   align-items:center;
   justify-content:center;
@@ -30,7 +34,7 @@
 @media(max-width:650px){
   .source-card .source-actions{
     grid-template-columns:repeat(2,minmax(0,1fr));
-    grid-template-rows:repeat(4,44px);
+    grid-template-rows:repeat(3,44px);
   }
 }
 

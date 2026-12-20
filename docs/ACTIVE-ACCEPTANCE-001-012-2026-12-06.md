@@ -850,6 +850,8 @@
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
 
+**2026-12-20｜图库左侧六项核心工具收敛（UI-01—07 视觉视图待实机复核）**：`gallery.html` 将原本混排的搜索操作与图库工具分组；左侧主工具区固定为六项：本地大图候选、高清核验、视觉评分、续采结果、来源索引、预览像素核验。重新搜索/所选搜索/关键词二搜/链接找大图移入独立搜索操作区；清除像素证据与历史照片证据迁移移入折叠的“证据记录维护”，原 DOM ID 与既有 JS 事件绑定保留。`gallery-sidebar-layout.css` 改为 2×3 主工具布局，并为搜索区和维护区分别定义网格。`tests/host-scope-icon-dom.py` 增加六个主按钮数量、维护动作不泄漏到主工具区及折叠区重置证据行为检查；`tools/main_integration_guard.py` 的 `gallery.html` 授权 Blob 与关联测试映射同步更新。当前仅完成源码布局与测试契约，Chromium/Windows 实机截图与 UI-01—07 视觉验收仍 NOT_RUN；未增加虚构的“图片完整性检查”入口（当前源码无对应完整性检查执行器）。
+
 **当前批次：** HOST-20261207-R2，PR [#102](https://github.com/hc1239154642-tech/-/pull/102)，`fix/v4-host-feedback-20261207` → main。用户明确反馈上传完毕，并要求删除 JingSou-V4.0.0.28-HOST-TEST-5949affc 之前的整改清单。**原22项旧开发任务及旧执行清单已从当前文档移除，不能继续当作待办或沿用其完成率。** [冻结旧台账与原验收证据（只读历史）](https://github.com/hc1239154642-tech/-/blob/0fbb4d28aba1e85bcffaac97a0c3e1e31b1ef8ba/docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md)。原源码和测试、历史有效功能、冻结界面契约及正式准入条件保留；旧未验收条件不等于通过，也不重复建成开发项。
 
 **测试身份：** 用户反馈对应上一轮交付包 JingSou-V4.0.0.28-HOST-TEST-5949affc.zip，源码 head `5949affcb91c4cb60da2be03b8a6c197cd7c7c39`，构建 merge `464108fbb9ace845f9a10aba8cdfa94de8961cbd` / Tree `92276aeacfab7b2f903ec592198bb01306d3a335`；ZIP SHA256 `e4ce9fcd130462a49ec4def82e548793c5224c88c0541322588cb61c0fb01aec`。日志仅证明版本4.0.0.28和任务身份，不独立证明现场安装文件hash；下轮实机补 BUILD-IDENTITY/扩展ID/Chrome版本。最新读取旧文档HEAD `0fbb4d28aba1e85bcffaac97a0c3e1e31b1ef8ba`，Tree `6e939982a695388be71506d067e12c3066b38b55`，[Run47776461575](https://github.com/hc1239154642-tech/-/actions/runs/47776461575) Job146484920561 Steps4–24 success、Step25 failure；不能代替实际用户反馈。原冻结包 [Run47775573267](https://github.com/hc1239154642-tech/-/actions/runs/47775573267) 的 CJS323/323、Python DOM19/19、B06 79/79 是旧基线证据，不是本轮通过。

@@ -2021,11 +2021,12 @@ AUTHORIZED = {
     },
     'gallery.html': {
         'before': ('100644', '18a53209e642dc51c5969b5c7725f5920c826e69'),
-        'after': ('100644', '04779b70c560e08326ce3a55f3da5e5dd29aac23'),
+        'after': ('100644', 'f7d9d5277dcc394048d38ea1c5da2f1157246e79'),
         'tests': [
             {'path': 'tests/main-v4-engine-gestures.cjs', 'blob': ('100644', 'c60e0f241443b924d1c86d72b3ec9588c35219d3')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
             {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '0da57afd2e54daa5a2f999f78eb022686cf1ba80')},
+            {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', 'cae022d263c66cd887580d1a0360298e4c2851ee')},
         ],
 
 
