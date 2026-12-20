@@ -292,7 +292,7 @@ jobs:
         run: node tests/kz-native-host-contract.cjs
       - name: Publish self-contained Windows x64 native host
         shell: pwsh
-        run: dotnet publish tools/kz-native-host/JingSou.KzNativeHost.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o "$env:RUNNER_TEMP\jingsou-kz-native-host"
+        run: 'dotnet publish tools/kz-native-host/JingSou.KzNativeHost.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o "$env:RUNNER_TEMP\jingsou-kz-native-host"'
       - name: Execute native host protocol self-test
         shell: pwsh
         run: '& "$env:RUNNER_TEMP\jingsou-kz-native-host\JingSou.KzNativeHost.exe" --self-test
