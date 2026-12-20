@@ -84,6 +84,17 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  generationPause.enqueue({taskId:'same-id',generation:21,engineId:'NEW-GEN',isCurrent:()=>true,run:async()=>generationRuns.push('NEW-GEN')});
  await generationPause.waitForIdle('same-id',21);
  A.ok(generationRuns.includes('NEW-GEN'),'pause state must be scoped to the exact gallery generation');
+ for(const invalidScope of [null,'',true,false]){
+  const scoped=Q.create(),scopeRuns=[];
+  scoped.pause('invalid-scope',invalidScope);
+  scoped.enqueue({taskId:'invalid-scope',generation:42,engineId:'FUTURE',isCurrent:()=>true,run:async()=>scopeRuns.push('FUTURE')});
+  await tick();
+  A.deepEqual(scopeRuns,[],'non-generation pause arguments must establish task-wide pause for future generations');
+  scoped.resume('invalid-scope',invalidScope);
+  await scoped.waitForIdle('invalid-scope',42);
+  A.deepEqual(scopeRuns,['FUTURE'],'resume must use the same task-wide scope interpretation as pause');
+ }
+ console.log('PASS null, empty and boolean pause/resume scopes consistently apply task-wide across future generations');
  const invalidGenerationQueue=Q.create();
  for(const generation of [null,undefined,'',' ',true,false,NaN,Infinity,1.5]){
   A.throws(()=>invalidGenerationQueue.enqueue({taskId:'invalid-generation',generation,engineId:'BAD',isCurrent:()=>true,run:async()=>{}}),
