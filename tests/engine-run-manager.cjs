@@ -23,13 +23,16 @@ const job=(id,kind,run,extra={})=>({engine:{id},kind,run,...extra});
  A.ok(fair.indexOf('upload')<=1);console.log('PASS round-robin fairness prevents upload starvation');
  const priority=[];await S.runManaged([job('low-upload','upload',async()=>{priority.push('upload');return {outcome:'neutral'};},{priority:0}),job('high-keyword','keyword',async()=>{priority.push('keyword');return {outcome:'neutral'};},{priority:9})],{maxConcurrency:1,initialLimit:1});
  A.deepEqual(priority,['keyword','upload']);console.log('PASS explicit priority outranks fairness tie-break');
- let live={global:4,keyword:3,upload:2};const liveGates=[deferred(),deferred(),deferred(),deferred()],liveStarted=[];
- const liveRun=S.runManaged([...Array.from({length:4},(_,i)=>job('live-k'+i,'keyword',async()=>{liveStarted.push('k'+i);await liveGates[i].promise;return {outcome:'neutral'};})),
-  ...Array.from({length:3},(_,i)=>job('live-u'+i,'upload',async()=>{liveStarted.push('u'+i);await liveGates[(i+1)%4].promise;return {outcome:'neutral'};}))],
+ let live={global:4,keyword:3,upload:2},reduced=false,liveActive=0,maxRefillActive=0;
+ const liveGates=[deferred(),deferred(),deferred(),deferred()],liveStarted=[];
+ const liveWork=(label,gate)=>async()=>{liveStarted.push(label);liveActive++;if(reduced)maxRefillActive=Math.max(maxRefillActive,liveActive);await gate.promise;liveActive--;return {outcome:'neutral'};};
+ const liveRun=S.runManaged([...Array.from({length:4},(_,i)=>job('live-k'+i,'keyword',liveWork('k'+i,liveGates[i]))),
+  ...Array.from({length:3},(_,i)=>job('live-u'+i,'upload',liveWork('u'+i,liveGates[(i+1)%4])))],
   {maxConcurrency:4,getMaxConcurrency:()=>live.global,kindMaxConcurrency:{keyword:3,upload:2},getKindMaxConcurrency:()=>({keyword:live.keyword,upload:live.upload}),initialLimit:4});
- await tick();A.equal(liveStarted.length,4);live={global:2,keyword:1,upload:1};liveGates[0].resolve();await tick();A.equal(liveStarted.length,4);
- liveGates[1].resolve();await tick();A.equal(liveStarted.length,4);
- liveGates[2].resolve();await tick();A.ok(liveStarted.length<=5);
+ await tick();A.equal(liveStarted.length,4);A.equal(liveActive,4);
+ live={global:2,keyword:1,upload:1};reduced=true;liveGates[0].resolve();await tick();A.equal(liveStarted.length,4);A.equal(liveActive,3);
+ liveGates[1].resolve();await tick();A.equal(liveStarted.length,5);A.equal(liveActive,2);
+ liveGates[2].resolve();await tick();A.equal(liveStarted.length,7);A.equal(liveActive,2);A.equal(maxRefillActive,2);
  liveGates[3].resolve();const liveResult=await liveRun;A.ok(liveResult.maxObservedConcurrency<=4);
  console.log('PASS runtime per-kind and global cap reductions do not cancel active work');
  const wakeCaps=deferred(),wakeStarted=[];let wakeNow=()=>{},wakeKindCaps={keyword:1,upload:1};
