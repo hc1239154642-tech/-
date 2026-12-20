@@ -283,6 +283,9 @@ async function main(){
 
  A.ok(source.includes('resumePageImageCollection'),'gallery resume message is wired');
  A.ok(source.includes('readPageImageDocumentIdentity'),'resume requires a live original Document receipt');
+ A.ok(source.includes('latestReceipt?.resumeAvailable!==true'),'storage-lock claim rejects a concurrently disabled receipt');
+ A.ok(source.includes('JSON.stringify(latestReceipt?.sourceIdentity)!==JSON.stringify(sourceIdentity)'),'storage-lock claim binds the exact original Document');
+ A.ok(source.includes('resumeClaimedForExtractionId!==message.extractionId'),'claim readback is bound to the original extraction task');
  A.ok(gallerySource.includes('resumePageCollection'),'gallery exposes the one-click resume control');
  A.ok(gallerySource.includes('resumeToken:receipt.resumeToken'),'explicit gallery click forwards the one-time resume token');
  A.ok(source.includes('jingsou-page-images-pagination'),'pagination menu is wired');
@@ -333,7 +336,7 @@ async function main(){
  const proof={mode:'same-origin-pagination',resumeAvailable:true,resumeToken:'one-use-token',
   resumeProof:{imageCount:1,imagesSha256:'a'.repeat(64),cursorSha256:'b'.repeat(64),proofSha256:'c'.repeat(64)}};
  const claimed=ph.api.claimPageImageResumeReceipt(proof,'extract-1','one-use-token',1234);
- A.equal(claimed.resumeAvailable,false);A.equal(claimed.resumeState,'claimed');A.equal(claimed.resumeClaimedAt,1234);
+ A.equal(claimed.resumeAvailable,false);A.equal(claimed.resumeState,'claimed');A.equal(claimed.resumeClaimedForExtractionId,'extract-1');A.equal(claimed.resumeClaimedAt,1234);
  A.equal(ph.api.claimPageImageResumeReceipt(claimed,'extract-1','one-use-token'),null,'claimed receipt cannot be replayed');
  A.equal(ph.api.claimPageImageResumeReceipt(proof,'extract-1','wrong-token'),null,'wrong user-trigger token rejected');
  A.equal(ph.api.pageImageRecoveryIdentityMatches({id:17,url:'https://site.example/list?page=1',windowId:1,groupId:5,documentId:'doc-source'},
