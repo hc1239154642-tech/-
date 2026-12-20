@@ -104,7 +104,7 @@ function verifyInterruptedGalleryManagerState(){
   "interrupted gallery reconciliation helper and generation validator exist");
  const validator=source.slice(validatorStart,validatorEnd);
  const interrupted=source.slice(start,end);
- const recover=new Function(validator+"\\n"+interrupted+";return interruptedGallery;")();
+ const recover=new Function(validator+"\n"+interrupted+";return interruptedGallery;")();
  const createdAt=1700000000000,now=1700000009000;
  const managerJob={version:1,managerTaskId:"gallery-retry-group:12345678-abcd",managerGeneration:createdAt,
   galleryTaskId:"gallery-task-001",galleryGeneration:createdAt,engineId:"google-lens",state:"running",updatedAt:createdAt+10};
