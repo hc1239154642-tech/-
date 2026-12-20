@@ -121,7 +121,7 @@ test("R3.6 concurrent retries preserve gallery and original group across initial
 test("task-center deletion requires a generation token and sends the rendered generation",()=>{
  const tasks=fs.readFileSync(require("node:path").join(__dirname,"../tasks.js"),"utf8");
  const start=bg.indexOf("async function controlBatchTask");
- const end=bg.indexOf("\\nasync function resumePendingBatchTasks",start);
+ const end=bg.indexOf("async function resumePendingBatchTasks",start);
  assert.ok(start>=0&&end>start,"batch control handler boundaries must exist");
  const handler=bg.slice(start,end);
  assert.match(handler,/message\.type==="clearBatch"&&\(!Number\.isSafeInteger\(message\.createdAt\)\|\|message\.createdAt<0\)/,
