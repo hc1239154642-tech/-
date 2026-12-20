@@ -2568,7 +2568,7 @@ async function downloadSingleImage(image,cardTaskId=state.taskId,cardCreatedAt=s
     if(!fresh||fresh.length!==1){$("#summary").textContent="图库图片已变化，本次未提交下载";return false;}
     const selected=fresh[0];
     const response=await chrome.runtime.sendMessage({
-      type:"downloadImages",images:[{...selected.image,downloadUrl:selected.url,taskId:context.taskId,requestedQuality:selected.quality}]
+      type:"downloadImages",images:[{...selected.image,downloadUrl:selected.url,taskId:context.taskId,taskCreatedAt:context.createdAt,requestedQuality:selected.quality}]
     });
     if(!context.current())return false;
     if(!response?.ok || response.failed || !response.queued){
