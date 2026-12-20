@@ -66,7 +66,7 @@ const locks={request:async(_name,fn)=>fn()};
  const diskRefresh=new Function('globalThis',source.slice(source.indexOf('async function refreshDownloadDiskEvidence('),source.indexOf('function galleryDownloadChain('))+';return refreshDownloadDiskEvidence;')({JingSouDownloadDiskEvidence:diskEvidence});
  const diskRows=[row(1),row(2),row(3,{status:'interrupted',fileExists:true}),row(4,{status:'downloading',fileExists:true})];
  const diskPersisted=new Map(diskRows.map(r=>[r.id,{...r}]));
- const diskLedger={async withLock(fn){return fn();},async get(id){return diskPersisted.get(id);},async put(value){diskPersisted.set(value.id,{...value});}};
+ const diskLedger={async withLock(fn){return fn();},async get(id){return diskPersisted.get(id);},async put(value){diskPersisted.set(value.id,{...value});},async snapshot(){return {rows:[...diskPersisted.values()],checks:[]};}};
  const diskItems=new Map([[1,{id:1,state:'complete',exists:true}],[2,{id:2,state:'complete',exists:false}],[3,{id:3,state:'interrupted',exists:false}],[4,{id:4,state:'in_progress',exists:false}]]);
  const live=await diskRefresh({rows:diskRows,checks:[]},{downloads:{async search({id}){return diskItems.has(id)?[diskItems.get(id)]:[];}},ledger:diskLedger,now:()=>999});
  A.equal(live.rows[0].diskEvidenceFresh,true);A.equal(live.rows[0].fileExists,true);
@@ -75,6 +75,18 @@ const locks={request:async(_name,fn)=>fn()};
  A.equal(live.rows[3].diskEvidenceFresh,false);A.equal(live.rows[3].fileExists,null,'active transfers are not completed disk receipts');
  A.equal(diskPersisted.get(1).fileExists,true);A.equal(diskPersisted.get(2).fileExists,false);
  A.equal(helper(snapshot,{rows:[row(1,{diskEvidenceFresh:false,fileExists:true})],checks:[]},[photoRecord]).diskUnknown,1);
+ const staleRow=row(5,{updatedAt:1,fileExists:true,diskCheckedAt:1});
+ const staleStore=new Map([[5,{...staleRow}]]);
+ const staleLedger={async withLock(fn){return fn();},async get(id){return staleStore.get(id);},async put(value){staleStore.set(value.id,{...value});},async snapshot(){return {rows:[...staleStore.values()],checks:[]};}};
+ const staleResult=await diskRefresh({rows:[staleRow],checks:[]},{ledger:staleLedger,now:()=>1000,downloads:{async search({id}){
+  await staleLedger.withLock(async()=>{const current=await staleLedger.get(id);await staleLedger.put({...current,status:'interrupted',updatedAt:2});});
+  return [{id,state:'complete',exists:true}];
+ }});
+ A.equal(staleResult.rows[0].status,'interrupted','task summary must use the latest durable status after a concurrent event');
+ A.equal(staleResult.rows[0].diskEvidenceFresh,false,'a stale disk probe cannot confirm a changed attempt');
+ A.equal(staleResult.rows[0].fileExists,null,'a changed attempt must be shown as unknown on disk');
+ A.equal(staleStore.get(5).diskProbeId,undefined,'superseded disk probe lease must be cleared');
+
  const read=await galleryQuality.readGalleryDownloadEvidence(storage,locks,{taskId:task.taskId,createdAt:task.createdAt,current:()=>true});
  A.equal(read.photoEvidence.length,1);A.equal(read.photoEvidence[0].evidenceId,photoRecord.evidenceId);
  A.equal(await galleryQuality.readGalleryDownloadEvidence(storage,locks,{taskId:task.taskId,createdAt:101,current:()=>true}),null);
