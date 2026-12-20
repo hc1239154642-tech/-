@@ -1,3 +1,11 @@
+## 2026-12-20｜后台高清候选核验统一拒绝 HTTP 部分响应（HD-BACKGROUND-FULL-RESPONSE-200-FENCE-02）
+
+- **根因｜STATIC_PROVEN**：前台原图证据读取已要求 HTTP 200，但后台高清候选比较器 `JingSouHDBackground.descriptor` 仍只检查 `response.ok`；HTTP 206 Partial Content 的 `ok` 为 true，因此在 `retainBlob=false` 的默认比较路径中会读取部分字节并尝试生成尺寸/视觉比较描述。即使这不构成原图 SHA 证明，也可能让不完整资源参与候选比较。
+- **生产源码整改**：所有后台 descriptor 模式统一要求 `response.status===200`；仅 `retainBlob` 模式额外要求最终 URL 与已核验 URL 完全一致。保留 HTTPS 授权、手动重定向、MIME 签名、16 MiB 流式上限、尺寸/解码一致性与视觉比较规则。
+- **回归补强**：扩展既有 `tests/wf-hd-background.cjs`，覆盖 204/206 在读取响应体前失败，以及 200 完整响应仍可成功生成描述；将测试接入现有 PR 回归 workflow，并同步 source/CI Guard 精确 Blob pins。
+- **Skill 预检**：Software Development Audit V1.11.9 / main `9cf9509960799cb5d0280c24a4725c6d07441aa3`；命中 ANTI-START-01/02/05/07/11/17/21，复用后台高清现有 descriptor 与回归，不另建重复下载器；NEW_ANTI_PATTERN=NONE。
+- **验证边界**：新增 CJS 用例尚未在原生 Node/CI/Chromium/Windows/真实 CDN 执行；不把静态回读等同执行 PASS。
+
 ## 2026-12-20｜图库重试入口拒绝缺失/非法 generation 身份（GALLERY-RETRY-GENERATION-STRICT-01）
 
 - **根因｜STATIC_PROVEN**：`galleryRetryGeneration` 原先将 `snapshot.createdAt` 通过 `Number(value)||0` 归一化；缺失、null、空字符串、空白、false、NaN 等都可能折叠为 generation 0。显式 `retryGalleryEngineOnce(..., createdAt)` 分支也使用相同宽松转换。这绕过了 `adaptive-search-scheduler.js` 与 `gallery-retry-queue.js` 已建立的安全整数/非空数字字符串身份契约，使上游无效输入可伪装成有效的 generation 0。

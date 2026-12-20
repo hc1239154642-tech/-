@@ -35,6 +35,7 @@ jobs:
           node tests/global-search-task-manager.cjs
           node tests/main-v4-concurrent-engine-recovery.cjs
           node tests/main-v4-retry-final-write-fence.cjs
+          node tests/wf-hd-background.cjs
           node tests/main-v4-gallery-retry-generation.cjs
           node tests/main-v4-visual-entry-completeness.cjs
           node tests/visual-score-v3.cjs

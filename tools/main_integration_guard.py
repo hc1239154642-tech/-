@@ -237,6 +237,12 @@ AUTHORIZED = {
 
 
     },
+    'tests/wf-hd-background.cjs': {
+        'before': None,
+        'after': ('100644', '4d62960b05279bc3327a6fa5c7aa665609a27cfa'),
+        'test': 'tests/wf-hd-background.cjs',
+        'test_blob': ('100644', '4d62960b05279bc3327a6fa5c7aa665609a27cfa'),
+    },
     'tests/wf-hd-background-dom.py': {
         'before': ('100644', '4d0a6c78ef69a1527d812348a56be6387c2eeb85'),
         'after': ('100644', '15ad502b34229dd60482d3b1cb417eeaa1c00602'),
@@ -462,10 +468,11 @@ AUTHORIZED = {
     },
     'gallery-hd-background.js': {
         'before': ('100644', '7815bca8b5bd94b9d2b07b3a1752c396f996de41'),
-        'after': ('100644', '6d014ed5f0a2373ded275626dd8e1842aeb26053'),
+        'after': ('100644', '4a00900ad1f0e55e8878ec5cf686daec2e810693'),
         'tests': [
             {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', 'e2d23861a0f0aaf9a19804bb6d5e86107e63349c')},
             {'path': 'tests/wf-hd-background-dom.py', 'blob': ('100644', 'be30b2604b17636057da6f8da3dd5c440fa6b4fa')},
+            {'path': 'tests/wf-hd-background.cjs', 'blob': ('100644', '4d62960b05279bc3327a6fa5c7aa665609a27cfa')},
         ],
 
 
@@ -2156,7 +2163,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', 'fd450c3f4655fc869a45e11e88c819519385f295'),
+        'after': ('100644', '01f1dff9a765d861e18da1c0fcdcf937e90bdd55'),
         'tests': [
             {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad')},
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
@@ -2166,7 +2173,8 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '01a906c6bce91a20ab8f9d169affb0705b4daaad')},
             {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '078fd22a28460ef8e056d5181afb45caa6bbc423')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '1592b13639e43833c5997e96b3d5641bf4390d22')},
-                    {'path': 'tests/v4-abcd-r6.cjs', 'blob': ('100644', '221c9f66bb9a4558cea63e6fdbf8724854275fe8')},
+            {'path': 'tests/wf-hd-background.cjs', 'blob': ('100644', '4d62960b05279bc3327a6fa5c7aa665609a27cfa')},
+                    {'path': 'tests/v4-abcd-r6.cjs', 'blob': ('100644', 'a9adab2f9a9c3677f7a953f457ee6579bc1ece5c')},
 ],
 
 
@@ -3340,6 +3348,7 @@ def verify_ledger(rows, old, source, candidate, retired=()):
 
 # Single source of truth for supplemental regression and historical evidence pins.
 PINNED_FILES = (
+    ('tests/wf-hd-background.cjs', '4d62960b05279bc3327a6fa5c7aa665609a27cfa'),
     ('tests/g-action-chain.cjs', 'c451736ed6165416d339bff2ad79edfee328dfce'),
     ('tests/main-v4-legacy-21081725.cjs', '788598a1fb473a36991dd7d5cac7ed632340ef7f'),
     ('tests/main-v4-legacy-84001517.cjs', '7486f079fac7847c99521627cd4c52164ec15028'),
@@ -3401,7 +3410,7 @@ PINNED_FILES = (
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
     ('tests/m144-workflow-single-trigger.cjs', '8984247e0627fab259f0efd9e73b8f216df32611'),
     ('tests/main-v4-bookmark-history-native-storage.py', '151b9a8828c92954d7957cf20cce177da05392b9'),
-    ('.github/workflows/main-v4-initial-admission.yml', '6305c5bcce8d0f68b9d125d328806a8d0f6be8f0'),
+    ('.github/workflows/main-v4-initial-admission.yml', '01f1dff9a765d861e18da1c0fcdcf937e90bdd55'),
     ('tests/main-v4-upload-file-identity.cjs', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
     ('tests/main-v4-upload-file-identity-chromium.py', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
