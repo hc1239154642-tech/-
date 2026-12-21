@@ -336,8 +336,16 @@ jobs:
       - name: Execute Windows native host uninstaller ownership and rollback safety
         shell: pwsh
         run: ./tests/kz-native-host-uninstall-safety.ps1
-      - name: Real Chrome Native Messaging handshake and exact host install/uninstall
+      - name: Install official Chrome for Testing stable for unpacked-extension Native Messaging test
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4
+        id: setup-chrome-for-native-host
+        with:
+          chrome-version: stable
+      - name: Real Chrome for Testing Native Messaging handshake and exact host install/uninstall
         shell: pwsh
+        env:
+          JINGSOU_CHROME_FOR_TESTING: ${{ steps.setup-chrome-for-native-host.outputs.chrome-path }}
+          JINGSOU_CHROME_FOR_TESTING_VERSION: ${{ steps.setup-chrome-for-native-host.outputs.chrome-version }}
         run: ./tests/kz-native-host-chrome-handshake.ps1
       - name: Retain Windows host compile and protocol evidence (not a product installer)
         uses: actions/upload-artifact@v4

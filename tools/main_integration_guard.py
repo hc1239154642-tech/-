@@ -1220,7 +1220,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', '03c735d298a717dc18420391c0fce64dbdd80bbe')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
-            {'path': 'tests/kz-native-host-chrome-handshake.ps1', 'blob': ('100644', 'd22df57b5ba106691e9224e7d7b945da672a6f05')},
+            {'path': 'tests/kz-native-host-chrome-handshake.ps1', 'blob': ('100644', 'ced784b60efa97e85148e679d9c596a7988692ae')},
             {'path': 'tests/main-v4-download-picker-attempt-fence.cjs', 'blob': ('100644', '683d14b65183cf3c1860732c0ec04c5307836c8c')},
         ],
 
@@ -2276,7 +2276,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', 'f3cb4cf7262012f8a5e58f7545cc39614618516b'),
+        'after': ('100644', '8b7db81e89c8d9f4c0c5f9c9d9420ad960ed3e16'),
         'tests': [
             {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad')},
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', '1c438b44ae0e9464a0bee200601c30b6f2576866')},
@@ -3575,7 +3575,7 @@ PINNED_FILES = (
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
     ('tests/m144-workflow-single-trigger.cjs', 'c2303c9dea344a2c5b24a45c45a9d53278918164'),
     ('tests/main-v4-bookmark-history-native-storage.py', '151b9a8828c92954d7957cf20cce177da05392b9'),
-    ('.github/workflows/main-v4-initial-admission.yml', 'f3cb4cf7262012f8a5e58f7545cc39614618516b'),
+    ('.github/workflows/main-v4-initial-admission.yml', '8b7db81e89c8d9f4c0c5f9c9d9420ad960ed3e16'),
     ('tests/main-v4-upload-file-identity.cjs', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
     ('tests/main-v4-upload-file-identity-chromium.py', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
@@ -3657,10 +3657,10 @@ PINNED_FILES = (
     ('tests/kz-native-host-protocol.cjs', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74'),
     ('tests/kz-native-host-uninstall-safety.ps1', 'f2924bf5ae7ebee2e0b3cc60904e58b5c708f950'),
     ('tests/kz-native-host-install-safety.ps1', '655f1db0b2759c1080711b915327dcc50e2ef1d4'),
-    ('tests/kz-native-host-chrome-handshake.ps1', 'd22df57b5ba106691e9224e7d7b945da672a6f05'),
+    ('tests/kz-native-host-chrome-handshake.ps1', 'ced784b60efa97e85148e679d9c596a7988692ae'),
     ('.github/workflows/download-evidence-consistency.yml', '9040259f5037d8b0e25e23c001a3449f7478f3f2'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'd3590d0ee2b74589ebcf2a3a6272262a6decbd93'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '88e007390223572d4e9d81d346e744088a9ccb1f'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', '72637f9baf1d445f8edfbd1294bd1d99aa9803ec'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '049274047b838e2e510baeee0509bc2508e76dba'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),

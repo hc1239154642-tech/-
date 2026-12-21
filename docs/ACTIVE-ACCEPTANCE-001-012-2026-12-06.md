@@ -1,3 +1,10 @@
+## 2026-12-21｜PR102-HEAD-25FBE04-CHROME137-LOAD-EXTENSION-ROOT-CAUSE-30：改用官方 Chrome for Testing 执行真实 Native Messaging
+
+- **根因证据**：Run `50749108531` 的 CDP `Runtime.evaluate` 读回扩展页实际为 `chrome-error://chromewebdata/`，正文 `onochgdfckecfknpfodgdobjhipccmfl is blocked / ERR_BLOCKED_BY_CLIENT`，`chrome.runtime` API 不存在。Chrome 进程及 target 存在，但扩展未被安装。官方 Chrome 文档与 Chromium Extensions 公告确认：Chrome 137 起 branded Chrome 移除 `--load-extension`，Chrome 142 起旧 `--disable-features=DisableLoadExtensionCommandLineSwitch` workaround 不再有效；Chrome for Testing / 非 branded Chromium 保留该测试开关。
+- **整改**：Windows workflow 通过已签名固定提交 `browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4` 安装 Google 官方 Chrome for Testing stable，并将精确 `chrome-path` / `chrome-version` 传入 handshake 脚本。脚本在 CI 明确优先使用该 binary，缺失则 fail-closed；记录实际 browser kind/version/path。移除已失效的 Chrome 142 前 workaround flag，保留真实扩展页 target、script-loaded beacon、DevTools 页面诊断和完整 native begin/chunk/finalize/ack 回执。
+- **验收边界**：这是 Google 官方 Chrome for Testing 浏览器上的真实 Windows Native Messaging 集成，不是模拟协议；它验证宿主注册、扩展 runtime、Native Messaging 和字节/哈希链。官方品牌 Chrome stable 的 GUI「Load unpacked」用户配置安装流程仍需独立人工/实机验收，不冒充已完成。
+- **状态**：待新 HEAD Windows Runner 证明扩展实际加载与 native callback；host build、30 项协议、32 项安装安全、25 项卸载安全此前已通过，但不能继承为本轮 Chrome handshake PASS。
+
 ## 2026-12-21｜PR102-HEAD-A6B104-CDP-ARGUMENT-FIX-29：修正 DevTools target 数组到 Uri 的参数绑定
 
 - **上一轮实际结果**：Run `50748515782` 的 Native Host 编译、自检、30 项协议、32 项安装安全、25 项卸载安全通过；DevTools target 明确包含 `chrome-extension://<id>/test.html`，但 ready beacon 缺失。新增 CDP 诊断函数本轮第一次执行时，在连接 WebSocket 前将 PowerShell `System.Object[]` 直接转换为 `Uri`，导致诊断本身失败；这不是产品或 Chrome 页面状态结论。

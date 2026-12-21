@@ -191,21 +191,31 @@ void run();
   if (-not (Test-Path -LiteralPath (Join-Path $InstallDir "JingSou.KzNativeHost.exe"))) { throw "CHROME_TEST_HOST_EXE_MISSING" }
 
   $ProgramFilesX86 = [Environment]::GetEnvironmentVariable("ProgramFiles(x86)")
-  $ChromeCandidates = @(
-    (Join-Path $env:ProgramFiles "Google\Chrome\Application\chrome.exe"),
-    (Join-Path $ProgramFilesX86 "Google\Chrome\Application\chrome.exe"),
-    (Join-Path $env:LOCALAPPDATA "Google\Chrome\Application\chrome.exe")
-  ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+  if ($env:JINGSOU_CHROME_FOR_TESTING) {
+    $ChromeCandidates = @([string]$env:JINGSOU_CHROME_FOR_TESTING)
+    if (-not (Test-Path -LiteralPath $ChromeCandidates[0])) { throw "CHROME_FOR_TESTING_BINARY_MISSING: $($ChromeCandidates[0])" }
+    $ChromeBrowserKind = "Google Chrome for Testing"
+  } else {
+    $ChromeCandidates = @(
+      (Join-Path $env:ProgramFiles "Google\Chrome\Application\chrome.exe"),
+      (Join-Path $ProgramFilesX86 "Google\Chrome\Application\chrome.exe"),
+      (Join-Path $env:LOCALAPPDATA "Google\Chrome\Application\chrome.exe")
+    ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+    $ChromeCandidates = @($ChromeCandidates)
+    $ChromeBrowserKind = "Google Chrome branded stable"
+  }
   if (-not $ChromeCandidates) { throw "CHROME_TEST_BROWSER_NOT_INSTALLED" }
   # Where-Object can collapse a one-item pipeline result to a scalar string.
   # Wrap it again before indexing, or [0] returns only the first character ("C").
   $ChromeCandidates = @($ChromeCandidates)
   $Chrome = [string]$ChromeCandidates[0]
+  $ChromeVersion = (Get-Item -LiteralPath $Chrome).VersionInfo.ProductVersion
+  Write-Host "Native Messaging browser: $ChromeBrowserKind $ChromeVersion ($Chrome)"
   New-Item -ItemType Directory -Path $ProfileDir -Force | Out-Null
   $ChromeLog = Join-Path $TestRoot "chrome.log"
   $Arguments = @("--headless=new", "--no-first-run", "--no-default-browser-check", "--disable-gpu", "--no-sandbox",
     "--disable-background-networking", "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
-    "--disable-features=DisableLoadExtensionCommandLineSwitch", "--enable-logging=stderr", "--log-file=$ChromeLog", "--remote-debugging-port=0",
+    "--enable-logging=stderr", "--log-file=$ChromeLog", "--remote-debugging-port=0",
     "--disable-extensions-except=$ExtensionDir", "--load-extension=$ExtensionDir",
     "--user-data-dir=$ProfileDir", "chrome-extension://$ExtensionId/test.html")
   $ChromeStart = [System.Diagnostics.ProcessStartInfo]::new()
