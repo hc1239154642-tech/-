@@ -1,3 +1,17 @@
+## 2026-12-21｜PR102-HEAD-08FDA53-FOUR-FIELD-CHROMIUM-IDENTITY-AND-SOURCE-REVIEW-06
+
+- **精确 PR HEAD**：`08fda53f9a9f45c194286100949edfbf34022ea6`；Main Run `50856646101`；Download Run `50856646246`。
+- **完整 CJS**：Main job `156967735057` 差分报告 `BASELINE 192/227, CURRENT 392/392`；`retained_pass=140`、`new_failure_same_test=0`、`prior_failure_still_open=0`、`changed_test_failure=0`、`new_test_failure=0`。
+- **下载四字段 Chromium 实测**：同一 Main job 的真实 Chromium IndexedDB 下载核验读回 `downloadId=101` 且类型为 number；随后对 `taskId`、`taskCreatedAt`、`resultId`、`sourceEngine` 各构造一个带有效重算回执的篡改输入。四项均精确返回 `VERIFICATION_IDENTITY_MISMATCH`，`checkCount=1`，原 `verificationReceipt` 未被覆盖。输出：`DOWNLOAD_VERIFICATION_IDENTITY_FENCE={"checkCount":1,"ok":true,...}`；异步解码期间选择锁定、清除/未完成记录拒绝及精确账本绑定均 PASS。
+- **测试夹具修复过程**：第一次新测试提交把旧 receipt 原样带入篡改字段，生产 `clean()` 正确先拒绝为 `INVALID_VERIFICATION_RECEIPT`，未到身份比较；这不是身份比较失败。夹具现先按篡改后的 check 重新生成合法 receipt，再调用真实 `putCheck()`，使四字段身份比较真正执行；新 HEAD 实测全部通过。生产身份门禁未放宽。
+- **DOM / 下载专项**：Main R13 25/25 PASS；七界面专项 job 22/22 SUCCESS；下载证据专项 job 24/24 SUCCESS；其 Windows job 15/15 SUCCESS。
+- **Windows Native Host**：Main Windows job `156967734526` SUCCESS；真实 Chrome for Testing 执行 begin/chunk/finalize/ack，68 bytes，SHA-256 `d56519cbd3a1f830e3174bf4a0b5ce369f3ef5c389cd3e09b4b367ac5e3dd243`；30 项 framed protocol、25 项卸载安全及精确安装/卸载/注册清理通过。
+- **历史源码审查增量**：I08 当前精确源差分账本新增 download-ledger.js 5、quality-manager.js 8、quality-core.js 6、gallery-quality.js 19 组历史 Blob 对照；本 Run 的 Branch Audit 输出 `recorded_pairs=169`、`REVIEWED_CURRENT=15`、`STALE=106`、`NEEDS_REVIEW=1216`、`remaining_source_review=1322`。完整 corpus 3376 个唯一文本源码变体、3060 个 Blob、0 遗漏；图谱仍不证明行为等价或授权删除。
+- **主准入仍阻断**：所有自动化开发/DOM/下载/Windows 子 Job 成功；最终 Step 35 仅因 I01–I12 均非 PASS 而 BLOCKED。不能把 392/392、四字段 Chromium、真实 Chrome Native Host 或源差分自审转换为 I01–I12 PASS。PR 仍 OPEN / DRAFT / 未合并。
+- **协作边界**：本轮单 Agent；没有真实子代理 spawn 能力，不将并行 CI job 冒充子代理。
+
+---
+
 ## 2026-12-21｜PR102-HEAD-29E60E5-DOWNLOAD-IDENTITY-WINDOWS-CHROME-AND-SEMANTIC-GATE-05
 
 - **精确 PR HEAD**：`29e60e5d8c2d4f51260040be8fe1212483397141`；Main Run `50781318463`；Download Run `50781318493`。
