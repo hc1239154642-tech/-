@@ -15,7 +15,11 @@ $Installed = $false
 
 if (Test-Path -LiteralPath $RegistryPath) { throw "CHROME_TEST_SAFETY_ABORT: pre-existing native messaging registration" }
 if (Test-Path -LiteralPath $InstallDir) { throw "CHROME_TEST_SAFETY_ABORT: pre-existing native host installation" }
-if (Test-Path -LiteralPath $TempDir) { throw "CHROME_TEST_SAFETY_ABORT: pre-existing native host temp directory" }
+if (Test-Path -LiteralPath $TempDir) {
+  $ExistingTempFiles = @(Get-ChildItem -LiteralPath $TempDir -Force)
+  if ($ExistingTempFiles.Count -gt 0) { throw "CHROME_TEST_SAFETY_ABORT: non-empty native host temp directory" }
+  Remove-Item -LiteralPath $TempDir -Force
+}
 
 function global:Read-Host {
   param([string]$Prompt)
