@@ -3264,3 +3264,11 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **状态**：上述源码/夹具/Guard 修复已提交到 PR 分支，等待新 HEAD 的全量 CJS、下载专项、Windows Chrome 与主准入重新执行。七界面离线 DOM 联测 PASS 不等于七份视觉人工验收；Windows Runner PASS 也不等于用户设备实机安装验收。I01–I12 功能门禁仍按真实证据独立判定，PR 保持 Draft。
 
 - **Windows 启动补强追加**：对上一条记录中的 Chrome 启动修复再做了一次稳健化：不再依赖 `Start-Process` 的参数拼接，改用 `.NET ProcessStartInfo.ArgumentList` 逐参数传递并设置隔离工作目录，避免可执行路径含空格时被拆成 `C`。Guard 中 Chrome 测试 Blob pin 已同步；该修复仍以新 Windows Runner 的真实握手结果为准。
+
+## 2026-12-21｜BATCH-1-CJS-REPLAY-23：复跑后暴露的三项夹具/快照残余问题
+
+- **复跑证据**：主准入 Run `50732789436` 的 CJS artifact `17408144601`，merge checkout `0a859437b2ee62fc7b82b35b5392369ee5f8e0fb`，仍为 389/392 PASS、3 FAIL；本次失败不是下载身份链回归，而是三个独立的测试/历史证据问题。
+- **历史快照第二处 Blob 漂移**：`tests/m146-yandex-tr-and-visual-picker-contract.cjs` 在不可变 source snapshot commit `6d15b3cbe2380be3907d2c7b5ce02e106251548e` 的真实 Blob 为 `94107b39ea51455f8ccda9098b9955c6c8265e58`，历史 current-source-reconciliation 记录为 `71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1`。已只修正 `latest_increment.current_source_reconciliation.current_tests` 中对应映射，其他历史 CI 证据和历史 commit 不改写。
+- **图库关闭/重开夹具**：并发提交期间重复插入了 `livePublishQueue` 声明，导致 Identifier already declared。已收敛为单一夹具声明。
+- **重试结果夹具诊断**：已修正先前错误引用未定义的 `oldResults`，恢复既有“失败保留 old、成功替换 new”断言，并把 local/trusted/failAt/groupChanged 与实际图片状态写入失败上下文；若再失败，将据此修生产逻辑，不会放宽旧结果保护。
+- **Guard**：同步更新两个 CJS 测试与来源继承门禁 JSON 的精确 Blob pin。新 HEAD 的完整 CJS、Windows Chrome、下载专项和七界面仍需复跑。
