@@ -55,7 +55,7 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
    const latest={engineTabs:{a:1,b:2}};
    const snapshot={engineTabs:{...latest.engineTabs,a:tab.id}};
    await vm.runInNewContext('(async()=>{'+closePrior+'})()',{
-    tab,latest,originalGroupId:groupId,oldTabId:1,oldTabSnapshot,chrome:e.c.chrome,
+    tab,latest,generation:1,originalGroupId:groupId,oldTabId:1,oldTabSnapshot,chrome:e.c.chrome,
     engine:{id:'a'},data:{},confirmedGalleryTab:async()=>1,traceCollectorClose:()=>{}
    });
    A.equal(Boolean(e.tabs[1]),keep);
