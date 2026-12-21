@@ -1,6 +1,7 @@
 """Exercise the actual verifier and IndexedDB using an isolated Chromium page."""
 import argparse
 import sys
+import json
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -73,7 +74,14 @@ def run():
             page.evaluate("finishDecode()")
             page.wait_for_function("JingSouDownloadLedger.checks().then(rows => rows.length === 1)", timeout=5000)
             assert "#101" in page.evaluate("verificationPrompt")
-            assert page.evaluate("JingSouDownloadLedger.checks().then(rows => rows.map(r => r.downloadId))") == [101]
+            check_readback = page.evaluate("""async () => (await JingSouDownloadLedger.checks()).map(row => ({
+                downloadId: row.downloadId, type: typeof row.downloadId
+            }))""")
+            print("DOWNLOAD_VERIFICATION_CHECK_READBACK=" + json.dumps(check_readback, sort_keys=True))
+            assert check_readback == [{"downloadId": 101, "type": "number"}], (
+                "verification check must persist exact numeric download ID 101; "
+                f"readback={check_readback!r}"
+            )
 
             rejected = page.evaluate("""async () => {
                 const ledger = JingSouDownloadLedger;
