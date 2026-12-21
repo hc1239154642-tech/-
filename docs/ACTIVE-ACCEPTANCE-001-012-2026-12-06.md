@@ -1,3 +1,14 @@
+## 2026-12-21｜MAIN-ADMISSION-UBUNTU-26-APT-403-01：主准入 Chromium 环境失败修复
+
+- **失败证据**：PR HEAD `8e6e825ad13a221c98843f02f59db84182a11017`，Main Run `50770041416` 的全量 CJS 差分 artifact `17424622141` 明确 **392/392 PASS、0 FAIL**；但主准入在 `Prepare browser for offline integration checks` 失败，随后 Chromium 步骤按依赖关系 SKIPPED。
+- **精确环境根因**：`ubuntu-latest` 已落到 Ubuntu 26.04 / resolute；Playwright `install --with-deps` 执行 apt 时 Microsoft 生产源 `packages.microsoft.com/ubuntu/26.04/prod` 返回 HTTP 403，导致浏览器依赖安装退出码 100。此失败不是生产源码、Guard 或 CJS 回归失败。
+- **修复**：将 `.github/workflows/main-v4-initial-admission.yml` 中主准入和历史回放两个 Ubuntu Job 都固定到 `ubuntu-24.04`，与已通过的下载专项 Chromium runner 保持一致；不跳过浏览器安装、不使用旧缓存绕过依赖，也不降低 DOM 测试门槛。
+- **Guard**：工作流精确 Blob pin 已同步；本台账 Blob 将在下一提交同步。
+- **状态**：等待新 HEAD 完整主准入、浏览器 DOM、Guard 和历史回放重跑。当前旧 HEAD 的 CJS 392/392 可作为该 SHA 证据，不迁移到新 SHA。
+- **协作**：没有真实子代理 spawn 能力；本轮为单 Agent 定位与修复。
+
+---
+
 ## 2026-12-21｜PR102-HEAD-3887-R13-CJS-UI-WINDOWS-RECHECK-04：R13 与完整 UI/下载回归闭环
 
 - **精确 PR HEAD**：`3887e85f3f2fc75faf6fde2beaa82513f28cbe46`；Main merge-checkout `3e40933b57ac7704530cd30946aa240d11a4ce19`。
