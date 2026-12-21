@@ -3275,9 +3275,9 @@ AUTHORIZED = {
     },
     'tests/v4-feedback-r14.cjs': {
         'before': ('100644', 'c309883ff3ad354932b6bba574b0f5ddea5fa77e'),
-        'after': ('100644', '4d330288afdde561ddab40a4e6340db80ee89858'),
+        'after': ('100644', '84992b57ecf5762d54b27cb201fd4f4ab88f1adb'),
         'test': 'tests/v4-feedback-r14.cjs',
-        'test_blob': ('100644', '4d330288afdde561ddab40a4e6340db80ee89858'),
+        'test_blob': ('100644', '84992b57ecf5762d54b27cb201fd4f4ab88f1adb'),
 
     },
     'tests/wf-ef-final-provenance.cjs': {
