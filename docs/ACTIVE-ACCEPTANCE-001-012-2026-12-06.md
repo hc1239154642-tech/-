@@ -1,3 +1,15 @@
+## 2026-12-21｜CI-BATCH-REGRESSION-07：下载证据、原图候选与 CI 准入闭环
+
+父基线：PR #102 HEAD cd025ea485c1af52bdf6eb2e55526b70aa2589b6，分支 fix/v4-host-feedback-20261207，OPEN / DRAFT / 未合并。并行提交 11a060c 已修复 R13 Playwright 生命周期与图库批次租约所有权；cd025e 已修复下载身份分组及历史字节证据语义，本批次保留两项成果。
+
+- Main admission 的 IMU 来源测试此前在 fixture restore 之前执行；缺源 SKIP 不能作为 CI 验收。已将带 SHA-256/Git blob/字节数三重校验的 fixture restore 前移，并在主 admission Job 设置 IMU_SOURCE，确保外部来源验证真实执行。
+- Windows install safety 测试替身在 dotnet 正常返回路径只设置全局 LASTEXITCODE；已增加调用者脚本作用域同步，保留非零退出注入和 rollback 断言。
+- search-continuation.js：原图候选 provenance 的有界保留由 32 提高到 48，修复 v4-abcd-r12 的 40 条有效候选被截断；不扩大 HD 扫描 16 项上限，不把详情页候选混入原图候选池。
+- tests/main-v4-admission-evidence.cjs：历史 run 的 current_tests Blob 改用记录的 merge_head/current_snapshot.commit 和 Tree SHA 验证，避免把当前 PR 工作树合法修改误判成历史快照漂移。V4-FUNCTION-INHERITANCE-GATE.json 的八个历史 Blob 值逐字节恢复到原始快照。
+- tests/ad-full-original-regression.py：kz-native-host-protocol.cjs 需要真实 Windows host.exe，改为显式 delegated_tests 并由 Windows native-host job 执行；Linux 通用 CJS gate 精确检查委派清单，整体 workflow 仍受 Windows job 成败约束。
+- Guard 同步 workflow、PowerShell test、历史快照 test、CJS runner、source-audit JSON、search-continuation 与 v4-abcd-r6 dependent pin；gallery.js 与 persistent-task-queue 的 m150 test 依赖、search-continuation 的 v4-abcd-r12 test 依赖一并登记。
+- 完整 CJS 差分仍有多项 VM fixture 缺少 globalSearchManager、galleryGenerationValue、isGalleryRetryGeneration、globalManagerSettingsReady、mutateSearchHistory、syncPageCollectionResume 等上下文，以及 gallery close/reopen、selected-search dispatch、download-picker source anchors、M149 等失败。没有删测试或放宽失败门槛；完整 CJS gate 仍 BLOCKED，必须在新 HEAD 逐项复测并清零后才可构建测评包。
+
 ## 2026-12-21｜PR #102 HEAD 711ed4e4 两项 CI 阻断复核（CI-ENV-PY-SYNTAX-RECHECK-02）
 
 - **精确基线**：PR #102 `711ed4e44ae2c3319662aecec95223be9a4c9b1c`，Tree `120dadacb86ddfdba225a346714130664fcc3825`，分支 `fix/v4-host-feedback-20261207`，OPEN / DRAFT / 未合并。此记录只前置，不改写本条之后的历史台账字节。

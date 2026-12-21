@@ -39,6 +39,7 @@ function dotnet {
   [IO.File]::WriteAllText((Join-Path $outputPath "JingSou.KzNativeHost.exe"), ("host-build-" + $script:BuildCalls))
   cmd /c exit $script:DotnetExitCode
   $global:LASTEXITCODE = [int]$script:DotnetExitCode
+  Set-Variable -Scope 1 -Name LASTEXITCODE -Value ([int]$script:DotnetExitCode)
 }
 
 function Set-Item {

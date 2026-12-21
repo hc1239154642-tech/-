@@ -172,6 +172,9 @@ A.ok(Number.isInteger(replayLatest.current_test_coverage.local_pending_files) &&
 A.equal(replayLatest.local_test_validation.local_pass, 44);
 A.equal(replayLatest.local_test_validation.local_environment_blocked, 1);
 A.equal(replayLatest.records.length, 27);
+const replaySnapshotCommit = replayLatest.merge_head;
+A.ok(/^[a-f0-9]{40}$/.test(replaySnapshotCommit));
+A.equal(childProcess.execFileSync('git', ['rev-parse', replaySnapshotCommit + '^{tree}'], {cwd:replayRoot, encoding:'utf8'}).trim(), replayLatest.tree);
 const replayBaselineKeys = new Set(replayBaseline.records.map(r => r.path + '|' + r.legacy_blob));
 const replayMappedKeys = new Set();
 const replayTestFiles = new Map();
@@ -189,9 +192,8 @@ for (const row of replayLatest.records) {
     const absolute = replayPath.resolve(replayRoot, current.path);
     const relative = replayPath.relative(replayRoot, absolute);
     A.ok(relative && !relative.startsWith('..') && !replayPath.isAbsolute(relative), 'current test escaped repository root');
-    const bytes = replayFs.readFileSync(absolute);
-    const actualBlob = replayCrypto.createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
-    A.equal(actualBlob, current.blob, 'current test blob drift: ' + current.path);
+    const actualBlob = childProcess.execFileSync('git', ['rev-parse', replaySnapshotCommit + ':' + current.path], {cwd:replayRoot, encoding:'utf8'}).trim();
+    A.equal(actualBlob, current.blob, 'historical replay test blob drift: ' + current.path);
     A.ok(/^CI_PASS_RUN_[0-9]+$/.test(current.status) || current.status === 'LOCAL_NODE22_PASS_CI_PENDING' || current.status === 'CI_PENDING');
     if (current.status === 'LOCAL_NODE22_PASS_CI_PENDING') {
       A.ok(/^[a-f0-9]{64}$/.test(current.local_log_sha256));
@@ -282,10 +284,11 @@ A.equal(sourceReconciliation.run_484564.python_dom.passed, 20);
 A.equal(sourceReconciliation.run_484564.python_dom.failed, 0);
 A.equal(sourceReconciliation.run_484564.raw_replay.raw_pass, 1);
 A.equal(sourceReconciliation.run_484564.raw_replay.raw_nonzero, 26);
+const sourceSnapshotCommit = sourceReconciliation.current_snapshot.commit;
 for (const current of sourceReconciliation.current_tests) {
   A.ok(current.path.startsWith('tests/') && !current.path.split('/').includes('..'));
-  const bytes = replayFs.readFileSync(replayPath.resolve(replayRoot, current.path));
-  A.equal(blobSha(bytes), current.blob, 'current-source reconciliation test blob drift: ' + current.path);
+  const actualBlob = childProcess.execFileSync('git', ['rev-parse', sourceSnapshotCommit + ':' + current.path], {cwd:replayRoot, encoding:'utf8'}).trim();
+  A.equal(actualBlob, current.blob, 'source-snapshot test blob drift: ' + current.path);
   A.ok(/^CI_PASS_RUN_[0-9]+$/.test(current.status) || current.status === 'CI_PENDING');
   if (current.status === 'CI_PENDING') A.ok(Array.isArray(current.previous_evidence) && current.previous_evidence.length >= 2);
 }

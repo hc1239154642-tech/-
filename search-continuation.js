@@ -123,7 +123,8 @@ function candidateUrls(image){
       const key=canonicalResourceIdentity(value)||u.href;byIdentity.set(key,value);
     }catch{}
   }
-  return [...byIdentity.values()].slice(-32);
+  // Keep provenance bounded without discarding valid original candidates after entry 32.
+  return [...byIdentity.values()].slice(-48);
 }
 function joinProvenance(existing,incoming){
   const sourcePages=[...new Set([...knownSources(existing),...knownSources(incoming)])];

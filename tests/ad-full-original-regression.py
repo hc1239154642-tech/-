@@ -5,8 +5,9 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 baseline='86e8c324f33c45f5d2a85c687bc0ccb59c2d1427'
 out=Path(os.environ.get('RUNNER_TEMP','/tmp'))/'jingsou-original-regression.json'
+DELEGATED_TESTS={'kz-native-host-protocol.cjs':'windows-native-host-protocol'}
 def suite(where):
-    files=sorted((where/'tests').glob('*.cjs'))
+    files=sorted(p for p in (where/'tests').glob('*.cjs') if p.name not in DELEGATED_TESTS)
     def run(p):
         start=time.monotonic()
         digest=hashlib.sha256(p.read_bytes()).hexdigest()
@@ -46,10 +47,11 @@ for name,x in q.items():
     groups[k].append(name)
 groups['missing_test']=sorted(set(p)-set(q))
 bad=[x for x in current if x['code']]
-report={'baseline':baseline,'head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'baseline_total':len(prior),'baseline_passed':sum(x['code']==0 for x in prior),'total':len(current),'passed':len(current)-len(bad),'failed':len(bad),'classification':groups,'baseline_results':prior,'results':current}
+report={'baseline':baseline,'head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'baseline_total':len(prior),'baseline_passed':sum(x['code']==0 for x in prior),'total':len(current),'passed':len(current)-len(bad),'failed':len(bad),'classification':groups,'delegated_tests':DELEGATED_TESTS,'baseline_results':prior,'results':current}
 out.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
 print('BASELINE',report['baseline_passed'],'/',report['baseline_total'],'CURRENT',report['passed'],'/',report['total'],flush=True)
 for key,values in groups.items():print(key,len(values),', '.join(values) if 'pass' not in key else '',flush=True)
+print('delegated_tests',len(DELEGATED_TESTS),json.dumps(DELEGATED_TESTS,sort_keys=True),flush=True)
 # Surface the actual failing assertions as well as the report artifact.
 # Keep output bounded and never print successful test logs.
 for failure in bad:
