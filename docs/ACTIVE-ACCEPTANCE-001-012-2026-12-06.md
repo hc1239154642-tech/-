@@ -3274,3 +3274,5 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **Guard**：同步更新两个 CJS 测试与来源继承门禁 JSON 的精确 Blob pin。新 HEAD 的完整 CJS、Windows Chrome、下载专项和七界面仍需复跑。
 
 - **Chrome 实际握手失败新证据**：Run `50732789436` 的 Windows Native Host job 已成功构建、安装并写入精确扩展 ID 注册，但 Chrome 启动后 45 秒内未触发 MV3 service worker 向本地回报端发送结果，最终 `CHROME_NATIVE_HOST_HANDSHAKE_TIMEOUT`。为隔离 service-worker 生命周期/唤醒不确定性，已将测试入口改为直接打开真实 Chrome 扩展页 `chrome-extension://<derived-extension-id>/test.html`，由扩展页执行 connectNative 的 begin/chunk/finalize/ack，再通过 localhost 回报；保留动态 RSA key 派生扩展 ID、真实 Chrome、安装/注册、字节 SHA-256、卸载与清理断言。新 HEAD Windows Runner 尚未复测，不能标记 PASS。
+
+- **Chrome 回报通道诊断加固**：Run `50733969292` 中动态扩展 ID、安装和 Chrome 进程启动均完成，但本地回报监听器没有收到请求，45 秒超时。尚不能据此断言 Native Host 没有启动，也不能断言是 CORS 根因。已将扩展页回报从 JSON POST/fetch 改为简单 GET 导航，消除预检请求变量，并让监听器直接解析带编码 JSON 的查询参数；下一次 Windows 实跑将继续区分“扩展页未执行 / connectNative 失败 / 主机协议失败 / 回报失败”。
