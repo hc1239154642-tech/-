@@ -11,7 +11,7 @@ async function exercise(src){
  const plainProof=Q.checkFile(file,plain);
  for(const [name,record,proof,expected] of [
   ["stable",original,match,"match"],["timestamp-only",{...original,updatedAt:9},match,"match"],["stable-mismatch",original,mismatch,"mismatch"],
-  ["plain",plain,plainProof,"plain"],["byte-count",{...original,bytesReceived:513,totalBytes:513},match,"stale"],["disk-file-removed",{...original,fileExists:false},match,"stale"],["disk-existence-unknown",{...original,fileExists:undefined},match,"stale"],["gallery-generation-changed",{...original,taskCreatedAt:101},match,"stale"],["total-bytes",{...original,totalBytes:999},match,"stale"],
+  ["plain",plain,plainProof,"plain"],["byte-count",{...original,bytesReceived:513,totalBytes:513},match,"stale"],["disk-file-removed",{...original,fileExists:false},match,"historical"],["disk-existence-unknown",{...original,fileExists:undefined},match,"historical"],["gallery-generation-changed",{...original,taskCreatedAt:101},match,"stale"],["total-bytes",{...original,totalBytes:999},match,"stale"],
   ["mime",{...original,reportedMime:"image/jpeg"},match,"stale"],["width",{...original,verifiedOriginalWidth:3000},match,"stale"],["height",{...original,verifiedOriginalHeight:2000},match,"stale"],
   ["hash",{...original,verifiedOriginalSha256:"b".repeat(64)},match,"stale"],["evidence-id",{...original,photoEvidenceId:"photo-b"},match,"stale"],
   ["missing-hash",{...original,verifiedOriginalSha256:""},match,"stale"],["missing-evidence",{...original,photoEvidenceId:""},match,"stale"],
@@ -24,6 +24,7 @@ async function exercise(src){
    const saved=JSON.stringify(proof),group=Q.summarize({11:record},{11:proof})[0],v=group.latest.verification;
    eq(group.verified,["match","plain"].includes(expected));eq(group.originalHashMatched,expected==="match");eq(group.originalHashMismatch,expected==="mismatch");
    if(expected==="stale"){eq(v.status,"verification-inconclusive");eq(v.reason,"DOWNLOAD_VERIFICATION_BASELINE_CHANGED");eq(v.originalAuthenticity,"not-established");eq(Q.rows([group])[0].verificationStatus,"verification-inconclusive");}
+   else if(expected==="historical"){const disk=record.fileExists===false?"missing":"unknown";eq(v.status,"verified-pass");eq(v.currentDiskStatus,disk);eq(group.verified,false);eq(Q.rows([group])[0].verificationStatus,"verified-pass");eq(Q.rows([group])[0].currentDiskStatus,disk);}
    else eq(v,proof);
    eq(JSON.stringify(proof),saved);rows.push({name,pass:true});
   }catch(e){rows.push({name,pass:false,error:String(e.message||e)})}
@@ -40,6 +41,7 @@ function exerciseIdentity(src){
  ['same hash, different attempt IDs',[a,{...a,id:2}],1],
  ['same hash, case difference',[a,{...a,id:2,identityHash:a.identityHash.toUpperCase()}],1],
  ['same hash, changed display fields',[a,{...a,id:2,resultId:'changed'}],1],
+ ['same hash, different generation',[a,{...a,id:2,taskCreatedAt:2}],2],
  ['legacy retries remain grouped',[{...a,identityHash:undefined},{...a,id:2,identityHash:undefined}],1],
  ['hashed and legacy remain separate',[a,{...a,id:2,identityHash:undefined}],2],
  ['invalid hashes cannot merge distinct attempts',[{...a,identityHash:'broken'},{...a,id:2,identityHash:'broken'}],2],

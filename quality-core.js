@@ -34,7 +34,7 @@
     // with legacy (missing-generation) records or another malformed attempt.
     if(generation===null)return JSON.stringify(['unconfirmed-attempt',Number(r.id)]);
     if(typeof r.identityHash==='string'&&/^[a-f0-9]{64}$/i.test(r.identityHash))
-      return JSON.stringify(['sha256',r.identityHash.toLowerCase(),clean(r.taskId),clean(r.resultId),generation]);
+      return JSON.stringify(['sha256',r.identityHash.toLowerCase(),clean(r.taskId),generation]);
     // Malformed nonempty hashes cannot be treated as trusted legacy identities.
     if(r.identityHash!=null&&r.identityHash!=='')return JSON.stringify(['unconfirmed-attempt',Number(r.id)]);
     return JSON.stringify([clean(r.taskId),generation,clean(r.resultId)]);
