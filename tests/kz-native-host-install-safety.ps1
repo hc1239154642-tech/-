@@ -1,7 +1,8 @@
 $ErrorActionPreference = "Stop"
 $TestRoot = Join-Path $env:RUNNER_TEMP ("kz-native-host-install-safety-" + [guid]::NewGuid().ToString("N"))
 $OriginalLocalAppData = $env:LOCALAPPDATA
-$RegistryPath = "HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.jingsou.kz_native_host"
+$global:RegistryPath = "HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.jingsou.kz_native_host"
+$RegistryPath = $global:RegistryPath
 $InstallScript = Join-Path $PSScriptRoot "..\tools\kz-native-host\install.ps1"
 $ExtensionId = "a" * 32
 $global:BuildCalls = 0
