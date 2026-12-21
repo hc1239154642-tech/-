@@ -24,8 +24,9 @@ async function exercise(src){
     remove:async k=>{removes++;if(mode==="remove-error")throw Error("remove fault");delete data[k];if(mode==="reopen-alias-remove")reopen();}
    }}}};
    const done=new Function(...Object.keys(env),code)(...Object.values(env));handler(7);
-   let error=false;try{await done()}catch(e){error=true}
-   eq(error,["write-error","remove-error"].includes(mode));
+   let error="";try{await done()}catch(e){error=String(e?.message||e)}
+   const expectedError=["write-error","remove-error"].includes(mode);
+   if(Boolean(error)!==expectedError)throw Error("unexpected gallery close/reopen error: "+(error||"none"));
    if(["already-open","reopen-read","reopen-named-write","reopen-alias-remove","reopen-legacy-read","write-error"].includes(mode)){eq(data,before);}
    else if(mode==="legacy"){eq(data,{});}
    else if(mode==="completed"){eq(data[key],original);eq(data.extractedImages,undefined);}
