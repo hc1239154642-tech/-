@@ -66,11 +66,9 @@ with sync_playwright() as p:
  ck(not any('javascript:' in x['url'] for x in rows),'unsafe metadata URL rejected')
 
  # Open shadow roots and same-origin iframe documents are scanned with a shared cap.
- g.set_content('''<!doctype html><html><body>
-   <div id="shadow-host"></div>
-   <iframe id="same-origin"></iframe>
-   <iframe id="cross-origin" src="https://cross-origin.example/blocked"></iframe>
- </body></html>''')
+ g.route('https://example.com/frame-page',lambda r:r.fulfill(status=200,content_type='text/html',body='<!doctype html><html><body><div id="shadow-host"></div><iframe id="same-origin"></iframe><iframe id="cross-origin" src="https://cross-origin.example/blocked"></iframe></body></html>'))
+ g.goto('https://example.com/frame-page')
+ ck(g.evaluate('location.origin')=='https://example.com','same-origin iframe fixture uses a real matching document origin')
  g.evaluate('''()=> {
    const host=document.querySelector('#shadow-host'),shadow=host.attachShadow({mode:'open'});
    shadow.innerHTML='<img src="https://assets.example/shadow-image.png"><div id="shadow-pseudo"></div>';

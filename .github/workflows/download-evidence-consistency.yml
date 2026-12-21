@@ -1,8 +1,6 @@
 name: Download evidence consistency regression
 
 on:
-  push:
-    branches: [fix/v4-host-feedback-20261207]
   pull_request:
     branches: [main]
     types: [opened, reopened, synchronize, ready_for_review]
@@ -30,6 +28,16 @@ on:
       - "tests/ad-original-python-dom.py"
       - "tests/host-scope-icon-dom.py"
       - "tests/v4-version-identity.py"
+      - "tests/v4-r13-extraction-dom.py"
+      - "tests/main-v4-admission-evidence.cjs"
+      - "tests/ad-full-original-regression.py"
+      - "tests/v4-abcd-r12.cjs"
+      - "tests/m150-photo-batch-recovery.cjs"
+      - "tests/main-v4-download-verification-baseline.cjs"
+      - "tests/main-v4-batch-gallery-identity-joint.cjs"
+      - "tests/m144-workflow-single-trigger.cjs"
+      - "docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json"
+      - ".github/workflows/main-v4-initial-admission.yml"
       - "version_identity.py"
       - "network-admission.js"
       - "persistent-task-queue.js"

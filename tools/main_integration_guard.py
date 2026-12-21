@@ -2250,7 +2250,7 @@ AUTHORIZED = {
         'before': ('100644', 'ea95440a59c6a97c71ad97eda5d09ef45d5b97ad'),
         'after': ('100644', 'dd6d1a28c586996dc191f7213450fdb767603513'),
         'test': 'tests/m144-workflow-single-trigger.cjs',
-        'test_blob': ('100644', 'db18d65b43c7f87c83439562ce409260a63ae813'),
+        'test_blob': ('100644', 'c2303c9dea344a2c5b24a45c45a9d53278918164'),
 
 
 
@@ -2532,7 +2532,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'e96c4f3f546b4bca640e7baa79bc2a518c1a1854')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'cbc6dcfa2735981279d1b5ebc471e283465637f2')},
             {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', 'cc0a0a2198241fd4134c3ff4b427acd4e348838b')},
-            {'path': 'tests/v4-r13-extraction-dom.py', 'blob': ('100644', '587e2bded195b104a073cb2f77487bf640596381')},
+            {'path': 'tests/v4-r13-extraction-dom.py', 'blob': ('100644', '92c0e0236406bd420e6bd246b147b9659f3de3fd')},
         ],
 
 
@@ -3401,9 +3401,9 @@ AUTHORIZED = {
     },
     'tests/v4-r13-extraction-dom.py': {
         'before': ('100644', '8d0409ffa9dc16a9548a1c932875c86eb652c6a3'),
-        'after': ('100644', '587e2bded195b104a073cb2f77487bf640596381'),
+        'after': ('100644', '92c0e0236406bd420e6bd246b147b9659f3de3fd'),
         'test': 'tests/v4-r13-extraction-dom.py',
-        'test_blob': ('100644', '587e2bded195b104a073cb2f77487bf640596381'),
+        'test_blob': ('100644', '92c0e0236406bd420e6bd246b147b9659f3de3fd'),
     },
 
     'tests/host-scope-icon-dom.py': {
@@ -3545,7 +3545,7 @@ PINNED_FILES = (
     ('tests/main-v4-visual-upload-recovery.cjs', '370ec3294998d38ec2ef2ab37af76dce9c8e16a0'),
     ('tests/main-v4-upload-evidence.cjs', '791cd15f19869508f89c358d60199639faa51f14'),
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
-    ('tests/m144-workflow-single-trigger.cjs', 'db18d65b43c7f87c83439562ce409260a63ae813'),
+    ('tests/m144-workflow-single-trigger.cjs', 'c2303c9dea344a2c5b24a45c45a9d53278918164'),
     ('tests/main-v4-bookmark-history-native-storage.py', '151b9a8828c92954d7957cf20cce177da05392b9'),
     ('.github/workflows/main-v4-initial-admission.yml', '43be90df2c5134acac3b200955474c03f9d3aa49'),
     ('tests/main-v4-upload-file-identity.cjs', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
@@ -3630,7 +3630,7 @@ PINNED_FILES = (
     ('tests/kz-native-host-protocol.cjs', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74'),
     ('tests/kz-native-host-uninstall-safety.ps1', 'f2924bf5ae7ebee2e0b3cc60904e58b5c708f950'),
     ('tests/kz-native-host-install-safety.ps1', 'e6846d6bb637028e790b537c7fbadad527604589'),
-    ('.github/workflows/download-evidence-consistency.yml', '1acb21b61da5f2e7406fc9f0f46b223535618d28'),
+    ('.github/workflows/download-evidence-consistency.yml', '451d57556cbc588c10b43b133b8ade30b41b5a95'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
 )
 

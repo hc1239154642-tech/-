@@ -1,3 +1,13 @@
+## 2026-12-21｜CI-BATCH-REGRESSION-09：R13 同源 iframe 夹具与下载 CI 单触发
+
+父基线：PR #102 HEAD 3a533c6dda265a9a226aba0fb6ec277715e6d74b，分支 fix/v4-host-feedback-20261207，OPEN / DRAFT / 未合并。
+
+- Run 50701266831 的 UI DOM 回归中，R13 的 Playwright 生命周期修复已生效，OG/JSON-LD 和 Shadow DOM 断言通过；iframe-image 仍未采集。定位为测试夹具将顶层页面留在 about:blank，却向提取函数传入 https://example.com/frame-page，导致实际 iframe origin 与模拟 location.origin 不一致。生产代码正确拒绝 origin 不匹配；现改为 route.fulfill + goto 到真实 https://example.com/frame-page，再建立 srcdoc 同源 iframe，并显式断言顶层 origin，保留跨源 iframe 拒绝断言。
+- 同一 Run 的 Full V4 Guard Python 语法和 self-test 通过；唯一阻断是 quality-core.js 的下载验证回归测试 Blob 与 cd025e 新测试不一致。已在 3a533c 提交中将该依赖精确同步到 810660...，待新 Runner 确认。
+- Download evidence workflow 原来同时监听 push 与 pull_request，同一 PR 更新可能生成重复事件并互相替换 pending run。现改为 PR-only，保留 main 分支 PR synchronize 触发；扩展 paths 覆盖 R13、历史快照、CJS runner、原图候选、m150、下载验证测试及两个 admission workflow。tests/m144-workflow-single-trigger.cjs 增加下载工作流单触发断言，防止 push/PR 双重运行回归。
+- 同步 Guard 中 R13 Python test、统一触发契约 test 和 download-evidence workflow 的精确 Blob pin。
+- Run 50701273142（24e5a6b）中 Windows native-host build/protocol 14/14 PASS、historical replay 7/7 PASS；CJS gate 仍未通过。新的 R13 fixture、Full Guard、CJS 和 Windows job 必须在最新 HEAD 重新执行，不能把旧 HEAD 的 PASS 搬到新 HEAD。
+
 ## 2026-12-21｜CI-BATCH-REGRESSION-08：quality-core 依赖测试 Blob 闭环
 
 父基线：PR #102 HEAD 24e5a6b4ff5c6224fdbb4fb5c76b4270664a3ba3。Run 50701266831 的 Full V4 Guard 已通过 Python 语法和 self-test，但最终 admission 明确阻断于 quality-core.js -> tests/main-v4-download-verification-baseline.cjs 的 regression identity mismatch。生产 quality-core.js 已在 cd025e 更新，关联测试实际 Blob 为 810660d7b13d8fd88fbb344266f001ba3d20b291，Guard 仍登记旧 Blob 22eae6e48da5f7fb3307567bbf63edfb5e4ecc9d。本次仅同步该依赖测试的精确 Blob，不改测试预期、不绕过 Guard。新 Runner 仍须验证 Full Guard、CJS、Chromium 和 Windows Native Host。
