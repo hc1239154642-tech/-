@@ -96,7 +96,7 @@ const detailParent = {
 assert.equal(quality.chooseOriginalCandidate(detailParent).status, "no-distinct-original",
   "detail-page candidates never enter the original pool without explicit user selection");
 const promotedDetailParent = quality.selectDetailPageCandidate(detailParent, "https://cdn.example/full.jpg");
-assert.deepEqual(quality.selectedDetailPageCandidateUrls(promotedDetailParent), ["https://cdn.example/full.jpg"]);
+assert.deepEqual(Array.from(quality.selectedDetailPageCandidateUrls(promotedDetailParent)), ["https://cdn.example/full.jpg"]);
 assert.equal(quality.chooseOriginalCandidate(promotedDetailParent).url, "https://cdn.example/full.jpg",
   "an explicitly selected, linked, materially larger detail candidate becomes an unverified original candidate");
 assert.equal(promotedDetailParent.originalVerified, false);
