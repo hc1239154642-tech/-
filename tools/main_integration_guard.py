@@ -1220,7 +1220,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', '03c735d298a717dc18420391c0fce64dbdd80bbe')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
-            {'path': 'tests/main-v4-download-picker-attempt-fence.cjs', 'blob': ('100644', '61e32cc30b1029c4335b2e55cafc9b00db880ff4')},
+            {'path': 'tests/main-v4-download-picker-attempt-fence.cjs', 'blob': ('100644', 'c6af9885b3aa97299ca2dfdfd5dbc4b0533380cb')},
         ],
 
 
@@ -1401,9 +1401,9 @@ AUTHORIZED = {
     },
     'tests/gallery-patch6-behavior.cjs': {
         'before': ('100644', '9cbbd1c07a2aad2e2dcda88af22397649687f810'),
-        'after': ('100644', 'f8e502f2bf257eb9705f3dc150698a707ca1ad8d'),
+        'after': ('100644', '3885932c60d99340424e5014c8f19d3db43152d8'),
         'test': 'tests/gallery-patch6-behavior.cjs',
-        'test_blob': ('100644', 'f8e502f2bf257eb9705f3dc150698a707ca1ad8d'),
+        'test_blob': ('100644', '3885932c60d99340424e5014c8f19d3db43152d8'),
 
 
 
@@ -2546,13 +2546,13 @@ AUTHORIZED = {
             {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', 'e41710d699582def004ff437f577cc38db10ede5')},
             {'path': 'tests/v4-r13-extraction-dom.py', 'blob': ('100644', '6b58e14a54cbc83cb3b7d23f5acffa6324359370')},
             {'path': 'tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'blob': ('100644', '049274047b838e2e510baeee0509bc2508e76dba')},
-            {'path': 'tests/main-v4-search-never-auto-download.cjs', 'blob': ('100644', '69145207dc92a10ae348bcbbd7ad8e7b853f64c6')},
+            {'path': 'tests/main-v4-search-never-auto-download.cjs', 'blob': ('100644', 'fb99fbabd9e538eb3325f174c8789f126a362649')},
             {'path': 'tests/ad-original-collector-runtime.cjs', 'blob': ('100644', '334c51885c1265d009d31a5079863b1c42814245')},
             {'path': 'tests/r15-s61-upload-replay.cjs', 'blob': ('100644', 'c16e3e3863b7eed1596b97d56663dd25bad17166')},
             {'path': 'tests/recovery-r15-integration.cjs', 'blob': ('100644', 'a33e339ed37db2cc482764696f7bff635e886352')},
             {'path': 'tests/continuation-stop-before-storage.cjs', 'blob': ('100644', '76c3824e14840351da65bf286f7d5605685398cc')},
-            {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', 'f8e502f2bf257eb9705f3dc150698a707ca1ad8d')},
-            {'path': 'tests/main-v4-gallery-close-reopen.cjs', 'blob': ('100644', '7c3589fef75f937950b038e78a037711bc0192bb')},
+            {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '3885932c60d99340424e5014c8f19d3db43152d8')},
+            {'path': 'tests/main-v4-gallery-close-reopen.cjs', 'blob': ('100644', 'b77b9add5fddb9225f5d0e2ad19bc86a0b3b777a')},
             {'path': 'tests/main-v4-gallery-writer-generation-alias.cjs', 'blob': ('100644', '8acebd01ed4ebb7f0147ed0b5052c86e7dd43394')},
             {'path': 'tests/main-v4-live-failure-generation.cjs', 'blob': ('100644', '28cb66b71ed8b90a8f0884cd8b38537e2540a9f3')},
             {'path': 'tests/main-v4-live-publish-generation.cjs', 'blob': ('100644', '33403fc597d5425d6faf04d6b6db9e898624a9bf')},
@@ -2583,7 +2583,7 @@ AUTHORIZED = {
         'after': ('100644', '21b5de67c8ccfcb6de6689bce5df20723ef10e97'),
         'tests': [
             {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '229e1b69fcae6240e6e2f4d54084bb26c79be831')},
-            {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', 'f8e502f2bf257eb9705f3dc150698a707ca1ad8d')},
+            {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '3885932c60d99340424e5014c8f19d3db43152d8')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
             {'path': 'tests/main-v4-historical-gallery-byte-sort.cjs', 'blob': ('100644', '0778f4f7995fe55d3dc37ad7f8386bd8a1c97372')},
             {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
@@ -3578,7 +3578,7 @@ PINNED_FILES = (
     ('tests/main-v4-upload-file-identity.cjs', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
     ('tests/main-v4-upload-file-identity-chromium.py', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
-    ('tests/main-v4-download-picker-attempt-fence.cjs', '61e32cc30b1029c4335b2e55cafc9b00db880ff4'),
+    ('tests/main-v4-download-picker-attempt-fence.cjs', 'c6af9885b3aa97299ca2dfdfd5dbc4b0533380cb'),
     ('tests/main-v4-engine-open-publisher-joint.cjs', '80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e'),
     ('tests/main-v4-final-bookmark-retry.cjs', '8d70e81d4674cea4b6c7f737cdce58a7b342a6b1'),
     ('tests/main-v4-final-entry-rebind.cjs', 'a1a3cae6be7cc49bc27209542d3480a7a5415a34'),
@@ -3586,7 +3586,7 @@ PINNED_FILES = (
     ('tests/main-v4-fluxdown-handoff-fence.cjs', '79a436af263a3217930eee00fa153e259e9aa893'),
     ('tests/main-v4-four-panel-product-dom.py', 'dc6896025cb3475802aa5469ae166b0181d54c31'),
     ('tests/main-v4-gallery-14-action-joint.cjs', 'b61fb0c12f6b762dbdc22856ce59a8c3db9bbcdb'),
-    ('tests/main-v4-gallery-close-reopen.cjs', '7c3589fef75f937950b038e78a037711bc0192bb'),
+    ('tests/main-v4-gallery-close-reopen.cjs', 'b77b9add5fddb9225f5d0e2ad19bc86a0b3b777a'),
     ('tests/main-v4-gallery-generation-joint.cjs', 'da6371acd49ff00b51a327c3a133e9ff6ab75104'),
     ('tests/main-v4-gallery-keyword-learner-joint.cjs', 'e704d676826e02cbb8aee3f54f90200b59e92ecc'),
     ('tests/main-v4-gallery-writer-generation-alias.cjs', '8acebd01ed4ebb7f0147ed0b5052c86e7dd43394'),
@@ -3645,7 +3645,7 @@ PINNED_FILES = (
     ('tests/main-v4-pinterest-exact-input-priority.cjs', '99e04d4fedde5e46148060b0f0b46852355b7535'),
     ('tests/m146-yandex-tr-and-visual-picker-contract.cjs', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1'),
     ('tests/main-v4-export-filename-contract.cjs', '06dd9e945b24d3ac59293955f520e82140919020'),
-    ('tests/main-v4-search-never-auto-download.cjs', '69145207dc92a10ae348bcbbd7ad8e7b853f64c6'),
+    ('tests/main-v4-search-never-auto-download.cjs', 'fb99fbabd9e538eb3325f174c8789f126a362649'),
     ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
     ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
     ('tests/cross-module-storage-download-regression.cjs', 'e41710d699582def004ff437f577cc38db10ede5'),
@@ -3659,13 +3659,13 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '188da8173a74a76a583caf414b5eeb6c6979e0db'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
     ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '31fcb5119c4aad297479f2ec2c7ad57d5d400ce3'),
-    ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a8a0064fe7fc57ac87934b08c483bddc82cedb11'),
+    ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'dc1fa3bb2b58c874ab84131b35bfb905469767f1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '049274047b838e2e510baeee0509bc2508e76dba'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),
     ('tests/wf-learned-upload-gallery.cjs', '7dbc8a0e2423fed3d6a5eed58be2c43efb2b00d5'),
     ('tests/recovery-r15-integration.cjs', 'a33e339ed37db2cc482764696f7bff635e886352'),
     ('tests/continuation-stop-before-storage.cjs', '76c3824e14840351da65bf286f7d5605685398cc'),
-    ('tests/gallery-patch6-behavior.cjs', 'f8e502f2bf257eb9705f3dc150698a707ca1ad8d'),
+    ('tests/gallery-patch6-behavior.cjs', '3885932c60d99340424e5014c8f19d3db43152d8'),
     ('tests/google-image-source-provenance.cjs', '25c4d226fac8558ba7de682fdf4a873bbeafbe2a'),
 )
 
