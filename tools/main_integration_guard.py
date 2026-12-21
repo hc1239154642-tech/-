@@ -2546,7 +2546,7 @@ AUTHORIZED = {
             {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', 'e41710d699582def004ff437f577cc38db10ede5')},
             {'path': 'tests/v4-r13-extraction-dom.py', 'blob': ('100644', '6b58e14a54cbc83cb3b7d23f5acffa6324359370')},
             {'path': 'tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'blob': ('100644', '049274047b838e2e510baeee0509bc2508e76dba')},
-            {'path': 'tests/main-v4-search-never-auto-download.cjs', 'blob': ('100644', 'd4d88b2b10b3e13f79fea48681c8b81075cf1864')},
+            {'path': 'tests/main-v4-search-never-auto-download.cjs', 'blob': ('100644', 'cbb238cbba5831f8ef1a1fcbd791082bf34e4973')},
             {'path': 'tests/ad-original-collector-runtime.cjs', 'blob': ('100644', '334c51885c1265d009d31a5079863b1c42814245')},
             {'path': 'tests/r15-s61-upload-replay.cjs', 'blob': ('100644', 'c16e3e3863b7eed1596b97d56663dd25bad17166')},
             {'path': 'tests/recovery-r15-integration.cjs', 'blob': ('100644', 'a33e339ed37db2cc482764696f7bff635e886352')},

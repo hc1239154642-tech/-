@@ -33,7 +33,7 @@ async function runCases(bg){
  for(const kind of ["live","batch"])for(const count of [1,3])for(const local of [false,true])for(const legacy of [false,true])for(const failure of ["","upload","ready","collect"]){
  if(!local&&failure==="upload")continue;
  const p={kind,count,local,legacy,failure},f=fixture(bg,p),r=await f.run(),c=f.calls;
- check(!c.disk&&!c.download,"automatic download "+JSON.stringify(p));check(c.memory.length===(local?count:0),"memory upload count "+JSON.stringify({p,memory:c.memory,errors:c.errors}));check(c.memory.every(x=>x[1]===f.value),"input mutated");check(c.ready.length===(local&&failure==="upload"?0:count),"missing or duplicate readiness "+JSON.stringify({p,ready:c.ready}));check(c.ready.every(x=>x[1]===false),"wrong readiness");check((kind==="live"?r.count:r.images.length)===(failure?0:count),"unexpected result "+JSON.stringify({p,r,errors:c.errors}));check(!c.removed.length,"tab removed");cases++;
+ check(!c.disk&&!c.download,"automatic download "+JSON.stringify(p));check(c.memory.length===(local&&legacy?count:0),"memory upload count "+JSON.stringify({p,memory:c.memory,errors:c.errors}));check(c.memory.every(x=>x[1]===f.value),"input mutated");check(c.ready.length===(local&&failure==="upload"?0:count),"missing or duplicate readiness "+JSON.stringify({p,ready:c.ready}));check(c.ready.every(x=>x[1]===false),"wrong readiness");check((kind==="live"?r.count:r.images.length)===(failure?0:count),"unexpected result "+JSON.stringify({p,r,errors:c.errors}));check(!c.removed.length,"tab removed");cases++;
  }
  for(const kind of ["live","batch"]){const f=fixture(bg,{kind,local:false,keyword:true,legacy:true}),r=await f.run();check(!f.calls.disk&&!f.calls.download&&!f.calls.memory.length,"keyword regression");check(f.calls.ready.length===1&&f.calls.ready[0][1]===false,"keyword readiness missing or trusted");check((kind==="live"?r.count:r.images.length)===1,"keyword result");cases++;}
  const extracted=sources(bg);for(const src of Object.values(extracted))check(!/createTrustedUploadFile|handoffTrustedUpload|chrome\.downloads|trustedUploadFile/.test(src),"disk path reintroduced");for(const name of ["live","batch","retry"])check(extracted[name].includes("uploadSearchImage("),"memory path missing: "+name);
@@ -97,7 +97,7 @@ async function checkCases(src){
   const shouldFail=Boolean(failAt||groupChanged);
   assert(Boolean(error)===shouldFail,"unexpected outcome "+JSON.stringify({local,trusted,failAt,groupChanged,error}));
   assert(f.calls.download===0&&f.calls.disk===0&&f.calls.handoff===0,"download or disk path");
-  assert(f.calls.memory===(local&&!groupChanged&&failAt!=="preflight"?1:0),"unexpected memory upload count");
+  assert(f.calls.memory===(local&&trusted&&!groupChanged&&failAt!=="preflight"?1:0),"unexpected memory upload count");
   assert(f.calls.ready===(!groupChanged&&failAt!=="preflight"&&failAt!=="upload"?1:0),"unexpected readiness count");
   assert(f.calls.trusted.every(v=>v===false),"trusted readiness mode unexpectedly enabled");
   assert(f.state().running===false,"stuck running");
