@@ -55,7 +55,8 @@ def run():
                 globalThis.__fixtureSize = globalThis.__fixtureFile.size;
                 const ledger = JingSouDownloadLedger;
                 for (const id of [101, 102]) {
-                    await ledger.put({id, taskId: "t", resultId: "r", status: "completed",
+                    await ledger.put({id, taskId: "t", taskCreatedAt: "1700000000000",
+                        resultId: "r", sourceEngine: "google", status: "completed",
                         bytesReceived: globalThis.__fixtureSize, totalBytes: globalThis.__fixtureSize,
                         previewWidth: 1, previewHeight: 1});
                 }
