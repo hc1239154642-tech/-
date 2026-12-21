@@ -3245,3 +3245,13 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **历史 CI 工件说明**：移除 Job 前的 Run `50649151651` 曾按旧 workflow 自动生成 TEST-ONLY artifact `17374244935`（约 9.0 MB，保留至 2027-01-03）；未向用户交付、未作为验收或发布成果。当前 GitHub 连接可读取工件但不提供删除该 artifact 的操作，因此此处不提供下载入口；新提交的 workflow 已阻止后续重复生成。
 - **仍未完成/不可替代**：Windows Runner 构建和脚本测试不等于用户 Windows 机器的 Chrome Native Messaging 注册、真实 UI Automation 文件选择器、扩展安装/升级/卸载/回滚及真实上传。真实 Google/Bing/Yandex/Baidu/Sogou/360 provider 页面、七界面人工视觉验收、I01–I12 全量正式验收仍 NOT_RUN / BLOCKED；`functional_acceptance` 仍 NOT_RUN，`cleanup` 与 `release` 仍 BLOCKED。
 - **发布边界**：不合并、不发布、不交付包；PR #102 保持 OPEN / DRAFT。后续专项 workflow 不再自动打包。
+
+## 2026-12-21｜BATCH-1-CJS-CHROME-CLOSEOUT-22：修复新 HEAD 全量差分的三项真实失败及 Windows Chrome 启动失败
+
+- **证据基线**：PR #102 HEAD `3bec3c2130f101b2f74ec94503b7002d71b68a5e`；主准入 Run `50730512557` 的 CJS artifact（merge checkout `c246a4c5a6072a6d4e9da5216aa9cd2997a459b2`）报告 389/392 PASS、3 FAIL。下载专项 Run `50730512602` 的七界面 Chromium 联测 PASS，Guard 因来源继承门禁 JSON 的精确 Blob pin 过期而失败。
+- **CJS 失败 1 — 历史快照 Blob**：`tests/main-v4-admission-evidence.cjs` 对不可变 source snapshot commit `6d15b3cbe2380be3907d2c7b5ce02e106251548e` 的 Git tree 逐文件核验，`tests/main-v4-historical-gallery-byte-sort.cjs` 实际 Blob 为 `b02726e1f4a94642bfc6559364f537b96c78daf0`，JSON 记录却是 `b027a72b6e67bfbca88d9f7fb99d4ce3a84a9a0d`。已按该历史 commit 的真实 Git Blob 修正映射，没有更改历史 commit 或跳过身份核验。
+- **CJS 失败 2 — 关闭/重开夹具缺失依赖**：`tests/main-v4-gallery-close-reopen.cjs` 抽取了引用 `livePublishQueue` 的生产片段，却没有在执行环境提供该队列变量。已补齐独立 Promise 队列夹具；保留 12 个关闭/重开竞态、写失败和删除失败断言。
+- **CJS 失败 3 — 搜索内存上传断言与生产契约不一致**：当前生产逻辑明确采用内存上传路径，不再由旧 `trustedVisualUpload` 配置决定是否允许本次搜索内存上传。已将 58 组测试的期望改为按本地图片输入判断内存调用次数，磁盘写入和自动下载仍必须为 0；重试用例同时修正“原引擎本来没有旧结果时，失败必须保持无结果”的夹具预期，不放宽其他引擎结果、旧结果、tab/group 和代次隔离断言。
+- **Guard 修复**：同步更新上述测试、来源继承门禁 JSON、Chrome 握手测试的精确 Blob pin；下载专项 Guard 之前因 JSON pin 过期产生的阻断一并修复。
+- **Windows Chrome 失败根因**：Windows Runner 已成功安装 host 并完成注册，但启动 Chrome 的 `Start-Process` 调用因可执行路径/参数处理而把进程名解析为 `C`。已改为显式字符串路径、逐参数引用并设置隔离工作目录；下一轮 Windows Runner 必须重新证明真实 Chrome Native Messaging begin/chunk/finalize/ack 及卸载清理。
+- **状态**：上述源码/夹具/Guard 修复已提交到 PR 分支，等待新 HEAD 的全量 CJS、下载专项、Windows Chrome 与主准入重新执行。七界面离线 DOM 联测 PASS 不等于七份视觉人工验收；Windows Runner PASS 也不等于用户设备实机安装验收。I01–I12 功能门禁仍按真实证据独立判定，PR 保持 Draft。
