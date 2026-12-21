@@ -22210,7 +22210,7 @@
               },
               {
                 "path": "tests/main-v4-historical-gallery-byte-sort.cjs",
-                "blob": "b027a72b6e67bfbca88d9f7fb99d4ce3a84a9a0d",
+                "blob": "b02726e1f4a94642bfc6559364f537b96c78daf0",
                 "status": "CI_PASS_RUN_48940608253",
                 "ci_run": 48940608253,
                 "ciArtifactId": 16602925755,
