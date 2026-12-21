@@ -39,8 +39,9 @@ async function exercise(S,B,A,URL,URLSearchParams){
  });
  for(const mode of ['match','legacy','mismatch'])await test('control generation '+mode,async()=>{
   const task=seed();let writes=0;
-  const env={recoveryStartup:Promise.resolve(),withBatchState:async(_id,f)=>f(),JingsouTaskDB:{get:async()=>task},activeBatchTasks:new Set(),saveBatchTask:async()=>writes++,processBatchTask:async()=>{},isBatchTaskGeneration:value=>typeof value==='number'&&Number.isSafeInteger(value)&&value>0};
-  const fn=new Function(...Object.keys(env),cut(B,'async function controlBatchTask(','async function resumePendingBatchTasks()')+'\nreturn controlBatchTask;')(...Object.values(env));let err;try{await fn({type:'cancelBatch',taskId:'T',...(mode==='legacy'?{}:{createdAt:mode==='mismatch'?2:1})})}catch(e){err=e}
+  const env={recoveryStartup:Promise.resolve(),withBatchState:async(_id,f)=>f(),JingsouTaskDB:{get:async()=>task},activeBatchTasks:new Set(),saveBatchTask:async()=>writes++,processBatchTask:async()=>{}};
+  const helper=cut(B,'function isBatchTaskGeneration(value){','async function mutateBatchTask(');
+  const fn=new Function(...Object.keys(env),helper+cut(B,'async function controlBatchTask(','async function resumePendingBatchTasks()')+'\nreturn controlBatchTask;')(...Object.values(env));let err;try{await fn({type:'cancelBatch',taskId:'T',...(mode==='legacy'?{}:{createdAt:mode==='mismatch'?2:1})})}catch(e){err=e}
   A.equal(!!err,mode!=='match');A.equal(writes,mode==='match'?1:0);A.equal(task.status,mode==='match'?'cancelled':'paused');if(mode==='legacy')A.match(String(err?.message||err),/BATCH_TASK_GENERATION_REQUIRED/);
  });
  return rows;

@@ -858,9 +858,9 @@ AUTHORIZED = {
 
     'quality-core.js': {
         'before': ('100644', '3f63f0aa8daffd222b4d9734bdfe01454fb90a51'),
-        'after': ('100644', 'a87945ec9e899604dcfb2b1321b6a17337272c26'),
+        'after': ('100644', '26fc10dab5ef65b2bb98068fb174fa6293e981fb'),
         'tests': [
-            {'path': 'tests/main-v4-download-verification-baseline.cjs', 'blob': ('100644', '810660d7b13d8fd88fbb344266f001ba3d20b291')},
+            {'path': 'tests/main-v4-download-verification-baseline.cjs', 'blob': ('100644', 'd97a1ca66982c0a19e078e313eb34d37d092d801')},
             {'path': 'tests/quality-core-sha256.cjs', 'blob': ('100644', '3552c829aabd134d0c48540ecdb5cb673cc4bb6a')},
         ],
 
@@ -1316,7 +1316,7 @@ AUTHORIZED = {
         'before': ('100644', 'ebe67d25d2d2b1d06b4b9c6edf8c3c911eb9dcc3'),
         'after': ('100644', 'd9c2c1f2c81905116465614f9fc7bf7d28c2b228'),
         'test': 'tests/main-v4-batch-gallery-identity-joint.cjs',
-        'test_blob': ('100644', '39540deadc9825f0162b827fb8c0fbec0d59695a'),
+        'test_blob': ('100644', '82eae6dab58d5b7b30469b95a6f92b55daba8367'),
 
 
 
@@ -1332,7 +1332,7 @@ AUTHORIZED = {
         'before': ('100644', 'b309a7344bdd94c5482d42e5227e17a05cfc7165'),
         'after': ('100644', '3723d1d0c4401ec94b7890c634240addbfb27490'),
         'test': 'tests/main-v4-batch-gallery-identity-joint.cjs',
-        'test_blob': ('100644', '39540deadc9825f0162b827fb8c0fbec0d59695a'),
+        'test_blob': ('100644', '82eae6dab58d5b7b30469b95a6f92b55daba8367'),
 
 
 

@@ -20,10 +20,6 @@
     if(!Object.hasOwn(r,'taskCreatedAt'))return 0;
     const value=r.taskCreatedAt;
     if(typeof value==='number')return Number.isSafeInteger(value)&&value>0?value:null;
-    if(typeof value==='string'&&/^[1-9]\d*$/.test(value.trim())){
-      const parsed=Number(value.trim());
-      return Number.isSafeInteger(parsed)&&parsed>0?parsed:null;
-    }
     return null;
   }
   function logicalKey(r){
@@ -138,10 +134,12 @@
     const expectedSha=typeof record?.verifiedOriginalSha256==="string"&&/^[a-f0-9]{64}$/i.test(record.verifiedOriginalSha256)?record.verifiedOriginalSha256.toLowerCase():"";
     const evidenceId=clean(record?.photoEvidenceId,140);
     const expectedOriginalBytes=positiveInteger(record?.verifiedOriginalByteLength);
-    const common={taskId:clean(record?.taskId,140),taskCreatedAt:num(record?.taskCreatedAt),resultId:clean(record?.resultId,140),sourceEngine:clean(record?.sourceEngine,100),format:clean(format,10),width:w,height:h,bytes,sha256:actualSha,
+    const generation=taskGeneration(record||{});
+    const common={taskId:clean(record?.taskId,140),taskCreatedAt:generation===0?undefined:generation,resultId:clean(record?.resultId,140),sourceEngine:clean(record?.sourceEngine,100),format:clean(format,10),width:w,height:h,bytes,sha256:actualSha,
       expectedSha256:expectedSha,expectedOriginalBytes,photoEvidenceId:evidenceId,contentHashStatus:expectedSha?"pending":"not-comparable",
       checkedAt:Date.now(),originalAuthenticity:"not-established"};
     if(!knownFormats.has(String(format).toUpperCase())||!w||!h||!Number.isSafeInteger(w*h)||!bytes)return {...common,status:"verified-fail",reason:"INVALID_IMAGE"};
+    if(generation===null)return {...common,status:"verification-inconclusive",reason:"DOWNLOAD_TASK_GENERATION_INVALID"};
     const transfer=transferProof(record,bytes);
     if(!transfer.matched)return {...common,status:"verification-inconclusive",reason:transfer.reason};
     if(expectedOriginalBytes&&bytes!==expectedOriginalBytes)
