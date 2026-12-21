@@ -387,9 +387,9 @@ AUTHORIZED = {
     },
     'tests/r15-s61-upload-replay.cjs': {
         'before': ('100644', '1ecf6f5c04f9b8d316833f608b12af68e4924fab'),
-        'after': ('100644', 'bd6795fbf8646a85cba401b7ede78a01ac30e89c'),
+        'after': ('100644', '1ca92c6ca614b32dce1f04e248bca3e8958f48b2'),
         'test': 'tests/r15-s61-upload-replay.cjs',
-        'test_blob': ('100644', 'bd6795fbf8646a85cba401b7ede78a01ac30e89c'),
+        'test_blob': ('100644', '1ca92c6ca614b32dce1f04e248bca3e8958f48b2'),
 
 
 
@@ -3592,7 +3592,7 @@ PINNED_FILES = (
     ('tests/main-v4-product-recording-controls.cjs', 'c1e35708347e25c8bd1a991bb2deba33a5547da5'),
     ('tests/main-v4-product-recording-pause-dom.py', 'fd34c47077f5334597192bb781681b59b5c25171'),
     ('tests/main-v4-product-recording-pause.cjs', '816e3fa42a8e5087befdbf4b809cc56fd38fa234'),
-    ('tests/main-v4-product-selected-search-context.cjs', 'c5a1369bc8554b7a0dcf7451c2606d00ebae329b'),
+    ('tests/main-v4-product-selected-search-context.cjs', '2fbec2d995d91e38a3d76d85917e60c84099877e'),
     ('tests/main-v4-product-upload-ready.cjs', '28d717e740479d515368254477fe97dd845ac8c9'),
     ('tests/main-v4-product-visual-batches.cjs', '3602e62ca5e383718c035c088ee9bdd67db4db4c'),
     ('tests/main-v4-provider-serialized-pixel-fence.cjs', 'a48740c263b0bc0a48f13ab8d27c8e88abab6441'),
