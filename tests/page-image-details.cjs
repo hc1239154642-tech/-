@@ -17,11 +17,18 @@ assert.ok(backgroundSource.includes('chrome.permissions.request({origins:missing
 assert.ok(gallerySource.includes("详情页图片候选 · 低置信度"));
 assert.ok(gallerySource.includes('detailPageCandidate?"详情页候选":"原图"'));
 assert.ok(gallerySource.includes("与父图原图关系未验证"));
+assert.ok(gallerySource.includes("加入原图核验候选"));
+assert.ok(gallerySource.includes("selectDetailPageCandidate"));
 const sandbox = { URL, Map, Set, Date, Promise, Object, Array, Number, String, Math, setTimeout, clearTimeout };
 sandbox.globalThis = sandbox;
 vm.runInNewContext(source, sandbox, { filename: "page-image-details.js" });
 const api = sandbox.JingSouPageImageDetails;
 assert.ok(api && typeof api.collect === "function");
+assert.equal(api.safeDetailImageUrl("https://cdn.example/full.jpg?token=secret"), "",
+  "signed detail-page image URLs are rejected before persistence");
+assert.equal(api.safeDetailImageUrl("https://cdn.example/full.jpg?width=1200#preview"),
+  "https://cdn.example/full.jpg?width=1200",
+  "safe non-sensitive detail image query is retained and fragments are removed");
 
 function discoverDomFixture({ currentSrc = "", src = "", attrs = {}, srcset = "", pictureSources = [] } = {}) {
   const doc = {
@@ -77,6 +84,31 @@ vm.runInNewContext(identitySource, qualitySandbox, { filename: "resource/identit
 vm.runInNewContext(qualitySource, qualitySandbox, { filename: "gallery-quality.js" });
 const quality = qualitySandbox.JingSouGalleryQuality;
 assert.ok(quality && typeof quality.chooseOriginalCandidate === "function");
+const detailParent = {
+  resultId:"parent-result", engineId:"google-images",
+  url:"https://images.example/preview.jpg", width:200, height:200,
+  originalVerified:false,
+  detailPageCandidates:[{
+    url:"https://cdn.example/full.jpg", detailPageUrl:"https://site.example/item/1",
+    confidence:"low", evidence:"same-origin-image-anchor", width:1200, height:900
+  }]
+};
+assert.equal(quality.chooseOriginalCandidate(detailParent).status, "no-distinct-original",
+  "detail-page candidates never enter the original pool without explicit user selection");
+const promotedDetailParent = quality.selectDetailPageCandidate(detailParent, "https://cdn.example/full.jpg");
+assert.deepEqual(quality.selectedDetailPageCandidateUrls(promotedDetailParent), ["https://cdn.example/full.jpg"]);
+assert.equal(quality.chooseOriginalCandidate(promotedDetailParent).url, "https://cdn.example/full.jpg",
+  "an explicitly selected, linked, materially larger detail candidate becomes an unverified original candidate");
+assert.equal(promotedDetailParent.originalVerified, false);
+assert.equal(quality.verifiedOriginalMatches(promotedDetailParent), false,
+  "selection never grants original verification or byte evidence");
+assert.throws(() => quality.selectDetailPageCandidate(detailParent, "https://cdn.example/unlinked.jpg"),
+  /父图关系未验证/);
+assert.throws(() => quality.selectDetailPageCandidate({...detailParent, candidateKind:"detail-page-image"},
+  "https://cdn.example/full.jpg"), /不能作为独立原图核验对象/);
+assert.equal(quality.chooseOriginalCandidate({...detailParent,
+  detailPageCandidateSelections:["https://cdn.example/unlinked.jpg"]}).status, "no-distinct-original",
+  "unrelated persisted selection strings cannot bypass the parent relation");
 const hdModule = { exports: {} };
 const hdSandbox = { URL, Map, Set, Date, Promise, Object, Array, Number, String, Math, JSON, module: hdModule, JingSouGalleryQuality: quality };
 hdSandbox.globalThis = hdSandbox;
