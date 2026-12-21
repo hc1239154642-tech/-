@@ -1,11 +1,13 @@
-# M148D — 104 引擎与 22 项历史 BUG 宿主验收门禁
+# M148D — 105 正式引擎与 22 项历史 BUG 宿主验收门禁
 
 状态：审计台账已生成；Windows Chrome 实机核销未执行。不得将静态源码覆盖率或 CI 模拟结果写成真实网站 PASS。
 
-## 104 个正式引擎
+> 2026-12-21 当前源码计数校正：`engines.js` 与 `engine-registry.js` 的正式目录为 105 个唯一 ID；`EF-G-104-engine-rule-matrix.csv` 与 `M148D-104-ENGINE-EXECUTION-MATRIX.csv` 均有 105 条数据行，且 ID 集合与运行时正式目录完全一致；宿主验收 CSV 为 105 个 engine + 22 个 bug，共 127 条数据行。文件名中的 “104” 保留为历史审计标识，不再代表当前行数。以下逐站 host gate 仍全部 OPEN。
 
-- 源矩阵 `docs/EF-G-104-engine-rule-matrix.csv` 有且仅有 104 个正式引擎身份。
-- 当前矩阵的 `liveVerified` 字段为 false：104/104 均未取得逐站实机认证。
+## 105 个正式引擎
+
+- 源矩阵 `docs/EF-G-104-engine-rule-matrix.csv` 有且仅有 105 个正式引擎身份。
+- 当前矩阵的 `liveVerified` 字段为 false：105/105 均未取得逐站实机认证。
 - 新增 `docs/M148D-104-ENGINE-AND-BUG22-HOST-ACCEPTANCE.csv`，逐项列出每个正式引擎的 hostStatus=OPEN。
 - 每个引擎需要分别记录入口、关键词/上传、实际文件控件、站点接收、结果路由、结果采集、分页、失败反例、恢复和图库归属证据；不能仅以页面可打开作为通过。
 - 区域站点按独立 engineId 核销，不以同一品牌一个地区的结果替代其他地区。
@@ -22,7 +24,7 @@
 
 - 原工作流整体超时 20 分钟，读-only 入口探测被取消后导致后续 DOM 回归与测试包构建全部跳过。
 - 将整体验收 job 上限提高到 60 分钟；只读入口探测单独限制 8 分钟并保留 continue-on-error，避免一个长探测阻断后续源码/DOM 回归。
-- 记录 probe outcome 到 GitHub Step Summary。非 success 明确标记 BLOCKED/INCOMPLETE，不冒充 104 引擎通过。
+- 记录 probe outcome 到 GitHub Step Summary。非 success 明确标记 BLOCKED/INCOMPLETE，不冒充 105 引擎通过。
 - 关闭同一 ref 的 push 运行互相取消，避免连续提交时把前一轮回归直接取消。
 
 ## 通过条件
@@ -35,9 +37,9 @@
 
 本文件仅建立审计和执行门禁；没有执行任何 Windows Chrome 网站上传或宿主操作。
 
-## 104 引擎逐阶段台账字段
+## 105 引擎逐阶段台账字段
 
-CSV 已为每个正式引擎拆分独立门禁：入口、关键词、图片上传、真实文件控件、站点接收、结果路由、结果采集、分页、失败反例、恢复、图库归属，以及 Windows Chrome 回执引用。104 行的阶段状态初始均为 `OPEN`；不得因同品牌其他地区通过而继承状态。只有绑定当前提交 SHA、浏览器/扩展版本、engineId、任务/标签页/文档身份和原始回执后，才允许逐阶段更新。22 项 BUG 继续使用原始编号及 local/host 双状态，不套用引擎阶段字段。
+CSV 已为每个正式引擎拆分独立门禁：入口、关键词、图片上传、真实文件控件、站点接收、结果路由、结果采集、分页、失败反例、恢复、图库归属，以及 Windows Chrome 回执引用。105 行的阶段状态初始均为 `OPEN`；不得因同品牌其他地区通过而继承状态。只有绑定当前提交 SHA、浏览器/扩展版本、engineId、任务/标签页/文档身份和原始回执后，才允许逐阶段更新。22 项 BUG 继续使用原始编号及 local/host 双状态，不套用引擎阶段字段。
 
 
 ## 2026-12-02｜BUG-007 / BUG-014 新增定向回归
