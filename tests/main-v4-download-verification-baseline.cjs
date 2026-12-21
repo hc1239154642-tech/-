@@ -12,7 +12,7 @@ async function exercise(src){
  const legacy={...original};delete legacy.taskCreatedAt;const legacyProof=Q.checkFile(file,legacy);
  for(const [name,record,proof,expected] of [
   ["stable",original,match,"match"],["legacy-generation-absent",legacy,legacyProof,"match"],["timestamp-only",{...original,updatedAt:9},match,"match"],["stable-mismatch",original,mismatch,"mismatch"],
-  ["plain",plain,plainProof,"plain"],["byte-count",{...original,bytesReceived:513,totalBytes:513},match,"stale"],["disk-file-removed",{...original,fileExists:false},match,"historical"],["disk-existence-unknown",{...original,fileExists:undefined},match,"historical"],["malformed-generation",{...original,taskCreatedAt:"100"},match,"stale"],["gallery-generation-changed",{...original,taskCreatedAt:101},match,"stale"],["total-bytes",{...original,totalBytes:999},match,"stale"],
+  ["plain",plain,plainProof,"plain"],["byte-count",{...original,bytesReceived:513,totalBytes:513},match,"stale"],["disk-file-removed",{...original,fileExists:false},match,"historical"],["disk-existence-unknown",{...original,fileExists:undefined},match,"historical"],["malformed-generation",{...original,taskCreatedAt:"100x"},match,"stale"],["legacy-generation-zero",{...original,taskCreatedAt:0},Q.checkFile(file,{...original,taskCreatedAt:0}),"match"],["gallery-generation-changed",{...original,taskCreatedAt:101},match,"stale"],["total-bytes",{...original,totalBytes:999},match,"stale"],
   ["mime",{...original,reportedMime:"image/jpeg"},match,"stale"],["width",{...original,verifiedOriginalWidth:3000},match,"stale"],["height",{...original,verifiedOriginalHeight:2000},match,"stale"],
   ["hash",{...original,verifiedOriginalSha256:"b".repeat(64)},match,"stale"],["evidence-id",{...original,photoEvidenceId:"photo-b"},match,"stale"],
   ["missing-hash",{...original,verifiedOriginalSha256:""},match,"stale"],["missing-evidence",{...original,photoEvidenceId:""},match,"stale"],
@@ -42,7 +42,8 @@ function exerciseIdentity(src){
  ['same hash, different attempt IDs',[a,{...a,id:2}],1],
  ['same hash, case difference',[a,{...a,id:2,identityHash:a.identityHash.toUpperCase()}],1],
  ['same hash, changed display fields',[a,{...a,id:2,resultId:'changed'}],1],
- ['same hash, different generation',[a,{...a,id:2,taskCreatedAt:2}],2],\n ['numeric-string generation is isolated',[{...a,taskCreatedAt:'1'},{...a,id:2,taskCreatedAt:1}],2],
+ ['same hash, different generation',[a,{...a,id:2,taskCreatedAt:2}],2],\n ['numeric-string generation normalizes',[{...a,taskCreatedAt:'1'},{...a,id:2,taskCreatedAt:1}],1],
+ ['malformed generation is isolated',[{...a,taskCreatedAt:'1x'},{...a,id:2,taskCreatedAt:1}],2],
  ['legacy retries remain grouped',[{...a,identityHash:undefined},{...a,id:2,identityHash:undefined}],1],
  ['hashed and legacy remain separate',[a,{...a,id:2,identityHash:undefined}],2],
  ['invalid hashes cannot merge distinct attempts',[{...a,identityHash:'broken'},{...a,id:2,identityHash:'broken'}],2],
