@@ -1,3 +1,10 @@
+## 2026-12-21｜CI-BATCH-REGRESSION-14：download-ledger 授权 Blob 与当前源码漂移
+
+- **核对基线**：PR #102 分支 `fix/v4-host-feedback-20261207`；上一笔 Guard 同步提交 `1638f32f87296e78c9b0fe6e6f32208c3e03b93e`。当前 `download-ledger.js` Blob 为 `93c7d190506a1f1e50eb496c1c5fc5eb1fc2c687`，固定 SOURCE `958b006b004d6ff05dde6dcc06ba3e6295ca626b` 的 before Blob 为 `b568936d46635abcb1edc363608e818567cda959`。
+- **真实阻断**：Guard 的 `AUTHORIZED['download-ledger.js'].after` 仍指向旧 Blob `85d3bb985e7c6f758a6253710fdc96bc3eb21b74`，与当前源码不一致；其他本轮核对的下载核心源码（quality-core、download-disk-evidence、quality-manager、gallery-quality、background）及关联回归测试的显式 Blob 引用均与 Guard 当前映射相符。
+- **修复**：只将 download-ledger 授权 after Blob 精确更新为当前实际 Blob `93c7d190506a1f1e50eb496c1c5fc5eb1fc2c687`；不改生产逻辑、不改测试断言、不放宽准入。Guard 更新提交 `1638f32f87296e78c9b0fe6e6f32208c3e03b93e`，Guard Blob `82a67611f6ee3489ae7a97f88a066b777d627a0e`。
+- **测试状态**：该提交触发后的原生 Node 下载专项、Python Guard self-test、Full V4 source admission 与 Windows Native Host 结果尚未取得，均保持 PENDING；此前 HEAD 的成功/失败结果不迁移。本记录只关闭已定位的静态 Blob 漂移，不表示第 1 项联合回归 PASS。
+
 ## 2026-12-21｜CI-BATCH-REGRESSION-13：task generation 正则转义修复
 
 父基线：4a352beffb2e2d72bab39179f55c59c08d6dea27。taskGeneration 正则仍含双反斜杠，实际匹配反斜杠+d 而非数字，数字字符串代次不能归一化。修正为单反斜杠数字类并移除 trim，严格拒绝带空白的非规范代次；quality-core-sha256.cjs 增加空白代次隔离断言。Guard 同步 quality-core.js 和测试 Blob。待最新 Runner 验证，不外推旧 HEAD 证据。
