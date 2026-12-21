@@ -127,7 +127,10 @@ def run():
                 const rejected = [];
                 for (const [field, value] of fields) {
                     try {
-                        await ledger.putCheck({...saved, [field]:value}, attempt, diskItem);
+                        const changed = {...saved, [field]:value};
+                        delete changed.verificationReceipt;
+                        changed.verificationReceipt = JingSouQualityCore.verificationReceipt(changed);
+                        await ledger.putCheck(changed, attempt, diskItem);
                         rejected.push({field, rejected:false});
                     } catch (error) {
                         rejected.push({field, rejected:error?.message === "VERIFICATION_IDENTITY_MISMATCH",
