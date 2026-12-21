@@ -1184,7 +1184,7 @@ AUTHORIZED = {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
         'after': ('100644', 'f555815c47e5e687ee329b80dccb4a3af15400e8'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
-        'test_blob': ('100644', '03c735d298a717dc18420391c0fce64dbdd80bbe'),
+        'test_blob': ('100644', 'a5637769f7b0195683f02b48e25626be0d1e5158'),
 
 
 
@@ -1198,9 +1198,9 @@ AUTHORIZED = {
     },
     'download-ledger.js': {
         'before': ('100644', 'b568936d46635abcb1edc363608e818567cda959'),
-        'after': ('100644', '573e73b6f960612124104ab11655e0b802cc00e6'),
+        'after': ('100644', '5308894a39f41036d3933459a6cb9fa81bcca4b1'),
         'tests': [
-            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', '03c735d298a717dc18420391c0fce64dbdd80bbe')},
+            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'a5637769f7b0195683f02b48e25626be0d1e5158')},
             {'path': 'tests/quality-core-sha256.cjs', 'blob': ('100644', 'fbd93341019172d3a5aafcbd184fdaf9d2f47f94')},
         ],
 
@@ -1218,7 +1218,7 @@ AUTHORIZED = {
         'before': ('100644', '4c89ca0fc9d71e86e169d6e6271a1c7c6d385e16'),
         'after': ('100644', '3c0492c4bf3e6b709493338623866171e0a5e413'),
         'tests': [
-            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', '03c735d298a717dc18420391c0fce64dbdd80bbe')},
+            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'a5637769f7b0195683f02b48e25626be0d1e5158')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
             {'path': 'tests/kz-native-host-chrome-handshake.ps1', 'blob': ('100644', '4c561908866acb00c9fe924b3112b7e189abd30b')},
             {'path': 'tests/main-v4-download-picker-attempt-fence.cjs', 'blob': ('100644', '683d14b65183cf3c1860732c0ec04c5307836c8c')},
