@@ -1182,7 +1182,7 @@ AUTHORIZED = {
     },
     'tests/download-verification-fence.py': {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
-        'after': ('100644', '29578d7646d024a14b79cb0ab6513f7c978f6237'),
+        'after': ('100644', 'f555815c47e5e687ee329b80dccb4a3af15400e8'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
         'test_blob': ('100644', '03c735d298a717dc18420391c0fce64dbdd80bbe'),
 
@@ -3658,7 +3658,7 @@ PINNED_FILES = (
     ('tests/kz-native-host-install-safety.ps1', '655f1db0b2759c1080711b915327dcc50e2ef1d4'),
     ('.github/workflows/download-evidence-consistency.yml', '9040259f5037d8b0e25e23c001a3449f7478f3f2'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '31fcb5119c4aad297479f2ec2c7ad57d5d400ce3'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '4455010d0d1cce3b4b96c0a1b5889dfa5f5c7b34'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', '679c8b35b9e1b0f7e6da4c13324d9cefd600701f'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '049274047b838e2e510baeee0509bc2508e76dba'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),
