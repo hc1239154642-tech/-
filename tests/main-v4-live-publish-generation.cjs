@@ -22,9 +22,10 @@ async function exercise(src){
     JingSouGalleryQuality:{withGalleryStorage:async(_l,fn)=>{if(mode==="changed-in-lock")replace();if(mode==="removed-in-lock")remove();if(mode==="closed-in-lock")galleryTabs.clear();return fn();},preserveGalleryEvidence:x=>x,retainAudit:x=>x}};
    const api=new Function(...Object.keys(env),code)(...Object.values(env));
    const result=await api.publishLiveResults(base,new Map([["a",{resultId:"a",engineId:"E",url:"new"}]]),{E:{status:"done",count:1}},false);
-   const ok=["stable","legacy","other-active"].includes(mode);
+   const ok=["stable","other-active"].includes(mode);
    eq(result,ok);eq(writes,ok?1:0);
    if(ok){eq(data[key].images[0].url,"new");eq(data[key].engineStatuses.E.count,1);if(mode==="other-active")eq(data.extractedImages.taskId,"U");}
+   if(mode==="legacy")eq(data,before);
    if(mode.startsWith("changed"))eq(data[key].createdAt,2);
    if(mode.startsWith("removed"))eq(data[key],undefined);
    rows.push({name:mode,pass:true});

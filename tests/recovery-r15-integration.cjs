@@ -65,7 +65,7 @@ async function main(){
  delete raw[ctx.JingSouPersistentTaskQueue.KEY];
  task={taskId:'test-task',status:'cancelled',createdAt:Date.now(),total:2,engines:[{id:'a'},{id:'b'}],results:[{sourceImage:'fixture',status:'searching',attempt:'old-cancelled',images:[{url:'retained'}],engineStatuses:{a:{uploadIntent:true,status:'searching'}}},{sourceImage:'fixture2',status:'done',images:[{url:'replace'}],engineStatuses:{b:{status:'done'}}}]};
  await ctx.saveBatchTask(task);let dispatches=0;ctx.processBatchTask=async()=>{dispatches++;};
- await ctx.controlBatchTask({type:'retryBatchItem',taskId:'test-task',generation:task.createdAt,index:1});
+ await ctx.controlBatchTask({type:'retryBatchItem',taskId:'test-task',createdAt:task.createdAt,index:1});
  A.equal(dispatches,1);A.equal(task.status,'running');A.equal(task.results[0].status,'pending');A.equal(task.results[0].attempt,undefined);A.equal(task.results[0].images[0].url,'retained');A.equal(task.results[0].engineStatuses.a.uploadIntent,true);A.equal(task.results[1].images.length,0);A.equal(raw[ctx.JingSouPersistentTaskQueue.KEY].entries[0].status,'running');pass('explicit cancelled retry clears stale reservation, retains other evidence and mirrors running state');
  console.log('TOTAL',n,'PASS (source-based mocks, no real website or native extension)');
 }main().catch(e=>{console.error(e);process.exitCode=1});

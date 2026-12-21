@@ -15,14 +15,14 @@ async function exercise(src,coreSrc){
    if(!mode.startsWith("legacy"))root.JingSouDownloadLedger=ledger;
    const env={core,audit,checks,filter:"all",page:0,PAGE_SIZE:40,durableReady:true,globalThis:root,JingSouDownloadLedger:ledger,$:id=>nodes[id]??(nodes[id]=make("div")),el:make,refreshDurableAudit:async()=>true,
     createImageBitmap:async()=>{decoded++;if(mode.includes("changed-during-read"))stored={...stored,photoEvidenceId:"photo-b"};return {width:2000,height:1000,close(){closed++;}};},
-    confirm:()=>mode!=="cancel",chrome:{storage:{local:{get:async()=>({downloadAudit:{11:stored}}),set:async v=>writes.push(v.downloadQualityChecks[11])}}}};
+    confirm:()=>mode!=="cancel",chrome:{downloads:{search:async({id})=>[{id,state:"complete",exists:true,filename:"/downloads/image.png",bytesReceived:512,totalBytes:512}]},storage:{local:{get:async()=>({downloadAudit:{11:stored}}),set:async v=>writes.push(v.downloadQualityChecks[11])}}}};
    const render=new Function(...Object.keys(env),src.slice(i,j)+"\nreturn render;")(...Object.values(env));render();const input=files[0];if(!input)throw Error("missing file picker");
    if(mode==="stale-render-hash")audit[11]=stored={...initial,verifiedOriginalSha256:"b".repeat(64)};
    if(mode==="stale-render-size")audit[11]=stored={...initial,bytesReceived:513,totalBytes:513};
    if(mode==="stale-render-task")audit[11]=stored={...initial,taskId:"U",resultId:"other"};
    if(mode==="deleted"){delete audit[11];stored=null;}
    if(mode==="keys-reordered")audit[11]=stored=Object.fromEntries(Object.entries(initial).reverse());
-   input.files=[{size:512,slice:()=>({arrayBuffer:async()=>Uint8Array.of(137,80,78,71,13,10,26,10).buffer}),arrayBuffer:async()=>new Uint8Array(512).buffer}];
+   input.files=[{name:"image.png",type:"image/png",size:512,slice:()=>({arrayBuffer:async()=>Uint8Array.of(137,80,78,71,13,10,26,10).buffer}),arrayBuffer:async()=>new Uint8Array(512).buffer}];
    await input.change();
    const success=["stable","keys-reordered","legacy-stable","raw-dimension-fallback"].includes(mode);
    eq(writes.length,success?1:0);

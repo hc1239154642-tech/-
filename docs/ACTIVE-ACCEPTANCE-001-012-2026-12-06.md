@@ -1,3 +1,24 @@
+## 2026-12-21｜PR102-CURRENT-HEAD-CJS-REGRESSION-18：新 HEAD 失败闭环批次
+
+- **当前 PR 基线**：PR #102 仍为 OPEN / DRAFT，分支 HEAD `a87bf9b585f9be6dce6a5aafc59da79b8445a31d`，未合并。
+- **本轮真实测试基线**：Pull Request 合并检出 SHA `f3f889d4dcf317066f49c79038007aa90ddf6482`；主准入 CJS 完整差分报告为 **374/392 PASS、18 FAIL**。不得以更早 HEAD 的 PASS 替代该报告。
+- **三条工作流证据**：
+  - 主准入 Run `50719999283`：历史回放 PASS；Windows Native Host 构建/协议专项 PASS；CJS 全通过门槛 FAIL；主准入仍在执行后续 Chromium 上传身份检查。
+  - 下载证据一致性 Run `50719999274`：Playwright 安装阶段因 Ubuntu 26.04 runner 上 Microsoft apt 源返回 HTTP 403 而 FAIL；同一工作流的七界面 UI DOM 联测仍在执行，尚不能确认七份视觉证据齐全。
+  - Workflow 语法审计 Run `50719999287`：PASS。
+- **18 项 CJS 失败的根因归类与本轮修复**：
+  - 生产缺陷：自定义搜索的同步调度器快照在采集页签注册前检查 `galleryTabs`，导致新任务被过早取消；改为同步读取 `managerAlive`，由异步 owner/group generation 检查负责失效。
+  - 真实身份/持久化夹具缺口：补齐 `galleryTabs`、详情页/图库来源清洗 helper、任务 generation、浏览器下载完成回执和持久化重读阶段变更模拟。
+  - 调度/上传夹具缺口：补齐 `globalManagerSettingsReady`、`managedConcurrency`、retry generation、反向引擎 capability.kind 与 `createdAt` 控制参数。
+  - 历史证据：修正 7 条 `tests/main-v4-visual-upload-recovery.cjs` 的历史 Blob 账本记录，使其与归档 merge commit 中实际 Git Blob 一致。
+  - 测试语法/断言：修复字面量换行、无效正则、过期 Google 来源断言，以及旧 generation 任务必须 fail-closed 的断言。
+  - 下载证据环境：将下载专项 runner 固定为 Ubuntu 24.04，避开当前 Ubuntu 26.04 镜像中不可用的 Microsoft apt 源；仍须等待新 Run 验证。
+- **本轮状态**：修复已形成当前分支候选 Blob，正在同步 Guard 精确 SHA 与动态验收台账；新 HEAD 的完整 CJS、下载专项、七界面联测尚未复测通过，因此以上修复暂不计 PASS。
+- **明确未完成**：Windows Native Host 最终安装/卸载/回滚及真实 Chrome 证据；七界面七份视觉证据；下载原图身份、字节证据、质量历史和图库归属的全链路闭环；搜索引擎适配器与视觉模型执行器的分别验收；三轮独立审核；最终产品化集成测试包。
+- **发布边界**：PR #102 保持 Draft；没有宣称产品验收完成，没有生成或发布正式安装包。
+
+---
+
 ## 2026-12-21｜CI-BATCH-REGRESSION-21：全量 CJS 差分报告无条件留存（CJS-REPORT-ARTIFACT-21）
 
 - **交叉审查发现**：Main V4 admission 的 `ad-full-original-regression.py` 会生成 `jingsou-original-regression.json`，包含每个测试的 Blob、exit code、耗时、失败输出和历史差分分类；但失败门禁执行前没有上传该报告，Runner job 日志又可能暂时不可读取，导致失败名称与具体错误难以回溯。

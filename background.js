@@ -1847,9 +1847,10 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
 
   const results = new Array(engines.length);
   const tabs = [];
-  const ownerCurrent=async()=>!options.isCurrent||await options.isCurrent()===true;
+  let managerAlive=true;
+  const ownerCurrent=async()=>{if(!managerAlive)return false;const current=!options.isCurrent||await options.isCurrent()===true;if(!current)managerAlive=false;return current;};
   const initialGroup=groupKey?await readGalleryTask(groupKey):null;
-  const groupCurrent=async()=>{if(!groupKey)return ownerCurrent();const live=await readGalleryTask(groupKey);return Boolean(initialGroup&&live&&live.taskId===groupKey&&live.createdAt===initialGroup.createdAt)&&await ownerCurrent();};
+  const groupCurrent=async()=>{if(!groupKey)return ownerCurrent();const live=await readGalleryTask(groupKey);const current=Boolean(initialGroup&&live&&live.taskId===groupKey&&live.createdAt===initialGroup.createdAt);if(!current){managerAlive=false;return false;}return ownerCurrent();};
   const runCustomEngine=async(engine,index,isCancelled=()=>false)=>{
     let tab,report,status,errorMessage;
     try {
@@ -1905,7 +1906,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
   };
   const managerTaskId="custom-search:"+String(groupKey||"standalone")+":"+crypto.randomUUID();
   const managerGeneration=Number(initialGroup?.createdAt)||Date.now();
-  const managerCurrent=()=>!groupKey||[...galleryTabs.values()].includes(groupKey);
+  const managerCurrent=()=>managerAlive;
   const managerJobs=engines.map((engine,index)=>({engine,kind:"upload",domainKey:(()=>{try{return new URL(engine.home||engine.template).hostname.toLowerCase();}catch{return null;}})(),run:({isCancelled})=>runCustomEngine(engine,index,isCancelled)}));
   const managed=await globalSearchManager.enqueueTask({taskId:managerTaskId,generation:managerGeneration,jobs:managerJobs,isCurrent:managerCurrent});
   const cancelledCustomIds=new Set([...(managed.skipped||[]),...(managed.completed||[]).filter(row=>row.outcome==="cancelled").map(row=>row.engineId)]);
