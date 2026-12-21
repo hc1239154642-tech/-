@@ -1,3 +1,10 @@
+## 2026-12-21｜PR102-HEAD-924F4407-FOLLOWUP-25：补充证据 pin 与 CJS retry 断言作用域
+
+- **Guard 根因**：Run `50746254116` 的下载证据专项中，网页采集/iframe/图库链均通过，失败仅在 Full V4 source admission Guard；日志精确报告 `docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md` 期望 Blob `5e1fb78e727b4db0af97e01548980168fac1f135`、实际 `286d96aaa085dc043eeaaf06ecc8016864950f40`。这是 Guard supplemental identity map 的独立旧 pin，现更新到当前账本 Blob，不更改任何 I01–I12 状态或证据准入要求。
+- **CJS 根因**：Run `50746254177` artifact SHA-256 `b235ac6f016a9861795ea71f3dbdc09ecbde7495d8f83768ea24619b399313c2` 显示 392 项 391 PASS / 1 FAIL。最后失败仍是 retry 测试夹具：`fresh` 变量定义在 `fixture()` 内，却在外层 `checkCases()` 断言中引用；现改为明确比较 fixture 的固定新结果 URL 与 `google-lens` engineId，不改成功/失败场景、原结果保留或其他引擎隔离断言。
+- **R13**：同一轮原生 Chromium 网页提取链的实际 Runner 日志已 PASS，包含同源 iframe、Shadow DOM、OG/JSON-LD 低置信候选、storage readback 和图库身份；R13 专项 Python fixture 的独立完整运行仍需后续准入步骤确认。
+- **状态**：Guard 和 CJS 修正待新 HEAD 重跑；Windows Chrome 本轮仍未完成 native callback，不能标记通过。
+
 ## 2026-12-21｜PR102-HEAD-10BC7A00-REGRESSION-CLOSURE-24：CJS 两项、R13 iframe fixture 与 Chrome 握手诊断整改
 
 - **CJS 证据**：Run `50736159063` 原始差分 artifact SHA-256 `59620a9f27e67fb535c4fe7e46713a2c5180326edcba0bb55b5d045ba97c8af0`，392 项中 390 PASS / 2 FAIL。`main-v4-gallery-close-reopen.cjs` 的 2 个重开竞争用例实际验证了生产逻辑执行恢复写入并递增 `galleryWriteRevision`，旧断言错误要求字节级回到未版本化快照；现改为验证 named row 与 alias 都恢复原任务数据且 revision 单调推进。`main-v4-search-never-auto-download.cjs` 的 retry 断言引用了 fixture 函数作用域之外的 `engine` 变量；改为绑定明确的 `google-lens` 目标身份，不放宽结果保留断言。
