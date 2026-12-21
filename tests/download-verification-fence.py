@@ -2,6 +2,7 @@
 import argparse
 import sys
 import json
+import time
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -10,6 +11,17 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from host_browser import browser_options, launch_options
 
+
+
+def wait_for_async_page(page, expression, timeout=5):
+    deadline = time.monotonic() + timeout
+    last = None
+    while time.monotonic() < deadline:
+        last = page.evaluate(expression)
+        if last:
+            return last
+        page.wait_for_timeout(25)
+    raise AssertionError(f"browser async predicate timed out; last={last!r}")
 
 def run():
     args = browser_options(argparse.ArgumentParser(description=__doc__)).parse_args()
@@ -50,7 +62,12 @@ def run():
                 document.dispatchEvent(new Event("DOMContentLoaded"));
             }""")
             page.locator("#qualityTasks input[type=file]").wait_for(state="attached")
-            page.wait_for_function("async () => document.querySelector('#qualityStats')?.textContent.includes('下载任务 1') && (await JingSouDownloadLedger.snapshot()).rows.filter(row => [101, 102].includes(row.id)).length === 2", timeout=5000)
+            wait_for_async_page(page, """async () => {
+                const stats = document.querySelector("#qualityStats")?.textContent || "";
+                const snapshot = await JingSouDownloadLedger.snapshot();
+                return stats.includes("下载任务 1") &&
+                    snapshot.rows.filter(row => [101, 102].includes(row.id)).length === 2;
+            }""", timeout=5)
             page.evaluate("""async () => {
                 const select = document.querySelector("#qualityTasks select");
                 const input = document.querySelector("#qualityTasks input");
@@ -72,7 +89,12 @@ def run():
             }""")
             page.wait_for_function("typeof finishDecode === 'function'")
             page.evaluate("finishDecode()")
-            page.wait_for_function("async () => (await JingSouDownloadLedger.checks()).length === 1", timeout=5000)
+            check_readback = wait_for_async_page(page, """async () => {
+                const rows = await JingSouDownloadLedger.checks();
+                return rows.length === 1 ? rows.map(row => ({
+                    downloadId: row.downloadId, type: typeof row.downloadId
+                })) : null;
+            }""", timeout=5)
             assert "#101" in page.evaluate("verificationPrompt")
             check_readback = page.evaluate("""async () => (await JingSouDownloadLedger.checks()).map(row => ({
                 downloadId: row.downloadId, type: typeof row.downloadId
