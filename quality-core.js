@@ -75,7 +75,7 @@
       if(!groups.has(key))groups.set(key,{key,taskId:clean(r.taskId),resultId:clean(r.resultId),
         qualityIntent:clean(r.requestedQuality||"original"),attempts:[]});
       groups.get(key).attempts.push({
-        downloadId:Number(r.id),attemptId:clean(r.attemptId||("chrome-"+r.id)),taskCreatedAt:num(r.taskCreatedAt),status:clean(r.status||"unknown",30),
+        downloadId:Number(r.id),attemptId:clean(r.attemptId||("chrome-"+r.id)),taskCreatedAt:taskGeneration(r),status:clean(r.status||"unknown",30),
         sourceEngine:clean(r.sourceEngine||"unknown",100),originalLinkStatus:clean(r.originalLinkStatus||"unknown",40),
         retryMode:clean(r.retryMode,30),failureCategory:clean(r.failureCategory,60),
         errorCode:clean(r.errorCode,80),updatedAt:num(r.updatedAt),
