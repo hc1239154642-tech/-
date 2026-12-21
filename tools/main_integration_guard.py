@@ -71,6 +71,16 @@ AUTHORIZED = {
         'after': ('100644', '01180c037d9654522b96d07daae5669cb8a47c54'),
         'tests': [{'path': 'tests/wf-hd-batch-resume.cjs', 'blob': ('100644', '01180c037d9654522b96d07daae5669cb8a47c54')}],
     },
+    'tests/continuation-stop-before-storage.cjs': {
+        'before': ('100644', 'c4c5c93402e0d937df305d3bcb7ec8c4fd04951b'),
+        'after': ('100644', '63e96e06de8cd12fae955142c7ce63a92e1eed60'),
+        'tests': [{'path': 'tests/continuation-stop-before-storage.cjs', 'blob': ('100644', '63e96e06de8cd12fae955142c7ce63a92e1eed60')}],
+    },
+    'tests/r15-s62-legacy-page-unification.cjs': {
+        'before': ('100644', 'da6b82934b78c6c1e655aaffb86bd1e4263a8daa'),
+        'after': ('100644', '0c4879f8061442a1daadb8dce45006cdf893b6c7'),
+        'tests': [{'path': 'tests/r15-s62-legacy-page-unification.cjs', 'blob': ('100644', '0c4879f8061442a1daadb8dce45006cdf893b6c7')}],
+    },
     'tests/v4-abcd-r6.cjs': {
         'before': ('100644', '51f21f6b263daafad9687369be0f4d2660102070'),
         'after': ('100644', '83298bfbec419b2be18bfec31321ab31683ec40b'),
