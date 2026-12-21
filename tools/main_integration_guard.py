@@ -3569,7 +3569,7 @@ PINNED_FILES = (
     ('tests/main-v4-fluxdown-handoff-fence.cjs', '79a436af263a3217930eee00fa153e259e9aa893'),
     ('tests/main-v4-four-panel-product-dom.py', 'dc6896025cb3475802aa5469ae166b0181d54c31'),
     ('tests/main-v4-gallery-14-action-joint.cjs', '14be56fe643e487c855c1df282072a53a408b576'),
-    ('tests/main-v4-gallery-close-reopen.cjs', '7f5581074cce55a2ec8141bfedeb4abcefb8c07d'),
+    ('tests/main-v4-gallery-close-reopen.cjs', '5a44dc8a8231bd1f23496a613991b7aa806ef86c'),
     ('tests/main-v4-gallery-generation-joint.cjs', 'da6371acd49ff00b51a327c3a133e9ff6ab75104'),
     ('tests/main-v4-gallery-keyword-learner-joint.cjs', 'e704d676826e02cbb8aee3f54f90200b59e92ecc'),
     ('tests/main-v4-gallery-writer-generation-alias.cjs', '36519b982ea980eddc9c80ae9e369850bc30ea1b'),
