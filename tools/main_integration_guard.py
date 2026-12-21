@@ -114,7 +114,7 @@ AUTHORIZED = {
         'after': ('100644', '625f88063759890b17c52d813f7c9636256d8c9c'),
         'tests': [
             {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', 'c736786c70144397a95747676c5961624be3c1da')},
-            {'path': 'tests/kz-native-host-install-safety.ps1', 'blob': ('100644', 'e6846d6bb637028e790b537c7fbadad527604589')},
+            {'path': 'tests/kz-native-host-install-safety.ps1', 'blob': ('100644', '4de7bc24b8f80ac93bab8d731925c6ad4186a527')},
         ],
     },
     'tools/kz-native-host/uninstall.ps1': {
@@ -2524,7 +2524,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '6dc242d00e42ec235bc69de7951eca89aa7a378d'),
+        'after': ('100644', 'e88652dca8534adc641e622730c8084fc16ca094'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '3178242e87535984e7a9a4970c6518751d00b4bd')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
@@ -3640,7 +3640,7 @@ PINNED_FILES = (
     ('tests/kz-native-host-contract.cjs', 'c736786c70144397a95747676c5961624be3c1da'),
     ('tests/kz-native-host-protocol.cjs', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74'),
     ('tests/kz-native-host-uninstall-safety.ps1', 'f2924bf5ae7ebee2e0b3cc60904e58b5c708f950'),
-    ('tests/kz-native-host-install-safety.ps1', 'e6846d6bb637028e790b537c7fbadad527604589'),
+    ('tests/kz-native-host-install-safety.ps1', '4de7bc24b8f80ac93bab8d731925c6ad4186a527'),
     ('.github/workflows/download-evidence-consistency.yml', '451d57556cbc588c10b43b133b8ade30b41b5a95'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
 )

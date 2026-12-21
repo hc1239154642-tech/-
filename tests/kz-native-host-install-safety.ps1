@@ -4,8 +4,8 @@ $OriginalLocalAppData = $env:LOCALAPPDATA
 $RegistryPath = "HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.jingsou.kz_native_host"
 $InstallScript = Join-Path $PSScriptRoot "..\tools\kz-native-host\install.ps1"
 $ExtensionId = "a" * 32
-$script:BuildCalls = 0
-$script:DotnetExitCode = 0
+$global:BuildCalls = 0
+$global:DotnetExitCode = 0
 $script:FailNextRegistryWrite = $false
 $script:RegistrySetCalls = 0
 $script:AssertionCount = 0
@@ -25,8 +25,8 @@ function Read-Host {
   return "YES"
 }
 
-function dotnet {
-  $script:BuildCalls++
+function global:dotnet {
+  $global:BuildCalls++
   $arguments = @($args)
   $outputIndex = [Array]::IndexOf($arguments, "-o")
   if ($outputIndex -lt 0 -or $outputIndex + 1 -ge $arguments.Count) {
@@ -36,10 +36,10 @@ function dotnet {
   }
   $outputPath = [string]$arguments[$outputIndex + 1]
   New-Item -ItemType Directory -Force -Path $outputPath | Out-Null
-  [IO.File]::WriteAllText((Join-Path $outputPath "JingSou.KzNativeHost.exe"), ("host-build-" + $script:BuildCalls))
-  cmd /c exit $script:DotnetExitCode
-  $global:LASTEXITCODE = [int]$script:DotnetExitCode
-  Set-Variable -Scope 1 -Name LASTEXITCODE -Value ([int]$script:DotnetExitCode)
+  [IO.File]::WriteAllText((Join-Path $outputPath "JingSou.KzNativeHost.exe"), ("host-build-" + $global:BuildCalls))
+  cmd /c exit $global:DotnetExitCode
+  $global:LASTEXITCODE = [int]$global:DotnetExitCode
+  Set-Variable -Scope 1 -Name LASTEXITCODE -Value ([int]$global:DotnetExitCode)
 }
 
 function Set-Item {
@@ -85,10 +85,10 @@ try {
   New-Item -ItemType Directory -Path $OrphanInstall -Force | Out-Null
   $OrphanMarker = Join-Path $OrphanInstall "foreign-owned.marker"
   [IO.File]::WriteAllText($OrphanMarker, "keep-me")
-  $BuildBefore = $script:BuildCalls
+  $BuildBefore = $global:BuildCalls
   Invoke-InstallExpectFailure "INSTALL_EXISTING_DIR_NOT_OWNED"
   Assert-True ([IO.File]::ReadAllText($OrphanMarker) -ceq "keep-me") "INSTALL_OVERWROTE_FOREIGN_DIRECTORY"
-  Assert-True ($script:BuildCalls -eq $BuildBefore) "INSTALL_BUILT_BEFORE_OWNERSHIP_PREFLIGHT"
+  Assert-True ($global:BuildCalls -eq $BuildBefore) "INSTALL_BUILT_BEFORE_OWNERSHIP_PREFLIGHT"
   Assert-True (-not (Test-Path -LiteralPath $RegistryPath)) "INSTALL_WROTE_REGISTRY_FOR_FOREIGN_DIRECTORY"
 
   $ForeignRoot = Join-Path $TestRoot "foreign-local"
@@ -97,10 +97,10 @@ try {
   $ForeignManifest = Join-Path $TestRoot "foreign-host-manifest.json"
   New-Item -Path $RegistryPath -Force | Out-Null
   Microsoft.PowerShell.Management\Set-Item -Path $RegistryPath -Value $ForeignManifest
-  $BuildBefore = $script:BuildCalls
+  $BuildBefore = $global:BuildCalls
   Invoke-InstallExpectFailure "INSTALL_REGISTRY_MANIFEST_PATH_MISMATCH"
   Assert-True (((Get-Item -Path $RegistryPath).GetValue("")) -ceq $ForeignManifest) "INSTALL_CHANGED_FOREIGN_REGISTRY"
-  Assert-True ($script:BuildCalls -eq $BuildBefore) "INSTALL_BUILT_BEFORE_REGISTRY_PREFLIGHT"
+  Assert-True ($global:BuildCalls -eq $BuildBefore) "INSTALL_BUILT_BEFORE_REGISTRY_PREFLIGHT"
   Remove-Item -LiteralPath $RegistryPath -Recurse -Force
 
   $JunctionRoot = Join-Path $TestRoot "junction-local"
@@ -113,10 +113,10 @@ try {
   [IO.File]::WriteAllText($OutsideMarker, "outside-untouched")
   $JunctionInstall = Join-Path $JunctionAppRoot "NativeMessagingHost"
   New-Item -ItemType Junction -Path $JunctionInstall -Target $OutsideTarget | Out-Null
-  $BuildBefore = $script:BuildCalls
+  $BuildBefore = $global:BuildCalls
   Invoke-InstallExpectFailure "INSTALL_PATH_REPARSE_POINT"
   Assert-True ([IO.File]::ReadAllText($OutsideMarker) -ceq "outside-untouched") "INSTALL_TOUCHED_JUNCTION_TARGET"
-  Assert-True ($script:BuildCalls -eq $BuildBefore) "INSTALL_BUILT_BEFORE_REPARSE_PREFLIGHT"
+  Assert-True ($global:BuildCalls -eq $BuildBefore) "INSTALL_BUILT_BEFORE_REPARSE_PREFLIGHT"
   Remove-Item -LiteralPath $JunctionInstall -Force
 
   $NestedRoot = Join-Path $TestRoot "nested-reparse-local"
@@ -138,12 +138,12 @@ try {
   New-Item -ItemType Junction -Path $NestedLink -Target $OutsideTarget | Out-Null
   New-Item -Path $RegistryPath -Force | Out-Null
   Microsoft.PowerShell.Management\Set-Item -Path $RegistryPath -Value $NestedManifest
-  $BuildBefore = $script:BuildCalls
+  $BuildBefore = $global:BuildCalls
   Invoke-InstallExpectFailure "INSTALL_NESTED_REPARSE_POINT"
   Assert-True ([IO.File]::ReadAllText($OutsideMarker) -ceq "outside-untouched") "INSTALL_TOUCHED_NESTED_JUNCTION_TARGET"
   Assert-True ([IO.File]::ReadAllText($NestedExe) -ceq "owned-old-host") "INSTALL_CHANGED_OWNED_HOST_BEHIND_NESTED_JUNCTION"
   Assert-True (((Get-Item -Path $RegistryPath).GetValue("")) -ceq $NestedManifest) "INSTALL_CHANGED_REGISTRY_BEFORE_NESTED_REPARSE_REJECTION"
-  Assert-True ($script:BuildCalls -eq $BuildBefore) "INSTALL_BUILT_BEFORE_NESTED_REPARSE_PREFLIGHT"
+  Assert-True ($global:BuildCalls -eq $BuildBefore) "INSTALL_BUILT_BEFORE_NESTED_REPARSE_PREFLIGHT"
   Remove-Item -LiteralPath $RegistryPath -Recurse -Force
   Remove-Item -LiteralPath $NestedLink -Force
 
@@ -163,13 +163,13 @@ try {
   Assert-True ($Manifest.allowed_origins.Count -eq 1 -and $Manifest.allowed_origins[0] -ceq ("chrome-extension://" + $ExtensionId + "/")) "INSTALL_MANIFEST_ORIGIN_WRONG"
   Assert-True (((Get-Item -Path $RegistryPath).GetValue("")) -ceq $ManifestPath) "INSTALL_REGISTRY_READBACK_WRONG"
 
-  $script:DotnetExitCode = 23
+  $global:DotnetExitCode = 23
   Invoke-InstallExpectFailure "HOST_BUILD_FAILED"
   Assert-True ([IO.File]::ReadAllText($ExePath) -ceq $FirstExe) "INSTALL_BUILD_FAILURE_CHANGED_OLD_EXECUTABLE"
   Assert-True ([IO.File]::ReadAllText($ManifestPath) -ceq $FirstManifest) "INSTALL_BUILD_FAILURE_CHANGED_OLD_MANIFEST"
   Assert-True (((Get-Item -Path $RegistryPath).GetValue("")) -ceq $ManifestPath) "INSTALL_BUILD_FAILURE_CHANGED_REGISTRY"
   Assert-NoStagingOrBackup $AppRoot
-  $script:DotnetExitCode = 0
+  $global:DotnetExitCode = 0
 
   $script:FailNextRegistryWrite = $true
   $script:RegistrySetCalls = 0

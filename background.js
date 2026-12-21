@@ -7121,7 +7121,10 @@ function extractPageImages(targetTab = null, { crawlPages = false, resumeCheckpo
                   if(node.tagName==="IFRAME"&&extractionRoots.length<24){
                     try{
                       const child=node.contentDocument;
-                      if(child&&child!==document&&!seenDocuments.has(child)&&child.location.origin===location.origin&&!child.prerendering){
+                      const parentDocument=node.ownerDocument||document;
+                      const parentOrigin=parentDocument.location?.origin;
+                      if(child&&child!==parentDocument&&!seenDocuments.has(child)&&parentOrigin&&
+                         child.location.origin===parentOrigin&&child.prerendering!==true){
                         seenDocuments.add(child);
                         extractionRoots.push({root:child,baseUrl:child.baseURI||node.src||extractionRoots[rootIndex].baseUrl});
                       }
