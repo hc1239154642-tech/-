@@ -2079,7 +2079,8 @@ const photoVerifyWorkerId='gallery-tab:'+crypto.randomUUID();
 async function photoBatchQueueUpsert(taskId,createdAt,batchId,status,completed,total,checkpoint,lastError=''){
  const Q=globalThis.JingSouPersistentTaskQueue;if(!Q||!navigator.locks?.request)throw Error('PHOTO_BATCH_QUEUE_UNAVAILABLE');
  const input={id:batchId,kind:'batch',ownerId:taskId,status,createdAt,updatedAt:Date.now(),progress:{completed,total},checkpoint,requiresUserAction:status==='paused'||status==='interrupted',lastError};
- return Q.upsert(chrome.storage.local,navigator.locks,input,status==='running'?photoVerifyWorkerId:null);
+ // Keep presenting this tab's lease identity when leaving running; the queue clears the stored lease for terminal/checkpoint states.
+ return Q.upsert(chrome.storage.local,navigator.locks,input,photoVerifyWorkerId);
 }
 async function startPhotoBatchQueue(taskId,createdAt,total){
  const Q=globalThis.JingSouPersistentTaskQueue;if(!Q)throw Error('PHOTO_BATCH_QUEUE_UNAVAILABLE');
