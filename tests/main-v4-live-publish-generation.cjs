@@ -10,7 +10,7 @@ async function exercise(src){
    const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
    const base={taskId:"T",createdAt:mode==="legacy"?undefined:1,engineTabs:{},images:[],engineStatuses:{}},key="galleryTask:T";
    const prior={...base,images:[{resultId:"a",engineId:"E",url:"old"}]};
-   const data={[key]:clone(prior),extractedImages:clone(prior)},galleryTabs=new Map([[7,"T"]]);let writes=0;
+   const data={[key]:clone(prior),extractedImages:clone(prior)},before=clone({[key]:clone(prior),extractedImages:clone(prior)}),galleryTabs=new Map([[7,"T"]]);let writes=0;
    const replace=()=>{data[key]={...prior,createdAt:2,images:[{resultId:"new",engineId:"F"}]};data.extractedImages=clone(data[key]);};
    const remove=()=>{delete data[key];delete data.extractedImages;};
    if(mode==="changed-before-read")replace();
