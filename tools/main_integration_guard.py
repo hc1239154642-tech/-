@@ -3666,7 +3666,7 @@ PINNED_FILES = (
     ('tests/kz-native-host-chrome-handshake.ps1', '4c561908866acb00c9fe924b3112b7e189abd30b'),
     ('.github/workflows/download-evidence-consistency.yml', '9040259f5037d8b0e25e23c001a3449f7478f3f2'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '296b14fd83328cde156fc963df022f5308523b33'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'c96f58ded346ca3dbaf2c8e522be38ac42ff065b'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', '76241937bbbab91e718fdc2aa0842d6cdf7767d0'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '049274047b838e2e510baeee0509bc2508e76dba'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),
