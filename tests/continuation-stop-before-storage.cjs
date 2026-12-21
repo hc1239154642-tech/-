@@ -13,7 +13,7 @@ async function main() {
   const reading = new Promise(resolve => { beginRead = resolve; });
   const readResult = new Promise(resolve => { finishRead = resolve; });
   const writes = [];
-  const existing = { taskId: 'task', images: [{ resultId: 'saved' }] };
+  const existing = { taskId: 'task', createdAt: 1, images: [{ resultId: 'saved' }] };
   const context = vm.createContext({
     galleryStorageKey: id => 'galleryTask:' + id,
     navigator: { locks: {} },

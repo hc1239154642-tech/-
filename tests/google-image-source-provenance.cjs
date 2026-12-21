@@ -59,7 +59,7 @@ A.equal(helpers.googleSourcePage(node(),null,[anchor('https://publisher.example/
 
 A.match(background,/sourcePageStatus:source\?"found":"missing"/);
 A.match(background,/sourcePageStatus:\(chosen\.sourcePage\|\|existing\.sourcePage/);
-A.match(background,/const source=engineId\.startsWith\("google-"\)\?publisherPageUrl\(sourcePage\):publisherUrl\(sourcePage\)/);
+A.match(background,/const source\\s*=\\s*engineId\\.startsWith\\("google-"\\)\\s*\\?\\s*publisherPageUrl\\(sourcePage\\)\\s*:\\s*publisherUrl\\(sourcePage\\)/);
 A.match(background,/const source = googleSourcePage\(img, card, distinctLinks, imageLinks, wrapped\);/);
 A.match(gallery,/Google 来源缺失/);
 A.match(gallery,/createUnavailableSourceBadge\(image\)/);
