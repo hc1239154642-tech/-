@@ -1,3 +1,9 @@
+## 2026-12-21｜PR102-HEAD-1944020-CJS-WINDOWS-OBSERVABILITY-27：修正显式重试标志预期并增加 Chrome 页面执行信号
+
+- **CJS 差分**：Run `50747212691` 原始报告 SHA-256 `fbc26327de3fa4498550e6ee8d1c294c27e77ca30a30ceda166216bc35863958` 显示 392 项 391 PASS / 1 FAIL。唯一失败为 retry 测试对 `trustedVisualUpload` 旧兼容标志的预期与当前生产实现不一致：当前 `shouldAutoUploadLocalImage` 只依据反向引擎类别、data URL 与能力预检，retry 是用户明确触发的内存上传；旧标志已不再控制该路径（且初始设置会将其关闭）。测试现改为覆盖旧标志 true/false 两种档位均不触发磁盘下载、符合显式重试内存上传契约，并在失败信息中保留完整场景参数。
+- **Windows Chrome 握手**：Run `50747212691` 的 host build、自检、30 项协议、32 项安装安全、25 项卸载安全均通过；Chrome 扩展页面 target 可发现，但 45 秒内无结果回报。为区分“页面 JS 未执行”与“Native Messaging 连接/回包未完成”，在测试扩展脚本加载时发送无导航的本地 image beacon，PowerShell 先验证 extension ID 与 `script-loaded` 阶段，再等待最终 begin/chunk/finalize/ack 回执；握手超时时同时记录 DevTools target type/title/url。此改动只增强真实 Chrome 验收可观测性，不预先记为 PASS。
+- **状态**：以上修改待新 HEAD 完整 CJS、Guard、Windows Chrome handshake 重跑。
+
 ## 2026-12-21｜PR102-HEAD-07CFF-GUARD-PIN-26：最终同步本轮新增账本与 retry 用例 Blob
 
 - **复核发现**：上一提交将 Guard 的旧账本 pin 从 `5e1fb78e…` 更新到 `286d96aa…`，但同一提交又追加了整改记录，账本实际 Blob 随之变为 `7a1157c9…`；retry 测试修正后 Blob 从 `8f539c95…` 变为 `3f4507df…`，Guard supplemental map 仍保留上一版测试 Blob。两个引用均必须绑定最终提交树中的精确 Blob。

@@ -98,7 +98,7 @@ async function checkCases(src){
   const shouldFail=Boolean(failAt||groupChanged);
   assert(Boolean(error)===shouldFail,"unexpected outcome "+JSON.stringify({local,trusted,failAt,groupChanged,error}));
   assert(f.calls.download===0&&f.calls.disk===0&&f.calls.handoff===0,"download or disk path");
-  assert(f.calls.memory===(local&&trusted&&!groupChanged&&failAt!=="preflight"?1:0),"unexpected memory upload count");
+  assert(f.calls.memory===(local&&!groupChanged&&failAt!=="preflight"?1:0),"unexpected memory upload count "+JSON.stringify({local,legacyTrustedUpload:trusted,failAt,groupChanged,calls:f.calls}));
   assert(f.calls.ready===(!groupChanged&&failAt!=="preflight"&&failAt!=="upload"?1:0),"unexpected readiness count");
   assert(f.calls.trusted.every(v=>v===false),"trusted readiness mode unexpectedly enabled");
   assert(f.state().running===false,"stuck running");
@@ -113,7 +113,7 @@ async function checkCases(src){
  }
  return count;
 }
-test("single-engine retry never downloads even with compatibility upload enabled; preserve original group and other results",async()=>{assert.equal(await checkCases(src),44);assert.doesNotMatch(src,/createTrustedUploadFile|handoffTrustedUpload|chrome\.downloads/);});
+test("single-engine retry never downloads regardless of legacy upload flag; preserve original group and other results",async()=>{assert.equal(await checkCases(src),44);assert.doesNotMatch(src,/createTrustedUploadFile|handoffTrustedUpload|chrome\.downloads/);});
 
 async function retentionCases(src){
  const assert=(v,m)=>{if(!v)throw Error(m)};

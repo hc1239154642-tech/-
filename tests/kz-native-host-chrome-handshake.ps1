@@ -84,6 +84,9 @@ try {
 
   $testScript = @'
 const REPORT_URL = "http://127.0.0.1:__PORT__/result";
+function phase(name){try{document.title="JingSou Native Host: "+String(name).slice(0,100)}catch{}}
+function signal(stage){const payload=encodeURIComponent(JSON.stringify({extensionId:chrome.runtime.id,stage}));const beacon=new Image();beacon.src=REPORT_URL+"?payload="+payload;}
+phase("script-loaded");signal("script-loaded");
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lXcAAAAASUVORK5CYII=";
 function waitForReply(port, payload) {
   const requestId = crypto.randomUUID();
@@ -106,17 +109,23 @@ async function run() {
   const codes = [];
   try {
     const bytes = Uint8Array.from(atob(PNG), value => value.charCodeAt(0));
+    phase("digesting");
     const digest = await crypto.subtle.digest("SHA-256", bytes);
+    phase("digest-ready");
     const sha256 = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
     const base = { taskId: crypto.randomUUID(), tabId: 42, documentId: "chrome-native-host-ci-document",
       url: "https://yandex.kz/?source=tabbar", fileName: "chrome-native-host-ci.png", mime: "image/png",
       byteLength: bytes.length, sha256, ttlMs: 30000 };
+    phase("connecting-native");
     port = chrome.runtime.connectNative("com.jingsou.kz_native_host");
+    phase("native-connected");
     port.onDisconnect.addListener(() => {
       const message = chrome.runtime.lastError?.message || "NATIVE_HOST_DISCONNECTED";
       console.error("CHROME_NATIVE_HOST_DISCONNECTED", message);
     });
+    phase("waiting-begin");
     const begin = await waitForReply(port, { ...base, command: "begin" });
+    phase("begin-received");
     codes.push(begin.code);
     if (!begin.ok || begin.code !== "NATIVE_SESSION_STARTED" || !begin.sessionId) throw new Error("CHROME_BEGIN_REJECTED:" + begin.code);
     const session = { ...base, sessionId: begin.sessionId };
@@ -130,7 +139,7 @@ async function run() {
     codes.push(ack.code);
     if (!ack.ok || ack.code !== "NATIVE_SESSION_ACKNOWLEDGED") throw new Error("CHROME_ACK_REJECTED:" + ack.code);
     await report({ ok: true, codes, sha256, byteLength: bytes.length });
-  } catch (error) { await report({ ok: false, codes, error: String(error?.message || error) }); }
+  } catch (error) { phase("error: "+String(error?.message||error)); await report({ ok: false, codes, error: String(error?.message || error) }); }
   finally { try { port?.disconnect(); } catch {} }
 }
 void run();
@@ -176,6 +185,7 @@ void run();
   $ChromeStart.RedirectStandardError = $true
   $ChromeStart.RedirectStandardOutput = $true
   foreach ($Argument in $Arguments) { [void]$ChromeStart.ArgumentList.Add([string]$Argument) }
+  $ReadyTask = $Listener.AcceptTcpClientAsync()
   $ChromeProcess = [System.Diagnostics.Process]::Start($ChromeStart)
   if ($null -eq $ChromeProcess) { throw "CHROME_TEST_PROCESS_START_FAILED" }
   $ChromeStdErrTask = $ChromeProcess.StandardError.ReadToEndAsync()
@@ -203,13 +213,25 @@ void run();
     throw "CHROME_EXTENSION_PAGE_NOT_READY: $ChromeState; devtoolsPort=$DevToolsPort; targets=$($DevToolsTargets | ConvertTo-Json -Compress -Depth 5); stderr=$stderr; stdout=$stdout"
   }
 
+  if (-not $ReadyTask.Wait(20000)) {
+    $targets = $DevToolsTargets | ConvertTo-Json -Compress -Depth 5
+    throw "CHROME_EXTENSION_SCRIPT_NOT_EXECUTED: devtoolsPort=$DevToolsPort; targets=$targets"
+  }
+  $ReadyClient = $ReadyTask.GetAwaiter().GetResult()
+  try { $ReadyBody = Read-HttpRequestBody $ReadyClient.GetStream(); Send-HttpResponse $ReadyClient.GetStream() } finally { $ReadyClient.Dispose() }
+  $ReadyResult = $ReadyBody | ConvertFrom-Json
+  if ($ReadyResult.extensionId -cne $ExtensionId -or $ReadyResult.stage -cne "script-loaded") { throw "CHROME_EXTENSION_READY_SIGNAL_INVALID: $ReadyBody" }
+
   $AcceptTask = $Listener.AcceptTcpClientAsync()
   if (-not $AcceptTask.Wait(45000)) {
     $ChromeState = if ($ChromeProcess.HasExited) { "exited code=$($ChromeProcess.ExitCode)" } else { "still-running" }
     $ChromeLogTail = if (Test-Path -LiteralPath $ChromeLog) { (Get-Content -LiteralPath $ChromeLog -Tail 80 -ErrorAction SilentlyContinue) -join "`n" } else { "no Chrome log file" }
     $stderr = if ($ChromeStdErrTask.IsCompleted) { $ChromeStdErrTask.Result } else { "stderr-pending" }
     $stdout = if ($ChromeStdOutTask.IsCompleted) { $ChromeStdOutTask.Result } else { "stdout-pending" }
-    throw "CHROME_NATIVE_HOST_HANDSHAKE_TIMEOUT: $ChromeState; $ChromeLogTail; stderr=$stderr; stdout=$stdout"
+    $LatestTargets = @()
+    if ($DevToolsPort) { try { $LatestTargets = @(Invoke-RestMethod -Uri "http://127.0.0.1:$DevToolsPort/json/list" -TimeoutSec 2) } catch {} }
+    $TargetSummary = $LatestTargets | Select-Object type,title,url
+    throw "CHROME_NATIVE_HOST_HANDSHAKE_TIMEOUT: $ChromeState; $ChromeLogTail; targets=$($TargetSummary | ConvertTo-Json -Compress -Depth 4); stderr=$stderr; stdout=$stdout"
   }
   $Client = $AcceptTask.GetAwaiter().GetResult()
   try {
