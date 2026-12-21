@@ -1,3 +1,14 @@
+## 2026-12-21｜R13-IFRAME-READINESS-RACE-02：同源 iframe 文档 readyState 竞态修复
+
+- **失败证据**：PR HEAD `bbe87b5587bac64f0a082928f70f07097558d48d`，下载证据 Run `50767506969` / UI job `156662554924` 的 R13 DOM 在第 19 项确认顶层与 iframe origin 一致后，第 20 项检查失败；失败断言要求 child document `readyState=complete`，但等待条件此前只要求 child img 和 URL 存在，存在文档已提交但尚未完成的竞态。
+- **分类**：Chromium 测试夹具时序缺陷；此前的 iframe/shadow/OG/JSON-LD 采集断言已通过到第 19 项，不能将此误判为生产跨源隔离错误。
+- **修复**：Playwright wait predicate 现在同时等待真实 child document、目标 URL、图片节点和 `readyState==='complete'`；失败断言附带实际 frame probe，便于下次定位。未改变生产采集策略、跨源拒绝条件或等待时长上限。
+- **状态**：修复与 Guard 三处精确 Blob pin 已提交；需在新 HEAD 重跑 R13、七界面 DOM、下载专项和 Full V4 Guard。当前不记 PASS。
+- **Windows 同 HEAD 进展**：Run `50767507038` 的真实 Chrome for Testing Native Messaging 握手步骤、安装/卸载安全步骤均显示 SUCCESS；待该 job 及主准入整体结束后归档最终结果。
+- **协作**：本环境没有真实子代理 spawn 能力，本轮为单 Agent 串行集成与 SELF_REVIEW。
+
+---
+
 ## 2026-12-21｜WINDOWS-CHROME-NATIVE-HOST-REAL-CHROME-01：真实 Chrome 首次执行失败定位与执行上下文修正
 
 - **失败证据**：PR #102 HEAD `4daa45576517d79eccf1e6e03e27b31aa3d21c40`，主准入 Run `50749923784` 的 `kz-native-host-windows` 在 Chrome for Testing `159.0.8154.112` 上已完成 Native Host 构建、安装、注册和卸载路径；真实 Chrome 启动后，扩展测试页显示 `ERR_BLOCKED_BY_CLIENT`，`chrome.runtime.connectNative` 不可用，失败点在扩展页面执行上下文，不是 Native Host 协议或注册表回读。
