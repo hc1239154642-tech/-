@@ -1,3 +1,17 @@
+## 2026-12-21｜PR102-HEAD-3887-R13-CJS-UI-WINDOWS-RECHECK-04：R13 与完整 UI/下载回归闭环
+
+- **精确 PR HEAD**：`3887e85f3f2fc75faf6fde2beaa82513f28cbe46`；Main merge-checkout `3e40933b57ac7704530cd30946aa240d11a4ce19`。
+- **全量 CJS**：Main Run `50768827492` artifact `17423727905` 中原始差分报告为 **392/392 PASS、0 FAIL**。
+- **Python DOM**：同一主准入 artifact 的既有 M144 Python/DOM allowlist 为 **20/20 PASS**；范围不含真实网站或 Windows 用户桌面验收。
+- **七界面离线 DOM**：Download Run `50768827615` 的七界面 Job 22/22 steps SUCCESS；产物 `17424275847` 保留 7 页桌面/窄屏共 14 张 PNG 与逐页 JSON。截图仅证明捕获和身份校验成功，`visualAcceptance=NOT_RUN`，未标人工视觉 PASS。
+- **R13**：同 Run 的 `tests/v4-r13-extraction-dom.py` **25/25 PASS**；同源 iframe child readyState 等待修复通过，Shadow DOM、iframe 图片/CSS、OG/JSON-LD 低置信候选和跨源 iframe 拒绝均有实际 Chromium 断言。
+- **下载专项**：Run `50768827615` 下载证据 Job 24/24 SUCCESS；原子核验、下载身份、磁盘证据链通过。
+- **Windows**：Main Run `50768827492` 的 Windows Job 29/29 SUCCESS；真实 Chrome for Testing Native Messaging begin/chunk/finalize/ack、SHA-256/68 bytes、安装/卸载、协议与回滚断言通过。
+- **主准入阻断**：主 Job 仅在最后的 semantic inheritance / real host admission 步骤失败；I01–I12 仍全部 `STATUS_NOT_PASS`。历史分支审计 artifact 报告 source review remaining **1337**（REVIEWED_CURRENT=0、STALE=120、NEEDS_REVIEW=1217），不能将 CJS/DOM 通过替代历史源码语义复核、独立审查、许可与归档准入。
+- **后续**：继续在新 HEAD `79292893f5cd98a3b06aeffac1274f65e9cd2c0c` 验证本轮下载身份类型 fail-closed 补强，并持续处理适用源码差异；不把旧 SHA 结果迁移到新提交。
+
+---
+
 ## 2026-12-21｜DOWNLOAD-IDENTITY-MALFORMED-TYPE-FAIL-CLOSED-04：四字段身份类型不合法时不得折叠为 legacy 缺失
 
 - **复核范围**：沿 `download-ledger.putCheck()` 的四字段绑定（`taskId`、`taskCreatedAt`、`resultId`、`sourceEngine`）重新检查兼容归一化与篡改拒绝边界。
