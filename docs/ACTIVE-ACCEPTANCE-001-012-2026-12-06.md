@@ -1,3 +1,9 @@
+## 2026-12-21｜PR102-HEAD-07CFF-GUARD-PIN-26：最终同步本轮新增账本与 retry 用例 Blob
+
+- **复核发现**：上一提交将 Guard 的旧账本 pin 从 `5e1fb78e…` 更新到 `286d96aa…`，但同一提交又追加了整改记录，账本实际 Blob 随之变为 `7a1157c9…`；retry 测试修正后 Blob 从 `8f539c95…` 变为 `3f4507df…`，Guard supplemental map 仍保留上一版测试 Blob。两个引用均必须绑定最终提交树中的精确 Blob。
+- **修复**：先生成最终账本 Blob，再将 Guard 的 `PINNED_FILES` 中账本与 retry 测试两项分别更新为该最终 Blob；本提交不再二次改动账本，避免再次产生漂移。
+- **验收**：待新 HEAD 的 Python Guard、完整 CJS、R13、Windows Chrome handshake 重跑；旧 Runner 结果不继承。
+
 ## 2026-12-21｜PR102-HEAD-924F4407-FOLLOWUP-25：补充证据 pin 与 CJS retry 断言作用域
 
 - **Guard 根因**：Run `50746254116` 的下载证据专项中，网页采集/iframe/图库链均通过，失败仅在 Full V4 source admission Guard；日志精确报告 `docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md` 期望 Blob `5e1fb78e727b4db0af97e01548980168fac1f135`、实际 `286d96aaa085dc043eeaaf06ecc8016864950f40`。这是 Guard supplemental identity map 的独立旧 pin，现更新到当前账本 Blob，不更改任何 I01–I12 状态或证据准入要求。
