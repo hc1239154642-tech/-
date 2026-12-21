@@ -65,9 +65,11 @@ A.ok(host.includes('if (!s.DialogArmed)')&&host.includes('NATIVE_SESSION_NOT_ARM
 const selectStart=host.indexOf('private static Reply Select');
 const selectEnd=host.indexOf('private static Reply Ack',selectStart);
 const selectBody=selectStart>=0&&selectEnd>selectStart?host.slice(selectStart,selectEnd):'';
-A.ok(selectBody.indexOf('Sessions[s.Id] = ConsumeDialogArm(s)')>=0&&
-  selectBody.indexOf('ChromeFileDialog.SelectUnique')>selectBody.indexOf('Sessions[s.Id] = ConsumeDialogArm(s)'),
-  'select must consume its one-shot arm before UI Automation can invoke the picker');
+const consumeIndex=selectBody.indexOf('s = ConsumeDialogArm(s)');
+const persistIndex=selectBody.indexOf('Sessions[s.Id] = s;',consumeIndex);
+const invokeIndex=selectBody.indexOf('ChromeFileDialog.SelectUnique',persistIndex);
+A.ok(consumeIndex>=0&&persistIndex>consumeIndex&&invokeIndex>persistIndex,
+  'select must consume and persist its one-shot arm before UI Automation can invoke the picker');
 A.ok(host.includes('SELFTEST_DIALOG_ARM_ONE_SHOT'),'one-shot picker authorization must have a runtime self-test');
 
 A.ok(background.includes('"NATIVE_DIALOG_SNAPSHOT_FAILED"'),'snapshot failure must be a safe preselection fallback');
