@@ -1,3 +1,7 @@
+## 2026-12-21｜CI-BATCH-REGRESSION-10：Batch gallery test dependency pin
+
+父基线：PR #102 HEAD 36b3cbcb2d445ca4174b1de9ae917f8be02f2350。Run 50701509804 的 Full Guard 已通过 Python syntax/self-test，但 source admission 随后精确失败于 batch.html -> tests/main-v4-batch-gallery-identity-joint.cjs。该测试在 cd025e 已更新，实际 Blob 为 39540deadc9825f0162b827fb8c0fbec0d59695a，Guard 中 batch.html 和 batch.js 两处 test_blob 仍为 6d82c33feeba89d676921a8fb9d801490bdde119。现同步两处依赖 pin；不改产品逻辑、不跳过测试。新 HEAD 必须重新执行 Full Guard 与 CJS 回归。
+
 ## 2026-12-21｜CI-BATCH-REGRESSION-09：R13 同源 iframe 夹具与下载 CI 单触发
 
 父基线：PR #102 HEAD 3a533c6dda265a9a226aba0fb6ec277715e6d74b，分支 fix/v4-host-feedback-20261207，OPEN / DRAFT / 未合并。

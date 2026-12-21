@@ -1306,7 +1306,7 @@ AUTHORIZED = {
         'before': ('100644', 'ebe67d25d2d2b1d06b4b9c6edf8c3c911eb9dcc3'),
         'after': ('100644', 'd9c2c1f2c81905116465614f9fc7bf7d28c2b228'),
         'test': 'tests/main-v4-batch-gallery-identity-joint.cjs',
-        'test_blob': ('100644', '6d82c33feeba89d676921a8fb9d801490bdde119'),
+        'test_blob': ('100644', '39540deadc9825f0162b827fb8c0fbec0d59695a'),
 
 
 
@@ -1322,7 +1322,7 @@ AUTHORIZED = {
         'before': ('100644', 'b309a7344bdd94c5482d42e5227e17a05cfc7165'),
         'after': ('100644', '3723d1d0c4401ec94b7890c634240addbfb27490'),
         'test': 'tests/main-v4-batch-gallery-identity-joint.cjs',
-        'test_blob': ('100644', '6d82c33feeba89d676921a8fb9d801490bdde119'),
+        'test_blob': ('100644', '39540deadc9825f0162b827fb8c0fbec0d59695a'),
 
 
 
