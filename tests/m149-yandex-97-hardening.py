@@ -47,9 +47,12 @@ for name in ('build_alpha.py','render_engine_icons.py','imu_inventory.py','main_
  check('require(' in source,name+' uses explicit mandatory gate')
 for label,flags,extra in [('normal',[],{}),('python -O',['-O'],{}),('PYTHONOPTIMIZE=1',[],{'PYTHONOPTIMIZE':'1'})]:
  env=os.environ.copy();env.update(extra)
+ # The child interpreter does not inherit the parent's sys.path.insert(); pass
+ # the tools module directory explicitly so the probe tests require(), not import failure.
+ env['PYTHONPATH']=str(TOOLS)+(os.pathsep+env['PYTHONPATH'] if env.get('PYTHONPATH') else '')
  code="from build_gate_checks import require; require(False,'OPTIMIZATION_GATE_ACTIVE')"
  result=subprocess.run([sys.executable,*flags,'-c',code],cwd=ROOT,env=env,text=True,capture_output=True)
- check(result.returncode!=0 and 'OPTIMIZATION_GATE_ACTIVE' in result.stderr,'explicit gate survives '+label)
+ check(result.returncode!=0 and 'OPTIMIZATION_GATE_ACTIVE' in result.stderr,'explicit gate survives '+label+'; stderr='+result.stderr[-500:])
 guard=subprocess.run([sys.executable,'-O',str(TOOLS/'main_integration_guard.py'),'--self-test'],cwd=ROOT,text=True,capture_output=True)
 check(guard.returncode==0,'main integration guard self-test remains active under python -O; stdout='+guard.stdout[-2000:]+'; stderr='+guard.stderr[-4000:])
 print('PASS; optimization, path identity, symlink containment and archive contract')
