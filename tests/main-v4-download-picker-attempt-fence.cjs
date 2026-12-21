@@ -30,7 +30,7 @@ async function exercise(src,coreSrc){
    if(mode.startsWith("stale-render")||mode==="deleted")eq(decoded,0);
    eq(closed,decoded);
    rows.push({name:mode,pass:true});
-  }catch(e){rows.push({name:mode,pass:false,error:String(e.message||e)})}
+  }catch(e){rows.push({name:mode,pass:false,error:String(e.message||e)+(mode==="legacy-stable"?" | "+(statusNodes[0]?.textContent||""):"")})}
  }
  return rows;
 }
