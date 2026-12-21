@@ -1,3 +1,10 @@
+## 2026-12-21｜WINDOWS-CHROME-CANDIDATE-SCALAR-23：修正 Chrome 路径被截成首字符的根因
+
+- **失败证据**：Run `50730512557` 的 Windows Native Host job 已通过 host build、自检、30 项 framed protocol、32 项安装安全、25 项卸载安全；Chrome handshake 在启动阶段报告尝试启动进程 `C`。
+- **根因复核**：脚本用 `Where-Object` 过滤 `$ChromeCandidates`；PowerShell 管道只有一个结果时会将输出收缩为标量字符串。后续 `$ChromeCandidates[0]` 因此取字符串第一个字符 `C`，而非完整的 Chrome 路径。此前改用 `ProcessStartInfo.ArgumentList` 解决了参数传递，但没有修正此处的标量化根因。
+- **修复**：索引前重新执行 `$ChromeCandidates = @($ChromeCandidates)`，并显式转为字符串；保留 Chrome 候选存在性检查、隔离 profile、真实 Native Messaging handshake 和进程清理。同步 Guard 两处活动 PowerShell Blob pin。
+- **状态**：待新 HEAD Windows Runner 验证 Chrome begin/chunk/finalize/ack 全链路；此前 Windows host build/protocol/安装卸载安全 PASS 不替代真实 Chrome handshake，也不替代用户设备实机验收。
+
 ## 2026-12-21｜PR102-CURRENT-HEAD-CJS-REGRESSION-18：新 HEAD 失败闭环批次
 
 - **当前 PR 基线**：PR #102 仍为 OPEN / DRAFT，分支 HEAD `a87bf9b585f9be6dce6a5aafc59da79b8445a31d`，未合并。

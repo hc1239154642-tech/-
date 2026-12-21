@@ -160,7 +160,10 @@ if (!started) { started = true; void run(); }
     (Join-Path $env:LOCALAPPDATA "Google\Chrome\Application\chrome.exe")
   ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
   if (-not $ChromeCandidates) { throw "CHROME_TEST_BROWSER_NOT_INSTALLED" }
-  $Chrome = $ChromeCandidates[0]
+  # Where-Object can collapse a one-item pipeline result to a scalar string.
+  # Wrap it again before indexing, or [0] returns only the first character ("C").
+  $ChromeCandidates = @($ChromeCandidates)
+  $Chrome = [string]$ChromeCandidates[0]
   New-Item -ItemType Directory -Path $ProfileDir -Force | Out-Null
   $Arguments = @("--headless=new", "--no-first-run", "--no-default-browser-check", "--disable-gpu",
     "--disable-background-networking", "--disable-extensions-except=$ExtensionDir", "--load-extension=$ExtensionDir",
