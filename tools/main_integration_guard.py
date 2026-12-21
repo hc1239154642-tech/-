@@ -71,6 +71,11 @@ AUTHORIZED = {
         'after': ('100644', '01180c037d9654522b96d07daae5669cb8a47c54'),
         'tests': [{'path': 'tests/wf-hd-batch-resume.cjs', 'blob': ('100644', '01180c037d9654522b96d07daae5669cb8a47c54')}],
     },
+    'tests/m150-photo-batch-recovery.cjs': {
+        'before': ('100644', '89123dfd45616daad6f967ff5bc539ef51b30253'),
+        'after': ('100644', '7313d2a86d9458f06ce6140751b0684bac951300'),
+        'tests': [{'path': 'tests/m150-photo-batch-recovery.cjs', 'blob': ('100644', '7313d2a86d9458f06ce6140751b0684bac951300')}],
+    },
     'tools/kz-native-host/README.md': {
         'before': None,
         'after': ('100644', '63a6dd6b3dbeeacd8f7d9b631e6925a9f57e607a'),
