@@ -102,19 +102,20 @@ async function putCheck(record,expectedAttempt,diskItem){
   const bindingValue=(field,value)=>{
     if(field==="taskCreatedAt"){
       if(value==null)return null;
-      // quality-core.taskGeneration() accepts a positive decimal string and
-      // emits the corresponding safe integer in the verification receipt.
-      // Compare the baseline in that same representation; do not treat a
-      // storage-format difference as a different task generation.
+      // Only a positive safe integer or its canonical decimal-string form is
+      // an identity. Explicit zero, booleans, floats and malformed values are
+      // never allowed to collapse into the legacy-absence representation.
+      if(typeof value==="number")return Number.isSafeInteger(value)&&value>0?value:Symbol("invalid-task-generation");
       if(typeof value==="string"&&/^[1-9]\d*$/.test(value)){
         const parsed=Number(value);
         if(Number.isSafeInteger(parsed)&&parsed>0)return parsed;
       }
-      return value;
+      return Symbol("invalid-task-generation");
     }
-    // clean() normalizes absent optional text fields to ""; compare both
-    // sides with the ledger's redaction rules without weakening non-empty IDs.
-    return typeof value==="string"?redact(value):"";
+    // Missing/empty optional text is legacy-compatible; a present non-string
+    // value is malformed and must not collapse to the same empty identity.
+    if(value==null)return "";
+    return typeof value==="string"?redact(value):Symbol("invalid-"+field);
   };
   if(bindingFields.some(field=>bindingValue(field,check[field])!==bindingValue(field,expectedAttempt[field])))
     throw Error("VERIFICATION_IDENTITY_MISMATCH");
