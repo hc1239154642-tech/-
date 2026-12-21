@@ -69,7 +69,7 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
    const old={engineTabs:{a:1,b:2},engineStatuses:{b:{status:'done'}},images:count?[{engineId:'a'},{engineId:'b'}]:[{engineId:'b'}]};
    let saved;
    await vm.runInNewContext('(async()=>{'+failedRetry+'})()',{
-    latest:old,taskId:'T',retained,tab:retained,retryEntryUrl:retained.url,originalGroupId:10,groupConfirmed:true,
+    latest:old,taskId:'T',generation:1,retained,tab:retained,retryEntryUrl:retained.url,originalGroupId:10,groupConfirmed:true,
     retainedRetryPage:true,lease:{current:()=>true},engine:{id:'a',name:'A'},count,
     statuses:{},error:Error('No results'),JingSouUploadConfirmation:{classify:()=> 'NO_RESULTS'},
     stillRunning:()=>false,writeRetry:async next=>{saved=next;}
