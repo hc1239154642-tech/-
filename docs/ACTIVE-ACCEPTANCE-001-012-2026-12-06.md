@@ -1,3 +1,7 @@
+## 2026-12-21｜CI-BATCH-REGRESSION-08：quality-core 依赖测试 Blob 闭环
+
+父基线：PR #102 HEAD 24e5a6b4ff5c6224fdbb4fb5c76b4270664a3ba3。Run 50701266831 的 Full V4 Guard 已通过 Python 语法和 self-test，但最终 admission 明确阻断于 quality-core.js -> tests/main-v4-download-verification-baseline.cjs 的 regression identity mismatch。生产 quality-core.js 已在 cd025e 更新，关联测试实际 Blob 为 810660d7b13d8fd88fbb344266f001ba3d20b291，Guard 仍登记旧 Blob 22eae6e48da5f7fb3307567bbf63edfb5e4ecc9d。本次仅同步该依赖测试的精确 Blob，不改测试预期、不绕过 Guard。新 Runner 仍须验证 Full Guard、CJS、Chromium 和 Windows Native Host。
+
 ## 2026-12-21｜CI-BATCH-REGRESSION-07：下载证据、原图候选与 CI 准入闭环
 
 父基线：PR #102 HEAD cd025ea485c1af52bdf6eb2e55526b70aa2589b6，分支 fix/v4-host-feedback-20261207，OPEN / DRAFT / 未合并。并行提交 11a060c 已修复 R13 Playwright 生命周期与图库批次租约所有权；cd025e 已修复下载身份分组及历史字节证据语义，本批次保留两项成果。
