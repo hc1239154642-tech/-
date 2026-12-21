@@ -224,6 +224,22 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
  A.equal((await pendingGroupJob.jobPromise).outcome,'cancelled','cancel settles pending job promises');
  A.equal((await cancelGroup.taskPromise).stopped,true);
  console.log('PASS cancelling a dynamic group settles pending job and task promises');
+ const uploadIsolation=S.createGlobalManager({maxConcurrency:3,kindMaxConcurrency:{keyword:2,upload:1}}),uploadStarted=[];
+ const uploadIsolationTask=uploadIsolation.enqueueTask({taskId:'upload-failure-isolation',generation:25,jobs:[
+  job('UPLOAD-FAIL','upload',async()=>{uploadStarted.push('UPLOAD-FAIL');throw Error('fixture upload failure');}),
+  job('UPLOAD-NEXT','upload',async()=>{uploadStarted.push('UPLOAD-NEXT');return {outcome:'positive'};}),
+  job('KEYWORD-OK','keyword',async()=>{uploadStarted.push('KEYWORD-OK');return {outcome:'positive'};})
+ ]});
+ const uploadIsolationResult=await uploadIsolationTask;
+ const uploadOutcomes=new Map(uploadIsolationResult.completed.map(row=>[row.engineId,row.outcome]));
+ A.deepEqual(uploadStarted.sort(),['KEYWORD-OK','UPLOAD-FAIL','UPLOAD-NEXT'].sort(),
+  'one thrown upload engine must not cancel later uploads or keyword engines');
+ A.equal(uploadOutcomes.get('UPLOAD-FAIL'),'other-failure','failed upload is isolated as one job failure');
+ A.equal(uploadOutcomes.get('UPLOAD-NEXT'),'positive','later upload engine still completes');
+ A.equal(uploadOutcomes.get('KEYWORD-OK'),'positive','keyword lane continues independently');
+ A.equal(uploadIsolationResult.skipped.length,0,'isolated upload failure must not mark other engines skipped');
+ A.equal(uploadIsolation.snapshot().active,0,'failed worker must release its global scheduler slot');
+ console.log('PASS actual global manager isolates a thrown upload engine and continues other engines');
  console.log('PASS unknown or missing manager task identity fails closed');
 
  const backgroundSource=fs.readFileSync('background.js','utf8');

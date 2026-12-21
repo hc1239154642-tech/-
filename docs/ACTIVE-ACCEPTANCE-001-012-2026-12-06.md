@@ -1,3 +1,11 @@
+## 2026-12-21｜统一任务管理器上传失败隔离行为回归补强（UPLOAD-FAILURE-ISOLATION-12）
+
+- **精确父基线**：PR #102 HEAD `7fbea99eb0cf55cfc6df1714d5cef8588a6e9921`；`tests/global-search-task-manager.cjs` Blob `ff0e1aacc6ed93227588852de1c50ef4c402d703`。
+- **审查发现**：近期历史 CJS 测试将“单上传引擎失败不拖累后续引擎”的断言从原始 worker catch 路径改为只检查 `createGlobalManager` 配置，未实际执行生产统一任务管理器的失败隔离行为。
+- **回归补强**：在真实 `createGlobalManager` 测试中同时提交失败 upload、后续 upload 与 keyword job；断言失败任务归类为 `other-failure`、另外两个任务均完成、没有任务被错误 skip，且全局 active slot 归零。保持上传 kind concurrency=1，验证失败释放槽位后同类上传可补位。
+- **生产代码**：当前 `adaptive-search-scheduler.js` 的 per-job catch 已将单个异常转换为独立 outcome 并释放 domain/kind/global slot；本次不改生产逻辑，只补足此前缺失的行为级回归。
+- **准入状态**：测试和 Guard 精确 pin 更新后，必须在新 HEAD 重跑 global manager CJS、完整 Node/CJS、Python Guard 与 Full V4 admission；未执行前保持 PENDING。PR #102 OPEN / DRAFT / TEST-ONLY；本批单 Agent，无真实子代理能力。
+
 ## 2026-12-21｜原图字节响应状态分类修复（ORIGINAL-BYTE-HTTP-CLASSIFICATION-11）
 
 - **精确父基线**：PR #102 HEAD `34aca830b3583f758c58d68b251161459a3d994a`；`gallery.js` Blob `8cb988181e4b95fcc31c0650578663cc7112d806`；`tests/main-v4-legacy-187ed1f2.cjs` Blob `1980cfac2d8ad7d0a0c768b8fb22c2ed40c30f29`。
