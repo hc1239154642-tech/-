@@ -27,9 +27,9 @@ def run():
                     onChanged: {addListener() {}}
                 }, downloads: {
                     search: async ({id}) => [{id, state: "complete", exists: true,
-                        filename: "/downloads/other.png" if id == 104 else "/downloads/image.png",
-                        bytesReceived: 10 if id == 104 else int(globalThis.__fixtureSize || 0),
-                        totalBytes: 10 if id == 104 else int(globalThis.__fixtureSize || 0)}]
+                        filename: id === 104 ? "/downloads/other.png" : "/downloads/image.png",
+                        bytesReceived: id === 104 ? 10 : Number(globalThis.__fixtureSize || 0),
+                        totalBytes: id === 104 ? 10 : Number(globalThis.__fixtureSize || 0)}]
                 }};
             }""")
             for name in ("download-ledger.js", "quality-core.js", "quality-manager.js"):
