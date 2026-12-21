@@ -1172,7 +1172,7 @@ AUTHORIZED = {
     },
     'tests/download-verification-fence.py': {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
-        'after': ('100644', 'cd2b99ee63ffc2a3c555f7924cb44533d2d9e58d'),
+        'after': ('100644', 'a66064c63765ef707400ae8f341d7abc473891fc'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
         'test_blob': ('100644', 'd9400bba7cb345ec6991c59288ff7a70bf11c053'),
 
@@ -3275,9 +3275,9 @@ AUTHORIZED = {
     },
     'tests/v4-feedback-r14.cjs': {
         'before': ('100644', 'c309883ff3ad354932b6bba574b0f5ddea5fa77e'),
-        'after': ('100644', 'f8c795964753fc93316c5733a9ca653d6bd84586'),
+        'after': ('100644', '4d330288afdde561ddab40a4e6340db80ee89858'),
         'test': 'tests/v4-feedback-r14.cjs',
-        'test_blob': ('100644', 'f8c795964753fc93316c5733a9ca653d6bd84586'),
+        'test_blob': ('100644', '4d330288afdde561ddab40a4e6340db80ee89858'),
 
     },
     'tests/wf-ef-final-provenance.cjs': {

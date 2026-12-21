@@ -27,17 +27,24 @@ def run():
                     onChanged: {addListener() {}}
                 }, downloads: {
                     search: async ({id}) => [{id, state: "complete", exists: true,
-                        bytesReceived: id === 104 ? 10 : 512, totalBytes: id === 104 ? 10 : 512}]
+                        filename: "/downloads/other.png" if id == 104 else "/downloads/image.png",
+                        bytesReceived: 10 if id == 104 else int(globalThis.__fixtureSize || 0),
+                        totalBytes: 10 if id == 104 else int(globalThis.__fixtureSize || 0)}]
                 }};
             }""")
             for name in ("download-ledger.js", "quality-core.js", "quality-manager.js"):
                 page.add_script_tag(path=str(ROOT / name))
 
             page.evaluate("""async () => {
+                const canvas = Object.assign(document.createElement("canvas"), {width: 1, height: 1});
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+                globalThis.__fixtureFile = new File([blob], "image.png", {type: "image/png"});
+                globalThis.__fixtureSize = globalThis.__fixtureFile.size;
                 const ledger = JingSouDownloadLedger;
                 for (const id of [101, 102]) {
                     await ledger.put({id, taskId: "t", resultId: "r", status: "completed",
-                        bytesReceived: 512, totalBytes: 512, previewWidth: 1, previewHeight: 1});
+                        bytesReceived: globalThis.__fixtureSize, totalBytes: globalThis.__fixtureSize,
+                        previewWidth: 1, previewHeight: 1});
                 }
                 document.dispatchEvent(new Event("DOMContentLoaded"));
             }""")
@@ -46,8 +53,7 @@ def run():
             page.evaluate("""async () => {
                 const select = document.querySelector("#qualityTasks select");
                 const input = document.querySelector("#qualityTasks input");
-                const canvas = Object.assign(document.createElement("canvas"), {width: 1, height: 1});
-                const file = new File([await new Promise(resolve => canvas.toBlob(resolve))], "image.png");
+                const file = globalThis.__fixtureFile;
                 const transfer = new DataTransfer();
                 transfer.items.add(file);
                 input.files = transfer.files;
