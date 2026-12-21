@@ -1,3 +1,10 @@
+## 2026-12-21｜PR102-HEAD-793A40-WINDOWS-CDP-DIAGNOSTIC-28：读取未执行的 Chrome 扩展页运行时状态
+
+- **新 Runner 证据**：Run `50748008319` 中 Native Host 构建、自检、30 项协议、32 项安装安全、25 项卸载安全通过；Chrome 创建了 `chrome-extension://<id>/test.html` 的 DevTools page target，但 target `title` 为空，`script-loaded` beacon 未抵达本地 listener，脚本因此在 20 秒 ready 信号门槛失败。该结果证明页面 target 存在，不证明扩展 HTML/JS 已执行。
+- **诊断改进**：在 ready 信号失败时通过该 page target 的 DevTools WebSocket 执行只读 `Runtime.evaluate`，收集 `document.readyState/title/body`、script URL/load state、`chrome.runtime.id` 与 `connectNative` API 可用性。只读、不改变页面、不放宽 Native Host handshake/最终回执准入；下一轮可区分扩展未加载、页面文档未提交、脚本资源未加载或 API 缺失。
+- **CJS**：同一 HEAD 的 392 项差分已越过门槛；唯一 retry 断言按旧 `trustedVisualUpload` 标志不再控制显式内存重试的现行实现修正，等待最新 HEAD 再验证。
+- **状态**：Chrome DevTools 页面运行时诊断待新 Windows Runner；尚无真实 Native Messaging begin/chunk/finalize/ack 成功证据。
+
 ## 2026-12-21｜PR102-HEAD-1944020-CJS-WINDOWS-OBSERVABILITY-27：修正显式重试标志预期并增加 Chrome 页面执行信号
 
 - **CJS 差分**：Run `50747212691` 原始报告 SHA-256 `fbc26327de3fa4498550e6ee8d1c294c27e77ca30a30ceda166216bc35863958` 显示 392 项 391 PASS / 1 FAIL。唯一失败为 retry 测试对 `trustedVisualUpload` 旧兼容标志的预期与当前生产实现不一致：当前 `shouldAutoUploadLocalImage` 只依据反向引擎类别、data URL 与能力预检，retry 是用户明确触发的内存上传；旧标志已不再控制该路径（且初始设置会将其关闭）。测试现改为覆盖旧标志 true/false 两种档位均不触发磁盘下载、符合显式重试内存上传契约，并在失败信息中保留完整场景参数。

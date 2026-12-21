@@ -51,6 +51,33 @@ function Read-HttpRequestBody([System.Net.Sockets.NetworkStream]$Stream) {
   return [System.Uri]::UnescapeDataString($encodedPayload)
 }
 
+function Get-ChromePageDiagnostics($Target) {
+  $Socket = [System.Net.WebSockets.ClientWebSocket]::new()
+  try {
+    $Socket.ConnectAsync([Uri]$Target.webSocketDebuggerUrl, [Threading.CancellationToken]::None).GetAwaiter().GetResult()
+    $Expression = "JSON.stringify({href:location.href,ready:document.readyState,title:document.title,body:(document.body?.innerText||'').slice(0,800),scripts:Array.from(document.scripts).map(s=>({src:s.src,ready:s.readyState})),runtimeId:typeof chrome!=='undefined'?chrome.runtime?.id:null,connectNative:typeof chrome!=='undefined'?typeof chrome.runtime?.connectNative:'undefined'})"
+    $Command = @{ id = 1; method = "Runtime.evaluate"; params = @{ expression = $Expression; returnByValue = $true } } | ConvertTo-Json -Compress -Depth 8
+    $Bytes = [System.Text.Encoding]::UTF8.GetBytes($Command)
+    $Socket.SendAsync([ArraySegment[byte]]::new($Bytes), [System.Net.WebSockets.WebSocketMessageType]::Text, $true, [Threading.CancellationToken]::None).GetAwaiter().GetResult()
+    $Deadline = [DateTime]::UtcNow.AddSeconds(5)
+    while ([DateTime]::UtcNow -lt $Deadline) {
+      $Buffer = [byte[]]::new(65536)
+      $Builder = [System.Text.StringBuilder]::new()
+      do {
+        $Cts = [Threading.CancellationTokenSource]::new()
+        $Cts.CancelAfter(3000)
+        try { $Part = $Socket.ReceiveAsync([ArraySegment[byte]]::new($Buffer), $Cts.Token).GetAwaiter().GetResult() }
+        finally { $Cts.Dispose() }
+        [void]$Builder.Append([System.Text.Encoding]::UTF8.GetString($Buffer, 0, $Part.Count))
+      } while (-not $Part.EndOfMessage)
+      $Message = $Builder.ToString() | ConvertFrom-Json
+      if ($Message.id -eq 1) { return [string]$Message.result.result.value }
+    }
+    return "CDP_EVALUATION_TIMEOUT"
+  } catch { return "CDP_DIAGNOSTIC_ERROR:" + $_.Exception.Message }
+  finally { $Socket.Dispose() }
+}
+
 function Send-HttpResponse([System.Net.Sockets.NetworkStream]$Stream) {
   $body = [System.Text.Encoding]::UTF8.GetBytes('{"received":true}')
   $crlf = [string][char]13 + [string][char]10
@@ -215,7 +242,8 @@ void run();
 
   if (-not $ReadyTask.Wait(20000)) {
     $targets = $DevToolsTargets | ConvertTo-Json -Compress -Depth 5
-    throw "CHROME_EXTENSION_SCRIPT_NOT_EXECUTED: devtoolsPort=$DevToolsPort; targets=$targets"
+    $pageState = Get-ChromePageDiagnostics $ExtensionTarget
+    throw "CHROME_EXTENSION_SCRIPT_NOT_EXECUTED: devtoolsPort=$DevToolsPort; pageState=$pageState; targets=$targets"
   }
   $ReadyClient = $ReadyTask.GetAwaiter().GetResult()
   try { $ReadyBody = Read-HttpRequestBody $ReadyClient.GetStream(); Send-HttpResponse $ReadyClient.GetStream() } finally { $ReadyClient.Dispose() }
