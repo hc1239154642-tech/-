@@ -2435,9 +2435,9 @@ AUTHORIZED = {
     },
     'tests/wf-learned-upload-gallery.cjs': {
         'before': ('100644', '9b87feac30bc97aeb467d9e533c0d14e74593274'),
-        'after': ('100644', '7dbc8a0e2423fed3d6a5eed58be2c43efb2b00d5'),
+        'after': ('100644', 'eb22e967780c253600096536aa0e90409f953044'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
-        'test_blob': ('100644', '7dbc8a0e2423fed3d6a5eed58be2c43efb2b00d5'),
+        'test_blob': ('100644', 'eb22e967780c253600096536aa0e90409f953044'),
 
 
 
@@ -2527,7 +2527,7 @@ AUTHORIZED = {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
         'after': ('100644', '2a40a1e3709ea388c4034fe925b9146bd316ea2d'),
         'tests': [
-            {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '7dbc8a0e2423fed3d6a5eed58be2c43efb2b00d5')},
+            {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', 'eb22e967780c253600096536aa0e90409f953044')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
             {'path': 'tests/main-v4-pinterest-continuation-performance.cjs', 'blob': ('100644', 'eec6b0e7e2ad38665cfb8941d676013a6ebc5054')},
             {'path': 'tests/wf-shopify-upload-result-fence.cjs', 'blob': ('100644', '90d39a8b3d6319c6aa24d920457612af14a73a1a')},
@@ -3662,7 +3662,7 @@ PINNED_FILES = (
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'dc1fa3bb2b58c874ab84131b35bfb905469767f1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '049274047b838e2e510baeee0509bc2508e76dba'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),
-    ('tests/wf-learned-upload-gallery.cjs', '7dbc8a0e2423fed3d6a5eed58be2c43efb2b00d5'),
+    ('tests/wf-learned-upload-gallery.cjs', 'eb22e967780c253600096536aa0e90409f953044'),
     ('tests/recovery-r15-integration.cjs', 'a33e339ed37db2cc482764696f7bff635e886352'),
     ('tests/continuation-stop-before-storage.cjs', '76c3824e14840351da65bf286f7d5605685398cc'),
     ('tests/gallery-patch6-behavior.cjs', '3885932c60d99340424e5014c8f19d3db43152d8'),
