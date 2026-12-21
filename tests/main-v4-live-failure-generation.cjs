@@ -22,7 +22,7 @@ async function exercise(src){
    if(mode==="pending-alias-replaced")data.extractedImages={...row,createdAt:2};
    if(mode.endsWith("other-alias"))data.extractedImages={taskId:"U",createdAt:3,images:[]};
    const before=clone(data);let writes=0;
-   const env={taskId,openedGallery,searchGeneration,previousActive,galleryTabs,galleryStorageKey:id=>"galleryTask:"+id,navigator:{locks:{}},
+   const env={taskId,openedGallery,searchGeneration,generation:1,previousActive,galleryTabs,galleryStorageKey:id=>"galleryTask:"+id,navigator:{locks:{}},
     chrome:{storage:{local:{get:async keys=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,clone(data[k])])),set:async v=>{writes++;Object.assign(data,clone(v));},remove:async k=>{writes++;delete data[k];}}}},
     JingSouGalleryQuality:{withGalleryStorage:async(_l,fn)=>{if(mode==="opened-replace-lock")replace();if(mode==="opened-close-lock")galleryTabs.clear();return fn();},preserveGalleryEvidence:x=>x}};
    const run=new Function(...Object.keys(env),code)(...Object.values(env));
