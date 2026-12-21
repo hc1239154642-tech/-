@@ -1,3 +1,14 @@
+## 2026-12-21｜DOWNLOAD-IDENTITY-MALFORMED-TYPE-FAIL-CLOSED-04：四字段身份类型不合法时不得折叠为 legacy 缺失
+
+- **复核范围**：沿 `download-ledger.putCheck()` 的四字段绑定（`taskId`、`taskCreatedAt`、`resultId`、`sourceEngine`）重新检查兼容归一化与篡改拒绝边界。
+- **发现**：文本字段比较把非字符串值也折叠为 `""`，理论上会使损坏的持久化基线与缺字段 legacy 身份落到同一规范值；代次字段也应明确排除 boolean、0、浮点和其他非法类型，而非让两侧同值通过。
+- **生产修复**：缺失/空值的可选文本字段仍按 legacy 规则兼容；有效字符串继续走相同 redact 规范化；任何已存在的非字符串文本身份返回独立无效哨兵，必然与另一侧不匹配。代次仅接受正安全整数或其规范十进制字符串，显式 0、boolean、浮点、非规范/越界字符串均 fail-closed。没有放宽非空 task/result/engine 或代次绑定。
+- **反例**：新增非字符串 `taskId/resultId/sourceEngine` 与 boolean/zero `taskCreatedAt` 基线必须拒绝且不得写入核验记录；保留缺字段 legacy 成功核验、数字字符串与数字同代次兼容，以及四字段逐一篡改拒绝。
+- **状态**：生产 `download-ledger.js`、原子联测和 Guard pins 已提交；等待当前新 HEAD 原生 Node、Chromium 下载核验、Full V4 Guard 与主准入复测。
+- **协作**：单 Agent 集中执行；没有真实子代理 spawn 能力，不虚报并行 Agent。
+
+---
+
 ## 2026-12-21｜PR102-HEAD-BBE87-REAL-CHROME-CJS-R13-RECHECK-03：真实 Chrome 握手通过、R13 夹具竞态修复
 
 - **精确 PR HEAD**：`bbe87b5587bac64f0a082928f70f07097558d48d`；对应主准入 merge-checkout `20d979bed2f087990ca10cf21fd3f3643f7ba302`。
