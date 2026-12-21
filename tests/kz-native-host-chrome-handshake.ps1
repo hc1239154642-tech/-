@@ -162,8 +162,10 @@ void run();
   $ChromeCandidates = @($ChromeCandidates)
   $Chrome = [string]$ChromeCandidates[0]
   New-Item -ItemType Directory -Path $ProfileDir -Force | Out-Null
+  $ChromeLog = Join-Path $TestRoot "chrome.log"
   $Arguments = @("--headless=new", "--no-first-run", "--no-default-browser-check", "--disable-gpu",
-    "--disable-background-networking", "--disable-extensions-except=$ExtensionDir", "--load-extension=$ExtensionDir",
+    "--disable-background-networking", "--disable-features=DisableLoadExtensionCommandLineSwitch", "--enable-logging=stderr", "--log-file=$ChromeLog",
+    "--disable-extensions-except=$ExtensionDir", "--load-extension=$ExtensionDir",
     "--user-data-dir=$ProfileDir", "chrome-extension://$ExtensionId/test.html")
   $ChromeStart = [System.Diagnostics.ProcessStartInfo]::new()
   $ChromeStart.FileName = [string]$Chrome
@@ -175,7 +177,11 @@ void run();
   if ($null -eq $ChromeProcess) { throw "CHROME_TEST_PROCESS_START_FAILED" }
 
   $AcceptTask = $Listener.AcceptTcpClientAsync()
-  if (-not $AcceptTask.Wait(45000)) { throw "CHROME_NATIVE_HOST_HANDSHAKE_TIMEOUT" }
+  if (-not $AcceptTask.Wait(45000)) {
+    $ChromeState = if ($ChromeProcess.HasExited) { "exited code=$($ChromeProcess.ExitCode)" } else { "still-running" }
+    $ChromeLogTail = if (Test-Path -LiteralPath $ChromeLog) { (Get-Content -LiteralPath $ChromeLog -Tail 80 -ErrorAction SilentlyContinue) -join "`n" } else { "no Chrome log file" }
+    throw "CHROME_NATIVE_HOST_HANDSHAKE_TIMEOUT: $ChromeState; $ChromeLogTail"
+  }
   $Client = $AcceptTask.GetAwaiter().GetResult()
   try {
     $Client.ReceiveTimeout = 10000
