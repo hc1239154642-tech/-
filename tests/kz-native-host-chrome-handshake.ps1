@@ -51,10 +51,14 @@ function Read-HttpRequestBody([System.Net.Sockets.NetworkStream]$Stream) {
   return [System.Uri]::UnescapeDataString($encodedPayload)
 }
 
-function Get-ChromePageDiagnostics($Target) {
+function Get-ChromePageDiagnostics {
+  param([object]$Target)
+  $TargetObject = @($Target) | Select-Object -First 1
+  $WebSocketUrl = [string]$TargetObject.webSocketDebuggerUrl
+  if ([string]::IsNullOrWhiteSpace($WebSocketUrl)) { return "CDP_TARGET_WEBSOCKET_URL_MISSING" }
   $Socket = [System.Net.WebSockets.ClientWebSocket]::new()
   try {
-    $Socket.ConnectAsync([Uri]$Target.webSocketDebuggerUrl, [Threading.CancellationToken]::None).GetAwaiter().GetResult()
+    $Socket.ConnectAsync([Uri]::new($WebSocketUrl), [Threading.CancellationToken]::None).GetAwaiter().GetResult()
     $Expression = "JSON.stringify({href:location.href,ready:document.readyState,title:document.title,body:(document.body?.innerText||'').slice(0,800),scripts:Array.from(document.scripts).map(s=>({src:s.src,ready:s.readyState})),runtimeId:typeof chrome!=='undefined'?chrome.runtime?.id:null,connectNative:typeof chrome!=='undefined'?typeof chrome.runtime?.connectNative:'undefined'})"
     $Command = @{ id = 1; method = "Runtime.evaluate"; params = @{ expression = $Expression; returnByValue = $true } } | ConvertTo-Json -Compress -Depth 8
     $Bytes = [System.Text.Encoding]::UTF8.GetBytes($Command)
@@ -242,7 +246,7 @@ void run();
 
   if (-not $ReadyTask.Wait(20000)) {
     $targets = $DevToolsTargets | ConvertTo-Json -Compress -Depth 5
-    $pageState = Get-ChromePageDiagnostics $ExtensionTarget
+    $pageState = Get-ChromePageDiagnostics -Target $ExtensionTarget
     throw "CHROME_EXTENSION_SCRIPT_NOT_EXECUTED: devtoolsPort=$DevToolsPort; pageState=$pageState; targets=$targets"
   }
   $ReadyClient = $ReadyTask.GetAwaiter().GetResult()

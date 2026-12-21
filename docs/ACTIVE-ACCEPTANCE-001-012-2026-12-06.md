@@ -1,3 +1,10 @@
+## 2026-12-21｜PR102-HEAD-A6B104-CDP-ARGUMENT-FIX-29：修正 DevTools target 数组到 Uri 的参数绑定
+
+- **上一轮实际结果**：Run `50748515782` 的 Native Host 编译、自检、30 项协议、32 项安装安全、25 项卸载安全通过；DevTools target 明确包含 `chrome-extension://<id>/test.html`，但 ready beacon 缺失。新增 CDP 诊断函数本轮第一次执行时，在连接 WebSocket 前将 PowerShell `System.Object[]` 直接转换为 `Uri`，导致诊断本身失败；这不是产品或 Chrome 页面状态结论。
+- **修复**：诊断函数显式接受对象参数、先选取单个 target、提取单个 `webSocketDebuggerUrl` 并验证非空，再建立 CDP WebSocket。页面只读表达式保持不变，下一轮将实际输出 document readyState/title/body、script 状态及 runtime API。
+- **验收证据**：同一 Run `50748008319` 的 CJS 392/392、17 项 Python DOM、八阶段学习集成、四面板产品流、录制暂停/图库身份、popup worker、网页采集事务、书签/历史/下载 IndexedDB 和七份离线截图全部通过；最终 admission 仅因 I01–I12 均非 PASS 而 BLOCKED，未放行。
+- **状态**：Chrome 页面执行及 Native Messaging handshake 仍 OPEN；新 CDP 诊断待新 Windows Runner。
+
 ## 2026-12-21｜PR102-HEAD-793A40-WINDOWS-CDP-DIAGNOSTIC-28：读取未执行的 Chrome 扩展页运行时状态
 
 - **新 Runner 证据**：Run `50748008319` 中 Native Host 构建、自检、30 项协议、32 项安装安全、25 项卸载安全通过；Chrome 创建了 `chrome-extension://<id>/test.html` 的 DevTools page target，但 target `title` 为空，`script-loaded` beacon 未抵达本地 listener，脚本因此在 20 秒 ready 信号门槛失败。该结果证明页面 target 存在，不证明扩展 HTML/JS 已执行。
