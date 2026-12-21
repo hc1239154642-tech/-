@@ -5218,7 +5218,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
   }));
   const ownerCurrent=current|| (async()=>Boolean(taskId)&&(await JingsouTaskDB.get(taskId))?.status==="running");
   let fatalError=null;
-  const isCurrent=async()=>!fatalError&&!managerIsCancelled()&&await ownerCurrent()&&!fatalError&&!managerIsCancelled();
+  const isCurrent=async(managerCancelled=()=>false)=>!fatalError&&!managerCancelled()&&await ownerCurrent()&&!fatalError&&!managerCancelled();
   // Persist immutable snapshots in order. A checkpoint write failure is a
   // task-level fault, not an engine/provider failure. Never turn it into a
   // terminal success or retry the same uncertain write during cleanup.
@@ -5231,14 +5231,14 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
     progressTail=job.catch(()=>{});return job;
   }
   const worker = async (engine,managerIsCancelled=()=>false) => {
-    if(managerIsCancelled()||!await isCurrent())return;
+    if(managerIsCancelled()||!await isCurrent(managerIsCancelled))return;
     const registered=engine;
     // Revalidate the original registry definition, not its local-upload
     // adaptation. A queued sibling may have waited while settings changed.
     const engineCurrent=async()=>{
-      if(!await isCurrent())return false;
+      if(!await isCurrent(managerIsCancelled))return false;
       try{await assertDispatchSnapshot([registered]);}catch(error){fatalError ||= error;throw fatalError;}
-      return isCurrent();
+      return isCurrent(managerIsCancelled);
     };
     const assertEngineCurrent=async()=>{if(!await engineCurrent())throw fatalError||Error("TASK_CHANGED");};
     await assertEngineCurrent();

@@ -10,9 +10,9 @@ async function exercise(source,assert){
     const state={taskId:'T',taskCreatedAt:7,images:[clone(a)],selected:new Set(['a'])};
     let disk={taskId:'T',createdAt:7,images:[clone(a)]};
     const sent=[],nodes={'#preferOriginal':{checked:true},'#downloadMethod':{value:mode},'#downloadFormat':{value:'original'},'#download':{},'#summary':{textContent:''}};
-    const Q={comparisonCardIdentity:x=>JSON.stringify([x.resultId,x.url,x.originalUrl??null]),currentComparisonCard(rows,id,identity){if(!Array.isArray(rows))return null;const found=rows.filter(x=>x.resultId===id);return found.length===1&&this.comparisonCardIdentity(found[0])===identity?found[0]:null;}};
+    const Q={comparisonCardIdentity:x=>JSON.stringify([x.resultId,x.url,x.originalUrl??null]),currentComparisonCard(rows,id,identity){if(!Array.isArray(rows))return null;const found=rows.filter(x=>x.resultId===id);return found.length===1&&this.comparisonCardIdentity(found[0])===identity?found[0]:null;},readGalleryDownloadEvidence:async(_storage,_locks,ctx)=>ctx.current()&&disk.taskId===ctx.taskId&&disk.createdAt===ctx.createdAt?{snapshot:disk,photoEvidence:[]}:null,photoEvidenceMatchesImage:()=>false};
     const chrome={storage:{local:{set:async()=>{if(mutate)mutate(state,disk,'set')},get:async()=>{if(mutate)mutate(state,disk,'get');return {'galleryTask:T':disk}}}},runtime:{sendMessage:async m=>{sent.push(m);if(afterSend)afterSend(state);return {ok:true,queued:1,total:1}}}};
-    const run=new Function('state','$','resultSelectionId','chooseQualityDownload','getImageSourcePage','JingSouGalleryQuality','chrome','confirm','exportDownloadLinks','sendToFluxDown',generationHelper+'\n'+code+'\nreturn downloadSelected;')(state,id=>nodes[id],x=>x.resultId||x.url,x=>({url:x.originalUrl||x.url,quality:'preview-only',confirmed:false}),x=>x.sourcePage,Q,chrome,()=>true,d=>sent.push({type:'links',d}),d=>sent.push({type:'fluxdown',d}));
+    const run=new Function('state','$','resultSelectionId','chooseQualityDownload','getImageSourcePage','JingSouGalleryQuality','chrome','confirm','exportDownloadLinks','sendToFluxDown','navigator',generationHelper+'\n'+code+'\nreturn downloadSelected;')(state,id=>nodes[id],x=>x.resultId||x.url,x=>({url:x.originalUrl||x.url,quality:'preview-only',confirmed:false}),x=>x.sourcePage,Q,chrome,()=>true,d=>sent.push({type:'links',d}),d=>sent.push({type:'fluxdown',d}),{locks:{}});
     return {run,state,disk,sent,nodes};
   }
   const cases=[
@@ -60,9 +60,9 @@ async function exerciseSingle(source,assert){
   for(const [name,mutate,after,count,ok] of cases){
     try{
       const image={resultId:'a',url:'https://example.org/a',sourcePage:'https://example.org/p',title:'old'},state={taskId:'T',taskCreatedAt:7,images:[{...image}]},disk={taskId:'T',createdAt:7,images:[{...image}]},sent=[],summary={textContent:''};
-      const Q={comparisonCardIdentity:x=>JSON.stringify([x.resultId,x.url,x.originalUrl]),currentComparisonCard(rows,id,identity){const found=rows.filter(x=>x.resultId===id);return found.length===1&&this.comparisonCardIdentity(found[0])===identity?found[0]:null}};
+      const Q={comparisonCardIdentity:x=>JSON.stringify([x.resultId,x.url,x.originalUrl]),currentComparisonCard(rows,id,identity){const found=rows.filter(x=>x.resultId===id);return found.length===1&&this.comparisonCardIdentity(found[0])===identity?found[0]:null},readGalleryDownloadEvidence:async(_storage,_locks,ctx)=>ctx.current()&&disk.taskId===ctx.taskId&&disk.createdAt===ctx.createdAt?{snapshot:disk,photoEvidence:[]}:null,photoEvidenceMatchesImage:()=>false};
       const chrome={storage:{local:{get:async()=>{mutate?.(state,disk,'get');return {'galleryTask:T':disk}}}},runtime:{sendMessage:async m=>{sent.push(m);after?.(state);return {ok:true,queued:1}}}};
-      const run=new Function('state','$','resultSelectionId','chooseQualityDownload','getImageSourcePage','JingSouGalleryQuality','chrome',generationHelper+'\n'+code+'\nreturn downloadSingleImage')(state,id=>id==='#summary'?summary:{checked:true},x=>x.resultId,x=>({url:x.url,quality:'preview-only',confirmed:false}),x=>x.sourcePage,Q,chrome);
+      const run=new Function('state','$','resultSelectionId','chooseQualityDownload','getImageSourcePage','JingSouGalleryQuality','chrome','navigator',generationHelper+'\n'+code+'\nreturn downloadSingleImage')(state,id=>id==='#summary'?summary:{checked:true},x=>x.resultId,x=>({url:x.url,quality:'preview-only',confirmed:false}),x=>x.sourcePage,Q,chrome,{locks:{}});
       mutate?.(state,disk,'before');
       const result=await run(image,'T',7);
       assert(sent.length===count&&result===ok,name+' wrong dispatch or receipt');
