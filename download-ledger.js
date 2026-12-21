@@ -106,7 +106,7 @@ async function putCheck(record,expectedAttempt,diskItem){
       // emits the corresponding safe integer in the verification receipt.
       // Compare the baseline in that same representation; do not treat a
       // storage-format difference as a different task generation.
-      if(typeof value==="string"&&/^[1-9]\\d*$/.test(value)){
+      if(typeof value==="string"&&/^[1-9]\d*$/.test(value)){
         const parsed=Number(value);
         if(Number.isSafeInteger(parsed)&&parsed>0)return parsed;
       }

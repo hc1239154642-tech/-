@@ -1629,6 +1629,7 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+**2026-12-21｜下载账本十进制代次规范化正则修复（DOWNLOAD-LEDGER-GENERATION-REGEX-01）**：真实 Runner 的原子下载证据回归中，`download-ledger.js` 将 legacy 十进制字符串 `taskCreatedAt` 与数字代次比较时返回 `VERIFICATION_IDENTITY_MISMATCH`。根因是十进制数字正则把 `\d` 双重转义，实际匹配字面反斜杠而非数字。已改为单层 `\d`，只规范化正整数安全整数；其他身份字段仍按原规则严格比较。
 **2026-12-21｜全量 CJS Runner 失败的测试装配修复（CJS-FIXTURE-CONTEXT-01）**：同一 HEAD 的完整 CJS 差异回归显示 147 项通过、26 项失败；日志表明多项不是生产行为失败，而是测试抽取真实函数时遗漏生产依赖或构造参数错位。已修正测试夹具中的图库代次 helper、批量管理器调度上下文、上传分类 helper、`initialSearchKey`、图库来源清洗 helper、任务 `createdAt`，并修复 `searchSelected` 测试损坏的 `new Function` 参数列表及 Google 来源表达式空白断言。相关 Guard Blob pins 已同步到当前修订。修订仍须由新 Runner 验证，不能计作 PASS。
 **2026-12-21｜SHA 合并组保留多来源结果身份（QUALITY-RESULT-PROVENANCE-30）**：第二轮数据链交叉审查发现 `logicalKey` 为同任务/代次下相同 SHA-256 合并不同 `resultId`，但 summary 只保留首条 `resultId`，attempt 与 CSV 每行也复用 group.resultId，导致字节去重后来源结果关联丢失。修复为 group.resultIds 去重集合 + 每个 attempt 独立 resultId；CSV/JSON 每行输出对应 attempt 的 resultId，并附组内 resultIds；导出 schema 版本提升到 1.19.29。新增跨结果 ID 合并仍保留逐次来源关联的回归断言。
 **2026-12-21｜下载账本双迁移标记回归对齐（DOWNLOAD-MIGRATION-MARKERS-29）**：新加的旧零代次规范化使用独立 marker，原迁移幂等测试仍把 meta 记录数固定为 1，造成测试与合法新迁移状态不一致。已改为断言 legacy snapshot 与 generation normalization 两个精确 marker 均存在，而不是仅按数量判断；保留删除后再次 migrate 不复活记录的原断言。
