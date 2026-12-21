@@ -22252,7 +22252,7 @@
               },
               {
                 "path": "tests/main-v4-export-filename-contract.cjs",
-                "blob": "06dd9e945b24d3ac59293955f520e82140919020",
+                "blob": "c79b61cfe81f5a3d2bf67cdb7d42cb87acde34b3",
                 "status": "CI_PASS_RUN_48459854493",
                 "previous_evidence": [
                   {
