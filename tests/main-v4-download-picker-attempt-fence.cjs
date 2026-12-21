@@ -13,7 +13,7 @@ async function exercise(src,coreSrc){
    const nodes={},make=(tag,text,cls)=>{const x={tag,textContent:text??"",children:[],value:"",append(...a){this.children.push(...a);if(tag==="select"&&!this.value)this.value=a[0]?.value;},replaceChildren(){this.children=[];},addEventListener(k,fn){this[k]=fn;}};if(tag==="input")files.push(x);if(tag==="span")statusNodes.push(x);return x;};
    const root={};const ledger={withLock:async f=>f(),putCheck:async(check,expected)=>{if(canonical(stored)!==canonical(expected))throw Error("stale");writes.push(check);}};
    if(!mode.startsWith("legacy"))root.JingSouDownloadLedger=ledger;
-   const env={core,audit,checks,filter:"all",page:0,PAGE_SIZE:40,durableReady:true,globalThis:root,JingSouDownloadLedger:ledger,$:id=>nodes[id]??(nodes[id]=make("div")),el:make,refreshDurableAudit:async()=>true,
+   const env={core,audit,checks,filter:"all",page:0,PAGE_SIZE:40,durableReady:true,navigator:{locks:{request:async(_name,fn)=>fn()}},globalThis:root,JingSouDownloadLedger:ledger,$:id=>nodes[id]??(nodes[id]=make("div")),el:make,refreshDurableAudit:async()=>true,
     createImageBitmap:async()=>{decoded++;if(mode.includes("changed-during-read"))stored={...stored,photoEvidenceId:"photo-b"};return {width:2000,height:1000,close(){closed++;}};},
     confirm:()=>mode!=="cancel",chrome:{downloads:{search:async({id})=>[{id,state:"complete",exists:true,filename:"/downloads/image.png",bytesReceived:512,totalBytes:512}]},storage:{local:{get:async()=>({downloadAudit:{11:stored}}),set:async v=>writes.push(v.downloadQualityChecks[11])}}}};
    const render=new Function(...Object.keys(env),src.slice(i,j)+"\nreturn render;")(...Object.values(env));render();const input=files[0];if(!input)throw Error("missing file picker");
