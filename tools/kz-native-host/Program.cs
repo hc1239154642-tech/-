@@ -277,7 +277,6 @@ internal static class Program
         var tempPath = session.Stream.Name;
         session.Stream.Dispose(); session.Hash.Dispose();
         try { File.Delete(tempPath); } catch { }
-    }
 
         var cleanupRoot = Path.Combine(Path.GetTempPath(), "jingsou-native-selftest-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(cleanupRoot);
@@ -343,6 +342,7 @@ internal static class Program
             try { if (Directory.Exists(nestedTarget)) Directory.Delete(nestedTarget, true); } catch { }
             try { if (Directory.Exists(nestedRoot)) Directory.Delete(nestedRoot, true); } catch { }
         }
+    }
 
     private static int ChunkCount(int bytes) => (bytes + MaxChunkBytes - 1) / MaxChunkBytes;
     private static bool TtlValid(int ttl) => ttl is >= 30_000 and <= MaxTtlMs;
