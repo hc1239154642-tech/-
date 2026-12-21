@@ -99,7 +99,15 @@ async function putCheck(record,expectedAttempt,diskItem){
     throw Error("VERIFICATION_BASELINE_REQUIRED");
   // A file from another gallery generation/result/engine is not interchangeable evidence.
   const bindingFields=["taskId","taskCreatedAt","resultId","sourceEngine"];
-  if(bindingFields.some(field=>(check[field]??null)!==(expectedAttempt[field]??null)))
+  const bindingValue=(field,value)=>{
+    if(field==="taskCreatedAt")return value??null;
+    // clean() normalizes absent optional text fields to ""; compare the
+    // baseline with the same representation instead of null so legacy rows
+    // without sourceEngine/resultId/taskId remain verifiable without weakening
+    // any non-empty identity binding.
+    return typeof value==="string"?redact(value):"";
+  };
+  if(bindingFields.some(field=>bindingValue(field,check[field])!==bindingValue(field,expectedAttempt[field])))
     throw Error("VERIFICATION_IDENTITY_MISMATCH");
   const expectedSha=typeof expectedAttempt.verifiedOriginalSha256==="string"&&/^[a-f0-9]{64}$/i.test(expectedAttempt.verifiedOriginalSha256)?expectedAttempt.verifiedOriginalSha256.toLowerCase():"";
   const expectedOriginalBytes=Number(expectedAttempt.verifiedOriginalByteLength)||0;

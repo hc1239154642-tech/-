@@ -1,3 +1,10 @@
+## 2026-12-21｜CI-BATCH-REGRESSION-19：下载核验可选身份字段归一化（DOWNLOAD-OPTIONAL-IDENTITY-19）
+
+- **失败证据**：PR #102 HEAD `823a8e9e37d978640fdcd2b027e31a36e676d64b`，Run `50714800292` 的 Seven-page UI Job 在 `Native Chromium bookmark history and download verification` 失败；同一 HEAD 的下载专项核心 Node 回归、原图 SHA/质量、清理竞态、分页/详情页、引擎调度、Python Guard self-test 与 Full V4 source admission 均通过。Runner job log 下载端点暂时不可读，故不冒称已取得异常文本。
+- **源码定位**：`download-verification-fence.py` 用最小兼容记录创建 completed attempt，`sourceEngine` 可缺省；`quality-core.checkFile()` 将其规范化为 `""`，而 `download-ledger.putCheck()` 原来把核验字段空字符串与基线缺失字段 `null` 严格比较，错误拒绝本应兼容的记录。修复为两侧采用同一字段级规范化；非空 task/result/engine/generation 仍精确绑定。
+- **回归补强**：`tests/main-v4-download-verification-atomic-joint.cjs` 新增缺失可选文本身份字段的旧记录成功核验用例；保留已有 taskId、generation、resultId、sourceEngine 逐字段篡改拒绝测试。Guard after Blob 同步。
+- **状态**：源码及测试已提交，等待同一新 HEAD 的 Node、Chromium UI、Guard 和主准入复测；未标记 PASS。
+
 ## 2026-12-21｜CI-BATCH-REGRESSION-18：Chromium 下载核验失败路径增加可诊断读回
 
 - **依据**：Run `50709871244` / job `156478531345` 与 Run `50709871199` / job `156478363769` 在同一 HEAD `73432c565c17cd013e5ee68683166a833e83636d` 上，`tests/download-verification-fence.py` 等待核验记录超时。之前仅能看到最后值 null，无法区分 UI handler 抛错、确认拒绝或 IndexedDB 未写入。

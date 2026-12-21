@@ -29,6 +29,13 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
   await d.L.put({...d.read().rows[0],reconciliationPending:false});
   eq(d.read().rows[0].reconciliationPending,false);
  });
+ await test("verification accepts legacy attempt with absent optional text identity fields",async()=>{
+  const legacy={id:16,status:"completed",bytesReceived:10,totalBytes:10,fileExists:true,diskCheckedAt:1};
+  const legacyCheck={downloadId:16,taskId:"",resultId:"",sourceEngine:"",status:"verified-pass",bytes:10,expectedOriginalBytes:0,sha256:"a".repeat(64)};
+  const d=database([legacy]);
+  await d.L.putCheck(legacyCheck,legacy,{id:16,state:"complete",exists:true,bytesReceived:10,totalBytes:10});
+  eq(d.read().checks.length,1);
+ });
  for(const mode of ["exact","keys-only","changed","removed","active"])await test("verification write "+mode,async()=>{let current=mode==="changed"?{...attempt,bytesReceived:11}:mode==="active"?{...attempt,status:"downloading"}:attempt;const d=database(mode==="removed"?[]:[current]);let failed=false;try{await d.L.putCheck(check,mode==="keys-only"?Object.fromEntries(Object.entries(attempt).reverse()):attempt,diskItem)}catch{failed=true}eq(failed,["changed","removed","active"].includes(mode));const saved=d.read().checks;eq(saved.length,failed?0:1);if(!failed){ok(typeof saved[0].verificationReceipt==="string"&&saved[0].verificationReceipt.length>0);eq(saved[0].verificationReceipt,Q.verificationReceipt(saved[0]));const tampered={...saved[0],width:999};ok(Q.verificationReceipt(tampered)!==saved[0].verificationReceipt,"verification receipt must bind persisted dimensions");}});
  for(const [name,expected] of [["missing-baseline",undefined],["wrong-download-id",{...attempt,id:13}],["unfinished-baseline",{...attempt,status:"interrupted"}],["disk-not-confirmed",{...attempt,fileExists:false}],["disk-check-time-missing",{...attempt,diskCheckedAt:0}]])await test("verification rejects "+name,async()=>{const d=database([attempt]);let failed=false;try{await d.L.putCheck(check,expected)}catch{failed=true}ok(failed,"verification must require the exact completed download attempt");eq(d.read().checks.length,0)});
  for(const [name,receipt] of [["missing-disk-item",undefined],["wrong-id",{...diskItem,id:99}],["not-complete",{...diskItem,state:"in_progress"}],["file-missing",{...diskItem,exists:false}],["bytes-changed",{...diskItem,bytesReceived:11}],["total-bytes-changed",{...diskItem,totalBytes:11}]])await test("verification rejects "+name,async()=>{const d=database([attempt]);let failed=false;try{await d.L.putCheck(check,attempt,receipt)}catch(e){failed=String(e.message).includes("DISK_FILE_")}ok(failed,"file verification requires current browser disk-existence and byte receipt");eq(d.read().checks.length,0)});
