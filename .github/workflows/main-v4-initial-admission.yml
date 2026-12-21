@@ -11,7 +11,7 @@ concurrency:
 jobs:
   initial-v4-admission:
     if: (github.event_name == 'push' && (github.ref_name == 'integration/v4-convergence' || github.ref_name == 'fix/v4-host-feedback-20261207')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207') && github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -261,7 +261,7 @@ jobs:
   unresolved-historical-replay:
     # One evidence workset, not a second release/admission or product branch.
     if: (github.event_name == 'push' && github.ref_name == 'fix/v4-host-feedback-20261207') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
       JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha }}
