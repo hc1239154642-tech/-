@@ -397,9 +397,9 @@ AUTHORIZED = {
     },
     'tests/r15-s61-upload-replay.cjs': {
         'before': ('100644', '1ecf6f5c04f9b8d316833f608b12af68e4924fab'),
-        'after': ('100644', '479cf9b139479f3706efec432438db410865565c'),
+        'after': ('100644', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),
         'test': 'tests/r15-s61-upload-replay.cjs',
-        'test_blob': ('100644', '479cf9b139479f3706efec432438db410865565c'),
+        'test_blob': ('100644', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),
 
 
 
