@@ -1220,7 +1220,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', '03c735d298a717dc18420391c0fce64dbdd80bbe')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
-            {'path': 'tests/kz-native-host-chrome-handshake.ps1', 'blob': ('100644', '620438150d212146c8b0b48174a4d293a0d636ad')},
+            {'path': 'tests/kz-native-host-chrome-handshake.ps1', 'blob': ('100644', 'fccb83cdf73174e5457c6aaa1613574ffc01bcdc')},
             {'path': 'tests/main-v4-download-picker-attempt-fence.cjs', 'blob': ('100644', '683d14b65183cf3c1860732c0ec04c5307836c8c')},
         ],
 
