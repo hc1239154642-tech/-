@@ -36,6 +36,15 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
   await d.L.putCheck(legacyCheck,legacy,{id:16,state:"complete",exists:true,bytesReceived:10,totalBytes:10});
   eq(d.read().checks.length,1);
  });
+ await test("verification rejects malformed non-string identity baselines",async()=>{
+  for(const [field,value] of [["taskId",123],["resultId",{}],["sourceEngine",false],["taskCreatedAt",true],["taskCreatedAt",0]]){
+   const malformed={...attempt,[field]:value},d=database([malformed]);
+   let failed=false;
+   try{await d.L.putCheck(check,malformed,diskItem)}catch(e){failed=String(e.message).includes("VERIFICATION_IDENTITY_MISMATCH")}
+   ok(failed,"malformed "+field+" must not collapse to legacy absence");
+   eq(d.read().checks.length,0);
+  }
+ });
  await test("verification normalizes legacy decimal-string task generation without weakening identity",async()=>{
   const legacy={...attempt,taskCreatedAt:String(attempt.taskCreatedAt)};
   const normalizedCheck={...check,taskCreatedAt:attempt.taskCreatedAt};
