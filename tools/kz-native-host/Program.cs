@@ -431,7 +431,7 @@ internal static class Program
     private static void CleanupExpiredFiles(string root)
     {
         EnsureNotReparsePointDirectory(root);
-        var ownedName = new Regex("^[a-f0-9]{32}\\\\.(part|png|jpg|webp|gif|avif)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        var ownedName = new Regex("^[a-f0-9]{32}\\.(part|png|jpg|webp|gif|avif)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         foreach (var file in Directory.EnumerateFiles(root))
         {
             try
