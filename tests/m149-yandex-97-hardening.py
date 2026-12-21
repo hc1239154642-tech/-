@@ -51,5 +51,5 @@ for label,flags,extra in [('normal',[],{}),('python -O',['-O'],{}),('PYTHONOPTIM
  result=subprocess.run([sys.executable,*flags,'-c',code],cwd=ROOT,env=env,text=True,capture_output=True)
  check(result.returncode!=0 and 'OPTIMIZATION_GATE_ACTIVE' in result.stderr,'explicit gate survives '+label)
 guard=subprocess.run([sys.executable,'-O',str(TOOLS/'main_integration_guard.py'),'--self-test'],cwd=ROOT,text=True,capture_output=True)
-check(guard.returncode==0,'main integration guard self-test remains active under python -O')
+check(guard.returncode==0,'main integration guard self-test remains active under python -O; stdout='+guard.stdout[-2000:]+'; stderr='+guard.stderr[-4000:])
 print('PASS; optimization, path identity, symlink containment and archive contract')
