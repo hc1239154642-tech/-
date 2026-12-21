@@ -89,9 +89,9 @@ with sync_playwright() as p:
    const frame=document.querySelector('#same-origin');
    frame.src='https://example.com/frame-child';
  }''')
- g.wait_for_function("document.querySelector('#same-origin').contentDocument?.querySelector('img') && document.querySelector('#same-origin').contentDocument.URL==='https://example.com/frame-child'")
+ g.wait_for_function("(()=>{const d=document.querySelector('#same-origin')?.contentDocument;return !!d?.querySelector('img')&&d.URL==='https://example.com/frame-child'&&d.readyState==='complete'})()")
  frame_probe=g.evaluate('''()=>{const f=document.querySelector('#same-origin'),d=f.contentDocument;return {top:location.origin,child:d?.location.origin,url:d?.URL,ready:d?.readyState}}''')
- ck(frame_probe=={'top':'https://example.com','child':'https://example.com','url':'https://example.com/frame-child','ready':'complete'},'iframe fixture has an actual same-origin child document')
+ ck(frame_probe=={'top':'https://example.com','child':'https://example.com','url':'https://example.com/frame-child','ready':'complete'},'iframe fixture has an actual same-origin child document; actual='+str(frame_probe))
  rows=extract('https://example.com/frame-page')
  for name in ['shadow-image.png','shadow-pseudo.png','frame-image.png','frame-pseudo.png']:
   ck(any(name in x['url'] for x in rows),'open shadow/same-origin iframe extracts '+name)
