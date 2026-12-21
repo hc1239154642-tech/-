@@ -1,3 +1,22 @@
+## 2026-12-21｜CI-BATCH-REGRESSION-15：无效下载代次必须在浏览器提交前失败关闭
+
+- **失败证据**：Run `50709871244` / job `156478531601`，HEAD `73432c565c17cd013e5ee68683166a833e83636d`；`tests/cross-module-storage-download-regression.cjs:379` 读取 `ledger.get(3).quality` 时为 undefined。真实原因不是生产代码错误放行，而是测试把显式 `taskCreatedAt: 0` 当作应生成 `unverified-candidate` 的可提交任务；生产 `downloadTaskGeneration()` 将显式 0 判为无效，`downloadImages()` 在调用 Chrome 下载 API 前拒绝该任务，符合 fail-closed 契约。
+- **修复**：将断言改为 queued=0、failed=1、无下载账本行，并增加 Chrome 下载调用计数，证明无效代次未提交浏览器下载。测试 Blob `e41710d699582def004ff437f577cc38db10ede5`；Guard 中该测试的两个显式 Blob pins 已同步，Guard 提交 `1a88d186b81cfc55cd3974347df2cf4d0bc76138`，Guard Blob `44073aeeefe87286db9c67e416358d4feb8a4001`。
+- **待验证**：上述修复后的新 HEAD 尚未取得 Runner 结果；不得把旧 HEAD 的失败/其他 PASS 迁移。本项仍未 PASS。
+
+## 2026-12-21｜CI-BATCH-REGRESSION-16：下载异步核验等待仍超时（待修复）
+
+- **失败证据**：Run `50709871244` / job `156478531345` 的步骤 `Native Chromium bookmark history and download verification`，以及 Run `50709871199` / job `156478363769` 同一测试；`tests/download-verification-fence.py:92` 等待 `JingSouDownloadLedger.checks()` 返回单条核验记录时超时，最后值为 null。前置 Chromium DOM、R13 抽取 25/25、IndexedDB 22/22 等测试通过，但不能抵消该失败。
+- **当前判断**：Python 轮询已正确等待异步 evaluate Promise，但核验记录没有在 5 秒窗口内形成；需要检查真实文件选择/解码回调、输入事件、选择锁与 putCheck 触发链，不能再仅延长超时掩盖缺失写入。
+- **状态**：PENDING；未声称下载验证、原图 SHA 或图库关联联合回归通过。
+
+## 2026-12-21｜CI-BATCH-REGRESSION-17：跨模块下载回归之外的集成失败证据
+
+- **同一 HEAD**：`73432c565c17cd013e5ee68683166a833e83636d`。下载专项先在 cross-module test line 379 失败，导致后续下载步骤被跳过。
+- **主准入**：Run `50709871199` / job `156478363769` 的跨引擎/详情页步骤中出现多个 CJS 失败，包括历史源码对象缺失、测试沙箱未注入依赖变量、若干独立测试 fixture/contract 不匹配；其后 IndexedDB 下载核验同样超时。最终 admission evidence 明确报告 I01–I12 均非 PASS。
+- **已通过的隔离证据**：同一 Runner 的 R13 DOM 抽取 25/25、原生 IndexedDB 22/22、Windows Native Host 构建/协议 job 成功；这些只代表各自测试范围，不等于产品验收。
+- **状态**：主准入失败；必须逐个按失败日志修复并同步 Guard/测试/台账，不得以忽略失败或降级 gate 处理。
+
 ## 2026-12-21｜CI-BATCH-REGRESSION-14：download-ledger 授权 Blob 与当前源码漂移
 
 - **核对基线**：PR #102 分支 `fix/v4-host-feedback-20261207`；上一笔 Guard 同步提交 `1638f32f87296e78c9b0fe6e6f32208c3e03b93e`。当前 `download-ledger.js` Blob 为 `93c7d190506a1f1e50eb496c1c5fc5eb1fc2c687`，固定 SOURCE `958b006b004d6ff05dde6dcc06ba3e6295ca626b` 的 before Blob 为 `b568936d46635abcb1edc363608e818567cda959`。
