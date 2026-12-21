@@ -3255,3 +3255,5 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **Guard 修复**：同步更新上述测试、来源继承门禁 JSON、Chrome 握手测试的精确 Blob pin；下载专项 Guard 之前因 JSON pin 过期产生的阻断一并修复。
 - **Windows Chrome 失败根因**：Windows Runner 已成功安装 host 并完成注册，但启动 Chrome 的 `Start-Process` 调用因可执行路径/参数处理而把进程名解析为 `C`。已改为显式字符串路径、逐参数引用并设置隔离工作目录；下一轮 Windows Runner 必须重新证明真实 Chrome Native Messaging begin/chunk/finalize/ack 及卸载清理。
 - **状态**：上述源码/夹具/Guard 修复已提交到 PR 分支，等待新 HEAD 的全量 CJS、下载专项、Windows Chrome 与主准入重新执行。七界面离线 DOM 联测 PASS 不等于七份视觉人工验收；Windows Runner PASS 也不等于用户设备实机安装验收。I01–I12 功能门禁仍按真实证据独立判定，PR 保持 Draft。
+
+- **Windows 启动补强追加**：对上一条记录中的 Chrome 启动修复再做了一次稳健化：不再依赖 `Start-Process` 的参数拼接，改用 `.NET ProcessStartInfo.ArgumentList` 逐参数传递并设置隔离工作目录，避免可执行路径含空格时被拆成 `C`。Guard 中 Chrome 测试 Blob pin 已同步；该修复仍以新 Windows Runner 的真实握手结果为准。
