@@ -15,13 +15,13 @@
     return typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
   }
   function taskGeneration(r){
-    // Absence and canonical zero are the legacy generation; malformed explicit values stay isolated.
+    // Absence is the legacy generation; explicitly persisted malformed values are isolated.
     if(!Object.hasOwn(r,'taskCreatedAt'))return 0;
     const value=r.taskCreatedAt;
-    if(typeof value==='number')return Number.isSafeInteger(value)&&value>=0?value:null;
-    if(typeof value==='string'&&/^(0|[1-9]\d*)$/.test(value)){
+    if(typeof value==='number')return Number.isSafeInteger(value)&&value>0?value:null;
+    if(typeof value==='string'&&/^[1-9]\d*$/.test(value)){
       const parsed=Number(value);
-      return Number.isSafeInteger(parsed)&&parsed>=0?parsed:null;
+      return Number.isSafeInteger(parsed)&&parsed>0?parsed:null;
     }
     return null;
   }

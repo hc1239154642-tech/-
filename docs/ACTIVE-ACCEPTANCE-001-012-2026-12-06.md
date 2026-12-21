@@ -1578,6 +1578,7 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+**2026-12-21｜下载代次边界按生产数据契约收紧（DOWNLOAD-GENERATION-BOUNDARY-26）**：第三轮故障注入暴露上一版将显式 `taskCreatedAt:0` 也接受为 legacy，与当前 Guard/质量历史测试的 fail-closed 约定冲突。现恢复明确规则：字段缺失才是 legacy generation 0；显式正安全整数及规范数字字符串有效；显式 0、空值、空白字符串、布尔值、非整数和越界值均隔离为 malformed。保留核验结果字段存在性：旧记录缺字段时不伪造 0；显式 0 不得冒充旧记录。修正对应反例，保留数字字符串与数值型相同代次归一化。
 **2026-12-21｜下载身份解析器结构回归修正（QUALITY-ID-PARSER-25）**：第三轮语法与旧新差分审查发现上一轮自动修正 `validDownloadId` 时把字符串规范化放进了条件块，导致数值 ID 路径失去 return，函数边界也错位；同时 taskGeneration 正则仍为双反斜杠。已恢复完整 ID 规范化函数与单反斜杠十进制正则，并移除字符串 trim，严格拒绝空白包裹的非规范代次；修复测试文件残留的字面量换行转义。需在新 HEAD 重新跑完整 CJS、质量核验、Guard；文本检查不是执行通过。
 **2026-12-21｜质量测试 CommonJS 顶层绑定冲突预防（QUALITY-TEST-CJS-SCOPE-23）**：第二轮语法/装载交叉检查发现新增的摘要投影反例使用顶层 `const module`，会与 Node CommonJS 包装器注入的 `module` 参数重声明冲突。改为 `qualityModule`，保持测试在 CommonJS 环境可加载；该修复先纳入本轮同批回归，不以源码提交成功视为测试通过。
 **2026-12-21｜下载尝试视图保留代次有效性（DOWNLOAD-GENERATION-PROJECTION-22）**：第二轮交叉审查发现虽然逻辑分组已隔离 malformed `taskCreatedAt`，但质量摘要 attempts 仍用 `num()` 将任意非法字符串强制显示为 0，造成“隔离身份”与“展示为 legacy”不一致。改为输出同一 `taskGeneration()` 规范化结果：缺失/合法 legacy 0/正整数/数字字符串分别保留其定义，非法值输出 null；新增摘要投影反例，防止诊断/CSV 误报代次。
