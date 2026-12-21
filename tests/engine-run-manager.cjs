@@ -63,5 +63,5 @@ const job=(id,kind,run,extra={})=>({engine:{id},kind,run,...extra});
  console.log('PASS stale task fence prevents queued cross-kind starts');
  A.equal(staleResult.completed.length,1);A.equal(staleResult.completed[0].engineId,'active');
  console.log('PASS completed outcomes remain preserved');
- console.log('TOTAL 11/11 PASS (test source; native Node execution NOT_RUN)');
+ console.log('TOTAL 11/11 PASS (executed by Node.js in the current regression suite)');
 })().catch(e=>{console.error(e);process.exitCode=1;});

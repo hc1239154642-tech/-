@@ -1,3 +1,9 @@
+## 2026-12-21｜CI-BATCH-REGRESSION-20：引擎调度测试结果标签与执行事实一致（SCHEDULER-TEST-EXECUTION-LABEL-20）
+
+- **交叉审查发现**：`tests/engine-run-manager.cjs`（11/11）与 `tests/global-search-task-manager.cjs`（17/17）都通过 Node 入口实际执行异步调度器/任务管理器断言，但结尾仍输出 `native Node execution NOT_RUN`，与代码执行和 CI 调用事实矛盾，容易污染审计记录。
+- **修复**：只纠正两份测试的结果标签为“executed by Node.js in the current regression suite”；不更改通过条件和测试数量。同步 Guard 中两份测试的所有活动 Blob pins（1 + 4）。
+- **状态**：报告标签与执行事实一致；仍需新 HEAD CI 重新执行，不能继承旧 HEAD 的 11/11、17/17 作为新提交证据。
+
 ## 2026-12-21｜CI-BATCH-REGRESSION-19：下载核验可选身份字段归一化（DOWNLOAD-OPTIONAL-IDENTITY-19）
 
 - **失败证据**：PR #102 HEAD `823a8e9e37d978640fdcd2b027e31a36e676d64b`，Run `50714800292` 的 Seven-page UI Job 在 `Native Chromium bookmark history and download verification` 失败；同一 HEAD 的下载专项核心 Node 回归、原图 SHA/质量、清理竞态、分页/详情页、引擎调度、Python Guard self-test 与 Full V4 source admission 均通过。Runner job log 下载端点暂时不可读，故不冒称已取得异常文本。

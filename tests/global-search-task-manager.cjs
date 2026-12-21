@@ -273,5 +273,5 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
  A.ok(galleryUiSource.includes('type:"closeGalleryRetryGroup"'),'gallery idle must seal its manager group');
  A.ok(galleryUiSource.includes('type:"pauseGalleryRetryGroup"')&&galleryUiSource.includes('type:"resumeGalleryRetryGroup"'),'gallery pause/resume must reach the global manager');
  console.log('PASS gallery UI closes dynamic groups and synchronizes pause/resume');
- console.log('TOTAL 17/17 PASS (test source; native Node execution NOT_RUN)');
+ console.log('TOTAL 17/17 PASS (executed by Node.js in the current regression suite)');
 })().catch(error=>{console.error(error);process.exitCode=1;});
