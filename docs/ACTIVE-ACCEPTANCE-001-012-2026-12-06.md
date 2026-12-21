@@ -1,3 +1,16 @@
+## 2026-12-21｜PR102-HEAD-BBE87-REAL-CHROME-CJS-R13-RECHECK-03：真实 Chrome 握手通过、R13 夹具竞态修复
+
+- **精确 PR HEAD**：`bbe87b5587bac64f0a082928f70f07097558d48d`；对应主准入 merge-checkout `20d979bed2f087990ca10cf21fd3f3643f7ba302`。
+- **全量 CJS**：Main Run `50767507038` 的原始差分 artifact `17424185498` 中 `jingsou-original-regression.json` 明确为 **392/392 PASS、0 FAIL**；不把这个结果迁移到后续 HEAD，后续提交仍需重新跑。
+- **Windows 真实 Chrome**：同一 Run 的 Windows Job `156663055359` conclusion SUCCESS；Chrome for Testing `159.0.8154.112` 实际返回 `NATIVE_SESSION_STARTED → NATIVE_CHUNK_ACCEPTED → NATIVE_IMAGE_VERIFIED → NATIVE_SESSION_ACKNOWLEDGED`，验证 68 bytes、SHA-256 `d56519cbd3a1f830e3174bf4a0b5ce369f3ef5c389cd3e09b4b367ac5e3dd243`；安装后精确卸载及注册项清理 PASS。协议、安装安全、卸载安全与历史回放 Job 也均 SUCCESS。
+- **下载专项**：Run `50767506969` 的下载证据一致性 Job `156662554378` 24/24 PASS；同 Run 的七界面 DOM Job 在 R13 iframe fixture 第 20 项失败，非下载身份链失败。
+- **R13 根因与修复**：失败发生在 child iframe URL/图片节点已存在、但 document 尚未达到 complete 时，测试过早断言 readyState；已将等待条件扩展为同时等待图片、精确 URL 与 `readyState==='complete'`，并在断言失败时输出实际 frame probe。修改提交为本批后续 HEAD，等待新 Runner 复测。
+- **主准入边界**：同一 Main Run 的最后一项功能继承准入明确 I01–I12 全部 `STATUS_NOT_PASS`，故主 Job 仍 FAIL / BLOCKED；没有伪造功能继承、独立审查、许可或用户桌面实机通过。
+- **下一动作**：在新 HEAD `b7cd6488c49a87c9e0938eecf088e242e46f3ed6` 复跑完整 CJS、R13/七界面、下载专项、Guard 和 Windows Chrome；并继续按 I01–I12 原有证据要求处理未完成的源码继承/人工审查，不以生成哈希文件代替真实审查。
+- **协作边界**：当前没有真实子代理 spawn 能力；本轮为单 Agent 集中修改与 SELF_REVIEW。
+
+---
+
 ## 2026-12-21｜R13-IFRAME-READINESS-RACE-02：同源 iframe 文档 readyState 竞态修复
 
 - **失败证据**：PR HEAD `bbe87b5587bac64f0a082928f70f07097558d48d`，下载证据 Run `50767506969` / UI job `156662554924` 的 R13 DOM 在第 19 项确认顶层与 iframe origin 一致后，第 20 项检查失败；失败断言要求 child document `readyState=complete`，但等待条件此前只要求 child img 和 URL 存在，存在文档已提交但尚未完成的竞态。
