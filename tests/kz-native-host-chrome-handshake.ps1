@@ -1,0 +1,198 @@
+$ErrorActionPreference = "Stop"
+$TestRoot = Join-Path $env:RUNNER_TEMP ("kz-native-host-chrome-" + [guid]::NewGuid().ToString("N"))
+$ExtensionDir = Join-Path $TestRoot "extension"
+$ProfileDir = Join-Path $TestRoot "chrome-profile"
+$HostName = "com.jingsou.kz_native_host"
+$RegistryPath = "HKCU:\Software\Google\Chrome\NativeMessagingHosts\$HostName"
+$InstallScript = Join-Path $PSScriptRoot "..\tools\kz-native-host\install.ps1"
+$UninstallScript = Join-Path $PSScriptRoot "..\tools\kz-native-host\uninstall.ps1"
+$InstallDir = Join-Path $env:LOCALAPPDATA "JingSou\NativeMessagingHost"
+$TempDir = Join-Path $env:LOCALAPPDATA "JingSou\NativeHost\Temp"
+$ChromeProcess = $null
+$Listener = $null
+$Rsa = $null
+$Installed = $false
+
+if (Test-Path -LiteralPath $RegistryPath) { throw "CHROME_TEST_SAFETY_ABORT: pre-existing native messaging registration" }
+if (Test-Path -LiteralPath $InstallDir) { throw "CHROME_TEST_SAFETY_ABORT: pre-existing native host installation" }
+if (Test-Path -LiteralPath $TempDir) { throw "CHROME_TEST_SAFETY_ABORT: pre-existing native host temp directory" }
+
+function global:Read-Host {
+  param([string]$Prompt)
+  return "YES"
+}
+
+function Get-ExtensionIdFromPublicKey([byte[]]$PublicKey) {
+  $hash = [System.Security.Cryptography.SHA256]::HashData($PublicKey)
+  $builder = [System.Text.StringBuilder]::new()
+  for ($i = 0; $i -lt 16; $i++) {
+    [void]$builder.Append([char](97 + (($hash[$i] -shr 4) -band 15)))
+    [void]$builder.Append([char](97 + ($hash[$i] -band 15)))
+  }
+  return $builder.ToString()
+}
+
+function Read-HttpRequestBody([System.Net.Sockets.NetworkStream]$Stream) {
+  $reader = [System.IO.StreamReader]::new($Stream, [System.Text.Encoding]::UTF8, $false, 8192, $true)
+  $requestLine = $reader.ReadLine()
+  if ([string]::IsNullOrWhiteSpace($requestLine) -or $requestLine -notmatch "^POST /result HTTP/1\.[01]$") {
+    throw "CHROME_TEST_HTTP_REQUEST_INVALID: $requestLine"
+  }
+  $contentLength = -1
+  while ($true) {
+    $line = $reader.ReadLine()
+    if ($null -eq $line) { throw "CHROME_TEST_HTTP_HEADERS_TRUNCATED" }
+    if ($line -eq "") { break }
+    if ($line -match "^(?i)Content-Length:\s*(\d+)\s*$") { $contentLength = [int]$Matches[1] }
+  }
+  if ($contentLength -le 0 -or $contentLength -gt 65536) { throw "CHROME_TEST_HTTP_CONTENT_LENGTH_INVALID" }
+  $chars = [char[]]::new($contentLength)
+  $offset = 0
+  while ($offset -lt $contentLength) {
+    $read = $reader.Read($chars, $offset, $contentLength - $offset)
+    if ($read -le 0) { throw "CHROME_TEST_HTTP_BODY_TRUNCATED" }
+    $offset += $read
+  }
+  return -join $chars
+}
+
+function Send-HttpResponse([System.Net.Sockets.NetworkStream]$Stream) {
+  $body = [System.Text.Encoding]::UTF8.GetBytes('{"received":true}')
+  $crlf = [string][char]13 + [string][char]10
+  $header = "HTTP/1.1 200 OK" + $crlf + "Content-Type: application/json" + $crlf + "Content-Length: $($body.Length)" + $crlf + "Connection: close" + $crlf + $crlf
+  $headerBytes = [System.Text.Encoding]::ASCII.GetBytes($header)
+  $Stream.Write($headerBytes, 0, $headerBytes.Length)
+  $Stream.Write($body, 0, $body.Length)
+  $Stream.Flush()
+}
+
+try {
+  New-Item -ItemType Directory -Path $ExtensionDir -Force | Out-Null
+  $Rsa = [System.Security.Cryptography.RSA]::Create(2048)
+  $PublicKey = $Rsa.ExportSubjectPublicKeyInfo()
+  $ExtensionKey = [Convert]::ToBase64String($PublicKey)
+  $ExtensionId = Get-ExtensionIdFromPublicKey $PublicKey
+
+  $manifest = [ordered]@{
+    manifest_version = 3
+    name = "JingSou Native Host Chrome Integration Test"
+    version = "1.0.0"
+    key = $ExtensionKey
+    permissions = @("nativeMessaging")
+    host_permissions = @("http://127.0.0.1/*")
+    background = @{ service_worker = "sw.js" }
+  }
+  $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $ExtensionDir "manifest.json") -Encoding utf8
+
+  $Listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+  $Listener.Start()
+  $Port = ([System.Net.IPEndPoint]$Listener.LocalEndpoint).Port
+
+  $serviceWorker = @'
+const REPORT_URL = "http://127.0.0.1:__PORT__/result";
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lXcAAAAASUVORK5CYII=";
+let started = false;
+function waitForReply(port, payload) {
+  const requestId = crypto.randomUUID();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { port.onMessage.removeListener(onMessage); reject(new Error("NATIVE_REPLY_TIMEOUT:" + payload.command)); }, 10000);
+    const onMessage = message => {
+      if (message?.requestId !== requestId) return;
+      clearTimeout(timer); port.onMessage.removeListener(onMessage); resolve(message);
+    };
+    port.onMessage.addListener(onMessage);
+    port.postMessage({ ...payload, requestId });
+  });
+}
+async function report(value) {
+  try {
+    await fetch(REPORT_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ extensionId: chrome.runtime.id, ...value }) });
+  } catch (error) { console.error("CHROME_NATIVE_HOST_REPORT_FAILED", String(error?.message || error)); }
+}
+async function run() {
+  let port = null;
+  const codes = [];
+  try {
+    const bytes = Uint8Array.from(atob(PNG), value => value.charCodeAt(0));
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    const sha256 = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
+    const base = { taskId: crypto.randomUUID(), tabId: 42, documentId: "chrome-native-host-ci-document",
+      url: "https://yandex.kz/?source=tabbar", fileName: "chrome-native-host-ci.png", mime: "image/png",
+      byteLength: bytes.length, sha256, ttlMs: 30000 };
+    port = chrome.runtime.connectNative("com.jingsou.kz_native_host");
+    const begin = await waitForReply(port, { ...base, command: "begin" });
+    codes.push(begin.code);
+    if (!begin.ok || begin.code !== "NATIVE_SESSION_STARTED" || !begin.sessionId) throw new Error("CHROME_BEGIN_REJECTED:" + begin.code);
+    const session = { ...base, sessionId: begin.sessionId };
+    const chunk = await waitForReply(port, { ...session, command: "chunk", chunkIndex: 0, chunkCount: 1, data: PNG });
+    codes.push(chunk.code);
+    if (!chunk.ok || chunk.code !== "NATIVE_CHUNK_ACCEPTED") throw new Error("CHROME_CHUNK_REJECTED:" + chunk.code);
+    const finalized = await waitForReply(port, { ...session, command: "finalize" });
+    codes.push(finalized.code);
+    if (!finalized.ok || finalized.code !== "NATIVE_IMAGE_VERIFIED" || finalized.sha256 !== sha256) throw new Error("CHROME_FINALIZE_REJECTED:" + finalized.code);
+    const ack = await waitForReply(port, { ...session, command: "ack" });
+    codes.push(ack.code);
+    if (!ack.ok || ack.code !== "NATIVE_SESSION_ACKNOWLEDGED") throw new Error("CHROME_ACK_REJECTED:" + ack.code);
+    await report({ ok: true, codes, sha256, byteLength: bytes.length });
+  } catch (error) { await report({ ok: false, codes, error: String(error?.message || error) }); }
+  finally { try { port?.disconnect(); } catch {} }
+}
+chrome.runtime.onInstalled.addListener(() => { if (!started) { started = true; void run(); } });
+chrome.runtime.onStartup.addListener(() => { if (!started) { started = true; void run(); } });
+if (!started) { started = true; void run(); }
+'@
+  $serviceWorker = $serviceWorker.Replace("__PORT__", [string]$Port)
+  Set-Content -LiteralPath (Join-Path $ExtensionDir "sw.js") -Value $serviceWorker -Encoding utf8
+
+  & $InstallScript -ExtensionId $ExtensionId
+  $Installed = $true
+  if (-not (Test-Path -LiteralPath $RegistryPath)) { throw "CHROME_TEST_REGISTRY_MISSING" }
+  if (-not (Test-Path -LiteralPath (Join-Path $InstallDir "JingSou.KzNativeHost.exe"))) { throw "CHROME_TEST_HOST_EXE_MISSING" }
+
+  $ProgramFilesX86 = [Environment]::GetEnvironmentVariable("ProgramFiles(x86)")
+  $ChromeCandidates = @(
+    (Join-Path $env:ProgramFiles "Google\Chrome\Application\chrome.exe"),
+    (Join-Path $ProgramFilesX86 "Google\Chrome\Application\chrome.exe"),
+    (Join-Path $env:LOCALAPPDATA "Google\Chrome\Application\chrome.exe")
+  ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+  if (-not $ChromeCandidates) { throw "CHROME_TEST_BROWSER_NOT_INSTALLED" }
+  $Chrome = $ChromeCandidates[0]
+  New-Item -ItemType Directory -Path $ProfileDir -Force | Out-Null
+  $Arguments = @("--headless=new", "--no-first-run", "--no-default-browser-check", "--disable-gpu",
+    "--disable-background-networking", "--disable-extensions-except=$ExtensionDir", "--load-extension=$ExtensionDir",
+    "--user-data-dir=$ProfileDir", "about:blank")
+  $ChromeProcess = Start-Process -FilePath $Chrome -ArgumentList $Arguments -PassThru -WindowStyle Hidden
+
+  $AcceptTask = $Listener.AcceptTcpClientAsync()
+  if (-not $AcceptTask.Wait(45000)) { throw "CHROME_NATIVE_HOST_HANDSHAKE_TIMEOUT" }
+  $Client = $AcceptTask.GetAwaiter().GetResult()
+  try {
+    $Client.ReceiveTimeout = 10000
+    $Body = Read-HttpRequestBody $Client.GetStream()
+    Send-HttpResponse $Client.GetStream()
+  } finally { $Client.Dispose() }
+  $Result = $Body | ConvertFrom-Json
+  if ($Result.extensionId -cne $ExtensionId) { throw "CHROME_EXTENSION_ID_MISMATCH: expected=$ExtensionId actual=$($Result.extensionId)" }
+  if ($Result.ok -ne $true) { throw "CHROME_NATIVE_HOST_HANDSHAKE_FAILED: $($Result.error)" }
+  $ExpectedCodes = @("NATIVE_SESSION_STARTED", "NATIVE_CHUNK_ACCEPTED", "NATIVE_IMAGE_VERIFIED", "NATIVE_SESSION_ACKNOWLEDGED")
+  if (($Result.codes -join "|") -cne ($ExpectedCodes -join "|")) { throw "CHROME_NATIVE_HOST_REPLY_SEQUENCE_INVALID: $($Result.codes -join ',')" }
+  if ($Result.byteLength -le 0 -or $Result.sha256 -notmatch "^[a-f0-9]{64}$") { throw "CHROME_NATIVE_HOST_BYTE_EVIDENCE_INVALID" }
+  Write-Output "PASS real Chrome Native Messaging handshake: extension=$ExtensionId replies=$($Result.codes -join ',') bytes=$($Result.byteLength) SHA-256=$($Result.sha256)"
+
+  if ($ChromeProcess -and -not $ChromeProcess.HasExited) {
+    & taskkill.exe /PID $ChromeProcess.Id /T /F | Out-Null
+    $ChromeProcess.WaitForExit(10000) | Out-Null
+  }
+  & $UninstallScript
+  $Installed = $false
+  if (Test-Path -LiteralPath $RegistryPath) { throw "CHROME_TEST_REGISTRY_NOT_REMOVED" }
+  if (Test-Path -LiteralPath $InstallDir) { throw "CHROME_TEST_INSTALL_DIR_NOT_REMOVED" }
+  if (Test-Path -LiteralPath $TempDir) { throw "CHROME_TEST_TEMP_DIR_NOT_REMOVED" }
+  Write-Output "PASS Chrome Native Messaging host install and uninstall completed with exact registration ownership"
+} finally {
+  if ($ChromeProcess -and -not $ChromeProcess.HasExited) { try { & taskkill.exe /PID $ChromeProcess.Id /T /F | Out-Null } catch {} }
+  if ($Installed -and (Test-Path -LiteralPath $RegistryPath)) { try { & $UninstallScript } catch { Write-Warning ("CHROME_TEST_CLEANUP_FAILED: " + $_.Exception.Message) } }
+  if ($Listener) { $Listener.Stop() }
+  if ($Rsa) { $Rsa.Dispose() }
+  if (Test-Path -LiteralPath $TestRoot) { Remove-Item -LiteralPath $TestRoot -Recurse -Force -ErrorAction SilentlyContinue }
+}
