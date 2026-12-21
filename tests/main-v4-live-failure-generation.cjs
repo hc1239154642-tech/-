@@ -23,7 +23,7 @@ async function exercise(src){
    if(mode.endsWith("other-alias"))data.extractedImages={taskId:"U",createdAt:3,images:[]};
    const before=clone(data);let writes=0;
    const env={taskId,openedGallery,searchGeneration,generation:1,previousActive,galleryTabs,galleryStorageKey:id=>"galleryTask:"+id,navigator:{locks:{}},
-    chrome:{storage:{local:{get:async keys=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,clone(data[k])])),set:async v=>{writes++;Object.assign(data,clone(v));},remove:async k=>{writes++;delete data[k];}}}},
+    chrome:{storage:{local:{get:async keys=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,clone(data[k])])),set:async v=>{writes++;Object.assign(data,clone(v));},remove:async k=>{writes++;for(const name of Array.isArray(k)?k:[k])delete data[name];}}}},
     JingSouGalleryQuality:{withGalleryStorage:async(_l,fn)=>{if(mode==="opened-replace-lock")replace();if(mode==="opened-close-lock")galleryTabs.clear();return fn();},preserveGalleryEvidence:x=>x}};
    const run=new Function(...Object.keys(env),code)(...Object.values(env));
    let err;try{await run()}catch(e){err=e.message}eq(err,"fixture failure");
