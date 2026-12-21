@@ -19,6 +19,7 @@ async function fixture(failureAt,{concurrent=false,total=2,swallow=false,changeA
   JingSouUploadResultSession:{wrap:x=>x},
   recordEngineDiagnostic:async()=>{diagnostics++;},releaseCollectorTab:async()=>{release++;},runConcurrent:async(engines,_n,fn)=>{for(const x of engines)await fn(x);}
  });
+ const autoStart=src.indexOf('function shouldAutoUploadLocalImage('),autoEnd=src.indexOf('\n}',autoStart)+2;A.ok(autoStart>=0&&autoEnd>autoStart,'upload classifier helper missing');vm.runInContext(src.slice(autoStart,autoEnd),ctx);
  vm.runInContext(src.slice(src.indexOf('function imageVariants('),src.indexOf('// Persistent, privacy-minimized download state.')),ctx);
  vm.runInContext(src.slice(src.indexOf('async function collectBatchImage('),src.indexOf('function waitForTabReady(')),ctx);
  if(concurrent)vm.runInContext(src.slice(src.indexOf('async function runConcurrent('),src.indexOf('\n}',src.indexOf('async function runConcurrent('))+2),ctx);
