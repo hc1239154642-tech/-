@@ -1877,6 +1877,60 @@ function makeCard(image, index, fetchIndex=index) {
     candidate.title="从父缩略图的同源详情页采集；尚未验证与父图的原图关系，不代表原图已核验";
     info.append(candidate);
   }
+  if(image.candidateKind!=="detail-page-image"&&Array.isArray(image.detailPageCandidates)&&image.detailPageCandidates.length){
+    const detailGroup=document.createElement("details");
+    detailGroup.className="detail-page-candidate-group";
+    const detailSummary=document.createElement("summary");
+    detailSummary.textContent="详情页候选（"+image.detailPageCandidates.length+"）";
+    detailGroup.append(detailSummary);
+    const selectedDetail=new Set(JingSouGalleryQuality.selectedDetailPageCandidateUrls(image));
+    for(const candidate of image.detailPageCandidates.slice(0,12)){
+      const url=String(candidate?.url||"");
+      const line=document.createElement("div");
+      line.className="detail-page-candidate-row";
+      const label=document.createElement("span");
+      let host="详情页";
+      try{host=new URL(candidate?.detailPageUrl).hostname;}catch{}
+      label.textContent=(Number(candidate?.width)||0)+" × "+(Number(candidate?.height)||0)+" · "+host+" · 低置信度";
+      const add=document.createElement("button");
+      add.type="button";
+      let eligible=false;
+      try{JingSouGalleryQuality.selectDetailPageCandidate(image,url);eligible=true;}catch{}
+      add.textContent=selectedDetail.has(url)?"已加入核验候选":"加入原图核验候选";
+      add.disabled=selectedDetail.has(url)||!eligible;
+      add.addEventListener("click",async event=>{
+        event.preventDefault();event.stopPropagation();
+        if(add.disabled)return;
+        const context=captureCardAction(image,cardTaskId,cardCreatedAt);
+        if(!context.current())return;
+        add.disabled=true;
+        try{
+          const fresh=await context.reread();
+          if(!fresh)throw Error("图库卡片已变化");
+          JingSouGalleryQuality.selectDetailPageCandidate(fresh,url);
+          const selectionId=resultSelectionId(fresh),preview=String(fresh.url||""),engineId=fresh.engineId;
+          const committed=await JingSouGalleryQuality.commitGalleryEvidence(chrome.storage.local,navigator.locks,{
+            taskId:context.taskId,createdAt:context.createdAt,current:context.current,
+            acceptSnapshot:latest=>!!context.resolve(latest.images),
+            transform:rows=>rows.map(current=>{
+              if(resultSelectionId(current)!==selectionId||current.url!==preview||current.engineId!==engineId)return current;
+              return JingSouGalleryQuality.selectDetailPageCandidate(current,url);
+            })
+          });
+          if(!committed||!context.taskCurrent())throw Error("图库任务已变化，候选未写入");
+          invalidatePixelEvidence(null,{images:committed.images,taskId:context.taskId,createdAt:context.createdAt});
+          state.images=committed.images;
+          render();
+          $("#summary").textContent="详情页候选已加入原图核验候选；尚未验证实际字节、SHA-256 或原图像素。请再点击“核验”。";
+        }catch(error){
+          if(context.current())$("#summary").textContent="详情页候选未加入："+String(error?.message||error);
+        }finally{add.disabled=false;}
+      });
+      line.append(label,add);
+      detailGroup.append(line);
+    }
+    info.append(detailGroup);
+  }
   if(image.candidateKind==="publisher-metadata"||image.publisherMetadataCandidate===true){
     const candidate=document.createElement("span");
     candidate.className="metadata-candidate-badge";
