@@ -3412,9 +3412,9 @@ AUTHORIZED = {
     },
     'tests/v4-r13-extraction-dom.py': {
         'before': ('100644', '8d0409ffa9dc16a9548a1c932875c86eb652c6a3'),
-        'after': ('100644', 'R13_NEW_BLOB'),
+        'after': ('100644', '6b58e14a54cbc83cb3b7d23f5acffa6324359370'),
         'test': 'tests/v4-r13-extraction-dom.py',
-        'test_blob': ('100644', 'R13_NEW_BLOB'),
+        'test_blob': ('100644', '6b58e14a54cbc83cb3b7d23f5acffa6324359370'),
     },
 
     'tests/host-scope-icon-dom.py': {
