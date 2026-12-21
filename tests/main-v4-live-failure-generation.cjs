@@ -26,7 +26,7 @@ async function exercise(src){
     chrome:{storage:{local:{get:async keys=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,clone(data[k])])),set:async v=>{writes++;Object.assign(data,clone(v));},remove:async k=>{writes++;for(const name of Array.isArray(k)?k:[k])delete data[name];}}}},
     JingSouGalleryQuality:{withGalleryStorage:async(_l,fn)=>{if(mode==="opened-replace-lock")replace();if(mode==="opened-close-lock")galleryTabs.clear();return fn();},preserveGalleryEvidence:x=>x}};
    const run=new Function(...Object.keys(env),code)(...Object.values(env));
-   let err;try{await run()}catch(e){err=e.message}eq(err,"fixture failure");if(rollbackErrors.length)throw Error("rollback error: "+rollbackErrors.join("|"));
+   let err;try{await run()}catch(e){err=e.message}if(mode.startsWith("pending"))console.log("PENDING_ROLLBACK_DEBUG",mode,JSON.stringify({named:data[key]??null,alias:data.extractedImages??null,previous:data["galleryTask:P"]??null,writes,rollbackErrors}));eq(err,"fixture failure");if(rollbackErrors.length)throw Error("rollback error: "+rollbackErrors.join("|"));
    if(["opened-replaced","opened-removed","opened-closed","pending-replaced","pending-missing","opened-close-lock"].includes(mode)){eq(data,before);if(mode!=="pending-missing")eq(writes,0);}
    else if(mode==="opened-replace-lock"){eq(data[key].createdAt,2);eq(data[key].images[0].resultId,"replacement");eq(writes,0);}
    else if(mode.startsWith("opened")){eq(data[key].taskFailure,"LIVE_SEARCH_INTERRUPTED");eq(data[key].engineStatuses.E.status,"partial");eq(data[key].running,false);eq(data[key].images,row.images);if(mode==="opened-other-alias")eq(data.extractedImages,before.extractedImages);}
