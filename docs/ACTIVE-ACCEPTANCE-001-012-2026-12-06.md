@@ -1578,6 +1578,7 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+**2026-12-21｜下载身份解析器结构回归修正（QUALITY-ID-PARSER-25）**：第三轮语法与旧新差分审查发现上一轮自动修正 `validDownloadId` 时把字符串规范化放进了条件块，导致数值 ID 路径失去 return，函数边界也错位；同时 taskGeneration 正则仍为双反斜杠。已恢复完整 ID 规范化函数与单反斜杠十进制正则，并移除字符串 trim，严格拒绝空白包裹的非规范代次；修复测试文件残留的字面量换行转义。需在新 HEAD 重新跑完整 CJS、质量核验、Guard；文本检查不是执行通过。
 **2026-12-21｜质量测试 CommonJS 顶层绑定冲突预防（QUALITY-TEST-CJS-SCOPE-23）**：第二轮语法/装载交叉检查发现新增的摘要投影反例使用顶层 `const module`，会与 Node CommonJS 包装器注入的 `module` 参数重声明冲突。改为 `qualityModule`，保持测试在 CommonJS 环境可加载；该修复先纳入本轮同批回归，不以源码提交成功视为测试通过。
 **2026-12-21｜下载尝试视图保留代次有效性（DOWNLOAD-GENERATION-PROJECTION-22）**：第二轮交叉审查发现虽然逻辑分组已隔离 malformed `taskCreatedAt`，但质量摘要 attempts 仍用 `num()` 将任意非法字符串强制显示为 0，造成“隔离身份”与“展示为 legacy”不一致。改为输出同一 `taskGeneration()` 规范化结果：缺失/合法 legacy 0/正整数/数字字符串分别保留其定义，非法值输出 null；新增摘要投影反例，防止诊断/CSV 误报代次。
 **2026-12-21｜下载核验旧记录代次字段精确保留与真实 Helper 回归（DOWNLOAD-GENERATION-READBACK-21）**：Run 50706406541 / UI Job 156466803614 在 R13 25/25 后，真实质量核验记录读回空数组。根因：测试使用没有 `taskCreatedAt` 的旧下载记录；`quality-core.js` 把字段缺失强制写成数值 0；`download-ledger.js` 的 `putCheck` 对 attempt 与 check 执行精确身份比较，0 与字段缺失不相等，拒绝保存。修复为按原始字段是否存在保留身份：旧记录继续缺字段，真实 producer 写入的 legacy 0 继续保留 0；合法数字字符串代次按现行 producer 规则规范化，其他 malformed 值隔离并返回 inconclusive。同步将 batch control test 改为提取生产 `isBatchTaskGeneration`，不再复制本地 stub。新 HEAD 需重跑真实 Chromium IndexedDB 读回和 Full Guard。
