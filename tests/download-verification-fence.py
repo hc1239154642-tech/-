@@ -72,7 +72,7 @@ def run():
             }""")
             page.wait_for_function("typeof finishDecode === 'function'")
             page.evaluate("finishDecode()")
-            page.wait_for_function("JingSouDownloadLedger.checks().then(rows => rows.length === 1)", timeout=5000)
+            page.wait_for_function("async () => (await JingSouDownloadLedger.checks()).length === 1", timeout=5000)
             assert "#101" in page.evaluate("verificationPrompt")
             check_readback = page.evaluate("""async () => (await JingSouDownloadLedger.checks()).map(row => ({
                 downloadId: row.downloadId, type: typeof row.downloadId
