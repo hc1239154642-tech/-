@@ -91,10 +91,14 @@ def run():
             page.evaluate("finishDecode()")
             check_readback = wait_for_async_page(page, """async () => {
                 const rows = await JingSouDownloadLedger.checks();
-                return rows.length === 1 ? rows.map(row => ({
+                if (rows.length === 1) return {ok:true, rows:rows.map(row => ({
                     downloadId: row.downloadId, type: typeof row.downloadId
-                })) : null;
+                }))};
+                const output = document.querySelector("#qualityTasks span")?.textContent || "";
+                return output.startsWith("核验失败：") ? {ok:false, error:output} : null;
             }""", timeout=5)
+            assert check_readback.get("ok"), check_readback
+            check_readback = check_readback["rows"]
             assert "#101" in page.evaluate("verificationPrompt")
             check_readback = page.evaluate("""async () => (await JingSouDownloadLedger.checks()).map(row => ({
                 downloadId: row.downloadId, type: typeof row.downloadId
