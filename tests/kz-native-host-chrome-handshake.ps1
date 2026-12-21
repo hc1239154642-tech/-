@@ -39,25 +39,16 @@ function Get-ExtensionIdFromPublicKey([byte[]]$PublicKey) {
 function Read-HttpRequestBody([System.Net.Sockets.NetworkStream]$Stream) {
   $reader = [System.IO.StreamReader]::new($Stream, [System.Text.Encoding]::UTF8, $false, 8192, $true)
   $requestLine = $reader.ReadLine()
-  if ([string]::IsNullOrWhiteSpace($requestLine) -or $requestLine -notmatch "^POST /result HTTP/1\.[01]$") {
+  if ([string]::IsNullOrWhiteSpace($requestLine) -or $requestLine -notmatch "^GET /result\?payload=([^ ]+) HTTP/1\.[01]$") {
     throw "CHROME_TEST_HTTP_REQUEST_INVALID: $requestLine"
   }
-  $contentLength = -1
+  $encodedPayload = $Matches[1]
   while ($true) {
     $line = $reader.ReadLine()
     if ($null -eq $line) { throw "CHROME_TEST_HTTP_HEADERS_TRUNCATED" }
     if ($line -eq "") { break }
-    if ($line -match "^(?i)Content-Length:\s*(\d+)\s*$") { $contentLength = [int]$Matches[1] }
   }
-  if ($contentLength -le 0 -or $contentLength -gt 65536) { throw "CHROME_TEST_HTTP_CONTENT_LENGTH_INVALID" }
-  $chars = [char[]]::new($contentLength)
-  $offset = 0
-  while ($offset -lt $contentLength) {
-    $read = $reader.Read($chars, $offset, $contentLength - $offset)
-    if ($read -le 0) { throw "CHROME_TEST_HTTP_BODY_TRUNCATED" }
-    $offset += $read
-  }
-  return -join $chars
+  return [System.Uri]::UnescapeDataString($encodedPayload)
 }
 
 function Send-HttpResponse([System.Net.Sockets.NetworkStream]$Stream) {
@@ -107,10 +98,8 @@ function waitForReply(port, payload) {
   });
 }
 async function report(value) {
-  try {
-    const response = await fetch(REPORT_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ extensionId: chrome.runtime.id, ...value }) });
-    if (!response.ok) console.error("CHROME_NATIVE_HOST_REPORT_HTTP_" + response.status);
-  } catch (error) { console.error("CHROME_NATIVE_HOST_REPORT_FAILED", String(error?.message || error)); }
+  const payload = encodeURIComponent(JSON.stringify({ extensionId: chrome.runtime.id, ...value }));
+  window.location.assign(REPORT_URL + "?payload=" + payload);
 }
 async function run() {
   let port = null;
