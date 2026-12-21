@@ -1,3 +1,9 @@
+## 2026-12-21｜CI-BATCH-REGRESSION-18：Chromium 下载核验失败路径增加可诊断读回
+
+- **依据**：Run `50709871244` / job `156478531345` 与 Run `50709871199` / job `156478363769` 在同一 HEAD `73432c565c17cd013e5ee68683166a833e83636d` 上，`tests/download-verification-fence.py` 等待核验记录超时。之前仅能看到最后值 null，无法区分 UI handler 抛错、确认拒绝或 IndexedDB 未写入。
+- **测试改进**：轮询现同时等待成功读回或 UI 明确显示的“核验失败”结果；若 handler 拒绝，将把真实错误作为断言上下文输出，不再等到超时丢失原因。测试 Blob `29578d7646d024a14b79cb0ab6513f7c978f6237`；Guard after pin 同步于提交 `bb803b2f8ff71a54cde2f11a871bb798e0e0a732`，Guard Blob `5e5e32d704b8b0e862ed82c81cd40701593e8ea9`。
+- **状态**：仅增加失败诊断，不改变产品核验逻辑；等待新 Runner 提供明确错误后再做生产修复。下载专项和主准入尚未 PASS。
+
 ## 2026-12-21｜CI-BATCH-REGRESSION-15：无效下载代次必须在浏览器提交前失败关闭
 
 - **失败证据**：Run `50709871244` / job `156478531601`，HEAD `73432c565c17cd013e5ee68683166a833e83636d`；`tests/cross-module-storage-download-regression.cjs:379` 读取 `ledger.get(3).quality` 时为 undefined。真实原因不是生产代码错误放行，而是测试把显式 `taskCreatedAt: 0` 当作应生成 `unverified-candidate` 的可提交任务；生产 `downloadTaskGeneration()` 将显式 0 判为无效，`downloadImages()` 在调用 Chrome 下载 API 前拒绝该任务，符合 fail-closed 契约。
