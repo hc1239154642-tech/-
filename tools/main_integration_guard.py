@@ -2552,7 +2552,7 @@ AUTHORIZED = {
             {'path': 'tests/recovery-r15-integration.cjs', 'blob': ('100644', 'a33e339ed37db2cc482764696f7bff635e886352')},
             {'path': 'tests/continuation-stop-before-storage.cjs', 'blob': ('100644', '76c3824e14840351da65bf286f7d5605685398cc')},
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '3885932c60d99340424e5014c8f19d3db43152d8')},
-            {'path': 'tests/main-v4-gallery-close-reopen.cjs', 'blob': ('100644', 'b3a1963a3a63d06223a6a349426249fca9380fdd')},
+            {'path': 'tests/main-v4-gallery-close-reopen.cjs', 'blob': ('100644', 'adb6ed867a507ea42345378215b69dd28428f04d')},
             {'path': 'tests/main-v4-gallery-writer-generation-alias.cjs', 'blob': ('100644', '8acebd01ed4ebb7f0147ed0b5052c86e7dd43394')},
             {'path': 'tests/main-v4-live-failure-generation.cjs', 'blob': ('100644', 'e4791ec28ddc2b82b9189b2d748df88776c6804a')},
             {'path': 'tests/main-v4-live-publish-generation.cjs', 'blob': ('100644', '33403fc597d5425d6faf04d6b6db9e898624a9bf')},
