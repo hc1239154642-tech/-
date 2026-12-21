@@ -70,8 +70,8 @@ const localConsumeIndex=selectBody.indexOf('s = ConsumeDialogArm(s)');
 const consumeIndex=directConsumeIndex>=0?directConsumeIndex:localConsumeIndex;
 const persistedIndex=directConsumeIndex>=0?directConsumeIndex:selectBody.indexOf('Sessions[s.Id] = s;',localConsumeIndex);
 const stateReadbackIndex=directConsumeIndex>=0?selectBody.indexOf('s = Sessions[s.Id];',directConsumeIndex):persistedIndex;
-const invokeIndex=selectBody.indexOf('ChromeFileDialog.SelectUnique');
-A.ok(consumeIndex>=0&&persistedIndex>=consumeIndex&&stateReadbackIndex>persistedIndex&&invokeIndex>stateReadbackIndex,
+const pickerInvokeIndex=selectBody.indexOf('ChromeFileDialog.SelectUnique');
+A.ok(consumeIndex>=0&&persistedIndex>=consumeIndex&&stateReadbackIndex>persistedIndex&&pickerInvokeIndex>stateReadbackIndex,
   'select must consume and persist its one-shot arm, read back the session, then invoke UI Automation');
 A.ok(host.includes('SELFTEST_DIALOG_ARM_ONE_SHOT'),'one-shot picker authorization must have a runtime self-test');
 

@@ -94,26 +94,26 @@ AUTHORIZED = {
     'tools/kz-native-host/README.md': {
         'before': None,
         'after': ('100644', '63a6dd6b3dbeeacd8f7d9b631e6925a9f57e607a'),
-        'tests': [{'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '4562925369ce38afbd7a8a74822d1ab6abf3255c')}],
+        'tests': [{'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '7641cfdcd7b564c83f9918f4f0ec9ecf36180c3d')}],
     },
     'tools/kz-native-host/Program.cs': {
         'before': None,
         'after': ('100644', 'e9eaeb1d74169c455b4168218ec45607bb87c983'),
         'tests': [
-            {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '4562925369ce38afbd7a8a74822d1ab6abf3255c')},
+            {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '7641cfdcd7b564c83f9918f4f0ec9ecf36180c3d')},
             {'path': 'tests/kz-native-host-protocol.cjs', 'blob': ('100644', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74')},
         ],
     },
     'tools/kz-native-host/JingSou.KzNativeHost.csproj': {
         'before': None,
         'after': ('100644', 'ea7f79b06acdfd2295d0e138358b546d74b308ab'),
-        'tests': [{'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '4562925369ce38afbd7a8a74822d1ab6abf3255c')}],
+        'tests': [{'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '7641cfdcd7b564c83f9918f4f0ec9ecf36180c3d')}],
     },
     'tools/kz-native-host/install.ps1': {
         'before': None,
         'after': ('100644', '625f88063759890b17c52d813f7c9636256d8c9c'),
         'tests': [
-            {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '4562925369ce38afbd7a8a74822d1ab6abf3255c')},
+            {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '7641cfdcd7b564c83f9918f4f0ec9ecf36180c3d')},
             {'path': 'tests/kz-native-host-install-safety.ps1', 'blob': ('100644', '655f1db0b2759c1080711b915327dcc50e2ef1d4')},
         ],
     },
@@ -121,7 +121,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '7acdc91a4f32a9352d124e2342316397da42ce3c'),
         'tests': [
-            {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '4562925369ce38afbd7a8a74822d1ab6abf3255c')},
+            {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '7641cfdcd7b564c83f9918f4f0ec9ecf36180c3d')},
             {'path': 'tests/kz-native-host-uninstall-safety.ps1', 'blob': ('100644', 'f2924bf5ae7ebee2e0b3cc60904e58b5c708f950')},
         ],
     },
@@ -3659,7 +3659,7 @@ PINNED_FILES = (
     ('download-disk-evidence.js', '57cfb662fbb1058ab0b25c727cb5c8ea9a43c17d'),
     ('tests/download-disk-evidence.cjs', '134199cc96278619717f62dbfd6db849838e7477'),
     ('tests/recovery-gallery-storage.cjs', '931978e3b22eae6a710e26d72419a235216b5179'),
-    ('tests/kz-native-host-contract.cjs', '4562925369ce38afbd7a8a74822d1ab6abf3255c'),
+    ('tests/kz-native-host-contract.cjs', '7641cfdcd7b564c83f9918f4f0ec9ecf36180c3d'),
     ('tests/kz-native-host-protocol.cjs', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74'),
     ('tests/kz-native-host-uninstall-safety.ps1', 'f2924bf5ae7ebee2e0b3cc60904e58b5c708f950'),
     ('tests/kz-native-host-install-safety.ps1', '655f1db0b2759c1080711b915327dcc50e2ef1d4'),
