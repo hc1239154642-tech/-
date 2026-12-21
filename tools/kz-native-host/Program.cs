@@ -201,8 +201,8 @@ internal static class Program
             return new Reply(r.RequestId ?? "", false, "NATIVE_SESSION_NOT_ARMED", s.Id);
         // Consume the one-shot dialog authorization before touching UIA. A duplicate
         // select request must re-arm against a fresh dialog snapshot.
-        s = ConsumeDialogArm(s);
-        Sessions[s.Id] = s;
+        Sessions[s.Id] = ConsumeDialogArm(s);
+        s = Sessions[s.Id];
         var result = ChromeFileDialog.SelectUnique(s.FinalPath, TimeSpan.FromSeconds(15), s.ExistingDialogHandles);
         if (!result.Ok) return new Reply(r.RequestId ?? "", false, result.Code, s.Id, s.ReceivedBytes, s.Sha256);
         return new Reply(r.RequestId ?? "", true, "NATIVE_PICKER_SELECTION_ISSUED", s.Id,
