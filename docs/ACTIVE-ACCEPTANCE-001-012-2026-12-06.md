@@ -1629,6 +1629,7 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+**2026-12-21｜下载专项 workflow 授权 Blob 同步（DOWNLOAD-WORKFLOW-GUARD-PIN-01）**：真实 Runner 的下载证据测试已全部通过，Full V4 Guard 随后阻断，精确指出 `.github/workflows/download-evidence-consistency.yml` 的授权 Blob 仍为 `451d5755…`，当前实际为 `e291a789…`。已将 Guard 中唯一对应 pin 更新到当前 workflow Blob；未改变 workflow 触发器或准入条件。
 **2026-12-21｜CJS 测试夹具第二轮闭环与 Worker 取消隔离（CJS-FIXTURE-CONTEXT-02）**：Runner 日志进一步定位到测试装配遗漏：下载上下文夹具未提供 `readGalleryDownloadEvidence`/`navigator.locks`，上传重放夹具未注入 `globalSearchManager`，学习采集夹具漏掉 `cancelledInitialSearchKeys`，分页失败 fixture 的迟到任务漏掉 `createdAt`，图库重试 fixture 的失败路径缺 `taskId`；均已补齐并同步 Guard pins。`main-v4-live-publish-generation.cjs` 的源码拼接换行转义也已改为真实换行。另有一项生产问题已修复：`collectBatchImage` 的 `managerIsCancelled` 原先在 Worker 外层闭包中未定义，现在按 Worker 显式传递取消回调，避免并发任务在启动阶段抛 ReferenceError。上述改动等待同 HEAD Runner 验证。
 **2026-12-21｜批量采集 Worker 取消信号作用域修复（BATCH-WORKER-CANCEL-SCOPE-01）**：完整 CJS 回归中，`collectBatchImage` 的任务级 `isCurrent()` 闭包引用了未定义的 `managerIsCancelled`，导致每个 Worker 在启动时抛出 `ReferenceError`，并遮蔽真实的持久化失败/注册表变更断言。将管理器取消函数作为显式参数传入 `isCurrent(managerCancelled)`，每个 Worker 只读取自己所属的 manager cancellation closure，避免并发 Worker 之间共享可变取消状态；同步更新生产 `background.js` Guard Blob pin。
 **2026-12-21｜下载账本十进制代次规范化正则修复（DOWNLOAD-LEDGER-GENERATION-REGEX-01）**：真实 Runner 的原子下载证据回归中，`download-ledger.js` 将 legacy 十进制字符串 `taskCreatedAt` 与数字代次比较时返回 `VERIFICATION_IDENTITY_MISMATCH`。根因是十进制数字正则把 `\d` 双重转义，实际匹配字面反斜杠而非数字。已改为单层 `\d`，只规范化正整数安全整数；其他身份字段仍按原规则严格比较。
