@@ -3272,3 +3272,5 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **图库关闭/重开夹具**：并发提交期间重复插入了 `livePublishQueue` 声明，导致 Identifier already declared。已收敛为单一夹具声明。
 - **重试结果夹具诊断**：已修正先前错误引用未定义的 `oldResults`，恢复既有“失败保留 old、成功替换 new”断言，并把 local/trusted/failAt/groupChanged 与实际图片状态写入失败上下文；若再失败，将据此修生产逻辑，不会放宽旧结果保护。
 - **Guard**：同步更新两个 CJS 测试与来源继承门禁 JSON 的精确 Blob pin。新 HEAD 的完整 CJS、Windows Chrome、下载专项和七界面仍需复跑。
+
+- **Chrome 实际握手失败新证据**：Run `50732789436` 的 Windows Native Host job 已成功构建、安装并写入精确扩展 ID 注册，但 Chrome 启动后 45 秒内未触发 MV3 service worker 向本地回报端发送结果，最终 `CHROME_NATIVE_HOST_HANDSHAKE_TIMEOUT`。为隔离 service-worker 生命周期/唤醒不确定性，已将测试入口改为直接打开真实 Chrome 扩展页 `chrome-extension://<derived-extension-id>/test.html`，由扩展页执行 connectNative 的 begin/chunk/finalize/ack，再通过 localhost 回报；保留动态 RSA key 派生扩展 ID、真实 Chrome、安装/注册、字节 SHA-256、卸载与清理断言。新 HEAD Windows Runner 尚未复测，不能标记 PASS。
