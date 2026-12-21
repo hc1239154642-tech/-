@@ -22227,7 +22227,7 @@
               },
               {
                 "path": "tests/m146-yandex-tr-and-visual-picker-contract.cjs",
-                "blob": "71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1",
+                "blob": "94107b39ea51455f8ccda9098b9955c6c8265e58",
                 "status": "CI_PASS_RUN_48459854493",
                 "previous_evidence": [
                   {
