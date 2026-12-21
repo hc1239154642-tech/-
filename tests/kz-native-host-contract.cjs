@@ -45,6 +45,11 @@ A.ok(setIndex>=0&&readIndex>setIndex&&mismatchIndex>readIndex&&compareIndex>read
 A.ok(compareIndex>=0,'filename readback comparison must remain case-insensitive for Windows paths');
 A.ok(host.includes('ParentProcessId')&&host.includes('NATIVE_PARENT_NOT_CHROME'));
 A.ok(host.includes('NATIVE_SESSION_EXPIRED')&&host.includes('CleanupExpiredSessions'));
+A.ok(host.includes('ResolveSafeTempRoot')&&host.includes('EnsureNotReparsePointDirectory'));
+A.ok(host.includes('FileAttributes.ReparsePoint')&&host.includes('NATIVE_TEMP_PATH_REPARSE_POINT'));
+A.ok(host.includes('SELFTEST_TEMP_REPARSE_ROOT')&&host.includes('SELFTEST_TEMP_REPARSE_NESTED'));
+A.ok(host.includes('SELFTEST_TEMP_CLEANUP_SCOPE'),'expired cleanup must be scoped to host-owned GUID files and preserve unrelated data');
+
 A.ok(host.includes('"arm" => Arm(r)')&&host.includes('NATIVE_SESSION_ARMED'),'host must refresh the dialog baseline after upload and before selection');
 A.ok(host.includes('Sessions[s.Id] = s with { ExistingDialogHandles = snapshot.Handles, DialogArmed = true }'),'arm must replace the begin-time dialog snapshot only after a valid snapshot');
 A.ok(host.includes('record DialogSnapshot(bool Ok, string Code, int[] Handles)'),'dialog snapshot must carry explicit success/failure');

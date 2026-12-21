@@ -19,9 +19,8 @@ internal static class Program
     private const int MaxTtlMs = 120_000;
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     private static readonly Dictionary<string, UploadSession> Sessions = new(StringComparer.Ordinal);
-    private static readonly string TempRoot = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "JingSou", "NativeHost", "Temp");
+    private static string EnsureSafeTempRoot() =>
+        ResolveSafeTempRoot(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
 
     public sealed record Request(
         string? RequestId, string? Command, string? SessionId, string? TaskId,
@@ -38,12 +37,19 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        Directory.CreateDirectory(TempRoot);
-        CleanupExpiredFiles();
+        try
+        {
+            CleanupExpiredFiles(EnsureSafeTempRoot());
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine(SafeCode(ex));
+            return 2;
+        }
         if (args.Contains("--self-test", StringComparer.Ordinal))
         {
             RunSelfTest();
-            Console.WriteLine("PASS KZ native host self-test: URL fence, byte/chunk bounds, TTL bounds, filename normalization, exact task/tab/document/URL binding");
+            Console.WriteLine("PASS KZ native host self-test: URL fence, byte/chunk bounds, TTL bounds, filename normalization, exact task/tab/document/URL binding, safe temp-root and cleanup scope");
             return 0;
         }
 
@@ -118,8 +124,9 @@ internal static class Program
         if (!TtlValid(ttl)) return new Reply(r.RequestId ?? "", false, "NATIVE_TTL_INVALID");
         var id = Guid.NewGuid().ToString("N");
         var safeName = SafeFileName(r.FileName);
-        var part = Path.Combine(TempRoot, id + ".part");
-        var final = Path.Combine(TempRoot, id + ExtensionFor(r.Mime!));
+        var tempRoot = EnsureSafeTempRoot();
+        var part = Path.Combine(tempRoot, id + ".part");
+        var final = Path.Combine(tempRoot, id + ExtensionFor(r.Mime!));
         var stream = new FileStream(part, FileMode.CreateNew, FileAccess.Write, FileShare.None,
             64 * 1024, FileOptions.SequentialScan);
         var session = new UploadSession(id, r.TaskId!, r.TabId.Value, r.DocumentId!, r.Url!,
@@ -262,6 +269,71 @@ internal static class Program
         try { File.Delete(tempPath); } catch { }
     }
 
+        var cleanupRoot = Path.Combine(Path.GetTempPath(), "jingsou-native-selftest-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(cleanupRoot);
+        try
+        {
+            var ownedStale = Path.Combine(cleanupRoot, Guid.NewGuid().ToString("N") + ".part");
+            var unrelatedStale = Path.Combine(cleanupRoot, "unrelated-user-data.txt");
+            File.WriteAllText(ownedStale, "owned");
+            File.WriteAllText(unrelatedStale, "unrelated");
+            var staleTime = DateTime.UtcNow.AddMinutes(-5);
+            File.SetLastWriteTimeUtc(ownedStale, staleTime);
+            File.SetLastWriteTimeUtc(unrelatedStale, staleTime);
+            CleanupExpiredFiles(cleanupRoot);
+            Check(!File.Exists(ownedStale) && File.Exists(unrelatedStale), "SELFTEST_TEMP_CLEANUP_SCOPE");
+            var resolved = ResolveSafeTempRoot(cleanupRoot);
+            Check(resolved.EndsWith(Path.Combine("JingSou", "NativeHost", "Temp"), StringComparison.OrdinalIgnoreCase), "SELFTEST_TEMP_ROOT_LAYOUT");
+        }
+        finally { try { Directory.Delete(cleanupRoot, true); } catch { } }
+
+        static void CreateJunction(string link, string target)
+        {
+            Directory.CreateDirectory(target);
+            var start = new ProcessStartInfo("cmd.exe") { UseShellExecute = false, CreateNoWindow = true };
+            start.ArgumentList.Add("/c"); start.ArgumentList.Add("mklink"); start.ArgumentList.Add("/J");
+            start.ArgumentList.Add(link); start.ArgumentList.Add(target);
+            using var process = Process.Start(start) ?? throw new InvalidOperationException("SELFTEST_JUNCTION_PROCESS");
+            process.WaitForExit();
+            if (process.ExitCode != 0) throw new InvalidOperationException("SELFTEST_JUNCTION_CREATE");
+        }
+        static bool RejectsReparseRoot(string path)
+        {
+            try { ResolveSafeTempRoot(path); return false; }
+            catch (InvalidDataException ex) { return ex.Message == "NATIVE_TEMP_PATH_REPARSE_POINT"; }
+        }
+        var reparseRoot = Path.Combine(Path.GetTempPath(), "jingsou-native-reparse-" + Guid.NewGuid().ToString("N"));
+        var reparseTarget = reparseRoot + "-target";
+        Directory.CreateDirectory(reparseRoot);
+        var firstJunction = Path.Combine(reparseRoot, "JingSou");
+        try
+        {
+            CreateJunction(firstJunction, reparseTarget);
+            Check(RejectsReparseRoot(reparseRoot), "SELFTEST_TEMP_REPARSE_ROOT");
+        }
+        finally
+        {
+            try { if (Directory.Exists(firstJunction)) Directory.Delete(firstJunction); } catch { }
+            try { if (Directory.Exists(reparseTarget)) Directory.Delete(reparseTarget, true); } catch { }
+            try { if (Directory.Exists(reparseRoot)) Directory.Delete(reparseRoot, true); } catch { }
+        }
+
+        var nestedRoot = Path.Combine(Path.GetTempPath(), "jingsou-native-nested-reparse-" + Guid.NewGuid().ToString("N"));
+        var nestedTarget = nestedRoot + "-target";
+        Directory.CreateDirectory(Path.Combine(nestedRoot, "JingSou"));
+        var nestedJunction = Path.Combine(nestedRoot, "JingSou", "NativeHost");
+        try
+        {
+            CreateJunction(nestedJunction, nestedTarget);
+            Check(RejectsReparseRoot(nestedRoot), "SELFTEST_TEMP_REPARSE_NESTED");
+        }
+        finally
+        {
+            try { if (Directory.Exists(nestedJunction)) Directory.Delete(nestedJunction); } catch { }
+            try { if (Directory.Exists(nestedTarget)) Directory.Delete(nestedTarget, true); } catch { }
+            try { if (Directory.Exists(nestedRoot)) Directory.Delete(nestedRoot, true); } catch { }
+        }
+
     private static int ChunkCount(int bytes) => (bytes + MaxChunkBytes - 1) / MaxChunkBytes;
     private static bool TtlValid(int ttl) => ttl is >= 30_000 and <= MaxTtlMs;
 
@@ -322,10 +394,46 @@ internal static class Program
         }
     }
 
-    private static void CleanupExpiredFiles()
+    private static string ResolveSafeTempRoot(string localAppData)
     {
-        foreach (var file in Directory.EnumerateFiles(TempRoot))
-            try { if (File.GetLastWriteTimeUtc(file) < DateTime.UtcNow.AddMilliseconds(-MaxTtlMs)) File.Delete(file); } catch { }
+        if (string.IsNullOrWhiteSpace(localAppData))
+            throw new InvalidDataException("NATIVE_TEMP_ROOT_UNAVAILABLE");
+        var current = Path.GetFullPath(localAppData);
+        foreach (var segment in new[] { "JingSou", "NativeHost", "Temp" })
+        {
+            current = Path.Combine(current, segment);
+            Directory.CreateDirectory(current);
+            EnsureNotReparsePointDirectory(current);
+        }
+        return current;
+    }
+
+    private static void EnsureNotReparsePointDirectory(string path)
+    {
+        var info = new DirectoryInfo(path);
+        info.Refresh();
+        if (!info.Exists || (info.Attributes & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidDataException("NATIVE_TEMP_PATH_REPARSE_POINT");
+        if (!Path.GetFullPath(info.FullName).Equals(Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("NATIVE_TEMP_PATH_INVALID");
+    }
+
+    private static void CleanupExpiredFiles(string root)
+    {
+        EnsureNotReparsePointDirectory(root);
+        var ownedName = new Regex("^[a-f0-9]{32}\\\\.(part|png|jpg|webp|gif|avif)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        foreach (var file in Directory.EnumerateFiles(root))
+        {
+            try
+            {
+                if (!ownedName.IsMatch(Path.GetFileName(file))) continue;
+                var attributes = File.GetAttributes(file);
+                if ((attributes & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0) continue;
+                if (File.GetLastWriteTimeUtc(file) < DateTime.UtcNow.AddMilliseconds(-MaxTtlMs))
+                    File.Delete(file);
+            }
+            catch { }
+        }
     }
 
     private static string SafeCode(Exception ex)

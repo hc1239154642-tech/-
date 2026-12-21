@@ -1775,6 +1775,7 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+**2026-12-21｜Native Host 临时目录重解析点与清理越界防护（NATIVE-TEMP-REPARSE-CLEANUP-01）**：生产 `Program.cs` 启动时原先直接 `Directory.CreateDirectory(TempRoot)` 并遍历整个 Temp 目录删除所有超过 TTL 的文件；若 `LocalAppData\\JingSou`、`NativeHost` 或 `Temp` 被 junction/reparse point 替换，宿主可能把外部目录当作自己的缓存；同时旧清理逻辑没有文件名归属过滤，可能删除目录内无关文件。现在逐层创建并拒绝每一级应用目录的 `FileAttributes.ReparsePoint`，Begin 前重新验证路径；清理仅允许 32 位随机 GUID 命名且后缀为 host 支持图片/part 的文件，并跳过 reparse/directory 条目。Windows `--self-test` 新增根目录 junction、嵌套 junction、无关旧文件保留与 host-owned 过期文件清理验证；CJS 合同测试和 Guard Program/测试 Blob pin 已同步。该项待新 Windows Runner 的真实 self-test 与协议回归证明。
 **2026-12-21｜Gallery close/reopen 失败原因精确暴露（GALLERY-CLOSE-REOPEN-ERROR-TRACE-01）**：现行 12 场景回归已从测试参数同名冲突修复到真实执行，但失败输出只显示 `[true,false]`，无法区分事件处理器异常与状态回滚断言。将测试夹具保留原预期，并输出捕获到的具体异常消息，便于下一轮按真实失败修复，不屏蔽错误或降低断言。
 **2026-12-21｜本地输入自动上传回归按显式兼容授权校正（SEARCH-OPTIN-MEMORY-EXPECTATION-01）**：`main-v4-search-never-auto-download.cjs` 原断言在 `trustedVisualUpload=false` 时仍要求每个本地输入触发内存上传，与生产 `shouldAutoUploadLocalImage` 的显式授权门禁相矛盾。将 live/batch 及单引擎重试断言改为只有 `local && trustedVisualUpload` 时才允许调用内存上传；磁盘/下载调用仍严格为 0，未放宽来源身份、就绪确认或失败隔离断言。
 **2026-12-21｜历史语义复核依赖 Blob 证据纠偏（SEMANTIC-DEPENDENCY-BLOB-RECONCILE-01）**：完整 CJS 报告定位到 `main-v4-admission-evidence.cjs` 对历史语义依赖的精确校验失败：`tests/main-v4-retry-final-write-fence.cjs` 在记录的 `historical_commit=f3b3a646…`（树 `3d0b8d5a…`）中的真实 Blob 为 `ad9c3e…`，而三条语义复核依赖记录误写为 `e96c4f…`。同一文件在 CI Run 48451825723 的 HEAD `bcc7c910…` 也核实为 `ad9c3e…`。现仅纠正 consolidated semantic review 中三处依赖 Blob；保留历史 commit、CI run、原始日志 SHA、语义状态及宿主状态，不把修正等同于新语义通过。
