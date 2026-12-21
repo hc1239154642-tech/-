@@ -375,10 +375,11 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   await context.downloadImages([{...image,downloadUrl:image.verifiedOriginalUrl}]);
   assert.equal(ledger.get(3).quality,'verified-original');
   ledger.clear();data.downloadAudit={};
-  await context.downloadImages([{...image,taskCreatedAt:0,downloadUrl:image.verifiedOriginalUrl}]);
-  assert.equal(ledger.get(3).quality,'unverified-candidate','missing gallery generation must not receive verified-original admission');
-  assert.equal(ledger.get(3).verifiedOriginalSha256,'');
-  assert.equal(ledger.get(3).verifiedOriginalByteLength,0);
+  const invalidGeneration=await context.downloadImages([{...image,taskCreatedAt:0,downloadUrl:image.verifiedOriginalUrl}]);
+  assert.equal(invalidGeneration.queued,0,'an explicitly invalid gallery generation must fail closed before Chrome accepts a download');
+  assert.equal(invalidGeneration.failed,1);
+  assert.equal(ledger.get(3),undefined,'invalid generation must not create a download ledger row');
+  assert.equal(downloadCalls.length,3,'invalid generation must not call chrome.downloads.download');
 
   ledger.clear();data.downloadAudit={};failLedgerPutCount=1;
   downloadSearchResult=[{id:3,state:'complete',bytesReceived:100,totalBytes:100,mime:'image/jpeg',exists:true}];
