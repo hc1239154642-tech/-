@@ -6,8 +6,8 @@ $InstallScript = Join-Path $PSScriptRoot "..\tools\kz-native-host\install.ps1"
 $ExtensionId = "a" * 32
 $global:BuildCalls = 0
 $global:DotnetExitCode = 0
-$script:FailNextRegistryWrite = $false
-$script:RegistrySetCalls = 0
+$global:FailNextRegistryWrite = $false
+$global:RegistrySetCalls = 0
 $script:AssertionCount = 0
 
 if (Test-Path -LiteralPath $RegistryPath) {
@@ -20,7 +20,7 @@ function Assert-True {
   $script:AssertionCount++
 }
 
-function Read-Host {
+function global:Read-Host {
   param([string]$Prompt)
   return "YES"
 }
@@ -42,11 +42,11 @@ function global:dotnet {
   Set-Variable -Scope 1 -Name LASTEXITCODE -Value ([int]$global:DotnetExitCode)
 }
 
-function Set-Item {
+function global:Set-Item {
   param([string]$Path, [object]$Value)
-  if ($Path -eq $script:RegistryPath) {
-    $script:RegistrySetCalls++
-    if ($script:FailNextRegistryWrite -and $script:RegistrySetCalls -eq 1) {
+  if ($Path -eq $global:RegistryPath) {
+    $global:RegistrySetCalls++
+    if ($global:FailNextRegistryWrite -and $global:RegistrySetCalls -eq 1) {
       throw "TEST_REGISTRY_WRITE_INJECTED"
     }
   }
@@ -171,10 +171,10 @@ try {
   Assert-NoStagingOrBackup $AppRoot
   $global:DotnetExitCode = 0
 
-  $script:FailNextRegistryWrite = $true
-  $script:RegistrySetCalls = 0
+  $global:FailNextRegistryWrite = $true
+  $global:RegistrySetCalls = 0
   Invoke-InstallExpectFailure "TEST_REGISTRY_WRITE_INJECTED"
-  $script:FailNextRegistryWrite = $false
+  $global:FailNextRegistryWrite = $false
   Assert-True ([IO.File]::ReadAllText($ExePath) -ceq $FirstExe) "INSTALL_REGISTRY_FAILURE_CHANGED_OLD_EXECUTABLE"
   Assert-True ([IO.File]::ReadAllText($ManifestPath) -ceq $FirstManifest) "INSTALL_REGISTRY_FAILURE_CHANGED_OLD_MANIFEST"
   Assert-True (((Get-Item -Path $RegistryPath).GetValue("")) -ceq $ManifestPath) "INSTALL_REGISTRY_FAILURE_DID_NOT_RESTORE_REGISTRY"
