@@ -100,11 +100,20 @@ async function putCheck(record,expectedAttempt,diskItem){
   // A file from another gallery generation/result/engine is not interchangeable evidence.
   const bindingFields=["taskId","taskCreatedAt","resultId","sourceEngine"];
   const bindingValue=(field,value)=>{
-    if(field==="taskCreatedAt")return value??null;
-    // clean() normalizes absent optional text fields to ""; compare the
-    // baseline with the same representation instead of null so legacy rows
-    // without sourceEngine/resultId/taskId remain verifiable without weakening
-    // any non-empty identity binding.
+    if(field==="taskCreatedAt"){
+      if(value==null)return null;
+      // quality-core.taskGeneration() accepts a positive decimal string and
+      // emits the corresponding safe integer in the verification receipt.
+      // Compare the baseline in that same representation; do not treat a
+      // storage-format difference as a different task generation.
+      if(typeof value==="string"&&/^[1-9]\\d*$/.test(value)){
+        const parsed=Number(value);
+        if(Number.isSafeInteger(parsed)&&parsed>0)return parsed;
+      }
+      return value;
+    }
+    // clean() normalizes absent optional text fields to ""; compare both
+    // sides with the ledger's redaction rules without weakening non-empty IDs.
     return typeof value==="string"?redact(value):"";
   };
   if(bindingFields.some(field=>bindingValue(field,check[field])!==bindingValue(field,expectedAttempt[field])))
