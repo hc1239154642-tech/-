@@ -110,6 +110,42 @@ def run():
                 f"readback={check_readback!r}"
             )
 
+            identity_fence = page.evaluate("""async () => {
+                const ledger = JingSouDownloadLedger;
+                const snapshot = await ledger.snapshot();
+                const attempt = snapshot.rows.find(row => row.id === 101);
+                const saved = snapshot.checks.find(row => row.downloadId === 101);
+                if (!attempt || !saved) return {ok:false, reason:"BASELINE_OR_CHECK_MISSING"};
+                const diskItem = {id:101, state:"complete", exists:true,
+                    bytesReceived:attempt.bytesReceived, totalBytes:attempt.totalBytes};
+                const fields = [
+                    ["taskId", "tampered-task"],
+                    ["taskCreatedAt", Number(attempt.taskCreatedAt) + 1],
+                    ["resultId", "tampered-result"],
+                    ["sourceEngine", "bing"]
+                ];
+                const rejected = [];
+                for (const [field, value] of fields) {
+                    try {
+                        await ledger.putCheck({...saved, [field]:value}, attempt, diskItem);
+                        rejected.push({field, rejected:false});
+                    } catch (error) {
+                        rejected.push({field, rejected:error?.message === "VERIFICATION_IDENTITY_MISMATCH",
+                            error:String(error?.message || error)});
+                    }
+                }
+                const after = await ledger.snapshot();
+                const retained = after.checks.filter(row => row.downloadId === 101);
+                return {ok:rejected.every(row => row.rejected) && retained.length === 1 &&
+                    retained[0].verificationReceipt === saved.verificationReceipt,
+                    rejected, checkCount:retained.length};
+            }""")
+            assert identity_fence.get("ok"), (
+                "each of taskId/taskCreatedAt/resultId/sourceEngine must reject a tampered "
+                f"verification input without replacing the persisted receipt: {identity_fence!r}"
+            )
+            print("DOWNLOAD_VERIFICATION_IDENTITY_FENCE=" + json.dumps(identity_fence, sort_keys=True))
+
             rejected = page.evaluate("""async () => {
                 const ledger = JingSouDownloadLedger;
                 await ledger.remove([101]);
