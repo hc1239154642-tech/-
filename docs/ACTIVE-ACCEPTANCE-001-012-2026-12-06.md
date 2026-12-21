@@ -1,3 +1,7 @@
+## 2026-12-21｜CI-BATCH-REGRESSION-13：task generation 正则转义修复
+
+父基线：4a352beffb2e2d72bab39179f55c59c08d6dea27。taskGeneration 正则仍含双反斜杠，实际匹配反斜杠+d 而非数字，数字字符串代次不能归一化。修正为单反斜杠数字类并移除 trim，严格拒绝带空白的非规范代次；quality-core-sha256.cjs 增加空白代次隔离断言。Guard 同步 quality-core.js 和测试 Blob。待最新 Runner 验证，不外推旧 HEAD 证据。
+
 ## 2026-12-21｜下载核验异步读回改为 Python 轮询（DOWNLOAD-FENCE-PYTHON-POLL-20）
 
 - 失败证据：Run 50706406541 / UI Job 156466803614，HEAD 53cb688ecfa0fb289c3b3c7e77c41443b52c4a64。R13 25/25 PASS，Native IndexedDB 22/22 PASS；下载核验记录诊断仍为空数组。原因是 Playwright wait_for_function 对 async predicate 同样把返回 Promise 当 truthy，不等待其完成；上一轮 async predicate 改法未解决竞态。

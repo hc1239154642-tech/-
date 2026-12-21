@@ -11,7 +11,7 @@
   function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==="object")return Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])]));return value;}
   function verificationReceipt(check){const data={};for(const key of Object.keys(check||{}))if(key!=="verificationReceipt")data[key]=check[key];return JSON.stringify(canonical(data));}
   function validDownloadId(value){
-    if(typeof value==='string'&&/^(0|[1-9]\d*)$/.test(value))value=Number(value);
+    if(typeof value==='string'&&/^(0|[1-9]\d*)$/.test(value)){
     return typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
   }
   function taskGeneration(r){

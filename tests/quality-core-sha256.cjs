@@ -61,6 +61,9 @@ const {webcrypto,createHash}=require('node:crypto');
  A.equal(generationGroups.length,2,'reused task ID/result ID across generations must produce separate quality groups');
  A.equal(generationGroups.find(g=>g.attempts.length===3)?.attempts.length,3,'numeric and numeric-string values for one generation must remain grouped');
  A.equal(generationGroups.find(g=>g.attempts.length===1)?.attempts[0].taskCreatedAt,1700000000200);
+ const noncanonicalGenerationGroups=Q.summarize({'27':{...record,id:27,taskCreatedAt:' 1700000000100',identityHash:sharedHash,updatedAt:4}});
+ A.equal(noncanonicalGenerationGroups.length,1);
+ A.equal(noncanonicalGenerationGroups[0].attempts[0].taskCreatedAt,null,'whitespace generation is exposed as unknown and isolated');
  const hashCollisionGroups=Q.summarize({
   '25':{...record,id:25,taskId:'other-task',resultId:'other-result',taskCreatedAt:1700000000100,identityHash:sharedHash,updatedAt:1},
   '26':{...record,id:26,taskId:'quality-test-task',resultId:'quality-test-result',taskCreatedAt:1700000000100,identityHash:sharedHash,updatedAt:2}
