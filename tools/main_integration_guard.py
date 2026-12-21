@@ -393,9 +393,9 @@ AUTHORIZED = {
     },
     'tests/r15-s61-s63-persistence-fence.cjs': {
         'before': ('100644', '5d9e972c4158a4e2b5a895e2b6b6e971251c33bb'),
-        'after': ('100644', '778723561568b14e58e9758bc746b56868ba8293'),
+        'after': ('100644', 'f665cab314bf8072208256da8497edb79cf53aea'),
         'test': 'tests/r15-s61-s63-persistence-fence.cjs',
-        'test_blob': ('100644', '778723561568b14e58e9758bc746b56868ba8293'),
+        'test_blob': ('100644', 'f665cab314bf8072208256da8497edb79cf53aea'),
     },
     'tests/recovery-dispatch.cjs': {
         'before': ('100644', 'f41d5efed64add23d2163dbc4f03dac630d435a3'),
@@ -2253,7 +2253,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '2706f876a1cd30ffe5b56f1317bb792b825511b5'),
+        'after': ('100644', '27e6984ad1002ab51ca664eff87d2a845404f977'),
         'tests': [
             {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad')},
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'b427d47d0853495aa5b24ac079ea6213c597cac2')},
@@ -2477,7 +2477,7 @@ AUTHORIZED = {
     },
     'persistent-task-queue.js': {
         'before': ('100644', '3d68fede047a0c64abb247af3dc50dc92fa0beb6'),
-        'after': ('100644', 'd14409fa7be1a99abd64a16d30d96138103add49'),
+        'after': ('100644', '94cdb2e8f46da0271ff8a04b08f8e2e1f300a1c0'),
         'tests': [
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'e96c4f3f546b4bca640e7baa79bc2a518c1a1854')},
             {'path': 'tests/m148-learned-upload-rule-productization.cjs', 'blob': ('100644', '5587a32e3b54ad997a2b2707de9832db353f687c')},
@@ -2515,7 +2515,7 @@ AUTHORIZED = {
             {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', 'd3d2b76e1dab19956f1df92d8af25ce640fd2c27')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '5584a92477641868145bcc114a9579f909f1066b')},
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'c380e3c27cc3b4b81f882e0fc3ecfff688ac026f')},
-            {'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', '0cf966c982c165b3d4ca35ac6e0b124c9f8c34b2')},
+            {'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', 'a4e6d23feff517cba21266ef092bcdf5f52ebc6a')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'ff0e1aacc6ed93227588852de1c50ef4c402d703')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'e96c4f3f546b4bca640e7baa79bc2a518c1a1854')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'cbc6dcfa2735981279d1b5ebc471e283465637f2')},
@@ -2542,7 +2542,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '4733283341da2998142a4e79f1876f61d5d19008'),
+        'after': ('100644', '860821cbddadad0e2e471cbc97df725497684672'),
         'tests': [
             {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '229e1b69fcae6240e6e2f4d54084bb26c79be831')},
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '1b86e92ffba0d54d275ccd2fc714bf886893323f')},
@@ -3341,8 +3341,8 @@ AUTHORIZED = {
 
 
     'tests/main-v4-batch-engine-dedup.cjs': {
-        'before': None, 'after': ('100644', '0cf966c982c165b3d4ca35ac6e0b124c9f8c34b2'),
-        'test': 'tests/main-v4-batch-engine-dedup.cjs', 'test_blob': ('100644', '0cf966c982c165b3d4ca35ac6e0b124c9f8c34b2'),
+        'before': None, 'after': ('100644', 'a4e6d23feff517cba21266ef092bcdf5f52ebc6a'),
+        'test': 'tests/main-v4-batch-engine-dedup.cjs', 'test_blob': ('100644', 'a4e6d23feff517cba21266ef092bcdf5f52ebc6a'),
     },
     'tests/main-v4-visual-entry-completeness.cjs': {
         'before': None, 'after': ('100644', '848f99f84491243405cd5427920b9f1b3623e448'),
@@ -3534,7 +3534,7 @@ PINNED_FILES = (
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
     ('tests/m144-workflow-single-trigger.cjs', 'db18d65b43c7f87c83439562ce409260a63ae813'),
     ('tests/main-v4-bookmark-history-native-storage.py', '151b9a8828c92954d7957cf20cce177da05392b9'),
-    ('.github/workflows/main-v4-initial-admission.yml', '2706f876a1cd30ffe5b56f1317bb792b825511b5'),
+    ('.github/workflows/main-v4-initial-admission.yml', '27e6984ad1002ab51ca664eff87d2a845404f977'),
     ('tests/main-v4-upload-file-identity.cjs', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
     ('tests/main-v4-upload-file-identity-chromium.py', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
@@ -3600,7 +3600,7 @@ PINNED_FILES = (
     ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
     ('tools/main_branch_audit.py', '040bde6858f44f5a18e005489ea786da0336e045'),
     ('tests/main-v4-gallery-second-search-session.cjs', '3bc769f6d024883340813fd3a6f4f452c7226450'),
-    ("docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json", "db6ad3e074b0da61249456dda11514c15cabea4c"),
+    ("docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json", "be18ab25ff0c07fa5c18f1a8d417e8eafd306b8b"),
     ("docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json", "840c8e8e17429da56a94655b5b1fafef99148f00"),
     ("docs/source-audit/M03-M08-FUNCTION-INHERITANCE-DECISIONS.json", "4c58f543d1cfe560f11e1e86a40a06a552b8acac"),
     ('tests/main-v4-pinterest-exact-input-priority.cjs', '99e04d4fedde5e46148060b0f0b46852355b7535'),

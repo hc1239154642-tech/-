@@ -105,6 +105,11 @@
   if(!safeId(id))throw Error('PERSISTENT_QUEUE_ID_INVALID');
   return transact(storage,locks,before=>({version:1,entries:before.entries.filter(x=>x.id!==id)}),{now});
  }
+ // Owner-scoped stale-lease recovery; caller must hold the owner's module lock.
+ async function recoverOwner(storage,locks,ownerId,workerId,{kind=null,idPrefix='',now=Date.now()}={}){
+  if(!safeId(ownerId)||!safeId(workerId)||kind!==null&&!KINDS.has(kind)||idPrefix!==''&&!safeId(idPrefix))throw Error('PERSISTENT_QUEUE_RECOVERY_SCOPE_INVALID');
+  return transact(storage,locks,before=>({version:1,entries:before.entries.map(row=>row.ownerId===ownerId&&row.status==='running'&&row.workerId!==workerId&&(kind===null||row.kind===kind)&&(!idPrefix||row.id.startsWith(idPrefix))?{...row,status:'interrupted',workerId:null,requiresUserAction:true,lastError:'WORKER_RESTARTED',updatedAt:now}:row)}),{now});
+ }
  async function recover(storage,locks,workerId,{now=Date.now()}={}){
   if(!safeId(workerId))throw Error('PERSISTENT_QUEUE_WORKER_INVALID');
   return transact(storage,locks,before=>{
@@ -156,5 +161,5 @@
   if(!group||typeof group.id!=='string'||!/^v4g-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(group.id)||!Array.isArray(group.items)||!group.items.length||group.items.length>1000||!Number.isSafeInteger(group.created)||!Number.isSafeInteger(group.updated)||group.updated<group.created)return null;
   return {id:'visual-review:'+group.id,kind:'visual-review',ownerId:group.id,status:'done',createdAt:group.created,updatedAt:group.updated,progress:{completed:group.items.length,total:group.items.length},checkpoint:group.items.length,requiresUserAction:false,lastError:''};
  }
- return {KEY,LOCK,ALARM,LIMIT,TERMINAL_TTL,empty,validate,make,allowed,canonical,equal,transact,upsert,remove,recover,list,ensureAlarm,batchInput,galleryInput,resourceInput,reviewInput};
+ return {KEY,LOCK,ALARM,LIMIT,TERMINAL_TTL,empty,validate,make,allowed,canonical,equal,transact,upsert,remove,recover,recoverOwner,list,ensureAlarm,batchInput,galleryInput,resourceInput,reviewInput};
 });

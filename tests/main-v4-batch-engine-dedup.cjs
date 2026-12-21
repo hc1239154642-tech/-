@@ -21,7 +21,7 @@ A.equal(api.appendEngineImageBatch(map,[image('A','wrong-engine','', 'yandex')],
 A.equal(api.appendEngineImageBatch(map,[image('A','page-3'),image('B','page-3')],'bing',seen),0);
 A.equal(api.appendEngineImageBatch(map,[],'bing',seen),0);
 A.equal([...map.values()].filter(v=>v.engineId==='bing').length,3);
-const liveStart=source.indexOf('const searchEngine = async (engine) =>'),batchStart=source.indexOf('async function collectBatchImage('),batchEnd=source.indexOf('async function collectImagesFromTab(',batchStart);
+const liveStart=source.indexOf('const searchEngine = async (engine,'),batchStart=source.indexOf('async function collectBatchImage('),batchEnd=source.indexOf('async function collectImagesFromTab(',batchStart);
 const live=source.slice(liveStart,batchStart),batch=source.slice(batchStart,batchEnd);
 A.ok(live.includes('const publishedImageKeys=new Map();'));
 A.ok(live.includes('added+=publishImages(yandexFirstImages);'));

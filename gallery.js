@@ -2083,10 +2083,7 @@ async function photoBatchQueueUpsert(taskId,createdAt,batchId,status,completed,t
 }
 async function startPhotoBatchQueue(taskId,createdAt,total){
  const Q=globalThis.JingSouPersistentTaskQueue;if(!Q)throw Error('PHOTO_BATCH_QUEUE_UNAVAILABLE');
- const existing=await Q.list(chrome.storage.local);
- for(const row of existing.entries.filter(x=>x.kind==='batch'&&x.id.startsWith('batch:photo-verify:')&&x.ownerId===taskId&&x.status==='running')){
-  await Q.upsert(chrome.storage.local,navigator.locks,{...row,status:'interrupted',updatedAt:Date.now(),workerId:null,requiresUserAction:true,lastError:'WORKER_RESTARTED'},null);
- }
+ await Q.recoverOwner(chrome.storage.local,navigator.locks,taskId,photoVerifyWorkerId,{kind:'batch',idPrefix:'batch:photo-verify:'});
  const batchId='batch:photo-verify:'+taskId+':'+Date.now().toString(36);
  await photoBatchQueueUpsert(taskId,createdAt,batchId,'running',0,total,0,'');
  return batchId;

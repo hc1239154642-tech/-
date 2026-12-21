@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -250,7 +250,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
-      JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
