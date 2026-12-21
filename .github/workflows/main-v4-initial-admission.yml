@@ -326,12 +326,19 @@ jobs:
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'tools/kz-native-host/uninstall.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count) { $errors | Format-List | Out-String | Write-Error }
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'tests/kz-native-host-chrome-handshake.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count) { $errors | Format-List | Out-String | Write-Error }
       - name: Execute Windows native host installer ownership and rollback safety
         shell: pwsh
         run: ./tests/kz-native-host-install-safety.ps1
       - name: Execute Windows native host uninstaller ownership and rollback safety
         shell: pwsh
         run: ./tests/kz-native-host-uninstall-safety.ps1
+      - name: Real Chrome Native Messaging handshake and exact host install/uninstall
+        shell: pwsh
+        run: ./tests/kz-native-host-chrome-handshake.ps1
       - name: Retain Windows host compile and protocol evidence (not a product installer)
         uses: actions/upload-artifact@v4
         with:
