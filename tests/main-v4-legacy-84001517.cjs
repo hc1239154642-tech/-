@@ -32,10 +32,11 @@ test("uploads do not wait for all direct URL engines",()=>{
  const end=src.indexOf("  if(await publishLiveResults(resultData, collected, engineStatuses, false)===false)",begin);
  assert.ok(begin>=0&&end>begin);
  const code=src.slice(begin,end);
- assert.match(code,/const uploadWorkerLimit=3/);
- assert.match(code,/const directRun=JingSouAdaptiveSearch\.runProgressive/);
- assert.match(code,/const uploadRun=runConcurrent\(uploadEngines,uploadWorkerLimit/);
- assert.match(code,/await Promise\.all\(\[directRun,uploadRun\]\)/);
+ assert.match(code,/const uploadEngines=engines\.filter\(engine=>engine\.mode==="assist"\)/);
+ assert.match(code,/const managedJobs=engines\.map\(engine=>/);
+ assert.match(code,/initialKindConcurrency:\{keyword:prior\.directLimit,upload:kindMaxConcurrency\.upload\}/);
+ assert.match(code,/globalSearchManager\.enqueueTask\(\{taskId,generation:searchGeneration,jobs:managedJobs/);
+ assert.match(code,/await managedRun/);
  assert.doesNotMatch(code,/await runConcurrent\(uploadEngines,1,searchEngine\)/);
 });
 test("browser upload handoff remains exclusive, even with two engine workers",()=>{

@@ -84,7 +84,7 @@ function fixture(src,{local=true,failAt="",trusted=true,groupChanged=false,oldRe
   appendUnmergedResult:(m,x)=>{m.set(x.resultId,x);return true},recordEngineDiagnostic:async()=>{},JingSouUploadConfirmation:require("../adapters/upload-confirmation.js"),galleryPageReceipt:()=>null,traceCollectorTab:()=>{},traceCollectorClose:()=>{},
   collectorGroups:new Map([["task",5]]),collectorWindows:new Map(),releaseCollectorTab:async()=>{}
  };
- const fn=new Function(...Object.keys(deps),src+"\nreturn retryLiveEngine;")(...Object.values(deps));
+ const fn=new Function(...Object.keys(deps),sources(bg).helpers+src+"\nreturn retryLiveEngine;")(...Object.values(deps));
  return {run:()=>fn(engine,"task",value,{bind(){},current:()=>true}),state:()=>data,calls,removed,writes,groupUpdates};
 }
 async function checkCases(src){

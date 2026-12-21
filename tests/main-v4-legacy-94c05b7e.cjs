@@ -50,7 +50,7 @@ test("verification patch only promotes images after real measured pixels",()=>{
 test("gallery actually saves audited pixels, calls render and leaves pending candidates",()=>{
  const html=fs.readFileSync("gallery.html","utf8");
  const js=fs.readFileSync("gallery.js","utf8");
- assert.match(html,/id="verifyHighResolution"[^>]*>核验原图尺寸<\/button>/);
+ assert.match(html,/id="verifyHighResolution"[^>]*>(?:核验原图尺寸|高清核验)<\/button>/);
  assert.match(js,/selectAuditBatch\(/);
  assert.match(js,/const committed=await JingSouGalleryQuality\.commitGalleryEvidence\(chrome\.storage\.local,navigator\.locks,\{taskId,createdAt,current:[^\n]*transform:rows=>rows\.map\(update\),photoEvidenceRecords\}\)/);
  assert.match(js,/const images=committed\.images;[\s\S]*?state\.images=images;render\(\)/);

@@ -1905,7 +1905,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
   };
   const managerTaskId="custom-search:"+String(groupKey||"standalone")+":"+crypto.randomUUID();
   const managerGeneration=Number(initialGroup?.createdAt)||Date.now();
-  const managerCurrent=()=>{if(options.isCurrent&&options.isCurrent()!==true)return false;return !groupKey||[...galleryTabs.values()].includes(groupKey);};
+  const managerCurrent=()=>!groupKey||[...galleryTabs.values()].includes(groupKey);
   const managerJobs=engines.map((engine,index)=>({engine,kind:"upload",domainKey:(()=>{try{return new URL(engine.home||engine.template).hostname.toLowerCase();}catch{return null;}})(),run:({isCancelled})=>runCustomEngine(engine,index,isCancelled)}));
   const managed=await globalSearchManager.enqueueTask({taskId:managerTaskId,generation:managerGeneration,jobs:managerJobs,isCurrent:managerCurrent});
   const cancelledCustomIds=new Set([...(managed.skipped||[]),...(managed.completed||[]).filter(row=>row.outcome==="cancelled").map(row=>row.engineId)]);

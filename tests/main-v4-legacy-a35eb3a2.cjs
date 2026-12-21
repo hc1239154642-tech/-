@@ -43,7 +43,7 @@ test("M04 actual background ignores closed gallery and removes only its own alia
  const src=require("node:fs").readFileSync("background.js","utf8");
  const start=src.indexOf("let livePublishQueue=Promise.resolve();"),end=src.indexOf("// Explicit recovery:",start);
  assert.ok(start>=0&&end>start);
- let data={"galleryTask:a":{taskId:"a",images:[]},extractedImages:{taskId:"a",images:[]}},listener,sets=0;
+ let data={"galleryTask:a":{taskId:"a",createdAt:1,images:[]},extractedImages:{taskId:"a",createdAt:1,images:[]}},listener,sets=0;
  const storage={get:async keys=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,data[k]])),set:async values=>{sets++;Object.assign(data,values);},remove:async keys=>{for(const k of Array.isArray(keys)?keys:[keys])delete data[k];}};
  const chrome={storage:{local:storage},tabs:{onRemoved:{addListener:fn=>listener=fn}}};
  const a=src.indexOf("function interruptedGallery("),b=src.indexOf("async function reconcileInterruptedLiveSearch",a);const interruptedGallery=new Function("function isGalleryRetryGeneration(value){\n return (typeof value===\"number\"&&Number.isSafeInteger(value))||\n  (typeof value===\"string\"&&value.trim()!==\"\"&&Number.isSafeInteger(Number(value)));\n}\nfunction galleryRetryGeneration(snapshot,requested){\n if(!snapshot?.taskId)throw Error(\"GALLERY_TASK_NOT_FOUND\");\n if(!isGalleryRetryGeneration(snapshot.createdAt))throw Error(\"GALLERY_TASK_GENERATION_INVALID\");\n const generation=Number(snapshot.createdAt);\n if(requested!==null&&requested!==undefined){\n  if(!isGalleryRetryGeneration(requested))throw Error(\"GALLERY_TASK_GENERATION_INVALID\");\n  if(Number(requested)!==generation)throw Error(\"SEARCH_TASK_CHANGED\");\n }\n return generation;\n}\nfunction galleryGenerationMatches(row,taskId,generation){\n return row?.taskId===taskId&&isGalleryRetryGeneration(row.createdAt)&&\n  isGalleryRetryGeneration(generation)&&Number(row.createdAt)===Number(generation);\n}"+"\n"+src.slice(a,b)+";return interruptedGallery;")();
@@ -52,7 +52,7 @@ test("M04 actual background ignores closed gallery and removes only its own alia
  listener(1);await run.settled();
  assert.equal(data.extractedImages,undefined);assert.equal(data["galleryTask:a"].taskId,"a");assert.equal(data["galleryTask:a"].running,false);
  assert.equal(await run.publishLiveResults({taskId:"a"},new Map(),{},false),false);assert.equal(sets,2);
- data={"galleryTask:a":{taskId:"a",images:[]},extractedImages:{taskId:"b",images:[]}};
+ data={"galleryTask:a":{taskId:"a",createdAt:1,images:[]},extractedImages:{taskId:"b",images:[]}};
  run.galleryTabs.set(2,"a");listener(2);await run.settled();
  assert.equal(data.extractedImages.taskId,"b");
 });

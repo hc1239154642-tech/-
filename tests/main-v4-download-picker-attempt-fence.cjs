@@ -6,7 +6,7 @@ async function exercise(src,coreSrc){
  const i=src.indexOf("function statusLabel("),j=src.indexOf("function refreshDurableAudit()",i);if(i<0||j<=i)throw Error("source anchors");
  for(const mode of ["stable","stale-render-hash","stale-render-size","stale-render-task","deleted","keys-reordered","changed-during-read","legacy-stable","legacy-changed-during-read","cancel","raw-dimension-fallback"]){
   try{
-   const initial={id:11,taskId:"T",resultId:"R",status:"completed",bytesReceived:512,totalBytes:512,reportedMime:"image/png",verifiedOriginalWidth:2000,verifiedOriginalHeight:1000,previewWidth:400,previewHeight:200,quality:"verified-original",verifiedOriginalSha256:"a".repeat(64),photoEvidenceId:"photo-a"};
+   const initial={id:11,taskId:"T",resultId:"R",status:"completed",fileExists:true,diskCheckedAt:1,bytesReceived:512,totalBytes:512,reportedMime:"image/png",verifiedOriginalWidth:2000,verifiedOriginalHeight:1000,previewWidth:400,previewHeight:200,quality:"verified-original",verifiedOriginalSha256:"a".repeat(64),photoEvidenceId:"photo-a"};
    if(mode==="raw-dimension-fallback"){initial.verifiedOriginalWidth=0;initial.verifiedOriginalHeight=0;initial.expectedWidth=3000;initial.expectedHeight=2000;}
    let audit={11:{...initial}},stored={...initial},checks={},writes=[],decoded=0,closed=0,files=[],statusNodes=[];
    const canonical=v=>JSON.stringify(v,(_k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);

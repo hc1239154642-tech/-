@@ -174,6 +174,7 @@ A.equal(replayLatest.local_test_validation.local_environment_blocked, 1);
 A.equal(replayLatest.records.length, 27);
 const replaySnapshotCommit = replayLatest.merge_head;
 A.ok(/^[a-f0-9]{40}$/.test(replaySnapshotCommit));
+try{childProcess.execFileSync('git',['rev-parse',replaySnapshotCommit+'^{tree}'],{cwd:replayRoot,encoding:'utf8',stdio:'pipe'});}catch{childProcess.execFileSync('git',['fetch','--no-tags','origin',replaySnapshotCommit],{cwd:replayRoot,encoding:'utf8',stdio:'pipe'});}
 A.equal(childProcess.execFileSync('git', ['rev-parse', replaySnapshotCommit + '^{tree}'], {cwd:replayRoot, encoding:'utf8'}).trim(), replayLatest.tree);
 const replayBaselineKeys = new Set(replayBaseline.records.map(r => r.path + '|' + r.legacy_blob));
 const replayMappedKeys = new Set();
