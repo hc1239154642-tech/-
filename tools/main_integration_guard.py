@@ -1347,9 +1347,9 @@ AUTHORIZED = {
     },
     'tests/ad-original-collector-runtime.cjs': {
         'before': ('100644', 'fabdb57133db882a117714c70eb6c0db4a099fe7'),
-        'after': ('100644', '68d7b5b3e7ffef3782417646ccbe435743032144'),
+        'after': ('100644', '334c51885c1265d009d31a5079863b1c42814245'),
         'test': 'tests/ad-original-collector-runtime.cjs',
-        'test_blob': ('100644', '68d7b5b3e7ffef3782417646ccbe435743032144'),
+        'test_blob': ('100644', '334c51885c1265d009d31a5079863b1c42814245'),
 
 
 
