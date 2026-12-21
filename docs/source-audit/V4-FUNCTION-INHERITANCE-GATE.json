@@ -16688,7 +16688,7 @@
           "tests/main-v4-learner-navigation.cjs": "98a52026291d55da665f1dfe468b14495101d874",
           "tests/g-action-sequence-ui.cjs": "a37734f3a6625b5a66ceb8e5f9f8f32b364f2700",
           "tests/main-v4-product-recording-pause.cjs": "816e3fa42a8e5087befdbf4b809cc56fd38fa234",
-          "tests/main-v4-retry-final-write-fence.cjs": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+          "tests/main-v4-retry-final-write-fence.cjs": "e96c4f3f546b4bca640e7baa79bc2a518c1a1854",
           "tests/main-v4-historical-recorder-lifecycle.cjs": "b66c441230caccf8b6109e14ed20f322aa62d104",
           "tests/main-v4-historical-private-receipt-boundaries.cjs": "c58b6a576aabc2fd20f6158000283abf90f16026"
         },
@@ -17005,7 +17005,7 @@
           "tests/main-v4-learner-navigation.cjs": "98a52026291d55da665f1dfe468b14495101d874",
           "tests/g-action-sequence-ui.cjs": "a37734f3a6625b5a66ceb8e5f9f8f32b364f2700",
           "tests/main-v4-product-recording-pause.cjs": "816e3fa42a8e5087befdbf4b809cc56fd38fa234",
-          "tests/main-v4-retry-final-write-fence.cjs": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+          "tests/main-v4-retry-final-write-fence.cjs": "e96c4f3f546b4bca640e7baa79bc2a518c1a1854",
           "tests/main-v4-historical-recorder-lifecycle.cjs": "b66c441230caccf8b6109e14ed20f322aa62d104",
           "tests/main-v4-historical-private-receipt-boundaries.cjs": "c58b6a576aabc2fd20f6158000283abf90f16026"
         },
@@ -18473,7 +18473,7 @@
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+                "blob": "e96c4f3f546b4bca640e7baa79bc2a518c1a1854",
                 "status": "CI_PASS_RUN_48481016951",
                 "ci_run": 48481016951,
                 "ciArtifactId": 16370481544,
@@ -18525,7 +18525,7 @@
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+                "blob": "e96c4f3f546b4bca640e7baa79bc2a518c1a1854",
                 "status": "CI_PASS_RUN_48481016951",
                 "ci_run": 48481016951,
                 "ciArtifactId": 16370481544,
@@ -18912,7 +18912,7 @@
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+                "blob": "e96c4f3f546b4bca640e7baa79bc2a518c1a1854",
                 "status": "CI_PASS_RUN_48481016951",
                 "ci_run": 48481016951,
                 "ciArtifactId": 16370481544,
@@ -19946,7 +19946,7 @@
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+                "blob": "e96c4f3f546b4bca640e7baa79bc2a518c1a1854",
                 "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
@@ -19982,7 +19982,7 @@
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+                "blob": "e96c4f3f546b4bca640e7baa79bc2a518c1a1854",
                 "ci_run": 48451825723,
                 "ciArtifactId": 16357042108,
                 "output_sha256": "4fe6bc551fb343e3d4ea8eb929105aba7d95877943a58506a3c61b50d030423a"
@@ -20844,7 +20844,7 @@
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+                "blob": "e96c4f3f546b4bca640e7baa79bc2a518c1a1854",
                 "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
@@ -20870,7 +20870,7 @@
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+                "blob": "e96c4f3f546b4bca640e7baa79bc2a518c1a1854",
                 "ci_run": 48451825723,
                 "ciArtifactId": 16357042108,
                 "output_sha256": "4fe6bc551fb343e3d4ea8eb929105aba7d95877943a58506a3c61b50d030423a"
@@ -20971,7 +20971,7 @@
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+                "blob": "e96c4f3f546b4bca640e7baa79bc2a518c1a1854",
                 "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
@@ -20997,7 +20997,7 @@
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+                "blob": "e96c4f3f546b4bca640e7baa79bc2a518c1a1854",
                 "ci_run": 48451825723,
                 "ciArtifactId": 16357042108,
                 "output_sha256": "4fe6bc551fb343e3d4ea8eb929105aba7d95877943a58506a3c61b50d030423a"
