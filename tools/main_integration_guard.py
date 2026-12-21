@@ -3347,9 +3347,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-legacy-bf199538.cjs': {
         'before': None,
-        'after': ('100644', '910c358e768e8b17b590cf454400ea1801d1f312'),
+        'after': ('100644', 'f1636f7a9f905ca636af10f00d7dc141b801df0e'),
         'test': 'tests/main-v4-legacy-bf199538.cjs',
-        'test_blob': ('100644', '910c358e768e8b17b590cf454400ea1801d1f312'),
+        'test_blob': ('100644', 'f1636f7a9f905ca636af10f00d7dc141b801df0e'),
     },
     'tests/main-v4-runtime-cleanup-boundary.cjs': {
         'before': None,
