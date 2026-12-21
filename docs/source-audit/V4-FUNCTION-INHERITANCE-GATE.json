@@ -17696,13 +17696,13 @@
         },
         "current_test_coverage": {
           "unique_files": 45,
-          "ci_pass_files": 42,
+          "ci_pass_files": 45,
           "local_pass_files": 44,
           "local_environment_blocked_files": 1,
           "ci_run": 48483910749,
           "ci_artifact_id": 16371354408,
           "local_pending_files": 0,
-          "ci_pending_files": 3,
+          "ci_pending_files": 0,
           "ci_failed_files": 0,
           "latest_attempt_run": 48481016951,
           "latest_attempt_artifact_id": 16370481544
@@ -17769,23 +17769,10 @@
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PENDING",
-                "previous_evidence": [
-                  {
-                    "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                    "status": "CI_PASS_RUN_48481016951",
-                    "ci_run": 48481016951,
-                    "ciArtifactId": 16370481544,
-                    "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
-                  },
-                  {
-                    "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                    "status": "CI_PASS_RUN_48476191254",
-                    "ci_run": 48476191254,
-                    "ciArtifactId": 16369370737,
-                    "evidence_report_sha256": "5f95c5a029673c409a8187721ef28f18e1ce2cbe6d4bf7e430c60351a38ac9a8"
-                  }
-                ]
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
@@ -17826,23 +17813,10 @@
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PENDING",
-                "previous_evidence": [
-                  {
-                    "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                    "status": "CI_PASS_RUN_48481016951",
-                    "ci_run": 48481016951,
-                    "ciArtifactId": 16370481544,
-                    "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
-                  },
-                  {
-                    "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                    "status": "CI_PASS_RUN_48476191254",
-                    "ci_run": 48476191254,
-                    "ciArtifactId": 16369370737,
-                    "evidence_report_sha256": "5f95c5a029673c409a8187721ef28f18e1ce2cbe6d4bf7e430c60351a38ac9a8"
-                  }
-                ]
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
@@ -17917,23 +17891,10 @@
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PENDING",
-                "previous_evidence": [
-                  {
-                    "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                    "status": "CI_PASS_RUN_48481016951",
-                    "ci_run": 48481016951,
-                    "ciArtifactId": 16370481544,
-                    "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
-                  },
-                  {
-                    "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                    "status": "CI_PASS_RUN_48476191254",
-                    "ci_run": 48476191254,
-                    "ciArtifactId": 16369370737,
-                    "evidence_report_sha256": "5f95c5a029673c409a8187721ef28f18e1ce2cbe6d4bf7e430c60351a38ac9a8"
-                  }
-                ]
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
@@ -17979,23 +17940,10 @@
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PENDING",
-                "previous_evidence": [
-                  {
-                    "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                    "status": "CI_PASS_RUN_48481016951",
-                    "ci_run": 48481016951,
-                    "ciArtifactId": 16370481544,
-                    "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
-                  },
-                  {
-                    "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                    "status": "CI_PASS_RUN_48476191254",
-                    "ci_run": 48476191254,
-                    "ciArtifactId": 16369370737,
-                    "evidence_report_sha256": "5f95c5a029673c409a8187721ef28f18e1ce2cbe6d4bf7e430c60351a38ac9a8"
-                  }
-                ]
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-product-upload-ready.cjs",
@@ -18028,23 +17976,10 @@
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PENDING",
-                "previous_evidence": [
-                  {
-                    "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                    "status": "CI_PASS_RUN_48481016951",
-                    "ci_run": 48481016951,
-                    "ciArtifactId": 16370481544,
-                    "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
-                  },
-                  {
-                    "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                    "status": "CI_PASS_RUN_48476191254",
-                    "ci_run": 48476191254,
-                    "ciArtifactId": 16369370737,
-                    "evidence_report_sha256": "5f95c5a029673c409a8187721ef28f18e1ce2cbe6d4bf7e430c60351a38ac9a8"
-                  }
-                ]
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
@@ -18675,23 +18610,10 @@
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PENDING",
-                "previous_evidence": [
-                  {
-                    "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                    "status": "CI_PASS_RUN_48481016951",
-                    "ci_run": 48481016951,
-                    "ciArtifactId": 16370481544,
-                    "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
-                  },
-                  {
-                    "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                    "status": "CI_PASS_RUN_48476191254",
-                    "ci_run": 48476191254,
-                    "ciArtifactId": 16369370737,
-                    "evidence_report_sha256": "5f95c5a029673c409a8187721ef28f18e1ce2cbe6d4bf7e430c60351a38ac9a8"
-                  }
-                ]
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
@@ -18753,23 +18675,10 @@
               {
                 "path": "tests/main-v4-visual-upload-recovery.cjs",
                 "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                "status": "CI_PENDING",
-                "previous_evidence": [
-                  {
-                    "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                    "status": "CI_PASS_RUN_48481016951",
-                    "ci_run": 48481016951,
-                    "ciArtifactId": 16370481544,
-                    "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
-                  },
-                  {
-                    "blob": "36122383260ad58eb7a85e4c1da781c7f092eba9",
-                    "status": "CI_PASS_RUN_48476191254",
-                    "ci_run": 48476191254,
-                    "ciArtifactId": 16369370737,
-                    "evidence_report_sha256": "5f95c5a029673c409a8187721ef28f18e1ce2cbe6d4bf7e430c60351a38ac9a8"
-                  }
-                ]
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-upload-evidence.cjs",
@@ -18870,29 +18779,11 @@
             "current_tests": [
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
-                "blob": "8e9387505682bbfcc4bca0ecaebef525a54ca473",
-                "status": "CI_PENDING",
-                "previous_evidence": [
-                  {
-                    "blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
-                    "status": "CI_PASS_RUN_48481016951",
-                    "ci_run": 48481016951,
-                    "ciArtifactId": 16370481544,
-                    "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
-                  },
-                  {
-                    "blob": "6c160d131ab2799bed0670d47265d0d3fbb8cadd",
-                    "status": "CI_PASS_RUN_48207022496",
-                    "ci_run": 48207022496,
-                    "prior_local_log_sha256": "c6f7e3b59b2f54fa2759bc1e552301ac62b6ae32d92a785fa01ec204cc8285e4"
-                  },
-                  {
-                    "blob": "1d40dd237c83e5b55da46c419c2e10eb9d77e466",
-                    "status": "CI_PASS_RUN_48120942464",
-                    "ci_run": 48120942464
-                  }
-                ],
-                "local_log_sha256": "62d806bac263f34fa31634a815cb08f976d70b57e0f8125e6f5af0fa0080c918"
+                "blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-concurrent-engine-recovery.cjs",
@@ -18940,29 +18831,11 @@
             "current_tests": [
               {
                 "path": "tests/main-v4-search-never-auto-download.cjs",
-                "blob": "8e9387505682bbfcc4bca0ecaebef525a54ca473",
-                "status": "CI_PENDING",
-                "previous_evidence": [
-                  {
-                    "blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
-                    "status": "CI_PASS_RUN_48481016951",
-                    "ci_run": 48481016951,
-                    "ciArtifactId": 16370481544,
-                    "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
-                  },
-                  {
-                    "blob": "6c160d131ab2799bed0670d47265d0d3fbb8cadd",
-                    "status": "CI_PASS_RUN_48207022496",
-                    "ci_run": 48207022496,
-                    "prior_local_log_sha256": "c6f7e3b59b2f54fa2759bc1e552301ac62b6ae32d92a785fa01ec204cc8285e4"
-                  },
-                  {
-                    "blob": "1d40dd237c83e5b55da46c419c2e10eb9d77e466",
-                    "status": "CI_PASS_RUN_48120942464",
-                    "ci_run": 48120942464
-                  }
-                ],
-                "local_log_sha256": "62d806bac263f34fa31634a815cb08f976d70b57e0f8125e6f5af0fa0080c918"
+                "blob": "e275b51a22f6ef8f390212acc6eea06319d30334",
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-product-selected-search-context.cjs",
@@ -19330,24 +19203,11 @@
             "current_tests": [
               {
                 "path": "tests/v4-workspace-integration.cjs",
-                "blob": "2c678e0fcf0c3b4c91d4be4b7e9f847199c79f38",
-                "status": "CI_PENDING",
-                "previous_evidence": [
-                  {
-                    "blob": "8f8e980b2d293abe2bfa2896dcbdcf916f18b878",
-                    "status": "CI_PASS_RUN_48481016951",
-                    "ci_run": 48481016951,
-                    "ciArtifactId": 16370481544,
-                    "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
-                  },
-                  {
-                    "blob": "8f8e980b2d293abe2bfa2896dcbdcf916f18b878",
-                    "status": "CI_PASS_RUN_48476191254",
-                    "ci_run": 48476191254,
-                    "ciArtifactId": 16369370737,
-                    "evidence_report_sha256": "5f95c5a029673c409a8187721ef28f18e1ce2cbe6d4bf7e430c60351a38ac9a8"
-                  }
-                ]
+                "blob": "8f8e980b2d293abe2bfa2896dcbdcf916f18b878",
+                "status": "CI_PASS_RUN_48481016951",
+                "ci_run": 48481016951,
+                "ciArtifactId": 16370481544,
+                "latest_ci_report_sha256": "21da9dfac5b2043ab14a61b2156ed9796fe678cfd58a46036a0f9b9640a1feb0"
               },
               {
                 "path": "tests/main-v4-learner-navigation.cjs",
