@@ -1182,7 +1182,7 @@ AUTHORIZED = {
     },
     'tests/download-verification-fence.py': {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
-        'after': ('100644', 'be22e74b2075a33946b8fc4908030ca77c3243cb'),
+        'after': ('100644', '29578d7646d024a14b79cb0ab6513f7c978f6237'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
         'test_blob': ('100644', '0e1d7a6bff5582c51eb10c4edcb2e7cafa3afa83'),
 
