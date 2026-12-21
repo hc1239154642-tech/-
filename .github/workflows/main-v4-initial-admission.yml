@@ -97,6 +97,14 @@ jobs:
       - name: Original full CJS differential regression on actual PR merge checkout
         if: success() || failure()
         run: python tools/with_alpha4_replay.py python tests/ad-full-original-regression.py
+      - name: Preserve full CJS differential report for every pass/failure classification
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-full-cjs-regression-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-original-regression.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Require no missing or failed CJS cases
         if: success() || failure()
         run: |

@@ -1,3 +1,9 @@
+## 2026-12-21｜CI-BATCH-REGRESSION-21：全量 CJS 差分报告无条件留存（CJS-REPORT-ARTIFACT-21）
+
+- **交叉审查发现**：Main V4 admission 的 `ad-full-original-regression.py` 会生成 `jingsou-original-regression.json`，包含每个测试的 Blob、exit code、耗时、失败输出和历史差分分类；但失败门禁执行前没有上传该报告，Runner job 日志又可能暂时不可读取，导致失败名称与具体错误难以回溯。
+- **修复**：在 CJS 差分步骤后、失败门禁前新增 `if: always()` artifact 上传，保留 14 天；`if-no-files-found: error` 确保报告缺失也不能静默通过。同步 Guard 的 workflow Blob pins；不改变 CJS 失败门禁、不豁免任何历史失败。
+- **状态**：工作流和 Guard 已提交；下一轮 PR Runner 将产生可下载的完整 CJS 报告，之后按实际失败逐项修生产源码/测试。
+
 ## 2026-12-21｜CI-BATCH-REGRESSION-20：引擎调度测试结果标签与执行事实一致（SCHEDULER-TEST-EXECUTION-LABEL-20）
 
 - **交叉审查发现**：`tests/engine-run-manager.cjs`（11/11）与 `tests/global-search-task-manager.cjs`（17/17）都通过 Node 入口实际执行异步调度器/任务管理器断言，但结尾仍输出 `native Node execution NOT_RUN`，与代码执行和 CI 调用事实矛盾，容易污染审计记录。
