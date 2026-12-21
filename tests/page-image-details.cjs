@@ -109,6 +109,16 @@ assert.throws(() => quality.selectDetailPageCandidate({...detailParent, candidat
 assert.equal(quality.chooseOriginalCandidate({...detailParent,
   detailPageCandidateSelections:["https://cdn.example/unlinked.jpg"]}).status, "no-distinct-original",
   "unrelated persisted selection strings cannot bypass the parent relation");
+assert.throws(() => quality.selectDetailPageCandidate({
+  ...detailParent, detailPageCandidates:[{...detailParent.detailPageCandidates[0],
+    url:"https://cdn.example/full.jpg?token=secret"}]
+}, "https://cdn.example/full.jpg?token=secret"), /候选地址无效/,
+  "signed image URLs are not promoted into durable candidate evidence");
+assert.throws(() => quality.selectDetailPageCandidate({
+  ...detailParent, detailPageCandidates:[{...detailParent.detailPageCandidates[0],
+    detailPageUrl:"https://site.example/item/1?token=secret"}]
+}, "https://cdn.example/full.jpg"), /父图关系未验证/,
+  "signed detail-page URLs are not promoted into durable candidate evidence");
 const hdModule = { exports: {} };
 const hdSandbox = { URL, Map, Set, Date, Promise, Object, Array, Number, String, Math, JSON, module: hdModule, JingSouGalleryQuality: quality };
 hdSandbox.globalThis = hdSandbox;
