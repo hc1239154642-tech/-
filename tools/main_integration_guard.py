@@ -2543,7 +2543,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'e96c4f3f546b4bca640e7baa79bc2a518c1a1854')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'cbc6dcfa2735981279d1b5ebc471e283465637f2')},
             {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', 'cc0a0a2198241fd4134c3ff4b427acd4e348838b')},
-            {'path': 'tests/v4-r13-extraction-dom.py', 'blob': ('100644', '92c0e0236406bd420e6bd246b147b9659f3de3fd')},
+            {'path': 'tests/v4-r13-extraction-dom.py', 'blob': ('100644', '6b58e14a54cbc83cb3b7d23f5acffa6324359370')},
         ],
 
 
@@ -3412,9 +3412,9 @@ AUTHORIZED = {
     },
     'tests/v4-r13-extraction-dom.py': {
         'before': ('100644', '8d0409ffa9dc16a9548a1c932875c86eb652c6a3'),
-        'after': ('100644', '92c0e0236406bd420e6bd246b147b9659f3de3fd'),
+        'after': ('100644', 'R13_NEW_BLOB'),
         'test': 'tests/v4-r13-extraction-dom.py',
-        'test_blob': ('100644', '92c0e0236406bd420e6bd246b147b9659f3de3fd'),
+        'test_blob': ('100644', 'R13_NEW_BLOB'),
     },
 
     'tests/host-scope-icon-dom.py': {

@@ -1,3 +1,9 @@
+## 2026-12-21｜R13 同源 iframe 真实文档夹具修正（R13-IFRAME-REAL-DOCUMENT-15）
+
+- **精确父基线**：PR #102 HEAD `8d9579c8fe6d00df1ad89569d25f10e7e728bfd0`；`tests/v4-r13-extraction-dom.py` Blob `92c0e0236406bd420e6bd246b147b9659f3de3fd`。
+- **失败证据**：Run `50704029142` / UI Job `156459412623` 的 OG/JSON-LD、Shadow DOM 与 Shadow CSS 伪元素断言通过，唯一失败落在 iframe 的 `frame-image.png`。旧夹具用 `srcdoc`，未明确绑定实际子文档 URL/origin；现在通过 route.fulfill 建立真实 `https://example.com/frame-child` 子文档，显式断言 child URL、origin 和 readyState 后再调用生产提取函数。跨源 iframe 拒绝断言保留。此修改只修正测试夹具真实性，不放宽生产同源访问策略。
+- **准入状态**：新 fixture 和 Guard Blob pin 已更新；必须在新 HEAD 重新执行 R13 Chromium、完整 UI DOM、Full V4 Guard。旧 SHA 失败不直接视为新 SHA 失败，也不把 fixture 修改记为 PASS。PR #102 OPEN / DRAFT / TEST-ONLY。
+
 ## 2026-12-21｜统一任务管理器上传并发上限行为断言（UPLOAD-KIND-CAP-13）
 
 - **精确父基线**：PR #102 HEAD `c0f9a207d148b88329cee7383feb216f909748e6`；`tests/global-search-task-manager.cjs` Blob `9263ea898e8ef1a0ea685e3dedceb95f56082f4a`。

@@ -67,6 +67,7 @@ with sync_playwright() as p:
 
  # Open shadow roots and same-origin iframe documents are scanned with a shared cap.
  g.route('https://example.com/frame-page',lambda r:r.fulfill(status=200,content_type='text/html',body='<!doctype html><html><body><div id="shadow-host"></div><iframe id="same-origin"></iframe><iframe id="cross-origin" src="https://cross-origin.example/blocked"></iframe></body></html>'))
+ g.route('https://example.com/frame-child',lambda r:r.fulfill(status=200,content_type='text/html',body='<!doctype html><html><body><img src="https://assets.example/frame-image.png"><div id="frame-pseudo"></div><style>#frame-pseudo::after{content:"";display:block;width:10px;height:10px;background-image:url("https://assets.example/frame-pseudo.png")}</style></body></html>'))
  g.goto('https://example.com/frame-page')
  ck(g.evaluate('location.origin')=='https://example.com','same-origin iframe fixture uses a real matching document origin')
  g.evaluate('''()=> {
@@ -76,9 +77,11 @@ with sync_playwright() as p:
    style.textContent='#shadow-pseudo::before{content:"";display:block;width:10px;height:10px;background-image:url("https://assets.example/shadow-pseudo.png")}';
    shadow.append(style);
    const frame=document.querySelector('#same-origin');
-   frame.srcdoc='<img src="https://assets.example/frame-image.png"><div id="frame-pseudo"></div><style>#frame-pseudo::after{content:"";display:block;width:10px;height:10px;background-image:url("https://assets.example/frame-pseudo.png")}</style>';
+   frame.src='https://example.com/frame-child';
  }''')
- g.wait_for_function("document.querySelector('#same-origin').contentDocument?.querySelector('img')")
+ g.wait_for_function("document.querySelector('#same-origin').contentDocument?.querySelector('img') && document.querySelector('#same-origin').contentDocument.URL==='https://example.com/frame-child'")
+ frame_probe=g.evaluate('''()=>{const f=document.querySelector('#same-origin'),d=f.contentDocument;return {top:location.origin,child:d?.location.origin,url:d?.URL,ready:d?.readyState}}''')
+ ck(frame_probe=={'top':'https://example.com','child':'https://example.com','url':'https://example.com/frame-child','ready':'complete'},'iframe fixture has an actual same-origin child document')
  rows=extract('https://example.com/frame-page')
  for name in ['shadow-image.png','shadow-pseudo.png','frame-image.png','frame-pseudo.png']:
   ck(any(name in x['url'] for x in rows),'open shadow/same-origin iframe extracts '+name)
