@@ -1650,6 +1650,7 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+**2026-12-21｜主准入历史 merge tree 回归的 Git 对象显式取回（ADMISSION-HISTORICAL-TREE-FETCH-01）**：Run 50715830091 的完整 CJS 差分报告在 `tests/main-v4-admission-evidence.cjs` 失败，错误为 `git rev-parse d97475a14f8f229fc3028cb065fbe659b29568bc^{tree}` 找不到对象。GitHub API 确认该 SHA 是真实已签名历史 merge commit，tree 为 `1cc1a30e30bd01709ea3b94d0b306f5641bc1909`；当前 workflow 的完整 checkout 与所有分支 refs 不保证该 merge commit 可达。修复在 Guard/self-test 前显式 `git fetch --no-tags origin <exact-commit-sha>`，保留真实 tree 验证，不跳过、不 mock、不改写历史比较。待新 HEAD CJS 与 Guard 复测。
 **2026-12-21｜CJS 真实依赖装配与历史回归合同修订（CJS-FIXTURE-CONTEXT-03）**：补齐图库动作回归中的 `syncPageCollectionResume`，关闭/重开测试中的来源清洗和重试组清理上下文，Writer/Live failure 测试的真实 sanitizer，Search retry 的 generation helper；补齐下载审计的磁盘存在性基线、图库关闭事件的代次字段，以及 historical admission snapshot 的精确 commit fetch。旧历史断言已按当前统一引擎管理器与图库按钮真实文案更新，不放宽产品门禁。所有活动测试 Blob pins 同步到新内容，等待 Runner 证据。
 **2026-12-21｜自定义引擎管理器同步门禁修复（CUSTOM-DISPATCH-SYNC-GATE-01）**：`openCustomReverseSearches` 将 Promise 型 `options.isCurrent` 当同步布尔值比较，导致管理器层错误判定任务失效。管理器层现在只做同步 gallery group membership 检查；异步 `options.isCurrent` 继续由每个 Worker 的 `groupCurrent`/`ownerCurrent` 在派发前、上传前和结果回调前 await 检查，避免把 Promise 误判成 false，也避免管理器 callback 同步化。同步更新 `background.js` Guard Blob pin。
 **2026-12-21｜下载专项 workflow 授权 Blob 同步（DOWNLOAD-WORKFLOW-GUARD-PIN-01）**：真实 Runner 的下载证据测试已全部通过，Full V4 Guard 随后阻断，精确指出 `.github/workflows/download-evidence-consistency.yml` 的授权 Blob 仍为 `451d5755…`，当前实际为 `e291a789…`。已将 Guard 中唯一对应 pin 更新到当前 workflow Blob；未改变 workflow 触发器或准入条件。
