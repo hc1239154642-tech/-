@@ -69,7 +69,7 @@ test("progressive updates cannot overwrite a user's edited query",()=>{
   ["#galleryLiveKeywordStatus",{textContent:""}]
  ]);
  const $=id=>elems.get(id);
- const env=new Function("$","state","let galleryKeywordCurrentTask=\"\";let galleryKeywordOmitReference=false;const clearSearchFeedback=()=>{};const refreshSearchFeedback=()=>{};\n"+gallery.slice(begin,end)+
+ const env=new Function("$","state","function galleryGenerationValue(value){\n  if(typeof value===\"number\"&&Number.isSafeInteger(value)&&value>=0)return value;\n  if(typeof value===\"string\"&&value.trim()!==\"\"&&Number.isSafeInteger(Number(value))&&Number(value)>=0)return Number(value);\n  return null;\n}\nfunction captureGalleryGeneration(){\n const createdAt=galleryGenerationValue(state.taskCreatedAt);\n return typeof state.taskId===\"string\"&&state.taskId&&createdAt!==null&&createdAt>0\n  ?{taskId:state.taskId,createdAt}:null;\n}\nfunction galleryGenerationIsCurrent(generation){\n return !!generation&&generation.taskId===state.taskId&&\n  galleryGenerationValue(state.taskCreatedAt)===generation.createdAt;\n}\n"+"\nlet galleryKeywordCurrentTask=\"\";let galleryKeywordOmitReference=false;const clearSearchFeedback=()=>{};const refreshSearchFeedback=()=>{};\n"+gallery.slice(begin,end)+
   "\nreturn setupGalleryKeywordBar;")($,{sourceImage:"data:image/png;base64,AA"});
  env("task-1","砾石 汀步","keyword");
  assert.equal(elems.get("#galleryLiveKeyword").value,"砾石 汀步");

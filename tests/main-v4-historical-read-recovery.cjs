@@ -114,7 +114,7 @@ test("live recovery final diagnostic reaches gallery, health and scheduler; unkn
  const H=require("../engine-health.js"),A=require("../adaptive-search-scheduler.js");
  const a=bg.indexOf("let recoveryDiagnosis="),b=bg.indexOf("} finally {",a);
  assert.ok(a>=0&&b>a);
- const code=bg.slice(a,b);
+ const autoStart=bg.indexOf('function shouldAutoUploadLocalImage('),autoEnd=bg.indexOf('\n}',autoStart)+2;const code=bg.slice(autoStart,autoEnd)+'\n'+bg.slice(a,b);
  const run=new Function("message","JingSouEngineHealth","JingSouAdaptiveSearch","JingSouReadRecovery","JingSouUploadConfirmation",`return (async()=>{
  const engine={id:"bing-visual",name:"Bing",category:"reverse"},error=Error("RESULT_ROUTE_UNCONFIRMED"),input="https://fixture.test/a.jpg",uploadSession=null,collected=new Map(),galleryTabs=new Map([[1,"t"]]),galleryTab={id:1},taskId="t",workerTab={id:2},startedAt=Date.now(),stage="COLLECTING",snapshot={},engineStatuses={},firstResultMs=0,firstBatchParsed=0,firstBatchAdded=0,firstBatchCollectionMs=0,lastBatchDurationMs=0,searchStrategy="adaptive-direct";
  const taskCurrent=()=>true;
