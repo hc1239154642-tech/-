@@ -18,7 +18,7 @@ async function exercise(src){
    if(mode.includes("legacy"))delete data[key];
    const before=clone(data);let handler,reads=0,sets=0,removes=0;
    const reopen=()=>galleryTabs.set(8,"T");
-   const env={galleryTabsFixture:galleryTabs,galleryRetryManagerTasks:new Map(),cancelledGalleryRetryKeys:new Set(),pausedGalleryRetryGroups:new Set(),galleryRetryManagerGroups:new Map(),galleryRetryManagerGroupIds:new Map(),globalSearchManager:{cancel:()=>{},closeTaskGroup:()=>({})},galleryStorageKey:id=>"galleryTask:"+id,navigator:{locks:{}},JingSouGalleryQuality:{withGalleryStorage:async(_l,fn)=>fn()},chrome:{tabs:{onRemoved:{addListener:fn=>handler=fn}},storage:{local:{
+   const env={collectorTabOwners:new Map(),galleryTabs,galleryRetryManagerTasks:new Map(),cancelledGalleryRetryKeys:new Set(),pausedGalleryRetryGroups:new Set(),galleryRetryManagerGroups:new Map(),galleryRetryManagerGroupIds:new Map(),globalSearchManager:{cancel:()=>{},closeTaskGroup:()=>({})},galleryStorageKey:id=>"galleryTask:"+id,navigator:{locks:{}},JingSouGalleryQuality:{withGalleryStorage:async(_l,fn)=>fn()},chrome:{tabs:{onRemoved:{addListener:fn=>handler=fn}},storage:{local:{
     get:async keys=>{const out=Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,clone(data[k])]));reads++;if(reads===1&&["reopen-read","reopen-legacy-read"].includes(mode))reopen();return out;},
     set:async values=>{sets++;if(mode==="write-error")throw Error("write fault");Object.assign(data,clone(values));if(mode==="reopen-named-write"&&sets===1)reopen();},
     remove:async k=>{removes++;if(mode==="remove-error")throw Error("remove fault");delete data[k];if(mode==="reopen-alias-remove")reopen();}
