@@ -2542,7 +2542,7 @@ AUTHORIZED = {
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '41956629d7818f51c29a295539f1c121d72bbd2b')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'e96c4f3f546b4bca640e7baa79bc2a518c1a1854')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'cbc6dcfa2735981279d1b5ebc471e283465637f2')},
-            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', 'cc0a0a2198241fd4134c3ff4b427acd4e348838b')},
+            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', 'e41710d699582def004ff437f577cc38db10ede5')},
             {'path': 'tests/v4-r13-extraction-dom.py', 'blob': ('100644', '6b58e14a54cbc83cb3b7d23f5acffa6324359370')},
         ],
 
@@ -3633,7 +3633,7 @@ PINNED_FILES = (
     ('tests/main-v4-search-never-auto-download.cjs', '61e1b4e25ca9985db06b9bd4692ec78074986a6a'),
     ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
     ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
-    ('tests/cross-module-storage-download-regression.cjs', 'cc0a0a2198241fd4134c3ff4b427acd4e348838b'),
+    ('tests/cross-module-storage-download-regression.cjs', 'e41710d699582def004ff437f577cc38db10ede5'),
     ('download-disk-evidence.js', '57cfb662fbb1058ab0b25c727cb5c8ea9a43c17d'),
     ('tests/download-disk-evidence.cjs', '134199cc96278619717f62dbfd6db849838e7477'),
     ('tests/recovery-gallery-storage.cjs', '931978e3b22eae6a710e26d72419a235216b5179'),
