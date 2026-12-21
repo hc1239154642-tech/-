@@ -165,7 +165,8 @@ if (!started) { started = true; void run(); }
   $Arguments = @("--headless=new", "--no-first-run", "--no-default-browser-check", "--disable-gpu",
     "--disable-background-networking", "--disable-extensions-except=$ExtensionDir", "--load-extension=$ExtensionDir",
     "--user-data-dir=$ProfileDir", "about:blank")
-  $ChromeProcess = Start-Process -FilePath $Chrome -ArgumentList $Arguments -PassThru -WindowStyle Hidden
+  $QuotedArguments = ($Arguments | ForEach-Object { '"' + ([string]$_).Replace('"', '\"') + '"' }) -join ' '
+  $ChromeProcess = Start-Process -FilePath ([string]$Chrome) -ArgumentList $QuotedArguments -WorkingDirectory $TestRoot -PassThru -WindowStyle Hidden
 
   $AcceptTask = $Listener.AcceptTcpClientAsync()
   if (-not $AcceptTask.Wait(45000)) { throw "CHROME_NATIVE_HOST_HANDSHAKE_TIMEOUT" }
