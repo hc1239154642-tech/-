@@ -1,3 +1,10 @@
+## 2026-12-21｜统一任务管理器上传并发上限行为断言（UPLOAD-KIND-CAP-13）
+
+- **精确父基线**：PR #102 HEAD `c0f9a207d148b88329cee7383feb216f909748e6`；`tests/global-search-task-manager.cjs` Blob `9263ea898e8ef1a0ea685e3dedceb95f56082f4a`。
+- **补强内容**：将上传失败隔离测试扩展为真实并发时序：首个 upload 持有槽位等待门闩，断言第二个 upload 不得提前启动、keyword lane 仍能并行推进、上传活动数峰值不超过 1；释放首个失败 upload 后，后续 upload 必须补位完成，且所有 job 正常收敛、无 skip、全局活动槽归零。
+- **意义**：同时验证自动补位、上传专属并发保护、关键字与上传 lane 互不阻塞，避免只检查配置值或只测单个 worker 函数。
+- **准入状态**：测试与四处 Guard identity pin 更新后，新 HEAD Node/CJS 与 Full V4 Guard 尚未取得结果，保持 PENDING；PR #102 OPEN / DRAFT / TEST-ONLY。无真实子代理能力，本批单 Agent。
+
 ## 2026-12-21｜统一任务管理器上传失败隔离行为回归补强（UPLOAD-FAILURE-ISOLATION-12）
 
 - **精确父基线**：PR #102 HEAD `7fbea99eb0cf55cfc6df1714d5cef8588a6e9921`；`tests/global-search-task-manager.cjs` Blob `ff0e1aacc6ed93227588852de1c50ef4c402d703`。
