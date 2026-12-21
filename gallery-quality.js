@@ -114,13 +114,57 @@ function redirectsToPreview(image,bytes){
  const preview=candidateResourceKey(image?.url);
  return !!preview&&candidateResourceKey(bytes?.finalUrl)===preview;
 }
+function selectedDetailPageCandidateUrls(image){
+ if(!image||image.candidateKind==="detail-page-image")return [];
+ const relations=Array.isArray(image.detailPageCandidates)?image.detailPageCandidates:[];
+ const requested=Array.isArray(image.detailPageCandidateSelections)?image.detailPageCandidateSelections:[];
+ const preview=candidateResourceKey(image.url),selected=[];
+ for(const raw of requested.slice(0,12)){
+  if(typeof raw!=="string")continue;
+  const key=candidateResourceKey(raw);if(!key||key!==raw||key===preview)continue;
+  const relation=relations.find(row=>row?.confidence==="low"&&row?.evidence==="same-origin-image-anchor"&&row.url===raw);
+  if(!relation)continue;
+  const candidate=publicHttpsUrl(relation.url),detailPage=publicHttpsUrl(relation.detailPageUrl);
+  if(!candidate||candidate.href!==raw||!detailPage||detailPage.href!==relation.detailPageUrl)continue;
+  const width=Number(relation.width),height=Number(relation.height);
+  const parentWidth=Number(image.width),parentHeight=Number(image.height);
+  if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||
+     width*height<250000||!Number.isSafeInteger(parentWidth)||!Number.isSafeInteger(parentHeight)||
+     parentWidth<1||parentHeight<1||width*height<Math.max(250000,parentWidth*parentHeight*1.2))continue;
+  if(!selected.includes(candidate.href))selected.push(candidate.href);
+  if(selected.length>=3)break;
+ }
+ return selected;
+}
+function selectDetailPageCandidate(image,rawUrl){
+ if(!image||typeof image!=="object"||Array.isArray(image)||image.candidateKind==="detail-page-image")throw Error("详情页候选不能作为独立原图核验对象");
+ const key=candidateResourceKey(rawUrl);
+ if(typeof rawUrl!=="string"||!key||key!==rawUrl||key===candidateResourceKey(image.url))throw Error("详情页候选地址无效");
+ const relation=(Array.isArray(image.detailPageCandidates)?image.detailPageCandidates:[])
+  .find(row=>row?.url===key&&row?.confidence==="low"&&row?.evidence==="same-origin-image-anchor");
+ const candidate=relation&&publicHttpsUrl(relation.url),detailPage=relation&&publicHttpsUrl(relation.detailPageUrl);
+ if(!candidate||candidate.href!==key||!detailPage||detailPage.href!==relation.detailPageUrl)
+  throw Error("详情页候选与当前父图关系未验证");
+ const selected=selectedDetailPageCandidateUrls(image);
+ if(selected.includes(key))return image;
+ if(selected.length>=3)throw Error("每张图片最多显式选择三个详情页原图候选");
+ const width=Number(relation.width),height=Number(relation.height);
+ const parentWidth=Number(image.width),parentHeight=Number(image.height);
+ if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||
+    width*height<250000||!Number.isSafeInteger(parentWidth)||!Number.isSafeInteger(parentHeight)||
+    parentWidth<1||parentHeight<1||width*height<Math.max(250000,parentWidth*parentHeight*1.2))
+  throw Error("详情页候选未达到独立原图候选的尺寸门槛");
+ return {...image,detailPageCandidateSelections:[...selected,key]};
+}
 function originalCandidateSources(image){
  if(image?.candidateKind==="detail-page-image")return [];
+ const selected=selectedDetailPageCandidateUrls(image),selectedKeys=new Set(selected.map(candidateResourceKey));
  const detailUrls=new Set((Array.isArray(image?.detailPageCandidates)?image.detailPageCandidates:[])
-  .map(x=>candidateResourceKey(x?.url)).filter(Boolean));
+  .map(x=>candidateResourceKey(x?.url)).filter(key=>key&&!selectedKeys.has(key)));
  return [image?.originalCandidateUrl,image?.originalUrl,
    ...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[]),
-   ...(Array.isArray(image?.variants)?image.variants.map(x=>typeof x==="string"?x:x?.url):[])]
+   ...(Array.isArray(image?.variants)?image.variants.map(x=>typeof x==="string"?x:x?.url):[]),
+   ...selected]
   .filter(raw=>typeof raw==="string"&&!detailUrls.has(candidateResourceKey(raw)));
 }
 function candidates(image){
@@ -725,5 +769,5 @@ function preserveGalleryEvidence(snapshot,existing){
   const batch=old.hdBatchEvidence&&batchComparisonRecord({...next,hdBatchEvidence:old.hdBatchEvidence},old.hdBatchEvidence.urls,{taskId:snapshot.taskId,createdAt:snapshot.createdAt});if(batch)next={...next,hdBatchEvidence:batch};
   if(image.sourcePage===old.sourcePage&&JSON.stringify(image.sourcePages||[])===JSON.stringify(old.sourcePages||[])){const records=learnerComparisonRecords(old);if(records.length)next={...next,learnerComparisons:records};for(const k of ['sourcePageTitles','sourcePageTitle','sourcePageIndexedUrls','sourceText'])if(Object.prototype.hasOwnProperty.call(old,k))next={...next,[k]:old[k]};}return next;})};
 }
-return {photoEvidenceLedger,readPhotoEvidenceLedger,readGalleryDownloadEvidence,photoEvidenceMatchesImage,batchComparisonReceipt,batchComparisonRecord,batchComparisonMatches,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,readPhotoEvidence,auditLegacyIdentityIndex,auditSavedPhotoEvidence,migrateSavedPhotoEvidence,photoEvidenceRecord,validPhotoEvidenceRecord,validOriginalByteEvidence,PHOTO_EVIDENCE_KEY,preserveGalleryEvidence,publicHttpsUrl,externalDownloadUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveBytes,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+return {photoEvidenceLedger,readPhotoEvidenceLedger,readGalleryDownloadEvidence,photoEvidenceMatchesImage,selectedDetailPageCandidateUrls,selectDetailPageCandidate,batchComparisonReceipt,batchComparisonRecord,batchComparisonMatches,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,readPhotoEvidence,auditLegacyIdentityIndex,auditSavedPhotoEvidence,migrateSavedPhotoEvidence,photoEvidenceRecord,validPhotoEvidenceRecord,validOriginalByteEvidence,PHOTO_EVIDENCE_KEY,preserveGalleryEvidence,publicHttpsUrl,externalDownloadUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveBytes,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });
