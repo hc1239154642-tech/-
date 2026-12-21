@@ -14,6 +14,15 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
  }
  const attempt={id:12,status:"completed",taskId:"T",taskCreatedAt:1700000000000,resultId:"R",sourceEngine:"google",updatedAt:1,bytesReceived:10,totalBytes:10,verifiedOriginalByteLength:10,fileExists:true,diskCheckedAt:1},other={id:13,status:"completed",updatedAt:1},check={downloadId:12,taskId:"T",taskCreatedAt:1700000000000,resultId:"R",sourceEngine:"google",status:"verified-pass",bytes:10,expectedOriginalBytes:10,sha256:"a".repeat(64)};
  const diskItem={id:12,state:"complete",exists:true,bytesReceived:10,totalBytes:10};
+ await test("legacy synthetic zero generation migrates to absent identity",async()=>{
+  const d=database([]);
+  await d.L.migrate({18:{...attempt,id:18,taskCreatedAt:0}});
+  const row=await d.L.get(18);
+  ok(row&&!Object.hasOwn(row,"taskCreatedAt"),"old producer's synthetic zero must be normalized to legacy absence");
+  await d.L.migrate({18:{...attempt,id:18,taskCreatedAt:0}});
+  const reread=await d.L.get(18);
+  ok(reread&&!Object.hasOwn(reread,"taskCreatedAt"),"one-time migration must not resurrect synthetic zero");
+ });
  await test("browser reconciliation pending marker survives durable ledger roundtrip",async()=>{
   const d=database([]);await d.L.put({...attempt,reconciliationPending:true});
   eq(d.read().rows[0].reconciliationPending,true);
@@ -58,7 +67,7 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
   eq((await d.L.remove([21])).deleted,1);
   eq(await d.L.migrate({"21":legacy}),0);
   eq(d.read().rows.length,0);
-  eq(d.read().meta.length,1);
+  eq(d.read().meta.map(x=>x.key).sort(),["legacy-snapshot-v1","task-generation-zero-normalized-v1"].sort());
  });
 
  for(const initiallyMatches of [true,false])await test("verification expected record snapshot initial match="+initiallyMatches,async()=>{

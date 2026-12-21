@@ -157,6 +157,26 @@ async function putCheck(record,expectedAttempt,diskItem){
     tx.onabort=()=>{db.close();reject(tx.error||Error("TX_ABORTED"));};
   });
 }
+async function normalizeLegacyZeroGenerations(){
+  const db=await open();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction([STORE,META],"readwrite"),attempts=tx.objectStore(STORE),meta=tx.objectStore(META);
+    const marker=meta.get("task-generation-zero-normalized-v1");
+    marker.onsuccess=()=>{
+      if(marker.result?.completed===true)return;
+      const rows=attempts.getAll();
+      rows.onsuccess=()=>{
+        for(const row of rows.result||[])if(row&&row.taskCreatedAt===0){
+          const normalized={...row};delete normalized.taskCreatedAt;attempts.put(normalized);
+        }
+        meta.put({key:"task-generation-zero-normalized-v1",completed:true,completedAt:Date.now(),version:1});
+      };
+    };
+    tx.oncomplete=()=>{db.close();resolve(true);};
+    tx.onerror=()=>{db.close();reject(tx.error||Error("LEDGER_GENERATION_MIGRATION_FAILED"));};
+    tx.onabort=()=>{db.close();reject(tx.error||Error("LEDGER_GENERATION_MIGRATION_ABORTED"));};
+  });
+}
 async function migrate(snapshot){
   // Import the legacy Storage snapshot exactly once per durable IndexedDB
   // database. Re-running this on every download event could resurrect rows
@@ -164,22 +184,24 @@ async function migrate(snapshot){
   const rows=[];
   for(const raw of Object.values(snapshot&&typeof snapshot==="object"?snapshot:{})){try{rows.push(clean(raw));}catch{continue;}}
   const db=await open();
-  return new Promise((resolve,reject)=>{
+  const imported=await new Promise((resolve,reject)=>{
     const tx=db.transaction([STORE,META],"readwrite"),attempts=tx.objectStore(STORE),meta=tx.objectStore(META);
-    let imported=0;
+    let count=0;
     const marker=meta.get(LEGACY_MIGRATION_KEY);
     marker.onsuccess=()=>{
       if(marker.result?.completed===true)return;
       for(const row of rows){
         const read=attempts.get(row.id);
-        read.onsuccess=()=>{if(!read.result){attempts.put(row);imported++;}};
+        read.onsuccess=()=>{if(!read.result){attempts.put(row);count++;}};
       }
       meta.put({key:LEGACY_MIGRATION_KEY,completed:true,completedAt:Date.now(),version:1});
     };
-    tx.oncomplete=()=>{db.close();resolve(imported);};
+    tx.oncomplete=()=>{db.close();resolve(count);};
     tx.onerror=()=>{db.close();reject(tx.error||Error("LEDGER_MIGRATION_FAILED"));};
     tx.onabort=()=>{db.close();reject(tx.error||Error("LEDGER_MIGRATION_ABORTED"));};
   });
+  await normalizeLegacyZeroGenerations();
+  return imported;
 }
 // A single transaction removes both an attempt and its file-check evidence.
 // Active records are never eligible, even if callers supply their IDs.
