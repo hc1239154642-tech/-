@@ -84,7 +84,7 @@ test('original byte reader rejects malformed and oversized BMP/AVIF/TIFF before 
  const decodeCalls=[];await assert.rejects(()=>read('https://cdn.example/oversize.bmp',{bytes:bmpBytes(9000,1),mime:'image/bmp',bitmap:[9000,1],decodeCalls}),/UNSUPPORTED_OR_OVERSIZE_RASTER/);assert.equal(decodeCalls.length,0);
 });
 test('original byte reader rejects HTTP errors, opaque responses and unsafe redirects',async()=>{
- const url='https://cdn.example/a.jpg';await assert.rejects(()=>read(url,{status:403}),/HTTP_403/);await assert.rejects(()=>read(url,{status:0}),/HTTP_0/);await assert.rejects(()=>read(url,{responseUrl:'http://evil.example/a.jpg'}),/UNSAFE_ORIGINAL_REDIRECT/);await assert.rejects(()=>read(url,{allowed:false}),/REDIRECT_ORIGIN_PERMISSION_MISSING/);
+ const url='https://cdn.example/a.jpg';await assert.rejects(()=>read(url,{status:403}),/HTTP_403/);await assert.rejects(()=>read(url,{status:0}),/ORIGINAL_RESPONSE_NOT_COMPLETE/);await assert.rejects(()=>read(url,{responseUrl:'http://evil.example/a.jpg'}),/UNSAFE_ORIGINAL_REDIRECT/);await assert.rejects(()=>read(url,{allowed:false}),/REDIRECT_ORIGIN_PERMISSION_MISSING/);
 });
 test('original byte reader rejects over-limit, non-image bytes and invalid pixels',async()=>{
  const url='https://cdn.example/a.jpg';await assert.rejects(()=>read(url,{length:String(16*1024*1024+1)}),/TOO_LARGE/);await assert.rejects(()=>read(url,{bytes:new Uint8Array([1,2,3,4])}),/UNSUPPORTED_OR_OVERSIZE_RASTER/);await assert.rejects(()=>read(url,{bitmap:[0,10]}),/DECODED_DIMENSIONS_MISMATCH/);

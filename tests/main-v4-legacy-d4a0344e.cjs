@@ -146,7 +146,7 @@ test("M03 resolution and byte sort leave invalid values last and preserve legiti
  }
 });
 test("M03 file proof rejects unknown formats and non-integer pixels or byte counts",()=>{
- const core=require("../quality-core.js"),base={status:"completed",bytesReceived:100,totalBytes:100,previewWidth:1,previewHeight:1};
+ const core=require("../quality-core.js"),base={status:"completed",fileExists:true,bytesReceived:100,totalBytes:100,previewWidth:1,previewHeight:1};
  const file={format:"JPEG",width:10,height:10,size:100};
  assert.equal(core.checkFile(file,base).status,"verified-pass");
  for(const delta of [{format:"INVALID"},{width:10.1},{height:Infinity},{size:100.5},{width:Number.MAX_SAFE_INTEGER,height:2}]){

@@ -10,7 +10,7 @@ test('M03 only actual valid integral dimensions count as original-size proof',()
  assert.equal(Q.verifiedDecision(1000,1000).status,'verified-below-threshold');
 });
 test('M03 download complete does not alone prove local file size',()=>{
- const record={status:'completed',bytesReceived:1024,totalBytes:1024};
+ const record={status:'completed',fileExists:true,bytesReceived:1024,totalBytes:1024};
  assert.equal(D.transferProof(record,0).matched,false);
  assert.equal(D.transferProof(record,512).matched,false);
  assert.equal(D.transferProof({...record,status:'interrupted'},1024).matched,false);

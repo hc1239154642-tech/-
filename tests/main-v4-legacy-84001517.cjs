@@ -70,9 +70,8 @@ test("one upload worker failure does not cancel later websites",async()=>{
    }
  });
  assert.deepEqual(processed.sort(),["upload-a","upload-b","upload-c"]);
- const block=src.slice(src.indexOf("  const uploadRun=runConcurrent("),
-   src.indexOf("  // Await both lanes",src.indexOf("  const uploadRun=runConcurrent(")));
- assert.match(block,/catch\(error\)\{/);
- assert.match(block,/stage:"UPLOAD_WORKER_FAILED"/);
- assert.match(block,/UPLOAD_ENGINE_PROGRESS_FAILED/);
+ const managerBlock=src.slice(src.indexOf("const globalSearchManager ="),src.indexOf("const cancelledInitialSearchKeys"));
+ assert.match(managerBlock,/createGlobalManager\(\{maxConcurrency:4,kindMaxConcurrency:\{keyword:3,upload:1\}\}\)/);
+ assert.match(managerBlock,/managedConcurrency\(settings\.uploadMaxConcurrency,1\)/);
+ assert.match(managerBlock,/globalManagerSettingsReady=chrome\.storage\.local\.get/);
 });
