@@ -1,3 +1,16 @@
+## 2026-12-21｜PR102-HEAD-29E60E5-DOWNLOAD-IDENTITY-WINDOWS-CHROME-AND-SEMANTIC-GATE-05
+
+- **精确 PR HEAD**：`29e60e5d8c2d4f51260040be8fe1212483397141`；Main Run `50781318463`；Download Run `50781318493`。
+- **下载身份核验**：Main job `156709274743` 的 Chromium 下载验证输出 `DOWNLOAD_VERIFICATION_CHECK_READBACK=[{"downloadId":101,"type":"number"}]`，并明确 PASS：异步解码期间锁定所选 ID、清除/未完成尝试拒绝、精确账本证据绑定。下载专项 job `156708532509` SUCCESS。当前四字段绑定（taskId/taskCreatedAt/resultId/sourceEngine）仍保持 fail-closed；缺失可选 legacy 字段兼容，不接受已存在的非法类型或篡改身份。
+- **完整 CJS**：Main job 原始差分报告记录 BASELINE 192/227、CURRENT 392/392，retained_pass 140，new_failure_same_test 0、prior_failure_still_open 0、changed_test_failure 0、new_test_failure 0；CJS 门槛通过。
+- **Chromium / DOM**：R13 25/25 PASS；七界面离线 DOM 截图及元数据校验成功；下载专项七界面 job SUCCESS。截图仍标记 `visualAcceptance=NOT_RUN`，不等于人工视觉验收或真实站点验收。
+- **Windows Native Host**：Main Windows job `156709274414` SUCCESS。真实 Chrome for Testing 回执为 `NATIVE_SESSION_STARTED → NATIVE_CHUNK_ACCEPTED → NATIVE_IMAGE_VERIFIED → NATIVE_SESSION_ACKNOWLEDGED`，68 bytes，SHA-256 `d56519cbd3a1f830e3174bf4a0b5ce369f3ef5c389cd3e09b4b367ac5e3dd243`；安装、注册、精确卸载及注册清理 PASS。Download workflow 的 Windows job `156708922704` 亦 SUCCESS。
+- **主准入仍阻断**：Main job 最后仅在 I01–I12 功能继承准入失败；当前 12 组状态均非 PASS，不能因 CJS/DOM/下载/Windows 自动化成功而提升。历史来源审查 artifact `17429361618` 记录 154 个已记录 refs、163 个当前 refs、3376 个唯一文本源码变体、3060 个已导出 Blob（0 遗漏）；语义源码复核仍有 1337 项待处理（REVIEWED_CURRENT=0、STALE=120、NEEDS_REVIEW=1217）。该图谱/Blob 结果只证明留存与差分，不证明语义审查、功能继承或允许删除。
+- **准入边界**：本记录只归档本 SHA 已实测的自动化证据，不改变 I01–I12 状态，不把离线 UI 截图当人工视觉验收，不把 Chrome for Testing CI 当用户桌面 Chrome 安装验收，不把源文件哈希/差分当独立语义审查。
+- **协作**：当前运行环境无真实子代理 spawn 能力；本轮单 Agent 调用 GitHub CI 与源码证据，不冒充并行子代理。
+
+---
+
 ## 2026-12-21｜I06-ENGINE-COUNT-PARITY-105-01：正式引擎目录与四份矩阵计数/ID 对齐
 
 - **发现**：运行时 `engine-registry.js` 明确 `formal=105`，`engines.js` 的正式目录 105 个唯一 ID；但 I06 描述和 M148D-104 审计文档仍以 104 为当前计数，容易将历史文件标识误当成当前正式目录数量。
