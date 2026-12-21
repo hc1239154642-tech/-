@@ -125,7 +125,7 @@ function selectedDetailPageCandidateUrls(image){
   const relation=relations.find(row=>row?.confidence==="low"&&row?.evidence==="same-origin-image-anchor"&&row.url===raw);
   if(!relation)continue;
   const candidate=publicHttpsUrl(relation.url),detailPage=publicHttpsUrl(relation.detailPageUrl);
-  if(!candidate||candidate.href!==raw||!detailPage||detailPage.href!==relation.detailPageUrl)continue;
+  if(!candidate||candidate.href!==raw||!detailPage||detailPage.href!==relation.detailPageUrl||candidateResourceKey(relation.detailPageUrl)!==relation.detailPageUrl)continue;
   const width=Number(relation.width),height=Number(relation.height);
   const parentWidth=Number(image.width),parentHeight=Number(image.height);
   if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||
@@ -143,7 +143,7 @@ function selectDetailPageCandidate(image,rawUrl){
  const relation=(Array.isArray(image.detailPageCandidates)?image.detailPageCandidates:[])
   .find(row=>row?.url===key&&row?.confidence==="low"&&row?.evidence==="same-origin-image-anchor");
  const candidate=relation&&publicHttpsUrl(relation.url),detailPage=relation&&publicHttpsUrl(relation.detailPageUrl);
- if(!candidate||candidate.href!==key||!detailPage||detailPage.href!==relation.detailPageUrl)
+ if(!candidate||candidate.href!==key||!detailPage||detailPage.href!==relation.detailPageUrl||candidateResourceKey(relation.detailPageUrl)!==relation.detailPageUrl)
   throw Error("详情页候选与当前父图关系未验证");
  const selected=selectedDetailPageCandidateUrls(image);
  if(selected.includes(key))return image;
