@@ -1363,9 +1363,9 @@ AUTHORIZED = {
     },
     'tests/m-nine-gap.cjs': {
         'before': ('100644', '40c925e7368c21949293121025533948a71f5e65'),
-        'after': ('100644', 'aa88b94f50ae5d95a08d2b505c438b095cf17aaf'),
+        'after': ('100644', 'e9ac44d5751810f8b614bed91eb8000c9c23d71f'),
         'test': 'tests/m-nine-gap.cjs',
-        'test_blob': ('100644', 'aa88b94f50ae5d95a08d2b505c438b095cf17aaf'),
+        'test_blob': ('100644', 'e9ac44d5751810f8b614bed91eb8000c9c23d71f'),
 
 
 
