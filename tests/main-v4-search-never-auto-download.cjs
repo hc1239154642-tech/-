@@ -104,7 +104,7 @@ async function checkCases(src){
   assert(f.state().running===false,"stuck running");
   assert(f.state().images.some(x=>x.resultId==="other"),"other lost");
   assert(f.state().engineTabs["bing-visual"]===3,"other tab modified");
-  assert(shouldFail?f.state().images.some(x=>x.resultId==="old"):f.state().images.some(x=>x.engineId===engine.id&&x.url===fresh.url),"target result preservation mismatch "+JSON.stringify({local,trusted,failAt,groupChanged,images:f.state().images}));
+  assert(shouldFail?f.state().images.some(x=>x.resultId==="old"):f.state().images.some(x=>x.engineId==="google-lens"&&x.url===fresh.url),"target result preservation mismatch "+JSON.stringify({local,trusted,failAt,groupChanged,images:f.state().images}));
   assert(f.state().engineTabs["google-lens"]===(shouldFail?1:2),"replacement wrong");
   assert(!f.removed.includes(3),"other tab closed");
   assert(shouldFail?f.removed.length===0:f.removed.length===1&&f.removed[0]===1,"incorrect tab cleanup");

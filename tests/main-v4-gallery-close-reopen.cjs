@@ -27,7 +27,8 @@ async function exercise(src){
    let error="";try{await done()}catch(e){error=String(e?.message||e)}
    const expectedError=["write-error","remove-error"].includes(mode);
    if(Boolean(error)!==expectedError)throw Error("unexpected gallery close/reopen error: "+(error||"none"));
-   if(["already-open","reopen-read","reopen-named-write","reopen-alias-remove","reopen-legacy-read","write-error"].includes(mode)){eq(data,before);}
+   if(["reopen-named-write","reopen-alias-remove"].includes(mode)){const expected=clone(before);expected[key].galleryWriteRevision=2;if(expected.extractedImages?.taskId==="T")expected.extractedImages.galleryWriteRevision=2;eq(data,expected);}
+   else if(["already-open","reopen-read","reopen-legacy-read","write-error"].includes(mode)){eq(data,before);}
    else if(mode==="legacy"){eq(data,{});}
    else if(mode==="completed"){eq(data[key],original);eq(data.extractedImages,undefined);}
    else {eq(data[key].running,false);eq(data[key].engineStatuses.E.status,"interrupted");eq(data[key].images,original.images);if(["other-active","generation-alias","remove-error"].includes(mode))eq(data.extractedImages,before.extractedImages);else eq(data.extractedImages,undefined);}

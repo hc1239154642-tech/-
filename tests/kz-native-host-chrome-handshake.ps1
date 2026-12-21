@@ -163,8 +163,9 @@ void run();
   $Chrome = [string]$ChromeCandidates[0]
   New-Item -ItemType Directory -Path $ProfileDir -Force | Out-Null
   $ChromeLog = Join-Path $TestRoot "chrome.log"
-  $Arguments = @("--headless=new", "--no-first-run", "--no-default-browser-check", "--disable-gpu",
-    "--disable-background-networking", "--disable-features=DisableLoadExtensionCommandLineSwitch", "--enable-logging=stderr", "--log-file=$ChromeLog",
+  $Arguments = @("--headless=new", "--no-first-run", "--no-default-browser-check", "--disable-gpu", "--no-sandbox",
+    "--disable-background-networking", "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
+    "--disable-features=DisableLoadExtensionCommandLineSwitch", "--enable-logging=stderr", "--log-file=$ChromeLog", "--remote-debugging-port=0",
     "--disable-extensions-except=$ExtensionDir", "--load-extension=$ExtensionDir",
     "--user-data-dir=$ProfileDir", "chrome-extension://$ExtensionId/test.html")
   $ChromeStart = [System.Diagnostics.ProcessStartInfo]::new()
@@ -172,15 +173,43 @@ void run();
   $ChromeStart.WorkingDirectory = $TestRoot
   $ChromeStart.UseShellExecute = $false
   $ChromeStart.CreateNoWindow = $true
+  $ChromeStart.RedirectStandardError = $true
+  $ChromeStart.RedirectStandardOutput = $true
   foreach ($Argument in $Arguments) { [void]$ChromeStart.ArgumentList.Add([string]$Argument) }
   $ChromeProcess = [System.Diagnostics.Process]::Start($ChromeStart)
   if ($null -eq $ChromeProcess) { throw "CHROME_TEST_PROCESS_START_FAILED" }
+  $ChromeStdErrTask = $ChromeProcess.StandardError.ReadToEndAsync()
+  $ChromeStdOutTask = $ChromeProcess.StandardOutput.ReadToEndAsync()
+
+  # Prove the extension page is actually loaded before waiting for the native host callback.
+  $DevToolsFile = Join-Path $ProfileDir "DevToolsActivePort"
+  $DevToolsPort = $null
+  $DevToolsTargets = @()
+  $DevToolsDeadline = [DateTime]::UtcNow.AddSeconds(20)
+  while ([DateTime]::UtcNow -lt $DevToolsDeadline -and -not $ChromeProcess.HasExited) {
+    if (Test-Path -LiteralPath $DevToolsFile) {
+      try {
+        $DevToolsPort = [int]((Get-Content -LiteralPath $DevToolsFile -TotalCount 1).Trim())
+        $DevToolsTargets = @(Invoke-RestMethod -Uri "http://127.0.0.1:$DevToolsPort/json/list" -TimeoutSec 2)
+        if ($DevToolsTargets.Count -gt 0) { break }
+      } catch { Start-Sleep -Milliseconds 250 }
+    } else { Start-Sleep -Milliseconds 250 }
+  }
+  $ExtensionTarget = @($DevToolsTargets | Where-Object { $_.url -eq "chrome-extension://$ExtensionId/test.html" }) | Select-Object -First 1
+  if (-not $ExtensionTarget) {
+    $ChromeState = if ($ChromeProcess.HasExited) { "exited code=$($ChromeProcess.ExitCode)" } else { "still-running" }
+    $stderr = if ($ChromeStdErrTask.IsCompleted) { $ChromeStdErrTask.Result } else { "stderr-pending" }
+    $stdout = if ($ChromeStdOutTask.IsCompleted) { $ChromeStdOutTask.Result } else { "stdout-pending" }
+    throw "CHROME_EXTENSION_PAGE_NOT_READY: $ChromeState; devtoolsPort=$DevToolsPort; targets=$($DevToolsTargets | ConvertTo-Json -Compress -Depth 5); stderr=$stderr; stdout=$stdout"
+  }
 
   $AcceptTask = $Listener.AcceptTcpClientAsync()
   if (-not $AcceptTask.Wait(45000)) {
     $ChromeState = if ($ChromeProcess.HasExited) { "exited code=$($ChromeProcess.ExitCode)" } else { "still-running" }
     $ChromeLogTail = if (Test-Path -LiteralPath $ChromeLog) { (Get-Content -LiteralPath $ChromeLog -Tail 80 -ErrorAction SilentlyContinue) -join "`n" } else { "no Chrome log file" }
-    throw "CHROME_NATIVE_HOST_HANDSHAKE_TIMEOUT: $ChromeState; $ChromeLogTail"
+    $stderr = if ($ChromeStdErrTask.IsCompleted) { $ChromeStdErrTask.Result } else { "stderr-pending" }
+    $stdout = if ($ChromeStdOutTask.IsCompleted) { $ChromeStdOutTask.Result } else { "stdout-pending" }
+    throw "CHROME_NATIVE_HOST_HANDSHAKE_TIMEOUT: $ChromeState; $ChromeLogTail; stderr=$stderr; stdout=$stdout"
   }
   $Client = $AcceptTask.GetAwaiter().GetResult()
   try {

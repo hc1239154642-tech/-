@@ -1,3 +1,10 @@
+## 2026-12-21｜PR102-HEAD-10BC7A00-REGRESSION-CLOSURE-24：CJS 两项、R13 iframe fixture 与 Chrome 握手诊断整改
+
+- **CJS 证据**：Run `50736159063` 原始差分 artifact SHA-256 `59620a9f27e67fb535c4fe7e46713a2c5180326edcba0bb55b5d045ba97c8af0`，392 项中 390 PASS / 2 FAIL。`main-v4-gallery-close-reopen.cjs` 的 2 个重开竞争用例实际验证了生产逻辑执行恢复写入并递增 `galleryWriteRevision`，旧断言错误要求字节级回到未版本化快照；现改为验证 named row 与 alias 都恢复原任务数据且 revision 单调推进。`main-v4-search-never-auto-download.cjs` 的 retry 断言引用了 fixture 函数作用域之外的 `engine` 变量；改为绑定明确的 `google-lens` 目标身份，不放宽结果保留断言。
+- **R13 iframe**：失败在测试夹具全局 abort route 的回调取消异常，前 18 项和实际 top-origin 检查已通过。改为一个显式 allowlist 路由，仅 fulfill 两个 `example.com` 同源 fixture 文档，其余全部 abort；保留 cross-origin 不可遍历断言与 iframe/shadow DOM 四类图片检查。
+- **Windows Chrome**：Host 协议、安装和卸载安全通过，但 Chrome 启动后未回报。增加 `--no-sandbox`、禁后台节流、DevTools 动态端口；握手前先检查真实 extension page target，并收集 Chrome stdout/stderr 和 DevTools target 诊断，区分扩展页未加载与 Native Host 回调未到达。此为定位与稳定性整改，尚未证明 handshake PASS。
+- **状态**：全部修改待新 HEAD CJS、R13 Chromium、Guard 和 Windows Chrome Runner 复测；不把当前 HEAD 的 390/392 或 Windows timeout 记为通过。
+
 ## 2026-12-21｜WINDOWS-CHROME-CANDIDATE-SCALAR-23：修正 Chrome 路径被截成首字符的根因
 
 - **失败证据**：Run `50730512557` 的 Windows Native Host job 已通过 host build、自检、30 项 framed protocol、32 项安装安全、25 项卸载安全；Chrome handshake 在启动阶段报告尝试启动进程 `C`。

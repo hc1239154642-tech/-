@@ -66,8 +66,18 @@ with sync_playwright() as p:
  ck(not any('javascript:' in x['url'] for x in rows),'unsafe metadata URL rejected')
 
  # Open shadow roots and same-origin iframe documents are scanned with a shared cap.
- g.route('https://example.com/frame-page',lambda r:r.fulfill(status=200,content_type='text/html',body='<!doctype html><html><body><div id="shadow-host"></div><iframe id="same-origin"></iframe><iframe id="cross-origin" src="https://cross-origin.example/blocked"></iframe></body></html>'))
- g.route('https://example.com/frame-child',lambda r:r.fulfill(status=200,content_type='text/html',body='<!doctype html><html><body><img src="https://assets.example/frame-image.png"><div id="frame-pseudo"></div><style>#frame-pseudo::after{content:"";display:block;width:10px;height:10px;background-image:url("https://assets.example/frame-pseudo.png")}</style></body></html>'))
+ g.unroute('**/*')
+ frame_documents={
+  'https://example.com/frame-page':'<!doctype html><html><body><div id="shadow-host"></div><iframe id="same-origin"></iframe><iframe id="cross-origin" src="https://cross-origin.example/blocked"></iframe></body></html>',
+  'https://example.com/frame-child':'<!doctype html><html><body><img src="https://assets.example/frame-image.png"><div id="frame-pseudo"></div><style>#frame-pseudo::after{content:"";display:block;width:10px;height:10px;background-image:url("https://assets.example/frame-pseudo.png")}</style></body></html>'
+ }
+ def frame_route(route):
+  url=route.request.url.split('?',1)[0]
+  body=frame_documents.get(url)
+  if body is None:
+   route.abort();return
+  route.fulfill(status=200,content_type='text/html',body=body)
+ g.route('**/*',frame_route)
  g.goto('https://example.com/frame-page')
  ck(g.evaluate('location.origin')=='https://example.com','same-origin iframe fixture uses a real matching document origin')
  g.evaluate('''()=> {
