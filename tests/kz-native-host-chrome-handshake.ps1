@@ -84,7 +84,6 @@ try {
     key = $ExtensionKey
     permissions = @("nativeMessaging")
     host_permissions = @("http://127.0.0.1/*")
-    background = @{ service_worker = "sw.js" }
   }
   $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $ExtensionDir "manifest.json") -Encoding utf8
 
@@ -92,10 +91,9 @@ try {
   $Listener.Start()
   $Port = ([System.Net.IPEndPoint]$Listener.LocalEndpoint).Port
 
-  $serviceWorker = @'
+  $testScript = @'
 const REPORT_URL = "http://127.0.0.1:__PORT__/result";
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lXcAAAAASUVORK5CYII=";
-let started = false;
 function waitForReply(port, payload) {
   const requestId = crypto.randomUUID();
   return new Promise((resolve, reject) => {
@@ -110,7 +108,8 @@ function waitForReply(port, payload) {
 }
 async function report(value) {
   try {
-    await fetch(REPORT_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ extensionId: chrome.runtime.id, ...value }) });
+    const response = await fetch(REPORT_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ extensionId: chrome.runtime.id, ...value }) });
+    if (!response.ok) console.error("CHROME_NATIVE_HOST_REPORT_HTTP_" + response.status);
   } catch (error) { console.error("CHROME_NATIVE_HOST_REPORT_FAILED", String(error?.message || error)); }
 }
 async function run() {
@@ -124,6 +123,10 @@ async function run() {
       url: "https://yandex.kz/?source=tabbar", fileName: "chrome-native-host-ci.png", mime: "image/png",
       byteLength: bytes.length, sha256, ttlMs: 30000 };
     port = chrome.runtime.connectNative("com.jingsou.kz_native_host");
+    port.onDisconnect.addListener(() => {
+      const message = chrome.runtime.lastError?.message || "NATIVE_HOST_DISCONNECTED";
+      console.error("CHROME_NATIVE_HOST_DISCONNECTED", message);
+    });
     const begin = await waitForReply(port, { ...base, command: "begin" });
     codes.push(begin.code);
     if (!begin.ok || begin.code !== "NATIVE_SESSION_STARTED" || !begin.sessionId) throw new Error("CHROME_BEGIN_REJECTED:" + begin.code);
@@ -141,12 +144,17 @@ async function run() {
   } catch (error) { await report({ ok: false, codes, error: String(error?.message || error) }); }
   finally { try { port?.disconnect(); } catch {} }
 }
-chrome.runtime.onInstalled.addListener(() => { if (!started) { started = true; void run(); } });
-chrome.runtime.onStartup.addListener(() => { if (!started) { started = true; void run(); } });
-if (!started) { started = true; void run(); }
+void run();
 '@
-  $serviceWorker = $serviceWorker.Replace("__PORT__", [string]$Port)
-  Set-Content -LiteralPath (Join-Path $ExtensionDir "sw.js") -Value $serviceWorker -Encoding utf8
+  $testScript = $testScript.Replace("__PORT__", [string]$Port)
+  Set-Content -LiteralPath (Join-Path $ExtensionDir "test.js") -Value $testScript -Encoding utf8
+  $testPage = @'
+<!doctype html>
+<html><head><meta charset="utf-8"><title>JingSou Native Host Integration Test</title><script src="test.js"></script></head><body>Native messaging integration test running.</body></html>
+'@
+  Set-Content -LiteralPath (Join-Path $ExtensionDir "test.html") -Value $testPage -Encoding utf8
+
+
 
   & $InstallScript -ExtensionId $ExtensionId
   $Installed = $true
@@ -167,7 +175,7 @@ if (!started) { started = true; void run(); }
   New-Item -ItemType Directory -Path $ProfileDir -Force | Out-Null
   $Arguments = @("--headless=new", "--no-first-run", "--no-default-browser-check", "--disable-gpu",
     "--disable-background-networking", "--disable-extensions-except=$ExtensionDir", "--load-extension=$ExtensionDir",
-    "--user-data-dir=$ProfileDir", "about:blank")
+    "--user-data-dir=$ProfileDir", "chrome-extension://$ExtensionId/test.html")
   $ChromeStart = [System.Diagnostics.ProcessStartInfo]::new()
   $ChromeStart.FileName = [string]$Chrome
   $ChromeStart.WorkingDirectory = $TestRoot
