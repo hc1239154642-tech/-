@@ -71,6 +71,11 @@ AUTHORIZED = {
         'after': ('100644', '01180c037d9654522b96d07daae5669cb8a47c54'),
         'tests': [{'path': 'tests/wf-hd-batch-resume.cjs', 'blob': ('100644', '01180c037d9654522b96d07daae5669cb8a47c54')}],
     },
+    'tests/v4-abcd-r6.cjs': {
+        'before': ('100644', '51f21f6b263daafad9687369be0f4d2660102070'),
+        'after': ('100644', '83298bfbec419b2be18bfec31321ab31683ec40b'),
+        'tests': [{'path': 'tests/v4-abcd-r6.cjs', 'blob': ('100644', '83298bfbec419b2be18bfec31321ab31683ec40b')}],
+    },
     'tests/m150-photo-batch-recovery.cjs': {
         'before': ('100644', '89123dfd45616daad6f967ff5bc539ef51b30253'),
         'after': ('100644', '7313d2a86d9458f06ce6140751b0684bac951300'),
