@@ -19826,7 +19826,7 @@
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "e96c4f3f546b4bca640e7baa79bc2a518c1a1854",
+                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
                 "ci_run": 48451825723,
                 "ciArtifactId": 16357042108,
                 "output_sha256": "4fe6bc551fb343e3d4ea8eb929105aba7d95877943a58506a3c61b50d030423a"
@@ -20714,7 +20714,7 @@
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "e96c4f3f546b4bca640e7baa79bc2a518c1a1854",
+                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
                 "ci_run": 48451825723,
                 "ciArtifactId": 16357042108,
                 "output_sha256": "4fe6bc551fb343e3d4ea8eb929105aba7d95877943a58506a3c61b50d030423a"
@@ -20841,7 +20841,7 @@
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "e96c4f3f546b4bca640e7baa79bc2a518c1a1854",
+                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
                 "ci_run": 48451825723,
                 "ciArtifactId": 16357042108,
                 "output_sha256": "4fe6bc551fb343e3d4ea8eb929105aba7d95877943a58506a3c61b50d030423a"
