@@ -1,3 +1,13 @@
+## 2026-12-21｜I06-ENGINE-COUNT-PARITY-105-01：正式引擎目录与四份矩阵计数/ID 对齐
+
+- **发现**：运行时 `engine-registry.js` 明确 `formal=105`，`engines.js` 的正式目录 105 个唯一 ID；但 I06 描述和 M148D-104 审计文档仍以 104 为当前计数，容易将历史文件标识误当成当前正式目录数量。
+- **实证对照**：`docs/EF-G-104-engine-rule-matrix.csv`、`docs/EF-G-105-engine-rule-matrix.csv`、`docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv`、`docs/M148D-105-ENGINE-EXECUTION-MATRIX.csv` 四份矩阵均为 105 数据行，ID 集合与运行时正式目录一致；宿主验收 CSV 为 105 个 engine + 22 个 bug，共 127 条数据行。
+- **修复**：将 I06 当前功能标签与审计文档当前计数校正为 105；保留文件名中的历史“104”标识及历史 dated notes；扩展 `tests/v4-builtin-management-dom.py`，对运行时目录、四份矩阵和 105+22 宿主验收 CSV 做精确集合断言。同步 Guard test/gate pins。
+- **准入边界**：此项只解决目录/矩阵静态身份一致性，不改变 I06 的 OPEN 状态；105 个引擎逐站 Windows Chrome 上传、站点接收、解析、分页、恢复与图库归属仍须各自真实回执，不能用矩阵数量或 DOM 模拟替代。
+- **状态**：源码测试、I06 JSON 和审计文档已提交；等待新 HEAD 的全量 Python DOM、CJS、Guard 和主准入复测。
+
+---
+
 ## 2026-12-21｜MAIN-ADMISSION-UBUNTU-26-APT-403-01：主准入 Chromium 环境失败修复
 
 - **失败证据**：PR HEAD `8e6e825ad13a221c98843f02f59db84182a11017`，Main Run `50770041416` 的全量 CJS 差分 artifact `17424622141` 明确 **392/392 PASS、0 FAIL**；但主准入在 `Prepare browser for offline integration checks` 失败，随后 Chromium 步骤按依赖关系 SKIPPED。
