@@ -3,7 +3,7 @@ const fs=require('node:fs');
 async function exercise(src,coreSrc){
  const rows=[],eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
  const module={exports:{}};new Function("module","globalThis",coreSrc)(module,{});const core=module.exports;core.sha256Bytes=async()=>"a".repeat(64);
- const i=src.indexOf("function statusLabel("),j=src.indexOf("function refreshDurableAudit()",i);if(i<0||j<=i)throw Error("source anchors");
+ const i=src.indexOf("async function commitFallbackVerification("),j=src.indexOf("function refreshDurableAudit()",i);if(i<0||j<=i)throw Error("source anchors");
  for(const mode of ["stable","stale-render-hash","stale-render-size","stale-render-task","deleted","keys-reordered","changed-during-read","legacy-stable","legacy-changed-during-read","cancel","raw-dimension-fallback"]){
   let statusNodes=[];
   try{
