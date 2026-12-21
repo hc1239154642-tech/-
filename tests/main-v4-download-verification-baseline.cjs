@@ -54,7 +54,7 @@ function exerciseIdentity(src){
  return cases.map(([name,records,count])=>{const groups=Q.summarize(records);let pass=groups.length===count;if(name.startsWith('distinct original'))pass=pass&&groups.some(g=>g.completed)&&groups.some(g=>g.failed);return {name,pass}});
 }
 const identityRows=exerciseIdentity(fs.readFileSync('quality-core.js','utf8'));
-const module={exports:{}};new Function("module","globalThis",fs.readFileSync('quality-core.js','utf8'))(module,{});
-const malformed=module.exports.summarize({1:{id:1,taskId:"t",resultId:"r",taskCreatedAt:"1x",status:"completed",updatedAt:1}})[0];
+const qualityModule={exports:{}};new Function("module","globalThis",fs.readFileSync('quality-core.js','utf8'))(qualityModule,{});
+const malformed=qualityModule.exports.summarize({1:{id:1,taskId:"t",resultId:"r",taskCreatedAt:"1x",status:"completed",updatedAt:1}})[0];
 identityRows.push({name:"malformed generation is exposed as unknown",pass:malformed?.attempts?.[0]?.taskCreatedAt===null});
 for(const r of identityRows)console.log(r.pass?'PASS':'FAIL',r.name);if(identityRows.some(r=>!r.pass))process.exitCode=1;

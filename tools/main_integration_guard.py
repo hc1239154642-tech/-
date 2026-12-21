@@ -860,7 +860,7 @@ AUTHORIZED = {
         'before': ('100644', '3f63f0aa8daffd222b4d9734bdfe01454fb90a51'),
         'after': ('100644', '8f9d4210f449bc4fd1fddf55338b1ee2cc7f7e4f'),
         'tests': [
-            {'path': 'tests/main-v4-download-verification-baseline.cjs', 'blob': ('100644', '103cb50b8ace3fb519e61afef5949df52e896a46')},
+            {'path': 'tests/main-v4-download-verification-baseline.cjs', 'blob': ('100644', '85a63f4ed77ad634f7af8a536180810b2929ef9c')},
             {'path': 'tests/quality-core-sha256.cjs', 'blob': ('100644', '3552c829aabd134d0c48540ecdb5cb673cc4bb6a')},
         ],
 
