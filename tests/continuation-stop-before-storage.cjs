@@ -14,6 +14,7 @@ async function main() {
   const readResult = new Promise(resolve => { finishRead = resolve; });
   const writes = [];
   const existing = { taskId: 'task', createdAt: 1, images: [{ resultId: 'saved' }] };
+  let stored = { extractedImages: existing, 'galleryTask:task': existing }, reads = 0;
   const context = vm.createContext({
     galleryStorageKey: id => 'galleryTask:' + id,
     navigator: { locks: {} },
@@ -22,8 +23,8 @@ async function main() {
       preserveGalleryEvidence: snapshot => snapshot,
     },
     chrome: { storage: { local: {
-      get: async () => { beginRead(); return readResult; },
-      set: async values => { writes.push(values); },
+      get: async () => { reads++; if (reads === 1) { beginRead(); return readResult; } return { ...stored }; },
+      set: async values => { writes.push(values); Object.assign(stored, values); },
     } } },
   });
   const sanitizerStart=source.indexOf('function sanitizeGallerySourceProvenance('),sanitizerEnd=source.indexOf('\nfunction galleryStorageKey(',sanitizerStart),publisherStart=source.indexOf('function isActualPublisherPage('),publisherEnd=source.indexOf('\nfunction appendUnmergedResult(',publisherStart);
