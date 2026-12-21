@@ -51,40 +51,40 @@ with sync_playwright() as p:
  extract('https://example.com/ambiguous-load-more')
  ck(g.evaluate('window.__unsafeClicks')==0,'form, anchor and ambiguous load-more controls are not clicked')
 
-# Publisher OG and JSON-LD image values are exposed only as low-confidence candidates.
-g.set_content('''<!doctype html><html><head>
-  <meta property="og:image" content="https://assets.example/og-candidate.jpg">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","image":[{"url":"https://assets.example/jsonld-candidate.jpg"},"https://assets.example/jsonld-second.jpg"]}</script>
-  <script type="application/ld+json">{"@type":"Article","image":"javascript:alert(1)"}</script>
-</head><body><img src="https://assets.example/visible.jpg"></body></html>''')
-rows=extract('https://example.com/metadata-page')
-for name in ['og-candidate.jpg','jsonld-candidate.jpg','jsonld-second.jpg']:
- row=next((x for x in rows if name in x['url']),None)
- ck(bool(row),'publisher metadata candidate collected: '+name)
- ck(row.get('candidateKind')=='publisher-metadata' and row.get('candidateConfidence')=='low' and not row.get('originalUrl'),
-    'metadata candidate remains low confidence and is not promoted: '+name)
-ck(not any('javascript:' in x['url'] for x in rows),'unsafe metadata URL rejected')
+ # Publisher OG and JSON-LD image values are exposed only as low-confidence candidates.
+ g.set_content('''<!doctype html><html><head>
+   <meta property="og:image" content="https://assets.example/og-candidate.jpg">
+   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","image":[{"url":"https://assets.example/jsonld-candidate.jpg"},"https://assets.example/jsonld-second.jpg"]}</script>
+   <script type="application/ld+json">{"@type":"Article","image":"javascript:alert(1)"}</script>
+ </head><body><img src="https://assets.example/visible.jpg"></body></html>''')
+ rows=extract('https://example.com/metadata-page')
+ for name in ['og-candidate.jpg','jsonld-candidate.jpg','jsonld-second.jpg']:
+  row=next((x for x in rows if name in x['url']),None)
+  ck(bool(row),'publisher metadata candidate collected: '+name)
+  ck(row.get('candidateKind')=='publisher-metadata' and row.get('candidateConfidence')=='low' and not row.get('originalUrl'),
+     'metadata candidate remains low confidence and is not promoted: '+name)
+ ck(not any('javascript:' in x['url'] for x in rows),'unsafe metadata URL rejected')
 
-# Open shadow roots and same-origin iframe documents are scanned with a shared cap.
-g.set_content('''<!doctype html><html><body>
-  <div id="shadow-host"></div>
-  <iframe id="same-origin"></iframe>
-  <iframe id="cross-origin" src="https://cross-origin.example/blocked"></iframe>
-</body></html>''')
-g.evaluate('''()=> {
-  const host=document.querySelector('#shadow-host'),shadow=host.attachShadow({mode:'open'});
-  shadow.innerHTML='<img src="https://assets.example/shadow-image.png"><div id="shadow-pseudo"></div>';
-  const style=document.createElement('style');
-  style.textContent='#shadow-pseudo::before{content:"";display:block;width:10px;height:10px;background-image:url("https://assets.example/shadow-pseudo.png")}';
-  shadow.append(style);
-  const frame=document.querySelector('#same-origin');
-  frame.srcdoc='<img src="https://assets.example/frame-image.png"><div id="frame-pseudo"></div><style>#frame-pseudo::after{content:"";display:block;width:10px;height:10px;background-image:url("https://assets.example/frame-pseudo.png")}</style>';
-}''')
-g.wait_for_function("document.querySelector('#same-origin').contentDocument?.querySelector('img')")
-rows=extract('https://example.com/frame-page')
-for name in ['shadow-image.png','shadow-pseudo.png','frame-image.png','frame-pseudo.png']:
- ck(any(name in x['url'] for x in rows),'open shadow/same-origin iframe extracts '+name)
-ck(not any('cross-origin.example' in x['url'] for x in rows),'cross-origin iframe is not traversed')
+ # Open shadow roots and same-origin iframe documents are scanned with a shared cap.
+ g.set_content('''<!doctype html><html><body>
+   <div id="shadow-host"></div>
+   <iframe id="same-origin"></iframe>
+   <iframe id="cross-origin" src="https://cross-origin.example/blocked"></iframe>
+ </body></html>''')
+ g.evaluate('''()=> {
+   const host=document.querySelector('#shadow-host'),shadow=host.attachShadow({mode:'open'});
+   shadow.innerHTML='<img src="https://assets.example/shadow-image.png"><div id="shadow-pseudo"></div>';
+   const style=document.createElement('style');
+   style.textContent='#shadow-pseudo::before{content:"";display:block;width:10px;height:10px;background-image:url("https://assets.example/shadow-pseudo.png")}';
+   shadow.append(style);
+   const frame=document.querySelector('#same-origin');
+   frame.srcdoc='<img src="https://assets.example/frame-image.png"><div id="frame-pseudo"></div><style>#frame-pseudo::after{content:"";display:block;width:10px;height:10px;background-image:url("https://assets.example/frame-pseudo.png")}</style>';
+ }''')
+ g.wait_for_function("document.querySelector('#same-origin').contentDocument?.querySelector('img')")
+ rows=extract('https://example.com/frame-page')
+ for name in ['shadow-image.png','shadow-pseudo.png','frame-image.png','frame-pseudo.png']:
+  ck(any(name in x['url'] for x in rows),'open shadow/same-origin iframe extracts '+name)
+ ck(not any('cross-origin.example' in x['url'] for x in rows),'cross-origin iframe is not traversed')
 
-b.close()
+ b.close()
 print('TOTAL',n,'PASS; offline DOM and mock page URL')
