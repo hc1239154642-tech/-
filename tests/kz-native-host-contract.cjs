@@ -62,6 +62,14 @@ A.ok(host.includes('if (!snapshot.Ok)')&&host.includes('NATIVE_DIALOG_SNAPSHOT_F
 A.ok(host.includes('Sessions[s.Id] = s with { DialogArmed = false }'),'a failed re-arm must revoke any earlier dialog authorization');
 
 A.ok(host.includes('if (!s.DialogArmed)')&&host.includes('NATIVE_SESSION_NOT_ARMED'),'select must require a successful arm receipt');
+const selectStart=host.indexOf('private static Reply Select');
+const selectEnd=host.indexOf('private static Reply Ack',selectStart);
+const selectBody=selectStart>=0&&selectEnd>selectStart?host.slice(selectStart,selectEnd):'';
+A.ok(selectBody.indexOf('Sessions[s.Id] = ConsumeDialogArm(s)')>=0&&
+  selectBody.indexOf('ChromeFileDialog.SelectUnique')>selectBody.indexOf('Sessions[s.Id] = ConsumeDialogArm(s)'),
+  'select must consume its one-shot arm before UI Automation can invoke the picker');
+A.ok(host.includes('SELFTEST_DIALOG_ARM_ONE_SHOT'),'one-shot picker authorization must have a runtime self-test');
+
 A.ok(background.includes('"NATIVE_DIALOG_SNAPSHOT_FAILED"'),'snapshot failure must be a safe preselection fallback');
 
 const armIndex=background.indexOf('command:"arm"'),cameraClickIndex=background.indexOf('const armed=await chrome.scripting.executeScript');

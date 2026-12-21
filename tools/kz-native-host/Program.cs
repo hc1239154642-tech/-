@@ -199,6 +199,10 @@ internal static class Program
             return new Reply(r.RequestId ?? "", false, "NATIVE_FILE_EXPIRED", s.Id);
         if (!s.DialogArmed)
             return new Reply(r.RequestId ?? "", false, "NATIVE_SESSION_NOT_ARMED", s.Id);
+        // Consume the one-shot dialog authorization before touching UIA. A duplicate
+        // select request must re-arm against a fresh dialog snapshot.
+        s = ConsumeDialogArm(s);
+        Sessions[s.Id] = s;
         var result = ChromeFileDialog.SelectUnique(s.FinalPath, TimeSpan.FromSeconds(15), s.ExistingDialogHandles);
         if (!result.Ok) return new Reply(r.RequestId ?? "", false, result.Code, s.Id, s.ReceivedBytes, s.Sha256);
         return new Reply(r.RequestId ?? "", true, "NATIVE_PICKER_SELECTION_ISSUED", s.Id,
@@ -233,6 +237,9 @@ internal static class Program
         return s;
     }
 
+    private static UploadSession ConsumeDialogArm(UploadSession session) =>
+        session with { DialogArmed = false };
+
     private static bool IdentityMatches(Request r, UploadSession s) =>
         r.TaskId == s.TaskId && r.TabId == s.TabId && r.DocumentId == s.DocumentId &&
         r.Url == s.Url && r.SessionId == s.Id;
@@ -264,6 +271,9 @@ internal static class Program
         var changed = exact with { TabId = 8 };
         Check(IdentityMatches(exact, session), "SELFTEST_IDENTITY_EXACT");
         Check(!IdentityMatches(changed, session), "SELFTEST_IDENTITY_TAB");
+        var armedSession = session with { DialogArmed = true };
+        Check(!ConsumeDialogArm(armedSession).DialogArmed && !ConsumeDialogArm(armedSession).DialogArmed,
+            "SELFTEST_DIALOG_ARM_ONE_SHOT");
         var tempPath = session.Stream.Name;
         session.Stream.Dispose(); session.Hash.Dispose();
         try { File.Delete(tempPath); } catch { }
