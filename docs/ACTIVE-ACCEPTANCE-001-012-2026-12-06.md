@@ -1,3 +1,14 @@
+## 2026-12-21｜WINDOWS-CHROME-NATIVE-HOST-REAL-CHROME-01：真实 Chrome 首次执行失败定位与执行上下文修正
+
+- **失败证据**：PR #102 HEAD `4daa45576517d79eccf1e6e03e27b31aa3d21c40`，主准入 Run `50749923784` 的 `kz-native-host-windows` 在 Chrome for Testing `159.0.8154.112` 上已完成 Native Host 构建、安装、注册和卸载路径；真实 Chrome 启动后，扩展测试页显示 `ERR_BLOCKED_BY_CLIENT`，`chrome.runtime.connectNative` 不可用，失败点在扩展页面执行上下文，不是 Native Host 协议或注册表回读。
+- **根因边界**：旧夹具依赖从命令行加载的扩展页面 `test.html`，但 Chrome for Testing Runner 将该页面阻断；不能据此宣称协议成功，也不能把它归类为 Host 传输失败。
+- **修复**：将真实握手测试迁移到 Manifest V3 background service worker，声明 `background.service_worker`，由扩展安装事件/worker 启动触发 begin → chunk → finalize → ack；保留实际 Chrome Native Messaging 连接、逐条回复码、SHA-256/字节长度核对，以及安装后卸载与注册项清理断言。测试不再依赖被阻断的扩展 HTML 页面。
+- **Guard**：下一提交同步测试 Blob 和本台账 Blob；不放宽 Windows 主准入门禁。
+- **状态**：修复已提交，等待同一新 HEAD 的真实 Chrome Runner 复测；尚未计 PASS。Windows 用户桌面环境安装/卸载/回滚仍需独立验收。
+- **子代理**：本环境未提供真实子代理执行能力，本项未将并行审查冒充子代理成果。
+
+---
+
 ## 2026-12-21｜PR102-HEAD-25FBE04-CHROME137-LOAD-EXTENSION-ROOT-CAUSE-30：改用官方 Chrome for Testing 执行真实 Native Messaging
 
 - **根因证据**：Run `50749108531` 的 CDP `Runtime.evaluate` 读回扩展页实际为 `chrome-error://chromewebdata/`，正文 `onochgdfckecfknpfodgdobjhipccmfl is blocked / ERR_BLOCKED_BY_CLIENT`，`chrome.runtime` API 不存在。Chrome 进程及 target 存在，但扩展未被安装。官方 Chrome 文档与 Chromium Extensions 公告确认：Chrome 137 起 branded Chrome 移除 `--load-extension`，Chrome 142 起旧 `--disable-features=DisableLoadExtensionCommandLineSwitch` workaround 不再有效；Chrome for Testing / 非 branded Chromium 保留该测试开关。
