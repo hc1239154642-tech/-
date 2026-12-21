@@ -1578,6 +1578,7 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+**2026-12-21｜SHA 合并组保留多来源结果身份（QUALITY-RESULT-PROVENANCE-30）**：第二轮数据链交叉审查发现 `logicalKey` 为同任务/代次下相同 SHA-256 合并不同 `resultId`，但 summary 只保留首条 `resultId`，attempt 与 CSV 每行也复用 group.resultId，导致字节去重后来源结果关联丢失。修复为 group.resultIds 去重集合 + 每个 attempt 独立 resultId；CSV/JSON 每行输出对应 attempt 的 resultId，并附组内 resultIds；导出 schema 版本提升到 1.19.29。新增跨结果 ID 合并仍保留逐次来源关联的回归断言。
 **2026-12-21｜下载账本双迁移标记回归对齐（DOWNLOAD-MIGRATION-MARKERS-29）**：新加的旧零代次规范化使用独立 marker，原迁移幂等测试仍把 meta 记录数固定为 1，造成测试与合法新迁移状态不一致。已改为断言 legacy snapshot 与 generation normalization 两个精确 marker 均存在，而不是仅按数量判断；保留删除后再次 migrate 不复活记录的原断言。
 **2026-12-21｜下载生产者不再写入伪造代次零（DOWNLOAD-PRODUCER-27）**：第二轮沿真实生产链追到 `background.js`：`downloadTaskGeneration` 将“字段缺失”和“显式无效值”都折叠成 0，随后 `queuedAudit` 无条件持久化 `taskCreatedAt:0`；这与 `quality-core.js` 的规则“缺字段才是 legacy，显式 0 是 malformed”冲突。修复生产者：缺字段返回 legacy 0 但在账本中不写代次字段；正安全整数/规范数字字符串写入规范数值；显式 malformed 值在下载提交前 fail-closed，不触发浏览器下载。补充原子下载集成测试：legacy 不落 0、malformed 单项隔离不拖累其他下载。
 **2026-12-21｜下载代次边界按生产数据契约收紧（DOWNLOAD-GENERATION-BOUNDARY-26）**：第三轮故障注入暴露上一版将显式 `taskCreatedAt:0` 也接受为 legacy，与当前 Guard/质量历史测试的 fail-closed 约定冲突。现恢复明确规则：字段缺失才是 legacy generation 0；显式正安全整数及规范数字字符串有效；显式 0、空值、空白字符串、布尔值、非整数和越界值均隔离为 malformed。保留核验结果字段存在性：旧记录缺字段时不伪造 0；显式 0 不得冒充旧记录。修正对应反例，保留数字字符串与数值型相同代次归一化。

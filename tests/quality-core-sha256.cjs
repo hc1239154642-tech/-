@@ -61,6 +61,15 @@ const {webcrypto,createHash}=require('node:crypto');
  A.equal(generationGroups.length,2,'reused task ID/result ID across generations must produce separate quality groups');
  A.equal(generationGroups.find(g=>g.attempts.length===3)?.attempts.length,3,'numeric and numeric-string values for one generation must remain grouped');
  A.equal(generationGroups.find(g=>g.attempts.length===1)?.attempts[0].taskCreatedAt,1700000000200);
+ const crossResultGroup=Q.summarize({
+  '28':{...record,id:28,resultId:'result-A',taskCreatedAt:1700000000100,identityHash:sharedHash,updatedAt:4},
+  '29':{...record,id:29,resultId:'result-B',taskCreatedAt:1700000000100,identityHash:sharedHash,updatedAt:5}
+ })[0];
+ A.deepEqual(crossResultGroup.resultIds,['result-A','result-B'],'same-byte grouping must retain every result identity');
+ A.equal(crossResultGroup.attempts[1].resultId,'result-B');
+ A.equal(Q.rows([crossResultGroup])[1].resultId,'result-B');
+ A.equal(Q.rows([crossResultGroup])[1].resultIds,'result-A|result-B');
+
  const noncanonicalGenerationGroups=Q.summarize({'27':{...record,id:27,taskCreatedAt:' 1700000000100',identityHash:sharedHash,updatedAt:4}});
  A.equal(noncanonicalGenerationGroups.length,1);
  A.equal(noncanonicalGenerationGroups[0].attempts[0].taskCreatedAt,null,'whitespace generation is exposed as unknown and isolated');

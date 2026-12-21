@@ -58,4 +58,7 @@ const identityRows=exerciseIdentity(fs.readFileSync('quality-core.js','utf8'));
 const qualityModule={exports:{}};new Function("module","globalThis",fs.readFileSync('quality-core.js','utf8'))(qualityModule,{});
 const malformed=qualityModule.exports.summarize({1:{id:1,taskId:"t",resultId:"r",taskCreatedAt:"1x",status:"completed",updatedAt:1}})[0];
 identityRows.push({name:"malformed generation is exposed as unknown",pass:malformed?.attempts?.[0]?.taskCreatedAt===null});
+const provenance=qualityModule.exports.summarize({1:{id:1,taskId:"t",resultId:"result-a",identityHash:"a".repeat(64),taskCreatedAt:1,status:"completed",updatedAt:1},2:{id:2,taskId:"t",resultId:"result-b",identityHash:"a".repeat(64),taskCreatedAt:1,status:"completed",updatedAt:2}})[0];
+const provenanceRows=qualityModule.exports.rows([provenance]);
+identityRows.push({name:"same-byte group preserves every result identity",pass:provenance.resultIds?.length===2&&provenance.attempts[1].resultId==="result-b"&&provenanceRows[1].resultId==="result-b"&&provenanceRows[1].resultIds==="result-a|result-b"});
 for(const r of identityRows)console.log(r.pass?'PASS':'FAIL',r.name);if(identityRows.some(r=>!r.pass))process.exitCode=1;
