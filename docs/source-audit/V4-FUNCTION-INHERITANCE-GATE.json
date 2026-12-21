@@ -19790,7 +19790,7 @@
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "e96c4f3f546b4bca640e7baa79bc2a518c1a1854",
+                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
                 "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
@@ -20688,7 +20688,7 @@
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "e96c4f3f546b4bca640e7baa79bc2a518c1a1854",
+                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
                 "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
@@ -20815,7 +20815,7 @@
               },
               {
                 "path": "tests/main-v4-retry-final-write-fence.cjs",
-                "blob": "e96c4f3f546b4bca640e7baa79bc2a518c1a1854",
+                "blob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
                 "historical_commit": "f3b3a6463bb313b7c3c93397589d54c5878d2a35"
               },
               {
