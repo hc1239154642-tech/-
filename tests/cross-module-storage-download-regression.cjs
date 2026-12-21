@@ -7,7 +7,7 @@ const Q=require('../gallery-quality.js');
 const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
 const data = {};
 const ledger = new Map();
-let downloadSearchResult = [], downloadSearchCalls=[], downloadSearchImpl=null, failLedgerPutCount = 0, downloadChangeListener = null, alarmListener=null, startupListener=null, cancelledDownloads = [], legacyMigrationDone=false;
+let downloadCalls=[], downloadSearchResult = [], downloadSearchCalls=[], downloadSearchImpl=null, failLedgerPutCount = 0, downloadChangeListener = null, alarmListener=null, startupListener=null, cancelledDownloads = [], legacyMigrationDone=false;
 const storage = {
   async get(keys) {
     if (typeof keys === 'string') keys = [keys];
@@ -18,7 +18,7 @@ const storage = {
 };
 const context = vm.createContext({
   chrome: {storage: {local: storage}, downloads: {
-    async download() { return 3; }, async search({id}={}) { downloadSearchCalls.push(id);return downloadSearchImpl?downloadSearchImpl(id):downloadSearchResult.filter(item=>item.id===id); }, async cancel(id) { cancelledDownloads.push(id); }, onChanged: { addListener(fn) { downloadChangeListener=fn; } }
+    async download(options) { downloadCalls.push(options); return 3; }, async search({id}={}) { downloadSearchCalls.push(id);return downloadSearchImpl?downloadSearchImpl(id):downloadSearchResult.filter(item=>item.id===id); }, async cancel(id) { cancelledDownloads.push(id); }, onChanged: { addListener(fn) { downloadChangeListener=fn; } }
   }, alarms:{created:[],cleared:[],async create(name,options){this.created.push({name,options});},async clear(name){this.cleared.push(name);},onAlarm:{addListener(fn){alarmListener=fn;}}},runtime:{onStartup:{addListener(fn){startupListener=fn;}}}},
   navigator: {locks: {}},
   JingSouGalleryQuality: {
