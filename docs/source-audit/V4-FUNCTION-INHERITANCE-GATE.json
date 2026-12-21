@@ -21680,7 +21680,7 @@
             "dependencies": [
               {
                 "path": "tests/main-v4-m151-identity-compat.cjs",
-                "blob": "48c837761600cec04219b9780920e57a4e4a17d5"
+                "blob": "bbe68127d8b23aed3930fdcfd95589c17c892a71"
               }
             ],
             "host_acceptance": "NOT_RUN",
@@ -21753,7 +21753,7 @@
             "dependencies": [
               {
                 "path": "tests/main-v4-m151-identity-compat.cjs",
-                "blob": "48c837761600cec04219b9780920e57a4e4a17d5"
+                "blob": "bbe68127d8b23aed3930fdcfd95589c17c892a71"
               }
             ],
             "host_acceptance": "NOT_RUN",
