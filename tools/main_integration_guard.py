@@ -3657,7 +3657,7 @@ PINNED_FILES = (
     ('tests/kz-native-host-protocol.cjs', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74'),
     ('tests/kz-native-host-uninstall-safety.ps1', 'f2924bf5ae7ebee2e0b3cc60904e58b5c708f950'),
     ('tests/kz-native-host-install-safety.ps1', '655f1db0b2759c1080711b915327dcc50e2ef1d4'),
-    ('tests/kz-native-host-chrome-handshake.ps1', '620438150d212146c8b0b48174a4d293a0d636ad'),
+    ('tests/kz-native-host-chrome-handshake.ps1', 'fccb83cdf73174e5457c6aaa1613574ffc01bcdc'),
     ('.github/workflows/download-evidence-consistency.yml', '9040259f5037d8b0e25e23c001a3449f7478f3f2'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
     ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '6ca6fd0ceb27e0e14cadd6ffe98e976247ddf590'),
