@@ -2554,7 +2554,7 @@ AUTHORIZED = {
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '3885932c60d99340424e5014c8f19d3db43152d8')},
             {'path': 'tests/main-v4-gallery-close-reopen.cjs', 'blob': ('100644', 'b3a1963a3a63d06223a6a349426249fca9380fdd')},
             {'path': 'tests/main-v4-gallery-writer-generation-alias.cjs', 'blob': ('100644', '8acebd01ed4ebb7f0147ed0b5052c86e7dd43394')},
-            {'path': 'tests/main-v4-live-failure-generation.cjs', 'blob': ('100644', '53d780827afb76d4618e4febe073ef9af3b0525f')},
+            {'path': 'tests/main-v4-live-failure-generation.cjs', 'blob': ('100644', 'e4791ec28ddc2b82b9189b2d748df88776c6804a')},
             {'path': 'tests/main-v4-live-publish-generation.cjs', 'blob': ('100644', '33403fc597d5425d6faf04d6b6db9e898624a9bf')},
             {'path': 'tests/main-v4-legacy-a35eb3a2.cjs', 'blob': ('100644', 'd864d146b2a692f756b70e525215393b98615729')},
             {'path': 'tests/main-v4-legacy-bf199538.cjs', 'blob': ('100644', 'f1636f7a9f905ca636af10f00d7dc141b801df0e')},
