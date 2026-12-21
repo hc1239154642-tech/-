@@ -321,9 +321,9 @@ AUTHORIZED = {
     },
     'tests/page-image-details.cjs': {
         'before': None,
-        'after': ('100644', '984977b46ca106d61090fc9a26c399ecb6252b05'),
+        'after': ('100644', '2e3c185b58734fb160415758bd059b9cbdb1d590'),
         'test': 'tests/page-image-details.cjs',
-        'test_blob': ('100644', '984977b46ca106d61090fc9a26c399ecb6252b05'),
+        'test_blob': ('100644', '2e3c185b58734fb160415758bd059b9cbdb1d590'),
     },
     'tests/wf-hd-background.cjs': {
         'before': ('100644', 'bd3ddce4d86bcb10ba7a0b0528d12b4589975b54'),
@@ -556,9 +556,9 @@ AUTHORIZED = {
     },
     'page-image-details.js': {
         'before': None,
-        'after': ('100644', '4377085edcb7a567882435b2d03e99b1cf1642ba'),
+        'after': ('100644', '4f5b21b38023aa999dbab0e757590204f4062c45'),
         'tests': [
-            {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '984977b46ca106d61090fc9a26c399ecb6252b05')},
+            {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '2e3c185b58734fb160415758bd059b9cbdb1d590')},
         ],
     },
     'gallery-hd-background.js': {
@@ -566,6 +566,7 @@ AUTHORIZED = {
         'after': ('100644', '4a00900ad1f0e55e8878ec5cf686daec2e810693'),
         'tests': [
             {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', 'be9eba02e75b0b1efe1c55d247f158435e4ab3ab')},
+            {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '2e3c185b58734fb160415758bd059b9cbdb1d590')},
             {'path': 'tests/wf-hd-background-dom.py', 'blob': ('100644', 'be30b2604b17636057da6f8da3dd5c440fa6b4fa')},
             {'path': 'tests/wf-hd-background.cjs', 'blob': ('100644', '4d62960b05279bc3327a6fa5c7aa665609a27cfa')},
         ],
@@ -2587,7 +2588,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '21b5de67c8ccfcb6de6689bce5df20723ef10e97'),
+        'after': ('100644', '345cec922aec8aaea55131d0d6ef38338b3bce41'),
         'tests': [
             {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '229e1b69fcae6240e6e2f4d54084bb26c79be831')},
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '3885932c60d99340424e5014c8f19d3db43152d8')},
@@ -2597,6 +2598,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', 'b61fb0c12f6b762dbdc22856ce59a8c3db9bbcdb')},
             {'path': 'tests/m150-photo-batch-recovery.cjs', 'blob': ('100644', '7313d2a86d9458f06ce6140751b0684bac951300')},
             {'path': 'tests/main-v4-product-download-context.cjs', 'blob': ('100644', 'c30a280955db47c06c19065926f62d67d576dd3a')},
+            {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '2e3c185b58734fb160415758bd059b9cbdb1d590')},
         ],
     },
     'gallery-fusion-v3.js': {
@@ -2661,7 +2663,7 @@ AUTHORIZED = {
     },
     'gallery-quality.js': {
         'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
-        'after': ('100644', 'b0f12a7987d3aa073aab2547cdeb1874af530333'),
+        'after': ('100644', 'c20d3b1dc31e13a241b27fa77bf803cf79fda78e'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
         'test_blob': ('100644', 'bbe68127d8b23aed3930fdcfd95589c17c892a71'),
         'tests': [
@@ -3518,7 +3520,7 @@ PINNED_FILES = (
     ('diagnostics.js', '97780d01a69743826a8ef92fb3c53f48133b76f7'),
     ('tests/wf-hd-batch-resume.cjs', '01180c037d9654522b96d07daae5669cb8a47c54'),
     ('tests/r15-s63-r12-site-pagination-policy.cjs', '1bf15c0e2a69b108dbc2761c73b05e0cd8ac4847'),
-    ('tests/page-image-details.cjs', '984977b46ca106d61090fc9a26c399ecb6252b05'),
+    ('tests/page-image-details.cjs', '2e3c185b58734fb160415758bd059b9cbdb1d590'),
     ('tests/wf-hd-background.cjs', '4d62960b05279bc3327a6fa5c7aa665609a27cfa'),
     ('tests/g-action-chain.cjs', 'c451736ed6165416d339bff2ad79edfee328dfce'),
     ('tests/main-v4-legacy-21081725.cjs', '788598a1fb473a36991dd7d5cac7ed632340ef7f'),
