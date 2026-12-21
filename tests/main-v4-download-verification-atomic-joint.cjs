@@ -108,8 +108,8 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
  // A read/digest fault must not submit that item or reject the entire batch.
  const start=backgroundSrc.indexOf('const activeDownloadKeys='),end=backgroundSrc.indexOf('let fluxDownBatchActive',start);
  ok(start>=0&&end>start);
- for(const concurrency of [1,3])for(const mode of ['normal','first-read','last-read','all-read','hash-after-reserve','existing-duplicate'])await test('batch download '+concurrency+' '+mode,async()=>{
-  const ids=['a','b','c'],entries=ids.map(resultId=>({taskId:'T',resultId,url:'https://images.example/'+resultId+'.jpg'}));
+ for(const concurrency of [1,3])for(const mode of ['normal','first-read','last-read','all-read','hash-after-reserve','existing-duplicate','invalid-generation'])await test('batch download '+concurrency+' '+mode,async()=>{
+  const ids=['a','b','c'],entries=ids.map(resultId=>({taskId:'T',resultId,url:'https://images.example/'+resultId+'.jpg',...(mode==='invalid-generation'&&resultId==='b'?{taskCreatedAt:'bad'}:{})}));
   const submitted=[],audited=[],hashCounts=new Map();let reads=0;
   const env={URL,TextEncoder,console:{warn(){}},downloadAuditQueue:Promise.resolve(),
    crypto:{subtle:{digest:async(_algorithm,bytes)=>{
@@ -126,13 +126,13 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
   };
   const api=new Function(...Object.keys(env),backgroundSrc.slice(start,end)+'\nreturn {downloadImages,activeDownloadKeys};')(...Object.values(env));
   const receipt=await api.downloadImages(entries);
-  const failed=mode==='all-read'?3:['first-read','last-read','hash-after-reserve'].includes(mode)?1:0;
+  const failed=mode==='all-read'?3:['first-read','last-read','hash-after-reserve','invalid-generation'].includes(mode)?1:0;
   const skipped=mode==='existing-duplicate'?1:0,queued=3-failed-skipped;
   eq(receipt.failed,failed);eq(receipt.queued,queued);eq(receipt.skippedDuplicates,skipped);
-  eq(receipt.failureReasons,failed?{'下载记录核验失败':failed}:{});
+  eq(receipt.failureReasons,mode==='invalid-generation'?{'下载任务代次无效':1}:failed?{'下载记录核验失败':failed}:{});
   eq(submitted.length,queued);eq(audited.length,queued);eq(api.activeDownloadKeys.size,0);
   eq(new Set(audited.map(x=>x.resultId)).size,queued);
-  for(const row of audited){ok(ids.includes(row.resultId));eq(row.taskId,'T');ok(submitted.includes('https://images.example/'+row.resultId+'.jpg'));}
+  for(const row of audited){ok(ids.includes(row.resultId));eq(row.taskId,'T');ok(submitted.includes('https://images.example/'+row.resultId+'.jpg'));if(mode==='normal')ok(!Object.hasOwn(row,'taskCreatedAt'),'legacy download must not persist synthetic generation zero');}
   if(mode==='hash-after-reserve'||mode==='existing-duplicate')ok(!audited.some(x=>x.resultId==='b'));
  });
  return rows;

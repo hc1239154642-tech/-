@@ -1578,6 +1578,7 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+**2026-12-21｜下载生产者不再写入伪造代次零（DOWNLOAD-PRODUCER-27）**：第二轮沿真实生产链追到 `background.js`：`downloadTaskGeneration` 将“字段缺失”和“显式无效值”都折叠成 0，随后 `queuedAudit` 无条件持久化 `taskCreatedAt:0`；这与 `quality-core.js` 的规则“缺字段才是 legacy，显式 0 是 malformed”冲突。修复生产者：缺字段返回 legacy 0 但在账本中不写代次字段；正安全整数/规范数字字符串写入规范数值；显式 malformed 值在下载提交前 fail-closed，不触发浏览器下载。补充原子下载集成测试：legacy 不落 0、malformed 单项隔离不拖累其他下载。
 **2026-12-21｜下载代次边界按生产数据契约收紧（DOWNLOAD-GENERATION-BOUNDARY-26）**：第三轮故障注入暴露上一版将显式 `taskCreatedAt:0` 也接受为 legacy，与当前 Guard/质量历史测试的 fail-closed 约定冲突。现恢复明确规则：字段缺失才是 legacy generation 0；显式正安全整数及规范数字字符串有效；显式 0、空值、空白字符串、布尔值、非整数和越界值均隔离为 malformed。保留核验结果字段存在性：旧记录缺字段时不伪造 0；显式 0 不得冒充旧记录。修正对应反例，保留数字字符串与数值型相同代次归一化。
 **2026-12-21｜下载身份解析器结构回归修正（QUALITY-ID-PARSER-25）**：第三轮语法与旧新差分审查发现上一轮自动修正 `validDownloadId` 时把字符串规范化放进了条件块，导致数值 ID 路径失去 return，函数边界也错位；同时 taskGeneration 正则仍为双反斜杠。已恢复完整 ID 规范化函数与单反斜杠十进制正则，并移除字符串 trim，严格拒绝空白包裹的非规范代次；修复测试文件残留的字面量换行转义。需在新 HEAD 重新跑完整 CJS、质量核验、Guard；文本检查不是执行通过。
 **2026-12-21｜质量测试 CommonJS 顶层绑定冲突预防（QUALITY-TEST-CJS-SCOPE-23）**：第二轮语法/装载交叉检查发现新增的摘要投影反例使用顶层 `const module`，会与 Node CommonJS 包装器注入的 `module` 参数重声明冲突。改为 `qualityModule`，保持测试在 CommonJS 环境可加载；该修复先纳入本轮同批回归，不以源码提交成功视为测试通过。

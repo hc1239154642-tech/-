@@ -1184,7 +1184,7 @@ AUTHORIZED = {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
         'after': ('100644', 'be22e74b2075a33946b8fc4908030ca77c3243cb'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
-        'test_blob': ('100644', 'd9400bba7cb345ec6991c59288ff7a70bf11c053'),
+        'test_blob': ('100644', '0dccabba8c570f651cc9a04e3a66aff673950ee7'),
 
 
 
@@ -1200,7 +1200,7 @@ AUTHORIZED = {
         'before': ('100644', 'b568936d46635abcb1edc363608e818567cda959'),
         'after': ('100644', '85d3bb985e7c6f758a6253710fdc96bc3eb21b74'),
         'tests': [
-            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'd9400bba7cb345ec6991c59288ff7a70bf11c053')},
+            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', '0dccabba8c570f651cc9a04e3a66aff673950ee7')},
             {'path': 'tests/quality-core-sha256.cjs', 'blob': ('100644', '52343658912c718759217127dda92c9604703b5b')},
         ],
 
@@ -1218,7 +1218,7 @@ AUTHORIZED = {
         'before': ('100644', '4c89ca0fc9d71e86e169d6e6271a1c7c6d385e16'),
         'after': ('100644', '3c0492c4bf3e6b709493338623866171e0a5e413'),
         'tests': [
-            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'd9400bba7cb345ec6991c59288ff7a70bf11c053')},
+            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', '0dccabba8c570f651cc9a04e3a66aff673950ee7')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
         ],
 
@@ -2524,7 +2524,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'e88652dca8534adc641e622730c8084fc16ca094'),
+        'after': ('100644', 'c1d3c14cad551bcd4b6d71c3ac7835d40018f9a1'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '3178242e87535984e7a9a4970c6518751d00b4bd')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},

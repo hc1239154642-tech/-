@@ -7678,21 +7678,23 @@ chrome.downloads.onChanged.addListener(delta=>{
 // Serialize admission per image identity while requests may overlap.
 const activeDownloadKeys=new Set();
 function downloadTaskGeneration(item) {
-  const value=item?.taskCreatedAt;
-  if(typeof value==="number")return Number.isSafeInteger(value)&&value>0?value:0;
-  if(typeof value==="string"&&/^[1-9]\d*$/.test(value.trim())){
-    const parsed=Number(value.trim());
-    return Number.isSafeInteger(parsed)&&parsed>0?parsed:0;
+  if(!Object.hasOwn(item||{},"taskCreatedAt"))return 0;
+  const value=item.taskCreatedAt;
+  if(typeof value==="number")return Number.isSafeInteger(value)&&value>0?value:null;
+  if(typeof value==="string"&&/^[1-9]\d*$/.test(value)){
+    const parsed=Number(value);
+    return Number.isSafeInteger(parsed)&&parsed>0?parsed:null;
   }
-  return 0;
+  return null;
 }
 function downloadLegacyIdentity(item) {
   return item?.taskId && item?.resultId ? JSON.stringify([String(item.taskId),String(item.resultId)]) : "";
 }
 function downloadIdentity(item) {
-  return item?.taskId && item?.resultId
-    ? JSON.stringify([String(item.taskId),downloadTaskGeneration(item),String(item.resultId)])
-    : "";
+  const generation=downloadTaskGeneration(item);
+  return item?.taskId&&item?.resultId&&generation!==null
+    ?JSON.stringify([String(item.taskId),generation,String(item.resultId)])
+    :"";
 }
 async function downloadIdentityHash(item) {
   // Keep the durable legacy hash stable for history compatibility; generation
@@ -7752,7 +7754,9 @@ async function downloadImages(entries) {
   const downloadOne = async (item, index) => {
     let lock="";
     try {
-    lock=await reserveDownloadIdentity(item);
+    const generation=downloadTaskGeneration(item);
+     if(generation===null){fail("下载任务代次无效");return;}
+     lock=await reserveDownloadIdentity(item);
     if(lock===null){skippedDuplicates++;return;}
     const identityHash=await downloadIdentityHash(item);
     const url = item.downloadUrl || item.originalUrl || item.url;
@@ -7790,14 +7794,14 @@ async function downloadImages(entries) {
       const originalVerified = !converted && url === item.verifiedOriginalUrl &&
         JingSouGalleryQuality.verifiedOriginalMatches(item) && !!originalByteEvidence &&
         item.photoEvidenceSyncStatus==="synced" && typeof item.photoEvidenceId==="string" && !!item.photoEvidenceId &&
-        typeof item.taskId==="string" && !!item.taskId && downloadTaskGeneration(item)>0 &&
+        typeof item.taskId==="string" && !!item.taskId && generation>0 &&
         typeof item.resultId==="string" && !!item.resultId && typeof item.sourceEngine==="string" && !!item.sourceEngine;
       const queuedAudit={
         status:"queued",identityHash,resultId:String(item.resultId||"").slice(0,140),
         sourceEngine:String(item.sourceEngine||"").slice(0,100),
         originalLinkStatus:String(item.originalLinkStatus||"unknown").slice(0,40),
         taskId:String(item.taskId||"").slice(0,140),
-        taskCreatedAt:downloadTaskGeneration(item),
+        ...(generation>0?{taskCreatedAt:generation}:{}),
         requestedQuality:String(item.requestedQuality||"").slice(0,35),
         retryMode:String(item.retryMode||"").slice(0,20),
         previewWidth:Math.max(0,Number(item.width)||0),
