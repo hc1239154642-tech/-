@@ -98,7 +98,7 @@ AUTHORIZED = {
     },
     'tools/kz-native-host/Program.cs': {
         'before': None,
-        'after': ('100644', 'c1f1aa796e8989e22edb9a3fe28183978b4000a2'),
+        'after': ('100644', 'e9eaeb1d74169c455b4168218ec45607bb87c983'),
         'tests': [
             {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '4562925369ce38afbd7a8a74822d1ab6abf3255c')},
             {'path': 'tests/kz-native-host-protocol.cjs', 'blob': ('100644', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74')},
@@ -1829,9 +1829,9 @@ AUTHORIZED = {
     },
     'tests/v4-builtin-management-dom.py': {
         'before': ('100644', '1a5ec83d819fc5fac11ec5c6615d1027417f34cb'),
-        'after': ('100644', '01407bd0886839a69e95e2de54294162a74e9d4a'),
+        'after': ('100644', 'd94e1ebbdad5d5eb86de99dd4f35db6a5d091822'),
         'test': 'tests/v4-builtin-management-dom.py',
-        'test_blob': ('100644', '01407bd0886839a69e95e2de54294162a74e9d4a'),
+        'test_blob': ('100644', 'd94e1ebbdad5d5eb86de99dd4f35db6a5d091822'),
 
 
 
@@ -1842,6 +1842,12 @@ AUTHORIZED = {
 
 
 
+    },
+    'docs/M148D-104-ENGINE-BUG22-AUDIT.md': {
+        'before': ('100644', '64eb0b41700336e1d76016743b361bfec363a1c7'),
+        'after': ('100644', '4aee8ded428bc4ecf995a62a1ae8cb1aec5ffb80'),
+        'test': 'tests/v4-builtin-management-dom.py',
+        'test_blob': ('100644', 'd94e1ebbdad5d5eb86de99dd4f35db6a5d091822'),
     },
     'group-settings-transfer.js': {
         'before': ('100644', '15bb65aea7c443259fecf671c208177012148627'),
