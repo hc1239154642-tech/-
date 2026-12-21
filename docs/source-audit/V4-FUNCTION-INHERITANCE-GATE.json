@@ -178,9 +178,12 @@
         "tests/main-v4-gallery-keyword-learner-joint.cjs",
         "tests/main-v4-engine-gestures.cjs",
         "tests/main-v4-engine-open-publisher-joint.cjs",
-        "tests/main-v4-batch-gallery-identity-joint.cjs"
+        "tests/main-v4-batch-gallery-identity-joint.cjs",
+        "download-ledger.js",
+        "quality-core.js",
+        "quality-manager.js"
       ],
-      "gap": "2026-12-08: 9f959e5c54fb3a21b16e39c7881ce37b82e31c6f restores M148 explicit asset digest and stale-audit identity fence in gallery-quality; actual production V8 fixed-URL fixture old 2/9 new 9/9, existing M151 regression extended. Full CI, native download and independent review NOT_RUN. | 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Gallery original evidence final-write fence, download ledger snapshots and per-item failure isolation regressions pass. Real original bytes, browser download files/format/quality, permission and desktop downloader remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: local tests pass; cross-gallery actual storage, legacy migration and desktop downloader remain open; B04 FluxDown public URL admission and configuration recheck tested with mock transport, actual desktop task receipt and native aria2 installation remain OPEN; evidence-only card invalidation historical 3/10, prior 6/10, new 10/10 on identical mock-card reconciliation; full native evidence workflow still open.; metadata-only storage updates previously cleared all preview pixel evidence, same task and unchanged unique preview identity now retain session evidence, 15/15 local checks; full evidence workflow OPEN.; publisher indexing now locks before permission request, checks exact task generation before network reads and rotates failed origins across explicit batches; per-card evidence popover limited to exact card scope. Differential 1/8 -> 8/8, original scope handlers 9/9, evidence refresh 10/10, pixel retention 15/15. Actual website proof and all eleven actions full product flow remain open.; visual scoring fair explicit batches and exact card/task generation fences, keyword second-search stale reference invalidation, current local-HD batch card resolution. Differential scoring 3/9 -> 9/9, keyword context 0/6 -> 6/6; HD actual offline DOM 4/4. All eleven actions full product flow remains unclosed.; download dispatch exact task generation, unique card and persisted source/choice recheck; focused V8 differential 4/12 -> 12/12 with mocked storage/transport. Full product/host acceptance remains OPEN.; selected search now rechecks exact persisted card/task before and after reference read and prior to dispatch; triple source comparison 7/13 historical, 7/13 previous, 13/13 corrected (isolated fixture). Full gallery product acceptance OPEN.; Card clipboard, single original audit, source/original/associated navigation and direct local-HD entry now revalidate durable card identity. Focused regression 52/52 on extracted actual production handlers with mock transport; permission request initiated in click turn, durable read precedes image probe. Native browser navigation/context menu, clipboard, local non-HTTP link behavior, host permission UI, full 11-action workflow remain OPEN.; Current-gallery per-engine tooltip exposes file handoff, observed route and bounded valid unique result counts separately; shared receipt link checked against task/engine. Six focused display cases pass; native tooltip and full gallery interaction remain open.; Bug chain export now binds initial task and generation before async storage read, suppresses stale success/error display. Four actual-function mock transport tests pass. Already initiated external download cannot be undone.; Bookmark query contract aligned across history save/recovery and gallery snapshot; same-input V8 8/15 -> 15/15 (mock storage, URL and digest); old truncated query not reconstructed; full CI/native evidence pending.; Bing/Yandex nested JSON and Yandex cbirSites no longer present advertised original dimensions as preview pixel dimensions; actual extracted-parser V8 differential 4/12 -> 12/12, mock DOM/add spy; native gallery and provider proof pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending. | 2026-12-08 图库历史证据弹层与任务代次契约退化修复：旧 gallery-evidence-popover 928d9094d86d6f44f79da027e3511b94fea90c1d 只认task/result，同ID新代次可重绑旧证据。真实离线Chromium新增第12项旧源码复现FAIL；现行 dddad3b28db7cfb1e17f39f8c07b9fa6dfd87029 与 gallery.js d62aae065454e17e894b51c60cb188661d783503 三元身份task/result/generation绑定；无证据或多匹配关闭；已脱离或旧代次点击及来源回调不执行。实际DOM v4-feedback-r14-dom 25/25（含新增6项），生产回调publisher-batches 8/8（以执行真实绑定替代旧字符串计数），保留旧弹层、来源检查及刷新交互。 | 2026-12-08: 46 additional historical versions have local replay evidence: 41 same-path current tests retain 1458 explicit assertion expressions, 32 distinct files executed; 5 adapted original tests passed. Prior 6 probe fixture passes; 125 versions lack equivalent local replay. 50 script versions: 206 pass/124 fail subtests before final repair. Restored provenance uniqueness/primary membership and canonical receipt identity on progressive publication; incomplete/foreign receipts cannot inherit synced status. Photo evidence 22/22; legacy fence 140/140; recovery storage 16/16. Full local 324 CJS: 296 pass, same 28 nonzero as baseline. Prior CI 47989255545 324/324 CJS, 20/20 DOM, formal gate fail. New CI/host/independent/remaining semantics open. Evidence SHA256 99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd. | 2026-12-08 集中历史回放：采用 Skill V1.10.0 A1/ANTI-START-23 路线，保留现行共享实现，不恢复重复模块、不放宽身份安全边界。原始调查177历史版本、已有52回放证据；新增8个原测试版本的显式夹具/契约适配回放均通过。剩余117版本尚缺等价证据，不能视为核销。修复工作台照片证据跨任务代次误匹配、别名冲突与来源身份错误，复用正式图库证据生成器；恢复资产ID联合筛选与真实MIME显示。新增反例红→绿；现行身份兼容测试、照片同步22/22、迁移回滚11/11、离线Chromium真实工作台筛选及只读保护通过。完整本地324项：296通过、28非零，较同环境基线无新增失败。上一精确CI Run47992561865开发步骤通过，Step27正式准入失败。新CI、独立审查和真实宿主未取得。证据SHA256 3bd40caaa8cbe482381e018b5a61dcbad2e63c5f66b9348d8a5cb1b2da6085a9。\n2026-12-09: 58 initial/batch search scenarios now assert non-vacuous readiness counts and trusted=false; live/batch mutation tests fail as expected; new CI and retry historical semantics pending.\n2026-12-09: historical initial/batch no-download offline contract verified (prior exact CI 48207022496, new local 58 cases), historical retry contract 55 adapted cases plus 2 navigation regressions local PASS, changed noGroup fail-closed behavior explicitly recorded; no host admission.\n2026-12-09: both historical no-download contracts reviewed offline; retry safer substitution rejects genuinely unconfirmed placement and permits verified closed-group rebuild. Exact current CJS steps10/11 pass in 48208234667; real host remains open.",
+      "gap": "2026-12-08: 9f959e5c54fb3a21b16e39c7881ce37b82e31c6f restores M148 explicit asset digest and stale-audit identity fence in gallery-quality; actual production V8 fixed-URL fixture old 2/9 new 9/9, existing M151 regression extended. Full CI, native download and independent review NOT_RUN. | 2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Gallery original evidence final-write fence, download ledger snapshots and per-item failure isolation regressions pass. Real original bytes, browser download files/format/quality, permission and desktop downloader remain open. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: local tests pass; cross-gallery actual storage, legacy migration and desktop downloader remain open; B04 FluxDown public URL admission and configuration recheck tested with mock transport, actual desktop task receipt and native aria2 installation remain OPEN; evidence-only card invalidation historical 3/10, prior 6/10, new 10/10 on identical mock-card reconciliation; full native evidence workflow still open.; metadata-only storage updates previously cleared all preview pixel evidence, same task and unchanged unique preview identity now retain session evidence, 15/15 local checks; full evidence workflow OPEN.; publisher indexing now locks before permission request, checks exact task generation before network reads and rotates failed origins across explicit batches; per-card evidence popover limited to exact card scope. Differential 1/8 -> 8/8, original scope handlers 9/9, evidence refresh 10/10, pixel retention 15/15. Actual website proof and all eleven actions full product flow remain open.; visual scoring fair explicit batches and exact card/task generation fences, keyword second-search stale reference invalidation, current local-HD batch card resolution. Differential scoring 3/9 -> 9/9, keyword context 0/6 -> 6/6; HD actual offline DOM 4/4. All eleven actions full product flow remains unclosed.; download dispatch exact task generation, unique card and persisted source/choice recheck; focused V8 differential 4/12 -> 12/12 with mocked storage/transport. Full product/host acceptance remains OPEN.; selected search now rechecks exact persisted card/task before and after reference read and prior to dispatch; triple source comparison 7/13 historical, 7/13 previous, 13/13 corrected (isolated fixture). Full gallery product acceptance OPEN.; Card clipboard, single original audit, source/original/associated navigation and direct local-HD entry now revalidate durable card identity. Focused regression 52/52 on extracted actual production handlers with mock transport; permission request initiated in click turn, durable read precedes image probe. Native browser navigation/context menu, clipboard, local non-HTTP link behavior, host permission UI, full 11-action workflow remain OPEN.; Current-gallery per-engine tooltip exposes file handoff, observed route and bounded valid unique result counts separately; shared receipt link checked against task/engine. Six focused display cases pass; native tooltip and full gallery interaction remain open.; Bug chain export now binds initial task and generation before async storage read, suppresses stale success/error display. Four actual-function mock transport tests pass. Already initiated external download cannot be undone.; Bookmark query contract aligned across history save/recovery and gallery snapshot; same-input V8 8/15 -> 15/15 (mock storage, URL and digest); old truncated query not reconstructed; full CI/native evidence pending.; Bing/Yandex nested JSON and Yandex cbirSites no longer present advertised original dimensions as preview pixel dimensions; actual extracted-parser V8 differential 4/12 -> 12/12, mock DOM/add spy; native gallery and provider proof pending.; Concentrated collection/gallery repair: explicit foreign-engine exclusion, late intermediate close, cumulative source provenance, task/generation/layout-scoped gallery reconciliation; actual V8 joint 7/25 -> 25/25 (24 behavior, 1 static wiring; mock host). Full 14-group and native/provider acceptance OPEN.; Concentrated gallery generation safeguards for retry/rotation/existing+batch continuation/first-visible/preview decode and worker admission: actual V8 behavior 17/41 -> 41/41, stub host; full 14-operation, native, independent review OPEN.; Shared-state gallery operation routing and generation reset: actual HTML/handler mock 14 groups, 6 state transition checks, 12 async keyword/learner checks, same-input V8 18/32 -> 32/32. Not full 14-operation native acceptance; full CI pending.; Historical Shift+right current-page collection restored alongside Shift+left continuation, single/double click isolation. Superseded by explicit user correction: no triple-click retry; double opens directly; current gesture regression 12/15 -> 15/15 V8 mock timers/DOM. Native gestures pending.; Current product scope explicitly cancels triple-click, restores immediate double-open, and fences gallery engine open and publisher feedback against replaced task generation. Actual extracted V8 joint 10/29 -> 29/29; real provider/native transport not executed.; Batch page task generation/read order and exact positional result identity prevent stale selection/download; keyword/design item opens ordinary gallery snapshot (text-only), control mutation checks optional generation, export uses immutable invocation snapshot and restores controls after failure. Actual extracted V8 10/25 -> 25/25 mock host. Prior d48fbde CI 284/284 CJS, all automated checks pass; final native/semantic gate remains open. Current CI and real host pending. | 2026-12-08 图库历史证据弹层与任务代次契约退化修复：旧 gallery-evidence-popover 928d9094d86d6f44f79da027e3511b94fea90c1d 只认task/result，同ID新代次可重绑旧证据。真实离线Chromium新增第12项旧源码复现FAIL；现行 dddad3b28db7cfb1e17f39f8c07b9fa6dfd87029 与 gallery.js d62aae065454e17e894b51c60cb188661d783503 三元身份task/result/generation绑定；无证据或多匹配关闭；已脱离或旧代次点击及来源回调不执行。实际DOM v4-feedback-r14-dom 25/25（含新增6项），生产回调publisher-batches 8/8（以执行真实绑定替代旧字符串计数），保留旧弹层、来源检查及刷新交互。 | 2026-12-08: 46 additional historical versions have local replay evidence: 41 same-path current tests retain 1458 explicit assertion expressions, 32 distinct files executed; 5 adapted original tests passed. Prior 6 probe fixture passes; 125 versions lack equivalent local replay. 50 script versions: 206 pass/124 fail subtests before final repair. Restored provenance uniqueness/primary membership and canonical receipt identity on progressive publication; incomplete/foreign receipts cannot inherit synced status. Photo evidence 22/22; legacy fence 140/140; recovery storage 16/16. Full local 324 CJS: 296 pass, same 28 nonzero as baseline. Prior CI 47989255545 324/324 CJS, 20/20 DOM, formal gate fail. New CI/host/independent/remaining semantics open. Evidence SHA256 99531f1966a492b51e16b238ada6d868be2e1bb337b17d634e6301b8059c37fd. | 2026-12-08 集中历史回放：采用 Skill V1.10.0 A1/ANTI-START-23 路线，保留现行共享实现，不恢复重复模块、不放宽身份安全边界。原始调查177历史版本、已有52回放证据；新增8个原测试版本的显式夹具/契约适配回放均通过。剩余117版本尚缺等价证据，不能视为核销。修复工作台照片证据跨任务代次误匹配、别名冲突与来源身份错误，复用正式图库证据生成器；恢复资产ID联合筛选与真实MIME显示。新增反例红→绿；现行身份兼容测试、照片同步22/22、迁移回滚11/11、离线Chromium真实工作台筛选及只读保护通过。完整本地324项：296通过、28非零，较同环境基线无新增失败。上一精确CI Run47992561865开发步骤通过，Step27正式准入失败。新CI、独立审查和真实宿主未取得。证据SHA256 3bd40caaa8cbe482381e018b5a61dcbad2e63c5f66b9348d8a5cb1b2da6085a9。\n2026-12-09: 58 initial/batch search scenarios now assert non-vacuous readiness counts and trusted=false; live/batch mutation tests fail as expected; new CI and retry historical semantics pending.\n2026-12-09: historical initial/batch no-download offline contract verified (prior exact CI 48207022496, new local 58 cases), historical retry contract 55 adapted cases plus 2 navigation regressions local PASS, changed noGroup fail-closed behavior explicitly recorded; no host admission.\n2026-12-09: both historical no-download contracts reviewed offline; retry safer substitution rejects genuinely unconfirmed placement and permits verified closed-group rebuild. Exact current CJS steps10/11 pass in 48208234667; real host remains open. | 2026-12-22 当前下载证据模块历史 Blob 集中复核：以精确历史 Blob 对照当前生产树，新增 download-ledger.js 5 组、quality-manager.js 8 组、quality-core.js 6 组 SOURCE_DIFF_SELF_REVIEW；明确覆盖 legacy 缺失字段兼容、四字段身份绑定、非法类型 fail-closed、Chrome 下载条目/磁盘字节回执、原图 SHA/照片证据和原子持久化。锚定 reviewed_commit a15e2bacc6fee121a0182bcc050761d70dc9c61c 及其精确依赖 Blob；不推断功能/宿主验收，不提升 I08 状态。",
       "review_evidence": []
     },
     {
@@ -11561,6 +11564,844 @@
         "8a856020c767e8b0923db31577c4416a0a11f192"
       ],
       "basis": "旧 Hub openSearches（Blob 357690e）从书签树直接取 ready 行，单批最多10站，先走已部署 GET/POST 正式表单，剩余站点经 dispatchBookmarkSearch 打开标签；没有任务级站点二次选择、聚合预览与逐站回执。现行 Hub 保留原生 formalWorkflowForm/runFormalSearch，并增加显式站点选择签名、10站兼容/30站聚合上限、任务历史先写、每目标锁/新鲜度检查、Google site: 只读预览、同源/Document 回执与逐站结果历史。现行代码和依赖在 reviewed merge tree 固定；Hub/CJS/DOM 现行测试及 Run729 Step10/21/24 通过。差异属于当前架构增强，不声称旧版所有宿主行为已逐项复现；真实网站和 Windows Chrome 仍未验。"
+    },
+    {
+      "group": "I08",
+      "path": "download-ledger.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "7492196235c884c1f0f091eb69dd14e5f176c68f"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "quality-core.js": [
+          "100644",
+          "blob",
+          "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+        ],
+        "quality-manager.js": [
+          "100644",
+          "blob",
+          "3c0492c4bf3e6b709493338623866171e0a5e413"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "2a40a1e3709ea388c4034fe925b9146bd316ea2d"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史实现与当前生产 Blob：当前实现增加一次性旧快照迁移和零代次归一化、严格记录 allowlist/秘密与路径脱敏、规范下载 ID 与 SHA-256、内部磁盘探测租约、跨上下文同步锁、原子 attempts/checks 快照、签名/CAS 清理；putCheck 要求精确完成记录和真实浏览器磁盘回执，逐字段绑定 taskId/taskCreatedAt/resultId/sourceEngine，并核验原图字节长度、SHA-256、photoEvidenceId、下载 ID、完成状态和传输字节。可选 legacy 缺失字段兼容，显式非法类型及篡改身份拒绝。新旧差异仅为源码自审，不推断宿主行为。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "download-ledger.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "b568936d46635abcb1edc363608e818567cda959"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "quality-core.js": [
+          "100644",
+          "blob",
+          "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+        ],
+        "quality-manager.js": [
+          "100644",
+          "blob",
+          "3c0492c4bf3e6b709493338623866171e0a5e413"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "2a40a1e3709ea388c4034fe925b9146bd316ea2d"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史实现与当前生产 Blob：当前实现增加一次性旧快照迁移和零代次归一化、严格记录 allowlist/秘密与路径脱敏、规范下载 ID 与 SHA-256、内部磁盘探测租约、跨上下文同步锁、原子 attempts/checks 快照、签名/CAS 清理；putCheck 要求精确完成记录和真实浏览器磁盘回执，逐字段绑定 taskId/taskCreatedAt/resultId/sourceEngine，并核验原图字节长度、SHA-256、photoEvidenceId、下载 ID、完成状态和传输字节。可选 legacy 缺失字段兼容，显式非法类型及篡改身份拒绝。新旧差异仅为源码自审，不推断宿主行为。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "download-ledger.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "c9d27a9fb672e33230189a4060a06ca7315b6c73"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "quality-core.js": [
+          "100644",
+          "blob",
+          "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+        ],
+        "quality-manager.js": [
+          "100644",
+          "blob",
+          "3c0492c4bf3e6b709493338623866171e0a5e413"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "2a40a1e3709ea388c4034fe925b9146bd316ea2d"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史实现与当前生产 Blob：当前实现增加一次性旧快照迁移和零代次归一化、严格记录 allowlist/秘密与路径脱敏、规范下载 ID 与 SHA-256、内部磁盘探测租约、跨上下文同步锁、原子 attempts/checks 快照、签名/CAS 清理；putCheck 要求精确完成记录和真实浏览器磁盘回执，逐字段绑定 taskId/taskCreatedAt/resultId/sourceEngine，并核验原图字节长度、SHA-256、photoEvidenceId、下载 ID、完成状态和传输字节。可选 legacy 缺失字段兼容，显式非法类型及篡改身份拒绝。新旧差异仅为源码自审，不推断宿主行为。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "download-ledger.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "d62cee5f7536bdbd5afa6ec4a7a27281d155fa80"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "quality-core.js": [
+          "100644",
+          "blob",
+          "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+        ],
+        "quality-manager.js": [
+          "100644",
+          "blob",
+          "3c0492c4bf3e6b709493338623866171e0a5e413"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "2a40a1e3709ea388c4034fe925b9146bd316ea2d"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史实现与当前生产 Blob：当前实现增加一次性旧快照迁移和零代次归一化、严格记录 allowlist/秘密与路径脱敏、规范下载 ID 与 SHA-256、内部磁盘探测租约、跨上下文同步锁、原子 attempts/checks 快照、签名/CAS 清理；putCheck 要求精确完成记录和真实浏览器磁盘回执，逐字段绑定 taskId/taskCreatedAt/resultId/sourceEngine，并核验原图字节长度、SHA-256、photoEvidenceId、下载 ID、完成状态和传输字节。可选 legacy 缺失字段兼容，显式非法类型及篡改身份拒绝。新旧差异仅为源码自审，不推断宿主行为。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "download-ledger.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "db60f1a74f50235161919df881c34b022c3c4435"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "quality-core.js": [
+          "100644",
+          "blob",
+          "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+        ],
+        "quality-manager.js": [
+          "100644",
+          "blob",
+          "3c0492c4bf3e6b709493338623866171e0a5e413"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "2a40a1e3709ea388c4034fe925b9146bd316ea2d"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史实现与当前生产 Blob：当前实现增加一次性旧快照迁移和零代次归一化、严格记录 allowlist/秘密与路径脱敏、规范下载 ID 与 SHA-256、内部磁盘探测租约、跨上下文同步锁、原子 attempts/checks 快照、签名/CAS 清理；putCheck 要求精确完成记录和真实浏览器磁盘回执，逐字段绑定 taskId/taskCreatedAt/resultId/sourceEngine，并核验原图字节长度、SHA-256、photoEvidenceId、下载 ID、完成状态和传输字节。可选 legacy 缺失字段兼容，显式非法类型及篡改身份拒绝。新旧差异仅为源码自审，不推断宿主行为。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "quality-manager.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "4c89ca0fc9d71e86e169d6e6271a1c7c6d385e16"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "3c0492c4bf3e6b709493338623866171e0a5e413"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "download-ledger.js": [
+          "100644",
+          "blob",
+          "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+        ],
+        "quality-core.js": [
+          "100644",
+          "blob",
+          "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+        ],
+        "gallery.html": [
+          "100644",
+          "blob",
+          "153f93447e496b08c00102dff939f294f6ea5241"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "2a40a1e3709ea388c4034fe925b9146bd316ea2d"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史 UI/handler 与当前生产 Blob：当前实现以 durable ledger 为权威、保留旧 storage fallback、合并并发刷新、按渲染时原始记录绑定选择器、文件选择后在解码前和提交前二次核验 Chrome download ID/state/existence/name/bytes，异步期间锁定控件，调用 quality-core 生成格式/像素/SHA 结果，并在同步锁内把核验结果与磁盘存在证据原子写入 download-ledger；失败不覆盖原核验记录。旧版未具备的真实文件关联与来源证据不能被视为等价。仅源码自审。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "quality-manager.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "713e0417cdc3466b8e781f6784d209407ab2c577"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "3c0492c4bf3e6b709493338623866171e0a5e413"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "download-ledger.js": [
+          "100644",
+          "blob",
+          "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+        ],
+        "quality-core.js": [
+          "100644",
+          "blob",
+          "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+        ],
+        "gallery.html": [
+          "100644",
+          "blob",
+          "153f93447e496b08c00102dff939f294f6ea5241"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "2a40a1e3709ea388c4034fe925b9146bd316ea2d"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史 UI/handler 与当前生产 Blob：当前实现以 durable ledger 为权威、保留旧 storage fallback、合并并发刷新、按渲染时原始记录绑定选择器、文件选择后在解码前和提交前二次核验 Chrome download ID/state/existence/name/bytes，异步期间锁定控件，调用 quality-core 生成格式/像素/SHA 结果，并在同步锁内把核验结果与磁盘存在证据原子写入 download-ledger；失败不覆盖原核验记录。旧版未具备的真实文件关联与来源证据不能被视为等价。仅源码自审。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "quality-manager.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "82170db5de322a45a90ba959b6b6358ae54e1948"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "3c0492c4bf3e6b709493338623866171e0a5e413"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "download-ledger.js": [
+          "100644",
+          "blob",
+          "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+        ],
+        "quality-core.js": [
+          "100644",
+          "blob",
+          "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+        ],
+        "gallery.html": [
+          "100644",
+          "blob",
+          "153f93447e496b08c00102dff939f294f6ea5241"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "2a40a1e3709ea388c4034fe925b9146bd316ea2d"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史 UI/handler 与当前生产 Blob：当前实现以 durable ledger 为权威、保留旧 storage fallback、合并并发刷新、按渲染时原始记录绑定选择器、文件选择后在解码前和提交前二次核验 Chrome download ID/state/existence/name/bytes，异步期间锁定控件，调用 quality-core 生成格式/像素/SHA 结果，并在同步锁内把核验结果与磁盘存在证据原子写入 download-ledger；失败不覆盖原核验记录。旧版未具备的真实文件关联与来源证据不能被视为等价。仅源码自审。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "quality-manager.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "83579680b6128f387b32a938656eb8f4cefb8715"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "3c0492c4bf3e6b709493338623866171e0a5e413"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "download-ledger.js": [
+          "100644",
+          "blob",
+          "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+        ],
+        "quality-core.js": [
+          "100644",
+          "blob",
+          "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+        ],
+        "gallery.html": [
+          "100644",
+          "blob",
+          "153f93447e496b08c00102dff939f294f6ea5241"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "2a40a1e3709ea388c4034fe925b9146bd316ea2d"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史 UI/handler 与当前生产 Blob：当前实现以 durable ledger 为权威、保留旧 storage fallback、合并并发刷新、按渲染时原始记录绑定选择器、文件选择后在解码前和提交前二次核验 Chrome download ID/state/existence/name/bytes，异步期间锁定控件，调用 quality-core 生成格式/像素/SHA 结果，并在同步锁内把核验结果与磁盘存在证据原子写入 download-ledger；失败不覆盖原核验记录。旧版未具备的真实文件关联与来源证据不能被视为等价。仅源码自审。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "quality-manager.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "b2ef18501aee109ef1b99ba67613f6f8646a0f10"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "3c0492c4bf3e6b709493338623866171e0a5e413"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "download-ledger.js": [
+          "100644",
+          "blob",
+          "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+        ],
+        "quality-core.js": [
+          "100644",
+          "blob",
+          "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+        ],
+        "gallery.html": [
+          "100644",
+          "blob",
+          "153f93447e496b08c00102dff939f294f6ea5241"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "2a40a1e3709ea388c4034fe925b9146bd316ea2d"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史 UI/handler 与当前生产 Blob：当前实现以 durable ledger 为权威、保留旧 storage fallback、合并并发刷新、按渲染时原始记录绑定选择器、文件选择后在解码前和提交前二次核验 Chrome download ID/state/existence/name/bytes，异步期间锁定控件，调用 quality-core 生成格式/像素/SHA 结果，并在同步锁内把核验结果与磁盘存在证据原子写入 download-ledger；失败不覆盖原核验记录。旧版未具备的真实文件关联与来源证据不能被视为等价。仅源码自审。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "quality-manager.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "c1b2f7632a873c7d32785b89abbeb0e9dd12c019"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "3c0492c4bf3e6b709493338623866171e0a5e413"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "download-ledger.js": [
+          "100644",
+          "blob",
+          "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+        ],
+        "quality-core.js": [
+          "100644",
+          "blob",
+          "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+        ],
+        "gallery.html": [
+          "100644",
+          "blob",
+          "153f93447e496b08c00102dff939f294f6ea5241"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "2a40a1e3709ea388c4034fe925b9146bd316ea2d"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史 UI/handler 与当前生产 Blob：当前实现以 durable ledger 为权威、保留旧 storage fallback、合并并发刷新、按渲染时原始记录绑定选择器、文件选择后在解码前和提交前二次核验 Chrome download ID/state/existence/name/bytes，异步期间锁定控件，调用 quality-core 生成格式/像素/SHA 结果，并在同步锁内把核验结果与磁盘存在证据原子写入 download-ledger；失败不覆盖原核验记录。旧版未具备的真实文件关联与来源证据不能被视为等价。仅源码自审。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "quality-manager.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "dcf7cfdddc5e3c6c687cd9d97df7fdc1970c65e0"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "3c0492c4bf3e6b709493338623866171e0a5e413"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "download-ledger.js": [
+          "100644",
+          "blob",
+          "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+        ],
+        "quality-core.js": [
+          "100644",
+          "blob",
+          "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+        ],
+        "gallery.html": [
+          "100644",
+          "blob",
+          "153f93447e496b08c00102dff939f294f6ea5241"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "2a40a1e3709ea388c4034fe925b9146bd316ea2d"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史 UI/handler 与当前生产 Blob：当前实现以 durable ledger 为权威、保留旧 storage fallback、合并并发刷新、按渲染时原始记录绑定选择器、文件选择后在解码前和提交前二次核验 Chrome download ID/state/existence/name/bytes，异步期间锁定控件，调用 quality-core 生成格式/像素/SHA 结果，并在同步锁内把核验结果与磁盘存在证据原子写入 download-ledger；失败不覆盖原核验记录。旧版未具备的真实文件关联与来源证据不能被视为等价。仅源码自审。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "quality-manager.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "ea4f9a9803a3e57191b73eb408f0ecb87fe83b4c"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "3c0492c4bf3e6b709493338623866171e0a5e413"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "download-ledger.js": [
+          "100644",
+          "blob",
+          "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+        ],
+        "quality-core.js": [
+          "100644",
+          "blob",
+          "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+        ],
+        "gallery.html": [
+          "100644",
+          "blob",
+          "153f93447e496b08c00102dff939f294f6ea5241"
+        ],
+        "background.js": [
+          "100644",
+          "blob",
+          "2a40a1e3709ea388c4034fe925b9146bd316ea2d"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史 UI/handler 与当前生产 Blob：当前实现以 durable ledger 为权威、保留旧 storage fallback、合并并发刷新、按渲染时原始记录绑定选择器、文件选择后在解码前和提交前二次核验 Chrome download ID/state/existence/name/bytes，异步期间锁定控件，调用 quality-core 生成格式/像素/SHA 结果，并在同步锁内把核验结果与磁盘存在证据原子写入 download-ledger；失败不覆盖原核验记录。旧版未具备的真实文件关联与来源证据不能被视为等价。仅源码自审。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "quality-core.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "3f63f0aa8daffd222b4d9734bdfe01454fb90a51"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "download-ledger.js": [
+          "100644",
+          "blob",
+          "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+        ],
+        "quality-manager.js": [
+          "100644",
+          "blob",
+          "3c0492c4bf3e6b709493338623866171e0a5e413"
+        ],
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "b0f12a7987d3aa073aab2547cdeb1874af530333"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "quality-core.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "42c2697121be54d5fe535f7a55aec0b2dce21307"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "download-ledger.js": [
+          "100644",
+          "blob",
+          "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+        ],
+        "quality-manager.js": [
+          "100644",
+          "blob",
+          "3c0492c4bf3e6b709493338623866171e0a5e413"
+        ],
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "b0f12a7987d3aa073aab2547cdeb1874af530333"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "quality-core.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "596543ee56aeda5cd74041bdb0eb750bb5e7dd9a"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "download-ledger.js": [
+          "100644",
+          "blob",
+          "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+        ],
+        "quality-manager.js": [
+          "100644",
+          "blob",
+          "3c0492c4bf3e6b709493338623866171e0a5e413"
+        ],
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "b0f12a7987d3aa073aab2547cdeb1874af530333"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "quality-core.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "5c92a0febd58b16b9662db835510ed31eedcbfd1"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "download-ledger.js": [
+          "100644",
+          "blob",
+          "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+        ],
+        "quality-manager.js": [
+          "100644",
+          "blob",
+          "3c0492c4bf3e6b709493338623866171e0a5e413"
+        ],
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "b0f12a7987d3aa073aab2547cdeb1874af530333"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "quality-core.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "7d122aaf9ec48adabb047b291e77ffa7ad884155"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "download-ledger.js": [
+          "100644",
+          "blob",
+          "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+        ],
+        "quality-manager.js": [
+          "100644",
+          "blob",
+          "3c0492c4bf3e6b709493338623866171e0a5e413"
+        ],
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "b0f12a7987d3aa073aab2547cdeb1874af530333"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I08",
+      "path": "quality-core.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "c1e0a36435dfae4c603fa52716324ad3617baa30"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+      ],
+      "reviewed_commit": "a15e2bacc6fee121a0182bcc050761d70dc9c61c",
+      "dependencies": {
+        "download-ledger.js": [
+          "100644",
+          "blob",
+          "5308894a39f41036d3933459a6cb9fa81bcca4b1"
+        ],
+        "quality-manager.js": [
+          "100644",
+          "blob",
+          "3c0492c4bf3e6b709493338623866171e0a5e413"
+        ],
+        "gallery-quality.js": [
+          "100644",
+          "blob",
+          "b0f12a7987d3aa073aab2547cdeb1874af530333"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
     }
   ],
   "historical_test_replay_workset": {
