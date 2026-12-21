@@ -1220,7 +1220,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', '03c735d298a717dc18420391c0fce64dbdd80bbe')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
-            {'path': 'tests/kz-native-host-chrome-handshake.ps1', 'blob': ('100644', '3f1a8f1364e0f077cd487ac4c2fcdc49001ede23')},
+            {'path': 'tests/kz-native-host-chrome-handshake.ps1', 'blob': ('100644', '0270e5042071b37052fb89ef9cad4d3b54a355ac')},
             {'path': 'tests/main-v4-download-picker-attempt-fence.cjs', 'blob': ('100644', '683d14b65183cf3c1860732c0ec04c5307836c8c')},
         ],
 
@@ -3657,7 +3657,7 @@ PINNED_FILES = (
     ('tests/kz-native-host-protocol.cjs', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74'),
     ('tests/kz-native-host-uninstall-safety.ps1', 'f2924bf5ae7ebee2e0b3cc60904e58b5c708f950'),
     ('tests/kz-native-host-install-safety.ps1', '655f1db0b2759c1080711b915327dcc50e2ef1d4'),
-    ('tests/kz-native-host-chrome-handshake.ps1', '3f1a8f1364e0f077cd487ac4c2fcdc49001ede23'),
+    ('tests/kz-native-host-chrome-handshake.ps1', '0270e5042071b37052fb89ef9cad4d3b54a355ac'),
     ('.github/workflows/download-evidence-consistency.yml', '9040259f5037d8b0e25e23c001a3449f7478f3f2'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
     ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '5e1fb78e727b4db0af97e01548980168fac1f135'),
