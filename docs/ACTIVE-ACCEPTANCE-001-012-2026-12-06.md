@@ -3276,3 +3276,11 @@ M150 独立样本证据边界二次收束：实际 createActionChain 只能连�
 - **Chrome 实际握手失败新证据**：Run `50732789436` 的 Windows Native Host job 已成功构建、安装并写入精确扩展 ID 注册，但 Chrome 启动后 45 秒内未触发 MV3 service worker 向本地回报端发送结果，最终 `CHROME_NATIVE_HOST_HANDSHAKE_TIMEOUT`。为隔离 service-worker 生命周期/唤醒不确定性，已将测试入口改为直接打开真实 Chrome 扩展页 `chrome-extension://<derived-extension-id>/test.html`，由扩展页执行 connectNative 的 begin/chunk/finalize/ack，再通过 localhost 回报；保留动态 RSA key 派生扩展 ID、真实 Chrome、安装/注册、字节 SHA-256、卸载与清理断言。新 HEAD Windows Runner 尚未复测，不能标记 PASS。
 
 - **Chrome 回报通道诊断加固**：Run `50733969292` 中动态扩展 ID、安装和 Chrome 进程启动均完成，但本地回报监听器没有收到请求，45 秒超时。尚不能据此断言 Native Host 没有启动，也不能断言是 CORS 根因。已将扩展页回报从 JSON POST/fetch 改为简单 GET 导航，消除预检请求变量，并让监听器直接解析带编码 JSON 的查询参数；下一次 Windows 实跑将继续区分“扩展页未执行 / connectNative 失败 / 主机协议失败 / 回报失败”。
+
+## 2026-12-21｜BATCH-1-CJS-REPLAY-24：第三轮全量差分精确修正
+
+- **证据基线**：Run `50733969292` CJS artifact `17409971409`，merge checkout `7ed455cca667587e8ed68957338accc5b61785bd`，389/392 PASS、3 FAIL。
+- **历史快照第三处 Blob 漂移**：`tests/main-v4-export-filename-contract.cjs` 在不可变 snapshot commit `6d15b3cbe2380be3907d2c7b5ce02e106251548e` 的真实 Blob 为 `c79b61cfe81f5a3d2bf67cdb7d42cb87acde34b3`，门禁 JSON 记录为 `06dd9e945b24d3ac59293955f520e82140919020`。已仅修正 current-source-reconciliation 对应映射。
+- **图库关闭/重开测试抽错事件监听器**：之前从源码中抽取了 collector-tab 的 `onRemoved` 监听器（只取消重试组），而该测试实际要验证的 gallery-tab 持久化关闭处理器位于后续的第二个监听器。已改为抽取真正执行 `livePublishQueue → galleryWriteQueue → interruptedGallery → storage readback/rollback` 的处理器，保留 12 种关闭、重开、代次别名、旧任务和存储失败场景。
+- **重试成功断言误把内部 resultId 当稳定外部 ID**：真实成功提交会把临时结果归一为 `google-lens:0`，但来源 URL 仍是预期的新结果。现改为成功时核验目标 engine + 新 source URL，失败时仍必须保留原 resultId；没有放宽跨引擎结果和旧结果保护。
+- **状态**：上述修复已提交并同步 Guard Blob pins；需要新 HEAD 全量 CJS 再验证。下载专项、七界面 DOM 和 Native Host 构建/协议上一轮均 PASS；真实 Chrome Native Messaging 仍待新测试入口复验。
