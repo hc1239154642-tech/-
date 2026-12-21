@@ -2504,6 +2504,7 @@ AUTHORIZED = {
             {'path': 'tests/m148-learned-upload-rule-productization.cjs', 'blob': ('100644', '5587a32e3b54ad997a2b2707de9832db353f687c')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'cbc6dcfa2735981279d1b5ebc471e283465637f2')},
             {'path': 'tests/m150-photo-batch-recovery.cjs', 'blob': ('100644', '7313d2a86d9458f06ce6140751b0684bac951300')},
+            {'path': 'tests/main-v4-legacy-187ed1f2.cjs', 'blob': ('100644', 'a7dba7f9455e9618ea2058aab222d994c4148613')},
         ],
     },
     'tasks.html': {
@@ -2564,7 +2565,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '8cb988181e4b95fcc31c0650578663cc7112d806'),
+        'after': ('100644', '21b5de67c8ccfcb6de6689bce5df20723ef10e97'),
         'tests': [
             {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '229e1b69fcae6240e6e2f4d54084bb26c79be831')},
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '8a9548f180107c2c104c4e684a7db1afe8d93c5b')},
@@ -3520,7 +3521,7 @@ PINNED_FILES = (
     ('tests/main-v4-legacy-a35eb3a2.cjs', 'da67c9dffdb1d48d0e5e03fc41f09297dfd928cf'),
     ('tests/main-v4-legacy-99c58277.cjs', '72f15c2edbd9e97e8da18daaecca39fefd3e62d8'),
     ('tests/main-v4-legacy-0a492a89.cjs', '1436e16c7cdf0dfff6bcb22a77f3ec08b8429dd8'),
-    ('tests/main-v4-legacy-187ed1f2.cjs', '1980cfac2d8ad7d0a0c768b8fb22c2ed40c30f29'),
+    ('tests/main-v4-legacy-187ed1f2.cjs', 'a7dba7f9455e9618ea2058aab222d994c4148613'),
     ('tests/main-v4-legacy-990b4f7c.cjs', '5b5f560897b73b9d7002373499d666f1cb421f05'),
     ('tests/main-v4-historical-recorder-lifecycle.cjs', 'b66c441230caccf8b6109e14ed20f322aa62d104'),
     ('tests/main-v4-historical-private-receipt-boundaries.cjs', 'c58b6a576aabc2fd20f6158000283abf90f16026'),

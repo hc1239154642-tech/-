@@ -1,3 +1,11 @@
+## 2026-12-21｜原图字节响应状态分类修复（ORIGINAL-BYTE-HTTP-CLASSIFICATION-11）
+
+- **精确父基线**：PR #102 HEAD `34aca830b3583f758c58d68b251161459a3d994a`；`gallery.js` Blob `8cb988181e4b95fcc31c0650578663cc7112d806`；`tests/main-v4-legacy-187ed1f2.cjs` Blob `1980cfac2d8ad7d0a0c768b8fb22c2ed40c30f29`。
+- **根因**：`measureOriginalImage()` 先用 `status!==200` 拦截，再检查 `response.ok`，使明确 HTTP 错误（例如 403）被误报为不完整响应，后面的 `HTTP_403` 分支不可达；现有回归已要求 403 归入 HTTP 错误，但此前测试没有区分 opaque 与 206 partial。
+- **生产修复**：先将 opaque/status 0 归为 `ORIGINAL_RESPONSE_NOT_COMPLETE`，再将非成功 HTTP 响应保留为 `HTTP_<status>`，最后拒绝 206 等非完整成功响应；原有 HTTPS/重定向权限、MIME 签名、16 MiB 上限、像素尺寸和 SHA-256 校验不变。
+- **测试补强**：同一原图字节读取器回归增加 opaque 响应与 206 partial 反例，继续断言 403 为 `HTTP_403`、status 0 为不完整响应、恶意 HTTP 重定向拒绝、缺少目标 origin 权限拒绝。
+- **准入状态**：本次为生产源码 + 回归测试 + Guard 精确映射修改；新 HEAD 的 Node/CJS、Chromium、Python Guard、Full V4 admission 尚未执行，均保持 PENDING。PR #102 仍 OPEN / DRAFT / TEST-ONLY；未构建/发布包。无真实子代理 spawn 能力，本批为单 Agent 执行。
+
 ## 2026-12-21｜CI-BATCH-REGRESSION-10：Batch gallery test dependency pin
 
 父基线：PR #102 HEAD 36b3cbcb2d445ca4174b1de9ae917f8be02f2350。Run 50701509804 的 Full Guard 已通过 Python syntax/self-test，但 source admission 随后精确失败于 batch.html -> tests/main-v4-batch-gallery-identity-joint.cjs。该测试在 cd025e 已更新，实际 Blob 为 39540deadc9825f0162b827fb8c0fbec0d59695a，Guard 中 batch.html 和 batch.js 两处 test_blob 仍为 6d82c33feeba89d676921a8fb9d801490bdde119。现同步两处依赖 pin；不改产品逻辑、不跳过测试。新 HEAD 必须重新执行 Full Guard 与 CJS 回归。
