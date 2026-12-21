@@ -1198,7 +1198,7 @@ AUTHORIZED = {
     },
     'download-ledger.js': {
         'before': ('100644', 'b568936d46635abcb1edc363608e818567cda959'),
-        'after': ('100644', '85d3bb985e7c6f758a6253710fdc96bc3eb21b74'),
+        'after': ('100644', '93c7d190506a1f1e50eb496c1c5fc5eb1fc2c687'),
         'tests': [
             {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', '0e1d7a6bff5582c51eb10c4edcb2e7cafa3afa83')},
             {'path': 'tests/quality-core-sha256.cjs', 'blob': ('100644', 'fbd93341019172d3a5aafcbd184fdaf9d2f47f94')},
