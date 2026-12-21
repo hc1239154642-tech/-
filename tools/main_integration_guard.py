@@ -3272,9 +3272,9 @@ AUTHORIZED = {
     },
     'tests/recovery-r15-integration.cjs': {
         'before': ('100644', 'de3245479e6913b145639fa4092b55b16aa3877f'),
-        'after': ('100644', '9f8cd0fbf72d6e064e50f4be4f93ad4c5e86d393'),
+        'after': ('100644', '938bdd591fce58de759b30f6d7995ffdf9252f3c'),
         'test': 'tests/recovery-r15-integration.cjs',
-        'test_blob': ('100644', '9f8cd0fbf72d6e064e50f4be4f93ad4c5e86d393'),
+        'test_blob': ('100644', '938bdd591fce58de759b30f6d7995ffdf9252f3c'),
 
     },
     'tests/recovery-seed-learning.cjs': {
