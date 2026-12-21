@@ -22,6 +22,21 @@
     }
   }
 
+  // A detail-page image URL may be signed even when the detail page URL is safe.
+  // Never persist bearer-like query material into the gallery candidate ledger.
+  function safeDetailImageUrl(value) {
+    if (typeof value !== "string" || value.length > 4096) return "";
+    const canonical = canonicalUrl(value);
+    if (!canonical) return "";
+    try {
+      const url = new URL(canonical);
+      for (const key of url.searchParams.keys()) if (SENSITIVE_QUERY.test(key)) return "";
+      return url.href;
+    } catch {
+      return "";
+    }
+  }
+
   function safeDetailPageUrl(sourceUrl, rawUrl) {
     const source = canonicalUrl(sourceUrl);
     if (!source || typeof rawUrl !== "string" || rawUrl.length > 4096) return "";
@@ -334,7 +349,7 @@
         let pageCandidateCount = 0;
         for (const candidate of detailRows) {
           if (receipt.candidates >= MAX_CANDIDATES || pageCandidateCount >= MAX_IMAGES_PER_DETAIL) break;
-          const imageUrl = canonicalUrl(candidate?.url);
+          const imageUrl = safeDetailImageUrl(candidate?.url);
           if (!imageUrl || !imageArea(candidate)) continue;
           const area = imageArea(candidate);
           const matchingParents = parents.filter(parent =>
@@ -397,6 +412,6 @@
   }
 
   globalThis.JingSouPageImageDetails = Object.freeze({
-    MAX_DETAIL_PAGES, safeDetailPageUrl, discoverDetailLinks, isEligibleDetailPage, collect
+    MAX_DETAIL_PAGES, safeDetailPageUrl, safeDetailImageUrl, discoverDetailLinks, isEligibleDetailPage, collect
   });
 })();
