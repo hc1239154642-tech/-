@@ -21468,7 +21468,7 @@
             "dependencies": [
               {
                 "path": "tests/main-v4-bookmark-dispatch-current-joint.cjs",
-                "blob": "d7d2d1666bae7ff04cbca5b337d53968ebe2a92b"
+                "blob": "2b9b5650c9e23ed829ba27367b06b6772fdbed3a"
               }
             ],
             "host_acceptance": "NOT_RUN",
