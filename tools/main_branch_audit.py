@@ -126,18 +126,21 @@ def source_review_overlay(queue, reviews, candidate, read_tree):
         if revision not in anchors:
             anchors[revision] = read_tree(revision)
         expected = {row['path']: row['target'], **row['dependencies']}
-        if any(anchors[revision].get(p) != b for p,b in expected.items()):
-            raise ValueError('source comparison anchor mismatch: '+row['path'])
+        # A stale review anchor is evidence debt, not a reason to abort the
+        # entire branch inventory. Preserve the row, but never let it mark a
+        # candidate as reviewed-current.
+        row['_anchor_valid'] = all(anchors[revision].get(p) == b for p,b in expected.items())
         pairs[key] = row
         known.add(key[:2])
     counts = {'REVIEWED_CURRENT':0,'STALE':0,'NEEDS_REVIEW':0}
     used = set()
+    invalid_anchors = sum(not row['_anchor_valid'] for row in pairs.values())
     for entry in queue:
         key = (entry['path'], tuple(entry['branch'] or ()), tuple(entry['candidate'] or ()))
         row = pairs.get(key)
         if row is not None and entry['state'] == 'DIFFERENT_UNREVIEWED':
             used.add(key)
-            current = all(candidate.get(p) == b for p,b in {row['path']:row['target'],**row['dependencies']}.items())
+            current = row['_anchor_valid'] and all(candidate.get(p) == b for p,b in {row['path']:row['target'],**row['dependencies']}.items())
             state = 'REVIEWED_CURRENT' if current else 'STALE'
         else:
             state = 'STALE' if key[:2] in known else 'NEEDS_REVIEW'
@@ -148,7 +151,7 @@ def source_review_overlay(queue, reviews, candidate, read_tree):
             entry['source_review'].update({'group':row['group'],'reviewed_commit':row['reviewed_commit'],
                                            'decision':row['decision'],'evidence_level':row['evidence_level']})
     return {'counts':counts,'recorded_pairs':len(pairs),'matched_pairs':len(used),
-            'unmatched_pairs':len(pairs)-len(used),
+            'unmatched_pairs':len(pairs)-len(used),'invalid_anchor_records':invalid_anchors,
             'remaining_source_review':counts['STALE']+counts['NEEDS_REVIEW'],
             'scope':'Source comparison only; raw queue, I01-I12, host and deletion gates unchanged.'}
 
