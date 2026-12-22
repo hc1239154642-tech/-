@@ -3598,3 +3598,12 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - These are `SOURCE_DIFF_SELF_REVIEW` only; behavior acceptance remains `NOT_INFERRED`, host acceptance `NOT_RUN`. The current 392/392 CJS report is recorded separately and does not promote I06.
 - Gate Blob `a51df04566f1a1f3d3628811254602dad7e88af1`; Guard gate pin updated. New branch audit and exact candidate overlay retest pending.
 
+
+
+## 2026-12-22｜BOOKMARK-HISTORY-CHROMIUM-REOPEN-WAIT-FIX
+
+- Main Run `50971245279` / exact merge `6523a561...` 的 Chromium step `Native Chromium bookmark search and collection history persistence` failed after profile close/reopen: `BrowserContext.expect_event: Timeout 30ms exceeded while waiting for event "serviceworker"`. Root cause was the test helper `wait_worker(context, timeout=30)`; the initial launch path already used 30,000 ms. The next independent native IndexedDB history probe passed `NATIVE PASS 22/22`.
+- Updated only the test harness: default wait is now 30,000 ms and the event predicate requires the extension `/background.js` service worker. This preserves the same-profile reopen, same persisted record and real extension worker assertions; no product behavior was weakened.
+- Test Blob `60418231cf8615728da8e4de608b46c6e4826423`; all three Guard references (active source map, test_blob, final supplemental pin) updated. New Guard Blob `690747a314177e7b75923123f3c6af08af9a796e`.
+- **状态**：CHROMIUM-FIXTURE-TIMEOUT-CORRECTED / GUARD-TEST-PINS-ALIGNED / LEDGER-PIN-PENDING / EXACT-HEAD-RETEST-REQUIRED. Main final I01–I12 gate remains blocked; no package.
+
