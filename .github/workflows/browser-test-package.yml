@@ -94,7 +94,7 @@ jobs:
               if not waiting:
                   print("EXACT_HEAD_ADMISSION_CONFIRMED", sha)
                   with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                      output.write("source_commit=" + sha + "\\n")
+                      output.write("source_commit=" + sha + "\n")
                   break
               print("Waiting for exact-head admission:", "; ".join(waiting), flush=True)
               time.sleep(30)
@@ -132,7 +132,7 @@ jobs:
               assert identity["source_commit"] == os.environ["SOURCE_COMMIT"]
               assert identity["version"] == manifest["version"] == "4.0.0.28"
           digest = hashlib.sha256(p.read_bytes()).hexdigest()
-          Path(str(p) + ".sha256").write_text(f"{digest}  {p.name}\\n")
+          Path(str(p) + ".sha256").write_text(f"{digest}  {p.name}\n")
           Path("dist/BUILD-REPORT.json").write_text(json.dumps({
               "source_commit": identity["source_commit"],
               "source_tree": identity["source_tree"],
@@ -143,7 +143,7 @@ jobs:
               "zip_crc": "PASS",
               "runtime_only_exclusions": "PASS",
               "host_acceptance": "NOT_RUN"
-          }, indent=2) + "\\n")
+          }, indent=2) + "\n")
           print(json.dumps({"sha256": digest, "archive_bytes": p.stat().st_size, "runtime_files": len(names)}, indent=2))
           PY
 
