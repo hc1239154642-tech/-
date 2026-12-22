@@ -1,3 +1,16 @@
+## 2026-12-22｜PR102-BATCH-1-CROSS-MODULE-CI-WIRING-AND-RECHECK-03
+
+- **当前源身份**：PR #102 / `fix/v4-host-feedback-20261207`；本轮开始 HEAD `05fc59e0b1ace56016369ce91329432800920941`。PR 保持 OPEN / DRAFT，未合并、未发布。
+- **Guard 修复复核**：新 HEAD 的主准入 Guard 已通过；此前连续暴露的下载工作流 Blob 与活动台账 Blob pin 均已按实际 Tree Blob 精确同步，未删除或放宽 pin。
+- **第二轮交叉审查新增 CI 接线缺陷**：`.github/workflows/download-evidence-consistency.yml` 的 “Atomic download ledger and original-byte verification” 原本使用单行 `run:`，下一条 `node tests/main-v4-download-picker-attempt-fence.cjs` 被 YAML 折叠为同一标量命令参数，未作为独立命令执行。现改为 block scalar，明确逐条执行 `main-v4-download-verification-atomic-joint.cjs` 与 `main-v4-download-picker-attempt-fence.cjs`；没有删除测试或降低断言。
+- **精确修改身份**：workflow Blob `c5114a9a342ade17676b537a5a85f61498f9541e` → `8413b773d43f9045334f643cef6bded4516d3e2a`；Guard supplemental pin 已同步到该新 Blob。workflow 修复提交 `78b5b2bfc7959563d1d6c9d2a3cbc5e7ae7d0c0a`；Guard pin 修复提交 `86382ff10f1482bde6ed3dd8e98d40025ee1526c`。
+- **本轮已取得的真实 CI 证据（前一 HEAD）**：主准入 Guard Step 7 PASS；detail-page/cross-engine provenance regression PASS；M144 single-trigger PASS；Windows Native Host 源契约、自包含 x64 构建、协议/完整性、安装与卸载安全及 Chrome for Testing Native Messaging handshake 已完成（handshake 当时仍运行中，需当前 HEAD 复测）；下载专项 Step 4–15 的下载代次、原图字节、SHA-256/质量、任务恢复、分页、调度器、Yandex KZ 双入口和视觉模型回归均 PASS；Chromium 与七界面离线 DOM 当时仍在运行。
+- **待当前 HEAD 复验**：完整 CJS differential 仍运行中；下载 workflow 新增的独立 picker-attempt-fence 执行尚未获得新 HEAD 证据；Full V4 Guard、Chromium、七界面离线 DOM、Windows Native Host handshake、TEST-ONLY 包均需绑定最终 HEAD 验证。
+- **真实验收边界**：Google 登录态、Bing 多地区真实上传、Pinterest 首页/Lens直达/多引擎联动、Yandex KZ 实站和用户 Windows Chrome 文件选择器均未被 CI 覆盖，继续标记 NOT_RUN / BLOCKED。
+- **协作边界**：本环境未提供真实子 Agent spawn 能力；不将 CI jobs 冒充子代理。
+
+---
+
 ## 2026-12-22｜PR102-BATCH-1-REGIONAL-PINTEREST-CONTROLLER-AND-CI-PIN-REPAIR-02
 
 - **当前源身份**：PR #102 当前 HEAD `0439000852cda5b3bba064b3c13855c941fc68a3`，分支 `fix/v4-host-feedback-20261207`；PR 保持 OPEN / DRAFT，未合并、未发布。
