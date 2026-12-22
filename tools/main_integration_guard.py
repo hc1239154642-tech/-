@@ -2583,7 +2583,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'fe35bf26b0d8f509d121f33a32a3a34fffd526a0'),
         'tests': [
-            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', 'a5d807d6d8f21f9f050d4310c584c2adb91fe657')},
+            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', '04192868c6a86bd9f761cebca5a9c729ed0f978a')},
         ],
     },
     'gallery.js': {
