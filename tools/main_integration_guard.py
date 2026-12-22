@@ -3667,7 +3667,7 @@ PINNED_FILES = (
     ('tests/kz-native-host-install-safety.ps1', '655f1db0b2759c1080711b915327dcc50e2ef1d4'),
     ('tests/kz-native-host-chrome-handshake.ps1', '4c561908866acb00c9fe924b3112b7e189abd30b'),
     ('.github/workflows/download-evidence-consistency.yml', '9040259f5037d8b0e25e23c001a3449f7478f3f2'),
-    ('.github/workflows/browser-test-package.yml', 'ebc85ec1904377d7c9cc21f8453cf73ef5e0ce72'),
+    ('.github/workflows/browser-test-package.yml', 'dc3d52a6e18232befa7cc0ce122accb9fddffe3e'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
     ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'a2e553cf63970a15504a1d62c0f3cb1f98e481e7'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', '9af64f72c859da891e096047bc23014b9b33d890'),
