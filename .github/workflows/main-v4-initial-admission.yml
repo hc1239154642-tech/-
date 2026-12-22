@@ -254,7 +254,7 @@ jobs:
             ${{ runner.temp }}/jingsou-ui-review/
           if-no-files-found: warn
           retention-days: 14
-      - name: Require semantic inheritance and real host evidence before merge admission
+      - name: Report I01-I12 status without blocking source and regression CI
         if: always()
         run: node tools/main-v4-admission-evidence.cjs
 
