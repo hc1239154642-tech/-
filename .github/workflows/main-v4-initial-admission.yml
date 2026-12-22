@@ -61,6 +61,38 @@ jobs:
           node tests/visual-score-v3.cjs
       - name: Enforce single-trigger M144 regression workflow
         run: node tests/m144-workflow-single-trigger.cjs
+      - name: Validate initial integration source and historical archive pins
+        run: |
+          git fetch origin refs/heads/archive/v4.0.0.28-ad-run556:refs/remotes/origin/archive/v4.0.0.28-ad-run556 refs/heads/archive/main-pre-v4-convergence-20261204:refs/remotes/origin/archive/main-pre-v4-convergence-20261204 refs/heads/archive/all-recorded-heads-20261204:refs/remotes/origin/archive/all-recorded-heads-20261204
+          # The admission-evidence regression verifies this historical merge tree directly.
+          # Fetch the exact commit because current branch refs do not guarantee reachability.
+          git fetch --no-tags origin d97475a14f8f229fc3028cb065fbe659b29568bc
+          python tools/main_integration_guard.py --self-test
+          python -O tools/main_integration_guard.py --self-test
+          python tools/main_integration_guard.py HEAD
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          d=json.loads(Path("docs/source-audit/V4-BRANCH-ONLY-ASSET-ARCHIVE-B01.json").read_text())
+          for row in d["rows"]:
+              actual=subprocess.check_output(["git","rev-parse","HEAD:"+row["archive"]],text=True).strip()
+              if actual != row["blob"]:
+                  raise SystemExit("archived branch blob missing or changed: "+row["archive"])
+          print("Verified archived branch asset rows:",len(d["rows"]))
+          PY
+      - name: Enumerate full recorded and current branch heads without deleting refs
+        if: success() || failure()
+        run: |
+          git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
+          python tools/main_branch_audit.py --self-test
+          python tools/main_branch_audit.py --candidate HEAD --output "$RUNNER_TEMP/jingsou-branch-audit.json" --source-corpus "$RUNNER_TEMP/jingsou-historical-source-corpus.zip"
+      - name: Retain exact full-tip source evidence for batch comparison
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-source-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-historical-source-corpus.zip
+          if-no-files-found: error
+          retention-days: 14
       - name: Replay exact historical Alpha4 defects with isolated original proof objects
         if: success() || failure()
         run: python tools/with_alpha4_replay.py node tests/resource-alpha4-bisect.cjs
@@ -222,6 +254,39 @@ jobs:
             ${{ runner.temp }}/jingsou-ui-review/
           if-no-files-found: warn
           retention-days: 14
+      - name: Require semantic inheritance and real host evidence before merge admission
+        if: always()
+        run: node tools/main-v4-admission-evidence.cjs
+
+  unresolved-historical-replay:
+    # One evidence workset, not a second release/admission or product branch.
+    if: (github.event_name == 'push' && github.ref_name == 'fix/v4-host-feedback-20261207') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch retained historical source objects
+        run: git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
+      - name: Replay the entire unresolved workset in priority order (raw evidence only)
+        run: |
+          set -euo pipefail
+          docker pull node:20-bookworm
+          image="$(docker image inspect --format '{{.Id}}' node:20-bookworm)"
+          python tools/replay_open_historical.py --image "$image" --workers 3 --output "$RUNNER_TEMP/jingsou-unresolved-historical"
+      - name: Retain original per-version logs and exact replay report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unresolved-historical-replay-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-unresolved-historical/
+          if-no-files-found: error
+          retention-days: 14
+
   kz-native-host-windows:
     if: (github.event_name == 'push' && github.ref_name == 'fix/v4-host-feedback-20261207') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: windows-latest
@@ -289,29 +354,3 @@ jobs:
           path: ${{ runner.temp }}/jingsou-kz-native-host/JingSou.KzNativeHost.exe
           if-no-files-found: error
           retention-days: 7
-
-  test-only-package:
-    needs: [initial-v4-admission, kz-native-host-windows]
-    if: always() && needs.initial-v4-admission.result == 'success' && needs.kz-native-host-windows.result == 'success'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Build TEST-ONLY ZIP from the exact tested merge commit
-        run: |
-          python tools/build_alpha.py HEAD "$RUNNER_TEMP/JingSou-4.0.0.28-TEST-ONLY.zip" --baseline 958b006b004d6ff05dde6dcc06ba3e6295ca626b
-          python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou-4.0.0.28-TEST-ONLY.zip" HEAD
-          (cd "$RUNNER_TEMP" && sha256sum -c JingSou-4.0.0.28-TEST-ONLY.zip.sha256)
-      - name: Upload exact-commit TEST-ONLY package and checksum
-        uses: actions/upload-artifact@v4
-        with:
-          name: JingSou-4.0.0.28-TEST-ONLY-${{ github.sha }}
-          path: |
-            ${{ runner.temp }}/JingSou-4.0.0.28-TEST-ONLY.zip
-            ${{ runner.temp }}/JingSou-4.0.0.28-TEST-ONLY.zip.sha256
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
