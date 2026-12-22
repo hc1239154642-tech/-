@@ -17,12 +17,17 @@ function testEntry(files){
   check(api.scan(id,root([good,fake({id:good.getAttribute("id"),accept:"image/*",explicit:true})],[],id)).status==="ambiguous",id+" ambiguous");n++;
   const btn=fake({label:"visual search",explicit:true});check(api.scan(id,root([], [btn],id)).button===btn,id+" button");n++;
  }
- const bing=fake({id:"sb_fileinput",accept:"image/*",explicit:true});
- const large=root([bing],[],"bing-visual");
- const query=large.querySelectorAll;
- large.querySelectorAll=s=>s==="*"?Array.from({length:2501},()=>({shadowRoot:null})):query(s);
- const direct=api.scan("bing-visual",large);
- check(direct.status==="input-ready"&&direct.input===bing&&direct.metrics?.probeStrategy==="provider-exact-direct","Bing exact input remains discoverable when unrelated DOM exceeds the generic scan cap");n++;
+ for(const nodeCount of [2499,2500,2501,10000]){
+  const bing=fake({id:"sb_fileinput",accept:"image/*",explicit:true});
+  const large=root([bing],[],"bing-visual"),query=large.querySelectorAll;
+  large.querySelectorAll=s=>s==="*"?Array.from({length:nodeCount},()=>({shadowRoot:null})):query(s);
+  const direct=api.scan("bing-visual",large);
+  check(direct.status==="input-ready"&&direct.input===bing&&direct.metrics?.probeStrategy==="provider-exact-direct","Bing exact input remains discoverable at DOM size "+nodeCount);n++;
+ }
+ const disabled=fake({id:"sb_fileinput",accept:"image/*",explicit:true,disabled:true});
+ check(api.scan("bing-visual",root([disabled],[],"bing-visual")).status==="unsafe","disabled exact Bing input remains rejected");n++;
+ const occupied=fake({id:"sb_fileinput",accept:"image/*",explicit:true});occupied.files=[{}];
+ check(api.scan("bing-visual",root([occupied],[],"bing-visual")).status==="busy","occupied exact Bing input is not reused");n++;
  return n;
 }
 function makeRuntime(files,{id="google-lens-hk",mode="normal",directSelector=null}={}){
@@ -53,7 +58,7 @@ async function testRuntime(files){
  return n;
 }
 function realmNoHandoff(evidence){return require("../adapters/upload-confirmation.js").noHandoffEvidence(evidence);}
-test("R3.6 scoped visual entries reject unrelated or ambiguous uploads",()=>assert.equal(testEntry(files),77));
+test("R3.6 scoped visual entries reject unrelated or ambiguous uploads",()=>assert.equal(testEntry(files),82));
 test("R3.6 runtime distinguishes file handoff, site rejection, blank page and explicit Pinterest new image",async()=>assert.equal(await testRuntime(files),12));
 
 function blankReloadFixture(bg,files,{mode="recover",id="baidu"}={}){
