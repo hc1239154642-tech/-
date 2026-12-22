@@ -1,4 +1,4 @@
-/* Six core gallery actions stay visible; search and evidence maintenance are separate groups. */
+/* Eight primary gallery actions stay visible; detailed evidence checks remain grouped under Validation Records. */
 .source-card .source-actions,.source-card .source-search-actions,.source-card .source-evidence-maintenance-actions{
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
