@@ -14,9 +14,9 @@ test('Pinterest upload transition latches one entry click and never replays afte
  step=V.pinterestDecision(step.state,{status:'button-ready',entry:'camera'});
  A.deepEqual(step,{state:'camera',action:'wait'});
  step=V.pinterestDecision(step.state,{status:'panel-open'});
- A.deepEqual(step,{state:'panel',action:'wait'});
+ A.deepEqual(step,{state:'camera',action:'wait'}); // panel observation does not clear the one-click latch
  step=V.pinterestDecision(step.state,{status:'button-ready',entry:'red'});
- A.deepEqual(step,{state:'panel',action:'wait'});
+ A.deepEqual(step,{state:'camera',action:'wait'}); // a second entry control cannot trigger another click
  step=V.pinterestDecision(step.state,{status:'input-ready'});
  A.deepEqual(step,{state:'submitted',action:'upload'});
  A.deepEqual(V.pinterestDecision(step.state,{status:'input-ready'}),{state:'submitted',action:'stop'});
