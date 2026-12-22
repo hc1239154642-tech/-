@@ -7,16 +7,22 @@ function testEntry(files){
  const fake=(o={})=>({disabled:!!o.disabled,parentElement:{id:o.parentId||"",className:o.parentClass||"",getAttribute:()=>null},
   getAttribute:k=>({id:o.id,name:o.name,class:o.className,accept:o.accept,"aria-label":o.label}[k]||""),hasAttribute:k=>k==="capture"&&o.capture===true,
   matches:()=>!!o.explicit,closest:()=>o.scoped?{}:null,getBoundingClientRect:()=>({width:40,height:30}),textContent:o.label||"",click(){o.clicked=true;}});
- const root=(inputs,buttons=[],id="google-lens")=>({querySelector:()=>null,location:new URL("https://"+(id.startsWith("google")?"www.google.com":id.startsWith("bing")?"www.bing.com":id==="baidu"?"graph.baidu.com":"pic.sogou.com")+"/"),querySelectorAll:s=>s==="input[type='file']"?inputs:s==="iframe"?[]:s==="*"?[]:buttons});
+ const root=(inputs,buttons=[],id="google-lens")=>({querySelector:()=>null,location:new URL("https://"+(id.startsWith("google")?"www.google.com":id.startsWith("bing")?"www.bing.com":id==="baidu"?"graph.baidu.com":"pic.sogou.com")+"/"),querySelectorAll:s=>s==="input[type='file']"?inputs:s==="input[type='file'][name='encoded_image']"?inputs.filter(n=>n.getAttribute("name")==="encoded_image"):s==="#sb_fileinput[type='file']"?inputs.filter(n=>n.getAttribute("id")==="sb_fileinput"):s==="iframe"?[]:s==="*"?[]:buttons});
  const ids=["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au","bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk","baidu","sogou-visual"];
  for(const id of ids){
-  const good=fake({id:id.startsWith("google")?"encoded_image":id.startsWith("bing")?"newNavUploaderInput":"upload-image",accept:"image/*",explicit:true});
+  const good=fake({id:id.startsWith("google")?"encoded_image":id.startsWith("bing")?"sb_fileinput":"upload-image",accept:"image/*",explicit:true});
   const bad=fake({id:"account-avatar-upload",accept:"image/*",explicit:true});
   check(api.scan(id,root([bad,good],[],id)).input===good,id+" correct input");n++;
   check(api.scan(id,root([bad],[],id)).status!=="input-ready",id+" avatar");n++;
   check(api.scan(id,root([good,fake({id:good.getAttribute("id"),accept:"image/*",explicit:true})],[],id)).status==="ambiguous",id+" ambiguous");n++;
   const btn=fake({label:"visual search",explicit:true});check(api.scan(id,root([], [btn],id)).button===btn,id+" button");n++;
  }
+ const bing=fake({id:"sb_fileinput",accept:"image/*",explicit:true});
+ const large=root([bing],[],"bing-visual");
+ const query=large.querySelectorAll;
+ large.querySelectorAll=s=>s==="*"?Array.from({length:2501},()=>({shadowRoot:null})):query(s);
+ const direct=api.scan("bing-visual",large);
+ check(direct.status==="input-ready"&&direct.input===bing&&direct.metrics?.probeStrategy==="provider-exact-direct","Bing exact input remains discoverable when unrelated DOM exceeds the generic scan cap");n++;
  return n;
 }
 function makeRuntime(files,{id="google-lens-hk",mode="normal"}={}){
