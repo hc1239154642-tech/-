@@ -3532,3 +3532,12 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - Gate Blob is `9af64f72c859da891e096047bc23014b9b33d890`; Guard now pins this exact gate. Ledger/Guard pin synchronization and a full new HEAD run remain required.
 - **状态**：FINAL-GUARD-PIN-FIXED / SOURCE-OVERLAY-REPAIRED / WORKFLOW-GATES-RESTORED / LEDGER-PIN-PENDING / FULL-HEAD-RETEST-REQUIRED. I01–I12 remain unchanged; PR remains Draft/Open/unmerged; no package or release.
 
+
+
+## 2026-12-22｜TEST-PACKAGE-WORKFLOW-ADMISSION-GATE
+
+- The previous `browser-test-package.yml` auto-ran on every PR/push and had no admission prerequisite. Two already-triggered runs on old HEAD `5efbd0f7` (`50967280410`, `50967287044`) both ended FAILURE and produced **zero artifacts**; no package was delivered.
+- Replaced automatic `push` / `pull_request` triggers with explicit `workflow_dispatch` requiring an exact `source_commit`. Before checkout/build, it verifies source_commit is the current open PR #102 head and requires successful exact-head `Main V4 initial integration admission`, `Download evidence consistency regression`, and `Workflow syntax audit` runs, with every job completed SUCCESS. Because the main admission workflow retains the I01–I12 final gate, a TEST-ONLY package cannot be built while any required admission remains blocked.
+- The original complete `main-v4-initial-admission.yml` was restored and is pinned in Guard; the new admission-gated package workflow is also added to Guard's supplemental pins. Package workflow Blob `a62ef131f8121c062182f53e8aee7fb81bcbd0af`; no automatic package run is authorized.
+- **状态**：PACKAGE-AUTOTRIGGER-DISABLED / EXACT-HEAD-ADMISSION-GATE-ADDED / GUARD-PIN-PENDING / NO-ARTIFACT-DELIVERED.
+
