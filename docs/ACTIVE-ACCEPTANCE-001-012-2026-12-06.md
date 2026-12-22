@@ -3553,3 +3553,11 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 
 - The exact-head package gate's GitHub token now has explicit read-only `actions: read` and `pull-requests: read` permissions in addition to `contents: read`, so it can verify the PR head and all three workflow/job conclusions without write access.
 - Manual `source_commit` input is required for `workflow_dispatch`; PR-triggered runs use the event's exact PR head. Current package workflow Blob `dc3d52a6e18232befa7cc0ce122accb9fddffe3e`, Guard supplemental pin updated. This remains admission-gated and cannot build while Main I01–I12 admission is blocked.
+
+
+## 2026-12-22｜I06-BACKGROUND-SOURCE-REVIEW-ANCHOR-CORRECTION
+
+- 92f exact-head Step 8 audit self-test/full overlay surfaced one remaining invalid historical anchor in the I06 `background.js` source comparison: target Blob `bf556e93701c3f27306c8744cec5f05270102384` and its dependencies (scheduler `23132ed8...`, collector `96e2311b...`, identity `9cf085e7...`, global manager test `7561258d...`) all coexist at commit `8f2fdf58a3c40367e7f4f23276e2cb55698fdfaf`, but the record incorrectly cited `3d3ec44d...` whose tree contains the legacy background/test blobs instead.
+- Corrected only `reviewed_commit` to the exact historical tree `8f2fdf58...`. This makes the historical anchor verifiable; since current candidate background/test blobs differ, the record must remain STALE, not REVIEWED_CURRENT or PASS.
+- Gate Blob `a47832686996d1a245dba8de1549504d6e55a9c0`; Guard pin updated. Full source overlay retest still pending.
+
