@@ -1,3 +1,17 @@
+## 2026-12-22｜PR102-BATCH-1-REGIONAL-PINTEREST-CONTROLLER-AND-CI-PIN-REPAIR-02
+
+- **当前源身份**：PR #102 当前 HEAD `0439000852cda5b3bba064b3c13855c941fc68a3`，分支 `fix/v4-host-feedback-20261207`；PR 保持 OPEN / DRAFT，未合并、未发布。
+- **问题 1 图集 8 个主入口**：当前 `gallery.html` 结构为 3 个搜索入口 + 5 个图库核心入口；图片完整性检查保留在“验证记录”折叠维护区，事件 ID 未删除。现有源码已符合 8 个主入口目标；最终关闭仍以当前 HEAD 的 Gallery 8-action joint regression 与 UI DOM 回归为准。
+- **问题 4 Google 登录态差异**：当前已知未登录可用、登录失败；尚无同一浏览器/同一图片的登录态真实 DOM、上传回执及结果页证据。禁止把未登录夹具通过视为登录态通过；登录态生产修复暂不猜测，标记 REAL_SITE_NOT_RUN，待取得脱敏登录态证据验证精确文件输入、上传确认、提交及结果识别阶段。
+- **问题 6 Pinterest Lens 根因与修复**：生产 `adapters/upload-runtime.js` 原先仅当 canonical engine ID 严格等于 `pinterest-lens` 才进入 Pinterest 单入口状态机；地区引擎 `pinterest-lens-us/uk/de/fr/jp` 因而绕过专用入口控制器。现使用受限地区 ID 正则覆盖基础及全部地区引擎，仍保持同一操作内最多一次入口点击、禁止重复交接。测试增加六个 Pinterest 引擎 ID 的 controller 调用断言及写入/事件闭环检查。此为已修改待 CI 复验，不代表真实站点已通过。
+- **Google 标签测试夹具**：原 `tests/main-v4-upload-evidence.cjs` 只构造 `location.origin`，缺少 hostname/protocol/pathname，造成传统标签入口测试假失败；现改用完整 URL location 对象，保留 Google 域名围栏，不放宽生产规则。
+- **CI/Guard 纠偏**：下载证据 workflow 删除对三个 archive refs 的 `git fetch`，只执行当前 HEAD Guard；Main admission workflow 已核对无对应历史分支 fetch。Guard supplemental/current-source Blob pins 已同步到当前 Pinterest runtime、视觉上传测试及上传证据测试。
+- **最新验证状态**：当前 HEAD 的 workflow syntax、Main CJS、Download evidence、Windows Native Host 和 admission-gated TEST-ONLY package 已触发/排队；截至本记录时尚无当前 HEAD 最终结论。上一 HEAD 的 Main CJS 391/392，唯一失败为 Google traditional label fixture；上一 HEAD Download Guard 失败为产品下载上下文测试 Blob pin 不一致。两项均已分别修正/同步，必须等待新 HEAD 实测确认。
+- **真实验收边界**：Google 登录态、Bing 登录/未登录、Pinterest 首页与 Lens 直达入口、Pinterest 单引擎与多引擎并发、锁/超时/恢复、真实结果识别及用户 Windows Chrome 均未由本轮 CI 证明；保持 NOT_RUN / BLOCKED，不得由离线模拟替代。
+- **协作边界**：当前连接未提供真实子 Agent spawn 工具，本轮由单 Agent 多支线交替执行，不把并发 CI Job 冒充子 Agent。
+
+---
+
 ## 2026-12-22｜PR102-BATCH-1-GALLERY-EIGHT-ACTIONS-AND-EXACT-UPLOAD-ENTRY-01
 
 - **源码基线**：开始时 PR #102 HEAD 为 `b38991c6ca8004d0ae95b3f79a7bc1cc36e1888f`；本次统一修改连续提交在同一分支 `fix/v4-host-feedback-20261207`，未新建产品分支、未合并或发布。
