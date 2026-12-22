@@ -1914,8 +1914,17 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
       if (definition.mode === "assist") {
         if(!resumed)await waitForTabReady(tab.id,18000);
         if(!entry)entry=(await chrome.tabs.get(tab.id)).url||url;
+        // Verify the learned rule and workflow revision before any upload side effect.
+        // A stale or revoked rule must stop before handing the image to the remote site.
+        let acceptedRule=null;
+        let resultCurrent=async()=>await isCurrent();
+        if(options.onResult&&definition.uploadFlow){
+          acceptedRule=engine.uploadRule?await readCurrentLearnedUploadRule(engine,entry):null;
+          resultCurrent=async()=>await isCurrent()===true&&(!acceptedRule||await acceptedRule.isRuleCurrent()===true)&&await isCurrent()===true;
+          if(!await resultCurrent())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
+        }
         if(!uploadReceipt){
-          if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
+          if(!await resultCurrent())throw Error("SEARCH_TASK_CHANGED");
           const beforeTab=await chrome.tabs.get(tab.id).catch(()=>null);
           if(!beforeTab||beforeTab.pendingUrl||beforeTab.status!=="complete"||beforeTab.url!==entry)throw Error("CUSTOM_UPLOAD_RESUME_TARGET_CHANGED");
           let boundDoc=typeof resumed?.documentId==="string"?resumed.documentId:null;
@@ -1937,9 +1946,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
           safePoint({version:1,stage:"after-upload",engineId:engine.id,tabId:tab.id,entry,origin,currentUrl:afterTab.url||receiptUrl,documentId:receiptDocumentId,uploadReceipt});
         }
         if(options.onResult&&definition.uploadFlow){
-          // Registry snapshots alone do not detect a newer, undeployed workflow revision.
-          const accepted=engine.uploadRule?await readCurrentLearnedUploadRule(engine,entry):null;
-          const resultCurrent=async()=>await isCurrent()===true&&(!accepted||await accepted.isRuleCurrent()===true)&&await isCurrent()===true;
+          // Recheck the same preflight snapshot after upload and throughout collection.
           if(!await resultCurrent())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
           let recoveredRead=false,finalPage={entry:uploadReceipt.resultUrl||entry,documentId:uploadReceipt.documentId};
           const cards=await collectLearnedUploadCards(tab.id,engine,entry,uploadReceipt,resultCurrent,{onRecovered:()=>{recoveredRead=true;},onPageBound:page=>{finalPage=page;},onCheckpoint:async page=>{
