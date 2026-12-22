@@ -3,7 +3,7 @@ const A=require('node:assert/strict'),fs=require('node:fs');
 async function exercise(bg,eng,URL,A){
  const cut=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+1);if(i<0||j<=i)throw Error('missing source anchor '+a);return s.slice(i,j)};
  const definitions=cut(eng,'function jingsouNormalizeUploadFlow(raw)','// Shared registry mutation').replace('globalThis.jingsouNormalizeUploadFlow=jingsouNormalizeUploadFlow;','')+'\n'+cut(eng,'const LEARNED_UPLOAD_RULE_SCHEMA=','async function jingsouBuildLearnedUploadRule');
- const source=cut(bg,'async function openCustomReverseSearches(','async function openSearches(');
+ const source=cut(bg,'async function openCustomReverseSearches(','async function openSearches(');\n const uploadHelpers=cut(bg,'async function readCurrentLearnedUploadRule(','\\n\\nasync function openSearches(');
  const home='https://example.test/search',site='https://example.test',selector='#file',trigger='#upload',relation='visible-trigger-to-file-input-v1';
  const rule={schemaVersion:1,ruleId:'upload-rule-11111111-1111-4111-8111-111111111111',revision:2,site,triggerSelector:trigger,inputSelector:selector,relation,samples:[1,2].map(n=>({sampleId:'sample-'+String(n).repeat(8)+'-1111-4111-8111-111111111111',documentHash:String(n).repeat(64),added:2,association:{relation,method:'label-for',triggerSelector:trigger,inputSelector:selector,triggerStructureHash:'c'.repeat(64),inputStructureHash:'d'.repeat(64)}})),negativeEvidence:{suite:'upload-input-negative-v1',cases:['ambiguous-inputs','avatar-profile','already-populated','capture-input','disabled-input','replaced-trigger','cross-document']},createdAt:100,sha256:'a'.repeat(64)};
  const receipt={ruleId:rule.ruleId,revision:2,sha256:rule.sha256,acceptedAt:1000};
