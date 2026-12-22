@@ -1,0 +1,59 @@
+name: JingSou V4 TEST-ONLY browser package
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: jingsou-browser-test-package-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  build-browser-package:
+    if: github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build minimal unpacked Chrome extension ZIP from exact PR HEAD
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          python tools/build_alpha.py "${GITHUB_SHA}" "dist/JingSou-V4.0.0.28-TEST-ONLY.zip" --baseline main
+          python - <<'PY'
+          import hashlib, json, zipfile
+          from pathlib import Path
+          p=Path('dist/JingSou-V4.0.0.28-TEST-ONLY.zip')
+          with zipfile.ZipFile(p) as z:
+              bad=z.testzip()
+              assert bad is None, bad
+              names=z.namelist()
+              assert len(names)==len(set(names)), 'duplicate archive path'
+              assert 'manifest.json' in names and 'BUILD-IDENTITY.json' in names
+              assert not any(n.startswith(('tests/','docs/','tools/','.github/')) for n in names)
+              identity=json.loads(z.read('BUILD-IDENTITY.json'))
+              manifest=json.loads(z.read('manifest.json'))
+              assert identity['source_commit']==__import__('os').environ['GITHUB_SHA']
+              assert identity['version']==manifest['version']=='4.0.0.28'
+              report={'source_commit':identity['source_commit'],'source_tree':identity['source_tree'],'version':manifest['version'],'runtime_files':len(names),'archive_bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'zip_crc':'PASS','exact_source_identity':'PASS'}
+          Path('dist/BUILD-REPORT.json').write_text(json.dumps(report,indent=2)+'\n')
+          Path('dist/SHA256SUMS.txt').write_text(report['sha256']+'  '+p.name+'\n')
+          print(json.dumps(report,indent=2))
+          PY
+      - name: Upload browser-installable TEST-ONLY package
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-v4.0.0.28-browser-test-only-${{ github.event.pull_request.head.sha }}
+          path: |
+            dist/JingSou-V4.0.0.28-TEST-ONLY.zip
+            dist/BUILD-REPORT.json
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
