@@ -97,7 +97,7 @@ test("R3.6 blank Baidu reload is bounded and forbidden after ambiguous handoff o
 test("background direct selector registry stays aligned with regional runtime identities",()=>{
  const bg=files["background.js"],start=bg.indexOf("function directUploadSelector("),end=bg.indexOf("async function probeDirectUploadControl(",start);
  assert.ok(start>=0&&end>start,"background direct selector source boundary");
- const direct=new Function("allowedRegionalEntry","isYandexTrUploadRoute",bg.slice(start,end)+"\\nreturn directUploadSelector;")(()=>true,()=>false);
+ const direct=new Function("allowedRegionalEntry","isYandexTrUploadRoute",bg.slice(start,end)+"\nreturn directUploadSelector;")(()=>true,()=>false);
  const cases=[
   ...["bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk"].map(id=>[id,"#sb_fileinput[type=file]"]),
   ...["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au"].map(id=>[id,"input[type=file][name=encoded_image]"]),
