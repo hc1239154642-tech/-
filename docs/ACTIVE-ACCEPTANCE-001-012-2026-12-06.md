@@ -1,3 +1,16 @@
+## 2026-12-22｜PR102-HEAD-9CD588-CANONICAL-GENERATION-CROSS-MODULE-FINAL-CI-09
+
+- **精确身份**：PR #102 source HEAD `9cd58880760641bdfc201b5dae61c3777456f63e`；主准入实际 merge-checkout `768828e37ac823f55d604b2683b615d202ab80fd`。Main Run `50963195976` / Job `157331654589`；Download Run `50963195973`；Workflow syntax Run `50963195983`。PR 仍 OPEN / DRAFT / 未合并。
+- **全量 CJS 差分**：Artifact `17507074424`，`jingsou-original-regression.json` 绑定 merge-checkout `768828e3...`：BASELINE 192/227、CURRENT **392/392 PASS / 0 FAIL**；retained_pass=140、changed_test_pass=86、new_test_pass=165、recovered_same_test=1、new_failure_same_test=0、prior_failure_still_open=0、changed_test_failure=0、new_test_failure=0、missing_test=0。
+- **Python DOM**：Artifact `17506698682` 的 `jingsou-original-python-dom.json` **20/20 PASS**。
+- **Chromium / UI / 下载**：主准入 Job 的 R13 详情页、iframe/Shadow DOM/OG/JSON-LD、Native Chromium 上传身份、学习/试用/正式执行、四面板产品流、录制暂停/当前图库身份、popup worker、网页提取事务、书签搜索/历史持久化、历史事务删除、IndexedDB 下载核验等步骤全部完成且无失败。Download Run 的下载证据 Job、七界面离线 DOM Job、Windows Native Host Job **3/3 SUCCESS**；Full V4 source admission Guard PASS。七界面桌面/窄屏截图与身份校验成功，但视觉人工验收仍为 `NOT_RUN`。
+- **Windows Native Host CI**：Main Windows Job 与 Download Windows Job 均 SUCCESS；包含 self-contained x64 构建、协议/完整性测试、安装/卸载安全和 Chrome for Testing Native Messaging handshake。该证据不是用户 Windows 桌面文件选择器、真实用户 profile 升级/回滚或真实搜索引擎站点验收。
+- **历史源码审查**：Artifact `17507966168`：154 tip snapshots、3378 个唯一文本源码变体、3062 个导出 Blob、0 遗漏（72,443,785 bytes）。Branch Audit：recorded_refs=154、current_refs=163、recorded_pairs=225、matched_pairs=44、unmatched_pairs=181；`REVIEWED_CURRENT=0`、`STALE=141`、`NEEDS_REVIEW=1196`、remaining_source_review=1337。相较 90de 候选的 14 条 REVIEWED_CURRENT，本轮 merge candidate/tree 变化使其失效为 STALE；不能把旧候选语义审查迁移到新候选。
+- **最终准入阻断**：Main Step 35 `Require semantic inheritance and real host evidence before merge admission` 因 I01–I12 全部 `STATUS_NOT_PASS` 而 BLOCKED；活动状态未提升。当前源码/测试/Guard/CI 结果通过，不等于历史功能继承、真实站点、独立审查或用户宿主 PASS。
+- **交付纪律**：未打包、未合并、未发布。PR 继续 OPEN / DRAFT；不将 392/392、20/20、离线 UI 或 CI Windows 当作最终产品验收。
+
+---
+
 ## 2026-12-22｜PR102-HEAD-90DE79-AUDIT-STALE-DEPENDENCY-CJS-CHROMIUM-WINDOWS-RECHECK-08
 
 - **精确 PR HEAD**：`90de79e256eb2a9eba3d89280390e92f7816648d`；PR #102 仍 OPEN / DRAFT / 未合并。主准入 Run `50960872562`，主 Job `157324752707`；测试 merge-checkout `ac64f701bf7db88c43b01d31ded522aee08a4724`。下载专项 Run `50960872547`；Workflow syntax Run `50960872592`。
