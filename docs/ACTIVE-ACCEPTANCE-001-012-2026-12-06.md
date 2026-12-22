@@ -3575,3 +3575,17 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 
 - Full Guard pin audit on merge tree `9a5bd223` found one additional active `after/tests` mismatch: `gallery-quality.js` authorized `tests/main-v4-gallery-retry-generation.cjs` at old Blob `c1f09495...`, while the exact current CJS and supplemental pin are `47007708a6680d3211ad86bef2ac73b3124ea901`.
 - Updated the active source-map test pin to the exact current test Blob. The prior 126 active source-map test checks had only this one remaining mismatch after the queue correction; final supplemental pins were 116/116 exact. New Guard Blob `801cff46ac228adf6e5330391375ccbd9f5eefe3`; full self-test retest pending.
+
+
+## 2026-12-22｜PR102-HEAD-97A78-STRICT-ADMISSION-RUN
+
+- **精确身份**：PR source HEAD `97a78cc1342dbf9bd2b598db740a29136c65fe22`；Main merge-checkout `497788611a13f6e837c516eb05609fc460f7a75f`. Main Run `50969032487`, Download Run `50969032481`, Workflow syntax Run `50969032514`.
+- **全量 CJS**：Artifact `17510177327`，392/392 PASS、0 FAIL、0 missing；retained_pass=140、changed_test_pass=86、new_test_pass=165、recovered_same_test=1。
+- **Python DOM**：20/20 PASS。
+- **下载专项**：Download Run 3/3 Job SUCCESS；下载证据核心、Full V4 Guard、历史回放、Windows Native Host 均通过。
+- **主准入其它步骤**：初始源码/归档 Guard、全量分支枚举与源码审计、CJS、R13/iframe/Shadow DOM/OG/JSON-LD、原图身份、图库与书签事务、学习/试用/正式执行 Chromium、七界面 DOM、Windows Native Host 均无失败。主准入 Job 38 步中仅最终 I01–I12 门禁失败。
+- **源码审计最新结果**：recorded_refs=154、current_refs=163；tip_snapshots=154、unique_text_source_variants=3379、exported_blobs=3063、omitted=0、72,482,440 bytes。source review：`REVIEWED_CURRENT=17`、`STALE=124`、`NEEDS_REVIEW=1196`；225 source-comparison records、matched_pairs=59、unmatched_pairs=166、invalid_anchor_records=0、remaining_source_review=1320。该项仅源码差分审查，不是功能或宿主验收。
+- **最终准入**：Main Run `50969032487` 只在最终 Step `Require semantic inheritance and real host evidence before merge admission` 被阻断，明确列出 I01–I12 全部 `STATUS_NOT_PASS`。活动状态未提升。
+- **TEST-ONLY 包保护**：Package Run `50969032546` 检测到同一 HEAD 的 Main admission 失败，在 `Wait for exact-head full admission evidence` 失败；checkout/build/upload 全部 SKIPPED，0 artifacts。没有生成或交付包。
+- **结论**：源码/Guard/完整 CJS/离线 Chromium/CI Windows/下载专项可记 PASS；I01–I12、真实用户 Windows、真实站点、独立审查仍未 PASS。PR 保持 OPEN / DRAFT / 未合并。
+
