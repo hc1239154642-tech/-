@@ -1,3 +1,12 @@
+## 2026-12-22｜PR102-BATCH-1-GOOGLE-SELECTOR-FIXTURE-SECOND-PASS-06
+
+- **第三轮测试夹具二分补正**：对 Google traditional-label fixture 的第一次修复再按生产选择器字符串复核。发现生产 `scanSpecific("google")` 使用 `SPECIFIC.google.button` 复合选择器（包含 `以圖片搜尋` 等），而夹具只对简化的 `button,[role='button']` 返回 camera，仍会漏掉真实生产查询。该遗漏由静态调用链对照直接发现；此前新 HEAD CJS 尚未完成，不能将其计为 CI 失败或通过。
+- **修复**：夹具现在对真实 Google Lens 按钮选择器特征返回按钮集合；文件选择器仍只返回 file inputs，未知 selector 仍返回空集。保持生产选择器和域名规则不变。
+- **精确 Blob**：`tests/main-v4-upload-evidence.cjs` `4da49922adc75ec3e6304c74b0714419fc4d9af2` → `81649c51094296cd8643f16a445c054a699482ac`；Guard 三处授权 Blob 引用已同步。修复提交 `8d532a3ab267c09d767fcb234cd2e0bff6f15b60`；Guard 提交 `939fd17722169a7822ef0b34b5fbbf666a19e211`。
+- **执行纪律**：之前绑定 `f6f5807...` 的 CJS 运行不再作为最终依据；必须以本次最终 HEAD 重新运行完整 CJS differential。旧运行如完成，只作对照，不覆盖新 HEAD 结论。
+
+---
+
 ## 2026-12-22｜PR102-BATCH-1-PACKAGE-EVIDENCE-DELIMITER-REPAIR-05
 
 - **产品化交叉审查新增缺陷**：检查 admission-gated package workflow 时发现，Python heredoc 中 `GITHUB_OUTPUT`、ZIP SHA-256 sidecar 和 BUILD-REPORT 的换行字面量被双重转义（源代码为 `"\\\\n"`），实际会写出反斜杠+n，而非真实换行。尤其 `GITHUB_OUTPUT` 的 `source_commit` 输出可能无法被 Actions 正确解析，导致精确 HEAD checkout / 后续打包失败；报告文件格式也不规范。
