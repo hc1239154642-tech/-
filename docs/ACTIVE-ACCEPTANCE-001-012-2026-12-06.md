@@ -1,3 +1,17 @@
+## 2026-12-22｜PR102-HEAD-90DE79-AUDIT-STALE-DEPENDENCY-CJS-CHROMIUM-WINDOWS-RECHECK-08
+
+- **精确 PR HEAD**：`90de79e256eb2a9eba3d89280390e92f7816648d`；PR #102 仍 OPEN / DRAFT / 未合并。主准入 Run `50960872562`，主 Job `157324752707`；测试 merge-checkout `ac64f701bf7db88c43b01d31ded522aee08a4724`。下载专项 Run `50960872547`；Workflow syntax Run `50960872592`。
+- **本轮审计修复**：`tools/main_branch_audit.py` 将依赖 Blob 锚点不一致的历史证据归类为 STALE，而非结构非法；自测增加 stale-dependency 反例，保留真正非法记录拒绝。Guard 精确 Blob pin 与审计源码匹配。
+- **全量 CJS 差分**：`jingsou-original-regression.json`：BASELINE 192/227、CURRENT **392/392 PASS / 0 FAIL**；`retained_pass=140`、`new_failure_same_test=0`、`prior_failure_still_open=0`、`changed_test_failure=0`、`new_test_failure=0`。报告绑定 merge-checkout `ac64f701...`，不是 PR source HEAD；不混用两个身份。
+- **Python / Chromium 主准入**：原始 Python DOM **20/20 PASS**。主 Job 的详情页/跨引擎来源、M144 workflow 单触发、历史 Alpha4 回放、Yandex TR 97 synthetic receipt validator、M149 对抗回归、Native Chromium 上传身份、17 项原 Python DOM、B05/B06、双设置页统一引擎管理器、学习/试用/正式执行 Chromium、四面板资源流、录制暂停与图库身份、popup worker、网页提取事务、书签历史持久化、历史事务删除、IndexedDB 下载核验及陈旧快照围栏等开发步骤均成功。七界面截图/文件身份检查成功，但 JSON 的人工视觉验收仍为 `NOT_RUN`，不计视觉 PASS。
+- **下载专项**：Run `50960872547` 的七界面离线 DOM、下载证据一致性、Windows Native Host 三个 Job 全部 SUCCESS。
+- **Windows Native Host CI**：主准入 Windows Job SUCCESS；Native Host 源契约、self-contained x64 构建、协议/完整性围栏、安装和卸载安全、Chrome for Testing Native Messaging 握手均通过。下载专项 Windows Job 亦 SUCCESS。该证据仍是 CI runner / Chrome for Testing，不是用户 Windows 桌面、文件选择器、用户配置升级回退或真实外站实机验收。
+- **历史源审查**：artifact `17506247656` 的完整只读 corpus：154 个 tip snapshots、3378 个唯一文本源码变体、3062 个导出 Blob、0 个遗漏（72,434,657 bytes）。Branch audit：recorded_refs=154、current_refs=163、recorded_pairs=225、matched_pairs=56、unmatched_pairs=169；`REVIEWED_CURRENT=14`、`STALE=127`、`NEEDS_REVIEW=1196`、remaining_source_review=1323；1 个 invalid anchor record。该图谱/Blob 导出只证明历史源留存和比较，不证明语义继承、行为等价、独立审查或允许删除。
+- **唯一最终阻断**：主 Job Step 35 `Require semantic inheritance and real host evidence before merge admission` 因 I01–I12 全部 `STATUS_NOT_PASS` 而 BLOCKED；I01–I12 原状态保持不变。CJS、DOM、离线 Chromium、CI Windows Native Host 和 source corpus 均不得替代逐项功能继承、真实站点/用户宿主及独立审查。
+- **协作与交付**：未调用真实子代理；当前环境无 Agent spawn 能力，CI 并行 Job 不冒充子代理。未打包、未合并、未发布。继续以 I01–I12 与现有动态 BUG 台账为唯一验收队列，先做可由当前源码和证据闭环的功能支线，外站/用户 Windows 阻断隔离保留。
+
+---
+
 ## 2026-12-22｜PR102-HEAD-784F5AB-CJS-DOM-DOWNLOAD-NATIVE-HOST-RECHECK-07
 
 - **精确 PR HEAD**：`784f5abd468c9ce0f0da3cb4d579ef6833388772`；PR merge-checkout `ee06a5453fc5d16091b5b9ecf8470fbaa17a090d`；Main Run `50933715656`（job `157232423867`）；Download Run `50933715570`；Workflow syntax Run `50933715892`。PR 仍 OPEN / DRAFT / 未合并。
