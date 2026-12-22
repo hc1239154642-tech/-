@@ -1328,33 +1328,33 @@
       "target": [
         "100644",
         "blob",
-        "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+        "42c2697121be54d5fe535f7a55aec0b2dce21307"
       ],
-      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
+      "reviewed_commit": "44ddbef43bda5c42b2688a320e4ca15dd5cdbf57",
       "dependencies": {
         "quality-manager.js": [
           "100644",
           "blob",
-          "3c0492c4bf3e6b709493338623866171e0a5e413"
+          "82170db5de322a45a90ba959b6b6358ae54e1948"
         ],
         "background.js": [
           "100644",
           "blob",
-          "5ee3e35143efa909de58855737f8b339404eae47"
+          "81704350aa9a4e1376d90f62102db1b05b542d76"
         ],
         "gallery-quality.js": [
           "100644",
           "blob",
-          null
+          "04f813a09dfc0b4a271d88f08a6727e3ab0109e1"
         ],
         "manifest.json": [
           "100644",
           "blob",
-          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "保留logicalKey/summarize/checkFile/transferProof/rows/csv/json及原传输字节核对；新增哈希身份、强核验基线失效、原图sha256回读、严格整数和格式及报告字段。旧仅尺寸证明不提升为原图真实性；真实文件待验。 2026-12-22 exact-candidate re-review: current target d0a719a9 is bound to current download-ledger, quality-manager, gallery-quality, manifest and background blobs; verified generation isolation (missing legacy generation distinct from malformed explicit generation), download item ID/state/file existence/name/received-byte identity, immutable verification receipt, exact original metadata and SHA-256 evidence. Current quality-core-sha256 and download-disk-evidence tests are in the 392/392 CJS run. SOURCE_DIFF_SELF_REVIEW only; actual downloaded user files and Windows desktop remain NOT_RUN.",
+      "basis": "保留logicalKey/summarize/checkFile/transferProof/rows/csv/json及原传输字节核对；新增哈希身份、强核验基线失效、原图sha256回读、严格整数和格式及报告字段。旧仅尺寸证明不提升为原图真实性；真实文件待验。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -1370,33 +1370,33 @@
       "target": [
         "100644",
         "blob",
-        "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
+        "42c2697121be54d5fe535f7a55aec0b2dce21307"
       ],
-      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
+      "reviewed_commit": "44ddbef43bda5c42b2688a320e4ca15dd5cdbf57",
       "dependencies": {
         "quality-manager.js": [
           "100644",
           "blob",
-          "3c0492c4bf3e6b709493338623866171e0a5e413"
+          "82170db5de322a45a90ba959b6b6358ae54e1948"
         ],
         "background.js": [
           "100644",
           "blob",
-          "5ee3e35143efa909de58855737f8b339404eae47"
+          "81704350aa9a4e1376d90f62102db1b05b542d76"
         ],
         "gallery-quality.js": [
           "100644",
           "blob",
-          null
+          "04f813a09dfc0b4a271d88f08a6727e3ab0109e1"
         ],
         "manifest.json": [
           "100644",
           "blob",
-          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "保留logicalKey/summarize/checkFile/transferProof/rows/csv/json及原传输字节核对；新增哈希身份、强核验基线失效、原图sha256回读、严格整数和格式及报告字段。旧仅尺寸证明不提升为原图真实性；真实文件待验。 2026-12-22 exact-candidate re-review: current target d0a719a9 is bound to current download-ledger, quality-manager, gallery-quality, manifest and background blobs; verified generation isolation (missing legacy generation distinct from malformed explicit generation), download item ID/state/file existence/name/received-byte identity, immutable verification receipt, exact original metadata and SHA-256 evidence. Current quality-core-sha256 and download-disk-evidence tests are in the 392/392 CJS run. SOURCE_DIFF_SELF_REVIEW only; actual downloaded user files and Windows desktop remain NOT_RUN.",
+      "basis": "保留logicalKey/summarize/checkFile/transferProof/rows/csv/json及原传输字节核对；新增哈希身份、强核验基线失效、原图sha256回读、严格整数和格式及报告字段。旧仅尺寸证明不提升为原图真实性；真实文件待验。",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
