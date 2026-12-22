@@ -877,9 +877,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-bookmark-history-native-storage.py': {
         'before': None,
-        'after': ('100644', '151b9a8828c92954d7957cf20cce177da05392b9'),
+        'after': ('100644', '60418231cf8615728da8e4de608b46c6e4826423'),
         'test': 'tests/main-v4-bookmark-history-native-storage.py',
-        'test_blob': ('100644', '151b9a8828c92954d7957cf20cce177da05392b9'),
+        'test_blob': ('100644', '60418231cf8615728da8e4de608b46c6e4826423'),
 
 
 
@@ -3582,7 +3582,7 @@ PINNED_FILES = (
     ('tests/main-v4-upload-evidence.cjs', '791cd15f19869508f89c358d60199639faa51f14'),
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
     ('tests/m144-workflow-single-trigger.cjs', 'c2303c9dea344a2c5b24a45c45a9d53278918164'),
-    ('tests/main-v4-bookmark-history-native-storage.py', '151b9a8828c92954d7957cf20cce177da05392b9'),
+    ('tests/main-v4-bookmark-history-native-storage.py', '60418231cf8615728da8e4de608b46c6e4826423'),
     ('.github/workflows/main-v4-initial-admission.yml', '5d5edb96540284e532ff0426d403768958d54c64'),
     ('tests/main-v4-upload-file-identity.cjs', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
     ('tests/main-v4-upload-file-identity-chromium.py', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
