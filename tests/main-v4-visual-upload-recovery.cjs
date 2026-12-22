@@ -94,6 +94,18 @@ async function testBlankReload(bg){
  if(f.result().reloads!==0)throw Error("unrelated provider reloaded");return n+1;
 }
 test("R3.6 blank Baidu reload is bounded and forbidden after ambiguous handoff or context change",async()=>assert.equal(await testBlankReload(files["background.js"]),7));
+test("background direct selector registry stays aligned with regional runtime identities",()=>{
+ const bg=files["background.js"],start=bg.indexOf("function directUploadSelector("),end=bg.indexOf("async function probeDirectUploadControl(",start);
+ assert.ok(start>=0&&end>start,"background direct selector source boundary");
+ const direct=new Function("allowedRegionalEntry","isYandexTrUploadRoute",bg.slice(start,end)+"\\nreturn directUploadSelector;")(()=>true,()=>false);
+ const cases=[
+  ...["bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk"].map(id=>[id,"#sb_fileinput[type=file]"]),
+  ...["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au"].map(id=>[id,"input[type=file][name=encoded_image]"]),
+  ...["pinterest-lens","pinterest-lens-us","pinterest-lens-uk","pinterest-lens-de","pinterest-lens-fr","pinterest-lens-jp"].map(id=>[id,"#lens-file-upload[data-test-id='lens-file-upload'][type='file']"]),
+  ["yandex-tr","input.CbirCore-FileInput[type=file]"],["yandex-kz-reverse-images","input.CbirCore-FileInput[type=file]"]
+ ];
+ for(const [id,selector] of cases)assert.equal(direct({id,category:"reverse"},"https://fixture.example/"),selector,id+" background selector mismatch");
+});
 test("regional Google, Bing and Pinterest direct selectors match the exact runtime engine identity",async()=>{
  const cases=[
   ...["bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk"].map(id=>[id,"#sb_fileinput[type=file]"]),
