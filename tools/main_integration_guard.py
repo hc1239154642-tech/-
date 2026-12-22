@@ -524,7 +524,7 @@ AUTHORIZED = {
     },
     'adapters/upload-runtime.js': {
         'before': ('100644', 'dfcc89460f2a0b1b1227bfebe54581561ad17acd'),
-        'after': ('100644', 'a0e270d04904d380111a7381c460c9863fc0dcf8'),
+        'after': ('100644', 'c0e5d3adb4e19e2b1b927fce5a328ab4b9cd68a1'),
         'test': 'tests/main-v4-upload-file-identity.cjs',
         'test_blob': ('100644', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
 
@@ -2235,9 +2235,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-visual-upload-recovery.cjs': {
         'before': None,
-        'after': ('100644', '5afe183856a0c3aa5bb109d6713e313468ab66cb'),
+        'after': ('100644', '80ef5a47f7af396718002bf5936745e506b0cff3'),
         'test': 'tests/main-v4-visual-upload-recovery.cjs',
-        'test_blob': ('100644', '5afe183856a0c3aa5bb109d6713e313468ab66cb'),
+        'test_blob': ('100644', '80ef5a47f7af396718002bf5936745e506b0cff3'),
 
 
 
@@ -3578,7 +3578,7 @@ PINNED_FILES = (
     ('tests/main-v4-bookmark-gallery-bridge.cjs', 'fe8e640dc765247d355c4ebfb4116d78ab24144b'),
     ('tests/main-v4-concurrent-engine-recovery.cjs', 'cbc6dcfa2735981279d1b5ebc471e283465637f2'),
     ('tests/main-v4-lens-viewport-coverage.cjs', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
-    ('tests/main-v4-visual-upload-recovery.cjs', '5afe183856a0c3aa5bb109d6713e313468ab66cb'),
+    ('tests/main-v4-visual-upload-recovery.cjs', '80ef5a47f7af396718002bf5936745e506b0cff3'),
     ('tests/main-v4-upload-evidence.cjs', '791cd15f19869508f89c358d60199639faa51f14'),
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
     ('tests/m144-workflow-single-trigger.cjs', 'c2303c9dea344a2c5b24a45c45a9d53278918164'),
