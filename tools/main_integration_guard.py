@@ -2668,7 +2668,7 @@ AUTHORIZED = {
         'test_blob': ('100644', 'bbe68127d8b23aed3930fdcfd95589c17c892a71'),
         'tests': [
             {'path': 'tests/main-v4-m151-identity-compat.cjs', 'blob': ('100644', 'bbe68127d8b23aed3930fdcfd95589c17c892a71')},
-            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', 'c1f0949543dbdefa3a0ab0db302bbe8d0cde6aa8')},
+            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '47007708a6680d3211ad86bef2ac73b3124ea901')},
             {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', 'be9eba02e75b0b1efe1c55d247f158435e4ab3ab')},
         ],
 
