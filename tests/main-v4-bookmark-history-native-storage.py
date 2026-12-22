@@ -22,11 +22,15 @@ def launch_context(profile, p):
         ]
     )
 
-def wait_worker(context, timeout=30):
+def wait_worker(context, timeout=30000):
     workers = [worker for worker in context.service_workers if worker.url.endswith('/background.js')]
     if workers:
         return workers[0]
-    with context.expect_event('serviceworker', timeout=timeout) as event:
+    with context.expect_event(
+        'serviceworker',
+        predicate=lambda worker: worker.url.endswith('/background.js'),
+        timeout=timeout,
+    ) as event:
         pass
     return event.value
 
