@@ -4150,8 +4150,8 @@ async function focusGalleryEnginePage(taskId,engineId,createdAt=null){
   return {focused:false,busy:isGalleryEngineBusy(latest,engineId)||latest.engineStatuses?.[engineId]?.status==="continuing"};
 }
 function isGalleryRetryGeneration(value){
- return (typeof value==="number"&&Number.isSafeInteger(value))||
-  (typeof value==="string"&&value.trim()!==""&&Number.isSafeInteger(Number(value)));
+ return (typeof value==="number"&&Number.isSafeInteger(value)&&value>=0)||
+  (typeof value==="string"&&Number.isSafeInteger(Number(value))&&Number(value)>=0&&String(Number(value))===value);
 }
 function galleryRetryGeneration(snapshot,requested){
  if(!snapshot?.taskId)throw Error("GALLERY_TASK_NOT_FOUND");
