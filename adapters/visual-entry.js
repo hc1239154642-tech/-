@@ -394,6 +394,27 @@
    if(!home&&!images)return {status:"unsupported"};
    const routeOk=home?loc?.pathname==="/":/^\/images(?:\/search)?\/?$/i.test(loc?.pathname||"");
    if(!loc||loc.protocol!=="https:"||loc.hostname!=="yandex.kz"||loc.port||loc.username||loc.password||loc.hash||!routeOk)return {status:"unsupported"};
+   // Yandex KZ Images has two observed, provider-owned file-input
+   // identities. Check those exact controls before traversing a potentially
+   // very large recommendation DOM; generic scan truncation is not evidence
+   // that an exact, unique input is absent.
+   const exactSelector="input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker";
+   let direct=[];
+   try{direct=[...new Set(root.querySelectorAll(exactSelector)||[])];}
+   catch{return {status:"unsupported",metrics:{probeStrategy:"kz-exact-direct",probeComplete:false}};}
+   const observedDirect=direct.filter(n=>n.matches?.("input.CbirCore-FileInput[type=file]"));
+   const legacyDirect=direct.filter(n=>n.matches?.("input[type=file]#image-search.image-search__picker"));
+   const exactDirect=[...new Set([...observedDirect,...legacyDirect])];
+   if(exactDirect.length>1)return {status:"ambiguous",metrics:{fileInputs:exactDirect.length,eligibleInputs:exactDirect.length,rankedInputs:exactDirect.length,entryControls:0,probeStrategy:"kz-exact-direct"}};
+   if(exactDirect.length===1){
+    const input=exactDirect[0],metrics={fileInputs:1,eligibleInputs:1,rankedInputs:1,entryControls:0,selectorEvidence:{observed:observedDirect.length,legacy:legacyDirect.length},probeStrategy:"kz-exact-direct"};
+    if(!safeFileInput(input,{allowFile:true})||input.closest?.("[inert]"))return {status:"unsafe",metrics:{...metrics,eligibleInputs:0,rankedInputs:0}};
+    let labels=[];
+    try{labels=[...new Set(root.querySelectorAll("label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']")||[])];}catch{}
+    const cameraLabels=labels.filter(n=>present(n)&&(n.control===input||n.htmlFor===input.id));
+    metrics.entryControls=cameraLabels.length;
+    return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,trigger:cameraLabels.length===1?cameraLabels[0]:null,metrics};
+   }
    const fileProbe=queryDeepSnapshot(root,"input[type='file']");
     if(!fileProbe.complete)return incompleteProbe(fileProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0});
     const raw=[...new Set(fileProbe.items)];
