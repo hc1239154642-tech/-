@@ -14,7 +14,7 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
 (async()=>{
  const manager=S.createGlobalManager({maxConcurrency:1,kindMaxConcurrency:{keyword:1,upload:1}});
  const invalidManager=S.createGlobalManager({maxConcurrency:1});
- for(const generation of [null,undefined,'',' ',true,false,NaN,Infinity,1.5]){
+ for(const generation of [null,undefined,'',' ',true,false,NaN,Infinity,1.5,'01','17.0','1e3','+17',' 17 ','17 ','-0']){
   A.throws(()=>invalidManager.enqueueTask({taskId:'invalid-generation',generation,jobs:[]}),/GLOBAL_MANAGER_TASK_INVALID/,
    'manager must reject malformed generation identities instead of coercing them to zero/one');
   A.throws(()=>invalidManager.openTaskGroup({taskId:'invalid-group-generation',generation}),/GLOBAL_MANAGER_GROUP_INVALID/,
