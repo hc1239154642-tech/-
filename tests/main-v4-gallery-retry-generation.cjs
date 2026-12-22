@@ -24,7 +24,7 @@ for(const value of [undefined,null,'',' ','true',true,false,NaN,Infinity,-Infini
  A.equal(resolve.isGalleryRetryGeneration(value),false,'invalid generation must not coerce to zero: '+String(value));
  A.throws(()=>valid(value),/GALLERY_TASK_GENERATION_INVALID/);
 }
-for(const value of ['', ' ', true, false, NaN, Infinity, 1.5, -1, Number.MAX_SAFE_INTEGER+1, '01','123.0','1e3','+123',' 123 ','123 ','-0']){
+for(const value of ['', ' ', true, false, NaN, Infinity, 1.5, -1, '-1', Number.MAX_SAFE_INTEGER+1, '01','123.0','1e3','+123',' 123 ','123 ','-0']){
  A.throws(()=>valid(123,value),/GALLERY_TASK_GENERATION_INVALID/,'invalid requested generation must fail closed');
 }
 A.ok(source.includes('else createdAt=galleryRetryGeneration({taskId,createdAt},createdAt);'),
