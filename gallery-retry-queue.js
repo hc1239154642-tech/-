@@ -7,10 +7,13 @@
  function create({onChange=()=>{}}={}){
   const queues=new Map(),pausedTasks=new Set(),SKIPPED=Symbol("stale-gallery-retry");
   const queueKey=(taskId,generation)=>JSON.stringify([String(taskId),Number(generation)]);
-  const hasGeneration=generation=>(typeof generation==="number"&&Number.isSafeInteger(generation))||
-   (typeof generation==="string"&&generation.trim()!==""&&Number.isSafeInteger(Number(generation)));
+  const hasGeneration=generation=>(typeof generation==="number"&&Number.isSafeInteger(generation)&&generation>=0)||
+   (typeof generation==="string"&&Number.isSafeInteger(Number(generation))&&Number(generation)>=0&&String(Number(generation))===generation);
+  const taskWideScope=generation=>generation===undefined||generation===null||generation===""||typeof generation==="boolean";
+  const validScope=generation=>hasGeneration(generation)||taskWideScope(generation);
   const findQueues=(taskId,generation)=>{
    if(hasGeneration(generation)){const q=queues.get(queueKey(taskId,generation));return q?[q]:[];}
+   if(!taskWideScope(generation))return [];
    return [...queues.values()].filter(row=>row.taskId===taskId);
   };
   const identity=e=>String(e.generation)+"\u0000"+e.engineId;
