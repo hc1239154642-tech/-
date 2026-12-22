@@ -22,7 +22,7 @@ function entryTests(source){
   check(api.scan(id,root({files:[input,make({name:"file",panel:true,accept:"image/*"})]})).status==="ambiguous","ambiguity");n++;
  }
  const camera=make({label:"以圖片搜尋"});
- check(api.scan("google-lens-hk",root({buttons:[camera]})).status==="button-ready","traditional label");n++;
+ check(api.scan("google-lens-hk",root({buttons:[camera],url:"https://www.google.com"})).status==="button-ready","traditional label");n++;
  return n;
 }
 function diagnosticTests(source){
