@@ -280,7 +280,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
    unavailable:["CPU utilization is not exposed reliably in this service-worker context",...(heap?[]:["performance.memory unavailable"]),...(longTaskObserver==="observing"?[]:["longtask PerformanceObserver unavailable"])]};
  };
  let active=0,sequence=0,lastTaskKey="",maxObservedConcurrency=0,globalPositive=0;const kindPositive={keyword:0,upload:0};
- const hasGeneration=generation=>(typeof generation==="number"&&Number.isSafeInteger(generation))||(typeof generation==="string"&&generation.trim()!==""&&Number.isSafeInteger(Number(generation)));
+ const hasGeneration=generation=>(typeof generation==="number"&&Number.isSafeInteger(generation))||(typeof generation==="string"&&Number.isSafeInteger(Number(generation))&&String(Number(generation))===generation);
  const taskKey=(id,generation)=>JSON.stringify([id,Number(generation)]);
  const kindLimits=()=>({keyword:Math.min(configuredKinds.keyword,adaptiveKinds.keyword),upload:Math.min(configuredKinds.upload,adaptiveKinds.upload)});
  const taskFor=(id,g)=>hasGeneration(g)?tasks.get(taskKey(id,g)):undefined;
