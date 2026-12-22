@@ -19287,6 +19287,274 @@
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adaptive-search-scheduler.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "135e5d097650022eb5bb04ffa67cf00b82e52d35"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "63a5f10a517fb59b9c434acc1bcdaec2064e4b8e"
+      ],
+      "reviewed_commit": "6ccc944077b7b461db008ed5509d9af36f8da837",
+      "dependencies": {
+        "background.js": [
+          "100644",
+          "blob",
+          "5ee3e35143efa909de58855737f8b339404eae47"
+        ],
+        "search-engine-capabilities.js": [
+          "100644",
+          "blob",
+          "07074598f2da5672aa904f8af0cb0d0a514985a9"
+        ],
+        "gallery-retry-queue.js": [
+          "100644",
+          "blob",
+          "fe35bf26b0d8f509d121f33a32a3a34fffd526a0"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ],
+        "tests/engine-adaptive-v3.cjs": [
+          "100644",
+          "blob",
+          "7a78ad1a28a91e7ede0933199f22ce3a6493dbb5"
+        ],
+        "tests/global-search-task-manager.cjs": [
+          "100644",
+          "blob",
+          "a076bd75d5719b3a643912f5fa1cac2e6af70f79"
+        ],
+        "tests/gallery-retry-queue.cjs": [
+          "100644",
+          "blob",
+          "04192868c6a86bd9f761cebca5a9c729ed0f978a"
+        ],
+        "tests/resource-adaptive-test.cjs": [
+          "100644",
+          "blob",
+          "6d172aa9a8951b01afcf21e63705859e4800ed11"
+        ],
+        "tests/resource-adaptive-v3-regression.cjs": [
+          "100644",
+          "blob",
+          "f6556949f7687f2c307c45cae88f94d439bf5e1f"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "2026-12-22 exact-head source re-review against current scheduler Blob 63a5f10a. Compared this historical direct scheduler variant to the current implementation: current retains finite bounded concurrency and conservative evidence handling while adding strict browser-family/direct-strategy health observations, per-task/per-engine deduplication and conflict rejection, explicit success/congestion/site-blocked/neutral classification, bounded and sanitized history inputs, shared global queue across tasks, per-kind concurrency caps, priority aging/fairness, domain serialization, task-group refill, engine/task pause-resume-cancel, cooperative safe points, runtime limit changes, observable resource fallbacks (CPU/heap/long-task are never fabricated when unavailable), and strict nonnegative canonical task-generation identity. background.js supplies the verified diagnostic evidence and capability context; queue and tests exercise the manager contract. Current CJS 392/392 includes engine-adaptive-v3, global manager and gallery retry regressions. Evidence remains SOURCE_DIFF_SELF_REVIEW only: CJS is not independent behavior proof, and live provider/Windows-user host acceptance is NOT_RUN.",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adaptive-search-scheduler.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "3b679d70efe027c30ce22069c60d154a63a137e8"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "63a5f10a517fb59b9c434acc1bcdaec2064e4b8e"
+      ],
+      "reviewed_commit": "6ccc944077b7b461db008ed5509d9af36f8da837",
+      "dependencies": {
+        "background.js": [
+          "100644",
+          "blob",
+          "5ee3e35143efa909de58855737f8b339404eae47"
+        ],
+        "search-engine-capabilities.js": [
+          "100644",
+          "blob",
+          "07074598f2da5672aa904f8af0cb0d0a514985a9"
+        ],
+        "gallery-retry-queue.js": [
+          "100644",
+          "blob",
+          "fe35bf26b0d8f509d121f33a32a3a34fffd526a0"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ],
+        "tests/engine-adaptive-v3.cjs": [
+          "100644",
+          "blob",
+          "7a78ad1a28a91e7ede0933199f22ce3a6493dbb5"
+        ],
+        "tests/global-search-task-manager.cjs": [
+          "100644",
+          "blob",
+          "a076bd75d5719b3a643912f5fa1cac2e6af70f79"
+        ],
+        "tests/gallery-retry-queue.cjs": [
+          "100644",
+          "blob",
+          "04192868c6a86bd9f761cebca5a9c729ed0f978a"
+        ],
+        "tests/resource-adaptive-test.cjs": [
+          "100644",
+          "blob",
+          "6d172aa9a8951b01afcf21e63705859e4800ed11"
+        ],
+        "tests/resource-adaptive-v3-regression.cjs": [
+          "100644",
+          "blob",
+          "f6556949f7687f2c307c45cae88f94d439bf5e1f"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "2026-12-22 exact-head source re-review against current scheduler Blob 63a5f10a. Compared this historical direct scheduler variant to the current implementation: current retains finite bounded concurrency and conservative evidence handling while adding strict browser-family/direct-strategy health observations, per-task/per-engine deduplication and conflict rejection, explicit success/congestion/site-blocked/neutral classification, bounded and sanitized history inputs, shared global queue across tasks, per-kind concurrency caps, priority aging/fairness, domain serialization, task-group refill, engine/task pause-resume-cancel, cooperative safe points, runtime limit changes, observable resource fallbacks (CPU/heap/long-task are never fabricated when unavailable), and strict nonnegative canonical task-generation identity. background.js supplies the verified diagnostic evidence and capability context; queue and tests exercise the manager contract. Current CJS 392/392 includes engine-adaptive-v3, global manager and gallery retry regressions. Evidence remains SOURCE_DIFF_SELF_REVIEW only: CJS is not independent behavior proof, and live provider/Windows-user host acceptance is NOT_RUN.",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adaptive-search-scheduler.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "9ae0109f19723172e7ec3e2b3722405ea31daad3"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "63a5f10a517fb59b9c434acc1bcdaec2064e4b8e"
+      ],
+      "reviewed_commit": "6ccc944077b7b461db008ed5509d9af36f8da837",
+      "dependencies": {
+        "background.js": [
+          "100644",
+          "blob",
+          "5ee3e35143efa909de58855737f8b339404eae47"
+        ],
+        "search-engine-capabilities.js": [
+          "100644",
+          "blob",
+          "07074598f2da5672aa904f8af0cb0d0a514985a9"
+        ],
+        "gallery-retry-queue.js": [
+          "100644",
+          "blob",
+          "fe35bf26b0d8f509d121f33a32a3a34fffd526a0"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ],
+        "tests/engine-adaptive-v3.cjs": [
+          "100644",
+          "blob",
+          "7a78ad1a28a91e7ede0933199f22ce3a6493dbb5"
+        ],
+        "tests/global-search-task-manager.cjs": [
+          "100644",
+          "blob",
+          "a076bd75d5719b3a643912f5fa1cac2e6af70f79"
+        ],
+        "tests/gallery-retry-queue.cjs": [
+          "100644",
+          "blob",
+          "04192868c6a86bd9f761cebca5a9c729ed0f978a"
+        ],
+        "tests/resource-adaptive-test.cjs": [
+          "100644",
+          "blob",
+          "6d172aa9a8951b01afcf21e63705859e4800ed11"
+        ],
+        "tests/resource-adaptive-v3-regression.cjs": [
+          "100644",
+          "blob",
+          "f6556949f7687f2c307c45cae88f94d439bf5e1f"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "2026-12-22 exact-head source re-review against current scheduler Blob 63a5f10a. Compared this historical direct scheduler variant to the current implementation: current retains finite bounded concurrency and conservative evidence handling while adding strict browser-family/direct-strategy health observations, per-task/per-engine deduplication and conflict rejection, explicit success/congestion/site-blocked/neutral classification, bounded and sanitized history inputs, shared global queue across tasks, per-kind concurrency caps, priority aging/fairness, domain serialization, task-group refill, engine/task pause-resume-cancel, cooperative safe points, runtime limit changes, observable resource fallbacks (CPU/heap/long-task are never fabricated when unavailable), and strict nonnegative canonical task-generation identity. background.js supplies the verified diagnostic evidence and capability context; queue and tests exercise the manager contract. Current CJS 392/392 includes engine-adaptive-v3, global manager and gallery retry regressions. Evidence remains SOURCE_DIFF_SELF_REVIEW only: CJS is not independent behavior proof, and live provider/Windows-user host acceptance is NOT_RUN.",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "adaptive-search-scheduler.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "bdc94efce6e97cb50426f2ba2a2f21f0e281bff8"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "63a5f10a517fb59b9c434acc1bcdaec2064e4b8e"
+      ],
+      "reviewed_commit": "6ccc944077b7b461db008ed5509d9af36f8da837",
+      "dependencies": {
+        "background.js": [
+          "100644",
+          "blob",
+          "5ee3e35143efa909de58855737f8b339404eae47"
+        ],
+        "search-engine-capabilities.js": [
+          "100644",
+          "blob",
+          "07074598f2da5672aa904f8af0cb0d0a514985a9"
+        ],
+        "gallery-retry-queue.js": [
+          "100644",
+          "blob",
+          "fe35bf26b0d8f509d121f33a32a3a34fffd526a0"
+        ],
+        "manifest.json": [
+          "100644",
+          "blob",
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
+        ],
+        "tests/engine-adaptive-v3.cjs": [
+          "100644",
+          "blob",
+          "7a78ad1a28a91e7ede0933199f22ce3a6493dbb5"
+        ],
+        "tests/global-search-task-manager.cjs": [
+          "100644",
+          "blob",
+          "a076bd75d5719b3a643912f5fa1cac2e6af70f79"
+        ],
+        "tests/gallery-retry-queue.cjs": [
+          "100644",
+          "blob",
+          "04192868c6a86bd9f761cebca5a9c729ed0f978a"
+        ],
+        "tests/resource-adaptive-test.cjs": [
+          "100644",
+          "blob",
+          "6d172aa9a8951b01afcf21e63705859e4800ed11"
+        ],
+        "tests/resource-adaptive-v3-regression.cjs": [
+          "100644",
+          "blob",
+          "f6556949f7687f2c307c45cae88f94d439bf5e1f"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "2026-12-22 exact-head source re-review against current scheduler Blob 63a5f10a. Compared this historical direct scheduler variant to the current implementation: current retains finite bounded concurrency and conservative evidence handling while adding strict browser-family/direct-strategy health observations, per-task/per-engine deduplication and conflict rejection, explicit success/congestion/site-blocked/neutral classification, bounded and sanitized history inputs, shared global queue across tasks, per-kind concurrency caps, priority aging/fairness, domain serialization, task-group refill, engine/task pause-resume-cancel, cooperative safe points, runtime limit changes, observable resource fallbacks (CPU/heap/long-task are never fabricated when unavailable), and strict nonnegative canonical task-generation identity. background.js supplies the verified diagnostic evidence and capability context; queue and tests exercise the manager contract. Current CJS 392/392 includes engine-adaptive-v3, global manager and gallery retry regressions. Evidence remains SOURCE_DIFF_SELF_REVIEW only: CJS is not independent behavior proof, and live provider/Windows-user host acceptance is NOT_RUN.",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
     }
   ],
   "historical_test_replay_workset": {
