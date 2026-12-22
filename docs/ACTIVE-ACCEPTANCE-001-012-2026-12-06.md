@@ -1,3 +1,15 @@
+## 2026-12-22｜PR102-BATCH-1-GOOGLE-FIXTURE-AND-CJS-REPAIR-04
+
+- **当前源身份**：本轮上一检查点 `05fc59e0b1ace56016369ce91329432800920941`；PR #102 仍 OPEN / DRAFT。上一 HEAD Main CJS differential 报告为 BASELINE 192/227、CURRENT 391/392；唯一失败 `tests/main-v4-upload-evidence.cjs` 的 `traditional label`，不是生产 Google 规则失败。
+- **精确根因**：该 CJS fixture 的 `root.querySelectorAll()` 对所有未识别选择器都返回 camera buttons。Google 专属 `input[type=file][name=encoded_image]` 精确探测因此错误拿到 button 作为 file input，先于传统中文标签按钮探测返回 unsafe。此前仅补齐 URL location 并未修复这个 selector-dispatch 错误。
+- **测试夹具修复**：现在仅对 `button,[role='button']` 返回按钮；文件输入选择器只返回文件输入，并按 Google/Bing 精确身份过滤；未知 selector 返回空集。生产源码未放宽 host/selector 安全围栏。
+- **精确 Blob**：`tests/main-v4-upload-evidence.cjs` `8778a1facea651fafcfdafaec930381bf5f20f32` → `4da49922adc75ec3e6304c74b0714419fc4d9af2`；Guard 的 AUTHORIZED after、test_blob、supplemental pin 三处均同步。测试修复提交 `42c3d92616a89e39d83f39597c3c8da8229dfc30`；Guard pin 提交 `a2088b573978ba233f123c616790d9252d22c59e`。
+- **交叉审查修复**：另修复 Download evidence workflow 原子下载步骤的 YAML 命令折叠问题，确保 download-picker-attempt-fence CJS 作为独立命令运行；其 workflow Blob 与 Guard pin 已同步，详见上一条批次记录。
+- **待复验**：上述测试 fixture 修复尚未由 Node 20 当前 HEAD CI 执行；完整 CJS、Guard、Chromium、七界面离线 DOM、Windows Native Host handshake 与 TEST-ONLY package 需以最终 HEAD 结果判定。
+- **边界**：Google 登录态真实站点、Bing 多地区、Pinterest 多入口/多引擎真实上传、Yandex KZ 实站及用户 Windows 桌面仍 NOT_RUN；不得将本次夹具修复当成真实站点修复或验收通过。
+
+---
+
 ## 2026-12-22｜PR102-BATCH-1-CROSS-MODULE-CI-WIRING-AND-RECHECK-03
 
 - **当前源身份**：PR #102 / `fix/v4-host-feedback-20261207`；本轮开始 HEAD `05fc59e0b1ace56016369ce91329432800920941`。PR 保持 OPEN / DRAFT，未合并、未发布。
