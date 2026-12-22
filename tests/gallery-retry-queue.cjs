@@ -108,12 +108,20 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  }
  console.log('PASS null, empty and boolean pause/resume scopes consistently apply task-wide across future generations');
  const invalidGenerationQueue=Q.create();
- for(const generation of [null,undefined,'',' ',true,false,NaN,Infinity,1.5]){
+ for(const generation of [null,undefined,'',' ',true,false,NaN,Infinity,1.5,-1,'01','17.0','1e3','+17',' 17 ','17 ','-0']){
   A.throws(()=>invalidGenerationQueue.enqueue({taskId:'invalid-generation',generation,engineId:'BAD',isCurrent:()=>true,run:async()=>{}}),
    /图库重搜队列参数无效/,'malformed generation must be rejected instead of aliasing generation zero');
  }
  A.equal(invalidGenerationQueue.enqueue({taskId:'valid-string-generation',generation:'17',engineId:'OK',isCurrent:()=>true,run:async()=>{}}).accepted,true,
   'canonical numeric generation strings remain compatible');
+ const malformedScope=Q.create(),malformedScopeRuns=[];
+ A.equal(malformedScope.pause('malformed-scope','017'),false,'noncanonical generation must not widen an engine pause to task-wide');
+ A.equal(malformedScope.resume('malformed-scope','017'),false,'noncanonical generation must not widen an engine resume to task-wide');
+ A.equal(malformedScope.cancelPending('malformed-scope','017'),0,'invalid generation must not cancel every generation');
+ A.deepEqual(malformedScope.cancel('malformed-scope','017'),{accepted:false,pending:0,active:false,engineIds:[]});
+ malformedScope.enqueue({taskId:'malformed-scope',generation:42,engineId:'SAFE',isCurrent:()=>true,run:async()=>malformedScopeRuns.push('SAFE')});
+ await malformedScope.waitForIdle('malformed-scope',42);
+ A.deepEqual(malformedScopeRuns,['SAFE'],'invalid scoped control must not poison future task generations');
  console.log('PASS retry queue rejects null, empty, boolean, non-finite and fractional generation identities');
 
  const collision=Q.create(),collisionRuns=[];
