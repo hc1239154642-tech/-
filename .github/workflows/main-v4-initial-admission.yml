@@ -155,6 +155,8 @@ jobs:
         run: |
           python tests/ad-original-python-dom.py
           python tests/host-scope-icon-dom.py
+      - name: Gallery eight-action sidebar and action joint regression
+        run: node tests/main-v4-gallery-14-action-joint.cjs
       - name: B05 Yandex entry ambiguity and historical exact selector regression
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/main-v4-yandex-entry-ambiguity-dom.py
