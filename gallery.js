@@ -1,6 +1,6 @@
 function galleryGenerationValue(value){
   if(typeof value==="number"&&Number.isSafeInteger(value)&&value>=0)return value;
-  if(typeof value==="string"&&value.trim()!==""&&Number.isSafeInteger(Number(value))&&Number(value)>=0)return Number(value);
+  if(typeof value==="string"&&Number.isSafeInteger(Number(value))&&Number(value)>=0&&String(Number(value))===value)return Number(value);
   return null;
 }
 function captureGalleryGeneration(){
