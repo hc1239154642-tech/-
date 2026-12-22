@@ -1,71 +1,119 @@
-name: JingSou V4 TEST-ONLY browser package
+name: JingSou V4 TEST-ONLY browser package (admission-gated)
+
 on:
   workflow_dispatch:
     inputs:
       source_commit:
-        description: Exact commit to package (must be on the V4 host feedback branch)
+        description: "Exact PR #102 source HEAD; package is refused unless all required admission workflows succeeded for this exact commit."
         required: true
         type: string
-  push:
-    branches: [fix/v4-host-feedback-20261207]
-  pull_request:
-    branches: [main]
-    types: [opened, reopened, synchronize, ready_for_review]
+
 permissions:
   contents: read
+  actions: read
+
 concurrency:
-  group: jingsou-browser-test-package-${{ github.ref }}
+  group: jingsou-test-package-${{ inputs.source_commit }}
   cancel-in-progress: false
+
 jobs:
-  build-browser-package:
-    if: github.repository == 'hc1239154642-tech/-' && ((github.event_name == 'push' && github.ref == 'refs/heads/fix/v4-host-feedback-20261207') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/v4-host-feedback-20261207'))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+  build-test-only-package:
+    name: Build TEST-ONLY package after exact-head admission
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.source_commit || github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Verify selected source commit belongs to the V4 branch
+      - name: Verify exact PR head and completed admission evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: ${{ inputs.source_commit }}
         run: |
-          set -euo pipefail
-          git merge-base --is-ancestor "${GITHUB_SHA}" origin/fix/v4-host-feedback-20261207
-      - name: Build minimal unpacked Chrome extension ZIP from exact source commit
-        run: |
-          set -euo pipefail
-          mkdir -p dist
-          python tools/build_alpha.py "${GITHUB_SHA}" "dist/JingSou-V4.0.0.28-TEST-ONLY.zip" --baseline main
           python - <<'PY'
-          import hashlib, json, os, zipfile
-          from pathlib import Path
-          p=Path('dist/JingSou-V4.0.0.28-TEST-ONLY.zip')
-          with zipfile.ZipFile(p) as z:
-              bad=z.testzip()
-              assert bad is None, bad
-              names=z.namelist()
-              assert len(names)==len(set(names)), 'duplicate archive path'
-              assert 'manifest.json' in names and 'BUILD-IDENTITY.json' in names
-              assert not any(n.startswith(('tests/','docs/','tools/','.github/')) for n in names)
-              identity=json.loads(z.read('BUILD-IDENTITY.json'))
-              manifest=json.loads(z.read('manifest.json'))
-              assert identity['source_commit']==os.environ['GITHUB_SHA']
-              assert identity['version']==manifest['version']=='4.0.0.28'
-              report={'source_commit':identity['source_commit'],'source_tree':identity['source_tree'],'version':manifest['version'],'runtime_files':len(names),'archive_bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'zip_crc':'PASS','exact_source_identity':'PASS'}
-          Path('dist/BUILD-REPORT.json').write_text(json.dumps(report,indent=2)+'\n')
-          Path('dist/SHA256SUMS.txt').write_text(report['sha256']+'  '+p.name+'\n')
-          print(json.dumps(report,indent=2))
+          import json
+          import os
+          import urllib.request
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          sha = os.environ["SOURCE_COMMIT"].strip()
+          token = os.environ["GH_TOKEN"]
+          if len(sha) != 40 or any(c not in "0123456789abcdef" for c in sha):
+              raise SystemExit("PACKAGE_BLOCKED: source_commit must be an exact 40-character SHA")
+
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "Authorization": "Bearer " + token,
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+
+          def get(path):
+              request = urllib.request.Request(
+                  "https://api.github.com/repos/" + repo + path,
+                  headers=headers,
+              )
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  return json.loads(response.read().decode("utf-8"))
+
+          pr = get("/pulls/102")
+          if pr.get("state") != "open" or pr.get("head", {}).get("sha") != sha:
+              raise SystemExit("PACKAGE_BLOCKED: source_commit is not the current open PR #102 head")
+
+          runs = get("/actions/runs?head_sha=" + sha + "&per_page=100").get("workflow_runs", [])
+          required = (
+              "Main V4 initial integration admission",
+              "Download evidence consistency regression",
+              "Workflow syntax audit",
+          )
+          for name in required:
+              matches = [
+                  run for run in runs
+                  if run.get("name") == name
+                  and run.get("head_sha") == sha
+                  and run.get("status") == "completed"
+                  and run.get("conclusion") == "success"
+              ]
+              if not matches:
+                  raise SystemExit("PACKAGE_BLOCKED: no successful exact-head run for " + name)
+              selected = max(matches, key=lambda run: run.get("run_number", 0))
+              jobs = get("/actions/runs/" + str(selected["id"]) + "/jobs?per_page=100").get("jobs", [])
+              if not jobs or any(job.get("status") != "completed" or job.get("conclusion") != "success" for job in jobs):
+                  raise SystemExit("PACKAGE_BLOCKED: not every job succeeded for " + name)
+
+          print("EXACT_HEAD_ADMISSION_CONFIRMED", sha)
           PY
-      - name: Upload browser-installable TEST-ONLY package
+
+      - name: Checkout exact admitted source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_commit }}
+          fetch-depth: 0
+
+      - name: Verify checkout identity
+        env:
+          SOURCE_COMMIT: ${{ inputs.source_commit }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
+          printf 'SOURCE_COMMIT=%s\n' "$SOURCE_COMMIT"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Build TEST-ONLY package
+        run: |
+          npm ci
+          npm run build:test-package
+
+      - name: Verify package exists and has identity manifest
+        run: |
+          test -f dist/JingSou-V4.0.0.28-TEST-ONLY.zip
+          unzip -t dist/JingSou-V4.0.0.28-TEST-ONLY.zip
+          unzip -l dist/JingSou-V4.0.0.28-TEST-ONLY.zip | grep -E 'manifest.json|BUILD-IDENTITY'
+
+      - name: Upload TEST-ONLY artifact
         uses: actions/upload-artifact@v4
         with:
-          name: jingsou-v4.0.0.28-browser-test-only-${{ github.sha }}
-          path: |
-            dist/JingSou-V4.0.0.28-TEST-ONLY.zip
-            dist/BUILD-REPORT.json
-            dist/SHA256SUMS.txt
+          name: JingSou-V4.0.0.28-TEST-ONLY-${{ inputs.source_commit }}
+          path: dist/JingSou-V4.0.0.28-TEST-ONLY.zip
           if-no-files-found: error
           retention-days: 14
