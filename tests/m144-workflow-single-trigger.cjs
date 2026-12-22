@@ -17,7 +17,7 @@ A.doesNotMatch(trigger[1],/^  push:/m,'do not use Git Database API push events t
 A.ok(trigger[1].includes('branches: [main]'),'admission PR trigger must target main');
 A.ok(trigger[1].includes('types: [opened, reopened, synchronize, ready_for_review]'),'PR updates must re-run admission on synchronize');
 A.ok(admission.includes('JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha }}'),'evidence must bind to the PR source HEAD, not the merge SHA');
-for(const job of ['initial-v4-admission','unresolved-historical-replay','kz-native-host-windows']){
+for(const job of ['initial-v4-admission','kz-native-host-windows']){
  const start=admission.indexOf('  '+job+':');
  A.ok(start>=0,'missing required job '+job);
  const nextMatch=admission.slice(start+4).match(/\n  [a-z0-9_-]+:\n/);
@@ -26,6 +26,8 @@ for(const job of ['initial-v4-admission','unresolved-historical-replay','kz-nati
  A.ok(head.includes('if:')&&head.includes('fix/v4-host-feedback-20261207'),'job must be scoped to the active PR branch');
 }
 A.equal((admission.match(/kz-native-host-windows:/g)||[]).length,1,'exactly one Windows native-host job remains');
+A.equal((admission.match(/unresolved-historical-replay:/g)||[]).length,0,'historical branch/source replay is not a per-round admission gate');
+A.doesNotMatch(admission,/main_branch_audit\.py|historical-source-corpus|all-recorded-heads/,'current admission must not enumerate or replay historical branch corpora');
 const download=fs.readFileSync('.github/workflows/download-evidence-consistency.yml','utf8');
 const downloadTrigger=download.match(/^on:\s*\n([\s\S]*?)(?=^permissions:)/m);
 A.ok(downloadTrigger,'download evidence trigger block exists');
