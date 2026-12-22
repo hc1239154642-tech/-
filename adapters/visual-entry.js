@@ -265,6 +265,22 @@
  // Exact identity must be unique; disabled/capture/profile inputs never win.
  function exactHostInput(type,root){
    const exactSelector=type==="pinterest"?"input#lens-file-upload[type=file],input[data-test-id='lens-file-upload'][type=file]":type==="lenso"?"input.upload-input[type=file]":"";
+   // Provider-owned stable identifiers are queried directly before the bounded
+   // whole-document census. Large unrelated feeds must not hide a positively
+   // identified Bing/Google upload input behind the generic 2,500-node cap.
+   const providerSelector=type==="google"?"input[type='file'][name='encoded_image']":type==="bing"?"#sb_fileinput[type='file']":"";
+   if(providerSelector){
+    let direct=[];
+    try{direct=[...new Set(root.querySelectorAll(providerSelector)||[])];}
+    catch{return {status:"unsupported",metrics:{probeStrategy:"provider-exact-direct",probeComplete:false}};}
+    const metrics={fileInputs:direct.length,eligibleInputs:direct.length,rankedInputs:direct.length,entryControls:0,probeStrategy:"provider-exact-direct"};
+    if(direct.length>1)return {status:"ambiguous",metrics};
+    if(direct.length===1){
+     const input=direct[0];
+     if(!safeFileInput(input,{allowFile:true}))return {status:"unsafe",metrics:{...metrics,eligibleInputs:0,rankedInputs:0}};
+     return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,metrics};
+    }
+   }
    const fileProbe=queryDeepSnapshot(root,"input[type='file']",type==="google"||type==="bing");
    const exactProbe=exactSelector?queryDeepSnapshot(root,exactSelector):{items:[],complete:true,truncationReasons:[],scopeCount:0};
    // Cross-origin frames are deliberately outside the inspection boundary. They
