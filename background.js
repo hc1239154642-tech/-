@@ -1885,6 +1885,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
         if(!tracked)tabs.push({tabId:tab.id,engineId:engine.id,engineName:engine.name,createdAt:Date.now(),origin});
       }else{
         if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
+        safePoint({version:1,stage:"before-navigation",engineId:engine.id});
         tab = groupKey ? (await createCollectorTab(url, groupKey, groupTitle)).tab :
           await chrome.tabs.create({url, active: tabs.length === 0});
         tabs.push({tabId: tab.id, engineId: engine.id, engineName: engine.name, createdAt: Date.now(), origin});

@@ -274,10 +274,10 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
  A.ok(backgroundSource.includes("run:({isCancelled,safePoint,checkpoint})=>runCustomEngine(engine,index,isCancelled,safePoint,checkpoint)"),"global manager forwards custom-engine safe-point and checkpoint controls");
  const customCode=backgroundSource.slice(customStart,customEnd).replace(/^const runCustomEngine=/," ").replace(/;\s*$/,'').trim();
  const customFactory=new Function("sourceUrl","value","customReverseDefinition","groupCurrent","assertDispatchSnapshot","chrome","buildEngineUrl","groupKey","groupTitle","tabs","options","waitForTabReady","runGuardedUpload","fillCustomReverseUpload","readCurrentLearnedUploadRule","collectLearnedUploadCards","results",`return (${customCode});`);
- function customFixture({readyGate=null,uploadGate=null}={}){
+ function customFixture({permissionGate=null,readyGate=null,uploadGate=null}={}){
   let tab=null,createCount=0,uploadCount=0;
   const tabs=[],results=[];
-  const chrome={permissions:{contains:async()=>true},tabs:{
+  const chrome={permissions:{contains:async()=>{if(permissionGate)await permissionGate.promise;return true;}},tabs:{
    create:async({url})=>{createCount++;tab={id:71,url};return {...tab};},
    get:async id=>tab&&id===tab.id?{...tab}:null
   }};
@@ -290,6 +290,19 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
    async()=>{},async()=>null,async()=>({cards:[]}),results);
   return {runner,tabs,results,receipt,get createCount(){return createCount;},get uploadCount(){return uploadCount;}};
  }
+ const permissionGate=deferred(),permissionFixture=customFixture({permissionGate});
+ const permissionManager=S.createGlobalManager({maxConcurrency:1});
+ const permissionEngine={id:'CUSTOM-PERMISSION',name:'Custom',mode:'assist',home:'https://custom.example/upload'};
+ const permissionTask=permissionManager.enqueueTask({taskId:'custom-permission-gate',generation:40,jobs:[job('CUSTOM-PERMISSION','upload',({isCancelled,safePoint,checkpoint})=>permissionFixture.runner(permissionEngine,0,isCancelled,safePoint,checkpoint))]});
+ await tick();A.equal(permissionManager.pauseEngine('custom-permission-gate',40,'CUSTOM-PERMISSION').active,1);
+ permissionGate.resolve();await tick();
+ A.equal(permissionManager.snapshot().active,0,'custom engine parks after asynchronous permission check');
+ A.equal(permissionManager.snapshot().pendingJobs[0]?.paused,true,'permission checkpoint remains paused');
+ A.equal(permissionFixture.createCount,0,'paused custom engine must not navigate before resume');
+ permissionManager.resumeEngine('custom-permission-gate',40,'CUSTOM-PERMISSION');await permissionTask;
+ A.equal(permissionFixture.createCount,1);A.equal(permissionFixture.uploadCount,1);
+ console.log('PASS custom engine pause during permission check prevents navigation until resume');
+
  const beforeUploadGate=deferred(),beforeUploadFixture=customFixture({readyGate:beforeUploadGate});
  const beforeUploadManager=S.createGlobalManager({maxConcurrency:1});
  const customEngine={id:'CUSTOM-BEFORE',name:'Custom',mode:'assist',home:'https://custom.example/upload'};
@@ -325,5 +338,5 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
  A.ok(galleryUiSource.includes('type:"closeGalleryRetryGroup"'),'gallery idle must seal its manager group');
  A.ok(galleryUiSource.includes('type:"pauseGalleryRetryGroup"')&&galleryUiSource.includes('type:"resumeGalleryRetryGroup"'),'gallery pause/resume must reach the global manager');
  console.log('PASS gallery UI closes dynamic groups and synchronizes pause/resume');
- console.log('TOTAL 19/19 PASS (executed by Node.js in the current regression suite)');
+ console.log('TOTAL 20/20 PASS (executed by Node.js in the current regression suite)');
 })().catch(error=>{console.error(error);process.exitCode=1;});
