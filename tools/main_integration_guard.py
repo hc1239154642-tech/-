@@ -3669,7 +3669,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '9040259f5037d8b0e25e23c001a3449f7478f3f2'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
     ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '439cbdccce08b10070f9e9c5c34881eb5a357578'),
-    ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'dc8e5ee3c5b9ecfc52fd9b9ca0a141c90752f8c3'),
+    ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', '6b501c951f7f2c781c1134dea3b0efd566e56327'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),
     ('tests/wf-learned-upload-gallery.cjs', 'aa5aee84c6233002bdd92cc2d29dd4a8b0841f79'),
