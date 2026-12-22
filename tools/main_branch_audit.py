@@ -119,6 +119,9 @@ def source_review_overlay(queue, reviews, candidate, read_tree):
             or row['evidence_level'] != 'SOURCE_DIFF_SELF_REVIEW'
             or row['behavior_acceptance'] != 'NOT_INFERRED' or row['host_acceptance'] != 'NOT_RUN'):
             raise ValueError('invalid source comparison record')
+        # Never mutate the caller's evidence ledger: this overlay is reused by
+        # multiple candidate comparisons and may receive the same row repeatedly.
+        row = dict(row)
         key = (row['path'], tuple(row['legacy']), tuple(row['target']))
         if key in pairs:
             raise ValueError('duplicate source comparison pair: '+row['path'])
