@@ -35,10 +35,10 @@ async function exercise(s,html,A){
   const update=(patch={})=>api.update({extractedImages:{newValue:{taskId:'T',createdAt:1,images:state.images,engineCategory:'keyword',engineStatuses:state.engineStatuses,...patch}}},'local');
   return {state,$,calls,api,env,update,click:async(id,event='click')=>{const node=$('#'+id),f=node.events[event]||node.onclick;if(!f)throw Error('missing binding '+id);await f({currentTarget:node,preventDefault(){}});}};
  }
- const primary=html.match(/<div class="source-search-actions"[\\s\\S]*?<\\/div>\\s*<div class="source-actions"[\\s\\S]*?<\\/div>/)?.[0]||'';
- A.equal((primary.match(/<button\\b/g)||[]).length,8,'exactly eight primary sidebar actions remain visible');
+ const primary=html.match(/<div class="source-search-actions"[\s\S]*?<\/div>\s*<div class="source-actions"[\s\S]*?<\/div>/)?.[0]||'';
+ A.equal((primary.match(/<button\b/g)||[]).length,8,'exactly eight primary sidebar actions remain visible');
  A.equal(html.includes('id="searchMaxUrl"'),false,'redundant toolbar link-to-MaxURL action is removed');
- A.match(s,/createImageAction\\("找大图"/,'single-image card-level 找大图 action remains');
+ A.match(s,/createImageAction\("找大图"/,'single-image card-level 找大图 action remains');
  const maintenanceStart=html.indexOf('<details id="galleryEvidenceMaintenance"'),maintenanceEnd=html.indexOf('</details>',maintenanceStart),integrityAt=html.indexOf('id="verifySavedFileAction"');
  A.ok(maintenanceStart>=0&&integrityAt>maintenanceStart&&integrityAt<maintenanceEnd,'image integrity check remains available under Validation Records');
  A.ok(s.includes('$("#verifySavedFileAction").addEventListener("click"'),'moved integrity control retains its production handler');
