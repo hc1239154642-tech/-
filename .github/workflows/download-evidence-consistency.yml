@@ -200,7 +200,6 @@ jobs:
           python tools/main_integration_guard.py --self-test
       - name: Full V4 source admission Guard
         run: |
-          git fetch origin refs/heads/archive/v4.0.0.28-ad-run556:refs/remotes/origin/archive/v4.0.0.28-ad-run556 refs/heads/archive/main-pre-v4-convergence-20261204:refs/remotes/origin/archive/main-pre-v4-convergence-20261204 refs/heads/archive/all-recorded-heads-20261204:refs/remotes/origin/archive/all-recorded-heads-20261204
           python tools/main_integration_guard.py HEAD
   windows-native-host:
     name: Windows native host build and protocol regression
