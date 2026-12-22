@@ -3504,3 +3504,6 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - **源码修复**：`hasGeneration()` 对 number 和 canonical numeric string 一致增加非负约束；保留 0、正安全整数及规范数字字符串兼容。新增 manager enqueue/openTaskGroup 对 `-1` 与 `"-1"` 的拒绝反例；已有图库 retry validator 负值拒绝断言继续保留。
 - **精确身份**：scheduler Blob `63a5f10a517fb59b9c434acc1bcdaec2064e4b8e`；`tests/global-search-task-manager.cjs` Blob `a076bd75d5719b3a643912f5fa1cac2e6af70f79`；Guard 已同步精确 pin（Blob `b8f855f09a3778776f7b37a3bd77210682df3221`）。
 - **验证状态**：源码和测试已提交，等待新 HEAD 的 CJS/Guard/Chromium/Windows CI。提交动作不等于测试通过；I01–I12、用户 Windows 实机、真实 provider 和七界面人工视觉验收均不因此改变状态。
+
+
+- **负代次跨模块复测补强**：在图库重搜队列直接增加 `-1` / `"-1"` 的拒绝断言；图库任务代次核验器的持久化值与显式请求值也增加 `"-1"` 反例。对应 Guard 精确测试 Blob 已更新：`tests/gallery-retry-queue.cjs` `04192868c6a86bd9f761cebca5a9c729ed0f978a`、`tests/main-v4-gallery-retry-generation.cjs` `47007708a6680d3211ad86bef2ac73b3124ea901`；Guard Blob `f108fe788101ec021ec360f847b445e87373f6d2`。新 HEAD CI 尚未完成，不能将源码整改记为验证通过。
