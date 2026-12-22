@@ -3647,7 +3647,7 @@ PINNED_FILES = (
     ('tests/main-v4-selected-filter-mode.cjs', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'),
     ('tests/main-v4-selection-render-boundary.cjs', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'),
     ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
-    ('tools/main_branch_audit.py', '65b90d99ec3c5c33987463b5e9ad24ecd7a37b1c'),
+    ('tools/main_branch_audit.py', 'fdb60c793f325e3a290bb0504089324018539ac1'),
     ('tests/main-v4-gallery-second-search-session.cjs', '3bc769f6d024883340813fd3a6f4f452c7226450'),
     ("docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json", "840c8e8e17429da56a94655b5b1fafef99148f00"),
     ("docs/source-audit/M03-M08-FUNCTION-INHERITANCE-DECISIONS.json", "4c58f543d1cfe560f11e1e86a40a06a552b8acac"),
