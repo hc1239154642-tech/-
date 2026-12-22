@@ -2251,9 +2251,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-upload-evidence.cjs': {
         'before': None,
-        'after': ('100644', '791cd15f19869508f89c358d60199639faa51f14'),
+        'after': ('100644', '54450ac16c8cebae488a37544848fd956897b9ce'),
         'test': 'tests/main-v4-upload-evidence.cjs',
-        'test_blob': ('100644', '791cd15f19869508f89c358d60199639faa51f14'),
+        'test_blob': ('100644', '54450ac16c8cebae488a37544848fd956897b9ce'),
 
 
 
@@ -2597,7 +2597,7 @@ AUTHORIZED = {
             {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
             {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', 'be507d51fff62e7156038e7c46e9c7c4ce7a6bf0')},
             {'path': 'tests/m150-photo-batch-recovery.cjs', 'blob': ('100644', '7313d2a86d9458f06ce6140751b0684bac951300')},
-            {'path': 'tests/main-v4-product-download-context.cjs', 'blob': ('100644', 'c30a280955db47c06c19065926f62d67d576dd3a')},
+            {'path': 'tests/main-v4-product-download-context.cjs', 'blob': ('100644', '1be53f3124d4758d9c777514d914b95e55b09108')},
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '809bf25792c2a379943f7c83471da9cec1e6d62c')},
         ],
     },
@@ -3579,7 +3579,7 @@ PINNED_FILES = (
     ('tests/main-v4-concurrent-engine-recovery.cjs', 'cbc6dcfa2735981279d1b5ebc471e283465637f2'),
     ('tests/main-v4-lens-viewport-coverage.cjs', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
     ('tests/main-v4-visual-upload-recovery.cjs', 'a7a00eeda640f240d7f91bb766ac20b96876dfc0'),
-    ('tests/main-v4-upload-evidence.cjs', '791cd15f19869508f89c358d60199639faa51f14'),
+    ('tests/main-v4-upload-evidence.cjs', '54450ac16c8cebae488a37544848fd956897b9ce'),
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
     ('tests/m144-workflow-single-trigger.cjs', '69c6489a2cff68a4f0dee857e55d869132d3b521'),
     ('tests/main-v4-bookmark-history-native-storage.py', '60418231cf8615728da8e4de608b46c6e4826423'),
@@ -3617,7 +3617,7 @@ PINNED_FILES = (
     ('tests/main-v4-popup-clipboard-button.cjs', '887e17e84a2a2d5dbb4875e22473ffc3b129de28'),
     ('tests/main-v4-area-selection-pointer.cjs', '14641fc516efd1cf8facddb5b58858f7a675e7aa'),
     ('tests/main-v4-gallery-filter-diagnostics.cjs', 'b11845efb89b66373d66992452f94d6dedd65452'),
-    ('tests/main-v4-product-download-context.cjs', 'c30a280955db47c06c19065926f62d67d576dd3a'),
+    ('tests/main-v4-product-download-context.cjs', '1be53f3124d4758d9c777514d914b95e55b09108'),
     ('tests/main-v4-product-evidence-refresh.cjs', '895217ef4e733d49e34a4bcdfa42d127a558c241'),
     ('tests/main-v4-product-hd-context-dom.py', '87972b6720c3dd939b4de3cbf3b2e0f2090d44bc'),
     ('tests/main-v4-product-keyword-context.cjs', '173ae4fcf2f147e1f2e73ed0d81e88a9e27bc32a'),
