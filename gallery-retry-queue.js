@@ -75,16 +75,17 @@
    return {accepted:true,duplicate:false,position};
   }
   function pause(taskId,generation){
-   if(typeof taskId!=="string"||!taskId)return false;
+   if(typeof taskId!=="string"||!taskId||!validScope(generation))return false;
    const key=hasGeneration(generation)?queueKey(taskId,generation):taskId;pausedTasks.add(key);
    for(const q of findQueues(taskId,generation)){q.paused=true;notify(q,"paused",null);}return true;
   }
   function resume(taskId,generation){
-   if(typeof taskId!=="string"||!taskId)return false;
+   if(typeof taskId!=="string"||!taskId||!validScope(generation))return false;
    const key=hasGeneration(generation)?queueKey(taskId,generation):taskId;pausedTasks.delete(key);
    for(const q of findQueues(taskId,generation)){q.paused=false;notify(q,"resumed",null);pump(q);}return true;
   }
   function cancelPending(taskId,generation){
+   if(!validScope(generation))return 0;
    const rows=findQueues(taskId,generation);let total=0;
    if(hasGeneration(generation))pausedTasks.delete(queueKey(taskId,generation));
    else if(typeof taskId==="string"&&taskId)pausedTasks.delete(taskId);
@@ -97,6 +98,7 @@
    return total;
   }
   function cancel(taskId,generation){
+   if(!validScope(generation))return {accepted:false,pending:0,active:false,engineIds:[]};
    const rows=findQueues(taskId,generation);
    if(hasGeneration(generation))pausedTasks.delete(queueKey(taskId,generation));
    else if(typeof taskId==="string"&&taskId)pausedTasks.delete(taskId);
@@ -114,7 +116,7 @@
    if(!hasGeneration(generation))pausedTasks.delete(taskId);
    return {accepted:true,pending,active,engineIds:[...engineIds]};
   }
-  function waitForIdle(taskId,generation){return Promise.all(findQueues(taskId,generation).map(q=>new Promise(resolve=>q.waiters.add(resolve))));}
+  function waitForIdle(taskId,generation){if(!validScope(generation))return Promise.reject(Error("图库重搜队列代次无效"));return Promise.all(findQueues(taskId,generation).map(q=>new Promise(resolve=>q.waiters.add(resolve))));}
   function snapshot(taskId,generation){
    const rows=findQueues(taskId,generation);return {running:rows.some(q=>q.running),paused:rows.some(q=>q.paused),active:"",
     cancelling:rows.some(q=>q.cancelling===true),pending:rows.flatMap(q=>[...q.items.map(x=>x.engineId),...Array.from(q.inFlight.values(),x=>x.engineId)])};
