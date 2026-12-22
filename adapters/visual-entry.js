@@ -431,7 +431,9 @@
    if(exact.length>1)return {status:"ambiguous",metrics};
    if(eligible.length===1)return {status:eligible[0].files?.length?"busy":"input-ready",input:eligible[0],trigger:cameraLabels.length===1?cameraLabels[0]:null,metrics};
    if(exact.length)return {status:"unsafe",metrics};
-   if(images)return {status:"not-found",metrics};
+   // On the dedicated Images route the exact file input may be materialized
+   // only after opening its one semantic camera entry. Let the runtime own
+   // that single click; the homepage engine remains manual-picker-only.
    const panelProbe=queryDeepSnapshot(root,".CbirPanel-FileControls");
     if(!panelProbe.complete)return incompleteProbe(panelProbe,metrics);
     if(panelProbe.items.some(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden=true]")))return {status:"panel-open",metrics};
