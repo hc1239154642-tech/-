@@ -3496,3 +3496,11 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - Main admission final step 35 failed only because the independent functional gate returned I01–I12 STATUS_NOT_PASS. No CJS, DOM, Chromium, Guard, or Windows Native Host step failed. Functional acceptance remains NOT_RUN; cleanup and release remain BLOCKED. Do not edit the I-statuses to manufacture admission.
 - The full-tip branch/blob audit on this exact merge checkout reports 154 recorded refs, 3,376 unique text-source variants, 3,060 exported blobs and zero omitted text-source blobs. Semantic source review remains open: 35 REVIEWED_CURRENT, 106 STALE, 1,196 NEEDS_REVIEW; 224 recorded pairs, 56 matched and 168 unmatched; 1,302 remaining source-review items. This is source-diff inventory only, not semantic acceptance.
 - R2-09/10/11/12/18 remain REGRESSION_FAIL pending the specifically requested real Chrome/provider BugChain or user-host reproduction; R2-17 remains PARTIAL pending six-region real-host confirmation. Current CI passing does not erase those live-site gaps.
+
+
+## 2026-12-22｜GLOBAL-MANAGER-NEGATIVE-GENERATION-FENCE
+
+- **精确起点**：PR #102 source HEAD `4a7cb29f582ba6f117885cf4c9d3d337c33d2c54`。统一调度器 `adaptive-search-scheduler.js` 的 `hasGeneration()` 接受任意安全整数（含负数）及规范负数字符串；而图库重搜队列、图库任务持久化/界面解析器均要求代次非负。生产入口 `background.js` 的图库重搜组以经图库代次核验的 `createdAt` 作为 manager generation，因此统一 manager 不能放宽该身份域。
+- **源码修复**：`hasGeneration()` 对 number 和 canonical numeric string 一致增加非负约束；保留 0、正安全整数及规范数字字符串兼容。新增 manager enqueue/openTaskGroup 对 `-1` 与 `"-1"` 的拒绝反例；已有图库 retry validator 负值拒绝断言继续保留。
+- **精确身份**：scheduler Blob `63a5f10a517fb59b9c434acc1bcdaec2064e4b8e`；`tests/global-search-task-manager.cjs` Blob `a076bd75d5719b3a643912f5fa1cac2e6af70f79`；Guard 已同步精确 pin（Blob `b8f855f09a3778776f7b37a3bd77210682df3221`）。
+- **验证状态**：源码和测试已提交，等待新 HEAD 的 CJS/Guard/Chromium/Windows CI。提交动作不等于测试通过；I01–I12、用户 Windows 实机、真实 provider 和七界面人工视觉验收均不因此改变状态。
