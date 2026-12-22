@@ -25,7 +25,7 @@ function testEntry(files){
  check(direct.status==="input-ready"&&direct.input===bing&&direct.metrics?.probeStrategy==="provider-exact-direct","Bing exact input remains discoverable when unrelated DOM exceeds the generic scan cap");n++;
  return n;
 }
-function makeRuntime(files,{id="google-lens-hk",mode="normal"}={}){
+function makeRuntime(files,{id="google-lens-hk",mode="normal",directSelector=null}={}){
  let tick=0,clicks=0,writes=0,changes=0,events=0,ready=mode!=="blank"&&mode!=="pinterest-error",bannerNode=null;
  const text=mode==="pinterest-error"?"出了点问题 我们暂时无法显示任何结果":"";
  const doc={readyState:"complete",body:{innerText:text},documentElement:{append(n){bannerNode=n}},createElement(){return {style:{},remove(){bannerNode=null}}},querySelector(s){return s==="#jingsou-upload-status"?bannerNode:null;},querySelectorAll(s){if(mode==="pinterest-error"&&s.includes("lens-file-upload")&&s.startsWith("button"))return [button];if(!ready)return [];return /input/i.test(s)?[input]:[];}};
@@ -39,7 +39,7 @@ function makeRuntime(files,{id="google-lens-hk",mode="normal"}={}){
  class Ev{constructor(type){this.type=type}}
  const clock={now:()=>tick};const timeout=(f,ms)=>{tick+=ms;f();};
  new Function("globalThis","document","location","Date","setTimeout","fetch","File","DataTransfer","Event",files["adapters/upload-runtime.js"])(realm,doc,location,clock,timeout,async()=>({blob:async()=>({type:"image/png"})}),FileMock,Transfer,Ev);
- return {run:()=>realm.JingSouUploadRuntime.start({engineId:id,origin:location.origin,entryUrl:location.href,dataUrl:"data:image/png;base64,AA=="}),result:()=>({writes,changes,events,clicks,evidence:realm.JingSouUploadRuntime.lastEvidence})};
+ return {run:()=>realm.JingSouUploadRuntime.start({engineId:id,origin:location.origin,entryUrl:location.href,dataUrl:"data:image/png;base64,AA==",...(directSelector?{directSelector}:{})}),result:()=>({writes,changes,events,clicks,evidence:realm.JingSouUploadRuntime.lastEvidence})};
 }
 async function testRuntime(files){
  let n=0;const check=(x,m)=>{if(!x)throw Error(m)};
@@ -94,3 +94,24 @@ async function testBlankReload(bg){
  if(f.result().reloads!==0)throw Error("unrelated provider reloaded");return n+1;
 }
 test("R3.6 blank Baidu reload is bounded and forbidden after ambiguous handoff or context change",async()=>assert.equal(await testBlankReload(files["background.js"]),7));
+test("regional Google, Bing and Pinterest direct selectors match the exact runtime engine identity",async()=>{
+ const cases=[
+  ...["bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk"].map(id=>[id,"#sb_fileinput[type=file]"]),
+  ...["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au"].map(id=>[id,"input[type=file][name=encoded_image]"]),
+  ...["pinterest-lens","pinterest-lens-us","pinterest-lens-uk","pinterest-lens-de","pinterest-lens-fr","pinterest-lens-jp"].map(id=>[id,"#lens-file-upload[data-test-id='lens-file-upload'][type='file']"]),
+  ["yandex-tr","input.CbirCore-FileInput[type=file]"],
+  ["yandex-kz-reverse-images","input.CbirCore-FileInput[type=file]"]
+ ];
+ for(const [id,directSelector] of cases){
+  const f=makeRuntime(files,{id,directSelector});
+  assert.equal(await f.run(),true,id+" direct handoff failed");
+  const r=f.result();
+  assert.equal(r.writes,1,id+" must set exactly one file");
+  assert.equal(r.changes,1,id+" must dispatch one change event");
+  assert.equal(r.evidence.phase,"FILE_SET",id+" must retain FILE_SET evidence");
+ }
+ const wrong=makeRuntime(files,{id:"bing-visual-us",directSelector:"input[type=file]"});
+ assert.equal(await wrong.run(),false,"wrong regional selector must fail closed");
+ assert.equal(wrong.result().writes,0,"wrong selector must not mutate file input");
+ assert.equal(wrong.result().evidence.errorCode,"UPLOAD_TARGET_CHANGED");
+});
