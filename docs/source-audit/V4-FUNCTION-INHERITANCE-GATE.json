@@ -284,28 +284,28 @@
       "target": [
         "100644",
         "blob",
-        "522c1d9b0a370c88900f6ae9ee8fe2e9276fc803"
+        "d198ead68b8250b0dcc17dc7fbe4322bacbc3d01"
       ],
-      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "manifest.json": [
           "100644",
           "blob",
-          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
         ],
         "background.js": [
           "100644",
           "blob",
-          "a2cee120d8cb3772c10f97a594e90b572101f227"
+          "5ee3e35143efa909de58855737f8b339404eae47"
         ],
         "search-engine-capabilities.js": [
           "100644",
           "blob",
-          "f173c77010b85f6b13c91737bd6f6229132c6e9a"
+          "07074598f2da5672aa904f8af0cb0d0a514985a9"
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "旧固定延迟与仅本地图门槛替换为R2自适应预算、结果就绪证据及远程图片路由；保留family、mode、handoff与plan/run。真实站点未核销。",
+      "basis": "旧固定延迟与仅本地图门槛替换为R2自适应预算、结果就绪证据及远程图片路由；保留family、mode、handoff与plan/run。真实站点未核销。 2026-12-22 exact-candidate re-review: current provider plan explicitly keeps yandex-kz on WAIT_YANDEX_FIRST_RESULTS, other provider family IDs are derived by JingSouEngineCapabilities.describe, and background waitForProviderReadiness passes that exact capability plus local/trusted/handoff/mode context. The bounded budget remains task-current fenced and does not perform upload; readiness first-image and TR adaptive tests are included in current CJS 392/392. Real provider site behavior remains NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -321,28 +321,28 @@
       "target": [
         "100644",
         "blob",
-        "522c1d9b0a370c88900f6ae9ee8fe2e9276fc803"
+        "d198ead68b8250b0dcc17dc7fbe4322bacbc3d01"
       ],
-      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "manifest.json": [
           "100644",
           "blob",
-          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
         ],
         "background.js": [
           "100644",
           "blob",
-          "a2cee120d8cb3772c10f97a594e90b572101f227"
+          "5ee3e35143efa909de58855737f8b339404eae47"
         ],
         "search-engine-capabilities.js": [
           "100644",
           "blob",
-          "f173c77010b85f6b13c91737bd6f6229132c6e9a"
+          "07074598f2da5672aa904f8af0cb0d0a514985a9"
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "旧固定延迟与仅本地图门槛替换为R2自适应预算、结果就绪证据及远程图片路由；保留family、mode、handoff与plan/run。真实站点未核销。",
+      "basis": "旧固定延迟与仅本地图门槛替换为R2自适应预算、结果就绪证据及远程图片路由；保留family、mode、handoff与plan/run。真实站点未核销。 2026-12-22 exact-candidate re-review: current provider plan explicitly keeps yandex-kz on WAIT_YANDEX_FIRST_RESULTS, other provider family IDs are derived by JingSouEngineCapabilities.describe, and background waitForProviderReadiness passes that exact capability plus local/trusted/handoff/mode context. The bounded budget remains task-current fenced and does not perform upload; readiness first-image and TR adaptive tests are included in current CJS 392/392. Real provider site behavior remains NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -358,28 +358,28 @@
       "target": [
         "100644",
         "blob",
-        "522c1d9b0a370c88900f6ae9ee8fe2e9276fc803"
+        "d198ead68b8250b0dcc17dc7fbe4322bacbc3d01"
       ],
-      "reviewed_commit": "c32f3767bbdf9ce21e3379f2cb21a25fb9ea766c",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "manifest.json": [
           "100644",
           "blob",
-          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
         ],
         "background.js": [
           "100644",
           "blob",
-          "a2cee120d8cb3772c10f97a594e90b572101f227"
+          "5ee3e35143efa909de58855737f8b339404eae47"
         ],
         "search-engine-capabilities.js": [
           "100644",
           "blob",
-          "f173c77010b85f6b13c91737bd6f6229132c6e9a"
+          "07074598f2da5672aa904f8af0cb0d0a514985a9"
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "旧固定延迟与仅本地图门槛替换为R2自适应预算、结果就绪证据及远程图片路由；保留family、mode、handoff与plan/run。真实站点未核销。",
+      "basis": "旧固定延迟与仅本地图门槛替换为R2自适应预算、结果就绪证据及远程图片路由；保留family、mode、handoff与plan/run。真实站点未核销。 2026-12-22 exact-candidate re-review: current provider plan explicitly keeps yandex-kz on WAIT_YANDEX_FIRST_RESULTS, other provider family IDs are derived by JingSouEngineCapabilities.describe, and background waitForProviderReadiness passes that exact capability plus local/trusted/handoff/mode context. The bounded budget remains task-current fenced and does not perform upload; readiness first-image and TR adaptive tests are included in current CJS 392/392. Real provider site behavior remains NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -1328,33 +1328,33 @@
       "target": [
         "100644",
         "blob",
-        "42c2697121be54d5fe535f7a55aec0b2dce21307"
+        "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
       ],
-      "reviewed_commit": "44ddbef43bda5c42b2688a320e4ca15dd5cdbf57",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "quality-manager.js": [
           "100644",
           "blob",
-          "82170db5de322a45a90ba959b6b6358ae54e1948"
+          "3c0492c4bf3e6b709493338623866171e0a5e413"
         ],
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "5ee3e35143efa909de58855737f8b339404eae47"
         ],
         "gallery-quality.js": [
           "100644",
           "blob",
-          "04f813a09dfc0b4a271d88f08a6727e3ab0109e1"
+          null
         ],
         "manifest.json": [
           "100644",
           "blob",
-          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "保留logicalKey/summarize/checkFile/transferProof/rows/csv/json及原传输字节核对；新增哈希身份、强核验基线失效、原图sha256回读、严格整数和格式及报告字段。旧仅尺寸证明不提升为原图真实性；真实文件待验。",
+      "basis": "保留logicalKey/summarize/checkFile/transferProof/rows/csv/json及原传输字节核对；新增哈希身份、强核验基线失效、原图sha256回读、严格整数和格式及报告字段。旧仅尺寸证明不提升为原图真实性；真实文件待验。 2026-12-22 exact-candidate re-review: current target d0a719a9 is bound to current download-ledger, quality-manager, gallery-quality, manifest and background blobs; verified generation isolation (missing legacy generation distinct from malformed explicit generation), download item ID/state/file existence/name/received-byte identity, immutable verification receipt, exact original metadata and SHA-256 evidence. Current quality-core-sha256 and download-disk-evidence tests are in the 392/392 CJS run. SOURCE_DIFF_SELF_REVIEW only; actual downloaded user files and Windows desktop remain NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -1370,33 +1370,33 @@
       "target": [
         "100644",
         "blob",
-        "42c2697121be54d5fe535f7a55aec0b2dce21307"
+        "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
       ],
-      "reviewed_commit": "44ddbef43bda5c42b2688a320e4ca15dd5cdbf57",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "quality-manager.js": [
           "100644",
           "blob",
-          "82170db5de322a45a90ba959b6b6358ae54e1948"
+          "3c0492c4bf3e6b709493338623866171e0a5e413"
         ],
         "background.js": [
           "100644",
           "blob",
-          "81704350aa9a4e1376d90f62102db1b05b542d76"
+          "5ee3e35143efa909de58855737f8b339404eae47"
         ],
         "gallery-quality.js": [
           "100644",
           "blob",
-          "04f813a09dfc0b4a271d88f08a6727e3ab0109e1"
+          null
         ],
         "manifest.json": [
           "100644",
           "blob",
-          "1eed19b83d34da146b9c7b4feb2bc73ed7f5419c"
+          "8c69a2f339d3aa1667bdc88b51334adf8810cd14"
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "保留logicalKey/summarize/checkFile/transferProof/rows/csv/json及原传输字节核对；新增哈希身份、强核验基线失效、原图sha256回读、严格整数和格式及报告字段。旧仅尺寸证明不提升为原图真实性；真实文件待验。",
+      "basis": "保留logicalKey/summarize/checkFile/transferProof/rows/csv/json及原传输字节核对；新增哈希身份、强核验基线失效、原图sha256回读、严格整数和格式及报告字段。旧仅尺寸证明不提升为原图真实性；真实文件待验。 2026-12-22 exact-candidate re-review: current target d0a719a9 is bound to current download-ledger, quality-manager, gallery-quality, manifest and background blobs; verified generation isolation (missing legacy generation distinct from malformed explicit generation), download item ID/state/file existence/name/received-byte identity, immutable verification receipt, exact original metadata and SHA-256 evidence. Current quality-core-sha256 and download-disk-evidence tests are in the 392/392 CJS run. SOURCE_DIFF_SELF_REVIEW only; actual downloaded user files and Windows desktop remain NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -12164,7 +12164,7 @@
         "blob",
         "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "download-ledger.js": [
           "100644",
@@ -12179,7 +12179,7 @@
         "gallery-quality.js": [
           "100644",
           "blob",
-          "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+          null
         ],
         "manifest.json": [
           "100644",
@@ -12188,7 +12188,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。 | 复核当前 Gallery Quality 的显式详情页候选选择扩展：选择只扩展待核验候选集合，不产生 byteEvidence、SHA 或 originalVerified；核验结果仍需原有严格回执。",
+      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。 | 复核当前 Gallery Quality 的显式详情页候选选择扩展：选择只扩展待核验候选集合，不产生 byteEvidence、SHA 或 originalVerified；核验结果仍需原有严格回执。 2026-12-22 exact-candidate re-review: current target d0a719a9 is bound to current download-ledger, quality-manager, gallery-quality, manifest and background blobs; verified generation isolation (missing legacy generation distinct from malformed explicit generation), download item ID/state/file existence/name/received-byte identity, immutable verification receipt, exact original metadata and SHA-256 evidence. Current quality-core-sha256 and download-disk-evidence tests are in the 392/392 CJS run. SOURCE_DIFF_SELF_REVIEW only; actual downloaded user files and Windows desktop remain NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -12206,7 +12206,7 @@
         "blob",
         "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "download-ledger.js": [
           "100644",
@@ -12221,7 +12221,7 @@
         "gallery-quality.js": [
           "100644",
           "blob",
-          "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+          null
         ],
         "manifest.json": [
           "100644",
@@ -12230,7 +12230,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。 | 复核当前 Gallery Quality 的显式详情页候选选择扩展：选择只扩展待核验候选集合，不产生 byteEvidence、SHA 或 originalVerified；核验结果仍需原有严格回执。",
+      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。 | 复核当前 Gallery Quality 的显式详情页候选选择扩展：选择只扩展待核验候选集合，不产生 byteEvidence、SHA 或 originalVerified；核验结果仍需原有严格回执。 2026-12-22 exact-candidate re-review: current target d0a719a9 is bound to current download-ledger, quality-manager, gallery-quality, manifest and background blobs; verified generation isolation (missing legacy generation distinct from malformed explicit generation), download item ID/state/file existence/name/received-byte identity, immutable verification receipt, exact original metadata and SHA-256 evidence. Current quality-core-sha256 and download-disk-evidence tests are in the 392/392 CJS run. SOURCE_DIFF_SELF_REVIEW only; actual downloaded user files and Windows desktop remain NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -12248,7 +12248,7 @@
         "blob",
         "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "download-ledger.js": [
           "100644",
@@ -12263,7 +12263,7 @@
         "gallery-quality.js": [
           "100644",
           "blob",
-          "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+          null
         ],
         "manifest.json": [
           "100644",
@@ -12272,7 +12272,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。 | 复核当前 Gallery Quality 的显式详情页候选选择扩展：选择只扩展待核验候选集合，不产生 byteEvidence、SHA 或 originalVerified；核验结果仍需原有严格回执。",
+      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。 | 复核当前 Gallery Quality 的显式详情页候选选择扩展：选择只扩展待核验候选集合，不产生 byteEvidence、SHA 或 originalVerified；核验结果仍需原有严格回执。 2026-12-22 exact-candidate re-review: current target d0a719a9 is bound to current download-ledger, quality-manager, gallery-quality, manifest and background blobs; verified generation isolation (missing legacy generation distinct from malformed explicit generation), download item ID/state/file existence/name/received-byte identity, immutable verification receipt, exact original metadata and SHA-256 evidence. Current quality-core-sha256 and download-disk-evidence tests are in the 392/392 CJS run. SOURCE_DIFF_SELF_REVIEW only; actual downloaded user files and Windows desktop remain NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -12290,7 +12290,7 @@
         "blob",
         "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "download-ledger.js": [
           "100644",
@@ -12305,7 +12305,7 @@
         "gallery-quality.js": [
           "100644",
           "blob",
-          "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+          null
         ],
         "manifest.json": [
           "100644",
@@ -12314,7 +12314,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。 | 复核当前 Gallery Quality 的显式详情页候选选择扩展：选择只扩展待核验候选集合，不产生 byteEvidence、SHA 或 originalVerified；核验结果仍需原有严格回执。",
+      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。 | 复核当前 Gallery Quality 的显式详情页候选选择扩展：选择只扩展待核验候选集合，不产生 byteEvidence、SHA 或 originalVerified；核验结果仍需原有严格回执。 2026-12-22 exact-candidate re-review: current target d0a719a9 is bound to current download-ledger, quality-manager, gallery-quality, manifest and background blobs; verified generation isolation (missing legacy generation distinct from malformed explicit generation), download item ID/state/file existence/name/received-byte identity, immutable verification receipt, exact original metadata and SHA-256 evidence. Current quality-core-sha256 and download-disk-evidence tests are in the 392/392 CJS run. SOURCE_DIFF_SELF_REVIEW only; actual downloaded user files and Windows desktop remain NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -12332,7 +12332,7 @@
         "blob",
         "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "download-ledger.js": [
           "100644",
@@ -12347,7 +12347,7 @@
         "gallery-quality.js": [
           "100644",
           "blob",
-          "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+          null
         ],
         "manifest.json": [
           "100644",
@@ -12356,7 +12356,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。 | 复核当前 Gallery Quality 的显式详情页候选选择扩展：选择只扩展待核验候选集合，不产生 byteEvidence、SHA 或 originalVerified；核验结果仍需原有严格回执。",
+      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。 | 复核当前 Gallery Quality 的显式详情页候选选择扩展：选择只扩展待核验候选集合，不产生 byteEvidence、SHA 或 originalVerified；核验结果仍需原有严格回执。 2026-12-22 exact-candidate re-review: current target d0a719a9 is bound to current download-ledger, quality-manager, gallery-quality, manifest and background blobs; verified generation isolation (missing legacy generation distinct from malformed explicit generation), download item ID/state/file existence/name/received-byte identity, immutable verification receipt, exact original metadata and SHA-256 evidence. Current quality-core-sha256 and download-disk-evidence tests are in the 392/392 CJS run. SOURCE_DIFF_SELF_REVIEW only; actual downloaded user files and Windows desktop remain NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -12374,7 +12374,7 @@
         "blob",
         "d0a719a9d5a065b706be749f32c57d7cb00bbba2"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "download-ledger.js": [
           "100644",
@@ -12389,7 +12389,7 @@
         "gallery-quality.js": [
           "100644",
           "blob",
-          "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+          null
         ],
         "manifest.json": [
           "100644",
@@ -12398,7 +12398,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。 | 复核当前 Gallery Quality 的显式详情页候选选择扩展：选择只扩展待核验候选集合，不产生 byteEvidence、SHA 或 originalVerified；核验结果仍需原有严格回执。",
+      "basis": "完整对照该历史纯函数实现与当前生产 Blob：当前实现增加任务代次严格解析及逻辑分组隔离、验证回执完整性/当前基线重核、浏览器下载条目 ID/完成/存在/文件名/字节证明、原图 SHA-256 与 photoEvidenceId/原始字节长度核对、MIME/头部与解码尺寸门禁，并保留 legacy 记录缺失代次与传输字节基础兼容。旧尺寸/传输字节核验不等同原图真实性。仅源码自审。 | 复核当前 Gallery Quality 的显式详情页候选选择扩展：选择只扩展待核验候选集合，不产生 byteEvidence、SHA 或 originalVerified；核验结果仍需原有严格回执。 2026-12-22 exact-candidate re-review: current target d0a719a9 is bound to current download-ledger, quality-manager, gallery-quality, manifest and background blobs; verified generation isolation (missing legacy generation distinct from malformed explicit generation), download item ID/state/file existence/name/received-byte identity, immutable verification receipt, exact original metadata and SHA-256 evidence. Current quality-core-sha256 and download-disk-evidence tests are in the 392/392 CJS run. SOURCE_DIFF_SELF_REVIEW only; actual downloaded user files and Windows desktop remain NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -12414,14 +12414,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -12475,7 +12475,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -12491,14 +12491,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -12552,7 +12552,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -12568,14 +12568,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -12629,7 +12629,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -12645,14 +12645,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -12706,7 +12706,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -12722,14 +12722,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -12783,7 +12783,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -12799,14 +12799,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -12860,7 +12860,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -12876,14 +12876,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -12937,7 +12937,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -12953,14 +12953,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -13014,7 +13014,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -13030,14 +13030,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -13091,7 +13091,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -13107,14 +13107,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -13168,7 +13168,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -13184,14 +13184,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -13245,7 +13245,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -13261,14 +13261,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -13322,7 +13322,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -13338,14 +13338,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -13399,7 +13399,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -13415,14 +13415,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -13476,7 +13476,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -13492,14 +13492,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -13553,7 +13553,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -13569,14 +13569,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -13630,7 +13630,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -13646,14 +13646,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -13707,7 +13707,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -13723,14 +13723,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -13784,7 +13784,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
@@ -13800,14 +13800,14 @@
       "target": [
         "100644",
         "blob",
-        "c20d3b1dc31e13a241b27fa77bf803cf79fda78e"
+        "348e6741c4316ed71a64e73fd15fdd11c342b002"
       ],
-      "reviewed_commit": "bee658886ba7f826b9d8aee44906ac027aeaa55a",
+      "reviewed_commit": "cae9dd3d110eec8c0b250b8c9f1932c772f53942",
       "dependencies": {
         "gallery.js": [
           "100644",
           "blob",
-          "345cec922aec8aaea55131d0d6ef38338b3bce41"
+          "5671e2f56e17b430d8b8728fd2eab06b406f7d3e"
         ],
         "gallery-pixels-v3.js": [
           "100644",
@@ -13861,7 +13861,7 @@
         ]
       },
       "decision": "RETAIN_CURRENT_SOURCE",
-      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。",
+      "basis": "逐 Blob 对照该历史 gallery-quality.js 与当前生产实现，并联读其精确 gallery.js、像素/HD 规则、身份模块、下载证据模块及当前回归测试。当前实现拒绝详情页低置信度候选进入原图核验；原图必须是不同且安全的 HTTPS 候选，核验结果携带有界实际字节长度、最终 URL、MIME 与 SHA-256；verifiedOriginalMatches 再绑定当前首选候选、像素尺寸、assetId 与非预览跳转。照片证据 v1/v2 保留原始记录并验证 task generation、engine、result、preview、candidate/final URL、字节哈希及派生身份；刷新保留旧核验只允许精确卡片/来源/候选/字节身份匹配，批量比较回执不授予下载许可。新增 MIME 字节签名与响应类型反例由当前测试覆盖。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点、宿主或许可验收。 | 2026-12-22 新增显式详情页候选选择：只有用户明确加入、与当前父图关系精确匹配、HTTPS 无敏感查询且尺寸显著大于预览的候选才进入待核验列表；仍须通过现有真实字节/MIME/SHA/像素/资产身份门禁，绝不自动标记原图已核验。 2026-12-22 exact-candidate re-review: compared previous target c20d3b1d with candidate 348e6741; only production delta is canonical nonnegative task-generation parsing (reject whitespace, leading-zero, decimal, exponent, plus-sign and negative-zero aliases while preserving canonical numeric strings and safe integers). Re-read exact gallery.js, identity, pixel/HD, download-ledger, quality-core, manifest, page-image-details and CJS dependencies at the same candidate tree; the current full CJS 392/392, Python DOM 20/20 and download evidence suite pass. SOURCE_DIFF_SELF_REVIEW only; behavior/host acceptance remain NOT_INFERRED/NOT_RUN.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"
