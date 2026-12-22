@@ -20,11 +20,11 @@ A.equal(valid(123,undefined),123);
 A.throws(()=>valid(123,124),/SEARCH_TASK_CHANGED/);
 A.throws(()=>resolve.galleryRetryGeneration({},null),/GALLERY_TASK_NOT_FOUND/);
 
-for(const value of [undefined,null,'',' ','true',true,false,NaN,Infinity,-Infinity,1.5,Number.MAX_SAFE_INTEGER+1]){
+for(const value of [undefined,null,'',' ','true',true,false,NaN,Infinity,-Infinity,1.5,-1,Number.MAX_SAFE_INTEGER+1,'01','123.0','1e3','+123',' 123 ','123 ','-0']){
  A.equal(resolve.isGalleryRetryGeneration(value),false,'invalid generation must not coerce to zero: '+String(value));
  A.throws(()=>valid(value),/GALLERY_TASK_GENERATION_INVALID/);
 }
-for(const value of ['', ' ', true, false, NaN, Infinity, 1.5, Number.MAX_SAFE_INTEGER+1]){
+for(const value of ['', ' ', true, false, NaN, Infinity, 1.5, -1, Number.MAX_SAFE_INTEGER+1, '01','123.0','1e3','+123',' 123 ','123 ','-0']){
  A.throws(()=>valid(123,value),/GALLERY_TASK_GENERATION_INVALID/,'invalid requested generation must fail closed');
 }
 A.ok(source.includes('else createdAt=galleryRetryGeneration({taskId,createdAt},createdAt);'),
@@ -36,7 +36,7 @@ A.equal(resolve.galleryGenerationMatches({taskId:'gallery-task',createdAt:0},'ga
  'an explicitly persisted generation zero remains valid');
 A.equal(resolve.galleryGenerationMatches({taskId:'gallery-task',createdAt:'123'},'gallery-task',123),true,
  'numeric-string persisted generations remain compatible');
-for(const value of [undefined,null,'',' ',true,false,NaN,Infinity,1.5,Number.MAX_SAFE_INTEGER+1]){
+for(const value of [undefined,null,'',' ',true,false,NaN,Infinity,1.5,-1,Number.MAX_SAFE_INTEGER+1,'01','123.0','1e3','+123',' 123 ','123 ','-0']){
  A.equal(resolve.galleryGenerationMatches({taskId:'gallery-task',createdAt:value},'gallery-task',0),false,
   'malformed persisted generation must never alias generation zero: '+String(value));
 }
@@ -61,6 +61,15 @@ A.ok(source.includes('const taskId=message.taskId,rawCreatedAt=message.createdAt
  'gallery control message handlers validate raw generation values before numeric conversion');
 A.ok(source.includes('if(!galleryGenerationMatches(current,taskId,galleryGeneration))throw Error("SEARCH_TASK_CHANGED");'),
  'manager state persistence is fenced by the same strict generation contract');
+const uiGenerationStart=gallerySource.indexOf('function galleryGenerationValue(');
+const uiGenerationEnd=gallerySource.indexOf('\nfunction captureGalleryGeneration(',uiGenerationStart);
+A.ok(uiGenerationStart>=0&&uiGenerationEnd>uiGenerationStart,'gallery UI generation parser remains extractable');
+const parseUiGeneration=new Function(gallerySource.slice(uiGenerationStart,uiGenerationEnd)+';return galleryGenerationValue;')();
+A.equal(parseUiGeneration('123'),123,'canonical UI generation strings remain compatible');
+A.equal(parseUiGeneration('0'),0,'canonical zero generation string remains compatible');
+for(const value of ['01','123.0','1e3','+123',' 123 ','123 ','-0',-1]){
+ A.equal(parseUiGeneration(value),null,'gallery UI must reject noncanonical generation alias '+String(value));
+}
 A.ok(gallerySource.includes('function galleryGenerationValue(value){'),
  'gallery UI uses a shared strict generation parser rather than Number(value)||0');
 A.ok(gallerySource.includes('const taskCurrent=()=>generation!==null&&state.taskId===taskId&&galleryGenerationValue(state.taskCreatedAt)===generation;'),
@@ -86,7 +95,7 @@ async function verifyGalleryEvidenceGenerationFence(){
    data
   };
  };
- const invalid=[[undefined,0],[null,0],['',0],[' ',0],[false,0],[true,1],[NaN,0],[Infinity,0],[-Infinity,0],[1.5,0],[Number.MAX_SAFE_INTEGER+1,0]];
+ const invalid=[[undefined,0],[null,0],['',0],[' ',0],[false,0],[true,1],[NaN,0],[Infinity,0],[-Infinity,0],[1.5,0],[-1,0],[Number.MAX_SAFE_INTEGER+1,0],['01',0],['123.0',0],['1e3',0],['+123',0],[' 123 ',0],['123 ',0],['-0',0]];
  for(const [bad,expected] of invalid){
   const storage=makeStorage({taskId,createdAt:bad,images:[]});
   A.equal(await Q.readGalleryEvidence(storage,locks,{taskId,createdAt:expected,current:()=>true}),null,
@@ -94,7 +103,7 @@ async function verifyGalleryEvidenceGenerationFence(){
   A.equal(await Q.commitGalleryEvidence(storage,locks,{taskId,createdAt:expected,current:()=>true,transform:rows=>rows}),null,
    'commit fence must reject malformed stored generation '+String(bad));
  }
- for(const bad of [undefined,null,'',' ',false,true,NaN,Infinity,-Infinity,1.5,Number.MAX_SAFE_INTEGER+1]){
+ for(const bad of [undefined,null,'',' ',false,true,NaN,Infinity,-Infinity,1.5,-1,Number.MAX_SAFE_INTEGER+1,'01','123.0','1e3','+123',' 123 ','123 ','-0']){
   const storage=makeStorage({taskId,createdAt:0,images:[]});
   await A.rejects(()=>Q.readGalleryEvidence(storage,locks,{taskId,createdAt:bad,current:()=>true}),/图库任务身份无效/,
    'read API must reject malformed requested generation '+String(bad));
