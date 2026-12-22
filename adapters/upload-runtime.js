@@ -142,7 +142,7 @@
       globalThis.JingSouUploadRuntime.metrics={};
       const rules = globalThis.JingSouUploadRules;
       const rule = rules.engines[target] || {selectors: ["input[type='file']"], timeoutMs: 30000};
-      const pinterest = target === "pinterest-lens";
+      const pinterest = /^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(target);
       const shortWaitVisual=pinterest||target.startsWith("yandex")||["google-lens","bing-visual","baidu","sogou-visual","znzmo-visual"].includes(target);
       const scopedVisual=shortWaitVisual||["lenso","3d66-image"].includes(target);
       if (pinterest && /\/(?:login|signup)(?:\/|$)/i.test(location.pathname)) {
