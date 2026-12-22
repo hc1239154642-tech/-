@@ -3569,3 +3569,9 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - 已将 source-change map 也同步为 `04192868c6a86bd9f761cebca5a9c729ed0f978a`；不改测试、不放宽授权。Guard Blob `0e39e8d9afc18368a06b840d1bc24bc41ca16b33`。
 - **状态**：GUARD-DUAL-PIN-ALIGNED / LEDGER-PIN-PENDING / DOWNLOAD-RETEST-REQUIRED。此前 generation 测试本身通过；失败仅为 Guard 内部两层授权 SHA 不一致。
 
+
+
+### Correction｜2026-12-22 second active source-map test pin
+
+- Full Guard pin audit on merge tree `9a5bd223` found one additional active `after/tests` mismatch: `gallery-quality.js` authorized `tests/main-v4-gallery-retry-generation.cjs` at old Blob `c1f09495...`, while the exact current CJS and supplemental pin are `47007708a6680d3211ad86bef2ac73b3124ea901`.
+- Updated the active source-map test pin to the exact current test Blob. The prior 126 active source-map test checks had only this one remaining mismatch after the queue correction; final supplemental pins were 116/116 exact. New Guard Blob `801cff46ac228adf6e5330391375ccbd9f5eefe3`; full self-test retest pending.
