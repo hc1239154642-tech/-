@@ -524,7 +524,7 @@ AUTHORIZED = {
     },
     'adapters/upload-runtime.js': {
         'before': ('100644', 'dfcc89460f2a0b1b1227bfebe54581561ad17acd'),
-        'after': ('100644', '5d7ba46c6e981f49b5837e59915d6397499f543a'),
+        'after': ('100644', 'a1b2548e471fc0ee717cac5a797b36dd5f38097f'),
         'test': 'tests/main-v4-upload-file-identity.cjs',
         'test_blob': ('100644', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
 
