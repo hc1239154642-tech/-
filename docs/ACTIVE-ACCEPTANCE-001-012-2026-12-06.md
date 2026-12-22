@@ -3507,3 +3507,10 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 
 
 - **负代次跨模块复测补强**：在图库重搜队列直接增加 `-1` / `"-1"` 的拒绝断言；图库任务代次核验器的持久化值与显式请求值也增加 `"-1"` 反例。对应 Guard 精确测试 Blob 已更新：`tests/gallery-retry-queue.cjs` `04192868c6a86bd9f761cebca5a9c729ed0f978a`、`tests/main-v4-gallery-retry-generation.cjs` `47007708a6680d3211ad86bef2ac73b3124ea901`；Guard Blob `f108fe788101ec021ec360f847b445e87373f6d2`。新 HEAD CI 尚未完成，不能将源码整改记为验证通过。
+
+
+## 2026-12-22｜GLOBAL-MANAGER-NEGATIVE-GENERATION-GUARD-SECOND-PIN-CORRECTION
+
+- PR source HEAD `92f94322f4b7f181cc3ef96944403a673df47ad8` 的 Main Run `50965773100` / Job `157339772294` 在 Step 7 `Validate initial integration source and historical archive pins` 报失败。逐项比对 merge checkout `fdec8da478261ce4f599734f7a92c1dee4b9fb32` 的 Guard pins 后，发现统一管理器测试 Blob 已在 source-change map 更新为 `a076bd75d5719b3a643912f5fa1cac2e6af70f79`，但同一 Guard 的最终 `verify_pinned_files()` 清单仍残留旧 Blob `ec07c58d937c9191da977caa8a2ca45a640306b4`。这会让初始准入 Guard 拒绝正确的新测试文件；不是生产源码测试失败。
+- 已把最终 pin 清单同步到 `a076bd75d5719b3a643912f5fa1cac2e6af70f79`，与 source-change map、当前候选树三者一致。Guard 新 Blob 为 `7aa96d43db893bc9306eeda68fee57845f1e0b4f`。
+- **状态**：GUARD_PIN_PATCHED / LEDGER_PIN_PENDING / RETEST_REQUIRED。当前 92f 的 step 7 失败不能算最终失败结论；新 HEAD 必须重新跑 initial guard、full CJS、Chromium、Windows CI。I01–I12 和真实宿主状态不变。
