@@ -3514,3 +3514,11 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - PR source HEAD `92f94322f4b7f181cc3ef96944403a673df47ad8` 的 Main Run `50965773100` / Job `157339772294` 在 Step 7 `Validate initial integration source and historical archive pins` 报失败。逐项比对 merge checkout `fdec8da478261ce4f599734f7a92c1dee4b9fb32` 的 Guard pins 后，发现统一管理器测试 Blob 已在 source-change map 更新为 `a076bd75d5719b3a643912f5fa1cac2e6af70f79`，但同一 Guard 的最终 `verify_pinned_files()` 清单仍残留旧 Blob `ec07c58d937c9191da977caa8a2ca45a640306b4`。这会让初始准入 Guard 拒绝正确的新测试文件；不是生产源码测试失败。
 - 已把最终 pin 清单同步到 `a076bd75d5719b3a643912f5fa1cac2e6af70f79`，与 source-change map、当前候选树三者一致。Guard 新 Blob 为 `7aa96d43db893bc9306eeda68fee57845f1e0b4f`。
 - **状态**：GUARD_PIN_PATCHED / LEDGER_PIN_PENDING / RETEST_REQUIRED。当前 92f 的 step 7 失败不能算最终失败结论；新 HEAD 必须重新跑 initial guard、full CJS、Chromium、Windows CI。I01–I12 和真实宿主状态不变。
+
+
+## 2026-12-22｜SOURCE-REVIEW-PAIR-IDENTITY-CORRECTION
+
+- Main Run `50965773100` 的 Step 8 `Enumerate full recorded and current branch heads without deleting refs` 暴露 source-review ledger 重复 pair：同一 `quality-core.js` legacy Blob（`7d122aaf...`、`c1e0a364...`）分别对应两个不同历史 target（`42c26971...` 与 `d0a719a9...`）。上一轮批量重锚时把旧 target 也覆盖成 d0a，造成两条 `(path, legacy, target)` 键重复；审计器正确拒绝重复，不允许把两个历史决策合并冒充一条。
+- 已恢复这两条记录的原始 target、reviewed_commit、依赖和 basis；它们继续保持旧目标/STALE，不提升为 REVIEWED_CURRENT。其余六条以 d0a 为 target 的质量核心记录保留当前依赖重审。当前 source-comparison pair 去重自检：225 条记录、0 重复。
+- Gate Blob `f9ee2a2abee1a9ecfe90dd857228c6520a6acf69`，Guard 已更新到 Gate 新 Blob；活动台账与 Guard 的最终 116 个补充 pins 仍需在新 merge tree 再次核对。
+- **状态**：DUPLICATE_PAIR_FIXED / GUARD_GATE_PINNED / LEDGER_PIN_PENDING / AUDIT_RETEST_REQUIRED。不得把旧 quality-core 目标记录合并或提前核销。I01–I12 和真实宿主门禁不变。
