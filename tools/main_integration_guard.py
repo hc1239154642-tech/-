@@ -3666,7 +3666,7 @@ PINNED_FILES = (
     ('tests/kz-native-host-uninstall-safety.ps1', 'f2924bf5ae7ebee2e0b3cc60904e58b5c708f950'),
     ('tests/kz-native-host-install-safety.ps1', '655f1db0b2759c1080711b915327dcc50e2ef1d4'),
     ('tests/kz-native-host-chrome-handshake.ps1', '4c561908866acb00c9fe924b3112b7e189abd30b'),
-    ('.github/workflows/download-evidence-consistency.yml', 'c5114a9a342ade17676b537a5a85f61498f9541e'),
+    ('.github/workflows/download-evidence-consistency.yml', '8413b773d43f9045334f643cef6bded4516d3e2a'),
     ('.github/workflows/browser-test-package.yml', 'dc3d52a6e18232befa7cc0ce122accb9fddffe3e'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
     ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'efaf2ac5f0ee9c9417b301439d7acf2307857fdd'),
