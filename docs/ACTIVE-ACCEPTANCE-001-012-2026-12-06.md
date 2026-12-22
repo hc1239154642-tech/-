@@ -1,3 +1,18 @@
+## 2026-12-22｜PR102-BATCH-1-GALLERY-EIGHT-ACTIONS-AND-EXACT-UPLOAD-ENTRY-01
+
+- **源码基线**：开始时 PR #102 HEAD 为 `b38991c6ca8004d0ae95b3f79a7bc1cc36e1888f`；本次统一修改连续提交在同一分支 `fix/v4-host-feedback-20261207`，未新建产品分支、未合并或发布。
+- **BUG-01 图集入口收敛**：`gallery.html` 由 10 个显眼按钮调整为 8 个（3 个搜索入口 + 5 个图库核心入口）。移除重复的工具栏“链接找大图”入口；保留图片卡片级“找大图”本地操作；将“图片完整性检查”移动到“验证记录”折叠维护区，保留原 `verifySavedFileAction` 事件绑定。来源索引、像素证据维护、历史照片证据修复继续归入“验证记录”。没有删除原有核心图片核验/证据数据。
+- **BUG-02 Bing 上传探测根因与修复**：旧路径先对全页面执行有界文件输入/Shadow DOM/iframe census；超过 2,500 节点会以不完整探测失败，即使主文档已经存在精确 `#sb_fileinput[type=file]`。新增 Bing/Google 站点专属稳定选择器优先探测；只接受唯一且通过 `safeFileInput` 的精确控件，重复、禁用、capture、非图片或已占用控件仍拒绝。未放宽通用扫描边界，也未把跨域 frame 当成可操作控件。
+- **BUG-03 Yandex KZ 上传探测根因与修复**：KZ Images 原路径先全量扫描再定位 `CbirCore-FileInput` / 旧版 `image-search__picker`，大 DOM 可在目标之前触发扫描上限。新增两个已观察精确控件身份的直接探测；重复控件仍 ambiguous，禁用/占用/不安全控件仍 fail-closed；首页人工原生文件选择器路径与 Images 自动上传路径保持分离，域名和路由围栏不变。
+- **测试夹具补强**：Bing 视觉入口测试改用真实观察到的 `sb_fileinput` 身份，并增加 2,501 节点反例；Yandex KZ 增加 2,501 节点精确输入与重复控件反例。修正测试 fake input 的 DOM 类型/连接/安全方法模拟，并将入口断言数更新为 77。
+- **本地 V8 验证（非 Node/CI/实站）**：`main-v4-visual-upload-recovery.cjs` 三个注册测试在 V8 harness **3/3 PASS**；`yandex-kz-visual-entry.cjs` **11/11 PASS**；`main-v4-gallery-14-action-joint.cjs` **38/38 PASS**；七个修改 JS/CJS 文件语法解析 **7/7 PASS**。另行核对 HTML 主入口按钮计数为 8、完整性检查位于维护折叠区、卡片级“找大图”与原事件绑定仍存在。该 harness 不是原生 Node、真实 Chromium、真实网站或 Windows 宿主验收。
+- **I01–I12 准入边界**：按用户已取消的约束，不再把 I01–I12 产品功能状态作为主回归 CI / TEST-ONLY 包的阻断前置；`tools/main-v4-admission-evidence.cjs` 继续报告 I01–I12 与校验源证据路径，但只有源码证据路径完整性阻断 CI。I01–I12 原始状态不被改写为 PASS，也不删除其独立记录。
+- **精确修改 Blob**：`adapters/visual-entry.js` `e2b3b2d7af11c4a83ddc72975b32e87ca050bc81`；`tests/main-v4-visual-upload-recovery.cjs` `5afe183856a0c3aa5bb109d6713e313468ab66cb`；`tests/yandex-kz-visual-entry.cjs` `808e39bdd69ee77b67844c3e3b88361bdc683dbc`；`gallery.html` `f31a79a623e447547fc7a594ec2d829225993f58`；`gallery.js` `53d895293001c74e583629e0b44a560e31ccd152`；`gallery-sidebar-layout.css` `1df6f5d6e8c7dc4c2f2f60a620eeccccd08a1ac2`；`tests/main-v4-gallery-14-action-joint.cjs` `be507d51fff62e7156038e7c46e9c7c4ce7a6bf0`；`tools/main-v4-admission-evidence.cjs` `361370f5ccd946e4e947a86045d52eadfd76f860`；`.github/workflows/main-v4-initial-admission.yml` `00528566c518b5e16f791a5dc55020f34f29379c`；Guard `tools/main_integration_guard.py` `560b5a460776a4e94713158eaa5bb26367fe2e27`。
+- **待复验**：精确最终 HEAD 的 Main CJS/Guard/Chromium、Download evidence、七界面 DOM、Windows Native Host CI 尚待当前 SHA 的 Actions 完成；Bing 多地区与 Yandex KZ 真实网站上传、用户 Windows 原生选择器/用户 profile 安装升级回滚仍 NOT_RUN。CI 未完成前不得把本轮 V8 harness 结果提升为完整回归 PASS。
+- **协作**：当前工具没有真实子 Agent spawn 能力；本轮单 Agent 多支线交替执行，不把 CI workflow 并发或独立工具调用冒充子 Agent。
+
+---
+
 ## 2026-12-22｜PR102-HEAD-9CD588-CANONICAL-GENERATION-CROSS-MODULE-FINAL-CI-09
 
 - **精确身份**：PR #102 source HEAD `9cd58880760641bdfc201b5dae61c3777456f63e`；主准入实际 merge-checkout `768828e37ac823f55d604b2683b615d202ab80fd`。Main Run `50963195976` / Job `157331654589`；Download Run `50963195973`；Workflow syntax Run `50963195983`。PR 仍 OPEN / DRAFT / 未合并。
