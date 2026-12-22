@@ -3561,3 +3561,11 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - Corrected only `reviewed_commit` to the exact historical tree `8f2fdf58...`. This makes the historical anchor verifiable; since current candidate background/test blobs differ, the record must remain STALE, not REVIEWED_CURRENT or PASS.
 - Gate Blob `a47832686996d1a245dba8de1549504d6e55a9c0`; Guard pin updated. Full source overlay retest still pending.
 
+
+
+## 2026-12-22｜DOWNLOAD-GUARD-RETRY-QUEUE-TEST-PIN-ALIGNMENT
+
+- Download Run `50968545277` 的 Python Guard syntax/self-test 明确失败：`authorized test blob disagrees with supplemental pin: tests/gallery-retry-queue.cjs`。逐层检查发现同一测试有两处独立授权：source-change map 仍是旧 Blob `a5d807d6...`，最终 supplemental pin 已更新为当前测试 Blob `04192868...`。
+- 已将 source-change map 也同步为 `04192868c6a86bd9f761cebca5a9c729ed0f978a`；不改测试、不放宽授权。Guard Blob `0e39e8d9afc18368a06b840d1bc24bc41ca16b33`。
+- **状态**：GUARD-DUAL-PIN-ALIGNED / LEDGER-PIN-PENDING / DOWNLOAD-RETEST-REQUIRED。此前 generation 测试本身通过；失败仅为 Guard 内部两层授权 SHA 不一致。
+
