@@ -1,3 +1,13 @@
+## 2026-12-22｜PR102-BATCH-1-PINTEREST-STATE-MACHINE-FAULT-INJECTION-07
+
+- **第三轮状态机穷举补强**：对 Pinterest 专用 `pinterestDecision` 增加真实生产函数的 Node CJS 状态迁移测试，覆盖 idle→camera/red 单次点击、按钮仍在时不得第二次点击、panel-open 后不得切换重放入口、input-ready 后只上传一次、submitted 后停止，以及 busy/login/unsupported fail-closed。
+- **故障注入与安全不变量**：断言每个终态的 state/action 精确值；入口点击一旦锁存，即使页面继续显示相同按钮也只能 wait，不能重复触发。既有六地区 exact input、重复/隐藏控件、disabled/capture、busy、login、unsupported 路由测试保留。
+- **精确 Blob**：`tests/main-v4-pinterest-exact-input-priority.cjs` `99e04d4fedde5e46148060b0f0b46852355b7535` → `c42b1bef4fba27f4b2eea140dd2b40907249243f`；Guard supplemental pin 同步。测试提交 `0269ee75ae7c5b439f28ed7257712ef0b37602aa`；Guard 提交 `0c0a987dc8403031e5850ae7543f82c813dd8135`。
+- **待验证**：该新增 Node CJS 断言需当前最终 HEAD Runner 执行；它不替代 Pinterest 首页/Lens直达/多引擎真实站点验证，也不证明网站服务端接受上传。
+- **本轮状态**：SOURCE_PATCHED / TEST_ADDED / GUARD_PINNED / RUN_PENDING；不将测试存在或静态阅读计为 PASS。
+
+---
+
 ## 2026-12-22｜PR102-BATCH-1-GOOGLE-SELECTOR-FIXTURE-SECOND-PASS-06
 
 - **第三轮测试夹具二分补正**：对 Google traditional-label fixture 的第一次修复再按生产选择器字符串复核。发现生产 `scanSpecific("google")` 使用 `SPECIFIC.google.button` 复合选择器（包含 `以圖片搜尋` 等），而夹具只对简化的 `button,[role='button']` 返回 camera，仍会漏掉真实生产查询。该遗漏由静态调用链对照直接发现；此前新 HEAD CJS 尚未完成，不能将其计为 CI 失败或通过。
