@@ -7,6 +7,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
  const events=[],starts=[],gates={A:deferred(),B:deferred(),C:deferred()};
  const queue=Q.create({onChange:e=>events.push(e)});
+ for(const generation of [-1,'-1'])A.throws(()=>queue.enqueue({taskId:'negative-generation',generation,engineId:'BAD',isCurrent:()=>true,run:async()=>{}}),/图库重搜队列参数无效/,'retry queue must reject negative manager generations');
  const entry=(engineId,run)=>({taskId:'task-1',generation:17,engineId,engineName:engineId,isCurrent:()=>true,run});
  const a=queue.enqueue(entry('A',async()=>{starts.push('A');await gates.A.promise;throw Error('A failed');}));
  const b=queue.enqueue(entry('B',async()=>{starts.push('B');await gates.B.promise;return {count:2};}));
