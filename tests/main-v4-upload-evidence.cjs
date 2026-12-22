@@ -15,7 +15,7 @@ function entryTests(source){
    if(s==="input[type='file']")return files;
    if(s==="iframe")return frames;
    if(s==="*")return [];
-   if(s==="button,[role='button']")return buttons;
+   if(s==="button,[role='button']"||s.includes("以圖片搜尋")||s.includes("以图搜图")||s.includes("Google Lens"))return buttons;
    if(s.includes("input"))return files.filter(n=>{
     const id=n.getAttribute("id"),name=n.getAttribute("name");
     return s.includes("encoded_image")?name==="encoded_image":s.includes("sb_fileinput")?id==="sb_fileinput":true;
