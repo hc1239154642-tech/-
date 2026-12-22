@@ -294,6 +294,8 @@ def self_test():
     assert source_review_overlay(changed,[proof],{'a.js':cc,'dep.js':cc},read)['counts']['STALE']==1
     assert source_review_overlay([], [proof],base,read)['unmatched_pairs']==1
     assert source_review_overlay(deepcopy(q),[],base,read)['remaining_source_review']==2
+    invalid_anchor=source_review_overlay(deepcopy(q),[proof],base,lambda _revision:{})
+    assert invalid_anchor['counts']['STALE']==1 and invalid_anchor['invalid_anchor_records']==1
     for bad in [[proof,proof],[dict(proof,behavior_acceptance='PASS')],[dict(proof,dependencies={})],
                 [dict(proof,dependencies={'dep.js':aa})],[dict(proof,target=cc)],[dict(proof,basis='')]]:
         try:
