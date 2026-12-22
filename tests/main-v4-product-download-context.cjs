@@ -78,7 +78,7 @@ async function exerciseCardActions(source,assert){
  const generationHelper=source.slice(source.indexOf('function galleryGenerationValue('),source.indexOf('function captureGalleryGeneration('));
   const a=source.indexOf('function captureCardAction('),copy=source.indexOf('async function copyImageLink('),b=source.indexOf('\n// Do not treat a link',copy),c=source.indexOf('    event.preventDefault();event.stopPropagation();',source.indexOf('verifyButton.addEventListener("click", async event=>{')),d=source.indexOf('\n  });',c);
   assert(copy>=0&&b>copy&&c>=0&&d>c,'card action source missing');
-  const code=source.slice(a>=0?a:copy,b)+'\nasync function verify(event){\n'+source.slice(c,d)+'\n}\nreturn {copyImageLink,searchImageMaxUrl,searchImageMaxUrlFor,verify}';
+  const maxUrlEnd=source.indexOf('function chooseQualityDownload(',copy);\n  assert(copy>=0&&maxUrlEnd>copy,'MaxURL source boundary missing');\n  const code=source.slice(a>=0?a:copy,maxUrlEnd)+'\nasync function verify(event){\n'+source.slice(c,d)+'\n}\nreturn {copyImageLink,searchImageMaxUrl,searchImageMaxUrlFor,verify}';
   const cases=[
     ['copy stable','copy',null,1,0,0],
     ['copy old generation','copy',(st,d,p)=>{if(p==='before')st.taskCreatedAt=8},0,0,0],
