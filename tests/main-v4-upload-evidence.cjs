@@ -11,7 +11,7 @@ function entryTests(source){
  };
  const origin="https://www.bing.com";
  function root({files=[],buttons=[],frames=[],url=origin}={}){
-  return {location:{origin:url},querySelectorAll:s=>s==="input[type='file']"?files:s==="iframe"?frames:s==="*"?[]:buttons};
+  const location=new URL(url);return {location,querySelectorAll:s=>s==="input[type='file']"?files:s==="iframe"?frames:s==="*"?[]:buttons};
  }
  const input=make({name:"file",accept:"image/*",panel:true}),generic=make({name:"file",accept:"image/*"}),avatar=make({id:"avatar-upload",panel:true,accept:"image/*"});
  for(const id of ["bing-visual","bing-visual-us","bing-visual-jp","bing-visual-fr"]){
