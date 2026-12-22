@@ -3589,3 +3589,12 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - **TEST-ONLY 包保护**：Package Run `50969032546` 检测到同一 HEAD 的 Main admission 失败，在 `Wait for exact-head full admission evidence` 失败；checkout/build/upload 全部 SKIPPED，0 artifacts。没有生成或交付包。
 - **结论**：源码/Guard/完整 CJS/离线 Chromium/CI Windows/下载专项可记 PASS；I01–I12、真实用户 Windows、真实站点、独立审查仍未 PASS。PR 保持 OPEN / DRAFT / 未合并。
 
+
+
+## 2026-12-22｜I06-GLOBAL-SCHEDULER-HISTORICAL-SOURCE-REVIEW
+
+- Added four exact source-comparison records for historical `adaptive-search-scheduler.js` variants `135e5d09...`, `3b679d70...`, `9ae0109f...`, `bdc94efc...` against current Blob `63a5f10a...`, all anchored to source HEAD `6ccc9440...` and exact current dependencies (background, engine capabilities, gallery retry queue, manifest, engine-adaptive-v3, global manager, retry queue and resource-adaptive tests).
+- Review covers conservative verified health evidence, browser/strategy cohort isolation, conflicting task deduplication, status classification, sanitized history, global and per-kind concurrency, fair priority aging, domain serialization, auto-refill/task groups, engine/task pause-resume-cancel, cooperative safe points, observable resource fallback, and strict nonnegative canonical generation. No CPU/heap values are fabricated when unavailable.
+- These are `SOURCE_DIFF_SELF_REVIEW` only; behavior acceptance remains `NOT_INFERRED`, host acceptance `NOT_RUN`. The current 392/392 CJS report is recorded separately and does not promote I06.
+- Gate Blob `a51df04566f1a1f3d3628811254602dad7e88af1`; Guard gate pin updated. New branch audit and exact candidate overlay retest pending.
+
