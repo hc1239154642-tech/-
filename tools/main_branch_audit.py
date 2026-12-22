@@ -301,8 +301,10 @@ def self_test():
     assert invalid_anchor['counts']['STALE']==1 and invalid_anchor['invalid_anchor_records']==1
     stale_target = source_review_overlay(deepcopy(q),[dict(proof,target=cc)],base,read)
     assert stale_target['counts']['STALE']==1 and stale_target['invalid_anchor_records']==1
+    stale_dependency = source_review_overlay(deepcopy(q),[dict(proof,dependencies={'dep.js':aa})],base,read)
+    assert stale_dependency['counts']['STALE']==1 and stale_dependency['invalid_anchor_records']==1
     for bad in [[proof,proof],[dict(proof,behavior_acceptance='PASS')],[dict(proof,dependencies={})],
-                [dict(proof,dependencies={'dep.js':aa})],[dict(proof,basis='')]]:
+                [dict(proof,basis='')]]:
         try:
             source_review_overlay(deepcopy(q),bad,base,read)
         except ValueError:
