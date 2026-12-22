@@ -1,3 +1,14 @@
+## 2026-12-22｜PR102-BATCH-1-PACKAGE-EVIDENCE-DELIMITER-REPAIR-05
+
+- **产品化交叉审查新增缺陷**：检查 admission-gated package workflow 时发现，Python heredoc 中 `GITHUB_OUTPUT`、ZIP SHA-256 sidecar 和 BUILD-REPORT 的换行字面量被双重转义（源代码为 `"\\\\n"`），实际会写出反斜杠+n，而非真实换行。尤其 `GITHUB_OUTPUT` 的 `source_commit` 输出可能无法被 Actions 正确解析，导致精确 HEAD checkout / 后续打包失败；报告文件格式也不规范。
+- **生产修复**：三处统一改为单层 Python 换行转义 `"\\n"`；未改变 exact-head admission、CRC、runtime-only exclusions、manifest version、source identity 或 SHA-256 验证逻辑。
+- **精确身份**：`.github/workflows/browser-test-package.yml` Blob `dc3d52a6e18232befa7cc0ce122accb9fddffe3e` → `16aa14b5cd5b7458bf4211bc7bbede1470f1936e`；Guard supplemental pin 已同步。修复提交 `b957a680d7186179776cff4b5e60f36426a25452`；Guard pin 提交 `e0125713d22e34835ff0cad80fa6034e968c333e`。
+- **同时记录**：Google traditional-label CJS fixture selector-dispatch 根因已修复并同步 Guard；Download workflow 的两个原子下载测试已拆为明确的独立命令执行。
+- **待验证**：package workflow 当前仍需新 HEAD 的完整 Main/Download/Workflow syntax success 后实际执行；本修复尚未取得新 HEAD 的 package artifact。不得将 YAML lint PASS 当成 ZIP 已生成。
+- **交付边界**：仍只交付 TEST-ONLY ZIP 与对应构建报告/校验文件；不添加用户不需要的 BAT/NativeHost 安装启动卸载脚本。Windows 用户桌面和真实搜索站点验收继续单独标记。
+
+---
+
 ## 2026-12-22｜PR102-BATCH-1-GOOGLE-FIXTURE-AND-CJS-REPAIR-04
 
 - **当前源身份**：本轮上一检查点 `05fc59e0b1ace56016369ce91329432800920941`；PR #102 仍 OPEN / DRAFT。上一 HEAD Main CJS differential 报告为 BASELINE 192/227、CURRENT 391/392；唯一失败 `tests/main-v4-upload-evidence.cjs` 的 `traditional label`，不是生产 Google 规则失败。
