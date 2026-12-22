@@ -1,5 +1,11 @@
 name: JingSou V4 TEST-ONLY browser package
 on:
+  workflow_dispatch:
+    inputs:
+      source_commit:
+        description: Exact commit to package (must be on the V4 host feedback branch)
+        required: true
+        type: string
   push:
     branches: [fix/v4-host-feedback-20261207]
   pull_request:
@@ -12,17 +18,22 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build-browser-package:
-    if: github.repository == 'hc1239154642-tech/-' && ((github.event_name == 'push' && github.ref == 'refs/heads/fix/v4-host-feedback-20261207') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository))
+    if: github.repository == 'hc1239154642-tech/-' && ((github.event_name == 'push' && github.ref == 'refs/heads/fix/v4-host-feedback-20261207') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/v4-host-feedback-20261207'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ inputs.source_commit || github.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Verify selected source commit belongs to the V4 branch
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "${GITHUB_SHA}" origin/fix/v4-host-feedback-20261207
       - name: Build minimal unpacked Chrome extension ZIP from exact source commit
         run: |
           set -euo pipefail
