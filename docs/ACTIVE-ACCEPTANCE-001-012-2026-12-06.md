@@ -3522,3 +3522,13 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - 已恢复这两条记录的原始 target、reviewed_commit、依赖和 basis；它们继续保持旧目标/STALE，不提升为 REVIEWED_CURRENT。其余六条以 d0a 为 target 的质量核心记录保留当前依赖重审。当前 source-comparison pair 去重自检：225 条记录、0 重复。
 - Gate Blob `f9ee2a2abee1a9ecfe90dd857228c6520a6acf69`，Guard 已更新到 Gate 新 Blob；活动台账与 Guard 的最终 116 个补充 pins 仍需在新 merge tree 再次核对。
 - **状态**：DUPLICATE_PAIR_FIXED / GUARD_GATE_PINNED / LEDGER_PIN_PENDING / AUDIT_RETEST_REQUIRED。不得把旧 quality-core 目标记录合并或提前核销。I01–I12 和真实宿主门禁不变。
+
+
+## 2026-12-22｜ADMISSION-WORKFLOW-RESTORE-AND-SOURCE-OVERLAY-REPAIR
+
+- Run `50965773100` exact-head `92f94322` logs confirm: Step 7 and M149 hardening both failed because the Guard's final `verify_pinned_files()` supplemental list still expected old `tests/global-search-task-manager.cjs` Blob `ec07c58d...` while current source/test map and candidate tree used `a076bd75...`. The final list has now been corrected; current merge-tree final supplemental pins were independently checked as 116/116 exact.
+- The same run's Step 8 failed at `source_review_overlay` with `invalid source comparison record`. Root cause: six current `quality-core.js` records had a missing `gallery-quality.js` dependency SHA because the dependency map omitted that key. All six now bind the exact current Gallery Quality Blob `348e6741c4316ed71a64e73fd15fdd11c342b002`; two older quality-core target pairs remain preserved as distinct historical records/STALE. Source comparison records now total 225 with zero duplicate pair keys; full overlay validation is pending a new Runner.
+- **重要流程回退已撤销**：commit `50f8d80e` had removed required initial source/archive Guard and full branch audit, removed final I01–I12 admission, and added TEST-only package build. This violates the no-bypass/no-premature-package contract. Restored the complete `.github/workflows/main-v4-initial-admission.yml` from parent `a9caa1ea` (exact restored workflow Blob `5d5edb96540284e532ff0426d403768958d54c64`); no package is authorized or delivered.
+- Gate Blob is `9af64f72c859da891e096047bc23014b9b33d890`; Guard now pins this exact gate. Ledger/Guard pin synchronization and a full new HEAD run remain required.
+- **状态**：FINAL-GUARD-PIN-FIXED / SOURCE-OVERLAY-REPAIRED / WORKFLOW-GATES-RESTORED / LEDGER-PIN-PENDING / FULL-HEAD-RETEST-REQUIRED. I01–I12 remain unchanged; PR remains Draft/Open/unmerged; no package or release.
+
