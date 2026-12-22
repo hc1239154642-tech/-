@@ -298,7 +298,7 @@ function currentComparisonCard(rows,id,identity){if(!id||typeof identity!=='stri
 // Durable per-card batch checkpoint. Historical comparisons never grant a new download.
 function isSafeGalleryGeneration(value){
  return (typeof value==="number"&&Number.isSafeInteger(value)&&value>=0)||
-  (typeof value==="string"&&value.trim()!==""&&Number.isSafeInteger(Number(value))&&Number(value)>=0);
+  (typeof value==="string"&&Number.isSafeInteger(Number(value))&&Number(value)>=0&&String(Number(value))===value);
 }
 function batchComparisonReceipt(image,choices,reference,result,context,now=Date.now()){
  const identity=comparisonCardIdentity(image),urls=choices.map(x=>typeof x==='string'?x:x.url);
