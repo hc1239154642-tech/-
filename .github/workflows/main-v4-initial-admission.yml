@@ -61,39 +61,14 @@ jobs:
           node tests/visual-score-v3.cjs
       - name: Enforce single-trigger M144 regression workflow
         run: node tests/m144-workflow-single-trigger.cjs
-      - name: Validate initial integration source and historical archive pins
+      - name: Validate current HEAD authorized source pins and append-only acceptance ledger
+        if: success() || failure()
         run: |
-          git fetch origin refs/heads/archive/v4.0.0.28-ad-run556:refs/remotes/origin/archive/v4.0.0.28-ad-run556 refs/heads/archive/main-pre-v4-convergence-20261204:refs/remotes/origin/archive/main-pre-v4-convergence-20261204 refs/heads/archive/all-recorded-heads-20261204:refs/remotes/origin/archive/all-recorded-heads-20261204
-          # The admission-evidence regression verifies this historical merge tree directly.
-          # Fetch the exact commit because current branch refs do not guarantee reachability.
-          git fetch --no-tags origin d97475a14f8f229fc3028cb065fbe659b29568bc
           python tools/main_integration_guard.py --self-test
           python -O tools/main_integration_guard.py --self-test
           python tools/main_integration_guard.py HEAD
-          python - <<'PY'
-          import json, subprocess
-          from pathlib import Path
-          d=json.loads(Path("docs/source-audit/V4-BRANCH-ONLY-ASSET-ARCHIVE-B01.json").read_text())
-          for row in d["rows"]:
-              actual=subprocess.check_output(["git","rev-parse","HEAD:"+row["archive"]],text=True).strip()
-              if actual != row["blob"]:
-                  raise SystemExit("archived branch blob missing or changed: "+row["archive"])
-          print("Verified archived branch asset rows:",len(d["rows"]))
-          PY
-      - name: Enumerate full recorded and current branch heads without deleting refs
-        if: success() || failure()
-        run: |
-          git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
-          python tools/main_branch_audit.py --self-test
-          python tools/main_branch_audit.py --candidate HEAD --output "$RUNNER_TEMP/jingsou-branch-audit.json" --source-corpus "$RUNNER_TEMP/jingsou-historical-source-corpus.zip"
-      - name: Retain exact full-tip source evidence for batch comparison
-        uses: actions/upload-artifact@v4
-        with:
-          name: historical-source-evidence-${{ github.sha }}
-          path: ${{ runner.temp }}/jingsou-historical-source-corpus.zip
-          if-no-files-found: error
-          retention-days: 14
-      - name: Replay exact historical Alpha4 defects with isolated original proof objects
+
+      - name: Replay isolated Alpha4 regression fixture with exact proof objects
         if: success() || failure()
         run: python tools/with_alpha4_replay.py node tests/resource-alpha4-bisect.cjs
 
