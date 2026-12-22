@@ -3547,3 +3547,9 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 
 - The final package workflow is **PR-triggered / manually dispatchable**, not push-triggered. It does not build on trigger alone: it polls up to 75 minutes for the latest exact-head `Main V4 initial integration admission`, `Download evidence consistency regression`, and `Workflow syntax audit` runs; all three runs and every job must be completed SUCCESS, and the source SHA must still equal the current open PR #102 head. Main admission includes I01–I12 final gate. Any failed/cancelled/missing gate blocks package creation.
 - Package workflow current Blob `ebc85ec1904377d7c9cc21f8453cf73ef5e0ce72`; Guard supplemental pin updated. Old auto-trigger runs `50967280410` / `50967287044` remain failed with zero artifacts. No package is delivered.
+
+
+### Correction｜2026-12-22 package-gate permissions
+
+- The exact-head package gate's GitHub token now has explicit read-only `actions: read` and `pull-requests: read` permissions in addition to `contents: read`, so it can verify the PR head and all three workflow/job conclusions without write access.
+- Manual `source_commit` input is required for `workflow_dispatch`; PR-triggered runs use the event's exact PR head. Current package workflow Blob `dc3d52a6e18232befa7cc0ce122accb9fddffe3e`, Guard supplemental pin updated. This remains admission-gated and cannot build while Main I01–I12 admission is blocked.
