@@ -5,7 +5,7 @@ function entryTests(source){
  const make=({id="",name="",accept="",panel=false,disabled=false,label="",explicit=false}={})=>{
   const node={disabled,parentElement:{id:"",className:"",getAttribute:()=>""},
    getAttribute:k=>({id,name,accept,"aria-label":label}[k]||""),hasAttribute:()=>false,
-   matches:s=>explicit&&s.includes("sbi"),closest:s=>panel&&s.includes("sbi")?{}:null,
+   matches:s=>(explicit&&s.includes("sbi"))||(!!label&&s.includes("以圖片搜尋")),closest:s=>panel&&s.includes("sbi")?{}:null,
    textContent:label,getBoundingClientRect:()=>({width:25,height:25}),click(){}};
   return node;
  };
