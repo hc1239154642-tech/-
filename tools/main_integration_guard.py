@@ -2235,9 +2235,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-visual-upload-recovery.cjs': {
         'before': None,
-        'after': ('100644', '370ec3294998d38ec2ef2ab37af76dce9c8e16a0'),
+        'after': ('100644', 'afb55a609154284627370dd41b262d8db4071e0c'),
         'test': 'tests/main-v4-visual-upload-recovery.cjs',
-        'test_blob': ('100644', '370ec3294998d38ec2ef2ab37af76dce9c8e16a0'),
+        'test_blob': ('100644', 'afb55a609154284627370dd41b262d8db4071e0c'),
 
 
 
@@ -2283,7 +2283,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '5d5edb96540284e532ff0426d403768958d54c64'),
+        'after': ('100644', '00528566c518b5e16f791a5dc55020f34f29379c'),
         'tests': [
             {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad')},
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'd14afb70cf9454cbf727b0941570581bd9cd1611')},
@@ -2393,7 +2393,7 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', '5837f95ffa11f50f849304159334d73d643e1fb4'),
+        'after': ('100644', 'e2b3b2d7af11c4a83ddc72975b32e87ca050bc81'),
         'tests': [
             {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'a0d10a59a7376b27fc01656bab35d4bf85cfdca9')},
             {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '848f99f84491243405cd5427920b9f1b3623e448')},
@@ -3072,9 +3072,9 @@ AUTHORIZED = {
     },
     'tests/yandex-kz-visual-entry.cjs': {
         'before': ('100644', '74a132b7e7aa9befddcda2596967cada6c0c7291'),
-        'after': ('100644', 'd7d7262da8bcacd2ef5fd7f55749e951462ff6aa'),
+        'after': ('100644', '808e39bdd69ee77b67844c3e3b88361bdc683dbc'),
         'test': 'tests/yandex-kz-visual-entry.cjs',
-        'test_blob': ('100644', 'd7d7262da8bcacd2ef5fd7f55749e951462ff6aa'),
+        'test_blob': ('100644', '808e39bdd69ee77b67844c3e3b88361bdc683dbc'),
 
 
 
@@ -3564,7 +3564,7 @@ PINNED_FILES = (
     ('tests/104-engine-keyword-result-probe-contract.cjs', '82802118f75a28ef3a8bfc20f5f73e73995dc865'),
     ('tests/main-v4-batch-product-dom.py', '13b712805b591c5e9171b3179a675994b61d1749'),
     ('tests/main-v4-original-mime-signature.cjs', '28a022dede784644a0f49a79ba83bb19faa74526'),
-    ('tools/main-v4-admission-evidence.cjs', '19c9d6676535f93dd1b6dad7c7833be680eae1fc'),
+    ('tools/main-v4-admission-evidence.cjs', '361370f5ccd946e4e947a86045d52eadfd76f860'),
     ('tests/main-v4-admission-evidence.cjs', '017920bbd8b3500e3f4528c2f971c9f07e89fa29'),
     ('docs/legacy/branch-assets-b01/23d080c2d2e92c68c10057be6f740ed4c5ee55ec/docs/M155-GENERIC-KEYWORD-PROBE.md', '23d080c2d2e92c68c10057be6f740ed4c5ee55ec'),
     ('docs/legacy/branch-assets-b01/4fcbfb5c7a12400428822d5ce1a58f9f8db0018d/docs/M156-ZNZMO-ROUTE-PROBE.md', '4fcbfb5c7a12400428822d5ce1a58f9f8db0018d'),
@@ -3578,12 +3578,12 @@ PINNED_FILES = (
     ('tests/main-v4-bookmark-gallery-bridge.cjs', 'fe8e640dc765247d355c4ebfb4116d78ab24144b'),
     ('tests/main-v4-concurrent-engine-recovery.cjs', 'cbc6dcfa2735981279d1b5ebc471e283465637f2'),
     ('tests/main-v4-lens-viewport-coverage.cjs', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
-    ('tests/main-v4-visual-upload-recovery.cjs', '370ec3294998d38ec2ef2ab37af76dce9c8e16a0'),
+    ('tests/main-v4-visual-upload-recovery.cjs', 'afb55a609154284627370dd41b262d8db4071e0c'),
     ('tests/main-v4-upload-evidence.cjs', '791cd15f19869508f89c358d60199639faa51f14'),
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
     ('tests/m144-workflow-single-trigger.cjs', 'c2303c9dea344a2c5b24a45c45a9d53278918164'),
     ('tests/main-v4-bookmark-history-native-storage.py', '60418231cf8615728da8e4de608b46c6e4826423'),
-    ('.github/workflows/main-v4-initial-admission.yml', '5d5edb96540284e532ff0426d403768958d54c64'),
+    ('.github/workflows/main-v4-initial-admission.yml', '00528566c518b5e16f791a5dc55020f34f29379c'),
     ('tests/main-v4-upload-file-identity.cjs', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
     ('tests/main-v4-upload-file-identity-chromium.py', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
