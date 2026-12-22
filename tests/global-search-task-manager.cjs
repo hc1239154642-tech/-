@@ -272,7 +272,7 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
  const customStart=backgroundSource.indexOf("const runCustomEngine="),customEnd=backgroundSource.indexOf("\n  const managerTaskId=",customStart);
  A.ok(customStart>=0&&customEnd>customStart,"custom engine adapter extraction boundaries");
  A.ok(backgroundSource.includes("run:({isCancelled,safePoint,checkpoint})=>runCustomEngine(engine,index,isCancelled,safePoint,checkpoint)"),"global manager forwards custom-engine safe-point and checkpoint controls");
- const customCode=backgroundSource.slice(customStart,customEnd).replace(/^const runCustomEngine=/," ").replace(/;\\s*$/,'').trim();
+ const customCode=backgroundSource.slice(customStart,customEnd).replace(/^const runCustomEngine=/," ").replace(/;\s*$/,'').trim();
  const customFactory=new Function("sourceUrl","value","customReverseDefinition","groupCurrent","assertDispatchSnapshot","chrome","buildEngineUrl","groupKey","groupTitle","tabs","options","waitForTabReady","runGuardedUpload","fillCustomReverseUpload","readCurrentLearnedUploadRule","collectLearnedUploadCards","results",`return (${customCode});`);
  function customFixture({readyGate=null,uploadGate=null}={}){
   let tab=null,createCount=0,uploadCount=0;
