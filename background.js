@@ -1851,11 +1851,13 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
   const ownerCurrent=async()=>{if(!managerAlive)return false;const current=!options.isCurrent||await options.isCurrent()===true;if(!current)managerAlive=false;return current;};
   const initialGroup=groupKey?await readGalleryTask(groupKey):null;
   const groupCurrent=async()=>{if(!groupKey)return ownerCurrent();const live=await readGalleryTask(groupKey);const current=Boolean(initialGroup&&live&&live.taskId===groupKey&&live.createdAt===initialGroup.createdAt);if(!current){managerAlive=false;return false;}return ownerCurrent();};
-  const runCustomEngine=async(engine,index,isCancelled=()=>false)=>{
-    let tab,report,status,errorMessage;
+  const runCustomEngine=async(engine,index,isCancelled=()=>false,safePoint=()=>false,checkpoint=null)=>{
+    let tab,report,status,errorMessage,uploadReceipt=null,entry="";
+    const resumed=checkpoint&&checkpoint.version===1&&checkpoint.engineId===engine.id?checkpoint:null;
     try {
       const isCurrent=async()=>{if(isCancelled()||!await groupCurrent())return false;await assertDispatchSnapshot([engine]);return !isCancelled()&&groupCurrent();};
       if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
+      safePoint(resumed||{version:1,stage:"before-navigation",engineId:engine.id});
       const searchValue = engine.mode === "url" ? sourceUrl || value : value;
       const definition = customReverseDefinition(engine.mode, engine.home || engine.template, "", engine.uploadSelector, engine.uploadFlow, engine.uploadRule);
       const origin = new URL(definition.home || definition.template).origin;
@@ -1868,19 +1870,41 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
       }
       const url = buildEngineUrl(definition, searchValue);
       if (new URL(url).origin !== origin) throw Error("搜图网址超出已授权的网站范围");
-      if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
-      tab = groupKey ? (await createCollectorTab(url, groupKey, groupTitle)).tab :
-        await chrome.tabs.create({url, active: tabs.length === 0});
-      tabs.push({tabId: tab.id, engineId: engine.id, engineName: engine.name, createdAt: Date.now(), origin});
-      let uploadReceipt;
-      if (definition.mode === "assist") {
-        await waitForTabReady(tab.id,18000);
-        const entry=(await chrome.tabs.get(tab.id)).url||url;
-        let boundDoc=null;
+      if(resumed&&["after-navigation","before-upload","after-upload"].includes(resumed.stage)){
+        if(!Number.isInteger(resumed.tabId)||typeof resumed.entry!=="string"||!resumed.entry)throw Error("CUSTOM_UPLOAD_RESUME_CHECKPOINT_INVALID");
+        tab=await chrome.tabs.get(resumed.tabId).catch(()=>null);
+        const expectedUrl=typeof resumed.currentUrl==="string"&&resumed.currentUrl?resumed.currentUrl:resumed.entry;
+        if(!tab||tab.pendingUrl||tab.url!==expectedUrl)throw Error("CUSTOM_UPLOAD_RESUME_TARGET_CHANGED");
+        entry=resumed.entry;
+        if(resumed.stage==="after-upload"){
+          if(!resumed.uploadReceipt||typeof resumed.uploadReceipt!=="object")throw Error("CUSTOM_UPLOAD_RESUME_RECEIPT_INVALID");
+          uploadReceipt=resumed.uploadReceipt;
+        }
+        const tracked=tabs.find(row=>row.tabId===tab.id);
+        if(tracked&&tracked.engineId!==engine.id)throw Error("CUSTOM_UPLOAD_RESUME_IDENTITY_MISMATCH");
+        if(!tracked)tabs.push({tabId:tab.id,engineId:engine.id,engineName:engine.name,createdAt:Date.now(),origin});
+      }else{
         if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
-        uploadReceipt=await runGuardedUpload(tab.id,engine,entry,
-          async actualEntry=>{try{return await fillCustomReverseUpload(tab.id,definition.uploadRule?engine:definition,searchValue,actualEntry,{documentId:boundDoc,isCurrent});}catch(e){if(e.code=== "PRE_HANDOFF_CONTROL_NOT_FOUND")boundDoc=e.documentId;throw e;}},isCurrent,
-          fn=>fn(),{resolveEntry:false});
+        tab = groupKey ? (await createCollectorTab(url, groupKey, groupTitle)).tab :
+          await chrome.tabs.create({url, active: tabs.length === 0});
+        tabs.push({tabId: tab.id, engineId: engine.id, engineName: engine.name, createdAt: Date.now(), origin});
+      }
+      if (definition.mode === "assist") {
+        if(!resumed)await waitForTabReady(tab.id,18000);
+        if(!entry)entry=(await chrome.tabs.get(tab.id)).url||url;
+        if(!uploadReceipt){
+          if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
+          const beforeTab=await chrome.tabs.get(tab.id).catch(()=>null);
+          if(!beforeTab||beforeTab.pendingUrl||beforeTab.url!==entry)throw Error("CUSTOM_UPLOAD_RESUME_TARGET_CHANGED");
+          safePoint({version:1,stage:"before-upload",engineId:engine.id,tabId:tab.id,entry,origin,currentUrl:beforeTab.url});
+          let boundDoc=null;
+          uploadReceipt=await runGuardedUpload(tab.id,engine,entry,
+            async actualEntry=>{try{return await fillCustomReverseUpload(tab.id,definition.uploadRule?engine:definition,searchValue,actualEntry,{documentId:boundDoc,isCurrent});}catch(e){if(e.code=== "PRE_HANDOFF_CONTROL_NOT_FOUND")boundDoc=e.documentId;throw e;}},isCurrent,
+            fn=>fn(),{resolveEntry:false});
+          const afterTab=await chrome.tabs.get(tab.id).catch(()=>null);
+          if(!afterTab)throw Error("CUSTOM_UPLOAD_RESUME_TARGET_CHANGED");
+          safePoint({version:1,stage:"after-upload",engineId:engine.id,tabId:tab.id,entry,origin,currentUrl:afterTab.url||uploadReceipt.resultUrl||entry,uploadReceipt});
+        }
         if(options.onResult&&definition.uploadFlow){
           // Registry snapshots alone do not detect a newer, undeployed workflow revision.
           const accepted=engine.uploadRule?await readCurrentLearnedUploadRule(engine,entry):null;
@@ -1895,10 +1919,15 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
           if(!await resultCurrent())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
           report={cards,...finalPage,isCurrent:resultCurrent,recoveredRead};
         }
+      }else if(!resumed){
+        const currentTab=await chrome.tabs.get(tab.id).catch(()=>null);
+        if(!currentTab)throw Error("CUSTOM_SEARCH_TAB_CLOSED");
+        safePoint({version:1,stage:"after-navigation",engineId:engine.id,tabId:tab.id,entry:currentTab.url||url,origin,currentUrl:currentTab.url||url});
       }
       if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
       status=definition.mode === "assist" ? (uploadReceipt?.status==="new-results-observed"?uploadReceipt.status:"input-set") : "opened";
     } catch (error) {
+      if(error?.code==="MANAGER_SAFE_CHECKPOINT")throw error;
       report=null;status=isCancelled()?"cancelled":tab?"manual":"failed";errorMessage=error.message;
     }
     if(options.onResult&&!isCancelled()&&await groupCurrent())await options.onResult(engine,tab,report,status,errorMessage);
@@ -1907,7 +1936,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
   const managerTaskId="custom-search:"+String(groupKey||"standalone")+":"+crypto.randomUUID();
   const managerGeneration=Number(initialGroup?.createdAt)||Date.now();
   const managerCurrent=()=>managerAlive;
-  const managerJobs=engines.map((engine,index)=>({engine,kind:"upload",domainKey:(()=>{try{return new URL(engine.home||engine.template).hostname.toLowerCase();}catch{return null;}})(),run:({isCancelled})=>runCustomEngine(engine,index,isCancelled)}));
+  const managerJobs=engines.map((engine,index)=>({engine,kind:"upload",domainKey:(()=>{try{return new URL(engine.home||engine.template).hostname.toLowerCase();}catch{return null;}})(),run:({isCancelled,safePoint,checkpoint})=>runCustomEngine(engine,index,isCancelled,safePoint,checkpoint)}));
   const managed=await globalSearchManager.enqueueTask({taskId:managerTaskId,generation:managerGeneration,jobs:managerJobs,isCurrent:managerCurrent});
   const cancelledCustomIds=new Set([...(managed.skipped||[]),...(managed.completed||[]).filter(row=>row.outcome==="cancelled").map(row=>row.engineId)]);
   for(const engineId of cancelledCustomIds){const index=engines.findIndex(row=>row.id===engineId);if(index>=0){const engine=engines[index];results[index]={name:engine.name,status:"cancelled",error:"TASK_CANCELLED"};if(options.onResult&&await groupCurrent())await options.onResult(engine,null,null,"cancelled","TASK_CANCELLED");}}

@@ -129,7 +129,7 @@
         "tests/host-bug-round2.cjs",
         "tests/m148-yandex-tr-recovery-gallery-contract.cjs"
       ],
-      "gap": "2026-12-21 计数对齐：engines.js / engine-registry.js 当前正式目录为 105 个唯一 ID；EF-G-104、EF-G-105、M148D-104、M148D-105 四份规则/执行矩阵均为 105 行且 ID 集合一致；宿主验收 CSV 为 105 engine + 22 bug = 127 rows。文件名中的 104 为历史审计标识。此校正仅解决静态目录数量和矩阵身份一致性，不改变 hostStatus=OPEN，也不代表任何逐站上传、站点接收、结果解析、分页、恢复或 Windows Chrome 实机 PASS。原 2026-12-09 Lenso 入口修复、历史源语义比较和其余缺口继续保留：真实站点、Windows、独立审查均未核销。",
+      "gap": "2026-12-21 计数对齐：engines.js / engine-registry.js 当前正式目录为 105 个唯一 ID；EF-G-104、EF-G-105、M148D-104、M148D-105 四份规则/执行矩阵均为 105 行且 ID 集合一致；宿主验收 CSV 为 105 engine + 22 bug = 127 rows。文件名中的 104 为历史审计标识。此校正仅解决静态目录数量和矩阵身份一致性，不改变 hostStatus=OPEN，也不代表任何逐站上传、站点接收、结果解析、分页、恢复或 Windows Chrome 实机 PASS。原 2026-12-09 Lenso 入口修复、历史源语义比较和其余缺口继续保留：真实站点、Windows、独立审查均未核销。\n\n2026-12-22 custom-engine pause correction: custom reverse-search jobs now forward global-manager safePoint/checkpoint controls, revalidate the exact engine/tab/current URL on resume, reuse the existing tab, and resume after an upload receipt without replaying the file handoff. MANAGER_SAFE_CHECKPOINT is propagated to the manager instead of being converted into a manual/failed engine result. I06 remains OPEN pending real provider/site and Windows-user acceptance.",
       "review_evidence": []
     },
     {

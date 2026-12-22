@@ -269,9 +269,61 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
  A.equal(releaseTabCalls,1,"parked initial engine releases its empty collector scope");
  A.equal(publishCalls,2,"status publication remains balanced around a parked initial engine");
  console.log("PASS initial-search adapter parks before collector navigation and releases its empty scope");
+ const customStart=backgroundSource.indexOf("const runCustomEngine="),customEnd=backgroundSource.indexOf("\n  const managerTaskId=",customStart);
+ A.ok(customStart>=0&&customEnd>customStart,"custom engine adapter extraction boundaries");
+ A.ok(backgroundSource.includes("run:({isCancelled,safePoint,checkpoint})=>runCustomEngine(engine,index,isCancelled,safePoint,checkpoint)"),"global manager forwards custom-engine safe-point and checkpoint controls");
+ const customCode=backgroundSource.slice(customStart,customEnd).replace(/^const runCustomEngine=/," ").replace(/;\\s*$/,'').trim();
+ const customFactory=new Function("sourceUrl","value","customReverseDefinition","groupCurrent","assertDispatchSnapshot","chrome","buildEngineUrl","groupKey","groupTitle","tabs","options","waitForTabReady","runGuardedUpload","fillCustomReverseUpload","readCurrentLearnedUploadRule","collectLearnedUploadCards","results",`return (${customCode});`);
+ function customFixture({readyGate=null,uploadGate=null}={}){
+  let tab=null,createCount=0,uploadCount=0;
+  const tabs=[],results=[];
+  const chrome={permissions:{contains:async()=>true},tabs:{
+   create:async({url})=>{createCount++;tab={id:71,url};return {...tab};},
+   get:async id=>tab&&id===tab.id?{...tab}:null
+  }};
+  const receipt={status:'new-results-observed',resultUrl:'https://custom.example/results',documentId:'custom-document'};
+  const runner=customFactory('', 'data:image/png;base64,AAAA',
+   ()=>({mode:'assist',home:'https://custom.example/upload',uploadFlow:null,uploadRule:null}),
+   async()=>true,async()=>{},chrome,()=> 'https://custom.example/upload',null,'Custom group',tabs,{onResult:null},
+   async()=>{if(readyGate)await readyGate.promise;},
+   async()=>{uploadCount++;if(uploadGate)await uploadGate.promise;tab.url=receipt.resultUrl;return {...receipt};},
+   async()=>{},async()=>null,async()=>({cards:[]}),results);
+  return {runner,tabs,results,receipt,get createCount(){return createCount;},get uploadCount(){return uploadCount;}};
+ }
+ const beforeUploadGate=deferred(),beforeUploadFixture=customFixture({readyGate:beforeUploadGate});
+ const beforeUploadManager=S.createGlobalManager({maxConcurrency:1});
+ const customEngine={id:'CUSTOM-BEFORE',name:'Custom',mode:'assist',home:'https://custom.example/upload'};
+ const beforeUploadTask=beforeUploadManager.enqueueTask({taskId:'custom-before-upload',generation:41,jobs:[job('CUSTOM-BEFORE','upload',({isCancelled,safePoint,checkpoint})=>beforeUploadFixture.runner(customEngine,0,isCancelled,safePoint,checkpoint))]});
+ await tick();A.equal(beforeUploadManager.pauseEngine('custom-before-upload',41,'CUSTOM-BEFORE').active,1);
+ beforeUploadGate.resolve();await tick();
+ A.equal(beforeUploadManager.snapshot().active,0,'custom upload parks before file handoff and releases the shared slot');
+ A.equal(beforeUploadManager.snapshot().pendingJobs[0]?.paused,true,'custom upload remains paused after its safe checkpoint');
+ beforeUploadManager.resumeEngine('custom-before-upload',41,'CUSTOM-BEFORE');await beforeUploadTask;
+ A.equal(beforeUploadFixture.createCount,1,'resuming a pre-upload checkpoint must reuse the same custom tab');
+ A.equal(beforeUploadFixture.uploadCount,1,'pre-upload checkpoint performs exactly one file handoff');
+ A.equal(beforeUploadFixture.tabs.length,1,'pre-upload resume must not duplicate gallery tab ownership');
+ A.equal(beforeUploadFixture.results[0]?.status,'new-results-observed');
+ console.log('PASS custom engine pause before upload resumes the same tab without duplicate handoff');
+
+ const afterUploadGate=deferred(),afterUploadFixture=customFixture({uploadGate:afterUploadGate});
+ const afterUploadManager=S.createGlobalManager({maxConcurrency:1});
+ const afterCustomEngine={...customEngine,id:'CUSTOM-AFTER'};
+ const afterUploadTask=afterUploadManager.enqueueTask({taskId:'custom-after-upload',generation:42,jobs:[job('CUSTOM-AFTER','upload',({isCancelled,safePoint,checkpoint})=>afterUploadFixture.runner(afterCustomEngine,0,isCancelled,safePoint,checkpoint))]});
+ await tick();A.equal(afterUploadFixture.uploadCount,1,'custom upload reaches its one-shot handoff');
+ A.equal(afterUploadManager.pauseEngine('custom-after-upload',42,'CUSTOM-AFTER').active,1);
+ afterUploadGate.resolve();await tick();
+ A.equal(afterUploadManager.snapshot().active,0,'custom upload parks after completed handoff');
+ A.equal(afterUploadManager.snapshot().pendingJobs[0]?.paused,true,'completed handoff checkpoint remains parked');
+ afterUploadManager.resumeEngine('custom-after-upload',42,'CUSTOM-AFTER');await afterUploadTask;
+ A.equal(afterUploadFixture.createCount,1,'post-upload resume must reuse the exact tab');
+ A.equal(afterUploadFixture.uploadCount,1,'post-upload resume must never replay the file upload');
+ A.equal(afterUploadFixture.tabs.length,1,'post-upload resume preserves one tab owner');
+ A.equal(afterUploadFixture.results[0]?.status,'new-results-observed');
+ console.log('PASS custom engine pause after upload resumes from receipt without replaying file handoff');
+
  const galleryUiSource=fs.readFileSync('gallery.js','utf8');
  A.ok(galleryUiSource.includes('type:"closeGalleryRetryGroup"'),'gallery idle must seal its manager group');
  A.ok(galleryUiSource.includes('type:"pauseGalleryRetryGroup"')&&galleryUiSource.includes('type:"resumeGalleryRetryGroup"'),'gallery pause/resume must reach the global manager');
  console.log('PASS gallery UI closes dynamic groups and synchronizes pause/resume');
- console.log('TOTAL 17/17 PASS (executed by Node.js in the current regression suite)');
+ console.log('TOTAL 19/19 PASS (executed by Node.js in the current regression suite)');
 })().catch(error=>{console.error(error);process.exitCode=1;});
