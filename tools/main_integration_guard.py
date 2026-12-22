@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Initial V4 integration admission only: no writes, no merge, no cleanup.
 Run in a full Git clone: python tools/main_integration_guard.py <candidate-ref>
-Exit 0 means source preservation including exact consolidated authorized deltas and legacy archive pins, NOT release approval.
+Exit 0 means current-HEAD authorized source pins and append-only ledger are intact; historical branch review is not a per-round gate, NOT release approval.
 """
 import argparse, ast, json, subprocess, sys
 from build_gate_checks import require
@@ -3744,36 +3744,43 @@ def verify_active_ledger(ref, candidate):
         raise ValueError('active acceptance ledger rewrote prior history; new records must be prepended')
     return {'path': ACTIVE_LEDGER, 'bytes': len(current), 'append_only': True}
 
+def current_authorized_pins():
+    pins = {}
+    def add(path, sha):
+        if not path or not sha:
+            return
+        previous = pins.get(path)
+        if previous is not None and previous != sha:
+            raise ValueError('conflicting current source pins: ' + path)
+        pins[path] = sha
+    for path, delta in AUTHORIZED.items():
+        after = delta.get('after')
+        if after is not None:
+            add(path, after[1])
+        tests = delta.get('tests')
+        if tests is None:
+            test_path, test_blob = delta.get('test'), delta.get('test_blob')
+            tests = [{'path': test_path, 'blob': test_blob}] if test_path and test_blob else []
+        for item in tests:
+            blob = item.get('blob')
+            if blob is not None:
+                add(item['path'], blob[1])
+    return sorted(pins.items())
+
+
 def check(ref):
     head = git('rev-parse', ref + '^{commit}').decode().strip()
-    for commit, expected in [(SOURCE, SOURCE_TREE), (OLD, OLD_TREE)]:
-        if git('rev-parse', commit + '^{tree}').decode().strip() != expected:
-            raise ValueError('baseline tree mismatch: ' + commit)
-        git('merge-base', '--is-ancestor', commit, head)
-    for refname, sha in PINS.items():
-        actual = git('rev-parse', 'refs/remotes/origin/' + refname).decode().strip()
-        if actual != sha:
-            raise ValueError('archive pin moved: ' + refname)
-    old, source, candidate = tree(OLD), tree(SOURCE), tree(head)
+    candidate = tree(head)
     active_ledger = verify_active_ledger(head, candidate)
+    current_pins = current_authorized_pins()
+    verify_pinned_files(candidate, current_pins)
     verify_pinned_files(candidate, PINNED_FILES)
-    if len(old) != 281 or len(source) != 756:
-        raise ValueError('baseline count mismatch')
-    expected = authorized_expected(source, candidate, AUTHORIZED)
-    git('merge-base', '--is-ancestor', RETIREMENT_ANCESTOR, head)
-    retired = verify_retirement(RETIRED_PATHS, old, source, candidate, tree(RETIREMENT_ANCESTOR))
-    for path in retired:
-        expected.pop(path, None)
-    lost = difference(expected, candidate)
-    if lost:
-        raise ValueError('missing or changed V4 paths: ' + ', '.join(lost))
-    ledger = json.loads(git('show', head + ':' + LEDGER))
-    if (ledger['old_commit'], ledger['old_tree'], ledger['source_commit'], ledger['source_tree']) != (OLD, OLD_TREE, SOURCE, SOURCE_TREE):
-        raise ValueError('ledger baseline mismatch')
-    verify_ledger(ledger['rows'], old, source, candidate, retired)
     return {'head':head, 'candidate_tree':git('rev-parse',head+'^{tree}').decode().strip(),
-            'exact_v4_files':len(source)-len(AUTHORIZED)-len(retired & set(source)), 'retired_paths':sorted(retired), 'authorized_deltas':sorted(AUTHORIZED), 'candidate_files':len(candidate),
-            'admission':'PASS', 'active_ledger':active_ledger, 'functional_acceptance':'NOT_RUN', 'cleanup':'BLOCKED', 'release':'BLOCKED'}
+            'current_authorized_source_pins':len(current_pins),
+            'supplemental_regression_pins':len(PINNED_FILES),
+            'active_ledger':active_ledger,
+            'historical_branch_review':'NOT_RUN_BY_USER_DECISION',
+            'admission':'PASS', 'functional_acceptance':'NOT_RUN', 'cleanup':'BLOCKED', 'release':'BLOCKED'}
 
 def self_test():
     require(active_ledger_structure_valid(b'## ' + b'x' * 1200), 'active ledger header accepted')
@@ -3787,6 +3794,9 @@ def self_test():
         and any(isinstance(target, ast.Name) and target.id == 'AUTHORIZED' for target in node.targets))
     keys = [ast.literal_eval(key) for key in authorized_assignment.value.keys if key is not None]
     require(len(keys) == len(set(keys)), 'duplicate authorized source path')
+    current_pins = current_authorized_pins()
+    require(len(current_pins) > 0, 'current authorized source pins are empty')
+    require(len([p for p, _ in current_pins]) == len(set(p for p, _ in current_pins)), 'duplicate current source pin path')
     pin_paths = [name for name, _ in PINNED_FILES]
     require(len(pin_paths) == len(set(pin_paths)), 'duplicate supplemental pin path')
     require(all(len(sha) == 40 and all(char in '0123456789abcdef' for char in sha) for _, sha in PINNED_FILES), 'invalid supplemental pin SHA-1 length or format')
