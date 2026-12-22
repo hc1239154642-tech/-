@@ -2145,11 +2145,11 @@ AUTHORIZED = {
     },
     'gallery.html': {
         'before': ('100644', '18a53209e642dc51c5969b5c7725f5920c826e69'),
-        'after': ('100644', '153f93447e496b08c00102dff939f294f6ea5241'),
+        'after': ('100644', 'f31a79a623e447547fc7a594ec2d829225993f58'),
         'tests': [
             {'path': 'tests/main-v4-engine-gestures.cjs', 'blob': ('100644', 'c60e0f241443b924d1c86d72b3ec9588c35219d3')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
-            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', 'b61fb0c12f6b762dbdc22856ce59a8c3db9bbcdb')},
+            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', 'be507d51fff62e7156038e7c46e9c7c4ce7a6bf0')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
         ],
 
@@ -2588,14 +2588,14 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '5671e2f56e17b430d8b8728fd2eab06b406f7d3e'),
+        'after': ('100644', '53d895293001c74e583629e0b44a560e31ccd152'),
         'tests': [
             {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '229e1b69fcae6240e6e2f4d54084bb26c79be831')},
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '3885932c60d99340424e5014c8f19d3db43152d8')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
             {'path': 'tests/main-v4-historical-gallery-byte-sort.cjs', 'blob': ('100644', '0778f4f7995fe55d3dc37ad7f8386bd8a1c97372')},
             {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '71a067aa79b3ff03e690e0a38d9a4660e5e6f4f1')},
-            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', 'b61fb0c12f6b762dbdc22856ce59a8c3db9bbcdb')},
+            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', 'be507d51fff62e7156038e7c46e9c7c4ce7a6bf0')},
             {'path': 'tests/m150-photo-batch-recovery.cjs', 'blob': ('100644', '7313d2a86d9458f06ce6140751b0684bac951300')},
             {'path': 'tests/main-v4-product-download-context.cjs', 'blob': ('100644', 'c30a280955db47c06c19065926f62d67d576dd3a')},
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '809bf25792c2a379943f7c83471da9cec1e6d62c')},
@@ -3427,7 +3427,7 @@ AUTHORIZED = {
 
     'gallery-sidebar-layout.css': {
         'before': ('100644', '19ae54afc21dcd7f3335c79d9dc50bbba6ade821'),
-        'after': ('100644', '7ee52d0694d5c1511a049e5d2582a341d0c4f40f'),
+        'after': ('100644', '1df6f5d6e8c7dc4c2f2f60a620eeccccd08a1ac2'),
         'tests': [{'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '848f99f84491243405cd5427920b9f1b3623e448')}],
     },
     'options.css': {
@@ -3594,7 +3594,7 @@ PINNED_FILES = (
     ('tests/main-v4-final-legacy-migration.cjs', '63cbce378c8c3313b94498bcf74e134aa381ca6e'),
     ('tests/main-v4-fluxdown-handoff-fence.cjs', '79a436af263a3217930eee00fa153e259e9aa893'),
     ('tests/main-v4-four-panel-product-dom.py', 'dc6896025cb3475802aa5469ae166b0181d54c31'),
-    ('tests/main-v4-gallery-14-action-joint.cjs', 'b61fb0c12f6b762dbdc22856ce59a8c3db9bbcdb'),
+    ('tests/main-v4-gallery-14-action-joint.cjs', 'be507d51fff62e7156038e7c46e9c7c4ce7a6bf0'),
     ('tests/main-v4-gallery-close-reopen.cjs', 'c855ec0e45ec8a97a511d751306f9fab7a4601a9'),
     ('tests/main-v4-gallery-generation-joint.cjs', 'da6371acd49ff00b51a327c3a133e9ff6ab75104'),
     ('tests/main-v4-gallery-keyword-learner-joint.cjs', 'e704d676826e02cbb8aee3f54f90200b59e92ecc'),
