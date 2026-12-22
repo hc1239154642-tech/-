@@ -6,7 +6,7 @@ function testEntry(files){
  const api=build();
  const fake=(o={})=>({disabled:!!o.disabled,parentElement:{id:o.parentId||"",className:o.parentClass||"",getAttribute:()=>null},
   getAttribute:k=>({id:o.id,name:o.name,class:o.className,accept:o.accept,"aria-label":o.label}[k]||""),hasAttribute:k=>k==="capture"&&o.capture===true,
-  matches:()=>!!o.explicit,closest:()=>o.scoped?{}:null,getBoundingClientRect:()=>({width:40,height:30}),textContent:o.label||"",click(){o.clicked=true;}});
+  matches:s=>s===":disabled,[capture],[aria-disabled=true]"?!!(o.disabled||o.capture):!!o.explicit,closest:()=>o.scoped?{}:null,getBoundingClientRect:()=>({width:40,height:30}),textContent:o.label||"",click(){o.clicked=true;}});
  const root=(inputs,buttons=[],id="google-lens")=>({querySelector:()=>null,location:new URL("https://"+(id.startsWith("google")?"www.google.com":id.startsWith("bing")?"www.bing.com":id==="baidu"?"graph.baidu.com":"pic.sogou.com")+"/"),querySelectorAll:s=>s==="input[type='file']"?inputs:s==="input[type='file'][name='encoded_image']"?inputs.filter(n=>n.getAttribute("name")==="encoded_image"):s==="#sb_fileinput[type='file']"?inputs.filter(n=>n.getAttribute("id")==="sb_fileinput"):s==="iframe"?[]:s==="*"?[]:buttons});
  const ids=["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au","bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk","baidu","sogou-visual"];
  for(const id of ids){
