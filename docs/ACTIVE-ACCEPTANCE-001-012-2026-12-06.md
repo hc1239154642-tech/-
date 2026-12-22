@@ -1,3 +1,15 @@
+## 2026-12-22｜PR102-HEAD-784F5AB-CJS-DOM-DOWNLOAD-NATIVE-HOST-RECHECK-07
+
+- **精确 PR HEAD**：`784f5abd468c9ce0f0da3cb4d579ef6833388772`；PR merge-checkout `ee06a5453fc5d16091b5b9ecf8470fbaa17a090d`；Main Run `50933715656`（job `157232423867`）；Download Run `50933715570`；Workflow syntax Run `50933715892`。PR 仍 OPEN / DRAFT / 未合并。
+- **完整 CJS 差分**：Main job 输出 BASELINE 192/227、CURRENT 392/392；retained_pass=140、new_failure_same_test=0。CJS 回归门槛通过。
+- **DOM / 浏览器回归**：R13 详情页、iframe、Shadow DOM、OG/JSON-LD 25/25 PASS；普通页面采集、分页、图库身份、书签历史、任务暂停/恢复等离线 Chromium 与 DOM 检查在 Main job 成功；下载验证四字段 `taskId/taskCreatedAt/resultId/sourceEngine` 篡改均返回 `VERIFICATION_IDENTITY_MISMATCH`，原回执不被覆盖；下载专项与七界面离线 DOM 专项均 SUCCESS。七界面桌面/窄屏截图仅通过文件/身份检查，元数据仍为 `visualAcceptance=NOT_RUN`，不代表人工视觉验收或用户宿主验收。
+- **Windows Native Host CI**：Main Windows job SUCCESS；源契约 107 assertions、framed protocol 30 assertions、安装安全 32 assertions、卸载安全 25 assertions；真实 Chrome for Testing Native Messaging handshake 成功，回执 `NATIVE_SESSION_STARTED → NATIVE_CHUNK_ACCEPTED → NATIVE_IMAGE_VERIFIED → NATIVE_SESSION_ACKNOWLEDGED`，68 bytes，SHA-256 `d56519cbd3a1f830e3174bf4a0b5ce369f3ef5c389cd3e09b4b367ac5e3dd243`。该 CI 明确仍不覆盖 Windows UIA / 用户桌面文件选择器。
+- **历史源图谱**：本 Run 输出 recorded_refs=154、current_refs=163、recorded_pairs=224、REVIEWED_CURRENT=14、STALE=127、NEEDS_REVIEW=1196、remaining_source_review=1323；唯一文本源码变体 3377、导出 Blob 3061、omitted_source_blobs=0。以上仅为源码差异留存/比较状态，不证明行为等价、独立语义审查或允许删除。
+- **最终功能准入**：Step 35 仍因 I01–I12 全部 `STATUS_NOT_PASS` 而 BLOCKED；I01–I12 状态不变。CJS、离线 DOM、下载专项、CI Chrome Native Host 均不得替代真实站点、用户 Windows 宿主、独立审查及逐项功能继承证据。
+- **协作边界**：本轮未调用真实子代理；CI 并行 Job 不冒充子代理。没有发现可据此直接修改生产源码的新失败，未为追求绿灯放宽准入。
+
+---
+
 ## 2026-12-21｜PR102-HEAD-08FDA53-FOUR-FIELD-CHROMIUM-IDENTITY-AND-SOURCE-REVIEW-06
 
 - **精确 PR HEAD**：`08fda53f9a9f45c194286100949edfbf34022ea6`；Main Run `50856646101`；Download Run `50856646246`。
