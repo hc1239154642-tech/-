@@ -2235,9 +2235,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-visual-upload-recovery.cjs': {
         'before': None,
-        'after': ('100644', '80ef5a47f7af396718002bf5936745e506b0cff3'),
+        'after': ('100644', 'b866b2f9620e8128a7b913e055b033f702111223'),
         'test': 'tests/main-v4-visual-upload-recovery.cjs',
-        'test_blob': ('100644', '80ef5a47f7af396718002bf5936745e506b0cff3'),
+        'test_blob': ('100644', 'b866b2f9620e8128a7b913e055b033f702111223'),
 
 
 
@@ -3578,7 +3578,7 @@ PINNED_FILES = (
     ('tests/main-v4-bookmark-gallery-bridge.cjs', 'fe8e640dc765247d355c4ebfb4116d78ab24144b'),
     ('tests/main-v4-concurrent-engine-recovery.cjs', 'cbc6dcfa2735981279d1b5ebc471e283465637f2'),
     ('tests/main-v4-lens-viewport-coverage.cjs', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
-    ('tests/main-v4-visual-upload-recovery.cjs', '80ef5a47f7af396718002bf5936745e506b0cff3'),
+    ('tests/main-v4-visual-upload-recovery.cjs', 'b866b2f9620e8128a7b913e055b033f702111223'),
     ('tests/main-v4-upload-evidence.cjs', '791cd15f19869508f89c358d60199639faa51f14'),
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
     ('tests/m144-workflow-single-trigger.cjs', 'c2303c9dea344a2c5b24a45c45a9d53278918164'),
