@@ -77,6 +77,7 @@ on:
       - "tests/main-v4-gallery-retry-generation.cjs"
       - "tests/yandex-kz-dual-engine-contract.cjs"
       - "tests/yandex-kz-visual-entry.cjs"
+      - "tests/main-v4-visual-upload-recovery.cjs"
       - "tests/main-v4-visual-entry-completeness.cjs"
       - "tests/visual-score-v3.cjs"
       - "tests/main-v4-product-visual-batches.cjs"
@@ -161,6 +162,7 @@ jobs:
         run: |
           node tests/yandex-kz-dual-engine-contract.cjs
           node tests/yandex-kz-visual-entry.cjs
+          node tests/main-v4-visual-upload-recovery.cjs
       - name: Visual model, authorized API and original-byte contract regression
         run: |
           node tests/main-v4-visual-entry-completeness.cjs
