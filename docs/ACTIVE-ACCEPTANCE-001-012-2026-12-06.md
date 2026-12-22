@@ -1,3 +1,14 @@
+## 2026-12-22｜PR102-BATCH-1-PINTEREST-CJS-ASSERTION-CORRECTION-08
+
+- **当前 HEAD CJS 证据**：Run `51034785749` 在精确 HEAD `d96fcfa91861f3a3190d46fd7e8e37136d25eb54` 完整执行差分，391/392；原有失败分类为 0 new_failure_same_test、0 prior_failure_still_open、0 changed_test_failure、1 new_test_failure、0 missing_test。唯一失败为本轮新增 `main-v4-pinterest-exact-input-priority.cjs` 第 17 行断言。
+- **精确根因**：生产 `pinterestDecision` 在 state 已锁存为 `camera` 后，对 `panel-open` 及随后残留的 red entry 按钮均返回 `{state:"camera",action:"wait"}`。这是“单次入口点击锁存，不允许重复入口”的既有契约；测试错误期待状态从 camera 变为 panel，属于测试预期错误，不是生产逻辑失败。
+- **修正**：测试现明确断言 panel-open 不清除 camera click latch，red 入口残留也不能再次触发点击；input-ready 仍只提交一次，submitted/busy/login/unsupported 仍停止。未改变生产行为。
+- **新测试 Blob**：`4b1f796d46302cb92cde9b6774c8285b87633c63`；Guard supplemental pin 已更新至该 Blob。后续新 HEAD 完整 CJS 与 Guard 必须重跑，不能把旧 HEAD 的 391/392 改记为 PASS。
+- **平台与实站边界**：同一旧 HEAD 的 Windows Runner Native Host 编译、协议、Chrome for Testing 握手、安装/卸载所有权与回滚检查 SUCCESS；下载专项、七界面离线截图与 DOM 回归 SUCCESS。它们不是用户桌面验收。Google 登录态、Bing 多地区、Pinterest 多入口/多引擎及 Yandex KZ 真实网站上传仍 NOT_RUN。
+- **当前状态**：TEST_ASSERTION_CORRECTED / GUARD_PIN_UPDATED / FINAL_HEAD_CI_PENDING / PACKAGE_BLOCKED；PR #102 仍 Draft，不合并、不发布。
+
+---
+
 ## 2026-12-22｜PR102-BATCH-1-PINTEREST-STATE-MACHINE-FAULT-INJECTION-07
 
 - **第三轮状态机穷举补强**：对 Pinterest 专用 `pinterestDecision` 增加真实生产函数的 Node CJS 状态迁移测试，覆盖 idle→camera/red 单次点击、按钮仍在时不得第二次点击、panel-open 后不得切换重放入口、input-ready 后只上传一次、submitted 后停止，以及 busy/login/unsupported fail-closed。
