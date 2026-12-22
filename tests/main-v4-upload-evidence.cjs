@@ -11,7 +11,17 @@ function entryTests(source){
  };
  const origin="https://www.bing.com";
  function root({files=[],buttons=[],frames=[],url=origin}={}){
-  const location=new URL(url);return {location,querySelectorAll:s=>s==="input[type='file']"?files:s==="iframe"?frames:s==="*"?[]:buttons};
+  const location=new URL(url);return {location,querySelectorAll:s=>{
+   if(s==="input[type='file']")return files;
+   if(s==="iframe")return frames;
+   if(s==="*")return [];
+   if(s==="button,[role='button']")return buttons;
+   if(s.includes("input"))return files.filter(n=>{
+    const id=n.getAttribute("id"),name=n.getAttribute("name");
+    return s.includes("encoded_image")?name==="encoded_image":s.includes("sb_fileinput")?id==="sb_fileinput":true;
+   });
+   return [];
+  }};
  }
  const input=make({name:"file",accept:"image/*",panel:true}),generic=make({name:"file",accept:"image/*"}),avatar=make({id:"avatar-upload",panel:true,accept:"image/*"});
  for(const id of ["bing-visual","bing-visual-us","bing-visual-jp","bing-visual-fr"]){
