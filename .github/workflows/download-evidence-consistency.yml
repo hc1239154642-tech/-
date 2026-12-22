@@ -128,7 +128,8 @@ jobs:
       - name: Generation-scoped deduplication and Worker recovery
         run: node tests/cross-module-storage-download-regression.cjs
       - name: Atomic download ledger and original-byte verification
-        run: node tests/main-v4-download-verification-atomic-joint.cjs
+        run: |
+          node tests/main-v4-download-verification-atomic-joint.cjs
           node tests/main-v4-download-picker-attempt-fence.cjs
       - name: Original SHA-256 and quality evidence
         run: node tests/quality-core-sha256.cjs
