@@ -53,7 +53,7 @@ async function testRuntime(files){
  return n;
 }
 function realmNoHandoff(evidence){return require("../adapters/upload-confirmation.js").noHandoffEvidence(evidence);}
-test("R3.6 scoped visual entries reject unrelated or ambiguous uploads",()=>assert.equal(testEntry(files),76));
+test("R3.6 scoped visual entries reject unrelated or ambiguous uploads",()=>assert.equal(testEntry(files),77));
 test("R3.6 runtime distinguishes file handoff, site rejection, blank page and explicit Pinterest new image",async()=>assert.equal(await testRuntime(files),12));
 
 function blankReloadFixture(bg,files,{mode="recover",id="baidu"}={}){
