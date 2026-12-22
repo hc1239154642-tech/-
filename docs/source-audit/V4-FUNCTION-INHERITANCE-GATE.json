@@ -129,7 +129,7 @@
         "tests/host-bug-round2.cjs",
         "tests/m148-yandex-tr-recovery-gallery-contract.cjs"
       ],
-      "gap": "2026-12-21 计数对齐：engines.js / engine-registry.js 当前正式目录为 105 个唯一 ID；EF-G-104、EF-G-105、M148D-104、M148D-105 四份规则/执行矩阵均为 105 行且 ID 集合一致；宿主验收 CSV 为 105 engine + 22 bug = 127 rows。文件名中的 104 为历史审计标识。此校正仅解决静态目录数量和矩阵身份一致性，不改变 hostStatus=OPEN，也不代表任何逐站上传、站点接收、结果解析、分页、恢复或 Windows Chrome 实机 PASS。原 2026-12-09 Lenso 入口修复、历史源语义比较和其余缺口继续保留：真实站点、Windows、独立审查均未核销。\n\n2026-12-22 custom-engine pause correction: custom reverse-search jobs now forward global-manager safePoint/checkpoint controls, revalidate the exact engine/tab/current URL on resume, reuse the existing tab, and resume after an upload receipt without replaying the file handoff. MANAGER_SAFE_CHECKPOINT is propagated to the manager instead of being converted into a manual/failed engine result. I06 remains OPEN pending real provider/site and Windows-user acceptance.\n\n2026-12-22 pause boundary refinement: an additional safe checkpoint immediately before custom-engine navigation prevents a pause requested during asynchronous permission checks from opening a provider tab before resume.",
+      "gap": "2026-12-21 计数对齐：engines.js / engine-registry.js 当前正式目录为 105 个唯一 ID；EF-G-104、EF-G-105、M148D-104、M148D-105 四份规则/执行矩阵均为 105 行且 ID 集合一致；宿主验收 CSV 为 105 engine + 22 bug = 127 rows。文件名中的 104 为历史审计标识。此校正仅解决静态目录数量和矩阵身份一致性，不改变 hostStatus=OPEN，也不代表任何逐站上传、站点接收、结果解析、分页、恢复或 Windows Chrome 实机 PASS。原 2026-12-09 Lenso 入口修复、历史源语义比较和其余缺口继续保留：真实站点、Windows、独立审查均未核销。\n\n2026-12-22 custom-engine pause correction: custom reverse-search jobs now forward global-manager safePoint/checkpoint controls, revalidate the exact engine/tab/current URL on resume, reuse the existing tab, and resume after an upload receipt without replaying the file handoff. MANAGER_SAFE_CHECKPOINT is propagated to the manager instead of being converted into a manual/failed engine result. I06 remains OPEN pending real provider/site and Windows-user acceptance.\n\n2026-12-22 pause boundary refinement: an additional safe checkpoint immediately before custom-engine navigation prevents a pause requested during asynchronous permission checks from opening a provider tab before resume.\n2026-12-22 exact-document pause/resume fence: custom-engine checkpoints now retain the exact main Document ID before file handoff and revalidate it after pause; after upload, the result receipt's exact Document ID is revalidated before result collection. Same-URL Document replacement while paused is rejected; pre-upload does not send the file, post-upload does not replay it or publish stale results. Source regression expanded to 22 scenarios. This remains deterministic source evidence; live provider and Windows-user acceptance remain OPEN.",
       "review_evidence": []
     },
     {
@@ -19242,6 +19242,48 @@
       },
       "decision": "RETAIN_CURRENT_SOURCE",
       "basis": "逐 Blob 对照该历史 Resource Hub 与当前生产模块、Bookmark Dispatcher、目录/身份/搜索范围、Collector/Adaptive、实际 Hub HTML/CSS、后台消息入口及当前联合回归。当前实现保留原生 GET/POST formalWorkflowForm 与站点计划校验，同时把批量派发升级为显式目标选择签名、task/request/targetRun 身份、每目标互斥锁、权限和规则新鲜度重核、历史先写与逐站回执；Google site: 路径仅作受限只读预览，不冒充正式采集。书签树支持大树分段/选择范围、搜索过滤与选择签名；历史 outbox/receipt 通过锁、幂等、快照与读回避免覆盖；收藏及聚合目标重试保留来源/代次并拒绝陈旧动作；文件/原图下载要求当前权限和候选证据。仅 SOURCE_DIFF_SELF_REVIEW，不推断真实站点执行、独立复核或删除授权。",
+      "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
+      "behavior_acceptance": "NOT_INFERRED",
+      "host_acceptance": "NOT_RUN"
+    },
+    {
+      "group": "I06",
+      "path": "background.js",
+      "legacy": [
+        "100644",
+        "blob",
+        "2ea9a9171c10fc2c05047086e46cfd3ada78b70c"
+      ],
+      "target": [
+        "100644",
+        "blob",
+        "bf556e93701c3f27306c8744cec5f05270102384"
+      ],
+      "reviewed_commit": "3d3ec44d94899cec9d80395eefdd87f6a0cf160b",
+      "dependencies": {
+        "adaptive-search-scheduler.js": [
+          "100644",
+          "blob",
+          "23132ed84fbca477b0c5b496ffedcace384ae701"
+        ],
+        "resource/collector.js": [
+          "100644",
+          "blob",
+          "96e2311b53a0f76910d6c5fd7f1fd73a572abc16"
+        ],
+        "resource/identity.js": [
+          "100644",
+          "blob",
+          "9cf085e77f8c06af4130f00c2e9520c2737b99f7"
+        ],
+        "tests/global-search-task-manager.cjs": [
+          "100644",
+          "blob",
+          "7561258dc52b43233559d0a5f21ba485c7374235"
+        ]
+      },
+      "decision": "RETAIN_CURRENT_SOURCE",
+      "basis": "2026-12-22 exact-document pause/resume review: custom-engine safe-point checkpoints bind the pre-upload main Document ID, revalidate the same tab/URL/document after resume before any file handoff, and bind the post-upload receipt's result Document before collecting or publishing. Same-URL Document replacement while paused is rejected; pre-upload sends no file and post-upload does not replay the file or publish stale results. This is a fail-closed identity fence, not live provider acceptance.",
       "evidence_level": "SOURCE_DIFF_SELF_REVIEW",
       "behavior_acceptance": "NOT_INFERRED",
       "host_acceptance": "NOT_RUN"

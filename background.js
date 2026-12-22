@@ -1856,6 +1856,12 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
     const resumed=checkpoint&&checkpoint.version===1&&checkpoint.engineId===engine.id?checkpoint:null;
     try {
       const isCurrent=async()=>{if(isCancelled()||!await groupCurrent())return false;await assertDispatchSnapshot([engine]);return !isCancelled()&&groupCurrent();};
+      const bindCurrentDocument=async(url,expectedDocumentId=null)=>{
+        if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
+        const documentId=await bindSearchPage(tab.id,url,expectedDocumentId);
+        if(typeof documentId!=="string"||!documentId||!await isCurrent())throw Error("RESULT_CONTEXT_CHANGED");
+        return documentId;
+      };
       if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
       safePoint(resumed||{version:1,stage:"before-navigation",engineId:engine.id});
       const searchValue = engine.mode === "url" ? sourceUrl || value : value;
@@ -1876,9 +1882,24 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
         const expectedUrl=typeof resumed.currentUrl==="string"&&resumed.currentUrl?resumed.currentUrl:resumed.entry;
         if(!tab||tab.pendingUrl||tab.url!==expectedUrl)throw Error("CUSTOM_UPLOAD_RESUME_TARGET_CHANGED");
         entry=resumed.entry;
+        if(resumed.stage==="after-navigation"||resumed.stage==="before-upload"){
+          await waitForTabReady(tab.id,18000);
+          const readyTab=await chrome.tabs.get(tab.id).catch(()=>null);
+          if(!readyTab||readyTab.pendingUrl||readyTab.status!=="complete"||readyTab.url!==expectedUrl)throw Error("CUSTOM_UPLOAD_RESUME_TARGET_CHANGED");
+          if(typeof resumed.documentId!=="string"||!resumed.documentId)throw Error("CUSTOM_UPLOAD_RESUME_DOCUMENT_UNBOUND");
+          await bindCurrentDocument(expectedUrl,resumed.documentId);
+        }
         if(resumed.stage==="after-upload"){
           if(!resumed.uploadReceipt||typeof resumed.uploadReceipt!=="object")throw Error("CUSTOM_UPLOAD_RESUME_RECEIPT_INVALID");
           uploadReceipt=resumed.uploadReceipt;
+          const receiptUrl=uploadReceipt.resultUrl||entry;
+          if(expectedUrl!==receiptUrl)throw Error("CUSTOM_UPLOAD_RESUME_RECEIPT_URL_MISMATCH");
+          if(uploadReceipt.documentId){
+            await waitForTabReady(tab.id,18000);
+            const readyTab=await chrome.tabs.get(tab.id).catch(()=>null);
+            if(!readyTab||readyTab.pendingUrl||readyTab.status!=="complete"||readyTab.url!==receiptUrl)throw Error("CUSTOM_UPLOAD_RESUME_TARGET_CHANGED");
+            await bindCurrentDocument(receiptUrl,uploadReceipt.documentId);
+          }else if(definition.uploadFlow)throw Error("CUSTOM_UPLOAD_RESUME_DOCUMENT_UNBOUND");
         }
         const tracked=tabs.find(row=>row.tabId===tab.id);
         if(tracked&&tracked.engineId!==engine.id)throw Error("CUSTOM_UPLOAD_RESUME_IDENTITY_MISMATCH");
@@ -1896,15 +1917,24 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
         if(!uploadReceipt){
           if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
           const beforeTab=await chrome.tabs.get(tab.id).catch(()=>null);
-          if(!beforeTab||beforeTab.pendingUrl||beforeTab.url!==entry)throw Error("CUSTOM_UPLOAD_RESUME_TARGET_CHANGED");
-          safePoint({version:1,stage:"before-upload",engineId:engine.id,tabId:tab.id,entry,origin,currentUrl:beforeTab.url});
-          let boundDoc=null;
+          if(!beforeTab||beforeTab.pendingUrl||beforeTab.status!=="complete"||beforeTab.url!==entry)throw Error("CUSTOM_UPLOAD_RESUME_TARGET_CHANGED");
+          let boundDoc=typeof resumed?.documentId==="string"?resumed.documentId:null;
+          if(boundDoc)await bindCurrentDocument(entry,boundDoc);
+          else boundDoc=await bindCurrentDocument(entry);
+          safePoint({version:1,stage:"before-upload",engineId:engine.id,tabId:tab.id,entry,origin,currentUrl:beforeTab.url,documentId:boundDoc});
           uploadReceipt=await runGuardedUpload(tab.id,engine,entry,
-            async actualEntry=>{try{return await fillCustomReverseUpload(tab.id,definition.uploadRule?engine:definition,searchValue,actualEntry,{documentId:boundDoc,isCurrent});}catch(e){if(e.code=== "PRE_HANDOFF_CONTROL_NOT_FOUND")boundDoc=e.documentId;throw e;}},isCurrent,
-            fn=>fn(),{resolveEntry:false});
+            async actualEntry=>{try{return await fillCustomReverseUpload(tab.id,definition.uploadRule?engine:definition,searchValue,actualEntry,{documentId:boundDoc,isCurrent});}catch(e){if(e.code=== "PRE_HANDOFF_CONTROL_NOT_FOUND")boundDoc=e.documentId;throw e;}},
+            isCurrent,fn=>fn(),{resolveEntry:false});
           const afterTab=await chrome.tabs.get(tab.id).catch(()=>null);
           if(!afterTab)throw Error("CUSTOM_UPLOAD_RESUME_TARGET_CHANGED");
-          safePoint({version:1,stage:"after-upload",engineId:engine.id,tabId:tab.id,entry,origin,currentUrl:afterTab.url||uploadReceipt.resultUrl||entry,uploadReceipt});
+          const receiptUrl=uploadReceipt?.resultUrl||entry;
+          const receiptDocumentId=uploadReceipt?.documentId||boundDoc;
+          if(uploadReceipt?.resultUrl&&(afterTab.pendingUrl||afterTab.status!=="complete"||afterTab.url!==receiptUrl))throw Error("CUSTOM_UPLOAD_RESULT_ROUTE_MISMATCH");
+          if(definition.uploadFlow){
+            if(!receiptDocumentId||afterTab.pendingUrl||afterTab.status!=="complete"||afterTab.url!==receiptUrl)throw Error("CUSTOM_UPLOAD_RESULT_DOCUMENT_UNBOUND");
+            await bindCurrentDocument(receiptUrl,receiptDocumentId);
+          }
+          safePoint({version:1,stage:"after-upload",engineId:engine.id,tabId:tab.id,entry,origin,currentUrl:afterTab.url||receiptUrl,documentId:receiptDocumentId,uploadReceipt});
         }
         if(options.onResult&&definition.uploadFlow){
           // Registry snapshots alone do not detect a newer, undeployed workflow revision.
@@ -1921,9 +1951,11 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
           report={cards,...finalPage,isCurrent:resultCurrent,recoveredRead};
         }
       }else if(!resumed){
+        await waitForTabReady(tab.id,18000);
         const currentTab=await chrome.tabs.get(tab.id).catch(()=>null);
-        if(!currentTab)throw Error("CUSTOM_SEARCH_TAB_CLOSED");
-        safePoint({version:1,stage:"after-navigation",engineId:engine.id,tabId:tab.id,entry:currentTab.url||url,origin,currentUrl:currentTab.url||url});
+        if(!currentTab||currentTab.pendingUrl||currentTab.status!=="complete")throw Error("CUSTOM_SEARCH_TAB_CLOSED");
+        const documentId=await bindCurrentDocument(currentTab.url||url);
+        safePoint({version:1,stage:"after-navigation",engineId:engine.id,tabId:tab.id,entry:currentTab.url||url,origin,currentUrl:currentTab.url||url,documentId});
       }
       if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
       status=definition.mode === "assist" ? (uploadReceipt?.status==="new-results-observed"?uploadReceipt.status:"input-set") : "opened";

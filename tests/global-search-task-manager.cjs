@@ -273,22 +273,37 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
  A.ok(customStart>=0&&customEnd>customStart,"custom engine adapter extraction boundaries");
  A.ok(backgroundSource.includes("run:({isCancelled,safePoint,checkpoint})=>runCustomEngine(engine,index,isCancelled,safePoint,checkpoint)"),"global manager forwards custom-engine safe-point and checkpoint controls");
  const customCode=backgroundSource.slice(customStart,customEnd).replace(/^const runCustomEngine=/," ").replace(/;\s*$/,'').trim();
- const customFactory=new Function("sourceUrl","value","customReverseDefinition","groupCurrent","assertDispatchSnapshot","chrome","buildEngineUrl","groupKey","groupTitle","tabs","options","waitForTabReady","runGuardedUpload","fillCustomReverseUpload","readCurrentLearnedUploadRule","collectLearnedUploadCards","results",`return (${customCode});`);
+ const customFactory=new Function("sourceUrl","value","customReverseDefinition","groupCurrent","assertDispatchSnapshot","chrome","buildEngineUrl","groupKey","groupTitle","tabs","options","waitForTabReady","runGuardedUpload","fillCustomReverseUpload","bindSearchPage","readCurrentLearnedUploadRule","collectLearnedUploadCards","results",`return (${customCode});`);
  function customFixture({permissionGate=null,readyGate=null,uploadGate=null}={}){
-  let tab=null,createCount=0,uploadCount=0;
+  let tab=null,documentId='custom-entry-document',createCount=0,uploadCount=0,bindCalls=0,reportCalls=0,uploadedDocumentId='';
   const tabs=[],results=[];
   const chrome={permissions:{contains:async()=>{if(permissionGate)await permissionGate.promise;return true;}},tabs:{
-   create:async({url})=>{createCount++;tab={id:71,url};return {...tab};},
+   create:async({url})=>{createCount++;tab={id:71,url,status:'complete'};return {...tab};},
    get:async id=>tab&&id===tab.id?{...tab}:null
   }};
-  const receipt={status:'new-results-observed',resultUrl:'https://custom.example/results',documentId:'custom-document'};
+  const receipt={status:'new-results-observed',resultUrl:'https://custom.example/results',documentId:'custom-result-document'};
+  const bindSearchPage=async(id,url,expected)=>{
+   bindCalls++;
+   if(!tab||id!==tab.id||tab.url!==url||(expected&&expected!==documentId))throw Error('RESULT_CONTEXT_CHANGED');
+   return documentId;
+  };
   const runner=customFactory('', 'data:image/png;base64,AAAA',
-   ()=>({mode:'assist',home:'https://custom.example/upload',uploadFlow:null,uploadRule:null}),
-   async()=>true,async()=>{},chrome,()=> 'https://custom.example/upload',null,'Custom group',tabs,{onResult:null},
-   async()=>{if(readyGate)await readyGate.promise;},
-   async()=>{uploadCount++;if(uploadGate)await uploadGate.promise;tab.url=receipt.resultUrl;return {...receipt};},
-   async()=>{},async()=>null,async()=>({cards:[]}),results);
-  return {runner,tabs,results,receipt,get createCount(){return createCount;},get uploadCount(){return uploadCount;}};
+   ()=>({mode:'assist',home:'https://custom.example/upload',uploadFlow:{},uploadRule:null}),
+   async()=>true,async()=>{},chrome,()=> 'https://custom.example/upload',null,'Custom group',tabs,
+   {onResult:async(_engine,_tab,report)=>{if(report)reportCalls++;}},
+   async()=>{if(readyGate)await readyGate.promise;if(tab)tab.status='complete';},
+   async(_id,_engine,entry,action)=>{
+    uploadCount++;
+    if(uploadGate)await uploadGate.promise;
+    await action(entry);
+    tab.url=receipt.resultUrl;tab.status='complete';documentId=receipt.documentId;
+    return {...receipt};
+   },
+   async(_id,_engine,_value,_entry,options)=>{uploadedDocumentId=options.documentId;return {status:'input-set'};},
+   bindSearchPage,async()=>null,async()=>[{url:'https://images.example/custom.jpg'}],results);
+  return {runner,tabs,results,receipt,replaceDocument:()=>{documentId='custom-replacement-document';},
+   get createCount(){return createCount;},get uploadCount(){return uploadCount;},get bindCalls(){return bindCalls;},
+   get reportCalls(){return reportCalls;},get uploadedDocumentId(){return uploadedDocumentId;}};
  }
  const permissionGate=deferred(),permissionFixture=customFixture({permissionGate});
  const permissionManager=S.createGlobalManager({maxConcurrency:1});
@@ -316,7 +331,20 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
  A.equal(beforeUploadFixture.uploadCount,1,'pre-upload checkpoint performs exactly one file handoff');
  A.equal(beforeUploadFixture.tabs.length,1,'pre-upload resume must not duplicate gallery tab ownership');
  A.equal(beforeUploadFixture.results[0]?.status,'new-results-observed');
- console.log('PASS custom engine pause before upload resumes the same tab without duplicate handoff');
+ A.equal(beforeUploadFixture.uploadedDocumentId,'custom-entry-document','pre-upload resume must preserve the original main Document');
+ A.equal(beforeUploadFixture.reportCalls,1,'resumed custom upload must publish one verified result report');
+ console.log('PASS custom engine pause before upload resumes the same tab and exact Document without duplicate handoff');
+
+ const staleBeforeGate=deferred(),staleBeforeFixture=customFixture({readyGate:staleBeforeGate});
+ const staleBeforeManager=S.createGlobalManager({maxConcurrency:1});
+ const staleBeforeTask=staleBeforeManager.enqueueTask({taskId:'custom-stale-before',generation:43,jobs:[job('CUSTOM-BEFORE','upload',({isCancelled,safePoint,checkpoint})=>staleBeforeFixture.runner(customEngine,0,isCancelled,safePoint,checkpoint))]});
+ await tick();staleBeforeManager.pauseEngine('custom-stale-before',43,'CUSTOM-BEFORE');staleBeforeGate.resolve();await tick();
+ A.equal(staleBeforeManager.snapshot().pendingJobs[0]?.paused,true);
+ staleBeforeFixture.replaceDocument();
+ staleBeforeManager.resumeEngine('custom-stale-before',43,'CUSTOM-BEFORE');await staleBeforeTask;
+ A.equal(staleBeforeFixture.uploadCount,0,'same-URL replacement before upload must not receive the file');
+ A.equal(staleBeforeFixture.reportCalls,0,'stale pre-upload document must not publish results');
+ console.log('PASS custom engine rejects a same-URL Document replacement while paused before upload');
 
  const afterUploadGate=deferred(),afterUploadFixture=customFixture({uploadGate:afterUploadGate});
  const afterUploadManager=S.createGlobalManager({maxConcurrency:1});
@@ -332,11 +360,23 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
  A.equal(afterUploadFixture.uploadCount,1,'post-upload resume must never replay the file upload');
  A.equal(afterUploadFixture.tabs.length,1,'post-upload resume preserves one tab owner');
  A.equal(afterUploadFixture.results[0]?.status,'new-results-observed');
- console.log('PASS custom engine pause after upload resumes from receipt without replaying file handoff');
+ A.equal(afterUploadFixture.reportCalls,1,'post-upload resume must publish the existing receipt exactly once');
+ console.log('PASS custom engine pause after upload resumes from the exact receipt without replaying file handoff');
+
+ const staleAfterGate=deferred(),staleAfterFixture=customFixture({uploadGate:staleAfterGate});
+ const staleAfterManager=S.createGlobalManager({maxConcurrency:1});
+ const staleAfterTask=staleAfterManager.enqueueTask({taskId:'custom-stale-after',generation:44,jobs:[job('CUSTOM-AFTER','upload',({isCancelled,safePoint,checkpoint})=>staleAfterFixture.runner(afterCustomEngine,0,isCancelled,safePoint,checkpoint))]});
+ await tick();A.equal(staleAfterFixture.uploadCount,1);staleAfterManager.pauseEngine('custom-stale-after',44,'CUSTOM-AFTER');
+ staleAfterGate.resolve();await tick();A.equal(staleAfterManager.snapshot().pendingJobs[0]?.paused,true);
+ staleAfterFixture.replaceDocument();
+ staleAfterManager.resumeEngine('custom-stale-after',44,'CUSTOM-AFTER');await staleAfterTask;
+ A.equal(staleAfterFixture.uploadCount,1,'post-upload document replacement must never replay the file handoff');
+ A.equal(staleAfterFixture.reportCalls,0,'post-upload receipt bound to an old Document must not publish');
+ console.log('PASS custom engine rejects a same-URL Document replacement while paused after upload');
 
  const galleryUiSource=fs.readFileSync('gallery.js','utf8');
  A.ok(galleryUiSource.includes('type:"closeGalleryRetryGroup"'),'gallery idle must seal its manager group');
  A.ok(galleryUiSource.includes('type:"pauseGalleryRetryGroup"')&&galleryUiSource.includes('type:"resumeGalleryRetryGroup"'),'gallery pause/resume must reach the global manager');
  console.log('PASS gallery UI closes dynamic groups and synchronizes pause/resume');
- console.log('TOTAL 20/20 PASS (executed by Node.js in the current regression suite)');
+ console.log('TOTAL 22/22 PASS (executed by Node.js in the current regression suite)');
 })().catch(error=>{console.error(error);process.exitCode=1;});
