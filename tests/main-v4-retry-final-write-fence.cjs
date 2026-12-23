@@ -2,6 +2,7 @@
 const A=require('node:assert/strict');
 const fs=require('node:fs');
 const Q=require('../persistent-task-queue.js');
+const UploadConfirmation=require('../adapters/upload-confirmation.js');
 const vm=require('node:vm');
 const path=require('node:path');
 async function verifyGalleryStorageRevisionCAS(){
@@ -604,6 +605,8 @@ async function verifyFailedGalleryEngineCanBeReselected(){
  await queue.waitForIdle('gallery-reselect-fixture',1);
  A.ok(events.some(event=>event.phase==='failed'&&event.engineId==='bing-visual'));
  A.ok(events.some(event=>event.phase==='succeeded'&&event.engineId==='bing-visual'));
+ A.equal(UploadConfirmation.classify(Error('RETRY_CHECKPOINT_READBACK_MISMATCH')),'RETRY_CHECKPOINT_READBACK_MISMATCH',
+  'checkpoint readback failure must remain specific in the engine retry diagnostic');
  console.log('PASS failed single engine can be reselected and retried without a new gallery task');
 }
 
