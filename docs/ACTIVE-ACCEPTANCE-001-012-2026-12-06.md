@@ -1,3 +1,9 @@
+## 2026-12-23｜PR102-BATCH-10E｜CJS 三项变更测试修正（HEAD 784115fa1447e8904fd33a0a1190f2b0b6782a69）
+
+- **精确失败**：同 HEAD CJS JSON 为 393 总用例 / 390 PASS / 3 FAIL；changed_test_failure 仅 google-region-policy.cjs、m146-yandex-tr-and-visual-picker-contract.cjs、v4-n01-n06.cjs；new_test_failure=0、new_failure_same_test=0、prior_failure_still_open=0。
+- **修复**：Google popup 测试改用顶层函数闭合正则提取，纠正过度转义的换行；M146 历史 Yandex TR 测试同步 www.yandex.com.tr canonical uploadHome 及期望值；V4 N01–N06 测试仅将 management/nativeMessaging 两项按本轮授权移入 required permission，仍严格检查其余权限、Host、content_scripts、Manifest 其他字段和历史文件字节。
+- **状态**：TEST_CONTRACT_PATCHED_PENDING_FINAL_HEAD_CI；所有失败测试继续保留，下一 HEAD 必须重跑完整 393+ CJS 和 Python DOM/Chromium/Guard。
+
 ## 2026-12-23｜PR102-BATCH-10D｜权限契约测试基线同步（HEAD d141b45cacc1a1c3aeaf02d07b8abe6805c6a977）
 
 - **失败证据**：同 HEAD 七界面 UI/DOM Job 的 Original Python DOM 检查为 19/20；唯一失败 tests/v4-version-identity.py。日志明确为旧版 Manifest 权限精确快照仍要求 nativeMessaging 保持 optional，且未预期 management/nativeMessaging 新必需权限。这是本轮用户授权权限变化后的测试契约未同步，不是版本号或产品运行代码失败；其余 19 项均 PASS。

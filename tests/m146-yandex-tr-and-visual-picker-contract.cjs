@@ -10,7 +10,7 @@ A.ok(engines.includes('id: "yandex-tr"'),'Yandex TR engine identity retained');
 A.ok(upload.includes('"yandex-tr": { selectors: ["input.CbirCore-FileInput[type=file]"], timeoutMs: 30000 }'),'Yandex TR upload selector remains exact-only');
 A.ok(results.includes('"yandex-tr": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" }'),'Yandex TR result parser retained');
 for(const marker of ['inspectYandexTrLanding','readinessWithYandexTrRetry','YANDEX_TR_REUPLOAD_STARTED','YANDEX_TR_REUPLOAD_SUCCESS','YANDEX_TR_LATE_RESULT_RESUMED','lateRoute'])A.ok(background.includes(marker),'missing Yandex TR recovery evidence '+marker);
-A.ok(background.includes('https://yandex.com.tr/gorsel/search?rpt=imageview'),'Yandex TR upload landing route retained');
+A.ok(background.includes('https://www.yandex.com.tr/gorsel/search?rpt=imageview'),'Yandex TR upload landing route retained on the canonical regional host');
 const i=collector.indexOf('function markPageFeature('),j=collector.indexOf('// Serialized read-only preflight',i);
 A.ok(i>=0&&j>i,'visual picker implementation exists');
 const picker=collector.slice(i,j);
@@ -47,7 +47,7 @@ const homeCases=[
  [{id:'google-lens-jp',template:'https://lens.google.com/uploadbyurl?hl=ja&gl=JP'},'https://www.google.co.jp/'],
  [{id:'google-lens',template:'https://lens.google.com/uploadbyurl'},'https://www.google.com/'],
  [{id:'yandex-kz',template:'https://yandex.kz/images/search'},'https://yandex.kz/?source=tabbar'],
- [{id:'yandex-tr',template:'https://yandex.com.tr/images/search'},'https://yandex.com.tr/gorsel/search?rpt=imageview']
+ [{id:'yandex-tr',template:'https://yandex.com.tr/images/search'},'https://www.yandex.com.tr/gorsel/search?rpt=imageview']
 ];
 for(const [engine,expected] of homeCases)A.ok(uploadHome(engine).startsWith(expected),'upload home policy '+engine.id);
 console.log('PASS historical R3.8 region identity and upload-home contract: 14 engine regions plus 6 current regional routes; Google UK/JP use explicit locale hosts');
