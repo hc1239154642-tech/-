@@ -23,7 +23,7 @@ const galleryRetryQueue=JingSouGalleryRetryQueue.create({
     status.textContent="正在执行 "+event.engineName+"；等待队列 "+remaining+" 个引擎。";
     $("#summary").textContent=status.textContent;
   }else if(event.phase==="succeeded"){
-    status.textContent=event.engineName+" 已完成，采集 "+(event.result?.count??0)+" 张；剩余 "+remaining+" 个。";
+    status.textContent=event.engineName+" 已完成，采集 "+(event.result?.result?.count??event.result?.count??0)+" 张；剩余 "+remaining+" 个。";
     $("#summary").textContent=status.textContent;
   }else if(event.phase==="failed"){
     status.textContent=event.engineName+" 失败："+event.error+"；继续后续 "+remaining+" 个引擎。";
