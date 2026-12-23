@@ -1154,7 +1154,7 @@ AUTHORIZED = {
         'after': ('100644', 'd198ead68b8250b0dcc17dc7fbe4322bacbc3d01'),
         'tests': [
             {'path': 'tests/main-v4-readiness-first-images-joint.cjs', 'blob': ('100644', 'f5106c521eec8fb6bf4af121dfb410f8c105bbbc')},
-            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020'),
+            {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '33a832ee3f88ffafdc000793911c4bd1c8285296')},
         ],
 
