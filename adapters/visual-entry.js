@@ -334,7 +334,7 @@
    const matches=n=>{
      const id=attr(n,"id"),name=attr(n,"name");
      if(type==="google")return name==="encoded_image";
-     if(type==="bing")return id==="sb_fileinput";
+     if(type==="bing")return id==="sb_fileinput"||id==="sbi_file";
      if(type==="pinterest")return id==="lens-file-upload"||attr(n,"data-test-id")==="lens-file-upload";
      if(type==="yandex")return id==="image-search"||cls(n,"image-search__picker")||cls(n,"CbirCore-FileInput");
      if(type==="lenso")return cls(n,"upload-input");

@@ -58,6 +58,10 @@ A.equal(api.scan('bing-visual',page([bingExact,bingAlternate],[],[],'www.bing.co
 const bingCrossOrigin=api.scan('bing-visual',page([bingExact],[],[{contentDocument:{location:{origin:'https://other.example'},querySelectorAll:()=>[]}}],'www.bing.com'));
 A.equal(bingCrossOrigin.status,'input-ready','Bing exact input remains usable when only cross-origin frames are excluded');
 A.equal(bingCrossOrigin.metrics.excludedCrossOriginFrames,1);
+const bingFrameAlternate={location:{origin:'https://www.bing.com'},querySelectorAll(selector){if(selector==="input[type='file']")return [bingAlternate];return [];}};
+const bingAlternateInFrame=api.scan('bing-visual',page([],[],[{contentDocument:bingFrameAlternate}],'www.bing.com'));
+A.equal(bingAlternateInFrame.status,'input-ready','Bing alternate exact input is recognized inside a same-origin iframe');
+A.equal(bingAlternateInFrame.input,bingAlternate);
 const baiduUncertain=api.scan('baidu',page([input({name:'image',id:'other'})],[],[{contentDocument:{location:{origin:'https://other.example'},querySelectorAll:()=>[]}}],'graph.baidu.com'));
 A.equal(baiduUncertain.status,'ambiguous','Baidu ranked candidates must remain fail-closed when frame coverage is incomplete');
 
