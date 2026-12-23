@@ -137,7 +137,7 @@ async function exercise(G,B,A){
   state.filterExclusions=Array.from({length:50},()=>({reason:"engine-filter"}));
   const fn=compile(cut(G,"async function galleryRetryValue(","async function retryEngine("),"galleryRetryValue",{
    state,readGalleryImage:async value=>value
-  }));
+  });
   const engine={id:variant,name:variant==="yandex-tr"?"Yandex TR":"Bing Visual",mode:"assist",category:"reverse"};
   A.equal(await fn(engine,state.taskId),state.sourceImage,
    "retry must use the original task reference, not visible/filtered engine results");
