@@ -1406,9 +1406,9 @@ AUTHORIZED = {
     },
     'tests/gallery-patch6-behavior.cjs': {
         'before': ('100644', '9cbbd1c07a2aad2e2dcda88af22397649687f810'),
-        'after': ('100644', '06ad88a8f1cb3cd4f818611b275a2d7861b53739'),
+        'after': ('100644', 'a356cc1c3db106abb6f002f32d89103201147b12'),
         'test': 'tests/gallery-patch6-behavior.cjs',
-        'test_blob': ('100644', '06ad88a8f1cb3cd4f818611b275a2d7861b53739'),
+        'test_blob': ('100644', 'a356cc1c3db106abb6f002f32d89103201147b12'),
 
 
 
@@ -2540,11 +2540,11 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'd7f476a9d71160a2ce41372828cbe8809d3873e7'),
+        'after': ('100644', '03491ef8da3877366a86eb183828952e27a28b3d'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', 'aa5aee84c6233002bdd92cc2d29dd4a8b0841f79')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
-            {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '06ad88a8f1cb3cd4f818611b275a2d7861b53739')},
+            {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', 'a356cc1c3db106abb6f002f32d89103201147b12')},
             {'path': 'tests/main-v4-pinterest-continuation-performance.cjs', 'blob': ('100644', 'eec6b0e7e2ad38665cfb8941d676013a6ebc5054')},
             {'path': 'tests/wf-shopify-upload-result-fence.cjs', 'blob': ('100644', '90d39a8b3d6319c6aa24d920457612af14a73a1a')},
             {'path': 'tests/wf-upload-document-receipt.cjs', 'blob': ('100644', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf')},
@@ -3687,7 +3687,7 @@ PINNED_FILES = (
     ('tests/wf-learned-upload-gallery.cjs', 'aa5aee84c6233002bdd92cc2d29dd4a8b0841f79'),
     ('tests/recovery-r15-integration.cjs', 'a33e339ed37db2cc482764696f7bff635e886352'),
     ('tests/continuation-stop-before-storage.cjs', '76c3824e14840351da65bf286f7d5605685398cc'),
-    ('tests/gallery-patch6-behavior.cjs', '06ad88a8f1cb3cd4f818611b275a2d7861b53739'),
+    ('tests/gallery-patch6-behavior.cjs', 'a356cc1c3db106abb6f002f32d89103201147b12'),
     ('tests/google-image-source-provenance.cjs', '25c4d226fac8558ba7de682fdf4a873bbeafbe2a'),
 )
 
