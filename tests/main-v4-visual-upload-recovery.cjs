@@ -7,7 +7,7 @@ function testEntry(files){
  const fake=(o={})=>({localName:"input",type:"file",isConnected:true,files:[],labels:[],accept:o.accept||"image/*",disabled:!!o.disabled,parentElement:{id:o.parentId||"",className:o.parentClass||"",getAttribute:()=>null},
   getAttribute:k=>({id:o.id,name:o.name,class:o.className,accept:o.accept,"aria-label":o.label}[k]||""),hasAttribute:k=>k==="capture"&&o.capture===true,
   matches:s=>s===":disabled,[capture],[aria-disabled=true]"?!!(o.disabled||o.capture):!!o.explicit,closest:()=>o.scoped?{}:null,getBoundingClientRect:()=>({width:40,height:30}),textContent:o.label||"",click(){o.clicked=true;}});
- const root=(inputs,buttons=[],id="google-lens")=>({querySelector:()=>null,location:new URL("https://"+(id.startsWith("google")?"www.google.com":id.startsWith("bing")?"www.bing.com":id==="baidu"?"graph.baidu.com":"pic.sogou.com")+"/"),querySelectorAll:s=>s==="input[type='file']"?inputs:s==="input[type='file'][name='encoded_image']"?inputs.filter(n=>n.getAttribute("name")==="encoded_image"):s==="#sb_fileinput[type='file']"?inputs.filter(n=>n.getAttribute("id")==="sb_fileinput"):s==="iframe"?[]:s==="*"?[]:buttons});
+ const root=(inputs,buttons=[],id="google-lens")=>({querySelector:()=>null,location:new URL("https://"+(id.startsWith("google")?"www.google.com":id.startsWith("bing")?"www.bing.com":id==="baidu"?"graph.baidu.com":"pic.sogou.com")+"/"),querySelectorAll:s=>{if(s==="input[type='file']")return inputs;if(s==="iframe"||s==="*")return [];if(/input|sb_fileinput|sbi_file|encoded_image/i.test(s)){if(/encoded_image/i.test(s))return inputs.filter(n=>n.getAttribute("name")==="encoded_image");if(/sb_fileinput|sbi_file/i.test(s))return inputs.filter(n=>["sb_fileinput","sbi_file"].includes(n.getAttribute("id")));return inputs;}return buttons;}});
  const ids=["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au","bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk","baidu","sogou-visual"];
  for(const id of ids){
   const good=fake({id:id.startsWith("google")?"encoded_image":id.startsWith("bing")?"sb_fileinput":"upload-image",accept:"image/*",explicit:true});
@@ -104,7 +104,7 @@ test("background direct selector registry stays aligned with regional runtime id
  assert.ok(start>=0&&end>start,"background direct selector source boundary");
  const direct=new Function("allowedRegionalEntry","isYandexTrUploadRoute",bg.slice(start,end)+"\nreturn directUploadSelector;")(()=>true,engine=>engine?.id==="yandex-tr");
  const cases=[
-  ...["bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk"].map(id=>[id,"#sb_fileinput[type=file]"]),
+  ...["bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk"].map(id=>[id,"#sb_fileinput[type=file],#sbi_file[type=file]"]),
   ...["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au"].map(id=>[id,"input[type=file][name=encoded_image]"]),
   ...["pinterest-lens","pinterest-lens-us","pinterest-lens-uk","pinterest-lens-de","pinterest-lens-fr","pinterest-lens-jp"].map(id=>[id,"#lens-file-upload[data-test-id='lens-file-upload'][type='file']"]),
   ["yandex-tr","input.CbirCore-FileInput[type=file]"],["yandex-kz-reverse-images","input.CbirCore-FileInput[type=file]"]
@@ -121,7 +121,7 @@ test("Yandex KZ Images opens one semantic camera entry then uploads the newly ma
 });
 test("regional Google, Bing and Pinterest direct selectors match the exact runtime engine identity",async()=>{
  const cases=[
-  ...["bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk"].map(id=>[id,"#sb_fileinput[type=file]"]),
+  ...["bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk"].map(id=>[id,"#sb_fileinput[type=file],#sbi_file[type=file]"]),
   ...["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au"].map(id=>[id,"input[type=file][name=encoded_image]"]),
   ...["pinterest-lens","pinterest-lens-us","pinterest-lens-uk","pinterest-lens-de","pinterest-lens-fr","pinterest-lens-jp"].map(id=>[id,"#lens-file-upload[data-test-id='lens-file-upload'][type='file']"]),
   ["yandex-tr","input.CbirCore-FileInput[type=file]"],
