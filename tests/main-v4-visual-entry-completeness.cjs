@@ -34,7 +34,8 @@ function page(files=[],nodes=[],frames=[],hostname='lens.google.com'){return {lo
  },querySelector:()=>null};}
 function control(label){
  return {localName:'button',isConnected:true,disabled:false,textContent:label,
-  getAttribute:k=>k==='aria-label'?label:null,hasAttribute:()=>false,closest:()=>null,querySelector:()=>null,
+  getAttribute:k=>k==='aria-label'?label:null,hasAttribute:()=>false,
+  matches:s=>s==='button,[role=button],a,label,[tabindex]',closest:()=>null,querySelector:()=>null,querySelectorAll:()=>[],
   getBoundingClientRect:()=>({width:40,height:30})};
 }
 const trGeneric=input({name:'image',id:'unrelated',parentClass:'generic-upload'});
@@ -52,6 +53,17 @@ const trPlainButton=control('Ara');
 A.equal(api.scan('yandex-tr',page([],[trPlainButton],[],'www.yandex.com.tr')).status,'not-found','Yandex TR ignores ordinary search controls');
 const trCameraButton=control('camera');
 A.equal(api.scan('yandex-tr',page([],[trCameraButton],[],'www.yandex.com.tr')).status,'not-found','Yandex TR ignores generic camera controls');
+const trNonInteractiveMarker={localName:'div',isConnected:true,disabled:false,textContent:'',
+ getAttribute:k=>k==='class'?'SearchByImage':null,hasAttribute:()=>false,
+ matches:()=>false,closest:()=>null,querySelectorAll:()=>[],getBoundingClientRect:()=>({width:40,height:30})};
+A.equal(api.scan('yandex-tr',page([],[trNonInteractiveMarker],[],'www.yandex.com.tr')).status,'not-found',
+ 'a CBIR-marked container without an interactive control is not a clickable entry');
+const trContainerWithTwoButtons={localName:'div',isConnected:true,disabled:false,textContent:'',
+ getAttribute:k=>k==='class'?'SearchByImage':null,hasAttribute:()=>false,
+ matches:()=>false,closest:()=>null,querySelectorAll:()=>[control('upload'),control('search')],
+ getBoundingClientRect:()=>({width:40,height:30})};
+A.equal(api.scan('yandex-tr',page([],[trContainerWithTwoButtons],[],'www.yandex.com.tr')).status,'ambiguous',
+ 'a CBIR container with multiple descendant controls remains ambiguous');
 A.ok(entry.includes('scanProviderEntryButton("yandex",root,YANDEX_TR_BUTTON_SELECTOR)'),'Yandex TR uses a dedicated CBIR selector');
 A.ok(api.scan('yandex-tr',page([],[trButton],[],'www.yandex.com.tr')).button===trButton,
  'Yandex TR semantic button is exposed without a generic file input');

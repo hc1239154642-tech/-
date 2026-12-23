@@ -293,7 +293,13 @@
   const base={fileInputs:0,eligibleInputs:0,rankedInputs:0,entryControls:0};
   if(!probe.complete)return incompleteProbe(probe,base);
   const controls=[...new Set(probe.items)].filter(node=>present(node)&&!isNegativeEvidence(evidence(node)));
-  const targets=[...new Set(controls.map(node=>node.closest?.("button,[role=button],a,label,[tabindex]")||node))].filter(present);
+  const interactiveSelector="button,[role=button],a,label,[tabindex]";
+  const targets=[...new Set(controls.flatMap(node=>{
+   if(node.matches?.(interactiveSelector))return [node];
+   const ancestor=node.closest?.(interactiveSelector);
+   if(ancestor)return [ancestor];
+   return [...(node.querySelectorAll?.(interactiveSelector)||[])];
+  }))].filter(present);
   const metrics={...base,entryControls:targets.length};
   if(targets.length>1)return {status:"ambiguous",metrics};
   return targets.length?{status:"button-ready",button:targets[0],metrics}:{status:"not-found",metrics};
