@@ -2281,7 +2281,7 @@ AUTHORIZED = {
         'before': ('100644', 'ea95440a59c6a97c71ad97eda5d09ef45d5b97ad'),
         'after': ('100644', 'dd6d1a28c586996dc191f7213450fdb767603513'),
         'test': 'tests/m144-workflow-single-trigger.cjs',
-        'test_blob': ('100644', 'e6e66cc000c2f4a445c17e6b8620334fafe3b154'),
+        'test_blob': ('100644', 'e1f8a1acce3987d26ca0b16b97abd8e0076b8812'),
 
 
 
@@ -3600,7 +3600,7 @@ PINNED_FILES = (
     ('tests/main-v4-upload-evidence.cjs', 'da488da232c05f5c1b19de0c72a6f66acc6133f1'),
     ('tests/v4-workspace-integration.cjs', 'a0694f4801a75e9e3dd191ace22f21ba73316a76'),
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
-    ('tests/m144-workflow-single-trigger.cjs', 'e6e66cc000c2f4a445c17e6b8620334fafe3b154'),
+    ('tests/m144-workflow-single-trigger.cjs', 'e1f8a1acce3987d26ca0b16b97abd8e0076b8812'),
     ('tests/main-v4-bookmark-history-native-storage.py', '60418231cf8615728da8e4de608b46c6e4826423'),
     ('.github/workflows/main-v4-initial-admission.yml', 'c62b2a086cb2572deb75ec7b8a520d62b4d9a803'),
     ('tests/main-v4-upload-file-identity.cjs', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
@@ -3685,10 +3685,10 @@ PINNED_FILES = (
     ('tests/kz-native-host-uninstall-safety.ps1', 'f2924bf5ae7ebee2e0b3cc60904e58b5c708f950'),
     ('tests/kz-native-host-install-safety.ps1', '655f1db0b2759c1080711b915327dcc50e2ef1d4'),
     ('tests/kz-native-host-chrome-handshake.ps1', '4c561908866acb00c9fe924b3112b7e189abd30b'),
-    ('.github/workflows/download-evidence-consistency.yml', 'd9c8b070d00dd284896fecf087a29242044c1aeb'),
+    ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', '9f4df6e394479d5401a977fa5e4d19d045a4cad3'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'eda6c05ce10de8d874dc12b8e2d14c16be6e9c93'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '660ca6ec9ced1ee6eb4195f1ab3d43b251e3f8d0'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),
