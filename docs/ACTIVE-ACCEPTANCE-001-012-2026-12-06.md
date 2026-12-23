@@ -1,3 +1,10 @@
+## 2026-12-23｜PR102-BATCH-8A-VISUAL-ENTRY-REGRESSION-FIX-22
+
+- **根因**：最新 Yandex TR 精确 CBIR 入口筛选回归新增了 `entry.includes(...)` 断言，但测试文件没有定义 `entry` 变量，导致视觉入口完整性 CJS 在断言处抛出 ReferenceError；这不是生产入口运行失败。
+- **修复**：测试在执行生产 `adapters/visual-entry.js` 前显式读取并保留 `entry` 源文本，供源码契约断言复用。生产 selector 不做放宽，普通搜索按钮与泛化相机按钮仍拒绝；仅识别经过约束的 CBIR/SearchByImage 控件。
+- **精确 Blob**：`tests/main-v4-visual-entry-completeness.cjs` `3b44d7b2e58718c495d98941e9d22657b9a1b140`。Guard 中视觉入口、图库布局和测试自身的四处授权测试指纹同步更新。
+- **验收边界**：最新 HEAD 的视觉入口 CJS、Chromium DOM 与完整准入必须重跑；不能把源码修正当成 CI PASS。Yandex TR/KZ 真实网站上传和 Windows Chrome 仍待实机验证。PR #102 保持 Draft，不打包、不合并、不发布。
+
 ## 2026-12-23｜PR102-BATCH-8-RETRY-CHECKPOINT-READBACK-DIAGNOSTICS-21
 
 - **问题**：`RETRY_CHECKPOINT_READBACK_MISMATCH` 原先主要以消息字符串传递，核验失败的具体分段（任务代次、checkpoint digest、staged payload 等）没有稳定的结构化错误码/安全诊断字段，影响重试失败定位。
