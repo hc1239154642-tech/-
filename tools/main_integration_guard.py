@@ -567,7 +567,7 @@ AUTHORIZED = {
         'after': ('100644', '4f5b21b38023aa999dbab0e757590204f4062c45'),
         'tests': [
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '809bf25792c2a379943f7c83471da9cec1e6d62c')},
-            {'path': 'tests/main-v4-gallery-generation-joint.cjs', 'blob': ('100644', 'cf9284676254c5860df21257cfe71fd98a4f0ee5')},
+            {'path': 'tests/main-v4-gallery-generation-joint.cjs', 'blob': ('100644', '517705793cb51d5e4c5ef43814f27497eb77be93')},
         ],
     },
     'gallery-hd-background.js': {
@@ -3615,7 +3615,7 @@ PINNED_FILES = (
     ('tests/main-v4-four-panel-product-dom.py', 'dc6896025cb3475802aa5469ae166b0181d54c31'),
     ('tests/main-v4-gallery-14-action-joint.cjs', 'be507d51fff62e7156038e7c46e9c7c4ce7a6bf0'),
     ('tests/main-v4-gallery-close-reopen.cjs', 'c855ec0e45ec8a97a511d751306f9fab7a4601a9'),
-    ('tests/main-v4-gallery-generation-joint.cjs', 'cf9284676254c5860df21257cfe71fd98a4f0ee5'),
+    ('tests/main-v4-gallery-generation-joint.cjs', '517705793cb51d5e4c5ef43814f27497eb77be93'),
     ('tests/main-v4-gallery-keyword-learner-joint.cjs', 'e704d676826e02cbb8aee3f54f90200b59e92ecc'),
     ('tests/main-v4-gallery-writer-generation-alias.cjs', '8acebd01ed4ebb7f0147ed0b5052c86e7dd43394'),
     ('tests/main-v4-hidden-selection-scope.cjs', '7136fd5fde81d5a03950bfa3161c59f4596d2b78'),
