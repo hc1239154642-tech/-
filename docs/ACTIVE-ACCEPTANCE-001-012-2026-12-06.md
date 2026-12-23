@@ -1,3 +1,10 @@
+## 2026-12-23｜PR102-BATCH-10I｜Google popup VM 测试状态夹具补全（HEAD 29ad0ef0e1e47f7c2cf478644350e0a8f0306916）
+
+- **交叉检查**：popup localUploadEngine 读取全局 state.dataUrl 以判断当前是否为本地图片；函数边界解析已修正后，VM 测试上下文还需提供该既有全局状态。
+- **修复**：为 popup VM context 注入确定性的 data:image/png fixture；不改生产代码、不放宽 Google 区域路由断言。
+- **原子树重建**：本提交以 54dec HEAD 的 tree 为基底，重新应用 29ad 的 N01–N06/台账/Guard 三个 Blob，再叠加本次 Google 测试/台账/Guard Blob；parent 仍精确锁定 29ad HEAD。
+- **状态**：TEST_HARNESS_PATCHED_PENDING_FINAL_HEAD_CI。
+
 ## 2026-12-23｜PR102-BATCH-10H｜N01–N06 Manifest optional 数量回滚断言修正（HEAD 54dec431ec1c8374f616c7e1ac91e442313a0abc）
 
 - **交叉检查**：N01–N06 已将新增 required permissions 从 optional 预期中移除 1 项；同一测试尾部仍按旧的五项追加数执行 slice(0,-5)，会多删除一项历史 optional permission，造成测试自相矛盾。

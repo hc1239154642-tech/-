@@ -60,7 +60,7 @@ for(let i=popup.indexOf('{',popupStart);i>=0&&i<popup.length;i++){
 }
 A.ok(popupStart>=0&&popupEnd>popupStart,'popup local-upload conversion exists');
 A.ok(popupHtml.indexOf('adapters/google-region-policy.js')<popupHtml.indexOf('popup.js'),'popup loads regional policy before upload conversion');
-const popupContext={URL,JingSouGoogleRegionPolicy:policy};
+const popupContext={URL,JingSouGoogleRegionPolicy:policy,state:{dataUrl:'data:image/png;base64,AA=='}};
 vm.runInNewContext(popup.slice(popupStart,popupEnd)+';globalThis.__localUploadEngine=localUploadEngine;',popupContext);
 for(const row of rows){
  const local=popupContext.__localUploadEngine(row);
