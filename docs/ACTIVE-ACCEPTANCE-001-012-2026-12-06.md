@@ -1,3 +1,15 @@
+## 2026-12-23｜PR102-BATCH-1-RETRY-CHECKPOINT-READBACK-AND-FILTER-INDEPENDENCE-09
+
+- **用户现场反馈**：单引擎重搜队列出现 Bing RETRY_CHECKPOINT_READBACK_MISMATCH；Yandex 土耳其引擎筛选显示图库 0 张、原任务 50 张均被筛选排除。筛选结果不应成为重搜输入，也不应阻止用户重搜该引擎。
+- **源码链路核验**：galleryRetryValue() 取原任务 sourceImage / searchValue，不读取 state.visible、state.images 或 activeEngineId；retryEngine() 将原任务 ID/代次及指定引擎提交后台。此路径本身不依赖引擎筛选后的可见结果，补充回归覆盖“筛选后 0 张、原任务仍有 50 张其他引擎结果”的 Yandex TR / Bing 情形。
+- **检查点读回缺陷**：persistRetryCheckpoint() 对 Chrome Storage 读回的 stagedPayload 使用原始 JSON.stringify 比较。对象属性枚举顺序不是存储契约，属性顺序变化会造成内容等价但比较不等，进而误报 RETRY_CHECKPOINT_READBACK_MISMATCH。改为递归规范化对象键顺序，数组顺序和 serialized 原始字节内容仍严格比较；真实字段/内容变化继续失败关闭。
+- **修改身份**：background.js Blob 5ee3e35143efa909de58855737f8b339404eae47 → 5e1167f301faf646be315ed0b9ed731206ff729f；tests/main-v4-retry-final-write-fence.cjs Blob e96c4f3f546b4bca640e7baa79bc2a518c1a1854 → 1022c1301c352a34fcc943938509283757f2250a；tests/main-v4-gallery-generation-joint.cjs Blob da6371acd49ff00b51a327c3a133e9ff6ab75104 → 48dfefb04d6ac34a599e2074aa4d48cee35cadb8。Guard pin 同步后方可视为完整源码身份闭环。
+- **待执行验证**：当前 HEAD CJS、Guard、下载专项、Chromium、七界面及 package workflow 复测均 PENDING；源码修改和测试新增不等于 PASS。
+- **未混淆的其他失败**：同一 Bug 链还记录 Bing 与 Yandex TR 的 UPLOAD_TARGET_HOST_MISMATCH、Yandex KZ reverse 与 Pinterest 的 UPLOAD_HANDOFF_UNVERIFIED，以及 Google Lens 50 张已合并后 RESULT_CONTEXT_CHANGED。这些是独立故障；导出日志按隐私策略不含原始 URL，不能据此放宽地区/域名白名单或声称已修复真实站点上传。Google Lens 已合并的 50 张仍应保留。
+- **本轮状态**：SOURCE_PATCHED / CJS_ADDED / FILTER_INDEPENDENCE_REGRESSION_ADDED / GUARD_PIN_PENDING / FINAL_HEAD_CI_PENDING；PR #102 保持 Draft，不合并、不发布。
+
+---
+
 ## 2026-12-22｜PR102-BATCH-1-PINTEREST-CJS-ASSERTION-CORRECTION-08
 
 - **当前 HEAD CJS 证据**：Run `51034785749` 在精确 HEAD `d96fcfa91861f3a3190d46fd7e8e37136d25eb54` 完整执行差分，391/392；原有失败分类为 0 new_failure_same_test、0 prior_failure_still_open、0 changed_test_failure、1 new_test_failure、0 missing_test。唯一失败为本轮新增 `main-v4-pinterest-exact-input-priority.cjs` 第 17 行断言。
