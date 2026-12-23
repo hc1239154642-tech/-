@@ -3758,3 +3758,12 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - Test Blob `60418231cf8615728da8e4de608b46c6e4826423`; all three Guard references (active source map, test_blob, final supplemental pin) updated. New Guard Blob `690747a314177e7b75923123f3c6af08af9a796e`.
 - **状态**：CHROMIUM-FIXTURE-TIMEOUT-CORRECTED / GUARD-TEST-PINS-ALIGNED / LEDGER-PIN-PENDING / EXACT-HEAD-RETEST-REQUIRED. Main final I01–I12 gate remains blocked; no package.
 
+
+
+## 2026-12-23｜RETRY-REUSE-ORIGINAL-COLLECTOR-GROUP
+
+- 用户反馈：重新搜索应回到之前的群组，不应另建群组。沿 PR 当前 HEAD 的实际调用链核对图库 `retryEngine()` → `retryLiveEngine` → `recoverCollectorGroup()` → `createRetryCollectorTab()`。
+- 根因：当任务缓存的 Chrome tabGroup 仍有效、但任务记录/运行时锚点中暂时没有可验证的活动标签页时，`recoverCollectorGroup()` 只把旧群组窗口作为提示，随后仍返回 `groupId:null`；`createRetryCollectorTab()` 因而新建兄弟群组。这会把重新搜索结果从原群组拆出去。
+- 生产修复：仅在没有已验证群组成员且缓存的原群组仍可由 Chrome API 读取时，复用该精确 groupId；同时核对窗口一致性。若剩余标签页窗口与缓存群组不一致，明确拒绝并报告歧义，不擅自移动标签或新建群组。原群组已关闭/不存在时仍按原有安全恢复策略处理。
+- 回归测试：在 `tests/gallery-patch6-behavior.cjs` 增加“缓存原群组仍存在、没有可跟踪标签页”场景，断言重搜新标签加入原 groupId；保留原群组已关闭时才重建群组的控制用例。Guard 的 background/test source map、gallery source map 和 supplemental test pin 已同步。
+- **状态**：SOURCE_PATCH_COMMITTED / REGRESSION_CASE_ADDED / GUARD_PINS_UPDATED / CJS_EXECUTION_PENDING / EXACT-HEAD-CI-PENDING / REAL-WINDOWS-CHROME-VERIFY-PENDING。此处仅完成源码与测试夹具修改，不将其报告为运行通过；PR 仍保持 Draft，不打包、不合并。
