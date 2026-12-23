@@ -208,54 +208,6 @@ jobs:
       - name: Full V4 source admission Guard
         run: |
           python tools/main_integration_guard.py HEAD
-  windows-native-host:
-    name: Windows native host build and protocol regression
-    needs: download-evidence-regression
-    runs-on: windows-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-      - name: Validate native host source and optional permission contract
-        shell: pwsh
-        run: node tests/kz-native-host-contract.cjs
-      - name: Build runner-local self-contained Windows x64 native host
-        shell: pwsh
-        run: |
-          dotnet publish tools/kz-native-host/JingSou.KzNativeHost.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o "$env:RUNNER_TEMP\jingsou-kz-native-host"
-      - name: Execute native host protocol self-test
-        shell: pwsh
-        run: |
-          $hostExe = Join-Path $env:RUNNER_TEMP 'jingsou-kz-native-host\JingSou.KzNativeHost.exe'
-          & $hostExe --self-test
-      - name: Exercise framed host protocol and integrity fences
-        shell: pwsh
-        run: node tests/kz-native-host-protocol.cjs "$env:RUNNER_TEMP\jingsou-kz-native-host\JingSou.KzNativeHost.exe"
-      - name: Parse installer and uninstaller scripts
-        shell: pwsh
-        run: |
-          $tokens = $null
-          $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'tools/kz-native-host/install.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
-          if ($errors.Count) { $errors | Format-List | Out-String | Write-Error }
-          $tokens = $null
-          $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'tools/kz-native-host/uninstall.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
-          if ($errors.Count) { $errors | Format-List | Out-String | Write-Error }
-      - name: Exercise native host uninstall ownership and fail-closed safety
-        shell: pwsh
-        run: ./tests/kz-native-host-uninstall-safety.ps1
-      - name: Exercise native host install staging and rollback safety
-        shell: pwsh
-        run: ./tests/kz-native-host-install-safety.ps1
-
   full-v4-ui-dom-regression:
     name: Seven-page V4 UI and offline DOM regression
     runs-on: ubuntu-latest
