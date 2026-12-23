@@ -1,3 +1,10 @@
+## 2026-12-23｜PR102-BATCH-5A-GALLERY-RETRY-RESULT-NESTED-COUNT-17
+
+- **交叉审查发现**：全局任务管理器可能将队列完成结果嵌套为 `event.result.result.count`；旧图库状态只读取 `event.result.count`，会在嵌套回执下错误显示“采集 0 张”。
+- **修复**：当前 `gallery.js` 优先读取嵌套 count，兼容直接 count，最后回退 0；不改变任务调度、图片身份或结果数据。
+- **精确 Blob**：`gallery.js` `7d32ee598ff612179997112051c8abe32fcf9906`。这是当前 HEAD 中已合入的交叉修复；CJS/Chromium/Windows 验收以最新 CI 为准。
+- **准入状态**：SOURCE_PATCHED / GUARD_AND_LEDGER_PIN_UPDATE_IN_PROGRESS / CI_PENDING / WINDOWS_CHROME_PENDING。PR #102 保持 Draft，不打包、不合并、不发布。
+
 ## 2026-12-23｜PR102-BATCH-5-GALLERY-TASK-COMMAND-MENU-16
 
 - **用户明确的交互语义**：结果页 `☷ 筛选` 右侧设置常驻“任务命令”入口；命令指已有“当前引擎完成后暂停 / 继续队列 / 取消重搜任务”，不是启动搜索引擎组合。保留“导出 Bug 链”按钮及其原位置、行为。
