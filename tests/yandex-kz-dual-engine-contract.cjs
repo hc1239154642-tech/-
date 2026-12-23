@@ -39,6 +39,7 @@ A.equal(context.JingSouResultReadiness.resultRoute('yandex-kz-reverse-images','h
 const background=fs.readFileSync('background.js','utf8');
 const gallery=fs.readFileSync('gallery.js','utf8');
 const popup=fs.readFileSync('popup.js','utf8');
+const popupCss=fs.readFileSync('popup.css','utf8');
 const kzBranchAt=background.indexOf('if(engine.id==="yandex-kz"){ '.trim());
 const nativeFallbackAt=background.indexOf('return runKzNativePickerHandoff(',kzBranchAt);
 const genericInjectionAt=background.indexOf('try {\n    const rows = await chrome.scripting.executeScript',nativeFallbackAt);
@@ -49,6 +50,8 @@ A.ok(background.includes('return "https://www.yandex.com.tr/gorsel/search?rpt=im
 A.ok(gallery.includes('home = "https://www.yandex.com.tr/gorsel/search?rpt=imageview"'),'gallery must target the same canonical Yandex Türkiye entry');
 A.ok(popup.includes('else if (engine.id==="yandex-tr") home = "https://www.yandex.com.tr/gorsel/search?rpt=imageview"'),'popup must target the same canonical Yandex Türkiye entry');
 A.ok(popup.includes('label.dataset.engineId=engine.id;')&&popup.includes('input.value = engine.id;')&&popup.includes('jingsouEngineIcon(engine)'),'popup icon, checkbox value and selected engine must share the same engine object ID');
+A.ok(popup.includes('engine.id.match(/^(?:google-lens|yandex)-([a-z]{2})$/i)')&&popup.includes('badge.className="engine-region-badge"')&&popup.includes('badge.textContent=region'),'popup must visibly mark regional engine icons with their exact region code');
+A.ok(popupCss.includes('.engine-region-badge'),'regional icon badges must have visible popup styling');
 A.ok(gallery.includes('button.dataset.engineId = engine.id;')&&gallery.includes('button.dataset.region=identity.region;')&&gallery.includes('bindEngineTileGestures(button,engine);'),'engine icon tile order, region badge and click handler must share the same engine identity');
 A.ok(gallery.includes('button.setAttribute("aria-label",`${engine.name}'),'regional engine tile must expose the selected region in its accessible label');
 A.ok(background.includes('engine.id==="yandex-kz"?await withUploadTabFocus(workerTab.id,galleryTab.id,runReadiness):await runReadiness()'),'manual homepage picker must foreground the collector tab for the user gesture and restore the gallery after result readiness');

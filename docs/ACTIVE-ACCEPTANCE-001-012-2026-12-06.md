@@ -1,3 +1,9 @@
+## 2026-12-23｜PR102-BATCH-10C｜弹出窗口地域图标标识（HEAD f1c21d54a0766740b26d8fd9eb1e72966f554b55）
+
+- **第三轮发现**：popup.js 的引擎选择控件仅显示品牌图标，没有显示地域短码；Yandex 国际站、土耳其站、哈萨克斯坦站共享同一品牌图标，用户无法从图标顺序直接辨别地域。底层 checkbox value / data-engine-id / click handler 已按同一 engine.id 绑定，未发现数组索引错位。
+- **修复**：popup 引擎图标增加地区徽标（TR/KZ/JP/HK/UK/DE/FR/CA/AU 等），aria-label 与 title 同时带引擎名称及 ID；不改变用户自定义排序、引擎启用状态或调度顺序。新增 CJS 断言保护徽标与 ID 映射。
+- **状态**：SOURCE_PATCHED_PENDING_CI；本轮 popup.js / popup.css / Yandex 双引擎 CJS / 唯一活动台账 / Guard pins 同批提交。徽标 DOM/样式可由离线测试验证，实际 360px Chrome 弹窗布局仍由 Chromium 自动化及 Windows Chrome 实测核对。
+
 ## 2026-12-23｜PR102-BATCH-10B｜弹出窗口地域路由交叉修复（HEAD d2cfd2ac2aec53826b8a1991f0e776c3f8b2886d）
 
 - **第二轮发现**：第一轮修复 gallery.js 后继续追踪真实弹出窗口入口，发现 popup.js 的 localUploadEngine 仍将所有 Google Lens 地区强制送往 www.google.com；Yandex TR 也走通用 Yandex /images/ fallback，无法保证 Turkish CBIR 入口。若只修图库，popup 用户仍会复现相同问题。

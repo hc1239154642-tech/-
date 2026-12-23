@@ -505,7 +505,10 @@ function renderEngines() {
   function makeEngine(engine){
     const label = document.createElement("label");
     label.className = "engine";
-    label.title = engine.name+" · Shift 连续选择";
+    const regionMatch=engine.id.match(/^(?:google-lens|yandex)-([a-z]{2})$/i);
+    const region=regionMatch?regionMatch[1].toUpperCase():"";
+    label.title = engine.name+" · "+engine.id+" · Shift 连续选择";
+    label.setAttribute("aria-label",`${engine.name}${region?`（${region}）`:""}`);
     label.dataset.engineId=engine.id;
     const input = document.createElement("input");
     input.type = "checkbox"; input.value = engine.id; input.checked = enabled.has(engine.id);
@@ -514,6 +517,7 @@ function renderEngines() {
     if (icon) { visual = document.createElement("img"); visual.src = icon; visual.alt = engine.name; visual.addEventListener("error", () => { const fallback = document.createElement("span"); fallback.className = "engine-fallback"; fallback.style.background = /^#[0-9a-f]{6}$/i.test(engine.color || "") ? engine.color : "#64748b"; fallback.textContent = engine.name.slice(0, 1); visual.replaceWith(fallback); }); }
     else { visual = document.createElement("span"); visual.className = "engine-fallback"; visual.style.background = /^#[0-9a-f]{6}$/i.test(engine.color || "") ? engine.color : "#64748b"; visual.textContent = engine.name.slice(0, 1); }
     label.append(input, visual);
+    if(region){const badge=document.createElement("small");badge.className="engine-region-badge";badge.textContent=region;badge.setAttribute("aria-hidden","true");label.append(badge);}
     label.addEventListener("click",event=>{
       if(event.shiftKey&&state.engineRangeAnchor){
         event.preventDefault();
