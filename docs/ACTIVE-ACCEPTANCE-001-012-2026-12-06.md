@@ -1,5 +1,5 @@
 ## 2026-12-23｜PR102-BATCH-10R｜Google Lens 两阶段法语入口 DOM 合同补强
-- **回归夹具修正**：首次 10R 断言误置于 `testEntry()` 函数外，触发 `ReferenceError: api is not defined`；不是生产代码失败。已将两项断言放回函数作用域，测试总数为 84，并更新 Guard pin；当前 HEAD 重新执行 CI，仍待最终确认。
+- **回归夹具修正**：首次 10R 断言误置于 `testEntry()` 函数外，触发 `ReferenceError: api is not defined`；不是生产代码失败。已将两项断言放回函数作用域，测试总数为 84，并更新 Guard pin。修正后在代码源 HEAD `0bd90a2cc31fe8c30469d702d12f682c9bdcb2ab` 的 Download Evidence 步骤和完整 CJS 中通过；当前 PR HEAD `3a34a3d34d79df94cf39d8302881ca1926a6f42c` 相对该代码源仅增加活动台账与 Guard 精确 pin 更新，无运行时/测试源码差异。
 
 
 - **实站 DOM 证据**：图片搜索入口为 `div[role=button][jsname=R5mgy]`，包含 `svg.hWdRGb` 且标注 `Rechercher par image`；面板中真实上传控件为隐藏的 `input[type=file][name=encoded_image]`。另有 `jsname=tAPGc` 的“导入文件”按钮与 `jsname=W7hAGe` 的图片 URL 文本框，不能混作本地文件输入。
@@ -17,7 +17,7 @@
 - **精确根因**：`runLiveSearch()` 将首次搜索产生的引擎标签保存在内存对象 `resultData.engineTabs`；但 `publishLiveResults()` 只从持久化的 `existing.engineTabs` 构造并写回标签映射，没有合并本轮 `base.engineTabs`。因此图库可能保存了 `resultPageReceipt`，却没有与之对应的 `engineTabs[engineId]`；Service Worker 重启后 `confirmedGalleryTabs()` 无法匹配回执，`recoverCollectorGroup()` 就失去原任务的可核验标签锚点并返回空群组。
 - **生产修复**：`publishLiveResults()` 现在将本轮 base 中真实创建的 `engineId → tabId` 绑定合并进同一图库任务；保留已有引擎绑定，并对同一 tabId 被两个引擎占用的情况 fail-closed，避免跨引擎身份串线。
 - **回归**：`tests/main-v4-retry-original-group.cjs` 新增三项 `publishLiveResults()` 真实源码抽取测试：首次多引擎标签持久化、跨轮旧绑定保留、跨引擎重复 tabId 冲突拒绝。原有群组文档回执、缓存 ID、任务隔离与导航竞争断言保留。
-- **状态**：SOURCE_PATCHED / TEST_ADDED / GUARD_PIN_UPDATE_PENDING / CI_PENDING / WINDOWS_CHROME_PENDING。不得把本次源码修改表述为真实 Yandex/Google 站点验收通过；PR #102 继续 OPEN / DRAFT，不打包、不合并、不发布。
+- **状态**：SOURCE_PATCHED / CURRENT_CODE_HEAD_CJS_393_OF_393_PASS / GROUP_RECOVERY_20_PLUS_3_PASS / CURRENT_DOC_GUARD_PIN_UPDATED / WINDOWS_CHROME_ACCEPTANCE_NOT_RUN / NOT_RELEASED。上述自动化结果不等于真实 Yandex/Google 站点验收通过；PR #102 继续 OPEN / DRAFT。
 
 ## 2026-12-23｜PR102-BATCH-10P｜Google pv4 文件控件 Chromium 身份夹具同步（HEAD c983d9faf08ba83dfccf1aaeb83b94929b962edd）
 
