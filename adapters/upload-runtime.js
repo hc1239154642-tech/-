@@ -261,7 +261,7 @@
           if(idle(clicked?"panel":"entry",hit.status==="not-found"&&document.readyState==="complete",clicked?18000:15000))break;
           await wait(500);
         }
-        mark("FAILED",{code:clicked?"UPLOAD_PANEL_INPUT_TIMEOUT":last==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});return false;
+        mark("FAILED",{code:last==="loading"?"UPLOAD_CONTROL_INIT_TIMEOUT":clicked?"UPLOAD_PANEL_INPUT_TIMEOUT":last==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});return false;
       }
       let sawLensControl=false,attemptedLensInput=false;
       const entryIdle=createEntryIdle();
