@@ -2211,9 +2211,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-concurrent-engine-recovery.cjs': {
         'before': None,
-        'after': ('100644', 'e60827dcb22666d78ae7f5ff42b3e91b81258186'),
+        'after': ('100644', '8abf84a42ebe694ebf4f5bf40b2d548f313cd5a7'),
         'test': 'tests/main-v4-concurrent-engine-recovery.cjs',
-        'test_blob': ('100644', 'e60827dcb22666d78ae7f5ff42b3e91b81258186'),
+        'test_blob': ('100644', '8abf84a42ebe694ebf4f5bf40b2d548f313cd5a7'),
 
 
 
@@ -2514,7 +2514,7 @@ AUTHORIZED = {
         'before': ('100644', 'e8127b339412e669934ca6483f962e26b6d51697'),
         'after': ('100644', '8f03f78ade527d85e4908d3d6e695e281b7b9420'),
         'tests': [
-            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'e60827dcb22666d78ae7f5ff42b3e91b81258186')},
+            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '8abf84a42ebe694ebf4f5bf40b2d548f313cd5a7')},
         ],
     },
     'persistent-task-queue.js': {
@@ -2523,7 +2523,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '33a832ee3f88ffafdc000793911c4bd1c8285296')},
             {'path': 'tests/m148-learned-upload-rule-productization.cjs', 'blob': ('100644', '5587a32e3b54ad997a2b2707de9832db353f687c')},
-            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'e60827dcb22666d78ae7f5ff42b3e91b81258186')},
+            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '8abf84a42ebe694ebf4f5bf40b2d548f313cd5a7')},
             {'path': 'tests/m150-photo-batch-recovery.cjs', 'blob': ('100644', '7313d2a86d9458f06ce6140751b0684bac951300')},
             {'path': 'tests/main-v4-legacy-187ed1f2.cjs', 'blob': ('100644', 'a7dba7f9455e9618ea2058aab222d994c4148613')},
         ],
@@ -2565,7 +2565,7 @@ AUTHORIZED = {
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'a076bd75d5719b3a643912f5fa1cac2e6af70f79')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '33a832ee3f88ffafdc000793911c4bd1c8285296')},
             {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '009ed98aa96a4b39bb724bae794eac60a5fb1834')},
-            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'e60827dcb22666d78ae7f5ff42b3e91b81258186')},
+            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '8abf84a42ebe694ebf4f5bf40b2d548f313cd5a7')},
             {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', 'e41710d699582def004ff437f577cc38db10ede5')},
             {'path': 'tests/v4-r13-extraction-dom.py', 'blob': ('100644', '13a12bc31c54b11f129a04f98b2fbc6b56a4879d')},
             {'path': 'tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'blob': ('100644', '0379de7c834b9f7b77af87c0ce99344874a9e508')},
@@ -3594,7 +3594,7 @@ PINNED_FILES = (
     ('tests/main-v4-batch-history-inheritance.cjs', 'fd6428fd1342f2174f8d09539a255d8429d563a2'),
     ('tests/main-v4-bookmark-gallery-bridge-dom.py', 'ecea5ec5829e9ff2d1a699e562391070a62b8fd2'),
     ('tests/main-v4-bookmark-gallery-bridge.cjs', 'fe8e640dc765247d355c4ebfb4116d78ab24144b'),
-    ('tests/main-v4-concurrent-engine-recovery.cjs', 'e60827dcb22666d78ae7f5ff42b3e91b81258186'),
+    ('tests/main-v4-concurrent-engine-recovery.cjs', '8abf84a42ebe694ebf4f5bf40b2d548f313cd5a7'),
     ('tests/main-v4-lens-viewport-coverage.cjs', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
     ('tests/main-v4-visual-upload-recovery.cjs', 'fddb8fe1142beee5c5f90e330ce4d3bb9fb7f081'),
     ('tests/main-v4-upload-evidence.cjs', 'da488da232c05f5c1b19de0c72a6f66acc6133f1'),
