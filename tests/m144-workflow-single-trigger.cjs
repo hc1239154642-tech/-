@@ -31,10 +31,11 @@ A.ok(fs.readFileSync('tests/ad-full-original-regression.py','utf8').includes('op
 A.equal((admission.match(/unresolved-historical-replay:/g)||[]).length,0,'historical branch/source replay is not a per-round admission gate');
 A.doesNotMatch(admission,/main_branch_audit\.py|historical-source-corpus|all-recorded-heads/,'current admission must not enumerate or replay historical branch corpora');
 const download=fs.readFileSync('.github/workflows/download-evidence-consistency.yml','utf8');
+A.equal((download.match(/^  windows-native-host:/gm)||[]).length,0,'download evidence workflow must not build a Windows Native Host for extension-only delivery');
 const downloadTrigger=download.match(/^on:\s*\n([\s\S]*?)(?=^permissions:)/m);
 A.ok(downloadTrigger,'download evidence trigger block exists');
 A.match(downloadTrigger[1],/^  pull_request:/m);
 A.doesNotMatch(downloadTrigger[1],/^  push:/m,'avoid duplicate push and PR download evidence runs');
 A.ok(downloadTrigger[1].includes('branches: [main]'),'download evidence CI must remain PR-scoped');
 A.ok(downloadTrigger[1].includes('tests/v4-r13-extraction-dom.py'),'R13 fixture changes must trigger download evidence CI');
-console.log('PASS M144 remains single-trigger; admission and download evidence are PR-scoped without duplicate push runs; extension-only delivery does not build Native Host');
+console.log('PASS M144 remains single-trigger; admission and download evidence are PR-scoped without duplicate push runs; extension-only delivery does not build Native Host in either PR workflow');
