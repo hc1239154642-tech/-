@@ -12,6 +12,8 @@ OLD_TREE = 'aa7d78608486a95b69b8ac02bd4cb73cf06ef21a'
 LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 ACTIVE_LEDGER = 'docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md'
 ACTIVE_LEDGER_BASE_COMMIT = '43d085602d7b413b5a64bc98ea407b5bb111a542'
+# The live ledger Blob is pinned in PINNED_FILES below; prepend new evidence records only.
+# Update that Blob pin in the same atomic tree commit to keep Guard identity checks aligned.
 # Explicit user-authorized, byte-identical retirement from active checkout only.
 # Preserve immutable baseline/ancestor and fail closed on any unlisted loss.
 RETIREMENT_ANCESTOR = '26d617c48259d4020496318cfb6c3e10960552e1'
