@@ -4269,7 +4269,6 @@ function galleryGenerationMatches(row,taskId,generation){
 }
 async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,createdAt=null,groupMode="shared",sourceGalleryTabId=null){
   if(!engine?.id)throw new Error("缺少重试引擎");
-  const invokingGalleryTabId=typeof sourceGalleryTabId==="number"?sourceGalleryTabId:null;
   let gallerySnapshot=null;
   if(createdAt==null){gallerySnapshot=await readGalleryTask(taskId);createdAt=galleryRetryGeneration(gallerySnapshot,createdAt);}
   else createdAt=galleryRetryGeneration({taskId,createdAt},createdAt);
@@ -4790,9 +4789,10 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       if(!sameTask(latest)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
       const confirmed=await confirmedGalleryTabs(latest);
       const galleryWindowId=await (async()=>{
-      if(!Number.isInteger(invokingGalleryTabId))return null;
-      const galleryTab=await chrome.tabs.get(invokingGalleryTabId).catch(()=>null);
-      if(!galleryTab||galleryTab.id!==invokingGalleryTabId||!Number.isInteger(galleryTab.windowId)||galleryTab.pendingUrl||!galleryTab.url)return null;
+      const galleryTabId=typeof sourceGalleryTabId==="number"?sourceGalleryTabId:null;
+      if(!Number.isInteger(galleryTabId))return null;
+      const galleryTab=await chrome.tabs.get(galleryTabId).catch(()=>null);
+      if(!galleryTab||galleryTab.id!==galleryTabId||!Number.isInteger(galleryTab.windowId)||galleryTab.pendingUrl||!galleryTab.url)return null;
       try{
         const actual=new URL(galleryTab.url),expected=new URL(chrome.runtime.getURL("gallery.html"));
         if(actual.origin!==expected.origin||actual.pathname!==expected.pathname||
