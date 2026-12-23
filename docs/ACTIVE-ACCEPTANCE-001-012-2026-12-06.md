@@ -1,3 +1,9 @@
+## 2026-12-23｜PR102-BATCH-10D｜权限契约测试基线同步（HEAD d141b45cacc1a1c3aeaf02d07b8abe6805c6a977）
+
+- **失败证据**：同 HEAD 七界面 UI/DOM Job 的 Original Python DOM 检查为 19/20；唯一失败 tests/v4-version-identity.py。日志明确为旧版 Manifest 权限精确快照仍要求 nativeMessaging 保持 optional，且未预期 management/nativeMessaging 新必需权限。这是本轮用户授权权限变化后的测试契约未同步，不是版本号或产品运行代码失败；其余 19 项均 PASS。
+- **修复**：更新 v4-version-identity.py 的精确 Manifest 对照，仍要求 V4.0.0.28、原有权限/Host/content_scripts 其他字段完全不变，仅允许用户明确要求的 management 与 nativeMessaging 从 optional 移入 required；对两项权限各自断言唯一且不在 optional 列表。更新同一 Guard Blob pin。
+- **状态**：TEST_CONTRACT_PATCHED_PENDING_FINAL_HEAD_CI；不删测试、不改版本、不放宽其他 Manifest 差异。下一 HEAD 必须重跑 20 项 Python DOM、完整 CJS、Guard、Chromium 和下载证据回归。
+
 ## 2026-12-23｜PR102-BATCH-10C｜弹出窗口地域图标标识（HEAD f1c21d54a0766740b26d8fd9eb1e72966f554b55）
 
 - **第三轮发现**：popup.js 的引擎选择控件仅显示品牌图标，没有显示地域短码；Yandex 国际站、土耳其站、哈萨克斯坦站共享同一品牌图标，用户无法从图标顺序直接辨别地域。底层 checkbox value / data-engine-id / click handler 已按同一 engine.id 绑定，未发现数组索引错位。
