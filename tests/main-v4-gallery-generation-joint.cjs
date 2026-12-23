@@ -131,6 +131,7 @@ async function exercise(G,B,A){
  });
  for(const variant of ["yandex-tr","bing-visual"])await t("single-engine retry ignores empty engine-filtered gallery "+variant,async()=>{
   const state=base();
+  state.searchValue=state.sourceImage;
   state.activeEngineId=variant;
   state.visible=[];
   state.images=Array.from({length:50},(_,i)=>({resultId:"other-"+i,engineId:"google-lens",url:"https://fixture.invalid/"+i+".jpg"}));
@@ -138,7 +139,7 @@ async function exercise(G,B,A){
   const fn=compile(cut(G,"async function galleryRetryValue(","async function retryEngine("),"galleryRetryValue",{
    state,readGalleryImage:async value=>value
   });
-  const engine={id:variant,name:variant==="yandex-tr"?"Yandex TR":"Bing Visual",mode:"assist",category:"reverse"};
+  const engine={id:variant,name:variant==="yandex-tr"?"Yandex TR":"Bing Visual",mode:"url",category:"reverse"};
   A.equal(await fn(engine,state.taskId),state.sourceImage,
    "retry must use the original task reference, not visible/filtered engine results");
  });
