@@ -165,8 +165,8 @@ AUTHORIZED = {
     },
     'tests/google-region-policy.cjs': {
         'before': ('100644', '88ee267044890a0a29c563ac1c59d3081b76865b'),
-        'after': ('100644', '609a16b8256485088c463de6470a314e50bf7ae3'),
-        'tests': [{'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '609a16b8256485088c463de6470a314e50bf7ae3')}],
+        'after': ('100644', '6465fe0819fb7c63c7531add18c1d21bc5c6e86a'),
+        'tests': [{'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '6465fe0819fb7c63c7531add18c1d21bc5c6e86a')}],
 
 
 
@@ -2561,7 +2561,7 @@ AUTHORIZED = {
             {'path': 'tests/google-image-source-gallery-chain.cjs', 'blob': ('100644', '7e2b5772d7ecd72e6670e3f04ab8cd3fc47508b4')},
             {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', 'ce7396311d2efa2afb50f9afed01ddb33fac8875')},
             {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', 'd3d2b76e1dab19956f1df92d8af25ce640fd2c27')},
-            {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '609a16b8256485088c463de6470a314e50bf7ae3')},
+            {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '6465fe0819fb7c63c7531add18c1d21bc5c6e86a')},
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'ec9e07936622b855bc53dad5b4de49ad94705bd4')},
             {'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', 'a4e6d23feff517cba21266ef092bcdf5f52ebc6a')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'a076bd75d5719b3a643912f5fa1cac2e6af70f79')},
@@ -3689,7 +3689,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'b6bbdad41f42d6704bc6d3e2a41eeccd2f259a9a'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'd7138e3fccf49c0dacf3dc396687353df6ae4804'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '291378ca9ea4a0fd64beab522ea1cee932d207eb'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),

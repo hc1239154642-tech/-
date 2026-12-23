@@ -1,3 +1,9 @@
+## 2026-12-23｜PR102-BATCH-10F｜Google popup 测试提取转义二次校正（HEAD 00825f725f48152de3ab290961eafd48058872cc）
+
+- **交叉复核**：读取真实 CJS 失败报告后发现第一次修正仍把正则反斜杠写成双转义，导致测试匹配的是反斜杠文本而不是 JavaScript 函数定义；不是生产 popup 路由缺失。
+- **修复**：改用明确的函数起始位置和顶层闭合大括号定位截取 popup localUploadEngine，再以单层换行转义送入 VM；保留八个 Google 区域逐项 home/id/mode 断言。
+- **状态**：TEST_HARNESS_PATCHED_PENDING_FINAL_HEAD_CI；此项不改变生产源码。
+
 ## 2026-12-23｜PR102-BATCH-10E｜CJS 三项变更测试修正（HEAD 784115fa1447e8904fd33a0a1190f2b0b6782a69）
 
 - **精确失败**：同 HEAD CJS JSON 为 393 总用例 / 390 PASS / 3 FAIL；changed_test_failure 仅 google-region-policy.cjs、m146-yandex-tr-and-visual-picker-contract.cjs、v4-n01-n06.cjs；new_test_failure=0、new_failure_same_test=0、prior_failure_still_open=0。
