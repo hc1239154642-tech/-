@@ -1,3 +1,9 @@
+## 2026-12-23｜PR102-BATCH-10H｜N01–N06 Manifest optional 数量回滚断言修正（HEAD 54dec431ec1c8374f616c7e1ac91e442313a0abc）
+
+- **交叉检查**：N01–N06 已将新增 required permissions 从 optional 预期中移除 1 项；同一测试尾部仍按旧的五项追加数执行 slice(0,-5)，会多删除一项历史 optional permission，造成测试自相矛盾。
+- **修复**：将清理尾项数精确改为四项，与当前期望的 webNavigation/webRequest/clipboardRead/contentSettings 四项一致；保留后续与历史 Manifest 的完整 deep equality。
+- **状态**：TEST_CONTRACT_PATCHED_PENDING_FINAL_HEAD_CI；生产 Manifest 未再变化。
+
 ## 2026-12-23｜PR102-BATCH-10G｜Google popup 测试函数边界解析修正（HEAD 47372c2f93cef76ef9c947b79f928dbd80032b34）
 
 - **根因**：前两次测试修正仍因转义层数导致 popup 函数结束位置匹配错误；已停止依赖换行/正则反斜杠。
