@@ -1,5 +1,13 @@
 'use strict';
 const A=require('node:assert/strict');
+const gallerySummarySource=require('node:fs').readFileSync('gallery.js','utf8');
+const summaryCountExpression='event.result?.result?.count??event.result?.count??0';
+A.ok(gallerySummarySource.includes(summaryCountExpression),'gallery summary reads nested and direct queue result counts');
+const summaryCount=new Function('event','return '+summaryCountExpression+';');
+A.equal(summaryCount({result:{result:{count:3}}}),3,'nested task-manager receipt count is displayed');
+A.equal(summaryCount({result:{count:4}}),4,'flat queue result count remains compatible');
+A.equal(summaryCount({result:null}),0,'empty result count falls back safely');
+A.equal(summaryCount({}),0,'missing result count falls back safely');
 const Q=require('../gallery-retry-queue.js');
 const Persistent=require('../persistent-task-queue.js');
 function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};}

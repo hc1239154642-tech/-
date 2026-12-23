@@ -2599,7 +2599,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'fe35bf26b0d8f509d121f33a32a3a34fffd526a0'),
         'tests': [
-            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', '39a66ef2e01fdc0ba15aacf1b7a5c3c6c4a02677')},
+            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', 'a99a0874cd5cf8210805b23d9975b34c4e206490')},
         ],
     },
     'gallery.js': {
@@ -2615,6 +2615,7 @@ AUTHORIZED = {
             {'path': 'tests/m150-photo-batch-recovery.cjs', 'blob': ('100644', '7313d2a86d9458f06ce6140751b0684bac951300')},
             {'path': 'tests/main-v4-product-download-context.cjs', 'blob': ('100644', '61d35e3d130fcd91bb2d69cbeb0769bec91a0d32')},
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '809bf25792c2a379943f7c83471da9cec1e6d62c')},
+            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', 'a99a0874cd5cf8210805b23d9975b34c4e206490')},
         ],
     },
     'gallery-fusion-v3.js': {
@@ -3655,7 +3656,7 @@ PINNED_FILES = (
     ('tests/main-v4-retry-final-write-fence.cjs', '33a832ee3f88ffafdc000793911c4bd1c8285296'),
     ('tests/main-v4-gallery-retry-generation.cjs', 'b00d73e87badbc580be616c624ebf32de9d97ab9'),
     ('tests/global-search-task-manager.cjs', 'a076bd75d5719b3a643912f5fa1cac2e6af70f79'),
-    ('tests/gallery-retry-queue.cjs', '39a66ef2e01fdc0ba15aacf1b7a5c3c6c4a02677'),
+    ('tests/gallery-retry-queue.cjs', 'a99a0874cd5cf8210805b23d9975b34c4e206490'),
     ('tests/main-v4-retry-original-group.cjs', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f'),
     ('tests/wf-shopify-upload-result-fence.cjs', '90d39a8b3d6319c6aa24d920457612af14a73a1a'),
     ('tests/wf-upload-document-receipt.cjs', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf'),
