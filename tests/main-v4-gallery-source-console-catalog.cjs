@@ -11,6 +11,7 @@ const galleryHtml=fs.readFileSync('gallery.html','utf8');
 const start=gallery.indexOf('async function renderSourceConsole()');
 const end=gallery.indexOf('\nfunction ',start+1);
 A.ok(start>=0&&end>start,'renderSourceConsole source boundary');
+const consoleSource=gallery.slice(start,end);
 const modeStart=galleryHtml.indexOf('<select id="engineStripMode"');
 const modeEnd=galleryHtml.indexOf('</select>',modeStart);
 const modeMarkup=galleryHtml.slice(modeStart,modeEnd);
@@ -18,7 +19,6 @@ A.ok(modeStart>=0&&modeEnd>modeStart,'gallery engine mode selector exists');
 A.ok(modeMarkup.indexOf('<option value="all">')>=0&&modeMarkup.indexOf('<option value="all">')<modeMarkup.indexOf('<option value="task">'),'gallery defaults to all engines, including those not selected for the first search');
 A.match(consoleSource,/mode!=='task'\|\|/,'all mode must include engines outside the original task');
 A.match(gallery,/void retryEngine\(engine\)/,'all visible engine tiles retain the explicit re-search action');
-const consoleSource=gallery.slice(start,end);
 A.match(consoleSource,/JingSouKeywordEngineSelection\.prepareCatalog\(\s*ENGINE_CATALOG,\s*settings\.customEngines,\s*\[\s*"reverse"\s*,\s*"keyword"\s*,\s*"design"\s*\]\s*\)/,
  'gallery source console must include all three formal engine categories');
 const custom=[
