@@ -589,8 +589,27 @@ function verifyBackgroundImportComposition(){
  }
  console.log("PASS production script composition: worker imports "+backgroundCount+", worker entry joined, "+pageChains+" HTML chains / "+pageScripts+" external + "+pageInlineScripts+" inline scripts, "+contentChains+" content-script chains / "+contentScripts+" scripts");
 }
+
+async function verifyFailedGalleryEngineCanBeReselected(){
+ const Queue=require('../gallery-retry-queue.js');
+ const events=[],queue=Queue.create({onChange:event=>events.push(event)});
+ const first=queue.enqueue({taskId:'gallery-reselect-fixture',generation:1,engineId:'bing-visual',
+  engineName:'Bing Visual',isCurrent:()=>true,run:async()=>{throw Error('expected first-attempt failure');}});
+ A.equal(first.accepted,true);
+ await queue.waitForIdle('gallery-reselect-fixture',1);
+ const second=queue.enqueue({taskId:'gallery-reselect-fixture',generation:1,engineId:'bing-visual',
+  engineName:'Bing Visual',isCurrent:()=>true,run:async()=>({ok:true})});
+ A.equal(second.accepted,true,'failed engine must be enqueueable again after its attempt settles');
+ A.equal(second.duplicate,false);
+ await queue.waitForIdle('gallery-reselect-fixture',1);
+ A.ok(events.some(event=>event.phase==='failed'&&event.engineId==='bing-visual'));
+ A.ok(events.some(event=>event.phase==='succeeded'&&event.engineId==='bing-visual'));
+ console.log('PASS failed single engine can be reselected and retried without a new gallery task');
+}
+
 verifyBackgroundImportComposition();
 
+verifyFailedGalleryEngineCanBeReselected().catch(error=>{console.error(error);process.exitCode=1;});
 verifyRetryCheckpointDigestBinding().catch(error=>{console.error(error);process.exitCode=1;});
 verifyGalleryStorageRevisionCAS().catch(error=>{console.error(error);process.exitCode=1;});
 exercise(fs.readFileSync('background.js','utf8'),fs.readFileSync('gallery.js','utf8')).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
