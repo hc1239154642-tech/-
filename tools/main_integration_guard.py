@@ -559,7 +559,7 @@ AUTHORIZED = {
         'after': ('100644', '4f5b21b38023aa999dbab0e757590204f4062c45'),
         'tests': [
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '809bf25792c2a379943f7c83471da9cec1e6d62c')},
-            {'path': 'tests/main-v4-gallery-generation-joint.cjs', 'blob': ('100644', '9fb2f7d11e0f764499860b555ad2a69829e8b296')},
+            {'path': 'tests/main-v4-gallery-generation-joint.cjs', 'blob': ('100644', '4ffd12a882b5f6da7cde3d7f9b0205b569d582d7')},
         ],
     },
     'gallery-hd-background.js': {
@@ -3597,7 +3597,7 @@ PINNED_FILES = (
     ('tests/main-v4-four-panel-product-dom.py', 'dc6896025cb3475802aa5469ae166b0181d54c31'),
     ('tests/main-v4-gallery-14-action-joint.cjs', 'be507d51fff62e7156038e7c46e9c7c4ce7a6bf0'),
     ('tests/main-v4-gallery-close-reopen.cjs', 'c855ec0e45ec8a97a511d751306f9fab7a4601a9'),
-    ('tests/main-v4-gallery-generation-joint.cjs', '9fb2f7d11e0f764499860b555ad2a69829e8b296'),
+    ('tests/main-v4-gallery-generation-joint.cjs', '4ffd12a882b5f6da7cde3d7f9b0205b569d582d7'),
     ('tests/main-v4-gallery-keyword-learner-joint.cjs', 'e704d676826e02cbb8aee3f54f90200b59e92ecc'),
     ('tests/main-v4-gallery-writer-generation-alias.cjs', '8acebd01ed4ebb7f0147ed0b5052c86e7dd43394'),
     ('tests/main-v4-hidden-selection-scope.cjs', '7136fd5fde81d5a03950bfa3161c59f4596d2b78'),
@@ -3670,7 +3670,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '8413b773d43f9045334f643cef6bded4516d3e2a'),
     ('.github/workflows/browser-test-package.yml', '16aa14b5cd5b7458bf4211bc7bbede1470f1936e'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'e4e468e1366a9fd69f5f80235a2f43f92eae9cb5'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '1476772b618578564aa6e2f68e0a513614ceacd7'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),
