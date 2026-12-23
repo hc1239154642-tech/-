@@ -5,7 +5,10 @@ const Session=require('../adapters/upload-result-session');
 const bg=fs.readFileSync('background.js','utf8'),upload=fs.readFileSync('adapters/upload-rules.js','utf8'),results=fs.readFileSync('adapters/result-rules.js','utf8');
 const yandex=bg.slice(bg.indexOf('function inspectYandexTrLanding'),bg.indexOf('// Read-only retry on a late-rendered CBIR page'));
 A.ok(yandex.includes('yandex.com.tr')&&yandex.includes('/gorsel/search')&&yandex.includes('rpt')&&yandex.includes('imageview'));
-A.ok(upload.includes('"yandex-tr": { selectors: ["input.CbirCore-FileInput[type=file]", "input[type=\'file\']"], timeoutMs: 30000 }'));
+A.ok(upload.includes('"yandex-tr": { selectors: ["input.CbirCore-FileInput[type=file]"], timeoutMs: 30000 }'));
+A.ok(bg.includes('if(engineId==="yandex-tr"){')&&bg.includes('return exact||{status:"not-found"};')===false,
+ 'Yandex TR scan remains exact-only while preserving a dedicated semantic picker button');
+
 A.ok(results.includes('"yandex-tr": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" }'));
 A.match(yandex,/if\(await lateRoute\(\)\)return resumeLate\(\)/,'late result is resumed before considering another upload');
 A.match(yandex,/if\(!sameLanding\(await inspectStableLanding\(\)\)\)\{if\(await lateRoute\(\)\)return null/,'landing identity must remain stable before retry');
