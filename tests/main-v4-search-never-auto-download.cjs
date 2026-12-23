@@ -70,7 +70,7 @@ function fixture(src,{local=true,failAt="",trusted=true,groupChanged=false,oldRe
  const tabs={1:{id:1,groupId:5,windowId:1,url:"https://lens.google.com/old"},2:{id:2,groupId:groupChanged?6:5,windowId:1,url:"https://lens.google.com/new"}};
  const disk=()=>{calls.disk++;throw Error("DISK_UPLOAD_FORBIDDEN")};
  const deps={globalManagerSettingsReady:Promise.resolve(),globalSearchManager:require('../adaptive-search-scheduler').createGlobalManager({maxConcurrency:4,kindMaxConcurrency:{keyword:3,upload:1}}),
-  readGalleryTask:async()=>clone(data),writeGalleryTask:async d=>{data=clone(d);writes.push(clone(d))},asLocalUploadEngine:e=>e,
+  readGalleryTask:async()=>clone(data),writeGalleryTask:async (row,_activate,_canWrite,options={})=>{data=clone(row);writes.push(clone(row));return options?.returnReadback===true?clone(data):null},asLocalUploadEngine:e=>e,
   chrome:{downloads:{download:()=>{calls.download++;throw Error("DOWNLOAD_FORBIDDEN")}},storage:{local:{get:async()=>({trustedVisualUpload:trusted})}},tabs:{get:async id=>{if(!tabs[id])throw Error("No tab with id");return {...tabs[id]}},remove:async id=>removed.push(id)},tabGroups:{update:async(id,options)=>groupUpdates.push(options)}},
   createTrustedUploadFile:disk,handoffTrustedUpload:()=>{calls.handoff++;return disk()},removeTrustedUploadFile:disk,isTrustedUploadEngine:()=>true,
   recordBugTraceBatch:()=>{},safeRotationMetrics:()=>null,assertDispatchSnapshot:async()=>{},confirmedGalleryTabs:async()=>({[engine.id]:1}),confirmedGalleryTab:async()=>1,withCollectorGroup:async(_id,fn)=>fn(),recoverCollectorGroup:async()=>noGroup?null:{groupId:5,windowId:1},
