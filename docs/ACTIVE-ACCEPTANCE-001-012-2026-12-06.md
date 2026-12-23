@@ -1,3 +1,22 @@
+## 2026-12-23｜PR102-BATCH-10T｜001–006 精确 HEAD 全量自动化与 TEST-ONLY 工件核验
+
+- **源码身份**：PR #102 / `fix/v4-host-feedback-20261207` / Manifest 4.0.0.28；本轮自动化与工件绑定代码 HEAD `3676e794f6d7eddb7edc5b367600309f59125473`、Tree `beea6ebf0c7ea60e26932294fc28dcfc34a6d296`。该 HEAD 在 10S 记录基础上仅修复 Guard 的活动台账 Blob pin；不改动 001–006 生产运行时代码。PR 保持 OPEN / DRAFT，不合并、不发布。
+- **Guard 根因及修复**：10S 记录新增后，`tools/main_integration_guard.py` 的 `PINNED_FILES` 仍引用旧台账 Blob `ac991bc3beee7093fd6705203d5d9dc29d426c2d`，导致 07479 HEAD 的 Guard 身份检查失败。将该 pin 更新为当时活动台账 Blob `84b233b768088bdf211ce0190a74372fe012d095`；在本轮精确 HEAD 的 Main V4 Guard 与 append-only 台账检查中 SUCCESS。没有改写历史台账区段。
+- **精确 HEAD 自动化证据**：
+  - Main V4 initial integration admission：Run `51307669394` SUCCESS；完整 CJS 差分回归、无缺失/失败用例门禁、Yandex TR 票据契约、Native Chromium 上传文件身份与同元数据变更防护、17 项 Python DOM、图库联合回归、八阶段学习/试用/正式流程、离线 Chromium popup/worker/gallery、网页提取事务、历史持久化及下载验证均 SUCCESS。
+  - Download evidence consistency regression：Run `51307669534` SUCCESS；Seven-page V4 UI and offline DOM regression 与 download-evidence-regression 两个 Jobs 均 SUCCESS。
+  - Workflow syntax audit：Run `51307669506` SUCCESS。
+  - Exact-source TEST-ONLY package：Run `51307669544` SUCCESS；artifact `17652476858`，外层工件 9,027,133 bytes，外层 SHA-256 `0b0c40c7032577c1ca1821e8704dcf695d00dde99115aeceb30b632baea9157b`。内层插件 ZIP 9,036,030 bytes、206 个 runtime 文件、ZIP CRC PASS，SHA-256 `ff6873d90d6f3ca29d2debef53917908eb116dddeaa32aa8792f5914825dfb7d`；sidecar SHA 与实际计算一致。BUILD-REPORT 明确 `host_acceptance=NOT_RUN`。
+- **001–006 核销边界**：
+  - 001 F4 默认勾选/首次安装默认值与 7/7 权限生命周期 CJS 通过；实际 Chrome 网页权限弹窗及用户授权仍待 Windows 实机。
+  - 002 `management` 权限与设置页自动检测链路通过，明确只检测 NeatDownloadManager、FluxDown、IDM 三个已支持扩展，不宣称枚举所有下载器。
+  - 003 `nativeMessaging` 安装/升级权限声明通过；权限提示不等于 Native Host 已安装或握手成功，Windows Host 安装/握手 NOT_RUN。
+  - 004 Google 八地区路由/选择器契约与两种 Google 文件控件的离线 Chromium 身份测试通过；Google 八地区真实上传、Yandex KZ 首页与 Images 真实上传、OS 文件选择回执均 NOT_RUN，HOST_ACCEPTANCE 保持 OPEN。
+  - 005 图库暂停/继续/取消一级内联控件、队列语义及七界面 DOM/Chromium 自动化通过；真实 Windows Chrome 布局和操作 NOT_RUN。
+  - 006 引擎 ID/图标/地区标记/点击身份与 Yandex TR 规范路由契约通过；真实站点重定向仍 NOT_RUN。
+- **未关闭门禁**：Windows Chrome 安装/升级权限提示、Google/Yandex 真实上传与站点重定向、Native Host 状态及握手、OS 文件选择回执均 NOT_RUN。七界面人工视觉签收不作为门禁；保留自动化 DOM/Chromium 检查。BUILD-IDENTITY 的 `independent_review=NOT_RUN`、`license_review=BLOCKED for public distribution` 如实保留；当前环境无真实独立 Agent spawn，不虚报五个子代理或独立审查。
+- **交付状态**：TEST-ONLY 工件已构建并完成本轮下载回读、外层/内层 CRC、外层/内层 SHA-256 核验；不等于实机验收或正式发布。NEW_ANTI_PATTERN=NONE。
+
 ## 2026-12-23｜PR102-BATCH-10S｜001–006 精确 HEAD 自动化回归收束（代码源 HEAD da8b687324f0f2715617b231975166d0c3180a14）
 
 - **源码身份**：PR #102 / `fix/v4-host-feedback-20261207` / Manifest 4.0.0.28；本记录对应代码源 HEAD `da8b687324f0f2715617b231975166d0c3180a14`、Tree `aafed630634289acd48963263a461cd96d99bc43`。PR 保持 OPEN / DRAFT；本记录仅补齐 001–006 状态与该精确源码 HEAD 的 CI 证据，不改变产品代码或 I01–I12 状态。
