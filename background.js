@@ -4437,6 +4437,15 @@ function retryCheckpointReadOnlyRecoveryEligible(phase,cursor,tabIdentity,upload
   }catch{return false;}
 }
 
+function retryCheckpointPayloadReadbackMatches(stored,expected){
+  // chrome.storage returns structured-cloned objects; property enumeration
+  // order is not part of the persistence contract. Compare canonical object
+  // keys while preserving array order and exact serialized payload bytes.
+  const stable=value=>JSON.stringify(value??null,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)
+    ?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
+  return stable(stored)===stable(expected);
+}
+
 function retryStagedPayloadSnapshot(rows,engineId){
   if(!Array.isArray(rows)||rows.length>300||typeof engineId!=="string"||!engineId)return null;
   try{
@@ -4633,7 +4642,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     const persisted=await readGalleryTask(taskId);
     const stored=persisted?.engineStatuses?.[engine.id]?.recoveryCheckpoint;
     if(!sameTask(persisted)||stored?.checkpointDigest!==checkpoint.checkpointDigest||
-       JSON.stringify(stored?.stagedPayload||null)!==JSON.stringify(stagedPayload))
+       !retryCheckpointPayloadReadbackMatches(stored?.stagedPayload,stagedPayload))
       throw Error("RETRY_CHECKPOINT_READBACK_MISMATCH");
     return checkpoint;
   });
