@@ -58,11 +58,12 @@ t('gallery sidebar keeps all eight primary actions aligned in one 4x2 grid',()=>
  const start=gallery.indexOf('<div class="source-primary-actions"'),end=gallery.indexOf('<details id="galleryEvidenceMaintenance"',start);
  A.ok(start>=0&&end>start,'primary action wrapper must surround both action groups');
  const primary=gallery.slice(start,end);
- A.equal((primary.match(/<button\\b/g)||[]).length,8,'exactly eight primary buttons remain in the aligned group');
+ A.equal((primary.match(/<button\b/g)||[]).length,8,'exactly eight primary buttons remain in the aligned group');
  A.ok(primary.indexOf('class="source-search-actions"')<primary.indexOf('class="source-actions"'));
  A.ok(gallerySidebarCss.includes('.source-card .source-primary-actions{'));
  A.ok(gallerySidebarCss.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
  A.ok(gallerySidebarCss.includes('grid-template-rows:repeat(4,44px)'));
  A.ok(gallerySidebarCss.includes('.source-primary-actions>.source-search-actions,\\n.source-card .source-primary-actions>.source-actions{display:contents;}'));
 });
-\nconsole.log('TOTAL',n,'PASS; static product-surface contracts');
+
+console.log('TOTAL',n,'PASS; static product-surface contracts');
