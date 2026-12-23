@@ -1,3 +1,9 @@
+## 2026-12-23｜PR102-BATCH-10J｜旧 Manifest optional 基线含两项权限的测试修正（HEAD 1350a3437e6d77256836f445fe594bd8b8508856）
+
+- **精确失败**：最新 CJS 为 392/393；唯一失败 v4-n01-n06.cjs。失败断言表明历史 baseline 的 optional_permissions 本身包含 management 与 nativeMessaging；本轮把两项移入 required 后，测试仍直接沿用完整旧 optional 数组，导致期望值错误。v4-version-identity.py 也有同一潜在预期错误。
+- **修复**：两份 Manifest 对照测试在构造新 optional 预期时同时从历史 optional 中剔除 management/nativeMessaging，再加回原有四项 optional 新增项；N01–N06 测试恢复最终比较前直接还原完整历史 optional 数组，不用 slice 近似恢复。
+- **状态**：TEST_CONTRACT_PATCHED_PENDING_FINAL_HEAD_CI；保留 required/optional 唯一性检查和完整历史 Manifest 差分。
+
 ## 2026-12-23｜PR102-BATCH-10I｜Google popup VM 测试状态夹具补全（HEAD 29ad0ef0e1e47f7c2cf478644350e0a8f0306916）
 
 - **交叉检查**：popup localUploadEngine 读取全局 state.dataUrl 以判断当前是否为本地图片；函数边界解析已修正后，VM 测试上下文还需提供该既有全局状态。

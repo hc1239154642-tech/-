@@ -23,7 +23,8 @@ m=json.loads((root/'manifest.json').read_text());validate_display_version(m)
 assert m['version']=='4.0.0.28' and m['name']=='镜搜'
 old=prior('b5f5069');expected=list(old['permissions']);expected.insert(expected.index('debugger'),'alarms');expected.remove('debugger');expected.extend(['management','nativeMessaging'])
 assert m['permissions']==expected, 'only the documented alarms addition, retired CDP debugger removal, and requested management/nativeMessaging permissions are admitted'
-assert m['optional_permissions']==old['optional_permissions']+['webNavigation','webRequest','clipboardRead','contentSettings']
+expected_optional=[x for x in old['optional_permissions'] if x not in ('management','nativeMessaging')]+['webNavigation','webRequest','clipboardRead','contentSettings']
+assert m['optional_permissions']==expected_optional
 assert 'nativeMessaging' not in m['optional_permissions'] and m['permissions'].count('nativeMessaging')==1, 'nativeMessaging must be a unique required permission by user request'
 assert 'management' not in m['optional_permissions'] and m['permissions'].count('management')==1, 'management must be a unique required permission for automatic download-extension detection'
 assert 'contentSettings' not in m['permissions'] and m['optional_permissions'].count('contentSettings')==1, 'clipboard site rules must remain optional and unique'
