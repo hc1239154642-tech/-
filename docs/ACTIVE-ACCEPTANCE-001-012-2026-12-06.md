@@ -1,3 +1,15 @@
+## 2026-12-23｜PR102-BATCH-1-BING-DUAL-SELECTOR-REGRESSION-FIX-11
+
+- **基线**：修复前 PR HEAD `580673caa01917d8e9fd62d6995f717d9e3c9457`；修复提交后 HEAD `19c9971dbd4c59c36159e42a0e5f254dbe8ae532`。PR #102 仍 OPEN / DRAFT，未合并。
+- **失败证据**：旧 HEAD Download evidence Run `51235497481` / Job `158259443777` 的 Step 13 `Yandex KZ homepage manual-picker and Images dual-entry regression` 中，`tests/main-v4-visual-upload-recovery.cjs` 的 Bing 相关 3/6 断言失败；日志明确显示测试期待 `#sb_fileinput[type=file]`，而生产 `background.js::directUploadSelector()` 与 `adapters/upload-runtime.js` 已一致返回 `#sb_fileinput[type=file],#sbi_file[type=file]`。此外，测试模拟 DOM 对组合选择器没有正确返回文件输入，导致按钮查询误收按钮集合。属于测试夹具/断言与现行生产契约漂移，不是证据支持的生产上传逻辑缺陷。
+- **实际修复**：更新 `tests/main-v4-visual-upload-recovery.cjs`：模拟 DOM 依据输入选择器语义区分文件输入与按钮查询，并同时识别 Bing 两种精确 provider input；两处 Bing 直接选择器契约断言更新为双选择器。未修改生产适配器、未放宽站点域名/输入唯一性/安全检查，也未删除失败用例。
+- **Guard 身份闭环**：测试 Blob `188deb166b0e191fa71e512f2a9bd40dbbfe49fc` → `3a8ef1ab1ecb54071c6789e64345986cc734bd9e`；`tools/main_integration_guard.py` 三处精确授权/补充 pin 已同步。测试提交 `16560afdaef6ec3d80465891952943c3c4f79fb4`；Guard pin 提交 `19c9971dbd4c59c36159e42a0e5f254dbe8ae532`。
+- **新 HEAD 已取得验证**：Push Run `51235821467` 和 PR Run `51235825241` 的 Workflow syntax audit 均实际 PASS；Guard pin 复核为新测试 Blob 命中3处、旧 Blob 命中0处。TEST-ONLY package Run `51235825123` 为 SKIPPED，不是包构建通过。
+- **仍待执行**：上述修复尚未取得新 HEAD 的完整 CJS / Download / Main admission / Chromium / 七界面 / Windows Native Host 复测结果。旧 HEAD 下载 Job 的其余第4–12步 PASS 不可移作新 HEAD 证据；旧 HEAD 的 Bing 3项失败已作为测试夹具修复依据保留。真实 Bing/Yandex TR 网站上传、用户 Windows Chrome 桌面行为仍 NOT_RUN。
+- **交付状态**：TEST_FIX_COMMITTED / GUARD_PIN_UPDATED / WORKFLOW_SYNTAX_PASS / FULL_REGRESSION_PENDING / HOST_NOT_RUN。保持 PR Draft；不打包、不合并、不发布。没有可调用的真实子 Agent spawn 能力，本轮为单 Agent 源码审查与修改。
+
+---
+
 ## 2026-12-23｜PR102-BATCH-1-GALLERY-8-ACTION-ALIGNMENT-AND-DIAGNOSTIC-CODE-PRESERVATION-10
 
 - **用户反馈**：左侧 8 个主操作应固定为 4 行 × 2 列并对齐；Bing 报告 `RETRY_CHECKPOINT_READBACK_MISMATCH`，Yandex TR 引擎筛选后显示 0 张但原任务有 50 张，要求筛选不阻断单引擎重新选择/重搜。
