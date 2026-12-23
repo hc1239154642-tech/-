@@ -54,6 +54,8 @@ A.equal(crossOrigin.status,'ambiguous');A.ok(crossOrigin.metrics.truncationReaso
 const crossOriginWithExact=api.scan('google-lens',page([input()],[],[{contentDocument:{location:{origin:'https://other.example'},querySelectorAll:()=>[]}}]));
 A.equal(crossOriginWithExact.status,'input-ready');A.equal(crossOriginWithExact.metrics.eligibleInputs,1);
 A.equal(crossOriginWithExact.metrics.probeComplete,false);A.equal(crossOriginWithExact.metrics.excludedCrossOriginFrames,1);
+const bingGeneric=input({name:'sbi_upload',id:'visual-upload',parentClass:'sbi-visual-search'});
+A.equal(api.scan('bing-visual',page([bingGeneric],[],[],'www.bing.com')).status,'not-found','Bing refuses generic sbi/visual-looking file inputs');
 const bingExact=input({name:'',id:'sb_fileinput'});
 const bingAlternate=input({name:'',id:'sbi_file'});
 const bingAlternateHit=api.scan('bing-visual',page([bingAlternate],[],[],'www.bing.com'));

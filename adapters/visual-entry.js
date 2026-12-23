@@ -545,6 +545,12 @@
     const exact=exactHostInput("yandex",root);
     return exact||{status:"not-found"};
   }
+  // Bing Visual Search accepts only its two verified upload identities.
+  // Do not rank arbitrary sbi/visual-looking inputs as equivalent targets.
+  if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId)){
+    const exact=exactHostInput("bing",root);
+    return exact||{status:"not-found"};
+  }
   if(pinterestId(engineId))return pinterestSurface(root);
   const specific=/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId)?"google":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId)?"bing":engineId==="baidu"?"baidu":engineId==="sogou-visual"?"sogou":null;
   if(specific)return exactHostInput(specific,root)||scanSpecific(specific,root);
