@@ -748,7 +748,8 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
   const current = new URL(tab.url);
   if(engine.id==="yandex-tr"&&isYandexTrRemoteImageResultRoute(engine,current.href))throw Error("UPLOAD_TARGET_IS_RESULT_PAGE");
   const expected = new URL(uploadHome(engine));
-  if((/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||engine.id==="yandex-kz-reverse-images"||engine.id==="yandex-tr")&&!allowedRegionalEntry(engine,current.href))throw Error("UPLOAD_TARGET_HOST_MISMATCH");
+  const googleRegional=engine.category==="reverse"&&/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engine.id);
+  if((googleRegional||/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||engine.id==="yandex-kz-reverse-images"||engine.id==="yandex-tr")&&!allowedRegionalEntry(engine,current.href))throw Error("UPLOAD_TARGET_HOST_MISMATCH");
   const knownRedirect = /^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id)&&allowedRegionalEntry(engine,current.href) || engine.id==="sogou-visual"&&["pic.sogou.com","image.sogou.com"].includes(current.hostname)||engine.id.startsWith("yandex") && isYandexSearchHost(current.hostname) ||
     /^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id) && current.protocol==="https:" && allowedRegionalEntry(engine,current.href) ||
     engine.id === "lenso" && /^(?:www\.)?lenso\.ai$/.test(current.hostname) ||
@@ -2846,11 +2847,25 @@ function allowedRegionalEntry(engine,url){
       // Rebind only to the configured provider/market's equivalent landing
       // page. A result, account page, unknown query or changed market is not
       // permission to submit a new file.
-      const sharedGoogleHome=google&&host(u.hostname)==="google.com";
+      const exactGoogleMarket=google&&host(u.hostname)===host(home.hostname);
+      const sharedGoogleHome=google&&host(u.hostname)==="google.com"&&!exactGoogleMarket;
       if(u.hash||home.protocol!=="https:"||home.port||home.username||home.password||(host(u.hostname)!==host(home.hostname)&&!sharedGoogleHome))return false;
       if(google&&(!/^(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(u.hostname)||u.pathname!=="/"))return false;
       if(bing&&(!/^(?:www\.)?bing\.com$/.test(u.hostname)||!/^\/images\/?$/.test(u.pathname)))return false;
       const keys=google?["hl","gl"]:["mkt","setlang"];
+      if(google){
+        if(![...u.searchParams.keys()].every(k=>keys.includes(k)))return false;
+        return keys.every(k=>{
+          const actual=u.searchParams.getAll(k),expected=home.searchParams.getAll(k);
+          if(actual.length>1||expected.length>1)return false;
+          // A country-specific Google hostname is itself market evidence.
+          // Google may omit locale parameters on a canonical regional redirect,
+          // but any parameter that remains must still match the configured region.
+          if(exactGoogleMarket)return actual.length===0||actual[0]===expected[0];
+          // Shared google.com cannot prove a market from its hostname.
+          return actual.length===expected.length&&actual[0]===expected[0];
+        });
+      }
       return [...u.searchParams.keys()].every(k=>keys.includes(k))&&[...home.searchParams.keys()].every(k=>keys.includes(k))&&keys.every(k=>u.searchParams.getAll(k).length<=1&&home.searchParams.getAll(k).length<=1&&u.searchParams.get(k)===home.searchParams.get(k));
     }
     if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return /^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/.test(u.hostname)&&/^\/(?:[a-z]{2}\/)?lens-search\/?$/.test(u.pathname)&&!u.search;
@@ -3147,6 +3162,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       if(!pageLoadCompleted){
         engineStatuses[engine.id]={...engineStatuses[engine.id],
           pageLoadWarning:"PAGE_LOAD_TIMEOUT",stage:"PAGE_LOAD_TIMEOUT_CONTINUED"};
+        if(engine.id.startsWith("google-lens"))void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab.id,
+          stage:"COLLECTOR_PAGE_READY_TIMEOUT",status:"searching",errorCode:"PAGE_LOAD_TIMEOUT"}]);
         await publish(true);
       }
       // Slow SPA pages may be usable before browser 'complete'; continue the
@@ -3374,6 +3391,9 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         :stage==="FILE_INPUT_SET"?"UPLOAD_NOT_CONFIRMED"
         :stage==="RESULT_READY"?"RESULT_PARSE_EMPTY"
         :stage==="PAGE_LOADED"?"UPLOAD_FAILED":"TASK_FAILED");
+      if(engine.id.startsWith("google-lens")&&shouldAutoUploadLocalImage(engine,input))
+        void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,
+          stage:"GOOGLE_UPLOAD_PIPELINE_FAILED",status:"failed",durationMs:Date.now()-startedAt,errorCode:diagnosis}]);
       const needsHuman=engine.id==="tineye"&&/SITE_REQUIRES_VERIFICATION|captcha|human verification/i.test(reason);
       const unreachable=engine.id==="yandex-ge"&&/ERR_|NET::|network|unreachable|timed out|timeout|无法访问|cannot access|SEARCH_TAB_REMOVED/i.test(reason);
       const retained=[...collected.values()].some(item=>item.engineId===engine.id);

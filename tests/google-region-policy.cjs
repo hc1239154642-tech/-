@@ -18,6 +18,16 @@ for(const row of rows){
  A.equal(allowed(row,canonical),true,'canonical host admitted: '+row.id);
  const shared=new URL(canonical);shared.hostname='www.google.com';
  A.equal(allowed(row,shared.href),true,'shared Google host with exact market admitted: '+row.id);
+ if(row.id!=='google-lens'){
+  const normalized=new URL(canonical);normalized.search='';
+  A.equal(allowed(row,normalized.href),true,'regional ccTLD remains admitted when Google omits hl/gl: '+row.id);
+  const partial=new URL(canonical);partial.searchParams.delete('gl');
+  A.equal(allowed(row,partial.href),true,'regional ccTLD permits an omitted gl while retaining matching hl: '+row.id);
+  const wrongMarket=new URL(canonical);wrongMarket.searchParams.set('gl','US');
+  A.equal(allowed(row,wrongMarket.href),false,'regional ccTLD rejects an explicit mismatched market: '+row.id);
+  const wrongLanguage=new URL(canonical);wrongLanguage.searchParams.set('hl','xx');
+  A.equal(allowed(row,wrongLanguage.href),false,'regional ccTLD rejects an explicit mismatched language: '+row.id);
+ }
 }
 A.equal(allowed(rows.find(x=>x.id==='google-lens-jp'),'https://www.google.com/?hl=ja&gl=JP'),true,'observed JP Google homepage accepted');
 const jp=rows.find(x=>x.id==='google-lens-jp');
@@ -35,12 +45,21 @@ for(const bad of [
  'https://user@www.google.com/?hl=ja&gl=JP'
 ])A.equal(allowed(jp,bad),false,'unsafe or mismatched host/route/query rejected: '+bad);
 A.equal(allowed(rows[0],'https://www.google.com/?hl=en&gl=US'),false,'default US route does not inherit a foreign market');
+A.equal(allowed(jp,'https://www.google.com/'),false,'shared Google host without explicit region is rejected');
+A.equal(allowed(jp,'https://www.google.com/?hl=ja'),false,'shared Google host missing gl is rejected');
 
 const visualEntry=fs.readFileSync('adapters/visual-entry.js','utf8');
 const uploadRuntime=fs.readFileSync('adapters/upload-runtime.js','utf8');
 A.ok(visualEntry.includes("input[type='file'][jsname='pvR4Pb']"),'Google exact input census recognizes pvR4Pb');
 A.ok(visualEntry.includes('String(node?.getAttribute?.("jsname")||"")==="pvR4Pb"'),'Google exact identity verifies jsname');
 A.ok(uploadRuntime.includes('input[type=file][jsname=pvR4Pb]'),'Google direct handoff accepts pvR4Pb');
+const uploadStart=background.indexOf('async function uploadSearchImage(');
+const uploadGateEnd=background.indexOf('const knownRedirect',uploadStart);
+const uploadGate=background.slice(uploadStart,uploadGateEnd);
+A.ok(uploadGate.includes('const googleRegional=engine.category==="reverse"'),'Google region upload gate is explicitly scoped to reverse-image engines');
+A.ok(uploadGate.includes('googleRegional||')&&uploadGate.includes('allowedRegionalEntry(engine,current.href)'),'Google region policy is enforced before document binding, including fallback paths');
+A.ok(background.includes('stage:"GOOGLE_UPLOAD_PIPELINE_FAILED"'),'Google pipeline failures receive a dedicated stage and classified error code');
+A.ok(background.includes('stage:"COLLECTOR_PAGE_READY_TIMEOUT"'),'Google page-ready timeout is separately observable before document binding');
 const directSelectorStart=background.indexOf('function directUploadSelector(engine,entryUrl){');
 const directSelectorEnd=background.indexOf('\nasync function probeDirectUploadControl',directSelectorStart);
 A.ok(directSelectorStart>=0&&directSelectorEnd>directSelectorStart,'Google direct upload selector resolver exists');
