@@ -3,6 +3,7 @@ const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'
 const read=p=>fs.readFileSync(p,'utf8');
 const popup=read('popup.html'),css=read('popup.css'),options=read('options.html'),group=read('group-management.html'),bg=read('background.js');
 const hub=read('resource/hub.html'),lab=read('visual-v4/index.html'),researchLab=read('research/v4-visual-lab/index.html'),researchLabJs=read('research/v4-visual-lab/lab.js');
+const gallery=read('gallery.html'),gallerySidebarCss=read('gallery-sidebar-layout.css');
 let n=0;function t(name,fn){fn();console.log('PASS',++n,name);}
 const tabs=[...popup.matchAll(/class="tab[^"]*" data-tab="([^"]+)"/g)].map(x=>x[1]);
 t('four product panels remain peers in the work view',()=>A.deepEqual(tabs,['reverse','keyword','resource','lab']));
@@ -53,4 +54,15 @@ t('full workspace deep link preserves the selected subview',()=>{A.ok(popupJs.in
 t('workspace status shortcut is separate from panel navigation',()=>{A.ok(popup.includes('data-engine-registry-status data-compact'));A.ok(read('workspace-registry-status.js').includes('chrome.tabs.create'));});
 t('M144 workflow keeps one push trigger and manual dispatch without duplicate PR runs',()=>{const w=read('.github/workflows/jingsou-m144-regression.yml');const m=w.match(/^on:\s*\n([\s\S]*?)(?=^permissions:)/m);A.ok(m);A.ok(m[1].includes('workflow_dispatch:'));A.ok(/^  push:/m.test(m[1]));A.ok(m[1].includes('fix/144-unified-registry-ui-batch'));A.ok(!/^  pull_request:/m.test(m[1]));});
 
-console.log('TOTAL',n,'PASS; static product-surface contracts');
+t('gallery sidebar keeps all eight primary actions aligned in one 4x2 grid',()=>{
+ const start=gallery.indexOf('<div class="source-primary-actions"'),end=gallery.indexOf('<details id="galleryEvidenceMaintenance"',start);
+ A.ok(start>=0&&end>start,'primary action wrapper must surround both action groups');
+ const primary=gallery.slice(start,end);
+ A.equal((primary.match(/<button\\b/g)||[]).length,8,'exactly eight primary buttons remain in the aligned group');
+ A.ok(primary.indexOf('class="source-search-actions"')<primary.indexOf('class="source-actions"'));
+ A.ok(gallerySidebarCss.includes('.source-card .source-primary-actions{'));
+ A.ok(gallerySidebarCss.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
+ A.ok(gallerySidebarCss.includes('grid-template-rows:repeat(4,44px)'));
+ A.ok(gallerySidebarCss.includes('.source-primary-actions>.source-search-actions,\\n.source-card .source-primary-actions>.source-actions{display:contents;}'));
+});
+\nconsole.log('TOTAL',n,'PASS; static product-surface contracts');
