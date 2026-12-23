@@ -43,7 +43,15 @@ A.ok(nativeOnlyAt>=0&&genericInjectionAt>nativeOnlyAt,'homepage must take the na
 A.ok(background.includes('engine.id==="yandex-kz"?await withUploadTabFocus(workerTab.id,galleryTab.id,runReadiness):await runReadiness()'),'manual homepage picker must foreground the collector tab for the user gesture and restore the gallery after result readiness');
 A.ok(background.includes('u.pathname==="/images/search"')&&background.includes('u.searchParams.get("rpt")==="imageview"')&&background.includes('u.searchParams.get("img_url")'),'Images submission route must be explicit and fenced');
 const runtime=fs.readFileSync('adapters/upload-runtime.js','utf8');
-A.ok(runtime.includes('if(target==="yandex-kz"){mark("FAILED",{code:"KZ_NATIVE_PICKER_MANUAL_ONLY"})'),'upload runtime must fail closed for homepage automation');
+const homeStart=runtime.indexOf('if(target==="yandex-kz"){');
+const imagesStart=runtime.indexOf('if(target==="yandex-kz-reverse-images"){',homeStart);
+A.ok(homeStart>=0&&imagesStart>homeStart,'homepage and Images upload branches remain independent');
+const homeRuntime=runtime.slice(homeStart,imagesStart);
+A.ok(homeRuntime.includes('while(Date.now()<deadline)'),'homepage waits only within its bounded initialization deadline');
+A.ok(homeRuntime.includes('JingSouVisualEntry.scan(target)')&&homeRuntime.includes('hit.status==="input-ready"'),'homepage accepts only an observed exact webpage file input');
+A.ok(homeRuntime.includes('await wait(500)'),'homepage rechecks delayed DOM control in bounded intervals');
+A.ok(homeRuntime.includes('UPLOAD_CONTROL_INIT_TIMEOUT')&&homeRuntime.includes('KZ_NATIVE_PICKER_MANUAL_ONLY'),'homepage reports timeout separately from manual native-picker requirement');
+A.doesNotMatch(homeRuntime,/hit\.button\.click\(\)|chrome\.fileSystem|showOpenFilePicker/,'extension never opens the OS-native picker on behalf of the user');
 const visual=fs.readFileSync('adapters/visual-entry.js','utf8');
 A.ok(visual.includes('KZ_NATIVE_PICKER_MANUAL_ONLY'),'homepage camera is user-gesture only');
 A.ok(visual.includes('yandex-kz-reverse-images'),'Images page uses its own entry identity');
