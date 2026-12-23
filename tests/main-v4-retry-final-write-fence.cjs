@@ -70,6 +70,24 @@ async function verifyGalleryStorageRevisionCAS(){
  A.equal(data["galleryTask:"+first.taskId].galleryWriteRevision,3,"named/active alias revision divergence fails closed");
  console.log("PASS gallery storage revision CAS rejects stale multi-page and post-worker-restart replacements");
 }
+function verifyRetryCheckpointPayloadReadbackCanonicalization(){
+ const source=fs.readFileSync("background.js","utf8");
+ const start=source.indexOf("function retryCheckpointPayloadReadbackMatches(");
+ const end=source.indexOf("\nfunction retryStagedPayloadSnapshot(",start);
+ A.ok(start>=0&&end>start,"retry checkpoint canonical readback helper exists");
+ const compare=new Function(source.slice(start,end)+";return retryCheckpointPayloadReadbackMatches;")();
+ const expected={version:1,engineId:"yandex-tr",count:1,byteLength:24,serialized:'[{"engineId":"yandex-tr"}]'};
+ const reordered={serialized:expected.serialized,byteLength:24,count:1,engineId:"yandex-tr",version:1};
+ A.equal(compare(reordered,expected),true,"storage key reordering is not a payload mutation");
+ A.equal(compare({...reordered,count:2},expected),false,"actual payload changes remain rejected");
+ A.equal(compare(null,undefined),true,"both absent optional payloads compare equally");
+ A.equal(compare([1,2],[2,1]),false,"array order remains part of the payload contract");
+ A.match(source,/!retryCheckpointPayloadReadbackMatches\(stored\?\.stagedPayload,stagedPayload\)/,
+  "persistRetryCheckpoint uses canonical payload readback rather than raw object key order");
+ console.log("PASS retry checkpoint readback canonicalizes object keys without relaxing payload equality");
+}
+verifyRetryCheckpointPayloadReadbackCanonicalization();
+
 function verifyRetryRecoveryStatusFence(){
  const source=fs.readFileSync("background.js","utf8");
  const start=source.indexOf("function retryCheckpointStatusEligible("),end=source.indexOf("\nfunction retryUploadReceiptConfirmed",start);
