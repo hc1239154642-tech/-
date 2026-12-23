@@ -1533,7 +1533,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-learner-marker-archive.cjs', 'blob': ('100644', '7e4f389925e0531336313149128cc73d58c06179')},
             {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
             {'path': 'tests/m148-yandex-tr-recovery-gallery-contract.cjs', 'blob': ('100644', '24dbdbe0f0aa5f15a96da2c48af04e08dd2168ce')},
-            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', 'a0fea82d3a8da627bf65c79e58f77815e78dc243')},
+            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '2119e6d8917e07cbaff2bc741c923e30368d4303')},
         ],
 
 
@@ -2566,7 +2566,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', 'a4e6d23feff517cba21266ef092bcdf5f52ebc6a')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'a076bd75d5719b3a643912f5fa1cac2e6af70f79')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '33a832ee3f88ffafdc000793911c4bd1c8285296')},
-            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', 'a0fea82d3a8da627bf65c79e58f77815e78dc243')},
+            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '2119e6d8917e07cbaff2bc741c923e30368d4303')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'cbc6dcfa2735981279d1b5ebc471e283465637f2')},
             {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', 'e41710d699582def004ff437f577cc38db10ede5')},
             {'path': 'tests/v4-r13-extraction-dom.py', 'blob': ('100644', '13a12bc31c54b11f129a04f98b2fbc6b56a4879d')},
@@ -2686,7 +2686,7 @@ AUTHORIZED = {
         'test_blob': ('100644', 'bbe68127d8b23aed3930fdcfd95589c17c892a71'),
         'tests': [
             {'path': 'tests/main-v4-m151-identity-compat.cjs', 'blob': ('100644', 'bbe68127d8b23aed3930fdcfd95589c17c892a71')},
-            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', 'a0fea82d3a8da627bf65c79e58f77815e78dc243')},
+            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '2119e6d8917e07cbaff2bc741c923e30368d4303')},
             {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', 'be9eba02e75b0b1efe1c55d247f158435e4ab3ab')},
         ],
 
@@ -3655,7 +3655,7 @@ PINNED_FILES = (
     ('tests/main-v4-recording-control-guidance.cjs', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'),
     ('tests/main-v4-recording-source-history.cjs', 'edf6a5cfe31984b345332acf569c55378b366d9d'),
     ('tests/main-v4-retry-final-write-fence.cjs', '33a832ee3f88ffafdc000793911c4bd1c8285296'),
-    ('tests/main-v4-gallery-retry-generation.cjs', 'a0fea82d3a8da627bf65c79e58f77815e78dc243'),
+    ('tests/main-v4-gallery-retry-generation.cjs', '2119e6d8917e07cbaff2bc741c923e30368d4303'),
     ('tests/global-search-task-manager.cjs', 'a076bd75d5719b3a643912f5fa1cac2e6af70f79'),
     ('tests/gallery-retry-queue.cjs', 'a99a0874cd5cf8210805b23d9975b34c4e206490'),
     ('tests/main-v4-retry-original-group.cjs', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f'),
@@ -3689,7 +3689,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', '9f4df6e394479d5401a977fa5e4d19d045a4cad3'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '660ca6ec9ced1ee6eb4195f1ab3d43b251e3f8d0'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '6e89a8db5c4e5f9725e62985fcf29e3e7a93245e'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),
