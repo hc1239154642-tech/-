@@ -3822,3 +3822,12 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - **精确 Blob**：gallery.html `ff15006ba8f5ed173133d9ce928c7f601450b17b`；gallery.js `35aefeda3ae20dd1e3b7d3779f6be3fb2aaffd04`；gallery.css `702aef40e317a061e1a8ce127a9ff8f5858b8a9b`；tests/gallery-retry-queue.cjs `39a66ef2e01fdc0ba15aacf1b7a5c3c6c4a02677`。
 - **测试边界**：已增加静态 DOM/状态契约断言；当前会话没有仓库本地 shell/浏览器执行环境，尚未在本地运行 CJS、Chromium 或真实 Windows Chrome。必须等待最新 HEAD 的 Guard / CI 结果；CI 通过也不替代 Windows 实机视觉与交互验收。
 - **准入状态**：SOURCE_PATCHED / GUARD_PIN_UPDATED / TEST_ADDED / CI_PENDING / WINDOWS_CHROME_PENDING。PR #102 保持 Draft，不打包、不合并、不发布。
+
+
+## 2026-12-23｜PR102-BATCH-6-RETRY-QUEUE-HARNESS-FIX-17
+
+- **CI 根因**：Run `51246573281` 的 `download-evidence-regression` 中图库重搜代次联测为 42/43。唯一失败 `retry unchanged` 断言成功回执的数量 `3` 未写入摘要。生产 `gallery.js` 队列 `onChange` 回调在每个事件先调用 `syncGalleryCommandButtons(snapshot)`，但该回归测试只抽取了队列回调代码片段，未向隔离执行环境注入该真实生产 helper；helper 的 ReferenceError 被队列通知层保护性吞掉，导致后续成功状态投影没有运行。此为测试 harness 环境不完整，不是生产源码失败。
+- **修复**：`tests/main-v4-gallery-generation-joint.cjs` 从当前 `gallery.js` 精确抽取并编译真实 `syncGalleryCommandButtons(snapshot)`，注入队列回调的隔离环境，保留成功回执摘要和代次隔离断言，不删除、不弱化原断言。新测试 Blob：`cf9284676254c5860df21257cfe71fd98a4f0ee5`；Guard 对应 pin 已更新。
+- **验证边界**：当前工具会话没有仓库本地 shell，不能声称已本地执行该 CJS。必须由新 HEAD CI 重跑确认 43/43；此外 Windows Chrome 实机上传及 UI 视觉验收仍未完成。
+- **Native Host 资源决策**：用户明确要求取消仅为浏览器扩展交付而构建的 Windows x64 Native Host。Run `51246573283` 的 `kz-native-host-windows` job 已显示 cancelled；不再为普通 Chrome 扩展生成 EXE 安装器。浏览器交付保持 admission-gated ZIP / 解压目录；只有将来确认必须使用 Native Messaging 时才重新评估 Native Host。
+- **准入状态**：TEST_HARNESS_PATCHED / GUARD_PIN_UPDATED / CI_RERUN_PENDING / WINDOWS_CHROME_PENDING。PR #102 保持 Draft，不合并、不发布。
