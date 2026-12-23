@@ -205,3 +205,19 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  console.log('PASS throwing current-generation fence fails closed without wedging manager submission');
  console.log('TOTAL 13/13 PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+// Results-page command menu: controls stay discoverable and reflect live queue state.
+const fs=require('node:fs');
+const html=fs.readFileSync(require.resolve('../gallery.html'),'utf8');
+const gallery=fs.readFileSync(require.resolve('../gallery.js'),'utf8');
+const styles=fs.readFileSync(require.resolve('../gallery.css'),'utf8');
+A.ok(html.indexOf('id="openFilter"')<html.indexOf('id="openGalleryCommands"'),'task command trigger must sit immediately after the filter action');
+A.ok(html.includes('id="galleryCommandPopover"')&&html.includes('id="galleryRetryQueueControls"'),'task commands must remain in the persistent command popover');
+for(const id of ['pauseGalleryRetryQueue','resumeGalleryRetryQueue','cancelGalleryRetryQueue'])A.ok(html.includes('id="'+id+'"'),'missing command '+id);
+A.ok(!html.includes('id="galleryRetryQueueControls" class="notice gallery-retry-queue-controls" role="group" aria-label="多引擎重搜队列" hidden'),'legacy status-row hiding must be removed');
+A.ok(gallery.includes('syncGalleryCommandButtons(snapshot)'),'queue events must update command availability from the queue snapshot');
+A.ok(gallery.includes('remaining>0&&!paused&&!cancelling')&&gallery.includes('remaining>0&&paused&&!cancelling')&&gallery.includes('remaining>0&&!cancelling'),'pause/resume/cancel availability must be derived independently');
+A.ok(gallery.includes('aria-disabled')&&gallery.includes('is-command-disabled')&&gallery.includes('is-command-enabled'),'command state must expose accessible and visual state');
+A.ok(gallery.includes('id="openGalleryCommands"')===false,'event binding uses selector rather than embedding markup');
+A.ok(styles.includes('.gallery-retry-queue-controls button.is-command-disabled')&&styles.includes('background:#e9eaed')&&styles.includes('background:#fff'),'disabled commands use gray texture and enabled commands use white');
+console.log('PASS persistent command menu placement, command wiring, queue-state availability and gray/white styling');
