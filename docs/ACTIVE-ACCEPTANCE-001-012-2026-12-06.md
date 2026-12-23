@@ -1,3 +1,12 @@
+## 2026-12-23｜PR102-BATCH-10K｜最新 HEAD 阶段证据回写（HEAD 38630bb361707c6033e2dc2e4b4a3803b71cc4ad）
+
+- 完整 CJS：Main V4 run 51275248960 / Job 158389592159；PR merge checkout 3c7f520de61ad83b462627bb7e9f4bbd2db41b24；报告 Artifact 17637253581；393 总用例 / 393 PASS / 0 FAIL；missing_test=[]、changed_test_failure=[]、new_failure_same_test=[]、prior_failure_still_open=[]。Artifact SHA-256 c182272332679bc387b3902f356e68cdcec5e0baf989a2d6273a77ea98ef0ba3；JSON SHA-256 d47d9cd70df5bbbb2db00bcb47c89ffd3ecfc3d96e5a39afef7f2749f673ef63。Native Host protocol 明确 delegated 为 optional-native-host-not-built，不冒充协议通过。
+- 下载证据回归：Run 51275248934 / download-evidence-regression Job 158389419459 SUCCESS；Yandex KZ 双入口、下载字节/哈希/图库恢复、跨引擎来源、Guard 与 Chromium 相关步骤通过。
+- 七界面 DOM：Run 51275248934 / Job 158389418728；Original Python DOM/Host scope、Yandex 入口歧义、书签图库/Resource Hub、两个设置页统一引擎管理器、学习记录器/标记工具栏、八阶段学习流程、四面板导航均 PASS；Offline Chromium popup/worker/gallery smoke 正在执行。
+- Main admission：CJS、M149 Yandex TR 输出安全/回执身份/归档契约、Manifest 碰撞回归及工具语法已 PASS；离线 Chromium 集成尚未结束。
+- 边界：Windows Chrome、真实 Google 各地域上传、Yandex KZ 两 URL 实站上传、Yandex TR 实际重定向/上传、Native Host 是否已安装/连接均 NOT_RUN。候选 ZIP 尚未交付，等待最新 HEAD 的完整门禁完成。
+- 状态：CJS_393_393_PASS / DOWNLOAD_EVIDENCE_PASS / GUARD_PASS / PYTHON_DOM_PASS / OFFLINE_CHROMIUM_PENDING / REAL_HOST_NOT_RUN。
+
 ## 2026-12-23｜PR102-BATCH-10J｜旧 Manifest optional 基线含两项权限的测试修正（HEAD 1350a3437e6d77256836f445fe594bd8b8508856）
 
 - **精确失败**：最新 CJS 为 392/393；唯一失败 v4-n01-n06.cjs。失败断言表明历史 baseline 的 optional_permissions 本身包含 management 与 nativeMessaging；本轮把两项移入 required 后，测试仍直接沿用完整旧 optional 数组，导致期望值错误。v4-version-identity.py 也有同一潜在预期错误。
