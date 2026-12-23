@@ -525,7 +525,7 @@ AUTHORIZED = {
     },
     'adapters/upload-runtime.js': {
         'before': ('100644', 'dfcc89460f2a0b1b1227bfebe54581561ad17acd'),
-        'after': ('100644', '394859bc23e3f38b988d07bbed54666157ff00c9'),
+        'after': ('100644', '94545aa9107f22b19e95eb99790a0a0f2b852001'),
         'test': 'tests/main-v4-upload-file-identity.cjs',
         'test_blob': ('100644', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
 
@@ -3082,9 +3082,9 @@ AUTHORIZED = {
     },
     'tests/yandex-kz-visual-entry.cjs': {
         'before': ('100644', '74a132b7e7aa9befddcda2596967cada6c0c7291'),
-        'after': ('100644', 'c07c60ba1e7d478623b1ce5a40fc07976e00ac36'),
+        'after': ('100644', 'd0c01f347f6e03ac7146dd84ffdfebee879255f0'),
         'test': 'tests/yandex-kz-visual-entry.cjs',
-        'test_blob': ('100644', 'c07c60ba1e7d478623b1ce5a40fc07976e00ac36'),
+        'test_blob': ('100644', 'd0c01f347f6e03ac7146dd84ffdfebee879255f0'),
 
 
 
@@ -3680,7 +3680,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', 'd9c8b070d00dd284896fecf087a29242044c1aeb'),
     ('.github/workflows/browser-test-package.yml', '9f4df6e394479d5401a977fa5e4d19d045a4cad3'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'edda57a3a4b21b47456f46b2abba62fd6d2bc94e'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'a9e9acb39cc131607699b93df9c4ce1a96669cb7'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),
