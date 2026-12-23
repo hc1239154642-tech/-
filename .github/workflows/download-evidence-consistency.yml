@@ -52,6 +52,8 @@ on:
       - "tests/r15-s63-r12-site-pagination-policy.cjs"
       - "tests/main-v4-retry-final-write-fence.cjs"
       - "tests/main-v4-bing-google-context-recovery.cjs"
+      - "tests/main-v4-search-never-auto-download.cjs"
+      - "tests/main-v4-readiness-first-images-joint.cjs"
       - "tests/ad-chromium-page-extraction.py"
       - "tests/download-verification-fence.py"
       - "tests/main-v4-download-picker-attempt-fence.cjs"
@@ -154,6 +156,7 @@ jobs:
           node tests/r15-s63-r12-site-pagination-policy.cjs
           node tests/main-v4-retry-final-write-fence.cjs
           node tests/main-v4-bing-google-context-recovery.cjs
+          node tests/main-v4-readiness-first-images-joint.cjs
       - name: Engine registry, capability map and fair scheduler regression
         run: |
           node tests/engine-registry.cjs
@@ -161,6 +164,7 @@ jobs:
           node tests/gallery-retry-queue.cjs
           node tests/global-search-task-manager.cjs
           node tests/main-v4-gallery-retry-generation.cjs
+          node tests/main-v4-search-never-auto-download.cjs
       - name: Yandex KZ homepage manual-picker and Images dual-entry regression
         run: |
           node tests/yandex-kz-dual-engine-contract.cjs
