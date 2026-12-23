@@ -8,10 +8,10 @@ A.ok(galleryLayoutCss.includes('.source-card .source-evidence-maintenance{'),'ev
 A.ok(galleryLayoutCss.includes('.source-card .source-evidence-maintenance-actions{margin-top:8px;}'),'evidence maintenance controls retain independent spacing');
 
 const api=context.JingSouVisualEntry,runtime=fs.readFileSync('adapters/upload-runtime.js','utf8');
-function input({name='encoded_image',id='',parentClass='',hidden=false,disabled=false,capture=false,files=[]}={}){
- const attrs={name,id,class:'',accept:'image/*'};
+function input({name='encoded_image',id='',parentClass='',className='',hidden=false,disabled=false,capture=false,files=[]}={}){
+ const attrs={name,id,class:className,accept:'image/*'};
  const parent=parentClass?{id:'',className:parentClass,parentElement:null,getAttribute:k=>k==='class'?parentClass:null,getRootNode:()=>({})}:null;
- return {localName:'input',type:'file',name,id,className:'',accept:'image/*',files,disabled,isConnected:true,hidden,parentElement:parent,form:null,
+ return {localName:'input',type:'file',name,id,className,accept:'image/*',files,disabled,isConnected:true,hidden,parentElement:parent,form:null,
   getAttribute:k=>attrs[k]??null,hasAttribute:k=>k==='capture'?capture:Object.hasOwn(attrs,k),
   matches:s=>s===':disabled,[capture],[aria-disabled=true]'?(disabled||capture):false,
   closest:s=>s==='.related-search-upload'&&parent?parent:null,getRootNode:()=>({})};
@@ -26,6 +26,11 @@ function page(files=[],nodes=[],frames=[],hostname='lens.google.com'){return {lo
   if(selector.includes('button'))return nodes;
   return [];
  },querySelector:()=>null};}
+const trGeneric=input({name:'image',id:'unrelated',parentClass:'generic-upload'});
+A.equal(api.scan('yandex-tr',page([trGeneric],[],[],'www.yandex.com.tr')).status,'not-found','Yandex TR never selects a generic image file input');
+const trExact=input({name:'',id:'',className:'CbirCore-FileInput'});
+A.equal(api.scan('yandex-tr',page([trExact],[],[],'www.yandex.com.tr')).status,'input-ready','Yandex TR accepts its exact CBIR file input');
+A.equal(api.scan('yandex-tr',page([trExact,input({className:'CbirCore-FileInput'})],[],[],'www.yandex.com.tr')).status,'ambiguous','Yandex TR duplicate CBIR inputs fail closed');
 const one=input(),unique=api.scan('google-lens',page([one]));
 A.equal(unique.status,'input-ready');A.equal(unique.input,one);
 A.equal(api.scan('google-lens',page([input(),input()])).status,'ambiguous');

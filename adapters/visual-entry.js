@@ -539,6 +539,12 @@
     if(/\/(?:login|signin|signup|register|account|captcha)(?:[./]|$)/i.test(loc.pathname)||root.querySelector("input[type=password],iframe[src*=captcha i]"))return {status:"login"};
   }
   if(engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images")return kzSurface(root,engineId);
+  // The Turkish route has one observed CBIR file-input identity. Never rank
+  // arbitrary image/attachment inputs as a fallback for this provider.
+  if(engineId==="yandex-tr"){
+    const exact=exactHostInput("yandex",root);
+    return exact||{status:"not-found"};
+  }
   if(pinterestId(engineId))return pinterestSurface(root);
   const specific=/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId)?"google":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId)?"bing":engineId==="baidu"?"baidu":engineId==="sogou-visual"?"sogou":null;
   if(specific)return exactHostInput(specific,root)||scanSpecific(specific,root);

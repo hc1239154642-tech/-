@@ -4,6 +4,7 @@ const ctx={};vm.createContext(ctx);vm.runInContext(fs.readFileSync('adapters/upl
 const rules=ctx.JingSouUploadRules;A.ok(rules&&rules.engines);
 const ids=['yandex','yandex-ru','yandex-tr','yandex-kz-reverse-images','yandex-by','yandex-uz','yandex-az','yandex-md','yandex-am'];
 for(const id of ids){const row=rules.engines[id];A.ok(row,'missing Yandex upload rule '+id);A.equal(row.selectors[0],'input.CbirCore-FileInput[type=file]',id+' must prefer observed official file-input class');A.equal(row.timeoutMs,30000);}
+A.deepEqual(rules.engines['yandex-tr'].selectors,['input.CbirCore-FileInput[type=file]'],'Yandex TR must not fall back to a generic file input');
 A.equal(rules.engines['yandex-kz'],undefined,'homepage native-picker entry must not inherit automatic upload');A.equal(rules.engines['yandex-kz-reverse-images'].selectors[1],'input[type=file]#image-search.image-search__picker','retain legacy KZ Images selector as fallback only');
 A.equal(rules.hosts['yandex.ge'],undefined);A.equal(rules.hosts['yandex.com.ge'],undefined);
 const csv=fs.readFileSync('docs/EF-G-104-engine-rule-matrix.csv','utf8');
