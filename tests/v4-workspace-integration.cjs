@@ -3,7 +3,7 @@ const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'
 const read=p=>fs.readFileSync(p,'utf8');
 const popup=read('popup.html'),css=read('popup.css'),options=read('options.html'),group=read('group-management.html'),bg=read('background.js');
 const hub=read('resource/hub.html'),lab=read('visual-v4/index.html'),researchLab=read('research/v4-visual-lab/index.html'),researchLabJs=read('research/v4-visual-lab/lab.js');
-const gallery=read('gallery.html'),gallerySidebarCss=read('gallery-sidebar-layout.css');
+const gallery=read('gallery.html'),gallerySidebarCss=read('gallery-sidebar-layout.css'),bugchainSource=read('diagnostic-bugchain.js');
 let n=0;function t(name,fn){fn();console.log('PASS',++n,name);}
 const tabs=[...popup.matchAll(/class="tab[^"]*" data-tab="([^"]+)"/g)].map(x=>x[1]);
 t('four product panels remain peers in the work view',()=>A.deepEqual(tabs,['reverse','keyword','resource','lab']));
@@ -64,6 +64,11 @@ t('gallery sidebar keeps all eight primary actions aligned in one 4x2 grid',()=>
  A.ok(gallerySidebarCss.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
  A.ok(gallerySidebarCss.includes('grid-template-rows:repeat(4,44px)'));
  A.ok(gallerySidebarCss.includes('display:contents;'));
+});
+
+t('bug-chain diagnostics preserve the specific retry checkpoint readback failure',()=>{
+ const m={exports:{}};new Function('module',bugchainSource)(m);
+ A.equal(m.exports.code('RETRY_CHECKPOINT_READBACK_MISMATCH'),'RETRY_CHECKPOINT_READBACK_MISMATCH');
 });
 
 console.log('TOTAL',n,'PASS; static product-surface contracts');
