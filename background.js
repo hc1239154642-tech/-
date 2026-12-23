@@ -4477,7 +4477,7 @@ async function createRetryCollectorTab(url,original,taskId,title){
     const group=await chrome.tabGroups.get(groupId).catch(()=>null);
     if(!Number.isInteger(groupId)||groupId<0||!group||group.windowId!==windowId||
        placed.groupId!==groupId||placed.windowId!==windowId)throw Error("RETRY_GROUP_BINDING_UNVERIFIED");
-    await chrome.tabGroups.update(groupId,{title,collapsed:true}).catch(()=>{});
+    await chrome.tabGroups.update(groupId,{title}).catch(()=>{});
     collectorGroups.set(taskId,groupId);collectorWindows.set(taskId,windowId);
     return {tab:placed,groupId,windowId,createdGroup:!reuseGroup};
   }catch(error){
