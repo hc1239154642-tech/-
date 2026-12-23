@@ -1,3 +1,10 @@
+## 2026-12-23｜PR102-BATCH-9A-VISUAL-ENTRY-MOCK-SEMANTIC-TEXT-23
+
+- **回归失败根因**：`main-v4-visual-entry-completeness.cjs` 的假 DOM 查询器只读取 class/ARIA/title/test-id 属性，没有纳入按钮 `textContent`；因此带可见文本 `Search by image`、但无 aria-label 的既有 Google Lens 按钮被错误模拟为不存在。
+- **修复**：假 DOM 查询器同时读取语义按钮文本，继续使用明确的 CBIR/visual-search 文本白名单；普通 `Ara` 和泛用 `camera` 仍不匹配。生产选择器不放宽。
+- **精确 Blob**：`tests/main-v4-visual-entry-completeness.cjs` `f674134b93f842c70774bdecdc693fbc0710efb5`。
+- **验收边界**：必须由最新 HEAD CJS 与 Yandex TR/Google Lens 入口回归重跑确认；真实网站上传仍未验收。PR #102 保持 Draft，不打包、不合并、不发布。
+
 ## 2026-12-23｜PR102-BATCH-9-YANDEX-TR-DEDICATED-CBIR-SELECTOR-22
 
 - **交叉回归失败定位**：新 Yandex TR 专用 CBIR 选择器已替代旧的泛化 `scanProviderEntryButton("yandex",root)` 调用，但 `m148-yandex-tr-recovery-gallery-contract.cjs` 仍断言旧调用；`main-v4-visual-entry-completeness.cjs` 新增源码断言时遗漏了 `entry` 变量定义。
