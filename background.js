@@ -2816,7 +2816,7 @@ function isYandexTrRemoteImageResultRoute(engine,raw){
        route.searchParams.getAll("img_url").length!==1||
        ![...route.searchParams.keys()].every(key=>key==="rpt"||key==="img_url"))return false;
     const rawImage=route.searchParams.get("img_url");
-    if(typeof rawImage!=="string"||!rawImage||rawImage.length>8192||/[\\x00-\\x20\\x7f]/.test(rawImage))return false;
+    if(typeof rawImage!=="string"||!rawImage||rawImage.length>8192||/[\x00-\x20\x7f]/.test(rawImage))return false;
     const image=new URL(rawImage);
     return ["http:","https:"].includes(image.protocol)&&!image.username&&!image.password&&!image.hash&&
       !!image.hostname&&image.hostname!=="localhost"&&!image.hostname.endsWith(".localhost");

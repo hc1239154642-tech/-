@@ -139,7 +139,7 @@ const regionalStart=routeHelperEnd;
 const regionalEnd=bg.indexOf('\nasync function resolveQueuedEntry(',regionalStart);
 A.ok(routeHelperStart>=0&&routeHelperEnd>routeHelperStart&&regionalEnd>regionalStart,'Yandex TR regional-route helpers exist');
 const routeSource=bg.slice(routeHelperStart,regionalEnd);
-const allowEntry=new Function('uploadHome','isYandexTrUploadRoute','URL',routeSource+'\nreturn {isYandexTrRemoteImageResultRoute,allowedRegionalEntry};')(
+const allowEntry=new Function('uploadHome','isYandexTrUploadRoute','URL',routeSource+'\nreturn {isYandexTrRemoteImageResultRoute,allowedRegionalEntry,isYandexTrUploadRoute};')(
   engine=>'https://yandex.com.tr/gorsel/',
   (engine,raw)=>{const u=new URL(raw);return engine.id==='yandex-tr'&&u.hostname==='yandex.com.tr'&&u.pathname==='/gorsel/search'&&u.searchParams.get('rpt')==='imageview'&&[...u.searchParams.keys()].every(k=>k==='rpt');},
   URL
