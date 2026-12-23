@@ -134,7 +134,7 @@ const directProbeStart=bg.indexOf('async function probeDirectUploadControl(');
 const directProbeEnd=bg.indexOf('// Page preparation is outside the foreground lock.',directProbeStart);
 A.ok(directProbeStart>=0&&directProbeEnd>directProbeStart);
 const directProbeSource=bg.slice(directProbeStart,directProbeEnd);
-A.ok(directProbeSource.includes('["yandex.com.tr","www.yandex.com.tr"].includes(location.hostname)')&&
+A.ok(directProbeSource.includes('["yandex.com.tr","www.yandex.com.tr"].includes(entry.hostname)')&&
  directProbeSource.includes('if(exact.length!==1||exact[0]!==hits[0])return false;'),
  'Yandex TR direct lane rejects competing known exact file-input identities');
 console.log('PASS Yandex TR direct upload target requires unique recognized input identity');
