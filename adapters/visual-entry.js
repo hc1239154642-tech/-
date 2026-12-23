@@ -370,6 +370,7 @@
      if(type==="google")return name==="encoded_image";
      if(type==="bing")return id==="sb_fileinput"||id==="sbi_file";
      if(type==="pinterest")return id==="lens-file-upload"||attr(n,"data-test-id")==="lens-file-upload";
+     if(type==="yandex-tr")return cls(n,"CbirCore-FileInput");
      if(type==="yandex")return id==="image-search"||cls(n,"image-search__picker")||cls(n,"CbirCore-FileInput");
      if(type==="lenso")return cls(n,"upload-input");
      if(type==="3d66")return id==="newNavUploaderInput";
@@ -576,7 +577,7 @@
   // The Turkish route has one observed CBIR file-input identity. Never rank
   // arbitrary image/attachment inputs as a fallback for this provider.
   if(engineId==="yandex-tr"){
-    const exact=exactHostInput("yandex",root);
+    const exact=exactHostInput("yandex-tr",root);
     if(exact)return exact;
     // Legacy TR entry is a dedicated CBIR/SearchByImage control, never a
     // generic site search or camera-looking button.

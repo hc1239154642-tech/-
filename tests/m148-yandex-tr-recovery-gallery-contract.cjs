@@ -7,6 +7,8 @@ const yandex=bg.slice(bg.indexOf('function inspectYandexTrLanding'),bg.indexOf('
 A.ok(yandex.includes('yandex.com.tr')&&yandex.includes('/gorsel/search')&&yandex.includes('rpt')&&yandex.includes('imageview'));
 A.ok(upload.includes('"yandex-tr": { selectors: ["input.CbirCore-FileInput[type=file]"], timeoutMs: 30000 }'));
 A.ok(visualEntry.includes('if(engineId==="yandex-tr"){')&&visualEntry.includes('if(exact)return exact;')&&
+ visualEntry.includes('exactHostInput("yandex-tr",root)')&&
+ visualEntry.includes('if(type==="yandex-tr")return cls(n,"CbirCore-FileInput");')&&
  visualEntry.includes('return scanProviderEntryButton("yandex",root);')&&
  visualEntry.includes('SearchByImage'),
  'Yandex TR may open a semantic CBIR picker but never ranks generic file inputs');
@@ -187,3 +189,8 @@ console.log('PASS Yandex TR result route is blocked at queued-entry and final up
 A.equal(Confirm.classify(Error('UPLOAD_TARGET_IS_RESULT_PAGE')),'UPLOAD_TARGET_IS_RESULT_PAGE',
  'Yandex TR result-page upload fence keeps a stable classified error code');
 console.log('PASS Yandex TR result-page refusal remains a distinct diagnostic code');
+
+
+A.ok(visualEntry.includes('if(type==="yandex")return id==="image-search"||cls(n,"image-search__picker")||cls(n,"CbirCore-FileInput");'),
+ 'legacy image-search picker remains available to the shared Yandex/KZ route only');
+console.log('PASS Yandex TR and KZ Images file-input identities remain route-isolated');

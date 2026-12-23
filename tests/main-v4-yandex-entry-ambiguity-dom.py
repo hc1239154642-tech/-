@@ -9,7 +9,8 @@ file='<input type="file" name="image_upload" accept="image/png">'
 exact='<input type="file" class="CbirCore-FileInput" accept="image/png" style="display:none">'
 # Generic attachments are ignored; the explicit CBIR button can still open the
 # provider panel. Only the exact CbirCore input may be used as a file target.
-cases=[('equal generic controls',file+file+button,'button-ready',True),('unsafe generic ancestor','<section class="account">'+file+'</section>'+button,'button-ready',True),('busy generic',file+button,'button-ready',True),('unique generic',file+button,'button-ready',True),('exact with generic distractor',exact+file,'input-ready',True),('duplicate exact',exact+exact,'ambiguous',False),('camera only',button,'button-ready',True)]
+legacy_kz='<input type="file" id="image-search" class="image-search__picker" accept="image/*">'
+cases=[('equal generic controls',file+file+button,'button-ready',True),('unsafe generic ancestor','<section class="account">'+file+'</section>'+button,'button-ready',True),('busy generic',file+button,'button-ready',True),('unique generic',file+button,'button-ready',True),('legacy KZ selector on TR',legacy_kz,'not-found',False),('exact with generic distractor',exact+file,'input-ready',True),('duplicate exact',exact+exact,'ambiguous',False),('camera only',button,'button-ready',True)]
 failed=[]
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=os.environ.get('JINGSOU_CHROMIUM') or None,args=['--no-sandbox'])
