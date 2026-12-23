@@ -1,3 +1,11 @@
+## 2026-12-23｜PR102-BATCH-9B-PROVIDER-ENTRY-INTERACTIVITY-FENCE-24
+
+- **交叉审查发现**：`scanProviderEntryButton` 在命中 CBIR/SearchByImage 标记后，如果没有找到真实的 button/role=button/link/label/tabindex 控件，会把原始标记节点本身当成可点击目标。非交互容器因此可能被误判为上传入口。
+- **生产修复**：入口扫描只接受真实交互节点、其交互祖先，或标记容器内唯一的交互后代；没有交互节点返回 `not-found`，多个后代返回 `ambiguous`。文件控件身份与上传规则不放宽。
+- **回归**：新增纯 SearchByImage 容器拒绝、容器含两个交互后代时歧义拒绝；保留唯一 CBIR 按钮的正例。
+- **精确 Blob**：adapters/visual-entry.js `18dacda9d9cce59d7beaf13f7d18d54629f04bd7`；tests/main-v4-visual-entry-completeness.cjs `98dc6ce69c6a24e9e8e96c4b03274165b0d90c8c`。
+- **验收边界**：需由下一 HEAD 的 CJS/B05/七界面 DOM 复测；离线正例不代表真实 Yandex TR 站点上传完成。PR #102 保持 Draft，不打包、不合并、不发布。
+
 ## 2026-12-23｜PR102-BATCH-9A-VISUAL-ENTRY-MOCK-SEMANTIC-TEXT-23
 
 - **回归失败根因**：`main-v4-visual-entry-completeness.cjs` 的假 DOM 查询器只读取 class/ARIA/title/test-id 属性，没有纳入按钮 `textContent`；因此带可见文本 `Search by image`、但无 aria-label 的既有 Google Lens 按钮被错误模拟为不存在。
@@ -3889,12 +3897,3 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - **精确 Blob**：gallery.html `ff15006ba8f5ed173133d9ce928c7f601450b17b`；gallery.js `35aefeda3ae20dd1e3b7d3779f6be3fb2aaffd04`；gallery.css `702aef40e317a061e1a8ce127a9ff8f5858b8a9b`；tests/gallery-retry-queue.cjs `39a66ef2e01fdc0ba15aacf1b7a5c3c6c4a02677`。
 - **测试边界**：已增加静态 DOM/状态契约断言；当前会话没有仓库本地 shell/浏览器执行环境，尚未在本地运行 CJS、Chromium 或真实 Windows Chrome。必须等待最新 HEAD 的 Guard / CI 结果；CI 通过也不替代 Windows 实机视觉与交互验收。
 - **准入状态**：SOURCE_PATCHED / GUARD_PIN_UPDATED / TEST_ADDED / CI_PENDING / WINDOWS_CHROME_PENDING。PR #102 保持 Draft，不打包、不合并、不发布。
-
-
-## 2026-12-23｜PR102-BATCH-9B-PROVIDER-ENTRY-INTERACTIVITY-FENCE-24
-
-- **交叉审查发现**：`scanProviderEntryButton` 在命中 CBIR/SearchByImage 标记后，如果没有找到真实的 button/role=button/link/label/tabindex 控件，会把原始标记节点本身当成可点击目标。非交互容器因此可能被误判为上传入口。
-- **生产修复**：入口扫描只接受真实交互节点、其交互祖先，或标记容器内唯一的交互后代；没有交互节点返回 `not-found`，多个后代返回 `ambiguous`。文件控件身份与上传规则不放宽。
-- **回归**：新增纯 SearchByImage 容器拒绝、容器含两个交互后代时歧义拒绝；保留唯一 CBIR 按钮的正例。
-- **精确 Blob**：adapters/visual-entry.js `18dacda9d9cce59d7beaf13f7d18d54629f04bd7`；tests/main-v4-visual-entry-completeness.cjs `98dc6ce69c6a24e9e8e96c4b03274165b0d90c8c`。
-- **验收边界**：需由下一 HEAD 的 CJS/B05/七界面 DOM 复测；离线正例不代表真实 Yandex TR 站点上传完成。PR #102 保持 Draft，不打包、不合并、不发布。
