@@ -31,6 +31,8 @@ A.equal(api.scan('yandex-tr',page([trGeneric],[],[],'www.yandex.com.tr')).status
 const trExact=input({name:'',id:'',className:'CbirCore-FileInput'});
 A.equal(api.scan('yandex-tr',page([trExact],[],[],'www.yandex.com.tr')).status,'input-ready','Yandex TR accepts its exact CBIR file input');
 A.equal(api.scan('yandex-tr',page([trExact,input({className:'CbirCore-FileInput'})],[],[],'www.yandex.com.tr')).status,'ambiguous','Yandex TR duplicate CBIR inputs fail closed');
+A.ok(entry.includes('return button?{status:"button-ready",button}:{status:"not-found"};'),
+ 'Yandex TR may open the exact CBIR picker via a semantic entry button');
 const one=input(),unique=api.scan('google-lens',page([one]));
 A.equal(unique.status,'input-ready');A.equal(unique.input,one);
 A.equal(api.scan('google-lens',page([input(),input()])).status,'ambiguous');

@@ -261,6 +261,18 @@
   return button?{status:"button-ready",button,metrics:{...metrics,entryControls:targets.length}}:{status:"not-found",metrics:{...metrics,entryControls:0}};
  }
 
+ function scanProviderEntryButton(type,root){
+  const spec=SPECIFIC[type],frames=type==="google"||type==="bing"||type==="baidu";
+  const probe=queryDeepSnapshot(root,spec.button,frames);
+  const base={fileInputs:0,eligibleInputs:0,rankedInputs:0,entryControls:0};
+  if(!probe.complete)return incompleteProbe(probe,base);
+  const controls=[...new Set(probe.items)].filter(node=>present(node)&&!isNegativeEvidence(evidence(node)));
+  const targets=[...new Set(controls.map(node=>node.closest?.("button,[role=button],a,label,[tabindex]")||node))].filter(present);
+  const metrics={...base,entryControls:targets.length};
+  if(targets.length>1)return {status:"ambiguous",metrics};
+  return targets.length?{status:"button-ready",button:targets[0],metrics}:{status:"not-found",metrics};
+ }
+
  // R3.8: real-host DOM fixtures, independent of translated text and CSS visibility.
  // Exact identity must be unique; disabled/capture/profile inputs never win.
  function exactHostInput(type,root){
@@ -543,13 +555,16 @@
   // arbitrary image/attachment inputs as a fallback for this provider.
   if(engineId==="yandex-tr"){
     const exact=exactHostInput("yandex",root);
-    return exact||{status:"not-found"};
+    if(exact)return exact;
+    const button=chooseControl(root,"yandex");
+    return button?{status:"button-ready",button}:{status:"not-found"};
   }
   // Bing Visual Search accepts only its two verified upload identities.
-  // Do not rank arbitrary sbi/visual-looking inputs as equivalent targets.
+  // A recognized entry button may open the panel; any following file input
+  // still has to match one of the exact IDs during the next scan.
   if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId)){
     const exact=exactHostInput("bing",root);
-    return exact||{status:"not-found"};
+    return exact||scanProviderEntryButton("bing",root);
   }
   if(pinterestId(engineId))return pinterestSurface(root);
   const specific=/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId)?"google":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId)?"bing":engineId==="baidu"?"baidu":engineId==="sogou-visual"?"sogou":null;
