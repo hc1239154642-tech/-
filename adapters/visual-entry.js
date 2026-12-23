@@ -294,7 +294,7 @@
          if(!doc){mark("frame-unreadable");continue;}
          const origin=doc.location?.origin;
          if(!origin){mark("frame-origin-unreadable");continue;}
-         if(origin!==rootOrigin){excludedCrossOriginFrames++;continue;}
+         if(origin!==rootOrigin){excludedCrossOriginFrames++;mark("frame-cross-origin");continue;}
          for(const node of doc.querySelectorAll("input[type='file']")||[])
           if(providerIdentity(node))frameMatches.push(node);
         }catch{mark("frame-query-failed");}
