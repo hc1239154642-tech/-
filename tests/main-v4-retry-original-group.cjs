@@ -171,9 +171,9 @@ testPublishLiveEngineTabBindings().catch(error=>{console.error(error);process.ex
 async function exerciseVerifiedGalleryWindowAndReplacementGroup(){
  const windowStart=source.indexOf('async function verifiedGalleryTaskWindow(');
  const createStart=source.indexOf('async function createRetryCollectorTab(');
- const createEnd=source.indexOf('\\nasync function retryCheckpointDigest(',createStart);
+ const createEnd=source.indexOf('\nasync function retryCheckpointDigest(',createStart);
  assert.ok(windowStart>=0&&createStart>windowStart&&createEnd>createStart,'gallery window and retry group helpers exist');
- const windowFn=new Function('chrome','URL',source.slice(windowStart,createStart)+'\\nreturn verifiedGalleryTaskWindow;')(
+ const windowFn=new Function('chrome','URL',source.slice(windowStart,createStart)+'\nreturn verifiedGalleryTaskWindow;')(
   {runtime:{getURL:()=> 'chrome-extension://abcdefghijklmnop/gallery.html'},
    tabs:{get:async id=>id===44?{id:44,url:'chrome-extension://abcdefghijklmnop/gallery.html?task=task-1',windowId:3}:null}},URL);
  assert.equal(await windowFn('task-1',44),3,'only the matching gallery task supplies a fallback window');
@@ -193,7 +193,7 @@ async function exerciseVerifiedGalleryWindowAndReplacementGroup(){
    update:async(id,patch)=>{const row=groups.get(id);if(row)Object.assign(row,patch);return row;}
   }};
   const collectorGroups=new Map(),collectorWindows=new Map();
-  const fn=new Function('chrome','collectorGroups','collectorWindows',createCode+'\\nreturn createRetryCollectorTab;')(chrome,collectorGroups,collectorWindows);
+  const fn=new Function('chrome','collectorGroups','collectorWindows',createCode+'\nreturn createRetryCollectorTab;')(chrome,collectorGroups,collectorWindows);
   const result=await fn('https://engine.example/search',{...original},'task-1','JingSou');
   return {result,groupCalls,collectorGroups,collectorWindows,tabs};
  }
