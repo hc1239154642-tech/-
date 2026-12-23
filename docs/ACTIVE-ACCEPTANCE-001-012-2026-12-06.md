@@ -1,3 +1,15 @@
+## 2026-12-23｜PR102-BATCH-3-YANDEX-KZ-IMAGES-INPUT-INITIALIZATION-13
+
+- **用户现场反馈**：Yandex KZ Images 上传控件长时间初始化，按钮/文件控件迟迟不可用。此前页面加载与官方帮助只能证明站点有图像搜索能力，不能证明真实上传成功。
+- **当前 HEAD 根因定位**：`adapters/visual-entry.js::safeFileInput()` 将精确 `CbirCore-FileInput` / `#image-search` 文件输入的原生 `disabled` 状态直接归类为 `unsafe`；`kzSurface()` 随即返回终态。`adapters/upload-runtime.js` 的 KZ Images 循环把 `unsafe` 作为立即失败条件。因此站点在初始化期间先插入 disabled input 时，运行时不会等到同一控件启用。
+- **生产源码修复**：新增仅用于观察阶段的 `allowDisabled` 安全选项：只容忍 input 自身暂时 disabled；若 disabled 来自 fieldset 等祖先、存在 capture / aria-disabled / inert、非图像 accept、负面身份或控件歧义，仍 fail closed。KZ Images 精确输入在通过其余安全核验但原生 disabled 时返回 `loading`；启用后必须重新通过原有严格检查才可 `input-ready` 并提交。没有放宽域名、路径、选择器、文件身份或上传确认规则。
+- **运行时行为**：KZ Images 保持每 500ms 轮询并受既有 provider deadline 限制；等待期间不重复点击、不写入文件。若到期仍为 loading，返回明确诊断码 `UPLOAD_CONTROL_INIT_TIMEOUT`，与入口未找到/面板超时区分。
+- **回归覆盖**：`tests/yandex-kz-visual-entry.cjs` 新增 disabled→loading→同一 input 启用后 input-ready 测试；保留 capture / aria-disabled / 非图像 accept 的 fail-closed 断言。Guard pin 已更新至生产源码与测试的新 Blob。
+- **精确 Blob**：`adapters/visual-entry.js` `36ae8b6e8a8b8f208c68e1ad016ce1fb3e3b4cda`；`adapters/upload-runtime.js` `394859bc23e3f38b988d07bbed54666157ff00c9`；`tests/yandex-kz-visual-entry.cjs` `c07c60ba1e7d478623b1ce5a40fc07976e00ac36`。Guard 修改已提交，需在最终 HEAD 重跑专测、完整 CJS 与 Guard。
+- **验收边界**：当前源码/测试修改不证明 Yandex 网站最终接受图片，也不证明搜索结果页返回有效结果。Windows Chrome 真实上传、站点响应、结果图像可见性仍 NOT_RUN；不打包、不合并、不发布，PR 保持 Draft。
+
+---
+
 ## 2026-12-23｜PR102-BATCH-2-YANDEX-TR-ROUTE-TEST-FIX-12
 
 - **执行基线**：PR #102 当前执行基线 `df20499694d50c89b8087e215ba8da42daf1affd`。本轮并行执行 Main V4 admission、Download evidence consistency、Seven-page UI/DOM、Windows Native Host。
