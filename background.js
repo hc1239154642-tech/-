@@ -4366,9 +4366,17 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fall
     const win=await chrome.windows.get(fallbackWindowId).catch(()=>null);
     if(win)windowId=win.id;
   }
-  // A cached number alone is not an ownership receipt. If all verified
-  // task tabs were closed or moved, rebuild only in their known window.
-  if(groups.size===0&&knownGroup&&windowId===undefined)windowId=knownGroup.windowId;
+  // A cached number alone is not an ownership receipt. If no tracked tabs
+  // remain but the task's cached group still exists, reuse that exact group.
+  // Do not create a sibling group just because the task has no live anchor tab.
+  if(groups.size===0&&knownGroup){
+    if(Number.isInteger(windowId)&&windowId!==knownGroup.windowId)
+      throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 原任务群组与剩余标签页窗口不一致");
+    windowId=knownGroup.windowId;
+    collectorGroups.set(taskId,known);
+    collectorWindows.set(taskId,windowId);
+    return {groupId:known,windowId};
+  }
   if(groups.size===1){
     const [groupId,groupWindowId]=groups.entries().next().value;
     collectorGroups.set(taskId,groupId);collectorWindows.set(taskId,groupWindowId);
