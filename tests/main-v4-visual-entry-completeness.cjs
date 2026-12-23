@@ -26,7 +26,7 @@ function page(files=[],nodes=[],frames=[],hostname='lens.google.com'){return {lo
   if(selector==='*')return nodes;
   if(selector.includes('button')||selector.includes('visualsearch')||selector.includes('visual search')||selector.includes('search by image')||selector.includes('SearchByImage')||selector.includes('CbirButton')){
     return nodes.filter(node=>{
-     const attrs=['class','aria-label','title','data-testid','data-test-id'].map(k=>node.getAttribute?.(k)||'').join(' ');
+     const attrs=['class','aria-label','title','data-testid','data-test-id'].map(k=>node.getAttribute?.(k)||'').join(' ')+' '+String(node.textContent||'');
      return /CbirButton|SearchByImage|cbir|image-search|görselle ara|görsel yükle|fotoğrafla aramayı kullanarak|visual search|search by image/i.test(attrs);
     });
   }
