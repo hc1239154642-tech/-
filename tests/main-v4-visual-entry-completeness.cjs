@@ -7,6 +7,7 @@ A.ok(galleryLayoutCss.includes('.source-card .source-search-actions{grid-templat
 A.ok(galleryLayoutCss.includes('.source-card .source-evidence-maintenance{'),'evidence maintenance stays in its own collapsible group');
 A.ok(galleryLayoutCss.includes('.source-card .source-evidence-maintenance-actions{margin-top:8px;}'),'evidence maintenance controls retain independent spacing');
 
+const entry=fs.readFileSync('adapters/visual-entry.js','utf8');
 const api=context.JingSouVisualEntry,runtime=fs.readFileSync('adapters/upload-runtime.js','utf8');
 function input({name='encoded_image',id='',parentClass='',className='',hidden=false,disabled=false,capture=false,files=[]}={}){
  const attrs={name,id,class:className,accept:'image/*'};
