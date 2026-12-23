@@ -16,12 +16,9 @@ const state = { images: [], visible: [], sameSourceView:false, selected: new Set
 const galleryRetryQueue=JingSouGalleryRetryQueue.create({
  onChange:event=>{
   if(state.taskId!==event.taskId||(Number(state.taskCreatedAt)||0)!==event.generation)return;
-  const controls=$("#galleryRetryQueueControls"),status=$("#galleryRetryQueueStatus");
+  const status=$("#galleryRetryQueueStatus");
   const snapshot=galleryRetryQueue.snapshot(event.taskId,event.generation),remaining=snapshot.pending.length;
-  controls.hidden=!remaining&&!snapshot.paused;
-  $("#pauseGalleryRetryQueue").hidden=snapshot.paused||!remaining;
-  $("#resumeGalleryRetryQueue").hidden=!snapshot.paused;
-  $("#cancelGalleryRetryQueue").disabled=!remaining||snapshot.cancelling;
+  syncGalleryCommandButtons(snapshot);
   if(event.phase==="started"){
     status.textContent="正在执行 "+event.engineName+"；等待队列 "+remaining+" 个引擎。";
     $("#summary").textContent=status.textContent;
@@ -44,7 +41,7 @@ const galleryRetryQueue=JingSouGalleryRetryQueue.create({
   else if(event.phase==="resumed")status.textContent="队列已恢复；剩余 "+remaining+" 个。";
   else if(event.phase==="cancelled")status.textContent=event.active?"已提交引擎已取消或停止；已保留已完成结果。":"已取消尚未提交项："+event.engineName+"。";
   else if(event.phase==="cancelling")status.textContent="正在取消整个重搜任务：已移除本地待提交项 "+(event.pendingCancelled||0)+" 个，正在取消已提交项 "+(event.submittedCancelled||0)+" 个；已完成结果保留。";
-  else if(event.phase==="idle"){controls.hidden=true;status.textContent="重搜队列已完成。";void chrome.runtime.sendMessage({type:"closeGalleryRetryGroup",taskId:event.taskId,createdAt:event.generation}).catch(()=>{});}
+  else if(event.phase==="idle"){status.textContent="重搜队列已完成。";void chrome.runtime.sendMessage({type:"closeGalleryRetryGroup",taskId:event.taskId,createdAt:event.generation}).catch(()=>{});}
  }
 });
 let engineClickTimer = null;
@@ -65,6 +62,17 @@ let previousGalleryScroll=0,previousBudgetPage=0;
 let visualFirstPending=null;
 let visualFirstRecorded=null;
 const $ = (selector) => document.querySelector(selector);
+function syncGalleryCommandButtons(snapshot){
+ const remaining=Array.isArray(snapshot?.pending)?snapshot.pending.length:0;
+ const paused=snapshot?.paused===true,cancelling=snapshot?.cancelling===true;
+ const states={pause:remaining>0&&!paused&&!cancelling,resume:remaining>0&&paused&&!cancelling,cancel:remaining>0&&!cancelling};
+ for(const [id,key] of [["pauseGalleryRetryQueue","pause"],["resumeGalleryRetryQueue","resume"],["cancelGalleryRetryQueue","cancel"]]){
+  const button=$("#"+id);if(!button)continue;
+  button.disabled=!states[key];button.classList.toggle("is-command-enabled",states[key]);button.classList.toggle("is-command-disabled",!states[key]);
+  button.setAttribute("aria-disabled",String(!states[key]));
+ }
+ const status=$("#galleryRetryQueueStatus");if(status&&!remaining&&!status.dataset.hasStatus)status.textContent="当前没有可操作的重搜队列";
+}
 // RC5.2: coalesce fast task snapshot bursts into one frame; do not defer
 // explicit user actions, the initial render, or the first-source preview.
 let progressiveRenderFrame=0,galleryStorageEpoch=0;
@@ -166,6 +174,18 @@ async function init() {
   renderSourceConsole();
   $("#quickFilters").addEventListener("click", (event) => { const button = event.target.closest("[data-filter]"); if (button) applyGalleryQuickFilter(button.dataset.filter); });
   $("#openFilter").addEventListener("click", () => toggleFilter(true));
+  $("#openGalleryCommands").addEventListener("click",()=>{
+    const button=$("#openGalleryCommands"),panel=$("#galleryCommandPopover"),open=panel.hidden;
+    panel.hidden=!open;button.setAttribute("aria-expanded",String(open));
+  });
+  document.addEventListener("click",event=>{
+    const menu=$(".gallery-command-menu");if(menu&&!menu.contains(event.target)){
+      $("#galleryCommandPopover").hidden=true;$("#openGalleryCommands").setAttribute("aria-expanded","false");
+    }
+  });
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"){
+    $("#galleryCommandPopover").hidden=true;$("#openGalleryCommands").setAttribute("aria-expanded","false");
+  }});
   $("#closeFilter").addEventListener("click", () => toggleFilter(false));
   $("#filterBackdrop").addEventListener("click", () => toggleFilter(false));
   $("#applyFilter").addEventListener("click", () => { render(); toggleFilter(false); });
