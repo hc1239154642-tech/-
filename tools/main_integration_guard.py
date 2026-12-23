@@ -3065,7 +3065,7 @@ AUTHORIZED = {
     },
     'adapters/upload-rules.js': {
         'before': ('100644', '302f240a1aa04bacacad00d98c06ae453308a65c'),
-        'after': ('100644', '4f148ec3f9891a35f53a3375ec146c973c41b7e6'),
+        'after': ('100644', '4b8363fa6002593b21bca730b4033fdd7f19050c'),
         'tests': [
             {'path': 'tests/yandex-upload-selector-evidence.cjs', 'blob': ('100644', 'c2c32a98349195d66e90273bd874ec5388e92fb9')},
         ],
