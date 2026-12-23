@@ -1,3 +1,11 @@
+## 2026-12-23｜PR102-BATCH-8-RETRY-CHECKPOINT-READBACK-DIAGNOSTICS-21
+
+- **问题**：`RETRY_CHECKPOINT_READBACK_MISMATCH` 原先主要以消息字符串传递，核验失败的具体分段（任务代次、checkpoint digest、staged payload 等）没有稳定的结构化错误码/安全诊断字段，影响重试失败定位。
+- **生产修复**：`background.js` 在读回不一致时同时设置 `error.code` 与 `error.readbackPart`；重试失败状态保留白名单分段字段 `retryCheckpointReadbackPart`，Bug trace metrics 同步记录该字段，不暴露上传图片、搜索关键词或完整私有 URL。
+- **回归**：`tests/main-v4-gallery-retry-generation.cjs` 验证错误码、三类 readbackPart 与 `UploadConfirmation.classify()`，并校验状态与 trace 的安全字段。另将一条源码字符串断言修正为与生产条件展开字段完全一致。
+- **精确 Blob**：`background.js` `b4eeb3cfbebdc2224814e5551e603dc144322539`；`tests/main-v4-gallery-retry-generation.cjs` `2119e6d8917e07cbaff2bc741c923e30368d4303`。
+- **验收边界**：必须由最新 HEAD 的 CJS 全量差分与 Download Evidence 回归确认；真实 Bing/Yandex 上传网站及 Windows Chrome 用户环境仍需独立实机验收。PR #102 保持 Draft，不打包、不合并、不发布。
+
 ## 2026-12-23｜PR102-BATCH-7B-REMOVE-RESIDUAL-NATIVE-HOST-WORKFLOW-20
 
 - **交叉审查发现**：虽然主准入 workflow 已移除 `kz-native-host-windows`，`download-evidence-consistency.yml` 仍保留独立的 `windows-native-host` job（编译 EXE、执行协议、安装/卸载脚本测试），导致普通扩展 PR 仍会启动 Native Host 构建。
