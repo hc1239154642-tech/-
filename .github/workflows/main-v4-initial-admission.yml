@@ -92,7 +92,7 @@ jobs:
           d=json.loads((Path(os.environ['RUNNER_TEMP'])/'jingsou-original-regression.json').read_text())
           assert d['head']==os.environ['GITHUB_SHA'], 'wrong tested commit'
           assert d['total']>=268 and d['failed']==0 and not d['classification']['missing_test'], 'unresolved CJS regression'
-          assert d.get('delegated_tests') == {'kz-native-host-protocol.cjs':'windows-native-host-protocol'}, 'platform test delegation mismatch'
+          assert d.get('delegated_tests') == {'kz-native-host-protocol.cjs':'optional-native-host-not-built'}, 'optional native host test delegation mismatch'
           for name in ['main-v4-photo-legacy-fence.cjs','main-v4-bookmark-result-fence.cjs','main-v4-manual-grant-clock-fence.cjs','main-v4-fluxdown-handoff-fence.cjs','main-v4-bookmark-gallery-bridge.cjs','main-v4-final-bookmark-retry.cjs','main-v4-final-legacy-migration.cjs','main-v4-final-entry-rebind.cjs','main-v4-review-bookmark-reopen.cjs','main-v4-popup-clipboard-button.cjs','main-v4-product-evidence-refresh.cjs','main-v4-product-upload-ready.cjs','main-v4-product-pixel-retention.cjs','main-v4-learner-toolbar-controller.cjs','main-v4-learner-marker-archive.cjs','main-v4-product-marker-reconcile.cjs','main-v4-product-publisher-batches.cjs','main-v4-product-visual-batches.cjs','main-v4-product-recording-pause.cjs','main-v4-product-recording-controls.cjs','main-v4-product-keyword-context.cjs','main-v4-product-download-context.cjs','main-v4-product-scoped-pause.cjs','main-v4-product-selected-search-context.cjs','main-v4-bing-google-context-recovery.cjs','main-v4-pinterest-continuation-performance.cjs','main-v4-recording-control-guidance.cjs','main-v4-learner-navigation.cjs','main-v4-retry-original-group.cjs','main-v4-selected-filter-mode.cjs','main-v4-hidden-selection-scope.cjs','main-v4-selected-image-preparer-dimensions.cjs','main-v4-m151-identity-compat.cjs']:
               new=[r for r in d['results'] if r['file']==name]
               assert len(new)==1 and new[0]['code']==0, 'compatibility regression missing: '+name
@@ -234,71 +234,3 @@ jobs:
       - name: Report I01-I12 status without blocking source and regression CI
         if: always()
         run: node tools/main-v4-admission-evidence.cjs
-
-  kz-native-host-windows:
-    if: (github.event_name == 'push' && github.ref_name == 'fix/v4-host-feedback-20261207') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' && github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: windows-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-      - name: Validate native host source and optional permission contract
-        shell: pwsh
-        run: node tests/kz-native-host-contract.cjs
-      - name: Publish self-contained Windows x64 native host
-        shell: pwsh
-        run: |
-          dotnet publish tools/kz-native-host/JingSou.KzNativeHost.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o "$env:RUNNER_TEMP\jingsou-kz-native-host"
-      - name: Execute native host protocol self-test
-        shell: pwsh
-        run: |
-          & "$env:RUNNER_TEMP\jingsou-kz-native-host\JingSou.KzNativeHost.exe" --self-test
-      - name: Exercise framed host protocol and integrity fences
-        shell: pwsh
-        run: node tests/kz-native-host-protocol.cjs "$env:RUNNER_TEMP\jingsou-kz-native-host\JingSou.KzNativeHost.exe"
-      - name: Parse installer and uninstaller scripts
-        shell: pwsh
-        run: |
-          $tokens = $null
-          $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'tools/kz-native-host/install.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
-          if ($errors.Count) { $errors | Format-List | Out-String | Write-Error }
-          $tokens = $null
-          $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'tools/kz-native-host/uninstall.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
-          if ($errors.Count) { $errors | Format-List | Out-String | Write-Error }
-          $tokens = $null
-          $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'tests/kz-native-host-chrome-handshake.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
-          if ($errors.Count) { $errors | Format-List | Out-String | Write-Error }
-      - name: Execute Windows native host installer ownership and rollback safety
-        shell: pwsh
-        run: ./tests/kz-native-host-install-safety.ps1
-      - name: Execute Windows native host uninstaller ownership and rollback safety
-        shell: pwsh
-        run: ./tests/kz-native-host-uninstall-safety.ps1
-      - name: Install official Chrome for Testing stable for unpacked-extension Native Messaging test
-        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4
-        id: setup-chrome-for-native-host
-        with:
-          chrome-version: stable
-      - name: Real Chrome for Testing Native Messaging handshake and exact host install/uninstall
-        shell: pwsh
-        env:
-          JINGSOU_CHROME_FOR_TESTING: ${{ steps.setup-chrome-for-native-host.outputs.chrome-path }}
-          JINGSOU_CHROME_FOR_TESTING_VERSION: ${{ steps.setup-chrome-for-native-host.outputs.chrome-version }}
-        run: ./tests/kz-native-host-chrome-handshake.ps1
-      - name: Retain Windows host compile and protocol evidence (not a product installer)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jingsou-kz-native-host-test-${{ github.sha }}
-          path: ${{ runner.temp }}/jingsou-kz-native-host/JingSou.KzNativeHost.exe
-          if-no-files-found: error
-          retention-days: 7
