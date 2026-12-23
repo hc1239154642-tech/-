@@ -53,7 +53,7 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
    A.equal(e.tabs[1].groupId,10);A.equal(e.tabs[2].groupId,10);
  });
  await t('grouping failure: remove only untouched newly created tab',async()=>{let e=env({failGroup:true});await A.rejects(e.api.createRetryCollectorTab('https://example.org',{groupId:10,windowId:1,tabIds:[]},'T'),/group lost/);A.equal(e.tabs[99],undefined);A.ok(e.tabs[1]&&e.tabs[2])});
- await t('moved retry tab not accepted or closed',async()=>{let e=env({moveAfter:true});await A.rejects(e.api.createRetryCollectorTab('https://example.org',{groupId:10,windowId:1,tabIds:[]},'T'),/CHANGED/);A.ok(e.tabs[99]);A.ok(!e.calls.some(x=>x[0]==='remove'))});
+ await t('moved retry tab not accepted or closed',async()=>{let e=env({moveAfter:true});await A.rejects(e.api.createRetryCollectorTab('https://example.org',{groupId:10,windowId:1,tabIds:[]},'T'),/RETRY_GROUP_BINDING_UNVERIFIED/);A.ok(e.tabs[99]);A.ok(!e.calls.some(x=>x[0]==='remove'))});
  const writeFence=extract(background,'  const writeRetry=async snapshot=>{','  const stillRunning=');
  const block=extract(background,'    const latest=await mutate(async()=>{\n      const current=await readGalleryTask(taskId);','    // Replacement is committed:');
  for(const [name,options,success] of [['replace only chosen engine',{},true],['group changed',{groupId:20},false],['tab reused by other engine',{shared:true},false],['partial preserves old results',{partial:true},false],['task changed',{stale:true},false],['generation changed inside writer',{lateGeneration:true},false],['lease lost inside writer',{lateLease:true},false]])await t('actual retry commit callback: '+name,async()=>{
