@@ -127,7 +127,7 @@ const scripts=[...runtime].filter(p=>p.endsWith('.js')),pages=[...runtime].filte
 A.deepEqual(scripts.filter(p=>!loaded.has(p)),[],'runtime JS lacks a formal static load edge');
 // Loaded scripts may still have incomplete behavior. Keep the actual
 // cross-module entry and state-machine tests in the full regression.
-A.match(bg,/await recoverCollectorGroup\(taskId,confirmed,engine\.id,collectorWindows\.get\(taskId\),latest\.engineTabs,latest\)/);
+A.match(bg,/const fallbackWindowId=galleryWindowId;[\s\S]*await recoverCollectorGroup\(taskId,confirmed,engine\.id,fallbackWindowId,latest\.engineTabs,latest\)/);
 A.match(bg,/await waitForProviderReadiness\(workerTab\.id,engine/);
 A.match(bg,/await readinessWithYandexTrRetry\(tab\.id,engine/);
 A.match(read('resource/hub.js'),/ResourceBookmarkDispatch\.dispatch\(/);

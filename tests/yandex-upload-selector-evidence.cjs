@@ -3,7 +3,7 @@ const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'
 const ctx={};vm.createContext(ctx);vm.runInContext(fs.readFileSync('adapters/upload-rules.js','utf8'),ctx);
 const rules=ctx.JingSouUploadRules;A.ok(rules&&rules.engines);
 const ids=['yandex','yandex-ru','yandex-tr','yandex-kz-reverse-images','yandex-by','yandex-uz','yandex-az','yandex-md','yandex-am'];
-for(const id of ids){const row=rules.engines[id];A.ok(row,'missing Yandex upload rule '+id);A.equal(row.selectors[0],'input.CbirCore-FileInput[type=file]',id+' must prefer observed official file-input class');const legacy=['yandex-tr','yandex-kz-reverse-images'].includes(id);A.equal(row.selectors.length,legacy?2:1,id+' exact selector count');if(legacy)A.equal(row.selectors[1],'input[type=file]#image-search.image-search__picker',id+' exact legacy input identity');A.equal(row.timeoutMs,id==='yandex-kz-reverse-images'?60000:30000,id+' route-specific timeout');}
+for(const id of ids){const row=rules.engines[id];A.ok(row,'missing Yandex upload rule '+id);A.equal(row.selectors[0],'input.CbirCore-FileInput[type=file]',id+' must prefer observed official file-input class');A.equal(row.selectors.length,2,id+' exact selector count');const legacy=['yandex-tr','yandex-kz-reverse-images'].includes(id);A.equal(row.selectors[1],legacy?'input[type=file]#image-search.image-search__picker':"input[type='file']",id+' exact provider fallback identity');A.equal(row.timeoutMs,id==='yandex-kz-reverse-images'?60000:30000,id+' route-specific timeout');}
 A.equal(rules.engines['yandex-kz-reverse-images'].timeoutMs,60000);
 A.equal(rules.engines['yandex-tr'].timeoutMs,30000);
 A.equal(rules.engines['yandex-tr'].selectors.length,2,'Yandex TR has two exact provider-owned input identities');

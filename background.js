@@ -4425,7 +4425,7 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fall
   if(groups.size===0&&knownGroup){
     collectorGroups.delete(taskId);
     collectorWindows.delete(taskId);
-    return {groupId:null,windowId:Number.isInteger(windowId)?windowId:knownGroup.windowId};
+    return {groupId:null,windowId:Number.isInteger(windowId)?windowId:null};
   }
   if(known!==undefined&&!knownGroup){
     collectorGroups.delete(taskId);
@@ -4800,7 +4800,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
         return galleryTab.windowId;
       }catch{return null;}
     })();
-      const fallbackWindowId=galleryWindowId??collectorWindows.get(taskId);
+      const fallbackWindowId=galleryWindowId;
       const recovered=await recoverCollectorGroup(taskId,confirmed,engine.id,fallbackWindowId,latest.engineTabs,latest);
       return createRetryCollectorTab(buildEngineUrl(engine,value),recovered,taskId,data.pageTitle||`镜搜 · ${engine.name} 重搜`);
     });

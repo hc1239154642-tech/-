@@ -106,7 +106,8 @@ async function restoreLastGroupImportSnapshot(){
  const defaults={keywordGroups:[],keywordBuiltinGroups:{},customEngines:[],
   enabled:{keyword:[],design:[],reverse:[]},reverseEngineOrder:[],hiddenEngineKeys:[]};
  const data={...defaults,...snapshot.data};
- const next=JingSouGroupTransfer.normalize({schema:JingSouGroupTransfer.SCHEMA,data},groupBuiltinIds());
+ const normalized=JingSouGroupTransfer.normalize({schema:JingSouGroupTransfer.SCHEMA,data},groupBuiltinIds());
+ const next=Object.fromEntries(keys.filter(key=>Object.prototype.hasOwnProperty.call(normalized,key)).map(key=>[key,normalized[key]]));
  await navigator.locks.request("jingsou-custom-engines",()=>JingSouGroupTransfer.commitLocalImport(chrome.storage.local,current,next,()=>true));
  return {next,backupAt:snapshot.at};
 }

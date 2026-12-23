@@ -13,7 +13,7 @@ async function directLaneTests(){
  const run=async(id,fn)=>ctx.runGuardedUpload(id,engine,url,fn,()=>true,()=>{throw Error('direct path must not focus')},{delay:async()=>{},onQueued:(ms,lane)=>lanes.push([id,lane])});
  for(const id of [1,2,3,4])tabs.set(id,{id,url,status:'loading',doc:'d'+id,control:true});
  let release;const hold=new Promise(r=>release=r);let entered=0;
- const a=run(1,async(entry,doc,selector)=>{A.equal(doc,'d1');A.equal(selector,'input.CbirCore-FileInput[type=file]');entered++;await hold;return 'a'});
+ const a=run(1,async(entry,doc,selector)=>{A.equal(doc,'d1');A.equal(selector,'input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker');entered++;await hold;return 'a'});
  const second=run(2,async()=>{entered++;return 'b'});
  A.equal(await second,'b');A.equal(entered,2);
  const same=run(1,async()=>{entered++;return 'same'});

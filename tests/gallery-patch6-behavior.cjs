@@ -3,7 +3,7 @@ const background=fs.readFileSync('background.js','utf8'),gallery=fs.readFileSync
 let n=0;async function t(name,f){await f();n++;console.log('PASS',name)}
 const extract=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
 function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{id:2,groupId:10,windowId:1}},failGroup=false,moveAfter=false,loseGroupDuringJoin=false}={}){
- const calls=[],c={taskId:'T',generation:1,collectorGroups:new Map(known===undefined?[]:[['T',known]]),collectorWindows:new Map(),collectorTabOwners:new Map(),ENGINE_CATALOG:[],URL,chrome:{windows:{getLastFocused:async()=>({id:1})},tabGroups:{get:async id=>{if(!(id in groups))throw Error('missing');return {windowId:groups[id]}},update:async()=>{}},tabs:{get:async id=>{if(!tabs[id])throw Error('missing');return {...tabs[id]}},create:async o=>{calls.push(['create',o]);tabs[99]={id:99,groupId:-1,windowId:o.windowId,url:o.url};return {...tabs[99]}},group:async o=>{calls.push(['group',o]);if(loseGroupDuringJoin&&o.groupId===10){delete groups[10];throw Error('group lost');}if(failGroup)throw Error('group lost');const id=o.groupId??30;groups[id]=tabs[99].windowId;tabs[99].groupId=moveAfter?20:id;return id},remove:async id=>{calls.push(['remove',id]);delete tabs[id]}}}};vm.createContext(c);vm.runInContext(extract(background,'async function recoverCollectorGroup','async function retryLiveEngine')+'\nthis.api={recoverCollectorGroup,createRetryCollectorTab};',c);return {c,calls,tabs,api:c.api};
+ const calls=[],c={taskId:'T',generation:1,collectorGroups:new Map(known===undefined?[]:[['T',known]]),collectorWindows:new Map(),collectorTabOwners:new Map(),ENGINE_CATALOG:[],URL,chrome:{windows:{getLastFocused:async()=>({id:1}),get:async id=>({id})},tabGroups:{get:async id=>{if(!(id in groups))throw Error('missing');return {windowId:groups[id]}},update:async()=>{}},tabs:{get:async id=>{if(!tabs[id])throw Error('missing');return {...tabs[id]}},create:async o=>{calls.push(['create',o]);tabs[99]={id:99,groupId:-1,windowId:o.windowId,url:o.url};return {...tabs[99]}},group:async o=>{calls.push(['group',o]);if(loseGroupDuringJoin&&o.groupId===10){delete groups[10];throw Error('group lost');}if(failGroup)throw Error('group lost');const id=o.groupId??30;groups[id]=tabs[99].windowId;tabs[99].groupId=moveAfter?20:id;return id},remove:async id=>{calls.push(['remove',id]);delete tabs[id]}}}};vm.createContext(c);vm.runInContext(extract(background,'async function recoverCollectorGroup','async function retryLiveEngine')+'\nthis.api={recoverCollectorGroup,createRetryCollectorTab};',c);return {c,calls,tabs,api:c.api};
 }
 (async()=>{
  await t('existing group recovered from saved task tabs',async()=>{let e=env();let r=await e.api.recoverCollectorGroup('T',{a:1,b:2},'a');A.equal(r.groupId,10);A.equal(r.windowId,1)});
@@ -15,6 +15,13 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
    await A.rejects(e.api.createRetryCollectorTab('https://example.org',r,'T'),/ORIGINAL_TASK_GROUP_UNAVAILABLE/);
    A.equal(Object.keys(e.tabs).length,0);
    A.equal(e.calls.length,0);
+ });
+ await t('verified gallery window permits replacement group without adopting cached group',async()=>{
+   const e=env({known:10,groups:{10:1},tabs:{}}),r=await e.api.recoverCollectorGroup('T',{},'a',1);
+   A.equal(r.groupId,null);A.equal(r.windowId,1);
+   const placed=await e.api.createRetryCollectorTab('https://example.org',r,'T');
+   A.equal(placed.createdGroup,true);A.equal(placed.groupId,30);A.equal(placed.windowId,1);
+   A.equal(e.tabs[99].groupId,30);A.equal(e.calls[1][1].tabIds.join(','),'99');
  });
  await t('cached group disagrees with stored task tabs: reject',async()=>{let e=env({known:20});await A.rejects(e.api.recoverCollectorGroup('T',{a:1,b:2},'a'),/AMBIGUOUS/);A.equal(e.calls.length,0)});
  await t('split groups reject even when cache agrees with one',async()=>{let e=env({known:10,tabs:{1:{id:1,groupId:10,windowId:1},2:{id:2,groupId:20,windowId:2}}});await A.rejects(e.api.recoverCollectorGroup('T',{a:1,b:2},'a'),/AMBIGUOUS/)});

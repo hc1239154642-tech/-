@@ -173,7 +173,8 @@ async function exerciseVerifiedGalleryWindowAndReplacementGroup(){
  const createStart=source.indexOf('async function createRetryCollectorTab(',retryStart);
  const createEnd=source.indexOf('\nasync function retryCheckpointDigest(',createStart);
  assert.ok(retryStart>=0&&createStart>retryStart&&createEnd>createStart,'gallery retry and replacement group helpers exist');
- const retryBody=source.slice(retryStart,createStart);
+ const retryEnd=source.indexOf('\nasync function batchSearch',retryStart);
+ const retryBody=source.slice(retryStart,retryEnd);
  assert.ok(retryBody.includes('actual.searchParams.getAll("task").length!==1')&&retryBody.includes('actual.searchParams.get("task")!==taskId'),'gallery window is verified against exact original task identity');
  const createCode=source.slice(createStart,createEnd);
  async function create(original,{existingGroupWindow=3}={}){
