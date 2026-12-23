@@ -3752,7 +3752,7 @@ def verify_active_ledger(ref, candidate):
     # anchor. Comparing only with the immediate parent can accidentally bless
     # a previously rewritten suffix once that bad commit becomes the parent.
     try:
-        baseline = git(ACTIVE_LEDGER_BASE_COMMIT + ':' + ACTIVE_LEDGER)
+        baseline = git('show', ACTIVE_LEDGER_BASE_COMMIT + ':' + ACTIVE_LEDGER)
     except subprocess.CalledProcessError as exc:
         raise ValueError('active ledger historical baseline is unavailable') from exc
     if not ledger_is_append_only(current, baseline):
