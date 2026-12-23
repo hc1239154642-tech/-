@@ -1406,9 +1406,9 @@ AUTHORIZED = {
     },
     'tests/gallery-patch6-behavior.cjs': {
         'before': ('100644', '9cbbd1c07a2aad2e2dcda88af22397649687f810'),
-        'after': ('100644', '3885932c60d99340424e5014c8f19d3db43152d8'),
+        'after': ('100644', '06ad88a8f1cb3cd4f818611b275a2d7861b53739'),
         'test': 'tests/gallery-patch6-behavior.cjs',
-        'test_blob': ('100644', '3885932c60d99340424e5014c8f19d3db43152d8'),
+        'test_blob': ('100644', '06ad88a8f1cb3cd4f818611b275a2d7861b53739'),
 
 
 
@@ -2540,10 +2540,11 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'c78faedf5f1da7ecc8558764c657a3bfcb767de5'),
+        'after': ('100644', 'd7f476a9d71160a2ce41372828cbe8809d3873e7'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', 'aa5aee84c6233002bdd92cc2d29dd4a8b0841f79')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
+            {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '06ad88a8f1cb3cd4f818611b275a2d7861b53739')},
             {'path': 'tests/main-v4-pinterest-continuation-performance.cjs', 'blob': ('100644', 'eec6b0e7e2ad38665cfb8941d676013a6ebc5054')},
             {'path': 'tests/wf-shopify-upload-result-fence.cjs', 'blob': ('100644', '90d39a8b3d6319c6aa24d920457612af14a73a1a')},
             {'path': 'tests/wf-upload-document-receipt.cjs', 'blob': ('100644', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf')},
@@ -2567,7 +2568,7 @@ AUTHORIZED = {
             {'path': 'tests/r15-s61-upload-replay.cjs', 'blob': ('100644', 'c16e3e3863b7eed1596b97d56663dd25bad17166')},
             {'path': 'tests/recovery-r15-integration.cjs', 'blob': ('100644', 'a33e339ed37db2cc482764696f7bff635e886352')},
             {'path': 'tests/continuation-stop-before-storage.cjs', 'blob': ('100644', '76c3824e14840351da65bf286f7d5605685398cc')},
-            {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '3885932c60d99340424e5014c8f19d3db43152d8')},
+            {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '06ad88a8f1cb3cd4f818611b275a2d7861b53739')},
             {'path': 'tests/main-v4-gallery-close-reopen.cjs', 'blob': ('100644', 'c855ec0e45ec8a97a511d751306f9fab7a4601a9')},
             {'path': 'tests/main-v4-gallery-writer-generation-alias.cjs', 'blob': ('100644', '8acebd01ed4ebb7f0147ed0b5052c86e7dd43394')},
             {'path': 'tests/main-v4-live-failure-generation.cjs', 'blob': ('100644', 'fddb008266ac0c32c41e708ae407afaa4fc37a3e')},
@@ -3686,7 +3687,7 @@ PINNED_FILES = (
     ('tests/wf-learned-upload-gallery.cjs', 'aa5aee84c6233002bdd92cc2d29dd4a8b0841f79'),
     ('tests/recovery-r15-integration.cjs', 'a33e339ed37db2cc482764696f7bff635e886352'),
     ('tests/continuation-stop-before-storage.cjs', '76c3824e14840351da65bf286f7d5605685398cc'),
-    ('tests/gallery-patch6-behavior.cjs', '3885932c60d99340424e5014c8f19d3db43152d8'),
+    ('tests/gallery-patch6-behavior.cjs', '06ad88a8f1cb3cd4f818611b275a2d7861b53739'),
     ('tests/google-image-source-provenance.cjs', '25c4d226fac8558ba7de682fdf4a873bbeafbe2a'),
 )
 
