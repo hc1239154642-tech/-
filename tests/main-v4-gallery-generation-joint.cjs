@@ -11,7 +11,8 @@ async function exercise(G,B,A){
  for(const variant of ['unchanged','generation','task','source','query','override','late-response','late-error'])await t('retry '+variant,async()=>{
   const state=base(),summary={textContent:'initial'},gate=deferred(),response=deferred(),messages=[],ui={};
   const chrome={runtime:{sendMessage:async m=>{messages.push(m);return m.type==='closeGalleryRetryGroup'?{ok:true}:response.promise;}}};
-  const $=selector=>selector==='#summary'?summary:(ui[selector]||(ui[selector]={hidden:false,disabled:false,textContent:''}));
+  const makeNode=()=>({hidden:false,disabled:false,textContent:'',attributes:{},classList:{toggle(){}},setAttribute(name,value){this.attributes[name]=value;}});
+  const $=selector=>selector==='#summary'?summary:(ui[selector]||(ui[selector]=makeNode()));
   const syncGalleryCommandButtons=compile(cut(G,'function syncGalleryCommandButtons(snapshot){','// RC5.2:'),'syncGalleryCommandButtons',{$});
   const queueSource=cut(G,'const galleryRetryQueue=JingSouGalleryRetryQueue.create({','let engineClickTimer = null;');
   const galleryRetryQueue=compile(queueSource,'galleryRetryQueue',{JingSouGalleryRetryQueue:require('../gallery-retry-queue.js'),state,$,chrome,syncGalleryCommandButtons});
