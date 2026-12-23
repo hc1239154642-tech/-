@@ -2805,6 +2805,23 @@ async function inspectPreHandoffRetry(tabId,entryUrl,isCurrent){
     sameEntry:Boolean(current?.url&&current.url===entryUrl&&!current.pendingUrl),blocked};
 }
 
+function isYandexTrRemoteImageResultRoute(engine,raw){
+  try{
+    const route=new URL(raw);
+    if(engine?.id!=="yandex-tr"||engine.category!=="reverse"||
+       route.protocol!=="https:"||route.username||route.password||route.port||route.hash||
+       !["yandex.com.tr","www.yandex.com.tr"].includes(route.hostname)||
+       route.pathname!=="/gorsel/search"||
+       route.searchParams.getAll("rpt").length!==1||route.searchParams.get("rpt")!=="imageview"||
+       route.searchParams.getAll("img_url").length!==1||
+       ![...route.searchParams.keys()].every(key=>key==="rpt"||key==="img_url"))return false;
+    const rawImage=route.searchParams.get("img_url");
+    if(typeof rawImage!=="string"||!rawImage||rawImage.length>8192||/[\\x00-\\x20\\x7f]/.test(rawImage))return false;
+    const image=new URL(rawImage);
+    return ["http:","https:"].includes(image.protocol)&&!image.username&&!image.password&&!image.hash&&
+      !!image.hostname&&image.hostname!=="localhost"&&!image.hostname.endsWith(".localhost");
+  }catch{return false;}
+}
 function allowedRegionalEntry(engine,url){
   try{const u=new URL(url);if(u.protocol!=="https:"||u.port||u.username||u.password)return false;
     const google=/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engine.id),bing=/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id);
@@ -2821,7 +2838,10 @@ function allowedRegionalEntry(engine,url){
       return [...u.searchParams.keys()].every(k=>keys.includes(k))&&[...home.searchParams.keys()].every(k=>keys.includes(k))&&keys.every(k=>u.searchParams.getAll(k).length<=1&&home.searchParams.getAll(k).length<=1&&u.searchParams.get(k)===home.searchParams.get(k));
     }
     if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return /^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/.test(u.hostname)&&/^\/(?:[a-z]{2}\/)?lens-search\/?$/.test(u.pathname)&&!u.search;
-    if(engine.id==="yandex-tr"&&engine.category==="reverse")return !u.hash&&["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)&&(["/","/gorsel","/gorsel/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>["source","from"].includes(k))||isYandexTrUploadRoute(engine,u.href));
+    if(engine.id==="yandex-tr"&&engine.category==="reverse")return !u.hash&&["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)&&(
+      ["/","/gorsel","/gorsel/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>["source","from"].includes(k))||
+      isYandexTrUploadRoute(engine,u.href)||
+      isYandexTrRemoteImageResultRoute(engine,u.href));
     if(engine.id==="yandex-kz")return !u.hash&&u.hostname==="yandex.kz"&&u.pathname==="/"&&[...u.searchParams.keys()].every(k=>k==="source"||k==="from");
      if(engine.id==="yandex-kz-reverse-images"){
       if(u.hash||u.hostname!=="yandex.kz")return false;

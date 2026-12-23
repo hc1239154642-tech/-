@@ -131,3 +131,27 @@ A.ok(directProbeSource.includes('["yandex.com.tr","www.yandex.com.tr"].includes(
  directProbeSource.includes('if(exact.length!==1||exact[0]!==hits[0])return false;'),
  'Yandex TR direct lane rejects competing known exact file-input identities');
 console.log('PASS Yandex TR direct upload target requires unique recognized input identity');
+
+
+const routeHelperStart=bg.indexOf('function isYandexTrRemoteImageResultRoute(');
+const routeHelperEnd=bg.indexOf('\nfunction allowedRegionalEntry(',routeHelperStart);
+const regionalStart=routeHelperEnd;
+const regionalEnd=bg.indexOf('\nasync function resolveQueuedEntry(',regionalStart);
+A.ok(routeHelperStart>=0&&routeHelperEnd>routeHelperStart&&regionalEnd>regionalStart,'Yandex TR regional-route helpers exist');
+const routeSource=bg.slice(routeHelperStart,regionalEnd);
+const allowEntry=new Function('uploadHome','isYandexTrUploadRoute','URL',routeSource+'\nreturn {isYandexTrRemoteImageResultRoute,allowedRegionalEntry};')(
+  engine=>'https://yandex.com.tr/gorsel/',
+  (engine,raw)=>{const u=new URL(raw);return engine.id==='yandex-tr'&&u.hostname==='yandex.com.tr'&&u.pathname==='/gorsel/search'&&u.searchParams.get('rpt')==='imageview'&&[...u.searchParams.keys()].every(k=>k==='rpt');},
+  URL
+);
+const trEngine={id:'yandex-tr',category:'reverse'};
+const remoteImage='https://cdn.example.test/photo.jpg?size=large&x=1';
+const trResultUrl='https://yandex.com.tr/gorsel/search?rpt=imageview&img_url='+encodeURIComponent(remoteImage);
+A.equal(allowEntry.isYandexTrRemoteImageResultRoute(trEngine,trResultUrl),true,'the official engine template result route is recognized');
+A.equal(allowEntry.allowedRegionalEntry(trEngine,trResultUrl),true,'the exact TR image result route is region-admitted');
+A.equal(allowEntry.isYandexTrRemoteImageResultRoute(trEngine,'https://yandex.com.tr/gorsel/search?rpt=imageview&img_url='+encodeURIComponent('data:image/png;base64,AAAA')),false,'data URLs are not regional result identities');
+A.equal(allowEntry.isYandexTrRemoteImageResultRoute(trEngine,'https://yandex.com.tr/gorsel/search?rpt=imageview&img_url='+encodeURIComponent('https://user:pass@cdn.example.test/photo.jpg')),false,'credential-bearing image URLs are rejected');
+A.equal(allowEntry.isYandexTrRemoteImageResultRoute(trEngine,trResultUrl+'&unexpected=1'),false,'unexpected route parameters fail closed');
+A.equal(allowEntry.isYandexTrRemoteImageResultRoute(trEngine,trResultUrl+'&img_url='+encodeURIComponent(remoteImage)),false,'duplicate img_url parameters fail closed');
+A.equal(allowEntry.isYandexTrUploadRoute(trEngine,trResultUrl),false,'remote result route is not misclassified as a file-upload landing page');
+console.log('PASS Yandex TR distinguishes its img_url result route from the rpt-only local-upload landing page');
