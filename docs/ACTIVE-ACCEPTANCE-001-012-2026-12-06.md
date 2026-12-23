@@ -1,3 +1,15 @@
+## 2026-12-23｜PR102-BATCH-2-YANDEX-TR-ROUTE-TEST-FIX-12
+
+- **执行基线**：PR #102 当前执行基线 `df20499694d50c89b8087e215ba8da42daf1affd`。本轮并行执行 Main V4 admission、Download evidence consistency、Seven-page UI/DOM、Windows Native Host。
+- **新 CI 失败证据**：Download evidence Run `51237294133` / Job `158265220473` 的日志显示下载去重、原图 SHA-256、原图字节、回滚、跨任务证据、重定向/MIME/大小安全等此前 57+26 项检查均通过；随后 `tests/m148-yandex-tr-recovery-gallery-contract.cjs:168` 因引用未定义的 `FakeURL` 抛出 `ReferenceError: FakeURL is not defined`，Node 20.20.2 exit 1。该失败是测试自身未定义构造器，不是 Yandex 站点行为证据。
+- **实际修复**：将测试中唯一的 `new FakeURL(raw)` 替换为 Node 原生 `new URL(raw)`，保留全部 hostname/path/query 精确断言；没有放宽地域入口判断、上传选择器或 result-route 与 upload-route 隔离。
+- **Guard 身份闭环**：测试 Blob `271aa941898ae48b30260eb3df84fa589a03e55f` → `f7a6ed8aa1187cfa06accd6e188509594262f999`；Guard 中两处授权/测试 pin 已同步为新 Blob。修复测试提交 `753adad1974d19dc71d4867e9d4f09bbf09546a7`；Guard pin 提交 `677954e9dca5ef89f68ea9d0d839d1740f1ec35f`。
+- **其他并行门禁**：同一基线的 Main V4 admission 正在执行完整 CJS 差分和 Windows Native Host 编译/协议/安装回滚检查；Download evidence 与 Seven-page UI/DOM 继续执行。当前仅 Workflow syntax audit 已 PASS，其他不得提前报 PASS。
+- **下一轮要求**：必须在修复后 HEAD 重新执行 Download evidence、Main V4 admission、完整 CJS、七界面 UI/DOM、Windows Native Host。旧 run 在 FakeURL 之前通过的步骤仅保留为该旧 HEAD 局部证据，不可直接提升为新 HEAD 通过。
+- **交付状态**：YTR_TEST_FIX_COMMITTED / GUARD_PIN_UPDATED / WORKFLOW_SYNTAX_PENDING / FULL_REGRESSION_PENDING / REAL_SITE_NOT_RUN。PR 继续 OPEN / DRAFT，不打包、不合并、不发布。真实 Bing/Yandex TR 网站上传仍需用户 Windows Chrome 实测。
+
+---
+
 ## 2026-12-23｜PR102-BATCH-1-BING-DUAL-SELECTOR-REGRESSION-FIX-11
 
 - **基线**：修复前 PR HEAD `580673caa01917d8e9fd62d6995f717d9e3c9457`；修复提交后 HEAD `19c9971dbd4c59c36159e42a0e5f254dbe8ae532`。PR #102 仍 OPEN / DRAFT，未合并。
