@@ -129,6 +129,19 @@ async function exercise(G,B,A){
   if(variant==='mismatch')A.ok(error||result==='blocked');
   else A.equal(result,'started');
  });
+ for(const variant of ["yandex-tr","bing-visual"])await t("single-engine retry ignores empty engine-filtered gallery "+variant,async()=>{
+  const state=base();
+  state.activeEngineId=variant;
+  state.visible=[];
+  state.images=Array.from({length:50},(_,i)=>({resultId:"other-"+i,engineId:"google-lens",url:"https://fixture.invalid/"+i+".jpg"}));
+  state.filterExclusions=Array.from({length:50},()=>({reason:"engine-filter"}));
+  const fn=compile(cut(G,"async function galleryRetryValue(","async function retryEngine("),"galleryRetryValue",{
+   state,readGalleryImage:async value=>value
+  }));
+  const engine={id:variant,name:variant==="yandex-tr"?"Yandex TR":"Bing Visual",mode:"assist",category:"reverse"};
+  A.equal(await fn(engine,state.taskId),state.sourceImage,
+   "retry must use the original task reference, not visible/filtered engine results");
+ });
  return rows;
 }
 exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','utf8'),A).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
