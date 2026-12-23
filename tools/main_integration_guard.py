@@ -2403,7 +2403,6 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'a0d10a59a7376b27fc01656bab35d4bf85cfdca9')},
             {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', 'e9546ee28ad19e82372f89ed8a354c835fee62f0')},
             {'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')},
-            {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', 'e9546ee28ad19e82372f89ed8a354c835fee62f0')},
         ],
 
 
@@ -3066,7 +3065,6 @@ AUTHORIZED = {
         'before': ('100644', '302f240a1aa04bacacad00d98c06ae453308a65c'),
         'after': ('100644', '4f148ec3f9891a35f53a3375ec146c973c41b7e6'),
         'tests': [
-            {'path': 'tests/yandex-upload-selector-evidence.cjs', 'blob': ('100644', '6033f61f378f6de8bfca5083792baae380628ab7')},
             {'path': 'tests/yandex-upload-selector-evidence.cjs', 'blob': ('100644', '6033f61f378f6de8bfca5083792baae380628ab7')},
         ],
 
