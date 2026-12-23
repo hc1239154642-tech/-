@@ -20,12 +20,11 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
  await t('split groups reject even when cache agrees with one',async()=>{let e=env({known:10,tabs:{1:{id:1,groupId:10,windowId:1},2:{id:2,groupId:20,windowId:2}}});await A.rejects(e.api.recoverCollectorGroup('T',{a:1,b:2},'a'),/AMBIGUOUS/)});
  await t('ungrouped task tabs split across windows: reject',async()=>{let e=env({groups:{},tabs:{1:{id:1,groupId:-1,windowId:1},2:{id:2,groupId:-1,windowId:2}}});await A.rejects(e.api.recoverCollectorGroup('T',{a:1,b:2},'a'),/AMBIGUOUS/);A.equal(e.calls.length,0)});
  await t('grouped and ungrouped task tabs split across windows: reject',async()=>{let e=env({tabs:{1:{id:1,groupId:10,windowId:1},2:{id:2,groupId:-1,windowId:2}}});await A.rejects(e.api.recoverCollectorGroup('T',{a:1,b:2},'a'),/AMBIGUOUS/);A.equal(e.calls.length,0)});
- await t('closed group creates a fresh group for the retry tab alone',async()=>{
+ await t('closed original group refuses retry instead of creating a new group',async()=>{
    const e=env({known:10,groups:{}}),r=await e.api.recoverCollectorGroup('T',{a:1,b:2},'a');
    A.equal(r.groupId,null);
-   const placed=await e.api.createRetryCollectorTab('https://example.org',r,'T');
-   A.equal(placed.tab.groupId,30);A.equal(e.calls[1][1].tabIds.join(','),'99');
-   A.equal(e.tabs[1].groupId,10);A.equal(e.tabs[2].groupId,10);
+   await A.rejects(e.api.createRetryCollectorTab('https://example.org',r,'T'),/ORIGINAL_TASK_GROUP_UNAVAILABLE/);
+   A.equal(e.calls.length,0);A.equal(e.tabs[1].groupId,10);A.equal(e.tabs[2].groupId,10);
  });
  await t('valid group receives only the new retry tab',async()=>{
    const e=env(),r=await e.api.recoverCollectorGroup('T',{a:1,b:2},'a');
@@ -33,15 +32,16 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
    A.equal(placed.tab.groupId,10);A.equal(e.calls[1][1].tabIds.join(','),'99');
    A.equal(e.tabs[1].groupId,10);A.equal(e.tabs[2].groupId,10);
  });
- await t('closed window falls back to the current browser window',async()=>{
+ await t('missing original group refuses retry without creating a replacement group',async()=>{
    const e=env({groups:{},tabs:{}}),r=await e.api.recoverCollectorGroup('T',{},'a');
-   const placed=await e.api.createRetryCollectorTab('https://example.org',r,'T');
-   A.equal(placed.windowId,1);A.equal(placed.tab.groupId,30);
+   await A.rejects(e.api.createRetryCollectorTab('https://example.org',r,'T'),/ORIGINAL_TASK_GROUP_UNAVAILABLE/);
+   A.equal(e.calls.length,0);A.equal(Object.keys(e.tabs).length,0);
  });
- await t('group disappearing during join rebuilds without moving existing tabs',async()=>{
+ await t('group disappearing during join aborts retry and never creates a replacement group',async()=>{
    const e=env({loseGroupDuringJoin:true}),r=await e.api.recoverCollectorGroup('T',{a:1,b:2},'a');
-   const placed=await e.api.createRetryCollectorTab('https://example.org',r,'T');
-   A.equal(placed.tab.groupId,30);A.equal(e.calls[2][1].tabIds.join(','),'99');
+   await A.rejects(e.api.createRetryCollectorTab('https://example.org',r,'T'),/group lost/);
+   A.equal(e.calls.filter(x=>x[0]==='group').length,1);
+   A.equal(e.tabs[99],undefined);
    A.equal(e.tabs[1].groupId,10);A.equal(e.tabs[2].groupId,10);
  });
  await t('grouping failure: remove only untouched newly created tab',async()=>{let e=env({failGroup:true});await A.rejects(e.api.createRetryCollectorTab('https://example.org',{groupId:10,windowId:1,tabIds:[]},'T'),/group lost/);A.equal(e.tabs[99],undefined);A.ok(e.tabs[1]&&e.tabs[2])});
