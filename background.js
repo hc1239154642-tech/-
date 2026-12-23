@@ -2909,7 +2909,7 @@ function directUploadSelector(engine,entryUrl){
   if(engine?.category!=="reverse"||!allowedRegionalEntry(engine,entryUrl))return null;
   if(isYandexTrUploadRoute(engine,entryUrl)||engine.id==="yandex-kz-reverse-images")return "input.CbirCore-FileInput[type=file]";
   if(/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engine.id))return "input[type=file][name=encoded_image]";
-  if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id))return "#sb_fileinput[type=file]";
+  if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id))return "#sb_fileinput[type=file],#sbi_file[type=file]";
   if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return "#lens-file-upload[data-test-id='lens-file-upload'][type='file']";
   return null;
 }
