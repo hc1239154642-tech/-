@@ -177,3 +177,8 @@ A.ok(bg.includes('if(engine.id==="yandex-tr"&&isYandexTrRemoteImageResultRoute(e
 A.ok(bg.includes('if(engine.id==="yandex-tr"&&isYandexTrRemoteImageResultRoute(engine,current.href))throw Error("UPLOAD_TARGET_IS_RESULT_PAGE");'),
  'final file handoff independently rejects Yandex TR remote result page');
 console.log('PASS Yandex TR result route is blocked at queued-entry and final upload boundaries');
+
+
+A.equal(Confirm.classify(Error('UPLOAD_TARGET_IS_RESULT_PAGE')),'UPLOAD_TARGET_IS_RESULT_PAGE',
+ 'Yandex TR result-page upload fence keeps a stable classified error code');
+console.log('PASS Yandex TR result-page refusal remains a distinct diagnostic code');
