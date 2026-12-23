@@ -1,3 +1,9 @@
+## 2026-12-23｜PR102-BATCH-10M｜Google 双输入身份回归夹具同步（HEAD 23be939d3a862ccf0062636c4b6c428508fd373e）
+
+- **CI 失败证据**：Run 51285709496 的 CJS 报告 Artifact 17642217100，393 总用例 / 391 PASS / 2 FAIL / 0 missing。两项失败均是旧测试夹具仍假设 Google 只有 `name=encoded_image`：`main-v4-visual-entry-completeness.cjs` 的 querySelectorAll fixture 未响应合并选择器；`main-v4-visual-upload-recovery.cjs` 仍断言旧 selector 字符串，导致 direct handoff fixture 拒绝新选择器。不是生产代码断言或跨引擎来源失败。
+- **修复**：同步两份现有 CJS fixture，覆盖 `name=encoded_image` 与 `jsname=pvR4Pb`，并新增两种控件同时出现时 fail-closed 的断言；保留其他引擎既有身份。
+- **状态**：TEST_FIXTURES_PATCHED / GUARD_PIN_PENDING / NEW_HEAD_CI_PENDING；真实 Google 八地区与 Windows Chrome 实机仍 NOT_RUN。
+
 ## 2026-12-23｜PR102-BATCH-10L｜Google Lens 第二种文件控件身份补齐（基于 HEAD fe7bb31ecb7195a53b64a0a1fe8bdc45cba474b2）
 
 - **源码发现**：Google 直接上传探测、视觉入口 exact-host census 和上传运行时 directSelector 均只认可 `input[type=file][name=encoded_image]`；此前实测还观察到 Google Lens 使用 `input[type=file][jsname=pvR4Pb]`。该身份未被快速通道识别，可能导致已显示上传控件却无法进入精确文件交接。
@@ -2222,6 +2228,7 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+**GOOGLE-LENS-UPLOAD-INPUT-IDENTITY-02｜Google 八地区上传失败**：当前实现识别 `name=encoded_image` 和 `jsname=pvR4Pb` 两种精确控件；第一轮 CJS 391/393，两个旧 fixture 对合并 selector 的预期已定位并同步修正，等待新 HEAD 复测。真实 Google/Windows Chrome 仍 NOT_RUN。
 **GOOGLE-LENS-UPLOAD-INPUT-IDENTITY-02｜Google 八地区上传失败**：已将此前观察到的 `jsname=pvR4Pb` 文件输入身份，与既有 `name=encoded_image` 一并纳入视觉入口、background 文档绑定和 runtime 精确交接；多候选仍 fail-closed。当前等待最终 HEAD 的 CJS/Guard/Chromium/Actions 复测；真实 Windows Chrome 与八地区上传仍 NOT_RUN。
 **2026-12-22｜图库 generation 解析跨模块统一及错误作用域隔离（GALLERY-GENERATION-CANONICAL-CROSS-MODULE-02）**：第二轮交叉审查发现首轮仅修复统一管理器仍不够：图库重搜队列、background retry validator、gallery UI parser、gallery-quality storage fence 都仍以宽松 `Number(value)` 解析，`"017"/"17.0"/"1e3"/"+17"/空白包裹/"-0"` 可折叠到同一代次；重搜队列还会把非法 scope 当 task-wide，可能误暂停/恢复/取消同 task 的其他代次。现统一图库专用规则为非负安全整数 number 或其规范十进制字符串；保留 `0`、`"0"`、正常数字字符串兼容，拒绝负值及非规范别名。队列控制另区分明确 task-wide scope（undefined/null/空串/boolean，沿用现有行为）与 malformed generation：非法 scope 不再扩散成 task-wide 操作；入队、pause/resume、cancelPending/cancel 和 waitForIdle 均有 fail-closed 处理。测试扩展覆盖管理器、队列、background resolver、gallery UI parser、gallery-quality storage read/commit 的非规范别名与 task-wide 误操作边界。精确 Blob：scheduler `72ad969052006be630f2f93f49b4e9c7ae4b608b`；global manager CJS `ec07c58d937c9191da977caa8a2ca45a640306b4`；queue `fe35bf26b0d8f509d121f33a32a3a34fffd526a0`；background `5ee3e35143efa909de58855737f8b339404eae47`；gallery UI `5671e2f56e17b430d8b8728fd2eab06b406f7d3e`；gallery quality `348e6741c4316ed71a64e73fd15fdd11c342b002`；queue CJS `a5d807d6d8f21f9f050d4310c584c2adb91fe657`；gallery retry-generation CJS `c1f0949543dbdefa3a0ab0db302bbe8d0cde6aa8`。Guard 源码及活动测试 pins 已同步；当前 SOURCE_PATCHED / TEST_ADDED / GUARD_PINNED / RUN_PENDING，尚未把新 HEAD 的原生 Node、全量 CJS、Guard、Chromium 记为 PASS。
 **2026-12-22｜统一引擎管理器 generation 字符串规范化碰撞（ENGINE-GENERATION-CANONICAL-01）**：源码审查发现 `hasGeneration()` 仅用 `Number.isSafeInteger(Number(generation))` 接受字符串，再由 `taskKey` 转成数值；因此 `"17"`、`"017"`、`"17.0"`、`"1e3"`、`"+17"`、空白包裹数字和 `"-0"` 等非规范写法可能被折叠成相同任务/代次键，破坏 generation 精确身份隔离。生产修复保留 number 安全整数和规范十进制字符串兼容，要求字符串满足 `String(Number(value))===value` 且数值为安全整数；不再 trim 或宽松解析。既有 `tests/global-search-task-manager.cjs` 的 malformed generation 矩阵新增上述 8 类别名反例，任务入队与动态 group 两个入口均必须拒绝；原数字字符串 `"17"` 兼容及 number 0 的身份隔离保持。精确 Blob：scheduler `72ad969052006be630f2f93f49b4e9c7ae4b608b`；CJS `ec07c58d937c9191da977caa8a2ca45a640306b4`；Guard `02acd21c91c7e72cf8a64eef7c0c15a6fa856927`。当前状态 SOURCE_PATCHED / TEST_ADDED / GUARD_PINNED / RUN_PENDING；尚未把原生 Node、全量 CJS、Guard 或 Chromium 复测记为 PASS。

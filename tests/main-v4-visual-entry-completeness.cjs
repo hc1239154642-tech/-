@@ -9,10 +9,10 @@ A.ok(galleryLayoutCss.includes('.source-card .source-evidence-maintenance-action
 
 const entry=fs.readFileSync('adapters/visual-entry.js','utf8');
 const api=context.JingSouVisualEntry,runtime=fs.readFileSync('adapters/upload-runtime.js','utf8');
-function input({name='encoded_image',id='',parentClass='',className='',hidden=false,disabled=false,capture=false,files=[]}={}){
- const attrs={name,id,class:className,accept:'image/*'};
+function input({name='encoded_image',jsname='',id='',parentClass='',className='',hidden=false,disabled=false,capture=false,files=[]}={}){
+ const attrs={name,jsname,id,class:className,accept:'image/*'};
  const parent=parentClass?{id:'',className:parentClass,parentElement:null,getAttribute:k=>k==='class'?parentClass:null,getRootNode:()=>({})}:null;
- return {localName:'input',type:'file',name,id,className,accept:'image/*',files,disabled,isConnected:true,hidden,parentElement:parent,form:null,
+ return {localName:'input',type:'file',name,jsname,id,className,accept:'image/*',files,disabled,isConnected:true,hidden,parentElement:parent,form:null,
   getAttribute:k=>attrs[k]??null,hasAttribute:k=>k==='capture'?capture:Object.hasOwn(attrs,k),
   matches:s=>s===':disabled,[capture],[aria-disabled=true]'?(disabled||capture):false,
   closest:s=>s==='.related-search-upload'&&parent?parent:null,getRootNode:()=>({})};
@@ -21,7 +21,7 @@ function page(files=[],nodes=[],frames=[],hostname='lens.google.com'){return {lo
  querySelectorAll(selector){
   if(selector==="input[type='file']")return files;
   if(selector==="#sb_fileinput[type='file'],#sbi_file[type='file']")return files.filter(n=>n.id==="sb_fileinput"||n.id==="sbi_file");
-  if(selector==="input[type='file'][name='encoded_image']")return files.filter(n=>n.name==="encoded_image");
+  if(selector==="input[type='file'][name='encoded_image'],input[type='file'][jsname='pvR4Pb']")return files.filter(n=>n.name==="encoded_image"||n.jsname==="pvR4Pb");
   if(selector==='iframe')return frames;
   if(selector==='*')return nodes;
   if(selector.includes('button')||selector.includes('visualsearch')||selector.includes('visual search')||selector.includes('search by image')||selector.includes('SearchByImage')||selector.includes('CbirButton')){
@@ -70,6 +70,9 @@ A.ok(api.scan('yandex-tr',page([],[trButton],[],'www.yandex.com.tr')).button===t
 const one=input(),unique=api.scan('google-lens',page([one]));
 A.equal(unique.status,'input-ready');A.equal(unique.input,one);
 A.equal(api.scan('google-lens',page([input(),input()])).status,'ambiguous');
+const pv4=input({name:'',jsname:'pvR4Pb'}),pv4Hit=api.scan('google-lens',page([pv4]));
+A.equal(pv4Hit.status,'input-ready','Google recognizes the observed pvR4Pb upload input');A.equal(pv4Hit.input,pv4);
+A.equal(api.scan('google-lens',page([one,pv4])).status,'ambiguous','two exact Google upload controls fail closed');
 const overflow=Array.from({length:221},(_,i)=>input({name:i===0||i===220?'encoded_image':'unrelated_'+i}));
 const incomplete=api.scan('google-lens',page(overflow));
 A.equal(incomplete.status,'ambiguous','two exact provider identities remain ambiguous beyond generic scan limits');

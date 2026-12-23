@@ -5,12 +5,12 @@ function testEntry(files){
  const build=()=>{const m={exports:{}};new Function("module",files["adapters/visual-entry.js"])(m);return m.exports};
  const api=build();
  const fake=(o={})=>({localName:"input",type:"file",isConnected:true,files:[],labels:[],accept:o.accept||"image/*",disabled:!!o.disabled,parentElement:{id:o.parentId||"",className:o.parentClass||"",getAttribute:()=>null},
-  getAttribute:k=>({id:o.id,name:o.name,class:o.className,accept:o.accept,"aria-label":o.label}[k]||""),hasAttribute:k=>k==="capture"&&o.capture===true,
+  getAttribute:k=>({id:o.id,name:o.name,jsname:o.jsname,class:o.className,accept:o.accept,"aria-label":o.label}[k]||""),hasAttribute:k=>k==="capture"&&o.capture===true,
   matches:s=>s===":disabled"?!!o.disabled:s==="[capture]"?!!o.capture:s==="[aria-disabled=true]"?false:s===":disabled,[capture],[aria-disabled=true]"?!!(o.disabled||o.capture):!!o.explicit,closest:()=>o.scoped?{}:null,getBoundingClientRect:()=>({width:40,height:30}),textContent:o.label||"",click(){o.clicked=true;}});
- const root=(inputs,buttons=[],id="google-lens")=>({querySelector:()=>null,location:new URL("https://"+(id.startsWith("google")?"www.google.com":id.startsWith("bing")?"www.bing.com":id==="baidu"?"graph.baidu.com":"pic.sogou.com")+"/"),querySelectorAll:s=>{if(s==="input[type='file']")return inputs;if(s==="iframe"||s==="*")return [];if(/input|sb_fileinput|sbi_file|encoded_image/i.test(s)){if(/encoded_image/i.test(s))return inputs.filter(n=>n.getAttribute("name")==="encoded_image");if(/sb_fileinput|sbi_file/i.test(s))return inputs.filter(n=>["sb_fileinput","sbi_file"].includes(n.getAttribute("id")));return inputs;}return buttons;}});
+ const root=(inputs,buttons=[],id="google-lens")=>({querySelector:()=>null,location:new URL("https://"+(id.startsWith("google")?"www.google.com":id.startsWith("bing")?"www.bing.com":id==="baidu"?"graph.baidu.com":"pic.sogou.com")+"/"),querySelectorAll:s=>{if(s==="input[type='file']")return inputs;if(s==="iframe"||s==="*")return [];if(/input|sb_fileinput|sbi_file|encoded_image/i.test(s)){if(/encoded_image|pvR4Pb/i.test(s))return inputs.filter(n=>n.getAttribute("name")==="encoded_image"||n.getAttribute("jsname")==="pvR4Pb");if(/sb_fileinput|sbi_file/i.test(s))return inputs.filter(n=>["sb_fileinput","sbi_file"].includes(n.getAttribute("id")));return inputs;}return buttons;}});
  const ids=["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au","bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk","baidu","sogou-visual"];
  for(const id of ids){
-  const good=fake({id:id.startsWith("google")?"encoded_image":id.startsWith("bing")?"sb_fileinput":"upload-image",accept:"image/*",explicit:true});
+  const good=fake({name:id.startsWith("google")?"encoded_image":"",id:id.startsWith("google")?"":id.startsWith("bing")?"sb_fileinput":"upload-image",accept:"image/*",explicit:true});
   const bad=fake({id:"account-avatar-upload",accept:"image/*",explicit:true});
   check(api.scan(id,root([bad,good],[],id)).input===good,id+" correct input");n++;
   check(api.scan(id,root([bad],[],id)).status!=="input-ready",id+" avatar");n++;
@@ -105,7 +105,7 @@ test("background direct selector registry stays aligned with regional runtime id
  const direct=new Function("allowedRegionalEntry","isYandexTrUploadRoute",bg.slice(start,end)+"\nreturn directUploadSelector;")(()=>true,engine=>engine?.id==="yandex-tr");
  const cases=[
   ...["bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk"].map(id=>[id,"#sb_fileinput[type=file],#sbi_file[type=file]"]),
-  ...["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au"].map(id=>[id,"input[type=file][name=encoded_image]"]),
+  ...["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au"].map(id=>[id,"input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]"]),
   ...["pinterest-lens","pinterest-lens-us","pinterest-lens-uk","pinterest-lens-de","pinterest-lens-fr","pinterest-lens-jp"].map(id=>[id,"#lens-file-upload[data-test-id='lens-file-upload'][type='file']"]),
   ["yandex-tr","input.CbirCore-FileInput[type=file]"],["yandex-kz-reverse-images","input.CbirCore-FileInput[type=file]"]
  ];
@@ -122,7 +122,7 @@ test("Yandex KZ Images opens one semantic camera entry then uploads the newly ma
 test("regional Google, Bing and Pinterest direct selectors match the exact runtime engine identity",async()=>{
  const cases=[
   ...["bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk"].map(id=>[id,"#sb_fileinput[type=file],#sbi_file[type=file]"]),
-  ...["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au"].map(id=>[id,"input[type=file][name=encoded_image]"]),
+  ...["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au"].map(id=>[id,"input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]"]),
   ...["pinterest-lens","pinterest-lens-us","pinterest-lens-uk","pinterest-lens-de","pinterest-lens-fr","pinterest-lens-jp"].map(id=>[id,"#lens-file-upload[data-test-id='lens-file-upload'][type='file']"]),
   ["yandex-tr","input.CbirCore-FileInput[type=file]"],
   ["yandex-kz-reverse-images","input.CbirCore-FileInput[type=file]"]
