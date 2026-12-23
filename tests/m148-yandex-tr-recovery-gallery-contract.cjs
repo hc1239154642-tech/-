@@ -148,10 +148,25 @@ const trEngine={id:'yandex-tr',category:'reverse'};
 const remoteImage='https://cdn.example.test/photo.jpg?size=large&x=1';
 const trResultUrl='https://yandex.com.tr/gorsel/search?rpt=imageview&img_url='+encodeURIComponent(remoteImage);
 A.equal(allowEntry.isYandexTrRemoteImageResultRoute(trEngine,trResultUrl),true,'the official engine template result route is recognized');
-A.equal(allowEntry.allowedRegionalEntry(trEngine,trResultUrl),true,'the exact TR image result route is region-admitted');
+A.equal(allowEntry.allowedRegionalEntry(trEngine,trResultUrl),false,'remote image result route is not an upload entry');
+A.equal(allowEntry.allowedRegionalEntry(trEngine,'https://yandex.com.tr/gorsel/search?rpt=imageview'),true,'the exact local CBIR landing route remains upload-admitted');
 A.equal(allowEntry.isYandexTrRemoteImageResultRoute(trEngine,'https://yandex.com.tr/gorsel/search?rpt=imageview&img_url='+encodeURIComponent('data:image/png;base64,AAAA')),false,'data URLs are not regional result identities');
 A.equal(allowEntry.isYandexTrRemoteImageResultRoute(trEngine,'https://yandex.com.tr/gorsel/search?rpt=imageview&img_url='+encodeURIComponent('https://user:pass@cdn.example.test/photo.jpg')),false,'credential-bearing image URLs are rejected');
 A.equal(allowEntry.isYandexTrRemoteImageResultRoute(trEngine,trResultUrl+'&unexpected=1'),false,'unexpected route parameters fail closed');
 A.equal(allowEntry.isYandexTrRemoteImageResultRoute(trEngine,trResultUrl+'&img_url='+encodeURIComponent(remoteImage)),false,'duplicate img_url parameters fail closed');
 A.equal(allowEntry.isYandexTrUploadRoute(trEngine,trResultUrl),false,'remote result route is not misclassified as a file-upload landing page');
 console.log('PASS Yandex TR distinguishes its img_url result route from the rpt-only local-upload landing page');
+
+
+// The result route is recognized as a result, but the upload selector and
+// upload-entry resolver must never treat it as permission for another handoff.
+const directSelectorStart=bg.indexOf('function directUploadSelector(');
+const directSelectorEnd=bg.indexOf('\nasync function probeDirectUploadControl(',directSelectorStart);
+A.ok(directSelectorStart>=0&&directSelectorEnd>directSelectorStart);
+const directSelector=new Function('allowedRegionalEntry','isYandexTrUploadRoute',bg.slice(directSelectorStart,directSelectorEnd)+'\nreturn directUploadSelector;')(
+  allowEntry.allowedRegionalEntry,
+  (engine,raw)=>{const u=new FakeURL(raw);return engine.id==='yandex-tr'&&u.hostname==='yandex.com.tr'&&u.pathname==='/gorsel/search'&&u.searchParams.get('rpt')==='imageview'&&[...u.searchParams.keys()].every(k=>k==='rpt');}
+);
+A.equal(directSelector(trEngine,trResultUrl),null,'Yandex TR remote result route cannot yield a file-upload selector');
+A.equal(directSelector(trEngine,'https://yandex.com.tr/gorsel/search?rpt=imageview'),'input.CbirCore-FileInput[type=file]','Yandex TR local CBIR landing route retains its exact file selector');
+console.log('PASS Yandex TR result pages are recognized for collection but never admitted as fresh upload targets');
