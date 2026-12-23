@@ -42,6 +42,11 @@ const crossOriginWithExact=api.scan('google-lens',page([input()],[],[{contentDoc
 A.equal(crossOriginWithExact.status,'input-ready');A.equal(crossOriginWithExact.metrics.eligibleInputs,1);
 A.equal(crossOriginWithExact.metrics.probeComplete,false);A.equal(crossOriginWithExact.metrics.excludedCrossOriginFrames,1);
 const bingExact=input({name:'',id:'sb_fileinput'});
+const bingAlternate=input({name:'',id:'sbi_file'});
+const bingAlternateHit=api.scan('bing-visual',page([bingAlternate],[],[],'www.bing.com'));
+A.equal(bingAlternateHit.status,'input-ready','Bing alternate file input is an exact accepted target');
+A.equal(bingAlternateHit.input,bingAlternate);
+A.equal(api.scan('bing-visual',page([bingExact,bingAlternate],[],[],'www.bing.com')).status,'ambiguous','multiple Bing upload inputs fail closed');
 const bingCrossOrigin=api.scan('bing-visual',page([bingExact],[],[{contentDocument:{location:{origin:'https://other.example'},querySelectorAll:()=>[]}}],'www.bing.com'));
 A.equal(bingCrossOrigin.status,'input-ready','Bing exact input remains usable when only cross-origin frames are excluded');
 A.equal(bingCrossOrigin.metrics.excludedCrossOriginFrames,1);
@@ -71,5 +76,6 @@ A.equal(buttonHit.status,'button-ready');A.equal(buttonHit.button,button);
 const scoped3d=input({name:'other',id:'',parentClass:'related-search-upload',files:[{name:'existing.png'}]});
 A.equal(api.scan('3d66-image',page([scoped3d],[],[],'www.3d66.com')).status,'busy');
 A.ok(runtime.includes('["ambiguous","unsupported","login"].includes(surface.status)'));
+A.ok(runtime.includes('#sb_fileinput[type=file],#sbi_file[type=file]'),'Bing direct runtime selector includes both supported input ids');
 A.ok(runtime.includes('["unsupported","busy","unsafe","ambiguous"].includes(hit.status)'));
 console.log('PASS; Google/Bing exact host input with cross-origin-only exclusion; Baidu ranked scan remains fail-closed; same-origin uniqueness, mixed/unreadable probes, DOM caps, hidden/busy/unsafe and negative policy');
