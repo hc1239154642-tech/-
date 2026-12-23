@@ -1,3 +1,11 @@
+## 2026-12-23｜PR102-BATCH-9C-WINDOWS-HOST-CANDIDATE-EXACT-HEAD-GATE-25
+
+- **工作流审查**：Windows Host validation candidate 仅由 `workflow_dispatch` 手动触发，必须匹配 PR #102 当前 OPEN HEAD，并等待 Main admission、Download evidence、Workflow syntax 三条同 SHA 门禁及所有 Jobs 成功。
+- **权限/产物约束**：GitHub token 仅 `contents/actions/pull-requests: read`；候选仅 runtime ZIP，校验源码 commit / manifest version / ZIP CRC / SHA-256；身份明确 `distributable=false`、`release=false`、`real_host_acceptance=NOT_RUN`，Artifact 保留 1 天。此工作流未触发、未构建、未上传产物。
+- **交叉修复**：同步 Yandex TR Windows 回放执行单的实际 Blob SHA，并为候选工作流新增 CJS 安全合同，防止被改成自动构建、无 HEAD 锁定、扩大 token 权限或增加发布路径。
+- **精确 Blob**：workflow `fde48f71958a8bd6debaad69a517d95f04998751`；replay doc `425f565275cde1b5a59bdb4dd269515d0610823f`；contract test `5722af699052d59e7db502370c40a178272f1c11`。
+- **验收边界**：候选构建只是短期实机验证准备步骤，不是产品包或真实站点验收证据；PR #102 保持 Draft，不合并、不分发、不发布。
+
 ## 2026-12-23｜PR102-BATCH-9B-PROVIDER-ENTRY-INTERACTIVITY-FENCE-24
 
 - **交叉审查发现**：`scanProviderEntryButton` 在命中 CBIR/SearchByImage 标记后，如果没有找到真实的 button/role=button/link/label/tabindex 控件，会把原始标记节点本身当成可点击目标。非交互容器因此可能被误判为上传入口。
