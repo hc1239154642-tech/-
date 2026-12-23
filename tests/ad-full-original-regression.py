@@ -5,7 +5,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 baseline='86e8c324f33c45f5d2a85c687bc0ccb59c2d1427'
 out=Path(os.environ.get('RUNNER_TEMP','/tmp'))/'jingsou-original-regression.json'
-DELEGATED_TESTS={'kz-native-host-protocol.cjs':'windows-native-host-protocol'}
+DELEGATED_TESTS={'kz-native-host-protocol.cjs':'optional-native-host-not-built'}
 def suite(where):
     files=sorted(p for p in (where/'tests').glob('*.cjs') if p.name not in DELEGATED_TESTS)
     def run(p):
