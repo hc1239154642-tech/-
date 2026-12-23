@@ -152,7 +152,7 @@ AUTHORIZED = {
         'after': ('100644', '3c986fde9e01206884a343c03c449d0ad5fbccd3'),
         'tests': [
             {'path': 'tests/r15-s63-site-rule-continuation.cjs', 'blob': ('100644', '3c986fde9e01206884a343c03c449d0ad5fbccd3')},
-            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '7b7641e2d70d9638a3dc4547e27f0c3d46830b52')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '2a2f3c161b68021d9deb5fc9b259281bc229a4f8')},
         ],
 
 
@@ -2211,9 +2211,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-concurrent-engine-recovery.cjs': {
         'before': None,
-        'after': ('100644', 'cbc6dcfa2735981279d1b5ebc471e283465637f2'),
+        'after': ('100644', 'e60827dcb22666d78ae7f5ff42b3e91b81258186'),
         'test': 'tests/main-v4-concurrent-engine-recovery.cjs',
-        'test_blob': ('100644', 'cbc6dcfa2735981279d1b5ebc471e283465637f2'),
+        'test_blob': ('100644', 'e60827dcb22666d78ae7f5ff42b3e91b81258186'),
 
 
 
@@ -2401,9 +2401,9 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', 'fc98eff3682fbb87111b5e9971a900adcde7d862'),
+        'after': ('100644', 'ae06a6ae31ab54dfe942832364bd65601eb96a56'),
         'tests': [
-            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '7b7641e2d70d9638a3dc4547e27f0c3d46830b52')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '2a2f3c161b68021d9deb5fc9b259281bc229a4f8')},
             {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', 'f2a8fe342db0d1b323617f17a72c54ec4ee227d0')},
             {'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')},
             {'path': 'tests/main-v4-upload-evidence.cjs', 'blob': ('100644', 'da488da232c05f5c1b19de0c72a6f66acc6133f1')},
@@ -2514,7 +2514,7 @@ AUTHORIZED = {
         'before': ('100644', 'e8127b339412e669934ca6483f962e26b6d51697'),
         'after': ('100644', '8f03f78ade527d85e4908d3d6e695e281b7b9420'),
         'tests': [
-            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'cbc6dcfa2735981279d1b5ebc471e283465637f2')},
+            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'e60827dcb22666d78ae7f5ff42b3e91b81258186')},
         ],
     },
     'persistent-task-queue.js': {
@@ -2523,7 +2523,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '33a832ee3f88ffafdc000793911c4bd1c8285296')},
             {'path': 'tests/m148-learned-upload-rule-productization.cjs', 'blob': ('100644', '5587a32e3b54ad997a2b2707de9832db353f687c')},
-            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'cbc6dcfa2735981279d1b5ebc471e283465637f2')},
+            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'e60827dcb22666d78ae7f5ff42b3e91b81258186')},
             {'path': 'tests/m150-photo-batch-recovery.cjs', 'blob': ('100644', '7313d2a86d9458f06ce6140751b0684bac951300')},
             {'path': 'tests/main-v4-legacy-187ed1f2.cjs', 'blob': ('100644', 'a7dba7f9455e9618ea2058aab222d994c4148613')},
         ],
@@ -2545,7 +2545,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'e44daa0d1969ba7317d727d02eb1c905d42a5e5b'),
+        'after': ('100644', '6e1706b0ab328a3eadaca296873b367f9366946c'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', 'aa5aee84c6233002bdd92cc2d29dd4a8b0841f79')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '48f426d0c29b67766408162a257bc7981b76227e')},
@@ -2565,7 +2565,7 @@ AUTHORIZED = {
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'a076bd75d5719b3a643912f5fa1cac2e6af70f79')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '33a832ee3f88ffafdc000793911c4bd1c8285296')},
             {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '009ed98aa96a4b39bb724bae794eac60a5fb1834')},
-            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'cbc6dcfa2735981279d1b5ebc471e283465637f2')},
+            {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', 'e60827dcb22666d78ae7f5ff42b3e91b81258186')},
             {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', 'e41710d699582def004ff437f577cc38db10ede5')},
             {'path': 'tests/v4-r13-extraction-dom.py', 'blob': ('100644', '13a12bc31c54b11f129a04f98b2fbc6b56a4879d')},
             {'path': 'tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'blob': ('100644', '0379de7c834b9f7b77af87c0ce99344874a9e508')},
@@ -3203,9 +3203,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-yandex-entry-ambiguity-dom.py': {
         'before': None,
-        'after': ('100644', '7b7641e2d70d9638a3dc4547e27f0c3d46830b52'),
+        'after': ('100644', '2a2f3c161b68021d9deb5fc9b259281bc229a4f8'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', '7b7641e2d70d9638a3dc4547e27f0c3d46830b52'),
+        'test_blob': ('100644', '2a2f3c161b68021d9deb5fc9b259281bc229a4f8'),
 
 
 
@@ -3594,7 +3594,7 @@ PINNED_FILES = (
     ('tests/main-v4-batch-history-inheritance.cjs', 'fd6428fd1342f2174f8d09539a255d8429d563a2'),
     ('tests/main-v4-bookmark-gallery-bridge-dom.py', 'ecea5ec5829e9ff2d1a699e562391070a62b8fd2'),
     ('tests/main-v4-bookmark-gallery-bridge.cjs', 'fe8e640dc765247d355c4ebfb4116d78ab24144b'),
-    ('tests/main-v4-concurrent-engine-recovery.cjs', 'cbc6dcfa2735981279d1b5ebc471e283465637f2'),
+    ('tests/main-v4-concurrent-engine-recovery.cjs', 'e60827dcb22666d78ae7f5ff42b3e91b81258186'),
     ('tests/main-v4-lens-viewport-coverage.cjs', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
     ('tests/main-v4-visual-upload-recovery.cjs', 'fddb8fe1142beee5c5f90e330ce4d3bb9fb7f081'),
     ('tests/main-v4-upload-evidence.cjs', 'da488da232c05f5c1b19de0c72a6f66acc6133f1'),

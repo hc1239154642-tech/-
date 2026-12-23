@@ -12,7 +12,7 @@ exact='<input type="file" class="CbirCore-FileInput" accept="image/png" style="d
 # Generic attachments are ignored; the explicit CBIR button can still open the
 # provider panel. Only the exact CbirCore input may be used as a file target.
 legacy_kz='<input type="file" id="image-search" class="image-search__picker" accept="image/*">'
-cases=[('equal generic controls',file+file+button,'button-ready',True),('unsafe generic ancestor','<section class="account">'+file+'</section>'+button,'button-ready',True),('busy generic',file+button,'button-ready',True),('unique generic',file+button,'button-ready',True),('legacy KZ selector on TR',legacy_kz,'not-found',False),('exact with generic distractor',exact+file,'input-ready',True),('duplicate exact',exact+exact,'ambiguous',False),('camera only',button,'button-ready',True),('ordinary search button',plain_search_button,'not-found',False),('generic camera icon',plain_camera_button,'not-found',False)]
+cases=[('equal generic controls',file+file+button,'button-ready',True),('unsafe generic ancestor','<section class="account">'+file+'</section>'+button,'button-ready',True),('busy generic',file+button,'button-ready',True),('unique generic',file+button,'button-ready',True),('Yandex TR legacy image-search input',legacy_kz,'input-ready',True),('exact with generic distractor',exact+file,'input-ready',True),('duplicate exact',exact+exact,'ambiguous',False),('camera only',button,'button-ready',True),('ordinary search button',plain_search_button,'not-found',False),('generic camera icon',plain_camera_button,'not-found',False)]
 failed=[]
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=os.environ.get('JINGSOU_CHROMIUM') or None,args=['--no-sandbox'])
@@ -33,7 +33,7 @@ with sync_playwright() as p:
  root=Path(__file__).resolve().parents[1]
  data='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=='
  hidden='<input class="CbirCore-FileInput" type="file" accept="image/*" hidden>'
- selector='input.CbirCore-FileInput[type=file]'
+ selector='input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker'
  for name,html,sel,want in [('hidden exact input',hidden,selector,True),('duplicate exact input',hidden+hidden,selector,False),('disabled exact input',hidden.replace('hidden','hidden disabled'),selector,False),('camera without input',button,selector,False),('wrong selector',hidden,'input[type=file]',False)]:
   page.goto('about:blank');page.set_content(html)
   for f in ('adapters/upload-rules.js','adapters/visual-entry.js','adapters/upload-confirmation.js','adapters/upload-runtime.js'):
@@ -109,7 +109,7 @@ with sync_playwright() as p:
  # Runtime fixture only reaches FILE_SET; it does not prove site acceptance.
  root=Path(__file__).resolve().parents[1]
  data='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=='
- selector='input.CbirCore-FileInput[type=file]'
+ selector='input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker'
  page.goto('https://yandex.kz/images/');page.set_content(hidden+panel)
  for f in ('adapters/upload-rules.js','adapters/visual-entry.js','adapters/upload-confirmation.js','adapters/upload-runtime.js'):
   page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))

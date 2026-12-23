@@ -483,7 +483,7 @@ function chooseControl(root,engine){
    const home=engineId==="yandex-kz",images=engineId==="yandex-kz-reverse-images";
    if(!home&&!images)return {status:"unsupported"};
    const routeOk=home?loc?.pathname==="/":/^\/images(?:\/search)?\/?$/i.test(loc?.pathname||"");
-   if(!loc||loc.protocol!=="https:"||loc.hostname!=="yandex.kz"||loc.port||loc.username||loc.password||loc.hash||!routeOk)return {status:"unsupported"};
+   if(!loc||loc.protocol!=="https:"||!["yandex.kz","www.yandex.kz"].includes(loc.hostname)||loc.port||loc.username||loc.password||loc.hash||!routeOk)return {status:"unsupported"};
    // Yandex KZ Images has two observed, provider-owned file-input
    // identities. Check those exact controls before traversing a potentially
    // very large recommendation DOM; generic scan truncation is not evidence

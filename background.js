@@ -2961,7 +2961,7 @@ async function probeDirectUploadControl(tabId,entryUrl,engine,isCurrent,expected
       // the direct lane ambiguous. Mirror the adapter's recognized identities.
       if(sel==="input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"){
         let entry;try{entry=new URL(url);}catch{return false;}
-        const yandexKz=entry.hostname==="yandex.kz"&&/^\/images(?:\/search)?\/?$/i.test(entry.pathname);
+        const yandexKz=["yandex.kz","www.yandex.kz"].includes(entry.hostname)&&/^\/images(?:\/search)?\/?$/i.test(entry.pathname);
         const yandexTr=["yandex.com.tr","www.yandex.com.tr"].includes(entry.hostname)&&/^\/gorsel\/search\/?$/i.test(entry.pathname)&&entry.searchParams.get("rpt")==="imageview";
         if(!yandexKz&&!yandexTr)return false;
         const exact=[...document.querySelectorAll("input[type=file]")].filter(input=>{
@@ -4269,6 +4269,7 @@ function galleryGenerationMatches(row,taskId,generation){
 }
 async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,createdAt=null,groupMode="shared",sourceGalleryTabId=null){
   if(!engine?.id)throw new Error("缺少重试引擎");
+  const invokingGalleryTabId=typeof sourceGalleryTabId==="number"?sourceGalleryTabId:null;
   let gallerySnapshot=null;
   if(createdAt==null){gallerySnapshot=await readGalleryTask(taskId);createdAt=galleryRetryGeneration(gallerySnapshot,createdAt);}
   else createdAt=galleryRetryGeneration({taskId,createdAt},createdAt);
@@ -4799,7 +4800,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       const latest=await readGalleryTask(taskId);
       if(!sameTask(latest)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
       const confirmed=await confirmedGalleryTabs(latest);
-      const galleryWindowId=await verifiedGalleryTaskWindow(taskId,sourceGalleryTabId);
+      const galleryWindowId=await verifiedGalleryTaskWindow(taskId,invokingGalleryTabId);
       const fallbackWindowId=galleryWindowId??collectorWindows.get(taskId);
       const recovered=await recoverCollectorGroup(taskId,confirmed,engine.id,fallbackWindowId,latest.engineTabs,latest);
       return createRetryCollectorTab(buildEngineUrl(engine,value),recovered,taskId,data.pageTitle||`镜搜 · ${engine.name} 重搜`);
