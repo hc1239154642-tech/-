@@ -1,3 +1,11 @@
+## 2026-12-23｜PR102-BATCH-10R｜Google Lens 两阶段法语入口 DOM 合同补强
+
+- **实站 DOM 证据**：图片搜索入口为 `div[role=button][jsname=R5mgy]`，包含 `svg.hWdRGb` 且标注 `Rechercher par image`；面板中真实上传控件为隐藏的 `input[type=file][name=encoded_image]`。另有 `jsname=tAPGc` 的“导入文件”按钮与 `jsname=W7hAGe` 的图片 URL 文本框，不能混作本地文件输入。
+- **源码补强**：Google 图片搜索入口 selector 增加精确 `div[role=button][jsname=R5mgy]`，保留原 SVG/ARIA 备选；不点击 OS 文件选择器按钮。精确 `encoded_image` 输入仍优先接收插件内存图片，隐藏样式不构成拒绝理由。
+- **回归**：在现有 Google region/visual upload CJS 覆盖中增加真实结构化 R5mgy 入口和隐藏 encoded_image 控件两项断言，分别验证“打开面板”与“面板内交接文件”两阶段身份。
+- **注意**：用户提供的 URL `google.com.hk/?hl=fr&gl=FR` 与已配置的 Google 香港市场参数 `hl=zh-HK&gl=HK` 不一致；保持区域隔离策略，不把法国市场参数悄悄接纳为香港引擎。真实 Windows Chrome / Google 站点现场上传仍需独立验收。
+- **状态**：SOURCE_PATCHED / REGRESSION_ADDED / GUARD_PIN_PENDING / CI_PENDING / REAL_HOST_NOT_RUN。
+
 ## 2026-12-23｜PR102-BATCH-10Q｜图库跨引擎重搜群组锚点持久化修复
 
 - **现场问题**：首次以图搜图后，从图库选择首次引擎或首次未选择的其他引擎重搜，出现 `ORIGINAL_TASK_GROUP_UNAVAILABLE`；Yandex KZ Images 与 Google 香港均复现。

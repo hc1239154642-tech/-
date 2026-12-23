@@ -2240,9 +2240,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-visual-upload-recovery.cjs': {
         'before': None,
-        'after': ('100644', '4d2ddd944799cc9ed04e9038332829d384eabc7b'),
+        'after': ('100644', '00bf3ead8b826346471b3190397c154901bbb98f'),
         'test': 'tests/main-v4-visual-upload-recovery.cjs',
-        'test_blob': ('100644', '4d2ddd944799cc9ed04e9038332829d384eabc7b'),
+        'test_blob': ('100644', '00bf3ead8b826346471b3190397c154901bbb98f'),
 
 
 
@@ -2398,7 +2398,7 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', '3064347ddd34623b45caa30f2e26aab58c8afc22'),
+        'after': ('100644', '1c598ebab5b79534704f1de6d4ebca82fd86f6c2'),
         'tests': [
             {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '7b7641e2d70d9638a3dc4547e27f0c3d46830b52')},
             {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', 'f2a8fe342db0d1b323617f17a72c54ec4ee227d0')},
@@ -3591,7 +3591,7 @@ PINNED_FILES = (
     ('tests/main-v4-bookmark-gallery-bridge.cjs', 'fe8e640dc765247d355c4ebfb4116d78ab24144b'),
     ('tests/main-v4-concurrent-engine-recovery.cjs', 'cbc6dcfa2735981279d1b5ebc471e283465637f2'),
     ('tests/main-v4-lens-viewport-coverage.cjs', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
-    ('tests/main-v4-visual-upload-recovery.cjs', '4d2ddd944799cc9ed04e9038332829d384eabc7b'),
+    ('tests/main-v4-visual-upload-recovery.cjs', '00bf3ead8b826346471b3190397c154901bbb98f'),
     ('tests/main-v4-upload-evidence.cjs', 'da488da232c05f5c1b19de0c72a6f66acc6133f1'),
     ('tests/v4-workspace-integration.cjs', 'a0694f4801a75e9e3dd191ace22f21ba73316a76'),
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
@@ -3683,7 +3683,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'b6bbdad41f42d6704bc6d3e2a41eeccd2f259a9a'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'f86d0f5196efcbf24876470b7358acd8670d5ba9'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '51b6def8504a2baf65d6e39eb57bea852fd95c40'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),
