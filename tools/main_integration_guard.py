@@ -2344,7 +2344,7 @@ AUTHORIZED = {
     'workspace-registry-status.js': {
         'before': ('100644', 'ad015f031afe0b63fb02c46974a98a36a2be4fa3'),
         'after': ('100644', 'caf4f738c1f3223d7e32a42dae06b319db189c92'),
-        'tests': [{'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', '2c678e0fcf0c3b4c91d4be4b7e9f847199c79f38')}],
+        'tests': [{'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')}],
     },
     'tests/v4-workspace-integration.cjs': {
         'before': ('100644', '23e2a01bb8e62de052a138be91174c5fb903cd10'),
