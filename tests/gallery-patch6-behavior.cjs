@@ -7,14 +7,14 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
 }
 (async()=>{
  await t('existing group recovered from saved task tabs',async()=>{let e=env();let r=await e.api.recoverCollectorGroup('T',{a:1,b:2},'a');A.equal(r.groupId,10);A.equal(r.windowId,1)});
- await t('cached existing task group is reused when no tracked tabs remain',async()=>{
+ await t('cached group alone is not an ownership receipt',async()=>{
    const e=env({known:10,groups:{10:1},tabs:{}});
    const r=await e.api.recoverCollectorGroup('T',{},'a');
-   A.equal(r.groupId,10);A.equal(r.windowId,1);
-   const placed=await e.api.createRetryCollectorTab('https://example.org',r,'T');
-   A.equal(placed.tab.groupId,10);
-   A.equal(e.calls[1][1].groupId,10);
-   A.equal(Object.keys(e.tabs).join(','),'99');
+   A.equal(r.groupId,null);
+   A.equal(e.c.collectorGroups.has('T'),false);
+   await A.rejects(e.api.createRetryCollectorTab('https://example.org',r,'T'),/ORIGINAL_TASK_GROUP_UNAVAILABLE/);
+   A.equal(Object.keys(e.tabs).length,0);
+   A.equal(e.calls.length,0);
  });
  await t('cached group disagrees with stored task tabs: reject',async()=>{let e=env({known:20});await A.rejects(e.api.recoverCollectorGroup('T',{a:1,b:2},'a'),/AMBIGUOUS/);A.equal(e.calls.length,0)});
  await t('split groups reject even when cache agrees with one',async()=>{let e=env({known:10,tabs:{1:{id:1,groupId:10,windowId:1},2:{id:2,groupId:20,windowId:2}}});await A.rejects(e.api.recoverCollectorGroup('T',{a:1,b:2},'a'),/AMBIGUOUS/)});
@@ -57,20 +57,27 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
  const closeStart=background.indexOf("    // Replacement is committed:"),closeEnd=background.indexOf("    void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:\"RETRY_REPLACED\"",closeStart);
  A.ok(closeStart>=0&&closeEnd>closeStart,'retry close block and owned-tab diagnostic anchors');
  const closePrior=background.slice(closeStart,closeEnd);
- for(const [name,groups,keep] of [['valid group',undefined,false],['lost group',{},true]])await t('retry tab count after successful commit: '+name,async()=>{
-   const e=env({groups}),oldTabSnapshot={...e.tabs[1]},original=await e.api.recoverCollectorGroup('T',{a:1,b:2},'a');
+ await t('successful retry only replaces selected engine tab inside validated original group',async()=>{
+   const e=env(),oldTabSnapshot={...e.tabs[1]},original=await e.api.recoverCollectorGroup('T',{a:1,b:2},'a');
    const {tab,groupId}=await e.api.createRetryCollectorTab('https://example.org',original,'T');
    A.equal(Object.keys(e.tabs).length,3,'new A may coexist with old A and B before commit');
-   const latest={engineTabs:{a:1,b:2}};
-   const snapshot={engineTabs:{...latest.engineTabs,a:tab.id}};
+   const latest={engineTabs:{a:1,b:2}},snapshot={engineTabs:{...latest.engineTabs,a:tab.id}};
    await vm.runInNewContext('(async()=>{'+closePrior+'})()',{
     tab,latest,generation:1,originalGroupId:groupId,oldTabId:1,oldTabSnapshot,chrome:e.c.chrome,
     engine:{id:'a'},data:{},confirmedGalleryTab:async()=>1,traceCollectorClose:()=>{}
    });
-   A.equal(Boolean(e.tabs[1]),keep);
+   A.equal(Boolean(e.tabs[1]),false);
    A.equal(snapshot.engineTabs.a,99);
    A.equal(snapshot.engineTabs.b,2);
    A.deepEqual(e.tabs[2],{id:2,groupId:10,windowId:1});
+ });
+ await t('lost original group aborts retry and preserves original task tabs',async()=>{
+   const e=env({groups:{}}),original=await e.api.recoverCollectorGroup('T',{a:1,b:2},'a');
+   A.equal(original.groupId,null);
+   await A.rejects(e.api.createRetryCollectorTab('https://example.org',original,'T'),/ORIGINAL_TASK_GROUP_UNAVAILABLE/);
+   A.equal(Object.keys(e.tabs).length,2);
+   A.ok(e.tabs[1]&&e.tabs[2]);
+   A.equal(e.calls.length,0);
  });
  const failedRetry=extract(background,'      // Keep old image records and their binding','    }\n    return latest;\n    });');
  for(const count of [0,1])await t('retry failure keeps the recovery tab and conditionally binds it: old results '+count,async()=>{
