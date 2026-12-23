@@ -276,9 +276,45 @@
     const metrics={fileInputs:direct.length,eligibleInputs:direct.length,rankedInputs:direct.length,entryControls:0,probeStrategy:"provider-exact-direct"};
     if(direct.length>1)return {status:"ambiguous",metrics};
     if(direct.length===1){
-     const input=direct[0];
-     if(!safeFileInput(input,{allowFile:true}))return {status:"unsafe",metrics:{...metrics,eligibleInputs:0,rankedInputs:0}};
-     return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,metrics};
+     const providerIdentity=node=>type==="google"
+      ?String(node?.getAttribute?.("name")||node?.name||"")==="encoded_image"
+      :["sb_fileinput","sbi_file"].includes(String(node?.getAttribute?.("id")||node?.id||""));
+     const reasons=[];let excludedCrossOriginFrames=0,scannedFrames=0,frameMatches=[];
+     const mark=reason=>{if(!reasons.includes(reason))reasons.push(reason);};
+     try{
+      const frames=[...(root.querySelectorAll("iframe")||[])];
+      if(frames.length>2500)mark("frame-scan-limit");
+      else{
+       const rootOrigin=root.location?.origin;
+       if(!rootOrigin)mark("root-origin-unreadable");
+       for(const frame of frames){
+        scannedFrames++;
+        try{
+         const doc=frame.contentDocument;
+         if(!doc){mark("frame-unreadable");continue;}
+         const origin=doc.location?.origin;
+         if(!origin){mark("frame-origin-unreadable");continue;}
+         if(origin!==rootOrigin){excludedCrossOriginFrames++;continue;}
+         for(const node of doc.querySelectorAll("input[type='file']")||[])
+          if(providerIdentity(node))frameMatches.push(node);
+        }catch{mark("frame-query-failed");}
+       }
+      }
+     }catch{mark("frame-query-failed");}
+     const exact=[...new Set([...direct,...frameMatches])];
+     const complete=reasons.length===0;
+     const onlyCrossOrigin=reasons.length>0&&reasons.every(reason=>reason==="frame-cross-origin");
+     const exactMetrics={...metrics,fileInputs:exact.length,eligibleInputs:exact.filter(n=>safeFileInput(n,{allowFile:true})).length,
+      rankedInputs:exact.filter(n=>safeFileInput(n,{allowFile:true})).length,
+      probeComplete:complete,excludedCrossOriginFrames,scannedFrames};
+     if(exact.length>1)return {status:"ambiguous",metrics:exactMetrics};
+     if(!complete&&!onlyCrossOrigin)
+      return incompleteProbe({items:exact,truncationReasons:reasons,scopeCount:1,scannedFrames},exactMetrics);
+     const input=exact[0];
+     if(!safeFileInput(input,{allowFile:true}))return {status:"unsafe",metrics:{...exactMetrics,eligibleInputs:0,rankedInputs:0}};
+     // A unique main-document control remains usable when the only excluded
+     // scopes are cross-origin frames; expose that limitation in the receipt.
+     return input.files?.length?{status:"busy",metrics:exactMetrics}:{status:"input-ready",input,metrics:exactMetrics};
     }
    }
    const fileProbe=queryDeepSnapshot(root,"input[type='file']",type==="google"||type==="bing");
