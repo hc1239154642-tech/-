@@ -1,3 +1,15 @@
+## 2026-12-23｜PR102-BATCH-4-YANDEX-KZ-HOMEPAGE-FILEMANAGER-HANDOFF-15
+
+- **问题澄清**：用户指出镜搜已有图片文件管理/图库输入能力，询问 https://yandex.kz/?source=tabbar 是否仍需人工选择文件。原代码 yandex-kz 被固定为 KZ_NATIVE_PICKER_MANUAL_ONLY，即使页面已存在精确 Yandex DOM 文件控件也会拒绝镜搜文件管理器交接；这比实际需要更保守。
+- **修复**：Yandex KZ 首页现在先检查精确的 provider-owned CbirCore-FileInput / legacy #image-search DOM input。若唯一控件已存在且通过完整安全核验，复用统一 apply() 将镜搜已准备的 File/DataTransfer 字节交给该控件，执行原有文件名/MIME/size/byte-for-byte readback、input/change 事件及页面身份复核；若控件暂时 disabled，则每 500ms 等待同一控件启用后重新核验。全程不点击首页相机按钮、不调用 Windows 原生文件选择框、不使用通用 input fallback。
+- **安全边界**：若首页只呈现相机按钮而没有可直写的精确 DOM input，仍明确返回 KZ_NATIVE_PICKER_MANUAL_ONLY，由用户手动选择；若控件初始化超过既有 provider deadline，返回 UPLOAD_CONTROL_INIT_TIMEOUT。此路径只证明网页控件文件交接，不能自动等同于 Yandex 服务器已接受或搜索结果已返回。
+- **测试**：tests/yandex-kz-visual-entry.cjs 增加首页精确 DOM input 自动交接前置识别，以及 disabled→loading→ready 同一控件测试；原“仅相机按钮时绝不触发原生选择器”用例保留。该测试目前是 selector/DOM contract，不替代完整 upload-runtime 浏览器行为测试或实站验收。
+- **Blob**：adapters/upload-runtime.js 94545aa9107f22b19e95eb99790a0a0f2b852001；tests/yandex-kz-visual-entry.cjs d0c01f347f6e03ac7146dd84ffdfebee879255f0。Guard pin 与新 HEAD 回归待完成。
+- **独立 UI 需求待收敛**：结果区顶栏的 ☷ 筛选 右侧常驻“搜索引擎搜索组合命令”按钮。需在现有 engineStrip/搜索组合命令能力上复用，不复制第二套调度逻辑；后续核对现有组合命令入口、点击动作与筛选状态隔离后再落 UI 和交互回归。导出 Bug 链按钮保持现有位置与行为。
+- **验收状态**：SOURCE_PATCHED / SELECTOR_TEST_ADDED / GUARD_PENDING / RUNTIME_TEST_PENDING / WINDOWS_CHROME_AND_LIVE_YANDEX_NOT_RUN。PR #102 保持 Draft；不打包、不合并、不发布。
+
+---
+
 ## 2026-12-23｜PR102-BATCH-3-YANDEX-KZ-INIT-BOUND-14
 
 - **等待上限校准**：用户反馈该站点控件初始化/启用明显偏慢。将 `yandex-kz-reverse-images` 专用 `timeoutMs` 从 30s 提高至 60s；只扩大等待初始化的有界时间，不改变 500ms 轮询、唯一精确控件身份、文件字节核验、上传事件和域名/路径限制。60s 后仍未就绪将返回 `UPLOAD_CONTROL_INIT_TIMEOUT`，不会重复点击或盲目写入。
