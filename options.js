@@ -116,7 +116,7 @@ async function refreshGroupSettingsRecoveryControls(){
  const snapshot=stored.lastGroupImportSnapshot;
  const validBackup=!!snapshot&&Number.isSafeInteger(snapshot.at)&&!!snapshot.data&&typeof snapshot.data==="object"&&!Array.isArray(snapshot.data);
  const restore=$("#restoreLastGroupImport");if(restore){restore.hidden=!validBackup;if(validBackup)restore.title="上次导入前快照："+new Date(snapshot.at).toLocaleString();}
- const raw=$("#exportRawGroupSettings");if(raw)raw.hidden=isValidCustomEngineStorage(stored.customEngines);
+ const raw=$("#exportRawGroupSettings");if(raw)raw.hidden=false;
 }
 
 function bindGroupSettingsTransfer(){

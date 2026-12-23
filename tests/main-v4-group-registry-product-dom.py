@@ -73,8 +73,9 @@ with sync_playwright() as p:
   g.evaluate("renameKeywordGroup('候选组','候选归档')");assert g.evaluate("db.keywordBuiltinGroups['v4-copyseeker']==='候选归档'")
   g.evaluate("removeKeywordGroup('候选归档')");assert g.evaluate("!Object.hasOwn(db.keywordBuiltinGroups,'v4-copyseeker')&&db.keywordBuiltinGroups['bing-images']==='正式组'&&!JingSouEngineRegistry.isExecutable('v4-copyseeker')")
   # Malformed custom-site storage must never be silently replaced with [] by a group mutation.
-  if name=='options.html':
+  if name in ('options.html','group-management.html'):
    assert g.locator('#restoreLastGroupImport').count()==1 and g.locator('#exportRawGroupSettings').count()==1
+   assert g.locator('#exportRawGroupSettings').is_visible()
   g.evaluate("db.customEngines={corrupt:'preserve-me'}")
   before_bad=g.evaluate("({writes:groupWrites,raw:JSON.stringify(db.customEngines)})")
   error_text=g.evaluate("""async()=>{try{await moveBuiltinKeywordEngine('bing-visual','保护组');return 'NO_ERROR'}catch(e){return String(e.message||e)}}""")

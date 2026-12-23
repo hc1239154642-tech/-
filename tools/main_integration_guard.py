@@ -1861,7 +1861,7 @@ AUTHORIZED = {
         'before': ('100644', '15bb65aea7c443259fecf671c208177012148627'),
         'after': ('100644', '1c4d8bdfa79123876725b726ff8b3e7840b6e8c6'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '12331551d979e7be2031bc5a651be63de8d102cd'),
+        'test_blob': ('100644', '1bdffc8714c53f388ac15324a2a587b9c491afcc'),
 
 
 
@@ -1992,9 +1992,9 @@ AUTHORIZED = {
     },
     'options.html': {
         'before': ('100644', '48ddd6f9c78bad0debeccdbfc369bdc87ae6bf76'),
-        'after': ('100644', '3120f440e90231d5f7ad18da57eee2eca930ff63'),
+        'after': ('100644', '8d266287de826fd0151fe0c99e1fec69afc01e22'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '12331551d979e7be2031bc5a651be63de8d102cd'),
+        'test_blob': ('100644', '1bdffc8714c53f388ac15324a2a587b9c491afcc'),
 
 
 
@@ -2008,9 +2008,9 @@ AUTHORIZED = {
     },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
-        'after': ('100644', '794568696de8e134c2c832417c7c1ef19d954924'),
+        'after': ('100644', 'e71b4465887d8f763c09a1734cea2fbb58a0ccb1'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '12331551d979e7be2031bc5a651be63de8d102cd'),
+        'test_blob': ('100644', '1bdffc8714c53f388ac15324a2a587b9c491afcc'),
 
 
 
@@ -2024,9 +2024,9 @@ AUTHORIZED = {
     },
     'group-management.html': {
         'before': ('100644', '91654245290a01d6011090b6ac64b5607a617b97'),
-        'after': ('100644', '8edfd8721ece836a96163fc6aa6bd9151d143af9'),
+        'after': ('100644', 'b00e54cfd1c7c29162e4fa5de2915efcae1a95a5'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '12331551d979e7be2031bc5a651be63de8d102cd'),
+        'test_blob': ('100644', '1bdffc8714c53f388ac15324a2a587b9c491afcc'),
 
 
 
@@ -2152,7 +2152,7 @@ AUTHORIZED = {
     },
     'gallery.html': {
         'before': ('100644', '18a53209e642dc51c5969b5c7725f5920c826e69'),
-        'after': ('100644', '8ebcdf69f81ec76a73452f3d7886c939ab1e12e3'),
+        'after': ('100644', '37809d8f8fbfb5f044c88bb5a2815da1c6593d91'),
         'tests': [
             {'path': 'tests/main-v4-engine-gestures.cjs', 'blob': ('100644', 'c60e0f241443b924d1c86d72b3ec9588c35219d3')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
