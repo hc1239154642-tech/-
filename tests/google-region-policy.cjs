@@ -50,5 +50,19 @@ for(const row of rows){
  A.equal(local.home,policy.home(row),'gallery must preserve the exact selected Google region: '+row.id);
  A.equal(local.id,row.id,'gallery must preserve selected engine identity: '+row.id);
 }
-console.log('PASS Google Lens regional upload-home routing: 8/8 host and hl/gl mappings; gallery preserves every selected region; unknown IDs fail closed');
+const popup=fs.readFileSync('popup.js','utf8');
+const popupHtml=fs.readFileSync('popup.html','utf8');
+const popupStart=popup.indexOf('function localUploadEngine(engine) {');
+const popupEnd=popup.indexOf('\\n\\nasync function refreshHistory',popupStart);
+A.ok(popupStart>=0&&popupEnd>popupStart,'popup local-upload conversion exists');
+A.ok(popupHtml.indexOf('adapters/google-region-policy.js')<popupHtml.indexOf('popup.js'),'popup loads regional policy before upload conversion');
+const popupContext={URL,JingSouGoogleRegionPolicy:policy};
+vm.runInNewContext(popup.slice(popupStart,popupEnd)+'\\n;globalThis.__localUploadEngine=localUploadEngine;',popupContext);
+for(const row of rows){
+ const local=popupContext.__localUploadEngine(row);
+ A.equal(local.mode,'assist','popup local upload uses provider homepage mode: '+row.id);
+ A.equal(local.home,policy.home(row),'popup must preserve the exact selected Google region: '+row.id);
+ A.equal(local.id,row.id,'popup must preserve selected engine identity: '+row.id);
+}
+console.log('PASS Google Lens regional upload-home routing: popup and gallery preserve all 8 region mappings; unknown IDs fail closed');
 console.log('NOTE static URL routing only; no Google live upload/result verification implied');

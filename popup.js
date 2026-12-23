@@ -1139,7 +1139,11 @@ function localUploadEngine(engine) {
   if(engine.id==="yandex-kz" && engine.category==="reverse")return {...engine,mode:"assist",home:"https://yandex.kz/?source=tabbar"};
   if (engine.mode !== "url") return engine;
   let home = engine.home || String(engine.template || "").split("?")[0];
-  if (engine.id.startsWith("google-lens")) home = "https://www.google.com/";
+  if (engine.id.startsWith("google-lens")) {
+    home = globalThis.JingSouGoogleRegionPolicy?.home(engine) || "";
+    if(!home)throw Error("GOOGLE_REGION_HOME_UNRESOLVED");
+  }
+  else if (engine.id==="yandex-tr") home = "https://www.yandex.com.tr/gorsel/search?rpt=imageview";
   else if (engine.id.startsWith("yandex")) home = engine.home || new URL(engine.template).origin + "/images/";
   else if (engine.id === "bing-visual") home = "https://www.bing.com/images";
   return { ...engine, mode: "assist", home };

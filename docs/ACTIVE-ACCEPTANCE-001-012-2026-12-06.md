@@ -1,3 +1,9 @@
+## 2026-12-23｜PR102-BATCH-10B｜弹出窗口地域路由交叉修复（HEAD d2cfd2ac2aec53826b8a1991f0e776c3f8b2886d）
+
+- **第二轮发现**：第一轮修复 gallery.js 后继续追踪真实弹出窗口入口，发现 popup.js 的 localUploadEngine 仍将所有 Google Lens 地区强制送往 www.google.com；Yandex TR 也走通用 Yandex /images/ fallback，无法保证 Turkish CBIR 入口。若只修图库，popup 用户仍会复现相同问题。
+- **修复**：popup.html 在 popup.js 前加载同一 adapters/google-region-policy.js；popup localUploadEngine 对 Google 八个地区复用 JingSouGoogleRegionPolicy.home(engine)，对 Yandex TR 显式使用 www.yandex.com.tr/gorsel/search?rpt=imageview。Google 测试扩展为 popup+gallery 两入口逐地区映射；Yandex 双入口测试核对 popup icon/checkbox/id 绑定。
+- **状态**：SOURCE_PATCHED_PENDING_CI；本轮新改 popup.js / popup.html / 两个 CJS 测试 / 唯一活动台账 / Guard pins。不得复用上一 HEAD 的测试结果；当前 d2cfd HEAD 的 Actions 正在运行，新增提交后需在最终 HEAD 重跑所有适用门禁。真实 Google/Yandex 站点和 Windows Chrome 仍 NOT_RUN。
+
 ## 2026-12-23｜PR102-BATCH-10｜用户新增 001–006 集中整改（当前 HEAD 94a8c6f1046930b3b43f20eddab52b35d7fd639c）
 
 - **开工基线**：PR #102 / fix/v4-host-feedback-20261207 / 94a8c6f1046930b3b43f20eddab52b35d7fd639c；旧候选包与旧 CI 仅作该 SHA 历史证据，不作为本轮验证。当前核对 PR 仍 OPEN/DRAFT、Manifest 4.0.0.28、活动台账及源码 Blob。文件连接器未返回 commit tree 字段；复用同一 HEAD 先前精确构建报告的 source tree a6582876c1c79aaab664a5ef7b8d5d6ad4f982e3 作为本次原子 tree 基底，提交时使用 expected HEAD lease 防止并发覆盖。
