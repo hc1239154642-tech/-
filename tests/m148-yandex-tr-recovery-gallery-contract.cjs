@@ -170,3 +170,10 @@ const directSelector=new Function('allowedRegionalEntry','isYandexTrUploadRoute'
 A.equal(directSelector(trEngine,trResultUrl),null,'Yandex TR remote result route cannot yield a file-upload selector');
 A.equal(directSelector(trEngine,'https://yandex.com.tr/gorsel/search?rpt=imageview'),'input.CbirCore-FileInput[type=file]','Yandex TR local CBIR landing route retains its exact file selector');
 console.log('PASS Yandex TR result pages are recognized for collection but never admitted as fresh upload targets');
+
+
+A.ok(bg.includes('if(engine.id==="yandex-tr"&&isYandexTrRemoteImageResultRoute(engine,tab.url))throw Error("UPLOAD_TARGET_IS_RESULT_PAGE");'),
+ 'queue entry rejects Yandex TR remote result page');
+A.ok(bg.includes('if(engine.id==="yandex-tr"&&isYandexTrRemoteImageResultRoute(engine,current.href))throw Error("UPLOAD_TARGET_IS_RESULT_PAGE");'),
+ 'final file handoff independently rejects Yandex TR remote result page');
+console.log('PASS Yandex TR result route is blocked at queued-entry and final upload boundaries');

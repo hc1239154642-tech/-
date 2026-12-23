@@ -746,6 +746,7 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
   const tab = await requireCollectorTab(tabId);
   if(lockedEntry&&tab.url!==lockedEntry)throw Error("UPLOAD_TARGET_CHANGED");
   const current = new URL(tab.url);
+  if(engine.id==="yandex-tr"&&isYandexTrRemoteImageResultRoute(engine,current.href))throw Error("UPLOAD_TARGET_IS_RESULT_PAGE");
   const expected = new URL(uploadHome(engine));
   if((/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||engine.id==="yandex-kz-reverse-images"||engine.id==="yandex-tr")&&!allowedRegionalEntry(engine,current.href))throw Error("UPLOAD_TARGET_HOST_MISMATCH");
   const knownRedirect = /^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id)&&allowedRegionalEntry(engine,current.href) || engine.id==="sogou-visual"&&["pic.sogou.com","image.sogou.com"].includes(current.hostname)||engine.id.startsWith("yandex") && isYandexSearchHost(current.hostname) ||
@@ -2853,6 +2854,7 @@ function allowedRegionalEntry(engine,url){
 async function resolveQueuedEntry(tabId,engine,original,isCurrent){
   if(!await isCurrent())throw Error("TASK_CHANGED");
   let tab=await requireCollectorTab(tabId);
+  if(engine.id==="yandex-tr"&&isYandexTrRemoteImageResultRoute(engine,tab.url))throw Error("UPLOAD_TARGET_IS_RESULT_PAGE");
   const regional=engine.category==="reverse"&&(/^(?:google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?|bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?)$/.test(engine.id))||/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||/^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engine.id)||engine.id==="yandex-kz-reverse-images";
   if(regional&&!allowedRegionalEntry(engine,tab.url)){
     // A pending navigation may not yet expose the committed provider URL.
