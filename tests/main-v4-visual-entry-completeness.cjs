@@ -17,7 +17,15 @@ function input({name='encoded_image',id='',parentClass='',hidden=false,disabled=
   closest:s=>s==='.related-search-upload'&&parent?parent:null,getRootNode:()=>({})};
 }
 function page(files=[],nodes=[],frames=[],hostname='lens.google.com'){return {location:{protocol:'https:',hostname,origin:'https://'+hostname,pathname:'/'},
- querySelectorAll(selector){if(selector==="input[type='file']")return files;if(selector==='iframe')return frames;if(selector==='*')return nodes;if(selector.includes('button'))return nodes;return [];},querySelector:()=>null};}
+ querySelectorAll(selector){
+  if(selector==="input[type='file']")return files;
+  if(selector==="#sb_fileinput[type='file'],#sbi_file[type='file']")return files.filter(n=>n.id==="sb_fileinput"||n.id==="sbi_file");
+  if(selector==="input[type='file'][name='encoded_image']")return files.filter(n=>n.name==="encoded_image");
+  if(selector==='iframe')return frames;
+  if(selector==='*')return nodes;
+  if(selector.includes('button'))return nodes;
+  return [];
+ },querySelector:()=>null};}
 const one=input(),unique=api.scan('google-lens',page([one]));
 A.equal(unique.status,'input-ready');A.equal(unique.input,one);
 A.equal(api.scan('google-lens',page([input(),input()])).status,'ambiguous');
