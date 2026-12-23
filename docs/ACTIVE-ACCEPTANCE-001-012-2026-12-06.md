@@ -1,3 +1,14 @@
+## 2026-12-23｜PR102-BATCH-1-GALLERY-8-ACTION-ALIGNMENT-AND-DIAGNOSTIC-CODE-PRESERVATION-10
+
+- **用户反馈**：左侧 8 个主操作应固定为 4 行 × 2 列并对齐；Bing 报告 `RETRY_CHECKPOINT_READBACK_MISMATCH`，Yandex TR 引擎筛选后显示 0 张但原任务有 50 张，要求筛选不阻断单引擎重新选择/重搜。
+- **图库布局修改**：`gallery.html` 将 3 个搜索操作与 5 个图库核心操作纳入同一个 `source-primary-actions` 布局组；`gallery-sidebar-layout.css` 设为两列、四行、44px 等高，两个原子容器使用 `display:contents` 参与同一 Grid。验证记录维护区仍独立折叠，原按钮 ID 与事件绑定不变。
+- **单引擎筛选隔离核对**：`gallery.js::retryEngine()` 以明确点击的 engine、原 taskId/createdAt 及原参考图/关键词提交重搜；`galleryRetryValue()` 使用原任务 `sourceImage/searchValue/engineSourceOverrides`，不读取 `state.visible` 或筛选后 0 张的可见列表。筛选 50 张全部排除只影响图库显示，不应成为单引擎重搜的输入前置条件。队列对已完成/失败项在 finally 中清除 known identity，允许该引擎在前一尝试终止后再次入队。
+- **错误码诊断修复**：当前 Bug 链导出把未知的 checkpoint readback 错误归并到泛化 `RETRY_FAILED`。现将 `RETRY_CHECKPOINT_READBACK_MISMATCH` 加入精确分类，保留其根因标签；同时增加 CJS 断言。此次上传的 Bug 链文件实际不含该错误码（出现次数 0），Bing 链记录的是 `UPLOAD_TARGET_HOST_MISMATCH`，Yandex TR 同样记录该错误，随后均 `RETRY_ROLLED_BACK`。因此不得把 checkpoint mismatch 误认为已由这份日志定位或修复，也不得放宽 Bing/Yandex 地区域名围栏。
+- **本次精确 Blob**：`gallery.html` `c15f8bd10e4e402fcc6428c7a51d4c50055cdc6c`；`gallery-sidebar-layout.css` `f4fc7c93c26edb87228041a5098d64138e264bba`；`diagnostic-bugchain.js` `b19a4bc083809ae7c64f17870740b58b56f41fec`；`tests/v4-workspace-integration.cjs` `a0694f4801a75e9e3dd191ace22f21ba73316a76`。Guard pin 已更新，最终以新 HEAD 的 Guard 和 CJS 执行结果为准。
+- **待验证**：本轮 UI/诊断回归已加入；Guard 与完整 CJS、Chromium DOM、Windows Native Host CI 仍需精确最终 HEAD 复测。真实 Bing/Yandex 网站上传、Chrome 用户桌面交互与布局视觉验收仍 NOT_RUN。PR #102 保持 OPEN / DRAFT，不合并、不发布。
+
+---
+
 ## 2026-12-23｜PR102-BATCH-1-RETRY-CHECKPOINT-READBACK-AND-FILTER-INDEPENDENCE-09
 
 - **用户现场反馈**：单引擎重搜队列出现 Bing RETRY_CHECKPOINT_READBACK_MISMATCH；Yandex 土耳其引擎筛选显示图库 0 张、原任务 50 张均被筛选排除。筛选结果不应成为重搜输入，也不应阻止用户重搜该引擎。
