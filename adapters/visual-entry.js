@@ -51,8 +51,11 @@
   if(n.form)parts.push(structural(n.form));
   return parts.join(" ").normalize("NFKC");
  }
- function safeFileInput(n,{allowFile=false,file=null}={}){
-  if(!n||n.localName!=="input"||n.type!=="file"||!n.isConnected||n.matches(":disabled,[capture],[aria-disabled=true]")||(!allowFile&&n.files?.length))return false;
+ function safeFileInput(n,{allowFile=false,allowDisabled=false,file=null}={}){
+  if(!n||n.localName!=="input"||n.type!=="file"||!n.isConnected||
+     (!allowDisabled&&(n.disabled||n.matches(":disabled")))||
+     (allowDisabled&&n.matches(":disabled")&&!n.disabled)||
+     n.hasAttribute?.("capture")||n.getAttribute?.("aria-disabled")==="true"||(!allowFile&&n.files?.length))return false;
   for(let x=n;x;x=x.getRootNode?.()?.host){if(x.closest("[inert],[aria-disabled=true]"))return false;}
   const parts=inputEvidence(n),accept=String(n.accept||"").toLowerCase();
   if(isNegativeEvidence(parts)||/video|audio|pdf/i.test(accept))return false;
@@ -479,6 +482,10 @@
    if(exactDirect.length>1)return {status:"ambiguous",metrics:{fileInputs:exactDirect.length,eligibleInputs:exactDirect.length,rankedInputs:exactDirect.length,entryControls:0,probeStrategy:"kz-exact-direct"}};
    if(exactDirect.length===1){
     const input=exactDirect[0],metrics={fileInputs:1,eligibleInputs:1,rankedInputs:1,entryControls:0,selectorEvidence:{observed:observedDirect.length,legacy:legacyDirect.length},probeStrategy:"kz-exact-direct"};
+    if(input.disabled){
+     if(!safeFileInput(input,{allowFile:true,allowDisabled:true})||input.closest?.("[inert]"))return {status:"unsafe",metrics:{...metrics,eligibleInputs:0,rankedInputs:0}};
+     return {status:"loading",metrics:{...metrics,controlReadiness:"native-disabled"}};
+    }
     if(!safeFileInput(input,{allowFile:true})||input.closest?.("[inert]"))return {status:"unsafe",metrics:{...metrics,eligibleInputs:0,rankedInputs:0}};
     let labels=[];
     try{labels=[...new Set(root.querySelectorAll("label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']")||[])];}catch{}
