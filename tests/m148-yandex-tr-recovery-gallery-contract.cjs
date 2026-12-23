@@ -5,10 +5,10 @@ const Session=require('../adapters/upload-result-session');
 const bg=fs.readFileSync('background.js','utf8'),visualEntry=fs.readFileSync('adapters/visual-entry.js','utf8'),upload=fs.readFileSync('adapters/upload-rules.js','utf8'),results=fs.readFileSync('adapters/result-rules.js','utf8');
 const yandex=bg.slice(bg.indexOf('function inspectYandexTrLanding'),bg.indexOf('// Read-only retry on a late-rendered CBIR page'));
 A.ok(yandex.includes('yandex.com.tr')&&yandex.includes('/gorsel/search')&&yandex.includes('rpt')&&yandex.includes('imageview'));
-A.ok(upload.includes('"yandex-tr": { selectors: ["input.CbirCore-FileInput[type=file]"], timeoutMs: 30000 }'));
+A.ok(upload.includes('"yandex-tr": { selectors: ["input.CbirCore-FileInput[type=file]", "input[type=file]#image-search.image-search__picker"], timeoutMs: 30000 }'));
 A.ok(visualEntry.includes('if(engineId==="yandex-tr"){')&&visualEntry.includes('if(exact)return exact;')&&
  visualEntry.includes('exactHostInput("yandex-tr",root)')&&
- visualEntry.includes('if(type==="yandex-tr")return cls(n,"CbirCore-FileInput");')&&
+ visualEntry.includes('if(type==="yandex-tr")return cls(n,"CbirCore-FileInput")||(id==="image-search"&&cls(n,"image-search__picker"));')&&
  visualEntry.includes('return scanProviderEntryButton("yandex",root,YANDEX_TR_BUTTON_SELECTOR);')&&
  visualEntry.includes('const YANDEX_TR_BUTTON_SELECTOR=')&&visualEntry.includes('SearchByImage'),
  'Yandex TR may open a semantic CBIR picker but never ranks generic file inputs');
@@ -55,7 +55,7 @@ function queuedReadyFixture(tab,mode='stable'){
  const chrome={scripting:{executeScript:async({target,args})=>{
   reads++;
   A.equal(target.tabId,tab.id);
-  A.deepEqual(args,['input.CbirCore-FileInput[type=file]',tab.url]);
+  A.deepEqual(args,['input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker',tab.url]);
   const bound=Array.isArray(target.documentIds);
   if(bound)A.deepEqual(target.documentIds,['doc-a']);else A.deepEqual(target.frameIds,[0]);
   if(mode==='wrong-url'||mode==='missing-input')return [{frameId:0,documentId:'doc-a',result:false}];
@@ -70,7 +70,7 @@ function queuedReadyFixture(tab,mode='stable'){
  const url='https://yandex.com.tr/gorsel/search?rpt=imageview',engine={id:'yandex-tr',category:'reverse'};
  const tab={id:7,url,status:'loading',pendingUrl:''};
  let f=queuedReadyFixture(tab);
- A.deepEqual(await f.run(7,url,engine),{documentId:'doc-a',selector:'input.CbirCore-FileInput[type=file]'});
+ A.deepEqual(await f.run(7,url,engine),{documentId:'doc-a',selector:'input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker'});
  A.deepEqual(f.stats(),{reads:2,waits:0});
  A.equal(tab.status,'loading');
  for(const mode of ['wrong-url','missing-input','wrong-frame','changed-document']){
@@ -175,7 +175,7 @@ const directSelector=new Function('allowedRegionalEntry','isYandexTrUploadRoute'
   (engine,raw)=>{const u=new URL(raw);return engine.id==='yandex-tr'&&u.hostname==='yandex.com.tr'&&u.pathname==='/gorsel/search'&&u.searchParams.get('rpt')==='imageview'&&[...u.searchParams.keys()].every(k=>k==='rpt');}
 );
 A.equal(directSelector(trEngine,trResultUrl),null,'Yandex TR remote result route cannot yield a file-upload selector');
-A.equal(directSelector(trEngine,'https://yandex.com.tr/gorsel/search?rpt=imageview'),'input.CbirCore-FileInput[type=file]','Yandex TR local CBIR landing route retains its exact file selector');
+A.equal(directSelector(trEngine,'https://yandex.com.tr/gorsel/search?rpt=imageview'),'input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker','Yandex TR local CBIR landing route retains its exact file selector');
 console.log('PASS Yandex TR result pages are recognized for collection but never admitted as fresh upload targets');
 
 

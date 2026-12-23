@@ -4,9 +4,9 @@ function testEntry(files){
  let n=0;const check=(x,m)=>{if(!x)throw Error(m)};
  const build=()=>{const m={exports:{}};new Function("module",files["adapters/visual-entry.js"])(m);return m.exports};
  const api=build();
- const fake=(o={})=>({localName:"input",type:"file",isConnected:true,files:[],labels:[],accept:o.accept||"image/*",disabled:!!o.disabled,parentElement:{id:o.parentId||"",className:o.parentClass||"",getAttribute:()=>null},
+ const fake=(o={})=>({localName:"input",type:"file",isConnected:true,files:[],labels:[],multiple:!!o.multiple,hidden:!!o.hidden,accept:o.accept??"image/*",disabled:!!o.disabled,parentElement:{id:o.parentId||"",className:o.parentClass||"",getAttribute:()=>null},
   getAttribute:k=>({id:o.id,name:o.name,jsname:o.jsname,class:o.className,accept:o.accept,"aria-label":o.label}[k]||""),hasAttribute:k=>k==="capture"&&o.capture===true,
-  matches:s=>s===":disabled"?!!o.disabled:s==="[capture]"?!!o.capture:s==="[aria-disabled=true]"?false:s===":disabled,[capture],[aria-disabled=true]"?!!(o.disabled||o.capture):!!o.explicit,closest:()=>o.scoped?{}:null,getBoundingClientRect:()=>({width:40,height:30}),textContent:o.label||"",click(){o.clicked=true;}});
+  matches:s=>s===":disabled"?!!o.disabled:s==="[capture]"?!!o.capture:s==="[aria-disabled=true]"?false:s===":disabled,[capture],[aria-disabled=true]"?!!(o.disabled||o.capture):!!o.explicit,closest:()=>o.scoped?{}:null,getBoundingClientRect:()=>o.hidden?({width:0,height:0}):({width:40,height:30}),textContent:o.label||"",click(){o.clicked=true;}});
  const root=(inputs,buttons=[],id="google-lens")=>({querySelector:()=>null,location:new URL("https://"+(id.startsWith("google")?"www.google.com":id.startsWith("bing")?"www.bing.com":id==="baidu"?"graph.baidu.com":"pic.sogou.com")+"/"),querySelectorAll:s=>{if(s==="input[type='file']")return inputs;if(s==="iframe"||s==="*")return [];if(/input|sb_fileinput|sbi_file|encoded_image/i.test(s)){if(/encoded_image|pvR4Pb/i.test(s))return inputs.filter(n=>n.getAttribute("name")==="encoded_image"||n.getAttribute("jsname")==="pvR4Pb");if(/sb_fileinput|sbi_file/i.test(s))return inputs.filter(n=>["sb_fileinput","sbi_file"].includes(n.getAttribute("id")));return inputs;}return buttons;}});
  const ids=["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au","bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk","baidu","sogou-visual"];
  for(const id of ids){
@@ -53,7 +53,7 @@ function testEntry(files){
  };
  const loggedInOpen=api.scan("google-lens-hk",root([], [googleLoggedInOpener],"google-lens-hk"));
  check(loggedInOpen.status==="button-ready"&&loggedInOpen.button===googleLoggedInOpener,"Google signed-in Traditional Chinese R5mgy opener detected");n++;
- const pv4=fake({jsname:"pvR4Pb",parentClass:"f6GA0",accept:"image/*",explicit:true});
+ const pv4=fake({jsname:"pvR4Pb",parentClass:"f6GA0",accept:"",hidden:true,multiple:true,explicit:true});
  const loggedInInput=api.scan("google-lens-hk",root([pv4],[],"google-lens-hk"));
  check(loggedInInput.status==="input-ready"&&loggedInInput.input===pv4,"Google signed-in QdEQIc/pvR4Pb file input detected");n++;
  const yandexLegacy=fake({id:"image-search",className:"image-search__picker",accept:"image/*",explicit:true});

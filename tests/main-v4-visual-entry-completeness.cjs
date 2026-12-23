@@ -40,7 +40,7 @@ function control(label){
 }
 const trGeneric=input({name:'image',id:'unrelated',parentClass:'generic-upload'});
 A.equal(api.scan('yandex-tr',page([trGeneric],[],[],'www.yandex.com.tr')).status,'not-found','Yandex TR never selects a generic image file input');
-const trKzLegacy=input({id:'image-search',className:'image-search__picker'});
+const trKzLegacy=input({name:'',id:'image-search',className:'image-search__picker'});
 const trLegacyHit=api.scan('yandex-tr',page([trKzLegacy],[],[],'www.yandex.com.tr'));
 A.equal(trLegacyHit.status,'input-ready','Yandex TR accepts the exact image-search legacy file input observed on the regional page');
 A.equal(trLegacyHit.input,trKzLegacy,'Yandex TR direct handoff targets the exact image-search input identity');
