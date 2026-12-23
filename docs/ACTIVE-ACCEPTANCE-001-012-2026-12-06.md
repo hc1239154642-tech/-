@@ -1,4 +1,11 @@
 ## 2026-12-23｜PR102-BATCH-9C-WINDOWS-HOST-CANDIDATE-EXACT-HEAD-GATE-25
+## 2026-12-23｜用户决策：取消七界面人工视觉验收
+
+- 用户明确取消七界面人工逐页视觉验收与签收；UI-01—07 人工视觉签收不再是必做项或阻断门禁，不要求补做人工截图/确认。
+- 保留七界面自动化 DOM/Chromium 联测、离线证据身份核对及各页面功能契约回归；这些证据只证明自动化覆盖，不称为人工视觉 PASS。
+- 不改变真实 Windows Chrome、真实 Bing/Yandex TR 上传回执、原始素材身份/字节/重复上传/图库归属等其他验收要求。I01–I12 状态不得因本决策自动提升。
+- 依据：用户在 2026-12-23 明确指示“七界面人工视觉验收取消”。
+
 
 - **工作流审查**：Windows Host validation candidate 仅由 `workflow_dispatch` 手动触发，必须匹配 PR #102 当前 OPEN HEAD，并等待 Main admission、Download evidence、Workflow syntax 三条同 SHA 门禁及所有 Jobs 成功。
 - **权限/产物约束**：GitHub token 仅 `contents/actions/pull-requests: read`；候选仅 runtime ZIP，校验源码 commit / manifest version / ZIP CRC / SHA-256；身份明确 `distributable=false`、`release=false`、`real_host_acceptance=NOT_RUN`，Artifact 保留 1 天。此工作流未触发、未构建、未上传产物。
