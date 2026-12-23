@@ -14,7 +14,8 @@ function testEntry(files){
   const bad=fake({id:"account-avatar-upload",accept:"image/*",explicit:true});
   check(api.scan(id,root([bad,good],[],id)).input===good,id+" correct input");n++;
   check(api.scan(id,root([bad],[],id)).status!=="input-ready",id+" avatar");n++;
-  check(api.scan(id,root([good,fake({id:good.getAttribute("id"),accept:"image/*",explicit:true})],[],id)).status==="ambiguous",id+" ambiguous");n++;
+  const duplicate=id.startsWith("google")?fake({jsname:"pvR4Pb",accept:"image/*",explicit:true}):fake({id:good.getAttribute("id"),accept:"image/*",explicit:true});
+  check(api.scan(id,root([good,duplicate],[],id)).status==="ambiguous",id+" ambiguous");n++;
   const btn=fake({label:"visual search",explicit:true});check(api.scan(id,root([], [btn],id)).button===btn,id+" button");n++;
  }
  for(const nodeCount of [2499,2500,2501,10000]){
