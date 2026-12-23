@@ -171,4 +171,72 @@ A.equal(assertReadback(reordered,taskId,generation,'bing-visual',checkpoint,payl
 A.throws(()=>assertReadback({...persisted,createdAt:generation+1},taskId,generation,'bing-visual',checkpoint,payload),e=>e.readbackPart==='TASK_GENERATION');
 A.throws(()=>assertReadback({...persisted,engineStatuses:{'bing-visual':{recoveryCheckpoint:{...checkpoint,checkpointDigest:'b'.repeat(64)}}}},taskId,generation,'bing-visual',checkpoint,payload),e=>e.readbackPart==='CHECKPOINT_DIGEST');
 A.throws(()=>assertReadback({...persisted,engineStatuses:{'bing-visual':{recoveryCheckpoint:{...checkpoint,stagedPayload:{...payload,serialized:'[1]'}}}}},taskId,generation,'bing-visual',checkpoint,payload),e=>e.readbackPart==='STAGED_PAYLOAD');
-console.log('PASS retry checkpoint atomic readback, race isolation and component diagnostics');
+
+
+
+// Execute the production writer with a second valid storage transaction
+// immediately after the first lock is released. A caller must retain the
+// exact readback from its own lock, not compare against a later task snapshot.
+const writerStart=source.indexOf('function writeGalleryTask(');
+const writerEnd=source.indexOf('\nfunction rollbackPendingGallery(',writerStart);
+A.ok(writerStart>=0&&writerEnd>writerStart,'production gallery writer boundaries');
+const writerSource=source.slice(writerStart,writerEnd);
+function makeWriter(seed,afterLock){
+ const data=JSON.parse(JSON.stringify(seed));
+ const clone=value=>value===undefined?undefined:JSON.parse(JSON.stringify(value));
+ const storage={
+  data,
+  get:async names=>{
+   const keys=Array.isArray(names)?names:[names];
+   return Object.fromEntries(keys.filter(key=>Object.hasOwn(data,key)).map(key=>[key,clone(data[key])]));
+  },
+  set:async values=>{for(const [key,value] of Object.entries(values))data[key]=clone(value);},
+  remove:async names=>{for(const key of Array.isArray(names)?names:[names])delete data[key];}
+ };
+ const chrome={storage:{local:storage}};
+ const quality={
+  withGalleryStorage:async(_locks,action)=>{
+   const result=await action();
+   if(afterLock)await afterLock(storage);
+   return result;
+  },
+  preserveGalleryEvidence:snapshot=>snapshot
+ };
+ const write=new Function('chrome','navigator','JingSouGalleryQuality','isGalleryRetryGeneration',
+  'galleryStorageKey','galleryGenerationMatches','sanitizeGallerySourceProvenance',
+  'let galleryWriteQueue=Promise.resolve();\n'+writerSource+'\nreturn writeGalleryTask;')(
+   chrome,{locks:{}},quality,value=>Number.isSafeInteger(value)&&value>=0,
+   task=>'galleryTask:'+task,
+   (row,task,generation)=>row?.taskId===task&&Number(row.createdAt)===Number(generation),
+   snapshot=>snapshot
+  );
+ return {write,storage};
+}
+(async()=>{
+ const key='galleryTask:'+taskId;
+ const ownCheckpoint={...checkpoint};
+ const initial={taskId,createdAt:generation,galleryWriteRevision:1,images:[],
+  engineStatuses:{'bing-visual':{status:'searching'}}};
+ const snapshot={...initial,engineStatuses:{...initial.engineStatuses,'bing-visual':{status:'searching',recoveryCheckpoint:ownCheckpoint}}};
+ const nextCheckpoint={...ownCheckpoint,checkpointDigest:'b'.repeat(64)};
+ const harness=makeWriter({[key]:initial},async storage=>{
+  const live=storage.data[key];
+  await storage.set({[key]:{...live,galleryWriteRevision:3,
+   engineStatuses:{...live.engineStatuses,'bing-visual':{...live.engineStatuses['bing-visual'],recoveryCheckpoint:nextCheckpoint}}}});
+ });
+ const ownReadback=await harness.write(snapshot,false,()=>true,{returnReadback:true});
+ A.equal(ownReadback.galleryWriteRevision,2,'writer returns its own committed revision');
+ A.equal(ownReadback.engineStatuses['bing-visual'].recoveryCheckpoint.checkpointDigest,ownCheckpoint.checkpointDigest,
+  'writer returns its own checkpoint inside the storage lock');
+ A.equal(assertReadback(ownReadback,taskId,generation,'bing-visual',ownCheckpoint,payload).checkpointDigest,
+  ownCheckpoint.checkpointDigest,'transaction-local proof validates');
+ const later=(await harness.storage.get(key))[key];
+ A.equal(later.galleryWriteRevision,3,'later legitimate writer completed after lock release');
+ A.equal(later.engineStatuses['bing-visual'].recoveryCheckpoint.checkpointDigest,nextCheckpoint.checkpointDigest,
+  'later writer state is observable after the first transaction');
+ A.throws(()=>assertReadback(later,taskId,generation,'bing-visual',ownCheckpoint,payload),
+  error=>error.readbackPart==='CHECKPOINT_DIGEST',
+  'an unlocked reread would falsely invalidate an already committed transaction');
+ console.log('PASS retry checkpoint returns transaction-local readback under an immediate subsequent writer');
+})().catch(error=>{console.error(error);process.exitCode=1});
+
