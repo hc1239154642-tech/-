@@ -9,8 +9,8 @@ A.ok(upload.includes('"yandex-tr": { selectors: ["input.CbirCore-FileInput[type=
 A.ok(visualEntry.includes('if(engineId==="yandex-tr"){')&&visualEntry.includes('if(exact)return exact;')&&
  visualEntry.includes('exactHostInput("yandex-tr",root)')&&
  visualEntry.includes('if(type==="yandex-tr")return cls(n,"CbirCore-FileInput");')&&
- visualEntry.includes('return scanProviderEntryButton("yandex",root);')&&
- visualEntry.includes('SearchByImage'),
+ visualEntry.includes('return scanProviderEntryButton("yandex",root,YANDEX_TR_BUTTON_SELECTOR);')&&
+ visualEntry.includes('const YANDEX_TR_BUTTON_SELECTOR=')&&visualEntry.includes('SearchByImage'),
  'Yandex TR may open a semantic CBIR picker but never ranks generic file inputs');
 
 A.ok(results.includes('"yandex-tr": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" }'));
