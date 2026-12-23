@@ -6,7 +6,10 @@
 - **源码补强**：Google 图片搜索入口 selector 增加精确 `div[role=button][jsname=R5mgy]`，保留原 SVG/ARIA 备选；不点击 OS 文件选择器按钮。精确 `encoded_image` 输入仍优先接收插件内存图片，隐藏样式不构成拒绝理由。
 - **回归**：在现有 Google region/visual upload CJS 覆盖中增加真实结构化 R5mgy 入口和隐藏 encoded_image 控件两项断言，分别验证“打开面板”与“面板内交接文件”两阶段身份。
 - **注意**：用户提供的 URL `google.com.hk/?hl=fr&gl=FR` 与已配置的 Google 香港市场参数 `hl=zh-HK&gl=HK` 不一致；保持区域隔离策略，不把法国市场参数悄悄接纳为香港引擎。真实 Windows Chrome / Google 站点现场上传仍需独立验收。
-- **状态**：SOURCE_PATCHED / REGRESSION_ADDED / GUARD_PIN_PENDING / CI_PENDING / REAL_HOST_NOT_RUN。
+- **源码/回归 CI 结果（精确源 HEAD `0bd90a2cc31fe8c30469d702d12f682c9bdcb2ab`）**：`Main V4 initial integration admission` Run 51301832117 SUCCESS；完整原始 CJS 报告 artifact 17648398144，393/393 PASS、0 FAIL、0 missing；PR merge checkout `dc6c0703e908b4dcc0250a3c3995d7aabd866ddb` 的第二父提交为该源 HEAD。新增 Google 两阶段 DOM 断言所在 `main-v4-visual-upload-recovery.cjs` 6/6 PASS；群组回归 `main-v4-retry-original-group.cjs` 保持 20 项通过并新增 3 项持久化映射测试通过；图库二次搜索会话 4/4 PASS。
+- **其他门禁**：Download evidence consistency Run 51301832002 SUCCESS（下载回归与七界面离线 DOM 两个 jobs）；Workflow syntax audit Run 51301832017 SUCCESS。Guard 在 Main V4 admission workflow 中通过。
+- **TEST-ONLY 工件**：Run 51301832141 SUCCESS，artifact 17649921184；runtime ZIP 206 files，SHA-256 `a2441f55ff97d6514243722319ed27d1284968ff361ae1955badf69900d88b48`；BUILD-IDENTITY 明确 `host_acceptance=NOT_RUN`、`independent_review=NOT_RUN`，仅供 Windows Chrome 实机复测，不可公开分发。
+- **状态**：SOURCE_PATCHED / REGRESSION_PASS_ON_`0bd90a2cc31f` / HOST_ACCEPTANCE_NOT_RUN / NOT_RELEASED。
 
 ## 2026-12-23｜PR102-BATCH-10Q｜图库跨引擎重搜群组锚点持久化修复
 
