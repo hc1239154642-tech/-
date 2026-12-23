@@ -143,7 +143,7 @@ AUTHORIZED = {
         'after': ('100644', '3c986fde9e01206884a343c03c449d0ad5fbccd3'),
         'tests': [
             {'path': 'tests/r15-s63-site-rule-continuation.cjs', 'blob': ('100644', '3c986fde9e01206884a343c03c449d0ad5fbccd3')},
-            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'a0d10a59a7376b27fc01656bab35d4bf85cfdca9')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'ecc5327b82121d51cc8f9cd9da6e51f9edc0ec24')},
         ],
 
 
@@ -2400,7 +2400,7 @@ AUTHORIZED = {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
         'after': ('100644', '9ac54d25551c99a6a50ed03b2ad25c5e116925f6'),
         'tests': [
-            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'a0d10a59a7376b27fc01656bab35d4bf85cfdca9')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'ecc5327b82121d51cc8f9cd9da6e51f9edc0ec24')},
             {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '381a7e3ef719ed839fc7417eed7b014236fdda4d')},
             {'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')},
             {'path': 'tests/main-v4-upload-evidence.cjs', 'blob': ('100644', 'da488da232c05f5c1b19de0c72a6f66acc6133f1')},
@@ -3195,9 +3195,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-yandex-entry-ambiguity-dom.py': {
         'before': None,
-        'after': ('100644', 'a0d10a59a7376b27fc01656bab35d4bf85cfdca9'),
+        'after': ('100644', 'ecc5327b82121d51cc8f9cd9da6e51f9edc0ec24'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', 'a0d10a59a7376b27fc01656bab35d4bf85cfdca9'),
+        'test_blob': ('100644', 'ecc5327b82121d51cc8f9cd9da6e51f9edc0ec24'),
 
 
 

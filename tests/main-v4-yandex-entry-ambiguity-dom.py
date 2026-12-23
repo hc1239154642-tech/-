@@ -7,7 +7,9 @@ source=Path(os.environ.get('JINGSOU_VISUAL_ENTRY',Path(__file__).resolve().paren
 button='<button class="SearchByImage">Görsel yükle</button>'
 file='<input type="file" name="image_upload" accept="image/png">'
 exact='<input type="file" class="CbirCore-FileInput" accept="image/png" style="display:none">'
-cases=[('equal generic controls',file+file+button,'ambiguous',False),('unsafe generic ancestor','<section class="account">'+file+'</section>'+button,'unsafe',False),('busy generic',file+button,'busy',False),('unique generic',file+button,'input-ready',True),('exact with generic distractor',exact+file,'input-ready',True),('duplicate exact',exact+exact,'ambiguous',False),('camera only',button,'button-ready',True)]
+# Generic attachments are ignored; the explicit CBIR button can still open the
+# provider panel. Only the exact CbirCore input may be used as a file target.
+cases=[('equal generic controls',file+file+button,'button-ready',True),('unsafe generic ancestor','<section class="account">'+file+'</section>'+button,'button-ready',True),('busy generic',file+button,'button-ready',True),('unique generic',file+button,'button-ready',True),('exact with generic distractor',exact+file,'input-ready',True),('duplicate exact',exact+exact,'ambiguous',False),('camera only',button,'button-ready',True)]
 failed=[]
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=os.environ.get('JINGSOU_CHROMIUM') or None,args=['--no-sandbox'])
@@ -16,7 +18,7 @@ with sync_playwright() as p:
   page.goto('about:blank'); page.set_content(html); page.add_script_tag(content=source)
   if name=='busy generic':page.locator('input').set_input_files({'name':'existing.png','mimeType':'image/png','buffer':b'fixture'})
   actual=page.evaluate('''()=>{let clicks=0;document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>clicks++));let hit=JingSouVisualEntry.scan('yandex-tr');let open=JingSouVisualEntry.open('yandex-tr');return {status:hit.status,opened:open.opened,clicks,exact:hit.input?.className==='CbirCore-FileInput'}}''')
-  ok=actual['status']==status and actual['opened']==opened and actual['clicks']==int(name=='camera only') and (name!='exact with generic distractor' or actual['exact'])
+  ok=actual['status']==status and actual['opened']==opened and actual['clicks']==int(status=='button-ready') and actual['exact']==(name=='exact with generic distractor')
   print('PASS' if ok else 'FAIL',name,actual,flush=True)
   if not ok:failed.append(name)
  # Reset the browser after camera/button probes; no native picker is used by this fixture.
