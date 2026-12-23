@@ -22,10 +22,11 @@ concurrency:
 
 jobs:
   build-test-only-package:
-    # This job stays disabled until a maintainer records real Windows Chrome + Bing and Yandex TR site acceptance.
-    # CI/Chromium fixtures and a file-input handoff do not satisfy this gate.
-    if: ${{ vars.JINGSOU_REAL_WINDOWS_CHROME_BING_YANDEX_ACCEPTANCE == 'verified' }}
-    name: Build exact-source TEST-ONLY browser ZIP after admission
+    # TEST-ONLY package is the instrument needed to perform real Windows/site acceptance.
+    # This job requires exact-head automated admission, but deliberately does NOT require
+    # the real-host acceptance record that can only be produced after installing this package.
+    # The artifact and BUILD-REPORT must continue to state host_acceptance=NOT_RUN.
+    name: Build exact-source TEST-ONLY browser ZIP for real-host acceptance
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
