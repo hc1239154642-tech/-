@@ -1,5 +1,6 @@
 const $ = (selector) => document.querySelector(selector);
 let customEngines = [];
+let customEngineStorageHealthy=true;
 let keywordGroups = [];
 let keywordBuiltinGroups = {};
 let reverseEngineOrder = [];
@@ -11,6 +12,32 @@ let pendingBookmarkEntries = [];
 
 let pendingGroupSettings=null;
 const groupBuiltinIds=()=>builtinManagementCatalog().map(e=>e.id);
+function isCustomEngineRecord(value){
+ return !!value&&typeof value==="object"&&!Array.isArray(value)&&
+   typeof value.id==="string"&&!!value.id.trim()&&typeof value.name==="string"&&typeof value.category==="string";
+}
+function isValidCustomEngineStorage(value){
+ return value===undefined||(Array.isArray(value)&&value.every(isCustomEngineRecord));
+}
+function customEngineDisplayRows(value){
+ if(!Array.isArray(value))return [];
+ return value.filter(row=>row&&typeof row==="object"&&!Array.isArray(row)&&typeof row.id==="string"&&row.id)
+  .map(row=>({...row,name:typeof row.name==="string"&&row.name?row.name:row.id,
+   category:typeof row.category==="string"&&row.category?row.category:(row.mode==="keyword"?"keyword":"design")}));
+}
+function setCustomEngineStorageWarning(){
+ const warning="检测到自定义网站存储格式异常。原始数据未覆盖；已显示可识别网站并暂停网站/分组写入。可先导出原始存储备份，或恢复最近一次导入前配置。";
+ const a=$("#customKeywordStatus"),b=$("#groupSettingsStatus");
+ if(!customEngineStorageHealthy){if(a)a.textContent=warning;if(b)b.textContent=warning;}
+ else{
+  if(a?.textContent.startsWith("检测到自定义网站存储格式异常"))a.textContent="";
+  if(b?.textContent.startsWith("检测到自定义网站存储格式异常"))b.textContent="";
+ }
+}
+function customEngineStorageError(){
+ customEngineStorageHealthy=false;setCustomEngineStorageWarning();
+ return Error("CUSTOM_ENGINE_STORAGE_INVALID：原有自定义网站数据格式异常，已阻止覆盖；请先导出原始备份或恢复最近一次导入前配置。");
+}
 function groupStatus(message){$("#groupSettingsStatus").textContent=message;}
 // A started download is NOT a verified backup. For imports, wait until the
 // browser reports actual completion (or fail closed without changing storage).
@@ -39,6 +66,7 @@ async function waitForGroupBackupCompletion(downloadId,timeoutMs=120000){
 }
 async function exportGroupConfiguration(snapshot=null,filename=null,requireComplete=false){
  const stored=snapshot||await chrome.storage.local.get(["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder","hiddenEngineKeys"]);
+ if(!isValidCustomEngineStorage(stored.customEngines))throw customEngineStorageError();
  const report=JingSouGroupTransfer.exportSettings(stored,groupBuiltinIds());
  const filenameSafe=filename||JingSouExportNames.filename("完整网站配置",chrome.runtime.getManifest().version);
  const bytes=new TextEncoder().encode(JSON.stringify(report,null,2));let binary="";for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));const url="data:application/json;charset=utf-8;base64,"+btoa(binary);
@@ -51,11 +79,68 @@ async function exportGroupConfiguration(snapshot=null,filename=null,requireCompl
   return downloadId;
  }finally{setTimeout(()=>chrome.downloads.onDeterminingFilename?.removeListener(determine),30000);}
 }
+async function exportRawGroupStorageSnapshot(){
+ const keys=["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder","hiddenEngineKeys","lastGroupImportSnapshot"];
+ const data=await chrome.storage.local.get(keys);
+ const report={schema:"jingsou-raw-site-storage-snapshot-v1",createdAt:new Date().toISOString(),data};
+ const bytes=new TextEncoder().encode(JSON.stringify(report,null,2));let binary="";
+ for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
+ const url="data:application/json;charset=utf-8;base64,"+btoa(binary);
+ const filename=JingSouExportNames.filename("原始网站存储备份",chrome.runtime.getManifest().version);
+ const determine=(item,suggest)=>{if(item.byExtensionId===chrome.runtime.id&&item.url===url)suggest({filename:filename,conflictAction:"uniquify"});else suggest();};
+ chrome.downloads.onDeterminingFilename?.addListener(determine);
+ try{
+  const id=await chrome.downloads.download({url,filename,saveAs:true,conflictAction:"uniquify"});
+  if(typeof id!=="number")throw Error("原始存储备份下载未创建");
+  await waitForGroupBackupCompletion(id);
+  return filename;
+ }finally{setTimeout(()=>chrome.downloads.onDeterminingFilename?.removeListener(determine),30000);}
+}
+async function restoreLastGroupImportSnapshot(){
+ const keys=["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder","hiddenEngineKeys"];
+ const stored=await chrome.storage.local.get([...keys,"lastGroupImportSnapshot"]);
+ const snapshot=stored.lastGroupImportSnapshot;
+ if(!snapshot||!Number.isSafeInteger(snapshot.at)||!snapshot.data||typeof snapshot.data!=="object"||Array.isArray(snapshot.data))
+  throw Error("LAST_GROUP_IMPORT_SNAPSHOT_UNAVAILABLE");
+ const current={};for(const key of keys)if(Object.prototype.hasOwnProperty.call(stored,key))current[key]=stored[key];
+ const defaults={keywordGroups:[],keywordBuiltinGroups:{},customEngines:[],
+  enabled:{keyword:[],design:[],reverse:[]},reverseEngineOrder:[],hiddenEngineKeys:[]};
+ const data={...defaults,...snapshot.data};
+ const next=JingSouGroupTransfer.normalize({schema:JingSouGroupTransfer.SCHEMA,data},groupBuiltinIds());
+ await navigator.locks.request("jingsou-custom-engines",()=>JingSouGroupTransfer.commitLocalImport(chrome.storage.local,current,next,()=>true));
+ return {next,backupAt:snapshot.at};
+}
+async function refreshGroupSettingsRecoveryControls(){
+ const stored=await chrome.storage.local.get(["lastGroupImportSnapshot","customEngines"]);
+ const snapshot=stored.lastGroupImportSnapshot;
+ const validBackup=!!snapshot&&Number.isSafeInteger(snapshot.at)&&!!snapshot.data&&typeof snapshot.data==="object"&&!Array.isArray(snapshot.data);
+ const restore=$("#restoreLastGroupImport");if(restore){restore.hidden=!validBackup;if(validBackup)restore.title="上次导入前快照："+new Date(snapshot.at).toLocaleString();}
+ const raw=$("#exportRawGroupSettings");if(raw)raw.hidden=isValidCustomEngineStorage(stored.customEngines);
+}
+
 function bindGroupSettingsTransfer(){
  $("#exportGroupSettings").addEventListener("click",async()=>{
   try{const filename=JingSouExportNames.filename("完整网站配置",chrome.runtime.getManifest().version);await exportGroupConfiguration(null,filename);groupStatus("网站配置已请求保存："+filename+"；不含学习上传证据或修订历史，迁移后须重新核验。请确认下载完成。");}
   catch(error){groupStatus("导出失败："+String(error.message||error));}
  });
+ $("#exportRawGroupSettings")?.addEventListener("click",async()=>{
+  try{const filename=await exportRawGroupStorageSnapshot();groupStatus("原始网站存储备份已下载："+filename+"；未修改任何现有数据。");}
+  catch(error){groupStatus("原始备份失败："+String(error.message||error));}
+ });
+ $("#restoreLastGroupImport")?.addEventListener("click",async()=>{
+  if(!confirm("将恢复最近一次导入前的网站、分组及勾选配置，并把当前状态另存为新的回退快照。确认继续？"))return;
+  const button=$("#restoreLastGroupImport");if(button)button.disabled=true;
+  try{
+   const {next,backupAt}=await restoreLastGroupImportSnapshot();
+   customEngines=customEngineDisplayRows(next.customEngines);customEngineStorageHealthy=true;
+   keywordGroups=next.keywordGroups;keywordBuiltinGroups=next.keywordBuiltinGroups;
+   reverseEngineOrder=next.reverseEngineOrder||[];hiddenEngineKeys=jingsouNormalizeHiddenKeys(next.hiddenEngineKeys);
+   render();setCustomEngineStorageWarning();
+   groupStatus("已恢复导入前配置（"+new Date(backupAt).toLocaleString()+"）。恢复前状态已另存为新的回退快照。");
+  }catch(error){groupStatus("恢复失败："+String(error.message||error));}
+  finally{if(button)button.disabled=false;await refreshGroupSettingsRecoveryControls();}
+ });
+ void refreshGroupSettingsRecoveryControls();
  $("#importGroupSettings").addEventListener("click",()=>$("#groupSettingsFile").click());
  $("#groupSettingsFile").addEventListener("change",async(event)=>{
   const file=event.target.files?.[0];event.target.value="";
@@ -224,8 +309,10 @@ async function init() {
       render();
     }
     if (area === "local" && changes.customEngines) {
-      customEngines = changes.customEngines.newValue || [];
-      render();void renderGlobalSearchEnginePriorities();
+      const raw=changes.customEngines.newValue;
+      customEngineStorageHealthy=isValidCustomEngineStorage(raw);
+      customEngines=customEngineDisplayRows(raw);
+      render();setCustomEngineStorageWarning();void renderGlobalSearchEnginePriorities();
     }
     if(area==="local"&&changes.searchEnginePriorities)void renderGlobalSearchEnginePriorities();
     if(area==="local"&&changes.reverseOrderLayout){
@@ -250,7 +337,8 @@ async function init() {
   $("#downloadNameTemplate").value = data.downloadNameTemplate || "{index}-{engine}-{name}";
   $("#cloudRulesUrl").value = data.cloudRulesUrl || "";
   $("#fluxDownPort").value = data.fluxDownPort || 17800;
-  customEngines = data.customEngines || [];
+  customEngineStorageHealthy=isValidCustomEngineStorage(data.customEngines);
+  customEngines=customEngineDisplayRows(data.customEngines);
   keywordGroups = Array.isArray(data.keywordGroups)?data.keywordGroups:[];
   keywordBuiltinGroups=data.keywordBuiltinGroups&&typeof data.keywordBuiltinGroups==="object"?
     data.keywordBuiltinGroups:{};
@@ -258,7 +346,7 @@ async function init() {
   hiddenEngineKeys=jingsouNormalizeHiddenKeys(data.hiddenEngineKeys);
   reverseOrderLayout=JingSouReverseOrder.normalizeLayout(data.reverseOrderLayout);
   localRules = data.localRules || [];
-  render(); renderRules(); bindSettings(); bindGroupSettingsTransfer();
+  render(); renderRules(); bindSettings(); bindGroupSettingsTransfer();setCustomEngineStorageWarning();
   if (await chrome.permissions.contains({permissions: ["management"]}).catch(() => false)) {
     void refreshDownloadManagers();
   }
@@ -416,8 +504,10 @@ function keywordTemplateKey(template) {
 }
 
 async function updateCustomEngines(update) {
+  const stored=await chrome.storage.local.get("customEngines");
+  if(!isValidCustomEngineStorage(stored.customEngines))throw customEngineStorageError();
   customEngines=await jingsouMutateCustomEngines(chrome.storage.local,navigator.locks,update);
-  render();
+  customEngineStorageHealthy=true;setCustomEngineStorageWarning();render();
 }
 
 async function addKeywordSites(entries, category) {
@@ -801,6 +891,7 @@ async function mutateKeywordGroups(mutator){
  // commit atomically; modifying a group NEVER overwrites the built-in catalog.
  await navigator.locks.request("jingsou-custom-engines",async()=>{
   const data=await chrome.storage.local.get(["customEngines","keywordGroups","keywordBuiltinGroups"]);
+  if(!isValidCustomEngineStorage(data.customEngines))throw customEngineStorageError();
   const before={
     engines:Array.isArray(data.customEngines)?data.customEngines:[],
     groups:Array.isArray(data.keywordGroups)?data.keywordGroups:[],

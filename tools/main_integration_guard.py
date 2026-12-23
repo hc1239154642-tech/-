@@ -1861,7 +1861,7 @@ AUTHORIZED = {
         'before': ('100644', '15bb65aea7c443259fecf671c208177012148627'),
         'after': ('100644', '1c4d8bdfa79123876725b726ff8b3e7840b6e8c6'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '232299267eeb0b03e19436abd3688b4419a33e57'),
+        'test_blob': ('100644', '12331551d979e7be2031bc5a651be63de8d102cd'),
 
 
 
@@ -1992,9 +1992,9 @@ AUTHORIZED = {
     },
     'options.html': {
         'before': ('100644', '48ddd6f9c78bad0debeccdbfc369bdc87ae6bf76'),
-        'after': ('100644', 'b5e8467ae5fba8846c2d47b8ff9ddf4f4e57b787'),
+        'after': ('100644', '3120f440e90231d5f7ad18da57eee2eca930ff63'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '232299267eeb0b03e19436abd3688b4419a33e57'),
+        'test_blob': ('100644', '12331551d979e7be2031bc5a651be63de8d102cd'),
 
 
 
@@ -2008,9 +2008,9 @@ AUTHORIZED = {
     },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
-        'after': ('100644', 'e9743b9d6b2d47598ffa2df28a727b5464fd3b85'),
+        'after': ('100644', '1f662d71cfaabbd137cb15ee311ee8c6edc44d32'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '232299267eeb0b03e19436abd3688b4419a33e57'),
+        'test_blob': ('100644', '12331551d979e7be2031bc5a651be63de8d102cd'),
 
 
 
@@ -2026,7 +2026,7 @@ AUTHORIZED = {
         'before': ('100644', '91654245290a01d6011090b6ac64b5607a617b97'),
         'after': ('100644', '8edfd8721ece836a96163fc6aa6bd9151d143af9'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '232299267eeb0b03e19436abd3688b4419a33e57'),
+        'test_blob': ('100644', '12331551d979e7be2031bc5a651be63de8d102cd'),
 
 
 
@@ -3568,7 +3568,7 @@ PINNED_FILES = (
     ('tests/main-v4-legacy-990b4f7c.cjs', '5b5f560897b73b9d7002373499d666f1cb421f05'),
     ('tests/main-v4-historical-recorder-lifecycle.cjs', 'b66c441230caccf8b6109e14ed20f322aa62d104'),
     ('tests/main-v4-historical-private-receipt-boundaries.cjs', 'c58b6a576aabc2fd20f6158000283abf90f16026'),
-    ('tests/main-v4-historical-group-import-readback.cjs', '61b45ed020ef6de65611197d92263c3949e036b0'),
+    ('tests/main-v4-historical-group-import-readback.cjs', 'ed97adde822dc5807e129ef6319dff19127a9997'),
     ('tests/main-v4-historical-gallery-byte-sort.cjs', '0778f4f7995fe55d3dc37ad7f8386bd8a1c97372'),
     ('tests/main-v4-historical-adapter-boundary.cjs', 'ddc935096766936c3a55278e7014c09cca7f2e1d'),
     ('tests/main-v4-historical-action-identity.cjs', '87a2ac9f715046f2974e53a24c8abb7eb1441c42'),

@@ -24,7 +24,7 @@ with sync_playwright() as p:
   g.add_script_tag(content=transfer)
   legacy_pair=re.search(r'function managedSitePairKey\(engine\)\{return jingsouManagedSiteKey\(engine\);\}',js)
   legacy_pair_source=legacy_pair.group(0)+'\n' if legacy_pair else ''
-  g.add_script_tag(content='''const $=s=>document.querySelector(s);let hiddenEngineKeys=[],builtinManageBusy=false,customEngines=[],keywordGroups=['候选组','正式组'],keywordBuiltinGroups={};const builtinManageSelected=new Set();let stored=[],writes=0,groupWrites=0,db={customEngines:[],keywordGroups:[...keywordGroups],keywordBuiltinGroups:{},enabled:{reverse:['bing-visual'],keyword:[],design:[]},reverseEngineOrder:[]};window.confirm=()=>true;window.chrome={runtime:{getURL:p=>'chrome-extension://abcdefghijklmnopabcdefghijklmnop/'+p},storage:{local:{get:async()=>({...structuredClone(db),hiddenEngineKeys:[...stored]}),set:async o=>{if(o.hiddenEngineKeys){stored=[...o.hiddenEngineKeys];writes++}else{Object.assign(db,structuredClone(o));groupWrites++}}}}};Object.defineProperty(navigator,'locks',{value:{request:async(n,f)=>f()}});function makeSiteIcon(){return document.createElement('span')}function renderReverseOrder(){}function renderSitePalette(){}function render(){renderBuiltinManager()}'''+legacy_pair_source+ids+methods+source+'\nbindBuiltinManager();renderBuiltinManager();')
+  g.add_script_tag(content='''const $=s=>document.querySelector(s);let hiddenEngineKeys=[],builtinManageBusy=false,customEngines=[],customEngineStorageHealthy=true,keywordGroups=['候选组','正式组'],keywordBuiltinGroups={};const builtinManageSelected=new Set();let stored=[],writes=0,groupWrites=0,db={customEngines:[],keywordGroups:[...keywordGroups],keywordBuiltinGroups:{},enabled:{reverse:['bing-visual'],keyword:[],design:[]},reverseEngineOrder:[]};window.confirm=()=>true;window.chrome={runtime:{getURL:p=>'chrome-extension://abcdefghijklmnopabcdefghijklmnop/'+p},storage:{local:{get:async()=>({...structuredClone(db),hiddenEngineKeys:[...stored]}),set:async o=>{if(o.hiddenEngineKeys){stored=[...o.hiddenEngineKeys];writes++}else{Object.assign(db,structuredClone(o));groupWrites++}}}}};Object.defineProperty(navigator,'locks',{value:{request:async(n,f)=>f()}});function makeSiteIcon(){return document.createElement('span')}function renderReverseOrder(){}function renderSitePalette(){}function render(){renderBuiltinManager()}'''+legacy_pair_source+ids+methods+source+'\nbindBuiltinManager();renderBuiltinManager();')
   g.locator('#builtinEngineManager > summary').click(); rows=g.locator('#builtinManageList > div'); assert rows.count()==145
   assert g.evaluate("new Set([...document.querySelectorAll('#builtinManageList > div')].map(e=>e.dataset.engineId)).size") == 145
   assert g.locator('[data-registry-status="formal"]').count()==105 and g.locator('[data-registry-status="pending-review"]').count()==40
@@ -72,8 +72,16 @@ with sync_playwright() as p:
   assert g.evaluate("db.keywordBuiltinGroups['bing-images']==='正式组'&&db.keywordBuiltinGroups['v4-copyseeker']==='候选组'")
   g.evaluate("renameKeywordGroup('候选组','候选归档')");assert g.evaluate("db.keywordBuiltinGroups['v4-copyseeker']==='候选归档'")
   g.evaluate("removeKeywordGroup('候选归档')");assert g.evaluate("!Object.hasOwn(db.keywordBuiltinGroups,'v4-copyseeker')&&db.keywordBuiltinGroups['bing-images']==='正式组'&&!JingSouEngineRegistry.isExecutable('v4-copyseeker')")
+  # Malformed custom-site storage must never be silently replaced with [] by a group mutation.
+  if name=='options.html':
+   assert g.locator('#restoreLastGroupImport').count()==1 and g.locator('#exportRawGroupSettings').count()==1
+  g.evaluate("db.customEngines={corrupt:'preserve-me'}")
+  before_bad=g.evaluate("({writes:groupWrites,raw:JSON.stringify(db.customEngines)})")
+  error_text=g.evaluate("""async()=>{try{await moveBuiltinKeywordEngine('bing-visual','保护组');return 'NO_ERROR'}catch(e){return String(e.message||e)}}""")
+  assert 'CUSTOM_ENGINE_STORAGE_INVALID' in error_text,error_text
+  assert g.evaluate("(before)=>groupWrites===before.writes&&JSON.stringify(db.customEngines)===before.raw",before_bad)
   assert not errors,errors
-  print('PASS',name,'145 independent IDs, 105/40 separation, candidate group/backup/rename/remove/delete/restore, formal paired group without execution',flush=True);count+=1;g.close()
+  print('PASS',name,'145 independent IDs, 105/40 separation, group CRUD/backup/restore, malformed custom-site storage preservation',flush=True);count+=1;g.close()
  b.close()
 assert count==2
 print('TOTAL 2 actual management entry pages PASS')
