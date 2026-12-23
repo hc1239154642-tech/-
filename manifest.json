@@ -15,16 +15,16 @@
     "downloads",
     "unlimitedStorage",
     "offscreen",
-    "alarms"
+    "alarms",
+    "management",
+    "nativeMessaging"
   ],
   "optional_permissions": [
-    "management",
     "bookmarks",
     "webNavigation",
     "webRequest",
     "clipboardRead",
-    "contentSettings",
-    "nativeMessaging"
+    "contentSettings"
   ],
   "optional_host_permissions": [
     "http://*/*",

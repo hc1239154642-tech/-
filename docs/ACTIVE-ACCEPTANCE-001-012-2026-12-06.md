@@ -1,3 +1,16 @@
+## 2026-12-23｜PR102-BATCH-10｜用户新增 001–006 集中整改（当前 HEAD 94a8c6f1046930b3b43f20eddab52b35d7fd639c）
+
+- **开工基线**：PR #102 / fix/v4-host-feedback-20261207 / 94a8c6f1046930b3b43f20eddab52b35d7fd639c；旧候选包与旧 CI 仅作该 SHA 历史证据，不作为本轮验证。当前核对 PR 仍 OPEN/DRAFT、Manifest 4.0.0.28、活动台账及源码 Blob。文件连接器未返回 commit tree 字段；复用同一 HEAD 先前精确构建报告的 source tree a6582876c1c79aaab664a5ef7b8d5d6ad4f982e3 作为本次原子 tree 基底，提交时使用 expected HEAD lease 防止并发覆盖。
+- **Skill 预检**：Software Development Audit Skill V1.12.0，main Blob 5e9fb0a8a0ca5529c5d5f86d03887cdd475b9415；低效反模式清单 V1.12.0 Blob a813a0ad6741d1796b29a5784473a261e78d4edb；执行 L1–L4。命中/复用 ANTI-START-18/20/22/23、ANTI-START-21、ANTI-FAIL-03/04/06/07/09/13/18/19、ANTI-DELIVERY-01/13/16/18/19。路线选择：复用现有权限管理/下载扩展检测、Google 区域策略、Yandex 上传运行时、图库重搜队列和引擎身份，不新建第二套执行器。
+- **001 F4**：当前 options HTML 已默认 checked，background 首次安装默认持久化 shortcutEnabled=true；保留该实现。F4 网页访问权限仍需用户手势授权，默认勾选不等于已获得站点访问权。加入契约测试保护这一区分。
+- **002 下载扩展检测**：根因是 management 仅为 optional permission，设置页只在点击检测按钮后请求；改为安装/更新时默认请求 management，设置页初始化自动检测，手动刷新只重读、不重复请求权限。
+- **003 本机应用通信权限**：按用户要求将 nativeMessaging 移入必需权限，使 Chrome 安装/更新时默认显示“与协作的本机应用通信”权限提示。此前普通扩展交付已取消 Native Host EXE 构建；本次不恢复 EXE/安装器，权限授权不等于本机 Host 已安装或协议已通过，真实 Native Host 连接仍 NOT_RUN。
+- **004 Google / Yandex KZ 上传**：已证实图库本地图片转换 asGalleryUploadEngine 把所有 Google 地区强制改成 www.google.com，覆盖区域策略；改为复用 JingSouGoogleRegionPolicy.home(engine)，并确保 gallery 页面先加载同一策略。另已证实 Yandex KZ 首页在 uploadSearchImage 中无条件提前转入 Native Host，令 upload-runtime.js 已实现的精确网页 FileInput 自动交接分支不可达；改为先探测精确 DOM 输入，ready/loading 时走现有运行时，只有没有可用网页输入时才走 Native Host 回退。KZ Images 独立入口/结果路由继续保留。
+- **005 组合命令**：移除弹出面板和开关监听；暂停、继续、取消三个现有命令直接放在筛选按钮右侧一级显示，保留原队列状态计算及灰/白状态样式。
+- **006 引擎图标/地域顺序**：现行 tile 已按同一 engine 对象绑定 ID、region badge 和 click handler，没有发现索引错位的静态证据；已加强可访问标签中的地域标识，并将 Yandex TR 上传目标统一到官方 Chromium 预置的 www.yandex.com.tr/gorsel/search?rpt=imageview 入口。站点是否发生真实重定向仍须 Windows Chrome 实测。
+- **本轮修改范围**：Manifest、options、background、gallery HTML/JS/CSS、四个既有 CJS 契约测试、此唯一活动台账及 Guard pins；不改 I01–I12、七界面人工验收决策、历史 RAW 或公开发布门禁。
+- **状态**：SOURCE_PATCH_PENDING_CI；本提交后必须在同一新 HEAD 执行受影响 CJS、完整 CJS、Guard、Chromium/七界面 DOM、工作流语法和下载证据回归。Google/Yandex 实站、Windows Chrome、Native Host 是否安装/连接仍 NOT_RUN；独立 Agent 未提供真实 spawn 能力，本轮按 SELF_REVIEW，不虚报并行 Agent。NEW_ANTI_PATTERN=NONE。
+
 ## 2026-12-23｜PR102-BATCH-9C-WINDOWS-HOST-CANDIDATE-EXACT-HEAD-GATE-25
 ## 2026-12-23｜用户决策：取消七界面人工视觉验收
 

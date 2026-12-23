@@ -513,7 +513,7 @@ function uploadHome(engine) {
   // Turkish Yandex's ordinary /gorsel/ homepage may expose only text image
   // search. Its public CBIR entry displays the explicit "Görsel yükle"
   // button; use that landing route for LOCAL uploads only.
-  if (engine.id==="yandex-tr") return "https://yandex.com.tr/gorsel/search?rpt=imageview";
+  if (engine.id==="yandex-tr") return "https://www.yandex.com.tr/gorsel/search?rpt=imageview";
   if (engine.id==="yandex-kz") return "https://yandex.kz/?source=tabbar";
   if (engine.id.startsWith("yandex")) return engine.home || new URL(engine.template || "https://yandex.com/images/").origin + "/images/";
   if (/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id)) return engine.home || "https://www.bing.com/images";
@@ -779,8 +779,23 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
     throw Error("UPLOAD_SCRIPT_INJECTION_FAILED: 无法注入搜索上传适配器");
   }
   await assertUploadTarget(tabId,entryUrl,isCurrent);
-  if(engine.id==="yandex-kz")
-    return runKzNativePickerHandoff(tabId,engine,value,taskId,documentId,entryUrl,isCurrent,handoffStartedAt);
+  if(engine.id==="yandex-kz"){
+    // Prefer the exact webpage-owned file input when the KZ homepage exposes it.
+    // The native picker remains a bounded fallback only when no usable DOM input
+    // is present; this keeps the direct DataTransfer path reachable.
+    const probeRows=await chrome.scripting.executeScript({
+      target:{tabId,documentIds:[documentId]},
+      func:()=>{
+        const hit=globalThis.JingSouVisualEntry?.scan("yandex-kz");
+        return {status:hit?.status||"not-found"};
+      }
+    });
+    const probe=Array.isArray(probeRows)&&probeRows.length===1?probeRows[0]:null;
+    if(!probe||probe.frameId!==0||probe.documentId!==documentId)
+      throw Error("UPLOAD_HANDOFF_UNVERIFIED");
+    if(!["input-ready","loading"].includes(probe.result?.status))
+      return runKzNativePickerHandoff(tabId,engine,value,taskId,documentId,entryUrl,isCurrent,handoffStartedAt);
+  }
   try {
     const rows = await chrome.scripting.executeScript({
       target: {tabId,documentIds:[documentId]}, args: [{engineId: engine.id, origin: current.origin, entryUrl, dataUrl: value,directSelector}],

@@ -5,6 +5,8 @@ const A={ok(...args){assertionCount++;return assert.ok(...args)},equal(...args){
 const fs=require('node:fs');
 const vm=require('node:vm');
 const manifest=JSON.parse(fs.readFileSync('manifest.json','utf8'));
+const optionsHtml=fs.readFileSync('options.html','utf8');
+const options=fs.readFileSync('options.js','utf8');
 const host=fs.readFileSync('tools/kz-native-host/Program.cs','utf8');
 const background=fs.readFileSync('background.js','utf8');
 const install=fs.readFileSync('tools/kz-native-host/install.ps1','utf8');
@@ -105,8 +107,14 @@ A.ok(uninstallTempPreflight>=0&&uninstallRegistryMutation>uninstallTempPreflight
   uninstallInstallMutation>uninstallTempPreflight&&uninstallTempMutation>uninstallInstallMutation,
   'all recursive-delete targets must be preflighted before registry or install mutation');
 A.ok(!manifest.permissions.includes('debugger'));
-A.ok(!manifest.permissions.includes('nativeMessaging'),'nativeMessaging must remain optional, not required');
-A.ok(manifest.optional_permissions.includes('nativeMessaging'),'nativeMessaging must be requested on demand');
+A.ok(manifest.permissions.includes('nativeMessaging'),'nativeMessaging must be requested by default at install/update');
+A.ok(!manifest.optional_permissions.includes('nativeMessaging'),'nativeMessaging must not wait for an extra popup click');
+A.ok(manifest.permissions.includes('management'),'download-extension detection permission must be granted by default');
+A.ok(!manifest.optional_permissions.includes('management'),'management permission must not be deferred to a manual detection click');
+A.ok(optionsHtml.includes('id="shortcutEnabled" type="checkbox" checked'),'F4 setting must be checked by default');
+A.ok(background.includes('if(typeof defaults.shortcutEnabled!=="boolean")initial.shortcutEnabled=true;'),'first install must persist F4 enabled by default');
+A.ok(options.includes('if (await chrome.permissions.contains({permissions: ["management"]}).catch(() => false)) {')&&options.includes('void refreshDownloadManagers();'),'installed download managers must be detected on options initialization');
+A.ok(!options.includes('chrome.permissions.request({permissions: ["management"]})'),'manual refresh must not request a second management permission');
 A.ok(!manifest.key,'the installer must bind the actual loaded extension ID because no stable key is pinned');
 const popup=fs.readFileSync('popup.js','utf8');
 A.ok(popup.includes('chrome.permissions.request({permissions:[\"nativeMessaging\"]})'));

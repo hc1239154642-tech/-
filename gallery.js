@@ -174,18 +174,7 @@ async function init() {
   renderSourceConsole();
   $("#quickFilters").addEventListener("click", (event) => { const button = event.target.closest("[data-filter]"); if (button) applyGalleryQuickFilter(button.dataset.filter); });
   $("#openFilter").addEventListener("click", () => toggleFilter(true));
-  $("#openGalleryCommands").addEventListener("click",()=>{
-    const button=$("#openGalleryCommands"),panel=$("#galleryCommandPopover"),open=panel.hidden;
-    panel.hidden=!open;button.setAttribute("aria-expanded",String(open));
-  });
-  document.addEventListener("click",event=>{
-    const menu=$(".gallery-command-menu");if(menu&&!menu.contains(event.target)){
-      $("#galleryCommandPopover").hidden=true;$("#openGalleryCommands").setAttribute("aria-expanded","false");
-    }
-  });
-  document.addEventListener("keydown",event=>{if(event.key==="Escape"){
-    $("#galleryCommandPopover").hidden=true;$("#openGalleryCommands").setAttribute("aria-expanded","false");
-  }});
+
   $("#closeFilter").addEventListener("click", () => toggleFilter(false));
   $("#filterBackdrop").addEventListener("click", () => toggleFilter(false));
   $("#applyFilter").addEventListener("click", () => { render(); toggleFilter(false); });
@@ -751,6 +740,7 @@ async function renderSourceConsole() {
     button.dataset.engineId = engine.id;
     const identity=galleryRegionIdentity(engine);
     if(identity.region)button.dataset.region=identity.region;
+    button.setAttribute("aria-label",`${engine.name}${identity.region?`（${identity.region}）`:""}`);
     button.dataset.baseTitle=[engine.name,identity.region?"地区配置："+identity.region:"",identity.host?"配置域名："+identity.host:"",identity.localHost&&identity.localHost!==identity.host?"本地上传入口："+identity.localHost:"",button.title.slice(engine.name.length).replace(/^ · /,"")].filter(Boolean).join(" | ");
     button.title=button.dataset.baseTitle;
     button.classList.toggle("selected-engine", state.activeEngineId === engine.id);
@@ -1275,8 +1265,11 @@ function asGalleryUploadEngine(engine, value) {
   if(engine.id==="yandex-kz" && engine.category==="reverse" && String(value).startsWith("data:image/"))return {...engine,mode:"assist",home:"https://yandex.kz/?source=tabbar"};
   if (!String(value).startsWith("data:image/") || engine.mode !== "url") return engine;
   let home = engine.home || String(engine.template || "").split("?")[0];
-  if (engine.id.startsWith("google-lens")) home = "https://www.google.com/";
-  else if (engine.id==="yandex-tr") home = "https://yandex.com.tr/gorsel/search?rpt=imageview";
+  if (engine.id.startsWith("google-lens")) {
+    home = globalThis.JingSouGoogleRegionPolicy?.home(engine) || "";
+    if(!home)throw Error("GOOGLE_REGION_HOME_UNRESOLVED");
+  }
+  else if (engine.id==="yandex-tr") home = "https://www.yandex.com.tr/gorsel/search?rpt=imageview";
   else if (engine.id.startsWith("yandex")) home = engine.home || new URL(engine.template).origin + "/images/";
   else if (engine.id === "bing-visual") home = "https://www.bing.com/images";
   return { ...engine, mode: "assist", home };

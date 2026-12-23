@@ -36,5 +36,19 @@ for(const bad of [
 ])A.equal(allowed(jp,bad),false,'unsafe or mismatched host/route/query rejected: '+bad);
 A.equal(allowed(rows[0],'https://www.google.com/?hl=en&gl=US'),false,'default US route does not inherit a foreign market');
 
-console.log('PASS Google Lens regional upload-home routing: 8/8 host and hl/gl mappings; unknown IDs fail closed');
+const gallery=fs.readFileSync('gallery.js','utf8');
+const html=fs.readFileSync('gallery.html','utf8');
+const galleryStart=gallery.indexOf('function asGalleryUploadEngine(engine, value) {');
+const galleryEnd=gallery.indexOf('\nlet continuationPort',galleryStart);
+A.ok(galleryStart>=0&&galleryEnd>galleryStart,'gallery upload-engine conversion exists');
+A.ok(html.indexOf('adapters/google-region-policy.js')<html.indexOf('gallery.js'),'regional policy loads before gallery upload code');
+const galleryContext={URL,JingSouGoogleRegionPolicy:policy};
+vm.runInNewContext(gallery.slice(galleryStart,galleryEnd)+'\n;globalThis.__asGalleryUploadEngine=asGalleryUploadEngine;',galleryContext);
+for(const row of rows){
+ const local=galleryContext.__asGalleryUploadEngine(row,'data:image/png;base64,AA==');
+ A.equal(local.mode,'assist','local upload uses provider homepage mode: '+row.id);
+ A.equal(local.home,policy.home(row),'gallery must preserve the exact selected Google region: '+row.id);
+ A.equal(local.id,row.id,'gallery must preserve selected engine identity: '+row.id);
+}
+console.log('PASS Google Lens regional upload-home routing: 8/8 host and hl/gl mappings; gallery preserves every selected region; unknown IDs fail closed');
 console.log('NOTE static URL routing only; no Google live upload/result verification implied');

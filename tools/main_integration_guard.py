@@ -102,26 +102,26 @@ AUTHORIZED = {
     'tools/kz-native-host/README.md': {
         'before': None,
         'after': ('100644', '63a6dd6b3dbeeacd8f7d9b631e6925a9f57e607a'),
-        'tests': [{'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '7641cfdcd7b564c83f9918f4f0ec9ecf36180c3d')}],
+        'tests': [{'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '084b4074a1e3cf63b31cae9aedebd74090b895f3')}],
     },
     'tools/kz-native-host/Program.cs': {
         'before': None,
         'after': ('100644', 'd797454967dc2f456c30d2e68ba247598d6bc4f9'),
         'tests': [
-            {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '7641cfdcd7b564c83f9918f4f0ec9ecf36180c3d')},
+            {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '084b4074a1e3cf63b31cae9aedebd74090b895f3')},
             {'path': 'tests/kz-native-host-protocol.cjs', 'blob': ('100644', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74')},
         ],
     },
     'tools/kz-native-host/JingSou.KzNativeHost.csproj': {
         'before': None,
         'after': ('100644', 'ea7f79b06acdfd2295d0e138358b546d74b308ab'),
-        'tests': [{'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '7641cfdcd7b564c83f9918f4f0ec9ecf36180c3d')}],
+        'tests': [{'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '084b4074a1e3cf63b31cae9aedebd74090b895f3')}],
     },
     'tools/kz-native-host/install.ps1': {
         'before': None,
         'after': ('100644', '625f88063759890b17c52d813f7c9636256d8c9c'),
         'tests': [
-            {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '7641cfdcd7b564c83f9918f4f0ec9ecf36180c3d')},
+            {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '084b4074a1e3cf63b31cae9aedebd74090b895f3')},
             {'path': 'tests/kz-native-host-install-safety.ps1', 'blob': ('100644', '655f1db0b2759c1080711b915327dcc50e2ef1d4')},
         ],
     },
@@ -129,7 +129,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '7acdc91a4f32a9352d124e2342316397da42ce3c'),
         'tests': [
-            {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '7641cfdcd7b564c83f9918f4f0ec9ecf36180c3d')},
+            {'path': 'tests/kz-native-host-contract.cjs', 'blob': ('100644', '084b4074a1e3cf63b31cae9aedebd74090b895f3')},
             {'path': 'tests/kz-native-host-uninstall-safety.ps1', 'blob': ('100644', 'f2924bf5ae7ebee2e0b3cc60904e58b5c708f950')},
         ],
     },
@@ -165,8 +165,8 @@ AUTHORIZED = {
     },
     'tests/google-region-policy.cjs': {
         'before': ('100644', '88ee267044890a0a29c563ac1c59d3081b76865b'),
-        'after': ('100644', '5584a92477641868145bcc114a9579f909f1066b'),
-        'tests': [{'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '5584a92477641868145bcc114a9579f909f1066b')}],
+        'after': ('100644', 'ad3c70ba4cea98d1ff5b0a515e39934973d4b5e6'),
+        'tests': [{'path': 'tests/google-region-policy.cjs', 'blob': ('100644', 'ad3c70ba4cea98d1ff5b0a515e39934973d4b5e6')}],
 
 
 
@@ -2013,7 +2013,7 @@ AUTHORIZED = {
     },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
-        'after': ('100644', '7c1f011cf4a1f0698241ff93babb1dd8a2246077'),
+        'after': ('100644', '159e1721c8e41398a626a8f28f802f1561d7f385'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', '232299267eeb0b03e19436abd3688b4419a33e57'),
 
@@ -2045,7 +2045,7 @@ AUTHORIZED = {
     },
     'manifest.json': {
         'before': ('100644', '843a1f1fd2f76e08ac2c0e64eb6ce3d27d3589b0'),
-        'after': ('100644', '8c69a2f339d3aa1667bdc88b51334adf8810cd14'),
+        'after': ('100644', 'a5652b73fcbbe7bf9533e7224707e41803f1d3c2'),
         'test': 'tests/main-v4-final-entry-rebind.cjs',
         'test_blob': ('100644', 'a1a3cae6be7cc49bc27209542d3480a7a5415a34'),
 
@@ -2063,7 +2063,7 @@ AUTHORIZED = {
         'before': ('100644', '1bb0e741c79c5edda18323060c9e987e19c6f719'),
         'after': ('100644', 'b1a38287af85660bc23c3c1fcbf01de8fbcf5a30'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', '786f564a60995a13d7b766f2c22ee345a2f120bc'),
+        'test_blob': ('100644', '563449093e7d235dfcb1b6cb14a955eff4af4abc'),
 
 
 
@@ -2141,7 +2141,7 @@ AUTHORIZED = {
     },
     'gallery.css': {
         'before': ('100644', '2209ebc47d13707142dc6711de901517bd6563e1'),
-        'after': ('100644', '702aef40e317a061e1a8ce127a9ff8f5858b8a9b'),
+        'after': ('100644', '1c0c56ba5cee3949c867a4fbabf2c176b49e92d8'),
         'test': 'tests/main-v4-product-hd-context-dom.py',
         'test_blob': ('100644', '87972b6720c3dd939b4de3cbf3b2e0f2090d44bc'),
 
@@ -2157,7 +2157,7 @@ AUTHORIZED = {
     },
     'gallery.html': {
         'before': ('100644', '18a53209e642dc51c5969b5c7725f5920c826e69'),
-        'after': ('100644', 'ff15006ba8f5ed173133d9ce928c7f601450b17b'),
+        'after': ('100644', '8ebcdf69f81ec76a73452f3d7886c939ab1e12e3'),
         'tests': [
             {'path': 'tests/main-v4-engine-gestures.cjs', 'blob': ('100644', 'c60e0f241443b924d1c86d72b3ec9588c35219d3')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
@@ -2548,7 +2548,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'fe59752ff898b7713a89f0c14439bec46b89eba0'),
+        'after': ('100644', 'e5d12f6f7d4a54e97272f0726ea4ef226625eddc'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', 'aa5aee84c6233002bdd92cc2d29dd4a8b0841f79')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f')},
@@ -2561,7 +2561,7 @@ AUTHORIZED = {
             {'path': 'tests/google-image-source-gallery-chain.cjs', 'blob': ('100644', '7e2b5772d7ecd72e6670e3f04ab8cd3fc47508b4')},
             {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', 'ce7396311d2efa2afb50f9afed01ddb33fac8875')},
             {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', 'd3d2b76e1dab19956f1df92d8af25ce640fd2c27')},
-            {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '5584a92477641868145bcc114a9579f909f1066b')},
+            {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', 'ad3c70ba4cea98d1ff5b0a515e39934973d4b5e6')},
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'ec9e07936622b855bc53dad5b4de49ad94705bd4')},
             {'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', 'a4e6d23feff517cba21266ef092bcdf5f52ebc6a')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'a076bd75d5719b3a643912f5fa1cac2e6af70f79')},
@@ -2600,12 +2600,12 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'fe35bf26b0d8f509d121f33a32a3a34fffd526a0'),
         'tests': [
-            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', 'a99a0874cd5cf8210805b23d9975b34c4e206490')},
+            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', 'b9342a72f053d50cdc7dd489be28d7172074b914')},
         ],
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '7d32ee598ff612179997112051c8abe32fcf9906'),
+        'after': ('100644', 'a6d7120fad6a4b1b5fd257ecf997a96ff964e9ac'),
         'tests': [
             {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '229e1b69fcae6240e6e2f4d54084bb26c79be831')},
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '5e940dc0b9ff35e489bbd301914f81d2c746d457')},
@@ -2616,7 +2616,7 @@ AUTHORIZED = {
             {'path': 'tests/m150-photo-batch-recovery.cjs', 'blob': ('100644', '7313d2a86d9458f06ce6140751b0684bac951300')},
             {'path': 'tests/main-v4-product-download-context.cjs', 'blob': ('100644', '61d35e3d130fcd91bb2d69cbeb0769bec91a0d32')},
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '809bf25792c2a379943f7c83471da9cec1e6d62c')},
-            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', 'a99a0874cd5cf8210805b23d9975b34c4e206490')},
+            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', 'b9342a72f053d50cdc7dd489be28d7172074b914')},
         ],
     },
     'gallery-fusion-v3.js': {
@@ -3239,7 +3239,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '7c1c3c2d46a100abb8439d25c9e8154a7a2880eb'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', '786f564a60995a13d7b766f2c22ee345a2f120bc'),
+        'test_blob': ('100644', '563449093e7d235dfcb1b6cb14a955eff4af4abc'),
 
 
     },
@@ -3247,7 +3247,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'c954d6c71057b1141aa215bfe1157f790ce5dc1b'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', '786f564a60995a13d7b766f2c22ee345a2f120bc'),
+        'test_blob': ('100644', '563449093e7d235dfcb1b6cb14a955eff4af4abc'),
 
 
     },
@@ -3255,15 +3255,15 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '8d20f0fc80ec1dae698ad4eb6abffd49e6abf2dc'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', '786f564a60995a13d7b766f2c22ee345a2f120bc'),
+        'test_blob': ('100644', '563449093e7d235dfcb1b6cb14a955eff4af4abc'),
 
 
     },
     'tests/yandex-kz-dual-engine-contract.cjs': {
         'before': None,
-        'after': ('100644', '786f564a60995a13d7b766f2c22ee345a2f120bc'),
+        'after': ('100644', '563449093e7d235dfcb1b6cb14a955eff4af4abc'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', '786f564a60995a13d7b766f2c22ee345a2f120bc'),
+        'test_blob': ('100644', '563449093e7d235dfcb1b6cb14a955eff4af4abc'),
 
 
     },
@@ -3346,7 +3346,7 @@ AUTHORIZED = {
     'LICENSES/ENGINE-ICON-PROVENANCE.json': {
         'before': ('100644', 'ff1f516612bf3b9894d35a562656e4b99e251b09'),
         'after': ('100644', 'ee702f57188093440b49b57030186cc1355818da'),
-        'tests': [{'path':'tests/engine-icon-coverage.cjs','blob':('100644','d9d14366fe19f8a4030d47f551718ec2dae130ec')},{'path':'tests/yandex-kz-dual-engine-contract.cjs','blob':('100644','786f564a60995a13d7b766f2c22ee345a2f120bc')}],
+        'tests': [{'path':'tests/engine-icon-coverage.cjs','blob':('100644','d9d14366fe19f8a4030d47f551718ec2dae130ec')},{'path':'tests/yandex-kz-dual-engine-contract.cjs','blob':('100644','563449093e7d235dfcb1b6cb14a955eff4af4abc')}],
 
     },
     'tests/104-engine-keyword-result-probe-contract.cjs': {
@@ -3657,7 +3657,7 @@ PINNED_FILES = (
     ('tests/main-v4-retry-final-write-fence.cjs', '33a832ee3f88ffafdc000793911c4bd1c8285296'),
     ('tests/main-v4-gallery-retry-generation.cjs', '009ed98aa96a4b39bb724bae794eac60a5fb1834'),
     ('tests/global-search-task-manager.cjs', 'a076bd75d5719b3a643912f5fa1cac2e6af70f79'),
-    ('tests/gallery-retry-queue.cjs', 'a99a0874cd5cf8210805b23d9975b34c4e206490'),
+    ('tests/gallery-retry-queue.cjs', 'b9342a72f053d50cdc7dd489be28d7172074b914'),
     ('tests/main-v4-retry-original-group.cjs', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f'),
     ('tests/wf-shopify-upload-result-fence.cjs', '90d39a8b3d6319c6aa24d920457612af14a73a1a'),
     ('tests/wf-upload-document-receipt.cjs', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf'),
@@ -3681,7 +3681,7 @@ PINNED_FILES = (
     ('download-disk-evidence.js', '57cfb662fbb1058ab0b25c727cb5c8ea9a43c17d'),
     ('tests/download-disk-evidence.cjs', '134199cc96278619717f62dbfd6db849838e7477'),
     ('tests/recovery-gallery-storage.cjs', '931978e3b22eae6a710e26d72419a235216b5179'),
-    ('tests/kz-native-host-contract.cjs', '7641cfdcd7b564c83f9918f4f0ec9ecf36180c3d'),
+    ('tests/kz-native-host-contract.cjs', '084b4074a1e3cf63b31cae9aedebd74090b895f3'),
     ('tests/kz-native-host-protocol.cjs', 'fd895a1e0251b746e1aaae40727873bcdfdb8b74'),
     ('tests/kz-native-host-uninstall-safety.ps1', 'f2924bf5ae7ebee2e0b3cc60904e58b5c708f950'),
     ('tests/kz-native-host-install-safety.ps1', '655f1db0b2759c1080711b915327dcc50e2ef1d4'),
@@ -3689,7 +3689,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'b6bbdad41f42d6704bc6d3e2a41eeccd2f259a9a'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '35b022d8c9c154c9a66c98c2cd4bede296f2344a'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '27d8a66452a4cb0a9648f37f1d1a6680be23d991'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),

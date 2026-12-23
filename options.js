@@ -308,10 +308,6 @@ async function refreshDownloadManagers() {
 
 $("#detectDownloadManagers").addEventListener("click", async () => {
   try {
-    if (!await chrome.permissions.request({permissions: ["management"]})) {
-      $("#downloadManagerStatus").textContent = "未授权检测，浏览器下载仍可用。";
-      return;
-    }
     await refreshDownloadManagers();
   } catch (error) {
     $("#downloadManagerStatus").textContent = "无法检测下载扩展：" + error.message;
