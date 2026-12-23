@@ -4490,6 +4490,7 @@ function assertRetryCheckpointReadback(persisted,taskId,generation,engineId,chec
   }
   if(readbackPart){
     const error=Error("RETRY_CHECKPOINT_READBACK_MISMATCH");
+    error.code="RETRY_CHECKPOINT_READBACK_MISMATCH";
     error.readbackPart=readbackPart;
     throw error;
   }
@@ -4878,7 +4879,9 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
         !Object.entries(latest.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===retained.id)&&count===0;
       statuses[engine.id] = { ...statuses[engine.id],name: engine.name,status: "failed",stagedCount:0,
         recoveryCheckpoint:statuses[engine.id]?.recoveryCheckpoint||{version:1,phase:"recovery-state-unknown",taskId,taskCreatedAt:generation,engineId:engine.id,tabId:Number.isInteger(tab?.id)?tab.id:null,page:1,pageUrl:"",nextUrl:"",documentId:"",mode:"",updatedAt:Date.now(),requiresUserAction:true,replaySafe:false},
-        error: error.message || "重试失败",diagnosis:JingSouUploadConfirmation.classify(error),partialResultsPreserved:true,retryPageRetained:retainedRetryPage };
+        error: error.message || "重试失败",
+        ...(error?.readbackPart ? {retryCheckpointReadbackPart:error.readbackPart} : {}),
+        diagnosis:JingSouUploadConfirmation.classify(error),partialResultsPreserved:true,retryPageRetained:retainedRetryPage };
       await writeRetry({
         ...latest,running:stillRunning(latest,{...latest.engineStatuses,[engine.id]:statuses[engine.id]}),
         engineTabs:bindRetained?{...latest.engineTabs,[engine.id]:retained.id}:latest.engineTabs,
@@ -4904,6 +4907,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:"RETRY_ROLLED_BACK",
       status:"failed",count:(data.images||[]).filter(item=>item.engineId===engine.id).length,
       durationMs:Date.now()-startedAt,errorCode:diagnosticCode,
+      ...(error?.readbackPart ? {metrics:{retryCheckpointReadbackPart:error.readbackPart}} : {}),
       searchStrategy:localImage?"retry-memory-upload":engine.mode==="assist"?"upload-serial":"adaptive-direct"}]);
     await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:tab?.id, engineName: engine.name, stage: "RETRY", status: "failed", durationMs: Date.now() - startedAt, diagnosis: diagnosticCode, searchStrategy:localImage?"retry-memory-upload":engine.mode==="assist"?"upload-serial":"adaptive-direct", error: error.message });
     if(retainedRetryPage)throw Error((error.message||"重试失败")+"；重搜网页已保留，可在浏览器中手动处理后续采");

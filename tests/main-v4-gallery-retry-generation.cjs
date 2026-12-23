@@ -2,6 +2,7 @@
 const A=require('node:assert/strict');
 const fs=require('node:fs');
 const Q=require('../gallery-quality.js');
+const UploadConfirmation=require('../adapters/upload-confirmation');
 
 const source=fs.readFileSync('background.js','utf8');
 const gallerySource=fs.readFileSync('gallery.js','utf8');
@@ -168,9 +169,17 @@ const persisted={taskId,createdAt:generation,engineStatuses:{'bing-visual':{reco
 A.equal(assertReadback(persisted,taskId,generation,'bing-visual',checkpoint,payload),checkpoint);
 const reordered={...persisted,engineStatuses:{'bing-visual':{recoveryCheckpoint:{checkpointDigest:checkpoint.checkpointDigest,stagedPayload:{serialized:'[]',byteLength:2,count:0,engineId:'bing-visual',version:1}}}}};
 A.equal(assertReadback(reordered,taskId,generation,'bing-visual',checkpoint,payload).checkpointDigest,checkpoint.checkpointDigest);
-A.throws(()=>assertReadback({...persisted,createdAt:generation+1},taskId,generation,'bing-visual',checkpoint,payload),e=>e.readbackPart==='TASK_GENERATION');
-A.throws(()=>assertReadback({...persisted,engineStatuses:{'bing-visual':{recoveryCheckpoint:{...checkpoint,checkpointDigest:'b'.repeat(64)}}}},taskId,generation,'bing-visual',checkpoint,payload),e=>e.readbackPart==='CHECKPOINT_DIGEST');
-A.throws(()=>assertReadback({...persisted,engineStatuses:{'bing-visual':{recoveryCheckpoint:{...checkpoint,stagedPayload:{...payload,serialized:'[1]'}}}}},taskId,generation,'bing-visual',checkpoint,payload),e=>e.readbackPart==='STAGED_PAYLOAD');
+const expectReadback=(candidate,part)=>{
+ let error;try{assertReadback(candidate,taskId,generation,'bing-visual',checkpoint,payload);}catch(value){error=value;}
+ A.ok(error,'readback mismatch must throw');A.equal(error.code,'RETRY_CHECKPOINT_READBACK_MISMATCH');
+ A.equal(error.readbackPart,part);A.equal(UploadConfirmation.classify(error),'RETRY_CHECKPOINT_READBACK_MISMATCH');
+};
+expectReadback({...persisted,createdAt:generation+1},'TASK_GENERATION');
+expectReadback({...persisted,engineStatuses:{'bing-visual':{recoveryCheckpoint:{...checkpoint,checkpointDigest:'b'.repeat(64)}}}},'CHECKPOINT_DIGEST');
+expectReadback({...persisted,engineStatuses:{'bing-visual':{recoveryCheckpoint:{...checkpoint,stagedPayload:{...payload,serialized:'[1]'}}}}},'STAGED_PAYLOAD');
+A.ok(source.includes('error.code="RETRY_CHECKPOINT_READBACK_MISMATCH"'));
+A.ok(source.includes('retryCheckpointReadbackPart:error?.readbackPart'));
+A.ok(source.includes('metrics:{retryCheckpointReadbackPart:error.readbackPart}'));
 
 
 
