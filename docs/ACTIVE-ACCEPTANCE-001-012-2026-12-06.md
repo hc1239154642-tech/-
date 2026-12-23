@@ -5,6 +5,23 @@
 - **精确 Blob**：`gallery.js` `7d32ee598ff612179997112051c8abe32fcf9906`。这是当前 HEAD 中已合入的交叉修复；CJS/Chromium/Windows 验收以最新 CI 为准。
 - **准入状态**：SOURCE_PATCHED / GUARD_AND_LEDGER_PIN_UPDATE_IN_PROGRESS / CI_PENDING / WINDOWS_CHROME_PENDING。PR #102 保持 Draft，不打包、不合并、不发布。
 
+## 2026-12-23｜PR102-BATCH-6-RETRY-QUEUE-HARNESS-FIX-17
+
+- **CI 根因**：Run `51246573281` 的 `download-evidence-regression` 中图库重搜代次联测为 42/43。唯一失败 `retry unchanged` 断言成功回执的数量 `3` 未写入摘要。生产 `gallery.js` 队列 `onChange` 回调在每个事件先调用 `syncGalleryCommandButtons(snapshot)`，但该回归测试只抽取了队列回调代码片段，未向隔离执行环境注入该真实生产 helper；helper 的 ReferenceError 被队列通知层保护性吞掉，导致后续成功状态投影没有运行。此为测试 harness 环境不完整，不是生产源码失败。
+- **修复**：`tests/main-v4-gallery-generation-joint.cjs` 从当前 `gallery.js` 精确抽取并编译真实 `syncGalleryCommandButtons(snapshot)`，注入队列回调的隔离环境，保留成功回执摘要和代次隔离断言，不删除、不弱化原断言。新测试 Blob：`cf9284676254c5860df21257cfe71fd98a4f0ee5`；Guard 对应 pin 已更新。
+- **验证边界**：当前工具会话没有仓库本地 shell，不能声称已本地执行该 CJS。必须由新 HEAD CI 重跑确认 43/43；此外 Windows Chrome 实机上传及 UI 视觉验收仍未完成。
+- **Native Host 资源决策**：用户明确要求取消仅为浏览器扩展交付而构建的 Windows x64 Native Host。Run `51246573283` 的 `kz-native-host-windows` job 已显示 cancelled；不再为普通 Chrome 扩展生成 EXE 安装器。浏览器交付保持 admission-gated ZIP / 解压目录；只有将来确认必须使用 Native Messaging 时才重新评估 Native Host。
+- **准入状态**：TEST_HARNESS_PATCHED / GUARD_PIN_UPDATED / CI_RERUN_PENDING / WINDOWS_CHROME_PENDING。PR #102 保持 Draft，不合并、不发布。
+
+
+## 2026-12-23｜PR102-BATCH-7-DROP-UNNEEDED-WINDOWS-HOST-BUILD-18
+
+- **用户决定**：浏览器扩展不应为普通安装交付额外 Windows x64 EXE。Native Host 的源码/权限契约检查结果保留，但不继续消耗 Windows Runner 构建、安装器、注册表及 Chrome Native Messaging 握手资源。
+- **CI 变更**：从 `.github/workflows/main-v4-initial-admission.yml` 删除整个 `kz-native-host-windows` 构建/安装/卸载/Chrome 握手 job；保留 Linux 主准入与浏览器扩展离线 Chromium 检查。CJS 差分将 `kz-native-host-protocol.cjs` 标记为 `optional-native-host-not-built`，不把未运行的 EXE 协议测试冒充通过；源代码及权限契约静态测试 `kz-native-host-contract.cjs` 仍纳入普通 CJS 差分。
+- **交付边界**：普通 Chrome 扩展只交付 admission-gated ZIP / 解压目录，无 EXE 安装器。Yandex KZ 首页如果存在可安全核验的 DOM 文件输入则继续由扩展图库直接交接；若仅提供需要 Windows 原生文件窗口的相机入口，该路径保留人工文件选择，不以 Native Host 作为普通扩展的必需依赖。
+- **精确 Blob**：workflow `c62b2a086cb2572deb75ec7b8a520d62b4d9a803`；CJS differential `6ccfcc6685abc4d55bdb304e8e01b715310bc538`；Guard 已更新上述源码指纹。
+- **验证状态**：现有 Native Host job 已 cancelled；本次移除 job 的最新 HEAD CI 尚待执行。PR #102 保持 Draft，不合并、不发布、不生成安装器。
+
 ## 2026-12-23｜PR102-BATCH-5-GALLERY-TASK-COMMAND-MENU-16
 
 - **用户明确的交互语义**：结果页 `☷ 筛选` 右侧设置常驻“任务命令”入口；命令指已有“当前引擎完成后暂停 / 继续队列 / 取消重搜任务”，不是启动搜索引擎组合。保留“导出 Bug 链”按钮及其原位置、行为。
@@ -3822,21 +3839,3 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - **精确 Blob**：gallery.html `ff15006ba8f5ed173133d9ce928c7f601450b17b`；gallery.js `35aefeda3ae20dd1e3b7d3779f6be3fb2aaffd04`；gallery.css `702aef40e317a061e1a8ce127a9ff8f5858b8a9b`；tests/gallery-retry-queue.cjs `39a66ef2e01fdc0ba15aacf1b7a5c3c6c4a02677`。
 - **测试边界**：已增加静态 DOM/状态契约断言；当前会话没有仓库本地 shell/浏览器执行环境，尚未在本地运行 CJS、Chromium 或真实 Windows Chrome。必须等待最新 HEAD 的 Guard / CI 结果；CI 通过也不替代 Windows 实机视觉与交互验收。
 - **准入状态**：SOURCE_PATCHED / GUARD_PIN_UPDATED / TEST_ADDED / CI_PENDING / WINDOWS_CHROME_PENDING。PR #102 保持 Draft，不打包、不合并、不发布。
-
-
-## 2026-12-23｜PR102-BATCH-6-RETRY-QUEUE-HARNESS-FIX-17
-
-- **CI 根因**：Run `51246573281` 的 `download-evidence-regression` 中图库重搜代次联测为 42/43。唯一失败 `retry unchanged` 断言成功回执的数量 `3` 未写入摘要。生产 `gallery.js` 队列 `onChange` 回调在每个事件先调用 `syncGalleryCommandButtons(snapshot)`，但该回归测试只抽取了队列回调代码片段，未向隔离执行环境注入该真实生产 helper；helper 的 ReferenceError 被队列通知层保护性吞掉，导致后续成功状态投影没有运行。此为测试 harness 环境不完整，不是生产源码失败。
-- **修复**：`tests/main-v4-gallery-generation-joint.cjs` 从当前 `gallery.js` 精确抽取并编译真实 `syncGalleryCommandButtons(snapshot)`，注入队列回调的隔离环境，保留成功回执摘要和代次隔离断言，不删除、不弱化原断言。新测试 Blob：`cf9284676254c5860df21257cfe71fd98a4f0ee5`；Guard 对应 pin 已更新。
-- **验证边界**：当前工具会话没有仓库本地 shell，不能声称已本地执行该 CJS。必须由新 HEAD CI 重跑确认 43/43；此外 Windows Chrome 实机上传及 UI 视觉验收仍未完成。
-- **Native Host 资源决策**：用户明确要求取消仅为浏览器扩展交付而构建的 Windows x64 Native Host。Run `51246573283` 的 `kz-native-host-windows` job 已显示 cancelled；不再为普通 Chrome 扩展生成 EXE 安装器。浏览器交付保持 admission-gated ZIP / 解压目录；只有将来确认必须使用 Native Messaging 时才重新评估 Native Host。
-- **准入状态**：TEST_HARNESS_PATCHED / GUARD_PIN_UPDATED / CI_RERUN_PENDING / WINDOWS_CHROME_PENDING。PR #102 保持 Draft，不合并、不发布。
-
-
-## 2026-12-23｜PR102-BATCH-7-DROP-UNNEEDED-WINDOWS-HOST-BUILD-18
-
-- **用户决定**：浏览器扩展不应为普通安装交付额外 Windows x64 EXE。Native Host 的源码/权限契约检查结果保留，但不继续消耗 Windows Runner 构建、安装器、注册表及 Chrome Native Messaging 握手资源。
-- **CI 变更**：从 `.github/workflows/main-v4-initial-admission.yml` 删除整个 `kz-native-host-windows` 构建/安装/卸载/Chrome 握手 job；保留 Linux 主准入与浏览器扩展离线 Chromium 检查。CJS 差分将 `kz-native-host-protocol.cjs` 标记为 `optional-native-host-not-built`，不把未运行的 EXE 协议测试冒充通过；源代码及权限契约静态测试 `kz-native-host-contract.cjs` 仍纳入普通 CJS 差分。
-- **交付边界**：普通 Chrome 扩展只交付 admission-gated ZIP / 解压目录，无 EXE 安装器。Yandex KZ 首页如果存在可安全核验的 DOM 文件输入则继续由扩展图库直接交接；若仅提供需要 Windows 原生文件窗口的相机入口，该路径保留人工文件选择，不以 Native Host 作为普通扩展的必需依赖。
-- **精确 Blob**：workflow `c62b2a086cb2572deb75ec7b8a520d62b4d9a803`；CJS differential `6ccfcc6685abc4d55bdb304e8e01b715310bc538`；Guard 已更新上述源码指纹。
-- **验证状态**：现有 Native Host job 已 cancelled；本次移除 job 的最新 HEAD CI 尚待执行。PR #102 保持 Draft，不合并、不发布、不生成安装器。
