@@ -1,3 +1,10 @@
+## 2026-12-23｜PR102-BATCH-7B-REMOVE-RESIDUAL-NATIVE-HOST-WORKFLOW-20
+
+- **交叉审查发现**：虽然主准入 workflow 已移除 `kz-native-host-windows`，`download-evidence-consistency.yml` 仍保留独立的 `windows-native-host` job（编译 EXE、执行协议、安装/卸载脚本测试），导致普通扩展 PR 仍会启动 Native Host 构建。
+- **修复**：从下载证据 workflow 删除整个 Windows Native Host job；保留 Linux 下载证据、Chromium 回归和七界面离线 DOM 工作。M144 测试现在同时断言两个 PR workflow 都不存在 Windows Native Host 构建，并确认未构建的协议测试被明确标记为可选。
+- **精确 Blob**：`.github/workflows/download-evidence-consistency.yml` `7606422bccbef762ee1baa67905aced880b3455d`；`tests/m144-workflow-single-trigger.cjs` `e1f8a1acce3987d26ca0b16b97abd8e0076b8812`。
+- **验收边界**：最新 HEAD 必须通过 workflow syntax、M144、完整准入与下载证据回归。此项仅取消 Native Host 构建，不代表真实 Windows Chrome 扩展上传验收已完成。PR #102 保持 Draft，不打包、不合并、不发布。
+
 ## 2026-12-23｜PR102-BATCH-7A-M144-NATIVE-HOST-REMOVAL-CONTRACT-19
 
 - **契约冲突**：普通浏览器扩展交付已决定不构建 Windows Native Host，但 `tests/m144-workflow-single-trigger.cjs` 仍强制要求 `kz-native-host-windows` job 存在，造成主准入 M144 断言失败。
