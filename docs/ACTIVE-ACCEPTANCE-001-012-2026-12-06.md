@@ -3804,6 +3804,6 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 
 - **用户明确的交互语义**：结果页 `☷ 筛选` 右侧设置常驻“任务命令”入口；命令指已有“当前引擎完成后暂停 / 继续队列 / 取消重搜任务”，不是启动搜索引擎组合。保留“导出 Bug 链”按钮及其原位置、行为。
 - **生产源码**：`gallery.html` 将原先位于结果摘要下方、会随队列状态隐藏的控制组移入顶栏命令弹层；按钮始终可发现。 `gallery.js` 根据同一 `JingSouGalleryRetryQueue.snapshot(taskId,generation)` 推导每条命令的可用状态，复用原队列 API 和全局任务管理器消息，不创建第二套队列/调度。 `gallery.css` 对禁用命令使用灰底，对可执行命令使用白底，并提供键盘焦点样式。
-- **精确 Blob**：`gallery.html` `f93c3c321e5e9125ffc5dc87d35ce4079a256220`；`gallery.js` `0b2de94f92c85426a63d58f0081673314ed3b482`；`gallery.css` `702aef40e317a061e1a8ce127a9ff8f5858b8a9b`；`tests/gallery-retry-queue.cjs` `99caa62992ea6f573411a89293159a17a0407f30`。
+- **精确 Blob**：gallery.html `ff15006ba8f5ed173133d9ce928c7f601450b17b`；gallery.js `35aefeda3ae20dd1e3b7d3779f6be3fb2aaffd04`；gallery.css `702aef40e317a061e1a8ce127a9ff8f5858b8a9b`；tests/gallery-retry-queue.cjs `39a66ef2e01fdc0ba15aacf1b7a5c3c6c4a02677`。
 - **测试边界**：已增加静态 DOM/状态契约断言；当前会话没有仓库本地 shell/浏览器执行环境，尚未在本地运行 CJS、Chromium 或真实 Windows Chrome。必须等待最新 HEAD 的 Guard / CI 结果；CI 通过也不替代 Windows 实机视觉与交互验收。
 - **准入状态**：SOURCE_PATCHED / GUARD_PIN_UPDATED / TEST_ADDED / CI_PENDING / WINDOWS_CHROME_PENDING。PR #102 保持 Draft，不打包、不合并、不发布。
