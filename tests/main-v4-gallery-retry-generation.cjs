@@ -229,6 +229,21 @@ function makeWriter(seed){
  const secondSnapshot={...firstSnapshot,galleryWriteRevision:2,
   engineStatuses:{...firstSnapshot.engineStatuses,'bing-visual':{status:'searching',recoveryCheckpoint:nextCheckpoint}}};
  const harness=makeWriter({[key]:initial});
+
+ // The snapshot must be immutable from the moment writeGalleryTask is called,
+ // not from the later turn when its queued storage callback acquires the lock.
+ const callTimeSnapshot={...initial,engineStatuses:{'bing-visual':{status:'searching',
+  recoveryCheckpoint:{...checkpoint,stagedPayload:{...payload,serialized:'[]'}}}}};
+ const immutableHarness=makeWriter({[key]:initial});
+ const callTimeWrite=immutableHarness.write(callTimeSnapshot,false,()=>true,{returnReadback:true});
+ callTimeSnapshot.engineStatuses['bing-visual'].recoveryCheckpoint.stagedPayload.serialized='[mutated-after-call]';
+ callTimeSnapshot.engineStatuses['bing-visual'].recoveryCheckpoint.checkpointDigest='f'.repeat(64);
+ const callTimeReadback=await callTimeWrite;
+ A.equal(callTimeReadback.engineStatuses['bing-visual'].recoveryCheckpoint.stagedPayload.serialized,'[]',
+  'queued writer persists the staged payload captured at call time');
+ A.equal(callTimeReadback.engineStatuses['bing-visual'].recoveryCheckpoint.checkpointDigest,checkpoint.checkpointDigest,
+  'queued writer persists the checkpoint digest captured at call time');
+
  let secondWrite=null;
  // The second real writer is queued during the first chrome.storage.local.set.
  // Both calls share the same production galleryWriteQueue closure.

@@ -3748,6 +3748,12 @@ async function readGalleryTask(taskId) {
 
 let galleryWriteQueue = Promise.resolve();
 function writeGalleryTask(snapshot, activate = false, canWrite = () => true, options = {}) {
+  // Capture the caller's transaction state synchronously, before the async
+  // queue/lock. Later caller mutation must not rewrite this queued write.
+  if(snapshot&&typeof snapshot==="object"){
+    snapshot=typeof structuredClone==="function"
+      ?structuredClone(snapshot):JSON.parse(JSON.stringify(snapshot));
+  }
   galleryWriteQueue = galleryWriteQueue.catch(() => {}).then(() => JingSouGalleryQuality.withGalleryStorage(navigator.locks,async () => {
     if (!snapshot?.taskId) throw Error("GALLERY_TASK_ID_REQUIRED");
     if(!isGalleryRetryGeneration(snapshot.createdAt))throw Error("GALLERY_TASK_GENERATION_INVALID");
