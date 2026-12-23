@@ -45,6 +45,29 @@ function testEntry(files){
  encoded.style={display:"none"};
  const googleDialog=api.scan("google-lens-hk",root([encoded],[],"google-lens-hk"));
  check(googleDialog.status==="input-ready"&&googleDialog.input===encoded,"hidden Google encoded_image file input remains the exact upload target");n++;
+ const googleLoggedInOpener={
+  localName:"div",isConnected:true,disabled:false,
+  getAttribute:k=>({role:"button",jsname:"R5mgy","aria-label":"以圖搜尋",class:"etxtjc","data-is-images-mode":"false"}[k]||""),
+  getBoundingClientRect:()=>({width:48,height:42}),closest:()=>null,
+  querySelectorAll:s=>s==="svg.hWdRGb"?[{localName:"svg",getAttribute:()=>"",getBoundingClientRect:()=>({width:18,height:18})}]:[]
+ };
+ const loggedInOpen=api.scan("google-lens-hk",root([], [googleLoggedInOpener],"google-lens-hk"));
+ check(loggedInOpen.status==="button-ready"&&loggedInOpen.button===googleLoggedInOpener,"Google signed-in Traditional Chinese R5mgy opener detected");n++;
+ const pv4=fake({jsname:"pvR4Pb",parentClass:"f6GA0",accept:"image/*",explicit:true});
+ const loggedInInput=api.scan("google-lens-hk",root([pv4],[],"google-lens-hk"));
+ check(loggedInInput.status==="input-ready"&&loggedInInput.input===pv4,"Google signed-in QdEQIc/pvR4Pb file input detected");n++;
+ const yandexLegacy=fake({id:"image-search",className:"image-search__picker",accept:"image/*",explicit:true});
+ const yandexLabel={localName:"label",isConnected:true,control:yandexLegacy,htmlFor:"image-search",
+  getAttribute:k=>({for:"image-search","data-testid":"image-search.choose","aria-label":"Поиск по картинке"}[k]||""),
+  getBoundingClientRect:()=>({width:40,height:40}),click(){this.clicked=true;}};
+ const yandexRoot=root([yandexLegacy],[yandexLabel],"yandex-tr");
+ yandexRoot.location=new URL("https://www.yandex.com.tr/gorsel/search?rpt=imageview");
+ const yandexLegacyHit=api.scan("yandex-tr",yandexRoot);
+ check(yandexLegacyHit.status==="input-ready"&&yandexLegacyHit.input===yandexLegacy,"Yandex TR image-search legacy file input detected without clicking its label");n++;
+ const yandexNoInputRoot={location:new URL("https://www.yandex.com.tr/gorsel/search?rpt=imageview"),
+  querySelectorAll:s=>s==="input[type='file']"?[]:s==="iframe"||s==="*"?[]:[yandexLabel]};
+ const yandexNoInput=api.scan("yandex-tr",yandexNoInputRoot);
+ check(yandexNoInput.status!=="button-ready"&&!yandexLabel.clicked,"Yandex TR native picker label is never auto-clicked when file input is absent");n++;
 
  return n;
 }
@@ -73,12 +96,19 @@ async function testRuntime(files){
  const s=makeRuntime(files,{id:"sogou-visual",mode:"sogou-error"});check(!await s.run(),"Sogou rejected not detected");check(s.result().writes===1&&s.result().evidence.errorCode==="SITE_REJECTED_UPLOAD"&&s.result().evidence.handoffAttempted,"Sogou evidence");n++;
  const p=makeRuntime(files,{id:"pinterest-lens-fr",mode:"pinterest-error"});check(await p.run(),"Pinterest new image path");check(p.result().clicks===1&&p.result().writes===1,"Pinterest repeated click");n++;
  const b=makeRuntime(files,{id:"baidu",mode:"blank"});check(!await b.run(),"blank success");check(b.result().writes===0&&b.result().evidence.errorCode==="UPLOAD_PAGE_BLANK"&&!b.result().evidence.handoffAttempted,"blank evidence "+JSON.stringify(b.result()));n++;
+ const yandexSelector="input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker";
+ for(const id of ["yandex-tr","yandex-kz-reverse-images"]){
+  const f=makeRuntime(files,{id,directSelector:yandexSelector});
+  check(await f.run(),id+" exact Yandex legacy/observed direct selector failed");
+  const r=f.result();check(r.writes===1&&r.changes===1&&r.evidence.phase==="FILE_SET",id+" direct selector handoff evidence");
+  n++;
+ }
  return n;
 }
 function realmNoHandoff(evidence){return require("../adapters/upload-confirmation.js").noHandoffEvidence(evidence);}
 
-test("R3.6 scoped visual entries reject unrelated or ambiguous uploads",()=>assert.equal(testEntry(files),84));
-test("R3.6 runtime distinguishes file handoff, site rejection, blank page and explicit Pinterest new image",async()=>assert.equal(await testRuntime(files),17));
+test("R3.6 scoped visual entries reject unrelated or ambiguous uploads",()=>assert.equal(testEntry(files),88));
+test("R3.6 runtime distinguishes file handoff, site rejection, blank page and explicit Pinterest new image",async()=>assert.equal(await testRuntime(files),19));
 
 function blankReloadFixture(bg,files,{mode="recover",id="baidu"}={}){
  const a=bg.indexOf("async function uploadSearchImage("),b=bg.indexOf("// Route categories contain",a);
@@ -126,7 +156,7 @@ test("background direct selector registry stays aligned with regional runtime id
   ...["bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk"].map(id=>[id,"#sb_fileinput[type=file],#sbi_file[type=file]"]),
   ...["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au"].map(id=>[id,"input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]"]),
   ...["pinterest-lens","pinterest-lens-us","pinterest-lens-uk","pinterest-lens-de","pinterest-lens-fr","pinterest-lens-jp"].map(id=>[id,"#lens-file-upload[data-test-id='lens-file-upload'][type='file']"]),
-  ["yandex-tr","input.CbirCore-FileInput[type=file]"],["yandex-kz-reverse-images","input.CbirCore-FileInput[type=file]"]
+  ["yandex-tr","input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"],["yandex-kz-reverse-images","input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"]
  ];
  for(const [id,selector] of cases)assert.equal(direct({id,category:"reverse"},"https://fixture.example/"),selector,id+" background selector mismatch");
 });
@@ -143,8 +173,8 @@ test("regional Google, Bing and Pinterest direct selectors match the exact runti
   ...["bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk"].map(id=>[id,"#sb_fileinput[type=file],#sbi_file[type=file]"]),
   ...["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au"].map(id=>[id,"input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]"]),
   ...["pinterest-lens","pinterest-lens-us","pinterest-lens-uk","pinterest-lens-de","pinterest-lens-fr","pinterest-lens-jp"].map(id=>[id,"#lens-file-upload[data-test-id='lens-file-upload'][type='file']"]),
-  ["yandex-tr","input.CbirCore-FileInput[type=file]"],
-  ["yandex-kz-reverse-images","input.CbirCore-FileInput[type=file]"]
+  ["yandex-tr","input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"],
+  ["yandex-kz-reverse-images","input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"]
  ];
  for(const [id,directSelector] of cases){
   const f=makeRuntime(files,{id,directSelector});

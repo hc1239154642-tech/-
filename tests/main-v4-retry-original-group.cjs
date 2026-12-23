@@ -166,3 +166,52 @@ async function testPublishLiveEngineTabBindings(){
  console.log('PASS 3 durable live-search engine-tab publication cases');
 }
 testPublishLiveEngineTabBindings().catch(error=>{console.error(error);process.exitCode=1});
+
+
+async function exerciseVerifiedGalleryWindowAndReplacementGroup(){
+ const windowStart=source.indexOf('async function verifiedGalleryTaskWindow(');
+ const createStart=source.indexOf('async function createRetryCollectorTab(');
+ const createEnd=source.indexOf('\\nasync function retryCheckpointDigest(',createStart);
+ assert.ok(windowStart>=0&&createStart>windowStart&&createEnd>createStart,'gallery window and retry group helpers exist');
+ const windowFn=new Function('chrome','URL',source.slice(windowStart,createStart)+'\\nreturn verifiedGalleryTaskWindow;')(
+  {runtime:{getURL:()=> 'chrome-extension://abcdefghijklmnop/gallery.html'},
+   tabs:{get:async id=>id===44?{id:44,url:'chrome-extension://abcdefghijklmnop/gallery.html?task=task-1',windowId:3}:null}},URL);
+ assert.equal(await windowFn('task-1',44),3,'only the matching gallery task supplies a fallback window');
+ assert.equal(await windowFn('task-2',44),null,'different task cannot borrow the gallery window');
+ assert.equal(await windowFn('task-1',45),null,'missing sender tab cannot supply a fallback window');
+ const createCode=source.slice(createStart,createEnd);
+ async function create(original,{existingGroupWindow=3}={}){
+  const tabs=new Map(),groups=new Map();let nextGroup=11,groupCalls=[];
+  if(Number.isInteger(original?.groupId)&&original.groupId>=0)groups.set(original.groupId,{id:original.groupId,windowId:existingGroupWindow});
+  const chrome={tabs:{
+   create:async args=>{const tab={id:50,url:args.url,windowId:args.windowId,groupId:-1};tabs.set(50,tab);return {...tab};},
+   group:async args=>{groupCalls.push({...args});const tab=tabs.get(args.tabIds[0]);const id=Number.isInteger(args.groupId)?args.groupId:nextGroup++;tab.groupId=id;if(!groups.has(id))groups.set(id,{id,windowId:tab.windowId});return id;},
+   get:async id=>{if(!tabs.has(id))throw Error('missing tab');return {...tabs.get(id)};},
+   remove:async id=>tabs.delete(id)
+  },tabGroups:{
+   get:async id=>groups.get(id)||null,
+   update:async(id,patch)=>{const row=groups.get(id);if(row)Object.assign(row,patch);return row;}
+  }};
+  const collectorGroups=new Map(),collectorWindows=new Map();
+  const fn=new Function('chrome','collectorGroups','collectorWindows',createCode+'\\nreturn createRetryCollectorTab;')(chrome,collectorGroups,collectorWindows);
+  const result=await fn('https://engine.example/search',{...original},'task-1','JingSou');
+  return {result,groupCalls,collectorGroups,collectorWindows,tabs};
+ }
+ const replacement=await create({groupId:null,windowId:3});
+ assert.equal(replacement.result.groupId,11,'missing original group creates a replacement browser group');
+ assert.equal(replacement.result.createdGroup,true);
+ assert.equal(replacement.result.tab.groupId,11);
+ assert.equal(replacement.collectorGroups.get('task-1'),11);
+ assert.equal(replacement.collectorWindows.get('task-1'),3);
+ assert.equal(replacement.groupCalls.length,1);
+ assert.equal(Object.hasOwn(replacement.groupCalls[0],'groupId'),false,'replacement group is newly created, not merged into an unverified group');
+ const reused=await create({groupId:7,windowId:3});
+ assert.equal(reused.result.groupId,7,'a verified original group is still reused');
+ assert.equal(reused.result.createdGroup,false);
+ assert.equal(reused.groupCalls[0].groupId,7);
+ await assert.rejects(()=>create({groupId:null}),/ORIGINAL_TASK_WINDOW_UNAVAILABLE/,'no verified gallery window must fail closed');
+ await assert.rejects(()=>create({groupId:7,windowId:3},{existingGroupWindow:4}),/ORIGINAL_TASK_GROUP_CHANGED/,'cross-window group must fail closed');
+ assert.ok(source.includes('retryGalleryEngineOnce(message.engine, message.taskId, message.value,message.rotation,message.createdAt,"shared",_sender?.tab?.id)'),'gallery retry passes the invoking gallery tab identity');
+ console.log('PASS verified gallery-window fallback and same-task replacement-group recovery (4 scenarios)');
+}
+exerciseVerifiedGalleryWindowAndReplacementGroup().catch(e=>{console.error(e);process.exitCode=1});

@@ -1639,7 +1639,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if (message.type === "retryLiveEngine") {
-    retryGalleryEngineOnce(message.engine, message.taskId, message.value,message.rotation,message.createdAt)
+    retryGalleryEngineOnce(message.engine, message.taskId, message.value,message.rotation,message.createdAt,"shared",_sender?.tab?.id)
       .then((result) => sendResponse({ ok: true, ...result }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
@@ -2938,7 +2938,7 @@ function isYandexTrUploadRoute(engine,raw){
 }
 function directUploadSelector(engine,entryUrl){
   if(engine?.category!=="reverse"||!allowedRegionalEntry(engine,entryUrl))return null;
-  if(isYandexTrUploadRoute(engine,entryUrl)||engine.id==="yandex-kz-reverse-images")return "input.CbirCore-FileInput[type=file]";
+  if(isYandexTrUploadRoute(engine,entryUrl)||engine.id==="yandex-kz-reverse-images")return "input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker";
   if(/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engine.id))return "input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]";
   if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id))return "#sb_fileinput[type=file],#sbi_file[type=file]";
   if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return "#lens-file-upload[data-test-id='lens-file-upload'][type='file']";
@@ -2959,11 +2959,14 @@ async function probeDirectUploadControl(tabId,entryUrl,engine,isCurrent,expected
       const hits=[...document.querySelectorAll(sel)];
       // A KZ legacy picker or a competing Yandex TR exact file input makes
       // the direct lane ambiguous. Mirror the adapter's recognized identities.
-      if(sel==="input.CbirCore-FileInput[type=file]"&&location.hostname==="yandex.kz"&&document.querySelector("input[type=file]#image-search.image-search__picker"))return false;
-      if(sel==="input.CbirCore-FileInput[type=file]"&&["yandex.com.tr","www.yandex.com.tr"].includes(location.hostname)){
+      if(sel==="input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"){
+        let entry;try{entry=new URL(url);}catch{return false;}
+        const yandexKz=entry.hostname==="yandex.kz"&&/^\/images(?:\/search)?\/?$/i.test(entry.pathname);
+        const yandexTr=["yandex.com.tr","www.yandex.com.tr"].includes(entry.hostname)&&/^\/gorsel\/search\/?$/i.test(entry.pathname)&&entry.searchParams.get("rpt")==="imageview";
+        if(!yandexKz&&!yandexTr)return false;
         const exact=[...document.querySelectorAll("input[type=file]")].filter(input=>{
           const classes=String(input.getAttribute("class")||"").split(/\s+/);
-          return input.id==="image-search"||classes.includes("image-search__picker")||classes.includes("CbirCore-FileInput");
+          return classes.includes("CbirCore-FileInput")||(input.id==="image-search"&&classes.includes("image-search__picker"));
         });
         if(exact.length!==1||exact[0]!==hits[0])return false;
       }
@@ -4264,7 +4267,7 @@ function galleryGenerationMatches(row,taskId,generation){
  return row?.taskId===taskId&&isGalleryRetryGeneration(row.createdAt)&&
   isGalleryRetryGeneration(generation)&&Number(row.createdAt)===Number(generation);
 }
-async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,createdAt=null,groupMode="shared") {
+async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,createdAt=null,groupMode="shared",sourceGalleryTabId=null){
   if(!engine?.id)throw new Error("缺少重试引擎");
   let gallerySnapshot=null;
   if(createdAt==null){gallerySnapshot=await readGalleryTask(taskId);createdAt=galleryRetryGeneration(gallerySnapshot,createdAt);}
@@ -4439,35 +4442,49 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fall
   return {groupId:null,windowId};
 }
 
-async function createRetryCollectorTab(url, original, taskId, title) {
-  if(!original||!Number.isInteger(original.groupId)||original.groupId<0)
-    throw Error("ORIGINAL_TASK_GROUP_UNAVAILABLE: 无法确认原任务群组，已拒绝创建新群组");
-  const groupId=original.groupId;
-  const windowId=original.windowId;
-  if(!Number.isInteger(windowId))
-    throw Error("ORIGINAL_TASK_GROUP_UNAVAILABLE: 找不到原任务浏览器窗口");
-  const group=await chrome.tabGroups.get(groupId).catch(()=>null);
-  if(!group||group.windowId!==windowId)
-    throw Error("ORIGINAL_TASK_GROUP_UNAVAILABLE: 原任务群组已不存在或窗口不匹配，已拒绝创建新群组");
-  const tab=await chrome.tabs.create({url,active:false,windowId});
-  if(!Number.isInteger(tab?.id))throw new Error("无法创建后台搜索页面");
+async function verifiedGalleryTaskWindow(taskId,sourceGalleryTabId){
+  if(typeof taskId!=="string"||!taskId||!Number.isInteger(sourceGalleryTabId))return null;
+  const tab=await chrome.tabs.get(sourceGalleryTabId).catch(()=>null);
+  if(!tab||tab.id!==sourceGalleryTabId||!Number.isInteger(tab.windowId)||tab.pendingUrl||!tab.url)return null;
   try{
-    await chrome.tabs.group({tabIds:[tab.id],groupId});
+    const actual=new URL(tab.url),expected=new URL(chrome.runtime.getURL("gallery.html"));
+    if(actual.origin!==expected.origin||actual.pathname!==expected.pathname||
+       actual.searchParams.getAll("task").length!==1||actual.searchParams.get("task")!==taskId)return null;
+    return tab.windowId;
+  }catch{return null;}
+}
+async function createRetryCollectorTab(url,original,taskId,title){
+  if(!original||!Number.isInteger(original.windowId))throw Error("ORIGINAL_TASK_WINDOW_UNAVAILABLE");
+  const windowId=original.windowId,reuseGroup=Number.isInteger(original.groupId)&&original.groupId>=0;
+  let groupId=reuseGroup?original.groupId:null;
+  if(reuseGroup){
+    const existing=await chrome.tabGroups.get(groupId).catch(()=>null);
+    if(!existing||existing.windowId!==windowId)throw Error("ORIGINAL_TASK_GROUP_CHANGED");
+  }
+  const tab=await chrome.tabs.create({url,active:false,windowId});
+  try{
+    if(reuseGroup){
+      const joined=await chrome.tabs.group({tabIds:[tab.id],groupId});
+      if(joined!==groupId)throw Error("ORIGINAL_TASK_GROUP_CHANGED");
+    }else{
+      // The active gallery tab supplies a task-bound window. If its original
+      // group no longer exists, create a replacement browser group for this
+      // same gallery task; never create a new gallery task.
+      groupId=await chrome.tabs.group({tabIds:[tab.id]});
+    }
     const placed=await chrome.tabs.get(tab.id);
-    if(placed?.groupId!==groupId||placed.windowId!==windowId)
-      throw Error("ORIGINAL_TASK_GROUP_CHANGED");
-    await chrome.tabGroups.update(groupId,{collapsed:false}).catch(()=>{});
+    const group=await chrome.tabGroups.get(groupId).catch(()=>null);
+    if(!Number.isInteger(groupId)||groupId<0||!group||group.windowId!==windowId||
+       placed.groupId!==groupId||placed.windowId!==windowId)throw Error("RETRY_GROUP_BINDING_UNVERIFIED");
+    await chrome.tabGroups.update(groupId,{title,collapsed:true}).catch(()=>{});
     collectorGroups.set(taskId,groupId);collectorWindows.set(taskId,windowId);
-    return {tab:placed,groupId,windowId};
+    return {tab:placed,groupId,windowId,createdGroup:!reuseGroup};
   }catch(error){
     const current=await chrome.tabs.get(tab.id).catch(()=>null);
-    if(current&&current.windowId===tab.windowId&&current.url===tab.url&&
-       current.pendingUrl===tab.pendingUrl&&(current.groupId===-1||current.groupId===groupId))
-      await chrome.tabs.remove(tab.id).catch(()=>{});
+    if(current&&(current.groupId===-1||current.groupId===groupId))await chrome.tabs.remove(tab.id).catch(()=>{});
     throw error;
   }
 }
-
 async function retryCheckpointDigest(checkpoint){
   const material=JSON.stringify({version:checkpoint.version,phase:checkpoint.phase,
     taskId:checkpoint.taskId,taskCreatedAt:checkpoint.taskCreatedAt,engineId:checkpoint.engineId,
@@ -4782,7 +4799,9 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       const latest=await readGalleryTask(taskId);
       if(!sameTask(latest)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
       const confirmed=await confirmedGalleryTabs(latest);
-      const recovered=await recoverCollectorGroup(taskId,confirmed,engine.id,collectorWindows.get(taskId),latest.engineTabs,latest);
+      const galleryWindowId=await verifiedGalleryTaskWindow(taskId,sourceGalleryTabId);
+      const fallbackWindowId=galleryWindowId??collectorWindows.get(taskId);
+      const recovered=await recoverCollectorGroup(taskId,confirmed,engine.id,fallbackWindowId,latest.engineTabs,latest);
       return createRetryCollectorTab(buildEngineUrl(engine,value),recovered,taskId,data.pageTitle||`镜搜 · ${engine.name} 重搜`);
     });
     tab = created.tab;

@@ -189,14 +189,23 @@
   return {status:"input-ready",input};
  };
  const inputCandidates=(root,engine)=>{const result=rankedInputSurface(root,engine);return result.status==="input-ready"?result.input:result.status==="ambiguous"?result:null;};
- function chooseControl(root,engine){
+ function isNativeFilePickerLabel(node,root){
+  if(node?.localName!=="label")return false;
+  if(node.control?.type==="file")return true;
+  const id=String(node.htmlFor||node.getAttribute?.("for")||"");
+  if(!id)return false;
+  if(/^(?:image-search|.*(?:file|upload|picker).*)$/i.test(id))return true;
+  try{return [...(root.querySelectorAll("input[type='file']")||[])].some(input=>String(input.id||input.getAttribute?.("id")||"")===id);}
+  catch{return false;}
+}
+function chooseControl(root,engine){
   if(engine==="pinterest"){const result=pinterestSurface(root);return result.status==="button-ready"?result.button:result.status==="not-found"?null:result;}
   const labels=YANDEX_LABELS;
   let ranked=[];
   const nodeProbe=descendants(root);
   if(!nodeProbe.complete)return incompleteProbe(nodeProbe,{entryControls:0});
   for(const node of nodeProbe.items){
-   if(!present(node))continue;
+   if(!present(node)||isNativeFilePickerLabel(node,root))continue;
    const str=evidence(node),normalized=normalize(str);
    if(isNegativeEvidence(str))continue;
    let score=0;
@@ -227,7 +236,7 @@
  });
  const SPECIFIC={
   yandex:{panel:"[class*='Cbir' i],[class*='SearchByImage' i]",button:"[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i],button.CbirPanel-FileControlsButton,button:has(svg.search3__svg_camera),[role=button]:has(svg.search3__svg_camera),[aria-label*='görselle ara' i],[title*='görselle ara' i],[aria-label*='görsel yükle' i],[title*='görsel yükle' i],[aria-label*='fotoğrafla aramayı kullanarak' i]"},
-  google:{panel:"div[jsname=QdEQIc],[class*=lens i],[data-lens-action]",input:"input[name='encoded_image'],input[jsname='pvR4Pb'],input[id*='lens' i],input[name*='lens' i]",button:"[data-lens-action],div[role=button][jsname=R5mgy],button:has(svg.hWdRGb),[role=button]:has(svg.hWdRGb),[aria-label*='Search by image' i],[title*='Search by image' i],[aria-label*='按图搜索'],[aria-label*='按图片搜索'],[aria-label*='Google Lens' i],[aria-label*='以圖片搜尋'],[aria-label*='使用圖片搜尋'],[aria-label*='依圖片搜尋'],[aria-label*='按圖片搜尋'],[title*='以圖片搜尋'],[aria-label*='以图搜图'],[aria-label*='画像で検索'],[aria-label*='Bild suchen' i],[aria-label*='recherche par image' i]",evidence:/lens|encoded_image|search.?by.?image|image.?search/i},
+  google:{panel:"div[jsname=QdEQIc],[class*=lens i],[data-lens-action]",input:"input[name='encoded_image'],input[jsname='pvR4Pb'],input[id*='lens' i],input[name*='lens' i]",button:"[data-lens-action],div[role=button][jsname=R5mgy],button:has(svg.hWdRGb),[role=button]:has(svg.hWdRGb),[aria-label*='Search by image' i],[title*='Search by image' i],[aria-label*='按图搜索'],[aria-label*='按图片搜索'],[aria-label*='Google Lens' i],[aria-label*='以圖片搜尋'],[aria-label*='使用圖片搜尋'],[aria-label*='依圖片搜尋'],[aria-label*='按圖片搜尋'],[title*='以圖片搜尋'],[aria-label*='以图搜图'],[aria-label*='以圖搜尋'],[aria-label*='以图搜索'],[aria-label*='画像で検索'],[aria-label*='Bild suchen' i],[aria-label*='recherche par image' i]",evidence:/lens|encoded_image|search.?by.?image|image.?search/i},
   bing:{panel:"#sbi_b,#sbi_bq,#sbi_upload,#sb_brtext,[id^=sb_img i],[id*=sbi i],[class*=sbi i],[data-testid*=visualsearch i],[class*=visual-search i]",input:"#sb_fileinput,#sbi_file,input[type=file][name*='sbi' i],input[type=file][id*='sbi' i],input[type=file][id*='visual' i]",button:"#sb_sbiv,#sbi_b,#sb_brtext,[data-testid*='visualsearch' i],[aria-label*='visual search' i],[aria-label*='search by image' i],[aria-label*='视觉搜索'],[aria-label*='使用图像搜索'],[aria-label*='按图搜索'],[aria-label*='以图搜图'],[title*='视觉搜索'],[title*='visual search' i],[title*='search by image' i]",evidence:/sbi|sb_fileinput|visual.?search|image.?search/i},
   baidu:{input:"input[type=file][name='image'],input[type=file][name='file'],input[type=file][id*='upload' i]",button:"[aria-label*='识图'],[title*='识图'],[aria-label*='上传图片'],[title*='上传图片'],[class*='upload-btn' i]",evidence:/upload|image.?search|image.?file|识图|上传图片/i},
   sogou:{input:"input[type=file][name='pic'],input[type=file][name='image'],input[type=file][id*='upload' i]",button:"[aria-label*='识图'],[title*='识图'],[aria-label*='以图搜图'],[title*='以图搜图'],[class*='camera' i],[class*='pic-upload' i]",evidence:/upload|camera|image.?search|pic.?search|识图/i}
@@ -259,7 +268,7 @@
   const controlProbe=queryDeepSnapshot(root,spec.button,frames);
   if(!controlProbe.complete)return incompleteProbe(controlProbe,{fileInputs:rawFiles.length,eligibleInputs:files.length,rankedInputs:ranked.filter(x=>x.score>=13).length});
   const controls=[...new Set(controlProbe.items)].filter(n=>present(n)&&!isNegativeEvidence(evidence(n)));
-  const targets=[...new Set(controls.map(n=>n.closest?.("button,[role=button],a,label,[tabindex]")||n))].filter(present);
+  const targets=[...new Set(controls.map(n=>n.closest?.("button,[role=button],a,label,[tabindex]")||n))].filter(node=>present(node)&&!isNativeFilePickerLabel(node,root));
   if(targets.length>1)return {status:"ambiguous",metrics:{...metrics,entryControls:targets.length}};
   const button=targets[0];
   return button?{status:"button-ready",button,metrics:{...metrics,entryControls:targets.length}}:{status:"not-found",metrics:{...metrics,entryControls:0}};
@@ -380,7 +389,7 @@
      if(type==="google")return name==="encoded_image";
      if(type==="bing")return id==="sb_fileinput"||id==="sbi_file";
      if(type==="pinterest")return id==="lens-file-upload"||attr(n,"data-test-id")==="lens-file-upload";
-     if(type==="yandex-tr")return cls(n,"CbirCore-FileInput");
+     if(type==="yandex-tr")return cls(n,"CbirCore-FileInput")||(id==="image-search"&&cls(n,"image-search__picker"));
      if(type==="yandex")return id==="image-search"||cls(n,"image-search__picker")||cls(n,"CbirCore-FileInput");
      if(type==="lenso")return cls(n,"upload-input");
      if(type==="3d66")return id==="newNavUploaderInput";
