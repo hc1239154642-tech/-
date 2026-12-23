@@ -527,7 +527,6 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-upload-file-identity.cjs', 'blob': ('100644', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', 'a750009686b6d8319919427359b41ec1ba989e46')},
         ],
-        'test_blob': ('100644', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
 
 
 
@@ -2556,7 +2555,7 @@ AUTHORIZED = {
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', 'a750009686b6d8319919427359b41ec1ba989e46')},
             {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', 'ce7396311d2efa2afb50f9afed01ddb33fac8875')},
             {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', 'd3d2b76e1dab19956f1df92d8af25ce640fd2c27')},
-            {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '0de64ca1b4e171551fc2dbfa00e685b1b3f895e7')},
+
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'ec9e07936622b855bc53dad5b4de49ad94705bd4')},
             {'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', 'a4e6d23feff517cba21266ef092bcdf5f52ebc6a')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'a076bd75d5719b3a643912f5fa1cac2e6af70f79')},
