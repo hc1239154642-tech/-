@@ -29,6 +29,23 @@ function testEntry(files){
  check(api.scan("bing-visual",root([disabled],[],"bing-visual")).status==="unsafe","disabled exact Bing input remains rejected");n++;
  const occupied=fake({id:"sb_fileinput",accept:"image/*",explicit:true});occupied.files=[{}];
  check(api.scan("bing-visual",root([occupied],[],"bing-visual")).status==="busy","occupied exact Bing input is not reused");n++;
+ // Observed Google Lens HTML: the structural opener is a role=button div
+ // with jsname=R5mgy and the hWdRGb camera SVG; it reveals a hidden
+ // encoded_image file input. The URL textbox and tAPGc import label are not
+ // file inputs and must never be treated as the local image upload target.
+ const googleOpener={
+  localName:"div",isConnected:true,disabled:false,
+  getAttribute:k=>({role:"button",jsname:"R5mgy","aria-label":"Rechercher par image"}[k]||""),
+  getBoundingClientRect:()=>({width:48,height:42}),
+  closest:()=>null,querySelectorAll:s=>s==="svg.hWdRGb"?[{localName:"svg",getAttribute:()=>"",getBoundingClientRect:()=>({width:18,height:18})}]:[]
+ };
+ const googleOpen=api.scan("google-lens-hk",root([], [googleOpener],"google-lens-hk"));
+ check(googleOpen.status==="button-ready"&&googleOpen.button===googleOpener,"Google R5mgy image-search opener detected");n++;
+ const encoded=fake({name:"encoded_image",accept:"image/avif,image/bmp,image/heic,image/heif,image/jpeg,image/png,image/tiff,image/webp,.heic,.heif",explicit:true});
+ encoded.style={display:"none"};
+ const googleDialog=api.scan("google-lens-hk",root([encoded],[],"google-lens-hk"));
+ check(googleDialog.status==="input-ready"&&googleDialog.input===encoded,"hidden Google encoded_image file input remains the exact upload target");n++;
+
  return n;
 }
 function makeRuntime(files,{id="google-lens-hk",mode="normal",directSelector=null}={}){
@@ -59,23 +76,6 @@ async function testRuntime(files){
  return n;
 }
 function realmNoHandoff(evidence){return require("../adapters/upload-confirmation.js").noHandoffEvidence(evidence);}
-
- // Observed Google Lens HTML: the structural opener is a role=button div
- // with jsname=R5mgy and the hWdRGb camera SVG; it reveals a hidden
- // encoded_image file input. The URL textbox and tAPGc import label are not
- // file inputs and must never be treated as the local image upload target.
- const googleOpener={
-  localName:"div",isConnected:true,disabled:false,
-  getAttribute:k=>({role:"button",jsname:"R5mgy","aria-label":"Rechercher par image"}[k]||""),
-  getBoundingClientRect:()=>({width:48,height:42}),
-  closest:()=>null,querySelectorAll:s=>s==="svg.hWdRGb"?[{localName:"svg",getAttribute:()=>"",getBoundingClientRect:()=>({width:18,height:18})}]:[]
- };
- const googleOpen=api.scan("google-lens-hk",root([], [googleOpener],"google-lens-hk"));
- check(googleOpen.status==="button-ready"&&googleOpen.button===googleOpener,"Google R5mgy image-search opener detected");n++;
- const encoded=fake({name:"encoded_image",accept:"image/avif,image/bmp,image/heic,image/heif,image/jpeg,image/png,image/tiff,image/webp,.heic,.heif",explicit:true});
- encoded.style={display:"none"};
- const googleDialog=api.scan("google-lens-hk",root([encoded],[],"google-lens-hk"));
- check(googleDialog.status==="input-ready"&&googleDialog.input===encoded,"hidden Google encoded_image file input remains the exact upload target");n++;
 
 test("R3.6 scoped visual entries reject unrelated or ambiguous uploads",()=>assert.equal(testEntry(files),84));
 test("R3.6 runtime distinguishes file handoff, site rejection, blank page and explicit Pinterest new image",async()=>assert.equal(await testRuntime(files),17));

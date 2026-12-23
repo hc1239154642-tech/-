@@ -1,4 +1,6 @@
 ## 2026-12-23｜PR102-BATCH-10R｜Google Lens 两阶段法语入口 DOM 合同补强
+- **回归夹具修正**：首次 10R 断言误置于 `testEntry()` 函数外，触发 `ReferenceError: api is not defined`；不是生产代码失败。已将两项断言放回函数作用域，测试总数为 84，并更新 Guard pin；当前 HEAD 重新执行 CI，仍待最终确认。
+
 
 - **实站 DOM 证据**：图片搜索入口为 `div[role=button][jsname=R5mgy]`，包含 `svg.hWdRGb` 且标注 `Rechercher par image`；面板中真实上传控件为隐藏的 `input[type=file][name=encoded_image]`。另有 `jsname=tAPGc` 的“导入文件”按钮与 `jsname=W7hAGe` 的图片 URL 文本框，不能混作本地文件输入。
 - **源码补强**：Google 图片搜索入口 selector 增加精确 `div[role=button][jsname=R5mgy]`，保留原 SVG/ARIA 备选；不点击 OS 文件选择器按钮。精确 `encoded_image` 输入仍优先接收插件内存图片，隐藏样式不构成拒绝理由。
