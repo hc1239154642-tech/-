@@ -1,3 +1,10 @@
+## 2026-12-23｜PR102-BATCH-7A-M144-NATIVE-HOST-REMOVAL-CONTRACT-19
+
+- **契约冲突**：普通浏览器扩展交付已决定不构建 Windows Native Host，但 `tests/m144-workflow-single-trigger.cjs` 仍强制要求 `kz-native-host-windows` job 存在，造成主准入 M144 断言失败。
+- **修复**：M144 现在只要求唯一、限定当前 PR 分支的 `initial-v4-admission` job；明确断言没有 `kz-native-host-windows` job，并检查 `ad-full-original-regression.py` 将未构建的 Native Host 协议测试标记为 `optional-native-host-not-built`。PR / 下载证据 workflow 仍保持原有单触发约束。
+- **精确 Blob**：`tests/m144-workflow-single-trigger.cjs` `e6e66cc000c2f4a445c17e6b8620334fafe3b154`。原历史准入记录不覆盖，新增记录置于台账前部。
+- **验收边界**：必须由最新 HEAD M144 与完整准入 CI 复测；取消 Native Host 构建不等于已完成真实 Windows Chrome 扩展上传验收。PR #102 保持 Draft，不打包、不合并、不发布。
+
 ## 2026-12-23｜PR102-BATCH-6A-GALLERY-RETRY-DOM-STUB-18
 
 - **复测根因**：Batch 6 的隔离测试已注入真实 `syncGalleryCommandButtons(snapshot)`，但其模拟 DOM 节点仍缺少 `classList.toggle()` 与 `setAttribute()`。队列通知层保护性吞掉该夹具异常，导致“retry unchanged”成功数量摘要断言仍失败。
