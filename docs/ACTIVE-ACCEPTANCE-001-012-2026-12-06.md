@@ -6,14 +6,6 @@
 - **测试边界**：已增加静态 DOM/状态契约断言；当前会话没有仓库本地 shell/浏览器执行环境，尚未在本地运行 CJS、Chromium 或真实 Windows Chrome。必须等待最新 HEAD 的 Guard / CI 结果；CI 通过也不替代 Windows 实机视觉与交互验收。
 - **准入状态**：SOURCE_PATCHED / GUARD_PIN_UPDATED / TEST_ADDED / CI_PENDING / WINDOWS_CHROME_PENDING。PR #102 保持 Draft，不打包、不合并、不发布。
 
-## 2026-12-23｜PR102-BATCH-5-GALLERY-TASK-COMMAND-MENU-16
-
-- **用户明确的交互语义**：结果页 `☷ 筛选` 右侧设置常驻“任务命令”入口；命令指已有“当前引擎完成后暂停 / 继续队列 / 取消重搜任务”，不是启动搜索引擎组合。保留“导出 Bug 链”按钮及其原位置、行为。
-- **生产源码**：`gallery.html` 将原先位于结果摘要下方、会随队列状态隐藏的控制组移入顶栏命令弹层；按钮始终可发现。 `gallery.js` 根据同一 `JingSouGalleryRetryQueue.snapshot(taskId,generation)` 推导每条命令的可用状态，复用原队列 API 和全局任务管理器消息，不创建第二套队列/调度。 `gallery.css` 对禁用命令使用灰底，对可执行命令使用白底，并提供键盘焦点样式。
-- **精确 Blob**：gallery.html `ff15006ba8f5ed173133d9ce928c7f601450b17b`；gallery.js `35aefeda3ae20dd1e3b7d3779f6be3fb2aaffd04`；gallery.css `702aef40e317a061e1a8ce127a9ff8f5858b8a9b`；tests/gallery-retry-queue.cjs `39a66ef2e01fdc0ba15aacf1b7a5c3c6c4a02677`。
-- **测试边界**：已增加静态 DOM/状态契约断言；当前会话没有仓库本地 shell/浏览器执行环境，尚未在本地运行 CJS、Chromium 或真实 Windows Chrome。必须等待最新 HEAD 的 Guard / CI 结果；CI 通过也不替代 Windows 实机视觉与交互验收。
-- **准入状态**：SOURCE_PATCHED / GUARD_PIN_UPDATED / TEST_ADDED / CI_PENDING / WINDOWS_CHROME_PENDING。PR #102 保持 Draft，不打包、不合并、不发布。
-
 ## 2026-12-23｜PR102-BATCH-4-YANDEX-KZ-HOMEPAGE-FILEMANAGER-HANDOFF-15
 
 - **问题澄清**：用户指出镜搜已有图片文件管理/图库输入能力，询问 https://yandex.kz/?source=tabbar 是否仍需人工选择文件。原代码 yandex-kz 被固定为 KZ_NATIVE_PICKER_MANUAL_ONLY，即使页面已存在精确 Yandex DOM 文件控件也会拒绝镜搜文件管理器交接；这比实际需要更保守。
@@ -3814,3 +3806,12 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - 生产修复：仅在没有已验证群组成员且缓存的原群组仍可由 Chrome API 读取时，复用该精确 groupId；同时核对窗口一致性。若剩余标签页窗口与缓存群组不一致，明确拒绝并报告歧义，不擅自移动标签或新建群组。若原群组已关闭/不存在，重搜现在明确失败并保留旧图库，不再静默创建替代群组；群组在加入过程中消失也会移除本次新建的临时标签页并失败，不触碰旧标签。
 - 回归测试：在 `tests/gallery-patch6-behavior.cjs` 增加“缓存原群组仍存在、没有可跟踪标签页”场景，断言重搜新标签加入原 groupId；保留原群组已关闭时才重建群组的控制用例。Guard 的 background/test source map、gallery source map 和 supplemental test pin 已同步。
 - **状态**：SOURCE_PATCH_COMMITTED / NO-NEW-GROUP-FAIL-CLOSED / REGRESSION_CASES_ADDED / GUARD_PINS_UPDATED / CJS_EXECUTION_PENDING / EXACT-HEAD-CI-PENDING / REAL-WINDOWS-CHROME-VERIFY-PENDING。此处仅完成源码与测试夹具修改，不将其报告为运行通过；PR 仍保持 Draft，不打包、不合并。
+
+
+## 2026-12-23｜PR102-BATCH-5-GALLERY-TASK-COMMAND-MENU-16
+
+- **用户明确的交互语义**：结果页 `☷ 筛选` 右侧设置常驻“任务命令”入口；命令指已有“当前引擎完成后暂停 / 继续队列 / 取消重搜任务”，不是启动搜索引擎组合。保留“导出 Bug 链”按钮及其原位置、行为。
+- **生产源码**：`gallery.html` 将原先位于结果摘要下方、会随队列状态隐藏的控制组移入顶栏命令弹层；按钮始终可发现。 `gallery.js` 根据同一 `JingSouGalleryRetryQueue.snapshot(taskId,generation)` 推导每条命令的可用状态，复用原队列 API 和全局任务管理器消息，不创建第二套队列/调度。 `gallery.css` 对禁用命令使用灰底，对可执行命令使用白底，并提供键盘焦点样式。
+- **精确 Blob**：gallery.html `ff15006ba8f5ed173133d9ce928c7f601450b17b`；gallery.js `35aefeda3ae20dd1e3b7d3779f6be3fb2aaffd04`；gallery.css `702aef40e317a061e1a8ce127a9ff8f5858b8a9b`；tests/gallery-retry-queue.cjs `39a66ef2e01fdc0ba15aacf1b7a5c3c6c4a02677`。
+- **测试边界**：已增加静态 DOM/状态契约断言；当前会话没有仓库本地 shell/浏览器执行环境，尚未在本地运行 CJS、Chromium 或真实 Windows Chrome。必须等待最新 HEAD 的 Guard / CI 结果；CI 通过也不替代 Windows 实机视觉与交互验收。
+- **准入状态**：SOURCE_PATCHED / GUARD_PIN_UPDATED / TEST_ADDED / CI_PENDING / WINDOWS_CHROME_PENDING。PR #102 保持 Draft，不打包、不合并、不发布。

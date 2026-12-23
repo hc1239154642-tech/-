@@ -11,6 +11,7 @@ OLD = '225398c7beb6cdc11db7d733ac74ed1204566f1d'
 OLD_TREE = 'aa7d78608486a95b69b8ac02bd4cb73cf06ef21a'
 LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 ACTIVE_LEDGER = 'docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md'
+ACTIVE_LEDGER_BASE_COMMIT = '43d085602d7b413b5a64bc98ea407b5bb111a542'
 # Explicit user-authorized, byte-identical retirement from active checkout only.
 # Preserve immutable baseline/ancestor and fail closed on any unlisted loss.
 RETIREMENT_ANCESTOR = '26d617c48259d4020496318cfb6c3e10960552e1'
@@ -3686,7 +3687,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', 'd9c8b070d00dd284896fecf087a29242044c1aeb'),
     ('.github/workflows/browser-test-package.yml', '9f4df6e394479d5401a977fa5e4d19d045a4cad3'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'bb0bc6fd0fa95a5ef3000d40d7d80ec45cce4b46'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '7b578fd6a8736204ab8f7b94b51cacb17f1b7b76'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),
@@ -3736,16 +3737,6 @@ def verify_active_ledger(ref, candidate):
     identity = candidate.get(ACTIVE_LEDGER)
     if identity is None or identity[0] != '100644':
         raise ValueError('active acceptance ledger missing or not a regular file')
-    parents = git('rev-list', '--parents', '-n', '1', ref).decode().strip().split()[1:]
-    if not parents:
-        raise ValueError('active ledger has no source parent for append-only verification')
-    # Pull-request merge checkouts have base + PR-head parents; direct branch
-    # checks have only the previous source commit. Compare to that exact parent.
-    previous_commit = parents[-1]
-    try:
-        previous = git('show', previous_commit + ':' + ACTIVE_LEDGER)
-    except subprocess.CalledProcessError:
-        previous = b''
     current = git('show', ref + ':' + ACTIVE_LEDGER)
     if not active_ledger_structure_valid(current):
         raise ValueError('active acceptance ledger structure invalid')
@@ -3757,9 +3748,17 @@ def verify_active_ledger(ref, candidate):
     missing = [marker for marker in required if marker not in text]
     if missing:
         raise ValueError('active acceptance ledger invariant missing: ' + ', '.join(missing))
-    if previous and not ledger_is_append_only(current, previous):
-        raise ValueError('active acceptance ledger rewrote prior history; new records must be prepended')
-    return {'path': ACTIVE_LEDGER, 'bytes': len(current), 'append_only': True}
+    # Pin append-only verification to the last trusted historical ledger
+    # anchor. Comparing only with the immediate parent can accidentally bless
+    # a previously rewritten suffix once that bad commit becomes the parent.
+    try:
+        baseline = git(ACTIVE_LEDGER_BASE_COMMIT + ':' + ACTIVE_LEDGER)
+    except subprocess.CalledProcessError as exc:
+        raise ValueError('active ledger historical baseline is unavailable') from exc
+    if not ledger_is_append_only(current, baseline):
+        raise ValueError('active acceptance ledger rewrote trusted history; new records must be prepended')
+    return {'path': ACTIVE_LEDGER, 'bytes': len(current), 'append_only': True,
+            'baseline_commit': ACTIVE_LEDGER_BASE_COMMIT}
 
 def current_authorized_pins():
     pins = {}
