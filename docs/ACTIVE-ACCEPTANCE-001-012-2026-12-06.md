@@ -1,3 +1,10 @@
+## 2026-12-23｜PR102-BATCH-3-YANDEX-KZ-INIT-BOUND-14
+
+- **等待上限校准**：用户反馈该站点控件初始化/启用明显偏慢。将 `yandex-kz-reverse-images` 专用 `timeoutMs` 从 30s 提高至 60s；只扩大等待初始化的有界时间，不改变 500ms 轮询、唯一精确控件身份、文件字节核验、上传事件和域名/路径限制。60s 后仍未就绪将返回 `UPLOAD_CONTROL_INIT_TIMEOUT`，不会重复点击或盲目写入。
+- **精确 Blob**：`adapters/upload-rules.js` `${newHash}`；Guard pin 已同步。新 HEAD 的完整测试与 Guard 尚待运行，不能将时间上限调整计为功能通过。
+
+---
+
 ## 2026-12-23｜PR102-BATCH-3-YANDEX-KZ-IMAGES-INPUT-INITIALIZATION-13
 
 - **用户现场反馈**：Yandex KZ Images 上传控件长时间初始化，按钮/文件控件迟迟不可用。此前页面加载与官方帮助只能证明站点有图像搜索能力，不能证明真实上传成功。
