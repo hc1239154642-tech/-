@@ -2139,7 +2139,7 @@ AUTHORIZED = {
     },
     'gallery.css': {
         'before': ('100644', '2209ebc47d13707142dc6711de901517bd6563e1'),
-        'after': ('100644', '6a9ada96f00e94df843f82b5a829d77c2e8806dc'),
+        'after': ('100644', '702aef40e317a061e1a8ce127a9ff8f5858b8a9b'),
         'test': 'tests/main-v4-product-hd-context-dom.py',
         'test_blob': ('100644', '87972b6720c3dd939b4de3cbf3b2e0f2090d44bc'),
 
@@ -2155,7 +2155,7 @@ AUTHORIZED = {
     },
     'gallery.html': {
         'before': ('100644', '18a53209e642dc51c5969b5c7725f5920c826e69'),
-        'after': ('100644', 'c15f8bd10e4e402fcc6428c7a51d4c50055cdc6c'),
+        'after': ('100644', 'f93c3c321e5e9125ffc5dc87d35ce4079a256220'),
         'tests': [
             {'path': 'tests/main-v4-engine-gestures.cjs', 'blob': ('100644', 'c60e0f241443b924d1c86d72b3ec9588c35219d3')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
@@ -2598,12 +2598,13 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'fe35bf26b0d8f509d121f33a32a3a34fffd526a0'),
         'tests': [
-            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', '04192868c6a86bd9f761cebca5a9c729ed0f978a')},
+            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', '99caa62992ea6f573411a89293159a17a0407f30')},
+            {'path': 'tests/gallery-retry-queue.cjs', 'blob': ('100644', '99caa62992ea6f573411a89293159a17a0407f30')},
         ],
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', 'af2fa8b4e19a02d946f746ca5a7e3fa2481fe002'),
+        'after': ('100644', '0b2de94f92c85426a63d58f0081673314ed3b482'),
         'tests': [
             {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '229e1b69fcae6240e6e2f4d54084bb26c79be831')},
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '5e940dc0b9ff35e489bbd301914f81d2c746d457')},
@@ -3654,7 +3655,7 @@ PINNED_FILES = (
     ('tests/main-v4-retry-final-write-fence.cjs', '33a832ee3f88ffafdc000793911c4bd1c8285296'),
     ('tests/main-v4-gallery-retry-generation.cjs', 'b00d73e87badbc580be616c624ebf32de9d97ab9'),
     ('tests/global-search-task-manager.cjs', 'a076bd75d5719b3a643912f5fa1cac2e6af70f79'),
-    ('tests/gallery-retry-queue.cjs', '04192868c6a86bd9f761cebca5a9c729ed0f978a'),
+    ('tests/gallery-retry-queue.cjs', '99caa62992ea6f573411a89293159a17a0407f30'),
     ('tests/main-v4-retry-original-group.cjs', '68b6b35aeb60ec1b8c32b98c57673cc5fc08945f'),
     ('tests/wf-shopify-upload-result-fence.cjs', '90d39a8b3d6319c6aa24d920457612af14a73a1a'),
     ('tests/wf-upload-document-receipt.cjs', '377a36ffda847d2613b9a4ce82b8a22ffef1ceaf'),
