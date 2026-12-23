@@ -4389,49 +4389,29 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fall
 }
 
 async function createRetryCollectorTab(url, original, taskId, title) {
-  if(!original)
-    throw Error("ORIGINAL_TASK_GROUP_UNAVAILABLE: 无法确认原任务标签页");
-  let windowId=original.windowId;
-  if(!Number.isInteger(windowId)){
-    const win=await chrome.windows.getLastFocused().catch(()=>null);
-    if(Number.isInteger(win?.id))windowId=win.id;
-  }
+  if(!original||!Number.isInteger(original.groupId)||original.groupId<0)
+    throw Error("ORIGINAL_TASK_GROUP_UNAVAILABLE: 无法确认原任务群组，已拒绝创建新群组");
+  const groupId=original.groupId;
+  const windowId=original.windowId;
   if(!Number.isInteger(windowId))
-    throw Error("ORIGINAL_TASK_GROUP_UNAVAILABLE: 找不到可用浏览器窗口");
-  let groupId=Number.isInteger(original.groupId)?original.groupId:null;
-  if(groupId!==null){
-    const group=await chrome.tabGroups.get(groupId).catch(()=>null);
-    if(!group||group.windowId!==windowId)groupId=null;
-  }
+    throw Error("ORIGINAL_TASK_GROUP_UNAVAILABLE: 找不到原任务浏览器窗口");
+  const group=await chrome.tabGroups.get(groupId).catch(()=>null);
+  if(!group||group.windowId!==windowId)
+    throw Error("ORIGINAL_TASK_GROUP_UNAVAILABLE: 原任务群组已不存在或窗口不匹配，已拒绝创建新群组");
   const tab=await chrome.tabs.create({url,active:false,windowId});
-  if(!Number.isInteger(tab?.id))throw Error("无法创建后台搜索页面");
-  let recoveredGroup=groupId===null;
+  if(!Number.isInteger(tab?.id))throw new Error("无法创建后台搜索页面");
   try{
-    if(groupId!==null){
-      try{
-        await chrome.tabs.group({tabIds:[tab.id],groupId});
-      }catch(error){
-        const [group,current]=await Promise.all([
-          chrome.tabGroups.get(groupId).catch(()=>null),chrome.tabs.get(tab.id).catch(()=>null)
-        ]);
-        if(group||current?.windowId!==windowId||current.groupId!==-1)throw error;
-        groupId=null;recoveredGroup=true;
-      }
-    }
-    if(groupId===null){
-      // Leave old tabs where the user put them. Rebuild around the new engine only.
-      groupId=await chrome.tabs.group({tabIds:[tab.id]});
-      if(!Number.isInteger(groupId)||groupId<0)throw Error("TASK_GROUP_REBUILD_FAILED");
-    }
+    await chrome.tabs.group({tabIds:[tab.id],groupId});
     const placed=await chrome.tabs.get(tab.id);
-    if(placed?.groupId!==groupId||placed.windowId!==windowId)throw Error("ORIGINAL_TASK_GROUP_CHANGED");
-    const appearance=recoveredGroup?{title:String(title||"镜搜 · 重新搜索").slice(0,80),color:"blue",collapsed:false}:{collapsed:false};
-    await chrome.tabGroups.update(groupId,appearance).catch(()=>{});
+    if(placed?.groupId!==groupId||placed.windowId!==windowId)
+      throw Error("ORIGINAL_TASK_GROUP_CHANGED");
+    await chrome.tabGroups.update(groupId,{collapsed:false}).catch(()=>{});
     collectorGroups.set(taskId,groupId);collectorWindows.set(taskId,windowId);
     return {tab:placed,groupId,windowId};
   }catch(error){
     const current=await chrome.tabs.get(tab.id).catch(()=>null);
-    if(current&&current.windowId===tab.windowId&&current.url===tab.url&&current.pendingUrl===tab.pendingUrl&&(current.groupId===-1||current.groupId===groupId))
+    if(current&&current.windowId===tab.windowId&&current.url===tab.url&&
+       current.pendingUrl===tab.pendingUrl&&(current.groupId===-1||current.groupId===groupId))
       await chrome.tabs.remove(tab.id).catch(()=>{});
     throw error;
   }
