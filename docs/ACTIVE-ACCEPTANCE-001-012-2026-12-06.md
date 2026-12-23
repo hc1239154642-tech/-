@@ -1,3 +1,23 @@
+## 2026-12-23｜PR102-BATCH-10S｜001–006 精确 HEAD 自动化回归收束（代码源 HEAD da8b687324f0f2715617b231975166d0c3180a14）
+
+- **源码身份**：PR #102 / `fix/v4-host-feedback-20261207` / Manifest 4.0.0.28；本记录对应代码源 HEAD `da8b687324f0f2715617b231975166d0c3180a14`、Tree `aafed630634289acd48963263a461cd96d99bc43`。PR 保持 OPEN / DRAFT；本记录仅补齐 001–006 状态与该精确源码 HEAD 的 CI 证据，不改变产品代码或 I01–I12 状态。
+
+- **001 F4 默认启用**：options 默认 checked；首次安装在未显式设置时持久化 `shortcutEnabled=true`。F4 实际生效仍要求用户手势批准可选站点权限并注册 content script，不把默认勾选误报为已获浏览器授权。现有 `tests/bug014-f4-permission.cjs` 7/7 PASS（权限请求、拒绝、注册失败回滚、预先存在的权限保护）；真实 Chrome 权限弹窗仍需 Windows 实机确认。
+- **002 下载扩展检测**：Manifest 将 `management` 设为 required；设置页初始化时在权限已授予后自动读取已支持的 NeatDownloadManager、FluxDown、IDM 状态，按钮仅作为手动刷新。源码链路已核对；完整 CJS / Manifest / UI DOM 门禁通过。检测范围是当前代码明确支持的三个扩展，不宣称枚举所有第三方下载器。
+- **003 本机应用通信权限**：Manifest 将 `nativeMessaging` 设为 required，安装/升级时由 Chrome 显示权限提示；权限获准不等于 Native Host 已安装或连接成功。本轮不构建、不分发 EXE、BAT 或 Native Host 安装器；Windows Native Host 安装/握手保持 NOT_RUN。
+- **004 Google / Yandex KZ 图片上传**：Google 八地区策略统一由 `adapters/google-region-policy.js` 提供，popup 与 gallery 两入口保持所选地区；CJS 精确映射 8/8、未知地区 fail-closed。Yandex KZ 首页先检查网页精确文件输入，只有无可用网页输入时才进入 Native Host 手动回退；`yandex-kz-reverse-images` 的 /images 文件输入与结果路由独立保留。Google 八地区真实上传、KZ 首页/Images 真实上传及 OS 文件选择回执均 NOT_RUN；`tests/yandex-kz-dual-engine-contract.cjs` 明确保持两入口 HOST_ACCEPTANCE OPEN。
+- **005 图库组合命令**：暂停、继续、取消三个现有重搜队列命令已从折叠/弹出区域改为筛选按钮右侧的一级内联控件；`gallery.js` 绑定现有队列状态、代次及引擎取消消息，未另建队列执行器。队列语义回归及当前七界面 DOM/Chromium 自动化通过；Windows Chrome 实际布局与操作仍 NOT_RUN。
+- **006 引擎图标/地域身份**：popup 图标、checkbox value、`data-engine-id` 与点击闭包共用同一 engine.id；Google/Yandex 地区短码可见，gallery tile 的 region、aria-label 与 click handler 绑定同一 engine 对象。Yandex TR popup/gallery/background 上传目标统一为 `https://www.yandex.com.tr/gorsel/search?rpt=imageview`。现有 `tests/yandex-kz-dual-engine-contract.cjs` 检查 ID/图标/地区徽标/点击身份与路由契约；真实站点重定向仍 NOT_RUN。
+
+- **精确 HEAD CI（上述代码源 HEAD）**：
+  - Main V4 initial integration admission：Run `51303139803` SUCCESS；原始完整 CJS 差分回归、缺失/失败用例门禁、Native Chromium 上传文件身份、17 项 Python DOM、图库动作联合回归及实际离线 Chromium 集成步骤均 SUCCESS。未从归档报告读取该 HEAD 的用例总数，本记录不填写未经读取的通过数量。
+  - Download evidence consistency regression：Run `51303139808` SUCCESS；两个 Jobs 均 SUCCESS，包含页面提取/详情/分页/跨引擎来源、引擎调度、Yandex KZ 双入口、下载磁盘证据、Native Chromium 与 Full V4 Guard。
+  - Workflow syntax audit：Run `51303139786` SUCCESS；actionlint 全工作流检查通过。
+  - Exact-source TEST-ONLY package：Run `51303139882` SUCCESS；工作流验证 PR 当前 HEAD、checkout 精确源 SHA、构建 runtime-only ZIP、ZIP CRC 与包内 BUILD-IDENTITY，并上传 artifact `17649966874`（artifact size 9,027,144 bytes）。工件内含 ZIP、`.sha256` 与 `BUILD-REPORT.json`；本次只核验到 artifact 元数据和构建步骤，未读取 ZIP 内部 SHA-256 值，不在此伪填哈希。
+- **三轮审查记账**：第一轮源码与根因已在 BATCH-10 原记录；第二轮对 popup/gallery/background/Manifest/权限/队列及现有回归做了交叉源码核对；第三轮为本会话 SELF_REVIEW。当前工具环境未提供真实独立 Agent spawn，本记录不虚报并行 Agent 或独立审查通过。
+- **验收状态**：001/002/003/005/006 的源码接线及自动化回归门禁在代码源 HEAD 上通过；004 的 Google/Yandex 真实上传仍 OPEN。Windows Chrome 安装/升级权限提示、真实站点上传与重定向、Native Host 是否已安装及握手、真实 OS 文件选择回执均 NOT_RUN。七界面人工视觉签收不作为门禁；保留 DOM/Chromium 自动化。PR 不合并、不发布；TEST-ONLY 不等于正式发布。
+- **本轮后续**：仅在 Windows Chrome 对上述未运行路径取得真实回执后，按本台账原有子项更新 HOST_ACCEPTANCE；不得因 CI/模拟通过关闭实机项。NEW_ANTI_PATTERN=NONE。
+
 ## 2026-12-23｜PR102-BATCH-10R｜Google Lens 两阶段法语入口 DOM 合同补强
 - **回归夹具修正**：首次 10R 断言误置于 `testEntry()` 函数外，触发 `ReferenceError: api is not defined`；不是生产代码失败。已将两项断言放回函数作用域，测试总数为 84，并更新 Guard pin。修正后在代码源 HEAD `0bd90a2cc31fe8c30469d702d12f682c9bdcb2ab` 的 Download Evidence 步骤和完整 CJS 中通过；当前 PR HEAD `3a34a3d34d79df94cf39d8302881ca1926a6f42c` 相对该代码源仅增加活动台账与 Guard 精确 pin 更新，无运行时/测试源码差异。
 
