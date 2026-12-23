@@ -23,7 +23,7 @@ function page(files=[],nodes=[],frames=[],hostname='lens.google.com'){return {lo
   if(selector==="input[type='file'][name='encoded_image']")return files.filter(n=>n.name==="encoded_image");
   if(selector==='iframe')return frames;
   if(selector==='*')return nodes;
-  if(selector.includes('button')||selector.includes('visualsearch')||selector.includes('visual search')||selector.includes('search by image'))return nodes;
+  if(selector.includes('button')||selector.includes('visualsearch')||selector.includes('visual search')||selector.includes('search by image')||selector.includes('SearchByImage')||selector.includes('CbirButton'))return nodes;
   return [];
  },querySelector:()=>null};}
 function control(label){

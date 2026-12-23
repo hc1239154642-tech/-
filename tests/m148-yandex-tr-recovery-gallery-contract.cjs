@@ -7,8 +7,8 @@ const yandex=bg.slice(bg.indexOf('function inspectYandexTrLanding'),bg.indexOf('
 A.ok(yandex.includes('yandex.com.tr')&&yandex.includes('/gorsel/search')&&yandex.includes('rpt')&&yandex.includes('imageview'));
 A.ok(upload.includes('"yandex-tr": { selectors: ["input.CbirCore-FileInput[type=file]"], timeoutMs: 30000 }'));
 A.ok(visualEntry.includes('if(engineId==="yandex-tr"){')&&visualEntry.includes('if(exact)return exact;')&&
- visualEntry.includes('const button=chooseControl(root,"yandex");')&&
- visualEntry.includes('return button?{status:"button-ready",button}:{status:"not-found"};'),
+ visualEntry.includes('return scanProviderEntryButton("yandex",root);')&&
+ visualEntry.includes('SearchByImage'),
  'Yandex TR may open a semantic CBIR picker but never ranks generic file inputs');
 
 A.ok(results.includes('"yandex-tr": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" }'));
