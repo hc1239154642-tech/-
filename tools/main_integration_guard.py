@@ -548,9 +548,9 @@ AUTHORIZED = {
     },
     'tests/ad-full-original-regression.py': {
         'before': ('100644', 'a69b70ef42a111d977772934ffa0517ef387dc2b'),
-        'after': ('100644', 'a1802f4cef8852aeee726d5ae77d797ba7bebd62'),
+        'after': ('100644', '6ccfcc6685abc4d55bdb304e8e01b715310bc538'),
         'test': 'tests/ad-full-original-regression.py',
-        'test_blob': ('100644', 'a1802f4cef8852aeee726d5ae77d797ba7bebd62'),
+        'test_blob': ('100644', '6ccfcc6685abc4d55bdb304e8e01b715310bc538'),
 
 
 
@@ -2295,7 +2295,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '58cf16c077c47b3039210cbc7bc2ce0d8933a710'),
+        'after': ('100644', 'c62b2a086cb2572deb75ec7b8a520d62b4d9a803'),
         'tests': [
             {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad')},
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'd14afb70cf9454cbf727b0941570581bd9cd1611')},
@@ -3601,7 +3601,7 @@ PINNED_FILES = (
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
     ('tests/m144-workflow-single-trigger.cjs', '69c6489a2cff68a4f0dee857e55d869132d3b521'),
     ('tests/main-v4-bookmark-history-native-storage.py', '60418231cf8615728da8e4de608b46c6e4826423'),
-    ('.github/workflows/main-v4-initial-admission.yml', '58cf16c077c47b3039210cbc7bc2ce0d8933a710'),
+    ('.github/workflows/main-v4-initial-admission.yml', 'c62b2a086cb2572deb75ec7b8a520d62b4d9a803'),
     ('tests/main-v4-upload-file-identity.cjs', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
     ('tests/main-v4-upload-file-identity-chromium.py', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
