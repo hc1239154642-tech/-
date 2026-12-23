@@ -2802,9 +2802,9 @@ AUTHORIZED = {
     },
     'tests/m148-yandex-tr-recovery-gallery-contract.cjs': {
         'before': ('100644', '9241e28972230ed48426e1e9d948ea09272f74ec'),
-        'after': ('100644', '271aa941898ae48b30260eb3df84fa589a03e55f'),
+        'after': ('100644', 'f7a6ed8aa1187cfa06accd6e188509594262f999'),
         'test': 'tests/m148-yandex-tr-recovery-gallery-contract.cjs',
-        'test_blob': ('100644', '271aa941898ae48b30260eb3df84fa589a03e55f'),
+        'test_blob': ('100644', 'f7a6ed8aa1187cfa06accd6e188509594262f999'),
 
 
 
