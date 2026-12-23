@@ -1,3 +1,10 @@
+## 2026-12-23｜PR102-BATCH-9-YANDEX-TR-DEDICATED-CBIR-SELECTOR-22
+
+- **交叉回归失败定位**：新 Yandex TR 专用 CBIR 选择器已替代旧的泛化 `scanProviderEntryButton("yandex",root)` 调用，但 `m148-yandex-tr-recovery-gallery-contract.cjs` 仍断言旧调用；`main-v4-visual-entry-completeness.cjs` 新增源码断言时遗漏了 `entry` 变量定义。
+- **修复**：M148 合约测试现在检查专用 `YANDEX_TR_BUTTON_SELECTOR` 调用与常量；视觉入口测试显式读取 `adapters/visual-entry.js` 作为 `entry`。生产代码继续拒绝普通搜索按钮、泛用相机按钮和泛用文件输入，只允许经过验证的 CBIR 入口。
+- **精确 Blob**：`tests/m148-yandex-tr-recovery-gallery-contract.cjs` `904a3e0f738fda45c1663da571dfdb74e6a61a58`；`tests/main-v4-visual-entry-completeness.cjs` `3b44d7b2e58718c495d98941e9d22657b9a1b140`。
+- **验收边界**：必须由最新 HEAD CJS、Yandex 入口 DOM 与下载证据回归确认；本次不是 Yandex 真实网站上传结果。PR #102 保持 Draft，不打包、不合并、不发布。
+
 ## 2026-12-23｜PR102-BATCH-8A-VISUAL-ENTRY-REGRESSION-FIX-22
 
 - **根因**：最新 Yandex TR 精确 CBIR 入口筛选回归新增了 `entry.includes(...)` 断言，但测试文件没有定义 `entry` 变量，导致视觉入口完整性 CJS 在断言处抛出 ReferenceError；这不是生产入口运行失败。
