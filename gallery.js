@@ -71,7 +71,7 @@ function syncGalleryCommandButtons(snapshot){
   button.disabled=!states[key];button.classList.toggle("is-command-enabled",states[key]);button.classList.toggle("is-command-disabled",!states[key]);
   button.setAttribute("aria-disabled",String(!states[key]));
  }
- const status=$("#galleryRetryQueueStatus");if(status&&!remaining&&!status.dataset.hasStatus)status.textContent="当前没有可操作的重搜队列";
+
 }
 // RC5.2: coalesce fast task snapshot bursts into one frame; do not defer
 // explicit user actions, the initial render, or the first-source preview.
