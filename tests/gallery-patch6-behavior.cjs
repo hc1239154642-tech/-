@@ -7,6 +7,15 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
 }
 (async()=>{
  await t('existing group recovered from saved task tabs',async()=>{let e=env();let r=await e.api.recoverCollectorGroup('T',{a:1,b:2},'a');A.equal(r.groupId,10);A.equal(r.windowId,1)});
+ await t('cached existing task group is reused when no tracked tabs remain',async()=>{
+   const e=env({known:10,groups:{10:1},tabs:{}});
+   const r=await e.api.recoverCollectorGroup('T',{},'a');
+   A.equal(r.groupId,10);A.equal(r.windowId,1);
+   const placed=await e.api.createRetryCollectorTab('https://example.org',r,'T');
+   A.equal(placed.tab.groupId,10);
+   A.equal(e.calls[1][1].groupId,10);
+   A.equal(Object.keys(e.tabs).join(','),'99');
+ });
  await t('cached group disagrees with stored task tabs: reject',async()=>{let e=env({known:20});await A.rejects(e.api.recoverCollectorGroup('T',{a:1,b:2},'a'),/AMBIGUOUS/);A.equal(e.calls.length,0)});
  await t('split groups reject even when cache agrees with one',async()=>{let e=env({known:10,tabs:{1:{id:1,groupId:10,windowId:1},2:{id:2,groupId:20,windowId:2}}});await A.rejects(e.api.recoverCollectorGroup('T',{a:1,b:2},'a'),/AMBIGUOUS/)});
  await t('ungrouped task tabs split across windows: reject',async()=>{let e=env({groups:{},tabs:{1:{id:1,groupId:-1,windowId:1},2:{id:2,groupId:-1,windowId:2}}});await A.rejects(e.api.recoverCollectorGroup('T',{a:1,b:2},'a'),/AMBIGUOUS/);A.equal(e.calls.length,0)});
