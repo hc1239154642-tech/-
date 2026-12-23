@@ -64,8 +64,8 @@ AUTHORIZED = {
     'diagnostics.js': {
         'before': ('100644', '1f54503d580f9e1f0df5638e3d7621e820fd1551'),
         'after': ('100644', '97780d01a69743826a8ef92fb3c53f48133b76f7'),
-        'tests': [{'path': {'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')},
-            'tests/diagnostic-bugchain.cjs', 'blob': ('100644', 'afb284adcd179f5263f0d68718dfc0a350967d9d')}],
+        'tests': [{'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')},
+                  {'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', 'afb284adcd179f5263f0d68718dfc0a350967d9d')}],
     },
     'tests/wf-hd-batch-resume.cjs': {
         'before': ('100644', '1338ad067bf7462b4def3de646c150fe5994ddb8'),
