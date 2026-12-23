@@ -242,7 +242,32 @@
         banner("Pinterest Lens 上传入口未就绪："+code,true);
         return false;
       }
-      if(target==="yandex-kz"){mark("FAILED",{code:"KZ_NATIVE_PICKER_MANUAL_ONLY"});banner("Yandex KZ 首页相机需要用户手动点击并完成 Windows 原生文件选择，自动交接已禁用。",true);return false;}
+      if(target==="yandex-kz"){
+        // The gallery/file manager already supplied verified image bytes.
+        // On the homepage, hand them off only when Yandex has materialized
+        // its exact provider-owned DOM input. Never click the camera button:
+        // it may invoke the OS-native picker, which extensions cannot fill.
+        let last="not-found";
+        while(Date.now()<deadline){
+          if(!checkScope())return false;
+          const hit=globalThis.JingSouVisualEntry.scan(target);last=hit.status;
+          if(hit.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,hit.metrics);
+          if(["unsupported","busy","unsafe","ambiguous"].includes(hit.status)){
+            mark("FAILED",{code:hit.status==="busy"?"UPLOAD_IN_PROGRESS":hit.status==="unsupported"?"UPLOAD_TARGET_CHANGED":"UPLOAD_CONTROL_AMBIGUOUS"});
+            return false;
+          }
+          if(hit.status==="input-ready"){
+            if(await apply(hit.input,file,mark,inScope)){mark("FILE_SET");banner("镜搜文件管理器已将图片交给 Yandex KZ 首页上传控件，网站接收与搜索结果仍待确认…",true);return true;}
+            mark("HANDOFF_UNVERIFIED");return false;
+          }
+          if(hit.status!=="loading")break;
+          await wait(500);
+        }
+        if(last==="loading")mark("FAILED",{code:"UPLOAD_CONTROL_INIT_TIMEOUT"});
+        else mark("FAILED",{code:"KZ_NATIVE_PICKER_MANUAL_ONLY"});
+        banner(last==="loading"?"Yandex KZ 首页上传控件初始化超时；未打开系统文件选择框。":"Yandex KZ 首页尚无可安全直写的网页文件控件；请手动使用相机入口选择文件。",true);
+        return false;
+      }
       if(target==="yandex-kz-reverse-images"){
         let clicked=false,last="not-found";
         const idle=createEntryIdle();
