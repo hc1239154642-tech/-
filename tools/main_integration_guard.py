@@ -2007,7 +2007,7 @@ AUTHORIZED = {
     },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
-        'after': ('100644', '159e1721c8e41398a626a8f28f802f1561d7f385'),
+        'after': ('100644', 'e9743b9d6b2d47598ffa2df28a727b5464fd3b85'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', '232299267eeb0b03e19436abd3688b4419a33e57'),
 
