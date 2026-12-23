@@ -13,14 +13,10 @@ def run_case(page, mode, identity="encoded", engine_id="google-lens-hk"):
         page.set_content('<input id="upload" type="file" jsname="pvR4Pb" accept="image/*">')
     else:
         page.set_content('<input id="upload" type="file" name="encoded_image" accept="image/*">')
+    page.add_script_tag(path=str(ROOT / "adapters/upload-rules.js"))
     page.add_script_tag(path=str(ROOT / "adapters/upload-confirmation.js"))
     page.evaluate("""() => {
       const input = document.querySelector("#upload");
-      globalThis.JingSouUploadRules = {
-        canonicalEngineId: id => /^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(id) ? "google-lens" : id,
-        engines: { "google-lens": { timeoutMs: 30000 } },
-        checkSource: async () => ({ ok: true })
-      };
       globalThis.JingSouVisualEntry = {
         scan: () => ({ status: "input-ready", input }),
         safeFileInput: () => true
