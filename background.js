@@ -4443,17 +4443,6 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fall
   return {groupId:null,windowId};
 }
 
-async function verifiedGalleryTaskWindow(taskId,sourceGalleryTabId){
-  if(typeof taskId!=="string"||!taskId||!Number.isInteger(sourceGalleryTabId))return null;
-  const tab=await chrome.tabs.get(sourceGalleryTabId).catch(()=>null);
-  if(!tab||tab.id!==sourceGalleryTabId||!Number.isInteger(tab.windowId)||tab.pendingUrl||!tab.url)return null;
-  try{
-    const actual=new URL(tab.url),expected=new URL(chrome.runtime.getURL("gallery.html"));
-    if(actual.origin!==expected.origin||actual.pathname!==expected.pathname||
-       actual.searchParams.getAll("task").length!==1||actual.searchParams.get("task")!==taskId)return null;
-    return tab.windowId;
-  }catch{return null;}
-}
 async function createRetryCollectorTab(url,original,taskId,title){
   if(!original||!Number.isInteger(original.windowId))throw Error("ORIGINAL_TASK_WINDOW_UNAVAILABLE");
   const windowId=original.windowId,reuseGroup=Number.isInteger(original.groupId)&&original.groupId>=0;
@@ -4800,7 +4789,17 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       const latest=await readGalleryTask(taskId);
       if(!sameTask(latest)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
       const confirmed=await confirmedGalleryTabs(latest);
-      const galleryWindowId=await verifiedGalleryTaskWindow(taskId,invokingGalleryTabId);
+      const galleryWindowId=await (async()=>{
+      if(!Number.isInteger(invokingGalleryTabId))return null;
+      const galleryTab=await chrome.tabs.get(invokingGalleryTabId).catch(()=>null);
+      if(!galleryTab||galleryTab.id!==invokingGalleryTabId||!Number.isInteger(galleryTab.windowId)||galleryTab.pendingUrl||!galleryTab.url)return null;
+      try{
+        const actual=new URL(galleryTab.url),expected=new URL(chrome.runtime.getURL("gallery.html"));
+        if(actual.origin!==expected.origin||actual.pathname!==expected.pathname||
+           actual.searchParams.getAll("task").length!==1||actual.searchParams.get("task")!==taskId)return null;
+        return galleryTab.windowId;
+      }catch{return null;}
+    })();
       const fallbackWindowId=galleryWindowId??collectorWindows.get(taskId);
       const recovered=await recoverCollectorGroup(taskId,confirmed,engine.id,fallbackWindowId,latest.engineTabs,latest);
       return createRetryCollectorTab(buildEngineUrl(engine,value),recovered,taskId,data.pageTitle||`镜搜 · ${engine.name} 重搜`);

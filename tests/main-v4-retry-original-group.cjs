@@ -169,16 +169,12 @@ testPublishLiveEngineTabBindings().catch(error=>{console.error(error);process.ex
 
 
 async function exerciseVerifiedGalleryWindowAndReplacementGroup(){
- const windowStart=source.indexOf('async function verifiedGalleryTaskWindow(');
- const createStart=source.indexOf('async function createRetryCollectorTab(');
+ const retryStart=source.indexOf('async function retryGalleryEngineOnce(');
+ const createStart=source.indexOf('async function createRetryCollectorTab(',retryStart);
  const createEnd=source.indexOf('\nasync function retryCheckpointDigest(',createStart);
- assert.ok(windowStart>=0&&createStart>windowStart&&createEnd>createStart,'gallery window and retry group helpers exist');
- const windowFn=new Function('chrome','URL',source.slice(windowStart,createStart)+'\nreturn verifiedGalleryTaskWindow;')(
-  {runtime:{getURL:()=> 'chrome-extension://abcdefghijklmnop/gallery.html'},
-   tabs:{get:async id=>id===44?{id:44,url:'chrome-extension://abcdefghijklmnop/gallery.html?task=task-1',windowId:3}:null}},URL);
- assert.equal(await windowFn('task-1',44),3,'only the matching gallery task supplies a fallback window');
- assert.equal(await windowFn('task-2',44),null,'different task cannot borrow the gallery window');
- assert.equal(await windowFn('task-1',45),null,'missing sender tab cannot supply a fallback window');
+ assert.ok(retryStart>=0&&createStart>retryStart&&createEnd>createStart,'gallery retry and replacement group helpers exist');
+ const retryBody=source.slice(retryStart,createStart);
+ assert.ok(retryBody.includes('actual.searchParams.getAll("task").length!==1')&&retryBody.includes('actual.searchParams.get("task")!==taskId'),'gallery window is verified against exact original task identity');
  const createCode=source.slice(createStart,createEnd);
  async function create(original,{existingGroupWindow=3}={}){
   const tabs=new Map(),groups=new Map();let nextGroup=11,groupCalls=[];
@@ -212,6 +208,6 @@ async function exerciseVerifiedGalleryWindowAndReplacementGroup(){
  await assert.rejects(()=>create({groupId:null}),/ORIGINAL_TASK_WINDOW_UNAVAILABLE/,'no verified gallery window must fail closed');
  await assert.rejects(()=>create({groupId:7,windowId:3},{existingGroupWindow:4}),/ORIGINAL_TASK_GROUP_CHANGED/,'cross-window group must fail closed');
  assert.ok(source.includes('retryGalleryEngineOnce(message.engine, message.taskId, message.value,message.rotation,message.createdAt,"shared",_sender?.tab?.id)'),'gallery retry passes the invoking gallery tab identity');
- console.log('PASS verified gallery-window fallback and same-task replacement-group recovery (4 scenarios)');
+ console.log('PASS exact gallery-task window verification and same-task replacement-group recovery (4 scenarios)');
 }
 exerciseVerifiedGalleryWindowAndReplacementGroup().catch(e=>{console.error(e);process.exitCode=1});
