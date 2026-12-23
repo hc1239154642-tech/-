@@ -261,6 +261,27 @@
   return button?{status:"button-ready",button,metrics:{...metrics,entryControls:targets.length}}:{status:"not-found",metrics:{...metrics,entryControls:0}};
  }
 
+ function scanProviderPanelInput(type,root){
+  const spec=SPECIFIC[type],probe=queryDeepSnapshot(root,"input[type='file']",true);
+  const onlyCrossOrigin=!probe.complete&&probe.truncationReasons?.length>0&&
+    probe.truncationReasons.every(reason=>reason==="frame-cross-origin");
+  const metrics={fileInputs:probe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0,
+    probeComplete:probe.complete,excludedCrossOriginFrames:probe.excludedCrossOriginFrames||0,
+    scannedFrames:probe.scannedFrames||0,probeStrategy:"provider-panel-scoped"};
+  if(!probe.complete&&!onlyCrossOrigin)return incompleteProbe(probe,metrics);
+  const eligible=[...new Set(probe.items)].filter(node=>{
+    let panel=false;try{panel=Boolean(node.closest?.(spec.panel));}catch{return false;}
+    const accept=String(node.getAttribute?.("accept")||node.accept||"").toLowerCase();
+    return panel&&safeFileInput(node,{allowFile:true})&&
+      /image\/|\.(?:jpe?g|png|webp|gif|bmp|avif|heic|heif)/i.test(accept);
+  });
+  metrics.eligibleInputs=eligible.length;metrics.rankedInputs=eligible.length;
+  if(eligible.length>1)return {status:"ambiguous",metrics};
+  if(!eligible.length)return onlyCrossOrigin?incompleteProbe(probe,metrics):{status:"not-found",metrics};
+  const input=eligible[0];
+  return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,metrics};
+ }
+
  function scanProviderEntryButton(type,root){
   const spec=SPECIFIC[type],frames=type==="google"||type==="bing"||type==="baidu";
   const probe=queryDeepSnapshot(root,spec.button,frames);
@@ -564,7 +585,9 @@
   // still has to match one of the exact IDs during the next scan.
   if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId)){
     const exact=exactHostInput("bing",root);
-    return exact||scanProviderEntryButton("bing",root);
+    if(exact&&exact.status!=="not-found")return exact;
+    const panel=scanProviderPanelInput("bing",root);
+    return panel.status!=="not-found"?panel:scanProviderEntryButton("bing",root);
   }
   if(pinterestId(engineId))return pinterestSurface(root);
   const specific=/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId)?"google":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId)?"bing":engineId==="baidu"?"baidu":engineId==="sogou-visual"?"sogou":null;

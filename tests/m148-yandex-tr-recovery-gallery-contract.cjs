@@ -2,13 +2,13 @@
 const A=require('node:assert/strict'),fs=require('node:fs');
 const Confirm=require('../adapters/upload-confirmation');
 const Session=require('../adapters/upload-result-session');
-const bg=fs.readFileSync('background.js','utf8'),upload=fs.readFileSync('adapters/upload-rules.js','utf8'),results=fs.readFileSync('adapters/result-rules.js','utf8');
+const bg=fs.readFileSync('background.js','utf8'),visualEntry=fs.readFileSync('adapters/visual-entry.js','utf8'),upload=fs.readFileSync('adapters/upload-rules.js','utf8'),results=fs.readFileSync('adapters/result-rules.js','utf8');
 const yandex=bg.slice(bg.indexOf('function inspectYandexTrLanding'),bg.indexOf('// Read-only retry on a late-rendered CBIR page'));
 A.ok(yandex.includes('yandex.com.tr')&&yandex.includes('/gorsel/search')&&yandex.includes('rpt')&&yandex.includes('imageview'));
 A.ok(upload.includes('"yandex-tr": { selectors: ["input.CbirCore-FileInput[type=file]"], timeoutMs: 30000 }'));
-A.ok(bg.includes('if(engineId==="yandex-tr"){')&&bg.includes('if(exact)return exact;')&&
- bg.includes('const button=chooseControl(root,"yandex");')&&
- bg.includes('return button?{status:"button-ready",button}:{status:"not-found"};'),
+A.ok(visualEntry.includes('if(engineId==="yandex-tr"){')&&visualEntry.includes('if(exact)return exact;')&&
+ visualEntry.includes('const button=chooseControl(root,"yandex");')&&
+ visualEntry.includes('return button?{status:"button-ready",button}:{status:"not-found"};'),
  'Yandex TR may open a semantic CBIR picker but never ranks generic file inputs');
 
 A.ok(results.includes('"yandex-tr": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" }'));

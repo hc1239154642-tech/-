@@ -7,7 +7,7 @@ const background=fs.readFileSync('background.js','utf8');
 const collector=fs.readFileSync('resource/collector.js','utf8');
 A.ok(engines.includes('https://yandex.com.tr/gorsel/search?rpt=imageview&img_url={imageUrl}'),'Yandex TR URL template retained');
 A.ok(engines.includes('id: "yandex-tr"'),'Yandex TR engine identity retained');
-A.ok(upload.includes('"yandex-tr": { selectors: ["input.CbirCore-FileInput[type=file]", "input[type=\'file\']"], timeoutMs: 30000 }'),'Yandex TR upload selector priority retained');
+A.ok(upload.includes('"yandex-tr": { selectors: ["input.CbirCore-FileInput[type=file]"], timeoutMs: 30000 }'),'Yandex TR upload selector remains exact-only');
 A.ok(results.includes('"yandex-tr": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" }'),'Yandex TR result parser retained');
 for(const marker of ['inspectYandexTrLanding','readinessWithYandexTrRetry','YANDEX_TR_REUPLOAD_STARTED','YANDEX_TR_REUPLOAD_SUCCESS','YANDEX_TR_LATE_RESULT_RESUMED','lateRoute'])A.ok(background.includes(marker),'missing Yandex TR recovery evidence '+marker);
 A.ok(background.includes('https://yandex.com.tr/gorsel/search?rpt=imageview'),'Yandex TR upload landing route retained');

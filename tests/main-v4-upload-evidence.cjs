@@ -3,7 +3,7 @@ function entryTests(source){
  const mod={exports:{}};new Function("module",source)(mod);const api=mod.exports;
  const check=(x,m)=>{if(!x)throw Error(m)};let n=0;
  const make=({id="",name="",accept="",panel=false,disabled=false,label="",explicit=false}={})=>{
-  const node={disabled,parentElement:{id:"",className:"",getAttribute:()=>""},
+  const node={localName:"input",type:"file",isConnected:true,disabled,parentElement:{id:"",className:"",getAttribute:()=>""},
    getAttribute:k=>({id,name,accept,"aria-label":label}[k]||""),hasAttribute:()=>false,
    matches:s=>(explicit&&s.includes("sbi"))||(!!label&&s.includes("以圖片搜尋")),closest:s=>panel&&s.includes("sbi")?{}:null,
    textContent:label,getBoundingClientRect:()=>({width:25,height:25}),click(){}};
