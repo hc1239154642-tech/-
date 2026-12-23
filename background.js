@@ -3604,7 +3604,7 @@ function inspectVisualSearchResults(engineId, uploadStartUrl, trustedUploadConfi
   const ready=!sogouSiteError && (
     (imageSearchRoute && location.href!==uploadStartUrl &&
       (imageCount>=2 || resultCards>=1) &&
-      (engineId!=="bing-visual" || trustedUploadConfirmed && bingUploadSurfaceEvidence) ||
+      (engineId!=="bing-visual" || trustedUploadConfirmed && bingUploadSurfaceEvidence)) ||
     bingResultEvidence);
   return {ready,url:location.origin+location.pathname,imageCount,resultCards,
     imageSearchRoute,bingVisualSurface,bingDedicatedUploadRoute,bingUploadSurfaceEvidence,bingResultEvidence,bingCardCount,sogouSiteError};
