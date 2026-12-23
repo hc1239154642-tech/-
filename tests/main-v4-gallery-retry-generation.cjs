@@ -181,27 +181,25 @@ const writerStart=source.indexOf('function writeGalleryTask(');
 const writerEnd=source.indexOf('\nfunction rollbackPendingGallery(',writerStart);
 A.ok(writerStart>=0&&writerEnd>writerStart,'production gallery writer boundaries');
 const writerSource=source.slice(writerStart,writerEnd);
-function makeWriter(seed,afterLock){
+function makeWriter(seed){
  const data=JSON.parse(JSON.stringify(seed));
  const clone=value=>value===undefined?undefined:JSON.parse(JSON.stringify(value));
+ let nextWrite=null;
  const storage={
   data,
   get:async names=>{
    const keys=Array.isArray(names)?names:[names];
    return Object.fromEntries(keys.filter(key=>Object.hasOwn(data,key)).map(key=>[key,clone(data[key])]));
   },
-  set:async values=>{for(const [key,value] of Object.entries(values))data[key]=clone(value);},
+  set:async values=>{
+   for(const [key,value] of Object.entries(values))data[key]=clone(value);
+   const queued=nextWrite;nextWrite=null;
+   if(queued)queued(storage);
+  },
   remove:async names=>{for(const key of Array.isArray(names)?names:[names])delete data[key];}
  };
  const chrome={storage:{local:storage}};
- const quality={
-  withGalleryStorage:async(_locks,action)=>{
-   const result=await action();
-   if(afterLock)await afterLock(storage);
-   return result;
-  },
-  preserveGalleryEvidence:snapshot=>snapshot
- };
+ const quality={withGalleryStorage:async(_locks,action)=>action(),preserveGalleryEvidence:snapshot=>snapshot};
  const write=new Function('chrome','navigator','JingSouGalleryQuality','isGalleryRetryGeneration',
   'galleryStorageKey','galleryGenerationMatches','sanitizeGallerySourceProvenance',
   'let galleryWriteQueue=Promise.resolve();\n'+writerSource+'\nreturn writeGalleryTask;')(
@@ -210,33 +208,40 @@ function makeWriter(seed,afterLock){
    (row,task,generation)=>row?.taskId===task&&Number(row.createdAt)===Number(generation),
    snapshot=>snapshot
   );
- return {write,storage};
+ return {write,storage,queueNextWrite:fn=>{nextWrite=fn;}};
 }
 (async()=>{
  const key='galleryTask:'+taskId;
  const ownCheckpoint={...checkpoint};
  const initial={taskId,createdAt:generation,galleryWriteRevision:1,images:[],
   engineStatuses:{'bing-visual':{status:'searching'}}};
- const snapshot={...initial,engineStatuses:{...initial.engineStatuses,'bing-visual':{status:'searching',recoveryCheckpoint:ownCheckpoint}}};
+ const firstSnapshot={...initial,engineStatuses:{...initial.engineStatuses,'bing-visual':{status:'searching',recoveryCheckpoint:ownCheckpoint}}};
  const nextCheckpoint={...ownCheckpoint,checkpointDigest:'b'.repeat(64)};
- const harness=makeWriter({[key]:initial},async storage=>{
-  const live=storage.data[key];
-  await storage.set({[key]:{...live,galleryWriteRevision:3,
-   engineStatuses:{...live.engineStatuses,'bing-visual':{...live.engineStatuses['bing-visual'],recoveryCheckpoint:nextCheckpoint}}}});
- });
- const ownReadback=await harness.write(snapshot,false,()=>true,{returnReadback:true});
- A.equal(ownReadback.galleryWriteRevision,2,'writer returns its own committed revision');
+ const secondSnapshot={...firstSnapshot,galleryWriteRevision:2,
+  engineStatuses:{...firstSnapshot.engineStatuses,'bing-visual':{status:'searching',recoveryCheckpoint:nextCheckpoint}}};
+ const harness=makeWriter({[key]:initial});
+ let secondWrite=null;
+ // The second real writer is queued during the first chrome.storage.local.set.
+ // Both calls share the same production galleryWriteQueue closure.
+ harness.queueNextWrite(()=>{secondWrite=harness.write(secondSnapshot,false,()=>true,{returnReadback:true});});
+ const firstWrite=harness.write(firstSnapshot,false,()=>true,{returnReadback:true});
+ const ownReadback=await firstWrite;
+ A.ok(secondWrite&&typeof secondWrite.then==='function','second production writer was queued');
+ A.equal(ownReadback.galleryWriteRevision,2,'first writer returns its own committed revision');
  A.equal(ownReadback.engineStatuses['bing-visual'].recoveryCheckpoint.checkpointDigest,ownCheckpoint.checkpointDigest,
-  'writer returns its own checkpoint inside the storage lock');
+  'first writer returns its own checkpoint inside the storage lock');
  A.equal(assertReadback(ownReadback,taskId,generation,'bing-visual',ownCheckpoint,payload).checkpointDigest,
-  ownCheckpoint.checkpointDigest,'transaction-local proof validates');
+  ownCheckpoint.checkpointDigest,'first transaction-local proof validates');
+ const secondReadback=await secondWrite;
+ A.equal(secondReadback.galleryWriteRevision,3,'second writer commits after the first');
+ A.equal(secondReadback.engineStatuses['bing-visual'].recoveryCheckpoint.checkpointDigest,nextCheckpoint.checkpointDigest,
+  'second writer has its own checkpoint readback');
  const later=(await harness.storage.get(key))[key];
- A.equal(later.galleryWriteRevision,3,'later legitimate writer completed after lock release');
+ A.equal(later.galleryWriteRevision,3,'latest named task reflects the second writer');
  A.equal(later.engineStatuses['bing-visual'].recoveryCheckpoint.checkpointDigest,nextCheckpoint.checkpointDigest,
-  'later writer state is observable after the first transaction');
+  'latest task state is independently visible after the two commits');
  A.throws(()=>assertReadback(later,taskId,generation,'bing-visual',ownCheckpoint,payload),
   error=>error.readbackPart==='CHECKPOINT_DIGEST',
-  'an unlocked reread would falsely invalidate an already committed transaction');
- console.log('PASS retry checkpoint returns transaction-local readback under an immediate subsequent writer');
+  'a post-queue unlocked reread would falsely invalidate the first committed transaction');
+ console.log('PASS retry checkpoint transaction-local readback under two queued production writers');
 })().catch(error=>{console.error(error);process.exitCode=1});
-
