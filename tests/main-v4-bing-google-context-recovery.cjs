@@ -1,5 +1,6 @@
 'use strict';
 const A=require('node:assert/strict');
+const fs=require('node:fs');
 const R=require('../search-result-readiness');
 const Read=require('../adapters/read-recovery');
 const Session=require('../adapters/upload-result-session');
@@ -137,3 +138,34 @@ async function read(engine,url,session){
 
  console.log('TOTAL 5 provider groups PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+
+// bcid + FORM=SBIIRP may persist on ordinary keyword-result pages.
+const background=fs.readFileSync('background.js','utf8');
+const inspectStart=background.indexOf('function inspectVisualSearchResults(');
+const inspectEnd=background.indexOf('\n// Use the same actual parser before any scroll.',inspectStart);
+A.ok(inspectStart>=0&&inspectEnd>inspectStart);
+const inspectSource=background.slice(inspectStart,inspectEnd);
+function bingProbe({path='/search',search='?q=x&bcid=fixture-bcid&FORM=SBIIRP',text='Search results',visual=false,trusted=true,imageCount=30,cardCount=30}={}){
+ const href='https://www.bing.com'+path+search,marker=visual?{}:null;
+ const doc={images:Array.from({length:imageCount},()=>({naturalWidth:300,naturalHeight:220,width:300,height:220})),body:{innerText:text},
+  querySelector:s=>s.includes('visual')&&marker?marker:null,
+  querySelectorAll:s=>s==='[data-state]'?[]:s.startsWith('a.iusc')?Array.from({length:cardCount},()=>({})):[]};
+ const loc={hostname:'www.bing.com',pathname:path,search,origin:'https://www.bing.com',href};
+ const fn=new Function('location','document','URLSearchParams',inspectSource+'\nreturn inspectVisualSearchResults;')(loc,doc,URLSearchParams);
+ return fn('bing-visual','https://www.bing.com/images',trusted);
+}
+const generic=bingProbe();
+A.equal(generic.imageSearchRoute,true);A.equal(generic.bingVisualSurface,false);
+A.equal(generic.bingResultEvidence,false);A.equal(generic.ready,false,'generic bcid/FORM image cards cannot pass');
+const visual=bingProbe({text:'Visual matches',visual:true,imageCount:4,cardCount:4});
+A.equal(visual.bingResultEvidence,true);A.equal(visual.ready,true);
+A.equal(bingProbe({text:'Visual matches',visual:true,trusted:false,imageCount:4,cardCount:4}).ready,false);
+const dedicated=bingProbe({path:'/images/searchbyimage',search:'?cbir=sbi&insightsToken=upload-1',imageCount:4,cardCount:4});
+A.equal(dedicated.bingDedicatedUploadRoute,true);A.equal(dedicated.bingResultEvidence,true);A.equal(dedicated.ready,true);
+const waitStart=background.indexOf('async function waitForVisualSearchResults(');
+const waitEnd=background.indexOf('\nasync function runConcurrent(',waitStart);
+const waitSource=background.slice(waitStart,waitEnd);
+A.ok(waitSource.includes('result?.bingResultEvidence!==true'));
+A.ok(waitSource.includes('candidate=result?.ready===true && result?.bingResultEvidence===true'));
+console.log('PASS Bing rejects generic bcid/FORM cards and confirms attributable visual-result evidence');

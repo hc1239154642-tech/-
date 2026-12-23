@@ -121,3 +121,13 @@ exerciseTrObservedCards(bg).catch(e=>{console.error(e);process.exitCode=1});
 const trAdmission=new Function('URL',bg.slice(bg.indexOf('function allowedRegionalEntry('),bg.indexOf('async function resolveQueuedEntry('))+bg.slice(bg.indexOf('function isYandexTrUploadRoute('),bg.indexOf('function directUploadSelector('))+'\nreturn allowedRegionalEntry;')(URL);
 for(const [url,want] of [['https://yandex.com.tr/',true],['https://yandex.com.tr/gorsel/search?rpt=imageview',true],['https://yandex.kz/',false],['https://yandex.com.tr/gorsel/search?rpt=imageview&cbir_id=x',false],['https://yandex.com.tr/gorsel/search?rpt=imageview&rpt=imageview',false],['https://yandex.com.tr/#foo',false]])A.equal(trAdmission({id:'yandex-tr',category:'reverse'},url),want);
 console.log('PASS TR upload market and landing route identity');
+
+
+const directProbeStart=bg.indexOf('async function probeDirectUploadControl(');
+const directProbeEnd=bg.indexOf('// Page preparation is outside the foreground lock.',directProbeStart);
+A.ok(directProbeStart>=0&&directProbeEnd>directProbeStart);
+const directProbeSource=bg.slice(directProbeStart,directProbeEnd);
+A.ok(directProbeSource.includes('["yandex.com.tr","www.yandex.com.tr"].includes(location.hostname)')&&
+ directProbeSource.includes('if(exact.length!==1||exact[0]!==hits[0])return false;'),
+ 'Yandex TR direct lane rejects competing known exact file-input identities');
+console.log('PASS Yandex TR direct upload target requires unique recognized input identity');

@@ -2906,9 +2906,16 @@ async function probeDirectUploadControl(tabId,entryUrl,engine,isCurrent,expected
     try{rows=await chrome.scripting.executeScript({target:documentId?{tabId,documentIds:[documentId]}:{tabId,frameIds:[0]},args:[selector,entryUrl],func:(sel,url)=>{
       if(location.href!==url||!document.body||document.readyState==="loading"||document.querySelector('input[type=password],iframe[src*=captcha i],[id*=captcha i]'))return false;
       const hits=[...document.querySelectorAll(sel)];
-      // A KZ legacy picker alongside the new CBIR input is ambiguous;
-      // do not admit it to the direct lane before runtime's final guard.
+      // A KZ legacy picker or a competing Yandex TR exact file input makes
+      // the direct lane ambiguous. Mirror the adapter's recognized identities.
       if(sel==="input.CbirCore-FileInput[type=file]"&&location.hostname==="yandex.kz"&&document.querySelector("input[type=file]#image-search.image-search__picker"))return false;
+      if(sel==="input.CbirCore-FileInput[type=file]"&&["yandex.com.tr","www.yandex.com.tr"].includes(location.hostname)){
+        const exact=[...document.querySelectorAll("input[type=file]")].filter(input=>{
+          const classes=String(input.getAttribute("class")||"").split(/\s+/);
+          return input.id==="image-search"||classes.includes("image-search__picker")||classes.includes("CbirCore-FileInput");
+        });
+        if(exact.length!==1||exact[0]!==hits[0])return false;
+      }
       return hits.length===1&&hits[0].isConnected&&!hits[0].matches(':disabled,[capture],[aria-disabled=true]')&&!hits[0].closest('[inert],[aria-disabled=true]')&&!hits[0].files?.length;
     }});}catch{return null;}
     const r=Array.isArray(rows)&&rows.length===1?rows[0]:null;
@@ -3568,16 +3575,19 @@ function inspectVisualSearchResults(engineId, uploadStartUrl, trustedUploadConfi
   const bingCardCount=bingHost ? document.querySelectorAll("a.iusc,[m],[data-m],[data-itemid],[class*='imgpt'],[class*='visual'][class*='result']").length : 0;
   const bingNavigated=bingHost && location.href!==uploadStartUrl &&
     !["/","/images","/images/"].includes(path);
-  const bingResultEvidence=trustedUploadConfirmed && bingNavigated &&
-    (bingRouteHint && (bingCardCount>=1||imageCount>=2));
+  const bingDedicatedUploadRoute=bingHost &&
+    (path==="/images/searchbyimage"||path==="/images/search") &&
+    (present("insightsToken")||query.get("iss")==="sbi"||query.get("cbir")==="sbi"||present("imgurl"));
+  const bingUploadSurfaceEvidence=bingVisualSurface || bingDedicatedUploadRoute;
+  const bingResultEvidence=trustedUploadConfirmed && bingNavigated && bingRouteHint &&
+    bingUploadSurfaceEvidence && (bingCardCount>=1||imageCount>=2);
   const ready=!sogouSiteError && (
     (imageSearchRoute && location.href!==uploadStartUrl &&
       (imageCount>=2 || resultCards>=1) &&
-      (engineId!=="bing-visual" || bingVisualSurface ||
-       (trustedUploadConfirmed && bing) || (path.startsWith("/images/searchbyimage")&&resultCards>=1))) ||
+      (engineId!=="bing-visual" || trustedUploadConfirmed && bingUploadSurfaceEvidence) ||
     bingResultEvidence);
   return {ready,url:location.origin+location.pathname,imageCount,resultCards,
-    imageSearchRoute,bingVisualSurface,bingResultEvidence,bingCardCount,sogouSiteError};
+    imageSearchRoute,bingVisualSurface,bingDedicatedUploadRoute,bingUploadSurfaceEvidence,bingResultEvidence,bingCardCount,sogouSiteError};
 }
 
 // Use the same actual parser before any scroll. Local upload evidence must
@@ -3613,6 +3623,18 @@ async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uplo
             if(result?.sogouSiteError)throw Error("SOGOU_SITE_REJECTED_UPLOAD: 搜狗页面明确显示上传失败/检查网络");
             if(!result)throw Error("结果页预检不可读");
           }
+          // Bing route parameters may persist on ordinary keyword pages. Require
+          // this task's handoff and visual-result evidence in the same document.
+          if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id)){
+            const receipt=await session.capture(tab.url);
+            expectedDocument=receipt.documentId;
+            const [{result}]=await executePageScript(tabId,{expectedUrl:receipt.url,documentId:expectedDocument},{target:{tabId},func:inspectVisualSearchResults,args:[engine.id,uploadStartUrl,true]});
+            if(!result?.ready||result?.bingResultEvidence!==true){
+              last="Bing 已出现搜索上下文，但尚未观察到可归属本次上传的视觉结果证据";
+              await (budget?budget.pause(1200):new Promise(resolve=>setTimeout(resolve,1200)));
+              continue;
+            }
+          }
           const first=await readBoundReadinessImages(tabId,engine,tab.url,session,expectedDocument);if(first)return first;
         }catch(error){if(/RESULT_NAVIGATION_PENDING/.test(String(error?.message||error))){await (budget?budget.pause(1200):new Promise(resolve=>setTimeout(resolve,1200)));continue;}if(/SOGOU_SITE_REJECTED_UPLOAD|TASK_CHANGED|SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|RESULT_CONTEXT_CHANGED/.test(String(error?.message||error)))throw error;last="结果图片尚不可读";}
       }
@@ -3632,7 +3654,8 @@ async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uplo
         try{
           const page=new URL(tab?.url||"");
           const imageRoute=JingSouResultReadiness.resultRoute(engine.id,page.href);
-          candidate=/(^|\.)bing\.com$/i.test(page.hostname) &&
+          candidate=result?.ready===true && result?.bingResultEvidence===true &&
+            /(^|\.)bing\.com$/i.test(page.hostname) &&
             page.href!==uploadStartUrl && !["/","/images","/images/"].includes(page.pathname) &&
             imageRoute;
         }catch{}
@@ -3703,7 +3726,7 @@ async function readGalleryTask(taskId) {
 }
 
 let galleryWriteQueue = Promise.resolve();
-function writeGalleryTask(snapshot, activate = false, canWrite = () => true) {
+function writeGalleryTask(snapshot, activate = false, canWrite = () => true, options = {}) {
   galleryWriteQueue = galleryWriteQueue.catch(() => {}).then(() => JingSouGalleryQuality.withGalleryStorage(navigator.locks,async () => {
     if (!snapshot?.taskId) throw Error("GALLERY_TASK_ID_REQUIRED");
     if(!isGalleryRetryGeneration(snapshot.createdAt))throw Error("GALLERY_TASK_GENERATION_INVALID");
@@ -3740,7 +3763,9 @@ function writeGalleryTask(snapshot, activate = false, canWrite = () => true) {
       const readback=(await chrome.storage.local.get(Object.keys(values)))||{};
       if(stable(readback[key])!==stable(merged))throw Error("GALLERY_WRITE_READBACK_MISMATCH");
       if(writeAlias&&stable(readback.extractedImages)!==stable(merged))throw Error("GALLERY_ALIAS_READBACK_MISMATCH");
-      return current;
+      // Return the exact named record read back inside the storage lock when a caller needs
+      // transaction-local evidence. A later unlocked read may observe a newer legitimate write.
+      return options?.returnReadback===true ? readback[key] : current;
     }catch(error){
       const latest=(await chrome.storage.local.get(Object.keys(values)))||{},restore={},remove=[];
       for(const name of Object.keys(values)){
@@ -4446,6 +4471,23 @@ function retryCheckpointPayloadReadbackMatches(stored,expected){
   return stable(stored)===stable(expected);
 }
 
+function assertRetryCheckpointReadback(persisted,taskId,generation,engineId,checkpoint,stagedPayload){
+  let readbackPart="";
+  if(!galleryGenerationMatches(persisted,taskId,generation))readbackPart="TASK_GENERATION";
+  else{
+    const stored=persisted?.engineStatuses?.[engineId]?.recoveryCheckpoint;
+    if(stored?.checkpointDigest!==checkpoint?.checkpointDigest)readbackPart="CHECKPOINT_DIGEST";
+    else if(!retryCheckpointPayloadReadbackMatches(stored?.stagedPayload,stagedPayload))readbackPart="STAGED_PAYLOAD";
+  }
+  if(readbackPart){
+    const error=Error("RETRY_CHECKPOINT_READBACK_MISMATCH");
+    error.readbackPart=readbackPart;
+    throw error;
+  }
+  return persisted.engineStatuses[engineId].recoveryCheckpoint;
+}
+
+
 function retryStagedPayloadSnapshot(rows,engineId){
   if(!Array.isArray(rows)||rows.length>300||typeof engineId!=="string"||!engineId)return null;
   try{
@@ -4580,7 +4622,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
   if (!taskId || (data.running&&["pending","searching","continuing"].includes(data.engineStatuses?.[engine.id]?.status))) throw new Error("此引擎正在搜索或续采，请稍后重试");
   const mutate=lease.mutate|| (action=>action());
   const writeRetry=async snapshot=>{
-    const written=await writeGalleryTask(snapshot,false,row=>sameTask(row)&&lease.current());
+    const written=await writeGalleryTask(snapshot,false,row=>sameTask(row)&&lease.current(),{returnReadback:true});
     if(written===false)throw Error("SEARCH_TASK_CHANGED");
     return written;
   };
@@ -4638,12 +4680,8 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       checkpointDigest:Array.from(new Uint8Array(proofDigest),value=>value.toString(16).padStart(2,"0")).join(""),
       updatedAt:Date.now(),requiresUserAction:true,replaySafe:false};
     statuses[engine.id]={...statuses[engine.id],...(details.statusPatch||{}),recoveryCheckpoint:checkpoint};
-    await writeRetry({...latest,engineStatuses:{...latest.engineStatuses,[engine.id]:statuses[engine.id]},running:true,updatedAt:Date.now()});
-    const persisted=await readGalleryTask(taskId);
-    const stored=persisted?.engineStatuses?.[engine.id]?.recoveryCheckpoint;
-    if(!sameTask(persisted)||stored?.checkpointDigest!==checkpoint.checkpointDigest||
-       !retryCheckpointPayloadReadbackMatches(stored?.stagedPayload,stagedPayload))
-      throw Error("RETRY_CHECKPOINT_READBACK_MISMATCH");
+    const persisted=await writeRetry({...latest,engineStatuses:{...latest.engineStatuses,[engine.id]:statuses[engine.id]},running:true,updatedAt:Date.now()});
+    assertRetryCheckpointReadback(persisted,taskId,generation,engine.id,checkpoint,stagedPayload);
     return checkpoint;
   });
   // On worker restart the cache is empty; derive group membership only

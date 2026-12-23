@@ -139,3 +139,36 @@ async function verifyGalleryEvidenceGenerationFence(){
 verifyGalleryEvidenceGenerationFence().then(()=>{
  console.log('PASS gallery retry generation identity and evidence fences (number, numeric string, malformed, stale and generation-zero cases)');
 }).catch(error=>{console.error(error);process.exitCode=1;});
+
+
+// Retry checkpoint persistence consumes the exact storage-lock readback,
+// so a later write cannot retroactively invalidate this transaction.
+const cmpStart=source.indexOf('function retryCheckpointPayloadReadbackMatches(');
+const cmpEnd=source.indexOf('\nfunction assertRetryCheckpointReadback(',cmpStart);
+A.ok(cmpStart>=0&&cmpEnd>cmpStart,'canonical checkpoint payload comparator');
+const cmp=new Function(source.slice(cmpStart,cmpEnd)+'\nreturn retryCheckpointPayloadReadbackMatches;')();
+const helperStart=source.indexOf('function assertRetryCheckpointReadback(');
+const helperEnd=source.indexOf('\nfunction retryStagedPayloadSnapshot(',helperStart);
+A.ok(helperStart>=0&&helperEnd>helperStart,'checkpoint diagnostic helper');
+const assertReadback=new Function('galleryGenerationMatches','retryCheckpointPayloadReadbackMatches',source.slice(helperStart,helperEnd)+'\nreturn assertRetryCheckpointReadback;')(resolve.galleryGenerationMatches,cmp);
+A.ok(source.includes('function writeGalleryTask(snapshot, activate = false, canWrite = () => true, options = {})'));
+A.ok(source.includes('return options?.returnReadback===true ? readback[key] : current;'));
+const wrStart=source.indexOf('const writeRetry=async snapshot=>{');
+const wrEnd=source.indexOf('};',wrStart)+2;
+A.ok(source.slice(wrStart,wrEnd).includes('{returnReadback:true}'));
+const cpStart=source.indexOf('const persistRetryCheckpoint=async');
+const cpEnd=source.indexOf('// On worker restart',cpStart);
+const cp=source.slice(cpStart,cpEnd);
+A.equal((cp.match(/readGalleryTask\(taskId\)/g)||[]).length,1,'unlocked post-write reread is absent');
+A.ok(cp.includes('assertRetryCheckpointReadback(persisted,'));
+const taskId='checkpoint-race-task',generation=123456;
+const payload={version:1,engineId:'bing-visual',count:0,byteLength:2,serialized:'[]'};
+const checkpoint={checkpointDigest:'a'.repeat(64),stagedPayload:payload};
+const persisted={taskId,createdAt:generation,engineStatuses:{'bing-visual':{recoveryCheckpoint:checkpoint}}};
+A.equal(assertReadback(persisted,taskId,generation,'bing-visual',checkpoint,payload),checkpoint);
+const reordered={...persisted,engineStatuses:{'bing-visual':{recoveryCheckpoint:{checkpointDigest:checkpoint.checkpointDigest,stagedPayload:{serialized:'[]',byteLength:2,count:0,engineId:'bing-visual',version:1}}}}};
+A.equal(assertReadback(reordered,taskId,generation,'bing-visual',checkpoint,payload).checkpointDigest,checkpoint.checkpointDigest);
+A.throws(()=>assertReadback({...persisted,createdAt:generation+1},taskId,generation,'bing-visual',checkpoint,payload),e=>e.readbackPart==='TASK_GENERATION');
+A.throws(()=>assertReadback({...persisted,engineStatuses:{'bing-visual':{recoveryCheckpoint:{...checkpoint,checkpointDigest:'b'.repeat(64)}}}},taskId,generation,'bing-visual',checkpoint,payload),e=>e.readbackPart==='CHECKPOINT_DIGEST');
+A.throws(()=>assertReadback({...persisted,engineStatuses:{'bing-visual':{recoveryCheckpoint:{...checkpoint,stagedPayload:{...payload,serialized:'[1]'}}}}},taskId,generation,'bing-visual',checkpoint,payload),e=>e.readbackPart==='STAGED_PAYLOAD');
+console.log('PASS retry checkpoint atomic readback, race isolation and component diagnostics');
