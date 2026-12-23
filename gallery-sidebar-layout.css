@@ -62,3 +62,38 @@
 #engineStrip .engine-tile:is([data-status="pending"],[data-status="continuing"])::after{background:#168bff}
 #engineStrip .engine-tile:is([data-status="site-unreachable"],[data-status="verification-required"],[data-status="interrupted"])::after{background:#e5484d}
 #engineStrip .engine-tile[data-status="saved-results"]::after{background:#64748b}
+
+
+/* Eight primary actions share one aligned 4-row by 2-column grid. */
+.source-card .source-primary-actions{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(4,44px);
+  grid-auto-flow:row;
+  align-items:stretch;
+  gap:8px;
+  width:100%;
+}
+.source-card .source-primary-actions>.source-search-actions,
+.source-card .source-primary-actions>.source-actions{display:contents;}
+.source-card .source-primary-actions button{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  height:44px;
+  margin:0;
+  padding:4px 6px;
+  text-align:center;
+  line-height:1.3;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+@media(max-width:650px){
+  .source-card .source-primary-actions{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:repeat(4,44px);
+  }
+}
