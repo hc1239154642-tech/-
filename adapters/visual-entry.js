@@ -268,7 +268,7 @@
    // Provider-owned stable identifiers are queried directly before the bounded
    // whole-document census. Large unrelated feeds must not hide a positively
    // identified Bing/Google upload input behind the generic 2,500-node cap.
-   const providerSelector=type==="google"?"input[type='file'][name='encoded_image']":type==="bing"?"#sb_fileinput[type='file']":"";
+   const providerSelector=type==="google"?"input[type='file'][name='encoded_image']":type==="bing"?"#sb_fileinput[type='file'],#sbi_file[type='file']":"";
    if(providerSelector){
     let direct=[];
     try{direct=[...new Set(root.querySelectorAll(providerSelector)||[])];}
