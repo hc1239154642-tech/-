@@ -2400,7 +2400,8 @@ AUTHORIZED = {
         'after': ('100644', '73a2d11e5fdfd3d27fd0639af8a09eb7fc03aa77'),
         'tests': [
             {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'a0d10a59a7376b27fc01656bab35d4bf85cfdca9')},
-            {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '848f99f84491243405cd5427920b9f1b3623e448'), {'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')}},
+            {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '848f99f84491243405cd5427920b9f1b3623e448')},
+            {'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')}},
         ],
 
 
@@ -3569,7 +3570,7 @@ PINNED_FILES = (
     ('tests/main-v4-batch-product-dom.py', '13b712805b591c5e9171b3179a675994b61d1749'),
     ('tests/main-v4-original-mime-signature.cjs', '28a022dede784644a0f49a79ba83bb19faa74526'),
     ('tools/main-v4-admission-evidence.cjs', '361370f5ccd946e4e947a86045d52eadfd76f860'),
-    ('tests/main-v4-admission-evidence.cjs', '017920bbd8b3500e3f4528c2f971c9f07e89fa29'),
+    ('tests/main-v4-admission-evidence.cjs', '3c03aede6f848099263ca70c99885d4a28e2b298'),
     ('docs/legacy/branch-assets-b01/23d080c2d2e92c68c10057be6f740ed4c5ee55ec/docs/M155-GENERIC-KEYWORD-PROBE.md', '23d080c2d2e92c68c10057be6f740ed4c5ee55ec'),
     ('docs/legacy/branch-assets-b01/4fcbfb5c7a12400428822d5ce1a58f9f8db0018d/docs/M156-ZNZMO-ROUTE-PROBE.md', '4fcbfb5c7a12400428822d5ce1a58f9f8db0018d'),
     ('docs/legacy/branch-assets-b01/53b06403505c685c73bf0037e5f4b0300c632da9/docs/M148E-KEYWORD-RESULT-PROBE-ROUND2.md', '53b06403505c685c73bf0037e5f4b0300c632da9'),
