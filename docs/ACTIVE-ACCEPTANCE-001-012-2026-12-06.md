@@ -1,3 +1,11 @@
+## 2026-12-23｜PR102-BATCH-10Q｜图库跨引擎重搜群组锚点持久化修复
+
+- **现场问题**：首次以图搜图后，从图库选择首次引擎或首次未选择的其他引擎重搜，出现 `ORIGINAL_TASK_GROUP_UNAVAILABLE`；Yandex KZ Images 与 Google 香港均复现。
+- **精确根因**：`runLiveSearch()` 将首次搜索产生的引擎标签保存在内存对象 `resultData.engineTabs`；但 `publishLiveResults()` 只从持久化的 `existing.engineTabs` 构造并写回标签映射，没有合并本轮 `base.engineTabs`。因此图库可能保存了 `resultPageReceipt`，却没有与之对应的 `engineTabs[engineId]`；Service Worker 重启后 `confirmedGalleryTabs()` 无法匹配回执，`recoverCollectorGroup()` 就失去原任务的可核验标签锚点并返回空群组。
+- **生产修复**：`publishLiveResults()` 现在将本轮 base 中真实创建的 `engineId → tabId` 绑定合并进同一图库任务；保留已有引擎绑定，并对同一 tabId 被两个引擎占用的情况 fail-closed，避免跨引擎身份串线。
+- **回归**：`tests/main-v4-retry-original-group.cjs` 新增三项 `publishLiveResults()` 真实源码抽取测试：首次多引擎标签持久化、跨轮旧绑定保留、跨引擎重复 tabId 冲突拒绝。原有群组文档回执、缓存 ID、任务隔离与导航竞争断言保留。
+- **状态**：SOURCE_PATCHED / TEST_ADDED / GUARD_PIN_UPDATE_PENDING / CI_PENDING / WINDOWS_CHROME_PENDING。不得把本次源码修改表述为真实 Yandex/Google 站点验收通过；PR #102 继续 OPEN / DRAFT，不打包、不合并、不发布。
+
 ## 2026-12-23｜PR102-BATCH-10P｜Google pv4 文件控件 Chromium 身份夹具同步（HEAD c983d9faf08ba83dfccf1aaeb83b94929b962edd）
 
 - **Chromium 失败证据**：Main V4 Run 51287069137 的 CJS 393/393 PASS、Guard/M149 契约通过；唯一离线 Chromium upload identity step 失败原因是 `tests/main-v4-upload-file-identity-chromium.py` 仍向 runtime 传旧单项 `name=encoded_image` directSelector，与生产 runtime 新的双身份精确选择器不一致。
@@ -2240,6 +2248,7 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+**GALLERY-RETRY-ORIGINAL-TASK-GROUP-01｜图库跨引擎重搜原任务群组恢复**：根因已定位为 `publishLiveResults()` 只回写 existing.engineTabs，没有把首次实时搜索的 `base.engineTabs` 持久化；Service Worker 重启后 confirmedGalleryTabs 因缺少引擎标签身份无法验证原群组。当前修复将本轮真实创建的 engineId→tabId 绑定写回同一 task，并加入三项发布回归（多引擎持久化、旧引擎绑定保留、跨引擎 tabId 冲突拒绝）；Guard/完整 CI 待新 HEAD 验证，真实 Windows Chrome 多引擎重搜仍 NOT_RUN。
 **GOOGLE-LENS-UPLOAD-INPUT-IDENTITY-02｜Google 八地区上传失败**：CJS 393/393 PASS，下载证据与七界面离线 Chromium 回归通过；Main admission 的独立 Chromium 文件身份测试暴露旧 fixture 仍传单项 encoded_image selector，已同步合并 selector 并增加 pv4 实机 DOM fixture，等待最新 HEAD 重测。真实 Google/Windows Chrome 仍 NOT_RUN。
 **GOOGLE-LENS-UPLOAD-INPUT-IDENTITY-02｜Google 八地区上传失败**：生产已支持 `name=encoded_image` 和 `jsname=pvR4Pb` 两种精确身份；第一轮新增测试 392/393，唯一失败是旧重复控件 fixture 复制了空 id，现改为跨身份双候选。等待新 HEAD 完整复测；真实 Google/Windows Chrome 仍 NOT_RUN。
 **GOOGLE-LENS-UPLOAD-INPUT-IDENTITY-02｜Google 八地区上传失败**：当前实现识别 `name=encoded_image` 和 `jsname=pvR4Pb` 两种精确控件；第一轮 CJS 391/393，两个旧 fixture 对合并 selector 的预期已定位并同步修正，等待新 HEAD 复测。真实 Google/Windows Chrome 仍 NOT_RUN。

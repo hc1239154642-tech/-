@@ -121,3 +121,48 @@ async function exercisePreHandoffNavigation(src,A){
  console.log('PASS nine pre-handoff navigation and cancellation scenarios');
 }
 exercisePreHandoffNavigation(source,assert).catch(e=>{console.error(e);process.exitCode=1;});
+
+
+// Initial live-search engine tabs are part of the durable gallery task identity.
+// This protects cross-engine gallery re-search after the MV3 worker restarts.
+async function testPublishLiveEngineTabBindings(){
+ const a=source.indexOf('async function publishLiveResults(');
+ const b=source.indexOf('// Explicit recovery: read an EXISTING search-result tab',a);
+ assert.ok(a>=0&&b>a,'publishLiveResults source range must exist');
+ async function scenario({baseTabs,existingTabs={},expect,collision=false}){
+  const task={taskId:'task-1',createdAt:7,images:[],engineTabs:{...existingTabs},engineStatuses:{}};
+  const env={
+   livePublishQueue:Promise.resolve(),
+   galleryTabs:new Map([[90,'task-1']]),
+   readGalleryTask:async id=>id==='task-1'?task:null,
+   galleryGenerationMatches:(row,id,generation)=>row?.taskId===id&&row?.createdAt===generation,
+   JingSouGalleryQuality:{retainAudit:(next)=>next},
+   writeGalleryTask:async(snapshot)=>{Object.assign(task,snapshot);return true;},
+   console
+  };
+  vm.runInNewContext(source.slice(a,b),env);
+  const base={taskId:'task-1',createdAt:7,engineTabs:baseTabs};
+  const operation=env.publishLiveResults(base,new Map(),{},false);
+  if(collision)await assert.rejects(()=>operation,/GALLERY_TAB_ENGINE_CONFLICT/);
+  else {
+   await operation;
+   assert.deepEqual(JSON.parse(JSON.stringify(task.engineTabs)),expect);
+  }
+ }
+ await scenario({
+  baseTabs:{'yandex-kz':101,'google-lens-hk':102},
+  expect:{'yandex-kz':101,'google-lens-hk':102}
+ });
+ await scenario({
+  baseTabs:{'bing-visual':103},
+  existingTabs:{'yandex-tr':99},
+  expect:{'yandex-tr':99,'bing-visual':103}
+ });
+ await scenario({
+  baseTabs:{'google-lens-hk':104},
+  existingTabs:{'yandex-kz':104},
+  collision:true
+ });
+ console.log('PASS 3 durable live-search engine-tab publication cases');
+}
+testPublishLiveEngineTabBindings().catch(error=>{console.error(error);process.exitCode=1});

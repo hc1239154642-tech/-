@@ -3952,6 +3952,16 @@ async function publishLiveResults(base, collected, engineStatuses, running) {
         else if(merged.has(image.resultId))merged.set(image.resultId,JingSouGalleryQuality.retainAudit(merged.get(image.resultId),image,{taskId:base.taskId,createdAt:base.createdAt}));
       }
       const tabs={...(existing.engineTabs||{})};
+      // The live-search base owns the exact tabs created for this gallery
+      // generation. Persist those bindings alongside result-page receipts;
+      // otherwise an MV3 worker restart loses the only route back to the
+      // original Chrome tab group even though the pages are still open.
+      for(const [engineId,tabId] of Object.entries(base.engineTabs||{})){
+        if(!Number.isInteger(tabId)||tabId<0)continue;
+        const collision=Object.entries(tabs).find(([otherId,otherTabId])=>otherId!==engineId&&otherTabId===tabId);
+        if(collision)throw Error("GALLERY_TAB_ENGINE_CONFLICT: 搜索标签页已绑定到其他引擎");
+        tabs[engineId]=tabId;
+      }
       for(const [engineId,status] of Object.entries(existing.engineStatuses||{})){
         if(!status.manualRecovery&&!status.continuedFromOpenTab)continue;
         statuses[engineId]=status;
