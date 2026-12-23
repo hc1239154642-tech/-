@@ -36,6 +36,15 @@ for(const bad of [
 ])A.equal(allowed(jp,bad),false,'unsafe or mismatched host/route/query rejected: '+bad);
 A.equal(allowed(rows[0],'https://www.google.com/?hl=en&gl=US'),false,'default US route does not inherit a foreign market');
 
+const visualEntry=fs.readFileSync('adapters/visual-entry.js','utf8');
+const uploadRuntime=fs.readFileSync('adapters/upload-runtime.js','utf8');
+A.ok(visualEntry.includes("input[type='file'][jsname='pvR4Pb']"),'Google exact input census recognizes pvR4Pb');
+A.ok(visualEntry.includes('String(node?.getAttribute?.("jsname")||"")==="pvR4Pb"'),'Google exact identity verifies jsname');
+A.ok(uploadRuntime.includes('input[type=file][jsname=pvR4Pb]'),'Google direct handoff accepts pvR4Pb');
+const directSelectorStart=background.indexOf('function directUploadSelector(engine,entryUrl){');
+const directSelectorEnd=background.indexOf('\nasync function probeDirectUploadControl',directSelectorStart);
+A.ok(directSelectorStart>=0&&directSelectorEnd>directSelectorStart,'Google direct upload selector resolver exists');
+A.ok(background.slice(directSelectorStart,directSelectorEnd).includes('input[type=file][jsname=pvR4Pb]'),'background exact document probe uses pvR4Pb');
 const gallery=fs.readFileSync('gallery.js','utf8');
 const html=fs.readFileSync('gallery.html','utf8');
 const galleryStart=gallery.indexOf('function asGalleryUploadEngine(engine, value) {');
