@@ -1,3 +1,9 @@
+## 2026-12-23｜PR102-BATCH-10P｜Google pv4 文件控件 Chromium 身份夹具同步（HEAD c983d9faf08ba83dfccf1aaeb83b94929b962edd）
+
+- **Chromium 失败证据**：Main V4 Run 51287069137 的 CJS 393/393 PASS、Guard/M149 契约通过；唯一离线 Chromium upload identity step 失败原因是 `tests/main-v4-upload-file-identity-chromium.py` 仍向 runtime 传旧单项 `name=encoded_image` directSelector，与生产 runtime 新的双身份精确选择器不一致。
+- **修复**：Chromium fixture 统一使用 `name=encoded_image` / `jsname=pvR4Pb` 合并 selector；增加真实 Chromium `pvR4Pb` 控件写入用例，继续覆盖同元数据不同字节替换、同字节重包装及 20MB 性能边界。
+- **状态**：CHROMIUM_FIXTURE_PATCHED / GUARD_PIN_PENDING / NEW_HEAD_CI_PENDING；真实 Google 站点仍 NOT_RUN。
+
 ## 2026-12-23｜PR102-BATCH-10N｜Google 双输入测试夹具重复身份修正（HEAD bc0f4a38d02604a66e72e2f1e304b9a6bd17e659）
 
 - **复测证据**：当前 HEAD 原生 CJS Artifact 17643665053：393 总用例 / 392 PASS / 1 FAIL / 0 missing。唯一失败 `main-v4-visual-upload-recovery.cjs` 的旧“重复控件”夹具仍复制 Google 的空 id，导致第二个控件不再属于两种精确 Google 身份；生产选择器、runtime direct handoff、Yandex KZ 上传夹具均通过。
@@ -2234,6 +2240,7 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+**GOOGLE-LENS-UPLOAD-INPUT-IDENTITY-02｜Google 八地区上传失败**：CJS 393/393 PASS，下载证据与七界面离线 Chromium 回归通过；Main admission 的独立 Chromium 文件身份测试暴露旧 fixture 仍传单项 encoded_image selector，已同步合并 selector 并增加 pv4 实机 DOM fixture，等待最新 HEAD 重测。真实 Google/Windows Chrome 仍 NOT_RUN。
 **GOOGLE-LENS-UPLOAD-INPUT-IDENTITY-02｜Google 八地区上传失败**：生产已支持 `name=encoded_image` 和 `jsname=pvR4Pb` 两种精确身份；第一轮新增测试 392/393，唯一失败是旧重复控件 fixture 复制了空 id，现改为跨身份双候选。等待新 HEAD 完整复测；真实 Google/Windows Chrome 仍 NOT_RUN。
 **GOOGLE-LENS-UPLOAD-INPUT-IDENTITY-02｜Google 八地区上传失败**：当前实现识别 `name=encoded_image` 和 `jsname=pvR4Pb` 两种精确控件；第一轮 CJS 391/393，两个旧 fixture 对合并 selector 的预期已定位并同步修正，等待新 HEAD 复测。真实 Google/Windows Chrome 仍 NOT_RUN。
 **GOOGLE-LENS-UPLOAD-INPUT-IDENTITY-02｜Google 八地区上传失败**：已将此前观察到的 `jsname=pvR4Pb` 文件输入身份，与既有 `name=encoded_image` 一并纳入视觉入口、background 文档绑定和 runtime 精确交接；多候选仍 fail-closed。当前等待最终 HEAD 的 CJS/Guard/Chromium/Actions 复测；真实 Windows Chrome 与八地区上传仍 NOT_RUN。

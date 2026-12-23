@@ -2290,7 +2290,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'c62b2a086cb2572deb75ec7b8a520d62b4d9a803'),
         'tests': [
-            {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad')},
+            {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', 'ae4099405d17835b4d35b78f700d79ac5b8f6434')},
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'd14afb70cf9454cbf727b0941570581bd9cd1611')},
             {'path': 'tests/m149-yandex-97-manifest-preparation.py', 'blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
             {'path': 'tests/yandex-tr-97case-replay-validator.py', 'blob': ('100644', '2eeff6ebf31f5143160c9b2b35366bf247ec217c')},
@@ -2971,9 +2971,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-upload-file-identity-chromium.py': {
         'before': None,
-        'after': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
+        'after': ('100644', 'ae4099405d17835b4d35b78f700d79ac5b8f6434'),
         'test': 'tests/main-v4-upload-file-identity-chromium.py',
-        'test_blob': ('100644', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
+        'test_blob': ('100644', 'ae4099405d17835b4d35b78f700d79ac5b8f6434'),
 
 
 
@@ -3599,7 +3599,7 @@ PINNED_FILES = (
     ('tests/main-v4-bookmark-history-native-storage.py', '60418231cf8615728da8e4de608b46c6e4826423'),
     ('.github/workflows/main-v4-initial-admission.yml', 'c62b2a086cb2572deb75ec7b8a520d62b4d9a803'),
     ('tests/main-v4-upload-file-identity.cjs', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
-    ('tests/main-v4-upload-file-identity-chromium.py', '96457245c81ebaa6026979c822267cdf78a0c8ad'),
+    ('tests/main-v4-upload-file-identity-chromium.py', 'ae4099405d17835b4d35b78f700d79ac5b8f6434'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
     ('tests/main-v4-download-picker-attempt-fence.cjs', '683d14b65183cf3c1860732c0ec04c5307836c8c'),
     ('tests/main-v4-engine-open-publisher-joint.cjs', '80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e'),
@@ -3683,7 +3683,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'b6bbdad41f42d6704bc6d3e2a41eeccd2f259a9a'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'b1e21bc93612b84bab0f74f131731cf8ba20c0ba'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '662a5a30ed68ef9f13c1664b8a70f3f2fc009221'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),

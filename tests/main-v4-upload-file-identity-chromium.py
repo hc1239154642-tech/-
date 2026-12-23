@@ -7,9 +7,12 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 
-def run_case(page, mode):
+def run_case(page, mode, identity="encoded"):
     page.goto("about:blank")
-    page.set_content('<input id="upload" type="file" name="encoded_image" accept="image/*">')
+    if identity == "pv4":
+        page.set_content('<input id="upload" type="file" jsname="pvR4Pb" accept="image/*">')
+    else:
+        page.set_content('<input id="upload" type="file" name="encoded_image" accept="image/*">')
     page.add_script_tag(path=str(ROOT / "adapters/upload-confirmation.js"))
     page.evaluate("""() => {
       const input = document.querySelector("#upload");
@@ -59,7 +62,7 @@ def run_case(page, mode):
         origin: location.origin,
         entryUrl: location.href,
         dataUrl,
-        directSelector: "input[type=file][name=encoded_image]"
+        directSelector: "input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]"
       });
       const elapsedMs = performance.now() - started;
       const current = input.files[0];
@@ -76,18 +79,19 @@ def run_case(page, mode):
 def main():
     executable = os.environ.get("JINGSOU_CHROMIUM", "/usr/bin/chromium")
     cases = [
-        ("unchanged", True, 1, 1, "FILE_SET"),
-        ("replace-input", False, 1, 0, "HANDOFF_UNVERIFIED"),
-        ("replace-change", False, 1, 1, "HANDOFF_UNVERIFIED"),
-        ("same-byte-rewrap", True, 1, 1, "FILE_SET"),
-        ("large-same-bytes-rewrap", True, 1, 1, "FILE_SET")
+        ("unchanged", True, 1, 1, "FILE_SET", "encoded"),
+        ("replace-input", False, 1, 0, "HANDOFF_UNVERIFIED", "encoded"),
+        ("replace-change", False, 1, 1, "HANDOFF_UNVERIFIED", "encoded"),
+        ("same-byte-rewrap", True, 1, 1, "FILE_SET", "encoded"),
+        ("large-same-bytes-rewrap", True, 1, 1, "FILE_SET", "encoded"),
+        ("pv4-input-unchanged", True, 1, 1, "FILE_SET", "pv4")
     ]
     results = []
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, executable_path=executable, args=["--no-sandbox"])
         page = browser.new_page()
-        for mode, expected, input_count, change_count, phase in cases:
-            result = run_case(page, mode)
+        for mode, expected, input_count, change_count, phase, identity in cases:
+            result = run_case(page, mode, identity)
             assert result["result"] is expected, (mode, result)
             assert result["inputEvents"] == input_count, (mode, result)
             assert result["changeEvents"] == change_count, (mode, result)
