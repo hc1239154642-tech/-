@@ -1,3 +1,10 @@
+## 2026-12-23｜PR102-BATCH-6A-GALLERY-RETRY-DOM-STUB-18
+
+- **复测根因**：Batch 6 的隔离测试已注入真实 `syncGalleryCommandButtons(snapshot)`，但其模拟 DOM 节点仍缺少 `classList.toggle()` 与 `setAttribute()`。队列通知层保护性吞掉该夹具异常，导致“retry unchanged”成功数量摘要断言仍失败。
+- **修复**：`tests/main-v4-gallery-generation-joint.cjs` 为隔离 DOM 节点补齐这两个真实浏览器节点接口；保留原有 43 项断言，不跳过、不放宽。
+- **精确 Blob**：`tests/main-v4-gallery-generation-joint.cjs` `517705793cb51d5e4c5ef43814f27497eb77be93`；Guard 的两处授权测试指纹已同步。
+- **验收边界**：必须在最新 HEAD 的 Download Evidence Regression 重跑确认 43/43；本次仅修测试夹具，不代表生产功能或 Windows 实机验收通过。PR #102 保持 Draft，不打包、不合并、不发布。
+
 ## 2026-12-23｜PR102-BATCH-5A-GALLERY-RETRY-RESULT-NESTED-COUNT-17
 
 - **交叉审查发现**：全局任务管理器可能将队列完成结果嵌套为 `event.result.result.count`；旧图库状态只读取 `event.result.count`，会在嵌套回执下错误显示“采集 0 张”。
