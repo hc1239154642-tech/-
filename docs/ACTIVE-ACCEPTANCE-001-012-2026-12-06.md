@@ -1,3 +1,9 @@
+## 2026-12-23｜PR102-BATCH-10G｜Google popup 测试函数边界解析修正（HEAD 47372c2f93cef76ef9c947b79f928dbd80032b34）
+
+- **根因**：前两次测试修正仍因转义层数导致 popup 函数结束位置匹配错误；已停止依赖换行/正则反斜杠。
+- **修复**：对 localUploadEngine 函数体做平衡大括号扫描，截取真实函数后直接在 VM 追加绑定语句；不改生产 popup.js，不减少八个地域断言。
+- **状态**：TEST_HARNESS_PATCHED_PENDING_FINAL_HEAD_CI；必须以最终 HEAD 的完整 CJS 实跑结果核销。
+
 ## 2026-12-23｜PR102-BATCH-10F｜Google popup 测试提取转义二次校正（HEAD 00825f725f48152de3ab290961eafd48058872cc）
 
 - **交叉复核**：读取真实 CJS 失败报告后发现第一次修正仍把正则反斜杠写成双转义，导致测试匹配的是反斜杠文本而不是 JavaScript 函数定义；不是生产 popup 路由缺失。

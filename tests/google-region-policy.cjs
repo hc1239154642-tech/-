@@ -53,11 +53,15 @@ for(const row of rows){
 const popup=fs.readFileSync('popup.js','utf8');
 const popupHtml=fs.readFileSync('popup.html','utf8');
 const popupStart=popup.indexOf('function localUploadEngine(engine) {');
-const popupEnd=popup.indexOf('\\n}',popupStart)+2;
+let popupEnd=-1,depth=0;
+for(let i=popup.indexOf('{',popupStart);i>=0&&i<popup.length;i++){
+  if(popup[i]==='{')depth++;
+  else if(popup[i]==='}'&&--depth===0){popupEnd=i+1;break;}
+}
 A.ok(popupStart>=0&&popupEnd>popupStart,'popup local-upload conversion exists');
 A.ok(popupHtml.indexOf('adapters/google-region-policy.js')<popupHtml.indexOf('popup.js'),'popup loads regional policy before upload conversion');
 const popupContext={URL,JingSouGoogleRegionPolicy:policy};
-vm.runInNewContext(popup.slice(popupStart,popupEnd)+'\\n;globalThis.__localUploadEngine=localUploadEngine;',popupContext);
+vm.runInNewContext(popup.slice(popupStart,popupEnd)+';globalThis.__localUploadEngine=localUploadEngine;',popupContext);
 for(const row of rows){
  const local=popupContext.__localUploadEngine(row);
  A.equal(local.mode,'assist','popup local upload uses provider homepage mode: '+row.id);
