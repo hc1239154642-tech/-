@@ -265,6 +265,7 @@
   return button?{status:"button-ready",button,metrics:{...metrics,entryControls:targets.length}}:{status:"not-found",metrics:{...metrics,entryControls:0}};
  }
 
+ const YANDEX_TR_BUTTON_SELECTOR="[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i],button.CbirPanel-FileControlsButton,[aria-label*='görselle ara' i],[title*='görselle ara' i],[aria-label*='görsel yükle' i],[title*='görsel yükle' i],[aria-label*='fotoğrafla aramayı kullanarak' i]";
  function scanProviderPanelInput(type,root){
   const spec=SPECIFIC[type],probe=queryDeepSnapshot(root,"input[type='file']",true);
   const onlyCrossOrigin=!probe.complete&&probe.truncationReasons?.length>0&&
@@ -286,9 +287,9 @@
   return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,metrics};
  }
 
- function scanProviderEntryButton(type,root){
-  const spec=SPECIFIC[type],frames=type==="google"||type==="bing"||type==="baidu";
-  const probe=queryDeepSnapshot(root,spec.button,frames);
+ function scanProviderEntryButton(type,root,selector=SPECIFIC[type].button){
+  const frames=type==="google"||type==="bing"||type==="baidu";
+  const probe=queryDeepSnapshot(root,selector,frames);
   const base={fileInputs:0,eligibleInputs:0,rankedInputs:0,entryControls:0};
   if(!probe.complete)return incompleteProbe(probe,base);
   const controls=[...new Set(probe.items)].filter(node=>present(node)&&!isNegativeEvidence(evidence(node)));
@@ -588,7 +589,7 @@
     if(exact)return exact;
     // Legacy TR entry is a dedicated CBIR/SearchByImage control, never a
     // generic site search or camera-looking button.
-    return scanProviderEntryButton("yandex",root);
+    return scanProviderEntryButton("yandex",root,YANDEX_TR_BUTTON_SELECTOR);
   }
   // Bing Visual Search accepts only its two verified upload identities.
   // A recognized entry button may open the panel; any following file input

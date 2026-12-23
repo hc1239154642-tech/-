@@ -23,7 +23,12 @@ function page(files=[],nodes=[],frames=[],hostname='lens.google.com'){return {lo
   if(selector==="input[type='file'][name='encoded_image']")return files.filter(n=>n.name==="encoded_image");
   if(selector==='iframe')return frames;
   if(selector==='*')return nodes;
-  if(selector.includes('button')||selector.includes('visualsearch')||selector.includes('visual search')||selector.includes('search by image')||selector.includes('SearchByImage')||selector.includes('CbirButton'))return nodes;
+  if(selector.includes('button')||selector.includes('visualsearch')||selector.includes('visual search')||selector.includes('search by image')||selector.includes('SearchByImage')||selector.includes('CbirButton')){
+    return nodes.filter(node=>{
+     const attrs=['class','aria-label','title','data-testid','data-test-id'].map(k=>node.getAttribute?.(k)||'').join(' ');
+     return /CbirButton|SearchByImage|cbir|image-search|görselle ara|görsel yükle|fotoğrafla aramayı kullanarak|visual search|search by image/i.test(attrs);
+    });
+  }
   return [];
  },querySelector:()=>null};}
 function control(label){
@@ -42,6 +47,11 @@ const trButton=control('görselle ara');
 const trButtonHit=api.scan('yandex-tr',page([],[trButton],[],'www.yandex.com.tr'));
 A.equal(trButtonHit.status,'button-ready','Yandex TR may open its explicit CBIR picker');
 A.equal(trButtonHit.button,trButton);
+const trPlainButton=control('Ara');
+A.equal(api.scan('yandex-tr',page([],[trPlainButton],[],'www.yandex.com.tr')).status,'not-found','Yandex TR ignores ordinary search controls');
+const trCameraButton=control('camera');
+A.equal(api.scan('yandex-tr',page([],[trCameraButton],[],'www.yandex.com.tr')).status,'not-found','Yandex TR ignores generic camera controls');
+A.ok(entry.includes('scanProviderEntryButton("yandex",root,YANDEX_TR_BUTTON_SELECTOR)'),'Yandex TR uses a dedicated CBIR selector');
 A.ok(api.scan('yandex-tr',page([],[trButton],[],'www.yandex.com.tr')).button===trButton,
  'Yandex TR semantic button is exposed without a generic file input');
 const one=input(),unique=api.scan('google-lens',page([one]));
