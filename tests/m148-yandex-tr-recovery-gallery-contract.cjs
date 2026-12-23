@@ -165,7 +165,7 @@ const directSelectorEnd=bg.indexOf('\nasync function probeDirectUploadControl(',
 A.ok(directSelectorStart>=0&&directSelectorEnd>directSelectorStart);
 const directSelector=new Function('allowedRegionalEntry','isYandexTrUploadRoute',bg.slice(directSelectorStart,directSelectorEnd)+'\nreturn directUploadSelector;')(
   allowEntry.allowedRegionalEntry,
-  (engine,raw)=>{const u=new FakeURL(raw);return engine.id==='yandex-tr'&&u.hostname==='yandex.com.tr'&&u.pathname==='/gorsel/search'&&u.searchParams.get('rpt')==='imageview'&&[...u.searchParams.keys()].every(k=>k==='rpt');}
+  (engine,raw)=>{const u=new URL(raw);return engine.id==='yandex-tr'&&u.hostname==='yandex.com.tr'&&u.pathname==='/gorsel/search'&&u.searchParams.get('rpt')==='imageview'&&[...u.searchParams.keys()].every(k=>k==='rpt');}
 );
 A.equal(directSelector(trEngine,trResultUrl),null,'Yandex TR remote result route cannot yield a file-upload selector');
 A.equal(directSelector(trEngine,'https://yandex.com.tr/gorsel/search?rpt=imageview'),'input.CbirCore-FileInput[type=file]','Yandex TR local CBIR landing route retains its exact file selector');
