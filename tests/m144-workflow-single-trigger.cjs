@@ -17,15 +17,17 @@ A.doesNotMatch(trigger[1],/^  push:/m,'do not use Git Database API push events t
 A.ok(trigger[1].includes('branches: [main]'),'admission PR trigger must target main');
 A.ok(trigger[1].includes('types: [opened, reopened, synchronize, ready_for_review]'),'PR updates must re-run admission on synchronize');
 A.ok(admission.includes('JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha }}'),'evidence must bind to the PR source HEAD, not the merge SHA');
-for(const job of ['initial-v4-admission','kz-native-host-windows']){
+const job='initial-v4-admission';
+{
  const start=admission.indexOf('  '+job+':');
  A.ok(start>=0,'missing required job '+job);
  const nextMatch=admission.slice(start+4).match(/\n  [a-z0-9_-]+:\n/);
  const next=nextMatch?start+4+nextMatch.index:admission.length;
  const head=admission.slice(start,next).split('    steps:')[0];
- A.ok(head.includes('if:')&&head.includes('fix/v4-host-feedback-20261207'),'job must be scoped to the active PR branch');
+ A.ok(head.includes('if:')&&head.includes('fix/v4-host-feedback-20261207'),'admission job must be scoped to the active PR branch');
 }
-A.equal((admission.match(/kz-native-host-windows:/g)||[]).length,1,'exactly one Windows native-host job remains');
+A.equal((admission.match(/kz-native-host-windows:/g)||[]).length,0,'ordinary browser-extension delivery must not build a Windows Native Host');
+A.ok(fs.readFileSync('tests/ad-full-original-regression.py','utf8').includes('optional-native-host-not-built'),'native-host protocol CJS must be explicitly delegated when host build is removed');
 A.equal((admission.match(/unresolved-historical-replay:/g)||[]).length,0,'historical branch/source replay is not a per-round admission gate');
 A.doesNotMatch(admission,/main_branch_audit\.py|historical-source-corpus|all-recorded-heads/,'current admission must not enumerate or replay historical branch corpora');
 const download=fs.readFileSync('.github/workflows/download-evidence-consistency.yml','utf8');
@@ -35,4 +37,4 @@ A.match(downloadTrigger[1],/^  pull_request:/m);
 A.doesNotMatch(downloadTrigger[1],/^  push:/m,'avoid duplicate push and PR download evidence runs');
 A.ok(downloadTrigger[1].includes('branches: [main]'),'download evidence CI must remain PR-scoped');
 A.ok(downloadTrigger[1].includes('tests/v4-r13-extraction-dom.py'),'R13 fixture changes must trigger download evidence CI');
-console.log('PASS M144 remains single-trigger; admission and download evidence are PR-scoped without duplicate push runs; Windows host job remains unique');
+console.log('PASS M144 remains single-trigger; admission and download evidence are PR-scoped without duplicate push runs; extension-only delivery does not build Native Host');
