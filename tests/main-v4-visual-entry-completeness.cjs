@@ -23,16 +23,25 @@ function page(files=[],nodes=[],frames=[],hostname='lens.google.com'){return {lo
   if(selector==="input[type='file'][name='encoded_image']")return files.filter(n=>n.name==="encoded_image");
   if(selector==='iframe')return frames;
   if(selector==='*')return nodes;
-  if(selector.includes('button'))return nodes;
+  if(selector.includes('button')||selector.includes('visualsearch')||selector.includes('visual search')||selector.includes('search by image'))return nodes;
   return [];
  },querySelector:()=>null};}
+function control(label){
+ return {localName:'button',isConnected:true,disabled:false,textContent:label,
+  getAttribute:k=>k==='aria-label'?label:null,hasAttribute:()=>false,closest:()=>null,querySelector:()=>null,
+  getBoundingClientRect:()=>({width:40,height:30})};
+}
 const trGeneric=input({name:'image',id:'unrelated',parentClass:'generic-upload'});
 A.equal(api.scan('yandex-tr',page([trGeneric],[],[],'www.yandex.com.tr')).status,'not-found','Yandex TR never selects a generic image file input');
 const trExact=input({name:'',id:'',className:'CbirCore-FileInput'});
 A.equal(api.scan('yandex-tr',page([trExact],[],[],'www.yandex.com.tr')).status,'input-ready','Yandex TR accepts its exact CBIR file input');
 A.equal(api.scan('yandex-tr',page([trExact,input({className:'CbirCore-FileInput'})],[],[],'www.yandex.com.tr')).status,'ambiguous','Yandex TR duplicate CBIR inputs fail closed');
-A.ok(entry.includes('return button?{status:"button-ready",button}:{status:"not-found"};'),
- 'Yandex TR may open the exact CBIR picker via a semantic entry button');
+const trButton=control('görselle ara');
+const trButtonHit=api.scan('yandex-tr',page([],[trButton],[],'www.yandex.com.tr'));
+A.equal(trButtonHit.status,'button-ready','Yandex TR may open its explicit CBIR picker');
+A.equal(trButtonHit.button,trButton);
+A.ok(api.scan('yandex-tr',page([],[trButton],[],'www.yandex.com.tr')).button===trButton,
+ 'Yandex TR semantic button is exposed without a generic file input');
 const one=input(),unique=api.scan('google-lens',page([one]));
 A.equal(unique.status,'input-ready');A.equal(unique.input,one);
 A.equal(api.scan('google-lens',page([input(),input()])).status,'ambiguous');
@@ -58,6 +67,10 @@ A.equal(crossOriginWithExact.status,'input-ready');A.equal(crossOriginWithExact.
 A.equal(crossOriginWithExact.metrics.probeComplete,false);A.equal(crossOriginWithExact.metrics.excludedCrossOriginFrames,1);
 const bingGeneric=input({name:'sbi_upload',id:'visual-upload',parentClass:'sbi-visual-search'});
 A.equal(api.scan('bing-visual',page([bingGeneric],[],[],'www.bing.com')).status,'not-found','Bing refuses generic sbi/visual-looking file inputs');
+const bingButton=control('visual search');
+const bingButtonHit=api.scan('bing-visual',page([],[bingButton],[],'www.bing.com'));
+A.equal(bingButtonHit.status,'button-ready','Bing may open its visual-search entry panel');
+A.equal(bingButtonHit.button,bingButton);
 const bingExact=input({name:'',id:'sb_fileinput'});
 const bingAlternate=input({name:'',id:'sbi_file'});
 const bingAlternateHit=api.scan('bing-visual',page([bingAlternate],[],[],'www.bing.com'));
