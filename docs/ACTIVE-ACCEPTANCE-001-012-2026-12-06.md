@@ -3831,3 +3831,12 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - **验证边界**：当前工具会话没有仓库本地 shell，不能声称已本地执行该 CJS。必须由新 HEAD CI 重跑确认 43/43；此外 Windows Chrome 实机上传及 UI 视觉验收仍未完成。
 - **Native Host 资源决策**：用户明确要求取消仅为浏览器扩展交付而构建的 Windows x64 Native Host。Run `51246573283` 的 `kz-native-host-windows` job 已显示 cancelled；不再为普通 Chrome 扩展生成 EXE 安装器。浏览器交付保持 admission-gated ZIP / 解压目录；只有将来确认必须使用 Native Messaging 时才重新评估 Native Host。
 - **准入状态**：TEST_HARNESS_PATCHED / GUARD_PIN_UPDATED / CI_RERUN_PENDING / WINDOWS_CHROME_PENDING。PR #102 保持 Draft，不合并、不发布。
+
+
+## 2026-12-23｜PR102-BATCH-7-DROP-UNNEEDED-WINDOWS-HOST-BUILD-18
+
+- **用户决定**：浏览器扩展不应为普通安装交付额外 Windows x64 EXE。Native Host 的源码/权限契约检查结果保留，但不继续消耗 Windows Runner 构建、安装器、注册表及 Chrome Native Messaging 握手资源。
+- **CI 变更**：从 `.github/workflows/main-v4-initial-admission.yml` 删除整个 `kz-native-host-windows` 构建/安装/卸载/Chrome 握手 job；保留 Linux 主准入与浏览器扩展离线 Chromium 检查。CJS 差分将 `kz-native-host-protocol.cjs` 标记为 `optional-native-host-not-built`，不把未运行的 EXE 协议测试冒充通过；源代码及权限契约静态测试 `kz-native-host-contract.cjs` 仍纳入普通 CJS 差分。
+- **交付边界**：普通 Chrome 扩展只交付 admission-gated ZIP / 解压目录，无 EXE 安装器。Yandex KZ 首页如果存在可安全核验的 DOM 文件输入则继续由扩展图库直接交接；若仅提供需要 Windows 原生文件窗口的相机入口，该路径保留人工文件选择，不以 Native Host 作为普通扩展的必需依赖。
+- **精确 Blob**：workflow `c62b2a086cb2572deb75ec7b8a520d62b4d9a803`；CJS differential `6ccfcc6685abc4d55bdb304e8e01b715310bc538`；Guard 已更新上述源码指纹。
+- **验证状态**：现有 Native Host job 已 cancelled；本次移除 job 的最新 HEAD CI 尚待执行。PR #102 保持 Draft，不合并、不发布、不生成安装器。
