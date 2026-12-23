@@ -203,9 +203,12 @@ function bindGlobalSearchManagerUI(){
 async function init() {
   const data = await chrome.storage.local.get(["openInBackground", "searchMaxConcurrency", "keywordMaxConcurrency", "uploadMaxConcurrency", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "hiddenEngineKeys", "reverseOrderLayout", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
   $("#openInBackground").checked = data.openInBackground !== false;
-  $("#searchMaxConcurrency").value = Math.min(6,Math.max(1,Math.floor(Number(data.searchMaxConcurrency)||4)));
-  $("#keywordMaxConcurrency").value = Math.min(6,Math.max(1,Math.floor(Number(data.keywordMaxConcurrency)||3)));
-  $("#uploadMaxConcurrency").value = Math.min(6,Math.max(1,Math.floor(Number(data.uploadMaxConcurrency)||1)));
+  const searchConcurrencyField=$("#searchMaxConcurrency");
+  if(searchConcurrencyField)searchConcurrencyField.value=Math.min(6,Math.max(1,Math.floor(Number(data.searchMaxConcurrency)||4)));
+  const keywordConcurrencyField=$("#keywordMaxConcurrency");
+  if(keywordConcurrencyField)keywordConcurrencyField.value=Math.min(6,Math.max(1,Math.floor(Number(data.keywordMaxConcurrency)||3)));
+  const uploadConcurrencyField=$("#uploadMaxConcurrency");
+  if(uploadConcurrencyField)uploadConcurrencyField.value=Math.min(6,Math.max(1,Math.floor(Number(data.uploadMaxConcurrency)||1)));
   // New installs default to compatibility upload; an explicit false is respected.
   await refreshF4Settings();
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -279,9 +282,10 @@ function bindSettings() {
     finally{reverseSortBusy=false;updateReverseSortSelection();}
   });
   ["openInBackground", "lazyPreview"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, event.target.checked)));
-  $("#searchMaxConcurrency").addEventListener("change",event=>saveSetting("searchMaxConcurrency",Math.min(6,Math.max(1,Math.floor(Number(event.target.value)||4)))));
-  $("#keywordMaxConcurrency").addEventListener("change",event=>saveSetting("keywordMaxConcurrency",Math.min(6,Math.max(1,Math.floor(Number(event.target.value)||3)))));
-  $("#uploadMaxConcurrency").addEventListener("change",event=>saveSetting("uploadMaxConcurrency",Math.min(6,Math.max(1,Math.floor(Number(event.target.value)||1)))));
+  const optionalSetting=(id,handler)=>{const field=$("#"+id);if(field)field.addEventListener("change",event=>handler(event.target));};
+  optionalSetting("searchMaxConcurrency",field=>saveSetting("searchMaxConcurrency",Math.min(6,Math.max(1,Math.floor(Number(field.value)||4)))));
+  optionalSetting("keywordMaxConcurrency",field=>saveSetting("keywordMaxConcurrency",Math.min(6,Math.max(1,Math.floor(Number(field.value)||3)))));
+  optionalSetting("uploadMaxConcurrency",field=>saveSetting("uploadMaxConcurrency",Math.min(6,Math.max(1,Math.floor(Number(field.value)||1)))));
   $("#shortcutEnabled").addEventListener("change", configureF4Shortcut);
   $("#authorizeF4").addEventListener("click", authorizeF4Permission);
   ["gatherDelay", "maxGatherPages"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, Number(event.target.value))));
