@@ -178,7 +178,7 @@ expectReadback({...persisted,createdAt:generation+1},'TASK_GENERATION');
 expectReadback({...persisted,engineStatuses:{'bing-visual':{recoveryCheckpoint:{...checkpoint,checkpointDigest:'b'.repeat(64)}}}},'CHECKPOINT_DIGEST');
 expectReadback({...persisted,engineStatuses:{'bing-visual':{recoveryCheckpoint:{...checkpoint,stagedPayload:{...payload,serialized:'[1]'}}}}},'STAGED_PAYLOAD');
 A.ok(source.includes('error.code="RETRY_CHECKPOINT_READBACK_MISMATCH"'));
-A.ok(source.includes('retryCheckpointReadbackPart:error?.readbackPart'));
+A.ok(source.includes('retryCheckpointReadbackPart:error.readbackPart'));
 A.ok(source.includes('metrics:{retryCheckpointReadbackPart:error.readbackPart}'));
 
 
