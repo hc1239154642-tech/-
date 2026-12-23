@@ -51,6 +51,7 @@ on:
       - "tests/cross-engine-source-provenance.cjs"
       - "tests/r15-s63-r12-site-pagination-policy.cjs"
       - "tests/main-v4-retry-final-write-fence.cjs"
+      - "tests/main-v4-bing-google-context-recovery.cjs"
       - "tests/ad-chromium-page-extraction.py"
       - "tests/download-verification-fence.py"
       - "tests/main-v4-download-picker-attempt-fence.cjs"
@@ -152,6 +153,7 @@ jobs:
           node tests/cross-engine-source-provenance.cjs
           node tests/r15-s63-r12-site-pagination-policy.cjs
           node tests/main-v4-retry-final-write-fence.cjs
+          node tests/main-v4-bing-google-context-recovery.cjs
       - name: Engine registry, capability map and fair scheduler regression
         run: |
           node tests/engine-registry.cjs
