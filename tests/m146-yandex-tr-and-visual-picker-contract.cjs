@@ -50,7 +50,7 @@ const homeCases=[
  [{id:'google-lens-uk',template:'https://lens.google.com/uploadbyurl?hl=en-GB&gl=GB'},'https://www.google.co.uk/'],
  [{id:'google-lens-jp',template:'https://lens.google.com/uploadbyurl?hl=ja&gl=JP'},'https://www.google.co.jp/'],
  [{id:'google-lens',template:'https://lens.google.com/uploadbyurl'},'https://www.google.com/'],
- [{id:'yandex-kz',template:'https://yandex.kz/images/search'},'https://yandex.kz/?source=tabbar'],
+ [{id:'yandex-kz',template:'https://yandex.kz/images/search',home:'https://yandex.kz/images/'},'https://yandex.kz/images/'],
  [{id:'yandex-tr',template:'https://yandex.com.tr/images/search'},'https://www.yandex.com.tr/gorsel/search?rpt=imageview']
 ];
 for(const [engine,expected] of homeCases)A.ok(uploadHome(engine).startsWith(expected),'upload home policy '+engine.id);
