@@ -1,3 +1,13 @@
+## 2026-12-24｜PR102-BATCH-52｜Guard 同名 Blob 误替换修正
+
+- **基线**：PR #102 HEAD `76056381afe68eaafc8c52b216ec9d274964c79f`；BATCH-51 同步后 Guard 仍失败。
+- **根因**：BATCH-51 更新 `tests/main-v4-batch-engine-dedup.cjs` 时，其旧 SHA `b62d20fc...` 与另一独立文件 `tests/page-image-extraction.cjs` 的正确 SHA 相同；全局替换误把后者的 supplemental pin 和 AUTHORIZED after/test_blob 一并改成了 batch-dedup 新 SHA `a4e6d23f...`。
+- **修复**：按文件路径分别恢复 `tests/page-image-extraction.cjs` 的正确 Blob `b62d20fc6fc0823f0162dbce0eb0f27e2c08a144`，保留 `tests/main-v4-batch-engine-dedup.cjs` 的实际 Blob `a4e6d23feff517cba21266ef092bcdf5f52ebc6a`。
+- **状态**：Guard 与台账 Blob 已生成，待提交后重跑；不改任何测试源码。
+- **预检记录**：skill_version=V1.13.0；skill_commit=8a6c02710ae949cced791cace92f835462da2d42；project_baseline_commit=76056381afe68eaafc8c52b216ec9d274964c79f；preflight_stage=FIX；matched_ids=ANTI-FAIL-10,16,18；unknown_ids=NONE；new_anti_pattern=NONE。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-51｜AUTHORIZED 当前测试 Blob 指纹复核
 
 - **基线**：PR #102 HEAD `814e1f2bd0543c8eda8b4fe9adebf02d68d454bb`；Main V4 Guard 步骤仍失败。
