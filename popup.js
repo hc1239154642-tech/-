@@ -1033,7 +1033,7 @@ async function submitSearch(explicitIds=null) {
   if (state.tab === "reverse") {
     const url = $("#imageUrl").value.trim();
     if (!url && !state.dataUrl) return setStatus("请提供图片或图片网址");
-    if (url && engines.some(engine => engine.mode === "assist"||engine.id==="yandex-kz")) {
+    if (url && engines.some(engine => engine.mode === "assist")) {
       const remote = new URL(url);
       if (!/^https?:$/.test(remote.protocol) || remote.username || remote.password)
         return setStatus("请输入有效的图片网址");
@@ -1125,7 +1125,6 @@ async function submitSearch(explicitIds=null) {
 }
 
 function localUploadEngine(engine) {
-  if(engine.id==="yandex-kz" && engine.category==="reverse")return {...engine,mode:"assist",home:"https://yandex.kz/?source=tabbar"};
   if (engine.mode !== "url") return engine;
   let home = engine.home || String(engine.template || "").split("?")[0];
   if (engine.id.startsWith("google-lens")) {
