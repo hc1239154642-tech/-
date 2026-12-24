@@ -1992,7 +1992,7 @@ AUTHORIZED = {
     },
     'options.html': {
         'before': ('100644', '48ddd6f9c78bad0debeccdbfc369bdc87ae6bf76'),
-        'after': ('100644', 'e494b255ee79910346e99d01af084db8c16ae01f'),
+        'after': ('100644', '82f63ec2e70bb126000398887caf3e47f4686ef4'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', 'c08d7b0c3fd8e0a0472174cce6e6aebe4b6d4c20'),
 
@@ -2008,8 +2008,8 @@ AUTHORIZED = {
     },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
-        'after': ('100644', '922d915554f141a65918b2611dc81903e6246645'),
-        'tests': [{'path': 'tests/main-v4-group-registry-product-dom.py', 'blob': ('100644', 'c08d7b0c3fd8e0a0472174cce6e6aebe4b6d4c20')}, {'path': 'tests/bug014-f4-permission.cjs', 'blob': ('100644', '1d36a72d186ceccf64773d2341a4388ed59401bf')}],
+        'after': ('100644', '3a13d65f8d656f16f55558ff22809a3647682976'),
+        'tests': [{'path': 'tests/main-v4-group-registry-product-dom.py', 'blob': ('100644', 'c08d7b0c3fd8e0a0472174cce6e6aebe4b6d4c20')}, {'path': 'tests/bug014-f4-permission.cjs', 'blob': ('100644', '0774dc71f5c01ad53de9389c44a424988f727239')}],
 
 
 
@@ -2023,7 +2023,7 @@ AUTHORIZED = {
     },
     'group-management.html': {
         'before': ('100644', '91654245290a01d6011090b6ac64b5607a617b97'),
-        'after': ('100644', 'ee053e509e4f018dd42bec0771d2fba8355a836b'),
+        'after': ('100644', '38bd85097fb49a4a563bd63cd7984829d1a2ad63'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', 'c08d7b0c3fd8e0a0472174cce6e6aebe4b6d4c20'),
 
@@ -2039,20 +2039,20 @@ AUTHORIZED = {
     },
     'f4-control.js': {
         'before': ('100644', 'b7f4ab00780f0518521e7fe3939663aec34890c5'),
-        'after': ('100644', 'b74301e60c1d5ae2cc2a0ae9da0959e50266b5b4'),
+        'after': ('100644', 'ac4d90be0811540d8c58c1502a19c1ccfc9a19e2'),
         'test': 'tests/bug014-f4-permission.cjs',
-        'test_blob': ('100644', '1d36a72d186ceccf64773d2341a4388ed59401bf'),
+        'test_blob': ('100644', '0774dc71f5c01ad53de9389c44a424988f727239'),
     },
     'tests/bug014-f4-permission.cjs': {
         'before': ('100644', '89c26679471fab8334a13e6e562e75f634c633f1'),
-        'after': ('100644', '1d36a72d186ceccf64773d2341a4388ed59401bf'),
+        'after': ('100644', '0774dc71f5c01ad53de9389c44a424988f727239'),
         'test': 'tests/bug014-f4-permission.cjs',
-        'test_blob': ('100644', '1d36a72d186ceccf64773d2341a4388ed59401bf'),
+        'test_blob': ('100644', '0774dc71f5c01ad53de9389c44a424988f727239'),
     },
     'manifest.json': {
         'before': ('100644', '843a1f1fd2f76e08ac2c0e64eb6ce3d27d3589b0'),
         'after': ('100644', '39fe99d8dcaab2a71b7b950fb1c83ff773a286dc'),
-        'tests': [{'path': 'tests/main-v4-final-entry-rebind.cjs', 'blob': ('100644', 'a1a3cae6be7cc49bc27209542d3480a7a5415a34')}, {'path': 'tests/bug014-f4-permission.cjs', 'blob': ('100644', '1d36a72d186ceccf64773d2341a4388ed59401bf')}],
+        'tests': [{'path': 'tests/main-v4-final-entry-rebind.cjs', 'blob': ('100644', 'a1a3cae6be7cc49bc27209542d3480a7a5415a34')}, {'path': 'tests/bug014-f4-permission.cjs', 'blob': ('100644', '0774dc71f5c01ad53de9389c44a424988f727239')}],
 
 
 
@@ -2555,12 +2555,12 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'ebebb02720aab2aab10be470c606589331e20579'),
+        'after': ('100644', 'fb0328f737f37d3c13792b676667ea789717c269'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', 'aa5aee84c6233002bdd92cc2d29dd4a8b0841f79')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '9b00c02c4b14e074e144858c37f26c923a614081')},
             {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', '148ebdc6f8153ef7cbd39697ee642a456e2a6951')},
-            {'path': 'tests/bug014-f4-permission.cjs', 'blob': ('100644', '1d36a72d186ceccf64773d2341a4388ed59401bf')},
+            {'path': 'tests/bug014-f4-permission.cjs', 'blob': ('100644', '0774dc71f5c01ad53de9389c44a424988f727239')},
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '7f07809ecea0a1f2ee98aa976279b338478b6158')},
             {'path': 'tests/main-v4-pinterest-continuation-performance.cjs', 'blob': ('100644', 'eec6b0e7e2ad38665cfb8941d676013a6ebc5054')},
             {'path': 'tests/wf-shopify-upload-result-fence.cjs', 'blob': ('100644', '90d39a8b3d6319c6aa24d920457612af14a73a1a')},
@@ -3700,7 +3700,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'e8bc120597897f0b13997d2832ebca5729e12a5f'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'cb2f2cab52d95c835184b80bebbd2f6964efd47d'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'bda5f32c4213d01eae930ff283a87ea8f6ca7885'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),
