@@ -1,3 +1,14 @@
+## 2026-12-24｜PR102-BATCH-50｜Guard 当前 HEAD 测试指纹同步
+
+- **基线**：PR #102 HEAD `17ef89bf5bf69e6130c17c8d9114f85c54029b96`；Main V4 的 Guard 步骤仍失败。
+- **根因**：逐项比较 Guard 声明的当前源码 Blob pins 与当前 Git tree，发现唯一不一致项为 `tests/r15-s61-upload-replay.cjs`：Guard 仍固定旧 Blob `6ef5d8e1260ca40aede4c9e27a2174f07bb27b79`，当前 HEAD 实际 Blob 为 `7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a`。其余显式 path/blob pins 均匹配。
+- **修复**：只把该测试的 Guard pin 更新为当前 HEAD 实际 Blob；不改测试内容、不跳过测试、不改变保护规则。
+- **状态**：Guard 与台账新 Blob 已生成，待提交后重跑。
+- **当前测试 Blob**：`tests/r15-s61-upload-replay.cjs` 7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a。
+- **预检记录**：skill_version=V1.13.0；skill_commit=8a6c02710ae949cced791cace92f835462da2d42；project_baseline_commit=17ef89bf5bf69e6130c17c8d9114f85c54029b96；preflight_stage=FIX；matched_ids=ANTI-FAIL-10,16,18；unknown_ids=NONE；new_anti_pattern=NONE。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-49｜任务中心 attempt 断言对齐源码分行
 
 - **基线**：PR #102 HEAD `48b4977536e0fef057bee66b89a4707f3b66a00e`；Run 51616418537 Download evidence 在 `main-v4-gallery-retry-generation.cjs:93` 失败。

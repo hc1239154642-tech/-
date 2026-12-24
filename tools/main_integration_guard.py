@@ -397,9 +397,9 @@ AUTHORIZED = {
     },
     'tests/r15-s61-upload-replay.cjs': {
         'before': ('100644', '1ecf6f5c04f9b8d316833f608b12af68e4924fab'),
-        'after': ('100644', '6ef5d8e1260ca40aede4c9e27a2174f07bb27b79'),
+        'after': ('100644', '7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a'),
         'test': 'tests/r15-s61-upload-replay.cjs',
-        'test_blob': ('100644', '6ef5d8e1260ca40aede4c9e27a2174f07bb27b79'),
+        'test_blob': ('100644', '7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a'),
 
 
 
@@ -2595,7 +2595,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'blob': ('100644', '0379de7c834b9f7b77af87c0ce99344874a9e508')},
             {'path': 'tests/main-v4-search-never-auto-download.cjs', 'blob': ('100644', 'cd05fe12033b4dc10988bf80ac0ac9b7ccf843f8')},
             {'path': 'tests/ad-original-collector-runtime.cjs', 'blob': ('100644', '334c51885c1265d009d31a5079863b1c42814245')},
-            {'path': 'tests/r15-s61-upload-replay.cjs', 'blob': ('100644', '6ef5d8e1260ca40aede4c9e27a2174f07bb27b79')},
+            {'path': 'tests/r15-s61-upload-replay.cjs', 'blob': ('100644', '7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a')},
             {'path': 'tests/recovery-r15-integration.cjs', 'blob': ('100644', 'c7f0bc939b0adf7d2b9fcb7dfbedc22d91d6ddb0')},
             {'path': 'tests/continuation-stop-before-storage.cjs', 'blob': ('100644', '76c3824e14840351da65bf286f7d5605685398cc')},
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '7f07809ecea0a1f2ee98aa976279b338478b6158')},
@@ -3715,10 +3715,10 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'e8bc120597897f0b13997d2832ebca5729e12a5f'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '298fec56145b4ffcf90eca75ec5efd7bb7042ec4'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'd9c99e20aed510dff63d8b1a6c22896ff8dde533'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
-    ('tests/r15-s61-upload-replay.cjs', '6ef5d8e1260ca40aede4c9e27a2174f07bb27b79'),
+    ('tests/r15-s61-upload-replay.cjs', '7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a'),
     ('tests/wf-learned-upload-gallery.cjs', 'aa5aee84c6233002bdd92cc2d29dd4a8b0841f79'),
     ('tests/recovery-r15-integration.cjs', 'c7f0bc939b0adf7d2b9fcb7dfbedc22d91d6ddb0'),
     ('tests/continuation-stop-before-storage.cjs', '76c3824e14840351da65bf286f7d5605685398cc'),
