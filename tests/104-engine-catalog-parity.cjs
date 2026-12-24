@@ -64,7 +64,7 @@ const yandexManual=yandex.filter(x=>x.id==='yandex-ge'||x.id==='yandex-ge-images
 A.equal(yandexManual.length,2,'Yandex Georgia entries must remain represented');
 A.ok(yandexManual.every(x=>x.mode==='assist'&&x.home==='https://yandex.com.ge/'&&!x.template),'Yandex Georgia must remain a manual official-home handoff until a regional image endpoint is verified');
 const yandexTemplates=yandex.filter(x=>x.template);
-A.equal(yandexTemplates.length,18,'only 18 Yandex entries currently have verified URL templates');
+A.equal(yandexTemplates.length,19,'19 Yandex entries retain verified URL templates including the canonical KZ Images route and its legacy alias');
 A.equal(new Set(yandexTemplates.map(x=>x.template)).size,18,'remaining Yandex URL templates must be unique');
 const pinterest=family('pinterest-lens',6);
 A.ok(pinterest.every(x=>x.mode==='assist'),'Pinterest Lens records remain assist mode until each regional entry is verified');
