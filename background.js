@@ -2873,9 +2873,7 @@ function allowedRegionalEntry(engine,url){
       const hostMatches=u.hostname===home.hostname||(engine.id==="pinterest-lens"&&u.hostname==="www.pinterest.com");
       return !u.hash&&hostMatches&&/^\/(?:[a-z]{2}\/)?lens-search\/?$/.test(u.pathname)&&!u.search;
     }
-    if(engine.id==="yandex-tr"&&engine.category==="reverse")return !u.hash&&["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)&&(
-      ["/","/gorsel","/gorsel/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>["source","from"].includes(k))||
-      isYandexTrUploadRoute(engine,u.href));
+    if(engine.id==="yandex-tr"&&engine.category==="reverse")return !u.hash&&["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)&&isYandexTrUploadRoute(engine,u.href);
     if(engine.id==="yandex-kz")return !u.hash&&u.hostname==="yandex.kz"&&u.pathname==="/"&&[...u.searchParams.keys()].every(k=>k==="source"||k==="from");
      if(engine.id==="yandex-kz-reverse-images"){
       if(u.hash||u.hostname!=="yandex.kz")return false;

@@ -1,3 +1,11 @@
+## 2026-12-24｜PR102-BATCH-18｜Yandex TR 上传入口收窄到正式 CBIR 路由
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `7821bdbff5b773d00dc4e280332fe7febc438ab8`。
+- **CI 实证**：run `51545335684` 的 `download-evidence-regression` Job `159303966069` 通过区域路由矩阵、KZ 双入口及能力表 82/82；随后 `tests/m148-yandex-tr-recovery-gallery-contract.cjs:129` 指出普通 `https://yandex.com.tr/` 仍被生产 `allowedRegionalEntry` 放行，与该合同要求拒绝普通首页不一致。
+- **修正**：Yandex TR reverse 上传准入现在只接受精确的 `https://www.yandex.com.tr/gorsel/search?rpt=imageview`（同主机允许无 www 形式）；普通根首页、`/gorsel/` 及带额外参数入口全部拒绝。带合法 `img_url` 的结果页仍通过独立 `isYandexTrRemoteImageResultRoute` 识别为结果，不会被视为新上传入口。
+- **验收边界**：此为收紧上传目标身份的生产修正；等待新 HEAD 的完整 CJS、Guard、Main V4、Download evidence 和七界面回归。Yandex TR 实站行为及 Windows Chrome 用户实测仍 NOT_RUN。
+
+---
 ## 2026-12-24｜PR102-BATCH-17｜Yandex TR 旧路由断言清理
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `f4d1adbc4deb03c5a6f0d88a443246bd20cab31d`。
