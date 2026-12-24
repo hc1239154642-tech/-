@@ -1,3 +1,11 @@
+## 2026-12-24｜PR102-BATCH-15｜KZ 手动入口计数契约对齐
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `0079434fc21edc7a271c132e5760d4db7b3932ff`。
+- **CI 结果**：新提交 run `51543714167` 的 `download-evidence-regression` Job `159298588504` 在 `tests/engine-registry.cjs:145` 报 34 ≠ 35；原因是该测试将首页手动 Native Picker 计入自动文件上传规则数量，与 `tests/yandex-upload-selector-evidence.cjs` 对 `yandex-kz` 不得进入通用 UploadRules 的安全契约相矛盾。
+- **修正**：将 `engine-registry.cjs` 断言调整为 34 个自动直接上传规则 + 7 个地区共享别名 = 41 个自动上传映射；显式验证 `yandex-kz` 不在通用 UploadRules、`yandex-kz-reverse-images` 独立网页上传规则存在；手动/assist reverse 无直接上传规则的清单加入 `yandex-kz`。不通过把首页入口重新塞回自动规则来满足旧计数。
+- **验收边界**：此为测试契约修正，待新提交完整 CJS、Guard 与 GitHub Actions 复跑；真实地区上传、Windows Chrome Native Host/OS Picker 仍 NOT_RUN。
+
+---
 ## 2026-12-24｜PR102-BATCH-14｜区域上传路由合同与 KZ 双入口 CI 修正
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / 实际分支 HEAD `68be4109e2e8c4138de75afc0d5fbdc132796007` / Manifest 4.0.0.28。

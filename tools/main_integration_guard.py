@@ -799,7 +799,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '974390b20bb708d590215076a3a5a365e906be72'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '49234f0cd1fff9277f0b9c49cfa5bfaad11a5787'),
+        'test_blob': ('100644', '37a701d95e9a52057523b12fe859d371965b4975'),
 
 
 
@@ -1041,9 +1041,9 @@ AUTHORIZED = {
     },
     'tests/engine-registry.cjs': {
         'before': ('100644', 'f2e3416e5daab275888adfc2464556e0f568597b'),
-        'after': ('100644', '49234f0cd1fff9277f0b9c49cfa5bfaad11a5787'),
+        'after': ('100644', '37a701d95e9a52057523b12fe859d371965b4975'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '49234f0cd1fff9277f0b9c49cfa5bfaad11a5787'),
+        'test_blob': ('100644', '37a701d95e9a52057523b12fe859d371965b4975'),
 
 
 
@@ -2997,7 +2997,7 @@ AUTHORIZED = {
         'before': ('100644', '7edb282174a26b806fc050aede00932e0be9856c'),
         'after': ('100644', '3f18cec8759d0120eac8ccd0591630369d7075d3'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '49234f0cd1fff9277f0b9c49cfa5bfaad11a5787'),
+        'test_blob': ('100644', '37a701d95e9a52057523b12fe859d371965b4975'),
 
 
 
@@ -3690,7 +3690,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'e8bc120597897f0b13997d2832ebca5729e12a5f'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '20f05811f56096efc089e53273f2c90f240db62e'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '683769f0e95af33c7830b2c2027dda81c7d47c1c'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),
