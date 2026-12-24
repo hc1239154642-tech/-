@@ -9,9 +9,9 @@ function harness({granted=true,registered=false,shortcutEnabled=true,shortcutEna
 async function main(){
  A.ok(manifest.host_permissions.includes('http://*/*')&&manifest.host_permissions.includes('https://*/*'),'all-sites access is requested at install, not as an optional post-install grant');
  A.equal(manifest.optional_host_permissions,undefined,'wildcard hosts are not left optional');
- A.match(background,/importScripts\\("f4-control\\.js"/,'service worker loads the shared F4 controller');
- A.match(background,/JingSouF4\\.activateIfPermitted\\(\\)/g,'install and startup attempt automatic F4 registration');
- A.match(background,/JingSouF4\\.ensureDefaultEnabled\\(\\)/g,'install and startup migrate untouched legacy F4 defaults');
+ A.match(background,/importScripts\("f4-control\.js"/,'service worker loads the shared F4 controller');
+ A.match(background,/JingSouF4\.activateIfPermitted\(\)/g,'install and startup attempt automatic F4 registration');
+ A.match(background,/JingSouF4\.ensureDefaultEnabled\(\)/g,'install and startup migrate untouched legacy F4 defaults');
  A.match(options,/F4 默认启用/,'settings explain automatic activation and browser permission dependency');
  A.ok(!html.includes('首次使用需单独点击“授权启用 F4”'),'settings do not instruct every user to manually enable F4');
  const legacy=harness({shortcutEnabled:false,shortcutEnabledUserSet:false,shortcutMigrationVersion:0});
