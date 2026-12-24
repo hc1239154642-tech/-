@@ -192,6 +192,7 @@ t('145-row capability map matches current catalogs, aliases and verification mat
  A.equal(kzAliasRecord.executable,'false');
  A.equal(kzAliasRecord.upload_rule,'direct');
  A.equal(kzAliasRecord.result_rule,'direct');
+ A.equal(kzAliasRecord.candidate_site_capabilities,'');
  const matrixRows=parseCsv(read('docs/EF-G-105-engine-rule-matrix.csv'));
  const matrixHeaders=matrixRows.shift(),liveIndex=matrixHeaders.indexOf('liveVerified');
  const liveById=new Map(matrixRows.map(values=>[values[0],values[liveIndex]||'false']));
