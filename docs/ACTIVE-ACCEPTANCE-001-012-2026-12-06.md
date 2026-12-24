@@ -1,3 +1,13 @@
+## 2026-12-24｜PR102-BATCH-27｜Yandex Georgia host identity修正为实际 Manifest 的无 www 主机
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `627bc73607ed502b3e7c2d501d96d158555b482c`。
+- **CI/源码对比**：当前 Manifest 的实际替换项是 `https://yandex.com.ge/*`，而测试预期误写成 `https://www.yandex.com.ge/*`；host 列表长度相同但身份不匹配。
+- **修正**：将测试期望精确改为无 www 主机，不改 Manifest 生产权限；同步 Guard Blob pin。
+- **当前 Blob**：`tests/v4-version-identity.py` `34038a7deea88fe8f76c5a354d1581796e9fee6b`；Guard `da03a574f5b1b500351a0a71b78af470237af1e9`。
+- **状态**：补丁已创建，尚未提交；新 HEAD 需要重新运行 Python DOM 和全套 CI。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-26｜Manifest host 预期去除重复的 Google apex allowlist
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `5c1096af1d400ea10649d37442d8556ba7df0b32`。
