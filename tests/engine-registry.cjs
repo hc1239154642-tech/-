@@ -189,7 +189,7 @@ t('145-row capability map matches current catalogs, aliases and verification mat
  A.equal(kzRecord.site_group_status,'formal-dual');
  A.equal(kzAliasRecord.site_group_status,'formal-dual');
  A.equal(kzAliasRecord.record_status,'formal');
- A.equal(kzAliasRecord.executable,'false');
+ A.equal(kzAliasRecord.executable,'true');
  A.equal(kzAliasRecord.upload_rule,'direct');
  A.equal(kzAliasRecord.result_rule,'direct');
  A.equal(kzAliasRecord.candidate_site_capabilities,'');
