@@ -797,7 +797,7 @@ AUTHORIZED = {
     },
     'docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv': {
         'before': None,
-        'after': ('100644', '149365a669963e1cc9df84978fd28408eb06f9fc'),
+        'after': ('100644', 'cf092ce6c863d811f0533543ef444c87f0494b1d'),
         'test': 'tests/engine-registry.cjs',
         'test_blob': ('100644', '49234f0cd1fff9277f0b9c49cfa5bfaad11a5787'),
 
