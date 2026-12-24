@@ -1,3 +1,14 @@
+## 2026-12-24｜PR102-BATCH-48｜重试返回证据链测试契约同步
+
+- **基线**：PR #102 HEAD `1b64d11f6f9052ce40b21397cc96bead5780e42b`；Run 51616009607 的 Download evidence 在 `main-v4-retry-final-write-fence.cjs` 的 stable 场景失败。
+- **失败证据**：生产重试函数已返回 `{count,total,evidence}`，其中 evidence 含 taskId、taskCreatedAt、engineId、attemptId、page-committed phase、checkpoint digest、committed/staged image-set digest 与原 Document 身份；测试仍对整个返回对象执行旧的严格等值 `{count:1,total:1}`，把新增且必须保留的证据字段误判为回归。
+- **修复**：测试改为分别断言 count/total 与完整的 evidence 身份字段、SHA-256 格式、两组图片计数、tabId/documentId；不删生产 evidence，不降低写入围栏。
+- **状态**：测试 Blob 已生成；Guard 与台账指纹待同步，提交后重新跑 Download evidence、Main V4 与 Workflow Syntax。
+- **测试 Blob**：`tests/main-v4-retry-final-write-fence.cjs` d3d1f2d329dd97f32088d4990eaa776d37a2ce62。
+- **预检记录**：skill_version=V1.13.0；skill_commit=8a6c02710ae949cced791cace92f835462da2d42；project_baseline_commit=1b64d11f6f9052ce40b21397cc96bead5780e42b；preflight_stage=FIX；matched_ids=ANTI-FAIL-10,16,18；unknown_ids=NONE；new_anti_pattern=NONE。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-47｜跨 realm 任务输入与重试 harness 依赖闭合
 
 - **基线**：PR #102 HEAD `d9e72edb6c1b90d634cbb0276143d36f65871ef6`；前序 Run 51614985108 / 51614985124 已完成并记录 CJS 失败。
