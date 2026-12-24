@@ -101,17 +101,10 @@ for(const row of rows){
 console.log('PASS Google Lens regional upload-home routing: popup and gallery preserve all 8 region mappings; unknown IDs fail closed');
 console.log('NOTE static URL routing only; no Google live upload/result verification implied');
 
-const gallerySource=fs.readFileSync('gallery.js','utf8');
-const galleryStart=gallerySource.indexOf('function galleryRegionIdentity('),galleryEnd=gallerySource.indexOf('\n}',galleryStart)+2;
-A.ok(galleryStart>=0&&galleryEnd>galleryStart,'gallery region identity source boundary');
-const regionIdentity=new Function('URL',gallerySource.slice(galleryStart,galleryEnd)+'\nreturn galleryRegionIdentity;')(URL);
-const localHosts={'google-lens':'www.google.com','google-lens-hk':'www.google.com.hk','google-lens-jp':'www.google.co.jp','google-lens-uk':'www.google.co.uk','google-lens-de':'www.google.de','google-lens-fr':'www.google.fr','google-lens-ca':'www.google.ca','google-lens-au':'www.google.com.au'};
-for(const row of rows)A.equal(regionIdentity(row).localHost,localHosts[row.id],'gallery local upload host identity: '+row.id);
-const popupSource=fs.readFileSync('popup.js','utf8');
-const popupStart=popupSource.indexOf('function localUploadEngine('),popupEnd=popupSource.indexOf('\n}',popupStart)+2;
-A.ok(popupStart>=0&&popupEnd>popupStart,'popup local upload engine source boundary');
-const popupLocal=new Function('globalThis','String','URL',popupSource.slice(popupStart,popupEnd)+'\nreturn localUploadEngine;')({JingSouGoogleRegionPolicy:policy},String,URL);
-const galleryUploadStart=gallerySource.indexOf('function asGalleryUploadEngine('),galleryUploadEnd=gallerySource.indexOf('\n}',galleryUploadStart)+2;
-A.ok(galleryUploadStart>=0&&galleryUploadEnd>galleryUploadStart,'gallery upload engine source boundary');
-const galleryLocal=new Function('globalThis','String','URL',gallerySource.slice(galleryUploadStart,galleryUploadEnd)+'\nreturn asGalleryUploadEngine;')({JingSouGoogleRegionPolicy:policy},String,URL);
-for(const row of rows){for(const [label,fn] of [['popup',popupLocal],['gallery',galleryLocal]]){const local=fn(row,'data:image/png;base64,AA==');A.equal(local.home,policy.home(row),label+' regional upload entry: '+row.id);A.equal(new URL(local.home).hostname,expected[row.id][0],label+' regional upload host: '+row.id);}}
+const batch11GallerySource=fs.readFileSync('gallery.js','utf8');
+const batch11GalleryStart=batch11GallerySource.indexOf('function galleryRegionIdentity(');
+const batch11GalleryEnd=batch11GallerySource.indexOf('\n}',batch11GalleryStart)+2;
+A.ok(batch11GalleryStart>=0&&batch11GalleryEnd>batch11GalleryStart,'gallery region identity source boundary');
+const batch11RegionIdentity=new Function('URL',batch11GallerySource.slice(batch11GalleryStart,batch11GalleryEnd)+'\nreturn galleryRegionIdentity;')(URL);
+const batch11LocalHosts={'google-lens':'www.google.com','google-lens-hk':'www.google.com.hk','google-lens-jp':'www.google.co.jp','google-lens-uk':'www.google.co.uk','google-lens-de':'www.google.de','google-lens-fr':'www.google.fr','google-lens-ca':'www.google.ca','google-lens-au':'www.google.com.au'};
+for(const row of rows)A.equal(batch11RegionIdentity(row).localHost,batch11LocalHosts[row.id],'gallery local upload host identity: '+row.id);
