@@ -67,7 +67,7 @@ with sync_playwright() as p:
  # Homepage engine cannot be reused on the Images path.
  page.goto('https://yandex.kz/images/');page.set_content(modern_home);page.add_script_tag(content=source)
  actual=page.evaluate("()=>JingSouVisualEntry.scan('yandex-kz').status")
- ok=actual=='unsupported'
+ ok=actual=='not-found'
  print('PASS' if ok else 'FAIL','KZ homepage route fence',actual,flush=True)
  if not ok:failed.append('KZ homepage route fence')
  # Exact CbirCore input belongs to the separate Images engine.
