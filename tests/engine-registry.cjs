@@ -139,11 +139,11 @@ t('upload and result adapter maps have no exact orphan engine keys outside the 1
  const orphanHosts=[...new Set(Object.values(u.hosts))].filter(id=>!ids.has(id)).sort();
  A.deepEqual(orphan,[]);A.deepEqual(orphanHosts,[]);
 });
-t('formal upload adapter coverage is explicit and separates direct from regional aliases',()=>{
+t('formal upload adapter coverage includes canonical KZ and separates direct from regional aliases',()=>{
  const rows=R.formalCatalog, u=ctx.JingSouUploadRules;
  const direct=rows.filter(x=>u.engines[x.id]),shared=rows.filter(x=>!u.engines[x.id]&&u.engines[u.canonicalEngineId(x.id)]);
- A.equal(direct.length,34);A.equal(shared.length,7);A.equal(direct.length+shared.length,41);
- A.deepEqual(Array.from(rows.filter(x=>x.category==='reverse'&&!u.engines[u.canonicalEngineId(x.id)]),x=>x.id).sort(),['jjkjnet-visual','yandex-ge','yandex-kz','znzmo-visual']);
+ A.equal(direct.length,35);A.equal(shared.length,7);A.equal(direct.length+shared.length,42);
+ A.deepEqual(Array.from(rows.filter(x=>x.category==='reverse'&&!u.engines[u.canonicalEngineId(x.id)]),x=>x.id).sort(),['jjkjnet-visual','yandex-ge','znzmo-visual']);
 });
 t('formal result-rule coverage does not disguise three assist/manual reverse entries',()=>{
  const rows=R.formalCatalog,resolve=ctx.JingSouResolveResultRule;
