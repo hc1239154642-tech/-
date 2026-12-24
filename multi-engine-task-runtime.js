@@ -135,7 +135,7 @@
   else if(total&&counts.cancelled===total)state="cancelled";
   else if(needsAttention)state="needs-attention";
   else if(total)state="queued";
-  return {state,total,done,failed,active,needsAttention,counts};
+  return {state,total,done,failed,queued:counts.queued,active,needsAttention,counts};
  }
  return Object.freeze({version:2,STATES,EVIDENCE_KINDS,NEXT,validateRun,createEngineRun,appendEvidence,transitionRun,matchesContext,summarizeRuns});
 });
