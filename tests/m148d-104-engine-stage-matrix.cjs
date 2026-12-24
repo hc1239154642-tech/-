@@ -12,7 +12,7 @@ A.ok(data.every(row=>row[ix('family')]),'all 105 rows require an explicit adapte
 A.deepEqual(data.reduce((o,row)=>(o[row[ix('family')]]=(o[row[ix('family')]]||0)+1,o),{}),{google:8,bing:9,yandex:10,pinterest:6,sogou:1,lenso:1,generic:10,keyword:54,design:6});
 A.equal(new Set(data.map(r=>r[ix('engineId')])).size,105,'engine IDs are unique');
 A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='ENTRY_REACHABLE').length,47,'only 47 read-only entry probe records are marked reachable');
-A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='NOT_PROBED').length,58,'remaining 58 engines remain unprobed');
+A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='NOT_PROBED').length,57,'remaining 57 engines remain unprobed; one row is a legacy alias');
 A.ok(data.every(r=>r[ix('hostAcceptance')]==='OPEN'),'all 105 host gates remain open');
 for(const gate of ['windowsChromeUpload','uploadTriggerInput','serverAcceptance','resultRoute','resultParser','pagination','originalImage','galleryOwnership','duplicateUpload','duplicateCards','failureCounterexamples','recovery'])
  A.ok(data.every(r=>r[ix(gate)]==='NOT_RUN'),gate+' must not be falsely promoted from a GET probe');
