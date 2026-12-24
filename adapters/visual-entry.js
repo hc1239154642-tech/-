@@ -225,7 +225,7 @@ function chooseControl(root,engine){
   for(const node of nodeProbe.items){
    if(!present(node)||isNativeFilePickerLabel(node,root))continue;
    const classText=String(node?.getAttribute?.("class")||node?.className||"");
-   if(engine==="yandex"&&(node.matches?.("button.CbirPanel-FileControlsButton")||/(?:^|\s)CbirPanel-FileControlsButton(?:\s|$)/.test(classText)))continue;
+   if(engine==="yandex"&&classText.includes("CbirPanel-FileControlsButton"))continue;
    const str=evidence(node),normalized=normalize(str);
    if(isNegativeEvidence(str))continue;
    let score=0;
@@ -537,11 +537,11 @@ function chooseControl(root,engine){
   if(surface.status==="button-ready"&&["red","camera"].includes(surface.entry))return {state:surface.entry,action:"click"};
   return {state,action:"wait"};
  }
- function kzSurface(root=document,engineId="yandex-kz-reverse-images"){
+ function kzSurface(root=document,engineId="yandex-kz"){
    const loc=root.location||globalThis.location;
-   const home=engineId==="yandex-kz",images=engineId==="yandex-kz-reverse-images";
-   if(!home&&!images)return {status:"unsupported"};
-   const routeOk=home?loc?.pathname==="/":/^\/images(?:\/search)?\/?$/i.test(loc?.pathname||"");
+   const images=engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images";
+   if(!images)return {status:"unsupported"};
+   const routeOk=/^\/images(?:\/search)?\/?$/i.test(loc?.pathname||"");
    if(!loc||loc.protocol!=="https:"||!["yandex.kz","www.yandex.kz"].includes(loc.hostname)||loc.port||loc.username||loc.password||loc.hash||!routeOk)return {status:"unsupported"};
    // Yandex KZ Images has two observed, provider-owned file-input
    // identities. Check those exact controls before traversing a potentially
@@ -594,7 +594,9 @@ function chooseControl(root,engine){
     if(!cameraProbe.complete)return incompleteProbe(cameraProbe,metrics);
     const cameraButtons=[...new Set(cameraProbe.items)].filter(n=>{
      if(!present(n)||n.closest?.("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")||isNegativeEvidence(inputEvidence(n)))return false;
-     const own=[n.getAttribute?.("aria-label"),n.getAttribute?.("title"),n.getAttribute?.("data-testid"),n.getAttribute?.("data-test-id"),n.id,n.className,n.textContent].filter(Boolean).join(" ");
+     const classes=String(n.getAttribute?.("class")||n.className||"");
+     const own=[n.getAttribute?.("aria-label"),n.getAttribute?.("title"),n.getAttribute?.("data-testid"),n.getAttribute?.("data-test-id"),n.id,classes,n.textContent].filter(Boolean).join(" ");
+     if(/CbirPanel-FileControlsButton|(?:choose|select|browse).{0,16}(?:file|image)|(?:选择|選擇).{0,8}(?:文件|檔案|图片|圖片)|(?:выбрать|загрузить).{0,8}файл|dosya.{0,8}seç|datei.{0,8}auswählen|choisir.{0,8}fichier/i.test(own))return false;
      return /поиск по картинке|поиск по изображению|search by image|image search|visual search/i.test(own)||!!n.querySelector?.("svg.search3__svg_camera");
    });
    if(cameraButtons.length>1)return {status:"ambiguous",metrics:{...metrics,entryControls:cameraButtons.length}};
@@ -711,8 +713,7 @@ function chooseControl(root,engine){
   return {status:"not-found"};
  }
  function open(engineId,root=document){
-  if(engineId==="yandex-kz")return {opened:false,reason:"KZ_NATIVE_PICKER_MANUAL_ONLY"};
-   if(engineId==="yandex-kz-reverse-images")return {opened:false,reason:"KZ_RUNTIME_OWNS_ENTRY"};
+  if(engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images")return {opened:false,reason:"KZ_RUNTIME_OWNS_ENTRY"};
   if(engineId==="jjkjnet-visual")return {opened:false,reason:"JJK_RUNTIME_OWNS_ENTRY"};
   if(pinterestId(engineId))return {opened:false,reason:"PINTEREST_RUNTIME_OWNS_ENTRY"};
   const hit=scan(engineId,root);

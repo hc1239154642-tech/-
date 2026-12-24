@@ -1,3 +1,19 @@
+## 2026-12-24｜PR102-BATCH-13｜Gallery 窗口恢复、Yandex 自动上传统一、默认引擎与 F4 默认启用
+
+- **唯一开工基线**：PR #102 / `fix/v4-host-feedback-20261207` / 源码 HEAD `17c9f69b19b072b9c415a47769e0bc5b8f50f65c` / Manifest 4.0.0.28。当前记录为本轮待提交源码补丁；不得把 Blob 创建、静态文本检查或历史 CI 结果表述为本轮通过。
+- **001 Gallery 重搜窗口**：当前源码已把 `sourceGalleryTabId` 从 Gallery 消息传给 `retryLiveEngine`；真实缺口是扩展 Gallery 页消息的 `sender.tab` 可能为空或失效。新增 `resolveRetryGalleryWindow(taskId, sourceGalleryTabId)`：优先验证 sender tab；缺失/失效时枚举现有标签，只接受扩展自身 `gallery.html` 且唯一 `task` 参数精确等于当前 taskId 的页面；唯一匹配或唯一 active 匹配才取其 windowId；多重且无法消歧时明确失败。没有图库页仍返回 null，由原有 `createRetryCollectorTab` 保持 fail-closed；不借用任意活动窗口、不放宽任务身份或群组验证。新增 sender 缺失、过期 sender、重复图库、active 消歧及无图库 6 类用例。
+- **002 Yandex BY/UZ/AZ/MD/AM 面板**：保留 `yandexPanelInput` 对可见 CBIR 面板但文件输入尚未出现时的 `panel-open` 状态，不将面板内“选择文件”控件当作相机入口；加强 `CbirPanel-FileControlsButton` 类名变体及多语言 Select/Choose/Browse File 负向识别。现有 `main-v4-visual-upload-recovery.cjs` 已有五地区精确输入、面板打开但无输入、Select file 不点击用例；本轮补充 KZ 入口负向测试。
+- **003 删除所有搜索网页后重搜**：与 001 是同一窗口身份缺口；重搜现在从仍存在的、任务参数精确匹配的 Gallery 页恢复原窗口，再由现有恢复逻辑重建同任务新群组。若 Gallery 页也关闭则仍拒绝猜测窗口。
+- **004 Google 地区上传**：当前开工 HEAD 已包含 Google Lens 八地区 ID（基础、HK/JP/UK/DE/FR/CA/AU）共用 `JingSouVisualEntry.scan` 的快速视觉适配器及精确文件输入身份。本轮增加显式回归断言，防止地区 ID 退回通用选择器。Google HK/其他地区真实站点上传仍未验证，不能以离线 selector/runtime 用例代替实站回执。
+- **Yandex KZ / TR 入口收敛**：KZ 唯一正式入口改为 `https://yandex.kz/images/`，`yandex-kz` 成为自动 URL/文件交接引擎；历史 ID `yandex-kz-reverse-images` 仅作兼容别名，UI 隐藏、dispatch canonicalize 并去重。移除首页手动相机、Native Messaging 请求、Native Host fallback 与 OS 文件选择器运行时依赖；只允许 Images 页的网页相机入口由统一 upload-runtime 自动点击并交接文件。Yandex TR reverse 入口与模板统一改为 `https://www.yandex.com.tr/images/` / `/images/search`，popup、gallery、background 准入和结果路由同步。
+- **默认引擎顺序**：新安装与 fallback 默认反向搜图选择统一为 `google-lens`、`pinterest-lens`、`yandex`、`bing-visual`；设置页顺序也把这四个品牌首入口置顶。升级迁移只替换已知旧工厂默认数组，用户自定义选择保留；历史 KZ alias 自动迁移到 canonical ID。
+- **F4 默认启用**：`shortcutEnabled` 首次安装默认 true，升级时仅在缺失值时补 true；Manifest 将 HTTP/HTTPS 全站访问作为安装期必需 host permission，background 在 install/startup 自动注册持久 content script 并注入现有网页；设置页不再要求安装后再次点击授权。用户若拒绝或把站点访问限制为“点击时”，必须在 Chrome 扩展详情将网站访问改为“所有网站”，之后启动/重新检查自动启用。该权限范围变更须在安装提示中明确展示。
+- **本轮变更 Blob（尚待提交）**：`background.js` `426b571ea4e5126f59efd60fd0b0f27b05bf0b7c`；`engines.js` `d5130fd8b42db79f9756436885e8f250dd8c7c2e`；`initial-site-config.js` `824ce0c0ce32b9b8f6649adf3970169078e16f62`；`manifest.json` `3701a38f0fc9b96dc689834c5a1b76eca0f954be`；`f4-control.js` `3438114efdd3c78879e12fdcae95020ab33b1446`；Guard 已同步更新当前源码、测试及活动台账的 Blob 身份引用；CI 仍待执行。
+- **自动化资产**：`main-v4-retry-original-group.cjs` 增加 Gallery window discovery 6 场景；`main-v4-visual-upload-recovery.cjs` 增加 KZ canonical runtime 和 Google 八地区 fast visual 断言；`yandex-kz-visual-entry.cjs` 增加 /images-only 与 Select file 负向用例；`yandex-kz-dual-engine-contract.cjs` 检查 alias 去重、四品牌默认顺序；`bug014-f4-permission.cjs` 检查 F4 自动注册/权限边界；`kz-native-host-contract.cjs` 保留历史 C# Host 安全源测试，同时断言生产扩展不再依赖 Native Host。
+- **当前验收状态**：以上变更尚未在当前 PR HEAD 形成提交；本轮 Node CJS、Guard、Main V4、Chromium、Workflow Syntax 均未执行，全部记为 NOT_RUN / CI_PENDING。Google/Yandex 各地区真实上传、Windows Chrome 安装升级权限提示、F4 热键实机、删除全部搜索标签后的图库重搜均 NOT_RUN。PR #102 继续 OPEN / DRAFT / TEST-ONLY；不合并、不发布、不把旧 HEAD 的 393/393 结果转移到本轮。
+
+---
+
 ## 2026-12-23｜PR102-BATCH-10T｜001–006 精确 HEAD 全量自动化与 TEST-ONLY 工件核验
 
 - **源码身份**：PR #102 / `fix/v4-host-feedback-20261207` / Manifest 4.0.0.28；本轮自动化与工件绑定代码 HEAD `3676e794f6d7eddb7edc5b367600309f59125473`、Tree `beea6ebf0c7ea60e26932294fc28dcfc34a6d296`。该 HEAD 在 10S 记录基础上仅修复 Guard 的活动台账 Blob pin；不改动 001–006 生产运行时代码。PR 保持 OPEN / DRAFT，不合并、不发布。

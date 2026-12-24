@@ -20,7 +20,7 @@
     </details>
   </section>
   <section><h2>图片采集</h2>
-    <label class="row"><span><b>启用 F4 快捷键（默认勾选）</b><small>按 F4 提取当前网页图片。首次使用需单独点击“授权启用 F4”批准网页访问权限；未经授权不代表已经生效。</small></span><input id="shortcutEnabled" type="checkbox" checked></label><div class="f4-permission-row"><button id="authorizeF4" type="button" hidden>授权启用 F4</button><span id="f4PermissionStatus" class="help" role="status"></span></div>
+    <label class="row"><span><b>启用 F4 快捷键（默认勾选）</b><small>按 F4 提取当前网页图片。安装时授予“所有网站”访问权限后会自动启用，无需再点击授权。</small></span><input id="shortcutEnabled" type="checkbox" checked></label><div class="f4-permission-row"><button id="authorizeF4" type="button" hidden>重新检查 F4</button><span id="f4PermissionStatus" class="help" role="status"></span></div>
     <label class="row"><span><b>缩略图懒加载</b><small>图片很多或电脑较卡时建议开启</small></span><input id="lazyPreview" type="checkbox"></label>
     <div class="setting-grid"><label>分页抓取延时（毫秒）<input id="gatherDelay" type="number" min="0" max="30000"></label><label>最多抓取页数<input id="maxGatherPages" type="number" min="1" max="200"></label><label>下载格式<select id="downloadFormat"><option value="original">保留原格式</option><option value="png">PNG</option><option value="jpeg">JPG</option><option value="webp">WebP</option></select></label><label>同时下载数量<input id="downloadConcurrency" type="number" min="1" max="16"></label><label>下载目录<input id="downloadFolder" type="text" placeholder="镜搜图片"></label><label>文件名模板<input id="downloadNameTemplate" type="text" placeholder="{index}-{engine}-{name}"></label></div>
   </section>

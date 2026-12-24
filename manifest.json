@@ -16,8 +16,7 @@
     "unlimitedStorage",
     "offscreen",
     "alarms",
-    "management",
-    "nativeMessaging"
+    "management"
   ],
   "optional_permissions": [
     "bookmarks",
@@ -26,11 +25,9 @@
     "clipboardRead",
     "contentSettings"
   ],
-  "optional_host_permissions": [
-    "http://*/*",
-    "https://*/*"
-  ],
   "host_permissions": [
+    "http://*/*",
+    "https://*/*",
     "https://lens.google.com/*",
     "https://www.google.com/*",
     "https://www.google.com.hk/*",

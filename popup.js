@@ -1010,19 +1010,6 @@ async function runSearch(explicitIds=null) {
   try {
     let targetIds=Array.isArray(explicitIds)?explicitIds:null;
     const selected=currentSearchEngines(targetIds);
-    if(state.tab==="reverse"&&selected.some(engine=>engine.id==="yandex-kz")){
-      // Optional nativeMessaging permission is requested synchronously from
-      // this popup click path, before any unrelated asynchronous work.
-      const granted=await chrome.permissions.request({permissions:["nativeMessaging"]});
-      if(!granted){
-        const backup=engineListForCurrentTab().find(engine=>engine.id==="yandex-kz-reverse-images");
-        if(!backup)throw Error("NATIVE_PERMISSION_DENIED_AND_BACKUP_UNAVAILABLE");
-        const ids=selected.filter(engine=>engine.id!=="yandex-kz").map(engine=>engine.id);
-        ids.push(backup.id);
-        targetIds=ids;
-        setStatus("未授权本机文件交接，已停止首页相机路径，自动改用 Yandex KZ Images 备用入口。");
-      }
-    }
     await submitSearch(targetIds);
   }
   catch (error) { setStatus(error.message || "搜索失败"); }
@@ -1140,14 +1127,13 @@ async function submitSearch(explicitIds=null) {
 }
 
 function localUploadEngine(engine) {
-  if(engine.id==="yandex-kz" && engine.category==="reverse")return {...engine,mode:"assist",home:"https://yandex.kz/?source=tabbar"};
   if (engine.mode !== "url") return engine;
   let home = engine.home || String(engine.template || "").split("?")[0];
   if (engine.id.startsWith("google-lens")) {
     home = globalThis.JingSouGoogleRegionPolicy?.home(engine) || "";
     if(!home)throw Error("GOOGLE_REGION_HOME_UNRESOLVED");
   }
-  else if (engine.id==="yandex-tr") home = "https://www.yandex.com.tr/gorsel/search?rpt=imageview";
+  else if (engine.id==="yandex-tr") home = "https://yandex.com.tr/images/";
   else if (engine.id.startsWith("yandex")) home = engine.home || new URL(engine.template).origin + "/images/";
   else if (engine.id === "bing-visual") home = "https://www.bing.com/images";
   return { ...engine, mode: "assist", home };

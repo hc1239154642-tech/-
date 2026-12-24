@@ -170,7 +170,7 @@ async function testRuntime(files){
  check(!await panelWait.run(),"Yandex panel without a file input must not be treated as upload success");
  check(panelWait.result().writes===0&&panelWait.result().clicks===0&&panelWait.result().evidence.errorCode==="UPLOAD_PANEL_INPUT_TIMEOUT"&&!panelWait.result().evidence.handoffAttempted,"Yandex panel wait must not open native picker or assign file");n++;
  const yandexSelector="input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker";
- for(const id of ["yandex-tr","yandex-kz-reverse-images"]){
+ for(const id of ["yandex-tr","yandex-kz","yandex-kz-reverse-images"]){
   const f=makeRuntime(files,{id,directSelector:yandexSelector});
   check(await f.run(),id+" exact Yandex legacy/observed direct selector failed");
   const r=f.result();check(r.writes===1&&r.changes===1&&r.evidence.phase==="FILE_SET",id+" direct selector handoff evidence");
@@ -233,13 +233,15 @@ test("background direct selector registry stays aligned with regional runtime id
  ];
  for(const [id,selector] of cases)assert.equal(direct({id,category:"reverse"},"https://fixture.example/"),selector,id+" background selector mismatch");
 });
-test("Yandex KZ Images opens one semantic camera entry then uploads the newly materialized input",async()=>{
- const f=makeRuntime(files,{id:"yandex-kz-reverse-images",mode:"kz-camera"});
- assert.equal(await f.run(),true);
- const r=f.result();
- assert.equal(r.clicks,1,"camera entry must be clicked exactly once");
- assert.equal(r.writes,1,"file input is written once after the panel opens");
- assert.equal(r.changes,1,"one change event follows the file write");
+test("Yandex KZ canonical and legacy IDs share one automated Images camera upload",async()=>{
+ for(const id of ["yandex-kz","yandex-kz-reverse-images"]){
+  const f=makeRuntime(files,{id,mode:"kz-camera"});
+  assert.equal(await f.run(),true,id+" runtime must complete");
+  const r=f.result();
+  assert.equal(r.clicks,1,id+" web camera entry must be clicked exactly once");
+  assert.equal(r.writes,1,id+" file input is written once after the panel opens");
+  assert.equal(r.changes,1,id+" one change event follows the file write");
+ }
 });
 test("regional Google, Bing and Pinterest direct selectors match the exact runtime engine identity",async()=>{
  const cases=[
@@ -247,6 +249,7 @@ test("regional Google, Bing and Pinterest direct selectors match the exact runti
   ...["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au"].map(id=>[id,"input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]"]),
   ...["pinterest-lens","pinterest-lens-us","pinterest-lens-uk","pinterest-lens-de","pinterest-lens-fr","pinterest-lens-jp"].map(id=>[id,"#lens-file-upload[data-test-id='lens-file-upload'][type='file']"]),
   ["yandex-tr","input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"],
+  ["yandex-kz","input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"],
   ["yandex-kz-reverse-images","input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"]
  ];
  for(const [id,directSelector] of cases){
@@ -261,4 +264,10 @@ test("regional Google, Bing and Pinterest direct selectors match the exact runti
  assert.equal(await wrong.run(),false,"wrong regional selector must fail closed");
  assert.equal(wrong.result().writes,0,"wrong selector must not mutate file input");
  assert.equal(wrong.result().evidence.errorCode,"UPLOAD_TARGET_CHANGED");
+});
+
+test("all Google regional Lens IDs enter the same fast visual adapter",()=>{
+ assert.match(files["adapters/upload-runtime.js"],/const googleLens = \/\^google-lens\(\?:-\(\?:hk\|jp\|uk\|de\|fr\|ca\|au\)\)\?\$\//);
+ assert.match(files["adapters/upload-runtime.js"],/shortWaitVisual\s*=\s*pinterest\|\|target\.startsWith\("yandex"\)\|\|googleLens/);
+ assert.match(files["adapters/visual-entry.js"],/google-lens\(\?:-\(\?:hk\|jp\|uk\|de\|fr\|ca\|au\)\)\?\$/);
 });

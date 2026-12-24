@@ -1,5 +1,6 @@
 /* User-supplied 2026-11-25 initial profile; never overwrite existing preferences. */
 (function(root){const defaults={
+  "settingsSchemaVersion": 6,
   "keywordGroups": [
     "外网搜索"
   ],
@@ -63,16 +64,18 @@
       "znzmo-picture"
     ],
     "reverse": [
-      "pinterest-lens-uk",
+      "google-lens",
       "pinterest-lens",
-      "pinterest-lens-us",
-      "pinterest-lens-de",
-      "pinterest-lens-fr",
-      "pinterest-lens-jp"
+      "yandex",
+      "bing-visual"
     ]
   },
   "reverseEngineOrder": [
     "google-lens",
+    "pinterest-lens",
+    "yandex",
+    "bing-visual",
+    "reverseEngineOrder",
     "google-lens-hk",
     "google-lens-jp",
     "google-lens-uk",
@@ -82,8 +85,6 @@
     "google-lens-au",
     "yandex-tr",
     "yandex-kz",
-     "yandex-kz-reverse-images",
-    "yandex",
     "yandex-ru",
     "yandex-by",
     "yandex-uz",
@@ -93,11 +94,9 @@
     "yandex-am",
     "pinterest-lens-de",
     "pinterest-lens-uk",
-    "pinterest-lens",
     "pinterest-lens-us",
     "pinterest-lens-fr",
     "pinterest-lens-jp",
-    "bing-visual",
     "bing-visual-us",
     "bing-visual-uk",
     "bing-visual-de",

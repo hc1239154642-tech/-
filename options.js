@@ -472,15 +472,16 @@ async function refreshF4Settings(){
   $("#authorizeF4").hidden=!desired||active;
   $("#f4PermissionStatus").textContent=active?
     "F4 已启用：浏览器权限与监听器均已验证":desired?
-    "F4 默认勾选，但尚未获得必要网页权限；点击「授权启用 F4」后才可实际使用":
+    "F4 默认开启；若尚未生效，请在 Chrome 扩展详情中将网站访问设为“所有网站”，授予后会自动启用，无需再点授权按钮":
     "F4 已关闭";
 }
 async function authorizeF4Permission(){
   const button=$("#authorizeF4");button.disabled=true;
   try{
-    await JingSouF4.setEnabled(true);
+    const active=await JingSouF4.activateIfPermitted({injectExisting:true});
+    if(!active)showStatus("尚未获得所有网站访问权限。请在 Chrome 扩展详情 → 网站访问中选择“所有网站”；授权后 F4 会自动启用。");
   }catch(error){
-    showStatus("F4 授权未完成："+String(error.message||error));
+    showStatus("F4 状态检查失败："+String(error.message||error));
   }finally{
     button.disabled=false;await refreshF4Settings();
   }

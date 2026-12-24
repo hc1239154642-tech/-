@@ -178,13 +178,13 @@ async function exerciseVerifiedGalleryWindowAndReplacementGroup(){
  assert.ok(retryStart>=0&&createStart>retryStart&&createEnd>createStart,'gallery retry and replacement group helpers exist');
  const retryEnd=source.indexOf('\nasync function batchSearch',retryStart);
  const retryBody=source.slice(retryStart,retryEnd);
- assert.ok(retryBody.includes('actual.searchParams.getAll("task").length!==1')&&retryBody.includes('actual.searchParams.get("task")!==taskId'),'gallery window is verified against exact original task identity');
+ assert.ok(retryBody.includes('actual.searchParams.getAll("task").length===1')&&retryBody.includes('actual.searchParams.get("task")===taskId'),'gallery fallback only accepts one exact original task identity');
  assert.match(retryBody,/retryLiveEngine\(engine,taskId,value,lease,rotation,createdAt,sourceGalleryTabId\)/,'retry orchestration must forward the gallery sender tab to retryLiveEngine');
  const liveStart=source.indexOf('async function retryLiveEngine('),liveEnd=source.indexOf('\nasync function ',liveStart+20);
  assert.ok(liveStart>=0&&liveEnd>liveStart,'retryLiveEngine source boundary');
  const liveBody=source.slice(liveStart,liveEnd);
  assert.match(liveBody,/createdAt=null,sourceGalleryTabId=null/,'retryLiveEngine must receive the source gallery tab identity explicitly');
- assert.ok(liveBody.includes('actual.searchParams.getAll("task").length!==1')&&liveBody.includes('actual.searchParams.get("task")!==taskId')&&liveBody.includes('return galleryTab.windowId;'),'only exact gallery.html task page may anchor replacement window');
+ assert.ok(liveBody.includes('resolveRetryGalleryWindow(taskId,sourceGalleryTabId)'),'retry recovers the exact task gallery window when sender.tab is absent');
  const createCode=source.slice(createStart,createEnd);
  async function create(original,{existingGroupWindow=3}={}){
   const tabs=new Map(),groups=new Map();let nextGroup=11,groupCalls=[];
@@ -221,3 +221,27 @@ async function exerciseVerifiedGalleryWindowAndReplacementGroup(){
  console.log('PASS exact gallery-task window verification and same-task replacement-group recovery (4 scenarios)');
 }
 exerciseVerifiedGalleryWindowAndReplacementGroup().catch(e=>{console.error(e);process.exitCode=1});
+
+async function exerciseGalleryWindowDiscovery(){
+ const a=source.indexOf('async function resolveRetryGalleryWindow('),b=source.indexOf('\nasync function retryLiveEngine(',a);
+ assert.ok(a>=0&&b>a,'gallery window discovery helper exists');
+ const code=source.slice(a,b);
+ async function run({sourceId=null,tabs=[]}={}){
+  const map=new Map(tabs.map(t=>[t.id,t]));
+  const chrome={runtime:{getURL:path=>'chrome-extension://jingsou/'+path},tabs:{
+   get:async id=>{if(!map.has(id))throw Error('missing');return {...map.get(id)};},
+   query:async()=>[...map.values()].map(t=>({...t}))
+  }};
+  const fn=new Function('chrome','URL',code+'\nreturn resolveRetryGalleryWindow;')(chrome,URL);
+  return fn('task-1',sourceId);
+ }
+ const exact={id:10,url:'chrome-extension://jingsou/gallery.html?task=task-1',windowId:4,active:true};
+ assert.equal(await run({tabs:[exact]}),4,'finds unique task gallery when sender.tab is absent');
+ assert.equal(await run({sourceId:99,tabs:[exact]}),4,'stale sender falls back to exact task gallery');
+ assert.equal(await run({sourceId:10,tabs:[exact,{...exact,id:11,windowId:7,active:false}]}),4,'valid sender disambiguates duplicate task galleries');
+ assert.equal(await run({tabs:[{...exact,active:false},{...exact,id:11,windowId:7,active:true}]}),7,'one active exact task gallery is preferred');
+ await assert.rejects(()=>run({tabs:[{...exact,active:false},{...exact,id:11,windowId:7,active:false}]}),/ORIGINAL_TASK_GALLERY_AMBIGUOUS/);
+ assert.equal(await run({tabs:[]}),null,'missing gallery returns null and downstream tab creation remains fail-closed');
+ console.log('PASS 6 gallery-window discovery and ambiguity cases');
+}
+exerciseGalleryWindowDiscovery().catch(e=>{console.error(e);process.exitCode=1});
