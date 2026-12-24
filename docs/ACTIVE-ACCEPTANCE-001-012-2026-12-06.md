@@ -1,3 +1,16 @@
+## 2026-12-24｜PR102-BATCH-34｜KZ 首页路由硬隔离、旧任务别名语义对齐及全量 CJS 失败收敛
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / 整改前 source HEAD `9dee8b70df279968e5b9ed973729431e2eb6a982`。上一轮 CI 的 Main Run `51557578263`、Download/DOM Run `51557578240`；CJS differential Artifact `17755888048`，merge checkout `cfb39c79c212fda903db65030c4907d39c8befcf`，393 项中 377 PASS / 16 FAIL。
+- **根因一｜KZ 首页仍可触发相机**：`kzSurface` 计算 Images 路由标记却未早退，随后仍会扫描通用 camera button；`open()` 也无论页面路径都返回 runtime-owned，导致首页入口虽不应使用仍被报告为可用。现已在 KZ surface 首行对非 `/images/` 或 `/images/search` 返回 `unsupported`，并删除 KZ 通用相机按钮探测/点击回退。KZ Images 仅接受唯一、精确的 `CbirCore-FileInput` 或历史 `#image-search.image-search__picker` 文件控件；缺少精确输入时不点击首页相机。首页 `open()` 返回 `KZ_IMAGES_ROUTE_REQUIRED`，Images 页面仍由 runtime 接管。
+- **根因二｜历史 KZ 别名能力矩阵**：旧图库任务仍需 `yandex-kz-reverse-images` 兼容调度并 canonicalize 到 `yandex-kz`；该别名虽然从新 UI 隐藏，仍须保留正式目录的 executable 兼容身份。当前引擎注册表、能力矩阵、formal bridge 和旧任务 dispatch 均保留该语义；不把“隐藏别名”误解为“禁止旧任务执行”。
+- **全量 CJS 失败归因**：16 项失败覆盖 Yandex 模板/首页路由/上传 home、正式模式差分、引擎图标目录 fixture、能力矩阵/上传覆盖计数、Pinterest 入口预算测试源码边界、Lab KZ 旧任务 dispatch、R15 seed overlap 等。已按当前生产契约修正对应回归，不放宽产品 Guard；同步将 cross-module worker harness 补齐新增 `ensureDefaultEnabled()` API mock，避免启动迁移在旧 mock 中抛出无关异常。
+- **已更新回归**：`tests/main-v4-yandex-entry-ambiguity-dom.py`、`tests/yandex-kz-visual-entry.cjs`、`tests/engine-registry.cjs`、`tests/104-engine-catalog-parity.cjs`、`tests/ad-formal-mode-bisect.cjs`、`tests/engine-icon-coverage.cjs`、`tests/host-bug-001-011.cjs`、`tests/m146-yandex-tr-and-visual-picker-contract.cjs`、`tests/m148d-104-engine-stage-matrix.cjs`、`tests/main-v4-pinterest-continuation-performance.cjs`、`tests/main-v4-visual-upload-recovery.cjs`、`tests/r15-s62-lab-formal-bridge.cjs`、`tests/r15-s63-design-provider-contract.cjs`、`tests/r15-s63-site-rule-continuation.cjs`、`tests/recovery-r15-integration.cjs`、`tests/recovery-seed-learning.cjs`、`tests/v4-feedback-r15-s43-engine-seeds.cjs` 及 `tests/cross-module-storage-download-regression.cjs`。KZ canonical upload home 统一为 `https://yandex.kz/images/`；正式 upload 覆盖 35，结果/上传重叠 33，M148D 未探测项 57（另 1 条为 legacy alias）。
+- **Guard**：所有受保护源码、测试及历史映射 pin 已同步；当前 Guard Blob `942a27d69cbf6d8d2fe0006e8b147afbb5777ffe`。当前 source HEAD `7f9d1804ad42dea00c7c9bfb9fd4d05e6fef8b5f`。
+- **当前 CI**：Exact-head Main Run `51559514905` IN_PROGRESS；Download evidence Run `51559514770` PENDING；Workflow syntax Run `51559514748` SUCCESS。新 HEAD 的 CJS/DOM/Guard 最终结果尚未取得，不提前记 PASS。
+- **验收边界**：SOURCE_PATCHED / GUARD_PINS_UPDATED / EXACT_HEAD_CI_RUNNING。真实 Windows Chrome、KZ Images 网站接收/结果回传、旧图库原任务重搜及其他地区真实站点上传仍 NOT_RUN；PR #102 保持 Draft，不合并、不发布、不打包。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-33｜Pinterest JP/UK 与 Bing UK/AU 区域上传契约补齐
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / 整改前 HEAD `a5a2ec67438dc7186634451956e51e7b13b25536`。
