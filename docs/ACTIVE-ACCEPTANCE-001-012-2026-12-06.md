@@ -1,3 +1,17 @@
+## 2026-12-24｜PR102-BATCH-36｜全量回归收口与 TEST-ONLY 精确 HEAD 准入就绪
+
+- **精确源码 HEAD**：PR #102 / `fix/v4-host-feedback-20261207` / `0cd66883f62ecefe86e2de6385d8dd785a8900c7`。PR 继续 OPEN / DRAFT，不合并、不发布。
+- **三个精确 HEAD 工作流全部 SUCCESS**：Workflow syntax audit Run `51562279185`；Main V4 initial integration admission Run `51562279204`；Download evidence consistency regression Run `51562279243`（两个 job 均成功）。
+- **CJS**：393/393 PASS、0 FAIL、0 missing；Native Host protocol 明确 delegated 为 `optional-native-host-not-built`，不冒充 Native Host 已安装或协议实机通过。
+- **Chromium / DOM**：17 项 Python DOM、B05 Yandex 入口与历史选择器、B06 Resource Hub/书签图库、两设置页统一引擎管理器、学习/试用/正式八阶段、四面板候选资源流、图库暂停与身份、popup/worker/gallery、网页提取事务、书签历史、持久删除、IndexedDB 下载核验及七组离线视觉证据身份核对均 PASS。
+- **默认入口与快捷键**：默认反向入口为 Google 首个、Pinterest 首个、Yandex 首个、Bing 首个；旧版未自定义的 Pinterest 六入口默认状态迁移为四个品牌首入口。F4 默认启用迁移已回归，保留用户明确关闭的设置。
+- **区域上传契约**：Pinterest JP/UK、Bing UK/AU 的准确入口、文件选择器、区域 canonical ID 与跨市场重绑定拒绝均纳入 CJS 回归并通过。该项是源码/路由契约，不等于这些地区真实站点已接收上传。
+- **Yandex KZ**：仅允许 `yandex.kz` 的 `/images/` Images 路由，首页相机不再成为上传入口；精确文件控件、旧图库选择器兼容与 `FILE_SET` 浏览器夹具通过。浏览器夹具不证明站点已接收图片或真实结果已回传。
+- **尚未签收**：Windows Chrome 实际安装/升级、权限提示、原生 OS 文件选择器、回退；Google 各地区、Pinterest JP/UK、Bing UK/AU、Yandex KZ/TR 真实网站上传与结果回传；Native Host 安装/连接仍 NOT_RUN。I01–I12 维持既有状态（7 PARTIAL / 5 OPEN），不得改判为产品 PASS。
+- **TEST-ONLY 包**：`.github/workflows/browser-test-package.yml` 的三个精确 HEAD 前置工作流已全部 SUCCESS，当前 HEAD 已具备手动打包准入条件；但该 workflow 仅支持 `workflow_dispatch`，本次尚未触发，因此当前 HEAD 尚无新测试包 artifact。此前 PR 正文列出的旧 artifact 属于旧 HEAD，不得拿来替代本 HEAD 包。需从 GitHub Actions 手动运行 Browser test package，并将 `source_commit` 填为 `0cd66883f62ecefe86e2de6385d8dd785a8900c7`；产物仅供实机验证，不是正式发布包。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-35｜KZ 路由断言与隐藏历史别名界面计数收口
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / 整改前 HEAD `fae5410ec148924015252e1c29d12b08352acd4c`。
