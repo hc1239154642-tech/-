@@ -158,6 +158,6 @@ const expectedGenericFallbackIds=[
 assert.deepEqual(summary.gaps.genericResultFallbackOnly.map(x=>x.id).sort(),expectedGenericFallbackIds,'generic parser fallback identity list must remain explicit; do not silently change its count or IDs');
 assert.equal(summary.gaps.paginationEvidenceMissing.length,89,'pagination behavior without a site-specific declaration remains visible');
 assert.equal(summary.gaps.genericResultFallbackOnly.length,24,'generic keyword parser fallbacks remain visible as site-specific parser gaps');
-assert.equal(summary.gaps.reverseAssistWithoutUploadRule.length,4,'manual-only reverse assist entries must not silently gain upload execution');
+assert.equal(summary.gaps.reverseAssistWithoutUploadRule.length,3,'only the remaining manual-only reverse assist entries stay outside automatic upload');
 
 console.log('NOTE: static runtime wiring coverage is not live site adaptation acceptance.');
