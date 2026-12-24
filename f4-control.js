@@ -15,6 +15,22 @@
     ]);
     return saved.shortcutEnabled === true && granted && installed;
   }
+  async function ensureDefaultEnabled() {
+    const saved = await chrome.storage.local.get(["shortcutEnabled", "shortcutEnabledUserSet", "shortcutMigrationVersion"]);
+    if (saved.shortcutMigrationVersion === 1) {
+      if (typeof saved.shortcutEnabled !== "boolean") {
+        await chrome.storage.local.set({ shortcutEnabled: true, shortcutMigrationVersion: 1 });
+        return true;
+      }
+      return saved.shortcutEnabled === true;
+    }
+    const patch = { shortcutMigrationVersion: 1 };
+    // Old releases persisted their factory default (false) without recording a
+    // user choice. Migrate that untouched state to the requested enabled default.
+    if (saved.shortcutEnabledUserSet !== true || typeof saved.shortcutEnabled !== "boolean") patch.shortcutEnabled = true;
+    await chrome.storage.local.set(patch);
+    return patch.shortcutEnabled === true || saved.shortcutEnabled === true;
+  }
   async function activateIfPermitted() {
     const saved = await chrome.storage.local.get("shortcutEnabled");
     if (saved.shortcutEnabled !== true) return false;
@@ -40,7 +56,7 @@
             runAt: "document_start", persistAcrossSessions: true
           }]);
         }
-        await chrome.storage.local.set({ shortcutEnabled: true, f4OwnsGlobalPermission: false });
+        await chrome.storage.local.set({ shortcutEnabled: true, shortcutEnabledUserSet: true, f4OwnsGlobalPermission: false });
       } catch (error) {
         if (!previouslyRegistered) {
           try { await chrome.scripting.unregisterContentScripts({ ids: [id] }); } catch {}
@@ -50,9 +66,9 @@
       }
     } else {
       if (previouslyRegistered) await chrome.scripting.unregisterContentScripts({ ids: [id] });
-      await chrome.storage.local.set({ shortcutEnabled: false, f4OwnsGlobalPermission: false });
+      await chrome.storage.local.set({ shortcutEnabled: false, shortcutEnabledUserSet: true, f4OwnsGlobalPermission: false });
     }
     return enabled();
   }
-  globalThis.JingSouF4 = { enabled, setEnabled, activateIfPermitted };
+  globalThis.JingSouF4 = { enabled, setEnabled, activateIfPermitted, ensureDefaultEnabled };
 })();
