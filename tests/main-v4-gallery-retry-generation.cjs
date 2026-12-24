@@ -90,7 +90,7 @@ A.ok(gallerySource.includes('galleryGenerationValue(saved.createdAt)!==galleryGe
 // attempt tokens, URLs, document IDs or evidence digests into visible summaries.
 A.ok(tasksSource.includes('const GALLERY_ENGINE_RUN_STATE_LABELS=Object.freeze({'),'task hub maps granular engine runtime states');
 A.ok(tasksSource.includes('runtime.taskId===snapshot.taskId&&runtime.taskCreatedAt===snapshot.createdAt&&runtime.engineId===engineId'),'task hub validates task generation and engine ownership before showing runtime details');
-A.ok(tasksSource.includes('runtime.attemptId===manager.attemptId&&runtime.managerTaskId===manager.managerTaskId&&runtime.managerGeneration===manager.managerGeneration'),'task hub binds recovery display to the exact manager attempt');
+A.ok(tasksSource.includes('runtime.attemptId===manager.attemptId&&runtime.managerTaskId===manager.managerTaskId')&&tasksSource.includes('runtime.managerGeneration===manager.managerGeneration'),'task hub binds recovery display to the exact manager attempt');
 A.ok(tasksSource.includes('runtime.evidenceRefs.filter(row=>row&&'),'task hub only counts whitelisted hash-backed evidence references');
 const recoveryStart=tasksSource.indexOf('const GALLERY_ENGINE_RUN_STATE_LABELS=');
 const recoveryEnd=tasksSource.indexOf('\nasync function refreshDownloadDiskEvidence',recoveryStart);

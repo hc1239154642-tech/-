@@ -1,3 +1,14 @@
+## 2026-12-24｜PR102-BATCH-49｜任务中心 attempt 断言对齐源码分行
+
+- **基线**：PR #102 HEAD `48b4977536e0fef057bee66b89a4707f3b66a00e`；Run 51616418537 Download evidence 在 `main-v4-gallery-retry-generation.cjs:93` 失败。
+- **根因**：任务中心生产代码的 attemptId / managerTaskId / managerGeneration 校验跨两行书写；测试把三个条件要求为一个连续源码子串，属于格式敏感断言，不是身份校验缺失。
+- **修复**：测试分别验证 attemptId+managerTaskId 子串和 managerGeneration 子串，继续要求两个字段同时存在；不放宽生产运行时的上下文匹配。
+- **状态**：测试 Blob 已生成；Guard 与台账指纹待同步后提交，再由新 HEAD 自动重跑。
+- **测试 Blob**：`tests/main-v4-gallery-retry-generation.cjs` 4a266981f0ac4644616bc0ba6c157002c2f887a0。
+- **预检记录**：skill_version=V1.13.0；skill_commit=8a6c02710ae949cced791cace92f835462da2d42；project_baseline_commit=48b4977536e0fef057bee66b89a4707f3b66a00e；preflight_stage=FIX；matched_ids=ANTI-FAIL-10,16,18；unknown_ids=NONE；new_anti_pattern=NONE。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-48｜重试返回证据链测试契约同步
 
 - **基线**：PR #102 HEAD `1b64d11f6f9052ce40b21397cc96bead5780e42b`；Run 51616009607 的 Download evidence 在 `main-v4-retry-final-write-fence.cjs` 的 stable 场景失败。

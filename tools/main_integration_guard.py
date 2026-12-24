@@ -1528,7 +1528,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-learner-marker-archive.cjs', 'blob': ('100644', '7e4f389925e0531336313149128cc73d58c06179')},
             {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
             {'path': 'tests/m148-yandex-tr-recovery-gallery-contract.cjs', 'blob': ('100644', '2c3d911685d70b391ce6d0595f06df41f0cf6eab')},
-            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '31c0afcc04fe5309e10a7071d21f9e4410fb0c10')},
+            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '4a266981f0ac4644616bc0ba6c157002c2f887a0')},
         ],
 
 
@@ -2588,7 +2588,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', 'a4e6d23feff517cba21266ef092bcdf5f52ebc6a')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', 'a076bd75d5719b3a643912f5fa1cac2e6af70f79')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'd3d1f2d329dd97f32088d4990eaa776d37a2ce62')},
-            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '31c0afcc04fe5309e10a7071d21f9e4410fb0c10')},
+            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '4a266981f0ac4644616bc0ba6c157002c2f887a0')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '85c182d1612772e8b71caba7603b7f231a8c4cb7')},
             {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', 'de5d884f07ed9ab78705d7038774ed46f518509c')},
             {'path': 'tests/v4-r13-extraction-dom.py', 'blob': ('100644', '13a12bc31c54b11f129a04f98b2fbc6b56a4879d')},
@@ -2711,7 +2711,7 @@ AUTHORIZED = {
         'test_blob': ('100644', 'bbe68127d8b23aed3930fdcfd95589c17c892a71'),
         'tests': [
             {'path': 'tests/main-v4-m151-identity-compat.cjs', 'blob': ('100644', 'bbe68127d8b23aed3930fdcfd95589c17c892a71')},
-            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '31c0afcc04fe5309e10a7071d21f9e4410fb0c10')},
+            {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '4a266981f0ac4644616bc0ba6c157002c2f887a0')},
             {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', 'be9eba02e75b0b1efe1c55d247f158435e4ab3ab')},
         ],
 
@@ -3679,7 +3679,7 @@ PINNED_FILES = (
     ('tests/main-v4-recording-control-guidance.cjs', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'),
     ('tests/main-v4-recording-source-history.cjs', 'edf6a5cfe31984b345332acf569c55378b366d9d'),
     ('tests/main-v4-retry-final-write-fence.cjs', 'd3d1f2d329dd97f32088d4990eaa776d37a2ce62'),
-    ('tests/main-v4-gallery-retry-generation.cjs', '31c0afcc04fe5309e10a7071d21f9e4410fb0c10'),
+    ('tests/main-v4-gallery-retry-generation.cjs', '4a266981f0ac4644616bc0ba6c157002c2f887a0'),
     ('tests/global-search-task-manager.cjs', 'a076bd75d5719b3a643912f5fa1cac2e6af70f79'),
     ('multi-engine-task-runtime.js', '0e7f664515694e55fc4344630fc0456da36c575b'),
     ('tests/multi-engine-task-runtime.cjs', '50f510f8f69a84bf61119a029736c06c69a8a22f'),
@@ -3715,7 +3715,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'e8bc120597897f0b13997d2832ebca5729e12a5f'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '3d748c4372210af3c9923893822be6366c9795a2'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '298fec56145b4ffcf90eca75ec5efd7bb7042ec4'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', '6ef5d8e1260ca40aede4c9e27a2174f07bb27b79'),
