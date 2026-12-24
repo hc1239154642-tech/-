@@ -168,7 +168,7 @@
       // observed exact input. No button clicks, fallback selectors or retry
       // of an ambiguous write are permitted on this path.
       if(pending.directSelector&&!pinterest){
-        const expected=target==="yandex-kz"||target==="yandex-kz-reverse-images"||target==="yandex-tr"?"input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker":/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(target)?"input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(target)?"#sb_fileinput[type=file],#sbi_file[type=file]":/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(target)?"#lens-file-upload[data-test-id='lens-file-upload'][type='file']":"";
+        const expected=target==="yandex-kz-reverse-images"||target==="yandex-tr"?"input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker":/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(target)?"input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(target)?"#sb_fileinput[type=file],#sbi_file[type=file]":/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(target)?"#lens-file-upload[data-test-id='lens-file-upload'][type='file']":"";
         if(!expected||pending.directSelector!==expected||!checkScope()){mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});return false;}
         const hits=[...document.querySelectorAll(expected)],surface=globalThis.JingSouVisualEntry.scan(target);
         if(surface?.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,surface.metrics);
@@ -243,7 +243,33 @@
         banner("Pinterest Lens 上传入口未就绪："+code,true);
         return false;
       }
-      if(target==="yandex-kz"||target==="yandex-kz-reverse-images"){
+      if(target==="yandex-kz"){
+        // The gallery/file manager already supplied verified image bytes.
+        // On the homepage, hand them off only when Yandex has materialized
+        // its exact provider-owned DOM input. Never click the camera button:
+        // it may invoke the OS-native picker, which extensions cannot fill.
+        let last="not-found";
+        while(Date.now()<deadline){
+          if(!checkScope())return false;
+          const hit=globalThis.JingSouVisualEntry.scan(target);last=hit.status;
+          if(hit.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,hit.metrics);
+          if(["unsupported","busy","unsafe","ambiguous"].includes(hit.status)){
+            mark("FAILED",{code:hit.status==="busy"?"UPLOAD_IN_PROGRESS":hit.status==="unsupported"?"UPLOAD_TARGET_CHANGED":"UPLOAD_CONTROL_AMBIGUOUS"});
+            return false;
+          }
+          if(hit.status==="input-ready"){
+            if(await apply(hit.input,file,mark,inScope)){mark("FILE_SET");banner("镜搜文件管理器已将图片交给 Yandex KZ 首页上传控件，网站接收与搜索结果仍待确认…",true);return true;}
+            mark("HANDOFF_UNVERIFIED");return false;
+          }
+          if(hit.status!=="loading")break;
+          await wait(500);
+        }
+        if(last==="loading")mark("FAILED",{code:"UPLOAD_CONTROL_INIT_TIMEOUT"});
+        else mark("FAILED",{code:"KZ_NATIVE_PICKER_MANUAL_ONLY"});
+        banner(last==="loading"?"Yandex KZ 首页上传控件初始化超时；未打开系统文件选择框。":"Yandex KZ 首页尚无可安全直写的网页文件控件；请手动使用相机入口选择文件。",true);
+        return false;
+      }
+      if(target==="yandex-kz-reverse-images"){
         let clicked=false,last="not-found";
         const idle=createEntryIdle();
         while(Date.now()<deadline){

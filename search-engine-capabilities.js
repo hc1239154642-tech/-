@@ -28,8 +28,9 @@
    if(engine?.category!=="reverse")
      return {family:"text",trustedUpload:false,kind:"text"};
    const family=Object.keys(FAMILY_IDS).find(key=>FAMILY_IDS[key].includes(id))||"generic";
+   const manualKzHome=id==="yandex-kz";
    return {family,trustedUpload:["google","bing","yandex","sogou"].includes(family),
-     kind:id==="lianty"?"desktop-required":id.startsWith("custom-")?"custom":"reverse"};
+     kind:manualKzHome?"manual":id==="lianty"?"desktop-required":id.startsWith("custom-")?"custom":"reverse"};
  }
  function trustedUpload(engine){return describe(engine).trustedUpload;}
  function preflight(engine,value){

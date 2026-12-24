@@ -22,9 +22,9 @@ const ENGINE_CATALOG = [
   {"id":"bing-visual-hk","name":"Bing 视觉搜索 · 中国香港（试验）","category":"reverse","mode":"url","color":"#008373","regionCandidate":true,"market":"zh-HK","home":"https://www.bing.com/images?mkt=zh-HK&setlang=zh-hant","template":"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}&mkt=zh-HK&setlang=zh-hant"},
   { id: "yandex", name: "Yandex 国际", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.com/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-ru", name: "Yandex 俄罗斯", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://ya.ru/images/search?rpt=imageview&img_url={imageUrl}" },
-  { id: "yandex-tr", name: "Yandex 土耳其", category: "reverse", mode: "url", color: "#fc3f1d", home: "https://yandex.com.tr/images/", template: "https://yandex.com.tr/images/search?rpt=imageview&img_url={imageUrl}" },
-  { id: "yandex-kz", name: "Yandex 哈萨克斯坦", category: "reverse", mode: "url", color: "#fc3f1d", home: "https://yandex.kz/images/", template: "https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}" },
-  { id: "yandex-kz-reverse-images", name: "Yandex 哈萨克斯坦（历史兼容）", category: "reverse", mode: "url", color: "#fc3f1d", home: "https://yandex.kz/images/", template: "https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}", legacyAliasOf: "yandex-kz" },
+  { id: "yandex-tr", name: "Yandex 土耳其", category: "reverse", mode: "url", color: "#fc3f1d", home: "https://yandex.com.tr/gorsel/", template: "https://yandex.com.tr/gorsel/search?rpt=imageview&img_url={imageUrl}" },
+  { id: "yandex-kz", name: "Yandex KZ 首页相机（手动）", category: "reverse", mode: "assist", color: "#fc3f1d", home: "https://yandex.kz/?source=tabbar" },
+  { id: "yandex-kz-reverse-images", name: "Yandex KZ Images · 以图搜图", category: "reverse", mode: "url", color: "#fc3f1d", home: "https://yandex.kz/images/", template: "https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-by", name: "Yandex 白俄罗斯", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.by/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-uz", name: "Yandex 乌兹别克斯坦", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.uz/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-az", name: "Yandex 阿塞拜疆", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.az/images/search?rpt=imageview&img_url={imageUrl}" },
@@ -156,26 +156,20 @@ function jingsouEngineHidden(engineOrId,hidden){
 }
 function jingsouVisibleEngines(engines,hidden){
  const keys=new Set(jingsouNormalizeHiddenKeys(hidden));
- return (engines||[]).filter(e=>!e?.legacyAliasOf&&!jingsouEngineHidden(e,keys));
+ return (engines||[]).filter(e=>!jingsouEngineHidden(e,keys));
 }
 // Shared dispatch lookup. An incoming UI object is only a selection, never an
 // executable definition; the current saved registry owns the actual URL and mode.
 function jingsouResolveDispatchEngines(requested,catalog,custom,hidden){
  if(!Array.isArray(requested)||!Array.isArray(catalog)||!Array.isArray(custom)||requested.length>500)throw Error("引擎注册表或选择无效");
  const index=new Map(),duplicates=new Set();for(const e of [...catalog,...custom]){if(!e||typeof e.id!=="string")continue;if(index.has(e.id))duplicates.add(e.id);else index.set(e.id,e);}
- const out=[],seen=new Set();for(const selection of requested){
-  const requestedId=typeof selection==="string"?selection:selection?.id;let e=index.get(requestedId);
-  if(typeof requestedId!=="string"||duplicates.has(requestedId)||!e)throw Error("引擎未登记或身份冲突，请刷新搜索列表");
-  if(typeof selection!=="string"&&selection.category!==undefined&&selection.category!==e.category)throw Error("引擎类型已变化，请刷新搜索列表");
-  if(e.legacyAliasOf){e=index.get(e.legacyAliasOf);if(!e||duplicates.has(e.id))throw Error("历史引擎别名目标不存在或身份冲突，请刷新搜索列表");}
-  const id=e.id;if(seen.has(id))continue;seen.add(id);if(jingsouEngineHidden(e,hidden))continue;
+ const out=[],seen=new Set();for(const selection of requested){const id=typeof selection==="string"?selection:selection?.id,e=index.get(id);if(typeof id!=="string"||duplicates.has(id)||!e)throw Error("引擎未登记或身份冲突，请刷新搜索列表");if(typeof selection!=="string"&&selection.category!==undefined&&selection.category!==e.category)throw Error("引擎类型已变化，请刷新搜索列表");if(seen.has(id))continue;seen.add(id);if(jingsouEngineHidden(e,hidden))continue;
   if(!catalog.some(x=>x.id===id)){
    if(!id.startsWith("custom-")||!['reverse','keyword','design'].includes(e.category))throw Error("自定义引擎注册格式无效");
    if(e.category==='reverse')customReverseDefinition(e.mode,e.home||e.template,"",e.uploadSelector,e.uploadFlow,e.uploadRule);
    else{const template=e.template,marker='JINGSOU_REGISTRY_QUERY';if(e.mode!=='keyword'||typeof template!=='string'||template.includes(marker)||template.split('{query}').length!==2)throw Error("自定义搜索模板无效");const u=new URL(template.replace('{query}',marker));if(u.protocol!=='https:'||u.username||u.password||u.hostname.includes(marker.toLowerCase())||u.hash.includes(marker)||!(u.pathname.includes(marker)||[...u.searchParams.values()].some(v=>v.includes(marker))))throw Error("自定义搜索模板身份无效");}
   }
-  out.push({...e});
- }
+  out.push({...e});}
  return out;
 }
 function jingsouChangeVisibility(previous,ids,action,scope=[]){
@@ -198,7 +192,7 @@ function jingsouManagedSiteGroup(engine,assignments,catalog=ENGINE_CATALOG){
 }
 
 const DEFAULT_ENABLED = {
-  reverse: ["google-lens", "pinterest-lens", "yandex", "bing-visual"],
+  reverse: ["google-lens", "google-lens-hk", "google-lens-jp", "google-lens-uk", "google-lens-de", "bing-visual", "yandex", "yandex-ru", "yandex-tr", "yandex-kz", "yandex-kz-reverse-images", "yandex-by", "yandex-uz", "yandex-az", "yandex-md", "yandex-am", "tineye", "baidu", "lenso", "pinterest-lens", "lianty", "3d66-image", "sogou-visual"],
   keyword: ["google-images", "yandex-images", "bing-images", "baidu-images", "sogou-images", "so-images", "duckduckgo-images", "flickr", "pinterest", "mungfali", "xiaohongshu", "huaban", "wechat-search"],
   design: ["3d66", "jjkjnet", "znzmo-3d", "znzmo-su", "znzmo-cad", "znzmo-picture"]
 };

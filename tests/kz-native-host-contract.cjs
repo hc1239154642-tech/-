@@ -77,7 +77,10 @@ A.ok(consumeIndex>=0&&persistedIndex>=consumeIndex&&stateReadbackIndex>persisted
   'select must consume and persist its one-shot arm, read back the session, then invoke UI Automation');
 A.ok(host.includes('SELFTEST_DIALOG_ARM_ONE_SHOT'),'one-shot picker authorization must have a runtime self-test');
 
-A.ok(!background.includes('KZ_NATIVE_PRESELECTION_FALLBACK_CODES'),'KZ production flow must not retain Native Host fallback');
+A.ok(background.includes('"NATIVE_DIALOG_SNAPSHOT_FAILED"'),'snapshot failure must be a safe preselection fallback');
+
+const armIndex=background.indexOf('command:"arm"'),cameraClickIndex=background.indexOf('const armed=await chrome.scripting.executeScript');
+A.ok(armIndex>=0&&cameraClickIndex>armIndex,'extension must arm the dialog identity immediately before camera click');
 
 A.ok(install.includes("^[a-p]{32}$"));
 A.ok(install.includes('chrome-extension://$ExtensionId/'));
@@ -104,7 +107,7 @@ A.ok(uninstallTempPreflight>=0&&uninstallRegistryMutation>uninstallTempPreflight
   uninstallInstallMutation>uninstallTempPreflight&&uninstallTempMutation>uninstallInstallMutation,
   'all recursive-delete targets must be preflighted before registry or install mutation');
 A.ok(!manifest.permissions.includes('debugger'));
-A.ok(!manifest.permissions.includes('nativeMessaging'),'the automatic KZ upload path must not request Native Messaging');
+A.ok(manifest.permissions.includes('nativeMessaging'),'nativeMessaging must be requested by default at install/update');
 A.ok(!manifest.optional_permissions.includes('nativeMessaging'),'nativeMessaging must not wait for an extra popup click');
 A.ok(manifest.permissions.includes('management'),'download-extension detection permission must be granted by default');
 A.ok(!manifest.optional_permissions.includes('management'),'management permission must not be deferred to a manual detection click');
@@ -114,9 +117,41 @@ A.ok(options.includes('if (await chrome.permissions.contains({permissions: ["man
 A.ok(!options.includes('chrome.permissions.request({permissions: ["management"]})'),'manual refresh must not request a second management permission');
 A.ok(!manifest.key,'the installer must bind the actual loaded extension ID because no stable key is pinned');
 const popup=fs.readFileSync('popup.js','utf8');
-A.ok(!popup.includes('permissions.request({permissions:["nativeMessaging"]})'),'popup must not request Native Host permission');
-A.ok(!background.includes('connectNative')&&!background.includes('runKzNativePickerHandoff'),'background must not depend on Native Host or OS file picker');
-A.ok(!background.includes('KZ_NATIVE_PRESELECTION_FALLBACK_CODES'),'KZ must not auto-fallback through Native Host');
+A.ok(popup.includes('chrome.permissions.request({permissions:[\"nativeMessaging\"]})'));
+A.ok(popup.includes('yandex-kz-reverse-images'),'permission denial must route to the KZ Images fallback');
+A.ok(host.includes('NATIVE_PICKER_SELECTION_ISSUED')&&host.includes('NATIVE_IMAGE_INTEGRITY_MISMATCH'));
+A.ok(background.includes('KZ_NATIVE_PRESELECTION_FALLBACK_CODES'));
+for(const code of ['NATIVE_DIALOG_NOT_FOUND','NATIVE_CHROME_PARENT_NOT_FOUND','NATIVE_PARENT_NOT_CHROME','NATIVE_DIALOG_AMBIGUOUS','NATIVE_DIALOG_PREEXISTING','NATIVE_DIALOG_UNRECOGNIZED','NATIVE_DIALOG_HANDLE_INVALID','NATIVE_DIALOG_CONTROLS_AMBIGUOUS','NATIVE_DIALOG_PATTERN_UNAVAILABLE','NATIVE_DIALOG_VALUE_READBACK_MISMATCH','NATIVE_DIALOG_IDENTITY_CHANGED','NATIVE_DIALOG_DISAPPEARED','NATIVE_UIA_ACCESS_DENIED'])
+  A.ok(background.includes('"'+code+'"'),'safe pre-selection fallback missing '+code);
+A.ok(!background.includes('"NATIVE_DIALOG_ACTION_FAILED"'),'uncertain invoke failure must not auto-retry or duplicate the upload');
+const kzStart=background.indexOf("async function runKzNativePickerHandoff("),kzEnd=background.indexOf("\nasync function uploadSearchImage",kzStart),kzFlow=background.slice(kzStart,kzEnd);
+A.ok(kzFlow.includes("cameraInjectionDispatched=true;")&&kzFlow.includes("cameraInjectionResolved=true;"),"camera injection dispatch and response must be tracked separately");
+A.ok(kzFlow.includes("(cameraInjectionDispatched&&!cameraInjectionResolved)||(clickAttempted&&!selected)"),"ambiguous injection response or post-click failure must be treated as possible handoff");
+A.ok(kzFlow.includes("error=kzNativeUncertainHandoffError(error);"),"uncertain native handoff must use an immutable-safe wrapper");
+A.ok(!kzFlow.includes("error.handoffMayHaveOccurred=true"),"must not mutate an arbitrary rejection object in place");
+const nativeErrorSource=background.match(/function kzNativeError\(code, fallbackSafe=false, handoffMayHaveOccurred=false\) \{[\s\S]*?\n\}/);
+const uncertainErrorSource=background.match(/function kzNativeUncertainHandoffError\(error\) \{[\s\S]*?\n\}/);
+A.ok(nativeErrorSource&&uncertainErrorSource,"uncertain handoff wrapper and base error factory must exist");
+const errorFactory=vm.runInNewContext(nativeErrorSource[0]+"\n"+uncertainErrorSource[0]+"\n({kzNativeUncertainHandoffError})",{Error});
+const frozenOriginal=Object.freeze(Object.assign(Error("NATIVE_DIALOG_PREEXISTING"),{code:"NATIVE_DIALOG_PREEXISTING",kzNativeFallbackSafe:true}));
+const wrappedFrozen=errorFactory.kzNativeUncertainHandoffError(frozenOriginal);
+A.ok(wrappedFrozen!==frozenOriginal&&wrappedFrozen.cause===frozenOriginal,"frozen rejection objects must be wrapped without mutation");
+A.equal(wrappedFrozen.code,"NATIVE_DIALOG_PREEXISTING","retain the original diagnostic code");
+A.equal(wrappedFrozen.kzNativeFallbackSafe,false,"uncertain handoff must revoke any preselection fallback grant");
+A.equal(wrappedFrozen.handoffMayHaveOccurred,true,"uncertain handoff must explicitly block duplicate fallback");
+const wrappedPrimitive=errorFactory.kzNativeUncertainHandoffError("injected primitive rejection");
+A.equal(wrappedPrimitive.code,"KZ_NATIVE_HANDOFF_UNCERTAIN","primitive rejection must receive a stable uncertainty code");
+A.equal(wrappedPrimitive.cause,"injected primitive rejection","primitive rejection cause must be retained");
+A.ok(background.includes('KZ_NATIVE_PRESELECTION_FALLBACK_CODES.has(message.code)'),'only proven pre-selection failures may enter KZ Images fallback');
+const fallbackSet=background.match(/const KZ_NATIVE_PRESELECTION_FALLBACK_CODES = new Set\(\[([\s\S]*?)\]\);/);
+A.ok(fallbackSet,'explicit Native Host preselection allowlist must exist');
+const fallbackCodes=[...fallbackSet[1].matchAll(/"([^"]+)"/g)].map(row=>row[1]);
+for(const code of ['NATIVE_DIALOG_ACTION_FAILED','KZ_NATIVE_HOST_DISCONNECTED','KZ_NATIVE_HOST_TIMEOUT','KZ_NATIVE_HOST_POST_FAILED','KZ_FILE_READBACK_UNVERIFIED','KZ_FILE_BYTES_READBACK_MISMATCH'])
+  A.ok(!fallbackCodes.includes(code),'uncertain handoff/readback must not enter fallback allowlist: '+code);
+A.equal((background.match(/error\.kzNativeFallbackSafe\s*=\s*true/g)||[]).length,0,
+  'catch handlers must not widen the explicit fallback decision');
+
+
 A.ok(install.includes('$StageDir')&&install.includes('$BackupDir'),'installer must build in an isolated staging directory and retain a rollback backup');
 A.ok(install.includes('INSTALL_REGISTRY_MANIFEST_PATH_MISMATCH'));
 A.ok(install.includes('INSTALL_EXISTING_DIR_NOT_OWNED'));
@@ -129,4 +164,4 @@ A.ok(install.indexOf('dotnet publish')<install.indexOf('Move-Item -LiteralPath $
 A.ok(install.indexOf('Move-Item -LiteralPath $StageDir -Destination $InstallDir')<install.indexOf('Set-Item -Path $RegistryPath -Value $ManifestPath'),
   'registry write must follow staged install promotion');
 
-console.log('PASS historical KZ host source safety and production no-Native-Host contract: '+assertionCount+' assertions; host installer is not part of the runtime package');
+console.log('PASS KZ native host source contract: '+assertionCount+' assertions; Windows UIA and real Chrome picker remain separate host acceptance');
