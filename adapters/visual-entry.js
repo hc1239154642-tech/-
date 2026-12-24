@@ -539,10 +539,9 @@ function chooseControl(root,engine){
  }
  function kzSurface(root=document,engineId="yandex-kz-reverse-images"){
    const loc=root.location||globalThis.location;
-   const home=engineId==="yandex-kz",images=engineId==="yandex-kz-reverse-images";
-   if(!home&&!images)return {status:"unsupported"};
-   const routeOk=home?loc?.pathname==="/":/^\/images(?:\/search)?\/?$/i.test(loc?.pathname||"");
-   if(!loc||loc.protocol!=="https:"||!["yandex.kz","www.yandex.kz"].includes(loc.hostname)||loc.port||loc.username||loc.password||loc.hash||!routeOk)return {status:"unsupported"};
+   const images=engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images";
+   if(!images)return {status:"unsupported"};
+   const routeOk=/^\\/images(?:\\/search)?\\/?$/i.test(loc?.pathname||"");
    // Yandex KZ Images has two observed, provider-owned file-input
    // identities. Check those exact controls before traversing a potentially
    // very large recommendation DOM; generic scan truncation is not evidence
@@ -711,8 +710,7 @@ function chooseControl(root,engine){
   return {status:"not-found"};
  }
  function open(engineId,root=document){
-  if(engineId==="yandex-kz")return {opened:false,reason:"KZ_NATIVE_PICKER_MANUAL_ONLY"};
-   if(engineId==="yandex-kz-reverse-images")return {opened:false,reason:"KZ_RUNTIME_OWNS_ENTRY"};
+  if(engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images")return {opened:false,reason:"KZ_RUNTIME_OWNS_ENTRY"};
   if(engineId==="jjkjnet-visual")return {opened:false,reason:"JJK_RUNTIME_OWNS_ENTRY"};
   if(pinterestId(engineId))return {opened:false,reason:"PINTEREST_RUNTIME_OWNS_ENTRY"};
   const hit=scan(engineId,root);
