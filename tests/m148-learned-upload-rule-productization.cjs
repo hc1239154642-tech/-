@@ -38,6 +38,8 @@ A.ok(kzVisual.includes('const routeOk=/^\\/images(?:\\/search)?\\/?$/i.test(loc?
 A.ok(!kzBackground.includes('connectNative')&&!kzBackground.includes('runKzNativePickerHandoff'),'production KZ upload has no Native Host or OS picker dependency');
 const kzGallery=fs.readFileSync('gallery.js','utf8');
 A.ok(kzGallery.includes('legacyAliasOf'),'gallery upload resolves the historical KZ ID to its canonical engine');
+const kzPopup=fs.readFileSync('popup.js','utf8');
+A.ok(kzPopup.includes('legacyAliasOf'),'popup upload resolves the historical KZ ID to its canonical engine');
 const kzInitial=fs.readFileSync('initial-site-config.js','utf8');
 A.ok(kzInitial.includes('"yandex-kz"')&&!kzInitial.includes('"yandex-kz-reverse-images"'),'default engine manager exposes only the canonical KZ Images entry');
 

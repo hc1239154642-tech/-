@@ -1127,6 +1127,7 @@ async function submitSearch(explicitIds=null) {
 }
 
 function localUploadEngine(engine) {
+  if (engine?.legacyAliasOf) { const canonical = ENGINE_CATALOG.find(row => row.id === engine.legacyAliasOf); if (canonical) engine = canonical; }
   if (engine.mode !== "url") return engine;
   let home = engine.home || String(engine.template || "").split("?")[0];
   if (engine.id.startsWith("google-lens")) {

@@ -1262,6 +1262,7 @@ async function openEnginePage(engine) {
 }
 
 function asGalleryUploadEngine(engine, value) {
+  if (engine?.legacyAliasOf) { const canonical = ENGINE_CATALOG.find(row => row.id === engine.legacyAliasOf); if (canonical) engine = canonical; }
   if (!String(value).startsWith("data:image/") || engine.mode !== "url") return engine;
   let home = engine.home || String(engine.template || "").split("?")[0];
   if (engine.id.startsWith("google-lens")) {
