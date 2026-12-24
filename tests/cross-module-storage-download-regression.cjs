@@ -20,7 +20,7 @@ const context = vm.createContext({
   chrome: {storage: {local: storage}, downloads: {
     async download(options) { downloadCalls.push(options); return 3; }, async search({id}={}) { downloadSearchCalls.push(id);return downloadSearchImpl?downloadSearchImpl(id):downloadSearchResult.filter(item=>item.id===id); }, async cancel(id) { cancelledDownloads.push(id); }, onChanged: { addListener(fn) { downloadChangeListener=fn; } }
   }, alarms:{created:[],cleared:[],async create(name,options){this.created.push({name,options});},async clear(name){this.cleared.push(name);},onAlarm:{addListener(fn){alarmListener=fn;}}},runtime:{onStartup:{addListener(fn){startupListener=fn;}}}},
-  JingSouF4: {activateIfPermitted: async () => false},
+  JingSouF4: {ensureDefaultEnabled: async () => true, activateIfPermitted: async () => false},
   navigator: {locks: {}},
   JingSouGalleryQuality: {
     withGalleryStorage: (_locks, fn) => fn(),
