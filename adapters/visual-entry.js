@@ -244,8 +244,8 @@ function chooseControl(root,engine){
  }
 
  const PIN_CAMERA_PATH="M2 19c0 1.1.9 2 2 2h11v2H4";
- const PIN_CAMERA_LABEL=/lens|visual.?search|image.?search|search (?:by|with|using) (?:an? )?image|以图搜图|识图|圖片搜尋|图片搜索|按图搜索|按图片搜索/i;
- const PIN_PANEL_LABEL=/上传图片进行搜索|上傳圖片進行搜尋|选择一个文件或将文件拖放到此处|upload (?:an? )?image to search|choose a file or drag and drop|画像をアップロードして検索|bild hochladen.*suchen/i;
+ const PIN_CAMERA_LABEL=/lens|visual.?search|image.?search|search (?:by|with|using) (?:an? )?image|search images|find similar images|画像で検索|画像から検索|画像検索|以图搜图|识图|圖片搜尋|图片搜索|按图搜索|按图片搜索/i;
+ const PIN_PANEL_LABEL=/上传图片进行搜索|上傳圖片進行搜尋|选择一个文件或将文件拖放到此处|upload (?:an? )?image(?: to search)?|upload (?:a )?photo|choose a file or drag and drop|画像をアップロードして検索|画像をアップロード|画像を選択|bild hochladen.*suchen/i;
  const SITE_ENTRY=Object.freeze({
   lenso:"button.editor-settings__upload-button",
   "yandex-kz":"label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']",
