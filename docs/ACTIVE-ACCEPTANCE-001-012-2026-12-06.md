@@ -1,3 +1,14 @@
+## 2026-12-24｜PR102-BATCH-29｜默认引擎排序去重及历史 CJS 兼容测试更新
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `545f7fa96a72060e3617eccd20772ccf7465a9de`。
+- **CI 失败证据**：Run `51550735769` 的完整 CJS differential 报告为 393 项中 391 PASS、2 FAIL；失败仅为 `v4-feedback-r14.cjs` 与 `v4-n01-n06.cjs`。前者发现新安装排序长度从 45 变为 48，确认四品牌首入口插入时未从旧尾部移除重复的 Yandex/Pinterest/Bing ID；后者仍把 Manifest 当作可选 wildcard hosts，未记录 F4 迁入必需 host_permissions。
+- **源码修正**：`initial-site-config.js` 的 reverseEngineOrder 先放四品牌首入口，再去重其余历史排序，保持总长度 45；`enabled.reverse` 仍为四个品牌首入口。
+- **测试修正**：`v4-feedback-r14.cjs` 更新新安装默认选择数为 4；`v4-n01-n06.cjs` 明确断言两个 wildcard 已从 optional_host_permissions 迁入必需 host_permissions，并在历史 manifest 字段比较前恢复测试副本。
+- **当前 Blob**：`initial-site-config.js` `afb4efe7299fa2b9bba34e36ccb4152323dc840b`；`tests/v4-feedback-r14.cjs` `1004c49869bcfb6cf9845a3838a4aced6b3ed966`；`tests/v4-n01-n06.cjs` `ba5638946ae1faa0483334f3e28a7e7fd26c91d7`；Guard 同步更新对应身份引用。
+- **状态**：补丁已创建、尚未提交。必须重跑 CJS differential，目标 393/393 PASS、0 missing；之前的 391/393 不得覆盖。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-28｜Manifest 身份测试显式核验 optional_host_permissions 迁移
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `74bd13bdbe3374ac43a78991fe555568d35047c6`。

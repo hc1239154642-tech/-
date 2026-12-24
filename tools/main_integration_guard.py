@@ -2082,9 +2082,9 @@ AUTHORIZED = {
     },
     'tests/v4-n01-n06.cjs': {
         'before': ('100644', '9efa98d3c07bb99cb91bdf1327faa1ce258f66b3'),
-        'after': ('100644', 'a756329b33016336a20d2a62fff8c8534e8d7514'),
+        'after': ('100644', 'ba5638946ae1faa0483334f3e28a7e7fd26c91d7'),
         'test': 'tests/v4-n01-n06.cjs',
-        'test_blob': ('100644', 'a756329b33016336a20d2a62fff8c8534e8d7514'),
+        'test_blob': ('100644', 'ba5638946ae1faa0483334f3e28a7e7fd26c91d7'),
 
 
 
@@ -3022,7 +3022,7 @@ AUTHORIZED = {
     },
     'initial-site-config.js': {
         'before': ('100644', '6d69f4f13e9476e5652a6bfc6a53d25fdde9100e'),
-        'after': ('100644', '814a08dba6db637e368f7eca60ea43e861918811'),
+        'after': ('100644', 'afb4efe7299fa2b9bba34e36ccb4152323dc840b'),
         'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '63f2d57649b1f6acb706a31086b69a8432cb07df')}, {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', 'f489c6a238cda7a7f87877454ecb41bfa8b6c49a')}],
 
 
@@ -3341,9 +3341,9 @@ AUTHORIZED = {
     },
     'tests/v4-feedback-r14.cjs': {
         'before': ('100644', 'c309883ff3ad354932b6bba574b0f5ddea5fa77e'),
-        'after': ('100644', '84992b57ecf5762d54b27cb201fd4f4ab88f1adb'),
+        'after': ('100644', '1004c49869bcfb6cf9845a3838a4aced6b3ed966'),
         'test': 'tests/v4-feedback-r14.cjs',
-        'test_blob': ('100644', '84992b57ecf5762d54b27cb201fd4f4ab88f1adb'),
+        'test_blob': ('100644', '1004c49869bcfb6cf9845a3838a4aced6b3ed966'),
 
     },
     'tests/wf-ef-final-provenance.cjs': {
@@ -3700,7 +3700,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'e8bc120597897f0b13997d2832ebca5729e12a5f'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'deb6e254bb89fe18a1b6d154386c8fb16926afca'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '581d7dc9be67cc3ab339e37b9202e072d555f54b'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),
