@@ -4126,12 +4126,13 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
   if(createdAt==null){gallerySnapshot=await readGalleryTask(taskId);createdAt=galleryRetryGeneration(gallerySnapshot,createdAt);}
   else createdAt=galleryRetryGeneration({taskId,createdAt},createdAt);
   const retryKey=galleryRetryKey(taskId,createdAt,engine.id),groupKey=galleryRetryGroupKey(taskId,createdAt);
-  let managerTaskId,retryValue,standaloneGroupOpen=false,persistManagerJobState=null,runtimeRun=null,retryLease=null,sourceInputEvidence=[];const attemptId=crypto.randomUUID();
+  let managerTaskId,retryValue,standaloneGroupOpen=false,persistManagerJobState=null,runtimeRun=null,retryLease=null,sourceInputEvidence=[],attemptId=null;
   if(groupMode==="standalone")managerTaskId="gallery-retry-standalone:"+crypto.randomUUID();
   else {const currentGroup=galleryRetryManagerGroups.get(groupKey);managerTaskId=(currentGroup&&currentGroup.closing!==true?currentGroup.taskId:null)||galleryRetryManagerGroupIds.get(groupKey)||("gallery-retry-group:"+crypto.randomUUID());galleryRetryManagerGroupIds.set(groupKey,managerTaskId);}
   if(!reserveGalleryRetry(retryKey,managerTaskId))throw Error("GALLERY_RETRY_ALREADY_ACTIVE");
   try {
-   await recoveryStartup;
+   attemptId=crypto.randomUUID();
+    await recoveryStartup;
    await globalManagerSettingsReady;
    if(!gallerySnapshot){gallerySnapshot=await readGalleryTask(taskId);const persistedGeneration=galleryRetryGeneration(gallerySnapshot,createdAt);createdAt=persistedGeneration;}
    if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
@@ -5315,7 +5316,7 @@ async function cleanupExpiredBatchTasks(days = 30) {
 
 async function collectBatchImage(engines, value, onProgress, taskId = "",current=null,resumeLinks=new Map(),taskCreatedAt=null,itemIndex=null) {
   await globalManagerSettingsReady;
-  if(!isBatchTaskGeneration(taskCreatedAt)||!Number.isSafeInteger(itemIndex)||itemIndex<0)throw Error("BATCH_ENGINE_RUN_SCOPE_INVALID");
+  if(!Number.isSafeInteger(taskCreatedAt)||taskCreatedAt<=0||taskCreatedAt>8640000000000000||!Number.isSafeInteger(itemIndex)||itemIndex<0)throw Error("BATCH_ENGINE_RUN_SCOPE_INVALID");
   const sourceDigestBytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(value)));
   const sourceInputEvidence={kind:"source-input",sha256:Array.from(new Uint8Array(sourceDigestBytes),value=>value.toString(16).padStart(2,"0")).join("")};
   const collected = new Map();

@@ -1,3 +1,19 @@
+## 2026-12-24｜PR102-BATCH-40｜批量任务与重试入口回归根因修复
+
+- **触发证据**：PR 自动工作流 Main V4 Run 51585993113 与 Download evidence Run 51585993131 在新增运行时接入后失败。失败日志明确显示两类问题：
+  1. collectBatchImage 被若干 CJS 测试抽取到隔离 VM 执行，函数引用外部 isBatchTaskGeneration，导致 ReferenceError；R15-S61 上传恢复测试同样未加载新 Engine Run/Identity 依赖。
+  2. main-v4-retry-final-write-fence 的同步预留断言失败。新增 attemptId 在 managerTaskId 之前消耗 crypto.randomUUID 的首个值，改变了现有 managerTaskId 的生成顺序；原任务预留本身必须仍在任何启动等待前完成。
+- **根因修复**：
+  - collectBatchImage 的任务代次和 itemIndex 校验改为函数内联纯数值校验，不再依赖抽取环境中未注入的顶层 helper；无有效 taskCreatedAt/itemIndex 仍失败关闭。
+  - Gallery Retry 先生成/选择 managerTaskId 并同步 reserveGalleryRetry，再生成 attemptId，然后才等待 recoveryStartup；保持原 manager identity 顺序与同步预留契约。
+  - tests/r15-s61-upload-replay.cjs 注入 JingSouTaskRuntime、JingSouIdentity 和图片集合证据测试替身，并显式传入 taskCreatedAt/itemIndex；不跳过上传恢复流程，不放宽断言。
+- **影响范围**：生产修复只调整任务运行时入口的身份顺序和独立 VM 可执行性；不改变上传路由、地区配置、恢复策略或结果数据语义。
+- **状态**：源码和测试夹具修复后提交；本次不手动运行测试。后续自动 PR 工作流按新 HEAD 重跑，必须重新确认两个失败 job；不得把 9b575d 的失败记录标成 PASS。
+- **精确源码 Blob**：background.js 2dc98bb6227c2704ad1a95ff6b49d9e12809210c；tests/r15-s61-upload-replay.cjs 617d7930e84c17cf33a263536901e5f82842836f。Guard AUTHORIZED/PINNED_FILES 将同步。
+- **预检记录**：skill_version=V1.13.0；skill_commit=8a6c02710ae949cced791cace92f835462da2d42；project_baseline_commit=9b575d245d23f10f1c35e5edf01eebc36358e2f6；preflight_stage=FIX；matched_ids=ANTI-FAIL-10,16,18；unknown_ids=NONE；new_anti_pattern=NONE。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-39｜并发恢复测试夹具依赖补齐
 
 - **触发证据**：自动 PR 工作流 Download evidence consistency regression（Run 51585267093，对应第一阶段提交 fcec4b08d6293b3e210ca1d1c75a5e4e4eca6878）在 tests/main-v4-concurrent-engine-recovery.cjs 的 R3.6 用例失败，错误为 JingSouTaskRuntime is not defined。该测试从 background.js 抽取函数并通过 new Function 构造隔离执行环境，没有把新增的 multi-engine-task-runtime.js 和既有 resource/identity.js 注入依赖表；这是测试夹具依赖缺失，不是浏览器 MV3 importScripts 缺失。
