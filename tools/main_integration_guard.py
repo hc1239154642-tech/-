@@ -152,7 +152,7 @@ AUTHORIZED = {
         'after': ('100644', '3c986fde9e01206884a343c03c449d0ad5fbccd3'),
         'tests': [
             {'path': 'tests/r15-s63-site-rule-continuation.cjs', 'blob': ('100644', '3c986fde9e01206884a343c03c449d0ad5fbccd3')},
-            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'd76486ad8d63a4e2fe33dd9cb5da06054a28a5a7')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '8dc392837def40081cf8e1781d619cc235b600b1')},
         ],
 
 
@@ -799,7 +799,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '01cf8738871bf47409b70aa7e1d1c8520051be4a'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '0825a0d73c5f8675e30a19bb05597c615e65496e'),
+        'test_blob': ('100644', 'af1d0e48c633166e161939deea487720a26207f6'),
 
 
 
@@ -1041,9 +1041,9 @@ AUTHORIZED = {
     },
     'tests/engine-registry.cjs': {
         'before': ('100644', 'f2e3416e5daab275888adfc2464556e0f568597b'),
-        'after': ('100644', '0825a0d73c5f8675e30a19bb05597c615e65496e'),
+        'after': ('100644', 'af1d0e48c633166e161939deea487720a26207f6'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '0825a0d73c5f8675e30a19bb05597c615e65496e'),
+        'test_blob': ('100644', 'af1d0e48c633166e161939deea487720a26207f6'),
 
 
 
@@ -2411,9 +2411,9 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', '1d89ad0eedac97d34b6f0871ca2a554d6ef126c6'),
+        'after': ('100644', '78068277e4ab3c142dd918c873169db78559bcb9'),
         'tests': [
-            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'd76486ad8d63a4e2fe33dd9cb5da06054a28a5a7')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '8dc392837def40081cf8e1781d619cc235b600b1')},
             {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '307ea9bade95a1c7ea400cc7bc31220ac58be263')},
             {'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')},
             {'path': 'tests/main-v4-upload-evidence.cjs', 'blob': ('100644', 'da488da232c05f5c1b19de0c72a6f66acc6133f1')},
@@ -2578,7 +2578,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'ea1d7a1a3b0dbc3dd2c9ac47b8b389aaf067667a')},
             {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '009ed98aa96a4b39bb724bae794eac60a5fb1834')},
             {'path': 'tests/main-v4-concurrent-engine-recovery.cjs', 'blob': ('100644', '9acf3aa94e50af91f44d924aa1dc5eea262cae10')},
-            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', '870b42bd6606eb9eaf39bc9a30b838d1b22f52e1')},
+            {'path': 'tests/cross-module-storage-download-regression.cjs', 'blob': ('100644', 'de5d884f07ed9ab78705d7038774ed46f518509c')},
             {'path': 'tests/v4-r13-extraction-dom.py', 'blob': ('100644', '13a12bc31c54b11f129a04f98b2fbc6b56a4879d')},
             {'path': 'tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'blob': ('100644', '0379de7c834b9f7b77af87c0ce99344874a9e508')},
             {'path': 'tests/main-v4-search-never-auto-download.cjs', 'blob': ('100644', 'e807f6c6b06965c86a4fde691c77988e44d8e6ff')},
@@ -3006,9 +3006,9 @@ AUTHORIZED = {
 
     'engine-registry.js': {
         'before': ('100644', '7edb282174a26b806fc050aede00932e0be9856c'),
-        'after': ('100644', '3f18cec8759d0120eac8ccd0591630369d7075d3'),
+        'after': ('100644', '24084d7d92ac452d19a008fb8668c6c3ee28b941'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '0825a0d73c5f8675e30a19bb05597c615e65496e'),
+        'test_blob': ('100644', 'af1d0e48c633166e161939deea487720a26207f6'),
 
 
 
@@ -3215,9 +3215,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-yandex-entry-ambiguity-dom.py': {
         'before': None,
-        'after': ('100644', 'd76486ad8d63a4e2fe33dd9cb5da06054a28a5a7'),
+        'after': ('100644', '8dc392837def40081cf8e1781d619cc235b600b1'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', 'd76486ad8d63a4e2fe33dd9cb5da06054a28a5a7'),
+        'test_blob': ('100644', '8dc392837def40081cf8e1781d619cc235b600b1'),
 
 
 
@@ -3688,7 +3688,7 @@ PINNED_FILES = (
     ('tests/main-v4-search-never-auto-download.cjs', 'e807f6c6b06965c86a4fde691c77988e44d8e6ff'),
     ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
     ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
-    ('tests/cross-module-storage-download-regression.cjs', '870b42bd6606eb9eaf39bc9a30b838d1b22f52e1'),
+    ('tests/cross-module-storage-download-regression.cjs', 'de5d884f07ed9ab78705d7038774ed46f518509c'),
     ('download-disk-evidence.js', '57cfb662fbb1058ab0b25c727cb5c8ea9a43c17d'),
     ('tests/download-disk-evidence.cjs', '134199cc96278619717f62dbfd6db849838e7477'),
     ('tests/recovery-gallery-storage.cjs', '931978e3b22eae6a710e26d72419a235216b5179'),
