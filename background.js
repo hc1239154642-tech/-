@@ -966,7 +966,8 @@ chrome.permissions?.onRemoved?.addListener(resetSearchClipboardConsent);
 chrome.permissions?.onAdded?.addListener(resetSearchClipboardConsent);
 
 chrome.runtime.onStartup.addListener(async () => {
-  void JingSouF4.activateIfPermitted().catch(error=>console.warn("F4 启动自动注册失败",String(error?.message||error)));
+  try { await JingSouF4.ensureDefaultEnabled(); await JingSouF4.activateIfPermitted(); }
+  catch(error) { console.warn("F4 启动自动注册失败",String(error?.message||error)); }
   if((await chrome.storage.local.get('searchClipboardOptIn')).searchClipboardOptIn===true)refreshSearchClipboardRules();
   await recoveryStartup;
   await cleanupExpiredBatchTasks(30);
@@ -988,6 +989,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   if(details.reason==="install"||details.reason==="update"){
     // Fill absent factory settings on install/update, but migrate only exact
     // untouched factory defaults; customized engine choices/order are preserved.
+    await JingSouF4.ensureDefaultEnabled();
     const defaults=await chrome.storage.local.get(["trustedVisualUpload","shortcutEnabled","enabled","reverseEngineOrder",...Object.keys(JingSouInitialSites.defaults)]);
     const initial=JingSouInitialSites.missingInitialConfig(defaults);
     if(details.reason==="install"&&defaults.trustedVisualUpload!==false)initial.trustedVisualUpload=false;
