@@ -61,7 +61,7 @@ with sync_playwright() as p:
  # Duplicate homepage cameras fail closed.
  page.set_content(modern_home+modern_home);page.add_script_tag(content=source)
  actual=page.evaluate('''()=>{let clicks=0;document.addEventListener("click",()=>clicks++);return {status:JingSouVisualEntry.scan('yandex-kz').status,clicks}}''')
- ok=actual=={'status':'not-found','clicks':0}
+ ok=actual=={'status':'unsupported','clicks':0}
  print('PASS' if ok else 'FAIL','KZ homepage duplicate cameras are ignored',actual,flush=True)
  if not ok:failed.append('KZ homepage duplicate cameras')
  # Homepage engine cannot be reused on the Images path.
