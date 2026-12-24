@@ -594,15 +594,8 @@ function chooseControl(root,engine){
    const panelProbe=queryDeepSnapshot(root,".CbirPanel-FileControls");
     if(!panelProbe.complete)return incompleteProbe(panelProbe,metrics);
     if(panelProbe.items.some(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden=true]")))return {status:"panel-open",metrics};
-   const cameraProbe=queryDeepSnapshot(root,"button,[role='button'],a[role='button']");
-    if(!cameraProbe.complete)return incompleteProbe(cameraProbe,metrics);
-    const cameraButtons=[...new Set(cameraProbe.items)].filter(n=>{
-     if(!present(n)||n.closest?.("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")||isNegativeEvidence(inputEvidence(n)))return false;
-     const own=[n.getAttribute?.("aria-label"),n.getAttribute?.("title"),n.getAttribute?.("data-testid"),n.getAttribute?.("data-test-id"),n.id,n.className,n.textContent].filter(Boolean).join(" ");
-     return /поиск по картинке|поиск по изображению|search by image|image search|visual search/i.test(own)||!!n.querySelector?.("svg.search3__svg_camera");
-   });
-   if(cameraButtons.length>1)return {status:"ambiguous",metrics:{...metrics,entryControls:cameraButtons.length}};
-   if(cameraButtons.length===1)return {status:"button-ready",button:cameraButtons[0],entry:"camera",metrics:{...metrics,entryControls:1}};
+   // The homepage camera is retired. The Images route accepts only its
+   // exact provider-owned file input identities; never click a generic camera.
    return {status:"not-found",metrics};
   }
  // These selectors come from the previous production entry adapters. They
