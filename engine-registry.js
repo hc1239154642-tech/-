@@ -28,7 +28,7 @@ function build(formalCatalog,candidateCatalog){
  if(excluded.some(row=>!['api','semantic'].includes(row.kind)&&row.id!=='v4-naver-smartlens'))throw Error('研究专用项分类不匹配');
  const pendingSource=candidateCatalog.filter(row=>!EXCLUDED_IDS.includes(row.id));
  if(pendingSource.length!==EXPECTED.pending)throw Error('普通候选数量异常：'+pendingSource.length);
- const formal=formalCatalog.map(row=>Object.freeze({...row,registryClass:'formal',registryStatus:'formal',executable:true}));
+ const formal=formalCatalog.map(row=>Object.freeze({...row,registryClass:'formal',registryStatus:'formal',executable:row.legacyAliasOf?false:true}));
  const pending=pendingSource.map(row=>{
   const category=CATEGORY_MAP[row.kind];
   if(!category)throw Error('候选类型未映射：'+row.kind);
