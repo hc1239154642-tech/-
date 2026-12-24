@@ -1859,9 +1859,9 @@ AUTHORIZED = {
     },
     'group-settings-transfer.js': {
         'before': ('100644', '15bb65aea7c443259fecf671c208177012148627'),
-        'after': ('100644', '1c4d8bdfa79123876725b726ff8b3e7840b6e8c6'),
+        'after': ('100644', '5286bcfaf826205bb5616060035ebad3c3e3ec7c'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '1bdffc8714c53f388ac15324a2a587b9c491afcc'),
+        'test_blob': ('100644', 'c08d7b0c3fd8e0a0472174cce6e6aebe4b6d4c20'),
 
 
 
@@ -1993,9 +1993,9 @@ AUTHORIZED = {
     },
     'options.html': {
         'before': ('100644', '48ddd6f9c78bad0debeccdbfc369bdc87ae6bf76'),
-        'after': ('100644', '8d266287de826fd0151fe0c99e1fec69afc01e22'),
+        'after': ('100644', 'e494b255ee79910346e99d01af084db8c16ae01f'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '1bdffc8714c53f388ac15324a2a587b9c491afcc'),
+        'test_blob': ('100644', 'c08d7b0c3fd8e0a0472174cce6e6aebe4b6d4c20'),
 
 
 
@@ -2009,9 +2009,9 @@ AUTHORIZED = {
     },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
-        'after': ('100644', 'e71b4465887d8f763c09a1734cea2fbb58a0ccb1'),
+        'after': ('100644', '8ed5344b80aaf920e44a6272ef6a7d0ea1c2dc4b'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '1bdffc8714c53f388ac15324a2a587b9c491afcc'),
+        'test_blob': ('100644', 'c08d7b0c3fd8e0a0472174cce6e6aebe4b6d4c20'),
 
 
 
@@ -2025,9 +2025,9 @@ AUTHORIZED = {
     },
     'group-management.html': {
         'before': ('100644', '91654245290a01d6011090b6ac64b5607a617b97'),
-        'after': ('100644', 'b00e54cfd1c7c29162e4fa5de2915efcae1a95a5'),
+        'after': ('100644', 'ee053e509e4f018dd42bec0771d2fba8355a836b'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '1bdffc8714c53f388ac15324a2a587b9c491afcc'),
+        'test_blob': ('100644', 'c08d7b0c3fd8e0a0472174cce6e6aebe4b6d4c20'),
 
 
 
@@ -3570,7 +3570,7 @@ PINNED_FILES = (
     ('tests/main-v4-legacy-990b4f7c.cjs', '5b5f560897b73b9d7002373499d666f1cb421f05'),
     ('tests/main-v4-historical-recorder-lifecycle.cjs', 'b66c441230caccf8b6109e14ed20f322aa62d104'),
     ('tests/main-v4-historical-private-receipt-boundaries.cjs', 'c58b6a576aabc2fd20f6158000283abf90f16026'),
-    ('tests/main-v4-historical-group-import-readback.cjs', '9ee58ef21a6763269a99a12eae1aec991424802f'),
+    ('tests/main-v4-historical-group-import-readback.cjs', '95cf579a197284981b4ddd483e3569c6bd0644a1'),
     ('tests/main-v4-historical-gallery-byte-sort.cjs', '0778f4f7995fe55d3dc37ad7f8386bd8a1c97372'),
     ('tests/main-v4-historical-adapter-boundary.cjs', 'ddc935096766936c3a55278e7014c09cca7f2e1d'),
     ('tests/main-v4-historical-action-identity.cjs', '87a2ac9f715046f2974e53a24c8abb7eb1441c42'),
@@ -3688,9 +3688,9 @@ PINNED_FILES = (
     ('tests/kz-native-host-install-safety.ps1', '655f1db0b2759c1080711b915327dcc50e2ef1d4'),
     ('tests/kz-native-host-chrome-handshake.ps1', '4c561908866acb00c9fe924b3112b7e189abd30b'),
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
-    ('.github/workflows/browser-test-package.yml', 'b6bbdad41f42d6704bc6d3e2a41eeccd2f259a9a'),
+    ('.github/workflows/browser-test-package.yml', 'e8bc120597897f0b13997d2832ebca5729e12a5f'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '3fb3002b51a0c3a228aace89d8036fb5850dad8f'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '7cce28666817a5fc2d565317eacbf9fdea227abc'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),

@@ -10,7 +10,7 @@ let reverseOrderLayout="double",reverseOrderExpanded=false;
 let localRules = [];
 let pendingBookmarkEntries = [];
 
-let pendingGroupSettings=null;
+let pendingGroupSettings=null,pendingGroupSettingsMeta=null;
 const groupBuiltinIds=()=>builtinManagementCatalog().map(e=>e.id);
 function isCustomEngineRecord(value){
  return !!value&&typeof value==="object"&&!Array.isArray(value)&&
@@ -83,6 +83,7 @@ async function exportRawGroupStorageSnapshot(){
  const keys=["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder","hiddenEngineKeys","lastGroupImportSnapshot"];
  const data=await chrome.storage.local.get(keys);
  const report={schema:"jingsou-raw-site-storage-snapshot-v1",createdAt:new Date().toISOString(),data};
+ if(JingSouGroupTransfer.backupByteLength(report)>JingSouGroupTransfer.MAX_FILE_BYTES)throw Error("RAW_BACKUP_FILE_LIMIT");
  const bytes=new TextEncoder().encode(JSON.stringify(report,null,2));let binary="";
  for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
  const url="data:application/json;charset=utf-8;base64,"+btoa(binary);
@@ -128,6 +129,24 @@ function bindGroupSettingsTransfer(){
   try{const filename=await exportRawGroupStorageSnapshot();groupStatus("原始网站存储备份已下载："+filename+"；未修改任何现有数据。");}
   catch(error){groupStatus("原始备份失败："+String(error.message||error));}
  });
+ $("#importRawGroupSettings")?.addEventListener("click",()=>$("#rawGroupSettingsFile")?.click());
+ $("#rawGroupSettingsFile")?.addEventListener("change",async(event)=>{
+  const file=event.target.files?.[0];event.target.value="";
+  if(!file)return;
+  pendingGroupSettings=null;pendingGroupSettingsMeta=null;$("#groupImportReview").hidden=true;
+  if(!file.size||file.size>JingSouGroupTransfer.MAX_FILE_BYTES){groupStatus("原始备份必须为非空且小于 1MiB 的 JSON 文件");return;}
+  try{
+   const report=JSON.parse(await file.text());
+   const incoming=JingSouGroupTransfer.normalizeRawStorageSnapshot(report,groupBuiltinIds());
+   pendingGroupSettings=incoming;
+   pendingGroupSettingsMeta={kind:"raw",createdAt:incoming.rawCreatedAt,skippedLearningEngines:incoming.skippedLearningEngines};
+   $("#groupImportPreview").textContent="原始备份时间："+incoming.rawCreatedAt+"；包含 "+incoming.keywordGroups.length+
+    " 个分组、"+Object.keys(incoming.keywordBuiltinGroups).length+" 个内置网站归属、"+incoming.customEngines.length+
+    " 个可恢复自定义网站；其中 "+incoming.skippedLearningEngines+" 个含本地学习上传证据/复杂上传流程的网站将跳过，不覆盖当前学习证据。可选择合并或替换；提交前当前配置会先保存为回退快照。";
+   $("#groupImportReview").hidden=false;
+   groupStatus("原始备份已通过结构与网站字段校验，尚未修改任何设置。");
+  }catch(error){groupStatus("原始备份无效："+String(error.message||error));}
+ });
  $("#restoreLastGroupImport")?.addEventListener("click",async()=>{
   if(!confirm("将恢复最近一次导入前的网站、分组及勾选配置，并把当前状态另存为新的回退快照。确认继续？"))return;
   const button=$("#restoreLastGroupImport");if(button)button.disabled=true;
@@ -146,13 +165,14 @@ function bindGroupSettingsTransfer(){
  $("#groupSettingsFile").addEventListener("change",async(event)=>{
   const file=event.target.files?.[0];event.target.value="";
   if(!file)return;
-  pendingGroupSettings=null;$("#groupImportReview").hidden=true;
+  pendingGroupSettings=null;pendingGroupSettingsMeta=null;$("#groupImportReview").hidden=true;
   if(file.size>JingSouGroupTransfer.MAX_FILE_BYTES||!file.size){
    groupStatus("配置文件必须为非空且小于 1MiB 的 JSON 文件");return;
   }
   try{
    const parsed=JSON.parse(await file.text());
    pendingGroupSettings=JingSouGroupTransfer.normalize(parsed,groupBuiltinIds());
+   pendingGroupSettingsMeta={kind:"portable"};
    $("#groupImportPreview").textContent="待导入："+pendingGroupSettings.keywordGroups.length+
      " 个分组、"+Object.keys(pendingGroupSettings.keywordBuiltinGroups).length+
      " 个内置网站归属、"+pendingGroupSettings.customEngines.length+
@@ -163,29 +183,46 @@ function bindGroupSettingsTransfer(){
   }catch(error){groupStatus("配置无效："+String(error.message||error));}
  });
  $("#cancelGroupSettings").addEventListener("click",()=>{
-  pendingGroupSettings=null;$("#groupImportReview").hidden=true;groupStatus("已取消导入。");
+  pendingGroupSettings=null;pendingGroupSettingsMeta=null;$("#groupImportReview").hidden=true;groupStatus("已取消导入。");
  });
  for(const [button,replace] of [["mergeGroupSettings",false],["replaceGroupSettings",true]]){
   $("#"+button).addEventListener("click",async()=>{
    if(!pendingGroupSettings)return;
    const approvedImport=pendingGroupSettings;
-   if(!confirm(replace?(pendingGroupSettings.includesReverse?"将替换现有网站、分组及勾选排序，确认继续？":"将替换关键词/设计配置，保留现有反向搜图配置；确认继续？"):
-     "将合并分组配置；相同自定义网站 ID 将用导入版本更新，确认继续？"))return;
+   const meta=pendingGroupSettingsMeta||{kind:"portable"};
+   const confirmation=meta.kind==="raw"?
+    (replace?"将按原始备份替换网站、分组及可恢复的勾选配置；本地学习证据不会被导入，当前状态会先保存为回退快照。确认继续？":"将合并原始备份中的网站与分组，保留当前未冲突配置及本地学习证据；当前状态会先保存为回退快照。确认继续？"):
+    (replace?(pendingGroupSettings.includesReverse?"将替换现有网站、分组及勾选排序，确认继续？":"将替换关键词/设计配置，保留现有反向搜图配置；确认继续？"):
+     "将合并分组配置；相同自定义网站 ID 将用导入版本更新，确认继续？");
+   if(!confirm(confirmation))return;
    $("#mergeGroupSettings").disabled=true;$("#replaceGroupSettings").disabled=true;
    try{
     const keys=["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder","hiddenEngineKeys"];
     await navigator.locks.request("jingsou-custom-engines",async()=>{
      const current=await chrome.storage.local.get(keys);
      if(pendingGroupSettings!==approvedImport)throw Error("待导入文件已变化或取消，请重新确认");
-     const next=JingSouGroupTransfer.mergeSettings(current,approvedImport,{replace,reverseBuiltinIds:ENGINE_CATALOG.filter(e=>e.category==="reverse").map(e=>e.id),preserveBuiltinIds:builtinManagementCatalog().filter(e=>e.registryStatus==="pending-review").map(e=>e.id)});
+     const mergeCurrent=meta.kind==="raw"?{
+      keywordGroups:Array.isArray(current.keywordGroups)?current.keywordGroups.filter(x=>typeof x==="string"&&x.trim()&&x.length<=300&&!x.split("").some(c=>c.charCodeAt(0)<32||c.charCodeAt(0)===127)&&x!=="未分组"):[],
+      keywordBuiltinGroups:current.keywordBuiltinGroups&&typeof current.keywordBuiltinGroups==="object"&&!Array.isArray(current.keywordBuiltinGroups)?current.keywordBuiltinGroups:{},
+      customEngines:isValidCustomEngineStorage(current.customEngines)?current.customEngines:[],
+      enabled:{
+       keyword:Array.isArray(current.enabled?.keyword)?current.enabled.keyword.filter(x=>typeof x==="string"):[],
+       design:Array.isArray(current.enabled?.design)?current.enabled.design.filter(x=>typeof x==="string"):[],
+       reverse:Array.isArray(current.enabled?.reverse)?current.enabled.reverse.filter(x=>typeof x==="string"):[]
+      },
+      reverseEngineOrder:Array.isArray(current.reverseEngineOrder)?current.reverseEngineOrder.filter(x=>typeof x==="string"):[],
+      hiddenEngineKeys:Array.isArray(current.hiddenEngineKeys)?current.hiddenEngineKeys.filter(x=>typeof x==="string"):[]
+     }:current;
+     const next=JingSouGroupTransfer.mergeSettings(mergeCurrent,approvedImport,{replace,reverseBuiltinIds:ENGINE_CATALOG.filter(e=>e.category==="reverse").map(e=>e.id),preserveBuiltinIds:builtinManagementCatalog().filter(e=>e.registryStatus==="pending-review").map(e=>e.id)});
      await JingSouGroupTransfer.commitLocalImport(chrome.storage.local,current,next,()=>pendingGroupSettings===approvedImport);
      customEngines=next.customEngines;keywordGroups=next.keywordGroups;
      keywordBuiltinGroups=next.keywordBuiltinGroups;
      if(approvedImport.includesReverse)reverseEngineOrder=next.reverseEngineOrder||[];
      hiddenEngineKeys=jingsouNormalizeHiddenKeys(next.hiddenEngineKeys??hiddenEngineKeys);
     });
-    if(pendingGroupSettings===approvedImport){pendingGroupSettings=null;$("#groupImportReview").hidden=true;}render();
-    groupStatus("导入已保存。最近一次配置已在本地静默保留；无需下载备份。");
+    if(pendingGroupSettings===approvedImport){pendingGroupSettings=null;pendingGroupSettingsMeta=null;$("#groupImportReview").hidden=true;}render();
+    if(meta.kind==="raw")customEngineStorageHealthy=true;
+    groupStatus(meta.kind==="raw"?"原始备份配置已"+(replace?"替换":"合并")+"恢复；当前恢复前状态已保存为本地回退快照。"+(meta.skippedLearningEngines?"另跳过 "+meta.skippedLearningEngines+" 个学习证据网站，未覆盖本地学习规则。":""):"导入已保存。最近一次配置已在本地静默保留；无需下载备份。");
    }catch(error){groupStatus("未完成导入："+String(error.message||error));}
    finally{$("#mergeGroupSettings").disabled=false;$("#replaceGroupSettings").disabled=false;}
   });

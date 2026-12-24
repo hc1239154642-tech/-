@@ -12,6 +12,7 @@ const SCHEMA="jingsou-site-settings-v2";
 const LEGACY_SCHEMA="jingsou-group-settings-v1";
 const CATEGORIES=["keyword","design","reverse"];
 const MAX_FILE_BYTES=1024*1024;
+const RAW_STORAGE_SCHEMA="jingsou-raw-site-storage-snapshot-v1";
 function backupByteLength(report){
  let bytes=0;
  for(const ch of JSON.stringify(report,null,2)){const n=ch.codePointAt(0);bytes+=n<=0x7f?1:n<=0x7ff?2:n<=0xffff?3:4;}
@@ -145,6 +146,31 @@ function normalize(input,builtinIds=[]){
  }
  return result;
 }
+function normalizeRawStorageSnapshot(report,builtinIds=[]){
+ if(!plain(report)||report.schema!==RAW_STORAGE_SCHEMA||typeof report.createdAt!=="string"||!plain(report.data))
+  throw Error("INVALID_RAW_STORAGE_SNAPSHOT");
+ let iso;try{iso=new Date(report.createdAt).toISOString();}catch{throw Error("INVALID_RAW_STORAGE_SNAPSHOT");}
+ if(iso!==report.createdAt||backupByteLength(report)>MAX_FILE_BYTES)throw Error("INVALID_RAW_STORAGE_SNAPSHOT");
+ const d=report.data,allowed=new Set(["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder","hiddenEngineKeys","lastGroupImportSnapshot"]);
+ if(Object.keys(d).some(k=>!allowed.has(k)))throw Error("INVALID_RAW_STORAGE_KEYS");
+ for(const key of ["keywordGroups","keywordBuiltinGroups","customEngines","enabled"])
+  if(!Object.hasOwn(d,key))throw Error("INVALID_RAW_STORAGE_REQUIRED_KEY");
+ if(!Array.isArray(d.customEngines))throw Error("INVALID_CUSTOM_ENGINES");
+ let skippedLearningEngines=0;
+ const portable=[];
+ for(const engine of d.customEngines){
+  if(!plain(engine))throw Error("INVALID_CUSTOM_ENGINE");
+  if(hasLocalLearning(engine)||engine.uploadFlow!==undefined){skippedLearningEngines++;continue;}
+  portable.push(safeCustom(engine,true));
+ }
+ const normalized=normalize({schema:SCHEMA,data:{
+  keywordGroups:d.keywordGroups,keywordBuiltinGroups:d.keywordBuiltinGroups,
+  customEngines:portable,enabled:d.enabled,
+  reverseEngineOrder:Object.hasOwn(d,"reverseEngineOrder")?d.reverseEngineOrder:[],
+  hiddenEngineKeys:Object.hasOwn(d,"hiddenEngineKeys")?d.hiddenEngineKeys:[]
+ }},builtinIds);
+ return {...normalized,rawCreatedAt:iso,skippedLearningEngines};
+}
 function exportSettings(stored,builtinIds=[]){
  const raw={
   schema:SCHEMA,createdAt:new Date().toISOString(),
@@ -257,10 +283,37 @@ async function commitLocalImport(storage,current,next,stillApproved=()=>true,clo
  const saved=await storage.get([...keys,backupKey]);
  if(!same(saved[backupKey],backup))throw Error('GROUP_IMPORT_BACKUP_NOT_CONFIRMED');
  if(!stillApproved()||!same(pick(saved,keys),before))throw Error('GROUP_IMPORT_CONTEXT_CHANGED');
- await storage.set(changes);
- const read=await storage.get([...keys,backupKey]);
- if(!same(pick(read,keys),{...before,...changes})||!same(read[backupKey],backup))throw Error('GROUP_IMPORT_READBACK_NOT_CONFIRMED');
- return changes;
+ try{
+  await storage.set(changes);
+  if(!stillApproved())throw Error('GROUP_IMPORT_CONTEXT_CHANGED');
+  const read=await storage.get([...keys,backupKey]);
+  if(same(pick(read,keys),{...before,...changes})&&same(read[backupKey],backup))return changes;
+  throw Error('GROUP_IMPORT_READBACK_NOT_CONFIRMED');
+ }catch(error){
+  let observed;
+  try{observed=await storage.get([...keys,backupKey]);}
+  catch{throw Error('GROUP_IMPORT_ROLLBACK_STATE_UNREADABLE');}
+  if(!same(observed[backupKey],backup))throw Error('GROUP_IMPORT_ROLLBACK_CONFLICT');
+  const owned=keys.every(key=>{
+   const actual=pick(observed,[key]),oldValue=pick(before,[key]),newValue=pick(changes,[key]);
+   return same(actual,oldValue)||same(actual,newValue);
+  });
+  if(!owned)throw Error('GROUP_IMPORT_ROLLBACK_CONFLICT');
+  try{
+   await storage.set(before);
+   const absent=keys.filter(key=>!Object.hasOwn(before,key));
+   if(absent.length){
+    if(typeof storage.remove!=="function")throw Error('GROUP_IMPORT_ROLLBACK_REMOVE_UNAVAILABLE');
+    await storage.remove(absent);
+   }
+   const restored=await storage.get([...keys,backupKey]);
+   if(!same(pick(restored,keys),before)||!same(restored[backupKey],backup))
+    throw Error('GROUP_IMPORT_ROLLBACK_NOT_CONFIRMED');
+  }catch(rollbackError){
+   throw Error('GROUP_IMPORT_ROLLBACK_NOT_CONFIRMED: '+String(rollbackError?.message||rollbackError));
+  }
+  throw Error('GROUP_IMPORT_WRITE_FAILED_ROLLED_BACK: '+String(error?.message||error));
+ }
 }
-return {SCHEMA,LEGACY_SCHEMA,MAX_FILE_BYTES,backupByteLength,normalize,exportSettings,mergeSettings,commitLocalImport};
+return {SCHEMA,LEGACY_SCHEMA,MAX_FILE_BYTES,backupByteLength,normalize,normalizeRawStorageSnapshot,exportSettings,mergeSettings,commitLocalImport};
 });

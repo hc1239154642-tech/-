@@ -1,9 +1,6 @@
 name: JingSou V4 TEST-ONLY browser package (admission-gated)
 
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, reopened, synchronize, ready_for_review]
   workflow_dispatch:
     inputs:
       source_commit:

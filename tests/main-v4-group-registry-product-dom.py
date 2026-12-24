@@ -20,6 +20,8 @@ with sync_playwright() as p:
   assert all(x in scripts for x in files), (name,'missing registry dependencies')
   assert [scripts.index(x) for x in files]==sorted(scripts.index(x) for x in files) and scripts.index(files[-1])<scripts.index('options.js'),name
   g=b.new_page();errors=[];g.on('pageerror',lambda e:errors.append(str(e)));g.route('**/*',lambda r:r.abort());g.set_content(re.sub(r'<script\b[^>]*>.*?</script>|<link\b[^>]*>','',html,flags=re.S|re.I))
+  assert g.locator('#importRawGroupSettings').count()==1,(name,'raw backup import control missing')
+  assert g.locator('#rawGroupSettingsFile').count()==1,(name,'raw backup file input missing')
   for f in files:g.add_script_tag(content=(root/f).read_text())
   g.add_script_tag(content=transfer)
   legacy_pair=re.search(r'function managedSitePairKey\(engine\)\{return jingsouManagedSiteKey\(engine\);\}',js)
