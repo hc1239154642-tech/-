@@ -465,8 +465,8 @@ $("#fluxDownForm").addEventListener("submit", async event => {
 });
 
 async function refreshF4Settings(){
-  const saved=await chrome.storage.local.get("shortcutEnabled");
-  const desired=saved.shortcutEnabled!==false;
+  const saved=await chrome.storage.local.get(["shortcutEnabled","shortcutEnabledUserSet"]);
+  const desired=saved.shortcutEnabledUserSet===true?saved.shortcutEnabled===true:true;
   const active=await JingSouF4.enabled().catch(()=>false);
   $("#shortcutEnabled").checked=desired;
   $("#authorizeF4").hidden=!desired||active;
