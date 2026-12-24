@@ -1,3 +1,13 @@
+## 2026-12-24｜PR102-BATCH-21｜F4 自动注册接入回归夹具与 Guard 历史测试 pin 修正
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `11f08d3d39676d555de40e18f035fbc0ca9dce43`。
+- **CI 失败证据**：前一提交 `5d7b72b` 的 Download Evidence Run `51547503510` / Job `159311165104` 在 `tests/cross-module-storage-download-regression.cjs:229` 失败：生产后台启动回调新增 `JingSouF4.activateIfPermitted()`，但该下载回归的隔离 VM 没有提供 F4 控制器 stub。Main V4 同轮报告 unresolved CJS regression，不能计 PASS。
+- **修正**：仅在该测试 VM 注入无副作用的 `JingSouF4.activateIfPermitted: async () => false`，保持下载/Worker 测试不依赖站点权限。Guard 对同一 `tests/yandex-kz-dual-engine-contract.cjs` 存在多处历史引用，其中仍有旧 Blob `ee92e44...`，与当前 `e894c25...` 冲突；统一更新全部历史测试引用。同步更新 cross-module 测试的 AUTHORIZED 与 PINNED_FILES 精确 Blob。
+- **当前 Blob**：`tests/cross-module-storage-download-regression.cjs` `870b42bd6606eb9eaf39bc9a30b838d1b22f52e1`；Guard `6c540e04f735bddec576410b4f2e99b4034f7273`。
+- **状态**：修复 Blob 已创建，尚未提交；Node CJS、Guard、Actions 必须在同一新 HEAD 重跑。此前失败明确登记，不回写成通过。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-20｜F4 安装后自动启用与权限注册
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `2eea916bf7016dd9d09fdf59e789e26a622c9ca9` / Manifest 4.0.0.28。
