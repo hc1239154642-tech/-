@@ -18,9 +18,9 @@ t('every manual candidate resolves to the same non-automating handoff envelope',
 t('40 candidate category mapping is complete',()=>A.deepEqual(R.pendingCandidates.reduce((o,x)=>(o[x.category]=(o[x.category]||0)+1,o),{}),{reverse:9,design:20,keyword:11}));
 t('10 API, semantic and mobile research entries remain excluded',()=>A.deepEqual(Array.from(R.excludedResearch,x=>x.id).sort(),['v4-adobe-stock-api','v4-chatgpt','v4-claude','v4-cloudinary','v4-copilot','v4-gemini','v4-google-cloud-vision','v4-naver-smartlens','v4-perplexity','v4-shutterstock-api'].sort()));
 t('formal IDs do not collide with pending candidate IDs',()=>A.equal(R.formalCatalog.some(x=>R.pendingCandidates.some(y=>x.id===y.id)),false));
-t('formal entries retain executable identity except explicit legacy aliases',()=>{
- A.ok(R.formalCatalog.filter(x=>!x.legacyAliasOf).every(x=>R.isExecutable(x.id)&&x.registryStatus==='formal'));
- const alias=R.get('yandex-kz-reverse-images');A.equal(alias.registryStatus,'formal');A.equal(alias.executable,false);A.equal(alias.legacyAliasOf,'yandex-kz');A.equal(R.isExecutable(alias.id),false);
+t('formal entries and legacy compatibility aliases retain executable identity',()=>{
+ A.ok(R.formalCatalog.every(x=>R.isExecutable(x.id)&&x.registryStatus==='formal'));
+ const alias=R.get('yandex-kz-reverse-images');A.equal(alias.executable,true);A.equal(alias.legacyAliasOf,'yandex-kz');A.equal(R.isExecutable(alias.id),true);
 });
 t('candidate cannot enter the formal dispatcher',()=>A.throws(()=>vm.runInContext("jingsouResolveDispatchEngines(['v4-copyseeker'],ENGINE_CATALOG,[],[])",ctx),/未登记/));
 t('candidate tombstone is accepted by the shared management helper',()=>A.ok(vm.runInContext("jingsouChangeBuiltinDeletion([],['v4-copyseeker'],'delete')",ctx).includes('deleted:v4-copyseeker')));
@@ -215,7 +215,7 @@ t('145-row capability map matches current catalogs, aliases and verification mat
    region:row.region||'',host:hostOf(row),entry_mode:row.mode||'',entry_url:row.template||row.home||'',
    region_candidate:row.regionCandidate===true?'true':'false',upload_rule:uploadRule,result_rule:resultRule,
    live_verified:row.registryStatus==='formal'?(liveById.get(row.id)||'false'):'not_applicable',
-   executable:row.executable===true&&!row.legacyAliasOf?'true':'false',
+   executable:row.executable===true?'true':'false',
    formal_site_capabilities:formalCaps.join('|'),candidate_site_capabilities:candidateCaps.join('|')
   };
   for(const [key,value] of Object.entries(expected))A.equal(record[key],value,row.id+' map field '+key);
