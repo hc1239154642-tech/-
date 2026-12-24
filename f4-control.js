@@ -28,13 +28,12 @@
     return enabled();
   }
   async function setEnabled(enable) {
-    // A click may still recover permission if the user later restricts site access.
-    const permissionRequest = enable ? chrome.permissions.request({ origins }) : null;
+    const permissionCheck = enable ? chrome.permissions.contains({ origins }) : null;
     const old = await chrome.storage.local.get(["shortcutEnabled"]);
     const previouslyRegistered = await registered();
     if (enable) {
       try {
-        if (!await permissionRequest) throw new Error("未授予网页权限，F4 未开启");
+        if (!await permissionCheck) throw new Error("浏览器未授予所有网站访问权，请在扩展权限中设为“所有网站”");
         if (!previouslyRegistered) {
           await chrome.scripting.registerContentScripts([{
             id, js: ["shortcut-listener.js"], matches: origins,

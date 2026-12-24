@@ -2,10 +2,10 @@
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `2eea916bf7016dd9d09fdf59e789e26a622c9ca9` / Manifest 4.0.0.28。
 - **用户目标**：F4 首次安装默认启用，不能只把复选框设为勾选、却要求用户安装后再点一次“授权启用”。
-- **权限设计**：将 HTTP/HTTPS 全站访问从可选主机权限调整为安装期必需主机权限；Chrome 安装/更新时会明确展示该权限，用户仍须决定是否安装/允许。不能绕过浏览器权限提示，也不能在用户关闭 F4 后伪称监听器仍工作。该权限范围较广，安装提示必须明确。
+- **权限设计**：将 HTTP/HTTPS 全站访问从可选主机权限调整为安装期必需主机权限；Chrome 安装/更新时会明确展示该权限，用户仍须决定是否安装/允许。注册时不再对 Manifest 必需权限调用 permissions.request，避免权限 API 对必需权限的非法请求。不能绕过浏览器权限提示，也不能在用户关闭 F4 后伪称监听器仍工作。该权限范围较广，安装提示必须明确。
 - **运行时修正**：后台加载统一 F4 控制器；安装/更新完成及浏览器启动时，如果 `shortcutEnabled=true` 且浏览器确有全站权限，自动注册持久化 `shortcut-listener.js`，不再依赖设置页按钮。用户主动关闭时只注销 F4 监听器，不尝试撤销 Manifest 必需的全站权限；浏览器限制站点访问或注册失败时保持未启用并给出状态。
-- **回归**：`tests/bug014-f4-permission.cjs` 重写为安装权限存在时自动注册、用户关闭、浏览器权限受限、用户手动恢复、注销不撤销必需权限、注册失败六类场景。当前仅完成源码/测试 Blob 创建，未执行 Node、Guard 或 Actions。
-- **当前变更 Blob**：`manifest.json` `39fe99d8dcaab2a71b7b950fb1c83ff773a286dc`；`f4-control.js` `8d03d82dede7e5813b5dcfce86d281acf2f2a72e`；`background.js` `cce1051f0d160d67aebfbfbae50b12b4b36cab81`；`options.js` `922d915554f141a65918b2611dc81903e6246645`；`tests/bug014-f4-permission.cjs` `28a7c1447f63bd1adb048a586aad9aa1509026ce`。Guard 已同步更新对应源码和测试身份引用。
+- **回归**：`tests/bug014-f4-permission.cjs` 重写为安装权限存在时自动注册、用户关闭、浏览器权限受限、用户手动恢复、注销不撤销必需权限、注册失败六类场景。工具侧 JavaScript 语法与自动注册行为 harness PASS；原生 Node CJS、Guard、PR Actions 仍待复测。
+- **当前变更 Blob**：`manifest.json` `39fe99d8dcaab2a71b7b950fb1c83ff773a286dc`；`f4-control.js` `b74301e60c1d5ae2cc2a0ae9da0959e50266b5b4`；`background.js` `cce1051f0d160d67aebfbfbae50b12b4b36cab81`；`options.js` `922d915554f141a65918b2611dc81903e6246645`；`tests/bug014-f4-permission.cjs` `1d36a72d186ceccf64773d2341a4388ed59401bf`。Guard 已同步更新对应源码和测试身份引用。
 - **验收边界**：Chrome 安装权限提示、升级时权限迁移、Windows Chrome 首次启动 F4 热键、关闭/恢复与真实网页注入仍 NOT_RUN；本项尚未提交，不能称为完成。
 
 ---
