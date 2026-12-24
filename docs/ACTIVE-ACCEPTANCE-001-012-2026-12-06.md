@@ -1,3 +1,13 @@
+## 2026-12-24｜PR102-BATCH-26｜Manifest host 预期去除重复的 Google apex allowlist
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `5c1096af1d400ea10649d37442d8556ba7df0b32`。
+- **CI 失败证据**：Run `51549739282` 的 UI Job `159318570751` 中 Python DOM 19/20，唯一失败 `v4-version-identity.py`。再次对比发现 Google apex allowlist 已包含在该测试读取的历史基线 Manifest 中；上一修正把这八项重复追加，造成 host_permissions 预期数组重复。
+- **修正**：只保留历史基线已有 Google apex 项；在原顺序基础上替换 Yandex Georgia、插入 Bing apex、追加 Yandex .com.ge 与 F4 wildcard。测试现在与实际 Manifest 列表顺序一一对应。
+- **当前 Blob**：`tests/v4-version-identity.py` `4fb7ef5f2ba5a270d2e1959f25a75b01171d1d54`；Guard 同步更新测试 Blob pin。
+- **状态**：补丁已创建，尚未提交；新 HEAD 需要重新运行 Python DOM 与全套 CI。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-25｜补齐既有 Google apex 区域 host allowlist 身份预期
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `87bf4591203780d200b5f3ee01263148eccb7fb0`。
