@@ -1,3 +1,13 @@
+## 2026-12-24｜PR102-BATCH-32｜KZ 首页扫描隔离与历史别名能力矩阵校正
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / 整改前 HEAD `7525af385f69cb346f782d1954faf6ef961bd5d1`。
+- **回归证据**：PR CI run `51557578240` 的离线 Chromium DOM 回归发现 KZ 首页相机仍被 `kzSurface` 识别为 `button-ready`，首页路由围栏未生效；同轮 145 条引擎能力矩阵回归发现历史 KZ 别名的 `executable` 字段与正式目录调度能力不一致。不得将这轮失败隐藏或记作 PASS。
+- **根因与修复**：`kzSurface` 曾计算 `routeOk` 却未执行早退，首页相机因此继续进入扫描；KZ `scan` 分支也未在非 Images 路由前隔离通用面板探测。现在 `kzSurface` 与 `scan` 双层强制 `/images/(/search)` 路由，首页及其他路径直接返回 `not-found`，不探测、不点击首页相机；Images 页原有精确文件输入和单个面板入口逻辑保留。能力矩阵中历史 ID 仍隐藏于新 UI，但因旧任务调度会 canonicalize 到正式 ID，`executable=true` 与目录语义一致。
+- **测试修复**：同步更新 `tests/yandex-kz-visual-entry.cjs`、`tests/main-v4-yandex-entry-ambiguity-dom.py` 与 `tests/engine-registry.cjs`，明确断言首页相机忽略、非 Images 路由 fail-closed、历史别名能力字段一致。
+- **验收边界**：本批修复已提交，等待新 HEAD 重跑 Guard、CJS、Chromium DOM 与 Download Evidence。Windows Chrome 真实上传、网站接收、结果回传和原任务图库重搜仍 NOT_RUN；Playwright FileChooser 仅是浏览器自动化 fixture，不是 Windows OS 文件对话框验收。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-31｜F4 旧版默认关闭值迁移为默认启用
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / 整改前 HEAD `548b83d1816061f95f79972b3b0d199d2b1ec0e1`。本批继续落实用户“F4 仍未默认启用、仍要点击”的反馈。
@@ -220,7 +230,7 @@
 - **001 F4 默认启用**：options 与分组管理页均默认 checked；新增 `shortcutMigrationVersion=1` 与 `shortcutEnabledUserSet`，把旧版本遗留的“未显式选择但持久化 false”迁移为 true，同时保留用户明确关闭的选择。安装/更新及浏览器启动先迁移再自动注册；已授予 Manifest 全站权限时不再要求第二次设置页点击。若用户此前拒绝全站权限，仍须由用户手势重新授权，不能绕过 Chrome 权限边界。新增旧值迁移/显式关闭回归，`tests/bug014-f4-permission.cjs` 目标 7/7；CI 与真实 Chrome 权限弹窗待核验。
 - **002 下载扩展检测**：Manifest 将 `management` 设为 required；设置页初始化时在权限已授予后自动读取已支持的 NeatDownloadManager、FluxDown、IDM 状态，按钮仅作为手动刷新。源码链路已核对；完整 CJS / Manifest / UI DOM 门禁通过。检测范围是当前代码明确支持的三个扩展，不宣称枚举所有第三方下载器。
 - **003 本机应用通信权限**：Manifest 将 `nativeMessaging` 设为 required，安装/升级时由 Chrome 显示权限提示；权限获准不等于 Native Host 已安装或连接成功。本轮不构建、不分发 EXE、BAT 或 Native Host 安装器；Windows Native Host 安装/握手保持 NOT_RUN。
-- **004 Google / Yandex KZ 图片上传**：Google 八地区策略统一由 `adapters/google-region-policy.js` 提供，popup 与 gallery 两入口保持所选地区；CJS 精确映射 8/8、未知地区 fail-closed。Yandex KZ 统一使用 `yandex-kz` 的 `/images/` 自动上传与结果路由；原 `yandex-kz-reverse-images` 仅作为隐藏历史图库别名 canonicalize 到正式 ID，不再显示独立入口。首页手动相机、Native Host/OS Picker 兜底已从 KZ 生产上传链路退役。Google 八地区真实上传、KZ Images 真实上传、结果回传及原任务图库重搜仍 NOT_RUN；Windows Chrome 实机验收保持 OPEN。
+- **004 Google / Yandex KZ 图片上传**：Google 八地区策略统一由 `adapters/google-region-policy.js` 提供，popup 与 gallery 两入口保持所选地区；CJS 精确映射 8/8、未知地区 fail-closed。Yandex KZ 统一使用 `yandex-kz` 的 `/images/` 自动上传与结果路由；原 `yandex-kz-reverse-images` 不显示为新入口，历史任务调度时 canonicalize 到正式 ID。首页相机控件不参与扫描，非 `/images/` 路由 fail-closed；Native Host/OS Picker 兜底已从 KZ 生产上传链路退役。Google 八地区真实上传、KZ Images 真实上传、结果回传及原任务图库重搜仍 NOT_RUN；Windows Chrome 实机验收保持 OPEN。
 - **005 图库组合命令**：暂停、继续、取消三个现有重搜队列命令已从折叠/弹出区域改为筛选按钮右侧的一级内联控件；`gallery.js` 绑定现有队列状态、代次及引擎取消消息，未另建队列执行器。队列语义回归及当前七界面 DOM/Chromium 自动化通过；Windows Chrome 实际布局与操作仍 NOT_RUN。
 - **006 引擎图标/地域身份**：popup 图标、checkbox value、`data-engine-id` 与点击闭包共用同一 engine.id；Google/Yandex 地区短码可见，gallery tile 的 region、aria-label 与 click handler 绑定同一 engine 对象。Yandex TR popup/gallery/background 上传目标统一为 `https://www.yandex.com.tr/gorsel/search?rpt=imageview`。现有 `tests/yandex-kz-dual-engine-contract.cjs` 检查 ID/图标/地区徽标/点击身份与路由契约；真实站点重定向仍 NOT_RUN。
 
