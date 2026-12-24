@@ -3,6 +3,7 @@ const old={},now={};vm.createContext(old);vm.createContext(now);vm.runInContext(
 const rows=JSON.parse(fs.readFileSync('LICENSES/ENGINE-ICON-PROVENANCE.json'));const paths=new Set(rows.map(x=>x.runtime_path));const additions=new Map(rows.flatMap(r=>(r.engine_ids||[]).map(id=>[id,r.runtime_path])));let covered=0,retained=0,added=0;
 const expectedCatalog=rows=>{
  const out=JSON.parse(JSON.stringify(rows)).map(e=>{
+  if(e.id==='yandex-kz')e.home='https://yandex.kz/images/';
   if(e.id==='yandex-ge'||e.id==='yandex-ge-images'){
    A.equal(e.mode,e.id==='yandex-ge'?'url':'keyword');
    A.equal(e.template,e.id==='yandex-ge'?'https://yandex.ge/images/search?rpt=imageview&img_url={imageUrl}':'https://yandex.ge/images/search?text={query}');
