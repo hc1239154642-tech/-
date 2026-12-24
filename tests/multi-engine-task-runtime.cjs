@@ -59,6 +59,12 @@ A.ok(background.includes('runtimeVersion:2,runtime:nextRun'),'gallery retry pers
 A.ok(background.includes('itemIndex:null'),'gallery retry binds the null item scope explicitly');
 A.ok(background.includes('sourceInputEvidence'),'gallery retry stores a digest of its source input');
 A.ok(background.includes('evidenceRefs:[...sourceInputEvidence,...evidenceRefs]'),'run evidence combines source and checkpoint evidence');
+A.ok(background.includes('taskCreatedAt=null,itemIndex=null'),'batch engine runs require a task generation and input index');
+A.ok(background.includes('JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt,itemIndex'),'batch inputs get an independent attempt-scoped engine run');
+A.ok(background.includes('function syncEngineRunStatuses()'),'batch engine lifecycle is persisted with each progress checkpoint');
+A.ok(background.includes('kind:"upload-receipt"'),'upload receipt evidence is reduced to a digest of safe fields');
+A.ok(background.includes('kind:"staged-image-set"'),'batch result image-set evidence is linked to its engine run');
+A.ok(background.includes('links,task.createdAt,index'),'batch run identity is bound to the exact input item generation');
 A.ok(background.includes('lease.onRunCheckpoint=evidence=>'),'phase checkpoints advance the persisted engine-run state');
 A.ok(background.includes('lease.retryEvidence='),'recovery checkpoint evidence is exposed only after durable checkpoint write/readback');
 A.ok(background.includes('attemptId:checkpoint.attemptId'),'checkpoint digest binds the attempt identity');

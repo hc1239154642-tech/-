@@ -1,3 +1,20 @@
+## 2026-12-24｜PR102-BATCH-38｜批量搜索任务运行时与证据接入
+
+- **开工基线**：PR #102 / `fix/v4-host-feedback-20261207`，本批写入前 HEAD `fcec4b08d6293b3e210ca1d1c75a5e4e4eca6878`；PR 仍 OPEN / Draft。承接 BATCH-37 的 Engine Run v2，不另建任务系统。
+- **本批实施**：
+  - `collectBatchImage` 的每个输入项、每个引擎独立创建 Engine Run v2；身份包含 `taskId + taskCreatedAt + itemIndex + engineId + region + attemptId + managerTaskId + managerGeneration`。同一批任务内多个图片/关键词输入不再共享模糊的引擎运行身份。
+  - 运行记录写入现有 `JingsouTaskDB` 任务结果的 `results[index].engineStatuses[engineId].managerJob.runtime`，通过既有 `onProgress` 事务链持久化；不新增数据库、不替换 IndexedDB 权威存储，也不改变全局 scheduler。
+  - 进度映射为 `queued → preparing → uploading → waiting-result → collecting → succeeded/partial/failed/cancelled`；状态随原有进度检查点写入，页面 tab/document 绑定当前引擎运行。
+  - 每个运行附加输入字符串 SHA-256、经白名单字段归一化的上传回执摘要、暂存结果图片身份集合摘要及数量。上传回执摘要不包含 URL、Cookie、页面原始数据；输入字符串摘要不冒充原始文件字节 SHA。
+  - Gallery Retry 保留 BATCH-37 的 attempt 级检查点、attemptId 摘要绑定、只读恢复身份围栏；批量任务以 `itemIndex` 补足同任务多输入的隔离维度。
+- **数据与架构边界**：批量任务仍由 `task-db.js` 的 IndexedDB 记录作为权威；`persistent-task-queue.js` 仍仅是 advisory 索引；调度继续使用 `globalSearchManager`。`download-ledger.js` 的原图字节 SHA 与磁盘核验尚未与运行记录完成最终关联，保留为下一批，不复制其数据。
+- **后续批次**：任务中心/图库界面显示 Engine Run 状态、汇总视图与单引擎失败恢复入口；把 `original-file` / `download-verification` 证据引用与 `download-ledger.js` 精确关联；再补齐所有其他入口的统一状态展示。完成这些集成后统一执行 CJS、Guard、Chromium、故障注入和 Windows Chrome 验收。
+- **测试边界**：本批只增加测试源断言并保留 workflow 接线；没有人工运行测试。PR push 会自动触发已配置的工作流，自动运行结果须按本批最终 HEAD 独立核查；不得把 BATCH-37 的运行记录当作本批通过。Windows Chrome 与真实网站验收仍 NOT_RUN。
+- **精确源码 Blob**：`multi-engine-task-runtime.js` `f3cfd29ebc37d7e281423767e820bed06b949b58`；`background.js` `d5dbc8fe2d9762dd9c716b9f6d6049701882f52c`；`tests/multi-engine-task-runtime.cjs` `5f23bf9a5e88012951276019da0f45cd12a2a3f2`；workflow 保持 `ef5f93d28325aea8f01c8459e161c6fe661a2f2f`。Guard AUTHORIZED/PINNED_FILES 将在本批提交内同步这些 Blob。
+- **预检记录**：`skill_version=V1.13.0`；`skill_commit=8a6c02710ae949cced791cace92f835462da2d42`；`project_baseline_commit=fcec4b08d6293b3e210ca1d1c75a5e4e4eca6878`；`preflight_stage=START`；`matched_ids=ANTI-START-07,11,13,14,15,17,20,23`；`unknown_ids=NONE`；`new_anti_pattern=NONE`。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-37｜统一多引擎任务运行时第一阶段接入
 
 - **Skill 权威版本与开工预检**：Software Development Audit Skill `V1.13.0`，权威仓库 `hc1239154642-tech/-software-development-audit-skills` / `main` commit `8a6c02710ae949cced791cace92f835462da2d42`。按 L 节执行 START 预检：命中 `ANTI-START-07/11/13/14/15/17/20/23`；`ANTI-START-21`、`ANTI-START-22` 未触发。失败/交付阶段规则只作边界检查，不将未运行测试或宿主验收记 PASS。`NEW_ANTI_PATTERN=NONE`。

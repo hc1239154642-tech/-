@@ -5163,7 +5163,7 @@ async function processBatchTask(taskId) {
        commitProgress(row,engineStatuses,images);committed=true;
       });
       if(!committed)throw Error("TASK_CHANGED");
-     },taskId,async()=>{const t=await JingsouTaskDB.get(taskId);return t?.createdAt===task.createdAt&&t.status==="running"&&t.results[index]?.attempt===attempt;},links):{engineStatuses:{},images:[]};
+     },taskId,async()=>{const t=await JingsouTaskDB.get(taskId);return t?.createdAt===task.createdAt&&t.status==="running"&&t.results[index]?.attempt===attempt;},links,task.createdAt,index):{engineStatuses:{},images:[]};
      if(blocked.size)throw Error([...blocked].map(([id,reason])=>id+": "+reason).join("；")+"；原结果保留，请明确选择重新搜索此图/词");
      // A terminal input means every requested engine returned an explicit
      // terminal result (including partial/failed), not merely a resolved promise.
@@ -5313,8 +5313,11 @@ async function cleanupExpiredBatchTasks(days = 30) {
   for (const task of tasks) if (["done", "cancelled"].includes(task.status) && (task.updatedAt || task.createdAt || 0) < cutoff) await withBatchState(task.taskId,async()=>{const latest=await JingsouTaskDB.get(task.taskId);if(latest&&!activeBatchTasks.has(task.taskId)&&["done","cancelled"].includes(latest.status)&&(latest.updatedAt||latest.createdAt||0)<cutoff){await JingsouTaskDB.delete(task.taskId);await removeBatchIndex(task.taskId);}});
 }
 
-async function collectBatchImage(engines, value, onProgress, taskId = "",current=null,resumeLinks=new Map()) {
+async function collectBatchImage(engines, value, onProgress, taskId = "",current=null,resumeLinks=new Map(),taskCreatedAt=null,itemIndex=null) {
   await globalManagerSettingsReady;
+  if(!isBatchTaskGeneration(taskCreatedAt)||!Number.isSafeInteger(itemIndex)||itemIndex<0)throw Error("BATCH_ENGINE_RUN_SCOPE_INVALID");
+  const sourceDigestBytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(value)));
+  const sourceInputEvidence={kind:"source-input",sha256:Array.from(new Uint8Array(sourceDigestBytes),value=>value.toString(16).padStart(2,"0")).join("")};
   const collected = new Map();
   // Initialize all recovery markers before any sibling worker publishes.
   const statuses = Object.fromEntries(engines.map(engine=>{
@@ -5328,7 +5331,47 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
   // task-level fault, not an engine/provider failure. Never turn it into a
   // terminal success or retry the same uncertain write during cleanup.
   let progressTail=Promise.resolve();
+  function syncEngineRunStatuses(){
+    for(const engine of engines){
+      const st=statuses[engine.id],job=st?.managerJob;if(!job?.runtime)continue;
+      let state="queued";
+      if(st.status==="done")state="succeeded";
+      else if(st.status==="partial")state="partial";
+      else if(st.status==="failed")state="failed";
+      else if(st.status==="cancelled")state="cancelled";
+      else if(st.status==="searching"){
+        if(Number.isSafeInteger(st.page)&&st.page>0)state="collecting";
+        else if(st.uploadResultEvidence?.resultEvidenceConfirmed===true)state="waiting-result";
+        else if(st.uploadIntent===true)state="uploading";
+        else state="preparing";
+      }
+      const phase=state==="succeeded"?"engine-complete":state==="partial"?"engine-partial":state==="failed"?"engine-failed":
+        state==="cancelled"?"engine-cancelled":state==="collecting"?"page-collecting":state==="waiting-result"?"result-readiness-confirmed":
+        state==="uploading"?"upload-handoff-pending":state==="preparing"?"engine-preparing":"queued";
+      const pageTab=Number.isInteger(st.currentPageTab)?st.currentPageTab:st.completedPageTab;
+      const pageDocument=typeof st.currentPageDocument==="string"&&st.currentPageDocument?st.currentPageDocument:st.completedPageDocument;
+      const pageContext=Number.isInteger(pageTab)&&typeof pageDocument==="string"&&pageDocument?{tabId:pageTab,documentId:pageDocument}:null;
+      const evidenceRefs=Array.isArray(st.runtimeEvidenceRefs)?st.runtimeEvidenceRefs:[];
+      const now=Date.now();
+      const runtime=JingSouTaskRuntime.transitionRun(job.runtime,state,{now,phase,code:st.errorCode||"",pageContext,evidenceRefs});
+      const managerState=state==="succeeded"||state==="partial"?"done":state==="failed"?"failed":state==="cancelled"?"cancelled":state==="queued"?"queued":"running";
+      const nextStatus={...st,managerJob:{...job,state:managerState,runtimeVersion:2,runtime,updatedAt:now}};
+      delete nextStatus.runtimeEvidenceRefs;statuses[engine.id]=nextStatus;
+    }
+  }
+  async function digestBatchUploadReceipt(engineId,receipt){
+    if(!receipt||typeof receipt!=="object")return null;
+    const material={engineId,handoffMayHaveOccurred:receipt.handoffMayHaveOccurred===true,
+      writeAttemptEvidence:receipt.writeAttemptEvidence===true,resultEvidenceConfirmed:receipt.resultEvidenceConfirmed===true,
+      resultRouteObserved:receipt.resultRouteObserved===true,
+      baselineCount:Number.isSafeInteger(receipt.baselineCount)?receipt.baselineCount:null,
+      validUniqueImages:Number.isSafeInteger(receipt.validUniqueImages)?receipt.validUniqueImages:null};
+    if(!material.writeAttemptEvidence&&!material.resultEvidenceConfirmed)return null;
+    const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(material)));
+    return {kind:"upload-receipt",sha256:Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("")};
+  }
   function persistProgress(){
+    syncEngineRunStatuses();
     let state,images;
     try{state=structuredClone(statuses);images=structuredClone([...collected.values()]);}
     catch(error){fatalError ||= error||Error("批量检查点快照失败");return Promise.reject(fatalError);}
@@ -5382,6 +5425,11 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       // Never invoke upload/reupload readiness for a resumed result session.
       const checked=uploadReplay?{session:null,readiness:await waitForRecognizedResultRoute(tab.id,engine,JingSouResultReadiness.waitMs(engine.id),null,JingSouProviderReadiness.makeBudget({softMs:JingSouResultReadiness.waitMs(engine.id),isCurrent:engineCurrent}))}:await readinessWithYandexTrRetry(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent:engineCurrent});
       uploadSession=checked.session;const readiness=checked.readiness;await assertEngineCurrent();
+       const readinessEvidence=uploadSession?.snapshot()||(uploadReplay?resume.evidence:undefined);
+       if(readinessEvidence){statuses[engine.id]={...statuses[engine.id],uploadResultEvidence:readinessEvidence};
+        const receiptRef=await digestBatchUploadReceipt(engine.id,readinessEvidence);
+        if(receiptRef)statuses[engine.id].runtimeEvidenceRefs=[...(statuses[engine.id].runtimeEvidenceRefs||[]),receiptRef];
+        await persistProgress();}
       let added=0,parsed=0;
       // Each engine worker owns its publication identity map; sibling engines never share it.
       const publishedImageKeys=new Map();
@@ -5422,7 +5470,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
           if(uploadEvidence)statuses[engine.id].uploadResultEvidence=uploadEvidence;
           if(info.replayProof&&(!local||uploadEvidence?.writeAttemptEvidence===true&&uploadEvidence?.resultEvidenceConfirmed===true&&uploadEvidence?.baselineCount===0&&JingSouResultReadiness.uploadResumeIdentity(engine.id,info.pageUrl)))statuses[engine.id].completedPageReplayProof=info.replayProof;
           if(info.replayed)statuses[engine.id].completedPageReplayed=true;
-          statuses[engine.id]={...statuses[engine.id],status:"searching",
+          statuses[engine.id]={...statuses[engine.id],status:"searching",currentPageTab:tab.id,currentPageDocument:info.documentId,
             page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed,...(info.intermediate===false?{completedPage:info.page,completedPageMode:info.mode,completedPageDocument:info.documentId,completedPageTab:tab.id,...(info.pageUrl!==undefined?{completedPageUrl:info.pageUrl}:{})}:{})};
           await persistProgress();
         }
@@ -5432,7 +5480,12 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       if(fatalError)throw fatalError;
       await assertEngineCurrent();
       if(resume&&!outcome.pages?.some(p=>p.page===resume.page&&!p.partial))throw Error("RESUME_PAGE_NOT_CONFIRMED");
-      statuses[engine.id]={...statuses[engine.id],status:JingSouSearchContinuation.isPartialStop(outcome.stoppedReason)?"partial":"done",
+      const finalImageEvidence=await retryImageSetEvidence([...collected.values()].filter(image=>image.engineId===engine.id));
+       const finalUploadEvidence=uploadSession?.snapshot()||(uploadReplay?resume.evidence:undefined);
+       const finalReceiptRef=await digestBatchUploadReceipt(engine.id,finalUploadEvidence);
+       statuses[engine.id]={...statuses[engine.id],runtimeEvidenceRefs:[...(statuses[engine.id].runtimeEvidenceRefs||[]),
+         {kind:"staged-image-set",sha256:finalImageEvidence.sha256,count:finalImageEvidence.count},...(finalReceiptRef?[finalReceiptRef]:[])],
+         status:JingSouSearchContinuation.isPartialStop(outcome.stoppedReason)?"partial":"done",
         count:added,page:outcome.visitedPages,paginationStop:outcome.stoppedReason,uploadResultEvidence:uploadSession?.snapshot()||(uploadReplay?resume.evidence:undefined)};
       await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:tab?.id,engineName:engine.name,
         stage:"batch-search",
@@ -5445,7 +5498,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
     } catch (error) {
       if(fatalError)throw fatalError;
       if(resume){fatalError=error||Error("RESUME_PAGE_NOT_CONFIRMED");throw fatalError;}
-      statuses[engine.id] = { ...statuses[engine.id], status: "failed", error: error.message || "采集失败" };
+      statuses[engine.id] = { ...statuses[engine.id], status: "failed",errorCode:error?.code||"BATCH_ENGINE_FAILED", error: error.message || "采集失败" };
       await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:tab?.id, engineName: engine.name, stage: "batch-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     } finally {
       // Batch pages stay in the collapsed task group; close the group to clear.
@@ -5456,15 +5509,23 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
   // A failed checkpoint must not release the global slot while sibling
   // collectors are still running. Stop dispatching and drain in-flight work.
   await runConcurrent(engines, 3, async engine=>{if(fatalError)return;try{
-   const managerTaskId="batch-engine:"+crypto.randomUUID(),managerGeneration=Date.now();
+   const managerTaskId="batch-engine:"+crypto.randomUUID(),managerGeneration=Date.now(),attemptId=crypto.randomUUID();
+    const region=typeof engine.market==="string"?engine.market:typeof engine.region==="string"?engine.region:null;
+    const engineRun=JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt,itemIndex,engineId:engine.id,region,attemptId,
+     engineRunId:JingSouIdentity.engineRunId(taskId,engine.id),managerTaskId,managerGeneration,evidenceRefs:[sourceInputEvidence]},managerGeneration);
+    statuses[engine.id]={...statuses[engine.id],managerJob:{version:1,managerTaskId,managerGeneration,batchTaskId:taskId,
+     batchGeneration:taskCreatedAt,itemIndex,engineId:engine.id,region,attemptId,engineRunId:engineRun.engineRunId,
+     state:"queued",runtimeVersion:2,runtime:engineRun,updatedAt:managerGeneration}};
+    await persistProgress();
    const kind=shouldAutoUploadLocalImage(engine,value)?"upload":"keyword";
    const domainKey=(()=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}})();
    const managed=await globalSearchManager.enqueueTask({taskId:managerTaskId,generation:managerGeneration,
     isCurrent:()=>!fatalError,jobs:[{engine,kind,domainKey,run:({isCancelled})=>worker(engine,isCancelled)}]});
    if((managed.skipped||[]).includes(engine.id)||(managed.completed||[]).some(row=>row.engineId===engine.id&&row.outcome==="cancelled"))
     statuses[engine.id]={...statuses[engine.id],status:"cancelled",diagnosis:"USER_CANCELLED",error:"任务已取消"};
-   if(managed.completed.some(row=>row.error))throw Error(managed.completed.find(row=>row.error)?.error||"批量采集执行失败");
-  }catch(error){fatalError ||= error||Error("批量采集执行失败");}});
+   await persistProgress();
+    if(managed.completed.some(row=>row.error))throw Error(managed.completed.find(row=>row.error)?.error||"批量采集执行失败");
+  }catch(error){statuses[engine.id]={...statuses[engine.id],status:"failed",errorCode:error?.code||"BATCH_ENGINE_FAILED",error:String(error?.message||error||"批量采集执行失败").slice(0,240)};await persistProgress().catch(()=>{});fatalError ||= error||Error("批量采集执行失败");}});
   if(fatalError)throw fatalError;
   return { images: [...collected.values()], engineStatuses: statuses };
 }
