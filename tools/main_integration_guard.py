@@ -799,7 +799,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'cb657871810c45c2d7ca7274205a6387078499d2'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '9f90b1d221485f103abd48ba3bd4e6e4e0e3ebc9'),
+        'test_blob': ('100644', '224c12f09516baaed21d7c6d7e5b1bdc9dba2bc1'),
 
 
 
@@ -1041,9 +1041,9 @@ AUTHORIZED = {
     },
     'tests/engine-registry.cjs': {
         'before': ('100644', 'f2e3416e5daab275888adfc2464556e0f568597b'),
-        'after': ('100644', '9f90b1d221485f103abd48ba3bd4e6e4e0e3ebc9'),
+        'after': ('100644', '224c12f09516baaed21d7c6d7e5b1bdc9dba2bc1'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '9f90b1d221485f103abd48ba3bd4e6e4e0e3ebc9'),
+        'test_blob': ('100644', '224c12f09516baaed21d7c6d7e5b1bdc9dba2bc1'),
 
 
 
@@ -3008,7 +3008,7 @@ AUTHORIZED = {
         'before': ('100644', '7edb282174a26b806fc050aede00932e0be9856c'),
         'after': ('100644', '3f18cec8759d0120eac8ccd0591630369d7075d3'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '9f90b1d221485f103abd48ba3bd4e6e4e0e3ebc9'),
+        'test_blob': ('100644', '224c12f09516baaed21d7c6d7e5b1bdc9dba2bc1'),
 
 
 
