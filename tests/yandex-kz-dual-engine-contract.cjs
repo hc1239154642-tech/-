@@ -61,5 +61,5 @@ A.ok(gallery.includes('id==="yandex-kz"||id==="yandex-kz-reverse-images"'));
 const registry=fs.readFileSync('engine-registry.js','utf8');
 A.ok(registry.includes('formal:105')&&registry.includes('total:145'));
 for(const path of ['docs/EF-G-105-engine-rule-matrix.csv','docs/M148D-105-ENGINE-EXECUTION-MATRIX.csv','docs/R09-R11-R12-105-engine-audit.csv'])
-  A.equal(fs.readFileSync(path,'utf8').trimEnd().split(/\\r?\\n/).length-1,105);
+  A.equal(fs.readFileSync(path,'utf8').trimEnd().split(/\r?\n/).length-1,105);
 console.log('PASS Yandex KZ single-route contract: canonical /images upload, hidden legacy alias, no homepage camera or Native Host fallback; Windows site acceptance remains OPEN');
