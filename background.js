@@ -1,4 +1,4 @@
-importScripts("f4-control.js", "initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/manual-handoff.js", "visual-v4/manual-learning-bridge.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "resource/identity.js", "resource/bookmark-dispatch.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/adaptive.js", "resource/scoped-learning.js", "page-image-details.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js", "visual-v4/manual-result-reader.js");
+importScripts("f4-control.js", "initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/manual-handoff.js", "visual-v4/manual-learning-bridge.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "resource/identity.js", "multi-engine-task-runtime.js", "resource/bookmark-dispatch.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/adaptive.js", "resource/scoped-learning.js", "page-image-details.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js", "visual-v4/manual-result-reader.js");
 
 const activeBatchTasks = new Set();
 const globalSearchManager = JingSouAdaptiveSearch.createGlobalManager({maxConcurrency:4,kindMaxConcurrency:{keyword:3,upload:1}});
@@ -4126,7 +4126,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
   if(createdAt==null){gallerySnapshot=await readGalleryTask(taskId);createdAt=galleryRetryGeneration(gallerySnapshot,createdAt);}
   else createdAt=galleryRetryGeneration({taskId,createdAt},createdAt);
   const retryKey=galleryRetryKey(taskId,createdAt,engine.id),groupKey=galleryRetryGroupKey(taskId,createdAt);
-  let managerTaskId,retryValue,standaloneGroupOpen=false,persistManagerJobState=null;
+  let managerTaskId,retryValue,standaloneGroupOpen=false,persistManagerJobState=null,runtimeRun=null,retryLease=null,sourceInputEvidence=[];const attemptId=crypto.randomUUID();
   if(groupMode==="standalone")managerTaskId="gallery-retry-standalone:"+crypto.randomUUID();
   else {const currentGroup=galleryRetryManagerGroups.get(groupKey);managerTaskId=(currentGroup&&currentGroup.closing!==true?currentGroup.taskId:null)||galleryRetryManagerGroupIds.get(groupKey)||("gallery-retry-group:"+crypto.randomUUID());galleryRetryManagerGroupIds.set(groupKey,managerTaskId);}
   if(!reserveGalleryRetry(retryKey,managerTaskId))throw Error("GALLERY_RETRY_ALREADY_ACTIVE");
@@ -4137,6 +4137,8 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
    if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
    [engine]=await filterNewSearchEngines([engine]);
    if(!engine)throw Error("引擎已隐藏或删除");
+   const inputDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(value)));
+   sourceInputEvidence=[{kind:"source-input",sha256:Array.from(new Uint8Array(inputDigest),value=>value.toString(16).padStart(2,"0")).join("")}];
    if(isCustomReverseEngine(engine))throw Error("自定义识图请使用已登记的专用入口");
    const domainKey=(()=>{try{return new URL(engine.template||engine.home).hostname.toLowerCase();}catch{return null;}})();
    let group=groupMode==="standalone"?null:galleryRetryManagerGroups.get(groupKey);
@@ -4149,16 +4151,40 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
    }else managerTaskId=group.taskId;
    if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
    const galleryGeneration=Number(createdAt)||0;
-   persistManagerJobState=state=>{
+   persistManagerJobState=(state,error=null,forcedRuntimeState=null)=>{
     const job=livePublishQueue.catch(()=>{}).then(async()=>{
      const current=await readGalleryTask(taskId);
      if(!galleryGenerationMatches(current,taskId,galleryGeneration))throw Error("SEARCH_TASK_CHANGED");
      const previous=current.engineStatuses?.[engine.id]||{};
+     const evidence=retryLease?.retryEvidence||retryValue?.evidence||null;
+     const evidenceMatches=evidence?.taskId===taskId&&evidence.taskCreatedAt===galleryGeneration&&
+      evidence.engineId===engine.id&&evidence.attemptId===attemptId;
+     const runtimeState=forcedRuntimeState||({queued:"queued",running:"preparing",done:"succeeded",failed:"failed",cancelled:"cancelled"})[state];
+     if(!runtimeState)throw Error("ENGINE_RUN_MANAGER_STATE_INVALID");
+     const evidenceRefs=[];
+     if(evidenceMatches){
+      for(const [kind,row] of [["committed-image-set",evidence.committedImages],["staged-image-set",evidence.stagedImages]])
+       if(row&&Number.isSafeInteger(row.count)&&row.count>=0&&typeof row.sha256==="string"&&/^[a-f0-9]{64}$/i.test(row.sha256))
+        evidenceRefs.push({kind,sha256:row.sha256,count:row.count});
+     }
+     const pageContext=evidenceMatches&&Number.isInteger(evidence.tabId)&&typeof evidence.documentId==="string"&&evidence.documentId
+      ?{tabId:evidence.tabId,documentId:evidence.documentId}:null;
+     const runOptions={now:Date.now(),phase:evidenceMatches&&typeof evidence.phase==="string"?evidence.phase:"manager-"+state,
+      code:error?.code||"",checkpointDigest:evidenceMatches?evidence.checkpointDigest:null,pageContext,evidenceRefs:[...sourceInputEvidence,...evidenceRefs]};
+     const nextRun=runtimeRun?JingSouTaskRuntime.transitionRun(runtimeRun,runtimeState,runOptions):
+      JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId:engine.id,
+       evidenceRefs:sourceInputEvidence,region:typeof engine.market==="string"?engine.market:typeof engine.region==="string"?engine.region:null,
+       attemptId,engineRunId:JingSouIdentity.engineRunId(taskId,engine.id),managerTaskId,
+       managerGeneration:group.generation},runOptions.now);
+     if(!JingSouTaskRuntime.matchesContext(nextRun,{taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId:engine.id,
+       attemptId,managerTaskId,managerGeneration:group.generation}))throw Error("ENGINE_RUN_CONTEXT_MISMATCH");
      const managerJob={version:1,managerTaskId,managerGeneration:group.generation,galleryTaskId:taskId,
-      galleryGeneration,engineId:engine.id,state,updatedAt:Date.now()};
-     const written=await writeGalleryTask({...current,engineStatuses:{...current.engineStatuses,[engine.id]:{...previous,managerJob}},updatedAt:Date.now()},
+      galleryGeneration,engineId:engine.id,itemIndex:null,state,attemptId,engineRunId:nextRun.engineRunId,region:nextRun.region,
+      runtimeVersion:2,runtime:nextRun,updatedAt:runOptions.now};
+     const written=await writeGalleryTask({...current,engineStatuses:{...current.engineStatuses,[engine.id]:{...previous,managerJob}},updatedAt:runOptions.now},
       false,row=>galleryGenerationMatches(row,taskId,galleryGeneration));
      if(written===false)throw Error("SEARCH_TASK_CHANGED");
+     runtimeRun=nextRun;
      return managerJob;
     });
     livePublishQueue=job;return job;
@@ -4168,6 +4194,13 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
      await persistManagerJobState("running");
      if(isCancelled()||cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
      retryValue=await recoveryGuard.run(taskId,"retry",lease=>{
+      retryLease=lease;lease.attemptId=attemptId;
+      lease.onRunCheckpoint=evidence=>{
+       const phaseState=({"collector-create-pending":"preparing","upload-handoff-pending":"uploading","upload-handoff-returned":"waiting-result",
+        "result-readiness-pending":"waiting-result","result-readiness-confirmed":"waiting-result","page-collecting":"collecting",
+        "page-committed":"collecting","navigation-pending":"collecting","recovery-state-unknown":"recovering"})[evidence?.phase]||"preparing";
+       return persistManagerJobState("running",null,phaseState);
+      };
       const originalCurrent=lease.current;
       lease.current=()=>!isCancelled()&&!cancelledGalleryRetryKeys.has(retryKey)&&originalCurrent();
       lease.withUploadFocus=action=>{
@@ -4180,7 +4213,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
       };
       // Park only before network admission; recoveryGuard releases its lease.
       safePoint(checkpoint??{stage:"before-network"});
-      return admitSearchNetwork("gallery:"+taskId,async()=>{if(isCancelled()||cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");await assertDispatchSnapshot([engine]);return retryLiveEngine(engine,taskId,value,lease,rotation,createdAt,sourceGalleryTabId);},{current:async()=>{const task=await readGalleryTask(taskId);return !isCancelled()&&!cancelledGalleryRetryKeys.has(retryKey)&&Boolean(task&&galleryGenerationMatches(task,taskId,createdAt));}});
+      return admitSearchNetwork("gallery:"+taskId,async()=>{if(isCancelled()||cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");await assertDispatchSnapshot([engine]);return retryLiveEngine(engine,taskId,value,lease,rotation,createdAt,sourceGalleryTabId,attemptId);},{current:async()=>{const task=await readGalleryTask(taskId);return !isCancelled()&&!cancelledGalleryRetryKeys.has(retryKey)&&Boolean(task&&galleryGenerationMatches(task,taskId,createdAt));}});
      },engine.id);
      return {outcome:"positive"};
    }});
@@ -4194,7 +4227,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
    return retryValue;
   } catch(error) {
    const state=error?.code==="TASK_CANCELLED"||error?.message==="TASK_CANCELLED"?"cancelled":"failed";
-   if(persistManagerJobState)await persistManagerJobState(state).catch(()=>{});
+   if(persistManagerJobState)await persistManagerJobState(state,error).catch(()=>{});
    throw error;
   } finally {
    try {
@@ -4329,7 +4362,7 @@ async function createRetryCollectorTab(url,original,taskId,title){
 }
 async function retryCheckpointDigest(checkpoint){
   const material=JSON.stringify({version:checkpoint.version,phase:checkpoint.phase,
-    taskId:checkpoint.taskId,taskCreatedAt:checkpoint.taskCreatedAt,engineId:checkpoint.engineId,
+    taskId:checkpoint.taskId,taskCreatedAt:checkpoint.taskCreatedAt,engineId:checkpoint.engineId,attemptId:checkpoint.attemptId,
     tabId:checkpoint.tabId,tabIdentity:checkpoint.tabIdentity,cursor:checkpoint.cursor,
     page:checkpoint.page,pageUrl:checkpoint.pageUrl,nextUrl:checkpoint.nextUrl,
     documentId:checkpoint.documentId,mode:checkpoint.mode,
@@ -4395,7 +4428,8 @@ function assertRetryCheckpointReadback(persisted,taskId,generation,engineId,chec
   if(!galleryGenerationMatches(persisted,taskId,generation))readbackPart="TASK_GENERATION";
   else{
     const stored=persisted?.engineStatuses?.[engineId]?.recoveryCheckpoint;
-    if(stored?.checkpointDigest!==checkpoint?.checkpointDigest)readbackPart="CHECKPOINT_DIGEST";
+    if(stored?.attemptId!==checkpoint?.attemptId)readbackPart="ATTEMPT_ID";
+    else if(stored?.checkpointDigest!==checkpoint?.checkpointDigest)readbackPart="CHECKPOINT_DIGEST";
     else if(!retryCheckpointPayloadReadbackMatches(stored?.stagedPayload,stagedPayload))readbackPart="STAGED_PAYLOAD";
   }
   if(readbackPart){
@@ -4453,6 +4487,8 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
      checkpoint.phase!=="page-committed"||checkpoint.recoveryProofEligible!==true||
      checkpoint.recoveryState==="committed"||checkpoint.localImage!==true&&checkpoint.localImage!==false)
     throw Error("RETRY_RECOVERY_CHECKPOINT_NOT_ELIGIBLE");
+  if(checkpoint.attemptId!=null&&(typeof checkpoint.attemptId!=="string"||!/^[A-Za-z0-9:_-]{1,180}$/.test(checkpoint.attemptId)))throw Error("RETRY_CHECKPOINT_ATTEMPT_INVALID");
+  if(status.managerJob?.runtime?.version===2&&status.managerJob.runtime.attemptId!==checkpoint.attemptId)throw Error("RETRY_CHECKPOINT_ATTEMPT_MISMATCH");
   if(await retryCheckpointDigest(checkpoint)!==checkpoint.checkpointDigest)throw Error("RETRY_CHECKPOINT_DIGEST_MISMATCH");
   const payload=checkpoint.stagedPayload;
   if(!payload||payload.version!==1||payload.engineId!==engineId||!Number.isSafeInteger(payload.count)||
@@ -4550,8 +4586,9 @@ async function resolveRetryGalleryWindow(taskId,sourceGalleryTabId=null){
  if(candidates.length>1){const active=candidates.filter(tab=>tab.active===true);if(active.length===1)return active[0].windowId;throw Error("ORIGINAL_TASK_GALLERY_AMBIGUOUS");}
  return null;
 }
-async function retryLiveEngine(engine, taskId, value,lease,rotation=null,createdAt=null,sourceGalleryTabId=null) {
+async function retryLiveEngine(engine, taskId, value,lease,rotation=null,createdAt=null,sourceGalleryTabId=null,attemptId=null) {
   if (!engine?.id || !value) throw new Error("缺少重试参数");
+  if(attemptId!==null&&(typeof attemptId!=="string"||!/^[A-Za-z0-9:_-]{1,180}$/.test(attemptId)))throw Error("RETRY_ATTEMPT_ID_INVALID");
   const data = await readGalleryTask(taskId);
   if (!data || (taskId && data.taskId !== taskId) || !isGalleryRetryGeneration(data.createdAt) || createdAt!=null&&(!isGalleryRetryGeneration(createdAt)||Number(createdAt)!==Number(data.createdAt))) throw new Error("找不到此图库的搜索任务，请打开对应的结果页");
   const generation=Number(data.createdAt), sameTask=task=>galleryGenerationMatches(task,taskId,generation);
@@ -4568,7 +4605,9 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
   // an upload or an uncertain navigation automatically after an MV3 restart.
   const safeRetryUrl=(value,max)=>{if(typeof value!=="string"||!value||value.length>max)return "";try{const u=new URL(value);return ["http:","https:"].includes(u.protocol)&&!u.username&&!u.password?u.href:"";}catch{return "";}};
   const safeRetryDocumentId=value=>typeof value==="string"&&value.length<=256&&!value.split("").some(ch=>ch.charCodeAt(0)<32)?value:"";
-  const persistRetryCheckpoint=async(phase,details={})=>mutate(async()=>{
+  let lastCheckpoint=null;
+  const persistRetryCheckpoint=async(phase,details={})=>{
+   const checkpoint=await mutate(async()=>{
     const latest=await readGalleryTask(taskId);
     if(!sameTask(latest)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
     const pageUrl=safeRetryUrl(details.pageUrl||"",8192);
@@ -4605,13 +4644,13 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       pending:!!observedTab?.pendingUrl,complete:observedTab?.status==="complete"};
     const uploadEvidenceConfirmed=retryUploadReceiptConfirmed(localImage,uploadReceipt);
     const recoveryProofEligible=retryCheckpointReadOnlyRecoveryEligible(phaseName,cursor,tabIdentity,uploadEvidenceConfirmed,committedImages,stagedImages,stagedPayload);
-    const proofMaterial=JSON.stringify({version:2,phase:phaseName,taskId,taskCreatedAt:generation,engineId:engine.id,
+    const proofMaterial=JSON.stringify({version:2,phase:phaseName,taskId,taskCreatedAt:generation,engineId:engine.id,attemptId,
       tabId,tabIdentity,cursor,page:cursor.page,pageUrl:cursor.pageUrl,nextUrl:cursor.nextUrl,
       documentId:cursor.documentId,mode:cursor.mode,uploadReceipt,committedImages,stagedImages,
       stagedPayload,localImage,recoveryProofEligible,requiresUserAction:true,replaySafe:false});
     const proofBytes=new TextEncoder().encode(proofMaterial);
     const proofDigest=await crypto.subtle.digest("SHA-256",proofBytes);
-    const checkpoint={version:2,phase:phaseName,taskId,taskCreatedAt:generation,engineId:engine.id,
+    const checkpoint={version:2,phase:phaseName,taskId,taskCreatedAt:generation,engineId:engine.id,attemptId,
       tabId,tabIdentity,cursor,page:cursor.page,pageUrl,nextUrl,documentId,mode:cursor.mode,
       uploadReceipt,committedImages,stagedImages,stagedPayload,localImage,recoveryProofEligible,
       checkpointDigest:Array.from(new Uint8Array(proofDigest),value=>value.toString(16).padStart(2,"0")).join(""),
@@ -4619,8 +4658,15 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     statuses[engine.id]={...statuses[engine.id],...(details.statusPatch||{}),recoveryCheckpoint:checkpoint};
     const persisted=await writeRetry({...latest,engineStatuses:{...latest.engineStatuses,[engine.id]:statuses[engine.id]},running:true,updatedAt:Date.now()});
     assertRetryCheckpointReadback(persisted,taskId,generation,engine.id,checkpoint,stagedPayload);
+    lastCheckpoint=checkpoint;
+    if(lease&&typeof lease==="object")lease.retryEvidence={version:1,taskId,taskCreatedAt:generation,engineId:engine.id,attemptId,
+      phase:phaseName,checkpointDigest:checkpoint.checkpointDigest,committedImages,stagedImages,
+      tabId:checkpoint.tabIdentity?.tabId??null,documentId:checkpoint.documentId||""};
     return checkpoint;
-  });
+   });
+   if(typeof lease?.onRunCheckpoint==="function")await lease.onRunCheckpoint(lease.retryEvidence);
+   return checkpoint;
+  };
   // On worker restart the cache is empty; derive group membership only
   // from exact document receipts, not recycled persistent numeric tab IDs.
   const trustedTabs=await confirmedGalleryTabs(data);
@@ -4770,7 +4816,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       metrics:{parsed,merged:added,totalPages:result.visitedPages,totalSearchMs:Date.now()-startedAt},
       healthStatus:statuses[engine.id].status==="partial"?"partial":"success",
       healthDiagnosis:statuses[engine.id].status==="partial"?result.stoppedReason:undefined });
-    return { count: added, total:seen.size };
+    return { count: added, total:seen.size, evidence:lease?.retryEvidence||lastCheckpoint&&{version:1,taskId,taskCreatedAt:generation,engineId:engine.id,attemptId,phase:lastCheckpoint.phase,checkpointDigest:lastCheckpoint.checkpointDigest,committedImages:lastCheckpoint.committedImages,stagedImages:lastCheckpoint.stagedImages,tabId:lastCheckpoint.tabIdentity?.tabId??null,documentId:lastCheckpoint.documentId||""}||null };
   } catch (error) {
     const latest=await mutate(async()=>{
     const latest=await readGalleryTask(taskId);

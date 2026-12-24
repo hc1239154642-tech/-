@@ -48,6 +48,7 @@ jobs:
           node tests/v4-abcd-r6.cjs
           node tests/gallery-retry-queue.cjs
           node tests/global-search-task-manager.cjs
+          node tests/multi-engine-task-runtime.cjs
           node tests/main-v4-concurrent-engine-recovery.cjs
           node tests/main-v4-task-download-chain.cjs
           node tests/main-v4-download-verification-atomic-joint.cjs

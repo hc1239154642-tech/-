@@ -1,3 +1,30 @@
+## 2026-12-24｜PR102-BATCH-37｜统一多引擎任务运行时第一阶段接入
+
+- **Skill 权威版本与开工预检**：Software Development Audit Skill `V1.13.0`，权威仓库 `hc1239154642-tech/-software-development-audit-skills` / `main` commit `8a6c02710ae949cced791cace92f835462da2d42`。按 L 节执行 START 预检：命中 `ANTI-START-07/11/13/14/15/17/20/23`；`ANTI-START-21`、`ANTI-START-22` 未触发。失败/交付阶段规则只作边界检查，不将未运行测试或宿主验收记 PASS。`NEW_ANTI_PATTERN=NONE`。
+- **实时基线**：PR #102 / `fix/v4-host-feedback-20261207` / 写入前 HEAD `e3acc859f6b7fc4b37f92ba9d48d41ed3150d131`；PR OPEN / Draft / 未合并。仓库 main 已前进，不能将 main 提交混入 PR 基线。本条取代顶部旧记录将 `0cd66883...` 描述为当前 HEAD 的过期信息。
+- **既有实现盘点**：
+  - `adaptive-search-scheduler.js` 已提供唯一全局调度器、动态 task group、engine job、pause/resume/cancel、safePoint、代次围栏；本批不创建第二调度器。
+  - `background.js` 的 Gallery Retry 已接入 manager group，且 `managerJob` 已持久化 `queued/running/done/failed/cancelled`；但缺少 attempt 级身份、标准化生命周期、页面文档绑定和可追溯证据引用。
+  - `retryLiveEngine` 已保存上传回执、结果页 Document、已提交/暂存图片身份摘要和只读恢复检查点；其恢复策略明确禁止 worker 重启后自动重放上传/导航。
+  - `resource/identity.js` 已有稳定 `engineRunId(taskId,engineId)`；`download-ledger.js` 已保存原图 SHA-256、下载尝试及磁盘核验。两者继续作为既有权威，不复制原图字节或下载账本。
+  - `task-db.js` 主要服务批量任务 IndexedDB；`persistent-task-queue.js` 是 advisory 恢复索引，不是网络执行状态的权威来源。
+- **ANTI-START-23 技术路线比较**：
+  1. **选定：在现有 manager + Gallery task snapshot 上做增量统一**。可直接复用唯一调度器、图库代次、持久恢复检查点和下载证据；改动局限于 Gallery Retry 运行记录与其正式入口。
+  2. **淘汰：新建第二套 manager/队列/任务数据库**。会制造双重锁、状态源和恢复路径，增加任务群组错配、迁移及并发竞态风险。
+  3. **暂缓：把 Gallery、批量任务和全部历史数据一次性迁入统一 IndexedDB**。当前不是完成本批能力所必需，迁移面过大，需先完成现有两类任务身份契约及兼容策略。
+- **本批源码接入**：
+  - 新增 `multi-engine-task-runtime.js`，提供严格 Engine Run v2 契约：`taskId + taskCreatedAt + engineId + region + attemptId + managerTaskId + managerGeneration`；`runId` 区分同一任务/引擎的每次尝试，原有稳定 `engineRunId` 保持兼容。
+  - 状态机支持排队、准备、上传交接不确定、等待结果、采集、部分完成、暂停、恢复、被中断、失败、取消和成功；非法跳转失败关闭。总任务汇总把活动执行与需人工处理状态分开。
+  - Gallery Retry 正式入口创建唯一 `attemptId`，并将 v2 运行记录追加到既有 `engineStatuses[engineId].managerJob.runtime`；保留旧 `managerJob.version/state` 供兼容调用方使用。
+  - 上传/结果恢复检查点现在绑定 `attemptId`；`checkpointDigest`、写入后回读和只读恢复均校验尝试身份。只有检查点持久化及回读确认后，才向运行记录附加证据。
+  - 证据引用明确区分 `committed-image-set` 与 `staged-image-set`，记录各自摘要和数量；这两个 SHA 是图片身份集合摘要，不冒充原图字节 SHA。原图字节/下载核验仍由 `download-ledger.js` 管理，后续批次再建立精确引用关联。
+  - 地区只读取引擎显式 `market/region` 字段；未声明地区保持 null，不从域名、名称或别名推断。tabId/DocumentId 绑定只来自当前 attempt 的已持久化检查点。
+- **精确源码 Blob**：`multi-engine-task-runtime.js` `f3cfd29ebc37d7e281423767e820bed06b949b58`；`background.js` `cf4b039627984811759f14ef46e4e7c9294534c6`；`tests/multi-engine-task-runtime.cjs` `702614abe7c123802e1288efd915359444818b54`；`.github/workflows/main-v4-initial-admission.yml` `ef5f93d28325aea8f01c8459e161c6fe661a2f2f`。上述精确 Blob 已在 Guard AUTHORIZED/PINNED_FILES 及 workflow/test 映射中同步；Guard 与本活动台账同一原子提交更新。
+- **测试与验收边界**：新增 `tests/multi-engine-task-runtime.cjs` 并接入 Main V4 workflow，但按用户要求本阶段不执行新增功能测试；CJS/CI/Chromium 均待本批集成完成后统一执行。该批只完成 Gallery Retry 第一条接线；批量搜索 runner、任务中心状态展示、其他多引擎入口、原图/下载账本引用闭环仍列后续批次。Windows Chrome、真实网站上传/结果回传仍 NOT_RUN；不制作安装包、不标记产品验收 PASS、不合并、不发布。
+- **预检记录**：`skill_version=V1.13.0`；`skill_commit=8a6c02710ae949cced791cace92f835462da2d42`；`project_baseline_commit=e3acc859f6b7fc4b37f92ba9d48d41ed3150d131`；`preflight_stage=START`；`matched_ids=ANTI-START-07,11,13,14,15,17,20,23`；`unknown_ids=NONE`；`new_anti_pattern=NONE`。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-36｜全量回归收口与 TEST-ONLY 精确 HEAD 准入就绪
 
 - **精确源码 HEAD**：PR #102 / `fix/v4-host-feedback-20261207` / `0cd66883f62ecefe86e2de6385d8dd785a8900c7`。PR 继续 OPEN / DRAFT，不合并、不发布。

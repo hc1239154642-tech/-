@@ -1,0 +1,136 @@
+/* Multi-engine task runtime contracts. Execution remains owned by the existing global scheduler. */
+(function(root,factory){
+ const api=factory();
+ if(typeof module==="object"&&module.exports)module.exports=api;
+ if(root)root.JingSouTaskRuntime=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+ "use strict";
+ const STATES=new Set(["queued","preparing","uploading","handoff-uncertain","waiting-result","result-timeout","collecting","partial","succeeded","paused","recovering","interrupted","failed","cancelled"]);
+ const NEXT={
+  queued:["preparing","uploading","waiting-result","collecting","paused","recovering","interrupted","failed","cancelled"],
+  preparing:["uploading","waiting-result","collecting","partial","succeeded","paused","recovering","interrupted","failed","cancelled"],
+  uploading:["handoff-uncertain","waiting-result","partial","succeeded","paused","recovering","interrupted","failed","cancelled"],
+  "handoff-uncertain":["recovering","succeeded","failed","interrupted","cancelled"],
+  "waiting-result":["collecting","result-timeout","partial","succeeded","paused","recovering","interrupted","failed","cancelled"],
+  "result-timeout":["recovering","failed","interrupted","cancelled"],
+  collecting:["succeeded","partial","paused","recovering","interrupted","failed","cancelled"],
+  partial:["recovering","succeeded","failed","cancelled"],
+  paused:["recovering","failed","cancelled"],
+  recovering:["queued","preparing","uploading","handoff-uncertain","waiting-result","result-timeout","collecting","partial","succeeded","interrupted","failed","cancelled"],
+  interrupted:["recovering","failed","cancelled"],
+  failed:["recovering","cancelled"],
+  succeeded:[],
+  cancelled:[]
+ };
+ const plain=x=>!!x&&typeof x==="object"&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
+ const safeId=x=>typeof x==="string"&&x.length>=1&&x.length<=180&&/^[A-Za-z0-9:_-]+$/.test(x);
+ const safeRegion=x=>typeof x==="string"&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(x);
+ const EVIDENCE_KINDS=new Set(["source-input","committed-image-set","staged-image-set","original-file","download-verification","upload-receipt"]);
+ const validEvidence=row=>plain(row)&&EVIDENCE_KINDS.has(row.kind)&&safeSha(row.sha256)&&(row.count===undefined||Number.isSafeInteger(row.count)&&row.count>=0);
+ const safeText=(x,max=256)=>typeof x==="string"&&x.length>0&&x.length<=max&&x===x.trim()&&!/[\x00-\x1f\x7f]/.test(x);
+ const safePhase=x=>typeof x==="string"&&/^[a-z0-9][a-z0-9:_-]{0,63}$/.test(x);
+ const safeCode=x=>typeof x==="string"&&/^[A-Z0-9_:-]{1,96}$/.test(x)?x:"";
+ const safeSha=x=>typeof x==="string"&&/^[a-f0-9]{64}$/i.test(x);
+ const time=x=>Number.isSafeInteger(x)&&x>0&&x<=8640000000000000;
+ function validateRun(r){
+  if(!plain(r)||r.version!==2||!safeId(r.taskId)||!time(r.taskCreatedAt)||!safeId(r.engineId)||
+   !((r.itemIndex===null)||Number.isSafeInteger(r.itemIndex)&&r.itemIndex>=0)||!safeId(r.attemptId)||!safeId(r.managerTaskId)||!Number.isSafeInteger(r.managerGeneration)||r.managerGeneration<0||
+   typeof r.engineRunId!=="string"||!r.engineRunId||r.engineRunId.length>1024||
+   typeof r.runId!=="string"||!r.runId||r.runId.length>2048||
+   !(r.region===null||safeRegion(r.region))||!STATES.has(r.state)||!time(r.createdAt)||!time(r.updatedAt)||r.updatedAt<r.createdAt||
+   !(r.tabId===null||Number.isSafeInteger(r.tabId)&&r.tabId>=0)||
+   !(r.documentId===null||safeText(r.documentId,256))||
+   !(r.checkpointDigest===null||safeSha(r.checkpointDigest))||
+   !(r.errorCode===""||safeCode(r.errorCode))||
+   !(r.phase===""||safePhase(r.phase))||
+   !Array.isArray(r.pageBindings)||r.pageBindings.length>32||
+   !Array.isArray(r.evidenceRefs)||r.evidenceRefs.length>128||r.evidenceRefs.some(x=>!validEvidence(x))||
+   !Array.isArray(r.events)||r.events.length<1||r.events.length>64)throw Error("ENGINE_RUN_INVALID");
+  for(const b of r.pageBindings)if(!plain(b)||!Number.isSafeInteger(b.tabId)||b.tabId<0||!safeText(b.documentId,256)||!time(b.at))throw Error("ENGINE_RUN_PAGE_BINDING_INVALID");
+  for(let i=0;i<r.events.length;i++){const e=r.events[i];if(!plain(e)||e.sequence!==i+1||!STATES.has(e.state)||!time(e.at)||!(e.code===""||safeCode(e.code))||!(e.phase===""||safePhase(e.phase)))throw Error("ENGINE_RUN_EVENT_INVALID");}
+  return r;
+ }
+ function eventFor(run,state,at,code,phase){
+  if(run.events.length>=64)throw Error("ENGINE_RUN_EVENT_LIMIT");
+  return {sequence:run.events.length+1,state,at,code:safeCode(code),phase:safePhase(phase)?phase:""};
+ }
+ function createEngineRun(input={},now=Date.now()){
+  if(!plain(input)||!safeId(input.taskId)||!time(input.taskCreatedAt)||!safeId(input.engineId)||
+   !(input.itemIndex===null||input.itemIndex===undefined||Number.isSafeInteger(input.itemIndex)&&input.itemIndex>=0)||!safeId(input.attemptId)||!safeId(input.managerTaskId)||!Number.isSafeInteger(input.managerGeneration)||input.managerGeneration<0||
+   typeof input.engineRunId!=="string"||!input.engineRunId||input.engineRunId.length>1024||
+   !(input.region===null||input.region===undefined||safeRegion(input.region))||!time(now))throw Error("ENGINE_RUN_INPUT_INVALID");
+  const run={version:2,taskId:input.taskId,taskCreatedAt:input.taskCreatedAt,engineId:input.engineId,
+   region:input.region||null,itemIndex:input.itemIndex===undefined?null:input.itemIndex,attemptId:input.attemptId,engineRunId:input.engineRunId,
+   runId:JSON.stringify([input.taskId,input.taskCreatedAt,input.itemIndex===undefined?null:input.itemIndex,input.engineId,input.attemptId]),
+   managerTaskId:input.managerTaskId,managerGeneration:input.managerGeneration,
+   state:"queued",phase:"queued",createdAt:now,updatedAt:now,tabId:null,documentId:null,
+   pageBindings:[],checkpointDigest:null,errorCode:"",evidenceRefs:[],
+   events:[{sequence:1,state:"queued",at:now,code:"",phase:"queued"}]};
+  return Array.isArray(input.evidenceRefs)&&input.evidenceRefs.length?appendEvidence(run,input.evidenceRefs,now):validateRun(run);
+ }
+ function appendEvidence(run,evidenceRows,now=Date.now()){
+  validateRun(run);
+  if(!Array.isArray(evidenceRows)||!time(now))throw Error("ENGINE_RUN_EVIDENCE_INPUT_INVALID");
+  const refs=[...run.evidenceRefs],seen=new Set(refs.map(x=>JSON.stringify([x.kind,x.sha256,x.count??null])));
+  for(const row of evidenceRows){
+   if(!validEvidence(row))throw Error("ENGINE_RUN_EVIDENCE_INVALID");
+   const clean={kind:row.kind,sha256:row.sha256.toLowerCase(),...(row.count===undefined?{}:{count:row.count})};
+   const key=JSON.stringify([clean.kind,clean.sha256,clean.count??null]);
+   if(!seen.has(key)){if(refs.length>=128)throw Error("ENGINE_RUN_EVIDENCE_LIMIT");refs.push(clean);seen.add(key);}
+  }
+  return validateRun({...run,evidenceRefs:refs,updatedAt:Math.max(run.updatedAt,now)});
+ }
+ function transitionRun(run,nextState,options={}){
+  validateRun(run);
+  if(!STATES.has(nextState)||!plain(options))throw Error("ENGINE_RUN_TRANSITION_INVALID");
+  const at=options.now===undefined?Date.now():options.now;
+  if(!time(at)||at<run.updatedAt)throw Error("ENGINE_RUN_TIME_INVALID");
+  if(nextState!==run.state&&!(NEXT[run.state]||[]).includes(nextState))throw Error("ENGINE_RUN_TRANSITION_FORBIDDEN:"+run.state+":"+nextState);
+  let next={...run,updatedAt:at};
+  const phase=safePhase(options.phase)?options.phase:run.phase,code=safeCode(options.code);
+  if(nextState!==run.state||phase!==run.phase||code!==run.errorCode){
+   next.state=nextState;next.phase=phase;next.errorCode=code;
+   next.events=[...run.events,eventFor(run,nextState,at,code,phase)];
+  }
+  if(options.checkpointDigest!==undefined){
+   if(options.checkpointDigest!==null&&!safeSha(options.checkpointDigest))throw Error("ENGINE_RUN_CHECKPOINT_DIGEST_INVALID");
+   next.checkpointDigest=options.checkpointDigest?options.checkpointDigest.toLowerCase():null;
+  }
+  if(options.pageContext!==undefined&&options.pageContext!==null){
+   const p=options.pageContext;
+   if(!plain(p)||!Number.isSafeInteger(p.tabId)||p.tabId<0||!safeText(p.documentId,256))throw Error("ENGINE_RUN_PAGE_CONTEXT_INVALID");
+   const previous=next.pageBindings[next.pageBindings.length-1];
+   if(!previous||previous.tabId!==p.tabId||previous.documentId!==p.documentId){
+    if(next.pageBindings.length>=32)throw Error("ENGINE_RUN_PAGE_BINDING_LIMIT");
+    next.pageBindings=[...next.pageBindings,{tabId:p.tabId,documentId:p.documentId,at}];
+   }
+   next.tabId=p.tabId;next.documentId=p.documentId;
+  }
+  next=appendEvidence(next,options.evidenceRefs||[],at);
+  return validateRun(next);
+ }
+ function matchesContext(run,expected={}){
+  try{validateRun(run);}catch{return false;}
+  if(!plain(expected))return false;
+  for(const key of ["taskId","taskCreatedAt","itemIndex","engineId","region","attemptId","engineRunId","managerTaskId","managerGeneration","tabId","documentId"])
+   if(Object.hasOwn(expected,key)&&run[key]!==expected[key])return false;
+  return true;
+ }
+ function summarizeRuns(runs){
+  if(!Array.isArray(runs)||runs.some(r=>{try{validateRun(r);return false;}catch{return true;}}))throw Error("ENGINE_RUN_SUMMARY_INPUT_INVALID");
+  const counts={};for(const state of STATES)counts[state]=0;for(const run of runs)counts[run.state]++;
+  const total=runs.length,done=counts.succeeded,failed=counts.failed;
+  const active=counts.preparing+counts.uploading+counts.waiting-result+counts.collecting+counts.recovering;
+  const needsAttention=counts.paused+counts.interrupted+counts["handoff-uncertain"]+counts["result-timeout"];
+  let state="empty";
+  if(total&&done===total)state="succeeded";
+  else if(active)state="running";
+  else if(done||counts.partial)state="partial";
+  else if(total&&failed===total)state="failed";
+  else if(total&&counts.cancelled===total)state="cancelled";
+  else if(needsAttention)state="needs-attention";
+  else if(total)state="queued";
+  return {state,total,done,failed,active,needsAttention,counts};
+ }
+ return Object.freeze({version:2,STATES,EVIDENCE_KINDS,NEXT,validateRun,createEngineRun,appendEvidence,transitionRun,matchesContext,summarizeRuns});
+});
