@@ -1,3 +1,14 @@
+## 2026-12-24｜PR102-BATCH-31｜F4 旧版默认关闭值迁移为默认启用
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / 整改前 HEAD `548b83d1816061f95f79972b3b0d199d2b1ec0e1`。本批继续落实用户“F4 仍未默认启用、仍要点击”的反馈。
+- **根因**：BATCH-20 只在 `shortcutEnabled` 缺失时写入 true。此前版本已将工厂默认 false 持久化的用户升级后仍保留 false；options 虽默认勾选，后台不会自动注册，设置页因此继续显示“授权启用 F4”。
+- **生产修复**：`f4-control.js` 新增幂等 `ensureDefaultEnabled()`，用 `shortcutMigrationVersion=1` 完成一次迁移；旧值 false 且没有显式用户选择标记时迁移为 true。用户通过设置页/弹窗主动启用或关闭时写入 `shortcutEnabledUserSet=true`，明确关闭不会被升级覆盖。后台安装/更新与启动先迁移再调用 `activateIfPermitted`；options 与分组管理页对未显式选择状态显示默认启用，并统一修正 F4 权限提示文案。
+- **权限边界**：Manifest 的 HTTP/HTTPS 全站访问仍是安装期必需权限；已授予权限时不再要求额外的设置页点击。若用户拒绝或撤销全站访问，仍需用户手势重新授权，不能静默越过 Chrome 权限边界。
+- **测试**：扩展 `tests/bug014-f4-permission.cjs`，覆盖旧版 false 工厂值迁移、全新安装自动注册、显式关闭保持、浏览器权限拒绝/恢复、注册失败回滚，并核对 options 与分组管理页均默认勾选且不再提示所有用户必须手动启用。CI 待新 HEAD 运行。
+- **验收边界**：源码与自动化迁移已提交；真实 Windows Chrome 升级安装、权限弹窗、F4 热键注入及用户显式关闭/恢复仍 NOT_RUN。不得将模拟 Chrome 权限生命周期表述为实机 PASS。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-30｜Yandex KZ 首页手动相机退役，收敛为单一 Images 自动上传
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / 整改前 HEAD `d642a87161dcbcaf232d686bb947d812e79bb384`。本批以用户 2026-12-24 05:42Z 明确约束为准：“首页手动相机都不要了，仅支持自动化提交图片并获得结果”；本记录 supersede BATCH-13 的 KZ 双入口恢复决定，不覆盖其历史事实。
@@ -206,7 +217,7 @@
 
 - **源码身份**：PR #102 / `fix/v4-host-feedback-20261207` / Manifest 4.0.0.28；本记录对应代码源 HEAD `da8b687324f0f2715617b231975166d0c3180a14`、Tree `aafed630634289acd48963263a461cd96d99bc43`。PR 保持 OPEN / DRAFT；本记录仅补齐 001–006 状态与该精确源码 HEAD 的 CI 证据，不改变产品代码或 I01–I12 状态。
 
-- **001 F4 默认启用**：options 默认 checked；首次安装在未显式设置时持久化 `shortcutEnabled=true`。F4 实际生效仍要求用户手势批准可选站点权限并注册 content script，不把默认勾选误报为已获浏览器授权。现有 `tests/bug014-f4-permission.cjs` 7/7 PASS（权限请求、拒绝、注册失败回滚、预先存在的权限保护）；真实 Chrome 权限弹窗仍需 Windows 实机确认。
+- **001 F4 默认启用**：options 与分组管理页均默认 checked；新增 `shortcutMigrationVersion=1` 与 `shortcutEnabledUserSet`，把旧版本遗留的“未显式选择但持久化 false”迁移为 true，同时保留用户明确关闭的选择。安装/更新及浏览器启动先迁移再自动注册；已授予 Manifest 全站权限时不再要求第二次设置页点击。若用户此前拒绝全站权限，仍须由用户手势重新授权，不能绕过 Chrome 权限边界。新增旧值迁移/显式关闭回归，`tests/bug014-f4-permission.cjs` 目标 7/7；CI 与真实 Chrome 权限弹窗待核验。
 - **002 下载扩展检测**：Manifest 将 `management` 设为 required；设置页初始化时在权限已授予后自动读取已支持的 NeatDownloadManager、FluxDown、IDM 状态，按钮仅作为手动刷新。源码链路已核对；完整 CJS / Manifest / UI DOM 门禁通过。检测范围是当前代码明确支持的三个扩展，不宣称枚举所有第三方下载器。
 - **003 本机应用通信权限**：Manifest 将 `nativeMessaging` 设为 required，安装/升级时由 Chrome 显示权限提示；权限获准不等于 Native Host 已安装或连接成功。本轮不构建、不分发 EXE、BAT 或 Native Host 安装器；Windows Native Host 安装/握手保持 NOT_RUN。
 - **004 Google / Yandex KZ 图片上传**：Google 八地区策略统一由 `adapters/google-region-policy.js` 提供，popup 与 gallery 两入口保持所选地区；CJS 精确映射 8/8、未知地区 fail-closed。Yandex KZ 统一使用 `yandex-kz` 的 `/images/` 自动上传与结果路由；原 `yandex-kz-reverse-images` 仅作为隐藏历史图库别名 canonicalize 到正式 ID，不再显示独立入口。首页手动相机、Native Host/OS Picker 兜底已从 KZ 生产上传链路退役。Google 八地区真实上传、KZ Images 真实上传、结果回传及原任务图库重搜仍 NOT_RUN；Windows Chrome 实机验收保持 OPEN。
