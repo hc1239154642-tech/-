@@ -2,7 +2,7 @@
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / 整改前 HEAD `fae5410ec148924015252e1c29d12b08352acd4c`。
 - **回归证据**：Main V4 run `51560208811` 的 CJS 报告曾为 392/393 PASS：一次中间提交把 `tests/yandex-kz-visual-entry.cjs` 的非 Images 首页预期改成 `not-found`，但生产扫描器的正式 fail-closed 状态是 `unsupported`；当前分支已恢复与源码一致的 `unsupported` 断言，等待新 HEAD 复跑。同轮 Chromium DOM 还发现首页相机 reason/重复按钮断言未同步，品牌入口测试把隐藏历史别名计入可见反向引擎数量。
-- **修正**：CJS 首页扫描与首页相机断言统一为 `unsupported`；DOM reason 对齐生产 `KZ_IMAGES_ROUTE_REQUIRED`，重复首页相机同样预期 `unsupported`；品牌入口 DOM 计数仅统计 `!legacyAliasOf` 的可见反向引擎，不把隐藏兼容 ID 作为独立入口。
+- **修正**：CJS 首页扫描与首页相机断言统一为 `unsupported`；DOM reason 对齐生产 `KZ_IMAGES_ROUTE_REQUIRED`，重复首页相机预期 `unsupported`；canonical `yandex-kz` 在 `/images/` 无精确文件输入时预期 `not-found`（不能把它误判成首页入口）；品牌入口 DOM 的默认、全部及平铺模式计数均仅统计 `!legacyAliasOf` 的可见反向引擎，不把隐藏兼容 ID 作为独立入口。
 - **源码边界**：本批不放宽 KZ 路由。生产仍要求 HTTPS `yandex.kz` + `/images/`（或受支持的 Images 子路由），非该 host/path fail-closed；历史 ID 仅保留旧图库/任务兼容，不出现在新引擎入口。
 - **验收边界**：本批为测试契约同步，等待新 HEAD 重跑 CJS、B05 DOM 与品牌入口 DOM。真实 Yandex/Pinterest/Bing 网站上传、结果回传和 Windows Chrome 安装/权限仍按各批次状态保持 NOT_RUN，不得以离线 DOM 代替。
 
