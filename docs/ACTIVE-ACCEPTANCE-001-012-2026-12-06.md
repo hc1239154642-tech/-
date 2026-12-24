@@ -1,3 +1,13 @@
+## 2026-12-24｜PR102-BATCH-22｜F4 全站安装权限纳入 Manifest 版本身份回归
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `7e8f68b291b60eaf6ac1cd50abd02dbf3f85d627`。
+- **CI 失败证据**：Run `51547865371` 的 UI Job `159312355591` 中 Python DOM 19/20，唯一失败 `tests/v4-version-identity.py`。测试仍把 Manifest host_permissions 约束为旧的 Yandex Georgia/Bing 变更，未纳入本批 F4 明确授权的 `http://*/*` 与 `https://*/*`。
+- **修正**：仅扩展 Manifest 精确 host_permissions 预期并更新失败测试的 Guard Blob pin；其他 Manifest 字段与 content_scripts 保持既有身份约束。
+- **当前 Blob**：`tests/v4-version-identity.py` `71185f627cf74eca7090ce28dad5a125d0e39d49`；Guard `a8658ab525af4b554098160e9a9a0e9090380b26`。
+- **状态**：源码/测试补丁已创建，尚未提交；新 HEAD 需重跑 Python DOM、Guard、CJS、Main V4 和 Download evidence。F4 安装权限提示及真实 Windows Chrome 仍 NOT_RUN。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-21｜F4 自动注册接入回归夹具与 Guard 历史测试 pin 修正
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `11f08d3d39676d555de40e18f035fbc0ca9dce43`。
