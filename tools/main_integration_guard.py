@@ -2411,7 +2411,7 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', 'd529fc98d3f40807e893382c95430e1e708f3818'),
+        'after': ('100644', '6abd22ff36bd181c2110d7333d73578042c9d9f8'),
         'tests': [
             {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '8dc392837def40081cf8e1781d619cc235b600b1')},
             {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '307ea9bade95a1c7ea400cc7bc31220ac58be263')},
