@@ -7,6 +7,7 @@
 - **地区上传**：Google Lens 八地区保持精确 `encoded_image` / `pvR4Pb` 文件控件身份；Bing 地区保持 `sb_fileinput` 等精确 provider selector；Pinterest Lens JP/UK 保持 Lens 专属输入身份；Yandex BY/UZ/AZ/MD/AM 保持 CBIR 面板唯一输入、面板未就绪等待、Select file 按钮负向排除。不得把离线 DOM/selector 测试写成真实站点上传通过。
 - **F4/权限边界恢复**：`shortcutEnabled` 默认勾选，但 wildcard host permissions 是可选权限；首次使用由用户在设置页点击“授权启用 F4”后同步请求；Manifest 保留既有必需 `nativeMessaging` 和 `management`，不把所有网站权限改为安装必需，也不后台静默申请。
 - **CI 依据**：run `51532276767` 的 `download-evidence-regression` Job `159261190778` SUCCESS；同 run 七界面 Python Job `159261191221` 因 `tests/v4-version-identity.py` 的 manifest contract FAIL。Main V4 run `51532276787` FAIL；日志记录 canonical KZ 方案引发 104 engine parity、manual-assist、KZ homepage Native picker、Yandex TR gorsel template、B05/B06、UI screenshot fixture 等多项回归。此次恢复目标是逐条回归这些既有契约；新 HEAD 自动化必须重新执行。
+- **新增根因与补丁**：run `51535497229` 的 `download-evidence-regression` Job `159271663350` 在 `tests/engine-registry.cjs:145` 报 `34 !== 35`。缺少的第 35 个直接映射是首页手动入口 `yandex-kz`；本次仅为其补回精确 `CbirCore-FileInput` / `#image-search.image-search__picker` 规则，`shouldAutoUploadLocalImage` 仍将 `mode:assist` 的首页入口拦在自动上传门外，Native Host 用户手动选择路径不变。新 CI 仍待执行。
 - **验收边界**：Google/Yandex/Bing/Pinterest 各地区真实站点上传、Windows Chrome Native Host/UIA 文件选择、F4 实际授权，以及“删除全部搜索页后从原任务 Gallery 重搜”的真实用户路径仍 NOT_RUN。PR 保持 OPEN / DRAFT / TEST-ONLY；不合并、不发布、不打包。
 
 ---
