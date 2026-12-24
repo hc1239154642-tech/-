@@ -1,6 +1,6 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const source=fs.readFileSync('f4-control.js','utf8'),background=fs.readFileSync('background.js','utf8'),options=fs.readFileSync('options.js','utf8'),html=fs.readFileSync('options.html','utf8'),manifest=JSON.parse(fs.readFileSync('manifest.json','utf8'));
+const source=fs.readFileSync('f4-control.js','utf8'),background=fs.readFileSync('background.js','utf8'),options=fs.readFileSync('options.js','utf8'),html=fs.readFileSync('options.html','utf8'),groupHtml=fs.readFileSync('group-management.html','utf8'),manifest=JSON.parse(fs.readFileSync('manifest.json','utf8'));
 function harness({granted=true,registered=false,shortcutEnabled=true,shortcutEnabledUserSet=false,shortcutMigrationVersion=1,failRegister=false}={}){
  const state={shortcutEnabled,shortcutEnabledUserSet,shortcutMigrationVersion},events=[];let permission=granted,script=registered;
  const chrome={storage:{local:{async get(keys){events.push('storage.get');const list=Array.isArray(keys)?keys:[keys];return Object.fromEntries(list.map(k=>[k,state[k]]));},async set(v){events.push('storage.set');Object.assign(state,v);}}},permissions:{async contains(){events.push('permissions.contains');return permission;}},scripting:{async getRegisteredContentScripts(){events.push('scripting.read');return script?[{id:'jingsou-f4'}]:[];},async registerContentScripts(){events.push('scripting.register');if(failRegister)throw Error('register failed');script=true;},async unregisterContentScripts(){events.push('scripting.unregister');script=false;}}};
@@ -13,7 +13,9 @@ async function main(){
  A.match(background,/JingSouF4\.activateIfPermitted\(\)/g,'install and startup attempt automatic F4 registration');
  A.match(background,/JingSouF4\.ensureDefaultEnabled\(\)/g,'install and startup migrate untouched legacy F4 defaults');
  A.match(options,/F4 默认启用/,'settings explain automatic activation and browser permission dependency');
- A.ok(!html.includes('首次使用需单独点击“授权启用 F4”'),'settings do not instruct every user to manually enable F4');
+ A.ok(!html.includes('首次使用需单独点击“授权启用 F4”')&&!groupHtml.includes('首次使用需单独点击“授权启用 F4”'),'both settings pages avoid instructing every user to manually enable F4');
+ A.match(html,/id="shortcutEnabled" type="checkbox" checked/,'options page defaults the F4 control to checked');
+ A.match(groupHtml,/id="shortcutEnabled" type="checkbox" checked/,'group management page defaults the F4 control to checked');
  const legacy=harness({shortcutEnabled:false,shortcutEnabledUserSet:false,shortcutMigrationVersion:0});
  A.equal(await legacy.api.ensureDefaultEnabled(),true);A.equal(legacy.state.shortcutEnabled,true);A.equal(legacy.state.shortcutMigrationVersion,1);
  A.equal(await legacy.api.activateIfPermitted(),true);A.equal(legacy.script(),true);
