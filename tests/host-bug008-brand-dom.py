@@ -26,7 +26,7 @@ with sync_playwright() as p:
  ck(g.locator('.engine-brand-card').count()>4,'default all mode includes engines outside the first search')
  g.locator('#engineStripMode').select_option('task');g.evaluate('renderSourceConsole()')
  g.wait_for_function("document.querySelectorAll('.engine-brand-card').length===4")
- section=g.locator('.engine-section');google=g.locator('.engine-brand-card').filter(has=g.locator('.engine-brand-name',has_text=re.compile('^Google
+ section=g.locator('.engine-section');google=g.locator('.engine-brand-card').filter(has=g.locator('.engine-brand-name',has_text=re.compile('^Google$')))
  ck(google.locator('.engine-brand-count').inner_text()=='2 个入口' and google.locator('.engine-brand-status').inner_text()=='进行中 1 · 完成 1','live count and aggregate status')
  ck(g.locator('.engine-brand-panel:visible').count()==0,'default collapsed regional tiles')
  google.click();jp=g.locator('[data-engine-id="google-lens-jp"]');ck(jp.is_visible() and google.get_attribute('aria-expanded')=='true','brand card expands regional entries')
