@@ -2,12 +2,12 @@
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto').webcrypto;
 const ctx={crypto,URL,TextEncoder,TextDecoder,Date,Math,Set,Map,Object,Array,RegExp,Error,TypeError,Promise,JSON,Number,String,Boolean,Symbol,Uint8Array};
 ctx.globalThis=ctx;vm.createContext(ctx);vm.runInContext(fs.readFileSync('engines.js','utf8'),ctx);
-const kzHome={id:'yandex-kz',category:'reverse',mode:'assist',home:'https://yandex.kz/?source=tabbar'};
-const kzImages={id:'yandex-kz-reverse-images',category:'reverse',mode:'url',home:'https://yandex.kz/images/',template:'https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}'};
+const kzHome={id:'yandex-kz',category:'reverse',mode:'url',home:'https://yandex.kz/images/',template:'https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}'};
+const kzLegacy={id:'yandex-kz-reverse-images',category:'reverse',mode:'url',home:'https://yandex.kz/images/',template:'https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}',legacyAliasOf:'yandex-kz'};
 A.equal(typeof ctx.buildEngineUrl,'function','engine URL builder is exposed to the existing regression fixture');
-A.equal(ctx.buildEngineUrl(kzHome,'data:image/png;base64,AA=='),'https://yandex.kz/?source=tabbar','KZ homepage remains a manual native-picker entry');
-A.equal(ctx.buildEngineUrl({...kzImages,mode:'assist'},'data:image/png;base64,AA=='),'https://yandex.kz/images/','KZ Images reverse engine uses the historical Images entry');
-A.equal(ctx.buildEngineUrl(kzImages,'https://cdn.example/image.png'),'https://yandex.kz/images/search?rpt=imageview&img_url=https%3A%2F%2Fcdn.example%2Fimage.png','KZ Images hosted URL keeps the historical result template');
+A.equal(kzHome.home,'https://yandex.kz/images/','KZ has one canonical Images entry and no homepage picker');
+A.equal(ctx.buildEngineUrl(kzHome,'https://cdn.example/image.png'),'https://yandex.kz/images/search?rpt=imageview&img_url=https%3A%2F%2Fcdn.example%2Fimage.png','canonical KZ Images hosted URL uses the exact result template');
+A.equal(kzLegacy.legacyAliasOf,'yandex-kz','former Images ID is a compatibility alias, not a second engine');
 const kzBackground=fs.readFileSync('background.js','utf8');
 A.ok(kzBackground.includes('u.pathname==="/images/search"')&&kzBackground.includes('u.searchParams.get("img_url")'),'KZ Images result-template URL is accepted only through its explicit route fence');
 vm.runInContext(fs.readFileSync('search-engine-capabilities.js','utf8'),ctx);
@@ -15,8 +15,8 @@ const autoUploadStart=kzBackground.indexOf('function shouldAutoUploadLocalImage(
 const autoUploadEnd=kzBackground.indexOf('\nfunction asLocalUploadEngine(',autoUploadStart);
 A.ok(autoUploadStart>=0&&autoUploadEnd>autoUploadStart,'automatic upload gate is a named production policy');
 vm.runInContext(kzBackground.slice(autoUploadStart,autoUploadEnd)+'\nglobalThis.shouldAutoUploadLocalImage=shouldAutoUploadLocalImage;',ctx);
-A.equal(ctx.shouldAutoUploadLocalImage(kzHome,'data:image/png;base64,AA=='),false,'homepage KZ native-picker entry is never automatically injected');
-A.equal(ctx.shouldAutoUploadLocalImage(kzImages,'data:image/png;base64,AA=='),true,'dedicated KZ Images reverse route remains eligible for controlled upload');
+A.equal(ctx.shouldAutoUploadLocalImage(kzHome,'data:image/png;base64,AA=='),true,'canonical KZ Images route is eligible for controlled automatic upload');
+A.equal(ctx.shouldAutoUploadLocalImage(kzLegacy,'data:image/png;base64,AA=='),true,'legacy KZ Images ID retains automatic upload compatibility');
 A.equal(ctx.shouldAutoUploadLocalImage({id:'lianty',category:'reverse'},'data:image/png;base64,AA=='),false,'desktop-only Lianty cannot enter the web file injector');
 A.equal(ctx.shouldAutoUploadLocalImage({id:'yandex-ge',category:'reverse'},'data:image/png;base64,AA=='),false,'Yandex Georgia manual-only entry is blocked by preflight');
 A.equal(ctx.shouldAutoUploadLocalImage({id:'custom-policy-test',category:'reverse'},'data:image/png;base64,AA=='),false,'custom reverse entries cannot inherit the formal uploader');
@@ -32,13 +32,14 @@ for(const callsite of [
  'const kind=shouldAutoUploadLocalImage(engine,value)?'
 ])A.ok(kzBackground.includes(callsite),'dispatch, batch, retry and scheduler share the upload gate: '+callsite);
 const kzUploadRuntime=fs.readFileSync('adapters/upload-runtime.js','utf8');
-const kzManualOnly=kzUploadRuntime.indexOf('if(target==="yandex-kz"){');
-const kzGenericSelector=kzUploadRuntime.indexOf('const scopedSelectors');
-A.ok(kzManualOnly>=0&&kzGenericSelector>kzManualOnly&&kzUploadRuntime.slice(kzManualOnly,kzGenericSelector).includes('KZ_NATIVE_PICKER_MANUAL_ONLY')&&kzUploadRuntime.slice(kzManualOnly,kzGenericSelector).includes('return false;'),'homepage KZ native-picker is blocked before generic selector/file injection');
+A.ok(kzUploadRuntime.includes('if(target==="yandex-kz"||target==="yandex-kz-reverse-images"){')&&kzUploadRuntime.includes('JingSouVisualEntry.scan(target)')&&kzUploadRuntime.includes('hit.button.click()'),'canonical and legacy KZ IDs share the automated Images upload state machine');
+const kzVisual=fs.readFileSync('adapters/visual-entry.js','utf8');
+A.ok(kzVisual.includes('const routeOk=/^\\/images(?:\\/search)?\\/?$/i.test(loc?.pathname||"");'),'KZ homepage is not an automated upload surface; only /images/ is');
+A.ok(!kzBackground.includes('connectNative')&&!kzBackground.includes('runKzNativePickerHandoff'),'production KZ upload has no Native Host or OS picker dependency');
 const kzGallery=fs.readFileSync('gallery.js','utf8');
-A.ok(kzGallery.includes('"yandex-kz-reverse-images"'),'gallery retry and continuation retain the Images reverse-search engine');
+A.ok(kzGallery.includes('legacyAliasOf'),'gallery upload resolves the historical KZ ID to its canonical engine');
 const kzInitial=fs.readFileSync('initial-site-config.js','utf8');
-A.ok(kzInitial.includes('"yandex-kz-reverse-images"'),'default engine manager includes the restored Images route');
+A.ok(kzInitial.includes('"yandex-kz"')&&!kzInitial.includes('"yandex-kz-reverse-images"'),'default engine manager exposes only the canonical KZ Images entry');
 
 const storage={data:{customEngines:[]},async get(k){return Object.fromEntries((Array.isArray(k)?k:[k]).map(x=>[x,structuredClone(this.data[x])]))},async set(v){Object.assign(this.data,structuredClone(v));}};
 const locks={request:async(_k,fn)=>fn()};
