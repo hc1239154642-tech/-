@@ -152,7 +152,7 @@ AUTHORIZED = {
         'after': ('100644', '9eb212c94d04a2caaf690a29b704694409ec7ac5'),
         'tests': [
             {'path': 'tests/r15-s63-site-rule-continuation.cjs', 'blob': ('100644', '9eb212c94d04a2caaf690a29b704694409ec7ac5')},
-            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '8dc392837def40081cf8e1781d619cc235b600b1')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '36425bb97cd051656c361df35035723d4ce5bf37')},
         ],
 
 
@@ -203,9 +203,9 @@ AUTHORIZED = {
     },
     'tests/host-bug008-brand-dom.py': {
         'before': ('100644', '4b795fee0eca08272e9ac4df3d2929261aa3e87c'),
-        'after': ('100644', '9e9c96946a7eff9a0b8e7101bea65b6a18bd2c3c'),
+        'after': ('100644', 'a5c178cf6438ed152a7134d4aa65e8650653eabf'),
         'test': 'tests/host-bug008-brand-dom.py',
-        'test_blob': ('100644', '9e9c96946a7eff9a0b8e7101bea65b6a18bd2c3c'),
+        'test_blob': ('100644', 'a5c178cf6438ed152a7134d4aa65e8650653eabf'),
 
 
 
@@ -2413,7 +2413,7 @@ AUTHORIZED = {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
         'after': ('100644', '6abd22ff36bd181c2110d7333d73578042c9d9f8'),
         'tests': [
-            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '8dc392837def40081cf8e1781d619cc235b600b1')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '36425bb97cd051656c361df35035723d4ce5bf37')},
             {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '307ea9bade95a1c7ea400cc7bc31220ac58be263')},
             {'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')},
             {'path': 'tests/main-v4-upload-evidence.cjs', 'blob': ('100644', 'da488da232c05f5c1b19de0c72a6f66acc6133f1')},
@@ -3102,9 +3102,9 @@ AUTHORIZED = {
     },
     'tests/yandex-kz-visual-entry.cjs': {
         'before': ('100644', '74a132b7e7aa9befddcda2596967cada6c0c7291'),
-        'after': ('100644', '5886be2f582e96a64596f3085eecfa1ebc4fd7c3'),
+        'after': ('100644', '82e9d117c7fc0e50b8f5afaa2617268aef02e4cb'),
         'test': 'tests/yandex-kz-visual-entry.cjs',
-        'test_blob': ('100644', '5886be2f582e96a64596f3085eecfa1ebc4fd7c3'),
+        'test_blob': ('100644', '82e9d117c7fc0e50b8f5afaa2617268aef02e4cb'),
 
 
 
@@ -3215,9 +3215,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-yandex-entry-ambiguity-dom.py': {
         'before': None,
-        'after': ('100644', '8dc392837def40081cf8e1781d619cc235b600b1'),
+        'after': ('100644', '36425bb97cd051656c361df35035723d4ce5bf37'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', '8dc392837def40081cf8e1781d619cc235b600b1'),
+        'test_blob': ('100644', '36425bb97cd051656c361df35035723d4ce5bf37'),
 
 
 
@@ -3700,7 +3700,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'e8bc120597897f0b13997d2832ebca5729e12a5f'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '50bbfbe7c4eb357cd5ee33084f48819940fefbf9'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'fed4c7df14c732a5fc47bc0a36195b261e2a6b46'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),
