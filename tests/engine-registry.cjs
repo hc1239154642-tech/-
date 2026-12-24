@@ -215,7 +215,7 @@ t('145-row capability map matches current catalogs, aliases and verification mat
    region:row.region||'',host:hostOf(row),entry_mode:row.mode||'',entry_url:row.template||row.home||'',
    region_candidate:row.regionCandidate===true?'true':'false',upload_rule:uploadRule,result_rule:resultRule,
    live_verified:row.registryStatus==='formal'?(liveById.get(row.id)||'false'):'not_applicable',
-   executable:row.executable===true?'true':'false',
+   executable:row.executable===true&&!row.legacyAliasOf?'true':'false',
    formal_site_capabilities:formalCaps.join('|'),candidate_site_capabilities:candidateCaps.join('|')
   };
   for(const [key,value] of Object.entries(expected))A.equal(record[key],value,row.id+' map field '+key);
