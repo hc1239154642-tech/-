@@ -168,7 +168,7 @@
       // observed exact input. No button clicks, fallback selectors or retry
       // of an ambiguous write are permitted on this path.
       if(pending.directSelector&&!pinterest){
-        const expected=target==="yandex-kz-reverse-images"||target==="yandex-tr"?"input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker":/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(target)?"input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(target)?"#sb_fileinput[type=file],#sbi_file[type=file]":/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(target)?"#lens-file-upload[data-test-id='lens-file-upload'][type='file']":"";
+        const expected=target==="yandex-kz"||target==="yandex-kz-reverse-images"||target==="yandex-tr"?"input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker":/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(target)?"input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(target)?"#sb_fileinput[type=file],#sbi_file[type=file]":/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(target)?"#lens-file-upload[data-test-id='lens-file-upload'][type='file']":"";
         if(!expected||pending.directSelector!==expected||!checkScope()){mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});return false;}
         const hits=[...document.querySelectorAll(expected)],surface=globalThis.JingSouVisualEntry.scan(target);
         if(surface?.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,surface.metrics);
