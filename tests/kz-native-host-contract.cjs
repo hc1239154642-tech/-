@@ -77,10 +77,8 @@ A.ok(consumeIndex>=0&&persistedIndex>=consumeIndex&&stateReadbackIndex>persisted
   'select must consume and persist its one-shot arm, read back the session, then invoke UI Automation');
 A.ok(host.includes('SELFTEST_DIALOG_ARM_ONE_SHOT'),'one-shot picker authorization must have a runtime self-test');
 
-A.ok(background.includes('"NATIVE_DIALOG_SNAPSHOT_FAILED"'),'snapshot failure must be a safe preselection fallback');
-
-const armIndex=background.indexOf('command:"arm"'),cameraClickIndex=background.indexOf('const armed=await chrome.scripting.executeScript');
-A.ok(armIndex>=0&&cameraClickIndex>armIndex,'extension must arm the dialog identity immediately before camera click');
+A.ok(!background.includes('"NATIVE_DIALOG_SNAPSHOT_FAILED"'),'KZ production background no longer runs Native Host dialog fallback');
+A.ok(!background.includes('command:"arm"')&&!background.includes('ChromeFileDialog.SelectUnique'),'KZ search never arms or invokes the Windows OS picker');
 
 A.ok(install.includes("^[a-p]{32}$"));
 A.ok(install.includes('chrome-extension://$ExtensionId/'));
@@ -117,13 +115,14 @@ A.ok(options.includes('if (await chrome.permissions.contains({permissions: ["man
 A.ok(!options.includes('chrome.permissions.request({permissions: ["management"]})'),'manual refresh must not request a second management permission');
 A.ok(!manifest.key,'the installer must bind the actual loaded extension ID because no stable key is pinned');
 const popup=fs.readFileSync('popup.js','utf8');
+const engines=fs.readFileSync('engines.js','utf8');
 A.ok(!popup.includes('chrome.permissions.request({permissions:[\"nativeMessaging\"]})'),'KZ automatic upload must not request Native Host permission at search click');
 A.ok(!popup.includes('NATIVE_PERMISSION_DENIED_AND_BACKUP_UNAVAILABLE'),'KZ search no longer has a Native Host permission fallback');
 A.ok(host.includes('NATIVE_PICKER_SELECTION_ISSUED')&&host.includes('NATIVE_IMAGE_INTEGRITY_MISMATCH'));
 A.ok(!background.includes('runKzNativePickerHandoff'),'KZ upload no longer invokes the Native Host picker handoff');
 A.ok(!background.includes('KZ_NATIVE_PRESELECTION_FALLBACK_CODES'),'KZ upload has no OS-picker fallback allowlist');
 A.ok(!background.includes('chrome.runtime.connectNative("com.jingsou.kz_native_host")'),'KZ upload never connects to the native file-picker host');
-A.ok(background.includes('https://yandex.kz/images/'),'KZ automatic upload uses the Images route');
+A.ok(engines.includes('id: "yandex-kz", name: "Yandex 哈萨克斯坦", category: "reverse", mode: "url"')&&engines.includes('home: "https://yandex.kz/images/"'),'KZ canonical engine points to the Images route');
 
 A.ok(install.includes('$StageDir')&&install.includes('$BackupDir'),'installer must build in an isolated staging directory and retain a rollback backup');
 A.ok(install.includes('INSTALL_REGISTRY_MANIFEST_PATH_MISMATCH'));
