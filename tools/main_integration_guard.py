@@ -152,7 +152,7 @@ AUTHORIZED = {
         'after': ('100644', '3c986fde9e01206884a343c03c449d0ad5fbccd3'),
         'tests': [
             {'path': 'tests/r15-s63-site-rule-continuation.cjs', 'blob': ('100644', '3c986fde9e01206884a343c03c449d0ad5fbccd3')},
-            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '2a2f3c161b68021d9deb5fc9b259281bc229a4f8')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'd76486ad8d63a4e2fe33dd9cb5da06054a28a5a7')},
         ],
 
 
@@ -797,9 +797,9 @@ AUTHORIZED = {
     },
     'docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv': {
         'before': None,
-        'after': ('100644', '561a996300a87a5e8ba5b0c60ba055ecca602b53'),
+        'after': ('100644', '01cf8738871bf47409b70aa7e1d1c8520051be4a'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '224c12f09516baaed21d7c6d7e5b1bdc9dba2bc1'),
+        'test_blob': ('100644', '0825a0d73c5f8675e30a19bb05597c615e65496e'),
 
 
 
@@ -1041,9 +1041,9 @@ AUTHORIZED = {
     },
     'tests/engine-registry.cjs': {
         'before': ('100644', 'f2e3416e5daab275888adfc2464556e0f568597b'),
-        'after': ('100644', '224c12f09516baaed21d7c6d7e5b1bdc9dba2bc1'),
+        'after': ('100644', '0825a0d73c5f8675e30a19bb05597c615e65496e'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '224c12f09516baaed21d7c6d7e5b1bdc9dba2bc1'),
+        'test_blob': ('100644', '0825a0d73c5f8675e30a19bb05597c615e65496e'),
 
 
 
@@ -2411,9 +2411,9 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', 'dee6df914dcf0d10ef1dfc5cb90bd86d1dfb3c1b'),
+        'after': ('100644', '1d89ad0eedac97d34b6f0871ca2a554d6ef126c6'),
         'tests': [
-            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '2a2f3c161b68021d9deb5fc9b259281bc229a4f8')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'd76486ad8d63a4e2fe33dd9cb5da06054a28a5a7')},
             {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '307ea9bade95a1c7ea400cc7bc31220ac58be263')},
             {'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')},
             {'path': 'tests/main-v4-upload-evidence.cjs', 'blob': ('100644', 'da488da232c05f5c1b19de0c72a6f66acc6133f1')},
@@ -3008,7 +3008,7 @@ AUTHORIZED = {
         'before': ('100644', '7edb282174a26b806fc050aede00932e0be9856c'),
         'after': ('100644', '3f18cec8759d0120eac8ccd0591630369d7075d3'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '224c12f09516baaed21d7c6d7e5b1bdc9dba2bc1'),
+        'test_blob': ('100644', '0825a0d73c5f8675e30a19bb05597c615e65496e'),
 
 
 
@@ -3102,9 +3102,9 @@ AUTHORIZED = {
     },
     'tests/yandex-kz-visual-entry.cjs': {
         'before': ('100644', '74a132b7e7aa9befddcda2596967cada6c0c7291'),
-        'after': ('100644', '0d3ed3b7f04a0d50065cd967b0b251ddcc071e71'),
+        'after': ('100644', '4584bc0c436bd19922754edaa31412fe2b0f3114'),
         'test': 'tests/yandex-kz-visual-entry.cjs',
-        'test_blob': ('100644', '0d3ed3b7f04a0d50065cd967b0b251ddcc071e71'),
+        'test_blob': ('100644', '4584bc0c436bd19922754edaa31412fe2b0f3114'),
 
 
 
@@ -3215,9 +3215,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-yandex-entry-ambiguity-dom.py': {
         'before': None,
-        'after': ('100644', '2a2f3c161b68021d9deb5fc9b259281bc229a4f8'),
+        'after': ('100644', 'd76486ad8d63a4e2fe33dd9cb5da06054a28a5a7'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', '2a2f3c161b68021d9deb5fc9b259281bc229a4f8'),
+        'test_blob': ('100644', 'd76486ad8d63a4e2fe33dd9cb5da06054a28a5a7'),
 
 
 
