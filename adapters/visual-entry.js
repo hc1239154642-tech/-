@@ -652,8 +652,8 @@ function chooseControl(root,engine){
     if(/\/(?:login|signin|signup|register|account|captcha)(?:[./]|$)/i.test(loc.pathname)||root.querySelector("input[type=password],iframe[src*=captcha i]"))return {status:"login"};
   }
   if(engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images"){
-    const loc=root.location||globalThis.location;
-    if(!/^\/images(?:\/search)?\/?$/i.test(loc?.pathname||""))return {status:"not-found",metrics:{probeStrategy:"kz-images-route-fence"}};
+    // The canonical surface owns both host and path validation. Do not let
+    // this outer dispatcher downgrade an unsupported homepage to not-found.
     const hit=kzSurface(root,engineId);
     if(["not-found","panel-open"].includes(hit.status)){const panel=yandexPanelInput(root);if(panel.status!=="not-found")return panel;}
     return hit;
