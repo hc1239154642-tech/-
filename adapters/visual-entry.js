@@ -541,7 +541,7 @@ function chooseControl(root,engine){
    const loc=root.location||globalThis.location;
    const images=engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images";
    if(!images)return {status:"unsupported"};
-   const routeOk=/^\\/images(?:\\/search)?\\/?$/i.test(loc?.pathname||"");
+   const routeOk=/^\/images(?:\/search)?\/?$/i.test(loc?.pathname||"");
    // Yandex KZ Images has two observed, provider-owned file-input
    // identities. Check those exact controls before traversing a potentially
    // very large recommendation DOM; generic scan truncation is not evidence
