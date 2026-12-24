@@ -1,3 +1,14 @@
+## 2026-12-24｜PR102-BATCH-41｜最终写入围栏测试夹具补齐
+
+- **触发证据**：d357baf 自动 PR 工作流的 Main V4 与 Download evidence 回归均在 tests/main-v4-retry-final-write-fence.cjs 失败。日志中 retryValue 实际为 undefined，而断言期望 {count:2,total:2}。
+- **根因定位**：该测试通过 new Function 抽取 retryGalleryEngineOnce，并注入一个只有 randomUUID 的 crypto 替身；在新运行时接线后，persistManagerJobState 会调用 JingSouTaskRuntime、JingSouIdentity，sourceInputEvidence 会调用 crypto.subtle。隔离 fixture 未注入这些依赖，异常被被测函数捕获后导致 retryValue 未赋值，最终表现为返回值断言失败。不是生产 retryLiveEngine 返回值契约变化。
+- **修复**：tests/main-v4-retry-final-write-fence.cjs 的四个隔离 harness 统一注入 JingSouTaskRuntime、JingSouIdentity，并在保留确定性 randomUUID 序列的同时补入 Node webcrypto.subtle；不修改期望结果、不弱化 reserve/final-write fence 断言。
+- **状态**：测试夹具修复源码已生成，Guard pin 与本活动台账同步；本轮不手动运行测试。最新 d357baf 工作流需在新提交上自动重跑，Main V4、Download evidence、Workflow Syntax 均按同一 HEAD 核查。
+- **精确测试 Blob**：tests/main-v4-retry-final-write-fence.cjs 3e5efd534e63b865329cad6e94955b040ef677c9。
+- **预检记录**：skill_version=V1.13.0；skill_commit=8a6c02710ae949cced791cace92f835462da2d42；project_baseline_commit=d357baf1cfd386128fd77ae0db2b2b8b90b784d8；preflight_stage=FIX；matched_ids=ANTI-FAIL-10,16,18；unknown_ids=NONE；new_anti_pattern=NONE。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-40｜批量任务与重试入口回归根因修复
 
 - **触发证据**：PR 自动工作流 Main V4 Run 51585993113 与 Download evidence Run 51585993131 在新增运行时接入后失败。失败日志明确显示两类问题：

@@ -291,8 +291,8 @@ async function exercise(src,gallerySrc=""){
  const generationStart=src.indexOf("function isGalleryRetryGeneration("),generationEnd=src.indexOf("\nasync function retryGalleryEngineOnce",generationStart);
  if(generationStart<0||generationEnd<=generationStart)throw Error("gallery retry generation helpers are missing");
  const generationHelpers=new Function(src.slice(generationStart,generationEnd)+";return {isGalleryRetryGeneration,galleryRetryGeneration,galleryGenerationMatches};")();
- const retryEntry=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","readGalleryTask",retryCode+";return retryGalleryEngineOnce;")(
-  startup,Promise.resolve(),retryReserve,(taskId,createdAt,engineId)=>[String(taskId),String(Number(createdAt)||0),String(engineId)].join("|"),{randomUUID:(()=>{let n=0;return()=>String(++n);})()},
+ const retryEntry=new Function("JingSouTaskRuntime","JingSouIdentity","recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","readGalleryTask",retryCode+";return retryGalleryEngineOnce;")(
+  startup,Promise.resolve(),retryReserve,(taskId,createdAt,engineId)=>[String(taskId),String(Number(createdAt)||0),String(engineId)].join("|"),{randomUUID:(()=>{let n=0;return()=>String(++n);})(),subtle:webcrypto.subtle},
   async()=>[],()=>false,retryFences,retryMap,new Map(),new Map(),new Set(),(id,generation)=>JSON.stringify([String(id),Number(generation)||0]),
   generationHelpers.galleryRetryGeneration,generationHelpers.galleryGenerationMatches,async id=>({taskId:id,createdAt:7}));
  const firstRetry=retryEntry({id:"E"},"T","value",null,7).then(()=>"",error=>String(error?.message||error));
@@ -327,9 +327,9 @@ async function exercise(src,gallerySrc=""){
    })()})
   };
   const recovery={run:async(_taskId,_kind,fn)=>fn({current:()=>true})};
-  const run=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
+  const run=new Function("JingSouTaskRuntime","JingSouIdentity","recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
    safeRetryCode+";return retryGalleryEngineOnce;")(
-    Promise.resolve(),Promise.resolve(),reserveFn,(id,generation,engine)=>[String(id),String(Number(generation)||0),String(engine)].join("|"),
+    require("../multi-engine-task-runtime.js"),require("../resource/identity.js"),Promise.resolve(),Promise.resolve(),reserveFn,(id,generation,engine)=>[String(id),String(Number(generation)||0),String(engine)].join("|"),
     {randomUUID:()=>String(++random)},async engines=>engines,()=>false,fences,map,new Map(),new Map(),new Set(),(id,generation)=>JSON.stringify([String(id),Number(generation)||0]),
     generationHelpers.galleryRetryGeneration,generationHelpers.galleryGenerationMatches,manager,recovery,
     async(_owner,action)=>{admitted++;return action();},async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async()=>true,
@@ -351,10 +351,10 @@ async function exercise(src,gallerySrc=""){
  const cancelReservations=new Map(),cancelGroups=new Map(),cancelGroupIds=new Map(),cancelFences=new Set();
  const cancelReserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(cancelReservations);
  const cancelManager={openTaskGroup:()=>({accepted:true}),addTaskGroupJob:()=>({accepted:true,jobPromise:Promise.resolve({outcome:"cancelled",error:""})})};
- const cancelRun=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
+ const cancelRun=new Function("JingSouTaskRuntime","JingSouIdentity","recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
   retryCode+";return retryGalleryEngineOnce;")(
   Promise.resolve(),Promise.resolve(),cancelReserve,(id,generation,engine)=>JSON.stringify([String(id),Number(generation)||0,String(engine)]),
-  {randomUUID:()=>"cancel-one"},async engines=>engines,()=>false,cancelFences,cancelReservations,cancelGroups,cancelGroupIds,new Set(),
+  {randomUUID:()=>"cancel-one",subtle:webcrypto.subtle},async engines=>engines,()=>false,cancelFences,cancelReservations,cancelGroups,cancelGroupIds,new Set(),
   (id,generation)=>JSON.stringify([String(id),Number(generation)||0]),generationHelpers.galleryRetryGeneration,generationHelpers.galleryGenerationMatches,cancelManager,{run:async()=>{throw Error("cancelled job must not enter network recovery");}},
   async()=>{throw Error("cancelled job must not enter network admission");},async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async()=>true,async()=>({count:1,total:1}),new Map(),async(_tab,_gallery,fn)=>fn()
  );
@@ -369,10 +369,10 @@ async function exercise(src,gallerySrc=""){
   closeTaskGroup:()=>({accepted:true,taskPromise:Promise.resolve()})
  };
  const concurrentReserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(concurrentReservations);
- const concurrentRun=new Function("recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
+ const concurrentRun=new Function("JingSouTaskRuntime","JingSouIdentity","recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
   retryCode+";return retryGalleryEngineOnce;")(
   Promise.resolve(),Promise.resolve(),concurrentReserve,(id,generation,engine)=>JSON.stringify([String(id),Number(generation)||0,String(engine)]),
-  {randomUUID:(()=>{let n=0;return()=>String(++n);})()},async engines=>engines,()=>false,concurrentFences,concurrentReservations,concurrentGroups,concurrentGroupIds,new Set(),
+  {randomUUID:(()=>{let n=0;return()=>String(++n);})(),subtle:webcrypto.subtle},async engines=>engines,()=>false,concurrentFences,concurrentReservations,concurrentGroups,concurrentGroupIds,new Set(),
   (id,generation)=>JSON.stringify([String(id),Number(generation)||0]),generationHelpers.galleryRetryGeneration,generationHelpers.galleryGenerationMatches,concurrentManager,
   {run:async(_id,_kind,fn)=>fn({current:()=>true})},async(_owner,fn)=>fn(),async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async()=>true,
   async()=>({count:1,total:1}),new Map(),async(_tab,_gallery,fn)=>fn()
