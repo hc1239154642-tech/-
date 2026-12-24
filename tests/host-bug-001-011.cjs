@@ -16,6 +16,7 @@ await t('001 append does not remap existing rule IDs or mutate tree',()=>{const 
 const cx={URL,globalThis:{}};vm.runInNewContext(git('show',old+':engines.js'),cx);const nx={URL,globalThis:{}};vm.runInNewContext(fs.readFileSync('engines.js','utf8'),nx);
 const expectedCatalog=rows=>{
  const out=JSON.parse(JSON.stringify(rows)).map(e=>{
+  if(e.id==='yandex-kz')e.home='https://yandex.kz/images/';
   if(e.id==='yandex-ge'||e.id==='yandex-ge-images'){
    A.equal(e.mode,e.id==='yandex-ge'?'url':'keyword');
    A.equal(e.template,e.id==='yandex-ge'?'https://yandex.ge/images/search?rpt=imageview&img_url={imageUrl}':'https://yandex.ge/images/search?text={query}');
