@@ -170,7 +170,7 @@ async function testRuntime(files){
  check(!await panelWait.run(),"Yandex panel without a file input must not be treated as upload success");
  check(panelWait.result().writes===0&&panelWait.result().clicks===0&&panelWait.result().evidence.errorCode==="UPLOAD_PANEL_INPUT_TIMEOUT"&&!panelWait.result().evidence.handoffAttempted,"Yandex panel wait must not open native picker or assign file");n++;
  const yandexSelector="input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker";
- for(const id of ["yandex-tr","yandex-kz-reverse-images"]){
+ for(const id of ["yandex-tr","yandex-kz","yandex-kz-reverse-images"]){
   const f=makeRuntime(files,{id,directSelector:yandexSelector});
   check(await f.run(),id+" exact Yandex legacy/observed direct selector failed");
   const r=f.result();check(r.writes===1&&r.changes===1&&r.evidence.phase==="FILE_SET",id+" direct selector handoff evidence");
@@ -229,12 +229,12 @@ test("background direct selector registry stays aligned with regional runtime id
   ...["bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk"].map(id=>[id,"#sb_fileinput[type=file],#sbi_file[type=file]"]),
   ...["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au"].map(id=>[id,"input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]"]),
   ...["pinterest-lens","pinterest-lens-us","pinterest-lens-uk","pinterest-lens-de","pinterest-lens-fr","pinterest-lens-jp"].map(id=>[id,"#lens-file-upload[data-test-id='lens-file-upload'][type='file']"]),
-  ["yandex-tr","input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"],["yandex-kz-reverse-images","input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"]
+  ["yandex-tr","input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"],["yandex-kz","input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"],["yandex-kz-reverse-images","input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"]
  ];
  for(const [id,selector] of cases)assert.equal(direct({id,category:"reverse"},"https://fixture.example/"),selector,id+" background selector mismatch");
 });
 test("Yandex KZ Images opens one semantic camera entry then uploads the newly materialized input",async()=>{
- const f=makeRuntime(files,{id:"yandex-kz-reverse-images",mode:"kz-camera"});
+ const f=makeRuntime(files,{id:"yandex-kz",mode:"kz-camera"});
  assert.equal(await f.run(),true);
  const r=f.result();
  assert.equal(r.clicks,1,"camera entry must be clicked exactly once");
@@ -247,7 +247,7 @@ test("regional Google, Bing and Pinterest direct selectors match the exact runti
   ...["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au"].map(id=>[id,"input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]"]),
   ...["pinterest-lens","pinterest-lens-us","pinterest-lens-uk","pinterest-lens-de","pinterest-lens-fr","pinterest-lens-jp"].map(id=>[id,"#lens-file-upload[data-test-id='lens-file-upload'][type='file']"]),
   ["yandex-tr","input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"],
-  ["yandex-kz-reverse-images","input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"]
+  ["yandex-kz","input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"],["yandex-kz-reverse-images","input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"]
  ];
  for(const [id,directSelector] of cases){
   const f=makeRuntime(files,{id,directSelector});
@@ -328,9 +328,10 @@ test("regional upload routes preserve configured markets and reject cross-region
  assert.equal(api.allowedRegionalEntry(tr,trHome),true,"Yandex TR Gorsel upload route");
  assert.equal(api.allowedRegionalEntry(tr,"https://www.yandex.com.tr/images/"),false,"Yandex TR must not switch to /images/");
  assert.equal(api.directUploadSelector(tr,trHome),"input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker");
- const kzHome=get("yandex-kz"),kzImages=get("yandex-kz-reverse-images");
- assert.equal(api.allowedRegionalEntry(kzHome,api.uploadHome(kzHome)),true,"KZ homepage manual/native-picker entry remains valid");
- assert.equal(api.directUploadSelector(kzHome,api.uploadHome(kzHome)),null,"KZ homepage has no generic automatic direct selector");
- assert.equal(api.allowedRegionalEntry(kzImages,api.uploadHome(kzImages)),true,"KZ Images remains a separate web-upload route");
- assert.equal(api.directUploadSelector(kzImages,api.uploadHome(kzImages)),"input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker");
+ const kzCanonical=get("yandex-kz"),kzAlias=get("yandex-kz-reverse-images");
+ assert.equal(api.uploadHome(kzCanonical),"https://yandex.kz/images/","KZ canonical entry uses Images");
+ assert.equal(api.allowedRegionalEntry(kzCanonical,api.uploadHome(kzCanonical)),true,"KZ canonical Images upload route");
+ assert.equal(api.directUploadSelector(kzCanonical,api.uploadHome(kzCanonical)),"input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker");
+ assert.equal(api.allowedRegionalEntry(kzAlias,api.uploadHome(kzAlias)),true,"legacy KZ ID resolves to the same Images route");
+ assert.equal(api.directUploadSelector(kzAlias,api.uploadHome(kzAlias)),"input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker");
 });
