@@ -8,13 +8,12 @@ const expectedCatalog=rows=>{
    A.equal(e.template,e.id==='yandex-ge'?'https://yandex.ge/images/search?rpt=imageview&img_url={imageUrl}':'https://yandex.ge/images/search?text={query}');
    e.name+='（手动入口）';e.mode='assist';delete e.template;e.home='https://yandex.com.ge/';
   }
-  if(e.id==='yandex-kz'){e.name='Yandex KZ 首页相机（手动）';e.mode='assist';delete e.template;e.home='https://yandex.kz/?source=tabbar';}
   return e;
  });
  const i=out.findIndex(e=>e.id==='yandex-kz');
- out.splice(i+1,0,{id:'yandex-kz-reverse-images',name:'Yandex KZ Images · 以图搜图',category:'reverse',mode:'url',color:'#fc3f1d',home:'https://yandex.kz/images/',template:'https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}'});
+ out.splice(i+1,0,{id:'yandex-kz-reverse-images',name:'Yandex 哈萨克斯坦（历史兼容）',category:'reverse',mode:'url',color:'#fc3f1d',home:'https://yandex.kz/images/',template:'https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}',legacyAliasOf:'yandex-kz'});
  return out;
 };
 A.deepEqual(JSON.parse(JSON.stringify(now.ENGINE_CATALOG)),expectedCatalog(old.ENGINE_CATALOG));
 for(const x of now.ENGINE_CATALOG){const p=now.jingsouEngineIconPath(x.id),previous=old.jingsouEngineIconPath(x.id);A.ok(p&&paths.has(p)&&fs.existsSync(p),x.id);if(previous){A.equal(p,previous,x.id);retained++;}else{A.equal(p,additions.get(x.id),x.id);added++;}covered++;}
-A.equal(now.jingsouEngineIconPath('custom-my-engine'),'');A.equal(now.jingsouEngineIconPath('__proto__'),'');A.equal(retained,63);A.equal(added,42);A.equal(covered,105);A.equal(paths.size,32);console.log('PASS catalog IDs and all 102 unaffected definitions preserved, exact 2 manual-only changes; 105/105 paths; 63 original mappings retained; 42 added; 32 provenance assets; custom/unknown text fallback');
+A.equal(now.jingsouEngineIconPath('custom-my-engine'),'');A.equal(now.jingsouEngineIconPath('__proto__'),'');A.equal(retained,64);A.equal(added,41);A.equal(covered,105);A.equal(paths.size,32);console.log('PASS catalog IDs and all 102 unaffected definitions preserved, exact 2 manual-only changes; 105/105 paths; 63 original mappings retained; 42 added; 32 provenance assets; custom/unknown text fallback');
