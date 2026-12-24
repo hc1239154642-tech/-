@@ -1,3 +1,13 @@
+## 2026-12-24｜PR102-BATCH-35｜KZ 路由断言与隐藏历史别名界面计数收口
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / 整改前 HEAD `fae5410ec148924015252e1c29d12b08352acd4c`。
+- **回归证据**：Main V4 run `51560208811` 的 CJS 报告为 392/393 PASS，唯一失败是 `tests/yandex-kz-visual-entry.cjs` 将非 Images 首页扫描预期为 `unsupported`，而生产扫描器按设计返回 `not-found`。同轮 Chromium DOM 还发现首页相机 reason/重复按钮断言未同步，品牌入口测试把隐藏历史别名计入可见反向引擎数量。
+- **修正**：CJS 首页扫描与首页相机断言统一为 `not-found`；DOM reason 对齐生产 `KZ_RUNTIME_OWNS_ENTRY`，重复首页相机同样预期 `not-found`；品牌入口 DOM 计数仅统计 `!legacyAliasOf` 的可见反向引擎，不把隐藏兼容 ID 作为独立入口。
+- **源码边界**：本批不放宽 KZ 路由。生产仍要求 HTTPS `yandex.kz` + `/images/`（或受支持的 Images 子路由），非该 host/path fail-closed；历史 ID 仅保留旧图库/任务兼容，不出现在新引擎入口。
+- **验收边界**：本批为测试契约同步，等待新 HEAD 重跑 CJS、B05 DOM 与品牌入口 DOM。真实 Yandex/Pinterest/Bing 网站上传、结果回传和 Windows Chrome 安装/权限仍按各批次状态保持 NOT_RUN，不得以离线 DOM 代替。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-34｜KZ 首页路由硬隔离、旧任务别名语义对齐及全量 CJS 失败收敛
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / 整改前 source HEAD `9dee8b70df279968e5b9ed973729431e2eb6a982`。上一轮 CI 的 Main Run `51557578263`、Download/DOM Run `51557578240`；CJS differential Artifact `17755888048`，merge checkout `cfb39c79c212fda903db65030c4907d39c8befcf`，393 项中 377 PASS / 16 FAIL。
