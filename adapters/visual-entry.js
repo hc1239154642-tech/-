@@ -291,7 +291,7 @@ function chooseControl(root,engine){
   return button?{status:"button-ready",button,metrics:{...metrics,entryControls:targets.length}}:{status:"not-found",metrics:{...metrics,entryControls:0}};
  }
 
- const YANDEX_TR_BUTTON_SELECTOR="[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i],button.CbirPanel-FileControlsButton,[aria-label*='görselle ara' i],[title*='görselle ara' i],[aria-label*='görsel yükle' i],[title*='görsel yükle' i],[aria-label*='fotoğrafla aramayı kullanarak' i]";
+ const YANDEX_TR_BUTTON_SELECTOR="[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i],[aria-label*='görselle ara' i],[title*='görselle ara' i],[aria-label*='görsel yükle' i],[title*='görsel yükle' i],[aria-label*='fotoğrafla aramayı kullanarak' i]";
  function scanProviderPanelInput(type,root){
   const spec=SPECIFIC[type],probe=queryDeepSnapshot(root,"input[type='file']",true);
   const onlyCrossOrigin=!probe.complete&&probe.truncationReasons?.length>0&&probe.truncationReasons.every(reason=>reason==="frame-cross-origin");

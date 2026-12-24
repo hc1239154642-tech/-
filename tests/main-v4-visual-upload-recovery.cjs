@@ -87,8 +87,11 @@ const root=(inputs,buttons=[],id="google-lens")=>({querySelector:()=>null,body:{
  const yandexLooseHit=api.scan("yandex",yandexLooseRoot);
  check(yandexLooseHit.status==="input-ready"&&yandexLooseHit.input===yandexLoose,"Yandex unique image input associated with observed CbirPanel");n++;
  const yandexFileButton=fake({localName:"button",fileButton:true,label:"Dosya seç"});
- const yandexButtonRoot=root([],[yandexFileButton],"yandex");yandexButtonRoot.location=new URL("https://yandex.com/images/");
- check(api.scan("yandex",yandexButtonRoot).status!=="button-ready","Yandex Select file control is not mistaken for a camera entry");n++;
+ const yandexButtonRoot=root([],[yandexFileButton],"yandex");yandexButtonRoot.location=new URL("https://www.yandex.com.tr/gorsel/search?rpt=imageview");
+ check(api.scan("yandex-tr",yandexButtonRoot).status!=="button-ready","Yandex TR Select file control is not mistaken for a camera entry");n++;
+ const trSelectorStart=files["adapters/visual-entry.js"].indexOf("const YANDEX_TR_BUTTON_SELECTOR=");
+ const trSelectorEnd=files["adapters/visual-entry.js"].indexOf(";",trSelectorStart);
+ check(trSelectorStart>=0&&trSelectorEnd>trSelectorStart&&!files["adapters/visual-entry.js"].slice(trSelectorStart,trSelectorEnd).includes("CbirPanel-FileControlsButton"),"Yandex TR camera selector excludes Select file control");n++;
  const pinterestRoot=(inputs,host)=>{const r=root(inputs,[],"pinterest-lens-jp");r.location=new URL("https://"+host+"/lens-search/");r.body={innerText:"Lens search by image"};return r;};
  const pinterestJp=fake({id:"regional-lens-upload",accept:"image/avif,image/jpeg,image/png"});
  const pinterestJpHit=api.scan("pinterest-lens-jp",pinterestRoot([pinterestJp],"jp.pinterest.com"));
@@ -143,7 +146,7 @@ async function testRuntime(files){
 }
 function realmNoHandoff(evidence){return require("../adapters/upload-confirmation.js").noHandoffEvidence(evidence);}
 
-test("R3.6 scoped visual entries reject unrelated or ambiguous uploads",()=>assert.equal(testEntry(files),97));
+test("R3.6 scoped visual entries reject unrelated or ambiguous uploads",()=>assert.equal(testEntry(files),98));
 test("R3.6 runtime distinguishes file handoff, site rejection, blank page and explicit Pinterest new image",async()=>assert.equal(await testRuntime(files),19));
 
 function blankReloadFixture(bg,files,{mode="recover",id="baidu"}={}){
