@@ -1,3 +1,13 @@
+## 2026-12-24｜PR102-BATCH-33｜Pinterest JP/UK 与 Bing UK/AU 区域上传契约补齐
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / 整改前 HEAD `a5a2ec67438dc7186634451956e51e7b13b25536`。
+- **用户已报告的失败地区**：Pinterest 日本 `https://jp.pinterest.com/lens-search/`、英国 `https://uk.pinterest.com/lens-search/`；Bing 英国 `?mkt=en-GB&setlang=en-gb`、澳大利亚 `?mkt=en-AU&setlang=en`。其他地区原有成功结果不得被本次修复破坏。
+- **源码核查**：现有生产路由按地区首页 host/path/market 精确校验；Pinterest JP/UK host 映射到各自区域 ID，再 canonicalize 到统一上传规则；Bing UK/AU 校验 `mkt` 与 `setlang` 必须与所选市场完全一致，文件输入使用 `#sb_fileinput` / `#sbi_fileinput`。Pinterest 视觉入口已包含日文相机和上传面板标签。
+- **回归补齐**：扩展 `tests/main-v4-final-entry-rebind.cjs`，分别验证 JP/UK 与 UK/AU 的精确入口、上传选择器、canonical ID，并验证 JP→UK 与 Bing UK→AU 跨市场重绑定被拒绝；总断言数由 30 扩展至 36。
+- **验收边界**：上述是源码与自动化路由契约，不代表真实站点上传已成功。JP/UK 与 UK/AU 的真实 Chrome 页面文件选择、站点接收、结果回传图集仍 NOT_RUN，需 Windows Chrome 实机证据关闭。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-32｜KZ 首页扫描隔离与历史别名能力矩阵校正
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / 整改前 HEAD `7525af385f69cb346f782d1954faf6ef961bd5d1`。
@@ -230,7 +240,7 @@
 - **001 F4 默认启用**：options 与分组管理页均默认 checked；新增 `shortcutMigrationVersion=1` 与 `shortcutEnabledUserSet`，把旧版本遗留的“未显式选择但持久化 false”迁移为 true，同时保留用户明确关闭的选择。安装/更新及浏览器启动先迁移再自动注册；已授予 Manifest 全站权限时不再要求第二次设置页点击。若用户此前拒绝全站权限，仍须由用户手势重新授权，不能绕过 Chrome 权限边界。新增旧值迁移/显式关闭回归，`tests/bug014-f4-permission.cjs` 目标 7/7；CI 与真实 Chrome 权限弹窗待核验。
 - **002 下载扩展检测**：Manifest 将 `management` 设为 required；设置页初始化时在权限已授予后自动读取已支持的 NeatDownloadManager、FluxDown、IDM 状态，按钮仅作为手动刷新。源码链路已核对；完整 CJS / Manifest / UI DOM 门禁通过。检测范围是当前代码明确支持的三个扩展，不宣称枚举所有第三方下载器。
 - **003 本机应用通信权限**：Manifest 将 `nativeMessaging` 设为 required，安装/升级时由 Chrome 显示权限提示；权限获准不等于 Native Host 已安装或连接成功。本轮不构建、不分发 EXE、BAT 或 Native Host 安装器；Windows Native Host 安装/握手保持 NOT_RUN。
-- **004 Google / Yandex KZ 图片上传**：Google 八地区策略统一由 `adapters/google-region-policy.js` 提供，popup 与 gallery 两入口保持所选地区；CJS 精确映射 8/8、未知地区 fail-closed。Yandex KZ 统一使用 `yandex-kz` 的 `/images/` 自动上传与结果路由；原 `yandex-kz-reverse-images` 不显示为新入口，历史任务调度时 canonicalize 到正式 ID。首页相机控件不参与扫描，非 `/images/` 路由 fail-closed；Native Host/OS Picker 兜底已从 KZ 生产上传链路退役。Google 八地区真实上传、KZ Images 真实上传、结果回传及原任务图库重搜仍 NOT_RUN；Windows Chrome 实机验收保持 OPEN。
+- **004 Google / Yandex KZ 图片上传**：Google 八地区策略统一由 `adapters/google-region-policy.js` 提供，popup 与 gallery 两入口保持所选地区；CJS 精确映射 8/8、未知地区 fail-closed。Pinterest JP/UK 与 Bing UK/AU 的准确首页 URL、文件输入选择器、区域 ID canonicalize 和跨市场拒绝现已纳入 CJS 契约回归；Pinterest 日文相机/上传面板标签已覆盖。Yandex KZ 统一使用 `yandex-kz` 的 `/images/` 自动上传与结果路由；原 `yandex-kz-reverse-images` 不显示为新入口，历史任务调度时 canonicalize 到正式 ID。首页相机控件不参与扫描，非 `/images/` 路由 fail-closed；Native Host/OS Picker 兜底已从 KZ 生产上传链路退役。上述地区的真实网站上传、结果回传及原任务图库重搜仍 NOT_RUN；Windows Chrome 实机验收保持 OPEN。
 - **005 图库组合命令**：暂停、继续、取消三个现有重搜队列命令已从折叠/弹出区域改为筛选按钮右侧的一级内联控件；`gallery.js` 绑定现有队列状态、代次及引擎取消消息，未另建队列执行器。队列语义回归及当前七界面 DOM/Chromium 自动化通过；Windows Chrome 实际布局与操作仍 NOT_RUN。
 - **006 引擎图标/地域身份**：popup 图标、checkbox value、`data-engine-id` 与点击闭包共用同一 engine.id；Google/Yandex 地区短码可见，gallery tile 的 region、aria-label 与 click handler 绑定同一 engine 对象。Yandex TR popup/gallery/background 上传目标统一为 `https://www.yandex.com.tr/gorsel/search?rpt=imageview`。现有 `tests/yandex-kz-dual-engine-contract.cjs` 检查 ID/图标/地区徽标/点击身份与路由契约；真实站点重定向仍 NOT_RUN。
 
