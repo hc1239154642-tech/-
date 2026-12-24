@@ -22,7 +22,7 @@
   succeeded:[],
   cancelled:[]
  };
- const plain=x=>!!x&&typeof x==="object"&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
+ const plain=x=>{if(!x||typeof x!=="object"||Array.isArray(x)||Object.prototype.toString.call(x)!=="[object Object]")return false;const p=Object.getPrototypeOf(x);return p===Object.prototype||!!p&&Object.getPrototypeOf(p)===null;};
  const safeId=x=>typeof x==="string"&&x.length>=1&&x.length<=180&&/^[A-Za-z0-9:_-]+$/.test(x);
  const safeRegion=x=>typeof x==="string"&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(x);
  const EVIDENCE_KINDS=new Set(["source-input","committed-image-set","staged-image-set","original-file","download-verification","upload-receipt"]);

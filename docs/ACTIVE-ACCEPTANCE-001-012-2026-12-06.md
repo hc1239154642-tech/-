@@ -1,3 +1,20 @@
+## 2026-12-24｜PR102-BATCH-47｜跨 realm 任务输入与重试 harness 依赖闭合
+
+- **基线**：PR #102 HEAD `d9e72edb6c1b90d634cbb0276143d36f65871ef6`；前序 Run 51614985108 / 51614985124 已完成并记录 CJS 失败。
+- **失败证据**：
+  1. `main-v4-concurrent-engine-recovery.cjs` 的 9 个并发/持久化故障场景统一在 Engine Run 建立时抛出 `ENGINE_RUN_INPUT_INVALID:object`。测试通过隔离执行器传入普通跨 realm 对象；运行时 `plain()` 仅接受本 realm 的 `Object.prototype`，误拒绝结构完全普通的跨 realm 输入，导致注册表变更、持久化故障、并发成功等场景未进入原故障点。
+  2. `main-v4-retry-final-write-fence.cjs` 的取消和并发 harness 已扩展 `JingSouTaskRuntime/JingSouIdentity` 参数，但两个调用点未同步注入，造成参数错位；取消契约错误码未到达原断言。
+- **修复**：
+  1. `multi-engine-task-runtime.js` 的 plain-object 校验现在接受本 realm 或其他 realm 的普通 Object prototype，同时仍拒绝数组、非对象、自定义原型对象；不放宽状态字段、身份字段或证据字段校验。
+  2. 新增跨 realm createEngineRun 与 matchesContext 回归，验证 taskId / generation / engineId 身份仍按原契约匹配。
+  3. retry final-write fence 的取消和并发隔离 harness 补齐两个运行时依赖，保留确定性 UUID、Web Crypto 摘要和取消错误码断言。
+- **未改变**：生产任务状态迁移、manager generation、attemptId、地区隔离、任务写入 CAS、上传不确定态不自动重放的规则。
+- **状态**：补丁与 Guard 指纹已生成，待提交；下一 HEAD 自动重跑 Main V4、Download evidence、Workflow Syntax。未将旧 Run 失败改写为通过。
+- **源码 Blob**：`multi-engine-task-runtime.js` 0e7f664515694e55fc4344630fc0456da36c575b；`tests/multi-engine-task-runtime.cjs` 50f510f8f69a84bf61119a029736c06c69a8a22f；`tests/main-v4-retry-final-write-fence.cjs` 96303cffb5877697cec8d8021c4df606be1810a9。
+- **预检记录**：skill_version=V1.13.0；skill_commit=8a6c02710ae949cced791cace92f835462da2d42；project_baseline_commit=d9e72edb6c1b90d634cbb0276143d36f65871ef6；preflight_stage=FIX；matched_ids=ANTI-FAIL-10,16,18；unknown_ids=NONE；new_anti_pattern=NONE。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-46｜任务中心状态摘要测试夹具修正
 
 - **基线**：PR #102 HEAD `a7faddcf2293e55c7cb526218836d0c328ac6d36`；BATCH-45 的任务中心集成已提交，自动回归正在运行。

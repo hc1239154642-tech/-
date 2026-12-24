@@ -1,6 +1,7 @@
 'use strict';
 const A=require('node:assert/strict');
 const fs=require('node:fs');
+const vm=require('node:vm');
 const path=require('node:path');
 const R=require('../multi-engine-task-runtime.js');
 const sha='a'.repeat(64),sha2='b'.repeat(64);
@@ -8,6 +9,11 @@ const base={taskId:'gallery-task-1',taskCreatedAt:1700000000000,itemIndex:null,e
  attemptId:'attempt-1',evidenceRefs:[{kind:'source-input',sha256:sha}],engineRunId:'["gallery-task-1","bing-visual-uk"]',
  managerTaskId:'gallery-retry-group:manager-1',managerGeneration:1700000000000};
 let run=R.createEngineRun(base,1700000000001);
+const foreignBase=vm.runInNewContext('('+JSON.stringify(base)+')');
+const foreignRun=R.createEngineRun(foreignBase,1700000000001);
+A.equal(foreignRun.taskId,base.taskId,'cross-realm plain task context remains valid');
+A.equal(R.matchesContext(run,vm.runInNewContext('('+JSON.stringify({taskId:base.taskId,taskCreatedAt:base.taskCreatedAt,engineId:base.engineId})+')')),true,
+ 'cross-realm context selectors are validated without weakening task/engine identity');
 A.equal(run.state,'queued');
 A.equal(run.events.length,1);
 A.deepEqual(run.evidenceRefs,[{kind:'source-input',sha256:sha}]);
