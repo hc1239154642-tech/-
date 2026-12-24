@@ -52,22 +52,22 @@ with sync_playwright() as p:
  panel='<div class="CbirPanel-FileControls"><button class="CbirPanel-FileControlsButton Button_view_action">选择文件</button><button class="ImagePasteButton CbirPanel-FileControlsButton">粘贴</button></div>'
  hidden='<input class="CbirCore-FileInput" type="file" accept="image/*" hidden>'
  page.route('https://yandex.kz/**',lambda route:route.fulfill(status=200,content_type='text/html',body='<html><body></body></html>'))
- # Homepage camera remains user-gesture only.
+ # Homepage camera is not an upload entry; the plugin must ignore it entirely.
  page.goto('https://yandex.kz/?source=tabbar');page.set_content(modern_home);page.add_script_tag(content=source)
  actual=page.evaluate('''()=>{let clicks=0;document.addEventListener("click",()=>clicks++);const h=JingSouVisualEntry.scan('yandex-kz'),o=JingSouVisualEntry.open('yandex-kz');return {status:h.status,opened:o.opened,reason:o.reason,clicks}}''')
- ok=actual=={'status':'button-ready','opened':False,'reason':'KZ_NATIVE_PICKER_MANUAL_ONLY','clicks':0}
- print('PASS' if ok else 'FAIL','KZ homepage native picker remains user-gesture only',actual,flush=True)
+ ok=actual=={'status':'not-found','opened':False,'reason':'KZ_RUNTIME_OWNED_ENTRY','clicks':0}
+ print('PASS' if ok else 'FAIL','KZ homepage camera is ignored outside Images route',actual,flush=True)
  if not ok:failed.append('KZ homepage manual native picker')
  # Duplicate homepage cameras fail closed.
  page.set_content(modern_home+modern_home);page.add_script_tag(content=source)
  actual=page.evaluate('''()=>{let clicks=0;document.addEventListener("click",()=>clicks++);return {status:JingSouVisualEntry.scan('yandex-kz').status,clicks}}''')
- ok=actual=={'status':'ambiguous','clicks':0}
- print('PASS' if ok else 'FAIL','KZ homepage duplicate cameras fail closed',actual,flush=True)
+ ok=actual=={'status':'not-found','clicks':0}
+ print('PASS' if ok else 'FAIL','KZ homepage duplicate cameras are ignored',actual,flush=True)
  if not ok:failed.append('KZ homepage duplicate cameras')
  # Homepage engine cannot be reused on the Images path.
  page.goto('https://yandex.kz/images/');page.set_content(modern_home);page.add_script_tag(content=source)
  actual=page.evaluate("()=>JingSouVisualEntry.scan('yandex-kz').status")
- ok=actual=='unsupported'
+ ok=actual=='not-found'
  print('PASS' if ok else 'FAIL','KZ homepage route fence',actual,flush=True)
  if not ok:failed.append('KZ homepage route fence')
  # Exact CbirCore input belongs to the separate Images engine.
