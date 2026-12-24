@@ -17,7 +17,7 @@ const migrated=context.JingSouInitialSites.migrateFactoryReverseDefaults({enable
 A.deepEqual(Array.from(migrated.enabled.reverse),expectedDefaults,'exact untouched legacy factory selection migrates to four primary entries');
 A.deepEqual(Array.from(migrated.reverseEngineOrder.slice(0,4)),expectedDefaults,'exact untouched legacy factory order migrates to four primary entries');
 const customized={enabled:{reverse:['pinterest-lens-jp','yandex-by']},reverseEngineOrder:['yandex-by','pinterest-lens-jp']};
-A.deepEqual(context.JingSouInitialSites.migrateFactoryReverseDefaults(customized),{},'customized engine selection and order are never overwritten');
+A.equal(Object.keys(context.JingSouInitialSites.migrateFactoryReverseDefaults(customized)).length,0,'customized engine selection and order are never overwritten');
 A.equal(catalog.length,105,'formal engine catalog must contain 105 entries');
 const home=catalog.find(x=>x.id==='yandex-kz');
 const images=catalog.find(x=>x.id==='yandex-kz-reverse-images');

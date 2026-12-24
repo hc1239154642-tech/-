@@ -1,3 +1,13 @@
+## 2026-12-24｜PR102-BATCH-23｜默认引擎迁移测试跨 VM 原型断言修正
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `03089f491de653feb24dedb0cc10b294b2199994`。
+- **CI 失败证据**：Run `51548216416` / Job `159313510636` 已执行到 KZ/default-engine 专项，唯一首个失败为 `tests/yandex-kz-dual-engine-contract.cjs:20`。被比较的空对象来自 `vm` 跨 realm，结构相同但原型不同，Node `deepStrictEqual` 拒绝；不是迁移逻辑失败。
+- **修正**：仅将“无迁移时返回空对象”的跨 realm 深比较改为 `Object.keys(...).length === 0`，保留自定义选择/排序不被覆盖的语义断言；Guard 中所有该测试的重复授权引用统一更新到新 Blob。
+- **当前 Blob**：`tests/yandex-kz-dual-engine-contract.cjs` `f489c6a238cda7a7f87877454ecb41bfa8b6c49a`；Guard `c50ad6926a371fa5a806890000079843eeecc2ea`。
+- **状态**：工具侧语法及逻辑检查待新 Runner 确认；该修正尚未提交。不得把上次 7e8 Runner 结果写成 PASS。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-22｜F4 全站安装权限纳入 Manifest 版本身份回归
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `7e8f68b291b60eaf6ac1cd50abd02dbf3f85d627`。
