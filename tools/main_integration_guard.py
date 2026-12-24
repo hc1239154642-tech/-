@@ -2052,7 +2052,7 @@ AUTHORIZED = {
     'manifest.json': {
         'before': ('100644', '843a1f1fd2f76e08ac2c0e64eb6ce3d27d3589b0'),
         'after': ('100644', '39fe99d8dcaab2a71b7b950fb1c83ff773a286dc'),
-        'tests': [{'path': 'tests/main-v4-final-entry-rebind.cjs', 'blob': ('100644', 'a1a3cae6be7cc49bc27209542d3480a7a5415a34')}, {'path': 'tests/bug014-f4-permission.cjs', 'blob': ('100644', '0774dc71f5c01ad53de9389c44a424988f727239')}],
+        'tests': [{'path': 'tests/main-v4-final-entry-rebind.cjs', 'blob': ('100644', 'ddc90712d923d7d6b075b07d338aad5906572e0d')}, {'path': 'tests/bug014-f4-permission.cjs', 'blob': ('100644', '0774dc71f5c01ad53de9389c44a424988f727239')}],
 
 
 
@@ -3621,7 +3621,7 @@ PINNED_FILES = (
     ('tests/main-v4-download-picker-attempt-fence.cjs', '683d14b65183cf3c1860732c0ec04c5307836c8c'),
     ('tests/main-v4-engine-open-publisher-joint.cjs', '80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e'),
     ('tests/main-v4-final-bookmark-retry.cjs', '8d70e81d4674cea4b6c7f737cdce58a7b342a6b1'),
-    ('tests/main-v4-final-entry-rebind.cjs', 'a1a3cae6be7cc49bc27209542d3480a7a5415a34'),
+    ('tests/main-v4-final-entry-rebind.cjs', 'ddc90712d923d7d6b075b07d338aad5906572e0d'),
     ('tests/main-v4-final-legacy-migration.cjs', '63cbce378c8c3313b94498bcf74e134aa381ca6e'),
     ('tests/main-v4-fluxdown-handoff-fence.cjs', '79a436af263a3217930eee00fa153e259e9aa893'),
     ('tests/main-v4-four-panel-product-dom.py', 'dc6896025cb3475802aa5469ae166b0181d54c31'),
