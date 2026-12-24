@@ -181,7 +181,7 @@ async function testRuntime(files){
 function realmNoHandoff(evidence){return require("../adapters/upload-confirmation.js").noHandoffEvidence(evidence);}
 
 test("R3.6 scoped visual entries reject unrelated or ambiguous uploads",()=>assert.equal(testEntry(files),106));
-test("R3.6 runtime distinguishes regional provider routing, file handoff and bounded Yandex panel timeout",async()=>assert.equal(await testRuntime(files),32));
+test("R3.6 runtime distinguishes regional provider routing, file handoff and bounded Yandex panel timeout",async()=>assert.equal(await testRuntime(files),33));
 
 function blankReloadFixture(bg,files,{mode="recover",id="baidu"}={}){
  const a=bg.indexOf("async function uploadSearchImage("),b=bg.indexOf("// Route categories contain",a);
