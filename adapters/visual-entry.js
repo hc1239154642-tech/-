@@ -299,6 +299,8 @@ function chooseControl(root,engine){
     excludedCrossOriginFrames:probe.excludedCrossOriginFrames||0,scannedFrames:probe.scannedFrames||0,probeStrategy:"provider-panel-scoped"};
   if(!probe.complete&&!onlyCrossOrigin)return incompleteProbe(probe,metrics);
   const panelFor=node=>{
+    let providerPanel=null;try{providerPanel=node.closest?.(spec.panel)||null;}catch{}
+    if(providerPanel&&providerPanel!==node)return true;
     let dialogAncestor=null;try{dialogAncestor=node.closest?.("[role='dialog'],[aria-modal='true']")||null;}catch{}
     if(dialogAncestor){
       const dialogEvidence=String(dialogAncestor.innerText||dialogAncestor.textContent||"").slice(0,1600);
@@ -490,8 +492,9 @@ function chooseControl(root,engine){
   const candidates=lensInputs.length?lensInputs:imageInputs;
   metrics.eligibleInputs=imageInputs.length;metrics.rankedInputs=candidates.length;
   if(candidates.length>1)return {status:"ambiguous",metrics};
-  const hasCreatePin=/create (?:a )?pin|创建图钉|创建 Pin/i.test(text);
-  if(candidates.length===1&&(!hasCreatePin||lensInputs.length===1)){
+  // Negative Create-Pin evidence is evaluated only on the input and its ancestors
+  // by safeFileInput; unrelated global navigation text must not suppress Lens.
+  if(candidates.length===1){
     const input=candidates[0];
     return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,metrics};
   }

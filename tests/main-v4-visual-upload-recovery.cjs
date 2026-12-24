@@ -92,7 +92,7 @@ const root=(inputs,buttons=[],id="google-lens")=>({querySelector:()=>null,body:{
  const trSelectorStart=files["adapters/visual-entry.js"].indexOf("const YANDEX_TR_BUTTON_SELECTOR=");
  const trSelectorEnd=files["adapters/visual-entry.js"].indexOf(";",trSelectorStart);
  check(trSelectorStart>=0&&trSelectorEnd>trSelectorStart&&!files["adapters/visual-entry.js"].slice(trSelectorStart,trSelectorEnd).includes("CbirPanel-FileControlsButton"),"Yandex TR camera selector excludes Select file control");n++;
- const pinterestRoot=(inputs,host)=>{const r=root(inputs,[],"pinterest-lens-jp");r.location=new URL("https://"+host+"/lens-search/");r.body={innerText:"Lens search by image"};return r;};
+ const pinterestRoot=(inputs,host)=>{const r=root(inputs,[],"pinterest-lens-jp");r.location=new URL("https://"+host+"/lens-search/");r.body={innerText:"Lens search by image · Create Pin"};return r;};
  const pinterestJp=fake({id:"regional-lens-upload",accept:"image/avif,image/jpeg,image/png"});
  const pinterestJpHit=api.scan("pinterest-lens-jp",pinterestRoot([pinterestJp],"jp.pinterest.com"));
  check(pinterestJpHit.status==="input-ready"&&pinterestJpHit.input===pinterestJp,"Pinterest JP regional Lens image input fallback");n++;
