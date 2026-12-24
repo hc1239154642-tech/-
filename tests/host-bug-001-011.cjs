@@ -21,14 +21,13 @@ const expectedCatalog=rows=>{
    A.equal(e.template,e.id==='yandex-ge'?'https://yandex.ge/images/search?rpt=imageview&img_url={imageUrl}':'https://yandex.ge/images/search?text={query}');
    e.name+='（手动入口）';e.mode='assist';delete e.template;e.home='https://yandex.com.ge/';
   }
-  if(e.id==='yandex-kz'){e.name='Yandex KZ 首页相机（手动）';e.mode='assist';delete e.template;e.home='https://yandex.kz/?source=tabbar';}
   return e;
  });
  const i=out.findIndex(e=>e.id==='yandex-kz');
- out.splice(i+1,0,{id:'yandex-kz-reverse-images',name:'Yandex KZ Images · 以图搜图',category:'reverse',mode:'url',color:'#fc3f1d',home:'https://yandex.kz/images/',template:'https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}'});
+ out.splice(i+1,0,{id:'yandex-kz-reverse-images',name:'Yandex 哈萨克斯坦（历史兼容）',category:'reverse',mode:'url',color:'#fc3f1d',home:'https://yandex.kz/images/',template:'https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}',legacyAliasOf:'yandex-kz'});
  return out;
 };
-await t('002 005 all 105 IDs preserved; KZ homepage/Images routes are distinct manual and executable entries',()=>A.deepEqual(JSON.parse(JSON.stringify(nx.globalThis.ENGINE_CATALOG)),expectedCatalog(cx.globalThis.ENGINE_CATALOG)));
+await t('002 005 all 105 IDs preserved; KZ Images is canonical and the former Images ID is a hidden compatibility alias',()=>A.deepEqual(JSON.parse(JSON.stringify(nx.globalThis.ENGINE_CATALOG)),expectedCatalog(cx.globalThis.ENGINE_CATALOG)));
 await t('002 same brand region shares icon path',()=>{for(const prefix of ['google-','bing-','yandex-','pinterest-lens-']){const rows=nx.globalThis.ENGINE_CATALOG.filter(e=>e.id.startsWith(prefix));A.ok(rows.length>1);A.equal(new Set(rows.map(e=>nx.jingsouEngineIconPath(e.id))).size,1);}});
 const bg=fs.readFileSync('background.js','utf8'),inject=bg.slice(bg.indexOf('async function injectUploadAdapter('),bg.indexOf('async function injectUploadAdapter(')+bg.slice(bg.indexOf('async function injectUploadAdapter(')).indexOf('\nfunction isTransientFrameRemoved'));
 for(const scenario of ['success','transient','permanent','changed','task','missing-document','exhausted','wrong-document','pending'])await t('003 injection '+scenario,async()=>{let calls=0,gets=0;const ctx={requireCollectorTab:async()=>({url:++gets>1&&scenario==='changed'?'https://other.org/':'https://example.org/',pendingUrl:scenario==='pending'?'https://other.org/':undefined}),chrome:{scripting:{executeScript:async o=>{A.deepEqual(JSON.parse(JSON.stringify(o.target)),{tabId:1,documentIds:['d1']});calls++;if(scenario==='transient'&&calls===1||scenario==='changed'&&calls===1||scenario==='exhausted')throw Error('Frame with ID 0 was removed');if(scenario==='permanent')throw Error('permission denied');return [{frameId:0,documentId:scenario==='wrong-document'?'d2':'d1'}];}}},isTransientFrameRemoved:e=>/removed/.test(e.message),setTimeout:f=>f()};vm.createContext(ctx);vm.runInContext(inject,ctx);const p=ctx.injectUploadAdapter(1,'https://example.org/',()=>scenario!=='task',scenario==='missing-document'?'':'d1');if(['success','transient'].includes(scenario))await p;else await A.rejects(p);A.equal(calls,({success:1,transient:2,permanent:1,changed:1,task:0,'missing-document':0,exhausted:3,'wrong-document':1,pending:0})[scenario]);});
