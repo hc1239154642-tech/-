@@ -293,7 +293,7 @@ async function exercise(src,gallerySrc=""){
  if(generationStart<0||generationEnd<=generationStart)throw Error("gallery retry generation helpers are missing");
  const generationHelpers=new Function(src.slice(generationStart,generationEnd)+";return {isGalleryRetryGeneration,galleryRetryGeneration,galleryGenerationMatches};")();
  const retryEntry=new Function("JingSouTaskRuntime","JingSouIdentity","recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","readGalleryTask",retryCode+";return retryGalleryEngineOnce;")(
-  startup,Promise.resolve(),retryReserve,(taskId,createdAt,engineId)=>[String(taskId),String(Number(createdAt)||0),String(engineId)].join("|"),{randomUUID:(()=>{let n=0;return()=>String(++n);})(),subtle:webcrypto.subtle},
+  require("../multi-engine-task-runtime.js"),require("../resource/identity.js"),startup,Promise.resolve(),retryReserve,(taskId,createdAt,engineId)=>[String(taskId),String(Number(createdAt)||0),String(engineId)].join("|"),{randomUUID:(()=>{let n=0;return()=>String(++n);})(),subtle:webcrypto.subtle},
   async()=>[],()=>false,retryFences,retryMap,new Map(),new Map(),new Set(),(id,generation)=>JSON.stringify([String(id),Number(generation)||0]),
   generationHelpers.galleryRetryGeneration,generationHelpers.galleryGenerationMatches,async id=>({taskId:id,createdAt:7}));
  const firstRetry=retryEntry({id:"E"},"T","value",null,7).then(()=>"",error=>String(error?.message||error));

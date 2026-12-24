@@ -1,3 +1,18 @@
+## 2026-12-24｜PR102-BATCH-43｜Engine Run 汇总与重试测试夹具诊断修复
+
+- **基线**：PR #102 当前失败 HEAD 6c0acd8d56bccdfbcc2e77339df66f99edcaf9a9；Main V4 Run 51588464057，Download evidence Run 51588464020。
+- **新失败证据**：
+  1. `multi-engine-task-runtime.cjs` 在 `summarizeRuns` 抛出 `ReferenceError: result is not defined`，定位为状态名 `waiting-result` 在属性访问中未加方括号，被 JavaScript 解析为减法表达式。
+  2. `main-v4-retry-final-write-fence.cjs` 的测试隔离环境扩展了两个运行时依赖参数，但调用参数未同步前移，导致 retry reservation harness 参数错位；生产源码仍在任何启动 await 之前同步执行 `reserveGalleryRetry`。
+  3. Batch Engine Run 在 `createEngineRun` 输入校验失败，原错误码缺少字段级诊断；本批增加安全的字段名级错误定位，待下一次 CI 精确确认失败字段，不猜测、不放宽校验。
+- **修复**：`summarizeRuns` 改为读取 `counts["waiting-result"]`；修正 retry fence harness 的依赖注入顺序；`createEngineRun` 校验继续严格拒绝非法输入，但错误消息现在附带不含输入值的字段名列表。
+- **未改变**：任务/引擎/地区隔离键、任务状态机合法迁移、任务代次 CAS、原任务群组预留、失败引擎隔离、上传不确定态人工恢复边界、原图/下载证据约束。
+- **状态**：源码 Blob 与 Guard pin 已生成，尚未提交；尚未重跑测试。Batch Engine Run 的输入字段诊断和 CJS harness 兼容性必须由新 HEAD 自动回归确认。当前不宣称新增能力集成通过。
+- **源码 Blob**：`multi-engine-task-runtime.js` 96f00b47180e54a039a3dbe614c8b48520d63f87；`tests/main-v4-retry-final-write-fence.cjs` 3305b666eaceac63d7e00629bb413a5ac05c6e70。
+- **预检记录**：skill_version=V1.13.0；skill_commit=8a6c02710ae949cced791cace92f835462da2d42；project_baseline_commit=6c0acd8d56bccdfbcc2e77339df66f99edcaf9a9；preflight_stage=FIX；matched_ids=ANTI-FAIL-10,16,18；unknown_ids=NONE；new_anti_pattern=NONE。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-42｜运行时接入 CJS 差异回归修复
 
 - **失败证据**：5fd0779 自动 Main V4 CJS 回归产物（Run 51587384521，Artifact 17768053615，jingsou-original-regression.json）记录 394 项中 7 项失败。失败项分别为 main-v4-gallery-generation-joint、main-v4-retry-final-write-fence、main-v4-retry-original-group、main-v4-search-never-auto-download、r15-s61-s63-persistence-fence、r15-s61-upload-replay、multi-engine-task-runtime。

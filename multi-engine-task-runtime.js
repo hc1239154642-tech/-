@@ -55,10 +55,15 @@
   return {sequence:run.events.length+1,state,at,code:safeCode(code),phase:safePhase(phase)?phase:""};
  }
  function createEngineRun(input={},now=Date.now()){
-  if(!plain(input)||!safeId(input.taskId)||!time(input.taskCreatedAt)||!safeId(input.engineId)||
-   !(input.itemIndex===null||input.itemIndex===undefined||Number.isSafeInteger(input.itemIndex)&&input.itemIndex>=0)||!safeId(input.attemptId)||!safeId(input.managerTaskId)||!Number.isSafeInteger(input.managerGeneration)||input.managerGeneration<0||
-   typeof input.engineRunId!=="string"||!input.engineRunId||input.engineRunId.length>1024||
-   !(input.region===null||input.region===undefined||safeRegion(input.region))||!time(now))throw Error("ENGINE_RUN_INPUT_INVALID");
+  if(!plain(input))throw Error("ENGINE_RUN_INPUT_INVALID:object");
+  const invalid=[];
+  if(!safeId(input.taskId))invalid.push("taskId");if(!time(input.taskCreatedAt))invalid.push("taskCreatedAt");if(!safeId(input.engineId))invalid.push("engineId");
+  if(!(input.itemIndex===null||input.itemIndex===undefined||Number.isSafeInteger(input.itemIndex)&&input.itemIndex>=0))invalid.push("itemIndex");
+  if(!safeId(input.attemptId))invalid.push("attemptId");if(!safeId(input.managerTaskId))invalid.push("managerTaskId");
+  if(!Number.isSafeInteger(input.managerGeneration)||input.managerGeneration<0)invalid.push("managerGeneration");
+  if(typeof input.engineRunId!=="string"||!input.engineRunId||input.engineRunId.length>1024)invalid.push("engineRunId");
+  if(!(input.region===null||input.region===undefined||safeRegion(input.region)))invalid.push("region");if(!time(now))invalid.push("now");
+  if(invalid.length)throw Error("ENGINE_RUN_INPUT_INVALID:"+invalid.join(","));
   const run={version:2,taskId:input.taskId,taskCreatedAt:input.taskCreatedAt,engineId:input.engineId,
    region:input.region||null,itemIndex:input.itemIndex===undefined?null:input.itemIndex,attemptId:input.attemptId,engineRunId:input.engineRunId,
    runId:JSON.stringify([input.taskId,input.taskCreatedAt,input.itemIndex===undefined?null:input.itemIndex,input.engineId,input.attemptId]),
@@ -120,7 +125,7 @@
   if(!Array.isArray(runs)||runs.some(r=>{try{validateRun(r);return false;}catch{return true;}}))throw Error("ENGINE_RUN_SUMMARY_INPUT_INVALID");
   const counts={};for(const state of STATES)counts[state]=0;for(const run of runs)counts[run.state]++;
   const total=runs.length,done=counts.succeeded,failed=counts.failed;
-  const active=counts.preparing+counts.uploading+counts.waiting-result+counts.collecting+counts.recovering;
+  const active=counts.preparing+counts.uploading+counts["waiting-result"]+counts.collecting+counts.recovering;
   const needsAttention=counts.paused+counts.interrupted+counts["handoff-uncertain"]+counts["result-timeout"];
   let state="empty";
   if(total&&done===total)state="succeeded";
