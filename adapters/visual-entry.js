@@ -541,7 +541,7 @@ function chooseControl(root,engine){
  function kzSurface(root=document,engineId="yandex-kz"){
    const loc=root.location||globalThis.location;
    const images=engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images";
-   if(!images)return {status:"unsupported"};
+   if(!images||!loc||loc.protocol!=="https:"||loc.hostname!=="yandex.kz"||loc.username||loc.password||loc.port)return {status:"unsupported"};
    const routeOk=/^\/images(?:\/search)?\/?$/i.test(loc?.pathname||"");
    // Yandex KZ reverse-image upload is supported only on its Images surface;
    // the homepage camera is retired and must never be clicked or treated as upload-ready.
