@@ -1,3 +1,14 @@
+## 2026-12-24｜PR102-BATCH-46｜任务中心状态摘要测试夹具修正
+
+- **基线**：PR #102 HEAD `a7faddcf2293e55c7cb526218836d0c328ac6d36`；BATCH-45 的任务中心集成已提交，自动回归正在运行。
+- **发现**：新增的 `main-v4-gallery-retry-generation.cjs` 提取任务中心纯函数时，测试夹具把换行符写成了双重转义字面量，导致提取范围无法匹配；不是生产 `tasks.js` 语法或状态逻辑问题。
+- **修复**：测试夹具恢复单层 `\n` 转义，使 `indexOf("\\nasync function ...")` 与 `new Function(... + "\\nreturn ...")` 在运行时实际匹配换行；保留状态、证据计数、跨引擎错配隔离和敏感字段不泄漏断言。
+- **状态**：测试 Blob 已修复；Guard 与台账指纹待同一提交同步。BATCH-45 UI 集成与本批测试尚未获得新 HEAD 的最终回归结果。
+- **测试 Blob**：`tests/main-v4-gallery-retry-generation.cjs` 31c0afcc04fe5309e10a7071d21f9e4410fb0c10。
+- **预检记录**：skill_version=V1.13.0；skill_commit=8a6c02710ae949cced791cace92f835462da2d42；project_baseline_commit=a7faddcf2293e55c7cb526218836d0c328ac6d36；preflight_stage=FIX；matched_ids=ANTI-FAIL-10,16,18；unknown_ids=NONE；new_anti_pattern=NONE。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-45｜任务中心接入 Engine Run 状态与证据摘要
 
 - **基线**：PR #102 HEAD `e955af1b33e79cadfb58433cb8474d99a078ae55`；前一提交的自动回归仍在执行/汇总中，本批 UI 集成尚未测试。
