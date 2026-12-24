@@ -1,3 +1,12 @@
+## 2026-12-24｜PR102-BATCH-16｜KZ Images 能力表显示名同步
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `c566f626889d6ab820e9df130237e6a8c12d6d7e`。
+- **CI 实证**：run `51544414827` 的 `download-evidence-regression` Job `159300907701` 已通过上传规则数量契约（第 78 项 PASS），随后在 145-row capability map 断言失败：`yandex-kz-reverse-images` 的目录显示名为“Yandex KZ Images · 以图搜图”，CSV 仍为“Yandex 哈萨克斯坦（历史兼容）”。
+- **修正**：只同步能力表中的该行显示名；保持其正式引擎 ID、`url` 模式、`https://yandex.kz/images/` 入口、`/images/search?rpt=imageview&img_url=...` 模板及直接 UploadRule 不变。首页手动入口仍是独立 `yandex-kz`，不加入通用自动上传表。
+- **验收边界**：等待本次提交后的完整 145 行能力表检查、Guard、CJS、Main V4 和七界面回归。真实 Yandex/Google/Bing/Pinterest 上传与 Windows Chrome Native Host/OS Picker 仍 NOT_RUN。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-15｜KZ 手动入口计数契约对齐
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `0079434fc21edc7a271c132e5760d4db7b3932ff`。
