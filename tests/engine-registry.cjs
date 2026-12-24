@@ -185,6 +185,13 @@ t('145-row capability map matches current catalogs, aliases and verification mat
  A.equal(mapRows.length,145);
  const records=new Map(mapRows.map(values=>[values[2],Object.fromEntries(headers.map((h,i)=>[h,values[i]]))]));
  A.equal(records.size,145);
+ const kzRecord=records.get('yandex-kz'),kzAliasRecord=records.get('yandex-kz-reverse-images');
+ A.equal(kzRecord.site_group_status,'formal-dual');
+ A.equal(kzAliasRecord.site_group_status,'formal-dual');
+ A.equal(kzAliasRecord.record_status,'formal');
+ A.equal(kzAliasRecord.executable,'false');
+ A.equal(kzAliasRecord.upload_rule,'direct');
+ A.equal(kzAliasRecord.result_rule,'direct');
  const matrixRows=parseCsv(read('docs/EF-G-105-engine-rule-matrix.csv'));
  const matrixHeaders=matrixRows.shift(),liveIndex=matrixHeaders.indexOf('liveVerified');
  const liveById=new Map(matrixRows.map(values=>[values[0],values[liveIndex]||'false']));
