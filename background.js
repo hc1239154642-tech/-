@@ -529,7 +529,6 @@ function shouldAutoUploadLocalImage(engine,value) {
 }
 
 function asLocalUploadEngine(engine, value) {
-  if(engine.id==="yandex-kz" && engine.category==="reverse" && (engine.mode==="assist" || String(value).startsWith("data:image/")))return {...engine,mode:"assist",home:uploadHome(engine)};
   return String(value).startsWith("data:image/") && engine.category === "reverse" && (engine.mode === "url"||engine.id==="yandex-tr"||engine.id.startsWith("google-lens"))
     ? { ...engine, mode: "assist", home: uploadHome(engine) }
     : engine;
@@ -3009,11 +3008,10 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     publishQueue = publishQueue.catch(()=>{}).then(() => publishLiveResults(resultData, collected, engineStatuses, running));
     return publishQueue;
   };
-  const searchEngine = async (engine, {nativeFallback=false,isCancelled=()=>false,safePoint=()=>false,checkpoint=null}={}) => {
+  const searchEngine = async (engine, {isCancelled=()=>false,safePoint=()=>false,checkpoint=null}={}) => {
     const input = engineValue(engine);
     const taskCurrent=async()=>{
       if(isCancelled()||galleryTabs.get(galleryTab.id)!==taskId||cancelledInitialSearchKeys.has(initialTaskKey)||!globalSearchManager.isTaskCurrent(taskId,searchGeneration))return false;
-      if(nativeFallback&&engine.id==="yandex-kz-reverse-images")return true;
       await assertDispatchSnapshot([registeredEngines.get(engine.id)]);
       return !isCancelled()&&galleryTabs.get(galleryTab.id)===taskId&&!cancelledInitialSearchKeys.has(initialTaskKey)&&globalSearchManager.isTaskCurrent(taskId,searchGeneration);
     };
@@ -3179,30 +3177,6 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           stage:"USER_CANCELLED",diagnosis:"USER_CANCELLED",count:retained};
         await publish(true);
         return {outcome:"cancelled"};
-      }
-      // KZ Native Messaging failures that are proven pre-selection stop the
-      // homepage attempt and enter the independent Images fallback. Once UIA
-      // has issued selection or byte readback is uncertain, never duplicate it.
-      if(engine.id==="yandex-kz"&&error?.kzNativeFallbackSafe===true&&
-         error?.handoffMayHaveOccurred!==true&&galleryTabs.get(galleryTab.id)===taskId){
-        const backupBase=ENGINE_CATALOG.find(row=>row.id==="yandex-kz-reverse-images");
-        if(backupBase){
-          const backupEngine=asLocalUploadEngine(backupBase,input);
-          registeredEngines.set(backupBase.id,backupBase);
-          engineStatuses[backupBase.id]={name:backupBase.name,status:"searching",stage:"KZ_NATIVE_FALLBACK_STARTED",
-            fallbackFrom:"yandex-kz",fallbackReason:String(error.code||error.message||"NATIVE_HANDOFF_FAILED").slice(0,80),count:0};
-          engineStatuses[engine.id]={...engineStatuses[engine.id],status:"failed",stage:"KZ_NATIVE_FALLBACK_STARTED",
-            errorCode:String(error.code||"KZ_NATIVE_HANDOFF_FAILED").slice(0,80),fallbackEngineId:backupBase.id};
-          void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,
-            stage:"KZ_NATIVE_FALLBACK_STARTED",status:"searching",errorCode:String(error.code||"KZ_NATIVE_HANDOFF_FAILED").slice(0,80)}]);
-          await publish(true);
-          if(workerTab?.id)await chrome.tabs.remove(workerTab.id).catch(()=>{});
-          const fallbackResult=await searchEngine(backupEngine,{nativeFallback:true});
-          engineStatuses[engine.id]={...engineStatuses[engine.id],status:"failed",stage:"KZ_NATIVE_FALLBACK_USED",
-            fallbackEngineId:backupBase.id,fallbackStatus:engineStatuses[backupBase.id]?.status||"unknown"};
-          await publish(true);
-          return fallbackResult;
-        }
       }
       // RC3.3: a result-reading retry MUST NOT submit a second upload.
       // Authentication, missing upload input, or unconfirmed file transfers
