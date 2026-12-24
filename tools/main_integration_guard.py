@@ -2411,7 +2411,7 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', '5d382c37bd1e5273df805534030199f3b47e40a0'),
+        'after': ('100644', 'd529fc98d3f40807e893382c95430e1e708f3818'),
         'tests': [
             {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '8dc392837def40081cf8e1781d619cc235b600b1')},
             {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '307ea9bade95a1c7ea400cc7bc31220ac58be263')},
@@ -3102,9 +3102,9 @@ AUTHORIZED = {
     },
     'tests/yandex-kz-visual-entry.cjs': {
         'before': ('100644', '74a132b7e7aa9befddcda2596967cada6c0c7291'),
-        'after': ('100644', '2ee439d27771646f4ccca10c4cfd85cc1dd21955'),
+        'after': ('100644', '5886be2f582e96a64596f3085eecfa1ebc4fd7c3'),
         'test': 'tests/yandex-kz-visual-entry.cjs',
-        'test_blob': ('100644', '2ee439d27771646f4ccca10c4cfd85cc1dd21955'),
+        'test_blob': ('100644', '5886be2f582e96a64596f3085eecfa1ebc4fd7c3'),
 
 
 
