@@ -543,6 +543,9 @@ function chooseControl(root,engine){
    const images=engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images";
    if(!images)return {status:"unsupported"};
    const routeOk=/^\/images(?:\/search)?\/?$/i.test(loc?.pathname||"");
+   // Yandex KZ reverse-image upload is supported only on its Images surface;
+   // the homepage camera is retired and must never be clicked or treated as upload-ready.
+   if(!routeOk)return {status:"unsupported",metrics:{probeStrategy:"kz-images-route-only",route:loc?.pathname||""}};
    if(!routeOk)return {status:"not-found",metrics:{probeStrategy:"kz-images-route-fence"}};
    // Yandex KZ Images has two observed, provider-owned file-input
    // identities. Check those exact controls before traversing a potentially
@@ -714,7 +717,11 @@ function chooseControl(root,engine){
   return {status:"not-found"};
  }
  function open(engineId,root=document){
-  if(engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images")return {opened:false,reason:"KZ_RUNTIME_OWNS_ENTRY"};
+  if(engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images"){
+   const hit=scan(engineId,root);
+   if(hit.status==="unsupported")return {opened:false,reason:"KZ_IMAGES_ROUTE_REQUIRED"};
+   return {opened:false,reason:"KZ_RUNTIME_OWNS_ENTRY"};
+  }
   if(engineId==="jjkjnet-visual")return {opened:false,reason:"JJK_RUNTIME_OWNS_ENTRY"};
   if(pinterestId(engineId))return {opened:false,reason:"PINTEREST_RUNTIME_OWNS_ENTRY"};
   const hit=scan(engineId,root);
