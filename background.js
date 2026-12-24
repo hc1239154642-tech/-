@@ -4327,7 +4327,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
       };
       // Park only before network admission; recoveryGuard releases its lease.
       safePoint(checkpoint??{stage:"before-network"});
-      return admitSearchNetwork("gallery:"+taskId,async()=>{if(isCancelled()||cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");await assertDispatchSnapshot([engine]);return retryLiveEngine(engine,taskId,value,lease,rotation,createdAt);},{current:async()=>{const task=await readGalleryTask(taskId);return !isCancelled()&&!cancelledGalleryRetryKeys.has(retryKey)&&Boolean(task&&galleryGenerationMatches(task,taskId,createdAt));}});
+      return admitSearchNetwork("gallery:"+taskId,async()=>{if(isCancelled()||cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");await assertDispatchSnapshot([engine]);return retryLiveEngine(engine,taskId,value,lease,rotation,createdAt,sourceGalleryTabId);},{current:async()=>{const task=await readGalleryTask(taskId);return !isCancelled()&&!cancelledGalleryRetryKeys.has(retryKey)&&Boolean(task&&galleryGenerationMatches(task,taskId,createdAt));}});
      },engine.id);
      return {outcome:"positive"};
    }});
@@ -4680,7 +4680,7 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
   return {count:records.length,engineId,taskId,recovered:true};
 }
 
-async function retryLiveEngine(engine, taskId, value,lease,rotation=null,createdAt=null) {
+async function retryLiveEngine(engine, taskId, value,lease,rotation=null,createdAt=null,sourceGalleryTabId=null) {
   if (!engine?.id || !value) throw new Error("缺少重试参数");
   const data = await readGalleryTask(taskId);
   if (!data || (taskId && data.taskId !== taskId) || !isGalleryRetryGeneration(data.createdAt) || createdAt!=null&&(!isGalleryRetryGeneration(createdAt)||Number(createdAt)!==Number(data.createdAt))) throw new Error("找不到此图库的搜索任务，请打开对应的结果页");

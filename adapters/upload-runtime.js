@@ -143,7 +143,8 @@
       const rules = globalThis.JingSouUploadRules;
       const rule = rules.engines[target] || {selectors: ["input[type='file']"], timeoutMs: 30000};
       const pinterest = /^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(target);
-      const shortWaitVisual=pinterest||target.startsWith("yandex")||["google-lens","bing-visual","baidu","sogou-visual","znzmo-visual"].includes(target);
+      const googleLens = /^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(target);
+      const shortWaitVisual=pinterest||target.startsWith("yandex")||googleLens||["bing-visual","baidu","sogou-visual","znzmo-visual"].includes(target);
       const scopedVisual=shortWaitVisual||["lenso","3d66-image"].includes(target);
       if (pinterest && /\/(?:login|signup)(?:\/|$)/i.test(location.pathname)) {
         banner("Pinterest Lens 需要登录后使用。",true);
@@ -308,9 +309,14 @@
         }
         // A missing visual entry is a diagnosable failure, not a reason to
         // sleep through an entire 30/45s upload timeout.
-        const settled=document.readyState==="complete",quiet=settled&&(!locator||["not-found","ambiguous"].includes(locator.status));
-        const idleStage=visualButtonActivated?"panel":"entry";
+        const settled=document.readyState==="complete",quiet=settled&&(!locator||["not-found","ambiguous","panel-open"].includes(locator.status));
+        const idleStage=visualButtonActivated||locator?.status==="panel-open"?"panel":"entry";
         const stalled=shortWaitVisual&&entryIdle(idleStage,quiet&&!locator?.input,visualButtonActivated?18000:11000);
+        if(shortWaitVisual&&target.startsWith("yandex")&&locator?.status==="panel-open"&&!locator?.input&&!visualButtonActivated&&stalled){
+          mark("FAILED",{code:"UPLOAD_PANEL_INPUT_TIMEOUT"});
+          banner("Yandex 上传面板已打开，但尚未发现安全的图片文件控件；未点击“选择文件”，未交接图片。",true);
+          return false;
+        }
         if(shortWaitVisual&&
            !locator?.input&&!visualButtonActivated&&
            !sawLensControl&&stalled){

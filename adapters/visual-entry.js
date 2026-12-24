@@ -202,7 +202,7 @@
   const candidates=scoped.length?scoped:eligible;
   const metrics={fileInputs:files.items.length,eligibleInputs:eligible.length,rankedInputs:candidates.length,entryControls:0,probeComplete:true,probeStrategy:"yandex-cbir-panel",panelCount:visiblePanels.length};
   if(candidates.length>1)return {status:"ambiguous",metrics};
-  if(!candidates.length)return {status:"not-found",metrics};
+  if(!candidates.length)return {status:"panel-open",metrics};
   const input=candidates[0];
   return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,metrics};
  };
@@ -224,6 +224,8 @@ function chooseControl(root,engine){
   if(!nodeProbe.complete)return incompleteProbe(nodeProbe,{entryControls:0});
   for(const node of nodeProbe.items){
    if(!present(node)||isNativeFilePickerLabel(node,root))continue;
+   const classText=String(node?.getAttribute?.("class")||node?.className||"");
+   if(engine==="yandex"&&(node.matches?.("button.CbirPanel-FileControlsButton")||/(?:^|\s)CbirPanel-FileControlsButton(?:\s|$)/.test(classText)))continue;
    const str=evidence(node),normalized=normalize(str);
    if(isNegativeEvidence(str))continue;
    let score=0;
@@ -355,7 +357,7 @@ function chooseControl(root,engine){
    // Provider-owned stable identifiers are queried directly before the bounded
    // whole-document census. Large unrelated feeds must not hide a positively
    // identified Bing/Google upload input behind the generic 2,500-node cap.
-   const providerSelector=type==="google"?"input[type='file'][name='encoded_image'],input[type='file'][jsname='pvR4Pb']":type==="bing"?"#sb_fileinput[type='file'],#sbi_file[type='file']":"";
+   const providerSelector=type==="google"?"input[type='file'][name='encoded_image'],input[type='file'][jsname='pvR4Pb']":type==="bing"?"#sb_fileinput[type='file'],#sbi_file[type='file']":type==="yandex"?"input.CbirCore-FileInput[type='file'],input[type='file']#image-search.image-search__picker":"";
    if(providerSelector){
     let direct=[];
     try{direct=[...new Set(root.querySelectorAll(providerSelector)||[])];}
@@ -365,7 +367,11 @@ function chooseControl(root,engine){
     if(direct.length===1){
      const providerIdentity=node=>type==="google"
       ?(String(node?.getAttribute?.("name")||node?.name||"")==="encoded_image"||String(node?.getAttribute?.("jsname")||"")==="pvR4Pb")
-      :["sb_fileinput","sbi_file"].includes(String(node?.getAttribute?.("id")||node?.id||""));
+      :type==="bing"
+       ?["sb_fileinput","sbi_file"].includes(String(node?.getAttribute?.("id")||node?.id||""))
+       :(node?.matches?.("input.CbirCore-FileInput[type=file]")||
+         String(node?.getAttribute?.("id")||node?.id||"")==="image-search"&&
+         String(node?.getAttribute?.("class")||node?.className||"").split(/\s+/).includes("image-search__picker"));
      const reasons=[];let excludedCrossOriginFrames=0,scannedFrames=0,frameMatches=[];
      const mark=reason=>{if(!reasons.includes(reason))reasons.push(reason);};
      try{

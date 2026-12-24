@@ -2300,6 +2300,14 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+**PR102-BATCH-12｜001–004 用户复测失败｜2026-12-24**
+- 用户复测：图库 Google 图片搜索报 `ORIGINAL_TASK_WINDOW_UNAVAILABLE`；删除全部搜索网页后图库重搜无效；Yandex BY/UZ/AZ/MD/AM 卡在上传面板；Google HK 与其他地区未完成上传。
+- 最新开工基线：PR #102 HEAD `b60681dc7d8a51ac6a7356e09bd652efdf4cf9ac`；父提交 `ba080d2868ec013c035dff34217412623052fccb`；Manifest 4.0.0.28。
+- 静态根因 A（窗口身份）：`retryGalleryEngineOnce` 接收 Gallery sender 的 `sourceGalleryTabId`，但调用 `retryLiveEngine` 时漏传；后者变量未绑定，导致严格 `gallery.html?task=` 窗口验证不会使用，删除全部搜索标签后没有 fallbackWindowId，报 `ORIGINAL_TASK_WINDOW_UNAVAILABLE`。修复只传递已验证 sender tab 身份，不放宽 task URL、窗口或群组核验。
+- 静态根因 B（Google 地区入口）：`upload-runtime.js` 的 `shortWaitVisual/scopedVisual` 只包括基础 `google-lens`，未包括 HK/JP/UK/DE/FR/CA/AU，地区页绕过 `JingSouVisualEntry.scan()` 精确 Google Lens DOM 适配器。修复为严格八地区 ID 正则，新增八地区 runtime 路由断言。
+- 静态根因 C（Yandex 面板）：`yandexPanelInput` 在面板可见但暂未找到文件输入时返回 `not-found`，可能继续通用入口评分；`chooseControl` 还会把 `CbirPanel-FileControlsButton` 的 Cbir 类名作为相机入口证据。修复在无输入时保留 `panel-open`，排除 Select file 按钮，增加有界面板等待并禁止点击原生文件选择按钮；追加 BY/UZ/AZ/MD/AM host/panel 用例。
+- 回归资产：`tests/main-v4-retry-original-group.cjs` 检查 Gallery sender tab 从协调器传到 `retryLiveEngine`；`tests/main-v4-visual-upload-recovery.cjs` 覆盖 Google 八地区 runtime 路由、Yandex 五地区 CBIR 输入、Select file 不点击、panel-open 无输入的有界超时。
+- 证据边界：以上为源码定位和新增回归合同；新 HEAD CI 待执行。Google/Yandex 实站真实上传、Windows Chrome 窗口恢复与原生选择器仍 NOT_RUN。
 **PR102-CONTINUATION｜RAW-SITE-BACKUP-RECOVERY｜2026-12-24**
 - 生产源码提交：`ba080d2868ec013c035dff34217412623052fccb`；runtime tree：`89f80fc5630a92c6133aa8f89d008281eabf389c`；Manifest 4.0.0.28。
 - 修复：新增原始网站存储 JSON 备份导入（两种设置页共用），支持结构/字段/HTTPS 模板校验、预览确认、合并/替换；跳过本地学习上传证据与复杂 uploadFlow，不覆盖现有学习证据。原始备份导出增加 1MiB 限制。配置提交后读回失败会尝试恢复旧值；若观察到外部并发写或备份快照变化则拒绝覆盖。

@@ -179,6 +179,12 @@ async function exerciseVerifiedGalleryWindowAndReplacementGroup(){
  const retryEnd=source.indexOf('\nasync function batchSearch',retryStart);
  const retryBody=source.slice(retryStart,retryEnd);
  assert.ok(retryBody.includes('actual.searchParams.getAll("task").length!==1')&&retryBody.includes('actual.searchParams.get("task")!==taskId'),'gallery window is verified against exact original task identity');
+ assert.match(retryBody,/retryLiveEngine\(engine,taskId,value,lease,rotation,createdAt,sourceGalleryTabId\)/,'retry orchestration must forward the gallery sender tab to retryLiveEngine');
+ const liveStart=source.indexOf('async function retryLiveEngine('),liveEnd=source.indexOf('\nasync function ',liveStart+20);
+ assert.ok(liveStart>=0&&liveEnd>liveStart,'retryLiveEngine source boundary');
+ const liveBody=source.slice(liveStart,liveEnd);
+ assert.match(liveBody,/createdAt=null,sourceGalleryTabId=null/,'retryLiveEngine must receive the source gallery tab identity explicitly');
+ assert.ok(liveBody.includes('actual.searchParams.getAll("task").length!==1')&&liveBody.includes('actual.searchParams.get("task")!==taskId')&&liveBody.includes('return galleryTab.windowId;'),'only exact gallery.html task page may anchor replacement window');
  const createCode=source.slice(createStart,createEnd);
  async function create(original,{existingGroupWindow=3}={}){
   const tabs=new Map(),groups=new Map();let nextGroup=11,groupCalls=[];
