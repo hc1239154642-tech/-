@@ -248,6 +248,7 @@ function chooseControl(root,engine){
  const PIN_PANEL_LABEL=/上传图片进行搜索|上傳圖片進行搜尋|选择一个文件或将文件拖放到此处|upload (?:an? )?image to search|choose a file or drag and drop|画像をアップロードして検索|bild hochladen.*suchen/i;
  const SITE_ENTRY=Object.freeze({
   lenso:"button.editor-settings__upload-button",
+  "yandex-kz":"label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']",
   "yandex-kz-reverse-images":"label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']",
   "znzmo-visual":"svg use[href='#icon-a-26-tusou'],svg use[*|href='#icon-a-26-tusou']",
   "jjkjnet-visual":"#upload_sotu_btn",
@@ -537,7 +538,7 @@ function chooseControl(root,engine){
   if(surface.status==="button-ready"&&["red","camera"].includes(surface.entry))return {state:surface.entry,action:"click"};
   return {state,action:"wait"};
  }
- function kzSurface(root=document,engineId="yandex-kz-reverse-images"){
+ function kzSurface(root=document,engineId="yandex-kz"){
    const loc=root.location||globalThis.location;
    const images=engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images";
    if(!images)return {status:"unsupported"};
@@ -583,9 +584,9 @@ function chooseControl(root,engine){
    if(exact.length>1)return {status:"ambiguous",metrics};
    if(eligible.length===1)return {status:eligible[0].files?.length?"busy":"input-ready",input:eligible[0],trigger:cameraLabels.length===1?cameraLabels[0]:null,metrics};
    if(exact.length)return {status:"unsafe",metrics};
-   // On the dedicated Images route the exact file input may be materialized
+   // On the canonical Images route the exact file input may be materialized
    // only after opening its one semantic camera entry. Let the runtime own
-   // that single click; the homepage engine remains manual-picker-only.
+   // that single click; the root homepage is not an accepted upload surface.
    const panelProbe=queryDeepSnapshot(root,".CbirPanel-FileControls");
     if(!panelProbe.complete)return incompleteProbe(panelProbe,metrics);
     if(panelProbe.items.some(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden=true]")))return {status:"panel-open",metrics};
