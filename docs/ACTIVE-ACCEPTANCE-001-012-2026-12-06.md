@@ -1,3 +1,13 @@
+## 2026-12-24｜PR102-BATCH-25｜补齐既有 Google apex 区域 host allowlist 身份预期
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `87bf4591203780d200b5f3ee01263148eccb7fb0`。
+- **CI 失败证据**：Run `51549310186` 的 UI Job `159317137010` 中 Python DOM 19/20，唯一失败仍为 `v4-version-identity.py`。对比旧 Manifest 后确认，当前 Manifest 还已有 Google apex 区域域名 allowlist（google.com、.com.hk、.co.jp、.co.uk、.de、.fr、.ca、.com.au），原测试没有把这些先前已存在于当前 PR 的变更列入预期。
+- **修正**：在保留 Yandex Georgia 替换、Bing apex、Google apex allowlist 与 F4 两个 wildcard host 的确切顺序下更新身份预期；不放宽其他 Manifest 字段。
+- **当前 Blob**：`tests/v4-version-identity.py` `e2be001a6d2b1a9affe6e4871c3c57fd82bb9684`；Guard 同步更新测试 Blob pin。
+- **状态**：补丁已创建，尚未提交；需要在新 HEAD 重跑 Python DOM 与全套 CI。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-24｜Manifest 全站权限顺序断言精确对齐
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `274c7e2a68946d5bd4e5118db8f4c13bb3474e1d`。
