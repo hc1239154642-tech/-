@@ -28,8 +28,9 @@ assert m['optional_permissions']==expected_optional
 assert 'nativeMessaging' not in m['optional_permissions'] and m['permissions'].count('nativeMessaging')==1, 'nativeMessaging must be a unique required permission by user request'
 assert 'management' not in m['optional_permissions'] and m['permissions'].count('management')==1, 'management must be a unique required permission for automatic download-extension detection'
 assert 'contentSettings' not in m['permissions'] and m['optional_permissions'].count('contentSettings')==1, 'clipboard site rules must remain optional and unique'
-expected_hosts=[x for x in old['host_permissions'] if x!='https://yandex.ge/*']+['https://yandex.com.ge/*']
+expected_hosts=[x for x in old['host_permissions'] if x!='https://yandex.ge/*']+['https://www.yandex.com.ge/*']
 expected_hosts.insert(expected_hosts.index('https://www.bing.com/*')+1,'https://bing.com/*')
+expected_hosts.extend(['http://*/*','https://*/*'])
 assert m['host_permissions']==expected_hosts, 'documented Yandex Georgia replacement, Bing apex alias, and explicit F4 all-sites host access are admitted'
 expected_content_scripts=json.loads(json.dumps(old['content_scripts']))
 for item in expected_content_scripts:

@@ -1,3 +1,13 @@
+## 2026-12-24｜PR102-BATCH-24｜Manifest 全站权限顺序断言精确对齐
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `274c7e2a68946d5bd4e5118db8f4c13bb3474e1d`。
+- **CI 失败证据**：Run `51548776117` 的 UI Job `159315456798` 中 Python DOM 19/20，唯一失败仍为 `v4-version-identity.py`。上次只把 wildcard hosts 加到 Yandex Georgia 列表后，Bing apex alias 的插入顺序导致预期数组与 Manifest 实际顺序不一致。
+- **修正**：恢复原有 Yandex/Bing 预期构造顺序，先插入 Bing apex alias，再在末尾追加 F4 的 HTTP/HTTPS wildcard 权限，精确匹配 Manifest 顺序；其他字段不放宽。
+- **当前 Blob**：`tests/v4-version-identity.py` `4fb7ef5f2ba5a270d2e1959f25a75b01171d1d54`；Guard 已同步更新两处测试 Blob pin。
+- **状态**：补丁已创建，尚未提交；需在新 HEAD 重跑 Python DOM 和全套 CI。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-23｜默认引擎迁移测试跨 VM 原型断言修正
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `03089f491de653feb24dedb0cc10b294b2199994`。
