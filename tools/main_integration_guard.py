@@ -3102,9 +3102,9 @@ AUTHORIZED = {
     },
     'tests/yandex-kz-visual-entry.cjs': {
         'before': ('100644', '74a132b7e7aa9befddcda2596967cada6c0c7291'),
-        'after': ('100644', '82e9d117c7fc0e50b8f5afaa2617268aef02e4cb'),
+        'after': ('100644', '5886be2f582e96a64596f3085eecfa1ebc4fd7c3'),
         'test': 'tests/yandex-kz-visual-entry.cjs',
-        'test_blob': ('100644', '82e9d117c7fc0e50b8f5afaa2617268aef02e4cb'),
+        'test_blob': ('100644', '5886be2f582e96a64596f3085eecfa1ebc4fd7c3'),
 
 
 
