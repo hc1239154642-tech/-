@@ -797,7 +797,7 @@ AUTHORIZED = {
     },
     'docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv': {
         'before': None,
-        'after': ('100644', 'cb657871810c45c2d7ca7274205a6387078499d2'),
+        'after': ('100644', '561a996300a87a5e8ba5b0c60ba055ecca602b53'),
         'test': 'tests/engine-registry.cjs',
         'test_blob': ('100644', '224c12f09516baaed21d7c6d7e5b1bdc9dba2bc1'),
 
@@ -3248,7 +3248,7 @@ AUTHORIZED = {
     },
     'docs/EF-G-105-engine-rule-matrix.csv': {
         'before': None,
-        'after': ('100644', '7c1c3c2d46a100abb8439d25c9e8154a7a2880eb'),
+        'after': ('100644', '9949e28fbac9172e5d87300ebd61f833d26c63c4'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
         'test_blob': ('100644', '148ebdc6f8153ef7cbd39697ee642a456e2a6951'),
 
@@ -3256,7 +3256,7 @@ AUTHORIZED = {
     },
     'docs/M148D-105-ENGINE-EXECUTION-MATRIX.csv': {
         'before': None,
-        'after': ('100644', 'c954d6c71057b1141aa215bfe1157f790ce5dc1b'),
+        'after': ('100644', '96857d3bc4b21b644f8dd7aa928737f18cf05be7'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
         'test_blob': ('100644', '148ebdc6f8153ef7cbd39697ee642a456e2a6951'),
 
@@ -3264,7 +3264,7 @@ AUTHORIZED = {
     },
     'docs/R09-R11-R12-105-engine-audit.csv': {
         'before': None,
-        'after': ('100644', '8d20f0fc80ec1dae698ad4eb6abffd49e6abf2dc'),
+        'after': ('100644', '57fd3bbdc4056ea9d20c3036e09d43d3d50178cf'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
         'test_blob': ('100644', '148ebdc6f8153ef7cbd39697ee642a456e2a6951'),
 
