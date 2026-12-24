@@ -4,10 +4,17 @@ function testEntry(files){
  let n=0;const check=(x,m)=>{if(!x)throw Error(m)};
  const build=()=>{const m={exports:{}};new Function("module",files["adapters/visual-entry.js"])(m);return m.exports};
  const api=build();
- const fake=(o={})=>({localName:"input",type:"file",isConnected:true,files:[],labels:[],multiple:!!o.multiple,hidden:!!o.hidden,accept:o.accept??"image/*",disabled:!!o.disabled,parentElement:{id:o.parentId||"",className:o.parentClass||"",getAttribute:()=>null},
-  getAttribute:k=>({id:o.id,name:o.name,jsname:o.jsname,class:o.className,accept:o.accept,"aria-label":o.label}[k]||""),hasAttribute:k=>k==="capture"&&o.capture===true,
-  matches:s=>s===":disabled"?!!o.disabled:s==="[capture]"?!!o.capture:s==="[aria-disabled=true]"?false:s===":disabled,[capture],[aria-disabled=true]"?!!(o.disabled||o.capture):!!o.explicit,closest:()=>o.scoped?{}:null,getBoundingClientRect:()=>o.hidden?({width:0,height:0}):({width:40,height:30}),textContent:o.label||"",click(){o.clicked=true;}});
- const root=(inputs,buttons=[],id="google-lens")=>({querySelector:()=>null,location:new URL("https://"+(id.startsWith("google")?"www.google.com":id.startsWith("bing")?"www.bing.com":id==="baidu"?"graph.baidu.com":"pic.sogou.com")+"/"),querySelectorAll:s=>{if(s==="input[type='file']")return inputs;if(s==="iframe"||s==="*")return [];if(/input|sb_fileinput|sbi_file|encoded_image/i.test(s)){if(/encoded_image|pvR4Pb/i.test(s))return inputs.filter(n=>n.getAttribute("name")==="encoded_image"||n.getAttribute("jsname")==="pvR4Pb");if(/sb_fileinput|sbi_file/i.test(s))return inputs.filter(n=>["sb_fileinput","sbi_file"].includes(n.getAttribute("id")));return inputs;}return buttons;}});
+ const fake=(o={})=>{
+ const parent=o.parentClass||o.parentId?{id:o.parentId||"",className:o.parentClass||"",getAttribute:k=>k==="class"?(o.parentClass||""):"",parentElement:null}:null;
+ if(parent&&o.grandParentClass)parent.parentElement={id:"",className:o.grandParentClass,getAttribute:k=>k==="class"?o.grandParentClass:"",parentElement:null};
+ return {localName:o.localName||"input",type:"file",isConnected:true,files:[],labels:[],multiple:!!o.multiple,hidden:!!o.hidden,accept:o.accept??"image/*",disabled:!!o.disabled,parentElement:parent,
+  getAttribute:k=>({id:o.id,name:o.name,jsname:o.jsname,class:o.className,accept:o.accept,"aria-label":o.label,"data-test-id":o.testId,"data-testid":o.testId}[k]||""),
+  hasAttribute:k=>k==="capture"&&o.capture===true,
+  matches:s=>s===":disabled"?!!o.disabled:s==="[capture]"?!!o.capture:s==="[aria-disabled=true]"?false:s===":disabled,[capture],[aria-disabled=true]"?!!(o.disabled||o.capture):s==="button.CbirPanel-FileControlsButton"?!!o.fileButton:!!o.explicit,
+  closest:s=>o.scoped?{}:o.dialog&&/role='dialog'|role=dialog|aria-modal/.test(s)?{innerText:o.dialogText||"",textContent:o.dialogText||"",getAttribute:k=>k==="role"?"dialog":""}:null,
+  getBoundingClientRect:()=>o.hidden?({width:0,height:0}):({width:40,height:30}),textContent:o.label||"",click(){o.clicked=true;}};
+};
+const root=(inputs,buttons=[],id="google-lens")=>({querySelector:()=>null,body:{innerText:""},location:new URL("https://"+(id.startsWith("google")?"www.google.com":id.startsWith("bing")?"www.bing.com":id.startsWith("pinterest")?"jp.pinterest.com":id.startsWith("yandex")?"yandex.com":id==="baidu"?"graph.baidu.com":"pic.sogou.com")+"/"),querySelectorAll:s=>{if(s==="input[type='file']")return inputs;if(s==="iframe"||s==="*")return [];if(/input|sb_fileinput|sbi_file|encoded_image/i.test(s)){if(/encoded_image|pvR4Pb/i.test(s))return inputs.filter(n=>n.getAttribute("name")==="encoded_image"||n.getAttribute("jsname")==="pvR4Pb");if(/sb_fileinput|sbi_file/i.test(s))return inputs.filter(n=>["sb_fileinput","sbi_file"].includes(n.getAttribute("id")));return inputs;}return buttons;}});
  const ids=["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au","bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk","baidu","sogou-visual"];
  for(const id of ids){
   const good=fake({name:id.startsWith("google")?"encoded_image":"",id:id.startsWith("google")?"":id.startsWith("bing")?"sb_fileinput":"upload-image",accept:"image/*",explicit:true});
@@ -103,11 +110,39 @@ async function testRuntime(files){
   const r=f.result();check(r.writes===1&&r.changes===1&&r.evidence.phase==="FILE_SET",id+" direct selector handoff evidence");
   n++;
  }
+ // Regional provider panels: unique image inputs only; unrelated and ambiguous controls fail closed.
+ const yandexNested=fake({id:"regional-upload",accept:"image/*",grandParentClass:"CbirPanel-FileControlsContent"});
+ const yandexNestedRoot=root([yandexNested],[],"yandex");yandexNestedRoot.location=new URL("https://yandex.com/images/");
+ const yandexNestedHit=api.scan("yandex",yandexNestedRoot);
+ check(yandexNestedHit.status==="input-ready"&&yandexNestedHit.input===yandexNested,"Yandex nested CbirPanel file input detected");n++;
+ const yandexLoose=fake({id:"regional-upload",accept:"image/*"});
+ const yandexPanel={localName:"div",isConnected:true,className:"CbirPanel-FileControls",getAttribute:k=>k==="class"?"CbirPanel-FileControls":"",getBoundingClientRect:()=>({width:40,height:30})};
+ const yandexLooseRoot=root([yandexLoose],[yandexPanel],"yandex");yandexLooseRoot.location=new URL("https://www.yandex.com/images/");
+ const yandexLooseHit=api.scan("yandex",yandexLooseRoot);
+ check(yandexLooseHit.status==="input-ready"&&yandexLooseHit.input===yandexLoose,"Yandex unique image input associated with observed CbirPanel");n++;
+ const yandexFileButton=fake({localName:"button",fileButton:true,label:"Dosya seç"});
+ const yandexButtonRoot=root([],[yandexFileButton],"yandex");yandexButtonRoot.location=new URL("https://yandex.com/images/");
+ check(api.scan("yandex",yandexButtonRoot).status!=="button-ready","Yandex Select file control is not mistaken for a camera entry");n++;
+ const pinterestRoot=(inputs,host)=>{const r=root(inputs,[],"pinterest-lens-jp");r.location=new URL("https://"+host+"/lens-search/");r.body={innerText:"Lens search by image"};return r;};
+ const pinterestJp=fake({id:"regional-lens-upload",accept:"image/avif,image/jpeg,image/png"});
+ const pinterestJpHit=api.scan("pinterest-lens-jp",pinterestRoot([pinterestJp],"jp.pinterest.com"));
+ check(pinterestJpHit.status==="input-ready"&&pinterestJpHit.input===pinterestJp,"Pinterest JP regional Lens image input fallback");n++;
+ const pinterestUkLens=fake({id:"regional-lens-upload",accept:"image/*",parentClass:"lens-upload-container"});
+ const pinterestUkOther=fake({id:"unrelated-upload",accept:"image/*",parentClass:"attachment-container"});
+ const pinterestUkHit=api.scan("pinterest-lens-uk",pinterestRoot([pinterestUkOther,pinterestUkLens],"uk.pinterest.com"));
+ check(pinterestUkHit.status==="input-ready"&&pinterestUkHit.input===pinterestUkLens,"Pinterest UK prefers one Lens-scoped input over unrelated image input");n++;
+ const pinterestAmbiguous=api.scan("pinterest-lens-jp",pinterestRoot([fake({id:"first",accept:"image/*"}),fake({id:"second",accept:"image/*"})],"jp.pinterest.com"));
+ check(pinterestAmbiguous.status==="ambiguous","Pinterest regional duplicate generic inputs fail closed");n++;
+ const bingDialog=fake({id:"regional-image-input",accept:"image/*",dialog:true,dialogText:"Upload an image to search"});
+ for(const id of ["bing-visual-uk","bing-visual-au"]){const r=root([bingDialog],[],id);r.location=new URL("https://www.bing.com/images?mkt="+(id.endsWith("uk")?"en-GB":"en-AU")+"&setlang=en");const hit=api.scan(id,r);check(hit.status==="input-ready"&&hit.input===bingDialog,id+" semantic image upload dialog fallback");n++;}
+ const bingUnscoped=fake({id:"regional-image-input",accept:"image/*"});
+ const bingUnscopedRoot=root([bingUnscoped],[],"bing-visual-uk");bingUnscopedRoot.location=new URL("https://www.bing.com/images?mkt=en-GB&setlang=en-gb");
+ check(api.scan("bing-visual-uk",bingUnscopedRoot).status!=="input-ready","Bing generic unscoped input is never selected");n++;
  return n;
 }
 function realmNoHandoff(evidence){return require("../adapters/upload-confirmation.js").noHandoffEvidence(evidence);}
 
-test("R3.6 scoped visual entries reject unrelated or ambiguous uploads",()=>assert.equal(testEntry(files),88));
+test("R3.6 scoped visual entries reject unrelated or ambiguous uploads",()=>assert.equal(testEntry(files),97));
 test("R3.6 runtime distinguishes file handoff, site rejection, blank page and explicit Pinterest new image",async()=>assert.equal(await testRuntime(files),19));
 
 function blankReloadFixture(bg,files,{mode="recover",id="baidu"}={}){

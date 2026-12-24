@@ -151,42 +151,60 @@
  const rankedInputSurface=(root,engine)=>{
   const fileProbe=queryDeepSnapshot(root,"input[type='file']");
   if(!fileProbe.complete)return incompleteProbe(fileProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0});
-  const files=fileProbe.items;
-  const relevant=files.map(node=>{
-   // Only structural attributes of the immediate parent may describe this
-   // input. parentElement.textContent can include unrelated "Create Pin"
-   // controls elsewhere in the page (e.g. when parent is <body>).
-   const parent=node.parentElement;
-   const str=evidence(node)+" "+[
-     parent?.id,parent?.className,parent?.getAttribute?.("data-test-id"),
-     parent?.getAttribute?.("data-testid"),parent?.getAttribute?.("aria-label")
-   ].filter(Boolean).join(" ");
-   const accept=normalize(node.getAttribute?.("accept")||"");
+  const loc=root.location||globalThis.location;
+  const structural=node=>{
+   const parts=[];let current=node;
+   for(let depth=0;current&&depth<9;depth++,current=current.parentElement)parts.push(current.id,current.className,current.getAttribute?.("data-test-id"),current.getAttribute?.("data-testid"),current.getAttribute?.("aria-label"),current.getAttribute?.("title"));
+   return parts.filter(Boolean).join(" ");
+  };
+  const relevant=fileProbe.items.map(node=>{
+   const str=evidence(node)+" "+structural(node),accept=normalize(node.getAttribute?.("accept")||"");
    let score=0;
-   if(accept.includes("image/")||/\.(?:jpe?g|png|webp|gif|avif)/.test(accept))score+=5;
+   if(accept.includes("image/")||/\.(?:jpe?g|png|webp|gif|avif|bmp|heic|heif|tiff?)/.test(accept))score+=5;
    if(engine==="pinterest"){
-    // Pinterest may have a Create-Pin image input on the same page.
-    // Requiring a Lens-specific identity prevents uploading the source as a Pin.
     if(/lens-file-upload|lens.*(?:file|upload)/i.test(str))score+=13;
-    if(/lens-search/i.test(location.pathname))score+=2;
+    if(/lens-search/i.test(loc?.pathname||""))score+=2;
    }else{
     if(/cbir|searchbyimage|search-by-image|image.?search/i.test(str))score+=12;
     else if(/upload|image|photo|picture|camera|загруз|görsel|сурет/i.test(str))score+=6;
     if(node.closest?.("[role='dialog'],[class*='Cbir' i],[class*='ImageSearch' i]"))score+=3;
    }
-   return {node,score};
+   return {node,score,str};
   }).sort((a,b)=>b.score-a.score);
-  // Yandex generic image accept alone is not a CBIR identity. Require
-  // a real search-UI anchor to avoid silently uploading to avatar/attachments.
   const candidates=relevant.filter(row=>row.score>=(engine==="pinterest"?12:8));
   if(!candidates.length)return {status:"not-found"};
-  // A tied or unsafe ranked control is evidence of ambiguity, not permission
-  // to pick the first DOM node or click a second camera entry.
   if(candidates[1]?.score===candidates[0].score)return {status:"ambiguous"};
   const input=candidates[0].node;
   if(!safeFileInput(input,{allowFile:true}))return {status:"unsafe"};
   if(input.files?.length)return {status:"busy"};
   return {status:"input-ready",input};
+ };
+ const yandexPanelInput=(root)=>{
+  const loc=root.location||globalThis.location;
+  if(!loc||loc.protocol!=="https:"||!/^(?:www\.)?(?:yandex\.com|yandex\.ru|ya\.ru|yandex\.com\.tr|yandex\.kz|yandex\.by|yandex\.uz|yandex\.az|yandex\.md|yandex\.com\.am|yandex\.com\.ge)$/i.test(loc.hostname)||
+    !/^(?:\/|\/images(?:\/|$)|\/gorsel(?:\/|$))/i.test(loc.pathname))return {status:"not-found"};
+  const panels=queryDeepSnapshot(root,"[class*='CbirPanel-FileControls']");
+  const files=queryDeepSnapshot(root,"input[type='file']");
+  if(!panels.complete||!files.complete)return incompleteProbe(!panels.complete?panels:files,{fileInputs:files.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0});
+  const visiblePanels=panels.items.filter(present);
+  if(!visiblePanels.length)return {status:"not-found"};
+  const context=node=>{
+   const parts=[];let current=node;
+   for(let depth=0;current&&depth<9;depth++,current=current.parentElement)parts.push(current.id,current.className,current.getAttribute?.("data-test-id"),current.getAttribute?.("data-testid"),current.getAttribute?.("aria-label"),current.getAttribute?.("title"));
+   return parts.filter(Boolean).join(" ");
+  };
+  const eligible=files.items.filter(node=>{
+   const details=evidence(node)+" "+context(node),accept=String(node.getAttribute?.("accept")||node.accept||"").toLowerCase();
+   const cbir=/CbirPanel-FileControls|CbirCore-FileInput/i.test(details);
+   return safeFileInput(node,{allowFile:true})&&!isNegativeEvidence(details)&&(cbir||accept.includes("image/")||/\.(?:jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)/i.test(accept));
+  });
+  const scoped=eligible.filter(node=>/CbirPanel-FileControls|CbirCore-FileInput/i.test(context(node)));
+  const candidates=scoped.length?scoped:eligible;
+  const metrics={fileInputs:files.items.length,eligibleInputs:eligible.length,rankedInputs:candidates.length,entryControls:0,probeComplete:true,probeStrategy:"yandex-cbir-panel",panelCount:visiblePanels.length};
+  if(candidates.length>1)return {status:"ambiguous",metrics};
+  if(!candidates.length)return {status:"not-found",metrics};
+  const input=candidates[0];
+  return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,metrics};
  };
  const inputCandidates=(root,engine)=>{const result=rankedInputSurface(root,engine);return result.status==="input-ready"?result.input:result.status==="ambiguous"?result:null;};
  function isNativeFilePickerLabel(node,root){
@@ -212,7 +230,6 @@ function chooseControl(root,engine){
 
      if(node.matches?.("[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i]"))score+=16;
      if(/cbir|searchbyimage|search-by-image|camera/i.test(str))score+=9;
-     if(node.matches?.("button.CbirPanel-FileControlsButton")&&/dosya seç/i.test(normalized))score+=16;
      if(node.querySelector?.("svg.search3__svg_camera"))score+=16;
      if(/görsel yükle|fotoğrafla aramayı kullanarak|görselle ara/i.test(normalized))score+=9;
      if(node.closest?.("[class*='search' i],header,[role='search']"))score+=3;
@@ -235,7 +252,7 @@ function chooseControl(root,engine){
   "3d66-image":".search_image_search,svg use[href='#tepeng-paizhao'],svg use[*|href='#tepeng-paizhao']"
  });
  const SPECIFIC={
-  yandex:{panel:"[class*='Cbir' i],[class*='SearchByImage' i]",button:"[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i],button.CbirPanel-FileControlsButton,button:has(svg.search3__svg_camera),[role=button]:has(svg.search3__svg_camera),[aria-label*='görselle ara' i],[title*='görselle ara' i],[aria-label*='görsel yükle' i],[title*='görsel yükle' i],[aria-label*='fotoğrafla aramayı kullanarak' i]"},
+  yandex:{panel:"[class*='Cbir' i],[class*='SearchByImage' i]",button:"[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i],button:has(svg.search3__svg_camera),[role=button]:has(svg.search3__svg_camera),[aria-label*='görselle ara' i],[title*='görselle ara' i],[aria-label*='görsel yükle' i],[title*='görsel yükle' i],[aria-label*='fotoğrafla aramayı kullanarak' i]"},
   google:{panel:"div[jsname=QdEQIc],[class*=lens i],[data-lens-action]",input:"input[name='encoded_image'],input[jsname='pvR4Pb'],input[id*='lens' i],input[name*='lens' i]",button:"[data-lens-action],div[role=button][jsname=R5mgy],button:has(svg.hWdRGb),[role=button]:has(svg.hWdRGb),[aria-label*='Search by image' i],[title*='Search by image' i],[aria-label*='按图搜索'],[aria-label*='按图片搜索'],[aria-label*='Google Lens' i],[aria-label*='以圖片搜尋'],[aria-label*='使用圖片搜尋'],[aria-label*='依圖片搜尋'],[aria-label*='按圖片搜尋'],[title*='以圖片搜尋'],[aria-label*='以图搜图'],[aria-label*='以圖搜尋'],[aria-label*='以图搜索'],[aria-label*='画像で検索'],[aria-label*='Bild suchen' i],[aria-label*='recherche par image' i]",evidence:/lens|encoded_image|search.?by.?image|image.?search/i},
   bing:{panel:"#sbi_b,#sbi_bq,#sbi_upload,#sb_brtext,[id^=sb_img i],[id*=sbi i],[class*=sbi i],[data-testid*=visualsearch i],[class*=visual-search i]",input:"#sb_fileinput,#sbi_file,input[type=file][name*='sbi' i],input[type=file][id*='sbi' i],input[type=file][id*='visual' i]",button:"#sb_sbiv,#sbi_b,#sb_brtext,[data-testid*='visualsearch' i],[aria-label*='visual search' i],[aria-label*='search by image' i],[aria-label*='视觉搜索'],[aria-label*='使用图像搜索'],[aria-label*='按图搜索'],[aria-label*='以图搜图'],[title*='视觉搜索'],[title*='visual search' i],[title*='search by image' i]",evidence:/sbi|sb_fileinput|visual.?search|image.?search/i},
   baidu:{input:"input[type=file][name='image'],input[type=file][name='file'],input[type=file][id*='upload' i]",button:"[aria-label*='识图'],[title*='识图'],[aria-label*='上传图片'],[title*='上传图片'],[class*='upload-btn' i]",evidence:/upload|image.?search|image.?file|识图|上传图片/i},
@@ -277,25 +294,40 @@ function chooseControl(root,engine){
  const YANDEX_TR_BUTTON_SELECTOR="[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i],button.CbirPanel-FileControlsButton,[aria-label*='görselle ara' i],[title*='görselle ara' i],[aria-label*='görsel yükle' i],[title*='görsel yükle' i],[aria-label*='fotoğrafla aramayı kullanarak' i]";
  function scanProviderPanelInput(type,root){
   const spec=SPECIFIC[type],probe=queryDeepSnapshot(root,"input[type='file']",true);
-  const onlyCrossOrigin=!probe.complete&&probe.truncationReasons?.length>0&&
-    probe.truncationReasons.every(reason=>reason==="frame-cross-origin");
-  const metrics={fileInputs:probe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0,
-    probeComplete:probe.complete,excludedCrossOriginFrames:probe.excludedCrossOriginFrames||0,
-    scannedFrames:probe.scannedFrames||0,probeStrategy:"provider-panel-scoped"};
+  const onlyCrossOrigin=!probe.complete&&probe.truncationReasons?.length>0&&probe.truncationReasons.every(reason=>reason==="frame-cross-origin");
+  const metrics={fileInputs:probe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0,probeComplete:probe.complete,
+    excludedCrossOriginFrames:probe.excludedCrossOriginFrames||0,scannedFrames:probe.scannedFrames||0,probeStrategy:"provider-panel-scoped"};
   if(!probe.complete&&!onlyCrossOrigin)return incompleteProbe(probe,metrics);
+  const panelFor=node=>{
+    let dialogAncestor=null;try{dialogAncestor=node.closest?.("[role='dialog'],[aria-modal='true']")||null;}catch{}
+    if(dialogAncestor){
+      const dialogEvidence=String(dialogAncestor.innerText||dialogAncestor.textContent||"").slice(0,1600);
+      const dialogSemantic=/visual.?search|image.?search|search by image|upload (?:an? )?(?:image|photo)|add (?:an? )?(?:image|photo)|drag.{0,30}image|图片.{0,12}(?:上传|搜索)|画像.{0,12}(?:アップロード|検索)/i.test(dialogEvidence);
+      if(dialogSemantic&&!isNegativeEvidence(dialogEvidence))return true;
+    }
+    let current=node;
+    for(let depth=0;current&&depth<9;depth++,current=current.parentElement){
+      const attrs=[current.id,current.className,current.getAttribute?.("data-testid"),current.getAttribute?.("data-test-id"),current.getAttribute?.("aria-label"),current.getAttribute?.("title")].filter(Boolean).join(" ");
+      let exact=false;try{exact=Boolean(current.matches?.(spec.panel));}catch{}
+      if(exact)return true;
+      let dialog=false;try{dialog=Boolean(current.matches?.("[role='dialog'],[aria-modal='true']"));}catch{}
+      const dialogText=dialog?String(current.innerText||current.textContent||"").slice(0,1600):"";
+      const semantic=/visual.?search|image.?search|search by image|upload (?:an? )?(?:image|photo)|add (?:an? )?(?:image|photo)|drag.{0,30}image|图片.{0,12}(?:上传|搜索)|画像.{0,12}(?:アップロード|検索)/i.test(attrs+" "+dialogText);
+      if((dialog&&semantic)||/sbi|visual.?search|image.?search/i.test(attrs))return true;
+      if(isNegativeEvidence(attrs+" "+dialogText))return false;
+    }
+    return false;
+  };
   const eligible=[...new Set(probe.items)].filter(node=>{
-    let panel=false;try{panel=Boolean(node.closest?.(spec.panel));}catch{return false;}
     const accept=String(node.getAttribute?.("accept")||node.accept||"").toLowerCase();
-    return panel&&safeFileInput(node,{allowFile:true})&&
-      /image\/|\.(?:jpe?g|png|webp|gif|bmp|avif|heic|heif)/i.test(accept);
+    return panelFor(node)&&safeFileInput(node,{allowFile:true})&&(accept.includes("image/")||/\.(?:jpe?g|png|webp|gif|bmp|avif|heic|heif)/i.test(accept));
   });
-  metrics.eligibleInputs=eligible.length;metrics.rankedInputs=eligible.length;
+  metrics.eligibleInputs=eligible.length;metrics.rankedInputs=eligible.length;metrics.probeStrategy="provider-panel-or-semantic-dialog";
   if(eligible.length>1)return {status:"ambiguous",metrics};
   if(!eligible.length)return onlyCrossOrigin?incompleteProbe(probe,metrics):{status:"not-found",metrics};
   const input=eligible[0];
   return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,metrics};
  }
-
  function scanProviderEntryButton(type,root,selector=SPECIFIC[type].button){
   const frames=type==="google"||type==="bing"||type==="baidu";
   const probe=queryDeepSnapshot(root,selector,frames);
@@ -445,6 +477,24 @@ function chooseControl(root,engine){
   const countProbe=queryDeepSnapshot(root,"input[type='file']");
    if(!countProbe.complete)return incompleteProbe(countProbe,{fileInputs:countProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0});
    const metrics=exact?.metrics||{fileInputs:countProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0};
+  const structural=node=>{
+    const parts=[];let current=node;
+    for(let depth=0;current&&depth<9;depth++,current=current.parentElement)parts.push(current.id,current.className,current.getAttribute?.("data-test-id"),current.getAttribute?.("data-testid"),current.getAttribute?.("aria-label"),current.getAttribute?.("title"));
+    return parts.filter(Boolean).join(" ");
+  };
+  const imageInputs=countProbe.items.filter(node=>{
+    const accept=String(node.getAttribute?.("accept")||node.accept||"").toLowerCase(),details=evidence(node)+" "+structural(node);
+    return safeFileInput(node,{allowFile:true})&&!isNegativeEvidence(details)&&(accept.includes("image/")||/\.(?:jpe?g|png|webp|gif|bmp|avif|heic|heif)/i.test(accept))&&!node.closest?.("[hidden],[inert],[aria-hidden='true']");
+  });
+  const lensInputs=imageInputs.filter(node=>/lens-file-upload|lens.*(?:file|upload)/i.test(structural(node)));
+  const candidates=lensInputs.length?lensInputs:imageInputs;
+  metrics.eligibleInputs=imageInputs.length;metrics.rankedInputs=candidates.length;
+  if(candidates.length>1)return {status:"ambiguous",metrics};
+  const hasCreatePin=/create (?:a )?pin|创建图钉|创建 Pin/i.test(text);
+  if(candidates.length===1&&(!hasCreatePin||lensInputs.length===1)){
+    const input=candidates[0];
+    return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,metrics};
+  }
   const panel=PIN_PANEL_LABEL.test(text);
   if(panel)return {status:"panel-open",metrics};
   const recovery=/^(?:搜索新图片|搜尋新圖片|search (?:for )?(?:a )?new image|neues bild suchen|rechercher une nouvelle image|新しい画像を検索)$/i;
@@ -596,12 +646,18 @@ function chooseControl(root,engine){
     if(!loc||loc.protocol!=="https:"||loc.username||loc.password||loc.port||!["pic.sogou.com","image.sogou.com"].includes(loc.hostname))return {status:"unsupported"};
     if(/\/(?:login|signin|signup|register|account|captcha)(?:[./]|$)/i.test(loc.pathname)||root.querySelector("input[type=password],iframe[src*=captcha i]"))return {status:"login"};
   }
-  if(engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images")return kzSurface(root,engineId);
+  if(engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images"){
+    const hit=kzSurface(root,engineId);
+    if(["not-found","panel-open"].includes(hit.status)){const panel=yandexPanelInput(root);if(panel.status!=="not-found")return panel;}
+    return hit;
+  }
   // The Turkish route has one observed CBIR file-input identity. Never rank
   // arbitrary image/attachment inputs as a fallback for this provider.
   if(engineId==="yandex-tr"){
     const exact=exactHostInput("yandex-tr",root);
     if(exact)return exact;
+    const panel=yandexPanelInput(root);
+    if(panel.status!=="not-found")return panel;
     // Legacy TR entry is a dedicated CBIR/SearchByImage control, never a
     // generic site search or camera-looking button.
     return scanProviderEntryButton("yandex",root,YANDEX_TR_BUTTON_SELECTOR);
@@ -639,6 +695,7 @@ function chooseControl(root,engine){
   if(exact)return exact;
   const upload=rankedInputSurface(root,type);
   if(upload.status!=="not-found")return upload;
+  if(type==="yandex"){const panel=yandexPanelInput(root);if(panel.status!=="not-found")return panel;}
   const button=chooseControl(root,type);
   if(button?.status==="ambiguous")return button;
   if(button)return {status:"button-ready",button};

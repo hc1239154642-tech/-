@@ -645,8 +645,8 @@ function galleryRegionIdentity(engine){
   if(region==="uk"&&!id.startsWith("pinterest"))region="gb";
   let host="",localHost="";
   try{host=new URL(engine.home||engine.template).hostname;}catch{}
-  if(/^google-lens-(?:hk|uk|jp)$/.test(id))localHost="www.google.com.hk";
-  else if(/^google-lens(?:-|$)/.test(id))localHost="www.google.com";
+  const googleLocalHosts={"google-lens":"www.google.com","google-lens-hk":"www.google.com.hk","google-lens-jp":"www.google.co.jp","google-lens-uk":"www.google.co.uk","google-lens-de":"www.google.de","google-lens-fr":"www.google.fr","google-lens-ca":"www.google.ca","google-lens-au":"www.google.com.au"};
+  if(Object.hasOwn(googleLocalHosts,id))localHost=googleLocalHosts[id];
   else if(id==="yandex-kz"||id==="yandex-kz-reverse-images")localHost="yandex.kz";
   return {region:region.toUpperCase(),host,localHost};
 }

@@ -4,8 +4,8 @@ const source=fs.readFileSync('background.js','utf8');
 const start=source.indexOf('async function recoverCollectorGroup(');
 const end=source.indexOf('\nasync function createRetryCollectorTab(',start);
 assert.ok(start>=0&&end>start);
-async function run({owned=true,url='https://lens.example/results',groupId=7,confirmed={},other=false,retained=false,foreign=false,cached=false,emptyMapping=false,retainedGroup=7,race='',onUpdate=()=>{},recheck=false,receiptValid=true}={}){
- const tabs=new Map([[10,{id:10,url,groupId,windowId:3}], [11,{id:11,url:'https://other.example/results',groupId:8,windowId:3}]]);
+async function run({owned=true,url='https://lens.example/results',groupId=7,confirmed={},other=false,retained=false,foreign=false,cached=false,emptyMapping=false,retainedGroup=7,race='',onUpdate=()=>{},recheck=false,receiptValid=true,emptyTabs=false}={}){
+ const tabs=new Map(emptyTabs?[]:[[10,{id:10,url,groupId,windowId:3}], [11,{id:11,url:'https://other.example/results',groupId:8,windowId:3}]]);
  const owners=new Map(owned?[[10,{taskId:'task-1',engineId:'lens'}]]:[]);
  if(retained){tabs.set(12,{id:12,url:'https://lens.example/results',groupId:retainedGroup,windowId:3});owners.set(12,{taskId:foreign?'task-other':'task-1',engineId:'lens'});}
  let reads=0;
@@ -37,6 +37,9 @@ async function run({owned=true,url='https://lens.example/results',groupId=7,conf
 (async()=>{
  assert.equal((await run()).groupId,7,'owned initial search tab must recover original group without result receipt');
  assert.equal((await run({owned:false})).groupId,null,'unowned persisted tab ID cannot anchor group');
+ const noTabs=await run({owned:false,emptyTabs:true,emptyMapping:true});
+ assert.equal(noTabs.groupId,null,'deleting every search tab removes the physical group');
+ assert.equal(noTabs.windowId,3,'the verified gallery window remains the replacement-group anchor');
  assert.equal((await run({url:'https://unrelated.example/'})).groupId,null,'repurposed tab cannot anchor group');
  assert.equal((await run({groupId:-1})).groupId,null,'ungrouped page cannot claim a group');
  await assert.rejects(()=>run({other:true}),/AMBIGUOUS/,'different owned groups remain ambiguous');
@@ -55,7 +58,7 @@ async function run({owned=true,url='https://lens.example/results',groupId=7,conf
  assert.equal(updates,0,'pending verified tab must not modify group');
  assert.equal((await run({owned:false,confirmed:{lens:10},recheck:true})).groupId,7,'fresh exact receipt still anchors');
  await assert.rejects(()=>run({owned:false,confirmed:{lens:10},recheck:true,receiptValid:false}),/ORIGINAL_TASK_GROUP_CHANGED/,'stale confirmed receipt must not anchor');
- console.log('PASS 20 original group recovery cases');
+ console.log('PASS 21 original group recovery cases');
 })().catch(e=>{console.error(e);process.exitCode=1});
 
 
