@@ -62,7 +62,8 @@ A.ok(popup.includes('engine.id.match(/^(?:google-lens|yandex)-([a-z]{2})$/i)')&&
 A.ok(popupCss.includes('.engine-region-badge'),'regional icon badges must have visible popup styling');
 A.ok(gallery.includes('button.dataset.engineId = engine.id;')&&gallery.includes('button.dataset.region=identity.region;')&&gallery.includes('bindEngineTileGestures(button,engine);'),'engine icon tile order, region badge and click handler must share the same engine identity');
 A.ok(gallery.includes('button.setAttribute("aria-label",`${engine.name}'),'regional engine tile must expose the selected region in its accessible label');
-A.ok(background.includes('engine.id==="yandex-kz"?await withUploadTabFocus(workerTab.id,galleryTab.id,runReadiness):await runReadiness()'),'manual homepage picker must foreground the collector tab for the user gesture and restore the gallery after result readiness');
+A.ok(background.includes('fn=>engine.id==="yandex-kz"?fn():withUploadTabFocus(workerTab.id,galleryTab.id,fn)'),'automated KZ upload must not foreground a tab for a manual picker gesture');
+A.ok(!background.includes('engine.id==="yandex-kz"?await withUploadTabFocus(workerTab.id,galleryTab.id,runReadiness)'),'KZ readiness must not use the former manual-picker focus path');
 A.ok(background.includes('u.pathname==="/images/search"')&&background.includes('u.searchParams.get("rpt")==="imageview"')&&background.includes('u.searchParams.get("img_url")'),'Images submission route must be explicit and fenced');
 const runtime=fs.readFileSync('adapters/upload-runtime.js','utf8');
 A.ok(runtime.includes('target==="yandex-kz"||target==="yandex-kz-reverse-images"'),'canonical and legacy KZ IDs share one runtime state machine');
