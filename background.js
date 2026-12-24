@@ -1118,14 +1118,16 @@ async function getSettings() {
 }
 
 chrome.runtime.onInstalled.addListener(async (details) => {
-  if(details.reason==="install"){
-    // These are preferences, not granted website permissions. An explicit
-    // F4 activation click is still required for optional wildcard origins.
-    const defaults=await chrome.storage.local.get(["trustedVisualUpload","shortcutEnabled",...Object.keys(JingSouInitialSites.defaults)]);
+  if(details.reason==="install"||details.reason==="update"){
+    // Fill absent factory settings on install/update, but migrate only exact
+    // untouched factory defaults; customized engine choices/order are preserved.
+    const defaults=await chrome.storage.local.get(["trustedVisualUpload","shortcutEnabled","enabled","reverseEngineOrder",...Object.keys(JingSouInitialSites.defaults)]);
     const initial=JingSouInitialSites.missingInitialConfig(defaults);
-    if(defaults.trustedVisualUpload!==false)initial.trustedVisualUpload=false;
+    if(details.reason==="install"&&defaults.trustedVisualUpload!==false)initial.trustedVisualUpload=false;
     if(typeof defaults.shortcutEnabled!=="boolean")initial.shortcutEnabled=true;
-    if(Object.keys(initial).length)await chrome.storage.local.set(initial);
+    const migrated=JingSouInitialSites.migrateFactoryReverseDefaults(defaults);
+    const patch={...initial,...migrated};
+    if(Object.keys(patch).length)await chrome.storage.local.set(patch);
   }
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: "jingsou-root", title: "镜搜", contexts: ["all"] });

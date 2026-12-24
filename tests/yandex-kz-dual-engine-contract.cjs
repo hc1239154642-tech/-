@@ -6,7 +6,18 @@ const context={URL,URLSearchParams};
 vm.createContext(context);
 for(const file of ['engines.js','search-engine-capabilities.js','search-result-readiness.js','adapters/provider-readiness.js'])
   vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file});
+vm.runInContext(fs.readFileSync('initial-site-config.js','utf8'),context,{filename:'initial-site-config.js'});
 const catalog=vm.runInContext('ENGINE_CATALOG',context);
+const expectedDefaults=['google-lens','pinterest-lens','yandex','bing-visual'];
+A.deepEqual(Array.from(vm.runInContext('DEFAULT_ENABLED.reverse',context)),expectedDefaults,'fallback reverse defaults use one primary entry per brand in the requested order');
+const initialDefaults=context.JingSouInitialSites.defaults;
+A.deepEqual(Array.from(initialDefaults.enabled.reverse),expectedDefaults,'fresh install enables only the four brand-primary entries');
+A.deepEqual(Array.from(initialDefaults.reverseEngineOrder.slice(0,4)),expectedDefaults,'fresh install orders the four brand-primary entries first');
+const migrated=context.JingSouInitialSites.migrateFactoryReverseDefaults({enabled:{reverse:['pinterest-lens-uk','pinterest-lens','pinterest-lens-us','pinterest-lens-de','pinterest-lens-fr','pinterest-lens-jp']},reverseEngineOrder:['google-lens','google-lens-hk','google-lens-jp','google-lens-uk','google-lens-de','yandex']});
+A.deepEqual(Array.from(migrated.enabled.reverse),expectedDefaults,'exact untouched legacy factory selection migrates to four primary entries');
+A.deepEqual(Array.from(migrated.reverseEngineOrder.slice(0,4)),expectedDefaults,'exact untouched legacy factory order migrates to four primary entries');
+const customized={enabled:{reverse:['pinterest-lens-jp','yandex-by']},reverseEngineOrder:['yandex-by','pinterest-lens-jp']};
+A.deepEqual(context.JingSouInitialSites.migrateFactoryReverseDefaults(customized),{},'customized engine selection and order are never overwritten');
 A.equal(catalog.length,105,'formal engine catalog must contain 105 entries');
 const home=catalog.find(x=>x.id==='yandex-kz');
 const images=catalog.find(x=>x.id==='yandex-kz-reverse-images');

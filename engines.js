@@ -192,7 +192,7 @@ function jingsouManagedSiteGroup(engine,assignments,catalog=ENGINE_CATALOG){
 }
 
 const DEFAULT_ENABLED = {
-  reverse: ["google-lens", "google-lens-hk", "google-lens-jp", "google-lens-uk", "google-lens-de", "bing-visual", "yandex", "yandex-ru", "yandex-tr", "yandex-kz", "yandex-kz-reverse-images", "yandex-by", "yandex-uz", "yandex-az", "yandex-md", "yandex-am", "tineye", "baidu", "lenso", "pinterest-lens", "lianty", "3d66-image", "sogou-visual"],
+  reverse: ["google-lens", "pinterest-lens", "yandex", "bing-visual"],
   keyword: ["google-images", "yandex-images", "bing-images", "baidu-images", "sogou-images", "so-images", "duckduckgo-images", "flickr", "pinterest", "mungfali", "xiaohongshu", "huaban", "wechat-search"],
   design: ["3d66", "jjkjnet", "znzmo-3d", "znzmo-su", "znzmo-cad", "znzmo-picture"]
 };

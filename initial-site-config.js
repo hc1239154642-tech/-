@@ -63,16 +63,17 @@
       "znzmo-picture"
     ],
     "reverse": [
-      "pinterest-lens-uk",
+      "google-lens",
       "pinterest-lens",
-      "pinterest-lens-us",
-      "pinterest-lens-de",
-      "pinterest-lens-fr",
-      "pinterest-lens-jp"
+      "yandex",
+      "bing-visual"
     ]
   },
   "reverseEngineOrder": [
     "google-lens",
+    "pinterest-lens",
+    "yandex",
+    "bing-visual",
     "google-lens-hk",
     "google-lens-jp",
     "google-lens-uk",
@@ -118,4 +119,19 @@
     "jjkjnet-visual",
     "sogou-visual"
   ]
-};function missingInitialConfig(current){return Object.fromEntries(Object.entries(defaults).filter(([k])=>!Object.prototype.hasOwnProperty.call(current,k)).map(([k,v])=>[k,JSON.parse(JSON.stringify(v))]));} const api={defaults,missingInitialConfig};if(typeof module==="object"&&module.exports)module.exports=api;root.JingSouInitialSites=api;})(globalThis);
+};function missingInitialConfig(current){return Object.fromEntries(Object.entries(defaults).filter(([k])=>!Object.prototype.hasOwnProperty.call(current,k)).map(([k,v])=>[k,JSON.parse(JSON.stringify(v))]));} 
+function migrateFactoryReverseDefaults(current){
+ const patch={};
+ const enabled=current?.enabled;
+ const oldEnabled=["pinterest-lens-uk","pinterest-lens","pinterest-lens-us","pinterest-lens-de","pinterest-lens-fr","pinterest-lens-jp"];
+ if(enabled&&Array.isArray(enabled.reverse)&&JSON.stringify(enabled.reverse)===JSON.stringify(oldEnabled)){
+  patch.enabled={...enabled,reverse:["google-lens","pinterest-lens","yandex","bing-visual"]};
+ }
+ const order=current?.reverseEngineOrder;
+ const oldOrderPrefix=["google-lens","google-lens-hk","google-lens-jp","google-lens-uk"];
+ if(Array.isArray(order)&&oldOrderPrefix.every((id,index)=>order[index]===id)){
+  patch.reverseEngineOrder=["google-lens","pinterest-lens","yandex","bing-visual",...order.filter(id=>!["google-lens","pinterest-lens","yandex","bing-visual"].includes(id))];
+ }
+ return patch;
+}
+const api={defaults,missingInitialConfig,migrateFactoryReverseDefaults};if(typeof module==="object"&&module.exports)module.exports=api;root.JingSouInitialSites=api;})(globalThis);

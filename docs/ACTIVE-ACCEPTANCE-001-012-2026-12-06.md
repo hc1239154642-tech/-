@@ -1,3 +1,14 @@
+## 2026-12-24｜PR102-BATCH-19｜反向搜图默认入口收敛为四品牌首入口
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `5ed1aacc8d3001b5b6b10ba4d30580d4922fcba2` / Manifest 4.0.0.28。
+- **用户目标**：新安装默认只勾选 Google、Pinterest、Yandex、Bing 各自首个品牌入口，顺序固定为 `google-lens → pinterest-lens → yandex → bing-visual`；不再默认勾选 Pinterest 的六个地区入口。
+- **源码修改**：同步修改 `DEFAULT_ENABLED.reverse` 与 `initial-site-config.js` 新安装选择和排序。增加严格工厂默认迁移：仅当已存选择数组精确等于旧版六项 Pinterest 工厂默认时替换为四个品牌首入口；仅当旧排序前四项精确等于旧版 Google 地区默认前缀时，将四个品牌首入口置顶。非工厂自定义选择/排序保持原样。
+- **回归**：扩展 `tests/yandex-kz-dual-engine-contract.cjs`，验证 fallback、新安装默认、四品牌顺序、旧工厂默认迁移及自定义配置不被覆盖。当前工具侧 JavaScript 语法检查 PASS，迁移逻辑 V8 直接执行 PASS；原生 Node CJS、Guard、PR Actions 尚未执行。
+- **当前变更 Blob**：`engines.js` `8810e098d60c5af7deae9bc4c2382e706e7d7867`；`initial-site-config.js` `814a08dba6db637e368f7eca60ea43e861918811`；`background.js` `f7ae58e2b0e1cffc40ff91df8e42145a537431c8`；`tests/yandex-kz-dual-engine-contract.cjs` `e894c25f5baf89b1b2d117da1d5552a349cd1193`；Guard 已同步更新源码、测试与活动台账精确身份引用。
+- **验收边界**：本项尚未提交；F4 实际自动启用、Yandex KZ 首页手动入口退役、Yandex TR 用户要求的 `/images/` 路由及真实地区上传仍未收口；不得把本项局部验证写成整个批次完成。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-18｜Yandex TR 上传入口收窄到正式 CBIR 路由
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `7821bdbff5b773d00dc4e280332fe7febc438ab8`。
