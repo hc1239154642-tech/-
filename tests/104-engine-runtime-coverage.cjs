@@ -137,7 +137,7 @@ assert.equal(report.filter(x=>x.execution==='UNKNOWN_MODE').length,0,'all produc
 assert.equal(report.filter(x=>x.execution==='KEYWORD_SUBMISSION').length,report.filter(x=>x.mode==='keyword').length,'all keyword-mode engines must be classified as keyword submission');
 assert.equal(report.filter(x=>x.category==='reverse').length,summary.uploadRule.reverseApplicable.direct+summary.uploadRule.reverseApplicable.inherited+summary.uploadRule.reverseApplicable.none,'reverse upload applicability must be counted explicitly');
 assert.deepEqual(summary.gaps.reverseUploadRuleMissing,[],'every URL-mode reverse engine must have an upload rule or be explicitly blocked');
-assert.deepEqual(summary.gaps.reverseAssistWithoutUploadRule.map(x=>x.id).sort(),['jjkjnet-visual','yandex-ge','yandex-kz','znzmo-visual'].sort(),'manual-assist entries must remain separate from executable upload gaps');
+assert.deepEqual(summary.gaps.reverseAssistWithoutUploadRule.map(x=>x.id).sort(),['jjkjnet-visual','yandex-ge','znzmo-visual'].sort(),'manual-assist entries must remain separate from executable upload gaps');
 assert.ok(summary.gaps.genericResultFallbackOnly.length>0,'generic keyword fallback must remain visible as a non-site-specific parser risk');
 assert.ok(summary.gaps.paginationEvidenceMissing.length>0,'unspecified continuation must remain visible despite the legacy guarded fallback');
 assert.equal(summary.gaps.paginationRuleEvidenceMissing.length,12,'declared continuation rules without a source reference must remain explicit');
