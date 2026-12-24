@@ -2,11 +2,13 @@
 const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=process.env.REVIEW_SOURCE||path.join(__dirname,'..'),bg=fs.readFileSync(path.join(root,'background.js'),'utf8'),R=require(path.join(root,'search-result-readiness.js'));
 const P=require('../adapters/google-region-policy.js');
-const start=bg.indexOf('function allowedRegionalEntry('),end=bg.indexOf('async function assertUploadTarget(',start);A.ok(start>=0&&end>start);
+const start=bg.indexOf('function allowedRegionalEntry('),end=bg.indexOf('async function probeDirectUploadControl(',start);A.ok(start>=0&&end>start);
 const g={id:'google-lens',category:'reverse',template:'https://lens.google.com/uploadbyurl?url={imageUrl}'},uk={...g,id:'google-lens-uk',template:'https://lens.google.com/uploadbyurl?hl=en-GB&gl=GB&url={imageUrl}'},b={id:'bing-visual',category:'reverse'},bus={...b,id:'bing-visual-us',home:'https://www.bing.com/images?mkt=en-US&setlang=en'};
 let tab,current=true,assertions=0,fail=[];
-const ctx=vm.createContext({URL,JingSouGoogleRegionPolicy:P,uploadHome:e=>e.id.startsWith('google-lens')?P.home(e):e.home||'https://www.bing.com/images',isYandexSearchHost:()=>false,requireCollectorTab:async()=>tab,assertUploadTarget:async(_id,url,isCurrent)=>{if(!await isCurrent()||tab.url!==url||tab.pendingUrl)throw Error('UPLOAD_TARGET_CHANGED');assertions++;},setTimeout:f=>{f();return 1;}});
+const ctx=vm.createContext({URL,JingSouGoogleRegionPolicy:P,chrome:{tabs:{async get(id){return tab&&tab.id===id?tab:null;}}},uploadHome:e=>e.id.startsWith('google-lens')?P.home(e):e.home||'https://www.bing.com/images',isYandexSearchHost:()=>false,requireCollectorTab:async()=>tab,setTimeout:f=>{f();return 1;}});
 vm.runInContext(bg.slice(start,end),ctx);
+const rulesCtx=vm.createContext({URL});vm.runInContext(fs.readFileSync(path.join(root,'adapters/upload-rules.js'),'utf8'),rulesCtx);const rules=rulesCtx.JingSouUploadRules;
+const visualSource=fs.readFileSync(path.join(root,'adapters/visual-entry.js'),'utf8');
 async function check(name,fn){try{await fn();console.log('PASS',name)}catch(e){fail.push(name);console.log('FAIL',name,e.message)}}
 (async()=>{
  for(const [e,original,next] of [[b,'https://www.bing.com/images','https://bing.com/images'],[bus,bus.home,'https://bing.com/images/?setlang=en&mkt=en-US'],[g,'https://www.google.com/','https://google.com/'],[uk,P.home(uk),'https://google.co.uk/?gl=GB&hl=en-GB']])await check('legitimate alias '+e.id,async()=>{tab={id:7,url:next,status:'complete'};A.equal(await ctx.resolveQueuedEntry(7,e,original,()=>current),next)});
@@ -16,8 +18,17 @@ async function check(name,fn){try{await fn();console.log('PASS',name)}catch(e){f
  await check('pending navigation rejected',async()=>{tab={id:7,url:'https://bing.com/images',pendingUrl:'https://bing.com/search?q=x',status:'loading'};await A.rejects(()=>ctx.resolveQueuedEntry(7,b,ctx.uploadHome(b),()=>current))});
  await check('cancelled task rejected',async()=>{current=false;tab={id:7,url:'https://bing.com/images',status:'complete'};await A.rejects(()=>ctx.resolveQueuedEntry(7,b,ctx.uploadHome(b),()=>current));current=true});
  for(const id of ['bing-visual','bing-visual-us','bing-visual-uk','bing-visual-de','bing-visual-fr','bing-visual-jp','bing-visual-ca','bing-visual-au','bing-visual-hk'])await check('result route both aliases '+id,()=>{for(const host of ['bing.com','www.bing.com']){A.equal(R.resultRoute(id,`https://${host}/images/searchbyimage?cbir=sbi`),true);A.equal(R.resultRoute(id,`https://${host}/search?bcid=abcd1234&FORM=SBIIRP`),true);A.equal(R.resultRoute(id,`https://${host}/images/search?q=tree`),false);A.equal(R.resultRoute(id,`https://${host}/images/search?cbir=sbi&cbir=sbi`),false)}A.equal(R.resultRoute(id,'https://evil.bing.com/images/searchbyimage?cbir=sbi'),false)});
+ await check('Pinterest regional host map and Japanese camera labels',()=>{A.equal(rules.hosts['jp.pinterest.com'],'pinterest-lens-jp');A.equal(rules.hosts['uk.pinterest.com'],'pinterest-lens-uk');A.equal(rules.canonicalEngineId('pinterest-lens-jp'),'pinterest-lens');A.equal(rules.canonicalEngineId('pinterest-lens-uk'),'pinterest-lens');A.equal(rules.canonicalEngineId('bing-visual-uk'),'bing-visual');A.equal(rules.canonicalEngineId('bing-visual-au'),'bing-visual');A.ok(visualSource.includes('画像で検索')&&visualSource.includes('画像から検索'));});
+ const regionSpecs=[
+  {id:'pinterest-lens-jp',home:'https://jp.pinterest.com/lens-search/',selector:"#lens-file-upload[data-test-id='lens-file-upload'][type='file']"},
+  {id:'pinterest-lens-uk',home:'https://uk.pinterest.com/lens-search/',selector:"#lens-file-upload[data-test-id='lens-file-upload'][type='file']"},
+  {id:'bing-visual-uk',home:'https://www.bing.com/images?mkt=en-GB&setlang=en-gb',selector:'#sb_fileinput[type=file],#sbi_file[type=file]'},
+  {id:'bing-visual-au',home:'https://www.bing.com/images?mkt=en-AU&setlang=en',selector:'#sb_fileinput[type=file],#sbi_file[type=file]'}
+ ];
+ for(const spec of regionSpecs)await check('exact regional upload route '+spec.id,async()=>{const engine={id:spec.id,category:'reverse',home:spec.home};tab={id:7,url:spec.home,status:'complete'};A.equal(await ctx.resolveQueuedEntry(7,engine,spec.home,()=>current),spec.home);A.equal(ctx.directUploadSelector(engine,spec.home),spec.selector);});
+ await check('cross-market Pinterest and Bing upload rebinding rejected',async()=>{const jp={id:'pinterest-lens-jp',category:'reverse',home:'https://jp.pinterest.com/lens-search/'},ukPin='https://uk.pinterest.com/lens-search/';tab={id:7,url:ukPin,status:'complete'};await A.rejects(()=>ctx.resolveQueuedEntry(7,jp,jp.home,()=>current),/UPLOAD_TARGET_HOST_MISMATCH/);A.equal(ctx.directUploadSelector(jp,ukPin),null);const ukBing={id:'bing-visual-uk',category:'reverse',home:'https://www.bing.com/images?mkt=en-GB&setlang=en-gb'},auBing='https://www.bing.com/images?mkt=en-AU&setlang=en';tab={id:7,url:auBing,status:'complete'};await A.rejects(()=>ctx.resolveQueuedEntry(7,ukBing,ukBing.home,()=>current),/UPLOAD_TARGET_HOST_MISMATCH/);A.equal(ctx.directUploadSelector(ukBing,auBing),null);});
  await check('exact apex host permission',()=>A.ok(JSON.parse(fs.readFileSync(path.join(root,'manifest.json'))).host_permissions.includes('https://bing.com/*')));
- console.log('TOTAL',30-fail.length,'/30; failures',fail.length);if(fail.length)process.exitCode=1;
+ console.log('TOTAL',36-fail.length,'/36; failures',fail.length);if(fail.length)process.exitCode=1;
 })().catch(e=>{console.error(e);process.exitCode=1});
 
 
