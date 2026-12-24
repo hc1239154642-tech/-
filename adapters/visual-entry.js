@@ -546,7 +546,6 @@ function chooseControl(root,engine){
    // Yandex KZ reverse-image upload is supported only on its Images surface;
    // the homepage camera is retired and must never be clicked or treated as upload-ready.
    if(!routeOk)return {status:"unsupported",metrics:{probeStrategy:"kz-images-route-only",route:loc?.pathname||""}};
-   if(!routeOk)return {status:"not-found",metrics:{probeStrategy:"kz-images-route-fence"}};
    // Yandex KZ Images has two observed, provider-owned file-input
    // identities. Check those exact controls before traversing a potentially
    // very large recommendation DOM; generic scan truncation is not evidence
