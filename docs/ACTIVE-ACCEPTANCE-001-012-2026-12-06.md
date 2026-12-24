@@ -1,3 +1,16 @@
+## 2026-12-24｜PR102-BATCH-39｜并发恢复测试夹具依赖补齐
+
+- **触发证据**：自动 PR 工作流 Download evidence consistency regression（Run 51585267093，对应第一阶段提交 fcec4b08d6293b3e210ca1d1c75a5e4e4eca6878）在 tests/main-v4-concurrent-engine-recovery.cjs 的 R3.6 用例失败，错误为 JingSouTaskRuntime is not defined。该测试从 background.js 抽取函数并通过 new Function 构造隔离执行环境，没有把新增的 multi-engine-task-runtime.js 和既有 resource/identity.js 注入依赖表；这是测试夹具依赖缺失，不是浏览器 MV3 importScripts 缺失。
+- **根因修复**：
+  - 并发恢复 fixture 的 deps 注入 JingSouTaskRuntime 与 JingSouIdentity，使测试执行环境与真实 background 的依赖关系一致。
+  - 原 R3.6 checkpoint digest 断言同步纳入 attemptId，并验证检查点 attemptId 与持久化 managerJob.runtime.attemptId 一致，避免测试仍按旧证明材料误报。
+  - 不降低断言，不跳过并发恢复测试，不把该失败改为允许失败。
+- **状态**：修复源码与 Guard pin 已准备并提交到 PR 分支；本次不手动运行测试。此前 fcec4b0 的 Main V4 工作流因后续提交被取消；c3a827d 自动工作流的结果应按最终 HEAD 重新核查，不能把旧 run 的 6/7 断言结果当作本次通过。
+- **精确测试 Blob**：tests/main-v4-concurrent-engine-recovery.cjs 85c182d1612772e8b71caba7603b7f231a8c4cb7。其 Guard AUTHORIZED/PINNED_FILES 将同步更新。
+- **预检记录**：skill_version=V1.13.0；skill_commit=8a6c02710ae949cced791cace92f835462da2d42；project_baseline_commit=c3a827d645d52c20e4770a3382adfc216a8f4ac4；preflight_stage=FIX；matched_ids=ANTI-FAIL-10,16,18；unknown_ids=NONE；new_anti_pattern=NONE。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-38｜批量搜索任务运行时与证据接入
 
 - **开工基线**：PR #102 / `fix/v4-host-feedback-20261207`，本批写入前 HEAD `fcec4b08d6293b3e210ca1d1c75a5e4e4eca6878`；PR 仍 OPEN / Draft。承接 BATCH-37 的 Engine Run v2，不另建任务系统。
