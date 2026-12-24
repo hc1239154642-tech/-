@@ -528,7 +528,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/main-v4-upload-file-identity.cjs', 'blob': ('100644', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '1c747fb9025163cb0f4851b7cd4080705990ebb5')},
-            {'path': 'tests/main-v4-visual-upload-recovery.cjs', 'blob': ('100644', 'c4b50fcb167a6a5e61b79fd19903fddf458dbad2')},
+            {'path': 'tests/main-v4-visual-upload-recovery.cjs', 'blob': ('100644', 'd51b09df693af638f0ff7fb5e8f8ac97af546ce2')},
         ],
 
 
@@ -797,7 +797,7 @@ AUTHORIZED = {
     },
     'docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv': {
         'before': None,
-        'after': ('100644', '01cf8738871bf47409b70aa7e1d1c8520051be4a'),
+        'after': ('100644', '974390b20bb708d590215076a3a5a365e906be72'),
         'test': 'tests/engine-registry.cjs',
         'test_blob': ('100644', '49234f0cd1fff9277f0b9c49cfa5bfaad11a5787'),
 
@@ -2244,9 +2244,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-visual-upload-recovery.cjs': {
         'before': None,
-        'after': ('100644', 'c4b50fcb167a6a5e61b79fd19903fddf458dbad2'),
+        'after': ('100644', 'd51b09df693af638f0ff7fb5e8f8ac97af546ce2'),
         'test': 'tests/main-v4-visual-upload-recovery.cjs',
-        'test_blob': ('100644', 'c4b50fcb167a6a5e61b79fd19903fddf458dbad2'),
+        'test_blob': ('100644', 'd51b09df693af638f0ff7fb5e8f8ac97af546ce2'),
 
 
 
@@ -2409,7 +2409,7 @@ AUTHORIZED = {
             {'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')},
             {'path': 'tests/main-v4-upload-evidence.cjs', 'blob': ('100644', 'da488da232c05f5c1b19de0c72a6f66acc6133f1')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '1c747fb9025163cb0f4851b7cd4080705990ebb5')},
-            {'path': 'tests/main-v4-visual-upload-recovery.cjs', 'blob': ('100644', 'c4b50fcb167a6a5e61b79fd19903fddf458dbad2')},
+            {'path': 'tests/main-v4-visual-upload-recovery.cjs', 'blob': ('100644', 'd51b09df693af638f0ff7fb5e8f8ac97af546ce2')},
         ],
 
 
@@ -2546,7 +2546,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '050d98f0c678e58c9172d670f54aaf28f72a06cf'),
+        'after': ('100644', '42ce4de752c36e09695c7b8ed80f27db0486c3ba'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', 'aa5aee84c6233002bdd92cc2d29dd4a8b0841f79')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', '9b00c02c4b14e074e144858c37f26c923a614081')},
@@ -2583,7 +2583,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-legacy-a35eb3a2.cjs', 'blob': ('100644', 'd864d146b2a692f756b70e525215393b98615729')},
             {'path': 'tests/main-v4-legacy-bf199538.cjs', 'blob': ('100644', 'f1636f7a9f905ca636af10f00d7dc141b801df0e')},
             {'path': 'tests/google-image-source-provenance.cjs', 'blob': ('100644', '25c4d226fac8558ba7de682fdf4a873bbeafbe2a')},
-            {'path': 'tests/main-v4-visual-upload-recovery.cjs', 'blob': ('100644', 'c4b50fcb167a6a5e61b79fd19903fddf458dbad2')},
+            {'path': 'tests/main-v4-visual-upload-recovery.cjs', 'blob': ('100644', 'd51b09df693af638f0ff7fb5e8f8ac97af546ce2')},
         ],
 
 
@@ -3075,7 +3075,7 @@ AUTHORIZED = {
     },
     'adapters/upload-rules.js': {
         'before': ('100644', '302f240a1aa04bacacad00d98c06ae453308a65c'),
-        'after': ('100644', '0d7db996b697533b99b7539fc34dbacf4e20cc80'),
+        'after': ('100644', '741dbd921abf5d42f5335924b279a7d38e690780'),
         'tests': [
             {'path': 'tests/yandex-upload-selector-evidence.cjs', 'blob': ('100644', '1a843a42e3890c7741f3f98a5ee0f8eb6a1732ba')},
         ],
@@ -3598,7 +3598,7 @@ PINNED_FILES = (
     ('tests/main-v4-bookmark-gallery-bridge.cjs', 'fe8e640dc765247d355c4ebfb4116d78ab24144b'),
     ('tests/main-v4-concurrent-engine-recovery.cjs', '9acf3aa94e50af91f44d924aa1dc5eea262cae10'),
     ('tests/main-v4-lens-viewport-coverage.cjs', 'd95059e54d0737074b0a7f3d2e059492534fe74f'),
-    ('tests/main-v4-visual-upload-recovery.cjs', 'c4b50fcb167a6a5e61b79fd19903fddf458dbad2'),
+    ('tests/main-v4-visual-upload-recovery.cjs', 'd51b09df693af638f0ff7fb5e8f8ac97af546ce2'),
     ('tests/main-v4-upload-evidence.cjs', 'da488da232c05f5c1b19de0c72a6f66acc6133f1'),
     ('tests/v4-workspace-integration.cjs', 'a0694f4801a75e9e3dd191ace22f21ba73316a76'),
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
@@ -3690,7 +3690,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'e8bc120597897f0b13997d2832ebca5729e12a5f'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '7f94df0c53113baf4390f9bac895e3ad15ecfe9d'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '20f05811f56096efc089e53273f2c90f240db62e'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', 'c16e3e3863b7eed1596b97d56663dd25bad17166'),

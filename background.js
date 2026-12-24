@@ -2868,7 +2868,11 @@ function allowedRegionalEntry(engine,url){
       }
       return [...u.searchParams.keys()].every(k=>keys.includes(k))&&[...home.searchParams.keys()].every(k=>keys.includes(k))&&keys.every(k=>u.searchParams.getAll(k).length<=1&&home.searchParams.getAll(k).length<=1&&u.searchParams.get(k)===home.searchParams.get(k));
     }
-    if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return /^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/.test(u.hostname)&&/^\/(?:[a-z]{2}\/)?lens-search\/?$/.test(u.pathname)&&!u.search;
+    if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)){
+      const home=new URL(uploadHome(engine));
+      const hostMatches=u.hostname===home.hostname||(engine.id==="pinterest-lens"&&u.hostname==="www.pinterest.com");
+      return !u.hash&&hostMatches&&/^\/(?:[a-z]{2}\/)?lens-search\/?$/.test(u.pathname)&&!u.search;
+    }
     if(engine.id==="yandex-tr"&&engine.category==="reverse")return !u.hash&&["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)&&(
       ["/","/gorsel","/gorsel/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>["source","from"].includes(k))||
       isYandexTrUploadRoute(engine,u.href));
@@ -2878,7 +2882,12 @@ function allowedRegionalEntry(engine,url){
       if(["/images","/images/"].includes(u.pathname))return [...u.searchParams.keys()].every(k=>k==="source"||k==="from");
       return u.pathname==="/images/search"&&u.searchParams.get("rpt")==="imageview"&&!!u.searchParams.get("img_url")&&u.searchParams.getAll("rpt").length===1&&u.searchParams.getAll("img_url").length===1&&[...u.searchParams.keys()].every(k=>k==="rpt"||k==="img_url");
     }
-    if(engine.category==="reverse"&&/^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engine.id)&&isYandexSearchHost(u.hostname))return ["/","/images","/images/","/gorsel","/gorsel/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>k==="source"||k==="from")||(["/images/search","/gorsel/search"].includes(u.pathname)&&u.searchParams.get("rpt")==="imageview"&&[...u.searchParams.keys()].every(k=>k==="rpt"));
+    if(engine.category==="reverse"&&/^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engine.id)&&isYandexSearchHost(u.hostname)){
+      const expectedHost=new URL(uploadHome(engine)).hostname.replace(/^www\./,"");
+      if(u.hostname.replace(/^www\./,"")!==expectedHost)return false;
+      return ["/","/images","/images/","/gorsel","/gorsel/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>k==="source"||k==="from")||
+        (["/images/search","/gorsel/search"].includes(u.pathname)&&u.searchParams.get("rpt")==="imageview"&&[...u.searchParams.keys()].every(k=>k==="rpt"));
+    }
   }catch{}return false;
 }
 async function resolveQueuedEntry(tabId,engine,original,isCurrent){

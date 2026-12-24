@@ -1,3 +1,15 @@
+## 2026-12-24｜PR102-BATCH-14｜区域上传路由合同与 KZ 双入口 CI 修正
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / 实际分支 HEAD `68be4109e2e8c4138de75afc0d5fbdc132796007` / Manifest 4.0.0.28。
+- **CI 实证根因**：Main V4 run `51537163672` / Job `159277092240` 的 CJS gate 报 `yandex-upload-selector-evidence.cjs`：`yandex-kz` 首页手动 Native Picker 不应出现在通用自动上传规则；同 Job 的 `engine-registry.cjs` 又因直接上传规则计数 35 而非 34 失败。Download evidence run `51537163655` / Job `159277092253` 的 145-row capability-map 断言报 KZ 显示名与入口模式不一致（引擎目录为首页手动入口，CSV 却记录为 Images 自动入口）。
+- **源码修正**：从 `adapters/upload-rules.js` 移除 `yandex-kz` 首页手动入口的通用自动上传规则；保留 `yandex-kz-reverse-images` 的两个精确网页文件输入身份和 60 秒面板初始化时限。KZ 首页仍由现有专用 Native Host/用户手动选择路径处理；不合并双入口、不关闭 Native Messaging 授权。
+- **数据修正**：将 145 行能力表中的 `yandex-kz` 行恢复为正式目录真实定义：名称“Yandex KZ 首页相机（手动）”、模式 `assist`、入口 `https://yandex.kz/?source=tabbar`、通用自动上传规则 `none`。KZ Images 行维持独立正式引擎。
+- **地区隔离**：Pinterest 区域引擎仅接受其目录配置的 Lens 地区主机（基础入口保留国际 www 别名）；Yandex 国家引擎仅接受其 `uploadHome` 对应国家主机（允许 www 前缀差异）；Bing 市场的 `mkt/setlang` 必须与目录配置完全一致。新增离线路由矩阵覆盖 Google 八地区、Bing 九项、Pinterest 六项和 Yandex 各国家入口，并验证错市场/错主机/未知 query fail-closed。
+- **路由约束**：Yandex TR 继续使用 `/gorsel/search?rpt=imageview`；KZ 首页与 KZ Images 继续双入口独立；不将 TR 改为 `/images`，不将 KZ 首页加入通用 UploadRules。
+- **补丁身份**：`background.js` Blob `42ce4de752c36e09695c7b8ed80f27db0486c3ba`；`adapters/upload-rules.js` Blob `741dbd921abf5d42f5335924b279a7d38e690780`；`docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv` Blob `974390b20bb708d590215076a3a5a365e906be72`；`tests/main-v4-visual-upload-recovery.cjs` Blob `d51b09df693af638f0ff7fb5e8f8ac97af546ce2`。上述仍是待提交补丁身份，不代表 CI 结果。
+- **验收边界**：本轮补丁以 `68be4109...` 为父提交，CJS/Guard/Actions 尚待新提交执行。Google/Bing/Pinterest/Yandex 实际站点上传、Windows Chrome Native Host/OS Picker 与用户报告的 UK/AU、JP/UK 实机复测仍 NOT_RUN。PR 保持 OPEN / DRAFT / TEST-ONLY，不合并、不发布、不打包。
+
+
 ## 2026-12-24｜PR102-BATCH-13｜上传路由与 Gallery 任务窗口恢复（恢复双入口契约）
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `78aa28c65bd709c68d86c6393ec345a6ef185c5e` / Manifest 4.0.0.28。此记录替换此前错误的旧 HEAD、KZ 单入口、TR `/images/` 与 F4 全站自动授权说明。

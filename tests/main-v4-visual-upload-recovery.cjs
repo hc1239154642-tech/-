@@ -1,4 +1,4 @@
-const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 const files=Object.fromEntries(["adapters/visual-entry.js","adapters/upload-runtime.js","adapters/upload-confirmation.js","adapters/upload-rules.js","background.js","search-result-readiness.js","adapters/provider-readiness.js"].map(path=>[path,fs.readFileSync(path,"utf8")]));
 function testEntry(files){
  let n=0;const check=(x,m)=>{if(!x)throw Error(m)};
@@ -261,4 +261,76 @@ test("regional Google, Bing and Pinterest direct selectors match the exact runti
  assert.equal(await wrong.run(),false,"wrong regional selector must fail closed");
  assert.equal(wrong.result().writes,0,"wrong selector must not mutate file input");
  assert.equal(wrong.result().evidence.errorCode,"UPLOAD_TARGET_CHANGED");
+});
+
+test("regional upload routes preserve configured markets and reject cross-region entry pages",()=>{
+ const bg=files["background.js"];
+ const extract=(start,end,label)=>{
+  const a=bg.indexOf(start),b=bg.indexOf(end,a);
+  assert.ok(a>=0&&b>a,label+" source bounds");
+  return bg.slice(a,b);
+ };
+ const helpers=[
+  extract("function uploadHome(engine) {","\nfunction shouldAutoUploadLocalImage","uploadHome"),
+  extract("function isYandexSearchHost(host) {","\n\nfunction recordEngineDiagnostic","Yandex host policy"),
+  extract("function isYandexTrUploadRoute(engine,raw){","\nfunction directUploadSelector","Yandex TR route"),
+  extract("function allowedRegionalEntry(engine,url){","\nasync function resolveQueuedEntry","regional entry policy"),
+  extract("function directUploadSelector(engine,entryUrl){","\nasync function probeDirectUploadControl","direct upload selector")
+ ].join("\n");
+ const policy=require("../adapters/google-region-policy.js");
+ const api=new Function("JingSouGoogleRegionPolicy","URL",helpers+
+  "\nreturn {uploadHome,allowedRegionalEntry,directUploadSelector};")(policy,URL);
+ const catalog=new Function("URL",fs.readFileSync("engines.js","utf8")+"\nreturn ENGINE_CATALOG;")(URL);
+ const get=id=>{const row=catalog.find(x=>x.id===id);assert.ok(row,"catalog engine "+id);return row;};
+ const googleIds=["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au"];
+ const googleSelector="input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]";
+ for(const id of googleIds){
+  const engine=get(id),home=api.uploadHome(engine);
+  assert.ok(home.startsWith("https://"),id+" regional home");
+  assert.equal(api.allowedRegionalEntry(engine,home),true,id+" exact Google market home");
+  assert.equal(api.directUploadSelector(engine,home),googleSelector,id+" exact Google upload selector");
+  const unknown=new URL(home);unknown.searchParams.set("untrusted","1");
+  assert.equal(api.allowedRegionalEntry(engine,unknown.href),false,id+" rejects unrecognized landing query");
+ }
+ const bingIds=["bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk"];
+ const bingSelector="#sb_fileinput[type=file],#sbi_file[type=file]";
+ for(const id of bingIds){
+  const engine=get(id),home=api.uploadHome(engine);
+  assert.equal(api.allowedRegionalEntry(engine,home),true,id+" exact Bing market home");
+  assert.equal(api.directUploadSelector(engine,home),bingSelector,id+" exact Bing upload selector");
+  const wrongMarket=new URL(home);wrongMarket.searchParams.set("mkt","zz-ZZ");
+  assert.equal(api.allowedRegionalEntry(engine,wrongMarket.href),false,id+" rejects a different market");
+  const unknown=new URL(home);unknown.searchParams.set("unexpected","1");
+  assert.equal(api.allowedRegionalEntry(engine,unknown.href),false,id+" rejects unrelated query parameters");
+  if(id==="bing-visual-uk")assert.equal(home,"https://www.bing.com/images?mkt=en-GB&setlang=en-gb","UK keeps the observed en-GB/en-gb pair");
+  if(id==="bing-visual-au")assert.equal(home,"https://www.bing.com/images?mkt=en-AU&setlang=en","AU keeps the observed en-AU/en pair");
+ }
+ const pinterestIds=["pinterest-lens","pinterest-lens-us","pinterest-lens-uk","pinterest-lens-de","pinterest-lens-fr","pinterest-lens-jp"];
+ const pinterestSelector="#lens-file-upload[data-test-id='lens-file-upload'][type='file']";
+ for(const id of pinterestIds){
+  const engine=get(id),home=api.uploadHome(engine);
+  assert.equal(api.allowedRegionalEntry(engine,home),true,id+" exact Pinterest Lens page");
+  assert.equal(api.directUploadSelector(engine,home),pinterestSelector,id+" exact Pinterest file identity");
+  if(id!=="pinterest-lens"){
+   const wrongHost=new URL(home);wrongHost.hostname=id==="pinterest-lens-jp"?"uk.pinterest.com":"jp.pinterest.com";
+   assert.equal(api.allowedRegionalEntry(engine,wrongHost.href),false,id+" rejects a different Pinterest region");
+  }
+ }
+ const yandexIds=["yandex","yandex-ru","yandex-by","yandex-uz","yandex-az","yandex-md","yandex-am"];
+ for(const id of yandexIds){
+  const engine=get(id),home=api.uploadHome(engine);
+  assert.equal(api.allowedRegionalEntry(engine,home),true,id+" exact Yandex market home");
+  const wrongHost=new URL(home);wrongHost.hostname=id==="yandex-by"?"yandex.uz":"yandex.by";
+  assert.equal(api.allowedRegionalEntry(engine,wrongHost.href),false,id+" rejects another Yandex market");
+ }
+ const tr=get("yandex-tr"),trHome=api.uploadHome(tr);
+ assert.equal(trHome,"https://www.yandex.com.tr/gorsel/search?rpt=imageview","Yandex TR stays on its Gorsel CBIR route");
+ assert.equal(api.allowedRegionalEntry(tr,trHome),true,"Yandex TR Gorsel upload route");
+ assert.equal(api.allowedRegionalEntry(tr,"https://www.yandex.com.tr/images/"),false,"Yandex TR must not switch to /images/");
+ assert.equal(api.directUploadSelector(tr,trHome),"input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker");
+ const kzHome=get("yandex-kz"),kzImages=get("yandex-kz-reverse-images");
+ assert.equal(api.allowedRegionalEntry(kzHome,api.uploadHome(kzHome)),true,"KZ homepage manual/native-picker entry remains valid");
+ assert.equal(api.directUploadSelector(kzHome,api.uploadHome(kzHome)),null,"KZ homepage has no generic automatic direct selector");
+ assert.equal(api.allowedRegionalEntry(kzImages,api.uploadHome(kzImages)),true,"KZ Images remains a separate web-upload route");
+ assert.equal(api.directUploadSelector(kzImages,api.uploadHome(kzImages)),"input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker");
 });
