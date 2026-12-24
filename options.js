@@ -472,7 +472,7 @@ async function refreshF4Settings(){
   $("#authorizeF4").hidden=!desired||active;
   $("#f4PermissionStatus").textContent=active?
     "F4 已启用：浏览器权限与监听器均已验证":desired?
-    "F4 默认勾选，但尚未获得必要网页权限；点击「授权启用 F4」后才可实际使用":
+    "F4 默认启用；若浏览器未授予所有网站访问权，请在扩展权限中允许访问所有网站":
     "F4 已关闭";
 }
 async function authorizeF4Permission(){

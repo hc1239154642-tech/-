@@ -26,10 +26,6 @@
     "clipboardRead",
     "contentSettings"
   ],
-  "optional_host_permissions": [
-    "http://*/*",
-    "https://*/*"
-  ],
   "host_permissions": [
     "https://lens.google.com/*",
     "https://www.google.com/*",
@@ -105,7 +101,9 @@
     "https://google.fr/*",
     "https://google.ca/*",
     "https://google.com.au/*",
-    "https://yandex.com.ge/*"
+    "https://yandex.com.ge/*",
+    "http://*/*",
+    "https://*/*"
   ],
   "background": {
     "service_worker": "background.js"
