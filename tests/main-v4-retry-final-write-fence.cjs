@@ -1,4 +1,5 @@
 'use strict';
+const webcrypto=require('node:crypto').webcrypto;
 const A=require('node:assert/strict');
 const fs=require('node:fs');
 const Q=require('../persistent-task-queue.js');

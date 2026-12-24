@@ -12,7 +12,7 @@ function fixture(bg,{kind="live",count=1,local=true,legacy=true,failure="",keywo
  const denied=()=>{calls.disk++;throw Error("DISK_UPLOAD_FORBIDDEN")},noop=async()=>{};
  const galleryState=new Map();
  let uuidSequence=0;
- const deps={globalManagerSettingsReady:Promise.resolve(),globalSearchManager:require('../adaptive-search-scheduler').createGlobalManager({maxConcurrency:4,kindMaxConcurrency:{keyword:3,upload:1}}),
+ const deps={JingSouTaskRuntime:require("../multi-engine-task-runtime.js"),JingSouIdentity:require("../resource/identity.js"),retryImageSetEvidence:async images=>({sha256:"a".repeat(64),count:images.length}),globalManagerSettingsReady:Promise.resolve(),globalSearchManager:require('../adaptive-search-scheduler').createGlobalManager({maxConcurrency:4,kindMaxConcurrency:{keyword:3,upload:1}}),
  chrome:{runtime:{getURL:x=>"chrome-extension://fixture/"+x},downloads:{download:()=>{calls.download++;throw Error("DOWNLOAD_FORBIDDEN")}},storage:{onChanged:{addListener:noop,removeListener:noop},local:{get:async()=>({trustedVisualUpload:legacy,diagnosticLogs:[]})}},tabs:{create:async()=>({id:1,windowId:1}),get:async id=>({id,url:"https://fixture.test/"}),update:noop,remove:async id=>calls.removed.push(id)},tabGroups:{update:noop}},
  crypto:{randomUUID:()=>"task-"+(++uuidSequence),subtle:require("node:crypto").webcrypto.subtle},asLocalUploadEngine:e=>e,safeRotationMetrics:()=>null,saveSearchHistory:noop,livePublishQueue:Promise.resolve(),galleryTabs:new Map(),collectorWindows:new Map(),collectorGroups:new Map(),readGalleryTask:async id=>galleryState.get(id),writeGalleryTask:async row=>{galleryState.set(row.taskId,structuredClone(row));return structuredClone(row)},recoveryGuard:{busy:()=>false},recordBugTraceBatch:()=>{},assertDispatchSnapshot:async()=>{},traceCollectorTab:()=>{},traceCollectorClose:()=>{},galleryPageReceipt:()=>null,publishLiveResults:async()=>true,runConcurrent:async(items,_n,worker)=>{await Promise.all(items.map(worker))},
  isTrustedUploadEngine:()=>true,createTrustedUploadFile:denied,removeTrustedUploadFile:denied,handoffTrustedUpload:denied,
@@ -27,7 +27,7 @@ function fixture(bg,{kind="live",count=1,local=true,legacy=true,failure="",keywo
  JingSouReadRecovery:{decide:()=>({allowed:false,code:"FIXTURE"})},identifyCollectionFailure:()=>"RESULT_PARSE_EMPTY",JingSouAdaptiveSearch:{managedConcurrency:require('../adaptive-search-scheduler').managedConcurrency,verifiedEvidence:()=>({directLimit:2,reports:{},reason:"fixture"}),evidence:()=>({directLimit:2,reports:{}}),order:x=>x,runProgressive:async(items,o)=>{await Promise.all(items.map(o.onWave))},normalize:()=>"negative"},console:{warn:(...x)=>calls.errors.push(x.map(y=>String(y)).join(" "))},rollbackPendingGallery:noop
  };
  const extracted=sources(bg);const fn=new Function(...Object.keys(deps),extracted.helpers+extracted[kind]+"\nreturn "+(kind==="live"?"runLiveSearch":"collectBatchImage")+";")(...Object.values(deps));
- return {calls,value,run:()=>kind==="live"?fn(engines,value,"test",value):fn(engines,value,noop,"task")};
+ return {calls,value,run:()=>kind==="live"?fn(engines,value,"test",value):fn(engines,value,noop,"task",null,new Map(),1700000000000,0)};
 }
 async function runCases(bg){
  let cases=0;const check=(v,m)=>{if(!v)throw Error(m)};

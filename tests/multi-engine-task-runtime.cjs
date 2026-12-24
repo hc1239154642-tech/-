@@ -31,7 +31,7 @@ A.equal(run.events.length,8);
 A.equal(run.pageBindings.length,1);
 A.equal(run.tabId,12);
 A.equal(run.documentId,'document-token-1');
-A.deepEqual(run.evidenceRefs,[{kind:'committed-image-set',sha256:sha,count:2},{kind:'staged-image-set',sha256:sha2,count:3}]);
+A.deepEqual(run.evidenceRefs,[{kind:'source-input',sha256:sha},{kind:'committed-image-set',sha256:sha,count:2},{kind:'staged-image-set',sha256:sha2,count:3}]);
 A.equal(R.matchesContext(run,{tabId:12,documentId:'document-token-1'}),true);
 A.equal(R.matchesContext(run,{tabId:13,documentId:'document-token-1'}),false);
 A.equal(R.matchesContext(run,{tabId:12,documentId:'document-token-2'}),false);

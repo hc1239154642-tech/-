@@ -1,3 +1,20 @@
+## 2026-12-24｜PR102-BATCH-42｜运行时接入 CJS 差异回归修复
+
+- **失败证据**：5fd0779 自动 Main V4 CJS 回归产物（Run 51587384521，Artifact 17768053615，jingsou-original-regression.json）记录 394 项中 7 项失败。失败项分别为 main-v4-gallery-generation-joint、main-v4-retry-final-write-fence、main-v4-retry-original-group、main-v4-search-never-auto-download、r15-s61-s63-persistence-fence、r15-s61-upload-replay、multi-engine-task-runtime。
+- **根因分组与修复**：
+  1. Engine Run 输入校验拒绝空地区字符串：Gallery/Batch 入口现在只接受白名单地区标识，空字符串或非法值显式归一为 null，不推断地区。
+  2. 抽取函数的 CJS/VM harness 未加载新运行时依赖或未传任务范围：main-v4-gallery-generation-joint、main-v4-search-never-auto-download、r15-s61-s63-persistence-fence、r15-s61-upload-replay 补齐 JingSouTaskRuntime/JingSouIdentity/证据测试替身；批量测试显式传 taskCreatedAt 与 itemIndex；VM fixture 提供 TextEncoder。
+  3. main-v4-retry-final-write-fence harness 缺少 webcrypto 声明：补入 Node webcrypto.subtle，保留确定性 randomUUID。
+  4. main-v4-retry-original-group 的源代码断言仍要求旧七参数调用：更新为校验 sourceGalleryTabId 仍是第七参数、attemptId 是第八参数。
+  5. multi-engine-task-runtime 断言未计入已设计的 source-input 证据：更新预期证据顺序，不删除该证据。
+  6. BATCH-40 已把 attemptId 生成移到同步 reserveGalleryRetry 之后，确保 managerTaskId 的既有 UUID 序列和“预留先于启动等待”契约不变；本批继续保留该修复。
+- **边界**：所有失败项保留，不通过放宽断言、跳过测试或把测试标成 continue-on-error 处理。未更改引擎上传路由、地区配置、任务数据库或调度器。
+- **状态**：本批修复源码与 Guard pin 已生成，尚未提交；提交后由 PR 自动工作流重新验证。当前不手动运行测试，不能把 5fd0779 的 7 项失败报告标成通过。
+- **精确源码 Blob**：background.js 3f983a1932724a6c6545affa14b2a024296f5224；tests/main-v4-search-never-auto-download.cjs cd05fe12033b4dc10988bf80ac0ac9b7ccf843f8；tests/r15-s61-s63-persistence-fence.cjs 5ab9b041db18fba480fcdf532a28cf24341fe519；tests/main-v4-gallery-generation-joint.cjs a51dbf84738208aa31859c5fbe1d9a26d8f7e097；tests/main-v4-retry-original-group.cjs d5bd1f369eec7b9c3cd028d1571ee5e3d383a19f；tests/main-v4-retry-final-write-fence.cjs c968bfc716e98f4b646d52ed34680817646cab21；tests/multi-engine-task-runtime.cjs 9194a4368dde3ee8ff2446abd21e8e7f5ec034e2；tests/r15-s61-upload-replay.cjs 6ef5d8e1260ca40aede4c9e27a2174f07bb27b79。
+- **预检记录**：skill_version=V1.13.0；skill_commit=8a6c02710ae949cced791cace92f835462da2d42；project_baseline_commit=5fd077987931b052d667d50bbffb4af0d7ad8914；preflight_stage=FIX；matched_ids=ANTI-FAIL-10,16,18；unknown_ids=NONE；new_anti_pattern=NONE。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-41｜最终写入围栏测试夹具补齐
 
 - **触发证据**：d357baf 自动 PR 工作流的 Main V4 与 Download evidence 回归均在 tests/main-v4-retry-final-write-fence.cjs 失败。日志中 retryValue 实际为 undefined，而断言期望 {count:2,total:2}。

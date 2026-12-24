@@ -4168,13 +4168,15 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
        if(row&&Number.isSafeInteger(row.count)&&row.count>=0&&typeof row.sha256==="string"&&/^[a-f0-9]{64}$/i.test(row.sha256))
         evidenceRefs.push({kind,sha256:row.sha256,count:row.count});
      }
-     const pageContext=evidenceMatches&&Number.isInteger(evidence.tabId)&&typeof evidence.documentId==="string"&&evidence.documentId
+     const rawRegion=typeof engine.market==="string"?engine.market:typeof engine.region==="string"?engine.region:null;
+      const region=typeof rawRegion==="string"&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(rawRegion.trim())?rawRegion.trim():null;
+      const pageContext=evidenceMatches&&Number.isInteger(evidence.tabId)&&typeof evidence.documentId==="string"&&evidence.documentId
       ?{tabId:evidence.tabId,documentId:evidence.documentId}:null;
      const runOptions={now:Date.now(),phase:evidenceMatches&&typeof evidence.phase==="string"?evidence.phase:"manager-"+state,
       code:error?.code||"",checkpointDigest:evidenceMatches?evidence.checkpointDigest:null,pageContext,evidenceRefs:[...sourceInputEvidence,...evidenceRefs]};
      const nextRun=runtimeRun?JingSouTaskRuntime.transitionRun(runtimeRun,runtimeState,runOptions):
       JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId:engine.id,
-       evidenceRefs:sourceInputEvidence,region:typeof engine.market==="string"?engine.market:typeof engine.region==="string"?engine.region:null,
+       evidenceRefs:sourceInputEvidence,region,
        attemptId,engineRunId:JingSouIdentity.engineRunId(taskId,engine.id),managerTaskId,
        managerGeneration:group.generation},runOptions.now);
      if(!JingSouTaskRuntime.matchesContext(nextRun,{taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId:engine.id,
@@ -5511,7 +5513,8 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
   // collectors are still running. Stop dispatching and drain in-flight work.
   await runConcurrent(engines, 3, async engine=>{if(fatalError)return;try{
    const managerTaskId="batch-engine:"+crypto.randomUUID(),managerGeneration=Date.now(),attemptId=crypto.randomUUID();
-    const region=typeof engine.market==="string"?engine.market:typeof engine.region==="string"?engine.region:null;
+    const rawRegion=typeof engine.market==="string"?engine.market:typeof engine.region==="string"?engine.region:null;
+    const region=typeof rawRegion==="string"&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(rawRegion.trim())?rawRegion.trim():null;
     const engineRun=JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt,itemIndex,engineId:engine.id,region,attemptId,
      engineRunId:JingSouIdentity.engineRunId(taskId,engine.id),managerTaskId,managerGeneration,evidenceRefs:[sourceInputEvidence]},managerGeneration);
     statuses[engine.id]={...statuses[engine.id],managerJob:{version:1,managerTaskId,managerGeneration,batchTaskId:taskId,
