@@ -1,3 +1,16 @@
+## 2026-12-24｜PR102-BATCH-51｜AUTHORIZED 当前测试 Blob 指纹复核
+
+- **基线**：PR #102 HEAD `814e1f2bd0543c8eda8b4fe9adebf02d68d454bb`；Main V4 Guard 步骤仍失败。
+- **根因定位**：append-only ledger 与 supplemental `PINNED_FILES` 均逐字节匹配；进一步按 `AUTHORIZED.after` 核对当前 Git tree，发现两项旧指纹：
+  - `tests/r15-s61-s63-persistence-fence.cjs`：Guard 5ab9b041db18fba480fcdf532a28cf24341fe519，当前 HEAD e7782bed9696e905c581843021e124389360058e。
+  - `tests/main-v4-batch-engine-dedup.cjs`：Guard b62d20fc6fc0823f0162dbce0eb0f27e2c08a144，当前 HEAD a4e6d23feff517cba21266ef092bcdf5f52ebc6a。
+- **修复**：将两项 AUTHORIZED 的 after/test_blob pin 同步到当前实际 Blob；不修改测试源码、不降低回归门禁。此前唯一 supplemental pin mismatch（r15-s61-upload-replay）已在 BATCH-50 同步。
+- **状态**：Guard 与台账新 Blob 已生成，待提交后重跑 Main V4 Guard。
+- **当前 Blob**：r15-s61-s63=e7782bed9696e905c581843021e124389360058e；main-v4-batch-engine-dedup=a4e6d23feff517cba21266ef092bcdf5f52ebc6a。
+- **预检记录**：skill_version=V1.13.0；skill_commit=8a6c02710ae949cced791cace92f835462da2d42；project_baseline_commit=814e1f2bd0543c8eda8b4fe9adebf02d68d454bb；preflight_stage=FIX；matched_ids=ANTI-FAIL-10,16,18；unknown_ids=NONE；new_anti_pattern=NONE。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-50｜Guard 当前 HEAD 测试指纹同步
 
 - **基线**：PR #102 HEAD `17ef89bf5bf69e6130c17c8d9114f85c54029b96`；Main V4 的 Guard 步骤仍失败。
