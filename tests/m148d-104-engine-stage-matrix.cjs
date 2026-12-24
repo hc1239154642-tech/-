@@ -13,9 +13,9 @@ A.deepEqual(data.reduce((o,row)=>(o[row[ix('family')]]=(o[row[ix('family')]]||0)
 A.equal(new Set(data.map(r=>r[ix('engineId')])).size,105,'engine IDs are unique');
 A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='ENTRY_REACHABLE').length,47,'only 47 read-only entry probe records are marked reachable');
 A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='NOT_PROBED').length,57,'remaining 57 engines remain unprobed; one row is a legacy alias');
-A.ok(data.every(r=>r[ix('hostAcceptance')]==='OPEN'),'all 105 host gates remain open');
+A.ok(data.every(r=>r[ix('publicEntryProbe')]==='LEGACY_ALIAS'?r[ix('hostAcceptance')]==='NOT_APPLICABLE':r[ix('hostAcceptance')]==='OPEN'),'104 executable host gates remain open; legacy alias is not applicable');
 for(const gate of ['windowsChromeUpload','uploadTriggerInput','serverAcceptance','resultRoute','resultParser','pagination','originalImage','galleryOwnership','duplicateUpload','duplicateCards','failureCounterexamples','recovery'])
- A.ok(data.every(r=>r[ix(gate)]==='NOT_RUN'),gate+' must not be falsely promoted from a GET probe');
+ A.ok(data.every(r=>r[ix('publicEntryProbe')]==='LEGACY_ALIAS'?(['resultRoute','resultParser'].includes(gate)?r[ix(gate)]==='CANONICAL_ALIAS':r[ix(gate)]==='NOT_APPLICABLE'):r[ix(gate)]==='NOT_RUN'),gate+' must not be falsely promoted from a GET probe or alias mapping');
 const tr=data.find(r=>r[ix('engineId')]==='yandex-tr');
 A.ok(tr,'Yandex TR record exists');
 A.equal(tr[ix('publicEntryProbe')],'ENTRY_REACHABLE');
