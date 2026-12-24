@@ -36,7 +36,8 @@ expected_content_scripts=json.loads(json.dumps(old['content_scripts']))
 for item in expected_content_scripts:
  item['matches']=[x for x in item['matches'] if x!='https://yandex.ge/*']
 assert m['content_scripts']==expected_content_scripts, 'remove only the obsolete Yandex.ge content-script match; .com.ge remains manual-only'
-excluded=('version','permissions','optional_permissions','host_permissions','content_scripts')
+assert 'optional_host_permissions' not in m, 'F4 wildcard hosts must be required install-time permissions, not optional post-install prompts'
+excluded=('version','permissions','optional_permissions','optional_host_permissions','host_permissions','content_scripts')
 assert {k:v for k,v in m.items() if k not in excluded}=={k:v for k,v in old.items() if k not in ('version','version_name') and k not in excluded}
 assert 'chrome.runtime.getManifest().version;' in (root/'popup.js').read_text()
 assert 'getManifest().version_name' not in (root/'popup.js').read_text()

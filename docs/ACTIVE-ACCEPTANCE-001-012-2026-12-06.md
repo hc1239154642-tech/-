@@ -1,3 +1,13 @@
+## 2026-12-24｜PR102-BATCH-28｜Manifest 身份测试显式核验 optional_host_permissions 迁移
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `74bd13bdbe3374ac43a78991fe555568d35047c6`。
+- **CI 失败证据**：Run `51550336511` 的 UI Job `159320605628` 中 Python DOM 19/20，唯一失败 `v4-version-identity.py`。精确对比发现旧 Manifest 的 `optional_host_permissions` 原本包含 HTTP/HTTPS wildcard；本批把它们迁入必需 `host_permissions`，但身份测试仍要求该字段原样保留。
+- **修正**：测试显式断言 `optional_host_permissions` 已移除，并把该字段加入允许变化的 Manifest identity exclusion；必需 `host_permissions` 仍逐项逐序精确核对。
+- **当前 Blob**：`tests/v4-version-identity.py` `7118067a1eb03fbfd877a28905824cb376a6b3d9`；Guard 同步更新测试 Blob pin。
+- **状态**：补丁已创建，尚未提交；新 HEAD 重跑 Python DOM、Guard、CJS、Main V4、Download evidence。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-27｜Yandex Georgia host identity修正为实际 Manifest 的无 www 主机
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `627bc73607ed502b3e7c2d501d96d158555b482c`。
