@@ -4,7 +4,7 @@ const Confirm=require('../adapters/upload-confirmation');
 const Session=require('../adapters/upload-result-session');
 const bg=fs.readFileSync('background.js','utf8'),visualEntry=fs.readFileSync('adapters/visual-entry.js','utf8'),upload=fs.readFileSync('adapters/upload-rules.js','utf8'),results=fs.readFileSync('adapters/result-rules.js','utf8');
 const yandex=bg.slice(bg.indexOf('function inspectYandexTrLanding'),bg.indexOf('// Read-only retry on a late-rendered CBIR page'));
-A.ok(yandex.includes('yandex.com.tr')&&yandex.includes('/images/search')&&yandex.includes('rpt')&&yandex.includes('imageview'));
+A.ok(yandex.includes('yandex.com.tr')&&yandex.includes('/gorsel/search')&&yandex.includes('rpt')&&yandex.includes('imageview'));
 A.ok(upload.includes('"yandex-tr": { selectors: ["input.CbirCore-FileInput[type=file]", "input[type=file]#image-search.image-search__picker"], timeoutMs: 30000 }'));
 A.ok(visualEntry.includes('if(engineId==="yandex-tr"){')&&visualEntry.includes('if(exact)return exact;')&&
  visualEntry.includes('exactHostInput("yandex-tr",root)')&&
@@ -28,7 +28,7 @@ A.equal(c.snapshot().confirmed,true);
 A.deepEqual(Confirm.retry({phase:'RESULT_ROUTE',hasResults:true,attempt:0}),{allowed:false,mode:'none',code:'UNKNOWN',reason:'PRESERVE_RESULTS'});
 A.equal(Confirm.retry({phase:'FILE_SET',hasResults:false,attempt:0,errorCode:'PAGE_LOAD_TIMEOUT'}).mode,'read-only');
 let current=true,reads=0;
-const session=Session.make({taskId:'task-97',engineId:'yandex-tr',tabId:7,entryUrl:'https://yandex.com.tr/images/search?rpt=imageview',baseline:[],identity:x=>x.url,validImage:x=>typeof x.url==='string',resultRoute:(id,url)=>id==='yandex-tr'&&url.includes('rpt=imageview'),isCurrent:async()=>current,readTab:async()=>({id:7,url:'https://yandex.com.tr/images/search?rpt=imageview',status:'complete'}),readDocument:async()=>{reads++;return 'doc-1';}});
+const session=Session.make({taskId:'task-97',engineId:'yandex-tr',tabId:7,entryUrl:'https://yandex.com.tr/gorsel/search?rpt=imageview',baseline:[],identity:x=>x.url,validImage:x=>typeof x.url==='string',resultRoute:(id,url)=>id==='yandex-tr'&&url.includes('rpt=imageview'),isCurrent:async()=>current,readTab:async()=>({id:7,url:'https://yandex.com.tr/gorsel/search?rpt=imageview',status:'complete'}),readDocument:async()=>{reads++;return 'doc-1';}});
 session.bind(7,{id:'yandex-tr'});
 A.throws(()=>session.bind(8,{id:'yandex-tr'}),/UPLOAD_SESSION_BINDING_MISMATCH/);
 session.observe({status:'input-set',evidence:{handoffAttempted:true}});
@@ -67,7 +67,7 @@ function queuedReadyFixture(tab,mode='stable'){
  return {run:(id,url,engine)=>wait(id,url,async()=>true,async()=>{waits++},engine),stats:()=>({reads,waits})};
 }
 (async()=>{
- const url='https://yandex.com.tr/images/search?rpt=imageview',engine={id:'yandex-tr',category:'reverse'};
+ const url='https://yandex.com.tr/gorsel/search?rpt=imageview',engine={id:'yandex-tr',category:'reverse'};
  const tab={id:7,url,status:'loading',pendingUrl:''};
  let f=queuedReadyFixture(tab);
  A.deepEqual(await f.run(7,url,engine),{documentId:'doc-a',selector:'input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker'});
@@ -97,11 +97,11 @@ async function exerciseTrObservedCards(src){
  A.ok(begin>=0&&end>begin);
  const body=src.slice(begin+'func: '.length,end)+'\n}';
  const ref='https://avatars.mds.yandex.net/get-images-cbir/9428869/fixture/orig',id='9428869/fixture';
- const page=new URL('https://yandex.com.tr/images/search?rpt=imageview&url='+encodeURIComponent(ref)+'&cbir_id='+encodeURIComponent(id)+'&tabInt=1');
+ const page=new URL('https://yandex.com.tr/gorsel/search?rpt=imageview&url='+encodeURIComponent(ref)+'&cbir_id='+encodeURIComponent(id)+'&tabInt=1');
  const original='https://i.pinimg.com/736x/89/9a/13/fixture.jpg',preview='https://avatars.mds.yandex.net/i?id=fixture-images-thumbs&n=13';
  function card(overrides={}){
   const q=new URLSearchParams({rpt:'imageview',url:ref,cbir_id:id,cbir_page:'similar',img_url:original,...overrides});
-  return {getAttribute:k=>k==='href'?'/images/search?'+q:'',querySelector:()=>({getAttribute:k=>k==='aria-label'?'Twin tower':''})};
+  return {getAttribute:k=>k==='href'?'/gorsel/search?'+q:'',querySelector:()=>({getAttribute:k=>k==='aria-label'?'Twin tower':''})};
  }
  const doc=(cards,sites=[])=>({querySelectorAll:s=>s==='a.CbirSimilarList-ThumbImage[href]'?cards:s==='.CbirSites-ItemTitle a[href]'?sites:[]});
  const exec=(loc,cards,sites=[])=>new Function('location','document','getComputedStyle','URL','URLSearchParams','return ('+body+')')(loc,doc(cards,sites),()=>({backgroundImage:'url("'+preview+'")'}),URL,URLSearchParams)('yandex-tr','TR',{parser:'yandex'},false);
@@ -109,9 +109,9 @@ async function exerciseTrObservedCards(src){
  A.equal(rows.length,1);A.equal(rows[0].originalCandidateUrl,original);A.equal(rows[0].url,preview);A.equal(rows[0].sourcePage,'');A.equal(rows[0].width,0);A.equal(rows[0].height,0);
  for(const bad of [{cbir_id:'foreign'},{url:'https://other.example/ref.jpg'},{img_url:ref},{img_url:'javascript:alert(1)'},{cbir_page:'other'}])A.deepEqual(await exec(page,[card(bad)]),[]);
  A.equal((await exec(page,[card(),card()])).length,1);
- A.deepEqual(await exec(new URL('https://yandex.com.tr/images/search?rpt=imageview'),[card()]),[]);
+ A.deepEqual(await exec(new URL('https://yandex.com.tr/gorsel/search?rpt=imageview'),[card()]),[]);
  A.deepEqual(await exec(page,[],[{closest:()=>null}]),[]);
- const ambiguous=card();ambiguous.getAttribute=()=>'/images/search?'+new URLSearchParams({rpt:'imageview',url:ref,cbir_id:id,cbir_page:'similar',img_url:original})+'&img_url='+encodeURIComponent(ref);
+ const ambiguous=card();ambiguous.getAttribute=()=>'/gorsel/search?'+new URLSearchParams({rpt:'imageview',url:ref,cbir_id:id,cbir_page:'similar',img_url:original})+'&img_url='+encodeURIComponent(ref);
  A.deepEqual(await exec(page,[ambiguous]),[]);
  // Known-source positive fixture and ambiguous source rejection. The wrapper
  // class is a conservative hypothesis, not an observed live DOM claim.
@@ -126,7 +126,7 @@ async function exerciseTrObservedCards(src){
 }
 exerciseTrObservedCards(bg).catch(e=>{console.error(e);process.exitCode=1});
 const trAdmission=new Function('URL',bg.slice(bg.indexOf('function allowedRegionalEntry('),bg.indexOf('async function resolveQueuedEntry('))+bg.slice(bg.indexOf('function isYandexTrUploadRoute('),bg.indexOf('function directUploadSelector('))+'\nreturn allowedRegionalEntry;')(URL);
-for(const [url,want] of [['https://yandex.com.tr/',false],['https://yandex.com.tr/images/search?rpt=imageview',true],['https://yandex.kz/',false],['https://yandex.com.tr/images/search?rpt=imageview&cbir_id=x',false],['https://yandex.com.tr/images/search?rpt=imageview&rpt=imageview',false],['https://yandex.com.tr/#foo',false]])A.equal(trAdmission({id:'yandex-tr',category:'reverse'},url),want);
+for(const [url,want] of [['https://yandex.com.tr/',false],['https://yandex.com.tr/gorsel/search?rpt=imageview',true],['https://yandex.kz/',false],['https://yandex.com.tr/gorsel/search?rpt=imageview&cbir_id=x',false],['https://yandex.com.tr/gorsel/search?rpt=imageview&rpt=imageview',false],['https://yandex.com.tr/#foo',false]])A.equal(trAdmission({id:'yandex-tr',category:'reverse'},url),want);
 console.log('PASS TR upload market and landing route identity');
 
 
@@ -147,18 +147,18 @@ const regionalEnd=bg.indexOf('\nasync function resolveQueuedEntry(',regionalStar
 A.ok(routeHelperStart>=0&&routeHelperEnd>routeHelperStart&&regionalEnd>regionalStart,'Yandex TR regional-route helpers exist');
 const routeSource=bg.slice(routeHelperStart,regionalEnd);
 const allowEntry=new Function('uploadHome','isYandexTrUploadRoute','URL',routeSource+'\nreturn {isYandexTrRemoteImageResultRoute,allowedRegionalEntry,isYandexTrUploadRoute};')(
-  engine=>'https://yandex.com.tr/images/',
-  (engine,raw)=>{const u=new URL(raw);return engine.id==='yandex-tr'&&u.hostname==='yandex.com.tr'&&u.pathname==='/images/search'&&u.searchParams.get('rpt')==='imageview'&&[...u.searchParams.keys()].every(k=>k==='rpt');},
+  engine=>'https://www.yandex.com.tr/gorsel/search?rpt=imageview',
+  (engine,raw)=>{const u=new URL(raw);return engine.id==='yandex-tr'&&u.hostname==='yandex.com.tr'&&u.pathname==='/gorsel/search'&&u.searchParams.get('rpt')==='imageview'&&[...u.searchParams.keys()].every(k=>k==='rpt');},
   URL
 );
 const trEngine={id:'yandex-tr',category:'reverse'};
 const remoteImage='https://cdn.example.test/photo.jpg?size=large&x=1';
-const trResultUrl='https://yandex.com.tr/images/search?rpt=imageview&img_url='+encodeURIComponent(remoteImage);
+const trResultUrl='https://yandex.com.tr/gorsel/search?rpt=imageview&img_url='+encodeURIComponent(remoteImage);
 A.equal(allowEntry.isYandexTrRemoteImageResultRoute(trEngine,trResultUrl),true,'the official engine template result route is recognized');
 A.equal(allowEntry.allowedRegionalEntry(trEngine,trResultUrl),false,'remote image result route is not an upload entry');
-A.equal(allowEntry.allowedRegionalEntry(trEngine,'https://yandex.com.tr/images/search?rpt=imageview'),true,'the exact local CBIR landing route remains upload-admitted');
-A.equal(allowEntry.isYandexTrRemoteImageResultRoute(trEngine,'https://yandex.com.tr/images/search?rpt=imageview&img_url='+encodeURIComponent('data:image/png;base64,AAAA')),false,'data URLs are not regional result identities');
-A.equal(allowEntry.isYandexTrRemoteImageResultRoute(trEngine,'https://yandex.com.tr/images/search?rpt=imageview&img_url='+encodeURIComponent('https://user:pass@cdn.example.test/photo.jpg')),false,'credential-bearing image URLs are rejected');
+A.equal(allowEntry.allowedRegionalEntry(trEngine,'https://yandex.com.tr/gorsel/search?rpt=imageview'),true,'the exact local CBIR landing route remains upload-admitted');
+A.equal(allowEntry.isYandexTrRemoteImageResultRoute(trEngine,'https://yandex.com.tr/gorsel/search?rpt=imageview&img_url='+encodeURIComponent('data:image/png;base64,AAAA')),false,'data URLs are not regional result identities');
+A.equal(allowEntry.isYandexTrRemoteImageResultRoute(trEngine,'https://yandex.com.tr/gorsel/search?rpt=imageview&img_url='+encodeURIComponent('https://user:pass@cdn.example.test/photo.jpg')),false,'credential-bearing image URLs are rejected');
 A.equal(allowEntry.isYandexTrRemoteImageResultRoute(trEngine,trResultUrl+'&unexpected=1'),false,'unexpected route parameters fail closed');
 A.equal(allowEntry.isYandexTrRemoteImageResultRoute(trEngine,trResultUrl+'&img_url='+encodeURIComponent(remoteImage)),false,'duplicate img_url parameters fail closed');
 A.equal(allowEntry.isYandexTrUploadRoute(trEngine,trResultUrl),false,'remote result route is not misclassified as a file-upload landing page');
@@ -172,10 +172,10 @@ const directSelectorEnd=bg.indexOf('\nasync function probeDirectUploadControl(',
 A.ok(directSelectorStart>=0&&directSelectorEnd>directSelectorStart);
 const directSelector=new Function('allowedRegionalEntry','isYandexTrUploadRoute',bg.slice(directSelectorStart,directSelectorEnd)+'\nreturn directUploadSelector;')(
   allowEntry.allowedRegionalEntry,
-  (engine,raw)=>{const u=new URL(raw);return engine.id==='yandex-tr'&&u.hostname==='yandex.com.tr'&&u.pathname==='/images/search'&&u.searchParams.get('rpt')==='imageview'&&[...u.searchParams.keys()].every(k=>k==='rpt');}
+  (engine,raw)=>{const u=new URL(raw);return engine.id==='yandex-tr'&&u.hostname==='yandex.com.tr'&&u.pathname==='/gorsel/search'&&u.searchParams.get('rpt')==='imageview'&&[...u.searchParams.keys()].every(k=>k==='rpt');}
 );
 A.equal(directSelector(trEngine,trResultUrl),null,'Yandex TR remote result route cannot yield a file-upload selector');
-A.equal(directSelector(trEngine,'https://yandex.com.tr/images/search?rpt=imageview'),'input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker','Yandex TR local CBIR landing route retains its exact file selector');
+A.equal(directSelector(trEngine,'https://yandex.com.tr/gorsel/search?rpt=imageview'),'input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker','Yandex TR local CBIR landing route retains its exact file selector');
 console.log('PASS Yandex TR result pages are recognized for collection but never admitted as fresh upload targets');
 
 

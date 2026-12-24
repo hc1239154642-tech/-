@@ -1,3 +1,12 @@
+## 2026-12-24｜PR102-BATCH-17｜Yandex TR 旧路由断言清理
+
+- **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `f4d1adbc4deb03c5a6f0d88a443246bd20cab31d`。
+- **CI 实证**：run `51544886752` 的 `download-evidence-regression` Job `159302489420` 已通过 145 行能力表 82/82、区域路由矩阵和 KZ 双入口测试，随后在 `tests/m148-yandex-tr-recovery-gallery-contract.cjs:7` 被过时的 `/images/search` 字符串断言阻断。
+- **修正**：将 Yandex TR 恢复/图库合同中的本地 CBIR 入口、远程结果 URL 和相关模拟路由全部统一为正式生产契约 `https://www.yandex.com.tr/gorsel/search?rpt=imageview`；保留 KZ 的 `/images/` 独立路径。没有改动生产上传路由。
+- **验收边界**：此为历史测试夹具与断言同步，等待新提交 CJS/Guard/Main V4/Download evidence 重跑。Yandex TR 实站上传和 Windows Chrome 用户验收仍 NOT_RUN。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-16｜KZ Images 能力表显示名同步
 
 - **基线**：PR #102 / `fix/v4-host-feedback-20261207` / HEAD `c566f626889d6ab820e9df130237e6a8c12d6d7e`。
