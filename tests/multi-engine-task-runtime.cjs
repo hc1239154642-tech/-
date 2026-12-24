@@ -43,7 +43,7 @@ const summary=R.summarizeRuns([run,other]);
 A.equal(summary.state,'partial');
 A.equal(summary.total,2);
 A.equal(summary.done,1);
-A.equal(summary.queued,1);
+A.equal(summary.counts.queued,1);
 A.throws(()=>R.transitionRun(other,'preparing',{now:1700000000009}),/ENGINE_RUN_TIME_INVALID/);
 let uncertain=R.createEngineRun({...base,attemptId:'attempt-3',managerTaskId:'gallery-retry-group:manager-3'},1700000000011);
 uncertain=R.transitionRun(uncertain,'preparing',{now:1700000000012});
@@ -68,5 +68,5 @@ A.ok(background.includes('links,task.createdAt,index'),'batch run identity is bo
 A.ok(background.includes('lease.onRunCheckpoint=evidence=>'),'phase checkpoints advance the persisted engine-run state');
 A.ok(background.includes('lease.retryEvidence='),'recovery checkpoint evidence is exposed only after durable checkpoint write/readback');
 A.ok(background.includes('attemptId:checkpoint.attemptId'),'checkpoint digest binds the attempt identity');
-A.ok(background.includes('status.managerJob?.runtime.attemptId!==checkpoint.attemptId'),'read-only recovery rejects another attempt identity');
+A.ok(background.includes('status.managerJob?.runtime?.version===2&&status.managerJob.runtime.attemptId!==checkpoint.attemptId'),'read-only recovery rejects another attempt identity only for versioned runtime records');
 console.log('MULTI_ENGINE_TASK_RUNTIME_CONTRACT_ASSERTIONS_DEFINED');

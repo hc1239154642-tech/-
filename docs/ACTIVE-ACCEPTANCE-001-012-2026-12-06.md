@@ -1,3 +1,18 @@
+## 2026-12-24｜PR102-BATCH-44｜Engine Run 回归断言与重试哈希夹具修复
+
+- **基线**：PR #102 HEAD `7a3b0a26aece8726b57c69ed68189d4d40a1deae`；Main V4 Run 51613369267（运行中，CJS阶段失败证据已出现）；Workflow Syntax Run 51613369293 SUCCESS。
+- **失败证据**：
+  1. `tests/multi-engine-task-runtime.cjs:71` 的源码契约断言要求旧表达式 `status.managerJob?.runtime.attemptId!==checkpoint.attemptId`，而生产实现已升级为仅对 `runtime.version===2` 的记录执行 attemptId 对比；这是过期的源码字符串断言，不是生产恢复隔离失效。
+  2. 同一测试在 `summarizeRuns` 上使用不存在的顶层 `summary.queued`；生产 API 返回 `summary.counts.queued`。
+  3. `tests/main-v4-retry-final-write-fence.cjs` 的 safe retry harness 提供 `crypto.randomUUID`，但未提供持久重试检查点摘要所需的 `crypto.subtle.digest`；被测函数捕获依赖异常后导致结果未返回。
+- **修复**：更新两处多引擎测试断言以匹配实际公开 API 和版本化 attempt 身份围栏；为 retry harness 补入 Node `webcrypto.subtle`，保留原确定性 UUID；同步更新 Guard 中两项测试 Blob pins。
+- **未改变**：生产状态机、attemptId 生产契约、任务/引擎/地区隔离、失败引擎重试、上传不确定态恢复策略、跨会话分页事务与证据格式。
+- **状态**：本批补丁与台账 Blob 已生成，等待提交及当前 HEAD 自动回归；不将 7a3b0a2 的失败回归标记为通过。Windows Chrome 真实引擎上传仍未签收。
+- **源码 Blob**：`tests/multi-engine-task-runtime.cjs` 1afee1c4803fd04c4b7015f887dda796cdd7f752；`tests/main-v4-retry-final-write-fence.cjs` 95581ea15edf19f96b951aacad79620a69cedf93；Guard 待同步；基线台账原 Blob 5d916982e4326202e58457e73b91faa68c88b7a9。
+- **预检记录**：skill_version=V1.13.0；skill_commit=8a6c02710ae949cced791cace92f835462da2d42；project_baseline_commit=7a3b0a26aece8726b57c69ed68189d4d40a1deae；preflight_stage=FIX；matched_ids=ANTI-FAIL-10,16,18；unknown_ids=NONE；new_anti_pattern=NONE。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-43｜Engine Run 汇总与重试测试夹具诊断修复
 
 - **基线**：PR #102 当前失败 HEAD 6c0acd8d56bccdfbcc2e77339df66f99edcaf9a9；Main V4 Run 51588464057，Download evidence Run 51588464020。
