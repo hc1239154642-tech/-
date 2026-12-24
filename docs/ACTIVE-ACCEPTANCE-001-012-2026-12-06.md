@@ -1,3 +1,17 @@
+## 2026-12-24｜PR102-BATCH-45｜任务中心接入 Engine Run 状态与证据摘要
+
+- **基线**：PR #102 HEAD `e955af1b33e79cadfb58433cb8474d99a078ae55`；前一提交的自动回归仍在执行/汇总中，本批 UI 集成尚未测试。
+- **现状核查**：后台已将 V2 Engine Run 状态、任务/引擎/地区/attempt/manager generation 绑定、上传与图集 SHA 证据持久化到 `engineStatuses[].managerJob.runtime`；任务中心 `tasks.js` 原先只显示旧 recoveryCheckpoint / managerJob 状态，没有读取 V2 runtime 的 granular state/evidenceRefs。
+- **集成**：任务中心现在识别 queued/preparing/uploading/handoff-uncertain/waiting-result/result-timeout/collecting/partial/succeeded/paused/recovering/interrupted/failed/cancelled；显示状态、有效哈希证据条目数量和“页面身份已绑定”提示，不显示 attemptId、Document token、URL 或哈希值。
+- **隔离规则**：展示前同时验证 taskId、taskCreatedAt、engineId、attemptId、managerTaskId、managerGeneration、region 与 runtimeVersion；跨引擎或跨代次的 runtime 不会被错误挂到当前引擎卡片。
+- **恢复边界**：现有“只读提交已验证结果”按钮与后台 resumeRetryCheckpoint 保持不变；仍须重新核对原标签页、Document、上传回执、已提交图片摘要和暂存图片摘要，不增加自动重传、自动导航或自动续页。
+- **源码 Blob**：`tasks.js` 297e08e0a389dc0578ca732c9f43ee9d0f64b8da；`tests/main-v4-gallery-retry-generation.cjs` fd582bba7174e85147acae5b307df36b79381763；Guard 32a6c0476d3fa42f41a569c733bef53135a0cb01；台账待更新 Guard pin。
+- **新增回归覆盖（待执行）**：完成态状态/证据摘要、上传交接不确定态提示、跨引擎 runtime 错配隔离、敏感 token/hash 不泄漏。
+- **状态**：PATCH_READY；尚未提交、尚未执行本批测试。后续由同一新 HEAD 的 Main V4 / Download evidence / Workflow Syntax 自动回归；未完成前不标记 VERIFIED。
+- **预检记录**：skill_version=V1.13.0；skill_commit=8a6c02710ae949cced791cace92f835462da2d42；project_baseline_commit=e955af1b33e79cadfb58433cb8474d99a078ae55；preflight_stage=INTEGRATE；matched_ids=ANTI-FAIL-10,16,18；unknown_ids=NONE；new_anti_pattern=NONE。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-44｜Engine Run 回归断言与重试哈希夹具修复
 
 - **基线**：PR #102 HEAD `7a3b0a26aece8726b57c69ed68189d4d40a1deae`；Main V4 Run 51613369267（运行中，CJS阶段失败证据已出现）；Workflow Syntax Run 51613369293 SUCCESS。

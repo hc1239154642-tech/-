@@ -149,29 +149,51 @@ const GALLERY_RECOVERY_PHASE_LABELS=Object.freeze({
  "result-readiness-pending":"结果就绪检查中","result-readiness-confirmed":"结果页已确认","page-collecting":"分页采集中",
  "page-committed":"当前页已暂存","navigation-pending":"下一页导航前"
 });
+const GALLERY_ENGINE_RUN_STATE_LABELS=Object.freeze({
+ queued:"等待调度",preparing:"准备中",uploading:"上传中","handoff-uncertain":"上传回执待核验",
+ "waiting-result":"等待结果页","result-timeout":"结果页超时",collecting:"采集中",partial:"部分完成",
+ succeeded:"已完成",paused:"已暂停",recovering:"恢复校验中",interrupted:"已中断",failed:"失败",cancelled:"已取消"
+});
 function galleryRecoveryDetail(snapshot){
  const statuses=snapshot?.engineStatuses&&typeof snapshot.engineStatuses==="object"?snapshot.engineStatuses:{};
- const rows=[];
- const managerLabels={admitting:"管理器准入中",queued:"管理器排队中",running:"管理器执行中",interrupted:"管理器重启中断",failed:"管理器执行失败",cancelled:"管理器已取消"};
+ const rows=[],attentionStates=new Set(["handoff-uncertain","result-timeout","partial","paused","recovering","interrupted","failed"]);
+ const managerLabels={admitting:"管理器准入中",queued:"管理器排队中",running:"管理器执行中",interrupted:"管理器重启中断",failed:"管理器执行失败",cancelled:"管理器已取消",done:"管理器已完成"};
  for(const [engineId,status] of Object.entries(statuses)){
   if(!status||typeof status!=="object")continue;
-  const checkpoint=status.recoveryCheckpoint,manager=status.managerJob;
-  const managerValid=manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===snapshot.createdAt&&
+  const checkpoint=status.recoveryCheckpoint,manager=status.managerJob,runtime=manager?.runtime;
+  const managerIdentityValid=manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===snapshot.createdAt&&
    manager.engineId===engineId&&typeof manager.managerTaskId==="string"&&/^gallery-retry-[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)&&
-   manager.managerGeneration===snapshot.createdAt&&Object.hasOwn(managerLabels,manager.state);
-  const interrupted=["interrupted","failed","partial","searching","pending","continuing"].includes(status.status)||
-   Boolean(checkpoint&&checkpoint.requiresUserAction===true)||Boolean(managerValid&&manager.state!=="done");
-  if(!interrupted)continue;
+   manager.managerGeneration===snapshot.createdAt;
+  const managerValid=managerIdentityValid&&Object.hasOwn(managerLabels,manager.state);
+  const runtimeValid=managerIdentityValid&&manager.runtimeVersion===2&&runtime?.version===2&&
+   runtime.taskId===snapshot.taskId&&runtime.taskCreatedAt===snapshot.createdAt&&runtime.engineId===engineId&&
+   runtime.attemptId===manager.attemptId&&runtime.managerTaskId===manager.managerTaskId&&
+   runtime.managerGeneration===manager.managerGeneration&&runtime.region===(manager.region??null)&&
+   Object.hasOwn(GALLERY_ENGINE_RUN_STATE_LABELS,runtime.state)&&Array.isArray(runtime.evidenceRefs)&&runtime.evidenceRefs.length<=128;
   const valid=checkpoint&&checkpoint.taskId===snapshot.taskId&&checkpoint.taskCreatedAt===snapshot.createdAt&&
    checkpoint.engineId===engineId&&checkpoint.requiresUserAction===true&&checkpoint.replaySafe===false&&
    Object.hasOwn(GALLERY_RECOVERY_PHASE_LABELS,checkpoint.phase);
-  const phase=valid?GALLERY_RECOVERY_PHASE_LABELS[checkpoint.phase]:managerValid?managerLabels[manager.state]:"阶段未知";
+  const interrupted=["interrupted","failed","partial","searching","pending","continuing"].includes(status.status)||
+   Boolean(checkpoint&&checkpoint.requiresUserAction===true)||Boolean(managerValid&&manager.state!=="done")||
+   Boolean(runtimeValid&&attentionStates.has(runtime.state));
+  if(!interrupted&&!runtimeValid)continue;
+  const phase=valid?GALLERY_RECOVERY_PHASE_LABELS[checkpoint.phase]:
+   runtimeValid?GALLERY_ENGINE_RUN_STATE_LABELS[runtime.state]:managerValid?managerLabels[manager.state]:"阶段未知";
   const page=valid&&Number.isSafeInteger(checkpoint.page)&&checkpoint.page>0&&checkpoint.page<=5?" · 第"+checkpoint.page+"页":"";
+  const evidenceCount=runtimeValid?runtime.evidenceRefs.filter(row=>row&&["source-input","committed-image-set","staged-image-set","upload-receipt","download-verification","original-file"].includes(row.kind)&&typeof row.sha256==="string"&&/^[a-f0-9]{64}$/i.test(row.sha256)).length:0;
+  const evidence=evidenceCount?" · 证据链 "+evidenceCount+" 项":"";
+  const pageBound=runtimeValid&&Number.isInteger(runtime.tabId)&&typeof runtime.documentId==="string"&&runtime.documentId?" · 页面身份已绑定":"";
   const label=/^[a-z0-9][a-z0-9:_-]{0,79}$/i.test(engineId)?engineId:"自定义引擎";
-  rows.push(label+"："+phase+page);
+  rows.push(label+"："+phase+page+evidence+pageBound);
  }
- const interrupted=snapshot?.running===true||snapshot?.initialSearchRunning===true||rows.length>0;
- if(!interrupted)return "已保存结果 · 可打开查看";
+ const interrupted=snapshot?.running===true||snapshot?.initialSearchRunning===true||
+  Object.values(statuses).some(status=>["interrupted","failed","partial","searching","pending","continuing"].includes(status?.status)||
+   Boolean(status?.recoveryCheckpoint?.requiresUserAction===true));
+ if(!interrupted){
+  if(!rows.length)return "已保存结果 · 可打开查看";
+  const shown=rows.slice(0,3),extra=rows.length-shown.length;
+  return "已保存结果 · "+shown.join("；")+(extra>0?"；另有 "+extra+" 个引擎":"")+" · 可打开查看";
+ }
  if(!rows.length)return "任务状态待核对 · 不会自动重放";
  const shown=rows.slice(0,3),extra=rows.length-shown.length;
  return "需人工核对 "+rows.length+" 个引擎 · "+shown.join("；")+(extra>0?"；另有 "+extra+" 个引擎":"")+" · 不会自动重传或续页";

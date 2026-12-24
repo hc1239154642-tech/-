@@ -6,6 +6,7 @@ const UploadConfirmation=require('../adapters/upload-confirmation');
 
 const source=fs.readFileSync('background.js','utf8');
 const gallerySource=fs.readFileSync('gallery.js','utf8');
+const tasksSource=fs.readFileSync('tasks.js','utf8');
 const start=source.indexOf('function isGalleryRetryGeneration(');
 const end=source.indexOf('\nasync function retryGalleryEngineOnce(',start);
 A.ok(start>=0&&end>start,'gallery retry generation helpers must remain extractable');
@@ -82,6 +83,28 @@ A.ok(gallerySource.includes('Q.readGalleryDownloadEvidence(chrome.storage.local,
 A.ok(gallerySource.includes('galleryGenerationValue(saved.createdAt)!==galleryGenerationValue(generation)'),
  'batch re-search commit fences reject malformed persisted generations');
 
+
+
+
+// The task recovery hub exposes the versioned per-engine runtime without leaking
+// attempt tokens, URLs, document IDs or evidence digests into visible summaries.
+A.ok(tasksSource.includes('const GALLERY_ENGINE_RUN_STATE_LABELS=Object.freeze({'),'task hub maps granular engine runtime states');
+A.ok(tasksSource.includes('runtime.taskId===snapshot.taskId&&runtime.taskCreatedAt===snapshot.createdAt&&runtime.engineId===engineId'),'task hub validates task generation and engine ownership before showing runtime details');
+A.ok(tasksSource.includes('runtime.attemptId===manager.attemptId&&runtime.managerTaskId===manager.managerTaskId&&runtime.managerGeneration===manager.managerGeneration'),'task hub binds recovery display to the exact manager attempt');
+A.ok(tasksSource.includes('runtime.evidenceRefs.filter(row=>row&&'),'task hub only counts whitelisted hash-backed evidence references');
+const recoveryStart=tasksSource.indexOf('const GALLERY_ENGINE_RUN_STATE_LABELS=');
+const recoveryEnd=tasksSource.indexOf('\\nasync function refreshDownloadDiskEvidence',recoveryStart);
+A.ok(recoveryStart>=0&&recoveryEnd>recoveryStart,'task hub recovery summary remains extractable');
+const recoveryDetail=new Function('GALLERY_RECOVERY_PHASE_LABELS',tasksSource.slice(recoveryStart,recoveryEnd)+'\\nreturn galleryRecoveryDetail;')({});
+const runtimeSnapshot={taskId:'gallery-task-1',createdAt:1700000000000,images:[],engineStatuses:{'google-lens':{status:'done',managerJob:{version:1,galleryTaskId:'gallery-task-1',galleryGeneration:1700000000000,engineId:'google-lens',managerTaskId:'gallery-retry-group:manager-1',managerGeneration:1700000000000,state:'done',attemptId:'attempt-1',region:'en-GB',runtimeVersion:2,runtime:{version:2,taskId:'gallery-task-1',taskCreatedAt:1700000000000,engineId:'google-lens',attemptId:'attempt-1',managerTaskId:'gallery-retry-group:manager-1',managerGeneration:1700000000000,region:'en-GB',state:'succeeded',evidenceRefs:[{kind:'source-input',sha256:'a'.repeat(64)}],tabId:12,documentId:'private-document-token'}}}}};
+const runtimeSummary=recoveryDetail(runtimeSnapshot);
+A.ok(runtimeSummary.includes('已完成')&&runtimeSummary.includes('证据链 1 项')&&runtimeSummary.includes('页面身份已绑定'),'completed engine run shows state, evidence count and page binding');
+A.equal(runtimeSummary.includes('a'.repeat(64)),false,'visible task summary never exposes evidence digest');
+A.equal(runtimeSummary.includes('private-document-token'),false,'visible task summary never exposes document token');
+const mismatched=structuredClone(runtimeSnapshot);mismatched.engineStatuses['google-lens'].managerJob.runtime.engineId='bing-visual';
+A.equal(recoveryDetail(mismatched),'已保存结果 · 可打开查看','cross-engine runtime mismatch is not surfaced as this engine evidence');
+const uncertain=structuredClone(runtimeSnapshot);uncertain.engineStatuses['google-lens'].status='searching';uncertain.engineStatuses['google-lens'].managerJob.state='running';uncertain.engineStatuses['google-lens'].managerJob.runtime.state='handoff-uncertain';
+A.ok(recoveryDetail(uncertain).includes('上传回执待核验'),'uncertain upload handoff is surfaced for manual recovery');
 
 async function verifyGalleryEvidenceGenerationFence(){
  const locks={request:async(_name,action)=>action()};
