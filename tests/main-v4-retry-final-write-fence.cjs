@@ -402,6 +402,8 @@ async function exercise(src,gallerySrc=""){
    cut("function writeGalleryTask(","function rollbackPendingGallery("),
    cut("function sanitizeGallerySourceProvenance(","function galleryStorageKey("),
    cut("function isActualPublisherPage(","\n// P1: preserve per-engine result cards."),
+   cut("function imageVariants(","function isActualPublisherPage("),
+   cut("function normalizeEngineRunContext(","function applyContinuationProvenance("),
    cut("function shouldAutoUploadLocalImage(","function asLocalUploadEngine("),
    cut("async function retryCheckpointDigest(","async function retryLiveEngine("),
    cut("async function retryLiveEngine(","// Explicit snapshot of a committed batch row."),
@@ -416,7 +418,7 @@ async function exercise(src,gallerySrc=""){
    const phase=mode.split("-")[0],fault=mode.split("-")[1],at={initial:1,staged:2,commit:3,failure:2}[phase];
    const lease={current:()=>active,bind(){},mutate:fn=>fn()};
    const tab={id:8,groupId:9,windowId:10,url:"https://example.com/results"};
-   const env={galleryStorageKey:id=>"galleryTask:"+id,isGalleryRetryGeneration:generationHelpers.isGalleryRetryGeneration,galleryGenerationMatches:generationHelpers.galleryGenerationMatches,crypto:require("node:crypto").webcrypto,TextEncoder,navigator:{locks:{}},collectorWindows:new Map(),collectorGroups:new Map(),confirmedGalleryTabs:async()=>({}),asLocalUploadEngine:e=>e,recordBugTraceBatch:async()=>{},safeRotationMetrics:()=>null,
+   const env={JingSouTaskRuntime:require("../multi-engine-task-runtime.js"),galleryStorageKey:id=>"galleryTask:"+id,isGalleryRetryGeneration:generationHelpers.isGalleryRetryGeneration,galleryGenerationMatches:generationHelpers.galleryGenerationMatches,crypto:require("node:crypto").webcrypto,TextEncoder,navigator:{locks:{}},collectorWindows:new Map(),collectorGroups:new Map(),confirmedGalleryTabs:async()=>({}),asLocalUploadEngine:e=>e,recordBugTraceBatch:async()=>{},safeRotationMetrics:()=>null,
     assertDispatchSnapshot:async()=>{},JingSouEngineCapabilities:{preflight:()=>({ok:true}),describe:e=>({kind:e?.id==="yandex-kz"?"manual":"reverse"})},withCollectorGroup:async(_id,fn)=>fn(),recoverCollectorGroup:async()=>({groupId:9,windowId:10}),createRetryCollectorTab:async()=>{opens++;return {tab,groupId:9,windowId:10}},buildEngineUrl:()=>tab.url,traceCollectorTab(){},waitForTabReady:async()=>{},ensureKeywordResultRoute:async()=>{},readinessWithYandexTrRetry:async()=>({session:null,readiness:{}}),
     JingSouUploadResultSession:{wrap:x=>x},JingSouSearchContinuation:{
      identity:image=>String(image?.resultId||""),isPartialStop:()=>false,
