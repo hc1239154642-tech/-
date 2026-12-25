@@ -407,11 +407,18 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   assert.equal(ledger.get(3).sourceEngineRunId,runContext.engineRunId,
     'the download ledger retains the stable originating Engine Run identity');
   ledger.clear();data.downloadAudit={};
+  const legacyImage={...image,taskId:'legacy-task',engineRunContexts:[]};
+  await context.downloadImages([{...legacyImage,downloadUrl:legacyImage.verifiedOriginalUrl}]);
+  assert.equal(ledger.get(3).quality,'unverified-candidate',
+    'legacy images without an Engine Run context cannot inherit a verified-original label');
+  assert.equal(ledger.get(3).sourceRunContextStatus,'legacy-unbound',
+    'legacy download provenance remains explicitly unbound');
+  ledger.clear();data.downloadAudit={};
   const invalidGeneration=await context.downloadImages([{...image,taskCreatedAt:0,downloadUrl:image.verifiedOriginalUrl}]);
   assert.equal(invalidGeneration.queued,0,'an explicitly invalid gallery generation must fail closed before Chrome accepts a download');
   assert.equal(invalidGeneration.failed,1);
   assert.equal(ledger.get(3),undefined,'invalid generation must not create a download ledger row');
-  assert.equal(downloadCalls.length,3,'invalid generation must not call chrome.downloads.download');
+  assert.equal(downloadCalls.length,4,'invalid generation must not call chrome.downloads.download');
 
   ledger.clear();data.downloadAudit={};failLedgerPutCount=1;
   downloadSearchResult=[{id:3,state:'complete',bytesReceived:100,totalBytes:100,mime:'image/jpeg',exists:true}];
