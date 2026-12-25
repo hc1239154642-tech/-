@@ -1,3 +1,12 @@
+## 2026-12-25｜PR102-BATCH-125｜Download Evidence workflow Blob pin 同步
+
+- **基线**：PR #102 HEAD `80c8f5e82c93e091ea87f8fbdcd2d46cb335154c`。
+- **Guard 复核**：当前源码/测试 pin 已与实际 Blob 对齐；剩余 Main V4 admission Guard 不通过点定位到 `.github/workflows/download-evidence-consistency.yml` 的 supplemental Blob 仍锁旧值 `7606422bccbef762ee1baa67905aced880b3455d`，当前文件实际 Blob 为 `ed4096688398f5a38a97f759ac662b97432dbab4`。
+- **修复**：更新该 workflow 的精确 pin；不改变 workflow 触发器、任务矩阵或测试门禁。
+- **状态**：新 HEAD 需重新跑 Guard/Main V4/Download Evidence 与完整 CJS；先前失败 Run 保留。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-124｜取消与并发 retry 读回夹具统一
 
 - **基线**：PR #102 HEAD `c107c0bb84ea29ac040f65098c98d6d197259a12`。
