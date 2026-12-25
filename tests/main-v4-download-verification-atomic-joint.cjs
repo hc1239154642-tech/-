@@ -44,7 +44,7 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
    verifiedOriginalByteLength:10,verifiedOriginalSha256:"b".repeat(64),...source};
   const verification={downloadId:24,taskId:context.taskId,taskCreatedAt:context.taskCreatedAt,resultId:"result-9",
    sourceEngine:context.engineId,status:"verified-pass",bytes:10,expectedOriginalBytes:10,
-   expectedSha256:"b".repeat(64),sha256:"b".repeat(64),...source};
+   expectedSha256:"b".repeat(64),sha256:"b".repeat(64),originalAuthenticity:"sha256-match",contentHashStatus:"matched",...source};
   const d=database([attempt]);
   await d.L.putCheck(verification,attempt,{id:24,state:"complete",exists:true,bytesReceived:10,totalBytes:10});
   eq(d.read().rows[0].sourceRunContextSha256,sourceRunContextSha256);
