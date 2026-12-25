@@ -10,7 +10,7 @@ SOURCE_TREE = 'fb9fd429b0741f30b46ac2d788926b8f94995b52'
 OLD = '225398c7beb6cdc11db7d733ac74ed1204566f1d'
 OLD_TREE = 'aa7d78608486a95b69b8ac02bd4cb73cf06ef21a'
 LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
-ACTIVE_LEDGER = 'docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md'
+ACTIVE_LEDGER = 'docs/ACTIVE-ACCEPTANCE-001-012.md'
 ACTIVE_LEDGER_BASE_COMMIT = '43d085602d7b413b5a64bc98ea407b5bb111a542'
 
 AUTHORIZED = {
@@ -3633,7 +3633,7 @@ PINNED_FILES = (
     ('tests/main-v4-gallery-retry-generation.cjs', 'a112ed1ba396243ea01ff9faa227c117cc8d02ac'),
     ('tests/global-search-task-manager.cjs', '6dfb4c6924a95c46f44991f3a6693aff93ca22ba'),
     ('multi-engine-task-runtime.js', 'cb84782f01407a1e762dbf59fe521f3a824580f2'),
-    ('tests/multi-engine-task-runtime.cjs', 'dfbb0b87db8ceab9decbd22915b04d6c81ed116c'),
+    ('tests/multi-engine-task-runtime.cjs', 'af70e8420aa08fb8ecc07a92204990fb1816823e'),
     ('tests/gallery-retry-queue.cjs', '9c3bc3a0518ad0f73d47d8c0924e7092adddd3a8'),
     ('tests/main-v4-retry-original-group.cjs', 'd5bd1f369eec7b9c3cd028d1571ee5e3d383a19f'),
     ('tests/wf-shopify-upload-result-fence.cjs', '90d39a8b3d6319c6aa24d920457612af14a73a1a'),
@@ -3666,7 +3666,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'e8bc120597897f0b13997d2832ebca5729e12a5f'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'e97567a2a5911d5da65134a40a2d7c898fda1aa6'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012.md', '4ababb682fb3c2e22b22c6123b96364935220809'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', '7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a'),

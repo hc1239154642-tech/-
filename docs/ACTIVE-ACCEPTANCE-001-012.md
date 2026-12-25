@@ -1,3 +1,14 @@
+## 2026-12-25｜PR102-BATCH-114｜活动台账路径规范化与多引擎 retry 身份回归加固
+
+- **精确源码基线**：PR #102 HEAD `474ae7bd63016a75a563bee1902e3ca453b86b03`；OPEN / DRAFT / 未合并。Source Tree `07389c56e7361aec50a4400024093d3675e045bb`。
+- **台账入口修正**：将唯一活动台账从 `docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md` 改名为 `docs/ACTIVE-ACCEPTANCE-001-012.md`；同步仓库 `AGENTS.md`、`CURRENT-BASELINE.md` 与 Main Integration Guard 的路径常量和 Blob pin。历史 RAW、I01–I12、既有批次记录均原样保留。
+- **当前 HEAD 源码核对**：`tests/multi-engine-task-runtime.cjs` 中 `background` 声明在首次 `background.includes(...)` 断言之前；`background.js` committed manifest 使用 `engine.id` 生成摘要并绑定 `engineId:engine.id`。本轮未对已正确的生产表达式作无证据改写。
+- **防回归加固**：CJS 增加背景源码读取顺序、committed manifest 存在性、digest 引擎身份与 manifest 引擎身份一致、禁止 `engineId:engineId` 未绑定变量的静态断言。
+- **本提交验证状态**：源码与引用已按精确 HEAD 核对；新增 CJS 尚待当前提交的完整 CJS/Guard/Main V4/Download Evidence/Workflow Syntax CI 复验，故标记 `CI_PENDING`，不继承旧 HEAD 的通过结果。
+- **实机边界**：Windows Chrome 多站真实上传与回执、真实 Worker/浏览器崩溃重启、Native Host 安装通信仍按原台账保持 NOT_RUN；不合并、不发布。
+
+---
+
 
 ## 2026-12-25｜PR102-BATCH-113｜拒绝 manager=done 与非终态 Engine Run 的不一致快照
 

@@ -170,6 +170,21 @@ omittedReceipt=R.transitionFromEngineStatus(omittedReceipt,{status:'done'},{now:
 A.equal(omittedReceipt.state,'succeeded','a later provider snapshot may omit receipt only after confirmation is durable');
 
 const background=fs.readFileSync(path.join(__dirname,'..','background.js'),'utf8');
+const testSource=fs.readFileSync(__filename,'utf8');
+A.ok(testSource.indexOf("const background=fs.readFileSync(path.join(__dirname,'..','background.js'),'utf8');")<testSource.indexOf('background.includes('),
+ 'background source must be loaded before its first static contract assertion');
+const committedManifestStart=background.indexOf('const committedManifest=state==="done"&&!retryValue?.partial');
+const committedManifestEnd=background.indexOf('"committed-image-set"',committedManifestStart);
+A.ok(committedManifestStart>=0&&committedManifestEnd>committedManifestStart,
+ 'committed readback manifest construction remains present');
+const committedManifestSource=background.slice(committedManifestStart,committedManifestEnd);
+A.ok(committedManifestSource.includes('digestEngineResultManifest(engine.id,'),
+ 'committed manifest digest is scoped to the active engine identity');
+A.ok(committedManifestSource.includes('engineId:engine.id'),
+ 'committed manifest evidence binds the same active engine identity');
+A.equal(/\\bengineId\\s*:\\s*engineId\\b/.test(committedManifestSource),false,
+ 'committed manifest must not read an unbound engineId variable');
+
 
 // A stale provider pending snapshot must not regress the manager card
 // when the persisted attempt is already uploading. Manager state follows
