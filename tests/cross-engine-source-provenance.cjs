@@ -80,7 +80,7 @@ const appendStart = background.indexOf("function imageVariants(");
 const appendEnd = background.indexOf("// Persistent, privacy-minimized download state",appendStart);
 A.ok(appendStart >= 0 && appendEnd > appendStart,"production append helper boundary");
 const append = new Function("JingSouSearchContinuation","crypto","URL",
-  background.slice(appendStart,appendEnd) + "\nreturn {appendEngineImageBatch,appendUnmergedResult,imageSourcePages,digestEngineResultManifest};")(Continuation,crypto,URL);
+  background.slice(appendStart,appendEnd) + "\nreturn {appendEngineImageBatch,appendUnmergedResult,imageSourcePages,digestEngineResultManifest,normalizeEngineRunContext};")(Continuation,crypto,URL);
 const galleryUrlStart = gallery.indexOf("function isImageHttpUrl(");
 const galleryUrlEnd = gallery.indexOf("function getMaxUrlCandidates(",galleryUrlStart);
 const gallerySourceStart = gallery.indexOf("function getImageSourcePage(");
@@ -101,6 +101,16 @@ A.deepEqual(rawSaved.sourcePages,["https://publisher.example/article/landscape?v
 const runContext1={taskId:"batch-task-1",taskCreatedAt:1700000000100,itemIndex:2,engineId:"raw-source",region:"en-GB",
   attemptId:"attempt-1",managerTaskId:"manager-1",managerGeneration:1700000000101,engineRunId:"run-1"};
 const runContext2={...runContext1,attemptId:"attempt-2",managerTaskId:"manager-2",managerGeneration:1700000000102,engineRunId:"run-2"};
+const liveContext={...runContext1,itemIndex:null,attemptId:"live-attempt",managerTaskId:"live-manager",managerGeneration:1700000000103,engineRunId:"live-run"};
+A.deepEqual(append.normalizeEngineRunContext(liveContext,"raw-source"),liveContext,
+  "live/custom gallery Engine Runs may use a null item index while preserving all identity fields");
+A.throws(()=>append.normalizeEngineRunContext({...liveContext,itemIndex:-1},"raw-source"),
+  /ENGINE_IMAGE_RUN_CONTEXT_INVALID/,"negative result item indexes remain invalid");
+const liveMap=new Map();
+append.appendUnmergedResult(liveMap,{url:previewBase+"live-attempt.jpg",sourcePage:publisher},"raw-source",0,liveContext);
+const liveResult=[...liveMap.values()][0];
+A.deepEqual(liveResult.engineRunContexts,[liveContext],
+  "unmerged live/custom result cards retain their exact Engine Run attempt context");
 const runBoundMap=new Map(),runBoundSeen=new Map();
 append.appendEngineImageBatch(runBoundMap,[{engineId:"raw-source",url:previewBase+"run-bound.jpg",sourcePage:publisher}], "raw-source",runBoundSeen,runContext1);
 const runBoundImage=[...runBoundMap.values()][0];
@@ -176,6 +186,14 @@ async function storageRoundTrip(images) {
   return {named,alias};
 }
 (async()=>{
+  const liveManifest=await append.digestEngineResultManifest("raw-source",[liveResult],liveContext,"staged-image-set");
+  A.equal(liveManifest.count,1,"live/custom result manifest includes the result card bound to its null-item Engine Run");
+  A.match(background,/appendUnmergedResult\(collected,image,engine\.id,collected\.size,customRunContext\)/,
+    "custom-engine result publisher attaches the manager-bound run context");
+  A.match(background,/appendEngineImageBatch\(collected,images,engine\.id,publishedImageKeys,runContext\)/,
+    "built-in live result publisher attaches the manager-bound run context");
+  A.match(background,/digestEngineResultManifest\(engine\.id,snapshotImages,context,kind\)/,
+    "live/custom progress persists a context-bound result manifest");
   const manifest1=await append.digestEngineResultManifest("raw-source",resumedRunImages,runContext1,"staged-image-set");
   const manifest2=await append.digestEngineResultManifest("raw-source",resumedRunImages,runContext2,"committed-image-set");
   A.equal(manifest1.count,1,"result manifest counts only this engine's persisted result");
