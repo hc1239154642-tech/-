@@ -80,7 +80,7 @@ const appendStart = background.indexOf("function imageVariants(");
 const appendEnd = background.indexOf("// Persistent, privacy-minimized download state",appendStart);
 A.ok(appendStart >= 0 && appendEnd > appendStart,"production append helper boundary");
 const append = new Function("JingSouSearchContinuation","crypto","URL",
-  background.slice(appendStart,appendEnd) + "\nreturn {appendEngineImageBatch,appendUnmergedResult,imageSourcePages,digestEngineResultManifest,normalizeEngineRunContext};")(Continuation,crypto,URL);
+  background.slice(appendStart,appendEnd) + "\nreturn {appendEngineImageBatch,appendUnmergedResult,imageSourcePages,digestEngineResultManifest,normalizeEngineRunContext,galleryRetryManifestEvidenceRefs};")(Continuation,crypto,URL);
 const galleryUrlStart = gallery.indexOf("function isImageHttpUrl(");
 const galleryUrlEnd = gallery.indexOf("function getMaxUrlCandidates(",galleryUrlStart);
 const gallerySourceStart = gallery.indexOf("function getImageSourcePage(");
@@ -97,6 +97,22 @@ const rawMap=new Map(),rawSeen=new Map();
 append.appendEngineImageBatch(rawMap,[{engineId:"raw-source",url:previewBase+"raw.jpg",sourcePage:rawPage,sourcePages:[rawPage]}],"raw-source",rawSeen);
 const rawSaved=[...rawMap.values()][0];
 A.equal(rawSaved.sourcePage,"https://publisher.example/article/landscape?view=full","gallery append sanitizes raw sourcePage before persistence");
+const committedHash="a".repeat(64),stagedHash="b".repeat(64),attemptHash="c".repeat(64);
+const retryRefs=append.galleryRetryManifestEvidenceRefs({
+  committedImages:{count:4,sha256:committedHash},stagedImages:{count:1,sha256:stagedHash},
+  resultManifest:{kind:"staged-image-set",count:1,sha256:attemptHash}
+},"done",false);
+A.deepEqual(retryRefs,[{kind:"committed-image-set",sha256:committedHash,count:4},
+  {kind:"staged-image-set",sha256:stagedHash,count:1},{kind:"committed-image-set",sha256:attemptHash,count:1}],
+  "successful Gallery Retry promotes only its current attempt manifest while retaining prior committed-set evidence");
+const partialRetryRefs=append.galleryRetryManifestEvidenceRefs({
+  resultManifest:{kind:"staged-image-set",count:1,sha256:attemptHash}
+},"done",true);
+A.equal(partialRetryRefs[0].kind,"staged-image-set","partial retry never mislabels staged results as committed");
+A.ok(background.includes("galleryRetryManifestEvidenceRefs(evidence,state,retryValue?.partial===true)"),
+  "Gallery Retry Engine Run consumes its current checkpoint manifest");
+A.ok(!background.includes('digestEngineResultManifest(engine.id,(current.images||[]).filter(image=>image.engineId===engine.id)'),
+  "Gallery Retry never hashes old attempts as if they belonged to the current attempt");
 A.deepEqual(rawSaved.sourcePages,["https://publisher.example/article/landscape?view=full"],"gallery append sanitizes sourcePages array before persistence");
 const runContext1={taskId:"batch-task-1",taskCreatedAt:1700000000100,itemIndex:2,engineId:"raw-source",region:"en-GB",
   attemptId:"attempt-1",managerTaskId:"manager-1",managerGeneration:1700000000101,engineRunId:"run-1"};
