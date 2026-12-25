@@ -5157,9 +5157,10 @@ async function mutateBatchTask(taskId,change){
 function mergeResumedBatchImages(prior,fresh){
  const result=[...prior],counts=new Map(),ids=new Set(prior.map(x=>x.resultId).filter(Boolean));
  const key=x=>JSON.stringify([x.engineId||"",x.url||"",x.originalUrl||"",x.sourcePage||""]);
+ const contexts=rows=>{const seen=new Map();for(const row of rows)for(const context of Array.isArray(row?.engineRunContexts)?row.engineRunContexts:[]){if(context&&typeof context==="object")seen.set(JSON.stringify(context),context);}return [...seen.values()];};
  for(const [i,x] of prior.entries()){const k=key(x);if(!counts.has(k))counts.set(k,[]);counts.get(k).push(i);}
  const consumed=new Map();
- for(const x of fresh){const k=key(x),indices=counts.get(k)||[],offset=consumed.get(k)||0;if(offset<indices.length){const i=indices[offset];result[i]=JingSouSearchContinuation.joinProvenance(result[i],x);consumed.set(k,offset+1);continue;}
+ for(const x of fresh){const k=key(x),indices=counts.get(k)||[],offset=consumed.get(k)||0;if(offset<indices.length){const i=indices[offset],merged=JingSouSearchContinuation.joinProvenance(result[i],x),runContexts=contexts([result[i],x]);result[i]={...merged,...(runContexts.length?{engineRunContexts:runContexts}:{})};consumed.set(k,offset+1);continue;}
   let next=x;if(x.resultId&&ids.has(x.resultId))next={...x,resultId:x.resultId+":resume:"+crypto.randomUUID()};
   if(next.resultId)ids.add(next.resultId);result.push(next);
  }
@@ -5525,13 +5526,25 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
     const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(material)));
     return {kind:"upload-receipt",sha256:Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("")};
   }
-  function persistProgress(){
-    syncEngineRunStatuses();
-    let state,images;
-    try{state=structuredClone(statuses);images=structuredClone([...collected.values()]);}
-    catch(error){fatalError ||= error||Error("批量检查点快照失败");return Promise.reject(fatalError);}
-    const job=progressTail.then(async()=>{if(fatalError)throw fatalError;await onProgress(state,images);}).catch(error=>{fatalError ||= error||Error("批量检查点写入失败");throw fatalError;});
-    progressTail=job.catch(()=>{});return job;
+  async function persistProgress(){
+    try{
+      const imageRows=[...collected.values()];
+      for(const engine of engines){
+        const st=statuses[engine.id],job=st?.managerJob;if(!job?.runtime)continue;
+        const context={taskId,taskCreatedAt,itemIndex,engineId:engine.id,region:job.region??null,
+          attemptId:job.attemptId,managerTaskId:job.managerTaskId,managerGeneration:job.managerGeneration,
+          engineRunId:job.engineRunId};
+        if(job.runtimeVersion!==2||!JingSouTaskRuntime.matchesContext(job.runtime,context))throw Error("BATCH_ENGINE_RUN_CONTEXT_MISMATCH");
+        const kind=["done","partial"].includes(st.status)?"committed-image-set":"staged-image-set";
+        const ref=await digestEngineResultManifest(engine.id,imageRows,context,kind);
+        statuses[engine.id]={...st,runtimeEvidenceRefs:[...(st.runtimeEvidenceRefs||[]).filter(x=>!["staged-image-set","committed-image-set"].includes(x.kind)),ref]};
+      }
+      syncEngineRunStatuses();
+      let state,images;
+      state=structuredClone(statuses);images=structuredClone(imageRows);
+      const job=progressTail.then(async()=>{if(fatalError)throw fatalError;await onProgress(state,images);}).catch(error=>{fatalError ||= error||Error("批量检查点写入失败");throw fatalError;});
+      progressTail=job.catch(()=>{});return await job;
+    }catch(error){fatalError ||= error||Error("批量检查点快照失败");throw fatalError;}
   }
   const worker = async (engine,managerIsCancelled=()=>false) => {
     if(managerIsCancelled()||!await isCurrent(managerIsCancelled))return;
@@ -5545,6 +5558,12 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
     };
     const assertEngineCurrent=async()=>{if(!await engineCurrent())throw fatalError||Error("TASK_CHANGED");};
     await assertEngineCurrent();
+    const managerJob=statuses[engine.id]?.managerJob;
+    const runContext={taskId,taskCreatedAt,itemIndex,engineId:engine.id,region:managerJob?.region??null,
+      attemptId:managerJob?.attemptId,managerTaskId:managerJob?.managerTaskId,
+      managerGeneration:managerJob?.managerGeneration,engineRunId:managerJob?.engineRunId};
+    if(managerJob?.runtimeVersion!==2||!JingSouTaskRuntime.matchesContext(managerJob.runtime,runContext))
+      throw Error("BATCH_ENGINE_RUN_CONTEXT_MISMATCH");
     let tab;
     let isolated = false;
     engine = asLocalUploadEngine(engine, value);
@@ -5588,7 +5607,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       let added=0,parsed=0;
       // Each engine worker owns its publication identity map; sibling engines never share it.
       const publishedImageKeys=new Map();
-      const publishImages=images=>appendEngineImageBatch(collected,images,engine.id,publishedImageKeys);
+      const publishImages=images=>appendEngineImageBatch(collected,images,engine.id,publishedImageKeys,runContext);
       if(!replaying&&readiness.first?.images?.length){
         if(uploadSession)await uploadSession.assertPublish();
         await assertEngineCurrent();
@@ -7700,8 +7719,25 @@ function appendUnmergedResult(map,image,engineId,index) {
 // Publish a single engine's first-page and continuation images through one identity set.
 // Cross-engine cards remain independent; duplicate same-engine images retain the first card ID
 // while accumulating source-page and variant provenance.
-function appendEngineImageBatch(map, images, engineId, seen) {
+function normalizeEngineRunContext(context,engineId){
+ if(context===null||context===undefined)return null;
+ if(!context||typeof context!=="object"||Array.isArray(context)||context.engineId!==engineId||
+  typeof context.taskId!=="string"||!context.taskId||context.taskId.length>180||
+  !Number.isSafeInteger(context.taskCreatedAt)||context.taskCreatedAt<=0||
+  !Number.isSafeInteger(context.itemIndex)||context.itemIndex<0||
+  !(context.region===null||typeof context.region==="string"&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(context.region))||
+  typeof context.attemptId!=="string"||!context.attemptId||context.attemptId.length>180||
+  typeof context.managerTaskId!=="string"||!context.managerTaskId||context.managerTaskId.length>180||
+  !Number.isSafeInteger(context.managerGeneration)||context.managerGeneration<0||
+  typeof context.engineRunId!=="string"||!context.engineRunId||context.engineRunId.length>1024)
+  throw Error("ENGINE_IMAGE_RUN_CONTEXT_INVALID");
+ return {taskId:context.taskId,taskCreatedAt:context.taskCreatedAt,itemIndex:context.itemIndex,
+  engineId:context.engineId,region:context.region,attemptId:context.attemptId,
+  managerTaskId:context.managerTaskId,managerGeneration:context.managerGeneration,engineRunId:context.engineRunId};
+}
+function appendEngineImageBatch(map, images, engineId, seen, runContext=null) {
   if (!(seen instanceof Map)) throw new TypeError("ENGINE_IMAGE_SEEN_REQUIRED");
+  const context=normalizeEngineRunContext(runContext,engineId);
   let added = 0;
   for (const image of Array.isArray(images) ? images : []) {
     if (!image?.url && !image?.originalUrl) continue;
@@ -7716,10 +7752,12 @@ function appendEngineImageBatch(map, images, engineId, seen) {
         for (const item of [...(existing.variants || []), ...imageVariants(image)]) {
           if (item?.url) variants.set(item.url, item);
         }
+        const contexts=new Map((Array.isArray(existing.engineRunContexts)?existing.engineRunContexts:[]).map(x=>[JSON.stringify(x),x]));
+        if(context)contexts.set(JSON.stringify(context),context);
         map.set(id, {...merged, resultId:existing.resultId||id,
           engineId:existing.engineId||engineId||"", sourcePage:pages[0]||"",
           sourcePages:pages,sourcePageStatus:pages.length?"found":"missing",
-          variants:[...variants.values()]});
+          variants:[...variants.values()],...(contexts.size?{engineRunContexts:[...contexts.values()]:{}});
         continue;
       }
       seen.delete(identity);
@@ -7727,12 +7765,28 @@ function appendEngineImageBatch(map, images, engineId, seen) {
     const index=map.size, baseId=String(engineId||image.engineId||"unknown")+":"+String(index);
     const id=map.has(baseId)?baseId+":"+crypto.randomUUID():baseId;
     const pages=imageSourcePages(image);
-    map.set(id,{...image,resultId:id,engineId:engineId||image.engineId||"",
+    const {engineRunContexts:_untrustedRunContexts,...cleanImage}=image;
+    map.set(id,{...cleanImage,resultId:id,engineId:engineId||image.engineId||"",
       sourcePage:pages[0]||"",sourcePages:pages,
-      sourcePageStatus:pages.length?"found":"missing",variants:imageVariants(image)});
+      sourcePageStatus:pages.length?"found":"missing",variants:imageVariants(image),
+      ...(context?{engineRunContexts:[context]}:{})});
     seen.set(identity,id);added++;
   }
   return added;
+}
+async function digestEngineResultManifest(engineId,images,context,kind="staged-image-set"){
+ const runContext=normalizeEngineRunContext(context,engineId);
+ if(!runContext||!["staged-image-set","committed-image-set"].includes(kind))throw Error("ENGINE_RESULT_MANIFEST_CONTEXT_INVALID");
+ const rows=(Array.isArray(images)?images:[]).filter(image=>image?.engineId===engineId).map(image=>{
+  const contexts=Array.isArray(image.engineRunContexts)?image.engineRunContexts:[];
+  if(!contexts.some(row=>JSON.stringify(row)===JSON.stringify(runContext)))throw Error("ENGINE_RESULT_MANIFEST_CONTEXT_MISMATCH");
+  return {resultId:String(image.resultId||""),identity:JingSouSearchContinuation.identity(image),
+   sourcePage:imageSourcePages(image)[0]||"",sourcePages:imageSourcePages(image),engineRunContexts:contexts};
+ });
+ rows.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+ const manifest={version:1,context:runContext,results:rows};
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(manifest)));
+ return {kind,sha256:Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join(""),count:rows.length};
 }
 
 // Metadata-only continuation updates never insert a card or change its ID.
