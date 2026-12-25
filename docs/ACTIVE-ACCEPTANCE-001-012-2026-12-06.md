@@ -5,6 +5,7 @@
 - **修复**：恢复器同时识别严格绑定当前 taskId/generation/engineId 的 Gallery Retry 与 batch-engine 两种 manager schema；仅当 V2 runtime 的 task/attempt/manager generation 身份全部匹配且状态迁移允许时，将 runtime 追加 `BROWSER_RESTART_INTERRUPTED` 事件并保留原 evidenceRefs。任务中心同步识别 batch-engine 身份，不显示 document token 或哈希值。
 - **新增回归**：普通批量任务上传中重启、外层状态与 runtime 状态同步、恢复事件追加、证据引用保留、任务中心显示页面身份与证据摘要但脱敏 document token。
 - **验证边界**：本提交尚未运行新测试/CI；待新 HEAD 的 Main V4、Download Evidence、Workflow Syntax 真实 Runner 结果。Windows Chrome 崩溃/重启仍须实机验证。
+- **夹具补强**：批量任务重启回归为 V2 runtime 固定 source-input SHA 引用，确保任务中心证据数量断言覆盖真实非空证据链。
 - **预检**：Software Development Audit Skill V1.13.0；按 ANTI-FAIL 最小根因修复，未降低状态迁移与身份校验门禁。
 
 ---
