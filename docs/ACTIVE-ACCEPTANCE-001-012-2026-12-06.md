@@ -1,3 +1,22 @@
+## 2026-12-25｜PR102-BATCH-76｜下载账本与磁盘核验绑定来源 Engine Run attempt（精确 HEAD CI 待复验）
+
+- **精确基线**：PR #102 HEAD `cc60c76a7712e2e558da4052e143547919dda3fb`；OPEN / DRAFT / 未合并。
+- **根因**：结果卡已有逐卡 `engineRunContexts` 和 Engine Run staged/committed result manifest，但下载账本只保存 taskId/taskCreatedAt/resultId/sourceEngine；磁盘核验回执没有来源 attemptId、engineRunId、managerTaskId、region、managerGeneration，下载结束后结果与实际文件之间缺少同一次 Engine Run 的持久化关联。
+- **生产修复**：
+  - 下载准入重新读取同一 Gallery generation 或批量任务 IndexedDB 快照，核对 task/generation/engine/itemIndex/resultId/规范图片身份。
+  - 规范化结果卡的 Engine Run context，重算 staged/committed result manifest，并与 manager runtime evidenceRefs 中 SHA/count 对账；缺失或错配则拒绝下载。
+  - 下载账本持久化 sourceRunContextStatus、完整 canonical manifest、manifest SHA-256、sourceAttemptId、sourceEngineRunId、sourceManagerTaskId、sourceRegion、sourceManagerGeneration、sourceItemIndex；旧数据明确为 legacy-unbound。
+  - 原图 originalVerified 需要来源 attempt 已验证；磁盘核验回执继承同一来源字段，putCheck 对完整 manifest 重新计算 SHA-256，并把来源上下文纳入不可变 binding tuple。
+  - Chrome download attemptId 原语义不变，Engine Run 来源 attempt 单列 sourceAttemptId。
+- **新增故障回归**：ledger roundtrip 保留 manifest/attempt；篡改 attempt、manifest 或 manifest SHA 都拒绝；worker 下载入口必须读取同一任务结果卡并复核 runtime manifest；磁盘核验的 fallback 和正式 ledger 路径复用同一 provenance tuple。
+- **精确 Blob**：background.js `8fc4e7250af39aceb5ab0d6d67fbb00f92203f78`；download-ledger.js `d0bcd6927b3a3b3571cc904a1005731a98cabddc`；quality-manager.js `19eeaab2495c00dc589a271c368d32ea54464737`；download verification joint test `619bf84ea5693bee56af922aef359fc24aad49ef`。
+- **状态**：SOURCE_PATCHED / NEGATIVE_TESTS_ADDED / GUARD_PINS_SYNCED / CI_PENDING；新 HEAD 必须重跑 Main V4、Download Evidence、Workflow Syntax，不继承旧 CI。
+- **边界**：项目内部 manifest 证明任务/attempt/card 的上下文关联，不是网站服务端 ACK；原图 SHA-256 是实际读取字节摘要。Windows Chrome、Google/Pinterest/Yandex/Bing 真实上传、真实浏览器/Worker 崩溃重启、Native Host 安装/通信仍 NOT_RUN。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-START-22、ANTI-FAIL-10/16、ANTI-FAIL-18；复用现有 Engine Run 模型；NEW_ANTI_PATTERN=NONE。
+- **交付纪律**：TEST-ONLY / Draft，不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-78/79｜回执状态机与 live/retry 集成夹具闭环
 
 - **基线**：从 PR #102 HEAD 422af3540c6ee0063e84435479a12795131429cd 接续；PR OPEN / DRAFT / 未合并。

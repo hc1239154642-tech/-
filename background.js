@@ -8187,9 +8187,94 @@ async function reserveDownloadIdentity(item) {
     return key;
   }catch(error){activeDownloadKeys.delete(key);throw error;}
 }
+async function readBatchTaskForDownload(taskId){
+ const db=await new Promise((resolve,reject)=>{
+  const request=indexedDB.open("jingsou-tasks",1);
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||Error("BATCH_TASK_DB_OPEN_FAILED"));
+ });
+ try{return await new Promise((resolve,reject)=>{
+  const tx=db.transaction("tasks","readonly"),request=tx.objectStore("tasks").get(taskId);
+  let value=null;request.onsuccess=()=>{value=request.result||null;};
+  request.onerror=()=>reject(request.error||Error("BATCH_TASK_DB_READ_FAILED"));
+  tx.oncomplete=()=>resolve(value);tx.onerror=tx.onabort=()=>reject(tx.error||Error("BATCH_TASK_DB_READ_FAILED"));
+ });}finally{db.close();}
+}
+function canonicalDownloadRunContexts(value,taskId,generation,engineId){
+ if(!Array.isArray(value)||!value.length||value.length>32)throw Error("DOWNLOAD_SOURCE_CONTEXT_INVALID");
+ const keys="attemptId,engineId,engineRunId,itemIndex,managerGeneration,managerTaskId,region,taskCreatedAt,taskId";
+ const id=v=>typeof v==="string"&&/^[A-Za-z0-9][A-Za-z0-9:_-]{0,179}$/.test(v);
+ const rows=value.map(row=>{
+  if(!row||typeof row!=="object"||Array.isArray(row)||Object.keys(row).sort().join(",")!==keys||
+     !id(row.taskId)||row.taskId!==taskId||row.taskCreatedAt!==generation||!id(row.engineId)||row.engineId!==engineId||
+     !(row.itemIndex===null||Number.isSafeInteger(row.itemIndex)&&row.itemIndex>=0)||
+     !(row.region===null||typeof row.region==="string"&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(row.region))||
+     !id(row.attemptId)||!id(row.managerTaskId)||!Number.isSafeInteger(row.managerGeneration)||row.managerGeneration<0||
+     typeof row.engineRunId!=="string"||!row.engineRunId||row.engineRunId.length>1024)
+    throw Error("DOWNLOAD_SOURCE_CONTEXT_INVALID");
+  return {taskId:row.taskId,taskCreatedAt:row.taskCreatedAt,itemIndex:row.itemIndex,engineId:row.engineId,
+   region:row.region,attemptId:row.attemptId,managerTaskId:row.managerTaskId,managerGeneration:row.managerGeneration,engineRunId:row.engineRunId};
+ });
+ const scope=JSON.stringify([rows[0].taskId,rows[0].taskCreatedAt,rows[0].itemIndex,rows[0].engineId]);
+ if(rows.some(row=>JSON.stringify([row.taskId,row.taskCreatedAt,row.itemIndex,row.engineId])!==scope))
+  throw Error("DOWNLOAD_SOURCE_CONTEXT_SCOPE_MISMATCH");
+ rows.sort((a,b)=>a.attemptId.localeCompare(b.attemptId)||a.engineRunId.localeCompare(b.engineRunId));
+ if(new Set(rows.map(row=>row.attemptId)).size!==rows.length)throw Error("DOWNLOAD_SOURCE_CONTEXT_DUPLICATE_ATTEMPT");
+ return {rows,manifest:JSON.stringify(rows)};
+}
+async function resolveDownloadSourceRunContext(item,generation){
+ const first=Array.isArray(item?.engineRunContexts)?item.engineRunContexts[0]:null;
+ const taskId=String(item?.taskId||first?.taskId||"");
+ const engineId=String(item?.engineId||item?.sourceEngine||first?.engineId||"");
+ const legacy={status:"legacy-unbound",...(taskId?{taskId}:{}),...(generation>0?{taskCreatedAt:generation}:{}),...(engineId?{sourceEngine:engineId}:{})};
+ let images=[],managerJob=null;
+ if(taskId&&generation>0){
+  const gallery=await readGalleryTask(taskId).catch(()=>null);
+  if(gallery?.taskId===taskId&&Number(gallery.createdAt)===generation&&Array.isArray(gallery.images)){
+   images=gallery.images;managerJob=gallery.engineStatuses?.[engineId]?.managerJob;
+  }else{
+   const batch=await readBatchTaskForDownload(taskId).catch(()=>null);
+   if(batch?.taskId===taskId&&Number(batch.createdAt)===generation&&Array.isArray(batch.results)){
+    const wanted=first&&Number.isSafeInteger(first.itemIndex)?first.itemIndex:null;
+    const candidates=batch.results.filter(row=>wanted===null?true:row.index===wanted);
+    const matched=candidates.filter(row=>(row.images||[]).some(image=>image?.resultId===item.resultId&&image?.engineId===engineId));
+    if(matched.length===1){images=matched[0].images||[];managerJob=matched[0].engineStatuses?.[engineId]?.managerJob;}
+   }
+  }
+ }
+ if(!Array.isArray(item?.engineRunContexts)||!item.engineRunContexts.length){
+  if(managerJob?.runtimeVersion===2)throw Error("DOWNLOAD_SOURCE_CONTEXT_MISSING");
+  return legacy;
+ }
+ if(!taskId||!engineId||!Number.isSafeInteger(generation)||generation<1)throw Error("DOWNLOAD_SOURCE_TASK_ID_INVALID");
+ const {rows,manifest}=canonicalDownloadRunContexts(item.engineRunContexts,taskId,generation,engineId);
+ const itemIndex=rows[0].itemIndex;
+ if(!Array.isArray(images)||!managerJob)throw Error("DOWNLOAD_SOURCE_TASK_SNAPSHOT_MISSING");
+ const identity=JingSouSearchContinuation.identity(item);
+ if(!identity||typeof item.resultId!=="string"||!item.resultId)throw Error("DOWNLOAD_SOURCE_RESULT_IDENTITY_MISSING");
+ const savedRows=images.filter(image=>image?.engineId===engineId&&image?.resultId===item.resultId&&JingSouSearchContinuation.identity(image)===identity);
+ if(savedRows.length!==1)throw Error("DOWNLOAD_SOURCE_RESULT_CARD_MISMATCH");
+ if(canonicalDownloadRunContexts(savedRows[0].engineRunContexts,taskId,generation,engineId).manifest!==manifest)
+  throw Error("DOWNLOAD_SOURCE_CONTEXT_SNAPSHOT_MISMATCH");
+ const runContext=engineRunContextFromManager(managerJob,taskId,generation,engineId,itemIndex);
+ if(!rows.some(row=>JSON.stringify(row)===JSON.stringify(runContext)))throw Error("DOWNLOAD_SOURCE_ATTEMPT_NOT_CURRENT");
+ const refs=Array.isArray(managerJob.runtime?.evidenceRefs)?managerJob.runtime.evidenceRefs:[];
+ let confirmed=false;
+ for(const ref of refs.filter(row=>row&&["staged-image-set","committed-image-set"].includes(row.kind)&&/^[a-f0-9]{64}$/i.test(row.sha256||""))){
+  try{const actual=await digestEngineResultManifest(engineId,images.filter(image=>image?.engineId===engineId),runContext,ref.kind);
+   if(actual.sha256===ref.sha256&&actual.count===ref.count){confirmed=true;break;}}catch{}
+ }
+ if(!confirmed)throw Error("DOWNLOAD_SOURCE_RUNTIME_MANIFEST_MISMATCH");
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(manifest));
+ const sha256=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
+ return {status:"engine-run-verified",taskId,taskCreatedAt:generation,sourceEngine:engineId,manifest,sha256,
+  sourceAttemptId:runContext.attemptId,sourceEngineRunId:runContext.engineRunId,sourceManagerTaskId:runContext.managerTaskId,
+  sourceRegion:runContext.region,sourceManagerGeneration:runContext.managerGeneration,
+  ...(runContext.itemIndex!==null?{sourceItemIndex:runContext.itemIndex}:{})};
+}
 async function downloadImages(entries) {
   const { downloadFormat, downloadConcurrency, downloadFolder, downloadNameTemplate } = await chrome.storage.local.get(["downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate"]);
-  const items = entries.map((entry) => typeof entry === "string" ? { downloadUrl: entry, url: entry } : entry);
+  const items = entries.map((entry) => {if(typeof entry === "string")return {downloadUrl:entry,url:entry};const first=Array.isArray(entry?.engineRunContexts)?entry.engineRunContexts[0]:null;return {...entry,...(entry?.taskId===undefined&&first?{taskId:first.taskId}:{}),...(entry?.taskCreatedAt===undefined&&first?{taskCreatedAt:first.taskCreatedAt}:{})};});
   const format = downloadFormat || "original";
   if (format !== "original") await ensureOffscreenDocument();
   let queued = 0;
@@ -8203,6 +8288,8 @@ async function downloadImages(entries) {
     try {
     const generation=downloadTaskGeneration(item);
      if(generation===null){fail("下载任务代次无效");return;}
+     const sourceRunContext=await resolveDownloadSourceRunContext(item,generation);
+     if(sourceRunContext.taskId&&!item.taskId)item={...item,taskId:sourceRunContext.taskId};
      lock=await reserveDownloadIdentity(item);
     if(lock===null){skippedDuplicates++;return;}
     const identityHash=await downloadIdentityHash(item);
@@ -8242,10 +8329,16 @@ async function downloadImages(entries) {
         JingSouGalleryQuality.verifiedOriginalMatches(item) && !!originalByteEvidence &&
         item.photoEvidenceSyncStatus==="synced" && typeof item.photoEvidenceId==="string" && !!item.photoEvidenceId &&
         typeof item.taskId==="string" && !!item.taskId && generation>0 &&
-        typeof item.resultId==="string" && !!item.resultId && typeof item.sourceEngine==="string" && !!item.sourceEngine;
+        typeof item.resultId==="string" && !!item.resultId && typeof (item.engineId||item.sourceEngine)==="string" && !!(item.engineId||item.sourceEngine) && sourceRunContext.status==="engine-run-verified";
       const queuedAudit={
         status:"queued",identityHash,resultId:String(item.resultId||"").slice(0,140),
-        sourceEngine:String(item.sourceEngine||"").slice(0,100),
+        sourceEngine:String(item.engineId||item.sourceEngine||"").slice(0,100),
+        sourceRunContextStatus:sourceRunContext.status,
+        ...(sourceRunContext.manifest?{sourceRunContextManifest:sourceRunContext.manifest,sourceRunContextSha256:sourceRunContext.sha256,
+          sourceAttemptId:sourceRunContext.sourceAttemptId,sourceEngineRunId:sourceRunContext.sourceEngineRunId,
+          sourceManagerTaskId:sourceRunContext.sourceManagerTaskId,sourceRegion:sourceRunContext.sourceRegion,
+          sourceManagerGeneration:sourceRunContext.sourceManagerGeneration,
+          ...(sourceRunContext.sourceItemIndex!==undefined?{sourceItemIndex:sourceRunContext.sourceItemIndex}:{})}:{}),
         originalLinkStatus:String(item.originalLinkStatus||"unknown").slice(0,40),
         taskId:String(item.taskId||"").slice(0,140),
         ...(generation>0?{taskCreatedAt:generation}:{}),

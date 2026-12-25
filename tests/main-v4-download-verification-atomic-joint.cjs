@@ -1,6 +1,7 @@
 'use strict';
 const Q=require('../quality-core.js');
 const fs=require('node:fs'),path=require('node:path');
+const {webcrypto}=require("node:crypto");
 async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
  const rows=[],test=async(name,fn)=>{try{await fn();rows.push({name,pass:true})}catch(e){rows.push({name,pass:false,error:String(e.message||e)})}},ok=(x,m)=>{if(!x)throw Error(m||"assertion failed")},eq=(a,b)=>ok(JSON.stringify(a)===JSON.stringify(b),JSON.stringify([a,b])),clone=x=>JSON.parse(JSON.stringify(x));
  function database(initial,initialChecks=[]){
@@ -28,6 +29,35 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
   eq(d.read().rows[0].reconciliationPending,true);
   await d.L.put({...d.read().rows[0],reconciliationPending:false});
   eq(d.read().rows[0].reconciliationPending,false);
+ });
+ await test("download attempt provenance survives ledger and disk-verification roundtrip",async()=>{
+  const context={taskId:"task-1",taskCreatedAt:1700000001000,itemIndex:2,engineId:"bing-visual-uk",region:"en-GB",
+   attemptId:"attempt-9",managerTaskId:"batch-engine:manager-9",managerGeneration:1700000001000,engineRunId:"engine-run-9"};
+  const sourceRunContextManifest=JSON.stringify([context]);
+  const digest=await webcrypto.subtle.digest("SHA-256",new TextEncoder().encode(sourceRunContextManifest));
+  const sourceRunContextSha256=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
+  const source={sourceRunContextStatus:"engine-run-verified",sourceRunContextManifest,sourceRunContextSha256,
+   sourceAttemptId:context.attemptId,sourceEngineRunId:context.engineRunId,sourceManagerTaskId:context.managerTaskId,
+   sourceRegion:context.region,sourceManagerGeneration:context.managerGeneration,sourceItemIndex:context.itemIndex};
+  const attempt={id:24,status:"completed",taskId:context.taskId,taskCreatedAt:context.taskCreatedAt,resultId:"result-9",
+   sourceEngine:context.engineId,updatedAt:1,bytesReceived:10,totalBytes:10,fileExists:true,diskCheckedAt:1,
+   verifiedOriginalByteLength:10,verifiedOriginalSha256:"b".repeat(64),...source};
+  const verification={downloadId:24,taskId:context.taskId,taskCreatedAt:context.taskCreatedAt,resultId:"result-9",
+   sourceEngine:context.engineId,status:"verified-pass",bytes:10,expectedOriginalBytes:10,
+   expectedSha256:"b".repeat(64),sha256:"b".repeat(64),...source};
+  const d=database([attempt]);
+  await d.L.putCheck(verification,attempt,{id:24,state:"complete",exists:true,bytesReceived:10,totalBytes:10});
+  eq(d.read().rows[0].sourceRunContextSha256,sourceRunContextSha256);
+  eq(d.read().checks[0].sourceAttemptId,context.attemptId);
+  let mismatch=false;
+  try{await d.L.putCheck({...verification,sourceAttemptId:"foreign-attempt"},attempt,
+   {id:24,state:"complete",exists:true,bytesReceived:10,totalBytes:10});}
+  catch(error){mismatch=/INVALID_SOURCE_RUN_CONTEXT_BINDING|VERIFICATION_IDENTITY_MISMATCH/.test(String(error.message));}
+  ok(mismatch,"a disk check cannot change the originating attempt");
+  let tampered=false;
+  try{d.L.clean({...attempt,sourceRunContextManifest:"[]"});}
+  catch(error){tampered=String(error.message)==="INVALID_SOURCE_RUN_CONTEXT_MANIFEST";}
+  ok(tampered,"corrupt attempt manifest is rejected");
  });
  await test("verification accepts legacy attempt with absent optional text identity fields",async()=>{
   const legacy={id:16,status:"completed",bytesReceived:10,totalBytes:10,fileExists:true,diskCheckedAt:1};

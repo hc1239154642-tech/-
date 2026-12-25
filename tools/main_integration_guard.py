@@ -1140,7 +1140,7 @@ AUTHORIZED = {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
         'after': ('100644', '96e36236da5382e5053d90e6c4f37d27040acb78'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
-        'test_blob': ('100644', 'a5637769f7b0195683f02b48e25626be0d1e5158'),
+        'test_blob': ('100644', '619bf84ea5693bee56af922aef359fc24aad49ef'),
 
 
 
@@ -1154,9 +1154,9 @@ AUTHORIZED = {
     },
     'download-ledger.js': {
         'before': ('100644', 'b568936d46635abcb1edc363608e818567cda959'),
-        'after': ('100644', '5308894a39f41036d3933459a6cb9fa81bcca4b1'),
+        'after': ('100644', 'd0bcd6927b3a3b3571cc904a1005731a98cabddc'),
         'tests': [
-            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'a5637769f7b0195683f02b48e25626be0d1e5158')},
+            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', '619bf84ea5693bee56af922aef359fc24aad49ef')},
             {'path': 'tests/quality-core-sha256.cjs', 'blob': ('100644', 'fbd93341019172d3a5aafcbd184fdaf9d2f47f94')},
         ],
 
@@ -1172,9 +1172,9 @@ AUTHORIZED = {
     },
     'quality-manager.js': {
         'before': ('100644', '4c89ca0fc9d71e86e169d6e6271a1c7c6d385e16'),
-        'after': ('100644', '3c0492c4bf3e6b709493338623866171e0a5e413'),
+        'after': ('100644', '19eeaab2495c00dc589a271c368d32ea54464737'),
         'tests': [
-            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'a5637769f7b0195683f02b48e25626be0d1e5158')},
+            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', '619bf84ea5693bee56af922aef359fc24aad49ef')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
             {'path': 'tests/kz-native-host-chrome-handshake.ps1', 'blob': ('100644', '4c561908866acb00c9fe924b3112b7e189abd30b')},
             {'path': 'tests/main-v4-download-picker-attempt-fence.cjs', 'blob': ('100644', '683d14b65183cf3c1860732c0ec04c5307836c8c')},
@@ -2518,7 +2518,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '95e2ed87457d09cceae383ab9ce2cffc2e78b56e'),
+        'after': ('100644', '8fc4e7250af39aceb5ab0d6d67fbb00f92203f78'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', 'be380febfdc5a3b70435627b31a50683a410dd58')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', 'd5bd1f369eec7b9c3cd028d1571ee5e3d383a19f')},
@@ -3666,7 +3666,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'e8bc120597897f0b13997d2832ebca5729e12a5f'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'de1b18a38482dea482f0d1054bf9249bf8e51dbc'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'e5e2cb955f961e1b3fc16295b2af9b04c04f04b1'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', '7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a'),

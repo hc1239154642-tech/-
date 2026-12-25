@@ -2,8 +2,8 @@
 (function(root){
 "use strict";
 const NAME="jingsou-download-ledger", STORE="attempts", CHECKS="checks", META="meta", LEGACY_MIGRATION_KEY="legacy-snapshot-v1";
-const FIELDS=new Set(["id","attemptId","identityHash","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","verifiedOriginalByteLength","verifiedOriginalSha256","photoEvidenceId","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts","fileExists","diskCheckedAt","diskProbeId","taskCreatedAt","reconciliationPending"]);
-const CFIELDS=new Set(["downloadId","taskId","taskCreatedAt","resultId","sourceEngine","status","reason","format","width","height","bytes","expectedOriginalBytes","checkedAt","originalAuthenticity","sha256","expectedSha256","photoEvidenceId","contentHashStatus","verificationReceipt"]);
+const FIELDS=new Set(["id","attemptId","identityHash","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","verifiedOriginalByteLength","verifiedOriginalSha256","photoEvidenceId","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts","fileExists","diskCheckedAt","diskProbeId","taskCreatedAt","reconciliationPending","sourceRunContextStatus","sourceRunContextManifest","sourceRunContextSha256","sourceAttemptId","sourceEngineRunId","sourceManagerTaskId","sourceRegion","sourceManagerGeneration","sourceItemIndex"]);
+const CFIELDS=new Set(["downloadId","taskId","taskCreatedAt","resultId","sourceEngine","status","reason","format","width","height","bytes","expectedOriginalBytes","checkedAt","originalAuthenticity","sha256","expectedSha256","photoEvidenceId","contentHashStatus","verificationReceipt","sourceRunContextStatus","sourceRunContextManifest","sourceRunContextSha256","sourceAttemptId","sourceEngineRunId","sourceManagerTaskId","sourceRegion","sourceManagerGeneration","sourceItemIndex"]);
 function redact(v){
   return String(v??"")
     .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi,"[URL_REDACTED]")
@@ -17,19 +17,57 @@ function redact(v){
     .replace(/[\r\n\t]/g," ").slice(0,140);
 }
 function validId(value){if(typeof value==='string'&&/^(0|[1-9]\d*)$/.test(value))value=Number(value);return typeof value==='number'&&Number.isSafeInteger(value)&&value>=0?value:null;}
+function validSourceRunManifest(value){
+ try{
+  if(typeof value!=="string"||!value||value.length>8192)return false;
+  const rows=JSON.parse(value);if(!Array.isArray(rows)||!rows.length||rows.length>32)return false;
+  const keys="attemptId,engineId,engineRunId,itemIndex,managerGeneration,managerTaskId,region,taskCreatedAt,taskId";
+  const id=v=>typeof v==="string"&&/^[A-Za-z0-9][A-Za-z0-9:_-]{0,179}$/.test(v);
+  const normalized=rows.map(row=>{
+   if(!row||typeof row!=="object"||Array.isArray(row)||Object.keys(row).sort().join(",")!==keys||
+      !id(row.taskId)||!Number.isSafeInteger(row.taskCreatedAt)||row.taskCreatedAt<1||!id(row.engineId)||
+      !(row.itemIndex===null||Number.isSafeInteger(row.itemIndex)&&row.itemIndex>=0)||
+      !(row.region===null||typeof row.region==="string"&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(row.region))||
+      !id(row.attemptId)||!id(row.managerTaskId)||!Number.isSafeInteger(row.managerGeneration)||row.managerGeneration<0||
+      typeof row.engineRunId!=="string"||!row.engineRunId||row.engineRunId.length>1024)return null;
+   return {taskId:row.taskId,taskCreatedAt:row.taskCreatedAt,itemIndex:row.itemIndex,engineId:row.engineId,
+    region:row.region,attemptId:row.attemptId,managerTaskId:row.managerTaskId,managerGeneration:row.managerGeneration,engineRunId:row.engineRunId};
+  });
+  if(normalized.some(row=>!row))return false;
+  const scope=JSON.stringify([normalized[0].taskId,normalized[0].taskCreatedAt,normalized[0].itemIndex,normalized[0].engineId]);
+  if(normalized.some(row=>JSON.stringify([row.taskId,row.taskCreatedAt,row.itemIndex,row.engineId])!==scope))return false;
+  normalized.sort((a,b)=>a.attemptId.localeCompare(b.attemptId)||a.engineRunId.localeCompare(b.engineRunId));
+  return new Set(normalized.map(row=>row.attemptId)).size===normalized.length&&JSON.stringify(normalized)===value;
+ }catch{return false;}
+}
+function validateSourceRunFields(out){
+ const status=out.sourceRunContextStatus,has=Object.hasOwn(out,"sourceRunContextManifest");
+ if(status!==undefined&&!["engine-run-verified","legacy-unbound"].includes(status))throw Error("INVALID_SOURCE_RUN_CONTEXT_STATUS");
+ if(has){
+  if(status!=="engine-run-verified"||!validSourceRunManifest(out.sourceRunContextManifest)||
+     typeof out.sourceRunContextSha256!=="string"||!/^[a-f0-9]{64}$/i.test(out.sourceRunContextSha256))
+   throw Error("INVALID_SOURCE_RUN_CONTEXT_MANIFEST");
+  const rows=JSON.parse(out.sourceRunContextManifest),keys={sourceAttemptId:"attemptId",sourceEngineRunId:"engineRunId",sourceManagerTaskId:"managerTaskId",
+   sourceRegion:"region",sourceManagerGeneration:"managerGeneration",sourceItemIndex:"itemIndex"};
+  for(const [field,key] of Object.entries(keys))if(out[field]!==undefined&&!rows.some(row=>row[key]===out[field]))
+   throw Error("INVALID_SOURCE_RUN_CONTEXT_BINDING");
+ }else if(status==="engine-run-verified"||out.sourceRunContextSha256||out.sourceAttemptId||out.sourceEngineRunId)
+  throw Error("INVALID_SOURCE_RUN_CONTEXT_MISSING");
+}
 function clean(o,check=false){
   if(!o||typeof o!=="object")throw Error("INVALID_RECORD");
   const allowed=check?CFIELDS:FIELDS,out={};
   for(const k of allowed)if(Object.hasOwn(o,k)){
-    if(typeof o[k]==="string")out[k]=check&&k==="verificationReceipt"?o[k].slice(0,4096):redact(o[k]);
+    if(typeof o[k]==="string")out[k]=k==="sourceRunContextManifest"?o[k].slice(0,8192):check&&k==="verificationReceipt"?o[k].slice(0,4096):redact(o[k]);
     else if(typeof o[k]==="number"&&Number.isFinite(o[k]))out[k]=Math.max(0,o[k]);
     else if(typeof o[k]==="boolean")out[k]=o[k];
   }
   const k=check?"downloadId":"id",id=validId(o[k]);
   if(id===null)throw Error("INVALID_ID");
   out[k]=id;
-  const hashFields=check?["sha256","expectedSha256"]:["verifiedOriginalSha256"];
+  const hashFields=check?["sha256","expectedSha256","sourceRunContextSha256"]:["verifiedOriginalSha256","sourceRunContextSha256"];
   for(const field of hashFields)if(out[field]&&!/^[a-f0-9]{64}$/i.test(out[field]))throw Error("INVALID_SHA256");
+  validateSourceRunFields(out);
   if(!check&&Object.hasOwn(out,"diskProbeId")&&
      (typeof out.diskProbeId!=="string"||out.diskProbeId.length<1||out.diskProbeId.length>160||!/^[A-Za-z0-9:_-]+$/.test(out.diskProbeId)))
     throw Error("INVALID_DISK_PROBE_ID");
@@ -88,6 +126,11 @@ function signature(ids,rows,checks){const byId=new Map(rows.map(r=>[r.id,r])),by
 const put=async record=>{const requested=clean(record);return action(STORE,"readwrite",s=>s.put(requested));};
 async function putCheck(record,expectedAttempt,diskItem){
   const check=clean(record,true);
+  if(check.sourceRunContextManifest){
+    const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(check.sourceRunContextManifest));
+    const actual=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
+    if(actual!==check.sourceRunContextSha256)throw Error("VERIFICATION_SOURCE_CONTEXT_DIGEST_MISMATCH");
+  }
   // Seal the exact normalized verification fields; later history reads can
   // detect silent edits to dimensions, format, byte count or source binding.
   delete check.verificationReceipt;
@@ -98,24 +141,20 @@ async function putCheck(record,expectedAttempt,diskItem){
      validId(expectedAttempt.id)!==check.downloadId||expectedAttempt.status!=="completed")
     throw Error("VERIFICATION_BASELINE_REQUIRED");
   // A file from another gallery generation/result/engine is not interchangeable evidence.
-  const bindingFields=["taskId","taskCreatedAt","resultId","sourceEngine"];
+  const bindingFields=["taskId","taskCreatedAt","resultId","sourceEngine","sourceRunContextStatus","sourceRunContextManifest","sourceRunContextSha256","sourceAttemptId","sourceEngineRunId","sourceManagerTaskId","sourceRegion","sourceManagerGeneration","sourceItemIndex"];
   const bindingValue=(field,value)=>{
-    if(field==="taskCreatedAt"){
+    if(field==="taskCreatedAt"||field==="sourceManagerGeneration"||field==="sourceItemIndex"){
       if(value==null)return null;
-      // Only a positive safe integer or its canonical decimal-string form is
-      // an identity. Explicit zero, booleans, floats and malformed values are
-      // never allowed to collapse into the legacy-absence representation.
-      if(typeof value==="number")return Number.isSafeInteger(value)&&value>0?value:Symbol("invalid-task-generation");
-      if(typeof value==="string"&&/^[1-9]\d*$/.test(value)){
-        const parsed=Number(value);
-        if(Number.isSafeInteger(parsed)&&parsed>0)return parsed;
+      if(typeof value==="number"&&Number.isSafeInteger(value)&&value>=(field==="taskCreatedAt"?1:0))return value;
+      if(field==="taskCreatedAt"&&typeof value==="string"&&/^[1-9]\d*$/.test(value)){
+        const parsed=Number(value);if(Number.isSafeInteger(parsed)&&parsed>0)return parsed;
       }
-      return Symbol("invalid-task-generation");
+      return Symbol("invalid-"+field);
     }
     // Missing/empty optional text is legacy-compatible; a present non-string
     // value is malformed and must not collapse to the same empty identity.
     if(value==null)return "";
-    return typeof value==="string"?redact(value):Symbol("invalid-"+field);
+    return typeof value==="string"?(field==="sourceRunContextManifest"?value:redact(value)):Symbol("invalid-"+field);
   };
   if(bindingFields.some(field=>bindingValue(field,check[field])!==bindingValue(field,expectedAttempt[field])))
     throw Error("VERIFICATION_IDENTITY_MISMATCH");

@@ -145,10 +145,13 @@ function render(){
           // same fileExists/diskCheckedAt evidence into the ledger atomically.
           const verifiedRecord={...record,fileExists:true,diskCheckedAt:Date.now()};
           const result=core.checkFile({format,width:bitmap.width,height:bitmap.height,size:f.size,sha256},verifiedRecord);
+          const sourceFields=["sourceRunContextStatus","sourceRunContextManifest","sourceRunContextSha256","sourceAttemptId","sourceEngineRunId","sourceManagerTaskId","sourceRegion","sourceManagerGeneration","sourceItemIndex"];
+          const sourceBinding=Object.fromEntries(sourceFields.filter(field=>Object.hasOwn(expectedAttempt,field)).map(field=>[field,expectedAttempt[field]]));
+          const boundResult={...result,...sourceBinding};
           if(globalThis.JingSouDownloadLedger){
-            await JingSouDownloadLedger.withLock(()=>JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)},expectedAttempt,diskItem));
+            await JingSouDownloadLedger.withLock(()=>JingSouDownloadLedger.putCheck({...boundResult,downloadId:Number(id)},expectedAttempt,diskItem));
           }else{
-            const persisted=await commitFallbackVerification(id,expectedAttempt,result,diskItem);
+            const persisted=await commitFallbackVerification(id,expectedAttempt,boundResult,diskItem);
             audit=persisted.audit;checks=persisted.checks;
           }
           if(globalThis.JingSouDownloadLedger)await refreshDurableAudit();
