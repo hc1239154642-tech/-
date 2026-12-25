@@ -144,7 +144,7 @@
   // attention states. Only genuinely resolved outcomes may close the task.
   const terminal=new Set(['done','success','no-results','cancelled','skipped']);
   const runtimeAttention=new Set(['handoff-uncertain','result-timeout','partial','paused','recovering','interrupted','failed']);
-  const interrupted=statuses.some(x=>!terminal.has(x?.status)||runtimeAttention.has(x?.managerJob?.runtime?.state));
+  const interrupted=statuses.some(x=>!terminal.has(x?.status)||(x?.managerJob?.runtimeVersion===2&&runtimeAttention.has(x?.managerJob?.runtime?.state)));
   // This is an advisory recovery index, never a lease for automatic replay.
   // Unknown and non-terminal engine states fail closed and require user action.
   const status=snapshot?.running===true||interrupted?'interrupted':'done';
