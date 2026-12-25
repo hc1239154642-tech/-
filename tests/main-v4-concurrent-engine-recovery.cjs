@@ -1,5 +1,6 @@
 const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
 const G=require("../adapters/recovery-guard.js");
+const PersistentQueue=require("../persistent-task-queue.js");
 const bg=fs.readFileSync("background.js","utf8");
 function concurrencyFixture(bg,G,{initial=true,local=true,fail=[],ambiguous=false}={}){
  const cut=(a,b)=>{const i=bg.indexOf(a),j=bg.indexOf(b,i+1);if(i<0||j<=i)throw Error("source boundary "+a);return bg.slice(i,j)};
@@ -299,4 +300,23 @@ test("batch task generation is validated before writes, controls and worker repl
  assert.match(block("async function saveBatchTask(","async function controlBatchTask"),/isBatchTaskGeneration\(task\.createdAt\)/);
  assert.match(block("async function controlBatchTask(","async function resumePendingBatchTasks"),/isBatchTaskGeneration\(message\.createdAt\)/);
  assert.match(block("async function controlBatchTask(","async function resumePendingBatchTasks"),/message\.createdAt!==task\.createdAt/);
+});
+
+test("gallery task index keeps failed and partial engine outcomes user-actionable",()=>{
+ const input=statuses=>PersistentQueue.galleryInput({taskId:"gallery-task",createdAt:100,updatedAt:120,running:false,
+  engineStatuses:Object.fromEntries(statuses.map((status,index)=>["engine-"+index,{status}]))});
+ for(const status of ["failed","partial","interrupted","pending","searching","continuing","verification-required"]){
+  const row=input([status]);
+  assert.equal(row.status,"interrupted",status+" must not be flattened into a completed gallery");
+  assert.equal(row.requiresUserAction,true,status+" must preserve the user recovery gate");
+  assert.match(row.lastError,/GALLERY_INTERRUPTED/);
+ }
+ const mixed=input(["done","failed"]);
+ assert.equal(mixed.status,"interrupted","one failed engine keeps a partially completed multi-engine task actionable");
+ assert.equal(mixed.requiresUserAction,true);
+ for(const statuses of [["done"],["success"],["no-results"],["cancelled"],["skipped"]]){
+  const row=input(statuses);
+  assert.equal(row.status,"done",statuses[0]+" is a resolved terminal outcome");
+  assert.equal(row.requiresUserAction,false);
+ }
 });
