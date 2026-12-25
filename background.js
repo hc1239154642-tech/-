@@ -4320,28 +4320,15 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
       evidence.engineId===engine.id&&evidence.attemptId===attemptId;
      const runtimeState=forcedRuntimeState||({queued:"queued",running:"preparing",done:"succeeded",failed:"failed",cancelled:"cancelled"})[state];
      if(!runtimeState)throw Error("ENGINE_RUN_MANAGER_STATE_INVALID");
-     const evidenceRefs=[];
-     if(evidenceMatches){
-      for(const [kind,row] of [["committed-image-set",evidence.committedImages],["staged-image-set",evidence.stagedImages]])
-       if(row&&Number.isSafeInteger(row.count)&&row.count>=0&&typeof row.sha256==="string"&&/^[a-f0-9]{64}$/i.test(row.sha256))
-        evidenceRefs.push({kind,sha256:row.sha256,count:row.count});
-      const manifest=evidence.resultManifest;
-      if(manifest&&["staged-image-set","committed-image-set"].includes(manifest.kind)&&
-         Number.isSafeInteger(manifest.count)&&manifest.count>=0&&typeof manifest.sha256==="string"&&/^[a-f0-9]{64}$/i.test(manifest.sha256))
-       evidenceRefs.push(manifest);
-     }
+     const evidenceRefs=evidenceMatches
+      ?galleryRetryManifestEvidenceRefs(evidence,state,retryValue?.partial===true):[];
      const rawRegion=typeof engine.market==="string"?engine.market:typeof engine.region==="string"?engine.region:null;
       const region=typeof rawRegion==="string"&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(rawRegion.trim())?rawRegion.trim():null;
       const pageContext=evidenceMatches&&Number.isInteger(evidence.tabId)&&typeof evidence.documentId==="string"&&evidence.documentId
       ?{tabId:evidence.tabId,documentId:evidence.documentId}:null;
-     const committedManifest=state==="done"&&!retryValue?.partial
-      ?await digestEngineResultManifest(engine.id,(current.images||[]).filter(image=>image.engineId===engine.id),
-       {taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId,region,
-        attemptId,managerTaskId,managerGeneration:group.generation,engineRunId:JingSouIdentity.engineRunId(taskId,engine.id)},
-       "committed-image-set"):null;
      const runOptions={now:Date.now(),phase:evidenceMatches&&typeof evidence.phase==="string"?evidence.phase:"manager-"+state,
       code:error?.code||"",checkpointDigest:evidenceMatches?evidence.checkpointDigest:null,pageContext,
-      evidenceRefs:[...sourceInputEvidence,...evidenceRefs,...(committedManifest?[committedManifest]:[])]};
+      evidenceRefs:[...sourceInputEvidence,...evidenceRefs]};
      const nextRun=runtimeRun?JingSouTaskRuntime.transitionRun(runtimeRun,runtimeState,runOptions):
       JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId:engine.id,
        evidenceRefs:sourceInputEvidence,region,
@@ -7799,6 +7786,17 @@ function engineRunContextFromManager(managerJob,taskId,taskCreatedAt,engineId,it
  if(!context||!JingSouTaskRuntime.matchesContext(managerJob.runtime,context))
   throw Error("ENGINE_RUN_CONTEXT_MANAGER_MISMATCH");
  return context;
+}
+function galleryRetryManifestEvidenceRefs(evidence,state,isPartial=false){
+ const refs=[];
+ for(const [kind,row] of [["committed-image-set",evidence?.committedImages],["staged-image-set",evidence?.stagedImages]])
+  if(row&&Number.isSafeInteger(row.count)&&row.count>=0&&typeof row.sha256==="string"&&/^[a-f0-9]{64}$/i.test(row.sha256))
+   refs.push({kind,sha256:row.sha256,count:row.count});
+ const manifest=evidence?.resultManifest;
+ if(manifest&&["staged-image-set","committed-image-set"].includes(manifest.kind)&&
+   Number.isSafeInteger(manifest.count)&&manifest.count>=0&&typeof manifest.sha256==="string"&&/^[a-f0-9]{64}$/i.test(manifest.sha256))
+  refs.push({...manifest,kind:state==="done"&&!isPartial?"committed-image-set":manifest.kind});
+ return refs;
 }
 function appendEngineImageBatch(map, images, engineId, seen, runContext=null) {
   if (!(seen instanceof Map)) throw new TypeError("ENGINE_IMAGE_SEEN_REQUIRED");
