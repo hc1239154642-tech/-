@@ -1,4 +1,18 @@
 
+## 2026-12-25｜PR102-BATCH-109｜manager 非 done 状态也必须提升为任务级待处理
+
+- **精确基线**：PR #102 HEAD `673f3ca54a4d04ff29a9657effc69d362139e9a2`；OPEN / DRAFT / 未合并。
+- **补充缺口**：BATCH106/107 将 runtime attention 状态传播到 task-level summary 后，发现同一聚合仍遗漏有效 `managerJob.state!==done`。例如外层 status=done、manager.state=running、runtime.state=collecting 时，引擎行已显示“管理器执行中”，但任务顶部仍可能落入“已保存结果”分支。
+- **生产修复**：引入 `managerNeedsAttention` / `managerAttentionFound`，将每引擎 manager 非 done 状态汇总到 task-level interrupted 判断；外层、manager、runtime 三层状态都不能相互掩盖。
+- **新增反例**：外层 status=done，manager state=running，合法 Engine Run v2 state=collecting，任务汇总必须显示“需人工核对”和“管理器执行中”，不得显示“已保存结果”。同步更新静态契约测试，检查 manager/runtime attention 两条传播路径。
+- **精确 Blob**：`tasks.js` `2f7da089296bcc744fb8825b727f4b5a699b6bcc`；`tests/main-v4-gallery-retry-generation.cjs` `30fe5176bb441ab2e894ba9cf84634df5f1f592a`；`tests/main-v4-task-download-chain.cjs` `d932a549cf5c574f1e8ed8017da73248e7c326e8`。
+- **状态**：MANAGER_RUNTIME_TASK_SUMMARY_ALIGNED / NEGATIVE_CASE_ADDED / GUARD_PIN_PENDING / CI_PENDING。
+- **实机边界**：Windows Chrome 多站真实上传回执、真实 Worker/浏览器崩溃重启、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；对照每引擎行级状态与任务级聚合，避免 manager 与 runtime 两个层级的 attention 漏传；`NEW_ANTI_PATTERN=NONE`。
+
+---
+
+
 ## 2026-12-25｜PR102-BATCH-108｜任务汇总静态回归同步新 attention 聚合实现
 
 - **精确基线**：PR #102 HEAD `51431f1347f17438bc1a7f23c5188bdc046aaef5`；OPEN / DRAFT / 未合并。
