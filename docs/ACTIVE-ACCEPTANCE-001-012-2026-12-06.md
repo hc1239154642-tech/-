@@ -1,3 +1,15 @@
+## 2026-12-25｜PR102-BATCH-71｜Engine Run CJS 初始化顺序修复
+
+- **基线**：PR #102 实际分支在本次测试修复提交之后的 HEAD `59c7e569c136b2913e30a9feef67ab78e1ceb5e2`；OPEN / DRAFT / 未合并。
+- **失败证据**：HEAD `1821fbee9b96effffdd5fb6b07d4a0c3e12867d9` Main V4 CJS artifact `17819894062`，merge checkout `feabef79334497c5a7309205f4362e92f2bc7bfe`：394 项 393 PASS / 1 FAIL / 0 missing；唯一失败为 `multi-engine-task-runtime.cjs` 的 `ReferenceError: Cannot access 'background' before initialization`。
+- **根因/修复**：静态调用点断言先于 `background.js` 文件读取声明。现将唯一读取声明移到首次调用之前；原有所有多引擎身份、状态投影、回执和事件断言保留。
+- **测试 Blob**：`6d83afc65c7754297eac7e57d750184379ab5aef`。
+- **状态**：TEST_FIXTURE_PATCHED / CI_PENDING；必须新 HEAD 重跑 Main V4、Download Evidence、Workflow Syntax。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；`NEW_ANTI_PATTERN=NONE`。
+- **未完成**：Windows Chrome、真实 Google/Pinterest/Yandex/Bing 上传与结果回执、真实 Worker/浏览器崩溃重启、Native Host 安装通信均 NOT_RUN；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-71｜结果清单哈希与批量进度快照原子性修复
 
 - **基线**：承接 BATCH-70 的结果卡逐项 attempt 上下文与 manifest digest；本批针对新增异步哈希带来的并发快照一致性风险继续修正。
