@@ -5,7 +5,7 @@
 - **补强**：uploading→waiting-result 现在直接记录 `upload-result-confirmed`；handoff-uncertain→recovering 后，只要同一快照提供有效确认回执，recovering→waiting-result 也记录同一确认事件。后续快照缺省回执时，状态机可从同一 run 历史读取已确认事实；无确认事件仍 fail-closed。
 - **源码 Blob**：`multi-engine-task-runtime.js` `843789d65c1adf6dd8105c6b31163746fa81799e`；回归测试仍为 `tests/multi-engine-task-runtime.cjs` `791e2e0d89577c377571f3eb8c63670eb68412a0`。
 - **上一 HEAD 自动化状态**：BATCH-65 HEAD `bfb4c84e0b93653ac2490e6240de3fa50b8f4351` 的 Workflow Syntax Audit Run `51714464580` SUCCESS；Main V4 Run `51714464592` 的 detail-page/cross-engine regression 合并步骤报告 FAILURE，CJS differential 尚在执行，日志接口当时未提供可读归档。该结果不外推到本 HEAD；失败根因待可读日志/报告确认。
-- **状态**：SOURCE_PATCHED / NEGATIVE_AND_POSITIVE_TESTS_ADDED / GUARD_PIN_PENDING / CI_PENDING。必须在本 HEAD Guard pin 同步后重新执行 Main V4、Download Evidence、Workflow Syntax；BATCH-64 的 394/394 不继承。
+- **状态**：SOURCE_PATCHED / NEGATIVE_AND_POSITIVE_TESTS_ADDED / GUARD_PIN_SYNCED / CI_PENDING。必须在本 HEAD Guard pin 同步后重新执行 Main V4、Download Evidence、Workflow Syntax；BATCH-64 的 394/394 不继承。
 - **实机边界**：Windows Chrome、真实 Google/Pinterest/Yandex/Bing 上传与回执、Worker/浏览器重启、Native Host 安装与通信仍 NOT_RUN。
 
 ---
