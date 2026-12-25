@@ -112,6 +112,8 @@ async function exercise(G,B,A){
    pause:()=>true,closeTaskGroup:()=>({taskPromise:Promise.resolve()})
   };
   const env={
+   digestEngineResultManifest:async()=>({kind:'committed-image-set',count:0,sha256:'a'.repeat(64)}),
+   galleryRetryManifestEvidenceRefs:()=>[],
    galleryRetryGeneration:retryHelpers.galleryRetryGeneration,galleryRetryKey:retryHelpers.galleryRetryKey,galleryRetryGroupKey:retryHelpers.galleryRetryGroupKey,galleryGenerationMatches:retryHelpers.galleryGenerationMatches,
    recoveryStartup:Promise.resolve(),globalManagerSettingsReady:Promise.resolve(),crypto:require('node:crypto'),JingSouTaskRuntime:require('../multi-engine-task-runtime.js'),JingSouIdentity:require('../resource/identity.js'),
    assertEngineVisible:async()=>E,filterNewSearchEngines:async x=>x,isCustomReverseEngine:()=>false,
