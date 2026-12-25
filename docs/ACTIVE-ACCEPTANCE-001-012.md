@@ -1,3 +1,12 @@
+## 2026-12-25｜PR102-BATCH-131｜当前 HEAD 自动触发准入后 TEST-ONLY 构建
+
+- **基线**：PR #102 HEAD `bbbfc3b5f85bbdf2fffbaa947a7ae002723472ca`；OPEN / DRAFT / 未合并。
+- **构建闭环**：保留原有手动 `workflow_dispatch`，同时为指定 PR 分支增加 `push` 触发。每次提交仍必须先通过脚本核验 PR #102 当前 HEAD 与该提交完全一致，并等待同 SHA 的 Main V4、Download Evidence、Workflow Syntax 三项 workflow 的实际 Job 全部成功，才从该 SHA 干净 checkout 构建单层 runtime-only TEST-ONLY ZIP。
+- **门禁不变**：不合并、不发布；构建身份仍明确 `host_acceptance=NOT_RUN`，不会将自动化回归冒充 Windows 实机验收。
+- **回归**：新触发由 actionlint 校验；构建 workflow 自身会对新 SHA 执行完整准入轮询、精确源码构建、ZIP CRC、manifest/BUILD-IDENTITY 和 runtime-only 成员核验。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-130｜不确定上传结果的只读恢复闭环
 
 - **基线**：PR #102 HEAD `0c51e1c9b160e7222d2bf1c6dbc8b59da581238a`；OPEN / DRAFT / 未合并。
