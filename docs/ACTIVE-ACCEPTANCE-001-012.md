@@ -1,3 +1,12 @@
+## 2026-12-25｜PR102-BATCH-118｜图库任务级多引擎运行总览
+
+- **基线**：PR #102 HEAD `08bbe5f6e1080f62e3ed7b2c329bcda13f14222d`。
+- **界面闭环增量**：图库结果区新增任务级汇总，按当前 taskId + generation 严格筛选 Engine Run，显示排队、执行、成功、待处理、取消、累计尝试和证据数量；不混入旧任务或不同代次。每引擎 tooltip 保留独立 attempt history 与 staged/committed manifest 摘要。
+- **测试**：多引擎 CJS 增加任务级汇总 DOM/源码契约断言；当前等待新 HEAD 的 Workflow syntax、Main V4、Download Evidence 与 DOM 回归。
+- **状态**：`CI_PENDING`；不改变 Windows 实机 NOT_RUN 和 I01–I12 原状态。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-117｜retry 事务读回测试夹具对齐
 
 - **基线**：PR #102 HEAD `77ee1066ed7ad66373d768a047386868b667603d`。

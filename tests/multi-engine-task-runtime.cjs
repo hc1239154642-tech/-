@@ -256,6 +256,8 @@ A.ok(background.includes('JingSouTaskRuntime.transitionFromEngineStatus(runtimeR
  'failed/cancelled retry outcomes preserve uncertain external upload handoffs');
 A.ok(gallerySource.includes('function engineRunEvidenceLabel(status)')&&gallerySource.includes('status.engineRunHistory'),
  'gallery engine controls expose persisted run state, attempt count and result evidence');
+A.ok(gallerySource.includes('function renderEngineRuntimeSummary()')&&gallerySource.includes('galleryEngineRuntimeSummary'),
+ 'gallery exposes a task-level multi-engine execution summary rather than isolated status fields');
 
 A.ok(background.includes('itemIndex:null'),'gallery retry binds the null item scope explicitly');
 A.ok(background.includes('sourceInputEvidence'),'gallery retry stores a digest of its source input');

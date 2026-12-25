@@ -1129,6 +1129,23 @@ function engineRunEvidenceLabel(status){
   (manifest?" · "+(manifest.kind==="committed-image-set"?"已提交":"暂存")+"清单 "+manifest.sha256.slice(0,12)+" / "+manifest.count+" 项":"");
 }
 
+function renderEngineRuntimeSummary(){
+ const node=$("#galleryEngineRuntimeSummary");if(!node)return;
+ const generation=Number(state.taskCreatedAt)||0;
+ const runs=Object.entries(state.engineStatuses||{}).map(([engineId,status])=>status?.managerJob?.runtime).filter(run=>
+  run?.version===2&&run.taskId===state.taskId&&run.taskCreatedAt===generation&&
+  Object.entries(state.engineStatuses||{}).some(([id,status])=>id===run.engineId&&status?.managerJob?.runtime?.runId===run.runId));
+ if(!runs.length){node.textContent="多引擎运行状态：等待本任务的引擎执行记录";return;}
+ const count=(...states)=>runs.filter(run=>states.includes(run.state)).length;
+ const active=count("preparing","uploading","waiting-result","collecting","recovering");
+ const attention=count("handoff-uncertain","result-timeout","paused","interrupted","partial","failed");
+ const attempts=runs.reduce((sum,run)=>sum+1+(state.engineStatuses[run.engineId]?.engineRunHistory?.length||0),0);
+ const evidence=runs.reduce((sum,run)=>sum+(Array.isArray(run.evidenceRefs)?run.evidenceRefs.length:0),0);
+ node.textContent="多引擎任务："+runs.length+" 个引擎 · 排队 "+count("queued")+" · 执行 "+active+
+  " · 成功 "+count("succeeded")+" · 待处理 "+attention+" · 取消 "+count("cancelled")+
+  " · 历史尝试 "+attempts+" · 证据 "+evidence+" 项";
+}
+
 function applyEngineStatuses() {
   document.querySelectorAll(".engine-tile[data-engine-id]").forEach((button) => {
     const status = state.engineStatuses[button.dataset.engineId];
@@ -1148,6 +1165,7 @@ function applyEngineStatuses() {
     button.setAttribute("aria-label",button.title);
   });
   updateBrandStatuses();
+  renderEngineRuntimeSummary();
 }
 
 function updateBrandStatuses(){
