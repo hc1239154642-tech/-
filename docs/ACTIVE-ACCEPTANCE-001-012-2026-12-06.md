@@ -1,3 +1,18 @@
+## 2026-12-25｜PR102-BATCH-63｜当前 HEAD 自动化准入闭环与 TEST-ONLY 包门禁
+
+- **当前源码基线**：PR #102 `53cc746c5a55f3440a3bd3157d65741fbc8b3b54`，OPEN / DRAFT / 未合并。以下 CI 结果均关联此精确 source HEAD；CJS 的 merge-checkout SHA 单独记录，不混用。
+- **Workflow syntax**：Run `51703859861` SUCCESS。
+- **Main V4**：Run `51703859841` SUCCESS，37/37 steps；CJS Artifact `17815712905`，merge-checkout SHA `2817b637beafaa55407e8fe1850d8e58c8c04411`，394/394 PASS、0 FAIL、0 missing。分类 retained_pass=139、recovered_same_test=1、changed_test_pass=87、new_test_pass=167；new_failure_same_test=0、prior_failure_still_open=0、changed_test_failure=0、new_test_failure=0、missing_test=0。
+- **Download Evidence / 七界面 DOM**：Run `51703859870` SUCCESS；下载证据 Job 24/24、Seven-page UI/DOM Job 22/22。
+- **关键回归**：`main-v4-search-never-auto-download.cjs` 6/6；`wf-learned-upload-gallery.cjs` 65/65；`engine-run-manager.cjs` 11/11；`main-v4-concurrent-engine-recovery.cjs` 7/7；`multi-engine-task-runtime.cjs` runner exit 0；跨引擎来源证据、批次去重、图库身份联动等专项通过。
+- **集成证据**：Artifact `17815658369`；Python DOM 20/20；Native history 22/22，覆盖 10,000-row 持久化、close/reopen、backup/restore、并发容量与选择删除隔离。七界面离线截图覆盖 1440×900 和 390×844；metadata 明确 `visualAcceptance=NOT_RUN`，不代表人工视觉验收。
+- **Native Host**：`kz-native-host-protocol.cjs` 为 `optional-native-host-not-built`；合约测试通过不等于 Native Host 已构建/安装。
+- **TEST-ONLY 包工作流**：`.github/workflows/browser-test-package.yml` 已启用，使用 `workflow_dispatch`，必须输入当前 PR HEAD 的 40 位 `source_commit`；工作流会再次核验该 SHA 是 PR #102 当前 OPEN HEAD，且三条 admission workflow 的所有 Job 均成功，再从该 SHA 构建 runtime-only ZIP，生成 BUILD-IDENTITY / SHA-256，并写入 `host_acceptance=NOT_RUN`。本轮没有包 artifact；当前连接没有 workflow_dispatch 写入动作，不能替用户点击或伪称已构建。工作流入口：https://github.com/hc1239154642-tech/-/actions/workflows/browser-test-package.yml
+- **仍 NOT_RUN**：Windows Chrome 实机安装/升级/权限与 F4、Google/Pinterest/Yandex/Bing 各地区真实上传与回执、浏览器/Worker 重启、Native Host 安装/协议/本机通信。I01–I12 仍须按当前有效宿主证据独立签收；离线 CI 不得替代。
+- **交付状态**：自动化准入通过；TEST-ONLY 包待按精确当前 HEAD 手动 dispatch；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-62｜已确认回执不得倒退
 
 - **基线**：PR #102 HEAD `60afe983d4603420ba6f4795eadd5150a2972fbc`；CJS Artifact `17815857232`：393/394 PASS、1 FAIL。唯一失败为 `multi-engine-task-runtime.cjs`：状态已进入 collecting 后，模拟 provider partial 携带 unconfirmed receipt，系统以通用 `ENGINE_RUN_TRANSITION_FORBIDDEN` 拒绝回退，而测试要求专用回执错误。
