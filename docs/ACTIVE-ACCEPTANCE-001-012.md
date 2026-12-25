@@ -1,3 +1,16 @@
+## 2026-12-25｜PR102-BATCH-136 补充复验｜生产 Document contextProbe 与联合回归精确 HEAD 结果
+
+- **精确源码 HEAD**：`36933d371afc85b53d9814c9a72b26db76c40583`；PR #102 OPEN / DRAFT / 未合并。此 HEAD 包含前一补充提交 `42f870b1a7b6a81cf74aeed451254bd7dffe30a1` 的生产 helper 行为测试，以及本条记录和 Guard ledger pin。
+- **Workflow Syntax**：Run `51786781323` SUCCESS，actionlint Job 6/6。
+- **Main V4 admission**：Run `51786781299` SUCCESS，initial-v4-admission 37/37 steps；Guard、CJS differential、原生 Chromium 上传文件身份、17 项 Python DOM、网页提取事务与图库身份、IndexedDB 下载核验步骤均成功。
+- **Download Evidence**：Run `51786781337` SUCCESS；download-evidence-regression Job 24/24，Seven-page V4 UI and offline DOM regression Job 22/22；两 Job 的 Guard/DOM/Chromium 步骤成功。
+- **CJS differential**：Artifact `17848358228`；PR merge-checkout `cacd70bc40115b1e3fb8afa4cd5e7dc29fc79fc0`；394/394 PASS、0 FAIL、0 missing。new_failure_same_test、prior_failure_still_open、changed_test_failure、new_test_failure、missing_test 均为空；recovered_same_test 仅 `m-action-archive.cjs`。其中 `main-v4-bing-google-context-recovery.cjs` 明确输出 production `createSearchPageAPI.contextProbe` 七阶段行为回归 PASS，且原有 50/100 partial 与 replacement Document 不重绑保护通过。
+- **集成证据工件**：Main V4 admission Artifact `17848939376`；CJS Artifact `17848358228`。这些是自动化证据，不是产品安装包。
+- **未核销门禁**：HOST-R2-17 六地区 Google 实站上传仍 PARTIAL；HOST-R2-18 真实 Google Document 更替仍 REGRESSION_FAIL，仍需同 task/attempt/tab/group 的新 BugChain；Windows Chrome/Native Host、Google 登录态/未登录态真实上传、真实浏览器/Worker 重启与恢复仍 NOT_RUN。CI 通过不改变这些状态；不打包、不合并、不发布。
+- **审查/反模式**：Software Development Audit Skill V1.13.0 main commit `6e19e6c8ab509c61ac0c74fb94e4224d05c79642`；LOW-EFFICIENCY-PRACTICES V1.8.4。命中 ANTI-START-11/17、ANTI-FAIL-03/06/10/13/18；按真实 Step 证据区分源码回归、Guard pin 和实机阻断；SELF_REVIEW，无真实 Agent spawn；NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-136 补充｜生产 Document contextProbe 直接行为回归
 
 - **基线**：PR #102 OPEN / DRAFT / 未合并；补充测试提交 `42f870b1a7b6a81cf74aeed451254bd7dffe30a1`；生产源码不变，新增回归位于 `tests/main-v4-bing-google-context-recovery.cjs`。
