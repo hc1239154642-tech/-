@@ -189,9 +189,10 @@
   if(current.state==="queued"&&uploadReceipt.uploadIntent&&uploadReceipt.resultConfirmed)step("preparing","preparing");
   if(current.state==="preparing"&&nextState==="handoff-uncertain")step("uploading","uploading");
   if(current.state==="preparing"&&uploadReceipt.uploadIntent&&uploadReceipt.resultConfirmed)step("uploading","uploading");
-  if(current.state==="uploading"&&["collecting","partial","succeeded"].includes(nextState))step("waiting-result","upload-result-confirmed");
+  if(current.state==="uploading"&&["waiting-result","collecting","partial","succeeded"].includes(nextState))step("waiting-result","upload-result-confirmed");
   if(current.state==="handoff-uncertain"&&["waiting-result","collecting","partial","succeeded"].includes(nextState))step("recovering","upload-receipt-reconciled");
-  if(current.state==="recovering"&&uploadReceipt.uploadIntent&&uploadReceipt.resultConfirmed&&["collecting","partial","succeeded"].includes(nextState))step("waiting-result","upload-result-confirmed");
+  if(current.state==="recovering"&&uploadReceipt.uploadIntent&&uploadReceipt.resultConfirmed&&
+   ["waiting-result","collecting","partial","succeeded"].includes(nextState))step("waiting-result","upload-result-confirmed");
   if(nextState===current.state)return current;
   return transitionRun(current,nextState,{...options,now,phase:nextState});
  }
