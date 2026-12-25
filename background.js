@@ -4326,9 +4326,17 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
       const region=typeof rawRegion==="string"&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(rawRegion.trim())?rawRegion.trim():null;
       const pageContext=evidenceMatches&&Number.isInteger(evidence.tabId)&&typeof evidence.documentId==="string"&&evidence.documentId
       ?{tabId:evidence.tabId,documentId:evidence.documentId}:null;
+     // The gallery write has already replaced this engine's old result rows
+     // with the current attempt's staged rows. Hash the durable readback as a
+     // separate committed manifest; never relabel the staged digest as commit proof.
+     const committedManifest=state==="done"&&!retryValue?.partial
+      ?await digestEngineResultManifest(engine.id,(current.images||[]).filter(image=>image.engineId===engine.id),
+       {taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId,region,
+        attemptId,managerTaskId,managerGeneration:group.generation,engineRunId:JingSouIdentity.engineRunId(taskId,engine.id)},
+       "committed-image-set"):null;
      const runOptions={now:Date.now(),phase:evidenceMatches&&typeof evidence.phase==="string"?evidence.phase:"manager-"+state,
       code:error?.code||"",checkpointDigest:evidenceMatches?evidence.checkpointDigest:null,pageContext,
-      evidenceRefs:[...sourceInputEvidence,...evidenceRefs]};
+      evidenceRefs:[...sourceInputEvidence,...evidenceRefs,...(committedManifest?[committedManifest]:[])]};
      const nextRun=runtimeRun?JingSouTaskRuntime.transitionRun(runtimeRun,runtimeState,runOptions):
       JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId:engine.id,
        evidenceRefs:sourceInputEvidence,region,
@@ -7795,7 +7803,7 @@ function galleryRetryManifestEvidenceRefs(evidence,state,isPartial=false){
  const manifest=evidence?.resultManifest;
  if(manifest&&["staged-image-set","committed-image-set"].includes(manifest.kind)&&
    Number.isSafeInteger(manifest.count)&&manifest.count>=0&&typeof manifest.sha256==="string"&&/^[a-f0-9]{64}$/i.test(manifest.sha256))
-  refs.push({...manifest,kind:state==="done"&&!isPartial?"committed-image-set":manifest.kind});
+  refs.push(manifest);
  return refs;
 }
 function appendEngineImageBatch(map, images, engineId, seen, runContext=null) {
