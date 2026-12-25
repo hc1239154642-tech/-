@@ -1,3 +1,12 @@
+## 2026-12-25｜PR102-BATCH-121｜多轮 retry 集成夹具与 Guard 剩余 pin 修复
+
+- **基线**：PR #102 HEAD `858f040600d0fc019e9bba4013a331594bfdc6d2`。
+- **CI 事实**：Run `51739989630` Workflow syntax SUCCESS；Run `51739989506` Download Evidence FAIL，detail-page 15/15、DOM discovery 4/4、cross-engine provenance 29/29 均通过，失败只在第二次 retry 的 safePoint harness 将累计执行计数误当作本轮执行计数；Run `51739989539` Main V4 仍在执行，Guard step 已报告 cleanup-boundary 测试 Blob pin 旧值。
+- **修复**：safePoint harness 改为按每次 manager job 的 admitted/executed 基线比较，允许同一任务连续执行第二次 retry；Main Integration Guard 中 `tests/main-v4-runtime-cleanup-boundary.cjs` 的 pin 同步到当前实际 Blob `5ed5af8a1a5466a713c8194f12b372570c9bbbca`。
+- **状态**：新 HEAD 等待完整 CJS、Guard、Main V4、Download Evidence 和 UI DOM 复验；此前失败 Run 保留，不回写为 PASS。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-120｜retry 成功覆盖旧状态导致历史丢失的生产根因修复
 
 - **基线**：PR #102 HEAD `f41295336f5e4cf2aacd7d9ffd45dd7cfa35205f`。

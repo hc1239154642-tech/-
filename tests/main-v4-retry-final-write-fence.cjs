@@ -328,15 +328,17 @@ async function exercise(src,gallerySrc=""){
   const manager={
    openTaskGroup:()=>({accepted:true}),
    closeTaskGroup:()=>{closeCount++;return {accepted:true,taskPromise:closeReject?Promise.reject(Error("MANAGER_CLOSE_REJECTED")):Promise.resolve()};},
-   addTaskGroupJob:(_taskId,_generation,job)=>({accepted:true,jobPromise:(async()=>{
+   addTaskGroupJob:(_taskId,_generation,job)=>{
+    const admittedBefore=admitted,executedBefore=executed;
+    return {accepted:true,jobPromise:(async()=>{
     let pauseError=null;
     try{await job.run({isCancelled:()=>false,checkpoint:null,safePoint:checkpoint=>{pausedCheckpoint=checkpoint;throw Object.assign(Error("MANAGER_SAFE_CHECKPOINT"),{code:"MANAGER_SAFE_CHECKPOINT",checkpoint});}});}
     catch(error){pauseError=error;}
     if(pauseError?.code!=="MANAGER_SAFE_CHECKPOINT")throw Error("adapter did not park at its safe pre-network boundary");
-    if(admitted!==0||executed!==0)throw Error("network side effects began before safePoint");
+    if(admitted!==admittedBefore||executed!==executedBefore)throw Error("network side effects began before safePoint");
     const resumed=await job.run({isCancelled:()=>false,checkpoint:pauseError.checkpoint,safePoint:checkpoint=>{resumeCheckpoint=checkpoint;return false;}});
     return {outcome:resumed?.outcome||"positive",error:""};
-   })()})
+   })()};
   };
   const recovery={run:async(_taskId,_kind,fn)=>fn({current:()=>true})};
 
