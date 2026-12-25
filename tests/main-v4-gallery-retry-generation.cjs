@@ -3,6 +3,7 @@ const A=require('node:assert/strict');
 const fs=require('node:fs');
 const Q=require('../gallery-quality.js');
 const UploadConfirmation=require('../adapters/upload-confirmation');
+const TaskRuntime=require('../multi-engine-task-runtime');
 
 const source=fs.readFileSync('background.js','utf8');
 const gallerySource=fs.readFileSync('gallery.js','utf8');
@@ -101,6 +102,34 @@ const runtimeSummary=recoveryDetail(runtimeSnapshot);
 A.ok(runtimeSummary.includes('已完成')&&runtimeSummary.includes('证据链 1 项')&&runtimeSummary.includes('页面身份已绑定'),'completed engine run shows state, evidence count and page binding');
 A.equal(runtimeSummary.includes('a'.repeat(64)),false,'visible task summary never exposes evidence digest');
 A.equal(runtimeSummary.includes('private-document-token'),false,'visible task summary never exposes document token');
+const batchTaskSnapshot=structuredClone(runtimeSnapshot);
+const batchManagerId='batch-engine:12345678-1234-1234-1234-123456789012';
+const batchRuntime=TaskRuntime.transitionRun(TaskRuntime.createEngineRun({
+ taskId:'gallery-task-1',taskCreatedAt:1700000000000,itemIndex:0,engineId:'google-lens',attemptId:'batch-attempt-1',
+ engineRunId:'gallery-task-1:google-lens',managerTaskId:batchManagerId,managerGeneration:1700000000123,region:'en-GB'
+},1700000000123),'uploading',{now:1700000000124,phase:'upload-handoff-pending',pageContext:{tabId:12,documentId:'batch-document-token'}});
+batchTaskSnapshot.engineStatuses['google-lens']={status:'searching',managerJob:{
+ version:1,managerTaskId:batchManagerId,managerGeneration:1700000000123,batchTaskId:'gallery-task-1',
+ batchGeneration:1700000000000,itemIndex:0,engineId:'google-lens',region:'en-GB',attemptId:'batch-attempt-1',
+ engineRunId:'gallery-task-1:google-lens',state:'running',runtimeVersion:2,runtime:batchRuntime
+}};
+const batchSummary=recoveryDetail(batchTaskSnapshot);
+A.ok(batchSummary.includes('上传中')&&batchSummary.includes('证据链 1 项')&&batchSummary.includes('页面身份已绑定'),
+ 'batch-engine runtime identity is visible in task hub without exposing private page token');
+A.equal(batchSummary.includes('batch-document-token'),false,'batch runtime document token is redacted');
+const interruptedStart=source.indexOf('function interruptedGallery(');
+const interruptedEnd=source.indexOf('\nasync function reconcileInterruptedLiveSearch',interruptedStart);
+A.ok(interruptedStart>=0&&interruptedEnd>interruptedStart,'startup interruption reconciler remains extractable');
+const interruptGallery=new Function('JingSouTaskRuntime','isGalleryRetryGeneration',
+ source.slice(interruptedStart,interruptedEnd)+'\nreturn interruptedGallery;')(TaskRuntime,resolve.isGalleryRetryGeneration);
+const restarted=interruptGallery(batchTaskSnapshot,1700000000200);
+const restartedManager=restarted.engineStatuses['google-lens'].managerJob;
+A.equal(restarted.engineStatuses['google-lens'].status,'interrupted','batch task is marked interrupted after worker restart');
+A.equal(restartedManager.state,'interrupted','batch manager lease is marked interrupted');
+A.equal(restartedManager.runtime.state,'interrupted','batch runtime state is reconciled with outer task state');
+A.equal(restartedManager.runtime.events.at(-1).code,'BROWSER_RESTART_INTERRUPTED','restart transition has explicit event evidence');
+A.deepEqual(restartedManager.runtime.evidenceRefs,batchRuntime.evidenceRefs,'restart preserves prior evidence references');
+
 const mismatched=structuredClone(runtimeSnapshot);mismatched.engineStatuses['google-lens'].managerJob.runtime.engineId='bing-visual';
 A.equal(recoveryDetail(mismatched),'已保存结果 · 可打开查看','cross-engine runtime mismatch is not surfaced as this engine evidence');
 const uncertain=structuredClone(runtimeSnapshot);uncertain.engineStatuses['google-lens'].status='searching';uncertain.engineStatuses['google-lens'].managerJob.state='running';uncertain.engineStatuses['google-lens'].managerJob.runtime.state='handoff-uncertain';
