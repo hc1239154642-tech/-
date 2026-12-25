@@ -184,6 +184,12 @@ terminalFailure.engineStatuses['google-lens'].managerJob.runtime.state='failed';
 const terminalFailureSummary=recoveryDetail(terminalFailure);
 A.ok(terminalFailureSummary.includes('需人工核对')&&terminalFailureSummary.includes('失败')&&!terminalFailureSummary.includes('已保存结果'),
  'a terminal manager row cannot hide a failed Engine Run from task-level manual review');
+const activeManager=structuredClone(runtimeSnapshot);
+activeManager.engineStatuses['google-lens'].managerJob.state='running';
+activeManager.engineStatuses['google-lens'].managerJob.runtime.state='collecting';
+const activeManagerSummary=recoveryDetail(activeManager);
+A.ok(activeManagerSummary.includes('需人工核对')&&activeManagerSummary.includes('管理器执行中')&&!activeManagerSummary.includes('已保存结果'),
+ 'an active manager state cannot be hidden by a stale outer done status at task level');
 
 async function verifyGalleryEvidenceGenerationFence(){
  const locks={request:async(_name,action)=>action()};
