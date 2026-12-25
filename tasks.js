@@ -164,6 +164,7 @@ function galleryEngineRunIdentityMatches(manager,runtime,snapshot,engineId,manag
 function galleryRecoveryDetail(snapshot){
  const statuses=snapshot?.engineStatuses&&typeof snapshot.engineStatuses==="object"?snapshot.engineStatuses:{};
  const rows=[],attentionStates=new Set(["handoff-uncertain","result-timeout","partial","paused","recovering","interrupted","failed"]);
+ let runtimeIdentityMismatchFound=false;
  const managerLabels={admitting:"管理器准入中",queued:"管理器排队中",running:"管理器执行中",interrupted:"管理器重启中断",failed:"管理器执行失败",cancelled:"管理器已取消",done:"管理器已完成"};
  for(const [engineId,status] of Object.entries(statuses)){
   if(!status||typeof status!=="object")continue;
@@ -184,6 +185,7 @@ function galleryRecoveryDetail(snapshot){
   const runtimeValid=galleryEngineRunIdentityMatches(manager,runtime,snapshot,engineId,managerIdentityValid)&&
    Object.hasOwn(GALLERY_ENGINE_RUN_STATE_LABELS,runtime.state)&&Array.isArray(runtime.evidenceRefs)&&runtime.evidenceRefs.length<=128;
   const runtimeIdentityMismatch=Boolean(manager?.runtimeVersion===2&&!runtimeValid);
+  if(runtimeIdentityMismatch)runtimeIdentityMismatchFound=true;
   const valid=checkpoint&&checkpoint.taskId===snapshot.taskId&&checkpoint.taskCreatedAt===snapshot.createdAt&&
    checkpoint.engineId===engineId&&checkpoint.requiresUserAction===true&&checkpoint.replaySafe===false&&
    Object.hasOwn(GALLERY_RECOVERY_PHASE_LABELS,checkpoint.phase);
@@ -203,7 +205,7 @@ function galleryRecoveryDetail(snapshot){
   rows.push(label+"："+phase+page+evidence+pageBound);
  }
  const interrupted=snapshot?.running===true||snapshot?.initialSearchRunning===true||
-  Object.values(statuses).some(status=>["interrupted","failed","partial","searching","pending","continuing"].includes(status?.status)||
+  runtimeIdentityMismatchFound||Object.values(statuses).some(status=>["interrupted","failed","partial","searching","pending","continuing"].includes(status?.status)||
    Boolean(status?.recoveryCheckpoint?.requiresUserAction===true));
  if(!interrupted){
   if(!rows.length)return "已保存结果 · 可打开查看";
