@@ -1,3 +1,21 @@
+## 2026-12-25｜PR102-BATCH-74｜图库单引擎显式重试也纳入逐卡 attempt manifest
+
+- **精确基线**：PR #102 HEAD d78d006185959dae31ed405f9d37f9d7d2850129；OPEN / DRAFT / 未合并。
+- **缺口**：BATCH-70/73 已覆盖 batch worker 与 ordinary live/custom 结果，但图库显式单引擎 retry 的首屏和分页临时结果仍由 appendUnmergedResult 无 context 保存；retry checkpoint 仅保存资源 identity/count digest 和 payload，Engine Run v2 的 retry manager 最终只记录旧摘要引用。
+- **生产修复**：
+  - retryLiveEngine 在执行前从当前图库的 engineStatuses[engineId].managerJob.runtime 校验 task/generation/engine/null-item/region/attempt/manager identity，构建唯一 retryRunContext；显式 attemptId 与该上下文不符即拒绝。
+  - 首屏 readiness 结果和后续页结果均调用带 retryRunContext 的 append helper；每张卡保存来源 attempt，不信任外部同名 contexts。
+  - 每次 durable retry checkpoint 基于当前 stagedRows 生成 staged-image-set metadata manifest；lease.retryEvidence.resultManifest 持有它，persistManagerJobState 将其写入 Engine Run v2 evidenceRefs。
+  - retry 成功提交后，从图库落盘的同引擎结果重新计算 committed-image-set manifest，并写入最终 Engine Run evidenceRefs；只对当前重试上下文可回指的卡片生成。
+  - retryValue.partial 时将 Engine Run 终态设为 partial，避免 manager job 已结束而 Engine Run 被误标为 succeeded。
+- **新增反例/联测**：tests/cross-engine-source-provenance.cjs 校验 retry 由持久化 manager runtime 获取 context、首屏/分页 append 使用它、checkpoint staged manifest、manager evidenceRefs 回写、成功提交 manifest 与 partial state 映射。live/custom/batch 原有断言保留。
+- **精确 Blob**：background.js 2330f289d8beb139d86c39dfa583968b8cd05150；tests/cross-engine-source-provenance.cjs 191bd43c050836ef2689cc871e78d172ae37e6d4。Guard pins 与本条台账新 SHA 仍待同步并执行新 HEAD CI。
+- **证据边界**：manifest 是结果标识/规范化资源 identity/来源页/attempt metadata 哈希，不是原始图片字节 SHA，也不是网站 ACK。独立下载 ledger 的原始字节证据仍须按 resultId/taskId/engineId/attemptId 精确连接。
+- **状态**：SOURCE_PATCHED / NEGATIVE_STATIC_ASSERTIONS_ADDED / CI_PENDING。真实 Windows Chrome 重试、多站回执、真实 Worker/浏览器重启、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-START-22、ANTI-FAIL-10/16；将同一 per-result manifest 合约延伸到 retry，不新建另一套证据体系；NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-74｜实时搜索安全检查点测试夹具依赖修复
 
 - **基线**：从 PR #102 HEAD 89a609d66eac10f9fbd719555077c9e6009f15f1 接续；PR OPEN / DRAFT / 未合并。
