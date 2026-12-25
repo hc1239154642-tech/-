@@ -161,9 +161,13 @@ function galleryRecoveryDetail(snapshot){
  for(const [engineId,status] of Object.entries(statuses)){
   if(!status||typeof status!=="object")continue;
   const checkpoint=status.recoveryCheckpoint,manager=status.managerJob,runtime=manager?.runtime;
-  const managerIdentityValid=manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===snapshot.createdAt&&
+  const retryManagerIdentity=manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===snapshot.createdAt&&
    manager.engineId===engineId&&typeof manager.managerTaskId==="string"&&/^gallery-retry-[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)&&
    manager.managerGeneration===snapshot.createdAt;
+  const batchManagerIdentity=manager?.version===1&&manager.batchTaskId===snapshot.taskId&&manager.batchGeneration===snapshot.createdAt&&
+   manager.engineId===engineId&&typeof manager.managerTaskId==="string"&&/^batch-engine:[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)&&
+   Number.isSafeInteger(manager.managerGeneration)&&manager.managerGeneration>=0;
+  const managerIdentityValid=retryManagerIdentity||batchManagerIdentity;
   const managerValid=managerIdentityValid&&Object.hasOwn(managerLabels,manager.state);
   const runtimeValid=managerIdentityValid&&manager.runtimeVersion===2&&runtime?.version===2&&
    runtime.taskId===snapshot.taskId&&runtime.taskCreatedAt===snapshot.createdAt&&runtime.engineId===engineId&&
