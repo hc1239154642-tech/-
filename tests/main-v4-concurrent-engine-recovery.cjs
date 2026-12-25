@@ -120,7 +120,8 @@ check(/GALLERY_RETRY_ALREADY_ACTIVE/.test(duplicate.error||""),"same-engine dupl
   check(result.running===false,"running stuck");
   for(const id of [f.A,f.B]){
    const expected=id+(fail.includes(id)?"-old":"-new");
-   check(result.images.filter(x=>x.engineId===id).map(x=>x.resultId).join()===expected,"overwritten engine "+id);
+   check(result.images.filter(x=>x.engineId===id).map(x=>x.resultId).join()===expected,
+      "overwritten engine "+id+"; actual="+JSON.stringify(result.images.filter(x=>x.engineId===id).map(x=>x.resultId))+"; status="+JSON.stringify(result.engineStatuses[id]));
    check(result.engineStatuses[id].status===(fail.includes(id)?"failed":"done"),"overwritten status "+id);
    if(!fail.includes(id))check(result.engineStatuses[id].recoveryCheckpoint===null,"successful retry retained stale checkpoint "+id);
    else check(result.engineStatuses[id].recoveryCheckpoint?.requiresUserAction===true,"failed retry lost recovery gate "+id);
