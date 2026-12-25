@@ -16,7 +16,7 @@
 - **CJS 证据**：Main V4 Run `51722856028` artifact `jingsou-full-cjs-regression-a1ae0d13b694750a556660088683c7acd7d5a612`（SHA-256 `f619897c9766f02a974923e46001042671dd949c2a1ce436965144508d0fc09b`）：394 / 393 PASS / 1 FAIL / 0 missing。并发 retry、跨模块下载、原图 SHA、磁盘回执、Engine Run 状态测试均已通过；唯一失败是 `main-v4-retry-final-write-fence.cjs` 中 final-write 12 场景 harness 的 11 个子场景报 `engineRunContextFromManager is not defined`。
 - **根因**：该 12 场景 harness 独立组合生产函数时只提取了 source-page helper 和 retry 函数，没有包含 `normalizeEngineRunContext` / `engineRunContextFromManager` / `galleryRetryManifestEvidenceRefs` / `digestEngineResultManifest`；其独立 env 也未注入 `JingSouTaskRuntime`。
 - **修复**：在同一生产函数边界中加入 `imageVariants` 到 `isActualPublisherPage` 的 helper，以及 `normalizeEngineRunContext` 到 `applyContinuationProvenance` 的连续 helper 区段；为 env 注入真实 `JingSouTaskRuntime` 模块。digest 算法保持生产实现，不使用测试替身。
-- **测试 Blob**：`9f321ee10bb681a71f2e55ddfe8626f74dfd862a`。
+- **测试 Blob**：`b31b83dfac02dfec225b810be2293b02c99f829b`。
 - **状态**：FIXTURE_DEPENDENCY_CLOSED / GUARD_PIN_PENDING / CI_PENDING。新 HEAD 必须重跑 12 个 final-write fault cases 与完整 394 CJS differential；不得将 393/394 报为通过。
 - **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-06/09/10/13/17/19；NEW_ANTI_PATTERN=NONE。
 - **边界**：仍未执行真实 Windows Chrome Worker 崩溃/恢复、外站上传 ACK、原图下载目录字节回读与 Native Host 安装通信。TEST-ONLY / Draft，不合并、不发布。
