@@ -1,3 +1,18 @@
+## 2026-12-25｜PR102-BATCH-103｜BATCH99–102 当前 HEAD 集成回归验收结果
+
+- **精确 PR 基线**：`a49cbc95e07c94da0c967abe48fd79128f0da3a9`；PR #102 OPEN / DRAFT / 未合并。
+- **Main V4 initial integration admission**：Run `51729068191` / Job `159913599033` SUCCESS，37/37 steps。detail-page/cross-engine provenance、Guard authorized pins、Alpha4 exact proof replay、CJS differential、Yandex TR 专项、Native Chromium 上传文件身份、17 Python DOM、Gallery 8-action、B05/B06、两套 settings 页统一 engine manager、learning/recorder、离线 Chromium popup/gallery、网页提取事务、书签历史、IndexedDB 下载核验及七界面离线证据均 PASS。
+- **完整 CJS differential**：Artifact `17826960068`，merge checkout `16727ace25c188be7ec415dcbb901c868bdaa7ce`，baseline `86e8c324f33c45f5d2a85c687bc0ccb59c2d1427`；394/394 PASS、0 FAIL、0 missing。分类：139 retained pass、1 recovered same test、87 changed test pass、167 new test pass；new failure / prior failure open / missing 均为 0。
+- **Download evidence consistency**：Run `51729068096`：
+  - `download-evidence-regression` Job `159913826021` SUCCESS，24/24 steps；包含 generation-scoped Worker recovery、atomic download ledger、original-byte SHA-256、disk evidence、gallery recovery、cross-session pagination、fair scheduler、original-byte contract、real offline Chromium extraction/gallery integration、full source admission Guard。
+  - `Seven-page V4 UI and offline DOM regression` Job `159913826293` SUCCESS，22/22 steps；包含两套 settings engine manager、eight-stage learning、four-panel flow、offline Chromium popup/gallery、Native Chromium webpage extraction、bookmark/history/download verification、七张离线视觉证据身份核对。
+- **Workflow Syntax Audit**：Run `51729068077` / actionlint SUCCESS，6/6 steps。
+- **源码与 Guard 身份**：本条记录只汇总上述精确 HEAD 的 CI 结果；下一提交更新本条台账与 Guard pin 后必须对新 HEAD 重新跑 CI，不能把本记录外推到后续 HEAD。
+- **产品验收边界**：本轮完成自动化/离线 Chromium 集成闭环；Windows Chrome 实机安装/升级/权限、Google/Pinterest/Yandex/Bing 多地区真实上传与结果页回执、真实浏览器/Worker 崩溃重启恢复、Native Host Windows 构建安装/通信仍 NOT_RUN。故“自动化集成回归通过”不等于“真实环境产品闭环完成”。PR 继续 DRAFT，不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；以 artifact + 具体 job/step 证据更新当前状态；`NEW_ANTI_PATTERN=NONE`。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-102｜修正恢复摘要测试 helper slice 与注入变量重名
 
 - **基线**：PR #102 HEAD f2d015408bc5a8c5e36ef465e930e1cf24402a4e；OPEN / DRAFT / 未合并。
