@@ -1,3 +1,14 @@
+## 2026-12-25｜PR102-BATCH-58｜上传回执状态机回归夹具补齐
+
+- **基线**：PR #102 HEAD `6d034cbd247e2d440d8289db1d369982f6d17d48`；BATCH-57 的上传回执门禁生产代码已提交，但 Download Evidence Run `51700752758` 暴露旧测试 `main-v4-search-never-auto-download.cjs` 仍使用 `wrap:x=>x` 和仅含 baselineCount 的假 session，既不记录 handoff，也不模拟结果页读取后的确认回执，导致正常成功用例在 final succeeded 阶段被正确拒绝。
+- **根因**：测试夹具绕过了生产 `JingSouUploadResultSession.wrap/accept` 的回执推进语义；不是放宽状态机的理由。生产门禁继续要求 upload intent 存在时必须由该 attempt 的 resultEvidenceConfirmed=true 才能晋升。
+- **修复**：fixture 改为每个 engine 独立维护 receipt；upload mock 返回 handoffAttempted 证据；只有模拟的结果页采集成功后才设置 resultRouteObserved / validUniqueImages / resultEvidenceConfirmed。失败采集不确认回执；各 engine 的 receipt 不共享。
+- **本批 Blob**：test SHA `293c579d27d17303445f19d38cbd9d85b35030df`；生产 `multi-engine-task-runtime.js` 不作放宽。
+- **状态**：fixture patched / Guard pin pending / CI pending。BATCH-57 的新 HEAD 不继承前一 HEAD 的 394/394。
+- **验收边界**：仍需完整 Main V4、Download Evidence、Workflow Syntax、CJS 与离线 Chromium 通过；Windows/真实站点/Native Host 仍 NOT_RUN。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-57｜上传回执先于结果采集的状态机门禁
 
 - **基线**：PR #102 HEAD `448eee29acec88764dd728cc83bdfd55ecbf4ff2`。Run `51700092977` Workflow Syntax PASS；Run `51700093004` Download Evidence PASS；Run `51700093000` 的 CJS differential Artifact `17815105514` 为 394/394 PASS、0 FAIL；Main V4 其余 DOM/Chromium 工作仍在执行中。
