@@ -1,6 +1,8 @@
 ## 2026-12-25｜PR102-BATCH-53｜批量任务浏览器重启状态对齐
 
-- **基线**：PR #102 HEAD `4fa04683e33dedd96bf4a5169898e5026b307002`。当前恢复函数只把外层普通批量任务状态设为 interrupted；普通任务使用 `batchTaskId/batchGeneration` 与 `batch-engine:` 管理器身份，而原专门分支只识别 Gallery Retry 的 `galleryTaskId/galleryGeneration`。任务中心也只接受 Gallery Retry 身份。
+- **基线**：PR #102 HEAD `4fa04683e33dedd96bf4a5169898e5026b307002`。
+- **集成提交**：当前 PR HEAD `9693e3b0f83d3cd8ef7711577bd1cb6003f25339`；background.js Blob `c251f2bb45b606463e1cff519f92700f8268fef5`；tasks.js Blob `fb789b06e466d498a316c7811d762630896efeac`；回归测试 Blob `32d200d5984bb2dd814380aff8d652471502f63c`；Guard Blob `e7840435bf2518d3a244293ed081cefd04ae9bf8`。
+- **当前验证状态**：源码与 Guard/测试指纹已同步；新 HEAD 尚无对应 PR CI 结果（NOT_RUN），不得引用前一 HEAD 的绿色结果。当前恢复函数只把外层普通批量任务状态设为 interrupted；普通任务使用 `batchTaskId/batchGeneration` 与 `batch-engine:` 管理器身份，而原专门分支只识别 Gallery Retry 的 `galleryTaskId/galleryGeneration`。任务中心也只接受 Gallery Retry 身份。
 - **根因**：浏览器重启后，普通批量任务的外层 `status` 与 `managerJob.runtime.state` 可能分离，运行时继续显示重启前的 uploading/collecting/preparing；任务中心无法识别批量任务 runtime 的状态、页面绑定及证据摘要。
 - **修复**：恢复器同时识别严格绑定当前 taskId/generation/engineId 的 Gallery Retry 与 batch-engine 两种 manager schema；仅当 V2 runtime 的 task/attempt/manager generation 身份全部匹配且状态迁移允许时，将 runtime 追加 `BROWSER_RESTART_INTERRUPTED` 事件并保留原 evidenceRefs。任务中心同步识别 batch-engine 身份，不显示 document token 或哈希值。
 - **新增回归**：普通批量任务上传中重启、外层状态与 runtime 状态同步、恢复事件追加、证据引用保留、任务中心显示页面身份与证据摘要但脱敏 document token。
