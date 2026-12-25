@@ -420,6 +420,15 @@ async function exercise(src,gallerySrc=""){
   try{
    const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x)),key="galleryTask:T",engine={id:"E",name:"Engine",category:"reverse",mode:"direct"};
    const old={taskId:"T",createdAt:1,running:false,initialSearchRunning:false,images:[{resultId:"old",engineId:"E",url:"old"},{resultId:"other",engineId:"F",url:"other"}],engineTabs:{},engineStatuses:{E:{status:"done",count:1},F:{status:"done",count:1}}};
+   const Runtime=require("../multi-engine-task-runtime.js");
+   const runIdentity={taskId:"T",taskCreatedAt:1,itemIndex:null,engineId:"E",region:null,attemptId:"attempt-T-E",
+     managerTaskId:"manager-T-E",managerGeneration:1,engineRunId:"engine-run-T-E"};
+   let priorRun=Runtime.createEngineRun(runIdentity,1);
+   for(const [state,now,phase] of [["preparing",2,"prepare"],["uploading",3,"upload-handoff"],["waiting-result",4,"upload-result-confirmed"],["collecting",5,"collect"],["succeeded",6,"committed"]])
+     priorRun=Runtime.transitionRun(priorRun,state,{now,phase});
+   old.engineStatuses.E.managerJob={version:1,managerTaskId:runIdentity.managerTaskId,managerGeneration:runIdentity.managerGeneration,
+     galleryTaskId:"T",galleryGeneration:1,engineId:"E",itemIndex:null,state:"done",attemptId:runIdentity.attemptId,
+     engineRunId:runIdentity.engineRunId,region:null,runtimeVersion:2,runtime:priorRun,updatedAt:6};
    const data={[key]:clone(old),extractedImages:clone(old)},replacement={...old,createdAt:2,images:[{resultId:"replacement",engineId:"F"}]};
    let active=true,locks=0,writes=0,opens=0,closes=0,bindings=0,pending=false;
    const phase=mode.split("-")[0],fault=mode.split("-")[1],at={initial:1,staged:2,commit:3,failure:2}[phase];
