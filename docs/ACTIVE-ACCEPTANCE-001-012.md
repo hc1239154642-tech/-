@@ -1,3 +1,14 @@
+## 2026-12-25｜PR102-BATCH-116｜多引擎尝试历史、交接不确定态与提交证据读回闭环
+
+- **源码基线**：PR #102 当前 HEAD `01c25c717805c97f0051653d173894a9b91047e8`；OPEN / DRAFT / TEST-ONLY。
+- **CI 事实**：Run `51738232992` Workflow syntax SUCCESS；Run `51738232961` Main V4 admission FAIL；Run `51738232941` Download evidence consistency FAIL；七界面 DOM/离线 Chromium 子任务 SUCCESS。两条失败工作流的最终错误均为 `active ledger historical baseline is unavailable`；CJS 新增失败数为 0。根因是台账改名后 Guard 的 `ACTIVE_LEDGER_BASE_COMMIT` 仍指向旧路径，历史基准读取不到新文件。
+- **本批源码改进**：新增按 task generation / item / engine 严格隔离、最多保留 8 次的不可变 Engine Run attempt history；聚合器拒绝跨任务混合与同引擎多 attempt 重复计数；取消发生在可能已交接上传之后时保留 `handoff-uncertain`，不误判为可安全重试；Gallery retry 事务要求写后 readback，重新计算 committed manifest 并核对哈希/计数；引擎提示与品牌汇总显示运行态、历史尝试数和证据摘要。
+- **门禁迁移**：将 Guard 的活动台账历史基准切换至首次采用新路径的提交 `5cec00f4ae2c7463fdd0a75837e28cf60e98e9d6`；同步本批生产源码、CJS 和 UI 的精确 Blob pin。
+- **验证状态**：新增行为与集成断言随本提交进入 CI，状态 `CI_PENDING`；旧 Run 保留原 FAIL，不追溯改写。若 committed manifest readback 不一致，retry 不得回报成功。
+- **实机边界**：Windows Chrome 多站真实上传、真实崩溃/重启恢复、Native Host 安装通信仍 NOT_RUN；I01–I12 保持原 adjudication。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-115｜多引擎批次门禁身份修复与行为闭环推进
 
 - **基线**：PR #102 HEAD `efdabd5176bdb8662a0ccb4cca1c4bb75d90ac15`；本条记录按实际失败 Run 与当前分支重新对齐。

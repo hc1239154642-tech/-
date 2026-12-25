@@ -138,7 +138,10 @@
   }
   if(value==="paused")return "paused";
   if(value==="interrupted"||value==="verification-required"||value==="manual")return "interrupted";
-  if(value==="cancelled")return "cancelled";
+  if(value==="cancelled"){
+   if(upload.uploadIntent&&upload.handoffMayHaveOccurred&&!upload.resultConfirmed)return "handoff-uncertain";
+   return "cancelled";
+  }
   // A provider failure after a possible file handoff is still an unknown
   // upload outcome until this attempt's result receipt is confirmed.
   if(value==="failed"||value==="site-unreachable"){
@@ -187,6 +190,9 @@
   if(uploadAttemptRecorded&&!uploadReceiptConfirmed&&nextState==="failed"&&
    ["uploading","handoff-uncertain","recovering"].includes(current.state))
    nextState="handoff-uncertain";
+  if(uploadAttemptRecorded&&!uploadReceiptConfirmed&&nextState==="cancelled"&&
+   ["uploading","handoff-uncertain","recovering"].includes(current.state))
+   nextState="handoff-uncertain";
   if(nextState==="queued"&&run.state!=="queued")return run;
   // A provider may later send an explicit unconfirmed receipt after the
   // runtime has already entered result collection. Reject that regression;
@@ -215,8 +221,36 @@
   }
   return transitionRun(current,nextState,{...options,now,phase:nextState});
  }
+ function appendAttemptHistory(history,run,limit=8){
+  validateRun(run);
+  if(!Array.isArray(history)||history.length>32||!Number.isSafeInteger(limit)||limit<1||limit>16)
+   throw Error("ENGINE_RUN_HISTORY_INPUT_INVALID");
+  const seen=new Map();
+  for(const previous of history){
+   validateRun(previous);
+   if(previous.taskId!==run.taskId||previous.taskCreatedAt!==run.taskCreatedAt||
+    previous.itemIndex!==run.itemIndex||previous.engineId!==run.engineId)
+    throw Error("ENGINE_RUN_HISTORY_SCOPE_MISMATCH");
+   if(seen.has(previous.runId))throw Error("ENGINE_RUN_HISTORY_DUPLICATE");
+   seen.set(previous.runId,previous);
+  }
+  const existing=seen.get(run.runId);
+  if(existing){
+   if(JSON.stringify(existing)!==JSON.stringify(run))throw Error("ENGINE_RUN_HISTORY_CONFLICT");
+   return history.slice(-limit);
+  }
+  return [...history,JSON.parse(JSON.stringify(run))].slice(-limit);
+ }
  function summarizeRuns(runs){
   if(!Array.isArray(runs)||runs.some(r=>{try{validateRun(r);return false;}catch{return true;}}))throw Error("ENGINE_RUN_SUMMARY_INPUT_INVALID");
+  const taskScope=runs[0]&&[runs[0].taskId,runs[0].taskCreatedAt,runs[0].itemIndex];
+  const engineIds=new Set(),runIds=new Set();
+  for(const run of runs){
+   if(taskScope&&(run.taskId!==taskScope[0]||run.taskCreatedAt!==taskScope[1]||run.itemIndex!==taskScope[2]))
+    throw Error("ENGINE_RUN_SUMMARY_SCOPE_MISMATCH");
+   if(engineIds.has(run.engineId)||runIds.has(run.runId))throw Error("ENGINE_RUN_SUMMARY_DUPLICATE_ENGINE");
+   engineIds.add(run.engineId);runIds.add(run.runId);
+  }
   const counts={};for(const state of STATES)counts[state]=0;for(const run of runs)counts[run.state]++;
   const total=runs.length,done=counts.succeeded,failed=counts.failed;
   const active=counts.preparing+counts.uploading+counts["waiting-result"]+counts.collecting+counts.recovering;
@@ -231,5 +265,5 @@
   else if(total)state="queued";
   return {state,total,done,failed,queued:counts.queued,active,needsAttention,counts};
  }
- return Object.freeze({version:2,STATES,EVIDENCE_KINDS,NEXT,validateRun,createEngineRun,appendEvidence,transitionRun,matchesContext,stateFromEngineStatus,managerStateFromRun,transitionFromEngineStatus,summarizeRuns});
+ return Object.freeze({version:2,STATES,EVIDENCE_KINDS,NEXT,validateRun,createEngineRun,appendEvidence,transitionRun,matchesContext,stateFromEngineStatus,managerStateFromRun,transitionFromEngineStatus,appendAttemptHistory,summarizeRuns});
 });

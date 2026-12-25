@@ -1115,6 +1115,20 @@ function uploadEvidenceLabel(status,taskId,engineId){
  return parts.length?' · '+parts.join(' · '):'';
 }
 
+function engineRunEvidenceLabel(status){
+ const run=status?.managerJob?.runtime;
+ if(!run||run.version!==2)return "";
+ const labels={queued:"排队",preparing:"准备中",uploading:"上传中","handoff-uncertain":"交接待核验",
+  "waiting-result":"等待结果","result-timeout":"结果超时",collecting:"采集中",partial:"部分完成",
+  succeeded:"成功",paused:"已暂停",recovering:"恢复中",interrupted:"已中断",failed:"失败",cancelled:"已取消"};
+ const refs=Array.isArray(run.evidenceRefs)?run.evidenceRefs:[];
+ const manifest=refs.find(row=>row.kind==="committed-image-set")||refs.find(row=>row.kind==="staged-image-set");
+ const attempts=(Array.isArray(status.engineRunHistory)?status.engineRunHistory.length:0)+1;
+ return " | 任务运行态："+(labels[run.state]||run.state)+(run.phase?" · 阶段 "+run.phase:"")+
+  " · 尝试 "+attempts+" · 证据 "+refs.length+" 项"+
+  (manifest?" · "+(manifest.kind==="committed-image-set"?"已提交":"暂存")+"清单 "+manifest.sha256.slice(0,12)+" / "+manifest.count+" 项":"");
+}
+
 function applyEngineStatuses() {
   document.querySelectorAll(".engine-tile[data-engine-id]").forEach((button) => {
     const status = state.engineStatuses[button.dataset.engineId];
@@ -1127,6 +1141,7 @@ function applyEngineStatuses() {
       const syncNote=reportedCount!==actualCount?` · 回执 ${reportedCount} 张/图库 ${actualCount} 张（已按图库实数校正）`:` · 图库 ${actualCount} 张`;
       button.title = button.title.split(" | 状态：")[0] + ` | 状态：${statusLabel(status)}${firstResult}${status.page ? ` · 已采第 ${status.page}${status.maxPages ? "/" + status.maxPages : ""} ${status.batchMode==="load-more"||status.batchMode==="infinite-scroll"?"批次":"页"}` : ""}${status.paginationStop==="NO_NEXT_PAGE" ? " · 已到最后一页" : ""}${syncNote}`;
       button.title+=uploadEvidenceLabel(status,state.taskId,button.dataset.engineId);
+      button.title+=engineRunEvidenceLabel(status);
     }else button.title+=" | 状态：尚未搜索";
     const angle=state.engineSourceOverrides?.[button.dataset.engineId]?.rotationInfo?.rotationAngle;
     if(Number.isFinite(angle))button.title+=` · 本引擎参考图旋转 ${angle}°`;
@@ -1140,9 +1155,12 @@ function updateBrandStatuses(){
     const panel=document.getElementById(button.getAttribute('aria-controls'));if(!panel)return;
     const ids=[...panel.querySelectorAll('[data-engine-id]')].map(e=>e.dataset.engineId);
     const statuses=ids.map(id=>state.engineStatuses[id]?.status||'idle');
+    const runStates=ids.map(id=>state.engineStatuses[id]?.managerJob?.runtime?.state||'');
     const active=ids.includes(state.activeEngineId);button.classList.toggle('selected-brand',active);
     const count=(...types)=>statuses.filter(s=>types.includes(s)).length;
-    const labels=[[count('saved-results'),'已存'],[count('searching','continuing','pending'),'进行中'],[count('done','success'),'完成'],[count('no-results'),'无结果'],[count('failed','site-unreachable','verification-required','interrupted','partial'),'需处理']].filter(([n])=>n).map(([n,t])=>t+' '+n);
+    const runCount=(...types)=>runStates.filter(s=>types.includes(s)).length;
+    const labels=[[count('saved-results'),'已存'],[count('searching','continuing','pending'),'进行中'],[count('done','success'),'完成'],[count('no-results'),'无结果'],[count('failed','site-unreachable','verification-required','interrupted','partial'),'需处理'],
+     [runCount('queued'),'排队'],[runCount('preparing','uploading','waiting-result','collecting','recovering'),'运行态'],[runCount('handoff-uncertain','result-timeout','paused','interrupted','failed','partial'),'待处理']].filter(([n])=>n).map(([n,t])=>t+' '+n);
     button.querySelector('.engine-brand-status').textContent=labels.join(' · ');
     button.title=button.querySelector('.engine-brand-name').textContent+' · '+ids.length+' 个入口'+(labels.length?' · '+labels.join(' · '):'')+(active?' · 当前筛选':'');
   });

@@ -50,6 +50,20 @@ A.equal(summary.state,'partial');
 A.equal(summary.total,2);
 A.equal(summary.done,1);
 A.equal(summary.counts.queued,1);
+const historyFirst=R.appendAttemptHistory([],run,8);
+A.equal(historyFirst.length,1);
+A.equal(historyFirst[0].runId,run.runId);
+A.deepEqual(R.appendAttemptHistory(historyFirst,run,8),historyFirst,'persisting the same attempt twice is idempotent');
+const retryAttempt=R.createEngineRun({...base,attemptId:'attempt-retry',managerTaskId:'gallery-retry-group:manager-retry'},1700000000012);
+const historyTwo=R.appendAttemptHistory(historyFirst,retryAttempt,8);
+A.equal(historyTwo.length,2);
+A.equal(historyTwo[1].attemptId,'attempt-retry');
+A.throws(()=>R.appendAttemptHistory(historyTwo,other,8),/ENGINE_RUN_HISTORY_SCOPE_MISMATCH/);
+const conflictingSnapshot=R.transitionRun(run,'succeeded',{now:1700000000013,phase:'changed-after-archive'});
+A.throws(()=>R.appendAttemptHistory(historyFirst,conflictingSnapshot,8),/ENGINE_RUN_HISTORY_CONFLICT/);
+A.throws(()=>R.summarizeRuns([run,retryAttempt]),/ENGINE_RUN_SUMMARY_DUPLICATE_ENGINE/);
+const foreignTaskRun=R.createEngineRun({...base,taskId:'another-task',engineId:'yandex-kz',engineRunId:'["another-task","yandex-kz"]',attemptId:'foreign-task',managerTaskId:'gallery-retry-group:foreign-task'},1700000000014);
+A.throws(()=>R.summarizeRuns([run,foreignTaskRun]),/ENGINE_RUN_SUMMARY_SCOPE_MISMATCH/);
 A.throws(()=>R.transitionRun(other,'preparing',{now:1700000000009}),/ENGINE_RUN_TIME_INVALID/);
 let failedRun=R.createEngineRun({...base,engineId:'yandex-kz',attemptId:'attempt-failed',engineRunId:'["gallery-task-1","yandex-kz"]',managerTaskId:'gallery-retry-group:manager-failed'},1700000000020);
 failedRun=R.transitionRun(failedRun,'preparing',{now:1700000000021});
@@ -97,6 +111,10 @@ A.equal(R.stateFromEngineStatus({status:'site-unreachable',uploadIntent:true,upl
  'site unreachable after a possible upload handoff preserves uncertainty');
 A.equal(R.stateFromEngineStatus({status:'failed',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:false,resultEvidenceConfirmed:false}}),'failed',
  'an explicit pre-handoff failure remains a normal failure');
+A.equal(R.stateFromEngineStatus({status:'cancelled',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}}),'handoff-uncertain',
+ 'user cancellation cannot erase an external upload handoff with no result receipt');
+A.equal(R.stateFromEngineStatus({status:'cancelled',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:false,resultEvidenceConfirmed:false}}),'cancelled',
+ 'cancellation before external handoff remains terminal and retry-safe');
 let failedReceiptRun=R.createEngineRun({...base,attemptId:'failed-receipt',managerTaskId:'batch-engine:failed-receipt'},1700000000080);
 failedReceiptRun=R.transitionRun(failedReceiptRun,'preparing',{now:1700000000081});
 failedReceiptRun=R.transitionRun(failedReceiptRun,'uploading',{now:1700000000082});
@@ -163,6 +181,8 @@ A.throws(()=>R.transitionFromEngineStatus(omittedReceipt,{status:'partial'},{now
 A.throws(()=>R.transitionFromEngineStatus(omittedReceipt,{status:'searching',stage:'RESULT_READY'},{now:1700000000082}),
  /ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED/,'a result-ready route cannot omit the receipt after upload handoff');
 A.equal(omittedReceipt.state,'handoff-uncertain','rejected snapshots do not mutate the persisted run');
+A.equal(R.transitionFromEngineStatus(omittedReceipt,{status:'cancelled'},{now:1700000000082}).state,'handoff-uncertain',
+ 'cancellation after a possible handoff must remain uncertain until the receipt is reconciled');
 omittedReceipt=R.transitionFromEngineStatus(omittedReceipt,{status:'searching',stage:'RESULT_READY',uploadIntent:true,
  uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}},{now:1700000000083});
 A.equal(omittedReceipt.state,'waiting-result','the same attempt may proceed after its own receipt is confirmed');
@@ -170,6 +190,7 @@ omittedReceipt=R.transitionFromEngineStatus(omittedReceipt,{status:'done'},{now:
 A.equal(omittedReceipt.state,'succeeded','a later provider snapshot may omit receipt only after confirmation is durable');
 
 const background=fs.readFileSync(path.join(__dirname,'..','background.js'),'utf8');
+const gallerySource=fs.readFileSync(path.join(__dirname,'..','gallery.js'),'utf8');
 const testSource=fs.readFileSync(__filename,'utf8');
 A.ok(testSource.indexOf("const background=fs.readFileSync(path.join(__dirname,'..','background.js'),'utf8');")<testSource.indexOf('background.includes('),
  'background source must be loaded before its first static contract assertion');
@@ -225,6 +246,17 @@ A.deepEqual(uploadRun,regressedReceiptRunBefore,
 
 A.ok(background.includes('"multi-engine-task-runtime.js"'),'background loads the shared task runtime before handlers');
 A.ok(background.includes('runtimeVersion:2,runtime:nextRun'),'gallery retry persists the normalized engine-run record');
+A.ok(background.includes('JingSouTaskRuntime.appendAttemptHistory(engineRunHistory,previousManager.runtime,8)'),
+ 'a new retry archives the prior immutable attempt instead of overwriting it');
+A.ok(background.includes('returnReadback:true')&&background.includes('ENGINE_RUN_COMMIT_READBACK_MISMATCH'),
+ 'manager runtime persistence requires exact gallery transaction readback');
+A.ok(background.includes('ENGINE_RUN_RESULT_EVIDENCE_READBACK_MISMATCH'),
+ 'committed result manifest is recomputed from the exact persisted image readback');
+A.ok(background.includes('JingSouTaskRuntime.transitionFromEngineStatus(runtimeRun,runtimeStatus,runOptions)'),
+ 'failed/cancelled retry outcomes preserve uncertain external upload handoffs');
+A.ok(gallerySource.includes('function engineRunEvidenceLabel(status)')&&gallerySource.includes('status.engineRunHistory'),
+ 'gallery engine controls expose persisted run state, attempt count and result evidence');
+
 A.ok(background.includes('itemIndex:null'),'gallery retry binds the null item scope explicitly');
 A.ok(background.includes('sourceInputEvidence'),'gallery retry stores a digest of its source input');
 A.ok(background.includes('evidenceRefs:[...sourceInputEvidence,...evidenceRefs,...(committedManifest?[committedManifest]:[])]'),

@@ -4314,51 +4314,71 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
    if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
    const galleryGeneration=Number(createdAt)||0;
    persistManagerJobState=(state,error=null,forcedRuntimeState=null)=>{
-    const job=livePublishQueue.catch(()=>{}).then(async()=>{
-     const current=await readGalleryTask(taskId);
-     if(!galleryGenerationMatches(current,taskId,galleryGeneration))throw Error("SEARCH_TASK_CHANGED");
-     const previous=current.engineStatuses?.[engine.id]||{};
-     const evidence=retryLease?.retryEvidence||retryValue?.evidence||null;
-     const evidenceMatches=evidence?.taskId===taskId&&evidence.taskCreatedAt===galleryGeneration&&
-      evidence.engineId===engine.id&&evidence.attemptId===attemptId;
-     const runtimeState=forcedRuntimeState||({queued:"queued",running:"preparing",done:"succeeded",failed:"failed",cancelled:"cancelled"})[state];
-     if(!runtimeState)throw Error("ENGINE_RUN_MANAGER_STATE_INVALID");
-     const evidenceRefs=evidenceMatches
-      ?galleryRetryManifestEvidenceRefs(evidence,state,retryValue?.partial===true):[];
-     const rawRegion=typeof engine.market==="string"?engine.market:typeof engine.region==="string"?engine.region:null;
+     const job=livePublishQueue.catch(()=>{}).then(async()=>{
+      const current=await readGalleryTask(taskId);
+      if(!galleryGenerationMatches(current,taskId,galleryGeneration))throw Error("SEARCH_TASK_CHANGED");
+      const previous=current.engineStatuses?.[engine.id]||{};
+      const evidence=retryLease?.retryEvidence||retryValue?.evidence||null;
+      const evidenceMatches=evidence?.taskId===taskId&&evidence.taskCreatedAt===galleryGeneration&&
+       evidence.engineId===engine.id&&evidence.attemptId===attemptId;
+      const runtimeState=forcedRuntimeState||({queued:"queued",running:"preparing",done:"succeeded",failed:"failed",cancelled:"cancelled"})[state];
+      if(!runtimeState)throw Error("ENGINE_RUN_MANAGER_STATE_INVALID");
+      const evidenceRefs=evidenceMatches
+       ?galleryRetryManifestEvidenceRefs(evidence,state,retryValue?.partial===true):[];
+      const rawRegion=typeof engine.market==="string"?engine.market:typeof engine.region==="string"?engine.region:null;
       const region=typeof rawRegion==="string"&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(rawRegion.trim())?rawRegion.trim():null;
       const pageContext=evidenceMatches&&Number.isInteger(evidence.tabId)&&typeof evidence.documentId==="string"&&evidence.documentId
-      ?{tabId:evidence.tabId,documentId:evidence.documentId}:null;
-     // The gallery write has already replaced this engine's old result rows
-     // with the current attempt's staged rows. Hash the durable readback as a
-     // separate committed manifest; never relabel the staged digest as commit proof.
-     const committedManifest=state==="done"&&!retryValue?.partial
-      ?await digestEngineResultManifest(engine.id,(current.images||[]).filter(image=>image.engineId===engine.id),
-       {taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId:engine.id,region,
-        attemptId,managerTaskId,managerGeneration:group.generation,engineRunId:JingSouIdentity.engineRunId(taskId,engine.id)},
-       "committed-image-set"):null;
-     const runOptions={now:Date.now(),phase:evidenceMatches&&typeof evidence.phase==="string"?evidence.phase:"manager-"+state,
-      code:error?.code||"",checkpointDigest:evidenceMatches?evidence.checkpointDigest:null,pageContext,
-      evidenceRefs:[...sourceInputEvidence,...evidenceRefs,...(committedManifest?[committedManifest]:[])]};
-     const nextRun=runtimeRun?JingSouTaskRuntime.transitionRun(runtimeRun,runtimeState,runOptions):
-      JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId:engine.id,
-       evidenceRefs:sourceInputEvidence,region,
-       attemptId,engineRunId:JingSouIdentity.engineRunId(taskId,engine.id),managerTaskId,
-       managerGeneration:group.generation},runOptions.now);
-     if(!JingSouTaskRuntime.matchesContext(nextRun,{taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId:engine.id,
+       ?{tabId:evidence.tabId,documentId:evidence.documentId}:null;
+      const runContext={taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId:engine.id,region,
+       attemptId,managerTaskId,managerGeneration:group.generation,engineRunId:JingSouIdentity.engineRunId(taskId,engine.id)};
+      const committedManifest=state==="done"&&!retryValue?.partial
+       ?await digestEngineResultManifest(engine.id,(current.images||[]).filter(image=>image.engineId===engine.id),runContext,
+        "committed-image-set"):null;
+      const runOptions={now:Math.max(Date.now(),runtimeRun?.updatedAt||0),
+       phase:evidenceMatches&&typeof evidence.phase==="string"?evidence.phase:"manager-"+state,
+       code:error?.code||"",checkpointDigest:evidenceMatches?evidence.checkpointDigest:null,pageContext,
+       evidenceRefs:[...sourceInputEvidence,...evidenceRefs,...(committedManifest?[committedManifest]:[])]};
+      const runtimeStatus={...previous,status:state,stage:evidenceMatches?evidence.phase:previous.stage};
+      const nextRun=runtimeRun
+       ?(!forcedRuntimeState&&["failed","cancelled"].includes(state)
+         ?JingSouTaskRuntime.transitionFromEngineStatus(runtimeRun,runtimeStatus,runOptions)
+         :JingSouTaskRuntime.transitionRun(runtimeRun,runtimeState,runOptions))
+       :JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId:engine.id,
+        evidenceRefs:sourceInputEvidence,region,attemptId,engineRunId:JingSouIdentity.engineRunId(taskId,engine.id),
+        managerTaskId,managerGeneration:group.generation},runOptions.now);
+      if(!JingSouTaskRuntime.matchesContext(nextRun,{taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId:engine.id,
        attemptId,managerTaskId,managerGeneration:group.generation}))throw Error("ENGINE_RUN_CONTEXT_MISMATCH");
-     const managerJob={version:1,managerTaskId,managerGeneration:group.generation,galleryTaskId:taskId,
-      galleryGeneration,engineId:engine.id,itemIndex:null,state,attemptId,engineRunId:nextRun.engineRunId,region:nextRun.region,
-      runtimeVersion:2,runtime:nextRun,updatedAt:runOptions.now};
-     const written=await writeGalleryTask({...current,engineStatuses:{...current.engineStatuses,[engine.id]:{...previous,managerJob}},updatedAt:runOptions.now},
-      false,row=>galleryGenerationMatches(row,taskId,galleryGeneration));
-     if(written===false)throw Error("SEARCH_TASK_CHANGED");
-     runtimeRun=nextRun;
-     return managerJob;
-    });
-    livePublishQueue=job;return job;
-   };
-   await persistManagerJobState("queued");
+      let engineRunHistory=Array.isArray(previous.engineRunHistory)?previous.engineRunHistory:[];
+      const previousManager=previous.managerJob;
+      if(previousManager?.runtimeVersion===2&&previousManager.runtime?.runId!==nextRun.runId){
+       engineRunContextFromManager(previousManager,taskId,galleryGeneration,engine.id,null);
+       engineRunHistory=JingSouTaskRuntime.appendAttemptHistory(engineRunHistory,previousManager.runtime,8);
+      }
+      const managerJob={version:1,managerTaskId,managerGeneration:group.generation,galleryTaskId:taskId,
+       galleryGeneration,engineId:engine.id,itemIndex:null,state:JingSouTaskRuntime.managerStateFromRun(nextRun.state),
+       outcome:state==="done"&&retryValue?.partial===true?"partial":state,attemptId,engineRunId:nextRun.engineRunId,
+       region:nextRun.region,runtimeVersion:2,runtime:nextRun,updatedAt:runOptions.now};
+      const written=await writeGalleryTask({...current,engineStatuses:{...current.engineStatuses,
+       [engine.id]:{...previous,engineRunHistory,managerJob}},updatedAt:runOptions.now},
+       false,row=>galleryGenerationMatches(row,taskId,galleryGeneration),{returnReadback:true});
+      if(!written||!galleryGenerationMatches(written,taskId,galleryGeneration))throw Error("ENGINE_RUN_COMMIT_READBACK_MISSING");
+      const accepted=written.engineStatuses?.[engine.id],acceptedJob=accepted?.managerJob;
+      if(acceptedJob?.runtimeVersion!==2||acceptedJob.runtime?.runId!==nextRun.runId||
+       acceptedJob.runtime.state!==nextRun.state||acceptedJob.runtime.updatedAt!==nextRun.updatedAt||
+       JSON.stringify(acceptedJob.runtime.evidenceRefs)!==JSON.stringify(nextRun.evidenceRefs)||
+       JSON.stringify((accepted.engineRunHistory||[]).map(row=>row.runId))!==JSON.stringify(engineRunHistory.map(row=>row.runId)))
+       throw Error("ENGINE_RUN_COMMIT_READBACK_MISMATCH");
+      if(committedManifest){
+       const verifiedManifest=await digestEngineResultManifest(engine.id,written.images||[],runContext,"committed-image-set");
+       if(verifiedManifest.sha256!==committedManifest.sha256||verifiedManifest.count!==committedManifest.count||
+        !acceptedJob.runtime.evidenceRefs.some(row=>row.kind==="committed-image-set"&&row.sha256===verifiedManifest.sha256&&row.count===verifiedManifest.count))
+        throw Error("ENGINE_RUN_RESULT_EVIDENCE_READBACK_MISMATCH");
+      }
+      runtimeRun=nextRun;
+      return acceptedJob;
+     });
+     livePublishQueue=job;return job;
+    };await persistManagerJobState("queued");
    const added=globalSearchManager.addTaskGroupJob(managerTaskId,group.generation,{engine,kind:engine.mode==="assist"?"upload":"keyword",domainKey,serialKey:"gallery-retry:"+retryKey,run:async({isCancelled=()=>false,safePoint=()=>false,checkpoint=null}={})=>{
      await persistManagerJobState("running");
      if(isCancelled()||cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
