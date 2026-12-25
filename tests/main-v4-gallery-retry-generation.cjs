@@ -190,6 +190,11 @@ activeManager.engineStatuses['google-lens'].managerJob.runtime.state='collecting
 const activeManagerSummary=recoveryDetail(activeManager);
 A.ok(activeManagerSummary.includes('需人工核对')&&activeManagerSummary.includes('采集中')&&!activeManagerSummary.includes('已保存结果'),
  'an active manager state cannot be hidden by a stale outer done status at task level');
+const staleDoneManager=structuredClone(runtimeSnapshot);
+staleDoneManager.engineStatuses['google-lens'].managerJob.runtime.state='collecting';
+const staleDoneSummary=recoveryDetail(staleDoneManager);
+A.ok(staleDoneSummary.includes('需人工核对')&&staleDoneSummary.includes('采集中')&&!staleDoneSummary.includes('已保存结果'),
+ 'a done manager cannot hide a nonterminal Engine Run v2 state at task level');
 
 async function verifyGalleryEvidenceGenerationFence(){
  const locks={request:async(_name,action)=>action()};
