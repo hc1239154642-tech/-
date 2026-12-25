@@ -1,3 +1,15 @@
+## 2026-12-25｜PR102-BATCH-136｜Google上传诊断证据、多引擎与网页采集联合回归补强
+
+- **基线身份**：PR #102 OPEN / DRAFT / 未合并；本次开始时 HEAD `19ec87cc246c9c89b25ae58f48d44b940ff0ef5c`，runtime-source 基线 `4ae9d46135f4e33f5611e3f6c727a6ea73fbf300`。此前同一源基线的 Main V4 Run `51779712260`、Download Evidence Run `51779712255`、Workflow Syntax Run `51779712252` 均 SUCCESS；CJS 394/394，报告 merge checkout `5ef25da4cbaaace919180f1d79e5298f3f19dbe6`。这些仅作为本轮修复前基线，不外推到新提交。
+- **联合纳入范围**：Google Lens QdEQIc/tAPGc/encoded_image DOM 上传身份及 Document 续接；Bing/Pinterest 正常上传路径保护；Yandex KZ/TR 路由；多引擎任务状态、失败恢复、attempt/context 隔离、来源证据；PAGE-WEB-COLLECT-PAGINATION-01、RESUME-01、DETAIL-01；GOOGLE-IMAGE-SOURCE-01、SOURCE-PROVENANCE-CROSS-ENGINE-01、GALLERY-SOURCE-PERSISTENCE-01、HD/原图详情候选隔离。只按当前 HEAD 的自动化证据更新，不核销实站或 Windows 门禁。
+- **新发现并修复的诊断缺口**：`diagnostic-bugchain.js` 的数值字段白名单未收录 Google 上传探针新增的 `excludedUnreadableFrames`、`excludedFrames`、`googleUploadModalCount`、`googleUploadModalTriggerCount`、`googleUploadModalScoped`、`googleUploadModalInputAssociated`。这些字段在生产探针中存在，但导出 BugChain 时会被丢弃，降低对 `UPLOAD_TARGET_HOST_MISMATCH` 与 iframe 覆盖不完整的定位能力。现纳入数值白名单；布尔值仅序列化为 0/1，非数值/负值归零；仍沿用严格键白名单及 truncationReasons 枚举，不输出 URL、页面文字、文件字节、token 或认证值。
+- **新增回归**：BugChain 测试验证上述字段完整保留、布尔值数值化、恶意字符串和负数不能进入导出，并继续验证 URL/私有原因过滤。Bing/Pinterest 生产上传路径不改写；Google 模态绑定和结果 Document fail-closed 不放宽。
+- **同批既有源码覆盖**：当前精确 PR merge-checkout 的 CJS 报告已包含 `main-v4-visual-upload-recovery.cjs`、`main-v4-visual-entry-completeness.cjs`、`main-v4-bing-google-context-recovery.cjs`、`engine-run-manager.cjs`、`multi-engine-task-runtime.cjs`、`cross-engine-source-provenance.cjs`、`page-image-extraction.cjs`、`page-image-details.cjs`、`google-image-source-gallery-chain.cjs` 等测试；报告 394/394 PASS。Main V4 另完成原生 Chromium 上传身份、17 项 Python DOM、网页提取事务与图库身份、IndexedDB 下载验证；Download Evidence 与七页面离线 DOM 工作流均 SUCCESS。此证据证明离线/自动化契约，不代表 Windows Chrome 或真实外站上传回执。
+- **未关闭状态**：HOST-R2-17 六地区 Google 实站上传仍 PARTIAL；HOST-R2-18 真实 Google Document 更替复现仍 REGRESSION_FAIL，保留首批50张部分结果且不自动重绑的自动化保护不替代新 BugChain；HOST-R2-16、YANDEX-KZ-HOME-CAMERA-01、UX-LEARN-01、UX-GALLERY-VERIFY-01 保持 OPEN/PARTIAL；分页续采/详情页/来源证据仍需真实网页、关闭重开、并发和宿主验证。I01–I12、27 RAW、历史失败记录不重写。
+- **本轮新增提交状态**：DIAGNOSTIC_METRICS_ALLOWLIST_PATCHED / PRIVACY_NEGATIVES_ADDED / GUARD_PINS_PENDING / CURRENT_HEAD_CI_PENDING；不清空历史、不自动重放不确定上传、不合并、不发布。TEST-ONLY 包仅在本轮源码与全部前置工作流重新通过后评估，不将修复前包作为本轮交付。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-135｜Google Lens 实际 DOM 上传、多引擎回归与 TEST-ONLY 构建闭环
 
 - **PR/基线**：PR #102 当前 OPEN / DRAFT / 未合并；分支 `fix/v4-host-feedback-20261207`。本批初始基线 `f7917798d172863fb8f0eba541cf8d06dcfcd7fe`；最终 runtime-source HEAD `4ae9d46135f4e33f5611e3f6c727a6ea73fbf300`，Git tree `fd488d4c9f3d9ea4687dead87b0232e9e6fd45e1`。本轮之后仅同步验收台账与 Guard pin，不再改运行时源码。

@@ -66,13 +66,23 @@ function report(events,logs=[]) {
   const safe=B.metrics({
     fileInputs:1,eligibleInputs:0,rankedInputs:0,
     probeComplete:false,probeIncomplete:true,truncated:true,
-    scopeCount:3,scannedNodes:240,scannedFrames:2,excludedCrossOriginFrames:1,observed:1,
+    scopeCount:3,scannedNodes:240,scannedFrames:2,excludedCrossOriginFrames:1,excludedUnreadableFrames:2,excludedFrames:3,
+    googleUploadModalCount:1,googleUploadModalTriggerCount:1,googleUploadModalScoped:true,googleUploadModalInputAssociated:true,observed:1,
     truncationReasons:['frame-cross-origin','frame-query-failed','https://private.example/path?q=secret','unknown-private-reason']
   });
   A.equal(safe.probeComplete,0);
   A.equal(safe.probeIncomplete,1);
   A.equal(safe.truncated,1);
   A.equal(safe.excludedCrossOriginFrames,1);
+  A.equal(safe.excludedUnreadableFrames,2);
+  A.equal(safe.excludedFrames,3);
+  A.equal(safe.googleUploadModalCount,1);
+  A.equal(safe.googleUploadModalTriggerCount,1);
+  A.equal(safe.googleUploadModalScoped,1);
+  A.equal(safe.googleUploadModalInputAssociated,1);
+  const malformed=B.metrics({googleUploadModalScoped:"https://private.example/?token=secret",excludedUnreadableFrames:-4});
+  A.equal(malformed.googleUploadModalScoped,0);
+  A.equal(malformed.excludedUnreadableFrames,0);
   A.deepEqual(safe.truncationReasons,['frame-cross-origin','frame-query-failed']);
   A.equal(Object.hasOwn(safe,'url'),false);
   console.log('PASS probe completeness and allowlisted frame failure reasons survive BugChain serialization without raw URL leakage');

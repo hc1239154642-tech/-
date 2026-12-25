@@ -24,7 +24,7 @@ AUTHORIZED = {
         'before': ('100644', '1f54503d580f9e1f0df5638e3d7621e820fd1551'),
         'after': ('100644', '97780d01a69743826a8ef92fb3c53f48133b76f7'),
         'tests': [{'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')},
-                  {'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', 'afb284adcd179f5263f0d68718dfc0a350967d9d')}],
+                  {'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', '8878e79f8082a75d1a75c72f9e98858f4d205a8f')}],
     },
     'tests/wf-hd-batch-resume.cjs': {
         'before': ('100644', '1338ad067bf7462b4def3de646c150fe5994ddb8'),
@@ -1454,11 +1454,11 @@ AUTHORIZED = {
     },
     'diagnostic-bugchain.js': {
         'before': ('100644', 'a6c2c83f55efe4a9f4a39025cbcc9964affe9491'),
-        'after': ('100644', 'b19a4bc083809ae7c64f17870740b58b56f41fec'),
+        'after': ('100644', '9c3e8fc99d2f778d29b02ffcdf92f57ea6793b35'),
         'tests': [
             {'path': 'tests/main-v4-selected-image-preparer-dimensions.cjs', 'blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d')},
             {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
-            {'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', 'afb284adcd179f5263f0d68718dfc0a350967d9d')},
+            {'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', '8878e79f8082a75d1a75c72f9e98858f4d205a8f')},
         ],
 
 
@@ -3666,7 +3666,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', 'ed4096688398f5a38a97f759ac662b97432dbab4'),
     ('.github/workflows/browser-test-package.yml', 'edc419341b596e5ad5e26489f0b7372aacf04064'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012.md', 'a1a043613c393f6fc95d5aaf5c92acd60de1344f'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012.md', '41542356b732619c75c66c7b2741ec9244ca9102'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', '7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a'),
