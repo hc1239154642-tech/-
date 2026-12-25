@@ -1,3 +1,16 @@
+## 2026-12-25｜PR102-BATCH-85｜下载回归 Engine Run fixture 外层模块绑定修复
+
+- **基线**：PR #102 HEAD `acd46ac5d67a86829a3df29007ca2cd22e387f1b`；OPEN / DRAFT / 未合并。
+- **精确失败证据**：Download Evidence Run `51721099073` 的 `Generation-scoped deduplication and Worker recovery` 在 `cross-module-storage-download-regression.cjs:377` 失败：`ReferenceError: JingSouIdentity is not defined`。不是生产路径失败，而是 fixture 在 VM context 中注入模块，却在外层 Node 测试作用域直接引用未声明的变量。
+- **修复**：测试文件顶部显式 require `JingSouTaskRuntime` 与 `JingSouIdentity`，并让 VM context 复用同一模块实例；绑定 attempt 的 committed-image-set 重新计算、verified-original 与 legacy-unbound 正负例保留。
+- **当前测试 Blob**：`tests/cross-module-storage-download-regression.cjs` = `a5958cae28c6215b40b88fe917619eb89c387ffa`。
+- **Guard 状态**：活动台账 pin 已匹配当前 ledger；cross-module 测试在 AUTHORIZED/PINNED_FILES 的两个引用仍是前一 Blob `592673cedae7582a6b4d871e64f74ab2b640ba02`，本批须同步。
+- **状态**：TEST_FIXTURE_PATCHED / GUARD_PIN_PENDING / CI_PENDING。重新运行后必须确认下载账本 sourceRunContextStatus、attempt/run IDs、manifest digest、original-byte SHA/length 一起通过。
+- **边界**：当前仍为离线 CJS/Chromium 回归；真实站点 ACK、Windows 下载目录字节回读、Worker crash/restart、Native Host 安装通信仍 NOT_RUN。TEST-ONLY / Draft，不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；按 Actions 原始失败栈修复；NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-84｜下载原图验证测试绑定当前 Engine Run attempt
 
 - **基线**：PR #102 HEAD `9d48e9cf883f14c8117cbf0b6179cbf34376e72b`；OPEN / DRAFT / 未合并。
