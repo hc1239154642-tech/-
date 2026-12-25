@@ -1,3 +1,16 @@
+## 2026-12-25｜PR102-BATCH-128｜本轮自动化闭环复验结果
+
+- **精确源码身份**：PR #102 HEAD `13c930e7ab312b513e9a56abff14b47905cb58f5`；PR OPEN / DRAFT / 未合并，TEST-ONLY。
+- **Workflow syntax audit**：Run `51742250181` SUCCESS。
+- **Main V4 initial integration admission**：Run `51742250175` SUCCESS，37/37 steps SUCCESS；包含当前 HEAD 的完整 CJS differential regression、detail-page/cross-engine provenance、offline Chromium integration 与 source admission。
+- **Download evidence consistency regression**：Run `51742250210` SUCCESS，24/24 steps SUCCESS。
+- **Seven-page V4 UI and offline DOM regression**：同 Run `51742250210`，22/22 steps SUCCESS。此项是自动 DOM/离线 Chromium 证据，不等于人工视觉签收，也不等于真实 Windows Host 验收。
+- **本轮代码闭环**：多引擎 attempt history（每引擎最多 8 次）、跨任务/跨引擎历史隔离、失败/取消后的 upload handoff uncertainty 保留、retry 写后 readback、committed manifest 重算与 hash/count 对照、成功重试保留旧 manager runtime/history、任务级运行总览与每引擎证据摘要，均已进入上述成功 CI HEAD。
+- **仍未完成的产品验收**：Windows Chrome 多站真实上传/搜索与真实页面来源证据；真实浏览器/Service Worker 崩溃重启及恢复回放；Native Host 安装、升级、通信、卸载/回滚；最终 TEST-ONLY 安装包在目标 Windows 环境的验收。均保持 `NOT_RUN`，不得用上述离线 CI 代替。
+- **I01–I12**：保持此前状态，不因本轮自动化通过而改判 PASS。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-127｜gallery generation worker admission 夹具对齐
 
 - **基线**：PR #102 HEAD `cb65b666dc21ca313cd7ce7774e67eb4e5daa41f`。
