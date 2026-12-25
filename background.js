@@ -7757,7 +7757,7 @@ function appendEngineImageBatch(map, images, engineId, seen, runContext=null) {
         map.set(id, {...merged, resultId:existing.resultId||id,
           engineId:existing.engineId||engineId||"", sourcePage:pages[0]||"",
           sourcePages:pages,sourcePageStatus:pages.length?"found":"missing",
-          variants:[...variants.values()],...(contexts.size?{engineRunContexts:[...contexts.values()]:{}});
+          variants:[...variants.values()],...(contexts.size?{engineRunContexts:[...contexts.values()]}:{})});
         continue;
       }
       seen.delete(identity);
