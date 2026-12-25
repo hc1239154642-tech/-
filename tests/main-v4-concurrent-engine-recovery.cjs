@@ -322,7 +322,7 @@ test("gallery task index keeps failed and partial engine outcomes user-actionabl
 });
 
 test("durable gallery index cannot hide terminal Engine Run v2 attention behind done manager status",()=>{
- for(const state of ["partial","failed","handoff-uncertain","result-timeout","paused","recovering","interrupted"]){
+ for(const state of ["queued","preparing","uploading","waiting-result","collecting","partial","failed","handoff-uncertain","result-timeout","paused","recovering","interrupted"]){
   const row=PersistentQueue.galleryInput({taskId:"gallery-runtime-attention",createdAt:200,updatedAt:220,running:false,
    engineStatuses:{engine:{status:"done",managerJob:{runtimeVersion:2,state:"done",runtime:{version:2,state}}}}});
   assert.equal(row.status,"interrupted",state+" Engine Run must keep the durable task actionable");
@@ -331,4 +331,8 @@ test("durable gallery index cannot hide terminal Engine Run v2 attention behind 
  const legacy=PersistentQueue.galleryInput({taskId:"gallery-runtime-legacy",createdAt:201,updatedAt:221,running:false,
   engineStatuses:{engine:{status:"done",managerJob:{runtimeVersion:1,state:"done",runtime:{state:"partial"}}}}});
  assert.equal(legacy.status,"done","unversioned legacy runtime data is not treated as a v2 recovery contract");
+ const activeManager=PersistentQueue.galleryInput({taskId:"gallery-manager-attention",createdAt:202,updatedAt:222,running:false,
+  engineStatuses:{engine:{status:"done",managerJob:{version:1,state:"running",runtimeVersion:2,runtime:{version:2,state:"succeeded"}}}}});
+ assert.equal(activeManager.status,"interrupted","a non-done manager remains actionable even when the outer gallery status is done");
+ assert.equal(activeManager.requiresUserAction,true);
 });
