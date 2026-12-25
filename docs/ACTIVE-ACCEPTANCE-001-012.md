@@ -1,3 +1,12 @@
+## 2026-12-25｜PR102-BATCH-126｜manifest 身份断言对齐实际生产上下文
+
+- **基线**：PR #102 HEAD `f5644870cc049e92044c259a6061e42d8fbdd673`。
+- **CI 诊断**：Run `51740905690` 的 CJS 回归发现旧静态断言仍要求 `engineId:engine.id` 出现在 manifest 调用表达式内部；当前生产实现已将完整身份放入前置 `runContext`，再把同一 `engine.id` 传给 `digestEngineResultManifest`。旧断言定位过窄，并非生产身份丢失。
+- **修复**：断言改为同时验证 `runContext` 绑定当前 `engine.id`，以及 manifest digest 使用相同的 `engine.id`；不放宽未绑定变量检查。
+- **状态**：新 HEAD 等待 CJS、Guard、Main V4、Download Evidence、UI DOM 复验；此前失败 Run 保留。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-125｜Download Evidence workflow Blob pin 同步
 
 - **基线**：PR #102 HEAD `80c8f5e82c93e091ea87f8fbdcd2d46cb335154c`。

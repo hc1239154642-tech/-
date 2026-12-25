@@ -208,8 +208,9 @@ A.ok(committedManifestStart>=0&&committedManifestEnd>committedManifestStart,
 const committedManifestSource=background.slice(committedManifestStart,committedManifestEnd);
 A.ok(committedManifestSource.includes('digestEngineResultManifest(engine.id,'),
  'committed manifest digest is scoped to the active engine identity');
-A.ok(committedManifestSource.includes('engineId:engine.id'),
- 'committed manifest evidence binds the same active engine identity');
+A.ok(background.includes('const runContext={taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId:engine.id,region,')&&
+ committedManifestSource.includes('digestEngineResultManifest(engine.id,'),
+ 'committed manifest evidence binds the same active engine identity through the active run context');
 A.equal(/\bengineId\s*:\s*engineId\b/.test(committedManifestSource),false,
  'committed manifest must not read an unbound engineId variable');
 
