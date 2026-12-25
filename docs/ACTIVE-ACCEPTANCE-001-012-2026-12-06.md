@@ -1,25 +1,14 @@
-## 2026-12-25｜PR102-BATCH-86｜下载验证正负路径分离
+## 2026-12-25｜PR102-BATCH-85｜下载回归 Engine Run fixture 外层模块绑定与正负例
 
-- **基线**：PR #102 HEAD `be344c93c0fef53dd1de37d1dd59f1a663f9c221`；OPEN / DRAFT / 未合并。
-- **测试扩展**：`cross-module-storage-download-regression.cjs` 在同一 fixture 中先验证拥有当前 Engine Run attempt、runtime committed manifest 和原图字节 SHA/长度的结果可归档为 `verified-original`；再构造 `engineRunContexts=[]` 的 legacy 卡片，明确断言 `sourceRunContextStatus=legacy-unbound` 且 `quality=unverified-candidate`。无效 generation 不应发起 Chrome 下载；调用计数相应调整。
+- **基线**：PR #102 HEAD `a33f68022d1de44d005e1187dda471534f5d3a5b`；OPEN / DRAFT / 未合并。
+- **精确失败证据**：Download Evidence Run `51721099073` 的 `Generation-scoped deduplication and Worker recovery` 在 `cross-module-storage-download-regression.cjs:377` 报 `ReferenceError: JingSouIdentity is not defined`。fixture 在 VM context 注入模块，却在外层 Node 作用域直接引用未声明变量；不是生产下载准入失败。
+- **修复**：测试文件顶部显式 require `JingSouTaskRuntime` 与 `JingSouIdentity`，VM context 复用相同模块实例。attempt-bound 成功路径重新计算 committed-image-set manifest，并验证 `engine-run-verified` / `verified-original` / sourceAttemptId / sourceEngineRunId；独立 legacy task 无 run context，验证 `legacy-unbound` / `unverified-candidate`。
 - **测试 Blob**：`6de5337b4902bbb52e317dcfc38d7fc82a1c93e7`。
-- **CI**：上一 HEAD `759f39e0` 的 Download Evidence 在 generation-scoped dedup job 因外层测试作用域缺少 `JingSouIdentity` 失败；该引用已在 BATCH85 修复。当前 HEAD 新跑 Main V4、Download Evidence；Workflow Syntax Audit Run `51721607217` SUCCESS。
-- **状态**：POSITIVE_AND_NEGATIVE_SOURCE_PATHS_COVERED / GUARD_PIN_PENDING / CI_PENDING。必须在当前 HEAD 重跑下载任务和全套准入，不沿用旧失败或成功结果。
-- **边界**：真实网站服务端 ACK、Windows Chrome 实际下载字节回读、Worker crash/restart、Native Host 安装通信仍 NOT_RUN。TEST-ONLY / Draft，不合并、不发布。
-- **预检**：Software Development Audit Skill V1.13.0；按真实失败栈补齐负例；NEW_ANTI_PATTERN=NONE。
+- **Guard 状态**：旧测试 Blob `a5958cae28c6215b40b88fe917619eb89c387ffa` 的 AUTHORIZED/PINNED_FILES 两个引用与活动台账 pin 尚待同步。
+- **状态**：TEST_FIXTURE_PATCHED / GUARD_PIN_PENDING / CI_PENDING；必须由新 HEAD 验证 manifest、attempt/run identity、原图字节 SHA/长度与 legacy 降级。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-06/07/09/13/17/19；NEW_ANTI_PATTERN=NONE。
+- **边界**：离线 CJS/Chromium 不等于真实网站 ACK、Windows 下载字节回读、Worker crash/restart 或 Native Host 安装通信；这些仍 NOT_RUN。TEST-ONLY / Draft，不合并、不发布。
 
----
-
-## 2026-12-25｜PR102-BATCH-85｜下载回归 Engine Run fixture 外层模块绑定修复
-
-- **基线**：PR #102 HEAD `acd46ac5d67a86829a3df29007ca2cd22e387f1b`；OPEN / DRAFT / 未合并。
-- **精确失败证据**：Download Evidence Run `51721099073` 的 `Generation-scoped deduplication and Worker recovery` 在 `cross-module-storage-download-regression.cjs:377` 失败：`ReferenceError: JingSouIdentity is not defined`。不是生产路径失败，而是 fixture 在 VM context 中注入模块，却在外层 Node 测试作用域直接引用未声明的变量。
-- **修复**：测试文件顶部显式 require `JingSouTaskRuntime` 与 `JingSouIdentity`，并让 VM context 复用同一模块实例；绑定 attempt 的 committed-image-set 重新计算、verified-original 与 legacy-unbound 正负例保留。
-- **当前测试 Blob**：`tests/cross-module-storage-download-regression.cjs` = `a5958cae28c6215b40b88fe917619eb89c387ffa`。
-- **Guard 状态**：活动台账 pin 已匹配当前 ledger；cross-module 测试在 AUTHORIZED/PINNED_FILES 的两个引用仍是前一 Blob `592673cedae7582a6b4d871e64f74ab2b640ba02`，本批须同步。
-- **状态**：TEST_FIXTURE_PATCHED / GUARD_PIN_PENDING / CI_PENDING。重新运行后必须确认下载账本 sourceRunContextStatus、attempt/run IDs、manifest digest、original-byte SHA/length 一起通过。
-- **边界**：当前仍为离线 CJS/Chromium 回归；真实站点 ACK、Windows 下载目录字节回读、Worker crash/restart、Native Host 安装通信仍 NOT_RUN。TEST-ONLY / Draft，不合并、不发布。
-- **预检**：Software Development Audit Skill V1.13.0；按 Actions 原始失败栈修复；NEW_ANTI_PATTERN=NONE。
 
 ---
 
