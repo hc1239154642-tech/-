@@ -188,6 +188,12 @@
    ["uploading","handoff-uncertain","recovering"].includes(current.state))
    nextState="handoff-uncertain";
   if(nextState==="queued"&&run.state!=="queued")return run;
+  // A provider may later send an explicit unconfirmed receipt after the
+  // runtime has already entered result collection. Reject that regression;
+  // only an in-flight upload may transition into handoff-uncertain.
+  if(uploadReceipt.uploadIntent&&!uploadReceipt.resultConfirmed&&
+   ["waiting-result","collecting","partial","succeeded"].includes(current.state))
+   throw Error("ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED");
   if(uploadAttemptRecorded&&!uploadReceiptConfirmed&&
    (["waiting-result","collecting","partial","succeeded"].includes(nextState)||
     ["partial","done","success","no-results"].includes(status?.status)))
