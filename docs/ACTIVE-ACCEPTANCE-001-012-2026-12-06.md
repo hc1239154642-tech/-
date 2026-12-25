@@ -1,4 +1,18 @@
 
+## 2026-12-25｜PR102-BATCH-107｜持久任务索引同步 Engine Run v2 的待核验状态
+
+- **精确基线**：PR #102 HEAD `f2310ddacbac03a98507047767b632f9ef3e74d8`；OPEN / DRAFT / 未合并。
+- **补充缺口**：BATCH106 修正任务中心 task-level 汇总后，持久任务索引 `galleryInput` 仍只检查外层 engine status。若 manager.state/外层 status 已是 `done`，但有效 v2 runtime 仍是 `partial/failed/handoff-uncertain/result-timeout/paused/recovering/interrupted`，durable index 可能继续写 `done`，与任务中心显示的人工核对状态不一致。
+- **生产修复**：`galleryInput` 在外层 terminal status 之外，额外检查 `managerJob.runtimeVersion===2` 的 runtime attention state；命中即写 `interrupted + requiresUserAction=true`。仅 v2 runtime 触发该分支，legacy runtime 不被误读为新契约。仍然不授予自动重放权限。
+- **新增反例**：manager/外层状态均 done，runtimeVersion=2，逐一注入 partial、failed、handoff-uncertain、result-timeout、paused、recovering、interrupted，持久索引必须保持可操作；runtimeVersion=1 的旧数据保持兼容。
+- **精确 Blob**：`persistent-task-queue.js` `c3259adc2e5fb1e3810e3d1b642cd6fcc26753b8`；`tests/main-v4-concurrent-engine-recovery.cjs` `dab9db81ec0b931eda7678b25a3d1628ad5bc5b3`。
+- **状态**：DURABLE_INDEX_RUNTIME_ATTENTION_BOUND / LEGACY_COMPATIBILITY_TESTED / GUARD_PIN_PENDING / CI_PENDING。
+- **实机边界**：Windows Chrome 多站真实上传回执、真实 Worker/浏览器崩溃重启、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；统一 task-center 与 durable index 的 v2 runtime attention 投影，同时隔离 legacy schema；`NEW_ANTI_PATTERN=NONE`。
+
+---
+
+
 ## 2026-12-25｜PR102-BATCH-106｜任务级汇总不得覆盖 Engine Run 的失败/待核验状态
 
 - **精确基线**：PR #102 HEAD `940c7caa9098bdd1be6d7b082b325154c95ccf20`；OPEN / DRAFT / 未合并。
