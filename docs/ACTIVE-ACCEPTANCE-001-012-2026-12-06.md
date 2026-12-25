@@ -1,3 +1,15 @@
+## 2026-12-25｜PR102-BATCH-86｜下载验证正负路径分离
+
+- **基线**：PR #102 HEAD `be344c93c0fef53dd1de37d1dd59f1a663f9c221`；OPEN / DRAFT / 未合并。
+- **测试扩展**：`cross-module-storage-download-regression.cjs` 在同一 fixture 中先验证拥有当前 Engine Run attempt、runtime committed manifest 和原图字节 SHA/长度的结果可归档为 `verified-original`；再构造 `engineRunContexts=[]` 的 legacy 卡片，明确断言 `sourceRunContextStatus=legacy-unbound` 且 `quality=unverified-candidate`。无效 generation 不应发起 Chrome 下载；调用计数相应调整。
+- **测试 Blob**：`6de5337b4902bbb52e317dcfc38d7fc82a1c93e7`。
+- **CI**：上一 HEAD `759f39e0` 的 Download Evidence 在 generation-scoped dedup job 因外层测试作用域缺少 `JingSouIdentity` 失败；该引用已在 BATCH85 修复。当前 HEAD 新跑 Main V4、Download Evidence；Workflow Syntax Audit Run `51721607217` SUCCESS。
+- **状态**：POSITIVE_AND_NEGATIVE_SOURCE_PATHS_COVERED / GUARD_PIN_PENDING / CI_PENDING。必须在当前 HEAD 重跑下载任务和全套准入，不沿用旧失败或成功结果。
+- **边界**：真实网站服务端 ACK、Windows Chrome 实际下载字节回读、Worker crash/restart、Native Host 安装通信仍 NOT_RUN。TEST-ONLY / Draft，不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；按真实失败栈补齐负例；NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-85｜下载回归 Engine Run fixture 外层模块绑定修复
 
 - **基线**：PR #102 HEAD `acd46ac5d67a86829a3df29007ca2cd22e387f1b`；OPEN / DRAFT / 未合并。
