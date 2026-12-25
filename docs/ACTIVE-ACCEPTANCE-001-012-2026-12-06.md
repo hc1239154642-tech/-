@@ -1,3 +1,22 @@
+## 2026-12-25｜PR102-BATCH-70｜结果卡逐项绑定 Engine Run 与可回读证据清单
+
+- **基线**：从 PR #102 HEAD 1821fbee9b96effffdd5fb6b07d4a0c3e12867d9 接续；OPEN / DRAFT / 未合并。
+- **发现的证据缺口**：批量 Engine Run 有 task/item/engine/region/attempt/manager generation 身份，图片卡有 engineId/sourcePage，但卡片本身没有可验证的 originating attempt 关联。一次明确重试后，同一图片可能合并进旧卡；仅看任务行与引擎状态不能逐项证明图片属于哪次尝试。
+- **生产修复**：
+  - collectBatchImage 在 worker 启动时用 JingSouTaskRuntime.matchesContext 校验 managerJob 与当前 taskCreatedAt/itemIndex/engineId/region/attemptId/managerTaskId/managerGeneration/engineRunId。
+  - 批量 appendEngineImageBatch 仅接受经上述运行时验证的上下文，并把 engineRunContexts[] 写入每张结果卡；拒绝 engineId 不匹配的上下文。非批量旧路径不伪造批次上下文。
+  - mergeResumedBatchImages 在同一结果去重合并时保留全部 attempt contexts，避免重试覆盖原尝试来源。
+  - 新增 digestEngineResultManifest：对同一引擎本次结果的 resultId、规范化 identity、sourcePage/sourcePages、run contexts 与 task/attempt context 生成 SHA-256 manifest；批量 persistProgress 把 staged/committed image-set digest 加入对应 Engine Run 的 evidenceRefs，再与图片、状态一起写入任务行。
+  - 每个结果的 manifest 生成前，逐项确认其 engineRunContexts 包含当前 run context；缺失或串引擎会 fail closed。
+- **证据边界**：该 SHA-256 是“结果身份与来源元数据 manifest”哈希，不是图片原始字节哈希，也不是站点服务器 ACK。下载原始字节仍由独立下载证据链验证；外部站点真实回执、浏览器文档身份及原始图片字节仍须宿主实测闭环。
+- **测试**：扩展 tests/cross-engine-source-provenance.cjs，验证每张结果卡带精确 attempt 上下文、错引擎绑定拒绝、重试去重保留两个 attempt contexts、同一结果 manifest 按不同 attempt 得到不同 digest；同时静态核对批量生产发布器与 persistProgress 实际使用 runContext/manifest。
+- **精确 Blob**：background.js 729e125097880f15e410f9bfe2c5a5c708f736cb；tests/cross-engine-source-provenance.cjs 26009cf6c42a2ef6ca2171e3095ebeddf3b681b6；Guard tools/main_integration_guard.py 782b3dfdd629538371f37456d42cf96549a7633a（background AUTHORIZED after、cross-engine test AUTHORIZED/PINNED_FILES 引用已同步）。
+- **自动化状态**：源码和测试静态语法解析通过；最终 Guard/台账 pin 同步后，需在最终 HEAD 重跑 Main V4、Download Evidence、Workflow Syntax。旧 HEAD 的 CJS SyntaxError 已由 BATCH-69 合并重复 fixture 修复；新 HEAD 结果不继承旧 run。
+- **仍未闭环**：原始图片字节哈希与 manifest 的同一资产回指；站点上传 ACK 的外部真值；Worker/Chrome 重启后的 Windows Host 恢复；真实 Google/Pinterest/Yandex/Bing 多地区上传回执与图库保存/关闭/重开；Native Host 安装通信。
+- **交付纪律**：TEST-ONLY / PR Draft，不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-69｜Engine Run 回归重复声明修复（精确 HEAD CI 待复验）
 
 - **基线**：PR #102 HEAD `5844bad6c3b80023129f7e5a7f7f5a5c1d49a4d7`；OPEN / DRAFT / 未合并。BATCH-68 的生产状态修复已进入该 HEAD。
