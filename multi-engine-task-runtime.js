@@ -220,14 +220,14 @@
   const counts={};for(const state of STATES)counts[state]=0;for(const run of runs)counts[run.state]++;
   const total=runs.length,done=counts.succeeded,failed=counts.failed;
   const active=counts.preparing+counts.uploading+counts["waiting-result"]+counts.collecting+counts.recovering;
-  const needsAttention=counts.paused+counts.interrupted+counts["handoff-uncertain"]+counts["result-timeout"];
+  const needsAttention=counts.paused+counts.interrupted+counts["handoff-uncertain"]+counts["result-timeout"]+counts.partial+failed;
   let state="empty";
   if(total&&done===total)state="succeeded";
   else if(active)state="running";
-  else if(done||counts.partial)state="partial";
   else if(total&&failed===total)state="failed";
   else if(total&&counts.cancelled===total)state="cancelled";
   else if(needsAttention)state="needs-attention";
+  else if(done||counts.partial)state="partial";
   else if(total)state="queued";
   return {state,total,done,failed,queued:counts.queued,active,needsAttention,counts};
  }
