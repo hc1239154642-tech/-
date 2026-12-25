@@ -5509,7 +5509,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       const evidenceRefs=Array.isArray(st.runtimeEvidenceRefs)?st.runtimeEvidenceRefs:[];
       const now=Math.max(Date.now(),job.runtime.updatedAt);
       const runtime=JingSouTaskRuntime.transitionFromEngineStatus(job.runtime,st,{now,code:st.errorCode||st.diagnosis||"",pageContext,evidenceRefs});
-      const managerState=JingSouTaskRuntime.managerStateFromRun(state);
+      const managerState=JingSouTaskRuntime.managerStateFromRun(runtime.state);
       const nextStatus={...st,managerJob:{...job,state:managerState,runtimeVersion:2,runtime,updatedAt:now}};
       delete nextStatus.runtimeEvidenceRefs;statuses[engine.id]=nextStatus;
     }
