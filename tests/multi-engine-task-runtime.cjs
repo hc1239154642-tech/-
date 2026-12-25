@@ -74,6 +74,27 @@ A.equal(R.stateFromEngineStatus({status:'done',uploadIntent:true,uploadResultEvi
 A.equal(R.stateFromEngineStatus({status:'done'}),'succeeded','URL search without upload intent retains terminal success');
 A.equal(R.stateFromEngineStatus({status:'pending',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}}),'handoff-uncertain','pending cannot erase a possible upload handoff');
 A.equal(R.stateFromEngineStatus({status:'pending',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}}),'waiting-result','pending cannot reset a confirmed upload result');
+A.equal(R.stateFromEngineStatus({status:'failed',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}}),'handoff-uncertain',
+ 'provider failed after a possible upload handoff cannot be treated as safely retryable');
+A.equal(R.stateFromEngineStatus({status:'site-unreachable',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}}),'handoff-uncertain',
+ 'site unreachable after a possible upload handoff preserves uncertainty');
+A.equal(R.stateFromEngineStatus({status:'failed',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:false,resultEvidenceConfirmed:false}}),'failed',
+ 'an explicit pre-handoff failure remains a normal failure');
+let failedReceiptRun=R.createEngineRun({...base,attemptId:'failed-receipt',managerTaskId:'batch-engine:failed-receipt'},1700000000080);
+failedReceiptRun=R.transitionRun(failedReceiptRun,'preparing',{now:1700000000081});
+failedReceiptRun=R.transitionRun(failedReceiptRun,'uploading',{now:1700000000082});
+failedReceiptRun=R.transitionFromEngineStatus(failedReceiptRun,{status:'failed',stage:'RESULT_READ_FAILED'},{now:1700000000083,code:'RESULT_READ_FAILED'});
+A.equal(failedReceiptRun.state,'handoff-uncertain',
+ 'provider failure with omitted receipt fields cannot erase the persisted upload attempt');
+A.equal(failedReceiptRun.errorCode,'RESULT_READ_FAILED',
+ 'the failure reason is preserved while the run remains handoff-uncertain');
+let unreachableReceiptRun=R.createEngineRun({...base,attemptId:'unreachable-receipt',managerTaskId:'batch-engine:unreachable-receipt'},1700000000084);
+unreachableReceiptRun=R.transitionRun(unreachableReceiptRun,'preparing',{now:1700000000085});
+unreachableReceiptRun=R.transitionRun(unreachableReceiptRun,'uploading',{now:1700000000086});
+unreachableReceiptRun=R.transitionFromEngineStatus(unreachableReceiptRun,{status:'site-unreachable',stage:'RESULT_ROUTE_LOST'},{now:1700000000087,code:'SITE_UNREACHABLE'});
+A.equal(unreachableReceiptRun.state,'handoff-uncertain',
+ 'site loss after an upload attempt without receipt remains an unresolved handoff');
+A.equal(unreachableReceiptRun.errorCode,'SITE_UNREACHABLE');
 A.equal(R.stateFromEngineStatus({status:'searching',page:2,uploadIntent:true,
  uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}}),'collecting',
  'collection requires the matching engine upload receipt to be confirmed');

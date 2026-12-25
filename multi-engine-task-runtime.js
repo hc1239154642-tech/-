@@ -139,7 +139,12 @@
   if(value==="paused")return "paused";
   if(value==="interrupted"||value==="verification-required"||value==="manual")return "interrupted";
   if(value==="cancelled")return "cancelled";
-  if(value==="failed"||value==="site-unreachable")return "failed";
+  // A provider failure after a possible file handoff is still an unknown
+  // upload outcome until this attempt's result receipt is confirmed.
+  if(value==="failed"||value==="site-unreachable"){
+   if(upload.uploadIntent&&upload.handoffMayHaveOccurred&&!upload.resultConfirmed)return "handoff-uncertain";
+   return "failed";
+  }
   // Provider terminal labels cannot replace this engine attempt's upload receipt.
   if(upload.uploadIntent&&!upload.resultConfirmed)return upload.handoffMayHaveOccurred?"handoff-uncertain":"uploading";
   if(value==="partial")return "partial";
@@ -167,17 +172,22 @@
  function transitionFromEngineStatus(run,status,options={}){
   validateRun(run);
   if(!plain(options))throw Error("ENGINE_RUN_TRANSITION_INVALID");
-  const nextState=stateFromEngineStatus(status),now=options.now===undefined?Date.now():options.now;
+  let nextState=stateFromEngineStatus(status);
+  const now=options.now===undefined?Date.now():options.now;
   let current=run;
   const step=(state,phase)=>{current=transitionRun(current,state,{now,phase});};
   const uploadReceipt=uploadReceiptState(status);
-  if(nextState==="queued"&&run.state!=="queued")return run;
   // Upload intent is sticky across provider snapshots. Some providers omit
   // receipt fields on later status notifications; that omission must never
-  // erase an earlier upload attempt or promote its result without proof.
+  // erase an earlier upload attempt, including when a generic provider
+  // failure cannot distinguish pre-handoff from post-handoff.
   const uploadAttemptRecorded=current.events.some(event=>event.state==="uploading"||event.state==="handoff-uncertain");
   const uploadReceiptConfirmed=uploadReceipt.resultConfirmed||
    current.events.some(event=>event.phase==="upload-result-confirmed");
+  if(uploadAttemptRecorded&&!uploadReceiptConfirmed&&nextState==="failed"&&
+   ["uploading","handoff-uncertain","recovering"].includes(current.state))
+   nextState="handoff-uncertain";
+  if(nextState==="queued"&&run.state!=="queued")return run;
   if(uploadAttemptRecorded&&!uploadReceiptConfirmed&&
    (["waiting-result","collecting","partial","succeeded"].includes(nextState)||
     ["partial","done","success","no-results"].includes(status?.status)))
@@ -193,7 +203,10 @@
   if(current.state==="handoff-uncertain"&&["waiting-result","collecting","partial","succeeded"].includes(nextState))step("recovering","upload-receipt-reconciled");
   if(current.state==="recovering"&&uploadReceipt.uploadIntent&&uploadReceipt.resultConfirmed&&
    ["waiting-result","collecting","partial","succeeded"].includes(nextState))step("waiting-result","upload-result-confirmed");
-  if(nextState===current.state)return current;
+  if(nextState===current.state){
+   const code=typeof options.code==="string"?options.code:"";
+   if(!code||code===current.errorCode)return current;
+  }
   return transitionRun(current,nextState,{...options,now,phase:nextState});
  }
  function summarizeRuns(runs){

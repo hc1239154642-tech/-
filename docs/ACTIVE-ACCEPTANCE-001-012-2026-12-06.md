@@ -1,3 +1,19 @@
+## 2026-12-25｜PR102-BATCH-68｜失败/站点失联不能清除未确认上传状态（新 HEAD CI 待复验）
+
+- **精确基线**：PR #102 HEAD `0660f13975337a70ece3fe8b2e43e34db27d33eb`；OPEN / DRAFT / 未合并。承接 BATCH-65 的回执字段缺省保护、BATCH-66 的回执确认事件持久化，以及 BATCH-67 的 manager/runtime 投影对齐。
+- **生产缺陷**：`stateFromEngineStatus` 对 `failed/site-unreachable` 优先返回普通 failed；同一 attempt 已出现 uploading/handoff-uncertain 事件但 provider 后续快照省略回执字段时，`transitionFromEngineStatus` 会把可能已经提交的上传标成普通失败。
+- **修复**：
+  - provider 明确给出 possible handoff 且 receipt 未确认的 `failed/site-unreachable` 映射为 `handoff-uncertain`；明确 pre-handoff failure 仍为 `failed`。
+  - 同一 run 历史已有 uploading/handoff-uncertain、但未有 `upload-result-confirmed` 时，即使后续快照省略回执并报告 failed/site-unreachable，仍保持 `handoff-uncertain`。
+  - 不确定态可记录 provider errorCode，但不会被转写成普通 failed。
+- **新增反例**：显式 possible-handoff failure、site-unreachable、显式 pre-handoff fail；历史上传事件后接无回执 failed/site-unreachable，均逐项断言最终状态和错误码。
+- **精确 Blob**：runtime `922eb46cf79d3ecf7798a56f07f1f930263e2aa7`；test `ae162d2dcfc89ccd3d78a695971d61e9b1043efd`。
+- **状态**：SOURCE_PATCHED / NEGATIVE_TEST_ADDED / GUARD_PINS_SYNCED / CI_PENDING。当前 HEAD 不继承任何旧 CI 结果。
+- **预检**：Software Development Audit Skill V1.13.0，commit `6e19e6c8ab509c61ac0c74fb94e4224d05c79642`；命中 ANTI-START-17、ANTI-FAIL-10/16；`NEW_ANTI_PATTERN=NONE`。
+- **实机边界**：Windows Chrome、真实 Google/Pinterest/Yandex/Bing 上传与结果回执、真实 Worker/浏览器崩溃重启、Native Host 构建/安装/通信均 NOT_RUN；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-67｜批量任务管理器与 Engine Run 状态分裂修复
 
 - **基线**：本批从 PR #102 HEAD `c11ed78736c62e56caa1fb8cf102e6a7b3760e2e` 接续；PR OPEN / DRAFT / 未合并。
