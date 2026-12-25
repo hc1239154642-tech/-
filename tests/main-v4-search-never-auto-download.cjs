@@ -73,6 +73,13 @@ function fixture(src,{local=true,failAt="",trusted=true,groupChanged=false,oldRe
  data.engineStatuses[engine.id].managerJob={version:1,managerTaskId,managerGeneration,galleryTaskId:"task",galleryGeneration:1,
   engineId:engine.id,itemIndex:null,state:"queued",attemptId,engineRunId:runtime.engineRunId,region:null,
   runtimeVersion:2,runtime,updatedAt:1};
+ const Runtime=require("../multi-engine-task-runtime.js"),Identity=require("../resource/identity.js");
+ const attemptId="retry-attempt",managerTaskId="retry-manager",managerGeneration=1;
+ const runtime=Runtime.createEngineRun({taskId:"task",taskCreatedAt:1,itemIndex:null,engineId:engine.id,region:null,
+  attemptId,managerTaskId,managerGeneration,engineRunId:Identity.engineRunId("task",engine.id)},1);
+ data.engineStatuses[engine.id].managerJob={version:1,managerTaskId,managerGeneration,galleryTaskId:"task",galleryGeneration:1,
+  engineId:engine.id,itemIndex:null,state:"queued",attemptId,engineRunId:runtime.engineRunId,region:null,
+  runtimeVersion:2,runtime,updatedAt:1};
  const clone=x=>JSON.parse(JSON.stringify(x)),calls={download:0,disk:0,handoff:0,memory:0,collect:0,ready:0,trusted:[],created:0},removed=[],writes=[],groupUpdates=[];
  const tabs={1:{id:1,groupId:5,windowId:1,url:"https://lens.google.com/old"},2:{id:2,groupId:groupChanged?6:5,windowId:1,url:"https://lens.google.com/new"}};
  const disk=()=>{calls.disk++;throw Error("DISK_UPLOAD_FORBIDDEN")};
