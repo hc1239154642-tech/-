@@ -103,5 +103,5 @@ const uiRuntime={version:2,taskId:'task-ui',taskCreatedAt:100,engineId:'google',
 A.equal(uiIdentity(uiManager,uiRuntime,uiSnapshot,'google',true),true,'matching Engine Run manager identity is accepted');
 A.equal(uiIdentity({...uiManager,engineRunId:'foreign-run'},uiRuntime,uiSnapshot,'google',true),false,'foreign Engine Run ID is rejected in task UI');
 A.equal(uiIdentity({...uiManager,itemIndex:0},uiRuntime,uiSnapshot,'google',true),false,'foreign item index is rejected in task UI');
-A.ok(source.includes('runtimeIdentityMismatch||Boolean(runtimeValid'),'mismatched v2 runtime is surfaced for manual review instead of hidden');
+A.ok(source.includes('runtimeIdentityMismatch||runtimeNeedsAttention')&&source.includes('runtimeIdentityMismatchFound||runtimeAttentionFound'),'runtime attention and v2 identity mismatch both propagate to task-level manual review');
 A.ok(source.includes('row.kind+":"+row.sha256.slice(0,8)'),'task center exposes evidence kind and digest prefix');
