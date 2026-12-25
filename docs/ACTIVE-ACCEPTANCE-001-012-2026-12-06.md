@@ -1,4 +1,16 @@
 
+## 2026-12-25｜PR102-BATCH-110｜active manager 测试按实际 runtime 阶段标签断言
+
+- **精确基线**：PR #102 HEAD `54c6801ea56aab946a1ccf2c8495bb1ad3b38f88`；OPEN / DRAFT / 未合并。
+- **测试修正**：BATCH109 的 active manager 反例中，runtimeVersion=2 且 runtime.state=collecting 时，任务行按有效 runtime 优先展示“采集中”，而不是 manager.state 的“管理器执行中”。将测试标签断言修正为实际 UI 投影；仍同时要求 task-level “需人工核对”，且不得显示“已保存结果”。生产源码不变。
+- **测试 Blob**：`tests/main-v4-gallery-retry-generation.cjs` `bd9088869fa7b7b968e901996737ca76b594cbf0`。
+- **状态**：FIXTURE_EXPECTATION_ALIGNED_WITH_RUNTIME_PROJECTION / GUARD_PIN_PENDING / CI_PENDING。
+- **实机边界**：Windows Chrome 多站真实上传回执、真实 Worker/浏览器崩溃重启、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；断言 UI 实际优先级，不虚构 manager 标签；`NEW_ANTI_PATTERN=NONE`。
+
+---
+
+
 ## 2026-12-25｜PR102-BATCH-109｜manager 非 done 状态也必须提升为任务级待处理
 
 - **精确基线**：PR #102 HEAD `673f3ca54a4d04ff29a9657effc69d362139e9a2`；OPEN / DRAFT / 未合并。
