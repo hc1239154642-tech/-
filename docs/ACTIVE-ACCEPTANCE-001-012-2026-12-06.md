@@ -1,3 +1,16 @@
+## 2026-12-25｜PR102-BATCH-65｜上传回执缺省快照绕过修复（CI 待当前 HEAD 复验）
+
+- **基线**：PR #102 HEAD `0a0c133e428698140aaa6fac53dca33138a42d22`；OPEN / DRAFT / 未合并。
+- **新发现的生产缺陷**：Engine Run v2 的状态转换仅从本次 provider status 读取 uploadIntent / uploadResultEvidence。若同一 attempt 已进入 uploading / handoff-uncertain，后续 provider 快照省略这些字段，`RESULT_READY` 仍可能推进 waiting-result，`done/partial` 仍可能晋升终态。之前测试只覆盖“明确携带未确认回执”，未覆盖“回执字段整体缺省”。
+- **生产修复**：`multi-engine-task-runtime.js` 现在把当前 run 的 uploading / handoff-uncertain 事件作为粘性上传尝试证据；只有当前快照确认回执，或同一 run 历史已记录 `upload-result-confirmed`，才允许进入 waiting-result / collecting / partial / succeeded。回执缺省时拒绝结果就绪和终态提升，错误码保持 `ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED`；URL 搜索等没有上传事件的流程不受影响。
+- **新增最小反例**：同一 attempt 进入 handoff-uncertain 后，分别省略回执发送 `done`、`partial`、`RESULT_READY` 均必须拒绝且原 run 不变；确认回执后，再省略字段的后续 done 才允许成功。
+- **源码 Blob**：`multi-engine-task-runtime.js` `11a1fe467c5a77797fc902ef5ea97c3b58803df3`；`tests/multi-engine-task-runtime.cjs` `791e2e0d89577c377571f3eb8c63670eb68412a0`。
+- **状态**：SOURCE_PATCHED / NEGATIVE_TEST_ADDED / GUARD_PIN_PENDING / CI_PENDING。此处不继承旧 HEAD 的 394/394 或任何旧 CI 结果；必须在 guard pins 同步后的新 HEAD 重跑 Main V4、Download Evidence、Workflow Syntax。
+- **预检**：Software Development Audit Skill V1.13.0；命中 ANTI-START-17、ANTI-FAIL-10/16；按最小反例修生产状态转换而非放宽断言；`NEW_ANTI_PATTERN=NONE`。
+- **实机边界**：Windows Chrome、真实 Google/Pinterest/Yandex/Bing 上传与回执、Worker/浏览器重启、Native Host 仍 NOT_RUN。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-63｜当前 HEAD 自动化准入闭环与 TEST-ONLY 包门禁
 
 - **当前源码基线**：PR #102 `53cc746c5a55f3440a3bd3157d65741fbc8b3b54`，OPEN / DRAFT / 未合并。以下 CI 结果均关联此精确 source HEAD；CJS 的 merge-checkout SHA 单独记录，不混用。
