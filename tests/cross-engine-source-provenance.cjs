@@ -142,8 +142,8 @@ A.throws(()=>append.appendEngineImageBatch(new Map(),[{engineId:"raw-source",url
 const mergeStart=background.indexOf("function mergeResumedBatchImages(");
 const mergeEnd=background.indexOf("function batchEngineDefinition(",mergeStart);
 A.ok(mergeStart>=0&&mergeEnd>mergeStart,"batch resume result merge helper boundary");
-const mergeResumedBatchImages=new Function("JingSouSearchContinuation","crypto",
-  background.slice(mergeStart,mergeEnd)+";return mergeResumedBatchImages")(Continuation,crypto);
+const mergeResumedBatchImages=new Function("JingSouSearchContinuation","crypto","imageSourcePages",
+  background.slice(mergeStart,mergeEnd)+";return mergeResumedBatchImages")(Continuation,crypto,append.imageSourcePages);
 const resumedRunImages=mergeResumedBatchImages([runBoundImage],[{...runBoundImage,resultId:"raw-source:resume",engineRunContexts:[runContext2]}]);
 A.deepEqual(resumedRunImages[0].engineRunContexts,[runContext1,runContext2],
   "deduplicated results retain all originating attempt identities across explicit retry");
