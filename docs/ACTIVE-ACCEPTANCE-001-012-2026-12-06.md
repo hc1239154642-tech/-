@@ -1,3 +1,16 @@
+## 2026-12-25｜PR102-BATCH-91｜retry final-write fixture 补齐 manifest mapper 的真实作用域
+
+- **精确基线**：PR #102 HEAD `d4d84b12df67130100662b396573a0c44492196c`；OPEN / DRAFT / 未合并。
+- **失败证据**：Main V4 Run `51723093003` 的 CJS artifact `17824420506`，merge checkout `caf629db5c417828d75b7e140751a62c489781ef`：394 项 393 PASS / 1 FAIL / 0 missing。唯一失败 `main-v4-retry-final-write-fence.cjs` 的 Gallery Retry 12 场景中，stable / initial-generation / staged / commit / failure 等路径都在 manager 持久化时抛 `galleryRetryManifestEvidenceRefs is not defined`；此前的 `close rejected` 是关闭拒绝分支的预期 warning，测试已捕获并验证清理，不是额外失败。
+- **根因**：测试夹具已从生产源码提取 `normalizeEngineRunContext` / `engineRunContextFromManager`，但只提取到 `galleryRetryManifestEvidenceRefs` 的函数起点之前；`retryGalleryEngineOnce` 内嵌的 `persistManagerJobState` 调用该 helper 时，动态 `new Function` 作用域未定义它。
+- **修复**：从生产 `background.js` 按函数边界提取完整 `normalizeEngineRunContext` 到 `appendEngineImageBatch` 之前的连续 helper 段，包含 context validator、manifest evidence mapper 和 digest helper；把真实生产 helper 段注入 retryEntry、safe retry、cancel 和 concurrent retry 四个独立动态 harness。保留现有真实 `JingSouTaskRuntime` / `JingSouIdentity`、manager 生命周期、network admission、checkpoint 与 final-write CAS，不使用替代 mock。
+- **测试 Blob**：`tests/main-v4-retry-final-write-fence.cjs` `b31b83dfac02dfec225b810be2293b02c99f829b`；Guard 6 个精确引用和活动台账 pin 待同步。
+- **状态**：TEST_FIXTURE_HELPERS_PATCHED / GUARD_PIN_PENDING / CI_PENDING。必须新 HEAD 重跑 Main V4 CJS differential、Download Evidence、Workflow Syntax；旧 393/394 不作为当前 HEAD 通过。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16，基于失败栈补齐生产 helper 作用域；`NEW_ANTI_PATTERN=NONE`。
+- **仍 NOT_RUN**：Windows Chrome 多引擎真实上传/回执、浏览器/Worker crash-restart、Native Host 安装/本机通信；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-91｜retry harness 完整注入 engineRunContextFromManager
 
 - **基线**：PR #102 HEAD `d6b07854d58444ad89ce48bdce6d73f1c22d21f5`；OPEN / DRAFT / 未合并。
