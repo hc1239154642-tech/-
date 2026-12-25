@@ -255,6 +255,8 @@ A.ok(background.includes('"multi-engine-task-runtime.js"'),'background loads the
 A.ok(background.includes('runtimeVersion:2,runtime:nextRun'),'gallery retry persists the normalized engine-run record');
 A.ok(background.includes('JingSouTaskRuntime.appendAttemptHistory(engineRunHistory,previousManager.runtime,8)'),
  'a new retry archives the prior immutable attempt instead of overwriting it');
+A.ok(background.includes('statuses[engine.id] = { ...statuses[engine.id],name: engine.name,manualRecovery:true,recoveryCheckpoint:null'),
+ 'successful retry result replacement preserves the current manager runtime and attempt history');
 A.ok(background.includes('returnReadback:true')&&background.includes('ENGINE_RUN_COMMIT_READBACK_MISMATCH'),
  'manager runtime persistence requires exact gallery transaction readback');
 A.ok(background.includes('ENGINE_RUN_RESULT_EVIDENCE_READBACK_MISMATCH'),

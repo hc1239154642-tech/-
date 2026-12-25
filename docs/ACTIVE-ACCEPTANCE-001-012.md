@@ -1,3 +1,13 @@
+## 2026-12-25｜PR102-BATCH-120｜retry 成功覆盖旧状态导致历史丢失的生产根因修复
+
+- **基线**：PR #102 HEAD `f41295336f5e4cf2aacd7d9ffd45dd7cfa35205f`。
+- **生产根因**：`retryLiveEngine` 成功提交时曾以全新对象覆盖 `statuses[engine.id]`，丢失当前 attempt 的 `managerJob` 与已归档的 `engineRunHistory`；后续 done/readback 无法完整保留之前尝试的可追溯历史。
+- **修复**：最终成功状态从当前状态行展开后更新，只替换状态/计数/恢复字段，保留 manager runtime 与 bounded attempt history。
+- **集成回归**：扩展 safe retry harness 为带读写回读的持久图库存储；执行同一引擎两次成功重试，验证第二次运行保留第一轮 succeeded run、committed manifest hash/count 与历史记录，同时当前轮读回也含两张结果。
+- **状态**：新 CJS 与 Main V4/Download Evidence/Guard 等待 CI；旧失败 Run 不回写。实机门禁仍 NOT_RUN。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-119｜运行总览隔离与历史保留上限
 
 - **基线**：PR #102 HEAD `be62acd248d4b2fe9b817c8ae3c7cb3b142a508b`。

@@ -4987,7 +4987,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     if(["RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","USER_STOPPED"].includes(result.stoppedReason))throw Error("RESULT_CONTEXT_CHANGED");
     if(!staged.size)throw Error("RETRY_NO_NEW_RESULTS_OLD_ENGINE_PRESERVED");
     if(retryPageReceipt)await bindSearchPage(tab.id,retryPageReceipt.url,retryPageReceipt.documentId);
-    statuses[engine.id] = { name: engine.name,manualRecovery:true,recoveryCheckpoint:null,...(retryPageReceipt?{resultPageReceipt:retryPageReceipt}:{}),
+    statuses[engine.id] = { ...statuses[engine.id],name: engine.name,manualRecovery:true,recoveryCheckpoint:null,...(retryPageReceipt?{resultPageReceipt:retryPageReceipt}:{}),
       status:JingSouSearchContinuation.isPartialStop(result.stoppedReason)?"partial":"done",
       count: seen.size,
       page:result.visitedPages,maxPages:5,paginationStop:result.stoppedReason,added,uploadResultEvidence:uploadSession?.snapshot() };

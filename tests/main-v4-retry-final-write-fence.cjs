@@ -339,14 +339,36 @@ async function exercise(src,gallerySrc=""){
    })()})
   };
   const recovery={run:async(_taskId,_kind,fn)=>fn({current:()=>true})};
-  const run=new Function("JingSouTaskRuntime","JingSouIdentity","recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus","digestEngineResultManifest","engineRunContextFromManager",
+
+   let storedTask={taskId:"T",createdAt:7,images:[],engineStatuses:{},galleryWriteRevision:0};
+   const readTask=async()=>structuredClone(storedTask);
+   const writeTask=async(snapshot,_activate,canWrite,options={})=>{
+    if(typeof canWrite==="function"&&!await canWrite(storedTask))return false;
+    storedTask={...structuredClone(snapshot),galleryWriteRevision:(storedTask.galleryWriteRevision||0)+1};
+    return options?.returnReadback===true?structuredClone(storedTask):storedTask;
+   };
+   const retryEngine=async(engine,taskId,_value,_lease,_rotation,createdAt)=>{
+    const job=storedTask.engineStatuses?.[engine.id]?.managerJob;
+    if(!job)throw Error("retry fixture manager run missing");
+    const context=engineRunContextFromManager(job,taskId,Number(createdAt),engine.id,null);
+    const images=Array.from({length:2},(_,index)=>({resultId:engine.id+":"+index,engineId:engine.id,
+     url:"https://example.com/"+index+".jpg",sourcePage:"https://example.com/results",engineRunContexts:[context]}));
+    const status={...storedTask.engineStatuses[engine.id],name:engine.name,status:"done",count:2,manualRecovery:true,recoveryCheckpoint:null};
+    await writeTask({...storedTask,images:[...(storedTask.images||[]).filter(row=>row.engineId!==engine.id),...images],
+     engineStatuses:{...storedTask.engineStatuses,[engine.id]:status}},false,()=>true,{returnReadback:true});
+    executed++;return {count:2,total:2};
+   };
+   const digest=async(engineId,images,context,kind)=>{
+    const count=(images||[]).filter(row=>row.engineId===engineId&&Array.isArray(row.engineRunContexts)&&
+     row.engineRunContexts.some(item=>JSON.stringify(item)===JSON.stringify(context))).length;
+    return {kind,count,sha256:"a".repeat(64)};
+   };  const run=new Function("JingSouTaskRuntime","JingSouIdentity","recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus","digestEngineResultManifest","engineRunContextFromManager",
    engineRunContextHelpers+"\n"+safeRetryCode+";return retryGalleryEngineOnce;")(
     require("../multi-engine-task-runtime.js"),require("../resource/identity.js"),Promise.resolve(),Promise.resolve(),reserveFn,(id,generation,engine)=>[String(id),String(Number(generation)||0),String(engine)].join("|"),
     {randomUUID:()=>String(++random),subtle:webcrypto.subtle},async engines=>engines,()=>false,fences,map,new Map(),new Map(),new Set(),(id,generation)=>JSON.stringify([String(id),Number(generation)||0]),
     generationHelpers.galleryRetryGeneration,generationHelpers.galleryGenerationMatches,manager,recovery,
-    async(_owner,action)=>{admitted++;return action();},async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async snapshot=>snapshot,
-    async()=>{executed++;return {count:2,total:2};},new Map(),async(_tab,_gallery,action)=>action(),
-   async()=>({kind:"committed-image-set",count:0,sha256:"a".repeat(64)}),engineRunContextFromManager
+    async(_owner,action)=>{admitted++;return action();},async()=>{},readTask,Promise.resolve(),writeTask,
+     retryEngine,new Map(),async(_tab,_gallery,action)=>action(),digest,engineRunContextFromManager
   );
   let result,closeError=null;try{result=await run({id:"E",name:"Engine",home:"https://example.com/"}, "T","reference",null,7,groupMode);}catch(error){closeError=error?.message||String(error);}
   if(closeReject)A.equal(closeError,"MANAGER_CLOSE_REJECTED","standalone close rejection is reported after cleanup");else A.deepEqual(result,{count:2,total:2});
@@ -357,6 +379,22 @@ async function exercise(src,gallerySrc=""){
   A.equal(map.size,0,"retry manager reservation is released after resumed completion");
   A.equal(fences.size,0,"retry cancellation fence is released after completion or close rejection");
   A.equal(closeCount,groupMode==="standalone"?1:0,"standalone group is sealed after the one-shot retry");
+   if(groupMode==="shared"&&!closeReject){
+    const firstRun=storedTask.engineStatuses.E.managerJob.runtime;
+    A.equal(firstRun.state,"succeeded","first retry persists a succeeded engine run");
+    A.equal(storedTask.images.filter(row=>row.engineId==="E").length,2,"committed gallery readback contains two engine results");
+    A.ok(firstRun.evidenceRefs.some(row=>row.kind==="committed-image-set"&&row.count===2),
+     "committed manifest evidence is attached only after exact image readback");
+    const second=await run({id:"E",name:"Engine",home:"https://example.com/"},"T","reference",null,7,"shared");
+    A.deepEqual(second,{count:2,total:2});
+    const history=storedTask.engineStatuses.E.engineRunHistory;
+    A.equal(history.length,1,"second retry archives the prior attempt without losing its evidence");
+    A.equal(history[0].state,"succeeded");
+    A.ok(history[0].evidenceRefs.some(row=>row.kind==="committed-image-set"&&row.count===2),
+     "archived attempt retains its committed result evidence");
+    A.equal(storedTask.engineStatuses.E.managerJob.runtime.state,"succeeded");
+    A.equal(executed,2,"two explicit retries execute exactly once each");
+   }
  };
  await safeRetryHarness();
  await safeRetryHarness("standalone");
