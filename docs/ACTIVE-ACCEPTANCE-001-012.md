@@ -1,3 +1,12 @@
+## 2026-12-25｜PR102-BATCH-123｜retry 集成夹具 Blob pin 最终同步
+
+- **基线**：PR #102 HEAD `b142ed3c24d3ea2181364bc57a5c345e2a74925c`。
+- **核对**：safeRetryHarness manager 双层对象闭合现已修正；Guard 中 `tests/main-v4-retry-final-write-fence.cjs` 在五处 authorized/supplemental 位置仍保留旧 Blob `4ceade722254d093e38d62fecb48f74a0eb08b66`。
+- **修复**：将该测试的全部 pin 统一更新为当前 Blob `30da4a2fc3390c144a639177ed152678c5e1ed33`。
+- **状态**：等待本次最终 CJS/Guard/Main V4/Download Evidence/DOM 回归；此前失败 Run 继续保留。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-122｜安全点测试语法与 gallery.html Blob pin 修复
 
 - **基线**：PR #102 HEAD `888a61630530118c40cf57db62f65fea46d4cc30`。
