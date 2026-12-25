@@ -164,6 +164,7 @@ function verifyGalleryRecoveryCenterDetail(){
  const phaseLabelStart=source.indexOf("const GALLERY_RECOVERY_PHASE_LABELS=");
  const phaseLabelEnd=source.indexOf("const GALLERY_ENGINE_RUN_STATE_LABELS=",phaseLabelStart);
  A.ok(phaseLabelStart>=0&&phaseLabelEnd>phaseLabelStart,"recovery phase labels are extracted from production source");
+  A.ok(helperStart>=phaseLabelEnd,"gallery helper slice starts after the injected phase label declaration");
  const phaseLabels=new Function(source.slice(phaseLabelStart,phaseLabelEnd)+";return GALLERY_RECOVERY_PHASE_LABELS;")();
  const helper=new Function("GALLERY_RECOVERY_PHASE_LABELS",source.slice(helperStart,helperEnd)+";return galleryRecoveryDetail;")(phaseLabels);
  const base={taskId:"gallery-task-001",createdAt:1700000000000,running:false,images:[],engineStatuses:{
