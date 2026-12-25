@@ -204,7 +204,7 @@ A.ok(background.includes('JingSouTaskRuntime.transitionFromEngineStatus(job.runt
 A.ok(/manager\.batchGeneration===t\.createdAt&&\s*manager\.itemIndex===item\.index/.test(background),'batch restart recovery binds interrupted runs to exact input generation and index');
 A.ok(background.includes('recovery:"manual-resume"'),'batch worker restart preserves a manual-resume gate per engine');
 A.ok(background.includes('JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt:searchGeneration'),'initial multi-engine gallery dispatch creates one versioned run per provider');
-A.ok(background.includes('const syncLiveEngineRunStatuses=()=>'),'initial live-search progress synchronizes the shared Engine Run state machine');
+A.ok(background.includes('const syncLiveEngineRunStatuses=(target=engineStatuses)=>'),'initial live-search progress synchronizes the shared Engine Run state machine');
 A.ok(background.includes('liveResultEvidenceRefs=[{kind:"staged-image-set"'),'initial live-search completion records a staged result-set digest');
 A.ok(background.includes('async function retryUploadReceiptEvidence(engineId,receipt)'),'live and batch execution share a redacted upload receipt digest');
 A.ok(background.includes('manager.managerTaskId===snapshot.taskId&&manager.managerGeneration===generation'),'MV3 recovery recognizes the exact original live-search manager identity');
