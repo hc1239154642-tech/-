@@ -1,3 +1,12 @@
+## 2026-12-25｜PR102-BATCH-117｜retry 事务读回测试夹具对齐
+
+- **基线**：PR #102 HEAD `77ee1066ed7ad66373d768a047386868b667603d`。
+- **新 CI 结果**：Run `51739093301` Workflow syntax SUCCESS；Run `51739093288` Main V4 admission 进行中；Run `51739093318` Download evidence regression FAIL。失败发生在 `tests/main-v4-retry-final-write-fence.cjs` safeRetryHarness：旧 stub 的 `writeGalleryTask` 仅返回布尔值 `true`，而新生产契约要求返回事务读回的 gallery snapshot；不是生产 readback mismatch。
+- **修复**：测试夹具改为返回实际传入的事务快照，使其继续验证 retry 状态和结果证据的精确读回；不放宽生产校验，不删断言。
+- **状态**：测试夹具修复后等待新 HEAD CI 复验；本次失败 Run 保留 FAIL。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-116｜多引擎尝试历史、交接不确定态与提交证据读回闭环
 
 - **源码基线**：PR #102 当前 HEAD `01c25c717805c97f0051653d173894a9b91047e8`；OPEN / DRAFT / TEST-ONLY。

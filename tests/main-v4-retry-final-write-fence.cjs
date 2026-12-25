@@ -344,7 +344,7 @@ async function exercise(src,gallerySrc=""){
     require("../multi-engine-task-runtime.js"),require("../resource/identity.js"),Promise.resolve(),Promise.resolve(),reserveFn,(id,generation,engine)=>[String(id),String(Number(generation)||0),String(engine)].join("|"),
     {randomUUID:()=>String(++random),subtle:webcrypto.subtle},async engines=>engines,()=>false,fences,map,new Map(),new Map(),new Set(),(id,generation)=>JSON.stringify([String(id),Number(generation)||0]),
     generationHelpers.galleryRetryGeneration,generationHelpers.galleryGenerationMatches,manager,recovery,
-    async(_owner,action)=>{admitted++;return action();},async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async()=>true,
+    async(_owner,action)=>{admitted++;return action();},async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async snapshot=>snapshot,
     async()=>{executed++;return {count:2,total:2};},new Map(),async(_tab,_gallery,action)=>action(),
    async()=>({kind:"committed-image-set",count:0,sha256:"a".repeat(64)}),engineRunContextFromManager
   );
