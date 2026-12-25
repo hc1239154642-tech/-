@@ -1,3 +1,14 @@
+## 2026-12-25｜PR102-BATCH-115｜多引擎批次门禁身份修复与行为闭环推进
+
+- **基线**：PR #102 HEAD `efdabd5176bdb8662a0ccb4cca1c4bb75d90ac15`；本条记录按实际失败 Run 与当前分支重新对齐。
+- **CI 事实**：Workflow syntax audit Run `51736732543` SUCCESS；Main V4 initial integration admission Run `51736732671` FAIL；Download evidence consistency Run `51736732519` FAIL。日志定位两类问题：Main Integration Guard 的 supplemental/authorized map 对 `tests/multi-engine-task-runtime.cjs` 保留旧 Blob；cleanup-boundary CJS 仍读取已改名的旧台账路径。
+- **已整合修复**：cleanup-boundary CJS 现已引用 `docs/ACTIVE-ACCEPTANCE-001-012.md`（当前 Blob `5ed5af8a1a5466a713c8194f12b372570c9bbbca`）；本轮同步将 Guard 内该多引擎 CJS 的全部旧 pin 更新为当前 Blob `c832e264463305c8d159b3d1f56730d8e74afbc6`。
+- **多引擎闭环事实**：现有运行时包含引擎级状态机、上下文匹配、证据引用、状态聚合；现有并发回归已覆盖单引擎失败不阻塞其他任务，以及 MV3 重启后进入显式恢复而不自动重放。尚未由本轮证据证明跨引擎隔离、retry 后提交 manifest 的持久读回、重复提交幂等及用户端恢复操作全链路全部完成，继续开发并补强行为回归。
+- **状态**：门禁 pin 修复 `FIXED_CI_PENDING`；之前两个失败 Run 保留 FAIL，不回写历史结果。等待本次新 HEAD 的 CJS、Guard、Main V4、Download Evidence 和 Chromium 复验。
+- **实机边界**：Windows Chrome 多站真实上传、真实崩溃/重启恢复、Native Host 安装通信仍 NOT_RUN；I01–I12 保持原 adjudication，不据此核销。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-114｜活动台账路径规范化与多引擎 retry 身份回归加固
 
 - **精确源码基线**：PR #102 HEAD `474ae7bd63016a75a563bee1902e3ca453b86b03`；OPEN / DRAFT / 未合并。Source Tree `07389c56e7361aec50a4400024093d3675e045bb`。

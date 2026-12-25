@@ -2260,7 +2260,7 @@ AUTHORIZED = {
             {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '02b32b281b82943c5ed1f7a66410d2156d09343a')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'b943a061b78d1577cae523880a0b32adc37a55e3')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
-            {'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'dfbb0b87db8ceab9decbd22915b04d6c81ed116c')},
+            {'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'c832e264463305c8d159b3d1f56730d8e74afbc6')},
 ],
 
 
@@ -2474,13 +2474,13 @@ AUTHORIZED = {
     'multi-engine-task-runtime.js': {
         'before': None,
         'after': ('100644', 'cb84782f01407a1e762dbf59fe521f3a824580f2'),
-        'tests': [{'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'dfbb0b87db8ceab9decbd22915b04d6c81ed116c')}],
+        'tests': [{'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'c832e264463305c8d159b3d1f56730d8e74afbc6')}],
     },
     'tests/multi-engine-task-runtime.cjs': {
         'before': None,
-        'after': ('100644', 'dfbb0b87db8ceab9decbd22915b04d6c81ed116c'),
+        'after': ('100644', 'c832e264463305c8d159b3d1f56730d8e74afbc6'),
         'test': 'tests/multi-engine-task-runtime.cjs',
-        'test_blob': ('100644', 'dfbb0b87db8ceab9decbd22915b04d6c81ed116c'),
+        'test_blob': ('100644', 'c832e264463305c8d159b3d1f56730d8e74afbc6'),
     },
     'task-db.js': {
         'before': ('100644', 'e8127b339412e669934ca6483f962e26b6d51697'),
@@ -2558,7 +2558,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-legacy-bf199538.cjs', 'blob': ('100644', 'f1636f7a9f905ca636af10f00d7dc141b801df0e')},
             {'path': 'tests/google-image-source-provenance.cjs', 'blob': ('100644', '25c4d226fac8558ba7de682fdf4a873bbeafbe2a')},
             {'path': 'tests/main-v4-visual-upload-recovery.cjs', 'blob': ('100644', '2a09c88dc0e982933820b4b2092b7dda3cc9a9d5')},
-                    {'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'dfbb0b87db8ceab9decbd22915b04d6c81ed116c')},
+                    {'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'c832e264463305c8d159b3d1f56730d8e74afbc6')},
 ],
 
 
@@ -3666,7 +3666,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'e8bc120597897f0b13997d2832ebca5729e12a5f'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012.md', '4ababb682fb3c2e22b22c6123b96364935220809'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012.md', '2adb20373a989d130d1d11266b2f63108b21f827'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', '7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a'),
