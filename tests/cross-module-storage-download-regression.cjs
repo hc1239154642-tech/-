@@ -4,6 +4,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync('background.js', 'utf8');
 const Q=require('../gallery-quality.js');
+const JingSouTaskRuntime=require('../multi-engine-task-runtime.js');
+const JingSouIdentity=require('../resource/identity.js');
 const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
 const data = {};
 const ledger = new Map();
@@ -28,8 +30,8 @@ const context = vm.createContext({
     validOriginalByteEvidence:Q.validOriginalByteEvidence,
     verifiedOriginalMatches:Q.verifiedOriginalMatches
   },
-  JingSouTaskRuntime:require("../multi-engine-task-runtime.js"),
-  JingSouIdentity:require("../resource/identity.js"),
+  JingSouTaskRuntime,
+  JingSouIdentity,
   JingSouSearchContinuation:require("../search-continuation"),
   JingSouDownloadLedger: {
     async withLock(fn) { return fn(); },
