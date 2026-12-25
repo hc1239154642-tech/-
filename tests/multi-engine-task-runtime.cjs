@@ -112,6 +112,25 @@ uploadRun=R.transitionFromEngineStatus(uploadRun,{status:'searching',page:2,uplo
  uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}},{now:1700000000035});
 A.deepEqual(uploadRun.events.slice(-3).map(event=>event.state),['recovering','waiting-result','collecting'],
  'confirmed result reconciliation must pass through recovering and waiting-result before collection');
+// A provider may omit receipt fields on a later status snapshot. The
+// persisted attempt history must keep the upload proof requirement sticky.
+let omittedReceipt=R.createEngineRun({...base,attemptId:'omitted-receipt',managerTaskId:'batch-engine:omitted-receipt'},1700000000078);
+omittedReceipt=R.transitionRun(omittedReceipt,'preparing',{now:1700000000079});
+omittedReceipt=R.transitionRun(omittedReceipt,'uploading',{now:1700000000080});
+omittedReceipt=R.transitionRun(omittedReceipt,'handoff-uncertain',{now:1700000000081});
+A.throws(()=>R.transitionFromEngineStatus(omittedReceipt,{status:'done'},{now:1700000000082}),
+ /ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED/,'a terminal provider snapshot cannot omit the receipt after upload handoff');
+A.throws(()=>R.transitionFromEngineStatus(omittedReceipt,{status:'partial'},{now:1700000000082}),
+ /ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED/,'a partial provider snapshot cannot omit the receipt after upload handoff');
+A.throws(()=>R.transitionFromEngineStatus(omittedReceipt,{status:'searching',stage:'RESULT_READY'},{now:1700000000082}),
+ /ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED/,'a result-ready route cannot omit the receipt after upload handoff');
+A.equal(omittedReceipt.state,'handoff-uncertain','rejected snapshots do not mutate the persisted run');
+omittedReceipt=R.transitionFromEngineStatus(omittedReceipt,{status:'searching',stage:'RESULT_READY',uploadIntent:true,
+ uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}},{now:1700000000083});
+A.equal(omittedReceipt.state,'waiting-result','the same attempt may proceed after its own receipt is confirmed');
+omittedReceipt=R.transitionFromEngineStatus(omittedReceipt,{status:'done'},{now:1700000000084});
+A.equal(omittedReceipt.state,'succeeded','a later provider snapshot may omit receipt only after confirmation is durable');
+
 let noReceiptTerminal=R.createEngineRun({...base,attemptId:'terminal-no-receipt',managerTaskId:'batch-engine:terminal-no-receipt'},1700000000040);
 noReceiptTerminal=R.transitionRun(noReceiptTerminal,'preparing',{now:1700000000041});
 noReceiptTerminal=R.transitionFromEngineStatus(noReceiptTerminal,{status:'done',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}},{now:1700000000042});
