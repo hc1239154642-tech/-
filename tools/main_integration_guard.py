@@ -2260,7 +2260,7 @@ AUTHORIZED = {
             {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '02b32b281b82943c5ed1f7a66410d2156d09343a')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'd3d1f2d329dd97f32088d4990eaa776d37a2ce62')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
-            {'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'ae162d2dcfc89ccd3d78a695971d61e9b1043efd')},
+            {'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'a1dc9025f02dc8fae8f35b7366acd7ffd37d53d4')},
 ],
 
 
@@ -2474,13 +2474,13 @@ AUTHORIZED = {
     'multi-engine-task-runtime.js': {
         'before': None,
         'after': ('100644', '922eb46cf79d3ecf7798a56f07f1f930263e2aa7'),
-        'tests': [{'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'ae162d2dcfc89ccd3d78a695971d61e9b1043efd')}],
+        'tests': [{'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'a1dc9025f02dc8fae8f35b7366acd7ffd37d53d4')}],
     },
     'tests/multi-engine-task-runtime.cjs': {
         'before': None,
-        'after': ('100644', 'ae162d2dcfc89ccd3d78a695971d61e9b1043efd'),
+        'after': ('100644', 'a1dc9025f02dc8fae8f35b7366acd7ffd37d53d4'),
         'test': 'tests/multi-engine-task-runtime.cjs',
-        'test_blob': ('100644', 'ae162d2dcfc89ccd3d78a695971d61e9b1043efd'),
+        'test_blob': ('100644', 'a1dc9025f02dc8fae8f35b7366acd7ffd37d53d4'),
     },
     'task-db.js': {
         'before': ('100644', 'e8127b339412e669934ca6483f962e26b6d51697'),
@@ -2558,7 +2558,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-legacy-bf199538.cjs', 'blob': ('100644', 'f1636f7a9f905ca636af10f00d7dc141b801df0e')},
             {'path': 'tests/google-image-source-provenance.cjs', 'blob': ('100644', '25c4d226fac8558ba7de682fdf4a873bbeafbe2a')},
             {'path': 'tests/main-v4-visual-upload-recovery.cjs', 'blob': ('100644', '2a09c88dc0e982933820b4b2092b7dda3cc9a9d5')},
-                    {'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'ae162d2dcfc89ccd3d78a695971d61e9b1043efd')},
+                    {'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'a1dc9025f02dc8fae8f35b7366acd7ffd37d53d4')},
 ],
 
 
@@ -3633,7 +3633,7 @@ PINNED_FILES = (
     ('tests/main-v4-gallery-retry-generation.cjs', '513a0198b0d2b36bf31813f56ba5155972a6aca2'),
     ('tests/global-search-task-manager.cjs', 'a076bd75d5719b3a643912f5fa1cac2e6af70f79'),
     ('multi-engine-task-runtime.js', '922eb46cf79d3ecf7798a56f07f1f930263e2aa7'),
-    ('tests/multi-engine-task-runtime.cjs', 'ae162d2dcfc89ccd3d78a695971d61e9b1043efd'),
+    ('tests/multi-engine-task-runtime.cjs', 'a1dc9025f02dc8fae8f35b7366acd7ffd37d53d4'),
     ('tests/gallery-retry-queue.cjs', 'b9342a72f053d50cdc7dd489be28d7172074b914'),
     ('tests/main-v4-retry-original-group.cjs', 'd5bd1f369eec7b9c3cd028d1571ee5e3d383a19f'),
     ('tests/wf-shopify-upload-result-fence.cjs', '90d39a8b3d6319c6aa24d920457612af14a73a1a'),
@@ -3666,7 +3666,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'e8bc120597897f0b13997d2832ebca5729e12a5f'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'b5ed29a486132529f397f9f499aca01b8333bdd9'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '0464b87cfd24fd9169ee01b637a4b9c141a68ba9'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', '7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a'),

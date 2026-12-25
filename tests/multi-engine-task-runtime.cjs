@@ -158,8 +158,10 @@ A.equal(omittedReceipt.state,'succeeded','a later provider snapshot may omit rec
 let stalePending=R.createEngineRun({...base,attemptId:'stale-pending-snapshot',managerTaskId:'batch-engine:stale-pending-snapshot'},1700000000085);
 stalePending=R.transitionRun(stalePending,'preparing',{now:1700000000086});
 stalePending=R.transitionRun(stalePending,'uploading',{now:1700000000087});
+const stalePendingEventCount=stalePending.events.length;
 stalePending=R.transitionFromEngineStatus(stalePending,{status:'pending'},{now:1700000000088});
 A.equal(stalePending.state,'uploading','stale pending snapshot cannot regress the persisted runtime');
+A.equal(stalePending.events.length,stalePendingEventCount,'stale provider snapshots do not append or erase runtime events');
 A.equal(R.managerStateFromRun(stalePending.state),'running','task-center manager projection remains running');
 A.ok(background.includes('const managerState=JingSouTaskRuntime.managerStateFromRun(runtime.state);'),
  'batch manager status must derive from the accepted runtime state');
@@ -177,12 +179,7 @@ A.deepEqual(confirmedTerminal.events.map(event=>event.state),['queued','preparin
 let queuedConfirmed=R.createEngineRun({...base,attemptId:'queued-confirmed',managerTaskId:'batch-engine:queued-confirmed'},1700000000060);
 queuedConfirmed=R.transitionFromEngineStatus(queuedConfirmed,{status:'done',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}},{now:1700000000061});
 A.deepEqual(queuedConfirmed.events.map(event=>event.state),['queued','preparing','uploading','waiting-result','succeeded']);
-let stalePending=R.createEngineRun({...base,attemptId:'stale-pending',managerTaskId:'batch-engine:stale-pending'},1700000000070);
-stalePending=R.transitionRun(stalePending,'preparing',{now:1700000000071});
-stalePending=R.transitionRun(stalePending,'uploading',{now:1700000000072});
-const stalePendingResult=R.transitionFromEngineStatus(stalePending,{status:'pending'},{now:1700000000073});
-A.equal(stalePendingResult.state,'uploading','stale pending status cannot regress an active run');
-A.equal(stalePendingResult.events.length,stalePending.events.length);
+
 A.throws(()=>R.transitionFromEngineStatus(uploadRun,{status:'partial',
  uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}},{now:1700000000074}),
  /ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED/,'confirmed collection rejects a regressed provider partial receipt');

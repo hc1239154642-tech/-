@@ -1,3 +1,15 @@
+## 2026-12-25｜PR102-BATCH-69｜Engine Run 回归重复声明修复（精确 HEAD CI 待复验）
+
+- **基线**：PR #102 HEAD `5844bad6c3b80023129f7e5a7f7f5a5c1d49a4d7`；OPEN / DRAFT / 未合并。BATCH-68 的生产状态修复已进入该 HEAD。
+- **失败证据**：Main V4 Run `51714876052` 的 CJS 步骤实际执行 Node.js 20.20.2，在 `tests/multi-engine-task-runtime.cjs` 第 180 行因 `stalePending` 变量重复声明而 SyntaxError；同一文件第 158–163 行已有 BATCH-67 stale provider projection 测试。
+- **修复**：删除重复的旧 stalePending 夹具，将“事件数量不得变化”的幂等断言并入现存 BATCH-67 夹具；保留 runtime state、manager projection、静态调用点及事件不变四项验证。未删除测试覆盖或放宽断言。
+- **测试 Blob**：`a1dc9025f02dc8fae8f35b7366acd7ffd37d53d4`；Guard 中 AUTHORIZED / PINNED_FILES 对该测试的所有旧 Blob 引用已同步。
+- **状态**：DUPLICATE_DECLARATION_FIXED / GUARD_PIN_SYNCED / CI_PENDING。旧 HEAD 的失败仅作为根因证据，不作为当前 HEAD 结果；新 HEAD 需重新执行 Main V4、Download Evidence、Workflow Syntax。
+- **预检**：ANTI-FAIL-10/16、ANTI-START-17；将重复夹具归并而非绕过 Node 语法错误；`NEW_ANTI_PATTERN=NONE`。
+- **边界**：这次 SyntaxError 不能解释为生产状态机失败。实站、Windows Host、Native Host 仍 NOT_RUN；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-68｜失败/站点失联不能清除未确认上传状态（新 HEAD CI 待复验）
 
 - **精确基线**：PR #102 HEAD `0660f13975337a70ece3fe8b2e43e34db27d33eb`；OPEN / DRAFT / 未合并。承接 BATCH-65 的回执字段缺省保护、BATCH-66 的回执确认事件持久化，以及 BATCH-67 的 manager/runtime 投影对齐。
