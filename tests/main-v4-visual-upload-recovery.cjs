@@ -66,6 +66,37 @@ const root=(inputs,buttons=[],id="google-lens")=>({
  googleOpenerWithFrame.querySelectorAll=s=>s==="iframe"?[{src:"https://ads.example/frame",contentDocument:null}]:openerQuery(s);
  const frameSafeOpener=api.scan("google-lens-hk",googleOpenerWithFrame);
  check(frameSafeOpener.status==="button-ready"&&frameSafeOpener.button===googleOpener,"Google R5mgy opener remains detectable with an unrelated unreadable iframe");n++;
+ // Exact QdEQIc modal binding from the supplied DOM: only its encoded_image
+ // descendant is actionable when the active upload modal is present.
+ const googleUploadModal={localName:"div",isConnected:true,className:"f6GA0",parentElement:null,
+  getAttribute:k=>({jsname:"QdEQIc",class:"f6GA0"}[k]||""),getBoundingClientRect:()=>({width:420,height:260})};
+ const googleUploadArea={localName:"div",isConnected:true,className:"BH9rn",parentElement:googleUploadModal,
+  getAttribute:k=>k==="class"?"BH9rn":"",getBoundingClientRect:()=>({width:400,height:180})};
+ const modalFile=fake({name:"encoded_image",accept:"image/avif,image/bmp,image/heic,image/heif,image/jpeg,image/png,image/tiff,image/webp,.heic,.heif",explicit:true});
+ modalFile.parentElement=googleUploadArea;
+ const outsideFile=fake({jsname:"pvR4Pb",accept:"image/*",explicit:true});
+ const scopedRoot=root([modalFile,outsideFile],[],"google-lens-hk"),scopedQuery=scopedRoot.querySelectorAll;
+ scopedRoot.querySelectorAll=s=>s==="div[jsname='QdEQIc']"?[googleUploadModal]:scopedQuery(s);
+ const scopedHit=api.scan("google-lens-hk",scopedRoot);
+ check(scopedHit.status==="input-ready"&&scopedHit.input===modalFile&&scopedHit.metrics.googleUploadModalScoped===true&&scopedHit.metrics.observedExactInputs===2,
+  "Google QdEQIc scopes the exact encoded_image input and ignores same-name controls outside the modal");n++;
+ const outsideRoot=root([outsideFile],[],"google-lens-hk"),outsideQuery=outsideRoot.querySelectorAll;
+ outsideRoot.querySelectorAll=s=>s==="div[jsname='QdEQIc']"?[googleUploadModal]:outsideQuery(s);
+ check(api.scan("google-lens-hk",outsideRoot).status==="unsafe",
+  "Google exact file identity outside the active QdEQIc modal is rejected");n++;
+ const secondGoogleModal={...googleUploadModal};
+ const ambiguousModalRoot=root([modalFile],[],"google-lens-hk"),ambiguousModalQuery=ambiguousModalRoot.querySelectorAll;
+ ambiguousModalRoot.querySelectorAll=s=>s==="div[jsname='QdEQIc']"?[googleUploadModal,secondGoogleModal]:ambiguousModalQuery(s);
+ check(api.scan("google-lens-hk",ambiguousModalRoot).status==="ambiguous",
+  "multiple active QdEQIc upload modals fail closed");n++;
+ const urlField={localName:"input",type:"text",isConnected:true,disabled:false,files:[],labels:[],accept:"",
+  getAttribute:k=>({jsname:"W7hAGe",placeholder:"貼上圖片連結"}[k]||""),hasAttribute:()=>false,matches:()=>false};
+ const uploadTrigger={localName:"span",type:"button",isConnected:true,disabled:false,textContent:"上傳檔案",
+  getAttribute:k=>({jsname:"tAPGc",role:"button"}[k]||""),hasAttribute:()=>false,matches:()=>false};
+ const urlSearch={localName:"div",type:"button",isConnected:true,disabled:true,textContent:"搜尋",
+  getAttribute:k=>({jsname:"ZtOxCb",role:"button","aria-disabled":"true"}[k]||""),hasAttribute:()=>false,matches:()=>false};
+ check(!api.safeFileInput(urlField)&&!api.safeFileInput(uploadTrigger)&&!api.safeFileInput(urlSearch),
+  "Google W7hAGe URL field, tAPGc trigger and ZtOxCb URL-search button are not local file inputs");n++;
  const encoded=fake({name:"encoded_image",accept:"image/avif,image/bmp,image/heic,image/heif,image/jpeg,image/png,image/tiff,image/webp,.heic,.heif",explicit:true});
  encoded.style={display:"none"};
  const googleDialog=api.scan("google-lens-hk",root([encoded],[],"google-lens-hk"));
@@ -152,14 +183,23 @@ const root=(inputs,buttons=[],id="google-lens")=>({
 function makeRuntime(files,{id="google-lens-hk",mode="normal",directSelector=null}={}){
  let tick=0,clicks=0,writes=0,changes=0,events=0,pinterestSurfaceCalls=0,scanCalls=0,ready=mode!=="blank"&&mode!=="pinterest-error"&&mode!=="kz-camera"&&!id.startsWith("pinterest-lens"),bannerNode=null;
  const text=mode==="pinterest-error"?"出了点问题 我们暂时无法显示任何结果":"";
- const doc={readyState:"complete",body:{innerText:text},documentElement:{append(n){bannerNode=n}},createElement(){return {style:{},remove(){bannerNode=null}}},querySelector(s){return s==="#jingsou-upload-status"?bannerNode:null;},querySelectorAll(s){if(mode==="pinterest-error"&&s.includes("lens-file-upload")&&s.startsWith("button"))return [button];if(!ready)return [];return /input|lens-file-upload/i.test(s)?[input]:[];}};
+ const doc={readyState:"complete",body:{innerText:text},documentElement:{append(n){bannerNode=n}},createElement(){return {style:{},remove(){bannerNode=null}}},querySelector(s){return s==="#jingsou-upload-status"?bannerNode:null;},querySelectorAll(s){
+  if(s==="div[jsname='QdEQIc']")return mode.startsWith("google-modal")?[googleModal]:[];
+  if(mode==="pinterest-error"&&s.includes("lens-file-upload")&&s.startsWith("button"))return [button];
+  if(!ready)return [];
+  if(s===googleSelector)return mode==="google-modal-direct"?[input,outsideInput]:mode==="google-modal-outside"?[outsideInput]:[input];
+  return /input|lens-file-upload/i.test(s)?[input]:[];
+ }};
  const button={disabled:false,getAttribute:k=>k==="aria-label"?"搜索新图片":"",textContent:"搜索新图片",getBoundingClientRect:()=>({width:40,height:25}),click(){clicks++;ready=true;doc.body.innerText="";}};
  const input={_files:[],get files(){return this._files},set files(v){writes++;if(mode==="setter-throws")throw Error("assignment exception");this._files=mode==="empty"?[]:v;},dispatchEvent(e){events++;if(e.type==="change"){changes++;if(mode==="event-throws")throw Error("site listener exception");if(mode==="sogou-error")doc.body.innerText="上传失败，请检查网络后重试";}}};
+ const outsideInput={_files:[],files:[],isConnected:true,dispatchEvent(){}};
+ const googleModal={isConnected:true,getBoundingClientRect:()=>({width:420,height:260}),contains:node=>node===input};
+ const googleSelector="input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]";
  const yandexHosts={"yandex-by":"yandex.by","yandex-uz":"yandex.uz","yandex-az":"yandex.az","yandex-md":"yandex.md","yandex-am":"yandex.com.am"};
  const host=id.startsWith("google")?"www.google.com":id.startsWith("bing")?"www.bing.com":yandexHosts[id]||(id.startsWith("yandex")?"yandex.com.tr":id==="baidu"?"graph.baidu.com":id.startsWith("sogou")?"pic.sogou.com":"fr.pinterest.com");
  const location={origin:"https://"+host,hostname:host,pathname:id.startsWith("pinterest-lens")?"/lens-search/":"/",href:"https://"+host+(id.startsWith("pinterest-lens")?"/lens-search/":"/")};
  const realm={};new Function("globalThis",files["adapters/upload-confirmation.js"])(realm);new Function("globalThis",files["adapters/upload-rules.js"])(realm);
- realm.JingSouVisualEntry={scan:()=>{scanCalls++;if(mode==="yandex-panel-open")return {status:"panel-open",metrics:{probeStrategy:"yandex-cbir-panel"}};return mode==="kz-camera"&&!ready?{status:"button-ready",button}:ready?{status:"input-ready",input}:{status:"not-found"};},safeFileInput:()=>true,pinterestSurface:()=>{pinterestSurfaceCalls++;return ready?{status:"input-ready",input}:{status:"button-ready",button}},pinterestDecision:(state,surface)=>surface.status==="button-ready"?{state:"clicked",action:"click"}:{state:"input",action:"upload"},open:()=>{clicks++;ready=true;return {opened:true}}};
+ realm.JingSouVisualEntry={scan:()=>{scanCalls++;if(mode==="yandex-panel-open")return {status:"panel-open",metrics:{probeStrategy:"yandex-cbir-panel"}};if(mode==="google-modal-outside")return {status:"input-ready",input:outsideInput};return mode==="kz-camera"&&!ready?{status:"button-ready",button}:{status:"input-ready",input};},safeFileInput:()=>true,pinterestSurface:()=>{pinterestSurfaceCalls++;return ready?{status:"input-ready",input}:{status:"button-ready",button}},pinterestDecision:(state,surface)=>surface.status==="button-ready"?{state:"clicked",action:"click"}:{state:"input",action:"upload"},open:()=>{clicks++;ready=true;return {opened:true}}};
  class FileMock{constructor(parts,name,opts){this.parts=parts;this.name=name;this.type=opts.type;}}
  class Transfer{constructor(){this.files=[];this.items={add:x=>this.files.push(x)};}}
  class Ev{constructor(type){this.type=type}}
@@ -186,12 +226,23 @@ async function testRuntime(files){
   const r=f.result();check(r.writes===1&&r.changes===1&&r.evidence.phase==="FILE_SET",id+" direct selector handoff evidence");
   n++;
  }
+ const googleSelector="input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]";
+ const googleScoped=makeRuntime(files,{id:"google-lens-hk",mode:"google-modal-direct",directSelector:googleSelector});
+ check(await googleScoped.run(),"Google QdEQIc direct lane should select the modal descendant");
+ check(googleScoped.result().writes===1&&googleScoped.result().changes===1&&googleScoped.result().evidence.phase==="FILE_SET",
+  "Google QdEQIc direct lane performs exactly one verified file-input handoff");n++;
+ const googleOutside=makeRuntime(files,{id:"google-lens-hk",mode:"google-modal-outside",directSelector:googleSelector});
+ check(!await googleOutside.run()&&googleOutside.result().writes===0,
+  "Google direct lane refuses an encoded_image input outside QdEQIc without writing");n++;
+ const bg=files["background.js"],probeStart=bg.indexOf("async function probeDirectUploadControl("),probeEnd=bg.indexOf("\n// Page preparation",probeStart);
+ check(probeStart>=0&&probeEnd>probeStart&&bg.slice(probeStart,probeEnd).includes("div[jsname='QdEQIc']")&&bg.slice(probeStart,probeEnd).includes("modal.contains(input)"),
+  "background direct document binding scopes Google inputs to QdEQIc");n++;
   return n;
 }
 function realmNoHandoff(evidence){return require("../adapters/upload-confirmation.js").noHandoffEvidence(evidence);}
 
-test("R3.6 scoped visual entries reject unrelated or ambiguous uploads",()=>assert.equal(testEntry(files),108));
-test("R3.6 runtime distinguishes regional provider routing, file handoff and bounded Yandex panel timeout",async()=>assert.equal(await testRuntime(files),33));
+test("R3.6 scoped visual entries reject unrelated or ambiguous uploads",()=>assert.equal(testEntry(files),112));
+test("R3.6 runtime distinguishes regional provider routing, file handoff and bounded Yandex panel timeout",async()=>assert.equal(await testRuntime(files),36));
 
 function blankReloadFixture(bg,files,{mode="recover",id="baidu"}={}){
  const a=bg.indexOf("async function uploadSearchImage("),b=bg.indexOf("// Route categories contain",a);

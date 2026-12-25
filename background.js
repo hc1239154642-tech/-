@@ -2909,7 +2909,26 @@ async function probeDirectUploadControl(tabId,entryUrl,engine,isCurrent,expected
     let rows;
     try{rows=await chrome.scripting.executeScript({target:documentId?{tabId,documentIds:[documentId]}:{tabId,frameIds:[0]},args:[selector,entryUrl],func:(sel,url)=>{
       if(location.href!==url||!document.body||document.readyState==="loading"||document.querySelector('input[type=password],iframe[src*=captcha i],[id*=captcha i]'))return false;
-      const hits=[...document.querySelectorAll(sel)];
+      let hits=[...document.querySelectorAll(sel)];
+      // Scope Google direct probing to the active Lens upload modal whenever
+      // the observed QdEQIc container is present. This keeps URL input,
+      // picker triggers and unrelated encoded_image controls out of the lane.
+      if(sel==="input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]"){
+        let modals=[];
+        try{modals=[...document.querySelectorAll("div[jsname='QdEQIc']")].filter(node=>{
+          if(!node?.isConnected)return false;
+          const rect=node.getBoundingClientRect?.();
+          if(!rect||rect.width<=0||rect.height<=0)return false;
+          const style=typeof getComputedStyle==="function"?getComputedStyle(node):null;
+          return !style||style.display!=="none"&&style.visibility!=="hidden";
+        });}catch{return false;}
+        if(modals.length>1)return false;
+        if(modals.length===1){
+          const scoped=hits.filter(input=>modals[0].contains(input));
+          if(!scoped.length)return false;
+          hits=scoped;
+        }
+      }
       // A KZ legacy picker or a competing Yandex TR exact file input makes
       // the direct lane ambiguous. Mirror the adapter's recognized identities.
       if(sel==="input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker"){

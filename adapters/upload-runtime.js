@@ -187,7 +187,20 @@
       if(pending.directSelector&&!pinterest){
         const expected=target==="yandex-kz"||target==="yandex-kz-reverse-images"||target==="yandex-tr"?"input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker":/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(target)?"input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(target)?"#sb_fileinput[type=file],#sbi_file[type=file]":/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(target)?"#lens-file-upload[data-test-id='lens-file-upload'][type='file']":"";
         if(!expected||pending.directSelector!==expected||!checkScope()){mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});return false;}
-        const hits=[...document.querySelectorAll(expected)],surface=globalThis.JingSouVisualEntry.scan(target);
+        let hits=[...document.querySelectorAll(expected)];
+        if(/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(target)){
+          let modals=[];
+          try{modals=[...document.querySelectorAll("div[jsname='QdEQIc']")].filter(node=>{
+            if(!node?.isConnected)return false;
+            const rect=node.getBoundingClientRect?.();
+            if(!rect||rect.width<=0||rect.height<=0)return false;
+            const style=typeof getComputedStyle==="function"?getComputedStyle(node):null;
+            return !style||style.display!=="none"&&style.visibility!=="hidden";
+          });}catch{mark("FAILED",{code:"UPLOAD_CONTROL_AMBIGUOUS"});return false;}
+          if(modals.length>1){mark("FAILED",{code:"UPLOAD_CONTROL_AMBIGUOUS"});return false;}
+          if(modals.length===1)hits=hits.filter(input=>modals[0].contains(input));
+        }
+        const surface=globalThis.JingSouVisualEntry.scan(target);
         if(surface?.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,surface.metrics);
         if(hits.length!==1||surface?.status!=="input-ready"||surface.input!==hits[0]||!globalThis.JingSouVisualEntry.safeFileInput(hits[0],{file})){
           mark("FAILED",{code:"UPLOAD_CONTROL_AMBIGUOUS"});return false;

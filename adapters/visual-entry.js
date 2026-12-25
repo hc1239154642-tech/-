@@ -363,7 +363,22 @@ function chooseControl(root,engine){
     let direct=[];
     try{direct=[...new Set(root.querySelectorAll(providerSelector)||[])];}
     catch{return {status:"unsupported",metrics:{probeStrategy:"provider-exact-direct",probeComplete:false}};}
-    const metrics={fileInputs:direct.length,eligibleInputs:direct.length,rankedInputs:direct.length,entryControls:0,probeStrategy:"provider-exact-direct"};
+    let googleUploadModal=null,googleUploadModalCount=0,observedDirectCount=direct.length;
+    if(type==="google"){
+     let modals=[];
+     try{modals=[...new Set(root.querySelectorAll("div[jsname='QdEQIc']")||[])].filter(present);}
+     catch{return {status:"unsupported",metrics:{fileInputs:direct.length,eligibleInputs:0,rankedInputs:0,entryControls:0,probeComplete:false,probeStrategy:"google-upload-modal"}};}
+     googleUploadModalCount=modals.length;
+     if(modals.length>1)return {status:"ambiguous",metrics:{fileInputs:direct.length,eligibleInputs:direct.length,rankedInputs:direct.length,entryControls:0,probeComplete:true,probeStrategy:"google-upload-modal",googleUploadModalCount:modals.length}};
+     if(modals.length===1){
+      googleUploadModal=modals[0];
+      const insideModal=node=>{for(let current=node;current;current=current.parentElement)if(current===googleUploadModal)return true;return false;};
+      direct=direct.filter(insideModal);
+      if(!direct.length&&observedDirectCount)return {status:"unsafe",metrics:{fileInputs:observedDirectCount,eligibleInputs:0,rankedInputs:0,entryControls:0,probeComplete:true,probeStrategy:"google-upload-modal",googleUploadModalCount:1,googleUploadModalScoped:false}};
+     }
+    }
+    const metrics={fileInputs:direct.length,eligibleInputs:direct.length,rankedInputs:direct.length,entryControls:0,probeStrategy:"provider-exact-direct",
+     ...(type==="google"?{observedExactInputs:observedDirectCount,googleUploadModalCount,googleUploadModalScoped:Boolean(googleUploadModal)}:{})};
     if(direct.length>1)return {status:"ambiguous",metrics};
     if(direct.length===1){
      // Google Lens's stable main-document file input is independently
@@ -375,6 +390,13 @@ function chooseControl(root,engine){
        String(node?.getAttribute?.("jsname")||"")==="pvR4Pb";
       if(!identity(input)||!safeFileInput(input,{allowFile:true}))
        return {status:"unsafe",metrics:{...metrics,eligibleInputs:0,rankedInputs:0,probeStrategy:"google-exact-main-document"}};
+      // An observed active QdEQIc Lens modal is the authoritative upload
+      // surface. Ignore same-name controls elsewhere in the page and do not
+      // let unrelated iframe content become an alternate upload target.
+      if(googleUploadModal){
+       const modalMetrics={...metrics,probeComplete:true,probeIncomplete:false,probeStrategy:"google-upload-modal-exact",scannedFrames:0,excludedCrossOriginFrames:0};
+       return input.files?.length?{status:"busy",input,metrics:modalMetrics}:{status:"input-ready",input,metrics:modalMetrics};
+      }
       // Preserve same-origin iframe uniqueness checks, but do not let an
       // unreadable/cross-origin iframe veto the actionable top-document input.
       const frameMatches=[];let scannedFrames=0,excludedCrossOriginFrames=0;const frameFailures=[];
