@@ -1,3 +1,19 @@
+## 2026-12-25｜PR102-BATCH-97｜任务中心严格校验 Engine Run 身份并展示证据摘要
+
+- **精确基线**：PR #102 HEAD `8496cdea8ec67722abe228802fe7e11b90da8fce`；OPEN / DRAFT / 未合并。
+- **发现的 UI 缺口**：`galleryRecoveryDetail` 对 runtime 只比较 task、generation、engine、attempt、manager 和 region，漏检 `engineRunId` 与 `itemIndex`；且当 manager 已声明 runtimeVersion=2 但 runtime 身份不匹配时，旧逻辑可能把它静默跳过，仍显示普通“已保存结果”。
+- **修复**：
+  - 抽出纯函数 `galleryEngineRunIdentityMatches`，要求 manager/runtime 的 engineRunId 与 itemIndex 同时匹配，并继续核验 task/createdAt/engine/attempt/manager/generation/region。
+  - v2 manager 声明存在但 runtime 不匹配时，明确显示“身份不匹配 · 证据待核对”，纳入人工核对队列，不再静默隐藏。
+  - 任务中心从合法 evidenceRefs 展示最多两个 evidence kind + SHA-256 前缀，并显示剩余数量，用户可以辨认 source/staged/committed/upload/download 等证据链类型，而非只有一个总数。
+- **新增测试**：有效 identity 接受；foreign Engine Run ID 拒绝；foreign itemIndex 拒绝；身份不匹配必须进入人工核对；证据 kind/digest 前缀必须显示。
+- **精确 Blob**：`tasks.js` `ea807abd2a93cf523ed50cfa52211b4bfd0b36fd`；`tests/main-v4-task-download-chain.cjs` `7c63d4cc4d32ed68f9cb4e36048cb98ccb675a8b`。Guard pins 待同步。
+- **状态**：TASK_UI_IDENTITY_HARDENED / EVIDENCE_SUMMARY_EXPOSED / GUARD_PIN_PENDING / CI_PENDING。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；把 manager/runtime 投影核验扩展到完整 identity，避免 UI fail-open；`NEW_ANTI_PATTERN=NONE`。
+- **未完成**：Windows Chrome 多站实机、真实上传回执、浏览器/Worker crash-restart、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-96｜retry final-write 12 场景提供匹配的历史 Engine Run
 
 - **精确基线**：PR #102 HEAD `7bd176c44493734e9c31e7f035aaeb16d5d6c3ee`；OPEN / DRAFT / 未合并。
