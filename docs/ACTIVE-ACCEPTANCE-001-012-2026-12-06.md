@@ -1,3 +1,15 @@
+## 2026-12-25｜PR102-BATCH-102｜修正恢复摘要测试 helper slice 与注入变量重名
+
+- **基线**：PR #102 HEAD f2d015408bc5a8c5e36ef465e930e1cf24402a4e；OPEN / DRAFT / 未合并。
+- **失败证据**：Download Evidence Run 51728746012 / Job 159912787901 的 `Page extraction, detail relations and cross-session pagination regression`，Node 20.20.2 抛 `SyntaxError: Identifier 'GALLERY_RECOVERY_PHASE_LABELS' has already been declared`。原因是 helper slice 起点仍从 phase-label declaration 开始，同时 new Function 又把同名标识符作为参数注入。
+- **修复**：helper slice 起点改为 `GALLERY_ENGINE_RUN_STATE_LABELS`，让 `GALLERY_RECOVERY_PHASE_LABELS` 只由单独提取的生产常量注入；新增 `helperStart >= phaseLabelEnd` 边界断言，防止重复声明回归。
+- **测试 Blob**：`tests/main-v4-retry-final-write-fence.cjs` `b943a061b78d1577cae523880a0b32adc37a55e3`。
+- **状态**：TEST_FIXTURE_BOUNDARY_FIXED / GUARD_PIN_PENDING / CI_PENDING；新 HEAD 重跑 Main V4、Download Evidence。
+- **此前证据**：同一 Download Evidence Job 的跨模块下载/原字节校验、Task DB 事务、图库恢复存储均通过；失败只发生在 task-center helper 动态装配。
+- **未完成**：Windows Chrome 实际上传回执、真实 Worker/浏览器崩溃重启、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-101｜修复任务中心回归夹具阶段标签与身份不匹配预期
 
 - **精确基线**：PR #102 HEAD 5dd1b944193b607750d028b7e973ad06427ae276；OPEN / DRAFT / 未合并。
