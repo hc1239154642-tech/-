@@ -1,4 +1,19 @@
 
+## 2026-12-25｜PR102-BATCH-112｜当前多引擎状态修复后的全套自动化集成回归
+
+- **精确代码基线**：PR #102 HEAD `7aa6333906fdc47def1215e503ff2336f32e8ac6`；OPEN / DRAFT / 未合并。
+- **Main V4 initial integration admission**：Run `51735277037` / Job `159933477068` SUCCESS，37/37 steps。Detail-page/cross-engine provenance、Guard pins、Alpha4 proof replay、CJS differential、Yandex TR receipts、Native Chromium upload file identity、17 Python DOM、Gallery action、B05/B06、两套设置页 unified engine manager、learning/recorder、离线 Chromium popup/gallery、网页提取、书签历史、IndexedDB 下载核验、七界面离线证据全部 PASS。
+- **CJS differential**：Artifact `17827589916`，PR merge checkout `66e31dff70007794d45b36c146df6e90a31ebe9a`，baseline `86e8c324f33c45f5d2a85c687bc0ccb59c2d1427`；394/394 PASS、0 FAIL、0 missing。分类：139 retained pass、1 recovered same test、87 changed test pass、167 new test pass；new failure / prior failure open / missing 均为 0。
+- **Download evidence consistency regression**：Run `51735277036`；`download-evidence-regression` Job `159934205978` SUCCESS，24/24 steps，包含真实 Chromium（离线 fixture）page extraction/gallery integration 和 Full V4 source admission Guard；`Seven-page V4 UI and offline DOM regression` Job `159934205659` SUCCESS，22/22 steps，七界面离线 Chromium/DOM 与身份截图证据通过。
+- **Workflow syntax audit**：Run `51735277048` / Job `159933365848` SUCCESS，6/6 steps。
+- **功能继承门禁分离**：同一 Main V4 日志明确 I01–I12 当前全部 `STATUS_NOT_PASS`；这些继承功能仍未验收，不得因 CJS/离线 Chromium 全通过而改成 PASS，也不作为本轮新增状态修复的伪通过。
+- **实机边界**：Windows Chrome 真实 Google/Bing/Yandex/Pinterest 上传与结果回传、浏览器真实崩溃/重启后人工恢复、Native Host 安装/协议/本机通信仍 NOT_RUN。当前 CI 的 Chromium 使用离线 fixture，不等于真实站点/Windows Host 验收。
+- **交付边界**：PR 保持 Draft / TEST-ONLY；未合并、未发布、未制作安装包。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；本轮修复的任务级状态聚合、持久索引、Engine Run 汇总和下载证据回归均在同一 HEAD 通过；`NEW_ANTI_PATTERN=NONE`。
+
+---
+
+
 ## 2026-12-25｜PR102-BATCH-111｜Engine Run 汇总优先呈现混合失败/部分完成的待处理状态
 
 - **精确基线**：PR #102 HEAD `9bff8bc67eeb089ba002d0c1dbb41b4e520cc6e8`；OPEN / DRAFT / 未合并。
