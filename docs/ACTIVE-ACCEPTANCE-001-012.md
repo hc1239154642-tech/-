@@ -1,3 +1,13 @@
+## 2026-12-25｜PR102-BATCH-130｜不确定上传结果的只读恢复闭环
+
+- **基线**：PR #102 HEAD `0c51e1c9b160e7222d2bf1c6dbc8b59da581238a`；OPEN / DRAFT / 未合并。
+- **功能修正**：当本地图片上传已有真实 handoff 可能性但文件回执/结果路由尚未确认时，Google、Bing、Pinterest、Yandex 反向搜索可进入现有有界只读恢复器；只检查当前任务原标签页、当前结果路由、同一 document 与结果证据，不导航、不再次提交图片。
+- **安全边界**：没有 handoff 证据、任务已变化、已有结果或超过一次恢复准入均拒绝；`UploadConfirmation.retry` 仍拒绝对 `UPLOAD_HANDOFF_UNVERIFIED` 进行二次文件提交。读取失败仍保持不确定/失败，不伪造成功。
+- **回归**：扩展 `tests/main-v4-bing-google-context-recovery.cjs`，覆盖四引擎族的 uncertain-handoff 只读策略、无 handoff/任务失效/已有结果拒绝及禁止重复提交。
+- **状态**：源码、策略测试、Guard 精确 Blob pin 和本台账同批同步；真实站点/Windows Chrome 仍需独立验收。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-129｜上传交接证据边界修正
 
 - **基线**：PR #102 HEAD `4ff8e1cca1fc21bd25a67881723bb727f837380f`；OPEN / DRAFT / 未合并。

@@ -4,6 +4,7 @@ const fs=require('node:fs');
 const R=require('../search-result-readiness');
 const Read=require('../adapters/read-recovery');
 const Session=require('../adapters/upload-result-session');
+const UploadConfirmation=require('../adapters/upload-confirmation');
 const providers=[
  {id:'google-lens',family:'google',url:'https://lens.google.com/search?vsrid=google_12345678',key:'vsrid',token:'google_12345678'},
  {id:'bing-visual',family:'bing',url:'https://www.bing.com/search?bcid=bing_12345678&FORM=SBIIRP',key:'bcid',token:'bing_12345678'}
@@ -47,10 +48,18 @@ async function read(engine,url,session){
   A.equal(R.uploadResumeIdentity(p.id,p.url.replace(new URL(p.url).hostname,'evil.example')),null);
   const policy=Read.decide({family:p.family,category:'reverse',error:'RESULT_PARSE_EMPTY',localUpload:true,handoffPossible:true,hasResults:false,taskCurrent:true,attempt:0});
   A.equal(policy.allowed,true);A.equal(policy.mode,'read-only');
+  const uncertain=Read.decide({family:p.family,category:'reverse',error:'UPLOAD_HANDOFF_UNVERIFIED',localUpload:true,handoffPossible:true,hasResults:false,taskCurrent:true,attempt:0});
+  A.equal(uncertain.code,'UPLOAD_HANDOFF_UNVERIFIED');
+  A.equal(uncertain.allowed,true,'an uncertain handoff may only probe the existing result page');
+  A.equal(uncertain.mode,'read-only');
+  A.equal(Read.decide({family:p.family,category:'reverse',error:'UPLOAD_HANDOFF_UNVERIFIED',localUpload:true,handoffPossible:false,taskCurrent:true,attempt:0}).allowed,false);
+  A.equal(Read.decide({family:p.family,category:'reverse',error:'UPLOAD_HANDOFF_UNVERIFIED',localUpload:true,handoffPossible:true,taskCurrent:false,attempt:0}).allowed,false);
+  A.equal(Read.decide({family:p.family,category:'reverse',error:'UPLOAD_HANDOFF_UNVERIFIED',localUpload:true,handoffPossible:true,hasResults:true,taskCurrent:true,attempt:0}).allowed,false);
   A.equal(Read.decide({family:p.family,category:'reverse',error:'RESULT_CONTEXT_CHANGED',localUpload:true,handoffPossible:true,taskCurrent:true,attempt:0}).allowed,false);
   A.equal(Read.decide({family:p.family,category:'reverse',error:'RESULT_PARSE_EMPTY',localUpload:true,handoffPossible:false,taskCurrent:true,attempt:0}).allowed,false);
   A.equal(Read.decide({family:p.family,category:'reverse',error:'RESULT_PARSE_EMPTY',localUpload:true,handoffPossible:true,hasResults:true,taskCurrent:true,attempt:0}).allowed,false);
  }
+ A.equal(UploadConfirmation.retry({errorCode:'UPLOAD_HANDOFF_UNVERIFIED',phase:'HANDOFF_UNVERIFIED',attempt:0}).allowed,false,'uncertain handoff must never authorize a second file submission');
  console.log('PASS Bing and Google Lens require unique provider result identity before automatic replay');
  for(const p of providers){
   const engine={id:p.id,category:'reverse'};
