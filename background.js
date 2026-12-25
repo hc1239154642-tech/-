@@ -4331,7 +4331,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
      // separate committed manifest; never relabel the staged digest as commit proof.
      const committedManifest=state==="done"&&!retryValue?.partial
       ?await digestEngineResultManifest(engine.id,(current.images||[]).filter(image=>image.engineId===engine.id),
-       {taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId,region,
+       {taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId:engine.id,region,
         attemptId,managerTaskId,managerGeneration:group.generation,engineRunId:JingSouIdentity.engineRunId(taskId,engine.id)},
        "committed-image-set"):null;
      const runOptions={now:Date.now(),phase:evidenceMatches&&typeof evidence.phase==="string"?evidence.phase:"manager-"+state,
