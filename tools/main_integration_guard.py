@@ -87,7 +87,7 @@ AUTHORIZED = {
     },
     'download-disk-evidence.js': {
         'before': None,
-        'after': ('100644', '38b0ef24eeb4964d6ee3b7d0229c3aa8111d4c52'),
+        'after': ('100644', '57cfb662fbb1058ab0b25c727cb5c8ea9a43c17d'),
         'test': 'tests/download-disk-evidence.cjs',
         'test_blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477'),
     },
@@ -3655,7 +3655,7 @@ PINNED_FILES = (
     ('tests/manual-learning-handoff-ui.cjs', '8a66ca295ec67b95eac33e34890720fc25dd4775'),
     ('tests/learner-state-persistence.cjs', 'b1b733ebe654b482a3a3a7bf959c09bcc929f6c4'),
     ('tests/cross-module-storage-download-regression.cjs', '6de5337b4902bbb52e317dcfc38d7fc82a1c93e7'),
-    ('download-disk-evidence.js', '38b0ef24eeb4964d6ee3b7d0229c3aa8111d4c52'),
+    ('download-disk-evidence.js', '57cfb662fbb1058ab0b25c727cb5c8ea9a43c17d'),
     ('tests/download-disk-evidence.cjs', '134199cc96278619717f62dbfd6db849838e7477'),
     ('tests/recovery-gallery-storage.cjs', '931978e3b22eae6a710e26d72419a235216b5179'),
     ('tests/kz-native-host-contract.cjs', 'de511004e2b443dfa466091ea2ea527a092f85bb'),
