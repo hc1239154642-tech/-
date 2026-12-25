@@ -99,7 +99,7 @@
  const queryDeepSnapshot=(root,selector,frames=false)=>{
   const queue=[],queued=new Set(),seen=new Set(),found=[],reasons=[];
   const MAX_SCOPES=16,MAX_NODES=2500,MAX_FRAMES=2500;
-  let scannedNodes=0,scannedFrames=0,excludedCrossOriginFrames=0,stop=false;
+  let scannedNodes=0,scannedFrames=0,excludedCrossOriginFrames=0,excludedUnreadableFrames=0,stop=false;
   const mark=reason=>{if(!reasons.includes(reason))reasons.push(reason);};
   const enqueue=scope=>{
    if(!scope||seen.has(scope)||queued.has(scope))return;
@@ -125,12 +125,12 @@
       if(++scannedFrames>MAX_FRAMES){mark("frame-scan-limit");stop=true;break;}
       try{
        const doc=frame.contentDocument;
-       if(!doc){mark("frame-unreadable");continue;}
+       if(!doc){excludedUnreadableFrames++;mark("frame-unreadable");continue;}
        const origin=doc.location?.origin;
-       if(!origin){mark("frame-origin-unreadable");continue;}
+       if(!origin){excludedUnreadableFrames++;mark("frame-origin-unreadable");continue;}
        if(origin!==root.location?.origin){excludedCrossOriginFrames++;mark("frame-cross-origin");continue;}
        enqueue(doc);
-      }catch{mark("frame-query-failed");}
+      }catch{excludedUnreadableFrames++;mark("frame-query-failed");}
      }
     }catch{mark("frame-query-failed");}
    }
@@ -144,9 +144,9 @@
   }
   if(queue.length)mark("scope-limit");
   return {items:[...new Set(found)],complete:reasons.length===0,truncationReasons:reasons,
-   scopeCount:seen.size,scannedNodes,scannedFrames,excludedCrossOriginFrames};
+   scopeCount:seen.size,scannedNodes,scannedFrames,excludedCrossOriginFrames,excludedUnreadableFrames,excludedFrames:excludedCrossOriginFrames+excludedUnreadableFrames};
  };
- const incompleteProbe=(snapshot,metrics={})=>({status:"ambiguous",metrics:{...metrics,probeComplete:false,probeIncomplete:true,truncated:true,truncationReasons:snapshot.truncationReasons||[],scopeCount:snapshot.scopeCount||0,scannedNodes:snapshot.scannedNodes||0,scannedFrames:snapshot.scannedFrames||0,observed:snapshot.items?.length||0}});
+ const incompleteProbe=(snapshot,metrics={})=>({status:"ambiguous",metrics:{...metrics,probeComplete:false,probeIncomplete:true,truncated:true,truncationReasons:snapshot.truncationReasons||[],scopeCount:snapshot.scopeCount||0,scannedNodes:snapshot.scannedNodes||0,scannedFrames:snapshot.scannedFrames||0,excludedCrossOriginFrames:snapshot.excludedCrossOriginFrames||0,excludedUnreadableFrames:snapshot.excludedUnreadableFrames||0,excludedFrames:snapshot.excludedFrames||0,observed:snapshot.items?.length||0}});
  const descendants=root=>queryDeepSnapshot(root,"button,[role='button'],a[role='button'],label[for],span[role='button'],[class*='CbirButton' i],[class*='SearchByImage' i]");
  const rankedInputSurface=(root,engine)=>{
   const fileProbe=queryDeepSnapshot(root,"input[type='file']");
@@ -353,7 +353,37 @@ function chooseControl(root,engine){
 
  // R3.8: real-host DOM fixtures, independent of translated text and CSS visibility.
  // Exact identity must be unique; disabled/capture/profile inputs never win.
- function exactHostInput(type,root){
+ function googleFrameCoverage(root){
+ const reasons=[];let scannedFrames=0,excludedCrossOriginFrames=0,excludedUnreadableFrames=0;
+ const mark=reason=>{if(!reasons.includes(reason))reasons.push(reason);};
+ try{
+  const frames=[...(root.querySelectorAll("iframe")||[])];
+  if(frames.length>2500){scannedFrames=2500;mark("frame-scan-limit");}
+  else{
+   const rootOrigin=root.location?.origin||"";
+   for(const frame of frames){
+    scannedFrames++;
+    try{
+     const doc=frame.contentDocument;
+     if(!doc){
+      const frameSrc=String(frame?.getAttribute?.("src")||frame?.src||"").trim();
+      let frameOrigin="";try{if(frameSrc&&rootOrigin)frameOrigin=new URL(frameSrc,rootOrigin+"/").origin;}catch{}
+      if(frameOrigin&&frameOrigin!=="null"&&frameOrigin!==rootOrigin){excludedCrossOriginFrames++;mark("frame-cross-origin");}
+      else{excludedUnreadableFrames++;mark("frame-unreadable");}
+      continue;
+     }
+     const origin=doc.location?.origin;
+     if(!origin){excludedUnreadableFrames++;mark("frame-origin-unreadable");continue;}
+     if(origin!==rootOrigin){excludedCrossOriginFrames++;mark("frame-cross-origin");}
+    }catch{excludedUnreadableFrames++;mark("frame-query-failed");}
+   }
+  }
+ }catch{mark("frame-query-failed");}
+ return {scannedFrames,excludedCrossOriginFrames,excludedUnreadableFrames,
+  excludedFrames:excludedCrossOriginFrames+excludedUnreadableFrames,
+  probeComplete:reasons.length===0,probeIncomplete:reasons.length>0,truncated:reasons.length>0,truncationReasons:reasons};
+}
+function exactHostInput(type,root){
    const exactSelector=type==="pinterest"?"input#lens-file-upload[type=file],input[data-test-id='lens-file-upload'][type=file]":type==="lenso"?"input.upload-input[type=file]":"";
    // Provider-owned stable identifiers are queried directly before the bounded
    // whole-document census. Large unrelated feeds must not hide a positively
@@ -397,12 +427,12 @@ function chooseControl(root,engine){
       // the upload session. Google's hidden encoded_image input is a sibling
       // in the supplied DOM, so do not require it to be a modal descendant.
       if(googleUploadModal){
-       const modalMetrics={...metrics,probeComplete:true,probeIncomplete:false,probeStrategy:"google-upload-modal-exact",scannedFrames:0,excludedCrossOriginFrames:0};
+       const modalMetrics={...metrics,...googleFrameCoverage(root),probeStrategy:"google-upload-modal-exact"};
        return input.files?.length?{status:"busy",input,metrics:modalMetrics}:{status:"input-ready",input,metrics:modalMetrics};
       }
       // Preserve same-origin iframe uniqueness checks, but do not let an
       // unreadable/cross-origin iframe veto the actionable top-document input.
-      const frameMatches=[];let scannedFrames=0,excludedCrossOriginFrames=0;const frameFailures=[];
+      const frameMatches=[];let scannedFrames=0,excludedCrossOriginFrames=0,excludedUnreadableFrames=0;const frameFailures=[];
       const markFrameFailure=reason=>{if(!frameFailures.includes(reason))frameFailures.push(reason);};
       try{
        const frames=[...(root.querySelectorAll("iframe")||[])];
@@ -423,14 +453,14 @@ function chooseControl(root,engine){
           let frameOrigin="";
           try{if(frameSrc)frameOrigin=new URL(frameSrc,rootOrigin+"/").origin;}catch{}
           if(frameOrigin&&frameOrigin!=="null"&&frameOrigin!==rootOrigin){excludedCrossOriginFrames++;continue;}
-          markFrameFailure("frame-unreadable");continue;
+          excludedUnreadableFrames++;markFrameFailure("frame-unreadable");continue;
          }
          const origin=doc.location?.origin;
-         if(!origin){markFrameFailure("frame-origin-unreadable");continue;}
+         if(!origin){excludedUnreadableFrames++;markFrameFailure("frame-origin-unreadable");continue;}
          if(origin!==rootOrigin){excludedCrossOriginFrames++;continue;}
          for(const node of doc.querySelectorAll("input[type='file']")||[])
           if(identity(node))frameMatches.push(node);
-        }catch{markFrameFailure("frame-query-failed");}
+        }catch{excludedUnreadableFrames++;markFrameFailure("frame-query-failed");}
        }
       }catch{markFrameFailure("frame-query-failed");}
       const exact=[input,...frameMatches];
@@ -439,9 +469,9 @@ function chooseControl(root,engine){
        rankedInputs:exact.filter(n=>safeFileInput(n,{allowFile:true})).length,
        probeComplete:frameFailures.length===0&&excludedCrossOriginFrames===0,
        probeIncomplete:frameFailures.length>0||excludedCrossOriginFrames>0,
-       truncationReasons:frameFailures,probeStrategy:"google-exact-main-document",scannedFrames,excludedCrossOriginFrames};
+       truncationReasons:frameFailures,probeStrategy:"google-exact-main-document",scannedFrames,excludedCrossOriginFrames,excludedUnreadableFrames,excludedFrames:excludedCrossOriginFrames+excludedUnreadableFrames};
       if(exact.length>1)return {status:"ambiguous",metrics:exactMetrics};
-      if(frameFailures.length)return incompleteProbe({items:exact,truncationReasons:frameFailures,scopeCount:1,scannedFrames},exactMetrics);
+      if(frameFailures.length)return incompleteProbe({items:exact,truncationReasons:frameFailures,scopeCount:1,scannedFrames,excludedCrossOriginFrames,excludedUnreadableFrames,excludedFrames:excludedCrossOriginFrames+excludedUnreadableFrames},exactMetrics);
       return input.files?.length?{status:"busy",metrics:exactMetrics}:{status:"input-ready",input,metrics:exactMetrics};
      }
      const providerIdentity=node=>type==="google"

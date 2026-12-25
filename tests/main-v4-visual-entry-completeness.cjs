@@ -89,7 +89,7 @@ const framedInput=input(),sameOriginDoc={location:{origin:'https://lens.google.c
 const framed=api.scan('google-lens',page([input()],[],[{contentDocument:sameOriginDoc}]));
 A.equal(framed.status,'ambiguous','same-origin iframe inputs participate in uniqueness');
 const unreadable=api.scan('google-lens',page([] ,[],[{contentDocument:null}]));
-A.equal(unreadable.status,'ambiguous');A.ok(unreadable.metrics.truncationReasons.includes('frame-unreadable'));
+A.equal(unreadable.status,'ambiguous');A.ok(unreadable.metrics.truncationReasons.includes('frame-unreadable'));A.equal(unreadable.metrics.excludedUnreadableFrames,1);A.equal(unreadable.metrics.excludedFrames,1);
 const crossOrigin=api.scan('google-lens',page([] ,[],[{contentDocument:{location:{origin:'https://other.example'},querySelectorAll:()=>[]}}]));
 A.equal(crossOrigin.status,'ambiguous');A.ok(crossOrigin.metrics.truncationReasons.includes('frame-cross-origin'));
 const crossOriginWithExact=api.scan('google-lens',page([input()],[],[{contentDocument:{location:{origin:'https://other.example'},querySelectorAll:()=>[]}}]));
@@ -121,7 +121,7 @@ const mixedIncomplete=api.scan('google-lens',page([input()],[],[
  {contentDocument:{location:{origin:'https://other.example'},querySelectorAll:()=>[]}},
  {contentDocument:null}
 ]));
-A.equal(mixedIncomplete.status,'ambiguous');A.ok(mixedIncomplete.metrics.truncationReasons.includes('frame-unreadable'));
+A.equal(mixedIncomplete.status,'ambiguous');A.ok(mixedIncomplete.metrics.truncationReasons.includes('frame-unreadable'));A.equal(mixedIncomplete.metrics.excludedUnreadableFrames,1);A.equal(mixedIncomplete.metrics.excludedCrossOriginFrames,1);A.equal(mixedIncomplete.metrics.excludedFrames,2);
 const shadowMatches=Array.from({length:91},()=>input());
 const shadowDoc={querySelectorAll(selector){if(selector==="input[type='file']")return shadowMatches;return [];}};
 const shadowSelectorIncomplete=api.scan('google-lens',page([],[{shadowRoot:shadowDoc}]));

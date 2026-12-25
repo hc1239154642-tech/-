@@ -77,10 +77,11 @@ const root=(inputs,buttons=[],id="google-lens")=>({
  // The user-observed encoded_image input is a document-level sibling of QdEQIc.
  const modalFile=fake({name:"encoded_image",accept:"image/avif,image/bmp,image/heic,image/heif,image/jpeg,image/png,image/tiff,image/webp,.heic,.heif",explicit:true});
  const siblingRoot=root([modalFile],[],"google-lens-hk"),siblingQuery=siblingRoot.querySelectorAll;
- siblingRoot.querySelectorAll=s=>s==="div[jsname='QdEQIc']"?[googleUploadModal]:siblingQuery(s);
+ const modalUnreadableFrame={contentDocument:null,src:""};
+ siblingRoot.querySelectorAll=s=>s==="div[jsname='QdEQIc']"?[googleUploadModal]:s==="iframe"?[modalUnreadableFrame]:siblingQuery(s);
  const siblingHit=api.scan("google-lens-hk",siblingRoot);
- check(siblingHit.status==="input-ready"&&siblingHit.input===modalFile&&siblingHit.metrics.googleUploadModalScoped===true&&siblingHit.metrics.googleUploadModalInputAssociated===true,
-  "Google QdEQIc with tAPGc associates the unique sibling encoded_image input");n++;
+ check(siblingHit.status==="input-ready"&&siblingHit.input===modalFile&&siblingHit.metrics.googleUploadModalScoped===true&&siblingHit.metrics.googleUploadModalInputAssociated===true&&siblingHit.metrics.excludedUnreadableFrames===1&&siblingHit.metrics.excludedFrames===1&&siblingHit.metrics.probeComplete===false,
+  "Google QdEQIc with tAPGc preserves exact file association and counts unreadable iframes without blocking the main-document input");n++;
  const missingTriggerModal={...googleUploadModal,querySelectorAll:()=>[]};
  const noTriggerRoot=root([modalFile],[],"google-lens-hk"),noTriggerQuery=noTriggerRoot.querySelectorAll;
  noTriggerRoot.querySelectorAll=s=>s==="div[jsname='QdEQIc']"?[missingTriggerModal]:noTriggerQuery(s);

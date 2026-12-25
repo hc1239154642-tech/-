@@ -780,11 +780,16 @@ function recordEngineDiagnostic(entry) {
       ?entry.searchStrategy:"unknown";
     if (entry.metrics && typeof entry.metrics === "object") {
       safe.metrics = {};
-      for (const key of ["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex","parsed","merged","firstResultMs","firstBatchParsed","firstBatchAdded","firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages"]) {
+      for (const key of ["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex","parsed","merged","firstResultMs","firstBatchParsed","firstBatchAdded","firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages","fileInputs","eligibleInputs","rankedInputs","entryControls","handoffAttempted","fileInputAccepted","probeComplete","probeIncomplete","truncated","scopeCount","scannedNodes","scannedFrames","excludedCrossOriginFrames","excludedUnreadableFrames","excludedFrames","googleUploadModalCount","googleUploadModalTriggerCount","googleUploadModalScoped","googleUploadModalInputAssociated","observed"]) {
         const n = Number(entry.metrics[key]);
         // Preserve genuine long upload/CBIR waits: a 126-second failure must
         // not be exported as 100 seconds. Counts remain bounded separately.
         if(Number.isFinite(n)&&n>=0) safe.metrics[key]=Math.min(key.endsWith("Ms")?600000:100000,n);
+      }
+      const allowedProbeReasons=new Set(["root-unavailable","scope-limit","root-selector-limit","shadow-selector-limit","frame-scan-limit","frame-unreadable","frame-origin-unreadable","frame-cross-origin","frame-query-failed","selector-query-failed","scope-scan-limit","scope-scan-failed"]);
+      if(Array.isArray(entry.metrics.truncationReasons)){
+        const reasons=[...new Set(entry.metrics.truncationReasons.filter(reason=>allowedProbeReasons.has(reason)))].slice(0,16);
+        if(reasons.length)safe.metrics.truncationReasons=reasons;
       }
       // No image URL, page URL, query, filename, or upload bytes are logged.
     }
