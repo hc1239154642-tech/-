@@ -6,6 +6,7 @@
 - **新增回归**：新增完整报告序列化断言，确认 Google 弹窗/触发器计数、文件控件关联布尔值、不可读 iframe 数量从事件 metrics 经 `normalizeEvent` 保留到最终 BugChain timeline；注入 URL、token、data URL、文件控件原始标识等负向样本，确认不泄漏。Bing/Pinterest 正常上传路径未改写；Google 模态绑定和结果 Document fail-closed 未放宽。
 - **同批既有源码覆盖**：当前精确 PR merge-checkout 的 CJS 报告已包含 `main-v4-visual-upload-recovery.cjs`、`main-v4-visual-entry-completeness.cjs`、`main-v4-bing-google-context-recovery.cjs`、`engine-run-manager.cjs`、`multi-engine-task-runtime.cjs`、`cross-engine-source-provenance.cjs`、`page-image-extraction.cjs`、`page-image-details.cjs`、`google-image-source-gallery-chain.cjs` 等测试；报告 394/394 PASS。Main V4 另完成原生 Chromium 上传身份、17 项 Python DOM、网页提取事务与图库身份、IndexedDB 下载验证；Download Evidence 与七页面离线 DOM 工作流均 SUCCESS。此证据证明离线/自动化契约，不代表 Windows Chrome 或真实外站上传回执。
 - **未关闭状态**：HOST-R2-17 六地区 Google 实站上传仍 PARTIAL；HOST-R2-18 真实 Google Document 更替复现仍 REGRESSION_FAIL，保留首批50张部分结果且不自动重绑的自动化保护不替代新 BugChain；HOST-R2-16、YANDEX-KZ-HOME-CAMERA-01、UX-LEARN-01、UX-GALLERY-VERIFY-01 保持 OPEN/PARTIAL；分页续采/详情页/来源证据仍需真实网页、关闭重开、并发和宿主验证。I01–I12、27 RAW、历史失败记录不重写。
+- **TEST-ONLY 构建防提前触发**：用户明确要求本批完成前不得打包。已将 `.github/workflows/browser-test-package.yml` 从分支 `push` 自动触发改为仅保留手动 `workflow_dispatch`；旧的 push 触发运行应因 PR HEAD 前移而无法通过精确 HEAD 校验。只有本批全部源码、集成和回归准入完成后才人工触发唯一测试包。
 - **本轮新增提交状态**：BugChain 语义别名与端到端测试已提交（`159ebfeb174095426592aa6af96149ba53802a17`、`dbf81a163efa1e8366fe2978d8236646296c067b`）；Guard 相关源码/测试 Blob pins 已更新（`4f89aae79e90688809e716b78dd547e2604e135a`）。完整 Guard、Main V4、Download Evidence 和 CJS 结果仍以最新 HEAD 实际 CI 为准；不清空历史、不自动重放不确定上传、不合并、不发布。TEST-ONLY 包仅在本轮源码与全部前置工作流重新通过后评估。
 
 ---
