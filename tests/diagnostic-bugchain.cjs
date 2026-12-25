@@ -1,6 +1,7 @@
 'use strict';
 const A=require('node:assert/strict');
 const fs=require('node:fs');
+const vm=require('node:vm');
 const B=require('../diagnostic-bugchain');
 const diagnosticsUi=fs.readFileSync('diagnostics.js','utf8');
 const background=fs.readFileSync('background.js','utf8');
@@ -117,4 +118,60 @@ function report(events,logs=[]) {
   for(const secret of ['https://private.example','token=secret','data:image','encoded_image='])A.equal(serialized.includes(secret),false);
   console.log('PASS Google Lens DOM counters and iframe diagnostics survive full BugChain report serialization with privacy fence');
 }
+
+(async()=>{
+  const recorderStart=background.indexOf("function recordEngineDiagnostic(entry)");
+  const recorderEnd=background.indexOf("\\n\\nchrome.runtime.onConnect",recorderStart);
+  A.ok(recorderStart>=0&&recorderEnd>recorderStart,"production diagnostic recorder must be extractable");
+  const recorderSource=background.slice(recorderStart,recorderEnd);
+  const persisted={diagnosticLogs:[],engineHealth:{}};
+  const input={
+    taskId:"google-upload-diagnostic-task",engineId:"google-lens-au",engineName:"Google Lens",
+    stage:"GOOGLE_UPLOAD_PROBE",status:"failed",durationMs:1200,count:0,
+    error:"https://private.example/upload?token=secret",
+    metrics:{
+      fileInputs:1,eligibleInputs:1,rankedInputs:1,entryControls:1,
+      handoffAttempted:1,fileInputAccepted:1,probeComplete:false,probeIncomplete:true,
+      truncated:true,scopeCount:1,scannedNodes:12,scannedFrames:3,
+      excludedCrossOriginFrames:1,excludedUnreadableFrames:2,excludedFrames:3,
+      googleUploadModalCount:1,googleUploadModalTriggerCount:1,
+      googleUploadModalScoped:1,googleUploadModalInputAssociated:1,observed:1,
+      truncationReasons:["frame-cross-origin","frame-query-failed","https://private.example/?token=secret","private-unlisted-reason"]
+    }
+  };
+  const context={
+    input,diagnosticQueue:Promise.resolve(),
+    chrome:{storage:{local:{
+      get:async()=>({diagnosticLogs:persisted.diagnosticLogs,engineHealth:persisted.engineHealth}),
+      set:async value=>Object.assign(persisted,value)
+    }}},
+    crypto:{randomUUID:()=>"google-upload-diagnostic-id"},
+    navigator:{userAgent:"Chrome/142"},
+    JingSouEngineHealth:{observation:()=>({status:"failed"})},
+    console:{error:error=>{throw error;}}
+  };
+  const completion=vm.runInNewContext(recorderSource+"\\nrecordEngineDiagnostic(input);",context);
+  await completion;
+  const safe=persisted.diagnosticLogs[0];
+  A.ok(safe,"production recordEngineDiagnostic must persist the Google diagnostic");
+  for(const [key,value] of Object.entries({
+    googleUploadModalCount:1,googleUploadModalTriggerCount:1,
+    googleUploadModalScoped:1,googleUploadModalInputAssociated:1,
+    excludedUnreadableFrames:2,excludedCrossOriginFrames:1,excludedFrames:3,
+    scannedFrames:3,fileInputs:1,handoffAttempted:1,fileInputAccepted:1
+  }))A.equal(safe.metrics[key],value,"production storage allowlist must preserve "+key);
+  A.deepEqual(safe.metrics.truncationReasons,["frame-cross-origin","frame-query-failed"]);
+  const storedJson=JSON.stringify(persisted);
+  for(const secret of ["https://private.example","token=secret","data:image","encoded_image="])A.equal(storedJson.includes(secret),false);
+  const full=B.buildReport({events:[],logs:persisted.diagnosticLogs,taskId:input.taskId,version:"4.0.0.28",limit:150});
+  const timelineMetrics=full.chains[0].timeline[0].metrics;
+  A.equal(timelineMetrics.googleQdEQIcPopupCount,1);
+  A.equal(timelineMetrics.googleTAPGcTriggerCount,1);
+  A.equal(timelineMetrics.googleFileControlAssociated,true);
+  A.equal(timelineMetrics.unreadableIframeCount,2);
+  const reportJson=JSON.stringify(full);
+  for(const secret of ["https://private.example","token=secret","data:image","encoded_image="])A.equal(reportJson.includes(secret),false);
+  console.log("PASS production recordEngineDiagnostic storage -> BugChain timeline round-trip; Google counters, unreadable iframe count and privacy fence");
+})().catch(error=>{console.error(error);process.exitCode=1;});
+
 console.log('TOTAL 5 bug-chain operation-boundary/privacy regressions PASS');
