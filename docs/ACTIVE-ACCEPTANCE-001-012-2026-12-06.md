@@ -3,9 +3,14 @@
 - **基线**：PR #102 HEAD `60afe983d4603420ba6f4795eadd5150a2972fbc`；CJS Artifact `17815857232`：393/394 PASS、1 FAIL。唯一失败为 `multi-engine-task-runtime.cjs`：状态已进入 collecting 后，模拟 provider partial 携带 unconfirmed receipt，系统以通用 `ENGINE_RUN_TRANSITION_FORBIDDEN` 拒绝回退，而测试要求专用回执错误。
 - **根因**：BATCH-61 已阻止 stale pending 回退并让 r15-s61 upload replay 通过；但专用回执错误条件只覆盖 handoff-uncertain，未覆盖已经进入 waiting-result/collecting/partial/succeeded 的已推进 attempt。
 - **修复**：当同一 attempt 已推进到 handoff-uncertain 或更后阶段，而 provider 又报告 partial/done/success/no-results 且回执未确认时，统一抛出 `ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED`；不允许回执从 confirmed 退回 unconfirmed，也不把它转成成功或普通失败。
-- **回归结果**：上一轮 393/394 中的 r15-s61-upload-replay 已通过；本批需新 HEAD 再跑完整 CJS、Main V4、Download Evidence、Workflow Syntax。
-- **本批状态**：runtime `638a8450788f189b56a4b5f247784f4901a5f842` / focused assertion `28df840dcf85301d6a716f7920fa1644d23a6c14` patched；Guard pins 与新 HEAD CI 待执行。旧 HEAD 393/394 不继承。
-- **实机边界**：Windows/真实网站/Native Host 仍 NOT_RUN。
+- **回归结果（精确 HEAD `7875931354af2f194b6c049752dff5bc626f72d7`）**：
+  - Main V4 initial integration admission Run `51702701704` SUCCESS；原始 CJS differential `394/394 PASS`，0 failed / 0 missing；Detail-page/cross-engine provenance、M144、Alpha4、M149、Native Chromium upload identity、17 Python DOM、Gallery eight-action、B05/B06、双设置页统一管理器、七页面关联 DOM/Chromium 等全部适用步骤通过。
+  - Download evidence consistency Run `51702701724` SUCCESS；download-evidence-regression 与 Seven-page V4 UI/offline DOM 两个 Job 均 SUCCESS。Engine registry/capability/fair scheduler 82 项、manager 13/13、暂停恢复 22/22、批量恢复/下载证据与跨模块回归均通过。
+  - Workflow syntax Run `51702701694` SUCCESS。
+  - 证据工件：Main V4 admission `17816445089`（2,153,754 bytes）；完整 CJS differential `17815803145`（218,993 bytes）；七页面 UI/DOM `17815917974`（1,934,923 bytes）。均为当前 HEAD 对应运行产物，尚未下载逐文件复核。
+- **本批状态**：runtime `638a8450788f189b56a4b5f247784f4901a5f842` / focused assertion `28df840dcf85301d6a716f7920fa1644d23a6c14` 已通过上述精确 HEAD 自动化回归；SOURCE/INTEGRATION/AUTOMATED-CI=PASS。自动化证据不等于实站或宿主验收。
+- **下一道门禁**：TEST-ONLY workflow 尚未触发。需在 [browser-test-package workflow](https://github.com/hc1239154642-tech/-/actions/workflows/browser-test-package.yml) 手动 Run workflow，`source_commit=7875931354af2f194b6c049752dff5bc626f72d7`；构建后核对 ZIP CRC、Manifest、BUILD-IDENTITY、source SHA 与包 SHA-256，再进行 Windows Chrome/真实网站/Native Host 实测。
+- **实机边界**：Google 八地区、Pinterest JP/UK、Bing UK/AU、Yandex KZ/TR 的真实上传/回执/结果页、同任务恢复、跨引擎隔离、Worker/浏览器重启、安装回滚仍 NOT_RUN；I01–I12 仍按工作流报告保持 STATUS_NOT_PASS。
 
 ---
 
