@@ -106,7 +106,8 @@ const batchTaskSnapshot=structuredClone(runtimeSnapshot);
 const batchManagerId='batch-engine:12345678-1234-1234-1234-123456789012';
 const batchRuntime=TaskRuntime.transitionRun(TaskRuntime.createEngineRun({
  taskId:'gallery-task-1',taskCreatedAt:1700000000000,itemIndex:0,engineId:'google-lens',attemptId:'batch-attempt-1',
- engineRunId:'gallery-task-1:google-lens',managerTaskId:batchManagerId,managerGeneration:1700000000123,region:'en-GB'
+ engineRunId:'gallery-task-1:google-lens',managerTaskId:batchManagerId,managerGeneration:1700000000123,region:'en-GB',
+ evidenceRefs:[{kind:'source-input',sha256:'a'.repeat(64)}]
 },1700000000123),'uploading',{now:1700000000124,phase:'upload-handoff-pending',pageContext:{tabId:12,documentId:'batch-document-token'}});
 batchTaskSnapshot.engineStatuses['google-lens']={status:'searching',managerJob:{
  version:1,managerTaskId:batchManagerId,managerGeneration:1700000000123,batchTaskId:'gallery-task-1',
