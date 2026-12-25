@@ -222,8 +222,8 @@ async function storageRoundTrip(images) {
     "gallery retry binds first-page and paginated staged results to the current attempt");
   A.match(background,/digestEngineResultManifest\(engine\.id,stagedRows,retryRunContext,"staged-image-set"\)/,
     "retry checkpoints retain an attempt-bound staged result manifest");
-  A.match(background,/manifest=evidence\.resultManifest[\s\S]{0,300}evidenceRefs\.push\(manifest\)/,
-    "retry manager persists staged manifest evidence into Engine Run v2");
+  A.match(background,/galleryRetryManifestEvidenceRefs\(evidence,state,retryValue\?\.partial===true\)/,
+    "retry manager preserves checkpoint manifests and adds committed readback evidence only after successful gallery write");
   A.match(background,/digestEngineResultManifest\(engine\.id,\(current\.images\|\|\[\]\)\.filter\(image=>image\.engineId===engine\.id\)/,
     "successful gallery retry commits a result manifest over the persisted result cards");
   A.match(background,/persistManagerJobState\("done",null,retryValue\?\.partial\?"partial":null\)/,
