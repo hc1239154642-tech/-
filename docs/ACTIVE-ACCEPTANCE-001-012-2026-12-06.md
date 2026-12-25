@@ -1,3 +1,16 @@
+## 2026-12-25｜PR102-BATCH-96｜retry final-write 12 场景提供匹配的历史 Engine Run
+
+- **精确基线**：PR #102 HEAD `7bd176c44493734e9c31e7f035aaeb16d5d6c3ee`；OPEN / DRAFT / 未合并。
+- **失败证据**：Download Evidence Run `51725692777` / Job `159902728123` 的日志：`main-v4-retry-final-write-fence.cjs` 12 场景仅 1 PASS；其余 stable、initial/staged/commit/failure generation/lease、normal-failure、commit-document/pending 均因 `ENGINE_RUN_CONTEXT_MANAGER_MISMATCH` 被拒绝。
+- **根因**：该测试的 `retryLiveEngine` VM fixture 仍用孤立图库状态 `engineStatuses.E={status:"done"}`，没有 `managerJob.runtimeVersion=2` 和同 task/generation/engine 的 Engine Run v2 runtime。生产 retry 入口按新增身份契约拒绝无来源的重试，属于 fixture 不再符合真实任务合同，不是放宽生产身份门禁的理由。
+- **修复**：为 E 引擎建立 task=T、createdAt=1、itemIndex=null、attempt/manager/generation/engineRunId 全匹配的真实 Engine Run v2；按 queued→preparing→uploading→waiting-result→collecting→succeeded 建立历史 runtime，并把同一身份写入 managerJob。所有 12 个 CAS/final-write 场景复用这份真实先前任务身份；generation/lease fault 仍在后续写入阶段触发。
+- **测试 Blob**：`tests/main-v4-retry-final-write-fence.cjs` `3483c44d90535e1c26d594f9a96cdebb942271ef`。
+- **状态**：RETRY_FIXTURE_IDENTITY_BOUND / GUARD_PIN_PENDING / CI_PENDING；新 HEAD 重跑 Main V4、Download Evidence、Workflow Syntax。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；保持生产 fail-closed 语义，用真实 manager/runtime fixture 替代孤立任务；`NEW_ANTI_PATTERN=NONE`。
+- **未完成**：Windows Chrome 真实重试/多站回执、Worker/浏览器崩溃恢复、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-95｜retry final-write helper 提取修正转义后的换行边界
 
 - **精确基线**：PR #102 HEAD `b17c2fb7630544fab20faf390d3d32e9be032489`；OPEN / DRAFT / 未合并。
