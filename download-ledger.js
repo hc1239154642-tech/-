@@ -49,7 +49,8 @@ function validateSourceRunFields(out){
    throw Error("INVALID_SOURCE_RUN_CONTEXT_MANIFEST");
   const rows=JSON.parse(out.sourceRunContextManifest),keys={sourceAttemptId:"attemptId",sourceEngineRunId:"engineRunId",sourceManagerTaskId:"managerTaskId",
    sourceRegion:"region",sourceManagerGeneration:"managerGeneration",sourceItemIndex:"itemIndex"};
-  for(const [field,key] of Object.entries(keys))if(out[field]!==undefined&&!rows.some(row=>row[key]===out[field]))
+  const supplied=Object.entries(keys).filter(([field])=>out[field]!==undefined);
+  if(supplied.length&&!rows.some(row=>supplied.every(([field,key])=>row[key]===out[field])))
    throw Error("INVALID_SOURCE_RUN_CONTEXT_BINDING");
  }else if(status==="engine-run-verified"||out.sourceRunContextSha256||out.sourceAttemptId||out.sourceEngineRunId)
   throw Error("INVALID_SOURCE_RUN_CONTEXT_MISSING");
