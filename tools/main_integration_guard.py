@@ -24,7 +24,7 @@ AUTHORIZED = {
         'before': ('100644', '1f54503d580f9e1f0df5638e3d7621e820fd1551'),
         'after': ('100644', 'f176050e1e363f81856b5c744e224dd6daef6f80'),
         'tests': [{'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')},
-                  {'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', '80d47efb15d80ba017478784ced932970b28a7ef')}],
+                  {'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', '7ff5a67a03474afaa292379d89155c44d8579c6a')}],
     },
     'tests/wf-hd-batch-resume.cjs': {
         'before': ('100644', '1338ad067bf7462b4def3de646c150fe5994ddb8'),
@@ -1454,11 +1454,11 @@ AUTHORIZED = {
     },
     'diagnostic-bugchain.js': {
         'before': ('100644', 'a6c2c83f55efe4a9f4a39025cbcc9964affe9491'),
-        'after': ('100644', '9c3e8fc99d2f778d29b02ffcdf92f57ea6793b35'),
+        'after': ('100644', 'bf29f3ddc420985b75b133771370598253936666'),
         'tests': [
             {'path': 'tests/main-v4-selected-image-preparer-dimensions.cjs', 'blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d')},
             {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
-            {'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', '8878e79f8082a75d1a75c72f9e98858f4d205a8f')},
+            {'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', '7ff5a67a03474afaa292379d89155c44d8579c6a')},
         ],
 
 
