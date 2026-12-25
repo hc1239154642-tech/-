@@ -199,7 +199,7 @@ A.ok(background.includes('evidenceRefs:[...sourceInputEvidence,...evidenceRefs,.
  'run evidence combines source, checkpoint and committed readback manifest evidence');
 A.ok(background.includes('taskCreatedAt=null,itemIndex=null'),'batch engine runs require a task generation and input index');
 A.ok(background.includes('JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt,itemIndex'),'batch inputs get an independent attempt-scoped engine run');
-A.ok(background.includes('function syncEngineRunStatuses()'),'batch engine lifecycle is persisted with each progress checkpoint');
+A.ok(background.includes('function syncEngineRunStatuses(target=statuses)'),'batch engine lifecycle is persisted with each progress checkpoint');
 A.ok(background.includes('JingSouTaskRuntime.transitionFromEngineStatus(job.runtime,st'),'batch and live search share the same state transition adapter');
 A.ok(/manager\.batchGeneration===t\.createdAt&&\s*manager\.itemIndex===item\.index/.test(background),'batch restart recovery binds interrupted runs to exact input generation and index');
 A.ok(background.includes('recovery:"manual-resume"'),'batch worker restart preserves a manual-resume gate per engine');
