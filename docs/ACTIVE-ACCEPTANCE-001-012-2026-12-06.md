@@ -1,4 +1,18 @@
 
+## 2026-12-25｜PR102-BATCH-113｜拒绝 manager=done 与非终态 Engine Run 的不一致快照
+
+- **精确基线**：PR #102 HEAD `e6ef7f0f1ffc8410a17eb163e2f532bfee43bb8d`；OPEN / DRAFT / 未合并。
+- **边界缺陷**：BATCH109 已处理 manager 非 done，BATCH106 已处理 runtime 的 partial/failed/handoff uncertainty；仍有一类损坏快照：外层 status=done、manager.state=done，但 runtimeVersion=2 的 runtime.state 仍为 queued/preparing/uploading/waiting-result/collecting。旧 attention 集未包含这些 active states，因此任务级汇总与持久索引可能把非终态运行误报为已保存完成。
+- **生产修复**：任务中心把 manager=done 但 runtime 不属于 `succeeded/cancelled` 的有效 v2 状态作为 attention；持久索引同时检查 manager v1 非 done 状态，以及 manager v2 done + runtime 非终态。只允许 `succeeded/cancelled` 作为 manager done 下的已解决 runtime；不自动重放。
+- **新增反例**：task-center：manager done + runtime collecting => 需人工核对；durable index：manager done + runtime queued/preparing/uploading/waiting-result/collecting/partial/failed/handoff-uncertain/result-timeout/paused/recovering/interrupted => interrupted + requiresUserAction；manager running + runtime succeeded + 外层 done 也必须保持可操作。
+- **精确 Blob**：`tasks.js` `fc6bf3d9109f86c7ec4195160b2c4c41046b4387`；`persistent-task-queue.js` `42d32185a6bd8679b1647348ffd238807d571f78`；`tests/main-v4-gallery-retry-generation.cjs` `a112ed1ba396243ea01ff9faa227c117cc8d02ac`；`tests/main-v4-concurrent-engine-recovery.cjs` `8b5ca8b6d325dcb1a19b6108dda2f5643f00c7e9`。
+- **状态**：MANAGER_RUNTIME_TERMINAL_CONSISTENCY_FIXED / TASK_CENTER_AND_DURABLE_INDEX_NEGATIVES_ADDED / GUARD_PIN_PENDING / CI_PENDING。
+- **实机边界**：Windows Chrome 真实 Google/Bing/Yandex/Pinterest 上传与回传、真实 Worker/浏览器崩溃重启、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；manager、runtime、gallery 外层状态三层一致性闭合；`NEW_ANTI_PATTERN=NONE`。
+
+---
+
+
 ## 2026-12-25｜PR102-BATCH-112｜当前多引擎状态修复后的全套自动化集成回归
 
 - **精确代码基线**：PR #102 HEAD `7aa6333906fdc47def1215e503ff2336f32e8ac6`；OPEN / DRAFT / 未合并。
