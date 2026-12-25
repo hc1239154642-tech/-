@@ -103,16 +103,22 @@ const retryRefs=append.galleryRetryManifestEvidenceRefs({
   resultManifest:{kind:"staged-image-set",count:1,sha256:attemptHash}
 },"done",false);
 A.deepEqual(retryRefs,[{kind:"committed-image-set",sha256:committedHash,count:4},
-  {kind:"staged-image-set",sha256:stagedHash,count:1},{kind:"committed-image-set",sha256:attemptHash,count:1}],
-  "successful Gallery Retry promotes only its current attempt manifest while retaining prior committed-set evidence");
+  {kind:"staged-image-set",sha256:stagedHash,count:1},{kind:"staged-image-set",sha256:attemptHash,count:1}],
+  "Gallery Retry keeps the current attempt manifest staged until durable gallery readback is verified");
 const partialRetryRefs=append.galleryRetryManifestEvidenceRefs({
   resultManifest:{kind:"staged-image-set",count:1,sha256:attemptHash}
 },"done",true);
 A.equal(partialRetryRefs[0].kind,"staged-image-set","partial retry never mislabels staged results as committed");
 A.ok(background.includes("galleryRetryManifestEvidenceRefs(evidence,state,retryValue?.partial===true)"),
   "Gallery Retry Engine Run consumes its current checkpoint manifest");
-A.ok(!background.includes('digestEngineResultManifest(engine.id,(current.images||[]).filter(image=>image.engineId===engine.id)'),
-  "Gallery Retry never hashes old attempts as if they belonged to the current attempt");
+A.ok(background.includes('const committedManifest=state==="done"&&!retryValue?.partial'),
+  "successful Gallery Retry creates a distinct committed manifest after gallery write");
+A.ok(background.includes('digestEngineResultManifest(engine.id,(current.images||[]).filter(image=>image.engineId===engine.id)'),
+  "committed manifest is computed from the persisted gallery readback for this engine");
+A.ok(background.includes('images:[...(current.images||[]).filter(image=>image.engineId!==engine.id),...staged.values()]'),
+  "successful retry replaces only this engine's old results before committed readback hashing");
+A.ok(background.includes('evidenceRefs:[...sourceInputEvidence,...evidenceRefs,...(committedManifest?[committedManifest]:[])]'),
+  "Engine Run evidence stores staged checkpoint and committed gallery manifests separately");
 A.deepEqual(rawSaved.sourcePages,["https://publisher.example/article/landscape?view=full"],"gallery append sanitizes sourcePages array before persistence");
 const runContext1={taskId:"batch-task-1",taskCreatedAt:1700000000100,itemIndex:2,engineId:"raw-source",region:"en-GB",
   attemptId:"attempt-1",managerTaskId:"manager-1",managerGeneration:1700000000101,engineRunId:"run-1"};
