@@ -1340,7 +1340,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/main-v4-lens-viewport-coverage.cjs', 'blob': ('100644', 'd95059e54d0737074b0a7f3d2e059492534fe74f')},
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'ec9e07936622b855bc53dad5b4de49ad94705bd4')},
-            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', 'a30459951af4fe9b4814b36b2dec98d93da5730a')},
+            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '1bdb58b9db4b9873e28fe0e784cd588d9a30c100')},
             {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', 'be9eba02e75b0b1efe1c55d247f158435e4ab3ab')},
             {'path': 'tests/r15-s63-r12-site-pagination-policy.cjs', 'blob': ('100644', '1bf15c0e2a69b108dbc2761c73b05e0cd8ac4847')},
             {'path': 'tests/v4-abcd-r12.cjs', 'blob': ('100644', 'b55236df03d8a115308ffe3314cd4d59a2f14edd')},
@@ -2518,7 +2518,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '884b36d4e549994cfd6b95ba211ff6bc4a8aee0e'),
+        'after': ('100644', '95e2ed87457d09cceae383ab9ce2cffc2e78b56e'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', 'be380febfdc5a3b70435627b31a50683a410dd58')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', 'd5bd1f369eec7b9c3cd028d1571ee5e3d383a19f')},
@@ -2532,7 +2532,7 @@ AUTHORIZED = {
             {'path': 'tests/page-image-extraction.cjs', 'blob': ('100644', 'b62d20fc6fc0823f0162dbce0eb0f27e2c08a144')},
             {'path': 'tests/google-image-source-gallery-chain.cjs', 'blob': ('100644', '7e2b5772d7ecd72e6670e3f04ab8cd3fc47508b4')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '1c747fb9025163cb0f4851b7cd4080705990ebb5')},
-            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', 'a30459951af4fe9b4814b36b2dec98d93da5730a')},
+            {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '1bdb58b9db4b9873e28fe0e784cd588d9a30c100')},
             {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', 'd3d2b76e1dab19956f1df92d8af25ce640fd2c27')},
 
             {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'ec9e07936622b855bc53dad5b4de49ad94705bd4')},
@@ -3414,9 +3414,9 @@ AUTHORIZED = {
     },
     'tests/cross-engine-source-provenance.cjs': {
         'before': None,
-        'after': ('100644', 'a30459951af4fe9b4814b36b2dec98d93da5730a'),
+        'after': ('100644', '1bdb58b9db4b9873e28fe0e784cd588d9a30c100'),
         'test': 'tests/cross-engine-source-provenance.cjs',
-        'test_blob': ('100644', 'a30459951af4fe9b4814b36b2dec98d93da5730a'),
+        'test_blob': ('100644', '1bdb58b9db4b9873e28fe0e784cd588d9a30c100'),
     },
 
     'gallery-sidebar-layout.css': {
