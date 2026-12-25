@@ -4325,13 +4325,23 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
       for(const [kind,row] of [["committed-image-set",evidence.committedImages],["staged-image-set",evidence.stagedImages]])
        if(row&&Number.isSafeInteger(row.count)&&row.count>=0&&typeof row.sha256==="string"&&/^[a-f0-9]{64}$/i.test(row.sha256))
         evidenceRefs.push({kind,sha256:row.sha256,count:row.count});
+      const manifest=evidence.resultManifest;
+      if(manifest&&["staged-image-set","committed-image-set"].includes(manifest.kind)&&
+         Number.isSafeInteger(manifest.count)&&manifest.count>=0&&typeof manifest.sha256==="string"&&/^[a-f0-9]{64}$/i.test(manifest.sha256))
+       evidenceRefs.push(manifest);
      }
      const rawRegion=typeof engine.market==="string"?engine.market:typeof engine.region==="string"?engine.region:null;
       const region=typeof rawRegion==="string"&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(rawRegion.trim())?rawRegion.trim():null;
       const pageContext=evidenceMatches&&Number.isInteger(evidence.tabId)&&typeof evidence.documentId==="string"&&evidence.documentId
       ?{tabId:evidence.tabId,documentId:evidence.documentId}:null;
+     const committedManifest=state==="done"&&!retryValue?.partial
+      ?await digestEngineResultManifest(engine.id,(current.images||[]).filter(image=>image.engineId===engine.id),
+       {taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId,region,
+        attemptId,managerTaskId,managerGeneration:group.generation,engineRunId:JingSouIdentity.engineRunId(taskId,engine.id)},
+       "committed-image-set"):null;
      const runOptions={now:Date.now(),phase:evidenceMatches&&typeof evidence.phase==="string"?evidence.phase:"manager-"+state,
-      code:error?.code||"",checkpointDigest:evidenceMatches?evidence.checkpointDigest:null,pageContext,evidenceRefs:[...sourceInputEvidence,...evidenceRefs]};
+      code:error?.code||"",checkpointDigest:evidenceMatches?evidence.checkpointDigest:null,pageContext,
+      evidenceRefs:[...sourceInputEvidence,...evidenceRefs,...(committedManifest?[committedManifest]:[])]};
      const nextRun=runtimeRun?JingSouTaskRuntime.transitionRun(runtimeRun,runtimeState,runOptions):
       JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt:galleryGeneration,itemIndex:null,engineId:engine.id,
        evidenceRefs:sourceInputEvidence,region,
@@ -4384,7 +4394,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
    if(outcome.outcome!=="positive"||outcome.error)throw Error(outcome.error||"GALLERY_RETRY_FAILED");
    if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
    if(!retryValue)throw Error("GALLERY_RETRY_FAILED");
-   await persistManagerJobState("done");
+   await persistManagerJobState("done",null,retryValue?.partial?"partial":null);
    return retryValue;
   } catch(error) {
    const state=error?.code==="TASK_CANCELLED"||error?.message==="TASK_CANCELLED"?"cancelled":"failed";
