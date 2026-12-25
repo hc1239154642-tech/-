@@ -3,11 +3,12 @@
 - **精确基线**：PR #102 HEAD `29951d5b263fbe961ea92ab47206dca6760ed029`；OPEN / DRAFT / 未合并。
 - **失败证据**：Main V4 Run `51720210506`（HEAD `1c517eb99f5abbe9c71ec77f3d346bf7cd949467`）差分日志中，`main-v4-concurrent-engine-recovery.cjs` 报 `overwritten engine google-lens`；Download Evidence Run `51720210552` 同 HEAD 的 `cross-module-storage-download-regression.cjs:377` 期待 `verified-original`，实际为 `unverified-candidate`。后一差异是测试期望未跟随新来源准入契约，不是放宽生产校验的理由。
 - **生产根因与修复**：Gallery Retry 成功或失败后会以 `manualRecovery` 状态接管引擎结果；迟到的初始搜索发布 `publishLiveResults` 只保护 `continuedFromOpenTab`，可能把旧初始结果重新合并到已重试引擎。现在将 `manualRecovery` 同样纳入权威引擎集合，迟到发布保留当前重试结果/失败保留结果及其状态。
+- **下载来源夹具补强**：将 legacy-unbound 样例升级为真实的 attempt-bound fixture：构造 `engineRunContexts`、manager/runtime 状态与 committed-image-set digest，验证真实 `engine-run-verified` 下载链，而不是跳过 attempt 验证。当前测试 Blob 为 `18fb3cbaf9a0fb3cf02b81003b1a17df3fc8fbe4`。
 - **测试修订**：
   - 并发 retry 回归保留原有 16 组交错组合，并在失败信息中输出实际 resultId 与 engine 状态，直接暴露旧结果重入。
   - 无 Engine Run context 的旧下载样例断言 `legacy-unbound` + `unverified-candidate`，不把未绑定 attempt 的旧数据升级为原图验证。
   - Engine Run 专项断言要求 source-input、checkpoint 与 committed readback manifest 一并进入 evidenceRefs。
-- **精确 Blob**：background.js `357441ffa3037552ccbd3ddc275f2c8b0ecd0f36`；cross-module-storage-download-regression.cjs `1b28d5d9940db6f7a05fdfa586441c91923d16a6`；multi-engine-task-runtime.cjs `d7cb22112b2fa4108ead04454f4706d897c31b31`；main-v4-concurrent-engine-recovery.cjs `306626cb4933ab27710a20f643472c1e37de8efb`。
+- **精确 Blob**：background.js `357441ffa3037552ccbd3ddc275f2c8b0ecd0f36`；cross-module-storage-download-regression.cjs `18fb3cbaf9a0fb3cf02b81003b1a17df3fc8fbe4`；multi-engine-task-runtime.cjs `d7cb22112b2fa4108ead04454f4706d897c31b31`；main-v4-concurrent-engine-recovery.cjs `306626cb4933ab27710a20f643472c1e37de8efb`。
 - **当前状态**：SOURCE_PATCHED / REGRESSION_UPDATED / GUARD_PIN_PENDING / CI_PENDING。此前 HEAD `1c517eb9` 的 Syntax SUCCESS 不代表当前 HEAD 通过；Main V4 与 Download Evidence 失败已按实际断言分类，须在此批次最终 HEAD 重跑。
 - **预检**：Software Development Audit Skill V1.13.0，main commit `8a6c02710ae949cced791cace92f835462da2d42`；ANTI-START-01/02/05/17、ANTI-FAIL-06/09/10/13/17/19；先读取首个因果失败，区分生产竞态与测试契约过期，修复后同步所有 Blob pin；NEW_ANTI_PATTERN=NONE。
 - **边界**：CI 并发夹具仅证明离线生产函数组合；Windows Chrome、多站真实上传/结果回执、Worker/浏览器崩溃重启、Native Host 安装/通信仍 NOT_RUN。TEST-ONLY / Draft，不合并、不发布。
