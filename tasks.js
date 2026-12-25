@@ -164,7 +164,7 @@ function galleryEngineRunIdentityMatches(manager,runtime,snapshot,engineId,manag
 function galleryRecoveryDetail(snapshot){
  const statuses=snapshot?.engineStatuses&&typeof snapshot.engineStatuses==="object"?snapshot.engineStatuses:{};
  const rows=[],attentionStates=new Set(["handoff-uncertain","result-timeout","partial","paused","recovering","interrupted","failed"]);
- let runtimeIdentityMismatchFound=false,runtimeAttentionFound=false;
+ let runtimeIdentityMismatchFound=false,runtimeAttentionFound=false,managerAttentionFound=false;
  const managerLabels={admitting:"管理器准入中",queued:"管理器排队中",running:"管理器执行中",interrupted:"管理器重启中断",failed:"管理器执行失败",cancelled:"管理器已取消",done:"管理器已完成"};
  for(const [engineId,status] of Object.entries(statuses)){
   if(!status||typeof status!=="object")continue;
@@ -184,6 +184,8 @@ function galleryRecoveryDetail(snapshot){
   const managerValid=managerIdentityValid&&Object.hasOwn(managerLabels,manager.state);
   const runtimeValid=galleryEngineRunIdentityMatches(manager,runtime,snapshot,engineId,managerIdentityValid)&&
    Object.hasOwn(GALLERY_ENGINE_RUN_STATE_LABELS,runtime.state)&&Array.isArray(runtime.evidenceRefs)&&runtime.evidenceRefs.length<=128;
+  const managerNeedsAttention=managerValid&&manager.state!=="done";
+  if(managerNeedsAttention)managerAttentionFound=true;
   const runtimeIdentityMismatch=Boolean(manager?.runtimeVersion===2&&!runtimeValid);
   if(runtimeIdentityMismatch)runtimeIdentityMismatchFound=true;
   const runtimeNeedsAttention=runtimeValid&&attentionStates.has(runtime.state);
@@ -192,7 +194,7 @@ function galleryRecoveryDetail(snapshot){
    checkpoint.engineId===engineId&&checkpoint.requiresUserAction===true&&checkpoint.replaySafe===false&&
    Object.hasOwn(GALLERY_RECOVERY_PHASE_LABELS,checkpoint.phase);
   const interrupted=["interrupted","failed","partial","searching","pending","continuing"].includes(status.status)||
-   Boolean(checkpoint&&checkpoint.requiresUserAction===true)||Boolean(managerValid&&manager.state!=="done")||
+   Boolean(checkpoint&&checkpoint.requiresUserAction===true)||managerNeedsAttention||
    runtimeIdentityMismatch||runtimeNeedsAttention;
   if(!interrupted&&!runtimeValid)continue;
   const phase=runtimeIdentityMismatch?"身份不匹配 · 证据待核对":valid?GALLERY_RECOVERY_PHASE_LABELS[checkpoint.phase]:
@@ -207,7 +209,7 @@ function galleryRecoveryDetail(snapshot){
   rows.push(label+"："+phase+page+evidence+pageBound);
  }
  const interrupted=snapshot?.running===true||snapshot?.initialSearchRunning===true||
-  runtimeIdentityMismatchFound||runtimeAttentionFound||Object.values(statuses).some(status=>["interrupted","failed","partial","searching","pending","continuing"].includes(status?.status)||
+  runtimeIdentityMismatchFound||runtimeAttentionFound||managerAttentionFound||Object.values(statuses).some(status=>["interrupted","failed","partial","searching","pending","continuing"].includes(status?.status)||
    Boolean(status?.recoveryCheckpoint?.requiresUserAction===true));
  if(!interrupted){
   if(!rows.length)return "已保存结果 · 可打开查看";
