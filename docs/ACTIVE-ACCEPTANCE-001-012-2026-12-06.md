@@ -1,3 +1,15 @@
+## 2026-12-25｜PR102-BATCH-91｜retry harness 完整注入 engineRunContextFromManager
+
+- **基线**：PR #102 HEAD `d6b07854d58444ad89ce48bdce6d73f1c22d21f5`；OPEN / DRAFT / 未合并。
+- **精确失败**：Main V4 Run `51722856028` 的完整日志显示，`main-v4-retry-final-write-fence.cjs` 在 12 个 final-write 场景中有 11 个因 `engineRunContextFromManager is not defined` 失败；此前 digest helper 已补齐，但 retry 成功/失败状态写入仍会从 manager job 恢复并校验 Engine Run 上下文。
+- **修复**：retry harness 从生产 `background.js` 的 `normalizeEngineRunContext` / `engineRunContextFromManager` 连续函数区段提取真实 helper，并注入 safeRetry、cancel、concurrent 三个独立 `new Function` scope；gallery generation joint 的 retry fixture 也注入同一生产 helper。没有用 stub 替代 context matcher。
+- **精确测试 Blob**：`main-v4-retry-final-write-fence.cjs` = `9ef386a557cba7f59dd1ab9a992d87c8ab4bf3c6`；`main-v4-gallery-generation-joint.cjs` = `5cb8e6c79f3add2ce3678e06b47020e312a1294f`。
+- **状态**：PRODUCTION_CONTEXT_HELPER_BOUND / GUARD_PIN_PENDING / CI_PENDING。必须在新 HEAD 重跑 final-write 12 场景、gallery retry、完整 CJS differential 与 Download Evidence。
+- **边界**：这仍是隔离 harness；真实 Worker restart/跨进程 IndexedDB/Chrome 关闭重开及 Windows/外站回执仍 NOT_RUN。TEST-ONLY / Draft，不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；避免测试替身绕过生产 context matcher；NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-90｜最终写入 12 场景夹具补齐 Engine Run context helpers
 
 - **基线**：PR #102 HEAD `2a035d5fa995752b799333d7c247cf6e0f20d0b6`；OPEN / DRAFT / 未合并。
