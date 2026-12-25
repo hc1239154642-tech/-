@@ -12,7 +12,7 @@ const booleanKeys=["googleFileControlAssociated"];
 const numericKeys=["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex",
  "parsed","merged","firstResultMs","firstBatchParsed","firstBatchAdded",
  "firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages",
- "sourceBytes","uploadBytes","sourceWidth","sourceHeight","uploadWidth","uploadHeight","normalized","dimensionsVerified","fileInputs","eligibleInputs","rankedInputs","entryControls","handoffAttempted","fileInputAccepted","probeComplete","probeIncomplete","truncated","scopeCount","scannedNodes","scannedFrames","excludedCrossOriginFrames","excludedUnreadableFrames","excludedFrames","googleUploadModalCount","googleUploadModalTriggerCount","googleUploadModalScoped","googleUploadModalInputAssociated","observed","queueWaitMs","pinterestEntryClicks","pinterestRedClicks","pinterestCameraClicks","kzEntryClicks","entryRebound","recoveryCandidates","recoveryRejected","rotationAngle","originalWidth","originalHeight","rotatedWidth","rotatedHeight"];
+ "sourceBytes","uploadBytes","sourceWidth","sourceHeight","uploadWidth","uploadHeight","normalized","dimensionsVerified","fileInputs","eligibleInputs","rankedInputs","entryControls","handoffAttempted","fileInputAccepted","probeComplete","probeIncomplete","truncated","scopeCount","scannedNodes","scannedFrames","excludedCrossOriginFrames","excludedUnreadableFrames","excludedFrames","googleUploadModalCount","googleUploadModalTriggerCount","googleUploadModalScoped","googleUploadModalInputAssociated","observed","queueWaitMs","pinterestEntryClicks","pinterestRedClicks","pinterestCameraClicks","kzEntryClicks","entryRebound","recoveryCandidates","recoveryRejected","rotationAngle","originalWidth","originalHeight","rotatedWidth","rotatedHeight","googleQdEQIcPopupCount","googleTAPGcTriggerCount","unreadableIframeCount"];
 function localMinuteStamp(date=new Date()){
  const pad=n=>String(n).padStart(2,"0");
  return [String(date.getFullYear()).padStart(4,"0"),pad(date.getMonth()+1),pad(date.getDate()),pad(date.getHours()),pad(date.getMinutes())].join("-");
@@ -136,6 +136,14 @@ function metrics(value){
  const out={};if(!value||typeof value!=="object")return out;
  for(const key of numericKeys)if(Object.prototype.hasOwnProperty.call(value,key))
    out[key]=number(value[key]);
+ for(const key of booleanKeys)if(Object.prototype.hasOwnProperty.call(value,key))
+   out[key]=value[key]===true;
+ // Canonical names preserve the observed Google DOM contract while legacy keys
+ // remain available for older consumers and stored diagnostic events.
+ if(Object.prototype.hasOwnProperty.call(value,"googleUploadModalCount")) out.googleQdEQIcPopupCount=number(value.googleUploadModalCount);
+ if(Object.prototype.hasOwnProperty.call(value,"googleUploadModalTriggerCount")) out.googleTAPGcTriggerCount=number(value.googleUploadModalTriggerCount);
+ if(Object.prototype.hasOwnProperty.call(value,"googleUploadModalInputAssociated")) out.googleFileControlAssociated=value.googleUploadModalInputAssociated===true||value.googleUploadModalInputAssociated===1;
+ if(Object.prototype.hasOwnProperty.call(value,"excludedUnreadableFrames")) out.unreadableIframeCount=number(value.excludedUnreadableFrames);
  const allowedProbeReasons=new Set([
   "root-unavailable","scope-limit","root-selector-limit","shadow-selector-limit",
   "frame-scan-limit","frame-unreadable","frame-origin-unreadable","frame-cross-origin",
