@@ -2937,9 +2937,9 @@ AUTHORIZED = {
     },
     'tests/main-v4-upload-file-identity.cjs': {
         'before': None,
-        'after': ('100644', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
+        'after': ('100644', '05b0dcde9f4d85f00847483ce2794f3ef9417f1d'),
         'test': 'tests/main-v4-upload-file-identity.cjs',
-        'test_blob': ('100644', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
+        'test_blob': ('100644', '05b0dcde9f4d85f00847483ce2794f3ef9417f1d'),
 
 
 
@@ -3579,7 +3579,7 @@ PINNED_FILES = (
     ('tests/m144-workflow-single-trigger.cjs', 'e1f8a1acce3987d26ca0b16b97abd8e0076b8812'),
     ('tests/main-v4-bookmark-history-native-storage.py', '60418231cf8615728da8e4de608b46c6e4826423'),
     ('.github/workflows/main-v4-initial-admission.yml', 'ef5f93d28325aea8f01c8459e161c6fe661a2f2f'),
-    ('tests/main-v4-upload-file-identity.cjs', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9'),
+    ('tests/main-v4-upload-file-identity.cjs', '05b0dcde9f4d85f00847483ce2794f3ef9417f1d'),
     ('tests/main-v4-upload-file-identity-chromium.py', 'd2b113aebeca31b6d41096c585899168c8278688'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
     ('tests/main-v4-download-picker-attempt-fence.cjs', '683d14b65183cf3c1860732c0ec04c5307836c8c'),
