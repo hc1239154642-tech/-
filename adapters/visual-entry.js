@@ -428,14 +428,15 @@ function chooseControl(root,engine){
    // role=button + jsname=R5mgy; an unrelated unreadable iframe must not
    // prevent opening the provider's own upload panel.
    if(type==="google"){
+    const entryMetrics={fileInputs:0,eligibleInputs:0,rankedInputs:0,entryControls:0,probeStrategy:"google-exact-entry-direct"};
     let entries=[];
     try{entries=[...new Set(root.querySelectorAll("div[role='button'][jsname='R5mgy']")||[])]
       .filter(node=>present(node)&&!isNegativeEvidence(evidence(node)));}catch{
-      return {status:"unsupported",metrics:{...metrics,probeComplete:false,probeStrategy:"google-exact-entry-direct"}};
+      return {status:"unsupported",metrics:{...entryMetrics,probeComplete:false}};
     }
-    if(entries.length>1)return {status:"ambiguous",metrics:{...metrics,entryControls:entries.length,probeStrategy:"google-exact-entry-direct"}};
+    if(entries.length>1)return {status:"ambiguous",metrics:{...entryMetrics,entryControls:entries.length,probeComplete:true}};
     if(entries.length===1)return {status:"button-ready",button:entries[0],
-      metrics:{...metrics,entryControls:1,probeComplete:true,probeStrategy:"google-exact-entry-direct"}};
+      metrics:{...entryMetrics,entryControls:1,probeComplete:true}};
    }
    const fileProbe=queryDeepSnapshot(root,"input[type='file']",type==="google"||type==="bing");
    const exactProbe=exactSelector?queryDeepSnapshot(root,exactSelector):{items:[],complete:true,truncationReasons:[],scopeCount:0};
