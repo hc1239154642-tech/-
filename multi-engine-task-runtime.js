@@ -172,7 +172,8 @@
   const step=(state,phase)=>{current=transitionRun(current,state,{now,phase});};
   const uploadReceipt=uploadReceiptState(status);
   if(nextState==="queued"&&run.state!=="queued")return run;
-  if(uploadReceipt.uploadIntent&&!uploadReceipt.resultConfirmed&&current.state==="handoff-uncertain"&&
+  if(uploadReceipt.uploadIntent&&!uploadReceipt.resultConfirmed&&
+   ["handoff-uncertain","waiting-result","collecting","partial","succeeded"].includes(current.state)&&
    ["partial","done","success","no-results"].includes(status?.status))
    throw Error("ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED");
   if(uploadReceipt.uploadIntent&&!uploadReceipt.resultConfirmed&&["collecting","partial","succeeded"].includes(nextState))

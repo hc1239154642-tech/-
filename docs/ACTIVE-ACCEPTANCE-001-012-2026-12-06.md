@@ -1,3 +1,14 @@
+## 2026-12-25｜PR102-BATCH-62｜已确认回执不得倒退
+
+- **基线**：PR #102 HEAD `60afe983d4603420ba6f4795eadd5150a2972fbc`；CJS Artifact `17815857232`：393/394 PASS、1 FAIL。唯一失败为 `multi-engine-task-runtime.cjs`：状态已进入 collecting 后，模拟 provider partial 携带 unconfirmed receipt，系统以通用 `ENGINE_RUN_TRANSITION_FORBIDDEN` 拒绝回退，而测试要求专用回执错误。
+- **根因**：BATCH-61 已阻止 stale pending 回退并让 r15-s61 upload replay 通过；但专用回执错误条件只覆盖 handoff-uncertain，未覆盖已经进入 waiting-result/collecting/partial/succeeded 的已推进 attempt。
+- **修复**：当同一 attempt 已推进到 handoff-uncertain 或更后阶段，而 provider 又报告 partial/done/success/no-results 且回执未确认时，统一抛出 `ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED`；不允许回执从 confirmed 退回 unconfirmed，也不把它转成成功或普通失败。
+- **回归结果**：上一轮 393/394 中的 r15-s61-upload-replay 已通过；本批需新 HEAD 再跑完整 CJS、Main V4、Download Evidence、Workflow Syntax。
+- **本批状态**：runtime `638a8450788f189b56a4b5f247784f4901a5f842` / focused assertion `28df840dcf85301d6a716f7920fa1644d23a6c14` patched；Guard pins 与新 HEAD CI 待执行。旧 HEAD 393/394 不继承。
+- **实机边界**：Windows/真实网站/Native Host 仍 NOT_RUN。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-61｜上传状态单调性与重放兼容修复
 
 - **基线**：PR #102 HEAD `d692db1a6fa9b5f074ba5ded62ac7973024a6821`；CJS Artifact `17815448316`：392/394 PASS、2 FAIL。失败项：`multi-engine-task-runtime.cjs` 的 unconfirmed partial 异常断言；`r15-s61-upload-replay.cjs` 在重放入口收到旧 `pending` 状态时出现 `ENGINE_RUN_TRANSITION_FORBIDDEN:uploading:queued`。

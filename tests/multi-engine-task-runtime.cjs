@@ -133,7 +133,7 @@ A.equal(stalePendingResult.state,'uploading','stale pending status cannot regres
 A.equal(stalePendingResult.events.length,stalePending.events.length);
 A.throws(()=>R.transitionFromEngineStatus(uploadRun,{status:'partial',
  uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}},{now:1700000000074}),
- /ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED/,'uncertain handoff rejects provider partial promotion');
+ /ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED/,'confirmed collection rejects a regressed provider partial receipt');
 
 const background=fs.readFileSync(path.join(__dirname,'..','background.js'),'utf8');
 A.ok(background.includes('"multi-engine-task-runtime.js"'),'background loads the shared task runtime before handlers');
