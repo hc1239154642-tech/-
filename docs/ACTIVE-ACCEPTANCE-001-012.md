@@ -18,6 +18,7 @@
 - **Skill预检**：Software Development Audit Skill V1.13.0，main commit `8a6c02710ae949cced791cace92f835462da2d42`；检查 ANTI-START-21/22/23/25、ANTI-FAIL-01/03/05/06/08/09、ANTI-DELIVERY-18/19。**NEW_ANTI_PATTERN=NONE**。
 - **第四轮 DOM 控件边界补强（本轮继续）**：上一轮只确认 encoded_image / pvR4Pb 身份，尚未把实际活动上传容器 QdEQIc 作为交接边界。本轮在视觉入口、background direct-document probe、upload-runtime direct lane 三处统一收窄：若检测到唯一可见 QdEQIc，只允许其后代精确文件输入；同名输入在容器外拒绝；多个活动上传容器 fail-closed；没有该容器时保留既有兼容路径。新增对照覆盖“容器内 + 容器外同名输入”“只有容器外输入”“多个活动容器”，并明确排除 W7hAGe URL 文本框、tAPGc 选择触发器和 ZtOxCb URL 搜索按钮。
 - **同批其他活动项**：多引擎任务状态/重试/attempt 隔离/来源证据、Bing/Pinterest 正常上传路径、Yandex KZ/TR 路由与 Engine Run 管理器纳入同批回归保护；HOST-R2-18 的真实 Google Document 替换复现、HOST-R2-16 / YANDEX-KZ-HOME-CAMERA-01 / UX-LEARN-01 的 Windows Native Host 与实站回执仍为独立 NOT_RUN/OPEN，不因本轮离线测试或 ZIP 自动关闭。HOST-R2-17 仍 PARTIAL，六地区实站上传未验。
+- **新 HEAD 首轮回归失败与夹具修复**：Run 51777274864 的 Yandex KZ dual-entry 专项 16/16 PASS；同一 Job 随后的 main-v4-visual-upload-recovery 测试在“blank success”处失败。根因仅为本轮新增 runtime fixture 的默认 scan stub 把 ready=false 页面误设为 input-ready，导致原有 Baidu 空白页无交接保护测试误判；生产代码未触发该失败。现恢复 ready=false → not-found，保留 Google modal direct/outside 两个新场景与全部原有断言；重新提交后须以新 HEAD 全量复验。
 - **本轮状态**：GOOGLE_QDEQIC_MODAL_BOUND / BACKGROUND_DOCUMENT_PROBE_SCOPED / RUNTIME_DIRECT_LANE_SCOPED / DOM_AND_HANDOFF_REGRESSION_ADDED / CURRENT_HEAD_CI_PENDING；不改 Bing/Pinterest 生产分支，不放宽 Google host/路径或未知 iframe 安全策略，不清空历史、不重放不确定上传、不合并、不发布。
 - **状态**：SOURCE_PATCHED / FULL_CI_PASS / TEST_ONLY_PACKAGE_BUILT / SINGLE_LAYER_ZIP_VERIFIED / HOST_ACCEPTANCE_NOT_RUN；PR 保持 OPEN / DRAFT / 未合并。
 
