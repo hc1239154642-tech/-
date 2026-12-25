@@ -1,3 +1,16 @@
+## 2026-12-25｜PR102-BATCH-77｜并发重试 fixture 改为按生产函数边界提取完整 evidence helpers
+
+- **基线**：PR #102 HEAD b397b427ddca5d1a4a2893e63749224b74d1ed94；OPEN / DRAFT / 未合并。
+- **失败证据**：HEAD cfc67c8df34962079ec428b71ba718f41f6fd4a5 的 Download Evidence Run 51717911982 / Job 159877806302，`tests/main-v4-concurrent-engine-recovery.cjs` 首个 R3.6 场景报 `galleryRetryManifestEvidenceRefs is not defined`。此前 BATCH76 已补 context validator，但 retryLiveEngine 同时调用 manifest evidence mapper，仍缺一个生产依赖。
+- **根因**：BATCH76 把 `normalizeEngineRunContext` 至 `galleryRetryManifestEvidenceRefs` 开始位置的固定数值 slice 写入测试夹具，漏掉后者；固定字符偏移也会随 background.js 增长而失效。
+- **修复**：最新测试按生产函数名动态定位 `function imageVariants(` 到 `function applyContinuationProvenance(` 之间的完整连续 helper 区段；明确断言该区段包含 `engineRunContextFromManager`、`galleryRetryManifestEvidenceRefs`、`digestEngineResultManifest`。保留实际生产函数，不以 stub/mock 替换。
+- **测试 Blob**：`3c12b84a3d055bbb8db7197106be4550a2867dc2`；Guard 当前旧 pin 尚待更新。
+- **状态**：TEST_FIXTURE_BOUNDARY_HARDENED / CI_PENDING。需新 HEAD 重跑 Download Evidence、Main V4、Workflow Syntax。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16，移除固定偏移并对函数范围和关键依赖做显式断言；NEW_ANTI_PATTERN=NONE。
+- **仍 NOT_RUN**：Windows Chrome 多站重试与真实回执、真实 Worker/浏览器重启、Native Host 安装/通信；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-76｜并发 Gallery Retry fixture 补齐生产 Engine Run context helper
 
 - **精确基线**：PR #102 HEAD aa70664e307bc9d951c61da786749e188004105c；OPEN / DRAFT / 未合并。
