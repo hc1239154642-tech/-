@@ -846,14 +846,24 @@ function interruptedGallery(snapshot,now=Date.now()){
  const generationValid=isGalleryRetryGeneration(snapshot.createdAt),generation=generationValid?Number(snapshot.createdAt):null;
  for(const [id,status] of Object.entries(statuses)){
   const phase=typeof status?.status==='string'?status.status:'',manager=status?.managerJob;
-  const managerCurrent=generationValid&&manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===generation&&
+  const retryManagerCurrent=generationValid&&manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===generation&&
    manager.engineId===id&&typeof manager.managerTaskId==="string"&&/^gallery-retry-[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)&&
    manager.managerGeneration===generation&&["queued","running"].includes(manager.state);
-  if(managerCurrent){
+  const batchManagerCurrent=generationValid&&manager?.version===1&&manager.batchTaskId===snapshot.taskId&&manager.batchGeneration===generation&&
+   manager.engineId===id&&typeof manager.managerTaskId==="string"&&/^batch-engine:[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)&&
+   Number.isSafeInteger(manager.managerGeneration)&&manager.managerGeneration>=0&&["queued","running"].includes(manager.state);
+  if(retryManagerCurrent||batchManagerCurrent){
    interrupted=true;
+   let runtime=manager.runtime;
+   const runtimeMatches=manager.runtimeVersion===2&&runtime?.version===2&&
+    JingSouTaskRuntime.matchesContext(runtime,{taskId:snapshot.taskId,taskCreatedAt:generation,engineId:id,
+     attemptId:manager.attemptId,managerTaskId:manager.managerTaskId,managerGeneration:manager.managerGeneration});
+   if(runtimeMatches&&(JingSouTaskRuntime.NEXT[runtime.state]||[]).includes("interrupted")){
+    runtime=JingSouTaskRuntime.transitionRun(runtime,"interrupted",{now:Math.max(now,runtime.updatedAt),phase:"browser-restart",code:"BROWSER_RESTART_INTERRUPTED"});
+   }
    statuses[id]={...(status&&typeof status==='object'?status:{}),status:'interrupted',recovery:'manual-retry',
     error:'全局任务管理器在此引擎执行期间重启；保留已提交图片，请人工核对后继续',
-    managerJob:{...manager,state:'interrupted',recoveredAt:now}};
+    managerJob:{...manager,state:'interrupted',...(runtimeMatches?{runtime}:{}),recoveredAt:now}};
    continue;
   }
   if(!['done','success','partial','no-results','failed','cancelled','skipped','interrupted'].includes(phase)){
