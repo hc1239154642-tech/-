@@ -182,7 +182,7 @@ A.ok(committedManifestSource.includes('digestEngineResultManifest(engine.id,'),
  'committed manifest digest is scoped to the active engine identity');
 A.ok(committedManifestSource.includes('engineId:engine.id'),
  'committed manifest evidence binds the same active engine identity');
-A.equal(/\\bengineId\\s*:\\s*engineId\\b/.test(committedManifestSource),false,
+A.equal(/\bengineId\s*:\s*engineId\b/.test(committedManifestSource),false,
  'committed manifest must not read an unbound engineId variable');
 
 

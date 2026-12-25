@@ -3633,7 +3633,7 @@ PINNED_FILES = (
     ('tests/main-v4-gallery-retry-generation.cjs', 'a112ed1ba396243ea01ff9faa227c117cc8d02ac'),
     ('tests/global-search-task-manager.cjs', '6dfb4c6924a95c46f44991f3a6693aff93ca22ba'),
     ('multi-engine-task-runtime.js', 'cb84782f01407a1e762dbf59fe521f3a824580f2'),
-    ('tests/multi-engine-task-runtime.cjs', 'af70e8420aa08fb8ecc07a92204990fb1816823e'),
+    ('tests/multi-engine-task-runtime.cjs', 'c832e264463305c8d159b3d1f56730d8e74afbc6'),
     ('tests/gallery-retry-queue.cjs', '9c3bc3a0518ad0f73d47d8c0924e7092adddd3a8'),
     ('tests/main-v4-retry-original-group.cjs', 'd5bd1f369eec7b9c3cd028d1571ee5e3d383a19f'),
     ('tests/wf-shopify-upload-result-fence.cjs', '90d39a8b3d6319c6aa24d920457612af14a73a1a'),
