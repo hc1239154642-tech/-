@@ -410,7 +410,7 @@ async function exercise(src,gallerySrc=""){
   require("../multi-engine-task-runtime.js"),require("../resource/identity.js"),Promise.resolve(),Promise.resolve(),cancelReserve,(id,generation,engine)=>JSON.stringify([String(id),Number(generation)||0,String(engine)]),
   {randomUUID:()=>"cancel-one",subtle:webcrypto.subtle},async engines=>engines,()=>false,cancelFences,cancelReservations,cancelGroups,cancelGroupIds,new Set(),
   (id,generation)=>JSON.stringify([String(id),Number(generation)||0]),generationHelpers.galleryRetryGeneration,generationHelpers.galleryGenerationMatches,cancelManager,{run:async()=>{throw Error("cancelled job must not enter network recovery");}},
-  async()=>{throw Error("cancelled job must not enter network admission");},async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async()=>true,async()=>({count:1,total:1}),new Map(),async(_tab,_gallery,fn)=>fn(),
+  async()=>{throw Error("cancelled job must not enter network admission");},async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async snapshot=>snapshot,async()=>({count:1,total:1}),new Map(),async(_tab,_gallery,fn)=>fn(),
   async()=>({kind:"committed-image-set",count:0,sha256:"a".repeat(64)}),engineRunContextFromManager
  );
  const cancelError=await cancelRun({id:"CANCELLED",name:"Cancelled",home:"https://cancel.example/"},"T","value",null,7).then(()=>null,error=>error);
@@ -429,7 +429,7 @@ async function exercise(src,gallerySrc=""){
   require("../multi-engine-task-runtime.js"),require("../resource/identity.js"),Promise.resolve(),Promise.resolve(),concurrentReserve,(id,generation,engine)=>JSON.stringify([String(id),Number(generation)||0,String(engine)]),
   {randomUUID:(()=>{let n=0;return()=>String(++n);})(),subtle:webcrypto.subtle},async engines=>engines,()=>false,concurrentFences,concurrentReservations,concurrentGroups,concurrentGroupIds,new Set(),
   (id,generation)=>JSON.stringify([String(id),Number(generation)||0]),generationHelpers.galleryRetryGeneration,generationHelpers.galleryGenerationMatches,concurrentManager,
-  {run:async(_id,_kind,fn)=>fn({current:()=>true})},async(_owner,fn)=>fn(),async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async()=>true,
+  {run:async(_id,_kind,fn)=>fn({current:()=>true})},async(_owner,fn)=>fn(),async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async snapshot=>snapshot,
   async()=>({count:1,total:1}),new Map(),async(_tab,_gallery,fn)=>fn(),async(_engineId,images,_context,kind)=>({kind,count:images.length,sha256:"a".repeat(64)}),
   async()=>({kind:"committed-image-set",count:0,sha256:"a".repeat(64)}),engineRunContextFromManager
  );

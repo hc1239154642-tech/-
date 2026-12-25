@@ -1,3 +1,12 @@
+## 2026-12-25｜PR102-BATCH-124｜取消与并发 retry 读回夹具统一
+
+- **基线**：PR #102 HEAD `c107c0bb84ea29ac040f65098c98d6d197259a12`。
+- **CI 事实**：Workflow syntax audit SUCCESS；Download Evidence 的 detail-page 15/15、DOM discovery 4/4、cross-engine provenance 29/29 均通过；safeRetryHarness 已完成连续两次重试及 attempt history/committed manifest 断言。随后取消场景在旧布尔返回 stub 处失败，尚未执行并发场景。
+- **修复**：取消和并发两个旧 harness 的 `writeGalleryTask` stub 均改为返回传入快照，符合生产事务读回契约；保留原有取消码、并发调度与隔离断言。
+- **状态**：新 CJS/Guard/Main V4/Download Evidence/UI DOM 等待复验；历史失败 Run 保留。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-123｜retry 集成夹具 Blob pin 最终同步
 
 - **基线**：PR #102 HEAD `b142ed3c24d3ea2181364bc57a5c345e2a74925c`。
