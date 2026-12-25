@@ -328,13 +328,14 @@ async function exercise(src,gallerySrc=""){
    })()})
   };
   const recovery={run:async(_taskId,_kind,fn)=>fn({current:()=>true})};
-  const run=new Function("JingSouTaskRuntime","JingSouIdentity","recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
+  const run=new Function("JingSouTaskRuntime","JingSouIdentity","recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus","digestEngineResultManifest",
    safeRetryCode+";return retryGalleryEngineOnce;")(
     require("../multi-engine-task-runtime.js"),require("../resource/identity.js"),Promise.resolve(),Promise.resolve(),reserveFn,(id,generation,engine)=>[String(id),String(Number(generation)||0),String(engine)].join("|"),
     {randomUUID:()=>String(++random),subtle:webcrypto.subtle},async engines=>engines,()=>false,fences,map,new Map(),new Map(),new Set(),(id,generation)=>JSON.stringify([String(id),Number(generation)||0]),
     generationHelpers.galleryRetryGeneration,generationHelpers.galleryGenerationMatches,manager,recovery,
     async(_owner,action)=>{admitted++;return action();},async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async()=>true,
-    async()=>{executed++;return {count:2,total:2};},new Map(),async(_tab,_gallery,action)=>action()
+    async()=>{executed++;return {count:2,total:2};},new Map(),async(_tab,_gallery,action)=>action(),
+   async()=>({kind:"committed-image-set",count:0,sha256:"a".repeat(64)})
   );
   let result,closeError=null;try{result=await run({id:"E",name:"Engine",home:"https://example.com/"}, "T","reference",null,7,groupMode);}catch(error){closeError=error?.message||String(error);}
   if(closeReject)A.equal(closeError,"MANAGER_CLOSE_REJECTED","standalone close rejection is reported after cleanup");else A.deepEqual(result,{count:2,total:2});
