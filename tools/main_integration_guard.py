@@ -813,7 +813,7 @@ AUTHORIZED = {
 
     'quality-core.js': {
         'before': ('100644', '3f63f0aa8daffd222b4d9734bdfe01454fb90a51'),
-        'after': ('100644', 'd0a719a9d5a065b706be749f32c57d7cb00bbba2'),
+        'after': ('100644', '89af0b67dd4c6a68f1bc731f26262951c218f459'),
         'tests': [
             {'path': 'tests/main-v4-download-verification-baseline.cjs', 'blob': ('100644', '2abac80055d44bcf2c33bb5ecde8a90d5575c04a')},
             {'path': 'tests/quality-core-sha256.cjs', 'blob': ('100644', 'fbd93341019172d3a5aafcbd184fdaf9d2f47f94')},
@@ -1140,7 +1140,7 @@ AUTHORIZED = {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
         'after': ('100644', '96e36236da5382e5053d90e6c4f37d27040acb78'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
-        'test_blob': ('100644', 'e056964fbba16fb4c4a824b8bde0bac7070e62dd'),
+        'test_blob': ('100644', 'c5358787e491fe695f7ae131d0298858576454fc'),
 
 
 
@@ -1156,7 +1156,7 @@ AUTHORIZED = {
         'before': ('100644', 'b568936d46635abcb1edc363608e818567cda959'),
         'after': ('100644', 'd0bcd6927b3a3b3571cc904a1005731a98cabddc'),
         'tests': [
-            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'e056964fbba16fb4c4a824b8bde0bac7070e62dd')},
+            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'c5358787e491fe695f7ae131d0298858576454fc')},
             {'path': 'tests/quality-core-sha256.cjs', 'blob': ('100644', 'fbd93341019172d3a5aafcbd184fdaf9d2f47f94')},
         ],
 
@@ -1174,7 +1174,7 @@ AUTHORIZED = {
         'before': ('100644', '4c89ca0fc9d71e86e169d6e6271a1c7c6d385e16'),
         'after': ('100644', '19eeaab2495c00dc589a271c368d32ea54464737'),
         'tests': [
-            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'e056964fbba16fb4c4a824b8bde0bac7070e62dd')},
+            {'path': 'tests/main-v4-download-verification-atomic-joint.cjs', 'blob': ('100644', 'c5358787e491fe695f7ae131d0298858576454fc')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
             {'path': 'tests/kz-native-host-chrome-handshake.ps1', 'blob': ('100644', '4c561908866acb00c9fe924b3112b7e189abd30b')},
             {'path': 'tests/main-v4-download-picker-attempt-fence.cjs', 'blob': ('100644', '683d14b65183cf3c1860732c0ec04c5307836c8c')},
@@ -3666,7 +3666,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'e8bc120597897f0b13997d2832ebca5729e12a5f'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '9419660d6afde4b60da6a2b3aa56d3f481932db2'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'f49468ba8b8efb49f0049cdf51afa1ca4a376d39'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', '7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a'),
