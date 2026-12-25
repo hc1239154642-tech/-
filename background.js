@@ -3070,7 +3070,10 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       if(!taskCurrent())return;
       if(Number.isInteger(tab?.id))resultData.engineTabs[engine.id]=tab.id;
       const count=report?.cards.length||0;
-      for(const image of report?.cards||[])if(![...collected.values()].some(row=>row.engineId===engine.id&&row.url===image.url&&row.sourcePage===image.sourcePage))appendUnmergedResult(collected,image,engine.id,collected.size);
+      const customManager=engineStatuses[engine.id]?.managerJob;
+      const customRunContext=engineRunContextFromManager(customManager,taskId,searchGeneration,engine.id,null);
+      for(const image of report?.cards||[])if(![...collected.values()].some(row=>row.engineId===engine.id&&row.url===image.url&&row.sourcePage===image.sourcePage))
+        appendUnmergedResult(collected,image,engine.id,collected.size,customRunContext);
       engineStatuses[engine.id]={...engineStatuses[engine.id],name:engine.name,count,
         status:count?"partial":status==="failed"?"failed":status==="cancelled"?"cancelled":status==="manual"||status==="opened"||status==="input-set"?"interrupted":"partial",
         diagnosis:count?"LEARNED_PREVIEWS_ONLY":status==="cancelled"?"USER_CANCELLED":"MANUAL_REVIEW_REQUIRED",
@@ -3084,9 +3087,9 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const traceFingerprints=new Map();
   const engineModes=new Map(engines.map(engine=>[engine.id,engine.mode]));
   const engineUploadStrategies=new Map();
-  const syncLiveEngineRunStatuses=()=>{
-    for(const engine of engines){
-      const status=engineStatuses[engine.id],job=status?.managerJob;
+  const syncLiveEngineRunStatuses=(target=engineStatuses)=>{
+    for(const engine of [...engines,...customSnapshot]){
+      const status=target[engine.id],job=status?.managerJob;
       if(!job?.runtime||job.runtimeVersion!==2)continue;
       const receipt=status.uploadResultEvidence||{},pageReceipt=status.resultPageReceipt||{};
       const tabId=Number.isInteger(pageReceipt.tabId)?pageReceipt.tabId:Number.isInteger(receipt.tabId)?receipt.tabId:resultData.engineTabs?.[engine.id];
@@ -3096,12 +3099,11 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const runtime=JingSouTaskRuntime.transitionFromEngineStatus(job.runtime,status,{now,
         code:status.errorCode||status.diagnosis||"",pageContext,evidenceRefs:Array.isArray(status.runtimeEvidenceRefs)?status.runtimeEvidenceRefs:[]});
       const nextStatus={...status,managerJob:{...job,state:JingSouTaskRuntime.managerStateFromRun(runtime.state),runtimeVersion:2,runtime,updatedAt:now}};
-      delete nextStatus.runtimeEvidenceRefs;engineStatuses[engine.id]=nextStatus;
+      delete nextStatus.runtimeEvidenceRefs;target[engine.id]=nextStatus;
     }
   };
   const publish = (running) => {
     if(terminalFailure)return Promise.resolve(false);
-    syncLiveEngineRunStatuses();
     const at=Date.now(),changes=[];
     for(const [engineId,status] of Object.entries(engineStatuses)){
       const current=status||{},signature=[
@@ -3118,11 +3120,35 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         errorCode:current.diagnosis||current.error||""});
     }
     if(changes.length)void recordBugTraceBatch(changes);
-    publishQueue = publishQueue.catch(()=>{}).then(() => publishLiveResults(resultData, collected, engineStatuses, running));
+    const statusSnapshot=structuredClone(engineStatuses);
+    const imageSnapshot=[...collected.entries()].map(([key,image])=>[key,structuredClone(image)]);
+    const baseSnapshot={...resultData,engineTabs:{...(resultData.engineTabs||{})}};
+    publishQueue = publishQueue.catch(()=>{}).then(async()=>{
+      const snapshotImages=imageSnapshot.map(([,image])=>image);
+      for(const engine of [...engines,...customSnapshot]){
+        const status=statusSnapshot[engine.id],job=status?.managerJob;
+        if(!job?.runtime||job.runtimeVersion!==2)continue;
+        const context=engineRunContextFromManager(job,taskId,searchGeneration,engine.id,null);
+        const kind=["done","partial"].includes(status.status)?"committed-image-set":"staged-image-set";
+        const manifest=await digestEngineResultManifest(engine.id,snapshotImages,context,kind);
+        status.runtimeEvidenceRefs=[...(status.runtimeEvidenceRefs||[]).filter(row=>!["staged-image-set","committed-image-set"].includes(row.kind)),manifest];
+      }
+      syncLiveEngineRunStatuses(statusSnapshot);
+      for(const engine of [...engines,...customSnapshot]){
+        const accepted=statusSnapshot[engine.id]?.managerJob,current=engineStatuses[engine.id]?.managerJob;
+        if(!accepted?.runtime||!current||accepted.attemptId!==current.attemptId||
+          accepted.managerTaskId!==current.managerTaskId||accepted.managerGeneration!==current.managerGeneration)continue;
+        engineStatuses[engine.id]={...engineStatuses[engine.id],managerJob:{...current,state:accepted.state,
+          runtimeVersion:accepted.runtimeVersion,runtime:accepted.runtime,updatedAt:accepted.updatedAt}};
+      }
+      return publishLiveResults(baseSnapshot,new Map(imageSnapshot),statusSnapshot,running);
+    });
     return publishQueue;
   };
   const searchEngine = async (engine, {isCancelled=()=>false,safePoint=()=>false,checkpoint=null}={}) => {
     const input = engineValue(engine);
+    const managerJob=engineStatuses[engine.id]?.managerJob;
+    const runContext=engineRunContextFromManager(managerJob,taskId,searchGeneration,engine.id,null);
     const taskCurrent=async()=>{
       if(isCancelled()||galleryTabs.get(galleryTab.id)!==taskId||cancelledInitialSearchKeys.has(initialTaskKey)||!globalSearchManager.isTaskCurrent(taskId,searchGeneration))return false;
       await assertDispatchSnapshot([registeredEngines.get(engine.id)]);
@@ -3202,7 +3228,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       if(ready.first)yandexFirstImages=ready.first.images||[];
       let added=0,parsed=0;
       const publishedImageKeys=new Map();
-      const publishImages=images=>appendEngineImageBatch(collected,images,engine.id,publishedImageKeys);
+      const publishImages=images=>appendEngineImageBatch(collected,images,engine.id,publishedImageKeys,runContext);
       // The first CBIR readiness probe has already parsed result images:
       // publish NOW rather than risking losing these cards in a later sweep.
       if(uploadSession&&yandexFirstImages.length)await uploadSession.assertPublish();
@@ -3324,8 +3350,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           else{if(!documentId)throw Error("RESULT_CONTEXT_CHANGED");await bindSearchPage(workerTab.id,resultUrl,documentId);}
           if(!await isCurrent()||(await requireCollectorTab(workerTab.id)).url!==resultUrl||!await isCurrent())throw Error("RESULT_CONTEXT_CHANGED");
           let recoveredAdded=0;
-          for(const image of recovered)
-            if(appendUnmergedResult(collected,image,engine.id,collected.size))recoveredAdded++;
+          recoveredAdded=appendEngineImageBatch(collected,recovered,engine.id,publishedImageKeys,runContext);
           if(recovered.length){
             const totalSearchMs=Date.now()-startedAt;
             if(!firstResultMs&&recoveredAdded>0){firstResultMs=totalSearchMs;firstBatchParsed=recovered.length;firstBatchAdded=recoveredAdded;}
@@ -7717,14 +7742,17 @@ function imageSourcePages(image) {
 
 // P1: preserve per-engine result cards. A same URL on two engines remains two
 // independent cards with distinct IDs; preview and original URLs are untouched.
-function appendUnmergedResult(map,image,engineId,index) {
+function appendUnmergedResult(map,image,engineId,index,runContext=null) {
   if (!image?.url && !image?.originalUrl) return false;
+  const context=normalizeEngineRunContext(runContext,engineId);
   const id=String(engineId||image.engineId||"unknown")+":"+String(index);
   const key=map.has(id)?id+":"+crypto.randomUUID():id;
   const validPages=imageSourcePages(image);
-  map.set(key,{...image,resultId:key,engineId:engineId||image.engineId||"",
+  const {engineRunContexts:_untrustedRunContexts,...cleanImage}=image;
+  map.set(key,{...cleanImage,resultId:key,engineId:engineId||image.engineId||"",
     sourcePage:validPages[0]||"",sourcePages:validPages,
-    sourcePageStatus:validPages.length?"found":"missing",variants:imageVariants(image)});
+    sourcePageStatus:validPages.length?"found":"missing",variants:imageVariants(image),
+    ...(context?{engineRunContexts:[context]}:{})});
   return true;
 }
 
@@ -7736,7 +7764,7 @@ function normalizeEngineRunContext(context,engineId){
  if(!context||typeof context!=="object"||Array.isArray(context)||context.engineId!==engineId||
   typeof context.taskId!=="string"||!context.taskId||context.taskId.length>180||
   !Number.isSafeInteger(context.taskCreatedAt)||context.taskCreatedAt<=0||
-  !Number.isSafeInteger(context.itemIndex)||context.itemIndex<0||
+  !(context.itemIndex===null||Number.isSafeInteger(context.itemIndex)&&context.itemIndex>=0)||
   !(context.region===null||typeof context.region==="string"&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(context.region))||
   typeof context.attemptId!=="string"||!context.attemptId||context.attemptId.length>180||
   typeof context.managerTaskId!=="string"||!context.managerTaskId||context.managerTaskId.length>180||
@@ -7746,6 +7774,16 @@ function normalizeEngineRunContext(context,engineId){
  return {taskId:context.taskId,taskCreatedAt:context.taskCreatedAt,itemIndex:context.itemIndex,
   engineId:context.engineId,region:context.region,attemptId:context.attemptId,
   managerTaskId:context.managerTaskId,managerGeneration:context.managerGeneration,engineRunId:context.engineRunId};
+}
+function engineRunContextFromManager(managerJob,taskId,taskCreatedAt,engineId,itemIndex=null){
+ if(!managerJob||managerJob.runtimeVersion!==2||managerJob.engineId!==engineId||managerJob.itemIndex!==itemIndex)
+  throw Error("ENGINE_RUN_CONTEXT_MANAGER_MISMATCH");
+ const context=normalizeEngineRunContext({taskId,taskCreatedAt,itemIndex,engineId,region:managerJob.region??null,
+  attemptId:managerJob.attemptId,managerTaskId:managerJob.managerTaskId,
+  managerGeneration:managerJob.managerGeneration,engineRunId:managerJob.engineRunId},engineId);
+ if(!context||!JingSouTaskRuntime.matchesContext(managerJob.runtime,context))
+  throw Error("ENGINE_RUN_CONTEXT_MANAGER_MISMATCH");
+ return context;
 }
 function appendEngineImageBatch(map, images, engineId, seen, runContext=null) {
   if (!(seen instanceof Map)) throw new TypeError("ENGINE_IMAGE_SEEN_REQUIRED");
