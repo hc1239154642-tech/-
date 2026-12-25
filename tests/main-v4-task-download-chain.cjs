@@ -92,3 +92,16 @@ const locks={request:async(_name,fn)=>fn()};
  A.equal(await galleryQuality.readGalleryDownloadEvidence(storage,locks,{taskId:task.taskId,createdAt:101,current:()=>true}),null);
  console.log('PASS task recovery uses shared durable disk evidence, bounded to 50 recent completed attempts, latest-ledger reread and exact source receipt binding');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+A.match(source,/function galleryEngineRunIdentityMatches\\(/,'task center validates Engine Run identity as one binding');
+const uiIdentityStart=source.indexOf('function galleryEngineRunIdentityMatches('),uiIdentityEnd=source.indexOf('function galleryRecoveryDetail(',uiIdentityStart);
+A.ok(uiIdentityStart>=0&&uiIdentityEnd>uiIdentityStart,'task center Engine Run identity helper is extractable');
+const uiIdentity=new Function(source.slice(uiIdentityStart,uiIdentityEnd)+';return galleryEngineRunIdentityMatches;')();
+const uiSnapshot={taskId:'task-ui',createdAt:100};
+const uiManager={runtimeVersion:2,engineId:'google',itemIndex:null,attemptId:'attempt-ui',managerTaskId:'manager-ui',managerGeneration:100,region:null,engineRunId:'run-ui'};
+const uiRuntime={version:2,taskId:'task-ui',taskCreatedAt:100,engineId:'google',itemIndex:null,attemptId:'attempt-ui',managerTaskId:'manager-ui',managerGeneration:100,region:null,engineRunId:'run-ui'};
+A.equal(uiIdentity(uiManager,uiRuntime,uiSnapshot,'google',true),true,'matching Engine Run manager identity is accepted');
+A.equal(uiIdentity({...uiManager,engineRunId:'foreign-run'},uiRuntime,uiSnapshot,'google',true),false,'foreign Engine Run ID is rejected in task UI');
+A.equal(uiIdentity({...uiManager,itemIndex:0},uiRuntime,uiSnapshot,'google',true),false,'foreign item index is rejected in task UI');
+A.match(source,/runtimeIdentityMismatch\\|\\|Boolean\\(runtimeValid/,'mismatched v2 runtime is surfaced for manual review instead of hidden');
+A.match(source,/row\\.kind\\+":"\\+row\\.sha256\\.slice\\(0,8\\)/,'task center exposes evidence kind and digest prefix');
