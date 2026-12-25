@@ -1,3 +1,16 @@
+## 2026-12-25｜PR102-BATCH-72｜结果 manifest 回归断言与生产快照参数对齐
+
+- **基线**：PR #102 HEAD f33835c2ab0a5675fa1c63f8396d8a8de2a6a36c；OPEN / DRAFT / 未合并。
+- **失败证据**：Main V4 Run 51715948385 在 tests/cross-engine-source-provenance.cjs 第 186 行失败；AssertionError: durable batch progress stores a context-bound result manifest in Engine Run evidence。逐字比对发现生产代码已将共享状态先 clone 为不可变快照参数 images，测试却断言旧变量名 imageRows；生产逻辑并非缺失，属于测试契约名不一致。
+- **修复**：只将静态断言参数名修正为 images；保留 manifest 的逐项上下文、错引擎拒绝、重试 attempt 合并与 digest 差异断言，不放宽行为覆盖。
+- **精确 Blob**：tests/cross-engine-source-provenance.cjs 6d24a68b0998675c2dbeb7b542307913cb6e6205；Guard tools/main_integration_guard.py a88cdbe5606a8830a7abaacd2878db35c360afe3。
+- **CI 状态**：新 HEAD 必须重跑 Main V4、Download Evidence、Workflow Syntax；旧 HEAD d6a52015 的 Main V4 被后续提交取消，不能算通过。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；修复测试与生产实际变量契约，不删断言；NEW_ANTI_PATTERN=NONE。
+- **未完成边界**：manifest 是结果 identity/sourcePage/attempt context 元数据哈希，不是图片字节 SHA，也不是站点 ACK；Windows Chrome、真实多地区上传、Worker 重启、Native Host 实机仍 NOT_RUN。
+- **交付纪律**：TEST-ONLY / Draft；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-71｜Engine Run CJS 初始化顺序修复
 
 - **基线**：PR #102 实际分支在本次测试修复提交之后的 HEAD `59c7e569c136b2913e30a9feef67ab78e1ceb5e2`；OPEN / DRAFT / 未合并。
