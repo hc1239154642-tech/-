@@ -83,11 +83,30 @@ function report(events,logs=[]) {
   A.equal(safe.googleUploadModalTriggerCount,1);
   A.equal(safe.googleUploadModalScoped,1);
   A.equal(safe.googleUploadModalInputAssociated,1);
+  A.equal(safe.googleQdEQIcPopupCount,1);
+  A.equal(safe.googleTAPGcTriggerCount,1);
+  A.equal(safe.googleFileControlAssociated,true);
+  A.equal(safe.unreadableIframeCount,2);
   const malformed=B.metrics({googleUploadModalScoped:"https://private.example/?token=secret",excludedUnreadableFrames:-4});
   A.equal(malformed.googleUploadModalScoped,0);
   A.equal(malformed.excludedUnreadableFrames,0);
+  A.equal(malformed.unreadableIframeCount,0);
+  A.equal(B.metrics({googleUploadModalInputAssociated:"https://private.example/?token=secret"}).googleFileControlAssociated,false);
   A.deepEqual(safe.truncationReasons,['frame-cross-origin','frame-query-failed']);
   A.equal(Object.hasOwn(safe,'url'),false);
   console.log('PASS probe completeness and allowlisted frame failure reasons survive BugChain serialization without raw URL leakage');
 }
-console.log('TOTAL 4 bug-chain operation-boundary/privacy regressions PASS');
+{
+  const sourceMetrics={googleUploadModalCount:2,googleUploadModalTriggerCount:1,
+    googleUploadModalInputAssociated:true,excludedUnreadableFrames:3};
+  const full=report([event('GOOGLE_UPLOAD_PROBE','failed',100,{metrics:sourceMetrics,errorCode:'UPLOAD_CONTROL_AMBIGUOUS'})]);
+  const roundTrip=full.chains[0].timeline[0].metrics;
+  A.equal(roundTrip.googleQdEQIcPopupCount,2);
+  A.equal(roundTrip.googleTAPGcTriggerCount,1);
+  A.equal(roundTrip.googleFileControlAssociated,true);
+  A.equal(roundTrip.unreadableIframeCount,3);
+  const serialized=JSON.stringify(full);
+  for(const secret of ['https://private.example','token=secret','data:image','encoded_image='])A.equal(serialized.includes(secret),false);
+  console.log('PASS Google Lens DOM counters and iframe diagnostics survive full BugChain report serialization with privacy fence');
+}
+console.log('TOTAL 5 bug-chain operation-boundary/privacy regressions PASS');
