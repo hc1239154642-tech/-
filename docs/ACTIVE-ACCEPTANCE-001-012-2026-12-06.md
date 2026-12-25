@@ -1,3 +1,17 @@
+## 2026-12-25｜PR102-BATCH-98｜任务中心证据摘要与恢复面板测试同步
+
+- **精确基线**：PR #102 HEAD `1aa8f5e53a2a56cdc3ce3992918efd3fda6c0641`；OPEN / DRAFT / 未合并。
+- **CI 证据**：Run `51727136380` 的 CJS differential `394` 项中 `392 PASS / 2 FAIL / 0 missing`。失败分别是 `main-v4-gallery-retry-generation.cjs` 对旧“证据链 1 项”显示字符串的断言，以及 `main-v4-retry-final-write-fence.cjs` 的恢复摘要 helper 提取器在新增身份 helper 后提前截断。
+- **修复**：
+  - Gallery retry generation 断言改为验证“证据链 1 项 [kind:digest-prefix]”新 UI 合同，同时继续验证状态和页面身份绑定。
+  - retry final-write 的恢复摘要 fixture 按真实函数边界从 `GALLERY_ENGINE_RUN_STATE_LABELS` 提取到 `refreshDownloadDiskEvidence` 之前，完整包含状态标签、阶段标签、Engine Run identity helper 和 `galleryRecoveryDetail`，不再被新增 helper 的右花括号截断。
+- **测试 Blob**：`tests/main-v4-gallery-retry-generation.cjs` `3e7cc0f81bf4984b6b435e345acc7d9beec2fce6`；`tests/main-v4-retry-final-write-fence.cjs` `95b1948c4283a1ae339c37db3061aaa94d237bdf`。
+- **状态**：UI_TEST_CONTRACTS_UPDATED / GUARD_PIN_PENDING / CI_PENDING；新 HEAD 重跑 Main V4 与 Download Evidence。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；按 CJS artifact 中两个具体失败分别修复断言与提取边界；`NEW_ANTI_PATTERN=NONE`。
+- **未完成**：Windows Chrome 实机和 Native Host 仍 NOT_RUN；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-97｜任务中心严格校验 Engine Run 身份并展示证据摘要
 
 - **精确基线**：PR #102 HEAD `8496cdea8ec67722abe228802fe7e11b90da8fce`；OPEN / DRAFT / 未合并。
