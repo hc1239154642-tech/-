@@ -121,7 +121,7 @@ function report(events,logs=[]) {
 
 (async()=>{
   const recorderStart=background.indexOf("function recordEngineDiagnostic(entry)");
-  const recorderEnd=background.indexOf("\\n\\nchrome.runtime.onConnect",recorderStart);
+  const recorderEnd=background.indexOf("\n\nchrome.runtime.onConnect",recorderStart);
   A.ok(recorderStart>=0&&recorderEnd>recorderStart,"production diagnostic recorder must be extractable");
   const recorderSource=background.slice(recorderStart,recorderEnd);
   const persisted={diagnosticLogs:[],engineHealth:{}};
@@ -150,7 +150,7 @@ function report(events,logs=[]) {
     JingSouEngineHealth:{observation:()=>({status:"failed"})},
     console:{error:error=>{throw error;}}
   };
-  const completion=vm.runInNewContext(recorderSource+"\\nrecordEngineDiagnostic(input);",context);
+  const completion=vm.runInNewContext(recorderSource+"\nrecordEngineDiagnostic(input);",context);
   await completion;
   const safe=persisted.diagnosticLogs[0];
   A.ok(safe,"production recordEngineDiagnostic must persist the Google diagnostic");

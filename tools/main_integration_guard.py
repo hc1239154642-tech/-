@@ -24,7 +24,7 @@ AUTHORIZED = {
         'before': ('100644', '1f54503d580f9e1f0df5638e3d7621e820fd1551'),
         'after': ('100644', 'f176050e1e363f81856b5c744e224dd6daef6f80'),
         'tests': [{'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')},
-                  {'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', '4f80d4c360f9aa218fae7d9c6c147ba1e56f0b3d')}],
+                  {'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', 'f373afb17f8a31acbbdae8eecdd09a4d91c80542')}],
     },
     'tests/wf-hd-batch-resume.cjs': {
         'before': ('100644', '1338ad067bf7462b4def3de646c150fe5994ddb8'),
@@ -1458,7 +1458,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/main-v4-selected-image-preparer-dimensions.cjs', 'blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d')},
             {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
-            {'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', '4f80d4c360f9aa218fae7d9c6c147ba1e56f0b3d')},
+            {'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', 'f373afb17f8a31acbbdae8eecdd09a4d91c80542')},
         ],
 
 
@@ -2559,7 +2559,7 @@ AUTHORIZED = {
             {'path': 'tests/google-image-source-provenance.cjs', 'blob': ('100644', '25c4d226fac8558ba7de682fdf4a873bbeafbe2a')},
             {'path': 'tests/main-v4-visual-upload-recovery.cjs', 'blob': ('100644', '706030cbe20738c74f2d4bf551153fb1addf6aaf')},
                     {'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'abf4ee0908af60cb7a92fe2fdffd2a75878e80bd')},
-            {'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', '4f80d4c360f9aa218fae7d9c6c147ba1e56f0b3d')},
+            {'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', 'f373afb17f8a31acbbdae8eecdd09a4d91c80542')},
 ],
 
 
@@ -3667,7 +3667,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', 'ed4096688398f5a38a97f759ac662b97432dbab4'),
     ('.github/workflows/browser-test-package.yml', 'dce2b3b608a1b0971963ae6cb993147e95ae6c20'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012.md', '83791fd1f88fd2e7fdb1d44f8797bfd2735e7fbf'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012.md', '76fbffacfb4cbbddb2caeca98f7b389f6810ee01'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', '7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a'),
