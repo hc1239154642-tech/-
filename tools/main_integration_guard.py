@@ -2362,7 +2362,7 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', '51742f98da1cf219b53f33f0c7e26a66cf75ccf8'),
+        'after': ('100644', '427fe91e38ea0591b05bcff1415337e0eef8b6c3'),
         'tests': [
             {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '369d63202682040432dc7f0a1dbd3a174dfe9803')},
             {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '307ea9bade95a1c7ea400cc7bc31220ac58be263')},

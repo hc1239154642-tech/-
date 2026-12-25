@@ -371,11 +371,39 @@ function chooseControl(root,engine){
      // upload target and must not mask this exact, unique provider control.
      if(type==="google"){
       const input=direct[0];
-      const identity=String(input?.getAttribute?.("name")||input?.name||"")==="encoded_image"||
-       String(input?.getAttribute?.("jsname")||"")==="pvR4Pb";
-      const exactMetrics={...metrics,probeComplete:true,probeStrategy:"google-exact-main-document"};
-      if(!identity||!safeFileInput(input,{allowFile:true}))
-       return {status:"unsafe",metrics:{...exactMetrics,eligibleInputs:0,rankedInputs:0}};
+      const identity=node=>String(node?.getAttribute?.("name")||node?.name||"")==="encoded_image"||
+       String(node?.getAttribute?.("jsname")||"")==="pvR4Pb";
+      if(!identity(input)||!safeFileInput(input,{allowFile:true}))
+       return {status:"unsafe",metrics:{...metrics,eligibleInputs:0,rankedInputs:0,probeStrategy:"google-exact-main-document"}};
+      // Preserve same-origin iframe uniqueness checks, but do not let an
+      // unreadable/cross-origin iframe veto the actionable top-document input.
+      const frameMatches=[];let scannedFrames=0,excludedCrossOriginFrames=0;
+      try{
+       const frames=[...(root.querySelectorAll("iframe")||[])];
+       if(frames.length>2500)return incompleteProbe({items:[input],truncationReasons:["frame-scan-limit"],scopeCount:1,scannedFrames:2500},
+        {...metrics,probeStrategy:"google-exact-main-document"});
+       const rootOrigin=root.location?.origin;
+       if(!rootOrigin)return incompleteProbe({items:[input],truncationReasons:["root-origin-unreadable"],scopeCount:1,scannedFrames:0},
+        {...metrics,probeStrategy:"google-exact-main-document"});
+       for(const frame of frames){
+        scannedFrames++;
+        try{
+         const doc=frame.contentDocument;
+         if(!doc){excludedCrossOriginFrames++;continue;}
+         const origin=doc.location?.origin;
+         if(!origin||origin!==rootOrigin){excludedCrossOriginFrames++;continue;}
+         for(const node of doc.querySelectorAll("input[type='file']")||[])
+          if(identity(node))frameMatches.push(node);
+        }catch{excludedCrossOriginFrames++;}
+       }
+      }catch{return incompleteProbe({items:[input],truncationReasons:["frame-query-failed"],scopeCount:1,scannedFrames},
+       {...metrics,probeStrategy:"google-exact-main-document"});}
+      const exact=[input,...frameMatches];
+      const exactMetrics={...metrics,fileInputs:exact.length,
+       eligibleInputs:exact.filter(n=>safeFileInput(n,{allowFile:true})).length,
+       rankedInputs:exact.filter(n=>safeFileInput(n,{allowFile:true})).length,
+       probeComplete:true,probeStrategy:"google-exact-main-document",scannedFrames,excludedCrossOriginFrames};
+      if(exact.length>1)return {status:"ambiguous",metrics:exactMetrics};
       return input.files?.length?{status:"busy",metrics:exactMetrics}:{status:"input-ready",input,metrics:exactMetrics};
      }
      const providerIdentity=node=>type==="google"
