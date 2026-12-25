@@ -4765,6 +4765,8 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
   if (!data || (taskId && data.taskId !== taskId) || !isGalleryRetryGeneration(data.createdAt) || createdAt!=null&&(!isGalleryRetryGeneration(createdAt)||Number(createdAt)!==Number(data.createdAt))) throw new Error("找不到此图库的搜索任务，请打开对应的结果页");
   const generation=Number(data.createdAt), sameTask=task=>galleryGenerationMatches(task,taskId,generation);
   taskId = data.taskId;
+  const retryRunContext=engineRunContextFromManager(data.engineStatuses?.[engine.id]?.managerJob,taskId,generation,engine.id,null);
+  if(attemptId!==null&&retryRunContext.attemptId!==attemptId)throw Error("ENGINE_RUN_ATTEMPT_MISMATCH");
   if (!taskId || (data.running&&["pending","searching","continuing"].includes(data.engineStatuses?.[engine.id]?.status))) throw new Error("此引擎正在搜索或续采，请稍后重试");
   const mutate=lease.mutate|| (action=>action());
   const writeRetry=async snapshot=>{
@@ -4801,6 +4803,8 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     // Persist the actual staged records beside their checkpoint. A digest alone
     // cannot reconstruct a retry after the MV3 worker is terminated.
     const stagedPayload=retryStagedPayloadSnapshot(stagedRows,engine.id);
+    const stagedManifest=stagedRows.length
+      ?await digestEngineResultManifest(engine.id,stagedRows,retryRunContext,"staged-image-set"):null;
     const uploadReceipt=uploadSession?.snapshot()||null;
     const cursor={page:Number.isSafeInteger(details.page)?Math.max(1,Math.min(5,details.page)):1,
       pageUrl,nextUrl,documentId,mode:typeof details.mode==="string"?details.mode.slice(0,32):"",
@@ -4833,6 +4837,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     lastCheckpoint=checkpoint;
     if(lease&&typeof lease==="object")lease.retryEvidence={version:1,taskId,taskCreatedAt:generation,engineId:engine.id,attemptId,
       phase:phaseName,checkpointDigest:checkpoint.checkpointDigest,committedImages,stagedImages,
+      ...(stagedManifest?{resultManifest:stagedManifest}:{}),
       tabId:checkpoint.tabIdentity?.tabId??null,documentId:checkpoint.documentId||""};
     return checkpoint;
    });
@@ -4912,7 +4917,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     if(readiness.first?.images?.length){
       if(uploadSession)await uploadSession.assertPublish();
       if(!await isCurrent())throw Error("TASK_CHANGED");
-      for(const image of readiness.first.images){const key=JingSouSearchContinuation.identity(image);if(!key||seen.has(key))continue;seen.add(key);if(appendUnmergedResult(staged,image,engine.id,staged.size))added++;}
+      for(const image of readiness.first.images){const key=JingSouSearchContinuation.identity(image);if(!key||seen.has(key))continue;seen.add(key);if(appendUnmergedResult(staged,image,engine.id,staged.size,retryRunContext))added++;}
       parsed+=readiness.first.images.length;
     }
     const result=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(createSearchPageAPI(isCurrent),uploadSession),{
@@ -4926,7 +4931,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
           const key=JingSouSearchContinuation.identity(image);
           if(!key||seen.has(key))continue;
           seen.add(key);
-          if(appendUnmergedResult(staged,image,engine.id,staged.size))added++;
+          if(appendUnmergedResult(staged,image,engine.id,staged.size,retryRunContext))added++;
         }
         if(info.updatedImages?.length)applyContinuationProvenance(staged,info.updatedImages,engine.id);
         const receipt=galleryPageReceipt(tab.id,info);if(receipt)retryPageReceipt=receipt;
