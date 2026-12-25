@@ -1,3 +1,20 @@
+## 2026-12-25｜PR102-BATCH-73｜实时/自定义搜索结果逐项绑定 Engine Run 与 manifest
+
+- **精确基线**：从 PR #102 HEAD `13bb8c59107bcfa080baa9bd6883c4e05a67f1a3` 接续；PR OPEN / DRAFT / 未合并。
+- **缺口**：BATCH-70 先为 batch-image workers 增加每卡 `engineRunContexts` 与 result manifest，但普通实时多引擎搜索、custom reverse-search 与自动读结果恢复仍有调用路径使用不带 run context 的 append helper，已有 Engine Run v2 的这些入口结果卡仍不可逐项回指 attempt。
+- **生产修复**：
+  - Engine Run context 规范化器允许 `itemIndex=null`（仅匹配 live/custom/gallery retry 的 null item scope）；负索引和身份错配仍拒绝。
+  - 新增 `engineRunContextFromManager`：根据任务 ID、taskCreatedAt、engineId、itemIndex 组装且通过 `JingSouTaskRuntime.matchesContext` 验证 manager runtime；不从卡片或 provider payload 信任外部上下文。
+  - 内置 live 结果首批/分页采集与自动读恢复，均写入该 attempt context；custom engine 报告卡在入图库前绑定其 manager runtime context。appendUnmergedResult 接收可选 context，并先移除输入卡中不可信的同名上下文。
+  - 实时 publish 对状态与图片先形成同一不可变快照，再对每个有 runtime 的引擎生成 staged/committed result manifest；将 manifest digest 进入同一 Engine Run evidenceRefs 后，按队列写入图库。同步处理 built-in 与 custom manager projection，回写时只更新相同 attempt/manager identity 的 runtime 投影。
+- **新增反例**：`itemIndex=null` live/custom context 正向通过；负索引拒绝；appendUnmergedResult 每卡记录精确上下文；live/custom manifest 生成成功；静态联测确认内置实时、custom、恢复读取调用点和 publish manifest 接入。
+- **精确 Blob**：`background.js` `47f8b229375c6f3f4dc78b2eb6d60350eb57a350`；`tests/cross-engine-source-provenance.cjs` `56e744de4507026f81705a4c18f01ebc4e20c0ba`。Guard pins 与本条台账 pin 待同步后执行新 HEAD CI。
+- **边界**：manifest 是结果 ID/规范化资源 identity/发布者 sourcePage/sourcePages/attempt contexts 的元数据 SHA-256；不等于原始图片字节哈希或网站 ACK。单引擎 retry manager 与 legacy/未建 Engine Run 的旧入口需后续单独审查，不能把本批自动外推为所有入口完成。
+- **状态**：SOURCE_PATCHED / NEGATIVE_TEST_ADDED / CI_PENDING；Windows Chrome、真实 Google/Pinterest/Yandex/Bing 多地区上传/回执、真实 Worker/Chrome 重启、Native Host 安装通信仍 NOT_RUN。不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-START-22、ANTI-FAIL-10/16；将同一逐结果上下文合同覆盖到 live/custom 运行时，而非另建一套 manifest 系统；`NEW_ANTI_PATTERN=NONE`。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-72｜结果 manifest 回归断言与生产快照参数对齐
 
 - **基线**：PR #102 HEAD f33835c2ab0a5675fa1c63f8396d8a8de2a6a36c；OPEN / DRAFT / 未合并。
