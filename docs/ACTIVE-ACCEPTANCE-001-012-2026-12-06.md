@@ -6,7 +6,7 @@
   1. live/custom test fixture 错误地从 uploading 直接转 collecting；改为合法的 uploading→waiting-result→collecting 事件序列，不放宽生产状态机。
   2. batch restart test 对源码做连续字符串匹配，误把换行视为契约差异；改为允许空白换行的正则，身份条件仍逐项精确匹配。
   3. learned-upload VM fixture 只加载了主流程函数，遗漏新增的 SHA-256 证据 helper、TextEncoder 与共享 SearchContinuation；补齐真实 helper 及运行时依赖，保持生产代码不变。
-  4. Main integration Guard 的模块头/import/历史 SHA 常量在 BATCH-54 编辑时被误删；恢复来自已通过基线的完整前导定义，再同步本批测试 Blob 与活动台账 Blob pins。
+  4. Main integration Guard 的模块头/import/历史 SHA 常量在 BATCH-54 编辑时被误删；恢复来自已通过基线的完整前导定义，并补齐与 AUTHORIZED 之间的换行，避免模块语法损坏；再同步本批测试 Blob 与活动台账 Blob pins。
 - **本提交状态**：回归夹具与 Guard 修复已写入；CI 尚待新 HEAD 复跑。真实 Windows/实站/Native Host 验收仍独立 NOT_RUN。
 
 ---
