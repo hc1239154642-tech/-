@@ -10,7 +10,9 @@
 - **路线比较 / ANTI-START-23**：选择复用现有上传运行时和provider selector的最小修复；不选全量重写（现有入口、文件身份和安全围栏已存在，重写会扩大回归面），不选宽泛放松host/iframe安全策略（会削弱跨站目标约束）。共享契约保持唯一。
 - **Skill预检**：Software Development Audit Skill V1.13.0，main commit `8a6c02710ae949cced791cace92f835462da2d42`；检查 ANTI-START-21/22/23/25、ANTI-FAIL-01/03/05/06/08/09、ANTI-DELIVERY-18/19。替代动作：精确基线与Blob pin；以真实用户DOM做最小反例；不放宽host/跨域边界；Bing/Pinterest保护；CI/实站/宿主证据分层。**NEW_ANTI_PATTERN=NONE**。
 - **首轮回归与修复闭环**：HEAD `20c6b58b462ef0a4d337fba74b7b85fb7763dd37` 的 CJS differential 报告总计394项、失败2项、缺失0项：`main-v4-visual-entry-completeness.cjs` 揭示原快路径遗漏同源iframe重复控件；`main-v4-visual-upload-recovery.cjs` 揭示入口指标变量作用域错误。已修正为继续扫描同源iframe并保持重复身份歧义，跨域/不可读iframe只作为排除范围、不遮蔽顶层精确控件；`probeComplete=false` 与 `excludedCrossOriginFrames` 继续如实记录。入口指标改为分支局部定义。下载回归Run `51773416165` 的引擎管理器22/22、Yandex KZ双入口16项、网页提取/来源链和调度步骤通过；该Run仅在Google视觉上传专项处失败，未把失败包装为通过。Run `51773416186` 的全量CJS报告已保存；其余主流程仍待最终HEAD复验。准入失败后TEST-ONLY打包门禁自动停止，未生成ZIP。
-- **状态**：SOURCE_PATCHED / FIRST_CI_FAILURES_REPAIRED / PACKAGE_GATE_API_404_REPAIRED / GUARD_PINS_UPDATED / FINAL_CI_PENDING；真实Google/Yandex/Bing/Pinterest Windows Chrome上传验收仍NOT_RUN；不清空历史、不自动重放不确定上传、不合并、不发布、不提前打包。
+- **状态**：SOURCE_PATCHED / FIRST_CI_FAILURES_REPAIRED / VISUAL_TEST_EXPECTED_COUNT_REPAIRED / PACKAGE_GATE_API_404_REPAIRED / GUARD_PINS_UPDATED / FINAL_CI_PENDING；
+- **第二轮回归修正**：HEAD `7a3918afb074bebe5e929f08ea50b2e13a725e1d` 的Download Evidence Run `51774588104` 中，Yandex KZ入口契约16/16通过、Engine Run管理器22/22通过；Google视觉上传专项的生产探测分支通过，测试汇总断言仍固定为106，而新增的两个DOM反例使实际断言数为108。已将测试总数更新为108（不改变运行逻辑）。TEST-ONLY门禁Run `51774581401` 已能读取精确HEAD check-runs，并因 `download-evidence-regression` 真实失败而正确阻止打包；未生成ZIP。
+真实Google/Yandex/Bing/Pinterest Windows Chrome上传验收仍NOT_RUN；不清空历史、不自动重放不确定上传、不合并、不发布、不提前打包。
 
 ---
 
