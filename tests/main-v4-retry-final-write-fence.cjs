@@ -371,13 +371,13 @@ async function exercise(src,gallerySrc=""){
   closeTaskGroup:()=>({accepted:true,taskPromise:Promise.resolve()})
  };
  const concurrentReserve=new Function("galleryRetryManagerTasks",src.slice(reserveStart,reserveEnd)+";return reserveGalleryRetry;")(concurrentReservations);
- const concurrentRun=new Function("JingSouTaskRuntime","JingSouIdentity","recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus",
+ const concurrentRun=new Function("JingSouTaskRuntime","JingSouIdentity","recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","globalSearchManager","recoveryGuard","admitSearchNetwork","assertDispatchSnapshot","readGalleryTask","livePublishQueue","writeGalleryTask","retryLiveEngine","galleryTabs","withUploadTabFocus","digestEngineResultManifest",
   retryCode+";return retryGalleryEngineOnce;")(
   require("../multi-engine-task-runtime.js"),require("../resource/identity.js"),Promise.resolve(),Promise.resolve(),concurrentReserve,(id,generation,engine)=>JSON.stringify([String(id),Number(generation)||0,String(engine)]),
   {randomUUID:(()=>{let n=0;return()=>String(++n);})(),subtle:webcrypto.subtle},async engines=>engines,()=>false,concurrentFences,concurrentReservations,concurrentGroups,concurrentGroupIds,new Set(),
   (id,generation)=>JSON.stringify([String(id),Number(generation)||0]),generationHelpers.galleryRetryGeneration,generationHelpers.galleryGenerationMatches,concurrentManager,
   {run:async(_id,_kind,fn)=>fn({current:()=>true})},async(_owner,fn)=>fn(),async()=>{},async id=>({taskId:id,createdAt:7,engineStatuses:{}}),Promise.resolve(),async()=>true,
-  async()=>({count:1,total:1}),new Map(),async(_tab,_gallery,fn)=>fn(),
+  async()=>({count:1,total:1}),new Map(),async(_tab,_gallery,fn)=>fn(),async(_engineId,images,_context,kind)=>({kind,count:images.length,sha256:"a".repeat(64)}),
   async()=>({kind:"committed-image-set",count:0,sha256:"a".repeat(64)})
  );
  await Promise.all([
