@@ -1,3 +1,15 @@
+## 2026-12-25｜PR102-BATCH-90｜cross-engine resume merge fixture 补齐 source-page helper
+
+- **基线**：PR #102 HEAD `1c4223147095a4272bf2b1ef85d17f704c40a390`；OPEN / DRAFT / 未合并。
+- **根因**：`cross-engine-source-provenance.cjs` 的 resumed batch merge helper 单独用 `new Function` 编译；生产 `mergeResumedBatchImages` 会调用 `imageSourcePages`，但测试只注入 `JingSouSearchContinuation` 与 `crypto`，缺少第三个 helper 依赖。
+- **修复**：append helper block 已返回真实生产 `imageSourcePages`，resumed merge harness 现在显式注入 `append.imageSourcePages`。保留同图跨 attempt 合并后同时保留两条 attempt context、并分别生成不同 manifest digest 的断言。
+- **精确测试 Blob**：`tests/cross-engine-source-provenance.cjs` = `fe2fa3be732c382dcc55f8ce7c0fbacb4f6f2498`。
+- **状态**：TEST_FIXTURE_DEPENDENCY_PATCHED / GUARD_PIN_PENDING / CI_PENDING。当前 HEAD 需重跑 Main V4 detail-page/cross-engine 步骤与 CJS differential；旧失败不能当作新 HEAD 失败或通过。
+- **边界**：此修复只补测试 harness 的真实 helper 装配；真实多引擎页面隔离、外站上传 ACK、Worker crash/restart、Windows/Native Host 仍需独立验收。TEST-ONLY / Draft，不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；按运行时 ReferenceError 定位作用域依赖；NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-89｜concurrent retry harness 最终依赖注入 Blob
 
 - **基线**：PR #102 HEAD `360965a6cde52e1ff449332f8e71e44d3e0515ca`；OPEN / DRAFT / 未合并。
