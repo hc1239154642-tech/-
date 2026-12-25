@@ -80,7 +80,7 @@ const appendStart = background.indexOf("function imageVariants(");
 const appendEnd = background.indexOf("// Persistent, privacy-minimized download state",appendStart);
 A.ok(appendStart >= 0 && appendEnd > appendStart,"production append helper boundary");
 const append = new Function("JingSouSearchContinuation","crypto","URL",
-  background.slice(appendStart,appendEnd) + "\nreturn {appendEngineImageBatch,appendUnmergedResult,imageSourcePages};")(Continuation,crypto,URL);
+  background.slice(appendStart,appendEnd) + "\nreturn {appendEngineImageBatch,appendUnmergedResult,imageSourcePages,digestEngineResultManifest};")(Continuation,crypto,URL);
 const galleryUrlStart = gallery.indexOf("function isImageHttpUrl(");
 const galleryUrlEnd = gallery.indexOf("function getMaxUrlCandidates(",galleryUrlStart);
 const gallerySourceStart = gallery.indexOf("function getImageSourcePage(");
@@ -98,6 +98,23 @@ append.appendEngineImageBatch(rawMap,[{engineId:"raw-source",url:previewBase+"ra
 const rawSaved=[...rawMap.values()][0];
 A.equal(rawSaved.sourcePage,"https://publisher.example/article/landscape?view=full","gallery append sanitizes raw sourcePage before persistence");
 A.deepEqual(rawSaved.sourcePages,["https://publisher.example/article/landscape?view=full"],"gallery append sanitizes sourcePages array before persistence");
+const runContext1={taskId:"batch-task-1",taskCreatedAt:1700000000100,itemIndex:2,engineId:"raw-source",region:"en-GB",
+  attemptId:"attempt-1",managerTaskId:"manager-1",managerGeneration:1700000000101,engineRunId:"run-1"};
+const runContext2={...runContext1,attemptId:"attempt-2",managerTaskId:"manager-2",managerGeneration:1700000000102,engineRunId:"run-2"};
+const runBoundMap=new Map(),runBoundSeen=new Map();
+append.appendEngineImageBatch(runBoundMap,[{engineId:"raw-source",url:previewBase+"run-bound.jpg",sourcePage:publisher}], "raw-source",runBoundSeen,runContext1);
+const runBoundImage=[...runBoundMap.values()][0];
+A.deepEqual(runBoundImage.engineRunContexts,[runContext1],"every batch result carries the exact originating task/item/engine/region/attempt identity");
+A.throws(()=>append.appendEngineImageBatch(new Map(),[{engineId:"raw-source",url:previewBase+"bad-context.jpg"}],"raw-source",new Map(),{...runContext1,engineId:"bing-images"}),
+  /ENGINE_IMAGE_RUN_CONTEXT_INVALID/,"result context cannot be rebound to another engine");
+const mergeStart=background.indexOf("function mergeResumedBatchImages(");
+const mergeEnd=background.indexOf("function batchEngineDefinition(",mergeStart);
+A.ok(mergeStart>=0&&mergeEnd>mergeStart,"batch resume result merge helper boundary");
+const mergeResumedBatchImages=new Function("JingSouSearchContinuation","crypto",
+  background.slice(mergeStart,mergeEnd)+";return mergeResumedBatchImages")(Continuation,crypto);
+const resumedRunImages=mergeResumedBatchImages([runBoundImage],[{...runBoundImage,resultId:"raw-source:resume",engineRunContexts:[runContext2]}]);
+A.deepEqual(resumedRunImages[0].engineRunContexts,[runContext1,runContext2],
+  "deduplicated results retain all originating attempt identities across explicit retry");
 const rawUnmerged=new Map();
 append.appendUnmergedResult(rawUnmerged,{url:previewBase+"unmerged.jpg",sourcePage:rawPage,sourcePages:[rawPage]},"raw-source",1);
 A.equal([...rawUnmerged.values()][0].sourcePage,"https://publisher.example/article/landscape?view=full","unmerged gallery path sanitizes source provenance");
@@ -159,6 +176,15 @@ async function storageRoundTrip(images) {
   return {named,alias};
 }
 (async()=>{
+  const manifest1=await append.digestEngineResultManifest("raw-source",resumedRunImages,runContext1,"staged-image-set");
+  const manifest2=await append.digestEngineResultManifest("raw-source",resumedRunImages,runContext2,"committed-image-set");
+  A.equal(manifest1.count,1,"result manifest counts only this engine's persisted result");
+  A.equal(manifest2.count,1);
+  A.notEqual(manifest1.sha256,manifest2.sha256,"result manifest digest is bound to the exact engine attempt context");
+  A.ok(background.includes("appendEngineImageBatch(collected,images,engine.id,publishedImageKeys,runContext)"),
+    "batch publisher attaches the validated run context to every result");
+  A.ok(background.includes("digestEngineResultManifest(engine.id,imageRows,context,kind)"),
+    "durable batch progress stores a context-bound result manifest in Engine Run evidence");
   const {named,alias}=await storageRoundTrip(allImages);
   for(const snapshot of [named,alias]){
     A.ok(snapshot && snapshot.images.length===providers.length,"all provider cards persist");
