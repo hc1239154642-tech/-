@@ -195,7 +195,8 @@ A.ok(background.includes('"multi-engine-task-runtime.js"'),'background loads the
 A.ok(background.includes('runtimeVersion:2,runtime:nextRun'),'gallery retry persists the normalized engine-run record');
 A.ok(background.includes('itemIndex:null'),'gallery retry binds the null item scope explicitly');
 A.ok(background.includes('sourceInputEvidence'),'gallery retry stores a digest of its source input');
-A.ok(background.includes('evidenceRefs:[...sourceInputEvidence,...evidenceRefs]'),'run evidence combines source and checkpoint evidence');
+A.ok(background.includes('evidenceRefs:[...sourceInputEvidence,...evidenceRefs,...(committedManifest?[committedManifest]:[])]'),
+ 'run evidence combines source, checkpoint and committed readback manifest evidence');
 A.ok(background.includes('taskCreatedAt=null,itemIndex=null'),'batch engine runs require a task generation and input index');
 A.ok(background.includes('JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt,itemIndex'),'batch inputs get an independent attempt-scoped engine run');
 A.ok(background.includes('function syncEngineRunStatuses()'),'batch engine lifecycle is persisted with each progress checkpoint');
