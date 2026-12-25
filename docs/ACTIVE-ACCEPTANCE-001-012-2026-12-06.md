@@ -1,3 +1,16 @@
+## 2026-12-25｜PR102-BATCH-92｜磁盘核验回执必须持续绑定原始 Engine Run 来源上下文
+
+- **精确基线**：PR #102 HEAD `571116000c9d586c1c8b3a63d18b5a0cc4fdd0ea`；OPEN / DRAFT / 未合并。
+- **发现的生产缺口**：`download-ledger.putCheck` 在写入时已把 verification receipt 绑定 `sourceRunContextManifest`、digest、attempt/engine/manager/region/generation 等字段；但 `quality-core.currentVerification(check, record)` 在后续读取时只重验文件尺寸/字节/原图 SHA 与 task/result/engine 等字段，未将 check 的来源上下文与当前下载 attempt 行比较。若下载记录后来被合法重写成另一份自洽 Engine Run manifest，旧磁盘核验回执可能仍被 `summarize` 显示为 verified。
+- **生产修复**：在任何强/弱 verification 结论返回前，比较 check 与当前 record 的九项来源绑定：`sourceRunContextStatus`、manifest、manifest SHA-256、source attempt、Engine Run ID、manager task ID、region、manager generation、item index。任一字段变化即返回 `verification-inconclusive / DOWNLOAD_SOURCE_CONTEXT_CHANGED`，并清除来源真实性和内容哈希的可信结论；缺失/空可选字段保持 legacy 兼容。
+- **新增反例**：在一条已经通过磁盘字节/原图 SHA 核验的下载记录上，构造另一份字段完整、digest 自洽但 attempt/manager/generation 不同的合法 manifest，再用旧 verification receipt 调用 `summarize`；必须降级为 inconclusive，而不能继续显示 verified-original。
+- **精确 Blob**：`quality-core.js` `89af0b67dd4c6a68f1bc731f26262951c218f459`；`tests/main-v4-download-verification-atomic-joint.cjs` `c5358787e491fe695f7ae131d0298858576454fc`。Guard pins 待同步后执行新 HEAD CI。
+- **状态**：SOURCE_PATCHED / NEGATIVE_REGRESSION_ADDED / GUARD_PIN_PENDING / CI_PENDING。Windows Chrome 实际下载/磁盘文件/核验流程仍 NOT_RUN。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；补齐读取时的来源身份再验证，不仅依赖写入时检查；`NEW_ANTI_PATTERN=NONE`。
+- **仍 NOT_RUN**：真实 Windows Chrome、多站上传/回执、浏览器/Worker 崩溃恢复、Native Host 安装/本机通信；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-91｜retry final-write fixture 补齐 manifest mapper 的真实作用域
 
 - **精确基线**：PR #102 HEAD `d4d84b12df67130100662b396573a0c44492196c`；OPEN / DRAFT / 未合并。
