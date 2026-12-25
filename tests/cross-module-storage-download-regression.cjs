@@ -28,6 +28,9 @@ const context = vm.createContext({
     validOriginalByteEvidence:Q.validOriginalByteEvidence,
     verifiedOriginalMatches:Q.verifiedOriginalMatches
   },
+  JingSouTaskRuntime:require("../multi-engine-task-runtime.js"),
+  JingSouIdentity:require("../resource/identity.js"),
+  JingSouSearchContinuation:require("../search-continuation"),
   JingSouDownloadLedger: {
     async withLock(fn) { return fn(); },
     async migrate(snapshot) { if(legacyMigrationDone)return 0;legacyMigrationDone=true;let imported=0;for(const row of Object.values(snapshot||{})){if(row&&Number.isInteger(row.id)&&!ledger.has(row.id)){ledger.set(row.id,row);imported++;}}return imported; }, async get(id) { return ledger.get(id); },
@@ -60,6 +63,9 @@ assert.match(reconcileOwnerSource,/if\(downloadAuditReconcileRequested\)[\s\S]*s
   'late coalesced requests must retain an alarm wake-up after the owner loop');
 
 vm.runInContext(section('function downloadFailureCategory(', '// Serialize admission per image identity'), context);
+const resultContextStart=source.indexOf('function imageVariants('),resultContextEnd=source.indexOf('function applyContinuationProvenance(',resultContextStart);
+assert.ok(resultContextStart>=0&&resultContextEnd>resultContextStart,'Engine Run context/manifest helpers are available in download test');
+vm.runInContext(source.slice(resultContextStart,resultContextEnd),context);
 vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'), context);
 vm.runInContext(section('chrome.alarms.onAlarm.addListener', 'function hdGallerySender'), context);
 vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function getSettings()'), context);
@@ -364,8 +370,24 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   assert.equal(await context.reserveDownloadIdentity(generation200),null,'generation-less legacy records remain conservatively ambiguous');
   await vm.runInContext('activeDownloadKeys.clear()',context);
   ledger.clear(); data.downloadAudit = {};
-  const image = {taskId:'fixture-task',taskCreatedAt:100,resultId:'fixture-result',sourceEngine:'google',url:'https://example.com/preview.jpg', originalUrl:'https://example.com/original.jpg',verifiedOriginalUrl:'https://example.com/original.jpg',
+  let image = {taskId:'fixture-task',taskCreatedAt:100,resultId:'fixture-result',sourceEngine:'google',engineId:'google',url:'https://example.com/preview.jpg', originalUrl:'https://example.com/original.jpg',verifiedOriginalUrl:'https://example.com/original.jpg',
     originalVerified:true, originalByteEvidence:{sha256:'a'.repeat(64),byteLength:100,finalUrl:'https://example.com/original.jpg',mimeType:'image/jpeg',method:'fetched-bytes-sha256-v1'}, originalWidth:1000, originalHeight:1000,photoEvidenceSyncStatus:'synced',photoEvidenceId:'fixture-evidence-id'};
+  const runContext={taskId:'fixture-task',taskCreatedAt:100,itemIndex:null,engineId:'google',region:null,
+    attemptId:'fixture-engine-attempt',managerTaskId:'gallery-retry-fixture',managerGeneration:100,
+    engineRunId:JingSouIdentity.engineRunId('fixture-task','google')};
+  image={...image,engineRunContexts:[runContext]};
+  const committedManifest=await context.digestEngineResultManifest('google',[image],runContext,'committed-image-set');
+  let engineRun=JingSouTaskRuntime.createEngineRun({...runContext,evidenceRefs:[]},100);
+  engineRun=JingSouTaskRuntime.transitionRun(engineRun,'preparing',{now:101,phase:'prepare'});
+  engineRun=JingSouTaskRuntime.transitionRun(engineRun,'uploading',{now:102,phase:'upload-handoff'});
+  engineRun=JingSouTaskRuntime.transitionRun(engineRun,'waiting-result',{now:103,phase:'upload-result-confirmed'});
+  engineRun=JingSouTaskRuntime.transitionRun(engineRun,'collecting',{now:104,phase:'page-collecting'});
+  engineRun=JingSouTaskRuntime.transitionRun(engineRun,'succeeded',{now:105,phase:'page-committed',evidenceRefs:[committedManifest]});
+  data['galleryTask:fixture-task']={taskId:'fixture-task',createdAt:100,images:[image],engineStatuses:{google:{
+    status:'done',managerJob:{version:1,managerTaskId:runContext.managerTaskId,managerGeneration:runContext.managerGeneration,
+     galleryTaskId:'fixture-task',galleryGeneration:100,engineId:'google',itemIndex:null,state:'done',
+     attemptId:runContext.attemptId,engineRunId:runContext.engineRunId,region:null,runtimeVersion:2,runtime:engineRun,updatedAt:105}
+  }}};
   await context.downloadImages([{...image,downloadUrl:image.url}]);
   assert.equal(ledger.get(3).quality,'preview-only');
   assert.equal(ledger.get(3).verifiedOriginalWidth,0);
@@ -395,7 +417,7 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   assert.equal(ledger.get(3).bytesReceived,100);
   assert.equal(ledger.get(3).fileExists,true);
   downloadSearchResult=[];ledger.clear();data.downloadAudit={};
-  await context.downloadImages([{...image,taskId:'generation-task',resultId:'generation-result',taskCreatedAt:'100',downloadUrl:image.verifiedOriginalUrl}]);
+  await context.downloadImages([{...image,taskId:'generation-task',resultId:'generation-result',taskCreatedAt:'100',engineRunContexts:[],downloadUrl:image.verifiedOriginalUrl}]);
   assert.equal(ledger.get(3).taskCreatedAt,100,'numeric-string task generation must be persisted as canonical integer');
   console.log('PASS gallery task identity, generation-scoped deduplication, canonical generation persistence and fast-completion reconciliation');
 })().catch(error => { console.error(error); process.exitCode=1; });
