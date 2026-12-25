@@ -1,3 +1,16 @@
+## 2026-12-25｜PR102-BATCH-88｜并发 retry harness 补齐 committed manifest helper
+
+- **基线**：PR #102 HEAD `62a85d6c68c298fe9450a84aa8f60269878c9aca`；OPEN / DRAFT / 未合并。
+- **精确失败**：Download Evidence Run `51722351897` 的 `Page extraction, detail relations and cross-session pagination regression` 组合步骤执行 `main-v4-retry-final-write-fence.cjs` 时，成功并发 retry harness 在 `concurrentRun` 路径报 `ReferenceError: digestEngineResultManifest is not defined`。
+- **根因**：此前只给 safeRetryHarness 注入 committed manifest helper；同文件后续并发 retry harness 使用独立 `new Function` scope，未注入同一依赖。生产 helper 已在生产代码中存在。
+- **修复**：并发 harness 增加显式 `digestEngineResultManifest` 参数并注入合法 committed-image-set 摘要替身；该测试聚焦并发组复用/每引擎 FIFO lane，manifest 哈希算法由 provenance 专项测试验证。
+- **测试 Blob**：`tests/main-v4-retry-final-write-fence.cjs` = `bf79c49c762a04ac3f6dfc8a51c7faab1de72d9c`。
+- **状态**：TEST_HARNESS_PATCHED / GUARD_PIN_PENDING / CI_PENDING。新 HEAD 需重跑 Download Evidence、Main V4 和完整 CJS differential。
+- **边界**：测试替身不替代真实结果集 manifest 计算；Windows/真实站点/Worker restart/Native Host 仍 NOT_RUN。TEST-ONLY / Draft，不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；逐个检查独立 VM/new Function scope；NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-86｜按原始 CJS 报告修正 retry 与磁盘回执断言
 
 - **基线**：PR #102 HEAD `b7924edb5c83810f6908c2a70bad7e5e940b6070`；OPEN / DRAFT / 未合并。
