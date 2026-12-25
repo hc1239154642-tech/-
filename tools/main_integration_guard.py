@@ -2260,7 +2260,7 @@ AUTHORIZED = {
             {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '02b32b281b82943c5ed1f7a66410d2156d09343a')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'd3d1f2d329dd97f32088d4990eaa776d37a2ce62')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
-            {'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'e17a2abae888ab0f234ecdff28c34e4ada39f7f4')},
+            {'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', '85d2a87cb3cac629c94ca2d765eb32ab0c1c398d')},
 ],
 
 
@@ -2473,14 +2473,14 @@ AUTHORIZED = {
     },
     'multi-engine-task-runtime.js': {
         'before': None,
-        'after': ('100644', '473a3499876143a933599e19a1e0a1ff7f5f8a5c'),
-        'tests': [{'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'e17a2abae888ab0f234ecdff28c34e4ada39f7f4')}],
+        'after': ('100644', '8852ce4a63a1d8c28790577039c056649268d4ef'),
+        'tests': [{'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', '85d2a87cb3cac629c94ca2d765eb32ab0c1c398d')}],
     },
     'tests/multi-engine-task-runtime.cjs': {
         'before': None,
-        'after': ('100644', 'e17a2abae888ab0f234ecdff28c34e4ada39f7f4'),
+        'after': ('100644', '85d2a87cb3cac629c94ca2d765eb32ab0c1c398d'),
         'test': 'tests/multi-engine-task-runtime.cjs',
-        'test_blob': ('100644', 'e17a2abae888ab0f234ecdff28c34e4ada39f7f4'),
+        'test_blob': ('100644', '85d2a87cb3cac629c94ca2d765eb32ab0c1c398d'),
     },
     'task-db.js': {
         'before': ('100644', 'e8127b339412e669934ca6483f962e26b6d51697'),
@@ -2558,7 +2558,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-legacy-bf199538.cjs', 'blob': ('100644', 'f1636f7a9f905ca636af10f00d7dc141b801df0e')},
             {'path': 'tests/google-image-source-provenance.cjs', 'blob': ('100644', '25c4d226fac8558ba7de682fdf4a873bbeafbe2a')},
             {'path': 'tests/main-v4-visual-upload-recovery.cjs', 'blob': ('100644', '2a09c88dc0e982933820b4b2092b7dda3cc9a9d5')},
-                    {'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'e17a2abae888ab0f234ecdff28c34e4ada39f7f4')},
+                    {'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', '85d2a87cb3cac629c94ca2d765eb32ab0c1c398d')},
 ],
 
 
@@ -3632,8 +3632,8 @@ PINNED_FILES = (
     ('tests/main-v4-retry-final-write-fence.cjs', 'd3d1f2d329dd97f32088d4990eaa776d37a2ce62'),
     ('tests/main-v4-gallery-retry-generation.cjs', '513a0198b0d2b36bf31813f56ba5155972a6aca2'),
     ('tests/global-search-task-manager.cjs', 'a076bd75d5719b3a643912f5fa1cac2e6af70f79'),
-    ('multi-engine-task-runtime.js', '473a3499876143a933599e19a1e0a1ff7f5f8a5c'),
-    ('tests/multi-engine-task-runtime.cjs', 'e17a2abae888ab0f234ecdff28c34e4ada39f7f4'),
+    ('multi-engine-task-runtime.js', '8852ce4a63a1d8c28790577039c056649268d4ef'),
+    ('tests/multi-engine-task-runtime.cjs', '85d2a87cb3cac629c94ca2d765eb32ab0c1c398d'),
     ('tests/gallery-retry-queue.cjs', 'b9342a72f053d50cdc7dd489be28d7172074b914'),
     ('tests/main-v4-retry-original-group.cjs', 'd5bd1f369eec7b9c3cd028d1571ee5e3d383a19f'),
     ('tests/wf-shopify-upload-result-fence.cjs', '90d39a8b3d6319c6aa24d920457612af14a73a1a'),
@@ -3666,7 +3666,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'e8bc120597897f0b13997d2832ebca5729e12a5f'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'dd2287e6f11a9c8823db4e657aba9d54ac796e00'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '0093966ddd85b78f3653683c67b8b12205f792fa'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', '7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a'),

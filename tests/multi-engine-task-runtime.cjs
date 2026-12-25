@@ -65,6 +65,12 @@ A.equal(R.stateFromEngineStatus({status:'searching',uploadIntent:true}),'uploadi
 A.equal(R.stateFromEngineStatus({status:'searching',stage:'UPLOAD_HANDOFF_RETURNED',uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}}),'handoff-uncertain');
 A.equal(R.stateFromEngineStatus({status:'searching',stage:'RESULT_READY',uploadResultEvidence:{resultEvidenceConfirmed:true}}),'waiting-result');
 A.equal(R.stateFromEngineStatus({status:'searching',page:2}),'collecting');
+A.equal(R.stateFromEngineStatus({status:'searching',page:2,uploadIntent:true,
+ uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}}),'handoff-uncertain',
+ 'page visibility cannot override an unconfirmed upload receipt');
+A.equal(R.stateFromEngineStatus({status:'searching',page:2,uploadIntent:true,
+ uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}}),'collecting',
+ 'collection requires the matching engine upload receipt to be confirmed');
 A.equal(R.stateFromEngineStatus({status:'partial'}),'partial');
 A.equal(R.stateFromEngineStatus({status:'verification-required'}),'interrupted');
 A.equal(R.stateFromEngineStatus({status:'failed'}),'failed');
@@ -87,6 +93,19 @@ live=R.transitionFromEngineStatus(live,{status:'searching',page:2},{now:17000000
 A.equal(live.state,'collecting');
 A.equal(R.matchesContext(live,{taskId:base.taskId,taskCreatedAt:base.taskCreatedAt,engineId:base.engineId,
  attemptId:'live-attempt',managerTaskId:'gallery-task-1'}),true);
+let uploadRun=R.createEngineRun({...base,attemptId:'receipt-attempt',managerTaskId:'gallery-retry-group:manager-receipt'},1700000000030);
+uploadRun=R.transitionRun(uploadRun,'preparing',{now:1700000000031});
+uploadRun=R.transitionRun(uploadRun,'uploading',{now:1700000000032});
+uploadRun=R.transitionFromEngineStatus(uploadRun,{status:'searching',page:2,uploadIntent:true,
+ uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}},{now:1700000000033});
+A.equal(uploadRun.state,'handoff-uncertain','unconfirmed handoff stays isolated from visible result pages');
+A.throws(()=>R.transitionFromEngineStatus(uploadRun,{status:'partial',
+ uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}},{now:1700000000034}),
+ /ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED/,'unconfirmed upload cannot be promoted to partial success');
+uploadRun=R.transitionFromEngineStatus(uploadRun,{status:'searching',page:2,uploadIntent:true,
+ uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}},{now:1700000000035});
+A.deepEqual(uploadRun.events.slice(-2).map(event=>event.state),['recovering','collecting'],
+ 'confirmed result reconciliation must pass through recovering before collection');
 
 const background=fs.readFileSync(path.join(__dirname,'..','background.js'),'utf8');
 A.ok(background.includes('"multi-engine-task-runtime.js"'),'background loads the shared task runtime before handlers');

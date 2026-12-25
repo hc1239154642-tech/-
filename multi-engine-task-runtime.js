@@ -133,10 +133,15 @@
   if(value==="done"||value==="success"||value==="no-results")return "succeeded";
   if(value==="searching"||value==="continuing"){
    const receipt=status.uploadResultEvidence,stage=String(status.stage||"").toUpperCase();
-   if(Number.isSafeInteger(status.page)&&status.page>0||/COLLECT|PAGE_COMMITTED|RESULT_IMAGES/.test(stage))return "collecting";
-   if(receipt?.resultEvidenceConfirmed===true)return "waiting-result";
-   if(receipt?.handoffMayHaveOccurred===true&&receipt?.resultEvidenceConfirmed!==true)return "handoff-uncertain";
-   if(status.uploadIntent===true||/UPLOAD|FILE_INPUT|HANDOFF/.test(stage))return "uploading";
+   const hasPage=Number.isSafeInteger(status.page)&&status.page>0||/COLLECT|PAGE_COMMITTED|RESULT_IMAGES/.test(stage);
+   const resultConfirmed=receipt?.resultEvidenceConfirmed===true;
+   const handoffMayHaveOccurred=receipt?.handoffMayHaveOccurred===true||receipt?.writeAttemptEvidence===true||/HANDOFF_RETURNED|HANDOFF_UNCERTAIN/.test(stage);
+   const uploadIntent=status.uploadIntent===true||/UPLOAD|FILE_INPUT|HANDOFF/.test(stage)||handoffMayHaveOccurred;
+   // A visible result page/card is not proof that this attempt's upload produced it.
+   if(uploadIntent&&!resultConfirmed)return handoffMayHaveOccurred?"handoff-uncertain":"uploading";
+   if(hasPage)return "collecting";
+   if(resultConfirmed)return "waiting-result";
+   if(uploadIntent)return "uploading";
    if(/RESULT_READY|READINESS|WAITING/.test(stage))return "waiting-result";
    return "preparing";
   }
@@ -157,10 +162,14 @@
   const nextState=stateFromEngineStatus(status),now=options.now===undefined?Date.now():options.now;
   let current=run;
   const step=(state,phase)=>{current=transitionRun(current,state,{now,phase});};
+  const uploadResultConfirmed=status?.uploadResultEvidence?.resultEvidenceConfirmed===true;
+  if(["uploading","handoff-uncertain"].includes(current.state)&&["collecting","partial","succeeded"].includes(nextState)&&!uploadResultConfirmed)
+   throw Error("ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED");
   if(current.state==="queued"&&nextState==="handoff-uncertain")step("preparing","preparing");
   if(current.state==="queued"&&nextState==="handoff-uncertain")step("uploading","uploading");
   if(current.state==="preparing"&&nextState==="handoff-uncertain")step("uploading","uploading");
-  if(current.state==="handoff-uncertain"&&["waiting-result","collecting","partial"].includes(nextState))step("recovering","upload-receipt-reconciled");
+  if(current.state==="uploading"&&["collecting","partial","succeeded"].includes(nextState))step("waiting-result","upload-result-confirmed");
+  if(current.state==="handoff-uncertain"&&["waiting-result","collecting","partial","succeeded"].includes(nextState))step("recovering","upload-receipt-reconciled");
   return transitionRun(current,nextState,{...options,now,phase:nextState});
  }
  function summarizeRuns(runs){

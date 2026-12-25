@@ -1,3 +1,22 @@
+## 2026-12-25｜PR102-BATCH-57｜上传回执先于结果采集的状态机门禁
+
+- **基线**：PR #102 HEAD `448eee29acec88764dd728cc83bdfd55ecbf4ff2`。Run `51700092977` Workflow Syntax PASS；Run `51700093004` Download Evidence PASS；Run `51700093000` 的 CJS differential Artifact `17815105514` 为 394/394 PASS、0 FAIL；Main V4 其余 DOM/Chromium 工作仍在执行中。
+- **CJS 失败收敛**：前一 HEAD `4ae11cc` 的唯一 CJS 失败是 `wf-learned-upload-gallery.cjs` VM 缺少 `JingSouIdentity`；后续提交补齐 identity、engine capability/health、read-recovery、upload-confirmation 与 upload-result-session 等真实模块依赖，新 HEAD 的 CJS 已恢复 394/394。
+- **生产契约强化**：原状态映射先检查 page/collect 标志、后检查上传回执，可能允许“结果页可见”覆盖尚未确认的上传回执。现调整为：
+  - upload intent / upload stage / write-attempt / handoff receipt 存在时，先核对该 engine attempt 自己的 `resultEvidenceConfirmed`；
+  - handoff 可能发生但结果回执未确认 → `handoff-uncertain`；尚未 handoff → `uploading`；
+  - 仅在回执确认后进入 `waiting-result` / `collecting`；uploading 进入 collecting/partial/succeeded 必须经过 waiting-result；uncertain 恢复必须经过 recovering；
+  - 纯 URL 搜索没有 upload intent 时保留原有直接采集路径。
+- **新增最小反例**：同一任务中即使 page=2 且页面可见，只要 upload receipt 未确认，状态仍为 handoff-uncertain；不得晋升 partial/succeeded；确认回执后恢复事件必须经过 recovering 再 collecting。
+- **本批 Blob**：
+  - `multi-engine-task-runtime.js` `8852ce4a63a1d8c28790577039c056649268d4ef`
+  - `tests/multi-engine-task-runtime.cjs` `85d2a87cb3cac629c94ca2d765eb32ab0c1c398d`
+- **当前状态**：SOURCE_PATCHED / NEGATIVE_TEST_ADDED / GUARD_PIN_PENDING / CI_PENDING。此批状态机硬化尚未在新 HEAD 执行；前一 HEAD 的 394/394 不得继承为本批结果。
+- **完整闭环仍未签收**：还需新 HEAD 完整 CJS/Main V4/Download Evidence/Chromium/Workflow Syntax 全通过；随后 TEST-ONLY 包身份与 ZIP 完整性核对；最后 Windows Chrome 对 Google 八地区、Pinterest JP/UK、Bing UK/AU、Yandex KZ/TR 真实上传、同任务恢复、跨引擎隔离、Worker/浏览器重启与安装回滚逐项验收。实站与 Windows host 仍 NOT_RUN。
+- **预检**：preflight_stage=HARDEN_AND_RETEST；matched_ids=ANTI-START-01/02/03/06/07/10/11/15/17/18/20/21、ANTI-FAIL-10/16/18；unknown_ids=NONE；NEW_ANTI_PATTERN=NONE；无真实子代理 spawn 能力，不把并行工具调用冒充子代理。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-56｜Engine Run v2 接入回归与 Guard 启动缺陷修复
 
 - **基线**：PR #102 HEAD `a42be1bffa97c26b01fe19e72881353fc717e0ac`；BATCH-54 首次将统一 Engine Run v2 接入 live/custom/batch 路径，BATCH-55 已修正首次 live/custom restart fixture。
