@@ -1,3 +1,16 @@
+## 2026-12-25｜PR102-BATCH-82｜并发恢复与 Engine Run 证据断言诊断增强（CI 待复验）
+
+- **基线**：PR #102 HEAD `70ddaf3303ee4f83b024bfef327f076578574548`；OPEN / DRAFT / 未合并。
+- **新增测试 Blob**：`tests/multi-engine-task-runtime.cjs` = `d7cb22112b2fa4108ead04454f4706d897c31b31`；`tests/main-v4-concurrent-engine-recovery.cjs` = `306626cb4933ab27710a20f643472c1e37de8efb`。
+- **本批变化**：Engine Run 专项测试把 Gallery Retry 的成功提交断言更新为同时要求 source-input、checkpoint 和 committed readback manifest evidence；并发恢复失败断言增加实际结果 ID 与引擎状态输出，便于定位 stale publish/engine row 覆盖问题。此提交只增加验证精度，未修改生产源码。
+- **Guard 同步待办**：Guard 当前仍引用这两测试的旧 Blob；须在本批将 AUTHORIZED、PINNED_FILES 中所有重复 pin 更新至上述精确 SHA，并同步活动台账 Blob pin。
+- **CI 事实**：此前 HEAD `1c517eb99f5abbe9c71ec77f3d346bf7cd949467` 的 Workflow Syntax SUCCESS；Main V4 的 detail-page/cross-engine step 和 Guard step 均失败，Download Evidence 尚未形成最终结论。该 HEAD 的 Guard 失败已定位包含活动台账 Blob pin 未同步；detail-page/cross-engine 的具体失败输出尚无法从 Actions logs 读取，不能据此认定根因。当前 HEAD 的 CI 尚待启动/复验。
+- **闭环边界**：内部 Engine Run、staged/committed manifest、下载账本和磁盘校验来源绑定已有代码实现；跨引擎真实页面并发、Chrome Worker 崩溃重启、外站回执和 Windows/Native Host 仍需实机证据。
+- **预检**：Software Development Audit Skill V1.13.0；当前 HEAD + 测试 Blob 核对；NEW_ANTI_PATTERN=NONE。
+- **交付纪律**：TEST-ONLY / Draft，不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-81｜retry 与 learned-upload fixture 的 Guard pin 对齐（精确 HEAD 待复验）
 
 - **基线**：PR #102 HEAD `3a01f9dda2b542e544650f19810c2ba95c6e2881`；OPEN / DRAFT / 未合并。
