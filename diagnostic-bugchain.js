@@ -8,6 +8,7 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
 const LIMIT_EVENTS=1000,LIMIT_LOGS=500;
+const booleanKeys=["googleFileControlAssociated"];
 const numericKeys=["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex",
  "parsed","merged","firstResultMs","firstBatchParsed","firstBatchAdded",
  "firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages",
