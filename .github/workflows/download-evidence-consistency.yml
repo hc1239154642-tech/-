@@ -58,7 +58,7 @@ on:
       - "tests/download-verification-fence.py"
       - "tests/main-v4-download-picker-attempt-fence.cjs"
       - "tools/main_integration_guard.py"
-      - "docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md"
+      - "docs/ACTIVE-ACCEPTANCE-001-012.md"
       - ".github/workflows/download-evidence-consistency.yml"
       - "engine-registry.js"
       - "engines.js"
