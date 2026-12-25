@@ -188,7 +188,8 @@ function galleryRecoveryDetail(snapshot){
   if(managerNeedsAttention)managerAttentionFound=true;
   const runtimeIdentityMismatch=Boolean(manager?.runtimeVersion===2&&!runtimeValid);
   if(runtimeIdentityMismatch)runtimeIdentityMismatchFound=true;
-  const runtimeNeedsAttention=runtimeValid&&attentionStates.has(runtime.state);
+  const runtimeNeedsAttention=runtimeValid&&(attentionStates.has(runtime.state)||
+   managerValid&&manager.state==="done"&&!['succeeded','cancelled'].includes(runtime.state));
   if(runtimeNeedsAttention)runtimeAttentionFound=true;
   const valid=checkpoint&&checkpoint.taskId===snapshot.taskId&&checkpoint.taskCreatedAt===snapshot.createdAt&&
    checkpoint.engineId===engineId&&checkpoint.requiresUserAction===true&&checkpoint.replaySafe===false&&
