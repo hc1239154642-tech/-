@@ -1,3 +1,12 @@
+## 2026-12-25｜PR102-BATCH-127｜gallery generation worker admission 夹具对齐
+
+- **基线**：PR #102 HEAD `cb65b666dc21ca313cd7ce7774e67eb4e5daa41f`。
+- **CI 事实**：Workflow syntax SUCCESS；detail-page/cross-engine provenance 29/29、gallery generation/render 31/31、source and retry helpers等分项通过；Download Evidence 的跨模块回归仅 `worker admission retry matching` 与 `legacy` 两项因测试 stub 仍返回布尔值 `true`，而生产 retry 已要求返回 gallery transaction readback object，导致 retry 未进入实际启动阶段。
+- **修复**：`tests/main-v4-gallery-generation-joint.cjs` 的 worker admission fixture 改为返回传入 snapshot；保持 generation mismatch 与 legacy 兼容断言不变。
+- **状态**：新 HEAD 等待 Main V4、Download Evidence、CJS、Guard 和 UI DOM 完整复验。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-126｜manifest 身份断言对齐实际生产上下文
 
 - **基线**：PR #102 HEAD `f5644870cc049e92044c259a6061e42d8fbdd673`。

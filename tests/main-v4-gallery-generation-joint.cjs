@@ -121,7 +121,7 @@ async function exercise(G,B,A){
    assertEngineVisible:async()=>E,filterNewSearchEngines:async x=>x,isCustomReverseEngine:()=>false,
    recoveryGuard:{run:async(_task,_kind,fn)=>fn({current:()=>true,retryTabId:8})},
    admitSearchNetwork:async(_key,fn,opts)=>{if(!await opts.current())return 'blocked';return fn();},
-   readGalleryTask:async()=>task,writeGalleryTask:async()=>true,livePublishQueue:Promise.resolve(),
+   readGalleryTask:async()=>task,writeGalleryTask:async snapshot=>snapshot,livePublishQueue:Promise.resolve(),
    assertDispatchSnapshot:async()=>{},assertEngineVisible:async()=>E,retryLiveEngine:async()=>{started++;return 'started'},
    collectExistingEngineResultsLocked:async()=>{started++;return 'started'},
    reserveGalleryRetry:reserve,galleryRetryManagerTasks:managerTasks,galleryRetryManagerGroups:managerGroups,galleryRetryManagerGroupIds:managerGroupIds,
