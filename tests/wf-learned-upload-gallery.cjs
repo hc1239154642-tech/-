@@ -21,6 +21,10 @@ function fixture({first=[a,b,old],second=first,fault='',snapshot=[engine],learne
  const resultContextStart=src.indexOf('function imageVariants('),resultContextEnd=src.indexOf('function applyContinuationProvenance(',resultContextStart);
  A.ok(resultContextStart>=0&&resultContextEnd>resultContextStart,'result context helper source boundaries');
  vm.runInContext(src.slice(resultContextStart,resultContextEnd),c);
+ const customAdapterStart=src.indexOf('async function openCustomReverseSearches(');
+ const customAdapterEnd=src.indexOf('// Legacy custom upload',customAdapterStart);
+ A.ok(customAdapterStart>=0&&customAdapterEnd>customAdapterStart,'custom reverse adapter source boundaries');
+ vm.runInContext(src.slice(customAdapterStart,customAdapterEnd),c);
  vm.runInContext(cut('async function runLiveSearch(', 'async function injectUploadAdapter('),c);
  return {c,run:(r=receipt)=>c.collectLearnedUploadCards(2,engine,entry,r,async()=>current),live:()=>c.runLiveSearch([],'data:image/png;base64,AA==','test','',false,true,[engine.id],'data:image/png;base64,AA==',null,()=>{},null,snapshot),stats:()=>({binds,reads,probes,nav,uploads,finals,history})};
 }
