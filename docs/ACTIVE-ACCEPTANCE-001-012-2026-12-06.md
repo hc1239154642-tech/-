@@ -1,3 +1,16 @@
+## 2026-12-25｜PR102-BATCH-76｜并发 Gallery Retry fixture 补齐生产 Engine Run context helper
+
+- **精确基线**：PR #102 HEAD aa70664e307bc9d951c61da786749e188004105c；OPEN / DRAFT / 未合并。
+- **CI 失败证据**：HEAD 2f9060427c57ff294a4497850d3d1ae439465819 的 Download Evidence Run 51717462153，Job 159875834822，在 `tests/main-v4-concurrent-engine-recovery.cjs` 第一组 R3.6 并发恢复场景失败：`engineRunContextFromManager is not defined`。A 引擎在 B 引擎进入并发闸门前异常退出；不是引擎调度器超时或产品并发状态机断言失败。
+- **根因**：该测试通过 `new Function` 从 `background.js` 动态拼装 Gallery Retry 生产路径，但 helper 装配只提取 `isGalleryRetryGeneration` 到 `retryGalleryEngineOnce` 的旧区段；BATCH73/74 新增的 `normalizeEngineRunContext` 与 `engineRunContextFromManager` 位于另一个区段，测试夹具没有加载，导致生产路径调用新 helper 时出现未定义引用。
+- **修复**：从当前生产 `background.js` 精确抽取 `normalizeEngineRunContext` 至 `galleryRetryManifestEvidenceRefs` 之前的原始函数段，装入同一 new Function fixture；保留现有 retry manager、调度器、recovery guard 和并发闸门；加入 fixture 必须包含生产 `engineRunContextFromManager` 的断言。未 stub 掉新身份校验，也未降低 attempt/task/generation 约束。
+- **测试 Blob**：`tests/main-v4-concurrent-engine-recovery.cjs` `3320a606b026c718c487ad2844c884bce3a1eda7`。
+- **状态**：TEST_FIXTURE_PATCHED / GUARD_PIN_PENDING / CI_PENDING。必须新 HEAD 重跑 Download Evidence 与 Main V4；旧失败只用作 fixture 根因证据。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；按实际失败栈补齐生产 helper 装配而不是更改调度器；NEW_ANTI_PATTERN=NONE。
+- **仍 NOT_RUN**：真实 Windows Chrome 多站重试、Google/Pinterest/Yandex/Bing 真实上传和回执、真实 Worker/浏览器重启、Native Host 构建/安装/通信；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-75｜Gallery Retry staged 与 committed readback manifest 分离
 
 - **基线**：从 PR #102 HEAD 63906556d43d31138c9b1d6d2bc69511830d863a 接续；PR OPEN / DRAFT / 未合并。
