@@ -172,9 +172,15 @@
   const step=(state,phase)=>{current=transitionRun(current,state,{now,phase});};
   const uploadReceipt=uploadReceiptState(status);
   if(nextState==="queued"&&run.state!=="queued")return run;
-  if(uploadReceipt.uploadIntent&&!uploadReceipt.resultConfirmed&&
-   ["handoff-uncertain","waiting-result","collecting","partial","succeeded"].includes(current.state)&&
-   ["partial","done","success","no-results"].includes(status?.status))
+  // Upload intent is sticky across provider snapshots. Some providers omit
+  // receipt fields on later status notifications; that omission must never
+  // erase an earlier upload attempt or promote its result without proof.
+  const uploadAttemptRecorded=current.events.some(event=>event.state==="uploading"||event.state==="handoff-uncertain");
+  const uploadReceiptConfirmed=uploadReceipt.resultConfirmed||
+   current.events.some(event=>event.phase==="upload-result-confirmed");
+  if(uploadAttemptRecorded&&!uploadReceiptConfirmed&&
+   (["waiting-result","collecting","partial","succeeded"].includes(nextState)||
+    ["partial","done","success","no-results"].includes(status?.status)))
    throw Error("ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED");
   if(uploadReceipt.uploadIntent&&!uploadReceipt.resultConfirmed&&["collecting","partial","succeeded"].includes(nextState))
    throw Error("ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED");
