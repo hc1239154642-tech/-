@@ -2518,7 +2518,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '729e125097880f15e410f9bfe2c5a5c708f736cb'),
+        'after': ('100644', '1b27671792521c645d0793328642114ec81640d6'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '78e0009ef156891074bc28b4e9f87b5f55003685')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', 'd5bd1f369eec7b9c3cd028d1571ee5e3d383a19f')},
