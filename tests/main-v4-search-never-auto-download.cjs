@@ -66,6 +66,13 @@ function fixture(src,{local=true,failAt="",trusted=true,groupChanged=false,oldRe
  const value=local?"data:image/png;base64,AA==":"https://image.test/original.png";
  const other={engineId:"bing-visual",resultId:"other",url:"https://image.test/other.png"},old={engineId:engine.id,resultId:"old",url:"https://image.test/old.png"},fresh={engineId:engine.id,resultId:"new",url:"https://image.test/new.png"};
  let data={taskId:"task",createdAt:1,running:false,images:oldResults?[old,other]:[other],engineTabs:{[engine.id]:1,"bing-visual":3},engineStatuses:{[engine.id]:{status:"failed",count:1},"bing-visual":{status:"done",count:1}}};
+ const Runtime=require("../multi-engine-task-runtime.js"),Identity=require("../resource/identity.js");
+ const attemptId="retry-attempt",managerTaskId="retry-manager",managerGeneration=1;
+ const runtime=Runtime.createEngineRun({taskId:"task",taskCreatedAt:1,itemIndex:null,engineId:engine.id,region:null,
+  attemptId,managerTaskId,managerGeneration,engineRunId:Identity.engineRunId("task",engine.id)},1);
+ data.engineStatuses[engine.id].managerJob={version:1,managerTaskId,managerGeneration,galleryTaskId:"task",galleryGeneration:1,
+  engineId:engine.id,itemIndex:null,state:"queued",attemptId,engineRunId:runtime.engineRunId,region:null,
+  runtimeVersion:2,runtime,updatedAt:1};
  const clone=x=>JSON.parse(JSON.stringify(x)),calls={download:0,disk:0,handoff:0,memory:0,collect:0,ready:0,trusted:[],created:0},removed=[],writes=[],groupUpdates=[];
  const tabs={1:{id:1,groupId:5,windowId:1,url:"https://lens.google.com/old"},2:{id:2,groupId:groupChanged?6:5,windowId:1,url:"https://lens.google.com/new"}};
  const disk=()=>{calls.disk++;throw Error("DISK_UPLOAD_FORBIDDEN")};
@@ -77,12 +84,13 @@ function fixture(src,{local=true,failAt="",trusted=true,groupChanged=false,oldRe
   JingSouEngineCapabilities:{preflight:()=>failAt==="preflight"?{ok:false,code:"PREFLIGHT_DENIED",message:"fixture"}:{ok:true},describe:e=>({kind:e.category,family:"google"})},
   createRetryCollectorTab:async(_url,g)=>{if(!g)throw Error("ORIGINAL_TASK_GROUP_UNAVAILABLE");calls.created++;return {tab:{...tabs[2]},groupId:g.groupId,windowId:g.windowId}},buildEngineUrl:()=>tabs[2].url,waitForTabReady:async()=>true,
   ensureKeywordResultRoute:async()=>{},runGuardedUpload:async(_id,_e,_url,action)=>action(),
-  createUploadResultSession:async()=>({observe(){},assertPublish:async()=>{},snapshot:()=>({fixture:true})}),
+  createUploadResultSession:async()=>({observe(){},assertPublish:async()=>{},snapshot:()=>({fixture:true,handoffMayHaveOccurred:true,
+    writeAttemptEvidence:true,resultEvidenceConfirmed:true,resultRouteObserved:true,validUniqueImages:1,baselineCount:0})}),
   uploadSearchImage:async(_id,_e,input)=>{calls.memory++;if(input!==value)throw Error("ORIGINAL_INPUT_CHANGED");if(failAt==="upload")throw Error("UPLOAD_FAILED");return {status:"input-set"}},
   readinessWithYandexTrRetry:async(_id,_e,opts)=>{calls.ready++;calls.trusted.push(opts.trusted);if(opts.trusted!==false)throw Error("TRUSTED_MODE_UNEXPECTED");if(failAt==="ready"){if(closeTab)delete tabs[2];else if(navigated)tabs[2]={...tabs[2],url:"https://unrelated.test/"};else if(pending)tabs[2]={...tabs[2],pendingUrl:"https://unrelated.test/"};else if(loading)tabs[2]={...tabs[2],status:"loading"};throw Error("UPLOAD_NOT_CONFIRMED");}return {session:opts.session,readiness:{first:null}}},
   JingSouUploadResultSession:{wrap:x=>x},createSearchPageAPI:()=>({}),
   JingSouSearchContinuation:{isPartialStop:()=>false,identity:x=>x.url,collect:async(_id,_e,_api,opts)=>{calls.collect++;if(failAt==="collect")throw Error("RESULT_PARSE_EMPTY");if(failAt==="empty")return {visitedPages:1,stoppedReason:"NO_NEXT_PAGE"};await opts.onPage({parsed:1,newImages:[fresh],page:1,maxPages:5,mode:"first"});return {visitedPages:1,stoppedReason:"NO_NEXT_PAGE"}}},
-  appendUnmergedResult:(m,x)=>{m.set(x.resultId,x);return true},recordEngineDiagnostic:async()=>{},JingSouUploadConfirmation:require("../adapters/upload-confirmation.js"),galleryPageReceipt:()=>null,traceCollectorTab:()=>{},traceCollectorClose:()=>{},
+  appendUnmergedResult:(m,x,id,index,runContext)=>{m.set(x.resultId,{...x,engineId:id,...(runContext?{engineRunContexts:[runContext]}:{})});return true},recordEngineDiagnostic:async()=>{},JingSouUploadConfirmation:require("../adapters/upload-confirmation.js"),galleryPageReceipt:()=>null,traceCollectorTab:()=>{},traceCollectorClose:()=>{},
   collectorGroups:new Map([["task",5]]),collectorWindows:new Map(),releaseCollectorTab:async()=>{}
  };
  const fn=new Function(...Object.keys(deps),sources(bg).helpers+src+"\nreturn retryLiveEngine;")(...Object.values(deps));
