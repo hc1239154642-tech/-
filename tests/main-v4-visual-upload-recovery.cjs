@@ -22,6 +22,7 @@ const root=(inputs,buttons=[],id="google-lens")=>({
   if(s==="iframe"||s==="*")return [];
   if(s.includes("CbirPanel-FileControls"))return buttons.filter(n=>String(n.getAttribute?.("class")||n.className||"").includes("CbirPanel-FileControls")&&!String(n.getAttribute?.("class")||n.className||"").includes("CbirPanel-FileControlsButton"));
   if(s.includes("CbirCore-FileInput")||s.includes("#image-search.image-search__picker"))return inputs.filter(n=>n.matches?.("input.CbirCore-FileInput[type=file]")||n.getAttribute("id")==="image-search"&&String(n.getAttribute("class")||"").split(/\s+/).includes("image-search__picker"));
+  if(s==="div[jsname='QdEQIc']")return [];
   if(/encoded_image|pvR4Pb/i.test(s))return inputs.filter(n=>n.getAttribute("name")==="encoded_image"||n.getAttribute("jsname")==="pvR4Pb");
   if(/sb_fileinput|sbi_file/i.test(s))return inputs.filter(n=>["sb_fileinput","sbi_file"].includes(n.getAttribute("id")));
   if(/input/i.test(s))return inputs;
