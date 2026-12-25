@@ -1,13 +1,17 @@
-## 2026-12-25｜PR102-BATCH-82｜并发恢复与 Engine Run 证据断言诊断增强（CI 待复验）
+## 2026-12-25｜PR102-BATCH-82｜阻止迟到初始发布覆盖重试结果，并校正证据降级回归
 
-- **基线**：PR #102 HEAD `70ddaf3303ee4f83b024bfef327f076578574548`；OPEN / DRAFT / 未合并。
-- **新增测试 Blob**：`tests/multi-engine-task-runtime.cjs` = `d7cb22112b2fa4108ead04454f4706d897c31b31`；`tests/main-v4-concurrent-engine-recovery.cjs` = `306626cb4933ab27710a20f643472c1e37de8efb`。
-- **本批变化**：Engine Run 专项测试把 Gallery Retry 的成功提交断言更新为同时要求 source-input、checkpoint 和 committed readback manifest evidence；并发恢复失败断言增加实际结果 ID 与引擎状态输出，便于定位 stale publish/engine row 覆盖问题。此提交只增加验证精度，未修改生产源码。
-- **Guard 同步待办**：Guard 当前仍引用这两测试的旧 Blob；须在本批将 AUTHORIZED、PINNED_FILES 中所有重复 pin 更新至上述精确 SHA，并同步活动台账 Blob pin。
-- **CI 事实**：此前 HEAD `1c517eb99f5abbe9c71ec77f3d346bf7cd949467` 的 Workflow Syntax SUCCESS；Main V4 的 detail-page/cross-engine step 和 Guard step 均失败，Download Evidence 尚未形成最终结论。该 HEAD 的 Guard 失败已定位包含活动台账 Blob pin 未同步；detail-page/cross-engine 的具体失败输出尚无法从 Actions logs 读取，不能据此认定根因。当前 HEAD 的 CI 尚待启动/复验。
-- **闭环边界**：内部 Engine Run、staged/committed manifest、下载账本和磁盘校验来源绑定已有代码实现；跨引擎真实页面并发、Chrome Worker 崩溃重启、外站回执和 Windows/Native Host 仍需实机证据。
-- **预检**：Software Development Audit Skill V1.13.0；当前 HEAD + 测试 Blob 核对；NEW_ANTI_PATTERN=NONE。
-- **交付纪律**：TEST-ONLY / Draft，不合并、不发布。
+- **精确基线**：PR #102 HEAD `29951d5b263fbe961ea92ab47206dca6760ed029`；OPEN / DRAFT / 未合并。
+- **失败证据**：Main V4 Run `51720210506`（HEAD `1c517eb99f5abbe9c71ec77f3d346bf7cd949467`）差分日志中，`main-v4-concurrent-engine-recovery.cjs` 报 `overwritten engine google-lens`；Download Evidence Run `51720210552` 同 HEAD 的 `cross-module-storage-download-regression.cjs:377` 期待 `verified-original`，实际为 `unverified-candidate`。后一差异是测试期望未跟随新来源准入契约，不是放宽生产校验的理由。
+- **生产根因与修复**：Gallery Retry 成功或失败后会以 `manualRecovery` 状态接管引擎结果；迟到的初始搜索发布 `publishLiveResults` 只保护 `continuedFromOpenTab`，可能把旧初始结果重新合并到已重试引擎。现在将 `manualRecovery` 同样纳入权威引擎集合，迟到发布保留当前重试结果/失败保留结果及其状态。
+- **测试修订**：
+  - 并发 retry 回归保留原有 16 组交错组合，并在失败信息中输出实际 resultId 与 engine 状态，直接暴露旧结果重入。
+  - 无 Engine Run context 的旧下载样例断言 `legacy-unbound` + `unverified-candidate`，不把未绑定 attempt 的旧数据升级为原图验证。
+  - Engine Run 专项断言要求 source-input、checkpoint 与 committed readback manifest 一并进入 evidenceRefs。
+- **精确 Blob**：background.js `357441ffa3037552ccbd3ddc275f2c8b0ecd0f36`；cross-module-storage-download-regression.cjs `1b28d5d9940db6f7a05fdfa586441c91923d16a6`；multi-engine-task-runtime.cjs `d7cb22112b2fa4108ead04454f4706d897c31b31`；main-v4-concurrent-engine-recovery.cjs `306626cb4933ab27710a20f643472c1e37de8efb`。
+- **当前状态**：SOURCE_PATCHED / REGRESSION_UPDATED / GUARD_PIN_PENDING / CI_PENDING。此前 HEAD `1c517eb9` 的 Syntax SUCCESS 不代表当前 HEAD 通过；Main V4 与 Download Evidence 失败已按实际断言分类，须在此批次最终 HEAD 重跑。
+- **预检**：Software Development Audit Skill V1.13.0，main commit `8a6c02710ae949cced791cace92f835462da2d42`；ANTI-START-01/02/05/17、ANTI-FAIL-06/09/10/13/17/19；先读取首个因果失败，区分生产竞态与测试契约过期，修复后同步所有 Blob pin；NEW_ANTI_PATTERN=NONE。
+- **边界**：CI 并发夹具仅证明离线生产函数组合；Windows Chrome、多站真实上传/结果回执、Worker/浏览器崩溃重启、Native Host 安装/通信仍 NOT_RUN。TEST-ONLY / Draft，不合并、不发布。
+
 
 ---
 
