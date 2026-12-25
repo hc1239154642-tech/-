@@ -152,6 +152,8 @@ A.equal(omittedReceipt.state,'waiting-result','the same attempt may proceed afte
 omittedReceipt=R.transitionFromEngineStatus(omittedReceipt,{status:'done'},{now:1700000000084});
 A.equal(omittedReceipt.state,'succeeded','a later provider snapshot may omit receipt only after confirmation is durable');
 
+const background=fs.readFileSync(path.join(__dirname,'..','background.js'),'utf8');
+
 // A stale provider pending snapshot must not regress the manager card
 // when the persisted attempt is already uploading. Manager state follows
 // the accepted runtime transition, never the untrusted snapshot projection.
@@ -184,7 +186,7 @@ A.throws(()=>R.transitionFromEngineStatus(uploadRun,{status:'partial',
  uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}},{now:1700000000074}),
  /ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED/,'confirmed collection rejects a regressed provider partial receipt');
 
-const background=fs.readFileSync(path.join(__dirname,'..','background.js'),'utf8');
+
 A.ok(background.includes('"multi-engine-task-runtime.js"'),'background loads the shared task runtime before handlers');
 A.ok(background.includes('runtimeVersion:2,runtime:nextRun'),'gallery retry persists the normalized engine-run record');
 A.ok(background.includes('itemIndex:null'),'gallery retry binds the null item scope explicitly');
