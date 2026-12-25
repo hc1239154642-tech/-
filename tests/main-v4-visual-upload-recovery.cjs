@@ -63,7 +63,7 @@ const root=(inputs,buttons=[],id="google-lens")=>({
  check(googleOpen.status==="button-ready"&&googleOpen.button===googleOpener,"Google R5mgy image-search opener detected");n++;
  const googleOpenerWithFrame=root([], [googleOpener],"google-lens-hk");
  const openerQuery=googleOpenerWithFrame.querySelectorAll;
- googleOpenerWithFrame.querySelectorAll=s=>s==="iframe"?[{contentDocument:null}]:openerQuery(s);
+ googleOpenerWithFrame.querySelectorAll=s=>s==="iframe"?[{src:"https://ads.example/frame",contentDocument:null}]:openerQuery(s);
  const frameSafeOpener=api.scan("google-lens-hk",googleOpenerWithFrame);
  check(frameSafeOpener.status==="button-ready"&&frameSafeOpener.button===googleOpener,"Google R5mgy opener remains detectable with an unrelated unreadable iframe");n++;
  const encoded=fake({name:"encoded_image",accept:"image/avif,image/bmp,image/heic,image/heif,image/jpeg,image/png,image/tiff,image/webp,.heic,.heif",explicit:true});
@@ -72,7 +72,7 @@ const root=(inputs,buttons=[],id="google-lens")=>({
  check(googleDialog.status==="input-ready"&&googleDialog.input===encoded,"hidden Google encoded_image file input remains the exact upload target");n++;
  const googleModalWithFrame=root([encoded],[],"google-lens-hk");
  const modalQuery=googleModalWithFrame.querySelectorAll;
- googleModalWithFrame.querySelectorAll=s=>s==="iframe"?[{contentDocument:null}]:modalQuery(s);
+ googleModalWithFrame.querySelectorAll=s=>s==="iframe"?[{src:"https://ads.example/frame",contentDocument:null}]:modalQuery(s);
  const frameSafeDialog=api.scan("google-lens-hk",googleModalWithFrame);
  check(frameSafeDialog.status==="input-ready"&&frameSafeDialog.input===encoded,"Google encoded_image remains usable with an unrelated unreadable iframe");n++;
  const googleLoggedInOpener={

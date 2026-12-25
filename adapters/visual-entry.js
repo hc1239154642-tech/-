@@ -377,7 +377,8 @@ function chooseControl(root,engine){
        return {status:"unsafe",metrics:{...metrics,eligibleInputs:0,rankedInputs:0,probeStrategy:"google-exact-main-document"}};
       // Preserve same-origin iframe uniqueness checks, but do not let an
       // unreadable/cross-origin iframe veto the actionable top-document input.
-      const frameMatches=[];let scannedFrames=0,excludedCrossOriginFrames=0;
+      const frameMatches=[];let scannedFrames=0,excludedCrossOriginFrames=0;const frameFailures=[];
+      const markFrameFailure=reason=>{if(!frameFailures.includes(reason))frameFailures.push(reason);};
       try{
        const frames=[...(root.querySelectorAll("iframe")||[])];
        if(frames.length>2500)return incompleteProbe({items:[input],truncationReasons:["frame-scan-limit"],scopeCount:1,scannedFrames:2500},
@@ -389,21 +390,33 @@ function chooseControl(root,engine){
         scannedFrames++;
         try{
          const doc=frame.contentDocument;
-         if(!doc){excludedCrossOriginFrames++;continue;}
+         if(!doc){
+          // contentDocument=null is not proof of a cross-origin frame. Exclude
+          // only when the declared src proves a different origin; otherwise
+          // retain the incomplete-coverage fence.
+          const frameSrc=String(frame?.getAttribute?.("src")||frame?.src||"").trim();
+          let frameOrigin="";
+          try{if(frameSrc)frameOrigin=new URL(frameSrc,rootOrigin+"/").origin;}catch{}
+          if(frameOrigin&&frameOrigin!=="null"&&frameOrigin!==rootOrigin){excludedCrossOriginFrames++;continue;}
+          markFrameFailure("frame-unreadable");continue;
+         }
          const origin=doc.location?.origin;
-         if(!origin||origin!==rootOrigin){excludedCrossOriginFrames++;continue;}
+         if(!origin){markFrameFailure("frame-origin-unreadable");continue;}
+         if(origin!==rootOrigin){excludedCrossOriginFrames++;continue;}
          for(const node of doc.querySelectorAll("input[type='file']")||[])
           if(identity(node))frameMatches.push(node);
-        }catch{excludedCrossOriginFrames++;}
+        }catch{markFrameFailure("frame-query-failed");}
        }
-      }catch{return incompleteProbe({items:[input],truncationReasons:["frame-query-failed"],scopeCount:1,scannedFrames},
-       {...metrics,probeStrategy:"google-exact-main-document"});}
+      }catch{markFrameFailure("frame-query-failed");}
       const exact=[input,...frameMatches];
       const exactMetrics={...metrics,fileInputs:exact.length,
        eligibleInputs:exact.filter(n=>safeFileInput(n,{allowFile:true})).length,
        rankedInputs:exact.filter(n=>safeFileInput(n,{allowFile:true})).length,
-       probeComplete:excludedCrossOriginFrames===0,probeIncomplete:excludedCrossOriginFrames>0,probeStrategy:"google-exact-main-document",scannedFrames,excludedCrossOriginFrames};
+       probeComplete:frameFailures.length===0&&excludedCrossOriginFrames===0,
+       probeIncomplete:frameFailures.length>0||excludedCrossOriginFrames>0,
+       truncationReasons:frameFailures,probeStrategy:"google-exact-main-document",scannedFrames,excludedCrossOriginFrames};
       if(exact.length>1)return {status:"ambiguous",metrics:exactMetrics};
+      if(frameFailures.length)return incompleteProbe({items:exact,truncationReasons:frameFailures,scopeCount:1,scannedFrames},exactMetrics);
       return input.files?.length?{status:"busy",metrics:exactMetrics}:{status:"input-ready",input,metrics:exactMetrics};
      }
      const providerIdentity=node=>type==="google"
