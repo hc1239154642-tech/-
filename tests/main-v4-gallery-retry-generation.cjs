@@ -169,6 +169,21 @@ A.ok(mismatchSummary.includes('需人工核对')&&mismatchSummary.includes('身�
  'cross-engine runtime identity mismatch raises task-level manual review and cannot be reported as saved');
 const uncertain=structuredClone(runtimeSnapshot);uncertain.engineStatuses['google-lens'].status='searching';uncertain.engineStatuses['google-lens'].managerJob.state='running';uncertain.engineStatuses['google-lens'].managerJob.runtime.state='handoff-uncertain';
 A.ok(recoveryDetail(uncertain).includes('上传回执待核验'),'uncertain upload handoff is surfaced for manual recovery');
+const terminalButUnresolved=structuredClone(runtimeSnapshot);
+terminalButUnresolved.engineStatuses['google-lens'].managerJob.runtime.state='partial';
+const terminalPartialSummary=recoveryDetail(terminalButUnresolved);
+A.ok(terminalPartialSummary.includes('需人工核对')&&!terminalPartialSummary.includes('已保存结果'),
+ 'a terminal manager row cannot hide a partial Engine Run from task-level manual review');
+const terminalHandoff=structuredClone(runtimeSnapshot);
+terminalHandoff.engineStatuses['google-lens'].managerJob.runtime.state='handoff-uncertain';
+const terminalHandoffSummary=recoveryDetail(terminalHandoff);
+A.ok(terminalHandoffSummary.includes('需人工核对')&&terminalHandoffSummary.includes('上传回执待核验')&&!terminalHandoffSummary.includes('已保存结果'),
+ 'a terminal manager row cannot hide an unresolved upload handoff from task-level manual review');
+const terminalFailure=structuredClone(runtimeSnapshot);
+terminalFailure.engineStatuses['google-lens'].managerJob.runtime.state='failed';
+const terminalFailureSummary=recoveryDetail(terminalFailure);
+A.ok(terminalFailureSummary.includes('需人工核对')&&terminalFailureSummary.includes('失败')&&!terminalFailureSummary.includes('已保存结果'),
+ 'a terminal manager row cannot hide a failed Engine Run from task-level manual review');
 
 async function verifyGalleryEvidenceGenerationFence(){
  const locks={request:async(_name,action)=>action()};
