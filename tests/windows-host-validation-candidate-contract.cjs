@@ -42,4 +42,16 @@ A.match(workflow,/retention-days: 1/);
 A.doesNotMatch(workflow,/softprops\/action-gh-release|gh release create|upload-release-asset/i,'no release path exists');
 A.ok(replay.includes('.github/workflows/windows-host-validation-candidate.yml'),'manual candidate flow is documented');
 A.ok(replay.includes('PENDING_MANUAL_REVIEW'),'structural replay cannot auto-accept host evidence');
-console.log('PASS Windows host candidate workflow is manual, exact-head gated, read-only, ephemeral and non-distributable');
+
+const packageWorkflow=fs.readFileSync('.github/workflows/browser-test-package.yml','utf8');
+const packagePermissions=packageWorkflow.match(/^permissions:\n([\s\S]*?)^\nconcurrency:/m)?.[1]||'';
+A.match(packagePermissions,/^  checks: read$/m,'exact-commit check runs are read-only');
+A.match(packageWorkflow,/required_checks = \(/,'package gate names required check runs');
+A.match(packageWorkflow,/\/commits\/" \+ sha \+ "\/check-runs\?per_page=100/,'package gate queries checks for the exact source SHA');
+for(const name of ['initial-v4-admission','download-evidence-regression','Seven-page V4 UI and offline DOM regression','actionlint'])
+ A.ok(packageWorkflow.includes(name),'required exact-commit check: '+name);
+A.match(packageWorkflow,/selected\.get\("status"\) != "completed"/);
+A.match(packageWorkflow,/selected\.get\("conclusion"\) != "success"/);
+A.doesNotMatch(packageWorkflow,/\/actions\/runs\/.*\/jobs\?per_page=100/,'package gate avoids the unreliable workflow-run jobs endpoint');
+A.match(packageWorkflow,/pr\.get\("head", \{\}\)\.get\("sha"\) != sha/,'package gate still requires the open PR exact head');
+console.log('PASS Windows host candidate and browser package gates require exact-head successful checks without API jobs-list false negatives');

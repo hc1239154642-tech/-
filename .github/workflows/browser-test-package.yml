@@ -14,6 +14,7 @@ on:
 permissions:
   contents: read
   actions: read
+  checks: read
   pull-requests: read
 
 concurrency:
@@ -64,10 +65,11 @@ jobs:
               with urllib.request.urlopen(request, timeout=30) as response:
                   return json.loads(response.read().decode("utf-8"))
 
-          required = (
-              "Main V4 initial integration admission",
-              "Download evidence consistency regression",
-              "Workflow syntax audit",
+          required_checks = (
+              "initial-v4-admission",
+              "download-evidence-regression",
+              "Seven-page V4 UI and offline DOM regression",
+              "actionlint",
           )
           deadline = time.monotonic() + 75 * 60
           while time.monotonic() < deadline:
@@ -75,12 +77,17 @@ jobs:
               if pr.get("state") != "open" or pr.get("head", {}).get("sha") != sha:
                   raise SystemExit("PACKAGE_BLOCKED: source SHA is not the current open PR #102 head")
 
-              runs = get("/actions/runs?head_sha=" + sha + "&per_page=100").get("workflow_runs", [])
+              # Check-run records are the exact commit's authoritative job results.
+              # The Actions run-jobs endpoint can return 404 for valid completed
+              # workflow runs in this repository; do not turn that API gap into a
+              # false package failure or bypass any required check.
+              checks = get("/commits/" + sha + "/check-runs?per_page=100").get("check_runs", [])
               waiting = []
-              for name in required:
+              for name in required_checks:
                   matches = sorted(
-                      [r for r in runs if r.get("name") == name and r.get("head_sha") == sha],
-                      key=lambda r: (r.get("run_number", 0), r.get("run_attempt", 0)),
+                      [c for c in checks if c.get("name") == name and c.get("head_sha") == sha
+                       and c.get("app", {}).get("slug") == "github-actions"],
+                      key=lambda c: (c.get("started_at") or "", c.get("id", 0)),
                   )
                   if not matches:
                       waiting.append(name + ": not started")
@@ -91,9 +98,6 @@ jobs:
                       continue
                   if selected.get("conclusion") != "success":
                       raise SystemExit("PACKAGE_BLOCKED: " + name + " concluded " + str(selected.get("conclusion")))
-                  jobs = get("/actions/runs/" + str(selected["id"]) + "/jobs?per_page=100").get("jobs", [])
-                  if not jobs or any(j.get("status") != "completed" or j.get("conclusion") != "success" for j in jobs):
-                      raise SystemExit("PACKAGE_BLOCKED: not all jobs succeeded for " + name)
 
               if not waiting:
                   print("EXACT_HEAD_ADMISSION_CONFIRMED", sha)
