@@ -111,7 +111,9 @@ async function exercise(G,B,A){
    addTaskGroupJob:(_id,_generation,job)=>({accepted:true,jobPromise:Promise.resolve().then(()=>job.run({isCancelled:()=>false,safePoint:()=>{}})).then(()=>({outcome:'positive'}),error=>({outcome:'failed',error:String(error?.message||error)}))}),
    pause:()=>true,closeTaskGroup:()=>({taskPromise:Promise.resolve()})
   };
+  const engineRunContextFromManager=new Function('JingSouTaskRuntime',cut(B,'function normalizeEngineRunContext(','function galleryRetryManifestEvidenceRefs(')+';return engineRunContextFromManager;')(require('../multi-engine-task-runtime.js'));
   const env={
+   engineRunContextFromManager,
    digestEngineResultManifest:async()=>({kind:'committed-image-set',count:0,sha256:'a'.repeat(64)}),
    galleryRetryManifestEvidenceRefs:()=>[],
    galleryRetryGeneration:retryHelpers.galleryRetryGeneration,galleryRetryKey:retryHelpers.galleryRetryKey,galleryRetryGroupKey:retryHelpers.galleryRetryGroupKey,galleryGenerationMatches:retryHelpers.galleryGenerationMatches,
