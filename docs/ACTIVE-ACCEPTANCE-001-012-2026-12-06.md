@@ -1,3 +1,16 @@
+## 2026-12-25｜PR102-BATCH-94｜单行 attempt 混合负向测试使用规范化 manifest 顺序
+
+- **基线**：PR #102 HEAD `4192165ebdbb1f452c4f7fa34ac3e8f1ae421d7d`；OPEN / DRAFT / 未合并。
+- **测试失败证据**：Download Evidence Run `51724964723` / Job `159900721397`，步骤 `Atomic download ledger and original-byte verification` 中，唯一失败为新增的“source identity fields must all resolve to one manifest row”负向用例；生产 validator 已执行单行联合匹配。
+- **根因**：测试构造了两行合法 attempt manifest，但直接按创建顺序 `[context, mixedContext]` 序列化；生产 `validSourceRunManifest` 合同要求按 attemptId / engineRunId 规范排序，测试在到达联合绑定断言前先因非规范顺序触发 `INVALID_SOURCE_RUN_CONTEXT_MANIFEST`，而用例只捕获预期的 `INVALID_SOURCE_RUN_CONTEXT_BINDING`。
+- **修复**：负向测试先按 `attemptId.localeCompare`、再按 `engineRunId.localeCompare` 排序并序列化；仍保留 attempt A + manager B 的混合身份输入，确认它通过 manifest 结构校验后，必须被单行联合绑定规则拒绝。没有修改或放宽生产 validator。
+- **测试 Blob**：`tests/main-v4-download-verification-atomic-joint.cjs` `0992ae88e422ba4e58d6c0d4c156a2c3281ba8de`。
+- **状态**：NEGATIVE_FIXTURE_CANONICALIZED / GUARD_PIN_PENDING / CI_PENDING；新 HEAD 必须重跑 Download Evidence、Main V4、Workflow Syntax。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；先确保负向样本满足上层 schema，再断言目标安全门禁；`NEW_ANTI_PATTERN=NONE`。
+- **仍 NOT_RUN**：真实 Windows Chrome 多站上传/下载/磁盘核验、Worker/浏览器崩溃恢复、Native Host 安装通信；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-93｜来源 manifest 的 attempt 字段必须来自同一行
 
 - **精确基线**：PR #102 HEAD `4845a2c47d0e1d671b4be275a8ed537a050a7437`；OPEN / DRAFT / 未合并。
