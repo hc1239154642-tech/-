@@ -105,3 +105,39 @@ A.equal(uiIdentity({...uiManager,engineRunId:'foreign-run'},uiRuntime,uiSnapshot
 A.equal(uiIdentity({...uiManager,itemIndex:0},uiRuntime,uiSnapshot,'google',true),false,'foreign item index is rejected in task UI');
 A.ok(source.includes('runtimeIdentityMismatch||runtimeNeedsAttention')&&source.includes('runtimeIdentityMismatchFound||runtimeAttentionFound')&&source.includes('managerAttentionFound'),'runtime identity, runtime attention and active manager states all propagate to task-level manual review');
 A.ok(source.includes('row.kind+":"+row.sha256.slice(0,8)'),'task center exposes evidence kind and digest prefix');
+
+
+// Runtime summary must distinguish terminal failures from work awaiting manual review.
+const runtimeSummaryStart=gallerySource.indexOf('function engineRuntimeSummaryModel(');
+const runtimeSummaryEnd=gallerySource.indexOf('\\nfunction renderEngineRuntimeSummary(',runtimeSummaryStart);
+A.ok(runtimeSummaryStart>=0&&runtimeSummaryEnd>runtimeSummaryStart,'multi-engine runtime summary model remains independently testable');
+const runtimeSummaryModel=new Function(gallerySource.slice(runtimeSummaryStart,runtimeSummaryEnd)+'\\nreturn engineRuntimeSummaryModel;')();
+const failedRuns=Array.from({length:10},(_,index)=>({
+ engineId:'engine-'+(index+1),state:'failed',errorCode:'UPLOAD_TARGET_HOST_MISMATCH',
+ evidenceRefs:Array.from({length:index<7?3:2},(_,evidenceIndex)=>({kind:'source-input',sha256:String(index+1).padStart(2,'0').repeat(32)}))
+}));
+const failedStatuses=Object.fromEntries(failedRuns.map((run,index)=>[run.engineId,{
+ errorCode:run.errorCode,engineRunHistory:Array.from({length:index<4?1:0},()=>({state:'failed'}))
+}]));
+const failedSummary=runtimeSummaryModel(failedRuns,failedStatuses);
+A.match(failedSummary.text,/失败 10/,'all failed engines are reported as failures, not generic pending work');
+A.match(failedSummary.text,/部分完成 0/);
+A.match(failedSummary.text,/待核验 0/);
+A.match(failedSummary.text,/历史尝试 14/,'current runs plus retained attempt history are counted exactly');
+A.match(failedSummary.text,/证据 27 项/,'only current run evidence references are counted');
+A.doesNotMatch(failedSummary.text,/待处理 10/,'failed count is no longer mislabeled as pending');
+A.match(failedSummary.failureDetails,/engine-1=UPLOAD_TARGET_HOST_MISMATCH/,'failure codes are available without exposing raw error text');
+A.doesNotMatch(failedSummary.failureDetails,/https?:|data:image|document-token/i,'failure details never expose URLs, image data or document tokens');
+const mixedRuntimeSummary=runtimeSummaryModel([
+ {engineId:'failed',state:'failed',evidenceRefs:[]},
+ {engineId:'partial',state:'partial',evidenceRefs:[]},
+ {engineId:'uncertain',state:'handoff-uncertain',evidenceRefs:[]},
+ {engineId:'timeout',state:'result-timeout',evidenceRefs:[]},
+ {engineId:'paused',state:'paused',evidenceRefs:[]},
+ {engineId:'interrupted',state:'interrupted',evidenceRefs:[]},
+ {engineId:'queued',state:'queued',evidenceRefs:[]},
+ {engineId:'active',state:'preparing',evidenceRefs:[]},
+ {engineId:'success',state:'succeeded',evidenceRefs:[]},
+ {engineId:'cancelled',state:'cancelled',evidenceRefs:[]}
+],{});
+A.match(mixedRuntimeSummary.text,/失败 1 · 部分完成 1 · 待核验 4/,'failure, partial and manual-review states remain disjoint');

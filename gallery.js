@@ -1129,6 +1129,26 @@ function engineRunEvidenceLabel(status){
   (manifest?" · "+(manifest.kind==="committed-image-set"?"已提交":"暂存")+"清单 "+manifest.sha256.slice(0,12)+" / "+manifest.count+" 项":"");
 }
 
+function engineRuntimeSummaryModel(runs,engineStatuses={}){
+ const count=(...states)=>runs.filter(run=>states.includes(run.state)).length;
+ const active=count("preparing","uploading","waiting-result","collecting","recovering");
+ const failed=count("failed"),partial=count("partial");
+ const needsReview=count("handoff-uncertain","result-timeout","paused","interrupted");
+ const attempts=runs.reduce((sum,run)=>sum+1+(Array.isArray(engineStatuses[run.engineId]?.engineRunHistory)?engineStatuses[run.engineId].engineRunHistory.length:0),0);
+ const evidence=runs.reduce((sum,run)=>sum+(Array.isArray(run.evidenceRefs)?run.evidenceRefs.length:0),0);
+ const failureDetails=runs.filter(run=>run.state==="failed").map(run=>{
+  const status=engineStatuses[run.engineId]||{};
+  const code=[run.errorCode,status.errorCode].find(value=>typeof value==="string"&&/^[A-Z0-9_:-]{1,96}$/.test(value))||"UNCLASSIFIED";
+  return run.engineId+"="+code;
+ }).join(" · ");
+ return {
+  text:"多引擎任务："+runs.length+" 个引擎 · 排队 "+count("queued")+" · 执行 "+active+
+   " · 成功 "+count("succeeded")+" · 失败 "+failed+" · 部分完成 "+partial+
+   " · 待核验 "+needsReview+" · 取消 "+count("cancelled")+
+   " · 历史尝试 "+attempts+" · 证据 "+evidence+" 项",
+  failureDetails
+ };
+}
 function renderEngineRuntimeSummary(){
  const node=$("#galleryEngineRuntimeSummary");if(!node)return;
  const generation=Number(state.taskCreatedAt)||0;
@@ -1137,15 +1157,10 @@ function renderEngineRuntimeSummary(){
   return run?.version===2&&status?.managerJob?.engineId===engineId&&run.engineId===engineId&&
    run.taskId===state.taskId&&run.taskCreatedAt===generation?run:null;
  }).filter(Boolean);
- if(!runs.length){node.textContent="多引擎运行状态：等待本任务的引擎执行记录";return;}
- const count=(...states)=>runs.filter(run=>states.includes(run.state)).length;
- const active=count("preparing","uploading","waiting-result","collecting","recovering");
- const attention=count("handoff-uncertain","result-timeout","paused","interrupted","partial","failed");
- const attempts=runs.reduce((sum,run)=>sum+1+(Array.isArray(state.engineStatuses[run.engineId]?.engineRunHistory)?state.engineStatuses[run.engineId].engineRunHistory.length:0),0);
- const evidence=runs.reduce((sum,run)=>sum+(Array.isArray(run.evidenceRefs)?run.evidenceRefs.length:0),0);
- node.textContent="多引擎任务："+runs.length+" 个引擎 · 排队 "+count("queued")+" · 执行 "+active+
-  " · 成功 "+count("succeeded")+" · 待处理 "+attention+" · 取消 "+count("cancelled")+
-  " · 历史尝试 "+attempts+" · 证据 "+evidence+" 项";
+ if(!runs.length){node.textContent="多引擎运行状态：等待本任务的引擎执行记录";node.title="";return;}
+ const summary=engineRuntimeSummaryModel(runs,state.engineStatuses||{});
+ node.textContent=summary.text;
+ node.title=summary.failureDetails?"失败引擎与错误码："+summary.failureDetails:"";
 }
 
 function applyEngineStatuses() {
