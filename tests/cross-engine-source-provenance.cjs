@@ -232,6 +232,13 @@ async function storageRoundTrip(images) {
     "partial recovery results must not be marked as a succeeded Engine Run");
   const manifest1=await append.digestEngineResultManifest("raw-source",resumedRunImages,runContext1,"staged-image-set");
   const manifest2=await append.digestEngineResultManifest("raw-source",resumedRunImages,runContext2,"committed-image-set");
+  const oldAttemptOnly=new Map(),newAttemptOnly=new Map();
+  append.appendEngineImageBatch(oldAttemptOnly,[{engineId:"raw-source",url:previewBase+"old-attempt-only.jpg",sourcePage:publisher}],"raw-source",new Map(),runContext1);
+  append.appendEngineImageBatch(newAttemptOnly,[{engineId:"raw-source",url:previewBase+"new-attempt-only.jpg",sourcePage:publisher}],"raw-source",new Map(),runContext2);
+  const mixedAttemptManifest=await append.digestEngineResultManifest("raw-source",
+    [...resumedRunImages,...oldAttemptOnly.values(),...newAttemptOnly.values()],runContext2,"staged-image-set");
+  A.equal(mixedAttemptManifest.count,2,
+    "manifest for retry attempt includes shared cards carrying this attempt and new cards, but excludes cards bound only to the prior attempt");
   A.equal(manifest1.count,1,"result manifest counts only this engine's persisted result");
   A.equal(manifest2.count,1);
   A.notEqual(manifest1.sha256,manifest2.sha256,"result manifest digest is bound to the exact engine attempt context");
