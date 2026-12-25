@@ -1,3 +1,14 @@
+## 2026-12-25｜PR102-BATCH-53｜批量任务浏览器重启状态对齐
+
+- **基线**：PR #102 HEAD `4fa04683e33dedd96bf4a5169898e5026b307002`。当前恢复函数只把外层普通批量任务状态设为 interrupted；普通任务使用 `batchTaskId/batchGeneration` 与 `batch-engine:` 管理器身份，而原专门分支只识别 Gallery Retry 的 `galleryTaskId/galleryGeneration`。任务中心也只接受 Gallery Retry 身份。
+- **根因**：浏览器重启后，普通批量任务的外层 `status` 与 `managerJob.runtime.state` 可能分离，运行时继续显示重启前的 uploading/collecting/preparing；任务中心无法识别批量任务 runtime 的状态、页面绑定及证据摘要。
+- **修复**：恢复器同时识别严格绑定当前 taskId/generation/engineId 的 Gallery Retry 与 batch-engine 两种 manager schema；仅当 V2 runtime 的 task/attempt/manager generation 身份全部匹配且状态迁移允许时，将 runtime 追加 `BROWSER_RESTART_INTERRUPTED` 事件并保留原 evidenceRefs。任务中心同步识别 batch-engine 身份，不显示 document token 或哈希值。
+- **新增回归**：普通批量任务上传中重启、外层状态与 runtime 状态同步、恢复事件追加、证据引用保留、任务中心显示页面身份与证据摘要但脱敏 document token。
+- **验证边界**：本提交尚未运行新测试/CI；待新 HEAD 的 Main V4、Download Evidence、Workflow Syntax 真实 Runner 结果。Windows Chrome 崩溃/重启仍须实机验证。
+- **预检**：Software Development Audit Skill V1.13.0；按 ANTI-FAIL 最小根因修复，未降低状态迁移与身份校验门禁。
+
+---
+
 ## 2026-12-24｜PR102-BATCH-52｜Guard 同名 Blob 误替换修正
 
 - **基线**：PR #102 HEAD `76056381afe68eaafc8c52b216ec9d274964c79f`；BATCH-51 同步后 Guard 仍失败。
