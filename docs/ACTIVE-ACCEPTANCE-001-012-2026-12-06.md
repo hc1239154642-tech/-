@@ -1,3 +1,18 @@
+## 2026-12-25｜PR102-BATCH-101｜修复任务中心回归夹具阶段标签与身份不匹配预期
+
+- **精确基线**：PR #102 HEAD 5dd1b944193b607750d028b7e973ad06427ae276；OPEN / DRAFT / 未合并。
+- **失败证据**：Main V4 Run 51728221052 / Job 159910850156 的 CJS differential artifact 17825468469：394 项 392 PASS / 2 FAIL / 0 missing。失败 A：`main-v4-gallery-retry-generation.cjs:167` 仍期待跨引擎 runtime identity mismatch 显示“已保存结果”，与 BATCH99 的 task-level manual-review 生产行为冲突。失败 B：`main-v4-retry-final-write-fence.cjs:170` fixture 给 `GALLERY_RECOVERY_PHASE_LABELS` 注入空对象，导致合法的 `upload-handoff-pending/navigation-pending` 阶段被拒绝。
+- **修复**：
+  - gallery generation 测试改为要求“需人工核对 + 身份不匹配”，且不得出现“已保存结果”，保持生产 fail-closed 语义。
+  - retry final-write 测试从 `tasks.js` 精确提取生产 `GALLERY_RECOVERY_PHASE_LABELS` 声明，并注入到动态构造的 `galleryRecoveryDetail`；不复制/硬编码阶段白名单。
+- **精确测试 Blob**：`tests/main-v4-retry-final-write-fence.cjs` `79fcab05a1920181cdc4017adb98ddfb12f7e520`；`tests/main-v4-gallery-retry-generation.cjs` `efd555fa11ff600e2e842732c148a493c3ec53be`。
+- **状态**：TEST_FIXTURES_CORRECTED / GUARD_PIN_PENDING / CI_PENDING。新 HEAD 需要重跑 Main V4、Download Evidence、Workflow Syntax。
+- **已证实**：同一 Run 的 detail-page/cross-engine 前置步骤失败后，Alpha4 replay 与 Guard 仍 SUCCESS；CJS differential 394 项 392/394，两个失败都为 task-center fixture 与已更新身份/阶段契约不一致。
+- **未完成**：Windows Chrome 多站真实上传回执、Worker/浏览器真实崩溃重启、Native Host 安装/通信仍 NOT_RUN；不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；不放宽产品身份门禁，只修正测试预期与生产标签注入；`NEW_ANTI_PATTERN=NONE`。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-101｜恢复摘要测试加载真实阶段标签常量
 
 - **精确基线**：PR #102 HEAD `0ced20dcdb61ce8741bee1d409da98a69b053247`；OPEN / DRAFT / 未合并。
