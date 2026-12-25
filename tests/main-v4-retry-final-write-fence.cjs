@@ -339,6 +339,7 @@ async function exercise(src,gallerySrc=""){
     const resumed=await job.run({isCancelled:()=>false,checkpoint:pauseError.checkpoint,safePoint:checkpoint=>{resumeCheckpoint=checkpoint;return false;}});
     return {outcome:resumed?.outcome||"positive",error:""};
    })()};
+  }
   };
   const recovery={run:async(_taskId,_kind,fn)=>fn({current:()=>true})};
 
