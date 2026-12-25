@@ -183,7 +183,7 @@ async function storageRoundTrip(images) {
   A.notEqual(manifest1.sha256,manifest2.sha256,"result manifest digest is bound to the exact engine attempt context");
   A.ok(background.includes("appendEngineImageBatch(collected,images,engine.id,publishedImageKeys,runContext)"),
     "batch publisher attaches the validated run context to every result");
-  A.ok(background.includes("digestEngineResultManifest(engine.id,imageRows,context,kind)"),
+  A.ok(background.includes("digestEngineResultManifest(engine.id,images,context,kind)"),
     "durable batch progress stores a context-bound result manifest in Engine Run evidence");
   const {named,alias}=await storageRoundTrip(allImages);
   for(const snapshot of [named,alias]){
