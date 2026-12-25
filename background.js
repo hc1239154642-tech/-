@@ -2924,9 +2924,17 @@ async function probeDirectUploadControl(tabId,entryUrl,engine,isCurrent,expected
         });}catch{return false;}
         if(modals.length>1)return false;
         if(modals.length===1){
-          const scoped=hits.filter(input=>modals[0].contains(input));
-          if(!scoped.length)return false;
-          hits=scoped;
+          const modal=modals[0];
+          const triggers=[...modal.querySelectorAll("span[jsname='tAPGc'][role='button']")].filter(node=>{
+            if(!node?.isConnected)return false;
+            const rect=node.getBoundingClientRect?.();
+            if(!rect||rect.width<=0||rect.height<=0)return false;
+            const style=typeof getComputedStyle==="function"?getComputedStyle(node):null;
+            return !style||style.display!=="none"&&style.visibility!=="hidden";
+          });
+          if(triggers.length!==1)return false;
+          // encoded_image is document-level in the observed Google DOM, not
+          // a descendant of QdEQIc. The exact selector and unique hit bind it.
         }
       }
       // A KZ legacy picker or a competing Yandex TR exact file input makes

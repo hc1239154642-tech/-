@@ -198,7 +198,18 @@
             return !style||style.display!=="none"&&style.visibility!=="hidden";
           });}catch{mark("FAILED",{code:"UPLOAD_CONTROL_AMBIGUOUS"});return false;}
           if(modals.length>1){mark("FAILED",{code:"UPLOAD_CONTROL_AMBIGUOUS"});return false;}
-          if(modals.length===1)hits=hits.filter(input=>modals[0].contains(input));
+          if(modals.length===1){
+            const modal=modals[0];
+            const triggers=[...modal.querySelectorAll("span[jsname='tAPGc'][role='button']")].filter(node=>{
+              if(!node?.isConnected)return false;
+              const rect=node.getBoundingClientRect?.();
+              if(!rect||rect.width<=0||rect.height<=0)return false;
+              const style=typeof getComputedStyle==="function"?getComputedStyle(node):null;
+              return !style||style.display!=="none"&&style.visibility!=="hidden";
+            });
+            if(triggers.length!==1){mark("FAILED",{code:"UPLOAD_CONTROL_AMBIGUOUS"});return false;}
+            // The observed encoded_image input is a document-level sibling.
+          }
         }
         const surface=globalThis.JingSouVisualEntry.scan(target);
         if(surface?.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,surface.metrics);
