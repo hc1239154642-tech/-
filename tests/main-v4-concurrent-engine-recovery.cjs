@@ -42,10 +42,13 @@ function concurrencyFixture(bg,G,{initial=true,local=true,fail=[],ambiguous=fals
  const helperStart=bg.indexOf("function isGalleryRetryGeneration("),helperEnd=bg.indexOf("async function retryGalleryEngineOnce(",helperStart);
  const stateStart=bg.indexOf("const cancelledInitialSearchKeys = new Set();"),stateEnd=bg.indexOf("// Service-worker-owned history",stateStart);
  if(helperStart<0||helperEnd<=helperStart||stateStart<0||stateEnd<=stateStart)throw Error("gallery retry manager contract helpers missing");
+ const resultContextHelpers=bg.slice(548412,550398);
  const retryGenerationHelpers=bg.slice(helperStart,helperEnd);
  const retryManagerState=bg.slice(stateStart,stateEnd);
  const uploadPolicyHelpers=cut("function shouldAutoUploadLocalImage(","function asLocalUploadEngine(");
- const source=uploadPolicyHelpers+"\n"+retryGenerationHelpers+"\n"+retryManagerState+"\n"+cut("let livePublishQueue=Promise.resolve();","// Explicit recovery:")+"\nconst recoveryGuard=JingSouRecoveryGuard.make();\n"+cut("async function retryGalleryEngineOnce(","\nasync function batchSearch");
+ const source=resultContextHelpers+"\n"+uploadPolicyHelpers+"\n"+retryGenerationHelpers+"\n"+retryManagerState+"\n"+cut("let livePublishQueue=Promise.resolve();","// Explicit recovery:")+"\nconst recoveryGuard=JingSouRecoveryGuard.make();\n"+cut("async function retryGalleryEngineOnce(","\nasync function batchSearch");
+ assert.ok(source.includes("function engineRunContextFromManager("),
+  "retry fixture must load the production attempt-context validator used by retryLiveEngine");
  const fn=new Function(...Object.keys(deps),source+"\nreturn {galleryTabs,retryGalleryEngineOnce,publishLiveResults,recoverCollectorGroup};")(...Object.values(deps));
  fn.galleryTabs.set(99,"task");
  const value=local?"data:image/png;base64,AA==":"https://img.test/reference.jpg";
