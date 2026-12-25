@@ -1,3 +1,15 @@
+## 2026-12-25｜PR102-BATCH-100｜修复恢复摘要 fixture 缺少阶段标签依赖
+
+- **精确基线**：PR #102 HEAD c3e0af9cecf284d8cc832f0cf7c12a23a8ac2574；OPEN / DRAFT / 未合并。
+- **失败证据**：Main V4 Run 51727897848 / Job 159909831418 执行 `tests/main-v4-retry-final-write-fence.cjs` 时，在 `galleryRecoveryDetail` 首次调用抛 `ReferenceError: GALLERY_RECOVERY_PHASE_LABELS is not defined`。同一 Job 的 detail-page/cross-engine 29/29 断言通过；Guard 另报 supplemental pin SHA 格式错误，随后确认是前一台账 SHA 写入 Guard 时少了末位字符。
+- **修复**：恢复摘要 fixture 的动态函数构造改为显式注入 `GALLERY_RECOVERY_PHASE_LABELS`（空映射 fixture），不再依赖真实 UI 模块的闭包全局变量；生产函数和阶段校验不变。同步该测试 Blob pin。
+- **测试 Blob**：`tests/main-v4-retry-final-write-fence.cjs` `90391c968a5e6dcf73cc04a0424b448b030d9552`。
+- **状态**：TEST_FIXTURE_PATCHED / GUARD_PIN_PENDING / CI_PENDING；新 HEAD 必须重跑 Main V4 与 Download Evidence。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；根据完整 Node 堆栈补齐唯一缺失依赖，不 stub 生产阶段行为；`NEW_ANTI_PATTERN=NONE`。
+- **边界**：Windows Chrome、多站真实上传回执、Worker/浏览器真实重启、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-99｜身份不匹配必须提升为任务级人工核对状态
 
 - **精确基线**：PR #102 HEAD `973e54767e9f79d8b21ed9e05559ad467d75137d`；OPEN / DRAFT / 未合并。
