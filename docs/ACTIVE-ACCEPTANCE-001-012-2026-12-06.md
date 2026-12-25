@@ -1,3 +1,15 @@
+## 2026-12-25｜PR102-BATCH-61｜上传状态单调性与重放兼容修复
+
+- **基线**：PR #102 HEAD `d692db1a6fa9b5f074ba5ded62ac7973024a6821`；CJS Artifact `17815448316`：392/394 PASS、2 FAIL。失败项：`multi-engine-task-runtime.cjs` 的 unconfirmed partial 异常断言；`r15-s61-upload-replay.cjs` 在重放入口收到旧 `pending` 状态时出现 `ENGINE_RUN_TRANSITION_FORBIDDEN:uploading:queued`。
+- **根因 1**：状态归一化已把未确认的 provider partial 映射回 handoff-uncertain，因此同状态/重复 partial 不应被误认为成功晋升；原测试断言没有覆盖这个新的 fail-closed 映射。
+- **根因 2**：上传重放入口会先收到旧的 `pending` 通知，但该 attempt 的 runtime 已经进入 uploading / waiting-result；旧 pending 不得把同一个 attempt 回退到 queued。
+- **修复**：带 upload intent 的 pending 依据回执映射为 uploading / handoff-uncertain / waiting-result；没有 upload intent 的 stale pending 不得使已推进 runtime 回退；重复同状态更新成为幂等 no-op；handoff-uncertain 收到未确认的 provider partial/done/no-results 明确抛出 `ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED`。
+- **新增回归**：stale pending 单调性、pending+confirmed receipt、pending+unconfirmed handoff、uncertain partial promotion rejection。
+- **本批状态**：runtime `639d3e522446abc1768da9c80c179beb01e5ba89` 与 CJS 测试 `309bb86c398369edd72bc1a7bcf04e38f66e6283` 已修改，Guard pins / 精确 HEAD CI 待执行；392/394 是上一 HEAD 证据，不外推。
+- **实机边界**：Windows Chrome、真实引擎站点上传回传、浏览器崩溃恢复、Native Host 仍 NOT_RUN。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-60｜终态回执绕过漏洞修复
 
 - **基线**：PR #102 HEAD `f4f9ac921b0d7d04f4079fa3d0de9ae2423f5615`。BATCH-57 的 Download Evidence Run `51700752758` 报告旧 fixture 的状态机回归；BATCH-58/59 已修复 fixture 的独立回执模拟和确认时序。

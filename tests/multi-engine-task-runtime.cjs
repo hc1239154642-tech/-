@@ -72,6 +72,8 @@ A.equal(R.stateFromEngineStatus({status:'done',uploadIntent:true,uploadResultEvi
 A.equal(R.stateFromEngineStatus({status:'partial',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}}),'handoff-uncertain','partial cannot override an unconfirmed receipt');
 A.equal(R.stateFromEngineStatus({status:'done',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}}),'succeeded','confirmed receipt permits terminal success');
 A.equal(R.stateFromEngineStatus({status:'done'}),'succeeded','URL search without upload intent retains terminal success');
+A.equal(R.stateFromEngineStatus({status:'pending',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}}),'handoff-uncertain','pending cannot erase a possible upload handoff');
+A.equal(R.stateFromEngineStatus({status:'pending',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}}),'waiting-result','pending cannot reset a confirmed upload result');
 A.equal(R.stateFromEngineStatus({status:'searching',page:2,uploadIntent:true,
  uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}}),'collecting',
  'collection requires the matching engine upload receipt to be confirmed');
@@ -123,6 +125,15 @@ A.deepEqual(confirmedTerminal.events.map(event=>event.state),['queued','preparin
 let queuedConfirmed=R.createEngineRun({...base,attemptId:'queued-confirmed',managerTaskId:'batch-engine:queued-confirmed'},1700000000060);
 queuedConfirmed=R.transitionFromEngineStatus(queuedConfirmed,{status:'done',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}},{now:1700000000061});
 A.deepEqual(queuedConfirmed.events.map(event=>event.state),['queued','preparing','uploading','waiting-result','succeeded']);
+let stalePending=R.createEngineRun({...base,attemptId:'stale-pending',managerTaskId:'batch-engine:stale-pending'},1700000000070);
+stalePending=R.transitionRun(stalePending,'preparing',{now:1700000000071});
+stalePending=R.transitionRun(stalePending,'uploading',{now:1700000000072});
+const stalePendingResult=R.transitionFromEngineStatus(stalePending,{status:'pending'},{now:1700000000073});
+A.equal(stalePendingResult.state,'uploading','stale pending status cannot regress an active run');
+A.equal(stalePendingResult.events.length,stalePending.events.length);
+A.throws(()=>R.transitionFromEngineStatus(uploadRun,{status:'partial',
+ uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}},{now:1700000000074}),
+ /ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED/,'uncertain handoff rejects provider partial promotion');
 
 const background=fs.readFileSync(path.join(__dirname,'..','background.js'),'utf8');
 A.ok(background.includes('"multi-engine-task-runtime.js"'),'background loads the shared task runtime before handlers');

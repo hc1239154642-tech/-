@@ -130,12 +130,16 @@
  function stateFromEngineStatus(status){
   if(!plain(status))return "interrupted";
   const value=typeof status.status==="string"?status.status:"";
-  if(value==="pending")return "queued";
+  const upload=uploadReceiptState(status);
+  if(value==="pending"){
+   if(upload.uploadIntent&&upload.resultConfirmed)return "waiting-result";
+   if(upload.uploadIntent)return upload.handoffMayHaveOccurred?"handoff-uncertain":"uploading";
+   return "queued";
+  }
   if(value==="paused")return "paused";
   if(value==="interrupted"||value==="verification-required"||value==="manual")return "interrupted";
   if(value==="cancelled")return "cancelled";
   if(value==="failed"||value==="site-unreachable")return "failed";
-  const upload=uploadReceiptState(status);
   // Provider terminal labels cannot replace this engine attempt's upload receipt.
   if(upload.uploadIntent&&!upload.resultConfirmed)return upload.handoffMayHaveOccurred?"handoff-uncertain":"uploading";
   if(value==="partial")return "partial";
@@ -167,6 +171,10 @@
   let current=run;
   const step=(state,phase)=>{current=transitionRun(current,state,{now,phase});};
   const uploadReceipt=uploadReceiptState(status);
+  if(nextState==="queued"&&run.state!=="queued")return run;
+  if(uploadReceipt.uploadIntent&&!uploadReceipt.resultConfirmed&&current.state==="handoff-uncertain"&&
+   ["partial","done","success","no-results"].includes(status?.status))
+   throw Error("ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED");
   if(uploadReceipt.uploadIntent&&!uploadReceipt.resultConfirmed&&["collecting","partial","succeeded"].includes(nextState))
    throw Error("ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED");
   if(current.state==="queued"&&nextState==="handoff-uncertain")step("preparing","preparing");
@@ -177,6 +185,7 @@
   if(current.state==="uploading"&&["collecting","partial","succeeded"].includes(nextState))step("waiting-result","upload-result-confirmed");
   if(current.state==="handoff-uncertain"&&["waiting-result","collecting","partial","succeeded"].includes(nextState))step("recovering","upload-receipt-reconciled");
   if(current.state==="recovering"&&uploadReceipt.uploadIntent&&uploadReceipt.resultConfirmed&&["collecting","partial","succeeded"].includes(nextState))step("waiting-result","upload-result-confirmed");
+  if(nextState===current.state)return current;
   return transitionRun(current,nextState,{...options,now,phase:nextState});
  }
  function summarizeRuns(runs){
