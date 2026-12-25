@@ -20,9 +20,22 @@
     mark("INPUT_READY");
     const realm=input.ownerDocument?.defaultView||globalThis;
     const Transfer=realm.DataTransfer||DataTransfer, Ev=realm.Event||Event;
-    const dt=new Transfer();dt.items.add(file);
-    mark("HANDOFF_ATTEMPTED");
+    let handoffAttempted=false;
     try{
+      // Preparing a DataTransfer is not a file handoff. Keep the evidence
+      // boundary immediately adjacent to the actual input.files assignment.
+      const dt=new Transfer();
+      dt.items.add(file);
+      if(!dt.files||dt.files.length!==1||dt.files[0]!==file){
+        mark("FAILED",{code:"UPLOAD_HANDOFF_PREPARE_FAILED"});
+        return false;
+      }
+      if(!inScope()||!safe(input,{file})){
+        mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});
+        return false;
+      }
+      mark("HANDOFF_ATTEMPTED");
+      handoffAttempted=true;
       input.files=dt.files;
       let expectedBytesPromise=null;
       const sameFile=async()=>{
@@ -46,7 +59,11 @@
       if(!inScope()||!safe(input,{allowFile:true,file})||!(await sameFile()))return false;
       input.dispatchEvent(new Ev("change",{bubbles:true,composed:true}));
       return await sameFile();
-    }catch{return false;}
+    }catch{
+      if(handoffAttempted)mark("HANDOFF_UNVERIFIED");
+      else mark("FAILED",{code:"UPLOAD_HANDOFF_PREPARE_FAILED"});
+      return false;
+    }
   };
   const banner=(message,final=false)=>{
     let node=document.querySelector("#jingsou-upload-status");

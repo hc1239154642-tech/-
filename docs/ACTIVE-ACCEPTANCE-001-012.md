@@ -1,3 +1,13 @@
+## 2026-12-25｜PR102-BATCH-129｜上传交接证据边界修正
+
+- **基线**：PR #102 HEAD `4ff8e1cca1fc21bd25a67881723bb727f837380f`；OPEN / DRAFT / 未合并。
+- **根因修正**：`HANDOFF_ATTEMPTED` 原先在构造 `DataTransfer` 和加入文件之前记录，导致准备阶段异常也被误记为已尝试文件交接；现将证据标记紧贴实际 `input.files` 赋值，准备失败记为 `UPLOAD_HANDOFF_PREPARE_FAILED`，赋值后异常仍保留 `HANDOFF_UNVERIFIED`，不自动重放。
+- **回归**：扩展 `tests/main-v4-upload-file-identity.cjs`，覆盖 DataTransfer 构造失败与 add 失败均不写入 input、不产生 handoff 记录；保留原有同元数据异字节替换、change 后替换及同字节重包装检查。
+- **证据边界**：此修复纠正“尝试交接”的阶段定义，不代表 Bing / Pinterest / Yandex / Google 的实站上传已恢复；实站与 Windows Chrome 验收仍须单独取得证据。
+- **当前状态**：本地容器无法访问 GitHub 克隆仓库；本批测试将由新 HEAD 的 Actions 实际步骤验证。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-128｜本轮自动化闭环复验结果
 
 - **精确源码身份**：PR #102 HEAD `13c930e7ab312b513e9a56abff14b47905cb58f5`；PR OPEN / DRAFT / 未合并，TEST-ONLY。

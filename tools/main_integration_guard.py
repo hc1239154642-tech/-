@@ -474,9 +474,9 @@ AUTHORIZED = {
     },
     'adapters/upload-runtime.js': {
         'before': ('100644', 'dfcc89460f2a0b1b1227bfebe54581561ad17acd'),
-        'after': ('100644', '00c2497fab80e9fa2370637bd5328d16a20e3e7c'),
+        'after': ('100644', '0264507df05bc8f8de2bb0f9f8c1adfc94b82e68'),
         'tests': [
-            {'path': 'tests/main-v4-upload-file-identity.cjs', 'blob': ('100644', 'b2e8ae047042f1c2aa8f1174310e03de56b0b6d9')},
+            {'path': 'tests/main-v4-upload-file-identity.cjs', 'blob': ('100644', '05b0dcde9f4d85f00847483ce2794f3ef9417f1d')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', '1c747fb9025163cb0f4851b7cd4080705990ebb5')},
             {'path': 'tests/main-v4-visual-upload-recovery.cjs', 'blob': ('100644', '2a09c88dc0e982933820b4b2092b7dda3cc9a9d5')},
         ],
@@ -1473,7 +1473,7 @@ AUTHORIZED = {
     },
     'adapters/upload-confirmation.js': {
         'before': ('100644', '890b7922ab6ac85be8124fde8e099b82a22710cc'),
-        'after': ('100644', '04e7c82069c59ea8798aa25852fb5385c59ed099'),
+        'after': ('100644', '45c9a20980c86ba2a872231b9af5432fe53e94f2'),
         'tests': [
             {'path': 'tests/main-v4-learner-marker-archive.cjs', 'blob': ('100644', '7e4f389925e0531336313149128cc73d58c06179')},
             {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},

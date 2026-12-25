@@ -23,8 +23,14 @@ function fixture(mode, replacementBytes = [66,66,66,66]) {
     arrayBuffer: async () => new Uint8Array(replacementBytes).buffer
   };
   class Transfer {
-    constructor() { this.items = { add: value => { this.file = value; } }; }
-    get files() { return [this.file]; }
+    constructor() {
+      if(mode==="transfer-throws")throw Error("DATATRANSFER_CONSTRUCTOR_FAILED");
+      this.items = { add: value => {
+        if(mode==="add-throws")throw Error("DATATRANSFER_ADD_FAILED");
+        this.file = value;
+      } };
+    }
+    get files() { return this.file?[this.file]:[]; }
   }
   class EventMock { constructor(type) { this.type = type; } }
   const realm = { DataTransfer: Transfer, Event: EventMock };
@@ -76,4 +82,14 @@ test('unchanged File object takes the identity fast path', async () => {
   assert.equal(r.result, true);
   assert.deepEqual(r.events, ['input', 'change']);
   assert.deepEqual(r.stages, ['INPUT_READY', 'HANDOFF_ATTEMPTED']);
+});
+
+test('DataTransfer preparation failure remains pre-handoff and never writes the input', async () => {
+  for (const mode of ['transfer-throws','add-throws']) {
+    const r = await fixture(mode);
+    assert.equal(r.result, false);
+    assert.deepEqual(r.events, []);
+    assert.deepEqual(r.stages, ['INPUT_READY', 'FAILED']);
+    assert.equal(r.inputFile, undefined);
+  }
 });
