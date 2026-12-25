@@ -1,4 +1,18 @@
 
+## 2026-12-25｜PR102-BATCH-106｜任务级汇总不得覆盖 Engine Run 的失败/待核验状态
+
+- **精确基线**：PR #102 HEAD `940c7caa9098bdd1be6d7b082b325154c95ccf20`；OPEN / DRAFT / 未合并。
+- **生产缺陷**：`tasks.js:galleryRecoveryDetail` 的引擎行已把有效 Engine Run 的 `partial/failed/handoff-uncertain/result-timeout/paused/recovering/interrupted` 显示为待处理；但 task-level `interrupted` 汇总只检查外层 engine status、checkpoint 和 runtime identity mismatch，没有汇总合法 runtime 的 attention state。若外层状态和 managerJob.state 已是 `done`，runtime 却是 `partial` 或 `handoff-uncertain`，任务顶部可能仍显示“已保存结果”，掩盖行级待核验状态。
+- **生产修复**：在遍历每个引擎时记录 `runtimeAttentionFound`，并将其纳入 task-level manual-review 汇总；行级与任务级统一使用同一组 `attentionStates`。合法完成的 `succeeded` runtime 不受影响。
+- **新增反例**：以身份完整、manager state=done、外层 status=done 的有效 runtimeSnapshot 为基线，分别把 runtime.state 改为 `partial`、`handoff-uncertain`、`failed`；三种情况都必须显示“需人工核对”，不得出现“已保存结果”，且保留对应引擎阶段标签。
+- **精确 Blob**：`tasks.js` `224ab382b1e1389be687050251a59f5c9d240a95`；`tests/main-v4-gallery-retry-generation.cjs` `76addd0e2818cc993cf3b0d0f99ca2792e989ad4`。
+- **状态**：SOURCE_PATCHED / TASK_LEVEL_NEGATIVE_TESTS_ADDED / GUARD_PIN_PENDING / CI_PENDING。
+- **实机边界**：Windows Chrome 多站真实上传回执、真实 Worker/浏览器崩溃重启、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；同时检查引擎行级 projection 与任务级聚合，防止终态 manager 标签覆盖未解决 Engine Run；`NEW_ANTI_PATTERN=NONE`。
+
+---
+
+
 ## 2026-12-25｜PR102-BATCH-105｜失败终态的旧测试预期改为显式人工恢复
 
 - **精确基线**：PR #102 HEAD `a2364be52cb079e1ed4d88e797fd73b5ae0fa1c0`；OPEN / DRAFT / 未合并。
