@@ -374,7 +374,10 @@ vm.runInContext(section('chrome.runtime.onStartup.addListener', 'async function 
   assert.equal(ledger.get(3).quality,'unverified-candidate');
   ledger.clear();data.downloadAudit={};
   await context.downloadImages([{...image,downloadUrl:image.verifiedOriginalUrl}]);
-  assert.equal(ledger.get(3).quality,'verified-original');
+  assert.equal(ledger.get(3).quality,'unverified-candidate',
+    'legacy result cards without an attempt-bound Engine Run context cannot be promoted to verified originals');
+  assert.equal(ledger.get(3).sourceRunContextStatus,'legacy-unbound',
+    'legacy downloads remain explicitly unbound rather than inheriting a neighbouring engine attempt');
   ledger.clear();data.downloadAudit={};
   const invalidGeneration=await context.downloadImages([{...image,taskCreatedAt:0,downloadUrl:image.verifiedOriginalUrl}]);
   assert.equal(invalidGeneration.queued,0,'an explicitly invalid gallery generation must fail closed before Chrome accepts a download');
