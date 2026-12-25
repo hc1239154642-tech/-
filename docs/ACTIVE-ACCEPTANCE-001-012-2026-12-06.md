@@ -1,3 +1,14 @@
+## 2026-12-25｜PR102-BATCH-89｜concurrent retry harness 最终依赖注入 Blob
+
+- **基线**：PR #102 HEAD `360965a6cde52e1ff449332f8e71e44d3e0515ca`；OPEN / DRAFT / 未合并。
+- **修复内容**：`main-v4-retry-final-write-fence.cjs` 的并发 retry 独立 `new Function` scope 现在显式接收 `digestEngineResultManifest`，并注入返回合法 `committed-image-set`、count 与 64 位 SHA 的测试替身；其目的仅是测试两引擎并发共享 manager group、独立 FIFO lane 和 reservation release，不绕过专门的真实 digest/provenance 测试。
+- **精确当前测试 Blob**：`a34326737eafe33fb0f4df24a9bea154c4b21108`。它替代 BATCH88 中间 Blob `bf79c49c762a04ac3f6dfc8a51c7faab1de72d9c`。
+- **状态**：TEST_FIXTURE_FINAL_BLOB_IDENTIFIED / GUARD_LEDGER_PIN_PENDING / CI_PENDING。
+- **边界**：真实 Worker 重启、Windows 下载原始字节回读、外站上传 ACK、Native Host 安装/通信仍 NOT_RUN。TEST-ONLY / Draft，不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；逐项复核独立函数作用域依赖；NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-88｜并发 retry harness 补齐 committed manifest helper
 
 - **基线**：PR #102 HEAD `62a85d6c68c298fe9450a84aa8f60269878c9aca`；OPEN / DRAFT / 未合并。
