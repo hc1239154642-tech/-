@@ -1,3 +1,18 @@
+## 2026-12-25｜PR102-BATCH-83｜CJS harness 对齐新增 Engine Run 最终证据路径
+
+- **精确基线**：PR #102 HEAD `2d06d7a1a6b545276a9e72b990856211cffbd578`；OPEN / DRAFT / 未合并。
+- **上一轮真实 CJS 失败根因**：
+  - `main-v4-gallery-generation-joint.cjs` 与 `main-v4-retry-final-write-fence.cjs` 的隔离 harness 未注入新生产路径调用的 `digestEngineResultManifest`，导致成功分支在提交 Engine Run committed manifest 时异常；本批给两个专项 harness 注入明确的 committed-image-set 摘要替身，专测其自身的调度/关闭/门禁契约，摘要实现由独立 provenance 测试覆盖。
+  - `multi-engine-task-runtime.cjs` 仍断言旧函数签名 `function syncEngineRunStatuses()`，生产函数实际为 `function syncEngineRunStatuses(target=statuses)`；本批修正精确断言。
+  - `wf-learned-upload-gallery.cjs` 对 `retryUploadReceiptEvidence` helper 的结束边界误传字面量反斜杠-n，导致源切片边界找不到；本批改为真实换行边界。
+- **精确测试 Blob**：`main-v4-gallery-generation-joint.cjs` `5897fd484e7dd95233cbf377072161469ee49e0b`；`main-v4-retry-final-write-fence.cjs` `1b40a790582597d6edf44ff171f7a3ac3c0a598c`；`multi-engine-task-runtime.cjs` `e9dfb95c8bb6eb6fc4bb4ba6f516da8e6cdc2af3`；`wf-learned-upload-gallery.cjs` `e2c39db5a81b4c438434c17427f871c8813e7eae`。
+- **生产竞态修复继承**：`publishLiveResults` 对 `manualRecovery` 引擎保留重试后的权威结果，防止迟到初始发布覆盖。此项需在最终 HEAD 的并发回归重新通过后才能记为 CI PASS。
+- **状态**：TEST_HARNESS_PATCHED / GUARD_PINS_PENDING / CI_PENDING。此前 HEAD 的 CJS 输出是失败根因证据，不代表本批已通过。
+- **闭环边界**：内部状态机、重试身份、结果 manifest、下载来源账本仍需在同一 HEAD 的完整回归通过；Windows/真实站点/真实 Worker 重启/Native Host 仍 NOT_RUN。TEST-ONLY / Draft，不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；逐项修复日志确认的首个失败；NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-82｜阻止迟到初始发布覆盖重试结果，并校正证据降级回归
 
 - **精确基线**：PR #102 HEAD `29951d5b263fbe961ea92ab47206dca6760ed029`；OPEN / DRAFT / 未合并。
