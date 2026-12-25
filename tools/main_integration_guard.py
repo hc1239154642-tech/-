@@ -2504,14 +2504,14 @@ AUTHORIZED = {
         'before': ('100644', 'ae92620e39e2cd2b67a2c1f9e5843d0f1c168f27'),
         'after': ('100644', '84b4481c341722e57e44378e1ec22e7f72676e18'),
         'tests': [
-            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '229e1b69fcae6240e6e2f4d54084bb26c79be831')},
+            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '7c63d4cc4d32ed68f9cb4e36048cb98ccb675a8b')},
         ],
     },
     'tasks.js': {
         'before': ('100644', '07bed389d1210386983e4cb16ffb95aaebd67aed'),
-        'after': ('100644', '4e8ce31e28a36b9328bb7d821fdd9a74a40804c2'),
+        'after': ('100644', 'ea807abd2a93cf523ed50cfa52211b4bfd0b36fd'),
         'tests': [
-            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '229e1b69fcae6240e6e2f4d54084bb26c79be831')},
+            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '7c63d4cc4d32ed68f9cb4e36048cb98ccb675a8b')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '3483c44d90535e1c26d594f9a96cdebb942271ef')},
             {'path': 'tests/main-v4-gallery-retry-generation.cjs', 'blob': ('100644', '513a0198b0d2b36bf31813f56ba5155972a6aca2')},
         ],
@@ -2582,7 +2582,7 @@ AUTHORIZED = {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
         'after': ('100644', 'bb194ee3845d638bd46e877913048c5b08f4c818'),
         'tests': [
-            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '229e1b69fcae6240e6e2f4d54084bb26c79be831')},
+            {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', '7c63d4cc4d32ed68f9cb4e36048cb98ccb675a8b')},
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '7f07809ecea0a1f2ee98aa976279b338478b6158')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
             {'path': 'tests/main-v4-historical-gallery-byte-sort.cjs', 'blob': ('100644', '0778f4f7995fe55d3dc37ad7f8386bd8a1c97372')},
@@ -3666,7 +3666,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'e8bc120597897f0b13997d2832ebca5729e12a5f'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '78ecb325dfe0e16c9e3750bc369f4333aa017b08'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'c79ce2345102e83561bf9b85bfb8286defd9534d'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', '7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a'),
