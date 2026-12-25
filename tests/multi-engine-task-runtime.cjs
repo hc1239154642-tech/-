@@ -131,6 +131,18 @@ A.equal(omittedReceipt.state,'waiting-result','the same attempt may proceed afte
 omittedReceipt=R.transitionFromEngineStatus(omittedReceipt,{status:'done'},{now:1700000000084});
 A.equal(omittedReceipt.state,'succeeded','a later provider snapshot may omit receipt only after confirmation is durable');
 
+// A stale provider pending snapshot must not regress the manager card
+// when the persisted attempt is already uploading. Manager state follows
+// the accepted runtime transition, never the untrusted snapshot projection.
+let stalePending=R.createEngineRun({...base,attemptId:'stale-pending-snapshot',managerTaskId:'batch-engine:stale-pending-snapshot'},1700000000085);
+stalePending=R.transitionRun(stalePending,'preparing',{now:1700000000086});
+stalePending=R.transitionRun(stalePending,'uploading',{now:1700000000087});
+stalePending=R.transitionFromEngineStatus(stalePending,{status:'pending'},{now:1700000000088});
+A.equal(stalePending.state,'uploading','stale pending snapshot cannot regress the persisted runtime');
+A.equal(R.managerStateFromRun(stalePending.state),'running','task-center manager projection remains running');
+A.ok(background.includes('const managerState=JingSouTaskRuntime.managerStateFromRun(runtime.state);'),
+ 'batch manager status must derive from the accepted runtime state');
+
 let noReceiptTerminal=R.createEngineRun({...base,attemptId:'terminal-no-receipt',managerTaskId:'batch-engine:terminal-no-receipt'},1700000000040);
 noReceiptTerminal=R.transitionRun(noReceiptTerminal,'preparing',{now:1700000000041});
 noReceiptTerminal=R.transitionFromEngineStatus(noReceiptTerminal,{status:'done',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}},{now:1700000000042});
