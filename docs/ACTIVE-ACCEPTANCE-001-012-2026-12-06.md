@@ -1,3 +1,15 @@
+## 2026-12-25｜PR102-BATCH-87｜live Engine Run sync helper signature assertion 修复
+
+- **基线**：PR #102 HEAD `ddefa5baeaaca894e2d7706bbbc5862109f662b4`；OPEN / DRAFT / 未合并。
+- **精确失败证据**：Main V4 Run `51721737692` 的原始日志显示 CJS `tests/multi-engine-task-runtime.cjs:207` 失败：`initial live-search progress synchronizes the shared Engine Run state machine`。生产代码实际定义 `const syncLiveEngineRunStatuses=(target=engineStatuses)=>`，测试仍断言旧签名 `const syncLiveEngineRunStatuses=()=>`。
+- **修复**：测试断言更新为当前真实函数签名；保留对初始多引擎 gallery dispatch 创建 versioned Engine Run、同步状态转换和运行时证据绑定的其他断言。
+- **测试 Blob**：`tests/multi-engine-task-runtime.cjs` = `3aa4f9c6d725ae8ea64cabc6240672b3058314e1`。
+- **状态**：TEST_ASSERTION_PATCHED / GUARD_PIN_PENDING / CI_PENDING。新 HEAD 必须重跑 detail-page/cross-engine、完整 CJS differential、Guard 和 Download Evidence；不能将上一 HEAD 的单项通过当作本批通过。
+- **边界**：目前 worker restart 仍是离线 recovery fixture，不是 Chrome MV3 真机杀进程/重启；真实站点 ACK、Windows 下载字节回读、Native Host 安装通信仍 NOT_RUN。TEST-ONLY / Draft，不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；逐行核对失败断言与当前生产函数签名；NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-85｜下载回归 Engine Run fixture 外层模块绑定与正负例
 
 - **基线**：PR #102 HEAD `a33f68022d1de44d005e1187dda471534f5d3a5b`；OPEN / DRAFT / 未合并。
