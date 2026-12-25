@@ -1,4 +1,17 @@
 
+## 2026-12-25｜PR102-BATCH-105｜失败终态的旧测试预期改为显式人工恢复
+
+- **精确基线**：PR #102 HEAD `a2364be52cb079e1ed4d88e797fd73b5ae0fa1c0`；OPEN / DRAFT / 未合并。
+- **失败证据**：Run `51733082976` 的完整 CJS differential Artifact `17827103788`，394 项中 393 PASS / 1 FAIL / 0 missing。唯一失败 `tests/gallery-retry-queue.cjs:210`：旧断言把“失败引擎不会自动重放”与“任务索引应标 done”混为一谈；生产映射改为 `interrupted + requiresUserAction=true` 后，该旧断言仍期待 done。失败不是自动重放，也不是生产状态机回归。
+- **修正**：测试改为断言 failed terminal engine 保持 `interrupted`、`requiresUserAction=true`、`GALLERY_INTERRUPTED:UNKNOWN`，同时明确任务索引只是恢复入口，失败引擎不会自动重放；保留已有显式用户操作门禁测试。没有回退或放宽 BATCH104 的生产修复。
+- **测试 Blob**：`tests/gallery-retry-queue.cjs` `9c3bc3a0518ad0f73d47d8c0924e7092adddd3a8`。
+- **状态**：LEGACY_EXPECTATION_CORRECTED / GUARD_PIN_PENDING / CI_PENDING；新 HEAD 重跑 Main V4、Download Evidence、Workflow Syntax。
+- **实机边界**：Windows Chrome 多站上传回执、真实 Worker/浏览器崩溃重启、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；区分“terminal、不自动重放”与“任务可被隐藏为 done”，保持失败结果可见且恢复需用户授权；`NEW_ANTI_PATTERN=NONE`。
+
+---
+
+
 ## 2026-12-25｜PR102-BATCH-104｜持久任务索引不得把失败/部分成功误收束为已完成
 
 - **精确代码基线**：PR #102 HEAD `f4b46621235ca8ae1b5a9bd4be803d956eba5ca5`；OPEN / DRAFT / 未合并。
