@@ -11,7 +11,7 @@ test("full automatic retry policy truth table: four providers, no repost and one
  for(const localUpload of [true,false])
  for(const handoffPossible of [true,false])
  for(const error of ["RESULT_ROUTE_UNCONFIRMED","NO_RESULTS","LOGIN_REQUIRED","UPLOAD_HANDOFF_UNVERIFIED","TASK_CHANGED","UNKNOWN"]){
-  const allowed=["google","bing","pinterest","yandex"].includes(family)&&category==="reverse"&&taskCurrent&&!hasResults&&attempt===0&&(!localUpload||handoffPossible)&&["RESULT_ROUTE_UNCONFIRMED","NO_RESULTS"].includes(error);
+  const allowed=["google","bing","pinterest","yandex"].includes(family)&&category==="reverse"&&taskCurrent&&!hasResults&&attempt===0&&(!localUpload||handoffPossible)&&(["RESULT_ROUTE_UNCONFIRMED","NO_RESULTS"].includes(error)||(error==="UPLOAD_HANDOFF_UNVERIFIED"&&localUpload&&handoffPossible));
   const r=R.decide({family,category,taskCurrent,hasResults,attempt,localUpload,handoffPossible,error});
   assert.equal(r.allowed,allowed);assert.equal(r.mode,allowed?"read-only":"none");n++;
  }assert.equal(n,2304);

@@ -1,3 +1,12 @@
+## 2026-12-25｜PR102-BATCH-132｜历史只读恢复真值表与新策略对齐
+
+- **基线**：PR #102 HEAD `ed98853413215884e0759a7364919c0f7ac2cc02`；OPEN / DRAFT / 未合并。
+- **回归修复**：完整 CJS differential 实际发现历史测试 `main-v4-historical-read-recovery.cjs` 的 2304 组合真值表仍把 `UPLOAD_HANDOFF_UNVERIFIED` 全部视为禁止，和本批新增的“有 handoff 证据时只读检查原结果页”策略冲突。更新真值表：仅 reverse 四引擎族、任务仍当前、无已有结果、attempt=0，且 local upload 确有 handoff 时允许 read-only；其他条件仍拒绝。
+- **禁止事项**：不改变二次文件提交策略；`UploadConfirmation.retry` 对不确定 handoff 仍拒绝再次上传。
+- **状态**：同步更新 Guard 精确测试 Blob 与活动台账；须在最新 HEAD 重新执行完整 CJS、Guard、Chromium 与三项 admission workflows。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-131｜当前 HEAD 自动触发准入后 TEST-ONLY 构建
 
 - **基线**：PR #102 HEAD `bbbfc3b5f85bbdf2fffbaa947a7ae002723472ca`；OPEN / DRAFT / 未合并。
