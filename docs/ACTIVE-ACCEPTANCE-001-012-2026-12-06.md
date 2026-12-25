@@ -1,3 +1,21 @@
+## 2026-12-25｜PR102-BATCH-71｜结果清单哈希与批量进度快照原子性修复
+
+- **基线**：承接 BATCH-70 的结果卡逐项 attempt 上下文与 manifest digest；本批针对新增异步哈希带来的并发快照一致性风险继续修正。
+- **风险**：如果 persistProgress 先 await SHA-256 再 clone statuses/images，其他并发引擎可能在哈希期间改变共享 Map/statuses，导致一次写入混合不同时间点的图片与状态；同时旧快照可能覆盖较新的 provider 状态。
+- **修复**：
+  - 先在 progressTail 的串行队列中同步 clone statuses 与 images，形成不可变同一时点快照，再异步计算各引擎 manifest。
+  - syncEngineRunStatuses(target) 只转换传入快照，不直接修改共享状态。
+  - manifest/状态完成后，仅把相同 attemptId/managerTaskId/managerGeneration 的已接受 runtime 投影回共享状态；不覆盖并发期间更新的 provider 字段或新 attempt。
+  - onProgress 仍按队列顺序执行，确保旧快照不会排在新快照之后提交。
+- **精确 Blob**：background.js 1b27671792521c645d0793328642114ec81640d6；tests/cross-engine-source-provenance.cjs 26009cf6c42a2ef6ca2171e3095ebeddf3b681b6；Guard tools/main_integration_guard.py 1c8ee88f4fc874038e0413ef416f9e63fb74407e。
+- **本地工具级检查**：background.js 与跨引擎来源测试文件均通过 JavaScript 语法解析；持久化调用点全部 await persistProgress，未发现 fire-and-forget 的批量检查点写入。最终 CJS/Chromium/Guard 仍以新 HEAD Actions 为准。
+- **自动化状态**：Guard 与活动台账 pin 同步后，需在最终 HEAD 重跑 Main V4、Download Evidence、Workflow Syntax；不继承 BATCH-68/69 旧 HEAD 结果。
+- **证据边界**：manifest digest 覆盖结果 identity、来源页、来源页集合与 attempt context；它不替代原始图片字节 SHA-256，也不声称是网站 ACK。结果项与下载原始字节仍需通过独立下载 ledger 的精确 result/task identity 对接。
+- **仍 NOT_RUN**：Windows Chrome 实机、真实多地区上传回执、真实 Worker/浏览器重启恢复、Native Host 安装通信、保存/关闭/重开图库后的外部原始字节回指。
+- **交付纪律**：PR 继续 Draft / TEST-ONLY；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-70｜结果卡逐项绑定 Engine Run 与可回读证据清单
 
 - **基线**：从 PR #102 HEAD 1821fbee9b96effffdd5fb6b07d4a0c3e12867d9 接续；OPEN / DRAFT / 未合并。
