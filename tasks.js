@@ -154,6 +154,13 @@ const GALLERY_ENGINE_RUN_STATE_LABELS=Object.freeze({
  "waiting-result":"等待结果页","result-timeout":"结果页超时",collecting:"采集中",partial:"部分完成",
  succeeded:"已完成",paused:"已暂停",recovering:"恢复校验中",interrupted:"已中断",failed:"失败",cancelled:"已取消"
 });
+function galleryEngineRunIdentityMatches(manager,runtime,snapshot,engineId,managerIdentityValid){
+ return Boolean(managerIdentityValid&&manager?.runtimeVersion===2&&runtime?.version===2&&
+  runtime.taskId===snapshot.taskId&&runtime.taskCreatedAt===snapshot.createdAt&&runtime.engineId===engineId&&
+  runtime.itemIndex===(manager.itemIndex??null)&&runtime.engineRunId===manager.engineRunId&&
+  runtime.attemptId===manager.attemptId&&runtime.managerTaskId===manager.managerTaskId&&
+  runtime.managerGeneration===manager.managerGeneration&&runtime.region===(manager.region??null));
+}
 function galleryRecoveryDetail(snapshot){
  const statuses=snapshot?.engineStatuses&&typeof snapshot.engineStatuses==="object"?snapshot.engineStatuses:{};
  const rows=[],attentionStates=new Set(["handoff-uncertain","result-timeout","partial","paused","recovering","interrupted","failed"]);
@@ -174,23 +181,23 @@ function galleryRecoveryDetail(snapshot){
    Number.isSafeInteger(manager.managerGeneration)&&manager.managerGeneration>=0;
   const managerIdentityValid=retryManagerIdentity||liveManagerIdentity||customManagerIdentity||batchManagerIdentity;
   const managerValid=managerIdentityValid&&Object.hasOwn(managerLabels,manager.state);
-  const runtimeValid=managerIdentityValid&&manager.runtimeVersion===2&&runtime?.version===2&&
-   runtime.taskId===snapshot.taskId&&runtime.taskCreatedAt===snapshot.createdAt&&runtime.engineId===engineId&&
-   runtime.attemptId===manager.attemptId&&runtime.managerTaskId===manager.managerTaskId&&
-   runtime.managerGeneration===manager.managerGeneration&&runtime.region===(manager.region??null)&&
+  const runtimeValid=galleryEngineRunIdentityMatches(manager,runtime,snapshot,engineId,managerIdentityValid)&&
    Object.hasOwn(GALLERY_ENGINE_RUN_STATE_LABELS,runtime.state)&&Array.isArray(runtime.evidenceRefs)&&runtime.evidenceRefs.length<=128;
+  const runtimeIdentityMismatch=Boolean(manager?.runtimeVersion===2&&!runtimeValid);
   const valid=checkpoint&&checkpoint.taskId===snapshot.taskId&&checkpoint.taskCreatedAt===snapshot.createdAt&&
    checkpoint.engineId===engineId&&checkpoint.requiresUserAction===true&&checkpoint.replaySafe===false&&
    Object.hasOwn(GALLERY_RECOVERY_PHASE_LABELS,checkpoint.phase);
   const interrupted=["interrupted","failed","partial","searching","pending","continuing"].includes(status.status)||
    Boolean(checkpoint&&checkpoint.requiresUserAction===true)||Boolean(managerValid&&manager.state!=="done")||
-   Boolean(runtimeValid&&attentionStates.has(runtime.state));
+   runtimeIdentityMismatch||Boolean(runtimeValid&&attentionStates.has(runtime.state));
   if(!interrupted&&!runtimeValid)continue;
-  const phase=valid?GALLERY_RECOVERY_PHASE_LABELS[checkpoint.phase]:
+  const phase=runtimeIdentityMismatch?"身份不匹配 · 证据待核对":valid?GALLERY_RECOVERY_PHASE_LABELS[checkpoint.phase]:
    runtimeValid?GALLERY_ENGINE_RUN_STATE_LABELS[runtime.state]:managerValid?managerLabels[manager.state]:"阶段未知";
   const page=valid&&Number.isSafeInteger(checkpoint.page)&&checkpoint.page>0&&checkpoint.page<=5?" · 第"+checkpoint.page+"页":"";
-  const evidenceCount=runtimeValid?runtime.evidenceRefs.filter(row=>row&&["source-input","committed-image-set","staged-image-set","upload-receipt","download-verification","original-file"].includes(row.kind)&&typeof row.sha256==="string"&&/^[a-f0-9]{64}$/i.test(row.sha256)).length:0;
-  const evidence=evidenceCount?" · 证据链 "+evidenceCount+" 项":"";
+  const evidenceRows=runtimeValid?runtime.evidenceRefs.filter(row=>row&&["source-input","committed-image-set","staged-image-set","upload-receipt","download-verification","original-file"].includes(row.kind)&&typeof row.sha256==="string"&&/^[a-f0-9]{64}$/i.test(row.sha256)):[];
+  const evidenceCount=evidenceRows.length;
+  const evidenceDetails=evidenceRows.slice(0,2).map(row=>row.kind+":"+row.sha256.slice(0,8)).join(", ");
+  const evidence=evidenceCount?" · 证据链 "+evidenceCount+" 项 ["+evidenceDetails+(evidenceCount>2?", +"+(evidenceCount-2):"")+"]":"";
   const pageBound=runtimeValid&&Number.isInteger(runtime.tabId)&&typeof runtime.documentId==="string"&&runtime.documentId?" · 页面身份已绑定":"";
   const label=/^[a-z0-9][a-z0-9:_-]{0,79}$/i.test(engineId)?engineId:"自定义引擎";
   rows.push(label+"："+phase+page+evidence+pageBound);
