@@ -58,7 +58,7 @@ for(const [p,sha] of additionalReports){
  A.ok(archiveIndex.includes('/blob/'+additionalBase+'/'+p)&&archiveIndex.includes(sha),'missing archive recovery link '+p);
 }
 for(const p of active){const src=read(p);for(const [retired] of additionalReports) A.ok(!src.includes(path.basename(retired)),p+' references archived process report '+retired);}
-for(const p of ['AGENTS.md','CURRENT-BASELINE.md','docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md','docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json']){
+for(const p of ['AGENTS.md','CURRENT-BASELINE.md','docs/ACTIVE-ACCEPTANCE-001-012.md','docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json']){
  const src=read(p);for(const [retired] of additionalReports) A.ok(!src.includes(path.basename(retired)),p+' retains stale active report reference '+retired);
 }
 console.log('PASS 25 additional process reports recoverable by exact ancestor and blob; active reference fences retained');
@@ -89,7 +89,7 @@ A.ok(!JSON.stringify(manifest).includes(retiredFile));
 for(const p of active.filter(p=>p!=='tools/main_integration_guard.py')){
  const src=read(p);for(const [retired] of versionReports)A.ok(!src.includes(path.basename(retired)),p+' depends on archived file '+retired);
 }
-for(const p of ['AGENTS.md','CURRENT-BASELINE.md','docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md','docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json']){
+for(const p of ['AGENTS.md','CURRENT-BASELINE.md','docs/ACTIVE-ACCEPTANCE-001-012.md','docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json']){
  const src=read(p);for(const [retired] of versionReports)A.ok(!src.includes(path.basename(retired)),p+' retains stale reference '+retired);
 }
 A.ok(manifest.content_scripts.some(x=>x.js.includes('adapters/upload-rules.js')&&x.js.includes('adapters/upload-runtime.js')));
