@@ -1,3 +1,17 @@
+## 2026-12-25｜PR102-BATCH-81｜retry 与 learned-upload fixture 的 Guard pin 对齐（精确 HEAD 待复验）
+
+- **基线**：PR #102 HEAD `3a01f9dda2b542e544650f19810c2ba95c6e2881`；OPEN / DRAFT / 未合并。
+- **精确测试 Blob**：`tests/main-v4-search-never-auto-download.cjs` = `0853cb360c7b3c5f177c88e38c0d4ee99c4d9eff`；`tests/wf-learned-upload-gallery.cjs` = `0b4ee47cce4a0899d7619a968d90dccb9ecfda0e`。
+- **本轮修订内容**：retry fixture 去除重复 managerJob 构造并传入匹配的 attemptId；learned-upload fixture 增加真实生产 `retryUploadReceiptEvidence` 与 `openCustomReverseSearches` helper 装载，避免测试仅执行局部流程。
+- **Guard 发现**：Guard 的 AUTHORIZED/PINNED_FILES 中上述两测试仍引用旧 Blob（分别为 `326d0de3fac5be34525de6d79474d7cf1045cf81`、`be380febfdc5a3b70435627b31a50683a410dd58`）；下一步同步所有重复 pin 和活动台账。
+- **精确 HEAD CI（当前提交）**：Workflow Syntax Audit Run `51719989410` SUCCESS；Main V4 Run `51719989414` Step 5 `Detail-page collection and cross-engine provenance regression` FAILED、Step 7 Guard FAILED，CJS 尚在执行；Download Evidence Run `51719989395` pending。Job log endpoint 返回 BlobNotFound，Step 5 根因尚未确认，不可推断为已修复。
+- **状态**：SOURCE_PATHS_PRESENT / TEST_FIXTURES_UPDATED / GUARD_PIN_SYNC_PENDING / CI_NOT_PASS。
+- **闭环边界**：下载准入已校验任务快照、结果卡、当前 Engine Run attempt 与 runtime manifest；下载账本持久化来源上下文。但这不能证明网站服务端 ACK。Windows Chrome、真实多站上传/结果回传、真实 Worker 重启、Native Host 安装/通信仍 NOT_RUN。
+- **预检**：Software Development Audit Skill V1.13.0；精确 HEAD/Blob 核对；NEW_ANTI_PATTERN=NONE。
+- **交付纪律**：TEST-ONLY / Draft，不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-76｜下载账本与磁盘核验绑定来源 Engine Run attempt（精确 HEAD CI 待复验）
 
 - **精确基线**：PR #102 HEAD `cc60c76a7712e2e558da4052e143547919dda3fb`；OPEN / DRAFT / 未合并。
