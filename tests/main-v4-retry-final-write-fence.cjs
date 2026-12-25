@@ -159,9 +159,9 @@ verifyInterruptedGalleryManagerState();
 
 function verifyGalleryRecoveryCenterDetail(){
  const source=fs.readFileSync("tasks.js","utf8");
- const helperStart=source.indexOf("const GALLERY_ENGINE_RUN_STATE_LABELS="),helperEnd=source.indexOf("async function refreshDownloadDiskEvidence(",helperStart);
+ const helperStart=source.indexOf("const GALLERY_RECOVERY_PHASE_LABELS="),helperEnd=source.indexOf("async function refreshDownloadDiskEvidence(",helperStart);
  A.ok(helperStart>=0&&helperEnd>helperStart,"task center runtime labels and identity/recovery helpers exist");
- const helper=new Function("GALLERY_RECOVERY_PHASE_LABELS",source.slice(helperStart,helperEnd)+";return galleryRecoveryDetail;")({});
+ const helper=new Function(source.slice(helperStart,helperEnd)+";return galleryRecoveryDetail;")();
  const base={taskId:"gallery-task-001",createdAt:1700000000000,running:false,images:[],engineStatuses:{
   "google-lens":{status:"interrupted",recoveryCheckpoint:{taskId:"gallery-task-001",taskCreatedAt:1700000000000,engineId:"google-lens",phase:"upload-handoff-pending",page:1,requiresUserAction:true,replaySafe:false,pageUrl:"https://private.example/search?q=secret"}},
   "bing-visual":{status:"interrupted",recoveryCheckpoint:{taskId:"gallery-task-001",taskCreatedAt:1700000000000,engineId:"bing-visual",phase:"navigation-pending",page:2,requiresUserAction:true,replaySafe:false,nextUrl:"https://private.example/?token=secret"}}
