@@ -1339,7 +1339,7 @@ AUTHORIZED = {
         'after': ('100644', 'd38e4a46b1793083e7c12c42e1c8b9bea7db630f'),
         'tests': [
             {'path': 'tests/main-v4-lens-viewport-coverage.cjs', 'blob': ('100644', 'd95059e54d0737074b0a7f3d2e059492534fe74f')},
-            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', '4ad6db90e727605de3b81e42586555edf86baa78')},
+            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', '3da54db8c3f74a19b03a4fe703f1a94460213269')},
             {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '57b84d5432a8a18ca7498a1cfd1031b792996d7d')},
             {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', 'be9eba02e75b0b1efe1c55d247f158435e4ab3ab')},
             {'path': 'tests/r15-s63-r12-site-pagination-policy.cjs', 'blob': ('100644', '1bf15c0e2a69b108dbc2761c73b05e0cd8ac4847')},
@@ -2535,7 +2535,7 @@ AUTHORIZED = {
             {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '57b84d5432a8a18ca7498a1cfd1031b792996d7d')},
             {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', 'd3d2b76e1dab19956f1df92d8af25ce640fd2c27')},
 
-            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', '4ad6db90e727605de3b81e42586555edf86baa78')},
+            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', '3da54db8c3f74a19b03a4fe703f1a94460213269')},
             {'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', 'a4e6d23feff517cba21266ef092bcdf5f52ebc6a')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '6dfb4c6924a95c46f44991f3a6693aff93ca22ba')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '5e2bc88f83709943646f204b807be4c84852e656')},
@@ -2825,7 +2825,7 @@ AUTHORIZED = {
         'before': ('100644', 'bf961a73d0b464347032187ebbb2dfbfa0e1eb36'),
         'after': ('100644', '203784ad166dde83430a03cd929a20d3ea7fda8f'),
         'tests': [
-            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', '4ad6db90e727605de3b81e42586555edf86baa78')},
+            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', '3da54db8c3f74a19b03a4fe703f1a94460213269')},
             {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
         ],
 
@@ -2907,7 +2907,7 @@ AUTHORIZED = {
         'before': ('100644', 'bef1e8c0cf335d9cbab212c96cc844b316be8a8d'),
         'after': ('100644', '88b88d26a11f8dae496513945604f26ac24acea5'),
         'test': 'tests/main-v4-bing-google-context-recovery.cjs',
-        'test_blob': ('100644', '4ad6db90e727605de3b81e42586555edf86baa78'),
+        'test_blob': ('100644', '3da54db8c3f74a19b03a4fe703f1a94460213269'),
 
 
 

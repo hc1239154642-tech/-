@@ -178,3 +178,48 @@ const waitSource=background.slice(waitStart,waitEnd);
 A.ok(waitSource.includes('result?.bingResultEvidence!==true'));
 A.ok(waitSource.includes('candidate=result?.ready===true && result?.bingResultEvidence===true'));
 console.log('PASS Bing rejects generic bcid/FORM cards and confirms attributable visual-result evidence');
+
+const contextProbeStart=background.indexOf('function createSearchPageAPI(isCurrent=null){');
+const contextProbeEnd=background.indexOf('\n\n// Single-page legacy',contextProbeStart);
+A.ok(contextProbeStart>=0&&contextProbeEnd>contextProbeStart,'production createSearchPageAPI boundary must be present');
+const contextProbeSource=background.slice(contextProbeStart,contextProbeEnd);
+const createProductionSearchApi=new Function(
+ 'chrome','ResourceCollector','traceCollectorDocument','requireCollectorTab','bindSearchPage',
+ 'collectImagesFromTab','collectImagesWithStability','inspectResultPagination','advanceSearchResultContent',
+ contextProbeSource+'\nreturn createSearchPageAPI;'
+);
+async function productionContextProbe({tab,expectedUrl=providers[0].url,expectedDocumentId='doc-1',actualDocumentId='doc-1',unreadable=false}={}){
+ let executeCalls=0;
+ const chrome={tabs:{get:async()=>tab}};
+ const ResourceCollector={executeBound:async(_chrome,tabId,url)=>{
+  executeCalls++;A.equal(tabId,7);A.equal(url,expectedUrl);
+  if(unreadable)throw Error('document read denied');
+  return {documentId:actualDocumentId};
+ }};
+ const factory=createProductionSearchApi(chrome,ResourceCollector,()=>{},async()=>({url:expectedUrl}),()=>{},
+  async()=>[],async()=>[],()=>({}),()=>({}));
+ const result=await factory().contextProbe(7,expectedUrl,expectedDocumentId);
+ return {result,executeCalls};
+}
+(async()=>{
+ const url=providers[0].url;
+ const removed=await productionContextProbe({tab:null});
+ A.equal(removed.result,'TAB_REMOVED');A.equal(removed.executeCalls,0);
+ const pending=await productionContextProbe({tab:{id:7,url,pendingUrl:url+'&next=1',status:'loading'}});
+ A.equal(pending.result,'NAVIGATION_PENDING');A.equal(pending.executeCalls,0);
+ const changed=await productionContextProbe({tab:{id:7,url:'https://lens.google.com/other',status:'complete'}});
+ A.equal(changed.result,'URL_CHANGED');A.equal(changed.executeCalls,0);
+ const loading=await productionContextProbe({tab:{id:7,url,status:'loading'}});
+ A.equal(loading.result,'PAGE_LOADING');A.equal(loading.executeCalls,0);
+ const unreadable=await productionContextProbe({tab:{id:7,url,status:'complete'},unreadable:true});
+ A.equal(unreadable.result,'DOCUMENT_UNREADABLE');A.equal(unreadable.executeCalls,1);
+ const replaced=await productionContextProbe({tab:{id:7,url,status:'complete'},actualDocumentId:'doc-2'});
+ A.equal(replaced.result,'DOCUMENT_REPLACED');A.equal(replaced.executeCalls,1);
+ const stable=await productionContextProbe({tab:{id:7,url,status:'complete'},actualDocumentId:'doc-1'});
+ A.equal(stable.result,'DOCUMENT_STABLE');A.equal(stable.executeCalls,1);
+ const phases=[removed.result,pending.result,changed.result,loading.result,unreadable.result,replaced.result,stable.result];
+ A.equal(JSON.stringify(phases).includes(url),false,'context probe output must not expose page URLs');
+ A.equal(JSON.stringify(phases).includes('doc-'),false,'context probe output must not expose document IDs');
+ console.log('PASS production createSearchPageAPI.contextProbe returns seven bounded phases and never exposes URL or document identity');
+})().catch(error=>{console.error(error);process.exitCode=1;});
+
