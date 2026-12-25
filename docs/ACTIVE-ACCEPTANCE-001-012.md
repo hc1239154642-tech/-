@@ -5,7 +5,7 @@
 - **源码确认缺陷**：`gallery.js:renderEngineRuntimeSummary` 将 `failed`、`partial`、`paused`、`interrupted`、`handoff-uncertain`、`result-timeout` 合并成“待处理”，导致终态失败被错误标注为待处理，无法直接区分执行失败与人工核验。
 - **修复**：任务总览将失败、部分完成、待核验拆分计数；失败引擎的安全错误码仅放入总览 tooltip，不展示原始异常、URL、图片字节或 document token；不改变调度策略、上传重试安全边界或 Bing/Pinterest 执行路径。
 - **回归**：新增现场数字等价用例（10 次当前失败、4 次历史尝试、27 项证据），以及失败/部分完成/待核验状态互斥用例；验证失败详情只显示受限错误码。
-- **状态**：SOURCE_PATCHED / REGRESSION_ADDED / GUARD_PIN_PENDING / CI_PENDING；真实其他引擎失败根因仍须依据本次实际错误码与失败阶段进一步定位，不能以状态显示修复冒充引擎成功。
+- **状态**：SOURCE_PATCHED / TEST_FIXTURE_ESCAPE_CORRECTED / REGRESSION_ADDED / GUARD_PIN_PENDING / CI_PENDING；真实其他引擎失败根因仍须依据本次实际错误码与失败阶段进一步定位，不能以状态显示修复冒充引擎成功。
 - **验收边界**：不清空历史，不自动重放不确定上传，不放宽 Google host allowlist；不合并、不发布。Windows Chrome 与真实站点验收保持独立。
 
 ---

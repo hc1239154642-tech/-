@@ -109,9 +109,9 @@ A.ok(source.includes('row.kind+":"+row.sha256.slice(0,8)'),'task center exposes 
 
 // Runtime summary must distinguish terminal failures from work awaiting manual review.
 const runtimeSummaryStart=gallerySource.indexOf('function engineRuntimeSummaryModel(');
-const runtimeSummaryEnd=gallerySource.indexOf('\\nfunction renderEngineRuntimeSummary(',runtimeSummaryStart);
+const runtimeSummaryEnd=gallerySource.indexOf('\nfunction renderEngineRuntimeSummary(',runtimeSummaryStart);
 A.ok(runtimeSummaryStart>=0&&runtimeSummaryEnd>runtimeSummaryStart,'multi-engine runtime summary model remains independently testable');
-const runtimeSummaryModel=new Function(gallerySource.slice(runtimeSummaryStart,runtimeSummaryEnd)+'\\nreturn engineRuntimeSummaryModel;')();
+const runtimeSummaryModel=new Function(gallerySource.slice(runtimeSummaryStart,runtimeSummaryEnd)+'\nreturn engineRuntimeSummaryModel;')();
 const failedRuns=Array.from({length:10},(_,index)=>({
  engineId:'engine-'+(index+1),state:'failed',errorCode:'UPLOAD_TARGET_HOST_MISMATCH',
  evidenceRefs:Array.from({length:index<7?3:2},(_,evidenceIndex)=>({kind:'source-input',sha256:String(index+1).padStart(2,'0').repeat(32)}))
