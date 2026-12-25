@@ -42,7 +42,12 @@ function concurrencyFixture(bg,G,{initial=true,local=true,fail=[],ambiguous=fals
  const helperStart=bg.indexOf("function isGalleryRetryGeneration("),helperEnd=bg.indexOf("async function retryGalleryEngineOnce(",helperStart);
  const stateStart=bg.indexOf("const cancelledInitialSearchKeys = new Set();"),stateEnd=bg.indexOf("// Service-worker-owned history",stateStart);
  if(helperStart<0||helperEnd<=helperStart||stateStart<0||stateEnd<=stateStart)throw Error("gallery retry manager contract helpers missing");
- const resultContextHelpers=bg.slice(548412,550398);
+ const resultContextStart=bg.indexOf("function imageVariants("),resultContextEnd=bg.indexOf("function applyContinuationProvenance(",resultContextStart);
+ if(resultContextStart<0||resultContextEnd<=resultContextStart)throw Error("engine result context helper boundaries missing");
+ const resultContextHelpers=bg.slice(resultContextStart,resultContextEnd);
+ if(!resultContextHelpers.includes("function galleryRetryManifestEvidenceRefs(")||
+  !resultContextHelpers.includes("async function digestEngineResultManifest("))
+  throw Error("gallery retry result manifest helpers missing from isolated fixture");
  const retryGenerationHelpers=bg.slice(helperStart,helperEnd);
  const retryManagerState=bg.slice(stateStart,stateEnd);
  const uploadPolicyHelpers=cut("function shouldAutoUploadLocalImage(","function asLocalUploadEngine(");
