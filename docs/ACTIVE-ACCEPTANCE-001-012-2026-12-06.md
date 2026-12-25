@@ -1,4 +1,18 @@
 
+## 2026-12-25｜PR102-BATCH-111｜Engine Run 汇总优先呈现混合失败/部分完成的待处理状态
+
+- **精确基线**：PR #102 HEAD `9bff8bc67eeb089ba002d0c1dbb41b4e520cc6e8`；OPEN / DRAFT / 未合并。
+- **聚合缺陷**：`multi-engine-task-runtime.js:summarizeRuns` 原先在 `done>0 || partial>0` 时先返回 `partial`，随后才检查 `needsAttention`；且 needsAttention 未计入 `failed/partial`。因此一个引擎成功、另一个引擎失败/部分完成时，整体状态被压成 partial，attention 计数也漏报。
+- **生产修复**：`needsAttention` 纳入 failed/partial；聚合优先级改为全成功→running→全失败→全取消→needs-attention→partial→queued。全失败仍保留明确 `failed` 终态，混合成功/失败则明确为 `needs-attention`。
+- **新增反例**：成功+失败 => needs-attention/1；全失败 => failed/needsAttention=1；成功+partial => needs-attention/1；保留成功+queued => partial 的既有语义。
+- **精确 Blob**：`multi-engine-task-runtime.js` `cb84782f01407a1e762dbf59fe521f3a824580f2`；`tests/multi-engine-task-runtime.cjs` `dfbb0b87db8ceab9decbd22915b04d6c81ed116c`。
+- **状态**：AGGREGATE_ATTENTION_PRIORITY_FIXED / MIXED_OUTCOME_NEGATIVES_ADDED / GUARD_PIN_PENDING / CI_PENDING。
+- **实机边界**：Windows Chrome 多站真实上传回执、真实 Worker/浏览器崩溃重启、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；同时核对 per-engine runtime 与 task aggregate，避免成功兄弟引擎遮蔽失败引擎；`NEW_ANTI_PATTERN=NONE`。
+
+---
+
+
 ## 2026-12-25｜PR102-BATCH-110｜active manager 测试按实际 runtime 阶段标签断言
 
 - **精确基线**：PR #102 HEAD `54c6801ea56aab946a1ccf2c8495bb1ad3b38f88`；OPEN / DRAFT / 未合并。
