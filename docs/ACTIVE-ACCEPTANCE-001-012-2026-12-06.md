@@ -1,3 +1,15 @@
+## 2026-12-25｜PR102-BATCH-101｜恢复摘要测试加载真实阶段标签常量
+
+- **精确基线**：PR #102 HEAD `0ced20dcdb61ce8741bee1d409da98a69b053247`；OPEN / DRAFT / 未合并。
+- **失败根因复核**：BATCH100 的 fixture 虽然恢复了 `galleryRecoveryDetail` 函数，但以空对象注入 `GALLERY_RECOVERY_PHASE_LABELS`，会使合法 checkpoint phase 无法映射，掩盖阶段显示测试；这不是生产 UI 的阶段标签行为。
+- **修复**：两个动态 task-center 测试均从真实 `tasks.js` 的 `GALLERY_RECOVERY_PHASE_LABELS` 开始提取，包含 state labels、phase labels、Engine Run identity helper 和 `galleryRecoveryDetail`，不再传空标签映射。保留隐私脱敏、generation fence、跨引擎 checkpoint、Engine Run ID/itemIndex mismatch、证据摘要和人工核对状态断言。
+- **测试 Blob**：`tests/main-v4-gallery-retry-generation.cjs` `b7181f255495fdb8d103d5dbb80b8291bf9c8f71`；`tests/main-v4-retry-final-write-fence.cjs` `9e39b3b92ced97fe276708da82255b7e44f08c1b`。
+- **状态**：RECOVERY_LABEL_FIXTURE_BOUND_TO_REAL_CONSTANTS / GUARD_PIN_PENDING / CI_PENDING。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；动态 UI 测试不再用空标签映射替代生产标签；`NEW_ANTI_PATTERN=NONE`。
+- **未完成**：Windows Chrome 实机、多站上传/回执、Worker/浏览器 crash-restart、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-100｜修复恢复摘要 fixture 缺少阶段标签依赖
 
 - **精确基线**：PR #102 HEAD c3e0af9cecf284d8cc832f0cf7c12a23a8ac2574；OPEN / DRAFT / 未合并。
