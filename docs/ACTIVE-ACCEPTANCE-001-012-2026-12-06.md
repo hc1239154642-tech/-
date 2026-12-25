@@ -1,3 +1,14 @@
+## 2026-12-25｜PR102-BATCH-55｜首次实时/自定义 Worker 恢复测试夹具修正
+
+- **基线**：PR #102 HEAD `4dd143467b7fa3dcea3b5d23ab179bcf3ae83d9d`；Run `51697254656` 的 CJS 步骤在 `tests/main-v4-gallery-retry-generation.cjs:152` 失败。
+- **失败证据**：live/custom restart fixture 直接复制 UI 展示用的手写 runtimeSummary 对象，只覆盖 state/managerTaskId，没有通过 `TaskRuntime.createEngineRun` 构造完整的 Engine Run v2 event history。恢复器调用 `matchesContext` 时按运行时契约拒绝不完整 fixture，故状态保持 uploading；这不是生产 manager scope 或 transition 失败。
+- **修复**：测试改为对 live/custom 分别调用 `TaskRuntime.createEngineRun`，再按 queued→preparing→uploading（custom 另到 collecting）构造合法 runtime；manager wrapper 与 runtime 的 task/generation/engine/attempt/region/manager ID 全部一致。保留恢复器 fail-closed 校验，不放宽生产身份验证。
+- **当前测试 Blob**：`tests/main-v4-gallery-retry-generation.cjs` `ab4a6da6e2d93f1d33365782ac8751484fc8e4e9`。
+- **状态**：测试夹具修复已生成，Guard 与台账指纹待同步；尚未复跑。
+- **预检**：preflight_stage=FIX_TEST_FIXTURE；matched_ids=ANTI-FAIL-10/16/18、ANTI-START-10/17；unknown_ids=NONE；NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-54｜Engine Run v2 接入首次实时与自定义多引擎搜索
 
 - **基线**：PR #102 当前 HEAD `32ac13275e24a3ef9744122de77a93aaa5a80cb6`；保留并继承 BATCH-53 的批量任务浏览器重启恢复与任务中心 batch identity 修复。Skill V1.13.0 / `8a6c02710ae949cced791cace92f835462da2d42`。

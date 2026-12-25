@@ -119,20 +119,23 @@ const batchSummary=recoveryDetail(batchTaskSnapshot);
 A.ok(batchSummary.includes('上传中')&&batchSummary.includes('证据链 1 项')&&batchSummary.includes('页面身份已绑定'),
  'batch-engine runtime identity is visible in task hub without exposing private page token');
 A.equal(batchSummary.includes('batch-document-token'),false,'batch runtime document token is redacted');
-const liveRuntimeSnapshot=structuredClone(runtimeSnapshot);
-liveRuntimeSnapshot.engineStatuses['google-lens'].managerJob.managerTaskId='gallery-task-1';
-liveRuntimeSnapshot.engineStatuses['google-lens'].managerJob.runtime.managerTaskId='gallery-task-1';
-liveRuntimeSnapshot.engineStatuses['google-lens'].managerJob.state='running';
-liveRuntimeSnapshot.engineStatuses['google-lens'].managerJob.runtime.state='uploading';
-liveRuntimeSnapshot.engineStatuses['google-lens'].status='searching';
+function makeLiveManagerSnapshot(managerTaskId,attemptId,terminalState,now){
+ const engineRunId='gallery-task-1:google-lens:'+attemptId;
+ let runtime=TaskRuntime.createEngineRun({taskId:'gallery-task-1',taskCreatedAt:1700000000000,itemIndex:null,
+  engineId:'google-lens',region:'en-GB',attemptId,engineRunId,managerTaskId,managerGeneration:1700000000000,
+  evidenceRefs:[{kind:'source-input',sha256:'a'.repeat(64)}]},now);
+ runtime=TaskRuntime.transitionRun(runtime,'preparing',{now:now+1,phase:'preparing'});
+ runtime=TaskRuntime.transitionRun(runtime,'uploading',{now:now+2,phase:'uploading',pageContext:{tabId:12,documentId:'live-document-token'}});
+ if(terminalState==='collecting')runtime=TaskRuntime.transitionRun(runtime,'collecting',{now:now+3,phase:'collecting',pageContext:{tabId:12,documentId:'live-document-token'}});
+ return {taskId:'gallery-task-1',createdAt:1700000000000,images:[],engineStatuses:{'google-lens':{status:'searching',managerJob:{
+  version:1,galleryTaskId:'gallery-task-1',galleryGeneration:1700000000000,engineId:'google-lens',managerTaskId,
+  managerGeneration:1700000000000,state:'running',attemptId,engineRunId,region:'en-GB',runtimeVersion:2,runtime
+ }}}};
+}
+const liveRuntimeSnapshot=makeLiveManagerSnapshot('gallery-task-1','live-attempt-1','uploading',1700000000100);
 const liveSummary=recoveryDetail(liveRuntimeSnapshot);
 A.ok(liveSummary.includes('上传中')&&liveSummary.includes('证据链 1 项'),'initial live-search runtime is visible in task hub');
-const customRuntimeSnapshot=structuredClone(runtimeSnapshot);
-customRuntimeSnapshot.engineStatuses['google-lens'].managerJob.managerTaskId='custom-search:gallery-task-1:manager-1';
-customRuntimeSnapshot.engineStatuses['google-lens'].managerJob.runtime.managerTaskId='custom-search:gallery-task-1:manager-1';
-customRuntimeSnapshot.engineStatuses['google-lens'].managerJob.state='running';
-customRuntimeSnapshot.engineStatuses['google-lens'].managerJob.runtime.state='collecting';
-customRuntimeSnapshot.engineStatuses['google-lens'].status='searching';
+const customRuntimeSnapshot=makeLiveManagerSnapshot('custom-search:gallery-task-1:manager-1','custom-attempt-1','collecting',1700000000110);
 const customSummary=recoveryDetail(customRuntimeSnapshot);
 A.ok(customSummary.includes('采集中')&&customSummary.includes('证据链 1 项'),'custom-engine runtime is visible in task hub');
 
