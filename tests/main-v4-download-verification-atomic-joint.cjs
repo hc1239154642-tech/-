@@ -58,6 +58,18 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
   try{d.L.clean({...attempt,sourceRunContextManifest:"[]"});}
   catch(error){tampered=String(error.message)==="INVALID_SOURCE_RUN_CONTEXT_MANIFEST";}
   ok(tampered,"corrupt attempt manifest is rejected");
+  const secondContext={...context,attemptId:"attempt-10",managerTaskId:"batch-engine:manager-10",
+    managerGeneration:1700000001010,engineRunId:"engine-run-10"};
+  const secondManifest=JSON.stringify([secondContext]);
+  const secondDigest=await webcrypto.subtle.digest("SHA-256",new TextEncoder().encode(secondManifest));
+  const secondSha=Array.from(new Uint8Array(secondDigest),byte=>byte.toString(16).padStart(2,"0")).join("");
+  const rewrittenRecord={...d.read().rows[0],sourceRunContextManifest:secondManifest,sourceRunContextSha256:secondSha,
+    sourceAttemptId:secondContext.attemptId,sourceEngineRunId:secondContext.engineRunId,
+    sourceManagerTaskId:secondContext.managerTaskId,sourceRegion:secondContext.region,
+    sourceManagerGeneration:secondContext.managerGeneration,sourceItemIndex:secondContext.itemIndex};
+  const stale=Q.summarize({24:rewrittenRecord},{24:d.read().checks[0]})[0].attempts[0].verification;
+  eq(stale.status,"verification-inconclusive","a valid disk receipt cannot survive a later source-attempt rewrite");
+  eq(stale.reason,"DOWNLOAD_SOURCE_CONTEXT_CHANGED");
  });
  await test("verification accepts legacy attempt with absent optional text identity fields",async()=>{
   const legacy={id:16,status:"completed",bytesReceived:10,totalBytes:10,fileExists:true,diskCheckedAt:1};
