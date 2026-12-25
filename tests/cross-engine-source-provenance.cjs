@@ -194,6 +194,18 @@ async function storageRoundTrip(images) {
     "built-in live result publisher attaches the manager-bound run context");
   A.match(background,/digestEngineResultManifest\(engine\.id,snapshotImages,context,kind\)/,
     "live/custom progress persists a context-bound result manifest");
+  A.match(background,/const retryRunContext=engineRunContextFromManager\(data\.engineStatuses\?\.\[engine\.id\]\?\.managerJob,taskId,generation,engine\.id,null\)/,
+    "explicit gallery retry derives its attempt context from the persisted manager runtime");
+  A.match(background,/appendUnmergedResult\(staged,image,engine\.id,staged\.size,retryRunContext\)/,
+    "gallery retry binds first-page and paginated staged results to the current attempt");
+  A.match(background,/digestEngineResultManifest\(engine\.id,stagedRows,retryRunContext,"staged-image-set"\)/,
+    "retry checkpoints retain an attempt-bound staged result manifest");
+  A.match(background,/manifest=evidence\.resultManifest[\s\S]{0,300}evidenceRefs\.push\(manifest\)/,
+    "retry manager persists staged manifest evidence into Engine Run v2");
+  A.match(background,/digestEngineResultManifest\(engine\.id,\(current\.images\|\|\[\]\)\.filter\(image=>image\.engineId===engine\.id\)/,
+    "successful gallery retry commits a result manifest over the persisted result cards");
+  A.match(background,/persistManagerJobState\("done",null,retryValue\?\.partial\?"partial":null\)/,
+    "partial recovery results must not be marked as a succeeded Engine Run");
   const manifest1=await append.digestEngineResultManifest("raw-source",resumedRunImages,runContext1,"staged-image-set");
   const manifest2=await append.digestEngineResultManifest("raw-source",resumedRunImages,runContext2,"committed-image-set");
   A.equal(manifest1.count,1,"result manifest counts only this engine's persisted result");
