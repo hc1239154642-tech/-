@@ -58,6 +58,18 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
   try{d.L.clean({...attempt,sourceRunContextManifest:"[]"});}
   catch(error){tampered=String(error.message)==="INVALID_SOURCE_RUN_CONTEXT_MANIFEST";}
   ok(tampered,"corrupt attempt manifest is rejected");
+  const mixedContext={...context,attemptId:"attempt-11",managerTaskId:"batch-engine:manager-11",
+    managerGeneration:1700000001011,engineRunId:"engine-run-11"};
+  const mixedManifest=JSON.stringify([context,mixedContext]);
+  const mixedDigest=await webcrypto.subtle.digest("SHA-256",new TextEncoder().encode(mixedManifest));
+  const mixedSha=Array.from(new Uint8Array(mixedDigest),byte=>byte.toString(16).padStart(2,"0")).join("");
+  let mixedRejected=false;
+  try{d.L.clean({...attempt,sourceRunContextManifest:mixedManifest,sourceRunContextSha256:mixedSha,
+    sourceAttemptId:context.attemptId,sourceEngineRunId:context.engineRunId,
+    sourceManagerTaskId:mixedContext.managerTaskId,sourceRegion:context.region,
+    sourceManagerGeneration:mixedContext.managerGeneration,sourceItemIndex:context.itemIndex});}
+  catch(error){mixedRejected=String(error.message)==="INVALID_SOURCE_RUN_CONTEXT_BINDING";}
+  ok(mixedRejected,"source identity fields must all resolve to one manifest row, never be mixed across attempts");
   const secondContext={...context,attemptId:"attempt-10",managerTaskId:"batch-engine:manager-10",
     managerGeneration:1700000001010,engineRunId:"engine-run-10"};
   const secondManifest=JSON.stringify([secondContext]);
