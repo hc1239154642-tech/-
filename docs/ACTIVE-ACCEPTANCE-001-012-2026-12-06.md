@@ -1,3 +1,22 @@
+## 2026-12-25｜PR102-BATCH-67｜批量任务管理器与 Engine Run 状态分裂修复
+
+- **基线**：本批从 PR #102 HEAD `c11ed78736c62e56caa1fb8cf102e6a7b3760e2e` 接续；PR OPEN / DRAFT / 未合并。
+- **新发现的生产缺陷**：批量执行器 `syncEngineRunStatuses()` 先由本次 provider snapshot 调用 `stateFromEngineStatus(st)` 计算 manager state，再调用 `transitionFromEngineStatus(job.runtime, st)`。运行时可能因同一 attempt 的历史事件而拒绝旧 `pending` 快照回退（保留 `uploading`），但 manager projection 仍写入 `queued`，造成 Task Center / scheduler manager 与 Engine Run v2 状态分裂。
+- **根因修复**：`background.js` 的 manager state 改为 `managerStateFromRun(runtime.state)`，唯一以状态机实际接受后的 run 状态作为 manager projection；不再从未被接受的 provider snapshot 独立推导。
+- **最小反例**：同一 attempt 已进入 `uploading`，随后收到不带 upload intent 的 stale `pending`；状态机保持 `uploading`，manager 必须保持 `running`。新增专项断言同时核对生产同步代码实际使用 `runtime.state`。
+- **精确 Blob**：`background.js` `7212358eea5f84dc54e1857566a47f2c56f6f61f`；`tests/multi-engine-task-runtime.cjs` `58e56a34de80a9c7cc80d7fa2f5576379e69d544`；Guard `tools/main_integration_guard.py` `05f056424279a000477fc5ae569e0e668554f2c8`（background AUTHORIZED pin、测试 AUTHORIZED/PINNED_FILES 引用已同步）。
+- **自动化状态**：本修复的 CJS 与精确 HEAD Main V4 / Download Evidence / Workflow Syntax 仍待最终 Guard/台账 pin 后复验；不沿用旧 HEAD CI。前一 HEAD 的 Main V4 曾出现 detail-page/cross-engine regression failure，日志归档当时不可读，仍需从新 HEAD 工件确认是否复现或已消失。
+- **四目标当前判断**：
+  - 任务状态：Engine Run v2 与 manager/UI 有接入，但批量 projection 本轮才修复一个状态分裂缺口，尚待全链路运行证据。
+  - 失败恢复：checkpoint、lease、interrupted 与手动恢复路径已有实现和自动化覆盖；真实 Worker/浏览器重启后恢复仍 NOT_RUN。
+  - 跨引擎隔离：task/generation/engine/attempt/region 与 document identity 有绑定及拒绝错配逻辑；真实多站并发、地区跳转和跨任务污染仍需宿主验证。
+  - 结果证据：当前 run 保存 SHA-256 digest/count 与来源上下文引用；部分 upload receipt digest 只摘要安全标志与计数，不是站点服务端 ACK，也不是逐结果原始资产 manifest。逐项原始结果、上传回执、页面身份、图库持久化回读之间的可审计外部真值链仍未完整闭环。
+- **Skill 预检**：Software Development Audit Skill V1.13.0，commit `6e19e6c8ab509c61ac0c74fb94e4224d05c79642`；命中 ANTI-START-01/02/03/05/07/08/09/10/11/14/15/17、ANTI-FAIL-10/16/18；采用当前 HEAD 与精确 Blob pin、单一活动台账、最小反例和 manager/runtime 同源投影；`NEW_ANTI_PATTERN=NONE`。
+- **仍 NOT_RUN**：Windows Chrome 安装/升级/权限/F4；真实 Google/Pinterest/Yandex/Bing 上传、回执和结果回传；真实浏览器/Worker 崩溃重启恢复；Native Host 构建/安装/通信；原始结果资产与图库 close/reopen 的真实端到端外部真值核对。
+- **交付纪律**：PR 继续 Draft / TEST-ONLY；不合并、不发布，不将自动化或 mock 结果表述为实机验收。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-66｜确认回执历史事件落盘补强（当前 HEAD CI 待复验）
 
 - **基线**：PR #102 HEAD `8ddaa45483134618cdd29e588c5cde66773b1873`；OPEN / DRAFT / 未合并。
