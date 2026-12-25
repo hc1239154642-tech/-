@@ -119,9 +119,15 @@ check(/GALLERY_RETRY_ALREADY_ACTIVE/.test(duplicate.error||""),"same-engine dupl
   const result=f.get();
   check(result.running===false,"running stuck");
   for(const id of [f.A,f.B]){
-   const expected=id+(fail.includes(id)?"-old":"-new");
-   check(result.images.filter(x=>x.engineId===id).map(x=>x.resultId).join()===expected,
-      "overwritten engine "+id+"; actual="+JSON.stringify(result.images.filter(x=>x.engineId===id).map(x=>x.resultId))+"; status="+JSON.stringify(result.engineStatuses[id]));
+   const engineRows=result.images.filter(x=>x.engineId===id);
+   const expectedUrl="https://img.test/"+id+(fail.includes(id)?"-old":"-new")+".jpg";
+   check(engineRows.length===1&&engineRows[0].url===expectedUrl,
+     "overwritten engine "+id+"; expectedUrl="+expectedUrl+"; actual="+JSON.stringify(engineRows.map(x=>({resultId:x.resultId,url:x.url})))+"; status="+JSON.stringify(result.engineStatuses[id]));
+   if(!fail.includes(id)){
+     const status=result.engineStatuses[id],context=engineRows[0].engineRunContexts?.find(x=>x.engineId===id);
+     check(context&&context.attemptId===status.managerJob?.attemptId&&context.taskId==="task"&&context.taskCreatedAt===1000,
+       "successful retry result lost its exact task/attempt card binding "+id);
+   }
    check(result.engineStatuses[id].status===(fail.includes(id)?"failed":"done"),"overwritten status "+id);
    if(!fail.includes(id))check(result.engineStatuses[id].recoveryCheckpoint===null,"successful retry retained stale checkpoint "+id);
    else check(result.engineStatuses[id].recoveryCheckpoint?.requiresUserAction===true,"failed retry lost recovery gate "+id);
