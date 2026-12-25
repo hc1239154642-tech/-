@@ -44,6 +44,14 @@
     if(!check||typeof check!=="object")return null;
     if(typeof check.verificationReceipt==="string"&&check.verificationReceipt!==verificationReceipt(check))
       return {...check,status:"verification-inconclusive",reason:"DOWNLOAD_VERIFICATION_BASELINE_CHANGED",originalAuthenticity:"not-established",contentHashStatus:"stale"};
+    // A valid receipt must remain bound to the exact source attempt on the
+    // current download row. A later ledger rewrite to another engine attempt,
+    // region, generation or manifest must invalidate the old verification.
+    const sourceFields=["sourceRunContextStatus","sourceRunContextManifest","sourceRunContextSha256","sourceAttemptId",
+      "sourceEngineRunId","sourceManagerTaskId","sourceRegion","sourceManagerGeneration","sourceItemIndex"];
+    const sourceValue=(row,field)=>row?.[field]===undefined||row?.[field]===null||row?.[field]===""?null:row[field];
+    if(sourceFields.some(field=>JSON.stringify(canonical(sourceValue(check,field)))!==JSON.stringify(canonical(sourceValue(record,field)))))
+      return {...check,status:"verification-inconclusive",reason:"DOWNLOAD_SOURCE_CONTEXT_CHANGED",originalAuthenticity:"not-established",contentHashStatus:"stale"};
     const strong=["PIXELS_AND_TRANSFER_BYTES_MATCH","PIXELS_TRANSFER_BYTES_AND_ORIGINAL_SHA256_MATCH","ORIGINAL_SHA256_MISMATCH"].includes(check.reason)||
       ["sha256-match","mismatch"].includes(check.originalAuthenticity);
     if(!strong)return check;
