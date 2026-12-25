@@ -1,3 +1,12 @@
+## 2026-12-25｜PR102-BATCH-119｜运行总览隔离与历史保留上限
+
+- **基线**：PR #102 HEAD `be62acd248d4b2fe9b817c8ae3c7cb3b142a508b`。
+- **修正**：任务级运行总览按每个状态行自身的 `managerJob.engineId` 与 runtime.engineId 精确配对，拒绝重复/错绑运行记录；历史尝试数只读取合法数组。
+- **测试补强**：增加 10 次尝试写入、仅保留最近 8 次的回归，覆盖 attempt history 上限，避免持久图库任务无限增长。
+- **状态**：等待当前批次 CI；真实 Windows/Native Host 仍 NOT_RUN。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-118｜图库任务级多引擎运行总览
 
 - **基线**：PR #102 HEAD `08bbe5f6e1080f62e3ed7b2c329bcda13f14222d`。

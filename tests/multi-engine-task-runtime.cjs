@@ -58,6 +58,13 @@ const retryAttempt=R.createEngineRun({...base,attemptId:'attempt-retry',managerT
 const historyTwo=R.appendAttemptHistory(historyFirst,retryAttempt,8);
 A.equal(historyTwo.length,2);
 A.equal(historyTwo[1].attemptId,'attempt-retry');
+let boundedHistory=[];
+for(let i=0;i<10;i++){
+ const archived=R.createEngineRun({...base,attemptId:'bounded-'+i,managerTaskId:'gallery-retry-group:bounded-'+i},1700000000020+i);
+ boundedHistory=R.appendAttemptHistory(boundedHistory,archived,8);
+}
+A.equal(boundedHistory.length,8,'attempt history is bounded per engine');
+A.equal(boundedHistory[0].attemptId,'bounded-2','bounded history retains the newest eight immutable attempts');
 A.throws(()=>R.appendAttemptHistory(historyTwo,other,8),/ENGINE_RUN_HISTORY_SCOPE_MISMATCH/);
 const conflictingSnapshot=R.transitionRun(run,'succeeded',{now:1700000000013,phase:'changed-after-archive'});
 A.throws(()=>R.appendAttemptHistory(historyFirst,conflictingSnapshot,8),/ENGINE_RUN_HISTORY_CONFLICT/);
