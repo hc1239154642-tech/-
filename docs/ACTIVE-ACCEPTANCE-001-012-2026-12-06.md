@@ -1,3 +1,16 @@
+## 2026-12-25｜PR102-BATCH-93｜来源 manifest 的 attempt 字段必须来自同一行
+
+- **精确基线**：PR #102 HEAD `4845a2c47d0e1d671b4be275a8ed537a050a7437`；OPEN / DRAFT / 未合并。
+- **发现的生产缺口**：`download-ledger.validateSourceRunFields` 对 `sourceAttemptId`、Engine Run ID、manager task/generation、region、itemIndex 分别执行 `rows.some(...)`。多 attempt manifest 允许同一 task/engine/item scope 下存在多行，因此恶意或损坏的下载记录可从 attempt A 取 `sourceAttemptId`，从 attempt B 取 managerTaskId/generation；每个字段分别存在就能通过，组合身份却从未真实存在。
+- **生产修复**：先收集记录中实际提供的来源绑定字段，再要求 `rows.some(row => supplied.every(([field,key]) => row[key]===out[field]))`，即所有来源字段必须同时匹配同一条规范化 manifest row。未提供的可选 legacy 字段仍兼容；不会把字段从不同 attempt 拼成一个身份。
+- **新增反例**：两行同 task/generation/engine/item、不同 attempt/manager/generation 的合法 manifest；构造混合来源记录（attempt A + manager B），尽管每个值分别出现在 manifest 中，仍必须抛 `INVALID_SOURCE_RUN_CONTEXT_BINDING`。
+- **精确 Blob**：`download-ledger.js` `38b0ef24eeb4964d6ee3b7d0229c3aa8111d4c52`；`tests/main-v4-download-verification-atomic-joint.cjs` `c6318c5a5036d0d55935051ed9971deccf361a61`。Guard pins 与本条台账 pin 待同步。
+- **状态**：SOURCE_PATCHED / MIXED_ATTEMPT_NEGATIVE_TEST_ADDED / GUARD_PIN_PENDING / CI_PENDING。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；把分字段存在性提升为单行联合身份约束；`NEW_ANTI_PATTERN=NONE`。
+- **未完成**：真实 Windows Chrome 下载/磁盘核验、多站上传与回执、浏览器/Worker crash-restart、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-92｜磁盘核验回执必须持续绑定原始 Engine Run 来源上下文
 
 - **精确基线**：PR #102 HEAD `571116000c9d586c1c8b3a63d18b5a0cc4fdd0ea`；OPEN / DRAFT / 未合并。
