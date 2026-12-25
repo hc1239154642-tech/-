@@ -1,3 +1,17 @@
+
+## 2026-12-25｜PR102-BATCH-104｜持久任务索引不得把失败/部分成功误收束为已完成
+
+- **精确代码基线**：PR #102 HEAD `f4b46621235ca8ae1b5a9bd4be803d956eba5ca5`；OPEN / DRAFT / 未合并。
+- **缺陷与根因**：`persistent-task-queue.js:galleryInput` 把 `partial`、`failed` 同列为 terminal，并只把 `interrupted` 识别为需人工操作；但 `tasks.js:galleryRecoveryDetail` 已将 `partial`、`failed` 纳入 attentionStates。于是一个引擎失败、另一个引擎成功的多引擎任务，持久任务索引可能写成 `done / requiresUserAction=false`，与任务中心的“需人工核对/重试”语义冲突，用户可能从恢复入口看不到待处理状态。
+- **生产修复**：gallery index 的 resolved terminal 集合仅保留 `done/success/no-results/cancelled/skipped`；`partial`、`failed` 与未知/进行中状态一律进入 `interrupted` + `requiresUserAction=true`。不触发自动重放、不改变图库原始任务或引擎运行状态。
+- **新增反例**：在现有 `tests/main-v4-concurrent-engine-recovery.cjs` 增加 galleryInput 契约测试，覆盖 failed、partial、interrupted、pending、searching、continuing、verification-required、done+failed 混合状态，以及 done/success/no-results/cancelled/skipped 的正常终态。
+- **精确 Blob**：`persistent-task-queue.js` `1f2f4396a6722140b2cd1ee54cd74ce4c28096ab`；`tests/main-v4-concurrent-engine-recovery.cjs` `b1ba49a9f67a0e4065c928aeb3538e691be3704a`。
+- **状态**：SOURCE_PATCHED / NEGATIVE_AND_POSITIVE_TESTS_ADDED / GUARD_PIN_PENDING / CI_PENDING。
+- **实机边界**：Windows Chrome 多站真实上传回执、真实 Worker/浏览器崩溃重启、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；统一 task-center 与 durable index 的 terminal/attention 语义，避免一个模块已失败、另一个模块误标 done；`NEW_ANTI_PATTERN=NONE`。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-103｜BATCH99–102 当前 HEAD 集成回归验收结果
 
 - **精确 PR 基线**：`a49cbc95e07c94da0c967abe48fd79128f0da3a9`；PR #102 OPEN / DRAFT / 未合并。
