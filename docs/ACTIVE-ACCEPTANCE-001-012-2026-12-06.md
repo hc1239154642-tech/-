@@ -1,3 +1,16 @@
+## 2026-12-25｜PR102-BATCH-99｜结果 manifest 按 attempt 精确筛选，隔离历史 attempt 卡片
+
+- **精确基线**：PR #102 HEAD 3764d2136c753bf7904c926fbe46fd5bdbba29b7；OPEN / DRAFT / 未合并。
+- **缺陷**：`digestEngineResultManifest` 遍历同一 engine 的全部 Gallery cards，并要求每张卡都带当前 attempt context。图库保留跨重试的同一资源卡时，其 `engineRunContexts` 合法地同时含旧/新 attempt；只属于旧 attempt 的历史卡则不应进入新 attempt manifest。原实现会因历史卡缺少当前 attempt 而抛 `ENGINE_RESULT_MANIFEST_CONTEXT_MISMATCH`，使 live publish / retry publish 被历史结果阻断；若直接放宽校验又会污染 manifest。
+- **修复**：manifest 行只选择同时满足 engineId 且 `engineRunContexts` 包含精确当前 context 的卡片；合并跨 attempt 的同一资源卡会保留在当前 manifest（因其确实包含当前 attempt），仅旧 attempt 的卡被排除。helper 仍按规范化 context 生成摘要，不信任 URL/来源输入补写身份。
+- **新增反例**：同一输入混合“run1+run2 共用卡”“仅 run1 旧卡”“仅 run2 新卡”；run2 manifest 只包含前两种中带 run2 的卡，旧卡被排除。测试 Blob `tests/cross-engine-source-provenance.cjs` `57b84d5432a8a18ca7498a1cfd1031b792996d7d`；生产 Blob `background.js` `01696f8327eca763256ec4f40349fca58ae80a9e`。
+- **状态**：SOURCE_PATCHED / NEGATIVE_TEST_ADDED / GUARD_PIN_PENDING / CI_PENDING；必须对新 HEAD 重跑 Main V4、Download Evidence、Workflow Syntax。
+- **证据边界**：manifest 仍是元数据摘要，不是原图字节 SHA 或站点 ACK；下载账本的原字节和磁盘验证仍是独立后续证据。
+- **实机**：Windows Chrome、真实 Google/Pinterest/Yandex/Bing 上传与回执、真实 Worker/Chrome 崩溃重启、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；按 attempt 语义筛选而非简单放宽完整性约束；`NEW_ANTI_PATTERN=NONE`。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-98｜任务中心证据摘要与恢复面板测试同步
 
 - **精确基线**：PR #102 HEAD `1aa8f5e53a2a56cdc3ce3992918efd3fda6c0641`；OPEN / DRAFT / 未合并。
