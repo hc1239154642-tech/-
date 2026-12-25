@@ -60,7 +60,7 @@ async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
   ok(tampered,"corrupt attempt manifest is rejected");
   const mixedContext={...context,attemptId:"attempt-11",managerTaskId:"batch-engine:manager-11",
     managerGeneration:1700000001011,engineRunId:"engine-run-11"};
-  const mixedManifest=JSON.stringify([context,mixedContext]);
+  const mixedManifest=JSON.stringify([context,mixedContext].sort((a,b)=>a.attemptId.localeCompare(b.attemptId)||a.engineRunId.localeCompare(b.engineRunId)));
   const mixedDigest=await webcrypto.subtle.digest("SHA-256",new TextEncoder().encode(mixedManifest));
   const mixedSha=Array.from(new Uint8Array(mixedDigest),byte=>byte.toString(16).padStart(2,"0")).join("");
   let mixedRejected=false;
