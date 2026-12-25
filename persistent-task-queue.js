@@ -138,7 +138,11 @@
  }
  function galleryInput(snapshot){
   const statuses=Object.values(snapshot?.engineStatuses||{}),completed=statuses.filter(x=>['done','success','partial','no-results'].includes(x?.status)).length,total=statuses.length;
-  const terminal=new Set(['done','success','partial','no-results','failed','cancelled','skipped']);
+  // A partial or failed engine is terminal for this attempt, but not a
+  // completed gallery task: the user still needs to inspect/retry that engine.
+  // Keep the recovery index aligned with tasks.js, which treats both as
+  // attention states. Only genuinely resolved outcomes may close the task.
+  const terminal=new Set(['done','success','no-results','cancelled','skipped']);
   const interrupted=statuses.some(x=>!terminal.has(x?.status));
   // This is an advisory recovery index, never a lease for automatic replay.
   // Unknown and non-terminal engine states fail closed and require user action.
