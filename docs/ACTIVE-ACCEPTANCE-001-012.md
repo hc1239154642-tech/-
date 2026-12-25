@@ -1,3 +1,13 @@
+## 2026-12-25｜PR102-BATCH-133｜不确定 handoff 只读恢复的双重证据门禁
+
+- **基线**：PR #102 HEAD `3f29ee813a8b3a192aef705f6e5551ef2c9057f4`；OPEN / DRAFT / 未合并。
+- **故障修正**：完整 2304 组合历史真值表发现只读恢复策略的边界漏洞：`UPLOAD_HANDOFF_UNVERIFIED` 被列为 transient 后，通用条件 `!localUpload || handoffPossible` 会让非本地上传路径在无 handoff 证据时也进入恢复。现在对该错误码额外要求 `localUpload===true` 且 `handoffPossible===true`；其他只读结果读取策略不变。
+- **安全边界**：只允许 reverse 四引擎族、当前任务、无既有结果、attempt=0；不确定 handoff 不允许无证据或非本地上传任务进入恢复，也不允许再次提交文件。
+- **回归**：复用完整历史真值表穷举 2304 组合，覆盖本次发现的无 handoff 非本地上传反例。
+- **状态**：更新 read-recovery 源码 Blob、Guard pin 与活动台账；最新 HEAD 重新跑全量 CJS/Chromium/CI 与 TEST-ONLY 构建。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-132｜历史只读恢复真值表与新策略对齐
 
 - **基线**：PR #102 HEAD `ed98853413215884e0759a7364919c0f7ac2cc02`；OPEN / DRAFT / 未合并。

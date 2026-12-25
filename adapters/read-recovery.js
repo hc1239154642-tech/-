@@ -13,7 +13,8 @@ function classify(error){
 }
 function decide({family,category,error,hasResults=false,taskCurrent=false,attempt=0,localUpload=false,handoffPossible=false}={}){
  const code=classify(error);
- const allowed=families.includes(family)&&category==="reverse"&&taskCurrent===true&&hasResults===false&&attempt===0&&(!localUpload||handoffPossible===true)&&transient.has(code);
+ const handoffUncertain=code==="UPLOAD_HANDOFF_UNVERIFIED";
+ const allowed=families.includes(family)&&category==="reverse"&&taskCurrent===true&&hasResults===false&&attempt===0&&(!localUpload||handoffPossible===true)&&(!handoffUncertain||localUpload===true&&handoffPossible===true)&&transient.has(code);
  return {allowed,mode:allowed?"read-only":"none",code};
 }
 async function read({tabId,engine,session=null,bindDocument=null,isCurrent,readTab,route,collect,validImage,blocked,clock=()=>Date.now(),delay=ms=>new Promise(r=>setTimeout(r,ms)),maxAttempts=7,budgetMs=10000,schedule=(fn,ms)=>setTimeout(fn,ms),unschedule=id=>clearTimeout(id)}){
