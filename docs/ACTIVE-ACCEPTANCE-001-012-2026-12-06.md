@@ -1,3 +1,17 @@
+## 2026-12-25｜PR102-BATCH-99｜身份不匹配必须提升为任务级人工核对状态
+
+- **精确基线**：PR #102 HEAD `973e54767e9f79d8b21ed9e05559ad467d75137d`；OPEN / DRAFT / 未合并。
+- **CI 证据**：Run `51727136380` 的 CJS differential `394` 项 `392 PASS / 2 FAIL / 0 missing`。一项是 gallery retry generation 旧 fixture 未提供新契约必需的 `itemIndex/engineRunId`；另一项是 retry final-write 的 task-center helper 提取范围在新 helper 插入后提前终止。BATCH98 已修正两个测试合同。
+- **补充发现**：BATCH98 将 v2 runtime 身份不匹配纳入每引擎 row 的 `interrupted` 和“身份不匹配 · 证据待核对”阶段，但 task 级顶部状态汇总仍只检查 snapshot.running、engine status 和 recoveryCheckpoint；因此单纯的 v2 identity mismatch 可能显示在行内，同时顶部仍写“已保存结果”。
+- **生产修复**：累计 `runtimeIdentityMismatchFound`，并纳入 task-level `interrupted` 汇总。任何 manager 已声明 runtimeVersion=2、但 engineRunId/itemIndex/task/attempt 等身份不匹配的任务，整体都显示“需人工核对”，不再显示“已保存结果”。
+- **新增反例**：以有效 runtimeSnapshot 为基线，只替换 manager runtime 的 engineRunId；必须显示“需人工核对”和“身份不匹配”，且不能包含“已保存结果”。同时把合法 gallery fixture 补齐 itemIndex=null 与 engineRunId。
+- **精确 Blob**：`tasks.js` `473b5b785d594273cfdbbf5a4bdcdc11194ba9f5`；`tests/main-v4-gallery-retry-generation.cjs` `aa4208c0ec507a3dc8cf40501bda296c64ef9229`。
+- **状态**：TASK_LEVEL_FAIL_CLOSED / NEGATIVE_TEST_ADDED / GUARD_PIN_PENDING / CI_PENDING。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；检查行级与 task-level 两层 UI projection，避免局部警告被总状态覆盖；`NEW_ANTI_PATTERN=NONE`。
+- **未完成**：Windows Chrome 实机、多站真实上传回执、Worker/浏览器崩溃恢复、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-99｜结果 manifest 按 attempt 精确筛选，隔离历史 attempt 卡片
 
 - **精确基线**：PR #102 HEAD 3764d2136c753bf7904c926fbe46fd5bdbba29b7；OPEN / DRAFT / 未合并。
