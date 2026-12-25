@@ -160,7 +160,7 @@ function report(events,logs=[]) {
     excludedUnreadableFrames:2,excludedCrossOriginFrames:1,excludedFrames:3,
     scannedFrames:3,fileInputs:1,handoffAttempted:1,fileInputAccepted:1
   }))A.equal(safe.metrics[key],value,"production storage allowlist must preserve "+key);
-  A.deepEqual(safe.metrics.truncationReasons,["frame-cross-origin","frame-query-failed"]);
+  A.deepEqual(Array.from(safe.metrics.truncationReasons),["frame-cross-origin","frame-query-failed"]);
   const storedJson=JSON.stringify(persisted);
   for(const secret of ["https://private.example","token=secret","data:image","encoded_image="])A.equal(storedJson.includes(secret),false);
   const full=B.buildReport({events:[],logs:persisted.diagnosticLogs,taskId:input.taskId,version:"4.0.0.28",limit:150});
