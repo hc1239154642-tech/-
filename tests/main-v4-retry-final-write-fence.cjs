@@ -159,7 +159,7 @@ verifyInterruptedGalleryManagerState();
 
 function verifyGalleryRecoveryCenterDetail(){
  const source=fs.readFileSync("tasks.js","utf8");
- const helperStart=source.indexOf("const GALLERY_RECOVERY_PHASE_LABELS="),helperEnd=source.indexOf("async function refreshDownloadDiskEvidence(",helperStart);
+ const helperStart=source.indexOf("const GALLERY_ENGINE_RUN_STATE_LABELS="),helperEnd=source.indexOf("async function refreshDownloadDiskEvidence(",helperStart);
  A.ok(helperStart>=0&&helperEnd>helperStart,"task center runtime labels and identity/recovery helpers exist");
  const phaseLabelStart=source.indexOf("const GALLERY_RECOVERY_PHASE_LABELS=");
  const phaseLabelEnd=source.indexOf("const GALLERY_ENGINE_RUN_STATE_LABELS=",phaseLabelStart);
