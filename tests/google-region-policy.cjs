@@ -27,14 +27,18 @@ for(const row of rows){
   A.equal(allowed(row,partial.href),true,'regional ccTLD permits an omitted gl while retaining matching hl: '+row.id);
   const wrongMarket=new URL(canonical);wrongMarket.searchParams.set('gl','US');
   A.equal(allowed(row,wrongMarket.href),false,'regional ccTLD rejects an explicit mismatched market: '+row.id);
-  const wrongLanguage=new URL(canonical);wrongLanguage.searchParams.set('hl','xx');
-  A.equal(allowed(row,wrongLanguage.href),false,'regional ccTLD rejects an explicit mismatched language: '+row.id);
+  const alternateLanguage=new URL(canonical);alternateLanguage.searchParams.set('hl','ja');
+  A.equal(allowed(row,alternateLanguage.href),true,'Google UI language may differ from the selected market: '+row.id);
+  const unsafeLanguage=new URL(canonical);unsafeLanguage.searchParams.set('hl','../evil');
+  A.equal(allowed(row,unsafeLanguage.href),false,'Google UI language token remains bounded: '+row.id);
  }
 }
 A.equal(allowed(rows.find(x=>x.id==='google-lens-jp'),'https://www.google.com/?hl=ja&gl=JP'),true,'observed JP Google homepage accepted');
 const jp=rows.find(x=>x.id==='google-lens-jp');
+A.equal(allowed(jp,'https://www.google.com/?hl=fr&gl=JP'),true,'Google UI language may differ from the selected market');
+A.equal(allowed(jp,'https://www.google.com/?hl=fr&gl=US'),false,'shared Google host still rejects a mismatched market');
 for(const bad of [
- 'https://www.google.com/?hl=fr&gl=JP',
+ 'https://www.google.com/?hl=../evil&gl=JP',
  'https://www.google.com/?hl=ja&gl=US',
  'https://www.google.com/?hl=ja&gl=JP&gl=JP',
  'https://www.google.com/?hl=ja&gl=JP&sourceid=chrome',

@@ -366,6 +366,18 @@ function chooseControl(root,engine){
     const metrics={fileInputs:direct.length,eligibleInputs:direct.length,rankedInputs:direct.length,entryControls:0,probeStrategy:"provider-exact-direct"};
     if(direct.length>1)return {status:"ambiguous",metrics};
     if(direct.length===1){
+     // Google Lens's stable main-document file input is independently
+     // actionable. Unreadable third-party iframes are outside this document's
+     // upload target and must not mask this exact, unique provider control.
+     if(type==="google"){
+      const input=direct[0];
+      const identity=String(input?.getAttribute?.("name")||input?.name||"")==="encoded_image"||
+       String(input?.getAttribute?.("jsname")||"")==="pvR4Pb";
+      const exactMetrics={...metrics,probeComplete:true,probeStrategy:"google-exact-main-document"};
+      if(!identity||!safeFileInput(input,{allowFile:true}))
+       return {status:"unsafe",metrics:{...exactMetrics,eligibleInputs:0,rankedInputs:0}};
+      return input.files?.length?{status:"busy",metrics:exactMetrics}:{status:"input-ready",input,metrics:exactMetrics};
+     }
      const providerIdentity=node=>type==="google"
       ?(String(node?.getAttribute?.("name")||node?.name||"")==="encoded_image"||String(node?.getAttribute?.("jsname")||"")==="pvR4Pb")
       :type==="bing"
@@ -410,6 +422,20 @@ function chooseControl(root,engine){
      // scopes are cross-origin frames; expose that limitation in the receipt.
      return input.files?.length?{status:"busy",metrics:exactMetrics}:{status:"input-ready",input,metrics:exactMetrics};
     }
+   }
+   // Observe the exact Google camera opener in the top document before the
+   // generic iframe census. The supplied DOM identifies this control by
+   // role=button + jsname=R5mgy; an unrelated unreadable iframe must not
+   // prevent opening the provider's own upload panel.
+   if(type==="google"){
+    let entries=[];
+    try{entries=[...new Set(root.querySelectorAll("div[role='button'][jsname='R5mgy']")||[])]
+      .filter(node=>present(node)&&!isNegativeEvidence(evidence(node)));}catch{
+      return {status:"unsupported",metrics:{...metrics,probeComplete:false,probeStrategy:"google-exact-entry-direct"}};
+    }
+    if(entries.length>1)return {status:"ambiguous",metrics:{...metrics,entryControls:entries.length,probeStrategy:"google-exact-entry-direct"}};
+    if(entries.length===1)return {status:"button-ready",button:entries[0],
+      metrics:{...metrics,entryControls:1,probeComplete:true,probeStrategy:"google-exact-entry-direct"}};
    }
    const fileProbe=queryDeepSnapshot(root,"input[type='file']",type==="google"||type==="bing");
    const exactProbe=exactSelector?queryDeepSnapshot(root,exactSelector):{items:[],complete:true,truncationReasons:[],scopeCount:0};

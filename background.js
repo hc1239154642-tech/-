@@ -2802,9 +2802,12 @@ function allowedRegionalEntry(engine,url){
         return keys.every(k=>{
           const actual=u.searchParams.getAll(k),expected=home.searchParams.getAll(k);
           if(actual.length>1||expected.length>1)return false;
+          // "hl" selects Google's interface language, not its search market.
+          // Accept one bounded locale token independently; "gl" remains the
+          // market fence and must match on the shared google.com alias.
+          if(k==="hl")return actual.length===0||/^[a-z0-9-]{1,35}$/i.test(actual[0]);
           // A country-specific Google hostname is itself market evidence.
-          // Google may omit locale parameters on a canonical regional redirect,
-          // but any parameter that remains must still match the configured region.
+          // Google may omit "gl" on that canonical regional host.
           if(exactGoogleMarket)return actual.length===0||actual[0]===expected[0];
           // Shared google.com cannot prove a market from its hostname.
           return actual.length===expected.length&&actual[0]===expected[0];
