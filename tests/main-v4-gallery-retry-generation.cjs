@@ -164,7 +164,9 @@ A.equal(customRestarted.engineStatuses['google-lens'].managerJob.runtime.state,'
  'custom-engine worker restart transitions its exact attempt to interrupted');
 
 const mismatched=structuredClone(runtimeSnapshot);mismatched.engineStatuses['google-lens'].managerJob.runtime.engineId='bing-visual';
-A.equal(recoveryDetail(mismatched),'已保存结果 · 可打开查看','cross-engine runtime mismatch is not surfaced as this engine evidence');
+const mismatchSummary=recoveryDetail(mismatched);
+A.ok(mismatchSummary.includes('需人工核对')&&mismatchSummary.includes('身份不匹配')&&!mismatchSummary.includes('已保存结果'),
+ 'cross-engine runtime identity mismatch raises task-level manual review and cannot be reported as saved');
 const uncertain=structuredClone(runtimeSnapshot);uncertain.engineStatuses['google-lens'].status='searching';uncertain.engineStatuses['google-lens'].managerJob.state='running';uncertain.engineStatuses['google-lens'].managerJob.runtime.state='handoff-uncertain';
 A.ok(recoveryDetail(uncertain).includes('上传回执待核验'),'uncertain upload handoff is surfaced for manual recovery');
 
