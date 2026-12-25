@@ -254,12 +254,12 @@ const job=(id,kind,run,priority=0)=>({engine:{id},kind,priority,run});
  const adapterCode=backgroundSource.slice(adapterStart,adapterEnd);
  let createTabCalls=0,releaseTabCalls=0,publishCalls=0,checkpointSeen=null;
  const initialEngine={id:"SAFEPOINT-INITIAL",name:"SafePoint Initial",category:"keyword",mode:"direct",home:"https://example.com/"};
- const initialSearch=new Function("engineValue","taskId","galleryTab","initialTaskKey","searchGeneration","globalSearchManager","cancelledInitialSearchKeys","galleryTabs","assertDispatchSnapshot","registeredEngines","engineStatuses","publish","JingSouEngineCapabilities","createCollectorTab","releaseCollectorTab","console",
+ const initialSearch=new Function("engineValue","taskId","galleryTab","initialTaskKey","searchGeneration","globalSearchManager","cancelledInitialSearchKeys","galleryTabs","assertDispatchSnapshot","registeredEngines","engineStatuses","publish","JingSouEngineCapabilities","createCollectorTab","releaseCollectorTab","engineRunContextFromManager","console",
   adapterCode+";return searchEngine;")(
   ()=>"query","initial-task",{id:41},"initial-task|9",9,{isTaskCurrent:()=>true},new Set(),new Map([[41,"initial-task"]]),
   async()=>{},new Map([[initialEngine.id,initialEngine]]),{},async()=>{publishCalls++;},
   {preflight:()=>({ok:true})},async()=>{createTabCalls++;return {tab:{id:99},isolated:true};},
-  async()=>{releaseTabCalls++;},{warn(){}}
+  async()=>{releaseTabCalls++;},()=>({}),{warn(){}}
  );
  const parked=await initialSearch(initialEngine,{isCancelled:()=>false,safePoint:checkpoint=>{checkpointSeen=checkpoint;throw Object.assign(Error("MANAGER_SAFE_CHECKPOINT"),{code:"MANAGER_SAFE_CHECKPOINT",checkpoint});}})
   .then(()=>null,error=>error);
