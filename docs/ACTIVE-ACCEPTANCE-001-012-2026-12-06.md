@@ -1,3 +1,16 @@
+## 2026-12-25｜PR102-BATCH-95｜retry final-write helper 提取修正转义后的换行边界
+
+- **精确基线**：PR #102 HEAD `b17c2fb7630544fab20faf390d3d32e9be032489`；OPEN / DRAFT / 未合并。
+- **失败证据**：Download Evidence Run `51725312650` / Job `159901702585`，步骤 `Page extraction, detail relations and cross-session pagination regression`。详情页 29/29、图库导航/取消等前置断言均通过；随后 `main-v4-retry-final-write-fence.cjs` 在 fixture 构建时报 `Engine Run context/manifest helper boundary missing`。
+- **根因**：BATCH91 的动态 helper 提取器在 JS 源码字符串中把换行写成双重转义 `\\n`，运行时搜索的是字面反斜线+n，而生产源码中实际为换行符，故 `manifestHelperEnd` 得到 -1。retry manager 本身尚未执行到失败点。
+- **修复**：把测试中的五处双重转义换行统一改为单层 JS 转义，确保按真实函数边界提取 `normalizeEngineRunContext` 到 `appendEngineImageBatch` 之前的 helper 段；保留四个独立 retry harness 的生产 helper 注入与所有 final-write / CAS 断言。
+- **测试 Blob**：`tests/main-v4-retry-final-write-fence.cjs` `7b497055dd400c3bfaa2cbbcdc224ed7ca30e769`。
+- **状态**：FIXTURE_NEWLINE_BOUNDARY_FIXED / GUARD_PIN_PENDING / CI_PENDING。新 HEAD 重跑 Main V4 与 Download Evidence。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；从实际日志确认动态提取边界未命中后修正字符串层级；`NEW_ANTI_PATTERN=NONE`。
+- **未完成**：Windows Chrome 实机、多站真实上传/下载回执、浏览器/Worker 崩溃恢复、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-94｜单行 attempt 混合负向测试使用规范化 manifest 顺序
 
 - **基线**：PR #102 HEAD `4192165ebdbb1f452c4f7fa34ac3e8f1ae421d7d`；OPEN / DRAFT / 未合并。
