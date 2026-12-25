@@ -402,7 +402,7 @@ function chooseControl(root,engine){
       const exactMetrics={...metrics,fileInputs:exact.length,
        eligibleInputs:exact.filter(n=>safeFileInput(n,{allowFile:true})).length,
        rankedInputs:exact.filter(n=>safeFileInput(n,{allowFile:true})).length,
-       probeComplete:true,probeStrategy:"google-exact-main-document",scannedFrames,excludedCrossOriginFrames};
+       probeComplete:excludedCrossOriginFrames===0,probeIncomplete:excludedCrossOriginFrames>0,probeStrategy:"google-exact-main-document",scannedFrames,excludedCrossOriginFrames};
       if(exact.length>1)return {status:"ambiguous",metrics:exactMetrics};
       return input.files?.length?{status:"busy",metrics:exactMetrics}:{status:"input-ready",input,metrics:exactMetrics};
      }
