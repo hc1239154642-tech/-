@@ -59,6 +59,35 @@ const uncertainSummary=R.summarizeRuns([uncertain]);
 A.equal(uncertainSummary.active,0);
 A.equal(uncertainSummary.needsAttention,1);
 A.equal(uncertainSummary.state,'needs-attention');
+A.equal(R.stateFromEngineStatus({status:'pending'}),'queued');
+A.equal(R.stateFromEngineStatus({status:'searching',stage:'INIT'}),'preparing');
+A.equal(R.stateFromEngineStatus({status:'searching',uploadIntent:true}),'uploading');
+A.equal(R.stateFromEngineStatus({status:'searching',stage:'UPLOAD_HANDOFF_RETURNED',uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}}),'handoff-uncertain');
+A.equal(R.stateFromEngineStatus({status:'searching',stage:'RESULT_READY',uploadResultEvidence:{resultEvidenceConfirmed:true}}),'waiting-result');
+A.equal(R.stateFromEngineStatus({status:'searching',page:2}),'collecting');
+A.equal(R.stateFromEngineStatus({status:'partial'}),'partial');
+A.equal(R.stateFromEngineStatus({status:'verification-required'}),'interrupted');
+A.equal(R.stateFromEngineStatus({status:'failed'}),'failed');
+A.equal(R.managerStateFromRun('partial'),'done');
+A.equal(R.managerStateFromRun('handoff-uncertain'),'running');
+A.equal(R.managerStateFromRun('cancelled'),'cancelled');
+A.equal(R.managerStateFromRun('interrupted'),'interrupted');
+let live=R.createEngineRun({...base,attemptId:'live-attempt',managerTaskId:'gallery-task-1'},1700000000020);
+live=R.transitionFromEngineStatus(live,{status:'searching',stage:'UPLOAD_HANDOFF_RETURNED',
+ uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}},{now:1700000000021});
+A.equal(live.state,'handoff-uncertain');
+A.deepEqual(live.events.map(event=>event.state),['queued','preparing','uploading','handoff-uncertain'],
+ 'uncertain handoff must pass through upload before it can be marked uncertain');
+live=R.transitionFromEngineStatus(live,{status:'searching',stage:'RESULT_READY',
+ uploadResultEvidence:{resultEvidenceConfirmed:true}},{now:1700000000022});
+A.equal(live.state,'waiting-result');
+A.ok(live.events.some(event=>event.state==='recovering'),
+ 'a confirmed result receipt reconciles uncertainty before waiting for results');
+live=R.transitionFromEngineStatus(live,{status:'searching',page:2},{now:1700000000023});
+A.equal(live.state,'collecting');
+A.equal(R.matchesContext(live,{taskId:base.taskId,taskCreatedAt:base.taskCreatedAt,engineId:base.engineId,
+ attemptId:'live-attempt',managerTaskId:'gallery-task-1'}),true);
+
 const background=fs.readFileSync(path.join(__dirname,'..','background.js'),'utf8');
 A.ok(background.includes('"multi-engine-task-runtime.js"'),'background loads the shared task runtime before handlers');
 A.ok(background.includes('runtimeVersion:2,runtime:nextRun'),'gallery retry persists the normalized engine-run record');
@@ -68,6 +97,18 @@ A.ok(background.includes('evidenceRefs:[...sourceInputEvidence,...evidenceRefs]'
 A.ok(background.includes('taskCreatedAt=null,itemIndex=null'),'batch engine runs require a task generation and input index');
 A.ok(background.includes('JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt,itemIndex'),'batch inputs get an independent attempt-scoped engine run');
 A.ok(background.includes('function syncEngineRunStatuses()'),'batch engine lifecycle is persisted with each progress checkpoint');
+A.ok(background.includes('JingSouTaskRuntime.transitionFromEngineStatus(job.runtime,st'),'batch and live search share the same state transition adapter');
+A.ok(background.includes('manager.batchGeneration===t.createdAt&&manager.itemIndex===item.index'),'batch restart recovery binds interrupted runs to exact input generation and index');
+A.ok(background.includes('recovery:"manual-resume"'),'batch worker restart preserves a manual-resume gate per engine');
+A.ok(background.includes('JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt:searchGeneration'),'initial multi-engine gallery dispatch creates one versioned run per provider');
+A.ok(background.includes('const syncLiveEngineRunStatuses=()=>'),'initial live-search progress synchronizes the shared Engine Run state machine');
+A.ok(background.includes('liveResultEvidenceRefs=[{kind:"staged-image-set"'),'initial live-search completion records a staged result-set digest');
+A.ok(background.includes('async function retryUploadReceiptEvidence(engineId,receipt)'),'live and batch execution share a redacted upload receipt digest');
+A.ok(background.includes('manager.managerTaskId===snapshot.taskId&&manager.managerGeneration===generation'),'MV3 recovery recognizes the exact original live-search manager identity');
+A.ok(background.includes('custom-search:')&&background.includes('onRuntime:async(engine,managerJob)=>'),'custom-engine search persists the same per-engine manager runtime');
+A.ok(background.includes('JingSouTaskRuntime.createEngineRun({taskId:groupKey,taskCreatedAt:managerGeneration,itemIndex:null'),'custom engine runtime binds the exact gallery generation');
+A.ok(background.includes('retryUploadReceiptEvidence(engine.id,uploadReceipt)'),'custom engine evidence links upload receipt digest');
+A.ok(background.includes('/^gallery-retry-[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)')&&background.includes('/^custom-search:[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)'),'restart reconciliation admits only known retry/custom manager scopes');
 A.ok(background.includes('kind:"upload-receipt"'),'upload receipt evidence is reduced to a digest of safe fields');
 A.ok(background.includes('kind:"staged-image-set"'),'batch result image-set evidence is linked to its engine run');
 A.ok(background.includes('links,task.createdAt,index'),'batch run identity is bound to the exact input item generation');
@@ -75,4 +116,55 @@ A.ok(background.includes('lease.onRunCheckpoint=evidence=>'),'phase checkpoints 
 A.ok(background.includes('lease.retryEvidence='),'recovery checkpoint evidence is exposed only after durable checkpoint write/readback');
 A.ok(background.includes('attemptId:checkpoint.attemptId'),'checkpoint digest binds the attempt identity');
 A.ok(background.includes('status.managerJob?.runtime?.version===2&&status.managerJob.runtime.attemptId!==checkpoint.attemptId'),'read-only recovery rejects another attempt identity only for versioned runtime records');
+const generationStart=background.indexOf('function isGalleryRetryGeneration(');
+const generationEnd=background.indexOf('\nfunction galleryRetryGeneration(',generationStart);
+const interruptedStart=background.indexOf('function interruptedGallery(');
+const interruptedEnd=background.indexOf('\nasync function reconcileInterruptedLiveSearch(',interruptedStart);
+A.ok(generationStart>=0&&generationEnd>generationStart&&interruptedStart>=0&&interruptedEnd>interruptedStart,
+ 'gallery worker recovery helpers remain extractable');
+const isGalleryRetryGeneration=new Function(background.slice(generationStart,generationEnd)+';return isGalleryRetryGeneration;')();
+const interruptedGallery=new Function('JingSouTaskRuntime','isGalleryRetryGeneration',
+ background.slice(interruptedStart,interruptedEnd)+';return interruptedGallery;')(R,isGalleryRetryGeneration);
+let interruptedRun=R.createEngineRun({...base,attemptId:'worker-attempt',managerTaskId:'gallery-task-1',managerGeneration:base.taskCreatedAt},1700000000030);
+interruptedRun=R.transitionRun(interruptedRun,'preparing',{now:1700000000031});
+interruptedRun=R.transitionRun(interruptedRun,'uploading',{now:1700000000032});
+const interruptedSnapshot={taskId:base.taskId,createdAt:base.taskCreatedAt,running:true,images:[],
+ engineStatuses:{[base.engineId]:{status:'searching',managerJob:{version:1,managerTaskId:base.taskId,
+  managerGeneration:base.taskCreatedAt,galleryTaskId:base.taskId,galleryGeneration:base.taskCreatedAt,
+  engineId:base.engineId,state:'running',attemptId:'worker-attempt',region:base.region,
+  runtimeVersion:2,runtime:interruptedRun}}}};
+const recoveredSnapshot=interruptedGallery(interruptedSnapshot,1700000000033);
+A.equal(recoveredSnapshot.engineStatuses[base.engineId].status,'interrupted');
+A.equal(recoveredSnapshot.engineStatuses[base.engineId].managerJob.state,'interrupted');
+A.equal(recoveredSnapshot.engineStatuses[base.engineId].managerJob.runtime.state,'interrupted',
+ 'worker restart must persist an interrupted Engine Run rather than leave stale uploading state');
+A.equal(recoveredSnapshot.running,false);
+const batchSource=fs.readFileSync(path.join(__dirname,'..','batch.js'),'utf8');
+const batchRuntimeStart=batchSource.indexOf('function batchEngineRuntime(');
+const batchRuntimeEnd=batchSource.indexOf('\nfunction allResults(',batchRuntimeStart);
+A.ok(batchRuntimeStart>=0&&batchRuntimeEnd>batchRuntimeStart,'batch UI engine runtime label helper remains extractable');
+const batchUi=new Function('task',batchSource.slice(batchRuntimeStart,batchRuntimeEnd)+';return {batchEngineRuntime,label};')({
+ taskId:'batch-task-1',createdAt:1700000000100
+});
+const batchOwner={taskId:'batch-task-1',createdAt:1700000000100},batchItem={index:2};
+const batchAttempt='batch-attempt-1',batchManagerId='batch-engine:manager-1';
+const batchRun=R.createEngineRun({taskId:batchOwner.taskId,taskCreatedAt:batchOwner.createdAt,itemIndex:batchItem.index,
+ engineId:'bing-visual-uk',region:'en-GB',attemptId:batchAttempt,engineRunId:'batch-run-1',
+ managerTaskId:batchManagerId,managerGeneration:batchOwner.createdAt,
+ evidenceRefs:[{kind:'source-input',sha256:sha}]},1700000000101);
+const batchStatus={name:'Bing UK',status:'searching',managerJob:{version:1,batchTaskId:batchOwner.taskId,
+ batchGeneration:batchOwner.createdAt,itemIndex:batchItem.index,engineId:'bing-visual-uk',attemptId:batchAttempt,
+ managerTaskId:batchManagerId,managerGeneration:batchOwner.createdAt,region:'en-GB',state:'running',
+ runtimeVersion:2,runtime:batchRun}};
+A.equal(batchUi.batchEngineRuntime(batchStatus,'bing-visual-uk',batchItem)?.attemptId,batchAttempt);
+A.equal(batchUi.label(batchStatus,'bing-visual-uk',batchItem),'排队中 · 证据链 1 项');
+A.equal(batchUi.batchEngineRuntime(batchStatus,'google-lens',batchItem),null,
+ 'batch UI must not display another engine run as this provider evidence');
+A.equal(batchUi.label(batchStatus,'google-lens',batchItem),'搜索中');
+const interruptedBatch={...batchStatus,status:'interrupted',managerJob:{...batchStatus.managerJob,state:'interrupted',
+ runtime:R.transitionRun(batchRun,'interrupted',{now:1700000000102,phase:'worker-restarted',code:'WORKER_RESTARTED'})}};
+A.ok(batchUi.label(interruptedBatch,'bing-visual-uk',batchItem).startsWith('已中断·需手动继续'),
+ 'batch UI surfaces worker restart and manual-resume state');
+A.equal(batchUi.label(interruptedBatch,'bing-visual-uk',batchItem).includes(sha),false,
+ 'batch UI shows evidence count without exposing the digest');
 console.log('MULTI_ENGINE_TASK_RUNTIME_CONTRACT_ASSERTIONS_DEFINED');

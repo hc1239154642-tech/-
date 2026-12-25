@@ -121,6 +121,48 @@
    if(Object.hasOwn(expected,key)&&run[key]!==expected[key])return false;
   return true;
  }
+ function stateFromEngineStatus(status){
+  if(!plain(status))return "interrupted";
+  const value=typeof status.status==="string"?status.status:"";
+  if(value==="pending")return "queued";
+  if(value==="paused")return "paused";
+  if(value==="interrupted"||value==="verification-required"||value==="manual")return "interrupted";
+  if(value==="cancelled")return "cancelled";
+  if(value==="failed"||value==="site-unreachable")return "failed";
+  if(value==="partial")return "partial";
+  if(value==="done"||value==="success"||value==="no-results")return "succeeded";
+  if(value==="searching"||value==="continuing"){
+   const receipt=status.uploadResultEvidence,stage=String(status.stage||"").toUpperCase();
+   if(Number.isSafeInteger(status.page)&&status.page>0||/COLLECT|PAGE_COMMITTED|RESULT_IMAGES/.test(stage))return "collecting";
+   if(receipt?.resultEvidenceConfirmed===true)return "waiting-result";
+   if(receipt?.handoffMayHaveOccurred===true&&receipt?.resultEvidenceConfirmed!==true)return "handoff-uncertain";
+   if(status.uploadIntent===true||/UPLOAD|FILE_INPUT|HANDOFF/.test(stage))return "uploading";
+   if(/RESULT_READY|READINESS|WAITING/.test(stage))return "waiting-result";
+   return "preparing";
+  }
+  return "interrupted";
+ }
+ function managerStateFromRun(state){
+  if(!STATES.has(state))throw Error("ENGINE_RUN_MANAGER_STATE_INVALID");
+  if(state==="queued")return "queued";
+  if(state==="failed")return "failed";
+  if(state==="cancelled")return "cancelled";
+  if(state==="interrupted")return "interrupted";
+  if(state==="succeeded"||state==="partial")return "done";
+  return "running";
+ }
+ function transitionFromEngineStatus(run,status,options={}){
+  validateRun(run);
+  if(!plain(options))throw Error("ENGINE_RUN_TRANSITION_INVALID");
+  const nextState=stateFromEngineStatus(status),now=options.now===undefined?Date.now():options.now;
+  let current=run;
+  const step=(state,phase)=>{current=transitionRun(current,state,{now,phase});};
+  if(current.state==="queued"&&nextState==="handoff-uncertain")step("preparing","preparing");
+  if(current.state==="queued"&&nextState==="handoff-uncertain")step("uploading","uploading");
+  if(current.state==="preparing"&&nextState==="handoff-uncertain")step("uploading","uploading");
+  if(current.state==="handoff-uncertain"&&["waiting-result","collecting","partial"].includes(nextState))step("recovering","upload-receipt-reconciled");
+  return transitionRun(current,nextState,{...options,now,phase:nextState});
+ }
  function summarizeRuns(runs){
   if(!Array.isArray(runs)||runs.some(r=>{try{validateRun(r);return false;}catch{return true;}}))throw Error("ENGINE_RUN_SUMMARY_INPUT_INVALID");
   const counts={};for(const state of STATES)counts[state]=0;for(const run of runs)counts[run.state]++;
@@ -137,5 +179,5 @@
   else if(total)state="queued";
   return {state,total,done,failed,queued:counts.queued,active,needsAttention,counts};
  }
- return Object.freeze({version:2,STATES,EVIDENCE_KINDS,NEXT,validateRun,createEngineRun,appendEvidence,transitionRun,matchesContext,summarizeRuns});
+ return Object.freeze({version:2,STATES,EVIDENCE_KINDS,NEXT,validateRun,createEngineRun,appendEvidence,transitionRun,matchesContext,stateFromEngineStatus,managerStateFromRun,transitionFromEngineStatus,summarizeRuns});
 });

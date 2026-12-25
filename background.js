@@ -849,15 +849,20 @@ function interruptedGallery(snapshot,now=Date.now()){
   const retryManagerCurrent=generationValid&&manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===generation&&
    manager.engineId===id&&typeof manager.managerTaskId==="string"&&/^gallery-retry-[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)&&
    manager.managerGeneration===generation&&["queued","running"].includes(manager.state);
+  const liveManagerCurrent=generationValid&&manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===generation&&
+   manager.engineId===id&&manager.managerTaskId===snapshot.taskId&&manager.managerGeneration===generation&&["queued","running"].includes(manager.state);
+  const customManagerCurrent=generationValid&&manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===generation&&
+   manager.engineId===id&&typeof manager.managerTaskId==="string"&&/^custom-search:[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)&&
+   manager.managerGeneration===generation&&["queued","running"].includes(manager.state);
   const batchManagerCurrent=generationValid&&manager?.version===1&&manager.batchTaskId===snapshot.taskId&&manager.batchGeneration===generation&&
    manager.engineId===id&&typeof manager.managerTaskId==="string"&&/^batch-engine:[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)&&
    Number.isSafeInteger(manager.managerGeneration)&&manager.managerGeneration>=0&&["queued","running"].includes(manager.state);
-  if(retryManagerCurrent||batchManagerCurrent){
+  if(retryManagerCurrent||liveManagerCurrent||customManagerCurrent||batchManagerCurrent){
    interrupted=true;
    let runtime=manager.runtime;
    const runtimeMatches=manager.runtimeVersion===2&&runtime?.version===2&&
     JingSouTaskRuntime.matchesContext(runtime,{taskId:snapshot.taskId,taskCreatedAt:generation,engineId:id,
-     attemptId:manager.attemptId,managerTaskId:manager.managerTaskId,managerGeneration:manager.managerGeneration});
+     attemptId:manager.attemptId,managerTaskId:manager.managerTaskId,managerGeneration:manager.managerGeneration,region:manager.region??null});
    if(runtimeMatches&&(JingSouTaskRuntime.NEXT[runtime.state]||[]).includes("interrupted")){
     runtime=JingSouTaskRuntime.transitionRun(runtime,"interrupted",{now:Math.max(now,runtime.updatedAt),phase:"browser-restart",code:"BROWSER_RESTART_INTERRUPTED"});
    }
@@ -1751,9 +1756,39 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
   const initialGroup=groupKey?await readGalleryTask(groupKey):null;
   const groupCurrent=async()=>{if(!groupKey)return ownerCurrent();const live=await readGalleryTask(groupKey);const current=Boolean(initialGroup&&live&&live.taskId===groupKey&&live.createdAt===initialGroup.createdAt);if(!current){managerAlive=false;return false;}return ownerCurrent();};
   const runCustomEngine=async(engine,index,isCancelled=()=>false,safePoint=()=>false,checkpoint=null)=>{
-    let tab,report,status,errorMessage,uploadReceipt=null,entry="";
+    let tab,report,status,errorMessage,uploadReceipt=null,entry="",runtimeRun=null,managerJob=null;
+    const runtimeAttemptId=crypto.randomUUID(),initialSearchValue=engine.mode==="url"?sourceUrl||value:value;
+    const updateRuntime=async(nextStatus,stage,details={})=>{
+      if(!groupKey||!initialGroup||typeof options.onRuntime!=="function")return null;
+      if(!managerJob){
+        let sourceEvidence=[];
+        try{
+          const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(initialSearchValue??"")));
+          sourceEvidence=[{kind:"source-input",sha256:Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("")}];
+        }catch{}
+        const managerGeneration=initialGroup.createdAt,now=Date.now();
+        runtimeRun=JingSouTaskRuntime.createEngineRun({taskId:groupKey,taskCreatedAt:managerGeneration,itemIndex:null,
+          engineId:engine.id,region:null,attemptId:runtimeAttemptId,engineRunId:JingSouIdentity.engineRunId(groupKey,engine.id),
+          managerTaskId,managerGeneration,evidenceRefs:sourceEvidence},now);
+        managerJob={version:1,managerTaskId,managerGeneration,galleryTaskId:groupKey,galleryGeneration:managerGeneration,
+          engineId:engine.id,itemIndex:null,state:"queued",attemptId:runtimeAttemptId,engineRunId:runtimeRun.engineRunId,
+          region:null,runtimeVersion:2,runtime:runtimeRun,updatedAt:now};
+        await options.onRuntime(engine,managerJob);
+      }
+      const receipt=details.uploadResultEvidence||uploadReceipt||null;
+      const pageContext=Number.isInteger(details.tabId)&&typeof details.documentId==="string"&&details.documentId
+        ?{tabId:details.tabId,documentId:details.documentId}:null;
+      const now=Math.max(Date.now(),runtimeRun.updatedAt);
+      runtimeRun=JingSouTaskRuntime.transitionFromEngineStatus(runtimeRun,
+        {status:nextStatus,stage,uploadResultEvidence:receipt,page:details.page},{
+          now,code:details.code||"",pageContext,evidenceRefs:Array.isArray(details.evidenceRefs)?details.evidenceRefs:[]});
+      managerJob={...managerJob,state:JingSouTaskRuntime.managerStateFromRun(runtimeRun.state),runtimeVersion:2,runtime:runtimeRun,updatedAt:now};
+      await options.onRuntime(engine,managerJob);
+      return managerJob;
+    };
     const resumed=checkpoint&&checkpoint.version===1&&checkpoint.engineId===engine.id?checkpoint:null;
     try {
+      await updateRuntime("pending","QUEUED");
       const isCurrent=async()=>{if(isCancelled()||!await groupCurrent())return false;await assertDispatchSnapshot([engine]);return !isCancelled()&&groupCurrent();};
       const bindCurrentDocument=async(url,expectedDocumentId=null)=>{
         if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
@@ -1764,6 +1799,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
       if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
       safePoint(resumed||{version:1,stage:"before-navigation",engineId:engine.id});
       const searchValue = engine.mode === "url" ? sourceUrl || value : value;
+      await updateRuntime("searching","ENGINE_PREPARING");
       const definition = customReverseDefinition(engine.mode, engine.home || engine.template, "", engine.uploadSelector, engine.uploadFlow, engine.uploadRule);
       const origin = new URL(definition.home || definition.template).origin;
       if (!await chrome.permissions.contains({origins: [origin + "/*"]})) throw Error("请在扩展的网站访问设置中授权该网站");
@@ -1803,6 +1839,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
         const tracked=tabs.find(row=>row.tabId===tab.id);
         if(tracked&&tracked.engineId!==engine.id)throw Error("CUSTOM_UPLOAD_RESUME_IDENTITY_MISMATCH");
         if(!tracked)tabs.push({tabId:tab.id,engineId:engine.id,engineName:engine.name,createdAt:Date.now(),origin});
+        if(resumed.stage==="after-upload"&&uploadReceipt)await updateRuntime("searching","UPLOAD_HANDOFF_RETURNED",{uploadResultEvidence:uploadReceipt,tabId:tab.id,documentId:uploadReceipt.documentId||resumed.documentId});
       }else{
         if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
         safePoint({version:1,stage:"before-navigation",engineId:engine.id});
@@ -1830,6 +1867,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
           if(boundDoc)await bindCurrentDocument(entry,boundDoc);
           else boundDoc=await bindCurrentDocument(entry);
           safePoint({version:1,stage:"before-upload",engineId:engine.id,tabId:tab.id,entry,origin,currentUrl:beforeTab.url,documentId:boundDoc});
+          await updateRuntime("searching","UPLOAD_HANDOFF_PENDING",{tabId:tab.id,documentId:boundDoc});
           uploadReceipt=await runGuardedUpload(tab.id,engine,entry,
             async actualEntry=>{try{return await fillCustomReverseUpload(tab.id,definition.uploadRule?engine:definition,searchValue,actualEntry,{documentId:boundDoc,isCurrent});}catch(e){if(e.code=== "PRE_HANDOFF_CONTROL_NOT_FOUND")boundDoc=e.documentId;throw e;}},
             isCurrent,fn=>fn(),{resolveEntry:false});
@@ -1843,6 +1881,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
             await bindCurrentDocument(receiptUrl,receiptDocumentId);
           }
           safePoint({version:1,stage:"after-upload",engineId:engine.id,tabId:tab.id,entry,origin,currentUrl:afterTab.url||receiptUrl,documentId:receiptDocumentId,uploadReceipt});
+          await updateRuntime("searching","UPLOAD_HANDOFF_RETURNED",{uploadResultEvidence:uploadReceipt,tabId:tab.id,documentId:receiptDocumentId});
         }
         if(options.onResult&&definition.uploadFlow){
           // Recheck the same preflight snapshot after upload and throughout collection.
@@ -1851,6 +1890,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
           const cards=await collectLearnedUploadCards(tab.id,engine,entry,uploadReceipt,resultCurrent,{onRecovered:()=>{recoveredRead=true;},onPageBound:page=>{finalPage=page;},onCheckpoint:async page=>{
            if(!await resultCurrent())throw Error('TASK_CHANGED');
            await bindSearchPage(tab.id,page.entry,page.documentId);
+           await updateRuntime("searching","COLLECTING",{page:page.page||1,tabId:tab.id,documentId:page.documentId});
            await options.onResult(engine,tab,{...page,isCurrent:resultCurrent,checkpoint:true},'partial');
           }});
           if(!await resultCurrent())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
@@ -1869,7 +1909,29 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
       if(error?.code==="MANAGER_SAFE_CHECKPOINT")throw error;
       report=null;status=isCancelled()?"cancelled":tab?"manual":"failed";errorMessage=error.message;
     }
-    if(options.onResult&&!isCancelled()&&await groupCurrent())await options.onResult(engine,tab,report,status,errorMessage);
+    if(options.onResult&&!isCancelled()&&await groupCurrent()){
+      const outcome=await options.onResult(engine,tab,report,status,errorMessage);
+      if(outcome&&typeof outcome==="object"){
+        if(typeof outcome.status==="string")status=outcome.status;
+        if(Object.hasOwn(outcome,"report"))report=outcome.report;
+        if(Object.hasOwn(outcome,"error"))errorMessage=outcome.error;
+      }
+    }
+    if(groupKey&&initialGroup&&typeof options.onRuntime==="function"){
+      try{
+        const imageEvidence=report?.cards?await retryImageSetEvidence(report.cards):null;
+        const receiptEvidence=await retryUploadReceiptEvidence(engine.id,uploadReceipt);
+        const evidenceRefs=[...(imageEvidence?[{kind:"staged-image-set",sha256:imageEvidence.sha256,count:imageEvidence.count}]:[]),
+          ...(receiptEvidence?[receiptEvidence]:[])];
+        const runtimeStatus=isCancelled()||status==="cancelled"?"cancelled":
+          status==="failed"?"failed":status==="manual"||status==="opened"?"interrupted":
+          report?.cards?.length?"partial":status==="new-results-observed"?"searching":status==="input-set"?"searching":"interrupted";
+        const runtimeStage=status==="new-results-observed"?"RESULT_READY":status==="input-set"?"UPLOAD_HANDOFF_RETURNED":
+          report?.cards?.length?"COLLECTED":status||"MANUAL_REVIEW_REQUIRED";
+        await updateRuntime(runtimeStatus,runtimeStage,{uploadResultEvidence:uploadReceipt,evidenceRefs,
+          ...(report?.documentId&&Number.isInteger(tab?.id)?{tabId:tab.id,documentId:report.documentId}:{})});
+      }catch(e){console.warn("CUSTOM_ENGINE_RUNTIME_PERSIST_FAILED",engine.id,String(e?.message||e).slice(0,120));}
+    }
     results[index]={name:engine.name,status,...(errorMessage?{error:errorMessage}:{})};
   };
   const managerTaskId="custom-search:"+String(groupKey||"standalone")+":"+crypto.randomUUID();
@@ -2950,8 +3012,23 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const searchGeneration=Date.now();
   const initialTaskKey=initialSearchKey(taskId,searchGeneration);
   try {
+  let liveSourceInputEvidence=[];
+  try{
+    const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(uploadValue??value??"")));
+    liveSourceInputEvidence=[{kind:"source-input",sha256:Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("")}];
+  }catch(error){console.warn("LIVE_SOURCE_EVIDENCE_UNAVAILABLE",String(error?.message||error).slice(0,120));}
   const collected = new Map();
   const engineStatuses = Object.fromEntries([...engines,...customSnapshot].map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
+  for(const engine of engines){
+    const attemptId=crypto.randomUUID(),rawRegion=typeof engine.market==="string"?engine.market:typeof engine.region==="string"?engine.region:null;
+    const region=typeof rawRegion==="string"&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(rawRegion.trim())?rawRegion.trim():null;
+    const managerTaskId=taskId,managerGeneration=searchGeneration,now=Date.now();
+    const runtime=JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt:searchGeneration,itemIndex:null,engineId:engine.id,region,
+      attemptId,engineRunId:JingSouIdentity.engineRunId(taskId,engine.id),managerTaskId,managerGeneration,evidenceRefs:liveSourceInputEvidence},now);
+    engineStatuses[engine.id]={...engineStatuses[engine.id],managerJob:{version:1,managerTaskId,managerGeneration,
+      galleryTaskId:taskId,galleryGeneration:searchGeneration,engineId:engine.id,itemIndex:null,state:"queued",
+      attemptId,engineRunId:runtime.engineRunId,region,runtimeVersion:2,runtime,updatedAt:now}};
+  }
   const resultData = { taskId, pageTitle: `${groupTitle} · 实时搜索`, pageUrl: "", engineCategory: engines[0]?.category || "reverse", searchValue: value || "", sourceImage: sourceImage || "", textConstraints: textConstraints && typeof textConstraints.manual==="string" ? {manual:textConstraints.manual.slice(0,350),ai:String(textConstraints.ai||"").slice(0,350),mode:"source-text-index"} : null, images: [], createdAt: searchGeneration, updatedAt: Date.now(), running: true, engineStatuses };
   const rotationInfo=safeRotationMetrics(rotation);
   if(rotationInfo&&typeof rotation.originalDataUrl==="string"&&/^data:image\//.test(rotation.originalDataUrl)&&rotation.originalDataUrl.length<21000000){resultData.rotationOriginal=rotation.originalDataUrl;resultData.rotationInfo=rotationInfo;}
@@ -2970,7 +3047,11 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   // Custom engines must share the resource budget; do not launch them in a
   // separate unbounded parallel lane while built-in engines are uploading.
   const runCustomSearch = () => customIds.length ?
-    openCustomReverseSearches(customIds, uploadValue, taskId, groupTitle, value,{snapshot:customSnapshot,isCurrent:()=>taskCurrent(),onResult:async(engine,tab,report,status,error)=>{
+    openCustomReverseSearches(customIds, uploadValue, taskId, groupTitle, value,{snapshot:customSnapshot,isCurrent:()=>taskCurrent(),onRuntime:async(engine,managerJob)=>{
+      if(!taskCurrent())return;
+      engineStatuses[engine.id]={...engineStatuses[engine.id],managerJob};
+      await publish(true);
+    },onResult:async(engine,tab,report,status,error)=>{
       if(!taskCurrent())return;
       if(report){try{
         const current=report.isCurrent;
@@ -2990,8 +3071,12 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       if(Number.isInteger(tab?.id))resultData.engineTabs[engine.id]=tab.id;
       const count=report?.cards.length||0;
       for(const image of report?.cards||[])if(![...collected.values()].some(row=>row.engineId===engine.id&&row.url===image.url&&row.sourcePage===image.sourcePage))appendUnmergedResult(collected,image,engine.id,collected.size);
-      engineStatuses[engine.id]={name:engine.name,count,status:count?"partial":status==="failed"?"failed":status==="cancelled"?"cancelled":"partial",diagnosis:count?"LEARNED_PREVIEWS_ONLY":status==="cancelled"?"USER_CANCELLED":"MANUAL_REVIEW_REQUIRED",...(report?.recoveredRead&&count?{readRecovery:"same-document-double-read"}:{}),...(error?{error:String(error).slice(0,200)}:{})};
+      engineStatuses[engine.id]={...engineStatuses[engine.id],name:engine.name,count,
+        status:count?"partial":status==="failed"?"failed":status==="cancelled"?"cancelled":status==="manual"||status==="opened"||status==="input-set"?"interrupted":"partial",
+        diagnosis:count?"LEARNED_PREVIEWS_ONLY":status==="cancelled"?"USER_CANCELLED":"MANUAL_REVIEW_REQUIRED",
+        ...(report?.recoveredRead&&count?{readRecovery:"same-document-double-read"}:{}),...(error?{error:String(error).slice(0,200)}:{})};
       if(!report?.checkpoint)completed++;await publish(true).catch(e=>console.warn("CUSTOM_GALLERY_PROGRESS_FAILED",String(e?.message||e).slice(0,90)));
+      return {status,report,error};
     }}).catch(error => {for(const e of customSnapshot)if(engineStatuses[e.id]?.status==="pending")engineStatuses[e.id]={name:e.name,count:0,status:"failed",diagnosis:"CUSTOM_SEARCH_INTERRUPTED"};return {results: [], error: error.message};}) : Promise.resolve(null);
 
   let completed = 0;
@@ -2999,8 +3084,24 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const traceFingerprints=new Map();
   const engineModes=new Map(engines.map(engine=>[engine.id,engine.mode]));
   const engineUploadStrategies=new Map();
+  const syncLiveEngineRunStatuses=()=>{
+    for(const engine of engines){
+      const status=engineStatuses[engine.id],job=status?.managerJob;
+      if(!job?.runtime||job.runtimeVersion!==2)continue;
+      const receipt=status.uploadResultEvidence||{},pageReceipt=status.resultPageReceipt||{};
+      const tabId=Number.isInteger(pageReceipt.tabId)?pageReceipt.tabId:Number.isInteger(receipt.tabId)?receipt.tabId:resultData.engineTabs?.[engine.id];
+      const documentId=pageReceipt.documentId||receipt.documentId||status.documentId;
+      const pageContext=Number.isInteger(tabId)&&typeof documentId==="string"&&documentId?{tabId,documentId}:null;
+      const now=Math.max(Date.now(),job.runtime.updatedAt);
+      const runtime=JingSouTaskRuntime.transitionFromEngineStatus(job.runtime,status,{now,
+        code:status.errorCode||status.diagnosis||"",pageContext,evidenceRefs:Array.isArray(status.runtimeEvidenceRefs)?status.runtimeEvidenceRefs:[]});
+      const nextStatus={...status,managerJob:{...job,state:JingSouTaskRuntime.managerStateFromRun(runtime.state),runtimeVersion:2,runtime,updatedAt:now}};
+      delete nextStatus.runtimeEvidenceRefs;engineStatuses[engine.id]=nextStatus;
+    }
+  };
   const publish = (running) => {
     if(terminalFailure)return Promise.resolve(false);
+    syncLiveEngineRunStatuses();
     const at=Date.now(),changes=[];
     for(const [engineId,status] of Object.entries(engineStatuses)){
       const current=status||{},signature=[
@@ -3079,16 +3180,24 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         },taskCurrent,fn=>withUploadTabFocus(workerTab.id,galleryTab.id,fn),{
           onQueued:(queueWaitMs,lane)=>{
             searchStrategy=lane;engineUploadStrategies.set(engine.id,lane);
+            engineStatuses[engine.id]={...engineStatuses[engine.id],stage:"UPLOAD_QUEUE_ENTERED",status:"searching"};
+            void publish(true);
             void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,stage:"UPLOAD_QUEUE_ENTERED",status:"searching",searchStrategy:lane,metrics:{queueWaitMs}}]);
           },
           onRebound:()=>void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]),
           onRetry:async()=>{stage="UPLOAD_PRE_HANDOFF_RETRY";engineStatuses[engine.id]={...engineStatuses[engine.id],stage,status:"searching"};await publish(true);}
         });
         uploadSession?.observe(uploadHandoff);
+        engineStatuses[engine.id]={...engineStatuses[engine.id],stage:"UPLOAD_HANDOFF_RETURNED",status:"searching",
+          ...(uploadSession?{uploadResultEvidence:uploadSession.snapshot()}:{})};
+        await publish(true);
       }
-      const runReadiness=()=>readinessWithYandexTrRetry(workerTab.id,engine,{local:localUpload,trusted,uploadStartUrl,uploadHandoff,mode:"live",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,stage,status:"searching",metrics}]),onStage:next=>{stage=next;}},{taskId,value:input,isCurrent:taskCurrent,withFocus:fn=>withUploadTabFocus(workerTab.id,galleryTab.id,fn)});
+      const runReadiness=()=>readinessWithYandexTrRetry(workerTab.id,engine,{local:localUpload,trusted,uploadStartUrl,uploadHandoff,mode:"live",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,stage,status:"searching",metrics}]),onStage:next=>{stage=next;engineStatuses[engine.id]={...engineStatuses[engine.id],stage:next,status:"searching"};void publish(true);}},{taskId,value:input,isCurrent:taskCurrent,withFocus:fn=>withUploadTabFocus(workerTab.id,galleryTab.id,fn)});
       const checked=await runReadiness();
       uploadSession=checked.session;const ready=checked.readiness;
+      engineStatuses[engine.id]={...engineStatuses[engine.id],stage:"RESULT_READY",status:"searching",
+        ...(uploadSession?{uploadResultEvidence:uploadSession.snapshot()}:{})};
+      await publish(true);
       if(!await taskCurrent())throw Error("TASK_CHANGED");
       if(ready.first)yandexFirstImages=ready.first.images||[];
       let added=0,parsed=0;
@@ -3165,13 +3274,20 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const performanceMetrics={...snapshot,parsed,merged:added,firstResultMs,firstBatchParsed,
         firstBatchAdded,firstBatchCollectionMs,lastBatchDurationMs,
         totalSearchMs,totalPages:continuation.visitedPages};
+      let liveResultEvidenceRefs=[];
+      try{
+        const imageEvidence=await retryImageSetEvidence([...collected.values()].filter(image=>image.engineId===engine.id));
+        const receiptEvidence=await retryUploadReceiptEvidence(engine.id,uploadSession?.snapshot());
+        liveResultEvidenceRefs=[{kind:"staged-image-set",sha256:imageEvidence.sha256,count:imageEvidence.count},...(receiptEvidence?[receiptEvidence]:[])];
+      }catch(e){console.warn("LIVE_RESULT_EVIDENCE_UNAVAILABLE",engine.id,String(e?.message||e).slice(0,120));}
       engineStatuses[engine.id] = { ...engineStatuses[engine.id],
         stage:"MERGED",status:JingSouSearchContinuation.isPartialStop(continuation.stoppedReason)?"partial":"done",
         page:continuation.visitedPages,maxPages:5,batchMode:continuation.pages.at(-1)?.mode||"first",
         paginationStop:continuation.stoppedReason,
         count:added, added, diagnosis:added?(JingSouSearchContinuation.isPartialStop(continuation.stoppedReason)?continuation.stoppedReason:"OK"):parsed?"DEDUP_ALL":"RESULT_PARSE_EMPTY",
         firstResultMs,firstBatchParsed,firstBatchAdded,firstBatchCollectionMs,
-        lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics,uploadResultEvidence:uploadSession?.snapshot() };
+        lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics,uploadResultEvidence:uploadSession?.snapshot(),
+        runtimeEvidenceRefs:liveResultEvidenceRefs };
       completed++;
       await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:workerTab?.id, engineName: engine.name,
         stage,status:added>0?(engineStatuses[engine.id].status==="partial"?"partial":"success"):"no-results",
@@ -3267,11 +3383,18 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const performanceMetrics={...snapshot,firstResultMs,firstBatchParsed,firstBatchAdded,
         firstBatchCollectionMs,lastBatchDurationMs,totalSearchMs,
         totalPages:Number(engineStatuses[engine.id]?.page)||0};
+      let failureEvidenceRefs=[];
+      try{
+        const imageEvidence=await retryImageSetEvidence([...collected.values()].filter(item=>item.engineId===engine.id));
+        const receiptEvidence=await retryUploadReceiptEvidence(engine.id,uploadSession?.snapshot());
+        failureEvidenceRefs=[{kind:"staged-image-set",sha256:imageEvidence.sha256,count:imageEvidence.count},...(receiptEvidence?[receiptEvidence]:[])];
+      }catch{}
       engineStatuses[engine.id] = { ...engineStatuses[engine.id],
         status:retained?"partial":needsHuman?"verification-required":unreachable?"site-unreachable":"failed",
         stage,diagnosis:needsHuman?"SITE_REQUIRES_VERIFICATION":unreachable?"SITE_UNREACHABLE":diagnosis,
         firstResultMs,firstBatchParsed,firstBatchAdded,firstBatchCollectionMs,
-        lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics,error:reason||"采集失败" };
+        lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics,error:reason||"采集失败",
+        ...(uploadSession?{uploadResultEvidence:uploadSession.snapshot()}:{}),runtimeEvidenceRefs:failureEvidenceRefs };
       console.warn(`无法采集 ${engine.name}`, error);
       await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:workerTab?.id, engineName: engine.name, stage, status: "failed",
         durationMs: totalSearchMs, diagnosis, searchStrategy, metrics:performanceMetrics, error: reason,
@@ -4393,6 +4516,17 @@ async function retryImageSetEvidence(rows){
   const digest=await crypto.subtle.digest("SHA-256",bytes);
   return {count:keys.length,sha256:Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("")};
 }
+async function retryUploadReceiptEvidence(engineId,receipt){
+  if(!receipt||typeof receipt!=="object")return null;
+  const material={engineId,handoffMayHaveOccurred:receipt.handoffMayHaveOccurred===true,
+    writeAttemptEvidence:receipt.writeAttemptEvidence===true,resultEvidenceConfirmed:receipt.resultEvidenceConfirmed===true,
+    resultRouteObserved:receipt.resultRouteObserved===true,
+    baselineCount:Number.isSafeInteger(receipt.baselineCount)?receipt.baselineCount:null,
+    validUniqueImages:Number.isSafeInteger(receipt.validUniqueImages)?receipt.validUniqueImages:null};
+  if(!material.writeAttemptEvidence&&!material.resultEvidenceConfirmed)return null;
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(material)));
+  return {kind:"upload-receipt",sha256:Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("")};
+}
 
 function retryCheckpointReadOnlyRecoveryEligible(phase,cursor,tabIdentity,uploadConfirmed,committedImages,stagedImages,stagedPayload){
   if(phase!=="page-committed"||uploadConfirmed!==true||!cursor||!tabIdentity||
@@ -5306,7 +5440,28 @@ async function resumePendingBatchTasks() {
  const tasks=await JingsouTaskDB.list(),recoveryFailures=[];
  for(const task of tasks.filter(x=>x.status==="running"||x.status==="paused"&&x.results.some(i=>i.attempt||i.status==="searching")))try{await mutateBatchTask(task.taskId,t=>{
   if(!["running","paused"].includes(t.status)||activeBatchTasks.has(t.taskId))return false;
-  for(const item of t.results)if(item.status==="searching"||item.status==="pending"&&item.attempt){item.status="pending";delete item.attempt;}
+  const recoveredAt=Date.now();
+  for(const item of t.results)if(item.status==="searching"||item.status==="pending"&&item.attempt){
+   item.status="pending";delete item.attempt;
+   const statuses={...(item.engineStatuses||{})};
+   for(const [engineId,status] of Object.entries(statuses)){
+    if(!status||!["pending","searching","interrupted"].includes(status.status))continue;
+    const manager=status.managerJob,run=manager?.runtime;
+    let nextStatus={...status,status:"interrupted",recovery:"manual-resume"};
+    if(manager?.runtimeVersion===2&&run?.version===2&&manager.batchTaskId===t.taskId&&manager.batchGeneration===t.createdAt&&
+       manager.itemIndex===item.index&&manager.engineId===engineId&&
+       JingSouTaskRuntime.matchesContext(run,{taskId:t.taskId,taskCreatedAt:t.createdAt,itemIndex:item.index,engineId,
+        attemptId:manager.attemptId,managerTaskId:manager.managerTaskId,managerGeneration:manager.managerGeneration,region:manager.region??null})){
+     try{
+      const at=Math.max(recoveredAt,run.updatedAt);
+      const runtime=JingSouTaskRuntime.transitionRun(run,"interrupted",{now:at,phase:"worker-restarted",code:"WORKER_RESTARTED"});
+      nextStatus.managerJob={...manager,state:"interrupted",runtime,updatedAt:at};
+     }catch{nextStatus.managerJob={...manager,state:"interrupted",runtimeVersion:undefined,runtime:undefined};}
+    }else if(manager)nextStatus.managerJob={...manager,state:"interrupted",runtimeVersion:undefined,runtime:undefined};
+    statuses[engineId]=nextStatus;
+   }
+   item.engineStatuses=statuses;
+  }
   if(t.status==="running"||!t.pauseReason)t.pauseReason="浏览器重启导致任务中断；已确认输入保留，请手动继续未确认输入。";
   t.status="paused";
  });}catch(error){console.warn("批量任务中断恢复未确认",task.taskId,error);recoveryFailures.push(error);}
@@ -5347,27 +5502,14 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
   function syncEngineRunStatuses(){
     for(const engine of engines){
       const st=statuses[engine.id],job=st?.managerJob;if(!job?.runtime)continue;
-      let state="queued";
-      if(st.status==="done")state="succeeded";
-      else if(st.status==="partial")state="partial";
-      else if(st.status==="failed")state="failed";
-      else if(st.status==="cancelled")state="cancelled";
-      else if(st.status==="searching"){
-        if(Number.isSafeInteger(st.page)&&st.page>0)state="collecting";
-        else if(st.uploadResultEvidence?.resultEvidenceConfirmed===true)state="waiting-result";
-        else if(st.uploadIntent===true)state="uploading";
-        else state="preparing";
-      }
-      const phase=state==="succeeded"?"engine-complete":state==="partial"?"engine-partial":state==="failed"?"engine-failed":
-        state==="cancelled"?"engine-cancelled":state==="collecting"?"page-collecting":state==="waiting-result"?"result-readiness-confirmed":
-        state==="uploading"?"upload-handoff-pending":state==="preparing"?"engine-preparing":"queued";
+      const state=JingSouTaskRuntime.stateFromEngineStatus(st);
       const pageTab=Number.isInteger(st.currentPageTab)?st.currentPageTab:st.completedPageTab;
       const pageDocument=typeof st.currentPageDocument==="string"&&st.currentPageDocument?st.currentPageDocument:st.completedPageDocument;
       const pageContext=Number.isInteger(pageTab)&&typeof pageDocument==="string"&&pageDocument?{tabId:pageTab,documentId:pageDocument}:null;
       const evidenceRefs=Array.isArray(st.runtimeEvidenceRefs)?st.runtimeEvidenceRefs:[];
-      const now=Date.now();
-      const runtime=JingSouTaskRuntime.transitionRun(job.runtime,state,{now,phase,code:st.errorCode||"",pageContext,evidenceRefs});
-      const managerState=state==="succeeded"||state==="partial"?"done":state==="failed"?"failed":state==="cancelled"?"cancelled":state==="queued"?"queued":"running";
+      const now=Math.max(Date.now(),job.runtime.updatedAt);
+      const runtime=JingSouTaskRuntime.transitionFromEngineStatus(job.runtime,st,{now,code:st.errorCode||st.diagnosis||"",pageContext,evidenceRefs});
+      const managerState=JingSouTaskRuntime.managerStateFromRun(state);
       const nextStatus={...st,managerJob:{...job,state:managerState,runtimeVersion:2,runtime,updatedAt:now}};
       delete nextStatus.runtimeEvidenceRefs;statuses[engine.id]=nextStatus;
     }

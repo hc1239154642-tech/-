@@ -164,10 +164,15 @@ function galleryRecoveryDetail(snapshot){
   const retryManagerIdentity=manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===snapshot.createdAt&&
    manager.engineId===engineId&&typeof manager.managerTaskId==="string"&&/^gallery-retry-[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)&&
    manager.managerGeneration===snapshot.createdAt;
+  const liveManagerIdentity=manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===snapshot.createdAt&&
+   manager.engineId===engineId&&manager.managerTaskId===snapshot.taskId&&manager.managerGeneration===snapshot.createdAt;
+  const customManagerIdentity=manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===snapshot.createdAt&&
+   manager.engineId===engineId&&typeof manager.managerTaskId==="string"&&/^custom-search:[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)&&
+   manager.managerGeneration===snapshot.createdAt;
   const batchManagerIdentity=manager?.version===1&&manager.batchTaskId===snapshot.taskId&&manager.batchGeneration===snapshot.createdAt&&
    manager.engineId===engineId&&typeof manager.managerTaskId==="string"&&/^batch-engine:[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)&&
    Number.isSafeInteger(manager.managerGeneration)&&manager.managerGeneration>=0;
-  const managerIdentityValid=retryManagerIdentity||batchManagerIdentity;
+  const managerIdentityValid=retryManagerIdentity||liveManagerIdentity||customManagerIdentity||batchManagerIdentity;
   const managerValid=managerIdentityValid&&Object.hasOwn(managerLabels,manager.state);
   const runtimeValid=managerIdentityValid&&manager.runtimeVersion===2&&runtime?.version===2&&
    runtime.taskId===snapshot.taskId&&runtime.taskCreatedAt===snapshot.createdAt&&runtime.engineId===engineId&&

@@ -67,14 +67,38 @@ function renderItem(item) {
   source.append(image, name, status, retry,gallery);
   const content = document.createElement("div");
   const engines = document.createElement("div"); engines.className = "engines";
-  for (const value of Object.values(item.engineStatuses || {})) { const tag = document.createElement("span"); tag.className = `engine ${value.status}`; tag.textContent = `${value.name} · ${label(value)}`; engines.append(tag); }
+  for (const [engineId,value] of Object.entries(item.engineStatuses || {})) { const tag = document.createElement("span"); tag.className = `engine ${value.status}`; tag.textContent = `${value.name} · ${label(value,engineId,item)}`; engines.append(tag); }
   const results = document.createElement("div"); results.className = "results";
   if (item.images?.length) results.append(...item.images.slice(0, 120).map((result, imageIndex) => { const key = `${item.index}:${imageIndex}`; const link = document.createElement("a"); link.className = "result"; link.dataset.key = key; link.href = result.originalUrl || result.url; link.target = "_blank"; link.classList.toggle("selected", selected.has(key)); link.addEventListener("click", (event) => { event.preventDefault(); selectBatchCard(ownerScope,key,batchResultIdentity(result),event.shiftKey); }); const img = document.createElement("img"); img.src = result.url; img.loading = "lazy"; img.referrerPolicy = "no-referrer"; link.append(img); return link; }));
   else { const empty = document.createElement("div"); empty.className = "empty"; empty.textContent = item.status === "searching" ? "结果将实时显示在这里" : "暂无结果"; results.append(empty); }
   content.append(engines, results); section.append(source, content); return section;
 }
 
-function label(value) { return value.status === "done" ? `${value.count || 0} 张` : value.status === "failed" ? "失败" : value.status === "partial" ? `部分 · ${value.count||0} 张` : value.status === "searching" ? "搜索中" : "等待"; }
+function batchEngineRuntime(value,engineId,item,owner=task){
+ const manager=value?.managerJob,runtime=manager?.runtime;
+ if(!owner||!item||manager?.version!==1||manager.runtimeVersion!==2||runtime?.version!==2||
+    manager.batchTaskId!==owner.taskId||manager.batchGeneration!==owner.createdAt||manager.itemIndex!==item.index||
+    manager.engineId!==engineId||runtime.taskId!==owner.taskId||runtime.taskCreatedAt!==owner.createdAt||
+    runtime.itemIndex!==item.index||runtime.engineId!==engineId||runtime.attemptId!==manager.attemptId||
+    runtime.managerTaskId!==manager.managerTaskId||runtime.managerGeneration!==manager.managerGeneration||
+    runtime.region!==(manager.region??null)||!Array.isArray(runtime.evidenceRefs)||runtime.evidenceRefs.length>128)return null;
+ return runtime;
+}
+function label(value,engineId,item) {
+ const runtime=batchEngineRuntime(value,engineId,item);
+ if(runtime){
+  const labels={queued:"排队中",preparing:"准备中",uploading:"上传中","handoff-uncertain":"上传回执待核验",
+   "waiting-result":"等待结果页","result-timeout":"结果页超时",collecting:"采集中",partial:"部分完成",
+   succeeded:"已完成",paused:"已暂停",recovering:"恢复校验中",interrupted:"已中断·需手动继续",
+   failed:"失败",cancelled:"已取消"};
+  const evidence=runtime.evidenceRefs.filter(row=>row&&["source-input","committed-image-set","staged-image-set","upload-receipt","download-verification","original-file"].includes(row.kind)&&typeof row.sha256==="string"&&/^[a-f0-9]{64}$/i.test(row.sha256)).length;
+  const pageBound=Number.isInteger(runtime.tabId)&&typeof runtime.documentId==="string"&&runtime.documentId;
+  return (labels[runtime.state]||"状态待核对")+(evidence?` · 证据链 ${evidence} 项`:"")+(pageBound?" · 页面已绑定":"");
+ }
+ return value.status === "done" ? `${value.count || 0} 张` : value.status === "failed" ? "失败" :
+  value.status === "partial" ? `部分 · ${value.count||0} 张` : value.status === "searching" ? "搜索中" :
+  value.status === "interrupted" ? "已中断·需手动继续" : "等待";
+}
 
 function allResults() { return batchSelectionRows(task); }
 function selectBatchCard(ownerScope,key,identity,shift=false){

@@ -1,3 +1,32 @@
+## 2026-12-25｜PR102-BATCH-54｜Engine Run v2 接入首次实时与自定义多引擎搜索
+
+- **基线**：PR #102 当前 HEAD `32ac13275e24a3ef9744122de77a93aaa5a80cb6`；保留并继承 BATCH-53 的批量任务浏览器重启恢复与任务中心 batch identity 修复。Skill V1.13.0 / `8a6c02710ae949cced791cace92f835462da2d42`。
+- **统一设计**：继续复用 `multi-engine-task-runtime.js`、现有 `globalSearchManager`、Gallery task、`JingsouTaskDB` 和原有 upload session；不创建新的 manager 或第二份任务状态库。
+- **首次内置引擎 fan-out**：
+  - 每个 provider 建立独立 attempt/run，绑定 gallery task/generation、engine ID、region、manager ID；同一 task 的 provider 之间不共享 attempt、页面身份或结果集。
+  - publish 前通过统一 `transitionFromEngineStatus` 同步 queued/preparing/uploading/handoff-uncertain/waiting-result/collecting/partial/succeeded/failed/cancelled/interrupted。
+  - source input、上传回执和每引擎 staged image-set 以 SHA-256 证据引用保存；页面身份仅在 tab/document receipt 可核实时绑定。
+- **自定义引擎**：
+  - `openCustomReverseSearches` 的 gallery task 路径使用独立 `custom-search:` manager ID、attempt 和 Engine Run v2；standalone 无 gallery task 时不伪造持久化 gallery runtime。
+  - 导航、上传前、上传交接、结果观察、分页 checkpoint、最终结果/失败/人工核验阶段更新同一 runtime；结果回调保留 managerJob，防止覆盖 attempt 和证据。
+  - 学习规则/权限复核失败、opened/input-set/manual 等需人工处理状态标记为 interrupted，不伪报成功；上传回执不确定时维持 uncertain，不能重发上传。
+- **恢复与界面**：
+  - 在 BATCH-53 已覆盖的 gallery-retry / batch-engine manager identity 之外，恢复器和任务中心增加精确初始 live task ID、custom-search manager scope；仍逐项核对 gallery generation、engine、attempt、manager generation 和 region。
+  - batch 页面按 batchTaskId/generation/itemIndex/engine/attempt 校验 runtime，展示细分状态、证据数量和页面绑定状态；隐藏 SHA 摘要及 document token。
+  - 批量 Worker 重启恢复将对应 engine status/runtime 标记 interrupted，保留已提交图片与证据；用户明确继续前不自动重传。
+- **当前 Blob**：
+  - `multi-engine-task-runtime.js` `473a3499876143a933599e19a1e0a1ff7f5f8a5c`
+  - `background.js` `64e81ac0b1f005d74d08abdea8ba98034a0b90b3`
+  - `tasks.js` `4e8ce31e28a36b9328bb7d821fdd9a74a40804c2`
+  - `batch.js` `f32d2468e6b8a995f93b55ac8ecc02d60efb87b8`
+  - `tests/multi-engine-task-runtime.cjs` `96da1262ede42d4617f52c897fcccf3c7a9fc3aa`
+  - `tests/main-v4-gallery-retry-generation.cjs` `2a7cbd1b17b4ce3aa7641ce77328a8b2d73d60cb`
+- **测试状态**：新增状态映射/uncertain 对账、首次 live/custom runtime、批量 UI 证据脱敏、跨引擎身份拒绝、Worker restart 状态转移断言；尚未运行新 HEAD CJS/CI。当前 SOURCE_PATCHED / TEST_ADDED / GUARD_PIN_PENDING / CI_PENDING。
+- **验收边界**：当前自动化尚未执行；后续必须先跑完整 CJS、Main V4、Download Evidence、Chromium 和 Workflow Syntax。真实 Google/Pinterest/Yandex/Bing 区域上传、Windows Chrome 重启/安装回滚仍 NOT_RUN；不得把离线自动化描述为实机签收。
+- **预检**：preflight_stage=INTEGRATE；matched_ids=ANTI-START-01/02/03/06/07/10/11/15/17/18/20/21、ANTI-FAIL-10/16/18；unknown_ids=NONE；NEW_ANTI_PATTERN=NONE；当前分支已前进 12 commits，所有修改均基于最新 HEAD 32ac，不回退 BATCH-53。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-53｜批量任务浏览器重启状态对齐
 
 - **代码基线**：PR #102 源码 HEAD `c0cd77cd7d418e8b3a7d9765c73651089eb58db2`；background.js Blob `c251f2bb45b606463e1cff519f92700f8268fef5`；tasks.js Blob `fb789b06e466d498a316c7811d762630896efeac`；回归测试 Blob `32d200d5984bb2dd814380aff8d652471502f63c`。
