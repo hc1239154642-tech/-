@@ -121,6 +121,12 @@
    if(Object.hasOwn(expected,key)&&run[key]!==expected[key])return false;
   return true;
  }
+ function uploadReceiptState(status){
+  const receipt=status?.uploadResultEvidence,stage=String(status?.stage||"").toUpperCase();
+  const handoffMayHaveOccurred=receipt?.handoffMayHaveOccurred===true||receipt?.writeAttemptEvidence===true||receipt?.resultEvidenceConfirmed===true||/HANDOFF_RETURNED|HANDOFF_UNCERTAIN/.test(stage);
+  const uploadIntent=status?.uploadIntent===true||/UPLOAD|FILE_INPUT|HANDOFF/.test(stage)||handoffMayHaveOccurred;
+  return {uploadIntent,handoffMayHaveOccurred,resultConfirmed:receipt?.resultEvidenceConfirmed===true};
+ }
  function stateFromEngineStatus(status){
   if(!plain(status))return "interrupted";
   const value=typeof status.status==="string"?status.status:"";
@@ -129,19 +135,17 @@
   if(value==="interrupted"||value==="verification-required"||value==="manual")return "interrupted";
   if(value==="cancelled")return "cancelled";
   if(value==="failed"||value==="site-unreachable")return "failed";
+  const upload=uploadReceiptState(status);
+  // Provider terminal labels cannot replace this engine attempt's upload receipt.
+  if(upload.uploadIntent&&!upload.resultConfirmed)return upload.handoffMayHaveOccurred?"handoff-uncertain":"uploading";
   if(value==="partial")return "partial";
   if(value==="done"||value==="success"||value==="no-results")return "succeeded";
   if(value==="searching"||value==="continuing"){
-   const receipt=status.uploadResultEvidence,stage=String(status.stage||"").toUpperCase();
+   const stage=String(status.stage||"").toUpperCase();
    const hasPage=Number.isSafeInteger(status.page)&&status.page>0||/COLLECT|PAGE_COMMITTED|RESULT_IMAGES/.test(stage);
-   const resultConfirmed=receipt?.resultEvidenceConfirmed===true;
-   const handoffMayHaveOccurred=receipt?.handoffMayHaveOccurred===true||receipt?.writeAttemptEvidence===true||/HANDOFF_RETURNED|HANDOFF_UNCERTAIN/.test(stage);
-   const uploadIntent=status.uploadIntent===true||/UPLOAD|FILE_INPUT|HANDOFF/.test(stage)||handoffMayHaveOccurred;
-   // A visible result page/card is not proof that this attempt's upload produced it.
-   if(uploadIntent&&!resultConfirmed)return handoffMayHaveOccurred?"handoff-uncertain":"uploading";
    if(hasPage)return "collecting";
-   if(resultConfirmed)return "waiting-result";
-   if(uploadIntent)return "uploading";
+   if(upload.resultConfirmed)return "waiting-result";
+   if(upload.uploadIntent)return "uploading";
    if(/RESULT_READY|READINESS|WAITING/.test(stage))return "waiting-result";
    return "preparing";
   }
@@ -162,14 +166,17 @@
   const nextState=stateFromEngineStatus(status),now=options.now===undefined?Date.now():options.now;
   let current=run;
   const step=(state,phase)=>{current=transitionRun(current,state,{now,phase});};
-  const uploadResultConfirmed=status?.uploadResultEvidence?.resultEvidenceConfirmed===true;
-  if(["uploading","handoff-uncertain"].includes(current.state)&&["collecting","partial","succeeded"].includes(nextState)&&!uploadResultConfirmed)
+  const uploadReceipt=uploadReceiptState(status);
+  if(uploadReceipt.uploadIntent&&!uploadReceipt.resultConfirmed&&["collecting","partial","succeeded"].includes(nextState))
    throw Error("ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED");
   if(current.state==="queued"&&nextState==="handoff-uncertain")step("preparing","preparing");
-  if(current.state==="queued"&&nextState==="handoff-uncertain")step("uploading","uploading");
+  if(current.state==="queued"&&["uploading","handoff-uncertain"].includes(nextState))step("uploading","uploading");
+  if(current.state==="queued"&&uploadReceipt.uploadIntent&&uploadReceipt.resultConfirmed)step("preparing","preparing");
   if(current.state==="preparing"&&nextState==="handoff-uncertain")step("uploading","uploading");
+  if(current.state==="preparing"&&uploadReceipt.uploadIntent&&uploadReceipt.resultConfirmed)step("uploading","uploading");
   if(current.state==="uploading"&&["collecting","partial","succeeded"].includes(nextState))step("waiting-result","upload-result-confirmed");
   if(current.state==="handoff-uncertain"&&["waiting-result","collecting","partial","succeeded"].includes(nextState))step("recovering","upload-receipt-reconciled");
+  if(current.state==="recovering"&&uploadReceipt.uploadIntent&&uploadReceipt.resultConfirmed&&["collecting","partial","succeeded"].includes(nextState))step("waiting-result","upload-result-confirmed");
   return transitionRun(current,nextState,{...options,now,phase:nextState});
  }
  function summarizeRuns(runs){

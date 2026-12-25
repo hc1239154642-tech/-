@@ -68,6 +68,10 @@ A.equal(R.stateFromEngineStatus({status:'searching',page:2}),'collecting');
 A.equal(R.stateFromEngineStatus({status:'searching',page:2,uploadIntent:true,
  uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}}),'handoff-uncertain',
  'page visibility cannot override an unconfirmed upload receipt');
+A.equal(R.stateFromEngineStatus({status:'done',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}}),'handoff-uncertain','terminal done cannot override an unconfirmed receipt');
+A.equal(R.stateFromEngineStatus({status:'partial',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}}),'handoff-uncertain','partial cannot override an unconfirmed receipt');
+A.equal(R.stateFromEngineStatus({status:'done',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}}),'succeeded','confirmed receipt permits terminal success');
+A.equal(R.stateFromEngineStatus({status:'done'}),'succeeded','URL search without upload intent retains terminal success');
 A.equal(R.stateFromEngineStatus({status:'searching',page:2,uploadIntent:true,
  uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}}),'collecting',
  'collection requires the matching engine upload receipt to be confirmed');
@@ -104,8 +108,21 @@ A.throws(()=>R.transitionFromEngineStatus(uploadRun,{status:'partial',
  /ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED/,'unconfirmed upload cannot be promoted to partial success');
 uploadRun=R.transitionFromEngineStatus(uploadRun,{status:'searching',page:2,uploadIntent:true,
  uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}},{now:1700000000035});
-A.deepEqual(uploadRun.events.slice(-2).map(event=>event.state),['recovering','collecting'],
- 'confirmed result reconciliation must pass through recovering before collection');
+A.deepEqual(uploadRun.events.slice(-3).map(event=>event.state),['recovering','waiting-result','collecting'],
+ 'confirmed result reconciliation must pass through recovering and waiting-result before collection');
+let noReceiptTerminal=R.createEngineRun({...base,attemptId:'terminal-no-receipt',managerTaskId:'batch-engine:terminal-no-receipt'},1700000000040);
+noReceiptTerminal=R.transitionRun(noReceiptTerminal,'preparing',{now:1700000000041});
+noReceiptTerminal=R.transitionFromEngineStatus(noReceiptTerminal,{status:'done',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}},{now:1700000000042});
+A.equal(noReceiptTerminal.state,'handoff-uncertain');
+A.deepEqual(noReceiptTerminal.events.map(event=>event.state),['queued','preparing','uploading','handoff-uncertain']);
+let confirmedTerminal=R.createEngineRun({...base,attemptId:'terminal-confirmed',managerTaskId:'batch-engine:terminal-confirmed'},1700000000050);
+confirmedTerminal=R.transitionRun(confirmedTerminal,'preparing',{now:1700000000051});
+confirmedTerminal=R.transitionFromEngineStatus(confirmedTerminal,{status:'done',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}},{now:1700000000052});
+A.equal(confirmedTerminal.state,'succeeded');
+A.deepEqual(confirmedTerminal.events.map(event=>event.state),['queued','preparing','uploading','waiting-result','succeeded']);
+let queuedConfirmed=R.createEngineRun({...base,attemptId:'queued-confirmed',managerTaskId:'batch-engine:queued-confirmed'},1700000000060);
+queuedConfirmed=R.transitionFromEngineStatus(queuedConfirmed,{status:'done',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}},{now:1700000000061});
+A.deepEqual(queuedConfirmed.events.map(event=>event.state),['queued','preparing','uploading','waiting-result','succeeded']);
 
 const background=fs.readFileSync(path.join(__dirname,'..','background.js'),'utf8');
 A.ok(background.includes('"multi-engine-task-runtime.js"'),'background loads the shared task runtime before handlers');

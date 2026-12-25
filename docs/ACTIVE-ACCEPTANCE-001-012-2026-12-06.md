@@ -1,3 +1,14 @@
+## 2026-12-25｜PR102-BATCH-60｜终态回执绕过漏洞修复
+
+- **基线**：PR #102 HEAD `f4f9ac921b0d7d04f4079fa3d0de9ae2423f5615`。BATCH-57 的 Download Evidence Run `51700752758` 报告旧 fixture 的状态机回归；BATCH-58/59 已修复 fixture 的独立回执模拟和确认时序。
+- **生产缺陷**：源码复核发现 `stateFromEngineStatus` 对 `done/success/no-results/partial` 提前返回，可能让 `preparing + uploadIntent` 在没有本 attempt 结果回执时直接晋升终态；旧 transition guard 只约束当前 state 已是 uploading/handoff-uncertain 的情况。
+- **生产修复**：新增统一 `uploadReceiptState`，先核对 upload intent/handoff/result receipt，再解释 provider terminal status。未确认回执统一保持 uploading 或 handoff-uncertain；confirmed upload 的事件必须保留 uploading→waiting-result，uncertain reconciliation 必须经过 recovering→waiting-result；从 queued 开始的已确认路径也补齐 preparing/uploading/waiting-result。
+- **新增反例**：preparing + uploadIntent + done + unconfirmed receipt 必须产生 queued→preparing→uploading→handoff-uncertain；queued/preparing + confirmed terminal success 必须产生 queued→preparing→uploading→waiting-result→succeeded；无 upload intent 的 URL 搜索仍可直接成功。
+- **本批状态**：生产源码与状态机测试待提交；runtime `ab9c6e43c95cd66b000536a76958d6fca31bd0f2`、runtime test `da337066dfe2d13dfa595170cc834a51fd922af2`；Guard pins 与精确新 HEAD CI 待执行。旧 HEAD 的 394/394 不继承。
+- **验收边界**：仍需精确新 HEAD 的 CJS、Main V4、Download Evidence、Workflow Syntax、离线 Chromium；Windows/实站/Native Host 仍 NOT_RUN。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-59｜上传回执确认时序夹具修正
 
 - **基线**：PR #102 HEAD `ba0b450a46f77383934e3cbfd828afd425b209cf`；Run `51701381097` 的 Download Evidence Job 暴露 `tests/main-v4-search-never-auto-download.cjs` 第 1/6 子测试失败（5/6 PASS）。错误为 `RESULT_EVIDENCE_NOT_CONFIRMED`，发生于结果发布回调。
