@@ -1,3 +1,17 @@
+## 2026-12-25｜PR102-BATCH-136｜生产诊断写入至 BugChain 导出闭环复验
+
+- **精确源码/测试 HEAD**：`de09e9aff11056b9e8e19f961a588a1d3a164426`；PR #102 OPEN / DRAFT / 未合并。
+- **新增端到端测试**：`tests/diagnostic-bugchain.cjs` 从实际 `background.js` 提取并执行 `recordEngineDiagnostic`，隔离模拟 Chrome storage 写入后，将持久化日志输入真实 `JingSouBugChain.buildReport`；验证 QdEQIc 数量、tAPGc 数量、文件控件关联、不可读 iframe 数、跨域 iframe 数、扫描数、probe 完整度和白名单原因在存储与导出两段均保留。URL、token、data URL、图片内容/文件标识均不得出现。
+- **CJS differential**：Run `51789589110` Artifact `17850362280`；merge checkout `6e98d430b06bf857bd87865465aa61715e419e1a`；394/394 PASS、0 FAIL、0 missing。分类：139 retained pass、1 recovered same test、87 changed test pass、167 new test pass；new failure / prior failure open / changed failure / missing 均为 0。报告中的 `diagnostic-bugchain.cjs` 明确包含 `PASS production recordEngineDiagnostic storage → BugChain timeline round-trip`。
+- **Main V4 admission**：Run `51789589110` SUCCESS，37/37 steps；CJS Artifact `17850362280`，Main V4 evidence Artifact `17850336504`。
+- **Download Evidence**：Run `51789589097` SUCCESS；download-evidence-regression 24/24，Seven-page V4 UI/offline DOM 22/22；Artifact `17850054297`。
+- **Workflow Syntax**：Run `51789589224` SUCCESS，actionlint 6/6。
+- **修复过程保留**：`e5851615` 的 VM 函数边界换行转义错误、`ddb1de87` 的跨 realm 数组严格比较错误均作为真实新测试失败保留在提交/台账历史；最终由 `de09e9af` 修正，未修改生产逻辑或删除断言。
+- **未关闭门禁**：HOST-R2-17 六地区 Google 实站上传仍 PARTIAL；HOST-R2-18 真实 Google Document 更替复现仍 REGRESSION_FAIL，仍需同 task/attempt/tab/group 的新 BugChain；Windows Chrome/Native Host、Google 登录态/未登录态实站上传、真实浏览器/Worker 重启恢复仍 NOT_RUN。自动化通过不升级实机状态；本批不打包、不合并、不发布。
+- **审查状态**：SELF_REVIEW；当前工具环境未提供真实独立 Agent spawn，不虚报并行 Agent 或独立审查。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-136 最终精确 HEAD 复验｜文档/Guard 收束后的三工作流重跑
 
 - **PR 最终核对基线**：PR #102 OPEN / DRAFT / 未合并；当前精确 PR HEAD `83984f732727fe89f721e51d3e38f6ac0816de68`。相较生产/测试源码 HEAD `36933d371afc85b53d9814c9a72b26db76c40583`，本次只增加验收证据记录并同步 Guard 的活动台账 Blob pin；未改生产源码或测试逻辑。
