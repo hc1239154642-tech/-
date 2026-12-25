@@ -100,7 +100,7 @@ A.ok(recoveryStart>=0&&recoveryEnd>recoveryStart,'task hub recovery summary rema
 const recoveryDetail=new Function('GALLERY_RECOVERY_PHASE_LABELS',tasksSource.slice(recoveryStart,recoveryEnd)+'\nreturn galleryRecoveryDetail;')({});
 const runtimeSnapshot={taskId:'gallery-task-1',createdAt:1700000000000,images:[],engineStatuses:{'google-lens':{status:'done',managerJob:{version:1,galleryTaskId:'gallery-task-1',galleryGeneration:1700000000000,engineId:'google-lens',managerTaskId:'gallery-retry-group:manager-1',managerGeneration:1700000000000,state:'done',attemptId:'attempt-1',region:'en-GB',runtimeVersion:2,runtime:{version:2,taskId:'gallery-task-1',taskCreatedAt:1700000000000,engineId:'google-lens',attemptId:'attempt-1',managerTaskId:'gallery-retry-group:manager-1',managerGeneration:1700000000000,region:'en-GB',state:'succeeded',evidenceRefs:[{kind:'source-input',sha256:'a'.repeat(64)}],tabId:12,documentId:'private-document-token'}}}}};
 const runtimeSummary=recoveryDetail(runtimeSnapshot);
-A.ok(runtimeSummary.includes('已完成')&&runtimeSummary.includes('证据链 1 项')&&runtimeSummary.includes('页面身份已绑定'),'completed engine run shows state, evidence count and page binding');
+A.ok(runtimeSummary.includes('已完成')&&runtimeSummary.includes('证据链 1 项 [')&&runtimeSummary.includes('页面身份已绑定'),'completed engine run shows state, evidence kind/digest and page binding');
 A.equal(runtimeSummary.includes('a'.repeat(64)),false,'visible task summary never exposes evidence digest');
 A.equal(runtimeSummary.includes('private-document-token'),false,'visible task summary never exposes document token');
 const batchTaskSnapshot=structuredClone(runtimeSnapshot);
