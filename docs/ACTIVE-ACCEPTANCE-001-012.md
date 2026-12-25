@@ -1,8 +1,8 @@
 ## 2026-12-25｜PR102-BATCH-136｜生产诊断写入至 BugChain 导出闭环复验
 
-- **精确源码/测试 HEAD**：`de09e9aff11056b9e8e19f961a588a1d3a164426`；PR #102 OPEN / DRAFT / 未合并。
+- **精确源码/测试 HEAD**：`de09e9aff11056b9e8e19f961a588a1d3a164426`；其后当前 PR HEAD `9ba08f36d568b91784889b4b028a127f4d677228` 仅追加本验收证据并同步 Guard 台账 Blob pin，未改生产源码或测试逻辑；PR #102 OPEN / DRAFT / 未合并。
 - **新增端到端测试**：`tests/diagnostic-bugchain.cjs` 从实际 `background.js` 提取并执行 `recordEngineDiagnostic`，隔离模拟 Chrome storage 写入后，将持久化日志输入真实 `JingSouBugChain.buildReport`；验证 QdEQIc 数量、tAPGc 数量、文件控件关联、不可读 iframe 数、跨域 iframe 数、扫描数、probe 完整度和白名单原因在存储与导出两段均保留。URL、token、data URL、图片内容/文件标识均不得出现。
-- **CJS differential**：Run `51789589110` Artifact `17850362280`；merge checkout `6e98d430b06bf857bd87865465aa61715e419e1a`；394/394 PASS、0 FAIL、0 missing。分类：139 retained pass、1 recovered same test、87 changed test pass、167 new test pass；new failure / prior failure open / changed failure / missing 均为 0。报告中的 `diagnostic-bugchain.cjs` 明确包含 `PASS production recordEngineDiagnostic storage → BugChain timeline round-trip`。
+- **CJS differential**：Run `51789589110` Artifact `17850362280`；merge checkout `6e98d430b06bf857bd87865465aa61715e419e1a`；394/394 PASS、0 FAIL、0 missing。分类：139 retained pass、1 recovered same test、87 changed test pass、167 new test pass；new failure / prior failure open / changed failure / missing 均为 0。报告中的 `diagnostic-bugchain.cjs` 明确包含 `PASS production recordEngineDiagnostic storage → BugChain timeline round-trip`。 当前 PR HEAD `9ba08f36d568b91784889b4b028a127f4d677228` 的最终精确 HEAD 复验：Main V4 Run `51790260685` SUCCESS 37/37，CJS Artifact `17850072915`，merge checkout `a4c43542f4de9eaf623ea67285f4dae988dfa226`，394/394 PASS、0 FAIL、0 missing；Download Evidence Run `51790260653` SUCCESS（24/24 + 七页面 22/22，Artifact `17849379358`）；Workflow Syntax Run `51790260695` SUCCESS 6/6。
 - **Main V4 admission**：Run `51789589110` SUCCESS，37/37 steps；CJS Artifact `17850362280`，Main V4 evidence Artifact `17850336504`。
 - **Download Evidence**：Run `51789589097` SUCCESS；download-evidence-regression 24/24，Seven-page V4 UI/offline DOM 22/22；Artifact `17850054297`。
 - **Workflow Syntax**：Run `51789589224` SUCCESS，actionlint 6/6。
