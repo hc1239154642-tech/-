@@ -1,4 +1,17 @@
 
+## 2026-12-25｜PR102-BATCH-108｜任务汇总静态回归同步新 attention 聚合实现
+
+- **精确基线**：PR #102 HEAD `51431f1347f17438bc1a7f23c5188bdc046aaef5`；OPEN / DRAFT / 未合并。
+- **回归发现**：完整 CJS Artifact `17827982792`（merge checkout `00aa07132bce3ea97600a037e9469dbc68d3dfb2`）为 394 项 393 PASS / 1 FAIL；唯一失败 `tests/main-v4-task-download-chain.cjs:106`。旧静态断言硬编码 `runtimeIdentityMismatch||Boolean(runtimeValid&&attentionStates.has(runtime.state))`，与 BATCH106 将同一逻辑提取为 `runtimeNeedsAttention` 并新增 task-level `runtimeAttentionFound` 的生产实现不一致。
+- **修正**：静态回归改为同时要求 `runtimeIdentityMismatch||runtimeNeedsAttention` 和 `runtimeIdentityMismatchFound||runtimeAttentionFound`，验证引擎级和任务级两个传播点，不再绑定旧实现的表达式形态。
+- **测试 Blob**：`tests/main-v4-task-download-chain.cjs` `76e711e2fc43b830240c6c5f649df857ebcac481`。
+- **状态**：STATIC_CONTRACT_UPDATED / SOURCE_SEMANTICS_UNCHANGED / GUARD_PIN_PENDING / CI_PENDING。
+- **实机边界**：Windows Chrome 多站真实上传回执、真实 Worker/浏览器崩溃重启、Native Host 安装通信仍 NOT_RUN；不合并、不发布。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-10/16；静态断言验证行为传播契约而非冻结实现表达式；`NEW_ANTI_PATTERN=NONE`。
+
+---
+
+
 ## 2026-12-25｜PR102-BATCH-107｜持久任务索引同步 Engine Run v2 的待核验状态
 
 - **精确基线**：PR #102 HEAD `f2310ddacbac03a98507047767b632f9ef3e74d8`；OPEN / DRAFT / 未合并。
