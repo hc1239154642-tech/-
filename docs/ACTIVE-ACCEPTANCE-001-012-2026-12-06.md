@@ -1,14 +1,19 @@
 ## 2026-12-25｜PR102-BATCH-53｜批量任务浏览器重启状态对齐
 
-- **基线**：PR #102 HEAD `4fa04683e33dedd96bf4a5169898e5026b307002`。
-- **集成提交**：当前 PR HEAD `9693e3b0f83d3cd8ef7711577bd1cb6003f25339`；background.js Blob `c251f2bb45b606463e1cff519f92700f8268fef5`；tasks.js Blob `fb789b06e466d498a316c7811d762630896efeac`；回归测试 Blob `32d200d5984bb2dd814380aff8d652471502f63c`；Guard Blob `e7840435bf2518d3a244293ed081cefd04ae9bf8`。
-- **当前验证状态**：源码与 Guard/测试指纹已同步；新 HEAD 尚无对应 PR CI 结果（NOT_RUN），不得引用前一 HEAD 的绿色结果。当前恢复函数只把外层普通批量任务状态设为 interrupted；普通任务使用 `batchTaskId/batchGeneration` 与 `batch-engine:` 管理器身份，而原专门分支只识别 Gallery Retry 的 `galleryTaskId/galleryGeneration`。任务中心也只接受 Gallery Retry 身份。
-- **根因**：浏览器重启后，普通批量任务的外层 `status` 与 `managerJob.runtime.state` 可能分离，运行时继续显示重启前的 uploading/collecting/preparing；任务中心无法识别批量任务 runtime 的状态、页面绑定及证据摘要。
-- **修复**：恢复器同时识别严格绑定当前 taskId/generation/engineId 的 Gallery Retry 与 batch-engine 两种 manager schema；仅当 V2 runtime 的 task/attempt/manager generation 身份全部匹配且状态迁移允许时，将 runtime 追加 `BROWSER_RESTART_INTERRUPTED` 事件并保留原 evidenceRefs。任务中心同步识别 batch-engine 身份，不显示 document token 或哈希值。
-- **新增回归**：普通批量任务上传中重启、外层状态与 runtime 状态同步、恢复事件追加、证据引用保留、任务中心显示页面身份与证据摘要但脱敏 document token。
-- **验证边界**：本提交尚未运行新测试/CI；待新 HEAD 的 Main V4、Download Evidence、Workflow Syntax 真实 Runner 结果。Windows Chrome 崩溃/重启仍须实机验证。
-- **夹具补强**：批量任务重启回归为 V2 runtime 固定 source-input SHA 引用，确保任务中心证据数量断言覆盖真实非空证据链。
-- **预检**：Software Development Audit Skill V1.13.0；按 ANTI-FAIL 最小根因修复，未降低状态迁移与身份校验门禁。
+- **代码基线**：PR #102 源码 HEAD `c0cd77cd7d418e8b3a7d9765c73651089eb58db2`；background.js Blob `c251f2bb45b606463e1cff519f92700f8268fef5`；tasks.js Blob `fb789b06e466d498a316c7811d762630896efeac`；回归测试 Blob `32d200d5984bb2dd814380aff8d652471502f63c`。
+- **根因**：浏览器重启时，普通批量任务使用 `batchTaskId/batchGeneration` 和 `batch-engine:` manager identity；原恢复器及任务中心只识别 Gallery Retry 的 `galleryTaskId/galleryGeneration`，导致外层状态与 V2 runtime 状态可能分离。
+- **修复**：恢复器识别 Gallery Retry 与普通 batch-engine 两种 schema；严格匹配 task/generation/engine/attempt/manager generation 后，才为允许迁移的 V2 runtime 追加 `BROWSER_RESTART_INTERRUPTED`，保留原 evidenceRefs。任务中心同步识别 batch-engine runtime，展示状态、证据数量及页面身份，但隐藏 document token 与 evidence digest。
+- **新增回归**：批量任务上传中重启、外层/manager/runtime 状态同步、重启事件、证据引用保留、任务中心身份匹配及脱敏；新测试 `main-v4-gallery-retry-generation.cjs` PASS。
+- **精确 HEAD 自动化证据**：
+  - Workflow syntax audit Run `51695424576` — SUCCESS。
+  - Download evidence consistency regression Run `51695424590` — 两个 Job 均 SUCCESS；Full V4 source admission Guard PASS。
+  - Main V4 initial integration admission Run `51695424581` — SUCCESS；37 steps 全部完成，无失败。
+  - CJS differential Artifact `17812731708`：394/394 PASS、0 FAIL、0 missing；new_test_failure=0；`main-v4-gallery-retry-generation.cjs` PASS。
+  - Main V4 evidence Artifact `17813242290`；离线 DOM、Chromium popup/worker/gallery、网页提取、历史/下载事务与七组离线证据身份核验通过。
+  - Global task manager 22/22 PASS；Gallery Retry queue 13/13 PASS；跨引擎 provenance 回归 4 组 PASS；批量任务并发恢复 7/7 PASS。
+- **验证边界**：上述为当前 HEAD 的自动化/离线 Chromium 证据，不等于真实网站或 Windows 实机验收。Windows Chrome 崩溃/重启、真实 Google/Pinterest/Yandex/Bing 上传与结果回传、插件关闭/浏览器重启后真实恢复、Native Host 安装/协议仍 NOT_RUN。CI 明确 `functional_acceptance=NOT_RUN`；cleanup/release 仍 BLOCKED，不得发布。
+- **交付状态**：TEST-ONLY；PR 继续 OPEN / DRAFT，不合并、不发布，不自动重放不确定上传。
+
 
 ---
 
