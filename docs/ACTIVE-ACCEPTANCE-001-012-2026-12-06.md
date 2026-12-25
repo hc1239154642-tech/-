@@ -18,8 +18,9 @@
 - **并发 retry 测试修正**：生产结果卡会由统一 identity helper 生成稳定 `resultId`（如 `google-lens:0`），不保证等于输入 fixture 的 `engineId-new`。原测试只比 resultId 字面量，未核对图片 URL。现改为核对每引擎唯一结果行的精确 URL（成功 retry 必须是新 URL，失败 retry 保留旧 URL），并验证成功卡的 task/generation/engine/attempt 与 managerJob 匹配。
 - **磁盘验证测试修正**：`putCheck` 对 `verified-pass` 且带 expected SHA 的结果要求 `originalAuthenticity=sha256-match` 与 `contentHashStatus=matched`；旧测试只给 SHA 值，未给验证状态。现补齐与生产契约一致的验证字段，不放宽 `download-ledger.js` 的校验。
 - **同批已补的夹具缺口**：BATCH83 对 retry final-write harness 注入独立 committed-image-set 摘要函数；修正 live Engine Run 断言为当前真实函数签名；BATCH85 修复跨模块下载测试的外层模块 require。以上均等待同一最终 HEAD 的 CJS 复验。
-- **精确 Blob**：`main-v4-concurrent-engine-recovery.cjs` `65e4038a9c06ecb5b0c3cf131d4a643336efe699`；`main-v4-download-verification-atomic-joint.cjs` `e056964fbba16fb4c4a824b8bde0bac7070e62dd`。
-- **状态**：TEST_CONTRACT_PATCHED / GUARD_PIN_PENDING / CI_PENDING。旧 artifact 只用于根因定位，不能证明新测试通过。
+- **新增 CI 根因/修复**：Download Evidence Run `51722351897` / Job `159892058640` 中，generation dedup、atomic ledger/original-byte、SHA/quality、disk evidence、task recovery、task DB transaction 等前置步骤通过；随后 Page extraction/detail/pagination step 因 `main-v4-retry-final-write-fence.cjs:374` 第二个并发 `new Function` harness 漏传 `digestEngineResultManifest` 报 ReferenceError。首个 safeRetryHarness 已注入该 helper，但 concurrentRun harness 未注入。本批已给第二个 harness 增加同一显式参数及按 kind/count 返回的 committed/staged manifest fixture；不 stub 生产 retry 入口。
+- **精确 Blob**：`main-v4-concurrent-engine-recovery.cjs` `65e4038a9c06ecb5b0c3cf131d4a643336efe699`；`main-v4-download-verification-atomic-joint.cjs` `e056964fbba16fb4c4a824b8bde0bac7070e62dd`；`main-v4-retry-final-write-fence.cjs` `a34326737eafe33fb0f4df24a9bea154c4b21108`。
+- **状态**：TEST_CONTRACT_PATCHED / SECOND_HARNESS_FIXED / GUARD_PIN_PENDING / CI_PENDING。Run 51722351897 的失败发生在旧测试 Blob；必须以本批新 HEAD 复验。旧 artifact 只用于根因定位，不能证明新测试通过。
 - **预检**：Software Development Audit Skill V1.13.0，commit `8a6c02710ae949cced791cace92f835462da2d42`；ANTI-FAIL-06/07/09/10/13/17/19；NEW_ANTI_PATTERN=NONE。
 - **边界**：本轮仍为 CI/CJS/离线 Chromium；Windows Chrome、外站上传 ACK、真实 Worker/浏览器重启、Native Host 安装/通信仍 NOT_RUN。TEST-ONLY / Draft，不合并、不发布。
 
