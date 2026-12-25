@@ -1,9 +1,8 @@
 name: JingSou V4 TEST-ONLY browser package (admission-gated)
 
 on:
-  push:
-    branches:
-      - fix/v4-host-feedback-20261207
+  # Packaging is deliberately manual: the batch must be explicitly declared
+  # complete before any TEST-ONLY artifact is produced.
   workflow_dispatch:
     inputs:
       source_commit:
