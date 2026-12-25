@@ -5500,10 +5500,9 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
   // task-level fault, not an engine/provider failure. Never turn it into a
   // terminal success or retry the same uncertain write during cleanup.
   let progressTail=Promise.resolve();
-  function syncEngineRunStatuses(){
+  function syncEngineRunStatuses(target=statuses){
     for(const engine of engines){
-      const st=statuses[engine.id],job=st?.managerJob;if(!job?.runtime)continue;
-      const state=JingSouTaskRuntime.stateFromEngineStatus(st);
+      const st=target[engine.id],job=st?.managerJob;if(!job?.runtime)continue;
       const pageTab=Number.isInteger(st.currentPageTab)?st.currentPageTab:st.completedPageTab;
       const pageDocument=typeof st.currentPageDocument==="string"&&st.currentPageDocument?st.currentPageDocument:st.completedPageDocument;
       const pageContext=Number.isInteger(pageTab)&&typeof pageDocument==="string"&&pageDocument?{tabId:pageTab,documentId:pageDocument}:null;
@@ -5512,7 +5511,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       const runtime=JingSouTaskRuntime.transitionFromEngineStatus(job.runtime,st,{now,code:st.errorCode||st.diagnosis||"",pageContext,evidenceRefs});
       const managerState=JingSouTaskRuntime.managerStateFromRun(runtime.state);
       const nextStatus={...st,managerJob:{...job,state:managerState,runtimeVersion:2,runtime,updatedAt:now}};
-      delete nextStatus.runtimeEvidenceRefs;statuses[engine.id]=nextStatus;
+      delete nextStatus.runtimeEvidenceRefs;target[engine.id]=nextStatus;
     }
   }
   async function digestBatchUploadReceipt(engineId,receipt){
@@ -5526,25 +5525,38 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
     const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(material)));
     return {kind:"upload-receipt",sha256:Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("")};
   }
-  async function persistProgress(){
-    try{
-      const imageRows=[...collected.values()];
-      for(const engine of engines){
-        const st=statuses[engine.id],job=st?.managerJob;if(!job?.runtime)continue;
-        const context={taskId,taskCreatedAt,itemIndex,engineId:engine.id,region:job.region??null,
-          attemptId:job.attemptId,managerTaskId:job.managerTaskId,managerGeneration:job.managerGeneration,
-          engineRunId:job.engineRunId};
-        if(job.runtimeVersion!==2||!JingSouTaskRuntime.matchesContext(job.runtime,context))throw Error("BATCH_ENGINE_RUN_CONTEXT_MISMATCH");
-        const kind=["done","partial"].includes(st.status)?"committed-image-set":"staged-image-set";
-        const ref=await digestEngineResultManifest(engine.id,imageRows,context,kind);
-        statuses[engine.id]={...st,runtimeEvidenceRefs:[...(st.runtimeEvidenceRefs||[]).filter(x=>!["staged-image-set","committed-image-set"].includes(x.kind)),ref]};
-      }
-      syncEngineRunStatuses();
+  function persistProgress(){
+    const job=progressTail.then(async()=>{
+      if(fatalError)throw fatalError;
       let state,images;
-      state=structuredClone(statuses);images=structuredClone(imageRows);
-      const job=progressTail.then(async()=>{if(fatalError)throw fatalError;await onProgress(state,images);}).catch(error=>{fatalError ||= error||Error("批量检查点写入失败");throw fatalError;});
-      progressTail=job.catch(()=>{});return await job;
-    }catch(error){fatalError ||= error||Error("批量检查点快照失败");throw fatalError;}
+      try{state=structuredClone(statuses);images=structuredClone([...collected.values()]);}
+      catch(error){fatalError ||= error||Error("批量检查点快照失败");throw fatalError;}
+      try{
+        for(const engine of engines){
+          const st=state[engine.id],manager=st?.managerJob;if(!manager?.runtime)continue;
+          const context={taskId,taskCreatedAt,itemIndex,engineId:engine.id,region:manager.region??null,
+            attemptId:manager.attemptId,managerTaskId:manager.managerTaskId,managerGeneration:manager.managerGeneration,
+            engineRunId:manager.engineRunId};
+          if(manager.runtimeVersion!==2||!JingSouTaskRuntime.matchesContext(manager.runtime,context))throw Error("BATCH_ENGINE_RUN_CONTEXT_MISMATCH");
+          const kind=["done","partial"].includes(st.status)?"committed-image-set":"staged-image-set";
+          const ref=await digestEngineResultManifest(engine.id,images,context,kind);
+          state[engine.id]={...st,runtimeEvidenceRefs:[...(st.runtimeEvidenceRefs||[]).filter(x=>!["staged-image-set","committed-image-set"].includes(x.kind)),ref]};
+        }
+        syncEngineRunStatuses(state);
+        // Carry only the accepted runtime projection back to live status rows.
+        // Provider fields may have advanced while the immutable snapshot was hashed.
+        for(const engine of engines){
+          const accepted=state[engine.id]?.managerJob,current=statuses[engine.id]?.managerJob;
+          if(!accepted?.runtime||!current||accepted.attemptId!==current.attemptId||
+            accepted.managerTaskId!==current.managerTaskId||accepted.managerGeneration!==current.managerGeneration)continue;
+          statuses[engine.id]={...statuses[engine.id],managerJob:{...current,state:accepted.state,
+            runtimeVersion:accepted.runtimeVersion,runtime:accepted.runtime,updatedAt:accepted.updatedAt}};
+        }
+        await onProgress(state,images);
+      }catch(error){fatalError ||= error||Error("批量检查点写入失败");throw fatalError;}
+    });
+    progressTail=job.catch(()=>{});
+    return job;
   }
   const worker = async (engine,managerIsCancelled=()=>false) => {
     if(managerIsCancelled()||!await isCurrent(managerIsCancelled))return;
