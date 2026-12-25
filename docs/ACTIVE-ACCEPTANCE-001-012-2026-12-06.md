@@ -1,13 +1,13 @@
 ## 2026-12-25｜PR102-BATCH-56｜Engine Run v2 接入回归与 Guard 启动缺陷修复
 
 - **基线**：PR #102 HEAD `a42be1bffa97c26b01fe19e72881353fc717e0ac`；BATCH-54 首次将统一 Engine Run v2 接入 live/custom/batch 路径，BATCH-55 已修正首次 live/custom restart fixture。
-- **失败证据**：Run `51697619729` 首轮 CJS differential 为 391/394，失败为 `main-v4-gallery-retry-generation.cjs`、`multi-engine-task-runtime.cjs`、`wf-learned-upload-gallery.cjs`；修复前三项后复跑为 393/394，唯一剩余失败为 `wf-learned-upload-gallery.cjs` 的 VM 未注入 `JingSouTaskRuntime`；Run `51697619703` 的 Engine registry/scheduler Job 因同一 runtime fixture 失败；Main V4 Guard 在 `PINS` 初始化时报 `NameError: SOURCE is not defined`，M149 hardening 因 Guard 无法启动而连带失败。
+- **失败证据**：Run `51697619729` 首轮 CJS differential 为 391/394，失败为 `main-v4-gallery-retry-generation.cjs`、`multi-engine-task-runtime.cjs`、`wf-learned-upload-gallery.cjs`；修复前三项后复跑为 393/394，唯一剩余失败为 `wf-learned-upload-gallery.cjs` 的 VM 未注入 `JingSouIdentity`（前次已补入 `JingSouTaskRuntime`）；Run `51697619703` 的 Engine registry/scheduler Job 因同一 runtime fixture 失败；Main V4 Guard 在 `PINS` 初始化时报 `NameError: SOURCE is not defined`，M149 hardening 因 Guard 无法启动而连带失败。
 - **根因与修复**：
   1. live/custom test fixture 错误地从 uploading 直接转 collecting；改为合法的 uploading→waiting-result→collecting 事件序列，不放宽生产状态机。
   2. batch restart test 对源码做连续字符串匹配，误把换行视为契约差异；改为允许空白换行的正则，身份条件仍逐项精确匹配。
-  3. learned-upload VM fixture 只加载了主流程函数，遗漏新增的 SHA-256 证据 helper、TextEncoder、共享 SearchContinuation 与 `JingSouTaskRuntime`；补齐真实 helper 和状态机依赖，保持生产代码不变。
+  3. learned-upload VM fixture 只加载了主流程函数，遗漏新增的 SHA-256 证据 helper、TextEncoder、共享 SearchContinuation、`JingSouTaskRuntime` 与 `JingSouIdentity` 等 live/custom 调用链模块；将实际依赖一次性注入 VM，保持生产代码不变。
   4. Main integration Guard 的模块头/import/历史 SHA 常量在 BATCH-54 编辑时被误删；恢复来自已通过基线的完整前导定义，并补齐与 AUTHORIZED 之间的换行，避免模块语法损坏；再同步本批测试 Blob 与活动台账 Blob pins。
-- **本提交状态**：回归夹具与 Guard 修复已写入；本轮 393/394 的最后一项 VM 依赖已补齐，CI 尚待新 HEAD 复跑。真实 Windows/实站/Native Host 验收仍独立 NOT_RUN。
+- **本提交状态**：回归夹具与 Guard 修复已写入；本轮 393/394 的最后一项身份/引擎共享模块依赖已补齐，CI 尚待新 HEAD 复跑。真实 Windows/实站/Native Host 验收仍独立 NOT_RUN。
 
 ---
 

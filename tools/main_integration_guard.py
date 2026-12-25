@@ -2416,9 +2416,9 @@ AUTHORIZED = {
     },
     'tests/wf-learned-upload-gallery.cjs': {
         'before': ('100644', '9b87feac30bc97aeb467d9e533c0d14e74593274'),
-        'after': ('100644', '09573941098242d64fd0185bbb29d53f04f212c5'),
+        'after': ('100644', '78e0009ef156891074bc28b4e9f87b5f55003685'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
-        'test_blob': ('100644', '09573941098242d64fd0185bbb29d53f04f212c5'),
+        'test_blob': ('100644', '78e0009ef156891074bc28b4e9f87b5f55003685'),
 
 
 
@@ -2520,7 +2520,7 @@ AUTHORIZED = {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
         'after': ('100644', '64e81ac0b1f005d74d08abdea8ba98034a0b90b3'),
         'tests': [
-            {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '09573941098242d64fd0185bbb29d53f04f212c5')},
+            {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', '78e0009ef156891074bc28b4e9f87b5f55003685')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', 'd5bd1f369eec7b9c3cd028d1571ee5e3d383a19f')},
             {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', '148ebdc6f8153ef7cbd39697ee642a456e2a6951')},
             {'path': 'tests/bug014-f4-permission.cjs', 'blob': ('100644', '0774dc71f5c01ad53de9389c44a424988f727239')},
@@ -3666,11 +3666,11 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', '7606422bccbef762ee1baa67905aced880b3455d'),
     ('.github/workflows/browser-test-package.yml', 'e8bc120597897f0b13997d2832ebca5729e12a5f'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', '8b32a17ed1a2bed05f871bc0bfef5b9b70c7dcc5'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md', 'dd2287e6f11a9c8823db4e657aba9d54ac796e00'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', '7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a'),
-    ('tests/wf-learned-upload-gallery.cjs', '09573941098242d64fd0185bbb29d53f04f212c5'),
+    ('tests/wf-learned-upload-gallery.cjs', '78e0009ef156891074bc28b4e9f87b5f55003685'),
     ('tests/recovery-r15-integration.cjs', 'c7f0bc939b0adf7d2b9fcb7dfbedc22d91d6ddb0'),
     ('tests/continuation-stop-before-storage.cjs', '76c3824e14840351da65bf286f7d5605685398cc'),
     ('tests/gallery-patch6-behavior.cjs', '7f07809ecea0a1f2ee98aa976279b338478b6158'),
