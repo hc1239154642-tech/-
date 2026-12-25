@@ -7851,9 +7851,9 @@ function appendEngineImageBatch(map, images, engineId, seen, runContext=null) {
 async function digestEngineResultManifest(engineId,images,context,kind="staged-image-set"){
  const runContext=normalizeEngineRunContext(context,engineId);
  if(!runContext||!["staged-image-set","committed-image-set"].includes(kind))throw Error("ENGINE_RESULT_MANIFEST_CONTEXT_INVALID");
- const rows=(Array.isArray(images)?images:[]).filter(image=>image?.engineId===engineId).map(image=>{
-  const contexts=Array.isArray(image.engineRunContexts)?image.engineRunContexts:[];
-  if(!contexts.some(row=>JSON.stringify(row)===JSON.stringify(runContext)))throw Error("ENGINE_RESULT_MANIFEST_CONTEXT_MISMATCH");
+ const rows=(Array.isArray(images)?images:[]).filter(image=>image?.engineId===engineId&&
+  Array.isArray(image.engineRunContexts)&&image.engineRunContexts.some(row=>JSON.stringify(row)===JSON.stringify(runContext))).map(image=>{
+  const contexts=image.engineRunContexts;
   return {resultId:String(image.resultId||""),identity:JingSouSearchContinuation.identity(image),
    sourcePage:imageSourcePages(image)[0]||"",sourcePages:imageSourcePages(image),engineRunContexts:contexts};
  });
