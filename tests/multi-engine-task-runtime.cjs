@@ -182,9 +182,13 @@ let queuedConfirmed=R.createEngineRun({...base,attemptId:'queued-confirmed',mana
 queuedConfirmed=R.transitionFromEngineStatus(queuedConfirmed,{status:'done',uploadIntent:true,uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:true}},{now:1700000000061});
 A.deepEqual(queuedConfirmed.events.map(event=>event.state),['queued','preparing','uploading','waiting-result','succeeded']);
 
+const regressedReceiptRunBefore=structuredClone(uploadRun);
 A.throws(()=>R.transitionFromEngineStatus(uploadRun,{status:'partial',
  uploadResultEvidence:{handoffMayHaveOccurred:true,resultEvidenceConfirmed:false}},{now:1700000000074}),
- /ENGINE_RUN_UPLOAD_RESULT_UNCONFIRMED/,'confirmed collection rejects a regressed provider partial receipt');
+ /ENGINE_RUN_(?:UPLOAD_RESULT_UNCONFIRMED|TRANSITION_FORBIDDEN)/,
+ 'unconfirmed upload evidence must never be promoted to partial; either explicit receipt guard or transition graph may reject it');
+A.deepEqual(uploadRun,regressedReceiptRunBefore,
+ 'a rejected provider partial snapshot must not mutate the persisted Engine Run');
 
 
 A.ok(background.includes('"multi-engine-task-runtime.js"'),'background loads the shared task runtime before handlers');
