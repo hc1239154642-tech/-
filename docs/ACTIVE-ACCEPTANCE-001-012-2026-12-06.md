@@ -1,3 +1,13 @@
+## 2026-12-25｜PR102-BATCH-59｜上传回执确认时序夹具修正
+
+- **基线**：PR #102 HEAD `ba0b450a46f77383934e3cbfd828afd425b209cf`；Run `51701381097` 的 Download Evidence Job 暴露 `tests/main-v4-search-never-auto-download.cjs` 第 1/6 子测试失败（5/6 PASS）。错误为 `RESULT_EVIDENCE_NOT_CONFIRMED`，发生于结果发布回调。
+- **根因**：夹具在调用 `onPage`（生产路径会立即执行发布回执校验）之后才设置 `resultEvidenceConfirmed`，确认顺序晚于发布，因此失败符合生产契约。
+- **修复**：夹具先完成模拟结果路由和有效图片校验，再确认该 engine 独立的上传结果回执，最后调用 `onPage`；这不是预先伪造 handoff，也没有放宽生产门禁。上传/就绪/采集失败用例仍不确认回执。
+- **状态**：fixture patched / Guard pin synchronized / CI pending。上一轮 394/394 不能继承为本 HEAD。
+- **边界**：真实 Windows、实站上传回传、浏览器崩溃恢复和 Native Host 仍 NOT_RUN。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-58｜上传回执状态机回归夹具补齐
 
 - **基线**：PR #102 HEAD `6d034cbd247e2d440d8289db1d369982f6d17d48`；BATCH-57 的上传回执门禁生产代码已提交，但 Download Evidence Run `51700752758` 暴露旧测试 `main-v4-search-never-auto-download.cjs` 仍使用 `wrap:x=>x` 和仅含 baselineCount 的假 session，既不记录 handoff，也不模拟结果页读取后的确认回执，导致正常成功用例在 final succeeded 阶段被正确拒绝。
