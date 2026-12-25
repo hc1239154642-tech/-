@@ -98,7 +98,7 @@ A.ok(background.includes('taskCreatedAt=null,itemIndex=null'),'batch engine runs
 A.ok(background.includes('JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt,itemIndex'),'batch inputs get an independent attempt-scoped engine run');
 A.ok(background.includes('function syncEngineRunStatuses()'),'batch engine lifecycle is persisted with each progress checkpoint');
 A.ok(background.includes('JingSouTaskRuntime.transitionFromEngineStatus(job.runtime,st'),'batch and live search share the same state transition adapter');
-A.ok(background.includes('manager.batchGeneration===t.createdAt&&manager.itemIndex===item.index'),'batch restart recovery binds interrupted runs to exact input generation and index');
+A.ok(/manager\.batchGeneration===t\.createdAt&&\s*manager\.itemIndex===item\.index/.test(background),'batch restart recovery binds interrupted runs to exact input generation and index');
 A.ok(background.includes('recovery:"manual-resume"'),'batch worker restart preserves a manual-resume gate per engine');
 A.ok(background.includes('JingSouTaskRuntime.createEngineRun({taskId,taskCreatedAt:searchGeneration'),'initial multi-engine gallery dispatch creates one versioned run per provider');
 A.ok(background.includes('const syncLiveEngineRunStatuses=()=>'),'initial live-search progress synchronizes the shared Engine Run state machine');

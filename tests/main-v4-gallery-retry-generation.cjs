@@ -126,7 +126,7 @@ function makeLiveManagerSnapshot(managerTaskId,attemptId,terminalState,now){
   evidenceRefs:[{kind:'source-input',sha256:'a'.repeat(64)}]},now);
  runtime=TaskRuntime.transitionRun(runtime,'preparing',{now:now+1,phase:'preparing'});
  runtime=TaskRuntime.transitionRun(runtime,'uploading',{now:now+2,phase:'uploading',pageContext:{tabId:12,documentId:'live-document-token'}});
- if(terminalState==='collecting')runtime=TaskRuntime.transitionRun(runtime,'collecting',{now:now+3,phase:'collecting',pageContext:{tabId:12,documentId:'live-document-token'}});
+ if(terminalState==='collecting'){runtime=TaskRuntime.transitionRun(runtime,'waiting-result',{now:now+3,phase:'result-readiness-confirmed',pageContext:{tabId:12,documentId:'live-document-token'}});runtime=TaskRuntime.transitionRun(runtime,'collecting',{now:now+4,phase:'collecting',pageContext:{tabId:12,documentId:'live-document-token'}});}
  return {taskId:'gallery-task-1',createdAt:1700000000000,images:[],engineStatuses:{'google-lens':{status:'searching',managerJob:{
   version:1,galleryTaskId:'gallery-task-1',galleryGeneration:1700000000000,engineId:'google-lens',managerTaskId,
   managerGeneration:1700000000000,state:'running',attemptId,engineRunId,region:'en-GB',runtimeVersion:2,runtime
