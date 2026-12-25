@@ -6,6 +6,9 @@ const diagnosticsUi=fs.readFileSync('diagnostics.js','utf8');
 A.ok(diagnosticsUi.includes('chain.estimatedDistinctFailureRecords'),'diagnostics UI must retain estimated distinct historical failure count');
 A.ok(diagnosticsUi.includes('chain.latestOperationFailureRecords'),'diagnostics UI must distinguish current-operation failures from history');
 A.ok(diagnosticsUi.includes('本次操作故障'),'diagnostics UI must label current-operation failure evidence');
+A.ok(diagnosticsUi.includes('googleUploadModalCount:"Google上传窗"'),'diagnostics UI must expose the Google Lens upload modal count');
+A.ok(diagnosticsUi.includes('excludedUnreadableFrames:"不可读帧"'),'diagnostics UI must distinguish unreadable iframe coverage');
+A.ok(diagnosticsUi.includes('googleUploadModalInputAssociated:"文件控件已关联"'),'diagnostics UI must expose whether the exact Google file control is associated');
 const taskId='908c42da-2513-4e6b-85a3-e751b837f8a3';
 const engineId='yandex-tr';
 function event(stage,status,createdAt,extra={}) {
