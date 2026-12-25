@@ -3978,7 +3978,10 @@ async function publishLiveResults(base, collected, engineStatuses, running) {
       const statuses=Object.fromEntries(Object.entries(engineStatuses||{}).map(([id,status])=>
         [id,{...(existing.engineStatuses?.[id]||{}),...(status||{})}]));
       for(const [engineId,status] of Object.entries(existing.engineStatuses||{})){
-        if(!status.continuedFromOpenTab)continue;
+        // A retry owns the engine's replacement result set once it has
+        // committed (or retained the previous set after a failed attempt).
+        // A delayed initial-search publication must not resurrect stale rows.
+        if(!status.continuedFromOpenTab&&!status.manualRecovery)continue;
         continued.add(engineId);statuses[engineId]=status;
       }
       for(const image of existing.images||[]){
