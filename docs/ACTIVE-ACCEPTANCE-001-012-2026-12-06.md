@@ -1,3 +1,15 @@
+## 2026-12-25｜PR102-BATCH-84｜下载原图验证测试绑定当前 Engine Run attempt
+
+- **基线**：PR #102 HEAD `9d48e9cf883f14c8117cbf0b6179cbf34376e72b`；OPEN / DRAFT / 未合并。
+- **发现**：BATCH83 的下载回归已构造真实 gallery generation、result card `engineRunContexts`、matching managerJob/runtime 和 committed-image-set digest，但同一成功路径的断言仍期待 `legacy-unbound` / `unverified-candidate`，与测试输入及生产校验契约相矛盾。
+- **修复**：该有效 attempt-bound 路径现在要求 `quality=verified-original`、`sourceRunContextStatus=engine-run-verified`，并逐字段核对 `sourceAttemptId` 与 `sourceEngineRunId`；保留另一个无当前 manager context 的旧任务用例作为 legacy-unbound 负例。
+- **测试 Blob**：`592673cedae7582a6b4d871e64f74ab2b640ba02`。
+- **状态**：TEST_CONTRACT_CORRECTED / GUARD_PIN_PENDING / CI_PENDING。必须在新 HEAD 验证来源 manifest 重新计算、attempt 一致性和原图字节 SHA/长度回执；不能只看状态字段。
+- **预检**：Software Development Audit Skill V1.13.0；ANTI-FAIL-06/07/09/13/17/19；NEW_ANTI_PATTERN=NONE。
+- **边界**：当前仍是离线 CJS/CI；真实网站上传 ACK、Windows Chrome 下载字节回读、Worker 重启与 Native Host 仍 NOT_RUN。TEST-ONLY / Draft，不合并、不发布。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-83｜CJS harness 对齐新增 Engine Run 最终证据路径
 
 - **精确基线**：PR #102 HEAD `2d06d7a1a6b545276a9e72b990856211cffbd578`；OPEN / DRAFT / 未合并。
