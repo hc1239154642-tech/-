@@ -1,3 +1,17 @@
+## 2026-12-25｜PR102-BATCH-136 最终精确 HEAD 复验｜文档/Guard 收束后的三工作流重跑
+
+- **PR 最终核对基线**：PR #102 OPEN / DRAFT / 未合并；当前精确 PR HEAD `83984f732727fe89f721e51d3e38f6ac0816de68`。相较生产/测试源码 HEAD `36933d371afc85b53d9814c9a72b26db76c40583`，本次只增加验收证据记录并同步 Guard 的活动台账 Blob pin；未改生产源码或测试逻辑。
+- **Workflow Syntax**：Run `51787404399` SUCCESS，actionlint 6/6。
+- **Main V4 admission**：Run `51787404448` SUCCESS，initial-v4-admission 37/37 steps；无失败步骤。
+- **Download Evidence**：Run `51787404410` SUCCESS；download-evidence-regression 24/24、Seven-page V4 UI and offline DOM regression 22/22；无失败步骤。
+- **CJS differential**：Artifact `17849261978`；merge-checkout `fa02499bdf2f53c4332adbc74b55572e081b89cc`；394/394 PASS、0 FAIL、0 missing。分类：retained_pass 139、recovered_same_test 1、changed_test_pass 87、new_test_pass 167；new_failure_same_test、prior_failure_still_open、changed_test_failure、new_test_failure、missing_test 均为 0。新增 production `createSearchPageAPI.contextProbe` 七阶段测试 PASS；50/100 部分结果保留且 replacement Document 不重绑测试 PASS。
+- **集成证据**：Main V4 Artifact `17848094655`；CJS Artifact `17849261978`。均为自动化证据，不是安装包或实站回执。
+- **未关闭门禁**：HOST-R2-17 六地区 Google 实站上传仍 PARTIAL；HOST-R2-18 真实 Google Document 更替复现仍 REGRESSION_FAIL，必须取得同 task/attempt/tab/group 新 BugChain；Windows Chrome/Native Host、Google 登录态/未登录态真实上传、浏览器/Worker 实际崩溃重启恢复仍 NOT_RUN。以上 CI 不升级这些状态；本批仍不打包、不合并、不发布。
+- **纠错说明**：`36933d37` 是生产/测试源码与补充回归的精确验证提交；`83984f73` 是仅文档/Guard pin 的当前 PR HEAD，并已对该精确 HEAD 重新执行三条工作流。两者职责分开记录，避免把 merge-checkout SHA 或前一提交误称为当前 PR HEAD。
+- **Skill/反模式**：Software Development Audit Skill V1.13.0 commit `6e19e6c8ab509c61ac0c74fb94e4224d05c79642`；LOW-EFFICIENCY-PRACTICES V1.8.4。命中 ANTI-START-11/17、ANTI-FAIL-03/06/10/13/18；SELF_REVIEW，无真实 Agent spawn；NEW_ANTI_PATTERN=NONE。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-136 补充复验｜生产 Document contextProbe 与联合回归精确 HEAD 结果
 
 - **精确源码 HEAD**：`36933d371afc85b53d9814c9a72b26db76c40583`；PR #102 OPEN / DRAFT / 未合并。此 HEAD 包含前一补充提交 `42f870b1a7b6a81cf74aeed451254bd7dffe30a1` 的生产 helper 行为测试，以及本条记录和 Guard ledger pin。
