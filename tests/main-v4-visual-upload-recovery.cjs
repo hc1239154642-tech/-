@@ -235,7 +235,7 @@ async function testRuntime(files){
  check(!await googleOutside.run()&&googleOutside.result().writes===0,
   "Google direct lane refuses an encoded_image input outside QdEQIc without writing");n++;
  const bg=files["background.js"],probeStart=bg.indexOf("async function probeDirectUploadControl("),probeEnd=bg.indexOf("\n// Page preparation",probeStart);
- check(probeStart>=0&&probeEnd>probeStart&&bg.slice(probeStart,probeEnd).includes("div[jsname='QdEQIc']")&&bg.slice(probeStart,probeEnd).includes("modal.contains(input)"),
+ check(probeStart>=0&&probeEnd>probeStart&&bg.slice(probeStart,probeEnd).includes("div[jsname='QdEQIc']")&&bg.slice(probeStart,probeEnd).includes("modals[0].contains(input)"),
   "background direct document binding scopes Google inputs to QdEQIc");n++;
   return n;
 }
