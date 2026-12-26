@@ -122,7 +122,10 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  const runningState={...stateForGroup,selected:new Set(['img']),running:false};
  const runningCalls=[];
  const runningChrome={runtime:{sendMessage:async message=>{runningCalls.push(message);if(message.type==='focusGalleryEnginePage'){runningState.running=true;return {ok:true,focused:false,busy:false};}return {ok:true,count:1};}}};
- const runningFn=new Function('state','
+ const runningFn=new Function("state","$","isCustomReverseEngine","galleryEngineValue","asGalleryUploadEngine","chrome",groupSource+String.fromCharCode(10)+"return openEngineGroup;")(
+  runningState,()=>summary,()=>false,async()=>"https://img.example/original.jpg",engine=>engine,runningChrome);
+ A.equal(await runningFn("Google",[{id:"google-lens",category:"reverse",mode:"url"}]),false,"task state transition invalidates the pending group-open operation");
+ A.equal(runningCalls.some(row=>row.type==="openSearches"),false,"do not create untracked tabs after the task enters running state");
  const categoryStart=source.indexOf('const categoryMode=$("#engineStripCategory")');
  A.ok(categoryStart>=0,'gallery exposes the explicit engine category selector');
  A.match(source.slice(categoryStart,categoryStart+500),/categoryMode/);
