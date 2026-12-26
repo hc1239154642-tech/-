@@ -300,3 +300,30 @@ console.log('PASS regional isolation: Google Lens 8, Bing Visual 9, Yandex 21, P
 console.log('NOTE all regional checks are static catalog integrity only; liveVerified remains unchanged');
 
 A.match(optionsBrandSource,/const source=draggingBrand/,'brand dragover uses retained drag state because browsers protect DataTransfer payload during dragover');
+
+
+// Regression: filter changes preserve cross-brand selections and bulk commands scope to visible IDs.
+const optionsSource = fs.readFileSync('options.js', 'utf8');
+function extractOptionsFunction(name, nextName) {
+  const start = optionsSource.indexOf('function ' + name + '(');
+  const end = optionsSource.indexOf('\nfunction ' + nextName + '(', start);
+  A.ok(start >= 0 && end > start, 'options function exists: ' + name);
+  return optionsSource.slice(start, end).trim();
+}
+const selectionUpdateSource = extractOptionsFunction('updateReverseSortSelection', 'chooseReverseSort');
+A.match(selectionUpdateSource, /new Set\(reverseCatalog\(\)\.map\(e=>e\.id\)\)/);
+A.doesNotMatch(selectionUpdateSource, /new Set\(filteredReverseEngines\(\)/, 'selection retention must use the full catalog');
+const visibilitySource = extractOptionsFunction('bindVisibilityControls', 'reverseCatalog');
+A.doesNotMatch(visibilitySource, /reverseSortSelected\.clear\(/, 'filter/search changes must not clear selections');
+const actionSource = extractOptionsFunction('reverseSortAction', 'clearReverseSortDrag');
+const makeAction = new Function('reverseSortBusy','filteredReverseEngines','reverseSortSelected','reverseSortAnchor','updateReverseSortSelection','applyReverseSort','effectiveReverseOrder','reverseCatalog','JingSouReverseBrand', 'return (' + actionSource + ')');
+function runSelectionAction(initial, action) {
+  const selected = new Set(initial);
+  const visible = [{id:'google-lens'},{id:'google-lens-jp'}];
+  const fn = makeAction(false,()=>visible,selected,null,()=>{},()=>{},()=>[],()=>[],{});
+  fn(action);
+  return selected;
+}
+A.deepEqual([...runSelectionAction(['bing-visual'], 'all')].sort(), ['bing-visual','google-lens','google-lens-jp'].sort(), 'all adds visible IDs without discarding hidden selections');
+A.deepEqual([...runSelectionAction(['bing-visual','google-lens'], 'invert')].sort(), ['bing-visual','google-lens-jp'].sort(), 'invert toggles visible IDs and preserves hidden selections');
+A.deepEqual([...runSelectionAction(['bing-visual','google-lens'], 'clear')], ['bing-visual'], 'clear removes visible selections only');
