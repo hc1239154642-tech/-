@@ -9,7 +9,7 @@ js=Path(os.environ.get("JINGSOU_OPTIONS_SOURCE",root/"options.js")).read_text()
 transfer=Path(os.environ.get("JINGSOU_TRANSFER_SOURCE",root/"group-settings-transfer.js")).read_text()
 methods=js[js.index("function groupPathName("):js.index('$("#addKeywordGroup").addEventListener')]
 ids=js[js.index("const groupBuiltinIds="):js.index("function groupStatus(")]
-files=['engines.js','research/v4-visual-lab/catalog.js','research/v4-visual-lab/expansion.js','visual-v4/candidates.js','engine-registry.js','visual-v4/manual-handoff.js','visual-v4/api-review.js']
+files=['engines.js','research/v4-visual-lab/catalog.js','research/v4-visual-lab/expansion.js','visual-v4/candidates.js','engine-registry.js','visual-v4/manual-handoff.js','reverse-engine-order.js','engine-health.js','reverse-brand-order.js','visual-v4/api-review.js']
 source=js[js.index('function builtinManagementCatalog(){'):js.index('function filteredReverseEngines(){')]
 count=0
 with sync_playwright() as p:
@@ -18,6 +18,7 @@ with sync_playwright() as p:
   html=Path(os.environ['JINGSOU_BEFORE_GROUP']).read_text() if name=='group-management.html' and os.environ.get('JINGSOU_BEFORE_GROUP') else (root/name).read_text()
   scripts=re.findall(r'<script src="([^"]+)"',html)
   assert all(x in scripts for x in files), (name,'missing registry dependencies')
+  assert scripts.index('engine-health.js')<scripts.index('options.js') and scripts.index('reverse-brand-order.js')<scripts.index('options.js'), (name,'runtime dependencies must precede options.js')
   assert [scripts.index(x) for x in files]==sorted(scripts.index(x) for x in files) and scripts.index(files[-1])<scripts.index('options.js'),name
   g=b.new_page();errors=[];g.on('pageerror',lambda e:errors.append(str(e)));g.route('**/*',lambda r:r.abort());g.set_content(re.sub(r'<script\b[^>]*>.*?</script>|<link\b[^>]*>','',html,flags=re.S|re.I))
   assert g.locator('#importRawGroupSettings').count()==1,(name,'raw backup import control missing')

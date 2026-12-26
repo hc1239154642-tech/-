@@ -18,6 +18,13 @@ async function exercise(s,html,A){
  const singleRetry=s.slice(s.indexOf("async function retryFailedImage"),s.indexOf("function handleStorageUpdate"));
  A.match(singleRetry,/captureGalleryGeneration\(\)/);A.match(singleRetry,/!galleryGenerationIsCurrent\(generation\)/);
  A.match(singleRetry,/taskCreatedAt:generation\.createdAt/,"single retry submits the captured generation");
+ const sourceActionStart=s.indexOf('const topLeft = createCornerActions("corner-tl");');
+ const sourceActionEnd=s.indexOf('const topRight = createCornerActions("corner-tr");',sourceActionStart);
+ A.ok(sourceActionStart>=0&&sourceActionEnd>sourceActionStart,'top-left source action remains present');
+ const sourceAction=s.slice(sourceActionStart,sourceActionEnd);
+ A.ok(sourceAction.includes('createSourceLink(image,topLeftSource,"来源网址")')&&sourceAction.includes('bindCardNavigation(sourceLink,image,cardTaskId,cardCreatedAt,"source",topLeftSource)'),'来源网址 opens validated source page');
+ A.equal(sourceAction.includes('copyImageLink'),false,'来源网址 does not copy image CDN');
+ A.ok(sourceAction.includes('createUnavailableSourceBadge(image,"来源网址")'),'missing source stays explicitly unavailable');
  const ids=['newSearch','searchSelected','sendToKeyword','localHdRules','continueEngineResults','indexPublisherPages','calculateVisual','checkPixelDuplicates','resetPixelEvidence','verifyHighResolution','migrateSavedPhotoEvidence','download','learnSelectedGalleryImage','exportCurrentBugChain'];
  const scoped=new Set(['localHdRules','indexPublisherPages','calculateVisual','checkPixelDuplicates','resetPixelEvidence','verifyHighResolution']);
  const handlers={searchSelected:'searchSelected',sendToKeyword:'sendToKeywordSearch',download:'downloadSelected',exportCurrentBugChain:'exportCurrentBugChain'};

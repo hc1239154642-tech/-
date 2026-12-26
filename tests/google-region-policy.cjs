@@ -32,6 +32,17 @@ for(const row of rows){
   const unsafeLanguage=new URL(canonical);unsafeLanguage.searchParams.set('hl','../evil');
   A.equal(allowed(row,unsafeLanguage.href),false,'Google UI language token remains bounded: '+row.id);
  }
+ if(row.id==="google-lens"){
+  A.equal(allowed(row,"https://www.google.com.hk/"),false,"default Google entry does not inherit .com.hk without explicit market");
+ }else if(row.id!=="google-lens-hk"){
+  const normalizedAlias=new URL("https://www.google.com.hk/");
+  normalizedAlias.searchParams.set("hl","zh-HK");normalizedAlias.searchParams.set("gl",expected[row.id][2]);
+  A.equal(allowed(row,normalizedAlias.href),true,"signed-in .com.hk alias preserves selected market: "+row.id);
+  const initialAlias=new URL(normalizedAlias);initialAlias.searchParams.set("hl",expected[row.id][1]);
+  A.equal(allowed(row,initialAlias.href),true,"regional .com.hk entry preserves selected language and market: "+row.id);
+  const wrongAlias=new URL(normalizedAlias);wrongAlias.searchParams.set("gl","US");
+  A.equal(allowed(row,wrongAlias.href),false,".com.hk alias cannot change selected market: "+row.id);
+ }
 }
 A.equal(allowed(rows.find(x=>x.id==='google-lens-jp'),'https://www.google.com/?hl=ja&gl=JP'),true,'observed JP Google homepage accepted');
 const jp=rows.find(x=>x.id==='google-lens-jp');
@@ -57,6 +68,8 @@ A.equal(allowed(jp,'https://www.google.com/?hl=ja'),false,'shared Google host mi
 const visualEntry=fs.readFileSync('adapters/visual-entry.js','utf8');
 const uploadRuntime=fs.readFileSync('adapters/upload-runtime.js','utf8');
 A.ok(visualEntry.includes("input[type='file'][jsname='pvR4Pb']"),'Google exact input census recognizes pvR4Pb');
+A.ok(visualEntry.includes("input[type='file'][name='encoded_image']"),'Google probe recognizes the observed encoded_image file input');
+A.ok(uploadRuntime.includes('input[type=file][name=encoded_image]'),'Google upload runtime accepts the observed encoded_image file input');
 A.ok(visualEntry.includes('String(node?.getAttribute?.("jsname")||"")==="pvR4Pb"'),'Google exact identity verifies jsname');
 A.ok(uploadRuntime.includes('input[type=file][jsname=pvR4Pb]'),'Google direct handoff accepts pvR4Pb');
 const uploadStart=background.indexOf('async function uploadSearchImage(');

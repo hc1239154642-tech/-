@@ -1301,19 +1301,22 @@ async function openEnginePage(engine) {
   const current=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
   const source=state.sourceImage,searchValue=state.searchValue,selected=JSON.stringify([...state.selected]);
   try {
-    if(state.taskId&&!isCustomReverseEngine(engine)&&["reverse","keyword"].includes(engine.category)){
+    if(state.taskId&&["reverse","keyword"].includes(engine.category)){
       const result=await chrome.runtime.sendMessage({type:"focusGalleryEnginePage",taskId,createdAt,engineId:engine.id});
       if(!current())return;
       if(!result?.ok)throw Error(result?.error||"无法打开搜索页");
       if(result.focused){$("#summary").textContent="已打开当前群组中的 "+engine.name;return;}
       if(result.busy){$("#summary").textContent=engine.name+" 正在启动，其他网站可继续搜索";return;}
-      return retryEngine(engine);
+      if(!isCustomReverseEngine(engine))return retryEngine(engine);
     }
     const value = await galleryEngineValue(engine);
     if(!current()||source!==state.sourceImage||searchValue!==state.searchValue||selected!==JSON.stringify([...state.selected]))return;
     if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于搜索的图片" : "没有可用于搜索的关键词");
     if (isCustomReverseEngine(engine)) {
-      const response = await chrome.runtime.sendMessage({ type: "openCustomReverseSearches", engineIds: [engine.id], value });
+      const response = await chrome.runtime.sendMessage({
+        type:"openCustomReverseSearches",engineIds:[engine.id],value,taskId,createdAt,
+        groupTitle:"镜搜 · 自定义搜图"
+      });
       if(current())$("#summary").textContent = customReverseSummary(response);
       return;
     }
@@ -2178,7 +2181,12 @@ function makeCard(image, index, fetchIndex=index) {
     info.append(trigger);
   }
   const topLeft = createCornerActions("corner-tl");
-  topLeft.append(createImageAction("复制链接", "复制图片链接", () => copyImageLink(image,cardTaskId,cardCreatedAt)));
+  const topLeftSource=getImageSourcePage(image);
+  if(topLeftSource){
+    const sourceLink=createSourceLink(image,topLeftSource,"来源网址");
+    bindCardNavigation(sourceLink,image,cardTaskId,cardCreatedAt,"source",topLeftSource);
+    topLeft.append(sourceLink);
+  }else topLeft.append(createUnavailableSourceBadge(image,"来源网址"));
   const topRight = createCornerActions("corner-tr");
   const detailPageCandidate=image.candidateKind==="detail-page-image";
   const originalLink = makeLink(image.originalUrl || image.url, detailPageCandidate?"详情页候选":"原图");
@@ -2416,8 +2424,8 @@ function positionSourceHoverTip(event,anchor){
 function hideSourceHoverTip(){
   if(sourceHoverTip)sourceHoverTip.hidden=true;
 }
-function createSourceLink(image,sourceUrl){
-  const link=makeLink(sourceUrl,"来源");
+function createSourceLink(image,sourceUrl,label="来源"){
+  const link=makeLink(sourceUrl,label);
   link.classList.add("image-source-link");
   const title=getSourceHoverTitle(image,sourceUrl);
   link.setAttribute("aria-label","来源："+title+"；点击打开 "+sourceUrl);
@@ -2546,12 +2554,12 @@ function createAssociatedInfo(image,taskId=state.taskId,createdAt=state.taskCrea
   return label;
 }
 
-function createUnavailableSourceBadge(image) {
+function createUnavailableSourceBadge(image,label="") {
   const element = document.createElement("span");
   element.className = "image-action-unavailable";
   const google = /^google-(?:[a-z]{2}-)?images$/.test(String(image?.engineId||"")) ||
     /^google-lens(?:-|$)/.test(String(image?.engineId||""));
-  element.textContent = google ? "Google 来源缺失" : "来源待获取";
+  element.textContent = label || (google ? "Google 来源缺失" : "来源待获取");
   element.title = google
     ? "Google 图片结果未提供可验证的来源网页 URL；不会用 Google 搜索页或图片 CDN 地址冒充来源。"
     : "该结果尚未提供可验证的来源网页地址，不能用搜索页伪装来源";
@@ -2647,28 +2655,6 @@ async function openCardHd(image,taskId=state.taskId,createdAt=state.taskCreatedA
     return true;
   }catch(error){if(context.taskCurrent())$("#summary").textContent=error.message||"打开高清候选失败";return false;}
 }
-async function copyImageLink(image,cardTaskId=state.taskId,cardCreatedAt=state.taskCreatedAt) {
-  const context=captureCardAction(image,cardTaskId,cardCreatedAt);
-  try{
-    const fresh=await context.reread();
-    if(!context.taskCurrent())return false;
-    if(!fresh){$("#summary").textContent="图库图片已变化，请重新选择后复制";return false;}
-    const link=getMaxUrlCandidates(fresh)[0]?.url;
-    if(!link){
-      $("#summary").textContent="此图片仅有本地 data:/blob: 数据，没有可复制的公开 HTTP(S) 图片地址。";
-      return false;
-    }
-    await navigator.clipboard.writeText(link);
-    if(!context.current())return false;
-    $("#summary").textContent="已复制当前图片的 "+(link===fresh.originalUrl?"原图":"候选")+" HTTP(S) 链接";
-    return true;
-  }catch(error){
-    if(context.taskCurrent())$("#summary").textContent=error.message||"复制图片链接失败";
-    return false;
-  }
-}
-
-
 // Do not treat a link merely named "original" as proof of high resolution.
 // The decision also prevents a verified smaller original from replacing a larger preview.
 async function searchImageMaxUrl(){

@@ -1344,9 +1344,97 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if (message.type === "openCustomReverseSearches") {
-    recoveryStartup.then(()=>admitSearchNetwork("custom:"+crypto.randomUUID(),()=>openCustomReverseSearches(message.engineIds, message.value, "", undefined, message.sourceUrl)))
-      .then(result => sendResponse({ok: true, ...result}))
-      .catch(error => sendResponse({ok: false, error: error.message}));
+    let gallerySender=false;
+    try{
+      const actual=new URL(_sender?.url||""),expected=new URL(chrome.runtime.getURL("gallery.html"));
+      gallerySender=_sender?.id===chrome.runtime.id&&Number.isInteger(_sender?.tab?.id)&&
+        actual.origin===expected.origin&&actual.pathname===expected.pathname&&
+        actual.searchParams.getAll("task").length===1&&actual.searchParams.get("task")===message.taskId;
+    }catch{}
+    if(message.taskId&&!gallerySender){sendResponse({ok:false,error:"CUSTOM_GALLERY_SENDER_INVALID"});return true;}
+    const groupKey=gallerySender?message.taskId:"";
+    const execute=async()=>{
+      if(!groupKey)return openCustomReverseSearches(message.engineIds,message.value,"","镜搜自定义搜索",message.sourceUrl);
+      if(!isGalleryRetryGeneration(message.createdAt))throw Error("GALLERY_TASK_GENERATION_INVALID");
+      const initial=await readGalleryTask(groupKey),generation=galleryRetryGeneration(initial,message.createdAt);
+      const galleryWindowId=await resolveRetryGalleryWindow(groupKey,_sender.tab.id);
+      if(!Number.isInteger(galleryWindowId))throw Error("ORIGINAL_TASK_WINDOW_UNAVAILABLE");
+      const confirmed=await confirmedGalleryTabs(initial);
+      const recovered=await recoverCollectorGroup(groupKey,confirmed,null,galleryWindowId,confirmed,null);
+      if(!Number.isInteger(recovered.windowId))throw Error("ORIGINAL_TASK_WINDOW_UNAVAILABLE");
+      collectorWindows.set(groupKey,recovered.windowId);
+      if(Number.isInteger(recovered.groupId))collectorGroups.set(groupKey,recovered.groupId);
+      const isCurrent=async()=>galleryGenerationMatches(await readGalleryTask(groupKey),groupKey,generation);
+      const persist=transform=>{
+        const pending=livePublishQueue.catch(()=>{}).then(async()=>{
+          for(let attempt=0;attempt<3;attempt++){
+            const current=await readGalleryTask(groupKey);
+            if(!galleryGenerationMatches(current,groupKey,generation))throw Error("SEARCH_TASK_CHANGED");
+            try{
+              const written=await writeGalleryTask({...transform(current),updatedAt:Date.now()},false,
+                row=>galleryGenerationMatches(row,groupKey,generation),{returnReadback:true});
+              if(!written||!galleryGenerationMatches(written,groupKey,generation))
+                throw Error("CUSTOM_GALLERY_WRITE_READBACK_MISSING");
+              return written;
+            }catch(error){
+              if(error?.message==="GALLERY_WRITE_REVISION_CONFLICT"&&attempt<2)continue;
+              throw error;
+            }
+          }
+          throw Error("CUSTOM_GALLERY_WRITE_CONFLICT");
+        });
+        livePublishQueue=pending;return pending;
+      };
+      const runtimeStatus=value=>["failed","cancelled","interrupted","partial"].includes(value)?value:
+        value==="queued"?"pending":"searching";
+      const options={
+        isCurrent,
+        onTabCreated:async(engine,tab)=>persist(current=>{
+          const previous=current.engineStatuses?.[engine.id]||{};
+          return {...current,engineTabs:{...(current.engineTabs||{}),[engine.id]:tab.id},
+            engineStatuses:{...(current.engineStatuses||{}),[engine.id]:{
+              ...previous,name:engine.name,status:"searching",stage:"CUSTOM_ENGINE_PAGE_OPENED"
+            }}};
+        }),
+        onRuntime:async(engine,managerJob)=>persist(current=>{
+          const previous=current.engineStatuses?.[engine.id]||{};
+          return {...current,engineStatuses:{...(current.engineStatuses||{}),[engine.id]:{
+            ...previous,name:engine.name,status:runtimeStatus(managerJob.state),
+            stage:managerJob.runtime?.events?.at(-1)?.phase||previous.stage||"CUSTOM_ENGINE_RUNNING",managerJob
+          }}};
+        }),
+        onResult:async(engine,tab,report,status,error)=>{
+          await persist(current=>{
+            const previous=current.engineStatuses?.[engine.id]||{},collected=new Map();
+            for(const image of current.images||[]){
+              if(image?.resultId)collected.set(image.resultId,image);
+              else appendUnmergedResult(collected,image,image?.engineId||"legacy",collected.size);
+            }
+            if(report?.cards?.length){
+              let runContext=null;
+              try{if(previous.managerJob)runContext=engineRunContextFromManager(previous.managerJob,groupKey,generation,engine.id,null);}catch{}
+              for(const image of report.cards)appendUnmergedResult(collected,image,engine.id,collected.size,runContext);
+            }
+            const count=[...collected.values()].filter(image=>image.engineId===engine.id).length;
+            const finalStatus=count?"partial":status==="failed"?"failed":status==="cancelled"?"cancelled":"interrupted";
+            return {...current,images:[...collected.values()],
+              engineTabs:Number.isInteger(tab?.id)?{...(current.engineTabs||{}),[engine.id]:tab.id}:current.engineTabs,
+              engineStatuses:{...(current.engineStatuses||{}),[engine.id]:{
+                ...previous,name:engine.name,status:finalStatus,count,
+                stage:count?"CUSTOM_RESULTS_STAGED":String(status||"").toUpperCase(),
+                diagnosis:count?"LEARNED_PREVIEWS_ONLY":status==="cancelled"?"USER_CANCELLED":"MANUAL_REVIEW_REQUIRED",
+                ...(error?.code?{errorCode:String(error.code).slice(0,80)}:{})
+              }}
+            };
+          });
+        }
+      };
+      return openCustomReverseSearches(message.engineIds,message.value,groupKey,
+        String(message.groupTitle||"镜搜 · 自定义搜图").slice(0,80),message.sourceUrl,options);
+    };
+    recoveryStartup.then(()=>admitSearchNetwork("custom:"+crypto.randomUUID(),execute))
+      .then(result=>sendResponse({ok:true,...result}))
+      .catch(error=>sendResponse({ok:false,error:error.message||"CUSTOM_SEARCH_FAILED"}));
     return true;
   }
   if (message.type === "openSearches" || message.type === "sequentialCollectSearches") {
@@ -1867,6 +1955,10 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
         tab = groupKey ? (await createCollectorTab(url, groupKey, groupTitle)).tab :
           await chrome.tabs.create({url, active: tabs.length === 0});
         tabs.push({tabId: tab.id, engineId: engine.id, engineName: engine.name, createdAt: Date.now(), origin});
+      }
+      if(groupKey){
+        if(!await traceCollectorTab(tab.id,groupKey,engine.id))throw Error("COLLECTOR_GROUP_UNAVAILABLE");
+        if(typeof options.onTabCreated==="function")await options.onTabCreated(engine,tab);
       }
       if (definition.mode === "assist") {
         if(!resumed)await waitForTabReady(tab.id,18000);
@@ -2832,7 +2924,9 @@ function allowedRegionalEntry(engine,url){
       // page. A result, account page, unknown query or changed market is not
       // permission to submit a new file.
       const exactGoogleMarket=google&&host(u.hostname)===host(home.hostname);
-      const sharedGoogleHome=google&&host(u.hostname)==="google.com"&&!exactGoogleMarket;
+      const normalizedGoogleHost=host(u.hostname);
+      const sharedGoogleHome=google&&["google.com","google.com.hk"].includes(normalizedGoogleHost)&&
+        !exactGoogleMarket&&(normalizedGoogleHost!=="google.com.hk"||home.searchParams.has("gl"));
       if(u.hash||home.protocol!=="https:"||home.port||home.username||home.password||(host(u.hostname)!==host(home.hostname)&&!sharedGoogleHome))return false;
       if(google&&(!/^(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(u.hostname)||u.pathname!=="/"))return false;
       if(bing&&(!/^(?:www\.)?bing\.com$/.test(u.hostname)||!/^\/images\/?$/.test(u.pathname)))return false;
@@ -2849,7 +2943,8 @@ function allowedRegionalEntry(engine,url){
           // A country-specific Google hostname is itself market evidence.
           // Google may omit "gl" on that canonical regional host.
           if(exactGoogleMarket)return actual.length===0||actual[0]===expected[0];
-          // Shared google.com cannot prove a market from its hostname.
+          // Shared google.com/.com.hk aliases cannot prove a market from the
+          // hostname; require the exact selected market parameter.
           return actual.length===expected.length&&actual[0]===expected[0];
         });
       }
@@ -3867,6 +3962,10 @@ async function readGalleryTask(taskId) {
   return saved.extractedImages?.taskId === taskId ? saved.extractedImages : null;
 }
 
+function stableGalleryStorageJson(value){
+  return JSON.stringify(value,(_key,row)=>row&&typeof row==="object"&&!Array.isArray(row)
+    ?Object.fromEntries(Object.keys(row).sort().map(key=>[key,row[key]])):row);
+}
 let galleryWriteQueue = Promise.resolve();
 function writeGalleryTask(snapshot, activate = false, canWrite = () => true, options = {}) {
   // Capture the caller's transaction state synchronously, before the async
@@ -3905,7 +4004,7 @@ function writeGalleryTask(snapshot, activate = false, canWrite = () => true, opt
     const writeAlias=activate||sameGeneration(alias);
     if(writeAlias)values.extractedImages=merged;
     const before=Object.fromEntries(Object.keys(values).filter(k=>Object.hasOwn(saved,k)).map(k=>[k,saved[k]]));
-    const stable=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+    const stable=stableGalleryStorageJson;
     try{
       await chrome.storage.local.set(values);
       const readback=(await chrome.storage.local.get(Object.keys(values)))||{};
@@ -4308,7 +4407,9 @@ async function focusGalleryEnginePage(taskId,engineId,createdAt=null){
   const task=await readGalleryTask(taskId);
   const generation=galleryRetryGeneration(task,createdAt);
   const sameTask=latest=>galleryGenerationMatches(latest,taskId,generation);
-  const engine=ENGINE_CATALOG.find(e=>e.id===engineId);
+  const savedCustom=await chrome.storage.local.get("customEngines");
+  const engine=ENGINE_CATALOG.find(e=>e.id===engineId)||
+    (Array.isArray(savedCustom.customEngines)?savedCustom.customEngines.find(e=>e?.id===engineId&&isCustomReverseEngine(e)):null);
   if(!engine)throw Error("UNKNOWN_ENGINE");
   const id=task.engineTabs?.[engineId];
   const tab=Number.isInteger(id)?await chrome.tabs.get(id).catch(()=>null):null;
@@ -4435,11 +4536,26 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
        false,row=>galleryGenerationMatches(row,taskId,galleryGeneration),{returnReadback:true});
       if(!written||!galleryGenerationMatches(written,taskId,galleryGeneration))throw Error("ENGINE_RUN_COMMIT_READBACK_MISSING");
       const accepted=written.engineStatuses?.[engine.id],acceptedJob=accepted?.managerJob;
-      if(acceptedJob?.runtimeVersion!==2||acceptedJob.runtime?.runId!==nextRun.runId||
-       acceptedJob.runtime.state!==nextRun.state||acceptedJob.runtime.updatedAt!==nextRun.updatedAt||
-       JSON.stringify(acceptedJob.runtime.evidenceRefs)!==JSON.stringify(nextRun.evidenceRefs)||
-       JSON.stringify((accepted.engineRunHistory||[]).map(row=>row.runId))!==JSON.stringify(engineRunHistory.map(row=>row.runId)))
-       throw Error("ENGINE_RUN_COMMIT_READBACK_MISMATCH");
+      const readbackMismatchFields=[];
+      if(acceptedJob?.runtimeVersion!==2)readbackMismatchFields.push("runtime-version");
+      if(acceptedJob?.runtime?.runId!==nextRun.runId)readbackMismatchFields.push("run-id");
+      if(acceptedJob?.runtime?.state!==nextRun.state)readbackMismatchFields.push("runtime-state");
+      if(acceptedJob?.runtime?.updatedAt!==nextRun.updatedAt)readbackMismatchFields.push("runtime-updated-at");
+      if(acceptedJob?.state!==JingSouTaskRuntime.managerStateFromRun(nextRun.state))readbackMismatchFields.push("manager-state");
+      if(acceptedJob?.attemptId!==nextRun.attemptId||acceptedJob?.engineRunId!==nextRun.engineRunId||
+         acceptedJob?.managerTaskId!==managerTaskId||acceptedJob?.managerGeneration!==group.generation)
+        readbackMismatchFields.push("manager-identity");
+      if(stableGalleryStorageJson(acceptedJob?.runtime?.evidenceRefs)!==stableGalleryStorageJson(nextRun.evidenceRefs))
+        readbackMismatchFields.push("evidence-refs");
+      if(JSON.stringify((accepted?.engineRunHistory||[]).map(row=>row.runId))!==JSON.stringify(engineRunHistory.map(row=>row.runId)))
+        readbackMismatchFields.push("attempt-history");
+      if(readbackMismatchFields.length){
+        console.warn("ENGINE_RUN_COMMIT_READBACK_MISMATCH",engine.id,readbackMismatchFields.join(","));
+        const mismatch=Error("ENGINE_RUN_COMMIT_READBACK_MISMATCH: "+readbackMismatchFields.join(","));
+        mismatch.code="ENGINE_RUN_COMMIT_READBACK_MISMATCH";
+        mismatch.details=readbackMismatchFields;
+        throw mismatch;
+      }
       if(committedManifest){
        const verifiedManifest=await digestEngineResultManifest(engine.id,written.images||[],runContext,"committed-image-set");
        if(verifiedManifest.sha256!==committedManifest.sha256||verifiedManifest.count!==committedManifest.count||
