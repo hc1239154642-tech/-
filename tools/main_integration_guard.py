@@ -16,11 +16,11 @@ ACTIVE_LEDGER_BASE_COMMIT = '5cec00f4ae2c7463fdd0a75837e28cf60e98e9d6'
 AUTHORIZED = {
     'engine-health.js': {
         'after': ('100644', 'ebf05eb65a46d4b3decbca7535ffc72af1c831e5'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '6b007bee15b4c335dc43640d5e7da8ae54707c09')}],
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '4e2ce455b5b81d1d11e141621a1ecee1353a4686')}],
     },
     'reverse-brand-order.js': {
         'after': ('100644', '1f166b499d02023ceb95f54c5619328b38472f34'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '6b007bee15b4c335dc43640d5e7da8ae54707c09')}],
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '4e2ce455b5b81d1d11e141621a1ecee1353a4686')}],
     },
     'tests/bug-001-008-workspace-regression.cjs': {
         'before': ('100644', '5e177f40c1b76a77f18f580b9f3b1415af95cfae'),
@@ -1934,7 +1934,7 @@ AUTHORIZED = {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
         'after': ('100644', '72905a33c7b5d82ebd272e9548cedf8dd0d06d8d'),
         'tests': [
-            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '6b007bee15b4c335dc43640d5e7da8ae54707c09')},
+            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '4e2ce455b5b81d1d11e141621a1ecee1353a4686')},
             {'path': 'tests/main-v4-popup-clipboard-button.cjs', 'blob': ('100644', '887e17e84a2a2d5dbb4875e22473ffc3b129de28')},
             {'path': 'tests/main-v4-area-selection-pointer.cjs', 'blob': ('100644', '14641fc516efd1cf8facddb5b58858f7a675e7aa')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', 'b8f6d58375bd65a6b9eef70bfab1a045ec6503df')},
@@ -1951,13 +1951,13 @@ AUTHORIZED = {
 
     },
     'options.html': {
-        'after': ('100644', '564efe901d4a2abf4cc857f0d0c01a5f7fb8ee58'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '6b007bee15b4c335dc43640d5e7da8ae54707c09')}],
+        'after': ('100644', '70adeda01167561428fdce74e71a58a5dc0f4da6'),
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '4e2ce455b5b81d1d11e141621a1ecee1353a4686')}],
     },
     'options.js': {
-        'after': ('100644', '9aa667726d44cabd342eda3f6e54b0ad7dc6e6f8'),
+        'after': ('100644', 'f39f84a2004cad2142df2b0e70a22e6707f945bb'),
         'tests': [
-            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '6b007bee15b4c335dc43640d5e7da8ae54707c09')},
+            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '4e2ce455b5b81d1d11e141621a1ecee1353a4686')},
             {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '8f216707d3bae4791ce3a4d245bd53075aecde52')},
         ],
     },
@@ -2797,9 +2797,9 @@ AUTHORIZED = {
     },
     'tests/104-engine-catalog-parity.cjs': {
         'before': ('100644', '90fe57056fb364b4c64aad214ac13eb72a714645'),
-        'after': ('100644', '6b007bee15b4c335dc43640d5e7da8ae54707c09'),
+        'after': ('100644', '4e2ce455b5b81d1d11e141621a1ecee1353a4686'),
         'test': 'tests/104-engine-catalog-parity.cjs',
-        'test_blob': ('100644', '6b007bee15b4c335dc43640d5e7da8ae54707c09'),
+        'test_blob': ('100644', '4e2ce455b5b81d1d11e141621a1ecee1353a4686'),
 
 
 
@@ -2978,7 +2978,7 @@ AUTHORIZED = {
     'initial-site-config.js': {
         'before': ('100644', '6d69f4f13e9476e5652a6bfc6a53d25fdde9100e'),
         'after': ('100644', '086c56a67f62addef6e56b285e3c92907c474f1b'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '6b007bee15b4c335dc43640d5e7da8ae54707c09')}, {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', 'c395aa2a3f2d2b8fc433205a91de6a8be067846a')}],
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '4e2ce455b5b81d1d11e141621a1ecee1353a4686')}, {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', 'c395aa2a3f2d2b8fc433205a91de6a8be067846a')}],
 
 
 
@@ -3417,7 +3417,7 @@ AUTHORIZED = {
     },
     'options.css': {
         'after': ('100644', 'bae02351123bb3d4e0c6929cc3ea415ff70b0ea8'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '6b007bee15b4c335dc43640d5e7da8ae54707c09')}],
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '4e2ce455b5b81d1d11e141621a1ecee1353a4686')}],
     },
     'tests/v4-r13-extraction-dom.py': {
         'before': ('100644', '8d0409ffa9dc16a9548a1c932875c86eb652c6a3'),

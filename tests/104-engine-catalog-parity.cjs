@@ -140,6 +140,11 @@ const recentHealth=healthModel.summarize([...healthLogs,{id:'old-y',engineId:'ya
 A.equal(recentHealth[0].attempts,5);
 A.equal(recentHealth[0].avgFirstResultMs,400);
 A.equal(recentHealth[0].avgResults,2);
+const optionsSource=fs.readFileSync(require.resolve('../options.js'),'utf8');
+const optionsHtml=fs.readFileSync(require.resolve('../options.html'),'utf8');
+A.match(optionsSource,/近14天/,'regional performance metrics disclose the rolling 14-day window');
+A.match(optionsHtml,/成功率不低于 60%/,'recommendation threshold is visible to users');
+A.match(optionsHtml,/不自动切换或隐藏引擎/,'performance recommendations never silently change engine visibility');
 const popupSource=fs.readFileSync(require.resolve('../popup.js'),'utf8');
 const gallerySource=fs.readFileSync('gallery.js','utf8');
 const galleryHtml=fs.readFileSync('gallery.html','utf8');
