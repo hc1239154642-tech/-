@@ -1506,9 +1506,11 @@ async function retryEngine(engine,options={}) {
   if (isCustomReverseEngine(engine)) return openEnginePage(engine);
   const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
   const draft=state.rotationDraft,source=state.sourceImage,searchValue=state.searchValue,override=state.engineSourceOverrides?.[engine.id];
+  const selectedSnapshot=options.valueOverride!==undefined?JSON.stringify([...state.selected]):null;
   const current=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt&&
     draft===state.rotationDraft&&source===state.sourceImage&&searchValue===state.searchValue&&
-    override===state.engineSourceOverrides?.[engine.id];
+    override===state.engineSourceOverrides?.[engine.id]&&
+    (selectedSnapshot===null||selectedSnapshot===JSON.stringify([...state.selected]));
   if(!taskId){$("#summary").textContent="当前图库没有有效任务，无法重搜。";return;}
   if(!Number.isSafeInteger(createdAt)||createdAt<0){$("#summary").textContent="图库任务代次无效，已拒绝重搜。";return;}
   const rotation=draft&&draft.task===taskId&&draft.generation===createdAt?
