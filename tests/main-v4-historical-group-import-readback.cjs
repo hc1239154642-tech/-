@@ -40,7 +40,7 @@ async function test(mode){let disk=structuredClone(initial),writes=[],approved=t
  A.match(source,/function saveReverseEngineEnabled/);
  A.match(source,/function saveReverseBrandEnabled/);
  A.match(source,/preferredEngineId/);
- A.match(source,/regionCandidate===true/);
+ A.match(source,/regionCandidate===true/);A.match(source,/legacyAliasOf/);
 console.log('PASS actual options import waits for verified snapshot and config before reporting success');
  const validationStart=source.indexOf('function isCustomEngineRecord('),validationEnd=source.indexOf('function setCustomEngineStorageWarning(',validationStart);
  A.ok(validationStart>=0&&validationEnd>validationStart,'custom site storage validators are present');

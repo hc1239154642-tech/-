@@ -1335,10 +1335,10 @@ function renderReverseBrandManager(){
   const name=document.createElement("strong");name.textContent=String(index+1)+". "+meta.name;
   const detail=document.createElement("small");detail.textContent="品牌顺序 · 地区顺序独立管理";
   info.append(name,detail);
-  const engines=catalog.filter(e=>model.brandOf(e)===brand);
+  const engines=catalog.filter(e=>model.brandOf(e)===brand&&!e.legacyAliasOf);
   const select=document.createElement("select");select.setAttribute("aria-label",meta.name+"常用地区引擎");
   for(const engine of engines){const option=document.createElement("option");option.value=engine.id;option.textContent=engine.name+(engine.regionCandidate?"（待核验）":"");option.disabled=engine.regionCandidate===true;select.append(option);}
-  const preferred=engines.some(e=>e.id===preferredReverseEngines[brand]&&e.regionCandidate!==true)?preferredReverseEngines[brand]:meta.primary;
+  const preferred=engines.some(e=>e.id===preferredReverseEngines[brand]&&e.regionCandidate!==true&&!e.legacyAliasOf)?preferredReverseEngines[brand]:meta.primary;
   select.value=preferred;
   select.addEventListener("change",()=>void savePreferredReverseEngine(brand,select.value));
   const metric=document.createElement("small");metric.className="reverse-brand-metric";
@@ -1346,7 +1346,7 @@ function renderReverseBrandManager(){
   const avg=samples?Math.round((Number(stats.totalFirstResultMs)||0)/samples):null;
   const avgDuration=attempts?Math.round((Number(stats.totalDurationMs)||0)/attempts):null;
   const avgResults=attempts?((Number(stats.totalResults)||0)/attempts).toFixed(1):null;
-  metric.textContent=attempts?("有效尝试 "+attempts+" · 成功率 "+Math.round(successes/attempts*100)+"% · 首图 "+(avg?avg+" ms":"样本不足")+" · 完成 "+(avgDuration?avgDuration+" ms":"—")+" · 平均结果 "+(avgResults??"—")):"尚无性能样本";
+  metric.textContent=(enabledReverseEngines.includes(preferred)?"已启用":"当前未启用")+" · "+(attempts?("有效尝试 "+attempts+" · 成功率 "+Math.round(successes/attempts*100)+"% · 首图 "+(avg?avg+" ms":"样本不足")+" · 完成 "+(avgDuration?avgDuration+" ms":"—")+" · 平均结果 "+(avgResults??"—")):"尚无性能样本");
   const rec=recommendations[brand];
   const recLabel=document.createElement("small");recLabel.className="reverse-brand-recommendation";
   recLabel.textContent=rec?.engineId?("性能推荐："+(engines.find(e=>e.id===rec.engineId)?.name||rec.engineId)+" · 首图 "+rec.avgFirstResultMs+" ms · 成功率 "+Math.round(rec.successRate*100)+"%"):"性能推荐：样本不足（至少 5 次有效首图样本）";
@@ -1399,14 +1399,14 @@ async function saveBrandState(nextBrands,nextPreferred,preferredOrder=null,prefe
 function saveReverseBrandOrder(next){return saveBrandState(next,preferredReverseEngines);}
 function savePreferredReverseEngine(brand,engineId){
  const engine=reverseCatalog().find(e=>e.id===engineId);
- if(!engine||engine.regionCandidate===true||JingSouReverseBrand.brandOf(engine)!==brand){$("#reverseBrandStatus").textContent="该地区入口尚待核验，不能设为常用引擎";return;}
+ if(!engine||engine.regionCandidate===true||engine.legacyAliasOf||JingSouReverseBrand.brandOf(engine)!==brand){$("#reverseBrandStatus").textContent="该地区入口尚待核验，不能设为常用引擎";return;}
  const preferred={...preferredReverseEngines,[brand]:engineId};
  const next=JingSouReverseBrand.movePreferred(reverseEngineOrder,reverseCatalog(),brand,engineId);
  return saveBrandState(reverseBrandOrder,preferred,next,engineId);
 }
 async function saveReverseEngineEnabled(engineId,enabled){
  const engine=reverseCatalog().find(e=>e.id===engineId);
- if(!engine||engine.regionCandidate===true){renderReverseBrandManager();return;}
+ if(!engine||engine.regionCandidate===true||engine.legacyAliasOf){renderReverseBrandManager();return;}
  try{
   await navigator.locks.request("jingsou-custom-engines",async()=>{
    const saved=await chrome.storage.local.get("enabled"),current=saved.enabled&&typeof saved.enabled==="object"?saved.enabled:{};
@@ -1421,7 +1421,7 @@ async function saveReverseEngineEnabled(engineId,enabled){
  }catch(error){$("#reverseBrandStatus").textContent="地区启停保存失败："+String(error.message||error);renderReverseBrandManager();}
 }
 async function saveReverseBrandEnabled(brand,enabled){
- const engines=reverseCatalog().filter(e=>JingSouReverseBrand.brandOf(e)===brand&&e.regionCandidate!==true);
+ const engines=reverseCatalog().filter(e=>JingSouReverseBrand.brandOf(e)===brand&&e.regionCandidate!==true&&!e.legacyAliasOf);
  try{
   await navigator.locks.request("jingsou-custom-engines",async()=>{
    const saved=await chrome.storage.local.get("enabled"),current=saved.enabled&&typeof saved.enabled==="object"?saved.enabled:{};
@@ -1627,10 +1627,10 @@ function renderReverseOrder(){
    const label=document.createElement("span");label.className="reverse-order-name";label.textContent=engine.name;label.title=engine.name;
    const source=document.createElement("small");source.textContent=(JingSouReverseBrand.brandOf(engine.id)||"其他")+" · "+(engine.id.startsWith("custom-")?"自定义":"内置");
    const up=document.createElement("button");up.type="button";up.textContent="↑";up.dataset.sortAction="single-up";
-   up.setAttribute("aria-label","上移 "+engine.name);up.disabled=i===0||reverseSortBusy;
+   up.setAttribute("aria-label","上移 "+engine.name);up.disabled=i===0||reverseSortBusy||JingSouReverseBrand.brandOf(engines[i-1])!==JingSouReverseBrand.brandOf(engine);
    up.addEventListener("click",()=>void applyReverseSort(JingSouReverseOrder.shift(reverseEngineOrder,reverseCatalog(),engine.id,-1)));
    const down=document.createElement("button");down.type="button";down.textContent="↓";down.dataset.sortAction="single-down";
-   down.setAttribute("aria-label","下移 "+engine.name);down.disabled=i===engines.length-1||reverseSortBusy;
+   down.setAttribute("aria-label","下移 "+engine.name);down.disabled=i===engines.length-1||reverseSortBusy||JingSouReverseBrand.brandOf(engines[i+1])!==JingSouReverseBrand.brandOf(engine);
    down.addEventListener("click",()=>void applyReverseSort(JingSouReverseOrder.shift(reverseEngineOrder,reverseCatalog(),engine.id,1)));
    row.addEventListener("click",event=>{
     if(event.target.closest("button,input"))return;

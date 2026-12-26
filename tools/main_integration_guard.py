@@ -15,7 +15,7 @@ ACTIVE_LEDGER_BASE_COMMIT = '5cec00f4ae2c7463fdd0a75837e28cf60e98e9d6'
 
 AUTHORIZED = {
     'reverse-brand-order.js': {
-        'after': ('100644', 'd7021bbb5d8b3459bc41e7d27ef0191b04e4e19e'),
+        'after': ('100644', 'b7bf0a2e80b1296b9ad711212760a57d3146fb5c'),
         'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '031340831fa217b64a3bcfdd839e8ed0c279ec89')}],
     },
     'tests/bug-001-008-workspace-regression.cjs': {
@@ -1815,7 +1815,7 @@ AUTHORIZED = {
         'after': ('100644', 'b47658e78e4606fb0342fb1fcadd56d740ef5189'),
         'tests': [
             {'path': 'tests/main-v4-group-registry-product-dom.py', 'blob': ('100644', 'c08d7b0c3fd8e0a0472174cce6e6aebe4b6d4c20')},
-            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', 'f07ef2cd0c4a008be7bf7f0c13486c87b70ad974')},
+            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '256a22fefca4fcb666eea166e2ddcb1b3560bef2')},
         ],
 
 
@@ -1951,10 +1951,10 @@ AUTHORIZED = {
         'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '031340831fa217b64a3bcfdd839e8ed0c279ec89')}],
     },
     'options.js': {
-        'after': ('100644', '550677e287359efe0e38cea4e1258fdd27325bf8'),
+        'after': ('100644', '50b663e89d13332fc56962bd8bbfd9b6beead52e'),
         'tests': [
             {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '031340831fa217b64a3bcfdd839e8ed0c279ec89')},
-            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', 'f07ef2cd0c4a008be7bf7f0c13486c87b70ad974')},
+            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '256a22fefca4fcb666eea166e2ddcb1b3560bef2')},
         ],
     },
     'group-management.html': {
