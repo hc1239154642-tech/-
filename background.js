@@ -4649,13 +4649,21 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
    if(!added.accepted)throw Error("GALLERY_RETRY_GROUP_NOT_ACCEPTING");
    const outcome=await added.jobPromise;
    if(outcome.outcome==="cancelled")throw Object.assign(Error("TASK_CANCELLED"),{code:"TASK_CANCELLED"});
-   if(outcome.outcome!=="positive"||outcome.error)throw Error(outcome.error||"GALLERY_RETRY_FAILED");
+   if(outcome.outcome!=="positive"||outcome.error){
+    const failure=Error(outcome.error||"GALLERY_RETRY_FAILED");
+    if(typeof outcome.errorCode==="string"&&outcome.errorCode)failure.code=outcome.errorCode;
+    if(Array.isArray(outcome.errorDetails))failure.details=outcome.errorDetails;
+    throw failure;
+   }
    if(cancelledGalleryRetryKeys.has(retryKey))throw Error("TASK_CANCELLED");
    if(!retryValue)throw Error("GALLERY_RETRY_FAILED");
    await persistManagerJobState("done",null,retryValue?.partial?"partial":null);
    return retryValue;
   } catch(error) {
    const state=error?.code==="TASK_CANCELLED"||error?.message==="TASK_CANCELLED"?"cancelled":"failed";
+   if(error?.code==="ENGINE_RUN_COMMIT_READBACK_MISMATCH")
+    void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"ENGINE_RUN_COMMIT_READBACK_MISMATCH",status:"failed",
+     errorCode:error.code,mismatchFields:Array.isArray(error.details)?error.details:[]}]);
    if(persistManagerJobState)await persistManagerJobState(state,error).catch(()=>{});
    throw error;
   } finally {
