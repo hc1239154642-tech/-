@@ -46,7 +46,7 @@ async function init() {
     }
     if(area==="local"&&changes.reverseEngineOrder){
       state.reverseEngineOrder=Array.isArray(changes.reverseEngineOrder.newValue)?changes.reverseEngineOrder.newValue:[];
-      if(state.tab==="reverse")renderEngines();
+      renderEngines();
     }
     if(area==="local"&&changes.enabled){
       const next=changes.enabled.newValue;
