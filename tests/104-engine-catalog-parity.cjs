@@ -141,6 +141,13 @@ A.equal(recentHealth[0].attempts,5);
 A.equal(recentHealth[0].avgFirstResultMs,400);
 A.equal(recentHealth[0].avgResults,2);
 const popupSource=fs.readFileSync(require.resolve('../popup.js'),'utf8');
+const gallerySource=fs.readFileSync('gallery.js','utf8');
+const galleryHtml=fs.readFileSync('gallery.html','utf8');
+A.match(gallerySource,/changes\.reverseBrandOrder/,'gallery refreshes on shared brand-order changes');
+A.match(gallerySource,/JingSouReverseBrand\.flatten\(/,'reverse gallery uses shared brand and regional ordering');
+A.match(gallerySource,/JingSouReverseBrand\.arrangeKeywordEngines\(/,'keyword gallery uses shared brand and regional ordering');
+A.match(galleryHtml,/<script src="reverse-brand-order\.js"><\/script>/,'gallery loads shared brand-order module before gallery.js');
+
 A.match(popupSource,/JingSouReverseBrand\.arrangeKeywordEngines/);
 A.match(popupSource,/JingSouReverseBrand\.flatten\(reverseEngines,state\.reverseEngineOrder,state\.reverseBrandOrder\)/,
  'reverse-image popup must apply brand and regional order, not the legacy flat sorter');

@@ -531,7 +531,7 @@ async function retryFailedImage(image,url,mode,button) {
 function handleStorageUpdate(changes, areaName) {
   if(areaName==="local"&&changes.jingsouLearnedPublicSizeRulesV1){globalThis.JingSouHDRules?.setLearnedSizeRules?.(changes.jingsouLearnedPublicSizeRulesV1.newValue);document.querySelector("#localHdDialog")?.remove();document.querySelector("#localHdBatchDialog")?.remove();}
   if (areaName !== "local") return;
-  if(changes.reverseEngineOrder||changes.customEngines||changes.enabled||changes.hiddenEngineKeys||changes.keywordGroups||changes.keywordBuiltinGroups){
+  if(changes.reverseEngineOrder||changes.reverseBrandOrder||changes.customEngines||changes.enabled||changes.hiddenEngineKeys||changes.keywordGroups||changes.keywordBuiltinGroups){
     void renderSourceConsole();
   }
   if (changes.downloadAudit) {
@@ -703,16 +703,27 @@ function bindEngineTileGestures(button,engine){
 async function renderSourceConsole() {
   const epoch=++sourceConsoleEpoch;
   renderReferencePreview();
-  const settings = await chrome.storage.local.get(["enabled", "customEngines", "reverseEngineOrder", "hiddenEngineKeys","keywordGroups","keywordBuiltinGroups"]);
+  const settings = await chrome.storage.local.get(["enabled", "customEngines", "reverseEngineOrder", "reverseBrandOrder", "hiddenEngineKeys","keywordGroups","keywordBuiltinGroups"]);
   if(epoch!==sourceConsoleEpoch)return;
   const catalog=JingSouKeywordEngineSelection.prepareCatalog(
     ENGINE_CATALOG,
     settings.customEngines,
     ["reverse","keyword","design"]
   );
+  const reverseEngines=JingSouReverseBrand.flatten(
+    catalog.filter(engine=>engine.category==="reverse"),
+    settings.reverseEngineOrder,
+    settings.reverseBrandOrder
+  );
+  const keywordEngines=JingSouReverseBrand.arrangeKeywordEngines(
+    catalog.filter(engine=>engine.category==="keyword"),
+    settings.reverseBrandOrder,
+    settings.reverseEngineOrder
+  );
   state.engineCatalog=[
-    ...JingSouReverseOrder.arrange(catalog,settings.reverseEngineOrder),
-    ...catalog.filter(engine=>engine.category!=="reverse")
+    ...reverseEngines.map(id=>catalog.find(engine=>engine.id===id)).filter(Boolean),
+    ...keywordEngines,
+    ...catalog.filter(engine=>engine.category==="design")
   ];
   const textTask=["keyword","design"].includes(state.engineCategory);
   const enabled = textTask?[...(settings.enabled?.keyword||DEFAULT_ENABLED.keyword||[]),
