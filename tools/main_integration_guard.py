@@ -1462,7 +1462,7 @@ AUTHORIZED = {
     },
     'diagnostic-bugchain.js': {
         'before': ('100644', 'a6c2c83f55efe4a9f4a39025cbcc9964affe9491'),
-        'after': ('100644', '033c6b7bbe96ae34948cfd3fbe2cfee5067f36d9'),
+        'after': ('100644', '603d84948a8da1b6f0355d257a414bfb2b680543'),
         'tests': [
             {'path': 'tests/main-v4-selected-image-preparer-dimensions.cjs', 'blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d')},
             {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
@@ -2508,7 +2508,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'cbaa0d8deaae3c54a9ab93765fdef68d177ebc1c'),
+        'after': ('100644', '971ede98b7d1303de50f69c1f112e105da5300a2'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', 'e2c39db5a81b4c438434c17427f871c8813e7eae')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', 'd5bd1f369eec7b9c3cd028d1571ee5e3d383a19f')},
