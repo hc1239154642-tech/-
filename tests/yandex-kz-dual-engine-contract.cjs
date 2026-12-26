@@ -60,6 +60,9 @@ A.equal(readiness.plan({engine:alias,capability:capabilities.describe(alias),loc
 const resultUrl='https://yandex.kz/images/search?cbir_id=sample_123&url=https%3A%2F%2Fexample.org%2Fa.jpg';
 A.equal(context.JingSouResultReadiness.resultRoute('yandex-kz',resultUrl),true);
 A.equal(context.JingSouResultReadiness.resultRoute('yandex-kz-reverse-images',resultUrl),true);
+const wwwResultUrl='https://www.yandex.kz/images/search?cbir_id=sample_123&url=https%3A%2F%2Fexample.org%2Fa.jpg';
+for(const id of ['yandex-kz','yandex-kz-reverse-images'])A.equal(context.JingSouResultReadiness.resultRoute(id,wwwResultUrl),true,id+' accepts the www KZ result host');
+A.equal(context.JingSouResultReadiness.resultRoute('yandex-kz','https://www.yandex.com/images/search?cbir_id=sample_123'),false,'KZ result identity does not broaden to another Yandex region');
 A.equal(context.JingSouResultReadiness.resultRoute('yandex-kz-reverse-images','https://yandex.com/images/search?cbir_id=sample_123'),false);
 const background=fs.readFileSync('background.js','utf8');
 const gallery=fs.readFileSync('gallery.js','utf8');
