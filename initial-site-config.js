@@ -131,27 +131,26 @@ function migrateFactoryReverseDefaults(current){
  const preferredYandex=typeof preferred.yandex==="string"&&/^yandex(?:-[a-z0-9-]+)?$/.test(preferred.yandex)?preferred.yandex:"yandex-kz";
  const targetEnabled=["google-lens","bing-visual",preferredYandex,"pinterest-lens"];
  const oldEnabled=["google-lens","pinterest-lens","yandex","bing-visual"],priorEnabled=["google-lens","bing-visual","yandex","pinterest-lens"];
- if(enabled&&Array.isArray(enabled.reverse)&&(JSON.stringify(enabled.reverse)===JSON.stringify(oldEnabled)||JSON.stringify(enabled.reverse)===JSON.stringify(priorEnabled)))patch.enabled={...enabled,reverse:targetEnabled};
+ const isFactoryEnabled=!!enabled&&Array.isArray(enabled.reverse)&&(JSON.stringify(enabled.reverse)===JSON.stringify(oldEnabled)||JSON.stringify(enabled.reverse)===JSON.stringify(priorEnabled));
+ if(isFactoryEnabled)patch.enabled={...enabled,reverse:targetEnabled};
  const order=current?.reverseEngineOrder,priorFactoryOrder=defaults.reverseEngineOrder.slice();
  const kzIndex=priorFactoryOrder.indexOf("yandex-kz"),trIndex=priorFactoryOrder.indexOf("yandex-tr"),internationalIndex=priorFactoryOrder.indexOf("yandex");
  if(kzIndex>=0&&trIndex>=0&&internationalIndex>=0){priorFactoryOrder[kzIndex]="yandex";priorFactoryOrder[trIndex]="yandex-kz";priorFactoryOrder[internationalIndex]="yandex-tr";}
  const legacyFactoryOrder=["google-lens","pinterest-lens","yandex","bing-visual","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au","yandex-tr","yandex-kz","yandex-kz-reverse-images","yandex-ru","yandex-by","yandex-uz","yandex-az","yandex-ge","yandex-md","yandex-am","pinterest-lens-de","pinterest-lens-uk","pinterest-lens-us","pinterest-lens-fr","pinterest-lens-jp","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk","lenso","baidu","tineye","lianty","saucenao","ascii2d","iqdb","3d66-image","znzmo-visual","jjkjnet-visual","sogou-visual"];
  const isLegacyFactoryOrder=Array.isArray(order)&&JSON.stringify(order)===JSON.stringify(legacyFactoryOrder);
  const isPriorFactoryOrder=Array.isArray(order)&&JSON.stringify(order)===JSON.stringify(priorFactoryOrder);
+ const isFactoryProfile=isFactoryEnabled||isLegacyFactoryOrder||isPriorFactoryOrder;
  if(isLegacyFactoryOrder||isPriorFactoryOrder){
-  const brand=id=>id==="google-lens"||id.startsWith("google-lens-")?"google":
-   id==="bing-visual"||id.startsWith("bing-visual-")?"bing":
-   id==="yandex"||id.startsWith("yandex-")?"yandex":
-   id==="pinterest-lens"||id.startsWith("pinterest-lens-")?"pinterest":"other";
+  const brand=id=>id==="google-lens"||id.startsWith("google-lens-")?"google":id==="bing-visual"||id.startsWith("bing-visual-")?"bing":id==="yandex"||id.startsWith("yandex-")?"yandex":id==="pinterest-lens"||id.startsWith("pinterest-lens-")?"pinterest":"other";
   const rank={google:0,bing:1,yandex:2,pinterest:3,other:4};
   const yandexRank=id=>id===preferredYandex?0:id==="yandex-kz"?1:id==="yandex-tr"?2:id==="yandex"?3:4;
-  patch.reverseEngineOrder=order.map((id,index)=>({id,index})).sort((a,b)=>
-   rank[brand(a.id)]-rank[brand(b.id)]||
-   (brand(a.id)==="yandex"?yandexRank(a.id)-yandexRank(b.id):0)||a.index-b.index).map(x=>x.id);
+  patch.reverseEngineOrder=order.map((id,index)=>({id,index})).sort((a,b)=>rank[brand(a.id)]-rank[brand(b.id)]||(brand(a.id)==="yandex"?yandexRank(a.id)-yandexRank(b.id):0)||a.index-b.index).map(x=>x.id);
  }
- if(!Array.isArray(current?.reverseBrandOrder))patch.reverseBrandOrder=["google","bing","yandex","pinterest"];
- const preferredDefaults={google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"},mergedPreferred={...preferredDefaults,...preferred};
- if(Object.keys(preferredDefaults).some(key=>typeof preferred[key]!=="string"||!preferred[key].length))patch.preferredReverseEngines=mergedPreferred;
+ if(isFactoryProfile){
+  if(!Array.isArray(current?.reverseBrandOrder))patch.reverseBrandOrder=["google","bing","yandex","pinterest"];
+  const preferredDefaults={google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"},mergedPreferred={...preferredDefaults,...preferred};
+  if(Object.keys(preferredDefaults).some(key=>typeof preferred[key]!=="string"||!preferred[key].length))patch.preferredReverseEngines=mergedPreferred;
+ }
  return patch;
 }
 const api={defaults,missingInitialConfig,migrateFactoryReverseDefaults};if(typeof module==="object"&&module.exports)module.exports=api;root.JingSouInitialSites=api;})(globalThis);

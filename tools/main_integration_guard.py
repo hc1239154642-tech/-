@@ -967,9 +967,9 @@ AUTHORIZED = {
     },
     'tests/host-bug-001-011.cjs': {
         'before': ('100644', '05367acd0f37af9f3c9172237381cad72a6c14b2'),
-        'after': ('100644', '6e8faf138890072c93701e38d4e0eb4c60c13431'),
+        'after': ('100644', 'd9a7bd82d505579b1ffec670bc3dcb5a4724ac41'),
         'test': 'tests/host-bug-001-011.cjs',
-        'test_blob': ('100644', '6e8faf138890072c93701e38d4e0eb4c60c13431'),
+        'test_blob': ('100644', 'd9a7bd82d505579b1ffec670bc3dcb5a4724ac41'),
 
 
 
@@ -1629,8 +1629,8 @@ AUTHORIZED = {
     },
     'engines.js': {
         'before': ('100644', '56240d9f67c95fb7489d97397e20e543454e4e45'),
-        'after': ('100644', '3757c2a2cd71a5f25b40f987d3e5ea4488fafa64'),
-        'tests': [{'path': 'tests/m148-learned-upload-rule-productization.cjs', 'blob': ('100644', '9f985f6d2103d96d4f5e2f057c7db92c3be4939f')}, {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', '37926c6e0d13f5f7e10ab3db3230ed0a0f612e6e')}],
+        'after': ('100644', '869b90d2d4dbe0201630de74563cb1c614723c96'),
+        'tests': [{'path': 'tests/m148-learned-upload-rule-productization.cjs', 'blob': ('100644', '9f985f6d2103d96d4f5e2f057c7db92c3be4939f')}, {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', 'debd77076d94cc224e12d57f8385ee829e0a7ec5')}],
 
 
 
@@ -2008,7 +2008,7 @@ AUTHORIZED = {
         'before': ('100644', '1bb0e741c79c5edda18323060c9e987e19c6f719'),
         'after': ('100644', 'b1a38287af85660bc23c3c1fcbf01de8fbcf5a30'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', '37926c6e0d13f5f7e10ab3db3230ed0a0f612e6e'),
+        'test_blob': ('100644', 'debd77076d94cc224e12d57f8385ee829e0a7ec5'),
 
 
 
@@ -2512,7 +2512,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', 'e2c39db5a81b4c438434c17427f871c8813e7eae')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', 'd5bd1f369eec7b9c3cd028d1571ee5e3d383a19f')},
-            {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', '37926c6e0d13f5f7e10ab3db3230ed0a0f612e6e')},
+            {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', 'debd77076d94cc224e12d57f8385ee829e0a7ec5')},
             {'path': 'tests/bug014-f4-permission.cjs', 'blob': ('100644', '0774dc71f5c01ad53de9389c44a424988f727239')},
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '7f07809ecea0a1f2ee98aa976279b338478b6158')},
             {'path': 'tests/main-v4-pinterest-continuation-performance.cjs', 'blob': ('100644', '84a0c3fd433eb3a1e7a747a9a9f35254bd7e62c9')},
@@ -2977,8 +2977,8 @@ AUTHORIZED = {
     },
     'initial-site-config.js': {
         'before': ('100644', '6d69f4f13e9476e5652a6bfc6a53d25fdde9100e'),
-        'after': ('100644', '265b47d6582407c5866b2ad16778baffe1fd6547'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'ca9ba0614f13744ba840018b87c7593fe43051b6')}, {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', '37926c6e0d13f5f7e10ab3db3230ed0a0f612e6e')}],
+        'after': ('100644', '705926a4a8b97f0e3c7c011d04ac1f8d2b74e626'),
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'ca9ba0614f13744ba840018b87c7593fe43051b6')}, {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', 'debd77076d94cc224e12d57f8385ee829e0a7ec5')}],
 
 
 
@@ -3205,7 +3205,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '9949e28fbac9172e5d87300ebd61f833d26c63c4'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', '37926c6e0d13f5f7e10ab3db3230ed0a0f612e6e'),
+        'test_blob': ('100644', 'debd77076d94cc224e12d57f8385ee829e0a7ec5'),
 
 
     },
@@ -3213,7 +3213,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '96857d3bc4b21b644f8dd7aa928737f18cf05be7'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', '37926c6e0d13f5f7e10ab3db3230ed0a0f612e6e'),
+        'test_blob': ('100644', 'debd77076d94cc224e12d57f8385ee829e0a7ec5'),
 
 
     },
@@ -3221,15 +3221,15 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '57fd3bbdc4056ea9d20c3036e09d43d3d50178cf'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', '37926c6e0d13f5f7e10ab3db3230ed0a0f612e6e'),
+        'test_blob': ('100644', 'debd77076d94cc224e12d57f8385ee829e0a7ec5'),
 
 
     },
     'tests/yandex-kz-dual-engine-contract.cjs': {
         'before': None,
-        'after': ('100644', '37926c6e0d13f5f7e10ab3db3230ed0a0f612e6e'),
+        'after': ('100644', 'debd77076d94cc224e12d57f8385ee829e0a7ec5'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', '37926c6e0d13f5f7e10ab3db3230ed0a0f612e6e'),
+        'test_blob': ('100644', 'debd77076d94cc224e12d57f8385ee829e0a7ec5'),
 
 
     },
@@ -3256,9 +3256,9 @@ AUTHORIZED = {
     },
     'tests/engine-icon-coverage.cjs': {
         'before': ('100644', '6c5ae1f39851ac49ba0b17173ca789ee1afd3a30'),
-        'after': ('100644', 'bd7068b2315404cb9bb51a30334d759c362a8d86'),
+        'after': ('100644', '7871491af1986d3de70712104b3aa1fd65ed52ea'),
         'test': 'tests/engine-icon-coverage.cjs',
-        'test_blob': ('100644', 'bd7068b2315404cb9bb51a30334d759c362a8d86'),
+        'test_blob': ('100644', '7871491af1986d3de70712104b3aa1fd65ed52ea'),
 
     },
 
@@ -3312,7 +3312,7 @@ AUTHORIZED = {
     'LICENSES/ENGINE-ICON-PROVENANCE.json': {
         'before': ('100644', 'ff1f516612bf3b9894d35a562656e4b99e251b09'),
         'after': ('100644', 'ee702f57188093440b49b57030186cc1355818da'),
-        'tests': [{'path':'tests/engine-icon-coverage.cjs','blob':('100644','bd7068b2315404cb9bb51a30334d759c362a8d86')},{'path':'tests/yandex-kz-dual-engine-contract.cjs','blob':('100644','37926c6e0d13f5f7e10ab3db3230ed0a0f612e6e')}],
+        'tests': [{'path':'tests/engine-icon-coverage.cjs','blob':('100644','7871491af1986d3de70712104b3aa1fd65ed52ea')},{'path':'tests/yandex-kz-dual-engine-contract.cjs','blob':('100644','debd77076d94cc224e12d57f8385ee829e0a7ec5')}],
 
     },
     'tests/104-engine-keyword-result-probe-contract.cjs': {
@@ -3514,7 +3514,7 @@ PINNED_FILES = (
     ('tests/main-v4-legacy-2541f872.cjs', 'c304468bc0911ab6cc4ff9bf9dcfc24263c7dc48'),
     ('tests/main-v4-legacy-15a530f9.cjs', '81bab7f5492cf320e3bbf2c49e916b8a76b8fd71'),
     ('tests/main-v4-legacy-53e94a20.cjs', '7f76728e14c84835b29641fa434ad003fcbe5315'),
-    ('tests/main-v4-legacy-24f3641f.cjs', '2eda794b54093b6a820e2308a39b647828e06cb3'),
+    ('tests/main-v4-legacy-24f3641f.cjs', '2ee931efa6a2111fd96166597a32961b33a054fb'),
     ('tests/main-v4-legacy-1c9df92e.cjs', '4850d2072b8ab140d54d7e37fea3b46d9357191c'),
     ('tests/main-v4-legacy-91c278d9.cjs', '6a9aca2c58b61c95aff8b98a0ec857813ff68046'),
     ('tests/main-v4-legacy-bf199538.cjs', 'f1636f7a9f905ca636af10f00d7dc141b801df0e'),

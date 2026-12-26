@@ -29,7 +29,7 @@ A.deepEqual(Array.from(customizedPatch.reverseBrandOrder),['google','bing','yand
 A.deepEqual({...customizedPatch.preferredReverseEngines},{google:'google-lens',bing:'bing-visual',yandex:'yandex-kz',pinterest:'pinterest-lens'});
 A.equal(catalog.length,105);
 const turkish=catalog.find(x=>x.id==='yandex-tr');
-A.equal(turkish.home,'https://www.yandex.com.tr/gorsel/search');
+A.equal(turkish.home,'https://yandex.com.tr/gorsel/');
 A.equal(turkish.template,'https://yandex.com.tr/gorsel/search?rpt=imageview&img_url={imageUrl}');
 const canonical=catalog.find(x=>x.id==='yandex-kz'),alias=catalog.find(x=>x.id==='yandex-kz-reverse-images'),keyword=catalog.find(x=>x.id==='yandex-kz-images');
 A.ok(canonical&&alias&&keyword);

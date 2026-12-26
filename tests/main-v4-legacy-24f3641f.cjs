@@ -47,7 +47,7 @@ test("UI wiring exists in both settings and popup, preserving storage categories
  const html=fs.readFileSync("popup.html","utf8");
  const groups=fs.readFileSync("group-management.html","utf8");
  const options=fs.readFileSync("options.js","utf8");
- assert.match(popup,/JingSouReverseOrder\.arrange\(jingsouVisibleEngines\(ENGINE_CATALOG\.concat\(state\.customEngines\),state\.hiddenEngineKeys\),state\.reverseEngineOrder\)/);
+ assert.match(popup,/JingSouReverseBrand\\.flatten\\(reverseEngines,state\\.reverseEngineOrder,state\\.reverseBrandOrder\\)/);
  assert.match(popup,/changes\.reverseEngineOrder/);
  assert.match(options,/function renderReverseOrder\(/);
  assert.match(options,/function saveReverseOrder\(/);
