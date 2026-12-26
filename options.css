@@ -129,3 +129,12 @@
 .reverse-brand-actions button{padding:6px 8px;font-size:11px;white-space:nowrap}
 .reverse-brand-metric,.reverse-brand-recommendation{grid-column:1/-1}
 @media(max-width:650px){.reverse-brand-row{grid-template-columns:minmax(0,1fr) auto}.reverse-brand-row select{grid-column:1/-1;grid-row:2}.reverse-brand-actions{grid-column:2;grid-row:1}.reverse-brand-metric,.reverse-brand-recommendation{grid-column:1/-1}}
+
+.reverse-brand-regions{grid-column:1/-1;margin-top:4px;padding-top:6px;border-top:1px solid var(--line)}
+.reverse-brand-regions>summary{cursor:pointer;font-size:11px;color:var(--muted);font-weight:600}
+.reverse-brand-region-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:5px;margin:7px 0}
+.reverse-brand-region{display:flex;align-items:center;gap:6px;min-width:0;font-size:11px;color:var(--text)}
+.reverse-brand-region input{width:14px;height:14px;flex:0 0 14px}
+.reverse-brand-region span{overflow-wrap:anywhere}
+.reverse-brand-bulk{display:flex;gap:6px;flex-wrap:wrap}
+.reverse-brand-bulk button{font-size:11px;padding:5px 8px}

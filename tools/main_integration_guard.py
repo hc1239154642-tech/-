@@ -15,7 +15,7 @@ ACTIVE_LEDGER_BASE_COMMIT = '5cec00f4ae2c7463fdd0a75837e28cf60e98e9d6'
 
 AUTHORIZED = {
     'reverse-brand-order.js': {
-        'after': ('100644', '286fcd3886903b77ea6d9e86ff53598b12ce3727'),
+        'after': ('100644', 'd7021bbb5d8b3459bc41e7d27ef0191b04e4e19e'),
         'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '031340831fa217b64a3bcfdd839e8ed0c279ec89')}],
     },
     'tests/bug-001-008-workspace-regression.cjs': {
@@ -1815,7 +1815,7 @@ AUTHORIZED = {
         'after': ('100644', 'b47658e78e4606fb0342fb1fcadd56d740ef5189'),
         'tests': [
             {'path': 'tests/main-v4-group-registry-product-dom.py', 'blob': ('100644', 'c08d7b0c3fd8e0a0472174cce6e6aebe4b6d4c20')},
-            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '24c900c8fdaaaf3aac237f9738880b0b16935193')},
+            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', 'f07ef2cd0c4a008be7bf7f0c13486c87b70ad974')},
         ],
 
 
@@ -1951,10 +1951,10 @@ AUTHORIZED = {
         'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '031340831fa217b64a3bcfdd839e8ed0c279ec89')}],
     },
     'options.js': {
-        'after': ('100644', '24fb70c272cf61b2d28f486d06d9dd0b61a52061'),
+        'after': ('100644', '550677e287359efe0e38cea4e1258fdd27325bf8'),
         'tests': [
             {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '031340831fa217b64a3bcfdd839e8ed0c279ec89')},
-            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '24c900c8fdaaaf3aac237f9738880b0b16935193')},
+            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', 'f07ef2cd0c4a008be7bf7f0c13486c87b70ad974')},
         ],
     },
     'group-management.html': {
@@ -3412,7 +3412,7 @@ AUTHORIZED = {
         'tests': [{'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '3906912c95bd2ea1d19ef755e12b43720bd6885d')}],
     },
     'options.css': {
-        'after': ('100644', 'a04dd21f553374597defc043d9230353ec6df2ab'),
+        'after': ('100644', 'bae02351123bb3d4e0c6929cc3ea415ff70b0ea8'),
         'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '031340831fa217b64a3bcfdd839e8ed0c279ec89')}],
     },
     'tests/v4-r13-extraction-dom.py': {

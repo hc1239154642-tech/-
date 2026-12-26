@@ -36,7 +36,12 @@ async function test(mode){let disk=structuredClone(initial),writes=[],approved=t
  A.throws(()=>T.normalize({schema:T.SCHEMA,data:{...portable.data,preferredReverseEngines:{yandex:'google-lens'}}},[]),/INVALID_PREFERRED_REVERSE_ENGINE/);
 
  const source=fs.readFileSync('options.js','utf8');A.match(source,/await navigator\.locks\.request\("jingsou-custom-engines",async\(\)=>\{[\s\S]*?await JingSouGroupTransfer\.commitLocalImport\(chrome\.storage\.local,current,next,\(\)=>pendingGroupSettings===approvedImport\)/);A.ok(source.indexOf('await JingSouGroupTransfer.commitLocalImport')<source.indexOf('customEngines=next.customEngines'));
- A.match(source,/normalizeRawStorageSnapshot/);A.match(source,/importRawGroupSettings/);A.match(source,/reverseBrandOrder/);A.match(source,/preferredReverseEngines/);console.log('PASS actual options import waits for verified snapshot and config before reporting success');
+ A.match(source,/normalizeRawStorageSnapshot/);A.match(source,/importRawGroupSettings/);A.match(source,/reverseBrandOrder/);A.match(source,/preferredReverseEngines/);
+ A.match(source,/function saveReverseEngineEnabled/);
+ A.match(source,/function saveReverseBrandEnabled/);
+ A.match(source,/preferredEngineId/);
+ A.match(source,/regionCandidate===true/);
+console.log('PASS actual options import waits for verified snapshot and config before reporting success');
  const validationStart=source.indexOf('function isCustomEngineRecord('),validationEnd=source.indexOf('function setCustomEngineStorageWarning(',validationStart);
  A.ok(validationStart>=0&&validationEnd>validationStart,'custom site storage validators are present');
  const validation=new Function(source.slice(validationStart,validationEnd)+'\nreturn {isCustomEngineRecord,isValidCustomEngineStorage,customEngineDisplayRows};')();

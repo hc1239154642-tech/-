@@ -89,7 +89,7 @@
  function summarize(health,engines,minAttempts=5){
   const result={};
   for(const brand of BRANDS){
-   const candidates=(engines||[]).filter(e=>brandOf(e)===brand.id).map(engine=>{
+   const candidates=(engines||[]).filter(e=>brandOf(e)===brand.id&&e.regionCandidate!==true).map(engine=>{
     const row=health?.[engine.id]||{},attempts=Number(row.attempts)||0;
     const successes=Number(row.successes)||0,firstSamples=Number(row.firstResultSamples)||0;
     const totalFirst=Number(row.totalFirstResultMs)||0,totalDuration=Number(row.totalDurationMs)||0;

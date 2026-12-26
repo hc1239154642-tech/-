@@ -1375,7 +1375,7 @@ function renderReverseBrandManager(){
   row.append(info,select,actions,metric,recLabel,regionDetails);return row;
  }));
 }
-async function saveBrandState(nextBrands,nextPreferred,preferredOrder=null){
+async function saveBrandState(nextBrands,nextPreferred,preferredOrder=null,preferredEngineId=null){
  const engines=reverseCatalog(),expected=JingSouReverseOrder.normalize(reverseEngineOrder,engines);
  let normalized,brands=JingSouReverseBrand.normalize(nextBrands),preferred={...nextPreferred};
  try{
@@ -1387,11 +1387,7 @@ async function saveBrandState(nextBrands,nextPreferred,preferredOrder=null){
    normalized=preferredOrder?JingSouReverseOrder.normalize(preferredOrder,live):JingSouReverseBrand.flatten(live,actual,brands);
    const nextEnabled={...(saved.enabled&&typeof saved.enabled==="object"?saved.enabled:{keyword:[],design:[],reverse:[]})};
    nextEnabled.reverse=Array.isArray(nextEnabled.reverse)?[...nextEnabled.reverse]:[];
-   if(preferredOrder&&typeof preferred.yandex==="string"){} 
-   if(preferredOrder){
-    const chosen=Object.entries(preferred).find(([key,value])=>value&&live.some(e=>e.id===value&&JingSouReverseBrand.brandOf(e)===key));
-    if(chosen&&!nextEnabled.reverse.includes(chosen[1]))nextEnabled.reverse.push(chosen[1]);
-   }
+   if(preferredEngineId&&!nextEnabled.reverse.includes(preferredEngineId))nextEnabled.reverse.push(preferredEngineId);
    await chrome.storage.local.set({reverseBrandOrder:brands,preferredReverseEngines:preferred,reverseEngineOrder:normalized,...(preferredOrder?{enabled:nextEnabled}:{})});
   });
  }catch(error){$("#reverseBrandStatus").textContent="保存失败："+String(error.message||error);return;}
@@ -1406,7 +1402,7 @@ function savePreferredReverseEngine(brand,engineId){
  if(!engine||engine.regionCandidate===true||JingSouReverseBrand.brandOf(engine)!==brand){$("#reverseBrandStatus").textContent="该地区入口尚待核验，不能设为常用引擎";return;}
  const preferred={...preferredReverseEngines,[brand]:engineId};
  const next=JingSouReverseBrand.movePreferred(reverseEngineOrder,reverseCatalog(),brand,engineId);
- return saveBrandState(reverseBrandOrder,preferred,next);
+ return saveBrandState(reverseBrandOrder,preferred,next,engineId);
 }
 async function saveReverseEngineEnabled(engineId,enabled){
  const engine=reverseCatalog().find(e=>e.id===engineId);
