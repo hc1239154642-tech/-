@@ -201,18 +201,15 @@ const gallerySource=fs.readFileSync(path.join(__dirname,'..','gallery.js'),'utf8
 const testSource=fs.readFileSync(__filename,'utf8');
 A.ok(testSource.indexOf("const background=fs.readFileSync(path.join(__dirname,'..','background.js'),'utf8');")<testSource.indexOf('background.includes('),
  'background source must be loaded before its first static contract assertion');
-const writerStart=background.indexOf('function writeGalleryTask(');
-const writerEnd=background.indexOf('\nfunction rollbackPendingGallery',writerStart);
-const writerSource=background.slice(writerStart,writerEnd);
-const canonicalComparatorStart=writerSource.indexOf('function stableGalleryStorageJson(');
-const canonicalComparatorEnd=writerSource.indexOf('\n  }',canonicalComparatorStart)+4;
-A.ok(writerStart>=0&&writerEnd>writerStart&&canonicalComparatorStart>=0&&canonicalComparatorEnd>canonicalComparatorStart,'writer contains self-contained canonical comparator');
-const stableGalleryStorageJson=new Function(writerSource.slice(canonicalComparatorStart,canonicalComparatorEnd)+';return stableGalleryStorageJson;')();
+const canonicalComparatorStart=background.indexOf('function stableGalleryStorageJson(');
+const canonicalComparatorEnd=background.indexOf('\nlet galleryWriteQueue',canonicalComparatorStart);
+A.ok(canonicalComparatorStart>=0&&canonicalComparatorEnd>canonicalComparatorStart,'canonical gallery comparator exists');
+const stableGalleryStorageJson=new Function(background.slice(canonicalComparatorStart,canonicalComparatorEnd)+';return stableGalleryStorageJson;')();
 const leftEvidence=[{kind:'source-input',sha256:sha},{kind:'staged-image-set',count:2}];
 const reorderedEvidence=[{sha256:sha,kind:'source-input'},{count:2,kind:'staged-image-set'}];
 A.equal(stableGalleryStorageJson(leftEvidence),stableGalleryStorageJson(reorderedEvidence),'object property order does not alter evidence equality');
 A.notEqual(stableGalleryStorageJson(leftEvidence),stableGalleryStorageJson([...leftEvidence].reverse()),'array order remains significant');
-A.ok(background.includes('const stableReadbackJson=value=>JSON.stringify(value,(_key,row)=>row&&typeof row==="object"&&!Array.isArray(row)'),'Engine Run evidenceRefs use local canonical readback');
+A.ok(background.includes('stableGalleryStorageJson(acceptedJob?.runtime?.evidenceRefs)!==stableGalleryStorageJson(nextRun.evidenceRefs)'),'Engine Run evidenceRefs use canonical readback');
 A.ok(background.includes('readbackMismatchFields.push("evidence-refs")'),'mismatch diagnostic names evidenceRefs');
 const committedManifestStart=background.indexOf('const committedManifest=state==="done"&&!retryValue?.partial');
 const committedManifestEnd=background.indexOf('"committed-image-set"',committedManifestStart);

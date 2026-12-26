@@ -15,39 +15,28 @@
     // From the assignment onward, an exception is ambiguous: the site may
     // already have accepted or reacted to the file. Never replay this write.
     const safe=globalThis.JingSouVisualEntry?.safeFileInput;
-    const metrics=globalThis.JingSouUploadRuntime?.metrics;
-    const handoffStage=(stage,failed=false)=>{
-      if(metrics&&typeof metrics==="object"){
-        metrics.handoffStage=stage;
-        if(failed)metrics.handoffFailureStage=stage;
-      }
-    };
-    if(!inScope()){handoffStage(1,true);mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});return false;}
-    if(!safe?.(input,{file})){handoffStage(1,true);mark("FAILED",{code:input?.files?.length?"UPLOAD_IN_PROGRESS":"UPLOAD_CONTROL_AMBIGUOUS"});return false;}
+    if(!inScope()){mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});return false;}
+    if(!safe?.(input,{file})){mark("FAILED",{code:input?.files?.length?"UPLOAD_IN_PROGRESS":"UPLOAD_CONTROL_AMBIGUOUS"});return false;}
     mark("INPUT_READY");
     const realm=input.ownerDocument?.defaultView||globalThis;
     const Transfer=realm.DataTransfer||DataTransfer, Ev=realm.Event||Event;
     let handoffAttempted=false;
     try{
-      // Stage 2: the in-memory DataTransfer is prepared but has not been
-      // assigned to the provider input; this is not yet a file handoff.
+      // Preparing a DataTransfer is not a file handoff. Keep the evidence
+      // boundary immediately adjacent to the actual input.files assignment.
       const dt=new Transfer();
       dt.items.add(file);
       if(!dt.files||dt.files.length!==1||dt.files[0]!==file){
-        handoffStage(2,true);
         mark("FAILED",{code:"UPLOAD_HANDOFF_PREPARE_FAILED"});
         return false;
       }
-      handoffStage(2);
       if(!inScope()||!safe(input,{file})){
-        handoffStage(3,true);
         mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});
         return false;
       }
       mark("HANDOFF_ATTEMPTED");
       handoffAttempted=true;
       input.files=dt.files;
-      handoffStage(3);
       let expectedBytesPromise=null;
       const sameFile=async()=>{
         const actual=input.files?.[0];
@@ -63,22 +52,14 @@
           return true;
         }catch{return false;}
       };
-      if(!(await sameFile())){handoffStage(4,true);return false;}
-      handoffStage(4);
+      if(!(await sameFile()))return false;
       input.dispatchEvent(new Ev("input",{bubbles:true,composed:true}));
-      handoffStage(5);
-      // Do not write a second file or dispatch change to a replaced control.
-      // The numeric failure stage distinguishes page-side mutation after input.
-      if(!inScope()||!safe(input,{allowFile:true,file})){handoffStage(6,true);return false;}
-      if(!(await sameFile())){handoffStage(7,true);return false;}
-      handoffStage(7);
+      // Re-check content after both site event handlers. Never dispatch change
+      // to a replaced file, and never replay an ambiguous write.
+      if(!inScope()||!safe(input,{allowFile:true,file})||!(await sameFile()))return false;
       input.dispatchEvent(new Ev("change",{bubbles:true,composed:true}));
-      handoffStage(8);
-      const confirmed=await sameFile();
-      handoffStage(9,!confirmed);
-      return confirmed;
+      return await sameFile();
     }catch{
-      handoffStage(handoffAttempted?10:2,true);
       if(handoffAttempted)mark("HANDOFF_UNVERIFIED");
       else mark("FAILED",{code:"UPLOAD_HANDOFF_PREPARE_FAILED"});
       return false;

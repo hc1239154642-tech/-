@@ -13,7 +13,6 @@ const makeApply = new Function('globalThis', 'DataTransfer', 'Event', 'return ('
 function fixture(mode, replacementBytes = [66,66,66,66]) {
   const events = [];
   const stages = [];
-  const metrics = {};
   const originalBytes = [65,65,65,65];
   const file = {
     name: 'sample.png', size: 4, type: 'image/png',
@@ -49,10 +48,10 @@ function fixture(mode, replacementBytes = [66,66,66,66]) {
       }
     }
   };
-  const host = { JingSouVisualEntry: { safeFileInput: () => true }, JingSouUploadRuntime: { metrics } };
+  const host = { JingSouVisualEntry: { safeFileInput: () => true } };
   const apply = makeApply(host, Transfer, EventMock);
   return apply(input, file, stage => stages.push(stage), () => true)
-    .then(result => ({ result, events, stages, inputFile: input.files[0], metrics }));
+    .then(result => ({ result, events, stages, inputFile: input.files[0] }));
 }
 
 test('same-metadata different bytes are rejected after input before change', async () => {
@@ -60,8 +59,6 @@ test('same-metadata different bytes are rejected after input before change', asy
   assert.equal(r.result, false);
   assert.deepEqual(r.events, ['input']);
   assert.deepEqual(r.stages, ['INPUT_READY', 'HANDOFF_ATTEMPTED']);
-  assert.equal(r.metrics.handoffStage, 5);
-  assert.equal(r.metrics.handoffFailureStage, 7);
   assert.deepEqual(Array.from(new Uint8Array(await r.inputFile.arrayBuffer())), [66,66,66,66]);
 });
 
@@ -70,8 +67,6 @@ test('same-metadata different bytes are rejected after change without replay', a
   assert.equal(r.result, false);
   assert.deepEqual(r.events, ['input', 'change']);
   assert.deepEqual(r.stages, ['INPUT_READY', 'HANDOFF_ATTEMPTED']);
-  assert.equal(r.metrics.handoffStage, 8);
-  assert.equal(r.metrics.handoffFailureStage, 9);
   assert.deepEqual(Array.from(new Uint8Array(await r.inputFile.arrayBuffer())), [66,66,66,66]);
 });
 
@@ -80,8 +75,6 @@ test('same-byte File wrapper is accepted after byte comparison', async () => {
   assert.equal(r.result, true);
   assert.deepEqual(r.events, ['input', 'change']);
   assert.deepEqual(r.stages, ['INPUT_READY', 'HANDOFF_ATTEMPTED']);
-  assert.equal(r.metrics.handoffStage, 9);
-  assert.equal(r.metrics.handoffFailureStage, undefined);
 });
 
 test('unchanged File object takes the identity fast path', async () => {
@@ -89,8 +82,6 @@ test('unchanged File object takes the identity fast path', async () => {
   assert.equal(r.result, true);
   assert.deepEqual(r.events, ['input', 'change']);
   assert.deepEqual(r.stages, ['INPUT_READY', 'HANDOFF_ATTEMPTED']);
-  assert.equal(r.metrics.handoffStage, 9);
-  assert.equal(r.metrics.handoffFailureStage, undefined);
 });
 
 test('DataTransfer preparation failure remains pre-handoff and never writes the input', async () => {
@@ -99,8 +90,6 @@ test('DataTransfer preparation failure remains pre-handoff and never writes the 
     assert.equal(r.result, false);
     assert.deepEqual(r.events, []);
     assert.deepEqual(r.stages, ['INPUT_READY', 'FAILED']);
-    assert.equal(r.metrics.handoffStage, 2);
-    assert.equal(r.metrics.handoffFailureStage, 2);
     assert.equal(r.inputFile, undefined);
   }
 });

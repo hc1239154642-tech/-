@@ -2926,10 +2926,9 @@ function allowedRegionalEntry(engine,url){
       // permission to submit a new file.
       const exactGoogleMarket=google&&host(u.hostname)===host(home.hostname);
       const normalizedGoogleHost=host(u.hostname);
-      const sharedGoogleHome=google&&normalizedGoogleHost==="google.com"&&!exactGoogleMarket;
-      // A .com.hk session is not a regional fallback for UK/DE/JP/AU/etc.
-      // It is accepted only when it is the configured canonical HK host.
-      if(google&&normalizedGoogleHost==="google.com.hk"&&!exactGoogleMarket)return false;
+      const sharedGoogleHome=google&&["google.com","google.com.hk"].includes(normalizedGoogleHost)&&
+        !exactGoogleMarket&&(normalizedGoogleHost!=="google.com.hk"||home.searchParams.has("gl"));
+      const sharedGoogleAccountAlias=google&&normalizedGoogleHost==="google.com.hk"&&!exactGoogleMarket&&home.searchParams.has("gl");
       if(u.hash||home.protocol!=="https:"||home.port||home.username||home.password||(host(u.hostname)!==host(home.hostname)&&!sharedGoogleHome))return false;
       if(google&&(!/^(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(u.hostname)||u.pathname!=="/"))return false;
       if(bing&&(!/^(?:www\.)?bing\.com$/.test(u.hostname)||!/^\/images\/?$/.test(u.pathname)))return false;
@@ -2944,6 +2943,10 @@ function allowedRegionalEntry(engine,url){
           // market fence and must match on the shared google.com alias.
           if(k==="hl"){
             const expectedLocale=expected[0];
+            // Signed-in Google accounts may normalize the UI locale to zh-HK
+            // while keeping the selected market unchanged in gl.
+            if(sharedGoogleAccountAlias)
+              return actual.length===1&&/^[a-z0-9-]{1,35}$/i.test(actual[0]);
             if(expectedLocale)return actual.length===1&&actual[0]===expectedLocale;
             return actual.length===0||/^[a-z0-9-]{1,35}$/i.test(actual[0]);
           }

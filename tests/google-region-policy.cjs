@@ -27,8 +27,9 @@ for(const row of rows){
   A.equal(allowed(row,partial.href),true,'canonical regional ccTLD may omit gl while retaining the configured hl: '+row.id);
   const wrongMarket=new URL(canonical);wrongMarket.searchParams.set('gl','US');
   A.equal(allowed(row,wrongMarket.href),false,'regional ccTLD rejects an explicit mismatched market: '+row.id);
-  const alternateLanguage=new URL(canonical);alternateLanguage.searchParams.set('hl','ja');
-  A.equal(allowed(row,alternateLanguage.href),false,'Google UI language must match the selected regional locale: '+row.id);
+  const alternateLanguage=new URL(canonical);
+  alternateLanguage.searchParams.set('hl',expected[row.id][1]==='ja'?'fr':'ja');
+  A.equal(allowed(row,alternateLanguage.href),false,'country-specific Google hosts retain their configured UI locale: '+row.id);
   const unsafeLanguage=new URL(canonical);unsafeLanguage.searchParams.set('hl','../evil');
   A.equal(allowed(row,unsafeLanguage.href),false,'Google UI language token remains bounded: '+row.id);
  }
@@ -37,9 +38,11 @@ for(const row of rows){
  }else if(row.id!=="google-lens-hk"){
   const normalizedAlias=new URL("https://www.google.com.hk/");
   normalizedAlias.searchParams.set("hl","zh-HK");normalizedAlias.searchParams.set("gl",expected[row.id][2]);
-  A.equal(allowed(row,normalizedAlias.href),false,".com.hk must not impersonate another selected region: "+row.id);
+  A.equal(allowed(row,normalizedAlias.href),true,"signed-in .com.hk host preserves the selected market: "+row.id);
   const initialAlias=new URL(normalizedAlias);initialAlias.searchParams.set("hl",expected[row.id][1]);
-  A.equal(allowed(row,initialAlias.href),false,".com.hk must not impersonate another selected region even with matching query parameters: "+row.id);
+  A.equal(allowed(row,initialAlias.href),true,".com.hk alias accepts the configured locale with the selected market: "+row.id);
+  const aliasWithoutMarket=new URL("https://www.google.com.hk/?hl=zh-HK");
+  A.equal(allowed(row,aliasWithoutMarket.href),false,".com.hk alias without a matching gl market is rejected: "+row.id);
   const wrongAlias=new URL(normalizedAlias);wrongAlias.searchParams.set("gl","US");
   A.equal(allowed(row,wrongAlias.href),false,".com.hk alias cannot change selected market: "+row.id);
  }
