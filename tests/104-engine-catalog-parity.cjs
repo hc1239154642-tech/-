@@ -243,6 +243,13 @@ A.equal(initialSites.migrateFactoryReverseDefaults({enabled:{reverse:['google-le
 const preferredTurkey=initialSites.migrateFactoryReverseDefaults({enabled:{reverse:['google-lens','bing-visual','yandex','pinterest-lens']},reverseEngineOrder:priorFactoryOrder,preferredReverseEngines:{google:'google-lens',bing:'bing-visual',yandex:'yandex-tr',pinterest:'pinterest-lens'}});
 A.deepEqual(preferredTurkey.enabled.reverse,['google-lens','bing-visual','yandex-tr','pinterest-lens']);
 A.deepEqual(['google','bing','yandex','pinterest'].map(b=>preferredTurkey.reverseEngineOrder.find(id=>brandModel.brandOf(id)===b)),['google-lens','bing-visual','yandex-tr','pinterest-lens']);
+const invalidYandexPreference=initialSites.migrateFactoryReverseDefaults({
+ enabled:{reverse:['google-lens','bing-visual','yandex','pinterest-lens']},
+ reverseEngineOrder:priorFactoryOrder,
+ preferredReverseEngines:{google:'google-lens',bing:'bing-visual',yandex:'yandex-unknown',pinterest:'pinterest-lens'}
+});
+A.equal(invalidYandexPreference.enabled.reverse[2],'yandex-kz','unknown Yandex region must not become an enabled default');
+A.equal(invalidYandexPreference.preferredReverseEngines.yandex,'yandex-kz','unknown Yandex region must fall back to the canonical KZ route');
 A.equal(initialSites.migrateFactoryReverseDefaults({
  enabled:{reverse:['bing-visual','google-lens','yandex','pinterest-lens']},
  reverseEngineOrder:['bing-visual','google-lens','yandex','pinterest-lens']
