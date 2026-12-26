@@ -2038,9 +2038,9 @@ AUTHORIZED = {
     },
     'tests/v4-version-identity.py': {
         'before': ('100644', '1831f12cb8b750875e628c1d2d0b86ca8b501db8'),
-        'after': ('100644', '7118067a1eb03fbfd877a28905824cb376a6b3d9'),
+        'after': ('100644', 'dd5ea69f97bec58ba39c768e8475366928f855f3'),
         'test': 'tests/v4-version-identity.py',
-        'test_blob': ('100644', '7118067a1eb03fbfd877a28905824cb376a6b3d9'),
+        'test_blob': ('100644', 'dd5ea69f97bec58ba39c768e8475366928f855f3'),
 
 
 

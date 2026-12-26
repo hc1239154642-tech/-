@@ -35,7 +35,9 @@ assert m['host_permissions']==expected_hosts, 'documented Yandex Georgia replace
 expected_content_scripts=json.loads(json.dumps(old['content_scripts']))
 for item in expected_content_scripts:
  item['matches']=[x for x in item['matches'] if x!='https://yandex.ge/*']
-assert m['content_scripts']==expected_content_scripts, 'remove only the obsolete Yandex.ge content-script match; .com.ge remains manual-only'
+ if 'https://yandex.kz/*' in item['matches']:
+  item['matches'].extend(['https://www.yandex.kz/*','https://www.yandex.com.tr/*'])
+assert m['content_scripts']==expected_content_scripts, 'remove obsolete Yandex.ge match and add only the Yandex KZ/TR www upload aliases; .com.ge remains manual-only'
 assert 'optional_host_permissions' not in m, 'F4 wildcard hosts must be required install-time permissions, not optional post-install prompts'
 excluded=('version','permissions','optional_permissions','optional_host_permissions','host_permissions','content_scripts')
 assert {k:v for k,v in m.items() if k not in excluded}=={k:v for k,v in old.items() if k not in ('version','version_name') and k not in excluded}
