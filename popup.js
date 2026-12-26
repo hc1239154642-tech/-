@@ -480,6 +480,17 @@ function engineListForCurrentTab(){
 }
 function popupManagedGroups(engines,declared,assignments,catalog){
  const groups=new Map();
+ if(state.tab==="reverse"){
+  const model=globalThis.JingSouReverseBrand;
+  const labels=Object.fromEntries(model.BRANDS.map(brand=>[brand.id,brand.name]));
+  for(const brand of model.normalize(state.reverseBrandOrder)){
+   const items=engines.filter(engine=>model.brandOf(engine)===brand);
+   if(items.length)groups.set(labels[brand]||brand,items);
+  }
+  const other=engines.filter(engine=>!model.brandOf(engine));
+  if(other.length)groups.set("其他图像引擎",other);
+  return groups;
+ }
  for(const name of Array.isArray(declared)?declared:[]){
   if(typeof name==="string"&&name.trim())groups.set(name,[]);
  }

@@ -146,6 +146,16 @@ A.match(popupSource,/JingSouReverseBrand\.flatten\(reverseEngines,state\.reverse
  'reverse-image popup must apply brand and regional order, not the legacy flat sorter');
 A.match(popupSource,/filter\(engine=>engine\.category==="reverse"\)/);
 A.match(popupSource,/state\.reverseBrandOrder/);
+A.match(popupSource,/if\(state\.tab==="reverse"\)/,
+ 'reverse-image search must render brand sections rather than keyword folders');
+A.match(popupSource,/groups\.set\(labels\[brand\]\|\|brand,items\)/);
+const popupGroupsSource=popupSource.slice(popupSource.indexOf('function popupManagedGroups('),popupSource.indexOf('let cancelPopupEngineBox'));
+const popupGroupsFactory=new Function('state','globalThis','jingsouManagedSiteGroup',popupGroupsSource+';return popupManagedGroups;');
+const popupGroups=popupGroupsFactory({tab:'reverse',reverseBrandOrder:['bing','google','yandex','pinterest']},
+ {JingSouReverseBrand:brandModel},()=>{throw Error('keyword grouping must not run in reverse-image mode');});
+const renderedBrandGroups=popupGroups(sampleEngines,[],{},[]);
+A.deepEqual(Array.from(renderedBrandGroups.keys()),['Bing','Google','Yandex','Pinterest','其他图像引擎']);
+A.deepEqual(renderedBrandGroups.get('Yandex').map(x=>x.id),['yandex','yandex-kz','yandex-tr']);
 const brandModel=require('../reverse-brand-order.js');
 const sampleEngines=[
  {id:'google-lens',category:'reverse'},{id:'google-lens-jp',category:'reverse'},
