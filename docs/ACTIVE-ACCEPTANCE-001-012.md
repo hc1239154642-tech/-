@@ -1,3 +1,18 @@
+## 2026-12-26｜PR102-COLLECTOR-IDENTITY-FINAL-AUTOMATED-RETEST
+
+- **精确 PR 源码 HEAD**：`792562ab15537a523b74553f26eda67e6696684b`；PR #102 保持 OPEN / Draft，分支 `fix/v4-host-feedback-20261207`。
+- **三条工作流全部在该 HEAD 成功**：
+  - Main V4 Run `51939476744`：37/37 steps SUCCESS。完整 CJS 394/394 PASS、0 FAIL、0 missing；差异分类 139 retained PASS、1 historical recovery、87 changed PASS、167 new PASS。Python DOM 20/20；Native Chromium history/persistence 22/22；离线 Chromium 上传文件身份与同元数据变更防护通过；其余 Gallery、Yandex selector、Resource Hub、设置页统一引擎管理器、学习/标注/多面板与 Chromium 集成步骤均通过。
+  - Download Evidence Run `51939476765`：两个 Job 均 SUCCESS；下载证据/恢复/来源链步骤 24/24，七页面离线 UI/DOM 22/22。
+  - Workflow Syntax Run `51939476801`：SUCCESS。
+- **报告与制品**：
+  - CJS JSON：`jingsou-original-regression.json`，报告 SHA-256 `c8d29c0f42a21debf5ccad2e39103571ba1dd4af29b0cdf93090512d3cad91ed`；Artifact `jingsou-full-cjs-regression-8c59252f8979e16f86ee08ff70cfa4b85c3b5813`（ID `17908892002`）。
+  - Main V4 证据包：Artifact `main-v4-admission-evidence-8c59252f8979e16f86ee08ff70cfa4b85c3b5813`（ID `17909475485`）；内含 CJS JSON、Python DOM JSON、Native history log、七页面桌面/窄屏离线截图与身份 JSON。
+  - Download Evidence：Artifact `jingsou-v4-ui-dom-evidence-8c59252f8979e16f86ee08ff70cfa4b85c3b5813`（ID `17909450349`）。
+  - 三条报告均以 PR 源码 HEAD `792562ab15537a523b74553f26eda67e6696684b` 为输入；workflow 中 CJS merge-checkout SHA `8c59252f8979e16f86ee08ff70cfa4b85c3b5813`。
+- **边界**：以上为自动化、模拟 Chrome API、离线 Chromium/DOM 证据；七页面 visualAcceptance 仍 NOT_RUN。Yandex KZ/TR 实站上传、Google 六地区实站上传与 Document 更替、Windows Chrome/Native Host 安装运行回滚、MV3 Worker 真实故障注入仍未核销。I01-I12 / 历史 RAW 不因 CI 通过升级；不打包、不合并、不发布。
+- **动态报告路径**：`docs/ACTIVE-ACCEPTANCE-001-012.md`（本节为本轮最终自动化回归记录）；报告制品保存在上述 GitHub Actions artifacts。
+
 ## 2026-12-26｜COLLECTOR-GROUPREF-EVENT-SCOPE-ASSERTION
 
 - **交叉检查**：将诊断存储的 newest-first 顺序断言修正后，再检查 groupRef 断言的索引范围，避免把唯一不应有 groupRef 的 `COLLECTOR_TAB_BOUND` 事件纳入验证。
