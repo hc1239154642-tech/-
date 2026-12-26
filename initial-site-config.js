@@ -129,7 +129,11 @@ function migrateFactoryReverseDefaults(current){
  const enabled=current?.enabled;
  const preferred=current?.preferredReverseEngines&&typeof current.preferredReverseEngines==="object"&&!Array.isArray(current.preferredReverseEngines)?current.preferredReverseEngines:{};
  const order=current?.reverseEngineOrder;
- const knownEngineIds=new Set([...(Array.isArray(order)?order:[]),...defaults.reverseEngineOrder]);
+ const knownEngineIds=new Set(defaults.reverseEngineOrder);
+ for(const engine of Array.isArray(current?.customEngines)?current.customEngines:[]){
+  if(engine&&engine.category==="reverse"&&typeof engine.id==="string"&&/^[a-zA-Z0-9_-]{1,80}$/.test(engine.id)&&
+     typeof engine.name==="string"&&engine.name.trim())knownEngineIds.add(engine.id);
+ }
  const preferredDefaults={google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"};
  const belongsToBrand={
   google:id=>id==="google-lens"||id.startsWith("google-lens-"),

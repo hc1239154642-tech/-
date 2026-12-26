@@ -250,6 +250,20 @@ const invalidYandexPreference=initialSites.migrateFactoryReverseDefaults({
 });
 A.equal(invalidYandexPreference.enabled.reverse[2],'yandex-kz','unknown Yandex region must not become an enabled default');
 A.equal(invalidYandexPreference.preferredReverseEngines.yandex,'yandex-kz','unknown Yandex region must fall back to the canonical KZ route');
+const corruptOrderPreference=initialSites.migrateFactoryReverseDefaults({
+ enabled:{reverse:['google-lens','bing-visual','yandex','pinterest-lens']},
+ reverseEngineOrder:[...priorFactoryOrder,'yandex-unknown'],
+ preferredReverseEngines:{yandex:'yandex-unknown'}
+});
+A.equal(corruptOrderPreference.enabled.reverse[2],'yandex-kz','an unknown ID in regional order is not proof of a registered engine');
+const customYandexPreference=initialSites.migrateFactoryReverseDefaults({
+ enabled:{reverse:['google-lens','bing-visual','yandex','pinterest-lens']},
+ customEngines:[{id:'yandex-custom',name:'Yandex custom',category:'reverse'}],
+ reverseEngineOrder:[...priorFactoryOrder,'yandex-custom'],
+ preferredReverseEngines:{yandex:'yandex-custom'}
+});
+A.equal(customYandexPreference.enabled.reverse[2],'yandex-custom','registered custom Yandex engine remains eligible as a preferred region');
+A.equal(customYandexPreference.preferredReverseEngines.yandex,'yandex-custom');
 A.equal(initialSites.migrateFactoryReverseDefaults({
  enabled:{reverse:['bing-visual','google-lens','yandex','pinterest-lens']},
  reverseEngineOrder:['bing-visual','google-lens','yandex','pinterest-lens']
