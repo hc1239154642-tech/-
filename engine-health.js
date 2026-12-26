@@ -71,12 +71,13 @@
   }
   return [...grouped].map(([engineId,items])=>{
    const counts=Object.fromEntries(outcomes.map(k=>[k,0])),failures={};
-   let firstTotal=0,firstSamples=0,totalDuration=0;
+   let firstTotal=0,firstSamples=0,totalDuration=0,totalResults=0;
    for(const item of items){
     counts[item.outcome]++;
     const f=Object.hasOwn(GROUPS,item.failure)?item.failure:item.failure==="none"?"none":"unknown";
     if(f!=="none")failures[f]=(failures[f]||0)+1;
     totalDuration+=finite(item.durationMs);
+    totalResults+=finite(item.count,100000);
     const first=finite(item.firstResultMs);
     if(first>0&&["success","partial"].includes(item.outcome)){firstTotal+=first;firstSamples++;}
    }
@@ -84,6 +85,7 @@
    return {engineId,attempts,counts,failures,fullHitRate:counts.success/attempts,
     avgDurationMs:Math.round(totalDuration/attempts),firstSamples,
     avgFirstResultMs:firstSamples?Math.round(firstTotal/firstSamples):null,
+    avgResults:Math.round((totalResults/attempts)*100)/100,
     state:attempts<5?"insufficient":counts.blocked>=2?"blocked-observed":counts.failed>=2?"degraded-observed":counts.success===attempts?"healthy-observed":"mixed-observed"};
   }).sort((a,b)=>b.attempts-a.attempts||a.engineId.localeCompare(b.engineId));
  }

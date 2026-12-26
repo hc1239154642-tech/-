@@ -130,6 +130,16 @@ for(const x of catalog){
   if(x.category==='keyword'&&x.mode==='keyword')A.ok(x.template.includes('{query}'),'keyword engine missing query placeholder: '+x.id);
  }
 }
+const healthModel=require('../engine-health.js');
+const healthNow=Date.now();
+const healthLogs=Array.from({length:5},(_,i)=>{
+ const entry={status:'success',count:2,durationMs:1000,metrics:{firstResultMs:400,firstBatchAdded:2}};
+ return {id:'ykz-'+i,engineId:'yandex-kz',createdAt:healthNow-i,healthObservation:healthModel.observation(entry)};
+});
+const recentHealth=healthModel.summarize([...healthLogs,{id:'old-y',engineId:'yandex-kz',createdAt:healthNow-healthModel.WINDOW_MS-1,healthObservation:healthModel.observation({status:'success',count:99})}],{now:healthNow});
+A.equal(recentHealth[0].attempts,5);
+A.equal(recentHealth[0].avgFirstResultMs,400);
+A.equal(recentHealth[0].avgResults,2);
 const brandModel=require('../reverse-brand-order.js');
 const sampleEngines=[
  {id:'google-lens',category:'reverse'},{id:'google-lens-jp',category:'reverse'},

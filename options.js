@@ -7,6 +7,10 @@ let reverseEngineOrder = [];
 let reverseBrandOrder=["google","bing","yandex","pinterest"];
 let preferredReverseEngines={google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"};
 let engineHealth={};
+function summarizeReverseHealth(logs){
+ const rows=globalThis.JingSouEngineHealth?.summarize(Array.isArray(logs)?logs:[])||[];
+ return Object.fromEntries(rows.map(row=>[row.engineId,row]));
+}
 let enabledReverseEngines=[];
 let hiddenEngineKeys=[],visibilityBusy=false;
 const builtinManageSelected=new Set();let builtinManageBusy=false;
@@ -337,7 +341,7 @@ function bindGlobalSearchManagerUI(){
 }
 
 async function init() {
-  const data = await chrome.storage.local.get(["openInBackground", "searchMaxConcurrency", "keywordMaxConcurrency", "uploadMaxConcurrency", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "reverseBrandOrder", "preferredReverseEngines", "engineHealth", "enabled", "hiddenEngineKeys", "reverseOrderLayout", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
+  const data = await chrome.storage.local.get(["openInBackground", "searchMaxConcurrency", "keywordMaxConcurrency", "uploadMaxConcurrency", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "reverseBrandOrder", "preferredReverseEngines", "diagnosticLogs", "enabled", "hiddenEngineKeys", "reverseOrderLayout", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
   $("#openInBackground").checked = data.openInBackground !== false;
   const searchConcurrencyField=$("#searchMaxConcurrency");
   if(searchConcurrencyField)searchConcurrencyField.value=Math.min(6,Math.max(1,Math.floor(Number(data.searchMaxConcurrency)||4)));
@@ -377,7 +381,7 @@ async function init() {
     }
     if(area==="local"&&changes.reverseBrandOrder){reverseBrandOrder=JingSouReverseBrand.normalize(changes.reverseBrandOrder.newValue);renderReverseBrandManager();}
     if(area==="local"&&changes.preferredReverseEngines){preferredReverseEngines=changes.preferredReverseEngines.newValue&&typeof changes.preferredReverseEngines.newValue==="object"?changes.preferredReverseEngines.newValue:{};renderReverseBrandManager();}
-    if(area==="local"&&changes.engineHealth){engineHealth=changes.engineHealth.newValue&&typeof changes.engineHealth.newValue==="object"?changes.engineHealth.newValue:{};renderReverseBrandManager();}
+    if(area==="local"&&changes.diagnosticLogs){engineHealth=summarizeReverseHealth(changes.diagnosticLogs.newValue);renderReverseBrandManager();}
     if(area==="local"&&changes.enabled){enabledReverseEngines=Array.isArray(changes.enabled.newValue?.reverse)?changes.enabled.newValue.reverse:[];renderReverseOrder();}
     if (area === "local" && changes.shortcutEnabled) {
       void refreshF4Settings();
@@ -400,7 +404,7 @@ async function init() {
   reverseEngineOrder=Array.isArray(data.reverseEngineOrder)?data.reverseEngineOrder:[];
   reverseBrandOrder=JingSouReverseBrand.normalize(data.reverseBrandOrder);
   preferredReverseEngines=data.preferredReverseEngines&&typeof data.preferredReverseEngines==="object"?data.preferredReverseEngines:{google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"};
-  engineHealth=data.engineHealth&&typeof data.engineHealth==="object"?data.engineHealth:{};
+  engineHealth=summarizeReverseHealth(data.diagnosticLogs);
   enabledReverseEngines=Array.isArray(data.enabled?.reverse)?data.enabled.reverse:[];
   hiddenEngineKeys=jingsouNormalizeHiddenKeys(data.hiddenEngineKeys);
   reverseOrderLayout=JingSouReverseOrder.normalizeLayout(data.reverseOrderLayout);
@@ -1342,14 +1346,14 @@ function renderReverseBrandManager(){
   select.value=preferred;
   select.addEventListener("change",()=>void savePreferredReverseEngine(brand,select.value));
   const metric=document.createElement("small");metric.className="reverse-brand-metric";
-  const stats=engineHealth[preferred]||{},attempts=Number(stats.attempts)||0,successes=Number(stats.successes)||0,samples=Number(stats.firstResultSamples)||0;
-  const avg=samples?Math.round((Number(stats.totalFirstResultMs)||0)/samples):null;
-  const avgDuration=attempts?Math.round((Number(stats.totalDurationMs)||0)/attempts):null;
-  const avgResults=attempts?((Number(stats.totalResults)||0)/attempts).toFixed(1):null;
+  const stats=engineHealth[preferred]||{},attempts=Number(stats.attempts)||0,successes=Number(stats.counts?.success??stats.successes)||0,samples=Number(stats.firstSamples??stats.firstResultSamples)||0;
+  const avg=stats.avgFirstResultMs??(samples?Math.round((Number(stats.totalFirstResultMs)||0)/samples):null);
+  const avgDuration=stats.avgDurationMs??(attempts?Math.round((Number(stats.totalDurationMs)||0)/attempts):null);
+  const avgResults=stats.avgResults??(attempts?((Number(stats.totalResults)||0)/attempts).toFixed(1):null);
   metric.textContent=(enabledReverseEngines.includes(preferred)?"已启用":"当前未启用")+" · "+(attempts?("有效尝试 "+attempts+" · 成功率 "+Math.round(successes/attempts*100)+"% · 首图 "+(avg?avg+" ms":"样本不足")+" · 完成 "+(avgDuration?avgDuration+" ms":"—")+" · 平均结果 "+(avgResults??"—")):"尚无性能样本");
   const rec=recommendations[brand];
   const recLabel=document.createElement("small");recLabel.className="reverse-brand-recommendation";
-  recLabel.textContent=rec?.engineId?("性能推荐："+(engines.find(e=>e.id===rec.engineId)?.name||rec.engineId)+" · 首图 "+rec.avgFirstResultMs+" ms · 成功率 "+Math.round(rec.successRate*100)+"%"):"性能推荐：样本不足（至少 5 次有效首图样本）";
+  recLabel.textContent=rec?.engineId?("性能推荐："+(engines.find(e=>e.id===rec.engineId)?.name||rec.engineId)+" · 首图 "+rec.avgFirstResultMs+" ms · 成功率 "+Math.round(rec.successRate*100)+"% · 平均结果 "+rec.avgResults):"性能推荐：样本不足（至少 5 次有效首图样本）";
   const actions=document.createElement("div");actions.className="reverse-brand-actions";
   const up=document.createElement("button");up.type="button";up.textContent="↑";up.disabled=index===0;
   up.setAttribute("aria-label","上移"+meta.name);up.addEventListener("click",()=>void saveReverseBrandOrder(model.moveBrand(reverseBrandOrder,brand,-1)));

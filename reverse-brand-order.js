@@ -91,12 +91,15 @@
   for(const brand of BRANDS){
    const candidates=(engines||[]).filter(e=>brandOf(e)===brand.id&&e.regionCandidate!==true&&!e.legacyAliasOf).map(engine=>{
     const row=health?.[engine.id]||{},attempts=Number(row.attempts)||0;
-    const successes=Number(row.successes)||0,firstSamples=Number(row.firstResultSamples)||0;
+    const successes=Number(row.counts?.success??row.successes)||0;
+    const firstSamples=Number(row.firstSamples??row.firstResultSamples)||0;
     const totalFirst=Number(row.totalFirstResultMs)||0,totalDuration=Number(row.totalDurationMs)||0;
-    return {engineId:engine.id,attempts,successes,successRate:attempts?successes/attempts:0,
-     firstSamples,avgFirstResultMs:firstSamples?Math.round(totalFirst/firstSamples):null,
-     avgDurationMs:attempts?Math.round(totalDuration/attempts):null,
-     avgResults:attempts?Number((Number(row.totalResults||0)/attempts).toFixed(2)):0};
+    const avgFirst=row.avgFirstResultMs??(firstSamples?Math.round(totalFirst/firstSamples):null);
+    const avgDuration=row.avgDurationMs??(attempts?Math.round(totalDuration/attempts):null);
+    const avgResults=row.avgResults??(attempts?Number((Number(row.totalResults||0)/attempts).toFixed(2)):0);
+    const successRate=Number.isFinite(row.fullHitRate)?row.fullHitRate:(attempts?successes/attempts:0);
+    return {engineId:engine.id,attempts,successes,successRate,
+     firstSamples,avgFirstResultMs:avgFirst,avgDurationMs:avgDuration,avgResults};
    }).filter(x=>x.attempts>=minAttempts&&x.firstSamples>=minAttempts&&x.avgFirstResultMs>0&&x.successRate>=0.5);
    candidates.sort((a,b)=>a.avgFirstResultMs-b.avgFirstResultMs||b.successRate-a.successRate||
     b.avgResults-a.avgResults||(a.avgDurationMs??1e9)-(b.avgDurationMs??1e9)||a.engineId.localeCompare(b.engineId));
