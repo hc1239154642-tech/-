@@ -205,8 +205,7 @@ A.ok(initialSites.defaults.reverseEngineOrder.indexOf('yandex-kz')<
  initialSites.defaults.reverseEngineOrder.indexOf('yandex-tr'));
 const factoryMigration=initialSites.migrateFactoryReverseDefaults({
  enabled:{reverse:['google-lens','pinterest-lens','yandex','bing-visual']},
- reverseEngineOrder:['google-lens','pinterest-lens','yandex','bing-visual',
-  'google-lens-hk','yandex-tr','yandex-kz','pinterest-lens-de','bing-visual-us']
+ reverseEngineOrder:["google-lens","pinterest-lens","yandex","bing-visual","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au","yandex-tr","yandex-kz","yandex-kz-reverse-images","yandex-ru","yandex-by","yandex-uz","yandex-az","yandex-ge","yandex-md","yandex-am","pinterest-lens-de","pinterest-lens-uk","pinterest-lens-us","pinterest-lens-fr","pinterest-lens-jp","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk","lenso","baidu","tineye","lianty","saucenao","ascii2d","iqdb","3d66-image","znzmo-visual","jjkjnet-visual","sogou-visual"]
 });
 A.deepEqual(factoryMigration.enabled.reverse,
  ['google-lens','bing-visual','yandex-kz','pinterest-lens']);
