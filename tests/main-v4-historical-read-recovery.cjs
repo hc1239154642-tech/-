@@ -116,7 +116,7 @@ test("live recovery final diagnostic reaches gallery, health and scheduler; unkn
  assert.ok(a>=0&&b>a);
  const autoStart=bg.indexOf('function shouldAutoUploadLocalImage('),autoEnd=bg.indexOf('\n}',autoStart)+2;const code=bg.slice(autoStart,autoEnd)+'\n'+bg.slice(a,b);
  const run=new Function("message","JingSouEngineHealth","JingSouAdaptiveSearch","JingSouReadRecovery","JingSouUploadConfirmation",`return (async()=>{
- const engine={id:"bing-visual",name:"Bing",category:"reverse"},error=Error("RESULT_ROUTE_UNCONFIRMED"),input="https://fixture.test/a.jpg",uploadSession=null,collected=new Map(),galleryTabs=new Map([[1,"t"]]),galleryTab={id:1},taskId="t",workerTab={id:2},startedAt=Date.now(),stage="COLLECTING",snapshot={},engineStatuses={},firstResultMs=0,firstBatchParsed=0,firstBatchAdded=0,firstBatchCollectionMs=0,lastBatchDurationMs=0,searchStrategy="adaptive-direct";
+ const engine={id:"bing-visual",name:"Bing",category:"reverse"},error=Error("RESULT_ROUTE_UNCONFIRMED"),input="https://fixture.test/a.jpg",uploadSession=null,collected=new Map(),galleryTabs=new Map([[1,"t"]]),galleryTab={id:1},taskId="t",workerTab={id:2},startedAt=Date.now(),pageLoadMs=0,stage="COLLECTING",snapshot={},engineStatuses={},firstResultMs=0,firstBatchParsed=0,firstBatchAdded=0,firstBatchCollectionMs=0,lastBatchDurationMs=0,searchStrategy="adaptive-direct";
  const taskCurrent=()=>true;
  const logs=[],JingSouEngineCapabilities={describe:()=>({family:"bing"})},recoverCurrentResult=async()=>{throw Error(message)},recordBugTraceBatch=async()=>{},recordEngineDiagnostic=async row=>logs.push(row),identifyCollectionFailure=()=>"RESULT_PARSE_EMPTY",console={warn(){}};
  const outcome=await(async()=>{${code}})();
