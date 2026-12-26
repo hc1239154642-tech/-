@@ -1,3 +1,10 @@
+## 2026-12-26｜COLLECTOR-DIAGNOSTIC-RING-ORDER-ASSERTION-CORRECTION
+
+- **首轮完整 CJS**：Main Run `51939092321` 的精确 source HEAD `9258e9f41687227abe8aa3719587bdcb712967e0`，报告 merge-checkout SHA `0f468d46b8428def4b1aa42d30f8f3238a0be9ae`；394 项中 393 PASS / 1 FAIL / 0 missing。唯一失败为 `ad-original-collector-runtime.cjs` 的事件顺序断言：诊断环形存储按最新事件优先 prepend，实际顺序为 REMOVED → CLOSE_REQUESTED → GROUP_OBSERVED → TAB_BOUND；生产写入顺序及身份关联正确，测试误把存储顺序写成时间正序。
+- **修正**：只将断言改为真实的 newest-first 持久化顺序，并保留四条事件共享 attemptRef/tabRef、后三条携带 groupRef 的检查。未修改生产代码或放宽身份要求。
+- **精确身份**：测试 Blob `d3301511a4cfa70e4008aa263dcd5123813f379a`，提交 `15282ad1aaeb1c02ba037a5e66d44235c387d627`；Guard 四处测试 pin 已同步，Guard 提交 `76264691960acfa4544dbc5df1e019772abcb85e`，Blob `7bc3406adabce310ec11cb49284c9560fa68f6b7`。
+- **状态**：此修正尚未在新 HEAD 重跑 CJS/Guard/三条工作流；`393/394` 仅是首轮实测，不是通过。Windows Chrome/Native Host 和实站 Document 更替仍 NOT_RUN。
+
 ## 2026-12-26｜COLLECTOR-CONTEXT-TEST-SYNTAX-CORRECTION
 
 - **复测发现**：PR HEAD `f60f273c32940025d0a3f167b6d390037931d3b6` 的 Download Evidence Run `51938776250` 在 `Page extraction, detail relations and cross-session pagination regression` 步骤失败。日志明确为 `tests/main-v4-bing-google-context-recovery.cjs:239` 的 SyntaxError：上一轮源码编辑把换行转义字面量写到了 JavaScript 语句之间。
