@@ -1,3 +1,17 @@
+## 2026-12-26｜PR102-BATCH-138｜精确 HEAD 自动化证据核对与台账/Guard 同步
+
+
+- **本次验证源码身份**：PR #102 分支 `fix/v4-host-feedback-20261207` 在本次验证时的精确 HEAD 为 `ebbf9e0754eae37f4b918555c03d0234d789cfd1`；PR OPEN / DRAFT / 未合并。该 HEAD 的父提交为 `b5ee0e5a5f65b93226eb1073e4d7804ea6812972`；本次 HEAD 相对父提交仅包含活动台账与 Guard 指纹同步，不含生产运行时代码改动。
+- **精确 HEAD 工作流**：Workflow Syntax Run `51885412029` SUCCESS；Download Evidence Run `51885412101` SUCCESS；Main V4 Admission Run `51885412070` SUCCESS。均按当前 PR HEAD 查询，不沿用旧提交绿灯。
+- **Main V4**：37/37 steps SUCCESS；原始 17 项 Python DOM 检查所在步骤 SUCCESS；Native Chromium 上传文件身份与同元数据变更防护 SUCCESS；Native Chromium 历史/持久化及网页提取集成步骤 SUCCESS。离线 Chromium 不等于 Windows Chrome/Native Host 实机验收。
+- **CJS differential**：Artifact `17887612323`；报告 baseline `86e8c324f33c45f5d2a85c687bc0ccb59c2d1427`；merge-checkout identity `69be1b0bf157ff15379b1a3e73dba7107351b124`；394/394 PASS、0 FAIL、0 missing。分类 retained_pass=139、recovered_same_test=1、changed_test_pass=87、new_test_pass=167；new_failure_same_test=0、prior_failure_still_open=0、changed_test_failure=0、new_test_failure=0、missing_test=0。报告文件 SHA-256 `19204ca894b638ed42132ae398795e78acaa3cedf28b4a5a5943ad68c1916037`；Artifact ZIP CRC PASS。
+- **Download Evidence**：Run `51885412101` SUCCESS；download-evidence-regression Job 24/24；Seven-page V4 UI/offline DOM Job 22/22；Artifact `17887062974`。
+- **Workflow Syntax**：Run `51885412029` SUCCESS；actionlint 6/6。
+- **实机门禁保持原状态**：HOST-R2-17 六地区 Google 实站上传 PARTIAL；HOST-R2-18 真实 Google Document 更替仍 REGRESSION_FAIL，仍需同 task/attempt/tab/group 的新真实 BugChain；Yandex KZ 首页相机、Yandex KZ/TR 实站上传、Windows Chrome 安装/升级/运行/回滚、Native Host 安装/本机通信、真实 Worker/浏览器崩溃重启恢复仍 OPEN/NOT_RUN。不得用自动化或离线 Chromium 升级状态。
+- **交付边界**：本次未生成安装包或候选包，不合并、不发布；I01–I12 与历史 RAW 原始状态不改写。Windows Host Candidate workflow 仅支持手动 dispatch，本连接没有 workflow_dispatch 执行能力；当前无 Windows Chrome/Native Host 实机可用，不能声称完成实机验证。
+
+---
+
 ## 2026-12-26｜PR102-BATCH-137 补充｜Yandex KZ www 结果路由身份兼容
 
 - **精确源码 HEAD**：`5e7e02a1bfedb8317980cea06d9a98dbe43d9487`；PR #102 OPEN / DRAFT / 未合并。当前提交仅放宽 Yandex KZ 结果页 host 识别以同时接受 `yandex.kz` 与 `www.yandex.kz`，并补充对应回归及 Guard 指纹；不改变上传入口和区域隔离策略。
