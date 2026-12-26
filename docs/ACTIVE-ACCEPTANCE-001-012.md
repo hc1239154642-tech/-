@@ -1,3 +1,16 @@
+## 2026-12-26｜PR102-BATCH-137 补充｜Yandex KZ www 结果路由身份兼容
+
+- **精确源码 HEAD**：`5e7e02a1bfedb8317980cea06d9a98dbe43d9487`；PR #102 OPEN / DRAFT / 未合并。当前提交仅放宽 Yandex KZ 结果页 host 识别以同时接受 `yandex.kz` 与 `www.yandex.kz`，并补充对应回归及 Guard 指纹；不改变上传入口和区域隔离策略。
+- **修复内容**：`search-result-readiness.js` 的 KZ 结果路由允许 www / 非 www 两种 KZ 主机；`tests/yandex-kz-dual-engine-contract.cjs` 验证 canonical `yandex-kz` 与历史别名均接受 www KZ 结果页，并明确拒绝 `www.yandex.com` 作为 KZ 结果身份。Manifest 已包含两种 KZ host 权限。
+- **CJS differential**：Run `51883970813` SUCCESS；Artifact `17886244846`；merge checkout `59c95ff9c2733639a0b5c15e693028656fdb2aa7`；394/394 PASS、0 FAIL、0 missing。分类 retained_pass 139、recovered_same_test 1、changed_test_pass 87、new_test_pass 167，其余失败/缺失分类均为 0。CJS ZIP SHA-256 `5a726fa24bfb18e6992c515e03737633e31a31406b800479b7282f62aa77c6ca`。
+- **Main V4 admission**：Run `51883970813` SUCCESS，37/37 steps PASS；Artifact `17886654871`；原始 Python DOM 20/20 PASS。
+- **Download Evidence**：Run `51883970753` SUCCESS；download-evidence-regression 24/24 PASS；Seven-page V4 UI/offline DOM 22/22 PASS；Artifact `17887386475`。
+- **Workflow Syntax**：Run `51883970824` SUCCESS，actionlint 6/6。
+- **验收边界**：www KZ 结果路由仅有自动化合同证据，不代表真实 Yandex KZ 上传或 Windows Chrome 实机验收。HOST-R2-17 六地区 Google 实站上传仍 PARTIAL；HOST-R2-18 真实 Google Document 更替仍 REGRESSION_FAIL；Windows Chrome / Native Host 安装、运行、回滚、Google 登录态/未登录态实站上传及真实浏览器/Worker 崩溃重启恢复仍 NOT_RUN。不得用本轮 CI 升级这些状态。
+- **交付状态**：不生成 TEST-ONLY 包、不合并、不发布；真实站点与 Windows 宿主门禁保持待验。历史记录及 I01–I12 / RAW 原始记录不改写。
+
+---
+
 ## 2026-12-26｜PR102-BATCH-137｜品牌拖动排序、页面响应计时与精确 HEAD 联合复验
 
 - **PR / 基线身份**：PR #102 OPEN / DRAFT / 未合并；验证时 PR HEAD `87658728c484f33edbeea9d0e1c8c18504bf51cf`，Manifest 4.0.0.28。生产源码 HEAD `9dc4bf601e3c33a594e5404bf2d6191c91c299b8`；测试源码 HEAD `1ffcfd68b0eb84bb876a2aab08607c6e96d9bf06`；当前 PR HEAD 其后仅同步测试夹具与 Guard 指纹，无新增生产源码变化。
