@@ -48,6 +48,7 @@ if args.recovery:
  subprocess.check_call(['git','merge-base','--is-ancestor',recovery_base,sha])
  identity.update(channel='R15-Recovery TEST-ONLY (reconstructed source; not original S56 or completed S63)',recovery_base=recovery_base,original_target='17205a938096f6c949713aee1bc80b3e2696c25a',original_target_recovered=False)
 files['BUILD-IDENTITY.json']=(json.dumps(identity,ensure_ascii=False,indent=2)+'\n').encode()
+require(not any(name.lower().endswith('.zip') for name in files), 'nested ZIP archives are forbidden in the single-layer browser package')
 with zipfile.ZipFile(args.output,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
  for name,data in sorted(files.items()):
   zi=zipfile.ZipInfo(name,(2026,11,25,0,0,0));zi.compress_type=zipfile.ZIP_DEFLATED;z.writestr(zi,data)
