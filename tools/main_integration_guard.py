@@ -2008,7 +2008,7 @@ AUTHORIZED = {
         'before': ('100644', '1bb0e741c79c5edda18323060c9e987e19c6f719'),
         'after': ('100644', 'b1a38287af85660bc23c3c1fcbf01de8fbcf5a30'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', 'debd77076d94cc224e12d57f8385ee829e0a7ec5'),
+        'test_blob': ('100644', '4fc201f9ea9dfc36ac51a08fc1c4ec52c74b9f0c'),
 
 
 
@@ -2512,7 +2512,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', 'e2c39db5a81b4c438434c17427f871c8813e7eae')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', 'd5bd1f369eec7b9c3cd028d1571ee5e3d383a19f')},
-            {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', 'debd77076d94cc224e12d57f8385ee829e0a7ec5')},
+            {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', '4fc201f9ea9dfc36ac51a08fc1c4ec52c74b9f0c')},
             {'path': 'tests/bug014-f4-permission.cjs', 'blob': ('100644', '0774dc71f5c01ad53de9389c44a424988f727239')},
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '7f07809ecea0a1f2ee98aa976279b338478b6158')},
             {'path': 'tests/main-v4-pinterest-continuation-performance.cjs', 'blob': ('100644', '84a0c3fd433eb3a1e7a747a9a9f35254bd7e62c9')},
@@ -3205,7 +3205,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '9949e28fbac9172e5d87300ebd61f833d26c63c4'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', 'debd77076d94cc224e12d57f8385ee829e0a7ec5'),
+        'test_blob': ('100644', '4fc201f9ea9dfc36ac51a08fc1c4ec52c74b9f0c'),
 
 
     },
@@ -3213,7 +3213,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '96857d3bc4b21b644f8dd7aa928737f18cf05be7'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', 'debd77076d94cc224e12d57f8385ee829e0a7ec5'),
+        'test_blob': ('100644', '4fc201f9ea9dfc36ac51a08fc1c4ec52c74b9f0c'),
 
 
     },
@@ -3221,15 +3221,15 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '57fd3bbdc4056ea9d20c3036e09d43d3d50178cf'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', 'debd77076d94cc224e12d57f8385ee829e0a7ec5'),
+        'test_blob': ('100644', '4fc201f9ea9dfc36ac51a08fc1c4ec52c74b9f0c'),
 
 
     },
     'tests/yandex-kz-dual-engine-contract.cjs': {
         'before': None,
-        'after': ('100644', 'debd77076d94cc224e12d57f8385ee829e0a7ec5'),
+        'after': ('100644', '4fc201f9ea9dfc36ac51a08fc1c4ec52c74b9f0c'),
         'test': 'tests/yandex-kz-dual-engine-contract.cjs',
-        'test_blob': ('100644', 'debd77076d94cc224e12d57f8385ee829e0a7ec5'),
+        'test_blob': ('100644', '4fc201f9ea9dfc36ac51a08fc1c4ec52c74b9f0c'),
 
 
     },
@@ -3312,7 +3312,7 @@ AUTHORIZED = {
     'LICENSES/ENGINE-ICON-PROVENANCE.json': {
         'before': ('100644', 'ff1f516612bf3b9894d35a562656e4b99e251b09'),
         'after': ('100644', 'ee702f57188093440b49b57030186cc1355818da'),
-        'tests': [{'path':'tests/engine-icon-coverage.cjs','blob':('100644','7871491af1986d3de70712104b3aa1fd65ed52ea')},{'path':'tests/yandex-kz-dual-engine-contract.cjs','blob':('100644','debd77076d94cc224e12d57f8385ee829e0a7ec5')}],
+        'tests': [{'path':'tests/engine-icon-coverage.cjs','blob':('100644','7871491af1986d3de70712104b3aa1fd65ed52ea')},{'path':'tests/yandex-kz-dual-engine-contract.cjs','blob':('100644','4fc201f9ea9dfc36ac51a08fc1c4ec52c74b9f0c')}],
 
     },
     'tests/104-engine-keyword-result-probe-contract.cjs': {
