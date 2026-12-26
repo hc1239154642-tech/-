@@ -1,3 +1,20 @@
+## 2026-12-26｜PR102-BATCH-137｜品牌优先、地区择优与性能推荐接线
+
+- **精确 PR 源码 HEAD**：`b42f9a66cf6dfbcf6afbbb587417ac39867aea1b`；PR #102 OPEN / DRAFT / 未合并；Manifest 4.0.0.28。该记录追加在唯一活动验收台账顶部，历史记录及 I01–I12 / RAW 原始记录不改写。
+- **默认安装与品牌层级**：首次安装反向搜图默认顺序 Google → Bing → Yandex → Pinterest；每品牌默认启用一个入口：Google Lens、Bing Visual、Yandex KZ、Pinterest Lens。品牌顺序 `reverseBrandOrder`、品牌内地区顺序 `reverseEngineOrder`、品牌常用入口 `preferredReverseEngines` 分别持久化。Yandex KZ 与 TR 保留为两个独立地区入口，默认 KZ 在前、TR 在后。
+- **用户控制与迁移**：设置页支持品牌排序、品牌内地区排序、单地区启停、品牌批量启停及常用入口手动覆盖；采用推荐只调整常用入口并确保该入口启用，不自动关闭/隐藏其他地区。旧用户仅在精确识别为工厂默认顺序时迁移；自定义顺序、启用选择及已选 Yandex 地区保留。原始配置快照、导入、导出、恢复均携带品牌顺序和常用入口字段。
+- **统一调用**：弹出面板、图库来源管理器及关键词图片搜索使用同一品牌顺序和地区排序映射；排序在反向搜图与关键词图片搜索入口保持一致。启用集合继续存放于统一本地 `enabled` 对象的分类数组（reverse / keyword），不以关闭一种搜索类型误关闭另一种类型。
+- **真实性能推荐**：读取最近 14 天实际诊断记录；每地区至少 5 次有效尝试、5 个有效首图样本，且完整成功率不低于 60% 才进入推荐。优先比较平均首张有效图片响应时间，再比较完整搜索耗时、成功率和平均结果数。推荐仅供用户采纳，不自动切换。页面加载时间尚未单独拆分统计；当前首图耗时是入口加载至首张有效结果的端到端指标，不把“页面打开快”冒充“搜索成功快”。
+- **Yandex 地区入口**：KZ 使用 `https://yandex.kz/images/`；TR 使用独立的 `yandex.com.tr/gorsel/search` 搜索路由，www 与非 www 域名均纳入内容脚本匹配/入口兼容。KZ/TR 双入口和文件选择器合同自动化通过；不代表真实 Yandex 站点上传验收。
+- **Main V4 initial admission**：Run `51881178285` SUCCESS，37/37 steps PASS；CJS Artifact `17885454360`。CJS merge checkout `8396b8e9228b66162e522abb6dd181328322a93c`，baseline `86e8c324f33c45f5d2a85c687bc0ccb59c2d1427`：394/394 PASS、0 FAIL、0 missing；分类 retained_pass 139、recovered_same_test 1、changed_test_pass 87、new_test_pass 167，其余失败/缺失分类均为 0。CJS ZIP SHA-256 `97160470478eea20376eca555c1649b14199f9d88bb06b654434850e5993470d`。
+- **Download Evidence**：Run `51881178283` SUCCESS；download-evidence-regression 24/24 PASS，Seven-page V4 UI/offline DOM 22/22 PASS；Bookmark gallery handoff、Resource Hub DOM、离线 Chromium popup/worker/gallery smoke、Chromium 网页提取与图库身份、书签历史与下载验证均通过。Artifact `17885182609`。
+- **Workflow Syntax**：Run `51881178282` SUCCESS，actionlint 6/6。
+- **自动化边界**：17 项 Python DOM、两个设置页统一管理器、原生 Chromium 上传文件身份、网页提取事务、书签/历史持久化、历史删除、IndexedDB 下载与陈旧快照防护均通过。Yandex TR 97-result 回执测试使用 synthetic fixtures；Chromium 页面提取/图库集成使用离线测试页。上述均不是 Google/Yandex/Pinterest/Bing 真实站点上传回执，也不是 Windows Chrome/Native Host 实机验收。
+- **仍未关闭的历史门禁**：HOST-R2-17 六地区 Google 实站上传仍 PARTIAL；HOST-R2-18 真实 Google Document 更替复现仍 REGRESSION_FAIL，需同 task/attempt/tab/group 的新 BugChain；Windows Chrome/Native Host 安装、运行、回滚，Google 登录态/未登录态真实上传，以及浏览器/Worker 实际崩溃重启恢复仍 NOT_RUN。不得用本轮 CI 升级这些状态。
+- **交付状态**：本轮不生成 TEST-ONLY 包、不合并、不发布；等待真实站点与 Windows 宿主验收后，再从最终精确 HEAD 构建唯一安装包。
+
+---
+
 ## 2026-12-25｜PR102-BATCH-136｜生产诊断写入至 BugChain 导出闭环复验
 
 - **精确源码/测试 HEAD**：`de09e9aff11056b9e8e19f961a588a1d3a164426`；其后当前 PR HEAD `9ba08f36d568b91784889b4b028a127f4d677228` 仅追加本验收证据并同步 Guard 台账 Blob pin，未改生产源码或测试逻辑；PR #102 OPEN / DRAFT / 未合并。
