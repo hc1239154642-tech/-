@@ -123,3 +123,20 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  A.ok(retryStart>=0&&retryEnd>retryStart,'gallery retry path remains testable');
  A.match(source.slice(retryStart,retryEnd),/selectedSnapshot===JSON\.stringify\(\[\.\.\.state\.selected\]\)/,'cross-category selected image is fenced against selection changes');
 }
+
+{
+ const bugChain=require('../diagnostic-bugchain.js');
+ const fields=['run-id','runtime-state','manager-identity','evidence-refs','attempt-history','private-url'];
+ const report=bugChain.buildReport({taskId:'mismatch-task',events:[{
+  taskId:'mismatch-task',engineId:'bing-visual',stage:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',
+  status:'failed',errorCode:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',mismatchFields:fields
+ }]});
+ A.equal(report.chains.length,1);
+ A.equal(report.chains[0].events[0].errorCode,'ENGINE_RUN_COMMIT_READBACK_MISMATCH');
+ A.deepEqual(report.chains[0].events[0].mismatchFields,fields.slice(0,5),'only known readback mismatch fields survive BugChain export');
+ const logReport=bugChain.buildReport({taskId:'mismatch-task',logs:[{
+  taskId:'mismatch-task',engineId:'bing-visual',stage:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',
+  status:'failed',errorCode:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',mismatchFields:fields
+ }]});
+ A.deepEqual(logReport.chains[0].events[0].mismatchFields,fields.slice(0,5),'diagnostic log preserves mismatch fields too');
+}
