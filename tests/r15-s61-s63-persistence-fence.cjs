@@ -1,5 +1,5 @@
 'use strict';
-const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),S=require('../search-continuation');
 const src=fs.readFileSync('background.js','utf8');
 const receipts=vm.createContext({});
 vm.runInContext(src.slice(src.indexOf('function batchEngineDefinition('),src.indexOf('function readBatchEngineCheckpoint(')),receipts);
@@ -11,18 +11,21 @@ function start(){const row={};receipts.commitBatchPageReceipts(row,[e],receipt(1
 function write(row,page,tab,doc,mode,own=owner){receipts.commitBatchPageReceipts(row,[e],receipt(page,tab,doc,mode),own);}
 async function fixture(failureAt,{concurrent=false,total=2,swallow=false,changeAt=0,changeDuring=0}={}){
  let writes=0,diagnostics=0,release=0,dispatched=0,changed=false;const records=[];
- const ctx=vm.createContext({Date,Map,Object,structuredClone,console,
+ const ctx=vm.createContext({Date,Map,Object,URL,TextEncoder:require('node:util').TextEncoder,crypto:require('node:crypto'),structuredClone,console,JingSouIdentity:require('../resource/identity.js'),retryImageSetEvidence:async images=>({sha256:"a".repeat(64),count:images.length}),globalManagerSettingsReady:Promise.resolve(),globalSearchManager:{enqueueTask:async({jobs})=>{const completed=[];for(const job of jobs){await job.run({isCancelled:()=>false});completed.push({engineId:job.engine.id,outcome:'success'});}return {completed,skipped:[]};}}, JingSouSearchContinuation:{...S,collect:async(_t,_e,_api,opts)=>{try{await opts.onPage({page:1,maxPages:5,mode:'first',parsed:1,newImages:[{url:'https://img.test/b'}],intermediate:false,documentId:'doc1'});}catch(error){if(!swallow)throw error;}return {stoppedReason:'NO_NEXT_PAGE',visitedPages:1};},isPartialStop:()=>false},
   assertDispatchSnapshot:async x=>{if(changed||changeAt&&writes>=changeAt)throw Error("REGISTRY_CHANGED");return x;},asLocalUploadEngine:x=>x,JingSouEngineCapabilities:{preflight:()=>({ok:true})},buildEngineUrl:()=> 'https://example.test/',
   createCollectorTab:async()=>{dispatched++;if(changeDuring===dispatched)changed=true;return {tab:{id:7}};},traceCollectorTab:()=>{},waitForTabReady:async()=>true,ensureKeywordResultRoute:async()=>{},chrome:{tabs:{get:async()=>({url:'https://example.test/'})}},
   readinessWithYandexTrRetry:async()=>({readiness:{first:{images:[{url:'https://img.test/a'}]}}}),
   appendUnmergedResult:(map,image,id,i)=>{map.set(id+':'+i,image);return true;},createSearchPageAPI:()=>({bindPage:async()=> 'doc1'}),
-  JingSouUploadResultSession:{wrap:x=>x},JingSouSearchContinuation:{collect:async(_t,_e,_api,opts)=>{try{await opts.onPage({page:1,maxPages:5,mode:'first',parsed:1,newImages:[{url:'https://img.test/b'}],intermediate:false,documentId:'doc1'});}catch(error){if(!swallow)throw error;}return {stoppedReason:'NO_NEXT_PAGE',visitedPages:1};},isPartialStop:()=>false},
+  JingSouUploadResultSession:{wrap:x=>x},
   recordEngineDiagnostic:async()=>{diagnostics++;},releaseCollectorTab:async()=>{release++;},runConcurrent:async(engines,_n,fn)=>{for(const x of engines)await fn(x);}
  });
+ vm.runInContext(fs.readFileSync('multi-engine-task-runtime.js','utf8'),ctx);
+ const autoStart=src.indexOf('function shouldAutoUploadLocalImage('),autoEnd=src.indexOf('\n}',autoStart)+2;A.ok(autoStart>=0&&autoEnd>autoStart,'upload classifier helper missing');vm.runInContext(src.slice(autoStart,autoEnd),ctx);
+ vm.runInContext(src.slice(src.indexOf('function imageVariants('),src.indexOf('// Persistent, privacy-minimized download state.')),ctx);
  vm.runInContext(src.slice(src.indexOf('async function collectBatchImage('),src.indexOf('function waitForTabReady(')),ctx);
  if(concurrent)vm.runInContext(src.slice(src.indexOf('async function runConcurrent('),src.indexOf('\n}',src.indexOf('async function runConcurrent('))+2),ctx);
  const engines=Array.from({length:total},(_,i)=>i===0?e:{...e,id:i===1?'second':'engine-'+i});
- const result=ctx.collectBatchImage(engines,'word',async(statuses,images)=>{writes++;if(writes===failureAt)throw Error('TEST_IDB_WRITE_FAILED');records.push({statuses:JSON.parse(JSON.stringify(statuses)),images:[...images]});},'task-one',async()=>true);
+ const result=ctx.collectBatchImage(engines,'word',async(statuses,images)=>{writes++;if(writes===failureAt)throw Error('TEST_IDB_WRITE_FAILED');records.push({statuses:JSON.parse(JSON.stringify(statuses)),images:[...images]});},'task-one',async()=>true,new Map(),1,0);
  return {result,stats:()=>({writes,diagnostics,release,dispatched,records})};
 }
 (async()=>{

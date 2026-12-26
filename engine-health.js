@@ -47,11 +47,11 @@
    outcome="empty";failure="none";
   }else if(["failed","partial","site-unreachable","success"].includes(status)){outcome="failed";if(status==="site-unreachable"&&failure==="unknown")failure="navigation";}
   else return null;
-  const first=finite(entry?.metrics?.firstResultMs);
+  const first=finite(entry?.metrics?.firstResultMs),pageLoad=finite(entry?.metrics?.pageLoadMs);
   return {version:VERSION,outcome,failure:outcome==="success"||outcome==="empty"?"none":failure,
     code:outcome==="success"||outcome==="empty"?"":code,
     count:outcome==="success"||outcome==="partial"?count:0,
-    durationMs:finite(entry?.durationMs),
+    durationMs:finite(entry?.durationMs),pageLoadMs:pageLoad,
     firstResultMs:(outcome==="success"||outcome==="partial")&&finite(entry?.metrics?.firstBatchAdded,100000)>0?first:0};
  }
  function summarize(logs,{now=Date.now()}={}){
@@ -71,19 +71,23 @@
   }
   return [...grouped].map(([engineId,items])=>{
    const counts=Object.fromEntries(outcomes.map(k=>[k,0])),failures={};
-   let firstTotal=0,firstSamples=0,totalDuration=0;
+   let firstTotal=0,firstSamples=0,pageLoadTotal=0,pageLoadSamples=0,totalDuration=0,totalResults=0;
    for(const item of items){
     counts[item.outcome]++;
     const f=Object.hasOwn(GROUPS,item.failure)?item.failure:item.failure==="none"?"none":"unknown";
     if(f!=="none")failures[f]=(failures[f]||0)+1;
     totalDuration+=finite(item.durationMs);
+    totalResults+=finite(item.count,100000);
+    const pageLoad=finite(item.pageLoadMs);if(pageLoad>0){pageLoadTotal+=pageLoad;pageLoadSamples++;}
     const first=finite(item.firstResultMs);
     if(first>0&&["success","partial"].includes(item.outcome)){firstTotal+=first;firstSamples++;}
    }
    const attempts=items.length;
    return {engineId,attempts,counts,failures,fullHitRate:counts.success/attempts,
-    avgDurationMs:Math.round(totalDuration/attempts),firstSamples,
+    avgDurationMs:Math.round(totalDuration/attempts),pageLoadSamples,
+    avgPageLoadMs:pageLoadSamples?Math.round(pageLoadTotal/pageLoadSamples):null,firstSamples,
     avgFirstResultMs:firstSamples?Math.round(firstTotal/firstSamples):null,
+    avgResults:Math.round((totalResults/attempts)*100)/100,
     state:attempts<5?"insufficient":counts.blocked>=2?"blocked-observed":counts.failed>=2?"degraded-observed":counts.success===attempts?"healthy-observed":"mixed-observed"};
   }).sort((a,b)=>b.attempts-a.attempts||a.engineId.localeCompare(b.engineId));
  }

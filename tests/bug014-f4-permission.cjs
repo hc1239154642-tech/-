@@ -1,34 +1,40 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const source=fs.readFileSync('f4-control.js','utf8'),background=fs.readFileSync('background.js','utf8'),options=fs.readFileSync('options.js','utf8');
-function harness({granted=false,registered=false,shortcutEnabled=false,owns=false,grantOnRequest=true,failRegister=false,removeAllowed=true}={}){
- const state={shortcutEnabled,f4OwnsGlobalPermission:owns},events=[];let permission=granted,script=registered,scriptSpec=null;
- const chrome={storage:{local:{
-  async get(keys){events.push('storage.get');const list=Array.isArray(keys)?keys:[keys];return Object.fromEntries(list.map(k=>[k,state[k]]));},
-  async set(patch){events.push('storage.set');Object.assign(state,patch);}
- }},permissions:{
-  async contains(arg){events.push('permissions.contains');A.deepEqual(JSON.parse(JSON.stringify(arg.origins)),['http://*/*','https://*/*']);return permission;},
-  async request(arg){events.push('permissions.request');A.deepEqual(JSON.parse(JSON.stringify(arg.origins)),['http://*/*','https://*/*']);if(grantOnRequest)permission=true;return grantOnRequest;},
-  async remove(arg){events.push('permissions.remove');A.deepEqual(JSON.parse(JSON.stringify(arg.origins)),['http://*/*','https://*/*']);if(removeAllowed)permission=false;return removeAllowed;}
- },scripting:{
-  async getRegisteredContentScripts(arg){events.push('scripting.read');return script&&arg.ids.includes('jingsou-f4')?[{id:'jingsou-f4'}]:[];},
-  async registerContentScripts(rows){events.push('scripting.register');if(failRegister)throw Error('register failed');script=true;scriptSpec=JSON.parse(JSON.stringify(rows));},
-  async unregisterContentScripts(arg){events.push('scripting.unregister');if(arg.ids.includes('jingsou-f4'))script=false;}
- }};
- const ctx=vm.createContext({chrome});vm.runInContext(source,ctx,{filename:'f4-control.js'});
- return {api:ctx.JingSouF4,state,events,permission:()=>permission,script:()=>script,scriptSpec:()=>scriptSpec};
+const source=fs.readFileSync('f4-control.js','utf8'),background=fs.readFileSync('background.js','utf8'),options=fs.readFileSync('options.js','utf8'),html=fs.readFileSync('options.html','utf8'),groupHtml=fs.readFileSync('group-management.html','utf8'),manifest=JSON.parse(fs.readFileSync('manifest.json','utf8'));
+function harness({granted=true,registered=false,shortcutEnabled=true,shortcutEnabledUserSet=false,shortcutMigrationVersion=1,failRegister=false}={}){
+ const state={shortcutEnabled,shortcutEnabledUserSet,shortcutMigrationVersion},events=[];let permission=granted,script=registered;
+ const chrome={storage:{local:{async get(keys){events.push('storage.get');const list=Array.isArray(keys)?keys:[keys];return Object.fromEntries(list.map(k=>[k,state[k]]));},async set(v){events.push('storage.set');Object.assign(state,v);}}},permissions:{async contains(){events.push('permissions.contains');return permission;}},scripting:{async getRegisteredContentScripts(){events.push('scripting.read');return script?[{id:'jingsou-f4'}]:[];},async registerContentScripts(){events.push('scripting.register');if(failRegister)throw Error('register failed');script=true;},async unregisterContentScripts(){events.push('scripting.unregister');script=false;}}};
+ const ctx=vm.createContext({chrome});vm.runInContext(source,ctx,{filename:'f4-control.js'});return {api:ctx.JingSouF4,state,events,permission:()=>permission,script:()=>script};
 }
 async function main(){
- A.match(background,/if\(typeof defaults\.shortcutEnabled!=="boolean"\)initial\.shortcutEnabled=true;/);
- A.match(options,/const desired=saved\.shortcutEnabled!==false/);A.match(options,/F4 默认勾选，但尚未获得必要网页权限/);
- A.match(background,/if \(shortcutEnabled !== true\) throw new Error\("F4 快捷键未启用"\)/);console.log('PASS 1 first install defaults the preference on, while UI and runtime distinguish actual browser authorization');
- const inactive=harness({shortcutEnabled:true});A.equal(await inactive.api.enabled(),false);console.log('PASS 2 default preference alone does not claim F4 is active without host permission and registered listener');
- const denied=harness({shortcutEnabled:false,grantOnRequest:false});await A.rejects(()=>denied.api.setEnabled(true),/未授予网页权限/);A.equal(denied.state.shortcutEnabled,false);A.equal(denied.script(),false);A.equal(denied.permission(),false);console.log('PASS 3 denied optional permission fails closed and does not register listener');
- const enabled=harness({shortcutEnabled:false,grantOnRequest:true});const pending=enabled.api.setEnabled(true);A.ok(enabled.events.indexOf('permissions.request')>=0&&enabled.events.indexOf('permissions.request')<enabled.events.indexOf('storage.get'));A.equal(await pending,true);A.equal(enabled.state.shortcutEnabled,true);A.equal(enabled.state.f4OwnsGlobalPermission,true);A.equal(enabled.script(),true);
- const spec=enabled.scriptSpec()[0];A.equal(spec.id,'jingsou-f4');A.deepEqual(spec.matches,['http://*/*','https://*/*']);A.equal(spec.runAt,'document_start');A.equal(spec.persistAcrossSessions,true);console.log('PASS 4 explicit activation requests permission synchronously, registers persistent listener and verifies readback');
- A.equal(await enabled.api.setEnabled(false),false);A.equal(enabled.state.shortcutEnabled,false);A.equal(enabled.state.f4OwnsGlobalPermission,false);A.equal(enabled.permission(),false);A.equal(enabled.script(),false);A.ok(enabled.events.indexOf('scripting.unregister')<enabled.events.lastIndexOf('permissions.remove'));console.log('PASS 5 disabling F4 unregisters listener and removes only the permission it owns');
- const preGranted=harness({granted:true,shortcutEnabled:false,owns:false,grantOnRequest:true});A.equal(await preGranted.api.setEnabled(true),true);A.equal(preGranted.state.f4OwnsGlobalPermission,false);A.equal(await preGranted.api.setEnabled(false),false);A.equal(preGranted.permission(),true);console.log('PASS 6 pre-existing broad permission survives F4 disable');
- const rollback=harness({shortcutEnabled:false,grantOnRequest:true,failRegister:true});await A.rejects(()=>rollback.api.setEnabled(true),/register failed/);A.equal(rollback.permission(),false);A.equal(rollback.script(),false);A.equal(rollback.state.shortcutEnabled,false);A.equal(rollback.state.f4OwnsGlobalPermission,false);console.log('PASS 7 registration failure rolls back newly granted permission and stored preference');
- console.log('TOTAL 7 PASS; mocked Chrome permission/scripting lifecycle, no native browser authorization');
+ A.ok(manifest.host_permissions.includes('http://*/*')&&manifest.host_permissions.includes('https://*/*'),'all-sites access is requested at install, not as an optional post-install grant');
+ A.equal(manifest.optional_host_permissions,undefined,'wildcard hosts are not left optional');
+ A.match(background,/importScripts\("f4-control\.js"/,'service worker loads the shared F4 controller');
+ A.match(background,/JingSouF4\.activateIfPermitted\(\)/g,'install and startup attempt automatic F4 registration');
+ A.match(background,/JingSouF4\.ensureDefaultEnabled\(\)/g,'install and startup migrate untouched legacy F4 defaults');
+ A.match(options,/F4 默认启用/,'settings explain automatic activation and browser permission dependency');
+ A.ok(!html.includes('首次使用需单独点击“授权启用 F4”')&&!groupHtml.includes('首次使用需单独点击“授权启用 F4”'),'both settings pages avoid instructing every user to manually enable F4');
+ A.match(html,/id="shortcutEnabled" type="checkbox" checked/,'options page defaults the F4 control to checked');
+ A.match(groupHtml,/id="shortcutEnabled" type="checkbox" checked/,'group management page defaults the F4 control to checked');
+ const legacy=harness({shortcutEnabled:false,shortcutEnabledUserSet:false,shortcutMigrationVersion:0});
+ A.equal(await legacy.api.ensureDefaultEnabled(),true);A.equal(legacy.state.shortcutEnabled,true);A.equal(legacy.state.shortcutMigrationVersion,1);
+ A.equal(await legacy.api.activateIfPermitted(),true);A.equal(legacy.script(),true);
+ console.log('PASS 1 old untouched false factory value migrates to enabled and registers automatically');
+ const first=harness();A.equal(await first.api.ensureDefaultEnabled(),true);A.equal(await first.api.activateIfPermitted(),true);A.equal(first.script(),true);A.ok(first.events.includes('scripting.register'));
+ console.log('PASS 2 install/startup auto-registers F4 without a second permission click when install-time host permission exists');
+ const disabled=harness({shortcutEnabled:false,shortcutEnabledUserSet:true,shortcutMigrationVersion:1});
+ A.equal(await disabled.api.ensureDefaultEnabled(),false);A.equal(await disabled.api.activateIfPermitted(),false);A.equal(disabled.script(),false);
+ console.log('PASS 3 explicit user opt-out remains respected');
+ const restricted=harness({granted:false});A.equal(await restricted.api.activateIfPermitted(),false);A.equal(restricted.script(),false);
+ await A.rejects(()=>restricted.api.setEnabled(true),/浏览器未授予所有网站访问权/);
+ console.log('PASS 4 browser-restricted site access fails closed and asks the user to change Chrome site access');
+ const recovery=harness({granted:true,registered:false,shortcutEnabled:false,shortcutEnabledUserSet:true,shortcutMigrationVersion:1});
+ A.equal(await recovery.api.setEnabled(true),true);A.equal(recovery.script(),true);A.ok(!recovery.events.includes('permissions.request'));
+ console.log('PASS 5 after browser permission is restored, F4 can be re-enabled without requesting a required permission');
+ const off=harness({granted:true,registered:true});A.equal(await off.api.setEnabled(false),false);A.equal(off.script(),false);A.equal(off.permission(),true);A.equal(off.state.shortcutEnabled,false);A.equal(off.state.shortcutEnabledUserSet,true);
+ console.log('PASS 6 disabling F4 unregisters listener without revoking required host access');
+ const failed=harness({granted:true,failRegister:true});await A.rejects(()=>failed.api.activateIfPermitted(),/register failed/);A.equal(failed.script(),false);
+ console.log('PASS 7 registration failure does not claim F4 active');
+ console.log('TOTAL 7 PASS; mocked Chrome permission/scripting lifecycle; real install prompt and Windows Chrome remain separate host acceptance');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

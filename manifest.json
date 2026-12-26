@@ -16,18 +16,15 @@
     "unlimitedStorage",
     "offscreen",
     "alarms",
-    "debugger"
+    "management",
+    "nativeMessaging"
   ],
   "optional_permissions": [
-    "management",
     "bookmarks",
     "webNavigation",
     "webRequest",
-    "clipboardRead"
-  ],
-  "optional_host_permissions": [
-    "http://*/*",
-    "https://*/*"
+    "clipboardRead",
+    "contentSettings"
   ],
   "host_permissions": [
     "https://lens.google.com/*",
@@ -104,7 +101,9 @@
     "https://google.fr/*",
     "https://google.ca/*",
     "https://google.com.au/*",
-    "https://yandex.com.ge/*"
+    "https://yandex.com.ge/*",
+    "http://*/*",
+    "https://*/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -139,7 +138,9 @@
         "https://uk.pinterest.com/*",
         "https://de.pinterest.com/*",
         "https://fr.pinterest.com/*",
-        "https://jp.pinterest.com/*"
+        "https://jp.pinterest.com/*",
+        "https://www.yandex.kz/*",
+        "https://www.yandex.com.tr/*"
       ],
       "js": [
         "adapters/upload-rules.js",

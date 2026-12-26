@@ -4,7 +4,7 @@
 const $=id=>document.getElementById(id);
 const core=globalThis.JingSouQualityCore;
 if(!core)return;
-let audit={},checks={},filter="all",page=0;
+let audit={},checks={},durableAudit={},filter="all",page=0;
 const PAGE_SIZE=40;
 let archiveReadySignature="",auditEpoch=0,durableReady=false,cleanupBusy=false;
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;};
@@ -13,12 +13,53 @@ function saveBlob(name,type,content){
   a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
+async function commitFallbackVerification(id,expectedAttempt,result,diskItem){
+  if(!expectedAttempt||expectedAttempt.status!=="completed"||Number(expectedAttempt.id)!==Number(id))
+    throw Error("VERIFICATION_BASELINE_REQUIRED");
+  const received=Number(diskItem?.bytesReceived),expectedReceived=Number(expectedAttempt.bytesReceived);
+  const total=Number(diskItem?.totalBytes)||0,expectedTotal=Number(expectedAttempt.totalBytes)||0;
+  if(!diskItem||diskItem.id!==Number(id)||diskItem.state!=="complete"||diskItem.exists!==true)
+    throw Error("DISK_FILE_NOT_CONFIRMED");
+  const expectedSha=typeof expectedAttempt.verifiedOriginalSha256==="string"&&/^[a-f0-9]{64}$/i.test(expectedAttempt.verifiedOriginalSha256)?expectedAttempt.verifiedOriginalSha256.toLowerCase():"";
+  if((result?.expectedSha256||"")!==expectedSha||
+     (result?.photoEvidenceId||"")!==String(expectedAttempt.photoEvidenceId||"")||
+     Number(result?.expectedOriginalBytes||0)!==(Number(expectedAttempt.verifiedOriginalByteLength)||0))
+    throw Error("DOWNLOAD_SOURCE_EVIDENCE_MISMATCH");
+  if(!Number.isSafeInteger(received)||received<=0||!Number.isSafeInteger(expectedReceived)||
+     expectedReceived<=0||received!==expectedReceived||
+     expectedTotal>0&&(!Number.isSafeInteger(total)||total!==expectedTotal))
+    throw Error("DISK_FILE_BASELINE_CHANGED");
+  if(typeof navigator==="undefined"||typeof navigator.locks?.request!=="function")
+    throw Error("DOWNLOAD_LEDGER_LOCK_UNAVAILABLE");
+  const key=String(id);
+  const canonical=value=>JSON.stringify(value,(_name,v)=>v&&typeof v==="object"&&!Array.isArray(v)
+    ?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+  const same=(a,b)=>Boolean(a&&b&&canonical(a)===canonical(b));
+  return navigator.locks.request("jingsou-download-ledger-sync",async()=>{
+    const current=await chrome.storage.local.get(["downloadAudit","downloadQualityChecks"]);
+    const currentAudit=current.downloadAudit&&typeof current.downloadAudit==="object"?current.downloadAudit:{};
+    const currentChecks=current.downloadQualityChecks&&typeof current.downloadQualityChecks==="object"?current.downloadQualityChecks:{};
+    if(!same(expectedAttempt,currentAudit[key]))throw Error("DOWNLOAD_ATTEMPT_CHANGED");
+    const confirmed={...currentAudit[key],fileExists:true,diskCheckedAt:Date.now()};
+    const nextAudit={...currentAudit,[key]:confirmed};
+    const nextChecks={...currentChecks,[key]:result};
+    await chrome.storage.local.set({downloadAudit:nextAudit,downloadQualityChecks:nextChecks});
+    const readback=await chrome.storage.local.get(["downloadAudit","downloadQualityChecks"]);
+    if(!same(confirmed,readback.downloadAudit?.[key])||
+       canonical(result)!==canonical(readback.downloadQualityChecks?.[key]))
+      throw Error("DOWNLOAD_VERIFICATION_READBACK_FAILED");
+    return {audit:readback.downloadAudit,checks:readback.downloadQualityChecks};
+  });
+}
 function statusLabel(g){
-  if(g.originalHashMismatch)return "本地文件与已核验原图 SHA-256 不一致";
-  if(g.originalHashMatched)return "本地文件 SHA-256 与已核验原图字节证据一致";
-  if(g.verificationFailed)return "本地文件核验未通过："+String(g.latest?.verification?.reason||"图像证据不一致");
-  if(g.verified)return "本地文件回读通过：下载字节数、格式与像素一致（原图来源未证明）";
-  if(g.completed)return "浏览器报告下载完成 · 磁盘文件仍待核验";
+  // Historical SHA/quality receipts survive, but never imply a file remains on disk.
+  if(g.completed&&g.latest?.fileExists===false)return "浏览器下载已完成 · 当前磁盘文件不存在（历史核验记录已保留）";
+  if(g.completed&&g.latest?.fileExists!==true)return "浏览器下载已完成 · 当前磁盘存在性未确认（历史核验不代表文件仍存在）";
+  if(g.originalHashMismatch)return "当前文件存在 · 历史原图 SHA-256 核验不一致";
+  if(g.originalHashMatched)return "当前文件存在 · 历史 SHA-256 与原图字节证据一致";
+  if(g.verificationFailed)return "当前文件存在 · 历史文件核验未通过："+String(g.latest?.verification?.reason||"图像证据不一致");
+  if(g.verified)return "当前文件存在 · 历史下载字节数、格式与像素核验通过（原图来源未证明）";
+  if(g.completed)return "当前磁盘文件存在 · 等待本地字节/像素核验";
   if(g.failed)return "失败 / 中断";
   return "排队 / 下载中";
 }
@@ -51,7 +92,7 @@ function render(){
     details.append(title);
     const history=el("ol");
     for(const attempt of g.attempts.slice().reverse()){
-      const item=el("li",`#${attempt.downloadId} · ${attempt.sourceEngine} · ${attempt.status} · ${attempt.failureCategory||"无错误分类"} · ${attempt.verification?.status||"未核验"} · ${attempt.updatedAt?new Date(attempt.updatedAt).toLocaleString():"未知时间"}`);
+      const item=el("li",`#${attempt.downloadId} · ${attempt.sourceEngine} · ${attempt.status} · ${attempt.failureCategory||"无错误分类"} · 原图字节基准 ${attempt.verifiedOriginalByteLength||"未记录"} · ${attempt.verification?.status||"未核验"} · ${attempt.updatedAt?new Date(attempt.updatedAt).toLocaleString():"未知时间"}`);
       history.append(item);
     }
     details.append(history);
@@ -74,26 +115,46 @@ function render(){
         const id=sel.value;
         const expectedAttempt=renderedAttempts.get(id);
         if(!expectedAttempt||expectedAttempt.status!=="completed"||!sameAttempt(expectedAttempt,audit[id])||(globalThis.JingSouDownloadLedger&&!durableReady)){input.value="";output.textContent="下载记录已变化，请重新选择。";return;}
-        const record={...expectedAttempt,expectedWidth:expectedAttempt.verifiedOriginalWidth||expectedAttempt.expectedWidth,expectedHeight:expectedAttempt.verifiedOriginalHeight||expectedAttempt.expectedHeight};
+        const record={...expectedAttempt,fileExists:true,diskCheckedAt:Date.now(),expectedWidth:expectedAttempt.verifiedOriginalWidth||expectedAttempt.expectedWidth,expectedHeight:expectedAttempt.verifiedOriginalHeight||expectedAttempt.expectedHeight};
+        const confirmDiskItem=async()=>{
+          const [item]=await chrome.downloads.search({id:Number(id)});
+          const proof=core.browserFileProof(item,f,expectedAttempt);
+          if(!proof.matched)throw new Error(({
+            BROWSER_DOWNLOAD_ITEM_MISMATCH:"浏览器下载 ID 与核验记录不一致",
+            BROWSER_DOWNLOAD_NOT_COMPLETE:"浏览器下载尚未完成",
+            DISK_FILE_MISSING:"浏览器下载文件已不存在",
+            BROWSER_FILENAME_MISMATCH:"所选文件名与浏览器下载记录不一致",
+            BROWSER_FILE_BYTES_MISMATCH:"所选文件大小与浏览器实际接收字节数不一致",
+            BROWSER_TOTAL_BYTES_MISMATCH:"浏览器报告的总字节数与下载记录不一致"
+          })[proof.reason]||"浏览器文件状态未通过核验");
+          return item;
+        };
         input.disabled=true;
         sel.disabled=true;
         let bitmap;
         try{
+          await confirmDiskItem();
           const bytes=new Uint8Array(await f.slice(0,32).arrayBuffer());
           const format=sniff(bytes);
           if(!format)throw new Error("不支持的图像文件头");
           bitmap=await createImageBitmap(f);
           if(!confirm(`确认将所选文件的核验结果关联到下载 ID #${id}？必须先核对文件与下载记录对应。`))return;
           const sha256=f.size<=64*1024*1024?await core.sha256Bytes(await f.arrayBuffer()):"";
-          const result=core.checkFile({format,width:bitmap.width,height:bitmap.height,size:f.size,sha256},record);
+          const diskItem=await confirmDiskItem();
+          // Use the final browser receipt for this check; putCheck commits the
+          // same fileExists/diskCheckedAt evidence into the ledger atomically.
+          const verifiedRecord={...record,fileExists:true,diskCheckedAt:Date.now()};
+          const result=core.checkFile({format,width:bitmap.width,height:bitmap.height,size:f.size,sha256},verifiedRecord);
+          const sourceFields=["sourceRunContextStatus","sourceRunContextManifest","sourceRunContextSha256","sourceAttemptId","sourceEngineRunId","sourceManagerTaskId","sourceRegion","sourceManagerGeneration","sourceItemIndex"];
+          const sourceBinding=Object.fromEntries(sourceFields.filter(field=>Object.hasOwn(expectedAttempt,field)).map(field=>[field,expectedAttempt[field]]));
+          const boundResult={...result,...sourceBinding};
           if(globalThis.JingSouDownloadLedger){
-            await JingSouDownloadLedger.withLock(()=>JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)},expectedAttempt));
+            await JingSouDownloadLedger.withLock(()=>JingSouDownloadLedger.putCheck({...boundResult,downloadId:Number(id)},expectedAttempt,diskItem));
           }else{
-            const current=await chrome.storage.local.get("downloadAudit");
-            if(!sameAttempt(expectedAttempt,current.downloadAudit?.[id]))throw new Error("该下载记录已清理、变化或未完成");
-            await chrome.storage.local.set({downloadQualityChecks:{...checks,[id]:result}});
+            const persisted=await commitFallbackVerification(id,expectedAttempt,boundResult,diskItem);
+            audit=persisted.audit;checks=persisted.checks;
           }
-          if(globalThis.JingSouDownloadLedger)await refreshDurableAudit();else checks={...checks,[id]:result};
+          if(globalThis.JingSouDownloadLedger)await refreshDurableAudit();
           output.textContent=`${result.status} · ${result.width}×${result.height}px · ${format} · SHA-256 ${result.contentHashStatus} · ${result.reason} · ${result.originalAuthenticity==="sha256-match"?"原图字节一致":result.originalAuthenticity==="mismatch"?"原图字节不一致":"来源真实性未证明"}`;
           render();
         }catch(e){output.textContent="核验失败："+String(e?.message||e);}
@@ -115,26 +176,67 @@ function sniff(b){
   if(b[0]===66&&b[1]===77)return "BMP";
   return "";
 }
-async function refreshDurableAudit(){
-  if(!globalThis.JingSouDownloadLedger)return;
-  const epoch=++auditEpoch,{rows,checks:storedChecks}=await JingSouDownloadLedger.snapshot();
+let durableRefreshPromise=null,durableRefreshAgain=false;
+function refreshDurableAudit(){
+  if(!globalThis.JingSouDownloadLedger)return Promise.resolve(false);
+  if(durableRefreshPromise){durableRefreshAgain=true;return durableRefreshPromise;}
+  const running=(async()=>{
+    let result=false;
+    do{
+      durableRefreshAgain=false;
+      result=await refreshDurableAuditOnce();
+    }while(durableRefreshAgain);
+    return result;
+  })();
+  durableRefreshPromise=running;
+  running.finally(()=>{
+    if(durableRefreshPromise===running)durableRefreshPromise=null;
+    if(durableRefreshAgain)void refreshDurableAudit().catch(()=>{});
+  }).catch(()=>{});
+  return running;
+}
+async function refreshDurableAuditOnce(){
+  if(!globalThis.JingSouDownloadLedger)return false;
+  const epoch=++auditEpoch,initial=await JingSouDownloadLedger.snapshot();
   if(epoch!==auditEpoch)return false;
   durableReady=true;
-  const snapshot=Object.fromEntries(rows.map(r=>[String(r.id),r]));
-  // IndexedDB owns the complete history. Never re-add deleted rows from the old cache.
-  audit=snapshot;
-  checks=Object.fromEntries(storedChecks.map(r=>[String(r.downloadId),r]));
+  let checkedRows=initial.rows;
+  try{
+    const disk=globalThis.JingSouDownloadDiskEvidence;
+    if(disk?.refresh)checkedRows=await disk.refresh(initial.rows);
+    else checkedRows=initial.rows.map(row=>({...row,fileExists:null,diskEvidenceFresh:false}));
+  }catch{checkedRows=initial.rows.map(row=>({...row,fileExists:null,diskEvidenceFresh:false}));}
+  if(epoch!==auditEpoch)return false;
+  // Re-read after disk probes: a status/attempt mutation during the browser
+  // query must not be rendered as the stale completed snapshot we started with.
+  const latest=await JingSouDownloadLedger.snapshot();
+  if(epoch!==auditEpoch)return false;
+  const disk=globalThis.JingSouDownloadDiskEvidence,observedById=new Map(checkedRows.map(row=>[row.id,row]));
+  const currentRows=latest.rows.map(current=>{
+    const observed=observedById.get(current.id);
+    const fresh=observed?.diskEvidenceFresh===true&&typeof disk?.sameAttempt==="function"&&disk.sameAttempt(observed,current);
+    const view={...current,fileExists:fresh?current.fileExists:null,diskEvidenceFresh:fresh};
+    delete view.diskProbeId;
+    if(!fresh)delete view.diskCheckedAt;
+    return view;
+  });
+  durableAudit=Object.fromEntries(latest.rows.map(row=>[String(row.id),row]));
+  audit=Object.fromEntries(currentRows.map(row=>{
+    const view={...row};delete view.diskEvidenceFresh;delete view.diskProbeId;
+    return [String(row.id),view];
+  }));
+  checks=Object.fromEntries(latest.checks.map(row=>[String(row.downloadId),row]));
   if(archiveReadySignature&&archiveReadySignature!==cleanupSignature(cleanupIds()))invalidateBackup();
   render();return true;
 }
 function cleanupIds(){
   const days=Number($("qualityCleanupDays")?.value||30);
-  return globalThis.JingSouDownloadLedger?.eligibleForCleanup(Object.values(audit),{days})||[];
+  return globalThis.JingSouDownloadLedger?.eligibleForCleanup(Object.values(durableAudit),{days})||[];
 }
 function cleanupSignature(ids){
-  return JingSouDownloadLedger.signature(ids,Object.values(audit),Object.values(checks));
+  return JingSouDownloadLedger.signature(ids,Object.values(durableAudit),Object.values(checks));
 }
-function exactCleanupBackup(ids){const eligible=new Set(ids),attempts=Object.values(audit).filter(r=>eligible.has(r.id)),verified=Object.values(checks).filter(r=>eligible.has(r.downloadId));const subset=Object.fromEntries(attempts.map(r=>[String(r.id),r])),subsetChecks=Object.fromEntries(verified.map(r=>[String(r.downloadId),r]));return JSON.stringify({...JSON.parse(core.json(core.summarize(subset,subsetChecks))),backupSchema:"jingsou-download-ledger-cleanup-v1",attempts,checks:verified},null,2);}
+function exactCleanupBackup(ids){const eligible=new Set(ids),attempts=Object.values(durableAudit).filter(r=>eligible.has(r.id)),verified=Object.values(checks).filter(r=>eligible.has(r.downloadId));const subset=Object.fromEntries(attempts.map(r=>[String(r.id),r])),subsetChecks=Object.fromEntries(verified.map(r=>[String(r.downloadId),r]));return JSON.stringify({...JSON.parse(core.json(core.summarize(subset,subsetChecks))),backupSchema:"jingsou-download-ledger-cleanup-v1",attempts,checks:verified},null,2);}
 function invalidateBackup(){
   archiveReadySignature="";
   if($("qualityBackupAcknowledged"))$("qualityBackupAcknowledged").checked=false;

@@ -1,14 +1,14 @@
 {
   "historicalRef": "feat/v1.21-m08-landscape-materials",
-  "scope": "Eight selected historical test suites spanning M03-M08. Source-level inheritance under the user clarified criterion.",
+  "scope": "Eight selected historical M03–M08 test suites from one additional branch head, pinned to eight exact historical test blobs. Four suites pass direct replay and four have raw nonzero exits; all eight have offline function-inheritance decisions PASS under the equivalent-or-better criterion. This is the fifth branch head when combined with the four M148–M151 heads.",
   "currentRegressionResults": {
-    "main-v4-product-keyword-context": 6,
+    "main-v4-product-keyword-context": 8,
     "main-v4-product-selected-search-context": 13,
     "main-v4-gallery-generation-joint": 41,
-    "v3-alpha4-6": 78,
-    "main-v4-product-evidence-refresh": 10,
+    "v3-alpha4-6": 79,
+    "main-v4-product-evidence-refresh": 11,
     "main-v4-product-pixel-retention": 15,
-    "gallery-patch6-behavior": 26,
+    "gallery-patch6-behavior": 44,
     "main-v4-gallery-keyword-learner-joint": 12,
     "main-v4-engine-open-publisher-joint": 29
   },
@@ -33,7 +33,64 @@
         "✖ M04 source index retains original task identity and live publisher retains audits (9.171248ms)"
       ],
       "functionInheritance": "PASS",
-      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring."
+      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring.",
+      "historicalRef": "origin/feat/v1.21-m08-landscape-materials",
+      "historicalHead": "3313de4ad8eafda5a6761cf94fb2e84e104a49b6",
+      "historicalPath": "scripts/v1.21-m04-progressive-gallery-test.cjs",
+      "historicalBlob": "a35eb3a267b59358b59fcc30514d2bfde0d28975",
+      "rawReplayStatus": "RAW_NONZERO",
+      "directReplayCaseCounts": {
+        "pass": 7,
+        "nonzero": 3,
+        "total": 10
+      },
+      "currentTests": [
+        "tests/main-v4-gallery-generation-joint.cjs",
+        "tests/gallery-patch6-behavior.cjs",
+        "tests/main-v4-product-evidence-refresh.cjs",
+        "tests/main-v4-product-pixel-retention.cjs",
+        "tests/v3-alpha4-6.cjs",
+        "tests/main-v4-retry-original-group.cjs",
+        "tests/main-v4-retry-final-write-fence.cjs"
+      ],
+      "currentCoverageMap": [
+        {
+          "historicalCase": "Actual background ignores closed gallery and removes only its own alias",
+          "currentTests": [
+            "tests/gallery-patch6-behavior.cjs",
+            "tests/main-v4-gallery-generation-joint.cjs",
+            "tests/main-v4-retry-original-group.cjs"
+          ],
+          "rationale": "Current group ownership, closed-group rebuild and retry-tab isolation regressions cover the replacement path."
+        },
+        {
+          "historicalCase": "Live refresh retains valid fallback verification but rejects changed card/candidate context",
+          "currentTests": [
+            "tests/main-v4-product-evidence-refresh.cjs",
+            "tests/main-v4-product-pixel-retention.cjs"
+          ],
+          "rationale": "Current evidence refresh and pixel-retention regressions revalidate candidate identity and byte evidence."
+        },
+        {
+          "historicalCase": "Source index retains original task identity and live publisher retains audits",
+          "currentTests": [
+            "tests/main-v4-gallery-generation-joint.cjs",
+            "tests/main-v4-engine-open-publisher-joint.cjs"
+          ],
+          "rationale": "Current task/group generation and publisher audit regressions exercise the replacement execution path."
+        }
+      ],
+      "currentTestBlobs": {
+        "tests/main-v4-gallery-generation-joint.cjs": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
+        "tests/gallery-patch6-behavior.cjs": "84979d25fffec5eb7de9b1f061b96ff34855890b",
+        "tests/main-v4-product-evidence-refresh.cjs": "895217ef4e733d49e34a4bcdfa42d127a558c241",
+        "tests/main-v4-product-pixel-retention.cjs": "2a98fc9ae718ad3921578174f8e4a4aa0207e052",
+        "tests/v3-alpha4-6.cjs": "8df7293df532e00c8bb842a4ea4a2e42cb3d648a",
+        "tests/main-v4-retry-original-group.cjs": "3d61ea12968061879958334ee05b293bc7ee9f64",
+        "tests/main-v4-retry-final-write-fence.cjs": "ad9c3e0987a93b814cc68a642e2b99768f630bd9"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
     },
     {
       "historicalTest": "v1.21-m05-cross-engine-test.cjs",
@@ -52,7 +109,42 @@
         "✖ M05 selected underlying cards remain independent when representative changes (1.2745ms)"
       ],
       "functionInheritance": "PASS",
-      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring."
+      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring.",
+      "historicalRef": "origin/feat/v1.21-m08-landscape-materials",
+      "historicalHead": "3313de4ad8eafda5a6761cf94fb2e84e104a49b6",
+      "historicalPath": "scripts/v1.21-m05-cross-engine-test.cjs",
+      "historicalBlob": "99c5827752897ddbe799f108eebff75694fdd239",
+      "rawReplayStatus": "RAW_NONZERO",
+      "directReplayCaseCounts": {
+        "pass": 8,
+        "nonzero": 1,
+        "total": 9
+      },
+      "currentTests": [
+        "tests/main-v4-gallery-generation-joint.cjs",
+        "tests/v3-alpha4-6.cjs",
+        "tests/main-v4-product-evidence-refresh.cjs",
+        "tests/main-v4-product-pixel-retention.cjs"
+      ],
+      "currentCoverageMap": [
+        {
+          "historicalCase": "Selected underlying cards remain independent when representative changes",
+          "currentTests": [
+            "tests/v3-alpha4-6.cjs",
+            "tests/main-v4-gallery-generation-joint.cjs",
+            "tests/main-v4-product-pixel-retention.cjs"
+          ],
+          "rationale": "Current render-fusion, source-card selection restoration and pixel-evidence identity regressions cover the replacement gallery behavior."
+        }
+      ],
+      "currentTestBlobs": {
+        "tests/main-v4-gallery-generation-joint.cjs": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
+        "tests/v3-alpha4-6.cjs": "8df7293df532e00c8bb842a4ea4a2e42cb3d648a",
+        "tests/main-v4-product-evidence-refresh.cjs": "895217ef4e733d49e34a4bcdfa42d127a558c241",
+        "tests/main-v4-product-pixel-retention.cjs": "2a98fc9ae718ad3921578174f8e4a4aa0207e052"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
     },
     {
       "historicalTest": "v1.21-m06-second-search-test.cjs",
@@ -76,7 +168,88 @@
         "✖ M06 late reference decode from closed draft never repopulates reopened draft (0.9624ms)"
       ],
       "functionInheritance": "PASS",
-      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring."
+      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring.",
+      "historicalRef": "origin/feat/v1.21-m08-landscape-materials",
+      "historicalHead": "3313de4ad8eafda5a6761cf94fb2e84e104a49b6",
+      "historicalPath": "scripts/v1.21-m06-second-search-test.cjs",
+      "historicalBlob": "ec5d84baf13123fe26936006421aebb59a17fa38",
+      "rawReplayStatus": "RAW_NONZERO",
+      "directReplayCaseCounts": {
+        "pass": 3,
+        "nonzero": 6,
+        "total": 9
+      },
+      "currentTests": [
+        "tests/main-v4-product-keyword-context.cjs",
+        "tests/main-v4-product-selected-search-context.cjs",
+        "tests/main-v4-gallery-keyword-learner-joint.cjs",
+        "tests/main-v4-engine-open-publisher-joint.cjs",
+        "tests/gallery-patch6-behavior.cjs",
+        "tests/main-v4-retry-original-group.cjs",
+        "tests/main-v4-retry-final-write-fence.cjs"
+      ],
+      "currentCoverageMap": [
+        {
+          "historicalCase": "Early open acknowledgement resolves only after confirmed gallery",
+          "currentTests": [
+            "tests/gallery-patch6-behavior.cjs",
+            "tests/main-v4-engine-open-publisher-joint.cjs"
+          ],
+          "rationale": "Current second-search handler and publisher tests reject false acknowledgement until the gallery is confirmed."
+        },
+        {
+          "historicalCase": "Launch failure rejects without false acknowledgement and releases the dedup lease",
+          "currentTests": [
+            "tests/main-v4-engine-open-publisher-joint.cjs",
+            "tests/main-v4-gallery-generation-joint.cjs"
+          ],
+          "rationale": "Current publisher and generation tests cover failed launch, stale callbacks and retryable task state."
+        },
+        {
+          "historicalCase": "Separate explicit launches do not reuse another gallery's dedup lease",
+          "currentTests": [
+            "tests/main-v4-engine-open-publisher-joint.cjs",
+            "tests/main-v4-gallery-generation-joint.cjs"
+          ],
+          "rationale": "Current engine-open and gallery-generation tests bind independent launches to their own task/group identity."
+        },
+        {
+          "historicalCase": "Failed tab launch removes only its pending task and restores the latest prior alias",
+          "currentTests": [
+            "tests/main-v4-engine-open-publisher-joint.cjs",
+            "tests/main-v4-gallery-generation-joint.cjs",
+            "tests/gallery-patch6-behavior.cjs"
+          ],
+          "rationale": "Current failure isolation and group recovery tests ensure unrelated tabs/tasks remain unchanged."
+        },
+        {
+          "historicalCase": "Real dialog controller rejects false acknowledgement and closes only confirmed new gallery",
+          "currentTests": [
+            "tests/gallery-patch6-behavior.cjs",
+            "tests/main-v4-product-selected-search-context.cjs"
+          ],
+          "rationale": "Current dialog/second-search controller and selected-search context tests cover the replacement UI path."
+        },
+        {
+          "historicalCase": "Late reference decode from a closed draft cannot repopulate the reopened draft",
+          "currentTests": [
+            "tests/main-v4-product-keyword-context.cjs",
+            "tests/main-v4-product-selected-search-context.cjs"
+          ],
+          "rationale": "Current keyword and selected-search context tests reject stale reference/input snapshots."
+        }
+      ],
+      "currentTestBlobs": {
+        "tests/main-v4-product-keyword-context.cjs": "173ae4fcf2f147e1f2e73ed0d81e88a9e27bc32a",
+        "tests/main-v4-product-selected-search-context.cjs": "c5a1369bc8554b7a0dcf7451c2606d00ebae329b",
+        "tests/main-v4-gallery-keyword-learner-joint.cjs": "e704d676826e02cbb8aee3f54f90200b59e92ecc",
+        "tests/main-v4-engine-open-publisher-joint.cjs": "80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e",
+        "tests/gallery-patch6-behavior.cjs": "84979d25fffec5eb7de9b1f061b96ff34855890b",
+        "tests/main-v4-retry-original-group.cjs": "3d61ea12968061879958334ee05b293bc7ee9f64",
+        "tests/main-v4-retry-final-write-fence.cjs": "ad9c3e0987a93b814cc68a642e2b99768f630bd9"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
     },
     {
       "historicalTest": "v1.21-m07-configuration-test.cjs",
@@ -88,7 +261,23 @@
         "✔ M07 popup edits latest storage rather than overwriting concurrent unrelated selection (1.855586ms)"
       ],
       "functionInheritance": "PASS",
-      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring."
+      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring.",
+      "historicalRef": "origin/feat/v1.21-m08-landscape-materials",
+      "historicalHead": "3313de4ad8eafda5a6761cf94fb2e84e104a49b6",
+      "historicalPath": "scripts/v1.21-m07-configuration-test.cjs",
+      "historicalBlob": "4129234033761b3da44c952b40a6f901a2b9beff",
+      "rawReplayStatus": "RAW_PASS",
+      "directReplayCaseCounts": {
+        "pass": 4,
+        "nonzero": 0,
+        "total": 4
+      },
+      "currentTests": [],
+      "currentCoverageMap": [],
+      "currentCoverageRationale": "Exact historical configuration suite passes directly (4/4 observed cases); no replacement test is needed for this row's function-inheritance decision.",
+      "currentTestBlobs": {},
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
     },
     {
       "historicalTest": "v1.21-m08-landscape-test.cjs",
@@ -104,7 +293,31 @@
         "✔ M08 material preset matrix preserves batch order, repeat safety and explicit constraints (4.817859ms)"
       ],
       "functionInheritance": "PASS",
-      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring."
+      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring.",
+      "historicalRef": "origin/feat/v1.21-m08-landscape-materials",
+      "historicalHead": "3313de4ad8eafda5a6761cf94fb2e84e104a49b6",
+      "historicalPath": "scripts/v1.21-m08-landscape-test.cjs",
+      "historicalBlob": "a8e026fba388f6db9f6c702c1402c053ac8db7b3",
+      "rawReplayStatus": "RAW_PASS",
+      "directReplayCaseCounts": {
+        "pass": 8,
+        "nonzero": 0,
+        "total": 8
+      },
+      "currentTests": [
+        "tests/main-v4-product-keyword-context.cjs",
+        "tests/main-v4-product-selected-search-context.cjs",
+        "tests/main-v4-gallery-keyword-learner-joint.cjs"
+      ],
+      "currentCoverageMap": [],
+      "currentCoverageRationale": "Exact historical landscape suite passes directly (8/8); current keyword/context tests are supporting regressions, not a substitute for the raw pass.",
+      "currentTestBlobs": {
+        "tests/main-v4-product-keyword-context.cjs": "173ae4fcf2f147e1f2e73ed0d81e88a9e27bc32a",
+        "tests/main-v4-product-selected-search-context.cjs": "c5a1369bc8554b7a0dcf7451c2606d00ebae329b",
+        "tests/main-v4-gallery-keyword-learner-joint.cjs": "e704d676826e02cbb8aee3f54f90200b59e92ecc"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
     },
     {
       "historicalTest": "v1.21-m03-m05-evidence-contract-test.cjs",
@@ -116,7 +329,31 @@
         "✔ M03 to M05: only exact matching verified image identity wins representative (1.384836ms)"
       ],
       "functionInheritance": "PASS",
-      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring."
+      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring.",
+      "historicalRef": "origin/feat/v1.21-m08-landscape-materials",
+      "historicalHead": "3313de4ad8eafda5a6761cf94fb2e84e104a49b6",
+      "historicalPath": "scripts/v1.21-m03-m05-evidence-contract-test.cjs",
+      "historicalBlob": "bed68c5ee16efa7d9babec9bf3071eeba6ec54ef",
+      "rawReplayStatus": "RAW_PASS",
+      "directReplayCaseCounts": {
+        "pass": 4,
+        "nonzero": 0,
+        "total": 4
+      },
+      "currentTests": [
+        "tests/main-v4-product-evidence-refresh.cjs",
+        "tests/main-v4-product-pixel-retention.cjs",
+        "tests/m148-photo-evidence-sync.cjs"
+      ],
+      "currentCoverageMap": [],
+      "currentCoverageRationale": "Exact historical evidence contract passes directly (4/4); current refresh, pixel-retention and photo-byte evidence tests provide continuing coverage.",
+      "currentTestBlobs": {
+        "tests/main-v4-product-evidence-refresh.cjs": "895217ef4e733d49e34a4bcdfa42d127a558c241",
+        "tests/main-v4-product-pixel-retention.cjs": "2a98fc9ae718ad3921578174f8e4a4aa0207e052",
+        "tests/m148-photo-evidence-sync.cjs": "6840c0c08f6ae8d109581962f38ce0dd85a694a6"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
     },
     {
       "historicalTest": "v1.21-m01-m08-integration-test.cjs",
@@ -132,7 +369,39 @@
         "✖ CI includes all module tests and test-only provenance protection (0.312922ms)"
       ],
       "functionInheritance": "PASS",
-      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring."
+      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring.",
+      "historicalRef": "origin/feat/v1.21-m08-landscape-materials",
+      "historicalHead": "3313de4ad8eafda5a6761cf94fb2e84e104a49b6",
+      "historicalPath": "scripts/v1.21-m01-m08-integration-test.cjs",
+      "historicalBlob": "166e37efa78bfdf502759bb044556d375fd05a24",
+      "rawReplayStatus": "RAW_NONZERO",
+      "directReplayCaseCounts": {
+        "pass": 5,
+        "nonzero": 1,
+        "total": 6
+      },
+      "currentTests": [
+        "tests/m144-workflow-single-trigger.cjs"
+      ],
+      "currentCoverageMap": [
+        {
+          "historicalCase": "CI includes all module tests and test-only provenance protection",
+          "currentTests": [
+            "tests/m144-workflow-single-trigger.cjs"
+          ],
+          "currentWorkflowEvidence": [
+            ".github/workflows/main-v4-initial-admission.yml",
+            "tools/main_integration_guard.py"
+          ],
+          "rationale": "The historical workflow-name assertion is obsolete; the current initial-admission workflow, integration guard and full CJS/DOM steps enforce the same inclusion/provenance contract."
+        }
+      ],
+      "currentCoverageRationale": "The only raw nonzero case is the retired workflow-name assertion; current workflow and source guard are checked on the exact merge candidate.",
+      "currentTestBlobs": {
+        "tests/m144-workflow-single-trigger.cjs": "8984247e0627fab259f0efd9e73b8f216df32611"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
     },
     {
       "historicalTest": "v1.21-m06-m08-integration-test.cjs",
@@ -143,8 +412,237 @@
         "✔ M07 search-site multiselection preserves hidden group IDs and supports range (0.221584ms)"
       ],
       "functionInheritance": "PASS",
-      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring."
+      "basis": "Historical functions remain in integrated modules with current task identity and evidence regression coverage. Direct replay failures are evaluated against current source dependencies and renderer wiring.",
+      "historicalRef": "origin/feat/v1.21-m08-landscape-materials",
+      "historicalHead": "3313de4ad8eafda5a6761cf94fb2e84e104a49b6",
+      "historicalPath": "scripts/v1.21-m06-m08-integration-test.cjs",
+      "historicalBlob": "21e4257ac226182f6a2fa00a48b531e6c560226e",
+      "rawReplayStatus": "RAW_PASS",
+      "directReplayCaseCounts": {
+        "pass": 3,
+        "nonzero": 0,
+        "total": 3
+      },
+      "currentTests": [
+        "tests/main-v4-product-keyword-context.cjs",
+        "tests/main-v4-product-selected-search-context.cjs",
+        "tests/main-v4-gallery-keyword-learner-joint.cjs",
+        "tests/main-v4-engine-open-publisher-joint.cjs"
+      ],
+      "currentCoverageMap": [],
+      "currentCoverageRationale": "Exact historical integration suite passes directly (3/3); current keyword, selected-context, learner and publisher tests remain supporting regressions.",
+      "currentTestBlobs": {
+        "tests/main-v4-product-keyword-context.cjs": "173ae4fcf2f147e1f2e73ed0d81e88a9e27bc32a",
+        "tests/main-v4-product-selected-search-context.cjs": "c5a1369bc8554b7a0dcf7451c2606d00ebae329b",
+        "tests/main-v4-gallery-keyword-learner-joint.cjs": "e704d676826e02cbb8aee3f54f90200b59e92ecc",
+        "tests/main-v4-engine-open-publisher-joint.cjs": "80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e"
+      },
+      "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+      "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
     }
   ],
-  "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST"
+  "hostAcceptance": "PENDING_FINAL_UNIFIED_TEST",
+  "historicalBranchHead": {
+    "ref": "origin/feat/v1.21-m08-landscape-materials",
+    "head": "3313de4ad8eafda5a6761cf94fb2e84e104a49b6",
+    "tree": "3313de4ad8eafda5a6761cf94fb2e84e104a49b6"
+  },
+  "historicalRawReplaySummary": {
+    "total": 8,
+    "rawPass": 4,
+    "rawNonzero": 4,
+    "caseTotal": 53,
+    "casePass": 42,
+    "caseNonzero": 11,
+    "functionInheritancePass": 8,
+    "caseCountMethod": "Count only assertion lines before the test runner's 'failing tests' summary; exclude the repeated failure-detail section."
+  },
+  "currentRegressionTotal": 252,
+  "currentRegressionEvidence": [
+    {
+      "path": "tests/main-v4-product-keyword-context.cjs",
+      "gitBlob": "173ae4fcf2f147e1f2e73ed0d81e88a9e27bc32a",
+      "checks": 8,
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/main-v4-product-selected-search-context.cjs",
+      "gitBlob": "c5a1369bc8554b7a0dcf7451c2606d00ebae329b",
+      "checks": 13,
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/main-v4-gallery-generation-joint.cjs",
+      "gitBlob": "fccdcc697a6dea07391ff166740a2e8f6cee3b1c",
+      "checks": 41,
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/v3-alpha4-6.cjs",
+      "gitBlob": "8df7293df532e00c8bb842a4ea4a2e42cb3d648a",
+      "checks": 79,
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/main-v4-product-evidence-refresh.cjs",
+      "gitBlob": "895217ef4e733d49e34a4bcdfa42d127a558c241",
+      "checks": 11,
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/main-v4-product-pixel-retention.cjs",
+      "gitBlob": "2a98fc9ae718ad3921578174f8e4a4aa0207e052",
+      "checks": 15,
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/gallery-patch6-behavior.cjs",
+      "gitBlob": "84979d25fffec5eb7de9b1f061b96ff34855890b",
+      "checks": 44,
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/main-v4-gallery-keyword-learner-joint.cjs",
+      "gitBlob": "e704d676826e02cbb8aee3f54f90200b59e92ecc",
+      "checks": 12,
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/main-v4-engine-open-publisher-joint.cjs",
+      "gitBlob": "80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e",
+      "checks": 29,
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    }
+  ],
+  "supportingCurrentEvidence": [
+    {
+      "path": "tests/m148-photo-evidence-sync.cjs",
+      "gitBlob": "6840c0c08f6ae8d109581962f38ce0dd85a694a6",
+      "checks": 22,
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/m144-workflow-single-trigger.cjs",
+      "gitBlob": "8984247e0627fab259f0efd9e73b8f216df32611",
+      "checks": 1,
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/main-v4-retry-original-group.cjs",
+      "gitBlob": "3d61ea12968061879958334ee05b293bc7ee9f64",
+      "checks": 46,
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    },
+    {
+      "path": "tests/main-v4-retry-final-write-fence.cjs",
+      "gitBlob": "ad9c3e0987a93b814cc68a642e2b99768f630bd9",
+      "checks": 12,
+      "runId": 48208937705,
+      "status": "CI_PASS",
+      "report": "jingsou-original-regression.json"
+    }
+  ],
+  "currentWorkflowEvidence": [
+    {
+      "path": ".github/workflows/main-v4-initial-admission.yml",
+      "gitBlob": "05ddd7300b3072fcd3385145169e1a956e74f821"
+    },
+    {
+      "path": "tools/main_integration_guard.py",
+      "note": "Source guard is updated and pinned in the same ledger-refresh commit; latest CI reruns its exact candidate."
+    }
+  ],
+  "currentCI": {
+    "runId": 48208937705,
+    "prHead": "ec96235f3cfdc0986eb176a10a2457b0d06f3db6",
+    "mergeHead": "af7c0806d5b03ad8264d53e5c93cc6816da2f6a4",
+    "tree": "63149a517afea36a6c4f82be68ca84ea1868b34d",
+    "rawReplay": {
+      "artifactId": 16239612601,
+      "artifactSha256": "021ee4c06904c44f7d91015f7bffa60e553c0982784c81370872686991f55e19",
+      "reportSha256": "ccbb91b8fed98ddb9ed25ac4e7cf75a7f384523f60464e163b22c98173afb0ba",
+      "ledgerSha256": "ada8a19fac4f27bcdc7808e08d3623d3544ddf5d1d17117ba0da2e7709ca5dcf",
+      "total": 27,
+      "rawPass": 1,
+      "rawNonzero": 26,
+      "jobId": 147979888600
+    },
+    "cjs": {
+      "artifactId": 16238099123,
+      "artifactSha256": "b214427810425f2e339317045e2eb403911a20286ed13089334dbd305cd667e9",
+      "reportSha256": "ee89f5266405ea96c73287445fa17434b274c3a3a87b9ba74459dc43f6bdc125",
+      "total": 369,
+      "passed": 369,
+      "failed": 0
+    },
+    "pythonDom": {
+      "total": 20,
+      "passed": 20,
+      "failed": 0,
+      "reportSha256": "4d2de6efa2c774e43f82a26112babbb4e05ed0914b6e6a1874ef3b36696ea8a8"
+    },
+    "branchAudit": {
+      "reportSha256": "1dafd6ab66ac1a0eae821a0e0db6bedeab688be01810de4ec4f8d163bc5340ff"
+    },
+    "testBuild": {
+      "name": "JingSou-consolidated-local-test.zip",
+      "sha256": "e4d83f0f1bdf2c58fdffbb9752d92050df7c82d2520919bb31987b61c089be4c",
+      "sizeBytes": 8937947,
+      "scope": "TEST_ONLY_NOT_RELEASE"
+    },
+    "uiCapture": {
+      "interfaces": 7,
+      "desktopNarrowPairs": 7,
+      "screenshots": 14,
+      "status": "CAPTURED_NOT_VISUALLY_ACCEPTED"
+    },
+    "sourceReviewSummary": {
+      "reviewedCurrent": 0,
+      "stale": 34,
+      "needsReview": 1284,
+      "recordedPairs": 45,
+      "matchedPairs": 32,
+      "unmatchedPairs": 13,
+      "remainingSourceReview": 1318
+    },
+    "formalAdmission": {
+      "jobId": 147979888254,
+      "status": "BLOCKED",
+      "I01toI12": {
+        "partial": 7,
+        "open": 5,
+        "pass": 0
+      }
+    },
+    "hostAcceptance": "NOT_RUN",
+    "independentReview": "NOT_RUN",
+    "licenseReview": "NOT_COMPLETE_PUBLIC_RELEASE_BLOCKED",
+    "visualAcceptance": "NOT_RUN"
+  },
+  "evidenceLevel": "FUNCTION_INHERITANCE_OFFLINE",
+  "note": "Current regression counts are refreshed from exact Run 48208937705, not the earlier 230-check snapshot. Nine primary current CJS tests contribute 252 passing checks; supporting workflow, retry and photo-byte regressions are separately listed. Function-inheritance PASS does not claim Windows/Chrome host acceptance."
 }

@@ -82,27 +82,74 @@ function nextPageChoices(current,candidates,visited=[]){
   return [...valid];
 }
 function nextPage(current,candidates,visited=[]){const choices=nextPageChoices(current,candidates,visited);return choices.length===1?choices[0]:null;}
+const SENSITIVE_QUERY_KEY=/^(?:token|access[_-]?token|auth(?:orization)?|auth[_-]?token|session(?:[_-]?id)?|sid|signature|sig|key|api[_-]?key|jwt|auth[_-]?key|hdnts|hdnea|awsaccesskeyid|googleaccessid|key-pair-id|policy|expires|x-amz-.+|x-goog-.+|__gda__|cf_clearance|__cf_bm)$/i;
+function canonicalResourceIdentity(raw){
+  if(typeof raw!=="string"||raw.length>8192)return "";
+  try{const u=new URL(raw);if(!["https:","http:"].includes(u.protocol)||u.username||u.password)return "";
+    for(const key of [...u.searchParams.keys()])if(SENSITIVE_QUERY_KEY.test(key))u.searchParams.delete(key);
+    u.hash="";return u.href;
+  }catch{return "";}
+}
 function identity(image){
-  // Preserve engine boundaries. Within one engine, avoid repeating the same
-  // original URL on page 1, 2 and 3. Do not downgrade to thumbnail URLs.
   const raw=String(image?.originalCandidateUrl||image?.originalUrl||image?.url||"");
-  try{const u=new URL(raw);u.hash="";return u.href;}catch{return raw;}
+  if(/^data:image\//i.test(raw))return raw;
+  // Invalid schemes, malformed URLs and embedded credentials are not stable
+  // resource identities; do not let opaque strings enter replay/dedupe proofs.
+  return canonicalResourceIdentity(raw);
 }
 function knownSources(image){
   const values=[image?.sourcePage,...(Array.isArray(image?.sourcePages)?image.sourcePages:[])];
-  return [...new Set(values.filter(value=>{if(typeof value!=="string"||value.length>8192)return false;try{const u=new URL(value);return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password;}catch{return false;}}))];
+  const sensitive=SENSITIVE_QUERY_KEY;
+  return [...new Set(values.map(value=>{if(typeof value!=="string"||value.length>8192)return "";try{
+    const u=new URL(value),host=u.hostname.toLowerCase().replace(/\.+$/,"");
+    if(!["https:","http:"].includes(u.protocol)||u.username||u.password||
+      /(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org|(?:www\.)?baidu\.com(?:\.cn)?|image\.baidu\.com|graph\.baidu\.com|so\.com|(?:[a-z0-9-]+\.)*search\.yahoo\.com|startpage\.com|dogpile\.com|qwant\.com|oscobo\.com|gibiru\.com|swisscows\.com|leptons\.xyz|paulgo\.io|search\.naver\.com|duckduckgo\.com)$/.test(host))return "";
+    for(const key of [...u.searchParams.keys()])if(sensitive.test(key))u.searchParams.delete(key);
+    u.hash="";return u.href;
+  }catch{return "";}}).filter(Boolean))];
+}
+function explicitCandidateValues(image){
+  return [image?.originalCandidateUrl,image?.originalUrl,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[])]
+    .filter(value=>typeof value==="string"&&value.trim());
 }
 function candidateUrls(image){
-  const values=[image?.originalCandidateUrl,image?.originalUrl,image?.url,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[])];
-  return [...new Set(values.filter(value=>{if(typeof value!=="string"||value.length>8192)return false;try{const u=new URL(value);return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password;}catch{return false;}}))];
+  const explicit=explicitCandidateValues(image);
+  // The preview URL is only a fallback when no explicit original candidate
+  // exists; never contaminate the HD/original pool with a known thumbnail.
+  const values=explicit.length?explicit:[image?.url];
+  const byIdentity=new Map();
+  for(const value of values){if(typeof value!=="string"||value.length>8192)continue;
+    try{const u=new URL(value);if(!["https:","http:"].includes(u.protocol)||u.username||u.password)continue;
+      const key=canonicalResourceIdentity(value)||u.href;byIdentity.set(key,value);
+    }catch{}
+  }
+  // Keep provenance bounded without discarding valid original candidates after entry 32.
+  return [...byIdentity.values()].slice(-48);
 }
 function joinProvenance(existing,incoming){
   const sourcePages=[...new Set([...knownSources(existing),...knownSources(incoming)])];
-  const originalCandidateUrls=[...new Set([...candidateUrls(existing),...candidateUrls(incoming)])];
+  const explicitCandidates=[...explicitCandidateValues(existing),...explicitCandidateValues(incoming)];
+  const candidateValues=explicitCandidates.length?explicitCandidates:[existing?.url,incoming?.url];
+  const originalCandidateUrls=candidateUrls({originalCandidateUrls:candidateValues});
   const sourcePage=sourcePages.includes(existing.sourcePage)?existing.sourcePage:sourcePages[0]||"";
+  // A newer signed URL may have the same canonical identity and candidate
+  // list while still being the only currently fetchable URL. Refresh primary
+  // candidates independently of provenance-array changes.
+  const sameResource=value=>typeof value==="string"&&canonicalResourceIdentity(value)!==""&&
+    canonicalResourceIdentity(value)===identity(existing);
+  const incomingCandidate=sameResource(incoming?.originalCandidateUrl)?incoming.originalCandidateUrl:existing.originalCandidateUrl;
+  const incomingOriginal=sameResource(incoming?.originalUrl)?incoming.originalUrl:existing.originalUrl;
+  const sourcePageStatus=sourcePages.length?"found":"missing";
   const same=(a,b)=>Array.isArray(a)&&a.length===b.length&&a.every((v,i)=>v===b[i]);
-  if(existing.sourcePage===sourcePage&&same(existing.sourcePages,sourcePages)&&same(existing.originalCandidateUrls,originalCandidateUrls))return existing;
-  return {...existing,sourcePage,sourcePages,originalCandidateUrls};
+  if(existing.sourcePage===sourcePage&&same(existing.sourcePages,sourcePages)&&
+    same(existing.originalCandidateUrls,originalCandidateUrls)&&existing.sourcePageStatus===sourcePageStatus&&
+    existing.originalCandidateUrl===incomingCandidate&&existing.originalUrl===incomingOriginal)return existing;
+  const {sourcePageStatus:discardedStatus,...base}=existing;
+  return {...base,
+    ...(typeof incomingCandidate==="string"&&incomingCandidate?{originalCandidateUrl:incomingCandidate}:{}),
+    ...(typeof incomingOriginal==="string"&&incomingOriginal?{originalUrl:incomingOriginal}:{}),
+    sourcePage,sourcePages,originalCandidateUrls,
+    ...(sourcePageStatus?{sourcePageStatus}:{})};
 }
 function mergePageResults(all,pageImages,page,engineId){
   const items=Array.isArray(all)?all:[];
@@ -124,8 +171,9 @@ function mergePageResults(all,pageImages,page,engineId){
       continue;
     }
     seen.set(key,items.length);
-    items.push({...item,engineId,searchPageNumber:page,
-      sourcePages:knownSources(item),originalCandidateUrls:candidateUrls(item)});
+    const sourcePages=knownSources(item);
+    items.push({...item,engineId,searchPageNumber:page,sourcePage:sourcePages[0]||"",
+      sourcePages,originalCandidateUrls:candidateUrls(item)});
     added++;
   }
   return {items,added};
@@ -147,8 +195,16 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
   const startedAt=Date.now();
   const limit=unlimited?Infinity:boundedPages(maxPages),visited=new Set(),seen=new Map();
   const items=[],pages=[];
-  let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first",initialOrigin="",initialPath="",expectedNext="",dynamicExpected="";
+  let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first",initialOrigin="",initialPath="",expectedNext="",dynamicExpected="",contextPhase="";
   let previousDocument=null,nextDocument=null;
+  const diagnoseContext=async(phase,url="",documentId=null)=>{
+    contextPhase=phase;
+    if(typeof api.contextProbe!=="function")return;
+    try{
+      const observed=await api.contextProbe(tabId,url,documentId);
+      if(["TAB_REMOVED","URL_CHANGED","NAVIGATION_PENDING","PAGE_LOADING","DOCUMENT_REPLACED","DOCUMENT_UNREADABLE","ATTEMPT_CHANGED"].includes(observed))contextPhase=observed;
+    }catch(error){contextPhase=/^(?:TASK_CHANGED|ATTEMPT_CHANGED)/.test(String(error?.message||error))?"ATTEMPT_CHANGED":"PROBE_FAILED";}
+  };
   // Optional strict document fence supplied by the host; never silently
   // rebind a dynamic continuation to a reload of the same URL.
   const bound=typeof api.bindPage==="function";
@@ -171,19 +227,19 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
     let pageUrl;try{pageUrl=new URL(url);}catch{stoppedReason="PAGE_URL_INVALID";break;}
     if(!["http:","https:"].includes(pageUrl.protocol)||pageUrl.username||pageUrl.password){stoppedReason="PAGE_URL_INVALID";break;}
     if(page===startPage){initialOrigin=pageUrl.origin;initialPath=pageUrl.pathname;}
-    if(expectedNext&&pageUrl.href.split("#")[0]!==expectedNext){stoppedReason="RESULT_CONTEXT_CHANGED";break;}
+    if(expectedNext&&pageUrl.href.split("#")[0]!==expectedNext){contextPhase="EXPECTED_NEXT_MISMATCH";stoppedReason="RESULT_CONTEXT_CHANGED";break;}
     expectedNext="";
-    if(pendingDynamic&&dynamicExpected&&url!==dynamicExpected){stoppedReason="RESULT_CONTEXT_CHANGED";break;}
+    if(pendingDynamic&&dynamicExpected&&url!==dynamicExpected){contextPhase="DYNAMIC_URL_MISMATCH";stoppedReason="RESULT_CONTEXT_CHANGED";break;}
     if(pageUrl.origin!==initialOrigin||pageUrl.pathname!==initialPath){
-      stoppedReason="RESULT_CONTEXT_CHANGED";break;
+      contextPhase="RESULT_ROUTE_MISMATCH";stoppedReason="RESULT_CONTEXT_CHANGED";break;
     }
     if(!pendingDynamic&&visited.has(url)){stoppedReason="REPEATED_PAGE";break;}
     let documentId=null;
     const assertPage=async()=>{
-      if(await api.currentUrl(tabId)!==url)throw Error('RESULT_CONTEXT_CHANGED');
+      if(await api.currentUrl(tabId)!==url){await diagnoseContext("URL_CHANGED",url,documentId);throw Error('RESULT_CONTEXT_CHANGED');}
       if(bound){
-        const actual=await api.bindPage(tabId,url,documentId);
-        if(typeof actual!=="string"||!actual||documentId!==null&&actual!==documentId)throw Error('RESULT_CONTEXT_CHANGED');
+        let actual;try{actual=await api.bindPage(tabId,url,documentId);}catch(error){await diagnoseContext("BIND_CONTEXT_CHANGED",url,documentId);throw error;}
+        if(typeof actual!=="string"||!actual||documentId!==null&&actual!==documentId){await diagnoseContext("DOCUMENT_REPLACED",url,documentId);throw Error('RESULT_CONTEXT_CHANGED');}
         documentId=actual;
       }
     };
@@ -251,7 +307,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
       if(!isStopped())await assertPage();
     }catch(error){
       if(publicationError)throw publicationError;
-      stoppedReason=stopFor(error,isStopped,"PAGE_COLLECTION_FAILED");
+      stoppedReason=stopFor(error,isStopped,"PAGE_COLLECTION_FAILED");if(stoppedReason==="RESULT_CONTEXT_CHANGED")await diagnoseContext("COLLECT_CONTEXT_CHANGED",url,documentId);
       preservePartial();
       if(page===1&&!interimAdded&&stoppedReason==="PAGE_COLLECTION_FAILED")throw error;
       break;
@@ -341,7 +397,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
         if(isStopped()){stoppedReason="USER_STOPPED";break;}
         if(api.delay)await api.delay(page);
       }catch(error){
-        stoppedReason=stopFor(error,isStopped,"PAGE_NAVIGATION_FAILED");break;
+        stoppedReason=stopFor(error,isStopped,"PAGE_NAVIGATION_FAILED");if(stoppedReason==="RESULT_CONTEXT_CHANGED")await diagnoseContext("NAVIGATION_RECEIPT_INVALID",url,documentId);break;
       }
       expectedNext=next;pendingDynamic=false;mode="next-link";
       continue;
@@ -356,7 +412,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
     let advance;
     try{advance=await api.advanceDynamic(tabId,engine,{page,url,continuationPolicy:policy,...(page<replayUntil?{expectedDynamicMode:replay.proofs[page].mode}:{}),...(bound?{documentId}:{})});}
-    catch(error){stoppedReason=stopFor(error,isStopped,"DYNAMIC_ADVANCE_FAILED");break;}
+    catch(error){stoppedReason=stopFor(error,isStopped,"DYNAMIC_ADVANCE_FAILED");if(stoppedReason==="RESULT_CONTEXT_CHANGED")await diagnoseContext("DYNAMIC_ADVANCE_CONTEXT_CHANGED",url,documentId);break;}
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
     if(!advance||typeof advance.advanced!=="boolean"||(advance.advanced&&advance.mode!==undefined&&!["load-more","infinite-scroll"].includes(advance.mode))||(!advance.advanced&&advance.reason!==undefined&&(typeof advance.reason!=="string"||advance.reason.length>100))){stoppedReason="DYNAMIC_ADVANCE_FAILED";break;}
     if(!advance.advanced){
@@ -368,7 +424,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
     try{if(api.delay)await api.delay(page);}catch(error){stoppedReason=stopFor(error,isStopped,"DYNAMIC_ADVANCE_FAILED");break;}
   }
   if(!replayVerified)throw Error("DYNAMIC_REPLAY_INCOMPLETE");
-  return {images:items,pages,stoppedReason,visitedPages:pages.length?pages[pages.length-1].page:startPage-1};
+  return {images:items,pages,stoppedReason,visitedPages:pages.length?pages[pages.length-1].page:startPage-1,...(contextPhase?{contextPhase}:{})};
 }
 
 return {MAX_PAGES,boundedPages,isPartialStop,continuationPolicy,nextPage,paginationContext,inspectLinks,learnNumericPage,identity,joinProvenance,mergePageResults,validReplayProofs,collect};

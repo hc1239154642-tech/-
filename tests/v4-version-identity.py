@@ -21,17 +21,25 @@ for version in ['4.0.0.21','4.0.0.22','4.0.0.23','4.0.0.24','4.0.0.25','5.0.0.0'
 check('historical V3 build compatibility',lambda:validate_display_version({'version':'3.0.0.2','version_name':'legacy'}))
 m=json.loads((root/'manifest.json').read_text());validate_display_version(m)
 assert m['version']=='4.0.0.28' and m['name']=='镜搜'
-old=prior('b5f5069');expected=list(old['permissions']);expected.insert(expected.index('debugger'),'alarms')
-assert m['permissions']==expected, 'only the documented alarms permission addition is admitted'
-assert m['optional_permissions']==old['optional_permissions']+['webNavigation','webRequest','clipboardRead']
+old=prior('b5f5069');expected=list(old['permissions']);expected.insert(expected.index('debugger'),'alarms');expected.remove('debugger');expected.extend(['management','nativeMessaging'])
+assert m['permissions']==expected, 'only the documented alarms addition, retired CDP debugger removal, and requested management/nativeMessaging permissions are admitted'
+expected_optional=[x for x in old['optional_permissions'] if x not in ('management','nativeMessaging')]+['webNavigation','webRequest','clipboardRead','contentSettings']
+assert m['optional_permissions']==expected_optional
+assert 'nativeMessaging' not in m['optional_permissions'] and m['permissions'].count('nativeMessaging')==1, 'nativeMessaging must be a unique required permission by user request'
+assert 'management' not in m['optional_permissions'] and m['permissions'].count('management')==1, 'management must be a unique required permission for automatic download-extension detection'
+assert 'contentSettings' not in m['permissions'] and m['optional_permissions'].count('contentSettings')==1, 'clipboard site rules must remain optional and unique'
 expected_hosts=[x for x in old['host_permissions'] if x!='https://yandex.ge/*']+['https://yandex.com.ge/*']
 expected_hosts.insert(expected_hosts.index('https://www.bing.com/*')+1,'https://bing.com/*')
-assert m['host_permissions']==expected_hosts, 'only documented Yandex Georgia replacement and exact Bing apex alias are admitted'
+expected_hosts.extend(['http://*/*','https://*/*'])
+assert m['host_permissions']==expected_hosts, 'documented Yandex Georgia replacement, Bing apex alias, and explicit F4 all-sites host access are admitted'
 expected_content_scripts=json.loads(json.dumps(old['content_scripts']))
 for item in expected_content_scripts:
  item['matches']=[x for x in item['matches'] if x!='https://yandex.ge/*']
-assert m['content_scripts']==expected_content_scripts, 'remove only the obsolete Yandex.ge content-script match; .com.ge remains manual-only'
-excluded=('version','permissions','optional_permissions','host_permissions','content_scripts')
+ if 'https://yandex.kz/*' in item['matches']:
+  item['matches'].extend(['https://www.yandex.kz/*','https://www.yandex.com.tr/*'])
+assert m['content_scripts']==expected_content_scripts, 'remove obsolete Yandex.ge match and add only the Yandex KZ/TR www upload aliases; .com.ge remains manual-only'
+assert 'optional_host_permissions' not in m, 'F4 wildcard hosts must be required install-time permissions, not optional post-install prompts'
+excluded=('version','permissions','optional_permissions','optional_host_permissions','host_permissions','content_scripts')
 assert {k:v for k,v in m.items() if k not in excluded}=={k:v for k,v in old.items() if k not in ('version','version_name') and k not in excluded}
 assert 'chrome.runtime.getManifest().version;' in (root/'popup.js').read_text()
 assert 'getManifest().version_name' not in (root/'popup.js').read_text()

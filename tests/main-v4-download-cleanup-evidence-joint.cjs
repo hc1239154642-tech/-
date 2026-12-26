@@ -13,12 +13,22 @@ async function exercise(ledgerSrc,managerSrc){
  await test("cleanup excludes malformed IDs",()=>eq(L.eligibleForCleanup([null,"",false,[],[1],1,"2"].map(id=>({id,status:"completed",updatedAt:1})),{days:1,now:86400002}),[1,2]));
  const row={id:1,status:"completed",updatedAt:1,bytesReceived:50},check={downloadId:1,status:"verified-pass",sha256:"a".repeat(64)};
  const cut=(s,a,b)=>{const x=s.indexOf(a),y=s.indexOf(b,x+1);ok(x>=0&&y>x,"anchor "+a);return s.slice(x,y)};
- const signatureFn=(a,b)=>new Function("JingSouDownloadLedger","audit","checks",cut(managerSrc,"function cleanupSignature(","function invalidateBackup(")+"\nreturn cleanupSignature([1]);")(L,{1:a},b?{1:b}:{});
+ const signatureFn=(a,b)=>new Function("JingSouDownloadLedger","durableAudit","checks",cut(managerSrc,"function cleanupSignature(","function invalidateBackup(")+"\nreturn cleanupSignature([1]);")(L,{1:a},b?{1:b}:{});
  for(const [name,a,b] of [["record content",{...row,bytesReceived:51},check],["check content",row,{...check,sha256:"b".repeat(64)}],["check removal",row,null],["record status",{...row,status:"interrupted"},check]])await test("backup invalidated by "+name,()=>ok(signatureFn(row,check)!==signatureFn(a,b)));
  await test("object key reordering does not invalidate backup",()=>eq(signatureFn(row,check),signatureFn(Object.fromEntries(Object.entries(row).reverse()),Object.fromEntries(Object.entries(check).reverse()))));
- await test("late refresh cannot overwrite newest snapshot",async()=>{const pending=[],root={JingSouDownloadLedger:{snapshot:()=>new Promise(r=>pending.push(r)),list:()=>new Promise(r=>pending.push(r)),checks:async()=>[]}},api=root.JingSouDownloadLedger,env={globalThis:root,JingSouDownloadLedger:api,render:()=>{},cleanupSignature:()=>"",cleanupIds:()=>[],invalidateBackup:()=>{}};
- const run=new Function(...Object.keys(env),"let auditEpoch=0,durableReady=false,archiveReadySignature='',audit={},checks={};\n"+cut(managerSrc,"async function refreshDurableAudit(){","function cleanupIds(")+"\nreturn {refreshDurableAudit,read:()=>audit};")(...Object.values(env));
- const a=run.refreshDurableAudit(),b=run.refreshDurableAudit(),v=rows=>managerSrc.includes("JingSouDownloadLedger.snapshot()")?{rows,checks:[]}:rows;pending[1](v([{id:2}]));await b;pending[0](v([{id:1}]));await a;eq(Object.keys(run.read()),["2"]);});
+ await test("coalesced refresh reruns after an in-flight pass and cannot leave a stale snapshot",async()=>{const pending=[],root={JingSouDownloadLedger:{snapshot:()=>new Promise(r=>pending.push(r))}},api=root.JingSouDownloadLedger,env={globalThis:root,JingSouDownloadLedger:api,render:()=>{},cleanupSignature:()=>"",cleanupIds:()=>[],invalidateBackup:()=>{}};
+ const run=new Function(...Object.keys(env),"let auditEpoch=0,durableReady=false,archiveReadySignature='',durableAudit={},audit={},checks={},durableRefreshPromise=null,durableRefreshAgain=false;\n"+cut(managerSrc,"function refreshDurableAudit(){","function cleanupIds(")+"\nreturn {refreshDurableAudit,read:()=>durableAudit};")(...Object.values(env));
+ const first=run.refreshDurableAudit(),joined=run.refreshDurableAudit(),snapshot=rows=>({rows,checks:[]});
+ eq(pending.length,1);
+ pending[0](snapshot([{id:1}]));
+ while(pending.length<2)await Promise.resolve();
+ pending[1](snapshot([{id:1}]));
+ while(pending.length<3)await Promise.resolve();
+ pending[2](snapshot([{id:2}]));
+ while(pending.length<4)await Promise.resolve();
+ pending[3](snapshot([{id:2}]));
+ await Promise.all([first,joined]);
+ eq(Object.keys(run.read()),["2"]);});
  return results;
 }
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');

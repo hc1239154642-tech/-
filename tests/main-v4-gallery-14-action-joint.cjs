@@ -3,23 +3,52 @@ const A=require('node:assert/strict'),fs=require('node:fs');
 async function exercise(s,html,A){
  const cut=(a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+1);if(i<0||j<i)throw Error('source anchor '+a);return s.slice(i,j)};
  const rows=[],test=async(name,fn)=>{try{await fn();rows.push({name,pass:true})}catch(e){rows.push({name,pass:false,error:String(e.message||e)})}};
+ const generationStart=s.indexOf("function captureGalleryGeneration("),generationEnd=s.indexOf("const state =",generationStart);
+ A.ok(generationStart>=0&&generationEnd>generationStart,"retry generation token helpers are present");
+ const generationState={taskId:"task-a",taskCreatedAt:10};
+ const syncStart=s.indexOf("function syncPageCollectionResume("),syncEnd=s.indexOf("\nfunction ",syncStart+1),syncCode=s.slice(syncStart,syncEnd);A.ok(syncStart>=0&&syncEnd>syncStart,"page continuation resume helper is present");
+ const generationApi=new Function("state","galleryGenerationValue",s.slice(generationStart,generationEnd)+";return {captureGalleryGeneration,galleryGenerationIsCurrent};")(generationState,v=>Number.isSafeInteger(Number(v))&&Number(v)>0?Number(v):null);
+ const generationToken=generationApi.captureGalleryGeneration();
+ A.equal(generationApi.galleryGenerationIsCurrent(generationToken),true);
+ generationState.taskCreatedAt=11;
+ A.equal(generationApi.galleryGenerationIsCurrent(generationToken),false,"a generation change during async retry invalidates the captured token");
+ const batchRetry=s.slice(s.indexOf("retrySelected.addEventListener"),s.indexOf("toolbar.append(retrySelected)"));
+ A.match(batchRetry,/captureGalleryGeneration\(\)/);A.match(batchRetry,/!galleryGenerationIsCurrent\(generation\)/);
+ A.match(batchRetry,/taskCreatedAt:generation\.createdAt/,"batch retry submits the captured generation");
+ const singleRetry=s.slice(s.indexOf("async function retryFailedImage"),s.indexOf("function handleStorageUpdate"));
+ A.match(singleRetry,/captureGalleryGeneration\(\)/);A.match(singleRetry,/!galleryGenerationIsCurrent\(generation\)/);
+ A.match(singleRetry,/taskCreatedAt:generation\.createdAt/,"single retry submits the captured generation");
+ const sourceActionStart=s.indexOf('const topLeft = createCornerActions("corner-tl");');
+ const sourceActionEnd=s.indexOf('const topRight = createCornerActions("corner-tr");',sourceActionStart);
+ A.ok(sourceActionStart>=0&&sourceActionEnd>sourceActionStart,'top-left source action remains present');
+ const sourceAction=s.slice(sourceActionStart,sourceActionEnd);
+ A.ok(sourceAction.includes('createSourceLink(image,topLeftSource,"来源网址")')&&sourceAction.includes('bindCardNavigation(sourceLink,image,cardTaskId,cardCreatedAt,"source",topLeftSource)'),'来源网址 opens validated source page');
+ A.equal(sourceAction.includes('copyImageLink'),false,'来源网址 does not copy image CDN');
+ A.ok(sourceAction.includes('createUnavailableSourceBadge(image,"来源网址")'),'missing source stays explicitly unavailable');
  const ids=['newSearch','searchSelected','sendToKeyword','localHdRules','continueEngineResults','indexPublisherPages','calculateVisual','checkPixelDuplicates','resetPixelEvidence','verifyHighResolution','migrateSavedPhotoEvidence','download','learnSelectedGalleryImage','exportCurrentBugChain'];
  const scoped=new Set(['localHdRules','indexPublisherPages','calculateVisual','checkPixelDuplicates','resetPixelEvidence','verifyHighResolution']);
  const handlers={searchSelected:'searchSelected',sendToKeyword:'sendToKeywordSearch',download:'downloadSelected',exportCurrentBugChain:'exportCurrentBugChain'};
  function fixture(){
   const state={taskId:'T',taskCreatedAt:1,engineCategory:'keyword',images:[{resultId:'a',url:'https://a.example/a'},{resultId:'b',url:'https://b.example/b'}],visible:[{resultId:'a'}],selected:new Set(['b']),selectedOnly:true,activeEngineId:'bing',sourceImage:'old-image',searchValue:'old query',textConstraints:{manual:'old'},rotationDraft:{task:'T',generation:1},engineStatuses:{bing:{status:'done'}}};
   const nodes={},calls=[];const $=id=>nodes[id]??(nodes[id]={textContent:'',value:'',disabled:false,hidden:false,events:{},addEventListener(k,f){this.events[k]=f;}});
-  const env={state,$,resultSelectionId:x=>x.resultId,document:{querySelector:()=>null},URLSearchParams:class{get(){return null}},location:{search:''},invalidatePixelEvidence:()=>{},sourceConsoleSignature:()=>'',visualRecords:new Map(),renderSourceConsole:()=>{},showDownloadAudit:()=>{},reconcileEngineStatuses:(_i,x)=>x,inferEngineCategory:()=> 'keyword',refreshSearchFeedback:()=>{},renderReferencePreview:()=>{},applyEngineStatuses:()=>{},scheduleProgressiveRender:()=>{},clearSearchFeedback:()=>{},render:()=>calls.push(['render']),confirm:()=>true,alert:()=>{},navigator:{locks:{}},chrome:{action:{openPopup:async()=>calls.push(['newSearch'])},storage:{local:{get:async()=>({}),set:async()=>{}},session:{}},runtime:{sendMessage:async m=>{calls.push(['submit',m]);return {ok:true,opened:true,galleryTabId:8,taskId:'new'}},getURL:x=>x},tabs:{create:async()=>calls.push(['learn'])}},JingSouGalleryQuality:{migrateSavedPhotoEvidence:async()=>({matched:1,changed:0,upgraded:0,unresolved:0,conflicts:0})},crypto:{randomUUID:()=> 'request'},jingsouVisibleEngines:x=>x,JingSouKeywordEngineSelection:{prepareCatalog:x=>x,enabledForCatalog:()=>new Set(['bing'])},ENGINE_CATALOG:[{id:'bing'}],DEFAULT_ENABLED:{},getChosenMaxUrlImage:()=>null};
+  const env={state,$,galleryGenerationValue:v=>Number.isSafeInteger(Number(v))&&Number(v)>0?Number(v):null,resultSelectionId:x=>x.resultId,document:{querySelector:()=>null},URLSearchParams:class{get(){return null}},location:{search:''},invalidatePixelEvidence:()=>{},sourceConsoleSignature:()=>'',visualRecords:new Map(),renderSourceConsole:()=>{},showDownloadAudit:()=>{},reconcileEngineStatuses:(_i,x)=>x,inferEngineCategory:()=> 'keyword',refreshSearchFeedback:()=>{},renderReferencePreview:()=>{},applyEngineStatuses:()=>{},scheduleProgressiveRender:()=>{},clearSearchFeedback:()=>{},render:()=>calls.push(['render']),confirm:()=>true,alert:()=>{},navigator:{locks:{},clipboard:{writeText:async url=>calls.push(['clipboard',url])}},chrome:{action:{openPopup:async()=>calls.push(['newSearch'])},storage:{local:{get:async()=>({}),set:async()=>{}},session:{}},runtime:{sendMessage:async m=>{calls.push(['submit',m]);return {ok:true,opened:true,galleryTabId:8,taskId:'new'}},getURL:x=>x},tabs:{create:async options=>calls.push(['tab',options?.url||''])}},JingSouGalleryQuality:{migrateSavedPhotoEvidence:async()=>({matched:1,changed:0,upgraded:0,unresolved:0,conflicts:0})},crypto:{randomUUID:()=> 'request'},jingsouVisibleEngines:x=>x,JingSouKeywordEngineSelection:{prepareCatalog:x=>x,enabledForCatalog:()=>new Set(['bing'])},ENGINE_CATALOG:[{id:'bing'}],DEFAULT_ENABLED:{},getChosenMaxUrlImage:()=>({resultId:'b',url:'https://b.example/b',originalUrl:'https://b.example/original'})};
   for(const [k,v] of Object.entries(handlers))env[v]=()=>calls.push([k,state.taskId,[...state.selected]]);
   for(const [fn,id] of [['showLocalHdBatch','localHdRules'],['indexPublisherPages','indexPublisherPages'],['calculateVisualSimilarity','calculateVisual'],['checkPixelDuplicates','checkPixelDuplicates'],['verifyHighResolutionSelection','verifyHighResolution']])env[fn]=(...args)=>calls.push([id,args.flat().filter(x=>x?.resultId).map(x=>x.resultId)]);
   env.invalidatePixelEvidence=(x,opts)=>{if(!opts)calls.push(['resetPixelEvidence',x===null?'all':x.map(r=>r.resultId)]);};
   env.continueSelectedEngine=()=>calls.push(['continueEngineResults','selected']);env.continueTaskEngines=()=>calls.push(['continueEngineResults','all']);
   const lines=s.split('\n'),wiring=lines.filter(l=>ids.some(id=>id!=='learnSelectedGalleryImage'&&id!=='migrateSavedPhotoEvidence'&&(l.includes(`$("#${id}").addEventListener`)||l.includes(`bindGalleryScope("${id}"`)))).join('\n');
-  const code='let galleryStorageEpoch=0,visualReferenceIdentity=state.sourceImage,galleryKeywordCurrentTask="",galleryKeywordOmitReference=false,selectionAnchorId="b",budgetPage=2,previousBudgetPage=2,previousGalleryScroll=100,virtualStamp="old",masonryPlan={},'+ 'unused=0;\n'+cut('function galleryActionImages(','async function init()')+cut('function handleStorageUpdate(','// A text-only task')+cut('function setupGalleryKeywordBar(','async function sendToKeywordSearch()')+'\n'+wiring+'\n'+cut('  $("#migrateSavedPhotoEvidence")?.addEventListener','  let keywordFilterTimer')+'\n'+cut('$("#learnSelectedGalleryImage").onclick=','// Imported evidence joins')+'\nreturn {update:handleStorageUpdate,setup:setupGalleryKeywordBar,submit:submitGalleryLiveKeyword,scope:galleryActionImages,inspect:()=>({selectionAnchorId,budgetPage,previousBudgetPage,previousGalleryScroll,virtualStamp,masonryPlan,galleryKeywordOmitReference}),omit:()=>{galleryKeywordOmitReference=true;}};';
+  const code='let galleryStorageEpoch=0,visualReferenceIdentity=state.sourceImage,galleryKeywordCurrentTask="",galleryKeywordOmitReference=false,selectionAnchorId="b",budgetPage=2,previousBudgetPage=2,previousGalleryScroll=100,virtualStamp="old",masonryPlan={},'+ 'unused=0;\n'+syncCode+'\n'+cut('function galleryActionImages(','async function init()')+cut('function handleStorageUpdate(','// A text-only task')+cut('function setupGalleryKeywordBar(','async function sendToKeywordSearch()')+'\n'+wiring+'\n'+cut('  $("#migrateSavedPhotoEvidence")?.addEventListener','  let keywordFilterTimer')+'\n'+cut('$("#learnSelectedGalleryImage").onclick=','// Imported evidence joins')+'\nreturn {update:handleStorageUpdate,setup:setupGalleryKeywordBar,submit:submitGalleryLiveKeyword,scope:galleryActionImages,inspect:()=>({selectionAnchorId,budgetPage,previousBudgetPage,previousGalleryScroll,virtualStamp,masonryPlan,galleryKeywordOmitReference}),omit:()=>{galleryKeywordOmitReference=true;}};';
   const api=new Function(...Object.keys(env),code)(...Object.values(env));api.setup('T','old query','keyword',1);
   const update=(patch={})=>api.update({extractedImages:{newValue:{taskId:'T',createdAt:1,images:state.images,engineCategory:'keyword',engineStatuses:state.engineStatuses,...patch}}},'local');
   return {state,$,calls,api,env,update,click:async(id,event='click')=>{const node=$('#'+id),f=node.events[event]||node.onclick;if(!f)throw Error('missing binding '+id);await f({currentTarget:node,preventDefault(){}});}};
  }
+ const primary=html.match(/<div class="source-search-actions"[\s\S]*?<\/div>\s*<div class="source-actions"[\s\S]*?<\/div>/)?.[0]||'';
+ A.equal((primary.match(/<button\b/g)||[]).length,8,'exactly eight primary sidebar actions remain visible');
+ A.equal(html.includes('id="searchMaxUrl"'),false,'redundant toolbar link-to-MaxURL action is removed');
+ A.match(s,/createImageAction\("找大图"/,'single-image card-level 找大图 action remains');
+ const maintenanceStart=html.indexOf('<details id="galleryEvidenceMaintenance"'),maintenanceEnd=html.indexOf('</details>',maintenanceStart),integrityAt=html.indexOf('id="verifySavedFileAction"');
+ A.ok(maintenanceStart>=0&&integrityAt>maintenanceStart&&integrityAt<maintenanceEnd,'image integrity check remains available under Validation Records');
+ A.ok(s.includes('$("#verifySavedFileAction").addEventListener("click"'),'moved integrity control retains its production handler');
  for(const id of ids)await test('actual HTML and handler '+id,async()=>{A.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);const f=fixture(),node=f.$('#'+id);A.ok(typeof(node.events.click||node.onclick)==='function');if(scoped.has(id)){await f.click(id);const call=f.calls.find(x=>x[0]===id);A.equal(JSON.stringify(call?.[1]),JSON.stringify(['b']));f.calls.length=0;await f.click(id,'contextmenu');const all=f.calls.find(x=>x[0]===id);A.equal(JSON.stringify(all?.[1]),JSON.stringify(id==='resetPixelEvidence'?'all':['a','b']));}else if(id==='continueEngineResults'){await f.click(id);await f.click(id,'contextmenu');A.equal(f.calls.filter(x=>x[0]===id).length,2);}else if(id==='migrateSavedPhotoEvidence'){await f.click(id);A.ok(f.$('#highResolutionStatus').textContent.includes('匹配 1'));}else if(id==='learnSelectedGalleryImage'){await f.click(id);A.ok(f.$('#galleryLearningStatus').textContent.includes('选中一张'));}else{await f.click(id);A.ok(f.calls.some(x=>x[0]===id));}});
  for(const variant of ['new-task','new-generation','same-generation'])await test('shared state transition '+variant,async()=>{const f=fixture();f.$('#galleryLiveKeyword').value='typed draft';f.api.omit();f.update(variant==='new-task'?{taskId:'U',createdAt:1}:variant==='new-generation'?{createdAt:2}:{});const changed=variant!=='same-generation';A.equal(f.state.selected.size,changed?0:1);A.equal(f.state.selectedOnly,!changed);A.equal(f.state.activeEngineId,changed?'':'bing');A.equal(f.state.sourceImage,changed?'':'old-image');A.equal(f.state.searchValue,changed?'':'old query');A.equal(f.$('#galleryLiveKeyword').value,changed?'':'typed draft');A.equal(f.api.inspect().galleryKeywordOmitReference,!changed);if(changed){A.equal(f.api.inspect().selectionAnchorId,null);A.equal(f.api.inspect().budgetPage,0);A.equal(f.state.rotationDraft,null);}});
  await test('same-generation append retains offscreen selected item for all scope operations',async()=>{const f=fixture();f.update({images:[...f.state.images,{resultId:'c'}]});for(const id of scoped){f.calls.length=0;await f.click(id);A.equal(JSON.stringify(f.calls.find(x=>x[0]===id)?.[1]),'["b"]');}});
@@ -53,6 +82,33 @@ async function exercise(s,html,A){
    const retain=['unchanged','reorder','append','metadata','audit'].includes(variant);
    A.equal(f.state.selected.size,retain?1:0);A.equal(f.api.inspect().selectionAnchorId,retain?'b':null);
    for(const id of scoped){f.calls.length=0;await f.click(id);A.equal(f.calls.filter(x=>x[0]===id).length,retain?1:0);}
+ });
+
+ // Engine-tile pointer contract: no ambiguous Shift+right gesture remains.
+ A.ok(s.includes("Ctrl+右击采集当前页"));A.ok(s.includes("Shift+左击续采"));A.ok(s.includes("Shift+右击保留浏览器菜单"));A.ok(!s.includes("Shift+右击采集当前页"));
+ A.ok(html.includes("Ctrl+右击采集当前页"));A.ok(html.includes("Shift+右击保留浏览器菜单"));A.ok(!html.includes("Shift+右击采集当前页"));
+ await test('engine tile gestures: click, double-click, retry and collection modifiers',async()=>{
+  const gestureSource=cut('function bindEngineTileGestures(', '\nasync function renderSourceConsole()');
+  const calls=[],handlers={},pending=new Map();let timerId=0;
+  const env={state:{taskId:'T',taskCreatedAt:1},isCustomReverseEngine:()=>false,
+   collectExistingEngineFromGallery:(_engine,more)=>calls.push(['collect',more]),
+   filterEngine:()=>calls.push(['filter']),openEnginePage:()=>calls.push(['open']),retryEngine:()=>calls.push(['retry']),
+   setTimeout:fn=>{const id=++timerId;pending.set(id,fn);return id;},clearTimeout:id=>pending.delete(id)};
+  const bind=new Function(...Object.keys(env),'let engineClickTimer=null;\n'+gestureSource+'\nreturn bindEngineTileGestures;')(...Object.values(env));
+  const button={isConnected:true,addEventListener:(name,fn)=>{handlers[name]=fn;}};
+  bind(button,{id:'yandex-kz',category:'reverse',name:'Yandex KZ'});
+  const event=(mods={})=>({detail:mods.detail??1,shiftKey:!!mods.shiftKey,ctrlKey:!!mods.ctrlKey,prevented:false,preventDefault(){this.prevented=true;}});
+  handlers.click(event());for(const fn of pending.values())fn();pending.clear();A.deepEqual(calls,[['filter']]);calls.length=0;
+  handlers.click(event());handlers.dblclick(event({detail:2}));for(const fn of pending.values())fn();pending.clear();A.deepEqual(calls,[['open']]);calls.length=0;
+  let e=event({shiftKey:true});handlers.click(e);A.equal(e.prevented,true);A.deepEqual(calls,[['collect',true]]);calls.length=0;
+  e=event({ctrlKey:true});handlers.contextmenu(e);A.equal(e.prevented,true);A.deepEqual(calls,[['collect',false]]);calls.length=0;
+  e=event({shiftKey:true});handlers.contextmenu(e);A.equal(e.prevented,false);A.deepEqual(calls,[]);
+  e=event({shiftKey:true,ctrlKey:true});handlers.contextmenu(e);A.equal(e.prevented,false);A.deepEqual(calls,[]);
+  e=event();handlers.contextmenu(e);A.equal(e.prevented,true);A.deepEqual(calls,[['retry']]);calls.length=0;
+  e=event({shiftKey:true,ctrlKey:true});handlers.click(e);A.equal(e.prevented,true);A.deepEqual(calls,[]);
+  handlers.click(event());env.state.taskCreatedAt=2;for(const fn of pending.values())fn();pending.clear();A.deepEqual(calls,[]);
+  const designHandlers={},designButton={isConnected:true,addEventListener:(name,fn)=>{designHandlers[name]=fn;}};
+  bind(designButton,{id:'design-site',category:'design',name:'Design'});e=event({ctrlKey:true});designHandlers.contextmenu(e);A.deepEqual(calls,[]);
  });
  return rows;
 }

@@ -1,0 +1,24 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const base=process.argv[2]||path.resolve(__dirname,'..'),R=require(path.join(base,'resource/adaptive.js')),Read=require(path.join(base,'adapters/read-recovery.js')),hub=fs.readFileSync(path.join(base,'resource/hub.js'),'utf8');
+let pass=0,fail=0;
+async function check(label,fn){try{await fn();console.log('PASS',label);pass++;}catch(e){console.log('FAIL',label,e.message);fail++;}}
+const site='https://example.com',sid='00000000-0000-4000-8000-000000000001',token='00000000-0000-4000-8000-000000000002',archive='00000000-0000-4000-8000-000000000003';
+function trace(session=sid,tab=7,at=1000){const m=R.createActionChain(site,tab,at,session);m.attach(token,'doc',at+1);m.receive({type:'jingsouActionChain',token,kind:'event',seq:1,event:{kind:'click',selector:'body > button:nth-of-type(1)',signals:{alert:false,busy:false,modal:false}}},{tab:{id:tab},documentId:'doc',frameId:0,url:site},at+2);m.finish('stopped');return m.result();}
+async function archiveCase(change,expected){let data={},writes=0;const storage={get:async k=>({[k]:structuredClone(data[k])}),set:async v=>{writes++;Object.assign(data,structuredClone(v))}},locks={request:async(k,f)=>f()},old=trace();await R.saveActionArchive(storage,locks,archive,old,0,()=>2000);if(expected){A.equal(await R.saveActionArchive(storage,locks,archive,change(old),1,()=>2001),2);A.equal(writes,2);}else{const before=structuredClone(data);await A.rejects(()=>R.saveActionArchive(storage,locks,archive,change(old),1,()=>2001));A.deepEqual(data,before);A.equal(writes,1);}}
+function fixture(mode){let doc='doc-1',calls=0,binds=0,current=true;const url='https://example.com/results',image={url:'https://example.com/item.jpg',engineId:'bing-visual'};return {calls:()=>calls,binds:()=>binds,image,url,run:()=>Read.read({tabId:7,engine:{id:'bing-visual'},readTab:async()=>({id:7,url,status:'complete'}),isCurrent:()=>current,route:()=>true,validImage:x=>!!x.url,blocked:async()=>false,maxAttempts:1,bindDocument:async(_id,u,expected)=>{A.equal(u,url);binds++;if(mode==='missing')return '';if(mode==='cancel'&&expected)current=false;return doc;},collect:async(_id,_engine,receipt)=>{calls++;if(mode==='changed')doc='doc-2';if(mode==='normal')A.deepEqual(receipt,{url,documentId:'doc-1'});return [image];}})}}
+(async()=>{
+ await check('same recorder session updates existing archive',()=>archiveCase(x=>x,true));
+ await check('foreign recorder cannot overwrite same archive revision',()=>archiveCase(()=>trace('00000000-0000-4000-8000-000000000009'),false));
+ await check('different tab cannot overwrite same session',()=>archiveCase(()=>trace(sid,8),false));
+ await check('different start time cannot overwrite same session',()=>archiveCase(()=>trace(sid,7,1100),false));
+ await check('V2 archive cannot downgrade to unbound V1',()=>archiveCase(x=>({version:1,site:x.site,state:'stopped',segments:[],deployable:false,liveVerified:false}),false));
+ // Exercise the actual worker response handling statements, not a reimplementation.
+ const a=hub.indexOf(" if(historyStarted)try{const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryUpdate'"),b=hub.indexOf('\n if(aggregate&&aggregateRun?',a);A.ok(a>=0&&b>a);const c=hub.indexOf(' if(historyStarted&&historyUpdated&&previewTargets.length)try{',b),d=hub.indexOf('\n if(aggregate&&aggregateRun?',c);A.ok(c>=0&&d>c);
+ for(const [name,ack,want] of [['valid',{ok:true,updated:true},true],['explicit failure',{ok:false,updated:true},false],['missing ok',{updated:true},false],['negative update',{ok:true,updated:false},false],['null',null,false]])await check('history and preview acknowledgement '+name,async()=>{const run=new Function('chrome','dispatch','historyTargets','historyStatus','previewTargets',`return (async()=>{let historyStarted=true,historyUpdated=false,previewSaved=false;${hub.slice(a,b)};const saved=historyUpdated;historyUpdated=true;${hub.slice(c,d)};return [saved,previewSaved];})();`);A.deepEqual(await run({runtime:{sendMessage:async()=>ack}},{searchTaskId:'task'},[],'completed',[{}]),[want,want]);});
+ await check('non-upload read binds exact result document',async()=>{const f=fixture('normal');A.deepEqual(await f.run(),{images:[f.image],resultUrl:f.url,documentId:'doc-1'});A.equal(f.binds(),2);});
+ await check('same URL new document rejected',async()=>{const f=fixture('changed');await A.rejects(f.run(),/RESULT_CONTEXT_CHANGED/);A.equal(f.calls(),1);});
+ await check('missing document identity blocks collection',async()=>{const f=fixture('missing');await A.rejects(f.run(),/RESULT_CONTEXT_CHANGED/);A.equal(f.calls(),0);});
+ await check('cancel at final document recheck rejects publish',async()=>{const f=fixture('cancel');await A.rejects(f.run(),/TASK_CHANGED/);});
+ console.log('TOTAL',pass,'PASS',fail,'FAIL');if(fail)process.exitCode=1;
+})().catch(e=>{console.error(e);process.exitCode=1});

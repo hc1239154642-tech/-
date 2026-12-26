@@ -95,7 +95,7 @@ function parsedImageDimensions(bytes,kind){
  }
  return null;
 }
-async function inspectDimensions(source,opts={},kind="") {
+async function preflightDimensions(source,kind="") {
  const head=new Uint8Array(await source.slice(0,Math.min(source.size,1024*1024)).arrayBuffer());
  const detected=kind||imageKind(head);
  const parsed=parsedImageDimensions(head,detected);
@@ -106,6 +106,9 @@ async function inspectDimensions(source,opts={},kind="") {
   if(width*height>MAX_DECODED_PIXELS)
    throw Error("SELECTED_IMAGE_DECODE_TOO_LARGE: 原图像素总量超出安全范围，请选择预览图");
  }
+}
+async function inspectDimensions(source,opts={},kind="") {
+ await preflightDimensions(source,kind);
  const decode=opts.createImageBitmap||globalThis.createImageBitmap;
  if(typeof decode!=="function")
   throw Error("SELECTED_IMAGE_DIMENSIONS_UNAVAILABLE: 当前浏览器无法核验图片像素尺寸");
@@ -124,6 +127,7 @@ async function inspectDimensions(source,opts={},kind="") {
  }finally{try{bitmap?.close?.();}catch{}}
 }
 async function uploadCopy(source,opts){
+ await preflightDimensions(source);
  const decode=opts.createImageBitmap||globalThis.createImageBitmap;
  const Canvas=opts.OffscreenCanvas||globalThis.OffscreenCanvas;
  if(typeof decode!=="function"||typeof Canvas!=="function")

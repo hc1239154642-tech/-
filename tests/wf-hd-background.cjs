@@ -23,5 +23,25 @@ function fixture(){const ctx={taskId:'T',createdAt:1},rows=[1,2].map(i=>({result
  await t('expiry during candidate read never commits result',async()=>{const f=fixture(),q=f.newQueue();await q.enqueue(f.request);f.onRead=u=>{if(u.includes('full'))f.clock+=B.TTL;};A.equal((await q.tick()).status,'expired');A.equal(f.reads.length,2);A.ok(!f.disk['galleryTask:T'].images[0].hdBatchEvidence);});
  await t('expiry during final authorization is caught at the shared write gate',async()=>{const f=fixture(),q=f.newQueue();await q.enqueue(f.request);let afterRead=0;f.opts.permitted=async()=>{if(f.reads.length===2&&++afterRead===5)f.clock+=B.TTL;return true;};const state=await f.newQueue().tick();A.equal(state.status,'expired');A.ok(!f.disk['galleryTask:T'].images[0].hdBatchEvidence);});
  await t('malformed null row fails closed without exception from validator',async()=>{const f=fixture(),q=f.newQueue();await q.enqueue(f.request);f.disk[B.KEY].rows[0]=null;A.equal(B.valid(f.disk[B.KEY]),false);A.equal(B.summary(f.disk[B.KEY]),null);await A.rejects(q.tick(),/后台核验记录无效/);A.equal(f.reads.length,0);});
+
+ await t('206 and 204 responses fail before consuming partial image bytes',async()=>{
+  const oldFetch=global.fetch;let reads=0;const url='https://cdn.example/full1.png';
+  try{for(const status of [204,206]){global.fetch=async()=>({ok:true,status,url,headers:{get:name=>name==='content-type'?'image/png':null},
+   body:{getReader(){reads++;throw Error('partial response body must not be read');}}});await A.rejects(()=>B.descriptor(url),/NOT_IMAGE/);}
+   A.equal(reads,0,'partial/empty responses are rejected before byte decoding');
+  }finally{global.fetch=oldFetch;}
+ });
+ await t('HTTP 200 remains accepted as a complete descriptor',async()=>{
+  const old={fetch:global.fetch,bitmap:global.createImageBitmap,canvas:global.OffscreenCanvas,pixels:global.JingSouPixelsV3};
+  const url='https://cdn.example/full1.png';
+  try{
+   global.JingSouPixelsV3={rasterMime:()=> 'image/png',rasterSize:()=>[800,600]};
+   global.createImageBitmap=async()=>({width:800,height:600,close(){}});
+   global.OffscreenCanvas=class{getContext(){return {fillRect(){},drawImage(){},getImageData(){return {data:new Uint8ClampedArray(36*32*4).fill(255)}}};}};
+   global.fetch=async()=>({ok:true,status:200,url,headers:{get:name=>name==='content-type'?'image/png':null},
+    body:{getReader(){let sent=false;return {read:async()=>sent?{done:true}:(sent=true,{done:false,value:new Uint8Array([1,2,3])}),cancel:async()=>{}};}}});
+   const result=await B.descriptor(url);A.equal(result.width,800);A.equal(result.height,600);A.equal(result.byteLength,3);
+  }finally{global.fetch=old.fetch;global.createImageBitmap=old.bitmap;global.OffscreenCanvas=old.canvas;if(old.pixels===undefined)delete global.JingSouPixelsV3;else global.JingSouPixelsV3=old.pixels;}
+ });
  console.log('TOTAL',count,'PASS');
 })().catch(e=>{console.error(e);process.exitCode=1});

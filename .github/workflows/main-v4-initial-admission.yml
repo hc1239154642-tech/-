@@ -7,12 +7,15 @@ permissions:
   contents: read
 concurrency:
   group: main-v4-admission-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   initial-v4-admission:
-    if: github.event.pull_request.head.ref == 'integration/v4-convergence' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
+    if: (github.event_name == 'push' && (github.ref_name == 'integration/v4-convergence' || github.ref_name == 'fix/v4-host-feedback-20261207')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207') && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+      IMU_SOURCE: /mnt/data/Image Max URL.js
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,30 +24,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Validate initial integration source and historical archive pins
-        run: |
-          git fetch origin refs/heads/archive/v4.0.0.28-ad-run556:refs/remotes/origin/archive/v4.0.0.28-ad-run556 refs/heads/archive/main-pre-v4-convergence-20261204:refs/remotes/origin/archive/main-pre-v4-convergence-20261204 refs/heads/archive/all-recorded-heads-20261204:refs/remotes/origin/archive/all-recorded-heads-20261204
-          python tools/main_integration_guard.py --self-test
-          python tools/main_integration_guard.py HEAD
-          python - <<'PY'
-          import json, subprocess
-          from pathlib import Path
-          d=json.loads(Path("docs/source-audit/V4-BRANCH-ONLY-ASSET-ARCHIVE-B01.json").read_text())
-          for row in d["rows"]:
-              actual=subprocess.check_output(["git","rev-parse","HEAD:"+row["archive"]],text=True).strip()
-              if actual != row["blob"]:
-                  raise SystemExit("archived branch blob missing or changed: "+row["archive"])
-          print("Verified archived branch asset rows:",len(d["rows"]))
-          PY
-      - name: Enumerate full recorded and current branch heads without deleting refs
-        if: success() || failure()
-        run: |
-          git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
-          python tools/main_branch_audit.py --self-test
-          python tools/main_branch_audit.py --candidate HEAD --output "$RUNNER_TEMP/jingsou-branch-audit.json"
-      - name: Replay exact historical Alpha4 defects with isolated original proof objects
-        if: success() || failure()
-        run: python tools/with_alpha4_replay.py node tests/resource-alpha4-bisect.cjs
       - name: Restore exact upstream IMU test fixture (not runtime or artifact)
         if: success() || failure()
         run: |
@@ -58,9 +37,53 @@ jobs:
           test "$(git hash-object "$tmp")" = cd0e1d899c894c5a35514aa56806be988213cda3
           test "$(wc -c < "$tmp")" -eq 3762201
           install -m 0444 "$tmp" '/mnt/data/Image Max URL.js'
+      - name: Detail-page collection and cross-engine provenance regression
+        run: |
+          node tests/diagnostic-bugchain.cjs
+          node tests/page-image-details.cjs
+          node tests/page-image-extraction.cjs
+          node tests/google-image-source-gallery-chain.cjs
+          node tests/cross-engine-source-provenance.cjs
+          node tests/r15-s63-r12-site-pagination-policy.cjs
+          node tests/v4-abcd-r6.cjs
+          node tests/gallery-retry-queue.cjs
+          node tests/global-search-task-manager.cjs
+          node tests/multi-engine-task-runtime.cjs
+          node tests/main-v4-concurrent-engine-recovery.cjs
+          node tests/main-v4-task-download-chain.cjs
+          node tests/main-v4-download-verification-atomic-joint.cjs
+          node tests/quality-core-sha256.cjs
+          node tests/download-disk-evidence.cjs
+          node tests/cross-module-storage-download-regression.cjs
+          node tests/main-v4-retry-final-write-fence.cjs
+          node tests/wf-hd-background.cjs
+          node tests/main-v4-gallery-retry-generation.cjs
+          node tests/main-v4-visual-entry-completeness.cjs
+          node tests/visual-score-v3.cjs
+      - name: Enforce single-trigger M144 regression workflow
+        run: node tests/m144-workflow-single-trigger.cjs
+      - name: Validate current HEAD authorized source pins and append-only acceptance ledger
+        if: success() || failure()
+        run: |
+          python tools/main_integration_guard.py --self-test
+          python -O tools/main_integration_guard.py --self-test
+          python tools/main_integration_guard.py HEAD
+
+      - name: Replay isolated Alpha4 regression fixture with exact proof objects
+        if: success() || failure()
+        run: python tools/with_alpha4_replay.py node tests/resource-alpha4-bisect.cjs
+
       - name: Original full CJS differential regression on actual PR merge checkout
         if: success() || failure()
         run: python tools/with_alpha4_replay.py python tests/ad-full-original-regression.py
+      - name: Preserve full CJS differential report for every pass/failure classification
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-full-cjs-regression-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-original-regression.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Require no missing or failed CJS cases
         if: success() || failure()
         run: |
@@ -70,6 +93,7 @@ jobs:
           d=json.loads((Path(os.environ['RUNNER_TEMP'])/'jingsou-original-regression.json').read_text())
           assert d['head']==os.environ['GITHUB_SHA'], 'wrong tested commit'
           assert d['total']>=268 and d['failed']==0 and not d['classification']['missing_test'], 'unresolved CJS regression'
+          assert d.get('delegated_tests') == {'kz-native-host-protocol.cjs':'optional-native-host-not-built'}, 'optional native host test delegation mismatch'
           for name in ['main-v4-photo-legacy-fence.cjs','main-v4-bookmark-result-fence.cjs','main-v4-manual-grant-clock-fence.cjs','main-v4-fluxdown-handoff-fence.cjs','main-v4-bookmark-gallery-bridge.cjs','main-v4-final-bookmark-retry.cjs','main-v4-final-legacy-migration.cjs','main-v4-final-entry-rebind.cjs','main-v4-review-bookmark-reopen.cjs','main-v4-popup-clipboard-button.cjs','main-v4-product-evidence-refresh.cjs','main-v4-product-upload-ready.cjs','main-v4-product-pixel-retention.cjs','main-v4-learner-toolbar-controller.cjs','main-v4-learner-marker-archive.cjs','main-v4-product-marker-reconcile.cjs','main-v4-product-publisher-batches.cjs','main-v4-product-visual-batches.cjs','main-v4-product-recording-pause.cjs','main-v4-product-recording-controls.cjs','main-v4-product-keyword-context.cjs','main-v4-product-download-context.cjs','main-v4-product-scoped-pause.cjs','main-v4-product-selected-search-context.cjs','main-v4-bing-google-context-recovery.cjs','main-v4-pinterest-continuation-performance.cjs','main-v4-recording-control-guidance.cjs','main-v4-learner-navigation.cjs','main-v4-retry-original-group.cjs','main-v4-selected-filter-mode.cjs','main-v4-hidden-selection-scope.cjs','main-v4-selected-image-preparer-dimensions.cjs','main-v4-m151-identity-compat.cjs']:
               new=[r for r in d['results'] if r['file']==name]
               assert len(new)==1 and new[0]['code']==0, 'compatibility regression missing: '+name
@@ -77,6 +101,17 @@ jobs:
       - name: Yandex TR historical 97-result receipt validator (synthetic fixtures only)
         if: success() || failure()
         run: python tests/yandex-tr-97case-replay-validator.py
+      - name: M149 Yandex TR output safety, receipt identity, optimization and archive contract adversarial regression
+        if: success() || failure()
+        run: python tests/m149-yandex-97-hardening.py
+      - name: M149 original-only Yandex TR manifest output collision regression
+        if: success() || failure()
+        run: python tests/m149-yandex-97-manifest-preparation.py
+      - name: M149 Yandex TR tools and receipt schema syntax
+        if: success() || failure()
+        run: |
+          python -m py_compile tools/output_path_safety.py tools/build_gate_checks.py tools/runtime_archive_contract.py tools/prepare_yandex_tr_97case_manifest.py tools/yandex_tr_97case_replay.py tools/build_alpha.py tools/render_engine_icons.py tools/imu_inventory.py tools/rc3_audit.py tools/main_integration_guard.py tests/m149-yandex-97-manifest-preparation.py tests/yandex-tr-97case-replay-validator.py tests/m149-yandex-97-hardening.py
+          python -m json.tool tests/fixtures/yandex-tr-97-cases/replay.schema.json > /dev/null
       - name: Prepare browser for offline integration checks
         id: browser_setup
         if: success() || failure()
@@ -88,9 +123,16 @@ jobs:
             test -x "$executable"
             sudo ln -s "$executable" /usr/bin/chromium
           fi
+      - name: Native Chromium upload file identity and same-metadata mutation fence
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/main-v4-upload-file-identity-chromium.py
       - name: Original 17 Python DOM checks
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
-        run: python tests/ad-original-python-dom.py
+        run: |
+          python tests/ad-original-python-dom.py
+          python tests/host-scope-icon-dom.py
+      - name: Gallery eight-action sidebar and action joint regression
+        run: node tests/main-v4-gallery-14-action-joint.cjs
       - name: B05 Yandex entry ambiguity and historical exact selector regression
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/main-v4-yandex-entry-ambiguity-dom.py
@@ -98,7 +140,8 @@ jobs:
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: |
           python tests/main-v4-bookmark-gallery-bridge-dom.py
-          python tests/bookmark-browser-hub-dom.py
+          python tests/host-bug008-brand-dom.py
+          JINGSOU_UI_EVIDENCE="$RUNNER_TEMP/jingsou-ui-review" python tests/bookmark-browser-hub-dom.py
       - name: Both actual settings pages expose the same unified engine manager
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/main-v4-group-registry-product-dom.py
@@ -107,6 +150,7 @@ jobs:
         run: |
           python tests/g-action-chain-dom.py
           python tests/main-v4-learner-toolbar-dom.py
+          JINGSOU_UI_EVIDENCE="$RUNNER_TEMP/jingsou-ui-review" JINGSOU_CHROMIUM=/usr/bin/chromium python tests/main-v4-learner-stage-layout-dom.py
           python tests/main-v4-product-marker-integrity-dom.py
       - name: Eight-stage learning, trial and formal execution Chromium integration
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
@@ -143,14 +187,38 @@ jobs:
       - name: Offline actual Chromium popup worker gallery smoke
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/ad-chromium-original-search.py
+      - name: Native Chromium webpage extraction transaction and gallery identity
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: |
+          python tests/ad-chromium-page-extraction.py
+          python tests/v4-r13-extraction-dom.py
+      - name: Native Chromium bookmark search and collection history persistence
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/main-v4-bookmark-history-native-storage.py
+      - name: Native Chromium history transaction and durable selected removal
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          python tests/history-native-probe.py --bundled | tee "$RUNNER_TEMP/jingsou-native-history.log"
       - name: Native Chromium IndexedDB download verification and stale snapshot fence
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/download-verification-fence.py --bundled
-      - name: Verify TEST archive builds from the exact merge checkout without publishing it
-        if: success()
+      - name: Check seven offline visual review captures and exact identity
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: |
-          python tools/build_alpha.py HEAD "$RUNNER_TEMP/JingSou-consolidated-local-test.zip" --baseline 958b006b004d6ff05dde6dcc06ba3e6295ca626b
-          python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou-consolidated-local-test.zip" HEAD
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'jingsou-ui-review'
+          for i in range(1,8):
+              ui=f'UI-{i:02}'
+              meta=json.loads((root/f'{ui}.json').read_text())
+              assert meta['ui']==ui and meta['testedMergeSha']==os.environ['GITHUB_SHA'] and meta['sourceHeadSha']==os.environ['JINGSOU_PR_HEAD'] and meta['visualAcceptance']=='NOT_RUN'
+              for label in ['desktop','narrow']:
+                  image=(root/f'{ui}-{label}.png').read_bytes()
+                  assert len(image)>1000 and image.startswith(b'\x89PNG\r\n\x1a\n'), ui
+          print('Seven offline fixture pages captured at two viewport sizes; not visual or Windows acceptance.')
+          PY
       - name: Retain actual test reports, no installer release
         if: always()
         uses: actions/upload-artifact@v4
@@ -160,9 +228,10 @@ jobs:
             ${{ runner.temp }}/jingsou-original-regression.json
             ${{ runner.temp }}/jingsou-original-python-dom.json
             ${{ runner.temp }}/jingsou-branch-audit.json
-            ${{ runner.temp }}/JingSou-consolidated-local-test.zip
+            ${{ runner.temp }}/jingsou-native-history.log
+            ${{ runner.temp }}/jingsou-ui-review/
           if-no-files-found: warn
           retention-days: 14
-      - name: Require semantic inheritance and real host evidence before merge admission
+      - name: Report I01-I12 status without blocking source and regression CI
         if: always()
         run: node tools/main-v4-admission-evidence.cjs

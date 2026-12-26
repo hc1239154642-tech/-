@@ -13,14 +13,28 @@ ids=['localHdRules','checkPixelDuplicates','resetPixelEvidence','calculateVisual
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);g=browser.new_page();g.route('**/*',lambda r:r.abort());g.set_content(markup);errors=[];g.on('pageerror',lambda e:errors.append(str(e)))
  g.add_script_tag(content='''const $=s=>document.querySelector(s);const state={taskId:'T',running:false,images:[{resultId:'a',url:'https://a.example/1',engineId:'google-lens'},{resultId:'b',url:'https://b.example/2',engineId:'bing-visual'},{resultId:'c',url:'https://c.example/3',engineId:'yandex-tr'}],selected:new Set(['a','c']),visible:[{resultId:'a'}],engineStatuses:{'google-lens':{status:'done'},'bing-visual':{status:'failed'},'yandex-tr':{status:'partial'},'google-lens-jp':{status:'pending'},'pinterest-lens':{status:'idle'}},activeEngineId:'bing-visual'};const resultSelectionId=x=>x.resultId;window.calls=[];const pixelRecords=new Map([['a',{}],['b',{}],['c',{}]]);let pixelEpoch=0;function render(){}function showLocalHdBatch(x){calls.push(['hd',x.map(i=>i.resultId)])}function checkPixelDuplicates(x){calls.push(['pixel',x.map(i=>i.resultId)])}function calculateVisualSimilarity(x){calls.push(['visual',x.map(i=>i.resultId)])}function verifyHighResolutionSelection(x,scope){calls.push(['res',x.map(i=>i.resultId),scope])}function indexPublisherPages(_u,x){calls.push(['index',x.map(i=>i.resultId)])}'''+extract('function galleryActionImages(','async function init()')+extract('function invalidatePixelEvidence(','async function checkPixelDuplicates('))
+ # Five core actions plus three search actions form exactly eight visible primary controls; detailed evidence actions stay in maintenance.
+ ck(g.locator('.source-actions > button').count()==5,'exactly five core gallery actions')
+ ck(g.locator('.source-search-actions > button').count()==3 and g.locator('.source-actions > button,.source-search-actions > button').count()==8,'exactly eight primary gallery actions across both groups')
+ ck(g.locator('#searchMaxUrl').count()==0,'redundant toolbar link-to-MaxURL action is removed')
+ ck(g.locator('#galleryEvidenceMaintenance #resetPixelEvidence').count()==1 and g.locator('.source-actions #resetPixelEvidence').count()==0,'evidence clearing is outside primary toolbar')
+ ck(g.locator('#galleryEvidenceMaintenance #indexPublisherPages').count()==1 and g.locator('#galleryEvidenceMaintenance #checkPixelDuplicates').count()==1,'source and pixel evidence remain under verification records')
+ ck(g.locator('#verifySavedFileAction').count()==1 and g.locator('#verifySavedFile').get_attribute('type')=='file','integrity action is backed by local-file verification input')
  # Actual registered click and contextmenu handlers from init, no custom replacement handlers.
+ ck(g.locator('#galleryEvidenceMaintenance').evaluate("(el) => !el.open"),'evidence panel starts closed')
+ g.evaluate("window.filePickerClicks=0;document.querySelector('#verifySavedFile').addEventListener('click',()=>filePickerClicks++)")
+ g.add_script_tag(content='\n'.join(line.strip() for line in s.splitlines() if 'openGalleryEvidenceMaintenance' in line or 'verifySavedFileAction' in line))
+ g.locator('#openGalleryEvidenceMaintenance').click();ck(g.locator('#galleryEvidenceMaintenance').evaluate("(el) => el.open"),'verification records action opens evidence panel')
+ g.locator('#verifySavedFileAction').click();ck(g.evaluate('filePickerClicks===1&&document.querySelector("#downloadDetails").open'),'integrity action opens the local-file verifier without upload')
  g.add_script_tag(content='\n'.join(line.strip() for line in s.splitlines() if any(f'bindGalleryScope("{i}"' in line for i in ids)))
  for id in ids:
   if id=='resetPixelEvidence':continue
   g.locator('#'+id).click();ck(g.evaluate("calls.at(-1)[1].join(',')==='a,c'"),id+' left selected including offscreen')
   g.locator('#'+id).click(button='right');ck(g.evaluate("calls.at(-1)[1].join(',')==='a,b,c'"),id+' right all ignores filter and page')
+ g.locator('#galleryEvidenceMaintenance').evaluate("(el) => { el.open = true; }")
  g.locator('#resetPixelEvidence').click();ck(g.evaluate("[...pixelRecords.keys()].join(',')==='b'"),'clear left retains unselected pixel evidence')
  g.locator('#resetPixelEvidence').click(button='right');ck(g.evaluate('pixelRecords.size===0'),'clear right clears entire gallery evidence')
+ g.locator('#galleryEvidenceMaintenance').evaluate("(el) => { el.open = true; }")
  g.evaluate('state.selected.clear();window.previous=calls.length;');
  for id in ids:g.locator('#'+id).click()
  ck(g.evaluate('calls.length===previous'),'zero selection no implicit all operation')
@@ -35,14 +49,18 @@ with sync_playwright() as p:
  g.evaluate("state.running=false;state.activeEngineId='';calls.length=0");g.locator('#continueEngineResults').click();ck(g.evaluate('calls.length===0'),'no selected engine no accidental continuation')
  ck(not errors,'no browser errors');g.close()
  # Actual HD batch dialog with real local rules, mocked explicit probe API.
- g=browser.new_page();g.route('**/*',lambda r:r.abort());g.set_content(markup)
- for f in ['gallery-hd-rules.js','gallery-quality.js']:g.add_script_tag(content=(root/f).read_text())
+ g=browser.new_page();g.route('**/*',lambda r:r.abort());g.set_content(markup);errors=[];g.on('pageerror',lambda e:errors.append(str(e)))
+ for f in ['resource/identity.js','gallery-quality.js','gallery-hd-rules.js']:g.add_script_tag(content=(root/f).read_text())
  g.add_script_tag(content='''const $=s=>document.querySelector(s);let localHdBusy=false,localHdCache=null,pixelBusy=false,highResolutionVerificationRunning=false,highResolutionCardVerificationRunning=false,visualAnalysisInProgress=false;const state={taskId:'T',running:false,images:[],selected:new Set()};const resultSelectionId=x=>x.resultId;const getImageSourcePage=x=>x.sourcePage||"";let requests=0;window.chrome={permissions:{request:async()=>{requests++;return true}}};const imageOrigin=()=>"https://i.pinimg.com/*";const pixelDescriptor=async(u,f)=>f({width:3000,height:2000});'''+extract('function isImageHttpUrl(','let feedbackDraft=null;')+extract('function galleryActionImages(','async function init()')+next(l for l in s.splitlines() if 'bindGalleryScope("localHdRules"' in l))
  g.evaluate("state.images=Array.from({length:25},(_,i)=>({resultId:String(i),title:'image '+i,url:i%2?'https://example.org/x'+i+'.jpg':'https://i.pinimg.com/236x/ab/cd/ef/abcdefabcdefabcdefabcdefabcdefab.jpg'}));state.selected=new Set(['0','24']);")
  g.locator('#localHdRules').click();ck('2 张' in g.locator('#localHdBatchDialog h3').inner_text(),'HD left multiple selected')
  g.locator('#localHdBatchDialog button').filter(has_text=re.compile('^关闭$')).click();g.locator('#localHdRules').click(button='right');ck('25 张' in g.locator('#localHdBatchDialog h3').inner_text() and '10/20' in g.locator('#localHdBatchDialog').inner_text() and '全图库 25 张' in g.locator('#localHdBatchDialog').inner_text(),'HD right local rule generation across all 25')
  g.get_by_role('button',name='下一页',exact=True).click();ck('2/2' in g.locator('#localHdBatchDialog').inner_text() and g.locator('#localHdBatchDialog .hd-cards article button').filter(has_text=re.compile(r'^查看')).count()==5,'HD bounded page displays last five')
- g.get_by_role('button',name='查看 4 个候选',exact=True).first.click();ck(g.locator('#localHdDialog a').count()==4 and g.evaluate('requests===0'),'HD details no silent network')
+ g.get_by_role('button',name='查看 4 个候选',exact=True).first.click()
+ candidate_links=g.locator('#localHdDialog a').count();permission_requests=g.evaluate('requests');dialog_count=g.locator('#localHdDialog').count();dialog_text=g.locator('#localHdDialog').inner_text() if dialog_count else ''
+ print('HD_DETAILS_DIAGNOSTIC',candidate_links,permission_requests,dialog_count,errors,dialog_text[:500],flush=True)
+ ck(not errors,'HD detail dialog has no browser errors: '+repr(errors))
+ ck(dialog_count==1 and candidate_links==4 and permission_requests==0,f'HD details no silent network (dialog={dialog_count}, links={candidate_links}, permission_requests={permission_requests})')
  g.get_by_role('button',name='关闭',exact=True).click();g.wait_for_function("document.querySelector('#localHdBatchDialog')?.open");ck('2/2' in g.locator('#localHdBatchDialog').inner_text(),'HD close detail restores batch page')
  browser.close()
 print('TOTAL',n,'PASS; real Chromium events and local rules; mock extension APIs; not provider/native test')

@@ -1,51 +1,31 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const context={};vm.createContext(context);
-vm.runInContext(fs.readFileSync('adapters/visual-entry.js','utf8'),context);
+const context={};vm.createContext(context);vm.runInContext(fs.readFileSync('adapters/visual-entry.js','utf8'),context);
 const api=context.JingSouVisualEntry;
-function input({kind='observed',files=[],disabled=false,capture=false,accept='image/*',extra={}}={}){
- const attrs={class:kind==='observed'?'CbirCore-FileInput':kind==='legacy'?'image-search__picker':'avatar-upload',
-  id:kind==='legacy'?'image-search':'',name:'',accept,...extra};
+function input({kind='observed',files=[],disabled=false,ancestorDisabled=false,capture=false,accept='image/*',extra={}}={}){
+ const attrs={class:kind==='observed'?'CbirCore-FileInput':kind==='legacy'?'image-search__picker':'avatar-upload',id:kind==='legacy'?'image-search':'',name:'',accept,...extra};
  return {localName:'input',type:'file',accept,isConnected:true,disabled,files,labels:[],parentElement:null,form:null,
-  getAttribute:k=>attrs[k]||null,
-  hasAttribute:k=>k==='capture'?capture:Object.hasOwn(attrs,k)&&attrs[k]!==null,
-  matches(selector){
-   if(selector===':disabled,[capture],[aria-disabled=true]')return disabled||capture;
-   if(selector==="input.CbirCore-FileInput[type=file]")return kind==='observed';
-   if(selector==="input[type=file]#image-search.image-search__picker")return kind==='legacy';
-   return false;
-  },
+  getAttribute:k=>attrs[k]||null,hasAttribute:k=>k==='capture'?capture:Object.hasOwn(attrs,k)&&attrs[k]!==null,
+  matches(selector){if(selector===':disabled')return this.disabled||ancestorDisabled;if(selector==='[capture]')return capture;if(selector==='[aria-disabled=true]')return !!attrs['aria-disabled'];if(selector===':disabled,[capture],[aria-disabled=true]')return this.disabled||ancestorDisabled||capture||!!attrs['aria-disabled'];if(selector==="input.CbirCore-FileInput[type=file]")return kind==='observed';if(selector==="input[type=file]#image-search.image-search__picker")return kind==='legacy';return false;},
   closest:()=>null,getRootNode:()=>({})};
 }
-function root(files=[],pathname='/images'){
- return {location:{protocol:'https:',hostname:'yandex.kz',pathname},querySelectorAll(selector){
-  if(selector==="input[type='file']"||selector==="input[type=file]")return files;
-  return [];
- }};
-}
+function root(files=[],pathname='/images/',buttons=[]){return {location:{protocol:'https:',hostname:'yandex.kz',pathname},querySelectorAll(selector){if(selector==="input[type='file']"||selector==="input[type=file]")return files;if(selector==="input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker")return files.filter(n=>n.matches("input.CbirCore-FileInput[type=file]")||n.matches("input[type=file]#image-search.image-search__picker"));if(selector==="label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']")return [];if(selector==="button,[role='button'],a[role='button']")return buttons;return [];}};}
+function camera(){return {localName:'button',isConnected:true,textContent:'',className:'HeaderDesktopActions-CbirButton',getAttribute:k=>k==='aria-label'?'Поиск по картинке':null,closest:()=>null,querySelector:()=>null,getBoundingClientRect:()=>({width:24,height:24}),getRootNode:()=>({})};}
 let n=0;function check(name,fn){fn();console.log('PASS',++n,name);}
-check('observed CbirCore KZ input is selected',()=>{
- const x=input();const page=root([x]);const hit=api.kzSurface(page);A.equal(hit.status,'input-ready');A.equal(hit.input,x);A.deepEqual(JSON.parse(JSON.stringify(hit.metrics.selectorEvidence)),{observed:1,legacy:0});const routed=api.scan('yandex-kz',page);A.equal(routed.status,'input-ready');A.equal(routed.input,x);
-});
-check('legacy KZ selector remains a fallback',()=>{
- const x=input({kind:'legacy'});const hit=api.kzSurface(root([x]));A.equal(hit.status,'input-ready');A.equal(hit.input,x);A.deepEqual(JSON.parse(JSON.stringify(hit.metrics.selectorEvidence)),{observed:0,legacy:1});
-});
-check('observed selector takes no precedence when duplicate eligible controls exist',()=>{
- const a=input(),b=input({kind:'legacy'});A.equal(api.kzSurface(root([a,b])).status,'ambiguous');
-});
-check('generic unrelated file input is never selected',()=>{
- const x=input({kind:'other'});const hit=api.kzSurface(root([x]));A.equal(hit.status,'not-found');A.equal(hit.input,undefined);
-});
-check('disabled, capture and non-image controls fail closed',()=>{
- A.equal(api.kzSurface(root([input({disabled:true})])).status,'unsafe');
- A.equal(api.kzSurface(root([input({capture:true})])).status,'unsafe');
- A.equal(api.kzSurface(root([input({kind:'observed',accept:'application/pdf'})])).status,'unsafe');
-});
-check('already-populated input is busy and is never reused',()=>{
- const x=input({files:[{name:'existing.png'}]});const hit=api.kzSurface(root([x]));A.equal(hit.status,'busy');A.equal(hit.input,x);
-});
-check('wrong route and host cannot select the observed control',()=>{
- const x=input();A.equal(api.kzSurface(root([x],'/search')).status,'unsupported');
- const wrong=root([x]);wrong.location.hostname='yandex.com';A.equal(api.kzSurface(wrong).status,'unsupported');
-});
-console.log('TOTAL',n,'PASS; selector/runtime contract fixtures only, not live upload acceptance');
+check('Images route selects observed CbirCore input only',()=>{const x=input(),page=root([x]);const hit=api.kzSurface(page,'yandex-kz');A.equal(hit.status,'input-ready');A.equal(hit.input,x);A.equal(api.scan('yandex-kz',page).status,'input-ready');A.equal(api.open('yandex-kz',page).reason,'KZ_RUNTIME_OWNS_ENTRY');});
+check('legacy Images selector remains the exact fallback',()=>{const x=input({kind:'legacy'}),hit=api.kzSurface(root([x]),'yandex-kz');A.equal(hit.status,'input-ready');A.equal(hit.input,x);A.deepEqual(JSON.parse(JSON.stringify(hit.metrics.selectorEvidence)),{observed:0,legacy:1});});
+check('exact KZ Images input survives the 2,500-node scan boundary and large-DOM stress',()=>{for(const nodeCount of [2499,2500,2501,10000]){const x=input(),page=root([x]);const query=page.querySelectorAll.bind(page);page.querySelectorAll=selector=>selector==='*'?Array.from({length:nodeCount},()=>({shadowRoot:null})):query(selector);const hit=api.kzSurface(page,'yandex-kz');A.equal(hit.status,'input-ready','DOM size '+nodeCount);A.equal(hit.input,x);A.equal(hit.metrics.probeStrategy,'kz-exact-direct');}});
+check('exact KZ input duplicates remain ambiguous even on a large page',()=>{const page=root([input(),input({kind:'legacy'})]);const query=page.querySelectorAll.bind(page);page.querySelectorAll=selector=>selector==='*'?Array.from({length:2501},()=>({shadowRoot:null})):query(selector);A.equal(api.kzSurface(page,'yandex-kz').status,'ambiguous');});
+check('duplicate Images inputs fail closed',()=>A.equal(api.kzSurface(root([input(),input({kind:'legacy'})]),'yandex-kz').status,'ambiguous'));
+check('generic unrelated Images file input is never selected',()=>A.equal(api.kzSurface(root([input({kind:'other'})]),'yandex-kz').status,'not-found'));
+check('temporarily disabled exact Images input is loading, then becomes ready without changing identity',()=>{const x=input({disabled:true}),page=root([x]);A.equal(x.matches(':disabled'),true);const waiting=api.kzSurface(page,'yandex-kz');A.equal(waiting.status,'loading');x.disabled=false;A.equal(x.matches(':disabled'),false);const ready=api.kzSurface(page,'yandex-kz');A.equal(ready.status,'input-ready');A.equal(ready.input,x);});
+check('disabled fieldset/ancestor remains unsafe during initialization grace',()=>{A.equal(api.kzSurface(root([input({ancestorDisabled:true})]),'yandex-kz').status,'unsafe');});
+check('capture, aria-disabled, and non-image Images controls remain unsafe',()=>{A.equal(api.kzSurface(root([input({capture:true})]),'yandex-kz').status,'unsafe');A.equal(api.kzSurface(root([input({extra:{'aria-disabled':'true'}})]),'yandex-kz').status,'unsafe');A.equal(api.kzSurface(root([input({accept:'application/pdf'})]),'yandex-kz').status,'unsafe');});
+check('already-populated Images input is busy and never reused',()=>A.equal(api.kzSurface(root([input({files:[{name:'existing.png'}]})]),'yandex-kz').status,'busy'));
+check('Images engine rejects homepage and unrelated routes',()=>{A.equal(api.kzSurface(root([input()],'/'),'yandex-kz').status,'unsupported');A.equal(api.kzSurface(root([input()],'/search'),'yandex-kz').status,'unsupported');const wrong=root([input()]);wrong.location.hostname='yandex.com';A.equal(api.kzSurface(wrong,'yandex-kz').status,'unsupported');});
+check('canonical entry rejects root homepage and accepts the /images route',()=>{const x=input(),home=root([x],'/'),images=root([x],'/images/');A.equal(api.scan('yandex-kz',home).status,'unsupported');const hit=api.scan('yandex-kz',images);A.equal(hit.status,'input-ready');A.equal(hit.input,x);});
+check('legacy gallery ID resolves to the same canonical Images surface',()=>{const x=input(),page=root([x],'/images/');A.equal(api.scan('yandex-kz-reverse-images',page).status,'input-ready');A.equal(api.open('yandex-kz-reverse-images',page).reason,'KZ_RUNTIME_OWNS_ENTRY');});
+check('homepage camera is never opened or used as an upload fallback',()=>{const b=camera(),page=root([],'/',[b]),hit=api.scan('yandex-kz',page),opened=api.open('yandex-kz',page);A.equal(hit.status,'unsupported');A.equal(opened.opened,false);A.equal(opened.reason,'KZ_IMAGES_ROUTE_REQUIRED');});
+check('canonical and historical IDs reject unrelated routes',()=>{for(const id of ['yandex-kz','yandex-kz-reverse-images']){A.equal(api.kzSurface(root([input()],'/search'),id).status,'unsupported');A.equal(api.kzSurface(root([input()],'/'),id).status,'unsupported');}});
+check('retired generic Images camera controls are never clicked',()=>{const page=root([],'/images/',[camera(),camera()]);A.equal(api.kzSurface(page,'yandex-kz').status,'not-found');});
+console.log('TOTAL',n,'PASS; route-separated KZ selector contracts only, no live upload or Windows OS acceptance');

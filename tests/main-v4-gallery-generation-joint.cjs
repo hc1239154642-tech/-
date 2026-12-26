@@ -7,9 +7,16 @@ async function exercise(G,B,A){
  const E={id:'bing-visual',name:'Bing',mode:'assist',category:'reverse'};
  const base=()=>({taskId:'task-001',taskCreatedAt:1,sourceImage:'data:image/png;base64,AA==',searchValue:'old',rotationDraft:null,engineSourceOverrides:{},rotationBusy:false,engineCategory:'reverse',images:[],running:false});
  const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}};
+ const retryHelpers=new Function(cut(B,'function isGalleryRetryGeneration(','async function retryGalleryEngineOnce(')+'\n'+cut(B,'const galleryRetryKey=','function markGalleryRetryCancelled(')+'\nreturn {isGalleryRetryGeneration,galleryRetryGeneration,galleryGenerationMatches,galleryRetryKey,galleryRetryGroupKey};')();
  for(const variant of ['unchanged','generation','task','source','query','override','late-response','late-error'])await t('retry '+variant,async()=>{
-  const state=base(),summary={textContent:'initial'},gate=deferred(),response=deferred(),messages=[];
-  const fn=compile(cut(G,'async function retryEngine(','function galleryEngineIcon('),'retryEngine',{state,$:()=>summary,isCustomReverseEngine:()=>false,galleryRetryValue:()=>gate.promise,asGalleryUploadEngine:x=>x,alert:()=>{},chrome:{runtime:{sendMessage:async m=>{messages.push(m);return response.promise}}}});
+  const state=base(),summary={textContent:'initial'},gate=deferred(),response=deferred(),messages=[],ui={};
+  const chrome={runtime:{sendMessage:async m=>{messages.push(m);return m.type==='closeGalleryRetryGroup'?{ok:true}:response.promise;}}};
+  const makeNode=()=>({hidden:false,disabled:false,textContent:'',attributes:{},classList:{toggle(){}},setAttribute(name,value){this.attributes[name]=value;}});
+  const $=selector=>selector==='#summary'?summary:(ui[selector]||(ui[selector]=makeNode()));
+  const syncGalleryCommandButtons=compile(cut(G,'function syncGalleryCommandButtons(snapshot){','// RC5.2:'),'syncGalleryCommandButtons',{$});
+  const queueSource=cut(G,'const galleryRetryQueue=JingSouGalleryRetryQueue.create({','let engineClickTimer = null;');
+  const galleryRetryQueue=compile(queueSource,'galleryRetryQueue',{JingSouGalleryRetryQueue:require('../gallery-retry-queue.js'),state,$,chrome,syncGalleryCommandButtons});
+  const fn=compile(cut(G,'async function retryEngine(','function refreshGalleryTextFilterState('),'retryEngine',{galleryRetryQueue,state,$,isCustomReverseEngine:()=>false,galleryRetryValue:()=>gate.promise,asGalleryUploadEngine:x=>x,alert:()=>{},chrome});
   const run=fn(E);
   if(variant==='generation')state.taskCreatedAt=2;
   if(variant==='task')state.taskId='task-002';
@@ -19,10 +26,10 @@ async function exercise(G,B,A){
   gate.resolve('image');await Promise.resolve();await Promise.resolve();
   if(variant.startsWith('late-')){state.taskCreatedAt=2;summary.textContent='new';}
   if(variant==='late-error')response.reject(Error('old failure'));else response.resolve({ok:true,count:3});
-  await run;
+  await run;await galleryRetryQueue.waitForIdle('task-001',1);
   const expected=['unchanged','late-response','late-error'].includes(variant)?1:0;
-  A.equal(messages.length,expected);
-  if(variant==='unchanged'){A.ok(summary.textContent.includes('3'));}
+  A.equal(messages.filter(m=>m.type==='retryLiveEngine').length,expected);
+  if(variant==='unchanged')A.ok(summary.textContent.includes('3'));
   if(variant.startsWith('late-'))A.equal(summary.textContent,'new');
  });
  for(const variant of ['unchanged','generation','task','source','late-error'])await t('rotation '+variant,async()=>{
@@ -97,11 +104,50 @@ async function exercise(G,B,A){
  });
  for(const mode of ['retry','collect'])for(const variant of ['matching','mismatch','legacy'])await t('worker admission '+mode+' '+variant,async()=>{
   const task={taskId:'task-001',createdAt:1};let started=0;
-  const env={recoveryStartup:Promise.resolve(),assertEngineVisible:async()=>E,filterNewSearchEngines:async x=>x,isCustomReverseEngine:()=>false,recoveryGuard:{run:async(_t,_k,f)=>f({})},admitSearchNetwork:async(_k,f,opts)=>{if(!await opts.current())return 'blocked';return f()},readGalleryTask:async()=>task,assertDispatchSnapshot:async()=>{},retryLiveEngine:async()=>{started++;return 'started'},collectExistingEngineResultsLocked:async()=>{started++;return 'started'}};
+  const managerTasks=new Map(),managerGroups=new Map(),managerGroupIds=new Map(),cancelled=new Set(),paused=new Set();
+  const reserve=(key,managerTaskId)=>{if(managerTasks.has(key))return false;managerTasks.set(key,managerTaskId);return true;};
+  const globalSearchManager={
+   openTaskGroup:()=>({accepted:true}),
+   addTaskGroupJob:(_id,_generation,job)=>({accepted:true,jobPromise:Promise.resolve().then(()=>job.run({isCancelled:()=>false,safePoint:()=>{}})).then(()=>({outcome:'positive'}),error=>({outcome:'failed',error:String(error?.message||error)}))}),
+   pause:()=>true,closeTaskGroup:()=>({taskPromise:Promise.resolve()})
+  };
+  const engineRunContextFromManager=new Function('JingSouTaskRuntime',cut(B,'function normalizeEngineRunContext(','function galleryRetryManifestEvidenceRefs(')+';return engineRunContextFromManager;')(require('../multi-engine-task-runtime.js'));
+  const env={
+   engineRunContextFromManager,
+   digestEngineResultManifest:async()=>({kind:'committed-image-set',count:0,sha256:'a'.repeat(64)}),
+   galleryRetryManifestEvidenceRefs:()=>[],
+   galleryRetryGeneration:retryHelpers.galleryRetryGeneration,galleryRetryKey:retryHelpers.galleryRetryKey,galleryRetryGroupKey:retryHelpers.galleryRetryGroupKey,galleryGenerationMatches:retryHelpers.galleryGenerationMatches,
+   recoveryStartup:Promise.resolve(),globalManagerSettingsReady:Promise.resolve(),crypto:require('node:crypto'),JingSouTaskRuntime:require('../multi-engine-task-runtime.js'),JingSouIdentity:require('../resource/identity.js'),
+   assertEngineVisible:async()=>E,filterNewSearchEngines:async x=>x,isCustomReverseEngine:()=>false,
+   recoveryGuard:{run:async(_task,_kind,fn)=>fn({current:()=>true,retryTabId:8})},
+   admitSearchNetwork:async(_key,fn,opts)=>{if(!await opts.current())return 'blocked';return fn();},
+   readGalleryTask:async()=>task,writeGalleryTask:async snapshot=>snapshot,livePublishQueue:Promise.resolve(),
+   assertDispatchSnapshot:async()=>{},assertEngineVisible:async()=>E,retryLiveEngine:async()=>{started++;return 'started'},
+   collectExistingEngineResultsLocked:async()=>{started++;return 'started'},
+   reserveGalleryRetry:reserve,galleryRetryManagerTasks:managerTasks,galleryRetryManagerGroups:managerGroups,galleryRetryManagerGroupIds:managerGroupIds,
+   cancelledGalleryRetryKeys:cancelled,pausedGalleryRetryGroups:paused,globalSearchManager,galleryTabs:new Map(),withUploadTabFocus:(_retryTab,_gallery,fn)=>fn()
+  };
   const fn=mode==='retry'?compile(cut(B,'async function retryGalleryEngineOnce(','// Recover the browser'),'retryGalleryEngineOnce',env):compile(cut(B,'async function collectExistingEngineResults(','async function collectExistingEngineResultsLocked('),'collectExistingEngineResults',env);
   const generation=variant==='legacy'?undefined:variant==='matching'?1:2;
-  const result=await(mode==='retry'?fn(E,task.taskId,'image',null,generation):fn(E.id,task.taskId,null,false,undefined,generation));
-  A.equal(started,variant==='mismatch'?0:1);A.equal(result,variant==='mismatch'?'blocked':'started');
+  let result,error;
+  try{result=await(mode==='retry'?fn(E,task.taskId,'image',null,generation):fn(E.id,task.taskId,null,false,{stopped:false},generation));}catch(e){error=String(e?.message||e);}
+  A.equal(started,variant==='mismatch'?0:1);
+  if(variant==='mismatch')A.ok(error||result==='blocked');
+  else A.equal(result,'started');
+ });
+ for(const variant of ["yandex-tr","bing-visual"])await t("single-engine retry ignores empty engine-filtered gallery "+variant,async()=>{
+  const state=base();
+  state.searchValue=state.sourceImage;
+  state.activeEngineId=variant;
+  state.visible=[];
+  state.images=Array.from({length:50},(_,i)=>({resultId:"other-"+i,engineId:"google-lens",url:"https://fixture.invalid/"+i+".jpg"}));
+  state.filterExclusions=Array.from({length:50},()=>({reason:"engine-filter"}));
+  const fn=compile(cut(G,"async function galleryRetryValue(","async function retryEngine("),"galleryRetryValue",{
+   state,readGalleryImage:async value=>value
+  });
+  const engine={id:variant,name:variant==="yandex-tr"?"Yandex TR":"Bing Visual",mode:"url",category:"reverse"};
+  A.equal(await fn(engine,state.taskId),state.sourceImage,
+   "retry must use the original task reference, not visible/filtered engine results");
  });
  return rows;
 }

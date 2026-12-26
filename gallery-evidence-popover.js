@@ -90,6 +90,13 @@
   panel.hidden=false;
   position();
  }
- function refresh(){if(!owner||!panel||panel.hidden)return;const previous=owner;const candidates=[...document.querySelectorAll(".evidence-popover-trigger")].filter(x=>x.dataset.evidenceId===previous.dataset.evidenceId&&x.dataset.evidenceTask===previous.dataset.evidenceTask);if(candidates.length!==1){hide();return;}const trigger=candidates[0];if(trigger.jingsouEvidence)show(trigger,trigger.jingsouEvidence,trigger.jingsouInspect,true);}
+ function refresh(){
+  if(!owner||!panel||panel.hidden)return;
+  const previous=owner,{evidenceId,evidenceTask,evidenceGeneration}=previous.dataset;
+  if(!evidenceId||!evidenceTask||!evidenceGeneration){hide();return;}
+  const candidates=[...document.querySelectorAll(".evidence-popover-trigger")].filter(x=>x.dataset.evidenceId===evidenceId&&x.dataset.evidenceTask===evidenceTask&&x.dataset.evidenceGeneration===evidenceGeneration);
+  if(candidates.length!==1||!candidates[0].jingsouEvidence){hide();return;}
+  const trigger=candidates[0];show(trigger,trigger.jingsouEvidence,trigger.jingsouInspect,true);
+ }
  return {show,hide,refresh};
 });

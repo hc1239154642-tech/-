@@ -70,10 +70,11 @@ function canonical(value){if(Array.isArray(value))return value.map(canonical);if
 function sameRows(a,b){return JSON.stringify(canonical(a))===JSON.stringify(canonical(b));}
 function uniqueRows(rows,keys,code){for(const key of keys){const seen=new Set();for(const row of rows){const k=key(row);if(seen.has(k))throw Error(code);seen.add(k);}}return rows;}
 function reviewRows(raw){if(raw===undefined||raw===null)return [];if(!Array.isArray(raw)||raw.length>MAX_REVIEWS)throw Error('API_REVIEW_STORE_INVALID');return uniqueRows(raw.map(validateReview),[x=>x.reviewId,x=>JSON.stringify([x.provider,x.revision])],'API_REVIEW_STORE_DUPLICATE');}
-async function saveReview(storage,locks,input,now=Date.now()){
+async function saveReview(storage,locks,input,now=Date.now(),expectedReviewId=undefined){
  if(!storage?.get||!storage?.set||!locks?.request)throw Error('API_REVIEW_STORAGE_UNAVAILABLE');
  return locks.request(REVIEW_LOCK,async()=>{
   const key=(await storage.get(REVIEW_KEY))[REVIEW_KEY],rows=reviewRows(key),previous=rows.filter(x=>x.provider===input.provider).sort((a,b)=>b.revision-a.revision)[0];
+  if(expectedReviewId!==undefined&&(previous?.reviewId??null)!==expectedReviewId)throw Error('API_REVIEW_REVISION_CHANGED');
   const next=validateReview({...input,reviewId:crypto.randomUUID(),revision:(previous?.revision||0)+1,createdAt:now,updatedAt:now});
   const all=reviewRows([...rows,next].slice(-MAX_REVIEWS));
   await storage.set({[REVIEW_KEY]:all});
@@ -111,6 +112,35 @@ async function appendAudit(storage,locks,input){
 }
 async function listAudit(storage){return auditRows((await storage.get(AUDIT_KEY))[AUDIT_KEY]);}
 function exportBundle(reviews,audit){return {schema:'jingsou-v4-independent-api-review-1',productionApproval:false,exportedAt:Date.now(),reviews:reviewRows(reviews),auditEvents:auditRows(audit)};}
-const api={REVIEW_KEY,AUDIT_KEY,providers,kindForId,checkKeys,emptyReview,validateReview,saveReview,listReviews,appendAudit,listAudit,auditEvent,exportBundle};
+const LEGACY_GOVERNANCE_KEY='jingsouApiGovernanceV1';
+const legacyKeys=['schema','engineId','officialUrl','docsUrl','termsUrl','authType','capability','originalPermission','downloadPermission','commercialPermission','quota','rateLimit','dataRetention','evidenceDate','reviewer','reviewNotes','status','updatedAt','liveVerified','adapterVerified','executable'];
+function legacyDraft(raw,kind,now=Date.now()){
+ provider(kind);
+ if(raw===undefined)return null;
+ if(!raw||Object.keys(raw).sort().join(',')!=='records,schema'||raw.schema!==1||!Array.isArray(raw.records)||raw.records.length>100)throw Error('API_LEGACY_STORE_INVALID');
+ const seen=new Set();
+ for(const x of raw.records){
+  if(!x||Object.keys(x).sort().join(',')!==legacyKeys.slice().sort().join(',')||x.schema!==1||!kindForId(x.engineId)||seen.has(x.engineId))throw Error('API_LEGACY_STORE_INVALID');
+  seen.add(x.engineId);
+ }
+ const row=raw.records.find(x=>x.engineId===providers[kind].id);
+ if(!row)return null;
+ const textField=(x,max)=>{if(!textSafe(x,max)||!x.trim())throw Error('API_LEGACY_EVIDENCE_INVALID');return x;};
+ const urlField=x=>{const normalized=httpsUrl(x);if(!normalized)throw Error('API_LEGACY_EVIDENCE_INVALID');const u=new URL(normalized);if(u.search||u.port)throw Error('API_LEGACY_EVIDENCE_INVALID');return normalized;};
+ if(!['api-key','oauth2','bearer-token','subscription-key','none','unknown'].includes(row.authType)||!['reverse-image','keyword-image','stock-search','product-image','visual-index','unknown'].includes(row.capability)||
+  ['originalPermission','downloadPermission','commercialPermission'].some(k=>!['yes','no','limited','unknown'].includes(row[k]))||
+  !['incomplete','pending-review','rejected','verified'].includes(row.status)||!int(row.evidenceDate,0,8640000000000000)||!int(row.updatedAt,0,8640000000000000)||
+  row.liveVerified!==false||row.adapterVerified!==false||row.executable!==false)throw Error('API_LEGACY_EVIDENCE_INVALID');
+ const base=emptyReview(kind,now),official=urlField(row.officialUrl),docs=urlField(row.docsUrl),terms=urlField(row.termsUrl);
+ const oldReviewer=textField(row.reviewer,100),oldNotes=textField(row.reviewNotes,4000);
+ const notes='旧版审查资料（仅供人工复核，不继承许可或审核结论）\n原状态：'+row.status+'；原审查人：'+oldReviewer+'；证据日期：'+new Date(row.evidenceDate).toISOString()+'；原更新时间：'+new Date(row.updatedAt).toISOString()+'\n原说明：'+oldNotes;
+ return validateReview({...base,termsUrl:terms,evidenceUrls:[...new Set([official,docs,terms])],
+  authMethod:'旧版记录：'+row.authType+'；待复核。 '+base.authMethod,
+  searchCapability:'旧版记录：'+row.capability+'；待复核。 '+base.searchCapability,
+  licenseDownload:'旧版记录（待复核）：原图 '+row.originalPermission+'；下载 '+row.downloadPermission+'；商用 '+row.commercialPermission+'。',
+  retention:textField(row.dataRetention,2000),pricingQuota:textField(row.quota,2000),rateLimit:textField(row.rateLimit,2000),notes});
+}
+async function readLegacyDraft(storage,kind){return legacyDraft((await storage.get(LEGACY_GOVERNANCE_KEY))[LEGACY_GOVERNANCE_KEY],kind);}
+const api={REVIEW_KEY,AUDIT_KEY,LEGACY_GOVERNANCE_KEY,providers,kindForId,checkKeys,emptyReview,validateReview,saveReview,listReviews,appendAudit,listAudit,auditEvent,exportBundle,legacyDraft,readLegacyDraft};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.V4ApiReview=api;
 })(globalThis);

@@ -1,5 +1,6 @@
-// Single F4 permission controller shared by popup and options pages.
-// Do not revoke site-wide permissions which predated enabling F4.
+// F4 activation is automatic when the install-time all-sites permission is present.
+// Disabling F4 unregisters its listener; the required host permission remains available
+// to the extension's other explicitly invoked site features.
 (() => {
   const origins = ["http://*/*", "https://*/*"];
   const id = "jingsou-f4";
@@ -14,51 +15,60 @@
     ]);
     return saved.shortcutEnabled === true && granted && installed;
   }
+  async function ensureDefaultEnabled() {
+    const saved = await chrome.storage.local.get(["shortcutEnabled", "shortcutEnabledUserSet", "shortcutMigrationVersion"]);
+    if (saved.shortcutMigrationVersion === 1) {
+      if (typeof saved.shortcutEnabled !== "boolean") {
+        await chrome.storage.local.set({ shortcutEnabled: true, shortcutMigrationVersion: 1 });
+        return true;
+      }
+      return saved.shortcutEnabled === true;
+    }
+    const patch = { shortcutMigrationVersion: 1 };
+    // Old releases persisted their factory default (false) without recording a
+    // user choice. Migrate that untouched state to the requested enabled default.
+    if (saved.shortcutEnabledUserSet !== true || typeof saved.shortcutEnabled !== "boolean") patch.shortcutEnabled = true;
+    await chrome.storage.local.set(patch);
+    return patch.shortcutEnabled === true || saved.shortcutEnabled === true;
+  }
+  async function activateIfPermitted() {
+    const saved = await chrome.storage.local.get("shortcutEnabled");
+    if (saved.shortcutEnabled !== true) return false;
+    if (!await chrome.permissions.contains({ origins })) return false;
+    if (!await registered()) {
+      await chrome.scripting.registerContentScripts([{
+        id, js: ["shortcut-listener.js"], matches: origins,
+        runAt: "document_start", persistAcrossSessions: true
+      }]);
+    }
+    return enabled();
+  }
   async function setEnabled(enable) {
-    // Start the browser permission prompt synchronously in the originating click
-    // handler; awaiting storage first can lose transient user activation.
-    const previousGrantCheck = enable ? chrome.permissions.contains({ origins }) : null;
-    const permissionRequest = enable ? chrome.permissions.request({ origins }) : null;
-    const old = await chrome.storage.local.get(["shortcutEnabled", "f4OwnsGlobalPermission"]);
-    const previouslyGranted = enable ? await previousGrantCheck : await chrome.permissions.contains({ origins });
+    const permissionCheck = enable ? chrome.permissions.contains({ origins }) : null;
+    const old = await chrome.storage.local.get(["shortcutEnabled"]);
     const previouslyRegistered = await registered();
     if (enable) {
-      let newlyGranted = false;
       try {
-        if (!await permissionRequest) throw new Error("未授予网页权限，F4 未开启");
-        newlyGranted = !previouslyGranted;
+        if (!await permissionCheck) throw new Error("浏览器未授予所有网站访问权，请在扩展权限中设为“所有网站”");
         if (!previouslyRegistered) {
           await chrome.scripting.registerContentScripts([{
             id, js: ["shortcut-listener.js"], matches: origins,
             runAt: "document_start", persistAcrossSessions: true
           }]);
         }
-        await chrome.storage.local.set({
-          shortcutEnabled: true,
-          f4OwnsGlobalPermission: newlyGranted || old.f4OwnsGlobalPermission === true
-        });
+        await chrome.storage.local.set({ shortcutEnabled: true, shortcutEnabledUserSet: true, f4OwnsGlobalPermission: false });
       } catch (error) {
         if (!previouslyRegistered) {
           try { await chrome.scripting.unregisterContentScripts({ ids: [id] }); } catch {}
-        }
-        if (newlyGranted) {
-          try { await chrome.permissions.remove({ origins }); } catch {}
         }
         await chrome.storage.local.set({ shortcutEnabled: old.shortcutEnabled === true });
         throw error;
       }
     } else {
       if (previouslyRegistered) await chrome.scripting.unregisterContentScripts({ ids: [id] });
-      await chrome.storage.local.set({ shortcutEnabled: false });
-      if (old.f4OwnsGlobalPermission === true) {
-        // Other features may have obtained per-origin grants; only remove the
-        // broad wildcard grant introduced by F4.
-        const removed = await chrome.permissions.remove({ origins });
-        if (!removed) throw new Error("F4 已关闭，但浏览器未撤销全站权限，请检查扩展权限");
-      }
-      await chrome.storage.local.set({ f4OwnsGlobalPermission: false });
+      await chrome.storage.local.set({ shortcutEnabled: false, shortcutEnabledUserSet: true, f4OwnsGlobalPermission: false });
     }
     return enabled();
   }
-  globalThis.JingSouF4 = { enabled, setEnabled };
+  globalThis.JingSouF4 = { enabled, setEnabled, activateIfPermitted, ensureDefaultEnabled };
 })();
