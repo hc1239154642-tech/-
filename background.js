@@ -405,8 +405,12 @@ async function traceCollectorTab(tabId,taskId,engineId){
  if(collectorTabOwners.size>=1000)collectorTabOwners.delete(collectorTabOwners.keys().next().value);
  const owner={taskId,engineId,attemptRef:crypto.randomUUID(),tabRef:crypto.randomUUID()};
  collectorTabOwners.set(tabId,owner);
+ const ownerChanged=async()=>{
+  try{await recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_OWNERSHIP_CHANGED",status:"searching",errorCode:"COLLECT_TAB_OWNER_CHANGED_DURING_TRACE"}]);}catch{}
+  return false;
+ };
  const groupUnavailable=async errorCode=>{
-  if(collectorTabOwners.get(tabId)!==owner)return false;
+  if(collectorTabOwners.get(tabId)!==owner)return ownerChanged();
   try{await recordBugTraceBatch([{...owner,stage:"COLLECTOR_GROUP_UNAVAILABLE",status:"searching",errorCode}]);}catch{}
   return false;
  };
@@ -415,14 +419,14 @@ async function traceCollectorTab(tabId,taskId,engineId){
   await recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_BOUND",status:"searching"}]);
   failureCode="COLLECTOR_TAB_READ_FAILED";
   const tab=await chrome.tabs.get(tabId);
-  if(collectorTabOwners.get(tabId)!==owner)return false;
+  if(collectorTabOwners.get(tabId)!==owner)return ownerChanged();
   if(tab?.id!==tabId||!Number.isInteger(tab.windowId)||!Number.isInteger(tab.groupId)||tab.groupId<0)
    return groupUnavailable("COLLECTOR_TAB_PLACEMENT_UNAVAILABLE");
   failureCode="COLLECTOR_GROUP_READ_FAILED";
   const group=await chrome.tabGroups.get(tab.groupId);
   failureCode="COLLECTOR_TAB_RECHECK_FAILED";
   const after=await chrome.tabs.get(tabId);
-  if(collectorTabOwners.get(tabId)!==owner)return false;
+  if(collectorTabOwners.get(tabId)!==owner)return ownerChanged();
   if(!group||!Number.isInteger(group.windowId)||group.windowId!==tab.windowId||
      after?.id!==tabId||after?.groupId!==tab.groupId||after?.windowId!==tab.windowId)
    return groupUnavailable("COLLECTOR_GROUP_PLACEMENT_CHANGED");
