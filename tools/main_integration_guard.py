@@ -3514,7 +3514,7 @@ PINNED_FILES = (
     ('tests/main-v4-legacy-2541f872.cjs', 'c304468bc0911ab6cc4ff9bf9dcfc24263c7dc48'),
     ('tests/main-v4-legacy-15a530f9.cjs', '81bab7f5492cf320e3bbf2c49e916b8a76b8fd71'),
     ('tests/main-v4-legacy-53e94a20.cjs', '7f76728e14c84835b29641fa434ad003fcbe5315'),
-    ('tests/main-v4-legacy-24f3641f.cjs', '2ee931efa6a2111fd96166597a32961b33a054fb'),
+    ('tests/main-v4-legacy-24f3641f.cjs', 'f692c43cbd22e5008fa0d4d309c63494aae95f88'),
     ('tests/main-v4-legacy-1c9df92e.cjs', '4850d2072b8ab140d54d7e37fea3b46d9357191c'),
     ('tests/main-v4-legacy-91c278d9.cjs', '6a9aca2c58b61c95aff8b98a0ec857813ff68046'),
     ('tests/main-v4-legacy-bf199538.cjs', 'f1636f7a9f905ca636af10f00d7dc141b801df0e'),
