@@ -1,3 +1,14 @@
+## 2026-12-26｜PR102-HEAD-B183425-FULL-AUTOMATED-RETEST
+
+- **精确 PR source HEAD**：`b183425571ab9cca039f2a7f51f7b4c7f9ca5561`；分支 `fix/v4-host-feedback-20261207`；PR #102 OPEN / Draft / 未合并。此记录针对当前 PR HEAD，不继承前序 HEAD 的绿灯。
+- **三条精确 HEAD 工作流**：Main V4 Run `51945930473` SUCCESS；Download Evidence Run `51945930404` SUCCESS（两个 Job 均 SUCCESS）；Workflow Syntax Run `51945930390` SUCCESS。
+- **Main V4**：`initial-v4-admission` Job `160606780568` SUCCESS；完整 CJS differential `394/394 PASS`、0 FAIL、0 missing。分类 retained_pass=139、recovered_same_test=1、changed_test_pass=87、new_test_pass=167；所有失败分类均为空。原始 17 项 Python DOM 检查步骤 SUCCESS；Native Chromium 上传文件身份与同元数据变更防护 SUCCESS；Native history/persistence、网页提取、图库、设置页统一引擎管理器及离线 Chromium 集成步骤 SUCCESS。
+- **Download Evidence**：download-evidence Job `160606780403` SUCCESS，24 个步骤（含前后置步骤）均成功；七页面 V4 UI/offline DOM Job `160606780217` SUCCESS，22 个步骤（含前后置步骤）均成功。七页面证据仍属于离线 Chromium/DOM，不是人工视觉签收。
+- **CJS 制品身份**：Artifact ID `17911268012`，名称 `jingsou-full-cjs-regression-5d4337d5c9612b315a31f291ef72ccc3c7c739c9`，Artifact ZIP SHA-256 `ff11da93c60035d3e67c7603334d7efb5328d25579a5bd6746ef7dad81808884`；解包 JSON SHA-256 `ea98413161652aec90a64520c2cdd3bcd25c941eabe812cf107e63f9bb599f8b`。JSON 内 `head=5d4337d5c9612b315a31f291ef72ccc3c7c739c9` 是 PR merge-checkout SHA；Actions run 的 PR source HEAD 是 `b183425571ab9cca039f2a7f51f7b4c7f9ca5561`，二者不可混淆。
+- **其他证据制品**：Main V4 Artifact ID `17911172130`，名称 `main-v4-admission-evidence-5d4337d5c9612b315a31f291ef72ccc3c7c739c9`，ZIP SHA-256 `e4497ccfda112e15476b6eff69b5f7766e358a986ff2a5958f02f43fa0e53f41`；Download/UI Artifact ID `17911233315`，名称 `jingsou-v4-ui-dom-evidence-5d4337d5c9612b315a31f291ef72ccc3c7c739c9`，ZIP SHA-256 `e8e4d42f6be1938b4a5aebb09112ed7679e3601209a6ec4bfb074bee4ff54005`。
+- **边界**：CI、Node CJS、离线 Chromium/DOM 与模拟扩展 API 证据不代表 Windows Chrome/Native Host 实机验收或 Google/Yandex 实站上传。Windows 安装/运行/回滚、原生文件选择器、Google 六地区真实上传与 Document 更替、Yandex KZ/TR 实站上传、MV3 Worker 真实崩溃恢复仍未核销。I01–I12 与历史 RAW 不升级；不打包、不合并、不发布。
+- **动态报告**：`docs/ACTIVE-ACCEPTANCE-001-012.md`。Guard 必须同步 pin 本次更新后的精确 Git Blob；报告与 Guard 更新后的新 HEAD 仍须重新跑三条工作流，不能将本节记录当作新 HEAD 的复测结果。
+
 ## 2026-12-26｜PR102-DOCUMENT-REPLACEMENT-TRACE-WIRING
 
 - **源码基线**：PR #102 / `fix/v4-host-feedback-20261207` / `43d8e003fe6938f1751bd3a1677c918afc38f955`；Manifest 4.0.0.28。Software Development Audit Skill V1.13.0，权威 Skill commit `8a6c02710ae949cced791cace92f835462da2d42`。
