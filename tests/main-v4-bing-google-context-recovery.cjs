@@ -186,7 +186,7 @@ const contextProbeSource=background.slice(contextProbeStart,contextProbeEnd);
 const createProductionSearchApi=new Function(
  'chrome','ResourceCollector','traceCollectorDocument','requireCollectorTab','bindSearchPage',
  'collectImagesFromTab','collectImagesWithStability','inspectResultPagination','advanceSearchResultContent','collectorTabOwners',
- contextProbeSource+'\\nreturn createSearchPageAPI;'
+ contextProbeSource+'\nreturn createSearchPageAPI;'
 );
 async function productionContextProbe({tab,expectedUrl=providers[0].url,expectedDocumentId='doc-1',actualDocumentId='doc-1',unreadable=false,replaceOwnerBeforeReturn=false}={}){
  let executeCalls=0;const documentBindings=[];

@@ -1347,7 +1347,7 @@ AUTHORIZED = {
         'after': ('100644', 'd38e4a46b1793083e7c12c42e1c8b9bea7db630f'),
         'tests': [
             {'path': 'tests/main-v4-lens-viewport-coverage.cjs', 'blob': ('100644', 'd95059e54d0737074b0a7f3d2e059492534fe74f')},
-            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'acc85f26918305cc0ddc4833be90e05983668ac6')},
+            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', '5521c60463c3853fdcf97510ffecb433f1e81f93')},
             {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '57b84d5432a8a18ca7498a1cfd1031b792996d7d')},
             {'path': 'tests/m148-photo-evidence-sync.cjs', 'blob': ('100644', 'be9eba02e75b0b1efe1c55d247f158435e4ab3ab')},
             {'path': 'tests/r15-s63-r12-site-pagination-policy.cjs', 'blob': ('100644', '1bf15c0e2a69b108dbc2761c73b05e0cd8ac4847')},
@@ -2525,7 +2525,7 @@ AUTHORIZED = {
             {'path': 'tests/cross-engine-source-provenance.cjs', 'blob': ('100644', '57b84d5432a8a18ca7498a1cfd1031b792996d7d')},
             {'path': 'tests/ad-chromium-page-extraction.py', 'blob': ('100644', 'd3d2b76e1dab19956f1df92d8af25ce640fd2c27')},
 
-            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'acc85f26918305cc0ddc4833be90e05983668ac6')},
+            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', '5521c60463c3853fdcf97510ffecb433f1e81f93')},
             {'path': 'tests/main-v4-batch-engine-dedup.cjs', 'blob': ('100644', 'a4e6d23feff517cba21266ef092bcdf5f52ebc6a')},
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '6dfb4c6924a95c46f44991f3a6693aff93ca22ba')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '5e2bc88f83709943646f204b807be4c84852e656')},
@@ -2815,7 +2815,7 @@ AUTHORIZED = {
         'before': ('100644', 'bf961a73d0b464347032187ebbb2dfbfa0e1eb36'),
         'after': ('100644', '203784ad166dde83430a03cd929a20d3ea7fda8f'),
         'tests': [
-            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', 'acc85f26918305cc0ddc4833be90e05983668ac6')},
+            {'path': 'tests/main-v4-bing-google-context-recovery.cjs', 'blob': ('100644', '5521c60463c3853fdcf97510ffecb433f1e81f93')},
             {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
         ],
 
@@ -2897,7 +2897,7 @@ AUTHORIZED = {
         'before': ('100644', 'bef1e8c0cf335d9cbab212c96cc844b316be8a8d'),
         'after': ('100644', '88b88d26a11f8dae496513945604f26ac24acea5'),
         'test': 'tests/main-v4-bing-google-context-recovery.cjs',
-        'test_blob': ('100644', 'acc85f26918305cc0ddc4833be90e05983668ac6'),
+        'test_blob': ('100644', '5521c60463c3853fdcf97510ffecb433f1e81f93'),
 
 
 
@@ -3656,7 +3656,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', 'ed4096688398f5a38a97f759ac662b97432dbab4'),
     ('.github/workflows/browser-test-package.yml', 'dce2b3b608a1b0971963ae6cb993147e95ae6c20'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012.md', '139bdc58c33ce89e825f75ec5fcf937088de8d40'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012.md', 'aadf4f5653687dab40b9e926df9da2e9dbb6f9d2'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', '0379de7c834b9f7b77af87c0ce99344874a9e508'),
     ('tests/r15-s61-upload-replay.cjs', '7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a'),
