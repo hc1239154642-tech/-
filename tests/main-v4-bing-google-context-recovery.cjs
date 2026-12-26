@@ -223,3 +223,74 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  console.log('PASS production createSearchPageAPI.contextProbe returns seven bounded phases and never exposes URL or document identity');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
+
+
+// Collector identity binding is a prerequisite, not a fire-and-forget side task.
+// Hold the native tab read open and prove the caller cannot advance until the
+// attempt/tab/group aliases are durably queued in order.
+(async()=>{
+ const background=fs.readFileSync('background.js','utf8');
+ const start=background.indexOf('async function traceCollectorTab(');
+ const end=background.indexOf('\\nfunction traceCollectorDocument(',start);
+ A.ok(start>=0&&end>start,'production traceCollectorTab source boundary');
+ const documentStart=end+'\\nfunction '.length;
+ const documentEnd=background.indexOf('\\nfunction collectorTraceContext(',documentStart);
+ A.ok(documentEnd>documentStart,'production traceCollectorDocument source boundary');
+ const traceSource=background.slice(start,end)+'\\n'+background.slice(end+1,documentEnd);
+ let serial=0;
+ const makeHarness=({firstTabRead,secondTabRead,groupRead}={})=>{
+  const owners=new Map(),groups=new Map(),events=[];
+  const chrome={tabs:{get:async id=>{
+   const n=(chrome.tabs.reads=(chrome.tabs.reads||0)+1);
+   return (n===1?firstTabRead:secondTabRead)?.(id,n)??{id,groupId:9,windowId:2};
+  }},tabGroups:{get:async id=>groupRead?groupRead(id):({id,windowId:2})}};
+  const crypto={randomUUID:()=>`00000000-0000-4000-8000-${String(++serial).padStart(12,'0')}`};
+  const record=async batch=>{events.push(...batch.map(x=>({...x})));};
+  const factory=new Function('chrome','crypto','recordBugTraceBatch','collectorTabOwners','collectorGroupTraceRefs',traceSource+'\\nreturn {traceCollectorTab,traceCollectorDocument,collectorTraceContext};');
+  return {...factory(chrome,crypto,record,owners,groups),owners,groups,events,chrome};
+ };
+ let release;
+ const gate=new Promise(resolve=>{release=resolve;});
+ const delayed=makeHarness({firstTabRead:async id=>{await gate;return {id,groupId:9,windowId:2};}});
+ let completed=false;
+ const binding=delayed.traceCollectorTab(7,'task-race','google-lens').then(value=>{completed=true;return value;});
+ await Promise.resolve();await Promise.resolve();
+ A.equal(completed,false,'collector group identity must remain pending while native tab placement is unresolved');
+ release();
+ A.equal(await binding,true);
+ A.deepEqual(delayed.events.map(x=>x.stage),['COLLECTOR_TAB_BOUND','COLLECTOR_GROUP_OBSERVED']);
+ const tabEvent=delayed.events[0],groupEvent=delayed.events[1];
+ for(const key of ['attemptRef','tabRef'])A.equal(groupEvent[key],tabEvent[key]);
+ A.ok(groupEvent.groupRef,'group alias must exist before traceCollectorTab resolves');
+ delayed.traceCollectorDocument(7,'document-one');
+ const firstDoc=delayed.events.at(-1);
+ A.equal(firstDoc.stage,'COLLECTOR_DOCUMENT_BOUND');
+ A.equal(firstDoc.groupRef,groupEvent.groupRef);
+ const firstContext=delayed.collectorTraceContext(7,'task-race','google-lens');
+ for(const key of ['attemptRef','tabRef','groupRef','documentRef'])A.equal(firstContext[key],firstDoc[key]);
+ delayed.traceCollectorDocument(7,'document-two');
+ const secondDoc=delayed.events.at(-1);
+ A.notEqual(secondDoc.documentRef,firstDoc.documentRef,'same-tab document replacement must receive a new opaque alias');
+ A.equal(secondDoc.groupRef,firstDoc.groupRef);
+ console.log('PASS collector attempt/tab/group identity is awaited before document binding; replacement documents retain distinct opaque refs');
+
+ // A late group read from an owner that has already been replaced must never
+ // attach its group alias to the newer attempt.
+ let releaseStale;
+ const staleGate=new Promise(resolve=>{releaseStale=resolve;});
+ const stale=makeHarness({firstTabRead:async id=>{await staleGate;return {id,groupId:9,windowId:2};}});
+ const staleBinding=stale.traceCollectorTab(8,'task-old','google-lens');
+ await Promise.resolve();await Promise.resolve();
+ stale.owners.set(8,{taskId:'task-new',engineId:'google-lens',attemptRef:'new-attempt',tabRef:'new-tab'});
+ releaseStale();
+ A.equal(await staleBinding,false);
+ A.deepEqual(stale.events.map(x=>x.stage),['COLLECTOR_TAB_BOUND']);
+ A.equal(stale.collectorTraceContext(8,'task-new','google-lens').groupRef,undefined);
+ console.log('PASS stale asynchronous group observation cannot cross an attempt replacement');
+
+ // A tab moved between the two placement reads is not assigned a group ref.
+ const moved=makeHarness({firstTabRead:async id=>({id,groupId:9,windowId:2}),secondTabRead:async id=>({id,groupId:10,windowId:2})});
+ A.equal(await moved.traceCollectorTab(9,'task-moved','google-lens'),false);
+ A.deepEqual(moved.events.map(x=>x.stage),['COLLECTOR_TAB_BOUND']);
+ console.log('PASS group movement during identity observation fails closed without guessed group attribution');
+})().catch(error=>{console.error(error);process.exitCode=1;});
