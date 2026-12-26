@@ -15,8 +15,8 @@ ACTIVE_LEDGER_BASE_COMMIT = '5cec00f4ae2c7463fdd0a75837e28cf60e98e9d6'
 
 AUTHORIZED = {
     'reverse-brand-order.js': {
-        'after': ('100644', 'b7bf0a2e80b1296b9ad711212760a57d3146fb5c'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '031340831fa217b64a3bcfdd839e8ed0c279ec89')}],
+        'after': ('100644', 'de78353791e1952c39e20ac9806f5a835c45061a'),
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '91ab0b4162738151da097d93e44591717261b1cf')}],
     },
     'tests/bug-001-008-workspace-regression.cjs': {
         'before': ('100644', '5e177f40c1b76a77f18f580b9f3b1415af95cfae'),
@@ -1953,7 +1953,7 @@ AUTHORIZED = {
     'options.js': {
         'after': ('100644', '50b663e89d13332fc56962bd8bbfd9b6beead52e'),
         'tests': [
-            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '031340831fa217b64a3bcfdd839e8ed0c279ec89')},
+            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '91ab0b4162738151da097d93e44591717261b1cf')},
             {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '256a22fefca4fcb666eea166e2ddcb1b3560bef2')},
         ],
     },
@@ -2793,7 +2793,7 @@ AUTHORIZED = {
     },
     'tests/104-engine-catalog-parity.cjs': {
         'before': ('100644', '90fe57056fb364b4c64aad214ac13eb72a714645'),
-        'after': ('100644', '031340831fa217b64a3bcfdd839e8ed0c279ec89'),
+        'after': ('100644', '91ab0b4162738151da097d93e44591717261b1cf'),
         'test': 'tests/104-engine-catalog-parity.cjs',
         'test_blob': ('100644', '670b661a878a0947044caa8600b80df906aa83f0'),
 
@@ -2974,7 +2974,7 @@ AUTHORIZED = {
     'initial-site-config.js': {
         'before': ('100644', '6d69f4f13e9476e5652a6bfc6a53d25fdde9100e'),
         'after': ('100644', '36a32fa666b1b8319e46765c625eff219f7aa0b8'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '031340831fa217b64a3bcfdd839e8ed0c279ec89')}, {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', '420a4073c883d94384f29e9c271bbb49321422c4')}],
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '91ab0b4162738151da097d93e44591717261b1cf')}, {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', '420a4073c883d94384f29e9c271bbb49321422c4')}],
 
 
 

@@ -148,12 +148,14 @@ A.deepEqual(brandModel.moveBrand(['google','bing','yandex','pinterest'],'yandex'
  ['google','yandex','bing','pinterest']);
 const health={};
 for(const [id,first,successes] of [['yandex-kz',800,5],['yandex-tr',400,2]]){
- health[id]={attempts:5,successes,totalFirstResultMs:first*5,firstResultSamples:5,totalDurationMs:5000};
+ health[id]={attempts:5,successes,totalFirstResultMs:first*5,firstResultSamples:5,totalDurationMs:5000,totalResults:id==='yandex-kz'?10:25};
 }
 A.equal(brandModel.summarize(health,sampleEngines,5).yandex.engineId,'yandex-kz',
  'fastest region is excluded when its success rate is below 50 percent');
 health['yandex-tr'].successes=5;
 A.equal(brandModel.summarize(health,sampleEngines,5).yandex.engineId,'yandex-tr');
+health['yandex-kz'].totalFirstResultMs=2000;
+A.equal(brandModel.summarize(health,sampleEngines,5).yandex.engineId,'yandex-tr','average valid image count breaks ties after first-image latency and success rate');
 A.equal(brandModel.summarize({},sampleEngines,5).yandex.state,'insufficient');
 const initialSites=require('../initial-site-config.js');
 A.deepEqual(initialSites.defaults.reverseBrandOrder,['google','bing','yandex','pinterest']);

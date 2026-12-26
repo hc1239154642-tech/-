@@ -95,10 +95,11 @@
     const totalFirst=Number(row.totalFirstResultMs)||0,totalDuration=Number(row.totalDurationMs)||0;
     return {engineId:engine.id,attempts,successes,successRate:attempts?successes/attempts:0,
      firstSamples,avgFirstResultMs:firstSamples?Math.round(totalFirst/firstSamples):null,
-     avgDurationMs:attempts?Math.round(totalDuration/attempts):null};
+     avgDurationMs:attempts?Math.round(totalDuration/attempts):null,
+     avgResults:attempts?Number((Number(row.totalResults||0)/attempts).toFixed(2)):0};
    }).filter(x=>x.attempts>=minAttempts&&x.firstSamples>=minAttempts&&x.avgFirstResultMs>0&&x.successRate>=0.5);
    candidates.sort((a,b)=>a.avgFirstResultMs-b.avgFirstResultMs||b.successRate-a.successRate||
-    (a.avgDurationMs??1e9)-(b.avgDurationMs??1e9)||a.engineId.localeCompare(b.engineId));
+    b.avgResults-a.avgResults||(a.avgDurationMs??1e9)-(b.avgDurationMs??1e9)||a.engineId.localeCompare(b.engineId));
    result[brand.id]=candidates[0]?{...candidates[0],state:"recommended"}:{engineId:null,state:"insufficient"};
   }
   return result;
