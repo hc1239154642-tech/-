@@ -187,6 +187,7 @@ async function init() {
   $("#applySearchFeedback").addEventListener("click",applySearchFeedback);
   $("#galleryLiveKeyword").addEventListener("input",refreshSearchFeedback);
   $("#engineStripMode").addEventListener("change",()=>void renderSourceConsole());
+  $("#engineStripCategory")?.addEventListener("change",()=>void renderSourceConsole());
   $("#engineStripSearch").addEventListener("input",()=>void renderSourceConsole());
   $("#sameSourceView").addEventListener("change",event=>{
     if(event.target.checked){state.pixelView=false;$("#pixelView").checked=false;}
@@ -696,10 +697,31 @@ function bindEngineTileGestures(button,engine){
    // Suppress the native menu only for the two explicit extension actions.
    event.preventDefault();
    if(event.ctrlKey){if(canCollect())void collectExistingEngineFromGallery(engine,false);return;}
-   void retryEngine(engine);
+   void (engine.category!==state.engineCategory?openEnginePage(engine):retryEngine(engine));
  });
 }
 
+async function openEngineGroup(name,items){
+ const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
+ const current=()=>!!taskId&&state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
+ if(!current()){$("#summary").textContent="当前图库没有有效任务，无法把搜索页加入原分组";return false;}
+ const engines=(Array.isArray(items)?items:[]).filter(engine=>engine&&typeof engine.id==="string");
+ if(!engines.length){$("#summary").textContent="当前分组没有可打开的搜索引擎";return false;}
+ const outcomes=await Promise.allSettled(engines.map(engine=>openEnginePage(engine)));
+ if(!current())return false;
+ const accepted=outcomes.filter(row=>row.status==="fulfilled"&&row.value===true).length;
+ const failed=engines.length-accepted;
+ $("#summary").textContent="分组“"+String(name||"")+"”：已提交 "+accepted+"/"+engines.length+
+  " 个搜索页入口到当前任务组"+(failed?"；未提交 "+failed+" 个，其他引擎不受影响":"")+"；已有页面优先聚焦，缺失页面按引擎独立启动";
+ return accepted===engines.length;
+}
+
+function textTaskCategory(mode,taskCategory){
+ if(mode==="reverse")return "reverse";
+ if(mode==="text")return "text";
+ if(mode==="keyword"||mode==="design")return mode;
+ return "task";
+}
 async function renderSourceConsole() {
   const epoch=++sourceConsoleEpoch;
   renderReferencePreview();
@@ -725,10 +747,15 @@ async function renderSourceConsole() {
     ...keywordEngines,
     ...catalog.filter(engine=>engine.category==="design")
   ];
-  const textTask=["keyword","design"].includes(state.engineCategory);
+  const categoryMode=$("#engineStripCategory")?.value||"task";
+  const category=textTaskCategory(categoryMode,state.engineCategory);
+  const textTask=category==="text";
+  const reverseTask=category==="reverse";
   const enabled = textTask?[...(settings.enabled?.keyword||DEFAULT_ENABLED.keyword||[]),
     ...(settings.enabled?.design||DEFAULT_ENABLED.design||[])]:
-    settings.enabled?.[state.engineCategory]||DEFAULT_ENABLED[state.engineCategory]||[];
+    settings.enabled?.[category==="task"?state.engineCategory:category]||DEFAULT_ENABLED[category==="task"?state.engineCategory:category]||[];
+  const taskModeOption=$("#engineStripMode")?.querySelector('option[value="task"]');
+  if(taskModeOption)taskModeOption.textContent=categoryMode==="task"?"当前任务 · 分组":"已启用 · 分组";
   state.hiddenEngineKeys=jingsouNormalizeHiddenKeys(settings.hiddenEngineKeys);
   const resetHiddenFilter=!!state.activeEngineId&&jingsouEngineHidden(state.activeEngineId,state.hiddenEngineKeys);
   if(resetHiddenFilter)state.activeEngineId="";
@@ -741,7 +768,7 @@ async function renderSourceConsole() {
   function remember(key,value){if(!query)sourceConsoleOpen.set(expandedKey(key),value);}
 
   const currentIds=new Set([...Object.keys(state.engineStatuses||{}),...state.images.map(i=>i.engineId).filter(Boolean),state.activeEngineId].filter(Boolean));
-  const rows=jingsouVisibleEngines(state.engineCatalog,state.hiddenEngineKeys).filter(engine=>(textTask?["keyword","design"].includes(engine.category):engine.category===state.engineCategory)&&(mode!=='task'||(currentIds.size?currentIds.has(engine.id):enabled.includes(engine.id))));
+  const rows=jingsouVisibleEngines(state.engineCatalog,state.hiddenEngineKeys).filter(engine=>(textTask?["keyword","design"].includes(engine.category):reverseTask?engine.category==="reverse":category==="task"?engine.category===state.engineCategory:engine.category===category)&&(mode!=='task'||(categoryMode==="task"?(currentIds.size?currentIds.has(engine.id):enabled.includes(engine.id)):enabled.includes(engine.id))));
   const matches=(e,group='')=>!query||[e.name,e.id,jingsouEngineBrand(e),galleryRegionIdentity(e).region,group].some(v=>String(v||'').toLocaleLowerCase().includes(query));
   function makeTile(engine){
     const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = isCustomReverseEngine(engine) ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索` : engine.category==="reverse"||engine.category==="keyword" ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索 · Ctrl+右击采集当前页 · Shift+左击续采已打开的结果页 · Shift+右击保留浏览器菜单` : `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索`; button.type = "button";
@@ -785,7 +812,11 @@ async function renderSourceConsole() {
   }
   function folder(name,key,items,open){
     const el=document.createElement('details');el.dataset.folder=key;el.className='engine-folder';el.open=isOpen(key,open);
-    const title=document.createElement('summary');const label=document.createElement('span');label.className='engine-group-name';label.textContent=name;const count=document.createElement('span');count.className='engine-group-count';count.textContent=items.length+' 项';title.append(label,count);el.append(title,brands(items,key));
+    const title=document.createElement('summary');const label=document.createElement('span');label.className='engine-group-name';label.textContent=name;const count=document.createElement('span');count.className='engine-group-count';count.textContent=items.length+' 项';title.append(label,count);
+    const actions=document.createElement('div');actions.className='engine-folder-actions';
+    const openButton=document.createElement('button');openButton.type='button';openButton.className='engine-folder-open';openButton.textContent='打开本组搜索页（'+items.length+'）';
+    openButton.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();void openEngineGroup(name,items);});
+    actions.append(openButton);el.append(title,actions,brands(items,key));
     title.addEventListener('click',()=>remember(key,!el.open));return el;
   }
   if(mode==='flat')host.replaceChildren(grid(rows.filter(e=>matches(e))));else if(mode==='brand')host.replaceChildren(brands(rows.filter(e=>matches(e)),'brand'));else{
@@ -1259,7 +1290,7 @@ function handleViewerWheel(event) {
 }
 
 async function galleryEngineValue(engine) {
-  if (state.engineCategory !== "reverse") return state.searchValue;
+  if (engine.category !== "reverse") return state.searchValue;
   const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) ||
     (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   const value = $("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url;
@@ -1301,30 +1332,33 @@ async function openEnginePage(engine) {
   const current=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
   const source=state.sourceImage,searchValue=state.searchValue,selected=JSON.stringify([...state.selected]);
   try {
-    if(state.taskId&&!isCustomReverseEngine(engine)&&["reverse","keyword"].includes(engine.category)){
+    if(state.taskId&&["reverse","keyword"].includes(engine.category)){
       const result=await chrome.runtime.sendMessage({type:"focusGalleryEnginePage",taskId,createdAt,engineId:engine.id});
-      if(!current())return;
+      if(!current())return false;
       if(!result?.ok)throw Error(result?.error||"无法打开搜索页");
-      if(result.focused){$("#summary").textContent="已打开当前群组中的 "+engine.name;return;}
-      if(result.busy){$("#summary").textContent=engine.name+" 正在启动，其他网站可继续搜索";return;}
-      if(!isCustomReverseEngine(engine))return retryEngine(engine);
+      if(result.focused){$("#summary").textContent="已打开当前群组中的 "+engine.name;return true;}
+      if(result.busy){$("#summary").textContent=engine.name+" 正在启动，其他网站可继续搜索";return true;}
+      if(!isCustomReverseEngine(engine)&&engine.category===state.engineCategory)return retryEngine(engine);
     }
     const value = await galleryEngineValue(engine);
-    if(!current()||source!==state.sourceImage||searchValue!==state.searchValue||selected!==JSON.stringify([...state.selected]))return;
-    if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于搜索的图片" : "没有可用于搜索的关键词");
+    if(!current()||source!==state.sourceImage||searchValue!==state.searchValue||selected!==JSON.stringify([...state.selected]))return false;
+    if (!value){alert(engine.category==="reverse"?"没有可用于搜索的图片":"没有可用于搜索的关键词");return false;}
     if (isCustomReverseEngine(engine)) {
       const response = await chrome.runtime.sendMessage({
         type:"openCustomReverseSearches",engineIds:[engine.id],value,taskId,createdAt,
         groupTitle:"镜搜 · 自定义搜图"
       });
       if(current())$("#summary").textContent = customReverseSummary(response);
-      return;
+      return response?.ok===true;
     }
+    if(engine.category==="reverse"&&engine.category!==state.engineCategory)return retryEngine(engine,{valueOverride:value});
     const uploadEngine = asGalleryUploadEngine(engine, value);
     const response = await chrome.runtime.sendMessage({ type: "openSearches", engines: [uploadEngine], value, taskId, groupTitle: engine.name, background: false });
     if(current())$("#summary").textContent = response.ok ? `已打开 ${engine.name}` : response.error || "打开失败";
+    return response?.ok===true;
   } catch (error) {
     if(current())$("#summary").textContent = error.message || "打开失败";
+    return false;
   }
 }
 
@@ -1467,7 +1501,7 @@ async function galleryRetryValue(engine,taskId){
   if(!value||!needsFile||value.startsWith("data:image/"))return value;
   return await readGalleryImage(value,engine.name);
 }
-async function retryEngine(engine) {
+async function retryEngine(engine,options={}) {
   if (isCustomReverseEngine(engine)) return openEnginePage(engine);
   const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
   const draft=state.rotationDraft,source=state.sourceImage,searchValue=state.searchValue,override=state.engineSourceOverrides?.[engine.id];
@@ -1484,7 +1518,7 @@ async function retryEngine(engine) {
     run:async({isCancelled=()=>false}={})=>{
       const assertActive=()=>{if(isCancelled())throw Object.assign(Error("重搜任务已取消"),{code:"TASK_CANCELLED"});if(!current())throw Error("原图库或参考图已变化，已跳过此重搜");};
       assertActive();
-      const value=await galleryRetryValue(engine,taskId);
+      const value=options.valueOverride!==undefined?options.valueOverride:await galleryRetryValue(engine,taskId);
       assertActive();
       if(!value)throw Error(state.engineCategory==="reverse"?"原搜索任务没有可用参考图片":"没有可用于重新搜索的关键词");
       const retry=await chrome.runtime.sendMessage({type:"retryLiveEngine",
@@ -1497,6 +1531,7 @@ async function retryEngine(engine) {
   if(queued.duplicate){
     $("#summary").textContent=engine.name+" 已在当前图库重搜队列中，不重复加入。";
   }
+  return true;
 }
 
 
