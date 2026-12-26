@@ -101,7 +101,7 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
   if(message.type==='openCustomReverseSearches')return {ok:true,results:message.engineIds.map(id=>({name:id,status:'opened'}))};
   return {ok:false};
  }}};
- const groupFn=new Function('state','$','isCustomReverseEngine','galleryEngineValue','asGalleryUploadEngine','chrome',groupSource+'\\nreturn openEngineGroup;')(
+ const groupFn=new Function('state','$','isCustomReverseEngine','galleryEngineValue','asGalleryUploadEngine','chrome',groupSource+'\nreturn openEngineGroup;')(
   stateForGroup,()=>summary,engine=>engine.custom===true,
   async engine=>engine.mode==='assist'?'data:image/png;base64,AA==':'https://img.example/original.jpg',
   engine=>({...engine,prepared:true}),chrome);
@@ -118,7 +118,7 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  const customCall=calls.find(row=>row.type==='openCustomReverseSearches');
  A.deepEqual(customCall.engineIds,['custom-a','custom-b'],'custom reverse engines use their dedicated batch runner');
  A.equal(customCall.taskId,'T');
- A.match(summary.textContent,/5\\/5/,'group summary reports actual accepted engine count');
+ A.match(summary.textContent,/5\/5/,'group summary reports actual accepted engine count');
  const categoryStart=source.indexOf('const categoryMode=$("#engineStripCategory")');
  A.ok(categoryStart>=0,'gallery exposes the explicit engine category selector');
  A.match(source.slice(categoryStart,categoryStart+500),/categoryMode/);
