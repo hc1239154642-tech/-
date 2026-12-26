@@ -79,7 +79,7 @@
   "reverseEngineOrder": [
     "google-lens",
     "bing-visual",
-    "yandex",
+    "yandex-kz",
     "pinterest-lens",
     "google-lens-hk",
     "google-lens-jp",
@@ -96,8 +96,8 @@
     "bing-visual-ca",
     "bing-visual-au",
     "bing-visual-hk",
-    "yandex-kz",
     "yandex-tr",
+    "yandex",
     "yandex-kz-reverse-images",
     "yandex-ru",
     "yandex-by",
