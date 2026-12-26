@@ -59,3 +59,23 @@ async function exercise(g,b,A,URL){
  return rows;
 }
 exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','utf8'),A,URL).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
+
+
+// Initial engine setup failures retain the exact failing substage and a sanitized code.
+{
+ const source=fs.readFileSync('background.js','utf8');
+ const a=source.indexOf('function safeInitFailureCode('),b=source.indexOf('\nfunction recordEngineDiagnostic(',a);
+ A.ok(a>=0&&b>a,'safe init error projection remains directly testable');
+ const safe=new Function(source.slice(a,b)+'\nreturn safeInitFailureCode;')();
+ A.equal(safe({code:'ERR_BLOCKED_BY_CLIENT'}),'ERR_BLOCKED_BY_CLIENT');
+ A.equal(safe({code:'COLLECTOR_GROUP_READ_FAILED'}),'INIT_COLLECTOR_GROUP_READ_FAILED');
+ A.equal(safe({name:'TypeError',message:'private path'}),'INIT_TYPE_ERROR');
+ A.equal(safe(new Error('private URL and user text')),'INIT_ERROR');
+ const a2=source.indexOf('const searchEngine = async');
+ const b2=source.indexOf('const directEngines=',a2);
+ A.ok(a2>=0&&b2>a2,'production engine runner remains locatable');
+ const runner=source.slice(a2,b2);
+ for(const phase of ['ENGINE_PREFLIGHT','SAFE_POINT','COLLECTOR_TAB_CREATE','COLLECTOR_TAB_TRACE','COLLECTOR_PAGE_READY'])
+  A.ok(runner.includes('failurePhase="'+phase+'"'),'init phase recorded: '+phase);
+ A.match(runner,/stage:"ENGINE_INIT_"\+failurePhase\+"_FAILED"/);
+}
