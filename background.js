@@ -737,6 +737,13 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
         await assertUploadTarget(tabId,tab.url,isCurrent);
         return uploadSearchImage(tabId,engine,value,taskId,isCurrent,true,entryUrl);
       }
+      // Once the write was attempted, the provider may already have consumed
+      // the file even if the input was replaced/cleared by its event handler.
+      // Preserve the one-shot fence and continue with read-only route observation;
+      // never turn an uncertain handoff into an automatic upload retry.
+      if(evidence?.handoffAttempted===true&&
+          !["SITE_REJECTED_UPLOAD","PINTEREST_SITE_RESULT_ERROR","UPLOAD_PAGE_BLANK"].includes(evidence.errorCode))
+        return {status:"unverified",evidence};
       const error=Error((["SITE_REJECTED_UPLOAD","PINTEREST_SITE_RESULT_ERROR","UPLOAD_PAGE_BLANK"].includes(evidence?.errorCode)?evidence.errorCode:evidence?.handoffAttempted?"UPLOAD_HANDOFF_UNVERIFIED":evidence?.errorCode||"UPLOAD_CONTROL_NOT_FOUND")+": 没有确认写入搜索专用文件控件");
       error.evidence=evidence;
       error.documentId=documentId;
