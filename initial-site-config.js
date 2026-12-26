@@ -72,7 +72,7 @@
     "reverse": [
       "google-lens",
       "bing-visual",
-      "yandex",
+      "yandex-kz",
       "pinterest-lens"
     ]
   },
