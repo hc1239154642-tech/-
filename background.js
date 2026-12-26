@@ -785,18 +785,23 @@ function isYandexSearchHost(host) {
 }
 
 function safeInitFailureCode(error){
- const explicit=String(error?.code||"").toUpperCase();
- if(/^[A-Z][A-Z0-9_]{2,60}$/.test(explicit)){
-  if(/^(?:UPLOAD_|TASK_|SEARCH_|RESULT_|NETWORK_|FETCH_|COLLECT_|PERMISSION_|ERR_)/.test(explicit))return explicit;
-  return "INIT_"+explicit;
- }
+ const knownCode=token=>{
+  const value=String(token||"").toUpperCase();
+  if(!/^[A-Z][A-Z0-9_]{2,60}$/.test(value))return "";
+  return /^(?:UPLOAD_|TASK_|SEARCH_|RESULT_|NETWORK_|FETCH_|COLLECT_|PERMISSION_|ERR_|ENGINE_|ORIGINAL_|GALLERY_|TAB_)/.test(value)?value:"INIT_"+value;
+ };
+ const explicit=knownCode(error?.code);
+ if(explicit)return explicit;
+ const message=String(error?.message||"").trim().toUpperCase().replace(/^ERROR:\s*/,"");
+ const leading=message.match(/^([A-Z][A-Z0-9_]{2,60})(?=$|[:\s])/);
+ if(leading&&/^(?:UPLOAD_|TASK_|SEARCH_|RESULT_|NETWORK_|FETCH_|COLLECT_|PERMISSION_|ERR_|ENGINE_|ORIGINAL_|GALLERY_|TAB_)/.test(leading[1]))
+  return leading[1];
  const name=String(error?.name||"").toUpperCase();
  if(name==="TYPEERROR")return "INIT_TYPE_ERROR";
  if(name==="NOTALLOWEDERROR")return "INIT_NOT_ALLOWED";
  if(name==="ABORTERROR")return "INIT_ABORTED";
  return "INIT_ERROR";
 }
-
 function recordEngineDiagnostic(entry) {
   // Timestamp the observation, not the eventual storage write. A blocked
   // diagnostic queue must not make an old attempt look newer than a retry.
