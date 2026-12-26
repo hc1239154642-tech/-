@@ -48,7 +48,8 @@ vm.runInContext(src.slice(from,to)+'\nthis.api={collectorWindows,collectorGroups
  A.equal(await x.traceCollectorTab(d.tab.id,'task-a','bing-visual'),true);
  x.traceCollectorClose(d.tab.id);removed.forEach(fn=>fn(d.tab.id));await x.recordBugTraceBatch([]);
  A.equal(x.collectorTabOwners.size,0);A.equal(data.diagnosticTraceEvents.length,4);
- A.deepEqual(data.diagnosticTraceEvents.map(e=>e.stage),['COLLECTOR_TAB_BOUND','COLLECTOR_GROUP_OBSERVED','COLLECTOR_CLOSE_REQUESTED','COLLECTOR_TAB_REMOVED']);
+ // The durable diagnostic ring prepends each newly observed event.
+ A.deepEqual(data.diagnosticTraceEvents.map(e=>e.stage),['COLLECTOR_TAB_REMOVED','COLLECTOR_CLOSE_REQUESTED','COLLECTOR_GROUP_OBSERVED','COLLECTOR_TAB_BOUND']);
  A.ok(data.diagnosticTraceEvents.every(e=>typeof e.attemptRef==='string'&&typeof e.tabRef==='string'));
  A.equal(new Set(data.diagnosticTraceEvents.map(e=>e.attemptRef)).size,1);
  A.ok(data.diagnosticTraceEvents.slice(1).every(e=>typeof e.groupRef==='string'),'group alias must survive close/removal diagnostics');
