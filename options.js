@@ -7,6 +7,7 @@ let reverseEngineOrder = [];
 let reverseBrandOrder=["google","bing","yandex","pinterest"];
 let preferredReverseEngines={google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"};
 let engineHealth={};
+let enabledReverseEngines=[];
 let hiddenEngineKeys=[],visibilityBusy=false;
 const builtinManageSelected=new Set();let builtinManageBusy=false;
 let reverseOrderLayout="double",reverseOrderExpanded=false;
@@ -336,7 +337,7 @@ function bindGlobalSearchManagerUI(){
 }
 
 async function init() {
-  const data = await chrome.storage.local.get(["openInBackground", "searchMaxConcurrency", "keywordMaxConcurrency", "uploadMaxConcurrency", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "reverseBrandOrder", "preferredReverseEngines", "engineHealth", "hiddenEngineKeys", "reverseOrderLayout", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
+  const data = await chrome.storage.local.get(["openInBackground", "searchMaxConcurrency", "keywordMaxConcurrency", "uploadMaxConcurrency", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "reverseBrandOrder", "preferredReverseEngines", "engineHealth", "enabled", "hiddenEngineKeys", "reverseOrderLayout", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
   $("#openInBackground").checked = data.openInBackground !== false;
   const searchConcurrencyField=$("#searchMaxConcurrency");
   if(searchConcurrencyField)searchConcurrencyField.value=Math.min(6,Math.max(1,Math.floor(Number(data.searchMaxConcurrency)||4)));
@@ -377,6 +378,7 @@ async function init() {
     if(area==="local"&&changes.reverseBrandOrder){reverseBrandOrder=JingSouReverseBrand.normalize(changes.reverseBrandOrder.newValue);renderReverseBrandManager();}
     if(area==="local"&&changes.preferredReverseEngines){preferredReverseEngines=changes.preferredReverseEngines.newValue&&typeof changes.preferredReverseEngines.newValue==="object"?changes.preferredReverseEngines.newValue:{};renderReverseBrandManager();}
     if(area==="local"&&changes.engineHealth){engineHealth=changes.engineHealth.newValue&&typeof changes.engineHealth.newValue==="object"?changes.engineHealth.newValue:{};renderReverseBrandManager();}
+    if(area==="local"&&changes.enabled){enabledReverseEngines=Array.isArray(changes.enabled.newValue?.reverse)?changes.enabled.newValue.reverse:[];renderReverseOrder();}
     if (area === "local" && changes.shortcutEnabled) {
       void refreshF4Settings();
     }
@@ -399,6 +401,7 @@ async function init() {
   reverseBrandOrder=JingSouReverseBrand.normalize(data.reverseBrandOrder);
   preferredReverseEngines=data.preferredReverseEngines&&typeof data.preferredReverseEngines==="object"?data.preferredReverseEngines:{google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"};
   engineHealth=data.engineHealth&&typeof data.engineHealth==="object"?data.engineHealth:{};
+  enabledReverseEngines=Array.isArray(data.enabled?.reverse)?data.enabled.reverse:[];
   hiddenEngineKeys=jingsouNormalizeHiddenKeys(data.hiddenEngineKeys);
   reverseOrderLayout=JingSouReverseOrder.normalizeLayout(data.reverseOrderLayout);
   localRules = data.localRules || [];
@@ -1334,8 +1337,8 @@ function renderReverseBrandManager(){
   info.append(name,detail);
   const engines=catalog.filter(e=>model.brandOf(e)===brand);
   const select=document.createElement("select");select.setAttribute("aria-label",meta.name+"常用地区引擎");
-  for(const engine of engines){const option=document.createElement("option");option.value=engine.id;option.textContent=engine.name;select.append(option);}
-  const preferred=engines.some(e=>e.id===preferredReverseEngines[brand])?preferredReverseEngines[brand]:meta.primary;
+  for(const engine of engines){const option=document.createElement("option");option.value=engine.id;option.textContent=engine.name+(engine.regionCandidate?"（待核验）":"");option.disabled=engine.regionCandidate===true;select.append(option);}
+  const preferred=engines.some(e=>e.id===preferredReverseEngines[brand]&&e.regionCandidate!==true)?preferredReverseEngines[brand]:meta.primary;
   select.value=preferred;
   select.addEventListener("change",()=>void savePreferredReverseEngine(brand,select.value));
   const metric=document.createElement("small");metric.className="reverse-brand-metric";
@@ -1354,7 +1357,22 @@ function renderReverseBrandManager(){
   down.setAttribute("aria-label","下移"+meta.name);down.addEventListener("click",()=>void saveReverseBrandOrder(model.moveBrand(reverseBrandOrder,brand,1)));
   actions.append(up,down);
   if(rec?.engineId&&rec.engineId!==preferred){const use=document.createElement("button");use.type="button";use.textContent="采用推荐";use.addEventListener("click",()=>void savePreferredReverseEngine(brand,rec.engineId));actions.append(use);}
-  row.append(info,select,actions,metric,recLabel);return row;
+  const regionDetails=document.createElement("details");regionDetails.className="reverse-brand-regions";
+  const regionSummary=document.createElement("summary");regionSummary.textContent="地区入口启停（"+engines.length+"）";
+  const regionList=document.createElement("div");regionList.className="reverse-brand-region-list";
+  for(const engine of engines){
+   const label=document.createElement("label");label.className="reverse-brand-region";
+   const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=enabledReverseEngines.includes(engine.id);checkbox.disabled=engine.regionCandidate===true;
+   checkbox.setAttribute("aria-label",(engine.name||engine.id)+(engine.regionCandidate?"待核验":"启用"));
+   checkbox.addEventListener("change",()=>void saveReverseEngineEnabled(engine.id,checkbox.checked));
+   const textNode=document.createElement("span");textNode.textContent=engine.name+(engine.regionCandidate?" · 待核验":"");
+   label.append(checkbox,textNode);regionList.append(label);
+  }
+  const bulk=document.createElement("div");bulk.className="reverse-brand-bulk";
+  const enableAll=document.createElement("button");enableAll.type="button";enableAll.textContent="启用可用地区";enableAll.addEventListener("click",()=>void saveReverseBrandEnabled(brand,true));
+  const disableAll=document.createElement("button");disableAll.type="button";disableAll.textContent="停用该品牌地区";disableAll.addEventListener("click",()=>void saveReverseBrandEnabled(brand,false));
+  bulk.append(enableAll,disableAll);regionDetails.append(regionSummary,regionList,bulk);
+  row.append(info,select,actions,metric,recLabel,regionDetails);return row;
  }));
 }
 async function saveBrandState(nextBrands,nextPreferred,preferredOrder=null){
@@ -1362,23 +1380,66 @@ async function saveBrandState(nextBrands,nextPreferred,preferredOrder=null){
  let normalized,brands=JingSouReverseBrand.normalize(nextBrands),preferred={...nextPreferred};
  try{
   await navigator.locks.request("jingsou-custom-engines",async()=>{
-   const saved=await chrome.storage.local.get(["reverseEngineOrder","reverseBrandOrder","customEngines"]);
+   const saved=await chrome.storage.local.get(["reverseEngineOrder","reverseBrandOrder","customEngines","enabled"]);
    const live=[...ENGINE_CATALOG,...(saved.customEngines||[])].filter(e=>e.category==="reverse");
    const actual=JingSouReverseOrder.normalize(saved.reverseEngineOrder,live);
    if(!JingSouReverseOrder.same(expected,actual))throw Error("引擎列表或地区顺序已变化，请重新操作");
    normalized=preferredOrder?JingSouReverseOrder.normalize(preferredOrder,live):JingSouReverseBrand.flatten(live,actual,brands);
-   await chrome.storage.local.set({reverseBrandOrder:brands,preferredReverseEngines:preferred,reverseEngineOrder:normalized});
+   const nextEnabled={...(saved.enabled&&typeof saved.enabled==="object"?saved.enabled:{keyword:[],design:[],reverse:[]})};
+   nextEnabled.reverse=Array.isArray(nextEnabled.reverse)?[...nextEnabled.reverse]:[];
+   if(preferredOrder&&typeof preferred.yandex==="string"){} 
+   if(preferredOrder){
+    const chosen=Object.entries(preferred).find(([key,value])=>value&&live.some(e=>e.id===value&&JingSouReverseBrand.brandOf(e)===key));
+    if(chosen&&!nextEnabled.reverse.includes(chosen[1]))nextEnabled.reverse.push(chosen[1]);
+   }
+   await chrome.storage.local.set({reverseBrandOrder:brands,preferredReverseEngines:preferred,reverseEngineOrder:normalized,...(preferredOrder?{enabled:nextEnabled}:{})});
   });
  }catch(error){$("#reverseBrandStatus").textContent="保存失败："+String(error.message||error);return;}
  reverseBrandOrder=brands;preferredReverseEngines=preferred;reverseEngineOrder=normalized;
+ if(preferredOrder){const saved=await chrome.storage.local.get("enabled");enabledReverseEngines=Array.isArray(saved.enabled?.reverse)?saved.enabled.reverse:[];}
  reverseSortSelected.clear();renderReverseOrder();
  $("#reverseBrandStatus").textContent="品牌顺序与常用引擎已保存；所有以图搜图入口共用该顺序";
 }
 function saveReverseBrandOrder(next){return saveBrandState(next,preferredReverseEngines);}
 function savePreferredReverseEngine(brand,engineId){
+ const engine=reverseCatalog().find(e=>e.id===engineId);
+ if(!engine||engine.regionCandidate===true||JingSouReverseBrand.brandOf(engine)!==brand){$("#reverseBrandStatus").textContent="该地区入口尚待核验，不能设为常用引擎";return;}
  const preferred={...preferredReverseEngines,[brand]:engineId};
  const next=JingSouReverseBrand.movePreferred(reverseEngineOrder,reverseCatalog(),brand,engineId);
  return saveBrandState(reverseBrandOrder,preferred,next);
+}
+async function saveReverseEngineEnabled(engineId,enabled){
+ const engine=reverseCatalog().find(e=>e.id===engineId);
+ if(!engine||engine.regionCandidate===true){renderReverseBrandManager();return;}
+ try{
+  await navigator.locks.request("jingsou-custom-engines",async()=>{
+   const saved=await chrome.storage.local.get("enabled"),current=saved.enabled&&typeof saved.enabled==="object"?saved.enabled:{};
+   const list=Array.isArray(current.reverse)?current.reverse:[];
+   const next=[...list];
+   if(enabled&&!next.includes(engineId))next.push(engineId);
+   if(!enabled){const i=next.indexOf(engineId);if(i>=0)next.splice(i,1);}
+   await chrome.storage.local.set({enabled:{...current,reverse:next}});
+  });
+  const saved=await chrome.storage.local.get("enabled");enabledReverseEngines=Array.isArray(saved.enabled?.reverse)?saved.enabled.reverse:[];
+  renderReverseBrandManager();
+ }catch(error){$("#reverseBrandStatus").textContent="地区启停保存失败："+String(error.message||error);renderReverseBrandManager();}
+}
+async function saveReverseBrandEnabled(brand,enabled){
+ const engines=reverseCatalog().filter(e=>JingSouReverseBrand.brandOf(e)===brand&&e.regionCandidate!==true);
+ try{
+  await navigator.locks.request("jingsou-custom-engines",async()=>{
+   const saved=await chrome.storage.local.get("enabled"),current=saved.enabled&&typeof saved.enabled==="object"?saved.enabled:{};
+   const next=[...(Array.isArray(current.reverse)?current.reverse:[])];
+   for(const engine of engines){
+    const at=next.indexOf(engine.id);
+    if(enabled&&at<0)next.push(engine.id);
+    if(!enabled&&at>=0)next.splice(at,1);
+   }
+   await chrome.storage.local.set({enabled:{...current,reverse:next}});
+  });
+  const saved=await chrome.storage.local.get("enabled");enabledReverseEngines=Array.isArray(saved.enabled?.reverse)?saved.enabled.reverse:[];
+  renderReverseBrandManager();
+ }catch(error){$("#reverseBrandStatus").textContent="品牌批量启停失败："+String(error.message||error);}
 }
 function filteredReverseEngines(){
  const filter=$("#reverseVisibilityFilter")?.value||"all",query=($("#reverseVisibilitySearch")?.value||"").trim().toLowerCase();

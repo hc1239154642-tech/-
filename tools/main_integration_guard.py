@@ -1951,7 +1951,7 @@ AUTHORIZED = {
         'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '031340831fa217b64a3bcfdd839e8ed0c279ec89')}],
     },
     'options.js': {
-        'after': ('100644', 'f05786a814a4c054029464255fc54a5326b6719b'),
+        'after': ('100644', '24fb70c272cf61b2d28f486d06d9dd0b61a52061'),
         'tests': [
             {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '031340831fa217b64a3bcfdd839e8ed0c279ec89')},
             {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '24c900c8fdaaaf3aac237f9738880b0b16935193')},
