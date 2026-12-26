@@ -2022,9 +2022,9 @@ AUTHORIZED = {
     },
     'tests/v4-n01-n06.cjs': {
         'before': ('100644', '9efa98d3c07bb99cb91bdf1327faa1ce258f66b3'),
-        'after': ('100644', 'ba5638946ae1faa0483334f3e28a7e7fd26c91d7'),
+        'after': ('100644', '5005b531b5439febf7d02946975ae4741c02ea29'),
         'test': 'tests/v4-n01-n06.cjs',
-        'test_blob': ('100644', 'ba5638946ae1faa0483334f3e28a7e7fd26c91d7'),
+        'test_blob': ('100644', '5005b531b5439febf7d02946975ae4741c02ea29'),
 
 
 
