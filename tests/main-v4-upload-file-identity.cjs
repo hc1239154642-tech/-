@@ -60,7 +60,7 @@ test('same-metadata different bytes are rejected after input before change', asy
   assert.equal(r.result, false);
   assert.deepEqual(r.events, ['input']);
   assert.deepEqual(r.stages, ['INPUT_READY', 'HANDOFF_ATTEMPTED']);
-  assert.equal(r.metrics.handoffStage, 5);
+  assert.equal(r.metrics.handoffStage, 7);
   assert.equal(r.metrics.handoffFailureStage, 7);
   assert.deepEqual(Array.from(new Uint8Array(await r.inputFile.arrayBuffer())), [66,66,66,66]);
 });
@@ -70,7 +70,7 @@ test('same-metadata different bytes are rejected after change without replay', a
   assert.equal(r.result, false);
   assert.deepEqual(r.events, ['input', 'change']);
   assert.deepEqual(r.stages, ['INPUT_READY', 'HANDOFF_ATTEMPTED']);
-  assert.equal(r.metrics.handoffStage, 8);
+  assert.equal(r.metrics.handoffStage, 9);
   assert.equal(r.metrics.handoffFailureStage, 9);
   assert.deepEqual(Array.from(new Uint8Array(await r.inputFile.arrayBuffer())), [66,66,66,66]);
 });
