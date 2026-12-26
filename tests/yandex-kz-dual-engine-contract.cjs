@@ -25,7 +25,7 @@ const customized={enabled:{reverse:['pinterest-lens-jp','yandex-by']},reverseEng
 const customizedPatch=context.JingSouInitialSites.migrateFactoryReverseDefaults(customized);
 A.equal(customizedPatch.reverseEngineOrder,undefined);
 A.equal(customizedPatch.enabled,undefined);
-A.deepEqual(customizedPatch,{},'partial custom regional order and enabled choices must not be rewritten as factory defaults');
+A.deepEqual({...customizedPatch},{},'partial custom regional order and enabled choices must not be rewritten as factory defaults');
 A.equal(catalog.length,105);
 const turkish=catalog.find(x=>x.id==='yandex-tr');
 A.equal(turkish.home,'https://yandex.com.tr/gorsel/');
