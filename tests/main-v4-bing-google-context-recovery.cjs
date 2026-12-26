@@ -337,6 +337,7 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  A.ok(start>=0&&end>start,'production safeInitFailureCode source boundary');
  const safeInitFailureCode=new Function(background.slice(start,end)+'\nreturn safeInitFailureCode;')();
  A.equal(safeInitFailureCode(new Error('TASK_CHANGED: task generation changed')),'TASK_CHANGED');
+ A.equal(safeInitFailureCode(new Error('TASK_FAILED: provider initialization failed')),'TASK_FAILED');
  A.equal(safeInitFailureCode(new Error('ORIGINAL_TASK_WINDOW_UNAVAILABLE')),'ORIGINAL_TASK_WINDOW_UNAVAILABLE');
  A.equal(safeInitFailureCode(new Error('UPLOAD_TARGET_HOST_MISMATCH: redirected provider host')),'UPLOAD_TARGET_HOST_MISMATCH');
  const explicit=new Error('message should not override explicit code');explicit.code='FETCH_FAILED';
