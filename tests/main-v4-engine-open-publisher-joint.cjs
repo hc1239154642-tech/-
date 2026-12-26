@@ -151,11 +151,11 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
   status:'failed',errorCode:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',mismatchFields:fields
  }]});
  A.equal(report.chains.length,1);
- A.equal(report.chains[0].events[0].errorCode,'ENGINE_RUN_COMMIT_READBACK_MISMATCH');
- A.deepEqual(report.chains[0].events[0].mismatchFields,fields.slice(0,5),'only known readback mismatch fields survive BugChain export');
+ A.equal(report.chains[0].timeline[0].errorCode,'ENGINE_RUN_COMMIT_READBACK_MISMATCH');
+ A.deepEqual(report.chains[0].timeline[0].mismatchFields,fields.slice(0,5),'only known readback mismatch fields survive BugChain export');
  const logReport=bugChain.buildReport({taskId:'mismatch-task',logs:[{
   taskId:'mismatch-task',engineId:'bing-visual',stage:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',
   status:'failed',errorCode:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',mismatchFields:fields
  }]});
- A.deepEqual(logReport.chains[0].events[0].mismatchFields,fields.slice(0,5),'diagnostic log preserves mismatch fields too');
+ A.deepEqual(logReport.chains[0].timeline[0].mismatchFields,fields.slice(0,5),'diagnostic log preserves mismatch fields too');
 }
