@@ -1,3 +1,11 @@
+## 2026-12-26｜COLLECTOR-ATTEMPT-TAB-GROUP-DIAGNOSTIC-BINDING-FENCE
+
+- **核查对象**：PR #102 精确基线 `ebbf9e0754eae37f4b918555c03d0234d789cfd1`。发现 `traceCollectorTab()` 以 fire-and-forget 方式异步读取 Chrome Tab Group，而创建标签页的三个调用点未等待该身份绑定；上传/结果页后续可能先写入 Document 诊断事件，导致早期 BugChain 缺少 `groupRef`。
+- **生产修复**：`traceCollectorTab()` 改为返回可等待 Promise；先等待 attempt/tab 边界日志入队，再核对两次实际 Tab placement 与真实 Tab Group/window 一致，随后绑定并等待 group 事件入队。三个生产调用点均 await。若标签已移交给新 attempt、Tab/Group 读数不一致或诊断读取失败，则不猜测、不继承旧 groupRef；诊断失败不阻断正常搜索。
+- **专项回归**：扩展 `tests/main-v4-bing-google-context-recovery.cjs`，从生产源码提取实际身份绑定函数，覆盖异步延迟期间调用方等待、attempt/tab/group 关联、同 Tab Document 更替生成新 documentRef、旧 attempt 延迟回调不得污染新 attempt、Tab 在两次 placement 读取间换组时 fail-closed。
+- **精确源码身份**：生产 `background.js` Blob `262132018c01e32c1fefdeff601e526f06faab24`，生产提交 `cc92e48b33b07ba450e7d3094b437ba60be067ec`；专项测试最终 Blob `b3721e05e8a554f0eb92c9df4ca7ff24db4d8cfa`，测试提交 `228d8339abefb12541a625f79422ba490be2672f`；Guard 最终 Blob `21d278e35e373e7cfa87ede8b8ac843407ba48e6`，Guard 提交 `0a38cd7b4210d08aff3b63889e2f63e1562354dc`。
+- **验收边界**：本记录仅证明源码与专项测试已接入、Guard 指纹已同步；尚未在当前执行环境运行 Node CJS/Guard 或最新 HEAD CI，结果必须以最新 PR HEAD 的全量工作流为准。Windows Chrome/Native Host、Google 实站 Document 更替和真实脱敏 BugChain 仍 NOT RUN/OPEN；不提升 I01–I12/RAW 状态，不生成安装包、不合并、不发布。
+
 ## 2026-12-26｜PR102-BATCH-138｜精确 HEAD 自动化证据核对与台账/Guard 同步
 
 
