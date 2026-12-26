@@ -231,12 +231,12 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
 (async()=>{
  const background=fs.readFileSync('background.js','utf8');
  const start=background.indexOf('async function traceCollectorTab(');
- const end=background.indexOf('\\nfunction traceCollectorDocument(',start);
+ const end=background.indexOf('\nfunction traceCollectorDocument(',start);
  A.ok(start>=0&&end>start,'production traceCollectorTab source boundary');
- const documentStart=end+'\\nfunction '.length;
- const documentEnd=background.indexOf('\\nfunction collectorTraceContext(',documentStart);
+ const documentStart=end+'\nfunction '.length;
+ const documentEnd=background.indexOf('\nfunction collectorTraceContext(',documentStart);
  A.ok(documentEnd>documentStart,'production traceCollectorDocument source boundary');
- const traceSource=background.slice(start,end)+'\\n'+background.slice(end+1,documentEnd);
+ const traceSource=background.slice(start,end)+'\n'+background.slice(end+1,documentEnd);
  let serial=0;
  const makeHarness=({firstTabRead,secondTabRead,groupRead}={})=>{
   const owners=new Map(),groups=new Map(),events=[];
@@ -246,7 +246,7 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
   }},tabGroups:{get:async id=>groupRead?groupRead(id):({id,windowId:2})}};
   const crypto={randomUUID:()=>`00000000-0000-4000-8000-${String(++serial).padStart(12,'0')}`};
   const record=async batch=>{events.push(...batch.map(x=>({...x})));};
-  const factory=new Function('chrome','crypto','recordBugTraceBatch','collectorTabOwners','collectorGroupTraceRefs',traceSource+'\\nreturn {traceCollectorTab,traceCollectorDocument,collectorTraceContext};');
+  const factory=new Function('chrome','crypto','recordBugTraceBatch','collectorTabOwners','collectorGroupTraceRefs',traceSource+'\nreturn {traceCollectorTab,traceCollectorDocument,collectorTraceContext};');
   return {...factory(chrome,crypto,record,owners,groups),owners,groups,events,chrome};
  };
  let release;
