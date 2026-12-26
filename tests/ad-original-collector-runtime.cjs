@@ -45,8 +45,13 @@ vm.runInContext(src.slice(from,to)+'\nthis.api={collectorWindows,collectorGroups
  await x.withCollectorGroup('task-a',async()=>seq.push('recovered'));A.equal(seq.at(-1),'recovered');
  const c=await x.createCollectorTab('https://example.com/c','task-b');A.notEqual(c.tab.groupId,a.tab.groupId);
  groups.delete(a.tab.groupId);const d=await x.createCollectorTab('https://example.com/d','task-a');A.notEqual(d.tab.groupId,a.tab.groupId);
- x.traceCollectorTab(d.tab.id,'task-a','bing-visual');x.traceCollectorClose(d.tab.id);removed.forEach(fn=>fn(d.tab.id));await x.recordBugTraceBatch([]);
- A.equal(x.collectorTabOwners.size,0);A.equal(data.diagnosticTraceEvents.length,3);A.ok(data.diagnosticTraceEvents.every(e=>typeof e.attemptRef==='string'&&typeof e.tabRef==='string'));A.equal(new Set(data.diagnosticTraceEvents.map(e=>e.attemptRef)).size,1);
+ A.equal(await x.traceCollectorTab(d.tab.id,'task-a','bing-visual'),true);
+ x.traceCollectorClose(d.tab.id);removed.forEach(fn=>fn(d.tab.id));await x.recordBugTraceBatch([]);
+ A.equal(x.collectorTabOwners.size,0);A.equal(data.diagnosticTraceEvents.length,4);
+ A.deepEqual(data.diagnosticTraceEvents.map(e=>e.stage),['COLLECTOR_TAB_BOUND','COLLECTOR_GROUP_OBSERVED','COLLECTOR_CLOSE_REQUESTED','COLLECTOR_TAB_REMOVED']);
+ A.ok(data.diagnosticTraceEvents.every(e=>typeof e.attemptRef==='string'&&typeof e.tabRef==='string'));
+ A.equal(new Set(data.diagnosticTraceEvents.map(e=>e.attemptRef)).size,1);
+ A.ok(data.diagnosticTraceEvents.slice(1).every(e=>typeof e.groupRef==='string'),'group alias must survive close/removal diagnostics');
  A.equal(x.safeRotationMetrics(null),null);A.equal(x.safeRotationMetrics({rotationAngle:90,originalWidth:20,originalHeight:10,rotatedWidth:10,rotatedHeight:20}).rotationAngle,90);
  A.ok(src.indexOf('const collectorWindows = new Map();')<src.indexOf('async function runLiveSearch('));
  console.log('PASS baseline symbol continuity; real collector grouping functions, concurrency, separate tasks, group recovery and trace removal (mock Chrome APIs)');
