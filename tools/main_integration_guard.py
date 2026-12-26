@@ -2987,8 +2987,8 @@ AUTHORIZED = {
     },
     'initial-site-config.js': {
         'before': ('100644', '6d69f4f13e9476e5652a6bfc6a53d25fdde9100e'),
-        'after': ('100644', 'afb4efe7299fa2b9bba34e36ccb4152323dc840b'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '670b661a878a0947044caa8600b80df906aa83f0')}, {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', '148ebdc6f8153ef7cbd39697ee642a456e2a6951')}],
+        'after': ('100644', 'bfbba2930576b7a89a0f5d9621a51e518afa5b70'),
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'd9b15ebf59babc788a114c8825db8bcb1486cc84')}, {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', '148ebdc6f8153ef7cbd39697ee642a456e2a6951')}],
 
 
 

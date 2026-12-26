@@ -37,6 +37,13 @@
     "yandex-uz-images": "外网搜索"
   },
   "customEngines": [],
+  "reverseBrandOrder": ["google", "bing", "yandex", "pinterest"],
+  "preferredReverseEngines": {
+    "google": "google-lens",
+    "bing": "bing-visual",
+    "yandex": "yandex-kz",
+    "pinterest": "pinterest-lens"
+  },
   "enabled": {
     "keyword": [
       "google-images",
@@ -64,16 +71,16 @@
     ],
     "reverse": [
       "google-lens",
-      "pinterest-lens",
+      "bing-visual",
       "yandex",
-      "bing-visual"
+      "pinterest-lens"
     ]
   },
   "reverseEngineOrder": [
     "google-lens",
-    "pinterest-lens",
-    "yandex",
     "bing-visual",
+    "yandex",
+    "pinterest-lens",
     "google-lens-hk",
     "google-lens-jp",
     "google-lens-uk",
@@ -81,8 +88,16 @@
     "google-lens-fr",
     "google-lens-ca",
     "google-lens-au",
-    "yandex-tr",
+    "bing-visual-us",
+    "bing-visual-uk",
+    "bing-visual-de",
+    "bing-visual-fr",
+    "bing-visual-jp",
+    "bing-visual-ca",
+    "bing-visual-au",
+    "bing-visual-hk",
     "yandex-kz",
+    "yandex-tr",
     "yandex-kz-reverse-images",
     "yandex-ru",
     "yandex-by",
@@ -96,14 +111,6 @@
     "pinterest-lens-us",
     "pinterest-lens-fr",
     "pinterest-lens-jp",
-    "bing-visual-us",
-    "bing-visual-uk",
-    "bing-visual-de",
-    "bing-visual-fr",
-    "bing-visual-jp",
-    "bing-visual-ca",
-    "bing-visual-au",
-    "bing-visual-hk",
     "lenso",
     "baidu",
     "tineye",
@@ -120,15 +127,25 @@
 function migrateFactoryReverseDefaults(current){
  const patch={};
  const enabled=current?.enabled;
- const oldEnabled=["pinterest-lens-uk","pinterest-lens","pinterest-lens-us","pinterest-lens-de","pinterest-lens-fr","pinterest-lens-jp"];
+ const oldEnabled=["google-lens","pinterest-lens","yandex","bing-visual"];
  if(enabled&&Array.isArray(enabled.reverse)&&JSON.stringify(enabled.reverse)===JSON.stringify(oldEnabled)){
-  patch.enabled={...enabled,reverse:["google-lens","pinterest-lens","yandex","bing-visual"]};
+  patch.enabled={...enabled,reverse:["google-lens","bing-visual","yandex","pinterest-lens"]};
  }
  const order=current?.reverseEngineOrder;
- const oldOrderPrefix=["google-lens","google-lens-hk","google-lens-jp","google-lens-uk"];
+ const oldOrderPrefix=["google-lens","pinterest-lens","yandex","bing-visual"];
  if(Array.isArray(order)&&oldOrderPrefix.every((id,index)=>order[index]===id)){
-  patch.reverseEngineOrder=["google-lens","pinterest-lens","yandex","bing-visual",...order.filter(id=>!["google-lens","pinterest-lens","yandex","bing-visual"].includes(id))];
+  const brand=id=>id==="google-lens"||id.startsWith("google-lens-")?"google":
+   id==="bing-visual"||id.startsWith("bing-visual-")?"bing":
+   id==="yandex"||id.startsWith("yandex-")?"yandex":
+   id==="pinterest-lens"||id.startsWith("pinterest-lens-")?"pinterest":"other";
+  const rank={google:0,bing:1,yandex:2,pinterest:3,other:4};
+  patch.reverseEngineOrder=order.map((id,index)=>({id,index})).sort((a,b)=>
+   rank[brand(a.id)]-rank[brand(b.id)]||a.index-b.index).map(x=>x.id);
  }
+ if(!Array.isArray(current?.reverseBrandOrder))
+  patch.reverseBrandOrder=["google","bing","yandex","pinterest"];
+ if(!current?.preferredReverseEngines||typeof current.preferredReverseEngines!=="object")
+  patch.preferredReverseEngines={google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"};
  return patch;
 }
 const api={defaults,missingInitialConfig,migrateFactoryReverseDefaults};if(typeof module==="object"&&module.exports)module.exports=api;root.JingSouInitialSites=api;})(globalThis);

@@ -130,6 +130,29 @@ for(const x of catalog){
   if(x.category==='keyword'&&x.mode==='keyword')A.ok(x.template.includes('{query}'),'keyword engine missing query placeholder: '+x.id);
  }
 }
+const initialSites=require('../initial-site-config.js');
+A.deepEqual(initialSites.defaults.reverseBrandOrder,['google','bing','yandex','pinterest']);
+A.deepEqual(initialSites.defaults.preferredReverseEngines,
+ {google:'google-lens',bing:'bing-visual',yandex:'yandex-kz',pinterest:'pinterest-lens'});
+A.deepEqual(initialSites.defaults.enabled.reverse,
+ ['google-lens','bing-visual','yandex','pinterest-lens']);
+A.deepEqual(initialSites.defaults.reverseEngineOrder.slice(0,4),
+ ['google-lens','bing-visual','yandex','pinterest-lens']);
+A.ok(initialSites.defaults.reverseEngineOrder.indexOf('yandex-kz')<
+ initialSites.defaults.reverseEngineOrder.indexOf('yandex-tr'));
+const factoryMigration=initialSites.migrateFactoryReverseDefaults({
+ enabled:{reverse:['google-lens','pinterest-lens','yandex','bing-visual']},
+ reverseEngineOrder:['google-lens','pinterest-lens','yandex','bing-visual',
+  'google-lens-hk','yandex-tr','yandex-kz','pinterest-lens-de','bing-visual-us']
+});
+A.deepEqual(factoryMigration.enabled.reverse,
+ ['google-lens','bing-visual','yandex','pinterest-lens']);
+A.deepEqual(factoryMigration.reverseEngineOrder.slice(0,4),
+ ['google-lens','bing-visual','yandex','pinterest-lens']);
+A.equal(initialSites.migrateFactoryReverseDefaults({
+ enabled:{reverse:['bing-visual','google-lens','yandex','pinterest-lens']},
+ reverseEngineOrder:['bing-visual','google-lens','yandex','pinterest-lens']
+}).reverseEngineOrder,undefined,'customized order is preserved');
 console.log('PASS 105-engine production catalog parity: 105 IDs, names and categories match evidence matrix');
 console.log('PASS regional isolation: Google Lens 8, Bing Visual 9, Yandex 21, Pinterest Lens 6');
 console.log('NOTE all regional checks are static catalog integrity only; liveVerified remains unchanged');
