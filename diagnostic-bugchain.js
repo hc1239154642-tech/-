@@ -78,6 +78,7 @@ function token(value,max=80){
 function code(value){
  const str=String(value||"").toUpperCase();
  const patterns=[
+  ...["COLLECTOR_TAB_BOUND_EVENT_WRITE_FAILED","COLLECTOR_TAB_READ_FAILED","COLLECTOR_TAB_PLACEMENT_UNAVAILABLE","COLLECTOR_GROUP_READ_FAILED","COLLECTOR_TAB_RECHECK_FAILED","COLLECTOR_GROUP_PLACEMENT_CHANGED","COLLECTOR_GROUP_EVENT_WRITE_FAILED"].map(x=>[x,new RegExp(x)]),
  ["UPLOAD_CONTROL_NOT_FOUND",/PRE_HANDOFF_CONTROL_NOT_FOUND/],
  ["ORIGINAL_TASK_GROUP_CHANGED",/ORIGINAL_TASK_GROUP_CHANGED/],
  ["ORIGINAL_TASK_GROUP_AMBIGUOUS",/ORIGINAL_TASK_GROUP_AMBIGUOUS/],
@@ -225,7 +226,7 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   const failures=ordered.filter(e=>e.status==="failed"||e.status==="partial"||
     e.status==="site-unreachable"||e.status==="verification-required"||e.status==="interrupted");
   const last=ordered[ordered.length-1];
-  const nonOutcome=new Set(["GALLERY_FIRST_VISIBLE_READY","COLLECTOR_TAB_BOUND","COLLECTOR_TAB_REMOVED","COLLECTOR_CLOSE_REQUESTED","COLLECTOR_GROUP_OBSERVED","COLLECTOR_DOCUMENT_BOUND","UPLOAD_BASELINE_RECHECK","YANDEX_KZ_ENTRY_OBSERVED","YANDEX_KZ_ROUTE_PENDING"]);
+  const nonOutcome=new Set(["GALLERY_FIRST_VISIBLE_READY","COLLECTOR_TAB_BOUND","COLLECTOR_TAB_REMOVED","COLLECTOR_CLOSE_REQUESTED","COLLECTOR_GROUP_OBSERVED","COLLECTOR_GROUP_UNAVAILABLE","COLLECTOR_DOCUMENT_BOUND","UPLOAD_BASELINE_RECHECK","YANDEX_KZ_ENTRY_OBSERVED","YANDEX_KZ_ROUTE_PENDING"]);
   // Only a RETRY_STARTED boundary creates a new collector attempt. A
   // continuation can legitimately reuse the same attempt, so do not exclude
   // the prior alias for a continuation. Keep every event in the timeline.
@@ -260,7 +261,7 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   const rootFailure=currentFailures.find(e=>!["AUTO_RETRY_SKIPPED","AUTO_READ_RECOVERY_FAILED"].includes(e.stage)&&!["","UNKNOWN","ERROR_MESSAGE_REDACTED","RETRY_FAILED","AUTO_RECOVERY_EMPTY"].includes(e.errorCode))||currentFailures[0];
   const retainedCount=current.reduce((n,e)=>["RESULT_IMAGES_CONFIRMED","CONTINUATION_PAGE","CONTINUATION_FAILED","CONTINUATION_DONE","MERGED","RETRY_REPLACED","RETRY_PARTIAL_SAVED","RETRY_ROLLED_BACK"].includes(e.stage)?Math.max(n,e.count):n,0);
   const finalStatus=lastOutcome?.status==="failed"&&lastOutcome.stage==="CONTINUATION_FAILED"&&retainedCount>0?"partial":lastOutcome?.status||"unknown";
-  const bindingOnly=new Set(["COLLECTOR_TAB_BOUND","COLLECTOR_TAB_REMOVED","COLLECTOR_CLOSE_REQUESTED","COLLECTOR_GROUP_OBSERVED","COLLECTOR_DOCUMENT_BOUND"]);
+  const bindingOnly=new Set(["COLLECTOR_TAB_BOUND","COLLECTOR_TAB_REMOVED","COLLECTOR_CLOSE_REQUESTED","COLLECTOR_GROUP_OBSERVED","COLLECTOR_GROUP_UNAVAILABLE","COLLECTOR_DOCUMENT_BOUND"]);
   const attempts=new Map();for(const event of ordered)if(event.attemptRef){
    const row=attempts.get(event.attemptRef)||{attemptRef:event.attemptRef,tabRefs:new Set(),groupRefs:new Set(),documentRefs:new Set(),observedEvents:0,linkedPhaseEvents:0,linkedFailureRecords:0,lastLinkedPhase:"",lastLinkedStatus:""};
    row.observedEvents++;for(const key of ["tab","group","document"])if(event[key+"Ref"])row[key+"Refs"].add(event[key+"Ref"]);

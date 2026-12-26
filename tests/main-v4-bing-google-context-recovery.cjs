@@ -296,9 +296,22 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  A.equal(stale.collectorTraceContext(8,'task-new','google-lens').groupRef,undefined);
  console.log('PASS stale asynchronous group observation cannot cross an attempt replacement');
 
- // A tab moved between the two placement reads is not assigned a group ref.
+ // A tab moved between the two placement reads is not assigned a group ref;
+ // the failure is durable and linked to the exact attempt/tab, without raw IDs.
  const moved=makeHarness({firstTabRead:async id=>({id,groupId:9,windowId:2}),secondTabRead:async id=>({id,groupId:10,windowId:2})});
  A.equal(await moved.traceCollectorTab(9,'task-moved','google-lens'),false);
- A.deepEqual(moved.events.map(x=>x.stage),['COLLECTOR_TAB_BOUND']);
- console.log('PASS group movement during identity observation fails closed without guessed group attribution');
+ A.deepEqual(moved.events.map(x=>x.stage),['COLLECTOR_TAB_BOUND','COLLECTOR_GROUP_UNAVAILABLE']);
+ A.equal(moved.events.at(-1).errorCode,'COLLECTOR_GROUP_PLACEMENT_CHANGED');
+ A.equal(moved.events[0].attemptRef,moved.events[1].attemptRef);
+ A.equal(moved.events[0].tabRef,moved.events[1].tabRef);
+ A.equal(moved.events[1].groupRef,undefined);
+ console.log('PASS group movement is fail-closed and records a sanitized attempt/tab-scoped reason');
+ const missingGroup=makeHarness({firstTabRead:async id=>({id,groupId:-1,windowId:2})});
+ A.equal(await missingGroup.traceCollectorTab(10,'task-no-group','google-lens'),false);
+ A.equal(missingGroup.events.at(-1).errorCode,'COLLECTOR_TAB_PLACEMENT_UNAVAILABLE');
+ const groupReadFailure=makeHarness({groupRead:async()=>{throw Error('private Chrome error with tab id 99');}});
+ A.equal(await groupReadFailure.traceCollectorTab(11,'task-group-read','google-lens'),false);
+ A.equal(groupReadFailure.events.at(-1).errorCode,'COLLECTOR_GROUP_READ_FAILED');
+ A.equal(JSON.stringify(groupReadFailure.events).includes('private Chrome error'),false);
+ console.log('PASS absent placement and Chrome group-read exceptions produce finite privacy-safe diagnostic reasons');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -75,6 +75,22 @@ function report(events,logs=[]) {
 }
 
 {
+  const attemptRef='00000000-0000-4000-8000-000000000101';
+  const tabRef='00000000-0000-4000-8000-000000000102';
+  const chain=report([
+    event('COLLECTOR_TAB_BOUND','searching',10,{attemptRef,tabRef}),
+    event('COLLECTOR_GROUP_UNAVAILABLE','searching',11,{attemptRef,tabRef,errorCode:'COLLECTOR_GROUP_READ_FAILED'}),
+    event('COLLECTOR_DOCUMENT_BOUND','searching',12,{attemptRef,tabRef,documentRef:'00000000-0000-4000-8000-000000000103'})
+  ]).chains[0];
+  A.equal(chain.finalStatus,'unknown','binding diagnostics must not become a terminal search outcome');
+  A.equal(chain.observedContexts[0].observedEvents,3);
+  A.equal(chain.observedContexts[0].linkedPhaseEvents,0);
+  A.equal(chain.timeline[1].stage,'COLLECTOR_GROUP_UNAVAILABLE');
+  A.equal(chain.timeline[1].errorCode,'COLLECTOR_GROUP_READ_FAILED');
+  A.equal(Object.hasOwn(chain.timeline[1],'groupRef'),false,'unavailable group must remain unbound');
+  console.log('PASS group lookup failure remains visible as binding-only evidence, not a false terminal result');
+}
+{
   const safe=B.metrics({
     fileInputs:1,eligibleInputs:0,rankedInputs:0,
     probeComplete:false,probeIncomplete:true,truncated:true,
@@ -175,4 +191,4 @@ function report(events,logs=[]) {
   console.log("PASS production recordEngineDiagnostic storage -> BugChain timeline round-trip; Google counters, unreadable iframe count and privacy fence");
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
-console.log('TOTAL 5 bug-chain operation-boundary/privacy regressions PASS');
+console.log('TOTAL 6 bug-chain operation-boundary/privacy regressions PASS');

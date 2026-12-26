@@ -405,27 +405,38 @@ async function traceCollectorTab(tabId,taskId,engineId){
  if(collectorTabOwners.size>=1000)collectorTabOwners.delete(collectorTabOwners.keys().next().value);
  const owner={taskId,engineId,attemptRef:crypto.randomUUID(),tabRef:crypto.randomUUID()};
  collectorTabOwners.set(tabId,owner);
+ const groupUnavailable=async errorCode=>{
+  if(collectorTabOwners.get(tabId)!==owner)return false;
+  try{await recordBugTraceBatch([{...owner,stage:"COLLECTOR_GROUP_UNAVAILABLE",status:"searching",errorCode}]);}catch{}
+  return false;
+ };
+ let failureCode="COLLECTOR_TAB_BOUND_EVENT_WRITE_FAILED";
  try{
-  // Persist the attempt/tab boundary before resolving group placement. Callers
-  // await this function before upload/read work can emit document-scoped events.
   await recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_BOUND",status:"searching"}]);
+  failureCode="COLLECTOR_TAB_READ_FAILED";
   const tab=await chrome.tabs.get(tabId);
-  if(collectorTabOwners.get(tabId)!==owner||tab?.id!==tabId||!Number.isInteger(tab.groupId)||tab.groupId<0)return false;
+  if(collectorTabOwners.get(tabId)!==owner)return false;
+  if(tab?.id!==tabId||!Number.isInteger(tab.windowId)||!Number.isInteger(tab.groupId)||tab.groupId<0)
+   return groupUnavailable("COLLECTOR_TAB_PLACEMENT_UNAVAILABLE");
+  failureCode="COLLECTOR_GROUP_READ_FAILED";
   const group=await chrome.tabGroups.get(tab.groupId);
+  failureCode="COLLECTOR_TAB_RECHECK_FAILED";
   const after=await chrome.tabs.get(tabId);
-  if(collectorTabOwners.get(tabId)!==owner||group?.windowId!==tab.windowId||after?.groupId!==tab.groupId||after.windowId!==tab.windowId)return false;
+  if(collectorTabOwners.get(tabId)!==owner)return false;
+  if(!group||!Number.isInteger(group.windowId)||group.windowId!==tab.windowId||
+     after?.id!==tabId||after?.groupId!==tab.groupId||after?.windowId!==tab.windowId)
+   return groupUnavailable("COLLECTOR_GROUP_PLACEMENT_CHANGED");
   const key=JSON.stringify([taskId,tab.windowId,tab.groupId]);
   if(!collectorGroupTraceRefs.has(key)){
    if(collectorGroupTraceRefs.size>=1000)collectorGroupTraceRefs.delete(collectorGroupTraceRefs.keys().next().value);
    collectorGroupTraceRefs.set(key,crypto.randomUUID());
   }
   owner.groupRef=collectorGroupTraceRefs.get(key);
+  failureCode="COLLECTOR_GROUP_EVENT_WRITE_FAILED";
   await recordBugTraceBatch([{...owner,stage:"COLLECTOR_GROUP_OBSERVED",status:"searching"}]);
   return true;
  }catch(error){
-  // Diagnostics must never block collection; a missing group identity remains
-  // explicitly absent rather than being guessed from cached task metadata.
-  return false;
+  return groupUnavailable(failureCode);
  }
 }
 function traceCollectorDocument(tabId,documentId){
