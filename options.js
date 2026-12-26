@@ -1714,7 +1714,27 @@ function renderReverseOrder(){
   else if(row)row.querySelector(".reverse-order-check")?.focus({preventScroll:true});
  }
 }
+function renderBuiltinReverseCatalog(){
+ const count=$("#builtinReverseCount"),host=$("#builtinReverseList");
+ if(!count||!host)return;
+ const reverseBuiltin=ENGINE_CATALOG.filter(engine=>engine.category==="reverse");
+ count.textContent="（"+reverseBuiltin.length+"）";
+ host.replaceChildren(...reverseBuiltin.map(engine=>{
+  const item=document.createElement("div");item.className="custom-item builtin-reverse-item";
+  const info=document.createElement("span");
+  const heading=document.createElement("b");heading.textContent=engine.name;
+  const mode=document.createElement("small");
+  mode.textContent="方式："+(engine.mode==="assist"?"上传图片（辅助）":engine.mode==="url"?"图片网址":"站点适配")+
+   " · 内置编号："+engine.id;
+  const address=document.createElement("small");address.className="builtin-reverse-address";
+  const url=String(engine.home||engine.template||"");
+  address.textContent="网站："+(url||"未设置公开地址");
+  info.append(heading,mode,address);item.append(info);return item;
+ }));
+}
 function render() {
+  // Keep the read-only catalog independent of the optional editable managers.
+  renderBuiltinReverseCatalog();
   renderBuiltinManager();
   const managerAnchor=$("#builtinEngineManager");
   if(location.hash==="#builtinEngineManager"&&managerAnchor&&!managerAnchor.open){managerAnchor.open=true;managerAnchor.scrollIntoView({block:"start"});}
@@ -1845,21 +1865,6 @@ function render() {
   // Built-in sites are always available; a missing custom site never means
   // the whole candidate library is empty.
   $("#customKeywordCount").title="网站卡片按独立网站及地区合并；待核验候选在统一搜索引擎管理中分组、查看、删除及恢复，不参与正式搜索";
-  const reverseBuiltin=ENGINE_CATALOG.filter(engine=>engine.category==="reverse");
-  $("#builtinReverseCount").textContent="（"+reverseBuiltin.length+"）";
-  const reverseHost=$("#builtinReverseList");
-  reverseHost.replaceChildren(...reverseBuiltin.map(engine=>{
-    const item=document.createElement("div");item.className="custom-item builtin-reverse-item";
-    const info=document.createElement("span");
-    const heading=document.createElement("b");heading.textContent=engine.name;
-    const mode=document.createElement("small");
-    mode.textContent="方式："+(engine.mode==="assist"?"上传图片（辅助）":engine.mode==="url"?"图片网址":"站点适配")+
-      " · 内置编号："+engine.id;
-    const address=document.createElement("small");address.className="builtin-reverse-address";
-    const url=String(engine.home||engine.template||"");
-    address.textContent="网站："+(url||"未设置公开地址");
-    info.append(heading,mode,address);item.append(info);return item;
-  }));
   const builtins = $("#builtinKeywordList");
   if (!builtins.childElementCount) {
     builtins.replaceChildren(...ENGINE_CATALOG.filter(engine => engine.category !== "reverse" && engine.template).map(engine => {
