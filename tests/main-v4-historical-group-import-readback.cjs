@@ -37,7 +37,7 @@ async function test(mode){let disk=structuredClone(initial),writes=[],approved=t
 
  const source=fs.readFileSync('options.js','utf8');A.match(source,/await navigator\.locks\.request\("jingsou-custom-engines",async\(\)=>\{[\s\S]*?await JingSouGroupTransfer\.commitLocalImport\(chrome\.storage\.local,current,next,\(\)=>pendingGroupSettings===approvedImport\)/);A.ok(source.indexOf('await JingSouGroupTransfer.commitLocalImport')<source.indexOf('customEngines=next.customEngines'));
  A.match(source,/normalizeRawStorageSnapshot/);A.match(source,/importRawGroupSettings/);A.match(source,/reverseBrandOrder/);A.match(source,/preferredReverseEngines/);
- A.match(source,/function saveReverseEngineEnabled/);
+ A.match(source,/function saveReverseEngineEnabled/);A.match(source,/function effectiveReverseOrder/);A.match(source,/JingSouReverseBrand\.flatten\(reverseCatalog\(\),reverseEngineOrder,reverseBrandOrder\)/);
  A.match(source,/function saveReverseBrandEnabled/);
  A.match(source,/preferredEngineId/);
  A.match(source,/regionCandidate===true/);A.match(source,/legacyAliasOf/);

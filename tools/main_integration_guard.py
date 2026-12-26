@@ -1819,7 +1819,7 @@ AUTHORIZED = {
         'after': ('100644', 'b47658e78e4606fb0342fb1fcadd56d740ef5189'),
         'tests': [
             {'path': 'tests/main-v4-group-registry-product-dom.py', 'blob': ('100644', 'c08d7b0c3fd8e0a0472174cce6e6aebe4b6d4c20')},
-            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '256a22fefca4fcb666eea166e2ddcb1b3560bef2')},
+            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '8f216707d3bae4791ce3a4d245bd53075aecde52')},
         ],
 
 
@@ -1955,10 +1955,10 @@ AUTHORIZED = {
         'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'd68f5fbcbfaa9dcc07c64c7326ca643ca8b79202')}],
     },
     'options.js': {
-        'after': ('100644', 'ee0ecac1a2e8dac67951c8a92715dc0f5c53057e'),
+        'after': ('100644', '9aa667726d44cabd342eda3f6e54b0ad7dc6e6f8'),
         'tests': [
             {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'd68f5fbcbfaa9dcc07c64c7326ca643ca8b79202')},
-            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '256a22fefca4fcb666eea166e2ddcb1b3560bef2')},
+            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '8f216707d3bae4791ce3a4d245bd53075aecde52')},
         ],
     },
     'group-management.html': {
