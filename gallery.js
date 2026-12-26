@@ -703,9 +703,9 @@ function bindEngineTileGestures(button,engine){
 
 async function openEngineGroup(name,items){
  const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
- const sourceImage=state.sourceImage,searchValue=state.searchValue,selected=JSON.stringify([...state.selected]);
- const current=()=>!!taskId&&state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt&&
-  sourceImage===state.sourceImage&&searchValue===state.searchValue&&selected===JSON.stringify([...state.selected]);
+ const sourceImage=state.sourceImage,searchValue=state.searchValue,selected=JSON.stringify([...state.selected]),running=state.running;
+ const current=()=>!!taskId&&Number.isSafeInteger(createdAt)&&createdAt>0&&state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt&&
+  sourceImage===state.sourceImage&&searchValue===state.searchValue&&selected===JSON.stringify([...state.selected])&&running===state.running;
  if(!current()){$("#summary").textContent="当前图库没有有效任务，无法把搜索页加入原分组";return false;}
  const engines=(Array.isArray(items)?items:[]).filter(engine=>engine&&typeof engine.id==="string");
  if(!engines.length){$("#summary").textContent="当前分组没有可打开的搜索引擎";return false;}
