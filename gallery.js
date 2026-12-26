@@ -1333,7 +1333,7 @@ async function openEnginePage(engine) {
   const current=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
   const source=state.sourceImage,searchValue=state.searchValue,selected=JSON.stringify([...state.selected]);
   try {
-    if(state.taskId&&["reverse","keyword"].includes(engine.category)){
+    if(state.taskId&&!isCustomReverseEngine(engine)&&["reverse","keyword"].includes(engine.category)){
       const result=await chrome.runtime.sendMessage({type:"focusGalleryEnginePage",taskId,createdAt,engineId:engine.id});
       if(!current())return false;
       if(!result?.ok)throw Error(result?.error||"无法打开搜索页");
