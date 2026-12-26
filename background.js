@@ -400,20 +400,20 @@ function recordBugTraceBatch(entries) {
 }
 const collectorGroups = new Map();
 const collectorTabOwners=new Map(),collectorGroupTraceRefs=new Map();
-function traceCollectorTab(tabId,taskId,engineId){
- if(!Number.isInteger(tabId)||!taskId||!engineId)return;
+async function traceCollectorTab(tabId,taskId,engineId){
+ if(!Number.isInteger(tabId)||!taskId||!engineId)return false;
  if(collectorTabOwners.size>=1000)collectorTabOwners.delete(collectorTabOwners.keys().next().value);
  const owner={taskId,engineId,attemptRef:crypto.randomUUID(),tabRef:crypto.randomUUID()};
  collectorTabOwners.set(tabId,owner);
- void recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_BOUND",status:"searching"}]);
- // Read actual placement, not the cached group ID. Export only random aliases,
- // scoped to this worker/task; never export Chrome numeric IDs or page URLs.
- void (async()=>{
+ try{
+  // Persist the attempt/tab boundary before resolving group placement. Callers
+  // await this function before upload/read work can emit document-scoped events.
+  await recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_BOUND",status:"searching"}]);
   const tab=await chrome.tabs.get(tabId);
-  if(collectorTabOwners.get(tabId)!==owner||tab?.id!==tabId||!Number.isInteger(tab.groupId)||tab.groupId<0)return;
+  if(collectorTabOwners.get(tabId)!==owner||tab?.id!==tabId||!Number.isInteger(tab.groupId)||tab.groupId<0)return false;
   const group=await chrome.tabGroups.get(tab.groupId);
   const after=await chrome.tabs.get(tabId);
-  if(collectorTabOwners.get(tabId)!==owner||group?.windowId!==tab.windowId||after?.groupId!==tab.groupId||after.windowId!==tab.windowId)return;
+  if(collectorTabOwners.get(tabId)!==owner||group?.windowId!==tab.windowId||after?.groupId!==tab.groupId||after.windowId!==tab.windowId)return false;
   const key=JSON.stringify([taskId,tab.windowId,tab.groupId]);
   if(!collectorGroupTraceRefs.has(key)){
    if(collectorGroupTraceRefs.size>=1000)collectorGroupTraceRefs.delete(collectorGroupTraceRefs.keys().next().value);
@@ -421,7 +421,12 @@ function traceCollectorTab(tabId,taskId,engineId){
   }
   owner.groupRef=collectorGroupTraceRefs.get(key);
   await recordBugTraceBatch([{...owner,stage:"COLLECTOR_GROUP_OBSERVED",status:"searching"}]);
- })().catch(()=>{});
+  return true;
+ }catch(error){
+  // Diagnostics must never block collection; a missing group identity remains
+  // explicitly absent rather than being guessed from cached task metadata.
+  return false;
+ }
 }
 function traceCollectorDocument(tabId,documentId){
  const owner=collectorTabOwners.get(tabId);
@@ -3209,7 +3214,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const created = await createCollectorTab(buildEngineUrl(engine, input), taskId, `${groupTitle} · 搜索`);
       workerTab = created.tab;
       resultData.engineTabs[engine.id] = workerTab.id;
-      traceCollectorTab(workerTab.id,taskId,engine.id);
+      await traceCollectorTab(workerTab.id,taskId,engine.id);
       isolated = created.isolated;
       const pageLoadCompleted=await waitForTabReady(workerTab.id,engine.mode==="assist"?25000:14000);
       if(pageLoadCompleted)pageLoadMs=Math.max(0,Date.now()-navigationStartedAt);
@@ -4956,7 +4961,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     if (!tab?.id||!Number.isInteger(originalGroupId)||!Number.isInteger(originalWindowId))
       throw new Error("TASK_GROUP_REBUILD_FAILED");
     lease.bind(tab.id);lease.retryTabId=tab.id;
-    traceCollectorTab(tab.id,taskId,engine.id);
+    await traceCollectorTab(tab.id,taskId,engine.id);
     const placed=await chrome.tabs.get(tab.id).catch(()=>null);
     if(placed?.groupId!==originalGroupId||placed.windowId!==originalWindowId)
       throw Error("ORIGINAL_TASK_GROUP_CHANGED");
@@ -5687,7 +5692,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
       const created = await createCollectorTab(resume?.url||buildEngineUrl(engine, value), taskId, "镜搜批量搜索");
       tab = created.tab;
-      traceCollectorTab(tab.id,taskId,engine.id);
+      await traceCollectorTab(tab.id,taskId,engine.id);
       isolated = created.isolated;
       if (!tab?.id) throw new Error("无法创建后台搜索页面");
       await waitForTabReady(tab.id, 25000);await assertEngineCurrent();
