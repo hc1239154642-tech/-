@@ -1,3 +1,18 @@
+## 2026-12-26｜PR102-BATCH-137｜品牌拖动排序、页面响应计时与精确 HEAD 联合复验
+
+- **PR / 基线身份**：PR #102 OPEN / DRAFT / 未合并；验证时 PR HEAD `87658728c484f33edbeea9d0e1c8c18504bf51cf`，Manifest 4.0.0.28。生产源码 HEAD `9dc4bf601e3c33a594e5404bf2d6191c91c299b8`；测试源码 HEAD `1ffcfd68b0eb84bb876a2aab08607c6e96d9bf06`；当前 PR HEAD 其后仅同步测试夹具与 Guard 指纹，无新增生产源码变化。
+- **品牌/地区管理**：首次安装默认 Google → Bing → Yandex → Pinterest；四品牌分别默认启用 Google Lens、Bing Visual、Yandex KZ、Pinterest Lens。品牌顺序 `reverseBrandOrder`、品牌内地区顺序 `reverseEngineOrder`、常用入口 `preferredReverseEngines` 分离保存。新增品牌独立拖动排序，拖动品牌只重排品牌层，不打乱各品牌地区相对顺序；地区拖动、按钮排序、手动常用入口和推荐采纳均保留。Yandex KZ 与 TR 为独立入口，默认 KZ 在前、TR 在后。
+- **真实性能指标**：最近 14 天按地区记录页面就绪响应、首张有效图片时间、完整搜索耗时、完整成功率和平均结果数。页面响应从创建搜索标签页到页面就绪；页面未就绪不计为成功样本。首图指标仍要求有实际新增的有效结果。推荐至少 5 次有效尝试、5 个首图样本且完整成功率 ≥60%，优先比较首图时间，再比较完整耗时、成功率和结果数；推荐需用户采纳，不自动切换或隐藏其他地区。
+- **证据链**：`pageLoadMs` 已进入生产诊断白名单、引擎健康汇总、设置页显示及 BugChain 数值指标导出；测试覆盖统计、页面响应与首图分离、恢复流程及诊断序列化。
+- **CJS differential**：Main V4 Run `51883257410` SUCCESS；Artifact `17887295049`；PR merge checkout `d28c33bd7ba7c8be1a7e7268e25c7d36a8ee963c`，baseline `86e8c324f33c45f5d2a85c687bc0ccb59c2d1427`；394/394 PASS、0 FAIL、0 missing。分类 retained_pass 139、recovered_same_test 1、changed_test_pass 87、new_test_pass 167；其他失败/缺失分类均为 0。CJS ZIP SHA-256 `523df376bca6ccd4762cd74f33a9955cb889230bdb9de33698157aed4c833d7a`。
+- **Main V4 admission**：Run `51883257410` SUCCESS，37/37 steps PASS；Artifact `17886618746`。原始 Python DOM 20/20 PASS；Native Chromium 离线上传文件身份、网页提取事务、图库身份、书签/历史持久化、删除及 IndexedDB 下载验证均 PASS。离线 Chromium fixture 不等同真实站点验收。
+- **Download Evidence**：Run `51883257417` SUCCESS；download-evidence-regression 24/24 PASS；Seven-page V4 UI/offline DOM 22/22 PASS；Artifact `17887125282`。UI-01–07 图片和 DOM 为离线/模拟扩展证据，`visualAcceptance=NOT_RUN`，不表述为人工视觉签收。
+- **Workflow Syntax**：Run `51883257444` SUCCESS，actionlint 6/6。
+- **仍未关闭的真实环境门禁**：HOST-R2-17 六地区 Google 实站上传仍 PARTIAL；HOST-R2-18 真实 Google Document 更替仍 REGRESSION_FAIL，须同 task/attempt/tab/group 新 BugChain；Windows Chrome / Native Host 安装、运行、回滚，Google 登录态/未登录态实站上传及浏览器/Worker 实际崩溃重启恢复仍 NOT_RUN。Yandex TR 97-result receipt validator 使用 synthetic fixtures；本轮 Chromium 网页提取和图库验证使用离线测试页。不得用 CI 通过升级这些状态。
+- **交付状态**：不生成 TEST-ONLY 包、不合并、不发布；待真实站点和 Windows 宿主门禁取得证据后，再从最终精确 HEAD 构建单层 ZIP 安装包。历史记录及 I01–I12 / RAW 原始记录不改写。
+
+---
+
 ## 2026-12-26｜PR102-BATCH-137｜品牌优先、地区择优与性能推荐接线
 
 - **精确生产/测试源码 HEAD**：`b42f9a66cf6dfbcf6afbbb587417ac39867aea1b`；其后当前 PR HEAD `13574b4801ed59f176f415201c29fba670eed23e` 仅追加本验收记录并同步 Guard 台账 Blob pin，未改生产源码或测试逻辑。PR #102 OPEN / DRAFT / 未合并；Manifest 4.0.0.28。历史记录及 I01–I12 / RAW 原始记录不改写。
