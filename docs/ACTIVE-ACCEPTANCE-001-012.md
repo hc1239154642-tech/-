@@ -1,3 +1,18 @@
+## 2026-12-26｜PR102-LATEST-HEAD-888FF5-FULL-REGRESSION
+
+- **PR 精确 HEAD**：`888ff5e489c2a8a94e6f8e3c098adc799a568d78`；分支 `fix/v4-host-feedback-20261207`；PR #102 OPEN / Draft，未合并。
+- **三条工作流均由该精确 PR HEAD 触发并成功**：
+  - Main V4 Run `51940170633`：Job `initial-v4-admission`，37/37 steps SUCCESS。CJS JSON 实测 `394/394 PASS`、0 FAIL、0 missing；分类 139 retained PASS、1 recovered historical test、87 changed PASS、167 new PASS。Python DOM `20/20`；Native Chromium history/persistence `22/22`；原生 Chromium 上传文件身份与同元数据变更防护步骤 SUCCESS。
+  - Download Evidence Run `51940170653`：两个 Job SUCCESS；`download-evidence-regression` 24/24 steps，七页面离线 UI/DOM 22/22 steps。
+  - Workflow Syntax Run `51940170615`：actionlint Job SUCCESS。
+- **本轮最新报告与制品（均未过期）**：
+  - CJS JSON：`jingsou-original-regression.json`；JSON SHA-256 `56d66c29c613667ad0b192ea8ec524cd33b7482e66c6ffa82620bb6871bf80fd`；ZIP SHA-256 `2fa0b3f1424d0c6233c771df3377ba2a53e72675598acd9fe1fdf817c6324aea`；Artifact ID `17908444036`，名称 `jingsou-full-cjs-regression-eeb3f4ff2371cd1dbe72b52b85422be996190a34`。
+  - Main V4 证据包：Artifact ID `17908699797`，名称 `main-v4-admission-evidence-eeb3f4ff2371cd1dbe72b52b85422be996190a34`。
+  - Download Evidence / 七页面证据包：Artifact ID `17909138121`，名称 `jingsou-v4-ui-dom-evidence-eeb3f4ff2371cd1dbe72b52b85422be996190a34`。
+  - 上述制品内 CJS JSON 的 merge-checkout SHA 为 `eeb3f4ff2371cd1dbe72b52b85422be996190a34`；GitHub Actions run 的 PR source HEAD 均为 `888ff5e489c2a8a94e6f8e3c098adc799a568d78`，不可混淆。
+- **动态报告路径**：`docs/ACTIVE-ACCEPTANCE-001-012.md`（本节为 2026-12-26 最新 HEAD 复测记录）。Guard 必须 pin 本文件更新后的精确 Blob。
+- **边界**：这些是 CI、Node CJS、离线 Chromium/DOM、模拟扩展 API 证据，不是 Windows Chrome/Native Host 或真实 Yandex/Google provider 上传证据。Yandex KZ/TR 实站上传、Google 六地区真实上传及 Document 更替、Windows Chrome 安装/运行/回滚、MV3 Worker 真实崩溃恢复仍未核销；不据此升级 I01-I12 / 历史 RAW，不打包、不合并、不发布。
+
 ## 2026-12-26｜PR102-COLLECTOR-IDENTITY-FINAL-AUTOMATED-RETEST
 
 - **精确 PR 源码 HEAD**：`792562ab15537a523b74553f26eda67e6696684b`；PR #102 保持 OPEN / Draft，分支 `fix/v4-host-feedback-20261207`。
