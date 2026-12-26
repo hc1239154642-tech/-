@@ -294,7 +294,7 @@ async function testBlankReload(bg){
  const f=blankReloadFixture(bg,files,{mode:"persist",id:"bing-visual"});try{await f.run()}catch{}
  if(f.result().reloads!==0)throw Error("unrelated provider reloaded");return n+1;
 }
-test("R3.6 blank Baidu reload is bounded and forbidden after ambiguous handoff or context change",async()=>assert.equal(await testBlankReload(files["background.js"]),7));
+test("R3.6 blank Baidu reload is bounded and forbidden after ambiguous handoff or context change",async()=>assert.equal(await testBlankReload(files["background.js"]),8));
 test("background direct selector registry stays aligned with regional runtime identities",()=>{
  const bg=files["background.js"],start=bg.indexOf("function directUploadSelector("),end=bg.indexOf("async function probeDirectUploadControl(",start);
  assert.ok(start>=0&&end>start,"background direct selector source boundary");
