@@ -1474,7 +1474,8 @@ function filteredReverseEngines(){
 function bindVisibilityControls(){
  const filter=$("#reverseVisibilityFilter"),search=$("#reverseVisibilitySearch");
  if(!filter||!search)return;
- filter.onchange=search.oninput=()=>{reverseSortSelected.clear();reverseSortAnchor=null;renderReverseOrder();};
+ filter.onchange=()=>{reverseSortAnchor=null;renderReverseOrder();};
+ search.oninput=()=>{reverseSortAnchor=null;renderReverseOrder();};
  for(const [id,action] of [["hideSelectedEngines","hide"],["showSelectedEngines","show"],["onlySelectedEngines","only"],["showAllManagedEngines","all-show"]]){
   $("#"+id).onclick=()=>{const ids=action==="all-show"?[]:[...reverseSortSelected];if(action!=="all-show"&&!ids.length)return;void saveVisibility(ids,action);};
  }
@@ -1508,7 +1509,8 @@ const REVERSE_SORT_MIME="application/x-jingsou-reverse-order";
 function reverseSortIds(){return JingSouReverseOrder.normalize(effectiveReverseOrder(),reverseCatalog());}
 function updateReverseSortSelection(){
  const host=$("#reverseOrderList");if(!host)return;
- const all=reverseSortIds(),known=new Set(filteredReverseEngines().map(e=>e.id));
+ const all=reverseSortIds(),known=new Set(reverseCatalog().map(e=>e.id));
+ // Filtering changes visibility only. Keep selected IDs until the engine is actually removed.
  for(const id of reverseSortSelected)if(!known.has(id))reverseSortSelected.delete(id);
  if(!known.has(reverseSortAnchor))reverseSortAnchor=null;
  for(const row of host.querySelectorAll(".reverse-order-item")){
@@ -1527,10 +1529,11 @@ function updateReverseSortSelection(){
  $("#reverseVisibilityCount").textContent="显示 "+(all.length-hiddenCount)+" · 隐藏 "+hiddenCount+" · 筛选 "+known.size;
  for(const id of ["hideSelectedEngines","showSelectedEngines","onlySelectedEngines"])$("#"+id).disabled=visibilityBusy||reverseSortBusy||!reverseSortSelected.size;
  $("#showAllManagedEngines").disabled=visibilityBusy||reverseSortBusy||!hiddenEngineKeys.length;
+ const visibleSelectedCount=[...filteredReverseEngines()].filter(e=>reverseSortSelected.has(e.id)).length;
  for(const button of $("#reverseSortToolbar").querySelectorAll("button")){
   const action=button.dataset.sortAction;
   button.disabled=reverseSortBusy||!all.length||
-   (["clear","top","bottom","up","down"].includes(action)&&!reverseSortSelected.size);
+   ((action==="clear"&&!visibleSelectedCount)||(["top","bottom","up","down"].includes(action)&&!reverseSortSelected.size));
  }
  $("#resetReverseOrder").disabled=reverseSortBusy;
  $("#reverseOrderLayout").disabled=reverseSortBusy||!!reverseSortDrag;
@@ -1565,12 +1568,18 @@ async function applyReverseSort(next){
 }
 function reverseSortAction(action){
  if(reverseSortBusy)return;
- const all=filteredReverseEngines().map(e=>e.id),model=JingSouReverseOrder;
+ const visibleIds=filteredReverseEngines().map(e=>e.id);
  if(action==="all"||action==="invert"||action==="clear"){
-  const previous=new Set(reverseSortSelected);
-  reverseSortSelected.clear();reverseSortAnchor=null;
-  if(action==="all")all.forEach(id=>reverseSortSelected.add(id));
-  if(action==="invert")all.filter(id=>!previous.has(id)).forEach(id=>reverseSortSelected.add(id));
+  // Bulk selection commands operate on the visible slice only. Selections
+  // outside the current filter remain intact until explicitly cleared there.
+  for(const id of visibleIds){
+   if(action==="all")reverseSortSelected.add(id);
+   else if(action==="invert"){
+    if(reverseSortSelected.has(id))reverseSortSelected.delete(id);
+    else reverseSortSelected.add(id);
+   }else reverseSortSelected.delete(id);
+  }
+  reverseSortAnchor=null;
   updateReverseSortSelection();return;
  }
  if(!reverseSortSelected.size)return;
