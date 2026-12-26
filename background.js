@@ -4670,8 +4670,11 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
     const knownCode=/^(?:UPLOAD_|TASK_|SEARCH_|RESULT_|NETWORK_|FETCH_|COLLECT_|PERMISSION_|ERR_|ENGINE_|INIT_)/.test(rawCode);
     const failureCode=rawCode?(knownCode?rawCode:"ENGINE_RETRY_"+rawCode):"RETRY_FAILED";
     const retryFailureStage=failureCode==="ENGINE_RUN_COMMIT_READBACK_MISMATCH"?failureCode:"ENGINE_RETRY_PIPELINE_FAILED";
-    void recordBugTraceBatch([{taskId,engineId:engine.id,stage:retryFailureStage,status:"failed",
-     errorCode:failureCode,mismatchFields:Array.isArray(error.details)?error.details:[]}]);
+    try{
+     const traceWrite=recordBugTraceBatch([{taskId,engineId:engine.id,stage:retryFailureStage,status:"failed",
+      errorCode:failureCode,mismatchFields:Array.isArray(error.details)?error.details:[]}]);
+     if(traceWrite&&typeof traceWrite.catch==="function")void traceWrite.catch(()=>{});
+    }catch{}
    }
    if(persistManagerJobState)await persistManagerJobState(state,error).catch(()=>{});
    throw error;
