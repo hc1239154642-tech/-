@@ -302,6 +302,7 @@ console.log('NOTE all regional checks are static catalog integrity only; liveVer
 A.match(optionsBrandSource,/const source=draggingBrand/,'brand dragover uses retained drag state because browsers protect DataTransfer payload during dragover');
 
 
+{
 // Regression: filter changes preserve cross-brand selections and bulk commands scope to visible IDs.
 const optionsSource = fs.readFileSync('options.js', 'utf8');
 function extractOptionsFunction(name, nextName) {
@@ -327,3 +328,4 @@ function runSelectionAction(initial, action) {
 A.deepEqual([...runSelectionAction(['bing-visual'], 'all')].sort(), ['bing-visual','google-lens','google-lens-jp'].sort(), 'all adds visible IDs without discarding hidden selections');
 A.deepEqual([...runSelectionAction(['bing-visual','google-lens'], 'invert')].sort(), ['bing-visual','google-lens-jp'].sort(), 'invert toggles visible IDs and preserves hidden selections');
 A.deepEqual([...runSelectionAction(['bing-visual','google-lens'], 'clear')], ['bing-visual'], 'clear removes visible selections only');
+}
