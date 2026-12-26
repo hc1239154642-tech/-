@@ -230,12 +230,12 @@ const kzIndex=priorFactoryOrder.indexOf('yandex-kz'),trIndex=priorFactoryOrder.i
 priorFactoryOrder[kzIndex]='yandex';priorFactoryOrder[trIndex]='yandex-kz';priorFactoryOrder[intlIndex]='yandex-tr';
 const currentFactoryMigration=initialSites.migrateFactoryReverseDefaults({enabled:{reverse:['google-lens','bing-visual','yandex','pinterest-lens']},reverseEngineOrder:priorFactoryOrder});
 A.deepEqual(currentFactoryMigration.enabled.reverse,['google-lens','bing-visual','yandex-kz','pinterest-lens']);
-A.deepEqual(currentFactoryMigration.reverseEngineOrder.slice(0,4),['google-lens','bing-visual','yandex-kz','pinterest-lens']);
+A.deepEqual(['google','bing','yandex','pinterest'].map(b=>currentFactoryMigration.reverseEngineOrder.find(id=>brandModel.brandOf(id)===b)),['google-lens','bing-visual','yandex-kz','pinterest-lens']);
 const customRegionalOrder=priorFactoryOrder.slice();[customRegionalOrder[trIndex],customRegionalOrder[intlIndex]]=[customRegionalOrder[intlIndex],customRegionalOrder[trIndex]];
 A.equal(initialSites.migrateFactoryReverseDefaults({enabled:{reverse:['google-lens','bing-visual','yandex','pinterest-lens']},reverseEngineOrder:customRegionalOrder}).reverseEngineOrder,undefined,'custom regional order is preserved');
 const preferredTurkey=initialSites.migrateFactoryReverseDefaults({enabled:{reverse:['google-lens','bing-visual','yandex','pinterest-lens']},reverseEngineOrder:priorFactoryOrder,preferredReverseEngines:{google:'google-lens',bing:'bing-visual',yandex:'yandex-tr',pinterest:'pinterest-lens'}});
 A.deepEqual(preferredTurkey.enabled.reverse,['google-lens','bing-visual','yandex-tr','pinterest-lens']);
-A.deepEqual(preferredTurkey.reverseEngineOrder.slice(0,4),['google-lens','bing-visual','yandex-tr','pinterest-lens']);
+A.deepEqual(['google','bing','yandex','pinterest'].map(b=>preferredTurkey.reverseEngineOrder.find(id=>brandModel.brandOf(id)===b)),['google-lens','bing-visual','yandex-tr','pinterest-lens']);
 A.equal(initialSites.migrateFactoryReverseDefaults({
  enabled:{reverse:['bing-visual','google-lens','yandex','pinterest-lens']},
  reverseEngineOrder:['bing-visual','google-lens','yandex','pinterest-lens']

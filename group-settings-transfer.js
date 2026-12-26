@@ -178,7 +178,7 @@ function normalizeRawStorageSnapshot(report,builtinIds=[]){
   throw Error("INVALID_RAW_STORAGE_SNAPSHOT");
  let iso;try{iso=new Date(report.createdAt).toISOString();}catch{throw Error("INVALID_RAW_STORAGE_SNAPSHOT");}
  if(iso!==report.createdAt||backupByteLength(report)>MAX_FILE_BYTES)throw Error("INVALID_RAW_STORAGE_SNAPSHOT");
- const d=report.data,allowed=new Set(["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder","hiddenEngineKeys","lastGroupImportSnapshot"]);
+ const d=report.data,allowed=new Set(["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder","reverseBrandOrder","preferredReverseEngines","hiddenEngineKeys","lastGroupImportSnapshot"]);
  if(Object.keys(d).some(k=>!allowed.has(k)))throw Error("INVALID_RAW_STORAGE_KEYS");
  for(const key of ["keywordGroups","keywordBuiltinGroups","customEngines","enabled"])
   if(!Object.hasOwn(d,key))throw Error("INVALID_RAW_STORAGE_REQUIRED_KEY");
