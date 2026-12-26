@@ -467,7 +467,13 @@ function keywordSearchCatalog(){
     engine.category==="keyword"||engine.category==="design");
 }
 function engineListForCurrentTab(){
-  if(state.tab==="reverse")return JingSouReverseOrder.arrange(jingsouVisibleEngines(ENGINE_CATALOG.concat(state.customEngines),state.hiddenEngineKeys),state.reverseEngineOrder);
+  if(state.tab==="reverse"){
+    const reverseEngines=jingsouVisibleEngines(ENGINE_CATALOG.concat(state.customEngines),state.hiddenEngineKeys)
+      .filter(engine=>engine.category==="reverse");
+    const byId=new Map(reverseEngines.map(engine=>[engine.id,engine]));
+    return JingSouReverseBrand.flatten(reverseEngines,state.reverseEngineOrder,state.reverseBrandOrder)
+      .map(id=>byId.get(id)).filter(Boolean);
+  }
   const keywordEngines=keywordSearchCatalog().filter(engine=>
     state.keywordSiteCategory==="all"||engine.category===state.keywordSiteCategory);
   return JingSouReverseBrand.arrangeKeywordEngines(keywordEngines,state.reverseBrandOrder,state.reverseEngineOrder);

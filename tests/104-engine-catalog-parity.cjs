@@ -142,6 +142,9 @@ A.equal(recentHealth[0].avgFirstResultMs,400);
 A.equal(recentHealth[0].avgResults,2);
 const popupSource=fs.readFileSync(require.resolve('../popup.js'),'utf8');
 A.match(popupSource,/JingSouReverseBrand\.arrangeKeywordEngines/);
+A.match(popupSource,/JingSouReverseBrand\.flatten\(reverseEngines,state\.reverseEngineOrder,state\.reverseBrandOrder\)/,
+ 'reverse-image popup must apply brand and regional order, not the legacy flat sorter');
+A.match(popupSource,/filter\(engine=>engine\.category==="reverse"\)/);
 A.match(popupSource,/state\.reverseBrandOrder/);
 const brandModel=require('../reverse-brand-order.js');
 const sampleEngines=[
@@ -162,6 +165,15 @@ A.deepEqual(keywordSorted.map(x=>x.id),
 A.deepEqual(brandModel.normalize(['bing','google','bing']),['bing','google','yandex','pinterest']);
 A.deepEqual(brandModel.flatten(sampleEngines,sampleEngines.map(x=>x.id),['bing','google','yandex','pinterest']).slice(0,4),
  ['bing-visual','bing-visual-us','google-lens','google-lens-jp']);
+const defaultReverseOrder=brandModel.flatten(sampleEngines,
+ ['google-lens','google-lens-jp','bing-visual','bing-visual-us','yandex-kz','yandex-tr','yandex','pinterest-lens','pinterest-lens-us','tineye'],
+ ['google','bing','yandex','pinterest']);
+A.deepEqual(defaultReverseOrder.slice(0,10),
+ ['google-lens','google-lens-jp','bing-visual','bing-visual-us','yandex-kz','yandex-tr','yandex','pinterest-lens','pinterest-lens-us','tineye'],
+ 'reverse-image list respects brand order and Yandex KZ/Turkey regional order');
+const turkeyFirstOrder=brandModel.movePreferred(defaultReverseOrder,sampleEngines,'yandex','yandex-tr');
+A.deepEqual(turkeyFirstOrder.slice(4,7),['yandex-tr','yandex-kz','yandex'],
+ 'manual Turkey preference moves Turkey to the first Yandex position without disturbing other brands');
 A.deepEqual(brandModel.movePreferred(sampleEngines.map(x=>x.id),sampleEngines,'yandex','yandex-tr').slice(4,7),
  ['yandex-tr','yandex','yandex-kz']);
 A.deepEqual(brandModel.moveBrand(['google','bing','yandex','pinterest'],'yandex',-1),
