@@ -133,16 +133,20 @@ for(const x of catalog){
 const healthModel=require('../engine-health.js');
 const healthNow=Date.now();
 const healthLogs=Array.from({length:5},(_,i)=>{
- const entry={status:'success',count:2,durationMs:1000,metrics:{firstResultMs:400,firstBatchAdded:2}};
+ const entry={status:'success',count:2,durationMs:1000,metrics:{pageLoadMs:180,firstResultMs:400,firstBatchAdded:2}};
  return {id:'ykz-'+i,engineId:'yandex-kz',createdAt:healthNow-i,healthObservation:healthModel.observation(entry)};
 });
 const recentHealth=healthModel.summarize([...healthLogs,{id:'old-y',engineId:'yandex-kz',createdAt:healthNow-healthModel.WINDOW_MS-1,healthObservation:healthModel.observation({status:'success',count:99})}],{now:healthNow});
 A.equal(recentHealth[0].attempts,5);
+A.equal(recentHealth[0].avgPageLoadMs,180);
+A.equal(recentHealth[0].pageLoadSamples,5);
 A.equal(recentHealth[0].avgFirstResultMs,400);
 A.equal(recentHealth[0].avgResults,2);
 const optionsSource=fs.readFileSync(require.resolve('../options.js'),'utf8');
 const optionsHtml=fs.readFileSync(require.resolve('../options.html'),'utf8');
 A.match(optionsSource,/近14天/,'regional performance metrics disclose the rolling 14-day window');
+A.match(optionsSource,/页面响应/,'regional metrics separately expose measured page-ready response time');
+A.match(background,/pageLoadMs=Math\\.max\\(0,Date\\.now\\(\\)-navigationStartedAt\\)/,'page-ready latency is measured separately from first-result latency');
 A.match(optionsSource,/暂无满足条件的地区/,'recommendation state does not mislabel a stability failure as insufficient samples');
 A.doesNotMatch(optionsSource,/性能推荐：样本不足/,'recommendation fallback no longer confuses insufficient samples with stability rejection');
 A.match(optionsHtml,/成功率不低于 60%/,'recommendation threshold is visible to users');

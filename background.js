@@ -780,7 +780,7 @@ function recordEngineDiagnostic(entry) {
       ?entry.searchStrategy:"unknown";
     if (entry.metrics && typeof entry.metrics === "object") {
       safe.metrics = {};
-      for (const key of ["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex","parsed","merged","firstResultMs","firstBatchParsed","firstBatchAdded","firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages","fileInputs","eligibleInputs","rankedInputs","entryControls","handoffAttempted","fileInputAccepted","probeComplete","probeIncomplete","truncated","scopeCount","scannedNodes","scannedFrames","excludedCrossOriginFrames","excludedUnreadableFrames","excludedFrames","googleUploadModalCount","googleUploadModalTriggerCount","googleUploadModalScoped","googleUploadModalInputAssociated","observed"]) {
+      for (const key of ["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex","parsed","merged","pageLoadMs","firstResultMs","firstBatchParsed","firstBatchAdded","firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages","fileInputs","eligibleInputs","rankedInputs","entryControls","handoffAttempted","fileInputAccepted","probeComplete","probeIncomplete","truncated","scopeCount","scannedNodes","scannedFrames","excludedCrossOriginFrames","excludedUnreadableFrames","excludedFrames","googleUploadModalCount","googleUploadModalTriggerCount","googleUploadModalScoped","googleUploadModalInputAssociated","observed"]) {
         const n = Number(entry.metrics[key]);
         // Preserve genuine long upload/CBIR waits: a 126-second failure must
         // not be exported as 100 seconds. Counts remain bounded separately.
@@ -3195,7 +3195,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     let workerTab;
     let isolated = false;
     const startedAt = Date.now();
-    let firstResultMs=0,firstBatchParsed=0,firstBatchAdded=0;
+    let pageLoadMs=0,firstResultMs=0,firstBatchParsed=0,firstBatchAdded=0;
     let firstBatchCollectionMs=0,lastBatchDurationMs=0;
     let searchStrategy=engine.mode==="assist"?"upload-preparing":"adaptive-direct";
     engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "searching" };
@@ -3205,12 +3205,14 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const webCheck=JingSouEngineCapabilities.preflight(engine,input);
       if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
       safePoint(checkpoint??{stage:"before-engine-navigation"});
+      const navigationStartedAt=Date.now();
       const created = await createCollectorTab(buildEngineUrl(engine, input), taskId, `${groupTitle} · 搜索`);
       workerTab = created.tab;
       resultData.engineTabs[engine.id] = workerTab.id;
       traceCollectorTab(workerTab.id,taskId,engine.id);
       isolated = created.isolated;
       const pageLoadCompleted=await waitForTabReady(workerTab.id,engine.mode==="assist"?25000:14000);
+      if(pageLoadCompleted)pageLoadMs=Math.max(0,Date.now()-navigationStartedAt);
       if(!pageLoadCompleted){
         engineStatuses[engine.id]={...engineStatuses[engine.id],
           pageLoadWarning:"PAGE_LOAD_TIMEOUT",stage:"PAGE_LOAD_TIMEOUT_CONTINUED"};
@@ -3332,7 +3334,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       if(!added&&!parsed&&(["google","bing","yandex","pinterest","sogou"].includes(JingSouEngineCapabilities.describe(engine).family)||engine.id==="baidu"))throw Error("NO_RESULTS");
       stage = "MERGED";
       const totalSearchMs=Date.now()-startedAt;
-      const performanceMetrics={...snapshot,parsed,merged:added,firstResultMs,firstBatchParsed,
+      const performanceMetrics={...snapshot,parsed,merged:added,pageLoadMs,firstResultMs,firstBatchParsed,
         firstBatchAdded,firstBatchCollectionMs,lastBatchDurationMs,
         totalSearchMs,totalPages:continuation.visitedPages};
       let liveResultEvidenceRefs=[];
@@ -3389,7 +3391,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           if(recovered.length){
             const totalSearchMs=Date.now()-startedAt;
             if(!firstResultMs&&recoveredAdded>0){firstResultMs=totalSearchMs;firstBatchParsed=recovered.length;firstBatchAdded=recoveredAdded;}
-            const performanceMetrics={firstResultMs,firstBatchParsed,firstBatchAdded,
+            const performanceMetrics={pageLoadMs,firstResultMs,firstBatchParsed,firstBatchAdded,
               firstBatchCollectionMs,lastBatchDurationMs,totalSearchMs,totalPages:1};
             engineStatuses[engine.id]={...engineStatuses[engine.id],
               status:"done",stage:"AUTO_READ_RECOVERED",
@@ -3440,7 +3442,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const unreachable=engine.id==="yandex-ge"&&/ERR_|NET::|network|unreachable|timed out|timeout|无法访问|cannot access|SEARCH_TAB_REMOVED/i.test(reason);
       const retained=[...collected.values()].some(item=>item.engineId===engine.id);
       const totalSearchMs=Date.now()-startedAt;
-      const performanceMetrics={...snapshot,firstResultMs,firstBatchParsed,firstBatchAdded,
+      const performanceMetrics={...snapshot,pageLoadMs,firstResultMs,firstBatchParsed,firstBatchAdded,
         firstBatchCollectionMs,lastBatchDurationMs,totalSearchMs,
         totalPages:Number(engineStatuses[engine.id]?.page)||0};
       let failureEvidenceRefs=[];

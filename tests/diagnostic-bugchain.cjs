@@ -106,10 +106,11 @@ function report(events,logs=[]) {
   console.log('PASS probe completeness and allowlisted frame failure reasons survive BugChain serialization without raw URL leakage');
 }
 {
-  const sourceMetrics={googleUploadModalCount:2,googleUploadModalTriggerCount:1,
+  const sourceMetrics={pageLoadMs:850,googleUploadModalCount:2,googleUploadModalTriggerCount:1,
     googleUploadModalInputAssociated:true,excludedUnreadableFrames:3};
   const full=report([event('GOOGLE_UPLOAD_PROBE','failed',100,{metrics:sourceMetrics,errorCode:'UPLOAD_CONTROL_AMBIGUOUS'})]);
   const roundTrip=full.chains[0].timeline[0].metrics;
+  A.equal(roundTrip.pageLoadMs,850);
   A.equal(roundTrip.googleQdEQIcPopupCount,2);
   A.equal(roundTrip.googleTAPGcTriggerCount,1);
   A.equal(roundTrip.googleFileControlAssociated,true);

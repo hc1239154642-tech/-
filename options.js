@@ -1370,10 +1370,11 @@ function renderReverseBrandManager(){
   select.addEventListener("change",()=>void savePreferredReverseEngine(brand,select.value));
   const metric=document.createElement("small");metric.className="reverse-brand-metric";
   const stats=engineHealth[preferred]||{},attempts=Number(stats.attempts)||0,successes=Number(stats.counts?.success??stats.successes)||0,samples=Number(stats.firstSamples??stats.firstResultSamples)||0;
+  const avgPageLoad=stats.avgPageLoadMs??null;
   const avg=stats.avgFirstResultMs??(samples?Math.round((Number(stats.totalFirstResultMs)||0)/samples):null);
   const avgDuration=stats.avgDurationMs??(attempts?Math.round((Number(stats.totalDurationMs)||0)/attempts):null);
   const avgResults=stats.avgResults??(attempts?((Number(stats.totalResults)||0)/attempts).toFixed(1):null);
-  metric.textContent=(enabledReverseEngines.includes(preferred)?"已启用":"当前未启用")+" · 近14天 · "+(attempts?("有效尝试 "+attempts+" · 成功率 "+Math.round(successes/attempts*100)+"% · 首图 "+(avg?avg+" ms":"样本不足")+" · 完成 "+(avgDuration?avgDuration+" ms":"—")+" · 平均结果 "+(avgResults??"—")):"尚无性能样本");
+  metric.textContent=(enabledReverseEngines.includes(preferred)?"已启用":"当前未启用")+" · 近14天 · "+(attempts?("有效尝试 "+attempts+" · 成功率 "+Math.round(successes/attempts*100)+"% · 页面响应 "+(avgPageLoad?avgPageLoad+" ms":"样本不足")+" · 首图 "+(avg?avg+" ms":"样本不足")+" · 完成 "+(avgDuration?avgDuration+" ms":"—")+" · 平均结果 "+(avgResults??"—")):"尚无性能样本");
   const rec=recommendations[brand];
   const recLabel=document.createElement("small");recLabel.className="reverse-brand-recommendation";
   recLabel.textContent=rec?.engineId?("性能推荐："+(engines.find(e=>e.id===rec.engineId)?.name||rec.engineId)+" · 首图 "+rec.avgFirstResultMs+" ms · 成功率 "+Math.round(rec.successRate*100)+"% · 平均结果 "+rec.avgResults):"性能推荐：暂无满足条件的地区（至少 5 次有效首图样本且成功率不低于 60%）";

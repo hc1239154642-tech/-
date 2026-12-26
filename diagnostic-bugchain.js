@@ -10,7 +10,7 @@
 const LIMIT_EVENTS=1000,LIMIT_LOGS=500;
 const booleanKeys=["googleFileControlAssociated"];
 const numericKeys=["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex",
- "parsed","merged","firstResultMs","firstBatchParsed","firstBatchAdded",
+ "parsed","merged","pageLoadMs","firstResultMs","firstBatchParsed","firstBatchAdded",
  "firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages",
  "sourceBytes","uploadBytes","sourceWidth","sourceHeight","uploadWidth","uploadHeight","normalized","dimensionsVerified","fileInputs","eligibleInputs","rankedInputs","entryControls","handoffAttempted","fileInputAccepted","probeComplete","probeIncomplete","truncated","scopeCount","scannedNodes","scannedFrames","excludedCrossOriginFrames","excludedUnreadableFrames","excludedFrames","googleUploadModalCount","googleUploadModalTriggerCount","googleUploadModalScoped","googleUploadModalInputAssociated","observed","queueWaitMs","pinterestEntryClicks","pinterestRedClicks","pinterestCameraClicks","kzEntryClicks","entryRebound","recoveryCandidates","recoveryRejected","rotationAngle","originalWidth","originalHeight","rotatedWidth","rotatedHeight","googleQdEQIcPopupCount","googleTAPGcTriggerCount","unreadableIframeCount"];
 function localMinuteStamp(date=new Date()){
