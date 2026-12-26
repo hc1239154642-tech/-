@@ -105,3 +105,17 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  A.match(source,/engine\.category !== "reverse"\) return state\.searchValue/);
  A.match(source,/engine\.category!==state\.engineCategory\?openEnginePage\(engine\):retryEngine\(engine\)/);
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+{
+ const source=fs.readFileSync('gallery.js','utf8');
+ const categoryStart=source.indexOf('function textTaskCategory('),categoryEnd=source.indexOf('\nasync function renderSourceConsole()',categoryStart);
+ A.ok(categoryStart>=0&&categoryEnd>categoryStart,'gallery task category projection exists');
+ const category=new Function(source.slice(categoryStart,categoryEnd)+'\nreturn textTaskCategory;')();
+ A.equal(category('task','keyword'),'text','existing keyword tasks still show keyword and design engines together');
+ A.equal(category('task','design'),'text','existing design tasks keep the combined text/material engine list');
+ A.equal(category('task','reverse'),'reverse','reverse tasks remain reverse-only by default');
+ A.equal(category('reverse','keyword'),'reverse','explicit reverse selector works from a keyword task');
+ const retryStart=source.indexOf('async function retryEngine(engine,options={})'),retryEnd=source.indexOf('\n\nfunction refreshGalleryTextFilterState()',retryStart);
+ A.ok(retryStart>=0&&retryEnd>retryStart,'gallery retry path remains testable');
+ A.match(source.slice(retryStart,retryEnd),/selectedSnapshot===JSON\.stringify\(\[\.\.\.state\.selected\]\)/,'cross-category selected image is fenced against selection changes');
+}
