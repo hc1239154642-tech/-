@@ -210,3 +210,10 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  }]});
  A.deepEqual(logReport.chains[0].timeline[0].mismatchFields,fields.slice(0,5),'diagnostic log preserves mismatch fields too');
 }
+
+{
+ const backgroundSource=fs.readFileSync('background.js','utf8');
+ A.match(backgroundSource,/const retryFailureStage=failureCode==="ENGINE_RUN_COMMIT_READBACK_MISMATCH"\?failureCode:"ENGINE_RETRY_PIPELINE_FAILED"/);
+ A.match(backgroundSource,/stage:retryFailureStage,status:"failed"/);
+ A.match(backgroundSource,/mismatchFields:Array\.isArray\(error\.details\)\?error\.details:\[\]/);
+}
