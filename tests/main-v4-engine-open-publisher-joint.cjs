@@ -100,10 +100,14 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  A.deepEqual(calls,['google-lens','broken','google-lens-jp'],'group action submits every engine independently');
  A.equal(accepted,false,'one failed engine does not cancel the remaining group pages');
  A.match(summary.textContent,/2\/3/,'group result reports partial submission without claiming all passed');
- const categorySource=source.slice(source.indexOf('const categoryMode=$("#engineStripCategory")'),source.indexOf('const matches=',source.indexOf('const categoryMode=$("#engineStripCategory")'));
+ const categoryStart=source.indexOf('const categoryMode=$("#engineStripCategory")');
+ A.ok(categoryStart>=0,'gallery exposes the explicit engine category selector');
  A.match(categorySource,/categoryMode/);
  A.match(source,/engine\.category !== "reverse"\) return state\.engineCategory==="reverse"\?"":state\.searchValue/);
- A.match(source,/engine\.category!==state\.engineCategory\?openEnginePage\(engine\):retryEngine\(engine\)/);
+ A.match(source,/async function openEngineGroup\(name,items\)/,'group action is independently available');
+ A.match(source,/openButton\.addEventListener\('click',event=>\{event\.preventDefault\(\);event\.stopPropagation\(\);void openEngineGroup\(name,items\);\}\)/,'group action is separate from tile gestures');
+ A.match(source,/void retryEngine\(engine\)/,'right-click tile preserves the established retry action');
+ A.match(source,/engine\.category===state\.engineCategory\)return retryEngine\(engine\)/,'same-category missing-page fallback still uses retry');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
 {
