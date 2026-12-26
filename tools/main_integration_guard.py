@@ -1813,8 +1813,10 @@ AUTHORIZED = {
     'group-settings-transfer.js': {
         'before': ('100644', '15bb65aea7c443259fecf671c208177012148627'),
         'after': ('100644', 'b47658e78e4606fb0342fb1fcadd56d740ef5189'),
-        'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', 'c08d7b0c3fd8e0a0472174cce6e6aebe4b6d4c20'),
+        'tests': [
+            {'path': 'tests/main-v4-group-registry-product-dom.py', 'blob': ('100644', 'c08d7b0c3fd8e0a0472174cce6e6aebe4b6d4c20')},
+            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '24c900c8fdaaaf3aac237f9738880b0b16935193')},
+        ],
 
 
 
@@ -1950,7 +1952,10 @@ AUTHORIZED = {
     },
     'options.js': {
         'after': ('100644', 'f05786a814a4c054029464255fc54a5326b6719b'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '031340831fa217b64a3bcfdd839e8ed0c279ec89')}],
+        'tests': [
+            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '031340831fa217b64a3bcfdd839e8ed0c279ec89')},
+            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '24c900c8fdaaaf3aac237f9738880b0b16935193')},
+        ],
     },
     'group-management.html': {
         'before': ('100644', '91654245290a01d6011090b6ac64b5607a617b97'),
