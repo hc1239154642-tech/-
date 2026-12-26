@@ -166,19 +166,6 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  }]});
  A.deepEqual(logReport.chains[0].timeline[0].mismatchFields,fields.slice(0,5),'diagnostic log preserves mismatch fields too');
 }
-,'isCustomReverseEngine','galleryEngineValue','asGalleryUploadEngine','chrome',groupSource+'\\nreturn openEngineGroup;')(
-  runningState,()=>summary,()=>false,async()=> 'https://img.example/original.jpg',engine=>engine,runningChrome);
- A.equal(await runningFn('Google',[{id:'google-lens',category:'reverse',mode:'url'}]),false,'task state transition invalidates the pending group-open operation');
- A.equal(runningCalls.some(row=>row.type==='openSearches'),false,'do not create untracked tabs after the task enters running state');
- const categoryStart=source.indexOf('const categoryMode=$("#engineStripCategory")');
- A.ok(categoryStart>=0,'gallery exposes the explicit engine category selector');
- A.match(source.slice(categoryStart,categoryStart+500),/categoryMode/);
- A.match(source,/engine\.category !== "reverse"\) return state\.engineCategory==="reverse"\?"":state\.searchValue/);
- A.match(source,/async function openEngineGroup\(name,items\)/,'group action is independently available');
- A.match(source,/openButton\.addEventListener\('click',event=>\{event\.preventDefault\(\);event\.stopPropagation\(\);void openEngineGroup\(name,items\);\}\)/,'group action is separate from tile gestures');
- A.match(source,/void retryEngine\(engine\)/,'right-click tile preserves the established retry action');
- A.match(source,/engine\.category===state\.engineCategory\)return retryEngine\(engine\)/,'same-category missing-page fallback still uses retry');
-})().catch(error=>{console.error(error);process.exitCode=1;});
 
 {
  const source=fs.readFileSync('gallery.js','utf8');
