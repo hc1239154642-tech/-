@@ -89,6 +89,8 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
   state,()=>({checked:true}),image=>image.id,async()=> 'data:image/png;base64,AA==',()=>false);
  A.equal(await valueFn({id:'google-lens',category:'reverse',mode:'url'}),'https://img.example/original.jpg','reverse search reads the selected gallery image even when the source task was keyword search');
  A.equal(await valueFn({id:'yandex-kz',category:'reverse',mode:'url'}),'data:image/png;base64,AA==','file-only reverse engines still receive a prepared image');
+ state.engineCategory='reverse';
+ A.equal(await valueFn({id:'google-images',category:'keyword',mode:'keyword'}),'','do not treat a reverse-image source URL as a keyword query');
  const groupSource=extract('async function openEngineGroup(name,items){','async function renderSourceConsole()');
  const stateForGroup={taskId:'T',taskCreatedAt:9};
  const summary={textContent:''},calls=[];
