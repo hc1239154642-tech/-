@@ -780,6 +780,19 @@ function isYandexSearchHost(host) {
   return host === "ya.ru" || /^(?:www\.)?yandex\.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(host);
 }
 
+function safeInitFailureCode(error){
+ const explicit=String(error?.code||"").toUpperCase();
+ if(/^[A-Z][A-Z0-9_]{2,60}$/.test(explicit)){
+  if(/^(?:UPLOAD_|TASK_|SEARCH_|RESULT_|NETWORK_|FETCH_|COLLECT_|PERMISSION_|ERR_)/.test(explicit))return explicit;
+  return "INIT_"+explicit;
+ }
+ const name=String(error?.name||"").toUpperCase();
+ if(name==="TYPEERROR")return "INIT_TYPE_ERROR";
+ if(name==="NOTALLOWEDERROR")return "INIT_NOT_ALLOWED";
+ if(name==="ABORTERROR")return "INIT_ABORTED";
+ return "INIT_ERROR";
+}
+
 function recordEngineDiagnostic(entry) {
   // Timestamp the observation, not the eventual storage write. A blocked
   // diagnostic queue must not make an old attempt look newer than a retry.
@@ -3337,6 +3350,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       return !isCancelled()&&galleryTabs.get(galleryTab.id)===taskId&&!cancelledInitialSearchKeys.has(initialTaskKey)&&globalSearchManager.isTaskCurrent(taskId,searchGeneration);
     };
     let stage = "INIT";
+    let failurePhase = "START";
     let snapshot = null;
     let yandexFirstImages=[],uploadSession=null;
     let workerTab;
@@ -3349,15 +3363,20 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     await publish(true);
     try {
       if(!await taskCurrent())throw Error("TASK_CHANGED");
+      failurePhase="ENGINE_PREFLIGHT";
       const webCheck=JingSouEngineCapabilities.preflight(engine,input);
       if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
+      failurePhase="SAFE_POINT";
       safePoint(checkpoint??{stage:"before-engine-navigation"});
       const navigationStartedAt=Date.now();
+      failurePhase="COLLECTOR_TAB_CREATE";
       const created = await createCollectorTab(buildEngineUrl(engine, input), taskId, `${groupTitle} · 搜索`);
       workerTab = created.tab;
       resultData.engineTabs[engine.id] = workerTab.id;
+      failurePhase="COLLECTOR_TAB_TRACE";
       await traceCollectorTab(workerTab.id,taskId,engine.id);
       isolated = created.isolated;
+      failurePhase="COLLECTOR_PAGE_READY";
       const pageLoadCompleted=await waitForTabReady(workerTab.id,engine.mode==="assist"?25000:14000);
       if(pageLoadCompleted)pageLoadMs=Math.max(0,Date.now()-navigationStartedAt);
       if(!pageLoadCompleted){
@@ -3581,7 +3600,10 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         ?identifyCollectionFailure(snapshot,0,0,0)
         :stage==="FILE_INPUT_SET"?"UPLOAD_NOT_CONFIRMED"
         :stage==="RESULT_READY"?"RESULT_PARSE_EMPTY"
-        :stage==="PAGE_LOADED"?"UPLOAD_FAILED":"TASK_FAILED");
+        :stage==="PAGE_LOADED"?"UPLOAD_FAILED":stage==="INIT"?safeInitFailureCode(error):"TASK_FAILED");
+      if(stage==="INIT")
+        void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,
+          stage:"ENGINE_INIT_"+failurePhase+"_FAILED",status:"failed",durationMs:Date.now()-startedAt,errorCode:diagnosis}]);
       if(engine.id.startsWith("google-lens")&&shouldAutoUploadLocalImage(engine,input))
         void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,
           stage:"GOOGLE_UPLOAD_PIPELINE_FAILED",status:"failed",durationMs:Date.now()-startedAt,errorCode:diagnosis}]);
