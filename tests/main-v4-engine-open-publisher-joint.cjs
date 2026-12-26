@@ -102,7 +102,7 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  A.match(summary.textContent,/2\/3/,'group result reports partial submission without claiming all passed');
  const categorySource=source.slice(source.indexOf('const categoryMode=$("#engineStripCategory")'),source.indexOf('const matches=',source.indexOf('const categoryMode=$("#engineStripCategory")'));
  A.match(categorySource,/categoryMode/);
- A.match(source,/engine\.category !== "reverse"\) return state\.searchValue/);
+ A.match(source,/engine\.category !== "reverse"\) return state\.engineCategory==="reverse"\?"":state\.searchValue/);
  A.match(source,/engine\.category!==state\.engineCategory\?openEnginePage\(engine\):retryEngine\(engine\)/);
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
