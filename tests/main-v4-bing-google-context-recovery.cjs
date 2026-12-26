@@ -326,3 +326,28 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  A.equal(JSON.stringify(groupReadFailure.events).includes('private Chrome error'),false);
  console.log('PASS absent placement and Chrome group-read exceptions produce finite privacy-safe diagnostic reasons');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+
+// INIT errors often arrive as Error("TASK_CHANGED: ...") without an .code
+// property. Keep only a leading allowlisted token; never copy arbitrary prose.
+(()=>{
+ const background=fs.readFileSync('background.js','utf8');
+ const start=background.indexOf('function safeInitFailureCode(error){');
+ const end=background.indexOf('\nfunction recordEngineDiagnostic(',start);
+ A.ok(start>=0&&end>start,'production safeInitFailureCode source boundary');
+ const safeInitFailureCode=new Function(background.slice(start,end)+'\nreturn safeInitFailureCode;')();
+ A.equal(safeInitFailureCode(new Error('TASK_CHANGED: task generation changed')),'TASK_CHANGED');
+ A.equal(safeInitFailureCode(new Error('ORIGINAL_TASK_WINDOW_UNAVAILABLE')),'ORIGINAL_TASK_WINDOW_UNAVAILABLE');
+ A.equal(safeInitFailureCode(new Error('UPLOAD_TARGET_HOST_MISMATCH: redirected provider host')),'UPLOAD_TARGET_HOST_MISMATCH');
+ const explicit=new Error('message should not override explicit code');explicit.code='FETCH_FAILED';
+ A.equal(safeInitFailureCode(explicit),'FETCH_FAILED');
+ A.equal(safeInitFailureCode(new TypeError('private runtime detail')),'INIT_TYPE_ERROR');
+ A.equal(safeInitFailureCode(new Error('private runtime detail https://private.example/path?token=secret')),'INIT_ERROR',
+  'unclassified prose and URL data must not leak into INIT diagnostics');
+ const event= require('../diagnostic-bugchain').normalizeEvent({
+  taskId:'task-init-window',engineId:'bing-visual',stage:'ENGINE_INIT_FAILED',status:'failed',
+  errorCode:safeInitFailureCode(new Error('ORIGINAL_TASK_WINDOW_UNAVAILABLE')),createdAt:1700000000000
+ });
+ A.equal(event.errorCode,'ORIGINAL_TASK_WINDOW_UNAVAILABLE','BugChain must retain the bounded original-window code');
+ console.log('PASS INIT failure codes preserve leading safe tokens and redact arbitrary error prose');
+})();
