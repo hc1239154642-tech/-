@@ -2799,7 +2799,7 @@ AUTHORIZED = {
         'before': ('100644', '90fe57056fb364b4c64aad214ac13eb72a714645'),
         'after': ('100644', 'd68f5fbcbfaa9dcc07c64c7326ca643ca8b79202'),
         'test': 'tests/104-engine-catalog-parity.cjs',
-        'test_blob': ('100644', '670b661a878a0947044caa8600b80df906aa83f0'),
+        'test_blob': ('100644', 'd68f5fbcbfaa9dcc07c64c7326ca643ca8b79202'),
 
 
 
