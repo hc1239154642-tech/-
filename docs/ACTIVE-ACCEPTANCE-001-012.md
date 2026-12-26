@@ -1,6 +1,6 @@
 ## 2026-12-26｜PR102-BATCH-137｜品牌优先、地区择优与性能推荐接线
 
-- **精确 PR 源码 HEAD**：`b42f9a66cf6dfbcf6afbbb587417ac39867aea1b`；PR #102 OPEN / DRAFT / 未合并；Manifest 4.0.0.28。该记录追加在唯一活动验收台账顶部，历史记录及 I01–I12 / RAW 原始记录不改写。
+- **精确生产/测试源码 HEAD**：`b42f9a66cf6dfbcf6afbbb587417ac39867aea1b`；其后当前 PR HEAD `13574b4801ed59f176f415201c29fba670eed23e` 仅追加本验收记录并同步 Guard 台账 Blob pin，未改生产源码或测试逻辑。PR #102 OPEN / DRAFT / 未合并；Manifest 4.0.0.28。历史记录及 I01–I12 / RAW 原始记录不改写。
 - **默认安装与品牌层级**：首次安装反向搜图默认顺序 Google → Bing → Yandex → Pinterest；每品牌默认启用一个入口：Google Lens、Bing Visual、Yandex KZ、Pinterest Lens。品牌顺序 `reverseBrandOrder`、品牌内地区顺序 `reverseEngineOrder`、品牌常用入口 `preferredReverseEngines` 分别持久化。Yandex KZ 与 TR 保留为两个独立地区入口，默认 KZ 在前、TR 在后。
 - **用户控制与迁移**：设置页支持品牌排序、品牌内地区排序、单地区启停、品牌批量启停及常用入口手动覆盖；采用推荐只调整常用入口并确保该入口启用，不自动关闭/隐藏其他地区。旧用户仅在精确识别为工厂默认顺序时迁移；自定义顺序、启用选择及已选 Yandex 地区保留。原始配置快照、导入、导出、恢复均携带品牌顺序和常用入口字段。
 - **统一调用**：弹出面板、图库来源管理器及关键词图片搜索使用同一品牌顺序和地区排序映射；排序在反向搜图与关键词图片搜索入口保持一致。启用集合继续存放于统一本地 `enabled` 对象的分类数组（reverse / keyword），不以关闭一种搜索类型误关闭另一种类型。
