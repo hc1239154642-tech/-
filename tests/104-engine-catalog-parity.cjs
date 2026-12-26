@@ -329,3 +329,30 @@ A.deepEqual([...runSelectionAction(['bing-visual'], 'all')].sort(), ['bing-visua
 A.deepEqual([...runSelectionAction(['bing-visual','google-lens'], 'invert')].sort(), ['bing-visual','google-lens-jp'].sort(), 'invert toggles visible IDs and preserves hidden selections');
 A.deepEqual([...runSelectionAction(['bing-visual','google-lens'], 'clear')], ['bing-visual'], 'clear removes visible selections only');
 }
+
+
+// The read-only reverse catalog renders independently before editable managers can fail.
+{
+ const source=fs.readFileSync('options.js','utf8');
+ const start=source.indexOf('function renderBuiltinReverseCatalog(){');
+ const end=source.indexOf('\nfunction render() {',start);
+ A.ok(start>=0&&end>start,'read-only reverse catalog renderer exists');
+ const nodes={
+  '#builtinReverseCount':{textContent:''},
+  '#builtinReverseList':{children:[],replaceChildren(...rows){this.children=rows;}}
+ };
+ const documentMock={createElement:()=>({className:'',textContent:'',append(){}})};
+ const catalog=[{id:'google-lens',name:'Google Lens',category:'reverse',mode:'url',template:'https://lens.google.com/uploadbyurl?url={imageUrl}'},{id:'bing-visual',name:'Bing Visual',category:'reverse',mode:'assist',home:'https://www.bing.com/images'}];
+ const renderer=new Function('ENGINE_CATALOG','$','document',source.slice(start,end)+'\nreturn renderBuiltinReverseCatalog;')(
+  catalog,selector=>nodes[selector],documentMock);
+ renderer();
+ A.equal(nodes['#builtinReverseCount'].textContent,'（2）');
+ A.equal(nodes['#builtinReverseList'].children.length,2);
+ A.equal(nodes['#builtinReverseList'].children[0].className,'custom-item builtin-reverse-item');
+ const missing=new Function('ENGINE_CATALOG','$','document',source.slice(start,end)+'\nreturn renderBuiltinReverseCatalog;')(
+  catalog,()=>null,documentMock);
+ A.doesNotThrow(()=>missing(),'missing optional DOM does not break the other settings page');
+ const renderStart=source.indexOf('function render() {'),renderEnd=source.indexOf('\nfunction ',renderStart+1);
+ const renderBody=source.slice(renderStart,renderEnd);
+ A.ok(renderBody.indexOf('renderBuiltinReverseCatalog();')<renderBody.indexOf('renderBuiltinManager();'),'read-only catalog is populated before optional editable managers');
+}
