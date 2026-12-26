@@ -703,19 +703,61 @@ function bindEngineTileGestures(button,engine){
 
 async function openEngineGroup(name,items){
  const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
- const current=()=>!!taskId&&state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
+ const sourceImage=state.sourceImage,searchValue=state.searchValue,selected=JSON.stringify([...state.selected]);
+ const current=()=>!!taskId&&state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt&&
+  sourceImage===state.sourceImage&&searchValue===state.searchValue&&selected===JSON.stringify([...state.selected]);
  if(!current()){$("#summary").textContent="当前图库没有有效任务，无法把搜索页加入原分组";return false;}
  const engines=(Array.isArray(items)?items:[]).filter(engine=>engine&&typeof engine.id==="string");
  if(!engines.length){$("#summary").textContent="当前分组没有可打开的搜索引擎";return false;}
- const outcomes=await Promise.allSettled(engines.map(engine=>openEnginePage(engine)));
+ const buckets=new Map();let accepted=0,failed=0;
+ for(const engine of engines){
+  if(!current())return false;
+  if(!isCustomReverseEngine(engine)&&["reverse","keyword"].includes(engine.category)){
+   try{
+    const focus=await chrome.runtime.sendMessage({type:"focusGalleryEnginePage",taskId,createdAt,engineId:engine.id});
+    if(!current())return false;
+    if(focus?.ok&&(focus.focused||focus.busy)){accepted++;continue;}
+    if(!focus?.ok){failed++;continue;}
+   }catch{failed++;continue;}
+  }
+  const key=[isCustomReverseEngine(engine)?"custom":"builtin",engine.category,engine.mode||"default"].join(":");
+  if(!buckets.has(key))buckets.set(key,[]);
+  buckets.get(key).push(engine);
+ }
+ if(state.running&&buckets.size){
+  failed+=[...buckets.values()].reduce((n,rows)=>n+rows.length,0);
+  $("#summary").textContent="当前任务仍在执行：已聚焦 "+accepted+" 个已有搜索页；其余 "+failed+" 个入口待任务完成后打开，避免产生未登记标签页";
+  return false;
+ }
+ const labels={reverse:"以图搜图",keyword:"关键词",design:"设计素材"};
+ for(const rows of buckets.values()){
+  if(!current())return false;
+  const engine=rows[0];let value="";
+  try{value=await galleryEngineValue(engine);}catch{value="";}
+  if(!current())return false;
+  if(!value){failed+=rows.length;continue;}
+  try{
+   let response,opened=0;
+   if(isCustomReverseEngine(engine)){
+    response=await chrome.runtime.sendMessage({type:"openCustomReverseSearches",engineIds:rows.map(row=>row.id),
+     value,taskId,createdAt,groupTitle:"镜搜 · "+String(name||"搜索引擎")+" · "+(labels[engine.category]||engine.category)});
+    if(response?.ok===true&&Array.isArray(response.results))
+     opened=response.results.filter(row=>!["failed","cancelled"].includes(row.status)).length;
+   }else{
+    const prepared=rows.map(row=>asGalleryUploadEngine(row,value));
+    response=await chrome.runtime.sendMessage({type:"openSearches",engines:prepared,value,taskId,
+     groupTitle:String(name||"搜索引擎")+" · "+(labels[engine.category]||engine.category),background:false});
+    if(response?.ok===true)opened=Math.max(0,Math.min(rows.length,Number(response.count)||0));
+   }
+   if(!current())return false;
+   accepted+=opened;failed+=rows.length-opened;
+  }catch{failed+=rows.length;}
+ }
  if(!current())return false;
- const accepted=outcomes.filter(row=>row.status==="fulfilled"&&row.value===true).length;
- const failed=engines.length-accepted;
- $("#summary").textContent="分组“"+String(name||"")+"”：已提交 "+accepted+"/"+engines.length+
-  " 个搜索页入口到当前任务组"+(failed?"；未提交 "+failed+" 个，其他引擎不受影响":"")+"；已有页面优先聚焦，缺失页面按引擎独立启动";
- return accepted===engines.length;
+ $("#summary").textContent="分组“"+String(name||"")+"”：已打开或聚焦 "+accepted+"/"+engines.length+
+  " 个搜索页"+(failed?"；未完成 "+failed+" 个，其他引擎独立继续":"")+"；同类别、同交接模式批量建页并保留各自引擎身份";
+ return failed===0;
 }
-
 function textTaskCategory(mode,taskCategory){
  if(mode==="reverse")return "reverse";
  if(mode==="text")return "text";
