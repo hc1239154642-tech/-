@@ -697,7 +697,7 @@ function bindEngineTileGestures(button,engine){
    // Suppress the native menu only for the two explicit extension actions.
    event.preventDefault();
    if(event.ctrlKey){if(canCollect())void collectExistingEngineFromGallery(engine,false);return;}
-   void (engine.category!==state.engineCategory?openEnginePage(engine):retryEngine(engine));
+   void retryEngine(engine);
  });
 }
 
