@@ -30,12 +30,21 @@ A.deepEqual({...customizedPatch.preferredReverseEngines},{google:'google-lens',b
 A.equal(catalog.length,105);
 const turkish=catalog.find(x=>x.id==='yandex-tr');
 A.equal(turkish.home,'https://www.yandex.com.tr/gorsel/search');
-A.equal(turkish.template,'https://www.yandex.com.tr/gorsel/search?rpt=imageview&img_url={imageUrl}');
+A.equal(turkish.template,'https://yandex.com.tr/gorsel/search?rpt=imageview&img_url={imageUrl}');
 const canonical=catalog.find(x=>x.id==='yandex-kz'),alias=catalog.find(x=>x.id==='yandex-kz-reverse-images'),keyword=catalog.find(x=>x.id==='yandex-kz-images');
 A.ok(canonical&&alias&&keyword);
 A.equal(canonical.mode,'url');
 A.equal(canonical.home,'https://yandex.kz/images/');
 A.equal(canonical.template,'https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}');
+const manifest=JSON.parse(fs.readFileSync('manifest.json','utf8'));
+const uploadMatches=manifest.content_scripts.flatMap(script=>script.matches);
+for(const host of ['https://yandex.kz/*','https://www.yandex.kz/*','https://yandex.com.tr/*','https://www.yandex.com.tr/*'])
+ A.ok(uploadMatches.includes(host),'Yandex upload content script must cover '+host);
+const uploadRulesSandbox={};vm.runInNewContext(fs.readFileSync('adapters/upload-rules.js','utf8'),uploadRulesSandbox);
+A.equal(uploadRulesSandbox.JingSouUploadRules.hosts['yandex.kz'],'yandex-kz');
+A.equal(uploadRulesSandbox.JingSouUploadRules.hosts['www.yandex.kz'],'yandex-kz');
+A.equal(uploadRulesSandbox.JingSouUploadRules.hosts['yandex.com.tr'],'yandex-tr');
+A.equal(uploadRulesSandbox.JingSouUploadRules.hosts['www.yandex.com.tr'],'yandex-tr');
 A.equal(alias.legacyAliasOf,'yandex-kz');
 A.equal(alias.mode,'url');
 A.equal(context.jingsouVisibleEngines([canonical,alias],[]).map(x=>x.id).join(','),'yandex-kz');

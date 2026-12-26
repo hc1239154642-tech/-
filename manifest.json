@@ -138,7 +138,9 @@
         "https://uk.pinterest.com/*",
         "https://de.pinterest.com/*",
         "https://fr.pinterest.com/*",
-        "https://jp.pinterest.com/*"
+        "https://jp.pinterest.com/*",
+        "https://www.yandex.kz/*",
+        "https://www.yandex.com.tr/*"
       ],
       "js": [
         "adapters/upload-rules.js",
