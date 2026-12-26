@@ -2306,23 +2306,35 @@ function createSearchPageAPI(isCurrent=null){
     // Diagnostic-only probe after a strict context fence fails. It records an
     // opaque reference to a verified replacement Document; it never rebinds or resumes collection.
     contextProbe:async(tabId,expectedUrl,expectedDocumentId)=>{
+      const attemptCurrent=async()=>{
+        if(typeof isCurrent!=="function")return true;
+        try{return await isCurrent()===true;}catch{return false;}
+      };
+      if(!await attemptCurrent())return "ATTEMPT_CHANGED";
+      const owner=collectorTabOwners.get(tabId);
       const tab=await chrome.tabs.get(tabId).catch(()=>null);
+      if(!await attemptCurrent()||collectorTabOwners.get(tabId)!==owner)return "ATTEMPT_CHANGED";
       if(!tab||tab.id!==tabId)return "TAB_REMOVED";
       if(tab.pendingUrl)return "NAVIGATION_PENDING";
       if(tab.url!==expectedUrl)return "URL_CHANGED";
       if(tab.status!=="complete")return "PAGE_LOADING";
-      const owner=collectorTabOwners.get(tabId);
       try{
         const receipt=await ResourceCollector.executeBound(chrome,tabId,expectedUrl,()=>location.href,[]);
+        // A cancelled/replaced caller lease or tab owner must never let this
+        // late diagnostic write a Document ref into an abandoned attempt.
+        if(!await attemptCurrent()||collectorTabOwners.get(tabId)!==owner)return "ATTEMPT_CHANGED";
         if(typeof receipt?.documentId!=="string"||!receipt.documentId)return "DOCUMENT_UNREADABLE";
         if(expectedDocumentId&&receipt.documentId!==expectedDocumentId){
-          if(collectorTabOwners.get(tabId)===owner&&typeof traceCollectorDocument==="function"){
+          if(typeof traceCollectorDocument==="function"){
             try{traceCollectorDocument(tabId,receipt.documentId);}catch{}
           }
           return "DOCUMENT_REPLACED";
         }
         return "DOCUMENT_STABLE";
-      }catch{return "DOCUMENT_UNREADABLE";}
+      }catch{
+        if(!await attemptCurrent()||collectorTabOwners.get(tabId)!==owner)return "ATTEMPT_CHANGED";
+        return "DOCUMENT_UNREADABLE";
+      }
     },
     bindPage:bindSearchPage,
     collect:(tabId,engine,context)=>context?.singleRead===true

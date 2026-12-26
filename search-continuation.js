@@ -202,8 +202,8 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
     if(typeof api.contextProbe!=="function")return;
     try{
       const observed=await api.contextProbe(tabId,url,documentId);
-      if(["TAB_REMOVED","URL_CHANGED","NAVIGATION_PENDING","PAGE_LOADING","DOCUMENT_REPLACED","DOCUMENT_UNREADABLE"].includes(observed))contextPhase=observed;
-    }catch{contextPhase="PROBE_FAILED";}
+      if(["TAB_REMOVED","URL_CHANGED","NAVIGATION_PENDING","PAGE_LOADING","DOCUMENT_REPLACED","DOCUMENT_UNREADABLE","ATTEMPT_CHANGED"].includes(observed))contextPhase=observed;
+    }catch(error){contextPhase=/^(?:TASK_CHANGED|ATTEMPT_CHANGED)/.test(String(error?.message||error))?"ATTEMPT_CHANGED":"PROBE_FAILED";}
   };
   // Optional strict document fence supplied by the host; never silently
   // rebind a dynamic continuation to a reload of the same URL.
