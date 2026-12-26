@@ -8,12 +8,14 @@ for(const file of ['engines.js','search-engine-capabilities.js','search-result-r
   vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file});
 vm.runInContext(fs.readFileSync('initial-site-config.js','utf8'),context,{filename:'initial-site-config.js'});
 const catalog=vm.runInContext('ENGINE_CATALOG',context);
-const expectedDefaults=['google-lens','pinterest-lens','yandex','bing-visual'];
+const expectedDefaults=['google-lens','bing-visual','yandex','pinterest-lens'];
 A.deepEqual(Array.from(vm.runInContext('DEFAULT_ENABLED.reverse',context)),expectedDefaults);
 const initialDefaults=context.JingSouInitialSites.defaults;
 A.deepEqual(Array.from(initialDefaults.enabled.reverse),expectedDefaults);
 A.deepEqual(Array.from(initialDefaults.reverseEngineOrder.slice(0,4)),expectedDefaults);
-const migrated=context.JingSouInitialSites.migrateFactoryReverseDefaults({enabled:{reverse:['pinterest-lens-uk','pinterest-lens','pinterest-lens-us','pinterest-lens-de','pinterest-lens-fr','pinterest-lens-jp']},reverseEngineOrder:['google-lens','google-lens-hk','google-lens-jp','google-lens-uk','google-lens-de','yandex']});
+A.deepEqual(Array.from(initialDefaults.reverseBrandOrder),['google','bing','yandex','pinterest']);
+A.deepEqual({...initialDefaults.preferredReverseEngines},{google:'google-lens',bing:'bing-visual',yandex:'yandex-kz',pinterest:'pinterest-lens'});
+const migrated=context.JingSouInitialSites.migrateFactoryReverseDefaults({enabled:{reverse:['google-lens','pinterest-lens','yandex','bing-visual']},reverseEngineOrder:['google-lens','pinterest-lens','yandex','bing-visual','google-lens-hk','yandex-tr','yandex-kz','pinterest-lens-de','bing-visual-us']});
 A.deepEqual(Array.from(migrated.enabled.reverse),expectedDefaults);
 A.deepEqual(Array.from(migrated.reverseEngineOrder.slice(0,4)),expectedDefaults);
 const customized={enabled:{reverse:['pinterest-lens-jp','yandex-by']},reverseEngineOrder:['yandex-by','pinterest-lens-jp']};
