@@ -1388,6 +1388,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       const runtimeStatus=value=>["failed","cancelled","interrupted","partial"].includes(value)?value:
         value==="queued"?"pending":"searching";
       const options={
+        gallerySenderTabId:_sender.tab.id,
         isCurrent,
         onTabCreated:async(engine,tab)=>persist(current=>{
           const previous=current.engineStatuses?.[engine.id]||{};
@@ -1956,7 +1957,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
           await chrome.tabs.create({url, active: tabs.length === 0});
         tabs.push({tabId: tab.id, engineId: engine.id, engineName: engine.name, createdAt: Date.now(), origin});
       }
-      if(groupKey){
+      if(groupKey&&Number.isInteger(options.gallerySenderTabId)){
         if(!await traceCollectorTab(tab.id,groupKey,engine.id))throw Error("COLLECTOR_GROUP_UNAVAILABLE");
         if(typeof options.onTabCreated==="function")await options.onTabCreated(engine,tab);
       }
@@ -3968,12 +3969,12 @@ async function readGalleryTask(taskId) {
   return saved.extractedImages?.taskId === taskId ? saved.extractedImages : null;
 }
 
-function stableGalleryStorageJson(value){
-  return JSON.stringify(value,(_key,row)=>row&&typeof row==="object"&&!Array.isArray(row)
-    ?Object.fromEntries(Object.keys(row).sort().map(key=>[key,row[key]])):row);
-}
 let galleryWriteQueue = Promise.resolve();
 function writeGalleryTask(snapshot, activate = false, canWrite = () => true, options = {}) {
+  function stableGalleryStorageJson(value){
+    return JSON.stringify(value,(_key,row)=>row&&typeof row==="object"&&!Array.isArray(row)
+      ?Object.fromEntries(Object.keys(row).sort().map(key=>[key,row[key]])):row);
+  }
   // Capture the caller's transaction state synchronously, before the async
   // queue/lock. Later caller mutation must not rewrite this queued write.
   if(snapshot&&typeof snapshot==="object"){
@@ -4413,9 +4414,12 @@ async function focusGalleryEnginePage(taskId,engineId,createdAt=null){
   const task=await readGalleryTask(taskId);
   const generation=galleryRetryGeneration(task,createdAt);
   const sameTask=latest=>galleryGenerationMatches(latest,taskId,generation);
-  const savedCustom=await chrome.storage.local.get("customEngines");
-  const engine=ENGINE_CATALOG.find(e=>e.id===engineId)||
-    (Array.isArray(savedCustom.customEngines)?savedCustom.customEngines.find(e=>e?.id===engineId&&isCustomReverseEngine(e)):null);
+  let engine=ENGINE_CATALOG.find(e=>e.id===engineId);
+  if(!engine){
+    const savedCustom=await chrome.storage?.local?.get?.("customEngines")||{};
+    engine=Array.isArray(savedCustom.customEngines)
+      ?savedCustom.customEngines.find(e=>e?.id===engineId&&isCustomReverseEngine(e)):null;
+  }
   if(!engine)throw Error("UNKNOWN_ENGINE");
   const id=task.engineTabs?.[engineId];
   const tab=Number.isInteger(id)?await chrome.tabs.get(id).catch(()=>null):null;
@@ -4551,7 +4555,9 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
       if(acceptedJob?.attemptId!==nextRun.attemptId||acceptedJob?.engineRunId!==nextRun.engineRunId||
          acceptedJob?.managerTaskId!==managerTaskId||acceptedJob?.managerGeneration!==group.generation)
         readbackMismatchFields.push("manager-identity");
-      if(stableGalleryStorageJson(acceptedJob?.runtime?.evidenceRefs)!==stableGalleryStorageJson(nextRun.evidenceRefs))
+      const stableReadbackJson=value=>JSON.stringify(value,(_key,row)=>row&&typeof row==="object"&&!Array.isArray(row)
+        ?Object.fromEntries(Object.keys(row).sort().map(key=>[key,row[key]])):row);
+      if(stableReadbackJson(acceptedJob?.runtime?.evidenceRefs)!==stableReadbackJson(nextRun.evidenceRefs))
         readbackMismatchFields.push("evidence-refs");
       if(JSON.stringify((accepted?.engineRunHistory||[]).map(row=>row.runId))!==JSON.stringify(engineRunHistory.map(row=>row.runId)))
         readbackMismatchFields.push("attempt-history");
