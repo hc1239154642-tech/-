@@ -141,6 +141,12 @@
     </div>
     <div class="reverse-order-manager">
       <div class="reverse-order-heading"><h3>以图搜图网站排序与显示管理</h3><div class="reverse-order-view-controls"><label for="reverseOrderLayout">显示模式</label><select id="reverseOrderLayout" aria-label="排序显示模式"><option value="single">单列</option><option value="double" selected>双列</option><option value="triple">三列</option><option value="quad">四列</option><option value="auto">自适应多列</option></select><button type="button" id="reverseOrderExpand" aria-pressed="false">扩大列表</button><button type="button" id="resetReverseOrder">恢复默认顺序</button></div></div>
+      <section class="reverse-brand-manager" aria-labelledby="reverseBrandHeading">
+        <h4 id="reverseBrandHeading">品牌优先与常用地区</h4>
+        <p class="help">品牌顺序与品牌内地区顺序分别保存。常用入口由你选择；性能推荐仅使用至少 5 次有效首图样本，样本不足时不猜测。</p>
+        <div id="reverseBrandOrderList" class="reverse-brand-list"></div>
+        <p id="reverseBrandStatus" class="help" role="status" aria-live="polite"></p>
+      </section>
       <p class="help">单击勾选 · Shift 连选 · 按编号从左到右、从上到下排序 · 拖动已选网站整组移动（单列上/下半区，多列左/右半区，分别插前/后）。Ctrl+A 全选；Esc 清空；Alt+↑/↓/Home/End 批量移动。复选框用于排序和批量管理，不改变搜索勾选。隐藏将同步至对应地区的关键词搜索；隐藏不删除配置或历史结果。</p>
       <div id="reverseSortToolbar" class="reverse-sort-toolbar" role="group" aria-label="批量排序">
         <span id="reverseSortCount" role="status" aria-live="polite">已选 0 项</span>
@@ -166,4 +172,4 @@
   <section><h2>隐私</h2><p>镜搜不接入自有服务器，不收集搜索图片、关键词或使用统计。搜索内容会按你的选择发送至相应第三方网站。分页抓取会以当前浏览器登录状态访问同一网站；若服务器重定向到其他网站，插件将停止抓取。</p></section>
   <section><h2>开源声明</h2><p>本项目参考 NooBox（上游 GPL-3.0）。现有九个引擎图标已改用 Tabler Icons（MIT）通用图形，不代表官方品牌授权。第三方模型、依赖及历史源码许可仍需审核，正式发布门禁未关闭。</p></section>
   <p id="status"></p>
-</main><script src="export-names.js"></script><script src="f4-control.js"></script><script src="engines.js"></script><script src="research/v4-visual-lab/catalog.js"></script><script src="research/v4-visual-lab/expansion.js"></script><script src="visual-v4/candidates.js"></script><script src="engine-registry.js"></script><script src="visual-v4/manual-handoff.js"></script><script src="bookmark-import.js"></script><script src="site-template-candidates.js"></script><script src="group-settings-transfer.js"></script><script src="reverse-engine-order.js"></script><script src="visual-v4/api-review.js"></script><script src="options.js"></script></body></html>
+</main><script src="export-names.js"></script><script src="f4-control.js"></script><script src="engines.js"></script><script src="research/v4-visual-lab/catalog.js"></script><script src="research/v4-visual-lab/expansion.js"></script><script src="visual-v4/candidates.js"></script><script src="engine-registry.js"></script><script src="visual-v4/manual-handoff.js"></script><script src="bookmark-import.js"></script><script src="site-template-candidates.js"></script><script src="group-settings-transfer.js"></script><script src="reverse-engine-order.js"></script><script src="reverse-brand-order.js"></script><script src="visual-v4/api-review.js"></script><script src="options.js"></script></body></html>

@@ -115,3 +115,17 @@
  .global-manager-task-actions{width:100%;justify-content:flex-start}
  .global-manager-priority-row{flex-wrap:wrap}
 }
+
+/* Brand-first regional search preferences. */
+.reverse-brand-manager{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.reverse-brand-manager h4{margin:0 0 5px;font-size:13px}
+.reverse-brand-list{display:grid;gap:7px;margin-top:9px}
+.reverse-brand-row{display:grid;grid-template-columns:minmax(110px,.8fr) minmax(180px,1.2fr) auto;gap:7px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.reverse-brand-info{display:grid;gap:2px;min-width:0}
+.reverse-brand-info strong{font-size:12px}
+.reverse-brand-info small,.reverse-brand-metric,.reverse-brand-recommendation{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.reverse-brand-row select{width:100%;min-width:0;font-size:12px;padding:7px}
+.reverse-brand-actions{display:flex;gap:5px;justify-content:flex-end}
+.reverse-brand-actions button{padding:6px 8px;font-size:11px;white-space:nowrap}
+.reverse-brand-metric,.reverse-brand-recommendation{grid-column:1/-1}
+@media(max-width:650px){.reverse-brand-row{grid-template-columns:minmax(0,1fr) auto}.reverse-brand-row select{grid-column:1/-1;grid-row:2}.reverse-brand-actions{grid-column:2;grid-row:1}.reverse-brand-metric,.reverse-brand-recommendation{grid-column:1/-1}}

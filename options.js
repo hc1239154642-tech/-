@@ -4,6 +4,9 @@ let customEngineStorageHealthy=true;
 let keywordGroups = [];
 let keywordBuiltinGroups = {};
 let reverseEngineOrder = [];
+let reverseBrandOrder=["google","bing","yandex","pinterest"];
+let preferredReverseEngines={google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"};
+let engineHealth={};
 let hiddenEngineKeys=[],visibilityBusy=false;
 const builtinManageSelected=new Set();let builtinManageBusy=false;
 let reverseOrderLayout="double",reverseOrderExpanded=false;
@@ -324,7 +327,7 @@ function bindGlobalSearchManagerUI(){
 }
 
 async function init() {
-  const data = await chrome.storage.local.get(["openInBackground", "searchMaxConcurrency", "keywordMaxConcurrency", "uploadMaxConcurrency", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "hiddenEngineKeys", "reverseOrderLayout", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
+  const data = await chrome.storage.local.get(["openInBackground", "searchMaxConcurrency", "keywordMaxConcurrency", "uploadMaxConcurrency", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "reverseBrandOrder", "preferredReverseEngines", "engineHealth", "hiddenEngineKeys", "reverseOrderLayout", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
   $("#openInBackground").checked = data.openInBackground !== false;
   const searchConcurrencyField=$("#searchMaxConcurrency");
   if(searchConcurrencyField)searchConcurrencyField.value=Math.min(6,Math.max(1,Math.floor(Number(data.searchMaxConcurrency)||4)));
@@ -362,6 +365,9 @@ async function init() {
       reverseEngineOrder=Array.isArray(changes.reverseEngineOrder.newValue)?changes.reverseEngineOrder.newValue:[];
       renderReverseOrder();
     }
+    if(area==="local"&&changes.reverseBrandOrder){reverseBrandOrder=JingSouReverseBrand.normalize(changes.reverseBrandOrder.newValue);renderReverseBrandManager();}
+    if(area==="local"&&changes.preferredReverseEngines){preferredReverseEngines=changes.preferredReverseEngines.newValue&&typeof changes.preferredReverseEngines.newValue==="object"?changes.preferredReverseEngines.newValue:{};renderReverseBrandManager();}
+    if(area==="local"&&changes.engineHealth){engineHealth=changes.engineHealth.newValue&&typeof changes.engineHealth.newValue==="object"?changes.engineHealth.newValue:{};renderReverseBrandManager();}
     if (area === "local" && changes.shortcutEnabled) {
       void refreshF4Settings();
     }
@@ -381,6 +387,9 @@ async function init() {
   keywordBuiltinGroups=data.keywordBuiltinGroups&&typeof data.keywordBuiltinGroups==="object"?
     data.keywordBuiltinGroups:{};
   reverseEngineOrder=Array.isArray(data.reverseEngineOrder)?data.reverseEngineOrder:[];
+  reverseBrandOrder=JingSouReverseBrand.normalize(data.reverseBrandOrder);
+  preferredReverseEngines=data.preferredReverseEngines&&typeof data.preferredReverseEngines==="object"?data.preferredReverseEngines:{google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"};
+  engineHealth=data.engineHealth&&typeof data.engineHealth==="object"?data.engineHealth:{};
   hiddenEngineKeys=jingsouNormalizeHiddenKeys(data.hiddenEngineKeys);
   reverseOrderLayout=JingSouReverseOrder.normalizeLayout(data.reverseOrderLayout);
   localRules = data.localRules || [];
@@ -1298,6 +1307,64 @@ function bindBuiltinManager(){
  $("#builtinManageRestore").onclick=()=>void changeBuiltinDeletion([...builtinManageSelected].filter(id=>jingsouEngineDeleted(id,hiddenEngineKeys)),"restore");
  $("#builtinManageRestoreAll").onclick=()=>void changeBuiltinDeletion(builtinManagementCatalog().filter(e=>jingsouEngineDeleted(e,hiddenEngineKeys)).map(e=>e.id),"restore");
 }
+function renderReverseBrandManager(){
+ const host=$("#reverseBrandOrderList");if(!host||!globalThis.JingSouReverseBrand)return;
+ const model=JingSouReverseBrand,brands=model.normalize(reverseBrandOrder);
+ const catalog=reverseCatalog(),recommendations=model.summarize(engineHealth,catalog,5);
+ const labels=Object.fromEntries(model.BRANDS.map(x=>[x.id,x.name]));
+ host.replaceChildren(...brands.map((brand,index)=>{
+  const meta=model.BRANDS.find(x=>x.id===brand),row=document.createElement("div");
+  row.className="reverse-brand-row";row.dataset.brand=brand;
+  const info=document.createElement("div");info.className="reverse-brand-info";
+  const name=document.createElement("strong");name.textContent=String(index+1)+". "+meta.name;
+  const detail=document.createElement("small");detail.textContent="品牌顺序 · 地区顺序独立管理";
+  info.append(name,detail);
+  const engines=catalog.filter(e=>model.brandOf(e)===brand);
+  const select=document.createElement("select");select.setAttribute("aria-label",meta.name+"常用地区引擎");
+  for(const engine of engines){const option=document.createElement("option");option.value=engine.id;option.textContent=engine.name;select.append(option);}
+  const preferred=engines.some(e=>e.id===preferredReverseEngines[brand])?preferredReverseEngines[brand]:meta.primary;
+  select.value=preferred;
+  select.addEventListener("change",()=>void savePreferredReverseEngine(brand,select.value));
+  const metric=document.createElement("small");metric.className="reverse-brand-metric";
+  const stats=engineHealth[preferred]||{},attempts=Number(stats.attempts)||0,successes=Number(stats.successes)||0,samples=Number(stats.firstResultSamples)||0;
+  const avg=samples?Math.round((Number(stats.totalFirstResultMs)||0)/samples):null;
+  metric.textContent=attempts?("有效尝试 "+attempts+" · 成功率 "+Math.round(successes/attempts*100)+"% · 首图 "+(avg?avg+" ms":"样本不足")):"尚无性能样本";
+  const rec=recommendations[brand];
+  const recLabel=document.createElement("small");recLabel.className="reverse-brand-recommendation";
+  recLabel.textContent=rec?.engineId?("性能推荐："+(engines.find(e=>e.id===rec.engineId)?.name||rec.engineId)+" · 首图 "+rec.avgFirstResultMs+" ms · 成功率 "+Math.round(rec.successRate*100)+"%"):"性能推荐：样本不足（至少 5 次有效首图样本）";
+  const actions=document.createElement("div");actions.className="reverse-brand-actions";
+  const up=document.createElement("button");up.type="button";up.textContent="↑";up.disabled=index===0;
+  up.setAttribute("aria-label","上移"+meta.name);up.addEventListener("click",()=>void saveReverseBrandOrder(model.moveBrand(reverseBrandOrder,brand,-1)));
+  const down=document.createElement("button");down.type="button";down.textContent="↓";down.disabled=index===brands.length-1;
+  down.setAttribute("aria-label","下移"+meta.name);down.addEventListener("click",()=>void saveReverseBrandOrder(model.moveBrand(reverseBrandOrder,brand,1)));
+  actions.append(up,down);
+  if(rec?.engineId&&rec.engineId!==preferred){const use=document.createElement("button");use.type="button";use.textContent="采用推荐";use.addEventListener("click",()=>void savePreferredReverseEngine(brand,rec.engineId));actions.append(use);}
+  row.append(info,select,actions,metric,recLabel);return row;
+ }));
+}
+async function saveBrandState(nextBrands,nextPreferred,preferredOrder=null){
+ const engines=reverseCatalog(),expected=JingSouReverseOrder.normalize(reverseEngineOrder,engines);
+ let normalized,brands=JingSouReverseBrand.normalize(nextBrands),preferred={...nextPreferred};
+ try{
+  await navigator.locks.request("jingsou-custom-engines",async()=>{
+   const saved=await chrome.storage.local.get(["reverseEngineOrder","reverseBrandOrder","customEngines"]);
+   const live=[...ENGINE_CATALOG,...(saved.customEngines||[])].filter(e=>e.category==="reverse");
+   const actual=JingSouReverseOrder.normalize(saved.reverseEngineOrder,live);
+   if(!JingSouReverseOrder.same(expected,actual))throw Error("引擎列表或地区顺序已变化，请重新操作");
+   normalized=preferredOrder?JingSouReverseOrder.normalize(preferredOrder,live):JingSouReverseBrand.flatten(live,actual,brands);
+   await chrome.storage.local.set({reverseBrandOrder:brands,preferredReverseEngines:preferred,reverseEngineOrder:normalized});
+  });
+ }catch(error){$("#reverseBrandStatus").textContent="保存失败："+String(error.message||error);return;}
+ reverseBrandOrder=brands;preferredReverseEngines=preferred;reverseEngineOrder=normalized;
+ reverseSortSelected.clear();renderReverseOrder();
+ $("#reverseBrandStatus").textContent="品牌顺序与常用引擎已保存；所有以图搜图入口共用该顺序";
+}
+function saveReverseBrandOrder(next){return saveBrandState(next,preferredReverseEngines);}
+function savePreferredReverseEngine(brand,engineId){
+ const preferred={...preferredReverseEngines,[brand]:engineId};
+ const next=JingSouReverseBrand.movePreferred(reverseEngineOrder,reverseCatalog(),brand,engineId);
+ return saveBrandState(reverseBrandOrder,preferred,next);
+}
 function filteredReverseEngines(){
  const filter=$("#reverseVisibilityFilter")?.value||"all",query=($("#reverseVisibilitySearch")?.value||"").trim().toLowerCase();
  return JingSouReverseOrder.arrange(reverseCatalog(),reverseEngineOrder).filter(e=>
@@ -1351,8 +1418,8 @@ function updateReverseSortSelection(){
   row.draggable=!reverseSortBusy;
   row.querySelector(".engine-visibility-toggle").disabled=visibilityBusy||reverseSortBusy||jingsouEngineDeleted(row.dataset.engineId,hiddenEngineKeys);
   const index=all.indexOf(row.dataset.engineId);
-  row.querySelector('[data-sort-action="single-up"]').disabled=reverseSortBusy||index<=0;
-  row.querySelector('[data-sort-action="single-down"]').disabled=reverseSortBusy||index<0||index===all.length-1;
+  row.querySelector('[data-sort-action="single-up"]').disabled=reverseSortBusy||index<=0||JingSouReverseBrand.brandOf(all[index-1])!==JingSouReverseBrand.brandOf(row.dataset.engineId);
+  row.querySelector('[data-sort-action="single-down"]').disabled=reverseSortBusy||index<0||index===all.length-1||JingSouReverseBrand.brandOf(all[index+1])!==JingSouReverseBrand.brandOf(row.dataset.engineId);
  }
  $("#reverseSortCount").textContent="已选 "+reverseSortSelected.size+" / "+all.length+" 项";
  const hiddenCount=reverseCatalog().filter(e=>jingsouEngineHidden(e,hiddenEngineKeys)).length;
@@ -1406,8 +1473,8 @@ function reverseSortAction(action){
   updateReverseSortSelection();return;
  }
  if(!reverseSortSelected.size)return;
- if(action==="top"||action==="bottom")void applyReverseSort(model.moveSelected(reverseEngineOrder,reverseCatalog(),reverseSortSelected,null,action));
- if(action==="up"||action==="down")void applyReverseSort(model.shiftSelected(reverseEngineOrder,reverseCatalog(),reverseSortSelected,action==="up"?-1:1));
+ if(action==="top"||action==="bottom")void applyReverseSort(JingSouReverseBrand.moveSelectedWithinBrands(reverseEngineOrder,reverseCatalog(),reverseSortSelected,action));
+ if(action==="up"||action==="down")void applyReverseSort(JingSouReverseBrand.shiftSelectedWithinBrands(reverseEngineOrder,reverseCatalog(),reverseSortSelected,action==="up"?-1:1));
 }
 function clearReverseSortDrag(){
  reverseSortDrag=null;
@@ -1446,6 +1513,7 @@ function bindReverseOrderLayout(){
  applyReverseOrderLayout();
 }
 function renderReverseOrder(){
+ renderReverseBrandManager();
  const host=$("#reverseOrderList");if(!host)return;
  clearReverseSortDrag();
  const scroll=host.scrollTop;
@@ -1485,7 +1553,7 @@ function renderReverseOrder(){
    check.addEventListener("click",event=>{event.stopPropagation();chooseReverseSort(engine.id,event.shiftKey);});
    const number=document.createElement("span");number.className="reverse-order-index";number.textContent=String(reverseSortIds().indexOf(engine.id)+1).padStart(2,"0");
    const label=document.createElement("span");label.className="reverse-order-name";label.textContent=engine.name;label.title=engine.name;
-   const source=document.createElement("small");source.textContent=engine.id.startsWith("custom-")?"自定义":"内置";
+   const source=document.createElement("small");source.textContent=(JingSouReverseBrand.brandOf(engine.id)||"其他")+" · "+(engine.id.startsWith("custom-")?"自定义":"内置");
    const up=document.createElement("button");up.type="button";up.textContent="↑";up.dataset.sortAction="single-up";
    up.setAttribute("aria-label","上移 "+engine.name);up.disabled=i===0||reverseSortBusy;
    up.addEventListener("click",()=>void applyReverseSort(JingSouReverseOrder.shift(reverseEngineOrder,reverseCatalog(),engine.id,-1)));
@@ -1498,7 +1566,7 @@ function renderReverseOrder(){
    });
    row.addEventListener("dragstart",event=>{
     if(reverseSortBusy||event.target.closest("button,input")){event.preventDefault();return;}
-    if(!reverseSortSelected.has(engine.id)){reverseSortSelected.clear();reverseSortSelected.add(engine.id);reverseSortAnchor=engine.id;}
+    if(!reverseSortSelected.has(engine.id)||[...reverseSortSelected].some(id=>JingSouReverseBrand.brandOf(id)!==JingSouReverseBrand.brandOf(engine.id))){reverseSortSelected.clear();reverseSortSelected.add(engine.id);reverseSortAnchor=engine.id;}
     reverseSortDrag={source:engine.id,order:reverseSortIds(),ids:[...reverseSortSelected]};
     event.dataTransfer.setData(REVERSE_SORT_MIME,engine.id);
     event.dataTransfer.effectAllowed="move";updateReverseSortSelection();
@@ -1506,7 +1574,7 @@ function renderReverseOrder(){
    });
    row.addEventListener("dragend",clearReverseSortDrag);
    row.addEventListener("dragover",event=>{
-    if(!reverseSortDrag||reverseSortDrag.ids.includes(engine.id)||!Array.from(event.dataTransfer?.types||[]).includes(REVERSE_SORT_MIME))return;
+    if(!reverseSortDrag||reverseSortDrag.ids.includes(engine.id)||JingSouReverseBrand.brandOf(reverseSortDrag.source)!==JingSouReverseBrand.brandOf(engine.id)||!Array.from(event.dataTransfer?.types||[]).includes(REVERSE_SORT_MIME))return;
     event.preventDefault();event.dataTransfer.dropEffect="move";
     const after=reverseSortDropSide(host,row,event)==="after";
     row.classList.toggle("drop-horizontal",reverseOrderActualColumns(host)>1);

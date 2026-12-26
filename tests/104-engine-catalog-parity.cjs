@@ -130,6 +130,31 @@ for(const x of catalog){
   if(x.category==='keyword'&&x.mode==='keyword')A.ok(x.template.includes('{query}'),'keyword engine missing query placeholder: '+x.id);
  }
 }
+const brandModel=require('../reverse-brand-order.js');
+const sampleEngines=[
+ {id:'google-lens',category:'reverse'},{id:'google-lens-jp',category:'reverse'},
+ {id:'bing-visual',category:'reverse'},{id:'bing-visual-us',category:'reverse'},
+ {id:'yandex',category:'reverse'},{id:'yandex-kz',category:'reverse'},{id:'yandex-tr',category:'reverse'},
+ {id:'pinterest-lens',category:'reverse'},{id:'pinterest-lens-us',category:'reverse'},
+ {id:'tineye',category:'reverse'}
+];
+A.equal(brandModel.brandOf('yandex-kz'),'yandex');
+A.deepEqual(brandModel.normalize(['bing','google','bing']),['bing','google','yandex','pinterest']);
+A.deepEqual(brandModel.flatten(sampleEngines,sampleEngines.map(x=>x.id),['bing','google','yandex','pinterest']).slice(0,4),
+ ['bing-visual','bing-visual-us','google-lens','google-lens-jp']);
+A.deepEqual(brandModel.movePreferred(sampleEngines.map(x=>x.id),sampleEngines,'yandex','yandex-tr').slice(4,7),
+ ['yandex-tr','yandex','yandex-kz']);
+A.deepEqual(brandModel.moveBrand(['google','bing','yandex','pinterest'],'yandex',-1),
+ ['google','yandex','bing','pinterest']);
+const health={};
+for(const [id,first,successes] of [['yandex-kz',800,5],['yandex-tr',400,4]]){
+ health[id]={attempts:5,successes,totalFirstResultMs:first*5,firstResultSamples:5,totalDurationMs:5000};
+}
+A.equal(brandModel.summarize(health,sampleEngines,5).yandex.engineId,'yandex-kz',
+ 'fastest region is not recommended when its success rate is below 50 percent');
+health['yandex-tr'].successes=5;
+A.equal(brandModel.summarize(health,sampleEngines,5).yandex.engineId,'yandex-tr');
+A.equal(brandModel.summarize({},sampleEngines,5).yandex.state,'insufficient');
 const initialSites=require('../initial-site-config.js');
 A.deepEqual(initialSites.defaults.reverseBrandOrder,['google','bing','yandex','pinterest']);
 A.deepEqual(initialSites.defaults.preferredReverseEngines,

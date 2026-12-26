@@ -14,6 +14,10 @@ ACTIVE_LEDGER = 'docs/ACTIVE-ACCEPTANCE-001-012.md'
 ACTIVE_LEDGER_BASE_COMMIT = '5cec00f4ae2c7463fdd0a75837e28cf60e98e9d6'
 
 AUTHORIZED = {
+    'reverse-brand-order.js': {
+        'after': ('100644', '286fcd3886903b77ea6d9e86ff53598b12ce3727'),
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'd27c13f8a9b9e218db74355255bad68228d62434')}],
+    },
     'tests/bug-001-008-workspace-regression.cjs': {
         'before': ('100644', '5e177f40c1b76a77f18f580b9f3b1415af95cfae'),
         'after': ('100644', '36da3fa04df75da13a005c33125baedca23cc17d'),
@@ -1941,35 +1945,12 @@ AUTHORIZED = {
 
     },
     'options.html': {
-        'before': ('100644', '48ddd6f9c78bad0debeccdbfc369bdc87ae6bf76'),
-        'after': ('100644', '82f63ec2e70bb126000398887caf3e47f4686ef4'),
-        'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', 'c08d7b0c3fd8e0a0472174cce6e6aebe4b6d4c20'),
-
-
-
-
-
-
-
-
-
-
+        'after': ('100644', '3577ddafb2025f249f528a1df0a6d49df68f99cb'),
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'd27c13f8a9b9e218db74355255bad68228d62434')}],
     },
     'options.js': {
-        'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
-        'after': ('100644', '3a13d65f8d656f16f55558ff22809a3647682976'),
-        'tests': [{'path': 'tests/main-v4-group-registry-product-dom.py', 'blob': ('100644', 'c08d7b0c3fd8e0a0472174cce6e6aebe4b6d4c20')}, {'path': 'tests/bug014-f4-permission.cjs', 'blob': ('100644', '0774dc71f5c01ad53de9389c44a424988f727239')}],
-
-
-
-
-
-
-
-
-
-
+        'after': ('100644', '6c381237c214f27c9457d8e32e7e8bd4e24e8486'),
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'd27c13f8a9b9e218db74355255bad68228d62434')}],
     },
     'group-management.html': {
         'before': ('100644', '91654245290a01d6011090b6ac64b5607a617b97'),
@@ -3426,9 +3407,8 @@ AUTHORIZED = {
         'tests': [{'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '3906912c95bd2ea1d19ef755e12b43720bd6885d')}],
     },
     'options.css': {
-        'before': ('100644', 'bb3be365aa6737c72512984c6076fe46566a3bf1'),
-        'after': ('100644', '829033e5e77786f44bf43eb8e6ab889dd7ad4a84'),
-        'tests': [{'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '6dfb4c6924a95c46f44991f3a6693aff93ca22ba')}],
+        'after': ('100644', 'a04dd21f553374597defc043d9230353ec6df2ab'),
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'd27c13f8a9b9e218db74355255bad68228d62434')}],
     },
     'tests/v4-r13-extraction-dom.py': {
         'before': ('100644', '8d0409ffa9dc16a9548a1c932875c86eb652c6a3'),
