@@ -593,7 +593,7 @@ AUTHORIZED = {
     },
     'tools/build_alpha.py': {
         'before': ('100644', '6b55026bd353b5a3e3bf3b856da4bbda94a701d0'),
-        'after': ('100644', 'f6a688c16b66a4e260bbbd2fefaff72e1ef7e8f5'),
+        'after': ('100644', 'c556412d89848ba441bb994f37426a23b625a0ea'),
         'tests': [
             {'path': 'tests/build-archive-identity.py', 'blob': ('100644', 'eadd4ba8f565eb054c823801115b01022480bab0')},
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'd14afb70cf9454cbf727b0941570581bd9cd1611')},
@@ -3654,7 +3654,7 @@ PINNED_FILES = (
     ('tests/kz-native-host-install-safety.ps1', '655f1db0b2759c1080711b915327dcc50e2ef1d4'),
     ('tests/kz-native-host-chrome-handshake.ps1', '4c561908866acb00c9fe924b3112b7e189abd30b'),
     ('.github/workflows/download-evidence-consistency.yml', 'ed4096688398f5a38a97f759ac662b97432dbab4'),
-    ('.github/workflows/browser-test-package.yml', 'dce2b3b608a1b0971963ae6cb993147e95ae6c20'),
+    ('.github/workflows/browser-test-package.yml', 'a167b0bbc78b8f788360e7053cb2f7459dd59b29'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
     ('docs/ACTIVE-ACCEPTANCE-001-012.md', '5a457c0d01db022d47fbb0cdb745564bea83ba83'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
