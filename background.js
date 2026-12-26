@@ -796,7 +796,7 @@ function recordEngineDiagnostic(entry) {
       ?entry.searchStrategy:"unknown";
     if (entry.metrics && typeof entry.metrics === "object") {
       safe.metrics = {};
-      for (const key of ["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex","parsed","merged","pageLoadMs","firstResultMs","firstBatchParsed","firstBatchAdded","firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages","fileInputs","eligibleInputs","rankedInputs","entryControls","handoffAttempted","fileInputAccepted","probeComplete","probeIncomplete","truncated","scopeCount","scannedNodes","scannedFrames","excludedCrossOriginFrames","excludedUnreadableFrames","excludedFrames","googleUploadModalCount","googleUploadModalTriggerCount","googleUploadModalScoped","googleUploadModalInputAssociated","observed"]) {
+      for (const key of ["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex","parsed","merged","pageLoadMs","firstResultMs","firstBatchParsed","firstBatchAdded","firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages","fileInputs","eligibleInputs","rankedInputs","entryControls","handoffAttempted","fileInputAccepted","probeComplete","probeIncomplete","truncated","scopeCount","scannedNodes","scannedFrames","excludedCrossOriginFrames","excludedUnreadableFrames","excludedFrames","googleUploadModalCount","googleUploadModalTriggerCount","googleUploadModalScoped","googleUploadModalInputAssociated","observed","handoffStage","handoffFailureStage"]) {
         const n = Number(entry.metrics[key]);
         // Preserve genuine long upload/CBIR waits: a 126-second failure must
         // not be exported as 100 seconds. Counts remain bounded separately.
