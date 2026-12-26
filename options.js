@@ -68,7 +68,7 @@ async function waitForGroupBackupCompletion(downloadId,timeoutMs=120000){
  });
 }
 async function exportGroupConfiguration(snapshot=null,filename=null,requireComplete=false){
- const stored=snapshot||await chrome.storage.local.get(["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder","hiddenEngineKeys"]);
+ const stored=snapshot||await chrome.storage.local.get(["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder","reverseBrandOrder","preferredReverseEngines","hiddenEngineKeys"]);
  if(!isValidCustomEngineStorage(stored.customEngines))throw customEngineStorageError();
  const report=JingSouGroupTransfer.exportSettings(stored,groupBuiltinIds());
  const filenameSafe=filename||JingSouExportNames.filename("完整网站配置",chrome.runtime.getManifest().version);
@@ -83,7 +83,7 @@ async function exportGroupConfiguration(snapshot=null,filename=null,requireCompl
  }finally{setTimeout(()=>chrome.downloads.onDeterminingFilename?.removeListener(determine),30000);}
 }
 async function exportRawGroupStorageSnapshot(){
- const keys=["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder","hiddenEngineKeys","lastGroupImportSnapshot"];
+ const keys=["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder","reverseBrandOrder","preferredReverseEngines","hiddenEngineKeys","lastGroupImportSnapshot"];
  const data=await chrome.storage.local.get(keys);
  const report={schema:"jingsou-raw-site-storage-snapshot-v1",createdAt:new Date().toISOString(),data};
  if(JingSouGroupTransfer.backupByteLength(report)>JingSouGroupTransfer.MAX_FILE_BYTES)throw Error("RAW_BACKUP_FILE_LIMIT");
@@ -101,14 +101,14 @@ async function exportRawGroupStorageSnapshot(){
  }finally{setTimeout(()=>chrome.downloads.onDeterminingFilename?.removeListener(determine),30000);}
 }
 async function restoreLastGroupImportSnapshot(){
- const keys=["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder","hiddenEngineKeys"];
+ const keys=["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder","reverseBrandOrder","preferredReverseEngines","hiddenEngineKeys"];
  const stored=await chrome.storage.local.get([...keys,"lastGroupImportSnapshot"]);
  const snapshot=stored.lastGroupImportSnapshot;
  if(!snapshot||!Number.isSafeInteger(snapshot.at)||!snapshot.data||typeof snapshot.data!=="object"||Array.isArray(snapshot.data))
   throw Error("LAST_GROUP_IMPORT_SNAPSHOT_UNAVAILABLE");
  const current={};for(const key of keys)if(Object.prototype.hasOwnProperty.call(stored,key))current[key]=stored[key];
  const defaults={keywordGroups:[],keywordBuiltinGroups:{},customEngines:[],
-  enabled:{keyword:[],design:[],reverse:[]},reverseEngineOrder:[],hiddenEngineKeys:[]};
+  enabled:{keyword:[],design:[],reverse:[]},reverseEngineOrder:[],reverseBrandOrder:["google","bing","yandex","pinterest"],preferredReverseEngines:{google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"},hiddenEngineKeys:[]};
  const data={...defaults,...snapshot.data};
  const normalized=JingSouGroupTransfer.normalize({schema:JingSouGroupTransfer.SCHEMA,data},groupBuiltinIds());
  const next=Object.fromEntries(keys.filter(key=>Object.prototype.hasOwnProperty.call(normalized,key)).map(key=>[key,normalized[key]]));
@@ -157,7 +157,10 @@ function bindGroupSettingsTransfer(){
    const {next,backupAt}=await restoreLastGroupImportSnapshot();
    customEngines=customEngineDisplayRows(next.customEngines);customEngineStorageHealthy=true;
    keywordGroups=next.keywordGroups;keywordBuiltinGroups=next.keywordBuiltinGroups;
-   reverseEngineOrder=next.reverseEngineOrder||[];hiddenEngineKeys=jingsouNormalizeHiddenKeys(next.hiddenEngineKeys);
+   reverseEngineOrder=next.reverseEngineOrder||[];
+  reverseBrandOrder=next.reverseBrandOrder||["google","bing","yandex","pinterest"];
+  preferredReverseEngines=next.preferredReverseEngines||{google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"};
+  hiddenEngineKeys=jingsouNormalizeHiddenKeys(next.hiddenEngineKeys);
    render();setCustomEngineStorageWarning();
    groupStatus("已恢复导入前配置（"+new Date(backupAt).toLocaleString()+"）。恢复前状态已另存为新的回退快照。");
   }catch(error){groupStatus("恢复失败："+String(error.message||error));}
@@ -214,13 +217,19 @@ function bindGroupSettingsTransfer(){
        reverse:Array.isArray(current.enabled?.reverse)?current.enabled.reverse.filter(x=>typeof x==="string"):[]
       },
       reverseEngineOrder:Array.isArray(current.reverseEngineOrder)?current.reverseEngineOrder.filter(x=>typeof x==="string"):[],
+      reverseBrandOrder:Array.isArray(current.reverseBrandOrder)?current.reverseBrandOrder:["google","bing","yandex","pinterest"],
+      preferredReverseEngines:current.preferredReverseEngines&&typeof current.preferredReverseEngines==="object"?current.preferredReverseEngines:{google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"},
       hiddenEngineKeys:Array.isArray(current.hiddenEngineKeys)?current.hiddenEngineKeys.filter(x=>typeof x==="string"):[]
      }:current;
      const next=JingSouGroupTransfer.mergeSettings(mergeCurrent,approvedImport,{replace,reverseBuiltinIds:ENGINE_CATALOG.filter(e=>e.category==="reverse").map(e=>e.id),preserveBuiltinIds:builtinManagementCatalog().filter(e=>e.registryStatus==="pending-review").map(e=>e.id)});
      await JingSouGroupTransfer.commitLocalImport(chrome.storage.local,current,next,()=>pendingGroupSettings===approvedImport);
      customEngines=next.customEngines;keywordGroups=next.keywordGroups;
      keywordBuiltinGroups=next.keywordBuiltinGroups;
-     if(approvedImport.includesReverse)reverseEngineOrder=next.reverseEngineOrder||[];
+     if(approvedImport.includesReverse){
+      reverseEngineOrder=next.reverseEngineOrder||[];
+      reverseBrandOrder=next.reverseBrandOrder||["google","bing","yandex","pinterest"];
+      preferredReverseEngines=next.preferredReverseEngines||{google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"};
+     }
      hiddenEngineKeys=jingsouNormalizeHiddenKeys(next.hiddenEngineKeys??hiddenEngineKeys);
     });
     if(pendingGroupSettings===approvedImport){pendingGroupSettings=null;pendingGroupSettingsMeta=null;$("#groupImportReview").hidden=true;}render();

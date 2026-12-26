@@ -11,6 +11,31 @@
 const SCHEMA="jingsou-site-settings-v2";
 const LEGACY_SCHEMA="jingsou-group-settings-v1";
 const CATEGORIES=["keyword","design","reverse"];
+const REVERSE_BRANDS=["google","bing","yandex","pinterest"];
+const DEFAULT_PREFERRED={google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"};
+function brandOfEngineId(id){
+ if(id==="google-lens"||id.startsWith("google-lens-"))return "google";
+ if(id==="bing-visual"||id.startsWith("bing-visual-"))return "bing";
+ if(id==="yandex"||id.startsWith("yandex-"))return "yandex";
+ if(id==="pinterest-lens"||id.startsWith("pinterest-lens-"))return "pinterest";
+ return null;
+}
+function normalizeBrandOrder(value){
+ if(value===undefined)return [...REVERSE_BRANDS];
+ if(!Array.isArray(value)||value.length!==REVERSE_BRANDS.length||new Set(value).size!==REVERSE_BRANDS.length||value.some(x=>!REVERSE_BRANDS.includes(x)))throw Error("INVALID_REVERSE_BRAND_ORDER");
+ return [...value];
+}
+function normalizePreferred(value){
+ if(value===undefined)return {...DEFAULT_PREFERRED};
+ if(!plain(value)||Object.keys(value).some(k=>!REVERSE_BRANDS.includes(k)))throw Error("INVALID_PREFERRED_REVERSE_ENGINES");
+ const out={...DEFAULT_PREFERRED};
+ for(const brand of REVERSE_BRANDS)if(Object.hasOwn(value,brand)){
+  const engine=id(value[brand]);
+  if(brandOfEngineId(engine)!==brand)throw Error("INVALID_PREFERRED_REVERSE_ENGINE");
+  out[brand]=engine;
+ }
+ return out;
+}
 const MAX_FILE_BYTES=1024*1024;
 const RAW_STORAGE_SCHEMA="jingsou-raw-site-storage-snapshot-v1";
 function backupByteLength(report){
@@ -141,6 +166,8 @@ function normalize(input,builtinIds=[]){
   if(!Array.isArray(d.reverseEngineOrder)||d.reverseEngineOrder.length>500)
    throw Error("INVALID_REVERSE_ORDER");
   result.reverseEngineOrder=unique(d.reverseEngineOrder.map(id));
+  result.reverseBrandOrder=normalizeBrandOrder(d.reverseBrandOrder);
+  result.preferredReverseEngines=normalizePreferred(d.preferredReverseEngines);
   result.includesReverse=true;
   if(Object.prototype.hasOwnProperty.call(d,"hiddenEngineKeys"))result.hiddenEngineKeys=visibilityKeys(d.hiddenEngineKeys);
  }
@@ -167,6 +194,8 @@ function normalizeRawStorageSnapshot(report,builtinIds=[]){
   keywordGroups:d.keywordGroups,keywordBuiltinGroups:d.keywordBuiltinGroups,
   customEngines:portable,enabled:d.enabled,
   reverseEngineOrder:Object.hasOwn(d,"reverseEngineOrder")?d.reverseEngineOrder:[],
+  reverseBrandOrder:Object.hasOwn(d,"reverseBrandOrder")?d.reverseBrandOrder:[...REVERSE_BRANDS],
+  preferredReverseEngines:Object.hasOwn(d,"preferredReverseEngines")?d.preferredReverseEngines:{...DEFAULT_PREFERRED},
   hiddenEngineKeys:Object.hasOwn(d,"hiddenEngineKeys")?d.hiddenEngineKeys:[]
  }},builtinIds);
  return {...normalized,rawCreatedAt:iso,skippedLearningEngines};
@@ -179,6 +208,8 @@ function exportSettings(stored,builtinIds=[]){
    keywordBuiltinGroups:stored.keywordBuiltinGroups||{},
    customEngines:(stored.customEngines||[]).filter(x=>CATEGORIES.includes(x.category)).map(e=>safeCustom(e,true)),
    reverseEngineOrder:Array.isArray(stored.reverseEngineOrder)?stored.reverseEngineOrder:[],
+   reverseBrandOrder:Array.isArray(stored.reverseBrandOrder)?stored.reverseBrandOrder:[...REVERSE_BRANDS],
+   preferredReverseEngines:stored.preferredReverseEngines||{...DEFAULT_PREFERRED},
    enabled:stored.enabled||{},
    hiddenEngineKeys:Array.isArray(stored.hiddenEngineKeys)?stored.hiddenEngineKeys:[]
   }
@@ -242,6 +273,8 @@ function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[],pres
    (replace?incoming.reverseEngineOrder:
      unique([...(current.reverseEngineOrder||[]),...incoming.reverseEngineOrder])):
    (current.reverseEngineOrder||[]);
+ const reverseBrandOrder=extended?incoming.reverseBrandOrder:normalizeBrandOrder(current.reverseBrandOrder);
+ const preferredReverseEngines=extended?{...normalizePreferred(current.preferredReverseEngines),...incoming.preferredReverseEngines}:normalizePreferred(current.preferredReverseEngines);
  const finalEngines=[...reverse,...customEngines];
  // Only clean known custom IDs; unknown built-ins must remain compatible
  // with backups from other versions. Legacy imports never change reverse.
@@ -253,7 +286,8 @@ function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[],pres
   enabled[category]=(enabled[category]||[]).filter(id=>matchesCategory(id,category));
  }
  const result={customEngines:finalEngines,keywordBuiltinGroups,
-  keywordGroups,enabled,reverseEngineOrder:extended?reverseEngineOrder.filter(id=>matchesCategory(id,"reverse")):reverseEngineOrder};
+  keywordGroups,enabled,reverseEngineOrder:extended?reverseEngineOrder.filter(id=>matchesCategory(id,"reverse")):reverseEngineOrder,
+  reverseBrandOrder,preferredReverseEngines};
  if(Array.isArray(incoming.hiddenEngineKeys))result.hiddenEngineKeys=visibilityKeys(replace?incoming.hiddenEngineKeys:[...(current.hiddenEngineKeys||[]),...incoming.hiddenEngineKeys]);
  else if(Array.isArray(current.hiddenEngineKeys))result.hiddenEngineKeys=visibilityKeys(current.hiddenEngineKeys);
  // Reject an import transaction that would make the next backup invalid.
@@ -269,7 +303,7 @@ function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[],pres
 // Local imports retain a verified rollback snapshot without triggering a download.
 // The caller holds the shared configuration lock throughout this transaction.
 async function commitLocalImport(storage,current,next,stillApproved=()=>true,clock=Date.now){
- const keys=['keywordGroups','keywordBuiltinGroups','customEngines','enabled','reverseEngineOrder','hiddenEngineKeys'];
+ const keys=['keywordGroups','keywordBuiltinGroups','customEngines','enabled','reverseEngineOrder','reverseBrandOrder','preferredReverseEngines','hiddenEngineKeys'];
  const backupKey='lastGroupImportSnapshot';
  const canonical=value=>Array.isArray(value)?value.map(canonical):plain(value)?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
  const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));

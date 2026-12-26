@@ -1,6 +1,6 @@
 'use strict';
 const A=require('node:assert/strict'),T=require('../group-settings-transfer.js'),fs=require('node:fs');
-const initial={keywordGroups:['old'],keywordBuiltinGroups:{a:'old'},customEngines:[],enabled:{keyword:['a'],design:[],reverse:['r']},reverseEngineOrder:['r']};
+const initial={keywordGroups:['old'],keywordBuiltinGroups:{a:'old'},customEngines:[],enabled:{keyword:['a'],design:[],reverse:['r']},reverseEngineOrder:['r'],reverseBrandOrder:['google','bing','yandex','pinterest'],preferredReverseEngines:{google:'google-lens',bing:'bing-visual',yandex:'yandex-kz',pinterest:'pinterest-lens'}};
 const next={...initial,keywordGroups:['new'],keywordBuiltinGroups:{a:'new'}};
 const key='lastGroupImportSnapshot';
 const reorder=v=>Array.isArray(v)?v.map(reorder):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).reverse().map(k=>[k,reorder(v[k])])):v;
@@ -15,13 +15,13 @@ async function test(mode){let disk=structuredClone(initial),writes=[],approved=t
  const complexEngine={id:'raw-complex',name:'复杂流程网站',category:'reverse',mode:'assist',home:'https://example.com/',uploadFlow:{steps:[]}};
  const rawReport={schema:'jingsou-raw-site-storage-snapshot-v1',createdAt:new Date(1000).toISOString(),data:{
   keywordGroups:['原始备份分组'],keywordBuiltinGroups:{'builtin-a':'原始备份分组'},customEngines:[rawEngine,learnedEngine,complexEngine],
-  enabled:{keyword:['raw-site'],design:[],reverse:[]},reverseEngineOrder:[],hiddenEngineKeys:['deleted:yandex-tr'],
+  enabled:{keyword:['raw-site'],design:[],reverse:[]},reverseEngineOrder:[],reverseBrandOrder:['google','bing','yandex','pinterest'],preferredReverseEngines:{google:'google-lens',bing:'bing-visual',yandex:'yandex-kz',pinterest:'pinterest-lens'},hiddenEngineKeys:['deleted:yandex-tr'],
   lastGroupImportSnapshot:{at:1,data:{customEngines:['ignored']}}
  }};
  const raw=T.normalizeRawStorageSnapshot(rawReport,['builtin-a']);
  A.equal(raw.rawCreatedAt,rawReport.createdAt);A.equal(raw.skippedLearningEngines,2);
  A.deepEqual(raw.customEngines.map(e=>e.id),['raw-site']);A.deepEqual(raw.keywordGroups,['原始备份分组']);
- A.deepEqual(raw.hiddenEngineKeys,['deleted:yandex-tr']);A.equal(raw.includesReverse,true);
+ A.deepEqual(raw.hiddenEngineKeys,['deleted:yandex-tr']);A.deepEqual(raw.reverseBrandOrder,['google','bing','yandex','pinterest']);A.deepEqual(raw.preferredReverseEngines,{google:'google-lens',bing:'bing-visual',yandex:'yandex-kz',pinterest:'pinterest-lens'});A.equal(raw.includesReverse,true);
  A.throws(()=>T.normalizeRawStorageSnapshot({...rawReport,schema:'wrong'},['builtin-a']),/INVALID_RAW_STORAGE_SNAPSHOT/);
  A.throws(()=>T.normalizeRawStorageSnapshot({...rawReport,data:{...rawReport.data,unexpected:'x'}},['builtin-a']),/INVALID_RAW_STORAGE_KEYS/);
  const missing={...rawReport,data:{...rawReport.data}};delete missing.data.customEngines;
@@ -30,8 +30,13 @@ async function test(mode){let disk=structuredClone(initial),writes=[],approved=t
  A.throws(()=>T.normalizeRawStorageSnapshot({...rawReport,data:{...rawReport.data,hiddenEngineKeys:['../../bad']}},['builtin-a']),/INVALID_HIDDEN_ENGINE_KEYS/);
  A.throws(()=>T.normalizeRawStorageSnapshot({...rawReport,data:{...rawReport.data,customEngines:[{...rawEngine,template:'http://example.com/?q={query}'}]}},['builtin-a']),/INVALID_ENGINE_TEMPLATE/);
  console.log('PASS raw storage backup schema, bounded fields, learning-evidence exclusion and website recovery plan');
+ const portable=T.exportSettings({keywordGroups:[],keywordBuiltinGroups:{},customEngines:[],enabled:{keyword:[],design:[],reverse:[]},reverseEngineOrder:['google-lens','bing-visual','yandex-kz','pinterest-lens'],reverseBrandOrder:['bing','google','yandex','pinterest'],preferredReverseEngines:{google:'google-lens-jp',bing:'bing-visual-us',yandex:'yandex-tr',pinterest:'pinterest-lens-us'}},[]);
+ A.deepEqual(portable.data.reverseBrandOrder,['bing','google','yandex','pinterest']);
+ A.deepEqual(portable.data.preferredReverseEngines,{google:'google-lens-jp',bing:'bing-visual-us',yandex:'yandex-tr',pinterest:'pinterest-lens-us'});
+ A.throws(()=>T.normalize({schema:T.SCHEMA,data:{...portable.data,preferredReverseEngines:{yandex:'google-lens'}}},[]),/INVALID_PREFERRED_REVERSE_ENGINE/);
+
  const source=fs.readFileSync('options.js','utf8');A.match(source,/await navigator\.locks\.request\("jingsou-custom-engines",async\(\)=>\{[\s\S]*?await JingSouGroupTransfer\.commitLocalImport\(chrome\.storage\.local,current,next,\(\)=>pendingGroupSettings===approvedImport\)/);A.ok(source.indexOf('await JingSouGroupTransfer.commitLocalImport')<source.indexOf('customEngines=next.customEngines'));
- A.match(source,/normalizeRawStorageSnapshot/);A.match(source,/importRawGroupSettings/);console.log('PASS actual options import waits for verified snapshot and config before reporting success');
+ A.match(source,/normalizeRawStorageSnapshot/);A.match(source,/importRawGroupSettings/);A.match(source,/reverseBrandOrder/);A.match(source,/preferredReverseEngines/);console.log('PASS actual options import waits for verified snapshot and config before reporting success');
  const validationStart=source.indexOf('function isCustomEngineRecord('),validationEnd=source.indexOf('function setCustomEngineStorageWarning(',validationStart);
  A.ok(validationStart>=0&&validationEnd>validationStart,'custom site storage validators are present');
  const validation=new Function(source.slice(validationStart,validationEnd)+'\nreturn {isCustomEngineRecord,isValidCustomEngineStorage,customEngineDisplayRows};')();
