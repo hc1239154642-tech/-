@@ -720,7 +720,8 @@ function textTaskCategory(mode,taskCategory){
  if(mode==="reverse")return "reverse";
  if(mode==="text")return "text";
  if(mode==="keyword"||mode==="design")return mode;
- return "task";
+ if(["keyword","design"].includes(taskCategory))return "text";
+ return taskCategory||"reverse";
 }
 async function renderSourceConsole() {
   const epoch=++sourceConsoleEpoch;
@@ -1290,7 +1291,7 @@ function handleViewerWheel(event) {
 }
 
 async function galleryEngineValue(engine) {
-  if (engine.category !== "reverse") return state.searchValue;
+  if (engine.category !== "reverse") return state.engineCategory==="reverse"?"":state.searchValue;
   const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) ||
     (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   const value = $("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url;
