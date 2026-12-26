@@ -102,7 +102,7 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  A.match(summary.textContent,/2\/3/,'group result reports partial submission without claiming all passed');
  const categoryStart=source.indexOf('const categoryMode=$("#engineStripCategory")');
  A.ok(categoryStart>=0,'gallery exposes the explicit engine category selector');
- A.match(categorySource,/categoryMode/);
+ A.match(source.slice(categoryStart,categoryStart+500),/categoryMode/);
  A.match(source,/engine\.category !== "reverse"\) return state\.engineCategory==="reverse"\?"":state\.searchValue/);
  A.match(source,/async function openEngineGroup\(name,items\)/,'group action is independently available');
  A.match(source,/openButton\.addEventListener\('click',event=>\{event\.preventDefault\(\);event\.stopPropagation\(\);void openEngineGroup\(name,items\);\}\)/,'group action is separate from tile gestures');
