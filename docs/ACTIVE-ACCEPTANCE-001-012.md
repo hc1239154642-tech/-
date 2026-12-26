@@ -1,3 +1,10 @@
+## 2026-12-26｜COLLECTOR-CONTEXT-TEST-SYNTAX-CORRECTION
+
+- **复测发现**：PR HEAD `f60f273c32940025d0a3f167b6d390037931d3b6` 的 Download Evidence Run `51938776250` 在 `Page extraction, detail relations and cross-session pagination regression` 步骤失败。日志明确为 `tests/main-v4-bing-google-context-recovery.cjs:239` 的 SyntaxError：上一轮源码编辑把换行转义字面量写到了 JavaScript 语句之间。
+- **修正**：只修正测试文件的真实换行；保留 `indexOf('\nfunction traceCollectorClose(', documentEnd)` 内的合法字符串转义。未修改生产逻辑、未删减断言。
+- **精确身份**：专项测试 Blob `a3c1862a93290944e65b6fef56b3634033517bf8`，提交 `ffdbb97b443c61bcbaf272e0ad1d2bd00faaf9d5`；Guard 四处对应 pin 更新，Guard 提交 `f7d83861e31829537b76f989916cf162348907c7`，Blob `518e26ff40012bce5342ab9b20e7307e9fdd55b2`。
+- **状态**：该 HEAD 的 Download Evidence page-extraction Job 已失败，Main CJS 当时仍运行；以上修复后的最新 HEAD 必须重新执行三条工作流，旧结果不继承。Windows Chrome/Native Host 与真实站点上传仍 NOT_RUN。
+
 ## 2026-12-26｜COLLECTOR-DIAGNOSTIC-RUNTIME-CHAIN-ASSERTIONS
 
 - **交叉审查补充**：原始 collector runtime 差分测试在新异步契约下仍以 fire-and-forget 调用 `traceCollectorTab()`，并只断言旧的三条事件；这会遗漏新增长的真实 Group 观察事件，也不能证明 close/removal 事件保留 groupRef。
