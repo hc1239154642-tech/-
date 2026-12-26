@@ -161,9 +161,9 @@ AUTHORIZED = {
     },
     'tests/host-bug008-brand-dom.py': {
         'before': ('100644', '4b795fee0eca08272e9ac4df3d2929261aa3e87c'),
-        'after': ('100644', '28c936a8d2d5f31a7db51c732aadc2d0cd2b3b60'),
+        'after': ('100644', '2d65d2b17fe91460aeafd97270d53bc355366442'),
         'test': 'tests/host-bug008-brand-dom.py',
-        'test_blob': ('100644', '28c936a8d2d5f31a7db51c732aadc2d0cd2b3b60'),
+        'test_blob': ('100644', '2d65d2b17fe91460aeafd97270d53bc355366442'),
 
 
 
