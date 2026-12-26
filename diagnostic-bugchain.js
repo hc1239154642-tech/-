@@ -13,6 +13,11 @@ const numericKeys=["rawImages","visibleImages","mediaCards","cssMedia","embedded
  "parsed","merged","pageLoadMs","firstResultMs","firstBatchParsed","firstBatchAdded",
  "firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages",
  "sourceBytes","uploadBytes","sourceWidth","sourceHeight","uploadWidth","uploadHeight","normalized","dimensionsVerified","fileInputs","eligibleInputs","rankedInputs","entryControls","handoffAttempted","fileInputAccepted","probeComplete","probeIncomplete","truncated","scopeCount","scannedNodes","scannedFrames","excludedCrossOriginFrames","excludedUnreadableFrames","excludedFrames","googleUploadModalCount","googleUploadModalTriggerCount","googleUploadModalScoped","googleUploadModalInputAssociated","observed","queueWaitMs","pinterestEntryClicks","pinterestRedClicks","pinterestCameraClicks","kzEntryClicks","entryRebound","recoveryCandidates","recoveryRejected","rotationAngle","originalWidth","originalHeight","rotatedWidth","rotatedHeight","googleQdEQIcPopupCount","googleTAPGcTriggerCount","unreadableIframeCount","handoffStage","handoffFailureStage"];
+const mismatchFieldAllowlist=new Set(["runtime-version","run-id","runtime-state","runtime-updated-at","manager-state","manager-identity","evidence-refs","attempt-history","result-evidence-refs"]);
+function mismatchFields(value){
+ if(!Array.isArray(value))return [];
+ return [...new Set(value.filter(field=>typeof field==="string"&&mismatchFieldAllowlist.has(field)))].slice(0,12);
+}
 function localMinuteStamp(date=new Date()){
  const pad=n=>String(n).padStart(2,"0");
  return [String(date.getFullYear()).padStart(4,"0"),pad(date.getMonth()+1),pad(date.getDate()),pad(date.getHours()),pad(date.getMinutes())].join("-");
@@ -130,7 +135,7 @@ function code(value){
  // paths, URLs, emails, search queries, authentication tokens or hostnames.
  if(str==="OK")return "OK";
  if(/^[A-Z][A-Z0-9_]{2,60}$/.test(str)&&
-   /^(?:OK|DEDUP_ALL|UNKNOWN|RESULT_PARSE_EMPTY|INIT_|ERR_|SITE_|PAGE_|UPLOAD_|IMAGE_|PERMISSION_|TASK_|SEARCH_|RESULT_|NETWORK_|FETCH_|COLLECT_|NO_|INVALID_|TIMEOUT|FAILED|INTERRUPTED)/.test(str))return str;
+   /^(?:OK|DEDUP_ALL|UNKNOWN|RESULT_PARSE_EMPTY|INIT_|ERR_|ENGINE_|SITE_|PAGE_|UPLOAD_|IMAGE_|PERMISSION_|TASK_|SEARCH_|RESULT_|NETWORK_|FETCH_|COLLECT_|NO_|INVALID_|TIMEOUT|FAILED|INTERRUPTED)/.test(str))return str;
  return str?"ERROR_MESSAGE_REDACTED":"";
 }
 function metrics(value){
@@ -183,6 +188,7 @@ function normalizeEvent(raw){
   count:number(entry.count,100000),
   durationMs:number(entry.durationMs),
   errorCode,
+  mismatchFields:mismatchFields(entry.mismatchFields),
   metrics:metrics(entry.metrics),
   browserFamily:["Chrome","Edge"].includes(entry.browserFamily)?entry.browserFamily:"unknown",
   searchStrategy:["adaptive-direct","upload-serial","retry-memory-upload","upload-preparing","upload-direct-lane","upload-focus-lane"].includes(entry.searchStrategy)
