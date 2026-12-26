@@ -22,13 +22,13 @@ for(const row of rows){
  A.equal(allowed(row,shared.href),true,'shared Google host with exact market admitted: '+row.id);
  if(row.id!=='google-lens'){
   const normalized=new URL(canonical);normalized.search='';
-  A.equal(allowed(row,normalized.href),true,'regional ccTLD remains admitted when Google omits hl/gl: '+row.id);
+  A.equal(allowed(row,normalized.href),false,'regional ccTLD without the configured UI language is rejected: '+row.id);
   const partial=new URL(canonical);partial.searchParams.delete('gl');
-  A.equal(allowed(row,partial.href),true,'regional ccTLD permits an omitted gl while retaining matching hl: '+row.id);
+  A.equal(allowed(row,partial.href),true,'canonical regional ccTLD may omit gl while retaining the configured hl: '+row.id);
   const wrongMarket=new URL(canonical);wrongMarket.searchParams.set('gl','US');
   A.equal(allowed(row,wrongMarket.href),false,'regional ccTLD rejects an explicit mismatched market: '+row.id);
   const alternateLanguage=new URL(canonical);alternateLanguage.searchParams.set('hl','ja');
-  A.equal(allowed(row,alternateLanguage.href),true,'Google UI language may differ from the selected market: '+row.id);
+  A.equal(allowed(row,alternateLanguage.href),false,'Google UI language must match the selected regional locale: '+row.id);
   const unsafeLanguage=new URL(canonical);unsafeLanguage.searchParams.set('hl','../evil');
   A.equal(allowed(row,unsafeLanguage.href),false,'Google UI language token remains bounded: '+row.id);
  }
@@ -37,16 +37,16 @@ for(const row of rows){
  }else if(row.id!=="google-lens-hk"){
   const normalizedAlias=new URL("https://www.google.com.hk/");
   normalizedAlias.searchParams.set("hl","zh-HK");normalizedAlias.searchParams.set("gl",expected[row.id][2]);
-  A.equal(allowed(row,normalizedAlias.href),true,"signed-in .com.hk alias preserves selected market: "+row.id);
+  A.equal(allowed(row,normalizedAlias.href),false,".com.hk must not impersonate another selected region: "+row.id);
   const initialAlias=new URL(normalizedAlias);initialAlias.searchParams.set("hl",expected[row.id][1]);
-  A.equal(allowed(row,initialAlias.href),true,"regional .com.hk entry preserves selected language and market: "+row.id);
+  A.equal(allowed(row,initialAlias.href),false,".com.hk must not impersonate another selected region even with matching query parameters: "+row.id);
   const wrongAlias=new URL(normalizedAlias);wrongAlias.searchParams.set("gl","US");
   A.equal(allowed(row,wrongAlias.href),false,".com.hk alias cannot change selected market: "+row.id);
  }
 }
 A.equal(allowed(rows.find(x=>x.id==='google-lens-jp'),'https://www.google.com/?hl=ja&gl=JP'),true,'observed JP Google homepage accepted');
 const jp=rows.find(x=>x.id==='google-lens-jp');
-A.equal(allowed(jp,'https://www.google.com/?hl=fr&gl=JP'),true,'Google UI language may differ from the selected market');
+A.equal(allowed(jp,'https://www.google.com/?hl=fr&gl=JP'),false,'shared Google host must preserve the configured UI language');
 A.equal(allowed(jp,'https://www.google.com/?hl=fr&gl=US'),false,'shared Google host still rejects a mismatched market');
 for(const bad of [
  'https://www.google.com/?hl=../evil&gl=JP',
