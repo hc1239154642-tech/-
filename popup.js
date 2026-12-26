@@ -1,4 +1,4 @@
-const state = { imageInputRevision:0, loadingImage:false, keywordReferenceSource:"", keywordRecognitionVersion:0, guidePlan:null, guideSignature:"", tab: "reverse", keywordSiteCategory:"all", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], keywordGroups:[], keywordBuiltinGroups: {}, reverseEngineOrder:[], engineGroup:"", engineRangeAnchor:null, history: [] };
+const state = { imageInputRevision:0, loadingImage:false, keywordReferenceSource:"", keywordRecognitionVersion:0, guidePlan:null, guideSignature:"", tab: "reverse", keywordSiteCategory:"all", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], keywordGroups:[], keywordBuiltinGroups: {}, reverseEngineOrder:[], reverseBrandOrder:["google","bing","yandex","pinterest"], engineGroup:"", engineRangeAnchor:null, history: [] };
 const historySelection = new Set();
 let historyRangeAnchor=null;
 const $ = (selector) => document.querySelector(selector);
@@ -12,13 +12,14 @@ void init().catch(error => {
 });
 
 async function init() {
-  const saved = await chrome.storage.local.get(["enabled", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "hiddenEngineKeys", "openInBackground", "openAllEngines", "searchHistory", "historyEnabled", "lazyPreview", "shortcutEnabled", "searchByImageEnabled", "extractEnabled"]);
+  const saved = await chrome.storage.local.get(["enabled", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "reverseBrandOrder", "hiddenEngineKeys", "openInBackground", "openAllEngines", "searchHistory", "historyEnabled", "lazyPreview", "shortcutEnabled", "searchByImageEnabled", "extractEnabled"]);
   state.hiddenEngineKeys=jingsouNormalizeHiddenKeys(saved.hiddenEngineKeys);
   state.enabled = saved.enabled || structuredClone(DEFAULT_ENABLED);
   state.customEngines = saved.customEngines || [];
   state.keywordGroups=Array.isArray(saved.keywordGroups)?saved.keywordGroups:[];
   state.keywordBuiltinGroups = saved.keywordBuiltinGroups&&typeof saved.keywordBuiltinGroups==="object"?saved.keywordBuiltinGroups:{};
   state.reverseEngineOrder=Array.isArray(saved.reverseEngineOrder)?saved.reverseEngineOrder:[];
+  state.reverseBrandOrder=JingSouReverseBrand.normalize(saved.reverseBrandOrder);
   state.history = Array.isArray(saved.searchHistory) ? saved.searchHistory : [];
   $("#helpVersion").textContent = chrome.runtime.getManifest().version;
   bindEvents();
@@ -39,6 +40,10 @@ async function init() {
     }
     // The group-import page updates enabled settings outside this popup.
     // Keep checked engines in sync, without resetting the active category.
+    if(area==="local"&&changes.reverseBrandOrder){
+      state.reverseBrandOrder=JingSouReverseBrand.normalize(changes.reverseBrandOrder.newValue);
+      renderEngines();
+    }
     if(area==="local"&&changes.reverseEngineOrder){
       state.reverseEngineOrder=Array.isArray(changes.reverseEngineOrder.newValue)?changes.reverseEngineOrder.newValue:[];
       if(state.tab==="reverse")renderEngines();
@@ -463,8 +468,9 @@ function keywordSearchCatalog(){
 }
 function engineListForCurrentTab(){
   if(state.tab==="reverse")return JingSouReverseOrder.arrange(jingsouVisibleEngines(ENGINE_CATALOG.concat(state.customEngines),state.hiddenEngineKeys),state.reverseEngineOrder);
-  return keywordSearchCatalog().filter(engine=>
+  const keywordEngines=keywordSearchCatalog().filter(engine=>
     state.keywordSiteCategory==="all"||engine.category===state.keywordSiteCategory);
+  return JingSouReverseBrand.arrangeKeywordEngines(keywordEngines,state.reverseBrandOrder,state.reverseEngineOrder);
 }
 function popupManagedGroups(engines,declared,assignments,catalog){
  const groups=new Map();

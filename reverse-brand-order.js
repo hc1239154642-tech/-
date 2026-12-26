@@ -15,10 +15,10 @@
  function brandOf(value){
   const id=typeof value==="string"?value:value?.id;
   if(typeof id!=="string")return null;
-  if(id==="google-lens"||id.startsWith("google-lens-"))return "google";
-  if(id==="bing-visual"||id.startsWith("bing-visual-"))return "bing";
+  if(id==="google-lens"||id.startsWith("google-lens-")||id==="google-images"||id.startsWith("google-images-"))return "google";
+  if(id==="bing-visual"||id.startsWith("bing-visual-")||id==="bing-images"||id.startsWith("bing-images-"))return "bing";
   if(id==="yandex"||id.startsWith("yandex-"))return "yandex";
-  if(id==="pinterest-lens"||id.startsWith("pinterest-lens-"))return "pinterest";
+  if(id==="pinterest-lens"||id.startsWith("pinterest-lens-")||id==="pinterest"||id.startsWith("pinterest-"))return "pinterest";
   return null;
  }
  function normalize(order){
@@ -40,6 +40,32 @@
    const d=brands.indexOf(ba)-brands.indexOf(bb);
    return d||((rank.get(a)??1e9)-(rank.get(b)??1e9));
   });
+ }
+
+ function keywordOrderKey(id){
+  if(id==="google-images")return "google-lens";
+  if(id.startsWith("google-images-"))return "google-lens-"+id.slice("google-images-".length);
+  if(id==="bing-images")return "bing-visual";
+  if(id.startsWith("bing-images-"))return "bing-visual-"+id.slice("bing-images-".length);
+  if(id==="yandex-images")return "yandex";
+  if(id==="yandex-kz-images")return "yandex-kz";
+  if(id==="yandex-tr-images")return "yandex-tr";
+  if(id==="pinterest")return "pinterest-lens";
+  if(id.startsWith("pinterest-"))return "pinterest-lens-"+id.slice("pinterest-".length);
+  return null;
+ }
+ function arrangeKeywordEngines(engines,brandOrder,reverseEngineOrder){
+  const list=Array.isArray(engines)?engines:[],brands=normalize(brandOrder),brandRank=new Map(brands.map((id,i)=>[id,i]));
+  const regionRank=new Map((Array.isArray(reverseEngineOrder)?reverseEngineOrder:[]).map((id,i)=>[id,i]));
+  return list.map((engine,index)=>({engine,index,brand:brandOf(engine),region:keywordOrderKey(engine.id)})).sort((a,b)=>{
+   const ar=a.brand===null?1e6:(brandRank.get(a.brand)??1e6),br=b.brand===null?1e6:(brandRank.get(b.brand)??1e6);
+   if(ar!==br)return ar-br;
+   if(a.region&&b.region){
+    const x=regionRank.get(a.region),y=regionRank.get(b.region);
+    if(x!==undefined&&y!==undefined&&x!==y)return x-y;
+   }
+   return a.index-b.index;
+  }).map(x=>x.engine);
  }
  function moveBrand(order,id,direction){
   const list=normalize(order),from=list.indexOf(id),to=from+direction;
@@ -107,5 +133,5 @@
   }
   return result;
  }
- return {BRANDS,brandOf,normalize,flatten,moveBrand,movePreferred,moveSelectedWithinBrands,shiftSelectedWithinBrands,summarize};
+ return {BRANDS,brandOf,normalize,flatten,arrangeKeywordEngines,moveBrand,movePreferred,moveSelectedWithinBrands,shiftSelectedWithinBrands,summarize};
 });

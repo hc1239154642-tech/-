@@ -149,6 +149,13 @@ const sampleEngines=[
  {id:'tineye',category:'reverse'}
 ];
 A.equal(brandModel.brandOf('yandex-kz'),'yandex');
+const keywordSorted=brandModel.arrangeKeywordEngines([
+ {id:'yandex-tr-images'},{id:'google-images'},{id:'bing-images'},{id:'pinterest'},
+ {id:'yandex-kz-images'},{id:'other-image-site'}
+],['bing','google','yandex','pinterest'],['google-lens','bing-visual','yandex-kz','yandex-tr','pinterest-lens']);
+A.deepEqual(keywordSorted.map(x=>x.id),
+ ['bing-images','google-images','yandex-kz-images','yandex-tr-images','pinterest','other-image-site']);
+
 A.deepEqual(brandModel.normalize(['bing','google','bing']),['bing','google','yandex','pinterest']);
 A.deepEqual(brandModel.flatten(sampleEngines,sampleEngines.map(x=>x.id),['bing','google','yandex','pinterest']).slice(0,4),
  ['bing-visual','bing-visual-us','google-lens','google-lens-jp']);
