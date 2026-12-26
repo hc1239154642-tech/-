@@ -3573,7 +3573,7 @@ PINNED_FILES = (
     ('tests/main-v4-upload-file-identity-chromium.py', 'd2b113aebeca31b6d41096c585899168c8278688'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
     ('tests/main-v4-download-picker-attempt-fence.cjs', '683d14b65183cf3c1860732c0ec04c5307836c8c'),
-    ('tests/main-v4-engine-open-publisher-joint.cjs', 'c4cd2ac321cd89a6a0869590d6e8192fe44c0ff1'),
+    ('tests/main-v4-engine-open-publisher-joint.cjs', 'b9b99c9b48c515a2ea49e4300a1b67b90ba93762'),
     ('tests/main-v4-final-bookmark-retry.cjs', '8d70e81d4674cea4b6c7f737cdce58a7b342a6b1'),
     ('tests/main-v4-final-entry-rebind.cjs', 'ddc90712d923d7d6b075b07d338aad5906572e0d'),
     ('tests/main-v4-final-legacy-migration.cjs', '63cbce378c8c3313b94498bcf74e134aa381ca6e'),
