@@ -1,3 +1,11 @@
+## 2026-12-26｜PR102-COLLECTOR-IDENTITY-RETEST-CORRECTIONS
+
+- **首轮精确 HEAD**：`2ec80378ffc14552b5c53930defecabbf97596ed`。Main Run `51937916316` 的 Guard 发现活动台账 supplemental pin 仍指向旧 Blob `78313290029c7979307e2d05a751be82792e2cc3`，实际台账 Blob 为 `fac45bb71b6e279a5154646300c4a704cc19f837`；已将 Guard pin 同步到当时实际 Blob。两次 Guard self-test 均通过，精确 HEAD 检查因该 pin 不一致而 BLOCKED。
+- **首轮 CJS**：394 项中 392 PASS / 2 FAIL / 0 missing。两项均为本轮新增回归夹具自身的源码边界/精确文本断言：`main-v4-bing-google-context-recovery.cjs` 未把 `collectorTraceContext` 纳入提取范围；`ad-original-collector-runtime.cjs` 仍锁定旧的 fire-and-forget trace 块。未发现既有保留测试或已变更测试回归失败。
+- **夹具修正**：前者现在提取生产 `traceCollectorTab`、`traceCollectorDocument` 与 `collectorTraceContext` 三个真实函数；后者把精确授权块更新为当前异步等待版本，并保留旧祖先还原比较。生产源码未为迁就测试而回退。
+- **后续精确提交**：主专项测试 `45dcb786be731c92137c5b47066323498a52307d`；原始源码差分测试 `11606228968d2e7969e8801084ce63842bbe0a7f`；Guard 再次同步测试与台账引用的提交 `9f015a6da0aed3218128804613a559ec48097669`。最新 CJS 与 Guard 复测仍待新 HEAD 工作流确认。
+- **边界**：首轮 Main 后续离线 DOM/Chromium 步骤因 CJS gate 失败而被取消，不得记作完成；Workflow Syntax Run `51937916284` 为 SUCCESS。实机 Google Document 更替、Windows Chrome/Native Host 仍 NOT_RUN；不打包、不合并、不发布。
+
 ## 2026-12-26｜COLLECTOR-ATTEMPT-TAB-GROUP-DIAGNOSTIC-BINDING-FENCE
 
 - **核查对象**：PR #102 精确基线 `ebbf9e0754eae37f4b918555c03d0234d789cfd1`。发现 `traceCollectorTab()` 以 fire-and-forget 方式异步读取 Chrome Tab Group，而创建标签页的三个调用点未等待该身份绑定；上传/结果页后续可能先写入 Document 诊断事件，导致早期 BugChain 缺少 `groupRef`。
