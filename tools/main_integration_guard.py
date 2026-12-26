@@ -2455,10 +2455,10 @@ AUTHORIZED = {
     },
     'adaptive-search-scheduler.js': {
         'before': ('100644', 'fc9333c3772a5a618feb0d2e84d7d7559ede39ab'),
-        'after': ('100644', '63a5f10a517fb59b9c434acc1bcdaec2064e4b8e'),
+        'after': ('100644', 'fb17883844c3a3db9268206f2fdb0c003b45c3f8'),
         'tests': [
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '6dfb4c6924a95c46f44991f3a6693aff93ca22ba')},
-            {'path': 'tests/engine-run-manager.cjs', 'blob': ('100644', '29e74b2170f7cd9b9c061c59655c56c83f16f9f0')},
+            {'path': 'tests/engine-run-manager.cjs', 'blob': ('100644', '233e4ed0587a03cb817492efd291f4cf6b1985ac')},
         ],
     },
     'multi-engine-task-runtime.js': {
@@ -2508,7 +2508,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '49cba787716be1f24d202c7c2b20c3ad24cb8a72'),
+        'after': ('100644', 'e130768e28047676ccde65d0bc16381950aa5986'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', 'e2c39db5a81b4c438434c17427f871c8813e7eae')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', 'd5bd1f369eec7b9c3cd028d1571ee5e3d383a19f')},
