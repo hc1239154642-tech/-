@@ -807,6 +807,9 @@ function recordEngineDiagnostic(entry) {
       ?"no-results":"failed",durationMs: Math.max(0, Number(entry.durationMs) || 0), count: Math.max(0, Number(entry.count) || 0), error: String(entry.error || "").replace(/data:image\/[^;]+;base64,[A-Za-z0-9+/=]+/gi, "[image data removed]").replace(/https?:\/\/[^\s"\x27<>]+/gi, "[url removed]").slice(0, 500) };
     Object.assign(safe,context);
     safe.diagnosis = String(entry.diagnosis || "").replace(/[^A-Z0-9_]/g,"").slice(0,45);
+    const allowedMismatchFields=new Set(["runtime-version","run-id","runtime-state","runtime-updated-at","manager-state","manager-identity","evidence-refs","attempt-history","result-evidence-refs"]);
+    safe.mismatchFields=Array.isArray(entry.mismatchFields)
+      ?[...new Set(entry.mismatchFields.filter(value=>typeof value==="string"&&allowedMismatchFields.has(value)))].slice(0,12):[];
     safe.hitPolicyVersion="actual-added-v1";
     // Browser/strategy are coarse labels only; never store user-agent, search words,
     // image URLs, account info, uploaded bytes or exact device identifiers.
@@ -3601,6 +3604,10 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         :stage==="FILE_INPUT_SET"?"UPLOAD_NOT_CONFIRMED"
         :stage==="RESULT_READY"?"RESULT_PARSE_EMPTY"
         :stage==="PAGE_LOADED"?"UPLOAD_FAILED":stage==="INIT"?safeInitFailureCode(error):"TASK_FAILED");
+      if(error?.code==="ENGINE_RUN_COMMIT_READBACK_MISMATCH")
+        void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,
+          stage:"ENGINE_RUN_COMMIT_READBACK_MISMATCH",status:"failed",durationMs:Date.now()-startedAt,
+          errorCode:"ENGINE_RUN_COMMIT_READBACK_MISMATCH",mismatchFields:Array.isArray(error.details)?error.details:[]}]);
       if(stage==="INIT")
         void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,
           stage:"ENGINE_INIT_"+failurePhase+"_FAILED",status:"failed",durationMs:Date.now()-startedAt,errorCode:diagnosis}]);
@@ -3629,6 +3636,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       console.warn(`无法采集 ${engine.name}`, error);
       await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:workerTab?.id, engineName: engine.name, stage, status: "failed",
         durationMs: totalSearchMs, diagnosis, searchStrategy, metrics:performanceMetrics, error: reason,
+        mismatchFields:Array.isArray(error?.details)?error.details:[],
         healthStatus:retained?"partial":needsHuman?"verification-required":unreachable?"site-unreachable":"failed",
         healthCount:retained?[...collected.values()].filter(item=>item.engineId===engine.id).length:0 });
       return {outcome:JingSouAdaptiveSearch.normalize({status:"failed",diagnosis,error:reason})};
