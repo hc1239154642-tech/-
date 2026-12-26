@@ -185,7 +185,7 @@ A.ok(contextProbeStart>=0&&contextProbeEnd>contextProbeStart,'production createS
 const contextProbeSource=background.slice(contextProbeStart,contextProbeEnd);
 const createProductionSearchApi=new Function(
  'chrome','ResourceCollector','traceCollectorDocument','requireCollectorTab','bindSearchPage',
- 'collectImagesFromTab','collectImagesWithStability','inspectResultPagination','advanceSearchResultContent','collectorTabOwners','isCurrent',
+ 'collectImagesFromTab','collectImagesWithStability','inspectResultPagination','advanceSearchResultContent','collectorTabOwners',
  contextProbeSource+'\nreturn createSearchPageAPI;'
 );
 async function productionContextProbe({tab,expectedUrl=providers[0].url,expectedDocumentId='doc-1',actualDocumentId='doc-1',unreadable=false,replaceOwnerBeforeReturn=false,isCurrent=async()=>true,revokeDuringExecute=null}={}){
@@ -201,9 +201,9 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  }};
  const traceDocument=(tabId,documentId)=>documentBindings.push({tabId,documentId});
  const factory=createProductionSearchApi(chrome,ResourceCollector,traceDocument,async()=>({url:expectedUrl}),()=>{},
-  async()=>[],async()=>[],()=>({}),()=>({}),collectorTabOwners,isCurrent);
+  async()=>[],async()=>[],()=>({}),()=>({}),collectorTabOwners);
  let result=null,error=null;
- try{result=await factory().contextProbe(7,expectedUrl,expectedDocumentId);}catch(e){error=String(e?.message||e);}
+ try{result=await factory(isCurrent).contextProbe(7,expectedUrl,expectedDocumentId);}catch(e){error=String(e?.message||e);}
  return {result,error,executeCalls,documentBindings};
 }
 (async()=>{
