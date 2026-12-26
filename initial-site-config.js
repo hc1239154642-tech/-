@@ -144,8 +144,11 @@ function migrateFactoryReverseDefaults(current){
  }
  if(!Array.isArray(current?.reverseBrandOrder))
   patch.reverseBrandOrder=["google","bing","yandex","pinterest"];
- if(!current?.preferredReverseEngines||typeof current.preferredReverseEngines!=="object")
-  patch.preferredReverseEngines={google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"};
+ const preferredDefaults={google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"};
+ const preferred=current?.preferredReverseEngines&&typeof current.preferredReverseEngines==="object"&&!Array.isArray(current.preferredReverseEngines)?current.preferredReverseEngines:{};
+ const mergedPreferred={...preferredDefaults,...preferred};
+ if(Object.keys(preferredDefaults).some(key=>preferred[key]!==preferredDefaults[key]&&!(typeof preferred[key]==="string"&&preferred[key].length)))
+  patch.preferredReverseEngines=mergedPreferred;
  return patch;
 }
 const api={defaults,missingInitialConfig,migrateFactoryReverseDefaults};if(typeof module==="object"&&module.exports)module.exports=api;root.JingSouInitialSites=api;})(globalThis);

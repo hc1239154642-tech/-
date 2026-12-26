@@ -147,11 +147,11 @@ A.deepEqual(brandModel.movePreferred(sampleEngines.map(x=>x.id),sampleEngines,'y
 A.deepEqual(brandModel.moveBrand(['google','bing','yandex','pinterest'],'yandex',-1),
  ['google','yandex','bing','pinterest']);
 const health={};
-for(const [id,first,successes] of [['yandex-kz',800,5],['yandex-tr',400,4]]){
+for(const [id,first,successes] of [['yandex-kz',800,5],['yandex-tr',400,2]]){
  health[id]={attempts:5,successes,totalFirstResultMs:first*5,firstResultSamples:5,totalDurationMs:5000};
 }
 A.equal(brandModel.summarize(health,sampleEngines,5).yandex.engineId,'yandex-kz',
- 'fastest region is not recommended when its success rate is below 50 percent');
+ 'fastest region is excluded when its success rate is below 50 percent');
 health['yandex-tr'].successes=5;
 A.equal(brandModel.summarize(health,sampleEngines,5).yandex.engineId,'yandex-tr');
 A.equal(brandModel.summarize({},sampleEngines,5).yandex.state,'insufficient');

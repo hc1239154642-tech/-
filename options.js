@@ -413,7 +413,11 @@ function bindSettings() {
   $("#resetReverseOrder").addEventListener("click",async()=>{
     if(reverseSortBusy)return;
     reverseSortBusy=true;updateReverseSortSelection();
-    try{await saveReverseOrder([], "已恢复内置顺序，自定义网站排在其后");}
+    try{
+      const base=JingSouReverseOrder.normalize([],reverseCatalog());
+      const grouped=JingSouReverseBrand.flatten(reverseCatalog(),base,reverseBrandOrder);
+      await saveReverseOrder(grouped,"已恢复各品牌内部默认地区顺序，并保留品牌顺序");
+    }
     finally{reverseSortBusy=false;updateReverseSortSelection();}
   });
   ["openInBackground", "lazyPreview"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, event.target.checked)));
@@ -1328,7 +1332,9 @@ function renderReverseBrandManager(){
   const metric=document.createElement("small");metric.className="reverse-brand-metric";
   const stats=engineHealth[preferred]||{},attempts=Number(stats.attempts)||0,successes=Number(stats.successes)||0,samples=Number(stats.firstResultSamples)||0;
   const avg=samples?Math.round((Number(stats.totalFirstResultMs)||0)/samples):null;
-  metric.textContent=attempts?("有效尝试 "+attempts+" · 成功率 "+Math.round(successes/attempts*100)+"% · 首图 "+(avg?avg+" ms":"样本不足")):"尚无性能样本";
+  const avgDuration=attempts?Math.round((Number(stats.totalDurationMs)||0)/attempts):null;
+  const avgResults=attempts?((Number(stats.totalResults)||0)/attempts).toFixed(1):null;
+  metric.textContent=attempts?("有效尝试 "+attempts+" · 成功率 "+Math.round(successes/attempts*100)+"% · 首图 "+(avg?avg+" ms":"样本不足")+" · 完成 "+(avgDuration?avgDuration+" ms":"—")+" · 平均结果 "+(avgResults??"—")):"尚无性能样本";
   const rec=recommendations[brand];
   const recLabel=document.createElement("small");recLabel.className="reverse-brand-recommendation";
   recLabel.textContent=rec?.engineId?("性能推荐："+(engines.find(e=>e.id===rec.engineId)?.name||rec.engineId)+" · 首图 "+rec.avgFirstResultMs+" ms · 成功率 "+Math.round(rec.successRate*100)+"%"):"性能推荐：样本不足（至少 5 次有效首图样本）";
@@ -1585,8 +1591,9 @@ function renderReverseOrder(){
     event.preventDefault();
     const drag=reverseSortDrag,moved=event.dataTransfer.getData(REVERSE_SORT_MIME);
     const side=reverseSortDropSide(host,row,event);
+    const sameBrand=drag&&JingSouReverseBrand.brandOf(drag.source)===JingSouReverseBrand.brandOf(engine.id);
     clearReverseSortDrag();
-    if(!drag||drag.source!==moved||drag.ids.includes(engine.id)||!JingSouReverseOrder.same(drag.order,reverseSortIds()))return;
+    if(!drag||!sameBrand||drag.source!==moved||drag.ids.includes(engine.id)||!JingSouReverseOrder.same(drag.order,reverseSortIds()))return;
     const next=drag.ids.length===1&&side==="before"?
       JingSouReverseOrder.move(reverseEngineOrder,reverseCatalog(),moved,engine.id):
       JingSouReverseOrder.moveSelected(reverseEngineOrder,reverseCatalog(),drag.ids,engine.id,side);
