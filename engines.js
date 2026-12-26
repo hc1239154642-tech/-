@@ -198,7 +198,7 @@ function jingsouManagedSiteGroup(engine,assignments,catalog=ENGINE_CATALOG){
 }
 
 const DEFAULT_ENABLED = {
-  reverse: ["google-lens", "pinterest-lens", "yandex", "bing-visual"],
+  reverse: ["google-lens", "bing-visual", "yandex-kz", "pinterest-lens"],
   keyword: ["google-images", "yandex-images", "bing-images", "baidu-images", "sogou-images", "so-images", "duckduckgo-images", "flickr", "pinterest", "mungfali", "xiaohongshu", "huaban", "wechat-search"],
   design: ["3d66", "jjkjnet", "znzmo-3d", "znzmo-su", "znzmo-cad", "znzmo-picture"]
 };
