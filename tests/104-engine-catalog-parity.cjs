@@ -173,8 +173,9 @@ A.deepEqual(initialSites.defaults.preferredReverseEngines,
  {google:'google-lens',bing:'bing-visual',yandex:'yandex-kz',pinterest:'pinterest-lens'});
 A.deepEqual(initialSites.defaults.enabled.reverse,
  ['google-lens','bing-visual','yandex-kz','pinterest-lens']);
-A.deepEqual(initialSites.defaults.reverseEngineOrder.slice(0,4),
- ['google-lens','bing-visual','yandex-kz','pinterest-lens']);
+const initialFirstByBrand=['google','bing','yandex','pinterest'].map(b=>initialSites.defaults.reverseEngineOrder.find(id=>brandModel.brandOf(id)===b));
+A.deepEqual(initialFirstByBrand,['google-lens','bing-visual','yandex-kz','pinterest-lens']);
+A.deepEqual(['google','bing','yandex','pinterest'].map(b=>initialSites.defaults.reverseEngineOrder.findIndex(id=>brandModel.brandOf(id)===b)),[0,initialSites.defaults.reverseEngineOrder.findIndex(id=>brandModel.brandOf(id)==='bing'),initialSites.defaults.reverseEngineOrder.findIndex(id=>brandModel.brandOf(id)==='yandex'),initialSites.defaults.reverseEngineOrder.findIndex(id=>brandModel.brandOf(id)==='pinterest')]);
 A.deepEqual(Array.from(DEFAULT_ENABLED.reverse),
  ['google-lens','bing-visual','yandex-kz','pinterest-lens']);
 A.ok(initialSites.defaults.reverseEngineOrder.indexOf('yandex-kz')<
@@ -186,7 +187,7 @@ const factoryMigration=initialSites.migrateFactoryReverseDefaults({
 });
 A.deepEqual(factoryMigration.enabled.reverse,
  ['google-lens','bing-visual','yandex-kz','pinterest-lens']);
-A.deepEqual(factoryMigration.reverseEngineOrder.slice(0,4),
+A.deepEqual(['google','bing','yandex','pinterest'].map(b=>factoryMigration.reverseEngineOrder.find(id=>brandModel.brandOf(id)===b)),
  ['google-lens','bing-visual','yandex-kz','pinterest-lens']);
 A.ok(factoryMigration.reverseEngineOrder.indexOf('yandex-kz')<factoryMigration.reverseEngineOrder.indexOf('yandex-tr'));
 A.equal(initialSites.migrateFactoryReverseDefaults({

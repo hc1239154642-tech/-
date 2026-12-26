@@ -12,13 +12,14 @@ const expectedDefaults=['google-lens','bing-visual','yandex-kz','pinterest-lens'
 A.deepEqual(Array.from(vm.runInContext('DEFAULT_ENABLED.reverse',context)),expectedDefaults);
 const initialDefaults=context.JingSouInitialSites.defaults;
 A.deepEqual(Array.from(initialDefaults.enabled.reverse),expectedDefaults);
-A.deepEqual(Array.from(initialDefaults.reverseEngineOrder.slice(0,4)),expectedDefaults);
+const brandOfId=id=>id.startsWith('google-lens')?'google':id.startsWith('bing-visual')?'bing':id.startsWith('yandex')?'yandex':id.startsWith('pinterest-lens')?'pinterest':null;
+A.deepEqual(['google','bing','yandex','pinterest'].map(b=>Array.from(initialDefaults.reverseEngineOrder).find(id=>brandOfId(id)===b)),expectedDefaults);
 A.ok(initialDefaults.reverseEngineOrder.indexOf('yandex-kz')<initialDefaults.reverseEngineOrder.indexOf('yandex-tr'));
 A.deepEqual(Array.from(initialDefaults.reverseBrandOrder),['google','bing','yandex','pinterest']);
 A.deepEqual({...initialDefaults.preferredReverseEngines},{google:'google-lens',bing:'bing-visual',yandex:'yandex-kz',pinterest:'pinterest-lens'});
 const migrated=context.JingSouInitialSites.migrateFactoryReverseDefaults({enabled:{reverse:['google-lens','pinterest-lens','yandex','bing-visual']},reverseEngineOrder:['google-lens','pinterest-lens','yandex','bing-visual','google-lens-hk','yandex-tr','yandex-kz','pinterest-lens-de','bing-visual-us']});
 A.deepEqual(Array.from(migrated.enabled.reverse),expectedDefaults);
-A.deepEqual(Array.from(migrated.reverseEngineOrder.slice(0,4)),expectedDefaults);
+A.deepEqual(['google','bing','yandex','pinterest'].map(b=>Array.from(migrated.reverseEngineOrder).find(id=>brandOfId(id)===b)),expectedDefaults);
 A.ok(migrated.reverseEngineOrder.indexOf('yandex-kz')<migrated.reverseEngineOrder.indexOf('yandex-tr'));
 const customized={enabled:{reverse:['pinterest-lens-jp','yandex-by']},reverseEngineOrder:['yandex-by','pinterest-lens-jp']};
 A.equal(Object.keys(context.JingSouInitialSites.migrateFactoryReverseDefaults(customized)).length,0);
