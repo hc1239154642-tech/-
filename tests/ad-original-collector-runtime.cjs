@@ -52,7 +52,7 @@ vm.runInContext(src.slice(from,to)+'\nthis.api={collectorWindows,collectorGroups
  A.deepEqual(data.diagnosticTraceEvents.map(e=>e.stage),['COLLECTOR_TAB_REMOVED','COLLECTOR_CLOSE_REQUESTED','COLLECTOR_GROUP_OBSERVED','COLLECTOR_TAB_BOUND']);
  A.ok(data.diagnosticTraceEvents.every(e=>typeof e.attemptRef==='string'&&typeof e.tabRef==='string'));
  A.equal(new Set(data.diagnosticTraceEvents.map(e=>e.attemptRef)).size,1);
- A.ok(data.diagnosticTraceEvents.slice(1).every(e=>typeof e.groupRef==='string'),'group alias must survive close/removal diagnostics');
+ A.ok(data.diagnosticTraceEvents.filter(e=>e.stage!=='COLLECTOR_TAB_BOUND').every(e=>typeof e.groupRef==='string'),'group alias must survive group/close/removal diagnostics');
  A.equal(x.safeRotationMetrics(null),null);A.equal(x.safeRotationMetrics({rotationAngle:90,originalWidth:20,originalHeight:10,rotatedWidth:10,rotatedHeight:20}).rotationAngle,90);
  A.ok(src.indexOf('const collectorWindows = new Map();')<src.indexOf('async function runLiveSearch('));
  console.log('PASS baseline symbol continuity; real collector grouping functions, concurrency, separate tasks, group recovery and trace removal (mock Chrome APIs)');
