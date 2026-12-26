@@ -1312,9 +1312,9 @@ AUTHORIZED = {
     },
     'tests/ad-original-collector-runtime.cjs': {
         'before': ('100644', 'fabdb57133db882a117714c70eb6c0db4a099fe7'),
-        'after': ('100644', '630a320a5a5c8e8d4735bcec897cb057f5dc83a7'),
+        'after': ('100644', '4dfc8eac1eaba3870d7f335597848dd9d4afe33a'),
         'test': 'tests/ad-original-collector-runtime.cjs',
-        'test_blob': ('100644', '630a320a5a5c8e8d4735bcec897cb057f5dc83a7'),
+        'test_blob': ('100644', '4dfc8eac1eaba3870d7f335597848dd9d4afe33a'),
 
 
 
@@ -2535,7 +2535,7 @@ AUTHORIZED = {
             {'path': 'tests/v4-r13-extraction-dom.py', 'blob': ('100644', '13a12bc31c54b11f129a04f98b2fbc6b56a4879d')},
             {'path': 'tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'blob': ('100644', '0379de7c834b9f7b77af87c0ce99344874a9e508')},
             {'path': 'tests/main-v4-search-never-auto-download.cjs', 'blob': ('100644', '0853cb360c7b3c5f177c88e38c0d4ee99c4d9eff')},
-            {'path': 'tests/ad-original-collector-runtime.cjs', 'blob': ('100644', '630a320a5a5c8e8d4735bcec897cb057f5dc83a7')},
+            {'path': 'tests/ad-original-collector-runtime.cjs', 'blob': ('100644', '4dfc8eac1eaba3870d7f335597848dd9d4afe33a')},
             {'path': 'tests/r15-s61-upload-replay.cjs', 'blob': ('100644', '7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a')},
             {'path': 'tests/recovery-r15-integration.cjs', 'blob': ('100644', 'c7f0bc939b0adf7d2b9fcb7dfbedc22d91d6ddb0')},
             {'path': 'tests/continuation-stop-before-storage.cjs', 'blob': ('100644', '76c3824e14840351da65bf286f7d5605685398cc')},
@@ -3556,7 +3556,7 @@ PINNED_FILES = (
     ('docs/legacy/branch-assets-b01/a5bb18db8a1705cc3196931379541eefd67691f7/docs/M154-KEYWORD-ROUTE-PROBE.md', 'a5bb18db8a1705cc3196931379541eefd67691f7'),
     ('docs/PR48-CONSOLIDATED-REVIEW-2026-12-03.md', '75b19c85faa6058e730c8b1a95bf97de46534056'),
     ('docs/source-audit/V4-HISTORICAL-PROBE-INHERITANCE-2026-12-04.json', '99f75d647378dc5fd52b1b2a410e1117100e6e35'),
-    ('tests/ad-original-collector-runtime.cjs', '630a320a5a5c8e8d4735bcec897cb057f5dc83a7'),
+    ('tests/ad-original-collector-runtime.cjs', '4dfc8eac1eaba3870d7f335597848dd9d4afe33a'),
     ('tests/main-v4-batch-history-inheritance.cjs', 'fd6428fd1342f2174f8d09539a255d8429d563a2'),
     ('tests/main-v4-bookmark-gallery-bridge-dom.py', 'ecea5ec5829e9ff2d1a699e562391070a62b8fd2'),
     ('tests/main-v4-bookmark-gallery-bridge.cjs', 'fe8e640dc765247d355c4ebfb4116d78ab24144b'),
