@@ -265,7 +265,7 @@ function blankReloadFixture(bg,files,{mode="recover",id="baidu"}={}){
  scripting:{executeScript:async req=>{
   if(req.files){injections++;return [{frameId:0,documentId:"doc-1"}];}
   attempts++;
-  const evidence=mode==="attempted"?{...blank,handoffAttempted:true}:mode==="not-blank"?{...blank,errorCode:"SITE_REJECTED_UPLOAD",handoffAttempted:true}:mode==="recover"&&attempts>1?{phase:"FILE_SET",handoffAttempted:true,steps:[{stage:"FILE_SET"}]}:blank;
+  const evidence=mode==="attempted"?{...blank,handoffAttempted:true}:mode==="uncertain"?{phase:"FAILED",errorCode:"UPLOAD_TARGET_CHANGED",handoffAttempted:true,steps:[{stage:"HANDOFF_ATTEMPTED"},{stage:"FAILED"}]}:mode==="not-blank"?{...blank,errorCode:"SITE_REJECTED_UPLOAD",handoffAttempted:true}:mode==="recover"&&attempts>1?{phase:"FILE_SET",handoffAttempted:true,steps:[{stage:"FILE_SET"}]}:blank;
   return [{frameId:0,documentId:"doc-1",result:{uploaded:evidence.phase==="FILE_SET",evidence}}];
  }}};
  const realm={};new Function("globalThis",files["adapters/upload-confirmation.js"])(realm);const deps={URL,chrome,ResourceCollector:{executeBound:async(_chrome,_tabId,expectedUrl,_func,_args,options={})=>({documentId:options.documentId||"doc-1",result:expectedUrl})},injectUploadAdapter:async()=>{},traceCollectorDocument:()=>{},requireCollectorTab:async()=>({id:10,url:current}),uploadHome:()=>url,
@@ -286,6 +286,11 @@ async function testBlankReload(bg){
   if(r.attempts!==(["recover","persist"].includes(mode)?2:1))throw Error("unexpected upload attempt "+mode);
   n++;
  }
+ const uncertain=blankReloadFixture(bg,files,{mode:"uncertain"});
+ const outcome=await uncertain.run();
+ if(outcome.status!=="unverified")throw Error("ambiguous post-handoff input mutation must continue as unverified read-only observation");
+ if(uncertain.result().reloads!==0||uncertain.result().attempts!==1)throw Error("uncertain handoff must never replay the file write");
+ n++;
  const f=blankReloadFixture(bg,files,{mode:"persist",id:"bing-visual"});try{await f.run()}catch{}
  if(f.result().reloads!==0)throw Error("unrelated provider reloaded");return n+1;
 }
