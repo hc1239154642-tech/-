@@ -2973,7 +2973,7 @@ AUTHORIZED = {
     },
     'initial-site-config.js': {
         'before': ('100644', '6d69f4f13e9476e5652a6bfc6a53d25fdde9100e'),
-        'after': ('100644', 'bbf503527cff6d893bc56d600afc86c283734217'),
+        'after': ('100644', '1cbe6ee535376ec2a5d544340705f98cff0329cc'),
         'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '031340831fa217b64a3bcfdd839e8ed0c279ec89')}, {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', '420a4073c883d94384f29e9c271bbb49321422c4')}],
 
 

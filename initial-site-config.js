@@ -129,7 +129,7 @@ function migrateFactoryReverseDefaults(current){
  const enabled=current?.enabled;
  const oldEnabled=["google-lens","pinterest-lens","yandex","bing-visual"];
  if(enabled&&Array.isArray(enabled.reverse)&&JSON.stringify(enabled.reverse)===JSON.stringify(oldEnabled)){
-  patch.enabled={...enabled,reverse:["google-lens","bing-visual","yandex","pinterest-lens"]};
+  patch.enabled={...enabled,reverse:["google-lens","bing-visual","yandex-kz","pinterest-lens"]};
  }
  const order=current?.reverseEngineOrder;
  const oldOrderPrefix=["google-lens","pinterest-lens","yandex","bing-visual"];
@@ -139,8 +139,10 @@ function migrateFactoryReverseDefaults(current){
    id==="yandex"||id.startsWith("yandex-")?"yandex":
    id==="pinterest-lens"||id.startsWith("pinterest-lens-")?"pinterest":"other";
   const rank={google:0,bing:1,yandex:2,pinterest:3,other:4};
+  const yandexRank=id=>id==="yandex-kz"?0:id==="yandex-tr"?1:id==="yandex"?2:3;
   patch.reverseEngineOrder=order.map((id,index)=>({id,index})).sort((a,b)=>
-   rank[brand(a.id)]-rank[brand(b.id)]||a.index-b.index).map(x=>x.id);
+   rank[brand(a.id)]-rank[brand(b.id)]||
+   (brand(a.id)==="yandex"?yandexRank(a.id)-yandexRank(b.id):0)||a.index-b.index).map(x=>x.id);
  }
  if(!Array.isArray(current?.reverseBrandOrder))
   patch.reverseBrandOrder=["google","bing","yandex","pinterest"];
