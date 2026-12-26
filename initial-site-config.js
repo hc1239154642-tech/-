@@ -127,30 +127,26 @@
 function migrateFactoryReverseDefaults(current){
  const patch={};
  const enabled=current?.enabled;
- const oldEnabled=["google-lens","pinterest-lens","yandex","bing-visual"];
- if(enabled&&Array.isArray(enabled.reverse)&&JSON.stringify(enabled.reverse)===JSON.stringify(oldEnabled)){
-  patch.enabled={...enabled,reverse:["google-lens","bing-visual","yandex-kz","pinterest-lens"]};
- }
- const order=current?.reverseEngineOrder;
- const oldOrderPrefix=["google-lens","pinterest-lens","yandex","bing-visual"];
- if(Array.isArray(order)&&oldOrderPrefix.every((id,index)=>order[index]===id)){
-  const brand=id=>id==="google-lens"||id.startsWith("google-lens-")?"google":
-   id==="bing-visual"||id.startsWith("bing-visual-")?"bing":
-   id==="yandex"||id.startsWith("yandex-")?"yandex":
-   id==="pinterest-lens"||id.startsWith("pinterest-lens-")?"pinterest":"other";
-  const rank={google:0,bing:1,yandex:2,pinterest:3,other:4};
-  const yandexRank=id=>id==="yandex-kz"?0:id==="yandex-tr"?1:id==="yandex"?2:3;
-  patch.reverseEngineOrder=order.map((id,index)=>({id,index})).sort((a,b)=>
-   rank[brand(a.id)]-rank[brand(b.id)]||
-   (brand(a.id)==="yandex"?yandexRank(a.id)-yandexRank(b.id):0)||a.index-b.index).map(x=>x.id);
- }
- if(!Array.isArray(current?.reverseBrandOrder))
-  patch.reverseBrandOrder=["google","bing","yandex","pinterest"];
- const preferredDefaults={google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"};
  const preferred=current?.preferredReverseEngines&&typeof current.preferredReverseEngines==="object"&&!Array.isArray(current.preferredReverseEngines)?current.preferredReverseEngines:{};
- const mergedPreferred={...preferredDefaults,...preferred};
- if(Object.keys(preferredDefaults).some(key=>preferred[key]!==preferredDefaults[key]&&!(typeof preferred[key]==="string"&&preferred[key].length)))
-  patch.preferredReverseEngines=mergedPreferred;
+ const preferredYandex=typeof preferred.yandex==="string"&&/^yandex(?:-[a-z0-9-]+)?$/.test(preferred.yandex)?preferred.yandex:"yandex-kz";
+ const targetEnabled=["google-lens","bing-visual",preferredYandex,"pinterest-lens"];
+ const oldEnabled=["google-lens","pinterest-lens","yandex","bing-visual"],priorEnabled=["google-lens","bing-visual","yandex","pinterest-lens"];
+ if(enabled&&Array.isArray(enabled.reverse)&&(JSON.stringify(enabled.reverse)===JSON.stringify(oldEnabled)||JSON.stringify(enabled.reverse)===JSON.stringify(priorEnabled)))patch.enabled={...enabled,reverse:targetEnabled};
+ const order=current?.reverseEngineOrder,priorFactoryOrder=defaults.reverseEngineOrder.slice();
+ const kzIndex=priorFactoryOrder.indexOf("yandex-kz"),trIndex=priorFactoryOrder.indexOf("yandex-tr"),internationalIndex=priorFactoryOrder.indexOf("yandex");
+ if(kzIndex>=0&&trIndex>=0&&internationalIndex>=0){priorFactoryOrder[kzIndex]="yandex";priorFactoryOrder[trIndex]="yandex-kz";priorFactoryOrder[internationalIndex]="yandex-tr";}
+ const oldPrefix=["google-lens","pinterest-lens","yandex","bing-visual"];
+ const isLegacyFactoryOrder=Array.isArray(order)&&oldPrefix.every((id,index)=>order[index]===id);
+ const isPriorFactoryOrder=Array.isArray(order)&&JSON.stringify(order)===JSON.stringify(priorFactoryOrder);
+ if(isLegacyFactoryOrder||isPriorFactoryOrder){
+  const head=["google-lens","bing-visual",preferredYandex,"pinterest-lens"],headSet=new Set(head);
+  const rest=order.filter(id=>!headSet.has(id)&&id!=="yandex");
+  if(preferredYandex!=="yandex"&&order.includes("yandex")){const firstYandex=rest.findIndex(id=>id==="yandex"||id.startsWith("yandex-"));rest.splice(firstYandex<0?rest.length:firstYandex+1,0,"yandex");}
+  patch.reverseEngineOrder=[...head,...rest];
+ }
+ if(!Array.isArray(current?.reverseBrandOrder))patch.reverseBrandOrder=["google","bing","yandex","pinterest"];
+ const preferredDefaults={google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"},mergedPreferred={...preferredDefaults,...preferred};
+ if(Object.keys(preferredDefaults).some(key=>typeof preferred[key]!=="string"||!preferred[key].length))patch.preferredReverseEngines=mergedPreferred;
  return patch;
 }
 const api={defaults,missingInitialConfig,migrateFactoryReverseDefaults};if(typeof module==="object"&&module.exports)module.exports=api;root.JingSouInitialSites=api;})(globalThis);
