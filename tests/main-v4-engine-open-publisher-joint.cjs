@@ -91,15 +91,34 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  A.equal(await valueFn({id:'yandex-kz',category:'reverse',mode:'url'}),'data:image/png;base64,AA==','file-only reverse engines still receive a prepared image');
  state.engineCategory='reverse';
  A.equal(await valueFn({id:'google-images',category:'keyword',mode:'keyword'}),'','do not treat a reverse-image source URL as a keyword query');
- const groupSource=extract('async function openEngineGroup(name,items){','async function renderSourceConsole()');
- const stateForGroup={taskId:'T',taskCreatedAt:9};
+ const groupSource=extract('async function openEngineGroup(name,items){','function textTaskCategory(');
+ const stateForGroup={taskId:'T',taskCreatedAt:9,sourceImage:'ref',searchValue:'q',selected:new Set(['img']),running:false};
  const summary={textContent:''},calls=[];
- const groupFn=new Function('state','$','openEnginePage',groupSource+'\nreturn openEngineGroup;')(
-  stateForGroup,()=>summary,async engine=>{calls.push(engine.id);return engine.id!=='broken';});
- const accepted=await groupFn('Google',[{id:'google-lens'},{id:'broken'},{id:'google-lens-jp'}]);
- A.deepEqual(calls,['google-lens','broken','google-lens-jp'],'group action submits every engine independently');
- A.equal(accepted,false,'one failed engine does not cancel the remaining group pages');
- A.match(summary.textContent,/2\/3/,'group result reports partial submission without claiming all passed');
+ const chrome={runtime:{sendMessage:async message=>{
+  calls.push(message);
+  if(message.type==='focusGalleryEnginePage')return {ok:true,focused:false,busy:false};
+  if(message.type==='openSearches')return {ok:true,count:message.engines.length};
+  if(message.type==='openCustomReverseSearches')return {ok:true,results:message.engineIds.map(id=>({name:id,status:'opened'}))};
+  return {ok:false};
+ }}};
+ const groupFn=new Function('state','$','isCustomReverseEngine','galleryEngineValue','asGalleryUploadEngine','chrome',groupSource+'\\nreturn openEngineGroup;')(
+  stateForGroup,()=>summary,engine=>engine.custom===true,
+  async engine=>engine.mode==='assist'?'data:image/png;base64,AA==':'https://img.example/original.jpg',
+  engine=>({...engine,prepared:true}),chrome);
+ const accepted=await groupFn('Google',[{id:'google-lens',category:'reverse',mode:'url'},
+  {id:'google-lens-jp',category:'reverse',mode:'url'},
+  {id:'yandex-kz',category:'reverse',mode:'assist'},
+  {id:'custom-a',category:'reverse',mode:'assist',custom:true},
+  {id:'custom-b',category:'reverse',mode:'assist',custom:true}]);
+ A.equal(accepted,true,'all independent category/mode buckets can be submitted');
+ const builtInCalls=calls.filter(row=>row.type==='openSearches');
+ A.equal(builtInCalls.length,2,'built-in URL and file-input engines are submitted in separate batches');
+ A.deepEqual(builtInCalls[0].engines.map(row=>row.id),['google-lens','google-lens-jp'],'same-mode built-in engines share one grouped request');
+ A.equal(builtInCalls[0].groupTitle,'Google · 以图搜图');
+ const customCall=calls.find(row=>row.type==='openCustomReverseSearches');
+ A.deepEqual(customCall.engineIds,['custom-a','custom-b'],'custom reverse engines use their dedicated batch runner');
+ A.equal(customCall.taskId,'T');
+ A.match(summary.textContent,/5\\/5/,'group summary reports actual accepted engine count');
  const categoryStart=source.indexOf('const categoryMode=$("#engineStripCategory")');
  A.ok(categoryStart>=0,'gallery exposes the explicit engine category selector');
  A.match(source.slice(categoryStart,categoryStart+500),/categoryMode/);
