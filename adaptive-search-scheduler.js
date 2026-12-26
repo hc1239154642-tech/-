@@ -236,7 +236,7 @@ async function runManaged(jobs,{maxConcurrency=DEFAULT_MANAGED,getMaxConcurrency
     void(async()=>{
      let outcome;
      try{const value=await job.run();outcome={engineId:job.engine?.id||"",kind:job.kind,outcome:value?.outcome||"neutral",globalCongestion:value?.globalCongestion===true,error:""};}
-     catch(error){const message=String(error?.message||error);outcome={engineId:job.engine?.id||"",kind:job.kind,outcome:normalize({status:"failed",error:message}),globalCongestion:false,error:message.slice(0,180)};}
+     catch(error){const message=String(error?.message||error);outcome={engineId:job.engine?.id||"",kind:job.kind,outcome:normalize({status:"failed",error:message}),globalCongestion:false,error:message.slice(0,180),...safeErrorReceipt(error)};}
      completed.push(outcome);const before=limit;
      if(outcome.globalCongestion){limit=Math.max(1,limit-1);globalPositive=0;}
      else if(outcome.outcome==="congestion"){adaptiveKinds[job.kind]=Math.max(1,adaptiveKinds[job.kind]-1);kindPositive[job.kind]=0;globalPositive=0;}
@@ -262,6 +262,14 @@ async function runManaged(jobs,{maxConcurrency=DEFAULT_MANAGED,getMaxConcurrency
 }
 
 
+function safeErrorReceipt(error){
+ const code=String(error?.code||"").toUpperCase();
+ const errorCode=/^[A-Z][A-Z0-9_]{2,60}$/.test(code)?code:"";
+ const allowed=new Set(["runtime-version","run-id","runtime-state","runtime-updated-at","manager-state","manager-identity","evidence-refs","attempt-history","result-evidence-refs"]);
+ const errorDetails=Array.isArray(error?.details)
+  ?[...new Set(error.details.filter(value=>typeof value==="string"&&allowed.has(value)))].slice(0,12):[];
+ return {errorCode,errorDetails};
+}
 function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=DEFAULT_KIND_LIMITS}={}){
  let maximum=managedConcurrency(maxConcurrency),configuredMaximum=maximum,configuredKinds=readKindCaps(kindMaxConcurrency),adaptiveKinds={...configuredKinds};
  const pending=[],tasks=new Map(),domains=new Set(),activeSerialKeys=new Set(),activeJobs=new Set(),enginePriorities=new Map(),activeByKind={keyword:0,upload:0};
@@ -339,7 +347,7 @@ function createGlobalManager({maxConcurrency=DEFAULT_MANAGED,kindMaxConcurrency=
       task.pendingCount++;pending.push(job);checkpointed=true;
      }else{
       const message=String(error?.message||error);
-      outcome={engineId:job.engine?.id||"",kind:job.kind,outcome:cancelled()?"cancelled":normalize({status:"failed",error:message}),globalCongestion:false,error:message.slice(0,180)};
+      outcome={engineId:job.engine?.id||"",kind:job.kind,outcome:cancelled()?"cancelled":normalize({status:"failed",error:message}),globalCongestion:false,error:message.slice(0,180),...safeErrorReceipt(error)};
      }
     }
     if(checkpointed){
