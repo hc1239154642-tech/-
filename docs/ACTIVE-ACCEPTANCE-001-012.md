@@ -1,3 +1,14 @@
+## 2026-12-26｜PR102-HEAD-7A3C271-EXACT-HEAD-REGRESSION
+
+- **精确 PR source HEAD**：`7a3c271917f69df89e944e34a76ad0154e0ad0fe`；PR #102 OPEN / Draft；本轮只记录当前 HEAD 的完整自动化证据，不将 merge-checkout SHA 当作 PR source HEAD。
+- **三工作流**：Main V4 Run `51950175808` SUCCESS，Job `160620198192` SUCCESS，37/37 steps；Download Evidence Run `51950175762` SUCCESS，download-evidence Job `160620748220` 24/24、seven-page UI/offline DOM Job `160620748505` 22/22；Workflow Syntax Run `51950175763` SUCCESS，actionlint 6/6。
+- **CJS differential**：394/394 PASS、0 FAIL、0 missing；retained_pass=139、recovered_same_test=1、changed_test_pass=87、new_test_pass=167，其余失败分类均为0。新增 `ad-original-collector-runtime.cjs`、`main-v4-bing-google-context-recovery.cjs`、`diagnostic-bugchain.cjs` 均 PASS；专项输出确认无群组身份、group读取异常、位置移动与旧owner迟到回调均 fail-closed 且记录有限脱敏诊断；BugChain 保留 binding-only 事件，不误作终态。
+- **CJS Artifact**：ID `17912967848`，名称 `jingsou-full-cjs-regression-bd293a4cdf84b9a880b059644a9a91c45ce430cf`；ZIP SHA-256 `a4d44fc2ff6a4739d691330db1bd6b60aaa960b4862554ce7db2400bbbc56c0f`；内层 JSON SHA-256 `3ec0d80887b744c11ef04b3da41d1440c12160bd9b78eb798cee5a5304fc1a9e`。JSON 的 `head=bd293a4cdf84b9a880b059644a9a91c45ce430cf` 是 merge-checkout SHA；`sourceHeadSha=7a3c271917f69df89e944e34a76ad0154e0ad0fe` 才是 PR source HEAD。
+- **Main V4 Artifact**：ID `17912857074`；ZIP SHA-256 `cba60e827bdcfe447ad586246b482bfcdbd68da4d53a81bc8df209698814cc3a`。内含 Python DOM `20/20 PASS`、Native Chromium history/persistence `22/22 PASS`；Python DOM 明确 scope 为 offline allowlist，不含 live website/Windows acceptance。
+- **Download/UI Artifact**：ID `17912074114`；ZIP SHA-256 `3305116bf2851d87e3acfeb729217cf87f7e9e3fc952fcbff19e5a019fec36a7`。七页面证据均为 offline Chromium/mock extension fixture，`visualAcceptance=NOT_RUN`，不作为人工视觉签收。
+- **验收边界**：HOST-R2-18 仍为 `REGRESSION_FAIL`（缺少真实 Google Lens 同 task/attempt/tab/group 的新 BugChain）；HOST-R2-17 仍 PARTIAL。Windows Chrome/Native Host 安装运行、Google/Yandex 实站上传、真实 Worker/浏览器崩溃恢复、跨重启身份恢复均未核销。I01–I12 与历史 RAW 不升级；不打包、不合并、不发布。
+- **动态报告**：`docs/ACTIVE-ACCEPTANCE-001-012.md`。本次报告 Blob 更新后必须同步 Guard 精确 pin；报告/Guard 新 HEAD 仍须重新执行三条工作流，不能将本节结果继承为新 HEAD 通过。
+
 ## 2026-12-26｜PR102-BATCH-collector-group-diagnostic｜精确源码与回归证据
 
 - **生产源码提交**：`bc9dee33bd41c20649de3dabbc03d4b43b8e960d`（父提交 `e2fc7922b7260bcc98479691616cb64c9aa6e0aa`）。本批只围绕 collector group identity 诊断缺口：`traceCollectorTab` 在 Tab placement 不可读、groupId 无效、Chrome Tab Group 查询失败、二次位置核验不一致或 group-observation event 写入失败时，写入 `COLLECTOR_GROUP_UNAVAILABLE`，附有限错误枚举和当前 owner 的 attempt/tab opaque refs；owner 已换代时不写旧事件。不会猜测 groupRef，不导出 Chrome 原始异常、数字 ID 或 URL，也不阻断正常采集。
