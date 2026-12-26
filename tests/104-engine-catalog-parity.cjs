@@ -140,7 +140,6 @@ const recentHealth=healthModel.summarize([...healthLogs,{id:'old-y',engineId:'ya
 A.equal(recentHealth[0].attempts,5);
 A.equal(recentHealth[0].avgFirstResultMs,400);
 A.equal(recentHealth[0].avgResults,2);
-const fs=require('node:fs');
 const popupSource=fs.readFileSync(require.resolve('../popup.js'),'utf8');
 A.match(popupSource,/JingSouReverseBrand\.arrangeKeywordEngines/);
 A.match(popupSource,/state\.reverseBrandOrder/);
