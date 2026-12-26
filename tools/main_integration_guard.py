@@ -3534,7 +3534,7 @@ PINNED_FILES = (
     ('tests/main-v4-legacy-990b4f7c.cjs', '5b5f560897b73b9d7002373499d666f1cb421f05'),
     ('tests/main-v4-historical-recorder-lifecycle.cjs', 'b66c441230caccf8b6109e14ed20f322aa62d104'),
     ('tests/main-v4-historical-private-receipt-boundaries.cjs', 'c58b6a576aabc2fd20f6158000283abf90f16026'),
-    ('tests/main-v4-historical-group-import-readback.cjs', 'b46860c4a65b12d17cf790b10234cd3affadb0c5'),
+    ('tests/main-v4-historical-group-import-readback.cjs', '8f216707d3bae4791ce3a4d245bd53075aecde52'),
     ('tests/main-v4-historical-gallery-byte-sort.cjs', '0778f4f7995fe55d3dc37ad7f8386bd8a1c97372'),
     ('tests/main-v4-historical-adapter-boundary.cjs', 'ddc935096766936c3a55278e7014c09cca7f2e1d'),
     ('tests/main-v4-historical-action-identity.cjs', '87a2ac9f715046f2974e53a24c8abb7eb1441c42'),
