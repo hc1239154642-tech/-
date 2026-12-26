@@ -236,7 +236,9 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  const documentStart=end+1;
  const documentEnd=background.indexOf('\nfunction collectorTraceContext(',documentStart);
  A.ok(documentEnd>documentStart,'production traceCollectorDocument source boundary');
- const contextEnd=background.indexOf('\nfunction traceCollectorClose(',documentEnd);\n A.ok(contextEnd>documentEnd,'production collectorTraceContext source boundary');\n const traceSource=background.slice(start,contextEnd);
+ const contextEnd=background.indexOf('\nfunction traceCollectorClose(',documentEnd);
+ A.ok(contextEnd>documentEnd,'production collectorTraceContext source boundary');
+ const traceSource=background.slice(start,contextEnd);
  let serial=0;
  const makeHarness=({firstTabRead,secondTabRead,groupRead}={})=>{
   const owners=new Map(),groups=new Map(),events=[];
