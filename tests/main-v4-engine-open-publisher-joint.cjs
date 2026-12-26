@@ -119,6 +119,54 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  A.deepEqual(customCall.engineIds,['custom-a','custom-b'],'custom reverse engines use their dedicated batch runner');
  A.equal(customCall.taskId,'T');
  A.match(summary.textContent,/5\/5/,'group summary reports actual accepted engine count');
+ const runningState={...stateForGroup,selected:new Set(['img']),running:false};
+ const runningCalls=[];
+ const runningChrome={runtime:{sendMessage:async message=>{runningCalls.push(message);if(message.type==='focusGalleryEnginePage'){runningState.running=true;return {ok:true,focused:false,busy:false};}return {ok:true,count:1};}}};
+ const runningFn=new Function('state','
+ const categoryStart=source.indexOf('const categoryMode=$("#engineStripCategory")');
+ A.ok(categoryStart>=0,'gallery exposes the explicit engine category selector');
+ A.match(source.slice(categoryStart,categoryStart+500),/categoryMode/);
+ A.match(source,/engine\.category !== "reverse"\) return state\.engineCategory==="reverse"\?"":state\.searchValue/);
+ A.match(source,/async function openEngineGroup\(name,items\)/,'group action is independently available');
+ A.match(source,/openButton\.addEventListener\('click',event=>\{event\.preventDefault\(\);event\.stopPropagation\(\);void openEngineGroup\(name,items\);\}\)/,'group action is separate from tile gestures');
+ A.match(source,/void retryEngine\(engine\)/,'right-click tile preserves the established retry action');
+ A.match(source,/engine\.category===state\.engineCategory\)return retryEngine\(engine\)/,'same-category missing-page fallback still uses retry');
+})().catch(error=>{console.error(error);process.exitCode=1;});
+
+{
+ const source=fs.readFileSync('gallery.js','utf8');
+ const categoryStart=source.indexOf('function textTaskCategory('),categoryEnd=source.indexOf('\nasync function renderSourceConsole()',categoryStart);
+ A.ok(categoryStart>=0&&categoryEnd>categoryStart,'gallery task category projection exists');
+ const category=new Function(source.slice(categoryStart,categoryEnd)+'\nreturn textTaskCategory;')();
+ A.equal(category('task','keyword'),'text','existing keyword tasks still show keyword and design engines together');
+ A.equal(category('task','design'),'text','existing design tasks keep the combined text/material engine list');
+ A.equal(category('task','reverse'),'reverse','reverse tasks remain reverse-only by default');
+ A.equal(category('reverse','keyword'),'reverse','explicit reverse selector works from a keyword task');
+ const retryStart=source.indexOf('async function retryEngine(engine,options={})'),retryEnd=source.indexOf('\n\nfunction refreshGalleryTextFilterState()',retryStart);
+ A.ok(retryStart>=0&&retryEnd>retryStart,'gallery retry path remains testable');
+ A.match(source.slice(retryStart,retryEnd),/selectedSnapshot===JSON\.stringify\(\[\.\.\.state\.selected\]\)/,'cross-category selected image is fenced against selection changes');
+}
+
+{
+ const bugChain=require('../diagnostic-bugchain.js');
+ const fields=['run-id','runtime-state','manager-identity','evidence-refs','attempt-history','private-url'];
+ const report=bugChain.buildReport({taskId:'mismatch-task',events:[{
+  taskId:'mismatch-task',engineId:'bing-visual',stage:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',
+  status:'failed',errorCode:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',mismatchFields:fields
+ }]});
+ A.equal(report.chains.length,1);
+ A.equal(report.chains[0].timeline[0].errorCode,'ENGINE_RUN_COMMIT_READBACK_MISMATCH');
+ A.deepEqual(report.chains[0].timeline[0].mismatchFields,fields.slice(0,5),'only known readback mismatch fields survive BugChain export');
+ const logReport=bugChain.buildReport({taskId:'mismatch-task',logs:[{
+  taskId:'mismatch-task',engineId:'bing-visual',stage:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',
+  status:'failed',errorCode:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',mismatchFields:fields
+ }]});
+ A.deepEqual(logReport.chains[0].timeline[0].mismatchFields,fields.slice(0,5),'diagnostic log preserves mismatch fields too');
+}
+,'isCustomReverseEngine','galleryEngineValue','asGalleryUploadEngine','chrome',groupSource+'\\nreturn openEngineGroup;')(
+  runningState,()=>summary,()=>false,async()=> 'https://img.example/original.jpg',engine=>engine,runningChrome);
+ A.equal(await runningFn('Google',[{id:'google-lens',category:'reverse',mode:'url'}]),false,'task state transition invalidates the pending group-open operation');
+ A.equal(runningCalls.some(row=>row.type==='openSearches'),false,'do not create untracked tabs after the task enters running state');
  const categoryStart=source.indexOf('const categoryMode=$("#engineStripCategory")');
  A.ok(categoryStart>=0,'gallery exposes the explicit engine category selector');
  A.match(source.slice(categoryStart,categoryStart+500),/categoryMode/);
