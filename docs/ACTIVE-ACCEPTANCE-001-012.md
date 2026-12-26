@@ -1,3 +1,10 @@
+## 2026-12-26｜COLLECTOR-IDENTITY-TEST-FIXTURE-BOUNDARY-ALIGNMENT
+
+- **复核补充**：对首轮失败的两个新增 CJS 夹具进行第二次精确源码对照。Google/Bing 专项测试现将生产 `collectorTraceContext` 一并提取；原始源码差分测试将 `traceCollectorTab`/`traceCollectorDocument` 与独立 `collectorTraceContext` helper 分开锁定，避免注释边界被重复计入授权块。
+- **本地结构复核**：通过当前 PR 源码字符串比对，授权块唯一匹配、独立 helper 唯一匹配；把允许的三项差异还原后，background 诊断区与固定祖先 `86e8c324f33c45f5d2a85c687bc0ccb59c2d1427` 的对应区段逐字节一致。该项是源码边界核对，不冒充 Node CJS 执行。
+- **精确提交**：`tests/ad-original-collector-runtime.cjs` 最终 Blob `630a320a5a5c8e8d4735bcec897cb057f5dc83a7`；提交 `1468961b3348250c43bd48b7c26de4e5934b87e5`。Guard 四处对应 pin 已更新；Guard 提交 `810d311456e2bfab44826fd42ece41fac2fb01a2`，Blob `97d50e459b4d31aafb032b078a942e3f1024bef6`。
+- **状态**：修正后的 CJS、Guard 和三条工作流均须以新的 PR HEAD 为准；在新 HEAD 的复测完成前，首轮 `392/394` 不得改写为通过。Windows Chrome/Native Host 与 Google 实站 Document 更替仍 NOT_RUN。
+
 ## 2026-12-26｜PR102-COLLECTOR-IDENTITY-RETEST-CORRECTIONS
 
 - **首轮精确 HEAD**：`2ec80378ffc14552b5c53930defecabbf97596ed`。Main Run `51937916316` 的 Guard 发现活动台账 supplemental pin 仍指向旧 Blob `78313290029c7979307e2d05a751be82792e2cc3`，实际台账 Blob 为 `fac45bb71b6e279a5154646300c4a704cc19f837`；已将 Guard pin 同步到当时实际 Blob。两次 Guard self-test 均通过，精确 HEAD 检查因该 pin 不一致而 BLOCKED。
