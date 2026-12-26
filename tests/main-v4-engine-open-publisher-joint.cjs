@@ -79,3 +79,27 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
   A.ok(runner.includes('failurePhase="'+phase+'"'),'init phase recorded: '+phase);
  A.match(runner,/stage:"ENGINE_INIT_"\+failurePhase\+"_FAILED"/);
 }
+
+(async()=>{
+ const source=fs.readFileSync('gallery.js','utf8');
+ const extract=(start,end)=>{const a=source.indexOf(start),b=source.indexOf(end,a+start.length);A.ok(a>=0&&b>a,'gallery source function exists: '+start);return source.slice(a,b);};
+ const engineValue=extract('async function galleryEngineValue(engine) {','async function readGalleryImage(');
+ const state={engineCategory:'keyword',images:[{id:'r1',url:'https://img.example/preview.jpg',originalUrl:'https://img.example/original.jpg'}],selected:new Set(['r1']),sourceImage:'',searchValue:'a keyword'};
+ const valueFn=new Function('state','$','resultSelectionId','readGalleryImage','isCustomReverseEngine',engineValue+'\nreturn galleryEngineValue;')(
+  state,()=>({checked:true}),image=>image.id,async()=> 'data:image/png;base64,AA==',()=>false);
+ A.equal(await valueFn({id:'google-lens',category:'reverse',mode:'url'}),'https://img.example/original.jpg','reverse search reads the selected gallery image even when the source task was keyword search');
+ A.equal(await valueFn({id:'yandex-kz',category:'reverse',mode:'url'}),'data:image/png;base64,AA==','file-only reverse engines still receive a prepared image');
+ const groupSource=extract('async function openEngineGroup(name,items){','async function renderSourceConsole()');
+ const stateForGroup={taskId:'T',taskCreatedAt:9};
+ const summary={textContent:''},calls=[];
+ const groupFn=new Function('state','$','openEnginePage',groupSource+'\nreturn openEngineGroup;')(
+  stateForGroup,()=>summary,async engine=>{calls.push(engine.id);return engine.id!=='broken';});
+ const accepted=await groupFn('Google',[{id:'google-lens'},{id:'broken'},{id:'google-lens-jp'}]);
+ A.deepEqual(calls,['google-lens','broken','google-lens-jp'],'group action submits every engine independently');
+ A.equal(accepted,false,'one failed engine does not cancel the remaining group pages');
+ A.match(summary.textContent,/2\/3/,'group result reports partial submission without claiming all passed');
+ const categorySource=source.slice(source.indexOf('const categoryMode=$("#engineStripCategory")'),source.indexOf('const matches=',source.indexOf('const categoryMode=$("#engineStripCategory")'));
+ A.match(categorySource,/categoryMode/);
+ A.match(source,/engine\.category !== "reverse"\) return state\.searchValue/);
+ A.match(source,/engine\.category!==state\.engineCategory\?openEnginePage\(engine\):retryEngine\(engine\)/);
+})().catch(error=>{console.error(error);process.exitCode=1;});
