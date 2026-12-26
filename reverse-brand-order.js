@@ -72,6 +72,13 @@
   if(from<0||!Number.isInteger(direction)||Math.abs(direction)!==1||to<0||to>=list.length)return list;
   [list[from],list[to]]=[list[to],list[from]];return list;
  }
+ function moveBrandTo(order,source,target){
+  const list=normalize(order),from=list.indexOf(source),to=list.indexOf(target);
+  if(from<0||to<0||from===to)return list;
+  list.splice(from,1);
+  list.splice(list.indexOf(target),0,source);
+  return list;
+ }
  function movePreferred(engineOrder,engines,brand,engineId){
   const list=[...(Array.isArray(engineOrder)?engineOrder:[])],valid=new Set((engines||[]).filter(e=>brandOf(e)===brand).map(e=>e.id));
   if(!IDS.has(brand)||!valid.has(engineId))return list;
@@ -134,5 +141,5 @@
   }
   return result;
  }
- return {BRANDS,brandOf,normalize,flatten,arrangeKeywordEngines,moveBrand,movePreferred,moveSelectedWithinBrands,shiftSelectedWithinBrands,summarize};
+ return {BRANDS,brandOf,normalize,flatten,arrangeKeywordEngines,moveBrand,moveBrandTo,movePreferred,moveSelectedWithinBrands,shiftSelectedWithinBrands,summarize};
 });

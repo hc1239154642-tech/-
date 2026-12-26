@@ -1335,7 +1335,29 @@ function renderReverseBrandManager(){
  host.replaceChildren(...brands.map((brand,index)=>{
   const meta=model.BRANDS.find(x=>x.id===brand),row=document.createElement("div");
   row.className="reverse-brand-row";row.dataset.brand=brand;
-  const info=document.createElement("div");info.className="reverse-brand-info";
+  row.addEventListener("dragover",event=>{
+   const source=event.dataTransfer?.getData("text/plain");
+   if(!source||source===brand||!brands.includes(source))return;
+   event.preventDefault();event.dataTransfer.dropEffect="move";row.classList.add("is-brand-drop-target");
+  });
+  row.addEventListener("dragleave",event=>{if(!row.contains(event.relatedTarget))row.classList.remove("is-brand-drop-target");});
+  row.addEventListener("drop",event=>{
+   const source=event.dataTransfer?.getData("text/plain");
+   if(!source||source===brand||!brands.includes(source))return;
+   event.preventDefault();row.classList.remove("is-brand-drop-target");
+   void saveReverseBrandOrder(model.moveBrandTo(reverseBrandOrder,source,brand));
+  });
+  const info=document.createElement("div");info.className="reverse-brand-info";info.draggable=true;
+  info.title="拖动以调整品牌顺序；地区顺序独立管理";
+  info.addEventListener("dragstart",event=>{
+   if(!event.dataTransfer)return;
+   event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",brand);
+   row.classList.add("is-brand-dragging");
+  });
+  info.addEventListener("dragend",()=>{
+   row.classList.remove("is-brand-dragging");
+   host.querySelectorAll(".is-brand-drop-target").forEach(item=>item.classList.remove("is-brand-drop-target"));
+  });
   const name=document.createElement("strong");name.textContent=String(index+1)+". "+meta.name;
   const detail=document.createElement("small");detail.textContent="品牌顺序 · 地区顺序独立管理";
   info.append(name,detail);

@@ -202,6 +202,13 @@ A.deepEqual(brandModel.movePreferred(sampleEngines.map(x=>x.id),sampleEngines,'y
  ['yandex-tr','yandex','yandex-kz']);
 A.deepEqual(brandModel.moveBrand(['google','bing','yandex','pinterest'],'yandex',-1),
  ['google','yandex','bing','pinterest']);
+A.deepEqual(brandModel.moveBrandTo(['google','bing','yandex','pinterest'],'pinterest','bing'),
+ ['google','pinterest','bing','yandex'],'dragging a brand reorders only the brand layer');
+A.deepEqual(brandModel.moveBrandTo(['google','bing','yandex','pinterest'],'google','google'),
+ ['google','bing','yandex','pinterest'],'dropping a brand on itself is a no-op');
+const optionsBrandSource=fs.readFileSync(require.resolve('../options.js'),'utf8');
+A.match(optionsBrandSource,/info\.draggable=true/,'brand rows have an independent drag handle');
+A.match(optionsBrandSource,/model\.moveBrandTo\(reverseBrandOrder,source,brand\)/,'brand drop reorders the brand layer without rewriting regional order');
 const health={};
 for(const [id,first,successes] of [['yandex-kz',800,5],['yandex-tr',400,2]]){
  health[id]={attempts:5,successes,totalFirstResultMs:first*5,firstResultSamples:5,totalDurationMs:5000,totalResults:id==='yandex-kz'?10:25};

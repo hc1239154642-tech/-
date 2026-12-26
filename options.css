@@ -138,3 +138,6 @@
 .reverse-brand-region span{overflow-wrap:anywhere}
 .reverse-brand-bulk{display:flex;gap:6px;flex-wrap:wrap}
 .reverse-brand-bulk button{font-size:11px;padding:5px 8px}
+
+/* Brand order has its own drag surface; regional engine drag remains independent. */
+.reverse-brand-info[draggable=true]{cursor:grab;user-select:none}.reverse-brand-info[draggable=true]:active{cursor:grabbing}.reverse-brand-row.is-brand-dragging{opacity:.55}.reverse-brand-row.is-brand-drop-target{outline:2px dashed var(--accent);outline-offset:2px}
