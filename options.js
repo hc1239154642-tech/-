@@ -1332,17 +1332,18 @@ function renderReverseBrandManager(){
  const model=JingSouReverseBrand,brands=model.normalize(reverseBrandOrder);
  const catalog=reverseCatalog(),recommendations=model.summarize(engineHealth,catalog,5);
  const labels=Object.fromEntries(model.BRANDS.map(x=>[x.id,x.name]));
+ let draggingBrand=null;
  host.replaceChildren(...brands.map((brand,index)=>{
   const meta=model.BRANDS.find(x=>x.id===brand),row=document.createElement("div");
   row.className="reverse-brand-row";row.dataset.brand=brand;
   row.addEventListener("dragover",event=>{
-   const source=event.dataTransfer?.getData("text/plain");
+   const source=draggingBrand;
    if(!source||source===brand||!brands.includes(source))return;
-   event.preventDefault();event.dataTransfer.dropEffect="move";row.classList.add("is-brand-drop-target");
+   event.preventDefault();if(event.dataTransfer)event.dataTransfer.dropEffect="move";row.classList.add("is-brand-drop-target");
   });
   row.addEventListener("dragleave",event=>{if(!row.contains(event.relatedTarget))row.classList.remove("is-brand-drop-target");});
   row.addEventListener("drop",event=>{
-   const source=event.dataTransfer?.getData("text/plain");
+   const source=draggingBrand;
    if(!source||source===brand||!brands.includes(source))return;
    event.preventDefault();row.classList.remove("is-brand-drop-target");
    void saveReverseBrandOrder(model.moveBrandTo(reverseBrandOrder,source,brand));
@@ -1351,11 +1352,11 @@ function renderReverseBrandManager(){
   info.title="拖动以调整品牌顺序；地区顺序独立管理";
   info.addEventListener("dragstart",event=>{
    if(!event.dataTransfer)return;
-   event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",brand);
+   event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",brand);draggingBrand=brand;
    row.classList.add("is-brand-dragging");
   });
   info.addEventListener("dragend",()=>{
-   row.classList.remove("is-brand-dragging");
+   row.classList.remove("is-brand-dragging");draggingBrand=null;
    host.querySelectorAll(".is-brand-drop-target").forEach(item=>item.classList.remove("is-brand-drop-target"));
   });
   const name=document.createElement("strong");name.textContent=String(index+1)+". "+meta.name;

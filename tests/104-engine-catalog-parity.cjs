@@ -294,3 +294,5 @@ A.equal(initialSites.migrateFactoryReverseDefaults({
 console.log('PASS 105-engine production catalog parity: 105 IDs, names and categories match evidence matrix');
 console.log('PASS regional isolation: Google Lens 8, Bing Visual 9, Yandex 21, Pinterest Lens 6');
 console.log('NOTE all regional checks are static catalog integrity only; liveVerified remains unchanged');
+
+A.match(optionsBrandSource,/const source=draggingBrand/,'brand dragover uses retained drag state because browsers protect DataTransfer payload during dragover');
