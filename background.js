@@ -2292,18 +2292,25 @@ async function bindSearchPage(tabId,url,documentId=null){
 function createSearchPageAPI(isCurrent=null){
   const api={
     currentUrl:async tabId=>(await requireCollectorTab(tabId)).url||"",
-    // Read-only diagnosis after a strict context fence fails. It never rebinds
-    // or resumes collection; only a privacy-safe phase enum is returned.
+    // Diagnostic-only probe after a strict context fence fails. It records an
+    // opaque reference to a verified replacement Document; it never rebinds or resumes collection.
     contextProbe:async(tabId,expectedUrl,expectedDocumentId)=>{
       const tab=await chrome.tabs.get(tabId).catch(()=>null);
       if(!tab||tab.id!==tabId)return "TAB_REMOVED";
       if(tab.pendingUrl)return "NAVIGATION_PENDING";
       if(tab.url!==expectedUrl)return "URL_CHANGED";
       if(tab.status!=="complete")return "PAGE_LOADING";
+      const owner=collectorTabOwners.get(tabId);
       try{
         const receipt=await ResourceCollector.executeBound(chrome,tabId,expectedUrl,()=>location.href,[]);
         if(typeof receipt?.documentId!=="string"||!receipt.documentId)return "DOCUMENT_UNREADABLE";
-        return expectedDocumentId&&receipt.documentId!==expectedDocumentId?"DOCUMENT_REPLACED":"DOCUMENT_STABLE";
+        if(expectedDocumentId&&receipt.documentId!==expectedDocumentId){
+          if(collectorTabOwners.get(tabId)===owner&&typeof traceCollectorDocument==="function"){
+            try{traceCollectorDocument(tabId,receipt.documentId);}catch{}
+          }
+          return "DOCUMENT_REPLACED";
+        }
+        return "DOCUMENT_STABLE";
       }catch{return "DOCUMENT_UNREADABLE";}
     },
     bindPage:bindSearchPage,

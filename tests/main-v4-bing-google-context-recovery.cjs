@@ -185,21 +185,24 @@ A.ok(contextProbeStart>=0&&contextProbeEnd>contextProbeStart,'production createS
 const contextProbeSource=background.slice(contextProbeStart,contextProbeEnd);
 const createProductionSearchApi=new Function(
  'chrome','ResourceCollector','traceCollectorDocument','requireCollectorTab','bindSearchPage',
- 'collectImagesFromTab','collectImagesWithStability','inspectResultPagination','advanceSearchResultContent',
- contextProbeSource+'\nreturn createSearchPageAPI;'
+ 'collectImagesFromTab','collectImagesWithStability','inspectResultPagination','advanceSearchResultContent','collectorTabOwners',
+ contextProbeSource+'\\nreturn createSearchPageAPI;'
 );
-async function productionContextProbe({tab,expectedUrl=providers[0].url,expectedDocumentId='doc-1',actualDocumentId='doc-1',unreadable=false}={}){
- let executeCalls=0;
+async function productionContextProbe({tab,expectedUrl=providers[0].url,expectedDocumentId='doc-1',actualDocumentId='doc-1',unreadable=false,replaceOwnerBeforeReturn=false}={}){
+ let executeCalls=0;const documentBindings=[];
+ const collectorTabOwners=new Map([[7,{taskId:'task-a',engineId:'google-lens'}]]);
  const chrome={tabs:{get:async()=>tab}};
  const ResourceCollector={executeBound:async(_chrome,tabId,url)=>{
   executeCalls++;A.equal(tabId,7);A.equal(url,expectedUrl);
   if(unreadable)throw Error('document read denied');
+  if(replaceOwnerBeforeReturn)collectorTabOwners.set(7,{taskId:'task-b',engineId:'google-lens'});
   return {documentId:actualDocumentId};
  }};
- const factory=createProductionSearchApi(chrome,ResourceCollector,()=>{},async()=>({url:expectedUrl}),()=>{},
-  async()=>[],async()=>[],()=>({}),()=>({}));
+ const traceDocument=(tabId,documentId)=>documentBindings.push({tabId,documentId});
+ const factory=createProductionSearchApi(chrome,ResourceCollector,traceDocument,async()=>({url:expectedUrl}),()=>{},
+  async()=>[],async()=>[],()=>({}),()=>({}),collectorTabOwners);
  const result=await factory().contextProbe(7,expectedUrl,expectedDocumentId);
- return {result,executeCalls};
+ return {result,executeCalls,documentBindings};
 }
 (async()=>{
  const url=providers[0].url;
@@ -215,8 +218,11 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  A.equal(unreadable.result,'DOCUMENT_UNREADABLE');A.equal(unreadable.executeCalls,1);
  const replaced=await productionContextProbe({tab:{id:7,url,status:'complete'},actualDocumentId:'doc-2'});
  A.equal(replaced.result,'DOCUMENT_REPLACED');A.equal(replaced.executeCalls,1);
+ A.deepEqual(replaced.documentBindings,[{tabId:7,documentId:'doc-2'}],'verified replacement Document must be recorded under the active tab owner');
  const stable=await productionContextProbe({tab:{id:7,url,status:'complete'},actualDocumentId:'doc-1'});
- A.equal(stable.result,'DOCUMENT_STABLE');A.equal(stable.executeCalls,1);
+ A.equal(stable.result,'DOCUMENT_STABLE');A.equal(stable.executeCalls,1);A.deepEqual(stable.documentBindings,[]);
+ const staleOwner=await productionContextProbe({tab:{id:7,url,status:'complete'},actualDocumentId:'doc-2',replaceOwnerBeforeReturn:true});
+ A.equal(staleOwner.result,'DOCUMENT_REPLACED');A.deepEqual(staleOwner.documentBindings,[],'late probe must not attach a replacement Document to a newer attempt');
  const phases=[removed.result,pending.result,changed.result,loading.result,unreadable.result,replaced.result,stable.result];
  A.equal(JSON.stringify(phases).includes(url),false,'context probe output must not expose page URLs');
  A.equal(JSON.stringify(phases).includes('doc-'),false,'context probe output must not expose document IDs');
