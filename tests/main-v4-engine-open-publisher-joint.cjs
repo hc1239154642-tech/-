@@ -217,3 +217,41 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  A.match(backgroundSource,/stage:retryFailureStage,status:"failed"/);
  A.match(backgroundSource,/mismatchFields:Array\.isArray\(error\.details\)\?error\.details:\[\]/);
 }
+
+(async()=>{
+ const backgroundSource=fs.readFileSync('background.js','utf8');
+ const start=backgroundSource.indexOf('async function traceCollectorTab(');
+ const end=backgroundSource.indexOf('\nfunction traceCollectorDocument(',start);
+ A.ok(start>=0&&end>start,'traceCollectorTab production function exists');
+ const body=backgroundSource.slice(start,end);
+ async function runTrace({tabReads,groupRead,changeOwnerAt}){
+  const owners=new Map(),groupRefs=new Map(),events=[];
+  let reads=0,uuid=0;
+  const chrome={
+   tabs:{get:async id=>{reads++;if(changeOwnerAt===reads)owners.set(id,{taskId:'replacement-task',engineId:'replacement-engine'});
+    return tabReads(reads);}},
+   tabGroups:{get:async id=>groupRead(id,reads)}
+  };
+  const trace=new Function('collectorTabOwners','collectorGroupTraceRefs','crypto','recordBugTraceBatch','chrome',
+   body+'\nreturn traceCollectorTab;')(
+    owners,groupRefs,{randomUUID:()=>('id-'+(++uuid))},async rows=>{events.push(...rows);},chrome);
+  const result=await trace(7,'trace-task','bing-visual');
+  return {result,events,reads};
+ }
+ const tab=(groupId=9)=>({id:7,windowId:1,groupId});
+ const readFailure=await runTrace({tabReads:()=>tab(),groupRead:async()=>{throw Error('group read denied');}});
+ A.equal(readFailure.result,false);
+ A.equal(readFailure.events.at(-1).stage,'COLLECTOR_GROUP_UNAVAILABLE');
+ A.equal(readFailure.events.at(-1).errorCode,'COLLECTOR_GROUP_READ_FAILED');
+ const missing=await runTrace({tabReads:()=>tab(),groupRead:async()=>null});
+ A.equal(missing.events.at(-1).errorCode,'COLLECTOR_GROUP_PLACEMENT_CHANGED');
+ const moved=await runTrace({tabReads:n=>tab(n===1?9:10),groupRead:async()=>({windowId:1})});
+ A.equal(moved.events.at(-1).errorCode,'COLLECTOR_GROUP_PLACEMENT_CHANGED');
+ const ownerFirst=await runTrace({tabReads:()=>tab(),groupRead:async()=>({windowId:1}),changeOwnerAt:1});
+ A.equal(ownerFirst.events.at(-1).stage,'COLLECTOR_TAB_OWNERSHIP_CHANGED');
+ A.equal(ownerFirst.events.at(-1).errorCode,'COLLECT_TAB_OWNER_CHANGED_DURING_TRACE');
+ const ownerSecond=await runTrace({tabReads:()=>tab(),groupRead:async()=>({windowId:1}),changeOwnerAt:2});
+ A.equal(ownerSecond.events.at(-1).stage,'COLLECTOR_TAB_OWNERSHIP_CHANGED');
+ A.equal(ownerSecond.events.at(-1).errorCode,'COLLECT_TAB_OWNER_CHANGED_DURING_TRACE');
+ console.log('PASS collector tab trace records group read, missing group, moved tab and owner replacement failures');
+})().catch(error=>{console.error(error);process.exitCode=1;});
