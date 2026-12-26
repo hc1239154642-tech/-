@@ -19,6 +19,7 @@ A.deepEqual({...initialDefaults.preferredReverseEngines},{google:'google-lens',b
 const migrated=context.JingSouInitialSites.migrateFactoryReverseDefaults({enabled:{reverse:['google-lens','pinterest-lens','yandex','bing-visual']},reverseEngineOrder:['google-lens','pinterest-lens','yandex','bing-visual','google-lens-hk','yandex-tr','yandex-kz','pinterest-lens-de','bing-visual-us']});
 A.deepEqual(Array.from(migrated.enabled.reverse),expectedDefaults);
 A.deepEqual(Array.from(migrated.reverseEngineOrder.slice(0,4)),expectedDefaults);
+A.ok(migrated.reverseEngineOrder.indexOf('yandex-kz')<migrated.reverseEngineOrder.indexOf('yandex-tr'));
 const customized={enabled:{reverse:['pinterest-lens-jp','yandex-by']},reverseEngineOrder:['yandex-by','pinterest-lens-jp']};
 A.equal(Object.keys(context.JingSouInitialSites.migrateFactoryReverseDefaults(customized)).length,0);
 A.equal(catalog.length,105);

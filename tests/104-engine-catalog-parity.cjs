@@ -163,7 +163,7 @@ A.deepEqual(initialSites.defaults.enabled.reverse,
  ['google-lens','bing-visual','yandex-kz','pinterest-lens']);
 A.deepEqual(initialSites.defaults.reverseEngineOrder.slice(0,4),
  ['google-lens','bing-visual','yandex-kz','pinterest-lens']);
-A.deepEqual(Array.from(require('../engines.js').DEFAULT_ENABLED.reverse),
+A.deepEqual(Array.from(DEFAULT_ENABLED.reverse),
  ['google-lens','bing-visual','yandex-kz','pinterest-lens']);
 A.ok(initialSites.defaults.reverseEngineOrder.indexOf('yandex-kz')<
  initialSites.defaults.reverseEngineOrder.indexOf('yandex-tr'));
@@ -176,6 +176,7 @@ A.deepEqual(factoryMigration.enabled.reverse,
  ['google-lens','bing-visual','yandex-kz','pinterest-lens']);
 A.deepEqual(factoryMigration.reverseEngineOrder.slice(0,4),
  ['google-lens','bing-visual','yandex-kz','pinterest-lens']);
+A.ok(factoryMigration.reverseEngineOrder.indexOf('yandex-kz')<factoryMigration.reverseEngineOrder.indexOf('yandex-tr'));
 A.equal(initialSites.migrateFactoryReverseDefaults({
  enabled:{reverse:['bing-visual','google-lens','yandex','pinterest-lens']},
  reverseEngineOrder:['bing-visual','google-lens','yandex','pinterest-lens']
