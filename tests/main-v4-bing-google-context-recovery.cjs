@@ -302,7 +302,8 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  stale.owners.set(8,{taskId:'task-new',engineId:'google-lens',attemptRef:'new-attempt',tabRef:'new-tab'});
  releaseStale();
  A.equal(await staleBinding,false);
- A.deepEqual(stale.events.map(x=>x.stage),['COLLECTOR_TAB_BOUND']);
+ A.deepEqual(stale.events.map(x=>x.stage),['COLLECTOR_TAB_BOUND','COLLECTOR_TAB_OWNERSHIP_CHANGED']);
+  A.equal(stale.events.at(-1).errorCode,'COLLECT_TAB_OWNER_CHANGED_DURING_TRACE');
  A.equal(stale.collectorTraceContext(8,'task-new','google-lens').groupRef,undefined);
  console.log('PASS stale asynchronous group observation cannot cross an attempt replacement');
 
