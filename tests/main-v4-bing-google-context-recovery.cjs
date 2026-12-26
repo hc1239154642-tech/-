@@ -233,7 +233,7 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  const start=background.indexOf('async function traceCollectorTab(');
  const end=background.indexOf('\nfunction traceCollectorDocument(',start);
  A.ok(start>=0&&end>start,'production traceCollectorTab source boundary');
- const documentStart=end+'\nfunction '.length;
+ const documentStart=end+1;
  const documentEnd=background.indexOf('\nfunction collectorTraceContext(',documentStart);
  A.ok(documentEnd>documentStart,'production traceCollectorDocument source boundary');
  const traceSource=background.slice(start,end)+'\n'+background.slice(end+1,documentEnd);
