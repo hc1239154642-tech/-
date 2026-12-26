@@ -1,3 +1,10 @@
+## 2026-12-26｜COLLECTOR-DIAGNOSTIC-RUNTIME-CHAIN-ASSERTIONS
+
+- **交叉审查补充**：原始 collector runtime 差分测试在新异步契约下仍以 fire-and-forget 调用 `traceCollectorTab()`，并只断言旧的三条事件；这会遗漏新增长的真实 Group 观察事件，也不能证明 close/removal 事件保留 groupRef。
+- **测试修正**：测试现在 await `traceCollectorTab()`，要求按顺序得到 `COLLECTOR_TAB_BOUND → COLLECTOR_GROUP_OBSERVED → COLLECTOR_CLOSE_REQUESTED → COLLECTOR_TAB_REMOVED` 四条事件；四条共享同一 attemptRef/tabRef，后三条必须保留 groupRef。测试仍使用 mock Chrome API，不是 Windows 实机证据。
+- **精确身份**：`tests/ad-original-collector-runtime.cjs` Blob `4dfc8eac1eaba3870d7f335597848dd9d4afe33a`，提交 `0dcfa88805e83a1c851e0290f96d0eab1fd0d073`；Guard 四处测试 pin 已更新，Guard 提交 `390f73aa7d4caab2de6fbe2bbc97e0d7837df9ee`，Blob `0b698a965852487021e7ab6f4fca8e492c433890`。
+- **状态**：上述修正尚待最新 HEAD 的全量 CJS 与 Guard/CI 复测。旧 HEAD 的 `392/394` 不外推；不生成安装包、不合并、不发布。
+
 ## 2026-12-26｜COLLECTOR-IDENTITY-TEST-FIXTURE-BOUNDARY-ALIGNMENT
 
 - **复核补充**：对首轮失败的两个新增 CJS 夹具进行第二次精确源码对照。Google/Bing 专项测试现将生产 `collectorTraceContext` 一并提取；原始源码差分测试将 `traceCollectorTab`/`traceCollectorDocument` 与独立 `collectorTraceContext` helper 分开锁定，避免注释边界被重复计入授权块。
