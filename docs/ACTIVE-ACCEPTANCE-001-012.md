@@ -1,3 +1,9 @@
+## 2026-12-26｜COLLECTOR-GROUPREF-EVENT-SCOPE-ASSERTION
+
+- **交叉检查**：将诊断存储的 newest-first 顺序断言修正后，再检查 groupRef 断言的索引范围，避免把唯一不应有 groupRef 的 `COLLECTOR_TAB_BOUND` 事件纳入验证。
+- **最终测试契约**：按事件 stage 排除 `COLLECTOR_TAB_BOUND`，其余 `COLLECTOR_GROUP_OBSERVED`、`COLLECTOR_CLOSE_REQUESTED`、`COLLECTOR_TAB_REMOVED` 必须全部携带同一有效 groupRef；四条事件共享同一 attemptRef/tabRef。测试 Blob `e9ffccda6dbbc0a88adfa03468c7177ed1b56a95`，提交 `02c5d56f4d2b4009e8848cc182d083b37f16ad65`；Guard 四处 pin 已更新，Guard 提交 `8d53b4255243cbffe121d5d5294f57ce54465d31`。
+- **状态**：本次只修正专项测试断言边界；最新 HEAD 的全量 CJS、Guard 和三条工作流仍待重跑，不将上一 HEAD 的 `393/394` 计为通过。
+
 ## 2026-12-26｜COLLECTOR-DIAGNOSTIC-RING-ORDER-ASSERTION-CORRECTION
 
 - **首轮完整 CJS**：Main Run `51939092321` 的精确 source HEAD `9258e9f41687227abe8aa3719587bdcb712967e0`，报告 merge-checkout SHA `0f468d46b8428def4b1aa42d30f8f3238a0be9ae`；394 项中 393 PASS / 1 FAIL / 0 missing。唯一失败为 `ad-original-collector-runtime.cjs` 的事件顺序断言：诊断环形存储按最新事件优先 prepend，实际顺序为 REMOVED → CLOSE_REQUESTED → GROUP_OBSERVED → TAB_BOUND；生产写入顺序及身份关联正确，测试误把存储顺序写成时间正序。
