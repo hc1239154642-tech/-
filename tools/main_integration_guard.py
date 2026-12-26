@@ -16,11 +16,11 @@ ACTIVE_LEDGER_BASE_COMMIT = '5cec00f4ae2c7463fdd0a75837e28cf60e98e9d6'
 AUTHORIZED = {
     'engine-health.js': {
         'after': ('100644', 'ebf05eb65a46d4b3decbca7535ffc72af1c831e5'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'e8542b6dceaba99630eb8b148c43efe9f36e3ed5')}],
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '72ec17f99d66ba7d46a913f0699568e6e5d7bfdf')}],
     },
     'reverse-brand-order.js': {
         'after': ('100644', '8cab463b938947708f57bf3882e06f4cfe1943c7'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'e8542b6dceaba99630eb8b148c43efe9f36e3ed5')}],
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '72ec17f99d66ba7d46a913f0699568e6e5d7bfdf')}],
     },
     'tests/bug-001-008-workspace-regression.cjs': {
         'before': ('100644', '5e177f40c1b76a77f18f580b9f3b1415af95cfae'),
@@ -1934,7 +1934,7 @@ AUTHORIZED = {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
         'after': ('100644', '69c628153a05c915740ae18ebe595e37c958b12d'),
         'tests': [
-            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'e8542b6dceaba99630eb8b148c43efe9f36e3ed5')},
+            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '72ec17f99d66ba7d46a913f0699568e6e5d7bfdf')},
             {'path': 'tests/main-v4-popup-clipboard-button.cjs', 'blob': ('100644', '887e17e84a2a2d5dbb4875e22473ffc3b129de28')},
             {'path': 'tests/main-v4-area-selection-pointer.cjs', 'blob': ('100644', '14641fc516efd1cf8facddb5b58858f7a675e7aa')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', 'b8f6d58375bd65a6b9eef70bfab1a045ec6503df')},
@@ -1952,12 +1952,12 @@ AUTHORIZED = {
     },
     'options.html': {
         'after': ('100644', '564efe901d4a2abf4cc857f0d0c01a5f7fb8ee58'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'e8542b6dceaba99630eb8b148c43efe9f36e3ed5')}],
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '72ec17f99d66ba7d46a913f0699568e6e5d7bfdf')}],
     },
     'options.js': {
         'after': ('100644', 'ee0ecac1a2e8dac67951c8a92715dc0f5c53057e'),
         'tests': [
-            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'e8542b6dceaba99630eb8b148c43efe9f36e3ed5')},
+            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '72ec17f99d66ba7d46a913f0699568e6e5d7bfdf')},
             {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '256a22fefca4fcb666eea166e2ddcb1b3560bef2')},
         ],
     },
@@ -2797,7 +2797,7 @@ AUTHORIZED = {
     },
     'tests/104-engine-catalog-parity.cjs': {
         'before': ('100644', '90fe57056fb364b4c64aad214ac13eb72a714645'),
-        'after': ('100644', 'e8542b6dceaba99630eb8b148c43efe9f36e3ed5'),
+        'after': ('100644', '72ec17f99d66ba7d46a913f0699568e6e5d7bfdf'),
         'test': 'tests/104-engine-catalog-parity.cjs',
         'test_blob': ('100644', '670b661a878a0947044caa8600b80df906aa83f0'),
 
@@ -2978,7 +2978,7 @@ AUTHORIZED = {
     'initial-site-config.js': {
         'before': ('100644', '6d69f4f13e9476e5652a6bfc6a53d25fdde9100e'),
         'after': ('100644', 'd313b912a5b5e6ac0d42017e0b9bef796e5f2b98'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'e8542b6dceaba99630eb8b148c43efe9f36e3ed5')}, {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', '3e6af3efddd0028abf9ea0ab29de244e27696905')}],
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '72ec17f99d66ba7d46a913f0699568e6e5d7bfdf')}, {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', '3e6af3efddd0028abf9ea0ab29de244e27696905')}],
 
 
 
@@ -3417,7 +3417,7 @@ AUTHORIZED = {
     },
     'options.css': {
         'after': ('100644', 'bae02351123bb3d4e0c6929cc3ea415ff70b0ea8'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'e8542b6dceaba99630eb8b148c43efe9f36e3ed5')}],
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '72ec17f99d66ba7d46a913f0699568e6e5d7bfdf')}],
     },
     'tests/v4-r13-extraction-dom.py': {
         'before': ('100644', '8d0409ffa9dc16a9548a1c932875c86eb652c6a3'),

@@ -185,7 +185,8 @@ A.deepEqual(initialSites.defaults.enabled.reverse,
  ['google-lens','bing-visual','yandex-kz','pinterest-lens']);
 const initialFirstByBrand=['google','bing','yandex','pinterest'].map(b=>initialSites.defaults.reverseEngineOrder.find(id=>brandModel.brandOf(id)===b));
 A.deepEqual(initialFirstByBrand,['google-lens','bing-visual','yandex-kz','pinterest-lens']);
-A.deepEqual(['google','bing','yandex','pinterest'].map(b=>initialSites.defaults.reverseEngineOrder.findIndex(id=>brandModel.brandOf(id)===b)),[0,initialSites.defaults.reverseEngineOrder.findIndex(id=>brandModel.brandOf(id)==='bing'),initialSites.defaults.reverseEngineOrder.findIndex(id=>brandModel.brandOf(id)==='yandex'),initialSites.defaults.reverseEngineOrder.findIndex(id=>brandModel.brandOf(id)==='pinterest')]);
+const initialBrandStarts=['google','bing','yandex','pinterest'].map(b=>initialSites.defaults.reverseEngineOrder.findIndex(id=>brandModel.brandOf(id)===b));
+A.ok(initialBrandStarts.every((index,i)=>i===0||index>initialBrandStarts[i-1]),'factory regional entries remain grouped by configured brand order');
 A.deepEqual(Array.from(DEFAULT_ENABLED.reverse),
  ['google-lens','bing-visual','yandex-kz','pinterest-lens']);
 A.ok(initialSites.defaults.reverseEngineOrder.indexOf('yandex-kz')<
