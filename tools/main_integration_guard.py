@@ -2458,7 +2458,7 @@ AUTHORIZED = {
         'after': ('100644', 'fb17883844c3a3db9268206f2fdb0c003b45c3f8'),
         'tests': [
             {'path': 'tests/global-search-task-manager.cjs', 'blob': ('100644', '6dfb4c6924a95c46f44991f3a6693aff93ca22ba')},
-            {'path': 'tests/engine-run-manager.cjs', 'blob': ('100644', '233e4ed0587a03cb817492efd291f4cf6b1985ac')},
+            {'path': 'tests/engine-run-manager.cjs', 'blob': ('100644', 'df54d7c15718cf9187f9da53d1c1cc773fdaa113')},
         ],
     },
     'multi-engine-task-runtime.js': {
@@ -2508,7 +2508,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'ac2cb16dd5546690ea447c5cb3ccad5188fe4e4d'),
+        'after': ('100644', 'cbaa0d8deaae3c54a9ab93765fdef68d177ebc1c'),
         'tests': [
             {'path': 'tests/wf-learned-upload-gallery.cjs', 'blob': ('100644', 'e2c39db5a81b4c438434c17427f871c8813e7eae')},
             {'path': 'tests/main-v4-retry-original-group.cjs', 'blob': ('100644', 'd5bd1f369eec7b9c3cd028d1571ee5e3d383a19f')},
@@ -3573,7 +3573,7 @@ PINNED_FILES = (
     ('tests/main-v4-upload-file-identity-chromium.py', 'd2b113aebeca31b6d41096c585899168c8278688'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
     ('tests/main-v4-download-picker-attempt-fence.cjs', '683d14b65183cf3c1860732c0ec04c5307836c8c'),
-    ('tests/main-v4-engine-open-publisher-joint.cjs', '7cba891ef0e7a7f8b4f4a1af27d25e56a5b28dca'),
+    ('tests/main-v4-engine-open-publisher-joint.cjs', '690cd3f8883189fff95cefba65cc8a4945d3dd7f'),
     ('tests/main-v4-final-bookmark-retry.cjs', '8d70e81d4674cea4b6c7f737cdce58a7b342a6b1'),
     ('tests/main-v4-final-entry-rebind.cjs', 'ddc90712d923d7d6b075b07d338aad5906572e0d'),
     ('tests/main-v4-final-legacy-migration.cjs', '63cbce378c8c3313b94498bcf74e134aa381ca6e'),
