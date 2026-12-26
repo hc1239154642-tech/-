@@ -73,7 +73,7 @@ const job=(id,kind,run,extra={})=>({engine:{id},kind,run,...extra});
   throw error;
  }));
  const diagnosticOutcome=await diagnosticJob.jobPromise;
- A.equal(diagnosticOutcome.outcome,'failed');
+ A.equal(diagnosticOutcome.outcome,'other-failure');
  A.equal(diagnosticOutcome.errorCode,'ENGINE_RUN_COMMIT_READBACK_MISMATCH');
  A.deepEqual(diagnosticOutcome.errorDetails,['run-id','manager-identity','evidence-refs','attempt-history']);
  const diagnosticClosed=diagnosticManager.closeTaskGroup('readback-diagnostic',1);
