@@ -24,6 +24,9 @@ A.ok(migrated.reverseEngineOrder.indexOf('yandex-kz')<migrated.reverseEngineOrde
 const customized={enabled:{reverse:['pinterest-lens-jp','yandex-by']},reverseEngineOrder:['yandex-by','pinterest-lens-jp']};
 A.equal(Object.keys(context.JingSouInitialSites.migrateFactoryReverseDefaults(customized)).length,0);
 A.equal(catalog.length,105);
+const turkish=catalog.find(x=>x.id==='yandex-tr');
+A.equal(turkish.home,'https://www.yandex.com.tr/gorsel/search');
+A.equal(turkish.template,'https://www.yandex.com.tr/gorsel/search?rpt=imageview&img_url={imageUrl}');
 const canonical=catalog.find(x=>x.id==='yandex-kz'),alias=catalog.find(x=>x.id==='yandex-kz-reverse-images'),keyword=catalog.find(x=>x.id==='yandex-kz-images');
 A.ok(canonical&&alias&&keyword);
 A.equal(canonical.mode,'url');
