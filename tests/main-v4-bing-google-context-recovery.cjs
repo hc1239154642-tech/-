@@ -287,13 +287,13 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  const tabEvent=delayed.events[0],groupEvent=delayed.events[1];
  for(const key of ['attemptRef','tabRef'])A.equal(groupEvent[key],tabEvent[key]);
  A.ok(groupEvent.groupRef,'group alias must exist before traceCollectorTab resolves');
- await delayed.traceCollectorDocument(7,'document-one');
+ await await delayed.traceCollectorDocument(7,'document-one');
  const firstDoc=delayed.events.at(-1);
  A.equal(firstDoc.stage,'COLLECTOR_DOCUMENT_BOUND');
  A.equal(firstDoc.groupRef,groupEvent.groupRef);
  const firstContext=delayed.collectorTraceContext(7,'task-race','google-lens');
  for(const key of ['attemptRef','tabRef','groupRef','documentRef'])A.equal(firstContext[key],firstDoc[key]);
- await delayed.traceCollectorDocument(7,'document-two');
+ await await delayed.traceCollectorDocument(7,'document-two');
  const secondDoc=delayed.events.at(-1);
  A.notEqual(secondDoc.documentRef,firstDoc.documentRef,'same-tab document replacement must receive a new opaque alias');
  A.equal(secondDoc.groupRef,firstDoc.groupRef);
