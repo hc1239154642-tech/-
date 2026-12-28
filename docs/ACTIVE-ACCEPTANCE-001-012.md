@@ -1,3 +1,19 @@
+## 2026-12-28｜PR103-HOST-R2-18-ASYNC-DOCUMENT-TRACE（最新活动批次）
+
+- **基线与 PR**：基线 main HEAD `c745f223f2675821b3a59f8ad7a0ccec3926527d`；新分支 `fix/host-r2-18-document-trace-20261228`；PR #103（`https://github.com/hc1239154642-tech/-/pull/103`）目标 main，当前 Ready for review / OPEN；本次生产/测试代码验收基准 HEAD `30e6e9a01618ecb59b1fa3f27c8d7629c5c7e9e7`；本节台账/Guard 归档提交后，最终 PR HEAD 以 GitHub PR 实际回读为准。未 reset、force、squash 或覆盖 PR102 历史。
+- **根因与生产修复**：HOST-R2-18 的共享 `traceCollectorDocument()` 原先通过 `void recordBugTraceBatch(...)` fire-and-forget 写入；调用方可能在 BugChain 写入队列完成前结束探针/任务。现 `background.js` Blob `2d7540fe5055aff619d4c5d5c295862b9be855e1` 将其改为 async，并在上传 Document 绑定、结果页绑定和只读 `contextProbe` 三处 await 写入队列。保留 owner/task/attempt/tab/group/document 隔离、URL/Document 严格校验；不自动重绑 replacement Document，不续采，不重复提交文件。
+- **测试与 Guard**：`tests/main-v4-bing-google-context-recovery.cjs` Blob `db55625c148b6de5cd3f9c83cc82d3caffc9fd95` 新增延迟写入门控并等待真实 helper；`tests/ad-original-collector-runtime.cjs` Blob `354ebab8a672e802c08a840e6026cd3509d16f0a` 同步精确源码契约；`tests/main-v4-engine-open-publisher-joint.cjs` Blob `3b34a8bd60455e97e81f76e43f3795f3ff3b6d09` 修正 async 函数边界；`tests/main-v4-selected-image-preparer-dimensions.cjs` Blob `0b3fae338c7ab1417eef04bf75da1445556ce753` 等待群组/Document 绑定；`.github/workflows/main-v4-initial-admission.yml` Blob `0a0262f7febedde1b00f5fced4c1e30dfcc65377` 允许本 PR 分支执行既有准入工作流；Guard 已同步 pin 上述源码/测试/workflow 精确 Blob 及活动台账 Blob；不在此处重复记录 Guard Blob，避免与活动台账精确 pin 形成循环引用。
+- **失败保留与换轨**：较早 HEAD `4dcb1844b7b215ff87659e91f5f378bd7f5f5276` 首次 CJS 393/394；唯一失败 `main-v4-engine-open-publisher-joint.cjs` 仍寻找同步函数结束边界。未删除断言、未跳过测试；修正边界并把相邻 collector identity 测试改为 await 后，在 HEAD `30e6e9a0` 重新全量执行。
+- **HEAD 30e6e9a0 自动化回执**：
+  - Workflow Syntax Run `52320738789` — SUCCESS，actionlint 6/6。
+  - Main V4 Run `52320757640` — SUCCESS，37/37 steps；CJS differential 394/394 PASS、0 FAIL、0 missing。分类：retained_pass=139、recovered_same_test=1、changed_test_pass=87、new_test_pass=167；new_failure_same_test=0、prior_failure_still_open=0、changed_test_failure=0、new_test_failure=0、missing_test=0。CJS report 的 merge-checkout SHA 为 `c4ec01d260542a16224cd1414a45a32007eb7df1`，PR source HEAD 仍是 `30e6e9a0`，二者不混用；Native Host protocol delegated 为 `optional-native-host-not-built`。
+  - Download Evidence Run `52320757555` — 两个 Job 均 SUCCESS：download-evidence-regression 24/24；Seven-page V4 UI/offline DOM 22/22。
+  - Artifacts：CJS `18060147418`（ZIP digest `sha256:6e8a97ea2e2645da6e9e5b85f427e58077379388ba59df136aa459221575d3f9`）；Main V4 `18058809442`（`sha256:15f13b87ab007c7a443fb4d088d2a28525880f2b0aaf7043a0af03ed1eadedd2`）；Download/UI `18059604536`（`sha256:9376de290d0b76ebaee79a12678b5d11737546fb0276341c89af53d2d960a516`）。
+- **Google 区域与跨品牌边界**：本轮 394 CJS 中 `google-region-policy.cjs` 与引擎目录/区域别名测试通过，覆盖 Google 8 个 Lens 区域 ID 的 host、hl/gl 与入口约束；这是静态/自动化证据，Google 六地区真实 Windows Chrome 上传与结果回传仍 NOT_RUN，HOST-R2-17 继续 PARTIAL。共享 collector trace 修复同时覆盖 Google/Bing 等使用该 helper 的引擎；当前静态源码可见 Bing、Pinterest、Yandex、Sogou 等各有独立 host/region 规则，未发现可据此确认的同类区域别名缺口，但各品牌实站上传/回执仍 NOT_RUN，不能推断全部正常。
+- **实机与交付状态**：HOST-R2-18 仍 REGRESSION_FAIL，直到取得真实 Google Lens 同 task/attempt/tab/group 的新 BugChain 并验证持久化回读；Windows Chrome、OS 文件选择器、Native Host 安装/运行/回滚与多品牌真实站点上传仍 NOT_RUN。离线 CJS/Chromium 不升级宿主证据；未生成 TEST-ONLY 包，未发布。因本节更新活动台账与 Guard pin 会改变 HEAD，必须对更新后的最终 HEAD 再跑 Workflow Syntax、Main V4、Download Evidence 三条工作流，成功后才合并 PR #103。
+
+---
+
 ## 2026-12-28｜PR102-MERGED-INTO-MAIN（基线集成完成）
 
 - **合并状态**：PR #102 已于 2026-12-28 14:32:17 UTC 正常 Merge；GitHub merge commit `10b407196fc54f2255613705871155727cbd252d`，父提交为原 main `e17d2f08517367de1889e42645505324a54100e6` 与已验收 PR source HEAD `5c2bd069232372b4244c1776fa4c1490c86a8aac`。采用普通 merge commit，未 squash、未 rebase、未 force、未 reset，完整保留 PR 3394 个提交历史；PR 状态 CLOSED / MERGED。

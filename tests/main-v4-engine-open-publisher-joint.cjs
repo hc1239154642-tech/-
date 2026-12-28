@@ -208,7 +208,7 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
 (async()=>{
  const backgroundSource=fs.readFileSync('background.js','utf8');
  const start=backgroundSource.indexOf('async function traceCollectorTab(');
- const end=backgroundSource.indexOf('\nfunction traceCollectorDocument(',start);
+ const end=backgroundSource.indexOf('\nasync function traceCollectorDocument(',start);
  A.ok(start>=0&&end>start,'traceCollectorTab production function exists');
  const body=backgroundSource.slice(start,end);
  async function runTrace({tabReads,groupRead,changeOwnerAt}){

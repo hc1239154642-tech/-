@@ -96,7 +96,7 @@ async function exerciseOpaqueContext(src,D,A){
  let sequence=0;const events=[],tabs=new Map([[1,{id:1,groupId:7,windowId:3}],[2,{id:2,groupId:7,windowId:3}],[3,{id:3,groupId:-1,windowId:3}]]);
  const env={crypto:{randomUUID:()=>uuid(++sequence)},chrome:{tabs:{get:async id=>tabs.get(id)},tabGroups:{get:async id=>({id,windowId:3})}},recordBugTraceBatch:async rows=>events.push(...rows.map(D.normalizeEvent))};
  const api=new Function(...Object.keys(env),src.slice(i,j)+'\nreturn {traceCollectorTab,traceCollectorDocument,collectorTraceContext};')(...Object.values(env));
- api.traceCollectorTab(1,'task-a','lens');api.traceCollectorTab(2,'task-a','lens');api.traceCollectorTab(3,'task-b','lens');api.traceCollectorDocument(1,'private-document-id');api.traceCollectorDocument(1,'private-document-id');api.traceCollectorDocument(1,'different-private-document');
+ await api.traceCollectorTab(1,'task-a','lens');await api.traceCollectorTab(2,'task-a','lens');await api.traceCollectorTab(3,'task-b','lens');await api.traceCollectorDocument(1,'private-document-id');await api.traceCollectorDocument(1,'private-document-id');await api.traceCollectorDocument(1,'different-private-document');
  for(let i=0;i<10;i++)await Promise.resolve();
  const groups=events.filter(x=>x.stage==='COLLECTOR_GROUP_OBSERVED'),docs=events.filter(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND');
  A.equal(groups.length,2);A.equal(groups[0].groupRef,groups[1].groupRef);A.ok(groups[0].attemptRef!==groups[1].attemptRef);

@@ -188,7 +188,7 @@ const createProductionSearchApi=new Function(
  'collectImagesFromTab','collectImagesWithStability','inspectResultPagination','advanceSearchResultContent','collectorTabOwners',
  contextProbeSource+'\nreturn createSearchPageAPI;'
 );
-async function productionContextProbe({tab,expectedUrl=providers[0].url,expectedDocumentId='doc-1',actualDocumentId='doc-1',unreadable=false,replaceOwnerBeforeReturn=false,isCurrent=async()=>true,revokeDuringExecute=null}={}){
+async function productionContextProbe({tab,expectedUrl=providers[0].url,expectedDocumentId='doc-1',actualDocumentId='doc-1',unreadable=false,replaceOwnerBeforeReturn=false,isCurrent=async()=>true,revokeDuringExecute=null,traceDocumentGate=null}={}){
  let executeCalls=0;const documentBindings=[];
  const collectorTabOwners=new Map([[7,{taskId:'task-a',engineId:'google-lens'}]]);
  const chrome={tabs:{get:async()=>tab}};
@@ -199,7 +199,7 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
   if(revokeDuringExecute)revokeDuringExecute();
   return {documentId:actualDocumentId};
  }};
- const traceDocument=(tabId,documentId)=>documentBindings.push({tabId,documentId});
+ const traceDocument=(tabId,documentId)=>{documentBindings.push({tabId,documentId});return traceDocumentGate||Promise.resolve(true);};
  const factory=createProductionSearchApi(chrome,ResourceCollector,traceDocument,async()=>({url:expectedUrl}),()=>{},
   async()=>[],async()=>[],()=>({}),()=>({}),collectorTabOwners);
  let result=null,error=null;
@@ -221,6 +221,13 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  const replaced=await productionContextProbe({tab:{id:7,url,status:'complete'},actualDocumentId:'doc-2'});
  A.equal(replaced.result,'DOCUMENT_REPLACED');A.equal(replaced.executeCalls,1);
  A.deepEqual(replaced.documentBindings,[{tabId:7,documentId:'doc-2'}],'verified replacement Document must be recorded under the active tab owner');
+ let releaseTrace;const traceGate=new Promise(resolve=>{releaseTrace=resolve;});
+ let probeFinished=false;
+ const delayedProbe=productionContextProbe({tab:{id:7,url,status:'complete'},actualDocumentId:'doc-2',traceDocumentGate:traceGate}).then(value=>{probeFinished=true;return value;});
+ await Promise.resolve();A.equal(probeFinished,false,'contextProbe must wait for the replacement-Document diagnostic write to settle');
+ releaseTrace(true);const delayedReplacement=await delayedProbe;
+ A.equal(delayedReplacement.result,'DOCUMENT_REPLACED');
+
  const stable=await productionContextProbe({tab:{id:7,url,status:'complete'},actualDocumentId:'doc-1'});
  A.equal(stable.result,'DOCUMENT_STABLE');A.equal(stable.executeCalls,1);A.deepEqual(stable.documentBindings,[]);
  const staleOwner=await productionContextProbe({tab:{id:7,url,status:'complete'},actualDocumentId:'doc-2',replaceOwnerBeforeReturn:true});
@@ -247,7 +254,7 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
 (async()=>{
  const background=fs.readFileSync('background.js','utf8');
  const start=background.indexOf('async function traceCollectorTab(');
- const end=background.indexOf('\nfunction traceCollectorDocument(',start);
+ const end=background.indexOf('\nasync function traceCollectorDocument(',start);
  A.ok(start>=0&&end>start,'production traceCollectorTab source boundary');
  const documentStart=end+1;
  const documentEnd=background.indexOf('\nfunction collectorTraceContext(',documentStart);
@@ -256,14 +263,14 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  A.ok(contextEnd>documentEnd,'production collectorTraceContext source boundary');
  const traceSource=background.slice(start,contextEnd);
  let serial=0;
- const makeHarness=({firstTabRead,secondTabRead,groupRead}={})=>{
+ const makeHarness=({firstTabRead,secondTabRead,groupRead,documentWriteGate=null}={})=>{
   const owners=new Map(),groups=new Map(),events=[];
   const chrome={tabs:{get:async id=>{
    const n=(chrome.tabs.reads=(chrome.tabs.reads||0)+1);
    return (n===1?firstTabRead:secondTabRead)?.(id,n)??{id,groupId:9,windowId:2};
   }},tabGroups:{get:async id=>groupRead?groupRead(id):({id,windowId:2})}};
   const crypto={randomUUID:()=>`00000000-0000-4000-8000-${String(++serial).padStart(12,'0')}`};
-  const record=async batch=>{events.push(...batch.map(x=>({...x})));};
+  const record=async batch=>{if(documentWriteGate&&batch.some(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND'))await documentWriteGate;events.push(...batch.map(x=>({...x})));};
   const factory=new Function('chrome','crypto','recordBugTraceBatch','collectorTabOwners','collectorGroupTraceRefs',traceSource+'\nreturn {traceCollectorTab,traceCollectorDocument,collectorTraceContext};');
   return {...factory(chrome,crypto,record,owners,groups),owners,groups,events,chrome};
  };
@@ -280,16 +287,26 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  const tabEvent=delayed.events[0],groupEvent=delayed.events[1];
  for(const key of ['attemptRef','tabRef'])A.equal(groupEvent[key],tabEvent[key]);
  A.ok(groupEvent.groupRef,'group alias must exist before traceCollectorTab resolves');
- delayed.traceCollectorDocument(7,'document-one');
+ await await delayed.traceCollectorDocument(7,'document-one');
  const firstDoc=delayed.events.at(-1);
  A.equal(firstDoc.stage,'COLLECTOR_DOCUMENT_BOUND');
  A.equal(firstDoc.groupRef,groupEvent.groupRef);
  const firstContext=delayed.collectorTraceContext(7,'task-race','google-lens');
  for(const key of ['attemptRef','tabRef','groupRef','documentRef'])A.equal(firstContext[key],firstDoc[key]);
- delayed.traceCollectorDocument(7,'document-two');
+ await await delayed.traceCollectorDocument(7,'document-two');
  const secondDoc=delayed.events.at(-1);
  A.notEqual(secondDoc.documentRef,firstDoc.documentRef,'same-tab document replacement must receive a new opaque alias');
  A.equal(secondDoc.groupRef,firstDoc.groupRef);
+ let releaseDocumentWrite;const documentWriteGate=new Promise(resolve=>{releaseDocumentWrite=resolve;});
+ const gated=makeHarness({documentWriteGate});
+ A.equal(await gated.traceCollectorTab(12,'task-document-write','google-lens'),true);
+ let documentWriteFinished=false;
+ const pendingDocumentWrite=gated.traceCollectorDocument(12,'document-gated').then(value=>{documentWriteFinished=true;return value;});
+ await Promise.resolve();A.equal(documentWriteFinished,false,'document binding must remain pending until the durable trace write settles');
+ A.equal(gated.events.some(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND'),false);
+ releaseDocumentWrite();A.equal(await pendingDocumentWrite,true);
+ A.equal(gated.events.at(-1).stage,'COLLECTOR_DOCUMENT_BOUND');
+
  console.log('PASS collector attempt/tab/group identity is awaited before document binding; replacement documents retain distinct opaque refs');
 
  // A late group read from an owner that has already been replaced must never
