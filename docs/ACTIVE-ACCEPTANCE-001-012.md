@@ -9,6 +9,7 @@
 - **Guard pin 差分补齐**：`tests/ad-original-collector-runtime.cjs` 同时作为独立授权测试、background.js 的依赖测试和历史 source pin 被引用；上轮仅更新了其中一处，导致 Guard 报 `conflicting current source pins`。现将三个当前身份引用统一为 Blob `e60cf2e2615b51f1f7f8de1c2d7a2d32cc52cbee`，保留其 `before` 历史 Blob 不变；本次仍待 CI 复验。
 - **Binding-only 分类补齐**：Main V4 的差分 CJS 在 `diagnostic-bugchain.cjs:107` 发现新事件 `COLLECTOR_DOCUMENT_REPLACED` 已加入 `nonOutcome`，但漏加到单独的 `bindingOnly` 集合，导致 `linkedPhaseEvents` 错误增加 1。现同步加入两组分类，保持 `finalStatus=unknown`、`linkedPhaseEvents=0`；不改搜索终态/失败计数逻辑。该修正尚未复测。
 - **Workflow Guard 身份补齐**：Main V4 首次执行的 Guard 检查还发现 `.github/workflows/main-v4-initial-admission.yml` 的 `AUTHORIZED.after` 已更新，但 Guard 的 supplemental exact-source pin 列表仍保留旧 Blob `ef5f93d…`。现同步为当前工作流 Blob `94648e3cb3bc241af26738d9dfe1eac9258f66e5`；保留历史 `before`/其他 workflow pins 不变。尚待复测。
+- **第二处测试身份冲突定位**：Download Evidence 的 Guard 再报 `conflicting current source pins: tests/main-v4-bing-google-context-recovery.cjs`。已沿全部引用找到最后一个旧 `test_blob`（位于 `tests/m-recovery-and-image-observation.cjs` 授权映射），同步到当前测试 Blob `a28bd07c92e6b3d0b339ef9bb208e1bc5820d799`；其余三处既有测试映射保持不变。尚待复测。
 - **真实验收**：HOST-R2-18 仍 REGRESSION_FAIL，仍需同 task/attempt/tab/group 的真实 Google Lens BugChain 和 Windows Chrome 现场回执。Google 六地区 HOST-R2-17 仍 PARTIAL。没有实机环境，不自动核销。
 - **工作流边界**：Main V4 / Download Evidence 只监听 pull_request；TEST-ONLY package workflow 仅 workflow_dispatch 且其当前准入脚本要求 PR #102 OPEN/source HEAD 精确匹配。PR #102 已合并关闭；当前工具列表无 workflow_dispatch 调用能力。不得伪造包或把用户引向不存在的触发入口。后续本支线 PR 运行三条自动化；实机包工作流触发仍 BLOCKED，除非正式修改准入契约并通过审查/取得可用 dispatch 能力。
 
