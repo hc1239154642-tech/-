@@ -443,11 +443,14 @@ async function traceCollectorTab(tabId,taskId,engineId){
   return groupUnavailable(failureCode);
  }
 }
-function traceCollectorDocument(tabId,documentId){
+async function traceCollectorDocument(tabId,documentId){
  const owner=collectorTabOwners.get(tabId);
- if(!owner||typeof documentId!=="string"||!documentId||owner.lastDocumentId===documentId)return;
+ if(!owner||typeof documentId!=="string"||!documentId||owner.lastDocumentId===documentId)return false;
  owner.lastDocumentId=documentId;owner.documentRef=crypto.randomUUID();
- void recordBugTraceBatch([{...owner,stage:"COLLECTOR_DOCUMENT_BOUND",status:"searching"}]);
+ // Keep the MV3 worker alive until the replacement-Document event has been
+ // queued to durable storage; callers must not finish the probe fire-and-forget.
+ try{await recordBugTraceBatch([{...owner,stage:"COLLECTOR_DOCUMENT_BOUND",status:"searching"}]);return true;}
+ catch{return false;}
 }
 // Link only an explicitly named, currently owned tab. No guessing by engine
 // or by latest event; snapshot aliases synchronously before any queued write.
@@ -665,7 +668,7 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
   const bound=directSelector?await probeDirectUploadControl(tabId,entryUrl,engine,isCurrent,expectedDocumentId):await ResourceCollector.executeBound(chrome,tabId,entryUrl,()=>location.href,[],{documentId:expectedDocumentId});
   if(!bound?.documentId||(!directSelector&&bound.result!==entryUrl)||(directSelector&&bound.selector!==directSelector))throw Error("UPLOAD_TARGET_CHANGED");
   const documentId=bound.documentId;
-  if(typeof traceCollectorDocument==="function")traceCollectorDocument(tabId,documentId);
+  if(typeof traceCollectorDocument==="function")await traceCollectorDocument(tabId,documentId);
   if (engine.id === "3d66-image" && !/^data:image\/(?:png|jpeg);/i.test(value)) {
     await ensureOffscreenDocument();
     const converted = await chrome.runtime.sendMessage({target:"offscreen",type:"convertImage",url:value,format:"png"});
@@ -2422,7 +2425,7 @@ async function createUploadResultSession(taskId,tabId,engine,entryUrl,isCurrent)
 async function bindSearchPage(tabId,url,documentId=null){
   const receipt=await ResourceCollector.executeBound(chrome,tabId,url,()=>location.href,[],{documentId});
   if(typeof receipt?.documentId!=="string"||!receipt.documentId||documentId&&documentId!==receipt.documentId)throw Error("RESULT_CONTEXT_CHANGED");
-  if(typeof traceCollectorDocument==="function")traceCollectorDocument(tabId,receipt.documentId);
+  if(typeof traceCollectorDocument==="function")await traceCollectorDocument(tabId,receipt.documentId);
   return receipt.documentId;
 }
 function createSearchPageAPI(isCurrent=null){
@@ -2451,7 +2454,7 @@ function createSearchPageAPI(isCurrent=null){
         if(typeof receipt?.documentId!=="string"||!receipt.documentId)return "DOCUMENT_UNREADABLE";
         if(expectedDocumentId&&receipt.documentId!==expectedDocumentId){
           if(typeof traceCollectorDocument==="function"){
-            try{traceCollectorDocument(tabId,receipt.documentId);}catch{}
+            try{await traceCollectorDocument(tabId,receipt.documentId);}catch{}
           }
           return "DOCUMENT_REPLACED";
         }
