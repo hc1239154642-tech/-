@@ -1464,7 +1464,7 @@ AUTHORIZED = {
         'before': ('100644', 'a6c2c83f55efe4a9f4a39025cbcc9964affe9491'),
         'after': ('100644', '603d84948a8da1b6f0355d257a414bfb2b680543'),
         'tests': [
-            {'path': 'tests/main-v4-selected-image-preparer-dimensions.cjs', 'blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d')},
+            {'path': 'tests/main-v4-selected-image-preparer-dimensions.cjs', 'blob': ('100644', '0b3fae338c7ab1417eef04bf75da1445556ce753')},
             {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
             {'path': 'tests/diagnostic-bugchain.cjs', 'blob': ('100644', '9f6201ea74644e59c83b44bdb66988359dbc4e15')},
         ],
@@ -2833,7 +2833,7 @@ AUTHORIZED = {
         'before': ('100644', '865c1bd51b58a4fbaaf08e02863b6436b851ed0c'),
         'after': ('100644', '2aace2c1bb5121231a85ef8612372aa3b06ba006'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d'),
+        'test_blob': ('100644', '0b3fae338c7ab1417eef04bf75da1445556ce753'),
 
 
 
@@ -2881,7 +2881,7 @@ AUTHORIZED = {
         'before': ('100644', 'e6188260decc5fd754172be0f7c7a11c88a13e91'),
         'after': ('100644', '84f2084e9cb1715ed85fe41567b1f2fd80d00589'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', '8db6540e48e92b8d64f0110f455321bf178a8c8d'),
+        'test_blob': ('100644', '0b3fae338c7ab1417eef04bf75da1445556ce753'),
 
 
 
@@ -3573,7 +3573,7 @@ PINNED_FILES = (
     ('tests/main-v4-upload-file-identity-chromium.py', 'd2b113aebeca31b6d41096c585899168c8278688'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
     ('tests/main-v4-download-picker-attempt-fence.cjs', '683d14b65183cf3c1860732c0ec04c5307836c8c'),
-    ('tests/main-v4-engine-open-publisher-joint.cjs', '690cd3f8883189fff95cefba65cc8a4945d3dd7f'),
+    ('tests/main-v4-engine-open-publisher-joint.cjs', '3b34a8bd60455e97e81f76e43f3795f3ff3b6d09'),
     ('tests/main-v4-final-bookmark-retry.cjs', '8d70e81d4674cea4b6c7f737cdce58a7b342a6b1'),
     ('tests/main-v4-final-entry-rebind.cjs', 'ddc90712d923d7d6b075b07d338aad5906572e0d'),
     ('tests/main-v4-final-legacy-migration.cjs', '63cbce378c8c3313b94498bcf74e134aa381ca6e'),
