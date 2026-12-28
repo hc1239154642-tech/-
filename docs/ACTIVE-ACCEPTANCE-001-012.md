@@ -1,3 +1,18 @@
+## 2026-12-28｜PR102-BASELINE-SYNC-AND-REGIONAL-REGRESSION-CLOSEOUT（最新状态）
+
+- **当前精确 PR source HEAD**：`2ec1ee953af7f23cad9357d7194b2cf00eb3aa1b`；PR #102 OPEN / Ready for review / 未合并；Manifest 4.0.0.28。
+- **基线同步**：合并提交 `a2a486d65aa9b7a2b92758903cfb0b2ee3300e53` 的两个父提交分别为原 PR HEAD `c45ac719c53a896c03314d26991c89949c6a2f41` 与 main `e17d2f08517367de1889e42645505324a54100e6`。这是非破坏性双父合并提交；PR 分支相对 main ahead=3390、behind=0，未重置、未强推、未删除原分支提交。GitHub 当前报告 mergeable=true。
+- **本轮测试夹具修复**：Run `52313841238` 在旧 HEAD `a2a486d65aa9b7a2b92758903cfb0b2ee3300e53` 暴露 `tests/main-v4-visual-upload-recovery.cjs` 对 `isYandexSearchHost()` 的源码结束边界过期（旧测试寻找 `recordEngineDiagnostic`，生产代码中间已加入 `safeInitFailureCode`）。生产 Yandex host policy 未修改；测试边界改为下一真实函数 `safeInitFailureCode`，保留全部断言。测试 Blob `76c39fb7c530a3edffbba407d0250ab7db9a6d8c`；Guard 同步六处精确测试 Blob pin，Guard Blob `184eeb64e11e4789e298f6543c868a79fc778b91`。
+- **当前 HEAD 三工作流完整回执**：
+  - Workflow Syntax Run `52314084860` — SUCCESS。
+  - Main V4 Run `52314121637` — SUCCESS，Job 36/36 steps；完整 CJS differential 394/394 PASS、0 FAIL、0 missing。分类：baseline 192/227、current 394/394、retained_pass=139、recovered_same_test=1、changed_test_pass=87、new_test_pass=167、new_failure_same_test=0、prior_failure_still_open=0、changed_test_failure=0、new_test_failure=0、missing_test=0。Native Host protocol 明确 delegated 为 `optional-native-host-not-built`。
+  - Download Evidence Run `52314121581` — 两个 Job 均 SUCCESS：download-evidence 24/24；Seven-page V4 UI/offline DOM 22/22。Yandex KZ homepage manual-picker / Images dual-entry 专项通过；真实 OS picker / Windows Host 不在该专项验收范围内。
+- **证据工件**：CJS Artifact `18056494105`；Main V4 Artifact `18057492617`；Download/UI Artifact `18057467689`。七界面证据仍为 offline DOM/Chromium，`visualAcceptance=NOT_RUN`，不冒充人工视觉签收或 Windows 实机验收。
+- **未核销的实机门禁**：Google 六地区真实上传仍 PARTIAL；HOST-R2-18 / Google Document replacement 真实同 task/attempt/tab/group BugChain 仍 REGRESSION_FAIL；Yandex KZ/TR、Bing、Pinterest、百度、搜狗的真实网站上传与结果回传未因离线 CI 自动升级；Windows Chrome 安装/权限/OS 文件选择器、Native Host 安装运行与回滚仍 NOT_RUN。I01–I12 与 RAW 状态不因本轮 CI 改判。
+- **交付边界**：当前 HEAD 自动化/离线集成通过，但尚未生成新 TEST-ONLY 包；未合并 main、未发布。下一步在活动台账与 Guard 的本次精确 Blob pin 更新后，必须对最终新 HEAD 再跑完整三工作流；只有最终 HEAD 证据一致后才执行 PR #102 到 main 的正常 merge，不做 squash/force/reset。
+
+---
+
 ## 2026-12-28｜PR102-HEAD-996F4CAE-区域路由修复后的精确回执
 
 - **PR source HEAD**：`996f4cae0c5852f6cab0015469f265161a7bd6ba`；PR #102 OPEN / DRAFT / 未合并。
