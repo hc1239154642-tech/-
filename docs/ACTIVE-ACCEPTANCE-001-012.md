@@ -1,3 +1,17 @@
+## 2026-12-28｜PR103-MERGED-INTO-MAIN（最新集成状态）
+
+- **合并结果**：PR #103 已正常 Merge 并关闭；GitHub merge commit `bfae4ac084909767544b30e0fda06ccf6a1f321e`，base main 为 `c745f223f2675821b3a59f8ad7a0ccec3926527d`，PR source HEAD 为 `d443d927ed4b3cf1d649d447989591db7d26cbca`。采用 merge commit，未 squash/rebase/force/reset。PR source HEAD 到 merge commit 比较为 ahead=1 / behind=0，新增仅为 merge commit，未发生内容漂移。
+- **合并前最终精确 HEAD 自动化回执**（PR source HEAD `d443d927ed4b3cf1d649d447989591db7d26cbca`；CJS/工作流 checkout merge SHA `b84a4482adf8f935cab9c9e0c3be1bae966e6b51`）：
+  - Workflow Syntax Run `52322264931` — SUCCESS，actionlint 6/6。
+  - Main V4 Run `52322340083` — SUCCESS，37/37 steps；CJS differential 394/394 PASS、0 FAIL、0 missing；retained_pass=139、recovered_same_test=1、changed_test_pass=87、new_test_pass=167，所有 failure 分类为0。
+  - Download Evidence Run `52322339964` — 两个 Job 均 SUCCESS：download-evidence-regression 24/24；Seven-page V4 UI/offline DOM 22/22。
+  - Artifacts：CJS `18059659530`（`sha256:6858e7d281e525944153fd7e7e90bb07960e1f9d6f022988c781d66203548e65`）；Main V4 `18059699717`（`sha256:21559d9854dfac0bec5610f81ae6affc653cbfb9ffe66062d71f2f1097717baa`）；Download/UI `18061393306`（`sha256:c799319eafcb818281119308951690a5c5db08612d7c17dae66e24376bdfcd93`）。
+- **合并后源码复核**：main 的 `background.js` Blob 与已验收源码一致（`2d7540fe5055aff619d4c5d5c295862b9be855e1`）；活动台账与 Guard 的精确 Blob pin 一致；Manifest 仍为 `4.0.0.28`。本节之后如仅追加台账/Guard 归档提交，不代表生产源码变化，也不把 PR 工作流回执冒充为后续 metadata-only HEAD 的独立运行。
+- **实机门禁不变**：HOST-R2-18 仍 REGRESSION_FAIL，直到真实 Google Lens 同 task/attempt/tab/group 的 replacement Document BugChain 取得并持久化读回；HOST-R2-17 Google 六地区真实 Windows Chrome 上传仍 PARTIAL。Yandex KZ/TR、Bing、Pinterest、百度、搜狗实站上传与结果回传，Windows Chrome 安装/权限/OS 文件选择器、Native Host 安装运行与回滚仍 NOT_RUN/OPEN。离线 CJS/Chromium 不替代实机验收。
+- **交付边界**：PR #103 完成源码集成；未生成 TEST-ONLY 包，未发布正式版本。后续以合并后的 main 为唯一源码基准继续真实 Google 六地区上传与 HOST-R2-18 实机 BugChain 核验。
+
+---
+
 ## 2026-12-28｜PR103-HOST-R2-18-ASYNC-DOCUMENT-TRACE（最新活动批次）
 
 - **基线与 PR**：基线 main HEAD `c745f223f2675821b3a59f8ad7a0ccec3926527d`；新分支 `fix/host-r2-18-document-trace-20261228`；PR #103（`https://github.com/hc1239154642-tech/-/pull/103`）目标 main，当前 Ready for review / OPEN；本次生产/测试代码验收基准 HEAD `30e6e9a01618ecb59b1fa3f27c8d7629c5c7e9e7`；本节台账/Guard 归档提交后，最终 PR HEAD 以 GitHub PR 实际回读为准。未 reset、force、squash 或覆盖 PR102 历史。
