@@ -3656,7 +3656,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', 'ed4096688398f5a38a97f759ac662b97432dbab4'),
     ('.github/workflows/browser-test-package.yml', 'a167b0bbc78b8f788360e7053cb2f7459dd59b29'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012.md', 'ecaf5286092c7e241fa8133ffc884bababf1c28f'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012.md', 'df2ed8e85d14eeb39e297d23db319631b410c29f'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'a467625b0ed3c002f8feabb8bdca2286d9b48ded'),
     ('tests/r15-s61-upload-replay.cjs', '7bd3f9b2e3b382f209b47667cb22346a0c0b9c1a'),
@@ -3665,7 +3665,7 @@ PINNED_FILES = (
     ('tests/continuation-stop-before-storage.cjs', '76c3824e14840351da65bf286f7d5605685398cc'),
     ('tests/gallery-patch6-behavior.cjs', '7f07809ecea0a1f2ee98aa976279b338478b6158'),
     ('tests/google-image-source-provenance.cjs', '25c4d226fac8558ba7de682fdf4a873bbeafbe2a'),
-    ('.github/workflows/windows-host-validation-candidate.yml', 'b717a6eac55bf2f406d2335e21282d66ae4d8b81'),
+    ('.github/workflows/windows-host-validation-candidate.yml', '86e64181166af3d108e34755bc8930cadf05f291'),
     ('tests/windows-host-validation-candidate-contract.cjs', '3dbfe253a75ef1f8d2863b2f1f3994b14ac21ea5'),
 )
 
