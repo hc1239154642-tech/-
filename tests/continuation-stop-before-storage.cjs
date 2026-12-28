@@ -13,7 +13,8 @@ async function main() {
   const reading = new Promise(resolve => { beginRead = resolve; });
   const readResult = new Promise(resolve => { finishRead = resolve; });
   const writes = [];
-  const existing = { taskId: 'task', images: [{ resultId: 'saved' }] };
+  const existing = { taskId: 'task', createdAt: 1, images: [{ resultId: 'saved' }] };
+  let stored = { extractedImages: existing, 'galleryTask:task': existing }, reads = 0;
   const context = vm.createContext({
     galleryStorageKey: id => 'galleryTask:' + id,
     navigator: { locks: {} },
@@ -22,14 +23,17 @@ async function main() {
       preserveGalleryEvidence: snapshot => snapshot,
     },
     chrome: { storage: { local: {
-      get: async () => { beginRead(); return readResult; },
-      set: async values => { writes.push(values); },
+      get: async () => { reads++; if (reads === 1) { beginRead(); return readResult; } return { ...stored }; },
+      set: async values => { writes.push(values); Object.assign(stored, values); },
     } } },
   });
-  vm.runInContext(source.slice(start, end), context);
+  const sanitizerStart=source.indexOf('function sanitizeGallerySourceProvenance('),sanitizerEnd=source.indexOf('\nfunction galleryStorageKey(',sanitizerStart),publisherStart=source.indexOf('function isActualPublisherPage('),publisherEnd=source.indexOf('\nfunction appendUnmergedResult(',publisherStart);
+  assert.ok(sanitizerStart>=0&&sanitizerEnd>sanitizerStart&&publisherStart>=0&&publisherEnd>publisherStart);
+  vm.runInContext(source.slice(sanitizerStart,sanitizerEnd)+'\n'+source.slice(publisherStart,publisherEnd),context);
+  vm.runInContext("function isGalleryRetryGeneration(value){\n return (typeof value===\"number\"&&Number.isSafeInteger(value))||\n  (typeof value===\"string\"&&value.trim()!==\"\"&&Number.isSafeInteger(Number(value)));\n}\nfunction galleryRetryGeneration(snapshot,requested){\n if(!snapshot?.taskId)throw Error(\"GALLERY_TASK_NOT_FOUND\");\n if(!isGalleryRetryGeneration(snapshot.createdAt))throw Error(\"GALLERY_TASK_GENERATION_INVALID\");\n const generation=Number(snapshot.createdAt);\n if(requested!==null&&requested!==undefined){\n  if(!isGalleryRetryGeneration(requested))throw Error(\"GALLERY_TASK_GENERATION_INVALID\");\n  if(Number(requested)!==generation)throw Error(\"SEARCH_TASK_CHANGED\");\n }\n return generation;\n}\nfunction galleryGenerationMatches(row,taskId,generation){\n return row?.taskId===taskId&&isGalleryRetryGeneration(row.createdAt)&&\n  isGalleryRetryGeneration(generation)&&Number(row.createdAt)===Number(generation);\n}"+'\n'+source.slice(start, end), context);
 
   let stopped = false;
-  const late = { taskId: 'task', images: [...existing.images, { resultId: 'late' }] };
+  const late = { taskId: 'task', createdAt: 1, images: [...existing.images, { resultId: 'late' }] };
   const pending = context.writeGalleryTask(late, false, () => !stopped);
   await reading;
   stopped = true;

@@ -130,7 +130,7 @@ async function removeTasks(rows){
   let failures=0;
   for(const task of rows){
     try{
-      const result=await chrome.runtime.sendMessage({type:"clearBatch",taskId:task.taskId});
+      const result=await chrome.runtime.sendMessage({type:"clearBatch",taskId:task.taskId,createdAt:task.createdAt});
       if(!result?.ok)failures++;
     }catch{failures++;}
   }
@@ -144,23 +144,196 @@ function text(value){const node=document.createElement("span");node.textContent=
 function statusText(value){return ({queued:"排队中",running:"运行中",paused:"已暂停",done:"已完成",cancelled:"已取消",failed:"失败"})[value]||"状态未知";}
 function formatBytes(value){if(!value)return "0 B";const units=["B","KB","MB","GB"],index=Math.min(Math.floor(Math.log(value)/Math.log(1024)),units.length-1);return `${(value/1024**index).toFixed(index?1:0)} ${units[index]}`;}
 
+const GALLERY_RECOVERY_PHASE_LABELS=Object.freeze({
+ "collector-create-pending":"采集页创建前","upload-handoff-pending":"上传交接前","upload-handoff-returned":"上传交接返回后",
+ "result-readiness-pending":"结果就绪检查中","result-readiness-confirmed":"结果页已确认","page-collecting":"分页采集中",
+ "page-committed":"当前页已暂存","navigation-pending":"下一页导航前"
+});
+const GALLERY_ENGINE_RUN_STATE_LABELS=Object.freeze({
+ queued:"等待调度",preparing:"准备中",uploading:"上传中","handoff-uncertain":"上传回执待核验",
+ "waiting-result":"等待结果页","result-timeout":"结果页超时",collecting:"采集中",partial:"部分完成",
+ succeeded:"已完成",paused:"已暂停",recovering:"恢复校验中",interrupted:"已中断",failed:"失败",cancelled:"已取消"
+});
+function galleryEngineRunIdentityMatches(manager,runtime,snapshot,engineId,managerIdentityValid){
+ return Boolean(managerIdentityValid&&manager?.runtimeVersion===2&&runtime?.version===2&&
+  runtime.taskId===snapshot.taskId&&runtime.taskCreatedAt===snapshot.createdAt&&runtime.engineId===engineId&&
+  runtime.itemIndex===(manager.itemIndex??null)&&runtime.engineRunId===manager.engineRunId&&
+  runtime.attemptId===manager.attemptId&&runtime.managerTaskId===manager.managerTaskId&&
+  runtime.managerGeneration===manager.managerGeneration&&runtime.region===(manager.region??null));
+}
+function galleryRecoveryDetail(snapshot){
+ const statuses=snapshot?.engineStatuses&&typeof snapshot.engineStatuses==="object"?snapshot.engineStatuses:{};
+ const rows=[],attentionStates=new Set(["handoff-uncertain","result-timeout","partial","paused","recovering","interrupted","failed"]);
+ let runtimeIdentityMismatchFound=false,runtimeAttentionFound=false,managerAttentionFound=false;
+ const managerLabels={admitting:"管理器准入中",queued:"管理器排队中",running:"管理器执行中",interrupted:"管理器重启中断",failed:"管理器执行失败",cancelled:"管理器已取消",done:"管理器已完成"};
+ for(const [engineId,status] of Object.entries(statuses)){
+  if(!status||typeof status!=="object")continue;
+  const checkpoint=status.recoveryCheckpoint,manager=status.managerJob,runtime=manager?.runtime;
+  const retryManagerIdentity=manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===snapshot.createdAt&&
+   manager.engineId===engineId&&typeof manager.managerTaskId==="string"&&/^gallery-retry-[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)&&
+   manager.managerGeneration===snapshot.createdAt;
+  const liveManagerIdentity=manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===snapshot.createdAt&&
+   manager.engineId===engineId&&manager.managerTaskId===snapshot.taskId&&manager.managerGeneration===snapshot.createdAt;
+  const customManagerIdentity=manager?.version===1&&manager.galleryTaskId===snapshot.taskId&&manager.galleryGeneration===snapshot.createdAt&&
+   manager.engineId===engineId&&typeof manager.managerTaskId==="string"&&/^custom-search:[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)&&
+   manager.managerGeneration===snapshot.createdAt;
+  const batchManagerIdentity=manager?.version===1&&manager.batchTaskId===snapshot.taskId&&manager.batchGeneration===snapshot.createdAt&&
+   manager.engineId===engineId&&typeof manager.managerTaskId==="string"&&/^batch-engine:[a-z0-9:_-]{8,180}$/i.test(manager.managerTaskId)&&
+   Number.isSafeInteger(manager.managerGeneration)&&manager.managerGeneration>=0;
+  const managerIdentityValid=retryManagerIdentity||liveManagerIdentity||customManagerIdentity||batchManagerIdentity;
+  const managerValid=managerIdentityValid&&Object.hasOwn(managerLabels,manager.state);
+  const runtimeValid=galleryEngineRunIdentityMatches(manager,runtime,snapshot,engineId,managerIdentityValid)&&
+   Object.hasOwn(GALLERY_ENGINE_RUN_STATE_LABELS,runtime.state)&&Array.isArray(runtime.evidenceRefs)&&runtime.evidenceRefs.length<=128;
+  const managerNeedsAttention=managerValid&&manager.state!=="done";
+  if(managerNeedsAttention)managerAttentionFound=true;
+  const runtimeIdentityMismatch=Boolean(manager?.runtimeVersion===2&&!runtimeValid);
+  if(runtimeIdentityMismatch)runtimeIdentityMismatchFound=true;
+  const runtimeNeedsAttention=runtimeValid&&(attentionStates.has(runtime.state)||
+   managerValid&&manager.state==="done"&&!['succeeded','cancelled'].includes(runtime.state));
+  if(runtimeNeedsAttention)runtimeAttentionFound=true;
+  const valid=checkpoint&&checkpoint.taskId===snapshot.taskId&&checkpoint.taskCreatedAt===snapshot.createdAt&&
+   checkpoint.engineId===engineId&&checkpoint.requiresUserAction===true&&checkpoint.replaySafe===false&&
+   Object.hasOwn(GALLERY_RECOVERY_PHASE_LABELS,checkpoint.phase);
+  const interrupted=["interrupted","failed","partial","searching","pending","continuing"].includes(status.status)||
+   Boolean(checkpoint&&checkpoint.requiresUserAction===true)||managerNeedsAttention||
+   runtimeIdentityMismatch||runtimeNeedsAttention;
+  if(!interrupted&&!runtimeValid)continue;
+  const phase=runtimeIdentityMismatch?"身份不匹配 · 证据待核对":valid?GALLERY_RECOVERY_PHASE_LABELS[checkpoint.phase]:
+   runtimeValid?GALLERY_ENGINE_RUN_STATE_LABELS[runtime.state]:managerValid?managerLabels[manager.state]:"阶段未知";
+  const page=valid&&Number.isSafeInteger(checkpoint.page)&&checkpoint.page>0&&checkpoint.page<=5?" · 第"+checkpoint.page+"页":"";
+  const evidenceRows=runtimeValid?runtime.evidenceRefs.filter(row=>row&&["source-input","committed-image-set","staged-image-set","upload-receipt","download-verification","original-file"].includes(row.kind)&&typeof row.sha256==="string"&&/^[a-f0-9]{64}$/i.test(row.sha256)):[];
+  const evidenceCount=evidenceRows.length;
+  const evidenceDetails=evidenceRows.slice(0,2).map(row=>row.kind+":"+row.sha256.slice(0,8)).join(", ");
+  const evidence=evidenceCount?" · 证据链 "+evidenceCount+" 项 ["+evidenceDetails+(evidenceCount>2?", +"+(evidenceCount-2):"")+"]":"";
+  const pageBound=runtimeValid&&Number.isInteger(runtime.tabId)&&typeof runtime.documentId==="string"&&runtime.documentId?" · 页面身份已绑定":"";
+  const label=/^[a-z0-9][a-z0-9:_-]{0,79}$/i.test(engineId)?engineId:"自定义引擎";
+  rows.push(label+"："+phase+page+evidence+pageBound);
+ }
+ const interrupted=snapshot?.running===true||snapshot?.initialSearchRunning===true||
+  runtimeIdentityMismatchFound||runtimeAttentionFound||managerAttentionFound||Object.values(statuses).some(status=>["interrupted","failed","partial","searching","pending","continuing"].includes(status?.status)||
+   Boolean(status?.recoveryCheckpoint?.requiresUserAction===true));
+ if(!interrupted){
+  if(!rows.length)return "已保存结果 · 可打开查看";
+  const shown=rows.slice(0,3),extra=rows.length-shown.length;
+  return "已保存结果 · "+shown.join("；")+(extra>0?"；另有 "+extra+" 个引擎":"")+" · 可打开查看";
+ }
+ if(!rows.length)return "任务状态待核对 · 不会自动重放";
+ const shown=rows.slice(0,3),extra=rows.length-shown.length;
+ return "需人工核对 "+rows.length+" 个引擎 · "+shown.join("；")+(extra>0?"；另有 "+extra+" 个引擎":"")+" · 不会自动重传或续页";
+}
+
+async function refreshDownloadDiskEvidence(snapshot,options={}){
+ if(!snapshot||!Array.isArray(snapshot.rows))return snapshot;
+ const reader=globalThis.JingSouDownloadDiskEvidence,ledger=options.ledger||globalThis.JingSouDownloadLedger;
+ if(!reader||typeof reader.refresh!=="function"||typeof reader.sameAttempt!=="function"||typeof ledger?.snapshot!=="function")
+  throw Error("DOWNLOAD_DISK_EVIDENCE_UNAVAILABLE");
+ const checked=await reader.refresh(snapshot.rows,options),latest=await ledger.snapshot();
+ if(!Array.isArray(latest?.rows))throw Error("DOWNLOAD_LEDGER_SNAPSHOT_UNAVAILABLE");
+ const checkedById=new Map(checked.map(row=>[row.id,row]));
+ const rows=latest.rows.map(current=>{
+  const observed=checkedById.get(current.id),fresh=observed?.diskEvidenceFresh===true&&reader.sameAttempt(observed,current);
+  const next={...current,fileExists:fresh?current.fileExists:null,diskEvidenceFresh:fresh};
+  delete next.diskProbeId;
+  if(!fresh)delete next.diskCheckedAt;
+  return next;
+ });
+ return {...latest,rows};
+}
+
+function galleryDownloadChain(snapshot,ledger,photoEvidence=[],sourceEvidenceAvailable=true){
+ if(!snapshot||typeof snapshot.taskId!=="string"||!snapshot.taskId||!Number.isSafeInteger(snapshot.createdAt)||snapshot.createdAt<1||
+    !Array.isArray(snapshot.images)||!Array.isArray(ledger?.rows)||!Array.isArray(ledger?.checks)||!globalThis.JingSouQualityCore)return null;
+ const rows=ledger.rows.filter(row=>row&&row.taskId===snapshot.taskId&&row.taskCreatedAt===snapshot.createdAt);
+ const ids=new Set(rows.map(row=>row.id));
+ const checks=Object.fromEntries(ledger.checks.filter(row=>ids.has(row.downloadId)).map(row=>[String(row.downloadId),row]));
+ const audit=Object.fromEntries(rows.map(row=>[String(row.id),row]));
+ const groups=JingSouQualityCore.summarize(audit,checks);
+ const evidenceById=new Map((Array.isArray(photoEvidence)?photoEvidence:[]).filter(row=>row&&typeof row.evidenceId==="string").map(row=>[row.evidenceId,row]));
+ const evidenceMatches=row=>{
+  if(typeof row?.photoEvidenceId!=="string"||!row.photoEvidenceId||!globalThis.JingSouGalleryQuality?.photoEvidenceMatchesImage)return false;
+  const image=snapshot.images.find(item=>item&&String(item.resultId||"").slice(0,140)===String(row.resultId||"")&&String(item.engineId||"").slice(0,100)===String(row.sourceEngine||""));
+  const record=evidenceById.get(row.photoEvidenceId);
+  if(!image||!record||row.quality!=="verified-original"||
+     row.verifiedOriginalSha256!==record.sha256||
+     Number(row.verifiedOriginalByteLength)!==record.byteLength||
+     Number(row.verifiedOriginalWidth)!==record.width||
+     Number(row.verifiedOriginalHeight)!==record.height)return false;
+  return globalThis.JingSouGalleryQuality.photoEvidenceMatchesImage(image,record,{taskId:snapshot.taskId,createdAt:snapshot.createdAt});
+ };
+ const completed=rows.filter(row=>row.status==="completed");
+ return {
+  attempts:rows.length,completed:completed.length,
+  diskConfirmed:completed.filter(row=>row.diskEvidenceFresh===true&&row.fileExists===true).length,
+  diskMissing:completed.filter(row=>row.diskEvidenceFresh===true&&row.fileExists===false).length,
+  diskUnknown:completed.filter(row=>row.diskEvidenceFresh!==true||row.fileExists!==true&&row.fileExists!==false).length,
+  verified:groups.filter(group=>group.verified).length,
+  sourceEvidenceBound:rows.filter(evidenceMatches).length,
+  sourceEvidenceMissing:rows.filter(row=>row.quality==="verified-original"&&!evidenceMatches(row)).length,
+  sourceEvidenceUnverified:new Set(rows.filter(row=>row.photoEvidenceId&&!evidenceMatches(row)).map(row=>row.photoEvidenceId)).size,
+  sourceEvidenceAvailable:sourceEvidenceAvailable===true
+ };
+}
+function galleryDownloadChainLabel(chain){
+ if(!chain)return "下载账本未读取";
+ if(!chain.attempts)return "下载链暂无记录";
+ return "下载 "+chain.attempts+" 项 · 传输完成 "+chain.completed+
+  " · 本次回读存在 "+chain.diskConfirmed+" · 已核验 "+chain.verified+
+  " · 本次回读缺失 "+chain.diskMissing+" · 未能回读 "+chain.diskUnknown+
+  (chain.sourceEvidenceAvailable?" · 来源回执匹配 "+chain.sourceEvidenceBound+" · 回执失配 "+chain.sourceEvidenceUnverified:" · 来源回执未读取")+
+  " · 原图认证缺凭据 "+chain.sourceEvidenceMissing;
+}
+
 async function refreshRecovery(){
   const grid=$("#recoveryGrid"),status=$("#recoveryStatus");
   if($("#refreshRecovery").disabled)return;
-  $("#refreshRecovery").disabled=true;grid.replaceChildren();let failures=0,count=0;
+  $("#refreshRecovery").disabled=true;grid.replaceChildren();let failures=0,count=0,downloadLedger=null;
+  try{downloadLedger=await JingSouDownloadLedger.snapshot();}catch{failures++;}
+  try{downloadLedger=await refreshDownloadDiskEvidence(downloadLedger);}catch{
+   failures++;
+   if(Array.isArray(downloadLedger?.rows))downloadLedger={...downloadLedger,rows:downloadLedger.rows.map(row=>({...row,fileExists:null,diskEvidenceFresh:false}))};
+  }
   function add(title,detail,path){
     const card=document.createElement("article");card.className="task-card recovery-card";
     const h=document.createElement("h2");h.textContent=title;
     const p=document.createElement("p");p.textContent=detail;
-    const open=document.createElement("button");open.textContent="打开原工作台";open.onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL(path)});
-    card.append(h,p,open);grid.append(card);count++;
+    const open=document.createElement("button");open.type="button";open.textContent="打开原工作台";open.onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL(path)});
+    card.append(h,p,open);grid.append(card);count++;return card;
   }
   try{
     const all=await chrome.storage.local.get(null);
     for(const [key,v] of Object.entries(all)){
       if(!key.startsWith("galleryTask:"))continue;
       if(typeof v?.taskId!=="string"||!/^[-a-zA-Z0-9_:]{3,180}$/.test(v.taskId)||key!=="galleryTask:"+v.taskId||!Array.isArray(v.images)){failures++;continue;}
-      add("具名图库",v.images.length+" 张 · "+(v.running?"运行中":"已保存；按图库状态人工继续"),"gallery.html?task="+encodeURIComponent(v.taskId));
+      let sourceEvidence=[],sourceGallerySnapshot=null,sourceEvidenceAvailable=false;
+      try{
+        const evidenceSnapshot=await globalThis.JingSouGalleryQuality?.readGalleryDownloadEvidence?.(
+          chrome.storage.local,navigator.locks,{taskId:v.taskId,createdAt:v.createdAt,current:()=>true}
+        );
+        if(evidenceSnapshot){sourceEvidence=evidenceSnapshot.photoEvidence||[];sourceGallerySnapshot=evidenceSnapshot.snapshot;sourceEvidenceAvailable=true;}
+      }catch{failures++;}
+      const chain=galleryDownloadChain(sourceGallerySnapshot||v,downloadLedger,sourceEvidence,sourceEvidenceAvailable);
+      const card=add("具名图库",v.images.length+" 张 · "+galleryRecoveryDetail(v)+" · "+galleryDownloadChainLabel(chain),"gallery.html?task="+encodeURIComponent(v.taskId));
+      for(const [engineId,engineStatus] of Object.entries(v.engineStatuses||{})){
+        const checkpoint=engineStatus?.recoveryCheckpoint;
+        if(!["interrupted","failed","partial"].includes(engineStatus?.status)||checkpoint?.recoveryProofEligible!==true||
+           checkpoint.phase!=="page-committed"||checkpoint.cursor?.collectionComplete!==true||
+           checkpoint.recoveryState==="committed")continue;
+        const resume=document.createElement("button");resume.type="button";
+        resume.textContent="只读提交已验证结果 · "+engineId;
+        resume.title="只使用已持久化的结果记录；不重传、不导航、不重新采集";
+        resume.onclick=async()=>{
+          resume.disabled=true;
+          status.textContent="正在核对原标签页、Document、上传回执和暂存图片摘要…";
+          let messageText="";
+          try{
+            const result=await chrome.runtime.sendMessage({type:"resumeRetryCheckpoint",taskId:v.taskId,createdAt:v.createdAt,engineId});
+            if(!result?.ok)throw Error(result?.error||"只读恢复未通过核验");
+            messageText="已提交 "+result.count+" 张已验证结果；未重传、未导航。";
+          }catch(error){messageText="恢复已拒绝："+String(error?.message||error);}
+          await refreshRecovery();status.textContent=messageText;
+        };
+        card.append(resume);
+      }
     }
   }catch{failures++;}
   try{

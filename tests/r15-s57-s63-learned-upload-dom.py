@@ -16,7 +16,11 @@ with sync_playwright() as p:
  page.wait_for_function("!document.querySelector('#bind').disabled && document.querySelector('#tabChoice').options.length===1")
  png=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==')
  def trial():
-  page.click('#bind');page.wait_for_function("!document.querySelector('#discover').disabled")
+  page.click('#bind')
+  try: page.wait_for_function("!document.querySelector('#discover').disabled")
+  except Exception:
+   print('BIND_DEBUG',page.evaluate("()=>({bindDisabled:document.querySelector('#bind')?.disabled,discoverDisabled:document.querySelector('#discover')?.disabled,target:document.querySelector('#target')?.textContent,status:document.querySelector('#status')?.textContent,tabValue:document.querySelector('#tabChoice')?.value,tabOptions:[...document.querySelector('#tabChoice')?.options||[]].map(x=>({value:x.value,text:x.textContent}))})"),'PAGE_ERRORS',errors,flush=True)
+   raise
   page.click('#discover');page.wait_for_function("!document.querySelector('#pick').disabled");page.click('#pick');page.wait_for_function("!document.querySelector('#saveExperience').disabled")
   page.locator('.learner-quicknav a[href="#webMarkerWorkbench"]').click()
   page.wait_for_function("document.querySelector('#learnerMarkerPanel').open")

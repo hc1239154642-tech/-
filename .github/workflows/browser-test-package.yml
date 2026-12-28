@@ -131,6 +131,7 @@ jobs:
           p = Path("dist/JingSou-V4.0.0.28-TEST-ONLY.zip")
           with zipfile.ZipFile(p) as z:
               names = z.namelist()
+              assert not any(n.lower().endswith(".zip") for n in names), "nested ZIP archives are forbidden in the single-layer package"
               assert "manifest.json" in names
               assert "BUILD-IDENTITY.json" in names
               assert not any(n.startswith(("tests/", "docs/", "tools/", ".github/")) for n in names)

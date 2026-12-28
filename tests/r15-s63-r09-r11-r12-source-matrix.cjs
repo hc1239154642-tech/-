@@ -19,7 +19,7 @@ async function test(name,fn){try{await fn();pass++;console.log('PASS',pass,name)
  await test('R09 keyword providers do not inherit upload advice',()=>{for(const r of lib.rows.filter(r=>r.category!=='reverse'))A.equal(r.facets.limits.value,null);});
  await test('R12 Lenso expand-only policy and official evidence',()=>{const r=byId.get('lenso');A.equal(r.facets.pagination.value.siteSpecificMechanism,'expand-only');A.ok(r.facets.pagination.value.evidence.includes('lenso.ai/en/faq'));});
  for(const id of ['saucenao','ascii2d','iqdb','tineye'])await test('R12 '+id+' explicit-link-only safe policy',()=>A.equal(byId.get(id).facets.pagination.value.siteSpecificMechanism,'explicit-link-only'));
- await test('104-engine learning seed matrix preserves full catalog count',()=>A.equal(lib.rows.length,104));
+ await test('105-engine learning seed matrix preserves full catalog count',()=>A.equal(lib.rows.length,105));
  await test('TinEye result route recognized on URL search and opaque result id',()=>{A.equal(R.resultRoute('tineye','https://tineye.com/search?url=https%3A%2F%2Fexample.com%2Fa.jpg'),true);A.equal(R.resultRoute('tineye','https://tineye.com/search/abc123'),true);A.equal(R.resultRoute('tineye','https://tineye.com/'),false);});
  await test('SauceNAO result route recognized only on search endpoint',()=>{A.equal(R.resultRoute('saucenao','https://saucenao.com/search.php?db=999'),true);A.equal(R.resultRoute('saucenao','https://saucenao.com/'),false);});
  await test('Ascii2D file/URL/color/feature result routes recognized',()=>{for(const path of ['/search/file/abc','/search/uri/abc','/search/color/abc','/search/bovw/abc'])A.equal(R.resultRoute('ascii2d','https://ascii2d.net'+path),true);A.equal(R.resultRoute('ascii2d','https://ascii2d.net/'),false);});

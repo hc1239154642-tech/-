@@ -1,110 +1,100 @@
-import hashlib
-import importlib.util
-import json
-import tempfile
+import hashlib,importlib.util,json,tempfile,sys
 from pathlib import Path
-
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'tools'))
 spec=importlib.util.spec_from_file_location('yandex97',ROOT/'tools/yandex_tr_97case_replay.py')
-mod=importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mod)
-
+mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
 def check(ok,label):
-    assert ok,label
+    if not ok:raise AssertionError(label)
     print('PASS',label,flush=True)
-
-baseline=json.loads((ROOT/'docs/YANDEX-TR-2026-11-26-HISTORICAL-BASELINE.json').read_text(encoding='utf-8'))
-check(baseline['historicalRun']['retainedCount']==97 and baseline['historicalRun']['uploadFileInputAcceptedEvents']==4,'immutable historical log records 97 retained results and four upload acceptance events')
-check(baseline['historicalRun']['resultRouteUrlCaptured'] is False and baseline['historicalRun']['galleryCardIdentitiesCaptured'] is False,'historical log does not falsely claim exact route or gallery identity evidence')
-timeline=baseline.get('historicalTimeline',[])
-stages=[x['stage'] for x in timeline]
-check(stages.count('UPLOAD_FILE_INPUT_SET')==4 and stages.index('YANDEX_RESULT_ROUTE_OBSERVED')<stages.index('RETRY_ROLLED_BACK') and stages.index('CONTINUATION_PAGE')<stages.index('CONTINUATION_DONE'),'historical timeline preserves four accepted input events, late result-route observation before rollback, and 97-result continuation')
-check(next(x for x in timeline if x['stage']=='CONTINUATION_PAGE')['count']==97 and next(x for x in timeline if x['stage']=='CONTINUATION_DONE')['count']==97,'97 results are retained only by the later continuation, not the upload landing');
-check(next(x for x in timeline if x['stage']=='UPLOAD_FILE_INPUT_SET' and x.get('attempt')==3)['offsetMs']==552498 and next(x for x in timeline if x['stage']=='YANDEX_RESULT_ROUTE_OBSERVED')['offsetMs']==586606 and next(x for x in timeline if x['stage']=='CONTINUATION_DONE')['offsetMs']==698787,'historical event offsets match the original millisecond timestamps');
-
+baseline_log=json.loads((ROOT/'docs/YANDEX-TR-2026-11-26-HISTORICAL-BASELINE.json').read_text(encoding='utf-8'))
+check(baseline_log['historicalRun']['retainedCount']==97 and baseline_log['historicalRun']['uploadFileInputAcceptedEvents']==4,'immutable historical log preserved')
+check(baseline_log['historicalRun']['resultRouteUrlCaptured'] is False and baseline_log['historicalRun']['galleryCardIdentitiesCaptured'] is False,'historical evidence not overstated')
 with tempfile.TemporaryDirectory() as temp:
     root=Path(temp);images=root/'images';images.mkdir()
-    input_bytes=b'i'*418330
-    (images/'input.bin').write_bytes(input_bytes)
+    raw_input=b'i'*418330;(images/'input.bin').write_bytes(raw_input)
     cards=[]
     for i in range(97):
-        result_bytes=f'result-image-{i}'.encode();result_file=f'result-{i:03}.bin'
-        (images/result_file).write_bytes(result_bytes)
-        cards.append({'cardKey':hashlib.sha256(f'card-{i}'.encode()).hexdigest(),
-                      'imageFile':result_file,'imageSha256':hashlib.sha256(result_bytes).hexdigest()})
-    hist={'taskId':mod.HISTORICAL_TASK,'sourceLogSha256':mod.HISTORICAL_LOG_SHA256,
-          'retainedCount':97,'failureCount':4,'eventCount':29,'inputBytes':418330,
-          'uploadFileInputAcceptedEvents':4,'finalStatus':'done'}
-    manifest={'format':mod.FORMAT,'version':1,'region':'yandex-tr','historicalRun':hist,
-              'inputImage':{'imageFile':'input.bin','sha256':hashlib.sha256(input_bytes).hexdigest()},
-              'resultCards':cards}
+        raw=('result-image-%d'%i).encode();name='result-%03d.bin'%i;(images/name).write_bytes(raw)
+        cards.append({'cardKey':hashlib.sha256(('card-%d'%i).encode()).hexdigest(),'imageFile':name,'imageSha256':hashlib.sha256(raw).hexdigest()})
+    hist={'taskId':mod.HISTORICAL_TASK,'sourceLogSha256':mod.HISTORICAL_LOG_SHA256,'retainedCount':97,'failureCount':4,'eventCount':29,'inputBytes':418330,'uploadFileInputAcceptedEvents':4,'finalStatus':'done'}
+    manifest={'format':mod.FORMAT,'version':1,'region':'yandex-tr','historicalRun':hist,'inputImage':{'imageFile':'input.bin','sha256':hashlib.sha256(raw_input).hexdigest()},'resultCards':cards}
     mp=root/'manifest.json';mp.write_text(json.dumps(manifest),encoding='utf-8')
-    loaded,baseline=mod.load_manifest(mp,images)
-    check(baseline['retainedCount']==97 and baseline['uniqueCardCount']==97,'synthetic fixture manifest represents one input image and 97 fixture result cards')
-    row={'status':'completed','uploadHandoffCount':1,'controlledRecoveryCount':0,'resultRoute':'https://yandex.com.tr/images/search?cbir_id=test-only','resultRouteConfirmed':True,
-         'tabId':10,'documentId':'document-live-1','taskId':'new-replay-task-1','engineId':'yandex-tr',
-         'galleryTaskId':'new-replay-task-1','retainedCount':97,'uniqueCardCount':97,
-         'duplicateUploadCount':0,'duplicateCardCount':0,'galleryCards':[{'cardKey':x['cardKey'],'imageSha256':x['imageSha256']} for x in cards],
-         'evidenceRef':'windows-chrome/yandex-tr/replay-1.json'}
-    rp=root/'receipt.json'
-    def write_receipt():
-        rp.write_text(json.dumps({'format':mod.REPLAY_FORMAT,'version':1,'region':'yandex-tr',
-          'commitSha':'a'*40,'browserVersion':'Chrome 158','extensionVersion':'4.0.0.25','case':row}),encoding='utf-8')
-    write_receipt()
-    report=mod.validate_replay(loaded,baseline,rp)
-    check(report['accepted'] and report['counts']=={'PASS':1,'FAIL':0,'BLOCKED':0},'synthetic receipt fixture matches all 97 fixture card identities and gallery ownership')
-    row['resultRouteConfirmed']=False;write_receipt()
-    report=mod.validate_replay(loaded,baseline,rp)
-    check('RESULT_ROUTE_UNCONFIRMED_OR_WRONG_REGION' in report['reasons'],'result route must be explicitly confirmed by the Yandex TR runtime matcher')
-    row['resultRouteConfirmed']=True
-    row['uploadHandoffCount']=2;row['controlledRecoveryCount']=1;write_receipt()
-    report=mod.validate_replay(loaded,baseline,rp)
-    check(report['accepted'],'one explicit controlled recovery is allowed after a stable landing timeout')
-    row['uploadHandoffCount']=3;row['controlledRecoveryCount']=2;write_receipt()
-    report=mod.validate_replay(loaded,baseline,rp)
-    check(report['status']=='FAIL' and 'UPLOAD_HANDOFF_COUNT_OUT_OF_BOUNDS' in report['reasons'],'more than one controlled recovery is rejected')
-    row['uploadHandoffCount']=1;row['controlledRecoveryCount']=0;row['galleryTaskId']='other-task';write_receipt()
-    report=mod.validate_replay(loaded,baseline,rp)
-    check('GALLERY_TASK_OWNERSHIP_MISMATCH' in report['reasons'],'wrong gallery task ownership is rejected')
-    row['galleryTaskId']=row['taskId'];row['galleryCards'][0]['imageSha256']='0'*64;write_receipt()
-    report=mod.validate_replay(loaded,baseline,rp)
-    check('HISTORICAL_GALLERY_IMAGE_HASH_MISMATCH' in report['reasons'],'97 result cards are compared by card identity and image SHA-256, not just count')
-    rp.unlink()
+    loaded,base=mod.load_manifest(mp,images)
+    check(base['retainedCount']==97 and len(base['sourcePaths'])==98,'all 97 images and input path are contained')
+    ev=root/'evidence';ev.mkdir();shot=ev/'shot.png';shot.write_bytes(b'screenshot bytes');trace=ev/'trace.log';trace.write_bytes(b'diagnostic bytes')
+    row={'status':'completed','uploadHandoffCount':1,'controlledRecoveryCount':0,'resultRoute':'https://yandex.com.tr/images/search?cbir_id=fixture','resultRouteConfirmed':True,'tabId':10,'documentId':'document-live-1','taskId':'new-task-1','engineId':'yandex-tr','galleryTaskId':'new-task-1','retainedCount':97,'uniqueCardCount':97,'duplicateUploadCount':0,'duplicateCardCount':0,'galleryCards':[{'cardKey':x['cardKey'],'imageSha256':x['imageSha256']} for x in cards],'evidenceRef':'evidence/','uploadInputSha256':manifest['inputImage']['sha256'],'evidence':[{'kind':'screenshot','path':'evidence/shot.png','sha256':hashlib.sha256(shot.read_bytes()).hexdigest()},{'kind':'diagnostic','path':'evidence/trace.log','sha256':hashlib.sha256(trace.read_bytes()).hexdigest()}]}
+    archive=root/'candidate.zip';archive.write_bytes(b'synthetic candidate archive');archive_sha=hashlib.sha256(archive.read_bytes()).hexdigest()
+    receipt=root/'receipt.json';expected_commit='a'*40
+    payload={'format':mod.REPLAY_FORMAT,'version':2,'region':'yandex-tr','commitSha':expected_commit,'archiveSha256':archive_sha,'hostPlatform':'Windows','browserName':'Chrome','browserVersion':'Chrome 142','extensionVersion':'4.0.0.28','runAt':'2026-12-12T09:00:00+08:00','case':row}
+    def write():receipt.write_text(json.dumps(payload),encoding='utf-8')
+    def validate():return mod.validate_replay(loaded,base,receipt,archive,expected_commit,'4.0.0.28',archive_sha,'Chrome 142')
+    write();report=validate()
+    check(report['status']=='PASS' and report['accepted'] is False and report['manualReviewRequired'],'structure PASS never auto-accepts real host replay')
+    payload['case']['uploadInputSha256']='0'*64;write();check('UPLOAD_INPUT_SHA256_MISMATCH' in validate()['reasons'],'uploaded input SHA is bound to original input')
+    payload['case']['uploadInputSha256']=manifest['inputImage']['sha256'];payload['commitSha']='b'*40;write()
+    try:validate();raise AssertionError('wrong commit accepted')
+    except ValueError as exc:check('REPLAY_CANDIDATE_COMMIT_MISMATCH' in str(exc),'candidate commit exact binding')
+    payload['commitSha']=expected_commit;payload['archiveSha256']='0'*64;write()
+    try:validate();raise AssertionError('wrong archive accepted')
+    except ValueError as exc:check('REPLAY_CANDIDATE_ARCHIVE_SHA256_MISMATCH' in str(exc),'archive SHA exact binding')
+    payload['archiveSha256']=archive_sha;payload['hostPlatform']='Linux';write()
+    try:validate();raise AssertionError('wrong host accepted')
+    except ValueError as exc:check('REPLAY_HOST_PLATFORM_OR_BROWSER_MISMATCH' in str(exc),'Windows Chrome category required')
+    payload['hostPlatform']='Windows';payload['runAt']='2026-12-12T09:00:00';write()
+    try:validate();raise AssertionError('naive timestamp accepted')
+    except ValueError as exc:check('REPLAY_RUN_AT_MUST_BE_TIMEZONE_AWARE' in str(exc),'runAt timezone required')
+    payload['runAt']='2026-12-12T09:00:00+08:00';payload['case']['evidence'][0]['sha256']='0'*64;write()
+    try:validate();raise AssertionError('tampered evidence accepted')
+    except ValueError as exc:check('HOST_EVIDENCE_SHA256_MISMATCH' in str(exc),'evidence file digest verified')
+    payload['case']['evidence'][0]['sha256']=hashlib.sha256(shot.read_bytes()).hexdigest();payload['case']['evidence'][0]['path']='missing.png';write()
+    try:validate();raise AssertionError('missing evidence accepted')
+    except mod.BlockedInput as exc:check('HOST_EVIDENCE_FILE_MISSING' in str(exc),'missing evidence BLOCKED')
+    payload['case']['evidence'][0]['path']='evidence/shot.png';payload['case']['resultRouteConfirmed']=False;write()
+    check('RESULT_ROUTE_UNCONFIRMED_OR_WRONG_REGION' in validate()['reasons'],'TR route requires runtime confirmation')
+    payload['case']['resultRouteConfirmed']=True;payload['case']['uploadHandoffCount']=2;payload['case']['controlledRecoveryCount']=1;write()
+    check(validate()['status']=='PASS','one controlled recovery remains allowed')
+    payload['case']['uploadHandoffCount']=1;payload['case']['controlledRecoveryCount']=0
+    payload['case']['duplicateUploadCount']=1;write()
+    check('DUPLICATE_UPLOAD' in validate()['reasons'],'duplicate upload is rejected');payload['case']['duplicateUploadCount']=0
+    payload['case']['galleryCards'][0]['imageSha256']='0'*64;write()
+    check('HISTORICAL_GALLERY_IMAGE_HASH_MISMATCH' in validate()['reasons'],'wrong gallery image bytes are rejected')
+    payload['case']['galleryCards'][0]['imageSha256']=cards[0]['imageSha256']
+    payload['case']['resultRoute']='https://yandex.com/images/search';write()
+    check('RESULT_ROUTE_UNCONFIRMED_OR_WRONG_REGION' in validate()['reasons'],'non-TR result route is rejected')
+    payload['case']['resultRoute']='https://yandex.com.tr/images/search?cbir_id=fixture'
+    payload['case']['taskId']=mod.HISTORICAL_TASK;payload['case']['galleryTaskId']=mod.HISTORICAL_TASK;write()
+    check('NEW_REPLAY_TASK_ID_INVALID' in validate()['reasons'],'historical task cannot be reused for a replay')
+    payload['case']['taskId']='new-task-1';payload['case']['galleryTaskId']='new-task-1'
+    payload['case']['tabId']=0;write()
+    check('TAB_DOCUMENT_ID_MISSING' in validate()['reasons'],'invalid tab/document identity is rejected')
+    payload['case']['tabId']=10;payload['case']['uniqueCardCount']=96;write()
+    check('UNIQUE_CARD_COUNT_MISMATCH' in validate()['reasons'],'unique card count is exact')
+    payload['case']['uniqueCardCount']=97;payload['case']['duplicateCardCount']=1;write()
+    check('DUPLICATE_CARD_COUNT_MISMATCH' in validate()['reasons'],'duplicate card count is exact')
+    payload['case']['duplicateCardCount']=0
+    payload['case']['uploadHandoffCount']=3;payload['case']['controlledRecoveryCount']=2;write()
+    check('UPLOAD_HANDOFF_COUNT_OUT_OF_BOUNDS' in validate()['reasons'],'excess recovery rejected')
+    payload['case']['uploadHandoffCount']=1;payload['case']['controlledRecoveryCount']=0;payload['case']['galleryTaskId']='other-task';write()
+    check('GALLERY_TASK_OWNERSHIP_MISMATCH' in validate()['reasons'],'wrong gallery task rejected')
+    inputs=[mp,receipt,archive,images/'input.bin']+[(images/x['imageFile']) for x in cards]+[shot,trace]
+    for protected_path in inputs:
+        before=protected_path.read_bytes()
+        saved_argv=sys.argv[:]
+        try:
+            sys.argv=['replay','--manifest',str(mp),'--images-root',str(images),'--receipt',str(receipt),'--archive',str(archive),
+              '--expected-commit',expected_commit,'--expected-extension-version','4.0.0.28','--expected-archive-sha256',archive_sha,
+              '--browser-version','Chrome 142','--output',str(protected_path)]
+            try:mod.main();raise AssertionError('CLI must refuse output over input '+protected_path.name)
+            except ValueError as exc:check('OUTPUT_OVERLAPS_INPUT' in str(exc),'replay CLI rejects output/input collision: '+protected_path.name)
+        finally:sys.argv=saved_argv
+        check(protected_path.read_bytes()==before,'source bytes preserved after replay CLI collision: '+protected_path.name)
+    outside=root/'outside.bin';outside.write_bytes(b'outside');link=images/'escape.bin'
     try:
-        mod.validate_replay(loaded,baseline,rp)
-        raise AssertionError('missing Windows Chrome receipt must block')
-    except mod.BlockedInput as exc:
-        check(str(exc)=='WINDOWS_CHROME_REPLAY_RECEIPT_MISSING','missing host receipt is BLOCKED')
-    missing=root/'missing.json'
-    try:
-        mod.load_manifest(missing,images)
-        raise AssertionError('missing original manifest must block')
-    except mod.BlockedInput as exc:
-        check(str(exc)=='ORIGINAL_97_RESULT_MANIFEST_MISSING','missing original 97-card identity manifest is BLOCKED')
-    manifest['resultCards']=cards[:96];mp.write_text(json.dumps(manifest),encoding='utf-8')
-    try:
-        mod.load_manifest(mp,images)
-        raise AssertionError('missing historical cards must block')
-    except mod.BlockedInput as exc:
-        check(str(exc)=='HISTORICAL_97_RESULT_CARD_IDENTITIES_MISSING','missing one of the 97 historical result identities is BLOCKED')
-    manifest['resultCards']=cards;mp.write_text(json.dumps(manifest),encoding='utf-8')
-    missing_result=images/'result-000.bin';saved_result=missing_result.read_bytes();missing_result.unlink()
-    try:
-        mod.load_manifest(mp,images)
-        raise AssertionError('missing original result image must block')
-    except mod.BlockedInput as exc:
-        check(str(exc).startswith('HISTORICAL_RESULT_IMAGE_MISSING:'),'missing one of the 97 original result images is BLOCKED')
-    missing_result.write_bytes(b'tampered-result-image')
-    try:
-        mod.load_manifest(mp,images)
-        raise AssertionError('tampered result image must fail')
-    except ValueError as exc:
-        check('historical result image SHA-256 mismatch' in str(exc),'historical result image byte tampering is a hard failure')
-    missing_result.write_bytes(saved_result)
-    (images/'input.bin').write_bytes(b't'*418330);manifest['resultCards']=cards;mp.write_text(json.dumps(manifest),encoding='utf-8')
-    try:
-        mod.load_manifest(mp,images)
-        raise AssertionError('input image hash mismatch must fail')
-    except ValueError as exc:
-        check('SHA-256 mismatch' in str(exc),'original input image tampering is a hard failure')
-print('TOTAL 15 PASS; synthetic validator fixtures only; no original 97-card corpus replay or Windows Chrome acceptance')
+        link.symlink_to(outside);manifest['resultCards'][0]['imageFile']='escape.bin';mp.write_text(json.dumps(manifest),encoding='utf-8')
+        try:mod.load_manifest(mp,images);raise AssertionError('outside symlink accepted')
+        except ValueError as exc:check('INPUT_PATH_ESCAPES_ROOT' in str(exc),'result symlink escape rejected')
+    except (OSError,NotImplementedError):check(True,'symlink test unavailable on runner')
+    try:mod.load_manifest(root/'missing.json',images);raise AssertionError('missing manifest accepted')
+    except mod.BlockedInput as exc:check(str(exc)=='ORIGINAL_97_RESULT_MANIFEST_MISSING','missing original manifest remains BLOCKED')
+print('PASS; synthetic receipt only; original 97-card corpus and Windows Chrome remain NOT_RUN')

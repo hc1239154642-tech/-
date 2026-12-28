@@ -20,6 +20,23 @@ with sync_playwright() as p:
  assert page.locator('#photoEvidencePanel').count()==1
  assert page.locator('#photoEvidenceAudit').count()==1 and page.locator('#photoEvidenceAuditStatus').count()==1
  assert page.locator('#photoEvidenceRefresh').is_enabled() and page.locator('#photoEvidenceAudit').is_enabled()
+ # The real workbench must combine task and asset identity filters without writes.
+ page.evaluate("""()=>{const Q=JingSouGalleryQuality,taskId='asset-filter-task',createdAt=100,image={resultId:'r',engineId:'bing',url:'https://cdn.example.com/preview.png',originalUrl:'https://cdn.example.com/full.png',sourcePage:'https://site.example.com/item'},checked={status:'verified-large',url:image.originalUrl,width:2400,height:1800,byteEvidence:{byteLength:2048,finalUrl:image.originalUrl,mimeType:'image/png',method:'fetched-bytes-sha256-v1',sha256:'a'.repeat(64)}};const a=Q.photoEvidenceRecord(image,checked,{taskId,createdAt}),b=Q.photoEvidenceRecord(image,{...checked,byteEvidence:{...checked.byteEvidence,sha256:'b'.repeat(64)}},{taskId,createdAt});fixture[Q.PHOTO_EVIDENCE_KEY]={schema:1,records:[a,b]};}""")
+ page.locator('#photoEvidenceTaskFilter').fill('asset-filter-task')
+ page.locator('#photoEvidenceAssetFilter').fill('asset:sha256:'+'b'*64)
+ page.locator('#photoEvidenceRefresh').click()
+ page.wait_for_function('document.querySelector("#photoEvidenceStatus").textContent.includes("证据记录 1 条")')
+ assert page.locator('#photoEvidenceRows article').count()==1
+ assert 'image/png' in page.locator('#photoEvidenceRows article h3').inner_text()
+ assert 'b'*64 in page.locator('#photoEvidenceRows article').inner_text()
+ assert page.evaluate('writes===0')
+ page.locator('#photoEvidenceAssetFilter').fill('sha256:bad')
+ page.locator('#photoEvidenceRefresh').click()
+ page.wait_for_function('document.querySelector("#photoEvidenceStatus").textContent.includes("资产筛选无效")')
+ assert page.evaluate('writes===0')
+ page.locator('#photoEvidenceTaskFilter').fill('')
+ page.locator('#photoEvidenceAssetFilter').fill('')
+ page.evaluate('delete fixture[JingSouGalleryQuality.PHOTO_EVIDENCE_KEY]')
  assert page.locator('#photoEvidenceMigrationPlan').is_enabled() and page.locator('#photoEvidenceMigrationCommit').is_disabled()
  page.locator('#photoEvidenceAudit').click();page.wait_for_function('document.querySelector("#photoEvidenceAuditStatus").textContent.includes("双读")')
  page.locator('#photoEvidencePanel details summary').click()

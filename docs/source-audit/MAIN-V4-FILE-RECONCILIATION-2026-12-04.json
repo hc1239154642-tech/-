@@ -2398,7 +2398,7 @@
       },
       "source": null,
       "state": "LEGACY_ONLY",
-      "proposed_destination": "docs/INTEGRATION-REGRESSION-AND-CLEANUP-GATE.md",
+      "proposed_destination": "docs/legacy/branch-assets-b01/8e939feb9e9057f3346c88119de41cda466ccd24/docs/INTEGRATION-REGRESSION-AND-CLEANUP-GATE.md",
       "disposition": "PRESERVE_LEGACY_DOCUMENT",
       "functional_status": "NOT_RUN"
     },

@@ -2,7 +2,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 import os
-src=Path(os.environ.get('GALLERY_SOURCE',root/'gallery.js')).read_text();script=src[src.index('function showLocalHdBatch('):src.index('function searchLocalHdSelected(')]
+src=Path(os.environ.get('GALLERY_SOURCE',root/'gallery.js')).read_text();script=src[src.index('function showLocalHdBatch('):src.index('let feedbackDraft=null;')]
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=b.new_page();page.route('**/*',lambda r:r.abort());page.set_content('<body></body>')
  for f in ['gallery-quality.js','gallery-hd-rules.js']:page.add_script_tag(content=(root/f).read_text())

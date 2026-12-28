@@ -16,6 +16,16 @@ async function exercise(reviewSource,liveSource,uiSource){
   const run=new Function(...Object.keys(env),"let active=null,saving=false,epoch=0,rows=[];function invalidate(){epoch++;rows=[];}\n"+cut(uiSource,"$('send').onclick=async()=>","$('cancel').onclick=")+"\nreturn $('send').onclick;")(...Object.values(env));
   await run();const terminal=events.filter(x=>["REQUEST_FAILED","CANCELLED"].includes(x.stage));eq(terminal.length,1);eq(terminal[0].stage,mode==="cancelled"?"CANCELLED":"REQUEST_FAILED");if(mode==="denied-audit-failure")ok(messages.some(x=>x.includes("审计写入失败")));
  });
+ for(const [search,expected] of [["?embed=api&kind=cloudinary","cloudinary"],["?kind=vision","vision"],["?kind=shutterstock","shutterstock"],["?kind=adobe","adobe"],["?kind=unknown","adobe"],["?kind=constructor","adobe"],["?kind=vision&kind=cloudinary","adobe"],["","adobe"]])await test("initial review deep link "+search,async()=>{
+  const select=new Function("review",cut(uiSource,"function initialReviewProvider(","$('reviewProvider').value=$('kind').value;")+"\nreturn initialReviewProvider;")(R);
+  eq(select(search,"adobe"),expected);
+ });
+ await test("review link changes only review provider",async()=>{
+  const nodes={kind:{value:"adobe"},reviewProvider:{value:""}},$=key=>nodes[key];
+  const boot=uiSource.slice(uiSource.lastIndexOf("$('reviewProvider').value=$('kind').value;"),uiSource.lastIndexOf("controls();refresh();void refreshReview();"));
+  new Function("$","location","initialReviewProvider",boot)($,{search:"?kind=cloudinary"},(search,fallback)=>"cloudinary");
+  eq(nodes.kind.value,"adobe");eq(nodes.reviewProvider.value,"cloudinary");
+ });
  return results;
 }
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');

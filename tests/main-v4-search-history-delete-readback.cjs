@@ -24,3 +24,17 @@ async function exercise(src){
  return rows;
 }
 exercise(fs.readFileSync('background.js','utf8')).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
+
+
+function exercisePopupHistorySelection(src,S,A){
+ const i=src.indexOf('function historySelectionChange('),j=src.indexOf('function applyHistorySelectionAction(',i);
+ const change=new Function(src.slice(i,j)+'\nreturn historySelectionChange;')();
+ const rows=['a','b','c','d'],old=new Set(['hidden']);
+ const one=change(old,rows,null,'b',true,false,S);A.deepEqual([...one.selected],['hidden','b']);A.equal(one.anchorId,'b');
+ const range=change(one.selected,rows,one.anchorId,'d',true,true,S);A.deepEqual([...range.selected],['hidden','b','c','d']);
+ const filtered=change(range.selected,['a','d'],'b','a',true,true,S);A.equal(filtered.anchorId,'a');A.ok(filtered.selected.has('hidden')&&filtered.selected.has('c'));
+ const unchecked=change(filtered.selected,['a','d'],'a','d',false,false,S);A.ok(!unchecked.selected.has('d')&&unchecked.selected.has('hidden'));
+ const foreign=change(old,rows,null,'outside',true,true,S);A.deepEqual([...foreign.selected],['hidden']);A.deepEqual([...old],['hidden']);
+ return 8;
+}
+console.log('PASS popup history shared stable selection',exercisePopupHistorySelection(fs.readFileSync('popup.js','utf8'),require('../gallery-selection.js'),require('node:assert/strict')));

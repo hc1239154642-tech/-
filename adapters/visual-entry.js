@@ -20,7 +20,9 @@
   /пошук па (?:выяве|фота)|загрузіць выяву/i,
   /căutare după imagine|caută după imagine|încarcă imaginea/i
  ];
- const NEGATIVE=/avatar|profile|account|portrait|user.?photo|face|selfie|video|audio|voice|microphone|create.?pin|pin.?create|new.?pin|создать пин|pinterest.?ads/i;
+ const NEGATIVE=/(?:^|[^a-z])(?:avatar|profile|account|portrait|user[\s_-]*photo|face(?:[\s_-]*(?:upload|photo|image|recognition))?|selfie|video|audio|voice|microphone|create[\s_-]*pin|pin[\s_-]*create|new[\s_-]*pin|pinterest[\s_-]*ads|создать\s+пин)(?:$|[^a-z])/i;
+ const NEGATIVE_TEXT=/头像|个人资料|個人資料|登录|登入|验证码|驗證碼|发布作品|發佈作品|login|captcha|attachment|附件/i;
+ const isNegativeEvidence=value=>NEGATIVE.test(String(value||""))||NEGATIVE_TEXT.test(String(value||""));
  const clickedControls=new WeakSet();
  const normalize=s=>String(s||"").toLowerCase().normalize("NFKC").replace(/[’‘ʼʻʹ]/g,"'").replace(/\s+/g," ").trim().slice(0,220);
  const present=node=>{
@@ -45,15 +47,18 @@
  function inputEvidence(n){
   const parts=[evidence(n),...Array.from(n.labels||[]).map(evidence)];
   const structural=x=>[x.id,x.getAttribute("name"),x.getAttribute("class"),x.getAttribute("aria-label"),x.getAttribute("title"),x.getAttribute("data-testid"),x.getAttribute("data-test-id")].join(" ");
-  for(let x=n.parentElement||n.getRootNode()?.host,i=0;x&&i<12;x=x.parentElement||x.getRootNode()?.host,i++)parts.push(structural(x));
+  for(let x=n.parentElement||n.getRootNode?.()?.host,i=0;x&&i<12;x=x.parentElement||x.getRootNode?.()?.host,i++)parts.push(structural(x));
   if(n.form)parts.push(structural(n.form));
   return parts.join(" ").normalize("NFKC");
  }
- function safeFileInput(n,{allowFile=false,file=null}={}){
-  if(!n||n.localName!=="input"||n.type!=="file"||!n.isConnected||n.matches(":disabled,[capture],[aria-disabled=true]")||(!allowFile&&n.files?.length))return false;
-  for(let x=n;x;x=x.getRootNode()?.host){if(x.closest("[inert],[aria-disabled=true]"))return false;}
+ function safeFileInput(n,{allowFile=false,allowDisabled=false,file=null}={}){
+  if(!n||n.localName!=="input"||n.type!=="file"||!n.isConnected||
+     (!allowDisabled&&(n.disabled||n.matches(":disabled")))||
+     (allowDisabled&&n.matches(":disabled")&&!n.disabled)||
+     n.hasAttribute?.("capture")||n.getAttribute?.("aria-disabled")==="true"||(!allowFile&&n.files?.length))return false;
+  for(let x=n;x;x=x.getRootNode?.()?.host){if(x.closest("[inert],[aria-disabled=true]"))return false;}
   const parts=inputEvidence(n),accept=String(n.accept||"").toLowerCase();
-  if(NEGATIVE.test(parts)||/头像|个人资料|個人資料|登录|登入|验证码|驗證碼|发布作品|發佈作品|login|captcha|attachment|附件/i.test(parts)||/video|audio|pdf/i.test(accept))return false;
+  if(isNegativeEvidence(parts)||/video|audio|pdf/i.test(accept))return false;
   if(accept&&!/image\/|\.(?:jpe?g|png|webp|gif|bmp|avif|tiff?|svg|heic|heif)/i.test(accept))return false;
   if(file&&accept){
     const mime=String(file.type||"").toLowerCase(),name=String(file.name||"").toLowerCase();
@@ -67,7 +72,7 @@
   return !!n&&n.isConnected&&present(n)&&n.matches('input[placeholder]:not([type=file]),textarea[placeholder]')&&
    !n.matches(':disabled,[readonly],[aria-disabled=true]')&&!n.closest('[hidden],[inert],[aria-hidden=true],[aria-disabled=true]')&&
    /拖拽图片|拖曳圖片|粘贴图片网址/.test(n.getAttribute('placeholder')||'')&&
-   !NEGATIVE.test(inputEvidence(n))&&!/头像|个人资料|個人資料|登录|登入|验证码|驗證碼|发布作品|發佈作品|login|captcha|attachment|附件/i.test(inputEvidence(n));
+   !isNegativeEvidence(inputEvidence(n));
  }
  // R06/R08/R13: generic upload rules may identify a control, not override
  // ambiguity or the shared negative evidence policy. Inspect open shadow roots
@@ -91,84 +96,142 @@
  }
  // Traverse open Web Component shadow roots without inspecting arbitrary iframes,
  // performing unbounded tree walks, or assuming every upload input is Lens.
- const queryDeep=(root,selector,frames=false)=>{
-  const queue=[root],seen=new Set(),found=[];
-  while(queue.length&&seen.size<16){
-   const scope=queue.shift();
+ const queryDeepSnapshot=(root,selector,frames=false)=>{
+  const queue=[],queued=new Set(),seen=new Set(),found=[],reasons=[];
+  const MAX_SCOPES=16,MAX_NODES=2500,MAX_FRAMES=2500;
+  let scannedNodes=0,scannedFrames=0,excludedCrossOriginFrames=0,excludedUnreadableFrames=0,stop=false;
+  const mark=reason=>{if(!reasons.includes(reason))reasons.push(reason);};
+  const enqueue=scope=>{
+   if(!scope||seen.has(scope)||queued.has(scope))return;
+   if(seen.size+queue.length>=MAX_SCOPES){mark("scope-limit");return;}
+   queue.push(scope);queued.add(scope);
+  };
+  if(!root)mark("root-unavailable");else enqueue(root);
+  while(queue.length&&!stop){
+   const scope=queue.shift();queued.delete(scope);
    if(!scope||seen.has(scope))continue;
+   if(seen.size>=MAX_SCOPES){mark("scope-limit");break;}
    seen.add(scope);
-   // Reserve quota for each Web Component. A Pinterest page with 180+ feed
-   // buttons must not starve a Lens button living inside a shadow root.
-   const limit=scope===root?220:90;
-   let matched=0;
-   try{for(const node of scope.querySelectorAll?.(selector)||[]){
-    if(matched++>=limit)break;
-    found.push(node);
-   }}catch{}
-   if(frames)for(const frame of scope.querySelectorAll?.("iframe")||[]){
-    try{const doc=frame.contentDocument;if(doc&&doc.location?.origin&&doc.location.origin===root.location?.origin&&!seen.has(doc))queue.push(doc);}catch{}
+   const limit=scope===root?220:90;let matched=0;
+   try{
+    for(const node of scope.querySelectorAll?.(selector)||[]){
+     if(matched>=limit){mark(scope===root?"root-selector-limit":"shadow-selector-limit");break;}
+     matched++;found.push(node);
+    }
+   }catch{mark("selector-query-failed");}
+   if(frames){
+    try{
+     for(const frame of scope.querySelectorAll?.("iframe")||[]){
+      if(++scannedFrames>MAX_FRAMES){mark("frame-scan-limit");stop=true;break;}
+      try{
+       const doc=frame.contentDocument;
+       if(!doc){excludedUnreadableFrames++;mark("frame-unreadable");continue;}
+       const origin=doc.location?.origin;
+       if(!origin){excludedUnreadableFrames++;mark("frame-origin-unreadable");continue;}
+       if(origin!==root.location?.origin){excludedCrossOriginFrames++;mark("frame-cross-origin");continue;}
+       enqueue(doc);
+      }catch{excludedUnreadableFrames++;mark("frame-query-failed");}
+     }
+    }catch{mark("frame-query-failed");}
    }
-   let scanned=0;
-   for(const node of scope.querySelectorAll?.("*")||[]){
-    if(++scanned>2500)break;
-    if(node.shadowRoot&&!seen.has(node.shadowRoot))queue.push(node.shadowRoot);
-   }
+   if(stop)break;
+   try{
+    for(const node of scope.querySelectorAll?.("*")||[]){
+     if(++scannedNodes>MAX_NODES){mark("scope-scan-limit");stop=true;break;}
+     if(node.shadowRoot)enqueue(node.shadowRoot);
+    }
+   }catch{mark("scope-scan-failed");}
   }
-  return found;
+  if(queue.length)mark("scope-limit");
+  return {items:[...new Set(found)],complete:reasons.length===0,truncationReasons:reasons,
+   scopeCount:seen.size,scannedNodes,scannedFrames,excludedCrossOriginFrames,excludedUnreadableFrames,excludedFrames:excludedCrossOriginFrames+excludedUnreadableFrames};
  };
- const descendants=root=>queryDeep(root,"button,[role='button'],a[role='button'],label[for],span[role='button'],[class*='CbirButton' i],[class*='SearchByImage' i]");
+ const incompleteProbe=(snapshot,metrics={})=>({status:"ambiguous",metrics:{...metrics,probeComplete:false,probeIncomplete:true,truncated:true,truncationReasons:snapshot.truncationReasons||[],scopeCount:snapshot.scopeCount||0,scannedNodes:snapshot.scannedNodes||0,scannedFrames:snapshot.scannedFrames||0,excludedCrossOriginFrames:snapshot.excludedCrossOriginFrames||0,excludedUnreadableFrames:snapshot.excludedUnreadableFrames||0,excludedFrames:snapshot.excludedFrames||0,observed:snapshot.items?.length||0}});
+ const descendants=root=>queryDeepSnapshot(root,"button,[role='button'],a[role='button'],label[for],span[role='button'],[class*='CbirButton' i],[class*='SearchByImage' i]");
  const rankedInputSurface=(root,engine)=>{
-  const files=queryDeep(root,"input[type='file']");
-  const relevant=files.map(node=>{
-   // Only structural attributes of the immediate parent may describe this
-   // input. parentElement.textContent can include unrelated "Create Pin"
-   // controls elsewhere in the page (e.g. when parent is <body>).
-   const parent=node.parentElement;
-   const str=evidence(node)+" "+[
-     parent?.id,parent?.className,parent?.getAttribute?.("data-test-id"),
-     parent?.getAttribute?.("data-testid"),parent?.getAttribute?.("aria-label")
-   ].filter(Boolean).join(" ");
-   const accept=normalize(node.getAttribute?.("accept")||"");
+  const fileProbe=queryDeepSnapshot(root,"input[type='file']");
+  if(!fileProbe.complete)return incompleteProbe(fileProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0});
+  const loc=root.location||globalThis.location;
+  const structural=node=>{
+   const parts=[];let current=node;
+   for(let depth=0;current&&depth<9;depth++,current=current.parentElement)parts.push(current.id,current.className,current.getAttribute?.("data-test-id"),current.getAttribute?.("data-testid"),current.getAttribute?.("aria-label"),current.getAttribute?.("title"));
+   return parts.filter(Boolean).join(" ");
+  };
+  const relevant=fileProbe.items.map(node=>{
+   const str=evidence(node)+" "+structural(node),accept=normalize(node.getAttribute?.("accept")||"");
    let score=0;
-   if(accept.includes("image/")||/\.(?:jpe?g|png|webp|gif|avif)/.test(accept))score+=5;
+   if(accept.includes("image/")||/\.(?:jpe?g|png|webp|gif|avif|bmp|heic|heif|tiff?)/.test(accept))score+=5;
    if(engine==="pinterest"){
-    // Pinterest may have a Create-Pin image input on the same page.
-    // Requiring a Lens-specific identity prevents uploading the source as a Pin.
     if(/lens-file-upload|lens.*(?:file|upload)/i.test(str))score+=13;
-    if(/lens-search/i.test(location.pathname))score+=2;
+    if(/lens-search/i.test(loc?.pathname||""))score+=2;
    }else{
     if(/cbir|searchbyimage|search-by-image|image.?search/i.test(str))score+=12;
     else if(/upload|image|photo|picture|camera|загруз|görsel|сурет/i.test(str))score+=6;
     if(node.closest?.("[role='dialog'],[class*='Cbir' i],[class*='ImageSearch' i]"))score+=3;
    }
-   return {node,score};
+   return {node,score,str};
   }).sort((a,b)=>b.score-a.score);
-  // Yandex generic image accept alone is not a CBIR identity. Require
-  // a real search-UI anchor to avoid silently uploading to avatar/attachments.
   const candidates=relevant.filter(row=>row.score>=(engine==="pinterest"?12:8));
   if(!candidates.length)return {status:"not-found"};
-  // A tied or unsafe ranked control is evidence of ambiguity, not permission
-  // to pick the first DOM node or click a second camera entry.
   if(candidates[1]?.score===candidates[0].score)return {status:"ambiguous"};
   const input=candidates[0].node;
   if(!safeFileInput(input,{allowFile:true}))return {status:"unsafe"};
   if(input.files?.length)return {status:"busy"};
   return {status:"input-ready",input};
  };
- const inputCandidates=(root,engine)=>rankedInputSurface(root,engine).input||null;
- function chooseControl(root,engine){
-  if(engine==="pinterest")return pinterestSurface(root).button||null;
+ const yandexPanelInput=(root)=>{
+  const loc=root.location||globalThis.location;
+  if(!loc||loc.protocol!=="https:"||!/^(?:www\.)?(?:yandex\.com|yandex\.ru|ya\.ru|yandex\.com\.tr|yandex\.kz|yandex\.by|yandex\.uz|yandex\.az|yandex\.md|yandex\.com\.am|yandex\.com\.ge)$/i.test(loc.hostname)||
+    !/^(?:\/|\/images(?:\/|$)|\/gorsel(?:\/|$))/i.test(loc.pathname))return {status:"not-found"};
+  const panels=queryDeepSnapshot(root,"[class*='CbirPanel-FileControls']");
+  const files=queryDeepSnapshot(root,"input[type='file']");
+  if(!panels.complete||!files.complete)return incompleteProbe(!panels.complete?panels:files,{fileInputs:files.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0});
+  const visiblePanels=panels.items.filter(present);
+  if(!visiblePanels.length)return {status:"not-found"};
+  const context=node=>{
+   const parts=[];let current=node;
+   for(let depth=0;current&&depth<9;depth++,current=current.parentElement)parts.push(current.id,current.className,current.getAttribute?.("data-test-id"),current.getAttribute?.("data-testid"),current.getAttribute?.("aria-label"),current.getAttribute?.("title"));
+   return parts.filter(Boolean).join(" ");
+  };
+  const eligible=files.items.filter(node=>{
+   const details=evidence(node)+" "+context(node),accept=String(node.getAttribute?.("accept")||node.accept||"").toLowerCase();
+   const cbir=/CbirPanel-FileControls|CbirCore-FileInput/i.test(details);
+   return safeFileInput(node,{allowFile:true})&&!isNegativeEvidence(details)&&(cbir||accept.includes("image/")||/\.(?:jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)/i.test(accept));
+  });
+  const scoped=eligible.filter(node=>/CbirPanel-FileControls|CbirCore-FileInput/i.test(context(node)));
+  const candidates=scoped.length?scoped:eligible;
+  const metrics={fileInputs:files.items.length,eligibleInputs:eligible.length,rankedInputs:candidates.length,entryControls:0,probeComplete:true,probeStrategy:"yandex-cbir-panel",panelCount:visiblePanels.length};
+  if(candidates.length>1)return {status:"ambiguous",metrics};
+  if(!candidates.length)return {status:"panel-open",metrics};
+  const input=candidates[0];
+  return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,metrics};
+ };
+ const inputCandidates=(root,engine)=>{const result=rankedInputSurface(root,engine);return result.status==="input-ready"?result.input:result.status==="ambiguous"?result:null;};
+ function isNativeFilePickerLabel(node,root){
+  if(node?.localName!=="label")return false;
+  if(node.control?.type==="file")return true;
+  const id=String(node.htmlFor||node.getAttribute?.("for")||"");
+  if(!id)return false;
+  if(/^(?:image-search|.*(?:file|upload|picker).*)$/i.test(id))return true;
+  try{return [...(root.querySelectorAll("input[type='file']")||[])].some(input=>String(input.id||input.getAttribute?.("id")||"")===id);}
+  catch{return false;}
+}
+function chooseControl(root,engine){
+  if(engine==="pinterest"){const result=pinterestSurface(root);return result.status==="button-ready"?result.button:result.status==="not-found"?null:result;}
   const labels=YANDEX_LABELS;
   let ranked=[];
-  for(const node of descendants(root)){
-   if(!present(node))continue;
+  const nodeProbe=descendants(root);
+  if(!nodeProbe.complete)return incompleteProbe(nodeProbe,{entryControls:0});
+  for(const node of nodeProbe.items){
+   if(!present(node)||isNativeFilePickerLabel(node,root))continue;
+   const classText=String(node?.getAttribute?.("class")||node?.className||"");
+   if(engine==="yandex"&&(node.matches?.("button.CbirPanel-FileControlsButton")||/(?:^|\s)CbirPanel-FileControlsButton(?:\s|$)/.test(classText)))continue;
    const str=evidence(node),normalized=normalize(str);
-   if(NEGATIVE.test(str))continue;
+   if(isNegativeEvidence(str))continue;
    let score=0;
 
      if(node.matches?.("[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i]"))score+=16;
      if(/cbir|searchbyimage|search-by-image|camera/i.test(str))score+=9;
-     if(node.matches?.("button.CbirPanel-FileControlsButton")&&/dosya seç/i.test(normalized))score+=16;
      if(node.querySelector?.("svg.search3__svg_camera"))score+=16;
      if(/görsel yükle|fotoğrafla aramayı kullanarak|görselle ara/i.test(normalized))score+=9;
      if(node.closest?.("[class*='search' i],header,[role='search']"))score+=3;
@@ -181,29 +244,32 @@
  }
 
  const PIN_CAMERA_PATH="M2 19c0 1.1.9 2 2 2h11v2H4";
- const PIN_CAMERA_LABEL=/lens|visual.?search|image.?search|search (?:by|with|using) (?:an? )?image|以图搜图|识图|圖片搜尋|图片搜索|按图搜索|按图片搜索/i;
- const PIN_PANEL_LABEL=/上传图片进行搜索|上傳圖片進行搜尋|选择一个文件或将文件拖放到此处|upload (?:an? )?image to search|choose a file or drag and drop|画像をアップロードして検索|bild hochladen.*suchen/i;
+ const PIN_CAMERA_LABEL=/lens|visual.?search|image.?search|search (?:by|with|using) (?:an? )?image|search images|find similar images|画像で検索|画像から検索|画像検索|以图搜图|识图|圖片搜尋|图片搜索|按图搜索|按图片搜索/i;
+ const PIN_PANEL_LABEL=/上传图片进行搜索|上傳圖片進行搜尋|选择一个文件或将文件拖放到此处|upload (?:an? )?image(?: to search)?|upload (?:a )?photo|choose a file or drag and drop|画像をアップロードして検索|画像をアップロード|画像を選択|bild hochladen.*suchen/i;
  const SITE_ENTRY=Object.freeze({
   lenso:"button.editor-settings__upload-button",
-  "yandex-kz":"svg.search3__svg_camera",
+  "yandex-kz":"label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']",
+  "yandex-kz-reverse-images":"label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']",
   "znzmo-visual":"svg use[href='#icon-a-26-tusou'],svg use[*|href='#icon-a-26-tusou']",
   "jjkjnet-visual":"#upload_sotu_btn",
   "3d66-image":".search_image_search,svg use[href='#tepeng-paizhao'],svg use[*|href='#tepeng-paizhao']"
  });
  const SPECIFIC={
-  google:{panel:"div[jsname=QdEQIc],[class*=lens i],[data-lens-action]",input:"input[name='encoded_image'],input[id*='lens' i],input[name*='lens' i]",button:"[data-lens-action],button:has(svg.hWdRGb),[role=button]:has(svg.hWdRGb),[aria-label*='Search by image' i],[title*='Search by image' i],[aria-label*='按图搜索'],[aria-label*='按图片搜索'],[aria-label*='Google Lens' i],[aria-label*='以圖片搜尋'],[aria-label*='使用圖片搜尋'],[aria-label*='依圖片搜尋'],[aria-label*='按圖片搜尋'],[title*='以圖片搜尋'],[aria-label*='以图搜图'],[aria-label*='画像で検索'],[aria-label*='Bild suchen' i],[aria-label*='recherche par image' i]",evidence:/lens|encoded_image|search.?by.?image|image.?search/i},
-  bing:{panel:"#sbi_b,#sbi_bq,#sbi_upload,#sb_brtext,[id^=sb_img i],[id*=sbi i],[class*=sbi i],[data-testid*=visualsearch i],[class*=visual-search i]",input:"#sb_fileinput,#sbi_file,input[type=file][name*='sbi' i],input[type=file][id*='sbi' i],input[type=file][id*='visual' i]",button:"#sb_sbiv,#sbi_b,#sb_brtext,[data-testid*='visualsearch' i],[aria-label*='visual search' i],[aria-label*='search by image' i],[aria-label*='视觉搜索'],[aria-label*='使用图像搜索'],[aria-label*='按图搜索'],[aria-label*='以图搜图'],[title*='视觉搜索'],[title*='visual search' i],[title*='search by image' i]",evidence:/sbi|sb_fileinput|visual.?search|image.?search/i},
+  yandex:{panel:"[class*='Cbir' i],[class*='SearchByImage' i]",button:"[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i],button:has(svg.search3__svg_camera),[role=button]:has(svg.search3__svg_camera),[aria-label*='görselle ara' i],[title*='görselle ara' i],[aria-label*='görsel yükle' i],[title*='görsel yükle' i],[aria-label*='fotoğrafla aramayı kullanarak' i]"},
+  google:{panel:"div[jsname=QdEQIc],[class*=lens i],[data-lens-action]",input:"input[name='encoded_image'],input[jsname='pvR4Pb'],input[id*='lens' i],input[name*='lens' i]",button:"[data-lens-action],div[role=button][jsname=R5mgy],button:has(svg.hWdRGb),[role=button]:has(svg.hWdRGb),[aria-label*='Search by image' i],[title*='Search by image' i],[aria-label*='按图搜索'],[aria-label*='按图片搜索'],[aria-label*='Google Lens' i],[aria-label*='以圖片搜尋'],[aria-label*='使用圖片搜尋'],[aria-label*='依圖片搜尋'],[aria-label*='按圖片搜尋'],[title*='以圖片搜尋'],[aria-label*='以图搜图'],[aria-label*='以圖搜尋'],[aria-label*='以图搜索'],[aria-label*='画像で検索'],[aria-label*='Bild suchen' i],[aria-label*='recherche par image' i]",evidence:/lens|encoded_image|search.?by.?image|image.?search/i},
+  bing:{panel:"#sbi_b,#sbi_bq,#sbi_upload,#sb_brtext,[id^=sb_img i],[id*=sbi i],[data-testid*=visualsearch i]",input:"#sb_fileinput,#sbi_file,input[type=file][name*='sbi' i],input[type=file][id*='sbi' i],input[type=file][id*='visual' i]",button:"#sb_sbiv,#sbi_b,#sb_brtext,[data-testid*='visualsearch' i],[aria-label*='visual search' i],[aria-label*='search by image' i],[aria-label*='视觉搜索'],[aria-label*='使用图像搜索'],[aria-label*='按图搜索'],[aria-label*='以图搜图'],[title*='视觉搜索'],[title*='visual search' i],[title*='search by image' i]",evidence:/sbi|sb_fileinput|visual.?search|image.?search/i},
   baidu:{input:"input[type=file][name='image'],input[type=file][name='file'],input[type=file][id*='upload' i]",button:"[aria-label*='识图'],[title*='识图'],[aria-label*='上传图片'],[title*='上传图片'],[class*='upload-btn' i]",evidence:/upload|image.?search|image.?file|识图|上传图片/i},
   sogou:{input:"input[type=file][name='pic'],input[type=file][name='image'],input[type=file][id*='upload' i]",button:"[aria-label*='识图'],[title*='识图'],[aria-label*='以图搜图'],[title*='以图搜图'],[class*='camera' i],[class*='pic-upload' i]",evidence:/upload|camera|image.?search|pic.?search|识图/i}
  };
  function scanSpecific(type,root){
   const spec=SPECIFIC[type],frames=type==="google"||type==="bing"||type==="baidu";
-  const denied=/avatar|profile|account|portrait|selfie|user.?photo|(?:^|[^a-z])face(?:[^a-z]|$)|video|audio|voice|microphone|create.?pin|pin.?create|new.?pin/i;
-  const rawFiles=[...new Set(queryDeep(root,"input[type='file']",frames))];
+  const fileProbe=queryDeepSnapshot(root,"input[type='file']",frames);
+  if(!fileProbe.complete)return incompleteProbe(fileProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0});
+  const rawFiles=[...new Set(fileProbe.items)];
   const files=rawFiles.filter(n=>{
     const parts=[evidence(n),n.parentElement?.id,n.parentElement?.className,n.parentElement?.getAttribute?.("aria-label")].join(" ");
     const accept=normalize(n.getAttribute?.("accept")||"");
-    return !n.disabled&&!n.hasAttribute?.("capture")&&!denied.test(parts)&&!/video|audio|pdf/.test(accept);
+    return !n.disabled&&!n.hasAttribute?.("capture")&&!isNegativeEvidence(parts)&&!/video|audio|pdf/.test(accept);
   });
   const ranked=files.map(n=>{
    const details=[evidence(n),n.parentElement?.className,n.parentElement?.id].join(" ");
@@ -217,27 +283,277 @@
     /image\/|\.(?:jpe?g|png|webp|gif|bmp)/i.test(files[0].getAttribute?.("accept")||"");
   const metrics={fileInputs:rawFiles.length,eligibleInputs:files.length,rankedInputs:ranked.filter(x=>x.score>=13).length};
   if(ranked[0]&&(ranked[0].score>=13||sole)&&(!ranked[1]||ranked[0].score>ranked[1].score))
-   return {status:"input-ready",input:ranked[0].n,metrics};
+   return ranked[0].n.files?.length?{status:"busy",metrics}:{status:"input-ready",input:ranked[0].n,metrics};
   if(ranked.length>1&&ranked[0].score>=13&&ranked[0].score===ranked[1].score)return {status:"ambiguous",metrics};
-  const controls=[...new Set(queryDeep(root,spec.button,frames))].filter(n=>present(n)&&!denied.test(evidence(n)));
-  const targets=[...new Set(controls.map(n=>n.closest?.("button,[role=button],a,label,[tabindex]")||n))].filter(present);
+  const controlProbe=queryDeepSnapshot(root,spec.button,frames);
+  if(!controlProbe.complete)return incompleteProbe(controlProbe,{fileInputs:rawFiles.length,eligibleInputs:files.length,rankedInputs:ranked.filter(x=>x.score>=13).length});
+  const controls=[...new Set(controlProbe.items)].filter(n=>present(n)&&!isNegativeEvidence(evidence(n)));
+  const targets=[...new Set(controls.map(n=>n.closest?.("button,[role=button],a,label,[tabindex]")||n))].filter(node=>present(node)&&!isNativeFilePickerLabel(node,root));
   if(targets.length>1)return {status:"ambiguous",metrics:{...metrics,entryControls:targets.length}};
   const button=targets[0];
   return button?{status:"button-ready",button,metrics:{...metrics,entryControls:targets.length}}:{status:"not-found",metrics:{...metrics,entryControls:0}};
  }
 
+ const YANDEX_TR_BUTTON_SELECTOR="[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i],[aria-label*='görselle ara' i],[title*='görselle ara' i],[aria-label*='görsel yükle' i],[title*='görsel yükle' i],[aria-label*='fotoğrafla aramayı kullanarak' i]";
+ function scanProviderPanelInput(type,root){
+  const spec=SPECIFIC[type],probe=queryDeepSnapshot(root,"input[type='file']",true);
+  const onlyCrossOrigin=!probe.complete&&probe.truncationReasons?.length>0&&probe.truncationReasons.every(reason=>reason==="frame-cross-origin");
+  const metrics={fileInputs:probe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0,probeComplete:probe.complete,
+    excludedCrossOriginFrames:probe.excludedCrossOriginFrames||0,scannedFrames:probe.scannedFrames||0,probeStrategy:"provider-panel-scoped"};
+  if(!probe.complete&&!onlyCrossOrigin)return incompleteProbe(probe,metrics);
+  const panelFor=node=>{
+    let providerPanel=null;try{providerPanel=node.closest?.(spec.panel)||null;}catch{}
+    if(providerPanel&&providerPanel!==node)return true;
+    let dialogAncestor=null;try{dialogAncestor=node.closest?.("[role='dialog'],[aria-modal='true']")||null;}catch{}
+    if(dialogAncestor){
+      const dialogEvidence=String(dialogAncestor.innerText||dialogAncestor.textContent||"").slice(0,1600);
+      const dialogSemantic=/visual.?search|image.?search|search by image|upload (?:an? )?(?:image|photo)|add (?:an? )?(?:image|photo)|drag.{0,30}image|图片.{0,12}(?:上传|搜索)|画像.{0,12}(?:アップロード|検索)/i.test(dialogEvidence);
+      if(dialogSemantic&&!isNegativeEvidence(dialogEvidence))return true;
+    }
+    let current=node.parentElement;
+    for(let depth=0;current&&depth<9;depth++,current=current.parentElement){
+      const attrs=[current.id,current.className,current.getAttribute?.("data-testid"),current.getAttribute?.("data-test-id"),current.getAttribute?.("aria-label"),current.getAttribute?.("title")].filter(Boolean).join(" ");
+      let exact=false;try{exact=Boolean(current.matches?.(spec.panel));}catch{}
+      if(exact)return true;
+      let dialog=false;try{dialog=Boolean(current.matches?.("[role='dialog'],[aria-modal='true']"));}catch{}
+      const dialogText=dialog?String(current.innerText||current.textContent||"").slice(0,1600):"";
+      const semantic=/visual.?search|image.?search|search by image|upload (?:an? )?(?:image|photo)|add (?:an? )?(?:image|photo)|drag.{0,30}image|图片.{0,12}(?:上传|搜索)|画像.{0,12}(?:アップロード|検索)/i.test(attrs+" "+dialogText);
+      if(dialog&&semantic)return true;
+      if(isNegativeEvidence(attrs+" "+dialogText))return false;
+    }
+    return false;
+  };
+  const eligible=[...new Set(probe.items)].filter(node=>{
+    const accept=String(node.getAttribute?.("accept")||node.accept||"").toLowerCase();
+    return panelFor(node)&&safeFileInput(node,{allowFile:true})&&(accept.includes("image/")||/\.(?:jpe?g|png|webp|gif|bmp|avif|heic|heif)/i.test(accept));
+  });
+  metrics.eligibleInputs=eligible.length;metrics.rankedInputs=eligible.length;metrics.probeStrategy="provider-panel-or-semantic-dialog";
+  if(eligible.length>1)return {status:"ambiguous",metrics};
+  if(!eligible.length)return onlyCrossOrigin?incompleteProbe(probe,metrics):{status:"not-found",metrics};
+  const input=eligible[0];
+  return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,metrics};
+ }
+ function scanProviderEntryButton(type,root,selector=SPECIFIC[type].button){
+  const frames=type==="google"||type==="bing"||type==="baidu";
+  const probe=queryDeepSnapshot(root,selector,frames);
+  const base={fileInputs:0,eligibleInputs:0,rankedInputs:0,entryControls:0};
+  if(!probe.complete)return incompleteProbe(probe,base);
+  const controls=[...new Set(probe.items)].filter(node=>present(node)&&!isNegativeEvidence(evidence(node)));
+  const interactiveSelector="button,[role=button],a,label,[tabindex]";
+  const targets=[...new Set(controls.flatMap(node=>{
+   if(node.matches?.(interactiveSelector))return [node];
+   const ancestor=node.closest?.(interactiveSelector);
+   if(ancestor)return [ancestor];
+   return [...(node.querySelectorAll?.(interactiveSelector)||[])];
+  }))].filter(present);
+  const metrics={...base,entryControls:targets.length};
+  if(targets.length>1)return {status:"ambiguous",metrics};
+  return targets.length?{status:"button-ready",button:targets[0],metrics}:{status:"not-found",metrics};
+ }
+
  // R3.8: real-host DOM fixtures, independent of translated text and CSS visibility.
  // Exact identity must be unique; disabled/capture/profile inputs never win.
- function exactHostInput(type,root){
+ function googleFrameCoverage(root){
+ const reasons=[];let scannedFrames=0,excludedCrossOriginFrames=0,excludedUnreadableFrames=0;
+ const mark=reason=>{if(!reasons.includes(reason))reasons.push(reason);};
+ try{
+  const frames=[...(root.querySelectorAll("iframe")||[])];
+  if(frames.length>2500){scannedFrames=2500;mark("frame-scan-limit");}
+  else{
+   const rootOrigin=root.location?.origin||"";
+   for(const frame of frames){
+    scannedFrames++;
+    try{
+     const doc=frame.contentDocument;
+     if(!doc){
+      const frameSrc=String(frame?.getAttribute?.("src")||frame?.src||"").trim();
+      let frameOrigin="";try{if(frameSrc&&rootOrigin)frameOrigin=new URL(frameSrc,rootOrigin+"/").origin;}catch{}
+      if(frameOrigin&&frameOrigin!=="null"&&frameOrigin!==rootOrigin){excludedCrossOriginFrames++;mark("frame-cross-origin");}
+      else{excludedUnreadableFrames++;mark("frame-unreadable");}
+      continue;
+     }
+     const origin=doc.location?.origin;
+     if(!origin){excludedUnreadableFrames++;mark("frame-origin-unreadable");continue;}
+     if(origin!==rootOrigin){excludedCrossOriginFrames++;mark("frame-cross-origin");}
+    }catch{excludedUnreadableFrames++;mark("frame-query-failed");}
+   }
+  }
+ }catch{mark("frame-query-failed");}
+ return {scannedFrames,excludedCrossOriginFrames,excludedUnreadableFrames,
+  excludedFrames:excludedCrossOriginFrames+excludedUnreadableFrames,
+  probeComplete:reasons.length===0,probeIncomplete:reasons.length>0,truncated:reasons.length>0,truncationReasons:reasons};
+}
+function exactHostInput(type,root){
    const exactSelector=type==="pinterest"?"input#lens-file-upload[type=file],input[data-test-id='lens-file-upload'][type=file]":type==="lenso"?"input.upload-input[type=file]":"";
-   const raw=[...new Set([...queryDeep(root,"input[type='file']",type==="google"||type==="bing"),...(exactSelector?(root.querySelectorAll?.(exactSelector)||[]):[])])];
+   // Provider-owned stable identifiers are queried directly before the bounded
+   // whole-document census. Large unrelated feeds must not hide a positively
+   // identified Bing/Google upload input behind the generic 2,500-node cap.
+   const providerSelector=type==="google"?"input[type='file'][name='encoded_image'],input[type='file'][jsname='pvR4Pb']":type==="bing"?"#sb_fileinput[type='file'],#sbi_file[type='file']":type==="yandex"?"input.CbirCore-FileInput[type='file'],input[type='file']#image-search.image-search__picker":"";
+   if(providerSelector){
+    let direct=[];
+    try{direct=[...new Set(root.querySelectorAll(providerSelector)||[])];}
+    catch{return {status:"unsupported",metrics:{probeStrategy:"provider-exact-direct",probeComplete:false}};}
+    let googleUploadModal=null,googleUploadModalCount=0,googleUploadModalTriggerCount=0,observedDirectCount=direct.length;
+    if(type==="google"){
+     let modals=[];
+     try{modals=[...new Set(root.querySelectorAll("div[jsname='QdEQIc']")||[])].filter(present);}
+     catch{return {status:"unsupported",metrics:{fileInputs:direct.length,eligibleInputs:0,rankedInputs:0,entryControls:0,probeComplete:false,probeStrategy:"google-upload-modal"}};}
+     googleUploadModalCount=modals.length;
+     if(modals.length>1)return {status:"ambiguous",metrics:{fileInputs:direct.length,eligibleInputs:direct.length,rankedInputs:direct.length,entryControls:0,probeComplete:true,probeStrategy:"google-upload-modal",googleUploadModalCount:modals.length}};
+     if(modals.length===1){
+      googleUploadModal=modals[0];
+      let uploadTriggers=[];
+      try{uploadTriggers=[...new Set(googleUploadModal.querySelectorAll("span[jsname='tAPGc'][role='button']")||[])].filter(present);}
+      catch{return {status:"unsupported",metrics:{fileInputs:direct.length,eligibleInputs:0,rankedInputs:0,entryControls:0,probeComplete:false,probeStrategy:"google-upload-modal"}};}
+      googleUploadModalTriggerCount=uploadTriggers.length;
+      if(uploadTriggers.length>1)return {status:"ambiguous",metrics:{fileInputs:direct.length,eligibleInputs:direct.length,rankedInputs:direct.length,entryControls:0,probeComplete:true,probeStrategy:"google-upload-modal",googleUploadModalCount:1,googleUploadModalTriggerCount:uploadTriggers.length}};
+      if(uploadTriggers.length!==1)return {status:"unsafe",metrics:{fileInputs:direct.length,eligibleInputs:0,rankedInputs:0,entryControls:0,probeComplete:true,probeStrategy:"google-upload-modal",googleUploadModalCount:1,googleUploadModalScoped:false,googleUploadModalTriggerCount:uploadTriggers.length}};
+     }
+    }
+    const metrics={fileInputs:direct.length,eligibleInputs:direct.length,rankedInputs:direct.length,entryControls:0,probeStrategy:"provider-exact-direct",
+     ...(type==="google"?{observedExactInputs:observedDirectCount,googleUploadModalCount,googleUploadModalTriggerCount,googleUploadModalScoped:Boolean(googleUploadModal),googleUploadModalInputAssociated:Boolean(googleUploadModal&&direct.length===1)}:{})};
+    if(direct.length>1)return {status:"ambiguous",metrics};
+    if(direct.length===1){
+     // Google Lens's stable main-document file input is independently
+     // actionable. Unreadable third-party iframes are outside this document's
+     // upload target and must not mask this exact, unique provider control.
+     if(type==="google"){
+      const input=direct[0];
+      const identity=node=>String(node?.getAttribute?.("name")||node?.name||"")==="encoded_image"||
+       String(node?.getAttribute?.("jsname")||"")==="pvR4Pb";
+      if(!identity(input)||!safeFileInput(input,{allowFile:true}))
+       return {status:"unsafe",metrics:{...metrics,eligibleInputs:0,rankedInputs:0,probeStrategy:"google-exact-main-document"}};
+      // An active QdEQIc modal plus its unique tAPGc upload trigger identifies
+      // the upload session. Google's hidden encoded_image input is a sibling
+      // in the supplied DOM, so do not require it to be a modal descendant.
+      if(googleUploadModal){
+       const modalMetrics={...metrics,...googleFrameCoverage(root),probeStrategy:"google-upload-modal-exact"};
+       return input.files?.length?{status:"busy",input,metrics:modalMetrics}:{status:"input-ready",input,metrics:modalMetrics};
+      }
+      // Preserve same-origin iframe uniqueness checks, but do not let an
+      // unreadable/cross-origin iframe veto the actionable top-document input.
+      const frameMatches=[];let scannedFrames=0,excludedCrossOriginFrames=0,excludedUnreadableFrames=0;const frameFailures=[];
+      const markFrameFailure=reason=>{if(!frameFailures.includes(reason))frameFailures.push(reason);};
+      try{
+       const frames=[...(root.querySelectorAll("iframe")||[])];
+       if(frames.length>2500)return incompleteProbe({items:[input],truncationReasons:["frame-scan-limit"],scopeCount:1,scannedFrames:2500},
+        {...metrics,probeStrategy:"google-exact-main-document"});
+       const rootOrigin=root.location?.origin;
+       if(!rootOrigin)return incompleteProbe({items:[input],truncationReasons:["root-origin-unreadable"],scopeCount:1,scannedFrames:0},
+        {...metrics,probeStrategy:"google-exact-main-document"});
+       for(const frame of frames){
+        scannedFrames++;
+        try{
+         const doc=frame.contentDocument;
+         if(!doc){
+          // contentDocument=null is not proof of a cross-origin frame. Exclude
+          // only when the declared src proves a different origin; otherwise
+          // retain the incomplete-coverage fence.
+          const frameSrc=String(frame?.getAttribute?.("src")||frame?.src||"").trim();
+          let frameOrigin="";
+          try{if(frameSrc)frameOrigin=new URL(frameSrc,rootOrigin+"/").origin;}catch{}
+          if(frameOrigin&&frameOrigin!=="null"&&frameOrigin!==rootOrigin){excludedCrossOriginFrames++;continue;}
+          excludedUnreadableFrames++;markFrameFailure("frame-unreadable");continue;
+         }
+         const origin=doc.location?.origin;
+         if(!origin){excludedUnreadableFrames++;markFrameFailure("frame-origin-unreadable");continue;}
+         if(origin!==rootOrigin){excludedCrossOriginFrames++;continue;}
+         for(const node of doc.querySelectorAll("input[type='file']")||[])
+          if(identity(node))frameMatches.push(node);
+        }catch{excludedUnreadableFrames++;markFrameFailure("frame-query-failed");}
+       }
+      }catch{markFrameFailure("frame-query-failed");}
+      const exact=[input,...frameMatches];
+      const exactMetrics={...metrics,fileInputs:exact.length,
+       eligibleInputs:exact.filter(n=>safeFileInput(n,{allowFile:true})).length,
+       rankedInputs:exact.filter(n=>safeFileInput(n,{allowFile:true})).length,
+       probeComplete:frameFailures.length===0&&excludedCrossOriginFrames===0,
+       probeIncomplete:frameFailures.length>0||excludedCrossOriginFrames>0,
+       truncationReasons:frameFailures,probeStrategy:"google-exact-main-document",scannedFrames,excludedCrossOriginFrames,excludedUnreadableFrames,excludedFrames:excludedCrossOriginFrames+excludedUnreadableFrames};
+      if(exact.length>1)return {status:"ambiguous",metrics:exactMetrics};
+      if(frameFailures.length)return incompleteProbe({items:exact,truncationReasons:frameFailures,scopeCount:1,scannedFrames,excludedCrossOriginFrames,excludedUnreadableFrames,excludedFrames:excludedCrossOriginFrames+excludedUnreadableFrames},exactMetrics);
+      return input.files?.length?{status:"busy",metrics:exactMetrics}:{status:"input-ready",input,metrics:exactMetrics};
+     }
+     const providerIdentity=node=>type==="google"
+      ?(String(node?.getAttribute?.("name")||node?.name||"")==="encoded_image"||String(node?.getAttribute?.("jsname")||"")==="pvR4Pb")
+      :type==="bing"
+       ?["sb_fileinput","sbi_file"].includes(String(node?.getAttribute?.("id")||node?.id||""))
+       :(node?.matches?.("input.CbirCore-FileInput[type=file]")||
+         String(node?.getAttribute?.("id")||node?.id||"")==="image-search"&&
+         String(node?.getAttribute?.("class")||node?.className||"").split(/\s+/).includes("image-search__picker"));
+     const reasons=[];let excludedCrossOriginFrames=0,scannedFrames=0,frameMatches=[];
+     const mark=reason=>{if(!reasons.includes(reason))reasons.push(reason);};
+     try{
+      const frames=[...(root.querySelectorAll("iframe")||[])];
+      if(frames.length>2500)mark("frame-scan-limit");
+      else{
+       const rootOrigin=root.location?.origin;
+       if(!rootOrigin)mark("root-origin-unreadable");
+       for(const frame of frames){
+        scannedFrames++;
+        try{
+         const doc=frame.contentDocument;
+         if(!doc){mark("frame-unreadable");continue;}
+         const origin=doc.location?.origin;
+         if(!origin){mark("frame-origin-unreadable");continue;}
+         if(origin!==rootOrigin){excludedCrossOriginFrames++;mark("frame-cross-origin");continue;}
+         for(const node of doc.querySelectorAll("input[type='file']")||[])
+          if(providerIdentity(node))frameMatches.push(node);
+        }catch{mark("frame-query-failed");}
+       }
+      }
+     }catch{mark("frame-query-failed");}
+     const exact=[...new Set([...direct,...frameMatches])];
+     const complete=reasons.length===0;
+     const onlyCrossOrigin=reasons.length>0&&reasons.every(reason=>reason==="frame-cross-origin");
+     const exactMetrics={...metrics,fileInputs:exact.length,eligibleInputs:exact.filter(n=>safeFileInput(n,{allowFile:true})).length,
+      rankedInputs:exact.filter(n=>safeFileInput(n,{allowFile:true})).length,
+      probeComplete:complete,excludedCrossOriginFrames,scannedFrames};
+     if(exact.length>1)return {status:"ambiguous",metrics:exactMetrics};
+     if(!complete&&!onlyCrossOrigin)
+      return incompleteProbe({items:exact,truncationReasons:reasons,scopeCount:1,scannedFrames},exactMetrics);
+     const input=exact[0];
+     if(!safeFileInput(input,{allowFile:true}))return {status:"unsafe",metrics:{...exactMetrics,eligibleInputs:0,rankedInputs:0}};
+     // A unique main-document control remains usable when the only excluded
+     // scopes are cross-origin frames; expose that limitation in the receipt.
+     return input.files?.length?{status:"busy",metrics:exactMetrics}:{status:"input-ready",input,metrics:exactMetrics};
+    }
+   }
+   // Observe the exact Google camera opener in the top document before the
+   // generic iframe census. The supplied DOM identifies this control by
+   // role=button + jsname=R5mgy; an unrelated unreadable iframe must not
+   // prevent opening the provider's own upload panel.
+   if(type==="google"){
+    const entryMetrics={fileInputs:0,eligibleInputs:0,rankedInputs:0,entryControls:0,probeStrategy:"google-exact-entry-direct"};
+    let entries=[];
+    try{entries=[...new Set(root.querySelectorAll("div[role='button'][jsname='R5mgy']")||[])]
+      .filter(node=>present(node)&&!isNegativeEvidence(evidence(node)));}catch{
+      return {status:"unsupported",metrics:{...entryMetrics,probeComplete:false}};
+    }
+    if(entries.length>1)return {status:"ambiguous",metrics:{...entryMetrics,entryControls:entries.length,probeComplete:true}};
+    if(entries.length===1)return {status:"button-ready",button:entries[0],
+      metrics:{...entryMetrics,entryControls:1,probeComplete:true}};
+   }
+   const fileProbe=queryDeepSnapshot(root,"input[type='file']",type==="google"||type==="bing");
+   const exactProbe=exactSelector?queryDeepSnapshot(root,exactSelector):{items:[],complete:true,truncationReasons:[],scopeCount:0};
+   // Cross-origin frames are deliberately outside the inspection boundary. They
+   // cannot be traversed or targeted from this document, so they must not mask
+   // a unique exact provider input already found in the accessible DOM. Any
+   // other incomplete reason (unreadable frame, cap, selector failure, etc.)
+   // still fails closed; without an exact input, cross-origin-only remains ambiguous.
+   const onlyExcludedCrossOriginFrames=snapshot=>!snapshot.complete&&
+     snapshot.truncationReasons?.length>0&&snapshot.truncationReasons.every(reason=>reason==="frame-cross-origin");
+   if(!fileProbe.complete&&!onlyExcludedCrossOriginFrames(fileProbe))return incompleteProbe(fileProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0});
+   if(!exactProbe.complete&&!onlyExcludedCrossOriginFrames(exactProbe))return incompleteProbe(exactProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0});
+   const raw=[...new Set([...fileProbe.items,...exactProbe.items])];
    const attr=(n,k)=>String(n.getAttribute?.(k)||"");
    const cls=(n,k)=>attr(n,"class").split(/\s+/).includes(k);
    const matches=n=>{
      const id=attr(n,"id"),name=attr(n,"name");
      if(type==="google")return name==="encoded_image";
-     if(type==="bing")return id==="sb_fileinput";
+     if(type==="bing")return id==="sb_fileinput"||id==="sbi_file";
      if(type==="pinterest")return id==="lens-file-upload"||attr(n,"data-test-id")==="lens-file-upload";
+     if(type==="yandex-tr")return cls(n,"CbirCore-FileInput")||(id==="image-search"&&cls(n,"image-search__picker"));
      if(type==="yandex")return id==="image-search"||cls(n,"image-search__picker")||cls(n,"CbirCore-FileInput");
      if(type==="lenso")return cls(n,"upload-input");
      if(type==="3d66")return id==="newNavUploaderInput";
@@ -245,25 +561,26 @@
    };
    const exact=raw.filter(matches);
    const eligible=exact.filter(n=>!n.disabled&&!n.hasAttribute?.("capture")&&
-      !NEGATIVE.test([evidence(n),n.parentElement?.id,n.parentElement?.className,n.parentElement?.getAttribute?.("aria-label")].join(" "))&&
+      !isNegativeEvidence([evidence(n),n.parentElement?.id,n.parentElement?.className,n.parentElement?.getAttribute?.("aria-label")].join(" "))&&
       !/video|audio|pdf/i.test(attr(n,"accept")));
-   const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0};
+   const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0,
+     probeComplete:fileProbe.complete,excludedCrossOriginFrames:fileProbe.excludedCrossOriginFrames||0};
    if(exact.length>1){
      // R3.10: only disambiguate Pinterest duplicate exact identities when
      // one eligible active control remains. Transparent overlays are valid.
      if(type==="pinterest"){
        const active=eligible.filter(n=>n.isConnected!==false&&
          !n.closest?.("[hidden],[inert],[aria-hidden='true']")&&present(n));
-       if(active.length===1)return {status:"input-ready",input:active[0],metrics};
+       if(active.length===1)return active[0].files?.length?{status:"busy",metrics}:{status:"input-ready",input:active[0],metrics};
      }
      return {status:"ambiguous",metrics};
    }
-   if(eligible.length===1)return {status:"input-ready",input:eligible[0],metrics};
-   if(exact.length)return {status:"not-found",metrics};
+   if(eligible.length===1)return eligible[0].files?.length?{status:"busy",metrics}:{status:"input-ready",input:eligible[0],metrics};
+   if(exact.length)return {status:"unsafe",metrics};
    // Preserve the old ordinary 3D66 result panel fallback; never select AI.
    if(type==="3d66"){
-     const scoped=raw.filter(n=>n.closest?.(".related-search-upload")&&attr(n,"id")!=="aiNavUploaderInput"&&!cls(n,"ai-upload-input")&&!n.disabled&&!n.hasAttribute?.("capture")&&!NEGATIVE.test(evidence(n)));
-     if(scoped.length===1)return {status:"input-ready",input:scoped[0],metrics:{...metrics,eligibleInputs:1,rankedInputs:1}};
+     const scoped=raw.filter(n=>n.closest?.(".related-search-upload")&&attr(n,"id")!=="aiNavUploaderInput"&&!cls(n,"ai-upload-input")&&!n.disabled&&!n.hasAttribute?.("capture")&&!isNegativeEvidence(evidence(n)));
+     if(scoped.length===1)return scoped[0].files?.length?{status:"busy",metrics:{...metrics,eligibleInputs:1,rankedInputs:1}}:{status:"input-ready",input:scoped[0],metrics:{...metrics,eligibleInputs:1,rankedInputs:1}};
      return {status:scoped.length>1?"ambiguous":"not-found",metrics};
    }
    if(type==="lenso")return {status:"not-found",metrics};
@@ -281,7 +598,7 @@
   const busy=/正在上传图片|正在上傳圖片|uploading (?:an? |your )?(?:image|photo)|画像をアップロード中|bild wird hochgeladen|téléchargement de l.image/i.test(text);
   if(busy)return {status:"busy"};
   const exact=exactHostInput("pinterest",root);
-  if(exact?.status==="ambiguous")return exact;
+  if(exact&&exact.status!=="not-found")return exact;
   if(exact?.status==="input-ready"){
     const n=exact.input;
     if(n.isConnected!==false&&!n.closest?.("[hidden],[inert],[aria-hidden='true']")&&present(n)){
@@ -289,13 +606,36 @@
       return exact;
     }
   }
-  const metrics=exact?.metrics||{fileInputs:queryDeep(root,"input[type='file']").length,eligibleInputs:0,rankedInputs:0,entryControls:0};
+  const countProbe=queryDeepSnapshot(root,"input[type='file']");
+   if(!countProbe.complete)return incompleteProbe(countProbe,{fileInputs:countProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0});
+   const metrics=exact?.metrics||{fileInputs:countProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0};
+  const structural=node=>{
+    const parts=[];let current=node;
+    for(let depth=0;current&&depth<9;depth++,current=current.parentElement)parts.push(current.id,current.className,current.getAttribute?.("data-test-id"),current.getAttribute?.("data-testid"),current.getAttribute?.("aria-label"),current.getAttribute?.("title"));
+    return parts.filter(Boolean).join(" ");
+  };
+  const imageInputs=countProbe.items.filter(node=>{
+    const accept=String(node.getAttribute?.("accept")||node.accept||"").toLowerCase(),details=evidence(node)+" "+structural(node);
+    return safeFileInput(node,{allowFile:true})&&!isNegativeEvidence(details)&&(accept.includes("image/")||/\.(?:jpe?g|png|webp|gif|bmp|avif|heic|heif)/i.test(accept))&&!node.closest?.("[hidden],[inert],[aria-hidden='true']");
+  });
+  const lensInputs=imageInputs.filter(node=>/lens-file-upload|lens.*(?:file|upload)/i.test(structural(node)));
+  const candidates=lensInputs.length?lensInputs:imageInputs;
+  metrics.eligibleInputs=imageInputs.length;metrics.rankedInputs=candidates.length;
+  if(candidates.length>1)return {status:"ambiguous",metrics};
+  // Negative Create-Pin evidence is evaluated only on the input and its ancestors
+  // by safeFileInput; unrelated global navigation text must not suppress Lens.
+  if(candidates.length===1){
+    const input=candidates[0];
+    return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,metrics};
+  }
   const panel=PIN_PANEL_LABEL.test(text);
   if(panel)return {status:"panel-open",metrics};
   const recovery=/^(?:搜索新图片|搜尋新圖片|search (?:for )?(?:a )?new image|neues bild suchen|rechercher une nouvelle image|新しい画像を検索)$/i;
-  const allNodes=[...new Set([...(root.querySelectorAll?.("button,[role='button']")||[]),...queryDeep(root,"button,[role='button']")])];
+  const buttonProbe=queryDeepSnapshot(root,"button,[role='button']");
+   if(!buttonProbe.complete)return incompleteProbe(buttonProbe,metrics);
+   const allNodes=[...new Set(buttonProbe.items)];
   const exactRed=allNodes.filter(n=>[n.getAttribute?.("aria-label"),n.getAttribute?.("title"),n.textContent].some(t=>recovery.test(normalize(t))));
-  const usable=n=>present(n)&&n.isConnected!==false&&!n.closest?.("[hidden],[inert],[aria-hidden='true'],[data-test-id*='create' i]")&&!NEGATIVE.test(evidence(n))&&!n.querySelector?.("input:not([type='file']),textarea,[contenteditable='true']");
+  const usable=n=>present(n)&&n.isConnected!==false&&!n.closest?.("[hidden],[inert],[aria-hidden='true'],[data-test-id*='create' i]")&&!isNegativeEvidence(evidence(n))&&!n.querySelector?.("input:not([type='file']),textarea,[contenteditable='true']");
   const red=exactRed.filter(usable);
   metrics.recoveryCandidates=exactRed.length;metrics.recoveryRejected=exactRed.length-red.length;
   const nodes=allNodes.filter(usable);
@@ -321,28 +661,65 @@
   if(surface.status==="button-ready"&&["red","camera"].includes(surface.entry))return {state:surface.entry,action:"click"};
   return {state,action:"wait"};
  }
- function kzSurface(root=document){
-  const loc=root.location||globalThis.location;
-  if(!loc||loc.protocol!=="https:"||loc.hostname!=="yandex.kz"||!["/","/images/","/images"].includes(loc.pathname))return {status:"unsupported"};
-  const raw=[...new Set(queryDeep(root,"input[type='file']"))];
-  // The 2026-12-01 read-only probe observed CbirCore-FileInput on all
-  // nine active Yandex reverse regions, including KZ. Keep the older KZ
-  // selector as a compatibility fallback, but never select an unrelated
-  // generic file input.
-  const observed=raw.filter(n=>n.matches?.("input.CbirCore-FileInput[type=file]"));
-  const legacy=raw.filter(n=>n.matches?.("input[type=file]#image-search.image-search__picker"));
-  const exact=[...new Set([...observed,...legacy])];
-  const eligible=exact.filter(n=>safeFileInput(n,{allowFile:Boolean(n.files?.length)})&&!n.closest?.("[inert]"));
-  const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0,
-    selectorEvidence:{observed:observed.length,legacy:legacy.length}};
-  if(exact.length>1)return {status:"ambiguous",metrics};
-  if(eligible.length===1)return {status:eligible[0].files?.length?"busy":"input-ready",input:eligible[0],metrics};
-  if(exact.length)return {status:"unsafe",metrics};
-  const icons=queryDeep(root,SITE_ENTRY["yandex-kz"]).filter(present);
-  const targets=[...new Set(icons.map(n=>n.closest?.("button,[role='button'],label[for='image-search'],a[href],[tabindex='0']")).filter(n=>present(n)&&!NEGATIVE.test(evidence(n))))];
-  if(icons.length)return targets.length===1?{status:"button-ready",button:targets[0],entry:"camera",metrics:{...metrics,entryControls:1}}:{status:targets.length>1?"ambiguous":"not-found",metrics};
-  return {status:"not-found",metrics};
- }
+ function kzSurface(root=document,engineId="yandex-kz"){
+   const loc=root.location||globalThis.location;
+   const images=engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images";
+   if(!images||!loc||loc.protocol!=="https:"||loc.hostname!=="yandex.kz"||loc.username||loc.password||loc.port)return {status:"unsupported"};
+   const routeOk=/^\/images(?:\/search)?\/?$/i.test(loc?.pathname||"");
+   // Yandex KZ reverse-image upload is supported only on its Images surface;
+   // the homepage camera is retired and must never be clicked or treated as upload-ready.
+   if(!routeOk)return {status:"unsupported",metrics:{probeStrategy:"kz-images-route-only",route:loc?.pathname||""}};
+   // Yandex KZ Images has two observed, provider-owned file-input
+   // identities. Check those exact controls before traversing a potentially
+   // very large recommendation DOM; generic scan truncation is not evidence
+   // that an exact, unique input is absent.
+   const exactSelector="input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker";
+   let direct=[];
+   try{direct=[...new Set(root.querySelectorAll(exactSelector)||[])];}
+   catch{return {status:"unsupported",metrics:{probeStrategy:"kz-exact-direct",probeComplete:false}};}
+   const observedDirect=direct.filter(n=>n.matches?.("input.CbirCore-FileInput[type=file]"));
+   const legacyDirect=direct.filter(n=>n.matches?.("input[type=file]#image-search.image-search__picker"));
+   const exactDirect=[...new Set([...observedDirect,...legacyDirect])];
+   if(exactDirect.length>1)return {status:"ambiguous",metrics:{fileInputs:exactDirect.length,eligibleInputs:exactDirect.length,rankedInputs:exactDirect.length,entryControls:0,probeStrategy:"kz-exact-direct"}};
+   if(exactDirect.length===1){
+    const input=exactDirect[0],metrics={fileInputs:1,eligibleInputs:1,rankedInputs:1,entryControls:0,selectorEvidence:{observed:observedDirect.length,legacy:legacyDirect.length},probeStrategy:"kz-exact-direct"};
+    if(input.disabled){
+     if(!safeFileInput(input,{allowFile:true,allowDisabled:true})||input.closest?.("[inert]"))return {status:"unsafe",metrics:{...metrics,eligibleInputs:0,rankedInputs:0}};
+     return {status:"loading",metrics:{...metrics,controlReadiness:"native-disabled"}};
+    }
+    if(!safeFileInput(input,{allowFile:true})||input.closest?.("[inert]"))return {status:"unsafe",metrics:{...metrics,eligibleInputs:0,rankedInputs:0}};
+    let labels=[];
+    try{labels=[...new Set(root.querySelectorAll("label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']")||[])];}catch{}
+    const cameraLabels=labels.filter(n=>present(n)&&(n.control===input||n.htmlFor===input.id));
+    metrics.entryControls=cameraLabels.length;
+    return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,trigger:cameraLabels.length===1?cameraLabels[0]:null,metrics};
+   }
+   const fileProbe=queryDeepSnapshot(root,"input[type='file']");
+    if(!fileProbe.complete)return incompleteProbe(fileProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0});
+    const raw=[...new Set(fileProbe.items)];
+   const observed=raw.filter(n=>n.matches?.("input.CbirCore-FileInput[type=file]"));
+   const legacy=raw.filter(n=>n.matches?.("input[type=file]#image-search.image-search__picker"));
+   const exact=[...new Set([...observed,...legacy])];
+   const eligible=exact.filter(n=>safeFileInput(n,{allowFile:Boolean(n.files?.length)})&&!n.closest?.("[inert]"));
+   const labelProbe=exact.length===1?queryDeepSnapshot(root,"label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']"):{items:[],complete:true,truncationReasons:[],scopeCount:0};
+    if(!labelProbe.complete)return incompleteProbe(labelProbe,{fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0});
+    const cameraLabels=exact.length===1?[...new Set(labelProbe.items)]
+     .filter(n=>present(n)&&(n.control===exact[0]||n.htmlFor===exact[0].id)):[];
+   const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:cameraLabels.length,
+     selectorEvidence:{observed:observed.length,legacy:legacy.length}};
+   if(exact.length>1)return {status:"ambiguous",metrics};
+   if(eligible.length===1)return {status:eligible[0].files?.length?"busy":"input-ready",input:eligible[0],trigger:cameraLabels.length===1?cameraLabels[0]:null,metrics};
+   if(exact.length)return {status:"unsafe",metrics};
+   // On the canonical Images route the exact file input may be materialized
+   // only after opening its one semantic camera entry. Let the runtime own
+   // that single click; the root homepage is not an accepted upload surface.
+   const panelProbe=queryDeepSnapshot(root,".CbirPanel-FileControls");
+    if(!panelProbe.complete)return incompleteProbe(panelProbe,metrics);
+    if(panelProbe.items.some(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden=true]")))return {status:"panel-open",metrics};
+   // The homepage camera is retired. The Images route accepts only its
+   // exact provider-owned file input identities; never click a generic camera.
+   return {status:"not-found",metrics};
+  }
  // These selectors come from the previous production entry adapters. They
  // are not live-site observations. Require a unique, usable search control.
  function designSurface(engineId,root=document){
@@ -356,7 +733,7 @@
   }
   const nodes=[...root.querySelectorAll(SITE_ENTRY[engineId])];
   if(nodes.length>64)return {status:"ambiguous"};
-  const buttons=[...new Set(nodes.map(n=>znzmo?n.closest("svg")?.closest("[class*=iconCamera],button,[role=button],[role=img]"):n).filter(n=>present(n)&&n.isConnected&&!n.closest("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")&&!NEGATIVE.test(inputEvidence(n))&&!/头像|个人资料|登录|验证码|发布作品/i.test(inputEvidence(n))))];
+  const buttons=[...new Set(nodes.map(n=>znzmo?n.closest("svg")?.closest("[class*=iconCamera],button,[role=button],[role=img]"):n).filter(n=>present(n)&&n.isConnected&&!n.closest("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")&&!isNegativeEvidence(inputEvidence(n))))];
   if(buttons.length!==1)return {status:buttons.length?"ambiguous":"not-found"};
   return {status:"button-ready",button:buttons[0]};
  }
@@ -384,7 +761,7 @@
    if(!button)continue;
    // If the text and SVG identify the same action, count it once.
    button=button.closest(".search_image_search")||button;
-   if(!present(button)||button.closest("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")||NEGATIVE.test(evidence(button))||/发布|头像|个人资料|\bai[-_ ]?upload/i.test(evidence(button)))continue;
+   if(!present(button)||button.closest("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")||isNegativeEvidence(evidence(button))||/发布|头像|个人资料|\bai[-_ ]?upload/i.test(evidence(button)))continue;
    buttons.add(button);
   }
   const metrics={...hit.metrics,entryControls:buttons.size};
@@ -397,16 +774,42 @@
     if(!loc||loc.protocol!=="https:"||loc.username||loc.password||loc.port||!["pic.sogou.com","image.sogou.com"].includes(loc.hostname))return {status:"unsupported"};
     if(/\/(?:login|signin|signup|register|account|captcha)(?:[./]|$)/i.test(loc.pathname)||root.querySelector("input[type=password],iframe[src*=captcha i]"))return {status:"login"};
   }
-  if(engineId==="yandex-kz")return kzSurface(root);
+  if(engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images"){
+    // The canonical surface owns both host and path validation. Do not let
+    // this outer dispatcher downgrade an unsupported homepage to not-found.
+    const hit=kzSurface(root,engineId);
+    if(["not-found","panel-open"].includes(hit.status)){const panel=yandexPanelInput(root);if(panel.status!=="not-found")return panel;}
+    return hit;
+  }
+  // The Turkish route has one observed CBIR file-input identity. Never rank
+  // arbitrary image/attachment inputs as a fallback for this provider.
+  if(engineId==="yandex-tr"){
+    const exact=exactHostInput("yandex-tr",root);
+    if(exact)return exact;
+    const panel=yandexPanelInput(root);
+    if(panel.status!=="not-found")return panel;
+    // Legacy TR entry is a dedicated CBIR/SearchByImage control, never a
+    // generic site search or camera-looking button.
+    return scanProviderEntryButton("yandex",root,YANDEX_TR_BUTTON_SELECTOR);
+  }
+  // Bing Visual Search accepts only its two verified upload identities.
+  // A recognized entry button may open the panel; any following file input
+  // still has to match one of the exact IDs during the next scan.
+  if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId)){
+    const exact=exactHostInput("bing",root);
+    if(exact&&exact.status!=="not-found")return exact;
+    const panel=scanProviderPanelInput("bing",root);
+    return panel.status!=="not-found"?panel:scanProviderEntryButton("bing",root);
+  }
   if(pinterestId(engineId))return pinterestSurface(root);
   const specific=/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId)?"google":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId)?"bing":engineId==="baidu"?"baidu":engineId==="sogou-visual"?"sogou":null;
   if(specific)return exactHostInput(specific,root)||scanSpecific(specific,root);
   if(engineId==="lenso"){
     const loc=root.location||globalThis.location;
-    if(!loc||loc.protocol!=="https:"||! /^(?:www\.)?lenso\.ai$/.test(loc.hostname))return {status:"unsupported"};
+    if(!loc||loc.protocol!=="https:"||loc.port||loc.username||loc.password||! /^(?:www\.)?lenso\.ai$/.test(loc.hostname))return {status:"unsupported"};
+    if(/\/(?:login|signin|signup|register|account|captcha)(?:[./]|$)/i.test(loc.pathname)||[...(root.querySelectorAll?.("input[type=password],iframe[src*=captcha i]")||[])].some(present))return {status:"login"};
     const hit=exactHostInput("lenso",root);
-    if(hit.status==="input-ready"&&(hit.input.isConnected===false||hit.input.closest?.("[inert]")))return {status:"not-found",metrics:hit.metrics};
-    if(hit.status==="input-ready"&&hit.input.files?.length)return {status:"busy",metrics:hit.metrics};
+    if(hit.status==="input-ready"&&!safeFileInput(hit.input))return {status:hit.input.files?.length?"busy":"unsafe",metrics:hit.metrics};
     if(hit.status!=="not-found")return hit;
     if(!/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?results\/[a-z0-9_-]+\/?$/i.test(loc.pathname))return hit;
     const buttons=[...(root.querySelectorAll?.(SITE_ENTRY.lenso)||[])].filter(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden='true']"));
@@ -422,12 +825,18 @@
   if(exact)return exact;
   const upload=rankedInputSurface(root,type);
   if(upload.status!=="not-found")return upload;
+  if(type==="yandex"){const panel=yandexPanelInput(root);if(panel.status!=="not-found")return panel;}
   const button=chooseControl(root,type);
+  if(button?.status==="ambiguous")return button;
   if(button)return {status:"button-ready",button};
   return {status:"not-found"};
  }
  function open(engineId,root=document){
-  if(engineId==="yandex-kz")return {opened:false,reason:"KZ_RUNTIME_OWNS_ENTRY"};
+  if(engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images"){
+   const hit=scan(engineId,root);
+   if(hit.status==="unsupported")return {opened:false,reason:"KZ_IMAGES_ROUTE_REQUIRED"};
+   return {opened:false,reason:"KZ_RUNTIME_OWNS_ENTRY"};
+  }
   if(engineId==="jjkjnet-visual")return {opened:false,reason:"JJK_RUNTIME_OWNS_ENTRY"};
   if(pinterestId(engineId))return {opened:false,reason:"PINTEREST_RUNTIME_OWNS_ENTRY"};
   const hit=scan(engineId,root);

@@ -1,5 +1,0 @@
-# Batch 1: bookmark dispatch plan integrity differential
-
-Baseline e84cf1be3debe515cead78ad2b0ade3fd299e981; source blob 7e515e5e72e47de6cf8a9f6b8951831bc697b33b, repaired 1bb15303b80cc92c10f700fa878cd0a2a6d4ed07. Existing native/fallback result receipts and task identity contract are preserved. Null URL passed validation because safeTargetUrl(null) and target.url were both null. Sparse arrays skipped Array.every/map callbacks; sparse result samples could be misclassified as valid, and a sparse target plan could reach admission. The correction requires string URLs, validates dense arrays and shares full plan validation with matches().
-
-Node v22.16.0 identical 20-case differential: original 11/20, repaired 20/20 (local exact source blobs, simulated admission and executor; no website or Chrome host claim). New regression tests/main-v4-bookmark-plan-integrity.cjs blob 4f3cad8324ca99f70850882b79e6d30728e2d781; default require path added for CI. Existing 8-case result fence test preserved and separately pinned. Original source/legacy archive pins unchanged. New full CI and independent/native evidence remain pending; no I05 status promotion, release or merge.

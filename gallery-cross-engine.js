@@ -40,11 +40,9 @@
    return Number.isSafeInteger(width)&&width>0&&Number.isSafeInteger(height)&&height>0&&Number.isSafeInteger(width*height)?width*height:0;
  }
  function verified(image){
-   const current=String(image?.originalCandidateUrl||"").trim();
-   if(!Q?.publicHttpsUrl(current))return false;
-   return Boolean(image?.originalVerified===true&&safeUrl(current)&&
-      current!==String(image?.url||"").trim()&&current===String(image?.verifiedOriginalUrl||"").trim()&&
-      pixels(image.originalWidth,image.originalHeight));
+   // Ranking must use the same current-byte and asset-identity proof as the HD
+   // filter, evidence view and download path. Legacy dimensions are not proof.
+   return Q?.verifiedOriginalMatches?.(image)===true;
  }
  function previewDimension(value){return typeof value==="string"&&/^\d+$/.test(value.trim())?Number(value):value;}
  function evidenceScore(image){

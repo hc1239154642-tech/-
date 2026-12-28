@@ -28,3 +28,18 @@ The full function inventories and per-function fingerprints are in the two JSON 
 ## Acceptance boundary
 
 The referenced tests cover local contracts, DOM and offline Chromium flows. They do not prove live-site upload, server acceptance, 104-engine result quality, Windows native permissions or real downloader installation. The separate I01–I12 functional gate remains authoritative; this ledger does not promote any gate to PASS.
+
+
+## 2026-12-07 runtime cleanup delta (base `0a77dd0d`)
+
+Explicit user-authorized source cleanup, not a change to historical inventory counts. Retire unused `popup.js:escapeHtml`, `options.js:siteIconPath`, `gallery.js:galleryEngineIcon`, `background.js:collectorDelay` and its only caller-dependent `isTrustedUploadEngine` wrapper. Current icon rendering uses `jingsouEngineIcon`; popup uses DOM textContent; existing provider readiness/adaptive wait and capability contracts are retained. No feature, permission or historical ref removed. Gallery extraction test end anchor migrated to next live declaration, all existing assertions retained. Historical inventory is a dated comparison; these five names are explicitly retired, not missing functionality. Source syntax compiled via V8; new full CJS/DOM/host gates pending. Historical disk/CDP handoff and old gallery merge compatibility test dependencies intentionally retained pending semantic regression migration; no broad deletion.
+
+
+## 2026-12-07 concentrated cleanup continuation (base `fbc965ad19035f0da3fbe9c0285ec309e5fbde54`)
+
+Retire the unreachable disk/CDP upload chain (`handoffTrustedUpload`, `waitForDownload`, `openVisualUploadPicker`, `setTrustedFileInput`) from the production worker; the current in-memory, document-bound `uploadSearchImage` / `injectUploadAdapter` remains unchanged. The explicit fail-closed disk creation stub remains. Remove the now-obsolete required `debugger` permission. Replay the original three historical CDP assertions from the immutable ancestor, retain current shared receipt assertions, fix the two queue extraction anchors and the failing learned live-search extraction anchor with strict bounds. Prior Run47826757531 had exactly one CJS failure caused by the obsolete test anchor; no claim of new CI success. Current cleanup regression checks all tracked product JS/HTML for retired names/CDP use and verifies permission removal, archive ancestry and exact report blobs. Eight redundant process reports are recoverable from Git history via the archive index; the duplicate PR48 evidence copy resolves to the original identical current file. No deletion of refs, runtime files, test suites, licenses or product assets. Remaining compatibility/merge helpers require further dependency evidence. SELF_REVIEW only; new CI, host and independent review pending.
+
+
+## Cleanup continuation after `fb5dd9cfeac0a1c1b1d983c0c32f0d3643aa7cdd`
+
+Retire `normalizedImageUrl`, `imageFeatureKey`, `imageQualityScore`, `mergeImageIntoMap`, `searchLocalHdSelected`, `updateSummary`, `resourcePdfDownloadCandidate` from production. Keep current per-engine card identity, provenance, HD and multi-source file download paths. Original assertions remain, with extraction anchors migrated to live functions; the PDF tests now exercise the actual multi-source candidate selector. Fix prior CI exact permission and shared-receipt pin failures, no admission relaxation. Explicit fail-closed disk-upload stub retained. Self-review and static JS syntax only; new full CI and host/independent review pending.

@@ -49,7 +49,7 @@ async function exercise(S,B,G,V,URL,A){
   R.render(host,[image],make,x=>x.resultId,selected,{scope:scope1,indexAt:()=>index1});const first=host.children[0];current=scope2;idx=index2;
   R.render(host,[{...image}],make,x=>x.resultId,selected,{scope:scope2,indexAt:()=>index2});A.equal(host.children[0]===first,reuse);A.equal(host.children[0].owner,scope2);A.equal(host.children[0].index,index2);
  });
- await t('all three actual gallery render entries pass context',()=>{A.equal(V.split('JingSouGridReconcile.render(').length-1,3);A.equal(V.split('\n').filter(l=>l.includes('JingSouGridReconcile.render(')&&l.includes('galleryCardRenderContext(')).length,3)});
+ await t('all three actual gallery render entries pass context',()=>{const calls=[...V.matchAll(/JingSouGridReconcile\.render\(([\s\S]*?)\);/g)];A.equal(calls.length,3);A.equal(calls.filter(m=>m[1].includes('galleryCardRenderContext(')).length,3)});
  return rows;
 }
 exercise(...['search-continuation.js','background.js','gallery-grid-reconcile.js','gallery.js'].map(p=>fs.readFileSync(p,'utf8')),URL,A).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
@@ -61,7 +61,7 @@ async function exerciseProvenanceIsolation(B,S,URL){
  const engine={id:'bing-visual',category:'reverse'},p1='https://publisher.example.com/a',p2='https://publisher.example.com/b',p3='https://publisher.example.com/c',foreign='https://publisher.example.com/foreign',u='https://cdn.example.com/full.jpg';
  const row={resultId:'own',engineId:engine.id,url:u,sourcePage:p1,sourcePages:[p1],originalCandidateUrls:[u],originalVerified:true,originalWidth:3000};
  const updates=[{...row,sourcePage:p2,sourcePages:[p2],originalCandidateUrls:['https://cdn.example.com/b.jpg']},{...row,sourcePage:p3,sourcePages:[p3],originalCandidateUrls:['https://cdn.example.com/c.jpg']}],bad={...row,engineId:'other',sourcePage:foreign,sourcePages:[foreign],originalCandidateUrls:['https://cdn.example.com/foreign.jpg']};
- const apply=new Function('JingSouSearchContinuation','imageSourcePages',cut('function applyContinuationProvenance(','\nfunction mergeImageIntoMap(')+';return applyContinuationProvenance')(L,x=>x.sourcePages);
+ const apply=new Function('JingSouSearchContinuation','imageSourcePages',cut('function applyContinuationProvenance(','// Persistent, privacy-minimized download state.')+';return applyContinuationProvenance')(L,x=>x.sourcePages);
  const out=[],test=async(name,fn)=>{try{out.push({name,pass:!!(await fn())})}catch(e){out.push({name,pass:false,error:String(e.message||e)})}};
  for(const [name,values,want] of [['multiple own updates',updates,[p1,p2,p3]],['mixed updates',[...updates,bad],[p1,p2,p3]],['foreign only',[bad],[p1]],['legacy update',[{...updates[0],engineId:undefined}],[p1,p2]]])await test(name,()=>{const map=new Map([['own',row],['other',{...row,engineId:'other',resultId:'other'}]]);apply(map,values,engine.id);const v=map.get('own');return JSON.stringify(v.sourcePages)===JSON.stringify(want)&&v.originalVerified===true&&v.originalWidth===3000&&v.resultId==='own'&&map.get('other').sourcePages.length===1&&!v.originalCandidateUrls.includes('https://cdn.example.com/foreign.jpg');});
  await test('merge rejects foreign cards',()=>{const r=L.mergePageResults([],[bad,updates[0]],2,engine.id);return r.added===1&&r.items[0].sourcePages.includes(p2)&&!r.items[0].sourcePages.includes(foreign)});

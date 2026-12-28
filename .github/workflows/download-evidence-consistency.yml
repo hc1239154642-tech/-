@@ -1,0 +1,321 @@
+name: Download evidence consistency regression
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths:
+      - "background.js"
+      - "download-ledger.js"
+      - "download-disk-evidence.js"
+      - "quality-core.js"
+      - "quality-manager.js"
+      - "gallery-quality.js"
+      - "gallery.js"
+      - "tasks.js"
+      - "tasks.html"
+      - "tests/cross-module-storage-download-regression.cjs"
+      - "tests/main-v4-download-verification-atomic-joint.cjs"
+      - "tests/quality-core-sha256.cjs"
+      - "tests/download-disk-evidence.cjs"
+      - "tests/main-v4-task-download-chain.cjs"
+      - "task-db.js"
+      - "tests/main-v4-concurrent-engine-recovery.cjs"
+      - "tests/download-ledger-cleanup-race.cjs"
+      - "tests/main-v4-download-cleanup-evidence-joint.cjs"
+      - "tests/recovery-gallery-storage.cjs"
+      - "manifest.json"
+      - "tests/ad-original-python-dom.py"
+      - "tests/host-scope-icon-dom.py"
+      - "tests/v4-version-identity.py"
+      - "tests/v4-r13-extraction-dom.py"
+      - "tests/main-v4-admission-evidence.cjs"
+      - "tests/ad-full-original-regression.py"
+      - "tests/v4-abcd-r12.cjs"
+      - "tests/m150-photo-batch-recovery.cjs"
+      - "tests/main-v4-download-verification-baseline.cjs"
+      - "tests/main-v4-batch-gallery-identity-joint.cjs"
+      - "tests/m144-workflow-single-trigger.cjs"
+      - "docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json"
+      - ".github/workflows/main-v4-initial-admission.yml"
+      - "version_identity.py"
+      - "network-admission.js"
+      - "persistent-task-queue.js"
+      - "search-continuation.js"
+      - "page-image-details.js"
+      - "gallery-hd-rules.js"
+      - "gallery-quality.js"
+      - "tests/page-image-details.cjs"
+      - "tests/page-image-extraction.cjs"
+      - "tests/google-image-source-gallery-chain.cjs"
+      - "tests/cross-engine-source-provenance.cjs"
+      - "tests/r15-s63-r12-site-pagination-policy.cjs"
+      - "tests/main-v4-retry-final-write-fence.cjs"
+      - "tests/main-v4-bing-google-context-recovery.cjs"
+      - "tests/main-v4-search-never-auto-download.cjs"
+      - "tests/main-v4-readiness-first-images-joint.cjs"
+      - "tests/ad-chromium-page-extraction.py"
+      - "tests/download-verification-fence.py"
+      - "tests/main-v4-download-picker-attempt-fence.cjs"
+      - "tools/main_integration_guard.py"
+      - "docs/ACTIVE-ACCEPTANCE-001-012.md"
+      - ".github/workflows/download-evidence-consistency.yml"
+      - "engine-registry.js"
+      - "engines.js"
+      - "adaptive-search-scheduler.js"
+      - "gallery-retry-queue.js"
+      - "search-engine-capabilities.js"
+      - "adapters/**"
+      - "visual-score.js"
+      - "gallery-fusion-v3.js"
+      - "visual-v4/**"
+      - "research/v4-visual-lab/**"
+      - "resource/**"
+      - "bookmark-import.js"
+      - "candidate-integration.js"
+      - "tests/engine-registry.cjs"
+      - "tests/engine-run-manager.cjs"
+      - "tests/gallery-retry-queue.cjs"
+      - "tests/global-search-task-manager.cjs"
+      - "tests/main-v4-gallery-retry-generation.cjs"
+      - "tests/yandex-kz-dual-engine-contract.cjs"
+      - "tests/yandex-kz-visual-entry.cjs"
+      - "tests/main-v4-visual-upload-recovery.cjs"
+      - "tests/main-v4-visual-entry-completeness.cjs"
+      - "tests/visual-score-v3.cjs"
+      - "tests/main-v4-product-visual-batches.cjs"
+      - "tests/main-v4-api-review-formal-joint.cjs"
+      - "tests/main-v4-api-terminal-audit-joint.cjs"
+      - "tests/m148-photo-evidence-sync.cjs"
+      - "tests/m148-learned-upload-rule-productization.cjs"
+      - "tests/m148-yandex-tr-recovery-gallery-contract.cjs"
+      - "tests/main-v4-bookmark-dispatch-current-joint.cjs"
+      - "tests/main-v4-bookmark-gallery-bridge.cjs"
+      - "tests/main-v4-collection-gallery-joint.cjs"
+      - "tests/main-v4-gallery-generation-joint.cjs"
+      - "tests/main-v4-learner-navigation.cjs"
+      - "tests/m153-bookmark-search-history.cjs"
+      - "tests/m153-bookmark-collection-identity.cjs"
+      - "tests/m160-bookmark-tree-selection.cjs"
+      - "tools/build_alpha.py"
+      - "tools/build_gate_checks.py"
+      - "tools/runtime_archive_contract.py"
+      - "tests/build-archive-identity.py"
+      - "tools/kz-native-host/**"
+      - "tests/kz-native-host-contract.cjs"
+      - "tests/kz-native-host-protocol.cjs"
+      - "tests/kz-native-host-uninstall-safety.ps1"
+      - "tests/kz-native-host-install-safety.ps1"
+      - "THIRD_PARTY_NOTICES.md"
+      - "LICENSES/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: download-evidence-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  download-evidence-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Generation-scoped deduplication and Worker recovery
+        run: node tests/cross-module-storage-download-regression.cjs
+      - name: Atomic download ledger and original-byte verification
+        run: |
+          node tests/main-v4-download-verification-atomic-joint.cjs
+          node tests/main-v4-download-picker-attempt-fence.cjs
+      - name: Original SHA-256 and quality evidence
+        run: node tests/quality-core-sha256.cjs
+      - name: Shared current-disk evidence and cleanup-signature stability
+        run: node tests/download-disk-evidence.cjs
+      - name: Task recovery and gallery-source evidence chain
+        run: node tests/main-v4-task-download-chain.cjs
+      - name: Task database transaction completion and batch generation fences
+        run: node tests/main-v4-concurrent-engine-recovery.cjs
+      - name: Download cleanup races and gallery recovery storage
+        run: |
+          node tests/main-v4-download-cleanup-evidence-joint.cjs
+          node tests/download-ledger-cleanup-race.cjs
+          node tests/recovery-gallery-storage.cjs
+      - name: Page extraction, detail relations and cross-session pagination regression
+        run: |
+          node tests/page-image-details.cjs
+          node tests/page-image-extraction.cjs
+          node tests/google-image-source-gallery-chain.cjs
+          node tests/cross-engine-source-provenance.cjs
+          node tests/r15-s63-r12-site-pagination-policy.cjs
+          node tests/main-v4-retry-final-write-fence.cjs
+          node tests/main-v4-bing-google-context-recovery.cjs
+          node tests/main-v4-readiness-first-images-joint.cjs
+      - name: Engine registry, capability map and fair scheduler regression
+        run: |
+          node tests/engine-registry.cjs
+          node tests/engine-run-manager.cjs
+          node tests/gallery-retry-queue.cjs
+          node tests/global-search-task-manager.cjs
+          node tests/main-v4-gallery-retry-generation.cjs
+          node tests/main-v4-search-never-auto-download.cjs
+      - name: Yandex KZ homepage manual-picker and Images dual-entry regression
+        run: |
+          node tests/yandex-kz-dual-engine-contract.cjs
+          node tests/yandex-kz-visual-entry.cjs
+          node tests/main-v4-visual-upload-recovery.cjs
+      - name: Visual model, authorized API and original-byte contract regression
+        run: |
+          node tests/main-v4-visual-entry-completeness.cjs
+          node tests/visual-score-v3.cjs
+          node tests/main-v4-product-visual-batches.cjs
+          node tests/main-v4-api-review-formal-joint.cjs
+          node tests/main-v4-api-terminal-audit-joint.cjs
+          node tests/m148-photo-evidence-sync.cjs
+          node tests/m148-learned-upload-rule-productization.cjs
+          node tests/m148-yandex-tr-recovery-gallery-contract.cjs
+      - name: Bookmark, learner and gallery cross-module regression
+        run: |
+          node tests/main-v4-bookmark-dispatch-current-joint.cjs
+          node tests/main-v4-bookmark-gallery-bridge.cjs
+          node tests/main-v4-collection-gallery-joint.cjs
+          node tests/main-v4-gallery-generation-joint.cjs
+          node tests/main-v4-learner-navigation.cjs
+          node tests/m153-bookmark-search-history.cjs
+          node tests/m153-bookmark-collection-identity.cjs
+          node tests/m160-bookmark-tree-selection.cjs
+      - name: Set up Python for real Chromium regression
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright Chromium runtime
+        run: |
+          python -m pip install --disable-pip-version-check playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Real Chromium page extraction and gallery integration
+        run: python tests/ad-chromium-page-extraction.py
+      - name: Python Guard syntax and self-test (full V4 source admission is a separate gate)
+        run: |
+          python -m py_compile tools/main_integration_guard.py
+          python tools/main_integration_guard.py --self-test
+      - name: Full V4 source admission Guard
+        run: |
+          python tools/main_integration_guard.py HEAD
+  full-v4-ui-dom-regression:
+    name: Seven-page V4 UI and offline DOM regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      JINGSOU_UI_EVIDENCE: ${{ github.workspace }}/jingsou-ui-review
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare browser for offline product UI integration
+        run: |
+          python -m pip install --disable-pip-version-check playwright
+          python -m playwright install --with-deps chromium
+          mkdir -p "$JINGSOU_UI_EVIDENCE"
+          if [ ! -x /usr/bin/chromium ]; then
+            executable="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+            test -x "$executable"
+            sudo ln -s "$executable" /usr/bin/chromium
+          fi
+      - name: Original Python DOM and host scope checks
+        run: |
+          python tests/ad-original-python-dom.py
+          python tests/host-scope-icon-dom.py
+      - name: Yandex entry ambiguity and exact selector regression
+        run: python tests/main-v4-yandex-entry-ambiguity-dom.py
+      - name: Bookmark gallery handoff and Resource Hub browser DOM
+        run: |
+          python tests/main-v4-bookmark-gallery-bridge-dom.py
+          python tests/host-bug008-brand-dom.py
+          python tests/bookmark-browser-hub-dom.py
+      - name: Unified engine manager on both actual settings pages
+        run: python tests/main-v4-group-registry-product-dom.py
+      - name: Learner recorder, marker toolbar and stage layout
+        run: |
+          python tests/g-action-chain-dom.py
+          python tests/main-v4-learner-toolbar-dom.py
+          JINGSOU_CHROMIUM=/usr/bin/chromium python tests/main-v4-learner-stage-layout-dom.py
+          python tests/main-v4-product-marker-integrity-dom.py
+      - name: Eight-stage learning, trial and formal execution DOM integration
+        run: |
+          failed=0
+          run_case() {
+            local label="$1"; shift
+            echo "::group::BML $label"
+            local rc=0
+            "$@" || rc=$?
+            echo "::endgroup::"
+            echo "BML_RESULT $label exit=$rc"
+            if [ "$rc" -ne 0 ]; then failed=1; fi
+          }
+          run_case preflight python tests/bml-workflow-preflight-dom.py
+          run_case trial python tests/bml-workflow-trial-dom.py
+          run_case formal-get env WF_POST=0 WF_PAGE=0 python tests/bml-workflow-v4-formal-dom.py
+          run_case formal-post-pagination env WF_POST=1 WF_PAGE=1 python tests/bml-workflow-v4-formal-dom.py
+          run_case post-boundary python tests/bml-workflow-v5-post-boundary-dom.py
+          run_case post-native-https python tests/bml-workflow-v5-post-dom.py
+          exit "$failed"
+      - name: Four-panel navigation and candidate-to-resource product flow
+        run: |
+          python tests/main-v4-four-panel-product-dom.py
+          python tests/v4-imu-discovery-dom.py
+      - name: Recording pause and current-gallery identity interaction
+        run: |
+          python tests/main-v4-product-recording-pause-dom.py
+          python tests/main-v4-product-hd-context-dom.py
+      - name: Offline actual Chromium popup worker and gallery smoke
+        run: python tests/ad-chromium-original-search.py
+      - name: Native Chromium webpage extraction transaction and gallery identity
+        run: |
+          python tests/ad-chromium-page-extraction.py
+          python tests/v4-r13-extraction-dom.py
+      - name: Native Chromium bookmark history and download verification
+        run: |
+          python tests/main-v4-bookmark-history-native-storage.py
+          python tests/history-native-probe.py --bundled | tee "$RUNNER_TEMP/jingsou-native-history.log"
+          python tests/download-verification-fence.py --bundled
+      - name: Check seven offline visual review captures and exact source identity
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root=Path(os.environ['JINGSOU_UI_EVIDENCE'])
+          for i in range(1,8):
+              ui=f'UI-{i:02}'
+              meta=json.loads((root/f'{ui}.json').read_text())
+              assert meta['ui']==ui and meta['testedMergeSha']==os.environ['GITHUB_SHA'] and meta['sourceHeadSha']==os.environ['JINGSOU_PR_HEAD'] and meta['visualAcceptance']=='NOT_RUN'
+              for label in ['desktop','narrow']:
+                  image=(root/f'{ui}-{label}.png').read_bytes()
+                  assert len(image)>1000 and image[:8] == bytes([137,80,78,71,13,10,26,10]), ui
+          print('Seven offline fixture pages captured at two viewport sizes; not visual or Windows acceptance.')
+          PY
+      - name: Retain offline UI and native-history evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-v4-ui-dom-evidence-${{ github.sha }}
+          path: |
+            ${{ github.workspace }}/jingsou-ui-review/
+            ${{ runner.temp }}/jingsou-native-history.log
+            ${{ runner.temp }}/jingsou-original-python-dom.json
+          if-no-files-found: warn
+          retention-days: 14

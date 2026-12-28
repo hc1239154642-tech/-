@@ -273,7 +273,7 @@
       "source": "a9fa428183a10904776c006f4e1ef512e681a776",
       "path": "docs/PR48-CONSOLIDATED-REVIEW-2026-12-03.md",
       "sha": "75b19c85faa6058e730c8b1a95bf97de46534056",
-      "dest": "docs/legacy/branch-assets-b01/75b19c85faa6058e730c8b1a95bf97de46534056/docs/PR48-CONSOLIDATED-REVIEW-2026-12-03.md"
+      "dest": "docs/PR48-CONSOLIDATED-REVIEW-2026-12-03.md"
     }
   ],
   "probeSource": "e0dc50053dd254284356a21578eb93d1672bc681 (13 absent historical probe/test scripts preserved by original branch; not deployed into current test runner)"

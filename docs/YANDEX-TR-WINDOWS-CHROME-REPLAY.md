@@ -33,13 +33,13 @@ python tools/prepare_yandex_tr_97case_manifest.py --input-image <images-root>\in
 
 ## C. 回执与核验
 
-将 Windows Chrome 回执按 `tests/fixtures/yandex-tr-97-cases/replay.schema.json` 组织，保存到单独的证据目录；不要写入 Cookie、令牌、完整个人路径或账号信息。
+将 Windows Chrome 回执按 `tests/fixtures/yandex-tr-97-cases/replay.schema.json` 的 v2 结构组织，保存到单独的证据目录；不要写入 Cookie、令牌、完整个人路径或账号信息。回执必须包含 Windows/Chrome 类别、带时区 runAt、可信构建 commit/扩展版本/安装包 SHA-256、实际上传输入 SHA-256，以及至少两份相对路径证据文件及其 SHA-256。
 
 ```powershell
-python tools/yandex_tr_97case_replay.py --manifest <manifest.json> --images-root <images-root> --receipt <replay.json> --output <validation.json> --browser-version "<Chrome version>" --extension-version "<extension version>"
+python tools/yandex_tr_97case_replay.py --manifest <manifest.json> --images-root <images-root> --receipt <replay.json> --archive <installed-candidate.zip> --expected-commit <trusted-build-commit> --expected-extension-version "<trusted-build-version>" --expected-archive-sha256 <trusted-build-archive-sha256> --output <validation.json> --browser-version "<Chrome version>"
 ```
 
-通过条件：真实回执完成、TR 路由已确认、一个初始上传加至多一次受控恢复、零重复上传、97 张 cardKey 与 image SHA-256 完全对应、galleryTaskId 等于 taskId。任何缺失素材或回执为 BLOCKED；证据冲突、重复上传或身份不匹配为 FAIL。
+结构校验 PASS 只表示字段、身份声明、原始素材、安装包摘要和证据文件字节一致；报告仍固定 `accepted=false` / `PENDING_MANUAL_REVIEW`，必须由人工核验真实 Windows Chrome 操作、证据真实性和现场身份后另行确认。结构校验不能证明素材来自那次历史搜索，也不能把合成夹具或新搜索结果当成原始 97 张历史语料。缺失素材/证据为 BLOCKED；证据冲突、重复上传或候选身份不匹配为 FAIL。
 
 ## D. 不可替代的实机证据
 
@@ -48,3 +48,22 @@ python tools/yandex_tr_97case_replay.py --manifest <manifest.json> --images-root
 - file input 的 files.length 不代表服务器接收成功。
 - 结果页出现不代表图库归属正确。
 - 97 张数量相同不代表 97 张历史卡片身份和原图相同。
+
+## E. 候选构建与实机验收解耦（2026-12-23）
+
+不得通过把真实站点验收变量预先设为 verified 来解锁普通 TEST-ONLY 交付工作流。为消除“先有安装包才能实机验收、先有实机验收才允许生成安装包”的循环，新增独立的手动工作流：
+
+`.github/workflows/windows-host-validation-candidate.yml`
+
+执行约束：
+
+1. 仅允许 `workflow_dispatch`，必须显式输入 PR #102 当前 HEAD 的完整 40 位 commit SHA。
+2. 工作流重新读取 PR #102，要求 PR 仍为 OPEN 且输入 SHA 与当前 head.sha 完全相等。
+3. 等待同一 SHA 的 Main V4 initial integration admission、Download evidence consistency regression、Workflow syntax audit 全部完成；任一失败、跳过、缺 job 或非成功均阻断。
+4. 只 checkout 输入的精确 SHA，构建 runtime-only 候选 ZIP，并校验 BUILD-IDENTITY、manifest 版本、源码 commit、ZIP CRC 和排除目录。
+5. 产物名称固定为 `WINDOWS-HOST-CANDIDATE`，身份报告明确 `distributable=false`、`release=false`、`real_host_acceptance=NOT_RUN`；Artifact 保留 1 天。
+6. 此候选只用于 Windows Chrome 真实站点验收及回执生成，不是 TEST-ONLY 交付包，不得发布、合并或对外分发。
+7. 实机回执必须记录候选 ZIP 的真实 SHA-256 和精确源码 SHA。实机回执结构校验通过后仍为 `PENDING_MANUAL_REVIEW`，人工核验前不得宣称验收完成。
+
+因此，自动化准入通过后可单独启动短期候选构建；真实站点验收通过并完成独立人工复核后，才允许原有 admission-gated TEST-ONLY 工作流进入交付构建。该流程不改变真实站点验收标准，也不把候选构建当作实机证据。
+

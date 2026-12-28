@@ -1,6 +1,6 @@
 """Regression: learning workbench five-stage layout, responsive navigation and compact panels."""
 from pathlib import Path
-import os, re
+import os, re, json
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -35,9 +35,26 @@ with sync_playwright() as p:
     assert page.locator("#learnerAttachmentInput").get_attribute("multiple") is not None
     assert page.locator("#learnerAttachmentList").evaluate("e => getComputedStyle(e).display === 'grid'")
     assert page.locator("#learnerControlHint").is_visible()
+    page.locator("#learnerRuleHistoryPanel").evaluate("e => e.open=true")
+    page.locator("#workflowStepList").evaluate("""e=>{for(let i=0;i<8;i++){const b=document.createElement('button');b.textContent='节点 '+i;e.append(b)}}""")
+    assert page.locator(".workflow-review-workspace").evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===2")
+    assert page.locator("#workflowStepList button").count()==8
+    evidence = os.environ.get("JINGSOU_UI_EVIDENCE")
+    if evidence:
+        dest = Path(evidence); dest.mkdir(parents=True, exist_ok=True)
+        page.set_viewport_size({"width": 1440, "height": 900})
+        page.evaluate("()=>scrollTo(0,0)")
+        page.screenshot(path=str(dest / "UI-07-desktop.png"), animations="disabled", timeout=15000)
     page.set_viewport_size({"width": 390, "height": 844})
+    assert page.locator(".workflow-review-workspace").evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===1")
+    assert page.locator(".learner-stage-panel > summary small").first.evaluate("e=>getComputedStyle(e).whiteSpace==='normal'")
+    assert page.locator(".learner-main").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
     mobile_columns = nav.evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length")
     assert mobile_columns == 2, f"expected two mobile columns, got {mobile_columns}"
+    if evidence:
+        page.evaluate("()=>scrollTo(0,0)")
+        page.screenshot(path=str(dest / "UI-07-narrow.png"), animations="disabled", timeout=15000)
+        (dest / "UI-07.json").write_text(json.dumps({"ui":"UI-07","scope":"offline-html-css-eight-step-fixture","fixture":"five-stage navigation and eight static review steps","testedMergeSha":os.environ.get("GITHUB_SHA"),"sourceHeadSha":os.environ.get("JINGSOU_PR_HEAD"),"manifest":json.loads((root / "manifest.json").read_text(encoding="utf-8"))["version"],"visualAcceptance":"NOT_RUN","viewports":[[1440,900],[390,844]]},ensure_ascii=False,indent=2),encoding="utf-8")
     print("PASS five-stage navigation, collapsed recording/marker panels and responsive layout", flush=True)
     browser.close()
 print("TOTAL 1 learner-stage layout DOM regression PASS; local HTML/CSS only")

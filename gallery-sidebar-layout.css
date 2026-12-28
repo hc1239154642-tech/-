@@ -1,14 +1,19 @@
-/* v1.20: keep the eight left-sidebar actions in a stable 2-column × 4-row grid. */
-.source-card .source-actions{
+/* Eight primary gallery actions stay visible; detailed evidence checks remain grouped under Validation Records. */
+.source-card .source-actions,.source-card .source-search-actions,.source-card .source-evidence-maintenance-actions{
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
-  grid-template-rows:repeat(4,44px);
   grid-auto-flow:row;
   align-items:stretch;
   gap:8px;
   width:100%;
 }
-.source-card .source-actions>button{
+.source-card .source-actions{grid-template-rows:repeat(3,44px);}
+.source-card .source-search-actions{grid-template-rows:repeat(2,38px);margin-top:12px;}
+.source-card .source-search-actions>button{height:38px;min-height:38px;}
+.source-card .source-evidence-maintenance{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px;background:#fafbff;}
+.source-card .source-evidence-maintenance summary{cursor:pointer;font-weight:600;color:var(--muted);}
+.source-card .source-evidence-maintenance-actions{margin-top:8px;}
+.source-card .source-actions>button,.source-card .source-search-actions>button,.source-card .source-evidence-maintenance-actions>button{
   display:flex;
   align-items:center;
   justify-content:center;
@@ -30,7 +35,7 @@
 @media(max-width:650px){
   .source-card .source-actions{
     grid-template-columns:repeat(2,minmax(0,1fr));
-    grid-template-rows:repeat(4,44px);
+    grid-template-rows:repeat(3,44px);
   }
 }
 
@@ -57,3 +62,38 @@
 #engineStrip .engine-tile:is([data-status="pending"],[data-status="continuing"])::after{background:#168bff}
 #engineStrip .engine-tile:is([data-status="site-unreachable"],[data-status="verification-required"],[data-status="interrupted"])::after{background:#e5484d}
 #engineStrip .engine-tile[data-status="saved-results"]::after{background:#64748b}
+
+
+/* Eight primary actions share one aligned 4-row by 2-column grid. */
+.source-card .source-primary-actions{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(4,44px);
+  grid-auto-flow:row;
+  align-items:stretch;
+  gap:8px;
+  width:100%;
+}
+.source-card .source-primary-actions>.source-search-actions,
+.source-card .source-primary-actions>.source-actions{display:contents;}
+.source-card .source-primary-actions button{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  height:44px;
+  margin:0;
+  padding:4px 6px;
+  text-align:center;
+  line-height:1.3;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+@media(max-width:650px){
+  .source-card .source-primary-actions{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:repeat(4,44px);
+  }
+}

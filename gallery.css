@@ -29,6 +29,10 @@
 .item-info .verify-original-button:hover,.item-info .associated-info:hover{text-decoration:underline}
 .item-info .associated-info:focus-visible{outline:2px solid #3769c8;outline-offset:2px}
 .item-info .verify-original-button:disabled{opacity:.55;cursor:wait}
+.item-info .image-source-link{display:inline-flex;align-items:center;max-width:100%;padding:0;border:0;background:transparent;color:#4252b5;font-size:11px;line-height:1.35;text-decoration:none;white-space:nowrap;cursor:pointer}
+.item-info .image-source-link:hover{text-decoration:underline}
+.item-info .image-source-link:focus-visible{outline:2px solid #3769c8;outline-offset:2px}
+.item-info .image-action-unavailable{display:inline-flex;align-items:center;max-width:100%;color:#777b91;font-size:11px;line-height:1.35;white-space:normal}
 .item-info .verify-original-button:focus-visible{outline:2px solid #3769c8;outline-offset:2px}
 
 /* Search previews retain natural aspect ratio: UI scaling never replaces original URLs. */
@@ -210,7 +214,7 @@
 
 .rotation-tools:not([hidden]){display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:6px 0}.rotation-tools button{font-size:12px;padding:5px 7px}.rotation-tools input{width:54px;max-width:65px}.rotation-tools label{font-size:12px}.rotation-tools[hidden]{display:none!important}
 .engine-section .section-title{display:block;margin-bottom:5px}.engine-section .section-title b{display:block;white-space:nowrap}.engine-section .section-title span{display:block;line-height:1.4;font-size:11px;overflow-wrap:anywhere}
-#engineStripMode{width:100%;padding:5px;border:1px solid var(--line);border-radius:6px;margin:3px 0 7px;background:#fff;color:var(--text);font-size:12px}
+#engineStripMode,#engineStripCategory{width:100%;padding:5px;border:1px solid var(--line);border-radius:6px;margin:3px 0 7px;background:#fff;color:var(--text);font-size:12px}
 #engineStrip{display:block}.engine-folder{border:1px solid var(--line);border-radius:7px;padding:5px;margin:4px 0}.engine-folder summary{cursor:pointer;font-size:12px;line-height:1.5;overflow-wrap:anywhere}.engine-folder .engine-folder{border:0;border-top:1px solid var(--line);margin:4px 0 0;padding:4px 0}.engine-folder-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:4px 0}.engine-folder-grid .engine-tile{max-height:53px;min-width:0}.engine-folder-grid .engine-tile img{max-width:30px;max-height:30px}
 /* Optional page budget; no background image blocking. */
 .budget-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;padding:3px 0}.budget-bar [hidden]{display:none!important}#localHdDialog p{overflow-wrap:anywhere}#localHdDialog button{margin:3px}
@@ -218,7 +222,9 @@
 /* BUG-008 R3: brand cards, user-managed group headings, explicit region expansion. */
 .engine-controls{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:8px 0}
 #engineStripSearch{min-width:0;flex:1 1 125px;width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--text);font-size:12px}
-.engine-controls #engineStripMode{flex:1 1 112px;width:auto;min-width:0;margin:0;padding:7px 4px}
+.engine-controls #engineStripMode,.engine-controls #engineStripCategory{flex:1 1 112px;width:auto;min-width:0;margin:0;padding:7px 4px}
+#engineStrip .engine-folder-actions{display:flex;justify-content:flex-end;margin:3px 0 7px}
+#engineStrip .engine-folder-open{font-size:11px;padding:4px 9px;border:1px solid var(--line);border-radius:6px;background:var(--surface,#fff);color:var(--text);cursor:pointer}
 #engineStrip .engine-folder{border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 0;margin:0}
 #engineStrip .engine-folder summary{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:650;list-style:none;min-height:26px}
 #engineStrip .engine-folder summary::-webkit-details-marker{display:none}
@@ -255,3 +261,19 @@
 
 /* The component display rule must not override the semantic hidden attribute. */
 .empty-state[hidden]{display:none!important}
+
+.saved-source-panel .saved-source-tile{display:block;width:100%;min-height:34px;aspect-ratio:auto;margin:4px 0;padding:5px 18px 5px 8px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}.saved-source-panel>p{margin:3px 2px 5px;font-size:12px}
+
+.metadata-candidate-badge{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:2px 6px;border:1px solid #e8c98f;border-radius:4px;background:#fff7e8;color:#80520a!important;font-size:10px!important;font-weight:600;white-space:normal!important;line-height:1.35}
+
+#resumePageCollection{margin:0 0 0 10px;padding:5px 10px;border:1px solid var(--brand);border-radius:7px;background:#fff;color:var(--brand);font-size:12px;font-weight:600;cursor:pointer}#resumePageCollection:disabled{opacity:.55;cursor:wait}#resumePageCollection[hidden]{display:none}
+
+/* Persistent task command menu beside the result filter. */
+.header-actions{display:flex;align-items:center;gap:8px;min-width:0}.gallery-command-menu{position:relative;flex:0 0 auto}.gallery-command-toggle{height:34px;padding:0 12px;border:1px solid var(--line);border-radius:7px;background:#fff;color:#4b4f69;font-weight:650;white-space:nowrap;cursor:pointer}.gallery-command-toggle[aria-expanded="true"]{border-color:var(--brand)}.gallery-command-popover{position:absolute;z-index:40;top:calc(100% + 8px);right:0;width:min(330px,calc(100vw - 24px));padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 12px 32px #20213b24}.gallery-command-popover[hidden]{display:none}.gallery-retry-queue-controls{display:grid;gap:8px}.gallery-retry-queue-controls [role="status"]{color:var(--muted);font-size:12px;line-height:1.45}.gallery-retry-queue-controls button{min-height:34px;padding:6px 10px;border:1px solid #d9dceb;border-radius:7px;background:#fff;color:var(--text);text-align:left;cursor:pointer}.gallery-retry-queue-controls button.is-command-disabled,.gallery-retry-queue-controls button:disabled{border-color:#e5e7eb;background:#e9eaed;color:#8b9099;cursor:not-allowed;opacity:1}.gallery-retry-queue-controls button.is-command-enabled:not(:disabled){border-color:#d7dce5;background:#fff;color:#20213b}.gallery-retry-queue-controls button:focus-visible,.gallery-command-toggle:focus-visible{outline:2px solid var(--brand);outline-offset:2px}@media(max-width:900px){.header-actions{gap:5px}.gallery-command-toggle{padding:0 8px;font-size:12px}}
+
+/* First-level queue commands stay beside the filter; no popover interaction. */
+.gallery-retry-queue-controls-inline{display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;flex-wrap:nowrap}
+.gallery-retry-queue-controls-inline [role="status"]{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gallery-retry-queue-controls-inline button{height:34px;min-height:34px;padding:0 9px;text-align:center;white-space:nowrap}
+@media(max-width:1100px){.gallery-retry-queue-controls-inline [role="status"]{display:none}}
+@media(max-width:900px){.header-actions{flex-wrap:wrap}.gallery-retry-queue-controls-inline{order:3;flex-basis:100%;flex-wrap:wrap}.gallery-retry-queue-controls-inline button{flex:1 1 auto}}

@@ -23,7 +23,7 @@ async function main(){const key='galleryTask:T',first={taskId:'T',createdAt:100,
  const cancelled={...job,status:'cancelled',updatedAt:103};await P.upsert(storage,L,cancelled,'worker-b',{now:103});
  const retry={...job,status:'running',updatedAt:104};await A.rejects(P.upsert(storage,L,retry,'worker-b',{now:104}),/TRANSITION_REJECTED/);
  state=await P.upsert(storage,L,retry,'worker-b',{now:104,explicitBatchRetry:true});A.equal(state.entries[0].status,'running');A.equal(state.entries[0].workerId,'worker-b');ck('only explicit cancelled batch retry permits restart of index');
- await P.upsert(storage,L,cancelled,'worker-b',{now:105});await A.rejects(P.upsert(storage,L,{...retry,createdAt:2},'worker-b',{now:106,explicitBatchRetry:true}),/ID_CONFLICT/);ck('explicit retry does not bypass generation check');
+ await A.rejects(P.upsert(storage,L,cancelled,'worker-c',{now:105}),/LEASE_HELD/);await P.upsert(storage,L,cancelled,'worker-b',{now:105});state=await P.list(storage,{now:105});A.equal(state.entries[0].status,'cancelled');A.equal(state.entries[0].workerId,null);await A.rejects(P.upsert(storage,L,{...retry,createdAt:2},'worker-b',{now:106,explicitBatchRetry:true}),/ID_CONFLICT/);ck('owning worker may release its lease; foreign worker cannot; retry keeps generation fence');
  console.log('TOTAL',n,'PASS; actual modules, simulated storage and locks');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

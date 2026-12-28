@@ -171,7 +171,11 @@ const R=require('../visual-v4/api-review.js');
  assert.match(bg,/ORIGINAL_TASK_GROUP_AMBIGUOUS/);
  assert.match(bg,/TASK_GROUP_REBUILD_FAILED/);
  assert.match(bg,/collectorGroups\.set\(taskId,groupId\)/);
- assert.match(bg,/chrome\.tabs\.group\(\{tabIds:\[tab.id\]\}\)/);
+ assert.match(bg,/if\(!original\|\|!Number\.isInteger\(original\.windowId\)\)/);
+ assert.match(bg,/if\(groups\.size===0&&knownGroup\)[\s\S]*return \{groupId:null,windowId:Number\.isInteger\(windowId\)\?windowId:null\}/);
+ assert.match(bg,/chrome\.tabs\.group\(\{tabIds:\[tab\.id\],groupId\}\)/);
+ assert.match(bg,/groupId=await chrome\.tabs\.group\(\{tabIds:\[tab\.id\]\}\)/);
+ assert.doesNotMatch(bg,/windowId:Number\.isInteger\(windowId\)\?windowId:knownGroup\.windowId/);
  assert.doesNotMatch(bg,/原搜索群组已关闭，未创建新群组/);
 
  // BUG-008: API calls carry request/response events into the independent ledger.

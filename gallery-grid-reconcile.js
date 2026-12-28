@@ -22,6 +22,7 @@ function signature(image,index){
    image?.originalVerificationFailure||"",image?.originalVerificationCandidateKey||"",image?.originalVerificationInputKey||"",
    // Evidence can change without URL, dimensions or score changing.
    image?.originalByteEvidence??null,image?.originalBytesVerified===true,
+   image?.assetId??null,
    image?.photoEvidenceSyncStatus||"",image?.photoEvidenceId||"",
    list(image?.learnerComparisons),
    image?.originalLinkStatus||"",image?.originalSource||"",image?.sourceEngine||"",

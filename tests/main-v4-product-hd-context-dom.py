@@ -3,7 +3,7 @@ from pathlib import Path
 import base64, hashlib, os
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
-src=Path(os.environ.get('GALLERY_SOURCE',root/'gallery.js')).read_text();script=src[src.index('function showLocalHdBatch('):src.index('function searchLocalHdSelected(')]
+src=Path(os.environ.get('GALLERY_SOURCE',root/'gallery.js')).read_text();script=src[src.index('function showLocalHdBatch('):src.index('let feedbackDraft=null;')]
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('JINGSOU_CHROMIUM') or None,args=['--no-sandbox']);page=b.new_page();page.set_default_timeout(4000);page.route('**/*',lambda r:r.abort());page.set_content('<body></body>')
  for f in ['resource/identity.js','gallery-quality.js','gallery-hd-rules.js']:page.add_script_tag(content=(root/f).read_text())

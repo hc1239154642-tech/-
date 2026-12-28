@@ -7,6 +7,7 @@ does not download, synthesize, or infer any missing historical image or identity
 from __future__ import annotations
 import argparse, csv, hashlib, json, re
 from pathlib import Path, PurePosixPath
+from output_path_safety import atomic_write_text
 
 EXPECTED_BYTES=418330
 EXPECTED_CARDS=97
@@ -59,6 +60,9 @@ def build(input_image:Path,cards_csv:Path,images_root:Path):
       "resultCards":cards
     }
 
+def write_manifest(output:Path,pack:dict,input_paths):
+ atomic_write_text(output,json.dumps(pack,ensure_ascii=False,indent=2)+"\n",input_paths)
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--input-image",type=Path,required=True,help="the exact original 418330-byte historical input image")
@@ -69,10 +73,8 @@ def main():
     if a.input_image.resolve().parent!=a.images_root.resolve():
         raise ValueError("original input image must be stored directly inside images-root")
     pack=build(a.input_image,a.cards_csv,a.images_root)
-    a.output.parent.mkdir(parents=True,exist_ok=True)
-    tmp=a.output.with_suffix(a.output.suffix+".tmp")
-    tmp.write_text(json.dumps(pack,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    tmp.replace(a.output)
+    inputs=[a.input_image,a.cards_csv]+[a.images_root/row["imageFile"] for row in pack["resultCards"]]
+    write_manifest(a.output,pack,inputs)
     print(json.dumps({"manifest":str(a.output),"inputBytes":EXPECTED_BYTES,"resultCards":len(pack["resultCards"]),"inputSha256":pack["inputImage"]["sha256"]},ensure_ascii=False))
     return 0
 

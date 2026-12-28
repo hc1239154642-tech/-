@@ -29,5 +29,48 @@ async function run(engine,url,candidates){let advanced=0,navigated=0,policySeen=
  await test('visited destination is rejected to prevent loops',()=>A.equal(S.nextPage(base,[{href:next,next:true}],[next]),null));
  await test('URL fragment is stripped before duplicate identity comparison',()=>A.equal(S.nextPage(base,[{href:next+'#page',next:true}]),next));
  await test('credential-bearing next link is rejected',()=>A.equal(accepted({href:'https://user:pass@site.example/search?q=tree&page=2',next:true}),null));
+ await test('rotating CDN signatures do not split the same image identity',()=>{
+  const oldUrl='https://cdn.example/a.jpg?X-Amz-Signature=old&X-Amz-Date=1&width=1200';
+  const newUrl='https://cdn.example/a.jpg?X-Amz-Signature=new&X-Amz-Date=2&width=1200';
+  A.equal(S.identity({originalCandidateUrl:oldUrl}),S.identity({originalCandidateUrl:newUrl}));
+ });
+ await test('non-auth image transforms remain distinct in identity',()=>{
+  A.notEqual(S.identity({url:'https://cdn.example/a.jpg?width=800&sig=old'}),
+   S.identity({url:'https://cdn.example/a.jpg?width=1200&sig=new'}));
+ });
+ await test('credential-bearing image identities fail closed',()=>A.equal(S.identity({url:'https://user:pass@cdn.example/a.jpg'}),''));
+
+ await test('fresh signed primary candidate refreshes even when normalized candidate history is unchanged',()=>{
+  const oldUrl='https://cdn.example/a.jpg?X-Amz-Signature=old&width=1200';
+  const freshUrl='https://cdn.example/a.jpg?X-Amz-Signature=fresh&width=1200';
+  const seed=S.mergePageResults([],[{url:'https://cdn.example/thumb.jpg',originalCandidateUrl:oldUrl,
+   originalCandidateUrls:[oldUrl,freshUrl],sourcePage:'https://site.example/page1'}],1,'google');
+  const update=S.mergePageResults(seed.items,[{url:'https://cdn.example/thumb.jpg',originalCandidateUrl:freshUrl,
+   originalCandidateUrls:[oldUrl,freshUrl],sourcePage:'https://site.example/page1'}],2,'google');
+  A.equal(update.items.length,1);
+  A.equal(update.items[0].originalCandidateUrl,freshUrl);
+  A.deepEqual(update.items[0].originalCandidateUrls,[freshUrl]);
+ });
+ await test('preview-only pagination updates cannot pollute an explicit original candidate pool',()=>{
+  const thumb='https://cdn.example/thumb.jpg',original='https://cdn.example/original.jpg';
+  const first=S.mergePageResults([],[{url:thumb,originalCandidateUrls:[original],sourcePage:'https://site.example/page1'}],1,'google');
+  const second=S.mergePageResults(first.items,[{url:thumb,originalCandidateUrls:[],sourcePage:'https://site.example/page2'}],2,'google');
+  A.equal(second.items.length,1);A.deepEqual(second.items[0].originalCandidateUrls,[original]);
+ });
+ await test('malformed and non-http resource URLs never become replay identities',()=>{
+  A.equal(S.identity({url:'javascript:alert(1)'}),'');
+  A.equal(S.identity({url:'not a URL'}),'');
+  A.equal(S.identity({url:'https://user:pass@cdn.example/a.jpg'}),'');
+ });
+ await test('pagination merge deduplicates signed candidate URLs and keeps the freshest fetch URL',()=>{
+  const oldUrl='https://cdn.example/a.jpg?X-Amz-Signature=old&width=1200';
+  const newUrl='https://cdn.example/a.jpg?X-Amz-Signature=new&width=1200';
+  const first=S.mergePageResults([],[{url:'https://cdn.example/thumb.jpg',originalCandidateUrl:oldUrl,originalCandidateUrls:[oldUrl],sourcePage:'https://site.example/page1'}],1,'google');
+  const second=S.mergePageResults(first.items,[{url:'https://cdn.example/thumb.jpg',originalCandidateUrl:newUrl,originalCandidateUrls:[newUrl],sourcePage:'https://site.example/page2'}],2,'google');
+  A.equal(second.items.length,1);A.equal(second.items[0].originalCandidateUrl,newUrl);
+  A.ok(second.items[0].originalCandidateUrls.includes(newUrl));A.equal(second.items[0].originalCandidateUrls.includes(oldUrl),false);
+  A.deepEqual(second.items[0].sourcePages,['https://site.example/page1','https://site.example/page2']);
+ });
+
  console.log('TOTAL',pass,'PASS',fail,'FAIL');if(fail)process.exitCode=1;
 })().catch(e=>{console.error(e);process.exitCode=1;});

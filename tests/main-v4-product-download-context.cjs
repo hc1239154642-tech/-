@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs'),A=require('node:assert/strict');
 async function exercise(source,assert){
+ const generationHelper=source.slice(source.indexOf('function galleryGenerationValue('),source.indexOf('function captureGalleryGeneration('));
   const start=source.indexOf('async function downloadSelected() {'),end=source.indexOf('async function searchSelected()',start),helper=source.lastIndexOf('function captureDownloadContext(',start);
   const code=source.slice(helper<0?start:helper,end);
   const a={resultId:'a',url:'https://images.example/a.jpg',sourcePage:'https://site.example/a',title:'before'};
@@ -9,9 +10,9 @@ async function exercise(source,assert){
     const state={taskId:'T',taskCreatedAt:7,images:[clone(a)],selected:new Set(['a'])};
     let disk={taskId:'T',createdAt:7,images:[clone(a)]};
     const sent=[],nodes={'#preferOriginal':{checked:true},'#downloadMethod':{value:mode},'#downloadFormat':{value:'original'},'#download':{},'#summary':{textContent:''}};
-    const Q={comparisonCardIdentity:x=>JSON.stringify([x.resultId,x.url,x.originalUrl??null]),currentComparisonCard(rows,id,identity){if(!Array.isArray(rows))return null;const found=rows.filter(x=>x.resultId===id);return found.length===1&&this.comparisonCardIdentity(found[0])===identity?found[0]:null;}};
+    const Q={comparisonCardIdentity:x=>JSON.stringify([x.resultId,x.url,x.originalUrl??null]),currentComparisonCard(rows,id,identity){if(!Array.isArray(rows))return null;const found=rows.filter(x=>x.resultId===id);return found.length===1&&this.comparisonCardIdentity(found[0])===identity?found[0]:null;},readGalleryDownloadEvidence:async(_storage,_locks,ctx)=>{mutate?.(state,disk,'get');return ctx.current()&&disk.taskId===ctx.taskId&&disk.createdAt===ctx.createdAt?{snapshot:disk,photoEvidence:[]}:null},photoEvidenceMatchesImage:()=>false};
     const chrome={storage:{local:{set:async()=>{if(mutate)mutate(state,disk,'set')},get:async()=>{if(mutate)mutate(state,disk,'get');return {'galleryTask:T':disk}}}},runtime:{sendMessage:async m=>{sent.push(m);if(afterSend)afterSend(state);return {ok:true,queued:1,total:1}}}};
-    const run=new Function('state','$','resultSelectionId','chooseQualityDownload','getImageSourcePage','JingSouGalleryQuality','chrome','confirm','exportDownloadLinks','sendToFluxDown',code+'\nreturn downloadSelected;')(state,id=>nodes[id],x=>x.resultId||x.url,x=>({url:x.originalUrl||x.url,quality:'preview-only',confirmed:false}),x=>x.sourcePage,Q,chrome,()=>true,d=>sent.push({type:'links',d}),d=>sent.push({type:'fluxdown',d}));
+    const run=new Function('state','$','resultSelectionId','chooseQualityDownload','getImageSourcePage','JingSouGalleryQuality','chrome','confirm','exportDownloadLinks','sendToFluxDown','navigator',generationHelper+'\n'+code+'\nreturn downloadSelected;')(state,id=>nodes[id],x=>x.resultId||x.url,x=>({url:x.originalUrl||x.url,quality:'preview-only',confirmed:false}),x=>x.sourcePage,Q,chrome,()=>true,d=>sent.push({type:'links',d}),d=>sent.push({type:'fluxdown',d}),{locks:{}});
     return {run,state,disk,sent,nodes};
   }
   const cases=[
@@ -41,6 +42,7 @@ async function exercise(source,assert){
 }
 
 async function exerciseSingle(source,assert){
+ const generationHelper=source.slice(source.indexOf('function galleryGenerationValue('),source.indexOf('function captureGalleryGeneration('));
   const a=source.indexOf('async function downloadSingleImage('),b=source.indexOf('\nfunction makeLink',a),c=source.indexOf('function captureDownloadContext('),d=source.indexOf('\nasync function downloadSelected',c);
   assert(a>=0&&b>a&&c>=0&&d>c,'single download source missing');
   const code=source.slice(a,b)+'\n'+source.slice(c,d);
@@ -58,9 +60,9 @@ async function exerciseSingle(source,assert){
   for(const [name,mutate,after,count,ok] of cases){
     try{
       const image={resultId:'a',url:'https://example.org/a',sourcePage:'https://example.org/p',title:'old'},state={taskId:'T',taskCreatedAt:7,images:[{...image}]},disk={taskId:'T',createdAt:7,images:[{...image}]},sent=[],summary={textContent:''};
-      const Q={comparisonCardIdentity:x=>JSON.stringify([x.resultId,x.url,x.originalUrl]),currentComparisonCard(rows,id,identity){const found=rows.filter(x=>x.resultId===id);return found.length===1&&this.comparisonCardIdentity(found[0])===identity?found[0]:null}};
+      const Q={comparisonCardIdentity:x=>JSON.stringify([x.resultId,x.url,x.originalUrl]),currentComparisonCard(rows,id,identity){const found=rows.filter(x=>x.resultId===id);return found.length===1&&this.comparisonCardIdentity(found[0])===identity?found[0]:null},readGalleryDownloadEvidence:async(_storage,_locks,ctx)=>{mutate?.(state,disk,'get');return ctx.current()&&disk.taskId===ctx.taskId&&disk.createdAt===ctx.createdAt?{snapshot:disk,photoEvidence:[]}:null},photoEvidenceMatchesImage:()=>false};
       const chrome={storage:{local:{get:async()=>{mutate?.(state,disk,'get');return {'galleryTask:T':disk}}}},runtime:{sendMessage:async m=>{sent.push(m);after?.(state);return {ok:true,queued:1}}}};
-      const run=new Function('state','$','resultSelectionId','chooseQualityDownload','getImageSourcePage','JingSouGalleryQuality','chrome',code+'\nreturn downloadSingleImage')(state,id=>id==='#summary'?summary:{checked:true},x=>x.resultId,x=>({url:x.url,quality:'preview-only',confirmed:false}),x=>x.sourcePage,Q,chrome);
+      const run=new Function('state','$','resultSelectionId','chooseQualityDownload','getImageSourcePage','JingSouGalleryQuality','chrome','navigator',generationHelper+'\n'+code+'\nreturn downloadSingleImage')(state,id=>id==='#summary'?summary:{checked:true},x=>x.resultId,x=>({url:x.url,quality:'preview-only',confirmed:false}),x=>x.sourcePage,Q,chrome,{locks:{}});
       mutate?.(state,disk,'before');
       const result=await run(image,'T',7);
       assert(sent.length===count&&result===ok,name+' wrong dispatch or receipt');
@@ -73,15 +75,20 @@ async function exerciseSingle(source,assert){
 }
 
 async function exerciseCardActions(source,assert){
-  const a=source.indexOf('function captureCardAction('),copy=source.indexOf('async function copyImageLink('),b=source.indexOf('\n// Do not treat a link',copy),c=source.indexOf('    event.preventDefault();event.stopPropagation();',source.indexOf('verifyButton.addEventListener("click", async event=>{')),d=source.indexOf('\n  });',c);
-  assert(copy>=0&&b>copy&&c>=0&&d>c,'card action source missing');
-  const code=source.slice(a>=0?a:copy,b)+'\nasync function verify(event){\n'+source.slice(c,d)+'\n}\nreturn {copyImageLink,verify}';
+ const generationHelper=source.slice(source.indexOf('function galleryGenerationValue('),source.indexOf('function captureGalleryGeneration('));
+  const a=source.indexOf('function captureCardAction('),c=source.indexOf('    event.preventDefault();event.stopPropagation();',source.indexOf('verifyButton.addEventListener("click", async event=>{')),d=source.indexOf('\n  });',c);
+  const maxUrlEnd=source.indexOf('function chooseQualityDownload(',a);
+  assert(a>=0&&maxUrlEnd>a&&c>=0&&d>c,'source/MaxURL action source missing');
+  assert(source.includes('createSourceLink(image,topLeftSource,"来源网址")')&&source.includes('bindCardNavigation(sourceLink,image,cardTaskId,cardCreatedAt,"source",topLeftSource)'),'top-left action opens publisher source URL');
+  assert(source.includes('createUnavailableSourceBadge(image,"来源网址")'),'missing source provenance remains explicitly unavailable');
+  const code=source.slice(a,maxUrlEnd)+'\nasync function verify(event){\n'+source.slice(c,d)+'\n}\nreturn {searchImageMaxUrl,searchImageMaxUrlFor,verify}';
   const cases=[
-    ['copy stable','copy',null,1,0,0],
-    ['copy old generation','copy',(st,d,p)=>{if(p==='before')st.taskCreatedAt=8},0,0,0],
-    ['copy disk changed','copy',(st,d,p)=>{if(p==='read')d.images[0].url='other'},0,0,0],
-    ['copy duplicate','copy',(st,d,p)=>{if(p==='read')d.images.push({...d.images[0]})},0,0,0],
-    ['copy late receipt','copy',(st,d,p)=>{if(p==='copy')st.taskId='other'},1,0,0],
+    ['maxurl stable','maxurl',null,1,0,0],
+    ['maxurl button requires a selected image','maxurl-no-selection',null,0,0,0],
+    ['maxurl clipboard failure still opens','maxurl-copy-fail',null,1,0,0],
+    ['maxurl source-page fallback','maxurl-source',null,0,0,0],
+    ['maxurl no candidate and no source','maxurl-no-links',null,0,0,0],
+    ['maxurl rejects unsafe candidate','maxurl-unsafe',null,0,0,0],
     ['verify stable','verify',null,0,1,1],
     ['verify permission in initial click turn','verify',(st,d,p)=>{if(p==='read')st.readStarted=true;if(p==='permission'&&st.readStarted)throw Error('permission after async storage read')},0,1,1],
     ['verify old generation','verify',(st,d,p)=>{if(p==='before')st.taskCreatedAt=8},0,0,0],
@@ -95,14 +102,17 @@ async function exerciseCardActions(source,assert){
   let passed=0,failed=[];
   for(const [name,mode,mutate,writes,probes,commits] of cases){
     try{
-      const image={resultId:'a',url:'https://example.org/a',originalUrl:'https://example.org/full',engineId:'e'},state={taskId:'T',taskCreatedAt:7,images:[{...image}]},disk={taskId:'T',createdAt:7,images:[{...image}]},summary={textContent:''},originalSize={textContent:''},verifyButton={},counts={writes:0,probes:0,commits:0,lateProgress:0};
+      const image={resultId:'a',url:'https://example.org/a',originalUrl:'https://example.org/full',sourcePage:'https://source.example/page',engineId:'e'},state={taskId:'T',taskCreatedAt:7,images:[{...image}]},disk={taskId:'T',createdAt:7,images:[{...image}]},summary={textContent:''},originalSize={textContent:''},verifyButton={},counts={writes:0,probes:0,commits:0,lateProgress:0};
       const phase=p=>mutate?.(state,disk,p);
       const Q={comparisonCardIdentity:x=>JSON.stringify([x.resultId,x.url,x.originalUrl]),originalAuditIdentity:x=>JSON.stringify([x.resultId,x.url,x.originalUrl]),currentComparisonCard(rows,id,ident){const r=rows.filter(x=>x.resultId===id);return r.length===1&&this.comparisonCardIdentity(r[0])===ident?r[0]:null},readGalleryEvidence:async(_,__,ctx)=>{phase('read');return ctx.current()&&disk.taskId===ctx.taskId&&disk.createdAt===ctx.createdAt?disk:null},verifyCandidates:async(x,loader,opt)=>{if(opt.isCancelled())return{status:'cancelled'};try{await loader(x.originalUrl)}catch{}return {status:'unverified',attempted:1,failed:1}},guardedVerificationPatch:()=>({verified:false}),commitGalleryEvidence:async(_,__,ctx)=>{if(!ctx.current()||ctx.acceptSnapshot&&!ctx.acceptSnapshot(disk))return null;counts.commits++;return {images:ctx.transform(disk.images)}}};
-      const env={state,$:id=>id==='#summary'?summary:{},resultSelectionId:x=>x.resultId,JingSouGalleryQuality:Q,chrome:{storage:{local:{}}},navigator:{locks:{},clipboard:{writeText:async()=>{counts.writes++;phase('copy')}}},getMaxUrlCandidates:x=>[{url:x.originalUrl}],image,cardTaskId:'T',cardCreatedAt:7,verifyButton,originalSize,highResolutionVerificationRunning:false,highResolutionCardVerificationRunning:false,JingSouHDProgress:{update:()=>{if(state.taskId!=='T')counts.lateProgress++}},requestOriginalCandidateOrigins:async()=>phase('permission'),measureOriginalImage:async()=>{counts.probes++;phase('measure')},invalidatePixelEvidence:()=>{},clearSearchFeedback:()=>{},render:()=>{}};
-      const run=new Function(...Object.keys(env),code)(...Object.values(env));phase('before');
-      if(mode==='copy')await run.copyImageLink(image,'T',7);else await run.verify({preventDefault(){},stopPropagation(){}});
-      assert(counts.writes===writes&&counts.probes===probes&&counts.commits===commits&&counts.lateProgress===0,name+' incorrect side effects: '+JSON.stringify(counts));
-      if(name==='copy late receipt')assert(!summary.textContent,'late clipboard receipt polluted new gallery');
+      const env={console:{warn:()=>{}},alert:msg=>{counts.alert=msg;},getChosenMaxUrlImage:()=>mode==='maxurl-no-selection'?null:image,state,$:id=>id==='#summary'?summary:{},resultSelectionId:x=>x.resultId,JingSouGalleryQuality:Q,chrome:{storage:{local:{}},tabs:{create:async options=>{counts.tabs=(counts.tabs||0)+1;counts.opened=options.url;phase('open');}}},navigator:{locks:{},clipboard:{writeText:async()=>{counts.writes++;phase('copy');if(mode==='maxurl-copy-fail')throw Error('clipboard blocked');}}},getMaxUrlCandidates:x=>mode==='maxurl-unsafe'?[{url:'javascript:alert(1)',kind:'original'}]:['maxurl-no-links','maxurl-source'].includes(mode)?[]:[{url:x.originalUrl,kind:'original'}],isImageHttpUrl:x=>/^https?:\/\//i.test(String(x)),getImageSourcePage:x=>mode==='maxurl-source'?x.sourcePage:'',image,cardTaskId:'T',cardCreatedAt:7,verifyButton,originalSize,highResolutionVerificationRunning:false,highResolutionCardVerificationRunning:false,JingSouHDProgress:{update:()=>{if(state.taskId!=='T')counts.lateProgress++}},requestOriginalCandidateOrigins:async()=>phase('permission'),measureOriginalImage:async()=>{counts.probes++;phase('measure')},invalidatePixelEvidence:()=>{},clearSearchFeedback:()=>{},render:()=>{}};
+      const run=new Function(...Object.keys(env),generationHelper+'\n'+code)(...Object.values(env));phase('before');
+      if(mode==='maxurl')await run.searchImageMaxUrl();else if(mode==='maxurl-no-selection')await run.searchImageMaxUrl();else if(mode.startsWith('maxurl'))await run.searchImageMaxUrlFor(image,'T',7);else await run.verify({preventDefault(){},stopPropagation(){}});
+      assert(counts.writes===writes&&counts.probes===probes&&counts.commits===commits&&counts.lateProgress===0&&(counts.tabs||0)===(['maxurl','maxurl-copy-fail','maxurl-source'].includes(mode)?1:0),name+' incorrect side effects: '+JSON.stringify(counts));
+      if(mode==='maxurl'||mode==='maxurl-copy-fail')assert(counts.opened==='https://qsniyg.github.io/maxurl/index.html#url='+encodeURIComponent(image.originalUrl),'MaxURL deep link incorrect');
+      if(mode==='maxurl-source')assert(counts.opened===image.sourcePage,'source fallback incorrect');
+      if(mode==='maxurl-no-selection')assert(String(counts.alert||'').includes('请只选中一张'),'no-selection guard missing');
+      if(mode==='maxurl-no-links')assert(summary.textContent.includes('重新从来源网站抓取'),'no-candidate guidance missing');
       passed++;
     }catch(e){failed.push(name+': '+e.message)}
   }
@@ -110,8 +120,9 @@ async function exerciseCardActions(source,assert){
 }
 
 async function exerciseNavigation(source,assert){
- const a=source.indexOf("function captureCardAction("),b=source.indexOf("async function copyImageLink(",a);
- assert(a>=0&&b>a,'card action source missing');
+ const generationHelper=source.slice(source.indexOf('function galleryGenerationValue('),source.indexOf('function captureGalleryGeneration('));
+ const a=source.indexOf("function captureCardAction("),b=source.indexOf("// Do not treat a link merely named",a);
+ assert(a>=0&&b>a,'card navigation source missing');
  const code=source.slice(a,b);
  const cases=[
  ["original stable","original",null,"https://cdn.example/full",1],
@@ -133,7 +144,7 @@ async function exerciseNavigation(source,assert){
   const Q={comparisonCardIdentity:x=>JSON.stringify([x.resultId,x.url,x.originalUrl,x.sourcePage,x.sourcePages]),currentComparisonCard(rows,id,i){const r=rows.filter(x=>x.resultId===id);return r.length===1&&this.comparisonCardIdentity(r[0])===i?r[0]:null},readGalleryEvidence:async(_,__,ctx)=>{if(mut==="source")disk.images[0].sourcePage="https://site.example/changed";if(mut==="duplicate")disk.images.push({...disk.images[0]});if(mut==="url")disk.images[0].url="https://cdn.example/changed";if(mut==="metadata")disk.images[0].title="fresh";return ctx.current()?disk:null}};
   const env={state,$:()=>summary,JingSouGalleryQuality:Q,resultSelectionId:x=>x.resultId,chrome:{storage:{local:{}},tabs:{create:async x=>calls.push(x)},windows:{create:async x=>calls.push(x)}},navigator:{locks:{}},isImageHttpUrl:x=>String(x).startsWith("https://")||String(x).startsWith("http://"),getImageSourcePage:x=>x.sourcePage,showLocalHdRules:x=>calls.push(x)};
   try{
-    const run=new Function(...Object.keys(env),code+"\nreturn {bindCardNavigation,openCardHd}")(...Object.values(env));
+    const run=new Function(...Object.keys(env),generationHelper+'\n'+code+"\nreturn {bindCardNavigation,openCardHd}")(...Object.values(env));
     if(kind==="hd")await run.openCardHd(image,"T",7);
     else {run.bindCardNavigation({addEventListener:(k,v)=>nodes[k]=v},image,"T",7,kind,expected);await nodes.click({type:"click",button:0,preventDefault(){},stopPropagation(){}})}
     assert(calls.length===count&&(mut!=="metadata"||calls[0]?.title==="fresh"),name+" incorrect action "+JSON.stringify(calls));

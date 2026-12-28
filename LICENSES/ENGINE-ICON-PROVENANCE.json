@@ -54,7 +54,10 @@
       "archive": "JingSou-v1.21-M01-M08-R3.12.zip",
       "archive_sha256": "8176f62ee80ce89c8e08ae04e353992ec6018057f73ce81682d23729eda313c3",
       "path": "icons/engines/yandex.png"
-    }
+    },
+    "engine_ids": [
+      "yandex-kz-reverse-images"
+    ]
   },
   {
     "engine": "tineye",

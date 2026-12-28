@@ -36,5 +36,20 @@ with sync_playwright() as p:
  tab('lab');assert visible('labCandidateFrame') and g.locator('#candidateMode').input_value()=='reverse'
  print('PASS research subview is lazy; returning preserves mode; leaving invalidates pending registration')
  if os.environ.get('JINGSOU_PANEL_SCREENSHOT'):g.screenshot(path=os.environ['JINGSOU_PANEL_SCREENSHOT'])
+ # Exercise the popup's production history selection handlers independently.
+ hist=b.new_page(viewport={'width':760,'height':700});hist.route('**/*',lambda r:r.abort());hist.set_content(re.sub(r'<script\b[^>]*>.*?</script>|<link\b[^>]*>','',html,flags=re.S|re.I))
+ for css in ['popup.css','popup-classic.css','popup-keyword-reference.css','popup-workspaces.css']:hist.add_style_tag(content=(root/css).read_text())
+ hist.add_script_tag(content=(root/'gallery-selection.js').read_text())
+ hist.add_script_tag(content='''const $=s=>document.querySelector(s),state={history:[{id:'a',value:'tree',type:'keyword',createdAt:1},{id:'b',value:'tree',type:'keyword',createdAt:2},{id:'c',value:'water',type:'keyword',createdAt:3},{id:'d',value:'tree',type:'keyword',createdAt:4}]},historySelection=new Set();let historyRangeAnchor=null;const ENGINE_CATALOG=[];function engineIcon(){return '';}'''+js[js.index('function historyRecordId('):js.index('async function configureQuickF4(')]+'''document.querySelector('#historyView').classList.add('active');document.querySelector('#historyView').style.display='block';document.querySelector('#workView').style.display='none';document.querySelector('#historyInvert').onclick=()=>applyHistorySelectionAction('invert');document.querySelector('#historyClearSelection').onclick=()=>applyHistorySelectionAction('clear');document.querySelector('#historySearch').oninput=renderHistory;renderHistory();''')
+ hist.locator('input.history-pick[data-history-id=a]').click()
+ hist.locator('input.history-pick[data-history-id=c]').click(modifiers=['Shift'])
+ assert hist.evaluate("JSON.stringify([...historySelection])")== '["a","b","c"]'
+ hist.locator('#historySearch').fill('tree')
+ hist.locator('#historyInvert').click()
+ assert hist.evaluate("JSON.stringify([...historySelection].sort())")== '["c","d"]'
+ hist.locator('#historyClearSelection').click()
+ assert hist.evaluate('historySelection.size===0') and hist.locator('#historyClearSelection').is_disabled()
+ hist.close()
+ print('PASS ordinary history actual DOM: Shift range, filtered invert, hidden selection preserved, clear selection')
  b.close()
-print('TOTAL 4 actual UI interaction groups PASS; mocked transport, no host acceptance')
+print('TOTAL 5 actual UI interaction groups PASS; mocked transport, no host acceptance')

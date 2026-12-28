@@ -62,7 +62,7 @@
  }
  function allowed(from,to){
   if(from===to)return true;
-  const map={queued:['running','checkpoint','paused','interrupted','done','cancelled','failed'],running:['running','paused','interrupted','done','cancelled','failed'],checkpoint:['checkpoint','queued','running','cancelled','failed','done'],paused:['paused','queued','running','done','cancelled','failed'],interrupted:['interrupted','queued','running','paused','done','cancelled','failed'],failed:['failed','queued','done','cancelled'],done:['done','running'],cancelled:['cancelled']};
+  const map={queued:['running','checkpoint','paused','interrupted','done','cancelled','failed'],running:['running','paused','interrupted','done','cancelled','failed'],checkpoint:['checkpoint','queued','running','cancelled','failed','done'],paused:['paused','queued','running','done','cancelled','failed'],interrupted:['interrupted','queued','running','paused','done','cancelled','failed'],failed:['failed','queued','done','cancelled'],done:['done'],cancelled:['cancelled']};
   return (map[from]||[]).includes(to);
  }
  async function transact(storage,locks,mutate,{now=Date.now()}={}){
@@ -76,7 +76,7 @@
    return actual;
   });
  }
- async function upsert(storage,locks,input,workerId,{now=Date.now(),explicitBatchRetry=false}={}){
+ async function upsert(storage,locks,input,workerId,{now=Date.now(),explicitBatchRetry=false,explicitGalleryRecovery=false}={}){
   const next=make(input,workerId,now);
   return transact(storage,locks,before=>{
    const entries=before.entries.filter(x=>!(['done','cancelled','failed'].includes(x.status)&&now-x.updatedAt>TERMINAL_TTL)),i=entries.findIndex(x=>x.id===next.id);
@@ -84,7 +84,16 @@
    else{
     const old=entries[i];
     if(old.kind!==next.kind||old.ownerId!==next.ownerId||old.createdAt!==next.createdAt)throw Error('PERSISTENT_QUEUE_ID_CONFLICT');
-    if(!allowed(old.status,next.status)&&!(explicitBatchRetry===true&&old.kind==='batch'&&old.status==='cancelled'&&next.status==='running'))throw Error('PERSISTENT_QUEUE_TRANSITION_REJECTED');
+    // A live lease belongs to exactly one worker incarnation. A second
+    // worker must first run recover(), which atomically converts the stale
+    // lease to an interrupted, user-gated checkpoint. It may not overwrite
+    // or silently release another worker's lease through upsert().
+    if(old.status==='running'&&old.workerId!==workerId)throw Error('PERSISTENT_QUEUE_LEASE_HELD');
+    // Recovery is deliberately not equivalent to a user retry. Interrupted
+    // work can only become runnable through a module-specific, explicit
+    // recovery path; generic index mirroring must preserve the action gate.
+    if(old.status==='interrupted'&&next.status==='running')throw Error('PERSISTENT_QUEUE_USER_ACTION_REQUIRED');
+    if(!allowed(old.status,next.status)&&!(explicitBatchRetry===true&&old.kind==='batch'&&old.status==='cancelled'&&next.status==='running')&&!(explicitGalleryRecovery===true&&old.kind==='gallery'&&old.status==='done'&&next.status==='interrupted'))throw Error('PERSISTENT_QUEUE_TRANSITION_REJECTED');
     const unchanged=old.status===next.status&&old.workerId===next.workerId&&old.requiresUserAction===next.requiresUserAction&&old.lastError===next.lastError&&old.checkpoint===next.checkpoint&&old.progress.completed===next.progress.completed&&old.progress.total===next.progress.total;
     if(unchanged)return {version:1,entries:before.entries};
     entries[i]={...next,createdAt:old.createdAt,updatedAt:Math.max(old.updatedAt,next.updatedAt)};
@@ -95,6 +104,11 @@
  async function remove(storage,locks,id,{now=Date.now()}={}){
   if(!safeId(id))throw Error('PERSISTENT_QUEUE_ID_INVALID');
   return transact(storage,locks,before=>({version:1,entries:before.entries.filter(x=>x.id!==id)}),{now});
+ }
+ // Owner-scoped stale-lease recovery; caller must hold the owner's module lock.
+ async function recoverOwner(storage,locks,ownerId,workerId,{kind=null,idPrefix='',now=Date.now()}={}){
+  if(!safeId(ownerId)||!safeId(workerId)||kind!==null&&!KINDS.has(kind)||idPrefix!==''&&!safeId(idPrefix))throw Error('PERSISTENT_QUEUE_RECOVERY_SCOPE_INVALID');
+  return transact(storage,locks,before=>({version:1,entries:before.entries.map(row=>row.ownerId===ownerId&&row.status==='running'&&row.workerId!==workerId&&(kind===null||row.kind===kind)&&(!idPrefix||row.id.startsWith(idPrefix))?{...row,status:'interrupted',workerId:null,requiresUserAction:true,lastError:'WORKER_RESTARTED',updatedAt:now}:row)}),{now});
  }
  async function recover(storage,locks,workerId,{now=Date.now()}={}){
   if(!safeId(workerId))throw Error('PERSISTENT_QUEUE_WORKER_INVALID');
@@ -124,9 +138,25 @@
  }
  function galleryInput(snapshot){
   const statuses=Object.values(snapshot?.engineStatuses||{}),completed=statuses.filter(x=>['done','success','partial','no-results'].includes(x?.status)).length,total=statuses.length;
-  const interrupted=statuses.some(x=>x?.status==='interrupted');
-  const status=snapshot?.running===true?'running':interrupted?'interrupted':'done';
-  return {id:'gallery:'+snapshot.taskId,kind:'gallery',ownerId:snapshot.taskId,status,createdAt:snapshot.createdAt,updatedAt:snapshot.updatedAt||snapshot.createdAt,progress:{completed,total},checkpoint:completed,requiresUserAction:status==='interrupted',lastError:status==='interrupted'?'GALLERY_INTERRUPTED':''};
+  // A partial or failed engine is terminal for this attempt, but not a
+  // completed gallery task: the user still needs to inspect/retry that engine.
+  // Keep the recovery index aligned with tasks.js, which treats both as
+  // attention states. Only genuinely resolved outcomes may close the task.
+  const terminal=new Set(['done','success','no-results','cancelled','skipped']);
+  const runtimeAttention=new Set(['handoff-uncertain','result-timeout','partial','paused','recovering','interrupted','failed']);
+  const interrupted=statuses.some(x=>!terminal.has(x?.status)||
+   x?.managerJob?.version===1&&x.managerJob.state!=="done"||
+   x?.managerJob?.runtimeVersion===2&&(runtimeAttention.has(x?.managerJob?.runtime?.state)||
+    x.managerJob.state==="done"&&!["succeeded","cancelled"].includes(x?.managerJob?.runtime?.state)));
+  // This is an advisory recovery index, never a lease for automatic replay.
+  // Unknown and non-terminal engine states fail closed and require user action.
+  const status=snapshot?.running===true||interrupted?'interrupted':'done';
+  const safePhases=new Set(['collector-create-pending','upload-handoff-pending','upload-handoff-returned','result-readiness-pending','result-readiness-confirmed','page-collecting','page-committed','navigation-pending']);
+  const recovery=[...statuses].map(x=>x?.recoveryCheckpoint).filter(x=>x&&x.taskId===snapshot.taskId&&x.taskCreatedAt===snapshot.createdAt&&
+   typeof x.engineId==="string"&&x.engineId.length>0&&x.requiresUserAction===true&&x.replaySafe===false&&safePhases.has(x.phase))
+   .sort((a,b)=>(Number(a.updatedAt)||0)-(Number(b.updatedAt)||0)).at(-1);
+  const recoveryStage=recovery?recovery.phase.toUpperCase().replace(/-/g,'_'):'UNKNOWN';
+  return {id:'gallery:'+snapshot.taskId,kind:'gallery',ownerId:snapshot.taskId,status,createdAt:snapshot.createdAt,updatedAt:snapshot.updatedAt||snapshot.createdAt,progress:{completed,total},checkpoint:completed,requiresUserAction:status==='interrupted',lastError:status==='interrupted'?'GALLERY_INTERRUPTED:'+recoveryStage:''};
  }
  function resourceInput(raw,now=Date.now()){
   if(!raw||!Array.isArray(raw.plan)||!Array.isArray(raw.completed)||!raw.plan.length)return null;
@@ -139,5 +169,5 @@
   if(!group||typeof group.id!=='string'||!/^v4g-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(group.id)||!Array.isArray(group.items)||!group.items.length||group.items.length>1000||!Number.isSafeInteger(group.created)||!Number.isSafeInteger(group.updated)||group.updated<group.created)return null;
   return {id:'visual-review:'+group.id,kind:'visual-review',ownerId:group.id,status:'done',createdAt:group.created,updatedAt:group.updated,progress:{completed:group.items.length,total:group.items.length},checkpoint:group.items.length,requiresUserAction:false,lastError:''};
  }
- return {KEY,LOCK,ALARM,LIMIT,TERMINAL_TTL,empty,validate,make,allowed,canonical,equal,transact,upsert,remove,recover,list,ensureAlarm,batchInput,galleryInput,resourceInput,reviewInput};
+ return {KEY,LOCK,ALARM,LIMIT,TERMINAL_TTL,empty,validate,make,allowed,canonical,equal,transact,upsert,remove,recover,recoverOwner,list,ensureAlarm,batchInput,galleryInput,resourceInput,reviewInput};
 });

@@ -3,37 +3,204 @@
   "title": "JingSou Yandex TR Windows Chrome replay receipt",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "version", "region", "commitSha", "browserVersion", "extensionVersion", "case"],
+  "required": [
+    "format",
+    "version",
+    "region",
+    "commitSha",
+    "archiveSha256",
+    "hostPlatform",
+    "browserName",
+    "browserVersion",
+    "extensionVersion",
+    "runAt",
+    "case"
+  ],
   "properties": {
-    "format": {"const": "jingsou-yandex-tr-97-result-replay"},
-    "version": {"const": 1},
-    "region": {"const": "yandex-tr"},
-    "commitSha": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
-    "browserVersion": {"type": "string", "minLength": 1},
-    "extensionVersion": {"type": "string", "minLength": 1},
-    "runAt": {"type": "string", "format": "date-time"},
+    "format": {
+      "const": "jingsou-yandex-tr-97-result-replay"
+    },
+    "version": {
+      "const": 2
+    },
+    "region": {
+      "const": "yandex-tr"
+    },
+    "commitSha": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "browserVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "extensionVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "runAt": {
+      "type": "string",
+      "format": "date-time"
+    },
     "case": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["status", "uploadHandoffCount", "controlledRecoveryCount", "resultRoute", "resultRouteConfirmed", "tabId", "documentId", "taskId", "engineId", "galleryTaskId", "retainedCount", "uniqueCardCount", "duplicateUploadCount", "duplicateCardCount", "galleryCards", "evidenceRef"],
+      "required": [
+        "status",
+        "uploadHandoffCount",
+        "controlledRecoveryCount",
+        "resultRoute",
+        "resultRouteConfirmed",
+        "tabId",
+        "documentId",
+        "taskId",
+        "engineId",
+        "galleryTaskId",
+        "retainedCount",
+        "uniqueCardCount",
+        "duplicateUploadCount",
+        "duplicateCardCount",
+        "galleryCards",
+        "evidenceRef",
+        "uploadInputSha256",
+        "evidence"
+      ],
       "properties": {
-        "status": {"enum": ["completed", "failed", "blocked"]},
-        "uploadHandoffCount": {"type": "integer", "minimum": 1, "maximum": 2},
-        "controlledRecoveryCount": {"type": "integer", "minimum": 0, "maximum": 1},
-        "resultRoute": {"type": "string", "pattern": "^https://(?:www\\.)?yandex\\.com\\.tr/", "maxLength": 2048},
-        "resultRouteConfirmed": {"const": true},
-        "tabId": {"type": "integer", "minimum": 1},
-        "documentId": {"type": "string", "minLength": 1},
-        "taskId": {"type": "string", "minLength": 1},
-        "engineId": {"const": "yandex-tr"},
-        "galleryTaskId": {"type": "string", "minLength": 1},
-        "retainedCount": {"type": "integer", "minimum": 0},
-        "uniqueCardCount": {"type": "integer", "minimum": 0},
-        "duplicateUploadCount": {"type": "integer", "minimum": 0},
-        "duplicateCardCount": {"type": "integer", "minimum": 0},
-        "galleryCards": {"type": "array", "minItems": 97, "maxItems": 97, "items": {"type": "object", "additionalProperties": false, "required": ["cardKey", "imageSha256"], "properties": {"cardKey": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}, "imageSha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}}}},
-        "evidenceRef": {"type": "string", "minLength": 1}
+        "status": {
+          "enum": [
+            "completed",
+            "failed",
+            "blocked"
+          ]
+        },
+        "uploadHandoffCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2
+        },
+        "controlledRecoveryCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "resultRoute": {
+          "type": "string",
+          "pattern": "^https://(?:www\\.)?yandex\\.com\\.tr/",
+          "maxLength": 2048
+        },
+        "resultRouteConfirmed": {
+          "const": true
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "engineId": {
+          "const": "yandex-tr"
+        },
+        "galleryTaskId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retainedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "uniqueCardCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duplicateUploadCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duplicateCardCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "galleryCards": {
+          "type": "array",
+          "minItems": 97,
+          "maxItems": 97,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "cardKey",
+              "imageSha256"
+            ],
+            "properties": {
+              "cardKey": {
+                "type": "string",
+                "pattern": "^[a-fA-F0-9]{64}$"
+              },
+              "imageSha256": {
+                "type": "string",
+                "pattern": "^[a-fA-F0-9]{64}$"
+              }
+            }
+          }
+        },
+        "evidenceRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uploadInputSha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "path",
+              "sha256"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "screenshot",
+                  "diagnostic",
+                  "trace",
+                  "export",
+                  "log"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-fA-F0-9]{64}$"
+              }
+            }
+          }
+        }
       }
+    },
+    "archiveSha256": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "hostPlatform": {
+      "const": "Windows"
+    },
+    "browserName": {
+      "const": "Chrome"
     }
-  }
+  },
+  "version": 2
 }

@@ -26,6 +26,7 @@ TESTS=[
  'v4-builtin-management-dom.py',
  'main-v4-learner-stage-layout-dom.py',
  'learner-attachments-dom.py',
+ 'main-v4-batch-product-dom.py',
 ]
 def run(name):
     start=time.monotonic()

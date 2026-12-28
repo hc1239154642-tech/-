@@ -39,7 +39,7 @@ async function exercise(g,b,A,URL){
   if(variant==='reassigned')next.engineTabs.bing=9;
   if(variant==='shared')next.engineTabs.yandex=7;
   if(variant==='busy')next.engineStatuses={bing:{status:'continuing'}};
-  const fn=compile(cut(b,'async function focusGalleryEnginePage(','async function retryGalleryEngineOnce('),'focusGalleryEnginePage',{URL,readGalleryTask:async()=>++reads===1?initial:next,ENGINE_CATALOG:[{id:'bing'}],isExistingEngineResultRoute:(_e,u)=>u==='https://bing.test/results',uploadHome:()=> 'https://bing.test/',isGalleryEngineBusy:()=>false,chrome:{tabs:{get:async()=>variant==='busy'?null:{id:7,url:variant==='wrong-route'?'https://foreign.test/':'https://bing.test/results'},update:async()=>{writes++}}}});
+  const fn=compile(cut(b,'async function focusGalleryEnginePage(','async function retryGalleryEngineOnce('),'focusGalleryEnginePage',{URL,collectorTabOwners:new Map([[7,{taskId:'T',engineId:'bing'}]]),confirmedGalleryTab:async()=>undefined,readGalleryTask:async()=>++reads===1?initial:next,ENGINE_CATALOG:[{id:'bing'}],isExistingEngineResultRoute:(_e,u)=>u==='https://bing.test/results',uploadHome:()=> 'https://bing.test/',isGalleryEngineBusy:()=>false,chrome:{tabs:{get:async()=>variant==='busy'?null:{id:7,url:variant==='wrong-route'?'https://foreign.test/':'https://bing.test/results'},update:async()=>{writes++}}}});
   let result,err;try{result=await fn('T','bing',variant==='legacy'?undefined:variant==='wrong-generation'?2:1)}catch(e){err=e}
   if(['wrong-generation','generation-during-read','reassigned'].includes(variant)){A.ok(err);A.equal(writes,0);}else{A.equal(!!err,false);A.equal(writes,['valid','legacy'].includes(variant)?1:0);if(variant==='busy')A.equal(result.busy,true);}
  });
@@ -59,3 +59,186 @@ async function exercise(g,b,A,URL){
  return rows;
 }
 exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','utf8'),A,URL).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
+
+
+// Initial engine setup failures retain the exact failing substage and a sanitized code.
+{
+ const source=fs.readFileSync('background.js','utf8');
+ const a=source.indexOf('function safeInitFailureCode('),b=source.indexOf('\nfunction recordEngineDiagnostic(',a);
+ A.ok(a>=0&&b>a,'safe init error projection remains directly testable');
+ const safe=new Function(source.slice(a,b)+'\nreturn safeInitFailureCode;')();
+ A.equal(safe({code:'ERR_BLOCKED_BY_CLIENT'}),'ERR_BLOCKED_BY_CLIENT');
+ A.equal(safe({code:'COLLECTOR_GROUP_READ_FAILED'}),'INIT_COLLECTOR_GROUP_READ_FAILED');
+ A.equal(safe({name:'TypeError',message:'private path'}),'INIT_TYPE_ERROR');
+ A.equal(safe(new Error('private URL and user text')),'INIT_ERROR');
+ const a2=source.indexOf('const searchEngine = async');
+ const b2=source.indexOf('const directEngines=',a2);
+ A.ok(a2>=0&&b2>a2,'production engine runner remains locatable');
+ const runner=source.slice(a2,b2);
+ for(const phase of ['ENGINE_PREFLIGHT','SAFE_POINT','COLLECTOR_TAB_CREATE','COLLECTOR_TAB_TRACE','COLLECTOR_PAGE_READY'])
+  A.ok(runner.includes('failurePhase="'+phase+'"'),'init phase recorded: '+phase);
+ A.match(runner,/stage:"ENGINE_INIT_"\+failurePhase\+"_FAILED"/);
+}
+
+(async()=>{
+ const source=fs.readFileSync('gallery.js','utf8');
+ const extract=(start,end)=>{const a=source.indexOf(start),b=source.indexOf(end,a+start.length);A.ok(a>=0&&b>a,'gallery source function exists: '+start);return source.slice(a,b);};
+ const engineValue=extract('async function galleryEngineValue(engine) {','async function readGalleryImage(');
+ const state={engineCategory:'keyword',images:[{id:'r1',url:'https://img.example/preview.jpg',originalUrl:'https://img.example/original.jpg'}],selected:new Set(['r1']),sourceImage:'',searchValue:'a keyword'};
+ const valueFn=new Function('state','$','resultSelectionId','readGalleryImage','isCustomReverseEngine',engineValue+'\nreturn galleryEngineValue;')(
+  state,()=>({checked:true}),image=>image.id,async()=> 'data:image/png;base64,AA==',()=>false);
+ A.equal(await valueFn({id:'google-lens',category:'reverse',mode:'url'}),'https://img.example/original.jpg','reverse search reads the selected gallery image even when the source task was keyword search');
+ A.equal(await valueFn({id:'yandex-kz',category:'reverse',mode:'url'}),'data:image/png;base64,AA==','file-only reverse engines still receive a prepared image');
+ state.engineCategory='reverse';
+ A.equal(await valueFn({id:'google-images',category:'keyword',mode:'keyword'}),'','do not treat a reverse-image source URL as a keyword query');
+ const groupSource=extract('async function openEngineGroup(name,items){','function textTaskCategory(');
+ const stateForGroup={taskId:'T',taskCreatedAt:9,sourceImage:'ref',searchValue:'q',selected:new Set(['img']),running:false};
+ const summary={textContent:''},calls=[];
+ const chrome={runtime:{sendMessage:async message=>{
+  calls.push(message);
+  if(message.type==='focusGalleryEnginePage')return {ok:true,focused:false,busy:false};
+  if(message.type==='openSearches')return {ok:true,count:message.engines.length};
+  if(message.type==='openCustomReverseSearches')return {ok:true,results:message.engineIds.map(id=>({name:id,status:'opened'}))};
+  return {ok:false};
+ }}};
+ const groupFn=new Function('state','$','isCustomReverseEngine','galleryEngineValue','asGalleryUploadEngine','chrome',groupSource+'\nreturn openEngineGroup;')(
+  stateForGroup,()=>summary,engine=>engine.custom===true,
+  async engine=>engine.mode==='assist'?'data:image/png;base64,AA==':'https://img.example/original.jpg',
+  engine=>({...engine,prepared:true}),chrome);
+ const accepted=await groupFn('Google',[{id:'google-lens',category:'reverse',mode:'url'},
+  {id:'google-lens-jp',category:'reverse',mode:'url'},
+  {id:'yandex-kz',category:'reverse',mode:'assist'},
+  {id:'custom-a',category:'reverse',mode:'assist',custom:true},
+  {id:'custom-b',category:'reverse',mode:'assist',custom:true}]);
+ A.equal(accepted,true,'all independent category/mode buckets can be submitted');
+ const builtInCalls=calls.filter(row=>row.type==='openSearches');
+ A.equal(builtInCalls.length,2,'built-in URL and file-input engines are submitted in separate batches');
+ A.deepEqual(builtInCalls[0].engines.map(row=>row.id),['google-lens','google-lens-jp'],'same-mode built-in engines share one grouped request');
+ A.equal(builtInCalls[0].groupTitle,'Google · 以图搜图');
+ const customCall=calls.find(row=>row.type==='openCustomReverseSearches');
+ A.deepEqual(customCall.engineIds,['custom-a','custom-b'],'custom reverse engines use their dedicated batch runner');
+ A.equal(customCall.taskId,'T');
+ A.match(summary.textContent,/5\/5/,'group summary reports actual accepted engine count');
+ const runningState={...stateForGroup,selected:new Set(['img']),running:false};
+ const runningCalls=[];
+ const runningChrome={runtime:{sendMessage:async message=>{runningCalls.push(message);if(message.type==='focusGalleryEnginePage'){runningState.running=true;return {ok:true,focused:false,busy:false};}return {ok:true,count:1};}}};
+ const runningFn=new Function("state","$","isCustomReverseEngine","galleryEngineValue","asGalleryUploadEngine","chrome",groupSource+String.fromCharCode(10)+"return openEngineGroup;")(
+  runningState,()=>summary,()=>false,async()=>"https://img.example/original.jpg",engine=>engine,runningChrome);
+ A.equal(await runningFn("Google",[{id:"google-lens",category:"reverse",mode:"url"}]),false,"task state transition invalidates the pending group-open operation");
+ A.equal(runningCalls.some(row=>row.type==="openSearches"),false,"do not create untracked tabs after the task enters running state");
+ const categoryStart=source.indexOf('const categoryMode=$("#engineStripCategory")');
+ A.ok(categoryStart>=0,'gallery exposes the explicit engine category selector');
+ A.match(source.slice(categoryStart,categoryStart+500),/categoryMode/);
+ A.match(source,/engine\.category !== "reverse"\) return state\.engineCategory==="reverse"\?"":state\.searchValue/);
+ A.match(source,/async function openEngineGroup\(name,items\)/,'group action is independently available');
+ A.match(source,/openButton\.addEventListener\('click',event=>\{event\.preventDefault\(\);event\.stopPropagation\(\);void openEngineGroup\(name,items\);\}\)/,'group action is separate from tile gestures');
+ A.match(source,/void retryEngine\(engine\)/,'right-click tile preserves the established retry action');
+ A.match(source,/engine\.category===state\.engineCategory\)return retryEngine\(engine\)/,'same-category missing-page fallback still uses retry');
+})().catch(error=>{console.error(error);process.exitCode=1;});
+
+{
+ const source=fs.readFileSync('gallery.js','utf8');
+ const categoryStart=source.indexOf('function textTaskCategory('),categoryEnd=source.indexOf('\nasync function renderSourceConsole()',categoryStart);
+ A.ok(categoryStart>=0&&categoryEnd>categoryStart,'gallery task category projection exists');
+ const category=new Function(source.slice(categoryStart,categoryEnd)+'\nreturn textTaskCategory;')();
+ A.equal(category('task','keyword'),'text','existing keyword tasks still show keyword and design engines together');
+ A.equal(category('task','design'),'text','existing design tasks keep the combined text/material engine list');
+ A.equal(category('task','reverse'),'reverse','reverse tasks remain reverse-only by default');
+ A.equal(category('reverse','keyword'),'reverse','explicit reverse selector works from a keyword task');
+ const retryStart=source.indexOf('async function retryEngine(engine,options={})'),retryEnd=source.indexOf('\n\nfunction refreshGalleryTextFilterState()',retryStart);
+ A.ok(retryStart>=0&&retryEnd>retryStart,'gallery retry path remains testable');
+ A.match(source.slice(retryStart,retryEnd),/selectedSnapshot===JSON\.stringify\(\[\.\.\.state\.selected\]\)/,'cross-category selected image is fenced against selection changes');
+}
+
+{
+ const bugChain=require('../diagnostic-bugchain.js');
+ const fields=['run-id','runtime-state','manager-identity','evidence-refs','attempt-history','private-url'];
+ const report=bugChain.buildReport({taskId:'mismatch-task',events:[{
+  taskId:'mismatch-task',engineId:'bing-visual',stage:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',
+  status:'failed',errorCode:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',mismatchFields:fields
+ }]});
+ A.equal(report.chains.length,1);
+ A.equal(report.chains[0].timeline[0].errorCode,'ENGINE_RUN_COMMIT_READBACK_MISMATCH');
+ A.deepEqual(report.chains[0].timeline[0].mismatchFields,fields.slice(0,5),'only known readback mismatch fields survive BugChain export');
+ const logReport=bugChain.buildReport({taskId:'mismatch-task',logs:[{
+  taskId:'mismatch-task',engineId:'bing-visual',stage:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',
+  status:'failed',errorCode:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',mismatchFields:fields
+ }]});
+ A.deepEqual(logReport.chains[0].timeline[0].mismatchFields,fields.slice(0,5),'diagnostic log preserves mismatch fields too');
+}
+
+{
+ const source=fs.readFileSync('gallery.js','utf8');
+ const categoryStart=source.indexOf('function textTaskCategory('),categoryEnd=source.indexOf('\nasync function renderSourceConsole()',categoryStart);
+ A.ok(categoryStart>=0&&categoryEnd>categoryStart,'gallery task category projection exists');
+ const category=new Function(source.slice(categoryStart,categoryEnd)+'\nreturn textTaskCategory;')();
+ A.equal(category('task','keyword'),'text','existing keyword tasks still show keyword and design engines together');
+ A.equal(category('task','design'),'text','existing design tasks keep the combined text/material engine list');
+ A.equal(category('task','reverse'),'reverse','reverse tasks remain reverse-only by default');
+ A.equal(category('reverse','keyword'),'reverse','explicit reverse selector works from a keyword task');
+ const retryStart=source.indexOf('async function retryEngine(engine,options={})'),retryEnd=source.indexOf('\n\nfunction refreshGalleryTextFilterState()',retryStart);
+ A.ok(retryStart>=0&&retryEnd>retryStart,'gallery retry path remains testable');
+ A.match(source.slice(retryStart,retryEnd),/selectedSnapshot===JSON\.stringify\(\[\.\.\.state\.selected\]\)/,'cross-category selected image is fenced against selection changes');
+}
+
+{
+ const bugChain=require('../diagnostic-bugchain.js');
+ const fields=['run-id','runtime-state','manager-identity','evidence-refs','attempt-history','private-url'];
+ const report=bugChain.buildReport({taskId:'mismatch-task',events:[{
+  taskId:'mismatch-task',engineId:'bing-visual',stage:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',
+  status:'failed',errorCode:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',mismatchFields:fields
+ }]});
+ A.equal(report.chains.length,1);
+ A.equal(report.chains[0].timeline[0].errorCode,'ENGINE_RUN_COMMIT_READBACK_MISMATCH');
+ A.deepEqual(report.chains[0].timeline[0].mismatchFields,fields.slice(0,5),'only known readback mismatch fields survive BugChain export');
+ const logReport=bugChain.buildReport({taskId:'mismatch-task',logs:[{
+  taskId:'mismatch-task',engineId:'bing-visual',stage:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',
+  status:'failed',errorCode:'ENGINE_RUN_COMMIT_READBACK_MISMATCH',mismatchFields:fields
+ }]});
+ A.deepEqual(logReport.chains[0].timeline[0].mismatchFields,fields.slice(0,5),'diagnostic log preserves mismatch fields too');
+}
+
+{
+ const backgroundSource=fs.readFileSync('background.js','utf8');
+ A.match(backgroundSource,/const retryFailureStage=failureCode==="ENGINE_RUN_COMMIT_READBACK_MISMATCH"\?failureCode:"ENGINE_RETRY_PIPELINE_FAILED"/);
+ A.match(backgroundSource,/stage:retryFailureStage,status:"failed"/);
+ A.match(backgroundSource,/mismatchFields:Array\.isArray\(error\.details\)\?error\.details:\[\]/);
+}
+
+(async()=>{
+ const backgroundSource=fs.readFileSync('background.js','utf8');
+ const start=backgroundSource.indexOf('async function traceCollectorTab(');
+ const end=backgroundSource.indexOf('\nfunction traceCollectorDocument(',start);
+ A.ok(start>=0&&end>start,'traceCollectorTab production function exists');
+ const body=backgroundSource.slice(start,end);
+ async function runTrace({tabReads,groupRead,changeOwnerAt}){
+  const owners=new Map(),groupRefs=new Map(),events=[];
+  let reads=0,uuid=0;
+  const chrome={
+   tabs:{get:async id=>{reads++;if(changeOwnerAt===reads)owners.set(id,{taskId:'replacement-task',engineId:'replacement-engine'});
+    return tabReads(reads);}},
+   tabGroups:{get:async id=>groupRead(id,reads)}
+  };
+  const trace=new Function('collectorTabOwners','collectorGroupTraceRefs','crypto','recordBugTraceBatch','chrome',
+   body+'\nreturn traceCollectorTab;')(
+    owners,groupRefs,{randomUUID:()=>('id-'+(++uuid))},async rows=>{events.push(...rows);},chrome);
+  const result=await trace(7,'trace-task','bing-visual');
+  return {result,events,reads};
+ }
+ const tab=(groupId=9)=>({id:7,windowId:1,groupId});
+ const readFailure=await runTrace({tabReads:()=>tab(),groupRead:async()=>{throw Error('group read denied');}});
+ A.equal(readFailure.result,false);
+ A.equal(readFailure.events.at(-1).stage,'COLLECTOR_GROUP_UNAVAILABLE');
+ A.equal(readFailure.events.at(-1).errorCode,'COLLECTOR_GROUP_READ_FAILED');
+ const missing=await runTrace({tabReads:()=>tab(),groupRead:async()=>null});
+ A.equal(missing.events.at(-1).errorCode,'COLLECTOR_GROUP_PLACEMENT_CHANGED');
+ const moved=await runTrace({tabReads:n=>tab(n===1?9:10),groupRead:async()=>({windowId:1})});
+ A.equal(moved.events.at(-1).errorCode,'COLLECTOR_GROUP_PLACEMENT_CHANGED');
+ const ownerFirst=await runTrace({tabReads:()=>tab(),groupRead:async()=>({windowId:1}),changeOwnerAt:1});
+ A.equal(ownerFirst.events.at(-1).stage,'COLLECTOR_TAB_OWNERSHIP_CHANGED');
+ A.equal(ownerFirst.events.at(-1).errorCode,'COLLECT_TAB_OWNER_CHANGED_DURING_TRACE');
+ const ownerSecond=await runTrace({tabReads:()=>tab(),groupRead:async()=>({windowId:1}),changeOwnerAt:2});
+ A.equal(ownerSecond.events.at(-1).stage,'COLLECTOR_TAB_OWNERSHIP_CHANGED');
+ A.equal(ownerSecond.events.at(-1).errorCode,'COLLECT_TAB_OWNER_CHANGED_DURING_TRACE');
+ console.log('PASS collector tab trace records group read, missing group, moved tab and owner replacement failures');
+})().catch(error=>{console.error(error);process.exitCode=1;});

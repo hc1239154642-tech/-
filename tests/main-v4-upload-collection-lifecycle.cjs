@@ -2,9 +2,9 @@
 const A=require('node:assert/strict');
 async function exercise(U,A){
  const url='https://example.test/result',engine={id:'demo'},img=n=>({url:'https://img.test/'+n+'.jpg',engineId:engine.id});
- function fixture({baseline=[]}={}){
+ function fixture({baseline=[],engineId=engine.id}={}){
   let doc='d1',page=url,live=true,pending=null,reads=0,tabPending=null,tabReads=0;
-  const s=U.make({taskId:'t',engineId:engine.id,tabId:7,entryUrl:url,baseline,identity:x=>x.url,validImage:x=>!!x?.url,resultRoute:(_e,u)=>u.startsWith(url),isCurrent:async()=>live,readTab:async()=>{tabReads++;if(tabPending){const p=tabPending;tabPending=null;await p;}return {id:7,url:page,status:'complete'};},readDocument:async(_t,u,expected)=>{reads++;if(pending){const p=pending;pending=null;await p;}if(u!==page||expected&&expected!==doc)throw Error('RESULT_CONTEXT_CHANGED');return doc;}});
+  const s=U.make({taskId:'t',engineId,tabId:7,entryUrl:url,baseline,identity:x=>x.url,validImage:x=>!!x?.url,resultRoute:(_e,u)=>u.startsWith(url),isCurrent:async()=>live,readTab:async()=>{tabReads++;if(tabPending){const p=tabPending;tabPending=null;await p;}return {id:7,url:page,status:'complete'};},readDocument:async(_t,u,expected)=>{reads++;if(pending){const p=pending;pending=null;await p;}if(u!==page||expected&&expected!==doc)throw Error('RESULT_CONTEXT_CHANGED');return doc;}});
   s.observe({status:'input-set',evidence:{handoffAttempted:true}});
   return {s,reads:()=>reads,tabReads:()=>tabReads,holdTab:p=>{tabPending=p},hold:p=>{pending=p},navigate:(u,d)=>{page=u;doc=d},cancel:()=>{live=false}};
  }
@@ -47,6 +47,8 @@ async function exercise(U,A){
   release();if(changed)await reject(()=>p);else await p;
   A.equal(f.s.snapshot().validUniqueImages,changed?2:1);
  });
+ await test('TR empty first probe does not pin hydration document',async()=>{const f=fixture({engineId:'yandex-tr'});const old=await f.s.capture(url);A.equal((await f.s.accept([],url,old)).length,0);A.equal(f.s.snapshot().resultRouteObserved,true);await reject(()=>f.s.assertPublish());f.navigate(url,'d2');await reject(()=>f.s.accept([{...img(1),engineId:'yandex-tr'}],url,old));const fresh=await f.s.capture(url);A.equal(fresh.documentId,'d2');A.equal((await f.s.accept([{...img(1),engineId:'yandex-tr'}],url,fresh)).length,1);await f.s.assertPublish();f.navigate(url,'d3');await reject(()=>f.s.capture(url));await reject(()=>f.s.assertPublish());A.equal(f.s.snapshot().validUniqueImages,1)});
+ await test('non-TR empty document fence stays unchanged',async()=>{const f=fixture();await f.s.accept([],url,await f.s.capture(url));f.navigate(url,'d2');await reject(()=>f.s.capture(url));});
  return rows;
 }
 exercise(require(process.env.UPLOAD_SESSION||'../adapters/upload-result-session.js'),A).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});

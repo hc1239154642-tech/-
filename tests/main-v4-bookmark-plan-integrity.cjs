@@ -29,5 +29,43 @@ async function rejectPlan(plan){let calls=0;let err;try{await D.dispatch(plan,{a
  await test('freshness callback exception before admission stops safely',async()=>{let calls=0;const out=await D.dispatch(p,{isCurrent:()=>{throw Error('storage read failed')},admit:async()=>{calls++},execute:async(t,plan)=>receipt(t,plan)});A.equal(calls,0);A.equal(out.stopped,true);A.equal(out.results.length,1);A.equal(out.results[0].status,'stale');A.equal(Object.hasOwn(out.results[0],'value'),false)});
  await test('freshness callback exception after receipt cannot publish success',async()=>{let checks=0,executed=0;const out=await D.dispatch(p,{isCurrent:()=>{checks++;if(checks===3)throw Error('storage read failed');return true},admit:async(t,go)=>go(),execute:async(t,plan)=>{executed++;return receipt(t,plan)}});A.equal(executed,1);A.equal(out.stopped,true);A.equal(out.completed,0);A.equal(out.results[0].status,'stale');A.equal(Object.hasOwn(out.results[0],'value'),false)});
  await test('freshness callback exception during failed execution is stale not failed',async()=>{let checks=0;const out=await D.dispatch(p,{isCurrent:()=>{checks++;if(checks===3)throw Error('storage read failed');return true},admit:async(t,go)=>go(),execute:async()=>{throw Error('late executor failure')}});A.equal(out.stopped,true);A.equal(out.failed,0);A.equal(out.results[0].status,'stale')});
+ const urlPrefix='https://example.com/';
+ const limitUrl=n=>urlPrefix+'x'.repeat(n-urlPrefix.length);
+ for(const n of [8191,8192])await test('historical target URL bound accepts '+n,()=>A.equal(D.safeTargetUrl(limitUrl(n)),limitUrl(n)));
+ for(const [label,url] of [['raw over limit',limitUrl(8193)],['normalized over limit',urlPrefix+'界'.repeat(1000)]])await test('historical target URL bound rejects '+label,async()=>{
+  A.equal(D.safeTargetUrl(url),null);
+  A.throws(()=>D.build([{...rows[0],url}],'tree','selected-a','main-v4-bookmark-task-0001',1000),/不安全/);
+  await rejectPlan({...p,targets:[{...p.targets[0],url},p.targets[1]]});
+ });
+ for(const [label,query] of [['NUL','tree\u0000oak'],['control','tree\u001boak'],['DEL','tree\u007foak'],['unpaired surrogate','tree\ud800']])await test('historical query guard '+label,async()=>{
+  A.throws(()=>D.build(rows,query,'selected-a-b','main-v4-bookmark-task-0001',1000),/关键词无效/);
+  await rejectPlan({...p,query});
+ });
+ for(const query of ['tree 🌳','tree\toak','tree\noak','tree\roak'])await test('valid historical query '+JSON.stringify(query),()=>A.equal(D.validPlan(D.build(rows,query,'selected-a-b','main-v4-bookmark-task-0001',1000)),true));
+ // Reconcile old createRequest selection admission with the current shared
+ // dispatch path. The display helper still projects visible/openable rows.
+ const Scope=require('../resource/search-scope.js'),fs=require('node:fs');
+ const unavailable={id:'c',title:'C',status:'unconfigured',url:null};
+ await test('historical strict selection admits only explicit available IDs in plan order',()=>{
+  A.deepEqual(Scope.dispatchRows([...rows,unavailable],new Set(['b','a'])),rows);
+  A.deepEqual(Scope.dispatchRows([...rows,unavailable],new Set(['b'])),[rows[1]]);
+  A.deepEqual(Scope.selectedRows([...rows,unavailable],new Set(['c','a'])),[rows[0]]);
+ });
+ for(const [label,plan,ids] of [
+  ['unknown',rows,['a','missing']],['unconfigured',[...rows,unavailable],['a','c']],
+  ['duplicate-plan',[...rows,rows[0]],['a']],['duplicate-unselected',[...rows,rows[1]],['a']],
+  ['wrong-mode',[{...rows[0],searchMode:'google-site'},rows[1]],['a']],['sparse',[rows[0],,rows[1]],['a']],
+  ['empty',rows,[]],['non-string',rows,['a',1]],['no-url',[{...rows[0],url:null}],['a']]
+ ])await test('historic invalid selection '+label+' rejected before dispatch',()=>A.throws(()=>Scope.dispatchRows(plan,new Set(ids))));
+ // Exercise actual ordinary-search entry to show invalid selection does not
+ // reach the history or permission/network admission, even with a valid row.
+ const hub=fs.readFileSync(require.resolve('../resource/hub.js'),'utf8'),start=hub.indexOf('async function openSearches('),end=hub.indexOf(' if(aggregate)beginAggregate(dispatch);',start);
+ await test('actual Hub preflight refuses stale selection before task creation',async()=>{
+  A.ok(start>=0&&end>start);let messages=[],uuid=0;
+  const env={busy:false,loaded:true,$:()=>({value:'tree'}),status:m=>{messages.push(m);return m},ResourceSearchScope:Scope,ResourceBookmarkDispatch:D,searchPlan:rows,searchTargets:new Set(['a','missing']),searchPlanQuery:'tree',searchPlanSelection:'tree-selection',searchSelectionKey:()=> 'tree-selection',crypto:{randomUUID(){uuid++;return 'main-v4-bookmark-task-0001'}},confirm:()=>true};
+  const preflight=new Function(...Object.keys(env),hub.slice(start,end)+'\nreturn dispatch;}\nreturn openSearches;')(...Object.values(env));
+  await preflight(false,{confirmed:true});A.equal(uuid,0);A.match(messages[0],/已失效/);
+  env.searchTargets.delete('missing');const good=await preflight(false,{confirmed:true});A.equal(uuid,1);A.deepEqual(good.targets.map(x=>x.id),['a']);
+ });
  console.log(`TOTAL ${pass}/${pass+fail} PASS (${process.version})`);process.exitCode=fail?1:0;
 })().catch(e=>{console.error(e);process.exitCode=1});

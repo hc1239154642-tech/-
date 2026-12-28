@@ -19,7 +19,19 @@ TARGETS_FILE = Path(os.environ.get("JING_SOU_KEYWORD_PROBE_TARGETS", "/tmp/jings
 OUTPUT = Path(os.environ.get("JING_SOU_KEYWORD_PROBE_OUTPUT", "/tmp/jingsou-104-keyword-result-probe.json"))
 TIMEOUT_MS = 30000
 CONCURRENCY = 2
-EXPECTED = {"startpage", "dogpile", "qwant", "oscobo", "gibiru"}
+DEFAULT_EXPECTED_IDS = {"startpage", "dogpile", "qwant", "oscobo", "gibiru"}
+_expected_ids_raw = os.environ.get("JING_SOU_KEYWORD_PROBE_EXPECTED_IDS")
+if _expected_ids_raw is None:
+    EXPECTED = DEFAULT_EXPECTED_IDS
+else:
+    _expected_ids_parts = [item.strip() for item in _expected_ids_raw.split(",")]
+    if (
+        not _expected_ids_parts
+        or any(not item or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", item) for item in _expected_ids_parts)
+        or len(set(_expected_ids_parts)) != len(_expected_ids_parts)
+    ):
+        raise SystemExit("invalid JING_SOU_KEYWORD_PROBE_EXPECTED_IDS; expected comma-separated engine IDs")
+    EXPECTED = set(_expected_ids_parts)
 
 
 def safe_origin_path(value):
