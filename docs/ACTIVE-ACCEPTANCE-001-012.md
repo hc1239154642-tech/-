@@ -1,3 +1,17 @@
+## 2026-12-28｜PR102-MERGED-INTO-MAIN（基线集成完成）
+
+- **合并状态**：PR #102 已于 2026-12-28 14:32:17 UTC 正常 Merge；GitHub merge commit `10b407196fc54f2255613705871155727cbd252d`，父提交为原 main `e17d2f08517367de1889e42645505324a54100e6` 与已验收 PR source HEAD `5c2bd069232372b4244c1776fa4c1490c86a8aac`。采用普通 merge commit，未 squash、未 rebase、未 force、未 reset，完整保留 PR 3394 个提交历史；PR 状态 CLOSED / MERGED。
+- **合并前精确 HEAD 自动化验收**：`5c2bd069232372b4244c1776fa4c1490c86a8aac`。
+  - Workflow Syntax Run `52315187390` — SUCCESS，6/6。
+  - Main V4 Run `52315210453` — SUCCESS，37/37；CJS differential 394/394 PASS、0 FAIL、0 missing；retained_pass=139、recovered_same_test=1、changed_test_pass=87、new_test_pass=167；所有失败分类均为0；Guard、Python DOM、Native Chromium 与离线 UI 身份检查通过。
+  - Download Evidence Run `52315210483` — SUCCESS；download-evidence Job 24/24；Seven-page V4 UI/offline DOM Job 22/22。
+  - Artifact：CJS `18056709270`；Main V4 `18059270952`；Download/UI `18056849314`。
+- **基线同步结果**：合并后 main 以 `10b407196fc54f2255613705871155727cbd252d` 为 HEAD；PR 变更已进入 main。此处追加的台账与 Guard Blob pin 属于合并后的证据归档，不改变已合入的生产运行时/测试代码。
+- **仍未完成的实机验收**：Google 六地区真实上传仍 PARTIAL；HOST-R2-18 Google Document replacement 的真实同 task/attempt/tab/group BugChain 仍 REGRESSION_FAIL；Yandex KZ/TR、Bing、Pinterest、百度、搜狗实站上传与结果回传、Windows Chrome 安装/权限/OS 文件选择器、Native Host 安装运行与回滚仍 NOT_RUN/OPEN。离线 CJS/Chromium 不得替代这些实机证据。
+- **交付状态**：本轮完成源码基线集成；未生成新 TEST-ONLY 包，未发布正式版本。下一阶段以 main 合并后的源码 HEAD 为准继续实机验收，不将合并前的 CI 结果冒充合并后新 HEAD 的独立工作流回执。
+
+---
+
 ## 2026-12-28｜PR102-LEDGER-GUARD-FINALIZATION（自动化证据边界）
 
 - **生产/测试代码验收基准**：`2ec1ee953af7f23cad9357d7194b2cf00eb3aa1b`；该 HEAD 的 Workflow Syntax、Main V4、Download Evidence 三工作流均 SUCCESS，CJS 394/394 PASS，Download Evidence 两 Job 24/24 与 22/22 PASS。
