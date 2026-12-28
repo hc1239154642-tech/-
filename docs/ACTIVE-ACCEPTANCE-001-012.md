@@ -1,3 +1,14 @@
+## 2026-12-28｜PR102-BATCH-REGIONAL-UPLOAD-ROUTE-CONSISTENCY
+
+- **生产变更提交**：`97c8943739758639d206108e80aa791a547e8012`，基于当时 PR source HEAD `762f5799225cff70d14571ceb1d1714f5de3dfb4`；PR #102 仍 OPEN / DRAFT / 未合并。
+- **实际源码缺口**：Yandex KZ 的 `allowedRegionalEntry()` 只接受 `yandex.kz`，但现行结果路由、上传 host 映射、manifest 权限和 direct-upload probe 已接受 `www.yandex.kz`。因此页面重定向到 www KZ 后，会在 Document 绑定/文件交接前被拒绝为 `UPLOAD_TARGET_HOST_MISMATCH`。这是源码路径不一致的已确认缺陷，不是实站故障复现。
+- **生产修复**：KZ landing 与 CBIR result admission 同时接受 `yandex.kz` / `www.yandex.kz`；保留 HTTPS、无凭据/端口/fragment、严格路径、唯一 `rpt` / `img_url` 和精确参数约束；其他 Yandex 市场仍拒绝。没有放宽文件控件身份、Document/Task/Attempt 绑定，也没有新增自动重传。
+- **新增回归**：`tests/yandex-kz-dual-engine-contract.cjs` 对正式 `yandex-kz` 和兼容别名分别覆盖两种 host 的 landing、CBIR route、重复参数拒绝及跨市场拒绝。测试 Blob `7f9da129d3d453cc333f7f68cadffcafa4917dc3`；生产 `background.js` Blob `84940f6e9648f1f0d2dc6cce36a25bd9c3bb0705`；Guard Blob `eb84ba3dc1d9a3dad6d424e2e55e1defa2ff457e`。
+- **验证状态**：本连接在新 HEAD 未取得 CJS、Guard、Main V4、Download Evidence 或 Workflow Syntax 执行回执；全部记 `NOT_RUN`，不把源码差分或测试已接入写成 PASS。当前 PR/Push workflow runs 查询均为空。
+- **实机边界**：Yandex KZ www 重定向实站上传、结果回传及 Windows Chrome 仍 NOT_RUN；Google 六地区真实上传仍 PARTIAL，Google Document 更替仍 REGRESSION_FAIL；其他品牌真实站点上传也未因本修复升级状态。I01–I12 / RAW 不变；不打包、不合并、不发布。
+
+---
+
 ## 2026-12-27｜PR102-HEAD-BDEDDFF-精确状态（优先于下方历史记录）
 
 - **当前 PR source HEAD**：bdeddff6d685b1533f848c1cb66bf7dbe796b292；PR #102 OPEN / DRAFT / 未合并；Manifest version 4.0.0.28；source tree 3961ef8e13e691a61d4cd58fcfa1a3942f67ce43。
