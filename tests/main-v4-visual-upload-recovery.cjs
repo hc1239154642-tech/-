@@ -346,7 +346,7 @@ test("regional upload routes preserve configured markets and reject cross-region
  };
  const helpers=[
   extract("function uploadHome(engine) {","\nfunction shouldAutoUploadLocalImage","uploadHome"),
-  extract("function isYandexSearchHost(host) {","\n\nfunction recordEngineDiagnostic","Yandex host policy"),
+  extract("function isYandexSearchHost(host) {","\nfunction safeInitFailureCode","Yandex host policy"),
   extract("function isYandexTrUploadRoute(engine,raw){","\nfunction directUploadSelector","Yandex TR route"),
   extract("function allowedRegionalEntry(engine,url){","\nasync function resolveQueuedEntry","regional entry policy"),
   extract("function directUploadSelector(engine,entryUrl){","\nasync function probeDirectUploadControl","direct upload selector")
