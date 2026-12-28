@@ -5,6 +5,7 @@ const R=require('../search-result-readiness');
 const Read=require('../adapters/read-recovery');
 const Session=require('../adapters/upload-result-session');
 const UploadConfirmation=require('../adapters/upload-confirmation');
+const BugChain=require('../diagnostic-bugchain');
 const providers=[
  {id:'google-lens',family:'google',url:'https://lens.google.com/search?vsrid=google_12345678',key:'vsrid',token:'google_12345678'},
  {id:'bing-visual',family:'bing',url:'https://www.bing.com/search?bcid=bing_12345678&FORM=SBIIRP',key:'bcid',token:'bing_12345678'}
@@ -212,7 +213,7 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  }};
  const traceDocument=(tabId,documentId)=>documentBindings.push({tabId,documentId});
  let traceId=200;
- const recordBugTraceBatch=async batch=>replacementEvents.push(...batch.map(event=>({...event})));
+ const recordBugTraceBatch=async batch=>replacementEvents.push(...batch.map(event=>BugChain.normalizeEvent(event)));
  const traceReplacement=createReplacementTrace(collectorTabOwners,{randomUUID:()=>`00000000-0000-4000-8000-${String(++traceId).padStart(12,'0')}`},recordBugTraceBatch);
  const factory=createProductionSearchApi(chrome,ResourceCollector,traceDocument,traceReplacement,async()=>({url:expectedUrl}),()=>{},
   async()=>[],async()=>[],()=>({}),()=>({}),collectorTabOwners);
