@@ -188,7 +188,7 @@ const createProductionSearchApi=new Function(
  'collectImagesFromTab','collectImagesWithStability','inspectResultPagination','advanceSearchResultContent','collectorTabOwners',
  contextProbeSource+'\nreturn createSearchPageAPI;'
 );
-async function productionContextProbe({tab,expectedUrl=providers[0].url,expectedDocumentId='doc-1',actualDocumentId='doc-1',unreadable=false,replaceOwnerBeforeReturn=false,isCurrent=async()=>true,revokeDuringExecute=null}={}){
+async function productionContextProbe({tab,expectedUrl=providers[0].url,expectedDocumentId='doc-1',actualDocumentId='doc-1',unreadable=false,replaceOwnerBeforeReturn=false,isCurrent=async()=>true,revokeDuringExecute=null,traceDocumentGate=null}={}){
  let executeCalls=0;const documentBindings=[];
  const collectorTabOwners=new Map([[7,{taskId:'task-a',engineId:'google-lens'}]]);
  const chrome={tabs:{get:async()=>tab}};
@@ -199,7 +199,7 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
   if(revokeDuringExecute)revokeDuringExecute();
   return {documentId:actualDocumentId};
  }};
- const traceDocument=(tabId,documentId)=>documentBindings.push({tabId,documentId});
+ const traceDocument=(tabId,documentId)=>{documentBindings.push({tabId,documentId});return traceDocumentGate||Promise.resolve(true);};
  const factory=createProductionSearchApi(chrome,ResourceCollector,traceDocument,async()=>({url:expectedUrl}),()=>{},
   async()=>[],async()=>[],()=>({}),()=>({}),collectorTabOwners);
  let result=null,error=null;
@@ -221,6 +221,13 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  const replaced=await productionContextProbe({tab:{id:7,url,status:'complete'},actualDocumentId:'doc-2'});
  A.equal(replaced.result,'DOCUMENT_REPLACED');A.equal(replaced.executeCalls,1);
  A.deepEqual(replaced.documentBindings,[{tabId:7,documentId:'doc-2'}],'verified replacement Document must be recorded under the active tab owner');
+ let releaseTrace;const traceGate=new Promise(resolve=>{releaseTrace=resolve;});
+ let probeFinished=false;
+ const delayedProbe=productionContextProbe({tab:{id:7,url,status:'complete'},actualDocumentId:'doc-2',traceDocumentGate:traceGate}).then(value=>{probeFinished=true;return value;});
+ await Promise.resolve();A.equal(probeFinished,false,'contextProbe must wait for the replacement-Document diagnostic write to settle');
+ releaseTrace(true);const delayedReplacement=await delayedProbe;
+ A.equal(delayedReplacement.result,'DOCUMENT_REPLACED');
+
  const stable=await productionContextProbe({tab:{id:7,url,status:'complete'},actualDocumentId:'doc-1'});
  A.equal(stable.result,'DOCUMENT_STABLE');A.equal(stable.executeCalls,1);A.deepEqual(stable.documentBindings,[]);
  const staleOwner=await productionContextProbe({tab:{id:7,url,status:'complete'},actualDocumentId:'doc-2',replaceOwnerBeforeReturn:true});
@@ -247,7 +254,7 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
 (async()=>{
  const background=fs.readFileSync('background.js','utf8');
  const start=background.indexOf('async function traceCollectorTab(');
- const end=background.indexOf('\nfunction traceCollectorDocument(',start);
+ const end=background.indexOf('\nasync function traceCollectorDocument(',start);
  A.ok(start>=0&&end>start,'production traceCollectorTab source boundary');
  const documentStart=end+1;
  const documentEnd=background.indexOf('\nfunction collectorTraceContext(',documentStart);
