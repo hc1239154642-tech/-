@@ -1,3 +1,13 @@
+## 2026-12-28｜PR102-HEAD-996F4CAE-区域路由修复后的精确回执
+
+- **PR source HEAD**：`996f4cae0c5852f6cab0015469f265161a7bd6ba`；PR #102 OPEN / DRAFT / 未合并。
+- **Workflow Syntax**：Push Run `52310432858` SUCCESS；Actionlint Job 4/4 执行步骤成功。
+- **Main V4 / Download Evidence**：该 HEAD 无对应 workflow run。当前工作流定义分别只监听 `pull_request`，没有 `workflow_dispatch`；本次连接器 ref 更新触发了 push 事件，但没有产生 PR synchronize 事件。不得把上一 HEAD 的 CJS/DOM/Chromium 结果继承到本 HEAD。
+- **CJS / Guard**：新增的 Yandex KZ www 正反例尚未执行；当前状态 `NOT_RUN`。Workflow Syntax 成功只证明 workflow YAML/actionlint，不证明 JavaScript 测试或 Guard 通过。
+- **实机**：Google 六地区、Yandex KZ/TR、Bing、Pinterest、百度、搜狗等真实网站上传与结果回传仍按各自台账状态，不因本次源码修复或 actionlint 通过升级。Windows Chrome / Native Host 仍未验收；不打包、不合并、不发布。
+
+---
+
 ## 2026-12-28｜PR102-BATCH-REGIONAL-UPLOAD-ROUTE-CONSISTENCY
 
 - **生产变更提交**：`97c8943739758639d206108e80aa791a547e8012`，基于当时 PR source HEAD `762f5799225cff70d14571ceb1d1714f5de3dfb4`；PR #102 仍 OPEN / DRAFT / 未合并。
