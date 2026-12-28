@@ -1,3 +1,14 @@
+## 2026-12-28｜HOST-R2-18-BUGCHAIN-EXPLICIT-DOCUMENT-REPLACEMENT-EVENT
+
+- **基线**：main 合并基线 `c745f223f2675821b3a59f8ad7a0ccec3926527d`；Manifest 4.0.0.28。Skill 权威版本 V1.13.2，commit `d9f556461b5190cd32f0e240b9be95d1c68614c9`；本轮按开发/缺陷整改阶段读取 L、ANTI-FAIL、ANTI-START-21/23/26、ANTI-FAIL-20–25、JingSou M 节及项目 AGENTS.md。预检：ANTI-START-21 HIT（复用 HOST-R2-18 原行与既有测试，不重建平行任务表）；ANTI-START-23 NOT_TRIGGERED（不做高影响架构/公共接口重构，只补现有诊断事件语义）；ANTI-START-26 HIT（核对实际 workflow 触发器及无 dispatch action，不要求用户盲点 Run）；ANTI-FAIL-20 HIT（保留已有 fail-closed 采集/发布门禁，只增加诊断事件）；ANTI-FAIL-21/24 HIT（任务 lease/owner 与异步迟到回调复核）；其余适用项无新触发，NEW_ANTI_PATTERN=NONE。
+- **源码核查发现**：`createSearchPageAPI.contextProbe()` 已在同 URL 下识别出 Document ID 变化，并只调用通用 `traceCollectorDocument()` 记录新的 opaque `documentRef`。因此 BugChain 只有第二条 `COLLECTOR_DOCUMENT_BOUND`，没有显式“旧 Document → 新 Document”关系；仅凭两个 documentRef 无法在事件层明确区分替换与普通分页/导航的新文档。这是诊断可观察性缺口，不证明 Google 实站已复现。
+- **最小修复**：新增 `COLLECTOR_DOCUMENT_REPLACED` binding-only 事件，附同一 owner 的 task/engine/attempt/tab/group refs、新 documentRef 与 previousDocumentRef；只在 contextProbe 已确认 expectedDocumentId 与当前 Document 不同、调用方 lease 仍有效且 tab owner 未换代时写入。拒绝条件、采集策略、部分结果保留、禁止自动重绑和发布门禁不变。原始 Chrome Document ID / URL 不进入 BugChain。
+- **正反例测试已编辑、待 CI**：生产 contextProbe 使用真实 helper 提取夹具，验证 replacement event 的 same task/attempt/tab/group、previous/new opaque refs；stale owner、revoked lease 不写事件；BugChain 将 replacement 归为 nonOutcome，最终状态不变，且不泄漏 URL/Document ID。当前只完成 Git 源码编辑，尚未运行 CJS/Guard/CI；必须保持 NOT_RUN，不能称 PASS。
+- **真实验收**：HOST-R2-18 仍 REGRESSION_FAIL，仍需同 task/attempt/tab/group 的真实 Google Lens BugChain 和 Windows Chrome 现场回执。Google 六地区 HOST-R2-17 仍 PARTIAL。没有实机环境，不自动核销。
+- **工作流边界**：Main V4 / Download Evidence 只监听 pull_request；TEST-ONLY package workflow 仅 workflow_dispatch 且其当前准入脚本要求 PR #102 OPEN/source HEAD 精确匹配。PR #102 已合并关闭；当前工具列表无 workflow_dispatch 调用能力。不得伪造包或把用户引向不存在的触发入口。后续本支线 PR 运行三条自动化；实机包工作流触发仍 BLOCKED，除非正式修改准入契约并通过审查/取得可用 dispatch 能力。
+
+---
+
 ## 2026-12-28｜PR102-MERGED-INTO-MAIN（基线集成完成）
 
 - **合并状态**：PR #102 已于 2026-12-28 14:32:17 UTC 正常 Merge；GitHub merge commit `10b407196fc54f2255613705871155727cbd252d`，父提交为原 main `e17d2f08517367de1889e42645505324a54100e6` 与已验收 PR source HEAD `5c2bd069232372b4244c1776fa4c1490c86a8aac`。采用普通 merge commit，未 squash、未 rebase、未 force、未 reset，完整保留 PR 3394 个提交历史；PR 状态 CLOSED / MERGED。

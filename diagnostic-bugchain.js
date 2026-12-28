@@ -164,7 +164,7 @@ function metrics(value){
  return out;
 }
 function contextRefs(entry){
- const refs={};for(const key of ["attemptRef","tabRef","groupRef","documentRef"])if(typeof entry[key]==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(entry[key]))refs[key]=entry[key];return refs;
+ const refs={};for(const key of ["attemptRef","tabRef","groupRef","documentRef","previousDocumentRef"])if(typeof entry[key]==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(entry[key]))refs[key]=entry[key];return refs;
 }
 function normalizeEvent(raw){
  const entry=raw&&typeof raw==="object"?raw:{};
@@ -233,7 +233,7 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   const failures=ordered.filter(e=>e.status==="failed"||e.status==="partial"||
     e.status==="site-unreachable"||e.status==="verification-required"||e.status==="interrupted");
   const last=ordered[ordered.length-1];
-  const nonOutcome=new Set(["GALLERY_FIRST_VISIBLE_READY","COLLECTOR_TAB_BOUND","COLLECTOR_TAB_REMOVED","COLLECTOR_CLOSE_REQUESTED","COLLECTOR_GROUP_OBSERVED","COLLECTOR_GROUP_UNAVAILABLE","COLLECTOR_DOCUMENT_BOUND","UPLOAD_BASELINE_RECHECK","YANDEX_KZ_ENTRY_OBSERVED","YANDEX_KZ_ROUTE_PENDING"]);
+  const nonOutcome=new Set(["GALLERY_FIRST_VISIBLE_READY","COLLECTOR_TAB_BOUND","COLLECTOR_TAB_REMOVED","COLLECTOR_CLOSE_REQUESTED","COLLECTOR_GROUP_OBSERVED","COLLECTOR_GROUP_UNAVAILABLE","COLLECTOR_DOCUMENT_BOUND","COLLECTOR_DOCUMENT_REPLACED","UPLOAD_BASELINE_RECHECK","YANDEX_KZ_ENTRY_OBSERVED","YANDEX_KZ_ROUTE_PENDING"]);
   // Only a RETRY_STARTED boundary creates a new collector attempt. A
   // continuation can legitimately reuse the same attempt, so do not exclude
   // the prior alias for a continuation. Keep every event in the timeline.

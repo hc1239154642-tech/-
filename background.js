@@ -449,6 +449,18 @@ function traceCollectorDocument(tabId,documentId){
  owner.lastDocumentId=documentId;owner.documentRef=crypto.randomUUID();
  void recordBugTraceBatch([{...owner,stage:"COLLECTOR_DOCUMENT_BOUND",status:"searching"}]);
 }
+function traceCollectorDocumentReplacement(tabId,expectedDocumentId,documentId){
+ const owner=collectorTabOwners.get(tabId);
+ if(!owner||typeof expectedDocumentId!=="string"||!expectedDocumentId||
+    typeof documentId!=="string"||!documentId||documentId===expectedDocumentId||
+    owner.lastDocumentId!==expectedDocumentId||typeof owner.documentRef!=="string")return false;
+ const previousDocumentRef=owner.documentRef;
+ owner.lastDocumentId=documentId;
+ owner.documentRef=crypto.randomUUID();
+ void recordBugTraceBatch([{...owner,previousDocumentRef,
+   stage:"COLLECTOR_DOCUMENT_REPLACED",status:"searching"}]);
+ return true;
+}
 // Link only an explicitly named, currently owned tab. No guessing by engine
 // or by latest event; snapshot aliases synchronously before any queued write.
 function collectorTraceContext(tabId,taskId,engineId){
@@ -2450,8 +2462,8 @@ function createSearchPageAPI(isCurrent=null){
         if(!await attemptCurrent()||collectorTabOwners.get(tabId)!==owner)return "ATTEMPT_CHANGED";
         if(typeof receipt?.documentId!=="string"||!receipt.documentId)return "DOCUMENT_UNREADABLE";
         if(expectedDocumentId&&receipt.documentId!==expectedDocumentId){
-          if(typeof traceCollectorDocument==="function"){
-            try{traceCollectorDocument(tabId,receipt.documentId);}catch{}
+          if(typeof traceCollectorDocumentReplacement==="function"){
+            try{traceCollectorDocumentReplacement(tabId,expectedDocumentId,receipt.documentId);}catch{}
           }
           return "DOCUMENT_REPLACED";
         }

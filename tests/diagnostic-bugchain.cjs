@@ -91,6 +91,31 @@ function report(events,logs=[]) {
   console.log('PASS group lookup failure remains visible as binding-only evidence, not a false terminal result');
 }
 {
+  const attemptRef='00000000-0000-4000-8000-000000000201';
+  const tabRef='00000000-0000-4000-8000-000000000202';
+  const groupRef='00000000-0000-4000-8000-000000000203';
+  const previousDocumentRef='00000000-0000-4000-8000-000000000204';
+  const documentRef='00000000-0000-4000-8000-000000000205';
+  const chain=report([
+    event('COLLECTOR_TAB_BOUND','searching',10,{attemptRef,tabRef}),
+    event('COLLECTOR_GROUP_OBSERVED','searching',11,{attemptRef,tabRef,groupRef}),
+    event('COLLECTOR_DOCUMENT_BOUND','searching',12,{attemptRef,tabRef,groupRef,documentRef:previousDocumentRef}),
+    event('COLLECTOR_DOCUMENT_REPLACED','searching',13,{attemptRef,tabRef,groupRef,previousDocumentRef,documentRef})
+  ]).chains[0];
+  A.equal(chain.finalStatus,'unknown','document replacement evidence must remain binding-only');
+  A.equal(chain.observedContexts[0].observedEvents,4);
+  A.equal(chain.observedContexts[0].linkedPhaseEvents,0);
+  const replacement=chain.timeline[3];
+  A.equal(replacement.stage,'COLLECTOR_DOCUMENT_REPLACED');
+  A.equal(replacement.previousDocumentRef,previousDocumentRef);
+  A.equal(replacement.documentRef,documentRef);
+  A.equal(replacement.attemptRef,attemptRef);
+  A.equal(replacement.tabRef,tabRef);
+  A.equal(replacement.groupRef,groupRef);
+  A.equal(Object.keys(replacement).some(key=>/documentId|url/i.test(key)),false);
+  console.log('PASS same-attempt/tab/group Document replacement is explicitly linked as binding-only BugChain evidence');
+}
+{
   const safe=B.metrics({
     fileInputs:1,eligibleInputs:0,rankedInputs:0,
     probeComplete:false,probeIncomplete:true,truncated:true,

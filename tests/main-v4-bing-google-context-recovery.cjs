@@ -184,13 +184,24 @@ const contextProbeEnd=background.indexOf('\n\n// Single-page legacy',contextProb
 A.ok(contextProbeStart>=0&&contextProbeEnd>contextProbeStart,'production createSearchPageAPI boundary must be present');
 const contextProbeSource=background.slice(contextProbeStart,contextProbeEnd);
 const createProductionSearchApi=new Function(
- 'chrome','ResourceCollector','traceCollectorDocument','requireCollectorTab','bindSearchPage',
+ 'chrome','ResourceCollector','traceCollectorDocument','traceCollectorDocumentReplacement','requireCollectorTab','bindSearchPage',
  'collectImagesFromTab','collectImagesWithStability','inspectResultPagination','advanceSearchResultContent','collectorTabOwners',
  contextProbeSource+'\nreturn createSearchPageAPI;'
 );
+const replacementTraceStart=background.indexOf('function traceCollectorDocumentReplacement(');
+const replacementTraceEnd=background.indexOf('\n// Link only an explicitly named, currently owned tab.',replacementTraceStart);
+A.ok(replacementTraceStart>=0&&replacementTraceEnd>replacementTraceStart,'production replacement trace helper boundary');
+const replacementTraceSource=background.slice(replacementTraceStart,replacementTraceEnd);
+const createReplacementTrace=new Function('collectorTabOwners','crypto','recordBugTraceBatch',
+ replacementTraceSource+'\nreturn traceCollectorDocumentReplacement;'
+);
 async function productionContextProbe({tab,expectedUrl=providers[0].url,expectedDocumentId='doc-1',actualDocumentId='doc-1',unreadable=false,replaceOwnerBeforeReturn=false,isCurrent=async()=>true,revokeDuringExecute=null}={}){
- let executeCalls=0;const documentBindings=[];
- const collectorTabOwners=new Map([[7,{taskId:'task-a',engineId:'google-lens'}]]);
+ let executeCalls=0;const documentBindings=[],replacementEvents=[];
+ const collectorTabOwners=new Map([[7,{taskId:'task-a',engineId:'google-lens',
+  attemptRef:'00000000-0000-4000-8000-000000000101',
+  tabRef:'00000000-0000-4000-8000-000000000102',
+  groupRef:'00000000-0000-4000-8000-000000000103',
+  lastDocumentId:'doc-1',documentRef:'00000000-0000-4000-8000-000000000104'}]]);
  const chrome={tabs:{get:async()=>tab}};
  const ResourceCollector={executeBound:async(_chrome,tabId,url)=>{
   executeCalls++;A.equal(tabId,7);A.equal(url,expectedUrl);
@@ -200,11 +211,14 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
   return {documentId:actualDocumentId};
  }};
  const traceDocument=(tabId,documentId)=>documentBindings.push({tabId,documentId});
- const factory=createProductionSearchApi(chrome,ResourceCollector,traceDocument,async()=>({url:expectedUrl}),()=>{},
+ let traceId=200;
+ const recordBugTraceBatch=async batch=>replacementEvents.push(...batch.map(event=>({...event})));
+ const traceReplacement=createReplacementTrace(collectorTabOwners,{randomUUID:()=>`00000000-0000-4000-8000-${String(++traceId).padStart(12,'0')}`},recordBugTraceBatch);
+ const factory=createProductionSearchApi(chrome,ResourceCollector,traceDocument,traceReplacement,async()=>({url:expectedUrl}),()=>{},
   async()=>[],async()=>[],()=>({}),()=>({}),collectorTabOwners);
  let result=null,error=null;
  try{result=await factory(isCurrent).contextProbe(7,expectedUrl,expectedDocumentId);}catch(e){error=String(e?.message||e);}
- return {result,error,executeCalls,documentBindings};
+ return {result,error,executeCalls,documentBindings,replacementEvents};
 }
 (async()=>{
  const url=providers[0].url;
@@ -220,15 +234,27 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  A.equal(unreadable.result,'DOCUMENT_UNREADABLE');A.equal(unreadable.executeCalls,1);
  const replaced=await productionContextProbe({tab:{id:7,url,status:'complete'},actualDocumentId:'doc-2'});
  A.equal(replaced.result,'DOCUMENT_REPLACED');A.equal(replaced.executeCalls,1);
- A.deepEqual(replaced.documentBindings,[{tabId:7,documentId:'doc-2'}],'verified replacement Document must be recorded under the active tab owner');
+ A.deepEqual(replaced.documentBindings,[],'replacement is a diagnostic event, not a normal initial bind');
+ A.equal(replaced.replacementEvents.length,1);
+ A.equal(replaced.replacementEvents[0].stage,'COLLECTOR_DOCUMENT_REPLACED');
+ A.equal(replaced.replacementEvents[0].taskId,'task-a');
+ A.equal(replaced.replacementEvents[0].engineId,'google-lens');
+ A.equal(replaced.replacementEvents[0].attemptRef,'00000000-0000-4000-8000-000000000101');
+ A.equal(replaced.replacementEvents[0].tabRef,'00000000-0000-4000-8000-000000000102');
+ A.equal(replaced.replacementEvents[0].groupRef,'00000000-0000-4000-8000-000000000103');
+ A.equal(replaced.replacementEvents[0].previousDocumentRef,'00000000-0000-4000-8000-000000000104');
+ A.match(replaced.replacementEvents[0].documentRef,/^[0-9a-f-]{36}$/i);
+ A.equal(JSON.stringify(replaced.replacementEvents).includes('doc-2'),false,'raw Document IDs must not enter BugChain');
  const stable=await productionContextProbe({tab:{id:7,url,status:'complete'},actualDocumentId:'doc-1'});
  A.equal(stable.result,'DOCUMENT_STABLE');A.equal(stable.executeCalls,1);A.deepEqual(stable.documentBindings,[]);
  const staleOwner=await productionContextProbe({tab:{id:7,url,status:'complete'},actualDocumentId:'doc-2',replaceOwnerBeforeReturn:true});
  A.equal(staleOwner.result,'ATTEMPT_CHANGED');A.deepEqual(staleOwner.documentBindings,[],'late probe must not attach a replacement Document to a newer attempt');
+ A.deepEqual(staleOwner.replacementEvents,[],'late replacement evidence must not attach to a newer attempt');
  let revokedLease=true;
  const revoked=await productionContextProbe({tab:{id:7,url,status:'complete'},actualDocumentId:'doc-2',isCurrent:async()=>revokedLease,revokeDuringExecute:()=>{revokedLease=false;}});
  A.equal(revoked.error,'TASK_CHANGED','a caller lease revoked while the document probe is in flight must reject');
  A.deepEqual(revoked.documentBindings,[],'a revoked attempt must not record a replacement Document');
+ A.deepEqual(revoked.replacementEvents,[],'a revoked attempt must not record replacement BugChain evidence');
  const alreadyStale=await productionContextProbe({tab:{id:7,url,status:'complete'},isCurrent:async()=>false});
  A.equal(alreadyStale.error,'TASK_CHANGED','a stale attempt must not start a diagnostic probe');
  A.equal(alreadyStale.executeCalls,0);
