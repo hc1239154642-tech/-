@@ -1,3 +1,13 @@
+## 2026-12-28｜HOST-CANDIDATE-PR103-EXACT-HEAD-GATE
+
+- **基线与既有成果**：当前 main `68ebe0599a382f3f3d613188304d494e515b8892`；PR #103 已合并，source HEAD `d443d927ed4b3cf1d649d447989591db7d26cbca`，merge commit `bfae4ac084909767544b30e0fda06ccf6a1f321e`。source tree 与 merge tree 均为 `c1733338e09d5a34ceb9ff42c6a0d4eda2d2f646`；merge 后 main 仅有 docs/ledger 与 Guard metadata 差异，未改 runtime。PR #103 精确 source 的四项 check-runs 均成功：initial-v4-admission、download-evidence-regression、Seven-page V4 UI/offline DOM、actionlint。
+- **发现的交付阻塞**：`.github/workflows/windows-host-validation-candidate.yml` 仍要求 PR #102 OPEN 且 source SHA 为其当前 head；PR #102 已合并关闭，因而即使 PR #103 的 HOST-R2-18 修复已通过完整自动化，也无法按原候选流程生成 Windows Chrome 实机验证包。不是生产代码问题，而是候选构建准入条件过期。
+- **最小流程修复**：候选工作流改为校验已合并 PR #103 的精确 source HEAD；核对 source/merge tree 一致、merge commit 已进入 main、merge 后 runtime 文件无变化；以精确 source SHA 的四项 check-runs 成功为准；移除不稳定的 Actions jobs-list 查询。候选仍为 runtime-only、non-distributable、non-release、1-day artifact，host acceptance 固定 NOT_RUN。
+- **回归范围**：更新 Windows candidate contract test、实机执行单和 Main V4 分支白名单；同步 Guard current Blob pins 与活动台账。没有修改 Manifest、生产 runtime、上传/采集行为或 HOST-R2-18 事件语义。
+- **状态**：源码/测试编辑待 PR CI；候选 workflow 仍仅手动 `workflow_dispatch`。当前连接无 workflow dispatch 写操作；本流程合入且 CI 通过后，仍需用户在 GitHub Actions 手动启动，下载 ephemeral candidate 并在 Windows Chrome 实测。HOST-R2-18 仍 REGRESSION_FAIL，Google 六地区实站上传仍 PARTIAL；候选包生成不升级实机验收状态。
+
+---
+
 ## 2026-12-28｜PR103-MERGED-INTO-MAIN（最新集成状态）
 
 - **合并结果**：PR #103 已正常 Merge 并关闭；GitHub merge commit `bfae4ac084909767544b30e0fda06ccf6a1f321e`，base main 为 `c745f223f2675821b3a59f8ad7a0ccec3926527d`，PR source HEAD 为 `d443d927ed4b3cf1d649d447989591db7d26cbca`。采用 merge commit，未 squash/rebase/force/reset。PR source HEAD 到 merge commit 比较为 ahead=1 / behind=0，新增仅为 merge commit，未发生内容漂移。
