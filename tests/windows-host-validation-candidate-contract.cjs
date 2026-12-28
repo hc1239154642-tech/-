@@ -38,6 +38,7 @@ A.match(workflow,/c\.get\("head_sha"\) == sha/,'check-run SHA must match candida
 A.match(workflow,/c\.get\("app", \{\}\)\.get\("slug"\) == "github-actions"/,'only GitHub Actions checks are trusted');
 A.doesNotMatch(workflow,/\/actions\/runs\/.*\/jobs\?per_page=100/,'candidate gate avoids unreliable jobs-list endpoint');
 A.match(workflow,/git merge-base --is-ancestor "\$MERGE_COMMIT" "\$MAIN_SHA"/,'merged commit must remain in main history');
+A.match(workflow,/git merge-base --is-ancestor "\$ADMITTED_MAIN_SHA" "\$MAIN_SHA"/,'main must not rewind between admission and build');
 A.match(workflow,/git diff --quiet "\$MERGE_COMMIT" "\$MAIN_SHA"/,'runtime code must remain unchanged after tested merge');
 A.doesNotMatch(workflow,/pulls\/102/,'closed PR #102 is not used as the candidate source');
 A.match(workflow,/test "\$\(git rev-parse HEAD\)" = "\$SOURCE_COMMIT"/,'checkout is locked to admitted source');

@@ -89,9 +89,9 @@ jobs:
               if not waiting:
                   print("MERGED_PR103_EXACT_HEAD_ADMISSION_CONFIRMED", sha)
                   with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-                      out.write("source_commit=" + sha + "\\n")
-                      out.write("merge_commit=" + merge_sha + "\\n")
-                      out.write("admitted_main_sha=" + main_sha + "\\n")
+                      out.write("source_commit=" + sha + "\n")
+                      out.write("merge_commit=" + merge_sha + "\n")
+                      out.write("admitted_main_sha=" + main_sha + "\n")
                   break
               print("Waiting for exact-HEAD check runs: " + "; ".join(waiting), flush=True)
               time.sleep(30)
@@ -116,6 +116,7 @@ jobs:
           git fetch origin main:refs/remotes/origin/main
           MAIN_SHA="$(git rev-parse refs/remotes/origin/main)"
           git merge-base --is-ancestor "$MERGE_COMMIT" "$MAIN_SHA"
+          git merge-base --is-ancestor "$ADMITTED_MAIN_SHA" "$MAIN_SHA"
           if ! git diff --quiet "$MERGE_COMMIT" "$MAIN_SHA" -- . ':!docs/**' ':!tools/**' ':!.github/**' ':!tests/**'; then
             echo "HOST_CANDIDATE_BLOCKED: runtime source changed after the PR #103 tested merge"
             exit 1
