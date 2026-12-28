@@ -64,6 +64,19 @@ const wwwResultUrl='https://www.yandex.kz/images/search?cbir_id=sample_123&url=h
 for(const id of ['yandex-kz','yandex-kz-reverse-images'])A.equal(context.JingSouResultReadiness.resultRoute(id,wwwResultUrl),true,id+' accepts the www KZ result host');
 A.equal(context.JingSouResultReadiness.resultRoute('yandex-kz','https://www.yandex.com/images/search?cbir_id=sample_123'),false,'KZ result identity does not broaden to another Yandex region');
 A.equal(context.JingSouResultReadiness.resultRoute('yandex-kz-reverse-images','https://yandex.com/images/search?cbir_id=sample_123'),false);
+const regionalStart=background.indexOf('function allowedRegionalEntry(engine,url){');
+const regionalEnd=background.indexOf('\nasync function resolveQueuedEntry',regionalStart);
+A.ok(regionalStart>=0&&regionalEnd>regionalStart,'production regional upload admission boundary exists');
+const allowedRegionalEntry=new Function('URL',background.slice(regionalStart,regionalEnd)+'\nreturn allowedRegionalEntry;')(URL);
+for(const id of ['yandex-kz','yandex-kz-reverse-images']){
+ const engine=catalog.find(row=>row.id===id);
+ for(const host of ['yandex.kz','www.yandex.kz']){
+  A.equal(allowedRegionalEntry(engine,'https://'+host+'/images/'),true,id+' accepts canonical/ www upload landing host '+host);
+  A.equal(allowedRegionalEntry(engine,'https://'+host+'/images/search?rpt=imageview&img_url=https%3A%2F%2Fexample.org%2Fimage.jpg'),true,id+' accepts canonical/ www CBIR route '+host);
+  A.equal(allowedRegionalEntry(engine,'https://'+host+'/images/search?rpt=imageview&rpt=imageview&img_url=https%3A%2F%2Fexample.org%2Fimage.jpg'),false,id+' rejects duplicate route identity '+host);
+ }
+ A.equal(allowedRegionalEntry(engine,'https://www.yandex.com/images/'),false,id+' rejects another Yandex market');
+}
 const background=fs.readFileSync('background.js','utf8');
 const gallery=fs.readFileSync('gallery.js','utf8');
 const popup=fs.readFileSync('popup.js','utf8');

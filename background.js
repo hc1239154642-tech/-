@@ -2999,7 +2999,7 @@ function allowedRegionalEntry(engine,url){
     }
     if(engine.id==="yandex-tr"&&engine.category==="reverse")return !u.hash&&["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)&&isYandexTrUploadRoute(engine,u.href);
     if(engine.id==="yandex-kz"||engine.id==="yandex-kz-reverse-images"){
-      if(u.hash||u.hostname!=="yandex.kz")return false;
+      if(u.hash||!["yandex.kz","www.yandex.kz"].includes(u.hostname))return false;
       if(["/images","/images/"].includes(u.pathname))return [...u.searchParams.keys()].every(k=>k==="source"||k==="from");
       return u.pathname==="/images/search"&&u.searchParams.get("rpt")==="imageview"&&!!u.searchParams.get("img_url")&&u.searchParams.getAll("rpt").length===1&&u.searchParams.getAll("img_url").length===1&&[...u.searchParams.keys()].every(k=>k==="rpt"||k==="img_url");
     }
