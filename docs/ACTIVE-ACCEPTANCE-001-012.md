@@ -1,3 +1,12 @@
+## 2026-12-28｜PR102-LEDGER-GUARD-FINALIZATION（自动化证据边界）
+
+- **生产/测试代码验收基准**：`2ec1ee953af7f23cad9357d7194b2cf00eb3aa1b`；该 HEAD 的 Workflow Syntax、Main V4、Download Evidence 三工作流均 SUCCESS，CJS 394/394 PASS，Download Evidence 两 Job 24/24 与 22/22 PASS。
+- **本次后续提交性质**：在上述已验证代码 HEAD 之后，仅更新 `docs/ACTIVE-ACCEPTANCE-001-012.md` 记录完整证据，并更新 `tools/main_integration_guard.py` 对活动台账的精确 Blob pin；不改生产运行时代码、测试逻辑、Manifest、权限或构建内容。原分支成果与 main 双父合并提交保持不变。
+- **最终准入要求**：因为 Guard/台账 Blob 变化会改变最终 Git HEAD，必须对最终 metadata-only HEAD 再执行 Workflow Syntax、Main V4、Download Evidence 三条工作流；本节之前的成功结果只证明代码基准 `2ec1ee9`，不提前继承为最终 HEAD 的通过。未取得最终 HEAD 三工作流回执前不合并、不打包、不发布。
+- **实机状态不变**：Google 六地区真实上传 PARTIAL；HOST-R2-18 Google Document replacement 真实 BugChain 仍 REGRESSION_FAIL；其他品牌实站上传、Windows Chrome、OS 文件选择器及 Native Host 仍按各自台账 NOT_RUN/OPEN，不因离线 CI 改判。
+
+---
+
 ## 2026-12-28｜PR102-BASELINE-SYNC-AND-REGIONAL-REGRESSION-CLOSEOUT（最新状态）
 
 - **当前精确 PR source HEAD**：`2ec1ee953af7f23cad9357d7194b2cf00eb3aa1b`；PR #102 OPEN / Ready for review / 未合并；Manifest 4.0.0.28。
