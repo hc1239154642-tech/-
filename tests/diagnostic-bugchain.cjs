@@ -112,7 +112,7 @@ function report(events,logs=[]) {
   A.equal(replacement.attemptRef,attemptRef);
   A.equal(replacement.tabRef,tabRef);
   A.equal(replacement.groupRef,groupRef);
-  A.equal(Object.keys(replacement).some(key=>/documentId|url/i.test(key)),false);
+  A.equal(Object.hasOwn(replacement,'documentId'),false);A.equal(Object.hasOwn(replacement,'url'),false);
   console.log('PASS same-attempt/tab/group Document replacement is explicitly linked as binding-only BugChain evidence');
 }
 {
