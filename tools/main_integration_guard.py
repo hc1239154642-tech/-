@@ -3665,8 +3665,8 @@ PINNED_FILES = (
     ('tests/continuation-stop-before-storage.cjs', '76c3824e14840351da65bf286f7d5605685398cc'),
     ('tests/gallery-patch6-behavior.cjs', '7f07809ecea0a1f2ee98aa976279b338478b6158'),
     ('tests/google-image-source-provenance.cjs', '25c4d226fac8558ba7de682fdf4a873bbeafbe2a'),
-    ('.github/workflows/windows-host-validation-candidate.yml', '86e64181166af3d108e34755bc8930cadf05f291'),
-    ('tests/windows-host-validation-candidate-contract.cjs', 'ef104d849715702f58100fdfd15e176c69b39516'),
+    ('.github/workflows/windows-host-validation-candidate.yml', 'b717a6eac55bf2f406d2335e21282d66ae4d8b81'),
+    ('tests/windows-host-validation-candidate-contract.cjs', '3dbfe253a75ef1f8d2863b2f1f3994b14ac21ea5'),
 )
 
 def verify_pinned_files(candidate, pins):

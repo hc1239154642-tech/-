@@ -2,6 +2,7 @@
 const A=require('node:assert/strict');
 const fs=require('node:fs');
 const workflow=fs.readFileSync('.github/workflows/windows-host-validation-candidate.yml','utf8');
+const mainAdmission=fs.readFileSync('.github/workflows/main-v4-initial-admission.yml','utf8');
 const replay=fs.readFileSync('docs/YANDEX-TR-WINDOWS-CHROME-REPLAY.md','utf8');
 const build=fs.readFileSync('tools/build_alpha.py','utf8');
 const manifest=JSON.parse(fs.readFileSync('manifest.json','utf8'));
@@ -52,6 +53,7 @@ A.match(workflow,/"release": False/);
 A.match(workflow,/"real_host_acceptance": "NOT_RUN"/);
 A.match(workflow,/retention-days: 1/);
 A.doesNotMatch(workflow,/softprops\/action-gh-release|gh release create|upload-release-asset/i,'no release path exists');
+A.match(mainAdmission,/run: node tests\/windows-host-validation-candidate-contract\.cjs/,'Main V4 must execute this exact candidate-gate contract');
 A.ok(replay.includes('.github/workflows/windows-host-validation-candidate.yml'),'manual candidate flow is documented');
 A.ok(replay.includes('PENDING_MANUAL_REVIEW'),'structural replay cannot auto-accept host evidence');
 
