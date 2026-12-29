@@ -263,14 +263,18 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  A.ok(contextEnd>documentEnd,'production collectorTraceContext source boundary');
  const traceSource=background.slice(start,contextEnd);
  let serial=0;
- const makeHarness=({firstTabRead,secondTabRead,groupRead,documentWriteGate=null}={})=>{
+ const makeHarness=({firstTabRead,secondTabRead,groupRead,documentWriteGate=null,documentWriteFailureCount=0}={})=>{
   const owners=new Map(),groups=new Map(),events=[];
   const chrome={tabs:{get:async id=>{
    const n=(chrome.tabs.reads=(chrome.tabs.reads||0)+1);
    return (n===1?firstTabRead:secondTabRead)?.(id,n)??{id,groupId:9,windowId:2};
   }},tabGroups:{get:async id=>groupRead?groupRead(id):({id,windowId:2})}};
   const crypto={randomUUID:()=>`00000000-0000-4000-8000-${String(++serial).padStart(12,'0')}`};
-  const record=async batch=>{if(documentWriteGate&&batch.some(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND'))await documentWriteGate;events.push(...batch.map(x=>({...x})));};
+  const record=async(batch,options={})=>{
+   if(batch.some(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND')&&documentWriteFailureCount>0){documentWriteFailureCount--;throw Error('simulated storage write failure');}
+   if(documentWriteGate&&batch.some(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND'))await documentWriteGate;
+   events.push(...batch.map(x=>({...x})));
+  };
   const factory=new Function('chrome','crypto','recordBugTraceBatch','collectorTabOwners','collectorGroupTraceRefs',traceSource+'\nreturn {traceCollectorTab,traceCollectorDocument,collectorTraceContext};');
   return {...factory(chrome,crypto,record,owners,groups),owners,groups,events,chrome};
  };
@@ -307,7 +311,56 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  releaseDocumentWrite();A.equal(await pendingDocumentWrite,true);
  A.equal(gated.events.at(-1).stage,'COLLECTOR_DOCUMENT_BOUND');
 
- console.log('PASS collector attempt/tab/group identity is awaited before document binding; replacement documents retain distinct opaque refs');
+ // A failed durable write must not poison the in-memory Document identity;
+ // retrying the same verified Document must persist one event and then dedupe.
+ const failedWrite=makeHarness({documentWriteFailureCount:1});
+ A.equal(await failedWrite.traceCollectorTab(13,'task-document-retry','google-lens'),true);
+ A.equal(await failedWrite.traceCollectorDocument(13,'document-retry'),false);
+ A.equal(failedWrite.owners.get(13).lastDocumentId,undefined);
+ A.equal(failedWrite.owners.get(13).documentRef,undefined);
+ A.equal(failedWrite.events.filter(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND').length,0);
+ A.equal(await failedWrite.traceCollectorDocument(13,'document-retry'),true);
+ const retriedDoc=failedWrite.events.at(-1);
+ A.equal(retriedDoc.stage,'COLLECTOR_DOCUMENT_BOUND');
+ A.equal(failedWrite.owners.get(13).lastDocumentId,'document-retry');
+ A.equal(failedWrite.owners.get(13).documentRef,retriedDoc.documentRef);
+ A.equal(await failedWrite.traceCollectorDocument(13,'document-retry'),false);
+ A.equal(failedWrite.events.filter(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND').length,1);
+
+ // Concurrent duplicate probes for one Document serialize behind the owner
+ // queue and cannot produce duplicate identity events.
+ const concurrent=makeHarness();
+ A.equal(await concurrent.traceCollectorTab(14,'task-document-concurrent','google-lens'),true);
+ const concurrentResults=await Promise.all([
+  concurrent.traceCollectorDocument(14,'document-same'),
+  concurrent.traceCollectorDocument(14,'document-same')
+ ]);
+ A.deepEqual(concurrentResults,[true,false]);
+ A.equal(concurrent.events.filter(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND').length,1);
+
+ // Exercise the real persistence helper: default callers keep legacy
+ // best-effort semantics, while Document identity writes can opt into rejection.
+ const recordStart=background.indexOf('function recordBugTraceBatch(entries,options={})');
+ const recordEnd=background.indexOf('\\nconst collectorGroups',recordStart);
+ A.ok(recordStart>=0&&recordEnd>recordStart,'production diagnostic queue source boundary');
+ let stored=[];
+ let failStorageOnce=true;
+ const storageChrome={storage:{local:{
+  get:async()=>({diagnosticTraceEvents:stored}),
+  set:async value=>{if(failStorageOnce){failStorageOnce=false;throw Error('simulated chrome storage failure');}stored=value.diagnosticTraceEvents;}
+ }}};
+ const recordFactory=new Function('chrome','JingSouBugChain','collectorTraceContext','console',
+  'let bugTraceQueue=Promise.resolve();\\n'+background.slice(recordStart,recordEnd)+'\\nreturn recordBugTraceBatch;');
+ const writeTrace=recordFactory(storageChrome,{LIMIT_EVENTS:20,normalizeEvent:event=>event},()=>({}),{warn:()=>{}});
+ const event={taskId:'task-persist','engineId':'google-lens',stage:'COLLECTOR_DOCUMENT_BOUND'};
+ await writeTrace([event]); // legacy best-effort call resolves but does not claim success
+ A.equal(stored.length,0);
+ await A.rejects(writeTrace([event],{throwOnError:true}),/simulated chrome storage failure/);
+ await writeTrace([event],{throwOnError:true});
+ A.equal(stored.length,1);
+ A.equal(stored[0].stage,'COLLECTOR_DOCUMENT_BOUND');
+
+ console.log('PASS collector Document trace is retryable after storage failure; writes serialize and durable errors are observable');
 
  // A late group read from an owner that has already been replaced must never
  // attach its group alias to the newer attempt.
