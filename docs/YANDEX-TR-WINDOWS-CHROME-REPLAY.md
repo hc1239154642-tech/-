@@ -51,17 +51,17 @@ python tools/yandex_tr_97case_replay.py --manifest <manifest.json> --images-root
 
 ## E. 候选构建与实机验收解耦（2026-12-28 更新）
 
-PR #102 已合并关闭，HOST-R2-18 的异步 Document trace 修复由 PR #103 合并进入 main。原候选工作流仍硬编码“PR #102 OPEN”，因此已无法为已合并的修复构建 Windows 实机验证候选。现工作流改为接受 PR #103 的精确、不可变 source HEAD：
+PR #102 已合并关闭，HOST-R2-18 的异步 Document trace 修复由 PR #107 合并进入 main。原候选工作流仍硬编码“PR #102 OPEN”，因此已无法为已合并的修复构建 Windows 实机验证候选。现工作流改为接受 PR #107 的精确、不可变 source HEAD：
 
 `.github/workflows/windows-host-validation-candidate.yml`
 
 执行约束：
 
-1. 仅允许 `workflow_dispatch`，必须显式输入 PR #103 的完整 40 位 source HEAD：`d443d927ed4b3cf1d649d447989591db7d26cbca`。
-2. 工作流重新读取 PR #103，要求 PR 已合并关闭、输入 SHA 与合并 PR 的 head.sha 完全相等。
+1. 仅允许 `workflow_dispatch`，必须显式输入 PR #107 的完整 40 位 source HEAD：PR #107 合并前的精确 40 位 source HEAD（从该 PR 页面复制，不在此处硬编码）。
+2. 工作流重新读取 PR #107，要求 PR 已合并关闭、输入 SHA 与合并 PR 的 head.sha 完全相等。
 3. 校验 PR source commit 与 GitHub merge commit 的 tree SHA 完全一致，并校验 merge commit 已包含在当前 main 历史中。
 4. 对精确 source SHA 查询 GitHub Actions check-runs，要求 `initial-v4-admission`、`download-evidence-regression`、`Seven-page V4 UI and offline DOM regression`、`actionlint` 四项均为 completed/success；不再依赖曾返回 404 的 Actions jobs-list API。
-5. 只 checkout PR #103 的精确 source SHA 构建；构建前确认其 merge commit 仍是当前 main 的祖先，且 merge 后至当前 main 的 runtime 文件无变化（允许仅 docs/tools/.github/tests 元数据差异）。
+5. 只 checkout PR #107 的精确 source SHA 构建；构建前确认其 merge commit 仍是当前 main 的祖先，且 merge 后至当前 main 的 runtime 文件无变化（允许仅 docs/tools/.github/tests 元数据差异）。
 6. 构建 runtime-only 候选 ZIP，核对 BUILD-IDENTITY、manifest 版本、source commit、ZIP CRC 和排除目录。
 7. 产物名称固定为 `WINDOWS-HOST-CANDIDATE`，身份报告明确 `distributable=false`、`release=false`、`real_host_acceptance=NOT_RUN`；Artifact 保留 1 天。
 8. 此候选只用于 Windows Chrome 真实站点验收及回执生成，不是 TEST-ONLY 交付包，不得发布或对外分发。
