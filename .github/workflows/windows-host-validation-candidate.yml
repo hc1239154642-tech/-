@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       source_commit:
-        description: "Exact merged PR #103 source HEAD to build for Windows Chrome host validation"
+        description: "Exact merged PR #107 source HEAD to build for Windows Chrome host validation"
         required: true
         type: string
 
@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Verify merged PR #103 exact HEAD and wait for automated admission
+      - name: Verify merged PR #107 exact HEAD and wait for automated admission
         id: admission
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,9 +45,9 @@ jobs:
               req = urllib.request.Request("https://api.github.com/repos/" + repo + path, headers=headers)
               with urllib.request.urlopen(req, timeout=30) as response:
                   return json.loads(response.read().decode("utf-8"))
-          pr = get("/pulls/103")
+          pr = get("/pulls/107")
           if pr.get("state") != "closed" or not pr.get("merged_at") or pr.get("head", {}).get("sha") != sha:
-              raise SystemExit("HOST_CANDIDATE_BLOCKED: source is not the exact merged PR #103 HEAD")
+              raise SystemExit("HOST_CANDIDATE_BLOCKED: source is not the exact merged PR #107 HEAD")
           merge_sha = pr.get("merge_commit_sha")
           if not isinstance(merge_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", merge_sha):
               raise SystemExit("HOST_CANDIDATE_BLOCKED: merged PR commit identity is missing")
@@ -60,7 +60,7 @@ jobs:
               raise SystemExit("HOST_CANDIDATE_BLOCKED: current main SHA is unavailable")
           comparison = get("/compare/" + merge_sha + "..." + main_sha)
           if comparison.get("status") not in ("ahead", "identical") or comparison.get("behind_by") != 0:
-              raise SystemExit("HOST_CANDIDATE_BLOCKED: PR #103 merge is not contained in current main")
+              raise SystemExit("HOST_CANDIDATE_BLOCKED: PR #107 merge is not contained in current main")
           required_checks = (
               "initial-v4-admission",
               "download-evidence-regression",
@@ -87,7 +87,7 @@ jobs:
                   if selected.get("conclusion") != "success":
                       raise SystemExit("HOST_CANDIDATE_BLOCKED: " + name + " concluded " + str(selected.get("conclusion")))
               if not waiting:
-                  print("MERGED_PR103_EXACT_HEAD_ADMISSION_CONFIRMED", sha)
+                  print("MERGED_PR107_EXACT_HEAD_ADMISSION_CONFIRMED", sha)
                   with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
                       out.write("source_commit=" + sha + "\n")
                       out.write("merge_commit=" + merge_sha + "\n")
@@ -118,7 +118,7 @@ jobs:
           git merge-base --is-ancestor "$MERGE_COMMIT" "$MAIN_SHA"
           git merge-base --is-ancestor "$ADMITTED_MAIN_SHA" "$MAIN_SHA"
           if ! git diff --quiet "$MERGE_COMMIT" "$MAIN_SHA" -- . ':!docs/**' ':!tools/**' ':!.github/**' ':!tests/**'; then
-            echo "HOST_CANDIDATE_BLOCKED: runtime source changed after the PR #103 tested merge"
+            echo "HOST_CANDIDATE_BLOCKED: runtime source changed after the PR #107 tested merge"
             exit 1
           fi
           mkdir -p dist
