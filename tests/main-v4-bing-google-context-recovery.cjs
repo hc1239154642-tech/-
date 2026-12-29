@@ -344,18 +344,19 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  const recordEnd=background.indexOf('\nconst collectorGroups',recordStart);
  A.ok(recordStart>=0&&recordEnd>recordStart,'production diagnostic queue source boundary');
  let stored=[];
- let failStorageOnce=true;
+ let failStorageReads=2,failStorageWriteOnce=true;
  const storageChrome={storage:{local:{
-  get:async()=>({diagnosticTraceEvents:stored}),
-  set:async value=>{if(failStorageOnce){failStorageOnce=false;throw Error('simulated chrome storage failure');}stored=value.diagnosticTraceEvents;}
+  get:async()=>{if(failStorageReads>0){failStorageReads--;throw Error('simulated chrome storage read failure');}return {diagnosticTraceEvents:stored};},
+  set:async value=>{if(failStorageWriteOnce){failStorageWriteOnce=false;throw Error('simulated chrome storage write failure');}stored=value.diagnosticTraceEvents;}
  }}};
  const recordFactory=new Function('chrome','JingSouBugChain','collectorTraceContext','console',
   'let bugTraceQueue=Promise.resolve();\n'+background.slice(recordStart,recordEnd)+'\nreturn recordBugTraceBatch;');
  const writeTrace=recordFactory(storageChrome,{LIMIT_EVENTS:20,normalizeEvent:event=>event},()=>({}),{warn:()=>{}});
  const event={taskId:'task-persist','engineId':'google-lens',stage:'COLLECTOR_DOCUMENT_BOUND'};
- await writeTrace([event]); // legacy best-effort call resolves but does not claim success
+ await writeTrace([event]); // legacy best-effort read failure resolves without claiming success
  A.equal(stored.length,0);
- await A.rejects(writeTrace([event],{throwOnError:true}),/simulated chrome storage failure/);
+ await A.rejects(writeTrace([event],{throwOnError:true}),/simulated chrome storage read failure/);
+ await A.rejects(writeTrace([event],{throwOnError:true}),/simulated chrome storage write failure/);
  await writeTrace([event],{throwOnError:true});
  A.equal(stored.length,1);
  A.equal(stored[0].stage,'COLLECTOR_DOCUMENT_BOUND');
