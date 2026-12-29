@@ -278,7 +278,7 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
   };
   const factory=new Function('chrome','crypto','recordBugTraceBatch','collectorTabOwners','collectorGroupTraceRefs',traceSource+'\nreturn {traceCollectorTab,traceCollectorDocument,collectorTraceContext};');
   return {...factory(chrome,crypto,record,owners,groups),owners,groups,events,chrome};
- };;
+ };
  let release;
  const gate=new Promise(resolve=>{release=resolve;});
  const delayed=makeHarness({firstTabRead:async id=>{await gate;return {id,groupId:9,windowId:2};}});
