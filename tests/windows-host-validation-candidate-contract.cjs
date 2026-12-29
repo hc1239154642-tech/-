@@ -21,9 +21,17 @@ A.doesNotMatch(permissions,/write/i,'workflow token has no write permission');
 
 A.match(workflow,/sha = os\.environ\["SOURCE_COMMIT"\]\.strip\(\)\.lower\(\)/);
 A.match(workflow,/re\.fullmatch\(r"\[0-9a-f\]\{40\}", sha\)/,'input is a full commit SHA');
-A.match(workflow,/pr = get\("\/pulls\/103"\)/,'candidate uses the merged HOST-R2-18 PR #103');
+A.match(workflow,/pull_request_number:/,'candidate source PR is an explicit manual input');
+A.match(workflow,/options:\n          - "103"\n          - "106"/,'only explicitly supported merged PRs can be selected');
+A.ok(workflow.includes('PR_NUMBER: ' + String.fromCharCode(36) + '{{ inputs.pull_request_number }}'));
+A.match(workflow,/pr_number = os\.environ\["PR_NUMBER"\]\.strip\(\)/);
+A.match(workflow,/pr_number not in \("103", "106"\)/);
+A.match(workflow,/pr = get\("\/pulls\/" \+ pr_number\)/,'candidate uses the exact selected merged PR #103 or #106');
 A.match(workflow,/pr\.get\("state"\) != "closed" or not pr\.get\("merged_at"\)/,'only a merged PR is eligible');
 A.match(workflow,/pr\.get\("head", \{\}\)\.get\("sha"\) != sha/,'candidate SHA must equal the immutable merged PR source head');
+A.match(workflow,/source_pr/,'candidate identity retains source PR provenance');
+A.match(workflow,/assert not any\(n\.lower\(\)\.endswith\("\.zip"\) for n in names\)/,'candidate ZIP must not contain a nested ZIP');
+A.match(workflow,/"single_layer_zip": True/,'candidate identity records the single-layer ZIP check');
 A.match(workflow,/source_tree != merge_tree/,'source and merge commit trees must match');
 A.match(workflow,/get\("\/compare\/" \+ merge_sha \+ "\.\.\." \+ main_sha\)/,'merged commit must be contained in current main');
 for(const name of [
