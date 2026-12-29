@@ -7,7 +7,7 @@
 - **状态**：源码与测试已在分支 `fix/host-r2-18-trace-write-failure-20261229` 修改；Guard/完整 CI 尚待本分支精确 HEAD 验证。真实 Windows Chrome HOST-R2-18 仍为 REGRESSION_FAIL，Google 六地区上传仍 PARTIAL；本轮不会用离线测试改判实机状态。
 - **交付边界**：尚未生成候选包或 TEST-ONLY 包；PR #105 的 candidate workflow 合入仅解除构建准入阻塞，不代表候选已生成或实机已验收。
 - **Skill/开工预检**：按仓库 `AGENTS.md`（Blob `787ff9f9b8e7aa268e6ccb2225406bb2d61745de`）核对通用 Software Development Audit Skill V1.13.2（main commit `d9f556461b5190cd32f0e240b9be95d1c68614c9`），读取 L 节、K2.1 与低效清单。ANTI-START-21/23/25/27/28/29 命中并采用精确基线/增量证据、最小 opt-in 修复、隐私脱敏、旧调用兼容和 owner 状态机；ANTI-START-22 不触发（未重构公共加载/采集/代理机制）；ANTI-START-26 命中，candidate workflow 仅手动派发且当前连接无 dispatch 工具，不虚构可点击入口。ANTI-FAIL-21/22/23/24 命中并加入独立 Storage 故障注入、失败不提交内存身份、owner 换代复核、关联事件/脱敏断言；ANTI-FAIL-25 本次未引入新资源类型/无界队列，维持既有上限。ANTI-DELIVERY-17–20 本轮不打包、不安装、不升级，均 NOT_TRIGGERED。NEW_ANTI_PATTERN=NONE；复用既有反模式，不另建重复规则。
-- **精确变更身份**：`background.js` Blob `ed26328859f3861bbdab32ad14812858952fcebd`；`tests/main-v4-bing-google-context-recovery.cjs` Blob `4af73db825918f2036fc0bf560358e6e08af3445`；Guard Blob `9b556e0a1678385a5a95341204452e4aa3fe1ff9`；本段活动台账 Blob 更新后由 Guard 单次精确 pin。生产版本/Manifest 未改变。
+- **精确变更身份**：`background.js` Blob `ed26328859f3861bbdab32ad14812858952fcebd`；`tests/main-v4-bing-google-context-recovery.cjs` Blob `4af73db825918f2036fc0bf560358e6e08af3445`；本段活动台账 Blob 更新后由 Guard 单次精确 pin，不在台账反向记录 Guard Blob，避免循环引用。生产版本/Manifest 未改变。
 
 ---
 
