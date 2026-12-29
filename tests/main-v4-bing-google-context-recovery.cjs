@@ -341,7 +341,7 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  // Exercise the real persistence helper: default callers keep legacy
  // best-effort semantics, while Document identity writes can opt into rejection.
  const recordStart=background.indexOf('function recordBugTraceBatch(entries,options={})');
- const recordEnd=background.indexOf('\\nconst collectorGroups',recordStart);
+ const recordEnd=background.indexOf('\nconst collectorGroups',recordStart);
  A.ok(recordStart>=0&&recordEnd>recordStart,'production diagnostic queue source boundary');
  let stored=[];
  let failStorageOnce=true;
@@ -350,7 +350,7 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
   set:async value=>{if(failStorageOnce){failStorageOnce=false;throw Error('simulated chrome storage failure');}stored=value.diagnosticTraceEvents;}
  }}};
  const recordFactory=new Function('chrome','JingSouBugChain','collectorTraceContext','console',
-  'let bugTraceQueue=Promise.resolve();\\n'+background.slice(recordStart,recordEnd)+'\\nreturn recordBugTraceBatch;');
+  'let bugTraceQueue=Promise.resolve();\n'+background.slice(recordStart,recordEnd)+'\nreturn recordBugTraceBatch;');
  const writeTrace=recordFactory(storageChrome,{LIMIT_EVENTS:20,normalizeEvent:event=>event},()=>({}),{warn:()=>{}});
  const event={taskId:'task-persist','engineId':'google-lens',stage:'COLLECTOR_DOCUMENT_BOUND'};
  await writeTrace([event]); // legacy best-effort call resolves but does not claim success
