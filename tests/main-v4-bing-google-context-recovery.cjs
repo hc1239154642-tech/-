@@ -5,6 +5,7 @@ const R=require('../search-result-readiness');
 const Read=require('../adapters/read-recovery');
 const Session=require('../adapters/upload-result-session');
 const UploadConfirmation=require('../adapters/upload-confirmation');
+const BugChain=require('../diagnostic-bugchain');
 const providers=[
  {id:'google-lens',family:'google',url:'https://lens.google.com/search?vsrid=google_12345678',key:'vsrid',token:'google_12345678'},
  {id:'bing-visual',family:'bing',url:'https://www.bing.com/search?bcid=bing_12345678&FORM=SBIIRP',key:'bcid',token:'bing_12345678'}
@@ -263,16 +264,16 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  A.ok(contextEnd>documentEnd,'production collectorTraceContext source boundary');
  const traceSource=background.slice(start,contextEnd);
  let serial=0;
- const makeHarness=({firstTabRead,secondTabRead,groupRead,documentWriteGate=null}={})=>{
-  const owners=new Map(),groups=new Map(),events=[];
+ const makeHarness=({firstTabRead,secondTabRead,groupRead,documentWriteGate=null,recordOverride=null}={})=>{
+  const owners=new Map(),groups=new Map(),events=[],documentWrites=new Map();
   const chrome={tabs:{get:async id=>{
    const n=(chrome.tabs.reads=(chrome.tabs.reads||0)+1);
    return (n===1?firstTabRead:secondTabRead)?.(id,n)??{id,groupId:9,windowId:2};
   }},tabGroups:{get:async id=>groupRead?groupRead(id):({id,windowId:2})}};
-  const crypto={randomUUID:()=>`00000000-0000-4000-8000-${String(++serial).padStart(12,'0')}`};
-  const record=async batch=>{if(documentWriteGate&&batch.some(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND'))await documentWriteGate;events.push(...batch.map(x=>({...x})));};
-  const factory=new Function('chrome','crypto','recordBugTraceBatch','collectorTabOwners','collectorGroupTraceRefs',traceSource+'\nreturn {traceCollectorTab,traceCollectorDocument,collectorTraceContext};');
-  return {...factory(chrome,crypto,record,owners,groups),owners,groups,events,chrome};
+  const crypto={randomUUID:()=> '00000000-0000-4000-8000-'+String(++serial).padStart(12,'0')};
+  const record=recordOverride||(async(batch)=>{if(documentWriteGate&&batch.some(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND'))await documentWriteGate;events.push(...batch.map(x=>({...x})));});
+  const factory=new Function('chrome','crypto','recordBugTraceBatch','collectorTabOwners','collectorGroupTraceRefs','collectorDocumentTraceInFlight',traceSource+'\nreturn {traceCollectorTab,traceCollectorDocument,collectorTraceContext};');
+  return {...factory(chrome,crypto,record,owners,groups,documentWrites),owners,groups,events,chrome};
  };
  let release;
  const gate=new Promise(resolve=>{release=resolve;});
@@ -307,7 +308,102 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  releaseDocumentWrite();A.equal(await pendingDocumentWrite,true);
  A.equal(gated.events.at(-1).stage,'COLLECTOR_DOCUMENT_BOUND');
 
- console.log('PASS collector attempt/tab/group identity is awaited before document binding; replacement documents retain distinct opaque refs');
+ const durableRegressionRecordStart=background.indexOf('function recordBugTraceBatch(');
+ const durableRegressionRecordEnd=background.indexOf('\nconst collectorGroups',durableRegressionRecordStart);
+ A.ok(durableRegressionRecordStart>=0&&durableRegressionRecordEnd>durableRegressionRecordStart,'production recordBugTraceBatch source boundary');
+ const durableRegressionRecordSource=background.slice(durableRegressionRecordStart,durableRegressionRecordEnd);
+ const durableRegressionMakeRecorder=storage=>new Function('Date','chrome','JingSouBugChain','collectorTraceContext','console',
+  'let bugTraceQueue=Promise.resolve();\n'+durableRegressionRecordSource+'\nreturn recordBugTraceBatch;'
+ )(Date,{storage:{local:storage}},BugChain,()=>({}),{warn:()=>{}});
+ const durableRegressionStored={},durableRegressionStorageCalls={set:0};let durableRegressionFailFirstSet=true;
+ const durableRegressionFailingStorage={
+  get:async key=>({[key]:durableRegressionStored[key]}),
+  set:async values=>{durableRegressionStorageCalls.set++;if(durableRegressionFailFirstSet){durableRegressionFailFirstSet=false;throw Error('injected storage failure');}Object.assign(durableRegressionStored,structuredClone(values));}
+ };
+ const durableRegressionStrictRecorder=durableRegressionMakeRecorder(durableRegressionFailingStorage);
+ const durableRegressionHarness=makeHarness({recordOverride:durableRegressionStrictRecorder});
+ const durableRegressionOwner={taskId:'task-durable',engineId:'google-lens',
+  attemptRef:'00000000-0000-4000-8000-000000000001',
+  tabRef:'00000000-0000-4000-8000-000000000002',
+  groupRef:'00000000-0000-4000-8000-000000000003'};
+ durableRegressionHarness.owners.set(13,durableRegressionOwner);
+ A.equal(await durableRegressionHarness.traceCollectorDocument(13,'document-retry'),false,'storage failure must not be reported as a durable Document binding');
+ A.equal(durableRegressionOwner.lastDocumentId,undefined,'failed persistence must not commit the last Document ID');
+ A.equal(durableRegressionOwner.documentRef,undefined,'failed persistence must not publish an unpersisted Document alias');
+ A.equal(await durableRegressionHarness.traceCollectorDocument(13,'document-retry'),true,'the same Document must remain retryable after a failed write');
+ const durableRegressionEvents=(await durableRegressionFailingStorage.get('diagnosticTraceEvents')).diagnosticTraceEvents;
+ A.equal(durableRegressionEvents.length,1);A.equal(durableRegressionEvents[0].stage,'COLLECTOR_DOCUMENT_BOUND');
+ A.equal(durableRegressionEvents[0].documentRef,durableRegressionOwner.documentRef,'owner alias must match the persisted event');
+ A.equal(await durableRegressionHarness.traceCollectorDocument(13,'document-retry'),false,'a successfully persisted Document must be deduplicated');
+ A.equal(durableRegressionStorageCalls.set,2,'one failed attempt plus one successful retry');
+
+ const durableRegressionNoWriteRecorder=durableRegressionMakeRecorder({get:async()=>({}),set:async()=>{}});
+ await A.rejects(durableRegressionNoWriteRecorder([{...durableRegressionOwner,documentRef:'00000000-0000-4000-8000-000000000004',
+  stage:'COLLECTOR_DOCUMENT_BOUND',status:'searching'}],{requireDurable:true}),/BUG_TRACE_READBACK_FAILED/,
+  'strict persistence must reject a storage API that silently drops the write');
+ const durableRegressionLegacyRecorder=durableRegressionMakeRecorder({get:async()=>({}),set:async()=>{throw Error('legacy best-effort write failure');}});
+ await A.doesNotReject(durableRegressionLegacyRecorder([{taskId:'task-legacy',engineId:'google-lens',stage:'UPLOAD_FAILED',status:'failed'}]),
+  'existing best-effort diagnostic callers keep their non-throwing contract');
+
+ let durableRegressionReleaseConcurrent;const durableRegressionConcurrentGate=new Promise(resolve=>{durableRegressionReleaseConcurrent=resolve;});
+ const durableRegressionConcurrentData={};let durableRegressionConcurrentSets=0;
+ const durableRegressionConcurrentRecorder=durableRegressionMakeRecorder({
+  get:async key=>({[key]:durableRegressionConcurrentData[key]}),
+  set:async values=>{durableRegressionConcurrentSets++;await durableRegressionConcurrentGate;Object.assign(durableRegressionConcurrentData,structuredClone(values));}
+ });
+ const durableRegressionConcurrentHarness=makeHarness({recordOverride:durableRegressionConcurrentRecorder});
+ const durableRegressionConcurrentOwner={taskId:'task-concurrent',engineId:'google-lens',
+  attemptRef:'00000000-0000-4000-8000-000000000011',
+  tabRef:'00000000-0000-4000-8000-000000000012'};
+ durableRegressionConcurrentHarness.owners.set(14,durableRegressionConcurrentOwner);
+ const durableRegressionConcurrentOne=durableRegressionConcurrentHarness.traceCollectorDocument(14,'document-shared');
+ const durableRegressionConcurrentTwo=durableRegressionConcurrentHarness.traceCollectorDocument(14,'document-shared');
+ for(let i=0;i<6;i++)await Promise.resolve();
+ A.equal(durableRegressionConcurrentSets,1,'same-tab same-Document concurrent traces must coalesce');
+ durableRegressionReleaseConcurrent();
+ A.deepEqual(await Promise.all([durableRegressionConcurrentOne,durableRegressionConcurrentTwo]),[true,true]);
+ A.equal(durableRegressionConcurrentData.diagnosticTraceEvents.length,1);
+
+ let durableRegressionReleaseOwner;const durableRegressionOwnerGate=new Promise(resolve=>{durableRegressionReleaseOwner=resolve;});
+ const durableRegressionOwnerData={};let durableRegressionOwnerWriteStarted=false;
+ const durableRegressionOwnerRecorder=durableRegressionMakeRecorder({
+  get:async key=>({[key]:durableRegressionOwnerData[key]}),
+  set:async values=>{durableRegressionOwnerWriteStarted=true;await durableRegressionOwnerGate;Object.assign(durableRegressionOwnerData,structuredClone(values));}
+ });
+ const durableRegressionOwnerHarness=makeHarness({recordOverride:durableRegressionOwnerRecorder});
+ const durableRegressionOldOwner={taskId:'task-old',engineId:'google-lens',
+  attemptRef:'00000000-0000-4000-8000-000000000021',
+  tabRef:'00000000-0000-4000-8000-000000000022'};
+ durableRegressionOwnerHarness.owners.set(15,durableRegressionOldOwner);
+ const durableRegressionOldPending=durableRegressionOwnerHarness.traceCollectorDocument(15,'document-old');
+ for(let i=0;i<6;i++)await Promise.resolve();
+ A.equal(durableRegressionOwnerWriteStarted,true);
+ const durableRegressionNewOwner={taskId:'task-new',engineId:'google-lens',
+  attemptRef:'00000000-0000-4000-8000-000000000031',
+  tabRef:'00000000-0000-4000-8000-000000000032'};
+ durableRegressionOwnerHarness.owners.set(15,durableRegressionNewOwner);
+ durableRegressionReleaseOwner();
+ A.equal(await durableRegressionOldPending,false,'late durable write must not mutate a replacement owner');
+ A.equal(durableRegressionNewOwner.documentRef,undefined);
+ A.equal(durableRegressionOwnerData.diagnosticTraceEvents[0].attemptRef,durableRegressionOldOwner.attemptRef,'late event remains linked only to its original attempt');
+
+ const durableRegressionStaleData={};let durableRegressionFailStaleFirst=true,durableRegressionStaleSetCalls=0;
+ const durableRegressionStaleRecorder=durableRegressionMakeRecorder({
+  get:async key=>({[key]:durableRegressionStaleData[key]}),
+  set:async values=>{durableRegressionStaleSetCalls++;if(durableRegressionFailStaleFirst){durableRegressionFailStaleFirst=false;throw Error('first document write failed');}Object.assign(durableRegressionStaleData,structuredClone(values));}
+ });
+ const durableRegressionStaleHarness=makeHarness({recordOverride:durableRegressionStaleRecorder});
+ const durableRegressionStaleOwner={taskId:'task-stale',engineId:'google-lens',
+  attemptRef:'00000000-0000-4000-8000-000000000041',
+  tabRef:'00000000-0000-4000-8000-000000000042'};
+ durableRegressionStaleHarness.owners.set(16,durableRegressionStaleOwner);
+ A.equal(await durableRegressionStaleHarness.traceCollectorDocument(16,'document-old'),false);
+ A.equal(await durableRegressionStaleHarness.traceCollectorDocument(16,'document-new'),true);
+ A.equal(await durableRegressionStaleHarness.traceCollectorDocument(16,'document-old'),false,'a stale failed Document cannot overwrite a newer observed Document');
+ A.equal(durableRegressionStaleSetCalls,2);
+ A.equal(durableRegressionStaleData.diagnosticTraceEvents[0].documentRef,durableRegressionStaleOwner.documentRef);
+
+ console.log('PASS collector identity waits for durable storage readback; failed writes remain retryable, concurrent writes coalesce, and stale owners/documents stay isolated');
 
  // A late group read from an owner that has already been replaced must never
  // attach its group alias to the newer attempt.

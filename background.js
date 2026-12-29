@@ -382,24 +382,33 @@ function safeRotationMetrics(raw){
   if(!keys.every(k=>typeof raw[k]==="number"&&Number.isFinite(raw[k])&&raw[k]>=0&&raw[k]<=70000000)||raw.rotationAngle>=360||keys.slice(1).some(k=>!raw[k]))return null;
   return Object.fromEntries(keys.map(k=>[k,raw[k]]));
 }
-function recordBugTraceBatch(entries) {
+function recordBugTraceBatch(entries,options={}) {
+ const requireDurable=options?.requireDurable===true;
  const now=Date.now(),cutoff=now-30*24*60*60*1000;
  const safe=(Array.isArray(entries)?entries:[]).slice(0,150).map(entry=>{
    const {collectorTabId,...clean}=entry;
    return JingSouBugChain.normalizeEvent({...collectorTraceContext(collectorTabId,entry.taskId,entry.engineId),...clean,createdAt:entry.createdAt||now});
  }).filter(entry=>entry.taskId&&entry.engineId);
- if(!safe.length)return bugTraceQueue;
- bugTraceQueue=bugTraceQueue.catch(()=>{}).then(async()=>{
+ if(!safe.length)return requireDurable?Promise.resolve():bugTraceQueue;
+ const write=bugTraceQueue.catch(()=>{}).then(async()=>{
    const {diagnosticTraceEvents}=await chrome.storage.local.get("diagnosticTraceEvents");
    const existing=Array.isArray(diagnosticTraceEvents)?diagnosticTraceEvents:[];
    await chrome.storage.local.set({diagnosticTraceEvents:[
      ...safe,...existing.filter(item=>Number(item?.createdAt)>=cutoff)
    ].slice(0,JingSouBugChain.LIMIT_EVENTS)});
- }).catch(error=>console.warn("诊断阶段日志写入失败",error));
- return bugTraceQueue;
+   if(requireDurable){
+     const readback=await chrome.storage.local.get("diagnosticTraceEvents");
+     const persisted=Array.isArray(readback?.diagnosticTraceEvents)?readback.diagnosticTraceEvents:[];
+     const identityKeys=["taskId","engineId","stage","status","createdAt","attemptRef","tabRef","groupRef","documentRef"];
+     if(!safe.every(expected=>persisted.some(actual=>identityKeys.every(key=>actual?.[key]===expected[key]))))
+       throw Error("BUG_TRACE_READBACK_FAILED");
+   }
+ });
+ bugTraceQueue=write.catch(error=>console.warn("诊断阶段日志写入失败",error));
+ return requireDurable?write:bugTraceQueue;
 }
 const collectorGroups = new Map();
-const collectorTabOwners=new Map(),collectorGroupTraceRefs=new Map();
+const collectorTabOwners=new Map(),collectorGroupTraceRefs=new Map(),collectorDocumentTraceInFlight=new Map();
 async function traceCollectorTab(tabId,taskId,engineId){
  if(!Number.isInteger(tabId)||!taskId||!engineId)return false;
  if(collectorTabOwners.size>=1000)collectorTabOwners.delete(collectorTabOwners.keys().next().value);
@@ -445,12 +454,36 @@ async function traceCollectorTab(tabId,taskId,engineId){
 }
 async function traceCollectorDocument(tabId,documentId){
  const owner=collectorTabOwners.get(tabId);
- if(!owner||typeof documentId!=="string"||!documentId||owner.lastDocumentId===documentId)return false;
- owner.lastDocumentId=documentId;owner.documentRef=crypto.randomUUID();
- // Keep the MV3 worker alive until the replacement-Document event has been
- // queued to durable storage; callers must not finish the probe fire-and-forget.
- try{await recordBugTraceBatch([{...owner,stage:"COLLECTOR_DOCUMENT_BOUND",status:"searching"}]);return true;}
- catch{return false;}
+ if(!owner||typeof documentId!=="string"||!documentId)return false;
+ const state=owner.documentTraceState||(owner.documentTraceState={seen:new Set(),failed:new Set(),latestObservedDocumentId:""});
+ if(state.seen.has(documentId))return false;
+ if(state.failed.has(documentId)&&state.latestObservedDocumentId!==documentId)return false;
+ state.latestObservedDocumentId=documentId;
+ const key=JSON.stringify([tabId,owner.attemptRef,documentId]);
+ const pending=collectorDocumentTraceInFlight.get(key);
+ if(pending)return pending;
+ if(collectorDocumentTraceInFlight.size>=1000)return false;
+ const documentRef=crypto.randomUUID();
+ const write=(async()=>{
+  try{
+   // The owner receives the opaque Document alias only after storage confirms
+   // the exact event by readback. A failed write remains retryable.
+   await recordBugTraceBatch([{...owner,documentRef,stage:"COLLECTOR_DOCUMENT_BOUND",status:"searching"}],{requireDurable:true});
+   if(collectorTabOwners.get(tabId)!==owner)return false;
+   state.seen.add(documentId);
+   while(state.seen.size>32)state.seen.delete(state.seen.values().next().value);
+   state.failed.delete(documentId);
+   owner.lastDocumentId=documentId;owner.documentRef=documentRef;
+   return true;
+  }catch{
+   state.failed.add(documentId);
+   while(state.failed.size>16)state.failed.delete(state.failed.values().next().value);
+   return false;
+  }
+ })();
+ collectorDocumentTraceInFlight.set(key,write);
+ try{return await write;}
+ finally{if(collectorDocumentTraceInFlight.get(key)===write)collectorDocumentTraceInFlight.delete(key);}
 }
 // Link only an explicitly named, currently owned tab. No guessing by engine
 // or by latest event; snapshot aliases synchronously before any queued write.
