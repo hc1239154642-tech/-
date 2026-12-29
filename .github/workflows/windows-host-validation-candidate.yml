@@ -4,13 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       source_commit:
-        description: "Exact current PR #102 HEAD to build for Windows Chrome host validation"
+        description: "Exact merged PR #103 source HEAD to build for Windows Chrome host validation"
         required: true
         type: string
 
 permissions:
   contents: read
   actions: read
+  checks: read
   pull-requests: read
 
 concurrency:
@@ -23,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Verify exact PR HEAD and wait for automated admission
+      - name: Verify merged PR #103 exact HEAD and wait for automated admission
         id: admission
         env:
           GH_TOKEN: ${{ github.token }}
@@ -44,22 +45,37 @@ jobs:
               req = urllib.request.Request("https://api.github.com/repos/" + repo + path, headers=headers)
               with urllib.request.urlopen(req, timeout=30) as response:
                   return json.loads(response.read().decode("utf-8"))
-          required = (
-              "Main V4 initial integration admission",
-              "Download evidence consistency regression",
-              "Workflow syntax audit",
+          pr = get("/pulls/103")
+          if pr.get("state") != "closed" or not pr.get("merged_at") or pr.get("head", {}).get("sha") != sha:
+              raise SystemExit("HOST_CANDIDATE_BLOCKED: source is not the exact merged PR #103 HEAD")
+          merge_sha = pr.get("merge_commit_sha")
+          if not isinstance(merge_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", merge_sha):
+              raise SystemExit("HOST_CANDIDATE_BLOCKED: merged PR commit identity is missing")
+          source_tree = get("/git/commits/" + sha).get("tree", {}).get("sha")
+          merge_tree = get("/git/commits/" + merge_sha).get("tree", {}).get("sha")
+          if not source_tree or source_tree != merge_tree:
+              raise SystemExit("HOST_CANDIDATE_BLOCKED: PR source tree differs from its merged tree")
+          main_sha = get("/git/ref/heads/main").get("object", {}).get("sha")
+          if not isinstance(main_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", main_sha):
+              raise SystemExit("HOST_CANDIDATE_BLOCKED: current main SHA is unavailable")
+          comparison = get("/compare/" + merge_sha + "..." + main_sha)
+          if comparison.get("status") not in ("ahead", "identical") or comparison.get("behind_by") != 0:
+              raise SystemExit("HOST_CANDIDATE_BLOCKED: PR #103 merge is not contained in current main")
+          required_checks = (
+              "initial-v4-admission",
+              "download-evidence-regression",
+              "Seven-page V4 UI and offline DOM regression",
+              "actionlint",
           )
           deadline = time.monotonic() + 75 * 60
           while time.monotonic() < deadline:
-              pr = get("/pulls/102")
-              if pr.get("state") != "open" or pr.get("head", {}).get("sha") != sha:
-                  raise SystemExit("HOST_CANDIDATE_BLOCKED: source is not the current open PR #102 HEAD")
-              runs = get("/actions/runs?head_sha=" + sha + "&per_page=100").get("workflow_runs", [])
+              checks = get("/commits/" + sha + "/check-runs?per_page=100").get("check_runs", [])
               waiting = []
-              for name in required:
+              for name in required_checks:
                   matches = sorted(
-                      [r for r in runs if r.get("name") == name and r.get("head_sha") == sha],
-                      key=lambda r: (r.get("run_number", 0), r.get("run_attempt", 0)),
+                      [c for c in checks if c.get("name") == name and c.get("head_sha") == sha
+                       and c.get("app", {}).get("slug") == "github-actions"],
+                      key=lambda c: (c.get("started_at") or "", c.get("id", 0)),
                   )
                   if not matches:
                       waiting.append(name + ": not started")
@@ -70,18 +86,17 @@ jobs:
                       continue
                   if selected.get("conclusion") != "success":
                       raise SystemExit("HOST_CANDIDATE_BLOCKED: " + name + " concluded " + str(selected.get("conclusion")))
-                  jobs = get("/actions/runs/" + str(selected["id"]) + "/jobs?per_page=100").get("jobs", [])
-                  if not jobs or any(j.get("status") != "completed" or j.get("conclusion") != "success" for j in jobs):
-                      raise SystemExit("HOST_CANDIDATE_BLOCKED: incomplete or failed jobs for " + name)
               if not waiting:
-                  print("EXACT_HEAD_AUTOMATED_ADMISSION_CONFIRMED", sha)
+                  print("MERGED_PR103_EXACT_HEAD_ADMISSION_CONFIRMED", sha)
                   with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
                       out.write("source_commit=" + sha + "\n")
+                      out.write("merge_commit=" + merge_sha + "\n")
+                      out.write("admitted_main_sha=" + main_sha + "\n")
                   break
-              print("Waiting for exact-HEAD admission: " + "; ".join(waiting), flush=True)
+              print("Waiting for exact-HEAD check runs: " + "; ".join(waiting), flush=True)
               time.sleep(30)
           else:
-              raise SystemExit("HOST_CANDIDATE_BLOCKED: admission did not complete within 75 minutes")
+              raise SystemExit("HOST_CANDIDATE_BLOCKED: exact-HEAD admission did not complete within 75 minutes")
           PY
 
       - name: Checkout exact admitted source
@@ -93,10 +108,19 @@ jobs:
       - name: Build and verify non-distributable host candidate
         env:
           SOURCE_COMMIT: ${{ steps.admission.outputs.source_commit }}
+          MERGE_COMMIT: ${{ steps.admission.outputs.merge_commit }}
+          ADMITTED_MAIN_SHA: ${{ steps.admission.outputs.admitted_main_sha }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
           git fetch origin main:refs/remotes/origin/main
+          MAIN_SHA="$(git rev-parse refs/remotes/origin/main)"
+          git merge-base --is-ancestor "$MERGE_COMMIT" "$MAIN_SHA"
+          git merge-base --is-ancestor "$ADMITTED_MAIN_SHA" "$MAIN_SHA"
+          if ! git diff --quiet "$MERGE_COMMIT" "$MAIN_SHA" -- . ':!docs/**' ':!tools/**' ':!.github/**' ':!tests/**'; then
+            echo "HOST_CANDIDATE_BLOCKED: runtime source changed after the PR #103 tested merge"
+            exit 1
+          fi
           mkdir -p dist
           python tools/build_alpha.py "$SOURCE_COMMIT" "dist/JingSou-V4.0.0.28-WINDOWS-HOST-CANDIDATE.zip" --baseline origin/main
           unzip -t "dist/JingSou-V4.0.0.28-WINDOWS-HOST-CANDIDATE.zip"

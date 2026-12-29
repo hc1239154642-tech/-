@@ -49,21 +49,23 @@ python tools/yandex_tr_97case_replay.py --manifest <manifest.json> --images-root
 - 结果页出现不代表图库归属正确。
 - 97 张数量相同不代表 97 张历史卡片身份和原图相同。
 
-## E. 候选构建与实机验收解耦（2026-12-23）
+## E. 候选构建与实机验收解耦（2026-12-28 更新）
 
-不得通过把真实站点验收变量预先设为 verified 来解锁普通 TEST-ONLY 交付工作流。为消除“先有安装包才能实机验收、先有实机验收才允许生成安装包”的循环，新增独立的手动工作流：
+PR #102 已合并关闭，HOST-R2-18 的异步 Document trace 修复由 PR #103 合并进入 main。原候选工作流仍硬编码“PR #102 OPEN”，因此已无法为已合并的修复构建 Windows 实机验证候选。现工作流改为接受 PR #103 的精确、不可变 source HEAD：
 
 `.github/workflows/windows-host-validation-candidate.yml`
 
 执行约束：
 
-1. 仅允许 `workflow_dispatch`，必须显式输入 PR #102 当前 HEAD 的完整 40 位 commit SHA。
-2. 工作流重新读取 PR #102，要求 PR 仍为 OPEN 且输入 SHA 与当前 head.sha 完全相等。
-3. 等待同一 SHA 的 Main V4 initial integration admission、Download evidence consistency regression、Workflow syntax audit 全部完成；任一失败、跳过、缺 job 或非成功均阻断。
-4. 只 checkout 输入的精确 SHA，构建 runtime-only 候选 ZIP，并校验 BUILD-IDENTITY、manifest 版本、源码 commit、ZIP CRC 和排除目录。
-5. 产物名称固定为 `WINDOWS-HOST-CANDIDATE`，身份报告明确 `distributable=false`、`release=false`、`real_host_acceptance=NOT_RUN`；Artifact 保留 1 天。
-6. 此候选只用于 Windows Chrome 真实站点验收及回执生成，不是 TEST-ONLY 交付包，不得发布、合并或对外分发。
-7. 实机回执必须记录候选 ZIP 的真实 SHA-256 和精确源码 SHA。实机回执结构校验通过后仍为 `PENDING_MANUAL_REVIEW`，人工核验前不得宣称验收完成。
+1. 仅允许 `workflow_dispatch`，必须显式输入 PR #103 的完整 40 位 source HEAD：`d443d927ed4b3cf1d649d447989591db7d26cbca`。
+2. 工作流重新读取 PR #103，要求 PR 已合并关闭、输入 SHA 与合并 PR 的 head.sha 完全相等。
+3. 校验 PR source commit 与 GitHub merge commit 的 tree SHA 完全一致，并校验 merge commit 已包含在当前 main 历史中。
+4. 对精确 source SHA 查询 GitHub Actions check-runs，要求 `initial-v4-admission`、`download-evidence-regression`、`Seven-page V4 UI and offline DOM regression`、`actionlint` 四项均为 completed/success；不再依赖曾返回 404 的 Actions jobs-list API。
+5. 只 checkout PR #103 的精确 source SHA 构建；构建前确认其 merge commit 仍是当前 main 的祖先，且 merge 后至当前 main 的 runtime 文件无变化（允许仅 docs/tools/.github/tests 元数据差异）。
+6. 构建 runtime-only 候选 ZIP，核对 BUILD-IDENTITY、manifest 版本、source commit、ZIP CRC 和排除目录。
+7. 产物名称固定为 `WINDOWS-HOST-CANDIDATE`，身份报告明确 `distributable=false`、`release=false`、`real_host_acceptance=NOT_RUN`；Artifact 保留 1 天。
+8. 此候选只用于 Windows Chrome 真实站点验收及回执生成，不是 TEST-ONLY 交付包，不得发布或对外分发。
+9. 实机回执必须记录候选 ZIP 的真实 SHA-256 和精确源码 SHA。实机回执结构校验通过后仍为 `PENDING_MANUAL_REVIEW`，人工核验前不得宣称验收完成。
 
-因此，自动化准入通过后可单独启动短期候选构建；真实站点验收通过并完成独立人工复核后，才允许原有 admission-gated TEST-ONLY 工作流进入交付构建。该流程不改变真实站点验收标准，也不把候选构建当作实机证据。
+当前 GitHub 连接没有 workflow_dispatch 写操作；工作流更新并合并、CI 通过后，需在 Actions 页面手动启动该工作流并输入上述 SHA。手动候选构建本身仍不等于 Windows 实机验收。
 

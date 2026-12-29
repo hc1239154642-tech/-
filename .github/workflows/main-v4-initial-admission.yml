@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   initial-v4-admission:
-    if: (github.event_name == 'push' && (github.ref_name == 'integration/v4-convergence' || github.ref_name == 'fix/v4-host-feedback-20261207')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' || github.event.pull_request.head.ref == 'fix/host-r2-18-document-trace-20261228') && github.event.pull_request.head.repo.full_name == github.repository)
+    if: (github.event_name == 'push' && (github.ref_name == 'integration/v4-convergence' || github.ref_name == 'fix/v4-host-feedback-20261207' || github.ref_name == 'fix/windows-host-candidate-pr103-20261228')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' || github.event.pull_request.head.ref == 'fix/host-r2-18-document-trace-20261228' || github.event.pull_request.head.ref == 'fix/windows-host-candidate-pr103-20261228') && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -98,6 +98,9 @@ jobs:
               new=[r for r in d['results'] if r['file']==name]
               assert len(new)==1 and new[0]['code']==0, 'compatibility regression missing: '+name
           PY
+      - name: Verify merged PR #103 Windows host candidate admission contract
+        if: success() || failure()
+        run: node tests/windows-host-validation-candidate-contract.cjs
       - name: Yandex TR historical 97-result receipt validator (synthetic fixtures only)
         if: success() || failure()
         run: python tests/yandex-tr-97case-replay-validator.py

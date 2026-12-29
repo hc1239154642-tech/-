@@ -2,6 +2,7 @@
 const A=require('node:assert/strict');
 const fs=require('node:fs');
 const workflow=fs.readFileSync('.github/workflows/windows-host-validation-candidate.yml','utf8');
+const mainAdmission=fs.readFileSync('.github/workflows/main-v4-initial-admission.yml','utf8');
 const replay=fs.readFileSync('docs/YANDEX-TR-WINDOWS-CHROME-REPLAY.md','utf8');
 const build=fs.readFileSync('tools/build_alpha.py','utf8');
 const manifest=JSON.parse(fs.readFileSync('manifest.json','utf8'));
@@ -14,21 +15,33 @@ const permissions=workflow.match(/^permissions:\n([\s\S]*?)^\nconcurrency:/m)?.[
 A.ok(permissions.length>0,'workflow permissions are explicit');
 A.match(permissions,/^  contents: read$/m);
 A.match(permissions,/^  actions: read$/m);
+A.match(permissions,/^  checks: read$/m);
 A.match(permissions,/^  pull-requests: read$/m);
 A.doesNotMatch(permissions,/write/i,'workflow token has no write permission');
 
 A.match(workflow,/sha = os\.environ\["SOURCE_COMMIT"\]\.strip\(\)\.lower\(\)/);
 A.match(workflow,/re\.fullmatch\(r"\[0-9a-f\]\{40\}", sha\)/,'input is a full commit SHA');
-A.match(workflow,/pr\.get\("state"\) != "open"/,'closed PRs are blocked');
-A.match(workflow,/pr\.get\("head", \{\}\)\.get\("sha"\) != sha/,'candidate SHA must equal current PR head');
+A.match(workflow,/pr = get\("\/pulls\/103"\)/,'candidate uses the merged HOST-R2-18 PR #103');
+A.match(workflow,/pr\.get\("state"\) != "closed" or not pr\.get\("merged_at"\)/,'only a merged PR is eligible');
+A.match(workflow,/pr\.get\("head", \{\}\)\.get\("sha"\) != sha/,'candidate SHA must equal the immutable merged PR source head');
+A.match(workflow,/source_tree != merge_tree/,'source and merge commit trees must match');
+A.match(workflow,/get\("\/compare\/" \+ merge_sha \+ "\.\.\." \+ main_sha\)/,'merged commit must be contained in current main');
 for(const name of [
- 'Main V4 initial integration admission',
- 'Download evidence consistency regression',
- 'Workflow syntax audit'
-]) A.ok(workflow.includes(name),'required exact-HEAD admission: '+name);
+ 'initial-v4-admission',
+ 'download-evidence-regression',
+ 'Seven-page V4 UI and offline DOM regression',
+ 'actionlint'
+]) A.ok(workflow.includes(name),'required exact-HEAD check run: '+name);
 A.match(workflow,/selected\.get\("status"\) != "completed"/);
 A.match(workflow,/selected\.get\("conclusion"\) != "success"/);
-A.match(workflow,/j\.get\("status"\) != "completed" or j\.get\("conclusion"\) != "success/,'every required job must succeed');
+A.match(workflow,/\/commits\/" \+ sha \+ "\/check-runs\?per_page=100/,'required checks are queried for the exact source commit');
+A.match(workflow,/c\.get\("head_sha"\) == sha/,'check-run SHA must match candidate source');
+A.match(workflow,/c\.get\("app", \{\}\)\.get\("slug"\) == "github-actions"/,'only GitHub Actions checks are trusted');
+A.doesNotMatch(workflow,/\/actions\/runs\/.*\/jobs\?per_page=100/,'candidate gate avoids unreliable jobs-list endpoint');
+A.match(workflow,/git merge-base --is-ancestor "\$MERGE_COMMIT" "\$MAIN_SHA"/,'merged commit must remain in main history');
+A.match(workflow,/git merge-base --is-ancestor "\$ADMITTED_MAIN_SHA" "\$MAIN_SHA"/,'main must not rewind between admission and build');
+A.match(workflow,/git diff --quiet "\$MERGE_COMMIT" "\$MAIN_SHA"/,'runtime code must remain unchanged after tested merge');
+A.doesNotMatch(workflow,/pulls\/102/,'closed PR #102 is not used as the candidate source');
 A.match(workflow,/test "\$\(git rev-parse HEAD\)" = "\$SOURCE_COMMIT"/,'checkout is locked to admitted source');
 A.match(workflow,/python tools\/build_alpha\.py "\$SOURCE_COMMIT"/,'build uses exact admitted source');
 A.match(build,/p\.add_argument\('commit'\);p\.add_argument\('output',type=Path\)/,'build_alpha CLI accepts commit and output');
@@ -40,6 +53,7 @@ A.match(workflow,/"release": False/);
 A.match(workflow,/"real_host_acceptance": "NOT_RUN"/);
 A.match(workflow,/retention-days: 1/);
 A.doesNotMatch(workflow,/softprops\/action-gh-release|gh release create|upload-release-asset/i,'no release path exists');
+A.match(mainAdmission,/run: node tests\/windows-host-validation-candidate-contract\.cjs/,'Main V4 must execute this exact candidate-gate contract');
 A.ok(replay.includes('.github/workflows/windows-host-validation-candidate.yml'),'manual candidate flow is documented');
 A.ok(replay.includes('PENDING_MANUAL_REVIEW'),'structural replay cannot auto-accept host evidence');
 
