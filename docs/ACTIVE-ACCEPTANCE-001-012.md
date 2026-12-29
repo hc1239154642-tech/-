@@ -1,3 +1,14 @@
+## 2026-12-29｜HOST-R2-18-DURABLE-DOCUMENT-TRACE-RETRY（整改中）
+
+- **当前基线**：PR #105 已于 2026-12-28 正常合并，merge commit `f981ed9b39cbf86af76b55ad4d99c7d6675c18a0`；该 PR 仅修复手动 Windows host candidate 的 exact-source 准入工作流，不修改 runtime。PR #103 的 HOST-R2-18 修复仍是当前唯一已合并的 Document trace 功能基线。
+- **新增根因**：`recordBugTraceBatch()` 原实现 catch Chrome Storage 写入错误后只 `console.warn` 并返回 fulfilled Promise；调用方 await 不能识别持久化失败。`traceCollectorDocument()` 又在写入前设置 `lastDocumentId/documentRef`，导致失败后同一 Document 的后续探测被当作重复并跳过。PR #103 的 await 修复因此仍存在“已等待但写入失败被吞掉”的闭环缺口。
+- **本批源码修改**：新增可选 `{throwOnError:true}` 写入模式，默认仍保持旧调用者 best-effort、不改变原有调用契约；Document identity 事件专用该模式。按 owner 串行化 Document trace；仅在 storage 写入成功且 tab 仍归属同一 owner 后更新 `lastDocumentId/documentRef`。写入失败不提交内存身份，允许同一 Document 重试；不改变 task/attempt/tab/group 隔离，不重新绑定、不恢复采集。
+- **新增回归**：在既有 `tests/main-v4-bing-google-context-recovery.cjs` 增加真实 `recordBugTraceBatch` 源码抽取的 Storage get/set 失败注入；覆盖 legacy best-effort、显式 rejection、队列失败后恢复、Document 写失败后同 Document 重试、成功后重复去重、并发重复探测串行化。现有延迟写、owner 替换、group 变更和隐私脱敏回归保留。
+- **状态**：源码与测试已在分支 `fix/host-r2-18-trace-write-failure-20261229` 修改；Guard/完整 CI 尚待本分支精确 HEAD 验证。真实 Windows Chrome HOST-R2-18 仍为 REGRESSION_FAIL，Google 六地区上传仍 PARTIAL；本轮不会用离线测试改判实机状态。
+- **交付边界**：尚未生成候选包或 TEST-ONLY 包；PR #105 的 candidate workflow 合入仅解除构建准入阻塞，不代表候选已生成或实机已验收。
+
+---
+
 ## 2026-12-28｜HOST-CANDIDATE-PR103-EXACT-HEAD-GATE
 
 - **基线与既有成果**：当前 main `68ebe0599a382f3f3d613188304d494e515b8892`；PR #103 已合并，source HEAD `d443d927ed4b3cf1d649d447989591db7d26cbca`，merge commit `bfae4ac084909767544b30e0fda06ccf6a1f321e`。source tree 与 merge tree 均为 `c1733338e09d5a34ceb9ff42c6a0d4eda2d2f646`；merge 后 main 仅有 docs/ledger 与 Guard metadata 差异，未改 runtime。PR #103 精确 source 的四项 check-runs 均成功：initial-v4-admission、download-evidence-regression、Seven-page V4 UI/offline DOM、actionlint。
