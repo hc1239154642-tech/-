@@ -382,7 +382,8 @@ function safeRotationMetrics(raw){
   if(!keys.every(k=>typeof raw[k]==="number"&&Number.isFinite(raw[k])&&raw[k]>=0&&raw[k]<=70000000)||raw.rotationAngle>=360||keys.slice(1).some(k=>!raw[k]))return null;
   return Object.fromEntries(keys.map(k=>[k,raw[k]]));
 }
-function recordBugTraceBatch(entries) {
+function recordBugTraceBatch(entries,options={}) {
+ const throwOnError=options?.throwOnError===true;
  const now=Date.now(),cutoff=now-30*24*60*60*1000;
  const safe=(Array.isArray(entries)?entries:[]).slice(0,150).map(entry=>{
    const {collectorTabId,...clean}=entry;
@@ -395,7 +396,10 @@ function recordBugTraceBatch(entries) {
    await chrome.storage.local.set({diagnosticTraceEvents:[
      ...safe,...existing.filter(item=>Number(item?.createdAt)>=cutoff)
    ].slice(0,JingSouBugChain.LIMIT_EVENTS)});
- }).catch(error=>console.warn("诊断阶段日志写入失败",error));
+ }).catch(error=>{
+   console.warn("诊断阶段日志写入失败",error);
+   if(throwOnError)throw error;
+ });
  return bugTraceQueue;
 }
 const collectorGroups = new Map();
@@ -445,12 +449,23 @@ async function traceCollectorTab(tabId,taskId,engineId){
 }
 async function traceCollectorDocument(tabId,documentId){
  const owner=collectorTabOwners.get(tabId);
- if(!owner||typeof documentId!=="string"||!documentId||owner.lastDocumentId===documentId)return false;
- owner.lastDocumentId=documentId;owner.documentRef=crypto.randomUUID();
- // Keep the MV3 worker alive until the replacement-Document event has been
- // queued to durable storage; callers must not finish the probe fire-and-forget.
- try{await recordBugTraceBatch([{...owner,stage:"COLLECTOR_DOCUMENT_BOUND",status:"searching"}]);return true;}
- catch{return false;}
+ if(!owner||typeof documentId!=="string"||!documentId)return false;
+ // Serialize per-owner Document observations. A failed durable write must not
+ // advance lastDocumentId/documentRef, otherwise the same Document is never retried.
+ const previous=owner.documentTraceQueue||Promise.resolve();
+ const operation=previous.catch(()=>{}).then(async()=>{
+  if(collectorTabOwners.get(tabId)!==owner||owner.lastDocumentId===documentId)return false;
+  const documentRef=crypto.randomUUID();
+  try{
+   await recordBugTraceBatch([{...owner,documentRef,stage:"COLLECTOR_DOCUMENT_BOUND",status:"searching"}],{throwOnError:true});
+  }catch{return false;}
+  if(collectorTabOwners.get(tabId)!==owner)return false;
+  owner.lastDocumentId=documentId;
+  owner.documentRef=documentRef;
+  return true;
+ });
+ owner.documentTraceQueue=operation;
+ return operation;
 }
 // Link only an explicitly named, currently owned tab. No guessing by engine
 // or by latest event; snapshot aliases synchronously before any queued write.
