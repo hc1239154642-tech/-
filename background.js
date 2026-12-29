@@ -388,14 +388,18 @@ function recordBugTraceBatch(entries) {
    const {collectorTabId,...clean}=entry;
    return JingSouBugChain.normalizeEvent({...collectorTraceContext(collectorTabId,entry.taskId,entry.engineId),...clean,createdAt:entry.createdAt||now});
  }).filter(entry=>entry.taskId&&entry.engineId);
- if(!safe.length)return bugTraceQueue;
+ if(!safe.length)return Promise.resolve({ok:true,persisted:false,skipped:true,count:0});
  bugTraceQueue=bugTraceQueue.catch(()=>{}).then(async()=>{
    const {diagnosticTraceEvents}=await chrome.storage.local.get("diagnosticTraceEvents");
    const existing=Array.isArray(diagnosticTraceEvents)?diagnosticTraceEvents:[];
    await chrome.storage.local.set({diagnosticTraceEvents:[
      ...safe,...existing.filter(item=>Number(item?.createdAt)>=cutoff)
    ].slice(0,JingSouBugChain.LIMIT_EVENTS)});
- }).catch(error=>console.warn("诊断阶段日志写入失败",error));
+   return {ok:true,persisted:true,count:safe.length};
+ }).catch(error=>{
+   console.warn("诊断阶段日志写入失败",error);
+   return {ok:false,persisted:false,errorCode:"BUG_TRACE_STORAGE_WRITE_FAILED"};
+ });
  return bugTraceQueue;
 }
 const collectorGroups = new Map();
@@ -416,7 +420,11 @@ async function traceCollectorTab(tabId,taskId,engineId){
  };
  let failureCode="COLLECTOR_TAB_BOUND_EVENT_WRITE_FAILED";
  try{
-  await recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_BOUND",status:"searching"}]);
+  const tabBoundWrite=await recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_BOUND",status:"searching"}]);
+  if(tabBoundWrite?.persisted===false){
+   if(collectorTabOwners.get(tabId)===owner)collectorTabOwners.delete(tabId);
+   return false;
+  }
   failureCode="COLLECTOR_TAB_READ_FAILED";
   const tab=await chrome.tabs.get(tabId);
   if(collectorTabOwners.get(tabId)!==owner)return ownerChanged();
@@ -435,9 +443,12 @@ async function traceCollectorTab(tabId,taskId,engineId){
    if(collectorGroupTraceRefs.size>=1000)collectorGroupTraceRefs.delete(collectorGroupTraceRefs.keys().next().value);
    collectorGroupTraceRefs.set(key,crypto.randomUUID());
   }
-  owner.groupRef=collectorGroupTraceRefs.get(key);
+  const groupRef=collectorGroupTraceRefs.get(key);
   failureCode="COLLECTOR_GROUP_EVENT_WRITE_FAILED";
-  await recordBugTraceBatch([{...owner,stage:"COLLECTOR_GROUP_OBSERVED",status:"searching"}]);
+  const groupWrite=await recordBugTraceBatch([{...owner,groupRef,stage:"COLLECTOR_GROUP_OBSERVED",status:"searching"}]);
+  if(groupWrite?.persisted===false)return groupUnavailable(failureCode);
+  if(collectorTabOwners.get(tabId)!==owner)return ownerChanged();
+  owner.groupRef=groupRef;
   return true;
  }catch(error){
   return groupUnavailable(failureCode);
@@ -445,12 +456,25 @@ async function traceCollectorTab(tabId,taskId,engineId){
 }
 async function traceCollectorDocument(tabId,documentId){
  const owner=collectorTabOwners.get(tabId);
- if(!owner||typeof documentId!=="string"||!documentId||owner.lastDocumentId===documentId)return false;
- owner.lastDocumentId=documentId;owner.documentRef=crypto.randomUUID();
+ if(!owner||typeof documentId!=="string"||!documentId)return false;
+ const queueKey=Symbol.for("jingsou.collectorDocumentTraceQueue");
+ const previous=owner[queueKey]||Promise.resolve();
+ const pending=previous.catch(()=>false).then(async()=>{
+  if(collectorTabOwners.get(tabId)!==owner||owner.lastDocumentId===documentId)return false;
+  const documentRef=crypto.randomUUID();
+  const ownerSnapshot={...owner,lastDocumentId:documentId,documentRef};
+  const write=await recordBugTraceBatch([{...ownerSnapshot,stage:"COLLECTOR_DOCUMENT_BOUND",status:"searching"}]);
+  if(write?.persisted===false)return false;
+  if(collectorTabOwners.get(tabId)!==owner)return false;
+  owner.lastDocumentId=documentId;owner.documentRef=documentRef;
+  return true;
+ });
+ Object.defineProperty(owner,queueKey,{value:pending,writable:true,configurable:true});
  // Keep the MV3 worker alive until the replacement-Document event has been
- // queued to durable storage; callers must not finish the probe fire-and-forget.
- try{await recordBugTraceBatch([{...owner,stage:"COLLECTOR_DOCUMENT_BOUND",status:"searching"}]);return true;}
+ // durably written; failed writes leave the owner unchanged and retryable.
+ try{return await pending;}
  catch{return false;}
+ finally{if(owner[queueKey]===pending)delete owner[queueKey];}
 }
 // Link only an explicitly named, currently owned tab. No guessing by engine
 // or by latest event; snapshot aliases synchronously before any queued write.
