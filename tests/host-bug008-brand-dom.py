@@ -22,7 +22,7 @@ with sync_playwright() as p:
  g.add_script_tag(content='''$("#engineStripMode").addEventListener("change",()=>void renderSourceConsole());$("#engineStripSearch").addEventListener("input",()=>void renderSourceConsole());$("#showAllEngines").addEventListener("click",()=>{state.activeEngineId="";updateEngineFilter();render()});$("#selectAllEngineGroups").addEventListener("click",()=>changeEngineGroupSelection("all"));$("#invertEngineGroups").addEventListener("click",()=>changeEngineGroupSelection("invert"));$("#clearEngineGroups").addEventListener("click",()=>changeEngineGroupSelection("clear"));$("#batchSearchEngineGroups").addEventListener("click",()=>void openSelectedEngineGroups());''')
  g.evaluate('renderSourceConsole()')
  g.wait_for_function("document.querySelectorAll('#engineStrip [data-engine-id]').length===ENGINE_CATALOG.filter(e=>e.category==='reverse'&&!e.legacyAliasOf).length")
- group_checks=g.locator('#engineStrip details.engine-folder > summary button[data-engine-group-select][role=checkbox]')
+ group_checks=g.locator('#engineStrip .engine-folder-row > button[data-engine-group-select][role=checkbox]')
  group_total=group_checks.count()
  ck(g.locator('#engineGroupBatchControls').is_visible() and group_total>0 and group_checks.first.is_visible() and g.locator('#engineStrip details.engine-folder:not([open])').count()>0,'collapsed site groups expose visible batch checkboxes without expanding')
  g.locator('#selectAllEngineGroups').click();ck(g.locator('#engineStrip [data-engine-group-select][aria-checked="true"]').count()==group_total,'select all targets every currently visible site group')

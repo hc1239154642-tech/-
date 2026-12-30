@@ -161,9 +161,9 @@ AUTHORIZED = {
     },
     'tests/host-bug008-brand-dom.py': {
         'before': ('100644', '4b795fee0eca08272e9ac4df3d2929261aa3e87c'),
-        'after': ('100644', '741a5d9b5302c2f01e091bb7209dc72f09563066'),
+        'after': ('100644', 'cdc43575bd681f1e55dc6271a11327827fab28f8'),
         'test': 'tests/host-bug008-brand-dom.py',
-        'test_blob': ('100644', '741a5d9b5302c2f01e091bb7209dc72f09563066'),
+        'test_blob': ('100644', 'cdc43575bd681f1e55dc6271a11327827fab28f8'),
 
 
 
@@ -2086,7 +2086,7 @@ AUTHORIZED = {
     },
     'gallery.css': {
         'before': ('100644', '2209ebc47d13707142dc6711de901517bd6563e1'),
-        'after': ('100644', 'c98f18428bc07488066e6f585e01a9a2149b856e'),
+        'after': ('100644', '624d3ffc2121f17240b5824ae89c26627287d449'),
         'test': 'tests/main-v4-product-hd-context-dom.py',
         'test_blob': ('100644', '87972b6720c3dd939b4de3cbf3b2e0f2090d44bc'),
 
@@ -2571,7 +2571,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '5f6ca79b245c1c88a31c7249f8d4b90cfb08cc86'),
+        'after': ('100644', 'cb59012ac69946490933a9b3663f016ddabada49'),
         'tests': [
             {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', 'acc09cf0e390fce18a26ee39c7311014b6ec5911')},
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '7f07809ecea0a1f2ee98aa976279b338478b6158')},
@@ -3656,7 +3656,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', 'ed4096688398f5a38a97f759ac662b97432dbab4'),
     ('.github/workflows/browser-test-package.yml', 'a167b0bbc78b8f788360e7053cb2f7459dd59b29'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012.md', 'd604e1a4997c8b126d6697e27d6c285b6f412c21'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012.md', 'c4645b8e0deba2b70d0bdb9c70c0250c370593d7'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'a467625b0ed3c002f8feabb8bdca2286d9b48ded'),
     ('tests/r15-s61-upload-replay.cjs', '7fecda7230d09f914d46e85e16feecae33481d34'),

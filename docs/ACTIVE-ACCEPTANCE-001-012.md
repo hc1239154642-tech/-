@@ -4366,6 +4366,7 @@
 - **图库分组真实 DOM 交互补测**：扩展现有 Playwright Chromium 离线品牌/分组页用例，覆盖折叠分组勾选、全选/反选/清空、保持折叠状态，以及多个分组一次性汇总为单个 `openSearches` 派发；当前精确 HEAD 的此项回归待 CI 运行。
 - **第三轮 UI 故障注入发现**：Playwright 首次真实点击分组复选框时，虽然阻止了事件冒泡，`<summary>` 默认激活行为仍会展开 `<details>`；修正为复选框 click 中阻止默认动作、手动切换 checked 并派发 change，确保只选择分组、不展开面板。前三项交互（折叠复选框可见、全选、清空、反选）已通过；批量派发后的折叠保持用例因此触发回归并待重跑。
 - **第四轮 UI 处理**：原生 checkbox 在 `<summary>` 中存在浏览器默认激活/回滚语义，改为原生 button + ARIA checkbox (`role=checkbox` / `aria-checked`)，保留 Enter/Space 按钮键盘激活并由代码维护勾选状态；批量全选/反选/清空同步 `aria-checked`，避免原生 checkbox 与 `<details>` 激活冲突。Chromium 真实分组勾选、保持折叠、合并派发测试已更新，待最终 CI。
+- **第五轮 UI 故障注入发现**：即使改成 button，Chromium 仍把 summary 内的后代按钮激活与 details 展开耦合；最终改为分组行容器（button 与 details 为兄弟节点），按钮始终可见、与 summary 激活区完全分离；保留 details 的折叠/展开与原始 open-state key。真实 DOM 用例改为验证独立行按钮和多分组一次性派发，待最终 CI。
 - **验收边界**：Yandex KZ/TR 实站真实上传、Windows Chrome 安装/系统文件选择器/Native Host、网站接收与结果回执仍 `NOT_RUN`；本批未生成 TEST-ONLY 安装包，未将 `FILE_SET` 视为网站已接收。PR #114 当前待集成，未把 CI PASS 说成实机 PASS。
 - **保护范围**：Google HK/其他区域上传路由、Bing、Pinterest、Yandex TR、百度/搜狗、任务身份、单引擎打开/右键重搜、图标状态、分组管理、设置中引擎启用/排序及配置持久化不得因本批退化；若有差异即 REGRESSION_FAIL 并继续修复。
 
