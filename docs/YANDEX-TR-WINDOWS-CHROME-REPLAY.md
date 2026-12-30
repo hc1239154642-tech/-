@@ -51,21 +51,21 @@ python tools/yandex_tr_97case_replay.py --manifest <manifest.json> --images-root
 
 ## E. 候选构建与实机验收解耦（2026-12-28 更新）
 
-PR #102 已合并关闭，HOST-R2-18 的异步 Document trace 修复由 PR #107 合并进入 main。原候选工作流仍硬编码“PR #102 OPEN”，因此已无法为已合并的修复构建 Windows 实机验证候选。现工作流改为接受 PR #107 的精确、不可变 source HEAD：
+PR #102 已合并关闭，HOST-R2-18 的 Document trace 修复已由后续 PR 合入 main。候选工作流现按用户显式提供的合并 PR 编号与精确 source HEAD 准入，不再硬编码某个历史 PR：
 
 `.github/workflows/windows-host-validation-candidate.yml`
 
 执行约束：
 
-1. 仅允许 `workflow_dispatch`，必须显式输入 PR #107 的完整 40 位 source HEAD：PR #107 合并前的精确 40 位 source HEAD（从该 PR 页面复制，不在此处硬编码）。
-2. 工作流重新读取 PR #107，要求 PR 已合并关闭、输入 SHA 与合并 PR 的 head.sha 完全相等。
+1. 仅允许 `workflow_dispatch`，必须显式输入已合并到 main 的 PR 编号，以及该 PR 合并前的精确 40 位 source HEAD；本批目标为 PR #111，合并后从 PR 页面复制 head SHA。
+2. 工作流重新读取所选 PR，要求 PR 已合并关闭、base 为 main，输入 SHA 与合并 PR 的 head.sha 完全相等。
 3. 校验 PR source commit 与 GitHub merge commit 的 tree SHA 完全一致，并校验 merge commit 已包含在当前 main 历史中。
 4. 对精确 source SHA 查询 GitHub Actions check-runs，要求 `initial-v4-admission`、`download-evidence-regression`、`Seven-page V4 UI and offline DOM regression`、`actionlint` 四项均为 completed/success；不再依赖曾返回 404 的 Actions jobs-list API。
-5. 只 checkout PR #107 的精确 source SHA 构建；构建前确认其 merge commit 仍是当前 main 的祖先，且 merge 后至当前 main 的 runtime 文件无变化（允许仅 docs/tools/.github/tests 元数据差异）。
+5. 只 checkout 所选 PR 的精确 source SHA 构建；构建前确认其 merge commit 仍是当前 main 的祖先，且 merge 后至当前 main 的 runtime 文件无变化（允许仅 docs/tools/.github/tests 元数据差异）。
 6. 构建 runtime-only 候选 ZIP，核对 BUILD-IDENTITY、manifest 版本、source commit、ZIP CRC 和排除目录。
 7. 产物名称固定为 `WINDOWS-HOST-CANDIDATE`，身份报告明确 `distributable=false`、`release=false`、`real_host_acceptance=NOT_RUN`；Artifact 保留 1 天。
 8. 此候选只用于 Windows Chrome 真实站点验收及回执生成，不是 TEST-ONLY 交付包，不得发布或对外分发。
 9. 实机回执必须记录候选 ZIP 的真实 SHA-256 和精确源码 SHA。实机回执结构校验通过后仍为 `PENDING_MANUAL_REVIEW`，人工核验前不得宣称验收完成。
 
-当前 GitHub 连接没有 workflow_dispatch 写操作；工作流更新并合并、CI 通过后，需在 Actions 页面手动启动该工作流并输入上述 SHA。手动候选构建本身仍不等于 Windows 实机验收。
+当前 GitHub 连接没有 workflow_dispatch 写操作；工作流更新并合并、CI 通过后，需在 Actions 页面手动启动该工作流并输入 PR #111 编号与合并前精确 source SHA。手动候选构建本身仍不等于 Windows 实机验收。
 

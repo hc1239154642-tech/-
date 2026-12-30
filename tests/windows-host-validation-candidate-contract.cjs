@@ -21,7 +21,15 @@ A.doesNotMatch(permissions,/write/i,'workflow token has no write permission');
 
 A.match(workflow,/sha = os\.environ\["SOURCE_COMMIT"\]\.strip\(\)\.lower\(\)/);
 A.match(workflow,/re\.fullmatch\(r"\[0-9a-f\]\{40\}", sha\)/,'input is a full commit SHA');
-A.match(workflow,/pr = get\("\/pulls\/107"\)/,'candidate uses the merged HOST-R2-18 PR #107');
+A.match(workflow,/source_pr:/,'candidate requires an explicit merged PR number');
+A.match(workflow,/type: number/,'PR number input is numeric');
+A.match(workflow,/SOURCE_PR: \\$\\{\\{ inputs\\.source_pr \\}\\}/,'workflow passes the PR number to admission');
+A.match(workflow,/pr_number = int\\(os\\.environ\\[\"SOURCE_PR\"\\]\\)/,'PR number is parsed as an integer');
+A.match(workflow,/pr = get\\(\"\\/pulls\\/\" \\+ str\\(pr_number\\)\\)/,'candidate reads the selected PR');
+A.match(workflow,/pr\\.get\\(\"base\", \\{\\}\\)\\.get\\(\"ref\"\\) != \"main\"/,'only PRs merged into main are eligible');
+A.match(workflow,/out\\.write\\(\"source_pr=\" \\+ str\\(pr_number\\)/,'selected PR identity is retained in workflow outputs');
+A.match(workflow,/\"source_pr\": int\\(os\\.environ\\[\"SOURCE_PR\"\\]\\)/,'candidate identity records the source PR');
+A.match(workflow,/WINDOWS-HOST-CANDIDATE-PR/,'artifact name binds the source PR and commit');
 A.match(workflow,/pr\.get\("state"\) != "closed" or not pr\.get\("merged_at"\)/,'only a merged PR is eligible');
 A.match(workflow,/pr\.get\("head", \{\}\)\.get\("sha"\) != sha/,'candidate SHA must equal the immutable merged PR source head');
 A.match(workflow,/source_tree != merge_tree/,'source and merge commit trees must match');
@@ -41,7 +49,7 @@ A.doesNotMatch(workflow,/\/actions\/runs\/.*\/jobs\?per_page=100/,'candidate gat
 A.match(workflow,/git merge-base --is-ancestor "\$MERGE_COMMIT" "\$MAIN_SHA"/,'merged commit must remain in main history');
 A.match(workflow,/git merge-base --is-ancestor "\$ADMITTED_MAIN_SHA" "\$MAIN_SHA"/,'main must not rewind between admission and build');
 A.match(workflow,/git diff --quiet "\$MERGE_COMMIT" "\$MAIN_SHA"/,'runtime code must remain unchanged after tested merge');
-A.doesNotMatch(workflow,/pulls\/102/,'closed PR #102 is not used as the candidate source');
+A.doesNotMatch(workflow,/pulls\\/(?:102|107)/,'candidate source is not hardcoded to a historical PR');
 A.match(workflow,/test "\$\(git rev-parse HEAD\)" = "\$SOURCE_COMMIT"/,'checkout is locked to admitted source');
 A.match(workflow,/python tools\/build_alpha\.py "\$SOURCE_COMMIT"/,'build uses exact admitted source');
 A.match(build,/p\.add_argument\('commit'\);p\.add_argument\('output',type=Path\)/,'build_alpha CLI accepts commit and output');

@@ -3,8 +3,12 @@ name: JingSou Windows host-validation candidate (non-distributable)
 on:
   workflow_dispatch:
     inputs:
+      source_pr:
+        description: "Merged pull request number whose exact source HEAD is being built"
+        required: true
+        type: number
       source_commit:
-        description: "Exact merged PR #107 source HEAD to build for Windows Chrome host validation"
+        description: "Exact 40-character source HEAD of the selected merged pull request"
         required: true
         type: string
 
@@ -15,7 +19,7 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: jingsou-windows-host-candidate-${{ inputs.source_commit }}
+  group: jingsou-windows-host-candidate-${{ inputs.source_pr }}-${{ inputs.source_commit }}
   cancel-in-progress: true
 
 jobs:
@@ -24,11 +28,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Verify merged PR #107 exact HEAD and wait for automated admission
+      - name: Verify selected merged PR exact HEAD and wait for automated admission
         id: admission
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_COMMIT: ${{ inputs.source_commit }}
+          SOURCE_PR: ${{ inputs.source_pr }}
         run: |
           python - <<'PY'
           import json, os, re, time, urllib.request
@@ -45,9 +50,15 @@ jobs:
               req = urllib.request.Request("https://api.github.com/repos/" + repo + path, headers=headers)
               with urllib.request.urlopen(req, timeout=30) as response:
                   return json.loads(response.read().decode("utf-8"))
-          pr = get("/pulls/107")
-          if pr.get("state") != "closed" or not pr.get("merged_at") or pr.get("head", {}).get("sha") != sha:
-              raise SystemExit("HOST_CANDIDATE_BLOCKED: source is not the exact merged PR #107 HEAD")
+          try:
+              pr_number = int(os.environ["SOURCE_PR"])
+          except (TypeError, ValueError):
+              raise SystemExit("HOST_CANDIDATE_BLOCKED: invalid merged PR number")
+          if pr_number <= 0:
+              raise SystemExit("HOST_CANDIDATE_BLOCKED: invalid merged PR number")
+          pr = get("/pulls/" + str(pr_number))
+          if pr.get("state") != "closed" or not pr.get("merged_at") or pr.get("base", {}).get("ref") != "main" or pr.get("head", {}).get("sha") != sha:
+              raise SystemExit("HOST_CANDIDATE_BLOCKED: source is not the exact merged PR HEAD")
           merge_sha = pr.get("merge_commit_sha")
           if not isinstance(merge_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", merge_sha):
               raise SystemExit("HOST_CANDIDATE_BLOCKED: merged PR commit identity is missing")
@@ -60,7 +71,7 @@ jobs:
               raise SystemExit("HOST_CANDIDATE_BLOCKED: current main SHA is unavailable")
           comparison = get("/compare/" + merge_sha + "..." + main_sha)
           if comparison.get("status") not in ("ahead", "identical") or comparison.get("behind_by") != 0:
-              raise SystemExit("HOST_CANDIDATE_BLOCKED: PR #107 merge is not contained in current main")
+              raise SystemExit("HOST_CANDIDATE_BLOCKED: selected PR merge is not contained in current main")
           required_checks = (
               "initial-v4-admission",
               "download-evidence-regression",
@@ -89,6 +100,7 @@ jobs:
               if not waiting:
                   print("MERGED_PR107_EXACT_HEAD_ADMISSION_CONFIRMED", sha)
                   with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                      out.write("source_pr=" + str(pr_number) + "\n")
                       out.write("source_commit=" + sha + "\n")
                       out.write("merge_commit=" + merge_sha + "\n")
                       out.write("admitted_main_sha=" + main_sha + "\n")
@@ -108,6 +120,7 @@ jobs:
       - name: Build and verify non-distributable host candidate
         env:
           SOURCE_COMMIT: ${{ steps.admission.outputs.source_commit }}
+          SOURCE_PR: ${{ steps.admission.outputs.source_pr }}
           MERGE_COMMIT: ${{ steps.admission.outputs.merge_commit }}
           ADMITTED_MAIN_SHA: ${{ steps.admission.outputs.admitted_main_sha }}
         run: |
@@ -118,7 +131,7 @@ jobs:
           git merge-base --is-ancestor "$MERGE_COMMIT" "$MAIN_SHA"
           git merge-base --is-ancestor "$ADMITTED_MAIN_SHA" "$MAIN_SHA"
           if ! git diff --quiet "$MERGE_COMMIT" "$MAIN_SHA" -- . ':!docs/**' ':!tools/**' ':!.github/**' ':!tests/**'; then
-            echo "HOST_CANDIDATE_BLOCKED: runtime source changed after the PR #107 tested merge"
+            echo "HOST_CANDIDATE_BLOCKED: runtime source changed after the selected PR tested merge"
             exit 1
           fi
           mkdir -p dist
@@ -142,6 +155,7 @@ jobs:
               "purpose": "WINDOWS_CHROME_HOST_VALIDATION_ONLY",
               "distributable": False,
               "release": False,
+              "source_pr": int(os.environ["SOURCE_PR"]),
               "source_commit": identity["source_commit"],
               "source_tree": identity["source_tree"],
               "version": manifest["version"],
@@ -151,14 +165,14 @@ jobs:
               "runtime_only": True,
               "real_host_acceptance": "NOT_RUN"
           }, indent=2) + "\n", encoding="utf-8")
-          print(json.dumps({"source_commit": identity["source_commit"], "sha256": digest,
+          print(json.dumps({"source_pr": int(os.environ["SOURCE_PR"]), "source_commit": identity["source_commit"], "sha256": digest,
                             "archive_bytes": p.stat().st_size, "purpose": "HOST_VALIDATION_ONLY"}, indent=2))
           PY
 
       - name: Upload short-lived Windows host-validation artifact
         uses: actions/upload-artifact@v4
         with:
-          name: JingSou-V4.0.0.28-WINDOWS-HOST-CANDIDATE-${{ steps.admission.outputs.source_commit }}
+          name: JingSou-V4.0.0.28-WINDOWS-HOST-CANDIDATE-PR${{ steps.admission.outputs.source_pr }}-${{ steps.admission.outputs.source_commit }}
           path: |
             dist/JingSou-V4.0.0.28-WINDOWS-HOST-CANDIDATE.zip
             dist/JingSou-V4.0.0.28-WINDOWS-HOST-CANDIDATE.zip.sha256
