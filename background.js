@@ -415,12 +415,15 @@ async function traceCollectorTab(tabId,taskId,engineId){
  };
  const groupUnavailable=async errorCode=>{
   if(collectorTabOwners.get(tabId)!==owner)return ownerChanged();
+  collectorTabOwners.delete(tabId);
   try{await recordBugTraceBatch([{...owner,stage:"COLLECTOR_GROUP_UNAVAILABLE",status:"searching",errorCode}]);}catch{}
   return false;
  };
  let failureCode="COLLECTOR_TAB_BOUND_EVENT_WRITE_FAILED";
  try{
-  await recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_BOUND",status:"searching"}]);
+  // Tab/group identity is a prerequisite for later Document receipts. Do not
+  // advance the owner when the durable trace write is rejected by Storage.
+  await recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_BOUND",status:"searching"}],{throwOnError:true});
   failureCode="COLLECTOR_TAB_READ_FAILED";
   const tab=await chrome.tabs.get(tabId);
   if(collectorTabOwners.get(tabId)!==owner)return ownerChanged();
@@ -439,9 +442,11 @@ async function traceCollectorTab(tabId,taskId,engineId){
    if(collectorGroupTraceRefs.size>=1000)collectorGroupTraceRefs.delete(collectorGroupTraceRefs.keys().next().value);
    collectorGroupTraceRefs.set(key,crypto.randomUUID());
   }
-  owner.groupRef=collectorGroupTraceRefs.get(key);
+  const groupRef=collectorGroupTraceRefs.get(key);
   failureCode="COLLECTOR_GROUP_EVENT_WRITE_FAILED";
-  await recordBugTraceBatch([{...owner,stage:"COLLECTOR_GROUP_OBSERVED",status:"searching"}]);
+  await recordBugTraceBatch([{...owner,groupRef,stage:"COLLECTOR_GROUP_OBSERVED",status:"searching"}],{throwOnError:true});
+  if(collectorTabOwners.get(tabId)!==owner)return ownerChanged();
+  owner.groupRef=groupRef;
   return true;
  }catch(error){
   return groupUnavailable(failureCode);
@@ -3404,7 +3409,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       workerTab = created.tab;
       resultData.engineTabs[engine.id] = workerTab.id;
       failurePhase="COLLECTOR_TAB_TRACE";
-      await traceCollectorTab(workerTab.id,taskId,engine.id);
+      if(!await traceCollectorTab(workerTab.id,taskId,engine.id))throw Error("COLLECTOR_GROUP_UNAVAILABLE");
       isolated = created.isolated;
       failurePhase="COLLECTOR_PAGE_READY";
       const pageLoadCompleted=await waitForTabReady(workerTab.id,engine.mode==="assist"?25000:14000);
@@ -5202,7 +5207,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     if (!tab?.id||!Number.isInteger(originalGroupId)||!Number.isInteger(originalWindowId))
       throw new Error("TASK_GROUP_REBUILD_FAILED");
     lease.bind(tab.id);lease.retryTabId=tab.id;
-    await traceCollectorTab(tab.id,taskId,engine.id);
+    if(!await traceCollectorTab(tab.id,taskId,engine.id))throw Error("COLLECTOR_GROUP_UNAVAILABLE");
     const placed=await chrome.tabs.get(tab.id).catch(()=>null);
     if(placed?.groupId!==originalGroupId||placed.windowId!==originalWindowId)
       throw Error("ORIGINAL_TASK_GROUP_CHANGED");
@@ -5933,7 +5938,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
       const created = await createCollectorTab(resume?.url||buildEngineUrl(engine, value), taskId, "镜搜批量搜索");
       tab = created.tab;
-      await traceCollectorTab(tab.id,taskId,engine.id);
+      if(!await traceCollectorTab(tab.id,taskId,engine.id))throw Error("COLLECTOR_GROUP_UNAVAILABLE");
       isolated = created.isolated;
       if (!tab?.id) throw new Error("无法创建后台搜索页面");
       await waitForTabReady(tab.id, 25000);await assertEngineCurrent();
