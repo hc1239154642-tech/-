@@ -1,4 +1,5 @@
 const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const uploadConfirmation=require("../adapters/upload-confirmation.js");
 const files=Object.fromEntries(["adapters/visual-entry.js","adapters/upload-runtime.js","adapters/upload-confirmation.js","adapters/upload-rules.js","background.js","search-result-readiness.js","adapters/provider-readiness.js","gallery.js","gallery.html"].map(path=>[path,fs.readFileSync(path,"utf8")]));
 function testEntry(files){
  let n=0;const check=(x,m)=>{if(!x)throw Error(m)};
@@ -328,6 +329,10 @@ test("Yandex KZ keeps waiting for delayed entry and CBIR input within the provid
  assert.equal(await beyond.run(),false,"entry after the 60s provider budget must time out");
  assert.equal(beyond.result().clicks,0);assert.equal(beyond.result().writes,0);
  assert.equal(beyond.result().evidence.errorCode,"UPLOAD_CONTROL_INIT_TIMEOUT");
+ assert.equal(uploadConfirmation.classify("UPLOAD_CONTROL_INIT_TIMEOUT"),"UPLOAD_CONTROL_INIT_TIMEOUT");
+ const retry=uploadConfirmation.retry({errorCode:"UPLOAD_CONTROL_INIT_TIMEOUT",phase:"FAILED",attempt:0,taskCurrent:true});
+ assert.equal(retry.allowed,false,"timeout must not trigger an automatic upload replay");
+ assert.equal(retry.reason,"REQUIRES_USER_OR_CHANGED_SITE");
 });
 test("gallery grouped mode can select several collapsed site groups and dispatch them as one batch",()=>{
  const html=files["gallery.html"],js=files["gallery.js"];
