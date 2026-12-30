@@ -338,6 +338,7 @@ test("gallery grouped mode can select several collapsed site groups and dispatch
  assert.ok(js.includes("async function openSelectedEngineGroups()"),"batch action is missing");
  assert.match(js,/return openEngineGroup\("批量分组搜索"[\s\S]{0,260}engines\)/,"selected groups must flow into one shared batch dispatcher");
  assert.match(js,/const grouped=mode==="all"\|\|mode==="task"/,"batch controls must use existing grouped display modes");
+ assert.equal(js.split("function sourceConsoleSignature(s){").length-1,1,"gallery source helper must not be duplicated");
 });
 test("regional Google, Bing and Pinterest direct selectors match the exact runtime engine identity",async()=>{
  const cases=[

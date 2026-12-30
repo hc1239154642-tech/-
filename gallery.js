@@ -686,7 +686,6 @@ async function openSelectedEngineGroups(){
  if(!engines.length){$("#summary").textContent="请先选择一个或多个搜索网站分组";return false;}
  return openEngineGroup("批量分组搜索"+(names.length?" · "+[...new Set(names)].join("、"):""),engines);
 }
-function sourceConsoleSignature(s){
 function sourceConsoleSignature(s){return JSON.stringify([s.taskId,s.taskCreatedAt??null,s.engineCategory,savedGallerySources(s,[]).map(x=>[x.id,x.name]).sort((a,b)=>a[0].localeCompare(b[0]))]);}
 // Saved bookmark and retired sources are not members of the executable registry.
 // Show only existing task identities; a local filter must never admit them to search.
