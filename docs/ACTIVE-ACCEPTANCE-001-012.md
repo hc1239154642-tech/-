@@ -4369,7 +4369,7 @@
 - **第五轮 UI 回归复核**：分组选择按钮已移到独立行容器，与 details 为兄弟节点；首次失败的测试断言错误地假定所有分组初始都折叠，但现有 `sourceConsoleOpen` 会恢复用户保存的展开状态。现将测试改为记录勾选前打开的 details 数量，并验证选择两个分组后数量保持不变；保留用户原有展开/折叠状态。
 - **第六轮 UI 测试夹具修正**：批量派发测试未发出 `openSearches`，原因是离线测试截取的 `gallery.js` 片段不包含后续定义的 `asGalleryUploadEngine()`；生产 `openEngineGroup()` 捕获该缺失并按失败计数。已在测试夹具提供等价的 engine/value 映射 stub，继续验证单次批量消息，不修改生产派发逻辑。
 - **第七轮 UI 测试夹具补齐**：继续追踪发现同一离线片段还依赖扩展页面共享脚本提供的 `isCustomReverseEngine()`；该函数不在截取的 gallery.js 片段内，导致派发前分类异常。测试夹具现明确 stub 该共享判定为内置引擎，避免把未加载的共享脚本误判为产品缺陷。
-- **第八轮 UI 派发诊断**：补齐 `asGalleryUploadEngine()` 与 `isCustomReverseEngine()` 后，复选框与折叠状态 5 项断言通过，但单批 `openSearches` 消息仍未出现；测试改为输出任务身份、选中分组/引擎数、依赖函数可用性、摘要状态与消息类型，缩短超时至 5 秒以定位最后一处夹具/派发边界。此项尚不标 PASS。
+- **第八轮 UI 派发诊断**：补齐测试夹具依赖后，真实 Chromium 结果为 2 条 `openSearches` bucket 消息、33/33 个搜索页已打开或聚焦；这是 `openEngineGroup()` 按引擎交接 mode 分桶的既有设计，不是重复发起两批任务。原测试错误地要求 RPC 恰好 1 条，现改为验证一次按钮动作下所有 bucket 共用同一 taskId/groupTitle、引擎 ID 全覆盖且无重复，符合“一个批量搜索任务、内部按交接模式分桶”的产品语义。
 - **验收边界**：Yandex KZ/TR 实站真实上传、Windows Chrome 安装/系统文件选择器/Native Host、网站接收与结果回执仍 `NOT_RUN`；本批未生成 TEST-ONLY 安装包，未将 `FILE_SET` 视为网站已接收。PR #114 当前待集成，未把 CI PASS 说成实机 PASS。
 - **保护范围**：Google HK/其他区域上传路由、Bing、Pinterest、Yandex TR、百度/搜狗、任务身份、单引擎打开/右键重搜、图标状态、分组管理、设置中引擎启用/排序及配置持久化不得因本批退化；若有差异即 REGRESSION_FAIL 并继续修复。
 
