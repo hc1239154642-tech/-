@@ -263,12 +263,16 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  A.ok(contextEnd>documentEnd,'production collectorTraceContext source boundary');
  const traceSource=background.slice(start,contextEnd);
  let serial=0;
- const makeHarness=({firstTabRead,secondTabRead,groupRead,documentWriteGate=null,documentWriteFailureCount=0,tabWriteFailureCount=0,groupWriteFailureCount=0}={})=>{
-  const owners=new Map(),groups=new Map(),events=[];
+ const makeHarness=({firstTabRead,secondTabRead,groupRead,documentWriteGate=null,documentWriteFailureCount=0,tabWriteFailureCount=0,groupWriteFailureCount=0,documentReadFailure=false}={})=>{
+  const owners=new Map(),groups=new Map(),events=[];let activeDocumentId=null;
   const chrome={tabs:{get:async id=>{
    const n=(chrome.tabs.reads=(chrome.tabs.reads||0)+1);
    return (n===1?firstTabRead:secondTabRead)?.(id,n)??{id,groupId:9,windowId:2};
-  }},tabGroups:{get:async id=>groupRead?groupRead(id):({id,windowId:2})}};
+  }},tabGroups:{get:async id=>groupRead?groupRead(id):({id,windowId:2})},scripting:{executeScript:async({target})=>{
+   if(documentReadFailure)throw Error('simulated active Document read failure');
+   if(!Number.isInteger(target?.tabId)||!target?.frameIds?.includes(0))throw Error('main-frame Document probe target invalid');
+   return [{frameId:0,documentId:activeDocumentId,result:true}];
+  }}};
   const crypto={randomUUID:()=>`00000000-0000-4000-8000-${String(++serial).padStart(12,'0')}`};
   const record=async(batch,options={})=>{
    const stage=batch[0]?.stage;
@@ -279,7 +283,7 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
    events.push(...batch.map(x=>({...x})));
   };
   const factory=new Function('chrome','crypto','recordBugTraceBatch','collectorTabOwners','collectorGroupTraceRefs',traceSource+'\nreturn {traceCollectorTab,traceCollectorDocument,collectorTraceContext};');
-  return {...factory(chrome,crypto,record,owners,groups),owners,groups,events,chrome};
+  return {...factory(chrome,crypto,record,owners,groups),owners,groups,events,chrome,setActiveDocument:id=>{activeDocumentId=id;}};
  };
  let release;
  const gate=new Promise(resolve=>{release=resolve;});
@@ -309,12 +313,14 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
   A.equal(groupWriteFailed.events.filter(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND').length,0);
   A.match(background,/if\(!await traceCollectorTab\(workerTab\.id,taskId,engine\.id\)\)throw Error\("COLLECTOR_GROUP_UNAVAILABLE"\)/,'main multi-engine path must stop when tab/group evidence is not durable');
   A.match(background,/if\(!await traceCollectorTab\(tab\.id,taskId,engine\.id\)\)throw Error\("COLLECTOR_GROUP_UNAVAILABLE"\)/,'retry and batch paths must stop when tab/group evidence is not durable');
+ delayed.setActiveDocument('document-one');
  await await delayed.traceCollectorDocument(7,'document-one');
  const firstDoc=delayed.events.at(-1);
  A.equal(firstDoc.stage,'COLLECTOR_DOCUMENT_BOUND');
  A.equal(firstDoc.groupRef,groupEvent.groupRef);
  const firstContext=delayed.collectorTraceContext(7,'task-race','google-lens');
  for(const key of ['attemptRef','tabRef','groupRef','documentRef'])A.equal(firstContext[key],firstDoc[key]);
+ delayed.setActiveDocument('document-two');
  await await delayed.traceCollectorDocument(7,'document-two');
  const secondDoc=delayed.events.at(-1);
  A.notEqual(secondDoc.documentRef,firstDoc.documentRef,'same-tab document replacement must receive a new opaque alias');
@@ -323,6 +329,7 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  const gated=makeHarness({documentWriteGate});
  A.equal(await gated.traceCollectorTab(12,'task-document-write','google-lens'),true);
  let documentWriteFinished=false;
+ gated.setActiveDocument('document-gated');
  const pendingDocumentWrite=gated.traceCollectorDocument(12,'document-gated').then(value=>{documentWriteFinished=true;return value;});
  await Promise.resolve();A.equal(documentWriteFinished,false,'document binding must remain pending until the durable trace write settles');
  A.equal(gated.events.some(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND'),false);
@@ -333,6 +340,7 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  // retrying the same verified Document must persist one event and then dedupe.
  const failedWrite=makeHarness({documentWriteFailureCount:1});
  A.equal(await failedWrite.traceCollectorTab(13,'task-document-retry','google-lens'),true);
+ failedWrite.setActiveDocument('document-retry');
  A.equal(await failedWrite.traceCollectorDocument(13,'document-retry'),false);
  A.equal(failedWrite.owners.get(13).lastDocumentId,undefined);
  A.equal(failedWrite.owners.get(13).documentRef,undefined);
@@ -349,12 +357,41 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  // queue and cannot produce duplicate identity events.
  const concurrent=makeHarness();
  A.equal(await concurrent.traceCollectorTab(14,'task-document-concurrent','google-lens'),true);
+ concurrent.setActiveDocument('document-same');
  const concurrentResults=await Promise.all([
   concurrent.traceCollectorDocument(14,'document-same'),
   concurrent.traceCollectorDocument(14,'document-same')
  ]);
  A.deepEqual(concurrentResults,[true,false]);
  A.equal(concurrent.events.filter(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND').length,1);
+
+ // A navigation during the durable Storage write must not commit the stale
+ // Document alias into the current task/attempt owner.
+ let releaseStaleDocumentWrite;
+ const staleDocumentWriteGate=new Promise(resolve=>{releaseStaleDocumentWrite=resolve;});
+ const staleDocument=makeHarness({documentWriteGate:staleDocumentWriteGate});
+ A.equal(await staleDocument.traceCollectorTab(17,'task-document-stale','google-lens'),true);
+ staleDocument.setActiveDocument('document-old');
+ const staleDocumentProbe=staleDocument.traceCollectorDocument(17,'document-old');
+ await Promise.resolve();await Promise.resolve();
+ staleDocument.setActiveDocument('document-new');
+ releaseStaleDocumentWrite();
+ A.equal(await staleDocumentProbe,false);
+ A.equal(staleDocument.owners.get(17).lastDocumentId,undefined);
+ A.equal(staleDocument.owners.get(17).documentRef,undefined);
+ A.equal(staleDocument.events.filter(x=>x.stage==='COLLECTOR_DOCUMENT_OBSERVATION_STALE').length,1);
+ A.equal(staleDocument.events.at(-1).errorCode,'COLLECTOR_DOCUMENT_CHANGED_DURING_TRACE');
+ A.equal(await staleDocument.traceCollectorDocument(17,'document-new'),true);
+ A.equal(staleDocument.owners.get(17).lastDocumentId,'document-new');
+
+ // If the active main-frame Document cannot be read, fail closed and leave
+ // the in-memory identity uncommitted so a later verified probe can retry.
+ const unreadableDocument=makeHarness({documentReadFailure:true});
+ A.equal(await unreadableDocument.traceCollectorTab(18,'task-document-unreadable','google-lens'),true);
+ unreadableDocument.setActiveDocument('document-unreadable');
+ A.equal(await unreadableDocument.traceCollectorDocument(18,'document-unreadable'),false);
+ A.equal(unreadableDocument.owners.get(18).lastDocumentId,undefined);
+ A.equal(unreadableDocument.events.at(-1).errorCode,'COLLECTOR_DOCUMENT_CURRENT_READ_FAILED');
 
  // Exercise the real persistence helper: default callers keep legacy
  // best-effort semantics, while Document identity writes can opt into rejection.
