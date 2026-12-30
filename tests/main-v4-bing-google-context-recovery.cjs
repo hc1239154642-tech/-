@@ -263,7 +263,7 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  A.ok(contextEnd>documentEnd,'production collectorTraceContext source boundary');
  const traceSource=background.slice(start,contextEnd);
  let serial=0;
- const makeHarness=({firstTabRead,secondTabRead,groupRead,documentWriteGate=null,documentWriteFailureCount=0}={})=>{
+ const makeHarness=({firstTabRead,secondTabRead,groupRead,documentWriteGate=null,documentWriteFailureCount=0,tabWriteFailureCount=0,groupWriteFailureCount=0}={})=>{
   const owners=new Map(),groups=new Map(),events=[];
   const chrome={tabs:{get:async id=>{
    const n=(chrome.tabs.reads=(chrome.tabs.reads||0)+1);
@@ -271,8 +271,11 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
   }},tabGroups:{get:async id=>groupRead?groupRead(id):({id,windowId:2})}};
   const crypto={randomUUID:()=>`00000000-0000-4000-8000-${String(++serial).padStart(12,'0')}`};
   const record=async(batch,options={})=>{
-   if(batch.some(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND')&&documentWriteFailureCount>0){documentWriteFailureCount--;throw Error('simulated storage write failure');}
-   if(documentWriteGate&&batch.some(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND'))await documentWriteGate;
+   const stage=batch[0]?.stage;
+   if(stage==='COLLECTOR_TAB_BOUND'&&tabWriteFailureCount>0){tabWriteFailureCount--;throw Error('simulated tab trace write failure');}
+   if(stage==='COLLECTOR_GROUP_OBSERVED'&&groupWriteFailureCount>0){groupWriteFailureCount--;throw Error('simulated group trace write failure');}
+   if(stage==='COLLECTOR_DOCUMENT_BOUND'&&documentWriteFailureCount>0){documentWriteFailureCount--;throw Error('simulated storage write failure');}
+   if(documentWriteGate&&stage==='COLLECTOR_DOCUMENT_BOUND')await documentWriteGate;
    events.push(...batch.map(x=>({...x})));
   };
   const factory=new Function('chrome','crypto','recordBugTraceBatch','collectorTabOwners','collectorGroupTraceRefs',traceSource+'\nreturn {traceCollectorTab,traceCollectorDocument,collectorTraceContext};');
@@ -291,6 +294,21 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  const tabEvent=delayed.events[0],groupEvent=delayed.events[1];
  for(const key of ['attemptRef','tabRef'])A.equal(groupEvent[key],tabEvent[key]);
  A.ok(groupEvent.groupRef,'group alias must exist before traceCollectorTab resolves');
+  const tabWriteFailed=makeHarness({tabWriteFailureCount:1});
+  A.equal(await tabWriteFailed.traceCollectorTab(15,'task-tab-write-failed','google-lens'),false);
+  A.equal(tabWriteFailed.owners.has(15),false,'failed TAB_BOUND persistence must not retain a traceable owner');
+  A.deepEqual(tabWriteFailed.events.map(x=>x.stage),['COLLECTOR_GROUP_UNAVAILABLE']);
+  A.equal(tabWriteFailed.events.at(-1).errorCode,'COLLECTOR_TAB_BOUND_EVENT_WRITE_FAILED');
+  const groupWriteFailed=makeHarness({groupWriteFailureCount:1});
+  A.equal(await groupWriteFailed.traceCollectorTab(16,'task-group-write-failed','google-lens'),false);
+  A.equal(groupWriteFailed.owners.has(16),false,'failed GROUP_OBSERVED persistence must invalidate the unverified owner');
+  A.deepEqual(groupWriteFailed.events.map(x=>x.stage),['COLLECTOR_TAB_BOUND','COLLECTOR_GROUP_UNAVAILABLE']);
+  A.equal(groupWriteFailed.events.at(-1).errorCode,'COLLECTOR_GROUP_EVENT_WRITE_FAILED');
+  A.equal(groupWriteFailed.events.at(-1).groupRef,undefined,'failed group write must not publish an unpersisted group alias');
+  A.equal(await groupWriteFailed.traceCollectorDocument(16,'document-without-group'),false,'Document binding cannot proceed after group trace failure');
+  A.equal(groupWriteFailed.events.filter(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND').length,0);
+  A.match(background,/if\(!await traceCollectorTab\(workerTab\.id,taskId,engine\.id\)\)throw Error\("COLLECTOR_GROUP_UNAVAILABLE"\)/,'main multi-engine path must stop when tab/group evidence is not durable');
+  A.match(background,/if\(!await traceCollectorTab\(tab\.id,taskId,engine\.id\)\)throw Error\("COLLECTOR_GROUP_UNAVAILABLE"\)/,'retry and batch paths must stop when tab/group evidence is not durable');
  await await delayed.traceCollectorDocument(7,'document-one');
  const firstDoc=delayed.events.at(-1);
  A.equal(firstDoc.stage,'COLLECTOR_DOCUMENT_BOUND');
