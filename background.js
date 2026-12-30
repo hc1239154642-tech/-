@@ -455,8 +455,7 @@ async function traceCollectorTab(tabId,taskId,engineId){
 async function traceCollectorDocument(tabId,documentId){
  const owner=collectorTabOwners.get(tabId);
  if(!owner||typeof documentId!=="string"||!documentId)return false;
- // Serialize per-owner Document observations. A failed durable write must not
- // advance lastDocumentId/documentRef, otherwise the same Document is never retried.
+ // Serialize per-owner observations and persist before committing identity.
  const previous=owner.documentTraceQueue||Promise.resolve();
  const operation=previous.catch(()=>{}).then(async()=>{
   if(collectorTabOwners.get(tabId)!==owner||owner.lastDocumentId===documentId)return false;
@@ -465,6 +464,22 @@ async function traceCollectorDocument(tabId,documentId){
    await recordBugTraceBatch([{...owner,documentRef,stage:"COLLECTOR_DOCUMENT_BOUND",status:"searching"}],{throwOnError:true});
   }catch{return false;}
   if(collectorTabOwners.get(tabId)!==owner)return false;
+  // Storage can be slow while the page navigates. Re-read the active main
+  // frame after the durable write; never commit a stale Document alias.
+  let currentDocumentId=null,documentReadFailed=false;
+  try{
+   const rows=await chrome.scripting.executeScript({target:{tabId,frameIds:[0]},func:()=>location.href});
+   const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;
+   if(row?.frameId===0&&typeof row.documentId==="string")currentDocumentId=row.documentId;
+   else documentReadFailed=true;
+  }catch{documentReadFailed=true;}
+  if(collectorTabOwners.get(tabId)!==owner)return false;
+  if(currentDocumentId!==documentId){
+   try{
+    await recordBugTraceBatch([{...owner,documentRef,stage:"COLLECTOR_DOCUMENT_OBSERVATION_STALE",status:"searching",errorCode:documentReadFailed?"COLLECTOR_DOCUMENT_CURRENT_READ_FAILED":"COLLECTOR_DOCUMENT_CHANGED_DURING_TRACE"}],{throwOnError:true});
+   }catch{}
+   return false;
+  }
   owner.lastDocumentId=documentId;
   owner.documentRef=documentRef;
   return true;
@@ -472,6 +487,7 @@ async function traceCollectorDocument(tabId,documentId){
  owner.documentTraceQueue=operation;
  return operation;
 }
+
 // Link only an explicitly named, currently owned tab. No guessing by engine
 // or by latest event; snapshot aliases synchronously before any queued write.
 function collectorTraceContext(tabId,taskId,engineId){

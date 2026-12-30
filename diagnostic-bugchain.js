@@ -233,7 +233,7 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   const failures=ordered.filter(e=>e.status==="failed"||e.status==="partial"||
     e.status==="site-unreachable"||e.status==="verification-required"||e.status==="interrupted");
   const last=ordered[ordered.length-1];
-  const nonOutcome=new Set(["GALLERY_FIRST_VISIBLE_READY","COLLECTOR_TAB_BOUND","COLLECTOR_TAB_REMOVED","COLLECTOR_CLOSE_REQUESTED","COLLECTOR_GROUP_OBSERVED","COLLECTOR_GROUP_UNAVAILABLE","COLLECTOR_DOCUMENT_BOUND","UPLOAD_BASELINE_RECHECK","YANDEX_KZ_ENTRY_OBSERVED","YANDEX_KZ_ROUTE_PENDING"]);
+  const nonOutcome=new Set(["GALLERY_FIRST_VISIBLE_READY","COLLECTOR_TAB_BOUND","COLLECTOR_TAB_REMOVED","COLLECTOR_CLOSE_REQUESTED","COLLECTOR_GROUP_OBSERVED","COLLECTOR_GROUP_UNAVAILABLE","COLLECTOR_DOCUMENT_BOUND","COLLECTOR_DOCUMENT_OBSERVATION_STALE","UPLOAD_BASELINE_RECHECK","YANDEX_KZ_ENTRY_OBSERVED","YANDEX_KZ_ROUTE_PENDING"]);
   // Only a RETRY_STARTED boundary creates a new collector attempt. A
   // continuation can legitimately reuse the same attempt, so do not exclude
   // the prior alias for a continuation. Keep every event in the timeline.

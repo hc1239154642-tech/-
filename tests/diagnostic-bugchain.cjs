@@ -80,13 +80,16 @@ function report(events,logs=[]) {
   const chain=report([
     event('COLLECTOR_TAB_BOUND','searching',10,{attemptRef,tabRef}),
     event('COLLECTOR_GROUP_UNAVAILABLE','searching',11,{attemptRef,tabRef,errorCode:'COLLECTOR_GROUP_READ_FAILED'}),
-    event('COLLECTOR_DOCUMENT_BOUND','searching',12,{attemptRef,tabRef,documentRef:'00000000-0000-4000-8000-000000000103'})
+    event('COLLECTOR_DOCUMENT_BOUND','searching',12,{attemptRef,tabRef,documentRef:'00000000-0000-4000-8000-000000000103'}),
+    event('COLLECTOR_DOCUMENT_OBSERVATION_STALE','searching',13,{attemptRef,tabRef,documentRef:'00000000-0000-4000-8000-000000000104',errorCode:'COLLECTOR_DOCUMENT_CHANGED_DURING_TRACE'})
   ]).chains[0];
   A.equal(chain.finalStatus,'unknown','binding diagnostics must not become a terminal search outcome');
-  A.equal(chain.observedContexts[0].observedEvents,3);
+  A.equal(chain.observedContexts[0].observedEvents,4);
   A.equal(chain.observedContexts[0].linkedPhaseEvents,0);
   A.equal(chain.timeline[1].stage,'COLLECTOR_GROUP_UNAVAILABLE');
   A.equal(chain.timeline[1].errorCode,'COLLECTOR_GROUP_READ_FAILED');
+  A.equal(chain.timeline[3].stage,'COLLECTOR_DOCUMENT_OBSERVATION_STALE');
+  A.equal(chain.timeline[3].errorCode,'COLLECTOR_DOCUMENT_CHANGED_DURING_TRACE');
   A.equal(Object.hasOwn(chain.timeline[1],'groupRef'),false,'unavailable group must remain unbound');
   console.log('PASS group lookup failure remains visible as binding-only evidence, not a false terminal result');
 }
