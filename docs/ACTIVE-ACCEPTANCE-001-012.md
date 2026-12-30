@@ -4368,6 +4368,7 @@
 - **第四轮 UI 处理**：原生 checkbox 在 `<summary>` 中存在浏览器默认激活/回滚语义，改为原生 button + ARIA checkbox (`role=checkbox` / `aria-checked`)，保留 Enter/Space 按钮键盘激活并由代码维护勾选状态；批量全选/反选/清空同步 `aria-checked`，避免原生 checkbox 与 `<details>` 激活冲突。Chromium 真实分组勾选、保持折叠、合并派发测试已更新，待最终 CI。
 - **第五轮 UI 回归复核**：分组选择按钮已移到独立行容器，与 details 为兄弟节点；首次失败的测试断言错误地假定所有分组初始都折叠，但现有 `sourceConsoleOpen` 会恢复用户保存的展开状态。现将测试改为记录勾选前打开的 details 数量，并验证选择两个分组后数量保持不变；保留用户原有展开/折叠状态。
 - **第六轮 UI 测试夹具修正**：批量派发测试未发出 `openSearches`，原因是离线测试截取的 `gallery.js` 片段不包含后续定义的 `asGalleryUploadEngine()`；生产 `openEngineGroup()` 捕获该缺失并按失败计数。已在测试夹具提供等价的 engine/value 映射 stub，继续验证单次批量消息，不修改生产派发逻辑。
+- **第七轮 UI 测试夹具补齐**：继续追踪发现同一离线片段还依赖扩展页面共享脚本提供的 `isCustomReverseEngine()`；该函数不在截取的 gallery.js 片段内，导致派发前分类异常。测试夹具现明确 stub 该共享判定为内置引擎，避免把未加载的共享脚本误判为产品缺陷。
 - **验收边界**：Yandex KZ/TR 实站真实上传、Windows Chrome 安装/系统文件选择器/Native Host、网站接收与结果回执仍 `NOT_RUN`；本批未生成 TEST-ONLY 安装包，未将 `FILE_SET` 视为网站已接收。PR #114 当前待集成，未把 CI PASS 说成实机 PASS。
 - **保护范围**：Google HK/其他区域上传路由、Bing、Pinterest、Yandex TR、百度/搜狗、任务身份、单引擎打开/右键重搜、图标状态、分组管理、设置中引擎启用/排序及配置持久化不得因本批退化；若有差异即 REGRESSION_FAIL 并继续修复。
 

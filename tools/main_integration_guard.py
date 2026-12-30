@@ -161,9 +161,9 @@ AUTHORIZED = {
     },
     'tests/host-bug008-brand-dom.py': {
         'before': ('100644', '4b795fee0eca08272e9ac4df3d2929261aa3e87c'),
-        'after': ('100644', '08312099bf23354712171d4579919e164013ce10'),
+        'after': ('100644', '928113d9a87c23cb648676c02c2ed07fea33a5e8'),
         'test': 'tests/host-bug008-brand-dom.py',
-        'test_blob': ('100644', '08312099bf23354712171d4579919e164013ce10'),
+        'test_blob': ('100644', '928113d9a87c23cb648676c02c2ed07fea33a5e8'),
 
 
 
@@ -3656,7 +3656,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', 'ed4096688398f5a38a97f759ac662b97432dbab4'),
     ('.github/workflows/browser-test-package.yml', 'a167b0bbc78b8f788360e7053cb2f7459dd59b29'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012.md', 'a74854355d3a503c9031f0f1fc70834e36376b32'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012.md', 'c56676d7c82d4bb4e346d236fe99a996b12bfd4f'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'a467625b0ed3c002f8feabb8bdca2286d9b48ded'),
     ('tests/r15-s61-upload-replay.cjs', '7fecda7230d09f914d46e85e16feecae33481d34'),
