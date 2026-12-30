@@ -3666,7 +3666,7 @@ PINNED_FILES = (
     ('tests/gallery-patch6-behavior.cjs', '7f07809ecea0a1f2ee98aa976279b338478b6158'),
     ('tests/google-image-source-provenance.cjs', '25c4d226fac8558ba7de682fdf4a873bbeafbe2a'),
     ('.github/workflows/windows-host-validation-candidate.yml', '7618e311a41fbc404cd0ca153ad69218a8f4e3e7'),
-    ('tests/windows-host-validation-candidate-contract.cjs', '4e8d1152eb0cb809cb9e7500b3a3dcfec4d83012'),
+    ('tests/windows-host-validation-candidate-contract.cjs', 'ace3398e5516d1dca2ed265a56db0499d6d93618'),
 )
 
 def verify_pinned_files(candidate, pins):
