@@ -187,6 +187,10 @@ async function init() {
   $("#applySearchFeedback").addEventListener("click",applySearchFeedback);
   $("#galleryLiveKeyword").addEventListener("input",refreshSearchFeedback);
   $("#engineStripMode").addEventListener("change",()=>void renderSourceConsole());
+  $("#selectAllEngineGroups").addEventListener("click",()=>changeEngineGroupSelection("all"));
+  $("#invertEngineGroups").addEventListener("click",()=>changeEngineGroupSelection("invert"));
+  $("#clearEngineGroups").addEventListener("click",()=>changeEngineGroupSelection("clear"));
+  $("#batchSearchEngineGroups").addEventListener("click",()=>void openSelectedEngineGroups());
   $("#engineStripCategory")?.addEventListener("change",()=>void renderSourceConsole());
   $("#engineStripSearch").addEventListener("input",()=>void renderSourceConsole());
   $("#sameSourceView").addEventListener("change",event=>{
@@ -654,6 +658,35 @@ function galleryRegionIdentity(engine){
 
 let sourceConsoleEpoch=0;
 const sourceConsoleOpen=new Map();
+const sourceConsoleSelectedGroups=new Set();
+let sourceConsoleGroupRows=new Map();
+function updateEngineGroupBatchControls(){
+ const toolbar=$("#engineGroupBatchControls");if(!toolbar)return;
+ const mode=$("#engineStripMode")?.value||"";
+ const grouped=mode==="all"||mode==="task";
+ const entries=[...sourceConsoleGroupRows.entries()];
+ const selected=entries.filter(([key])=>sourceConsoleSelectedGroups.has(key));
+ const count=selected.reduce((total,[,items])=>total+items.length,0);
+ toolbar.hidden=!grouped||!entries.length;
+ $("#batchSearchEngineGroups").disabled=!selected.length;
+ $("#engineGroupBatchStatus").textContent=`已选 ${selected.length}/${entries.length} 个分组 · ${count} 个搜索引擎`;
+}
+function changeEngineGroupSelection(action){
+ const keys=[...sourceConsoleGroupRows.keys()];
+ if(action==="all")for(const key of keys)sourceConsoleSelectedGroups.add(key);
+ else if(action==="clear")for(const key of keys)sourceConsoleSelectedGroups.delete(key);
+ else if(action==="invert")for(const key of keys){if(sourceConsoleSelectedGroups.has(key))sourceConsoleSelectedGroups.delete(key);else sourceConsoleSelectedGroups.add(key);}
+ for(const checkbox of document.querySelectorAll("#engineStrip [data-engine-group-select]"))checkbox.checked=sourceConsoleSelectedGroups.has(checkbox.dataset.engineGroupSelect);
+ updateEngineGroupBatchControls();
+}
+async function openSelectedEngineGroups(){
+ const selected=[...sourceConsoleGroupRows.entries()].filter(([key])=>sourceConsoleSelectedGroups.has(key));
+ const names=selected.map(([,items])=>items[0]?.brand||"").filter(Boolean);
+ const engines=[...new Map(selected.flatMap(([,items])=>items).map(engine=>[engine.id,engine])).values()];
+ if(!engines.length){$("#summary").textContent="请先选择一个或多个搜索网站分组";return false;}
+ return openEngineGroup("批量分组搜索"+(names.length?" · "+[...new Set(names)].join("、"):""),engines);
+}
+function sourceConsoleSignature(s){
 function sourceConsoleSignature(s){return JSON.stringify([s.taskId,s.taskCreatedAt??null,s.engineCategory,savedGallerySources(s,[]).map(x=>[x.id,x.name]).sort((a,b)=>a[0].localeCompare(b[0]))]);}
 // Saved bookmark and retired sources are not members of the executable registry.
 // Show only existing task identities; a local filter must never admit them to search.
@@ -805,6 +838,7 @@ async function renderSourceConsole() {
   state.enabledReverse = [...(settings.enabled?.reverse || DEFAULT_ENABLED.reverse)].filter(id=>!jingsouEngineHidden(id,state.hiddenEngineKeys));
   $("#showAllEngines").hidden = !state.activeEngineId;
   const host=$("#engineStrip"),mode=$("#engineStripMode").value;
+  sourceConsoleGroupRows=new Map();
   const query=String($("#engineStripSearch")?.value||"").trim().toLocaleLowerCase();
   const expandedKey=key=>mode+":"+key;
   const isOpen=(key,fallback)=>query?true:(sourceConsoleOpen.get(expandedKey(key))??fallback);
@@ -855,7 +889,7 @@ async function renderSourceConsole() {
   }
   function folder(name,key,items,open){
     const el=document.createElement('details');el.dataset.folder=key;el.className='engine-folder';el.open=isOpen(key,open);
-    const title=document.createElement('summary');const label=document.createElement('span');label.className='engine-group-name';label.textContent=name;const count=document.createElement('span');count.className='engine-group-count';count.textContent=items.length+' 项';title.append(label,count);
+    const title=document.createElement('summary');const select=document.createElement("input");select.type="checkbox";select.dataset.engineGroupSelect=JSON.stringify([category,name]);select.setAttribute("aria-label","选择分组 "+name);select.checked=sourceConsoleSelectedGroups.has(select.dataset.engineGroupSelect);select.addEventListener("click",event=>event.stopPropagation());select.addEventListener("change",()=>{if(select.checked)sourceConsoleSelectedGroups.add(select.dataset.engineGroupSelect);else sourceConsoleSelectedGroups.delete(select.dataset.engineGroupSelect);updateEngineGroupBatchControls();});const label=document.createElement('span');label.className='engine-group-name';label.textContent=name;const count=document.createElement('span');count.className='engine-group-count';count.textContent=items.length+' 项';title.append(select,label,count);sourceConsoleGroupRows.set(select.dataset.engineGroupSelect,items);
     const actions=document.createElement('div');actions.className='engine-folder-actions';
     const openButton=document.createElement('button');openButton.type='button';openButton.className='engine-folder-open';openButton.textContent='打开本组搜索页（'+items.length+'）';
     openButton.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();void openEngineGroup(name,items);});
@@ -880,6 +914,7 @@ async function renderSourceConsole() {
     host.append(panel);
   }
   if(!host.querySelector('[data-engine-id]')){const empty=document.createElement('p');empty.className='engine-empty';empty.textContent='没有匹配的搜索引擎';host.replaceChildren(empty);}
+  updateEngineGroupBatchControls();
   applyEngineStatuses();
   if(resetHiddenFilter)render();
 }
