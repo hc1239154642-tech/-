@@ -51,7 +51,7 @@ python tools/yandex_tr_97case_replay.py --manifest <manifest.json> --images-root
 
 ## E. 候选构建与实机验收解耦（2026-12-28 更新）
 
-PR #102 已合并关闭，HOST-R2-18 的异步 Document trace 修复由 PR #109 合并进入 main。原候选工作流仍硬编码“PR #102 OPEN”，因此已无法为已合并的修复构建 Windows 实机验证候选。现工作流改为接受 PR #109 的精确、不可变 source HEAD：
+PR #102 已关闭（未合并）；HOST-R2-18 的异步 Document trace 修复由 PR #107 合并进入 main，随后 PR #109 在此基础上补齐 Tab/Group 诊断写入失败的 fail-closed 处理。原候选工作流仍硬编码“PR #102 OPEN”，因此已无法为已合并的修复构建 Windows 实机验证候选。现工作流改为接受 PR #109 的精确、不可变 source HEAD：
 
 `.github/workflows/windows-host-validation-candidate.yml`
 
@@ -69,4 +69,4 @@ PR #102 已合并关闭，HOST-R2-18 的异步 Document trace 修复由 PR #109 
 
 当前 GitHub 连接没有 workflow_dispatch 写操作；工作流更新并合并、CI 通过后，需在 Actions 页面手动启动该工作流并输入上述 SHA。手动候选构建本身仍不等于 Windows 实机验收。
 
-本轮追加：PR #109 的已测源码 HEAD 为 `e6c7c65369071822952ae62a05f5c75b830d33b2`，CJS 394/394、Main V4 38/38、Download Evidence 24/24、七页面离线 UI/DOM 22/22、actionlint 6/6 均通过。候选工作流已更新为读取 PR #109；待该 PR 合并后，输入上述 40 位源码 HEAD 才能生成对应 Windows HOST-CANDIDATE。候选生成仍是 workflow_dispatch-only，且不代表 Windows Chrome 实机验收。
+PR #109 已于 2026-12-30 合并。最终精确 source HEAD 为 `9845743a2c1be52e37c47583f2f48f57b58d5984`，merge commit 为 `46c46e218586a09034c43e53efab82bda5741ce5`，source/merge tree 均为 `c73f4d12e874130aa32a8bb7bd831ed8a8814aae`。该 source HEAD 的 CJS 394/394、Main V4 38/38、Download Evidence 24/24、七页面离线 UI/DOM 22/22、actionlint 6/6 均通过。候选工作流已锁定 PR #109；手动启动时必须输入上述 40 位 source HEAD。候选生成仍是 workflow_dispatch-only，且不代表 Windows Chrome 实机验收。
