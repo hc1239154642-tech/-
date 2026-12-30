@@ -4364,6 +4364,7 @@
 - **重点回归**：Yandex KZ 20/30/50 秒迟到控件、50 秒迟到入口、60 秒预算超时分类与不自动重传通过；Yandex TR M149 历史回执/输出安全/身份与归档回归通过；Native Chromium 文件身份及同元数据字节变化防护通过；原 17 项 Python DOM、图库八动作 38/38、B05/B06、学习/设置及下载历史 DOM/Chromium 集成均通过。七界面离线 UI/DOM、Download Evidence 回归成功；不等于真实供应商页面验收。
 - **证据制品（非安装包）**：CJS Artifact `18229343962` / SHA-256 `645e7375ad1589d0a1917f5e350d29663f3a2f9e31ce585a07d99cf2f10ed8ae`；Main V4 Evidence Artifact `18228289102` / SHA-256 `7cf1574e0fef28e5229d1117e8803f18e4360842e0f586461ef04bf505e3e864`；UI/DOM Evidence Artifact `18229827316` / SHA-256 `16d2e43d93b8956a6445495ed72dabc1fe38373f4976a6f0b7ecfbfb14122f3f`。
 - **图库分组真实 DOM 交互补测**：扩展现有 Playwright Chromium 离线品牌/分组页用例，覆盖折叠分组勾选、全选/反选/清空、保持折叠状态，以及多个分组一次性汇总为单个 `openSearches` 派发；当前精确 HEAD 的此项回归待 CI 运行。
+- **第三轮 UI 故障注入发现**：Playwright 首次真实点击分组复选框时，虽然阻止了事件冒泡，`<summary>` 默认激活行为仍会展开 `<details>`；修正为复选框 click 中阻止默认动作、手动切换 checked 并派发 change，确保只选择分组、不展开面板。前三项交互（折叠复选框可见、全选、清空、反选）已通过；批量派发后的折叠保持用例因此触发回归并待重跑。
 - **验收边界**：Yandex KZ/TR 实站真实上传、Windows Chrome 安装/系统文件选择器/Native Host、网站接收与结果回执仍 `NOT_RUN`；本批未生成 TEST-ONLY 安装包，未将 `FILE_SET` 视为网站已接收。PR #114 当前待集成，未把 CI PASS 说成实机 PASS。
 - **保护范围**：Google HK/其他区域上传路由、Bing、Pinterest、Yandex TR、百度/搜狗、任务身份、单引擎打开/右键重搜、图标状态、分组管理、设置中引擎启用/排序及配置持久化不得因本批退化；若有差异即 REGRESSION_FAIL 并继续修复。
 
