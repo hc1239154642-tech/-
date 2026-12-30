@@ -21,7 +21,7 @@ A.doesNotMatch(permissions,/write/i,'workflow token has no write permission');
 
 A.match(workflow,/sha = os\.environ\["SOURCE_COMMIT"\]\.strip\(\)\.lower\(\)/);
 A.match(workflow,/re\.fullmatch\(r"\[0-9a-f\]\{40\}", sha\)/,'input is a full commit SHA');
-A.match(workflow,/pr = get\("\/pulls\/107"\)/,'candidate uses the merged HOST-R2-18 PR #107');
+A.match(workflow,/pr = get\("\/pulls\/109"\)/,'candidate uses the merged HOST-R2-18 PR #109');
 A.match(workflow,/pr\.get\("state"\) != "closed" or not pr\.get\("merged_at"\)/,'only a merged PR is eligible');
 A.match(workflow,/pr\.get\("head", \{\}\)\.get\("sha"\) != sha/,'candidate SHA must equal the immutable merged PR source head');
 A.match(workflow,/source_tree != merge_tree/,'source and merge commit trees must match');
