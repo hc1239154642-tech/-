@@ -1,5 +1,18 @@
 (() => {
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  // Yandex Images can finish the document load long before its CBIR widgets mount.
+  // Wake on provider DOM changes, but retain a bounded polling tick for missed events.
+  const waitForYandexSurfaceChange = (ms=500) => new Promise(resolve => {
+    const Observer=globalThis.MutationObserver||document.defaultView?.MutationObserver;
+    if(typeof Observer!=="function"||!document.documentElement){wait(ms).then(resolve);return;}
+    let observer=null,timer=null,settled=false;
+    const finish=()=>{if(settled)return;settled=true;try{observer?.disconnect();}catch{}if(timer!==null)clearTimeout(timer);resolve();};
+    try{
+      observer=new Observer(records=>{if(records.some(record=>!record.target?.closest?.("#jingsou-upload-status")))finish();});
+      observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true});
+      timer=setTimeout(finish,ms);
+    }catch{try{observer?.disconnect();}catch{}wait(ms).then(resolve);}
+  });
   // Missing-control time is measured per stage, not from page entry.
   // Loading, changed state and explicit progress reset the idle window;
   // the provider's existing outer deadline is never extended.
@@ -305,7 +318,6 @@
       }
       if(target==="yandex-kz"||target==="yandex-kz-reverse-images"){
         let clicked=false,last="not-found";
-        const idle=createEntryIdle();
         while(Date.now()<deadline){
           if(!checkScope())return false;
           const hit=globalThis.JingSouVisualEntry.scan(target);last=hit.status;
@@ -315,13 +327,19 @@
             if(await apply(hit.input,file,mark,inScope)){mark("FILE_SET");return true;}
             mark("HANDOFF_UNVERIFIED");return false;
           }
-          if(hit.status==="button-ready"&&!clicked){if(!checkScope())return false;clicked=true;mark("ENTRY_FOUND");
+          if(hit.status==="button-ready"&&!clicked){
+            if(!checkScope())return false;
+            // Latch before the click: a thrown click may still have opened the provider panel.
+            clicked=true;mark("ENTRY_FOUND");
             globalThis.JingSouUploadRuntime.metrics.kzEntryClicks=1;
-            try{hit.button.click();}catch{mark("FAILED",{code:"UPLOAD_ENTRY_CLICK_UNVERIFIED"});return false;}}
-          if(idle(clicked?"panel":"entry",hit.status==="not-found"&&document.readyState==="complete",clicked?18000:15000))break;
-          await wait(500);
+            try{hit.button.click();}catch{mark("FAILED",{code:"UPLOAD_ENTRY_CLICK_UNVERIFIED"});return false;}
+          }
+          // document.readyState=complete is not evidence that Yandex CBIR is ready.
+          // Keep the full provider budget while the exact panel/input is still mounting.
+          await waitForYandexSurfaceChange(500);
         }
-        mark("FAILED",{code:last==="loading"?"UPLOAD_CONTROL_INIT_TIMEOUT":clicked?"UPLOAD_PANEL_INPUT_TIMEOUT":last==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});return false;
+        const code=last==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":clicked?"UPLOAD_PANEL_INPUT_TIMEOUT":"UPLOAD_CONTROL_INIT_TIMEOUT";
+        mark("FAILED",{code});return false;
       }
       let sawLensControl=false,attemptedLensInput=false;
       const entryIdle=createEntryIdle();

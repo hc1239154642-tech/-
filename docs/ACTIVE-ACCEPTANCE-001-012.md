@@ -4351,6 +4351,17 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+## 2026-12-30｜GALLERY-MULTI-GROUP + YANDEX-KZ-ASYNC-UPLOAD（集中批次进行中）
+
+- **权威恢复点**：仓库 `hc1239154642-tech/-`；基线 main HEAD `46c46e218586a09034c43e53efab82bda5741ce5`。本批独立分支 `fix/gallery-multi-group-yandex-kz-async-main-20261230` 从该精确 main HEAD 创建；不重置、不覆盖任何现有开发分支或 PR；Manifest 4.0.0.28。
+- **用户可观察条件 GALLERY-MULTI-GROUP-SEARCH-01**：图库现有 `engineStripCategory` / `engineStripMode` 保持不变；在按分组模式下，每个折叠分组标题可直接勾选，无需展开；全选/反选/清空作用于当前可见分组；一次“批量搜索所选分组”把所选分组的唯一引擎 ID 汇总交给现有 `openEngineGroup()`，沿用任务、图片、创建代次、引擎启用/隐藏、区域和自定义顺序校验。按品牌/平铺模式不显示分组批量操作。
+- **用户可观察条件 YANDEX-KZ-ASYNC-UPLOAD-READY-01**：`document.readyState=complete` 不再结束 KZ 入口等待；复用规则 60 秒总截止时间，DOM 变化唤醒 + 500ms 有界复核；相机入口至多点击一次；迟到文件控件必须仍通过 Yandex CBIR 面板、唯一、可见、启用、当前 Document 与任务身份校验；超过总预算给出明确超时。TR 和其他引擎保持原处理路径。
+- **路线与反模式预检**：Software Development Audit Skill V1.13.2 / main commit `3fabb95023430edaa2803cde402f1ed9df1ea0b3`；AGENTS.md 已读取。图库选用复用现有品牌分组/批量派发路径，淘汰重写图库/改变单引擎手势；上传选用现有 KZ CBIR 适配器局部等待状态机，淘汰泛化文件输入、重复点击及无界等待。命中 ANTI-START-01/02/04/07/18/20/23/26/27/28/29；预防动作：精确 HEAD、唯一活动台账、共享契约、任务/Document fence、最小权限、兼容 TR、差分故障注入；ANTI-START-22 不触发（不改共享采集/代理入口）；NEW_ANTI_PATTERN=NONE。
+- **当前证据状态**：源码修改已进入 PATCH_READY；延迟注入、分组交互回归已写入，但尚未执行本轮 CI，不能标 PASS。Yandex KZ/TR 实站、Windows Chrome 文件选择器/网站接收回执仍 NOT_RUN。
+- **保护范围**：Google HK/其他区域上传路由、Bing、Pinterest、Yandex TR、百度/搜狗、任务身份、单引擎打开/右键重搜、图标状态、分组管理、设置中引擎启用/排序及配置持久化不得因本批退化；若有差异即 REGRESSION_FAIL 并继续修复。
+
+---
+
 **PR102-BATCH-12｜001–004 用户复测失败｜2026-12-24**
 - 用户复测：图库 Google 图片搜索报 `ORIGINAL_TASK_WINDOW_UNAVAILABLE`；删除全部搜索网页后图库重搜无效；Yandex BY/UZ/AZ/MD/AM 卡在上传面板；Google HK 与其他地区未完成上传。
 - 最新开工基线：PR #102 HEAD `b60681dc7d8a51ac6a7356e09bd652efdf4cf9ac`；父提交 `ba080d2868ec013c035dff34217412623052fccb`；Manifest 4.0.0.28。

@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   initial-v4-admission:
-    if: (github.event_name == 'push' && (github.ref_name == 'integration/v4-convergence' || github.ref_name == 'fix/v4-host-feedback-20261207' || github.ref_name == 'fix/windows-host-candidate-pr103-20261228' || github.ref_name == 'fix/host-r2-18-trace-write-failure-20261229')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' || github.event.pull_request.head.ref == 'fix/host-r2-18-document-trace-20261228' || github.event.pull_request.head.ref == 'fix/windows-host-candidate-pr103-20261228' || github.event.pull_request.head.ref == 'fix/host-r2-18-trace-write-failure-20261229') && github.event.pull_request.head.repo.full_name == github.repository)
+    if: (github.event_name == 'push' && (github.ref_name == 'integration/v4-convergence' || github.ref_name == 'fix/v4-host-feedback-20261207' || github.ref_name == 'fix/windows-host-candidate-pr103-20261228' || github.ref_name == 'fix/host-r2-18-trace-write-failure-20261229' || github.ref_name == 'fix/gallery-multi-group-yandex-kz-async-main-20261230')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' || github.event.pull_request.head.ref == 'fix/host-r2-18-document-trace-20261228' || github.event.pull_request.head.ref == 'fix/windows-host-candidate-pr103-20261228' || github.event.pull_request.head.ref == 'fix/host-r2-18-trace-write-failure-20261229' || github.event.pull_request.head.ref == 'fix/gallery-multi-group-yandex-kz-async-main-20261230') && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -59,6 +59,7 @@ jobs:
           node tests/wf-hd-background.cjs
           node tests/main-v4-gallery-retry-generation.cjs
           node tests/main-v4-visual-entry-completeness.cjs
+          node tests/main-v4-visual-upload-recovery.cjs
           node tests/visual-score-v3.cjs
       - name: Enforce single-trigger M144 regression workflow
         run: node tests/m144-workflow-single-trigger.cjs
