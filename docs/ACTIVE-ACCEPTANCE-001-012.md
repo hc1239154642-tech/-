@@ -4359,7 +4359,11 @@
 - **路线与反模式预检**：Software Development Audit Skill V1.13.2 / main commit `3fabb95023430edaa2803cde402f1ed9df1ea0b3`；AGENTS.md 已读取。图库选用复用现有品牌分组/批量派发路径，淘汰重写图库/改变单引擎手势；上传选用现有 KZ CBIR 适配器局部等待状态机，淘汰泛化文件输入、重复点击及无界等待。命中 ANTI-START-01/02/04/07/18/20/23/26/27/28/29；预防动作：精确 HEAD、唯一活动台账、共享契约、任务/Document fence、最小权限、兼容 TR、差分故障注入；ANTI-START-22 不触发（不改共享采集/代理入口）；NEW_ANTI_PATTERN=NONE。
 - **回归记录**：Main V4 Run `52722732784` / job `163172289669` 的首个综合步骤失败；首轮源码复核发现 `gallery.js` 的 `sourceConsoleSignature()` 声明重复（由补丁拼接引入），已删除重复声明并补充唯一声明断言及 50 秒迟到入口用例。该首轮结果保留为 REGRESSION_FAIL；修正后的精确 HEAD 必须重新运行完整 CI，不能沿用旧回执。
 - **第二轮 CI 故障注入发现**：Run `52723258674` 的 Yandex KZ 上传回归确认 20/30/50 秒迟到控件均可接管，但 60 秒超时证据被 `upload-confirmation.js` 分类为 `UNKNOWN`，因为错误枚举未登记 `UPLOAD_CONTROL_INIT_TIMEOUT`。已将该码纳入分类并加入不自动重传策略；修正后须重新跑同一测试与完整 Guard/CI。
-- **当前证据状态**：源码修改已进入 PATCH_READY；延迟注入、分组交互回归已写入，但尚未执行本轮 CI，不能标 PASS。Yandex KZ/TR 实站、Windows Chrome 文件选择器/网站接收回执仍 NOT_RUN。
+- **精确源码 HEAD 自动化验收（PR #114）**：PR source HEAD `10ba2eec10699adc42a639705b5e0aed30f90a20`；Main V4 Run `52723703114` SUCCESS（全部 35 个实质步骤成功、无失败）；Download Evidence Run `52723703107` SUCCESS（`download-evidence-regression` 与 Seven-page UI/DOM 两个 job 均成功）；Workflow Syntax Run `52723703080` SUCCESS（actionlint 6/6）。
+- **CJS 差分**：merge checkout `de0023f778aece45de8786473ba17a19e37e6e1b`；BASELINE 192/227，CURRENT 394/394；retained_pass=139、recovered_same_test=1、changed_test_pass=87、new_test_pass=167；new_failure_same_test=0、prior_failure_still_open=0、changed_test_failure=0、new_test_failure=0、missing_test=0。仅委派 `kz-native-host-protocol.cjs`（optional-native-host-not-built）。
+- **重点回归**：Yandex KZ 20/30/50 秒迟到控件、50 秒迟到入口、60 秒预算超时分类与不自动重传通过；Yandex TR M149 历史回执/输出安全/身份与归档回归通过；Native Chromium 文件身份及同元数据字节变化防护通过；原 17 项 Python DOM、图库八动作 38/38、B05/B06、学习/设置及下载历史 DOM/Chromium 集成均通过。七界面离线 UI/DOM、Download Evidence 回归成功；不等于真实供应商页面验收。
+- **证据制品（非安装包）**：CJS Artifact `18229343962` / SHA-256 `645e7375ad1589d0a1917f5e350d29663f3a2f9e31ce585a07d99cf2f10ed8ae`；Main V4 Evidence Artifact `18228289102` / SHA-256 `7cf1574e0fef28e5229d1117e8803f18e4360842e0f586461ef04bf505e3e864`；UI/DOM Evidence Artifact `18229827316` / SHA-256 `16d2e43d93b8956a6445495ed72dabc1fe38373f4976a6f0b7ecfbfb14122f3f`。
+- **验收边界**：Yandex KZ/TR 实站真实上传、Windows Chrome 安装/系统文件选择器/Native Host、网站接收与结果回执仍 `NOT_RUN`；本批未生成 TEST-ONLY 安装包，未将 `FILE_SET` 视为网站已接收。PR #114 当前待集成，未把 CI PASS 说成实机 PASS。
 - **保护范围**：Google HK/其他区域上传路由、Bing、Pinterest、Yandex TR、百度/搜狗、任务身份、单引擎打开/右键重搜、图标状态、分组管理、设置中引擎启用/排序及配置持久化不得因本批退化；若有差异即 REGRESSION_FAIL 并继续修复。
 
 ---
