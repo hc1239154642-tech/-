@@ -242,7 +242,9 @@ vm.runInContext(background.slice(migrationStart,migrationEnd)+';globalThis.persi
   A.deepEqual(reviewState.enabled.reverse,['formal-reverse'],'review display does not change enabled state');
   safeOpen.listeners.click();
   await new Promise(resolve=>setImmediate(resolve));
-  A.deepEqual(openedCandidateTabs,[{url:'https://manual.example.test/',active:true}],'candidate action only opens the verified homepage for manual review');
+  A.equal(openedCandidateTabs.length,1,'only the explicitly clicked candidate opens a tab');
+  A.equal(openedCandidateTabs[0].url,'https://manual.example.test/');
+  A.equal(openedCandidateTabs[0].active,true,'manual review opens in an active tab');
   A.match(reviewNodes['#galleryPendingCandidateStatus'].textContent,/未启动自动搜索或上传/);
   console.log('PASS actual A2 legacy design -> reverse/keyword migration and candidate exclusion');
   console.log('PASS install/update + startup persistence, readback, idempotency, and canonical getSettings');
