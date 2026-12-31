@@ -6295,3 +6295,8 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - **回归**：覆盖历史隐式分组补齐、稳定目录顺序、视图顺序变化不影响组序、弹窗/设置/图库共同使用 helper。
 - **按钮盘点纠正**：六个关键词/以图搜图模板候选按钮并非失联；options.js 通过 kind/prefix 动态拼接 ID 并绑定 inferOpenedWebsites/saveInferredSites，且标签读取权限已在 manifest 配置。初次只按字面 ID 搜索是误报；新增回归锁定动态绑定，不做多余运行时改动。
 - **状态**：SOURCE_PATCH_COMMITTED / REGRESSION_ADDED / EXACT_HEAD_CI_PENDING / HOST_UI_NOT_RUN。
+
+## 2026-12-31｜REVERSE-ORDER-TEST-FIXTURE-MODEL-BOUNDARY
+
+- 静态复核发现新增拖动回归将 moveSelected 调用在 JingSouReverseBrand 上；该 API 实际属于 JingSouReverseOrder（reverse-engine-order.js），而品牌级 moveSelectedWithinBrands 属于 JingSouReverseBrand。已将测试夹具分别绑定到正确模型，不改生产排序算法、不放宽断言。
+- 状态：TEST_FIXTURE_CORRECTED / EXACT_HEAD_CI_PENDING。
