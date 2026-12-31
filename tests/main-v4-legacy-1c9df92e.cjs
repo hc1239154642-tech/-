@@ -51,5 +51,5 @@ test("external group import refreshes open popup selections and preserves catego
   assert.match(popup,/if\(area==="local"&&\(changes.enabled\|\|changes.customEngines\)\)/);
  assert.match(popup,/state.enabled=normalized.enabled\|\|structuredClone\(DEFAULT_ENABLED\)/);
  assert.match(popup,/renderEngines\(\)/);
- assert.match(popup,/const next=structuredClone\(saved\.enabled\|\|DEFAULT_ENABLED\)/);
+  assert.match(popup,/const next=structuredClone\(normalized\.enabled\|\|DEFAULT_ENABLED\)/);
 });
