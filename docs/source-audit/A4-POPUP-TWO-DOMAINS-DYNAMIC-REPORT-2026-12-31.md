@@ -48,6 +48,7 @@
 | 合成 DOM：reverse 28 行 / keyword 12 行，均只有官网核验按钮、0 个候选 checkbox | PASS |
 | 候选按钮正向动作：打开 HTTPS 官网并显示待审核提示 | PASS |
 | Storage 删除 `enabled` / `customEngines` 后回退默认值/空目录，再执行分类迁移 | PASS |
+| 勾选保存正反例：正式 keyword 可启用/禁用，伪造 scope 中的 pending candidate ID 不会写入 enabled | PASS |
 | GitHub Actions / 完整仓库 CJS / Chromium | NOT_RUN |
 | Windows Chrome / 真实站点 / 真实旧配置升级 | NOT_RUN |
 
