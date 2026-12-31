@@ -127,4 +127,26 @@ A.ok(options.includes('$("#infer"+prefix+"Current").addEventListener("click",()=
  options.includes('$("#save"+prefix+"Candidates").addEventListener("click",()=>saveInferredSites(kind))'),
  'keyword and reverse template candidate controls are wired through the shared dynamic-prefix handler');
 
+
+const bulkOrder=['google-lens-hk','google-lens','bing-visual-uk','bing-visual','yandex-tr','yandex-kz','pinterest-lens-jp','lenso'];
+const topOrder=model.moveSelectedWithinBrands(bulkOrder,catalog,new Set(['google-lens','yandex-kz']),'top');
+A.deepEqual(Array.from(topOrder.slice(0,2)),['google-lens','google-lens-hk']);
+A.deepEqual(Array.from(topOrder.slice(4,6)),['yandex-kz','yandex-tr']);
+const bottomOrder=model.moveSelectedWithinBrands(bulkOrder,catalog,new Set(['google-lens','yandex-tr']),'bottom');
+A.deepEqual(Array.from(bottomOrder.slice(0,2)),['google-lens-hk','google-lens']);
+A.deepEqual(Array.from(bottomOrder.slice(4,6)),['yandex-kz','yandex-tr']);
+const upOrder=model.shiftSelectedWithinBrands(bulkOrder,catalog,new Set(['google-lens','yandex-kz']),-1);
+A.deepEqual(Array.from(upOrder.slice(0,2)),['google-lens','google-lens-hk']);
+A.deepEqual(Array.from(upOrder.slice(4,6)),['yandex-kz','yandex-tr']);
+const downOrder=model.shiftSelectedWithinBrands(bulkOrder,catalog,new Set(['google-lens-hk','yandex-tr']),1);
+A.deepEqual(Array.from(downOrder.slice(0,2)),['google-lens','google-lens-hk']);
+A.deepEqual(Array.from(downOrder.slice(4,6)),['yandex-kz','yandex-tr']);
+const actionStart=options.indexOf('function reverseSortAction('),actionEnd=options.indexOf('function clearReverseSortDrag()',actionStart);
+const actionSource=options.slice(actionStart,actionEnd);
+A.ok(actionSource.includes('JingSouReverseBrand.moveSelectedWithinBrands')&&
+ actionSource.includes('JingSouReverseBrand.shiftSelectedWithinBrands')&&
+ actionSource.includes('action==="top"||action==="bottom"')&&
+ actionSource.includes('action==="up"||action==="down"'),
+ '置顶/上移/下移/置底 toolbar actions route to the matching brand-bounded ordering operations');
+
 console.log('PASS shared reverse-engine order: settings → popup → gallery; brand and per-brand engine ordering, live storage refresh, unified gallery layout');
