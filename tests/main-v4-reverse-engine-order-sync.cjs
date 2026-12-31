@@ -177,4 +177,9 @@ A.deepEqual(initialPreferred,{google:'google-lens',bing:'bing-visual',yandex:'ya
 A.ok(Object.values(initialPreferred).every(id=>initialDefaults.enabled.reverse.includes(id)),
  'fresh-install first engine per brand is enabled for default multi-brand image search');
 
+
+A.ok(saveOrderSource.includes('品牌顺序已变化，请重新操作')&&
+ options.slice(brandSaveStart,brandSaveEnd).includes('const savedBrands=JingSouReverseBrand.normalize(saved.reverseBrandOrder)'),
+ 'concurrent brand-order changes fail closed instead of overwriting a newer ordering');
+
 console.log('PASS shared reverse-engine order: settings → popup → gallery; brand and per-brand engine ordering, live storage refresh, unified gallery layout');
