@@ -1,7 +1,7 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),S=require('../search-continuation');
 const src=fs.readFileSync('background.js','utf8');
-const receipts=vm.createContext({});
+const receipts=vm.createContext({isKeywordSearchCategory:category=>category==='keyword'||category==='design'});
 vm.runInContext(src.slice(src.indexOf('function batchEngineDefinition('),src.indexOf('function readBatchEngineCheckpoint(')),receipts);
 const e={id:'engine',category:'keyword'},owner={taskId:'task-one',generation:1,index:0,attempt:'attempt-one'};
 function receipt(page,tab,doc,mode){return {[e.id]:{completedPage:page,completedPageTab:tab,completedPageDocument:doc,completedPageMode:mode}};}
@@ -11,7 +11,7 @@ function start(){const row={};receipts.commitBatchPageReceipts(row,[e],receipt(1
 function write(row,page,tab,doc,mode,own=owner){receipts.commitBatchPageReceipts(row,[e],receipt(page,tab,doc,mode),own);}
 async function fixture(failureAt,{concurrent=false,total=2,swallow=false,changeAt=0,changeDuring=0}={}){
  let writes=0,diagnostics=0,release=0,dispatched=0,changed=false;const records=[];
- const ctx=vm.createContext({Date,Map,Object,URL,TextEncoder:require('node:util').TextEncoder,crypto:require('node:crypto'),structuredClone,console,JingSouIdentity:require('../resource/identity.js'),retryImageSetEvidence:async images=>({sha256:"a".repeat(64),count:images.length}),globalManagerSettingsReady:Promise.resolve(),globalSearchManager:{enqueueTask:async({jobs})=>{const completed=[];for(const job of jobs){await job.run({isCancelled:()=>false});completed.push({engineId:job.engine.id,outcome:'success'});}return {completed,skipped:[]};}}, JingSouSearchContinuation:{...S,collect:async(_t,_e,_api,opts)=>{try{await opts.onPage({page:1,maxPages:5,mode:'first',parsed:1,newImages:[{url:'https://img.test/b'}],intermediate:false,documentId:'doc1'});}catch(error){if(!swallow)throw error;}return {stoppedReason:'NO_NEXT_PAGE',visitedPages:1};},isPartialStop:()=>false},
+ const ctx=vm.createContext({Date,Map,Object,URL,isKeywordSearchCategory:category=>category==='keyword'||category==='design',TextEncoder:require('node:util').TextEncoder,crypto:require('node:crypto'),structuredClone,console,JingSouIdentity:require('../resource/identity.js'),retryImageSetEvidence:async images=>({sha256:"a".repeat(64),count:images.length}),globalManagerSettingsReady:Promise.resolve(),globalSearchManager:{enqueueTask:async({jobs})=>{const completed=[];for(const job of jobs){await job.run({isCancelled:()=>false});completed.push({engineId:job.engine.id,outcome:'success'});}return {completed,skipped:[]};}}, JingSouSearchContinuation:{...S,collect:async(_t,_e,_api,opts)=>{try{await opts.onPage({page:1,maxPages:5,mode:'first',parsed:1,newImages:[{url:'https://img.test/b'}],intermediate:false,documentId:'doc1'});}catch(error){if(!swallow)throw error;}return {stoppedReason:'NO_NEXT_PAGE',visitedPages:1};},isPartialStop:()=>false},
   assertDispatchSnapshot:async x=>{if(changed||changeAt&&writes>=changeAt)throw Error("REGISTRY_CHANGED");return x;},asLocalUploadEngine:x=>x,JingSouEngineCapabilities:{preflight:()=>({ok:true})},buildEngineUrl:()=> 'https://example.test/',
   createCollectorTab:async()=>{dispatched++;if(changeDuring===dispatched)changed=true;return {tab:{id:7}};},traceCollectorTab:()=>true,waitForTabReady:async()=>true,ensureKeywordResultRoute:async()=>{},chrome:{tabs:{get:async()=>({url:'https://example.test/'})}},
   readinessWithYandexTrRetry:async()=>({readiness:{first:{images:[{url:'https://img.test/a'}]}}}),
