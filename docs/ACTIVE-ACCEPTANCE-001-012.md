@@ -1,6 +1,7 @@
 ## 2026-12-31｜ORDER-SAVE-CONCURRENT-STATE-FENCE
 
 - 统一首选镜像时一并补充并发状态保护：引擎排序写入检查持久化品牌顺序是否仍等于当前页面快照；品牌排序写入同时核验引擎顺序与品牌顺序。发现另一页面已更新时拒绝覆盖，提示重新操作。排序和首选镜像写入后进行 storage readback。
+- 复核：ReverseBrand 模型没有 same() API，读回比较使用规范化数组的 JSON 精确比较，避免调用不存在的方法；不改变模型契约。
 - 状态：SOURCE_PATCH_COMMITTED / REGRESSION_ADDED / EXACT_HEAD_CI_PENDING。
 
 ## 2026-12-31｜PREFERRED-ENGINE-DERIVED-FROM-UNIQUE-ORDER
