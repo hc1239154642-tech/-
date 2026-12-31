@@ -282,7 +282,7 @@ function jingsouNormalizeResourceSettings(settings,options={}){
     append(reverse,"reverse");
     append(keyword,"keyword");
     append(design,"keyword");
-    if(hasKeyword||hasDesign)enabled.keyword=buckets.keyword;
+    if(hasKeyword||hasDesign||buckets.keyword.length)enabled.keyword=buckets.keyword;
     if(hasReverse||buckets.reverse.length)enabled.reverse=buckets.reverse;
     delete enabled.design;
     next.enabled=enabled;

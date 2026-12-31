@@ -42,7 +42,7 @@ A2 最新 helper 已能把旧的纯人工 assist 自定义网站从 `design` 归
 ## 3. 自动化回归覆盖
 
 新增 `tests/a3-settings-group-migration.cjs`，覆盖：
-1. 纯人工 assist（无 uploadSelector/uploadFlow/uploadRule）与关键词模板的历史 design 迁移。
+1. 纯人工 assist（无 uploadSelector/uploadFlow/uploadRule）与关键词模板的历史 design 迁移；并覆盖已落入错误 enabled 数组的 ID 重新分桶。
 2. 旧 assist ID 已被错误写入 keyword 列表时，按 canonical identity 纠正到 reverse。
 3. 内置 reverse ID 的类别恢复、重复 ID 去重、pending candidate 从 enabled 剔除。
 4. 迁移幂等与输入数据不可变。

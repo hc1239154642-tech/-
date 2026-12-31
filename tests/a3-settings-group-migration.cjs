@@ -57,6 +57,12 @@ A.equal(assist.category,'design','source custom engine is immutable');
 A.equal(oldData.enabled.design.length,4,'source enabled data is immutable');
 A.deepEqual(JSON.parse(JSON.stringify(M.normalizeSettings(migrated))),JSON.parse(JSON.stringify(migrated)),'migration is idempotent');
 
+const reverseOnlyLegacyKeyword=M.normalizeSettings({
+  customEngines:[keyword],
+  enabled:{reverse:['legacy-keyword-site']}
+});
+A.deepEqual(Array.from(reverseOnlyLegacyKeyword.enabled.keyword),['legacy-keyword-site'],'known keyword identity must be moved out of a legacy reverse bucket');
+A.deepEqual(Array.from(reverseOnlyLegacyKeyword.enabled.reverse),[],'misclassified reverse bucket must be cleared');
 const backup=T.exportSettings(oldData,builtinIds);
 const imported=T.normalize(backup,builtinIds);
 A.equal(imported.customEngines.find(x=>x.id===assist.id).category,'reverse');
