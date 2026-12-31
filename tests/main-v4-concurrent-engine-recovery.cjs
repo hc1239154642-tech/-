@@ -52,7 +52,10 @@ function concurrencyFixture(bg,G,{initial=true,local=true,fail=[],ambiguous=fals
  const retryGenerationHelpers=bg.slice(helperStart,helperEnd);
  const retryManagerState=bg.slice(stateStart,stateEnd);
  const uploadPolicyHelpers=cut("function shouldAutoUploadLocalImage(","function asLocalUploadEngine(");
- const source=resultContextHelpers+"\n"+uploadPolicyHelpers+"\n"+retryGenerationHelpers+"\n"+retryManagerState+"\n"+cut("let livePublishQueue=Promise.resolve();","// Explicit recovery:")+"\nconst recoveryGuard=JingSouRecoveryGuard.make();\n"+cut("async function retryGalleryEngineOnce(","\nasync function batchSearch");
+ const keywordCategoryStart=bg.indexOf("function isKeywordSearchCategory("),keywordCategoryEnd=bg.indexOf("\n",keywordCategoryStart);
+ if(keywordCategoryStart<0||keywordCategoryEnd<=keywordCategoryStart)throw Error("keyword category compatibility helper missing");
+ const keywordCategoryHelper=bg.slice(keywordCategoryStart,keywordCategoryEnd);
+ const source=keywordCategoryHelper+"\n"+resultContextHelpers+"\n"+uploadPolicyHelpers+"\n"+retryGenerationHelpers+"\n"+retryManagerState+"\n"+cut("let livePublishQueue=Promise.resolve();","// Explicit recovery:")+"\nconst recoveryGuard=JingSouRecoveryGuard.make();\n"+cut("async function retryGalleryEngineOnce(","\nasync function batchSearch");
  assert.ok(source.includes("function engineRunContextFromManager("),
   "retry fixture must load the production attempt-context validator used by retryLiveEngine");
  const fn=new Function(...Object.keys(deps),source+"\nreturn {galleryTabs,retryGalleryEngineOnce,publishLiveResults,recoverCollectorGroup};")(...Object.values(deps));
