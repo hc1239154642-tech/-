@@ -211,7 +211,7 @@ t('145-row capability map matches current catalogs, aliases and verification mat
   const resultRule=Object.hasOwn(ctx.JingSouResultRules,row.id)?'direct':ctx.JingSouResolveResultRule(row.id)?'shared-alias':'none';
   const expected={
    site_group:siteKey(row),site_group_status:groupStatus,engine_id:row.id,display_name:row.name,
-   record_status:row.registryStatus==='formal'?'formal':'candidate',category:JingSouResourceCategoryMigration.canonicalCategory(row.category),
+   record_status:row.registryStatus==='formal'?'formal':'candidate',category:ctx.JingSouResourceCategoryMigration.canonicalCategory(row.category),
    region:row.region||'',host:hostOf(row),entry_mode:row.mode||'',entry_url:row.template||row.home||'',
    region_candidate:row.regionCandidate===true?'true':'false',upload_rule:uploadRule,result_rule:resultRule,
    live_verified:row.registryStatus==='formal'?(liveById.get(row.id)||'false'):'not_applicable',
