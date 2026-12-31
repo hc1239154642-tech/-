@@ -2,7 +2,8 @@
 const A=require('node:assert/strict'),fs=require('node:fs');
 async function exercise(G,B,A){
  const cut=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+1);if(i<0||j<=i)throw Error("missing source "+a);return s.slice(i,j)};
- const compile=(s,name,env)=>new Function(...Object.keys(env),s+'\nreturn '+name)(...Object.values(env));
+ const normalizeGalleryTaskCategory=category=>category==='design'||category==='text'?'keyword':category==='reverse'||category==='keyword'?category:null;
+ const compile=(s,name,env)=>new Function(...Object.keys(env),'normalizeGalleryTaskCategory',s+'\nreturn '+name)(...Object.values(env),normalizeGalleryTaskCategory);
  const rows=[];const t=async(name,fn)=>{try{await fn();rows.push({name,pass:true})}catch(e){rows.push({name,pass:false,error:String(e.message||e)})}};
  const E={id:'bing-visual',name:'Bing',mode:'assist',category:'reverse'};
  const base=()=>({taskId:'task-001',taskCreatedAt:1,sourceImage:'data:image/png;base64,AA==',searchValue:'old',rotationDraft:null,engineSourceOverrides:{},rotationBusy:false,engineCategory:'reverse',images:[],running:false});
