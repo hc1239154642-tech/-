@@ -50,6 +50,10 @@ A.equal(R.resultRoute('google-lens',duplicateObservedVsrid.href),false,'duplicat
 A.equal(R.uploadResumeIdentity('google-lens',duplicateObservedVsrid.href),null,'ambiguous vsrid cannot authorize replay');
 const wrongSurfaceObserved=new URL(observedGoogleLensUrl);wrongSurfaceObserved.searchParams.set('udm','images');
 A.equal(R.resultRoute('google-lens',wrongSurfaceObserved.href),false,'a non-Lens udm cannot borrow the observed vsrid');
+const wrongSurfaceWithoutMarker=new URL(observedGoogleLensUrl);wrongSurfaceWithoutMarker.searchParams.set('udm','images');wrongSurfaceWithoutMarker.searchParams.delete('lns_surface');
+A.equal(R.resultRoute('google-lens',wrongSurfaceWithoutMarker.href),false,'a generic udm cannot qualify from vsrid alone');
+const unknownLensSurface=new URL(observedGoogleLensUrl);unknownLensSurface.searchParams.delete('udm');unknownLensSurface.searchParams.set('lns_surface','27');
+A.equal(R.resultRoute('google-lens',unknownLensSurface.href),false,'an unobserved Lens surface version is rejected');
 const duplicateLensSurface=new URL(observedGoogleLensUrl);duplicateLensSurface.searchParams.append('lns_surface','26');
 A.equal(R.resultRoute('google-lens',duplicateLensSurface.href),false,'duplicate Lens surface identity is rejected');
 A.ok(observedGoogleLensUrl.includes('hl=zh-CN'),'the observed language parameter is retained as context, not interpreted as an engine market');
