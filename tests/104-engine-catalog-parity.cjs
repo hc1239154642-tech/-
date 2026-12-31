@@ -46,7 +46,7 @@ A.deepEqual(catalog.reduce((o,x)=>(o[x.category]=(o[x.category]||0)+1,o),{}),{re
 const popup=fs.readFileSync('popup.js','utf8');
 A.ok(popup.includes('const catalogCounts=ENGINE_CATALOG.reduce(')&&popup.includes('{reverse:0,keyword:0}'),'popup derives visible domain counts from the formal production catalog');
 A.ok(popup.includes('catalogCounts[category]')&&!popup.includes('catalogCounts.design'),'popup exposes only the two canonical resource-domain counts');
-A.ok(popup.includes('pendingCandidates')&&popup.includes('不计入可用引擎'),'40 review-only candidates must not be counted as formal executable engines');
+A.ok(popup.includes('pendingCandidates')&&popup.includes('不计入成功统计'),'40 review-only candidates stay outside enabled dispatch and success accounting');
 function family(prefix,expected){
  const list=catalog.filter(x=>x.id===prefix||x.id.startsWith(prefix+'-'));
  A.equal(list.length,expected,prefix+' regional entry count');
