@@ -3,7 +3,7 @@
 - **用户需求**：在图库左侧搜索引擎入口区增加默认横向统一品牌栏，先按现有品牌排序，再按品牌内地区引擎顺序排列；同时保留原“按分组 / 当前任务或已启用 / 按品牌 / 平铺”模式、类别筛选、网站分组勾选与批量派发、启用状态、筛选/双击打开/右键重搜/续采手势。
 - **实施约束**：新视图仅消费 `state.engineCatalog` 已按 `reverseBrandOrder` / `reverseEngineOrder` 排序的 rows；按首次出现顺序分组，不二次排序；每个地区入口复用 `makeTile()` 与 `bindEngineTileGestures()`，不新增搜索执行器、不改变派发参数/存储键/启用状态。
 - **Bing / Google 证据纠正**：用户确认 Bing 图片搜索实际正常，故不把 Document 变化单独记作最终失败，也不修改其上传/搜索行为。Google 图片已到确认窗口，用户确认后进入 Lens 结果页；当前 `search-result-readiness.js` 已允许 `google.com/search` 的唯一 `vsrid` 路由标记，本批增加脱敏 `udm=lens_u` + `vsrid` 回归样例；不自动点击用户确认，不把 FILE_SET 误记为网站接受。
-- **验证状态**：源码与自动化测试接线待本 PR 精确 HEAD CI；Windows Chrome 真实视觉/交互验收仍 NOT_RUN。Yandex KZ 修复以 PR #114 已合并实现为基线，不重复修改。
+- **首轮 CI 失败与整改（保留原始结果）**：PR HEAD `ede648523db7db065914c66b759c4fb5c76e74eb` 的 Main V4 Guard 因新任务记录追加到文件尾而失败；按 `ledger_is_append_only()` 的实际契约改为置顶。Seven-page UI 的 `host-bug008-brand-dom.py` 又发现默认统一栏隐藏了折叠网站分组复选框；未放宽测试，现已在品牌栏下保留折叠分组选择区，并让 `unified` 模式继续显示原批量工具栏。两项首轮失败均保留，不计作通过。第二轮及后续精确 HEAD CI 待回执。Windows Chrome 真实视觉/交互验收仍 NOT_RUN。Yandex KZ 修复以 PR #114 已合并实现为基线，不重复修改。
 - **Skill 预检**：Software Development Audit Skill V1.13.2 / main commit `3fabb95023430edaa2803cde402f1ed9df1ea0b3`；命中 ANTI-START-20/23/26/28/29、ANTI-FAIL-20/21/23；采用精确基线、旧入口功能守恒、任务/引擎身份不变、独立排序真值和现有测试复用；NEW_ANTI_PATTERN=NONE。
 
 
