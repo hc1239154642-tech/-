@@ -1,6 +1,6 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs');
-async function exercise(s,html,A){
+async function exercise(s,html,css,A){
  const cut=(a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+1);if(i<0||j<i)throw Error('source anchor '+a);return s.slice(i,j)};
  const rows=[],test=async(name,fn)=>{try{await fn();rows.push({name,pass:true})}catch(e){rows.push({name,pass:false,error:String(e.message||e)})}};
  const generationStart=s.indexOf("function captureGalleryGeneration("),generationEnd=s.indexOf("const state =",generationStart);
@@ -110,6 +110,43 @@ async function exercise(s,html,A){
   const designHandlers={},designButton={isConnected:true,addEventListener:(name,fn)=>{designHandlers[name]=fn;}};
   bind(designButton,{id:'design-site',category:'design',name:'Design'});e=event({ctrlKey:true});designHandlers.contextmenu(e);A.deepEqual(calls,[]);
  });
+ // Unified horizontal brand rail: preserve configured brand/region order
+ // and reuse the exact existing engine tile gesture/status implementation.
+ A.ok(html.includes('<option value="unified" selected>品牌横向统一栏</option>'));
+ for(const mode of ['all','task','brand','flat'])A.ok(html.includes('value="'+mode+'"'),"existing engine display mode remains available: "+mode);
+ A.ok(html.includes('id="engineStripCategory"')&&html.includes('id="engineStripSearch"'));
+ A.ok(css.includes('.engine-unified-bar')&&/engine-unified-bar[^}]*overflow-x:auto/.test(css));
+ A.ok(css.includes('.engine-unified-engine-list')&&css.includes('.engine-unified-region'));
+ const unifiedStart=s.indexOf("  function unifiedBrands(items){");
+ const unifiedEnd=s.indexOf("\n  function folder(",unifiedStart);
+ A.ok(unifiedStart>=0&&unifiedEnd>unifiedStart,"unified brand renderer is scoped within the existing source console");
+ const unifiedSource=s.slice(unifiedStart,unifiedEnd);
+ A.match(unifiedSource,/for\(const engine of items\)/);
+ A.match(unifiedSource,/jingsouEngineBrand\(engine\)/);
+ A.match(unifiedSource,/galleryRegionIdentity\(engine\)/);
+ A.match(unifiedSource,/makeTile\(engine\)/);
+ A.match(unifiedSource,/tile\.classList\.add\("engine-unified-tile"\)/);
+ A.ok(!/\.sort\(/.test(unifiedSource),"renderer must not override configured order");
+ A.ok(s.includes("if(mode==='unified')host.replaceChildren(unifiedBrands(rows.filter(e=>matches(e))))"));
+ class TestNode{
+  constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attributes={};this.className="";this.textContent="";this.classList={add:name=>{this.className=(this.className+" "+name).trim();}};}
+  append(...nodes){this.children.push(...nodes);}
+  setAttribute(name,value){this.attributes[name]=value;}
+ }
+ const env={document:{createElement:tag=>new TestNode(tag)},jingsouEngineBrand:e=>e.brand,jingsouEngineIcon:()=>"",
+  galleryRegionIdentity:e=>({region:e.region}),makeTile:e=>{const node=new TestNode("button");node.dataset.engineId=e.id;return node;}};
+ const renderUnified=new Function(...Object.keys(env),unifiedSource+"\nreturn unifiedBrands;")(...Object.values(env));
+ const rendered=renderUnified([
+  {id:"google-hk",brand:"Google",region:"HK"},
+  {id:"bing-us",brand:"Bing",region:"US"},
+  {id:"google-jp",brand:"Google",region:"JP"},
+  {id:"yandex-kz",brand:"Yandex",region:"KZ"}
+ ]);
+ A.deepEqual(rendered.children.map(group=>group.dataset.brandName),["Google","Bing","Yandex"]);
+ A.deepEqual(rendered.children[0].children[1].children.map(tile=>tile.dataset.engineId),["google-hk","google-jp"]);
+ A.equal(rendered.children[0].children[1].children[0].children[0].textContent,"HK");
+ A.ok(rendered.children[0].children[1].children[0].className.includes("engine-unified-tile"));
+ A.ok(unifiedSource.includes('identity.region||"默认"'));
  return rows;
 }
-exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('gallery.html','utf8'),A).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
+exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('gallery.html','utf8'),fs.readFileSync('gallery.css','utf8'),A).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
