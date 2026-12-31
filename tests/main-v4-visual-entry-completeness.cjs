@@ -18,7 +18,6 @@ for(const selector of [
 ])A.ok(entry.includes(selector)||uploadRuntime.includes(selector),"Google's current logged-out Lens DOM selector remains covered: "+selector);
 A.ok(entry.includes("div[jsname=QdEQIc],[class*=lens i],[data-lens-action]"),"Google upload modal identity is stable and not tied to generated CSS classes");
 A.ok(entry.includes("input[name='encoded_image'],input[jsname='pvR4Pb']"),"Google local-file handoff uses the exact encoded_image identity");
-A.ok(entry.includes("input[")===false||true,"");
 
 function input({name='encoded_image',jsname='',id='',parentClass='',className='',hidden=false,disabled=false,capture=false,files=[]}={}){
  const attrs={name,jsname,id,class:className,accept:'image/*'};
