@@ -49,7 +49,7 @@ test("local snapshot and config commit share configuration lock; stale approvals
 });
 test("external group import refreshes open popup selections and preserves categories",()=>{
   assert.match(popup,/if\(area==="local"&&\(changes.enabled\|\|changes.customEngines\)\)/);
- assert.match(popup,/state.enabled=next&&typeof next==="object"\?next:structuredClone\(DEFAULT_ENABLED\)/);
+ assert.match(popup,/state.enabled=normalized.enabled\|\|structuredClone\(DEFAULT_ENABLED\)/);
  assert.match(popup,/renderEngines\(\)/);
  assert.match(popup,/const ids=new Set\(next\[e\.category\]\|\|\[\]\)/);
 });
