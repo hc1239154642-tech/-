@@ -229,9 +229,11 @@ function jingsouNormalizeResourceSettings(settings,options={}){
         changed=true;return {...engine,category:"keyword"};
       }
       if(mode==="url"&&typeof template==="string"&&template.split("{imageUrl}").length===2){
+        customReverseDefinition("url",template);
         changed=true;return {...engine,category:"reverse"};
       }
-      if(mode==="assist"&&(typeof engine.uploadSelector==="string"||engine.uploadFlow||engine.uploadRule)&&typeof engine.home==="string"){
+      if(mode==="assist"&&typeof engine.home==="string"){
+        customReverseDefinition("assist",engine.home,"",engine.uploadSelector,engine.uploadFlow,engine.uploadRule);
         changed=true;return {...engine,category:"reverse"};
       }
       throw Error("LEGACY_DESIGN_ENGINE_UNCLASSIFIED:"+String(engine.id||"unknown"));
