@@ -24,7 +24,7 @@ function resultRoute(engineId,raw){
    const googleHost=/^(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(h);
    return lensHost&&/^\/(?:v3\/)?search(?:\/|$)/.test(p)||
      googleHost&&p==="/search"&&
-       (present("vsrid")||present("lns_surface")||q.get("udm")==="26");
+       (present("vsrid")&&(!q.has("udm")||q.get("udm")==="lens_u"||q.get("udm")==="26")||present("lns_surface")||q.get("udm")==="26");
  }
  if(engineId==="yandex-kz-reverse-images"||engineId==="yandex-kz")return /^(?:www\.)?yandex\.kz$/.test(h)&&/^\/images\/search(?:\/|$)/.test(p)&&(["cbir_id","cbir_url","img_url"].some(present)||q.get("rpt")==="imageview"&&present("url"));
  if(/^yandex(?:-(?:ru|tr|by|uz|az|ge|md|am))?$/.test(engineId))return (h==="ya.ru"||/^(?:www\.)?yandex\.(?:com|ru|com\.tr|by|uz|az|ge|md|com\.am)$/.test(h))&&
