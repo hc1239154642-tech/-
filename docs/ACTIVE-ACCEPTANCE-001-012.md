@@ -1,3 +1,12 @@
+## 2026-12-31｜PENDING-40-GROUP-MANAGEMENT-CENTER
+
+- **需求**：方案 B，统一搜索网站管理中心中的 40 条待核验候选也要进入分组管理栏，用户可在统一管理列表逐项选择分组，或在分组栏中查看/拖放调整；正式网站与候选保持明确区分。
+- **根因**：统一引擎管理列表已经展示 40 条 pending-review，并有单条分组下拉及保存；但「我的分组管理栏」和站点分组目录只使用 105 条正式引擎 + 自定义网站，导致候选分组元数据虽可保存，却无法在分组栏中查看成员和计数。
+- **整改**：组目录补齐 40 条 pending-review 的稳定候选记录；待核验候选在分组栏独立成卡，不与正式网站合并；分组顺序推导也包含候选分组归属。可选网站图标库仍不自动加入待核验候选，避免将研究项误显示为可执行网站。候选卡明确标注「待核验候选（仅分组管理）」；分组只写入 keywordBuiltinGroups，不改变 ENGINE_CATALOG、enabled、排序或执行器。
+- **回归**：精确核对 105 正式 / 40 待核验 / 10 research-only；40 条候选全部出现在分组管理数据源；普通可选网站图标库不包含候选；候选卡不与正式网站合并；从统一管理列表调整分组后，keywordBuiltinGroups 和分组模型同步；候选 executable 仍为 false。新增 Python DOM/Chromium 回归并接入 Main V4 workflow。
+- **验收边界**：自动化 CI 待运行；用户 Windows Chrome 实际分组操作由用户测试，当前 NOT_RUN。所有候选仍不进入正式搜索执行器、不自动启用。
+- **状态**：SOURCE_PATCH_READY / REGRESSION_ADDED / EXACT_HEAD_CI_PENDING / USER_HOST_TEST_PENDING。
+
 ## 2026-12-31｜145-CATALOG-STABLE-ID-AND-CANONICAL-IDENTITY-AUDIT
 
 - **核对对象**：当前分支 engine-registry.js、engines.js、visual-v4/candidates.js、research/v4-visual-lab/catalog.js 与 docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv。

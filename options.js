@@ -1029,8 +1029,12 @@ async function removeKeywordGroup(path){
 function isKeywordBuiltinId(id){
  return builtinManagementCatalog().some(engine=>engine.id===id&&["reverse","keyword","design"].includes(engine.category));
 }
+function keywordGroupCatalog(){
+ return [...ENGINE_CATALOG,...customEngines,
+  ...builtinManagementCatalog().filter(engine=>engine.registryStatus==="pending-review")];
+}
 function availableKeywordGroups(){
- return JingSouKeywordGroupOrder.normalize(keywordGroups,[...ENGINE_CATALOG,...customEngines],keywordBuiltinGroups);
+ return JingSouKeywordGroupOrder.normalize(keywordGroups,keywordGroupCatalog(),keywordBuiltinGroups);
 }
 async function moveKeywordEngine(engineId,path){
  await mutateKeywordGroups(({engines,groups,builtinGroups})=>{
@@ -1093,6 +1097,8 @@ function makeSiteIcon(engine){
 function managedSiteCards(sites) {
  const groups=new Map(),cards=[];
  for(const engine of sites){
+  // Review-only candidates stay distinct and never inherit an executable site definition.
+  if(engine.registryStatus==="pending-review"){cards.push({...engine,_members:[engine],_pendingReview:true});continue;}
   const key=jingsouManagedSiteKey(engine);
   if(!key){cards.push({...engine,_members:[engine]});continue;}
   if(!groups.has(key)){const members=[];groups.set(key,members);cards.push(members);}
@@ -1114,11 +1120,15 @@ function managedSiteModeLabel(engine) {
 function managedSiteGroupNote(engine){
  return engine._groupConflict?" · 旧分组冲突，移动可同步":engine._partialGroup?" · 部分入口未分组，移动可同步":"";
 }
-function siteCandidateList(){
- return managedSiteCards([
+function siteCandidateList({includePending=false}={}){
+ const sites=[
   ...ENGINE_CATALOG.map(x=>({...x,_builtin:true,groupPath:keywordBuiltinGroups[x.id]||""})),
   ...customEngines
- ]);
+ ];
+ if(includePending)sites.push(...builtinManagementCatalog()
+  .filter(x=>x.registryStatus==="pending-review")
+  .map(x=>({...x,_builtin:true,_pendingReview:true,groupPath:keywordBuiltinGroups[x.id]||""})));
+ return managedSiteCards(sites);
 }
 function renderSitePalette(){
  const host=$("#sitePalette");if(!host)return;
@@ -1787,13 +1797,14 @@ function render() {
   if(location.hash==="#builtinEngineManager"&&managerAnchor&&!managerAnchor.open){managerAnchor.open=true;managerAnchor.scrollIntoView({block:"start"});}
   renderReverseOrder();
   renderSitePalette();
-  $("#customKeywordCount").textContent = `（${availableKeywordGroups().length} 个自定义分组 · ${siteCandidateList().length} 张合并网站卡片；完整 ${builtinManagementCatalog().length} 条内置目录见统一搜索引擎管理）`;
-  for (const [list, sites] of [["#customList", siteCandidateList()],
+  const pendingGroupCount=builtinManagementCatalog().filter(engine=>engine.registryStatus==="pending-review").length;
+  $("#customKeywordCount").textContent = `（${availableKeywordGroups().length} 个自定义分组 · ${siteCandidateList().length} 张正式/自定义网站卡片 · ${pendingGroupCount} 条待核验候选已纳入分组管理栏；候选不参与搜索执行）`;
+  for (const [list, sites] of [["#customList", siteCandidateList({includePending:true})],
     ["#customReverseList", customEngines.filter(engine => engine.category === "reverse")]]) {
     const host=$(list);host.replaceChildren();
     const groups=new Map();
     if(list==="#customList"){
-      for(const name of JingSouKeywordGroupOrder.normalize(keywordGroups,[...ENGINE_CATALOG,...customEngines],keywordBuiltinGroups))groups.set(name,[]);
+      for(const name of JingSouKeywordGroupOrder.normalize(keywordGroups,keywordGroupCatalog(),keywordBuiltinGroups))groups.set(name,[]);
     }
     for(const engine of sites){
       const path=list==="#customList"?(engine.groupPath||"未分组"):"以图搜图网站";
@@ -1879,7 +1890,7 @@ function render() {
           row.className="custom-item built-in-site";
           const info=document.createElement("span");
           const title=document.createElement("b");title.textContent=engine.name;
-          const note=document.createElement("small");note.textContent="内置网站 · "+
+          const note=document.createElement("small");note.textContent=(engine._pendingReview?"待核验候选（仅分组管理） · ":"内置网站 · ")+
             managedSiteModeLabel(engine)+managedSiteGroupNote(engine)+((engine._members||[engine]).some(x=>jingsouEngineDeleted(x,hiddenEngineKeys))?" · 含已删除入口（可恢复）":"");
           info.append(title,note);row.append(info);
         }
