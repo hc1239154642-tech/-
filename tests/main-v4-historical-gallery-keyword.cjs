@@ -30,8 +30,10 @@ test("gallery-native workspace has visible preview, search field and selected en
  const rows=M.prepareCatalog([{id:'r',name:'R',category:'reverse'},{id:'k',name:'K',category:'keyword'}],[{id:'d',name:'D',category:'design'}]);
  assert.deepEqual(rows.map(e=>e.id),['k','d']);
  assert.deepEqual(rows.map(e=>e.category),['keyword','keyword'],'legacy design entries normalize to keyword in the second-search catalog');
- assert.deepEqual([...M.enabledForCatalog(rows,{keyword:['k'],design:['d']},{keyword:[],design:[]})],['k','d'],'saved legacy and canonical selections both survive');
- assert.deepEqual([...M.enabledForCatalog(rows,{keyword:[],design:[]},{keyword:['k'],design:['d']})],[],'an explicit empty selection remains empty');
+ assert.deepEqual([...M.enabledForCatalog(rows,{keyword:['k'],design:['d']},{keyword:[],design:[]})],['k'],'canonical keyword enabled state is authoritative over stale legacy design flags');
+ assert.deepEqual([...M.enabledForCatalog(rows,{design:['d']},{keyword:[],design:[]})],['d'],'legacy design enabled state is read only when keyword state is absent');
+ assert.deepEqual([...M.enabledForCatalog(rows,{keyword:[],design:['d']},{keyword:['k'],design:['d']})],[],'explicit empty canonical selection blocks stale legacy state and defaults');
+ assert.deepEqual([...M.enabledForCatalog(rows,{}, {keyword:[],design:['d']})],[],'empty canonical defaults do not reactivate design defaults');
  assert.deepEqual(rows.filter(e=>e.category==='reverse'),[],'keyword second search never includes reverse engines by default');
  assert.match(dialog,/type:"liveCollectSearches"/);
  assert.match(dialog,/sourceImage:reference/);
