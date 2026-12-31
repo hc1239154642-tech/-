@@ -973,7 +973,7 @@ async function renderSourceConsole() {
     return bar;
   }
 
-  function folder(name,key,items,open){
+  function folder(name,key,items,open,showEngines=true){
     const row=document.createElement("div");row.className="engine-folder-row";
     const el=document.createElement('details');el.dataset.folder=key;el.className='engine-folder';el.open=isOpen(key,open);
     const title=document.createElement('summary');const label=document.createElement('span');label.className='engine-group-name';label.textContent=name;const count=document.createElement('span');count.className='engine-group-count';count.textContent=items.length+' 项';title.append(label,count);
@@ -981,7 +981,10 @@ async function renderSourceConsole() {
     const actions=document.createElement('div');actions.className='engine-folder-actions';
     const openButton=document.createElement('button');openButton.type='button';openButton.className='engine-folder-open';openButton.textContent='打开本组搜索页（'+items.length+'）';
     openButton.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(!sourceConsoleGroupsReady||engineGroupSelectionContext($("#engineStripCategory")?.value||"task")!==selectionContext){void renderSourceConsole();return;}void openEngineGroup(name,items);});
-    actions.append(openButton);el.append(title,actions,brands(items,key));row.append(select,el);
+    actions.append(openButton);
+    const content=showEngines?brands(items,key):document.createElement('p');
+    if(!showEngines){content.className='engine-folder-note';content.textContent='本组地区入口已集中显示在上方品牌栏';}
+    el.append(title,actions,content);row.append(select,el);
     title.addEventListener('click',()=>remember(key,!el.open));return row;
   }
 
@@ -1001,7 +1004,7 @@ async function renderSourceConsole() {
     groupHeading.className="engine-unified-groups-heading";
     groupHeading.textContent="网站分组 · 可勾选批量搜索";
     groupPanel.append(groupHeading,...[...groups].filter(([,items])=>items.length)
-      .map(([name,items])=>folder(name,'group:'+name,items,false)));
+      .map(([name,items])=>folder(name,'group:'+name,items,false,false)));
     host.replaceChildren(unifiedBrands(visibleRows),groupPanel);
   }else if(mode==='flat')host.replaceChildren(grid(rows.filter(e=>matches(e))));else if(mode==='brand')host.replaceChildren(brands(rows.filter(e=>matches(e)),'brand'));else{
     const groups=new Map((settings.keywordGroups||[]).map(name=>[name,[]]));for(const e of rows){const name=jingsouManagedSiteGroup(e,settings.keywordBuiltinGroups,ENGINE_CATALOG)||'未分组';if(!groups.has(name))groups.set(name,[]);if(matches(e,name))groups.get(name).push(e);}
