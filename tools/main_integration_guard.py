@@ -1798,9 +1798,9 @@ AUTHORIZED = {
     },
     'tests/v4-builtin-management-dom.py': {
         'before': ('100644', '1a5ec83d819fc5fac11ec5c6615d1027417f34cb'),
-        'after': ('100644', '52c09d7bc064ab58a37e019ff6afa53ec0a58f8a'),
+        'after': ('100644', '043ac3e20f87752e77f7fd295b44aba2e14cfab6'),
         'test': 'tests/v4-builtin-management-dom.py',
-        'test_blob': ('100644', '52c09d7bc064ab58a37e019ff6afa53ec0a58f8a'),
+        'test_blob': ('100644', '043ac3e20f87752e77f7fd295b44aba2e14cfab6'),
 
 
 
