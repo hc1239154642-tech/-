@@ -1,3 +1,8 @@
+## 2026-12-31｜ORDER-READBACK-ASSERTION-ALIGNED
+
+- 更新主排序回归断言，使其匹配新的原子保存合同：reverseEngineOrder 与派生 preferredReverseEngines 同次写入、同次回读；错误提示也同时覆盖顺序与首选镜像。旧断言仍要求单字段 set()，已不再适用于新合同。
+- 状态：TEST_CONTRACT_ALIGNED / EXACT_HEAD_CI_PENDING。
+
 ## 2026-12-31｜BUILTIN-GROUP-DOM-VALIDATOR-DEPENDENCY
 
 - Seven-page DOM evidence isolated the remaining built-in group-move timeout: the test extracted moveBuiltinKeywordEngine/mutateKeywordGroups from options.js but omitted the exact isCustomEngineRecord/isValidCustomEngineStorage helpers defined earlier in that same file. The storage mock was valid; the test fixture therefore raised a missing-helper error before writing keywordBuiltinGroups.
