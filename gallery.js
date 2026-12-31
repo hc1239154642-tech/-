@@ -1004,7 +1004,7 @@ async function renderSourceConsole() {
     groupHeading.className="engine-unified-groups-heading";
     groupHeading.textContent="网站分组 · 可勾选批量搜索";
     groupPanel.append(groupHeading,...[...groups].filter(([,items])=>items.length)
-      .map(([name,items])=>folder(name,'group:'+name,items,false,false)));
+      .map(([name,items],i)=>folder(name,'group:'+name,items,i===0,false)));
     host.replaceChildren(unifiedBrands(visibleRows),groupPanel);
   }else if(mode==='flat')host.replaceChildren(grid(rows.filter(e=>matches(e))));else if(mode==='brand')host.replaceChildren(brands(rows.filter(e=>matches(e)),'brand'));else{
     const groups=new Map((settings.keywordGroups||[]).map(name=>[name,[]]));for(const e of rows){const name=jingsouManagedSiteGroup(e,settings.keywordBuiltinGroups,ENGINE_CATALOG)||'未分组';if(!groups.has(name))groups.set(name,[]);if(matches(e,name))groups.get(name).push(e);}
