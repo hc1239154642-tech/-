@@ -1,3 +1,28 @@
+## 2026-12-31｜REVERSE-ORDER-INTERACTION-AND-GROUP-ORDER-UNIFICATION
+
+- **范围**：设置「以图搜图网站排序与显示管理」为引擎排序唯一事实源；品牌顺序、品牌内引擎/地区顺序继续通过 reverseBrandOrder + reverseEngineOrder 统一组合，弹窗和图库只消费该顺序。关键词网站分组顺序是独立对象，沿用 keywordGroups 数组作为唯一组顺序；分组成员不另存一份引擎排序，组内引擎按全局引擎顺序派生。
+- **缺陷定位**：设置排序支持跨品牌多选批量按钮，但拖动路径只允许同品牌目标。旧 dragstart 在选择集包含其他品牌时会清空整组选择，导致用户看到多选后拖动时其他已选项被静默取消；原界面提示未说明此限制。此处不把跨品牌引擎任意交错写入单一品牌优先模型。
+- **整改**：拖动已选引擎时只形成当前品牌的拖动子集，其他品牌的已选项保留；拖到其他品牌时明确提示应在品牌管理区调整品牌顺序。批量置顶/上移/下移/置底仍按每个品牌内部独立处理。引擎顺序写入后增加 storage readback 验证，失败时明确报告，不显示成功状态。
+- **分组契约**：keywordGroups 数组保留自定义分组声明顺序；弹窗先按该数组建组，再按全局引擎排序将网站分配进组。分组只管理成员归属，不产生独立引擎顺序。组内成员排序随统一引擎排序更新。
+- **回归**：扩展 tests/main-v4-reverse-engine-order-sync.cjs，覆盖组顺序来源、组内排序派生、同品牌多选拖动块顺序、跨品牌批量置顶、跨品牌选择保留与排序存储回读合同。PR #117 既有 KZ/弹窗/图库合同保持。
+- **验收边界**：源码与测试更新后须重新执行精确 HEAD 的 Workflow Syntax、Main V4 CJS/Chromium/DOM、Download Evidence 及 Guard。Windows Chrome 原生拖动手势和真实设置页多选交互仍须宿主验收；离线测试不得替代。
+- **状态**：SOURCE_PATCH_COMMITTED / REGRESSION_ADDED / EXACT_HEAD_CI_PENDING / WINDOWS_CHROME_INTERACTION_NOT_RUN。
+
+## 2026-12-31｜KEYWORD-GROUP-ORDER-SOURCE-UNIFICATION
+
+- **发现**：keywordGroups 只显式记录用户创建的分组；历史内置网站归属与自定义网站 groupPath 还可能只存在 keywordBuiltinGroups / customEngines。设置页按 catalog 原始顺序补出隐式组，弹窗按当前引擎列表补出，图库按当前过滤/品牌排序后的 visibleRows 补出，隐式分组顺序可能在页面间漂移。
+- **统一规则**：新增 keyword-group-order.js。所有页面先保留 keywordGroups 中显式声明的顺序，再按稳定 ENGINE_CATALOG + customEngines 原始目录顺序补齐历史/隐式 groupPath；不得按当前筛选、品牌排序、启用状态或分组成员遍历顺序生成组序。组内成员仍按全局引擎顺序排列。
+- **接入范围**：options.html、group-management.html、popup.html、gallery.html 均加载同一 helper；options.js、popup.js、gallery.js 使用同一 normalize。没有新增第二份 group order 存储键；现有 keywordGroups 仍是显式分组顺序的持久化来源。
+- **保护**：不改变分组成员归属、启用状态、搜索模式、反向搜图两组分类、图库布局、任务派发与历史数据；空分组仍保留，未分组不作为可排序用户组。
+- **回归**：覆盖历史隐式分组补齐、稳定目录顺序、视图顺序变化不影响组序、弹窗/设置/图库共同使用 helper。
+- **按钮盘点纠正**：六个关键词/以图搜图模板候选按钮并非失联；options.js 通过 kind/prefix 动态拼接 ID 并绑定 inferOpenedWebsites/saveInferredSites，且标签读取权限已在 manifest 配置。初次只按字面 ID 搜索是误报；新增回归锁定动态绑定，不做多余运行时改动。
+- **状态**：SOURCE_PATCH_COMMITTED / REGRESSION_ADDED / EXACT_HEAD_CI_PENDING / HOST_UI_NOT_RUN。
+
+## 2026-12-31｜REVERSE-ORDER-TEST-FIXTURE-MODEL-BOUNDARY
+
+- 静态复核发现新增拖动回归将 moveSelected 调用在 JingSouReverseBrand 上；该 API 实际属于 JingSouReverseOrder（reverse-engine-order.js），而品牌级 moveSelectedWithinBrands 属于 JingSouReverseBrand。已将测试夹具分别绑定到正确模型，不改生产排序算法、不放宽断言。
+- 状态：TEST_FIXTURE_CORRECTED / EXACT_HEAD_CI_PENDING。
+
 ## 2026-12-31｜POPUP-GALLERY-ORDER-SYNC-AND-YANDEX-KZ-UPLOAD-ENTRY（集中整改中）
 - 用户范围：弹窗「以图搜图 → 搜索引擎图标」只显示「外网搜索」「其他图像引擎」；图库恢复上一稿默认横向品牌统一栏。弹窗、图库与设置「以图搜图网站排序与显示管理」共享同一排序：品牌顺序优先，品牌内单个引擎/地区位置按 reverseEngineOrder；不各自维护排序、不改变启用/隐藏状态。
 - 排序源码核对：options.js 的 saveReverseOrder/saveBrandState 持久化 reverseEngineOrder、reverseBrandOrder；popup.js 的 engineListForCurrentTab() 使用 JingSouReverseBrand.flatten，并监听两个 storage key 后 renderEngines；gallery.js 的 renderSourceConsole() 读取相同两个 key、同样调用 flatten，storage change 后重新渲染；gallery.html 默认 unified 模式，unifiedBrands() 保留已排序 rows，不二次排序。无需改三处生产排序逻辑；跨界面测试验证品牌顺序、品牌内单引擎位置调整、live storage refresh 和上一稿图库布局。
@@ -6276,27 +6301,3 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - **测试边界**：已增加静态 DOM/状态契约断言；当前会话没有仓库本地 shell/浏览器执行环境，尚未在本地运行 CJS、Chromium 或真实 Windows Chrome。必须等待最新 HEAD 的 Guard / CI 结果；CI 通过也不替代 Windows 实机视觉与交互验收。
 - **准入状态**：SOURCE_PATCHED / GUARD_PIN_UPDATED / TEST_ADDED / CI_PENDING / WINDOWS_CHROME_PENDING。PR #102 保持 Draft，不打包、不合并、不发布。
 
-## 2026-12-31｜REVERSE-ORDER-INTERACTION-AND-GROUP-ORDER-UNIFICATION
-
-- **范围**：设置「以图搜图网站排序与显示管理」为引擎排序唯一事实源；品牌顺序、品牌内引擎/地区顺序继续通过 reverseBrandOrder + reverseEngineOrder 统一组合，弹窗和图库只消费该顺序。关键词网站分组顺序是独立对象，沿用 keywordGroups 数组作为唯一组顺序；分组成员不另存一份引擎排序，组内引擎按全局引擎顺序派生。
-- **缺陷定位**：设置排序支持跨品牌多选批量按钮，但拖动路径只允许同品牌目标。旧 dragstart 在选择集包含其他品牌时会清空整组选择，导致用户看到多选后拖动时其他已选项被静默取消；原界面提示未说明此限制。此处不把跨品牌引擎任意交错写入单一品牌优先模型。
-- **整改**：拖动已选引擎时只形成当前品牌的拖动子集，其他品牌的已选项保留；拖到其他品牌时明确提示应在品牌管理区调整品牌顺序。批量置顶/上移/下移/置底仍按每个品牌内部独立处理。引擎顺序写入后增加 storage readback 验证，失败时明确报告，不显示成功状态。
-- **分组契约**：keywordGroups 数组保留自定义分组声明顺序；弹窗先按该数组建组，再按全局引擎排序将网站分配进组。分组只管理成员归属，不产生独立引擎顺序。组内成员排序随统一引擎排序更新。
-- **回归**：扩展 tests/main-v4-reverse-engine-order-sync.cjs，覆盖组顺序来源、组内排序派生、同品牌多选拖动块顺序、跨品牌批量置顶、跨品牌选择保留与排序存储回读合同。PR #117 既有 KZ/弹窗/图库合同保持。
-- **验收边界**：源码与测试更新后须重新执行精确 HEAD 的 Workflow Syntax、Main V4 CJS/Chromium/DOM、Download Evidence 及 Guard。Windows Chrome 原生拖动手势和真实设置页多选交互仍须宿主验收；离线测试不得替代。
-- **状态**：SOURCE_PATCH_COMMITTED / REGRESSION_ADDED / EXACT_HEAD_CI_PENDING / WINDOWS_CHROME_INTERACTION_NOT_RUN。
-
-## 2026-12-31｜KEYWORD-GROUP-ORDER-SOURCE-UNIFICATION
-
-- **发现**：keywordGroups 只显式记录用户创建的分组；历史内置网站归属与自定义网站 groupPath 还可能只存在 keywordBuiltinGroups / customEngines。设置页按 catalog 原始顺序补出隐式组，弹窗按当前引擎列表补出，图库按当前过滤/品牌排序后的 visibleRows 补出，隐式分组顺序可能在页面间漂移。
-- **统一规则**：新增 keyword-group-order.js。所有页面先保留 keywordGroups 中显式声明的顺序，再按稳定 ENGINE_CATALOG + customEngines 原始目录顺序补齐历史/隐式 groupPath；不得按当前筛选、品牌排序、启用状态或分组成员遍历顺序生成组序。组内成员仍按全局引擎顺序排列。
-- **接入范围**：options.html、group-management.html、popup.html、gallery.html 均加载同一 helper；options.js、popup.js、gallery.js 使用同一 normalize。没有新增第二份 group order 存储键；现有 keywordGroups 仍是显式分组顺序的持久化来源。
-- **保护**：不改变分组成员归属、启用状态、搜索模式、反向搜图两组分类、图库布局、任务派发与历史数据；空分组仍保留，未分组不作为可排序用户组。
-- **回归**：覆盖历史隐式分组补齐、稳定目录顺序、视图顺序变化不影响组序、弹窗/设置/图库共同使用 helper。
-- **按钮盘点纠正**：六个关键词/以图搜图模板候选按钮并非失联；options.js 通过 kind/prefix 动态拼接 ID 并绑定 inferOpenedWebsites/saveInferredSites，且标签读取权限已在 manifest 配置。初次只按字面 ID 搜索是误报；新增回归锁定动态绑定，不做多余运行时改动。
-- **状态**：SOURCE_PATCH_COMMITTED / REGRESSION_ADDED / EXACT_HEAD_CI_PENDING / HOST_UI_NOT_RUN。
-
-## 2026-12-31｜REVERSE-ORDER-TEST-FIXTURE-MODEL-BOUNDARY
-
-- 静态复核发现新增拖动回归将 moveSelected 调用在 JingSouReverseBrand 上；该 API 实际属于 JingSouReverseOrder（reverse-engine-order.js），而品牌级 moveSelectedWithinBrands 属于 JingSouReverseBrand。已将测试夹具分别绑定到正确模型，不改生产排序算法、不放宽断言。
-- 状态：TEST_FIXTURE_CORRECTED / EXACT_HEAD_CI_PENDING。
