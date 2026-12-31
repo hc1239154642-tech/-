@@ -4378,6 +4378,7 @@
 - **验收边界**：Yandex KZ/TR 实站真实上传、Windows Chrome 安装/系统文件选择器/Native Host、网站接收与结果回执仍 `NOT_RUN`；本批未生成 TEST-ONLY 安装包，未将 `FILE_SET` 视为网站已接收。PR #114 当前待集成，未把 CI PASS 说成实机 PASS。
 - **保护范围**：Google HK/其他区域上传路由、Bing、Pinterest、Yandex TR、百度/搜狗、任务身份、单引擎打开/右键重搜、图标状态、分组管理、设置中引擎启用/排序及配置持久化不得因本批退化；若有差异即 REGRESSION_FAIL 并继续修复。
 
+- **2026-12-31｜KZ 延迟上传测试独立性更正（PR #114，复核 HEAD 36cb763572f3eba7c85e31ba28e39945d313cac5）**：源码交叉审查发现此前 main-v4-visual-upload-recovery.cjs 的 KZ 延迟夹具误用 yandex.com.tr/，并 stub JingSouVisualEntry.scan() 人为返回 button-ready；因此该用例只能证明模拟状态机，不证明真实 yandex.kz/images/ 扫描器会发现相机入口或点击一次。实际 visual-entry.js 的 KZ 专用 kzSurface() 只接受 https://yandex.kz/images[/search] 上唯一、精确且安全的 CBIR 文件控件；当前实现不会把不确定相机或原生文件选择器标签当网页按钮点击，扫描器也不返回 button-ready。旧“迟到入口点击”断言降级为无效模拟证据，不再作为实站行为证明。现将 CJS 夹具修正为 yandex.kz/images/ 并覆盖 20/30/50 秒迟到精确文件控件、65 秒超出 60 秒总预算、零点击/单次写入/单次 change/不自动重传；另扩展真实 Playwright Chromium 集成测试，加载生产 visual-entry.js 与 upload-runtime.js，先等 MutationObserver 订阅，再异步插入精确 .CbirCore-FileInput，断言真实 KZ host/path、单次交接、Observer 及时唤醒与释放、零点击及 FILE_SET。该结果仍仅证明浏览器离线 DOM 的文件控件交接，不代表 Yandex 网站接收或 Windows 系统文件选择器；本次仅测试/台账/Guard 调整，源码上传运行时不变。当前状态：TEST_CORRECTED / CI_PENDING / LIVE_SITE_NOT_RUN。
 ---
 
 **PR102-BATCH-12｜001–004 用户复测失败｜2026-12-24**

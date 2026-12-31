@@ -127,7 +127,68 @@ with sync_playwright() as p:
  ok=actual=={'uploaded':True,'phase':'FILE_SET','clicks':0,'changes':1,'id':'image-search'}
  print('PASS' if ok else 'FAIL','KZ Images legacy direct file handoff (FILE_SET only)',actual,flush=True)
  if not ok:failed.append('KZ Images legacy runtime handoff')
- print('KZ ADDITIONAL 10 PASS; offline fixtures only; no Windows OS evidence')
+ # Exercise the real KZ scanner and upload runtime while the exact CBIR control is mounted asynchronously.
+ page.goto('https://yandex.kz/images/')
+ page.set_content('<button aria-label="Search by image">Camera</button><div id="kz-async-mount"></div>')
+ for f in ('adapters/upload-rules.js','adapters/visual-entry.js','adapters/upload-confirmation.js','adapters/upload-runtime.js'):
+  page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))
+ page.evaluate("""() => {
+  window.__kzObserver = {created:0,callbacks:0,disconnects:0,active:0};
+  const NativeObserver = window.MutationObserver;
+  window.MutationObserver = class extends NativeObserver {
+   constructor(callback) {
+    super((records, observer) => {
+     window.__kzObserver.callbacks++;
+     callback(records, observer);
+    });
+    window.__kzObserver.created++;
+    window.__kzObserver.active++;
+    this.__tracked = true;
+   }
+   disconnect() {
+    if (this.__tracked) {
+     this.__tracked = false;
+     window.__kzObserver.disconnects++;
+     window.__kzObserver.active--;
+    }
+    return super.disconnect();
+   }
+  };
+  window.__kzClicks = 0;
+  window.__kzChanges = 0;
+  document.addEventListener('click', () => window.__kzClicks++);
+  document.addEventListener('change', () => window.__kzChanges++);
+ }""")
+ page.evaluate("""data => {
+  window.__kzAsyncUpload = JingSouUploadRuntime.start({
+   engineId:'yandex-kz', origin:location.origin, entryUrl:location.href, dataUrl:data
+  });
+ }""",data)
+ page.wait_for_function("window.__kzObserver.created > 0",timeout=5000)
+ page.evaluate("""() => {
+  document.querySelector('#kz-async-mount').insertAdjacentHTML(
+   'beforeend','<input class="CbirCore-FileInput" type="file" accept="image/*">'
+  );
+ }""")
+ actual=page.evaluate("""async () => {
+  const uploaded = await window.__kzAsyncUpload;
+  const input = document.querySelector('input.CbirCore-FileInput[type=file]');
+  return {
+   host:location.hostname, path:location.pathname, uploaded,
+   phase:JingSouUploadRuntime.lastEvidence?.phase,
+   clicks:window.__kzClicks, changes:window.__kzChanges,
+   files:input?.files?.length||0, observer:{...window.__kzObserver}
+  };
+ }""")
+ obs=actual.get('observer',{})
+ ok=(actual.get('host')=='yandex.kz' and actual.get('path')=='/images/' and
+     actual.get('uploaded') is True and actual.get('phase')=='FILE_SET' and
+     actual.get('clicks')==0 and actual.get('changes')==1 and actual.get('files')==1 and
+     obs.get('created',0)>=1 and obs.get('callbacks',0)>=1 and
+     obs.get('disconnects')==obs.get('created') and obs.get('active')==0)
+ print('PASS' if ok else 'FAIL','KZ delayed exact input on real regional DOM/runtime',actual,flush=True)
+ if not ok:failed.append('KZ delayed exact input integration')
+ print('KZ ADDITIONAL 11 PASS; offline fixtures only; no Windows OS evidence')
  if failed:raise SystemExit('KZ DOM failures: '+', '.join(failed))
  # Lenso: reuse the actual adapter and runtime, without any provider traffic.
  page.route('**/*',lambda route:route.abort())
