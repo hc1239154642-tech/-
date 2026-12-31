@@ -1,3 +1,8 @@
+## 2026-12-31｜BOTH-SETTINGS-PAGES-GROUP-ORDER-HELPER
+
+- 两个实际设置入口页都已按脚本顺序加载 keyword-group-order.js；统一管理器的 Playwright 回归夹具此前遗漏该依赖，导致在真实页面测试中无法执行共享分组顺序函数。现将 helper 纳入依赖清单和脚本加载序列，验证 options.html 与 group-management.html 使用同一排序模型。
+- 状态：BOTH-SETTINGS-PAGES-FIXTURE_ALIGNED / EXACT_HEAD_CI_PENDING。
+
 ## 2026-12-31｜UNIFIED-ENGINE-MANAGER-DOM-SHARED-ORDER-DEPENDENCY
 
 - **首次失败保留**：Seven-page UI/DOM run 52933420337 在 `tests/main-v4-group-registry-product-dom.py` 第 31 行检查管理目录行数时失败。该 fixture 从 options.js 抽取 `availableKeywordGroups()` / `renderBuiltinManager()` 的真实源码，但其依赖清单漏载 `keyword-group-order.js`；真实 options.html 与 group-management.html 均在 options.js 前加载该公共策略。helper 缺失使 fixture 初始化/渲染不能完成，145 条正式+待核验目录断言未被真实执行。
