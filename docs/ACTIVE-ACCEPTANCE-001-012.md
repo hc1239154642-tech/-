@@ -1,3 +1,11 @@
+## 2026-12-31｜PREFERRED-ENGINE-DERIVED-FROM-UNIQUE-ORDER
+
+- **问题**：preferredReverseEngines 曾作为独立存储字段；用户通过主排序管理器调整品牌内地区顺序时，该字段可能保留旧值，造成品牌首位与“常用地区引擎”显示不一致。
+- **统一规则**：品牌内排序第一位（排除待核验候选与 legacy alias 后的首个可用引擎）是该品牌首选引擎。preferredReverseEngines 仅保留为兼容镜像；保存排序、品牌顺序、显式选择首选、导入/恢复及跨页 storage change 时均从 reverseEngineOrder + reverseBrandOrder 派生并回读校验。首选下拉选项也按全局顺序排列。
+- **状态保护**：普通排序只更新顺序与首选镜像，不改 enabled.reverse；用户明确在首选下拉选择引擎时，沿用现有显式操作行为（移动到该品牌首位并启用所选项）。默认安装的各品牌首位与默认启用列表保持一致。
+- **回归**：覆盖首选镜像派生、品牌顺序调整、导入/恢复同步、跨页存储变化、排序不改变启用状态，以及新装默认四品牌首位均启用。
+- **状态**：SOURCE_PATCH_COMMITTED / REGRESSION_ADDED / EXACT_HEAD_CI_PENDING / WINDOWS_CHROME_UI_NOT_RUN。
+
 ## 2026-12-31｜GROUP-ORDER-TEST-USES-STABLE-CATALOG
 
 - 回归夹具复核：popup group helper 必须从稳定的内置 catalog + state.customEngines + builtin assignment 推导隐式组顺序；显示中的 engines 列表可按筛选/品牌排序变化，不应作为补齐组顺序的来源。已调整夹具：反转当前显示行顺序，但将 custom groupPath 放入 state.customEngines，验证弹窗仍按 canonical group order 展示。
