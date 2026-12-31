@@ -33,7 +33,6 @@ with sync_playwright() as p:
  root=Path(__file__).resolve().parents[1]
  data='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=='
  hidden='<input class="CbirCore-FileInput" type="file" accept="image/*" hidden>'
-panel_with_input=panel.replace('</div>',hidden+'</div>')
  selector='input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker'
  for name,html,sel,want in [('hidden exact input',hidden,selector,True),('duplicate exact input',hidden+hidden,selector,False),('disabled exact input',hidden.replace('hidden','hidden disabled'),selector,False),('camera without input',button,selector,False),('wrong selector',hidden,'input[type=file]',False)]:
   page.goto('about:blank');page.set_content(html)
@@ -52,6 +51,7 @@ panel_with_input=panel.replace('</div>',hidden+'</div>')
  <svg class="image-search__loader"></svg></div>'''
  panel='<div class="CbirPanel-FileControls"><button class="CbirPanel-FileControlsButton Button_view_action">选择文件</button><button class="ImagePasteButton CbirPanel-FileControlsButton">粘贴</button></div>'
  hidden='<input class="CbirCore-FileInput" type="file" accept="image/*" hidden>'
+ panel_with_input=panel.replace('</div>',hidden+'</div>')
  page.route('https://yandex.kz/**',lambda route:route.fulfill(status=200,content_type='text/html',body='<html><body></body></html>'))
  # Homepage camera is not an upload entry; the plugin must ignore it entirely.
  page.goto('https://yandex.kz/?source=tabbar');page.set_content(modern_home);page.add_script_tag(content=source)
