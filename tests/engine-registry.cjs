@@ -229,7 +229,7 @@ console.log('TOTAL',n,'PASS; local pure-JS registry contracts and 145-record cap
 {
  const popupSource=read('popup.js');
  const start=popupSource.indexOf('function popupManagedGroups(');
- const end=popupSource.indexOf('\\nlet cancelPopupEngineBox',start);
+ const end=popupSource.indexOf('\nlet cancelPopupEngineBox',start);
  if(start<0||end<0)throw Error('popupManagedGroups source boundary missing');
  const helper=popupSource.slice(start,end);
  const model={
@@ -241,12 +241,12 @@ console.log('TOTAL',n,'PASS; local pure-JS registry contracts and 145-record cap
  const reverseContext=vm.createContext({state:reverseState,JingSouReverseBrand:model});
  const groupReverse=vm.runInContext(helper+'; popupManagedGroups',reverseContext);
  const rows=[
-  {id:'pin-jp',brandId:'pinterest'},
   {id:'google-us',brandId:'google'},
-  {id:'unknown-custom',brandId:null},
   {id:'google-hk',brandId:'google'},
   {id:'bing-us',brandId:'bing'},
-  {id:'yandex-kz',brandId:'yandex'}
+  {id:'yandex-kz',brandId:'yandex'},
+  {id:'pin-jp',brandId:'pinterest'},
+  {id:'unknown-custom',brandId:null}
  ];
  const grouped=groupReverse(rows,[],{},[]);
  t('popup reverse search exposes exactly 外网搜索 and 其他图像引擎',()=>{
