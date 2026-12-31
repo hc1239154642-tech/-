@@ -1,3 +1,9 @@
+## 2026-12-31｜TEST-ONLY-PACKAGE-GATE-PR117
+
+- 将 admission-gated TEST-ONLY browser package workflow 的精确来源从已合并 PR #116 更新为本批 PR #117。合并后仅当 PR #117 精确 head 的 initial-v4-admission、download-evidence-regression、Seven-page V4 UI/offline DOM、actionlint 全部成功且 merge commit 已进入 main，才构建测试包。
+- 保留单层 ZIP、禁止 ZIP-in-ZIP、CRC、BUILD-IDENTITY、manifest 版本一致、SHA-256 和 host_acceptance=NOT_RUN 检查；该包只用于真实 Windows/网站验收，不宣称实机通过。
+- 状态：PACKAGE_GATE_BOUND_TO_PR117 / EXACT_HEAD_CI_PENDING。
+
 ## 2026-12-31｜PR117-PENDING-40-ORDER-TEST-FILTER-ISOLATION
 
 - 第二轮审查发现新增 40/40 顺序断言前仍处于 v4-copyseeker 单项搜索过滤状态；若不清空过滤器，管理列表只返回一条候选，不能代表完整列表。已在读取全量管理列表顺序前显式清空搜索条件；原有单项分组保存断言仍先执行，后续全量列表与分组目录按同一 registry 顺序比较。
