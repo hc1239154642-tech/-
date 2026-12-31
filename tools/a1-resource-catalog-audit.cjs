@@ -26,6 +26,22 @@ const excludedIds = [
   'v4-shutterstock-api', 'v4-chatgpt', 'v4-gemini',
   'v4-perplexity', 'v4-claude', 'v4-copilot', 'v4-naver-smartlens'
 ];
+const previousMatrix = fs.existsSync(jsonPath)
+  ? JSON.parse(fs.readFileSync(jsonPath, 'utf8')) : null;
+if (check && !previousMatrix) throw new Error('A1 matrix is missing; generate it before --check');
+// A1 is a frozen read-only audit of its declared baseline. Later A2 source
+// migrations must not rewrite the historical input data or make --check stale.
+const baselineCommit = previousMatrix?.audit?.baselineCommit ||
+  execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+const reportBaselineCommit = baselineCommit;
+const reportBaselineTree = previousMatrix?.audit?.baselineTree ||
+  execFileSync('git', ['rev-parse', baselineCommit + '^{tree}'], { cwd: root, encoding: 'utf8' }).trim();
+const reportBranch = previousMatrix?.audit?.branch ||
+  process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME ||
+  execFileSync('git', ['branch', '--show-current'], { cwd: root, encoding: 'utf8' }).trim();
+const skillVersion = previousMatrix?.audit?.skillVersion || '1.13.2';
+const skillCommit = previousMatrix?.audit?.skillCommit || '3fabb95023430edaa2803cde402f1ed9df1ea0b3';
+const reportGeneratedAt = previousMatrix?.audit?.generatedAt || new Date().toISOString();
 const context = { URL, console };
 context.globalThis = context;
 vm.createContext(context);
@@ -37,7 +53,7 @@ for (const file of [
   'engine-registry.js',
   'initial-site-config.js'
 ]) {
-  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  const source = execFileSync('git', ['show', baselineCommit + ':' + file], { cwd: root, encoding: 'utf8' });
   new vm.Script(source, { filename: file }).runInContext(context, { timeout: 5000 });
 }
 const registry = context.JingSouEngineRegistry;
@@ -47,18 +63,8 @@ if (!registry || !sites || !Array.isArray(registry.formalCatalog) ||
   throw new Error('A1 catalog source chain did not produce the expected registry');
 }
 const sourceBlobs = Object.fromEntries(sources.map(file => [
-  file, execFileSync('git', ['hash-object', file], { cwd: root, encoding: 'utf8' }).trim()
+  file, execFileSync('git', ['rev-parse', baselineCommit + ':' + file], { cwd: root, encoding: 'utf8' }).trim()
 ]));
-const baselineCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
-const previousMatrix = check && fs.existsSync(jsonPath)
-  ? JSON.parse(fs.readFileSync(jsonPath, 'utf8')) : null;
-if (check && !previousMatrix) throw new Error('A1 matrix is missing; generate it before --check');
-const reportBaselineCommit = previousMatrix?.audit?.baselineCommit || baselineCommit;
-const reportBaselineTree = previousMatrix?.audit?.baselineTree || execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { cwd: root, encoding: 'utf8' }).trim();
-const reportBranch = previousMatrix?.audit?.branch || process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || execFileSync('git', ['branch', '--show-current'], { cwd: root, encoding: 'utf8' }).trim();
-const skillVersion = previousMatrix?.audit?.skillVersion || '1.13.2';
-const skillCommit = previousMatrix?.audit?.skillCommit || '3fabb95023430edaa2803cde402f1ed9df1ea0b3';
-const reportGeneratedAt = previousMatrix?.audit?.generatedAt || new Date().toISOString();
 const inferRegion = name => {
   const match = String(name || '').match(/[·・]([^（(]+)/);
   return match ? match[1].trim() : '';
