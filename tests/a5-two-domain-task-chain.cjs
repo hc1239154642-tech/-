@@ -181,8 +181,12 @@ vm.runInContext(background.slice(migrationStart,migrationEnd)+';globalThis.persi
   A.deepEqual(Array.from(continuation.skipped).sort(),['pending-candidate','unknown-id']);
   A.match(gallery,/if\(!engine\|\|engine\.registryClass==="candidate"\|\|engine\.registryStatus==="pending-review"\)\s*\{/,'direct retry entry rejects pending candidates');
   A.match(gallery,/if\(!engine\|\|engine\.registryClass==="candidate"\|\|engine\.registryStatus==="pending-review"\|\|isCustomReverseEngine\(engine\)\)/,'existing-result collection rejects candidates and custom reverse handoffs');
+  const galleryHtml=read('gallery.html');
+  A.ok(galleryHtml.indexOf('engine-registry.js')<galleryHtml.indexOf('gallery.js'),'gallery registry is loaded before its runtime renderer');
+  A.match(galleryHtml,/id="galleryPendingCandidateReview"/,'gallery has a separate candidate review section');
+  A.match(read('gallery.css'),/gallery-pending-candidate-open/,'review-only candidate UI has its own styling');
   const reviewStart=gallery.indexOf('function renderPendingGalleryCandidateReview(');
-  const reviewEnd=gallery.indexOf('\\nasync function renderSourceConsole()',reviewStart);
+  const reviewEnd=gallery.indexOf('\nasync function renderSourceConsole()',reviewStart);
   A.ok(reviewStart>=0&&reviewEnd>reviewStart,'gallery has a separate candidate review renderer');
   class ReviewNode{
     constructor(tag){this.tag=tag;this.children=[];this.listeners={};this.attributes={};this.hidden=false;this.disabled=false;this.textContent='';this.dataset={};}
@@ -220,7 +224,7 @@ vm.runInContext(background.slice(migrationStart,migrationEnd)+';globalThis.persi
     },
     chrome:{tabs:{create:async options=>{openedCandidateTabs.push(options);return {id:7};}}}
   });
-  vm.runInContext(gallery.slice(reviewStart,reviewEnd)+'\\nglobalThis.renderPendingGalleryCandidateReview=renderPendingGalleryCandidateReview;',reviewContext,{filename:'gallery-pending-candidate-review.js'});
+  vm.runInContext(gallery.slice(reviewStart,reviewEnd)+'\nglobalThis.renderPendingGalleryCandidateReview=renderPendingGalleryCandidateReview;',reviewContext,{filename:'gallery-pending-candidate-review.js'});
   const reviewSettings={keywordGroups:['Assets'],keywordBuiltinGroups:{'candidate-manual':'Assets','candidate-no-home':'Assets'}};
   reviewContext.renderPendingGalleryCandidateReview('reverse','',reviewSettings,reviewState.engineCatalog);
   const reviewPanel=reviewNodes['#galleryPendingCandidateReview'];
