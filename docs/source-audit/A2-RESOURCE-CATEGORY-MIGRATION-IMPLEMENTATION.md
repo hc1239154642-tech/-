@@ -4,11 +4,13 @@
 - 共同基线：`64997177b5685fe3af473f94c54eabbcea3ce8be`
 - A1 输入矩阵：`docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json`
 - A1 审计：`docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-AUDIT.md`
-- A2 当前源码 HEAD（本报告提交前）：`5ea7a44771ac9cc0881b9939fef758f3564ea704`
+- A2 本轮第二轮审计起点 HEAD：`86502ab10d32094509d56360ffb3455df0b916fe`
 - A2 源码提交链：
   - `a9acc00e48958599a293f74a0d11b5c66cc2c08b` — 正式六个 design 资源归入 keyword，增加公共迁移 API
   - `853deaac30a0e0f2c42764d271f751c3bf08b40b` — 按 A1 的 40 个稳定 ID 映射候选两分类
-  - `5ea7a44771ac9cc0881b9939fef758f3564ea704` — 兼容旧自定义 assist-mode 搜图入口
+  - `5ea7a44771ac9cc0881b9939fef758f3564ea704` — 兼容旧自定义 assist-mode 搜图入口（含无上传规则的纯人工 HTTPS 入口）
+  - `d867485540e8c65a9f82c682e3056715a8327c5a` — 添加 A2 动态实施报告
+  - `86502ab10d32094509d56360ffb3455df0b916fe` — 修正报告中 enabled 状态字段口径
 
 ## 1. 修改文件
 
@@ -88,6 +90,53 @@ A3/A4/A5 在读取或持久化旧设置前，应调用 `JingSouResourceCategoryM
 - 真实 Windows Chrome 与外部站点人工测试：NOT_RUN。
 - TEST-ONLY 安装包：未制作。
 
-## 6. 回退
+## 6. 第二轮：跨支线调用链与升级迁移审计（2026-12-31）
 
-本批仅新增/调整分类映射与迁移函数，没有删除候选源记录、研究证据、地区试验记录或正式执行适配器。回退可按提交顺序撤销本分支三个 A2 提交；不得重置共同基线或覆盖其他分支成果。
+### 6.1 A2 最新源码动态反例
+
+以 A2 审计起点 HEAD `86502ab10d32094509d56360ffb3455df0b916fe` 的实际 `engines.js`、`engine-registry.js`、`initial-site-config.js` 执行 V8 定向运行：
+
+| 反例 / 不变量 | 结果 |
+|---|---|
+| 40 个候选 ID 从当前 registry 映射提取 | PASS（40） |
+| 旧 design + HTTPS home + 无 uploadSelector/uploadFlow/uploadRule 的纯人工 assist | PASS → reverse |
+| assist + 文件控件 selector | PASS → reverse |
+| 旧 design keyword {query} 模板 | PASS → keyword |
+| 旧 design URL {imageUrl} 模板 | PASS → reverse |
+| enabled.keyword/design 合并去重、候选 ID 剔除、design 键移除 | PASS |
+| 输入对象不可变、重复迁移幂等 | PASS |
+| 初始配置迁移返回差异 patch，而非直接写 Storage | PASS |
+| 第二次初始配置迁移返回空 patch | PASS |
+| reverseEngineOrder、keywordGroups 等无关字段保留 | PASS |
+
+说明：本轮分类分支测试对 `customReverseDefinition` 使用隔离 stub，仅验证分类分派与迁移不变量；实际 HTTPS/模板/上传规则校验仍由原有 `customReverseDefinition` 执行。本项不是完整 CJS 或宿主验收。
+
+### 6.2 当前支线精确身份与交叉审计
+
+| 支线 | PR / HEAD | 当前基线 | A2 交叉结论 |
+|---|---|---|---|
+| A3 | PR #122 / `7169a726cf23813052beae9b4417f4f0bb687383` | A2 `853deaac30a0e0f2c42764d271f751c3bf08b40b` | 已调用公共 helper，但基线早于 A2 的纯人工 assist 修复 `5ea7a447...`；不得按当前最新契约准入。已在 PR 留评，要求保留 A3 提交并更新基线、补纯人工 assist 回归。 |
+| A4 | PR #120 / `eabdccce4bf598480966ef243bb732ca7862a636` | clean `385c9dc83ae57d6b19640ae90a898bd22295240d` | 弹窗仍直接读取 `enabled.design`，并保留旧 design 关键词判断；尚未消费 A2 helper。已在 PR 留评，要求在 Storage hydrate/change 边界规范化完整 settings，不能简单将所有旧 design 自定义站点并入 keyword。 |
+| A5 | PR #121 / `6b19d5ec125b1f844c449928dd49055ff758fa0b` | clean `946faf669bde258ac792c4e39952ff95f33fc82e` | background importScripts 顺序已先加载初始配置、engines 与 registry，但 onInstalled install/update 仅调用工厂默认迁移，未调用 `migrateResourceCategories`；升级后的旧 Storage 迁移尚未闭环。已在 PR 留评，要求在 A5 自有 background.js 中合并迁移 patch 并增加 install/update/幂等/失败回滚回归。 |
+
+以上三个 PR 均为 OPEN/DRAFT；A2 未合并任何支线，也未修改 A3/A4/A5 所有权文件。PR 评论已提交：#122 comment `8250756614`、#120 comment `8250755989`、#121 comment `8250755329`。
+
+### 6.3 A2 交接契约的更新
+
+1. `normalizeSettings` 是完整设置边界迁移入口；不能仅把 `enabled.design` 数组追加到 keyword，因为旧自定义 assist 搜图需归 reverse，且 40 个候选 ID 必须从正式 enabled 列表剔除。
+2. `migrateResourceCategories` 只生成 patch，不自行写 Storage。安装/更新持久化由 A5 background 负责；设置页导入/导出由 A3 负责；弹窗 Storage hydrate/change 由 A4 负责。
+3. 调用前必须加载 registry。registry 缺失且旧 enabled.design 非空时失败关闭，原始 Storage 备份不得被覆盖。
+4. A3 应以保留提交的正常 rebase/merge 更新到 A2 最新 HEAD；禁止 reset、重建分支或丢弃既有提交。
+5. 历史任务快照可保留 design → keyword 的只读兼容，但新设置、正式目录与新任务业务分类仅 reverse/keyword。
+
+### 6.4 本轮状态与未执行项
+
+- A2 源码：`PATCH_READY`；本轮未发现需要在 A2 所有权文件内追加业务代码的缺陷，跨模块修复已按文件所有权交给 A3/A4/A5。
+- A2 动态 helper / 初始配置 patch 反例：PASS（见 6.1）。
+- A3/A4/A5 独立分支修复复核：等待各支线提交新 HEAD 后再做。
+- 完整 CJS、CI、Guard、Chromium、Windows Chrome、真实站点、TEST-ONLY 包：NOT_RUN / 由 A6 与用户宿主验收负责。
+- 本轮未合并 PR、未更改 main、未制作安装包。
+
+## 7. 回退
+
+本批仅新增/调整分类映射与迁移函数，没有删除候选源记录、研究证据、地区试验记录或正式执行适配器。代码回退应按 A2 的三个业务源码提交逆序撤销；报告提交仅影响审计文档。不得重置共同基线或覆盖其他分支成果。
