@@ -43,7 +43,7 @@ function backupByteLength(report){
  for(const ch of JSON.stringify(report,null,2)){const n=ch.codePointAt(0);bytes+=n<=0x7f?1:n<=0x7ff?2:n<=0xffff?3:4;}
  return bytes;
 }
-function plain(value){return value!==null&&typeof value==="object"&&!Array.isArray(value)&&Object.getPrototypeOf(value)===Object.prototype;}
+function plain(value){if(value===null||typeof value!=="object"||Array.isArray(value))return false;const proto=Object.getPrototypeOf(value);return proto===null||(Object.getPrototypeOf(proto)===null&&Object.prototype.toString.call(value)==="[object Object]");}
 function label(value,max=300){if(typeof value!=="string")throw Error("INVALID_GROUP_LABEL");
  const result=value.trim();if(!result||result.length>max||/[\x00-\x1f\x7f]/.test(result))throw Error("INVALID_GROUP_LABEL");return result;}
 function group(value){const result=label(value);if(result==="未分组")throw Error("RESERVED_GROUP_NAME");return result;}
