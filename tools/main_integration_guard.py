@@ -161,9 +161,9 @@ AUTHORIZED = {
     },
     'tests/host-bug008-brand-dom.py': {
         'before': ('100644', '4b795fee0eca08272e9ac4df3d2929261aa3e87c'),
-        'after': ('100644', 'dda24c76a501feddf1853df00fd9919351a182e3'),
+        'after': ('100644', '044887511e198b76852e38d499f0eee577c6e93c'),
         'test': 'tests/host-bug008-brand-dom.py',
-        'test_blob': ('100644', 'dda24c76a501feddf1853df00fd9919351a182e3'),
+        'test_blob': ('100644', '044887511e198b76852e38d499f0eee577c6e93c'),
 
 
 
@@ -2088,7 +2088,7 @@ AUTHORIZED = {
         'before': ('100644', '2209ebc47d13707142dc6711de901517bd6563e1'),
         'after': ('100644', '483a9d4c645e1b2df7dacab27c272cab1634e323'),
         'test': 'tests/main-v4-gallery-14-action-joint.cjs',
-        'test_blob': ('100644', '12c9e832d2c3cdb19b17489ecc9bde9917e86fca'),
+        'test_blob': ('100644', '0df2366123e4fa7c4a263a6cbd812e8e3f5bc3b6'),
 
 
 
@@ -2106,7 +2106,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/main-v4-engine-gestures.cjs', 'blob': ('100644', 'c60e0f241443b924d1c86d72b3ec9588c35219d3')},
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
-            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '12c9e832d2c3cdb19b17489ecc9bde9917e86fca')},
+            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '0df2366123e4fa7c4a263a6cbd812e8e3f5bc3b6')},
             {'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
         ],
@@ -2578,7 +2578,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-gallery-filter-diagnostics.cjs', 'blob': ('100644', 'b11845efb89b66373d66992452f94d6dedd65452')},
             {'path': 'tests/main-v4-historical-gallery-byte-sort.cjs', 'blob': ('100644', '0778f4f7995fe55d3dc37ad7f8386bd8a1c97372')},
             {'path': 'tests/m146-yandex-tr-and-visual-picker-contract.cjs', 'blob': ('100644', '14dbf22cf0fb62d6dfb0ae6262cd496c07216c93')},
-            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '12c9e832d2c3cdb19b17489ecc9bde9917e86fca')},
+            {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', '0df2366123e4fa7c4a263a6cbd812e8e3f5bc3b6')},
             {'path': 'tests/m150-photo-batch-recovery.cjs', 'blob': ('100644', '7313d2a86d9458f06ce6140751b0684bac951300')},
             {'path': 'tests/main-v4-product-download-context.cjs', 'blob': ('100644', '82f6c1e89b0f33255f7a91459dcd5d75cbe5bca5')},
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '809bf25792c2a379943f7c83471da9cec1e6d62c')},
@@ -3579,7 +3579,7 @@ PINNED_FILES = (
     ('tests/main-v4-final-legacy-migration.cjs', '63cbce378c8c3313b94498bcf74e134aa381ca6e'),
     ('tests/main-v4-fluxdown-handoff-fence.cjs', '79a436af263a3217930eee00fa153e259e9aa893'),
     ('tests/main-v4-four-panel-product-dom.py', 'dc6896025cb3475802aa5469ae166b0181d54c31'),
-    ('tests/main-v4-gallery-14-action-joint.cjs', '12c9e832d2c3cdb19b17489ecc9bde9917e86fca'),
+    ('tests/main-v4-gallery-14-action-joint.cjs', '0df2366123e4fa7c4a263a6cbd812e8e3f5bc3b6'),
     ('tests/main-v4-gallery-close-reopen.cjs', 'c855ec0e45ec8a97a511d751306f9fab7a4601a9'),
     ('tests/main-v4-gallery-generation-joint.cjs', '6dd6c4e77ca24d782ede760cf35f999a2dcd4308'),
     ('tests/main-v4-gallery-keyword-learner-joint.cjs', 'e704d676826e02cbb8aee3f54f90200b59e92ecc'),
@@ -3656,7 +3656,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', 'ed4096688398f5a38a97f759ac662b97432dbab4'),
     ('.github/workflows/browser-test-package.yml', 'e65219625e42416607432bbd25e8fae6316b4206'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012.md', 'e892b4fc94282c664c7aa9a4e57d69d7af4a4817'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012.md', '47b0ac6cf48ae14c7cb9297fa7c1c0e968a11d28'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'a467625b0ed3c002f8feabb8bdca2286d9b48ded'),
     ('tests/r15-s61-upload-replay.cjs', '7fecda7230d09f914d46e85e16feecae33481d34'),
