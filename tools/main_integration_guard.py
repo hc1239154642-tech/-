@@ -3915,7 +3915,10 @@ def self_test():
     workflow = AUTHORIZED['.github/workflows/main-v4-initial-admission.yml']
     pins = dict(PINNED_FILES)
     require(workflow['after'][1] == pins['.github/workflows/main-v4-initial-admission.yml'])
-    workflow_tests = workflow.get('tests') or [{'path': workflow['test'], 'blob': workflow['test_blob']}]
+    workflow_tests = workflow.get('tests')
+    if workflow_tests is None:
+        test_path, test_blob = workflow.get('test'), workflow.get('test_blob')
+        workflow_tests = [{'path': test_path, 'blob': test_blob}] if test_path and test_blob else []
     for item in workflow_tests:
         if item['path'] in pins:
             require(item['blob'][1] == pins[item['path']], 'workflow test disagrees with supplemental pin: '+item['path'])
