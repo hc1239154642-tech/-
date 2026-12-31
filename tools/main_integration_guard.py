@@ -1798,9 +1798,9 @@ AUTHORIZED = {
     },
     'tests/v4-builtin-management-dom.py': {
         'before': ('100644', '1a5ec83d819fc5fac11ec5c6615d1027417f34cb'),
-        'after': ('100644', '043ac3e20f87752e77f7fd295b44aba2e14cfab6'),
+        'after': ('100644', '6e33a854ddbae876b567285b9831281bc0ad5286'),
         'test': 'tests/v4-builtin-management-dom.py',
-        'test_blob': ('100644', '043ac3e20f87752e77f7fd295b44aba2e14cfab6'),
+        'test_blob': ('100644', '6e33a854ddbae876b567285b9831281bc0ad5286'),
 
 
 
@@ -1816,7 +1816,7 @@ AUTHORIZED = {
         'before': ('100644', '64eb0b41700336e1d76016743b361bfec363a1c7'),
         'after': ('100644', '4aee8ded428bc4ecf995a62a1ae8cb1aec5ffb80'),
         'test': 'tests/v4-builtin-management-dom.py',
-        'test_blob': ('100644', '043ac3e20f87752e77f7fd295b44aba2e14cfab6'),
+        'test_blob': ('100644', '6e33a854ddbae876b567285b9831281bc0ad5286'),
     },
     'group-settings-transfer.js': {
         'before': ('100644', '15bb65aea7c443259fecf671c208177012148627'),
@@ -1965,7 +1965,7 @@ AUTHORIZED = {
             {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '0b4aecbe33f987356fbcfd983156a4a146165618')},
             {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '8f216707d3bae4791ce3a4d245bd53075aecde52')},
             {'path': 'tests/main-v4-reverse-engine-order-sync.cjs', 'blob': ('100644', 'ffca8339a6dc765f5ba61fb22324cddf50fd3984')},
-            {'path': 'tests/v4-builtin-management-dom.py', 'blob': ('100644', '043ac3e20f87752e77f7fd295b44aba2e14cfab6')},
+            {'path': 'tests/v4-builtin-management-dom.py', 'blob': ('100644', '6e33a854ddbae876b567285b9831281bc0ad5286')},
         ],
     },
     'group-management.html': {
