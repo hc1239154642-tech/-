@@ -1,6 +1,7 @@
 const {test}=require("node:test");
 const assert=require("node:assert/strict");
-const fs=require("node:fs");
+const fs=require("node:fs"),vm=require("node:vm");
+vm.runInThisContext(fs.readFileSync('engines.js','utf8'),{filename:'engines.js'});
 const transfer=require("../group-settings-transfer.js");
 const quality=require("../gallery-quality.js");
 const popup=fs.readFileSync("gallery-evidence-popover.js","utf8");
