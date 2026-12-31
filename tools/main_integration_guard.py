@@ -221,9 +221,9 @@ AUTHORIZED = {
     },
     'tests/host-bug008-brand-dom.py': {
         'before': ('100644', '4b795fee0eca08272e9ac4df3d2929261aa3e87c'),
-        'after': ('100644', '7d3a8e6cc28803b8e288db6eca810c73c70a2fc2'),
+        'after': ('100644', '9b7dd07b1c07380bc1af8ccdf24297a3a6be3b8c'),
         'test': 'tests/host-bug008-brand-dom.py',
-        'test_blob': ('100644', '7d3a8e6cc28803b8e288db6eca810c73c70a2fc2'),
+        'test_blob': ('100644', '9b7dd07b1c07380bc1af8ccdf24297a3a6be3b8c'),
 
 
 
@@ -2313,7 +2313,8 @@ AUTHORIZED = {
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'd14afb70cf9454cbf727b0941570581bd9cd1611')},
             {'path': 'tests/m149-yandex-97-manifest-preparation.py', 'blob': ('100644', 'f470a8a3818eab6fc93317746ec4504d6b17aa60')},
             {'path': 'tests/yandex-tr-97case-replay-validator.py', 'blob': ('100644', '2eeff6ebf31f5143160c9b2b35366bf247ec217c')},
-            {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '02b32b281b82943c5ed1f7a66410d2156d09343a')},
+            {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', 'e3f4081af754d98b4bc2c34e3edca31e0d71bce0')},
+            {'path': 'tests/host-bug008-brand-dom.py', 'blob': ('100644', '9b7dd07b1c07380bc1af8ccdf24297a3a6be3b8c')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'd6d87f897b53d7d4ed199f5cd37d00499f26682b')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
             {'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'd851b3121374b24120c3baac8fd8bfc2c1dc1881')},
@@ -2667,6 +2668,8 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-gallery-keyword-learner-joint.cjs', 'blob': ('100644', 'adaa767adb98942842cf7e13d908f5306639c1f5')},
             {'path': 'tests/main-v4-engine-gestures.cjs', 'blob': ('100644', 'fa7157f53510f6699a1d550542d3b8d42be66d2f')},
             {'path': 'tests/m-nine-gap.cjs', 'blob': ('100644', '0e438ab6a0edaa0b32f4a2d7b27eb817039b52f7')},
+            {'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', 'e3f4081af754d98b4bc2c34e3edca31e0d71bce0')},
+            {'path': 'tests/host-bug008-brand-dom.py', 'blob': ('100644', '9b7dd07b1c07380bc1af8ccdf24297a3a6be3b8c')},
             {'path': 'tests/main-v4-gallery-second-search-session.cjs', 'blob': ('100644', 'b56b4ada483fb4c7c23f628ac136a1f37df1c4b1')},
             {'path': 'tests/main-v4-historical-gallery-keyword.cjs', 'blob': ('100644', '53fd23f0df84a487a1575f87b96bf622f2fffb87')},
         ],
@@ -3519,8 +3522,8 @@ AUTHORIZED = {
 
     'tests/host-scope-icon-dom.py': {
         'before': ('100644', 'f98be287902a4c0e7ac0ec7eb094dbd7546cfcfd'),
-        'after': ('100644', '02b32b281b82943c5ed1f7a66410d2156d09343a'),
-        'tests': [{'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', '02b32b281b82943c5ed1f7a66410d2156d09343a')}],
+        'after': ('100644', 'e3f4081af754d98b4bc2c34e3edca31e0d71bce0'),
+        'tests': [{'path': 'tests/host-scope-icon-dom.py', 'blob': ('100644', 'e3f4081af754d98b4bc2c34e3edca31e0d71bce0')}],
     },
 }
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
