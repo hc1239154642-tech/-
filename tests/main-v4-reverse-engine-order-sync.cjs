@@ -106,8 +106,13 @@ A.deepEqual(Array.from(crossBrand.slice(4,7)),['yandex-tr','yandex','yandex-kz']
  'cross-brand bulk top action preserves each brand local order and boundary');
 
 
-A.ok(options.includes('JingSouKeywordGroupOrder.normalize(keywordGroups,[...ENGINE_CATALOG,...customEngines],keywordBuiltinGroups)'),
- 'settings group manager uses the shared deterministic group-order policy');
+A.ok(options.includes('function keywordGroupCatalog()')&&
+ options.includes('builtinManagementCatalog().filter(engine=>engine.registryStatus==="pending-review")')&&
+ options.includes('JingSouKeywordGroupOrder.normalize(keywordGroups,keywordGroupCatalog(),keywordBuiltinGroups)'),
+ 'settings group manager includes pending candidates in the shared deterministic group-order policy');
+A.ok(options.includes('siteCandidateList({includePending:true})')&&
+ options.includes('engine._pendingReview?"待核验候选（仅分组管理）'),
+ 'pending candidates appear as distinct review-only cards in the group manager, not as executable palette entries');
 A.ok(popup.includes('JingSouKeywordGroupOrder.normalize(declared,'),
  'popup group ordering uses the same canonical group-order policy');
 A.ok(gallery.includes('JingSouKeywordGroupOrder.normalize(settings.keywordGroups,catalog,settings.keywordBuiltinGroups)'),

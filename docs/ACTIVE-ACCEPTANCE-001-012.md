@@ -1,3 +1,9 @@
+## 2026-12-31｜PENDING-40-GROUP-REGRESSION-ASSERTION-UPDATE
+
+- **首次失败保留**：Main V4 full CJS differential 在 reverse-engine-order-sync 测试第 109 行失败，旧断言要求 group manager 直接调用旧的正式/自定义目录表达式；方案 B 已把该调用抽取为 keywordGroupCatalog()，并有意将 40 条待核验候选纳入 group-order normalization，因此旧断言已过时，不代表运行行为失败。
+- **整改**：将断言升级为检查 keywordGroupCatalog 同时纳入 pending-review、共享 JingSouKeywordGroupOrder.normalize，以及分组栏 pending 候选独立卡片标识；保留弹窗和图库同一排序策略的原有断言。
+- **状态**：STALE_ASSERTION_REPLACED / POSITIVE_NEGATIVE_CONTRACT_EXPANDED / EXACT_HEAD_RETEST_PENDING。
+
 ## 2026-12-31｜FRESH-INSTALL-DEFAULT-ENABLE-SOURCE
 
 - 校正默认安装回归的数据来源：preferredReverseEngines/reverseEngineOrder 位于 JingSouInitialSites.defaults；默认启用列表实际来自 engines.js 的 DEFAULT_ENABLED.reverse（脚本顶层 const，必须通过 VM lexical binding 读取），不是 defaults.enabled。
