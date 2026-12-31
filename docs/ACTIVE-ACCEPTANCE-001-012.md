@@ -1,3 +1,9 @@
+## 2026-12-31｜PR117-RESTORE-TEST-AND-LEDGER-PIN-RECONCILIATION
+
+- **精确复核**：历史恢复测试当前 Blob `af1974fe8750322446213a96ade74b38f20a392e`，活动台账当前 Blob `e2da3098387e105eede78c1fd1c4002658ebf409`；Guard 原 pin 仍分别指向旧 test Blob `aa9a00957cc5e4359f6d0c6d7cbb0714b3f8eb4c` 和旧 ledger Blob `daf3099d470d77acfd36786299c14829112d7f86`。
+- **整改**：同步 Guard 的历史恢复测试精确 Blob 和 ACTIVE_LEDGER 精确 Blob；不改测试断言、不跳过校验。
+- **状态**：EXACT_BLOB_PINS_RECONCILED / EXACT_HEAD_CI_PENDING。
+
 ## 2026-12-31｜PR117-PACKAGE-GATE-CONTRACT-TEST-ALIGNMENT
 
 - **首次失败保留**：Main V4 full CJS differential on exact PR head 5e0747865a78ff79c8bc2206b269222dfbce4333 报告 `windows-host-validation-candidate-contract.cjs` 失败：测试仍断言 browser-test-package workflow 必须绑定 PR #116，而本批已按精确源码身份将 admission-gated package workflow 更新为 PR #117。
