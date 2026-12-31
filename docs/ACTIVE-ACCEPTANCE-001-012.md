@@ -6285,3 +6285,12 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - **回归**：扩展 tests/main-v4-reverse-engine-order-sync.cjs，覆盖组顺序来源、组内排序派生、同品牌多选拖动块顺序、跨品牌批量置顶、跨品牌选择保留与排序存储回读合同。PR #117 既有 KZ/弹窗/图库合同保持。
 - **验收边界**：源码与测试更新后须重新执行精确 HEAD 的 Workflow Syntax、Main V4 CJS/Chromium/DOM、Download Evidence 及 Guard。Windows Chrome 原生拖动手势和真实设置页多选交互仍须宿主验收；离线测试不得替代。
 - **状态**：SOURCE_PATCH_COMMITTED / REGRESSION_ADDED / EXACT_HEAD_CI_PENDING / WINDOWS_CHROME_INTERACTION_NOT_RUN。
+
+## 2026-12-31｜KEYWORD-GROUP-ORDER-SOURCE-UNIFICATION
+
+- **发现**：keywordGroups 只显式记录用户创建的分组；历史内置网站归属与自定义网站 groupPath 还可能只存在 keywordBuiltinGroups / customEngines。设置页按 catalog 原始顺序补出隐式组，弹窗按当前引擎列表补出，图库按当前过滤/品牌排序后的 visibleRows 补出，隐式分组顺序可能在页面间漂移。
+- **统一规则**：新增 keyword-group-order.js。所有页面先保留 keywordGroups 中显式声明的顺序，再按稳定 ENGINE_CATALOG + customEngines 原始目录顺序补齐历史/隐式 groupPath；不得按当前筛选、品牌排序、启用状态或分组成员遍历顺序生成组序。组内成员仍按全局引擎顺序排列。
+- **接入范围**：options.html、group-management.html、popup.html、gallery.html 均加载同一 helper；options.js、popup.js、gallery.js 使用同一 normalize。没有新增第二份 group order 存储键；现有 keywordGroups 仍是显式分组顺序的持久化来源。
+- **保护**：不改变分组成员归属、启用状态、搜索模式、反向搜图两组分类、图库布局、任务派发与历史数据；空分组仍保留，未分组不作为可排序用户组。
+- **回归**：覆盖历史隐式分组补齐、稳定目录顺序、视图顺序变化不影响组序、弹窗/设置/图库共同使用 helper。
+- **状态**：SOURCE_PATCH_PENDING / EXACT_HEAD_CI_PENDING / HOST_UI_NOT_RUN。
