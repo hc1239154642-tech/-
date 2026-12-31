@@ -79,7 +79,7 @@
    const host=$("galleryKeywordEngines");host.replaceChildren();
    const engines=visibleEngines();
    if(!engines.length){
-     host.textContent="当前分组暂无关键词或设计素材网站。";
+     host.textContent="当前分组暂无关键词网站。";
      updateSelectionStatus();return;
    }
    for(const engine of engines){
