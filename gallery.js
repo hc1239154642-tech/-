@@ -1636,6 +1636,9 @@ async function continueTaskEngines(){
 }
 const engineResultCollecting=new Set();
 async function collectExistingEngineFromGallery(engine, continuePages = false,batchToken=null){
+  if(!engine||engine.registryClass==="candidate"||engine.registryStatus==="pending-review"||isCustomReverseEngine(engine)){
+    $("#summary").textContent="待审核候选或自定义识图不能进入正式结果续采。";return false;
+  }
   if(engineResultCollecting.has(engine.id) || (continuePages && (continuationPort||(continuationBatch&&continuationBatch!==batchToken))))return false;
   if(!state.taskId){
     $("#summary").textContent="当前图库没有有效任务，不能导入其它结果页";
@@ -1699,6 +1702,9 @@ async function galleryRetryValue(engine,taskId){
   return await readGalleryImage(value,engine.name);
 }
 async function retryEngine(engine,options={}) {
+  if(!engine||engine.registryClass==="candidate"||engine.registryStatus==="pending-review"){
+    $("#summary").textContent="待审核候选不能进入正式重搜任务。";return false;
+  }
   if (isCustomReverseEngine(engine)) return openEnginePage(engine);
   const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
   const draft=state.rotationDraft,source=state.sourceImage,searchValue=state.searchValue,override=state.engineSourceOverrides?.[engine.id];
