@@ -17,7 +17,7 @@ A.match(trigger[1],/^  push:/m,'integration branch push must execute admission o
 const pushTrigger=trigger[1].match(/^  push:\s*\n([\s\S]*?)(?=^  pull_request:|^  workflow_dispatch:|$)/m);
 A.ok(pushTrigger,'push trigger block exists');
 A.ok(pushTrigger[1].includes('integrate/resource-catalog-two-groups-a1-a6-20261231'),'push admission is restricted to the integration branch');
-A.doesNotMatch(pushTrigger[1],/^-?\\s*main\\s*$/m,'push admission must not run on main');
+A.doesNotMatch(pushTrigger[1],/^\s*-\s*main\s*$/m,'push admission must not run on main');
 A.ok(trigger[1].includes('branches: [main]'),'admission PR trigger must target main');
 A.ok(trigger[1].includes('types: [opened, reopened, synchronize, ready_for_review]'),'PR updates must re-run admission on synchronize');
 A.ok(admission.includes('JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha }}'),'evidence must bind to the PR source HEAD, not the merge SHA');
