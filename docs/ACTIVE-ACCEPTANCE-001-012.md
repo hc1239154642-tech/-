@@ -4352,6 +4352,8 @@
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
 ## 2026-12-30｜GALLERY-MULTI-GROUP + YANDEX-KZ-ASYNC-UPLOAD（集中批次进行中）
+- **2026-12-31｜任务身份隔离差分整改（PR #114）**：对上一精确 HEAD `b1d6cbd1d9a875c3c184dbbc4acdafca196d181e` 的三项 Actions（Main V4、Download Evidence、Workflow Syntax）复核均为 SUCCESS，Main V4 35 个实质步骤全绿；独立复审发现 `sourceConsoleSelectedGroups` 仅按“类别＋分组名”持有选择，没有绑定任务身份。按 ANTI-FAIL-23 最小修复：选择上下文绑定 `taskId/taskCreatedAt/engineCategory/categoryMode`；图库刷新开始时先清空旧上下文，批量派发入口再次核验，避免状态切换与重新渲染之间的旧选择串入新任务。新增 Playwright Chromium 反例：选中组后、图库重绘前切换任务再点批量搜索，必须零新增 `openSearches` 派发。该补丁和反例已纳入当前源码变更；新精确 HEAD 的 CI 待运行，未沿用旧 SHA 的绿色回执。
+- **恢复点/分支关系核验**：用户指定恢复锚点 `69ee04c3de5b0b36071b65fd5ce27d0ec937438e` 仍是 PR #111 当前 HEAD；PR #114 当前分支以 main `46c46e218586a09034c43e53efab82bda5741ce5` 为 base，与该恢复锚点的合并基点为 `662b34a02e67e655afeffad36c8b054499245bcc`，不是其后代。PR #113 HEAD 为 `d56c039353eb34469f5eb8ef2b3a3ba804955c33`，独立保留。未重置、强推、覆盖或改动 PR #111/#113。
 
 - **权威恢复点**：仓库 `hc1239154642-tech/-`；基线 main HEAD `46c46e218586a09034c43e53efab82bda5741ce5`。本批独立分支 `fix/gallery-multi-group-yandex-kz-async-main-20261230` 从该精确 main HEAD 创建；不重置、不覆盖任何现有开发分支或 PR；Manifest 4.0.0.28。
 - **用户可观察条件 GALLERY-MULTI-GROUP-SEARCH-01**：图库现有 `engineStripCategory` / `engineStripMode` 保持不变；在按分组模式下，每个折叠分组标题可直接勾选，无需展开；全选/反选/清空作用于当前可见分组；一次“批量搜索所选分组”把所选分组的唯一引擎 ID 汇总交给现有 `openEngineGroup()`，沿用任务、图片、创建代次、引擎启用/隐藏、区域和自定义顺序校验。按品牌/平铺模式不显示分组批量操作。

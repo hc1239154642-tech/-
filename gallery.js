@@ -660,6 +660,19 @@ let sourceConsoleEpoch=0;
 const sourceConsoleOpen=new Map();
 const sourceConsoleSelectedGroups=new Set();
 let sourceConsoleGroupRows=new Map();
+let sourceConsoleSelectionContext="";
+function engineGroupSelectionContext(categoryMode){
+ return JSON.stringify([String(state.taskId||""),Number(state.taskCreatedAt)||0,String(state.engineCategory||""),String(categoryMode||"task")]);
+}
+function clearEngineGroupSelection(context){
+ sourceConsoleSelectedGroups.clear();
+ sourceConsoleSelectionContext=context;
+ for(const checkbox of document.querySelectorAll("#engineStrip [data-engine-group-select]")){
+  checkbox.setAttribute("aria-checked","false");
+  checkbox.textContent="";
+ }
+ updateEngineGroupBatchControls();
+}
 function updateEngineGroupBatchControls(){
  const toolbar=$("#engineGroupBatchControls");if(!toolbar)return;
  const mode=$("#engineStripMode")?.value||"";
@@ -680,6 +693,14 @@ function changeEngineGroupSelection(action){
  updateEngineGroupBatchControls();
 }
 async function openSelectedEngineGroups(){
+ const currentContext=engineGroupSelectionContext($("#engineStripCategory")?.value||"task");
+ if(currentContext!==sourceConsoleSelectionContext){
+  sourceConsoleGroupRows=new Map();
+  clearEngineGroupSelection(currentContext);
+  $("#summary").textContent="当前任务或搜索类别已变化，旧分组选项已清除，请重新选择";
+  void renderSourceConsole();
+  return false;
+ }
  const selected=[...sourceConsoleGroupRows.entries()].filter(([key])=>sourceConsoleSelectedGroups.has(key));
  const names=selected.map(([,items])=>items[0]?.brand||"").filter(Boolean);
  const engines=[...new Map(selected.flatMap(([,items])=>items).map(engine=>[engine.id,engine])).values()];
@@ -799,6 +820,8 @@ function textTaskCategory(mode,taskCategory){
 }
 async function renderSourceConsole() {
   const epoch=++sourceConsoleEpoch;
+  const selectionContext=engineGroupSelectionContext($("#engineStripCategory")?.value||"task");
+  if(selectionContext!==sourceConsoleSelectionContext)clearEngineGroupSelection(selectionContext);
   renderReferencePreview();
   const settings = await chrome.storage.local.get(["enabled", "customEngines", "reverseEngineOrder", "reverseBrandOrder", "hiddenEngineKeys","keywordGroups","keywordBuiltinGroups"]);
   if(epoch!==sourceConsoleEpoch)return;
