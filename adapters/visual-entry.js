@@ -674,9 +674,11 @@ function exactHostInput(type,root){
    // A mounted exact input is not proof that the upload dialog is open. Yandex
    // can keep the CBIR input mounted while the FileControls panel is closed.
    // Gate every file handoff on the visible provider panel first.
-   const panelProbe=queryDeepSnapshot(root,".CbirPanel-FileControls");
-   if(!panelProbe.complete)return incompleteProbe(panelProbe,{fileInputs:0,eligibleInputs:0,rankedInputs:0,entryControls:0,probeStrategy:"kz-panel-gate"});
-   const visiblePanels=panelProbe.items.filter(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden=true]"));
+   let panelNodes=[];
+   try{panelNodes=[...new Set(root.querySelectorAll(".CbirPanel-FileControls")||[])];}
+   catch{return {status:"unsupported",metrics:{probeStrategy:"kz-panel-gate",probeComplete:false}};}
+   const visiblePanels=panelNodes.filter(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden=true]"));
+   if(visiblePanels.length>1)return {status:"ambiguous",metrics:{fileInputs:0,eligibleInputs:0,rankedInputs:0,entryControls:0,probeStrategy:"kz-panel-gate",panelCount:visiblePanels.length}};
    if(visiblePanels.length){
     const exactSelector="input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker";
     let direct=[];
