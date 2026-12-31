@@ -187,6 +187,10 @@ async function init() {
   $("#applySearchFeedback").addEventListener("click",applySearchFeedback);
   $("#galleryLiveKeyword").addEventListener("input",refreshSearchFeedback);
   $("#engineStripMode").addEventListener("change",()=>void renderSourceConsole());
+  $("#selectAllEngineGroups").addEventListener("click",()=>changeEngineGroupSelection("all"));
+  $("#invertEngineGroups").addEventListener("click",()=>changeEngineGroupSelection("invert"));
+  $("#clearEngineGroups").addEventListener("click",()=>changeEngineGroupSelection("clear"));
+  $("#batchSearchEngineGroups").addEventListener("click",()=>void openSelectedEngineGroups());
   $("#engineStripCategory")?.addEventListener("change",()=>void renderSourceConsole());
   $("#engineStripSearch").addEventListener("input",()=>void renderSourceConsole());
   $("#sameSourceView").addEventListener("change",event=>{
@@ -654,6 +658,62 @@ function galleryRegionIdentity(engine){
 
 let sourceConsoleEpoch=0;
 const sourceConsoleOpen=new Map();
+const sourceConsoleSelectedGroups=new Set();
+let sourceConsoleGroupRows=new Map();
+let sourceConsoleSelectionContext="";
+let sourceConsoleGroupsReady=false;
+function engineGroupSelectionContext(categoryMode){
+ return JSON.stringify([String(state.taskId||""),Number(state.taskCreatedAt)||0,String(state.engineCategory||""),String(categoryMode||"task")]);
+}
+function clearEngineGroupSelection(context){
+ sourceConsoleSelectedGroups.clear();
+ sourceConsoleSelectionContext=context;
+ for(const checkbox of document.querySelectorAll("#engineStrip [data-engine-group-select]")){
+  checkbox.setAttribute("aria-checked","false");
+  checkbox.textContent="";
+ }
+ updateEngineGroupBatchControls();
+}
+function updateEngineGroupBatchControls(){
+ const toolbar=$("#engineGroupBatchControls");if(!toolbar)return;
+ const mode=$("#engineStripMode")?.value||"";
+ const grouped=mode==="all"||mode==="task";
+ const entries=[...sourceConsoleGroupRows.entries()];
+ const selected=entries.filter(([key])=>sourceConsoleSelectedGroups.has(key));
+ const count=selected.reduce((total,[,items])=>total+items.length,0);
+ for(const id of ["#selectAllEngineGroups","#invertEngineGroups","#clearEngineGroups","#batchSearchEngineGroups"]){
+  const control=$(id);if(control)control.disabled=!sourceConsoleGroupsReady||!entries.length;
+ }
+ for(const checkbox of document.querySelectorAll("#engineStrip [data-engine-group-select]"))checkbox.disabled=!sourceConsoleGroupsReady;
+ toolbar.hidden=!grouped||!entries.length;
+ $("#batchSearchEngineGroups").disabled=!sourceConsoleGroupsReady||!selected.length;
+ $("#engineGroupBatchStatus").textContent=`已选 ${selected.length}/${entries.length} 个分组 · ${count} 个搜索引擎`;
+}
+function changeEngineGroupSelection(action){
+ if(!sourceConsoleGroupsReady)return;
+ const keys=[...sourceConsoleGroupRows.keys()];
+ if(action==="all")for(const key of keys)sourceConsoleSelectedGroups.add(key);
+ else if(action==="clear")for(const key of keys)sourceConsoleSelectedGroups.delete(key);
+ else if(action==="invert")for(const key of keys){if(sourceConsoleSelectedGroups.has(key))sourceConsoleSelectedGroups.delete(key);else sourceConsoleSelectedGroups.add(key);}
+ for(const checkbox of document.querySelectorAll("#engineStrip [data-engine-group-select]")){const checked=sourceConsoleSelectedGroups.has(checkbox.dataset.engineGroupSelect);checkbox.setAttribute("aria-checked",String(checked));checkbox.textContent=checked?"✓":"";}
+ updateEngineGroupBatchControls();
+}
+async function openSelectedEngineGroups(){
+ if(!sourceConsoleGroupsReady)return false;
+ const currentContext=engineGroupSelectionContext($("#engineStripCategory")?.value||"task");
+ if(currentContext!==sourceConsoleSelectionContext){
+  sourceConsoleGroupRows=new Map();
+  clearEngineGroupSelection(currentContext);
+  $("#summary").textContent="当前任务或搜索类别已变化，旧分组选项已清除，请重新选择";
+  void renderSourceConsole();
+  return false;
+ }
+ const selected=[...sourceConsoleGroupRows.entries()].filter(([key])=>sourceConsoleSelectedGroups.has(key));
+ const names=selected.map(([,items])=>items[0]?.brand||"").filter(Boolean);
+ const engines=[...new Map(selected.flatMap(([,items])=>items).map(engine=>[engine.id,engine])).values()];
+ if(!engines.length){$("#summary").textContent="请先选择一个或多个搜索网站分组";return false;}
+ return openEngineGroup("批量分组搜索"+(names.length?" · "+[...new Set(names)].join("、"):""),engines);
+}
 function sourceConsoleSignature(s){return JSON.stringify([s.taskId,s.taskCreatedAt??null,s.engineCategory,savedGallerySources(s,[]).map(x=>[x.id,x.name]).sort((a,b)=>a[0].localeCompare(b[0]))]);}
 // Saved bookmark and retired sources are not members of the executable registry.
 // Show only existing task identities; a local filter must never admit them to search.
@@ -767,6 +827,12 @@ function textTaskCategory(mode,taskCategory){
 }
 async function renderSourceConsole() {
   const epoch=++sourceConsoleEpoch;
+  sourceConsoleGroupsReady=false;
+  updateEngineGroupBatchControls();
+  const pendingHost=$("#engineStrip");
+  if(pendingHost){pendingHost.inert=true;pendingHost.setAttribute("aria-busy","true");}
+  const selectionContext=engineGroupSelectionContext($("#engineStripCategory")?.value||"task");
+  if(selectionContext!==sourceConsoleSelectionContext)clearEngineGroupSelection(selectionContext);
   renderReferencePreview();
   const settings = await chrome.storage.local.get(["enabled", "customEngines", "reverseEngineOrder", "reverseBrandOrder", "hiddenEngineKeys","keywordGroups","keywordBuiltinGroups"]);
   if(epoch!==sourceConsoleEpoch)return;
@@ -805,6 +871,7 @@ async function renderSourceConsole() {
   state.enabledReverse = [...(settings.enabled?.reverse || DEFAULT_ENABLED.reverse)].filter(id=>!jingsouEngineHidden(id,state.hiddenEngineKeys));
   $("#showAllEngines").hidden = !state.activeEngineId;
   const host=$("#engineStrip"),mode=$("#engineStripMode").value;
+  sourceConsoleGroupRows=new Map();
   const query=String($("#engineStripSearch")?.value||"").trim().toLocaleLowerCase();
   const expandedKey=key=>mode+":"+key;
   const isOpen=(key,fallback)=>query?true:(sourceConsoleOpen.get(expandedKey(key))??fallback);
@@ -854,14 +921,17 @@ async function renderSourceConsole() {
     return box;
   }
   function folder(name,key,items,open){
+    const row=document.createElement("div");row.className="engine-folder-row";
     const el=document.createElement('details');el.dataset.folder=key;el.className='engine-folder';el.open=isOpen(key,open);
     const title=document.createElement('summary');const label=document.createElement('span');label.className='engine-group-name';label.textContent=name;const count=document.createElement('span');count.className='engine-group-count';count.textContent=items.length+' 项';title.append(label,count);
+    const select=document.createElement("button");select.type="button";select.className="engine-group-select";select.dataset.engineGroupSelect=JSON.stringify([category,name]);select.setAttribute("role","checkbox");select.setAttribute("aria-label","选择分组 "+name);select.setAttribute("aria-checked",String(sourceConsoleSelectedGroups.has(select.dataset.engineGroupSelect)));select.textContent=sourceConsoleSelectedGroups.has(select.dataset.engineGroupSelect)?"✓":"";select.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();if(!sourceConsoleGroupsReady)return;const checked=!sourceConsoleSelectedGroups.has(select.dataset.engineGroupSelect);if(checked)sourceConsoleSelectedGroups.add(select.dataset.engineGroupSelect);else sourceConsoleSelectedGroups.delete(select.dataset.engineGroupSelect);select.setAttribute("aria-checked",String(checked));select.textContent=checked?"✓":"";updateEngineGroupBatchControls();});sourceConsoleGroupRows.set(select.dataset.engineGroupSelect,items);
     const actions=document.createElement('div');actions.className='engine-folder-actions';
     const openButton=document.createElement('button');openButton.type='button';openButton.className='engine-folder-open';openButton.textContent='打开本组搜索页（'+items.length+'）';
-    openButton.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();void openEngineGroup(name,items);});
-    actions.append(openButton);el.append(title,actions,brands(items,key));
-    title.addEventListener('click',()=>remember(key,!el.open));return el;
+    openButton.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(!sourceConsoleGroupsReady||engineGroupSelectionContext($("#engineStripCategory")?.value||"task")!==selectionContext){void renderSourceConsole();return;}void openEngineGroup(name,items);});
+    actions.append(openButton);el.append(title,actions,brands(items,key));row.append(select,el);
+    title.addEventListener('click',()=>remember(key,!el.open));return row;
   }
+
   if(mode==='flat')host.replaceChildren(grid(rows.filter(e=>matches(e))));else if(mode==='brand')host.replaceChildren(brands(rows.filter(e=>matches(e)),'brand'));else{
     const groups=new Map((settings.keywordGroups||[]).map(name=>[name,[]]));for(const e of rows){const name=jingsouManagedSiteGroup(e,settings.keywordBuiltinGroups,ENGINE_CATALOG)||'未分组';if(!groups.has(name))groups.set(name,[]);if(matches(e,name))groups.get(name).push(e);}
     host.replaceChildren(...[...groups].filter(([,es])=>es.length).map(([name,es],i)=>folder(name,'group:'+name,es,i<2||es.some(e=>e.id===state.activeEngineId))));
@@ -880,6 +950,9 @@ async function renderSourceConsole() {
     host.append(panel);
   }
   if(!host.querySelector('[data-engine-id]')){const empty=document.createElement('p');empty.className='engine-empty';empty.textContent='没有匹配的搜索引擎';host.replaceChildren(empty);}
+  if(host){host.inert=false;host.removeAttribute("aria-busy");}
+  sourceConsoleGroupsReady=true;
+  updateEngineGroupBatchControls();
   applyEngineStatuses();
   if(resetHiddenFilter)render();
 }

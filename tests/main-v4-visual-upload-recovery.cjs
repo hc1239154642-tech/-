@@ -1,5 +1,6 @@
 const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const files=Object.fromEntries(["adapters/visual-entry.js","adapters/upload-runtime.js","adapters/upload-confirmation.js","adapters/upload-rules.js","background.js","search-result-readiness.js","adapters/provider-readiness.js"].map(path=>[path,fs.readFileSync(path,"utf8")]));
+const uploadConfirmation=require("../adapters/upload-confirmation.js");
+const files=Object.fromEntries(["adapters/visual-entry.js","adapters/upload-runtime.js","adapters/upload-confirmation.js","adapters/upload-rules.js","background.js","search-result-readiness.js","adapters/provider-readiness.js","gallery.js","gallery.html"].map(path=>[path,fs.readFileSync(path,"utf8")]));
 function testEntry(files){
  let n=0;const check=(x,m)=>{if(!x)throw Error(m)};
  const build=()=>{const m={exports:{}};new Function("module",files["adapters/visual-entry.js"])(m);return m.exports};
@@ -187,7 +188,7 @@ const root=(inputs,buttons=[],id="google-lens")=>({
  return n;
 }
 function makeRuntime(files,{id="google-lens-hk",mode="normal",directSelector=null}={}){
- let tick=0,clicks=0,writes=0,changes=0,events=0,pinterestSurfaceCalls=0,scanCalls=0,ready=mode!=="blank"&&mode!=="pinterest-error"&&mode!=="kz-camera"&&!id.startsWith("pinterest-lens"),bannerNode=null;
+ let tick=0,clicks=0,writes=0,changes=0,events=0,pinterestSurfaceCalls=0,scanCalls=0,ready=mode!=="blank"&&mode!=="pinterest-error"&&!id.startsWith("pinterest-lens"),bannerNode=null;
  const text=mode==="pinterest-error"?"出了点问题 我们暂时无法显示任何结果":"";
  const doc={readyState:"complete",body:{innerText:text},documentElement:{append(n){bannerNode=n}},createElement(){return {style:{},remove(){bannerNode=null}}},querySelector(s){return s==="#jingsou-upload-status"?bannerNode:null;},querySelectorAll(s){
   if(s==="div[jsname='QdEQIc']")return mode.startsWith("google-modal")?[googleModal]:[];
@@ -204,16 +205,18 @@ function makeRuntime(files,{id="google-lens-hk",mode="normal",directSelector=nul
   querySelectorAll:s=>s==="span[jsname='tAPGc'][role='button']"?(mode==="google-modal-no-trigger"?[]:[googleTrigger]):[]};
  const googleSelector="input[type=file][name=encoded_image],input[type=file][jsname=pvR4Pb]";
  const yandexHosts={"yandex-by":"yandex.by","yandex-uz":"yandex.uz","yandex-az":"yandex.az","yandex-md":"yandex.md","yandex-am":"yandex.com.am"};
- const host=id.startsWith("google")?"www.google.com":id.startsWith("bing")?"www.bing.com":yandexHosts[id]||(id.startsWith("yandex")?"yandex.com.tr":id==="baidu"?"graph.baidu.com":id.startsWith("sogou")?"pic.sogou.com":"fr.pinterest.com");
- const location={origin:"https://"+host,hostname:host,pathname:id.startsWith("pinterest-lens")?"/lens-search/":"/",href:"https://"+host+(id.startsWith("pinterest-lens")?"/lens-search/":"/")};
+ const isYandexKz=id==="yandex-kz"||id==="yandex-kz-reverse-images";
+ const host=id.startsWith("google")?"www.google.com":id.startsWith("bing")?"www.bing.com":yandexHosts[id]||(isYandexKz?"yandex.kz":id.startsWith("yandex")?"yandex.com.tr":id==="baidu"?"graph.baidu.com":id.startsWith("sogou")?"pic.sogou.com":"fr.pinterest.com");
+ const pathname=id.startsWith("pinterest-lens")?"/lens-search/":isYandexKz?"/images/":"/";
+ const location={origin:"https://"+host,hostname:host,pathname,href:"https://"+host+pathname};
  const realm={};new Function("globalThis",files["adapters/upload-confirmation.js"])(realm);new Function("globalThis",files["adapters/upload-rules.js"])(realm);
- realm.JingSouVisualEntry={scan:()=>{scanCalls++;if(mode==="yandex-panel-open")return {status:"panel-open",metrics:{probeStrategy:"yandex-cbir-panel"}};if(mode==="google-modal-no-trigger")return {status:"input-ready",input};return mode==="kz-camera"&&!ready?{status:"button-ready",button}:ready?{status:"input-ready",input}:{status:"not-found"};},safeFileInput:()=>true,pinterestSurface:()=>{pinterestSurfaceCalls++;return ready?{status:"input-ready",input}:{status:"button-ready",button}},pinterestDecision:(state,surface)=>surface.status==="button-ready"?{state:"clicked",action:"click"}:{state:"input",action:"upload"},open:()=>{clicks++;ready=true;return {opened:true}}};
+ realm.JingSouVisualEntry={scan:()=>{scanCalls++;const delayed=/^kz-late-input-(\d+)$/.exec(mode);if(id==="yandex-kz"){if(delayed&&tick<Number(delayed[1]))return {status:"not-found"};return ready?{status:"input-ready",input}:{status:"not-found"};}if(mode==="yandex-panel-open")return {status:"panel-open",metrics:{probeStrategy:"yandex-cbir-panel"}};if(mode==="google-modal-no-trigger")return {status:"input-ready",input};return mode==="kz-camera"&&!ready?{status:"button-ready",button}:ready?{status:"input-ready",input}:{status:"not-found"};},safeFileInput:()=>true,pinterestSurface:()=>{pinterestSurfaceCalls++;return ready?{status:"input-ready",input}:{status:"button-ready",button}},pinterestDecision:(state,surface)=>surface.status==="button-ready"?{state:"clicked",action:"click"}:{state:"input",action:"upload"},open:()=>{clicks++;ready=true;return {opened:true}}};
  class FileMock{constructor(parts,name,opts){this.parts=parts;this.name=name;this.type=opts.type;}}
  class Transfer{constructor(){this.files=[];this.items={add:x=>this.files.push(x)};}}
  class Ev{constructor(type){this.type=type}}
  const clock={now:()=>tick};const timeout=(f,ms)=>{tick+=ms;f();};
  new Function("globalThis","document","location","Date","setTimeout","fetch","File","DataTransfer","Event",files["adapters/upload-runtime.js"])(realm,doc,location,clock,timeout,async()=>({blob:async()=>({type:"image/png"})}),FileMock,Transfer,Ev);
- return {run:()=>realm.JingSouUploadRuntime.start({engineId:id,origin:location.origin,entryUrl:location.href,dataUrl:"data:image/png;base64,AA==",...(directSelector?{directSelector}:{})}),result:()=>({writes,changes,events,clicks,pinterestSurfaceCalls,scanCalls,evidence:realm.JingSouUploadRuntime.lastEvidence})};
+ return {run:()=>realm.JingSouUploadRuntime.start({engineId:id,origin:location.origin,entryUrl:location.href,dataUrl:"data:image/png;base64,AA==",...(directSelector?{directSelector}:{})}),result:()=>({writes,changes,events,clicks,pinterestSurfaceCalls,scanCalls,locationHost:host,locationPath:location.pathname,evidence:realm.JingSouUploadRuntime.lastEvidence})};
 }
 async function testRuntime(files){
  let n=0;const check=(x,m)=>{if(!x)throw Error(m)};
@@ -307,13 +310,46 @@ test("background direct selector registry stays aligned with regional runtime id
  ];
  for(const [id,selector] of cases)assert.equal(direct({id,category:"reverse"},"https://fixture.example/"),selector,id+" background selector mismatch");
 });
-test("Yandex KZ Images opens one semantic camera entry then uploads the newly materialized input",async()=>{
- const f=makeRuntime(files,{id:"yandex-kz",mode:"kz-camera"});
+test("Yandex KZ Images uses the exact regional route and hands off without clicking a native picker",async()=>{
+ const f=makeRuntime(files,{id:"yandex-kz"});
+ assert.equal(f.result().locationHost,"yandex.kz","the fixture must use the Kazakhstan host");
+ assert.equal(f.result().locationPath,"/images/","the fixture must use the Images route");
  assert.equal(await f.run(),true);
  const r=f.result();
- assert.equal(r.clicks,1,"camera entry must be clicked exactly once");
- assert.equal(r.writes,1,"file input is written once after the panel opens");
+ assert.equal(r.clicks,0,"the exact file input is assigned directly; no native picker label is clicked");
+ assert.equal(r.writes,1,"the exact provider file input is written once");
  assert.equal(r.changes,1,"one change event follows the file write");
+ assert.equal(r.evidence.phase,"FILE_SET");
+});
+test("Yandex KZ waits for a delayed exact file input on the Kazakhstan Images route within the 60s budget",async()=>{
+ for(const delay of [20000,30000,50000]){
+  const f=makeRuntime(files,{id:"yandex-kz",mode:"kz-late-input-"+delay});
+  assert.equal(f.result().locationHost,"yandex.kz");
+  assert.equal(f.result().locationPath,"/images/");
+  assert.equal(await f.run(),true,"exact input mounted at "+delay+"ms must be handed off");
+  const r=f.result();assert.equal(r.clicks,0,"no camera or native picker click is inferred");assert.equal(r.writes,1,"one file assignment at "+delay+"ms");assert.equal(r.changes,1,"one change event at "+delay+"ms");assert.equal(r.evidence.phase,"FILE_SET");
+ }
+ const beyond=makeRuntime(files,{id:"yandex-kz",mode:"kz-late-input-65000"});
+ assert.equal(beyond.result().locationHost,"yandex.kz");
+ assert.equal(beyond.result().locationPath,"/images/");
+ assert.equal(await beyond.run(),false,"exact input after the 60s provider budget must time out");
+ assert.equal(beyond.result().clicks,0);assert.equal(beyond.result().writes,0);
+ assert.equal(beyond.result().evidence.errorCode,"UPLOAD_CONTROL_INIT_TIMEOUT");
+ assert.equal(uploadConfirmation.classify("UPLOAD_CONTROL_INIT_TIMEOUT"),"UPLOAD_CONTROL_INIT_TIMEOUT");
+ const retry=uploadConfirmation.retry({errorCode:"UPLOAD_CONTROL_INIT_TIMEOUT",phase:"FAILED",attempt:0,taskCurrent:true});
+ assert.equal(retry.allowed,false,"timeout must not trigger an automatic upload replay");
+ assert.equal(retry.reason,"REQUIRES_USER_OR_CHANGED_SITE");
+});
+test("gallery grouped mode can select several collapsed site groups and dispatch them as one batch",()=>{
+ const html=files["gallery.html"],js=files["gallery.js"];
+ for(const id of ["engineGroupBatchControls","selectAllEngineGroups","invertEngineGroups","clearEngineGroups","batchSearchEngineGroups","engineGroupBatchStatus"])assert.ok(html.includes('id="'+id+'"'),"missing gallery group control "+id);
+ assert.ok(js.includes("sourceConsoleSelectedGroups")&&js.includes("sourceConsoleGroupRows"),"group selection state is missing");
+ assert.ok(js.includes("data-engine-group-select"),"collapsed group summaries must expose selection checkboxes");
+ assert.ok(js.includes("function changeEngineGroupSelection(action)"),"select-all/invert/clear behavior is missing");
+ assert.ok(js.includes("async function openSelectedEngineGroups()"),"batch action is missing");
+ assert.match(js,/return openEngineGroup\("批量分组搜索"[\s\S]{0,260}engines\)/,"selected groups must flow into one shared batch dispatcher");
+ assert.match(js,/const grouped=mode==="all"\|\|mode==="task"/,"batch controls must use existing grouped display modes");
+ assert.equal(js.split("function sourceConsoleSignature(s){").length-1,1,"gallery source helper must not be duplicated");
 });
 test("regional Google, Bing and Pinterest direct selectors match the exact runtime engine identity",async()=>{
  const cases=[
