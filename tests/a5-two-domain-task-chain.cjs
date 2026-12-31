@@ -92,6 +92,51 @@ vm.runInContext(background.slice(migrationStart,migrationEnd)+';globalThis.persi
   const startupEnd=background.indexOf('\n});',startupStart);
   A.ok(background.slice(startupStart,startupEnd).includes('await persistResourceCategoryMigration();'),'startup must retry an interrupted idempotent migration');
 
+  // Fault injection: a failed storage write must reject and remain retryable.
+  const failedDisk=clone(legacy);
+  const localStorage=context.chrome.storage.local;
+  context.chrome.storage.local={
+    get:async keys=>{
+      if(keys===null)return clone(failedDisk);
+      const list=Array.isArray(keys)?keys:[keys];
+      return Object.fromEntries(list.filter(k=>Object.hasOwn(failedDisk,k)).map(k=>[k,clone(failedDisk[k])]));
+    },
+    set:async()=>{throw Error('INJECTED_STORAGE_WRITE_FAILURE');}
+  };
+  await A.rejects(()=>context.persistResourceCategoryMigration(),/INJECTED_STORAGE_WRITE_FAILURE/);
+  A.ok(Object.hasOwn(failedDisk.enabled,'design'),'failed write must not mutate persisted legacy state');
+  context.chrome.storage.local={
+    get:async keys=>{
+      if(keys===null)return clone(failedDisk);
+      const list=Array.isArray(keys)?keys:[keys];
+      return Object.fromEntries(list.filter(k=>Object.hasOwn(failedDisk,k)).map(k=>[k,clone(failedDisk[k])]));
+    },
+    set:async patch=>{Object.assign(failedDisk,clone(patch));}
+  };
+  const recovered=await context.persistResourceCategoryMigration();
+  A.equal(recovered.changed,true,'a later startup retries the interrupted migration');
+  A.ok(!Object.hasOwn(failedDisk.enabled,'design'));
+
+  // Fault injection: write succeeds but stale readback must never be reported as confirmed.
+  const staleDisk=clone(legacy);
+  let staleReadback=true;
+  context.chrome.storage.local={
+    get:async keys=>{
+      if(keys===null)return clone(staleDisk);
+      const list=Array.isArray(keys)?keys:[keys];
+      const result=Object.fromEntries(list.filter(k=>Object.hasOwn(staleDisk,k)).map(k=>[k,clone(staleDisk[k])]));
+      if(staleReadback&&list.includes('enabled'))result.enabled=clone(legacy.enabled);
+      return result;
+    },
+    set:async patch=>{Object.assign(staleDisk,clone(patch));}
+  };
+  await A.rejects(()=>context.persistResourceCategoryMigration(),/RESOURCE_CATEGORY_MIGRATION_READBACK_MISMATCH/);
+  staleReadback=false;
+  const readbackRetry=await context.persistResourceCategoryMigration();
+  A.equal(readbackRetry.changed,false,'after successful persisted write, retry confirms canonical state without a second write');
+  A.ok(!Object.hasOwn(staleDisk.enabled,'design'));
+
+  context.chrome.storage.local=localStorage;
   const keywordGuardSource=read('keyword-result-route-guard.js');
   vm.runInContext(keywordGuardSource,context,{filename:'keyword-result-route-guard.js'});
   const route=context.JingSouKeywordRouteGuard;
