@@ -72,6 +72,11 @@ const formal = registry.formalCatalog.map(row => ({
   regionTrial: row.regionCandidate === true,
   market: row.market || '',
   legacyAliasOf: row.legacyAliasOf || '',
+  initialEnabledCategories: ['reverse', 'keyword', 'design'].filter(category =>
+    Array.isArray(sites.defaults?.enabled?.[category]) && sites.defaults.enabled[category].includes(row.id)),
+  initialEnabled: ['reverse', 'keyword', 'design'].some(category =>
+    Array.isArray(sites.defaults?.enabled?.[category]) && sites.defaults.enabled[category].includes(row.id)),
+  initialKeywordGroup: sites.defaults?.keywordBuiltinGroups?.[row.id] || '',
   evidence: {
     basis: row.category === 'design'
       ? 'ENGINE_CATALOG declares mode=keyword and URL template uses {query}'
@@ -241,6 +246,7 @@ const lines = [
   ...designRows.map(row => '| ' + row.id + ' | ' + row.name + ' | keyword | mode=' + row.mode + '; ' + row.url + ' |'),
   '',
   '六个资源均由正式执行目录声明 mode=keyword，URL 模板使用 {query}；稳定 ID、名称、URL、执行模式和解析链必须保留。对应的独立搜图 ID 不得合并。',
+  'initial-site-config.js 当前将这六个 ID 全部保存在 enabled.design；迁移必须将其启用状态并入 enabled.keyword，不能因 keyword 数组已存在而丢失。',
   '',
   '## 二十个旧 design 候选',
   '',
