@@ -1057,6 +1057,8 @@ chrome.permissions?.onRemoved?.addListener(resetSearchClipboardConsent);
 chrome.permissions?.onAdded?.addListener(resetSearchClipboardConsent);
 
 chrome.runtime.onStartup.addListener(async () => {
+  try { await persistResourceCategoryMigration(); }
+  catch(error) { console.warn("RESOURCE_CATEGORY_MIGRATION_NOT_CONFIRMED",String(error?.message||error)); }
   try { await JingSouF4.ensureDefaultEnabled(); await JingSouF4.activateIfPermitted(); }
   catch(error) { console.warn("F4 启动自动注册失败",String(error?.message||error)); }
   if((await chrome.storage.local.get('searchClipboardOptIn')).searchClipboardOptIn===true)refreshSearchClipboardRules();
@@ -1068,12 +1070,34 @@ chrome.runtime.onStartup.addListener(async () => {
 
 async function getSettings() {
   const result = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground", "openAllEngines"]);
+  const normalized=JingSouResourceCategoryMigration.normalizeSettings({
+    enabled:result.enabled||DEFAULT_ENABLED,
+    customEngines:Array.isArray(result.customEngines)?result.customEngines:[]
+  });
   return {
-    enabled: result.enabled || DEFAULT_ENABLED,
-    customEngines: result.customEngines || [],
+    enabled: normalized.enabled || DEFAULT_ENABLED,
+    customEngines: normalized.customEngines || [],
     openInBackground: result.openInBackground !== false,
     openAllEngines: result.openAllEngines === true
   };
+}
+
+let resourceCategoryMigrationChain=Promise.resolve();
+async function persistResourceCategoryMigration(){
+ const migrate=async()=>{
+  const stored=await chrome.storage.local.get(null);
+  const patch=JingSouInitialSites.migrateResourceCategories(stored);
+  const keys=Object.keys(patch);
+  if(!keys.length)return {changed:false,keys:[]};
+  await chrome.storage.local.set(patch);
+  const readback=await chrome.storage.local.get(keys);
+  const stable=value=>JSON.stringify(value,(_key,item)=>item&&typeof item==="object"&&!Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);
+  if(keys.some(key=>stable(readback[key])!==stable(patch[key])))throw Error("RESOURCE_CATEGORY_MIGRATION_READBACK_MISMATCH");
+  return {changed:true,keys};
+ };
+ const run=resourceCategoryMigrationChain.then(migrate,migrate);
+ resourceCategoryMigrationChain=run.catch(()=>{});
+ return run;
 }
 
 chrome.runtime.onInstalled.addListener(async (details) => {
@@ -1088,6 +1112,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     const migrated=JingSouInitialSites.migrateFactoryReverseDefaults(defaults);
     const patch={...initial,...migrated};
     if(Object.keys(patch).length)await chrome.storage.local.set(patch);
+    await persistResourceCategoryMigration();
     void JingSouF4.activateIfPermitted().catch(error=>console.warn("F4 安装自动注册失败",String(error?.message||error)));
   }
   chrome.contextMenus.removeAll(() => {
