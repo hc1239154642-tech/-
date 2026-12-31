@@ -1,3 +1,16 @@
+## 2026-12-31｜RESOURCE-CATALOG-TWO-DOMAIN-A5-A6-CONTINUATION
+
+- **基线**：repo `hc1239154642-tech/-`；main/base `64997177b5685fe3af473f94c54eabbcea3ce8be`；integration branch `fix/resource-catalog-two-groups-20261231-clean`；该分支持续接收 A1–A6 同一批成果，禁止重置/覆盖。
+- **Skill 预检**：Software Development Audit Skill V1.13.2，main commit `3fabb95023430edaa2803cde402f1ed9df1ea0b3`；命中/采用 ANTI-START-20/21/22/26/27/28/29 与 ANTI-FAIL-20/21/22/23/24/25。共享分支写入冲突时先重新读取当前 Blob，再做最小重放；不使用 force update。NEW_ANTI_PATTERN=NONE。
+- **A1 输入边界**：最新逐项矩阵报告 105 formal + 40 pending-review；候选分类建议为 28 reverse / 12 keyword（Dreamstime 是 keyword 辅助 research 候选）；10 research-only 排除、26 region trials 是正式目录子集。六个旧正式 design 引擎迁入 keyword；`adapters/visual-entry.js::designSurface()` 是适配器语义，不得删除。
+- **A5 已改源码**：`gallery.js` Blob `4dd782d804957180a2d6962dd121e1cbe28433b6`；`gallery.html` `2f969337aae9ba4921a295c21262193da3d9843e`；`gallery-keyword-engine-selection.js` `2d79ef5ee68f2140d0f745a6eed54ce2e1d81f01`；`gallery-keyword-second-search.js` `0122855e0872dca5435bcbaf5fac378e29b87405`。
+- **A5 行为**：旧 `engineCategory=design` 在图库内存态映射到 keyword，不改 taskId/createdAt/原图/结果/来源/历史/任务代次；目录仅 reverse/keyword；旧 `enabled.design` 只在 `enabled.keyword` 字段不存在时作为兼容回退，新字段优先，显式空数组不被旧字段/默认值重新启用；正式旧 design query 仍可分组重搜/续采，pending-review 候选与未知类别拒绝普通派发/采集；排序继续从现有统一来源读取。
+- **A5/A6 回归资产**：`tests/main-v4-gallery-source-console-catalog.cjs` `692e45ba33df904dff07bc2411badaaea3a1d350`；`tests/main-v4-engine-open-publisher-joint.cjs` `1c4d1dc03b18b89edb8afb01a3b1dbbe4ae1b8b9`；`tests/main-v4-gallery-14-action-joint.cjs` `b63a94fa318ddbbf5187af90283b00fb9dc777bb`；`tests/main-v4-historical-gallery-keyword.cjs` `cd98022bfc646a1c6f2b42a1a52bd050fbd568b8`。覆盖旧类别兼容、任务/卡片身份守恒、二域目录、canonical enabled 优先、旧 formal design 续采、pending candidate 正反例。
+- **A5 未关闭依赖**：图库独立 review-only candidate 视觉入口需等待 A2/A3 冻结注册表/分组成员契约；在该契约落地前候选不进入 `state.engineCatalog`、普通 tiles、group dispatch、retry/continue 或成功统计。不得猜测存储结构。更广任务恢复/分页/实站跨模块联测尚待本批最终交叉回归。
+- **A6 状态**：A1 audit tool 已提供 `node tools/a1-resource-catalog-audit.cjs --check` 复核模式；当前 Guard `cd51df5da9f98775dc716ce2c44c85fcc4c78f2f`、admission workflow `1d16d8157dedd58b62da0fd588014d6982b5c15b` 尚未同步 A5/A1 新 Blob；本条写入后必须更新 Guard 双层源码/测试 pin、workflow branch allowlist/测试命令与本文件 pin，原子收口后再触发 exact-head CI。
+- **验收边界**：本批新 CJS/DOM/CI 当前均 NOT_RUN；Windows Chrome、真实外部站点、真实候选人工测试、独立审查均 NOT_RUN。不得把源码变更、静态回读或旧 PR #117 的历史 PASS 当作本轮通过；不合并、不打包、不发布。
+- **当前状态**：A1_SOURCE_AUDIT_PRESENT / A5_SOURCE_PATCHED / A5_TESTS_ADDED / A6_GUARD_WORKFLOW_LEDGER_RECONCILIATION_PENDING / EXACT_HEAD_CI_NOT_RUN / WINDOWS_CHROME_NOT_RUN / PUBLIC_RELEASE_BLOCKED。
+
 ## 2026-12-31｜PR117-MERGED-TEST-PACKAGE-AND-40-PENDING-CI-CLOSEOUT
 
 - **合并身份**：PR #117 已合并；merge commit `31c944d5736f4c99fd987a7d7053826d47adc347`；被准入源码 HEAD `f430dbce3b524d56ae0b4beff03c70ab89809954`，Tree `2143d95ed3c69e2e246daa0c6d04eb8046d54dc7`。
