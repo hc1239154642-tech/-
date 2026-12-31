@@ -1,3 +1,18 @@
+## 2026-12-31｜PR117-HISTORICAL-IMPORT-RESTORE-FIXTURE-CLOSURE
+
+- **首次失败证据**：Main V4 run 52932516195，PR HEAD `f5db65b3848590730ff964271fbc384fec166d27`，测试 merge checkout `79b469ca5070041ecde299a3ee1f087e1a8333cd`；full CJS differential 报告 CURRENT 393/395、2 个新失败、0 缺失。其中 `tests/main-v4-historical-group-import-readback.cjs` 在恢复测试中报 `ReferenceError: preferredReverseEnginesFor is not defined`。
+- **根因**：测试通过 `new Function` 只截取 `restoreLastGroupImportSnapshot`，但生产恢复函数调用真实的 `preferredReverseEnginesFor`，其依赖 `JingSouReverseBrand` 和 `ENGINE_CATALOG`。夹具未加载这条真实依赖闭包；生产 options.js 中 helper 已存在，属于测试夹具问题，不是产品恢复路径缺函数。
+- **整改**：测试 VM 现在加载真实 `engines.js` 与 `reverse-brand-order.js`，提取真实 `preferredReverseEnginesFor` 并将 helper、品牌模型及真实 `ENGINE_CATALOG` 注入恢复夹具；为历史快照注入过期 preferred 镜像，并断言恢复后按 canonical reverseEngineOrder + reverseBrandOrder 派生正确首选镜像。无快照负例复用同一完整夹具。原有拒绝/回滚断言保留。
+- **精确身份**：修订测试 Blob `46bfad866cc4420f32912ffe879fa49c96e3483a`；同批更新 `tools/main_integration_guard.py` 的全部对应 test_blob/after 引用。
+- **门禁**：ANTI-FAIL-06/13/15/20、ANTI-START-17；Skill V1.13.2 commit `3fabb95023430edaa2803cde402f1ed9df1ea0b3`。NEW_ANTI_PATTERN=NONE。
+- **状态**：FIXTURE_DEPENDENCY_CLOSED_IN_SOURCE / GUARD_PIN_UPDATED / EXACT_HEAD_CI_PENDING / WINDOWS_CHROME_RESTORE_NOT_RUN。
+
+## 2026-12-31｜PR117-BUILTIN-MANAGER-DOM-INDENTATION
+
+- **首次失败**：Download evidence run 52931960152，job 163876852185，测试 merge checkout `205a81a3bd00ce02b77a5d9823b4ac2608e134c9`，PR HEAD `ee97aa30e9a530525044462218862a66da592657`。从 artifact 18316216250 解压 `jingsou-original-python-dom.json`，确认 `v4-builtin-management-dom.py` 第 13 行为 `IndentationError: unexpected indent`；原因是 validator loader 行缩进比其所在 with 块的兄弟语句多一级。后续 `becdb5e` 已把该行缩进与夹具实际块级对齐；当前须以最新 HEAD 的 Chromium DOM 复测关闭，不改生产代码、不放宽 20 项断言。
+- **证据**：artifact SHA-256 `a833367ca5856ee7735524d50eb44f2271e034c9b7efa8f54e6501b199c7a8f083`；CI 原始 Python 汇总 19/20，失败详情来自 JSON artifact。
+- **状态**：ROOT_CAUSE_CONFIRMED / FIX_PRESENT_IN_HEAD / EXACT_HEAD_CHROMIUM_RETEST_PENDING。
+
 ## 2026-12-31｜PENDING-40-GROUP-REGRESSION-ASSERTION-UPDATE
 
 - **首次失败保留**：Main V4 full CJS differential 在 reverse-engine-order-sync 测试第 109 行失败，旧断言要求 group manager 直接调用旧的正式/自定义目录表达式；方案 B 已把该调用抽取为 keywordGroupCatalog()，并有意将 40 条待核验候选纳入 group-order normalization，因此旧断言已过时，不代表运行行为失败。

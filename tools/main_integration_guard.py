@@ -1823,7 +1823,7 @@ AUTHORIZED = {
         'after': ('100644', 'dc55c9224532e6d2f75f797586ab3bbea629fcdf'),
         'tests': [
             {'path': 'tests/main-v4-group-registry-product-dom.py', 'blob': ('100644', '23fcf295926c881f5b9c040053ea57e8aea3ecff')},
-            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '8f216707d3bae4791ce3a4d245bd53075aecde52')},
+            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '46bfad866cc4420f32912ffe879fa49c96e3483a')},
         ],
 
 
@@ -1963,7 +1963,7 @@ AUTHORIZED = {
         'after': ('100644', '338c153715037560f8d66e45395e5043d189a22b'),
         'tests': [
             {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '0b4aecbe33f987356fbcfd983156a4a146165618')},
-            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '8f216707d3bae4791ce3a4d245bd53075aecde52')},
+            {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '46bfad866cc4420f32912ffe879fa49c96e3483a')},
             {'path': 'tests/main-v4-reverse-engine-order-sync.cjs', 'blob': ('100644', 'e99780005c17d981c628cb2a2dd29858411d0e13')},
             {'path': 'tests/v4-builtin-management-dom.py', 'blob': ('100644', '6e33a854ddbae876b567285b9831281bc0ad5286')},
         ],
@@ -3550,7 +3550,7 @@ PINNED_FILES = (
     ('tests/main-v4-legacy-990b4f7c.cjs', '5b5f560897b73b9d7002373499d666f1cb421f05'),
     ('tests/main-v4-historical-recorder-lifecycle.cjs', 'b66c441230caccf8b6109e14ed20f322aa62d104'),
     ('tests/main-v4-historical-private-receipt-boundaries.cjs', 'c58b6a576aabc2fd20f6158000283abf90f16026'),
-    ('tests/main-v4-historical-group-import-readback.cjs', '8f216707d3bae4791ce3a4d245bd53075aecde52'),
+    ('tests/main-v4-historical-group-import-readback.cjs', '46bfad866cc4420f32912ffe879fa49c96e3483a'),
     ('tests/main-v4-historical-gallery-byte-sort.cjs', '0778f4f7995fe55d3dc37ad7f8386bd8a1c97372'),
     ('tests/main-v4-historical-adapter-boundary.cjs', 'ddc935096766936c3a55278e7014c09cca7f2e1d'),
     ('tests/main-v4-historical-action-identity.cjs', '87a2ac9f715046f2974e53a24c8abb7eb1441c42'),

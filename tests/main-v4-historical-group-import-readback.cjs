@@ -1,5 +1,5 @@
 'use strict';
-const A=require('node:assert/strict'),T=require('../group-settings-transfer.js'),fs=require('node:fs');
+const A=require('node:assert/strict'),T=require('../group-settings-transfer.js'),fs=require('node:fs'),vm=require('node:vm');
 const initial={keywordGroups:['old'],keywordBuiltinGroups:{a:'old'},customEngines:[],enabled:{keyword:['a'],design:[],reverse:['r']},reverseEngineOrder:['r'],reverseBrandOrder:['google','bing','yandex','pinterest'],preferredReverseEngines:{google:'google-lens',bing:'bing-visual',yandex:'yandex-kz',pinterest:'pinterest-lens'}};
 const next={...initial,keywordGroups:['new'],keywordBuiltinGroups:{a:'new'}};
 const key='lastGroupImportSnapshot';
@@ -53,23 +53,33 @@ console.log('PASS actual options import waits for verified snapshot and config b
  console.log('PASS malformed custom-site storage is detected without converting it to an empty persisted list');
  const restoreStart=source.indexOf('async function restoreLastGroupImportSnapshot('),restoreEnd=source.indexOf('\nasync function refreshGroupSettingsRecoveryControls(',restoreStart);
  A.ok(restoreStart>=0&&restoreEnd>restoreStart,'explicit previous-import restore helper is present');
+ const preferredStart=source.indexOf('function preferredReverseEnginesFor('),preferredEnd=source.indexOf('\nfunction samePreferredReverseEngines(',preferredStart);
+ A.ok(preferredStart>=0&&preferredEnd>preferredStart,'preferred-engine derivation helper is present');
+ const preferredSource=source.slice(preferredStart,preferredEnd);
+ const engineContext={};vm.createContext(engineContext);
+ vm.runInContext(read('engines.js'),engineContext,{filename:'engines.js'});
+ vm.runInContext(read('reverse-brand-order.js'),engineContext,{filename:'reverse-brand-order.js'});
+ const engineCatalog=vm.runInContext('ENGINE_CATALOG',engineContext);
+ const reverseBrand=engineContext.JingSouReverseBrand;
+ const makeRestore=storage=>new Function('chrome','navigator','JingSouGroupTransfer','groupBuiltinIds','JingSouReverseBrand','ENGINE_CATALOG',
+  preferredSource+'\n'+source.slice(restoreStart,restoreEnd)+'\nreturn restoreLastGroupImportSnapshot;')(
+   {storage:{local:storage}},{locks:{request:async(_name,fn)=>fn()}},T,()=>[],reverseBrand,engineCatalog);
  const engine=(id,name)=>({id,name,category:'keyword',mode:'keyword',color:'#64748b',template:'https://example.com/search?q={query}'});
- const previous={keywordGroups:['旧分组'],keywordBuiltinGroups:{},customEngines:[engine('custom-before','旧网站')],enabled:{keyword:[],design:[],reverse:[]},reverseEngineOrder:[],hiddenEngineKeys:[]};
  const current={keywordGroups:['新分组'],keywordBuiltinGroups:{},customEngines:[engine('custom-current','当前网站')],enabled:{keyword:[],design:[],reverse:[]},reverseEngineOrder:[],hiddenEngineKeys:[]};
  const disk={...structuredClone(current),lastGroupImportSnapshot:{at:123,data:structuredClone(previous)}};
  const storage={get:async keys=>Object.fromEntries(keys.filter(k=>Object.prototype.hasOwnProperty.call(disk,k)).map(k=>[k,structuredClone(disk[k])])),
   set:async value=>Object.assign(disk,structuredClone(value))};
- const restore=new Function('chrome','navigator','JingSouGroupTransfer','groupBuiltinIds',source.slice(restoreStart,restoreEnd)+'\nreturn restoreLastGroupImportSnapshot;')(
-  {storage:{local:storage}},{locks:{request:async(_name,fn)=>fn()}},T,()=>[]);
- const restored=await restore();
+ const restore=makeRestore(storage); const restored=await restore();
  A.equal(restored.next.customEngines[0].id,'custom-before');
  A.equal(disk.customEngines[0].id,'custom-before');
  A.equal(disk.keywordGroups[0],'旧分组');
+  A.deepEqual(disk.preferredReverseEngines,{google:'google-lens',bing:'bing-visual',yandex:'yandex-kz',pinterest:'pinterest-lens'},'restore derives preferred mirror from canonical engine order instead of stale snapshot metadata');
  A.equal(disk.lastGroupImportSnapshot.data.customEngines[0].id,'custom-current','pre-restore current state becomes a new rollback snapshot');
  const writesBefore=JSON.stringify(disk);
- const noBackupRestore=new Function('chrome','navigator','JingSouGroupTransfer','groupBuiltinIds',source.slice(restoreStart,restoreEnd)+'\nreturn restoreLastGroupImportSnapshot;')(
-  {storage:{local:{get:async keys=>Object.fromEntries(keys.filter(k=>Object.prototype.hasOwnProperty.call(disk,k)&&k!=='lastGroupImportSnapshot').map(k=>[k,structuredClone(disk[k])])),set:async value=>Object.assign(disk,structuredClone(value))}}},
-  {locks:{request:async(_name,fn)=>fn()}},T,()=>[]);
+ const noBackupRestore=makeRestore({
+  get:async keys=>Object.fromEntries(keys.filter(k=>Object.prototype.hasOwnProperty.call(disk,k)&&k!=='lastGroupImportSnapshot').map(k=>[k,structuredClone(disk[k])])),
+  set:async value=>Object.assign(disk,structuredClone(value))
+ });
  await A.rejects(noBackupRestore(),/LAST_GROUP_IMPORT_SNAPSHOT_UNAVAILABLE/);
  A.equal(JSON.stringify(disk),writesBefore,'missing recovery snapshot must not write any settings');
  console.log('PASS explicit previous-import website recovery and rollback snapshot');
