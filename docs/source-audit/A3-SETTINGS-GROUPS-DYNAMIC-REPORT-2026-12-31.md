@@ -6,11 +6,13 @@
 - status: PATCH_READY
 - source_branch: `work/a3-settings-groups-20261231-v3`
 - source_parent_before_patch: `6c4877d5712e2423dd3e59bfe03261b06a673c87`
+- latest_verified_source_head_before_report_identity_refresh: `29d22d11001bc61f527d182e82b32059d525caf7`
 - A3 original implementation head: `7169a726cf23813052beae9b4417f4f0bb687383`
 - A2 integrated head: `87b883cbb56b971bcc1a2c94e9d7ac03980fe97d`
 - A2 source merge commit retained in A3 history: `6c4877d5712e2423dd3e59bfe03261b06a673c87`
-- patched source blob (`engines.js`): `b3757c4e449cea5a107dbeb0c43fea3069bee347`
-- regression test blob (`tests/a3-settings-group-migration.cjs`): `a4e23614b2d4de6fb638dc04a26ced57b1ba6a93`
+- latest patched source blob (`engines.js`): `9e28602b2084dc538666b816b8623f3aa87cce71`
+- latest settings page blob (`options.js`): `b45da22625c23dad74d7c1e2b4d688cbcc6a281c`
+- latest regression test blob (`tests/a3-settings-group-migration.cjs`): `c70b6390ed9c249f9891f494aacf4baf4f2ebfaa`
 - Software Development Audit Skill: V1.13.2, main commit `3fabb95023430edaa2803cde402f1ed9df1ea0b3`
 - NEW_ANTI_PATTERN: NONE
 
