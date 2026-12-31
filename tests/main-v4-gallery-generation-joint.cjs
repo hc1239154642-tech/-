@@ -50,7 +50,7 @@ async function exercise(G,B,A){
  });
  for(const variant of ['unchanged','generation','second-response-generation','second-response-task','late-error','cancel-selection'])await t('existing collection '+variant,async()=>{
   const state=base(),summary={textContent:'initial'},first=deferred(),second=deferred(),messages=[],set=new Set();
-  const fn=compile(cut(G,'async function collectExistingEngineFromGallery(','// Retry uses the original group'),'collectExistingEngineFromGallery',{state,$:()=>summary,engineResultCollecting:set,continuationPort:null,continuationBatch:null,requestGalleryContinuation:()=>{},window:{prompt:()=>variant==='cancel-selection'?null:'1'},chrome:{runtime:{sendMessage:m=>{messages.push(m);return messages.length===1?first.promise:second.promise}}}});
+  const fn=compile(cut(G,'async function collectExistingEngineFromGallery(','// Retry uses the original group'),'collectExistingEngineFromGallery',{state,$:()=>summary,isCustomReverseEngine:()=>false,engineResultCollecting:set,continuationPort:null,continuationBatch:null,requestGalleryContinuation:()=>{},window:{prompt:()=>variant==='cancel-selection'?null:'1'},chrome:{runtime:{sendMessage:m=>{messages.push(m);return messages.length===1?first.promise:second.promise}}}});
   const run=fn(E,false);
   if(variant==='late-error'){
    await flushUntil(()=>messages.length===1);state.taskCreatedAt=2;summary.textContent='new';first.reject(Error('old error'));
