@@ -296,3 +296,5 @@
 
 #engineStrip .engine-unified-groups{margin-top:7px;padding-top:5px;border-top:1px solid var(--line)}
 #engineStrip .engine-unified-groups-heading{margin:2px 0 5px;color:var(--muted);font-size:11px;font-weight:650}
+
+#engineStrip .engine-folder-note{margin:7px 9px;padding:6px 8px;border-radius:6px;background:var(--surface-soft);color:var(--muted);font-size:11px}
