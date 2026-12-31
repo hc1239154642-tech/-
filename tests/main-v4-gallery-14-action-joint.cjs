@@ -113,7 +113,7 @@ async function exercise(s,html,css,A){
   handlers.click(event());env.state.taskCreatedAt=2;for(const fn of pending.values())fn();pending.clear();A.deepEqual(calls,[]);
   const candidateHandlers={},candidateButton={isConnected:true,addEventListener:(name,fn)=>{candidateHandlers[name]=fn;}};
   bind(candidateButton,{id:'pending-design-site',category:'design',name:'Pending design',registryClass:'candidate',registryStatus:'pending-review',enabled:false,executable:false});
-  e=event({ctrlKey:true});candidateHandlers.contextmenu(e);A.deepEqual(calls[],[], 'pending candidate must stay non-collectable');
+  e=event({ctrlKey:true});candidateHandlers.contextmenu(e);A.deepEqual(calls,[], 'pending candidate must stay non-collectable');
   const legacyHandlers={},legacyButton={isConnected:true,addEventListener:(name,fn)=>{legacyHandlers[name]=fn;}};
   bind(legacyButton,{id:'legacy-design-query',category:'design',name:'Legacy design query',mode:'keyword'});
   e=event({ctrlKey:true});legacyHandlers.contextmenu(e);A.deepEqual(calls,[['collect',false]],'legacy formal design query remains collectable');
