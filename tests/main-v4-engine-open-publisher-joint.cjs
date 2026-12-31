@@ -131,7 +131,7 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  A.match(source.slice(categoryStart,categoryStart+500),/categoryMode/);
  A.match(source,/engine\.category !== "reverse"\) return state\.engineCategory==="reverse"\?"":state\.searchValue/);
  A.match(source,/async function openEngineGroup\(name,items\)/,'group action is independently available');
- const groupHandler=source.match(/openButton\.addEventListener\('click',event=>\{([\\s\\S]*?)\}\);/);
+ const groupHandler=source.match(/openButton\.addEventListener\('click',event=>\{([\s\S]*?)\}\);/);
  A.ok(groupHandler,'group action keeps its own click listener separate from tile gestures');
  A.match(groupHandler[1],/event\.preventDefault\(\);event\.stopPropagation\(\)/,'group action suppresses summary/default propagation');
  A.match(groupHandler[1],/!sourceConsoleGroupsReady/,'group action refuses stale DOM while the gallery is refreshing');
