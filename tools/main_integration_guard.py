@@ -581,7 +581,7 @@ AUTHORIZED = {
         'after': ('100644', '4f5b21b38023aa999dbab0e757590204f4062c45'),
         'tests': [
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '809bf25792c2a379943f7c83471da9cec1e6d62c')},
-            {'path': 'tests/main-v4-gallery-generation-joint.cjs', 'blob': ('100644', '48f2a4d6982d23367dd5a5f3f4ebcb199166bdc6')},
+            {'path': 'tests/main-v4-gallery-generation-joint.cjs', 'blob': ('100644', '7371687ca291b86df1813d328aa7c8ec742193fa')},
         ],
     },
     'gallery-hd-background.js': {
@@ -1487,9 +1487,9 @@ AUTHORIZED = {
     },
     'tests/v4-imu-discovery-dom.py': {
         'before': ('100644', '273481ad2414b964fde657c086fb0dc4c0110d3e'),
-        'after': ('100644', '17947430ed943a71949511a64483a6700b1584e2'),
+        'after': ('100644', '98ff8b5c7efce7de2134d8058fa3e0873ffbaa80'),
         'test': 'tests/v4-imu-discovery-dom.py',
-        'test_blob': ('100644', '17947430ed943a71949511a64483a6700b1584e2'),
+        'test_blob': ('100644', '98ff8b5c7efce7de2134d8058fa3e0873ffbaa80'),
 
 
 
@@ -1867,9 +1867,9 @@ AUTHORIZED = {
     },
     'tests/v4-builtin-management-dom.py': {
         'before': ('100644', '1a5ec83d819fc5fac11ec5c6615d1027417f34cb'),
-        'after': ('100644', '523adcfa6a6f5d51bf65c66b21c0d9713b7bac78'),
+        'after': ('100644', '73715a25f2153e0064ab6b65872ea150194933cb'),
         'test': 'tests/v4-builtin-management-dom.py',
-        'test_blob': ('100644', '523adcfa6a6f5d51bf65c66b21c0d9713b7bac78'),
+        'test_blob': ('100644', '73715a25f2153e0064ab6b65872ea150194933cb'),
 
 
 
@@ -1885,7 +1885,7 @@ AUTHORIZED = {
         'before': ('100644', '64eb0b41700336e1d76016743b361bfec363a1c7'),
         'after': ('100644', '4aee8ded428bc4ecf995a62a1ae8cb1aec5ffb80'),
         'test': 'tests/v4-builtin-management-dom.py',
-        'test_blob': ('100644', '523adcfa6a6f5d51bf65c66b21c0d9713b7bac78'),
+        'test_blob': ('100644', '73715a25f2153e0064ab6b65872ea150194933cb'),
     },
     'group-settings-transfer.js': {
         'before': ('100644', '15bb65aea7c443259fecf671c208177012148627'),
@@ -2035,7 +2035,7 @@ AUTHORIZED = {
             {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '0c2b2680fa0cc7529409d20231c5b4cfa463ee09')},
             {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', 'af1974fe8750322446213a96ade74b38f20a392e')},
             {'path': 'tests/main-v4-reverse-engine-order-sync.cjs', 'blob': ('100644', '4900ecb6ba62934c3e5939401f1fc1e3a3376343')},
-            {'path': 'tests/v4-builtin-management-dom.py', 'blob': ('100644', '523adcfa6a6f5d51bf65c66b21c0d9713b7bac78')},
+            {'path': 'tests/v4-builtin-management-dom.py', 'blob': ('100644', '73715a25f2153e0064ab6b65872ea150194933cb')},
             {'path': 'tests/a3-settings-group-migration.cjs', 'blob': ('100644', '15acc478d1081ad7baabe8de7580ad5d8d919ac2')},
         ],
     },
@@ -3700,7 +3700,7 @@ PINNED_FILES = (
     ('tests/main-v4-four-panel-product-dom.py', 'dc6896025cb3475802aa5469ae166b0181d54c31'),
     ('tests/main-v4-gallery-14-action-joint.cjs', 'b63a94fa318ddbbf5187af90283b00fb9dc777bb'),
     ('tests/main-v4-gallery-close-reopen.cjs', 'c855ec0e45ec8a97a511d751306f9fab7a4601a9'),
-    ('tests/main-v4-gallery-generation-joint.cjs', '48f2a4d6982d23367dd5a5f3f4ebcb199166bdc6'),
+    ('tests/main-v4-gallery-generation-joint.cjs', '7371687ca291b86df1813d328aa7c8ec742193fa'),
     ('tests/main-v4-gallery-keyword-learner-joint.cjs', 'adaa767adb98942842cf7e13d908f5306639c1f5'),
     ('tests/main-v4-gallery-writer-generation-alias.cjs', '8acebd01ed4ebb7f0147ed0b5052c86e7dd43394'),
     ('tests/main-v4-hidden-selection-scope.cjs', '7136fd5fde81d5a03950bfa3161c59f4596d2b78'),
