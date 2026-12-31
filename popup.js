@@ -2,7 +2,7 @@ const state = { imageInputRevision:0, loadingImage:false, keywordReferenceSource
 const historySelection = new Set();
 let historyRangeAnchor=null;
 const $ = (selector) => document.querySelector(selector);
-const $ = (selector) => [...document.querySelectorAll(selector)];
+const $$ = (selector) => [...document.querySelectorAll(selector)];
 
 function popupResourceCategory(engine){
   const ordered=globalThis.JingSouKeywordGroupOrder?.categoryOf?.(engine);
