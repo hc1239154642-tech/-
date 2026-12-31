@@ -1036,7 +1036,7 @@ async function removeKeywordGroup(path){
  }));
 }
 function isKeywordBuiltinId(id){
- return builtinManagementCatalog().some(engine=>engine.id===id&&["reverse","keyword"].includes(engine.category));
+ return builtinManagementCatalog().some(engine=>engine.id===id&&["reverse","keyword"].includes(JingSouResourceCategoryMigration.canonicalCategory(engine.category)));
 }
 function keywordGroupCatalog(){
  return [...ENGINE_CATALOG,...customEngines,
