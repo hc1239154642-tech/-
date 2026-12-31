@@ -35,6 +35,7 @@ A2 最新 helper 已能把旧的纯人工 assist 自定义网站从 `design` 归
 - 旧 `enabled.design` 按实际 ID 身份分流：assist reverse → `enabled.reverse`；关键词模板/未知旧设计项 → `enabled.keyword`。
 - 修正此前部分迁移导致的 assist ID 已落入 `enabled.keyword` 的情况。
 - 反向搜图品牌/引擎排序保存路径同时归一化 `customEngines` 与 `enabled`，并按 canonical reverse 类别构建 live 列表，避免旧 assist 入口在保存排序时被漏掉或写回错误类别。
+- 原始存储快照导入也经同一 canonical normalizer；已验证纯人工 assist 在 raw snapshot 中保留 reverse 类别与 reverse enabled 状态。
 - 去重并剔除 pending candidate ID；保留原有 reverse 顺序；删除旧 `enabled.design` 键；不修改输入对象。
 - 缺少身份信息时仅对旧 design 未知 ID 采用兼容 keyword 默认，不把候选注册表中的待审核项启用。
 
@@ -48,6 +49,7 @@ A2 最新 helper 已能把旧的纯人工 assist 自定义网站从 `design` 归
 5. 配置 export → normalize/import → merge 后，assist 的 reverse 类别、reverse enabled 状态与品牌/引擎顺序保持。
 6. 本地配置写入、读回、回滚快照；注入部分写入失败后回滚；外部写入冲突不覆盖第三方数据。
 7. 反向排序保存路径的源码契约：必须把存储中的 customEngines 与 enabled 一起送入迁移 helper，排序列表使用 canonical reverse 类别。
+8. 原始存储快照导入将旧 assist + enabled.design 迁移到 reverse，并保留反向品牌/引擎顺序。
 7. 非 HTTPS assist 入口 fail closed。
 
 ## 4. 本轮验证证据与边界
@@ -60,7 +62,7 @@ A2 最新 helper 已能把旧的纯人工 assist 自定义网站从 `design` 归
 
 ## 5. 未完成的总集成门禁
 
-- A4/A5 分支仍需统一消费 A3 的 `keyword-group-order.js` 两分类 helper；不得保留旧 design 分类 helper 副本。
+- A4 当前 HEAD `eabdccce4bf598480966ef243bb732ca7862a636`、A5 当前 HEAD `6b19d5ec125b1f844c449928dd49055ff758fa0b` 的 `keyword-group-order.js` 仍为旧 Blob `a76dd6a4d5d8018d433b6ed6304b7e381e0cdb93`，无 `categoryOf`、无 A2 migration API；总集成须统一替换为 A3 两分类 helper Blob `e12a6768304bd13c8e7519c7f347ec7d00a92df2`。
 - 设置修改后弹窗/图库的实时排序同步仍需在总集成分支执行 storage-change 与 Chromium DOM 联测。
 - GitHub Actions / 完整仓库 CJS / Chromium：本轮未运行。
 - Windows Chrome / 真实站点 / 真实用户旧配置升级：本轮未运行。

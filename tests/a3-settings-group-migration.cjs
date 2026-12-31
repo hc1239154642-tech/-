@@ -18,6 +18,9 @@ for(const file of [
   vm.runInNewContext(fs.readFileSync(file,'utf8'),context,{filename:file});
 }
 const optionsSource=fs.readFileSync('options.js','utf8');
+A.match(optionsSource,/JingSouGroupTransfer\.normalize\(\{schema:JingSouGroupTransfer\.SCHEMA,data\},groupBuiltinIds\(\)\)/,'restore must pass historical snapshot through the canonical transfer normalizer');
+A.match(optionsSource,/commitLocalImport\(chrome\.storage\.local,current,next/,'restore must use the guarded transactional storage writer');
+
 A.match(optionsSource,/const canonicalSettings=JingSouResourceCategoryMigration\.normalizeSettings\(\{[\s\S]*?customEngines:Array\.isArray\(saved\.customEngines/,'reverse order save must migrate custom-engine identity with enabled state');
 A.match(optionsSource,/canonicalCategory\(e\.category\)==="reverse"/,'reverse ordering must use canonical category for legacy custom engines');
 const M=context.JingSouResourceCategoryMigration;
@@ -61,6 +64,24 @@ A.deepEqual(Array.from(imported.enabled.keyword),['legacy-keyword-site']);
 A.deepEqual(Array.from(imported.enabled.reverse),['google-lens','legacy-manual-assist','baidu']);
 A.ok(!Object.hasOwn(imported.enabled,'design'));
 
+const rawSnapshot=T.normalizeRawStorageSnapshot({
+  schema:'jingsou-raw-site-storage-snapshot-v1',
+  createdAt:'2026-12-31T12:00:00.000Z',
+  data:{
+    keywordGroups:['Manual group'],
+    keywordBuiltinGroups:{'v4-dreamstime':'Manual group'},
+    customEngines:[assist,keyword],
+    enabled:oldData.enabled,
+    reverseEngineOrder:oldData.reverseEngineOrder,
+    reverseBrandOrder:oldData.reverseBrandOrder,
+    preferredReverseEngines:oldData.preferredReverseEngines,
+    hiddenEngineKeys:[]
+  }
+},builtinIds);
+A.equal(rawSnapshot.customEngines.find(x=>x.id===assist.id).category,'reverse');
+A.deepEqual(Array.from(rawSnapshot.enabled.keyword),['legacy-keyword-site']);
+A.deepEqual(Array.from(rawSnapshot.enabled.reverse),['google-lens','legacy-manual-assist','baidu']);
+A.equal(rawSnapshot.includesReverse,true);
 const initial={
   keywordGroups:[],keywordBuiltinGroups:{},customEngines:[],
   enabled:{keyword:[],reverse:[]},
