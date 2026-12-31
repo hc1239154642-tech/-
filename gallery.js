@@ -920,6 +920,59 @@ async function renderSourceConsole() {
     box.append(...rowCards,...rowPanels);
     return box;
   }
+  function unifiedBrands(items){
+    const grouped=new Map();
+    // Preserve the already-computed brand order and each brand's configured
+    // regional engine order; do not sort or rebuild the catalog here.
+    for(const engine of items){
+      const name=jingsouEngineBrand(engine);
+      if(!grouped.has(name))grouped.set(name,[]);
+      grouped.get(name).push(engine);
+    }
+    const bar=document.createElement("div");
+    bar.className="engine-unified-bar";
+    bar.setAttribute("role","group");
+    bar.setAttribute("aria-label","按品牌排列的地区搜索引擎");
+    for(const [name,engines] of grouped){
+      const section=document.createElement("section");
+      section.className="engine-unified-brand";
+      section.dataset.brandName=name;
+      const heading=document.createElement("div");
+      heading.className="engine-unified-brand-heading";
+      const icon=jingsouEngineIcon(engines[0]);
+      if(icon){
+        const image=document.createElement("img");
+        image.className="engine-unified-brand-icon";
+        image.src=icon;image.alt="";
+        heading.append(image);
+      }else{
+        const fallback=document.createElement("span");
+        fallback.className="engine-unified-brand-fallback";
+        fallback.textContent=name.slice(0,1);
+        heading.append(fallback);
+      }
+      const label=document.createElement("span");
+      label.className="engine-unified-brand-label";
+      label.textContent=name;
+      heading.append(label);
+      const list=document.createElement("div");
+      list.className="engine-unified-engine-list";
+      for(const engine of engines){
+        const tile=makeTile(engine);
+        tile.classList.add("engine-unified-tile");
+        const identity=galleryRegionIdentity(engine);
+        const region=document.createElement("span");
+        region.className="engine-unified-region";
+        region.textContent=identity.region||"默认";
+        tile.append(region);
+        list.append(tile);
+      }
+      section.append(heading,list);
+      bar.append(section);
+    }
+    return bar;
+  }
+
   function folder(name,key,items,open){
     const row=document.createElement("div");row.className="engine-folder-row";
     const el=document.createElement('details');el.dataset.folder=key;el.className='engine-folder';el.open=isOpen(key,open);
@@ -932,7 +985,7 @@ async function renderSourceConsole() {
     title.addEventListener('click',()=>remember(key,!el.open));return row;
   }
 
-  if(mode==='flat')host.replaceChildren(grid(rows.filter(e=>matches(e))));else if(mode==='brand')host.replaceChildren(brands(rows.filter(e=>matches(e)),'brand'));else{
+  if(mode==='unified')host.replaceChildren(unifiedBrands(rows.filter(e=>matches(e))));else if(mode==='flat')host.replaceChildren(grid(rows.filter(e=>matches(e))));else if(mode==='brand')host.replaceChildren(brands(rows.filter(e=>matches(e)),'brand'));else{
     const groups=new Map((settings.keywordGroups||[]).map(name=>[name,[]]));for(const e of rows){const name=jingsouManagedSiteGroup(e,settings.keywordBuiltinGroups,ENGINE_CATALOG)||'未分组';if(!groups.has(name))groups.set(name,[]);if(matches(e,name))groups.get(name).push(e);}
     host.replaceChildren(...[...groups].filter(([,es])=>es.length).map(([name,es],i)=>folder(name,'group:'+name,es,i<2||es.some(e=>e.id===state.activeEngineId))));
   }
