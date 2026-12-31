@@ -8,21 +8,26 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
  "use strict";
  const DEFAULT_GROUP="未分组";
- function prepareCatalog(builtins,custom,categories=["keyword","design"]){
-  const valid=e=>e&&typeof e.id==="string"&&e.id.trim()&&typeof e.name==="string"&&e.name.trim()&&["reverse","keyword","design"].includes(e.category);
+ const normalizeCategory=value=>value==="design"?"keyword":value==="reverse"||value==="keyword"?value:null;
+ const normalizeEngine=engine=>engine&&typeof engine==="object"?{...engine,category:normalizeCategory(engine.category)}:null;
+ function prepareCatalog(builtins,custom,categories=["keyword"]){
+  const valid=e=>e&&typeof e.id==="string"&&e.id.trim()&&typeof e.name==="string"&&e.name.trim()&&
+   e.registryClass!=="candidate"&&e.registryStatus!=="pending-review"&&categories.includes(normalizeCategory(e.category));
   const seen=new Set(),result=[];
   for(const list of [builtins,custom]){
-   for(const e of Array.isArray(list)?list:[]){
+   for(const raw of Array.isArray(list)?list:[]){
+    const e=normalizeEngine(raw);
     if(!valid(e)||seen.has(e.id))continue;
     seen.add(e.id);
-    if(categories.includes(e.category))result.push(e);
+    result.push(e);
    }
   }
   return result;
  }
  function enabledForCatalog(catalog,saved,defaults){
   return new Set(catalog.filter(e=>{
-   const ids=Array.isArray(saved?.[e.category])?saved[e.category]:defaults?.[e.category];
+   const ids=e.category==="keyword"?(Array.isArray(saved?.keyword)?saved.keyword:(Array.isArray(saved?.design)?saved.design:(defaults?.keyword||defaults?.design))):
+    (Array.isArray(saved?.[e.category])?saved[e.category]:defaults?.[e.category]);
    return Array.isArray(ids)&&ids.includes(e.id);
   }).map(e=>e.id));
  }
@@ -36,7 +41,7 @@
    if(typeof name==="string"&&name.trim())entries.set(name.trim(),[]);
   }
   for(const engine of engines||[]){
-   if(!engine||!["reverse","keyword","design"].includes(engine.category))continue;
+   if(!engine||!normalizeCategory(engine.category))continue;
    const name=groupOf(engine,builtinGroups);
    if(!entries.has(name))entries.set(name,[]);
    entries.get(name).push(engine);
@@ -44,7 +49,7 @@
   return entries;
  }
  function visible(engines,builtinGroups,group){
-  if(!group)return (engines||[]).filter(e=>e&&["reverse","keyword","design"].includes(e.category));
+  if(!group)return (engines||[]).filter(e=>e&&normalizeCategory(e.category));
   return visible(engines,builtinGroups,"").filter(e=>groupOf(e,builtinGroups)===group);
  }
  function select(previous,ids,mode){
@@ -69,5 +74,5 @@
   const from=ids.indexOf(anchor),to=ids.indexOf(target);
   return from<0||to<0?[target]:ids.slice(Math.min(from,to),Math.max(from,to)+1);
  }
- return {DEFAULT_GROUP,prepareCatalog,enabledForCatalog,groupOf,groups,visible,select,range,intersect,boxIds};
+ return {DEFAULT_GROUP,normalizeCategory,prepareCatalog,enabledForCatalog,groupOf,groups,visible,select,range,intersect,boxIds};
 });
