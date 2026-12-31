@@ -3614,7 +3614,7 @@ PINNED_FILES = (
     ('tests/main-v4-product-recording-pause-dom.py', 'fd34c47077f5334597192bb781681b59b5c25171'),
     ('tests/main-v4-product-recording-pause.cjs', '816e3fa42a8e5087befdbf4b809cc56fd38fa234'),
     ('tests/main-v4-product-selected-search-context.cjs', 'f6dee9f062fca6f0c2183fe2c98443a839d90714'),
-    ('tests/main-v4-product-upload-ready.cjs', 'ae0676e33533a8ff71255b3fd6b6e486dced95a8'),
+    ('tests/main-v4-product-upload-ready.cjs', 'a6ee48d5485770ed883c1ca09f915e013540b103'),
     ('tests/main-v4-product-visual-batches.cjs', '3602e62ca5e383718c035c088ee9bdd67db4db4c'),
     ('tests/main-v4-provider-serialized-pixel-fence.cjs', 'a48740c263b0bc0a48f13ab8d27c8e88abab6441'),
     ('tests/main-v4-recording-control-guidance.cjs', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'),
