@@ -1,6 +1,6 @@
 'use strict';
 const A=require('node:assert/strict'),T=require('../group-settings-transfer.js'),fs=require('node:fs'),vm=require('node:vm');
-const initial={keywordGroups:['old'],keywordBuiltinGroups:{a:'old'},customEngines:[],enabled:{keyword:['a'],design:[],reverse:['r']},reverseEngineOrder:['r'],reverseBrandOrder:['google','bing','yandex','pinterest'],preferredReverseEngines:{google:'google-lens',bing:'bing-visual',yandex:'yandex-kz',pinterest:'pinterest-lens'}};
+const initial={keywordGroups:['old'],keywordBuiltinGroups:{a:'old'},customEngines:[],enabled:{keyword:['a'],design:[],reverse:['r']},reverseEngineOrder:['r'],reverseBrandOrder:['google','bing','yandex','pinterest'],preferredReverseEngines:{google:'google-lens-hk',bing:'bing-visual-uk',yandex:'yandex-tr',pinterest:'pinterest-lens-jp'}};
 const next={...initial,keywordGroups:['new'],keywordBuiltinGroups:{a:'new'}};
 const key='lastGroupImportSnapshot';
 const reorder=v=>Array.isArray(v)?v.map(reorder):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).reverse().map(k=>[k,reorder(v[k])])):v;
