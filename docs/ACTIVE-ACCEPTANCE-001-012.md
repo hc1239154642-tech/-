@@ -6204,3 +6204,12 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - **精确 Blob**：gallery.html `ff15006ba8f5ed173133d9ce928c7f601450b17b`；gallery.js `35aefeda3ae20dd1e3b7d3779f6be3fb2aaffd04`；gallery.css `702aef40e317a061e1a8ce127a9ff8f5858b8a9b`；tests/gallery-retry-queue.cjs `39a66ef2e01fdc0ba15aacf1b7a5c3c6c4a02677`。
 - **测试边界**：已增加静态 DOM/状态契约断言；当前会话没有仓库本地 shell/浏览器执行环境，尚未在本地运行 CJS、Chromium 或真实 Windows Chrome。必须等待最新 HEAD 的 Guard / CI 结果；CI 通过也不替代 Windows 实机视觉与交互验收。
 - **准入状态**：SOURCE_PATCHED / GUARD_PIN_UPDATED / TEST_ADDED / CI_PENDING / WINDOWS_CHROME_PENDING。PR #102 保持 Draft，不打包、不合并、不发布。
+
+
+## 2026-12-31｜GALLERY-HORIZONTAL-UNIFIED-BRAND-BAR-01（集中整改中）
+- **基线与范围**：从当前 main `800ab240751f877718022d1273db9e951ed6a878` 建立独立分支 `fix/gallery-horizontal-engine-bar-20261231`；PR #114 已合并，继承其图库分组批量搜索与 Yandex KZ 异步上传修复，不重做、不覆盖。Manifest 继续保持 4.0.0.28。
+- **用户需求**：在图库左侧搜索引擎入口区增加默认横向统一品牌栏，先按现有品牌排序，再按品牌内地区引擎顺序排列；同时保留原“按分组 / 当前任务或已启用 / 按品牌 / 平铺”模式、类别筛选、网站分组勾选与批量派发、启用状态、筛选/双击打开/右键重搜/续采手势。
+- **实施约束**：新视图仅消费 `state.engineCatalog` 已按 `reverseBrandOrder` / `reverseEngineOrder` 排序的 rows；按首次出现顺序分组，不二次排序；每个地区入口复用 `makeTile()` 与 `bindEngineTileGestures()`，不新增搜索执行器、不改变派发参数/存储键/启用状态。
+- **Bing / Google 证据纠正**：用户确认 Bing 图片搜索实际正常，故不把 Document 变化单独记作最终失败，也不修改其上传/搜索行为。Google 图片已到确认窗口，用户确认后进入 Lens 结果页；当前 `search-result-readiness.js` 已允许 `google.com/search` 的唯一 `vsrid` 路由标记，本批增加脱敏 `udm=lens_u` + `vsrid` 回归样例；不自动点击用户确认，不把 FILE_SET 误记为网站接受。
+- **验证状态**：源码与自动化测试接线待本 PR 精确 HEAD CI；Windows Chrome 真实视觉/交互验收仍 NOT_RUN。Yandex KZ 修复以 PR #114 已合并实现为基线，不重复修改。
+- **Skill 预检**：Software Development Audit Skill V1.13.2 / main commit `3fabb95023430edaa2803cde402f1ed9df1ea0b3`；命中 ANTI-START-20/23/26/28/29、ANTI-FAIL-20/21/23；采用精确基线、旧入口功能守恒、任务/引擎身份不变、独立排序真值和现有测试复用；NEW_ANTI_PATTERN=NONE。
