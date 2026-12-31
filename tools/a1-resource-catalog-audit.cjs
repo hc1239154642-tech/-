@@ -147,7 +147,8 @@ const researchOnly = registry.excludedResearch.map(row => ({
   classification: 'research-only; excluded from 145 management rows'
 }));
 const dreamstime = pending.find(row => row.id === 'v4-dreamstime');
-const dreamstimeSource = (context.V4VisualCandidates || []).find(row => row.id === 'v4-dreamstime');
+const completeCandidateCatalog = context.V4CandidatesN.catalog(context.V4VisualCandidates, context.V4Expansion);
+const dreamstimeSource = completeCandidateCatalog.find(row => row.id === 'v4-dreamstime');
 if (!dreamstimeSource ||
     !/自动分类/.test(String(dreamstimeSource.note || '')) ||
     !/对象检测/.test(String(dreamstimeSource.note || '')) ||
