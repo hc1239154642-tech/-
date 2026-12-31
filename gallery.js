@@ -1621,7 +1621,7 @@ function taskContinuationEngines(){
  const catalog=state.engineCatalog||ENGINE_CATALOG;
  const eligible=e=>ids.has(e.id)&&["reverse","keyword"].includes(normalizeGalleryTaskCategory(e.category))&&
   e.registryClass!=="candidate"&&e.registryStatus!=="pending-review"&&!isCustomReverseEngine(e);
- return {engines:catalog.filter(eligible),skipped:[...ids].filter(id=>!catalog.some(eligible))};
+ return {engines:catalog.filter(eligible),skipped:[...ids].filter(id=>!catalog.some(engine=>engine.id===id&&eligible(engine)))};
 }
 async function continueTaskEngines(){
  if(stopGalleryContinuation())return;
