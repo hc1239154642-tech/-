@@ -46,6 +46,11 @@ const sourceBlobs = Object.fromEntries(sources.map(file => [
   file, execFileSync('git', ['hash-object', file], { cwd: root, encoding: 'utf8' }).trim()
 ]));
 const baselineCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+const previousMatrix = check && fs.existsSync(jsonPath)
+  ? JSON.parse(fs.readFileSync(jsonPath, 'utf8')) : null;
+if (check && !previousMatrix) throw new Error('A1 matrix is missing; generate it before --check');
+const reportBaselineCommit = previousMatrix?.audit?.baselineCommit || baselineCommit;
+const reportGeneratedAt = previousMatrix?.audit?.generatedAt || new Date().toISOString();
 const inferRegion = name => {
   const match = String(name || '').match(/[·・]([^（(]+)/);
   return match ? match[1].trim() : '';
@@ -162,8 +167,8 @@ const matrix = {
   audit: {
     task: 'A1',
     mode: 'read-only-source-audit',
-    baselineCommit,
-    generatedAt: new Date().toISOString(),
+    baselineCommit: reportBaselineCommit,
+    generatedAt: reportGeneratedAt,
     sourceBlobs,
     manualTests: 'NOT_RUN',
     windowsChrome: 'NOT_RUN'
@@ -188,7 +193,7 @@ const lines = [
   '# A1 资源分类与数据迁移审计',
   '',
   '- 审计类型：只读源码审计；本工具不会修改业务源码。',
-  '- 当前生成基线：' + baselineCommit,
+  '- 当前生成基线：' + reportBaselineCommit,
   '- 机器可读逐项矩阵：[A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json](A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json)',
   '',
   '## 数量核对',
