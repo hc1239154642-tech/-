@@ -51,19 +51,7 @@ jobs:
           repo = os.environ["GITHUB_REPOSITORY"]
           requested = (os.environ.get("INPUT_SHA") or "").strip()
           event_sha = os.environ["EVENT_SHA"].strip()
-          # PR #114 is the explicitly merged batch whose TEST-ONLY package is
-          # being produced. Never infer a source from an arbitrary branch tip.
-          pr = get("/pulls/114")
-          if pr.get("state") != "closed" or not pr.get("merged_at"):
-              raise SystemExit("PACKAGE_BLOCKED: PR #114 is not merged")
-          merged_sha = pr.get("head", {}).get("sha", "").strip()
-          merge_sha = pr.get("merge_commit_sha", "").strip()
-          sha = requested or merged_sha
-          if sha != merged_sha:
-              raise SystemExit("PACKAGE_BLOCKED: requested source is not the exact merged PR #114 head")
           token = os.environ["GH_TOKEN"]
-          if len(sha) != 40 or any(c not in "0123456789abcdef" for c in sha):
-              raise SystemExit("PACKAGE_BLOCKED: invalid exact source SHA")
 
           headers = {
               "Accept": "application/vnd.github+json",
@@ -78,6 +66,19 @@ jobs:
               )
               with urllib.request.urlopen(request, timeout=30) as response:
                   return json.loads(response.read().decode("utf-8"))
+
+          # PR #114 is the explicitly merged batch whose TEST-ONLY package is
+          # being produced. Never infer a source from an arbitrary branch tip.
+          pr = get("/pulls/114")
+          if pr.get("state") != "closed" or not pr.get("merged_at"):
+              raise SystemExit("PACKAGE_BLOCKED: PR #114 is not merged")
+          merged_sha = pr.get("head", {}).get("sha", "").strip()
+          merge_sha = pr.get("merge_commit_sha", "").strip()
+          sha = requested or merged_sha
+          if sha != merged_sha:
+              raise SystemExit("PACKAGE_BLOCKED: requested source is not the exact merged PR #114 head")
+          if len(sha) != 40 or any(c not in "0123456789abcdef" for c in sha):
+              raise SystemExit("PACKAGE_BLOCKED: invalid exact source SHA")
 
           required_checks = (
               "initial-v4-admission",
