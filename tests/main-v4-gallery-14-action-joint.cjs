@@ -111,8 +111,12 @@ async function exercise(s,html,css,A){
   e=event();handlers.contextmenu(e);A.equal(e.prevented,true);A.deepEqual(calls,[['retry']]);calls.length=0;
   e=event({shiftKey:true,ctrlKey:true});handlers.click(e);A.equal(e.prevented,true);A.deepEqual(calls,[]);
   handlers.click(event());env.state.taskCreatedAt=2;for(const fn of pending.values())fn();pending.clear();A.deepEqual(calls,[]);
-  const designHandlers={},designButton={isConnected:true,addEventListener:(name,fn)=>{designHandlers[name]=fn;}};
-  bind(designButton,{id:'design-site',category:'design',name:'Design'});e=event({ctrlKey:true});designHandlers.contextmenu(e);A.deepEqual(calls,[]);
+  const candidateHandlers={},candidateButton={isConnected:true,addEventListener:(name,fn)=>{candidateHandlers[name]=fn;}};
+  bind(candidateButton,{id:'pending-design-site',category:'design',name:'Pending design',registryClass:'candidate',registryStatus:'pending-review',enabled:false,executable:false});
+  e=event({ctrlKey:true});candidateHandlers.contextmenu(e);A.deepEqual(calls[],[], 'pending candidate must stay non-collectable');
+  const legacyHandlers={},legacyButton={isConnected:true,addEventListener:(name,fn)=>{legacyHandlers[name]=fn;}};
+  bind(legacyButton,{id:'legacy-design-query',category:'design',name:'Legacy design query',mode:'keyword'});
+  e=event({ctrlKey:true});legacyHandlers.contextmenu(e);A.deepEqual(calls,[['collect',false]],'legacy formal design query remains collectable');
  });
  // Unified horizontal brand rail: preserve configured brand/region order
  // and reuse the exact existing engine tile gesture/status implementation.
