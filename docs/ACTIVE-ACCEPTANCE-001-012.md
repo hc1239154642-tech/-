@@ -1,3 +1,8 @@
+## 2026-12-31｜GROUP-ORDER-TEST-USES-STABLE-CATALOG
+
+- 回归夹具复核：popup group helper 必须从稳定的内置 catalog + state.customEngines + builtin assignment 推导隐式组顺序；显示中的 engines 列表可按筛选/品牌排序变化，不应作为补齐组顺序的来源。已调整夹具：反转当前显示行顺序，但将 custom groupPath 放入 state.customEngines，验证弹窗仍按 canonical group order 展示。
+- 不改生产算法；修正测试输入以模拟真实数据通道。状态：TEST_FIXTURE_ALIGNED / EXACT_HEAD_CI_PENDING。
+
 ## 2026-12-31｜BULK-SORT-FOUR-ACTION-REGRESSION
 
 - 增加四个批量排序动作的独立回归：置顶/置底调用 moveSelectedWithinBrands；上移/下移调用 shiftSelectedWithinBrands；多品牌选中时各自在本品牌边界内移动，不跨品牌、不改启用状态。
