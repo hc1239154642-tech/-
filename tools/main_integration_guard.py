@@ -1798,9 +1798,9 @@ AUTHORIZED = {
     },
     'tests/v4-builtin-management-dom.py': {
         'before': ('100644', '1a5ec83d819fc5fac11ec5c6615d1027417f34cb'),
-        'after': ('100644', 'd94e1ebbdad5d5eb86de99dd4f35db6a5d091822'),
+        'after': ('100644', 'ab111a229a017c3c7c7395b87e1e8f3da37072c4'),
         'test': 'tests/v4-builtin-management-dom.py',
-        'test_blob': ('100644', 'd94e1ebbdad5d5eb86de99dd4f35db6a5d091822'),
+        'test_blob': ('100644', 'ab111a229a017c3c7c7395b87e1e8f3da37072c4'),
 
 
 
@@ -1816,7 +1816,7 @@ AUTHORIZED = {
         'before': ('100644', '64eb0b41700336e1d76016743b361bfec363a1c7'),
         'after': ('100644', '4aee8ded428bc4ecf995a62a1ae8cb1aec5ffb80'),
         'test': 'tests/v4-builtin-management-dom.py',
-        'test_blob': ('100644', 'd94e1ebbdad5d5eb86de99dd4f35db6a5d091822'),
+        'test_blob': ('100644', 'ab111a229a017c3c7c7395b87e1e8f3da37072c4'),
     },
     'group-settings-transfer.js': {
         'before': ('100644', '15bb65aea7c443259fecf671c208177012148627'),
