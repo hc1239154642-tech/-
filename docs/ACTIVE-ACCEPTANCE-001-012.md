@@ -7,15 +7,16 @@
 - **验收边界**：此记录仅代表用户提供的未登录页面 DOM 证据及源码静态对照，不代表已登录页面、其他区域 Google 域名、真实 Windows Chrome 文件交接或 Lens 结果采集已通过。PR #116 的最终自动化检查正在针对最新 Guard/测试 SHA 重跑。
 
 ## 2026-12-31｜BING-GOOGLE-YANDEX-KZ-RECOVERY-01（自动化准入通过，待合并/实机）
-- **精确基线**：从 main `322494bc2e0ca50600f5263a5420cb713bb9ec35` 建立独立分支 `fix/bing-google-yandexkz-recovery-20261231`，继承 PR #115 已合并的图库横向品牌栏；Manifest 保持 `4.0.0.28`。PR #116 当前 HEAD `5dbb1ee5cd5cf2020b5359b1994ec203e9e94aab`，尚未合并。
+- **精确基线**：从 main `322494bc2e0ca50600f5263a5420cb713bb9ec35` 建立独立分支 `fix/bing-google-yandexkz-recovery-20261231`，继承 PR #115 已合并的图库横向品牌栏；Manifest 保持 `4.0.0.28`。PR #116 当前 HEAD `d64b121298c3e245a73ce123b24d54d00bac9638`，尚未合并。
+- **Google DOM 增量证据**：已把用户提供的未登录官方 DOM（R5mgy 相机入口、QdEQIc 弹窗、tAPGc 文件触发器）纳入 `tests/main-v4-visual-entry-completeness.cjs` 和 Guard pin；弹窗片段未包含实际 file input 或文件选择后的确认按钮节点，因此仍不推测确认 selector、不自动点击。
 - **Bing 修正**：保留正常视觉搜索路由和结果证据校验；read-only recovery 仅在 pending/current URL 已被识别为 Bing 视觉结果路由时做有界导航等待。无关 pending URL 仍拒绝；结果采集开始后的同 URL Document 身份替换仍严格拒绝，不把 Document 变化本身误判成 Bing 上传/搜索失败，也不改上传或搜索行为。
 - **Google Lens 修正**：确认窗口上传状态 FILE_SET 不等于网站接受；保留用户在 Google 确认窗口的确认操作，扩展确认后的 `google.com/search?udm=lens_u&vsrid=...` Lens 路由识别，`vsrid` 必须唯一；当 URL 携带 `udm` 时只允许 Lens surface（`lens_u` 或既有 `26` 变体）。不使用未经实测的按钮 selector 自动点击，确认后由有界等待识别路由，再按绑定 Document 采集结果图。
 - **Yandex KZ 修正**：新增精确 `yandex.kz/www.yandex.kz` 反向搜图入口识别；页面处于 loading 但主 Document 已 interactive 且 body 存在时，先绑定真实 Document，不再要求异步 CBIR 文件控件先出现；随后仍由原 upload-runtime 等待延迟控件。Document 等待上限 60 秒；不猜测 Document、不提前写文件、不盲点。Yandex TR 原路径与输入身份合同保留。
 - **测试夹具整改**：首轮 CJS 暴露三个源代码抽取夹具未注入 KZ 专用依赖：`m148-yandex-tr-recovery-gallery-contract.cjs`、`r15-s57-s63-unified.cjs`、`main-v4-product-upload-ready.cjs`（后者包含独立 direct-lane VM context）。已逐一补齐隔离 stub；没有放宽 TR、队列、Document 或错误路由断言。后续完整 CJS 差分达到 394/394。
 - **PR #116 最终精确 HEAD 自动化验证**：
-  - Workflow Syntax Audit Run `52911557383` — SUCCESS（actionlint）。
-  - Main V4 Initial Integration Admission Run `52911557403` / Job `163810020974` — SUCCESS；CJS merge-checkout HEAD `08348b8602379cfd9fd64bf34631a13edbb870a7`，394/394 PASS、0 FAIL、0 missing；CJS Artifact `18308426332`；Main V4 evidence Artifact `18308580254`。17 项 Python DOM、Native Chromium 文件身份/历史事务/图库身份、B05/B06、八阶段集成均通过。
-  - Download Evidence Consistency Regression Run `52911557408` — 两个 Job SUCCESS：Seven-page V4 UI/offline DOM `163810875405`；download-evidence-regression `163810875679`。
+  - Workflow Syntax Audit Run `52913205961` — SUCCESS（actionlint）。
+  - Main V4 Initial Integration Admission Run `52913206047` / Job `163815381879` — SUCCESS；CJS merge-checkout HEAD `f6beb514a0d83520a9a6753bc64fa0f23d29484b`，394/394 PASS、0 FAIL、0 missing；CJS Artifact `18307803023`；Main V4 evidence Artifact `18308691583`。17 项 Python DOM、Native Chromium 文件身份/历史事务/图库身份、B05/B06、八阶段集成均通过。
+  - Download Evidence Consistency Regression Run `52913205969` — 两个 Job SUCCESS：Seven-page V4 UI/offline DOM `163815791378`；download-evidence-regression `163815791745`。
 - **TEST-ONLY 包准入**：已同步更新 `.github/workflows/browser-test-package.yml` 与其合同测试，包准入只绑定 PR #116 的精确 merged PR source HEAD，必须通过 initial-v4-admission、download-evidence-regression、Seven-page UI/offline DOM 和 actionlint 的 exact-head check-runs；PR 合并到 main 后由 workflow 文件 push 触发 TEST-ONLY 包构建。尚未合并，当前未生成测试包；不使用 PR #114/#115 旧包代替。
 - **真实验收边界**：Windows Chrome 真实宿主与 Bing/Google/Yandex KZ 外站实测仍 NOT_RUN；UI 人工视觉签收 NOT_RUN。上述均为 CI/CJS/离线 Chromium 证据，不能写成真实站点或宿主通过。没有发布正式版本。
 - **失败/回退检查**：仅修改 `background.js`、`adapters/read-recovery.js`、`search-result-readiness.js` 及对应测试/准入文件；不改变多引擎派发、启用状态、图库布局、持久化键或任务身份。若 KZ 页面未达 interactive/body 条件则 fail closed；若 Bing pending route 不被识别或 Document 在采集后更换则 fail closed；Google 未确认 Lens route 则继续等待至超时，不把 FILE_SET 升级为成功。
