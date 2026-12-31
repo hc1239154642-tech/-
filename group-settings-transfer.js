@@ -106,10 +106,15 @@ const hasLocalLearning=e=>!!e&&LOCAL_LEARNING_FIELDS.some(k=>Object.hasOwn(e,k))
 function canonicalResourceSettings(settings){
  const migration=root?.JingSouResourceCategoryMigration;
  if(typeof migration?.normalizeSettings==="function")return migration.normalizeSettings(settings);
- const legacy=(Array.isArray(settings?.customEngines)&&settings.customEngines.some(engine=>engine?.category==="design"))||
-  !!(settings?.enabled&&Object.hasOwn(settings.enabled,"design"));
- if(legacy)throw Error("RESOURCE_CATEGORY_MIGRATION_UNAVAILABLE");
- return settings;
+ if(Array.isArray(settings?.customEngines)&&settings.customEngines.some(engine=>engine?.category==="design"))
+  throw Error("RESOURCE_CATEGORY_MIGRATION_UNAVAILABLE");
+ const next={...settings};
+ if(settings?.enabled&&Object.hasOwn(settings.enabled,"design")){
+  if(!Array.isArray(settings.enabled.design))throw Error("ENABLED_CATEGORY_STORAGE_INVALID");
+  if(settings.enabled.design.length)throw Error("PENDING_CANDIDATE_REGISTRY_UNAVAILABLE");
+  next.enabled={...settings.enabled};delete next.enabled.design;
+ }
+ return next;
 }
 function safeCustom(e,localExport=false){
  if(!localExport&&hasLocalLearning(e))throw Error("学习上传证据不能通过分组配置导入，请在学习台重新核验");
