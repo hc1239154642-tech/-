@@ -1838,7 +1838,10 @@ function render() {
       }
       const heading=document.createElement("summary");
       heading.tabIndex=0;
-      heading.textContent=path+"（"+items.length+"）";
+      const groupCategories=[...new Set(items.map(item=>JingSouKeywordGroupOrder.categoryOf(item)).filter(Boolean))];
+      const categoryLabels={reverse:"以图搜图",keyword:"关键词搜索"};
+      const categoryPrefix=groupCategories.length?groupCategories.map(category=>categoryLabels[category]).join(" + "):"搜索网站";
+      heading.textContent=categoryPrefix+" · "+path+"（"+items.length+"）";
       heading.title="分组管理栏 · 可将搜索引擎图标拖放到这里";
       folder.append(heading);
       if(list==="#customList"){
