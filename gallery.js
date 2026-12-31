@@ -859,8 +859,10 @@ async function renderSourceConsole() {
   const category=textTaskCategory(categoryMode,state.engineCategory);
   const keywordTask=category==="keyword";
   const reverseTask=category==="reverse";
-  const legacyKeywordEnabled=Array.isArray(settings.enabled?.keyword)?settings.enabled.keyword:
-    (Array.isArray(settings.enabled?.design)?settings.enabled.design:(DEFAULT_ENABLED.keyword||DEFAULT_ENABLED.design||[]));
+  const hasSavedKeywordFlags=Array.isArray(settings.enabled?.keyword)||Array.isArray(settings.enabled?.design);
+  const legacyKeywordEnabled=[...new Set(hasSavedKeywordFlags?
+    [...(Array.isArray(settings.enabled?.keyword)?settings.enabled.keyword:[]),...(Array.isArray(settings.enabled?.design)?settings.enabled.design:[])]:
+    [...(DEFAULT_ENABLED.keyword||[]),...(DEFAULT_ENABLED.design||[])])];
   const enabled = keywordTask?legacyKeywordEnabled:
     settings.enabled?.[category==="task"?normalizeGalleryTaskCategory(state.engineCategory):category]||DEFAULT_ENABLED[category==="task"?normalizeGalleryTaskCategory(state.engineCategory):category]||[];
   const taskModeOption=$("#engineStripMode")?.querySelector('option[value="task"]');
