@@ -490,9 +490,8 @@ function popupManagedGroups(engines,declared,assignments,catalog){
   if(other.length)groups.set("其他图像引擎",other);
   return groups;
  }
- for(const name of Array.isArray(declared)?declared:[]){
-  if(typeof name==="string"&&name.trim())groups.set(name,[]);
- }
+ const groupOrder=JingSouKeywordGroupOrder.normalize(declared,[...(Array.isArray(catalog)?catalog:[]),...(Array.isArray(state.customEngines)?state.customEngines:[])],assignments);
+ for(const name of groupOrder)groups.set(name,[]);
  for(const engine of engines){
   const name=jingsouManagedSiteGroup(engine,assignments,catalog)||"内置网站 / 未分组";
   if(!groups.has(name))groups.set(name,[]);
