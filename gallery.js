@@ -852,7 +852,7 @@ function renderPendingGalleryCandidateReview(category,query,settings,catalog){
  panel.hidden=visible.length===0;
  groupHost.replaceChildren();
  if(!visible.length)return;
- summary.textContent="｜待审核候选 · "+(category==="reverse"?"以图搜图":"关键词")+" "+visible.length+" 项";
+ summary.textContent="| 待审核候选 · "+(category==="reverse"?"以图搜图":"关键词")+" "+visible.length+" 项";
  const order=globalThis.JingSouKeywordGroupOrder?.normalize?.(
   Array.isArray(settings.keywordGroups)?settings.keywordGroups:[],
   [...catalog,...candidates],
