@@ -3067,8 +3067,7 @@ AUTHORIZED = {
         'after': ('100644', '7c82c144f767d6b9af2a91816a83400178f67176'),
         'test': 'tests/engine-registry.cjs',
         'test_blob': ('100644', 'e7c53a1045e772580d1bf48cbfd48b497e7f3335'),
-        'tests': [{'path': 'tests/engine-registry.cjs', 'blob': ('100644', 'e7c53a1045e772580d1bf48cbfd48b497e7f3335')}, {'path': 'tests/a3-settings-group-migration.cjs', 'blob': ('100644', 'c70b6390ed9c249f9891f494aacf4baf4f2ebfaa')}, {'path': 'tests/a5-two-domain-task-chain.cjs', 'blob': ('100644', 'e26957202142ff4de757dfe93de4a0547d05f710')}],
-        'test_blob': ('100644', 'e7c53a1045e772580d1bf48cbfd48b497e7f3335'),
+        'tests': [{'path': 'tests/a3-settings-group-migration.cjs', 'blob': ('100644', 'c70b6390ed9c249f9891f494aacf4baf4f2ebfaa')}, {'path': 'tests/a5-two-domain-task-chain.cjs', 'blob': ('100644', 'e26957202142ff4de757dfe93de4a0547d05f710')}],
 
 
 
