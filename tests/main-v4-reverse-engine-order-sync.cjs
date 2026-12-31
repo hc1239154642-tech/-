@@ -146,4 +146,35 @@ A.ok(actionSource.includes('JingSouReverseBrand.moveSelectedWithinBrands')&&
  actionSource.includes('action==="up"||action==="down"'),
  '置顶/上移/下移/置底 toolbar actions route to the matching brand-bounded ordering operations');
 
+
+const preferredStart=options.indexOf('function preferredReverseEnginesFor(');
+const preferredEnd=options.indexOf('function samePreferredReverseEngines(',preferredStart);
+const preferredContext=vm.createContext({JingSouReverseBrand:model});
+const preferredFromOrder=vm.runInContext(options.slice(preferredStart,preferredEnd)+';preferredReverseEnginesFor',preferredContext);
+const preferredMirror=JSON.parse(JSON.stringify(preferredFromOrder(dragOrder,['google','bing','yandex','pinterest'],dragCatalog)));
+A.deepEqual(preferredMirror,{google:'google-lens-hk',bing:'bing-visual-uk',yandex:'yandex-tr',pinterest:'pinterest-lens-jp'},
+ 'each brand preferred engine is derived from the first eligible engine in canonical region order');
+const saveOrderStart=options.indexOf('async function saveReverseOrder('),saveOrderEnd=options.indexOf('// Selection belongs to this ordering UI',saveOrderStart);
+const saveOrderSource=options.slice(saveOrderStart,saveOrderEnd);
+A.ok(saveOrderSource.includes('preferred=preferredReverseEnginesFor(normalized,brands,live)')&&
+ saveOrderSource.includes('preferredReverseEngines:preferred')&&saveOrderSource.includes('samePreferredReverseEngines'),
+ 'manual engine reorder updates and verifies the preferred-engine compatibility mirror');
+A.ok(!saveOrderSource.includes('enabled:'),
+ 'manual engine reorder does not change user enabled/disabled selections');
+const brandSaveStart=options.indexOf('async function saveBrandState('),brandSaveEnd=options.indexOf('function saveReverseBrandOrder(',brandSaveStart);
+A.ok(options.slice(brandSaveStart,brandSaveEnd).includes('preferred=preferredReverseEnginesFor(normalized,brands,live)'),
+ 'brand reorder derives each preferred engine from the new global order');
+const brandRenderStart=options.indexOf('function renderReverseBrandManager('),brandRenderEnd=options.indexOf('async function saveBrandState(',brandRenderStart);
+const brandRenderSource=options.slice(brandRenderStart,brandRenderEnd);
+A.ok(brandRenderSource.includes('order=effectiveReverseOrder()')&&brandRenderSource.includes('order.map(id=>catalog.find'),
+ 'brand preferred-engine selector options follow the same engine order shown in settings');
+const initialContext=vm.createContext({});
+vm.runInContext(read('initial-site-config.js'),initialContext,{filename:'initial-site-config.js'});
+const initialDefaults=initialContext.JingSouInitialSites.defaults;
+const initialPreferred=JSON.parse(JSON.stringify(initialDefaults.preferredReverseEngines));
+A.deepEqual(initialPreferred,{google:'google-lens',bing:'bing-visual',yandex:'yandex-kz',pinterest:'pinterest-lens'},
+ 'fresh-install preferred engines match the first engine in each default brand order');
+A.ok(Object.values(initialPreferred).every(id=>initialDefaults.enabled.reverse.includes(id)),
+ 'fresh-install first engine per brand is enabled for default multi-brand image search');
+
 console.log('PASS shared reverse-engine order: settings → popup → gallery; brand and per-brand engine ordering, live storage refresh, unified gallery layout');
