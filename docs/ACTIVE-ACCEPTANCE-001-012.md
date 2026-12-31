@@ -6491,3 +6491,14 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - **精确 Blob**：gallery.html `ff15006ba8f5ed173133d9ce928c7f601450b17b`；gallery.js `35aefeda3ae20dd1e3b7d3779f6be3fb2aaffd04`；gallery.css `702aef40e317a061e1a8ce127a9ff8f5858b8a9b`；tests/gallery-retry-queue.cjs `39a66ef2e01fdc0ba15aacf1b7a5c3c6c4a02677`。
 - **测试边界**：已增加静态 DOM/状态契约断言；当前会话没有仓库本地 shell/浏览器执行环境，尚未在本地运行 CJS、Chromium 或真实 Windows Chrome。必须等待最新 HEAD 的 Guard / CI 结果；CI 通过也不替代 Windows 实机视觉与交互验收。
 - **准入状态**：SOURCE_PATCHED / GUARD_PIN_UPDATED / TEST_ADDED / CI_PENDING / WINDOWS_CHROME_PENDING。PR #102 保持 Draft，不打包、不合并、不发布。
+
+## 2026-12-31｜A5-A6-TWO-DOMAIN-TASK-CHAIN-FAULT-INJECTION-BATCH
+
+- **集成基线**：`integrate/resource-catalog-two-groups-a1-a6-20261231`；本批提交按该分支当前 HEAD 连续追加，不重置、不覆盖 A1–A4 成果。
+- **A5 源码核验**：当前集成分支 `gallery.js` Blob `0ebff03d805b737b066bfbc235a72729ad4aa62d` 已包含旧任务类别归一化、候选重试拒绝、候选已有结果采集拒绝、续采引擎类别规范化及逐 ID skipped 计数；`background.js` Blob `196ddadb0644c85b54b3037f0a11ac8f97b29cb9`、`keyword-result-route-guard.js` Blob `eb526be4cac8ad484c8cae484da5d6abbe746b16`、`search-continuation.js` Blob `ecdf59f7f9b558f200471203daac8964282fa0dd` 均已包含旧 `design` 读取兼容与两域运行处理。PR #126 的 A5 补丁需以当前集成源码为准，不能整体合并其分叉分支。
+- **A6 回归新增**：`tests/a5-two-domain-task-chain.cjs` 从 Blob `82bd2053f584c9923746093e457cefec7c0ade06` 扩展至 `e26957202142ff4de757dfe93de4a0547d05f710`，增加 Storage 写入失败后重试、写入后读回不一致必须报 `RESOURCE_CATEGORY_MIGRATION_READBACK_MISMATCH` 的故障注入断言。既有测试覆盖安装/更新/启动迁移顺序、幂等、候选不进入正式 enabled、历史设计类别路由和续采归一化、候选重试/采集拒绝。
+- **CI 触发修复**：`.github/workflows/main-v4-initial-admission.yml` Blob 从 `6f3db4e8e04874c88d4b5aeed20090916f87fb0f` 更新至 `b5f187f8c5b92e9ffed614eaf4b2e12a85f43ea9`，增加集成分支 push 触发；现有工作流已执行 A5 两域任务链测试。
+- **Guard 同步**：`tools/main_integration_guard.py` Blob 从 `9f0798ce4d7635c8507faff20724ceba32c8134a` 更新至 `4cc6d602809560d17afde9fd0cc95f595b8dfa95`，将工作流 after pin 更新至新 Blob，并把 A5/A6 回归测试纳入工作流测试 Blob pin。
+- **提交记录**：工作流触发提交 `502b1c550f9c0ef00cca9b612e1218eec4103552`；Guard 初次同步 `22d273fba519e381231202efb6c957f2cc3266b6`；故障注入测试 `08a655a5df99187c6f11b39f9472c143cef4b6aa`；最终 Guard pin 同步 `687627903f7a6bc7af45f61b64d2c2b6c17d648b`。
+- **验证状态**：源码与精确 Blob 已从 GitHub 重新读取核对；但当前查询未返回该 HEAD 的 GitHub Actions push/PR runs 或 commit status，且当前会话无完整本地仓库执行环境。因此 A5/A6 专项 CJS、Guard 自检、全量 CJS、Chromium 和 Windows Chrome 均标记 `PENDING / NOT_RUN`，不宣称 PASS。
+- **准入边界**：不合并 `main`、不解除 Draft、不打包、不发布。下一步必须取得最新分支 HEAD 的 workflow run，逐项检查失败日志；若 workflow 未触发，先核查仓库 Actions 运行状态与事件配置，再补触发证据。
