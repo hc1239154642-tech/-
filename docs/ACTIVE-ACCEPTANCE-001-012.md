@@ -1,3 +1,8 @@
+## 2026-12-31｜ORDER-SAVE-CONCURRENT-STATE-FENCE
+
+- 统一首选镜像时一并补充并发状态保护：引擎排序写入检查持久化品牌顺序是否仍等于当前页面快照；品牌排序写入同时核验引擎顺序与品牌顺序。发现另一页面已更新时拒绝覆盖，提示重新操作。排序和首选镜像写入后进行 storage readback。
+- 状态：SOURCE_PATCH_COMMITTED / REGRESSION_ADDED / EXACT_HEAD_CI_PENDING。
+
 ## 2026-12-31｜PREFERRED-ENGINE-DERIVED-FROM-UNIQUE-ORDER
 
 - **问题**：preferredReverseEngines 曾作为独立存储字段；用户通过主排序管理器调整品牌内地区顺序时，该字段可能保留旧值，造成品牌首位与“常用地区引擎”显示不一致。
