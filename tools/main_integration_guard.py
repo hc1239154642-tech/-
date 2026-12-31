@@ -3379,8 +3379,8 @@ AUTHORIZED = {
         'test': 'tests/main-v4-batch-engine-dedup.cjs', 'test_blob': ('100644', 'a4e6d23feff517cba21266ef092bcdf5f52ebc6a'),
     },
     'tests/main-v4-visual-entry-completeness.cjs': {
-        'before': None, 'after': ('100644', 'b5f6ecb9cac0d970bd691c93336da5e89ef65b4c'),
-        'test': 'tests/main-v4-visual-entry-completeness.cjs', 'test_blob': ('100644', 'b5f6ecb9cac0d970bd691c93336da5e89ef65b4c'),
+        'before': None, 'after': ('100644', '628b510dd54fa96331fdd098d9a02695ab881efdc'),
+        'test': 'tests/main-v4-visual-entry-completeness.cjs', 'test_blob': ('100644', '628b510dd54fa96331fdd098d9a02695ab881efdc'),
     },
 
     'tools/output_path_safety.py': {'before': None, 'after': ('100644', '284614460f052f43d4b4f30d5ff83180dcb94396'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'd14afb70cf9454cbf727b0941570581bd9cd1611')},
@@ -3413,7 +3413,7 @@ AUTHORIZED = {
     'gallery-sidebar-layout.css': {
         'before': ('100644', '19ae54afc21dcd7f3335c79d9dc50bbba6ade821'),
         'after': ('100644', 'f4fc7c93c26edb87228041a5098d64138e264bba'),
-        'tests': [{'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', 'b5f6ecb9cac0d970bd691c93336da5e89ef65b4c')}],
+        'tests': [{'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '628b510dd54fa96331fdd098d9a02695ab881efdc')}],
     },
     'options.css': {
         'after': ('100644', 'fee20a03ed5eb4a26ee5b1c6f2846446f53af096'),
