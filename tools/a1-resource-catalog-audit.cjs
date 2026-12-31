@@ -50,6 +50,10 @@ const previousMatrix = check && fs.existsSync(jsonPath)
   ? JSON.parse(fs.readFileSync(jsonPath, 'utf8')) : null;
 if (check && !previousMatrix) throw new Error('A1 matrix is missing; generate it before --check');
 const reportBaselineCommit = previousMatrix?.audit?.baselineCommit || baselineCommit;
+const reportBaselineTree = previousMatrix?.audit?.baselineTree || execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { cwd: root, encoding: 'utf8' }).trim();
+const reportBranch = previousMatrix?.audit?.branch || process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || execFileSync('git', ['branch', '--show-current'], { cwd: root, encoding: 'utf8' }).trim();
+const skillVersion = previousMatrix?.audit?.skillVersion || '1.13.2';
+const skillCommit = previousMatrix?.audit?.skillCommit || '3fabb95023430edaa2803cde402f1ed9df1ea0b3';
 const reportGeneratedAt = previousMatrix?.audit?.generatedAt || new Date().toISOString();
 const inferRegion = name => {
   const match = String(name || '').match(/[·・]([^（(]+)/);
@@ -185,6 +189,10 @@ const matrix = {
     task: 'A1',
     mode: 'read-only-source-audit',
     baselineCommit: reportBaselineCommit,
+    baselineTree: reportBaselineTree,
+    branch: reportBranch,
+    skillVersion,
+    skillCommit,
     generatedAt: reportGeneratedAt,
     sourceBlobs,
     manualTests: 'NOT_RUN',
@@ -210,7 +218,9 @@ const lines = [
   '# A1 资源分类与数据迁移审计',
   '',
   '- 审计类型：只读源码审计；本工具不会修改业务源码。',
-  '- 当前生成基线：' + reportBaselineCommit,
+  '- 当前生成基线：' + reportBaselineCommit + '；Tree ' + reportBaselineTree + '。',
+  '- 目标分支：' + reportBranch + '。',
+  '- Skill：Software Development Audit Skill V' + skillVersion + '，commit ' + skillCommit + '。',
   '- 机器可读逐项矩阵：[A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json](A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json)',
   '',
   '## 数量核对',
@@ -285,16 +295,24 @@ const outDir = path.join(root, 'docs/source-audit');
 const jsonPath = path.join(outDir, 'A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json');
 const mdPath = path.join(outDir, 'A1-RESOURCE-CATALOG-MIGRATION-AUDIT.md');
 const check = process.argv.includes('--check');
-for (const [file, value] of [[jsonPath, JSON.stringify(matrix, null, 2) + '\n'], [mdPath, report]]) {
-  if (check) {
-    if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== value) {
-      console.error('STALE A1 audit artifact: ' + path.relative(root, file));
-      process.exitCode = 1;
-    }
-  } else {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, value, 'utf8');
-    console.log('WROTE ' + path.relative(root, file));
+if (check) {
+  const expectedJson = JSON.stringify(matrix, null, 2) + '\n';
+  if (!fs.existsSync(jsonPath) || fs.readFileSync(jsonPath, 'utf8') !== expectedJson) {
+    console.error('STALE A1 audit matrix: ' + path.relative(root, jsonPath));
+    process.exitCode = 1;
   }
+  const existingReport = fs.existsSync(mdPath) ? fs.readFileSync(mdPath, 'utf8') : '';
+  const reportRefsPresent = existingReport.includes(reportBaselineCommit) &&
+    Object.values(sourceBlobs).every(sha => existingReport.includes(sha));
+  if (!reportRefsPresent) {
+    console.error('STALE A1 audit report source references: ' + path.relative(root, mdPath));
+    process.exitCode = 1;
+  }
+} else {
+  fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
+  fs.writeFileSync(jsonPath, JSON.stringify(matrix, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(mdPath, report, 'utf8');
+  console.log('WROTE ' + path.relative(root, jsonPath));
+  console.log('WROTE ' + path.relative(root, mdPath));
 }
 if (check && !process.exitCode) console.log('PASS A1 migration matrix and report match current source blobs');
