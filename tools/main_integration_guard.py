@@ -2352,7 +2352,7 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', '5dde3a528035974f4fd84242586e4c2192b1f6b1'),
+        'after': ('100644', '4fc4cdbf9ff2e3dba54c6e5663112ccdad507dbd'),
         'tests': [
             {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '629240dc252a7baf20cf89c0e4476154133d43f1')},
             {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '3906912c95bd2ea1d19ef755e12b43720bd6885d')},
@@ -3656,7 +3656,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', 'ed4096688398f5a38a97f759ac662b97432dbab4'),
     ('.github/workflows/browser-test-package.yml', 'a167b0bbc78b8f788360e7053cb2f7459dd59b29'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012.md', '02ca8f24d42dd90a631ac5776cc1e258bd6874cf'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012.md', 'c8ab98ebae9378da620b5d599b8aaf62cc51f593'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'a467625b0ed3c002f8feabb8bdca2286d9b48ded'),
     ('tests/r15-s61-upload-replay.cjs', '7fecda7230d09f914d46e85e16feecae33481d34'),
