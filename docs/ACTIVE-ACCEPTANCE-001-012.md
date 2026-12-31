@@ -1,3 +1,11 @@
+## 2026-12-31｜GOOGLE-LOGGED-OUT-LENS-DOM-OBSERVATION（用户提供的当前官方 DOM）
+- **观察入口**：用户提供未登录 `https://www.google.com/` 的官方页面 DOM。相机入口为 `div[role=button][jscontroller=lpsUAf][jsname=R5mgy]`，`aria-label=按图搜索`，`data-is-images-mode=false`。
+- **上传弹窗**：可见容器 `div[jsname=QdEQIc]`；关闭按钮 `jsname=tqp7ud`；标题“使用 Google 智能镜头搜索任意图片”；本地文件触发器 `span[jsname=tAPGc][role=button]`，文案“上传文件”；图片 URL 输入框 `input[jsname=W7hAGe]`；URL 搜索动作 `[role=button][jsname=ZtOxCb]`。
+- **错误状态**：弹窗含 `[role=alert][aria-live=polite]`，按 `jsname=kgQlQ/by42v/oGuPTd/x9gtN/lagTve/z6hjhf/IPDDae/zeEodb` 区分格式、20MB、多图、链接格式/可用性和上传失败；这些为站点错误证据，不可仅凭弹窗出现判定失败或成功。
+- **现有源码对照**：当前 PR #116 分支的 `adapters/visual-entry.js` 已使用 R5mgy 精确相机入口、QdEQIc 弹窗、tAPGc 唯一上传触发器和 encoded_image/pvR4Pb 精确文件输入；`adapters/upload-runtime.js` 已区分相机入口与弹窗后的文件输入，并将 FILE_SET 明确标注为“尚未确认网站接收图片”。新增 `tests/main-v4-visual-entry-completeness.cjs` 对上述官方稳定 DOM 标识建立回归锁；不依赖易变 CSS class。
+- **关键未证实点**：用户提供的弹窗片段没有包含 `input[type=file][name=encoded_image]` 或 `input[type=file][jsname=pvR4Pb]` 的实际节点。因此目前不能断言 tAPGc 点击后输入控件的动态挂载方式、是否出现新 Document、是否有用户确认动作或自动跳转；不擅自点击本地文件选择器、不自动点击未验证的确认按钮。实机采集应补充弹窗打开后、点击“上传文件”前后两份 DOM，以及文件交接后的 URL/DocumentId/错误提示变化。
+- **验收边界**：此记录仅代表用户提供的未登录页面 DOM 证据及源码静态对照，不代表已登录页面、其他区域 Google 域名、真实 Windows Chrome 文件交接或 Lens 结果采集已通过。PR #116 的最终自动化检查正在针对最新 Guard/测试 SHA 重跑。
+
 ## 2026-12-31｜BING-GOOGLE-YANDEX-KZ-RECOVERY-01（自动化准入通过，待合并/实机）
 - **精确基线**：从 main `322494bc2e0ca50600f5263a5420cb713bb9ec35` 建立独立分支 `fix/bing-google-yandexkz-recovery-20261231`，继承 PR #115 已合并的图库横向品牌栏；Manifest 保持 `4.0.0.28`。PR #116 当前 HEAD `5dbb1ee5cd5cf2020b5359b1994ec203e9e94aab`，尚未合并。
 - **Bing 修正**：保留正常视觉搜索路由和结果证据校验；read-only recovery 仅在 pending/current URL 已被识别为 Bing 视觉结果路由时做有界导航等待。无关 pending URL 仍拒绝；结果采集开始后的同 URL Document 身份替换仍严格拒绝，不把 Document 变化本身误判成 Bing 上传/搜索失败，也不改上传或搜索行为。
