@@ -1,3 +1,11 @@
+## 2026-12-31｜GOOGLE-LENS-ENCODED-IMAGE-AND-RESULT-PREVIEW-DOM（用户补充的实际 DOM）
+- **文件输入正向证据**：用户补充的 Lens 页面 DOM 明确包含隐藏节点 `input[type=file][name="encoded_image"]`；其 accept 为 `image/avif,image/bmp,image/heic,image/heif,image/jpeg,image/png,image/tiff,image/webp,.heic,.heif`。这补齐上一条观察中缺少实际文件输入节点的证据缺口；`encoded_image` 是本次观察到的真实控件身份，不能仅依赖通用附件菜单推断。
+- **结果页面证据**：DOM 同时包含 `div[jsname="ZZZihe"]` 图片区域、`img[jsname="bym7Sb"]`，alt 为“通过视觉搜索找到的图片”，图片 URL 位于 `lens.usercontent.google.com/image?vsrid=...`。这证明该 DOM 片段已经包含 Lens 图片预览/结果图资源，并带有本次 `vsrid` 关联参数；不等于已证明结果列表完整、图片采集持久化成功或任务中心回执闭环完成。
+- **组件隔离**：通用附件/工具菜单 `pPBA3c/oYxtQd/qRxief/SI1R2c` 与 Lens 上传入口 `QdEQIc/tAPGc` 是不同组件。新增正向测试覆盖真实 `encoded_image` 名称、隐藏状态及完整 accept 列表；反向测试覆盖仅出现通用附件菜单时 Lens 扫描必须返回 `not-found`，同时覆盖只有 Lens 预览图及 `vsrid` 而没有文件输入时不得误报新的上传入口。
+- **运行时边界**：本次证据支持精确识别现有 `encoded_image` 控件，不要求扩大通用选择器、不要求点击通用附件菜单，也不改变 FILE_SET/网站接收/结果采集的分层状态；不自动点击用户确认动作，不把预览图本身升级为采集成功。
+- **源码/测试状态**：已扩展 `tests/main-v4-visual-entry-completeness.cjs` 的官方 DOM fixture，并同步更新 `tools/main_integration_guard.py` 对该测试 Blob 的精确 pin。该测试尚需当前最新 HEAD 的完整 CI 复跑确认；Windows Chrome 实际文件交接、用户确认后导航及结果采集/持久化仍需宿主验收。
+- **证据分级**：用户提供 DOM；源码静态对照与自动化回归候选。没有独立抓取工具的浏览器实测记录，不标记 HOST_VERIFIED；没有完整结果列表、Storage 回读与任务关联证据，不标记 END_TO_END_PASS。
+
 ## 2026-12-31｜GOOGLE-LOGGED-OUT-LENS-DOM-OBSERVATION（用户提供的当前官方 DOM）
 - **观察入口**：用户提供未登录 `https://www.google.com/` 的官方页面 DOM。相机入口为 `div[role=button][jscontroller=lpsUAf][jsname=R5mgy]`，`aria-label=按图搜索`，`data-is-images-mode=false`。
 - **上传弹窗**：可见容器 `div[jsname=QdEQIc]`；关闭按钮 `jsname=tqp7ud`；标题“使用 Google 智能镜头搜索任意图片”；本地文件触发器 `span[jsname=tAPGc][role=button]`，文案“上传文件”；图片 URL 输入框 `input[jsname=W7hAGe]`；URL 搜索动作 `[role=button][jsname=ZtOxCb]`。
