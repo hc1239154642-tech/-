@@ -9,7 +9,7 @@ js=Path(os.environ.get("JINGSOU_OPTIONS_SOURCE",root/"options.js")).read_text()
 transfer=Path(os.environ.get("JINGSOU_TRANSFER_SOURCE",root/"group-settings-transfer.js")).read_text()
 methods=js[js.index("function groupPathName("):js.index('$("#addKeywordGroup").addEventListener')]
 ids=js[js.index("const groupBuiltinIds="):js.index("function groupStatus(")]
-files=['engines.js','keyword-group-order.js','research/v4-visual-lab/catalog.js','research/v4-visual-lab/expansion.js','visual-v4/candidates.js','engine-registry.js','visual-v4/manual-handoff.js','reverse-engine-order.js','engine-health.js','reverse-brand-order.js','keyword-group-order.js','visual-v4/api-review.js']
+files=['engines.js','research/v4-visual-lab/catalog.js','research/v4-visual-lab/expansion.js','visual-v4/candidates.js','engine-registry.js','visual-v4/manual-handoff.js','reverse-engine-order.js','engine-health.js','reverse-brand-order.js','keyword-group-order.js','visual-v4/api-review.js']
 source=js[js.index('function builtinManagementCatalog(){'):js.index('function filteredReverseEngines(){')]
 count=0
 with sync_playwright() as p:

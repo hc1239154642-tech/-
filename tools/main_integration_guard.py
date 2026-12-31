@@ -1822,7 +1822,7 @@ AUTHORIZED = {
         'before': ('100644', '15bb65aea7c443259fecf671c208177012148627'),
         'after': ('100644', 'dc55c9224532e6d2f75f797586ab3bbea629fcdf'),
         'tests': [
-            {'path': 'tests/main-v4-group-registry-product-dom.py', 'blob': ('100644', '434d048e80e53d166bbcad34e82670da3cccda32')},
+            {'path': 'tests/main-v4-group-registry-product-dom.py', 'blob': ('100644', '4cf57682b37692b8a4a172f33bb8abeb2a9f4f64')},
             {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', 'aa9a00957cc5e4359f6d0c6d7cbb0714b3f8eb4c')},
         ],
 
@@ -1972,7 +1972,7 @@ AUTHORIZED = {
         'before': ('100644', '91654245290a01d6011090b6ac64b5607a617b97'),
         'after': ('100644', '8fdbed778a1c76c0cc1f7313d8f832d21aa426d7'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '434d048e80e53d166bbcad34e82670da3cccda32'),
+        'test_blob': ('100644', '4cf57682b37692b8a4a172f33bb8abeb2a9f4f64'),
 
 
 
