@@ -1601,8 +1601,9 @@ function requestGalleryContinuation(message) {
 async function continueSelectedEngine(){
   const button = $("#continueEngineResults");
   if(stopGalleryContinuation())return;
-  const engine = (state.engineCatalog || ENGINE_CATALOG).find(item => item.id === state.activeEngineId);
-  if (!engine || !["reverse","keyword"].includes(normalizeGalleryTaskCategory(engine.category)) || engine.registryClass==="candidate" || engine.registryStatus==="pending-review" || isCustomReverseEngine(engine)) {
+  const rawEngine = (state.engineCatalog || ENGINE_CATALOG).find(item => item.id === state.activeEngineId);
+  const engine=rawEngine?{...rawEngine,category:normalizeGalleryTaskCategory(rawEngine.category)}:null;
+  if (!engine || !["reverse","keyword"].includes(engine.category) || engine.registryClass==="candidate" || engine.registryStatus==="pending-review" || isCustomReverseEngine(engine)) {
     $("#summary").textContent = "请先单击选择一个支持续采的搜索引擎";
     return;
   }
@@ -1621,7 +1622,7 @@ function taskContinuationEngines(){
  const catalog=state.engineCatalog||ENGINE_CATALOG;
  const eligible=e=>["reverse","keyword"].includes(normalizeGalleryTaskCategory(e.category))&&
   e.registryClass!=="candidate"&&e.registryStatus!=="pending-review"&&!isCustomReverseEngine(e);
- return {engines:catalog.filter(e=>ids.has(e.id)&&eligible(e)),skipped:[...ids].filter(id=>!catalog.some(e=>e.id===id&&eligible(e)))};
+ return {engines:catalog.filter(e=>ids.has(e.id)&&eligible(e)).map(e=>({...e,category:normalizeGalleryTaskCategory(e.category)})),skipped:[...ids].filter(id=>!catalog.some(e=>e.id===id&&eligible(e)))};
 }
 async function continueTaskEngines(){
  if(stopGalleryContinuation())return;
@@ -1705,6 +1706,7 @@ async function retryEngine(engine,options={}) {
   if(!engine||engine.registryClass==="candidate"||engine.registryStatus==="pending-review"){
     $("#summary").textContent="待审核候选不能进入正式重搜任务。";return false;
   }
+  engine={...engine,category:normalizeGalleryTaskCategory(engine.category)||engine.category};
   if (isCustomReverseEngine(engine)) return openEnginePage(engine);
   const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
   const draft=state.rotationDraft,source=state.sourceImage,searchValue=state.searchValue,override=state.engineSourceOverrides?.[engine.id];
