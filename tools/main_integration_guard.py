@@ -2355,7 +2355,7 @@ AUTHORIZED = {
         'after': ('100644', '4fc4cdbf9ff2e3dba54c6e5663112ccdad507dbd'),
         'tests': [
             {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '629240dc252a7baf20cf89c0e4476154133d43f1')},
-            {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '3906912c95bd2ea1d19ef755e12b43720bd6885d')},
+            {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', 'b5f6ecb9cac0d970bd691c93336da5e89ef65b4c')},
             {'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')},
             {'path': 'tests/main-v4-upload-evidence.cjs', 'blob': ('100644', 'da488da232c05f5c1b19de0c72a6f66acc6133f1')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', 'adf18d8405e650361ad0d8737102c4381c1eedf9')},
@@ -3379,8 +3379,8 @@ AUTHORIZED = {
         'test': 'tests/main-v4-batch-engine-dedup.cjs', 'test_blob': ('100644', 'a4e6d23feff517cba21266ef092bcdf5f52ebc6a'),
     },
     'tests/main-v4-visual-entry-completeness.cjs': {
-        'before': None, 'after': ('100644', '3906912c95bd2ea1d19ef755e12b43720bd6885d'),
-        'test': 'tests/main-v4-visual-entry-completeness.cjs', 'test_blob': ('100644', '3906912c95bd2ea1d19ef755e12b43720bd6885d'),
+        'before': None, 'after': ('100644', 'b5f6ecb9cac0d970bd691c93336da5e89ef65b4c'),
+        'test': 'tests/main-v4-visual-entry-completeness.cjs', 'test_blob': ('100644', 'b5f6ecb9cac0d970bd691c93336da5e89ef65b4c'),
     },
 
     'tools/output_path_safety.py': {'before': None, 'after': ('100644', '284614460f052f43d4b4f30d5ff83180dcb94396'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'd14afb70cf9454cbf727b0941570581bd9cd1611')},
@@ -3413,7 +3413,7 @@ AUTHORIZED = {
     'gallery-sidebar-layout.css': {
         'before': ('100644', '19ae54afc21dcd7f3335c79d9dc50bbba6ade821'),
         'after': ('100644', 'f4fc7c93c26edb87228041a5098d64138e264bba'),
-        'tests': [{'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '3906912c95bd2ea1d19ef755e12b43720bd6885d')}],
+        'tests': [{'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', 'b5f6ecb9cac0d970bd691c93336da5e89ef65b4c')}],
     },
     'options.css': {
         'after': ('100644', 'fee20a03ed5eb4a26ee5b1c6f2846446f53af096'),
