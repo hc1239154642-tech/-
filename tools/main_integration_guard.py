@@ -581,7 +581,7 @@ AUTHORIZED = {
         'after': ('100644', '4f5b21b38023aa999dbab0e757590204f4062c45'),
         'tests': [
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '809bf25792c2a379943f7c83471da9cec1e6d62c')},
-            {'path': 'tests/main-v4-gallery-generation-joint.cjs', 'blob': ('100644', '6dd6c4e77ca24d782ede760cf35f999a2dcd4308')},
+            {'path': 'tests/main-v4-gallery-generation-joint.cjs', 'blob': ('100644', '102318bab46b6fc1cdbee51029ad9d6d4628157f')},
         ],
     },
     'gallery-hd-background.js': {
@@ -2306,7 +2306,7 @@ AUTHORIZED = {
         'before': ('100644', 'ea95440a59c6a97c71ad97eda5d09ef45d5b97ad'),
         'after': ('100644', 'dd6d1a28c586996dc191f7213450fdb767603513'),
         'test': 'tests/m144-workflow-single-trigger.cjs',
-        'test_blob': ('100644', '462ab8fc0bd24ca7f318f6fe5849ef338554dbef'),
+        'test_blob': ('100644', '32f4661b5c9341126a2466de34abd172f40516a9'),
 
 
 
@@ -3676,7 +3676,7 @@ PINNED_FILES = (
     ('tests/main-v4-upload-evidence.cjs', 'da488da232c05f5c1b19de0c72a6f66acc6133f1'),
     ('tests/v4-workspace-integration.cjs', '05e55fedb505674dcfe68b6c95b53cf9efc8befb'),
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
-    ('tests/m144-workflow-single-trigger.cjs', '462ab8fc0bd24ca7f318f6fe5849ef338554dbef'),
+    ('tests/m144-workflow-single-trigger.cjs', '32f4661b5c9341126a2466de34abd172f40516a9'),
     ('tests/main-v4-bookmark-history-native-storage.py', '60418231cf8615728da8e4de608b46c6e4826423'),
     ('.github/workflows/main-v4-initial-admission.yml', '9aace4a5b3ed3fe58984aed1f07f3da019cc0b79'),
     ('tests/main-v4-upload-file-identity.cjs', 'c581f202472869866b47f2534c134fdb895bdaba'),
@@ -3699,7 +3699,7 @@ PINNED_FILES = (
     ('tests/main-v4-four-panel-product-dom.py', 'dc6896025cb3475802aa5469ae166b0181d54c31'),
     ('tests/main-v4-gallery-14-action-joint.cjs', 'b63a94fa318ddbbf5187af90283b00fb9dc777bb'),
     ('tests/main-v4-gallery-close-reopen.cjs', 'c855ec0e45ec8a97a511d751306f9fab7a4601a9'),
-    ('tests/main-v4-gallery-generation-joint.cjs', '6dd6c4e77ca24d782ede760cf35f999a2dcd4308'),
+    ('tests/main-v4-gallery-generation-joint.cjs', '102318bab46b6fc1cdbee51029ad9d6d4628157f'),
     ('tests/main-v4-gallery-keyword-learner-joint.cjs', 'adaa767adb98942842cf7e13d908f5306639c1f5'),
     ('tests/main-v4-gallery-writer-generation-alias.cjs', '8acebd01ed4ebb7f0147ed0b5052c86e7dd43394'),
     ('tests/main-v4-hidden-selection-scope.cjs', '7136fd5fde81d5a03950bfa3161c59f4596d2b78'),
