@@ -131,7 +131,7 @@ async function exercise(s,html,css,A){
  A.ok(s.includes('const grouped=mode==="all"||mode==="task"||mode==="unified"'));
  A.ok(s.includes('groupPanel.className="engine-unified-groups"'));
  A.ok(s.includes("function folder(name,key,items,open,showEngines=true)"));
- A.ok(s.includes("folder(name,'group:'+name,items,false,false)"));
+ A.ok(s.includes("folder(name,'group:'+name,items,i===0,false)"));
  A.ok(s.includes("if(!showEngines){content.className='engine-folder-note'"));
  A.ok(s.includes('const grouped=mode==="all"||mode==="task"||mode==="unified"'));
  A.ok(s.includes("host.replaceChildren(unifiedBrands(visibleRows),groupPanel)"));
