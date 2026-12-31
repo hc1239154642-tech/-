@@ -35,7 +35,7 @@ async function exercise(S,B,A,URL,URLSearchParams){
   const env={URL,structuredClone:clone,crypto:{randomUUID:()=> 'new'},chrome:{runtime:{id:'id',getURL:p=>'chrome-extension://id/'+p}},JingsouTaskDB:{get:async()=>task},publishLegacyGallery:async x=>snapshot=x};
   const fn=new Function(...Object.keys(env),cut(B,'async function openBatchItemGallery(','async function batchSearch(')+'\nreturn openBatchItemGallery;')(...Object.values(env));
   let err;try{await fn({taskId:'T',createdAt:kind==='wrong-generation'?2:1,index:0},{id:'id',url:'chrome-extension://id/'+(kind==='wrong-sender'?'gallery':'batch')+'.html?task=T'})}catch(e){err=e}
-  if(['invalid-keyword','wrong-generation','wrong-sender'].includes(kind)){A.ok(err);A.equal(snapshot,null)}else{A.equal(!!err,false);A.equal(snapshot.engineCategory,kind==='image'?'reverse':kind);A.equal(snapshot.searchValue,row.sourceImage);A.equal(snapshot.sourceImage,kind==='image'?row.sourceImage:'');A.equal(snapshot.images.length,2)}
+  if(['invalid-keyword','wrong-generation','wrong-sender'].includes(kind)){A.ok(err);A.equal(snapshot,null)}else{A.equal(!!err,false);A.equal(snapshot.engineCategory,kind==='image'?'reverse':kind==='design'?'keyword':kind);A.equal(snapshot.searchValue,row.sourceImage);A.equal(snapshot.sourceImage,kind==='image'?row.sourceImage:'');A.equal(snapshot.images.length,2)}
  });
  for(const mode of ['match','legacy','mismatch'])await test('control generation '+mode,async()=>{
   const task=seed();let writes=0;
