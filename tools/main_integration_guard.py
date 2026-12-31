@@ -24,7 +24,7 @@ AUTHORIZED = {
     },
     'tools/a1-resource-catalog-audit.cjs': {
         'before': None,
-        'after': ('100644', 'c989a19d4ad1010d48f124b7c6d3bdd41fbefa28'),
+        'after': ('100644', '5be6492a881a2e29112841e0bc673cfd5e18ad6e'),
     },
     'tests/main-v4-gallery-source-console-catalog.cjs': {
         'before': ('100644', 'db5ea75029c57b0d0537a940deb32297c1c671ec'),
@@ -2337,7 +2337,7 @@ AUTHORIZED = {
             {'path': 'tests/m-nine-gap.cjs', 'blob': ('100644', '0e438ab6a0edaa0b32f4a2d7b27eb817039b52f7')},
             {'path': 'tests/main-v4-gallery-second-search-session.cjs', 'blob': ('100644', 'b56b4ada483fb4c7c23f628ac136a1f37df1c4b1')},
             {'path': 'tests/main-v4-historical-gallery-keyword.cjs', 'blob': ('100644', '53fd23f0df84a487a1575f87b96bf622f2fffb87')},
-            {'path': 'tools/a1-resource-catalog-audit.cjs', 'blob': ('100644', 'c989a19d4ad1010d48f124b7c6d3bdd41fbefa28')},
+            {'path': 'tools/a1-resource-catalog-audit.cjs', 'blob': ('100644', '5be6492a881a2e29112841e0bc673cfd5e18ad6e')},
             {'path': 'tests/main-v4-gallery-source-console-catalog.cjs', 'blob': ('100644', '692e45ba33df904dff07bc2411badaaea3a1d350')},
             {'path': 'tests/main-v4-engine-open-publisher-joint.cjs', 'blob': ('100644', '1c4d1dc03b18b89edb8afb01a3b1dbbe4ae1b8b9')},
             {'path': 'tests/main-v4-historical-gallery-keyword.cjs', 'blob': ('100644', '53fd23f0df84a487a1575f87b96bf622f2fffb87')},
