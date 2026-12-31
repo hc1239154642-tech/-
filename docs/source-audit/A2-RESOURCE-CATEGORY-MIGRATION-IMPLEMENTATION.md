@@ -131,11 +131,20 @@ A3/A4/A5 在读取或持久化旧设置前，应调用 `JingSouResourceCategoryM
 
 ### 6.4 本轮状态与未执行项
 
+- A2 独立草稿 PR：#123（`https://github.com/hc1239154642-tech/-/pull/123`），目标 `main`，base `64997177b5685fe3af473f94c54eabbcea3ce8be`；PR 保持 OPEN/DRAFT，不自动合并。
 - A2 源码：`PATCH_READY`；本轮未发现需要在 A2 所有权文件内追加业务代码的缺陷，跨模块修复已按文件所有权交给 A3/A4/A5。
 - A2 动态 helper / 初始配置 patch 反例：PASS（见 6.1）。
 - A3/A4/A5 独立分支修复复核：等待各支线提交新 HEAD 后再做。
 - 完整 CJS、CI、Guard、Chromium、Windows Chrome、真实站点、TEST-ONLY 包：NOT_RUN / 由 A6 与用户宿主验收负责。
 - 本轮未合并 PR、未更改 main、未制作安装包。
+
+### 6.5 分支差异与准入边界
+
+- A2 相对 main：ahead 6 / behind 0；本轮新报告提交为独立文档提交。
+- A2 相对总集成支线 `fix/resource-catalog-two-groups-20261231-clean`：ahead 6 / behind 52，merge-base 为共同基线 `64997177b5685fe3af473f94c54eabbcea3ce8be`。这是历史分叉，不可直接把 A2 分支当作 clean 的快进分支。
+- clean 相对 main 修改 18 个文件；A2 相对 main 修改的 4 个文件与这 18 个文件路径无重叠。无路径重叠仅表示文件级冲突检查未发现同路径写集，不等于跨模块行为集成通过。
+- A2 最新审计报告提交 `7ab192ffc69e319a520d3d5129d77b8da2eb50fd` 后，PR #123 会自动跟随工作分支最新 HEAD；最终 HEAD 以实时 PR / Git ref 为准。
+- 本轮 commit `7ab192ffc69e319a520d3d5129d77b8da2eb50fd` 未报告任何 GitHub Actions workflow run 或 combined status；CI 状态为 NOT_RUN，不可记作通过。
 
 ## 7. 回退
 
