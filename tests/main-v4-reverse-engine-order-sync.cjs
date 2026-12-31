@@ -169,13 +169,19 @@ const brandRenderSource=options.slice(brandRenderStart,brandRenderEnd);
 A.ok(brandRenderSource.includes('order=effectiveReverseOrder()')&&brandRenderSource.includes('order.map(id=>catalog.find'),
  'brand preferred-engine selector options follow the same engine order shown in settings');
 const initialContext=vm.createContext({});
+vm.runInContext(read('engines.js'),initialContext,{filename:'engines.js'});
 vm.runInContext(read('initial-site-config.js'),initialContext,{filename:'initial-site-config.js'});
 const initialDefaults=initialContext.JingSouInitialSites.defaults;
 const initialPreferred=JSON.parse(JSON.stringify(initialDefaults.preferredReverseEngines));
-A.deepEqual(initialPreferred,{google:'google-lens',bing:'bing-visual',yandex:'yandex-kz',pinterest:'pinterest-lens'},
+const initialEnabled=vm.runInContext('DEFAULT_ENABLED.reverse',initialContext);
+const initialCatalog=vm.runInContext('ENGINE_CATALOG.filter(e=>e.category==="reverse")',initialContext);
+const initialEffective=Array.from(model.flatten(initialCatalog,initialDefaults.reverseEngineOrder,initialDefaults.reverseBrandOrder));
+const initialFirst={};
+for(const id of initialEffective){const engine=initialCatalog.find(e=>e.id===id);const brand=model.brandOf(engine);if(brand&&!initialFirst[brand])initialFirst[brand]=id;}
+A.deepEqual(initialPreferred,initialFirst,
  'fresh-install preferred engines match the first engine in each default brand order');
-A.ok(Object.values(initialPreferred).every(id=>initialDefaults.enabled.reverse.includes(id)),
- 'fresh-install first engine per brand is enabled for default multi-brand image search');
+A.ok(Object.values(initialFirst).every(id=>initialEnabled.includes(id)),
+ 'fresh-install first engine per brand is enabled in DEFAULT_ENABLED.reverse for multi-brand image search');
 
 
 A.ok(saveOrderSource.includes('品牌顺序已变化，请重新操作')&&
