@@ -1964,7 +1964,7 @@ AUTHORIZED = {
         'tests': [
             {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '0b4aecbe33f987356fbcfd983156a4a146165618')},
             {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '8f216707d3bae4791ce3a4d245bd53075aecde52')},
-            {'path': 'tests/main-v4-reverse-engine-order-sync.cjs', 'blob': ('100644', 'fa565ebabca8add5be0dd949741383a418d53dee')},
+            {'path': 'tests/main-v4-reverse-engine-order-sync.cjs', 'blob': ('100644', 'ffca8339a6dc765f5ba61fb22324cddf50fd3984')},
         ],
     },
     'group-management.html': {
