@@ -251,9 +251,39 @@ function jingsouNormalizeResourceSettings(settings,options={}){
     const design=hasDesign?raw.design:[];
     const reverse=hasReverse?raw.reverse:[];
     if(!Array.isArray(keyword)||!Array.isArray(design)||!Array.isArray(reverse))throw Error("ENABLED_CATEGORY_STORAGE_INVALID");
-    const safe=rows=>rows.filter(id=>!candidateIds.has(id));
-    if(hasKeyword||hasDesign)enabled.keyword=[...new Set(safe([...keyword,...design]))];
-    if(hasReverse)enabled.reverse=safe(reverse);
+    // Reconcile legacy enabled IDs against normalized resource identity. A
+    // legacy design custom entry may be a manual assist handoff, which is
+    // reverse rather than keyword. Unknown legacy design IDs remain keyword.
+    const categoryById=new Map();
+    for(const engine of Array.isArray(next.customEngines)?next.customEngines:[]){
+      if(typeof engine?.id==="string"){
+        const category=jingsouCanonicalResourceCategory(engine.category);
+        if(category)categoryById.set(engine.id,category);
+      }
+    }
+    const catalogRows=[
+      ...(Array.isArray(globalThis.ENGINE_CATALOG)?globalThis.ENGINE_CATALOG:[]),
+      ...(Array.isArray(registry?.managementCatalog)?registry.managementCatalog:[])
+    ];
+    for(const engine of catalogRows){
+      if(typeof engine?.id==="string"&&!categoryById.has(engine.id)){
+        const category=jingsouCanonicalResourceCategory(engine.category);
+        if(category)categoryById.set(engine.id,category);
+      }
+    }
+    const buckets={keyword:[],reverse:[]},seen=new Set();
+    const append=(rows,fallback)=>{
+      for(const id of rows){
+        if(typeof id!=="string"||candidateIds.has(id)||seen.has(id))continue;
+        seen.add(id);
+        buckets[categoryById.get(id)||fallback].push(id);
+      }
+    };
+    append(reverse,"reverse");
+    append(keyword,"keyword");
+    append(design,"keyword");
+    if(hasKeyword||hasDesign)enabled.keyword=buckets.keyword;
+    if(hasReverse||buckets.reverse.length)enabled.reverse=buckets.reverse;
     delete enabled.design;
     next.enabled=enabled;
   }
