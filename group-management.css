@@ -138,3 +138,10 @@ body[data-page="groups"] #customList .group-drop-zone{
 .reverse-order-item.drop-horizontal.drop-after{box-shadow:inset -3px 0 #3157e5}
 
 .visibility-toolbar{margin:7px 0;flex-wrap:wrap;gap:5px}.visibility-toolbar select,.visibility-toolbar input{padding:4px 6px;font-size:12px;max-width:155px}.visibility-toolbar span{font-size:12px;color:#687386}.reverse-order-item.is-hidden-engine .reverse-order-name{color:#8993a3}.engine-visibility-toggle{white-space:nowrap;font-size:11px!important;flex-shrink:0;padding:2px 5px!important}.engine-visibility-toggle[data-hidden="true"]{background:#e6e9ef!important;color:#64748b!important;border-color:#cbd5e1!important}
+
+/* Keep formal resources and review-only candidates visibly separate in each group. */
+body[data-page="groups"] .group-candidate-separator{
+ grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;
+ margin:6px 0;padding:7px 8px;border-top:1px dashed #9aaed3;border-bottom:1px dashed #9aaed3;
+ color:var(--muted);font-size:11px;font-weight:650;letter-spacing:.04em;
+}

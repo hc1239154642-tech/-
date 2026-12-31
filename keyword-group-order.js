@@ -1,6 +1,6 @@
-/* One deterministic ordering policy for keyword/design/reverse site groups.
+/* One deterministic ordering policy for the two resource categories.
  * Explicit keywordGroups order wins; legacy groups inferred from assignments are
- * appended in stable engine-catalog order, never in the current filtered view.
+ * appended in stable catalog order, never in the current filtered view.
  */
 (function(root,factory){
  const api=factory();
