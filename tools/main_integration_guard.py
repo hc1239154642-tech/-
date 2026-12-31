@@ -1932,7 +1932,7 @@ AUTHORIZED = {
     },
     'popup.js': {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
-        'after': ('100644', '72905a33c7b5d82ebd272e9548cedf8dd0d06d8d'),
+        'after': ('100644', 'bf297bc34c4353fe3bc8e0aa31261b5beda63e96'),
         'tests': [
             {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'b914c30a1fe44fffd6ea1d2d6ab50d6d05b5f06d')},
             {'path': 'tests/main-v4-popup-clipboard-button.cjs', 'blob': ('100644', '887e17e84a2a2d5dbb4875e22473ffc3b129de28')},
@@ -2241,7 +2241,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '2b8219d55d0b491a8c5c33c56a426c5703adb8ad'),
+        'after': ('100644', 'f62ab4b85c63649751300336103f1bd9bf2d7cb7'),
         'tests': [
             {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', 'd2b113aebeca31b6d41096c585899168c8278688')},
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'd14afb70cf9454cbf727b0941570581bd9cd1611')},
@@ -2251,6 +2251,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', 'd6d87f897b53d7d4ed199f5cd37d00499f26682b')},
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
             {'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'd851b3121374b24120c3baac8fd8bfc2c1dc1881')},
+            {'path': 'tests/main-v4-reverse-engine-order-sync.cjs', 'blob': ('100644', '700ff307186ef6c1c97c6cb6d957904ee44afeca')},
 ],
 
 
@@ -2352,7 +2353,7 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', '4fc4cdbf9ff2e3dba54c6e5663112ccdad507dbd'),
+        'after': ('100644', '74a308634aed51b61f64b75e4409e681476af327'),
         'tests': [
             {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '629240dc252a7baf20cf89c0e4476154133d43f1')},
             {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '628b510dd54fa96331fdd098d9a02695ab881efd')},
@@ -3374,13 +3375,18 @@ AUTHORIZED = {
     },
 
 
+    'tests/engine-registry.cjs': {
+        'before': ('100644', '50f9b21411f67f011c6a6bf28de6b224ae116ba3'),
+        'after': ('100644', '7fe2ebc8a96656024a0021c6465a2a8df561edfc'),
+        'test': 'tests/engine-registry.cjs', 'test_blob': ('100644', '7fe2ebc8a96656024a0021c6465a2a8df561edfc'),
+    },
     'tests/main-v4-batch-engine-dedup.cjs': {
         'before': None, 'after': ('100644', 'a4e6d23feff517cba21266ef092bcdf5f52ebc6a'),
         'test': 'tests/main-v4-batch-engine-dedup.cjs', 'test_blob': ('100644', 'a4e6d23feff517cba21266ef092bcdf5f52ebc6a'),
     },
     'tests/main-v4-visual-entry-completeness.cjs': {
-        'before': None, 'after': ('100644', '628b510dd54fa96331fdd098d9a02695ab881efd'),
-        'test': 'tests/main-v4-visual-entry-completeness.cjs', 'test_blob': ('100644', '628b510dd54fa96331fdd098d9a02695ab881efd'),
+        'before': None, 'after': ('100644', 'b1802d9f67ef78cbc3be7feb744881a605a8cc5f'),
+        'test': 'tests/main-v4-visual-entry-completeness.cjs', 'test_blob': ('100644', 'b1802d9f67ef78cbc3be7feb744881a605a8cc5f'),
     },
 
     'tools/output_path_safety.py': {'before': None, 'after': ('100644', '284614460f052f43d4b4f30d5ff83180dcb94396'), 'test': 'tests/m149-yandex-97-hardening.py', 'test_blob': ('100644', 'd14afb70cf9454cbf727b0941570581bd9cd1611')},
@@ -3568,9 +3574,10 @@ PINNED_FILES = (
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
     ('tests/m144-workflow-single-trigger.cjs', 'e1f8a1acce3987d26ca0b16b97abd8e0076b8812'),
     ('tests/main-v4-bookmark-history-native-storage.py', '60418231cf8615728da8e4de608b46c6e4826423'),
-    ('.github/workflows/main-v4-initial-admission.yml', '2b8219d55d0b491a8c5c33c56a426c5703adb8ad'),
+    ('.github/workflows/main-v4-initial-admission.yml', 'f62ab4b85c63649751300336103f1bd9bf2d7cb7'),
     ('tests/main-v4-upload-file-identity.cjs', 'c581f202472869866b47f2534c134fdb895bdaba'),
     ('tests/main-v4-upload-file-identity-chromium.py', 'd2b113aebeca31b6d41096c585899168c8278688'),
+    ('tests/main-v4-reverse-engine-order-sync.cjs', '700ff307186ef6c1c97c6cb6d957904ee44afeca'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
     ('tests/main-v4-download-picker-attempt-fence.cjs', '683d14b65183cf3c1860732c0ec04c5307836c8c'),
     ('tests/main-v4-engine-open-publisher-joint.cjs', 'fa902b7289cdd6f2ac537c13ce91ba0901303d67'),
@@ -3656,7 +3663,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', 'ed4096688398f5a38a97f759ac662b97432dbab4'),
     ('.github/workflows/browser-test-package.yml', '7594fd3b3ee89c0298ed3247a9e387874ae614c0'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012.md', 'ae45f8902ff93dd52f3678032c1f34f02b1fd3f3'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012.md', '4b25374b9ac630e91f3c17aa841e9aa8ecc542ce'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'a467625b0ed3c002f8feabb8bdca2286d9b48ded'),
     ('tests/r15-s61-upload-replay.cjs', '7fecda7230d09f914d46e85e16feecae33481d34'),

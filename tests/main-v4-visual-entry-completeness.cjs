@@ -167,3 +167,72 @@ A.ok(runtime.includes('["ambiguous","unsupported","login"].includes(surface.stat
 A.ok(runtime.includes('#sb_fileinput[type=file],#sbi_file[type=file]'),'Bing direct runtime selector includes both supported input ids');
 A.ok(runtime.includes('["unsupported","busy","unsafe","ambiguous"].includes(hit.status)'));
 console.log('PASS; Google exact encoded_image accept-list input, generic attachment-menu negative, Lens preview-only negative, Bing exact host input, cross-origin-only exclusion, Baidu fail-closed, same-origin uniqueness, mixed/unreadable probes, DOM caps, hidden/busy/unsafe and negative policy');
+
+
+// Yandex KZ Images: an exact file input may remain mounted while the panel is
+// closed. Require the visible provider panel before handoff and use only the
+// observed HeaderDesktopActions dialog button to open it.
+function kzFileInput(parent=null){
+ const node=input({name:'',id:'',className:'CbirCore-FileInput'});
+ node.parentElement=parent;
+ node.matches=selector=>{
+  if(selector===':disabled')return false;
+  if(selector==='input.CbirCore-FileInput[type=file]')return true;
+  if(selector==='input[type=file]#image-search.image-search__picker')return false;
+  return false;
+ };
+ return node;
+}
+function kzPanel(){
+ return {localName:'div',className:'CbirPanel-FileControls',parentElement:null,
+  getAttribute:k=>k==='class'?'CbirPanel-FileControls':null,
+  getBoundingClientRect:()=>({width:600,height:300}),closest:()=>null,querySelectorAll:()=>[]};
+}
+function kzHeaderButton(expanded='false'){
+ const attrs={class:'HeaderDesktopActions-CbirButton','aria-label':'Поиск по картинке','aria-haspopup':'dialog','aria-expanded':expanded};
+ return {localName:'button',className:attrs.class,isConnected:true,disabled:false,textContent:'',
+  getAttribute:k=>attrs[k]??null,hasAttribute:k=>Object.hasOwn(attrs,k),
+  matches:s=>s==='button,[role=button],a,label,[tabindex]',
+  closest:()=>null,querySelector:()=>null,querySelectorAll:()=>[],
+  getBoundingClientRect:()=>({width:32,height:32})};
+}
+function kzPage({files=[],panels=[],buttons=[],pathname='/images/'}={}){
+ return {location:{protocol:'https:',hostname:'yandex.kz',origin:'https://yandex.kz',pathname},
+  querySelectorAll(selector){
+   if(selector==="input[type='file']")return files;
+   if(selector==="input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker")return files.filter(n=>n.matches('input.CbirCore-FileInput[type=file]')||n.matches('input[type=file]#image-search.image-search__picker'));
+   if(selector==='.CbirPanel-FileControls'||selector==="[class*='CbirPanel-FileControls']")return panels;
+   if(selector==='button.HeaderDesktopActions-CbirButton[aria-label="Поиск по картинке"][aria-haspopup="dialog"]')return buttons;
+   if(selector==='*'||selector==='iframe')return [];
+   if(selector==="label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']")return [];
+   return [];
+  },querySelector:()=>null};
+}
+const preMountedKzInput=kzFileInput(),kzHeader=kzHeaderButton();
+const closedKz=api.scan('yandex-kz',kzPage({files:[preMountedKzInput],buttons:[kzHeader]}));
+A.equal(closedKz.status,'button-ready','pre-mounted exact KZ input does not bypass the closed upload panel');
+A.equal(closedKz.button,kzHeader,'closed KZ Images uses the observed HeaderDesktopActions dialog entry');
+A.equal(closedKz.input,undefined,'closed panel never hands off to the hidden pre-mounted input');
+const openKzPanel=kzPanel(),openKzParent={className:'CbirPanel-FileControlsContent',parentElement:openKzPanel,
+ getAttribute:k=>k==='class'?'CbirPanel-FileControlsContent':null};
+const openKzInput=kzFileInput(openKzParent);
+const openKz=api.scan('yandex-kz',kzPage({files:[openKzInput],panels:[openKzPanel],buttons:[kzHeader]}));
+A.equal(openKz.status,'input-ready','visible CbirPanel with exact CbirCore input is upload-ready');
+A.equal(openKz.input,openKzInput,'handoff is bound to the exact file input inside the visible KZ panel');
+const waitingKz=api.scan('yandex-kz',kzPage({panels:[kzPanel()],buttons:[kzHeader]}));
+A.equal(waitingKz.status,'panel-open','visible KZ panel without its delayed input remains a wait state');
+const expandedKz=api.scan('yandex-kz',kzPage({buttons:[kzHeaderButton('true')]}));
+A.equal(expandedKz.status,'panel-open','aria-expanded=true prevents a second dialog click while panel mounts');
+A.equal(api.scan('yandex-kz',kzPage({buttons:[kzHeaderButton(),kzHeaderButton()]})).status,'ambiguous',
+ 'duplicate provider dialog buttons fail closed');
+A.equal(api.scan('yandex-kz',kzPage({pathname:'/'})).status,'unsupported','KZ homepage remains outside the Images upload route');
+A.equal(api.scan('yandex-kz',kzPage({files:[input({name:'attachment',id:'generic'})]})).status,'not-found',
+ 'generic file inputs on Images do not authorize upload');
+const kzRuntimeStart=runtime.indexOf('if(target==="yandex-kz"||target==="yandex-kz-reverse-images")');
+const kzRuntimeEnd=runtime.indexOf('let sawLensControl=false',kzRuntimeStart);
+A.ok(kzRuntimeStart>=0&&kzRuntimeEnd>kzRuntimeStart,'KZ has its own upload state machine');
+const kzRuntimeBlock=runtime.slice(kzRuntimeStart,kzRuntimeEnd);
+A.ok(kzRuntimeBlock.includes('hit.status==="button-ready"')&&kzRuntimeBlock.includes('hit.button.click()'),
+ 'KZ runtime clicks the exact entry only after the scanner returns button-ready');
+A.ok(kzRuntimeBlock.includes('clicked=true')&&kzRuntimeBlock.includes('waitForYandexSurfaceChange(500)'),
+ 'KZ entry click is latched once and waits for asynchronous panel/input mounting');
