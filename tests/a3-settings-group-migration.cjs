@@ -17,6 +17,9 @@ for(const file of [
 ]){
   vm.runInNewContext(fs.readFileSync(file,'utf8'),context,{filename:file});
 }
+const optionsSource=fs.readFileSync('options.js','utf8');
+A.match(optionsSource,/const canonicalSettings=JingSouResourceCategoryMigration\.normalizeSettings\(\{[\s\S]*?customEngines:Array\.isArray\(saved\.customEngines/,'reverse order save must migrate custom-engine identity with enabled state');
+A.match(optionsSource,/canonicalCategory\(e\.category\)==="reverse"/,'reverse ordering must use canonical category for legacy custom engines');
 const M=context.JingSouResourceCategoryMigration;
 const T=context.JingSouGroupTransfer;
 const R=context.JingSouEngineRegistry;

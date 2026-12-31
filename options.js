@@ -1436,14 +1436,19 @@ async function saveBrandState(nextBrands,nextPreferred,preferredOrder=null,prefe
  try{
   await navigator.locks.request("jingsou-custom-engines",async()=>{
    const saved=await chrome.storage.local.get(["reverseEngineOrder","reverseBrandOrder","customEngines","enabled"]);
-   const live=[...ENGINE_CATALOG,...(saved.customEngines||[])].filter(e=>e.category==="reverse");
+   const canonicalSettings=JingSouResourceCategoryMigration.normalizeSettings({
+    customEngines:Array.isArray(saved.customEngines)?saved.customEngines:[],
+    enabled:saved.enabled&&typeof saved.enabled==="object"?saved.enabled:{}
+   });
+   const canonicalCustomEngines=canonicalSettings.customEngines||[];
+   const live=[...ENGINE_CATALOG,...canonicalCustomEngines].filter(e=>JingSouResourceCategoryMigration.canonicalCategory(e.category)==="reverse");
    const actual=JingSouReverseOrder.normalize(saved.reverseEngineOrder,live);
    const savedBrands=JingSouReverseBrand.normalize(saved.reverseBrandOrder);
    if(JSON.stringify(savedBrands)!==JSON.stringify(reverseBrandOrder))throw Error("品牌顺序已变化，请重新操作");
    if(!JingSouReverseOrder.same(expected,actual))throw Error("引擎列表或地区顺序已变化，请重新操作");
    normalized=preferredOrder?JingSouReverseOrder.normalize(preferredOrder,live):JingSouReverseBrand.flatten(live,actual,brands);
    preferred=preferredReverseEnginesFor(normalized,brands,live);
-   const migratedEnabled=JingSouResourceCategoryMigration.normalizeSettings({enabled:saved.enabled&&typeof saved.enabled==="object"?saved.enabled:{}}).enabled;
+   const migratedEnabled=canonicalSettings.enabled||{};
    const nextEnabled={...migratedEnabled};
    nextEnabled.reverse=Array.isArray(nextEnabled.reverse)?[...nextEnabled.reverse]:[];
    if(preferredEngineId&&!nextEnabled.reverse.includes(preferredEngineId))nextEnabled.reverse.push(preferredEngineId);

@@ -34,6 +34,7 @@ A2 最新 helper 已能把旧的纯人工 assist 自定义网站从 `design` 归
 - 再用正式目录/注册表的 ID 与类别补齐内置引擎映射。
 - 旧 `enabled.design` 按实际 ID 身份分流：assist reverse → `enabled.reverse`；关键词模板/未知旧设计项 → `enabled.keyword`。
 - 修正此前部分迁移导致的 assist ID 已落入 `enabled.keyword` 的情况。
+- 反向搜图品牌/引擎排序保存路径同时归一化 `customEngines` 与 `enabled`，并按 canonical reverse 类别构建 live 列表，避免旧 assist 入口在保存排序时被漏掉或写回错误类别。
 - 去重并剔除 pending candidate ID；保留原有 reverse 顺序；删除旧 `enabled.design` 键；不修改输入对象。
 - 缺少身份信息时仅对旧 design 未知 ID 采用兼容 keyword 默认，不把候选注册表中的待审核项启用。
 
@@ -46,6 +47,7 @@ A2 最新 helper 已能把旧的纯人工 assist 自定义网站从 `design` 归
 4. 迁移幂等与输入数据不可变。
 5. 配置 export → normalize/import → merge 后，assist 的 reverse 类别、reverse enabled 状态与品牌/引擎顺序保持。
 6. 本地配置写入、读回、回滚快照；注入部分写入失败后回滚；外部写入冲突不覆盖第三方数据。
+7. 反向排序保存路径的源码契约：必须把存储中的 customEngines 与 enabled 一起送入迁移 helper，排序列表使用 canonical reverse 类别。
 7. 非 HTTPS assist 入口 fail closed。
 
 ## 4. 本轮验证证据与边界
