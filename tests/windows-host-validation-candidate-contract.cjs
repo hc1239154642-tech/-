@@ -67,5 +67,9 @@ for(const name of ['initial-v4-admission','download-evidence-regression','Seven-
 A.match(packageWorkflow,/selected\.get\("status"\) != "completed"/);
 A.match(packageWorkflow,/selected\.get\("conclusion"\) != "success"/);
 A.doesNotMatch(packageWorkflow,/\/actions\/runs\/.*\/jobs\?per_page=100/,'package gate avoids the unreliable workflow-run jobs endpoint');
-A.match(packageWorkflow,/pr\.get\("head", \{\}\)\.get\("sha"\) != sha/,'package gate still requires the open PR exact head');
+A.ok(packageWorkflow.includes('pr = get("/pulls/114")'),'package gate binds to the explicitly merged PR #114');
+A.ok(packageWorkflow.includes('pr.get("state") != "closed" or not pr.get("merged_at")'),'package gate requires a merged PR');
+A.ok(packageWorkflow.includes('merged_sha = pr.get("head", {}).get("sha", "").strip()'),'package gate uses the immutable merged source head');
+A.ok(packageWorkflow.includes('sha = requested or merged_sha'),'package gate uses the exact merged source unless explicitly requested');
+A.ok(packageWorkflow.includes('if sha != merged_sha:'),'package gate rejects any source SHA other than the merged PR head');
 console.log('PASS Windows host candidate and browser package gates require exact-head successful checks without API jobs-list false negatives');
