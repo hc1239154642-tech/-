@@ -10,7 +10,7 @@
 
 ## 2026-12-31｜GOOGLE-LENS-UDM26-CONFIRMED-RESULT-ROUTE（用户补充的实际结果 URL）
 - **实际 URL 证据**：用户提供的 Google 结果地址为 `https://www.google.com/search`，同时携带唯一 `vsrid`、`udm=26`、`lns_surface=26`、`lns_mode=un`、`lns_vfs=e`、`vsdim=614,819`、会话参数及 `hl=zh-CN`。这确认用户操作后的真实 Lens 结果路由形态并非只有 `udm=lens_u`。
-- **源码核对**：`search-result-readiness.js` 当前已允许 Google Lens 的 `/search` 页面以唯一 `vsrid` 配合 `udm=26` 或 `lns_surface` 识别；`uploadResumeIdentity` 仍以唯一 `vsrid` 建立恢复身份，不把其他会话/展示参数混入身份键。
+- **源码核对**：`search-result-readiness.js` 当前对 `udm` 和 `lns_surface` 分别执行 allowlist：`udm` 缺省或为 `lens_u/26`，`lns_surface` 缺省或为 `26`，并要求显式 Lens 证据；冲突的普通图片 `udm=images` 不会被 `lns_surface=26` 覆盖。`uploadResumeIdentity` 仍只用唯一 `vsrid` 建立恢复身份，不把其他会话/展示参数混入身份键。
 - **新增回归**：扩展 `tests/main-v4-bing-google-context-recovery.cjs`，覆盖用户提供的 `udm=26 + lns_surface=26` 真实参数组合、唯一 vsrid 恢复身份稳定性、vsrid 变化隔离、重复 vsrid 拒绝、错误 udm 拒绝及重复 Lens surface 拒绝；不改生产路由规则。
 - **跨模块边界**：结果页识别、只读恢复身份和结果采集仍由原有 Document/URL/任务身份校验约束；`hl=zh-CN` 只作为语言参数，不据此改变引擎品牌或地区配置。不得把路由确认等同于文件交接、完整结果列表或持久化成功。
 - **验收状态**：PR #116 source HEAD `4e4599dbe5e86bcc1e47d827b335ef4324185384` 的 Workflow Syntax/Main V4/Download Evidence 三条 CI 均 SUCCESS（Runs `52916250471`、`52916250409`、`52916250459`）；真实 Windows Chrome 用户确认后导航、Document 绑定、完整结果采集、Storage/任务中心回执仍 NOT_RUN，不标记 HOST_VERIFIED 或 END_TO_END_PASS。
