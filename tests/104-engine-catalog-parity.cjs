@@ -44,8 +44,8 @@ const catalogIds=new Set(catalog.map(x=>x.id));
 for(const row of rows)A.ok(catalogIds.has(row.id),'matrix row missing from production catalog: '+row.id);
 A.deepEqual(catalog.reduce((o,x)=>(o[x.category]=(o[x.category]||0)+1,o),{}),{reverse:45,keyword:60});
 const popup=fs.readFileSync('popup.js','utf8');
-A.ok(popup.includes('catalogCounts.reverse'),'popup must derive image-search count from production catalog');
-A.ok(popup.includes('catalogCounts.keyword')&&!popup.includes('catalogCounts.design'),'popup exposes only the two canonical resource-domain counts');
+A.ok(popup.includes('const catalogCounts=ENGINE_CATALOG.reduce(')&&popup.includes('{reverse:0,keyword:0}'),'popup derives visible domain counts from the formal production catalog');
+A.ok(popup.includes('catalogCounts[category]')&&!popup.includes('catalogCounts.design'),'popup exposes only the two canonical resource-domain counts');
 A.ok(popup.includes('pendingCandidates')&&popup.includes('不计入可用引擎'),'40 review-only candidates must not be counted as formal executable engines');
 function family(prefix,expected){
  const list=catalog.filter(x=>x.id===prefix||x.id.startsWith(prefix+'-'));
