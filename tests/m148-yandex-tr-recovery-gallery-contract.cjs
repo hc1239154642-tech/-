@@ -63,7 +63,7 @@ function queuedReadyFixture(tab,mode='stable'){
  }}};
  const read=async()=>({...tab});
  const assertTarget=async(id,url,current)=>{if(!await current()||id!==tab.id||url!==tab.url||tab.pendingUrl)throw Error('UPLOAD_TARGET_CHANGED');};
- const wait=new Function('chrome','requireCollectorTab','URL','allowedRegionalEntry','assertUploadTarget',queuedReadySource+';return waitForQueuedUploadReady;')(chrome,read,URL,()=>true,assertTarget);
+ const wait=new Function('chrome','requireCollectorTab','URL','allowedRegionalEntry','assertUploadTarget','isYandexKzUploadRoute','probeYandexKzDocument',queuedReadySource+';return waitForQueuedUploadReady;')(chrome,read,URL,()=>true,assertTarget,()=>false,async()=>null);
  return {run:(id,url,engine)=>wait(id,url,async()=>true,async()=>{waits++},engine),stats:()=>({reads,waits})};
 }
 (async()=>{
