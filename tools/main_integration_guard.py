@@ -2355,7 +2355,7 @@ AUTHORIZED = {
         'after': ('100644', '4fc4cdbf9ff2e3dba54c6e5663112ccdad507dbd'),
         'tests': [
             {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '629240dc252a7baf20cf89c0e4476154133d43f1')},
-            {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', 'b5f6ecb9cac0d970bd691c93336da5e89ef65b4c')},
+            {'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '628b510dd54fa96331fdd098d9a02695ab881efd')},
             {'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'a0694f4801a75e9e3dd191ace22f21ba73316a76')},
             {'path': 'tests/main-v4-upload-evidence.cjs', 'blob': ('100644', 'da488da232c05f5c1b19de0c72a6f66acc6133f1')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', 'adf18d8405e650361ad0d8737102c4381c1eedf9')},
