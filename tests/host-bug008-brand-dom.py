@@ -9,7 +9,8 @@ def ck(ok,label):
  n+=1;print('PASS',n,label,flush=True)
 
 s=Path(os.environ.get('JINGSOU_GALLERY_SOURCE',root/'gallery.js')).read_text();html=(root/'gallery.html').read_text();markup=re.sub(r'<script\b[^>]*>.*?</script>|<link\b[^>]*>','',html,flags=re.S|re.I)
-code=s[s.index('function galleryRegionIdentity('):s.index('// Explicit opt-in: index')]+s[s.index('function uploadEvidenceLabel('):s.index('function handleViewerWheel(')]
+normalizer=s[s.index('function normalizeGalleryTaskCategory('):s.index('function inferEngineCategory(',s.index('function normalizeGalleryTaskCategory('))]
+code=normalizer+'\n'+s[s.index('function galleryRegionIdentity('):s.index('// Explicit opt-in: index')]+s[s.index('function uploadEvidenceLabel('):s.index('function handleViewerWheel(')]
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);g=b.new_page(viewport={'width':1440,'height':1000});g.route('**/*',lambda r:r.abort());errors=[];g.on('pageerror',lambda e:errors.append(str(e)))
  g.set_content(markup)

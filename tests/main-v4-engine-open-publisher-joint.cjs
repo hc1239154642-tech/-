@@ -101,11 +101,12 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
   if(message.type==='openCustomReverseSearches')return {ok:true,results:message.engineIds.map(id=>({name:id,status:'opened'}))};
   return {ok:false};
  }}};
- const groupFn=new Function('state','$','isCustomReverseEngine','galleryEngineValue','asGalleryUploadEngine','chrome',groupSource+'\nreturn openEngineGroup;')(
-  stateForGroup,()=>summary,engine=>engine.custom===true,
-  async engine=>engine.mode==='assist'?'data:image/png;base64,AA==':'https://img.example/original.jpg',
-  engine=>({...engine,prepared:true}),chrome);
- const accepted=await groupFn('Google',[{id:'google-lens',category:'reverse',mode:'url'},
+ const normalizeGalleryTaskCategory=value=>value==='design'?'keyword':value==='reverse'||value==='keyword'?value:null;
+  const groupFn=new Function('state','$','isCustomReverseEngine','galleryEngineValue','asGalleryUploadEngine','chrome','normalizeGalleryTaskCategory',groupSource+'\nreturn openEngineGroup;')(
+   stateForGroup,()=>summary,engine=>engine.custom===true,
+   async engine=>engine.mode==='assist'?'data:image/png;base64,AA==':'https://img.example/original.jpg',
+   engine=>({...engine,prepared:true}),chrome,normalizeGalleryTaskCategory);
+  const accepted=await groupFn('Google',[{id:'google-lens',category:'reverse',mode:'url'},
   {id:'google-lens-jp',category:'reverse',mode:'url'},
   {id:'yandex-kz',category:'reverse',mode:'assist'},
   {id:'custom-a',category:'reverse',mode:'assist',custom:true},
@@ -119,14 +120,50 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  A.deepEqual(customCall.engineIds,['custom-a','custom-b'],'custom reverse engines use their dedicated batch runner');
  A.equal(customCall.taskId,'T');
  A.match(summary.textContent,/5\/5/,'group summary reports actual accepted engine count');
- const runningState={...stateForGroup,selected:new Set(['img']),running:false};
+  calls.length=0;
+  const legacyAccepted=await groupFn('Legacy keyword group',[
+   {id:'legacy-design-query',category:'design',mode:'keyword'},
+   {id:'pending-design-candidate',category:'design',mode:'keyword',registryClass:'candidate',registryStatus:'pending-review',enabled:false,executable:false}
+  ]);
+  A.equal(legacyAccepted,true,'historical design query engines remain group-searchable as keyword engines');
+  const legacyOpen=calls.find(row=>row.type==='openSearches');
+  A.ok(legacyOpen,'legacy design formal engine remains in the keyword group');
+  A.deepEqual(legacyOpen.engines.map(row=>[row.id,row.category]),[['legacy-design-query','keyword']],'legacy categories normalize before dispatch and pending candidates are excluded');
+  A.equal(legacyOpen.groupTitle,'Legacy keyword group · 关键词');
+  const runningState={...stateForGroup,selected:new Set(['img']),running:false};
  const runningCalls=[];
  const runningChrome={runtime:{sendMessage:async message=>{runningCalls.push(message);if(message.type==='focusGalleryEnginePage'){runningState.running=true;return {ok:true,focused:false,busy:false};}return {ok:true,count:1};}}};
- const runningFn=new Function("state","$","isCustomReverseEngine","galleryEngineValue","asGalleryUploadEngine","chrome",groupSource+String.fromCharCode(10)+"return openEngineGroup;")(
-  runningState,()=>summary,()=>false,async()=>"https://img.example/original.jpg",engine=>engine,runningChrome);
- A.equal(await runningFn("Google",[{id:"google-lens",category:"reverse",mode:"url"}]),false,"task state transition invalidates the pending group-open operation");
+ const runningFn=new Function("state","$","isCustomReverseEngine","galleryEngineValue","asGalleryUploadEngine","chrome","normalizeGalleryTaskCategory",groupSource+String.fromCharCode(10)+"return openEngineGroup;")(
+   runningState,()=>summary,()=>false,async()=>"https://img.example/original.jpg",engine=>engine,runningChrome,normalizeGalleryTaskCategory);
+  A.equal(await runningFn("Google",[{id:"google-lens",category:"reverse",mode:"url"}]),false,"task state transition invalidates the pending group-open operation");
  A.equal(runningCalls.some(row=>row.type==="openSearches"),false,"do not create untracked tabs after the task enters running state");
- const categoryStart=source.indexOf('const categoryMode=$("#engineStripCategory")');
+ const continuationSource=fs.readFileSync('gallery.js','utf8');
+  const selectedContinuationStart=continuationSource.indexOf('async function continueSelectedEngine()'),selectedContinuationEnd=continuationSource.indexOf('\nfunction stopGalleryContinuation()',selectedContinuationStart);
+  const taskContinuationStart=continuationSource.indexOf('function taskContinuationEngines()'),taskContinuationEnd=continuationSource.indexOf('\nasync function continueTaskEngines()',taskContinuationStart);
+  A.ok(selectedContinuationStart>=0&&selectedContinuationEnd>selectedContinuationStart&&taskContinuationStart>=0&&taskContinuationEnd>taskContinuationStart,'gallery continuation entry points exist');
+  const normalizerStart=continuationSource.indexOf('function normalizeGalleryTaskCategory('),normalizerEnd=continuationSource.indexOf('\nfunction inferEngineCategory(',normalizerStart);
+  const normalizer=new Function(continuationSource.slice(normalizerStart,normalizerEnd)+'\nreturn normalizeGalleryTaskCategory;')();
+  const continueState={taskId:'T',taskCreatedAt:10,activeEngineId:'legacy-design-query',
+   engineStatuses:{'legacy-design-query':{status:'done'},'reverse-formal':{status:'done'},'pending-design-candidate':{status:'done'},'unknown-category':{status:'done'}},
+   images:[{engineId:'legacy-design-query'},{engineId:'reverse-formal'},{engineId:'pending-design-candidate'},{engineId:'unknown-category'}],
+   engineCatalog:[
+    {id:'legacy-design-query',category:'design',mode:'keyword'},
+    {id:'reverse-formal',category:'reverse',mode:'url'},
+    {id:'pending-design-candidate',category:'design',mode:'manual',registryClass:'candidate',registryStatus:'pending-review',executable:false},
+    {id:'unknown-category',category:'other',mode:'manual'}
+   ]};
+  const continuationCalls=[],continuationStatus={textContent:''};
+  const continueFns=new Function('state','$','stopGalleryContinuation','isCustomReverseEngine','collectExistingEngineFromGallery','normalizeGalleryTaskCategory',
+   continuationSource.slice(selectedContinuationStart,selectedContinuationEnd)+'\n'+continuationSource.slice(taskContinuationStart,taskContinuationEnd)+
+   '\nreturn {continueSelectedEngine,taskContinuationEngines};')(
+    continueState,()=>continuationStatus,()=>false,e=>e.custom===true,
+    engine=>{continuationCalls.push(engine.id);return Promise.resolve(true);},normalizer);
+  A.deepEqual(continueFns.taskContinuationEngines().engines.map(e=>e.id),['legacy-design-query','reverse-formal'],
+   'legacy design query remains eligible for continuation while pending candidates and unknown categories are excluded');
+  A.deepEqual(continueFns.taskContinuationEngines().skipped.sort(),['pending-design-candidate','unknown-category']);
+  await continueFns.continueSelectedEngine();
+  A.deepEqual(continuationCalls,['legacy-design-query'],'selected legacy design query uses its original engine and task identity');
+  const categoryStart=source.indexOf('const categoryMode=$("#engineStripCategory")');
  A.ok(categoryStart>=0,'gallery exposes the explicit engine category selector');
  A.match(source.slice(categoryStart,categoryStart+500),/categoryMode/);
  A.match(source,/engine\.category !== "reverse"\) return state\.engineCategory==="reverse"\?"":state\.searchValue/);
@@ -145,11 +182,14 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  const source=fs.readFileSync('gallery.js','utf8');
  const categoryStart=source.indexOf('function textTaskCategory('),categoryEnd=source.indexOf('\nasync function renderSourceConsole()',categoryStart);
  A.ok(categoryStart>=0&&categoryEnd>categoryStart,'gallery task category projection exists');
- const category=new Function(source.slice(categoryStart,categoryEnd)+'\nreturn textTaskCategory;')();
- A.equal(category('task','keyword'),'text','existing keyword tasks still show keyword and design engines together');
- A.equal(category('task','design'),'text','existing design tasks keep the combined text/material engine list');
- A.equal(category('task','reverse'),'reverse','reverse tasks remain reverse-only by default');
- A.equal(category('reverse','keyword'),'reverse','explicit reverse selector works from a keyword task');
+ const normalizerStart=source.indexOf('function normalizeGalleryTaskCategory('),normalizerEnd=source.indexOf('\nfunction inferEngineCategory(',normalizerStart);
+ const category=new Function(source.slice(normalizerStart,normalizerEnd)+'\n'+source.slice(categoryStart,categoryEnd)+'\nreturn {category:textTaskCategory,normalize:normalizeGalleryTaskCategory};')();
+ A.equal(category.category('task','keyword'),'keyword','keyword tasks remain in the keyword domain');
+ A.equal(category.category('task','design'),'keyword','historical design tasks project into the keyword domain');
+ A.equal(category.category('task','text'),'keyword','historical text-mode tasks project into the keyword domain');
+ A.equal(category.normalize('design'),'keyword');A.equal(category.normalize('reverse'),'reverse');A.equal(category.normalize('keyword'),'keyword');A.equal(category.normalize('unknown'),null);
+ A.equal(category.category('task','reverse'),'reverse','reverse tasks remain reverse-only by default');
+ A.equal(category.category('reverse','keyword'),'reverse','explicit reverse selector works from a keyword task');
  const retryStart=source.indexOf('async function retryEngine(engine,options={})'),retryEnd=source.indexOf('\n\nfunction refreshGalleryTextFilterState()',retryStart);
  A.ok(retryStart>=0&&retryEnd>retryStart,'gallery retry path remains testable');
  A.match(source.slice(retryStart,retryEnd),/selectedSnapshot===JSON\.stringify\(\[\.\.\.state\.selected\]\)/,'cross-category selected image is fenced against selection changes');
@@ -176,11 +216,14 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  const source=fs.readFileSync('gallery.js','utf8');
  const categoryStart=source.indexOf('function textTaskCategory('),categoryEnd=source.indexOf('\nasync function renderSourceConsole()',categoryStart);
  A.ok(categoryStart>=0&&categoryEnd>categoryStart,'gallery task category projection exists');
- const category=new Function(source.slice(categoryStart,categoryEnd)+'\nreturn textTaskCategory;')();
- A.equal(category('task','keyword'),'text','existing keyword tasks still show keyword and design engines together');
- A.equal(category('task','design'),'text','existing design tasks keep the combined text/material engine list');
- A.equal(category('task','reverse'),'reverse','reverse tasks remain reverse-only by default');
- A.equal(category('reverse','keyword'),'reverse','explicit reverse selector works from a keyword task');
+ const normalizerStart=source.indexOf('function normalizeGalleryTaskCategory('),normalizerEnd=source.indexOf('\nfunction inferEngineCategory(',normalizerStart);
+ const category=new Function(source.slice(normalizerStart,normalizerEnd)+'\n'+source.slice(categoryStart,categoryEnd)+'\nreturn {category:textTaskCategory,normalize:normalizeGalleryTaskCategory};')();
+ A.equal(category.category('task','keyword'),'keyword','keyword tasks remain in the keyword domain');
+ A.equal(category.category('task','design'),'keyword','historical design tasks project into the keyword domain');
+ A.equal(category.category('task','text'),'keyword','historical text-mode tasks project into the keyword domain');
+ A.equal(category.normalize('design'),'keyword');A.equal(category.normalize('reverse'),'reverse');A.equal(category.normalize('keyword'),'keyword');A.equal(category.normalize('unknown'),null);
+ A.equal(category.category('task','reverse'),'reverse','reverse tasks remain reverse-only by default');
+ A.equal(category.category('reverse','keyword'),'reverse','explicit reverse selector works from a keyword task');
  const retryStart=source.indexOf('async function retryEngine(engine,options={})'),retryEnd=source.indexOf('\n\nfunction refreshGalleryTextFilterState()',retryStart);
  A.ok(retryStart>=0&&retryEnd>retryStart,'gallery retry path remains testable');
  A.match(source.slice(retryStart,retryEnd),/selectedSnapshot===JSON\.stringify\(\[\.\.\.state\.selected\]\)/,'cross-category selected image is fenced against selection changes');

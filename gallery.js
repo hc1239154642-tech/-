@@ -129,7 +129,7 @@ async function init() {
   // filter. Auto-filling the filter can hide valid results and falsely show 0.
   // Existing text filtering remains opt-in via the separate toolbar.
   state.engineStatuses = reconcileEngineStatuses(state.images,extractedImages.engineStatuses || {});
-  state.engineCategory = extractedImages.engineCategory || inferEngineCategory(state.engineStatuses);
+  state.engineCategory = normalizeGalleryTaskCategory(extractedImages.engineCategory) || normalizeGalleryTaskCategory(inferEngineCategory(state.engineStatuses)) || "reverse";
   state.running = extractedImages.running === true;
   state.taskId = extractedImages.taskId || "";
   state.taskCreatedAt=galleryGenerationValue(extractedImages.createdAt);
@@ -584,14 +584,14 @@ function handleStorageUpdate(changes, areaName) {
   if(Object.prototype.hasOwnProperty.call(next,"textConstraints"))state.textConstraints=next.textConstraints;
   else if(generationChanged)state.textConstraints=null;
   state.engineStatuses = reconcileEngineStatuses(state.images,next.engineStatuses || {});
-  state.engineCategory = next.engineCategory || state.engineCategory || inferEngineCategory(state.engineStatuses);
+  state.engineCategory = normalizeGalleryTaskCategory(next.engineCategory) || normalizeGalleryTaskCategory(state.engineCategory) || normalizeGalleryTaskCategory(inferEngineCategory(state.engineStatuses)) || "reverse";
   state.running = next.running === true;
   state.taskId = next.taskId || "";
   state.taskCreatedAt=nextGeneration;
   setupGalleryKeywordBar(state.taskId,state.searchValue,state.engineCategory,state.taskCreatedAt);
   globalThis.JingSouGalleryKeywordSecond?.invalidate?.();
   if(prevEngineSignature!==sourceConsoleSignature(state))void renderSourceConsole();
-  if(["keyword","design"].includes(state.engineCategory))refreshSearchFeedback(true);
+  if(state.engineCategory==="keyword")refreshSearchFeedback(true);
   renderReferencePreview();
   $("#pageInfo").textContent = next.pageTitle || next.pageUrl || "实时搜索结果";
   const pages=Object.values(state.engineStatuses).filter(x=>x.page).map(x=>x.name+" "+x.page+(x.maxPages?"/"+x.maxPages:"")+(x.batchMode==="load-more"||x.batchMode==="infinite-scroll"?" 批次":" 页"));
@@ -615,7 +615,7 @@ async function rotateGallery(angle){
 function renderReferencePreview(){
   const preview=$("#sourcePreview"),status=$("#sourcePreviewStatus");
   const source=String(state.sourceImage||"");
-  const textOnly=state.engineCategory==="keyword"||state.engineCategory==="design";
+  const textOnly=normalizeGalleryTaskCategory(state.engineCategory)==="keyword";
   if(state.rotationDraft&&(state.rotationDraft.source!==source||state.rotationDraft.task!==state.taskId||state.rotationDraft.generation!==(Number(state.taskCreatedAt)||0))){state.rotationDraft=null;$("#galleryAngle").value=0;}
   $("#galleryRotation").hidden=textOnly||!source;
   const display=state.rotationDraft?.dataUrl||source||(!textOnly?(state.images[0]?.originalUrl||state.images[0]?.url||""):"");
@@ -731,7 +731,7 @@ function gallerySourceMatches(image,s){
  return !!active&&((image.sourceEngines||[]).includes(active.name)||image.sourceEngine===active.name);
 }
 function bindEngineTileGestures(button,engine){
- const canCollect=()=>engine.category!=="design"&&!isCustomReverseEngine(engine);
+ const canCollect=()=>engine.registryClass!=="candidate"&&engine.registryStatus!=="pending-review"&&!isCustomReverseEngine(engine);
  const schedule=action=>{
    const taskId=state.taskId,createdAt=state.taskCreatedAt;
    engineClickTimer=setTimeout(()=>{engineClickTimer=null;if(button.isConnected&&state.taskId===taskId&&state.taskCreatedAt===createdAt)void action(engine);},240);
@@ -767,7 +767,10 @@ async function openEngineGroup(name,items){
  const current=()=>!!taskId&&Number.isSafeInteger(createdAt)&&createdAt>0&&state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt&&
   sourceImage===state.sourceImage&&searchValue===state.searchValue&&selected===JSON.stringify([...state.selected])&&running===state.running;
  if(!current()){$("#summary").textContent="当前图库没有有效任务，无法把搜索页加入原分组";return false;}
- const engines=(Array.isArray(items)?items:[]).filter(engine=>engine&&typeof engine.id==="string");
+ const engines=(Array.isArray(items)?items:[]).filter(engine=>engine&&typeof engine.id==="string"&&
+  engine.registryClass!=="candidate"&&engine.registryStatus!=="pending-review"&&
+  ["reverse","keyword"].includes(normalizeGalleryTaskCategory(engine.category)))
+  .map(engine=>({...engine,category:normalizeGalleryTaskCategory(engine.category)}));
  if(!engines.length){$("#summary").textContent="当前分组没有可打开的搜索引擎";return false;}
  const buckets=new Map();let accepted=0,failed=0;
  for(const engine of engines){
@@ -789,7 +792,7 @@ async function openEngineGroup(name,items){
   $("#summary").textContent="当前任务仍在执行：已聚焦 "+accepted+" 个已有搜索页；其余 "+failed+" 个入口待任务完成后打开，避免产生未登记标签页";
   return false;
  }
- const labels={reverse:"以图搜图",keyword:"关键词",design:"设计素材"};
+ const labels={reverse:"以图搜图",keyword:"关键词"};
  for(const rows of buckets.values()){
   if(!current())return false;
   const engine=rows[0];let value="";
@@ -820,10 +823,8 @@ async function openEngineGroup(name,items){
 }
 function textTaskCategory(mode,taskCategory){
  if(mode==="reverse")return "reverse";
- if(mode==="text")return "text";
- if(mode==="keyword"||mode==="design")return mode;
- if(["keyword","design"].includes(taskCategory))return "text";
- return taskCategory||"reverse";
+ if(mode==="keyword"||mode==="text"||mode==="design")return "keyword";
+ return normalizeGalleryTaskCategory(taskCategory)||"reverse";
 }
 async function renderSourceConsole() {
   const epoch=++sourceConsoleEpoch;
@@ -839,8 +840,8 @@ async function renderSourceConsole() {
   const catalog=JingSouKeywordEngineSelection.prepareCatalog(
     ENGINE_CATALOG,
     settings.customEngines,
-    ["reverse","keyword","design"]
-  );
+    ["reverse","keyword"]
+  ).filter(engine=>engine.registryClass!=="candidate"&&engine.registryStatus!=="pending-review");
   const reverseEngines=JingSouReverseBrand.flatten(
     catalog.filter(engine=>engine.category==="reverse"),
     settings.reverseEngineOrder,
@@ -853,16 +854,17 @@ async function renderSourceConsole() {
   );
   state.engineCatalog=[
     ...reverseEngines.map(id=>catalog.find(engine=>engine.id===id)).filter(Boolean),
-    ...keywordEngines,
-    ...catalog.filter(engine=>engine.category==="design")
+    ...keywordEngines
   ];
   const categoryMode=$("#engineStripCategory")?.value||"task";
   const category=textTaskCategory(categoryMode,state.engineCategory);
-  const textTask=category==="text";
+  const keywordTask=category==="keyword";
   const reverseTask=category==="reverse";
-  const enabled = textTask?[...(settings.enabled?.keyword||DEFAULT_ENABLED.keyword||[]),
-    ...(settings.enabled?.design||DEFAULT_ENABLED.design||[])]:
-    settings.enabled?.[category==="task"?state.engineCategory:category]||DEFAULT_ENABLED[category==="task"?state.engineCategory:category]||[];
+  const legacyKeywordEnabled=Array.isArray(settings.enabled?.keyword)?settings.enabled.keyword:
+    (Array.isArray(settings.enabled?.design)?settings.enabled.design:
+     (Array.isArray(DEFAULT_ENABLED.keyword)?DEFAULT_ENABLED.keyword:(DEFAULT_ENABLED.design||[])));
+  const enabled = keywordTask?legacyKeywordEnabled:
+    settings.enabled?.[category==="task"?normalizeGalleryTaskCategory(state.engineCategory):category]||DEFAULT_ENABLED[category==="task"?normalizeGalleryTaskCategory(state.engineCategory):category]||[];
   const taskModeOption=$("#engineStripMode")?.querySelector('option[value="task"]');
   if(taskModeOption)taskModeOption.textContent=categoryMode==="task"?"当前任务 · 分组":"已启用 · 分组";
   state.hiddenEngineKeys=jingsouNormalizeHiddenKeys(settings.hiddenEngineKeys);
@@ -878,7 +880,9 @@ async function renderSourceConsole() {
   function remember(key,value){if(!query)sourceConsoleOpen.set(expandedKey(key),value);}
 
   const currentIds=new Set([...Object.keys(state.engineStatuses||{}),...state.images.map(i=>i.engineId).filter(Boolean),state.activeEngineId].filter(Boolean));
-  const rows=jingsouVisibleEngines(state.engineCatalog,state.hiddenEngineKeys).filter(engine=>(textTask?["keyword","design"].includes(engine.category):reverseTask?engine.category==="reverse":category==="task"?engine.category===state.engineCategory:engine.category===category)&&(mode!=='task'||(categoryMode==="task"?(currentIds.size?currentIds.has(engine.id):enabled.includes(engine.id)):enabled.includes(engine.id))));
+  const rows=jingsouVisibleEngines(state.engineCatalog,state.hiddenEngineKeys).filter(engine=>
+    (keywordTask?engine.category==="keyword":reverseTask?engine.category==="reverse":category==="task"?engine.category===normalizeGalleryTaskCategory(state.engineCategory):engine.category===category)&&
+    (mode!=='task'||(categoryMode==="task"?(currentIds.size?currentIds.has(engine.id):enabled.includes(engine.id)):enabled.includes(engine.id))));
   const matches=(e,group='')=>!query||[e.name,e.id,jingsouEngineBrand(e),galleryRegionIdentity(e).region,group].some(v=>String(v||'').toLocaleLowerCase().includes(query));
   function makeTile(engine){
     const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = isCustomReverseEngine(engine) ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索` : engine.category==="reverse"||engine.category==="keyword" ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索 · Ctrl+右击采集当前页 · Shift+左击续采已打开的结果页 · Shift+右击保留浏览器菜单` : `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索`; button.type = "button";
@@ -1308,7 +1312,8 @@ async function calculateVisualSimilarity(scopeImages=null){
  }
 }
 
-function inferEngineCategory(statuses) { const id = Object.keys(statuses || {}).find((value) => ENGINE_CATALOG.some((engine) => engine.id === value)); return ENGINE_CATALOG.find((engine) => engine.id === id)?.category || "reverse"; }
+function normalizeGalleryTaskCategory(value){return value==="design"||value==="text"?"keyword":value==="reverse"||value==="keyword"?value:null;}
+function inferEngineCategory(statuses) { const id = Object.keys(statuses || {}).find((value) => ENGINE_CATALOG.some((engine) => engine.id === value)); return normalizeGalleryTaskCategory(ENGINE_CATALOG.find((engine) => engine.id === id)?.category) || "reverse"; }
 
 function reconcileEngineStatuses(images,statuses){
   const counts=new Map();
@@ -1597,7 +1602,7 @@ async function continueSelectedEngine(){
   const button = $("#continueEngineResults");
   if(stopGalleryContinuation())return;
   const engine = (state.engineCatalog || ENGINE_CATALOG).find(item => item.id === state.activeEngineId);
-  if (!engine || engine.category === "design" || isCustomReverseEngine(engine)) {
+  if (!engine || !["reverse","keyword"].includes(normalizeGalleryTaskCategory(engine.category)) || engine.registryClass==="candidate" || engine.registryStatus==="pending-review" || isCustomReverseEngine(engine)) {
     $("#summary").textContent = "请先单击选择一个支持续采的搜索引擎";
     return;
   }
@@ -1614,7 +1619,9 @@ function stopGalleryContinuation(){
 function taskContinuationEngines(){
  const ids=new Set([...Object.entries(state.engineStatuses||{}).filter(([id,value])=>value&&!['idle','pending'].includes(value.status)).map(([id])=>id),...state.images.map(x=>x.engineId).filter(Boolean)]);
  const catalog=state.engineCatalog||ENGINE_CATALOG;
- return {engines:catalog.filter(e=>ids.has(e.id)&&e.category!=="design"&&!isCustomReverseEngine(e)),skipped:[...ids].filter(id=>!catalog.some(e=>e.id===id&&e.category!=="design"&&!isCustomReverseEngine(e)))};
+ const eligible=e=>ids.has(e.id)&&["reverse","keyword"].includes(normalizeGalleryTaskCategory(e.category))&&
+  e.registryClass!=="candidate"&&e.registryStatus!=="pending-review"&&!isCustomReverseEngine(e);
+ return {engines:catalog.filter(eligible),skipped:[...ids].filter(id=>!catalog.some(engine=>engine.id===id&&eligible(engine)))};
 }
 async function continueTaskEngines(){
  if(stopGalleryContinuation())return;
@@ -3498,8 +3505,7 @@ function applySearchFeedback(){
  input.value=chosen.query;clearSearchFeedback();$("#galleryLiveKeywordStatus").textContent="已采用建议，仅修改草稿；请确认后点击按新关键词搜索。";
 }
 function setupGalleryKeywordBar(taskId,query,category,createdAt=state.taskCreatedAt){
-  const current=String(category||"");
-  const applicable=current==="keyword"||current==="design";
+  const applicable=normalizeGalleryTaskCategory(category)==="keyword";
   $("#galleryLiveKeywordBar").hidden=!applicable;
   if(!applicable){galleryKeywordCurrentTask="";return;}
   const scope=JSON.stringify([taskId,galleryGenerationValue(createdAt)]);
@@ -3514,7 +3520,7 @@ function setupGalleryKeywordBar(taskId,query,category,createdAt=state.taskCreate
   refreshSearchFeedback();
 }
 async function submitGalleryLiveKeyword(){
-  if(!["keyword","design"].includes(state.engineCategory))return;
+  if(normalizeGalleryTaskCategory(state.engineCategory)!=="keyword")return;
   const input=$("#galleryLiveKeyword");
   const query=input.value.trim();
   const status=$("#galleryLiveKeywordStatus"),button=$("#galleryLiveSubmit");

@@ -27,7 +27,14 @@ test("gallery-native workspace has visible preview, search field and selected en
  assert.match(dialog,/view\.src=reference;view\.hidden=false/);
  assert.match(dialog,/JingSouKeywordEngineSelection\.prepareCatalog\(engines,saved\.customEngines\)/);
  const M=require('../gallery-keyword-engine-selection.js');
- assert.deepEqual(M.prepareCatalog([{id:'r',name:'R',category:'reverse'},{id:'k',name:'K',category:'keyword'}],[{id:'d',name:'D',category:'design'}]).map(e=>e.id),['k','d']);
+ const rows=M.prepareCatalog([{id:'r',name:'R',category:'reverse'},{id:'k',name:'K',category:'keyword'}],[{id:'d',name:'D',category:'design'}]);
+ assert.deepEqual(rows.map(e=>e.id),['k','d']);
+ assert.deepEqual(rows.map(e=>e.category),['keyword','keyword'],'legacy design entries normalize to keyword in the second-search catalog');
+ assert.deepEqual([...M.enabledForCatalog(rows,{keyword:['k'],design:['d']},{keyword:[],design:[]})],['k'],'canonical keyword enabled state is authoritative over stale legacy design flags');
+ assert.deepEqual([...M.enabledForCatalog(rows,{design:['d']},{keyword:[],design:[]})],['d'],'legacy design enabled state is read only when keyword state is absent');
+ assert.deepEqual([...M.enabledForCatalog(rows,{keyword:[],design:['d']},{keyword:['k'],design:['d']})],[],'explicit empty canonical selection blocks stale legacy state and defaults');
+ assert.deepEqual([...M.enabledForCatalog(rows,{}, {keyword:[],design:['d']})],[],'empty canonical defaults do not reactivate design defaults');
+ assert.deepEqual(rows.filter(e=>e.category==='reverse'),[],'keyword second search never includes reverse engines by default');
  assert.match(dialog,/type:"liveCollectSearches"/);
  assert.match(dialog,/sourceImage:reference/);
 });
@@ -69,7 +76,9 @@ test("progressive updates cannot overwrite a user's edited query",()=>{
   ["#galleryLiveKeywordStatus",{textContent:""}]
  ]);
  const $=id=>elems.get(id);
- const env=new Function("$","state","function galleryGenerationValue(value){\n  if(typeof value===\"number\"&&Number.isSafeInteger(value)&&value>=0)return value;\n  if(typeof value===\"string\"&&value.trim()!==\"\"&&Number.isSafeInteger(Number(value))&&Number(value)>=0)return Number(value);\n  return null;\n}\nfunction captureGalleryGeneration(){\n const createdAt=galleryGenerationValue(state.taskCreatedAt);\n return typeof state.taskId===\"string\"&&state.taskId&&createdAt!==null&&createdAt>0\n  ?{taskId:state.taskId,createdAt}:null;\n}\nfunction galleryGenerationIsCurrent(generation){\n return !!generation&&generation.taskId===state.taskId&&\n  galleryGenerationValue(state.taskCreatedAt)===generation.createdAt;\n}\n"+"\nlet galleryKeywordCurrentTask=\"\";let galleryKeywordOmitReference=false;const clearSearchFeedback=()=>{};const refreshSearchFeedback=()=>{};\n"+gallery.slice(begin,end)+
+  const normalizerStart=gallery.indexOf("function normalizeGalleryTaskCategory("),normalizerEnd=gallery.indexOf("\nfunction inferEngineCategory(",normalizerStart);
+  assert.ok(normalizerStart>=0&&normalizerEnd>normalizerStart);
+ const env=new Function("$","state","function galleryGenerationValue(value){\n  if(typeof value===\"number\"&&Number.isSafeInteger(value)&&value>=0)return value;\n  if(typeof value===\"string\"&&value.trim()!==\"\"&&Number.isSafeInteger(Number(value))&&Number(value)>=0)return Number(value);\n  return null;\n}\nfunction captureGalleryGeneration(){\n const createdAt=galleryGenerationValue(state.taskCreatedAt);\n return typeof state.taskId===\"string\"&&state.taskId&&createdAt!==null&&createdAt>0\n  ?{taskId:state.taskId,createdAt}:null;\n}\nfunction galleryGenerationIsCurrent(generation){\n return !!generation&&generation.taskId===state.taskId&&\n  galleryGenerationValue(state.taskCreatedAt)===generation.createdAt;\n}\n"+"\nlet galleryKeywordCurrentTask=\"\";let galleryKeywordOmitReference=false;const clearSearchFeedback=()=>{};const refreshSearchFeedback=()=>{};\n"+gallery.slice(normalizerStart,normalizerEnd)+"\n"+gallery.slice(begin,end)+
   "\nreturn setupGalleryKeywordBar;")($,{sourceImage:"data:image/png;base64,AA"});
  env("task-1","砾石 汀步","keyword");
  assert.equal(elems.get("#galleryLiveKeyword").value,"砾石 汀步");
