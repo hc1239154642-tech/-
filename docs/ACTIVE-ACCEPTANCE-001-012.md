@@ -1,3 +1,9 @@
+## 2026-12-31｜BUILTIN-GROUP-DOM-VALIDATOR-DEPENDENCY
+
+- Seven-page DOM evidence isolated the remaining built-in group-move timeout: the test extracted moveBuiltinKeywordEngine/mutateKeywordGroups from options.js but omitted the exact isCustomEngineRecord/isValidCustomEngineStorage helpers defined earlier in that same file. The storage mock was valid; the test fixture therefore raised a missing-helper error before writing keywordBuiltinGroups.
+- Updated the DOM fixture to load the real validation helper source, not a permissive stub. Runtime group assignment logic is unchanged; the pending candidate remains metadata-only and non-executable.
+- 状态：TEST_FIXTURE_DEPENDENCY_RESTORED / EXACT_HEAD_CI_PENDING。
+
 ## 2026-12-31｜PENDING-40-GROUP-CHROMIUM-FIXTURE-CONTEXT
 
 - **首次失败保留**：精确 HEAD 2d47ce511277a79058215e81d2e212a58b8befac 的 Python DOM 新增分组场景已通过前 7 项（145/40/10 目录口径、候选分组数据源、普通图标库隔离、候选独立卡片）；随后分组保存等待超时。根因是离线页面夹具截取 options.js 时漏装 mutateKeywordGroups 所依赖的 custom-storage validator，非生产分组保存路径失败。
