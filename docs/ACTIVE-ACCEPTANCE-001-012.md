@@ -8,7 +8,8 @@
 - 保护范围：不改图库布局/搜索派发/任务身份/存储键；不改 Yandex TR、Google、Bing、Pinterest、关键词分组、上传确认与结果采集逻辑；FILE_SET 仍不等于网站已接受图片或结果采集成功。
 - 验收边界：新增 KZ 面板开/关、预挂载 input、异步加载、aria-expanded、防重复点击和重复/泛化输入反例；新增设置→弹窗→图库同源排序回归。最新 HEAD CI 待重跑；Windows Chrome/Yandex 实站 HOST_ACCEPTANCE 仍 NOT_RUN。
 - Skill 预检：Software Development Audit Skill V1.13.2，main commit 3fabb95023430edaa2803cde402f1ed9df1ea0b3；ANTI-START-21/26、ANTI-FAIL-20/21/22/23/24/25 按适用范围执行；NEW_ANTI_PATTERN=NONE。
-- 当前状态：SOURCE_PATCH_READY / TEST_PENDING / CI_PENDING / HOST_ACCEPTANCE_NOT_RUN；Manifest 4.0.0.28。
+- 自动化验收结果（精确 HEAD 81ac6491911b5ac0d131f541169946c8a268304f）：Workflow syntax PASS；Main V4 initial integration admission PASS；Download evidence consistency regression PASS；CJS differential 无缺失/失败项；Python DOM、Yandex KZ entry/panel async fixture、Native Chromium file identity、两处设置统一引擎管理、图库 popup/worker smoke 均 PASS。以上均为离线/自动化证据，不等于 Yandex 实站或 Windows 原生文件选择器验收。
+- 当前状态：SOURCE_PATCH_READY / AUTOMATED_CI_PASS / HOST_ACCEPTANCE_NOT_RUN；Manifest 4.0.0.28。
 ## 2026-12-31｜GOOGLE-LENS-ROUTE-CONFLICT-NEGATIVE（路由冲突回归整改）
 - **发现**：用户提供的真实 URL 使用 `udm=26`、`lns_surface=26) 与唯一 `vsrid`。检查发现旧谓词在 `lns_surface` 存在时，即使 `udm=images` 冲突仍可能通过 Google Lens 路由识别。
 - **源码修复**：`search-result-readiness.js` 现在对 `udm` 和 `lns_surface` 分别执行 allowlist：`udm` 缺省或为 `lens_u/26`，`lns_surface` 缺省或为 `26`；还须具备 Lens 证据标记。重复关键参数仍 fail-closed。上传、文件交接、用户确认及结果采集运行时不变。
