@@ -4352,6 +4352,7 @@
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
 ## 2026-12-30｜GALLERY-MULTI-GROUP + YANDEX-KZ-ASYNC-UPLOAD（集中批次进行中）
+- **2026-12-31｜CJS 首轮差分失败分类（PR #114，HEAD `49221317f3393780f033e885a443f4e8c7ebb8d7`）**：Run `52885937872` 的 394 项 CJS 差分为 393 PASS / 1 FAIL，缺失 0；唯一新失败 `main-v4-engine-open-publisher-joint.cjs` 的运行时用例已 29/29 PASS，失败发生在静态源码匹配器仍要求旧版“无任务围栏”的精确 click-handler 文本，而生产代码已正确加入刷新就绪与 task-context fence。该失败归类为过时测试断言（不是运行时失败），现改为验证独立 listener、preventDefault/stopPropagation、刷新就绪检查、任务上下文检查，以及上下文检查先于 openEngineGroup 派发；保留既有调用行为，未放宽产品断言。修正后必须对新精确 HEAD 重跑完整差分。
 - **2026-12-31｜任务身份及渲染就绪隔离差分整改（PR #114）**：对上一精确 HEAD `b1d6cbd1d9a875c3c184dbbc4acdafca196d181e` 的三项 Actions（Main V4、Download Evidence、Workflow Syntax）复核均为 SUCCESS，Main V4 35 个实质步骤全绿；独立复审发现 `sourceConsoleSelectedGroups` 仅按“类别＋分组名”持有选择，没有绑定任务身份。按 ANTI-FAIL-23 最小修复：选择上下文绑定 `taskId/taskCreatedAt/engineCategory/categoryMode`；图库刷新开始时先清空旧上下文，并设置分组控件未就绪；等待设置、目录和分组 DOM 全部重新构建后才解除禁用，整个旧引擎目录刷新期间保持 inert；批量派发和原“打开本组”入口都核验任务上下文，避免旧选择或旧 DOM 在异步窗口串入新任务。新增 Playwright Chromium 反例：任务切换后立即派发必须零新增 `openSearches`；人为挂起设置读取期间，旧分组复选按钮、全选和批量按钮均禁用，恢复后只解锁新 DOM。该补丁和反例已纳入当前源码变更；新精确 HEAD 的 CI 待运行，未沿用旧 SHA 的绿色回执。
 - **恢复点/分支关系核验**：用户指定恢复锚点 `69ee04c3de5b0b36071b65fd5ce27d0ec937438e` 仍是 PR #111 当前 HEAD；PR #114 当前分支以 main `46c46e218586a09034c43e53efab82bda5741ce5` 为 base，与该恢复锚点的合并基点为 `662b34a02e67e655afeffad36c8b054499245bcc`，不是其后代。PR #113 HEAD 为 `d56c039353eb34469f5eb8ef2b3a3ba804955c33`，独立保留。未重置、强推、覆盖或改动 PR #111/#113。
 

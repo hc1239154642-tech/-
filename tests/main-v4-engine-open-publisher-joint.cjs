@@ -131,7 +131,12 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  A.match(source.slice(categoryStart,categoryStart+500),/categoryMode/);
  A.match(source,/engine\.category !== "reverse"\) return state\.engineCategory==="reverse"\?"":state\.searchValue/);
  A.match(source,/async function openEngineGroup\(name,items\)/,'group action is independently available');
- A.match(source,/openButton\.addEventListener\('click',event=>\{event\.preventDefault\(\);event\.stopPropagation\(\);void openEngineGroup\(name,items\);\}\)/,'group action is separate from tile gestures');
+ const groupHandler=source.match(/openButton\.addEventListener\('click',event=>\{([\\s\\S]*?)\}\);/);
+ A.ok(groupHandler,'group action keeps its own click listener separate from tile gestures');
+ A.match(groupHandler[1],/event\.preventDefault\(\);event\.stopPropagation\(\)/,'group action suppresses summary/default propagation');
+ A.match(groupHandler[1],/!sourceConsoleGroupsReady/,'group action refuses stale DOM while the gallery is refreshing');
+ A.match(groupHandler[1],/engineGroupSelectionContext/,'group action checks the rendered task identity');
+ A.ok(groupHandler[1].indexOf('engineGroupSelectionContext')<groupHandler[1].indexOf('void openEngineGroup(name,items)'),'task identity is checked before dispatching the group action');
  A.match(source,/void retryEngine\(engine\)/,'right-click tile preserves the established retry action');
  A.match(source,/engine\.category===state\.engineCategory\)return retryEngine\(engine\)/,'same-category missing-page fallback still uses retry');
 })().catch(error=>{console.error(error);process.exitCode=1;});
