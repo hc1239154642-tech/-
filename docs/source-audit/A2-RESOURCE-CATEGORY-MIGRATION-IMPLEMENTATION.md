@@ -115,11 +115,11 @@ A3/A4/A5 在读取或持久化旧设置前，应调用 `JingSouResourceCategoryM
 
 | 支线 | PR / HEAD | 当前基线 | A2 交叉结论 |
 |---|---|---|---|
-| A3 | PR #122 / `7169a726cf23813052beae9b4417f4f0bb687383` | A2 `853deaac30a0e0f2c42764d271f751c3bf08b40b` | 已调用公共 helper，但基线早于 A2 的纯人工 assist 修复 `5ea7a447...`；不得按当前最新契约准入。已在 PR 留评，要求保留 A3 提交并更新基线、补纯人工 assist 回归。 |
-| A4 | PR #120 / `eabdccce4bf598480966ef243bb732ca7862a636` | clean `385c9dc83ae57d6b19640ae90a898bd22295240d` | 弹窗仍直接读取 `enabled.design`，并保留旧 design 关键词判断；尚未消费 A2 helper。已在 PR 留评，要求在 Storage hydrate/change 边界规范化完整 settings，不能简单将所有旧 design 自定义站点并入 keyword。 |
-| A5 | PR #121 / `6b19d5ec125b1f844c449928dd49055ff758fa0b` | clean `946faf669bde258ac792c4e39952ff95f33fc82e` | background importScripts 顺序已先加载初始配置、engines 与 registry，但 onInstalled install/update 仅调用工厂默认迁移，未调用 `migrateResourceCategories`；升级后的旧 Storage 迁移尚未闭环。已在 PR 留评，要求在 A5 自有 background.js 中合并迁移 patch 并增加 install/update/幂等/失败回滚回归。 |
+| A3 | PR #122 / `7169a726cf23813052beae9b4417f4f0bb687383` | A2 旧 base `853deaac30a0e0f2c42764d271f751c3bf08b40b`；compare A2 最新分支 ahead 7 / behind 6，merge-base `a9acc00e48958599a293f74a0d11b5c66cc2c08b` | 已调用公共 helper，但基线早于 A2 的候选矩阵与纯人工 assist 修复；不得按当前最新契约准入。已在 PR 留评，要求保留 A3 提交并更新基线、补纯人工 assist 回归。 |
+| A4 | PR #120 / `eabdccce4bf598480966ef243bb732ca7862a636` | clean 旧 base `385c9dc83ae57d6b19640ae90a898bd22295240d`；compare 当前 clean ahead 3 / behind 41，merge-base `3960055cfff99c86d7dd825a5129f1be39458a9f` | 弹窗仍直接读取 `enabled.design`，并保留旧 design 关键词判断；尚未消费 A2 helper。已在 PR 留评，要求规范化 Storage hydrate/change，并保留提交更新到最新 clean。 |
+| A5 | PR #121 / `6b19d5ec125b1f844c449928dd49055ff758fa0b` | clean 旧 base `946faf669bde258ac792c4e39952ff95f33fc82e`；compare 当前 clean ahead 10 / behind 26，merge-base `adec89501a37eec511eb574fc7912561080c8988` | background importScripts 顺序已先加载初始配置、engines 与 registry，但 onInstalled install/update 未调用 `migrateResourceCategories`；升级迁移尚未闭环。已在 PR 留评，要求合并迁移 patch，并保留提交更新到最新 clean。 |
 
-以上三个 PR 均为 OPEN/DRAFT；A2 未合并任何支线，也未修改 A3/A4/A5 所有权文件。PR 评论已提交：#122 comment `8250756614`、#120 comment `8250755989`、#121 comment `8250755329`。
+以上三个 PR 均为 OPEN/DRAFT；A2 未合并任何支线，也未修改 A3/A4/A5 所有权文件。PR 评论已提交：#122 comments `8250756614` / `8250827443`、#120 comments `8250755989` / `8250828104`、#121 comments `8250755329` / `8250828722`。
 
 ### 6.3 A2 交接契约的更新
 
@@ -143,7 +143,7 @@ A3/A4/A5 在读取或持久化旧设置前，应调用 `JingSouResourceCategoryM
 - A2 相对 main：ahead 6 / behind 0；本轮新报告提交为独立文档提交。
 - A2 相对总集成支线 `fix/resource-catalog-two-groups-20261231-clean`：ahead 6 / behind 52，merge-base 为共同基线 `64997177b5685fe3af473f94c54eabbcea3ce8be`。这是历史分叉，不可直接把 A2 分支当作 clean 的快进分支。
 - clean 相对 main 修改 18 个文件；A2 相对 main 修改的 4 个文件与这 18 个文件路径无重叠。无路径重叠仅表示文件级冲突检查未发现同路径写集，不等于跨模块行为集成通过。
-- A2 最新审计报告提交 `7ab192ffc69e319a520d3d5129d77b8da2eb50fd` 后，PR #123 会自动跟随工作分支最新 HEAD；最终 HEAD 以实时 PR / Git ref 为准。
+- A2 第二轮报告首个提交为 `7ab192ffc69e319a520d3d5129d77b8da2eb50fd`；随后分支准入边界补充提交并更新 PR #123，最终 HEAD 以实时 PR / Git ref 为准。
 - 本轮 commit `7ab192ffc69e319a520d3d5129d77b8da2eb50fd` 未报告任何 GitHub Actions workflow run 或 combined status；CI 状态为 NOT_RUN，不可记作通过。
 
 ## 7. 回退
