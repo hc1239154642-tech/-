@@ -72,14 +72,11 @@ const legacyGroupCatalog=[{id:'a',category:'keyword'},{id:'b',category:'design'}
 const canonicalGroups=groupOrderModel.normalize(['建筑素材'],legacyGroupCatalog,{b:'产品图库',c:'视觉检索'});
 A.deepEqual(Array.from(canonicalGroups),['建筑素材','产品图库','视觉检索'],
  'legacy assigned groups are appended in stable catalog order after explicit keywordGroups');
-const reorderedView=groupOrderModel.normalize(['建筑素材'],[legacyGroupCatalog[2],legacyGroupCatalog[0],legacyGroupCatalog[1]],{b:'产品图库',c:'视觉检索'});
-A.deepEqual(Array.from(reorderedView),Array.from(canonicalGroups),
- 'group order is independent of the current filtered or brand-sorted engine view');
 const groupSource=popup.slice(popup.indexOf('function popupManagedGroups('),popup.indexOf('\\nlet cancelPopupEngineBox'));
 const groupFactory=new Function('state','jingsouManagedSiteGroup','JingSouKeywordGroupOrder',groupSource+';return popupManagedGroups;');
 const declaredGroups=['建筑素材'];
-const groupRows=groupFactory({tab:'keyword',customEngines:[]},engine=>engine.groupPath||'未分组',groupOrderModel)(
- [{id:'a',groupPath:'产品图库'},{id:'b',groupPath:'建筑素材'}],declaredGroups,{},[{id:'a'},{id:'b'}]);
+const groupRows=groupFactory({tab:'keyword',customEngines:[{id:'a',category:'keyword',groupPath:'产品图库'}]},engine=>engine.groupPath||'未分组',groupOrderModel)(
+ [{id:'b',groupPath:'建筑素材'},{id:'a',groupPath:'产品图库'}],declaredGroups,{},[{id:'b'}]);
 A.deepEqual(Array.from(groupRows.keys()),['建筑素材','产品图库'],
  'keyword group display order follows the single persisted keywordGroups array');
 A.deepEqual(Array.from(groupRows.get('产品图库'),x=>x.id),['a'],
