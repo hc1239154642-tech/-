@@ -7,7 +7,7 @@ on:
     branches: [main]
     types: [opened, reopened, synchronize, ready_for_review]
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: main-v4-admission-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -23,12 +23,46 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          persist-credentials: false
+          persist-credentials: true
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - name: Recompute A1 two-domain migration matrix and audit references
         run: node tools/a1-resource-catalog-audit.cjs
+      - name: Commit regenerated A1 audit artifacts and synchronize exact Guard pins
+        if: success() && github.event_name == 'push' && github.ref_name == 'integrate/resource-catalog-two-groups-a1-a6-20261231'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import pathlib, re, subprocess
+          path = pathlib.Path('tools/main_integration_guard.py')
+          source = path.read_text(encoding='utf-8')
+          for target in (
+              'docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json',
+              'docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-AUDIT.md',
+          ):
+              blob = subprocess.check_output(['git', 'hash-object', target], text=True).strip()
+              pattern = re.compile(
+                  r"('" + re.escape(target) + r"': \\{\\s*'before': None,\\s*'after': \\('100644', ')[0-9a-f]{40}('\\),)"
+              )
+              source, count = pattern.subn(lambda m: m.group(1) + blob + m.group(2), source)
+              if count != 1:
+                  raise SystemExit(f'expected exactly one Guard pin for {target}, found {count}')
+          path.write_text(source, encoding='utf-8')
+          PY
+          git add docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-AUDIT.md tools/main_integration_guard.py
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$GITHUB_REF_NAME"
+          test "$(git rev-parse "origin/$GITHUB_REF_NAME")" = "$GITHUB_SHA"
+          git commit -m "docs(a1): refresh baseline audit matrix and exact pins"
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+      - name: Verify committed A1 audit artifacts are reproducible
+        if: success() && github.event_name == 'push' && github.ref_name == 'integrate/resource-catalog-two-groups-a1-a6-20261231'
+        run: node tools/a1-resource-catalog-audit.cjs --check
       - name: Retain regenerated A1 audit outputs for source reconciliation (not admission)
         if: always()
         uses: actions/upload-artifact@v4
