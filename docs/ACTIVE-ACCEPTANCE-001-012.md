@@ -1,14 +1,14 @@
 ## 2026-12-31｜POPUP-GALLERY-ORDER-SYNC-AND-YANDEX-KZ-UPLOAD-ENTRY（集中整改中）
-- **用户范围**：弹窗「以图搜图 → 搜索引擎图标」保留且仅显示「外网搜索」「其他图像引擎」两个分组；图库恢复上一稿默认横向品牌统一栏。弹窗、图库都必须与设置「以图搜图网站排序与显示管理」共享同一排序：品牌顺序优先，品牌内单个引擎/地区位置按 reverseEngineOrder；不各自维护排序、不改变启用/隐藏状态。
-- **排序源码核对**：options.js 的 saveReverseOrder/saveBrandState 将 reverseEngineOrder、reverseBrandOrder 持久化到 chrome.storage.local；popup.js 的 engineListForCurrentTab() 使用 JingSouReverseBrand.flatten，并监听两个 storage key 后 renderEngines；gallery.js 的 renderSourceConsole() 读取相同两个 key、同样调用 flatten，storage change 后重新渲染；gallery.html 默认 unified 模式，unifiedBrands() 保留已排序 rows，不再排序。故无需改 options/popup/gallery 排序生产逻辑；新增跨界面回归锁验证设置→弹窗→图库一致性及单引擎位置调整后同步。
-- **弹窗分组**：PR #117 已将反向搜图弹窗归并为「外网搜索」「其他图像引擎」，并保持 engineListForCurrentTab() 已生成的品牌/地区顺序；原关键词网站分组不变。该改动继续保留。
-- **Yandex KZ 用户证据与根因**：用户提供 https://yandex.kz/images/ 的真实 DOM：入口为 button.HeaderDesktopActions-CbirButton[aria-label="Поиск по картинке"][aria-haspopup="dialog"]；上传面板为 .CbirPanel-FileControls。旧 kzSurface() 在可见面板状态前先将页面预挂载的 CbirCore-FileInput 判为 input-ready，导致面板关闭时绕过精确入口按钮；同时原扫描器在无输入控件时不能返回该 HeaderDesktopActions 按钮，upload-runtime 中 button-ready 点击分支不可达。结果可表现为重新搜索不打开上传面板，或在没有正确面板上下文时对预挂载输入执行文件交接。
-- **Yandex KZ 修复方向**：只在可见 .CbirPanel-FileControls 下接受精确 CBIR 文件输入；面板关闭时忽略预挂载 input，只识别并点击用户提供的精确 HeaderDesktopActions CBIR 对话框按钮；点击只允许一次，随后等待异步面板/输入挂载。通用相机、普通文件输入、重复入口、主页 / 和其他路线继续 fail-closed。FILE_SET 仍不等于网站已接受图片或结果采集成功。
-- **保护范围**：不改图库布局/搜索派发/任务身份/存储键；不改 Yandex TR、Google、Bing、Pinterest、关键词分组、上传确认与结果采集逻辑；不重试不确定的文件写入，不冒充真实网站/Windows Chrome 通过。
-- **回归**：加入 KZ 面板关闭（含预挂载 input）、面板打开且 input ready、面板异步加载、aria-expanded 防重复点击、重复入口/泛化输入拒绝；增加设置排序与 popup/gallery 同源排序、storage live refresh、图库 unified 布局回归。当前自动化及 CI 状态按最新 HEAD 更新；Windows Chrome/Yandex 实站 HOST_ACCEPTANCE 仍 NOT_RUN。
-- **开工预检**：Software Development Audit Skill V1.13.2，main commit 3fabb95023430edaa2803cde402f1ed9df1ea0b3；ANTI-START-21（精确差异/证据续用）、ANTI-START-26（工作流触发条件实读）、ANTI-FAIL-20（旧功能守恒）、ANTI-FAIL-21/22/23/24/25（独立真值、一次性副作用、迟到状态、可观测性、资源上限）按适用范围执行；NEW_ANTI_PATTERN=NONE。
-- **当前状态**：SOURCE_PATCH_READY / TEST_PENDING / CI_PENDING / HOST_ACCEPTANCE_NOT_RUN；Manifest 预期保持 4.0.0.28。
-
+- 用户范围：弹窗「以图搜图 → 搜索引擎图标」只显示「外网搜索」「其他图像引擎」；图库恢复上一稿默认横向品牌统一栏。弹窗、图库与设置「以图搜图网站排序与显示管理」共享同一排序：品牌顺序优先，品牌内单个引擎/地区位置按 reverseEngineOrder；不各自维护排序、不改变启用/隐藏状态。
+- 排序源码核对：options.js 的 saveReverseOrder/saveBrandState 持久化 reverseEngineOrder、reverseBrandOrder；popup.js 的 engineListForCurrentTab() 使用 JingSouReverseBrand.flatten，并监听两个 storage key 后 renderEngines；gallery.js 的 renderSourceConsole() 读取相同两个 key、同样调用 flatten，storage change 后重新渲染；gallery.html 默认 unified 模式，unifiedBrands() 保留已排序 rows，不二次排序。无需改三处生产排序逻辑；跨界面测试验证品牌顺序、品牌内单引擎位置调整、live storage refresh 和上一稿图库布局。
+- 弹窗分组：PR #117 已将反向搜图弹窗归并为「外网搜索」「其他图像引擎」，并保持 engineListForCurrentTab() 已生成的品牌/地区顺序；原关键词网站分组不变。CI 发现旧 104-engine-catalog-parity 仍断言按品牌拆组，现更新为两组行为契约，不放宽测试。
+- Yandex KZ 用户证据与根因：用户提供 /images/ 官方 DOM：入口 button.HeaderDesktopActions-CbirButton[aria-label="Поиск по картинке"][aria-haspopup="dialog"]，上传面板 .CbirPanel-FileControls。旧 kzSurface 在面板状态确认前把预挂载 CbirCore-FileInput 当作 input-ready，导致面板关闭时绕过入口按钮；扫描器又不能返回精确 HeaderDesktopActions 按钮。可能造成重搜不打开面板或在错误面板上下文中交接文件。
+- Yandex KZ 实施：面板关闭时忽略预挂载 input，只识别精确 HeaderDesktopActions 对话框按钮；面板打开后才接受精确 CbirCore/legacy 文件输入；异步面板/输入挂载继续由原 KZ runtime 有界等待，按钮点击最多一次。面板重复、按钮重复、泛化输入、主页/其他路线 fail-closed。
+- 首轮失败保留：HEAD a5fcea90fe78675cbe71c930be6e619e5a453ee2 的 Main V4 Guard 因重复授权 path 失败；CJS 差分 393/395，失败为旧分组断言 104-engine-catalog-parity.cjs 和旧 KZ 预挂载 input 断言 yandex-kz-visual-entry.cjs。Download Evidence 同样记录 KZ 旧夹具失败。HEAD 7ed3a85d99cc80d98c3b55c471145644f7cff18f 修正 KZ 面板检测与旧测试契约；当前再修订 104 分组断言及 Guard 唯一授权 path，首轮失败记录保留，最新提交需完整重跑。
+- 保护范围：不改图库布局/搜索派发/任务身份/存储键；不改 Yandex TR、Google、Bing、Pinterest、关键词分组、上传确认与结果采集逻辑；FILE_SET 仍不等于网站已接受图片或结果采集成功。
+- 验收边界：新增 KZ 面板开/关、预挂载 input、异步加载、aria-expanded、防重复点击和重复/泛化输入反例；新增设置→弹窗→图库同源排序回归。最新 HEAD CI 待重跑；Windows Chrome/Yandex 实站 HOST_ACCEPTANCE 仍 NOT_RUN。
+- Skill 预检：Software Development Audit Skill V1.13.2，main commit 3fabb95023430edaa2803cde402f1ed9df1ea0b3；ANTI-START-21/26、ANTI-FAIL-20/21/22/23/24/25 按适用范围执行；NEW_ANTI_PATTERN=NONE。
+- 当前状态：SOURCE_PATCH_READY / TEST_PENDING / CI_PENDING / HOST_ACCEPTANCE_NOT_RUN；Manifest 4.0.0.28。
 ## 2026-12-31｜GOOGLE-LENS-ROUTE-CONFLICT-NEGATIVE（路由冲突回归整改）
 - **发现**：用户提供的真实 URL 使用 `udm=26`、`lns_surface=26) 与唯一 `vsrid`。检查发现旧谓词在 `lns_surface` 存在时，即使 `udm=images` 冲突仍可能通过 Google Lens 路由识别。
 - **源码修复**：`search-result-readiness.js` 现在对 `udm` 和 `lns_surface` 分别执行 allowlist：`udm` 缺省或为 `lens_u/26`，`lns_surface` 缺省或为 `26`；还须具备 Lens 证据标记。重复关键参数仍 fail-closed。上传、文件交接、用户确认及结果采集运行时不变。
