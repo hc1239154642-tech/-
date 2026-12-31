@@ -57,8 +57,8 @@ console.log('PASS actual options import waits for verified snapshot and config b
  A.ok(preferredStart>=0&&preferredEnd>preferredStart,'preferred-engine derivation helper is present');
  const preferredSource=source.slice(preferredStart,preferredEnd);
  const engineContext={};vm.createContext(engineContext);
- vm.runInContext(read('engines.js'),engineContext,{filename:'engines.js'});
- vm.runInContext(read('reverse-brand-order.js'),engineContext,{filename:'reverse-brand-order.js'});
+ vm.runInContext(fs.readFileSync('engines.js','utf8'),engineContext,{filename:'engines.js'});
+ vm.runInContext(fs.readFileSync('reverse-brand-order.js','utf8'),engineContext,{filename:'reverse-brand-order.js'});
  const engineCatalog=vm.runInContext('ENGINE_CATALOG',engineContext);
  const reverseBrand=engineContext.JingSouReverseBrand;
  const makeRestore=storage=>new Function('chrome','navigator','JingSouGroupTransfer','groupBuiltinIds','JingSouReverseBrand','ENGINE_CATALOG',

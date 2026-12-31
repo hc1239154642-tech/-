@@ -1,3 +1,11 @@
+## 2026-12-31｜PR117-IMPORT-RESTORE-FIXTURE-READER-REFERENCE
+
+- **首次复测证据**：Main V4 run 52933093487，PR HEAD `3cf9443842e9b351ccbeb53a1778575bdccf3665`，full CJS differential 为 394/395，0 missing；唯一新失败仍是 `main-v4-historical-group-import-readback.cjs`，错误 `ReferenceError: read is not defined`，第 60 行。
+- **根因**：前一轮补齐恢复函数依赖时，误在该测试文件中调用 `read()`，但文件只定义了 `fs` 和 `source`，没有 read helper。真实依赖注入设计正确，测试加载器的辅助函数名错误。
+- **整改**：两处 VM 加载改为 `fs.readFileSync(path,'utf8')`，不新增隐式全局或 mock；保留真实 engines.js、reverse-brand-order.js、preferredReverseEnginesFor 及 stale mirror 反例。
+- **精确身份**：修订测试 Blob `dcf5a87d5bbc7970f7219b4bd8b151e9c79a43a1`；同批更新 Guard 的 test_blob/after 和 ACTIVE_LEDGER 精确 Blob pin。
+- **状态**：READER_REFERENCE_FIXED / EXACT_HEAD_FULL_CJS_RETEST_PENDING / WINDOWS_CHROME_RESTORE_NOT_RUN。
+
 ## 2026-12-31｜PR117-GALLERY-BRAND-DOM-SHARED-GROUP-ORDER-DEPENDENCY
 
 - **首次失败证据**：Download evidence run 52932904777，job 163880056660，PR HEAD `5dcb8c4e3c0b888a90c088ba7eb11e6d7526a3c8`。Python DOM 与宿主作用域检查、Yandex 精确选择器回归均通过；随后 `tests/host-bug008-brand-dom.py:23` 在调用 `renderSourceConsole()` 时抛出 `ReferenceError: JingSouKeywordGroupOrder is not defined`。
