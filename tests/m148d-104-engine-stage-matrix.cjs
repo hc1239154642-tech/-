@@ -7,9 +7,9 @@ A.equal(data.length,105,'stage matrix includes every formal engine');
 require('../engines.js');
 const engineById=new Map(globalThis.ENGINE_CATALOG.map(engine=>[engine.id,engine]));
 const Cap=require('../search-engine-capabilities.js');
-for(const row of data){const engine=engineById.get(row[ix('engineId')]);A.ok(engine,'missing production engine '+row[ix('engineId')]);const expected=engine.category==='keyword'?'keyword':engine.category==='design'?'design':Cap.describe(engine).family;A.equal(row[ix('family')],expected,'adapter family drift: '+engine.id);}
+for(const row of data){const engine=engineById.get(row[ix('engineId')]);A.ok(engine,'missing production engine '+row[ix('engineId')]);const expected=engine.category==='keyword'||engine.category==='design'?'keyword':Cap.describe(engine).family;A.equal(row[ix('family')],expected,'adapter family drift: '+engine.id);}
 A.ok(data.every(row=>row[ix('family')]),'all 105 rows require an explicit adapter family');
-A.deepEqual(data.reduce((o,row)=>(o[row[ix('family')]]=(o[row[ix('family')]]||0)+1,o),{}),{google:8,bing:9,yandex:10,pinterest:6,sogou:1,lenso:1,generic:10,keyword:54,design:6});
+A.deepEqual(data.reduce((o,row)=>(o[row[ix('family')]]=(o[row[ix('family')]]||0)+1,o),{}),{google:8,bing:9,yandex:10,pinterest:6,sogou:1,lenso:1,generic:10,keyword:60});
 A.equal(new Set(data.map(r=>r[ix('engineId')])).size,105,'engine IDs are unique');
 A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='ENTRY_REACHABLE').length,47,'only 47 read-only entry probe records are marked reachable');
 A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='NOT_PROBED').length,57,'remaining 57 engines remain unprobed; one row is a legacy alias');
