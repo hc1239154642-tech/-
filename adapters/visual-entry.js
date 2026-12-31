@@ -697,7 +697,11 @@ function exactHostInput(type,root){
       return {status:"loading",metrics:{...metrics,controlReadiness:"native-disabled"}};
      }
      if(!safeFileInput(input,{allowFile:true})||input.closest?.("[inert]"))return {status:"unsafe",metrics:{...metrics,eligibleInputs:0,rankedInputs:0}};
-     return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,metrics};
+     let trigger=null;
+     if(input.id==="image-search"){
+      try{trigger=root.querySelector("label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']")||null;}catch{}
+     }
+     return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,...(trigger?{trigger}:{}),metrics};
     }
     // Some builds mount the exact input in an open shadow root. The panel
     // helper remains bounded and, in exactOnly mode, rejects generic inputs.
