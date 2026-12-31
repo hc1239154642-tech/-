@@ -56,9 +56,9 @@ A.ok(gallery.includes('changes.reverseEngineOrder||changes.reverseBrandOrder')&&
  'gallery re-reads both ordering keys after settings changes');
 A.ok(popup.includes('changes.reverseBrandOrder')&&popup.includes('changes.reverseEngineOrder')&&popup.includes('renderEngines();'),
  'popup re-renders when either persisted order changes');
-A.ok(options.includes('chrome.storage.local.set({reverseEngineOrder:normalized})')&&
+A.ok(options.includes('chrome.storage.local.set({reverseEngineOrder:normalized,preferredReverseEngines:preferred})')&&
  options.includes('reverseBrandOrder:brands')&&options.includes('reverseEngineOrder:normalized'),
- 'settings persists individual and brand order through the same storage keys');
+ 'settings persists individual and brand order and derives the preferred-engine mirror from that same order');
 const html=read('gallery.html');
 A.ok(/option value="unified" selected/.test(html),'gallery keeps the previous default unified brand-bar layout');
 const unifiedStart=gallery.indexOf('function unifiedBrands(items){');
@@ -89,8 +89,8 @@ A.ok(options.includes('await chrome.storage.local.set(update)'),
 A.ok(options.includes('const dragIds=[...reverseSortSelected].filter(id=>JingSouReverseBrand.brandOf(id)===dragBrand)'),
  'dragging a selected engine moves the selected block for its brand without silently clearing other-brand selections');
 A.ok(options.includes('const confirmed=JingSouReverseOrder.normalize(readback.reverseEngineOrder,live)')&&
- options.includes('排序保存回读不一致'),
- 'all bulk and single engine-order actions verify persisted storage readback');
+ options.includes('排序/首选引擎保存回读不一致'),
+ 'all bulk and single engine-order actions verify persisted order and preferred mirror readback');
 const engineOrderContext=vm.createContext({});
 vm.runInContext(read('reverse-engine-order.js'),engineOrderContext,{filename:'reverse-engine-order.js'});
 const engineOrderModel=engineOrderContext.JingSouReverseOrder;
