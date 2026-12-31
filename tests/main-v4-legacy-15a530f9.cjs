@@ -23,7 +23,7 @@ test("keyword panel integrates design-site filters and material shortcuts",()=>{
  assert.match(popup,/function setKeywordSiteCategory/);
  assert.match(popup,/state\.keywordSiteCategory==="all"/);
 });
-test("legacy keyword and design enabled keys remain separately preserved",()=>{
+test("legacy design selections normalize to keyword without dropping reverse settings",()=>{
  const start=popup.indexOf("async function saveSelection() {"),end=popup.indexOf("\nasync function toggleAll()",start);
  assert.ok(start>=0&&end>start);
  const body=popup.slice(start,end);
