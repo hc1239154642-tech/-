@@ -1,3 +1,16 @@
+## 2026-12-31｜145-CATALOG-STABLE-ID-AND-CANONICAL-IDENTITY-AUDIT
+
+- **核对对象**：当前分支 engine-registry.js、engines.js、visual-v4/candidates.js、research/v4-visual-lab/catalog.js 与 docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv。
+- **数量**：105 正式执行目录 + 40 待核验候选 = 145 管理目录；另有 10 个 API/语义/移动端研究项在 50 个原始候选中明确排除，不计入 145。正式目录按类型为 reverse 45、keyword 54、design 6；40 个待核验项为 reverse 9、keyword 11、design 20。汇总 145 为 reverse 54、keyword 65、design 26。
+- **稳定 ID**：145 条 capability map 的 engine_id 非空且 145/145 唯一；registry 对 105 正式与 40 候选分别检查 ID 唯一，并拒绝正式/候选 ID 冲突。显示名称重复数为 0。
+- **同 URL/同 Host 审计**：同 Host 不等于重复目录。多地区 Google/Bing/Yandex/Pinterest、关键词/以图搜图、设计子站共用 provider host 属合理多入口；不应按 host 合并。精确重复 entry_url 有 2 组：
+  1. yandex-kz 与 yandex-kz-reverse-images：完全相同的 KZ 反搜 URL，后者明确标记 legacyAliasOf: yandex-kz；JingSouUploadRules.canonicalEngineId 已归并至 yandex-kz。这是唯一确认的历史兼容别名，管理排序/UI 不应把它当第二个独立地域引擎重复呈现；保留旧 ID 供历史任务、收藏与兼容调用解析。
+  2. yandex-ge 与 yandex-ge-images：同一 Yandex Georgia 首页的手动入口，但类别分别为 reverse / keyword，两个都是 assist 手动交接、没有自动 query/upload 模板；这是两种用户任务入口，不是同一 URL 查询协议的重复项。应保留独立 type identity，后续统一管理中心按类型区分。
+- **待核验隔离**：40 个候选全部 pending-review、disabled、non-executable、hostVerified=false、collectionVerified=false；没有自动提升正式目录。10 个研究专用项继续排除。
+- **方案 B 结论**：目录层具备按稳定 ID 和类型进行统一管理的基础，但不能合并执行模型。建议先统一 metadata/identity/management UI；保留 reverse 上传执行、keyword query 执行、design/assist 手动交接三套独立 adapter/dispatch contract。排序序列按 type 独立：reverse、keyword、design；地区是同一 type 内的排序维度/标签，不单独建立另一份顺序源。
+- **禁止事项**：分组内不存第二份 engine order；弹窗/图库不存自己的排序副本；排序只更新排序字段，不改 group membership/checked/enabled；pending 40 永远不进入正式 dispatcher，只有经过独立证据核验与明确晋级流程才可变为 formal。
+- **状态**：STATIC_SOURCE_AND_MAP_AUDIT_PASS / ALIAS_REVIEW_REQUIRED_FOR_PRESENTATION / REAL_HOST_VERIFICATION_NOT_CLAIMED。
+
 ## 2026-12-31｜ORDER-SAVE-CONCURRENT-STATE-FENCE
 
 - 统一首选镜像时一并补充并发状态保护：引擎排序写入检查持久化品牌顺序是否仍等于当前页面快照；品牌排序写入同时核验引擎顺序与品牌顺序。发现另一页面已更新时拒绝覆盖，提示重新操作。排序和首选镜像写入后进行 storage readback。
