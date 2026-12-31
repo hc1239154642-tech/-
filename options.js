@@ -1420,7 +1420,7 @@ function renderReverseBrandManager(){
   row.append(info,select,actions,metric,recLabel,regionDetails);return row;
  }));
 }
-async async function saveBrandState(nextBrands,nextPreferred,preferredOrder=null,preferredEngineId=null){
+async function saveBrandState(nextBrands,nextPreferred,preferredOrder=null,preferredEngineId=null){
  const engines=reverseCatalog(),expected=JingSouReverseOrder.normalize(reverseEngineOrder,engines);
  let normalized,brands=JingSouReverseBrand.normalize(nextBrands),preferred;
  try{

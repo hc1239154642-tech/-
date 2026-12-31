@@ -14,7 +14,7 @@ with sync_playwright() as p:
  g.locator('#builtinEngineManager summary').click();row=lambda id:g.locator('#builtinManageList [data-engine-id="'+id+'"]')
  ck(g.locator('#builtinManageList > div').count()==145,'145 unique formal and pending entries visible')
  ck(g.evaluate('JingSouEngineRegistry.summary.formal===105 && JingSouEngineRegistry.summary.pending===40 && JingSouEngineRegistry.summary.researchOnly===10'),'registry separates 105 formal, 40 pending and 10 research-only')
- ck('siteCandidateList({includePending:true})' in s && '待核验候选（仅分组管理）' in s,'group folders are wired to the pending-inclusive list and visibly distinguish candidates');
+ ck('siteCandidateList({includePending:true})' in s and '待核验候选（仅分组管理）' in s,'group folders are wired to the pending-inclusive list and visibly distinguish candidates')
  g.evaluate("keywordGroups=['待核验分组'];storedGroups=['待核验分组'];keywordBuiltinGroups={}");
  ck(g.evaluate("siteCandidateList().filter(x=>x.registryStatus==='pending-review').length===0"),'ordinary site palette excludes review-only candidates');
  ck(g.evaluate("siteCandidateList({includePending:true}).filter(x=>x.registryStatus==='pending-review').length===40"),'group-management list includes all 40 pending candidates');

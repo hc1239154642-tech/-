@@ -1,3 +1,10 @@
+## 2026-12-31｜PENDING-40-GROUP-CI-REMEDIATION
+
+- **首次失败保留**：Main V4 exact HEAD 5efc3549d5541983f4a4d9e01c8ed7e5cc3814b7 的 Python DOM 汇总为 19/20；新增 v4-builtin-management-dom.py 首次运行因 Python 断言表达式误用了 JS && 而 SyntaxError。Download Evidence 同 HEAD 的 CJS 回归暴露 options.js 既有 async async function saveBrandState 重复关键字，Node 解析失败；该语法错误在本次分组业务改动之前已存在于分支源码。
+- **整改**：Python 断言改为 and；options.js 删除重复的一个 async，保留 async 函数语义；Main V4 workflow 增加 node --check options.js 与 py_compile 显式语法预检。未删除或放宽任何原有断言。
+- **复测**：修正后需在新精确 HEAD 重跑 Main V4、Download Evidence、Workflow Syntax；Python DOM 目标是 20/20，CJS 不得有失败/缺失。
+- **状态**：FIRST_FAILURE_RECORDED / FIX_COMMITTED_PENDING / EXACT_HEAD_RETEST_PENDING。
+
 ## 2026-12-31｜PENDING-40-GROUP-MANAGEMENT-CENTER
 
 - **需求**：方案 B，统一搜索网站管理中心中的 40 条待核验候选也要进入分组管理栏，用户可在统一管理列表逐项选择分组，或在分组栏中查看/拖放调整；正式网站与候选保持明确区分。
