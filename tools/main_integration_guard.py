@@ -818,7 +818,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '01cf8738871bf47409b70aa7e1d1c8520051be4a'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', 'e7c53a1045e772580d1bf48cbfd48b497e7f3335'),
+        'test_blob': ('100644', 'c496347547e1d1507a91579d06dc353b1f7843d5'),
 
 
 
@@ -1060,9 +1060,9 @@ AUTHORIZED = {
     },
     'tests/engine-registry.cjs': {
         'before': ('100644', '50f9b21411f67f011c6a6bf28de6b224ae116ba3'),
-        'after': ('100644', 'e7c53a1045e772580d1bf48cbfd48b497e7f3335'),
+        'after': ('100644', 'c496347547e1d1507a91579d06dc353b1f7843d5'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', 'e7c53a1045e772580d1bf48cbfd48b497e7f3335'),
+        'test_blob': ('100644', 'c496347547e1d1507a91579d06dc353b1f7843d5'),
 
 
 
@@ -3066,7 +3066,7 @@ AUTHORIZED = {
         'before': ('100644', '7edb282174a26b806fc050aede00932e0be9856c'),
         'after': ('100644', '7c82c144f767d6b9af2a91816a83400178f67176'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', 'e7c53a1045e772580d1bf48cbfd48b497e7f3335'),
+        'test_blob': ('100644', 'c496347547e1d1507a91579d06dc353b1f7843d5'),
         'tests': [{'path': 'tests/a3-settings-group-migration.cjs', 'blob': ('100644', 'c70b6390ed9c249f9891f494aacf4baf4f2ebfaa')}, {'path': 'tests/a5-two-domain-task-chain.cjs', 'blob': ('100644', 'e26957202142ff4de757dfe93de4a0547d05f710')}],
 
 
@@ -3685,7 +3685,7 @@ PINNED_FILES = (
     ('tests/104-engine-catalog-parity.cjs', '0b4aecbe33f987356fbcfd983156a4a146165618'),
     ('tests/yandex-kz-visual-entry.cjs', '824bd4466776f6e4f1e929c53ce4e1bd36b208c9'),
     ('tests/main-v4-visual-entry-completeness.cjs', 'b1802d9f67ef78cbc3be7feb744881a605a8cc5f'),
-    ('tests/engine-registry.cjs', 'e7c53a1045e772580d1bf48cbfd48b497e7f3335'),
+    ('tests/engine-registry.cjs', 'c496347547e1d1507a91579d06dc353b1f7843d5'),
     ('tests/a3-settings-group-migration.cjs', 'c70b6390ed9c249f9891f494aacf4baf4f2ebfaa'),
     ('tests/a5-two-domain-task-chain.cjs', 'e26957202142ff4de757dfe93de4a0547d05f710'),
     ('tests/main-v4-reverse-engine-order-sync.cjs', 'e99780005c17d981c628cb2a2dd29858411d0e13'),
