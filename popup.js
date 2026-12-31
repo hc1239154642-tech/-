@@ -129,10 +129,15 @@ async function init() {
     }
     if(area==="local"&&(changes.enabled||changes.customEngines)){
       try{
-        const rawSettings={enabled:changes.enabled?changes.enabled.newValue:state.enabled,customEngines:changes.customEngines?changes.customEngines.newValue:state.customEngines};
+        const incomingEnabled=changes.enabled?changes.enabled.newValue:state.enabled;
+        const incomingCustom=changes.customEngines?changes.customEngines.newValue:state.customEngines;
+        const rawSettings={
+          enabled:incomingEnabled===undefined||incomingEnabled===null?structuredClone(DEFAULT_ENABLED):incomingEnabled,
+          customEngines:incomingCustom===undefined||incomingCustom===null?[]:incomingCustom
+        };
         const normalized=popupNormalizeResourceSettings(rawSettings),patch={};
-        if(changes.enabled&&JSON.stringify(changes.enabled.newValue)!==JSON.stringify(normalized.enabled))patch.enabled=normalized.enabled;
-        if(changes.customEngines&&JSON.stringify(changes.customEngines.newValue)!==JSON.stringify(normalized.customEngines))patch.customEngines=normalized.customEngines;
+        if(changes.enabled&&changes.enabled.newValue!==undefined&&changes.enabled.newValue!==null&&JSON.stringify(changes.enabled.newValue)!==JSON.stringify(normalized.enabled))patch.enabled=normalized.enabled;
+        if(changes.customEngines&&changes.customEngines.newValue!==undefined&&changes.customEngines.newValue!==null&&JSON.stringify(changes.customEngines.newValue)!==JSON.stringify(normalized.customEngines))patch.customEngines=normalized.customEngines;
         state.enabled=normalized.enabled||structuredClone(DEFAULT_ENABLED);
         state.customEngines=normalized.customEngines||[];
         if(Object.keys(patch).length)void chrome.storage.local.set(patch).catch(error=>console.error("弹窗分类迁移持久化失败",error));
