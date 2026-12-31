@@ -65,7 +65,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "reverse"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -84,7 +89,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -103,7 +111,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -122,7 +133,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -141,7 +155,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -160,7 +177,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -179,7 +199,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -198,7 +221,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -217,7 +243,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "reverse"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -236,7 +267,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -255,7 +289,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -274,7 +311,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -293,7 +333,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -312,7 +355,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -331,7 +377,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -350,7 +399,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -369,7 +421,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -388,7 +443,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -407,7 +465,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -426,7 +487,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -445,7 +509,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "reverse"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -464,7 +533,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -483,7 +555,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -502,7 +577,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -521,7 +599,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -540,7 +621,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -559,7 +643,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -578,7 +665,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -597,7 +687,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -616,7 +709,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -635,7 +731,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -654,7 +753,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "reverse"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -673,7 +777,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -692,7 +799,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -711,7 +821,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -730,7 +843,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -749,7 +865,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -768,7 +887,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -787,7 +909,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -806,7 +931,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -825,7 +953,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -844,7 +975,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -863,7 +997,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -882,7 +1019,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -901,7 +1041,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -920,7 +1063,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "keyword"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -939,7 +1087,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -958,7 +1109,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -977,7 +1131,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -996,7 +1153,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1015,7 +1175,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1034,7 +1197,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1053,7 +1219,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1072,7 +1241,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "keyword"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1091,7 +1265,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1110,7 +1287,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1129,7 +1309,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1148,7 +1331,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1167,7 +1353,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1186,7 +1375,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1205,7 +1397,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1224,7 +1419,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1243,7 +1441,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1262,7 +1463,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "keyword"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1281,7 +1487,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1300,7 +1509,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1319,7 +1531,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1338,7 +1553,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1357,7 +1575,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1376,7 +1597,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1395,7 +1619,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1414,7 +1641,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1433,7 +1663,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "keyword"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1452,7 +1687,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "keyword"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1471,7 +1711,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "keyword"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1490,7 +1735,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "keyword"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1509,7 +1759,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "keyword"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1528,7 +1783,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "keyword"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1547,7 +1807,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "keyword"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1566,7 +1831,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1585,7 +1853,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1604,7 +1875,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1623,7 +1897,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1642,7 +1919,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "keyword"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": "外网搜索"
     },
     {
       "recordClass": "formal",
@@ -1661,7 +1943,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "keyword"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1680,7 +1967,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "keyword"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1699,7 +1991,12 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "keyword"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1718,7 +2015,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1737,7 +2037,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1756,7 +2059,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1775,7 +2081,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1794,7 +2103,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1813,7 +2125,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1832,7 +2147,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1851,7 +2169,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1870,7 +2191,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1889,7 +2213,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1908,7 +2235,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1927,7 +2257,10 @@
         "basis": "ENGINE_CATALOG category/mode declaration",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [],
+      "initialEnabled": false,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1946,7 +2279,12 @@
         "basis": "mode=keyword and URL template uses {query}",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "design"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1965,7 +2303,12 @@
         "basis": "mode=keyword and URL template uses {query}",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "design"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -1984,7 +2327,12 @@
         "basis": "mode=keyword and URL template uses {query}",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "design"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -2003,7 +2351,12 @@
         "basis": "mode=keyword and URL template uses {query}",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "design"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -2022,7 +2375,12 @@
         "basis": "mode=keyword and URL template uses {query}",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "design"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     },
     {
       "recordClass": "formal",
@@ -2041,7 +2399,12 @@
         "basis": "mode=keyword and URL template uses {query}",
         "source": "engines.js"
       },
-      "preservedNote": ""
+      "preservedNote": "",
+      "initialEnabledCategories": [
+        "design"
+      ],
+      "initialEnabled": true,
+      "initialKeywordGroup": ""
     }
   ],
   "pending": [
