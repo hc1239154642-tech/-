@@ -482,12 +482,11 @@ function popupManagedGroups(engines,declared,assignments,catalog){
  const groups=new Map();
  if(state.tab==="reverse"){
   const model=globalThis.JingSouReverseBrand;
-  const labels=Object.fromEntries(model.BRANDS.map(brand=>[brand.id,brand.name]));
-  for(const brand of model.normalize(state.reverseBrandOrder)){
-   const items=engines.filter(engine=>model.brandOf(engine)===brand);
-   if(items.length)groups.set(labels[brand]||brand,items);
-  }
+  // engineListForCurrentTab() has already applied configured brand and regional
+  // order. Keep that order while exposing only the two user-facing categories.
+  const external=engines.filter(engine=>!!model.brandOf(engine));
   const other=engines.filter(engine=>!model.brandOf(engine));
+  if(external.length)groups.set("外网搜索",external);
   if(other.length)groups.set("其他图像引擎",other);
   return groups;
  }

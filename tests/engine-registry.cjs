@@ -222,3 +222,49 @@ t('145-row capability map matches current catalogs, aliases and verification mat
  }
 });
 console.log('TOTAL',n,'PASS; local pure-JS registry contracts and 145-record capability map, no host-site claims');
+
+
+// Popup reverse-image engine grouping: user-facing groups are exactly the two
+// categories, while the precomputed brand/region order and keyword groups stay intact.
+{
+ const popupSource=read('popup.js');
+ const start=popupSource.indexOf('function popupManagedGroups(');
+ const end=popupSource.indexOf('\\nlet cancelPopupEngineBox',start);
+ if(start<0||end<0)throw Error('popupManagedGroups source boundary missing');
+ const helper=popupSource.slice(start,end);
+ const model={
+  BRANDS:[{id:'google',name:'Google'},{id:'bing',name:'Bing'},{id:'yandex',name:'Yandex'},{id:'pinterest',name:'Pinterest'}],
+  normalize:()=>['google','bing','yandex','pinterest'],
+  brandOf:engine=>engine.brandId||null
+ };
+ const reverseState={tab:'reverse',reverseBrandOrder:['google','bing','yandex','pinterest']};
+ const reverseContext=vm.createContext({state:reverseState,JingSouReverseBrand:model});
+ const groupReverse=vm.runInContext(helper+'; popupManagedGroups',reverseContext);
+ const rows=[
+  {id:'pin-jp',brandId:'pinterest'},
+  {id:'google-us',brandId:'google'},
+  {id:'unknown-custom',brandId:null},
+  {id:'google-hk',brandId:'google'},
+  {id:'bing-us',brandId:'bing'},
+  {id:'yandex-kz',brandId:'yandex'}
+ ];
+ const grouped=groupReverse(rows,[],{},[]);
+ t('popup reverse search exposes exactly 外网搜索 and 其他图像引擎',()=>{
+  A.deepEqual(Array.from(grouped.keys()),['外网搜索','其他图像引擎']);
+ });
+ t('popup external group preserves configured brand order and regional order',()=>{
+  A.deepEqual(Array.from(grouped.get('外网搜索'),x=>x.id),['google-us','google-hk','bing-us','yandex-kz','pin-jp']);
+ });
+ t('popup other-image-engine group retains unbranded engines',()=>{
+  A.deepEqual(Array.from(grouped.get('其他图像引擎'),x=>x.id),['unknown-custom']);
+ });
+ const keywordState={tab:'keyword'};
+ const keywordContext=vm.createContext({state:keywordState,JingSouReverseBrand:model,
+  jingsouManagedSiteGroup:(engine)=>engine.siteGroup||null});
+ const groupKeyword=vm.runInContext(helper+'; popupManagedGroups',keywordContext);
+ const keywordGroups=groupKeyword([{id:'kw-a',siteGroup:'设计素材'},{id:'kw-b',siteGroup:'外网图片'}],['设计素材'],{},[]);
+ t('popup keyword grouping remains site-group based',()=>{
+  A.deepEqual(Array.from(keywordGroups.keys()),['设计素材','外网图片']);
+  A.deepEqual(Array.from(keywordGroups.get('设计素材'),x=>x.id),['kw-a']);
+ });
+}

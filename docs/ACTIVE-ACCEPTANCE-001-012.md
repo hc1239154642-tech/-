@@ -1,3 +1,11 @@
+## 2026-12-31｜POPUP-REVERSE-ENGINE-TWO-GROUPS（弹窗分组收敛；图库上一稿布局保留）
+- **用户明确范围**：仅修改插件弹窗 →「以图搜图」→「搜索引擎图标」区域；可见分组严格为「外网搜索」和「其他图像引擎」。图库是独立区域，禁止把弹窗分组逻辑套用到图库。
+- **源码核实**：当前 main 的 `popupManagedGroups()` 将 Google、Bing、Yandex、Pinterest 按品牌拆成多组，造成弹窗分组不符合用户要求；`engineListForCurrentTab()` 已先应用 `reverseBrandOrder` 与 `reverseEngineOrder`，分组层不得再次排序。
+- **图库布局核实**：当前 main 的图库默认 `unified` 模式已实现横向品牌统一栏，按预先排序的品牌/地区顺序展示，并在下方保留网站分组勾选及批量搜索；此即上一稿确认布局。本次保持该布局和 Gallery 搜索行为，不改 Gallery 文件。
+- **实施**：仅将反向搜图弹窗品牌组收敛为「外网搜索」，无品牌归属的引擎归入「其他图像引擎」；保留原有引擎顺序、地区排序、启用集合、点击/Shift 连选/框选、全选/反选/清空、按组选择与搜索。关键词/设计素材继续使用网站分组。
+- **回归**：在既有 `tests/engine-registry.cjs` 加入生产函数抽取测试，覆盖分组精确集合、品牌/地区顺序、未归属引擎、关键词分组不变；CI 与本地实际运行状态随后按精确 HEAD 更新。Windows Chrome 人工视觉/宿主验收不得由离线测试替代。
+- **当前状态**：SOURCE_CHANGE_PENDING / TEST_PENDING / HOST_ACCEPTANCE_NOT_RUN；Manifest 预期保持 4.0.0.28。
+ 
 ## 2026-12-31｜GOOGLE-LENS-ROUTE-CONFLICT-NEGATIVE（路由冲突回归整改）
 - **发现**：用户提供的真实 URL 使用 `udm=26`、`lns_surface=26) 与唯一 `vsrid`。检查发现旧谓词在 `lns_surface` 存在时，即使 `udm=images` 冲突仍可能通过 Google Lens 路由识别。
 - **源码修复**：`search-result-readiness.js` 现在对 `udm` 和 `lns_surface` 分别执行 allowlist：`udm` 缺省或为 `lens_u/26`，`lns_surface` 缺省或为 `26`；还须具备 Lens 证据标记。重复关键参数仍 fail-closed。上传、文件交接、用户确认及结果采集运行时不变。
