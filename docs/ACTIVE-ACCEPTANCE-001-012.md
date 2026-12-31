@@ -1,3 +1,9 @@
+## 2026-12-31｜PR117-PACKAGE-GATE-CONTRACT-TEST-ALIGNMENT
+
+- **首次失败保留**：Main V4 full CJS differential on exact PR head 5e0747865a78ff79c8bc2206b269222dfbce4333 报告 `windows-host-validation-candidate-contract.cjs` 失败：测试仍断言 browser-test-package workflow 必须绑定 PR #116，而本批已按精确源码身份将 admission-gated package workflow 更新为 PR #117。
+- **整改**：同步更新契约测试中的 PR 编号与错误文案为 #117；保留精确 merged head、required checks、单层 ZIP、CRC、BUILD-IDENTITY、SHA-256 与 host NOT_RUN 等既有门禁，不降低测试条件。Guard test Blob pin 同批更新。
+- **状态**：PACKAGE_GATE_TEST_CONTRACT_ALIGNED / EXACT_HEAD_CI_PENDING。
+
 ## 2026-12-31｜PR117-HISTORICAL-RESTORE-IGNORE-STALE-PREFERRED-MIRROR
 
 - **精确失败**：PR HEAD `5e0747865a78ff79c8bc2206b269222dfbce4333` 的 Main V4 CJS 差分在 `tests/main-v4-historical-group-import-readback.cjs` 中触发 `INVALID_PREFERRED_REVERSE_ENGINE`。旧导入前快照故意包含过期的 `preferredReverseEngines` 值；历史恢复函数先把该兼容镜像交给严格的通用导入校验，因而在按 canonical 顺序派生新镜像前中止。
