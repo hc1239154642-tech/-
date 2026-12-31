@@ -94,9 +94,12 @@ A.ok(options.includes('const dragIds=[...reverseSortSelected].filter(id=>JingSou
 A.ok(options.includes('const confirmed=JingSouReverseOrder.normalize(readback.reverseEngineOrder,live)')&&
  options.includes('排序保存回读不一致'),
  'all bulk and single engine-order actions verify persisted storage readback');
+const engineOrderContext=vm.createContext({});
+vm.runInContext(read('reverse-engine-order.js'),engineOrderContext,{filename:'reverse-engine-order.js'});
+const engineOrderModel=engineOrderContext.JingSouReverseOrder;
 const dragCatalog=[...catalog,{id:'yandex',category:'reverse',name:'Yandex'}];
 const dragOrder=['google-lens-hk','google-lens','bing-visual-uk','bing-visual','yandex-tr','yandex','yandex-kz','pinterest-lens-jp','lenso'];
-const dragged=model.moveSelected(dragOrder,dragCatalog,new Set(['yandex-tr','yandex-kz']),'yandex','after');
+const dragged=engineOrderModel.moveSelected(dragOrder,dragCatalog,new Set(['yandex-tr','yandex-kz']),'yandex','after');
 A.deepEqual(Array.from(dragged.slice(4,7)),['yandex','yandex-tr','yandex-kz'],
  'same-brand multi-select drag preserves the selected block order at the drop target');
 const crossBrand=model.moveSelectedWithinBrands(dragOrder,dragCatalog,new Set(['google-lens','yandex-tr']),'top');
