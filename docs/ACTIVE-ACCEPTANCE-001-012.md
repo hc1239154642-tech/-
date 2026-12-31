@@ -1,3 +1,18 @@
+## 2026-12-31｜BING-GOOGLE-YANDEX-KZ-RECOVERY-01（自动化准入通过，待合并/实机）
+- **精确基线**：从 main `322494bc2e0ca50600f5263a5420cb713bb9ec35` 建立独立分支 `fix/bing-google-yandexkz-recovery-20261231`，继承 PR #115 已合并的图库横向品牌栏；Manifest 保持 `4.0.0.28`。PR #116 当前 HEAD `5dbb1ee5cd5cf2020b5359b1994ec203e9e94aab`，尚未合并。
+- **Bing 修正**：保留正常视觉搜索路由和结果证据校验；read-only recovery 仅在 pending/current URL 已被识别为 Bing 视觉结果路由时做有界导航等待。无关 pending URL 仍拒绝；结果采集开始后的同 URL Document 身份替换仍严格拒绝，不把 Document 变化本身误判成 Bing 上传/搜索失败，也不改上传或搜索行为。
+- **Google Lens 修正**：确认窗口上传状态 FILE_SET 不等于网站接受；保留用户在 Google 确认窗口的确认操作，扩展确认后的 `google.com/search?udm=lens_u&vsrid=...` Lens 路由识别，`vsrid` 必须唯一；当 URL 携带 `udm` 时只允许 Lens surface（`lens_u` 或既有 `26` 变体）。不使用未经实测的按钮 selector 自动点击，确认后由有界等待识别路由，再按绑定 Document 采集结果图。
+- **Yandex KZ 修正**：新增精确 `yandex.kz/www.yandex.kz` 反向搜图入口识别；页面处于 loading 但主 Document 已 interactive 且 body 存在时，先绑定真实 Document，不再要求异步 CBIR 文件控件先出现；随后仍由原 upload-runtime 等待延迟控件。Document 等待上限 60 秒；不猜测 Document、不提前写文件、不盲点。Yandex TR 原路径与输入身份合同保留。
+- **测试夹具整改**：首轮 CJS 暴露三个源代码抽取夹具未注入 KZ 专用依赖：`m148-yandex-tr-recovery-gallery-contract.cjs`、`r15-s57-s63-unified.cjs`、`main-v4-product-upload-ready.cjs`（后者包含独立 direct-lane VM context）。已逐一补齐隔离 stub；没有放宽 TR、队列、Document 或错误路由断言。后续完整 CJS 差分达到 394/394。
+- **PR #116 最终精确 HEAD 自动化验证**：
+  - Workflow Syntax Audit Run `52911557383` — SUCCESS（actionlint）。
+  - Main V4 Initial Integration Admission Run `52911557403` / Job `163810020974` — SUCCESS；CJS merge-checkout HEAD `08348b8602379cfd9fd64bf34631a13edbb870a7`，394/394 PASS、0 FAIL、0 missing；CJS Artifact `18308426332`；Main V4 evidence Artifact `18308580254`。17 项 Python DOM、Native Chromium 文件身份/历史事务/图库身份、B05/B06、八阶段集成均通过。
+  - Download Evidence Consistency Regression Run `52911557408` — 两个 Job SUCCESS：Seven-page V4 UI/offline DOM `163810875405`；download-evidence-regression `163810875679`。
+- **TEST-ONLY 包准入**：已同步更新 `.github/workflows/browser-test-package.yml` 与其合同测试，包准入只绑定 PR #116 的精确 merged PR source HEAD，必须通过 initial-v4-admission、download-evidence-regression、Seven-page UI/offline DOM 和 actionlint 的 exact-head check-runs；PR 合并到 main 后由 workflow 文件 push 触发 TEST-ONLY 包构建。尚未合并，当前未生成测试包；不使用 PR #114/#115 旧包代替。
+- **真实验收边界**：Windows Chrome 真实宿主与 Bing/Google/Yandex KZ 外站实测仍 NOT_RUN；UI 人工视觉签收 NOT_RUN。上述均为 CI/CJS/离线 Chromium 证据，不能写成真实站点或宿主通过。没有发布正式版本。
+- **失败/回退检查**：仅修改 `background.js`、`adapters/read-recovery.js`、`search-result-readiness.js` 及对应测试/准入文件；不改变多引擎派发、启用状态、图库布局、持久化键或任务身份。若 KZ 页面未达 interactive/body 条件则 fail closed；若 Bing pending route 不被识别或 Document 在采集后更换则 fail closed；Google 未确认 Lens route 则继续等待至超时，不把 FILE_SET 升级为成功。
+- **Skill/审查记录**：实时核对仓库 AGENTS.md 与 Software Development Audit Skill V1.13.2（Skill main commit `3fabb95023430edaa2803cde402f1ed9df1ea0b3`，Blob `d9f556461b5190cd32f0e240b9be95d1c68614c9`）；按 ANTI-START 预检、ANTI-FAIL 差分回归、ANTI-DELIVERY exact SHA/工件边界执行。当前为 SELF_REVIEW，未虚称独立 Agent 审查或真实宿主验收。
+
 ## 2026-12-31｜GALLERY-HORIZONTAL-UNIFIED-BRAND-BAR-01（集中整改中）
 - **基线与范围**：从当前 main `800ab240751f877718022d1273db9e951ed6a878` 建立独立分支 `fix/gallery-horizontal-engine-bar-20261231`；PR #114 已合并，继承其图库分组批量搜索与 Yandex KZ 异步上传修复，不重做、不覆盖。Manifest 继续保持 4.0.0.28。
 - **用户需求**：在图库左侧搜索引擎入口区增加默认横向统一品牌栏，先按现有品牌排序，再按品牌内地区引擎顺序排列；同时保留原“按分组 / 当前任务或已启用 / 按品牌 / 平铺”模式、类别筛选、网站分组勾选与批量派发、启用状态、筛选/双击打开/右键重搜/续采手势。
