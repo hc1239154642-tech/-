@@ -118,4 +118,10 @@ for(const page of ['options.html','group-management.html','popup.html','gallery.
   page+' loads the shared group-order policy before its page controller');
 }
 
+
+A.ok(options.includes('$("#infer"+prefix+"Current").addEventListener("click",()=>inferOpenedWebsites(kind,true))')&&
+ options.includes('$("#infer"+prefix+"Tabs").addEventListener("click",()=>inferOpenedWebsites(kind,false))')&&
+ options.includes('$("#save"+prefix+"Candidates").addEventListener("click",()=>saveInferredSites(kind))'),
+ 'keyword and reverse template candidate controls are wired through the shared dynamic-prefix handler');
+
 console.log('PASS shared reverse-engine order: settings → popup → gallery; brand and per-brand engine ordering, live storage refresh, unified gallery layout');
