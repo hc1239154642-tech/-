@@ -173,15 +173,15 @@ t('Alamy official source record does not invent an upload byte limit',()=>{
  const limits=ctx.V4Expansion.uploadLimits?.['v4-alamy']||{};
  A.equal(Object.hasOwn(limits,'maxBytes'),false);
 });
-t('Stocksy official Visual Search remains a design-library manual handoff, not global reverse search',()=>{
+t('Stocksy official Visual Search remains a reverse-domain library-scoped manual handoff, not global reverse search',()=>{
  const x=R.get('v4-stocksy'),h=ctx.V4Expansion.handoff(all,'v4-stocksy');
- A.ok(x);A.equal(x.kind,'stock');A.equal(x.category,'design');A.equal(x.mode,'manual');A.equal(x.evidence,'provider-doc');
+ A.ok(x);A.equal(x.kind,'stock');A.equal(x.category,'reverse');A.equal(x.mode,'manual');A.equal(x.evidence,'provider-doc');
  A.equal(x.home,'https://www.stocksy.com/');
  A.equal(x.source,'https://support.stocksy.com/hc/en-us/articles/38721202824340-Can-I-do-a-Visual-Search');
  A.match(x.note,/不是全网反搜/);A.match(h.instruction,/不是全网反搜/);
  A.equal(h.status,'MANUAL_ONLY');A.equal(x.enabled,false);A.equal(x.executable,false);A.equal(R.isExecutable(x.id),false);
 });
-t('Pond5 official Visual Search image/video search remains a design-library manual handoff',()=>{
+t('Pond5 official Visual Search image/video search remains a reverse-domain library-scoped manual handoff',()=>{
  const x=R.get('v4-pond5'),h=ctx.V4Expansion.handoff(all,'v4-pond5');
  A.ok(x);A.equal(x.kind,'stock');A.equal(x.category,'design');A.equal(x.mode,'manual');A.equal(x.evidence,'provider-doc');
  A.equal(x.home,'https://www.pond5.com/');
