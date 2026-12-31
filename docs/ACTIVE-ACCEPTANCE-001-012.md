@@ -6275,3 +6275,13 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - **精确 Blob**：gallery.html `ff15006ba8f5ed173133d9ce928c7f601450b17b`；gallery.js `35aefeda3ae20dd1e3b7d3779f6be3fb2aaffd04`；gallery.css `702aef40e317a061e1a8ce127a9ff8f5858b8a9b`；tests/gallery-retry-queue.cjs `39a66ef2e01fdc0ba15aacf1b7a5c3c6c4a02677`。
 - **测试边界**：已增加静态 DOM/状态契约断言；当前会话没有仓库本地 shell/浏览器执行环境，尚未在本地运行 CJS、Chromium 或真实 Windows Chrome。必须等待最新 HEAD 的 Guard / CI 结果；CI 通过也不替代 Windows 实机视觉与交互验收。
 - **准入状态**：SOURCE_PATCHED / GUARD_PIN_UPDATED / TEST_ADDED / CI_PENDING / WINDOWS_CHROME_PENDING。PR #102 保持 Draft，不打包、不合并、不发布。
+
+## 2026-12-31｜REVERSE-ORDER-INTERACTION-AND-GROUP-ORDER-UNIFICATION
+
+- **范围**：设置「以图搜图网站排序与显示管理」为引擎排序唯一事实源；品牌顺序、品牌内引擎/地区顺序继续通过 reverseBrandOrder + reverseEngineOrder 统一组合，弹窗和图库只消费该顺序。关键词网站分组顺序是独立对象，沿用 keywordGroups 数组作为唯一组顺序；分组成员不另存一份引擎排序，组内引擎按全局引擎顺序派生。
+- **缺陷定位**：设置排序支持跨品牌多选批量按钮，但拖动路径只允许同品牌目标。旧 dragstart 在选择集包含其他品牌时会清空整组选择，导致用户看到多选后拖动时其他已选项被静默取消；原界面提示未说明此限制。此处不把跨品牌引擎任意交错写入单一品牌优先模型。
+- **整改**：拖动已选引擎时只形成当前品牌的拖动子集，其他品牌的已选项保留；拖到其他品牌时明确提示应在品牌管理区调整品牌顺序。批量置顶/上移/下移/置底仍按每个品牌内部独立处理。引擎顺序写入后增加 storage readback 验证，失败时明确报告，不显示成功状态。
+- **分组契约**：keywordGroups 数组保留自定义分组声明顺序；弹窗先按该数组建组，再按全局引擎排序将网站分配进组。分组只管理成员归属，不产生独立引擎顺序。组内成员排序随统一引擎排序更新。
+- **回归**：扩展 tests/main-v4-reverse-engine-order-sync.cjs，覆盖组顺序来源、组内排序派生、同品牌多选拖动块顺序、跨品牌批量置顶、跨品牌选择保留与排序存储回读合同。PR #117 既有 KZ/弹窗/图库合同保持。
+- **验收边界**：源码与测试更新后须重新执行精确 HEAD 的 Workflow Syntax、Main V4 CJS/Chromium/DOM、Download Evidence 及 Guard。Windows Chrome 原生拖动手势和真实设置页多选交互仍须宿主验收；离线测试不得替代。
+- **状态**：SOURCE_PATCH_PENDING / REGRESSION_PENDING / CI_PENDING / WINDOWS_CHROME_INTERACTION_NOT_RUN。
