@@ -1,3 +1,13 @@
+## 2026-12-31｜PR117-EXACT-HEAD-CI-CLOSURE-SORTING-AND-PENDING-40
+
+- **精确身份**：PR #117 HEAD `f430dbce3b524d56ae0b4beff03c70ab89809954`；分支 `fix/popup-two-engine-groups-gallery-restore-20261231`；Main V4 run `52935948152` / job `163890156208` SUCCESS；Download Evidence run `52935948153` SUCCESS；Workflow Syntax Audit run `52935948139` SUCCESS。
+- **排序唯一来源验收**：正式反向搜图仍由 `reverseBrandOrder + reverseEngineOrder` 唯一派生，设置、弹窗、图库共享该排序并响应 storage change；关键词/设计网站分组名由 `keywordGroups + keyword-group-order.js` 唯一派生，组内成员顺序由对应目录顺序派生，不存 per-group 排序副本。
+- **40 条待核验候选**：`tests/v4-builtin-management-dom.py` 在 Main V4/Seven-page Chromium DOM 回归中通过；40/40 pending ID 顺序与 `JingSouEngineRegistry.pendingCandidates`、统一管理列表、分组成员来源一致；40 条全部分配到同一用户分组后顺序不变。类别 reverse/keyword/design = 9/11/20。全部保持 pending-review、disabled、non-executable，不进入正式 `reverseEngineOrder`、首选引擎、启用列表、弹窗执行目录或图库执行目录。
+- **历史恢复修复**：`options.js` Blob `308b0b90fd0a8ca2e6caafbbc2c30a92fb325b27` 忽略旧快照的 stale `preferredReverseEngines` 兼容镜像，仍严格校验权威配置，再按 canonical order 派生首选；历史恢复 CJS 差分通过，零失败/零缺失门禁通过。
+- **自动化证据范围**：Main CJS、17 Python DOM、Native Chromium 上传文件身份/书签历史/图库及下载事务、Seven-page offline DOM、Download Evidence 均通过。离线/CI Chromium 不等于真实站点或真实 Windows Chrome 验收。
+- **未完成边界**：40 个站点真实 Windows Chrome 逐站实机核验仍 `NOT_RUN`；PR 保持 OPEN / 未合并；admission-gated TEST-ONLY 包尚未生成。不得将候选加入分组或 CI PASS 报告成 40 个站点实机成功。
+- **状态**：EXACT_HEAD_CI_VERIFIED / PENDING_40_ORDER_PARITY_CI_PASS / HISTORICAL_RESTORE_CI_PASS / WINDOWS_CHROME_AND_LIVE_SITE_HOST_ACCEPTANCE_NOT_RUN / NO_PACKAGE_NO_MERGE。
+
 ## 2026-12-31｜PR117-RESTORE-TEST-AND-LEDGER-PIN-RECONCILIATION
 
 - **精确复核**：历史恢复测试当前 Blob `af1974fe8750322446213a96ade74b38f20a392e`，活动台账当前 Blob `e2da3098387e105eede78c1fd1c4002658ebf409`；Guard 原 pin 仍分别指向旧 test Blob `aa9a00957cc5e4359f6d0c6d7cbb0714b3f8eb4c` 和旧 ledger Blob `daf3099d470d77acfd36786299c14829112d7f86`。
