@@ -27,7 +27,12 @@ test("gallery-native workspace has visible preview, search field and selected en
  assert.match(dialog,/view\.src=reference;view\.hidden=false/);
  assert.match(dialog,/JingSouKeywordEngineSelection\.prepareCatalog\(engines,saved\.customEngines\)/);
  const M=require('../gallery-keyword-engine-selection.js');
- assert.deepEqual(M.prepareCatalog([{id:'r',name:'R',category:'reverse'},{id:'k',name:'K',category:'keyword'}],[{id:'d',name:'D',category:'design'}]).map(e=>e.id),['k','d']);
+ const rows=M.prepareCatalog([{id:'r',name:'R',category:'reverse'},{id:'k',name:'K',category:'keyword'}],[{id:'d',name:'D',category:'design'}]);
+ assert.deepEqual(rows.map(e=>e.id),['k','d']);
+ assert.deepEqual(rows.map(e=>e.category),['keyword','keyword'],'legacy design entries normalize to keyword in the second-search catalog');
+ assert.deepEqual([...M.enabledForCatalog(rows,{keyword:['k'],design:['d']},{keyword:[],design:[]})],['k','d'],'saved legacy and canonical selections both survive');
+ assert.deepEqual([...M.enabledForCatalog(rows,{keyword:[],design:[]},{keyword:['k'],design:['d']})],[],'an explicit empty selection remains empty');
+ assert.deepEqual(rows.filter(e=>e.category==='reverse'),[],'keyword second search never includes reverse engines by default');
  assert.match(dialog,/type:"liveCollectSearches"/);
  assert.match(dialog,/sourceImage:reference/);
 });
