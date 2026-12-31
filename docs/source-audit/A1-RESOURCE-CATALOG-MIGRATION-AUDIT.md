@@ -30,6 +30,8 @@
 
 六个资源均由正式执行目录声明 mode=keyword，模板使用 {query}；保留 ID、名称、URL、执行模式和结果解析路径。对应的独立搜图 ID（例如 3d66-image、znzmo-visual、jjkjnet-visual）仍属于 reverse，不得合并。
 
+initial-site-config.js 当前将这六个 ID 全部保存在 enabled.design；迁移必须将其启用状态并入 enabled.keyword，不能因为 keyword 数组已经存在就忽略旧 design 启用状态。迁移后应验证用户手动禁用某项后，旧字段不会在重启或 Storage 更新时重新启用它。
+
 ## 3. 20 个旧 design 候选
 
 - **Unsplash** (v4-unsplash) → **reverse**；mode=manual；证据：https://help.unsplash.com/en/articles/4680447-visual-search。
