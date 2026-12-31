@@ -6,7 +6,7 @@
 - source_branch: `fix/popup-two-groups-a4-20261231-r4`
 - integration_base: `fix/resource-catalog-two-groups-20261231-clean`
 - integration_base_head_at_branch_creation: `0319c63a91b15dfe364bdec57c9e02cb894029f6`
-- source_commit_before_report: `e40e99f5d3585f991bf82f2feab65c2dd13c6594`
+- latest_source_commit: `0d564f3f55201845fb042678b308d36a7ddea51c`
 - Software Development Audit Skill: V1.13.2, main commit `3fabb95023430edaa2803cde402f1ed9df1ea0b3`
 - ownership: `popup.html`, `popup.js`, `popup.css` only
 
@@ -17,7 +17,7 @@
 | 文件 | Blob |
 |---|---|
 | `popup.html` | `e65151d97ce92129f2cfb5e89f6b464e4f634acc` |
-| `popup.js` | `d0e81d178fcca27f649c899d79e29ffd5a522cb4` |
+| `popup.js` | `e3a97d45fd669a95d911af669fe3cb56206c4a63` |
 | `popup.css` | `e042e77ef4246044229eaa6fb473bab2f3e62cb9` |
 
 ## 2. 已实现
@@ -47,6 +47,7 @@
 | 弹窗分类 helper 与 A2 canonical migration helper 结果一致 | PASS |
 | 合成 DOM：reverse 28 行 / keyword 12 行，均只有官网核验按钮、0 个候选 checkbox | PASS |
 | 候选按钮正向动作：打开 HTTPS 官网并显示待审核提示 | PASS |
+| Storage 删除 `enabled` / `customEngines` 后回退默认值/空目录，再执行分类迁移 | PASS |
 | GitHub Actions / 完整仓库 CJS / Chromium | NOT_RUN |
 | Windows Chrome / 真实站点 / 真实旧配置升级 | NOT_RUN |
 
