@@ -147,9 +147,11 @@ async function exercise(s,html,css,A){
   {id:"google-hk",brand:"Google",region:"HK"},
   {id:"bing-us",brand:"Bing",region:"US"},
   {id:"google-jp",brand:"Google",region:"JP"},
-  {id:"yandex-kz",brand:"Yandex",region:"KZ"}
+  {id:"yandex-kz",brand:"Yandex",region:"KZ"},
+  {id:"pinterest-lens",brand:"Pinterest",region:"INTL"},
+  {id:"baidu-image",brand:"百度",region:"CN"}
  ]);
- A.deepEqual(rendered.children.map(group=>group.dataset.brandName),["Google","Bing","Yandex"]);
+ A.deepEqual(rendered.children.map(group=>group.dataset.brandName),["Google","Bing","Yandex","Pinterest","百度"]);
  A.deepEqual(rendered.children[0].children[1].children.map(tile=>tile.dataset.engineId),["google-hk","google-jp"]);
  A.equal(rendered.children[0].children[1].children[0].children[0].textContent,"HK");
  A.ok(rendered.children[0].children[1].children[0].className.includes("engine-unified-tile"));
