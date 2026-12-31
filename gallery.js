@@ -826,6 +826,92 @@ function textTaskCategory(mode,taskCategory){
  if(mode==="keyword"||mode==="text"||mode==="design")return "keyword";
  return normalizeGalleryTaskCategory(taskCategory)||"reverse";
 }
+function renderPendingGalleryCandidateReview(category,query,settings,catalog){
+ const panel=$("#galleryPendingCandidateReview");
+ const summary=$("#galleryPendingCandidateSummary");
+ const groupHost=$("#galleryPendingCandidateGroups");
+ const status=$("#galleryPendingCandidateStatus");
+ if(!panel||!summary||!groupHost)return;
+ const registry=globalThis.JingSouEngineRegistry;
+ const assignments=settings.keywordBuiltinGroups&&typeof settings.keywordBuiltinGroups==="object"?settings.keywordBuiltinGroups:{};
+ const validCategory=category==="reverse"||category==="keyword";
+ const candidates=validCategory&&Array.isArray(registry?.pendingCandidates)
+  ?registry.pendingCandidates.filter(row=>
+    row?.category===category&&row.registryStatus==="pending-review"&&
+    row.enabled===false&&row.executable===false&&
+    !(typeof registry.isDeleted==="function"&&registry.isDeleted(row.id,state.hiddenEngineKeys)))
+  :[];
+ const groupFor=row=>{
+  const assigned=typeof row.groupPath==="string"&&row.groupPath.trim()?row.groupPath:assignments[row.id];
+  return typeof assigned==="string"&&assigned.trim()&&assigned!=="未分组"?assigned:"待分组候选";
+ };
+ const visible=candidates.filter(row=>{
+  const group=groupFor(row);
+  return !query||[row.name,row.id,row.region,group].some(value=>String(value||"").toLocaleLowerCase().includes(query));
+ });
+ panel.hidden=visible.length===0;
+ groupHost.replaceChildren();
+ if(!visible.length)return;
+ summary.textContent="｜待审核候选 · "+(category==="reverse"?"以图搜图":"关键词")+" "+visible.length+" 项";
+ const order=globalThis.JingSouKeywordGroupOrder?.normalize?.(
+  Array.isArray(settings.keywordGroups)?settings.keywordGroups:[],
+  [...catalog,...candidates],
+  assignments
+ )||[];
+ const grouped=new Map(order.map(name=>[name,[]]));
+ for(const row of visible){
+  const name=groupFor(row);
+  if(!grouped.has(name))grouped.set(name,[]);
+  grouped.get(name).push(row);
+ }
+ for(const [name,rows] of grouped){
+  if(!rows.length)continue;
+  const details=document.createElement("details");
+  details.className="gallery-pending-candidate-group";
+  const heading=document.createElement("summary");
+  heading.textContent=name+"（"+rows.length+"）";
+  const list=document.createElement("div");
+  list.className="gallery-pending-candidate-list";
+  for(const row of rows){
+   const item=document.createElement("div");
+   item.className="gallery-pending-candidate";
+   const info=document.createElement("span");
+   info.className="gallery-pending-candidate-info";
+   const title=document.createElement("strong");
+   title.textContent=String(row.name||row.id);
+   const meta=document.createElement("small");
+   meta.textContent=[row.region,row.mode==="manual"?"人工交接候选":row.mode==="research"?"研究候选":"待核验","未启用","不进入正式任务"].filter(Boolean).join(" · ");
+   info.append(title,meta);
+   if(row.note)info.title=String(row.note);
+   const open=document.createElement("button");
+   open.type="button";
+   open.className="gallery-pending-candidate-open";
+   open.textContent="打开官网人工核验";
+   let safeHref="";
+   try{
+    const url=new URL(row.home||"");
+    if(url.protocol==="https:"&&!url.username&&!url.password&&!url.port&&url.hostname)safeHref=url.href;
+   }catch{}
+   open.disabled=!safeHref;
+   open.addEventListener("click",()=>{
+    const live=registry.pendingCandidates.find(candidate=>candidate.id===row.id);
+    if(!live||live.registryStatus!=="pending-review"||live.enabled!==false||live.executable!==false)return;
+    try{
+     const url=new URL(live.home||"");
+     if(url.protocol!=="https:"||url.username||url.password||url.port||!url.hostname)throw Error("候选官网地址未通过 HTTPS 校验");
+     void chrome.tabs.create({url:url.href,active:true}).then(()=>{
+      if(status)status.textContent="已打开「"+String(live.name||live.id)+"」官网人工核验页；未启动自动搜索或上传，也未改变任务、分组和启用状态。";
+     }).catch(error=>{if(status)status.textContent="打开候选官网失败："+String(error?.message||error);});
+    }catch(error){if(status)status.textContent=String(error?.message||error);}
+   });
+   item.append(info,open);
+   list.append(item);
+  }
+  details.append(heading,list);
+  groupHost.append(details);
+ }
+ if(status)status.textContent="候选仅作独立人工核验入口；不进入正式引擎目录、批量派发、重试、续采或成功统计。";
+}
 async function renderSourceConsole() {
   const epoch=++sourceConsoleEpoch;
   sourceConsoleGroupsReady=false;
@@ -1028,6 +1114,7 @@ async function renderSourceConsole() {
     host.append(panel);
   }
   if(!host.querySelector('[data-engine-id]')){const empty=document.createElement('p');empty.className='engine-empty';empty.textContent='没有匹配的搜索引擎';host.replaceChildren(empty);}
+  renderPendingGalleryCandidateReview(category,query,settings,catalog);
   if(host){host.inert=false;host.removeAttribute("aria-busy");}
   sourceConsoleGroupsReady=true;
   updateEngineGroupBatchControls();
@@ -1622,7 +1709,10 @@ function taskContinuationEngines(){
  const catalog=state.engineCatalog||ENGINE_CATALOG;
  const eligible=e=>["reverse","keyword"].includes(normalizeGalleryTaskCategory(e.category))&&
   e.registryClass!=="candidate"&&e.registryStatus!=="pending-review"&&!isCustomReverseEngine(e);
- return {engines:catalog.filter(e=>ids.has(e.id)&&eligible(e)).map(e=>({...e,category:normalizeGalleryTaskCategory(e.category)})),skipped:[...ids].filter(id=>!catalog.some(e=>e.id===id&&eligible(e)))};
+ return {
+  engines:catalog.filter(e=>ids.has(e.id)&&eligible(e)).map(e=>({...e,category:normalizeGalleryTaskCategory(e.category)})),
+  skipped:[...ids].filter(id=>!catalog.some(e=>e.id===id&&eligible(e)))
+ };
 }
 async function continueTaskEngines(){
  if(stopGalleryContinuation())return;
