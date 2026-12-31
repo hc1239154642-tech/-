@@ -685,7 +685,7 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
   // Bind the actual committed main document BEFORE asynchronous conversion or
   // adapter injection. A same-URL reload is not the same upload target.
   const entryUrl=current.href;
-  const bound=directSelector?await probeDirectUploadControl(tabId,entryUrl,engine,isCurrent,expectedDocumentId):await ResourceCollector.executeBound(chrome,tabId,entryUrl,()=>location.href,[],{documentId:expectedDocumentId});
+  const bound=directSelector?(isYandexKzUploadRoute(engine,entryUrl)?await probeYandexKzDocument(tabId,entryUrl,engine,isCurrent,expectedDocumentId):await probeDirectUploadControl(tabId,entryUrl,engine,isCurrent,expectedDocumentId)):await ResourceCollector.executeBound(chrome,tabId,entryUrl,()=>location.href,[],{documentId:expectedDocumentId});
   if(!bound?.documentId||(!directSelector&&bound.result!==entryUrl)||(directSelector&&bound.selector!==directSelector))throw Error("UPLOAD_TARGET_CHANGED");
   const documentId=bound.documentId;
   if(typeof traceCollectorDocument==="function")await traceCollectorDocument(tabId,documentId);
@@ -3067,11 +3067,45 @@ async function assertUploadTarget(tabId,entryUrl,isCurrent){
 // Page-ready is a pre-handoff condition of the strict document binder.
 // Wait only on the already admitted exact URL, never adopt a new page here.
 // A timeout is not a successful page load and cannot trigger a file write.
+function isYandexKzUploadRoute(engine,raw){
+  try{const u=new URL(raw);return (engine?.id==="yandex-kz"||engine?.id==="yandex-kz-reverse-images")&&engine?.category==="reverse"&&u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&!u.hash&&["yandex.kz","www.yandex.kz"].includes(u.hostname)&&["/images","/images/","/images/search"].includes(u.pathname)&&
+    (["/images/search"].includes(u.pathname)?u.searchParams.get("rpt")==="imageview"&&!!u.searchParams.get("img_url")&&u.searchParams.getAll("rpt").length===1&&u.searchParams.getAll("img_url").length===1&&[...u.searchParams.keys()].every(k=>k==="rpt"||k==="img_url"):[...u.searchParams.keys()].every(k=>k==="source"||k==="from"));}catch{return false;}
+}
+// Bind an interactive KZ Document independently of the delayed CBIR input.
+// The adapter owns the later control wait; this probe never clicks or writes a file.
+async function probeYandexKzDocument(tabId,entryUrl,engine,isCurrent,expectedDocumentId=null){
+  if(!isYandexKzUploadRoute(engine,entryUrl))return null;
+  const checkTab=async()=>{
+    if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
+    const tab=await requireCollectorTab(tabId);
+    return tab.id===tabId&&tab.url===entryUrl&&!tab.pendingUrl&&["loading","complete"].includes(tab.status);
+  };
+  const read=async documentId=>{
+    let rows;
+    try{rows=await chrome.scripting.executeScript({target:documentId?{tabId,documentIds:[documentId]}:{tabId,frameIds:[0]},args:[entryUrl],func:url=>
+      location.href===url&&!!document.body&&document.readyState!=="loading"&&!document.querySelector('input[type=password],iframe[src*=captcha i],[id*=captcha i]')});}catch{return null;}
+    const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;
+    return row?.frameId===0&&typeof row.documentId==="string"&&row.documentId&&(!documentId||row.documentId===documentId)&&row.result===true?row.documentId:null;
+  };
+  if(!await checkTab())return null;
+  const id=await read(expectedDocumentId);
+  if(!id||!await checkTab()||await read(id)!==id||!await checkTab())return null;
+  return {documentId:id,selector:directUploadSelector(engine,entryUrl)};
+}
 async function waitForQueuedUploadReady(tabId,entryUrl,isCurrent,delay,engine=null){
-  for(let step=0;step<=24;step++){
+  const kz=isYandexKzUploadRoute(engine,entryUrl);
+  const maxSteps=kz?120:24;
+  for(let step=0;step<=maxSteps;step++){
     if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
     const tab=await requireCollectorTab(tabId);
     if(tab.id!==tabId||!entryUrl||tab.url!==entryUrl||tab.pendingUrl||!/^https:\/\//i.test(entryUrl))throw Error("UPLOAD_TARGET_CHANGED: 上传目标页面已变化");
+    if(kz){
+      const bound=await probeYandexKzDocument(tabId,entryUrl,engine,isCurrent);
+      if(bound)return bound;
+      if(!["loading","complete"].includes(tab.status)||step===maxSteps)throw Error("UPLOAD_PAGE_NOT_READY: Yandex KZ 页面 Document 未就绪，未交接文件");
+      await delay(500);
+      continue;
+    }
     // Only the observed TR landing page may admit a still-loading document.
     // For the other providers a complete tab remains mandatory.
     if(engine&&(tab.status==="complete"||isYandexTrUploadRoute(engine,entryUrl)&&tab.status==="loading")){

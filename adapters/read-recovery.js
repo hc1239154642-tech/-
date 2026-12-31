@@ -37,9 +37,24 @@ async function read({tabId,engine,session=null,bindDocument=null,isCurrent,readT
   checkBudget();
   if(!await bounded(isCurrent))throw Error("TASK_CHANGED");
   checkBudget();
-  const t=await bounded(()=>readTab(tabId));
+  let t=await bounded(()=>readTab(tabId));
   if(t?.id!==tabId||!t.url)throw Error("SEARCH_TAB_REMOVED");
-  if(t.pendingUrl||t.status&&t.status!=="complete")throw Error("RESULT_CONTEXT_CHANGED");
+  // Bing's visual upload may commit its recognized result route before the
+  // main Document finishes loading. Wait for that exact provider route only;
+  // never adopt a keyword/home/foreign pending URL or relax later Document fences.
+  if((t.pendingUrl||t.status&&t.status!=="complete")&&/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine?.id||"")){
+   const target=t.pendingUrl||t.url;
+   if(!route(engine.id,target))throw Error("RESULT_CONTEXT_CHANGED");
+   let settled=false;
+   for(let step=0;step<20;step++){
+    await bounded(()=>delay(250));
+    t=await bounded(()=>readTab(tabId));
+    if(t?.id!==tabId||!t.url)throw Error("SEARCH_TAB_REMOVED");
+    if(t.pendingUrl&&!route(engine.id,t.pendingUrl))throw Error("RESULT_CONTEXT_CHANGED");
+    if(t.status==="complete"&&!t.pendingUrl&&route(engine.id,t.url)){settled=true;break;}
+   }
+   if(!settled)throw Error("RESULT_CONTEXT_CHANGED: BING_RESULT_NAVIGATION_TIMEOUT");
+  }else if(t.pendingUrl||t.status&&t.status!=="complete")throw Error("RESULT_CONTEXT_CHANGED");
   checkBudget();
   if(!await bounded(isCurrent))throw Error("TASK_CHANGED");
   checkBudget();

@@ -9,10 +9,20 @@ A.ok(galleryLayoutCss.includes('.source-card .source-evidence-maintenance-action
 
 const entry=fs.readFileSync('adapters/visual-entry.js','utf8');
 const api=context.JingSouVisualEntry,runtime=fs.readFileSync('adapters/upload-runtime.js','utf8');
-function input({name='encoded_image',jsname='',id='',parentClass='',className='',hidden=false,disabled=false,capture=false,files=[]}={}){
- const attrs={name,jsname,id,class:className,accept:'image/*'};
+const uploadRuntime=runtime;
+for(const selector of [
+ "div[role='button'][jsname='R5mgy']",
+ "div[jsname='QdEQIc']",
+ "span[jsname='tAPGc'][role='button']",
+ "input[type='file'][name='encoded_image'],input[type='file'][jsname='pvR4Pb']"
+])A.ok(entry.includes(selector)||uploadRuntime.includes(selector),"Google's current logged-out Lens DOM selector remains covered: "+selector);
+A.ok(entry.includes("div[jsname=QdEQIc],[class*=lens i],[data-lens-action]"),"Google upload modal identity is stable and not tied to generated CSS classes");
+A.ok(entry.includes("input[name='encoded_image'],input[jsname='pvR4Pb']"),"Google local-file handoff uses the exact encoded_image identity");
+
+function input({name='encoded_image',jsname='',id='',parentClass='',className='',accept='image/*',hidden=false,disabled=false,capture=false,files=[]}={}){
+ const attrs={name,jsname,id,class:className,accept};
  const parent=parentClass?{id:'',className:parentClass,parentElement:null,getAttribute:k=>k==='class'?parentClass:null,getRootNode:()=>({})}:null;
- return {localName:'input',type:'file',name,jsname,id,className,accept:'image/*',files,disabled,isConnected:true,hidden,parentElement:parent,form:null,
+ return {localName:'input',type:'file',name,jsname,id,className,accept,files,disabled,isConnected:true,hidden,parentElement:parent,form:null,
   getAttribute:k=>attrs[k]??null,hasAttribute:k=>k==='capture'?capture:Object.hasOwn(attrs,k),
   matches:s=>s===':disabled,[capture],[aria-disabled=true]'?(disabled||capture):false,
   closest:s=>s==='.related-search-upload'&&parent?parent:null,getRootNode:()=>({})};
@@ -74,6 +84,20 @@ A.equal(unique.status,'input-ready');A.equal(unique.input,one);
 A.equal(api.scan('google-lens',page([input(),input()])).status,'ambiguous');
 const pv4=input({name:'',jsname:'pvR4Pb'}),pv4Hit=api.scan('google-lens',page([pv4]));
 A.equal(pv4Hit.status,'input-ready','Google recognizes the observed pvR4Pb upload input');A.equal(pv4Hit.input,pv4);
+const googleOfficial=input({name:'encoded_image',hidden:true,accept:'image/avif,image/bmp,image/heic,image/heif,image/jpeg,image/png,image/tiff,image/webp,.heic,.heif'});
+const googleOfficialHit=api.scan('google-lens',page([googleOfficial]));
+A.equal(googleOfficialHit.status,'input-ready','Google recognizes the exact hidden encoded_image input and its observed image accept list');
+A.equal(googleOfficialHit.input,googleOfficial,'Google handoff remains bound to the exact encoded_image node');
+const genericAttachmentMenu={localName:'button',isConnected:true,disabled:false,textContent:'添加文件 添加图片',
+ getAttribute:k=>k==='jsname'?'oYxtQd':k==='class'?'pPBA3c':null,hasAttribute:()=>false,
+ matches:s=>s==='button,[role=button],a,label,[tabindex]',closest:()=>null,querySelector:()=>null,querySelectorAll:()=>[],
+ getBoundingClientRect:()=>({width:40,height:30})};
+A.equal(api.scan('google-lens',page([],[genericAttachmentMenu])).status,'not-found',
+ 'Google generic pPBA3c/oYxtQd attachment menu is not a Lens file input or Lens upload entry');
+const lensPreviewOnly={localName:'img',isConnected:true,disabled:false,textContent:'',src:'https://lens.usercontent.google.com/image?vsrid=fixture',
+ getAttribute:k=>k==='jsname'?'bym7Sb':null,hasAttribute:()=>false,closest:()=>null,querySelector:()=>null,querySelectorAll:()=>[]};
+A.equal(api.scan('google-lens',page([],[genericAttachmentMenu,lensPreviewOnly])).status,'not-found',
+ 'Google Lens result preview with vsrid is not mistaken for a file input or a new upload handoff');
 A.equal(api.scan('google-lens',page([one,pv4])).status,'ambiguous','two exact Google upload controls fail closed');
 const overflow=Array.from({length:221},(_,i)=>input({name:i===0||i===220?'encoded_image':'unrelated_'+i}));
 const incomplete=api.scan('google-lens',page(overflow));
@@ -142,4 +166,4 @@ A.equal(api.scan('3d66-image',page([scoped3d],[],[],'www.3d66.com')).status,'bus
 A.ok(runtime.includes('["ambiguous","unsupported","login"].includes(surface.status)'));
 A.ok(runtime.includes('#sb_fileinput[type=file],#sbi_file[type=file]'),'Bing direct runtime selector includes both supported input ids');
 A.ok(runtime.includes('["unsupported","busy","unsafe","ambiguous"].includes(hit.status)'));
-console.log('PASS; Google/Bing exact host input with cross-origin-only exclusion; Baidu ranked scan remains fail-closed; same-origin uniqueness, mixed/unreadable probes, DOM caps, hidden/busy/unsafe and negative policy');
+console.log('PASS; Google exact encoded_image accept-list input, generic attachment-menu negative, Lens preview-only negative, Bing exact host input, cross-origin-only exclusion, Baidu fail-closed, same-origin uniqueness, mixed/unreadable probes, DOM caps, hidden/busy/unsafe and negative policy');
