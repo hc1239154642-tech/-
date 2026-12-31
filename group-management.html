@@ -25,7 +25,7 @@
     <h3>云端规则订阅</h3><div class="cloud-row"><input id="cloudRulesUrl" type="url" placeholder="https://example.com/jingsou-rules.json"><button id="syncCloudRules" type="button">同步</button></div>
     <p class="help">没有默认云服务器。可以填写自己或社区维护的 HTTPS JSON 地址；需要定制时导出模板并提交给规则维护者。</p>
   </section>
-  <section id="keywordSiteManager"><h2>关键词与设计素材网站管理</h2>
+  <section id="keywordSiteManager"><h2>搜索网站分组管理</h2>
     <h3 class="group-site-header">已创建的分组与网站 <span id="customKeywordCount"></span></h3>
     <div class="group-management" id="groupSettingsManager">
       <button id="addKeywordGroup" type="button">＋ 新建分组</button>
@@ -50,7 +50,7 @@
 <p class="help">统一管理内置正式引擎与待核验候选；地区试验不等于真实网站验收通过。逐站上传、结果采集与许可状态以验收矩阵为准。待核验候选只进入管理目录，不自动启用、不进入正式执行器；需完成真实网站、上传、结果解析及许可核验后再单独接入。删除后不参与新搜索，不随全部显示或版本升级恢复；保留原分组、顺序、勾选及历史。</p>
       <div class="reverse-sort-toolbar" role="group" aria-label="内置引擎批量管理">
         <input id="builtinManageSearch" type="search" placeholder="搜索名称、地区或 ID" aria-label="搜索内置引擎">
-        <select id="builtinManageCategory" aria-label="统一引擎类别"><option value="all">全部类别</option><option value="reverse">以图搜图</option><option value="keyword">关键词 / 商品搜索</option><option value="design">图库 / 设计素材</option></select>
+        <select id="builtinManageCategory" aria-label="统一引擎类别"><option value="all">全部类别</option><option value="reverse">以图搜图</option><option value="keyword">关键词 / 商品搜索</option></select>
         <select id="builtinManageFilter" aria-label="统一引擎状态"><option value="active">未删除</option><option value="formal">正式目录（含地区试验）</option><option value="region">地区试验入口（未实测）</option><option value="pending">待核验候选</option><option value="deleted">已删除</option><option value="all">全部</option></select>
         <button type="button" id="builtinManageAll">全选当前</button><button type="button" id="builtinManageInvert">反选当前</button><button type="button" id="builtinManageClear">清空选择</button>
         <button type="button" id="builtinManageDelete">删除所选</button><button type="button" id="builtinManageRestore">恢复所选</button><button type="button" id="builtinManageRestoreAll">恢复全部已删除</button>
@@ -64,15 +64,15 @@
     </div>
     <div class="site-palette" id="sitePaletteSection">
       <h3>可选网站图标库 <span id="sitePaletteCount"></span></h3>
-      <div class="site-palette-filters"><input id="sitePaletteSearch" type="search" placeholder="搜索网站名称" aria-label="搜索候选网站"><button id="clearSitePaletteSearch" type="button" title="清空候选网站筛选">清空筛选</button><select id="sitePaletteCategory" aria-label="候选网站类别"><option value="all">全部搜索网站</option><option value="reverse">以图搜图</option><option value="keyword">关键词找图</option><option value="design">设计素材</option></select></div>
+      <div class="site-palette-filters"><input id="sitePaletteSearch" type="search" placeholder="搜索网站名称" aria-label="搜索候选网站"><button id="clearSitePaletteSearch" type="button" title="清空候选网站筛选">清空筛选</button><select id="sitePaletteCategory" aria-label="候选网站类别"><option value="all">全部搜索网站</option><option value="reverse">以图搜图</option><option value="keyword">关键词找图</option></select></div>
       <p class="help">拖动网站图标到下面分组，或者在图标旁选择目标分组并点击“加入”。内置网站只更改分组归属，不改动搜索接口和启用状态。</p>
       <div id="sitePalette" class="site-palette-grid" role="list" aria-label="可拖动的内置与自定义网站"></div>
       <p id="sitePaletteStatus" class="help" role="status" aria-live="polite"></p>
     </div>
 
 
-<p class="help">网址模板必须包含 <code>{query}</code>，例如：<code>https://example.com/search?q={query}</code></p>
-    <form id="customForm"><input id="customName" placeholder="网站名称" required><input id="customTemplate" type="url" placeholder="https://example.com/search?q={query}" required><select id="customCategory"><option value="keyword">关键词找图</option><option value="design">设计素材</option></select><button>添加</button></form>
+<p class="help">关键词网站模板必须包含 <code>{query}</code>。正式资源与待测试候选在各自分组内使用 <code>|</code> 分隔；候选仅供查看和人工测试，不会自动启用或进入正常批量任务。</p>
+    <form id="customForm"><input id="customName" placeholder="网站名称" required><input id="customTemplate" type="url" placeholder="https://example.com/search?q={query}" required><button>添加</button></form>
     <div class="template-auto-controls">
       <h3>从当前网站 / 已打开网站生成关键词搜索模板</h3>
       <p class="help">请先在网站实际输入关键词并执行一次搜索，再返回本页提取地址。未发现查询参数的站点不会被猜测成有效模板。批量生成仅预览，不自动保存。</p>
@@ -91,14 +91,14 @@
     <div class="bookmark-import">
       <h3>从 HTML 书签导入分组</h3>
       <p class="help">支持 Chrome / Edge 导出的 HTML 书签，保留文件夹路径。网站首页没有搜索参数时不会自动猜测，需手动填写含 {query} 的搜索网址。文件仅在本地解析。</p>
-      <label>导入分类 <select id="bookmarkCategory"><option value="keyword">关键词找图</option><option value="design">设计素材</option></select></label>
+      
       <input id="bookmarkFile" type="file" accept=".html,.htm,text/html">
       <p id="bookmarkStatus" class="help" role="status"></p>
       <div id="bookmarkPreview" class="bookmark-preview"></div>
       <button id="saveBookmarkSites" type="button" disabled>保存选中且模板有效的网站</button>
     </div>
     <p id="customKeywordStatus" role="status"></p>
-    <details><summary>查看内置关键词与设计素材网站</summary><ul id="builtinKeywordList"></ul></details>
+    <details><summary>查看内置关键词搜索网站</summary><ul id="builtinKeywordList"></ul></details>
   </section>
   <section id="reverseSiteManager"><h2>以图搜图网站管理</h2>
     <form id="customReverseForm" class="rule-form">
