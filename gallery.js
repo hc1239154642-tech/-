@@ -769,7 +769,8 @@ async function openEngineGroup(name,items){
  if(!current()){$("#summary").textContent="当前图库没有有效任务，无法把搜索页加入原分组";return false;}
  const engines=(Array.isArray(items)?items:[]).filter(engine=>engine&&typeof engine.id==="string"&&
   engine.registryClass!=="candidate"&&engine.registryStatus!=="pending-review"&&
-  ["reverse","keyword"].includes(normalizeGalleryTaskCategory(engine.category)));
+  ["reverse","keyword"].includes(normalizeGalleryTaskCategory(engine.category)))
+  .map(engine=>({...engine,category:normalizeGalleryTaskCategory(engine.category)}));
  if(!engines.length){$("#summary").textContent="当前分组没有可打开的搜索引擎";return false;}
  const buckets=new Map();let accepted=0,failed=0;
  for(const engine of engines){
