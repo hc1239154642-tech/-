@@ -1601,8 +1601,9 @@ function requestGalleryContinuation(message) {
 async function continueSelectedEngine(){
   const button = $("#continueEngineResults");
   if(stopGalleryContinuation())return;
-  const engine = (state.engineCatalog || ENGINE_CATALOG).find(item => item.id === state.activeEngineId);
-  if (!engine || !["reverse","keyword"].includes(normalizeGalleryTaskCategory(engine.category)) || engine.registryClass==="candidate" || engine.registryStatus==="pending-review" || isCustomReverseEngine(engine)) {
+  const rawEngine = (state.engineCatalog || ENGINE_CATALOG).find(item => item.id === state.activeEngineId);
+  const engine=rawEngine?{...rawEngine,category:normalizeGalleryTaskCategory(rawEngine.category)}:null;
+  if (!engine || !["reverse","keyword"].includes(engine.category) || engine.registryClass==="candidate" || engine.registryStatus==="pending-review" || isCustomReverseEngine(engine)) {
     $("#summary").textContent = "请先单击选择一个支持续采的搜索引擎";
     return;
   }
@@ -1619,9 +1620,9 @@ function stopGalleryContinuation(){
 function taskContinuationEngines(){
  const ids=new Set([...Object.entries(state.engineStatuses||{}).filter(([id,value])=>value&&!['idle','pending'].includes(value.status)).map(([id])=>id),...state.images.map(x=>x.engineId).filter(Boolean)]);
  const catalog=state.engineCatalog||ENGINE_CATALOG;
- const eligible=e=>ids.has(e.id)&&["reverse","keyword"].includes(normalizeGalleryTaskCategory(e.category))&&
+ const eligible=e=>["reverse","keyword"].includes(normalizeGalleryTaskCategory(e.category))&&
   e.registryClass!=="candidate"&&e.registryStatus!=="pending-review"&&!isCustomReverseEngine(e);
- return {engines:catalog.filter(eligible),skipped:[...ids].filter(id=>!catalog.some(engine=>engine.id===id&&eligible(engine)))};
+ return {engines:catalog.filter(e=>ids.has(e.id)&&eligible(e)).map(e=>({...e,category:normalizeGalleryTaskCategory(e.category)})),skipped:[...ids].filter(id=>!catalog.some(e=>e.id===id&&eligible(e)))};
 }
 async function continueTaskEngines(){
  if(stopGalleryContinuation())return;
@@ -1636,6 +1637,9 @@ async function continueTaskEngines(){
 }
 const engineResultCollecting=new Set();
 async function collectExistingEngineFromGallery(engine, continuePages = false,batchToken=null){
+  if(!engine||engine.registryClass==="candidate"||engine.registryStatus==="pending-review"||isCustomReverseEngine(engine)){
+    $("#summary").textContent="待审核候选或自定义识图不能进入正式结果续采。";return false;
+  }
   if(engineResultCollecting.has(engine.id) || (continuePages && (continuationPort||(continuationBatch&&continuationBatch!==batchToken))))return false;
   if(!state.taskId){
     $("#summary").textContent="当前图库没有有效任务，不能导入其它结果页";
@@ -1699,6 +1703,10 @@ async function galleryRetryValue(engine,taskId){
   return await readGalleryImage(value,engine.name);
 }
 async function retryEngine(engine,options={}) {
+  if(!engine||engine.registryClass==="candidate"||engine.registryStatus==="pending-review"){
+    $("#summary").textContent="待审核候选不能进入正式重搜任务。";return false;
+  }
+  engine={...engine,category:normalizeGalleryTaskCategory(engine.category)||engine.category};
   if (isCustomReverseEngine(engine)) return openEnginePage(engine);
   const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
   const draft=state.rotationDraft,source=state.sourceImage,searchValue=state.searchValue,override=state.engineSourceOverrides?.[engine.id];
