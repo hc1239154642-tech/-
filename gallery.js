@@ -829,6 +829,8 @@ async function renderSourceConsole() {
   const epoch=++sourceConsoleEpoch;
   sourceConsoleGroupsReady=false;
   updateEngineGroupBatchControls();
+  const pendingHost=$("#engineStrip");
+  if(pendingHost){pendingHost.inert=true;pendingHost.setAttribute("aria-busy","true");}
   const selectionContext=engineGroupSelectionContext($("#engineStripCategory")?.value||"task");
   if(selectionContext!==sourceConsoleSelectionContext)clearEngineGroupSelection(selectionContext);
   renderReferencePreview();
@@ -948,6 +950,7 @@ async function renderSourceConsole() {
     host.append(panel);
   }
   if(!host.querySelector('[data-engine-id]')){const empty=document.createElement('p');empty.className='engine-empty';empty.textContent='没有匹配的搜索引擎';host.replaceChildren(empty);}
+  if(host){host.inert=false;host.removeAttribute("aria-busy");}
   sourceConsoleGroupsReady=true;
   updateEngineGroupBatchControls();
   applyEngineStatuses();
