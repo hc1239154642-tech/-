@@ -484,7 +484,7 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
 
  const background=fs.readFileSync('background.js','utf8');
  const kzStart=background.indexOf('function isYandexKzUploadRoute(');
- const kzEnd=background.indexOf('\\nfunction isYandexTrUploadRoute',kzStart);
+ const kzEnd=background.indexOf('\nfunction isYandexTrUploadRoute',kzStart);
  A.ok(kzStart>=0&&kzEnd>kzStart,'Yandex KZ readiness source boundary must exist');
  const kzSource=background.slice(kzStart,kzEnd);
  let tab={id:23,url:'https://www.yandex.kz/images/',status:'loading'};
@@ -495,7 +495,7 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
   return [{frameId:0,documentId:'doc-yandex-kz',result}];
  }}};
  const runtime=new Function('chrome','requireCollectorTab','assertUploadTarget','directUploadSelector','probeDirectUploadControl','isYandexTrUploadRoute',
-  kzSource+'\\nreturn {isYandexKzUploadRoute,probeYandexKzDocument,waitForQueuedUploadReady};')(
+  kzSource+'\nreturn {isYandexKzUploadRoute,probeYandexKzDocument,waitForQueuedUploadReady};')(
    chromeMock,async id=>({...tab}),async()=>true,()=> 'input.CbirCore-FileInput[type=file]',async()=>null,()=>false);
  const kzEngine={id:'yandex-kz',category:'reverse'};
  A.equal(runtime.isYandexKzUploadRoute(kzEngine,tab.url),true);
