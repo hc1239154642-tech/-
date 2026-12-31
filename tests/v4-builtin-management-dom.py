@@ -26,6 +26,7 @@ with sync_playwright() as p:
  row('v4-copyseeker').get_by_role('button',name='移动分组').click();
  g.wait_for_function("storedAssignments['v4-copyseeker']==='待核验分组'");
  ck(g.evaluate("keywordBuiltinGroups['v4-copyseeker']==='待核验分组' && siteCandidateList({includePending:true}).find(x=>x.id==='v4-copyseeker').groupPath==='待核验分组'"),'pending candidate group assignment is reflected in shared group model');
+ g.locator('#builtinManageSearch').fill('')
  pending_ids=g.evaluate('JingSouEngineRegistry.pendingCandidates.map(x=>x.id)')
  manager_pending_ids=g.locator('#builtinManageList > div[data-registry-status="pending-review"]').evaluate_all('(rows)=>rows.map(row=>row.dataset.engineId)')
  group_pending_ids=g.evaluate("siteCandidateList({includePending:true}).filter(x=>x.registryStatus==='pending-review').map(x=>x.id)")

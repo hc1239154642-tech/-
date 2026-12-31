@@ -1798,9 +1798,9 @@ AUTHORIZED = {
     },
     'tests/v4-builtin-management-dom.py': {
         'before': ('100644', '1a5ec83d819fc5fac11ec5c6615d1027417f34cb'),
-        'after': ('100644', 'c46905b018e4e2233f7190a8d70bde414485c422'),
+        'after': ('100644', '523adcfa6a6f5d51bf65c66b21c0d9713b7bac78'),
         'test': 'tests/v4-builtin-management-dom.py',
-        'test_blob': ('100644', 'c46905b018e4e2233f7190a8d70bde414485c422'),
+        'test_blob': ('100644', '523adcfa6a6f5d51bf65c66b21c0d9713b7bac78'),
 
 
 
@@ -1816,7 +1816,7 @@ AUTHORIZED = {
         'before': ('100644', '64eb0b41700336e1d76016743b361bfec363a1c7'),
         'after': ('100644', '4aee8ded428bc4ecf995a62a1ae8cb1aec5ffb80'),
         'test': 'tests/v4-builtin-management-dom.py',
-        'test_blob': ('100644', 'c46905b018e4e2233f7190a8d70bde414485c422'),
+        'test_blob': ('100644', '523adcfa6a6f5d51bf65c66b21c0d9713b7bac78'),
     },
     'group-settings-transfer.js': {
         'before': ('100644', '15bb65aea7c443259fecf671c208177012148627'),
@@ -1965,7 +1965,7 @@ AUTHORIZED = {
             {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '0b4aecbe33f987356fbcfd983156a4a146165618')},
             {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', 'aa9a00957cc5e4359f6d0c6d7cbb0714b3f8eb4c')},
             {'path': 'tests/main-v4-reverse-engine-order-sync.cjs', 'blob': ('100644', 'e99780005c17d981c628cb2a2dd29858411d0e13')},
-            {'path': 'tests/v4-builtin-management-dom.py', 'blob': ('100644', 'c46905b018e4e2233f7190a8d70bde414485c422')},
+            {'path': 'tests/v4-builtin-management-dom.py', 'blob': ('100644', '523adcfa6a6f5d51bf65c66b21c0d9713b7bac78')},
         ],
     },
     'group-management.html': {
@@ -3678,7 +3678,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', 'ed4096688398f5a38a97f759ac662b97432dbab4'),
     ('.github/workflows/browser-test-package.yml', '7594fd3b3ee89c0298ed3247a9e387874ae614c0'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012.md', '5eb7031c1468e86f7877b05715b9f1503c231993'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012.md', 'fc10dec2840717733cdfbefb68b6395dcf72aed7'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'a467625b0ed3c002f8feabb8bdca2286d9b48ded'),
     ('tests/r15-s61-upload-replay.cjs', '7fecda7230d09f914d46e85e16feecae33481d34'),

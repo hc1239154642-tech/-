@@ -1,3 +1,8 @@
+## 2026-12-31｜PR117-PENDING-40-ORDER-TEST-FILTER-ISOLATION
+
+- 第二轮审查发现新增 40/40 顺序断言前仍处于 v4-copyseeker 单项搜索过滤状态；若不清空过滤器，管理列表只返回一条候选，不能代表完整列表。已在读取全量管理列表顺序前显式清空搜索条件；原有单项分组保存断言仍先执行，后续全量列表与分组目录按同一 registry 顺序比较。
+- 状态：TEST-FILTER-CONTEXT-CORRECTED / EXACT-HEAD-CI-RETEST-PENDING。
+
 ## 2026-12-31｜PR117-PENDING-40-CANONICAL-ORDER-PARITY
 
 - 40 条 pending-review 候选继续保持 review-only / non-executable，不进入正式 reverseEngineOrder、首选引擎、启用列表、弹窗执行目录或图库执行目录。统一管理列表与分组成员来源均从 JingSouEngineRegistry.pendingCandidates 取序；分组只保存 keywordBuiltinGroups 归属，组名顺序由 keywordGroups + keyword-group-order.js 统一管理，组内候选顺序保持 registry 顺序，不新增 per-group 顺序副本。
