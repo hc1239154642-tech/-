@@ -64,4 +64,35 @@ A.ok(/option value="unified" selected/.test(html),'gallery keeps the previous de
 const unifiedStart=gallery.indexOf('function unifiedBrands(items){');
 A.ok(unifiedStart>=0&&gallery.slice(unifiedStart,unifiedStart+4000).includes('for(const engine of items)'),
  'gallery unified renderer iterates the pre-sorted shared order');
+
+const groupSource=popup.slice(popup.indexOf('function popupManagedGroups('),popup.indexOf('\nlet cancelPopupEngineBox'));
+const groupFactory=new Function('state','jingsouManagedSiteGroup',groupSource+';return popupManagedGroups;');
+const declaredGroups=['建筑素材','产品图库','未分组'];
+const groupRows=groupFactory({tab:'keyword'},engine=>engine.groupPath||'未分组')(
+ [{id:'a',groupPath:'产品图库'},{id:'b',groupPath:'建筑素材'}],declaredGroups,{},[]);
+A.deepEqual(Array.from(groupRows.keys()),declaredGroups,
+ 'keyword group display order follows the single persisted keywordGroups array');
+A.deepEqual(Array.from(groupRows.get('产品图库'),x=>x.id),['a'],
+ 'group membership does not create an independent per-group engine sort');
+const groupSettingsStart=options.indexOf('async function createKeywordGroup(name)');
+A.ok(groupSettingsStart>=0&&options.slice(groupSettingsStart,groupSettingsStart+650).includes('groups:[...groups,path]'),
+ 'new keyword groups append to the canonical keywordGroups ordering');
+A.ok(options.includes('await chrome.storage.local.set(update)'),
+ 'group create/rename/remove persist through the same group settings transaction');
+A.ok(options.includes('const dragIds=[...reverseSortSelected].filter(id=>JingSouReverseBrand.brandOf(id)===dragBrand)'),
+ 'dragging a selected engine moves the selected block for its brand without silently clearing other-brand selections');
+A.ok(options.includes('const confirmed=JingSouReverseOrder.normalize(readback.reverseEngineOrder,live)')&&
+ options.includes('排序保存回读不一致'),
+ 'all bulk and single engine-order actions verify persisted storage readback');
+const dragCatalog=[...catalog,{id:'yandex',category:'reverse',name:'Yandex'}];
+const dragOrder=['google-lens-hk','google-lens','bing-visual-uk','bing-visual','yandex-tr','yandex','yandex-kz','pinterest-lens-jp','lenso'];
+const dragged=model.moveSelected(dragOrder,dragCatalog,new Set(['yandex-tr','yandex-kz']),'yandex','after');
+A.deepEqual(Array.from(dragged.slice(4,7)),['yandex','yandex-tr','yandex-kz'],
+ 'same-brand multi-select drag preserves the selected block order at the drop target');
+const crossBrand=model.moveSelectedWithinBrands(dragOrder,dragCatalog,new Set(['google-lens','yandex-tr']),'top');
+A.deepEqual(Array.from(crossBrand.slice(0,2)),['google-lens','google-lens-hk'],
+ 'cross-brand bulk top action applies independently inside each brand without crossing brand boundaries');
+A.deepEqual(Array.from(crossBrand.slice(4,7)),['yandex-tr','yandex','yandex-kz'],
+ 'cross-brand bulk top action preserves each brand local order and boundary');
+
 console.log('PASS shared reverse-engine order: settings → popup → gallery; brand and per-brand engine ordering, live storage refresh, unified gallery layout');
