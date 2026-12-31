@@ -1,3 +1,9 @@
+## 2026-12-31｜FRESH-INSTALL-DEFAULT-ENABLE-SOURCE
+
+- 校正默认安装回归的数据来源：preferredReverseEngines/reverseEngineOrder 位于 JingSouInitialSites.defaults；默认启用列表实际来自 engines.js 的 DEFAULT_ENABLED.reverse（脚本顶层 const，必须通过 VM lexical binding 读取），不是 defaults.enabled。
+- 测试现用真实 ENGINE_CATALOG + DEFAULT_ENABLED.reverse，计算每品牌排序首位并断言其与 preferredReverseEngines 相同且默认启用，避免用不存在的配置字段伪造通过。
+- 状态：TEST_FIXTURE_SOURCE_CORRECTED / EXACT_HEAD_CI_PENDING。
+
 ## 2026-12-31｜ORDER-READBACK-ASSERTION-ALIGNED
 
 - 更新主排序回归断言，使其匹配新的原子保存合同：reverseEngineOrder 与派生 preferredReverseEngines 同次写入、同次回读；错误提示也同时覆盖顺序与首选镜像。旧断言仍要求单字段 set()，已不再适用于新合同。
