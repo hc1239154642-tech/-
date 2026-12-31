@@ -1,0 +1,28 @@
+name: Temporary source snapshot for authorized local development
+on:
+  push:
+    branches:
+      - fix/resource-catalog-two-groups-20261231
+permissions:
+  contents: read
+jobs:
+  source-snapshot:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Archive exact tracked source commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git archive --format=zip --output="$RUNNER_TEMP/jingsou-source-${GITHUB_SHA}.zip" "$GITHUB_SHA"
+          test -s "$RUNNER_TEMP/jingsou-source-${GITHUB_SHA}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-source-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-source-${{ github.sha }}.zip
+          if-no-files-found: error
+          retention-days: 1
