@@ -675,7 +675,7 @@ function updatePopupEngineCount(){
  const formal=Number(globalThis.JingSouEngineRegistry?.summary?.formal)||ENGINE_CATALOG.length;
  const scope=(category==="reverse"?"以图搜图 ":"关键词搜索 ")+(catalogCounts[category]||0)+" 个";
  const pendingLabel="待审核候选 "+pendingCounts[category]+" 个（与正式资源隔离）";
- $("#popupEngineSelectionStatus").textContent=scope+" · 正式 "+formal+" 个 · "+pendingLabel+" · 当前已选 "+count+"/"+shown.length+" · 本类已启用 "+total+" 个";
+ $("#popupEngineSelectionStatus").textContent=scope+" · 正式目录总计 "+formal+" 个 · "+pendingLabel+" · 当前已选 "+count+"/"+shown.length+" · 本类已启用 "+total+" 个";
  $("#searchButton").textContent="开始搜索（"+currentSearchEngines().length+" 站）";
  $("#toggleAll").textContent=shown.length&&count===shown.length?"取消全选":"全选";
 }
