@@ -73,6 +73,7 @@ jobs:
       - name: Two-domain gallery runtime and historical compatibility regression
         run: |
           set -uo pipefail
+          set +e
           mkdir -p "$RUNNER_TEMP/jingsou-a5-a6-tests"
           failed=0
           for test in \
