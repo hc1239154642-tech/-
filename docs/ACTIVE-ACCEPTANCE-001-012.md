@@ -4352,7 +4352,7 @@
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
 ## 2026-12-30｜GALLERY-MULTI-GROUP + YANDEX-KZ-ASYNC-UPLOAD（集中批次进行中）
-- **2026-12-31｜任务身份隔离差分整改（PR #114）**：对上一精确 HEAD `b1d6cbd1d9a875c3c184dbbc4acdafca196d181e` 的三项 Actions（Main V4、Download Evidence、Workflow Syntax）复核均为 SUCCESS，Main V4 35 个实质步骤全绿；独立复审发现 `sourceConsoleSelectedGroups` 仅按“类别＋分组名”持有选择，没有绑定任务身份。按 ANTI-FAIL-23 最小修复：选择上下文绑定 `taskId/taskCreatedAt/engineCategory/categoryMode`；图库刷新开始时先清空旧上下文，批量派发入口再次核验，避免状态切换与重新渲染之间的旧选择串入新任务。新增 Playwright Chromium 反例：选中组后、图库重绘前切换任务再点批量搜索，必须零新增 `openSearches` 派发。该补丁和反例已纳入当前源码变更；新精确 HEAD 的 CI 待运行，未沿用旧 SHA 的绿色回执。
+- **2026-12-31｜任务身份及渲染就绪隔离差分整改（PR #114）**：对上一精确 HEAD `b1d6cbd1d9a875c3c184dbbc4acdafca196d181e` 的三项 Actions（Main V4、Download Evidence、Workflow Syntax）复核均为 SUCCESS，Main V4 35 个实质步骤全绿；独立复审发现 `sourceConsoleSelectedGroups` 仅按“类别＋分组名”持有选择，没有绑定任务身份。按 ANTI-FAIL-23 最小修复：选择上下文绑定 `taskId/taskCreatedAt/engineCategory/categoryMode`；图库刷新开始时先清空旧上下文，并设置分组控件未就绪；等待设置、目录和分组 DOM 全部重新构建后才解除禁用；批量派发入口再次核验任务身份，避免旧选择或旧 DOM 在异步窗口串入新任务。新增 Playwright Chromium 反例：任务切换后立即派发必须零新增 `openSearches`；人为挂起设置读取期间，旧分组复选按钮、全选和批量按钮均禁用，恢复后只解锁新 DOM。该补丁和反例已纳入当前源码变更；新精确 HEAD 的 CI 待运行，未沿用旧 SHA 的绿色回执。
 - **恢复点/分支关系核验**：用户指定恢复锚点 `69ee04c3de5b0b36071b65fd5ce27d0ec937438e` 仍是 PR #111 当前 HEAD；PR #114 当前分支以 main `46c46e218586a09034c43e53efab82bda5741ce5` 为 base，与该恢复锚点的合并基点为 `662b34a02e67e655afeffad36c8b054499245bcc`，不是其后代。PR #113 HEAD 为 `d56c039353eb34469f5eb8ef2b3a3ba804955c33`，独立保留。未重置、强推、覆盖或改动 PR #111/#113。
 
 - **权威恢复点**：仓库 `hc1239154642-tech/-`；基线 main HEAD `46c46e218586a09034c43e53efab82bda5741ce5`。本批独立分支 `fix/gallery-multi-group-yandex-kz-async-main-20261230` 从该精确 main HEAD 创建；不重置、不覆盖任何现有开发分支或 PR；Manifest 4.0.0.28。
