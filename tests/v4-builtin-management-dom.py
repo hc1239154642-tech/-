@@ -26,6 +26,14 @@ with sync_playwright() as p:
  row('v4-copyseeker').get_by_role('button',name='移动分组').click();
  g.wait_for_function("storedAssignments['v4-copyseeker']==='待核验分组'");
  ck(g.evaluate("keywordBuiltinGroups['v4-copyseeker']==='待核验分组' && siteCandidateList({includePending:true}).find(x=>x.id==='v4-copyseeker').groupPath==='待核验分组'"),'pending candidate group assignment is reflected in shared group model');
+ pending_ids=g.evaluate('JingSouEngineRegistry.pendingCandidates.map(x=>x.id)')
+ manager_pending_ids=g.locator('#builtinManageList > div[data-registry-status="pending-review"]').evaluate_all('(rows)=>rows.map(row=>row.dataset.engineId)')
+ group_pending_ids=g.evaluate("siteCandidateList({includePending:true}).filter(x=>x.registryStatus==='pending-review').map(x=>x.id)")
+ ck(manager_pending_ids==pending_ids==group_pending_ids,'all 40 review-only candidates preserve the same registry order in the management list and group-member source')
+ g.evaluate("(async()=>{for(const candidate of JingSouEngineRegistry.pendingCandidates)await moveBuiltinKeywordEngine(candidate.id,'待核验分组')})()")
+ ck(g.evaluate("JingSouEngineRegistry.pendingCandidates.every(x=>keywordBuiltinGroups[x.id]==='待核验分组')"),'all 40 pending candidates can be assigned to one user-created group without enabling them')
+ ck(g.evaluate("siteCandidateList({includePending:true}).filter(x=>x.registryStatus==='pending-review').map(x=>x.id).join('|')===JingSouEngineRegistry.pendingCandidates.map(x=>x.id).join('|')"),'group assignment does not create or mutate a second per-group candidate ordering')
+
  ck(g.evaluate("!ENGINE_CATALOG.some(x=>x.id==='v4-copyseeker') && JingSouEngineRegistry.pendingCandidates.find(x=>x.id==='v4-copyseeker').executable===false"),'group assignment does not register or enable pending candidate');
  g.locator('#builtinManageSearch').fill('');
 

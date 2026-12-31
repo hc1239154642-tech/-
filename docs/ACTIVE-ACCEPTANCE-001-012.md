@@ -1,3 +1,10 @@
+## 2026-12-31｜PR117-PENDING-40-CANONICAL-ORDER-PARITY
+
+- 40 条 pending-review 候选继续保持 review-only / non-executable，不进入正式 reverseEngineOrder、首选引擎、启用列表、弹窗执行目录或图库执行目录。统一管理列表与分组成员来源均从 JingSouEngineRegistry.pendingCandidates 取序；分组只保存 keywordBuiltinGroups 归属，组名顺序由 keywordGroups + keyword-group-order.js 统一管理，组内候选顺序保持 registry 顺序，不新增 per-group 顺序副本。
+- 新增 DOM 回归：逐项比对 40 条候选在 registry、管理列表、分组列表中的完整 ID 顺序；通过 moveBuiltinKeywordEngine 路径将 40 条全部分配到同一用户分组，再验证归属完整、顺序不变且候选仍不可执行。测试只在精确 HEAD CI 执行后核销。
+- 前一轮 Download Evidence 的 Guard/台账 Blob 失配已由后续提交 f62dcb8dc22a9a2239a6a93d416f4351071acdba 修正；当前 Guard 已精确引用当前活动台账 Blob。该修复不等于排序回归或实机验收通过。
+- 状态：CANONICAL-CANDIDATE-ORDER-PARITY-TEST-ADDED / EXACT-HEAD-CI-PENDING / USER-HOST-TEST-NOT_RUN。
+
 ## 2026-12-31｜BOTH-SETTINGS-PAGES-GROUP-ORDER-HELPER
 
 - 两个实际设置入口页都已按脚本顺序加载 keyword-group-order.js；统一管理器的 Playwright 回归夹具此前遗漏该依赖，导致在真实页面测试中无法执行共享分组顺序函数。现将 helper 纳入依赖清单和脚本加载序列，验证 options.html 与 group-management.html 使用同一排序模型。
