@@ -1,5 +1,8 @@
 name: Main V4 initial integration admission
 on:
+  push:
+    branches:
+      - integrate/resource-catalog-two-groups-a1-a6-20261231
   pull_request:
     branches: [main]
     types: [opened, reopened, synchronize, ready_for_review]
