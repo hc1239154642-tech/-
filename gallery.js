@@ -677,7 +677,7 @@ function clearEngineGroupSelection(context){
 function updateEngineGroupBatchControls(){
  const toolbar=$("#engineGroupBatchControls");if(!toolbar)return;
  const mode=$("#engineStripMode")?.value||"";
- const grouped=mode==="all"||mode==="task";
+ const grouped=mode==="all"||mode==="task"||mode==="unified";
  const entries=[...sourceConsoleGroupRows.entries()];
  const selected=entries.filter(([key])=>sourceConsoleSelectedGroups.has(key));
  const count=selected.reduce((total,[,items])=>total+items.length,0);
@@ -985,7 +985,25 @@ async function renderSourceConsole() {
     title.addEventListener('click',()=>remember(key,!el.open));return row;
   }
 
-  if(mode==='unified')host.replaceChildren(unifiedBrands(rows.filter(e=>matches(e))));else if(mode==='flat')host.replaceChildren(grid(rows.filter(e=>matches(e))));else if(mode==='brand')host.replaceChildren(brands(rows.filter(e=>matches(e)),'brand'));else{
+  if(mode==='unified'){
+    const visibleRows=rows.filter(e=>matches(e));
+    // Keep existing site-group selection and batch dispatch visible below the
+    // brand rail. Group contents stay collapsed to avoid duplicate visible tiles.
+    const groups=new Map((settings.keywordGroups||[]).map(name=>[name,[]]));
+    for(const engine of visibleRows){
+      const name=jingsouManagedSiteGroup(engine,settings.keywordBuiltinGroups,ENGINE_CATALOG)||'未分组';
+      if(!groups.has(name))groups.set(name,[]);
+      groups.get(name).push(engine);
+    }
+    const groupPanel=document.createElement("section");
+    groupPanel.className="engine-unified-groups";
+    const groupHeading=document.createElement("p");
+    groupHeading.className="engine-unified-groups-heading";
+    groupHeading.textContent="网站分组 · 可勾选批量搜索";
+    groupPanel.append(groupHeading,...[...groups].filter(([,items])=>items.length)
+      .map(([name,items])=>folder(name,'group:'+name,items,false)));
+    host.replaceChildren(unifiedBrands(visibleRows),groupPanel);
+  }else if(mode==='flat')host.replaceChildren(grid(rows.filter(e=>matches(e))));else if(mode==='brand')host.replaceChildren(brands(rows.filter(e=>matches(e)),'brand'));else{
     const groups=new Map((settings.keywordGroups||[]).map(name=>[name,[]]));for(const e of rows){const name=jingsouManagedSiteGroup(e,settings.keywordBuiltinGroups,ENGINE_CATALOG)||'未分组';if(!groups.has(name))groups.set(name,[]);if(matches(e,name))groups.get(name).push(e);}
     host.replaceChildren(...[...groups].filter(([,es])=>es.length).map(([name,es],i)=>folder(name,'group:'+name,es,i<2||es.some(e=>e.id===state.activeEngineId))));
   }
