@@ -6,7 +6,7 @@ async function test(name,initial,advance,expected){try{let tab={id:1,url:entry,s
 
 async function directLaneTests(){
  const qsrc=src.slice(src.indexOf('let uploadHandoffQueue ='),src.indexOf('async function uploadSearchImage('));
- const ctx=vm.createContext({URL,JingSouUploadConfirmation:U,allowedRegionalEntry:()=>true,requireCollectorTab:async id=>({...tabs.get(id)}),assertUploadTarget:async(id,url,cur)=>{const x=tabs.get(id);if(!await cur()||x.url!==url||x.pendingUrl)throw Error('UPLOAD_TARGET_CHANGED')},resolveQueuedEntry:async(id,e,url)=>url,inspectPreHandoffRetry:async()=>({taskCurrent:true,sameEntry:true,blocked:false}),chrome:{scripting:{executeScript:async({target})=>{const t=tabs.get(target.tabId);if(target.documentIds&&target.documentIds[0]!==t.doc)return [];return [{frameId:0,documentId:t.doc,result:t.control===true}]}}}});
+ const ctx=vm.createContext({URL,JingSouUploadConfirmation:U,isYandexKzUploadRoute:()=>false,probeYandexKzDocument:async()=>null,allowedRegionalEntry:()=>true,requireCollectorTab:async id=>({...tabs.get(id)}),assertUploadTarget:async(id,url,cur)=>{const x=tabs.get(id);if(!await cur()||x.url!==url||x.pendingUrl)throw Error('UPLOAD_TARGET_CHANGED')},resolveQueuedEntry:async(id,e,url)=>url,inspectPreHandoffRetry:async()=>({taskCurrent:true,sameEntry:true,blocked:false}),chrome:{scripting:{executeScript:async({target})=>{const t=tabs.get(target.tabId);if(target.documentIds&&target.documentIds[0]!==t.doc)return [];return [{frameId:0,documentId:t.doc,result:t.control===true}]}}}});
  const url='https://yandex.com.tr/gorsel/search?rpt=imageview',engine={id:'yandex-tr',category:'reverse'},tabs=new Map();
  vm.runInContext(qsrc+'\n'+src.slice(start,end),ctx);
  const lanes=[];
