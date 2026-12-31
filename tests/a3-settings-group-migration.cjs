@@ -29,7 +29,7 @@ const R=context.JingSouEngineRegistry;
 const builtinIds=Array.from(R.managementCatalog,x=>x.id);
 const assist={id:'legacy-manual-assist',name:'Legacy manual image site',category:'design',mode:'assist',home:'https://images.example.test/'};
 const keyword={id:'legacy-keyword-site',name:'Legacy keyword site',category:'design',mode:'keyword',template:'https://search.example.test/?q={query}'};
-const oldData={
+const oldData={keywordBuiltinGroups:{},
   keywordGroups:['Manual group'],
   keywordBuiltinGroups:{'v4-dreamstime':'Manual group'},
   customEngines:[assist,keyword],
