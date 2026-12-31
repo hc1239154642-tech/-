@@ -137,7 +137,33 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
    runningState,()=>summary,()=>false,async()=>"https://img.example/original.jpg",engine=>engine,runningChrome,normalizeGalleryTaskCategory);
   A.equal(await runningFn("Google",[{id:"google-lens",category:"reverse",mode:"url"}]),false,"task state transition invalidates the pending group-open operation");
  A.equal(runningCalls.some(row=>row.type==="openSearches"),false,"do not create untracked tabs after the task enters running state");
- const categoryStart=source.indexOf('const categoryMode=$("#engineStripCategory")');
+ const continuationSource=fs.readFileSync('gallery.js','utf8');
+  const selectedContinuationStart=continuationSource.indexOf('async function continueSelectedEngine()'),selectedContinuationEnd=continuationSource.indexOf('\nfunction stopGalleryContinuation()',selectedContinuationStart);
+  const taskContinuationStart=continuationSource.indexOf('function taskContinuationEngines()'),taskContinuationEnd=continuationSource.indexOf('\nasync function continueTaskEngines()',taskContinuationStart);
+  A.ok(selectedContinuationStart>=0&&selectedContinuationEnd>selectedContinuationStart&&taskContinuationStart>=0&&taskContinuationEnd>taskContinuationStart,'gallery continuation entry points exist');
+  const normalizerStart=continuationSource.indexOf('function normalizeGalleryTaskCategory('),normalizerEnd=continuationSource.indexOf('\nfunction inferEngineCategory(',normalizerStart);
+  const normalizer=new Function(continuationSource.slice(normalizerStart,normalizerEnd)+'\nreturn normalizeGalleryTaskCategory;')();
+  const continueState={taskId:'T',taskCreatedAt:10,activeEngineId:'legacy-design-query',
+   engineStatuses:{'legacy-design-query':{status:'done'},'reverse-formal':{status:'done'},'pending-design-candidate':{status:'done'},'unknown-category':{status:'done'}},
+   images:[{engineId:'legacy-design-query'},{engineId:'reverse-formal'},{engineId:'pending-design-candidate'},{engineId:'unknown-category'}],
+   engineCatalog:[
+    {id:'legacy-design-query',category:'design',mode:'keyword'},
+    {id:'reverse-formal',category:'reverse',mode:'url'},
+    {id:'pending-design-candidate',category:'design',mode:'manual',registryClass:'candidate',registryStatus:'pending-review',executable:false},
+    {id:'unknown-category',category:'other',mode:'manual'}
+   ]};
+  const continuationCalls=[],continuationStatus={textContent:''};
+  const continueFns=new Function('state','$','stopGalleryContinuation','isCustomReverseEngine','collectExistingEngineFromGallery','normalizeGalleryTaskCategory',
+   continuationSource.slice(selectedContinuationStart,selectedContinuationEnd)+'\n'+continuationSource.slice(taskContinuationStart,taskContinuationEnd)+
+   '\nreturn {continueSelectedEngine,taskContinuationEngines};')(
+    continueState,()=>continuationStatus,()=>false,e=>e.custom===true,
+    engine=>{continuationCalls.push(engine.id);return Promise.resolve(true);},normalizer);
+  A.deepEqual(continueFns.taskContinuationEngines().engines.map(e=>e.id),['legacy-design-query','reverse-formal'],
+   'legacy design query remains eligible for continuation while pending candidates and unknown categories are excluded');
+  A.deepEqual(continueFns.taskContinuationEngines().skipped.sort(),['pending-design-candidate','unknown-category']);
+  await continueFns.continueSelectedEngine();
+  A.deepEqual(continuationCalls,['legacy-design-query'],'selected legacy design query uses its original engine and task identity');
+  const categoryStart=source.indexOf('const categoryMode=$("#engineStripCategory")');
  A.ok(categoryStart>=0,'gallery exposes the explicit engine category selector');
  A.match(source.slice(categoryStart,categoryStart+500),/categoryMode/);
  A.match(source,/engine\.category !== "reverse"\) return state\.engineCategory==="reverse"\?"":state\.searchValue/);
