@@ -1,3 +1,8 @@
+## 2026-12-31｜HISTORICAL-RESTORE-SNAPSHOT-FIXTURE-COMPLETE
+
+- 补齐历史导入恢复回归中遗漏的 previous snapshot fixture。现在快照包含旧分组、旧自定义网站、品牌顺序、引擎顺序及故意过期的 preferredReverseEngines；恢复断言确认旧设置恢复，同时首选镜像按 canonical order 重新派生，不沿用过期镜像。
+- 状态：TEST_FIXTURE_COMPLETE / EXACT_HEAD_CI_PENDING。
+
 ## 2026-12-31｜PR117-IMPORT-RESTORE-FIXTURE-READER-REFERENCE
 
 - **首次复测证据**：Main V4 run 52933093487，PR HEAD `3cf9443842e9b351ccbeb53a1778575bdccf3665`，full CJS differential 为 394/395，0 missing；唯一新失败仍是 `main-v4-historical-group-import-readback.cjs`，错误 `ReferenceError: read is not defined`，第 60 行。
