@@ -65,12 +65,22 @@ const unifiedStart=gallery.indexOf('function unifiedBrands(items){');
 A.ok(unifiedStart>=0&&gallery.slice(unifiedStart,unifiedStart+4000).includes('for(const engine of items)'),
  'gallery unified renderer iterates the pre-sorted shared order');
 
-const groupSource=popup.slice(popup.indexOf('function popupManagedGroups('),popup.indexOf('\nlet cancelPopupEngineBox'));
-const groupFactory=new Function('state','jingsouManagedSiteGroup',groupSource+';return popupManagedGroups;');
-const declaredGroups=['建筑素材','产品图库','未分组'];
-const groupRows=groupFactory({tab:'keyword'},engine=>engine.groupPath||'未分组')(
- [{id:'a',groupPath:'产品图库'},{id:'b',groupPath:'建筑素材'}],declaredGroups,{},[]);
-A.deepEqual(Array.from(groupRows.keys()),declaredGroups,
+const groupOrderSource=read('keyword-group-order.js'),groupOrderContext=vm.createContext({});
+vm.runInContext(groupOrderSource,groupOrderContext,{filename:'keyword-group-order.js'});
+const groupOrderModel=groupOrderContext.JingSouKeywordGroupOrder;
+const legacyGroupCatalog=[{id:'a',category:'keyword'},{id:'b',category:'design'},{id:'c',category:'reverse'}];
+const canonicalGroups=groupOrderModel.normalize(['建筑素材'],legacyGroupCatalog,{b:'产品图库',c:'视觉检索'});
+A.deepEqual(Array.from(canonicalGroups),['建筑素材','产品图库','视觉检索'],
+ 'legacy assigned groups are appended in stable catalog order after explicit keywordGroups');
+const reorderedView=groupOrderModel.normalize(['建筑素材'],[legacyGroupCatalog[2],legacyGroupCatalog[0],legacyGroupCatalog[1]],{b:'产品图库',c:'视觉检索'});
+A.deepEqual(Array.from(reorderedView),Array.from(canonicalGroups),
+ 'group order is independent of the current filtered or brand-sorted engine view');
+const groupSource=popup.slice(popup.indexOf('function popupManagedGroups('),popup.indexOf('\\nlet cancelPopupEngineBox'));
+const groupFactory=new Function('state','jingsouManagedSiteGroup','JingSouKeywordGroupOrder',groupSource+';return popupManagedGroups;');
+const declaredGroups=['建筑素材'];
+const groupRows=groupFactory({tab:'keyword',customEngines:[]},engine=>engine.groupPath||'未分组',groupOrderModel)(
+ [{id:'a',groupPath:'产品图库'},{id:'b',groupPath:'建筑素材'}],declaredGroups,{},[{id:'a'},{id:'b'}]);
+A.deepEqual(Array.from(groupRows.keys()),['建筑素材','产品图库'],
  'keyword group display order follows the single persisted keywordGroups array');
 A.deepEqual(Array.from(groupRows.get('产品图库'),x=>x.id),['a'],
  'group membership does not create an independent per-group engine sort');
@@ -94,5 +104,18 @@ A.deepEqual(Array.from(crossBrand.slice(0,2)),['google-lens','google-lens-hk'],
  'cross-brand bulk top action applies independently inside each brand without crossing brand boundaries');
 A.deepEqual(Array.from(crossBrand.slice(4,7)),['yandex-tr','yandex','yandex-kz'],
  'cross-brand bulk top action preserves each brand local order and boundary');
+
+
+A.ok(options.includes('JingSouKeywordGroupOrder.normalize(keywordGroups,[...ENGINE_CATALOG,...customEngines],keywordBuiltinGroups)'),
+ 'settings group manager uses the shared deterministic group-order policy');
+A.ok(popup.includes('JingSouKeywordGroupOrder.normalize(declared,'),
+ 'popup group ordering uses the same canonical group-order policy');
+A.ok(gallery.includes('JingSouKeywordGroupOrder.normalize(settings.keywordGroups,catalog,settings.keywordBuiltinGroups)'),
+ 'gallery group panels use the same canonical group-order policy');
+for(const page of ['options.html','group-management.html','popup.html','gallery.html']){
+ const pageHtml=read(page);
+ A.ok(pageHtml.includes('<script src="keyword-group-order.js"></script>'),
+  page+' loads the shared group-order policy before its page controller');
+}
 
 console.log('PASS shared reverse-engine order: settings → popup → gallery; brand and per-brand engine ordering, live storage refresh, unified gallery layout');
