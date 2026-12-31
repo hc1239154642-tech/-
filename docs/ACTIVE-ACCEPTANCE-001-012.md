@@ -6502,3 +6502,10 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - **提交记录**：工作流触发提交 `502b1c550f9c0ef00cca9b612e1218eec4103552`；Guard 初次同步 `22d273fba519e381231202efb6c957f2cc3266b6`；故障注入测试 `08a655a5df99187c6f11b39f9472c143cef4b6aa`；最终 Guard pin 同步 `687627903f7a6bc7af45f61b64d2c2b6c17d648b`。
 - **验证状态**：源码与精确 Blob 已从 GitHub 重新读取核对；但当前查询未返回该 HEAD 的 GitHub Actions push/PR runs 或 commit status，且当前会话无完整本地仓库执行环境。因此 A5/A6 专项 CJS、Guard 自检、全量 CJS、Chromium 和 Windows Chrome 均标记 `PENDING / NOT_RUN`，不宣称 PASS。
 - **准入边界**：不合并 `main`、不解除 Draft、不打包、不发布。下一步必须取得最新分支 HEAD 的 workflow run，逐项检查失败日志；若 workflow 未触发，先核查仓库 Actions 运行状态与事件配置，再补触发证据。
+
+## 2026-12-31｜A6-CI-CONCURRENCY-CORRECTION
+
+- **更正上一条记录的措辞**：工作流文件中已配置调用 `tests/a5-two-domain-task-chain.cjs`，但当时没有任何一次该测试实际执行成功；此前“工作流已执行 A5 测试”应理解为“工作流步骤已配置”，不能作为执行证据。
+- **CI 发现**：本轮五个集成分支 push run（Run `52956289223`、`52956326026`、`52956370739`、`52956386271`、`52956483520`）均为 `cancelled`，且没有可读取的 job。根因风险是 concurrency group 仅使用 `github.event.pull_request.number`，push 事件该值为空，导致不同 push 共用同一组并互相取消。
+- **CI 修复**：将 concurrency group 改为 `main-v4-admission-${{ github.event.pull_request.number || github.ref }}`，使 PR 以 PR number 隔离、push 以完整 ref 隔离。工作流 Blob 更新为 `407189c092558bd9bcf158297feb00bbfee796fc`；Guard 对应 workflow after pin 已更新，Guard Blob 为 `bf723c5af8e109de8b838a14363ee183cb47d11f`。
+- **当前状态**：该修复后的最终 push HEAD 尚待 Actions 启动并完成。所有 A5/A6 测试执行结果仍为 `PENDING / NOT_RUN`，直至取得非 cancelled 的精确 HEAD workflow run 和 job 日志。
