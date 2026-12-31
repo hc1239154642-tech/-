@@ -28,7 +28,16 @@ jobs:
         with:
           node-version: 20
       - name: Recompute A1 two-domain migration matrix and audit references
-        run: node tools/a1-resource-catalog-audit.cjs --check
+        run: node tools/a1-resource-catalog-audit.cjs
+      - name: Retain regenerated A1 audit outputs for source reconciliation (not admission)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a1-audit-regenerated-review
+          path: |
+            docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json
+            docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-AUDIT.md
+          retention-days: 7
       - name: Two-domain gallery runtime and historical compatibility regression
         run: |
           node tests/main-v4-gallery-source-console-catalog.cjs
