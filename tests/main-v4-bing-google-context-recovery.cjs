@@ -445,3 +445,69 @@ async function productionContextProbe({tab,expectedUrl=providers[0].url,expected
  A.equal(event.errorCode,'ORIGINAL_TASK_WINDOW_UNAVAILABLE','BugChain must retain the bounded original-window code');
  console.log('PASS INIT failure codes preserve leading safe tokens and redact arbitrary error prose');
 })();
+
+
+// Regression: a recognized Bing Lens/visual route may still be loading when
+// the upload flow begins read-only result recovery. Wait for that route to
+// commit before binding its Document; a later same-URL Document replacement
+// remains rejected by UploadResultSession (covered above).
+(async()=>{
+ const bingEngine={id:'bing-visual',category:'reverse'};
+ const bingResultUrl='https://www.bing.com/search?bcid=fixture_bcid_nav_123&FORM=SBIIRP';
+ let tabReads=0;
+ const navigated=await Read.read({
+  tabId:19,engine:bingEngine,isCurrent:async()=>true,
+  readTab:async()=>++tabReads===1
+   ?{id:19,url:'https://www.bing.com/images',pendingUrl:bingResultUrl,status:'loading'}
+   :{id:19,url:bingResultUrl,status:'complete'},
+  route:R.resultRoute,collect:async()=>[{engineId:'bing-visual',url:'https://images.example/bing-nav.jpg'}],
+  validImage:image=>!!image?.url,blocked:async()=>false,
+  delay:async()=>{},maxAttempts:1,budgetMs:5000
+ });
+ A.equal(navigated.resultUrl,bingResultUrl);
+ A.equal(navigated.images.length,1);
+ A.ok(tabReads>=4,'Bing result route must settle before it is bound and collected');
+ await A.rejects(Read.read({
+  tabId:19,engine:bingEngine,isCurrent:async()=>true,
+  readTab:async()=>({id:19,url:'https://www.bing.com/images',pendingUrl:'https://www.bing.com/search?q=ordinary',status:'loading'}),
+  route:R.resultRoute,collect:async()=>[],validImage:()=>true,blocked:async()=>false,
+  delay:async()=>{},maxAttempts:1,budgetMs:5000
+ }),/RESULT_CONTEXT_CHANGED/);
+ console.log('PASS Bing waits for a recognized visual-result navigation; unrelated pending routes remain blocked');
+
+ // Google Lens confirmation is a user-visible handoff: FILE_SET is not
+ // treated as site acceptance. Only the confirmed Lens route is collectable.
+ A.equal(R.resultRoute('google-lens','https://www.google.com/search?udm=lens_u&vsrid=fixture_confirmed_123'),true);
+ A.equal(R.resultRoute('google-lens','https://www.google.com/search?udm=images&vsrid=fixture_wrong_surface_123'),false);
+ A.equal(R.resultRoute('google-lens','https://www.google.com/search?udm=lens_u&vsrid=fixture_a&vsrid=fixture_b'),false);
+ console.log('PASS Google confirmation route requires the Lens surface and one unambiguous vsrid');
+
+ const background=fs.readFileSync('background.js','utf8');
+ const kzStart=background.indexOf('function isYandexKzUploadRoute(');
+ const kzEnd=background.indexOf('\\nfunction isYandexTrUploadRoute',kzStart);
+ A.ok(kzStart>=0&&kzEnd>kzStart,'Yandex KZ readiness source boundary must exist');
+ const kzSource=background.slice(kzStart,kzEnd);
+ let tab={id:23,url:'https://www.yandex.kz/images/',status:'loading'};
+ let readyState='loading',delayCount=0;
+ const chromeMock={scripting:{executeScript:async spec=>{
+  const fn=new Function('location','document',`return (${spec.func.toString()})(...${JSON.stringify(spec.args||[])})`);
+  const result=fn({href:tab.url},{body:readyState==='loading'?null:{},readyState,querySelector:()=>null});
+  return [{frameId:0,documentId:'doc-yandex-kz',result}];
+ }}};
+ const runtime=new Function('chrome','requireCollectorTab','assertUploadTarget','directUploadSelector','probeDirectUploadControl','isYandexTrUploadRoute',
+  kzSource+'\\nreturn {isYandexKzUploadRoute,probeYandexKzDocument,waitForQueuedUploadReady};')(
+   chromeMock,async id=>({...tab}),async()=>true,()=> 'input.CbirCore-FileInput[type=file]',async()=>null,()=>false);
+ const kzEngine={id:'yandex-kz',category:'reverse'};
+ A.equal(runtime.isYandexKzUploadRoute(kzEngine,tab.url),true);
+ A.equal(runtime.isYandexKzUploadRoute(kzEngine,'https://evil.example/images/'),false);
+ A.equal(await runtime.probeYandexKzDocument(23,tab.url,kzEngine,async()=>true),null,'loading Document must not be bound');
+ const kzReady=await runtime.waitForQueuedUploadReady(23,tab.url,async()=>true,async()=>{delayCount++;readyState='interactive';},kzEngine);
+ A.equal(kzReady.documentId,'doc-yandex-kz');
+ A.equal(delayCount,1,'the page must wait for an interactive Document');
+ A.equal(kzReady.selector,'input.CbirCore-FileInput[type=file]');
+
+ readyState='loading';delayCount=0;
+ await A.rejects(runtime.waitForQueuedUploadReady(23,tab.url,async()=>true,async()=>{delayCount++;},kzEngine),/UPLOAD_PAGE_NOT_READY/);
+ A.equal(delayCount,120,'KZ async Document wait must be bounded to 60 seconds');
+ console.log('PASS Yandex KZ binds only an exact interactive Document and keeps the async wait bounded');
+})().catch(error=>{console.error(error);process.exitCode=1;});
