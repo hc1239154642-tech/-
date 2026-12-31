@@ -1904,7 +1904,7 @@ function render() {
           row.className="custom-item built-in-site";
           const info=document.createElement("span");
           const title=document.createElement("b");title.textContent=engine.name;
-          const note=document.createElement("small");note.textContent=(engine._pendingReview?"待测试候选（仅分组管理） · ":"正式内置网站 · ")+
+          const note=document.createElement("small");note.textContent=(engine._pendingReview?"待核验候选（仅分组管理） · ":"内置网站 · ")+
             managedSiteModeLabel(engine)+managedSiteGroupNote(engine)+((engine._members||[engine]).some(x=>jingsouEngineDeleted(x,hiddenEngineKeys))?" · 含已删除入口（可恢复）":"");
           info.append(title,note);row.append(info);
         }
