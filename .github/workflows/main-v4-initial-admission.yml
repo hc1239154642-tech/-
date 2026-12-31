@@ -75,12 +75,33 @@ jobs:
           retention-days: 7
       - name: Two-domain gallery runtime and historical compatibility regression
         run: |
-          node tests/main-v4-gallery-source-console-catalog.cjs
-          node tests/main-v4-engine-open-publisher-joint.cjs
-          node tests/main-v4-historical-gallery-keyword.cjs
-          node tests/engine-registry.cjs
-          node tests/a3-settings-group-migration.cjs
-          node tests/a5-two-domain-task-chain.cjs
+          set -uo pipefail
+          mkdir -p "$RUNNER_TEMP/jingsou-a5-a6-tests"
+          failed=0
+          for test in \
+            tests/main-v4-gallery-source-console-catalog.cjs \
+            tests/main-v4-engine-open-publisher-joint.cjs \
+            tests/main-v4-historical-gallery-keyword.cjs \
+            tests/engine-registry.cjs \
+            tests/a3-settings-group-migration.cjs \
+            tests/a5-two-domain-task-chain.cjs; do
+            log="$RUNNER_TEMP/jingsou-a5-a6-tests/$(basename "$test").log"
+            echo "=== START $test ==="
+            node "$test" >"$log" 2>&1
+            code=$?
+            cat "$log"
+            echo "=== EXIT $test: $code ==="
+            if [ "$code" -ne 0 ]; then failed=1; fi
+          done
+          exit "$failed"
+      - name: Retain A5-A6 focused test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a5-a6-focused-test-logs
+          path: ${{ runner.temp }}/jingsou-a5-a6-tests/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Restore exact upstream IMU test fixture (not runtime or artifact)
         if: success() || failure()
         run: |
