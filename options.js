@@ -115,6 +115,9 @@ async function restoreLastGroupImportSnapshot(){
  const defaults={keywordGroups:[],keywordBuiltinGroups:{},customEngines:[],
   enabled:{keyword:[],design:[],reverse:[]},reverseEngineOrder:[],reverseBrandOrder:["google","bing","yandex","pinterest"],preferredReverseEngines:{google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"},hiddenEngineKeys:[]};
  const data={...defaults,...snapshot.data};
+ // preferredReverseEngines is a compatibility mirror; historical snapshots may contain stale values.
+ // Validate the authoritative configuration first, then derive the mirror from restored canonical order.
+ delete data.preferredReverseEngines;
  const normalized=JingSouGroupTransfer.normalize({schema:JingSouGroupTransfer.SCHEMA,data},groupBuiltinIds());
  const next=Object.fromEntries(keys.filter(key=>Object.prototype.hasOwnProperty.call(normalized,key)).map(key=>[key,normalized[key]]));
  next.preferredReverseEngines=preferredReverseEnginesFor(next.reverseEngineOrder||[],next.reverseBrandOrder||["google","bing","yandex","pinterest"],[...ENGINE_CATALOG,...(next.customEngines||[])].filter(e=>e.category==="reverse"));

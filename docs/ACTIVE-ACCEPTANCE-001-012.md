@@ -1,3 +1,11 @@
+## 2026-12-31｜PR117-HISTORICAL-RESTORE-IGNORE-STALE-PREFERRED-MIRROR
+
+- **精确失败**：PR HEAD `5e0747865a78ff79c8bc2206b269222dfbce4333` 的 Main V4 CJS 差分在 `tests/main-v4-historical-group-import-readback.cjs` 中触发 `INVALID_PREFERRED_REVERSE_ENGINE`。旧导入前快照故意包含过期的 `preferredReverseEngines` 值；历史恢复函数先把该兼容镜像交给严格的通用导入校验，因而在按 canonical 顺序派生新镜像前中止。
+- **根因修复**：仅在 `restoreLastGroupImportSnapshot()` 内删除旧快照的 `preferredReverseEngines` 字段，再用严格 `JingSouGroupTransfer.normalize()` 校验其余配置；恢复完成后继续从 `reverseEngineOrder + reverseBrandOrder` 派生首选镜像。未放宽外部文件导入校验，也未改变显式首选设置行为。
+- **源码身份**：`options.js` 旧 Blob `338c153715037560f8d66e45395e5043d189a22b` → 新 Blob `308b0b90fd0a8ca2e6caafbbc2c30a92fb325b27`；父提交 `5e0747865a78ff79c8bc2206b269222dfbce4333`，父 Tree `8a7a32c12d0a909a0ba8d0759e20125a63e54cb7`。现有历史恢复回归已覆盖 stale mirror 反例，需在新精确 HEAD 重跑。
+- **反模式预检**：Software Development Audit Skill V1.13.2，main commit `3fabb95023430edaa2803cde402f1ed9df1ea0b3`；按 ANTI-START-01/02/05/07/10/11/15/20/21 执行基线核对、最小差异、真实脚本依赖和功能守恒；失败处理按 ANTI-FAIL-03/06/09/13/20，不放宽断言。NEW_ANTI_PATTERN=NONE。
+- **状态**：SOURCE_PATCH_READY / GUARD_AND_LEDGER_UPDATE_IN_BATCH / EXACT_HEAD_CI_PENDING / WINDOWS_CHROME_HOST_NOT_RUN。
+
 ## 2026-12-31｜TEST-ONLY-PACKAGE-GATE-PR117
 
 - 将 admission-gated TEST-ONLY browser package workflow 的精确来源从已合并 PR #116 更新为本批 PR #117。合并后仅当 PR #117 精确 head 的 initial-v4-admission、download-evidence-regression、Seven-page V4 UI/offline DOM、actionlint 全部成功且 merge commit 已进入 main，才构建测试包。

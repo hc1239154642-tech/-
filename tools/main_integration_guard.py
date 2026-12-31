@@ -1960,7 +1960,7 @@ AUTHORIZED = {
         'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '0b4aecbe33f987356fbcfd983156a4a146165618')}],
     },
     'options.js': {
-        'after': ('100644', '338c153715037560f8d66e45395e5043d189a22b'),
+        'after': ('100644', '308b0b90fd0a8ca2e6caafbbc2c30a92fb325b27'),
         'tests': [
             {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '0b4aecbe33f987356fbcfd983156a4a146165618')},
             {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', 'aa9a00957cc5e4359f6d0c6d7cbb0714b3f8eb4c')},
@@ -3678,7 +3678,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', 'ed4096688398f5a38a97f759ac662b97432dbab4'),
     ('.github/workflows/browser-test-package.yml', '51ed98b2c8f1c3b9ca6083423ad61a1401cc8dfe'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012.md', '71f258d1543221416654a5cebbef92ee9854cea6'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012.md', 'daf3099d470d77acfd36786299c14829112d7f86'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'a467625b0ed3c002f8feabb8bdca2286d9b48ded'),
     ('tests/r15-s61-upload-replay.cjs', '7fecda7230d09f914d46e85e16feecae33481d34'),
