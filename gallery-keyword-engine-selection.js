@@ -8,21 +8,24 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
  "use strict";
  const DEFAULT_GROUP="未分组";
- function prepareCatalog(builtins,custom,categories=["keyword","design"]){
-  const valid=e=>e&&typeof e.id==="string"&&e.id.trim()&&typeof e.name==="string"&&e.name.trim()&&["reverse","keyword","design"].includes(e.category);
+ function prepareCatalog(builtins,custom,categories=["keyword"]){
+  const valid=e=>e&&typeof e.id==="string"&&e.id.trim()&&typeof e.name==="string"&&e.name.trim()&&["reverse","keyword"].includes(e.category);
   const seen=new Set(),result=[];
   for(const list of [builtins,custom]){
    for(const e of Array.isArray(list)?list:[]){
     if(!valid(e)||seen.has(e.id))continue;
     seen.add(e.id);
-    if(categories.includes(e.category))result.push(e);
+    const normalized=e.category==="design"?{...e,category:"keyword"}:e;
+    if(categories.includes(normalized.category))result.push(normalized);
    }
   }
   return result;
  }
  function enabledForCatalog(catalog,saved,defaults){
   return new Set(catalog.filter(e=>{
-   const ids=Array.isArray(saved?.[e.category])?saved[e.category]:defaults?.[e.category];
+   const ids=e.category==="keyword"
+   ? [...(Array.isArray(saved?.keyword)?saved.keyword:defaults?.keyword||[]),...(Array.isArray(saved?.design)?saved.design:[])]
+   : Array.isArray(saved?.[e.category])?saved[e.category]:defaults?.[e.category];
    return Array.isArray(ids)&&ids.includes(e.id);
   }).map(e=>e.id));
  }
@@ -36,7 +39,7 @@
    if(typeof name==="string"&&name.trim())entries.set(name.trim(),[]);
   }
   for(const engine of engines||[]){
-   if(!engine||!["reverse","keyword","design"].includes(engine.category))continue;
+   if(!engine||!["reverse","keyword"].includes(engine.category))continue;
    const name=groupOf(engine,builtinGroups);
    if(!entries.has(name))entries.set(name,[]);
    entries.get(name).push(engine);
@@ -44,7 +47,7 @@
   return entries;
  }
  function visible(engines,builtinGroups,group){
-  if(!group)return (engines||[]).filter(e=>e&&["reverse","keyword","design"].includes(e.category));
+  if(!group)return (engines||[]).filter(e=>e&&["reverse","keyword"].includes(e.category));
   return visible(engines,builtinGroups,"").filter(e=>groupOf(e,builtinGroups)===group);
  }
  function select(previous,ids,mode){
