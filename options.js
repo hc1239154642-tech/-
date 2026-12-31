@@ -1496,6 +1496,9 @@ async function saveReverseOrder(next,message){
    if(!JingSouReverseOrder.same(expected,actual))throw Error("排序或网站列表已变化，请重新操作");
    normalized=JingSouReverseOrder.normalize(next,live);
    await chrome.storage.local.set({reverseEngineOrder:normalized});
+   const readback=await chrome.storage.local.get("reverseEngineOrder");
+   const confirmed=JingSouReverseOrder.normalize(readback.reverseEngineOrder,live);
+   if(!JingSouReverseOrder.same(normalized,confirmed))throw Error("排序保存回读不一致，未应用新顺序");
   });
  }catch(error){$("#reverseOrderStatus").textContent=String(error.message||error);return;}
  reverseEngineOrder=normalized;
@@ -1676,8 +1679,12 @@ function renderReverseOrder(){
    });
    row.addEventListener("dragstart",event=>{
     if(reverseSortBusy||event.target.closest("button,input")){event.preventDefault();return;}
-    if(!reverseSortSelected.has(engine.id)||[...reverseSortSelected].some(id=>JingSouReverseBrand.brandOf(id)!==JingSouReverseBrand.brandOf(engine.id))){reverseSortSelected.clear();reverseSortSelected.add(engine.id);reverseSortAnchor=engine.id;}
-    reverseSortDrag={source:engine.id,order:reverseSortIds(),ids:[...reverseSortSelected]};
+    if(!reverseSortSelected.has(engine.id)){
+     reverseSortSelected.clear();reverseSortSelected.add(engine.id);reverseSortAnchor=engine.id;
+    }
+    const dragBrand=JingSouReverseBrand.brandOf(engine.id);
+    const dragIds=[...reverseSortSelected].filter(id=>JingSouReverseBrand.brandOf(id)===dragBrand);
+    reverseSortDrag={source:engine.id,order:reverseSortIds(),ids:dragIds,selectedCount:reverseSortSelected.size};
     event.dataTransfer.setData(REVERSE_SORT_MIME,engine.id);
     event.dataTransfer.effectAllowed="move";updateReverseSortSelection();
     for(const el of host.querySelectorAll(".is-selected"))el.classList.add("dragging");
@@ -1691,17 +1698,19 @@ function renderReverseOrder(){
     row.classList.toggle("drop-before",!after);row.classList.toggle("drop-after",after);
    });
    row.addEventListener("dragleave",event=>{if(!row.contains(event.relatedTarget))row.classList.remove("drop-before","drop-after","drop-horizontal");});
-   row.addEventListener("drop",event=>{
+   row.addEventListener("drop",async event=>{
     event.preventDefault();
     const drag=reverseSortDrag,moved=event.dataTransfer.getData(REVERSE_SORT_MIME);
     const side=reverseSortDropSide(host,row,event);
     const sameBrand=drag&&JingSouReverseBrand.brandOf(drag.source)===JingSouReverseBrand.brandOf(engine.id);
     clearReverseSortDrag();
-    if(!drag||!sameBrand||drag.source!==moved||drag.ids.includes(engine.id)||!JingSouReverseOrder.same(drag.order,reverseSortIds()))return;
+    if(!drag||drag.source!==moved||drag.ids.includes(engine.id)||!JingSouReverseOrder.same(drag.order,reverseSortIds()))return;
+    if(!sameBrand){$("#reverseOrderStatus").textContent="不能跨品牌直接拖动引擎；请在品牌管理区调整品牌顺序。";return;}
     const next=drag.ids.length===1&&side==="before"?
       JingSouReverseOrder.move(reverseEngineOrder,reverseCatalog(),moved,engine.id):
       JingSouReverseOrder.moveSelected(reverseEngineOrder,reverseCatalog(),drag.ids,engine.id,side);
-    void applyReverseSort(next);
+    await applyReverseSort(next);
+    if(drag.selectedCount>drag.ids.length)$("#reverseOrderStatus").textContent="已移动同品牌所选 "+drag.ids.length+" 项；其他品牌所选项保持选中，未被移动。";
    });
    row.append(grip,check,number,label,source,visibilityButton(engine),up,down);return row;
  }));
