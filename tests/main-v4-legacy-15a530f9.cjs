@@ -29,7 +29,7 @@ test("legacy design selections normalize to keyword without dropping reverse set
  const body=popup.slice(start,end);
  assert.match(body,/state\.enabled\[e\.category\]=\[\.\.\.ids\]/);
  assert.match(body,/engineListForCurrentTab\(\)\.filter\(engine=>shown\.has\(engine\.id\)\)/);
- assert.match(body,/const next=structuredClone\(saved\.enabled\|\|DEFAULT_ENABLED\)/);
+  assert.match(body,/const next=structuredClone\(normalized\.enabled\|\|DEFAULT_ENABLED\)/);
  assert.match(body,/live\.get\(e\.id\)!==e\.category/);
  assert.match(body,/next\[e\.category\]=\[\.\.\.ids\]/);
 });
