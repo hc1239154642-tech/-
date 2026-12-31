@@ -3568,7 +3568,8 @@ def authorized_expected(source, candidate, authorized):
     for path, delta in authorized.items():
         tests = delta.get('tests')
         if tests is None:
-            tests = [{'path': delta['test'], 'blob': delta['test_blob']}]
+            test_path, test_blob = delta.get('test'), delta.get('test_blob')
+            tests = [{'path': test_path, 'blob': test_blob}] if test_path and test_blob else []
         if source.get(path) != delta['before'] or not tests:
             raise ValueError('authorized change baseline or regression identity mismatch: '+path)
         test_paths = [item['path'] for item in tests]
@@ -3923,7 +3924,8 @@ def self_test():
     for path, delta in AUTHORIZED.items():
         tests = delta.get('tests')
         if tests is None:
-            tests = [{'path': delta['test'], 'blob': delta['test_blob']}]
+            test_path, test_blob = delta.get('test'), delta.get('test_blob')
+            tests = [{'path': test_path, 'blob': test_blob}] if test_path and test_blob else []
         for item in tests:
             test_path, test_blob = item['path'], item['blob']
             if test_path in AUTHORIZED:
