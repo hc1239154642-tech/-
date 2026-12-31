@@ -147,8 +147,18 @@ const researchOnly = registry.excludedResearch.map(row => ({
   classification: 'research-only; excluded from 145 management rows'
 }));
 const dreamstime = pending.find(row => row.id === 'v4-dreamstime');
-if (!dreamstime || !String(dreamstime.note || '').includes('不是反向图片搜索')) {
-  throw new Error('Dreamstime non-reverse-image-search evidence changed; review classification manually');
+const dreamstimeSource = (context.V4VisualCandidates || []).find(row => row.id === 'v4-dreamstime');
+if (!dreamstimeSource ||
+    !/自动分类/.test(String(dreamstimeSource.note || '')) ||
+    !/对象检测/.test(String(dreamstimeSource.note || '')) ||
+    !/关键词建议/.test(String(dreamstimeSource.note || '')) ||
+    !/不是反向图片搜索/.test(String(dreamstimeSource.note || ''))) {
+  throw new Error('Dreamstime original-catalog capability evidence changed; re-review the A1 category');
+}
+if (!dreamstime || dreamstime.newCategory !== 'keyword' || dreamstime.mode !== 'research' ||
+    dreamstime.enabled !== false || dreamstime.executable !== false ||
+    dreamstime.verificationState !== 'NOT_VERIFIED') {
+  throw new Error('Dreamstime must remain keyword-auxiliary and pending-review/non-executable');
 }
 const actualResearchIds = researchOnly.map(row => row.id).sort();
 if (JSON.stringify(actualResearchIds) !== JSON.stringify([...excludedIds].sort())) {
