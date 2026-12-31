@@ -1,3 +1,12 @@
+## 2026-12-31｜PR117-MERGED-TEST-PACKAGE-AND-40-PENDING-CI-CLOSEOUT
+
+- **合并身份**：PR #117 已合并；merge commit `31c944d5736f4c99fd987a7d7053826d47adc347`；被准入源码 HEAD `f430dbce3b524d56ae0b4beff03c70ab89809954`，Tree `2143d95ed3c69e2e246daa0c6d04eb8046d54dc7`。
+- **精确 HEAD 自动化**：Main V4 run `52935948152` SUCCESS；Download Evidence run `52935948153` SUCCESS；Workflow Syntax Audit run `52935948139` SUCCESS。Main CJS differential、零失败/零缺失门禁、17 Python DOM、Native Chromium 与 Seven-page offline DOM 均通过。
+- **40 条候选排序**：40/40 pending ID 顺序与 registry、统一管理列表、分组成员来源一致；全部分配到同一新建分组后顺序不变。类别 reverse/keyword/design = 9/11/20。全部仍 pending-review / disabled / non-executable；不进入正式反向搜图排序、首选引擎、启用目录、弹窗或图库执行目录。
+- **TEST-ONLY 包**：Workflow run `52936533006` SUCCESS；Artifact ID `18318026282`，下载外层 Actions artifact 后取内层 `JingSou-V4.0.0.28-TEST-ONLY.zip`。内层包 209 个运行时文件，9,081,483 bytes，SHA-256 `8f969fc74398be81f3099ebee30adde02ca68b5983bad02058239370969ea2b0`；版本/manifest `4.0.0.28`，source commit/tree 与上述准入身份一致；ZIP CRC PASS、根目录 `manifest.json` / `BUILD-IDENTITY.json` 存在、无 ZIP-in-ZIP、仅运行时文件。外层 Actions artifact 包含内层 ZIP、SHA256 文件和 BUILD-REPORT。
+- **安装/实机边界**：`host_acceptance=NOT_RUN`、`remote_sync=NOT_RUN`、独立审查 `NOT_RUN`；公开分发许可仍 BLOCKED。40 个候选的真实 Windows Chrome / 真实站点逐项测试尚未执行，须由用户安装 TEST-ONLY 包后核验，不能把 CI 或分组加入成功记作站点成功。
+- **状态**：PR_MERGED / EXACT_HEAD_CI_VERIFIED / TEST_ONLY_PACKAGE_BUILT_AND_ARCHIVE_VERIFIED / 40_PENDING_ORDER_PARITY_CI_PASS / LIVE_HOST_ACCEPTANCE_NOT_RUN / PUBLIC_RELEASE_BLOCKED。
+
 ## 2026-12-31｜PR117-RESTORE-TEST-AND-LEDGER-PIN-RECONCILIATION
 
 - **精确复核**：历史恢复测试当前 Blob `af1974fe8750322446213a96ade74b38f20a392e`，活动台账当前 Blob `e2da3098387e105eede78c1fd1c4002658ebf409`；Guard 原 pin 仍分别指向旧 test Blob `aa9a00957cc5e4359f6d0c6d7cbb0714b3f8eb4c` 和旧 ledger Blob `daf3099d470d77acfd36786299c14829112d7f86`。
