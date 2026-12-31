@@ -1,7 +1,7 @@
 ## 2026-12-31｜BUILTIN-GROUP-DOM-VALIDATOR-DEPENDENCY
 
 - Seven-page DOM evidence isolated the remaining built-in group-move timeout: the test extracted moveBuiltinKeywordEngine/mutateKeywordGroups from options.js but omitted the exact isCustomEngineRecord/isValidCustomEngineStorage helpers defined earlier in that same file. The storage mock was valid; the test fixture therefore raised a missing-helper error before writing keywordBuiltinGroups.
-- Updated the DOM fixture to load the real validation helper source, not a permissive stub. Runtime group assignment logic is unchanged; the pending candidate remains metadata-only and non-executable.
+- Updated the DOM fixture to load the real validation helper source and removed a later permissive inline stub that shadowed it. Runtime group assignment logic is unchanged; the pending candidate remains metadata-only and non-executable.
 - 状态：TEST_FIXTURE_DEPENDENCY_RESTORED / EXACT_HEAD_CI_PENDING。
 
 ## 2026-12-31｜PENDING-40-GROUP-CHROMIUM-FIXTURE-CONTEXT
