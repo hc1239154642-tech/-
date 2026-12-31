@@ -37,8 +37,11 @@ A.ok(catalog.every(e=>['reverse','keyword'].includes(e.category)),'gallery catal
 A.equal(catalog.find(e=>e.id==='custom-design-proof').category,'keyword','legacy design custom sites are normalized into keyword');
 A.equal(catalog.some(e=>e.id==='candidate-class-proof'||e.id==='candidate-status-proof'),false,'pending candidates remain outside the executable gallery catalog');
 const savedEnabled=Selection.enabledForCatalog(catalog,{keyword:['custom-keyword-proof'],design:['custom-design-proof']},{keyword:[],design:[]});
-A.deepEqual([...savedEnabled],['custom-keyword-proof','custom-design-proof'],'legacy design enablement is preserved alongside keyword enablement');
-A.deepEqual([...Selection.enabledForCatalog(catalog,{keyword:[],design:[]},{keyword:['default-keyword'],design:['default-design']})],[],'an explicit empty persisted selection does not re-enable defaults');
+A.deepEqual([...savedEnabled],['custom-keyword-proof'],'canonical keyword enabled IDs win over stale legacy design flags');
+A.deepEqual([...Selection.enabledForCatalog(catalog,{design:['custom-design-proof']},{keyword:[],design:[]})],['custom-design-proof'],'legacy design is read only when canonical keyword flags are absent');
+A.deepEqual([...Selection.enabledForCatalog(catalog,{keyword:[],design:['custom-design-proof']},{keyword:['default-keyword'],design:['default-design']})],[],'explicit empty canonical selection cannot be re-enabled by stale legacy flags or defaults');
+A.deepEqual([...Selection.enabledForCatalog(catalog,{}, {keyword:[],design:['default-design']})],[],'empty canonical defaults suppress stale design defaults');
+A.match(gallery,/Array\.isArray\(settings\.enabled\?\.keyword\)\?settings\.enabled\.keyword:/,'gallery renderer gives canonical settings precedence');
 A.equal(new Set(catalog.map(e=>e.id)).size,catalog.length);
 A.equal(catalog.find(e=>e.id===custom[4].id).name,ENGINE_CATALOG.find(e=>e.id===custom[4].id).name);
 console.log('PASS gallery source console includes only reverse and keyword engines, normalizes legacy design entries, and excludes pending candidates');
