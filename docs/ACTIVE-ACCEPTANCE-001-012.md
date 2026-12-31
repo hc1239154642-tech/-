@@ -6284,4 +6284,4 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - **分组契约**：keywordGroups 数组保留自定义分组声明顺序；弹窗先按该数组建组，再按全局引擎排序将网站分配进组。分组只管理成员归属，不产生独立引擎顺序。组内成员排序随统一引擎排序更新。
 - **回归**：扩展 tests/main-v4-reverse-engine-order-sync.cjs，覆盖组顺序来源、组内排序派生、同品牌多选拖动块顺序、跨品牌批量置顶、跨品牌选择保留与排序存储回读合同。PR #117 既有 KZ/弹窗/图库合同保持。
 - **验收边界**：源码与测试更新后须重新执行精确 HEAD 的 Workflow Syntax、Main V4 CJS/Chromium/DOM、Download Evidence 及 Guard。Windows Chrome 原生拖动手势和真实设置页多选交互仍须宿主验收；离线测试不得替代。
-- **状态**：SOURCE_PATCH_PENDING / REGRESSION_PENDING / CI_PENDING / WINDOWS_CHROME_INTERACTION_NOT_RUN。
+- **状态**：SOURCE_PATCH_COMMITTED / REGRESSION_ADDED / EXACT_HEAD_CI_PENDING / WINDOWS_CHROME_INTERACTION_NOT_RUN。
