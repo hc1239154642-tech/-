@@ -1023,9 +1023,7 @@ function isKeywordBuiltinId(id){
  return builtinManagementCatalog().some(engine=>engine.id===id&&["reverse","keyword","design"].includes(engine.category));
 }
 function availableKeywordGroups(){
- return [...new Set([...keywordGroups,
-   ...customEngines.map(x=>x.groupPath),
-   ...Object.values(keywordBuiltinGroups)].filter(x=>x&&x!=="未分组"))];
+ return JingSouKeywordGroupOrder.normalize(keywordGroups,[...ENGINE_CATALOG,...customEngines],keywordBuiltinGroups);
 }
 async function moveKeywordEngine(engineId,path){
  await mutateKeywordGroups(({engines,groups,builtinGroups})=>{
@@ -1755,7 +1753,7 @@ function render() {
     const host=$(list);host.replaceChildren();
     const groups=new Map();
     if(list==="#customList"){
-      for(const name of keywordGroups)if(name&&name!=="未分组")groups.set(name,[]);
+      for(const name of JingSouKeywordGroupOrder.normalize(keywordGroups,[...ENGINE_CATALOG,...customEngines],keywordBuiltinGroups))groups.set(name,[]);
     }
     for(const engine of sites){
       const path=list==="#customList"?(engine.groupPath||"未分组"):"以图搜图网站";
