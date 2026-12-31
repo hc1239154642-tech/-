@@ -55,6 +55,7 @@ AUTHORIZED = {
         'after': ('100644', '2d79ef5ee68f2140d0f745a6eed54ce2e1d81f01'),
         'tests': [
             {'path': 'tests/main-v4-gallery-source-console-catalog.cjs', 'blob': ('100644', '692e45ba33df904dff07bc2411badaaea3a1d350')},
+            {'path': 'tests/a5-two-domain-task-chain.cjs', 'blob': ('100644', '82bd2053f584c9923746093e457cefec7c0ade06')},
             {'path': 'tests/main-v4-historical-gallery-keyword.cjs', 'blob': ('100644', 'cd98022bfc646a1c6f2b42a1a52bd050fbd568b8')},
         ],
     },
@@ -2307,7 +2308,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': ('100644', '2b8219d55d0b491a8c5c33c56a426c5703adb8ad'),
-        'after': ('100644', '59ed2a37f801ab944497e1589e391ddc8b781f46'),
+        'after': ('100644', 'b5f187f8c5b92e9ffed614eaf4b2e12a85f43ea9'),
         'tests': [
             {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', 'd2b113aebeca31b6d41096c585899168c8278688')},
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'd14afb70cf9454cbf727b0941570581bd9cd1611')},
