@@ -67,6 +67,7 @@ A.ok(unifiedStart>=0&&gallery.slice(unifiedStart,unifiedStart+4000).includes('fo
  'gallery unified renderer iterates the pre-sorted shared order');
 
 const groupOrderSource=read('keyword-group-order.js'),groupOrderContext=vm.createContext({});
+vm.runInContext(read('engines.js'),groupOrderContext,{filename:'engines.js'});
 vm.runInContext(groupOrderSource,groupOrderContext,{filename:'keyword-group-order.js'});
 const groupOrderModel=groupOrderContext.JingSouKeywordGroupOrder;
 const legacyGroupCatalog=[{id:'a',category:'keyword'},{id:'b',category:'design'},{id:'c',category:'reverse'}];
