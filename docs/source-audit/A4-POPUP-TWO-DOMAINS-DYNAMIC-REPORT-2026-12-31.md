@@ -6,7 +6,7 @@
 - source_branch: `fix/popup-two-groups-a4-20261231-r4`
 - integration_base: `fix/resource-catalog-two-groups-20261231-clean`
 - integration_base_head_at_branch_creation: `0319c63a91b15dfe364bdec57c9e02cb894029f6`
-- latest_source_commit: `0d564f3f55201845fb042678b308d36a7ddea51c`
+- latest_source_commit: `bdf66240f5f8c84417f1cd10a9fedb0b4a21542d`
 - Software Development Audit Skill: V1.13.2, main commit `3fabb95023430edaa2803cde402f1ed9df1ea0b3`
 - ownership: `popup.html`, `popup.js`, `popup.css` only
 
@@ -17,7 +17,7 @@
 | 文件 | Blob |
 |---|---|
 | `popup.html` | `e65151d97ce92129f2cfb5e89f6b464e4f634acc` |
-| `popup.js` | `e3a97d45fd669a95d911af669fe3cb56206c4a63` |
+| `popup.js` | `6b65a48679220159bd74fa9ba8952dbdad0f42a1` |
 | `popup.css` | `e042e77ef4246044229eaa6fb473bab2f3e62cb9` |
 
 ## 2. 已实现
