@@ -4,9 +4,11 @@ async function exercise(s,A){
  const cut=(a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+1);if(i<0||j<i)throw Error('source anchor '+a);return s.slice(i,j)};
  const rows=[];const t=async(name,fn)=>{try{await fn();rows.push({name,pass:true})}catch(e){rows.push({name,pass:false,error:String(e.message||e)})}};
  const defer=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}};
+  const normalizerStart=s.indexOf('function normalizeGalleryTaskCategory('),normalizerEnd=s.indexOf('\nfunction inferEngineCategory(',normalizerStart);
+  const normalizeGalleryTaskCategory=new Function(s.slice(normalizerStart,normalizerEnd)+'\nreturn normalizeGalleryTaskCategory;')();
  for(const v of ['stable','generation','task','reference','omit','draft','late-success','late-failure'])await t('live keyword '+v,async()=>{
   const state={taskId:'T',taskCreatedAt:1,engineCategory:'keyword',sourceImage:'ref',engineStatuses:{a:{}}},nodes={},sent=[],read=defer(),reply=defer();
-  const $=k=>nodes[k]??(nodes[k]={value:'query',textContent:'',disabled:false});const env={state,$,crypto:{randomUUID:()=> 'r'},chrome:{storage:{local:{get:()=>read.promise}},runtime:{sendMessage:m=>{sent.push(m);return reply.promise}}},jingsouVisibleEngines:x=>x,JingSouKeywordEngineSelection:{prepareCatalog:x=>x,enabledForCatalog:()=>new Set(['a'])},ENGINE_CATALOG:[{id:'a'}],DEFAULT_ENABLED:{}};
+  const $=k=>nodes[k]??(nodes[k]={value:'query',textContent:'',disabled:false});const env={state,$,crypto:{randomUUID:()=> 'r'},chrome:{storage:{local:{get:()=>read.promise}},runtime:{sendMessage:m=>{sent.push(m);return reply.promise}}},jingsouVisibleEngines:x=>x,JingSouKeywordEngineSelection:{prepareCatalog:x=>x,enabledForCatalog:()=>new Set(['a'])},ENGINE_CATALOG:[{id:'a'}],DEFAULT_ENABLED:{},normalizeGalleryTaskCategory};
   const api=new Function(...Object.keys(env),'let galleryKeywordOmitReference=false;\n'+cut('async function submitGalleryLiveKeyword(','async function sendToKeywordSearch()')+'\nreturn {run:submitGalleryLiveKeyword,omit:()=>galleryKeywordOmitReference=true};')(...Object.values(env));
   const running=api.run();
   if(v==='generation')state.taskCreatedAt=2;if(v==='task')state.taskId='U';if(v==='reference')state.sourceImage='new';if(v==='omit')api.omit();if(v==='draft')$('#galleryLiveKeyword').value='new';
