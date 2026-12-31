@@ -3,21 +3,24 @@
 - **源码修复**：`search-result-readiness.js` 现在对 `udm` 和 `lns_surface` 分别执行 allowlist：`udm` 缺省或为 `lens_u/26`，`lns_surface` 缺省或为 `26`；还须具备 Lens 证据标记。重复关键参数仍 fail-closed。上传、文件交接、用户确认及结果采集运行时不变。
 - **回归覆盖**：`tests/main-v4-bing-google-context-recovery.cjs` 增加真实 `udm=26 + lns_surface=26` 样本、唯一 vsrid 恢复身份、vsrid 变更隔离、重复 vsrid、冲突 udm、无 surface 的普通 `udm=images`、未知 surface 版本及重复 surface 的拒绝断言。
 - **跨引擎保护**：测试继续执行 Bing 正常视觉搜索结果路由、只读恢复策略、Document 替换拒绝与上下文诊断；本次只收紧 Google Lens 结果页身份判定。
-- **验收边界**：需以更新后的最新 HEAD 重跑 Workflow Syntax、Main V4、Download Evidence。自动化回归不能代替 Windows Chrome 的真实导航/Document/结果持久化验收。
+- **精确 HEAD 与集成结果**：PR #116 源码 HEAD `4e4599dbe5e86bcc1e47d827b335ef4324185384` 已合并，merge commit `27d37f62d4521561126de310093825cdbcbb7a05`；main 已核对到该合并提交。
+- **精确 HEAD 自动化验证**：Workflow Syntax Audit Run `52916250471` SUCCESS；Main V4 Run `52916250409` / Job `163825489431` SUCCESS，CJS 差分 `394/394 PASS、0 FAIL、0 missing`（报告中的 merge-checkout HEAD `bd8eaa37610fcc0b5edab9d89f716bbe54db09ee` 与 PR source HEAD 分别记录），Python DOM `20/20 PASS`、Native history `22/22 PASS`，Native Chromium 文件身份及离线集成步骤通过；Download Evidence Run `52916250459` 的两个 Job `163825598460`、`163825598778` 均 SUCCESS。
+- **TEST-ONLY 包**：构建 Run `52918753430` / Job `163833537039` SUCCESS，Artifact `18309803254`；构建绑定 PR source HEAD `4e4599dbe5e86bcc1e47d827b335ef4324185384`、Source Tree `9f2ad686d76c73b9d64550dfe585372fcbfb5ca3`。产品 ZIP 208 个运行时文件，CRC PASS、无嵌套 ZIP、无重复成员、无开发目录；SHA-256 `853f2ad20233684712e9dda03abb5f1e63ab8c5c11dc68307eda2d698c821ab1`。`BUILD-REPORT.json` 标记 `host_acceptance=NOT_RUN`。
+- **实机/独立验收边界**：Windows Chrome 真实文件交接、Google 用户确认后的实际导航与完整结果采集/持久化、Bing/Yandex KZ 外站验证、多引擎 Worker/浏览器重启恢复、Native Host 安装/升级/通信/卸载/回滚仍 NOT_RUN；独立 Agent 审查 NOT_RUN。CI/离线 Chromium 不冒充实机通过。
 
 ## 2026-12-31｜GOOGLE-LENS-UDM26-CONFIRMED-RESULT-ROUTE（用户补充的实际结果 URL）
 - **实际 URL 证据**：用户提供的 Google 结果地址为 `https://www.google.com/search`，同时携带唯一 `vsrid`、`udm=26`、`lns_surface=26`、`lns_mode=un`、`lns_vfs=e`、`vsdim=614,819`、会话参数及 `hl=zh-CN`。这确认用户操作后的真实 Lens 结果路由形态并非只有 `udm=lens_u`。
 - **源码核对**：`search-result-readiness.js` 当前已允许 Google Lens 的 `/search` 页面以唯一 `vsrid` 配合 `udm=26` 或 `lns_surface` 识别；`uploadResumeIdentity` 仍以唯一 `vsrid` 建立恢复身份，不把其他会话/展示参数混入身份键。
 - **新增回归**：扩展 `tests/main-v4-bing-google-context-recovery.cjs`，覆盖用户提供的 `udm=26 + lns_surface=26` 真实参数组合、唯一 vsrid 恢复身份稳定性、vsrid 变化隔离、重复 vsrid 拒绝、错误 udm 拒绝及重复 Lens surface 拒绝；不改生产路由规则。
 - **跨模块边界**：结果页识别、只读恢复身份和结果采集仍由原有 Document/URL/任务身份校验约束；`hl=zh-CN` 只作为语言参数，不据此改变引擎品牌或地区配置。不得把路由确认等同于文件交接、完整结果列表或持久化成功。
-- **验收状态**：源码/测试/Guard 已更新，需当前最新 HEAD 的完整 CI 复跑。Windows Chrome 中用户确认后实际导航、Document 绑定、结果卡片采集和 Storage/任务中心回执仍待实机验收；不标记 HOST_VERIFIED 或 END_TO_END_PASS。
+- **验收状态**：PR #116 source HEAD `4e4599dbe5e86bcc1e47d827b335ef4324185384` 的 Workflow Syntax/Main V4/Download Evidence 三条 CI 均 SUCCESS（Runs `52916250471`、`52916250409`、`52916250459`）；真实 Windows Chrome 用户确认后导航、Document 绑定、完整结果采集、Storage/任务中心回执仍 NOT_RUN，不标记 HOST_VERIFIED 或 END_TO_END_PASS。
 
 ## 2026-12-31｜GOOGLE-LENS-ENCODED-IMAGE-AND-RESULT-PREVIEW-DOM（用户补充的实际 DOM）
 - **文件输入正向证据**：用户补充的 Lens 页面 DOM 明确包含隐藏节点 `input[type=file][name="encoded_image"]`；其 accept 为 `image/avif,image/bmp,image/heic,image/heif,image/jpeg,image/png,image/tiff,image/webp,.heic,.heif`。这补齐上一条观察中缺少实际文件输入节点的证据缺口；`encoded_image` 是本次观察到的真实控件身份，不能仅依赖通用附件菜单推断。
 - **结果页面证据**：DOM 同时包含 `div[jsname="ZZZihe"]` 图片区域、`img[jsname="bym7Sb"]`，alt 为“通过视觉搜索找到的图片”，图片 URL 位于 `lens.usercontent.google.com/image?vsrid=...`。这证明该 DOM 片段已经包含 Lens 图片预览/结果图资源，并带有本次 `vsrid` 关联参数；不等于已证明结果列表完整、图片采集持久化成功或任务中心回执闭环完成。
 - **组件隔离**：通用附件/工具菜单 `pPBA3c/oYxtQd/qRxief/SI1R2c` 与 Lens 上传入口 `QdEQIc/tAPGc` 是不同组件。新增正向测试覆盖真实 `encoded_image` 名称、隐藏状态及完整 accept 列表；反向测试覆盖仅出现通用附件菜单时 Lens 扫描必须返回 `not-found`，同时覆盖只有 Lens 预览图及 `vsrid` 而没有文件输入时不得误报新的上传入口。
 - **运行时边界**：本次证据支持精确识别现有 `encoded_image` 控件，不要求扩大通用选择器、不要求点击通用附件菜单，也不改变 FILE_SET/网站接收/结果采集的分层状态；不自动点击用户确认动作，不把预览图本身升级为采集成功。
-- **源码/测试状态**：已扩展 `tests/main-v4-visual-entry-completeness.cjs` 的官方 DOM fixture，并同步更新 `tools/main_integration_guard.py` 对该测试 Blob 的精确 pin。该测试尚需当前最新 HEAD 的完整 CI 复跑确认；Windows Chrome 实际文件交接、用户确认后导航及结果采集/持久化仍需宿主验收。
+- **源码/测试状态**：已扩展 `tests/main-v4-visual-entry-completeness.cjs` 的官方 DOM fixture，并同步更新 `tools/main_integration_guard.py` 精确 pin；Main V4 当前 HEAD 的 CJS 差分 `394/394` 与 Python DOM `20/20` 均通过，文件输入正向及通用附件菜单/preview-only 反向用例包含在回归中。Windows Chrome 实际文件交接、用户确认后导航及完整结果采集/持久化仍待宿主验收。
 - **证据分级**：用户提供 DOM；源码静态对照与自动化回归候选。没有独立抓取工具的浏览器实测记录，不标记 HOST_VERIFIED；没有完整结果列表、Storage 回读与任务关联证据，不标记 END_TO_END_PASS。
 
 ## 2026-12-31｜GOOGLE-LOGGED-OUT-LENS-DOM-OBSERVATION（用户提供的当前官方 DOM）
@@ -28,19 +31,19 @@
 - **关键未证实点**：用户提供的弹窗片段没有包含 `input[type=file][name=encoded_image]` 或 `input[type=file][jsname=pvR4Pb]` 的实际节点。因此目前不能断言 tAPGc 点击后输入控件的动态挂载方式、是否出现新 Document、是否有用户确认动作或自动跳转；不擅自点击本地文件选择器、不自动点击未验证的确认按钮。实机采集应补充弹窗打开后、点击“上传文件”前后两份 DOM，以及文件交接后的 URL/DocumentId/错误提示变化。
 - **验收边界**：此记录仅代表用户提供的未登录页面 DOM 证据及源码静态对照，不代表已登录页面、其他区域 Google 域名、真实 Windows Chrome 文件交接或 Lens 结果采集已通过。PR #116 的最终自动化检查正在针对最新 Guard/测试 SHA 重跑。
 
-## 2026-12-31｜BING-GOOGLE-YANDEX-KZ-RECOVERY-01（自动化准入通过，待合并/实机）
-- **精确基线**：从 main `322494bc2e0ca50600f5263a5420cb713bb9ec35` 建立独立分支 `fix/bing-google-yandexkz-recovery-20261231`，继承 PR #115 已合并的图库横向品牌栏；Manifest 保持 `4.0.0.28`。PR #116 当前 HEAD `d64b121298c3e245a73ce123b24d54d00bac9638`，尚未合并。
+## 2026-12-31｜BING-GOOGLE-YANDEX-KZ-RECOVERY-01（自动化准入通过，已合并并生成 TEST-ONLY 包，待实机）
+- **精确基线**：从 main `322494bc2e0ca50600f5263a5420cb713bb9ec35` 建立独立分支 `fix/bing-google-yandexkz-recovery-20261231`，继承 PR #115 已合并的图库横向品牌栏；Manifest 保持 `4.0.0.28`。PR #116 source HEAD `4e4599dbe5e86bcc1e47d827b335ef4324185384` 已合并至 main，merge commit `27d37f62d4521561126de310093825cdbcbb7a05`。
 - **Google DOM 增量证据**：已把用户提供的未登录官方 DOM（R5mgy 相机入口、QdEQIc 弹窗、tAPGc 文件触发器）纳入 `tests/main-v4-visual-entry-completeness.cjs` 和 Guard pin；弹窗片段未包含实际 file input 或文件选择后的确认按钮节点，因此仍不推测确认 selector、不自动点击。
 - **Bing 修正**：保留正常视觉搜索路由和结果证据校验；read-only recovery 仅在 pending/current URL 已被识别为 Bing 视觉结果路由时做有界导航等待。无关 pending URL 仍拒绝；结果采集开始后的同 URL Document 身份替换仍严格拒绝，不把 Document 变化本身误判成 Bing 上传/搜索失败，也不改上传或搜索行为。
-- **Google Lens 修正**：确认窗口上传状态 FILE_SET 不等于网站接受；保留用户在 Google 确认窗口的确认操作，扩展确认后的 `google.com/search?udm=lens_u&vsrid=...` Lens 路由识别，`vsrid` 必须唯一；当 URL 携带 `udm` 时只允许 Lens surface（`lens_u` 或既有 `26` 变体）。不使用未经实测的按钮 selector 自动点击，确认后由有界等待识别路由，再按绑定 Document 采集结果图。
+- **Google Lens 修正**：确认窗口上传状态 FILE_SET 不等于网站接受；保留用户确认动作，确认后的 `google.com/search` 允许真实 `udm=26 + lns_surface=26 + 唯一 vsrid` 路由；`udm` 只允许缺省/`lens_u`/`26`，`lns_surface` 只允许缺省/`26`，冲突、重复关键参数和未知 surface fail-closed。不使用未经实测的按钮 selector 自动点击；结果采集仍受原 Document/URL/任务身份栅栏约束。
 - **Yandex KZ 修正**：新增精确 `yandex.kz/www.yandex.kz` 反向搜图入口识别；页面处于 loading 但主 Document 已 interactive 且 body 存在时，先绑定真实 Document，不再要求异步 CBIR 文件控件先出现；随后仍由原 upload-runtime 等待延迟控件。Document 等待上限 60 秒；不猜测 Document、不提前写文件、不盲点。Yandex TR 原路径与输入身份合同保留。
 - **测试夹具整改**：首轮 CJS 暴露三个源代码抽取夹具未注入 KZ 专用依赖：`m148-yandex-tr-recovery-gallery-contract.cjs`、`r15-s57-s63-unified.cjs`、`main-v4-product-upload-ready.cjs`（后者包含独立 direct-lane VM context）。已逐一补齐隔离 stub；没有放宽 TR、队列、Document 或错误路由断言。后续完整 CJS 差分达到 394/394。
 - **PR #116 最终精确 HEAD 自动化验证**：
-  - Workflow Syntax Audit Run `52913205961` — SUCCESS（actionlint）。
-  - Main V4 Initial Integration Admission Run `52913206047` / Job `163815381879` — SUCCESS；CJS merge-checkout HEAD `f6beb514a0d83520a9a6753bc64fa0f23d29484b`，394/394 PASS、0 FAIL、0 missing；CJS Artifact `18307803023`；Main V4 evidence Artifact `18308691583`。17 项 Python DOM、Native Chromium 文件身份/历史事务/图库身份、B05/B06、八阶段集成均通过。
-  - Download Evidence Consistency Regression Run `52913205969` — 两个 Job SUCCESS：Seven-page V4 UI/offline DOM `163815791378`；download-evidence-regression `163815791745`。
-- **TEST-ONLY 包准入**：已同步更新 `.github/workflows/browser-test-package.yml` 与其合同测试，包准入只绑定 PR #116 的精确 merged PR source HEAD，必须通过 initial-v4-admission、download-evidence-regression、Seven-page UI/offline DOM 和 actionlint 的 exact-head check-runs；PR 合并到 main 后由 workflow 文件 push 触发 TEST-ONLY 包构建。尚未合并，当前未生成测试包；不使用 PR #114/#115 旧包代替。
-- **真实验收边界**：Windows Chrome 真实宿主与 Bing/Google/Yandex KZ 外站实测仍 NOT_RUN；UI 人工视觉签收 NOT_RUN。上述均为 CI/CJS/离线 Chromium 证据，不能写成真实站点或宿主通过。没有发布正式版本。
+  - Workflow Syntax Audit Run `52916250471` — SUCCESS（actionlint）。
+  - Main V4 Initial Integration Admission Run `52916250409` / Job `163825489431` — SUCCESS；CJS merge-checkout HEAD `bd8eaa37610fcc0b5edab9d89f716bbe54db09ee`，394/394 PASS、0 FAIL、0 missing；CJS Artifact `18310250854`；Main V4 evidence Artifact `18308769839`。Python DOM `20/20`、Native history `22/22`、Native Chromium 上传文件身份和离线集成步骤均通过。
+  - Download Evidence Consistency Regression Run `52916250459` — 两个 Job SUCCESS：download-evidence-regression `163825598460`；Seven-page V4 UI/offline DOM `163825598778`。
+- **TEST-ONLY 包准入与产物**：`.github/workflows/browser-test-package.yml` 已将准入对象绑定 PR #116 exact source HEAD。PR 合并后 push workflow Run `52918753430` / Job `163833537039` SUCCESS，Artifact `18309803254`；产品 ZIP 208 个运行时文件，SHA-256 `853f2ad20233684712e9dda03abb5f1e63ab8c5c11dc68307eda2d698c821ab1`，单层运行时 ZIP CRC PASS，无内嵌 ZIP/重复成员/开发目录。构建报告仍明确 `host_acceptance=NOT_RUN`。
+- **真实验收边界**：Windows Chrome 真实宿主与 Bing/Google/Yandex KZ 外站实测仍 NOT_RUN；多引擎 Worker/浏览器崩溃恢复及 Native Host 安装/升级/通信/卸载/回滚仍 NOT_RUN。上述均为 CI/CJS/离线 Chromium 证据，不能写成真实站点或宿主通过。没有发布正式版本。
 - **失败/回退检查**：仅修改 `background.js`、`adapters/read-recovery.js`、`search-result-readiness.js` 及对应测试/准入文件；不改变多引擎派发、启用状态、图库布局、持久化键或任务身份。若 KZ 页面未达 interactive/body 条件则 fail closed；若 Bing pending route 不被识别或 Document 在采集后更换则 fail closed；Google 未确认 Lens route 则继续等待至超时，不把 FILE_SET 升级为成功。
 - **Skill/审查记录**：实时核对仓库 AGENTS.md 与 Software Development Audit Skill V1.13.2（Skill main commit `3fabb95023430edaa2803cde402f1ed9df1ea0b3`，Blob `d9f556461b5190cd32f0e240b9be95d1c68614c9`）；按 ANTI-START 预检、ANTI-FAIL 差分回归、ANTI-DELIVERY exact SHA/工件边界执行。当前为 SELF_REVIEW，未虚称独立 Agent 审查或真实宿主验收。
 
