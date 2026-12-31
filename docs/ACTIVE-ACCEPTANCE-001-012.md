@@ -1,3 +1,9 @@
+## 2026-12-31｜PENDING-40-GROUP-CHROMIUM-FIXTURE-CONTEXT
+
+- **首次失败保留**：精确 HEAD 2d47ce511277a79058215e81d2e212a58b8befac 的 Python DOM 新增分组场景已通过前 7 项（145/40/10 目录口径、候选分组数据源、普通图标库隔离、候选独立卡片）；随后分组保存等待超时。根因是离线页面夹具截取 options.js 时漏装 mutateKeywordGroups 所依赖的 custom-storage validator，非生产分组保存路径失败。
+- **整改**：夹具补齐 isValidCustomEngineStorage/customEngineStorageError 的最小有效实现；生产源码不改动；把该 DOM 回归加入 options.js Guard test map，保持 exact blob 绑定。
+- **状态**：FIRST_FAILURE_RECORDED / FIXTURE_CONTEXT_REPAIRED / EXACT_HEAD_RETEST_PENDING。
+
 ## 2026-12-31｜PENDING-40-GROUP-CI-REMEDIATION
 
 - **首次失败保留**：Main V4 exact HEAD 5efc3549d5541983f4a4d9e01c8ed7e5cc3814b7 的 Python DOM 汇总为 19/20；新增 v4-builtin-management-dom.py 首次运行因 Python 断言表达式误用了 JS && 而 SyntaxError。Download Evidence 同 HEAD 的 CJS 回归暴露 options.js 既有 async async function saveBrandState 重复关键字，Node 解析失败；该语法错误在本次分组业务改动之前已存在于分支源码。
