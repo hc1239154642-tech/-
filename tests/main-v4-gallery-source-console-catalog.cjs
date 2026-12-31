@@ -43,7 +43,8 @@ A.deepEqual([...Selection.enabledForCatalog(catalog,{keyword:[],design:['custom-
 A.deepEqual([...Selection.enabledForCatalog(catalog,{}, {keyword:[],design:['default-design']})],[],'empty canonical defaults suppress stale design defaults');
 A.match(gallery,/Array\.isArray\(settings\.enabled\?\.keyword\)\?settings\.enabled\.keyword:/,'gallery renderer gives canonical settings precedence');
 A.equal(new Set(catalog.map(e=>e.id)).size,catalog.length);
-A.equal(catalog.find(e=>e.id===custom[4].id).name,ENGINE_CATALOG.find(e=>e.id===custom[4].id).name);
+const duplicateBuiltin=custom[custom.length-1];
+A.equal(catalog.find(e=>e.id===duplicateBuiltin.id).name,ENGINE_CATALOG.find(e=>e.id===duplicateBuiltin.id).name,'duplicate builtin ID keeps the canonical built-in row');
 console.log('PASS gallery source console includes only reverse and keyword engines, normalizes legacy design entries, and excludes pending candidates');
 const all=Array.from({length:125},(_,i)=>({id:'image-'+i,url:'https://example.test/'+i+'.jpg'}));
 const page=Budget.page(all,true,1);
