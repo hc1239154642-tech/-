@@ -22,9 +22,11 @@ function resultRoute(engineId,raw){
  if(/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId)){
    const lensHost=h==="lens.google.com";
    const googleHost=/^(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(h);
+   const udmAllowed=!q.has("udm")||q.get("udm")==="lens_u"||q.get("udm")==="26";
+   const surfaceAllowed=!q.has("lns_surface")||q.get("lns_surface")==="26";
+   const lensEvidence=present("vsrid")||q.get("lns_surface")==="26"||q.get("udm")==="26";
    return lensHost&&/^\/(?:v3\/)?search(?:\/|$)/.test(p)||
-     googleHost&&p==="/search"&&
-       (present("vsrid")&&(!q.has("udm")||q.get("udm")==="lens_u"||q.get("udm")==="26")||present("lns_surface")||q.get("udm")==="26");
+     googleHost&&p==="/search"&&udmAllowed&&surfaceAllowed&&lensEvidence;
  }
  if(engineId==="yandex-kz-reverse-images"||engineId==="yandex-kz")return /^(?:www\.)?yandex\.kz$/.test(h)&&/^\/images\/search(?:\/|$)/.test(p)&&(["cbir_id","cbir_url","img_url"].some(present)||q.get("rpt")==="imageview"&&present("url"));
  if(/^yandex(?:-(?:ru|tr|by|uz|az|ge|md|am))?$/.test(engineId))return (h==="ya.ru"||/^(?:www\.)?yandex\.(?:com|ru|com\.tr|by|uz|az|ge|md|com\.am)$/.test(h))&&
