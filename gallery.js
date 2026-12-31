@@ -1619,9 +1619,9 @@ function stopGalleryContinuation(){
 function taskContinuationEngines(){
  const ids=new Set([...Object.entries(state.engineStatuses||{}).filter(([id,value])=>value&&!['idle','pending'].includes(value.status)).map(([id])=>id),...state.images.map(x=>x.engineId).filter(Boolean)]);
  const catalog=state.engineCatalog||ENGINE_CATALOG;
- const eligible=e=>ids.has(e.id)&&["reverse","keyword"].includes(normalizeGalleryTaskCategory(e.category))&&
+ const eligible=e=>["reverse","keyword"].includes(normalizeGalleryTaskCategory(e.category))&&
   e.registryClass!=="candidate"&&e.registryStatus!=="pending-review"&&!isCustomReverseEngine(e);
- return {engines:catalog.filter(eligible),skipped:[...ids].filter(id=>!catalog.some(eligible))};
+ return {engines:catalog.filter(e=>ids.has(e.id)&&eligible(e)),skipped:[...ids].filter(id=>!catalog.some(e=>e.id===id&&eligible(e)))};
 }
 async function continueTaskEngines(){
  if(stopGalleryContinuation())return;
