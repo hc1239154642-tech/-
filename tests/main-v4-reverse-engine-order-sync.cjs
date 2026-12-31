@@ -32,7 +32,8 @@ const popup=read('popup.js'),gallery=read('gallery.js'),options=read('options.js
 const popupStart=popup.indexOf('function engineListForCurrentTab(){');
 const popupEnd=popup.indexOf('\nfunction popupManagedGroups(',popupStart);
 A.ok(popupStart>=0&&popupEnd>popupStart,'popup order function exists');
-const popupFunction=popup.slice(popupStart,popupEnd);
+const categoryStart=popup.indexOf('function popupResourceCategory('),categoryEnd=popup.indexOf('\nfunction popupNormalizeResourceSettings',categoryStart);A.ok(categoryStart>=0&&categoryEnd>categoryStart);const popupCategoryHelper=popup.slice(categoryStart,categoryEnd);
+const popupFunction=popupCategoryHelper+'\n'+popup.slice(popupStart,popupEnd);
 const popupContext=vm.createContext({
  state:{tab:'reverse',hiddenEngineKeys:[],customEngines:[],reverseEngineOrder:engineOrder,reverseBrandOrder:brands},
  ENGINE_CATALOG:catalog,jingsouVisibleEngines:rows=>rows,JingSouReverseBrand:model
