@@ -1,13 +1,18 @@
 name: JingSou V4 TEST-ONLY browser package (admission-gated)
 
 on:
-  # Packaging is deliberately manual: the batch must be explicitly declared
-  # complete before any TEST-ONLY artifact is produced.
+  # A merged, admission-tested mainline change may produce a private TEST-ONLY
+  # package for real-host acceptance. The push trigger is limited to this
+  # workflow file so ordinary application commits never create surprise packages.
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/browser-test-package.yml"
   workflow_dispatch:
     inputs:
       source_commit:
-        description: "Optional exact PR #102 source HEAD; it must pass every admission workflow before packaging."
-        required: true
+        description: "Optional exact source HEAD of a merged, fully admitted PR."
+        required: false
         type: string
 
 permissions:
@@ -34,7 +39,6 @@ jobs:
         id: admission
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
           INPUT_SHA: ${{ inputs.source_commit }}
           EVENT_SHA: ${{ github.sha }}
         run: |
@@ -45,7 +49,18 @@ jobs:
           import urllib.request
 
           repo = os.environ["GITHUB_REPOSITORY"]
-          sha = (os.environ.get("PR_HEAD") or os.environ.get("INPUT_SHA") or os.environ["EVENT_SHA"]).strip()
+          requested = (os.environ.get("INPUT_SHA") or "").strip()
+          event_sha = os.environ["EVENT_SHA"].strip()
+          # PR #114 is the explicitly merged batch whose TEST-ONLY package is
+          # being produced. Never infer a source from an arbitrary branch tip.
+          pr = get("/pulls/114")
+          if pr.get("state") != "closed" or not pr.get("merged_at"):
+              raise SystemExit("PACKAGE_BLOCKED: PR #114 is not merged")
+          merged_sha = pr.get("head", {}).get("sha", "").strip()
+          merge_sha = pr.get("merge_commit_sha", "").strip()
+          sha = requested or merged_sha
+          if sha != merged_sha:
+              raise SystemExit("PACKAGE_BLOCKED: requested source is not the exact merged PR #114 head")
           token = os.environ["GH_TOKEN"]
           if len(sha) != 40 or any(c not in "0123456789abcdef" for c in sha):
               raise SystemExit("PACKAGE_BLOCKED: invalid exact source SHA")
@@ -72,9 +87,10 @@ jobs:
           )
           deadline = time.monotonic() + 75 * 60
           while time.monotonic() < deadline:
-              pr = get("/pulls/102")
-              if pr.get("state") != "open" or pr.get("head", {}).get("sha") != sha:
-                  raise SystemExit("PACKAGE_BLOCKED: source SHA is not the current open PR #102 head")
+              # The merged PR must be present in the current mainline history.
+              compare = get("/compare/" + merge_sha + "..." + event_sha)
+              if compare.get("status") not in ("ahead", "identical"):
+                  raise SystemExit("PACKAGE_BLOCKED: merged PR #114 is not contained in the triggering mainline")
 
               # Check-run records are the exact commit's authoritative job results.
               # The Actions run-jobs endpoint can return 404 for valid completed
@@ -122,6 +138,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
           git fetch origin main:refs/remotes/origin/main
+          git merge-base --is-ancestor "$SOURCE_COMMIT" refs/remotes/origin/main
           mkdir -p dist
           python tools/build_alpha.py "$SOURCE_COMMIT" "dist/JingSou-V4.0.0.28-TEST-ONLY.zip" --baseline origin/main
           unzip -t "dist/JingSou-V4.0.0.28-TEST-ONLY.zip"
