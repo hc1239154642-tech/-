@@ -1,3 +1,10 @@
+## 2026-12-31｜GOOGLE-LENS-ROUTE-CONFLICT-NEGATIVE（路由冲突回归整改）
+- **发现**：用户提供的真实 URL 使用 `udm=26`、`lns_surface=26) 与唯一 `vsrid`。检查发现旧谓词在 `lns_surface` 存在时，即使 `udm=images` 冲突仍可能通过 Google Lens 路由识别。
+- **源码修复**：`search-result-readiness.js` 现在对 `udm` 和 `lns_surface` 分别执行 allowlist：`udm` 缺省或为 `lens_u/26`，`lns_surface` 缺省或为 `26`；还须具备 Lens 证据标记。重复关键参数仍 fail-closed。上传、文件交接、用户确认及结果采集运行时不变。
+- **回归覆盖**：`tests/main-v4-bing-google-context-recovery.cjs` 增加真实 `udm=26 + lns_surface=26` 样本、唯一 vsrid 恢复身份、vsrid 变更隔离、重复 vsrid、冲突 udm、无 surface 的普通 `udm=images`、未知 surface 版本及重复 surface 的拒绝断言。
+- **跨引擎保护**：测试继续执行 Bing 正常视觉搜索结果路由、只读恢复策略、Document 替换拒绝与上下文诊断；本次只收紧 Google Lens 结果页身份判定。
+- **验收边界**：需以更新后的最新 HEAD 重跑 Workflow Syntax、Main V4、Download Evidence。自动化回归不能代替 Windows Chrome 的真实导航/Document/结果持久化验收。
+
 ## 2026-12-31｜GOOGLE-LENS-UDM26-CONFIRMED-RESULT-ROUTE（用户补充的实际结果 URL）
 - **实际 URL 证据**：用户提供的 Google 结果地址为 `https://www.google.com/search`，同时携带唯一 `vsrid`、`udm=26`、`lns_surface=26`、`lns_mode=un`、`lns_vfs=e`、`vsdim=614,819`、会话参数及 `hl=zh-CN`。这确认用户操作后的真实 Lens 结果路由形态并非只有 `udm=lens_u`。
 - **源码核对**：`search-result-readiness.js` 当前已允许 Google Lens 的 `/search` 页面以唯一 `vsrid` 配合 `udm=26` 或 `lns_surface` 识别；`uploadResumeIdentity` 仍以唯一 `vsrid` 建立恢复身份，不把其他会话/展示参数混入身份键。
