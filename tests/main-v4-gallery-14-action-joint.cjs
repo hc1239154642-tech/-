@@ -130,7 +130,10 @@ async function exercise(s,html,css,A){
  A.ok(s.includes("if(mode==='unified'){"));
  A.ok(s.includes('const grouped=mode==="all"||mode==="task"||mode==="unified"'));
  A.ok(s.includes('groupPanel.className="engine-unified-groups"'));
- A.ok(s.includes("folder(name,'group:'+name,items,false)"));
+ A.ok(s.includes("function folder(name,key,items,open,showEngines=true)"));
+ A.ok(s.includes("folder(name,'group:'+name,items,false,false)"));
+ A.ok(s.includes("if(!showEngines){content.className='engine-folder-note'"));
+ A.ok(s.includes('const grouped=mode==="all"||mode==="task"||mode==="unified"'));
  A.ok(s.includes("host.replaceChildren(unifiedBrands(visibleRows),groupPanel)"));
  class TestNode{
   constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attributes={};this.className="";this.textContent="";this.classList={add:name=>{this.className=(this.className+" "+name).trim();}};}
