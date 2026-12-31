@@ -19,21 +19,29 @@ A.ok(modeStart>=0&&modeEnd>modeStart,'gallery engine mode selector exists');
 A.ok(modeMarkup.indexOf('<option value="all">')>=0&&modeMarkup.indexOf('<option value="all">')<modeMarkup.indexOf('<option value="task">'),'gallery defaults to all engines, including those not selected for the first search');
 A.match(consoleSource,/mode!=='task'\|\|/,'all mode must include engines outside the original task');
 A.match(gallery,/void retryEngine\(engine\)/,'all visible engine tiles retain the explicit re-search action');
-A.match(consoleSource,/JingSouKeywordEngineSelection\.prepareCatalog\(\s*ENGINE_CATALOG,\s*settings\.customEngines,\s*\[\s*"reverse"\s*,\s*"keyword"\s*,\s*"design"\s*\]\s*\)/,
- 'gallery source console must include all three formal engine categories');
+A.match(consoleSource,/JingSouKeywordEngineSelection\.prepareCatalog\(\s*ENGINE_CATALOG,\s*settings\.customEngines,\s*\[\s*"reverse"\s*,\s*"keyword"\s*\]\s*\)/,
+ 'gallery source console reads exactly the two formal engine domains');
 const custom=[
  {id:'custom-reverse-proof',name:'Custom reverse',category:'reverse'},
  {id:'custom-keyword-proof',name:'Custom keyword',category:'keyword'},
- {id:'custom-design-proof',name:'Custom design',category:'design'},
+ {id:'custom-design-proof',name:'Legacy design custom',category:'design'},
  {id:'ignored-proof',name:'Ignored',category:'other'},
+ {id:'candidate-class-proof',name:'Pending class',category:'keyword',registryClass:'candidate'},
+ {id:'candidate-status-proof',name:'Pending status',category:'keyword',registryStatus:'pending-review'},
  {...ENGINE_CATALOG.find(e=>e.category==='reverse'),name:'duplicate must not replace builtin'}
 ];
-const catalog=Selection.prepareCatalog(ENGINE_CATALOG,custom,['reverse','keyword','design']);
+const catalog=Selection.prepareCatalog(ENGINE_CATALOG,custom,['reverse','keyword']);
 const counts=catalog.reduce((out,e)=>(out[e.category]=(out[e.category]||0)+1,out),{});
-A.deepEqual(counts,{reverse:46,keyword:55,design:7});
+A.deepEqual(counts,{reverse:46,keyword:62});
+A.ok(catalog.every(e=>['reverse','keyword'].includes(e.category)),'gallery catalog exposes only two normalized domains');
+A.equal(catalog.find(e=>e.id==='custom-design-proof').category,'keyword','legacy design custom sites are normalized into keyword');
+A.equal(catalog.some(e=>e.id==='candidate-class-proof'||e.id==='candidate-status-proof'),false,'pending candidates remain outside the executable gallery catalog');
+const savedEnabled=Selection.enabledForCatalog(catalog,{keyword:['custom-keyword-proof'],design:['custom-design-proof']},{keyword:[],design:[]});
+A.deepEqual([...savedEnabled],['custom-keyword-proof','custom-design-proof'],'legacy design enablement is preserved alongside keyword enablement');
+A.deepEqual([...Selection.enabledForCatalog(catalog,{keyword:[],design:[]},{keyword:['default-keyword'],design:['default-design']})],[],'an explicit empty persisted selection does not re-enable defaults');
 A.equal(new Set(catalog.map(e=>e.id)).size,catalog.length);
 A.equal(catalog.find(e=>e.id===custom[4].id).name,ENGINE_CATALOG.find(e=>e.id===custom[4].id).name);
-console.log('PASS gallery source console includes built-in reverse, keyword and design engines with custom entries');
+console.log('PASS gallery source console includes only reverse and keyword engines, normalizes legacy design entries, and excludes pending candidates');
 const all=Array.from({length:125},(_,i)=>({id:'image-'+i,url:'https://example.test/'+i+'.jpg'}));
 const page=Budget.page(all,true,1);
 A.equal(page.start,120);
