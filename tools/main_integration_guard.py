@@ -24,7 +24,7 @@ AUTHORIZED = {
     },
     'tools/a1-resource-catalog-audit.cjs': {
         'before': None,
-        'after': ('100644', '715bf5bba7892033b2a12f87629dd074ae53a4fb'),
+        'after': ('100644', '37ebb2b5ecfcfbac4fa3ba244e13d252f6697fc1'),
     },
     'tests/main-v4-gallery-source-console-catalog.cjs': {
         'before': ('100644', 'db5ea75029c57b0d0537a940deb32297c1c671ec'),
@@ -2153,7 +2153,7 @@ AUTHORIZED = {
         'before': ('100644', '2209ebc47d13707142dc6711de901517bd6563e1'),
         'after': ('100644', '483a9d4c645e1b2df7dacab27c272cab1634e323'),
         'test': 'tests/main-v4-gallery-14-action-joint.cjs',
-        'test_blob': ('100644', '0df2366123e4fa7c4a263a6cbd812e8e3f5bc3b6'),
+        'test_blob': ('100644', 'b63a94fa318ddbbf5187af90283b00fb9dc777bb'),
 
 
 
@@ -3732,7 +3732,7 @@ PINNED_FILES = (
     ('tests/main-v4-selection-render-boundary.cjs', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'),
     ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
     ('tests/main-v4-gallery-source-console-catalog.cjs', '692e45ba33df904dff07bc2411badaaea3a1d350'),
-    ('tools/a1-resource-catalog-audit.cjs', '715bf5bba7892033b2a12f87629dd074ae53a4fb'),
+    ('tools/a1-resource-catalog-audit.cjs', '37ebb2b5ecfcfbac4fa3ba244e13d252f6697fc1'),
     ('docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-AUDIT.md', '01378e75da4d598501b8219a407275406e3342c0'),
     ('docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json', '341fb976475560c443e432ea36c7443b7110160c'),
     ('tools/main_branch_audit.py', 'fdb60c793f325e3a290bb0504089324018539ac1'),
