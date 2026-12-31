@@ -1,3 +1,9 @@
+## 2026-12-31｜UNIFIED-ENGINE-MANAGER-DOM-SHARED-ORDER-DEPENDENCY
+
+- **首次失败保留**：Seven-page UI/DOM run 52933420337 在 `tests/main-v4-group-registry-product-dom.py` 第 31 行检查管理目录行数时失败。该 fixture 从 options.js 抽取 `availableKeywordGroups()` / `renderBuiltinManager()` 的真实源码，但其依赖清单漏载 `keyword-group-order.js`；真实 options.html 与 group-management.html 均在 options.js 前加载该公共策略。helper 缺失使 fixture 初始化/渲染不能完成，145 条正式+待核验目录断言未被真实执行。
+- **整改**：把 `keyword-group-order.js` 加入 fixture 的实际脚本依赖加载序列，保持 145/105/40 目录数量、候选不可执行、分组保存与跨页面管理断言不变；同步 Guard exact test Blob pin。未改生产目录/执行器或管理 UI。
+- **状态**：FIXTURE_DEPENDENCY_IDENTIFIED / TEST_FIXTURE_PATCHED / EXACT_HEAD_CI_PENDING。
+
 ## 2026-12-31｜HISTORICAL-RESTORE-SNAPSHOT-FIXTURE-COMPLETE
 
 - 补齐历史导入恢复回归中遗漏的 previous snapshot fixture。现在快照包含旧分组、旧自定义网站、品牌顺序、引擎顺序及故意过期的 preferredReverseEngines；恢复断言确认旧设置恢复，同时首选镜像按 canonical order 重新派生，不沿用过期镜像。
